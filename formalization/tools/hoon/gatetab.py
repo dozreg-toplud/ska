@@ -89,7 +89,7 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%3 *]   $(dn |, n p.n)
         [%4 *]   $(dn |, n p.n)
         [%5 *]   &($(dn |, n p.n) $(dn |, n q.n))
-        [%6 *]   &(dn $(dn &, n p.n) $(n q.n) $(n r.n))
+        [%6 *]   &(dn $(n p.n) $(n q.n) $(n r.n))
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))
         [%0 *]   &
         [%1 *]   &
@@ -98,7 +98,7 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%10 *]  &(!=(0 p.p.n) $(dn |, n q.p.n) $(dn |, n q.n))
         [%11 *]
       ?@  p.n  &(!?=(hint-static p.n) $(n q.n))
-      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))
+      &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))
     ==
   =/  n6-rows=(list [c=bell s=(set bell)])  ~(tap by sccs.cache)
   =/  n6-done=@
@@ -242,12 +242,18 @@ if sys.argv[1] == '--sum':
 KEPT = '--kept' in sys.argv
 if KEPT:
     sys.argv.remove('--kept')
-    OLD11 = '      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
-    NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
+    OLD11 = '      &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))\n'
+    NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))\n'
              '          &(?=(hint-dynamic p.p.n) $(dn |, n q.n) $(dn |, n q.p.n))\n'
              '      ==\n')
     assert GATE_PRINT.count(OLD11) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD11, NEW11)
+    # track K43: with `kp` a `%6` is of the shape under `%next` too (`(dn || kp)`), its three parts
+    # at the flag of the whole
+    OLD6 = '        [%6 *]   &(dn $(n p.n) $(n q.n) $(n r.n))\n'
+    NEW6 = '        [%6 *]   &($(n p.n) $(n q.n) $(n r.n))\n'
+    assert GATE_PRINT.count(OLD6) == 1
+    GATE_PRINT = GATE_PRINT.replace(OLD6, NEW6)
     # track K37, a CORRECTION (X8's finding): the print `hint` is the hinted disjunct's shape as
     # `OneTabCls` states it, `HintOkM nm` AND `meanKonst .. isSome` at every `%mean` (the trap has
     # a constant `k` and its bell a pure code entry); before, `HintOkM` alone, which counted a

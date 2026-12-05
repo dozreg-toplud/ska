@@ -257,8 +257,8 @@ def soft_form(kp, dn, n):
     is read by `%6` alone and the kept clause takes `q` at `False` (`tail_no_six` is gone)."""
     t = n[0]
     if is_tail(n): return True
-    if t == 'n6':   # track K37: not under `%next`; the branches at the flag; K38: the test at `True`
-        return dn and soft_form(kp, True, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
+    if t == 'n6':   # track K37: not under `%next`; K43: under `%next` too where `kp` holds; the parts at the flag
+        return (dn or kp) and soft_form(kp, dn, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
     if t == 'n5':   # track K38; K41: at either flag (the head under `%next` is `+collapse-lazy-atom`); the parts at `False`
         return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n3':   # track K39; K41: at either flag; the part at `False`
@@ -268,7 +268,8 @@ def soft_form(kp, dn, n):
     if t == 'n7': return soft_form(kp, dn, n[2]) and soft_form(kp, False, n[1])
     if t == 'n11s': return n[1] not in STATIC and soft_form(kp, dn, n[2])
     if t == 'n11d':
-        return ((n[1] not in DYNAMIC and safe_nomm(n[2]) and soft_form(kp, dn, n[3])) or
+        # track K43: the clue of a dropped hint is `safe-nomm` or of the shape at `False`
+        return ((n[1] not in DYNAMIC and (safe_nomm(n[2]) or soft_form(kp, False, n[2])) and soft_form(kp, dn, n[3])) or
                 (kp and n[1] in DYNAMIC and soft_form(kp, False, n[3]) and soft_form(kp, False, n[2])))
     if t == 'cons': return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n10': return n[1] != 0 and soft_form(kp, False, n[2]) and soft_form(kp, False, n[3])
@@ -290,10 +291,12 @@ def soft_why(dn, n, out):
         if n[1] in STATIC: out.add('a kept static hint (%bout, %xray)')
         soft_why(dn, n[2], out)
     elif t == 'n11d':
-        if n[1] not in DYNAMIC and not safe_nomm(n[2]): out.add('a dropped cell-tag hint with an unsafe clue')
-        soft_why(dn and n[1] not in DYNAMIC, n[3], out); soft_why(False, n[2], out)
-    elif t == 'n6' and dn:      # track K37: the clause of `%6` under `%done` / `%pick` (K38: the test at `True`)
-        soft_why(True, n[1], out); soft_why(dn, n[2], out); soft_why(dn, n[3], out)
+        # track K43: an unsafe clue of a dropped hint is a part (it was the reason
+        # 'a dropped cell-tag hint with an unsafe clue'); a `safe-nomm` clue is not run and not walked
+        soft_why(dn and n[1] not in DYNAMIC, n[3], out)
+        if n[1] in DYNAMIC or not safe_nomm(n[2]): soft_why(False, n[2], out)
+    elif t == 'n6':      # track K37: the clause of `%6`; K43: under every goal, the parts at the flag
+        soft_why(dn, n[1], out); soft_why(dn, n[2], out); soft_why(dn, n[3], out)
     elif t == 'n5':      # track K38: the clause of `%5`; K41: under every goal
         soft_why(False, n[1], out); soft_why(False, n[2], out)
     elif t in ('n3', 'n4'):   # track K39: `%3`, `%4`; K40, K41: under every goal
@@ -306,7 +309,7 @@ def soft_why(dn, n, out):
     elif t in ('n0', 'n1'):
         pass
     else:
-        out.add({'n6': '%6 under %next', 'n12': '%12', 'mean': '%mean'}[t])
+        out.add({'n12': '%12', 'mean': '%mean'}[t])
         for k in kids(n):
             soft_why(False, k, out)
 

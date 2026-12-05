@@ -89,7 +89,7 @@ theorem memDoneCallS2_of_softChain (r : RealCfg) (snd : Nomm → NeedOrd → Boo
     (hinl : nock (C inlBody (C (C b (C (C CODE LSR) (C JH CACHE))) compK)) inlBody = some (C nm.toNoun CA1))
     (hik : InlKeep inl CACHE CA1)
     (hcls : SoftChainOk2 (envDoneS2 r snd order kids st) snd CODE (memDCtx SCC (C CODE LSR) JH ML (A 0) b)
-      (EMDS env SC0 MO0 inl P Pf S st xs) (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) [] true Option.none nm)
+      (EMDS env SC0 MO0 inl P Pf S st xs) (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) true Option.none nm)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1))
@@ -101,8 +101,8 @@ theorem memDoneCallS2_of_softChain (r : RealCfg) (snd : Nomm → NeedOrd → Boo
     (XN (EMDS env SC0 MO0 inl P Pf S st xs) Option.none) (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs))
     (fun y h => ⟨eMDS_of h, rfl, rfl⟩) (fun y z h hy => hy.2 (eMDS_of h))
     ((comp_run_softChain2 rfl (by simp [memDCtx, nock_exec]) (envDoneS2 r snd order kids st) snd _ _
-      (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) [] nm true Option.none hcls CGoalL.done
-      (fun _ _ _ e => by cases e)).1 (GenSf.ofGen genEntry) rfl) nex g1 hrunL hfin
+      (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) nm true Option.none hcls CGoalL.done
+      (fun _ _ _ e => by cases e) []).1 (GenSf.ofGen genEntry) rfl) nex g1 hrunL hfin
 
 /-- `MemDoneCallS2` reads its rest predicate only through its extension. -/
 theorem memDoneCallS2_congr {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}

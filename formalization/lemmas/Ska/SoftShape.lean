@@ -44,14 +44,23 @@ is `+collapse-lazy-atom`, not linked at a soft map), its parts at `false`.  So `
 `%6` as the test of a `%6` are of the shape.
 Tracks K40, K41: `%4`, `%3` and `%5` ARE OF THE SHAPE AT EITHER FLAG (under `%next` their head is
 `+collapse-lazy-atom`, linked at every soft map: `Compiler.comp_claS`), their parts at `false`.  So
-the flag is read by `%6` alone. -/
+the flag is read by `%6` alone.
+Track K43: `%6 p q r` IS OF THE SHAPE AT THE FLAG `false` TOO, where `kp` holds (the case under
+`%next` is linked at every soft map, `Compiler.linkS_sixNext`; it asks `+sound` on the two branches,
+which `kp` stands for: the class gets it where it gets it under a kept hint).  The three parts are
+at the flag of the whole: at `true` as before (the test under `%pick`), at `false` all three (the
+fork branch runs the test under a `%next` goal).  `softForm kp false n → softForm kp true n`
+(`softForm_mono`), so the flag `false` is the stronger one at every node.
+Track K43, second step: THE CLUE OF A DROPPED CELL-TAG HINT MAY BE ANY NOMM OF THE SHAPE at the flag
+`false` (it had to be `safe-nomm`, which `+run` does not run at all): a clue that is not `safe-nomm`
+runs under `[%next bunt then]` after `+past`, then `+copy` (`Compiler.linkM_n11d_nd`). -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
-  | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && safeNomm h && softForm kp dn q) ||
+  | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && (safeNomm h || softForm kp false h) && softForm kp dn q) ||
       (kp && hintDynamic tag && softForm kp false q && softForm kp false h)
-  | dn, Nomm.n6 p q r => dn && softForm kp true p && softForm kp dn q && softForm kp dn r
+  | dn, Nomm.n6 p q r => (dn || kp) && softForm kp dn p && softForm kp dn q && softForm kp dn r
   | _, Nomm.n5 p q => softForm kp false p && softForm kp false q
   | _, Nomm.n3 p => softForm kp false p
   | _, Nomm.n4 p => softForm kp false p
@@ -108,6 +117,36 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
   | _, Nomm.n12 _ _, h => by simp [softForm] at h
   | _, Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
 
+/-- **The shape at the flag `false` is the shape at the flag `true`** (track K43: the flag says
+where `%6` may stand without `kp`; every other clause passes it on or does not read it). -/
+theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true → softForm kp true n = true
+  | Nomm.n7 p q, h => by
+    simp only [softForm, Bool.and_eq_true] at h ⊢
+    exact ⟨softForm_mono kp q h.1, h.2⟩
+  | Nomm.n11s tag q _, h => by
+    simp only [softForm, Bool.and_eq_true] at h ⊢
+    exact ⟨h.1, softForm_mono kp q h.2⟩
+  | Nomm.n11d tag hh q _, h => by
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+    rcases h with h | h
+    · exact Or.inl ⟨h.1, softForm_mono kp q h.2⟩
+    · exact Or.inr h
+  | Nomm.n6 p q r, h => by
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+    exact ⟨⟨⟨Or.inl trivial, softForm_mono kp p h.1.1.2⟩, softForm_mono kp q h.1.2⟩, softForm_mono kp r h.2⟩
+  | Nomm.cons _ _, h => by simpa only [softForm] using h
+  | Nomm.n10 _ _ _, h => by simpa only [softForm] using h
+  | Nomm.n0 _, _ => rfl
+  | Nomm.n1 _, _ => rfl
+  | Nomm.n2 p q info, h => by
+    obtain ⟨rfl, f, b, rfl, rfl⟩ := softShape_n2 h
+    rfl
+  | Nomm.n3 _, h => by simpa only [softForm] using h
+  | Nomm.n4 _, h => by simpa only [softForm] using h
+  | Nomm.n5 _ _, h => by simpa only [softForm] using h
+  | Nomm.n12 _ _, h => by simp [softForm] at h
+  | Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
+
 /-- **`+sound-far` is closed on a nomm of the shape whose callees on the product path have closed
 code entries**, at every depth.  Track K38: until then the statement had no hypothesis on the
 callees and was at the flag `false` of `softShape`, where the shape had no call; a nomm of the shape
@@ -123,3 +162,6 @@ theorem sfClosed_softShape (cod : Bell → Option Nomm) {kp dn : Bool} {n : Nomm
 end Comp
 end SkaModel
 end Formalization
+
+#check @Formalization.SkaModel.Comp.softForm_mono
+#print axioms Formalization.SkaModel.Comp.softForm_mono

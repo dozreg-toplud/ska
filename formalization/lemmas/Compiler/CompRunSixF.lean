@@ -418,12 +418,9 @@ theorem reG_bo (g : Gen (TreapMap mugF)) : (reG g).bo = g.bo := rfl
 /-- **What the two runs of phase F return**: the branch needs meet `LInv`,
 are apart, and every register of them is above `r-cond` (the registers of
 the goals of `+fork` are fresh after `+re`, the rest is fresh after `+fork`). -/
-theorem six_f_runs {env : CallEnv} {msup : Option Nomm} {q r : Nomm} {rb : List Nat}
-    (ihq : ResFor env msup q rb) (ihr : ResFor env msup r rb)
-    {laz : Lazy CSet} {th : Jmp} {g g3 g1 g2 : Gen (TreapMap mugF)} {n0 n1 nex0 nex1 : NextL CSet}
+theorem six_f_runs_res {laz : Lazy CSet} {th : Jmp} {g g3 g1 g2 : Gen (TreapMap mugF)} {n0 n1 nex0 nex1 : NextL CSet}
     (hinv : GInv g (CGoalL.next laz th)) (ef : forkL ⟨laz, th⟩ g.re (reG g) = some ((n0, n1), g3))
-    (e1 : runLC env msup r n1.goal rb (idG g3) = some (nex1, g1))
-    (e2 : runLC env msup q n0.goal rb g1 = some (nex0, g2)) :
+    (h1 : GRes (idG g3) n1.goal g1 nex1) (h2 : GInv g1 n0.goal → GRes g1 n0.goal g2 nex0) :
     g.re < g2.re ∧ g.bo ≤ g2.bo ∧ g2.drop = false ∧ LInv g2.re g2.bo nex0.laz ∧ LInv g2.re g2.bo nex1.laz ∧
       (∀ y ∈ lregs nex0.laz, y ∉ lregs nex1.laz) ∧ (∀ y ∈ lregs nex0.laz ++ lregs nex1.laz, g.re < y) := by
   have hR : GInv (reG g) (CGoalL.next laz th) := ginv_mono hinv (Nat.le_succ _) (Nat.le_refl _) rfl
@@ -434,9 +431,9 @@ theorem six_f_runs {env : CallEnv} {msup : Option Nomm} {q r : Nomm} {rb : List 
   rw [reG_re] at F k3r
   rw [reG_bo] at k3b
   have gi1' : GInv (idG g3) n1.goal := gi1
-  obtain ⟨l1, b1, gj1, s1r⟩ := ihr _ (idG g3) g1 nex1 gi1' e1
+  obtain ⟨l1, b1, gj1, s1r⟩ := h1
   have hi0 : GInv g1 n0.goal := ginv_mono gi0 l1 b1 ((ginv_drop gj1).trans (ginv_drop gi1').symm)
-  obtain ⟨l2, b2, gj2, s2r⟩ := ihq _ g1 g2 nex0 hi0 e2
+  obtain ⟨l2, b2, gj2, s2r⟩ := h2 hi0
   have rI : (idG g3).re = g3.re := rfl
   have bI : (idG g3).bo = g3.bo := rfl
   rw [rI] at l1 s1r
@@ -459,6 +456,20 @@ theorem six_f_runs {env : CallEnv} {msup : Option Nomm} {q r : Nomm} {rb : List 
     · rcases f1 y hy with e | e
       · omega
       · have := (F.2 y (List.mem_append_right _ e)).1; omega
+
+/-- `six_f_runs_res` for the runs of `runLC` (the form the T proofs use; track K42 made the fact
+above a fact of the two results alone, so that it serves any run state). -/
+theorem six_f_runs {env : CallEnv} {msup : Option Nomm} {q r : Nomm} {rb : List Nat}
+    (ihq : ResFor env msup q rb) (ihr : ResFor env msup r rb)
+    {laz : Lazy CSet} {th : Jmp} {g g3 g1 g2 : Gen (TreapMap mugF)} {n0 n1 nex0 nex1 : NextL CSet}
+    (hinv : GInv g (CGoalL.next laz th)) (ef : forkL ⟨laz, th⟩ g.re (reG g) = some ((n0, n1), g3))
+    (e1 : runLC env msup r n1.goal rb (idG g3) = some (nex1, g1))
+    (e2 : runLC env msup q n0.goal rb g1 = some (nex0, g2)) :
+    g.re < g2.re ∧ g.bo ≤ g2.bo ∧ g2.drop = false ∧ LInv g2.re g2.bo nex0.laz ∧ LInv g2.re g2.bo nex1.laz ∧
+      (∀ y ∈ lregs nex0.laz, y ∉ lregs nex1.laz) ∧ (∀ y ∈ lregs nex0.laz ++ lregs nex1.laz, g.re < y) := by
+  have hR : GInv (reG g) (CGoalL.next laz th) := ginv_mono hinv (Nat.le_succ _) (Nat.le_refl _) rfl
+  have gi1' : GInv (idG g3) n1.goal := (ginv_forkL hR ef).2
+  exact six_f_runs_res hinv ef (ihr _ (idG g3) g1 nex1 gi1' e1) (fun hi0 => ihq _ g1 g2 nex0 hi0 e2)
 
 /-- Phase F after `+id`, in the model: the rest of `sixNextForkC`. -/
 noncomputable def sixFK (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)

@@ -52,15 +52,15 @@ theorem oneRunS_of_softChain {code : Bell → Option Nomm} {calls : Bell → Bel
     (hcls : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
       SoftChainOk2 envb snd CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
         (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st x) (ExtSE (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st x))
-        [] true Option.none nm) :
+        true Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf :=
   oneRunS_of_link G env envb snd b nm P Pf hPb hsc hinl st hst
     (fun x => XN (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
     (fun x => ExtSE (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st x))
     (fun x y h => ⟨eMDS_of h, rfl, rfl⟩) (fun x y z h hy => hy.2 (eMDS_of h))
     (fun x hA hR => (comp_run_softChain2 rfl (by simp [memDCtx, nock_exec]) envb snd _ _
-      (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) [] nm true Option.none (hcls x hA hR) CGoalL.done
-      (fun _ _ _ e => by cases e)).1 (GenSf.ofGen genEntry) rfl)
+      (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) nm true Option.none (hcls x hA hR) CGoalL.done
+      (fun _ _ _ e => by cases e) []).1 (GenSf.ofGen genEntry) rfl)
 
 /-! ## `SoftCallOk` from the state -/
 
