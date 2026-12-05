@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE INDIRECT CALL IS IN THE SOFT CLASS; **A MODEL IS WRONG AT A MEMO-KEYED CALL UNDER A SOFT
+  GOAL (OPEN)** (track K47, 2026-12-05, `reports-2026-12-05/track-K47.md`; its section 8 is the
+  current table of `+run` cases with no clause, the cases no corpus pair reaches included).
+  EXECUTED FIRST on built inputs (`scratch-2026-12-05/track-k47/regz.py`, NOT committed
+  guards; the committed records hold none of the three `%2` forms at a non-empty soft map):
+  the indirect call (`z3`, `z4`) and the direct call at other `p` (`z5`, `z9`) agree.
+  FINDING A.3, HOON AGAINST MODEL: the Hoon runs `+kerf` (reads `soft.gen`) at every call that
+  is not a tail call, keyed or not (lines 4046 to 4047); the keyed branch of the model `callLS`
+  (`Ska/SccLoopSoft.lean`) is `liftS (callBlockL b (some k) ..)`, the plain `kerf`.  They
+  differ when the goal's lazy need holds a fork at a soft block.  Smallest input `z2`: a keyed
+  call in the subject formula of a soft call, `$(i.s ~+(.+(i.s)), ..)`, bell 2143827999: the
+  soft-map conjunct of `oneConjG` false, `finOkG` 5.  No theorem proved a false thing (the
+  class has no keyed call at a soft map; the hinted side is at the empty soft map, where
+  `kerfS` is `kerf`), but the leaves of the gate record are stated about this model.  The
+  repair and the list of leaves that were false at `z2`: track K48.
+  IN THE CLASS: `[%2 p q ~]` (`Compiler/CompRunStInd.lean`: `indM` with `+kerf` a step,
+  `linkM_ind`, `res_indM`, `runLCS2_ind`; `softChain_n2` opens the `%2` clauses of
+  `SoftChainOk2`; `softShape_n2` is a disjunction).  A memo key always comes with
+  `p = [%0 1]`, `q = [%1 f]` (Hoon line 2713).
+  Counts of `cov.py` on `all`, outside, K46 → K47: `OneStat` 1 of 496, `MemDoneStat` 6 → 4 of
+  554, `SweepStat` 0 of 1,768, `OneTabCls` 1 of 1,651.  `full17_top` unchanged.
 - `%mean` WITH A COMPUTED TRAP IS IN THE SOFT CLASS (track K46, 2026-12-05,
   `reports-2026-12-05/track-K46.md`; its section 9 is the current table of `+run` cases with no
   clause, its section 7 an unchecked sketch of the three `%2` forms).  The push of `nex-arg` is
