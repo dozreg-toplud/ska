@@ -1188,7 +1188,7 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
         | some e => exact scc_DOf (fun _ h => tabReach_of_i14 h.1) hT st b e q m c' hi he hn hq hs,
       hT.inFrag.mono fun _ _ _ h => ⟨h, hXt _ _ _ h⟩,
       fun long jets hot b m s hI ht => hT.optPill long jets hot b m s (hXt _ _ _ ht) hI ht, inlPill_DOf T,
-      fun long jets hot b m hI ht => hT.callee long jets hot b m (hXt _ _ _ ht) hI ht, hO⟩
+      fun long jets hot b m hI ht => hT.callee long jets hot b m (hXt _ _ _ ht) hI ht⟩
     ⟨ringBlind_DOf T, hSD, hQ⟩
     ⟨fun long jets hot b nm s hI ht => hT.softContract long jets hot b nm s (hXt _ _ _ ht) hI ht,
       fun long jets hot b np nm s hI ht => hT.softPess long jets hot b np nm s (hXt _ _ _ ht) hI ht,

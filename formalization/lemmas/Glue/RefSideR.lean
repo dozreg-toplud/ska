@@ -1,6 +1,7 @@
 import lemmas.Glue.PokeOnR
 import lemmas.Glue.RefSideH
 import lemmas.Ska.CompRingContract
+import lemmas.Glue.OptRingUse
 
 /-!
 # The reference compiler on track K's ring model (track G, sixteenth pass; misfit 9 gone)
@@ -14,7 +15,8 @@ import lemmas.Ska.CompRingContract
   no-ring reference of `gap15`, on which the class leaves already speak.
 * **`refDHR_rel`**: at the `Tr` tables, `refDHR` and `ref0` are related by K's `RingRel`, from
   the two leaves `RingEraseU` / `RingEraseF` (owner K) at the table's nomms.
-* `refN_refDHR`: their needs are the same (with the optimizer leaf `OptRing`, owner H).
+* `refN_refDHR`: their needs are the same (by statement (R), `sameO_of_total`, from `RefTotalOn` of
+  the no-ring reference; until track O3 with the optimizer leaf `OptRing`).
 * **`contractR_of`**: the contract of `refDHR`'s code from that of `ref0`'s (K's
   `execEntry_ringEq` through `bellContract_ringSameN`), at any needs `N`: every class leaf of
   `gap15` carries over unchanged at `(noRingD D)`.
@@ -129,7 +131,8 @@ theorem ringRel_none {a b : Option (Straight (TreapMap mugF))} (h : Comp.RingRel
 
 /-- **The needs of `refDHR` are those of the no-ring reference** (the optimizer keeps the need
 up to rings). -/
-theorem refN_refDHR {Ar : ArmsP} (hO : OptRing Ar) (hL : RingLeaves S lib D sn Tr) {long : LongB FinMap} {jets hot : Noun}
+theorem refN_refDHR {Ar : ArmsP} (hop : Ar.optimize = optimizeP) (hL : RingLeaves S lib D sn Tr)
+    (hT0 : RefTotalOn lib (refDH S (noRingD D) sn) Tr) {long : LongB FinMap} {jets hot : Noun}
     (hI : InvB lib long) (hT : Tr long jets hot) :
     refN Ar (refDHR S D sn) long jets hot = refN Ar (refDH S (noRingD D) sn) long jets hot := by
   funext b m
@@ -141,12 +144,13 @@ theorem refN_refDHR {Ar : ArmsP} (hO : OptRing Ar) (hL : RingLeaves S lib D sn T
     obtain ⟨s0, e0, hs⟩ := ringRel_some h e
     rw [e0]
     simp only [Option.map_some, Option.some.injEq]
-    exact (hO s s0 (hL.uniR long jets hot b m s hI hT e) (hL.uni0 long jets hot b m s0 hI hT e0) hs).2.1
+    obtain ⟨l0, t0⟩ := hT0 long jets hot b m s0 hI hT e0
+    exact (sameO_of_total hop (hL.uniR long jets hot b m s hI hT e) (hL.uni0 long jets hot b m s0 hI hT e0) hs l0 t0).2.1
 
 /-- **The contract of `refDHR`'s code from that of the no-ring reference's** (K's
 `execEntry_ringEq`). -/
-theorem contractR_of {Ar : ArmsP} {N : LongB FinMap → Noun → Noun → Needs} (hO : OptRing Ar)
-    (hL : RingLeaves S lib D sn Tr)
+theorem contractR_of {Ar : ArmsP} {N : LongB FinMap → Noun → Noun → Needs} (hop : Ar.optimize = optimizeP)
+    (hL : RingLeaves S lib D sn Tr) (hT0 : RefTotalOn lib (refDH S (noRingD D) sn) Tr)
     (h0 : ∀ long jets hot b m s, InvB lib long → Tr long jets hot → refDH S (noRingD D) sn long jets hot b m = some s →
       BellContract lib (N long jets hot) b m (Ar.optimize s) ∧
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this)) :
@@ -155,7 +159,8 @@ theorem contractR_of {Ar : ArmsP} {N : LongB FinMap → Noun → Noun → Needs}
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this) := by
   intro long jets hot b m s hI hT hr
   obtain ⟨s0, e0, hs⟩ := ringRel_some (refDHR_rel (sn := sn) hL hI hT b m) hr
-  have ho := hO s s0 (hL.uniR long jets hot b m s hI hT hr) (hL.uni0 long jets hot b m s0 hI hT e0) hs
+  obtain ⟨l0, t0⟩ := hT0 long jets hot b m s0 hI hT e0
+  have ho := sameO_of_total hop (hL.uniR long jets hot b m s hI hT hr) (hL.uni0 long jets hot b m s0 hI hT e0) hs l0 t0
   obtain ⟨hc, hn⟩ := h0 long jets hot b m s0 hI hT e0
   refine ⟨bellContract_ringSameN ho hc, fun hm => ?_⟩
   obtain ⟨n1, n2⟩ := hn hm
@@ -168,11 +173,12 @@ theorem compHypOnR_of {Ar : ArmsP} {FM : MonoClassH} {FN : NaryClass} {I : PSt �
     (U : CompStateOnR Ar lib (refDHR S D sn) I Rd)
     (P : ContractLeavesOnH S Ar lib (refDH S (noRingD D) sn) (refN Ar (refDHR S D sn)) (noRingD D) sn FM FN Tr)
     (K : ClassLeavesH S lib FM FN)
-    (hO : OptRing Ar) (hL : RingLeaves S lib D sn Tr) (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot) :
+    (hop : Ar.optimize = optimizeP) (hL : RingLeaves S lib D sn Tr) (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot) :
     CompHypOnR Ar lib (refDHR S D sn) I Rd :=
   { toCompStateOnR := U
     contract := fun st b m s hrd hI hr =>
-      contractR_of hO hL (contractOnH_of P K) st.long st.jets st.hot b m s hI (hRT st b hrd) hr }
+      contractR_of hop hL (refTotal_on P.toRefSideMOnH K.totalMono K.totalNary) (contractOnH_of P K)
+        st.long st.jets st.hot b m s hI (hRT st b hrd) hr }
 
 end Glue
 end SkaModel

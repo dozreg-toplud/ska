@@ -246,13 +246,15 @@ variable {I : PSt → Prop} {Tr : LongB FinMap → Noun → Noun → Prop}
 
 /-- **`refS` of a state in `I` moves to the jets noun after a `%fast` poke, at `jets-hot = ~`**:
 `refR_jets_moves` (any jets noun) and `SoftLeaves.jets` (N10: the jets noun of the poke). -/
-theorem refS_jets_moves (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves Ar D I Tr) {st : PSt} (hi : I st)
+theorem refS_jets_moves (hB : RingBlindD D) (hop : Ar.optimize = optimizeP) (hSo : SoftLeaves Ar D I Tr) {st : PSt}
+    (hi : I st)
     (hh : st.hot = A 0) (hK : InvK libP st.long) {rs : Bool} {p : Noun} {r : Noun × Cache FinMap (TreapMap mugF) (Noun × Noun)}
-    (hf : Ar.fastPoke st rs p = some r) :
+    (hf : Ar.fastPoke st rs p = some r)
+    (h0 : ∀ b m s0, ref0 D st.long st.jets (A 0) b m = some s0 → NoLti s0.blocks ∧ OptTotal s0) :
     RefMoves Ar (refS D) st.long st.jets (A 0) st.long r.1 (A 0) := by
   intro b m x hx
   rcases refS_cases hx with ⟨e, hp⟩ | ⟨rfl, e0, es⟩
-  · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hO hK st.jets r.1 b m x e
+  · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hop hK st.jets r.1 h0 b m x e
     obtain ⟨nb, hnb⟩ := refR_realOf e
     exact ⟨x', refS_of_refR (hp.imp id fun h0 => (hB st.long st.jets r.1 b nb hK hnb).pes ▸ h0) e', hxx⟩
   · exact hSo.jets st rs p r b x hi hh hf e0 es
@@ -262,12 +264,14 @@ soft leaves where it does not. -/
 theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (hD : StableDR Ar D) (hSF : SndFrame Ar D.inl)
-    (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves Ar D I17 Tr) :
+    (hB : RingBlindD D)
+    (hT0 : ∀ (st : PSt) b m s0, I17 st → ref0 D st.long st.jets st.hot b m = some s0 → NoLti s0.blocks ∧ OptTotal s0)
+    (hSo : SoftLeaves Ar D I17 Tr) :
     PokeStateR Ar (refS D) I17 where
   stable := by
     intro st s f r b m x hi hp hI hx
     rcases refS_cases hx with ⟨e, hpe⟩ | ⟨rfl, e0, es⟩
-    · obtain ⟨x', e', hxx⟩ := stable16_of hR hD hSF hO st s f r b m x hi.1 hp hI e
+    · obtain ⟨x', e', hxx⟩ := stable16_of hR hD hSF st s f r b m x hi.1 hp hI (fun s0 => hT0 st b m s0 hi) e
       obtain ⟨nb, hnb⟩ := refR_realOf e
       exact ⟨x', refS_of_refR (hpe.imp id fun h0 => (hD st s f r b nb hi.1 hp hnb).pes ▸ h0) e', hxx⟩
     · exact hSo.stable st s f r b x hi hp hI e0 es
@@ -275,7 +279,8 @@ theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Da
   jets := fun st p r hi hn => absurd (show JetsOvum (Ovum.jets p) from trivial) hn
   fast := fun st rs p r hi => fast16_of hG (fastSub_of hR.fastPoke)
     (fun st' hi' rs' p' r' hf =>
-      refS_jets_moves hB hO hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2 hf) st rs p r hi.1
+      refS_jets_moves hB hR.optimize hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2 hf
+        (fun b m s0 e0 => hT0 st' b m s0 ⟨hi', hG st' hi'.1⟩ (by rw [(hG st' hi'.1).hot]; exact e0))) st rs p r hi.1
 
 /-- **`CompHypOnR` at `refS`**: the state leaves at `refS`, the contract where `refR` answers
 and the final pass does not pessimize by K's `contractR_of` (the contract-side leaves at `ref0`
@@ -293,7 +298,9 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
       intro st b m s hrd hI hr
       have hT := hRT st b hrd
       rcases refS_cases hr with ⟨e, -⟩ | ⟨rfl, e0, es⟩
-      · exact contractR_of hC.optRing (ringLeaves CSet libP D snP Tr) (contractOnH_of (contractLeaves16 hTK hC) hK)
+      · exact contractR_of hR.optimize (ringLeaves CSet libP D snP Tr)
+          (refTotal_on (contractLeaves16 hTK hC).toRefSideMOnH hK.totalMono hK.totalNary)
+          (contractOnH_of (contractLeaves16 hTK hC) hK)
           st.long st.jets st.hot b m s hI hT e
       · refine ⟨?_, fun h => absurd h Bool.false_ne_true⟩
         obtain ⟨nm, hnm⟩ := softR_inl es
