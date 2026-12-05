@@ -18,7 +18,7 @@ hoon.hoon's batteries): the code table printed once at the end (`--hint`) serves
       case, the entries of the final code table its sweep compiles reach); with --lib in the run, OUT/shape.txt
       must equal the committed shape dump (the audit prints change nothing)
   python3 tools/hoon/sccreal.py --shape-lean OUT/shape.txt --hint --rep --ns NAME > checks/Ska/...Data.lean
-  python3 tools/hoon/sweepaudit.py --sum SET=OUT/out.txt ..             the table
+  python3 tools/hoon/sweepaudit.py --sum SET=OUT/out.txt=DUMP ..        the table (DUMP the committed shape dump)
 
 The audit prints (`--lib`):
   [%x13r S b size tag goal fork bond soft]  at the ENTRY of every `+run-shape` (size: of the SCC; tag: the case
@@ -346,9 +346,16 @@ def tally(out):
 def main(args):
     allc = defaultdict(set); alln = defaultdict(int); tot = 0
     for a in args:
-        name, out = a.split('=')
+        name, out, dump = a.split('=')
         recs, nodes, left = tally(out)
-        print('== %s: %d sweep records (%s), %d nodes, nodes of no record %d' % (
+        # the records ARE the committed dump's, in its order (s0, s1, .. of the data file)
+        com = []; case = None
+        for l in open(dump):
+            v = flat(l[:200])
+            if v[0] == T_CASE: case = cord(v[1])
+            elif v[0] == T_SM: com.append((case, v[1], v[2]))
+        assert com == [r[:3] for r in recs], (name, 'the records are not those of the dump')
+        print('== %s: %d sweep records = the committed dump\'s (%s), %d nodes, nodes of no record %d' % (
             name, len(recs), ' '.join('%s %d' % (c, sum(1 for r in recs if r[3] == c)) for c in COLS), len(nodes), left))
         for i, f, g, s in nodes:
             key = (f, g, s, recs[i][3])
