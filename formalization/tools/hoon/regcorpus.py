@@ -536,12 +536,74 @@ MEAN_CASES = [
         ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
       (lop [(dec i.s) j.s k.s])''')),
 ]
-for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES:
+# The set `call` (track X11, 2026-12-05): the inputs that tracks K47, K48, K49 built in scratch for
+# the three forms of `%2` at a NON-EMPTY soft map (the memo-keyed call, the indirect call, a direct
+# call whose `p` is not `[%0 1]`), all in or beside the soft loop of u7.  Renamed (their scratch
+# names clash): K47's `regz.py` z1..z5, z8, z9 are p1..p5, p8, p9; K48's `regk.py` y1, y2, y6, y4b,
+# y5b, y3, y3b, y3c, y10, y11 are q1, q2, q6, q4b, q5b, q3, q3b, q3c, q10, q11; K49's `regk.py` w1, w3
+# are t1, t3.  p2 is the regression test of the model's repair (K47's FINDING: the keyed call ran
+# the plain `+kerf`, repaired by K48).  `sccreal.py OUT --hint --one --reg call`; guards in
+# `checks/Ska/SccLoopHintCallCheck.lean`.
+def _lop(body):
+    return (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        %s
+      (lop [(dec i.s) j.s k.s])''' % body)
+_LOP = '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      '''
+CALL_CASES = [
+    # K47 z1: a memo key (`~+`) in the test
+    ('p1', _lop('?:(.=(~+(.+(i.s)) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
+    # K47 z2: a memo key in an argument of the soft call (K47's FINDING, the model's repair)
+    ('p2', _lop('?:(.=(i.s 9) -.-.j.s $(i.s ~+(.+(i.s)), j.s 5, k.s -.j.s))')),
+    # K47 z3: an indirect call (`.*` of a computed formula) in the test
+    ('p3', _lop('?:(.=(.*(i.s k.s) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
+    # K47 z4: an indirect call in an argument of the soft call
+    ('p4', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .*(i.s k.s), j.s 5, k.s -.j.s))')),
+    # K47 z5: the tail call written as a raw `%2` with a constant formula on a computed subject
+    ('p5', _lop('?:(.=(i.s 9) -.-.j.s .*(..$(i.s .+(i.s), j.s 5, k.s -.j.s) [9 2 0 1]))')),
+    # K47 z8: the loop called by a raw `%2` (constant formula, computed subject) in the test
+    ('p8', _lop('?:(.=(.*(..$(i.s 9, j.s 5, k.s -.j.s) [9 2 0 1]) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
+    # K47 z9: the same in an argument of the soft call (soft itself, at a non-empty soft map)
+    ('p9', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .*(..$(i.s 9, j.s 5, k.s 0) [9 2 0 1]), j.s 5, k.s -.j.s))')),
+    # K48 y1: a memo key under a `%6` in a part of the soft call's subject formula
+    ('q1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s ?:(.=(i.s 3) ~+(.+(i.s)) 7), j.s 5, k.s -.j.s))')),
+    # K48 y2: a memo key beneath TWO soft entries
+    ('q2', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s $(i.s ~+(.+(i.s)), j.s 5, k.s -.j.s)))')),
+    # K48 y6: a memo key in an argument of a soft call that is NOT a tail call (in a cons)
+    ('q6', _lop('?:(.=(i.s 9) -.-.j.s [7 $(i.s ~+(.+(i.s)), j.s 5, k.s -.j.s)])')),
+    # K48 y4b: the key's product taken apart under the soft need
+    ('q4b', _lop('?:(.=(i.s 9) -.-.j.s $(i.s -:~+([i.s k.s]), j.s 5, k.s -.j.s))')),
+    # K48 y5b: two keys, in the test and in a branch of a `%6` in an argument
+    ('q5b', _lop('?:(.=(i.s 9) -.-.j.s $(i.s ?:(.=(~+(.+(i.s)) 3) ~+(.+(.+(i.s))) 7), j.s 5, k.s -.j.s))')),
+    # K48 y3, y3b, y3c: a key as the last call under `%done` (the other branch of a `%6`); the
+    # loop is then not soft: an EMPTY soft map
+    ('q3', _lop('?:(.=(i.s 9) -.-.j.s ?:(.=(i.s 8) ~+(-.-.k.s) $(i.s .+(i.s), j.s 5, k.s -.j.s)))')),
+    ('q3b', _lop('?:(.=(i.s 9) -.-.j.s ?:(.=(i.s 8) ~+(.+(i.s)) $(i.s .+(i.s), j.s 5, k.s -.j.s)))')),
+    ('q3c', _lop('?:(.=(i.s 9) -.-.j.s ?:(.=(i.s 8) ~+(.+(i.s)) [7 $(i.s .+(i.s), j.s 5, k.s -.j.s)]))')),
+    # K48 y10, y11: a direct call with `p` not `[%0 1]` that is NOT soft, at a non-empty soft map
+    ('q10', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .*(..$(i.s 9, j.s [[1 2] 3], k.s 0) [9 2 0 1]), j.s 5, k.s -.j.s))')),
+    ('q11', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .*(..$(i.s .+(i.s), j.s [[1 2] 3], k.s 0) [9 2 0 1]), j.s 5, k.s -.j.s))')),
+    # K49 w1, w3: a memo key as the LAST call under `%done` at a NON-EMPTY soft map (the soft call
+    # is of another callee, `lop`, in the branch `+run` compiles first)
+    ('t1', (_T, _LOP + '''=/  out
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 8) ~+(.+(i.s)) (lop [i.s 5 k.s]))
+      (out [(dec i.s) j.s k.s])''')),
+    ('t3', (_T, _LOP + '''=/  out
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 8) ~+(.+(i.s)) [7 (lop [i.s 5 k.s])])
+      (out [(dec i.s) j.s k.s])''')),
+]
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
 MEAN = [n for n, _ in MEAN_CASES]
 ORDER = [n for n, _ in ORDER_CASES]
+CALL = [n for n, _ in CALL_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
