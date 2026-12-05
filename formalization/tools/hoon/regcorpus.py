@@ -490,10 +490,49 @@ SOFT_FAIL = [
         ?:(.=(k.s 0) x $(i.s .+(i.s), j.s x))
       (lop [(dec i.s) j.s k.s])''')),
 ]
-for _n, _c in SOFT_CASES + SOFT_FAIL:
+# The set `mean` (track X9, 2026-12-05): track K44's six cases of `%mean` with a computed trap
+# (scratch `regy.py` `y1` .. `y6`, here `m1` .. `m6`).  `m6` (the trap reads the whole subject
+# through `mug`) holds the compile where the check's per-callee `sof` gave one soft entry too many
+# (`envR` of SccLoopHintRegCheck.lean is per call since).  Its sweep is 500 compiles of the closure of
+# `mug` (34 MB of data): the dump keeps the cases only (`sccreal.py --hint-dump .. --keep-cases`).
+MEAN_CASES = [
+    ('m1', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  ~>(%slog.[0 leaf+"hi"] leaf+"boom")
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m2', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  [%leaf ~[`@tD`i.s]]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m3', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [~_(~>(%slog.[0 leaf+"hi"] leaf+"boom") ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m4', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [~_([%leaf ~[`@tD`i.s]] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m5', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:  .=(i.s 9)  -.-.j.s
+        ~_  [%leaf ~[`@tD`i.s]]
+        $(i.s .+(i.s), j.s 5, k.s -.j.s)
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m6', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  ~>(%slog.[0 leaf+"hi"] [%leaf ~[`@tD`(mug s)]])
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+]
+for _n, _c in SOFT_CASES + SOFT_FAIL + MEAN_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
+MEAN = [n for n, _ in MEAN_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 

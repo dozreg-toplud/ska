@@ -55,13 +55,19 @@ def ringsOf (g : RegRec) : List (Noun × Noun) := g.rings.filterMap fun s =>
   | _ => none
 
 /-- `HintCheck.envT` at the code table `tab`; with `rg = some l` the ring of a callee is its ring
-in `l` (the dump's `call.cole`), with `none` the placeholder of `envOut`. -/
+in `l` (the dump's `call.cole`), with `none` the placeholder of `envOut`.  `sof` is PER CALL
+(track X9, 2026-12-05): the model's test `sofTest` at the call (`+sound` of this table, `+hinted`
+on the flags, `+need-soft` on the sure needs), as the compiler's `sof` (lines 4001 to 4008) is.
+It was `sofOf r`, true at every call of a callee of a soft entry, which made one soft entry too
+many where a callee is soft at one call and not at another (K44's case `y6`, `regcorpus.py` `m6`:
+11 of 541 records; the same at every record of the committed data). -/
 def envR (tab : List (Noun × Nomm × Bool)) (rg : Option (List (Noun × Noun))) (r : DoneRec) (d : Dec) :
     CallEnv :=
   let e := sofOf r (envOf d.mem d.out)
-  let e := { e with pure := fun b => match tab.find? (·.1 == b.toNoun) with
+  let e : CallEnv := { e with pure := fun b => match tab.find? (·.1 == b.toNoun) with
       | some x => x.2.2
       | none => e.pure b }
+  let e : CallEnv := { e with sof := sofTest (sndOf tab) e.cod e.sure }
   match rg with
   | Option.none => e
   | some l => { e with ring := fun b => (l.find? (·.1 == b.toNoun)).map (·.2) }

@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoopHintRegCheck
 import checks.Ska.SccLoopHintSoftData
+import checks.Ska.SccLoopHintMeanData
 
 /-! # The soft model at the set `soft` of the REGISTERED corpus (track X9, TEST ONLY)
 
@@ -19,6 +20,8 @@ The static tests of the three cases are K43's (scratch `Aim1.lean`, `Aim3.lean`,
 a record has the case when a callee of an entry of its soft map is called beneath such a node
 (for the `%6`: ONLY beneath one).  Which branch of `%6` under `%next` each record takes is read
 off the compiler itself (`tools/hoon/sixbranch.py`, `tools/hoon/sixbranch.txt`), not here.
+
+The environment is `envR`'s, whose `sof` is PER CALL since track X9 (see its docstring).
 
 Result: NOTHING FAILS on the set.  171 `%done` compiles (76 with a soft entry, 34 ringed, 74
 one-bell with no self call): `oneConjG` is all true and `finOkG` is 0 at every one; case 1 at 27
@@ -165,5 +168,35 @@ the re-entry on the register is simple) 56 60 90 100 145 162; the fork (`linkM_s
 #guard (regs.zipIdx.filter fun (g, _) => caseClue g).map (·.2) =
   [20, 25, 28, 34, 36, 70, 75, 81, 82, 92, 112, 115, 149, 161]
 #guard (regs.zipIdx.filter fun (g, _) => caseMean g).map (·.2) = [40, 44, 48, 80, 119, 131, 141, 160, 167]
+
+/-! ## The set `mean` (K44's six cases of `%mean` with a computed trap, `m1` .. `m6`)
+
+The dump keeps the records of the cases only (`sccreal.py --hint-dump .. --keep-cases m1,..,m6`: the
+sweep of `m6` is 500 compiles of the closure of `mug`, 34 MB); data `SccLoopHintMeanData.lean`, MANIFEST
+row `hintmeandata`.  `m6` holds the compile (bell mug 1,143,640,407) where a callee is soft at one call
+and not at another: there the old per-callee `sof` of `envR` gave one soft entry too many. -/
+
+def tabM : List (Noun × Nomm × Bool) := tabOf HintMeanData.codes
+def sndM : Nomm → NeedOrd → Bool := sndOf tabM
+def regsM : List RegRec := HintMeanData.regs
+def envM (g : RegRec) : DoneRec → Dec → CallEnv := envR tabM (some (ringsOf g))
+
+/-- A callee of the compile is soft at one of its calls and not at another (`sof` per call). -/
+def mixedSof (g : RegRec) : Bool :=
+  match decode g.d with
+  | Option.none => false
+  | some d =>
+    let e := envM g g.d d
+    let cs := ((dirCallsL Option.none d.nm).filter fun c => c.2.2.2.2.isNone).map fun (ms, p, q, b, _) =>
+      (b.toNoun, e.sof (made p ms) p q b ((e.need b).getD NeedOrd.none))
+    cs.any fun (b, s) => s && cs.any fun (b', s') => b' == b && !s'
+
+#guard regsM.length = 55
+#guard tabM.length = HintMeanData.codes.length
+#guard regsM.all ringFlagOk
+#guard ((regsM.filter fun g => !(softBells g.d).isEmpty).length, (regsM.filter ringed).length) = (18, 17)
+#guard regsM.all fun g => oneConjG (envM g) sndM g.d == [true, true, true, true, true, true, true, true]
+#guard regsM.all fun g => finOkG (envM g) sndM g.d == 0
+#guard (regsM.zipIdx.filter fun (g, _) => mixedSof g).map (fun (g, i) => (i, g.d.cs, g.d.b)) = [(40, "m6", 1143640407)]
 
 end Formalization.SkaModel.SccLoop.HintSoftCheck

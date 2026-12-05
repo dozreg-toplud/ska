@@ -570,9 +570,16 @@ if sys.argv[1] == '--pess-lean':
 
 if sys.argv[1] == '--hint-dump':
     # the records of a run, the first evaluation, one per line (what `records` reads back); the
-    # records of --one are left out, so the dump of a --hint --one run is the dump of a --hint run
+    # records of --one are left out, so the dump of a --hint --one run is the dump of a --hint run.
+    # `--keep-cases a,b,..` (track X9): only the records of those cases (and of `boot`) and the code
+    # table: the sweep `k0`, `k1`, .. of a --reg run is left out
+    keep = sys.argv[sys.argv.index('--keep-cases') + 1].split(',') if '--keep-cases' in sys.argv else None
+    on = True
     for e in records(sys.argv[2]):
-        if cord(e[0]) not in ('oc', 'oe'):
+        tag = cord(e[0])
+        if keep is not None and tag == 'case':
+            on = cord(e[1]) in keep + ['boot']
+        if tag not in ('oc', 'oe') and (on or tag == 'code'):
             print(ns(e))
     sys.exit(0)
 
