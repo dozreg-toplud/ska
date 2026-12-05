@@ -4,6 +4,11 @@ with registered cores (`regcorpus.py`).  Every `%done` compile by `member` of a 
 SCC that does not call itself (480 on the 17 hoon.hoon cases) is put into the disjunct of
 `Compiler.OneStat` (`lemmas/Compiler/CompSccOfSoftCall.lean`, the premise of `oneRunS_of_calls`)
 that holds at it, or OUTSIDE every disjunct with the reason:
+(TRACK K53: `OneStat` is ONE class now, the soft class with the need `memoNeed k ..`, and the
+hinted class D0 / D1 is inside it by the theorem `Compiler.oneStat_of_hinted`.  The classes below
+are this script's own, older and narrower split (X4 to K35: `classify` still asks one soft call
+per nomm of the soft shape); the twin of the definition, conjunct by conjunct, is `cov.py`.  What
+`cov.py` reads from here is unchanged: the walk, `hint_ok_m`, `soft_form`, `soft_why`.)
 
   D0  `oneRunS_of_noCall`: `HintOkM`, no direct call, a constant at every `%mean`
   D1  the first disjunct of `OneStat`: `HintOkM`, `OneCallOk` at every direct callee, `sof` `|`

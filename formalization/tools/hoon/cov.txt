@@ -3,6 +3,15 @@ links are theorems (`OneStat`, `MemDoneStat`, `SweepStat`: K36; `OneTabCls` / `O
 compiler opens on the registered corpus (`regcorpus.py`, the set `all` = boot + 25 cases, one state), and on
 `loopscc.hoon`, `loopmem.hoon`, `covmin.hoon`.  Commands: the docstring of `cov.py` (two runs on `all`, 2 min
 each; the tallies under `heavy.sh 4G`).
+EVALUATED AGAIN by track K53, 2026-12-05 (`gate.sh k53a`), after `OneStat` and `OneTabCls` became ONE class each: the Lean
+definitions are the soft class (the hinted disjunct is gone; it is inside as a theorem, `Compiler.oneStat_of_hinted`,
+`Glue.oneTabCls_of_hinted`), and the need the class asks at a direct call is `memoNeed k ..` (nothing at a CELL memo key).  The twin
+(`cov.py`) says a pair is inside when the SOFT class holds, counts the hinted class as a sub-count, and prints a DISAGREEMENT
+where a pair is in the hinted class and outside the soft one: there is none.  Every count is K52's: outside on `all` `OneStat`
+0 / 496 (hinted 466, soft only 30), `MemDoneStat` 0 / 554 (410, 144), `SweepStat` 0 / 1,768, `OneTabCls` 0 / 1,651 (1,490, 161).
+The evaluation files are K52's byte for byte but for the order of note lines in `s3` and one number in `s4ag` ("gatetab.py --kept
+would say OUT" 1 -> 6 on X8's old print `r2/ming.out`, whose `soft` bit is the shape before K47: that tally is now "not `soft`",
+and the 6 pairs are the ones the same file already reports as a disagreement of the old print's bits with the skeleton).
 EVALUATED AGAIN by track K52, 2026-12-05 (`gate.sh k52a` after aim 1, `gate.sh k52b` after aim 2; 81 s and 27 s each), after
 the classes changed: `SoftCallStat` and the soft disjunct of `OneTabCls` lost K50's conjunct "the callee of a call that is not
 `[%2 [%0 1] [%1 f]]` is not pure" (the dropped call is linked at any `p`, `q`), and `softForm` has ONE line for every `%2` (a call

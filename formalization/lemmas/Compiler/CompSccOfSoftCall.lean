@@ -3,6 +3,7 @@ import lemmas.Compiler.CompSofValue
 import lemmas.Compiler.CompSccOfSoftOneRunSoft
 import lemmas.Ska.SoftRunRes
 import lemmas.Ska.SoftShape
+import lemmas.Ska.ScanNomm
 import lemmas.Compiler.CompSccOfSoftMem
 
 /-! # `OneRunS` at a one-bell callee WITH a direct call (track K25, LEDGER 10 row 7)
@@ -505,11 +506,99 @@ K50).  The need is `envb.need c` at an atom key too (`memoNeed` is the identity 
 `softForm` has no cell key); `SofIsTest` is asked with no key only (at a key the push is `|`).
 Track K52: K50'S CONJUNCT IS GONE.  The dropped call is linked at any `p`, `q`
 (`comp_run_n2_softDrop` over the parts, `linkM_callTail` at the flag `true`), so the record asks
-nothing of the purity of a callee: three conjuncts. -/
+nothing of the purity of a callee: three conjuncts.
+Track K53: THE NEED IS THE ONE THE CALL READS, `memoNeed k (envb.need c)` (`b-ned`, lines 3956 to
+3960): at a CELL memo key it is `this` whatever the table holds (`+callee-need` is not called
+there and the callee may never have been compiled), so the second conjunct asks nothing at a cell
+key; off a cell key it is `envb.need c`, as before.  `softCallOk_one` never read the need at a cell
+key (K52).  With it the hinted class, which asked a need only where the call reads one
+(`hintKeyBells`), implies the soft class: `softStat_of_hinted`. -/
 def SoftCallStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun)
     (st : St Noun NeedOrd) (ms : Option Nomm) (p q : Nomm) (c : Bell) (k : Option Noun) : Prop :=
-  OneCallOk env envb CODE JH ht D h S st c ∧ (∃ nb, envb.need c = some nb) ∧
+  OneCallOk env envb CODE JH ht D h S st c ∧ (∃ nb, memoNeed k (envb.need c) = some nb) ∧
     (k = Option.none → ∀ nb, envb.need c = some nb → SofIsTest envb CODE ms p q c nb)
+
+/-- Membership in the callee lists of a part (`hintBells`, `hintKeyBells`). -/
+local macro "hb_sub " hr:ident : term =>
+  `(fun c hc => $hr c (by simp [hintBells, hintKeyBells, hc]))
+
+/-- **`HintAll` is monotone in both predicates, and the new per-call fact may use what holds at the
+callees** (track K53): a fact `R` of the callee of every direct call (`hintBells`) and a fact `K`
+of every callee whose need the call reads (`hintKeyBells`: the callees of the calls that are not
+at a cell memo key).  `hintAll_bells` of `Glue/OneStatTab.lean` is its twin over
+`Comp.callBells`, with the bells of the parts and no key. -/
+theorem hintAll_hintBells {R K : Bell → Prop} {Q Q' : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop}
+    {M M' : Bell → Option Noun → Prop}
+    (hQ : ∀ ms p q c k, R c → ((∀ a d, k ≠ some (Noun.cell a d)) → K c) → Q ms p q c k → Q' ms p q c k)
+    (hM : ∀ c k, M c k → M' c k) :
+    ∀ (n : Nomm) (ms : Option Nomm), (∀ c ∈ hintBells n, R c) → (∀ c ∈ hintKeyBells n, K c) →
+      HintAll Q M ms n → HintAll Q' M' ms n := by
+  intro n
+  induction n with
+  | n0 _ => intro ms _ _ _; simp [HintAll]
+  | n1 _ => intro ms _ _ _; simp [HintAll]
+  | n3 p ihp => intro ms hr hk h; simp only [HintAll] at h ⊢; exact ihp ms (hb_sub hr) (hb_sub hk) h
+  | n4 p ihp => intro ms hr hk h; simp only [HintAll] at h ⊢; exact ihp ms (hb_sub hr) (hb_sub hk) h
+  | n11s _ q _ ihq => intro ms hr hk h; simp only [HintAll] at h ⊢; exact ihq ms (hb_sub hr) (hb_sub hk) h
+  | cons p q ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2⟩
+  | n5 p q ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2⟩
+  | n7 p q ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq (some p) (hb_sub hr) (hb_sub hk) h.2⟩
+  | n10 _ p q ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2⟩
+  | n11d _ p q _ ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2⟩
+  | n12 p q ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2⟩
+  | mean p b q _ k ihp ihq =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨hM b k h.1, ihp ms (hb_sub hr) (hb_sub hk) h.2.1, ihq ms (hb_sub hr) (hb_sub hk) h.2.2⟩
+  | n6 p q r ihp ihq ihr =>
+    intro ms hr hk h; simp only [HintAll] at h ⊢
+    exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2.1,
+      ihr ms (hb_sub hr) (hb_sub hk) h.2.2⟩
+  | n2 p q info ihp ihq =>
+    intro ms hr hk h
+    rcases info with _ | ⟨c, k⟩
+    · simp only [HintAll] at h ⊢
+      exact ⟨ihp ms (hb_sub hr) (hb_sub hk) h.1, ihq ms (hb_sub hr) (hb_sub hk) h.2⟩
+    · simp only [HintAll] at h ⊢
+      refine ⟨hQ ms p q c k (hr c (by simp [hintBells])) (fun hk0 => hk c ?_) h.1,
+        ihp ms (hb_sub hr) (hb_sub hk) h.2.1, ihq ms (hb_sub hr) (hb_sub hk) h.2.2⟩
+      rcases k with _ | (a | ⟨a, d⟩)
+      · simp [hintKeyBells, keyHead]
+      · simp [hintKeyBells, keyHead]
+      · exact absurd rfl (hk0 a d)
+
+/-- **The per-call facts of the hinted class give those of the soft class** (track K53; K52's 4.1
+(c), "the disjunction"): `OneCallOk` at every callee of a direct call, a need where the call reads
+one (`hintKeyBells`), and at every keyless direct call `SofAtTest .. false`, at every `%mean` a
+constant, give `SoftCallStat` at every direct call and the soft class's fact at every `%mean`.  The
+value `|` of `sof` and the constant are simply forgotten; the need at a cell key is `this`
+(`memoNeed`). -/
+theorem softStat_of_hinted {env envb : CallEnv} {CODE JH : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
+    {S : Noun} {st : St Noun NeedOrd} {nm : Nomm}
+    (hb : ∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D h S st c)
+    (hk : ∀ c ∈ hintKeyBells nm, ∃ nb, envb.need c = some nb)
+    (hns : HintAll (SofAtTest envb CODE false) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) :
+    HintAll (SoftCallStat env envb CODE JH ht D h S st)
+      (fun c k => (meanKonst envb c k).isSome = true ∨
+        (OneCallOk env envb CODE JH ht D h S st c ∧ ∃ nb, envb.need c = some nb)) Option.none nm :=
+  hintAll_hintBells (R := OneCallOk env envb CODE JH ht D h S st) (K := fun c => ∃ nb, envb.need c = some nb)
+    (fun ms p q c k hr hkc hq => ⟨hr, by
+      rcases k with _ | (a | ⟨a, d⟩)
+      · exact hkc (fun _ _ e => by cases e)
+      · exact hkc (fun _ _ e => by cases e)
+      · exact ⟨NeedOrd.this, rfl⟩, fun hk0 nb hnb => (hq hk0 nb hnb).2⟩)
+    (fun c k hm => Or.inl hm) nm Option.none hb hk hns
 
 /-- **The step of `+callee-need` at a callee of a member run, from static facts** (track K46: the
 part of `softCallOk_one` that does not read the call, so that the trap's bell of a `%mean` takes it
@@ -560,7 +649,7 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     SoftCallOk envb CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B)
       (EMDS env SC0 MO0 inl P Pf S st xs) ms p q c k
       (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) := by
-  obtain ⟨⟨hcd, hc, hhot, hcase⟩, ⟨nb, hnb⟩, hso⟩ := hst
+  obtain ⟨⟨hcd, hc, hhot, hcase⟩, ⟨nb, hnb0⟩, hso⟩ := hst
   have hcd' := hcd
   obtain ⟨V, hg, -⟩ := hcd'
   have hless : c.less ≠ Sock.void := by
@@ -595,10 +684,11 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     · exact Or.inr ⟨kc, kd, rfl⟩
   rcases key3 with hk | ⟨kc, kd, rfl⟩
   · -- no key, or an atom key: `+callee-need` steps (K50)
-    have hnb' : memoNeed k (envb.need c) = some nb := by
+    have hnb' : memoNeed k (envb.need c) = some nb := hnb0
+    have hnb : envb.need c = some nb := by
       rcases k with _ | (a | ⟨kc, kd⟩)
-      · exact hnb
-      · exact hnb
+      · exact hnb0
+      · exact hnb0
       · exact absurd rfl (hk kc kd)
     refine softCallOk_of_stepK rfl hcd hro' hra hnb' fun x hE => ?_
     obtain ⟨x0, hy, hsf, hn, hsu⟩ := needStep_one hab hS hbell hset hml hIH ⟨hcd, hc, hhot, hcase⟩ hnb x hE
@@ -689,42 +779,60 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
         mlExact_none hIH hcs (hcole c) h.2 h.1))
 
 /-- **The static facts of the nomm of a one-bell callee** under which `OneRunS` is a theorem
-(`oneRunS_of_calls`): EITHER the hinted class with direct calls and no soft event (K25: `HintOkM`,
-`OneCallOk` at every callee, a need where the call reads one, the code entry of every constant
-trap, `sof` `|` and the test at every direct call, a constant at every `%mean`), OR the soft class
-(K28, K30: the shape `softForm true true` and `SoftCallStat` at each direct call).  Track K38: a nomm
-that holds a direct call with `sof` `|` AND a soft call, or a soft call in a part (under `%next`), is in
-the second where its shape is (`SoftCallStat` asks no value of `sof`, `softForm` has the call at either
-flag); it was in neither.
-Track K44: THE SOFT DISJUNCT ASKS OF A `%mean` WHAT THE HINTED ONE ASKS (it asked nothing: its `M`
-was `fun _ _ => True`, and the shape had no `%mean`): the code entry of the trap of every constant
-`%mean` (`meanBells`) and a constant at every `%mean` (`meanKonst .. isSome`).  The shape now has the
-constant `%mean`; at a nomm with no `%mean` the two new conjuncts hold trivially.
-Track K46: THE SOFT DISJUNCT HAS THE `%mean` WITH A COMPUTED TRAP: its `M` is "a constant, OR the
-static facts of a callee at the trap's bell (`OneCallOk`) and a need" (it was "a constant"), and the
-shape `softForm` no longer asks a constant.  The hinted disjunct is unchanged.
+(`oneRunS_of_calls`): THE SOFT CLASS (K28, K30): the shape `softForm true true`, the code entry of
+the trap of every constant `%mean` (`meanBells`, K44), `SoftCallStat` at each direct call, and at
+each `%mean` "a constant, OR the static facts of a callee at the trap's bell (`OneCallOk`) and a
+need" (K46).  `SoftCallStat` asks no value of `sof` (K38), so a nomm with a direct call with `sof`
+`|` beside a soft call, or with a soft call in a part, is inside where its shape is.
+Track K53: ONE CLASS, NO DISJUNCTION.  Until then the definition was "the hinted class OR the soft
+class", the hinted one (K25) being `HintOkM`, `OneCallOk` at every callee, a need where the call
+reads one, the code entry of every constant trap, `sof` `|` and the test at every keyless direct
+call, a constant at every `%mean`.  Since K52 both shapes are `Bake.NoAx0`, and with
+`SoftCallStat`'s need in the form `memoNeed k ..` the hinted class IMPLIES the soft one:
+`oneStat_of_hinted` (a theorem; the hinted disjunct was redundant, and is gone from the
+definition: the value of `sof` and `hintKeyBells` leave the class).  The class is not narrower at
+any nomm, and wider at a call with a cell memo key whose callee has no need.
 Track K36: of a member run of the loop on `S` (height `h`, state `st`); the one-bell callee `b` is
 the instance `h := ht b`, `S := [b ~ ~]`, `st := St.empty`. -/
 def OneStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun)
     (st : St Noun NeedOrd) (nm : Nomm) : Prop :=
-  (HintOkM nm = true ∧ (∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D h S st c) ∧
-      (∀ c ∈ hintKeyBells nm, ∃ nb, envb.need c = some nb) ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
-      HintAll (SofAtTest envb CODE false) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) ∨
-    (softForm true true nm = true ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
-      HintAll (SoftCallStat env envb CODE JH ht D h S st)
-        (fun c k => (meanKonst envb c k).isSome = true ∨
-          (OneCallOk env envb CODE JH ht D h S st c ∧ ∃ nb, envb.need c = some nb)) Option.none nm)
+  softForm true true nm = true ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
+    HintAll (SoftCallStat env envb CODE JH ht D h S st)
+      (fun c k => (meanKonst envb c k).isSome = true ∨
+        (OneCallOk env envb CODE JH ht D h S st c ∧ ∃ nb, envb.need c = some nb)) Option.none nm
+
+/-- **The hinted class is inside `OneStat`** (track K53: what was the first disjunct of the
+definition, as a theorem): `HintOkM` is `Bake.NoAx0` (`noAx0_of_hintM`), which gives the soft shape
+(`softForm_of_scan`); the per-call facts are `softStat_of_hinted`. -/
+theorem oneStat_of_hinted {env envb : CallEnv} {CODE JH : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
+    {S : Noun} {st : St Noun NeedOrd} {nm : Nomm} (hn : HintOkM nm = true)
+    (hb : ∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D h S st c)
+    (hk : ∀ c ∈ hintKeyBells nm, ∃ nb, envb.need c = some nb)
+    (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c)
+    (hns : HintAll (SofAtTest envb CODE false) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) :
+    OneStat env envb CODE JH ht D h S st nm :=
+  ⟨softForm_of_scan nm true (noAx0_of_hintM nm hn), hmean, softStat_of_hinted hb hk hns⟩
+
+/-- **`OneStat` from `Bake.NoAx0` of the nomm** (track K53, K52's 4.0 for this class): the shape
+conjunct is `softForm_of_scan`; what is left of the class is the code entry of every constant trap
+and the per-call facts. -/
+theorem oneStat_of_noAx0 {env envb : CallEnv} {CODE JH : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
+    {S : Noun} {st : St Noun NeedOrd} {nm : Nomm} (hn : Bake.NoAx0 nm)
+    (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c)
+    (hq : HintAll (SoftCallStat env envb CODE JH ht D h S st)
+      (fun c k => (meanKonst envb c k).isSome = true ∨
+        (OneCallOk env envb CODE JH ht D h S st c ∧ ∃ nb, envb.need c = some nb)) Option.none nm) :
+    OneStat env envb CODE JH ht D h S st nm :=
+  ⟨softForm_of_scan nm true hn, hmean, hq⟩
 
 /-- **`OneRunS` at a one-bell callee whose nomm holds direct calls or a soft call** (K25: `hstep`
 of `oneRunS_of_step` discharged; K28: the soft class too), at every `(P, Pf)` above the bell and
 under the induction hypothesis `CCBelowD` (the two premises of the last conjunct of `OneCalleeS`):
 from the state facts (`InlGateSt`, `CodeAna`), the rings of `envb` those of `call.cole` (conjuncts
-of `OneCalleeS`), and the STATIC facts `OneStat` of the nomm.  In the hinted class with no soft
-event: `HintOkM`, `OneCallOk` at every callee (`hintBells`), a need at every callee whose need the
-call reads (`hintKeyBells`), the code entry of the trap of every constant `%mean`, and at every
-direct call `SofAtTest .. false`, at every `%mean` a constant (`HintAll`); the step is
-`callOkTNG_one`.  In the soft class it is `oneRunS_of_soft`.  `+sound` is `sfSnd CODE`.  With no
-direct call it is `oneRunS_of_noCall`. -/
+of `OneCalleeS`), and the STATIC facts `OneStat` of the nomm.  It is `oneRunS_of_soft` at the three
+conjuncts of `OneStat` (track K53: the class is the soft class; the hinted class is inside it,
+`oneStat_of_hinted`, and its own link `oneRunS_of_step` with `callOkTNG_one` is no longer on the
+path).  `+sound` is `sfSnd CODE`.  With no direct call it is `oneRunS_of_noCall`. -/
 theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
@@ -736,17 +844,8 @@ theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell �
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (hst : OneStat env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf := by
-  rcases hst with ⟨hn, hb, hk, hmean, hns⟩ | ⟨hsh, hmean, hq⟩
-  · exact oneRunS_of_step G env envb b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
-      (St.empty : St Noun NeedOrd) rfl hn hana
-      (F := OneCallOk env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty)
-      (K := fun c => ∃ nb, envb.need c = some nb)
-      (Q := SofAtTest envb CODE false) (fun c h => ⟨_, codeOf_of_pure h.1⟩)
-      (fun x hA hR ms p q c k hf hkk hcp hcq hsf hq =>
-        callOkTNG_one hana hab (setOne_loop b ht).1 (setOne_loop b ht).2.1 (setOne_loop b ht).2.2 mlExact_none hIH hcs
-          (hring c) (hcole c) hf hkk hcp hcq hsf hq)
-      hb hk hmean hns
-  · exact oneRunS_of_soft G env envb b nm P Pf hab hIH hsc hinl hana hring hcs hcole hsh hmean hq
+  obtain ⟨hsh, hmean, hq⟩ := hst
+  exact oneRunS_of_soft G env envb b nm P Pf hab hIH hsc hinl hana hring hcs hcole hsh hmean hq
 
 /-- **The table's disjunct `OneCalleeS` from the model's facts and the static facts of the calls**
 (K25; K28: the soft class too): every conjunct of `OneCalleeS` but the last is taken as it stands
@@ -802,11 +901,11 @@ kept hints.  From:
 * the induction hypothesis `CCBelowD` at the height of the SCC (the nested compiles of the callees
   below);
 * the STATIC facts `OneStat` of the nomm at the model's environment `envDoneS2` of the pass: the
-  hinted class with direct calls of members and of callees below (`callOkTNG_one`), or the soft
-  class (`softCallOk_one`);
+  soft class (`softCallOk_one`), which holds the hinted class with direct calls of members and of
+  callees below (track K53, `oneStat_of_hinted`);
 * what stays a FACT OF THE MODEL: the run answers (`hrunL`) and `MemFinS2`.
-The link is `memDoneCallS2_of_link` (the hinted class: `hrun_hint` carried to the soft model by
-`runLCS2_simH`, as in `oneRunS_of_hint`) or `memDoneCallS2_of_softChain` (`softChain_static`). -/
+The link is `memDoneCallS2_of_softChain` (`softChain_static`); until track K53 the hinted class
+had its own (`memDoneCallS2_of_link`: `hrun_hint` carried to the soft model by `runLCS2_simH`). -/
 theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (hana : CodeAna CODE)
@@ -841,36 +940,18 @@ theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Be
   have hPS := notP_of_above hab hS
   have h52 : slot? 52 (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) = some CODE := by
     simp [memDCtx, nock_exec]
-  rcases hst with ⟨hnk, hbk, hk, hmean, hns⟩ | ⟨hshp, hmean, hq⟩
-  · have hd : HintCallsM false (envDoneS2 r (sfSnd CODE) order kids st) CODE
-        (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) (EMD env SC0 MO0 inl P Pf S st xs)
-        (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) Option.none nm :=
-      hintCallsM_of_E (mo := false) hana
-        (F := OneCallOk env (envDoneS2 r (sfSnd CODE) order kids st) CODE JH ht D h S st)
-        (K := fun c => ∃ nb, (envDoneS2 r (sfSnd CODE) order kids st).need c = some nb)
-        (Q := SofAtTest (envDoneS2 r (sfSnd CODE) order kids st) CODE false)
-        (fun c hc => ⟨_, codeOf_of_pure hc.1⟩)
-        (fun ms p q c k hf hkk hcp hcq hsf hso =>
-          callOkTNG_one hana hab hS hbell hset hml hIH hcs (hring c) (hcole c) hf hkk hcp hcq hsf (hso rfl))
-        Option.none nm hnk hbk hmean hk (fun m e => by cases e) (fun _ => hns)
-    have hs := hintSoundM_of_ana rfl h52 hana nm hnk Option.none hd
-    exact memDoneCallS2_of_link r (sfSnd CODE) order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS ML0 CB
-      S CODE (C JETS CALLS) JH CACHE0 _ ML _ hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hn hik
-      (XN (EMD env SC0 MO0 inl P Pf S st xs) Option.none) (ExtE (EMD env SC0 MO0 inl P Pf S st xs))
-      (fun y hy => ⟨hy, rfl, rfl⟩) (fun y z hy hyz => eMDS_of (hyz.2 hy))
-      (crxts_of_xtE (runLCS2_simH _ (sfSnd CODE) nm Option.none hd hs CGoalL.done [] genEntry)
-        (fun x x' h0 hy => hy.1.1.trans h0) (hrun_hint rfl h52 _ (sfSnd CODE) _ nm hnk hd hs)) nex g1 hrunL hfin
-  · exact memDoneCallS2_of_softChain r (sfSnd CODE) order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS
-      ML0 CB S CODE (C JETS CALLS) JH CACHE0 _ ML _ hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hn hik
-      (softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 h52 hana
-        (fun ms p q c k hms hp0 hpb hcp hcq hh =>
-          softCallOk_one hana hab hS hbell hset hml hIH hcs hms hp0 hpb hcp hcq (hring c) (hcole c) hh)
-        (fun ms p q c k hh => hh.1.1.imp fun V hV => hV.1)
-        (fun ms p q c k hh => hh.1.2.1)
-        nm Option.none (fun s e => by cases e) hshp
-        (hintAll_meanBells (T := fun _ => True) (fun c k hm hr _ => And.intro hm hr) nm Option.none hmean
-          (fun _ _ => trivial) hq)
-        (fun c k hh => softMeanOk_one hab hS hbell hset hml hIH hcs (hcole c) hh.2 hh.1)) nex g1 hrunL hfin
+  obtain ⟨hshp, hmean, hq⟩ := hst
+  exact memDoneCallS2_of_softChain r (sfSnd CODE) order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS
+    ML0 CB S CODE (C JETS CALLS) JH CACHE0 _ ML _ hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hn hik
+    (softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 h52 hana
+      (fun ms p q c k hms hp0 hpb hcp hcq hh =>
+        softCallOk_one hana hab hS hbell hset hml hIH hcs hms hp0 hpb hcp hcq (hring c) (hcole c) hh)
+      (fun ms p q c k hh => hh.1.1.imp fun V hV => hV.1)
+      (fun ms p q c k hh => hh.1.2.1)
+      nm Option.none (fun s e => by cases e) hshp
+      (hintAll_meanBells (T := fun _ => True) (fun c k hm hr _ => And.intro hm hr) nm Option.none hmean
+        (fun _ _ => trivial) hq)
+      (fun c k hh => softMeanOk_one hab hS hbell hset hml hIH hcs (hcole c) hh.2 hh.1)) nex g1 hrunL hfin
 
 end Compiler
 end Formalization
@@ -900,3 +981,9 @@ end Formalization
 #check @Formalization.Compiler.memDoneCallS2_of_stat
 #print axioms Formalization.Compiler.memDoneCallS2_of_stat
 #print axioms Formalization.Compiler.oneCalleeS_of_calls
+#check @Formalization.Compiler.hintAll_hintBells
+#check @Formalization.Compiler.softStat_of_hinted
+#check @Formalization.Compiler.oneStat_of_hinted
+#check @Formalization.Compiler.oneStat_of_noAx0
+#print axioms Formalization.Compiler.oneStat_of_hinted
+#print axioms Formalization.Compiler.memDoneCallS2_of_stat
