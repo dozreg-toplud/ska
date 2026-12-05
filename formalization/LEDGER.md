@@ -1879,6 +1879,12 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE WORKING TOP IS `Glue.full17_linked` (the user's decision, 2026-12-05).  The list left
+  to discharge for the unconditional `Ska.Full` is ITS hypothesis list: `hD`, `hO`, `hQ`,
+  `hK`, `hA` and the 14 fields of `LinkedLeft cf F FM FN` (`Glue/Linked17.lean`; kinds in
+  the docstrings).  `Glue.full17_top` stays as the lemma under it (`full17_linked` is its
+  instance at `T := tabOf cf` through `finTabOK_of_left`) and is no longer the statement
+  whose hypotheses are counted.  No Lean file changed.
 - THE PILL OF THE SHORT GENERATOR AND THE `=~` LIBRARY (coordinator, 2026-12-05,
   `tools/pillswitch-eqtilde.md`).  The author rewrote `desk/gen/steel-pill.hoon` (hoon.hoon
   slapped by the kernel, then by itself, the pill made inside the second) and chained the
