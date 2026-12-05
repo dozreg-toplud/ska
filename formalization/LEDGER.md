@@ -1879,6 +1879,29 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TESTS (track X11, 2026-12-05, `reports-2026-12-05/track-X11.md`; no proof, no model changed;
+  NO DIFFERENCE between a model and the pill).
+  (1) THE BUILT INPUTS OF K47 TO K50 ARE COMMITTED GUARDS: the registered set `call` (37
+  cases, 425 records; `oneConjG` all true and `finOkG` 0 everywhere), with the occurrences
+  pinned AT A NON-EMPTY SOFT MAP: a memo-keyed `%2` (21, and 10 as the last call under
+  `%done`), the indirect `%2` (6), the direct `%2` at other `p` with `sof` `&` (4) and `|`
+  (8), `%12` (25), a kept atom hint `%bout` / `%xray` (6), a dropped memo-keyed call, a CELL
+  memo key.  The input of F13 (`z2`) is in as `p2`.
+  (2) THE CHECK'S CODE FLAGS: `envR` took `cod` from the record's own mem / out, which do not
+  hold a dropped callee, so the guard failed at a dropped memo-keyed call (smallest `d3`:
+  `=+(~+(7) i.s)`); the compiler's `+hinted` (line 7848, through `+past` line 5729) reads the
+  whole `code.long-ska`.  `envR` reads the code table now; every pinned count is unchanged.
+  (3) FACTS OF THE SCAN, read off the Hoon and pinned on the data: `[%10 [0 v] q]` cannot
+  reach `+run` (`fol-loop` line 2671 makes it `[0 0]`; the `nomm` type, line 655, says
+  `p.p != 0`); a memo key is a cell only for a hand-written `%memo` hint (`~+` gives an atom,
+  hoon.hoon line 8575): `~>(%memo.[1 2] ..)` goes through lines 2710 / 2713, `this` (3985) and
+  `%csm` (4017 / 4018), and the model agrees.
+  (4) The set `mutual` (59 records; 26 compiles of a member of a two-bell SCC, the members
+  poked one by one): both guards hold.  The set `mean5` (X7's table guards on `mean` without
+  `m6`, 30 keys): nothing fails.
+  (5) K46's gap in the twins, on the data: `tools/hoon/trapneed.py` evaluates the trap's need
+  at the pairs `cov.py` does not (6 one-bell, 13 member, 19 gate pairs of `all`): 0 fail.
+  NOT EXECUTED by anyone: a soft call between members of one SCC (track X12).
 - THE REGISTERED CORPUS REACHES NOTHING OUTSIDE THE FOUR CLASSES (track K50, 2026-12-05,
   `reports-2026-12-05/track-K50.md`; its section 8 is the table of what the compiler can make
   at a soft map that the class does not hold).  The static side of the `%2` clause: `softForm`
