@@ -1734,11 +1734,23 @@ change, so nothing is renamed by hand; only theorems about arms whose Nock chang
 terms: the windows and the nouns are defined by the commands of
 `CueTac.lean` from the bits of `pill`, and the theorems are one line each.
 
-`pill/steel.pill` is the steel pill of this branch (sha256 `b041a7ca...`,
-793,205 bytes, built from the Hoon at af5cc39): its
-`desk/sys/hoon.hoon` built from nothing and `desk/lib/nock-compilation.hoon`
-on it, by the vere test harness without a ship (`U3NC_STEEL_GEN=out.pill`,
-`U3NC_STEEL_SYS`, `U3NC_STEEL_LIB`).  `pill2lean.py` finds the arms by their
+`pill/steel.pill` is the steel pill of this branch (sha256 `cbc18347...`,
+794,640 bytes): what `desk/gen/steel-pill.hoon` makes of `desk/sys/hoon.hoon`
+and `desk/lib/nock-compilation.hoon`, built without a ship by
+`tools/pillarms/steelgen.sh OUT.pill` (30 s): the body of the generator, run
+by the kernel of the vere test harness on the two texts, the jam checked by
+`+shax`.  Since 2026-12-05 the generator is the author's short one (one
+`+slap` of hoon.hoon by the kernel, the pill made inside it) and the library
+is one `=~` of its cores, parsed by `tall`; until then the pill was made by
+`U3NC_STEEL_GEN` with a generator that built hoon.hoon by itself first
+(`tools/steel-gen-own-hoon.vere.patch`).  The trap of the pill keeps the
+hoon.hoon core that ran `+swat`: `desk/sys/hoon.hoon` as the kernel that runs
+the generator compiles it, not that kernel's own hoon.hoon.  EXECUTED with
+two kernels whose hoon.hoon cores differ from the pill's and from each other
+(the harness's own and the ivory pill of urbit develop 258dc7712f,
+`U3NC_IVORY`): the pill is the same file, byte for byte, and the core the
+trap keeps is the same noun as the self-compiled one of the old pills.
+`pill2lean.py` finds the arms by their
 `%fast` labels, and the few arms without one through the arms that call them,
 so a new pill needs no edits to the proofs unless the Nock of an arm changed.
 The axes in `core/Statement.lean` are not regenerated: check them after a

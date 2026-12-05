@@ -32561,8 +32561,8 @@
 }
 },
 "pill": {
-"bytes": 794644,
-"sha256": "e27a301fa17613172841b48909f68ee599380216c101041398a94cf51274849e"
+"bytes": 794640,
+"sha256": "cbc18347b34ffb52596a4df4c7eeb0d5cda36d2ad980a92d81c429f5fd919c80"
 },
 "unlocated": {
 "s12/vast/cram/^1/parse/down/^0/$/^0/$/^0": "no battery of that shape in the arm",

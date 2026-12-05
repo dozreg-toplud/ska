@@ -1879,6 +1879,23 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE PILL OF THE SHORT GENERATOR AND THE `=~` LIBRARY (coordinator, 2026-12-05,
+  `tools/pillswitch-eqtilde.md`).  The author rewrote `desk/gen/steel-pill.hoon` (hoon.hoon
+  slapped by the kernel, then by itself, the pill made inside the second) and chained the
+  library's cores with one `=~`.  New pill sha256 cbc18347..., 794,640 bytes (old e27a301f...,
+  794,644), built without a ship by the new `tools/pillarms/steelgen.sh`.  EXECUTED: the two
+  pills build THE SAME CORE (`=`, mug `0x3527.8531`); only the library's AST and formula in
+  the trap differ; `switch.py`: 0 arms and 0 batteries changed.  `regen.sh`: `core/Pill.lean`,
+  three `Pill/Cue` files, `Pill/Nouns/P014.lean`, sha lines; no proof edited; build 1890,
+  checks 1824, manifest 162 rows 0 failed.  FOUND: the Hoon compiler's output depends on the
+  noun of the compiler copy that runs.  `+laze` (hoon.hoon 9694) puts a gate of the running
+  compiler into the type of a core under compilation; a mold alias used in its own core
+  stays a `%hold` over that type; a `%fork` is a set ordered by mug; `?=` tests in that
+  order.  In the library: `hint-free` in `+know`, `hint-pure` in `+eval-finalized`
+  (reproduced on a two-arm core; under a test kernel whose `+comb` emits other Nock, a
+  generator with ONE build gives a library with reordered tag tests, the generator with two
+  builds gives this pill byte for byte).  This is also why a pill switch can reorder the tag
+  tests of arms whose source did not change (`tools/pillswitch-dab8478.md`).
 - THE ASSEMBLY `full17_linked`: `Ska.Full` FROM HYPOTHESES NONE OF WHICH IS A LINK (track K60,
   2026-12-05, `reports-2026-12-05/track-K60.md`; `full17_top`, `FinTabOK`, `Top17.lean`,
   `Instance17.lean` unchanged).  New `Glue/Linked17.lean`:
