@@ -355,10 +355,12 @@ structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
   `Compiler.memDoneCallS2_of_link`, `memDoneCallS2_of_softChain` (one nomm class each).
   Track K55 (K54's 1.2): ASKED AT THE STATES OF THE FINAL PASS ONLY, in the form of the one fact of
   those states the member class needs: at every member the state's entry of `sure.cache` is the
-  callers' (final) sure need.  The loop gate discharges the premise at every state its final pass
+  callers' (final) sure need; and as the fact itself (`FinalSt`: `s` is the state after a prefix of
+  the model's final pass), which is where the model's `%done` run has to answer.  The loop gate discharges the premise at every state its final pass
   goes through (`final_pass_sure_env`, from the leaf `henv`); at a state of a sweep, where the entry
   of a member is not final yet, `SofIsTest` of the member run can fail and nothing is asked. -/
   doneCall : ∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+    FinalSt (cfgRealSS2 r xs (snP st.long) order kids) st0 s →
     (∀ c : Bell, c.toNoun ∈ r.scc → s.sure c.toNoun = some (env.sure c)) →
     LoopR r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
     MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env R P SCC x s
@@ -437,15 +439,22 @@ theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : 
       ∃ rk : Ranked (cfgRealSS2 r xs (snP st.long) order kids),
         compileSccIn (cfgRealSS2 r xs (snP st.long) order kids) false (rk.fuel st0) st0 = some s := by
   obtain ⟨rk⟩ := h.ranked
+  have hdc : ∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      (FinalSt (cfgRealSS2 r xs (snP st.long) order kids) st0 s ∧
+        ∀ c : Bell, c.toNoun ∈ r.scc → s.sure c.toNoun = some (env.sure c)) →
+      LoopR r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
+      MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env R P SCC x s
+        keep (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
+        b ML CACHE := fun s keep b ML CACHE hb hd => h.doneCall s keep b ML CACHE hb hd.1 hd.2
   obtain ⟨s, hs, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, hneed, sw, hsw, hJ⟩ :=
     csi_gate_ranked_soft2T r xs (snP st.long) order kids rk nout env R P x SCC CODE JETS CALLS JH NARY CR h.sam
       h.miss h.loop h.cfg h.bell h.mem h.fresh h.scc h.prog h.envEq h.ring COLE h.cole h.coleEnv h.hot h.set h.code
       h.sweepMay
-      h.doneCall st0 h.sweepMust h.cell h.ml0 h.sure0 h.q0
+      hdc st0 h.sweepMust h.cell h.ml0 h.sure0 h.q0
       (doneInvS2 r xs (snP st.long) order kids nout env R P x SCC CODE JETS CALLS JH NARY CR h.mem
-        h.fresh h.ring COLE h.cole h.coleEnv h.doneCall)
-      (fun sw hsw hcov pre post e cb hcb => final_pass_sure_env _ _ _ env
-        (fun s hs b' hb' => (henv rk s hs b' hb').2) sw hsw hcov pre post e cb hcb)
+        h.fresh h.ring COLE h.cole h.coleEnv hdc)
+      (fun sw hsw hcov pre post e => ⟨⟨_, sw, pre, post, hsw, e, rfl⟩, fun cb hcb => final_pass_sure_env _ _ _ env
+        (fun s hs b' hb' => (henv rk s hs b' hb').2) sw hsw hcov pre post e cb hcb⟩)
   obtain ⟨-, hent⟩ := soft2_entries (scc := r.scc) hLR hout hJ
   refine ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, fun k v h1 => ?_, hNR, hNU, hsome, hout, rk, hs⟩
   obtain ⟨pre, post, hsplit, cape, DATA, FOL, nm, ord, pes, sv, rfl, hat, hfin, rfl⟩ := hent k v h1

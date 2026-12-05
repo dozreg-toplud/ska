@@ -114,7 +114,17 @@ theorem final_pass_sure_env (c : Cfg Noun NeedOrd) (fuel : Nat) (st0 : St Noun N
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 (h2 _ hcb)
   rw [h1, hv, henv _ hs cb hcb v (show (final c true sw).sure cb.toNoun = some v from (h3 _).trans hv)]
 
+/-- **A STATE OF THE MODEL'S FINAL PASS** (track K55): `s` is what the final pass of the loop on
+`c` from `st0` has made after some prefix `pre` of the SCC, from the state `sw` the sweeps left (at
+some fuel at which the sweeps end).  The `%done` leaf `LoopOwn.doneCall` is asked at these states
+only: the loop gate runs a `%done` compile with `keep` `&` nowhere else (`Compiler.MemGateAt`), and
+the model's totality of the `%done` run (`Glue.DoneRunTotal`) is a statement about these states. -/
+def FinalSt (c : Cfg Noun NeedOrd) (st0 s : St Noun NeedOrd) : Prop :=
+  ∃ (fuel : Nat) (sw : St Noun NeedOrd) (pre post : List Noun), sweepsOf c fuel st0 = some sw ∧ c.scc = pre ++ post ∧
+    s = pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) sw
+
 #check @final_pass_sure_env
+#check @FinalSt
 #print axioms final_pass_sure_env
 
 end Glue
