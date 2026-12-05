@@ -459,6 +459,43 @@ theorem cache_of_left (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap �
       CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2 :=
   cache_of_writes hD hE hJ (unaryWrites_of_left (T := T) cf hleft)
 
+/-! ## `inl0` at the reached states (track K58, aim 2) and the field `means` -/
+
+/-- **EVERY ENTRY OF `inl.cache` OF A REACHED STATE IS THE MODEL'S NOMM OF ITS KEY** (track K58: the
+state fact `FinLeft.inl0` at the states of `I17`).  NO CLAUSE AND NO KEEPER IS MISSING: the clause
+`InlEnt (inlSt ..)` is carried through every poke by `reachInl_of` (track N4: the start has no
+entry; `%full` by `inl_full_stepK` on the gate's keeper `unaryInl_of_gate8` and the table growth
+`inlEnt_mid`; `%fast` keeps the cache or empties `inl.cache`; `%dire` by the gate's keeper at both
+flags), which gives it of SOME state with the reached core; `enc_inj` makes that state this one.
+What `reachInl_of` takes is the gate record at the `UnaryRun` pairs that already have the clause
+(`hGR`), `DireParts` and `SpRestReach`: hypotheses and theorems of the top, no new one. -/
+theorem inlEnt_of_reach {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf OptTotal fun st b =>
+      UnaryRun Ar st b ∧ Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
+    (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hD : DireParts Ar) (hS : SpRestReach Ar) {st : PSt} (h : PokeReach (enc flagsOf st)) :
+    Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 := by
+  obtain ⟨st', ⟨-, hI⟩, he⟩ := reachInl_of hR hGR hFL hD hS _ h
+  obtain rfl := enc_inj flagsOf _ _ he
+  exact hI
+
+/-- **`inl0` at a state of `I17` under the hypotheses of the top** (`hD`, `hT`; `hS` is a theorem
+there, `spRestReach_of_leaves`): `inlEnt_of_reach` at `route17` and `hT.env`. -/
+theorem inl0_of_top {T : FinTab} {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : DireParts ArP)
+    (hS : SpRestReach ArP) (hT : FinTabOK T F FM FN (TabReach ArP)) {st : PSt} (hi : I17 st) :
+    Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 :=
+  inlEnt_of_reach route17 (fun st b e COLE hw => gateRest8All_of_finTab hT st b e COLE hw.1) flagsLoob_good hD hS
+    hi.1.1
+
+/-- **THE FIELD `means` OF `FinTabOK` IS A STATE FACT OF `PGood6`** (track K58, aim 4; K56 1.6: "follows
+from proved lemmas, not wired"): `PGood4.sites` with `trapCalls_of_sites` and
+`Comp.meanBells_sub_trap`.  The field asks it at a `PGood6` state, so it is no independent
+hypothesis of the top (its removal from the record is not this track's). -/
+theorem meanCalls_of_good {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood6 Cls st) :
+    MeanCalls st.long.code :=
+  fun b e hb c hc => trapCalls_of_sites hg.good5.good4.sites b e hb c (Comp.meanBells_sub_trap _ _ hc)
+
 #check @cacheOKR_of_writes
 #check @UnaryWrites
 #check @cache_of_writes
@@ -517,6 +554,12 @@ theorem cache_of_left (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap �
 #print axioms sccFinal_of
 #print axioms Compiler.cu_gate_dir_sccDS
 #print axioms Compiler.cu_gate_hint_sccDS
+#check @inlEnt_of_reach
+#check @inl0_of_top
+#check @meanCalls_of_good
+#print axioms inlEnt_of_reach
+#print axioms inl0_of_top
+#print axioms meanCalls_of_good
 
 end Glue
 end SkaModel
