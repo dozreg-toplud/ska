@@ -22,7 +22,8 @@ entry `[c s]` of `sccs.cache` (the cache the gate got: the poke's `+scc-of func`
   soft    `softShape true nm`  (`lemmas/Ska/SoftShape.lean`, clause by clause, with the compiler's
           own `+safe-nomm`, `$hint-static`, `$hint-dynamic`; track K37: with the clause of `%6`;
           track K38: the direct call `[%2 [%0 1] [%1 f] [~ b ~]]` at either flag, the flag `&`
-          is "not under `%next`", the test of `%6` at `&`, `%5` at `&`)
+          is "not under `%next`", the test of `%6` at `&`; tracks K40, K41: `%3`, `%4`, `%5` at
+          either flag, so the flag is read by `%6` alone)
   hint    `HintOkM nm`         (`lemmas/Compiler/CompRunHintMeanClass.lean`: no `%10` at axis 0);
           with `--kept` (track K37, a correction) AND `meanKonst .. isSome` at every `%mean`
   dir     the keyless direct calls of `nm`;  key  its direct calls with a memo key
@@ -85,9 +86,9 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
     |=  [dn=? n=nomm]
     ^-  ?
     ?+    n  |
-        [%3 *]   &(dn $(dn |, n p.n))
+        [%3 *]   $(dn |, n p.n)
         [%4 *]   $(dn |, n p.n)
-        [%5 *]   &(dn $(dn |, n p.n) $(dn |, n q.n))
+        [%5 *]   &($(dn |, n p.n) $(dn |, n q.n))
         [%6 *]   &(dn $(dn &, n p.n) $(n q.n) $(n r.n))
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))
         [%0 *]   &
