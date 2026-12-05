@@ -1879,8 +1879,29 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- F13, REPAIRED: THE MODEL'S MEMO-KEYED CALL RAN THE PLAIN `+kerf` (found by track K47, repaired
+  by track K48, 2026-12-05, `reports-2026-12-05/track-K48.md` section A).  The keyed branch of
+  `callLS` (`Ska/SccLoopSoft.lean`) is now `keyBlockS b k (flattenNeed subNed) goal` =
+  `liftS (simpleNextL goal)`, `kerfS`, `liftS (emit ..)`, as the Hoon (lines 4035, 4046, 4047,
+  4049: every call that is not a tail call runs `+kerf`, which reads `soft.gen`; a keyed call
+  is never a tail call).  EXECUTED BEFORE ANY PROOF READ IT, on the real compiler with the
+  committed guards at every record (`scratch-2026-12-05/track-k48/`, runs `r1` to `r4`, 250
+  records, NOT committed guards): `z2` (was false / 5) and `z1`, and five more built inputs
+  with a key at a NON-EMPTY soft map (under a `%6` in an argument, beneath two soft entries,
+  under a soft call that is no tail call, the product taken apart, two keys around a `%6`):
+  `oneConjG` all true, `finOkG` 0 everywhere; the 257 committed records and the sets `soft`,
+  `mean` green with every pinned count unchanged.  NOT EXECUTED: a key as the last call under
+  `%done` at a non-empty soft map (three inputs built, none makes a soft entry).
+  WHAT WAS FALSE at `z2` before the repair (hypotheses, no theorem): `hT.env` (the gate record:
+  `OneCalleeS` → `OneRunS` equates the pill's run with `runLCS2`; as leaves
+  `TableLeaves.oneOut`, `NestLoopLeaves`) and the `FinTabOK` fields over `softR`.  Of the six
+  hypotheses of `full17_top` only `hQ`, `hA`, `hT` depend on `callLS` (`track-k48/Deps.lean`).
+  Proofs repaired in place with no statement changed (`callLS_sim` by `keyBlockS_sim`: from an
+  empty soft map the block is `callBlockL` at the key).  New: `Compiler/CompRunStKey.lean`
+  (`keyBlockM`, `linkM_keyBlk`, `crd_blk_keyS`).  The keyed call is NOT in the class yet; the
+  counts of `cov.py` are unchanged (1, 4, 0, 1).  `full17_top` unchanged.
 - THE INDIRECT CALL IS IN THE SOFT CLASS; **A MODEL IS WRONG AT A MEMO-KEYED CALL UNDER A SOFT
-  GOAL (OPEN)** (track K47, 2026-12-05, `reports-2026-12-05/track-K47.md`; its section 8 is the
+  GOAL (REPAIRED: the item above)** (track K47, 2026-12-05, `reports-2026-12-05/track-K47.md`; its section 8 is the
   current table of `+run` cases with no clause, the cases no corpus pair reaches included).
   EXECUTED FIRST on built inputs (`scratch-2026-12-05/track-k47/regz.py`, NOT committed
   guards; the committed records hold none of the three `%2` forms at a non-empty soft map):
