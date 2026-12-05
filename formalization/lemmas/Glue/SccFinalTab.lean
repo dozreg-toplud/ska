@@ -20,8 +20,8 @@ gate fact `SccGate` as a leaf.  Here the three cases of the gate are read off th
 * **`sccFinal_of_m2`**, `fin_of_m2`: `SccFinal` from `FinLeft` at every such pair.
 
 Track K58 (2026-12-05), the field `cache`: `kindLeaf_finW` (the kind's leaf of a one-bell callee, cut
-out of `sccRet_finW`), `leaves_of_left` (`TableLeaves` at the kind from `FinLeft`, cut out of
-`sccFinal_of_m2`), **`unaryNest_of_leaves`** (the cache `+compile-unary` returns: `mono.cache`
+out of `sccRet_finW`), `leaves_of_rest` (`TableLeaves` at a kind from `FinRest`, cut out of
+`sccFinal_of_m2`; K59: `FinRest` is `FinLeft` without its two state facts), **`unaryNest_of_leaves`** (the cache `+compile-unary` returns: `mono.cache`
 unchanged, every pair of `nary.cache` old or a `FinW`; the gate by `sccRet_finW`, the mono run by
 `unaryCache_of_parts` at the kind of `RNest`), **`unaryWrites_of_left`** (the link `UnaryWrites` is a
 THEOREM from `FinLeft` and the leaf `callees` at the `UnaryRun` pairs) and `cache_of_left`.
@@ -155,21 +155,17 @@ theorem sccRet_finW (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : Fi
     (kindLeaf_finW cf sof hL hg6 hh hFL hcole lv hone hout) (fun k v h => Or.inr h)
     (fun M _ hf k v hg => Or.inr (hf k v hg))
 
-/-- **WHAT IS LEFT OF `SccFinal` AT ONE PAIR** (track K57): at the state `st` where `+compile-scc`
-is asked, for the `sccs.cache` `sc` that `+scc-of` returned, the noun `COLE` of `call.cole` and a
-test `sof` the prover picks.  No field speaks of what the pill's `+compile-scc-in`, `+run` or
-`+run-shape` return; `agree0` relates the cache the state HOLDS to the table model. -/
-structure FinLeft (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
+/-- **WHAT IS LEFT OF `SccFinal` AT ONE PAIR, WITHOUT THE STATE FACTS** (track K57; track K59 split
+the two state facts `inl0`, `agree0` off into `FinLeft`, which extends this record): at the state
+`st` where `+compile-scc` is asked, for the `sccs.cache` `sc` that `+scc-of` returned, the noun
+`COLE` of `call.cole` and a test `sof` the prover picks.  No field speaks of what the pill's
+`+compile-scc-in`, `+run` or `+run-shape` return, and none of the cache the state holds: a CHOICE,
+TOTALITY statements and MODEL FACTS only.  With the leaf `callees` it is the ONE hypothesis shape of
+the reach of the clause `AgreeE` (`RestAll`, `Glue/AgreeReach.lean`). -/
+structure FinRest (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- CHOICE of the gate's `sof` (`sofIsTest_envOf`; `rfl` at `sofTest`). -/
   sofIs : ∀ ms p q c nb, SofIsTest (envTab cf st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb
-  /-- STATE FACT: every entry of `inl.cache` is the model's nomm of its key (at a `UnaryRun` pair
-  `inlEnt_of_run`; not proved at the pair of a `[%dire b |]` poke). -/
-  inl0 : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1
-  /-- STATE FACT, the same as `GateLeaves.agree0` (no keeper proved; asked of the author as a clause
-  of the reached-state invariant): the cache the state holds agrees with the table.  It is a relation
-  of the pill's cache nouns to the table model, so K56 lists it as a premise a link needs. -/
-  agree0 : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest (cacheNoun { st.cache with sccs := sc }))
   /-- TOTALITY (M2.1): the table's loop answers at every key. -/
   answers : LoopAnswers cf st.long
   /-- TOTALITY (M2.4, the leaf `TableLeaves.ans`): the model's compile of a one-bell callee answers
@@ -183,22 +179,36 @@ structure FinLeft (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap 
     LoopLeft cf F st COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
       (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) (A 0) (C NR CR)))
 
-/-- **THE RECORD `TableLeaves` AT THE KIND OF `RNest`, FROM `FinLeft`** (track K58: cut out of
-`sccFinal_of_m2`, for `+compile-unary` too): at a state whose `sccs.cache` is `sc` and is `PGood6`,
-the leaves `oneOut` and `loop` are `tableLeaves_of_m2`, `ans` is the field, and every bell of `sc`
-is in the class `OneCls` (`oneCls_of_states` under `LoopAnswers`). -/
-theorem leaves_of_left (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
-    {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+/-- **WHAT IS LEFT OF `SccFinal` AT ONE PAIR** (track K57): `FinRest` and the two STATE FACTS.  Both
+are THEOREMS at the pairs where the record is asked (track K59, `Glue/AgreeReach.lean`:
+`agree0_of_reach` at a reached state, `agree0_of_run` at a `UnaryRun` pair), so `fin_of_rest` and
+`cache_of_rest` there take `FinRest` only. -/
+structure FinLeft (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop extends FinRest cf F st sc COLE sof where
+  /-- STATE FACT: every entry of `inl.cache` is the model's nomm of its key (`inlEnt_of_reach`,
+  `inlEnt_of_run`; with `agree0` by one induction, `agree0_of_reach`). -/
+  inl0 : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1
+  /-- STATE FACT, the same as `GateLeaves.agree0`: the cache the state holds agrees with the table.
+  It is a relation of the pill's cache nouns to the table model.  A THEOREM since track K59
+  (`agree0_of_reach`, `agree0_of_run`). -/
+  agree0 : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest (cacheNoun { st.cache with sccs := sc }))
+
+/-- **THE RECORD `TableLeaves` AT A KIND, FROM `FinRest`** (track K58: cut out of `sccFinal_of_m2`,
+for `+compile-unary` too; track K59: over the kind `MO0`, was at the kind of `RNest`, and from
+`FinRest`, was from `FinLeft`, whose state facts it did not read; so it gives the field `table` of
+`GateLeaves` too, at the kind `Noun`): at a state whose `sccs.cache` is `sc` and is `PGood6`, the
+leaves `oneOut` and `loop` are `tableLeaves_of_m2`, `ans` is the field, and every bell of `sc` is in
+the class `OneCls` (`oneCls_of_states` under `LoopAnswers`). -/
+theorem leaves_of_rest (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
+    {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {μ : Type} [NestKind μ] (MO0 : μ)
     (hg6 : PGood6 OptTotal { st with cache := { st.cache with sccs := sc } }) (hh : st.hot = A 0)
-    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (lf : FinLeft cf F st sc COLE sof) :
-    TableLeaves cf F st st.long sc st.jets COLE
-      (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) (A 0) sof ∧
+    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (lf : FinRest cf F st sc COLE sof) :
+    TableLeaves cf F st st.long sc st.jets COLE MO0 (A 0) sof ∧
     ∀ b', InSc sc b' → OneCls cf st.long COLE (A 0) b' := by
   have hFL : FlagsLoob flagsOf st.long.code :=
     flagsLoob_good { st with cache := { st.cache with sccs := sc } } hg6
   have hT := tableLeaves_of_m2 cf (st0 := st) (st := { st with cache := { st.cache with sccs := sc } }) F sof
-    (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) rfl hg6 hh
-    hFL h190 lf.sofIs lf.answers lf.loop
+    MO0 rfl hg6 hh hFL h190 lf.sofIs lf.answers lf.loop
   have hg5 := hg6.good5
   have hkey : ∀ b', InSc sc b' → ∃ e, FinMap.get st.long.code b' = some e := by
     rintro b' ⟨S, hS'⟩
@@ -239,7 +249,9 @@ theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) 
         subst hq'
         exact e'
       | none => exact (sccOfP_miss e' hq').1
-    obtain ⟨lv, hcls⟩ := leaves_of_left cf hg6' hh h190 lf
+    obtain ⟨lv, hcls⟩ := leaves_of_rest cf
+      (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) hg6' hh h190
+      lf.toFinRest
     have hret := sccRet_finW cf (st0 := st) (st := { st with cache := { st.cache with sccs := q.2 } }) (b := b) sof rfl
       hg6' hh hFL h190 ⟨q.1, hb⟩ lf.inl0 lf.agree0 lv
       (fun b' hb' hd _ => lf.oneF b' hb' hd)
@@ -432,7 +444,9 @@ theorem unaryWrites_of_left (cf : Nat) {T : FinTab} {F : FinData} {X : LongB Fin
   intro st b e r hx hg6 hh hw he hr
   obtain ⟨-, -, -, -, -, ca, -, -, -, h190⟩ := gateCole_of_good hg6
   obtain ⟨sof, lf, hneed⟩ := hleft st b e hx hg6 hh hw he ca h190
-  obtain ⟨lv, hcls⟩ := leaves_of_left cf (st := st) (sc := st.cache.sccs) hg6 hh h190 lf
+  obtain ⟨lv, hcls⟩ := leaves_of_rest cf (st := st) (sc := st.cache.sccs)
+    (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) hg6 hh h190
+    lf.toFinRest
   have hn := unaryNest_of_leaves cf (st0 := st) sof rfl hg6 hh (flagsLoob_good st hg6) he h190 (inSc_of_run hw)
     lf.inl0 lf.agree0 lv (fun b' hb' hd _ => lf.oneF b' hb' hd)
     (fun _ _ _ b' hb' _ hc => absurd (hcls b' hb') hc) hneed hr
@@ -537,7 +551,8 @@ theorem meanCalls_of_good {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (
 #print axioms fin_of_m2
 -- track K58
 #check @kindLeaf_finW
-#check @leaves_of_left
+#check @FinRest
+#check @leaves_of_rest
 #check @unaryNest_of_leaves
 #check @unaryWrites_of_left
 #check @cache_of_left
