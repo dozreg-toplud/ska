@@ -37,7 +37,7 @@ import sys
 
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
-from regcorpus import CASES, DEFAULT, SOFT, MEAN, ORDER, CALL, MUTUAL, MUTSOFT, ZERO, FINISH, SWEEP  # noqa: E402  (read only)
+from regcorpus import CASES, DEFAULT, SOFT, MEAN, ORDER, CALL, MUTUAL, MUTSOFT, ZERO, FINISH, SWEEP, LATER  # noqa: E402  (read only)
 
 SETS = {
     'small': ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2'],
@@ -54,6 +54,7 @@ SETS['mutsoft'] = MUTSOFT  # track X12: a SOFT call between members of a multi-b
 SETS['zero'] = ZERO  # track X12: the zero cells of softaudit.py, at a non-empty soft map
 SETS['finish'] = FINISH  # track X12: three allocating soft entries; an allocating %mean beside a %call
 SETS['sweep'] = SWEEP  # track X13: the zero cells of sweepaudit.py (+run-shape at a non-empty sofs.gen)
+SETS['later'] = LATER  # track X13: a sweep that changes what a later sweep finds (sure.cache, keep)
 SETS['mean5'] = [n for n in MEAN if n != 'm6']  # track X11: `mean` without m6 (its keys are the closure of mug) for the table guards
 
 #  driver -> the face of its case list, the item made from `nam`, `sub`, `fol` (the tagged

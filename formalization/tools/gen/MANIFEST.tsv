@@ -155,6 +155,7 @@ shapemutsoftdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regmutsof
 shapezerodata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regzeroshapedump.txt --hint --rep --ns ShapeZeroData > checks/Ska/SccLoopShapeZeroData.lean	checks/Ska/SccLoopShapeZeroData.lean	
 shapefinishdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regfinishshapedump.txt --hint --rep --ns ShapeFinishData > checks/Ska/SccLoopShapeFinishData.lean	checks/Ska/SccLoopShapeFinishData.lean	
 shapesweepdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regsweepshapedump.txt --hint --rep --ns ShapeSweepData > checks/Ska/SccLoopShapeSweepData.lean	checks/Ska/SccLoopShapeSweepData.lean	
+shapelaterdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/reglatershapedump.txt --hint --rep --ns ShapeLaterData > checks/Ska/SccLoopShapeLaterData.lean	checks/Ska/SccLoopShapeLaterData.lean	
 tabregdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regtabdump.txt --reg > lemmas/Ska/TabModelRegData.lean	lemmas/Ska/TabModelRegData.lean	
 tabsoftdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regsofttabdump.txt --reg --ns TabSoftData > checks/Ska/TabModelSoftData.lean	checks/Ska/TabModelSoftData.lean	
 tabmeandata	python3 tools/hoon/tabdump.py --lean tools/hoon/regmeantabdump.txt --reg --ns TabMeanData > checks/Ska/TabModelMeanData.lean	checks/Ska/TabModelMeanData.lean	

@@ -8,6 +8,7 @@ import checks.Ska.SccLoopShapeSoftData
 import checks.Ska.SccLoopShapeCallData
 import checks.Ska.SccLoopShapeRegSmallData
 import checks.Ska.SccLoopShapeSweepData
+import checks.Ska.SccLoopShapeLaterData
 
 /-! # The sweeps of the registered sets against the model (track X13)
 
@@ -30,7 +31,7 @@ call environment given as a parameter (at `envOf` they are those, checked on the
 namespace Formalization.SkaModel.SccLoop.ShapeRegCheck
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop
-open Formalization.SkaModel.SccLoop.RealCheck (norm nounOfStr envOf Ent)
+open Formalization.SkaModel.SccLoop.RealCheck (norm nounOfStr envOf Ent look)
 open Formalization.SkaModel.SccLoop.ShapeData (ShapeRec)
 open Formalization.SkaModel.SccLoop.ShapeCheck (decode shapeXOf lazeN prodOk runOk colOk)
 open Formalization.Compiler (TSet)
@@ -81,10 +82,38 @@ compiles of `sccloop.py` they hold at both environments. -/
 #guard ShapeData.recs.all fun r => runOkE envV TSet norm ShapeData.codes r && colOkE envV TSet ShapeData.codes r
 #guard ShapeData.recs.all fun r => runOkE envS TSet norm ShapeData.codes r && colOkE envS TSet ShapeData.codes r
 
+/-- `ShapeCheck.prodOk` with the `sur` put as a parameter `ks mode keep was sur`.  `prodOk` is the
+instance `finalKs` (with `keep`, the entry `was` as it is: the rule of the FINAL pass); the model's
+`member` (`Ska/SccLoop.lean`, `cfgReal`'s `meet := meetSure`) puts `keptSur meetSure`, which in a sweep
+MEETS the entry with what the compile found (`(meet-sure sur u.was)`, line 3557).  No record of the eight
+sets of 2026-12-05 has `keep`; the set `later` has (track X13 aim 4). -/
+def prodOkE (ks : Mode → Bool → Option NeedOrd → NeedOrd → NeedOrd) (r : ShapeRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    let o : Out NeedOrd := ⟨d.shape, d.sur⟩
+    let sur := ks d.mode r.keep d.was o.sur
+    let moved := sur != d.was.getD NeedOrd.none
+    let vb := look d.mem (nounOfStr r.bell)
+    let topB := (vb.map (·.need)).getD NeedOrd.none
+    let res : Bool × NeedOrd := match d.prev with
+      | none => (moved || o.nn != NeedOrd.none || topB != NeedOrd.none, o.nn)
+      | some prev => (moved || msgOrd o.nn prev d.cape != prev, msgOrd o.nn prev d.cape)
+    sur == d.fsur && moved == r.moved && res.2 == d.np && res.1 == r.chg &&
+      (vb.map (·.sure)) == some (d.was.getD NeedOrd.none)
+
+/-- The final pass's rule, at which `prodOkE` is `prodOk`. -/
+def finalKs (_ : Mode) (keep : Bool) (was : Option NeedOrd) (s : NeedOrd) : NeedOrd :=
+  if keep then was.getD s else s
+
+#guard ShapeData.recs.all fun r => prodOkE finalKs r == prodOk r && prodOkE (keptSur meetSure) r
+
 /-- Every record of a dump: decoded, the run (`laze` in the compiler's order of every set, `id-gen`,
-`sofs`), `(collapsed, sur)` and `shape`, at `envS`; the product (`prodOk`). -/
+`sofs`), `(collapsed, sur)` and `shape`, at `envS`; the product as the model's `member` puts it
+(`prodOkE (keptSur meetSure)`). -/
 def allOk (recs : List ShapeRec) (codes : List (String × List String)) : Bool :=
-  recs.all fun r => (decode r).isSome && runOkE envS TSet id codes r && colOkE envS TSet codes r && prodOk r
+  recs.all fun r => (decode r).isSome && runOkE envS TSet id codes r && colOkE envS TSet codes r &&
+    prodOkE (keptSur meetSure) r
 
 /-- Pins of a dump: records, `%must` records, records with a soft call in `sofs`, records of a member of
 an SCC of several bells, records with `keep`, and records where the views' environment gives `none`. -/
@@ -144,5 +173,19 @@ def zeroAt : List Nat := [4, 7, 13, 16, 19, 25, 34, 45, 56, 67]
   [some ("sw1", true, 1, 1), some ("sw2", true, 1, 1), some ("sw3", true, 1, 1), some ("sw4", true, 2, 1),
    some ("sw5", true, 1, 1), some ("sw6", true, 1, 1), some ("sw7", false, 1, 2), some ("sw8", false, 1, 2),
    some ("sw9", false, 1, 2), some ("sw10", false, 1, 2)]
+
+/-! ## `later` (track X13 aim 4): a sweep changes what a later sweep finds (`x2u`, `x2d` of track X2)
+
+A member's entry of `sure.cache` changes between sweeps, and a later `%must` compile with `keep` set meets
+it with what it finds.  At those records `prodOk` (the final pass's rule, `was` kept) is NOT the Hoon's
+`+meet-sure`: in `lt2` the compile finds `none` under an entry that is a shape, the Hoon puts `none`
+(the meet) and `prodOk` would put the entry.  The model's `keptSur meetSure` gives the Hoon's value at
+every record. -/
+#guard allOk ShapeLaterData.recs ShapeLaterData.codes
+#guard pins ShapeLaterData.recs ShapeLaterData.codes = [118, 79, 59, 118, 12, 0]
+-- the kept records, and those where the final pass's rule differs from the sweep's (`prodOk` false)
+#guard (ShapeLaterData.recs.zipIdx.filter fun (r, _) => r.keep).map (·.2) =
+  [19, 20, 40, 41, 53, 54, 74, 75, 95, 96, 108, 109]
+#guard (ShapeLaterData.recs.zipIdx.filter fun (r, _) => !prodOk r).map (·.2) = [19, 40, 53, 74, 95, 108]
 
 end Formalization.SkaModel.SccLoop.ShapeRegCheck

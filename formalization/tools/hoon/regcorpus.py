@@ -821,6 +821,27 @@ for _n, _c in SWEEP_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SWEEP = [n for n, _ in SWEEP_CASES]
+# The set `later` (track X13 aim 4, 2026-12-05, TEST ONLY): a sweep that changes what a LATER sweep finds.
+# `sccloop.py`'s MEET cases `x2u` (`lt1`) and `x2d` (`lt2`) of track X2 on the registered corpus: a
+# member's entry of `sure.cache` changes between sweeps, and a later compile with `keep` set (dirty, no
+# need of the SCC changed since its last compile) meets it with what it finds (`+meet-sure`); in `lt2`
+# the meet is `none` under an entry that is a shape (the entry moves).  No committed set had `keep` set.
+_LTS = '[[a=* b=*] [c=* d=*]]'
+def _lcore(arms, root):
+    return (_LTS, '=/  c\n        =>  +\n        |%\n' + ''.join('        %s\n' % a for a in arms) + '        --\n      (%s:c s)' % root)
+LATER_CASES = [
+    ('lt1', _lcore(['++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(r s) [y -.a.s a.s -.b.s b.s c.s d.s]))',
+                    '++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) c.s (r s))))',
+                    '++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.b.s =+(y=(q s) =+(z=(p s) [y z -.a.s a.s b.s c.s d.s]))))'], 'p')),
+    ('lt2', _lcore(['++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(r s) [y a.s b.s c.s d.s]))',
+                    '++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) (t s) (r [[b.s a.s] [c.s d.s]]))))',
+                    '++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(q s) =+(z=(p s) [y z a.s b.s c.s d.s])))',
+                    '++  t  |=(s=[[a=* b=*] [c=* d=*]] ?:(.=(c.s 0) -.b.s (q [[b.s a.s] [c.s d.s]])))'], 'p')),
+]
+for _n, _c in LATER_CASES:
+    assert _n not in CASES
+    CASES[_n] = _c
+LATER = [n for n, _ in LATER_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
