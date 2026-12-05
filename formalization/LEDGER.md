@@ -1879,6 +1879,61 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RAW INVARIANT OF `optTotal_of_inv` EXECUTED ON REAL CODE: TWO CLAUSES FAIL; `hO` IS
+  APPLIED AT ONE PLACE (track O3, 2026-12-05, `reports-2026-12-05/track-O3.md`; rows 8, 11, 22
+  of 10.2).  THE TEST (`checks/Ska/RawInvRegCheck.lean`, 25 s): `StInv ∧ DInvR ∧ ReadsIn`, from
+  which `optTotal_of_inv` gives `OptTotal`, on all 1,076 raw straights of `mono.cache` /
+  `nary.cache` at the end of the registered corpus (26 whole-subject, 1,050 n-ary, 163 hinted,
+  463 ringed, 174 from a compile with a soft call, 56 pessimized).  Eleven clauses hold on all
+  (`StInv` rank, closed, arity, zero, `TwoNA`; `ParNodup`, `PassOK`, `DownPar`, `DefFirst`,
+  `NoLti`, `DefOnceR`).  `∃ K, TrimBr` FAILS on 12, all a soft `%mean`: `+soft-emit` (Hoon 5443)
+  pushes `%hmp` or `%hdp %mean r` on a run-time flag and pops `%hme` or `%hde %mean r'` on the
+  same flag, so the stack at the join differs by path (smallest: index 550, bell mug
+  1,049,156,652, formula `[6 [5 [1 0] 0 12] [1 0] [1 0] 8 [0 13] 9 2 10 [6 0 57] 0 2]`).
+  `ReadsIn` FAILS on 20 (18 with no soft call): an op-free block, dead at run time and reachable
+  in the graph, passes as a JUMP ARGUMENT a register nothing defines, in a straight with a
+  labelled `%bom` (`+bomb` of `[%0 0]` under a `%next` goal, Hoon 3915; smallest: index 608, bell
+  mug 942,328,105, formula `[7 [8 [9 298 0 7] 9 2 10 [6 [0 28] 0 29] 0 2] 0 2]`, `+div` with
+  `+dvr` inlined: block 7 is `hop [r4] → 10`, `r4` undefined).  The pill's `+optimize` returns on
+  all 1,076; the model's on the 13 failing ones of at most 130 blocks and on all 901 of at most
+  60.  NO HYPOTHESIS OF `full17_top` IS REFUTED (`optInNary` speaks of `finishLFC` forms; `ReadsIn`
+  is no field); what is refuted is the ROUTE: `OptIn` cannot be asked of soft forms, and
+  `ReadsInNary` cannot be the way to totality for hinted n-ary forms.  THE TOTALITY FRONT (its
+  section 3): `totalPlainM`, `totalPlainN`, `totalPlainDM` lack only `StInv` of the plain forms
+  with calls (`OptIn`, `ReadsIn` of those classes are proved); nothing exists for hinted n-ary
+  forms and the soft finish; the ONE statement (the raw invariant of every output of the
+  generator, no class) needs `DInvR` without `TrimBr` and a `ReadsIn` that allows an undefined
+  jump argument (track O4).  PROVED: `Comp.toStraightF_noLti` (`Ska/NoLtiStraight.lean`) with
+  `finishLUCH_noLti`, `finishLFC_noLti`, `finPes_noLti`, `finishLFCS2_noLti`; `Glue.RefTotalOn`,
+  `refTotal_on`.  `hO` IS APPLIED ONLY AT `Glue/Instance17.lean` 1089 (`softR_moves`): uses 1, 2,
+  3 take (R).  STATEMENTS CHANGED (`hO` replaced, nothing strengthened): `unaryAtR_of`,
+  `unaryAtS_of` take `Ar.optimize = optimizeP` and / or `UnaryKeeps`; `refN_refDHR`,
+  `contractR_of`, `compHypOnR_of` take it and `RefTotalOn`; `refR_sameO_of_ref0`,
+  `refR_jets_moves`, `stable16_of`, `refS_jets_moves`, `pokeStateS`, `pokeState17` take
+  `NoLti ∧ OptTotal` of the `ref0` form; field `CompLeaves16.optRing` removed.  QUESTIONS FOR
+  THE AUTHOR (asked in the digest of 2026-12-05): is "every register a reachable block reads is
+  defined or an argument" meant to hold of raw code; should the proof follow the per-path
+  bracket of the soft `%mean` or should `+soft-emit` change.
+- `+collapse-lazy-atom` WHOLE AT A SOFT MAP; `%3`, `%4` OFF `%next`, `%4` AT EVERY GOAL (tracks
+  K39, K40, 2026-12-05, `reports-2026-12-05/track-K39.md`, `track-K40.md`; K40's section 8 is the
+  current table of `+run` cases with no link at a soft map).  K39: `%3`, `%4` on `M : RunSt` off
+  `%next` (`Compiler/CompRunStUnary.lean`: `linkM_three`, `linkM_four`, `res_threeM`,
+  `res_fourM`, `runLCS2_n3`, `runLCS2_n4`); the gate of `+collapse-lazy-atom` at any answer of
+  `soft.gen` (`cla_gate_all` against `collapseGateN`; `cla_gate` its instance).  K40:
+  `comp_cla_walk` (the arm over a noun-valued walk; `comp_collapse_lazy_atom_all` unchanged, an
+  instance), `comp_claS`, `linkS_cla`, `claS_res`; `linkM_four`, `res_fourM` at EVERY goal (the
+  hypothesis "goal not `%next`" replaced by the link of the arm, weaker); the `%4` clause of
+  `softForm` / `SoftChainOk2` at either flag.  "No sure need of the goal looks at axis `0`" is in
+  `GInv` already.  Counts of `cov.py` on `all`, outside, after K38 → K39 → K40: `OneStat`
+  13 → 13 → 12 of 496, `MemDoneStat` 79 → 74 → 68 of 554, `SweepStat` 0, `OneTabCls` 36 of 1,651
+  (not measured after K40: K41 aim 0).  `u3`, `u9` are inside.  CORRECTION of the K38 item:
+  `cr5_br` is hand-written (`Compiler/CompRunCases.lean` 553), not generated; the cure of
+  `cr5_brA` is its premise (`∀ laz th, gl = CGoal.next laz th → x.NoSoft`).  HOUSEKEEPING:
+  `Formalization.Compiler.compK_layer1` is declared twice (`CompStraightN.lean` 337,
+  `CompSixHelp.lean` 275), so no module may import both.  BUILD: an edit under `CompCla*`
+  rebuilds the `%3` / `%4` towers at about 2 GB a file (`HEAVY_THREADS=2 heavy.sh 8G`).  LEFT:
+  `%3`, `%5` under `%next` (recipes in K40 section 7), `%6` under `%next`, the unsafe clue,
+  `%mean`, three forms of `%2` (track K41).
 - THE DROP-INS FOR `hO`, NOT CALLED YET (track O2 = O1 resumed, 2026-12-05,
   `reports-2026-12-05/track-O2.md`).  `LeafStable.refR_some_of_ref0`: the transfer of `refR`
   with no optimizer fact (the two callers `softR_jets_moves`, `softR_poke_moves` of
