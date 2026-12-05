@@ -857,7 +857,8 @@ the pill's `+ska-poke` after the callgraph (`spRest`: `+bake-graph`, `new-code`,
 `+ska-cole-update`) returns exactly when the model's `+ska-poke` does, with its root bell, its
 registrations and its new `long-ska` (`SpRestAt`, `Compiler/PokeLinkSka.lean`).  The analysis
 half is proved (`skaLinkAt_of`).  From P's finer links by `spRestAt_of_leaves`
-(`Compiler/PokeLinkGlue.lean`): `BakeLinkAt` (the pill's `+bake-graph` is `bakeGraph`, OPEN) and
+(`Compiler/PokeLinkGlue.lean`): `BakeLinkAt` (the pill's `+bake-graph` is `bakeGraph`; a THEOREM since
+track P, `bakeLinkAt_reach`, `Glue/BakeLeaf.lean`: this text said OPEN until track K60) and
 `TailEndAt` (the jets tail; `SrEndAt` with `AnaRegsGood`, `Compiler/PokeLinkTailEnd.lean`).
 `env` is the route's (its four fields are the four equations). -/
 def SpRestReach (Ar : ArmsP) : Prop :=
@@ -873,9 +874,10 @@ and result `r`, and `E := spE jet fold frozen st root r` (`SpLeavesAt8`):
 
 * `BakeLinkAt`: the pill's call of `+bake-graph` (the gates `dat`, `jetted` slammed inside it)
   returns the noun of `bakeGraph E (bf E)` (an equation of options: the pill's worklist ends
-  exactly when the model's does within the fuel `bf E`).  OPEN, nothing of it linked: the Nock
-  of the worklist (`s8/bake-graph/$/^2` and its gates), of `+pick` (`s8/bake-graph/$/^0`), of
-  `+know` (`s8/know`) and of the final pass;
+  exactly when the model's does within the fuel `bf E`).  A THEOREM since track P, from the link
+  of the gate `jetted` (`bakeLinkAt_reach`, `spLeavesReach_of_jet`, `Glue/BakeLeaf.lean`; this
+  text said OPEN until track K60): the Nock of the worklist (`s8/bake-graph/$/^2` and its gates),
+  of `+pick` (`s8/bake-graph/$/^0`), of `+know` (`s8/know`) and of the final pass;
 * `SrEndAt` (where the poke's regs are `RegsOK` with `new` a list of `[p s *]`): `srEnd`
   (`+flop` and `+ska-cole-update` on the keys of `new-code`) gives the model's jets `jetsOfP`
   and registrations `newOfP`.
