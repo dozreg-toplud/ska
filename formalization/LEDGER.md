@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `%mean` WITH A COMPUTED TRAP: THE HEAD, THE STEPS AND THE PUSH AT BOTH ANSWERS OF `+sound` ARE
+  LINKED; NOT YET IN THE CLASS (track K45, 2026-12-05, `reports-2026-12-05/track-K45.md`; its
+  section 3 has the exact statements left).  Generalized in place, the constant the instance:
+  `cmEpil`, `cmProl`, `cmOps` over the pole; `cm_no`, `comp_run_mean_no` over the head (`konst`,
+  `b-ned`, `CmNeed` = the Nock equation of `+callee-need` with the rest after it,
+  `+need-ord-alloc-regs` of any need, `+flatten-need`); `cm_steps` at any `sub-ned`; `cm_n11`
+  under any goal of `nex-arg`; `cm_n10` against any model step of the push; `cm_arg_yes`;
+  `cm_arg_no` at the soft state `MS` (`Compiler/CompRunSoftKept.lean`): the pill link of
+  `+sound` NO (`softNew` then `softBond`, the text of `runLCS2`).  LEFT: the push as a parameter
+  of the chain (`cmTail7`, `CmRest`, `cmFrom`, `cmCase`), then the clause of `SoftChainOk2`,
+  `softForm`'s line, the twins.  Nothing was executed by this track (K44 executed the case);
+  the counts of `cov.py` are unchanged (7, 19, 0, 20).  `tools/gen/runhintm.py` now writes
+  `def cmArg`.  `full17_top`, `SoftChainOk2`, `softForm`, `OneStat`, `OneTabCls` unchanged.
 - THE CONSTANT `%mean` IS IN THE SOFT CLASS; THE COMPUTED TRAP IS EXECUTED AND LINKED IN PART; THE
   MANIFEST IS REPAIRED (track K44, 2026-12-05, `reports-2026-12-05/track-K44.md`; its section 9
   is the current table of `+run` cases with no clause, its 4.5 the ordered list of what the
