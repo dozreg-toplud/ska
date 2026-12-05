@@ -1879,6 +1879,34 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+optimize` COMMUTES WITH RE-RINGING ON UNIFORM STRAIGHTS; `OptTotalRing` IS A THEOREM; `hO`
+  STANDS BECAUSE OF ONE CONSUMER (track O1, 2026-12-05, `reports-2026-12-05/track-O1.md`; rows
+  3, 5, 8 of 10.2).  PROVED: (M) `Opt.optimizeF_ringSame` (`Ska/OptRingDriver.lean`): for the
+  pill's passes (`aliasM (pickR)`, `trimTraceHints`, `switchChains`), two uniform straights that
+  are `RingSameN`, if the model answers on one it answers on the other, the outputs are
+  `RingSameN` and both uniform; one commutation lemma per pass over a re-ringing map `MR rg`
+  (hops, useless branching, empty middle, dead code, `aliasM_re`, `trimTraceHints_re`,
+  `switchChains_re`).  (R) `Compiler.optTotal_ringSame`, `Glue.optTotal_ring`: `OptTotal s'` and
+  `NoLti s'.blocks` give `OptTotal s`, `RingSameN (optimizeP s) (optimizeP s')` and uniformity
+  of both.  `Glue.optTotalRing_holds : OptTotalRing`.  STATEMENTS CHANGED (no user):
+  `OptTotalRing` gains the premise `NoLti s'.blocks` (`OptTotal` does not carry it and the pill
+  link `opt_gate_alias` needs it of its input); `optTotal_ring_iff` takes it and drops the
+  hypothesis.  EXECUTED FIRST: `checks/Ska/OptRingCheck.lean` (`tools/hoon/optringdump.py`), the
+  model on 273 ringed straights of the registered corpus (blocks up to 1,500 bytes jammed, of
+  463 ringed) against the erased twin and an all-ringed twin, and the model's output against the
+  pill's: all agree; the non-uniform pair fails.  UNIFORMITY is read in one place, `rubTwo` of
+  `+remove-useless-branching` (are the two target blocks equal nouns); `+alias` reads neither
+  rings nor uniformity (the docstring of `OptRing` named the wrong pass).  THE FIVE USES OF `hO`:
+  (1) `Assemble16.unaryAtR_of`, (2) `RefSideR.contractR_of`, (3) `LeafStable.refR_sameO_of_ref0`
+  have `OptTotal` of the reference side within reach (plumbing: track O2); (5)
+  `PokeOnR.cacheOKR_of_raw` has no caller; (4) `Instance17.softR_moves` (two soft forms
+  `finishLFCS2` across a poke or a jets noun, each `RingSameN` to the no-ring soft form) has NO
+  totality: nothing in the tree gives `OptTotal` of a soft form (`hT.optPill`, `hT.inFrag`,
+  `hK.totalNary` speak of `ref0` / `finishLFC` forms).  So `hO : OptRing ArP` stays a hypothesis
+  of `full17_top`.  NOTE: `OptRing` over ALL uniform pairs does not follow from (R) (pairs where
+  the pill answers outside `OptTotal`, or with a `%lti` in the input) and should be replaced, at
+  use 4, by (R) fed with a totality fact for soft forms; that changes a top hypothesis to one
+  that is not weaker as a formula: LEFT FOR THE USER.
 - THE SOFT CLASS HOLDS A CALL UNDER EVERY GOAL, `%5`, AND THE TEST OF A `%6` (track K38,
   2026-12-05, `reports-2026-12-05/track-K38.md`; its section 9 is the table of `+run` cases with
   no link at a soft map, the plan of the tracks after it).  Aim 1 was static only (the run side
