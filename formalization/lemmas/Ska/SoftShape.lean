@@ -62,9 +62,13 @@ nomm alone cannot say, "the trap's bell is pure and has a code entry" (`meanKons
 Track K46: `%mean` WITH A COMPUTED TRAP IS OF THE SHAPE TOO (the line no longer reads `k`): the case
 is linked at the soft map at either answer of `+sound` on the trap (`Compiler.cmArgOk_S`).  What the
 nomm cannot say, "the trap's bell has a need and `+callee-need` steps" (`Compiler.SoftMeanOk`), stays
-in the class as the predicate `M` of `HintAll`. -/
+in the class as the predicate `M` of `HintAll`.
+Track K47: THE INDIRECT CALL `[%2 p q ~]` IS OF THE SHAPE at either flag, its two parts at the flag
+`false` (both run under `%next` goals; the case is linked at every soft map, `Compiler.linkM_ind`
+with `+kerf` as the step `kerfS`).  It has no callee, so `+sound-far` looks nothing up at it. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
+  | _, Nomm.n2 p q Option.none => softForm kp false p && softForm kp false q
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
   | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && (safeNomm h || softForm kp false h) && softForm kp dn q) ||
@@ -84,11 +88,13 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
 flag is the class's `dn`). -/
 abbrev softShape : Bool → Nomm → Bool := softForm false
 
-/-- **The only `%2` of the shape is the direct call `[%2 [%0 1] [%1 f] [~ b ~]]`** with no memo
-key (track K38: at either flag). -/
+/-- **A `%2` of the shape is the direct call `[%2 [%0 1] [%1 f] [~ b ~]]`** with no memo key
+(track K38: at either flag), **or the indirect call** `[%2 p q ~]` with both parts of the shape at
+the flag `false` (track K47). -/
 theorem softShape_n2 {kp dn : Bool} {p q : Nomm} {info : Option (Bell × Option Noun)}
     (h : softForm kp dn (Nomm.n2 p q info) = true) :
-    p = Nomm.n0 1 ∧ ∃ f b, q = Nomm.n1 f ∧ info = some (b, Option.none) := by
+    (p = Nomm.n0 1 ∧ ∃ f b, q = Nomm.n1 f ∧ info = some (b, Option.none)) ∨
+      (info = Option.none ∧ softForm kp false p = true ∧ softForm kp false q = true) := by
   unfold softForm at h
   split at h <;> simp_all
 
@@ -151,8 +157,10 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
   | Nomm.n0 _, _ => rfl
   | Nomm.n1 _, _ => rfl
   | Nomm.n2 p q info, h => by
-    obtain ⟨rfl, f, b, rfl, rfl⟩ := softShape_n2 h
-    rfl
+    rcases softShape_n2 h with ⟨rfl, f, b, rfl, rfl⟩ | ⟨rfl, hp, hq⟩
+    · rfl
+    · simp only [softForm, Bool.and_eq_true]
+      exact ⟨hp, hq⟩
   | Nomm.n3 _, h => by simpa only [softForm] using h
   | Nomm.n4 _, h => by simpa only [softForm] using h
   | Nomm.n5 _ _, h => by simpa only [softForm] using h
@@ -175,5 +183,7 @@ end Comp
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Comp.softShape_n2
 #check @Formalization.SkaModel.Comp.softForm_mono
+#print axioms Formalization.SkaModel.Comp.softShape_n2
 #print axioms Formalization.SkaModel.Comp.softForm_mono

@@ -97,7 +97,10 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))
         [%0 *]   &
         [%1 *]   &
-        [%2 *]   &(=([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~] info.n))
+        [%2 *]
+      ?|  &(=([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~] info.n))
+          &(?=(~ info.n) $(dn |, n p.n) $(dn |, n q.n))
+      ==
         [%7 *]   &($(n q.n) $(dn |, n p.n))
         [%10 *]  &(!=(0 p.p.n) $(dn |, n q.p.n) $(dn |, n q.n))
         [%11 *]
@@ -275,7 +278,9 @@ if KEPT:
     # track K44: the constant `%mean` is of the shape where `kp` holds (`softForm`'s line), its two
     # parts at the flag `|`; and the soft disjunct of `OneTabCls` asks `meanKonst .. isSome` at every
     # `%mean` as the hinted one does (it asked nothing), so the print `soft` tests it too
-    OLD2 = '        [%2 *]   &(=([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~] info.n))\n'
+    # track K47: the indirect call `[%2 p q ~]` is of the shape at either `kp` (the line of `n6-soft` above, in the
+    # base text: `softForm`'s line does not read `kp`), its two parts at the flag `|`
+    OLD2 = '          &(?=(~ info.n) $(dn |, n p.n) $(dn |, n q.n))\n      ==\n'
     # track K46: `%mean` with a computed trap is of the shape too (the line no longer reads `k.n`), and
     # the soft disjunct's `M` is "a constant, OR a need of the table at the trap's bell"; no print has
     # the table's need of a trap, so the print `soft` is the shape alone again (`cov.py` counts the
