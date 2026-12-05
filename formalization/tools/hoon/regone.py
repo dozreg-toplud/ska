@@ -277,6 +277,8 @@ def soft_form(kp, dn, n):
         return ((n[1] not in DYNAMIC and (safe_nomm(n[2]) or soft_form(kp, False, n[2])) and soft_form(kp, dn, n[3])) or
                 (kp and n[1] in DYNAMIC and soft_form(kp, False, n[3]) and soft_form(kp, False, n[2])))
     if t == 'cons': return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
+    if t == 'n12':  # track K51: `%12` at either flag (the indirect call's text with the `%spy` block); the parts at `False`
+        return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n10': return n[1] != 0 and soft_form(kp, False, n[2]) and soft_form(kp, False, n[3])
     if t == 'mean':   # track K44: `%mean` where `kp` holds; the trap and the formula at `False`
         # track K46: with a computed trap too (the line no longer reads `k`)
@@ -319,8 +321,8 @@ def soft_why(dn, n, out):
         pass
     elif t == 'mean':   # track K44, K46: `%mean` is of the shape (with `kp`), constant or not, its parts at `False`
         soft_why(False, n[1], out); soft_why(False, n[2], out)
-    else:
-        out.add({'n12': '%12'}[t])
+    else:               # track K51: `%12` is of the shape (it was the reason '%12'); its parts are walked
+        assert t == 'n12', t
         for k in kids(n):
             soft_why(False, k, out)
 

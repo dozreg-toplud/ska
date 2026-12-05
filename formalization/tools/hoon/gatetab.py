@@ -103,6 +103,7 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
       ==
         [%7 *]   &($(n q.n) $(dn |, n p.n))
         [%10 *]  &(!=(0 p.p.n) $(dn |, n q.p.n) $(dn |, n q.n))
+        [%12 *]  &($(dn |, n p.n) $(dn |, n q.n))
         [%11 *]
       ?@  p.n  &(!?=(hint-static p.n) $(n q.n))
       &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))

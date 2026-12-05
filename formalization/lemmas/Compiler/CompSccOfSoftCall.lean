@@ -349,7 +349,11 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hP hQ hK hU hS hM hN p false msup hs h.1 hq.1)
       (softChain_form hP hQ hK hU hS hM hN q false msup hs h.2 hq.2)
-  | Nomm.n12 _ _, _, _, _, h, _ => by simp [softForm] at h
+  | Nomm.n12 p q, dn, msup, hs, h, hq => by
+    -- K51: `%12` of the shape stands at either flag, its parts at `false`
+    simp only [softForm, Bool.and_eq_true] at h
+    exact And.intro (softChain_form hP hQ hK hU hS hM hN p false msup hs h.1 hq.1)
+      (softChain_form hP hQ hK hU hS hM hN q false msup hs h.2 hq.2)
   | Nomm.mean p b q _ k, dn, msup, hs, h, hq => by
     -- K44, K46: `%mean`, constant or not: `SoftMeanOk` at the trap's bell from `M`, `+sound` on the trap and
     -- the formula from `kp`, the two parts at the flag `false`
