@@ -394,7 +394,10 @@ none; the shape now has the constant `%mean`, `Compiler.OneStat`).  Track K46: t
 computed trap; `OneCallOk` at the trap's bell is derived, `oneCallOk_tab`).  Track K50: the shape
 has the direct call at any `p`, `q` and the call with an atom memo key, and the soft disjunct asks
 one fact more at each direct call, `Compiler.SoftCallStat`'s last conjunct: the callee of a call
-that is not `[%2 [%0 1] [%1 f]]` is not pure (by the code flag the callee's environment reads). -/
+that is not `[%2 [%0 1] [%1 f]]` is not pure (by the code flag the callee's environment reads).
+Track K52: that fact is GONE again (the dropped call is linked at any `p`, `q`,
+`Compiler.comp_run_n2_softDrop`): the soft disjunct asks a need of the table at each direct call
+and nothing of the callee's purity. -/
 def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
   (HintOkM nm = true ∧ (∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb) ∧
     HintAll (fun ms p q c k => k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
@@ -402,8 +405,7 @@ def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
       Option.none nm) ∨
   (Comp.softForm true true nm = true ∧
-    HintAll (fun _ p q c _ => (∃ nb, (tabOf cf).need L h c = some nb) ∧
-        ((p = Nomm.n0 1 ∧ ∃ f, q = Nomm.n1 f) ∨ e.pure c = false))
+    HintAll (fun _ _ _ c _ => ∃ nb, (tabOf cf).need L h c = some nb)
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
         ∃ nb, (tabOf cf).need L h c = some nb)
       Option.none nm)
@@ -482,8 +484,8 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
       (fun ms p q c k hm hp hq hc hval =>
         ⟨hok c (Or.inl (callBells_infos nm c hc)),
-          hval.1.elim fun nb hnb => ⟨nb, (hnd c hc).trans hnb⟩,
-          fun _ nb _ => hsit ms p q c hm hp hq hc nb, hval.2⟩)
+          hval.elim fun nb hnb => ⟨nb, (hnd c hc).trans hnb⟩,
+          fun _ nb _ => hsit ms p q c hm hp hq hc nb⟩)
       nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
 
 /-! ## `OneCalleeS` at the table -/

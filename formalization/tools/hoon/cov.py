@@ -177,11 +177,8 @@ def onestat(nm, dyn, drop, member, ends):
                 break
     if d2 is None:
         d2 = one_call_ok()
-    if d2 is None:      # track K50: `SoftCallStat`'s last conjunct (the code flag is `envb.pure c` by `OneCallOk`)
-        for x in calls:
-            if not (x[1] == ('n0', 1) and x[2][0] == 'n1') and x[3][1]['pure']:
-                d2 = 'SoftCallStat: a PURE callee at a call not of the form [%2 [%0 1] [%1 f]]'
-                break
+    # track K52: `SoftCallStat` asks nothing of the purity of a callee any more (K50's last conjunct is gone:
+    # the dropped call is linked at any `p`, `q`)
     if d2 is None:
         for d in dyn + drop:
             if not need_at(d['c'], d['end']):
@@ -482,9 +479,6 @@ def gate(args):
             d2 = None
             if not R1.soft_form(True, True, nm):
                 d2 = 'softForm true true'
-            elif any(not (x[1] == ('n0', 1) and x[2][0] == 'n1') and x[3][1]['pure'] for x in calls):
-                # track K50: the soft disjunct's `Q` asks `e.pure c = false` there
-                d2 = 'a PURE callee at a call not of the form [%2 [%0 1] [%1 f]]'
             else:
                 # track K46: `M` is "a constant, OR a need of the table at the trap's bell" (K44: a constant)
                 if not all(x[3] and x[4]['pure'] for x in means):
