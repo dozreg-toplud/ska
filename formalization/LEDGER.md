@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE KEY ROWS OF `hD`: THE `inl.cache` CLAUSE IS A THEOREM; THE `sure.cache` CLAUSE HAS NO SOURCE
+  IN THE PROVED LINKS (track D1, 2026-12-05, `reports-2026-12-05/track-D1.md`; rows 4, 6 of 10.2
+  and note 10.4 (a) are STALE after this item).  EXECUTED on the registered corpus
+  (`tools/hoon/restkeys.hoon` through `regport.py`): the two clauses of `RestKeys` at every key,
+  at both gates: `regsmall` 633 pairs per gate, all forced misses; `all` 2,612 pairs unforced and
+  1,255 forced (25 of 26 pokes, cut at 1,500 s): 0 failing.  MERGED (step A, `cbe009c2`): the
+  clause on `inl.cache` follows from the gate record's `RK` at `inl = inlSt code` (`inlSt` answers
+  only at a key of the table): `Compiler.inlKeys_of_ent`, `Compiler.inlKeys_of_rest`; the two
+  key leaves (`DireParts.restKeys`, `DireLeaves.naryKeys`) ask `SureBells` only (`UnaryRestKeys6`
+  gains a parameter `K`); `naryMiss_of_gate`, `unaryCacheKeeps_of_gate8`, `cmp_good`,
+  `direPokeAt`, `direStep9`, `fullStep9` gain `hWI` (the class has the state clause of
+  `inl.cache`).  The route is not the note's: no SCC or soft-run file is touched.  NOT
+  DERIVABLE: "every key of `sure.cache` in the returned cache is a bell".  Every rest predicate
+  of the gates (`RKD`, `RestOK.sure`, `NestKind.blind`) is blind to `sure.cache`, `AgreeE` speaks
+  of bell keys only, and the leaves still in `hT` (`TableLeaves.oneOut`, `LoopOwn.doneCall`) are
+  stated at `RKD`, so carrying `KeysR` would restate `hT`.  HELD, NOT MERGED (step B, `fd798427`
+  on `dozreg/formalization-ska-d1b`): the non-bell half of `CacheGood.sureKeys` has no reader
+  except its own keeper (`keysR_of_good`, no caller); B asks `sureKeys` at bells only (there it
+  follows from `AgreeE`), deletes both key fields of `hD`, and proves rows 4 and 6 with no leaf
+  (`Glue.unaryCacheKeeps_of_gate8`, `Glue.naryMiss_of_gate`); `PGood2` to `PGood9` get weaker by
+  that half clause, so the other hypotheses are asked at more states.  It changes an invariant
+  of the author's state: his word is asked (digest of 2026-12-05).
 - `%6` UNDER `%next` AND THE UNSAFE CLUE ARE IN THE SOFT CLASS (tracks K42, K43, 2026-12-05,
   `reports-2026-12-05/track-K42.md`, `track-K43.md`; K43's section 8 is the current table of
   `+run` cases with no clause).  K42: THE CASE `%6` under `%next` on `M : RunSt` and at a soft
