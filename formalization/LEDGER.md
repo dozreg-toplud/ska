@@ -1879,6 +1879,26 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE REGISTERED CORPUS REACHES NOTHING OUTSIDE THE FOUR CLASSES (track K50, 2026-12-05,
+  `reports-2026-12-05/track-K50.md`; its section 8 is the table of what the compiler can make
+  at a soft map that the class does not hold).  The static side of the `%2` clause: `softForm`
+  admits `[%2 [%0 1] [%1 f]]` with an ATOM memo key and a keyless direct call at any `p`, `q`;
+  `softChain_form`'s `hQ`, `softCallOk_one`, `SoftCallStat` (fourth conjunct
+  `(p = n0 1 ∧ ∃ f, q = n1 f) ∨ envb.pure c = false`), the soft disjuncts of `OneStat` /
+  `OneTabCls`, the twins.  EXECUTED on the way (scratch `track-k50/`, to be committed by track
+  X11): a memo-keyed call of a pure callee whose product is unused IS dropped before the key
+  is read and the callee is never compiled (`v5`, `v6`: `=/  x  ~+([7 8])  ..`); the model
+  agrees; `comp_run_n2_softDrop` is at any key (7 corpus compiles have a pure keyed callee).
+  `%12` at a non-empty soft map (`s1` to `s4`, 47 records) agrees; its Lean is left.
+  KEPT OUT, not executed: a CELL memo key (`+callee-need` is not called there), a key at other
+  `p`, `q` (Hoon line 2713 makes none), a pure callee at a keyless call at other `p`, `q`.
+  A CHECK TOO COARSE (with track X11): the committed guard's `envR` takes the code flags from
+  the record's own callees and fails on `v5`, `v6`; green with flags from the whole table.
+  Counts of `cov.py` on `all`, outside, K47 → K50: `OneStat` 1 → 0 of 496, `MemDoneStat`
+  4 → 0 of 554, `SweepStat` 0 of 1,768, `OneTabCls` 1 → 0 of 1,651; no inside pair fell out;
+  K46's gap in the twins carries 14 member and 19 table pairs.  The counts are a sanity check:
+  the class still has to become every nomm the scan can produce (`%12`, the kept `%11` atom
+  tag, the cases above).  `full17_top` unchanged.
 - THE SOFT CALL'S CHAIN OVER `p`, `q` AND THE MEMO KEY (track K49, 2026-12-05,
   `reports-2026-12-05/track-K49.md`; its section 3 has the static side that is left).  One
   statement over `(p, q, key)` serves the memo-keyed call and the direct call at any `p`, `q`
