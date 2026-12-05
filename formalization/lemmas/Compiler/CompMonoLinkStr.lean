@@ -81,7 +81,7 @@ theorem nmDec_of_top {FUNC SCC CODE JETS CALLS JH CACHE NM CA : Noun}
   rcases ht with ⟨NARY, CR, rfl, c, r, bs, outC, nout, Q, st0, hsam, hmiss, hnd, hcfg, hbell, hmay, hdone, hmust, hQ,
     hml0, hsu0, hq0⟩ | hone
   · exact (csiDecI_iff _ _ _ _ _ _ _).1 (csiDec_of_loop c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss
-      hnd hcfg hbell hmay (hdone.at true) st0 hmust hQ hml0 hsu0 hq0) NM CA hcsi
+      hnd hcfg hbell (hmay.at false) (hdone.at true) st0 (fun TOP h keep => (hmust TOP h).at keep) hQ hml0 hsu0 hq0) NM CA hcsi
   · obtain ⟨B, s, rfl⟩ := hone NM CA hcsi
     exact single_toNoun B s
 

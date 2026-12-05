@@ -122,13 +122,13 @@ theorem sw_free (p : LoopP) (CNT ST0 ML0 CA0 : Noun) (st : St Noun N) (b ST ML C
 /-- **The call of `member`** on `[b %must !free m top c]`, on the subject `[free t dirty gate]`. -/
 theorem sw_mem (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (p : LoopP) (top : Noun → N)
-    (hm : MemGate c R p.ctx top p.TOP Mode.must (A 0x7473756d))
+    {Dp : St Noun N → Prop} (hm : ∀ keep, MemGateAt Dp c R p.ctx top p.TOP Mode.must (A 0x7473756d) keep)
     (CNT ST0 ML0 CA0 : Noun) (st : St Noun N) (b ST ML CA D T : Noun) (fr : Bool) (hb : b ∈ c.scc)
-    (hR : R st.ml st.sure ML CA) :
+    (hR : R st.ml st.sure ML CA) (hD : Dp st) :
     ∃ ML' CA', nock (C (loob fr) (C T (C D (csSwG p CNT ST0 ML0 CA0 b ST ML CA)))) csfSwMem
         = some (C (loob (member c top b Mode.must (!fr) st).1) (C ML' CA')) ∧
       R (member c top b Mode.must (!fr) st).2.ml (member c top b Mode.must (!fr) st).2.sure ML' CA' := by
-  obtain ⟨ML', CA', hcall, hR'⟩ := hm st (!fr) b ML CA hb hR
+  obtain ⟨ML', CA', hcall, hR'⟩ := hm (!fr) st b ML CA hb hD hR
   refine ⟨ML', CA', ?_, hR'⟩
   unfold memSam at hcall
   unfold csSwG LoopP.core csfCore LoopP.subj LoopP.mg at *
@@ -206,10 +206,10 @@ theorem member_chg (c : Cfg Noun N) (top : Noun → N) (b : Noun) (m : Mode) (ke
 `sweepStep c top st b`. -/
 theorem csSw_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (p : LoopP) (top : Noun → N)
-    (hm : MemGate c R p.ctx top p.TOP Mode.must (A 0x7473756d))
+    {Dp : St Noun N → Prop} (hm : ∀ keep, MemGateAt Dp c R p.ctx top p.TOP Mode.must (A 0x7473756d) keep)
     (hkids : KidsN c p.KIDS) (hrd : MlRead R)
     (CNT ST0 ML0 CA0 : Noun) (st : St Noun N) (b ST ML CA : Noun) (hb : b ∈ c.scc)
-    (hst : StN st ST) (hR : R st.ml st.sure ML CA) :
+    (hst : StN st ST) (hR : R st.ml st.sure ML CA) (hD : Dp st) :
     ∃ ST' ML' CA', nock (C csfSwGate (C (C b (C ST (C ML CA))) (p.core CNT ST0 ML0 CA0))) csfSwGate
         = some (C ST' (C ML' CA')) ∧ StN (sweepStep c top st b) ST' ∧
       R (sweepStep c top st b).ml (sweepStep c top st b).sure ML' CA' := by
@@ -227,7 +227,7 @@ theorem csSw_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
     obtain ⟨RAN, CHG, rfl, hran, hchg⟩ := hst
     obtain ⟨ML', CA', hmem, hR'⟩ := sw_mem c R p top hm CNT ST0 ML0 CA0 st b
       (C (loob st.any) (C (A st.tick) (C (A st.ned) (C RAN CHG)))) ML CA (A 0) (A (st.tick + 1))
-      (free st b) hb hR
+      (free st b) hb hR hD
     obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp (member_ml_some c top b Mode.must (!free st b) st).1
     have hnee := sw_nee p CNT ST0 ML0 CA0 b
       (C (loob st.any) (C (A st.tick) (C (A st.ned) (C RAN CHG)))) ML CA (A 0) (A (st.tick + 1))
@@ -280,23 +280,25 @@ theorem csSw_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
 /-- The sweep `+roll` from a state: the fold of the gate of one step over a list of members. -/
 theorem sw_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (p : LoopP) (top : Noun → N)
-    (hm : MemGate c R p.ctx top p.TOP Mode.must (A 0x7473756d))
+    {Dp : St Noun N → Prop} (hm : ∀ keep, MemGateAt Dp c R p.ctx top p.TOP Mode.must (A 0x7473756d) keep)
     (hkids : KidsN c p.KIDS) (hrd : MlRead R) (CNT ST0 ML0 CA0 : Noun) :
     ∀ (l : List Noun), (∀ b ∈ l, b ∈ c.scc) → ∀ (st : St Noun N) (ST ML CA : Noun),
       StN st ST → R st.ml st.sure ML CA →
+      (∀ pre post, l = pre ++ post → Dp (pre.foldl (sweepStep c top) st)) →
       ∃ ST' ML' CA', l.foldlM (fun acc x => nock (C csfSwGate (C (C x acc)
             (p.core CNT ST0 ML0 CA0))) csfSwGate) (C ST (C ML CA)) = some (C ST' (C ML' CA')) ∧
         StN (l.foldl (sweepStep c top) st) ST' ∧
         R (l.foldl (sweepStep c top) st).ml (l.foldl (sweepStep c top) st).sure ML' CA' := by
   intro l
   induction l with
-  | nil => intro _ st ST ML CA hst hR; exact ⟨ST, ML, CA, rfl, hst, hR⟩
+  | nil => intro _ st ST ML CA hst hR _; exact ⟨ST, ML, CA, rfl, hst, hR⟩
   | cons b l ih =>
-    intro hl st ST ML CA hst hR
+    intro hl st ST ML CA hst hR hDl
     obtain ⟨ST1, ML1, CA1, h1, hst1, hR1⟩ :=
-      csSw_gate c R p top hm hkids hrd CNT ST0 ML0 CA0 st b ST ML CA (hl b (by simp)) hst hR
+      csSw_gate c R p top hm hkids hrd CNT ST0 ML0 CA0 st b ST ML CA (hl b (by simp)) hst hR (hDl [] (b :: l) rfl)
     obtain ⟨ST', ML', CA', h2, hst', hR'⟩ :=
       ih (fun x hx => hl x (by simp [hx])) _ ST1 ML1 CA1 hst1 hR1
+        (fun pre post e => hDl (b :: pre) post (by rw [e]; rfl))
     refine ⟨ST', ML', CA', ?_, hst', hR'⟩
     simp only [List.foldlM_cons, h1]
     exact h2
@@ -304,14 +306,15 @@ theorem sw_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N
 /-- **The sweep**: `csfSwRoll` on the trap core returns the nouns of `sweep c top st`. -/
 theorem sw_roll (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (p : LoopP) (top : Noun → N)
-    (hm : MemGate c R p.ctx top p.TOP Mode.must (A 0x7473756d))
+    {Dp : St Noun N → Prop} (hm : ∀ keep, MemGateAt Dp c R p.ctx top p.TOP Mode.must (A 0x7473756d) keep)
     (hkids : KidsN c p.KIDS) (hrd : MlRead R)
     (hord : p.ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc)
-    (CNT : Noun) (st : St Noun N) (ST ML CA : Noun) (hst : StN st ST) (hR : R st.ml st.sure ML CA) :
+    (CNT : Noun) (st : St Noun N) (ST ML CA : Noun) (hst : StN st ST) (hR : R st.ml st.sure ML CA)
+    (hD : ∀ pre post, c.order = pre ++ post → Dp (pre.foldl (sweepStep c top) st)) :
     ∃ ST' ML' CA', nock (p.core CNT ST ML CA) csfSwRoll = some (C ST' (C ML' CA')) ∧
       StN (sweep c top st) ST' ∧ R (sweep c top st).ml (sweep c top st).sure ML' CA' := by
   obtain ⟨ST', ML', CA', hf, hst', hR'⟩ :=
-    sw_fold c R p top hm hkids hrd CNT ST ML CA c.order hsub st ST ML CA hst hR
+    sw_fold c R p top hm hkids hrd CNT ST ML CA c.order hsub st ST ML CA hst hR hD
   refine ⟨ST', ML', CA', ?_, hst', hR'⟩
   have hL := compK_layer2
   have hbb := bell_bunt

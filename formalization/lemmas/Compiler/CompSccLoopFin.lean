@@ -205,11 +205,15 @@ theorem may_gate (p : LoopP) (ORD REST b ML CA CHG ML' CA' : Noun)
   simp [nock_exec, hm]
 
 /-- **The `%may` sweep**: the `+roll` over `order` of `member b %may | m ~ c` from an empty `m`
-and the cache `CA` of the subject ends with nouns that `R` relates to `maySweep c st0`. -/
+and the cache `CA` of the subject ends with nouns that `R` relates to `maySweep c st0`.  Track K56:
+the member gate is asked at `keep` `|` and at the states of a predicate `D` only (`MemGateAt`), and
+`hD` says that `D` holds at the states of the sweep (`MaySt`: after any prefix of `order`). -/
 theorem may_roll (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
-    (p : LoopP) (hm : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d))
+    (p : LoopP) {D : St Noun N → Prop}
+    (hm : MemGateAt D c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d) false)
     (hord : p.ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc)
-    (st0 : St Noun N) (CA : Noun) (hR : R st0.ml st0.sure (A 0) CA) :
+    (st0 : St Noun N) (CA : Noun) (hR : R st0.ml st0.sure (A 0) CA)
+    (hD : ∀ s, MaySt c st0 s → D s) :
     ∃ MAY CA1, nock (C p.ORD (p.subj (A 0) CA)) csfMay = some (C MAY CA1) ∧
       R (maySweep c st0).ml (maySweep c st0).sure MAY CA1 := by
   let T := C p.ORD (p.subj (A 0) CA)
@@ -223,7 +227,7 @@ theorem may_roll (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option 
     show nock (C csfMayGate (C (C b (C ML1 CA1)) (C p.ORD (C p.fg (C p.mg _))))) csfMayGate = _
     exact may_gate p p.ORD _ b ML1 CA1 CHG ML' CA' h
   obtain ⟨MAY, CA1, hf, hR', -⟩ := (fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d)
-    false (hm.at false) g hg) c.order hsub st0 (A 0) CA hR (fun _ _ _ => trivial) [] trivial
+    false hm g hg) c.order hsub st0 (A 0) CA hR (fun pre post e => hD _ ⟨pre, post, e, rfl⟩) [] trivial
   refine ⟨MAY, CA1, ?_, hR'⟩
   have hL := compK_layer2
   have hbb := bell_bunt

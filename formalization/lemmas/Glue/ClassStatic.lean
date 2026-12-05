@@ -345,12 +345,13 @@ One theorem per class, in the form of `oneCls_of_states`: the class at a pair fr
   the callers' sure needs, `rfl` at that choice);
 * for `MemDoneStat`, ONE STATE FACT OF THE FINAL PASS (F.2, `hsure`): the entry of `sure.cache` at a
   member is the callers' sure need.  It holds at every state of the model's final pass
-  (`final_pass_sure`), not at every state `s` (the leaf `LoopOwn.doneCall`
-  asks its record at every `s`: see the report of track K54);
+  (`final_pass_sure`), not at every state `s`; since track K55 the leaf `LoopOwn.doneCall` is asked at
+  the states of the final pass only (`FinalSt`), with this fact as its premise;
 * THE MODEL'S TOTALITY (M2), named: `hneed` (a need of the callers' environment at the callees
   that are not members: at the table `tabNeed_inl`, i.e. the loop's totality at the callees),
   `hrun` (the member's run on the fixed soft model answers, and the finish `MemFinS2`), `hlaze`
-  (the model's `+run-shape` answers). -/
+  (the model's `+run-shape` answers; since track K56 the leaves `sweepMay` / `sweepMust` ask it at the
+  states of the sweeps only, `Compiler.MaySt` / `MustSt`). -/
 
 /-- **THE GATE'S CHOICE OF `sof`** (track K54, F.2 (d)): the test of an environment `envOf` (the
 table's `envTab` is one, at any `sof`) whose `sof` is `sofTest` with `+sound` of the code table, the

@@ -342,8 +342,11 @@ structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
   returns the member's nomm and keeps the cache's invariant, the nomm is in the sweep class
   `RsClsF`, every callee has a code entry, a callee outside the SCC is not in progress and has a
   need in `env`, the model's `+run-shape` answers).  At `Rs := R` also K's `SweepMissStep` per
-  outside callee, a theorem from `CCBelowD` (`Compiler.sweepLeftT_of_below`). -/
+  outside callee, a theorem from `CCBelowD` (`Compiler.sweepLeftT_of_below`).
+  Track K56: ASKED AT THE STATES OF THE `%may` SWEEP ONLY (`Compiler.MaySt`: after a prefix of
+  `order` from `st0`); the loop gate runs a `%may` compile nowhere else (`may_roll`). -/
   sweepMay : ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+    MaySt (cfgRealSS2 r xs (snP st.long) order kids) st0 s →
     LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
     SweepLeftT r xs order kids inl env Rs P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) s
       SCC CODE (C JETS CALLS) JH b ML CACHE
@@ -367,9 +370,11 @@ structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
       keep (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
       b ML CACHE
   /-- PILL LINK, static at `Rs := fun _ => False`: a `%must` compile of a member, as `sweepMay`,
-  against the `top` of the `%may` sweep. -/
+  against the `top` of the `%may` sweep.  Track K56: ASKED AT THE STATES OF THE `%must` SWEEPS ONLY
+  (`Compiler.MustSt`: after a prefix of `order` in a sweep the model's loop starts; `trap_loop`). -/
   sweepMust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0).ml TOP →
     ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+    MustSt (cfgRealSS2 r xs (snP st.long) order kids) st0 s →
     LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
     SweepLeftT r xs order kids inl env Rs P SCC x Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0)) TOP s
@@ -455,6 +460,7 @@ theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : 
         h.fresh h.ring COLE h.cole h.coleEnv hdc)
       (fun sw hsw hcov pre post e => ⟨⟨_, sw, pre, post, hsw, e, rfl⟩, fun cb hcb => final_pass_sure_env _ _ _ env
         (fun s hs b' hb' => (henv rk s hs b' hb').2) sw hsw hcov pre post e cb hcb⟩)
+      (fun _ h => h) (fun _ h => h)
   obtain ⟨-, hent⟩ := soft2_entries (scc := r.scc) hLR hout hJ
   refine ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, fun k v h1 => ?_, hNR, hNU, hsome, hout, rk, hs⟩
   obtain ⟨pre, post, hsplit, cape, DATA, FOL, nm, ord, pes, sv, rfl, hat, hfin, rfl⟩ := hent k v h1

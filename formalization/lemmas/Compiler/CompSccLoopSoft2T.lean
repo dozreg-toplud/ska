@@ -34,7 +34,9 @@ its `I` at all members holds of the returned map `M`, of the state `sw` the swee
 final state `s` (the states since track I14).  Track K55: the `%done` leaf `hcallDone` is asked at
 the states of a predicate `D` only, and `hD` says that `D` holds at every state of the model's final
 pass (after any prefix of the SCC from the state the sweeps left); `D := fun _ => True` is the
-statement at every state (`hD` by its default).  Track I16: over a rest predicate `R` with `RestOK`
+statement at every state (`hD` by its default).  Track K56: the sweeps' hypotheses `hleftMay`, `hleftMust`
+are asked at the states of `Dm`, `Du` only, which hold at the states of the sweeps (`hDm`, `hDu`:
+`MaySt`, `MustSt`).  Track I16: over a rest predicate `R` with `RestOK`
 (`RK SC0 inl`, or one that says more of the caches the loop goes through: `Glue.RNest`).
 Track I18: `hhot`, no ring of `call.cole` has a `jets-hot` entry; with `hcs` and `hcole` it is K's
 `RinAt` of every bell in a sweep run (`rinAt_sweep`), so a sweep may call a registered bell. -/
@@ -56,7 +58,8 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
     (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b)))
     (hhot : ∀ (b : Bell) (u : Noun), r.env.ring b = some u → getF mugF u JH = some (A 0))
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc))) (hcn : CodeNomms xs.cod CODE)
-    (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+    {Dm Du : St Noun NeedOrd → Prop}
+    (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc → Dm st →
       LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       SweepLeftT r xs order kids inl env R P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) st SCC CODE (C JETS CALLS) JH b ML CACHE)
     {D : St Noun NeedOrd → Prop}
@@ -67,7 +70,7 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         b ML CACHE)
     (st0 : St Noun NeedOrd)
     (hleftMust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) st0).ml TOP →
-      ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+      ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc → Du st →
       LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       SweepLeftT r xs order kids inl env R P SCC x Mode.must
         (topOf (cfgRealSS2 r xs snd order kids) (maySweep (cfgRealSS2 r xs snd order kids) st0)) TOP st
@@ -82,7 +85,9 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
       (∀ b ∈ (cfgRealSS2 r xs snd order kids).scc, b ∈ (cfgRealSS2 r xs snd order kids).order) → ∀ pre post,
       (cfgRealSS2 r xs snd order kids).scc = pre ++ post → D (pre.foldl (fun st b =>
         (member (cfgRealSS2 r xs snd order kids) (fun _ => (cfgRealSS2 r xs snd order kids).none) b Mode.done true
-          st).2) sw) := by intros; trivial) :
+          st).2) sw) := by intros; trivial)
+    (hDm : ∀ s, MaySt (cfgRealSS2 r xs snd order kids) st0 s → Dm s := by intros; trivial)
+    (hDu : ∀ s, MustSt (cfgRealSS2 r xs snd order kids) st0 s → Du s := by intros; trivial) :
     ∃ s, compileSccIn (cfgRealSS2 r xs snd order kids) false
         (rk.fuel st0)
         st0 = some s ∧
@@ -96,30 +101,31 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
           (∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun) ∧
           ∃ sw, sweepsOf (cfgRealSS2 r xs snd order kids) (rk.fuel st0) st0 = some sw ∧
             J.I sw (cfgRealSS2 r xs snd order kids).scc.reverse s M := by
-  have hmay := memGate_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.may _
+  have hmay := memGateAt_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.may _
     (fun _ h => h) (fun b keep st _ => cfgRealSS2_member_sweep r xs snd order kids _ b Mode.may (by decide) keep st)
-    (memGate_may_K r xs order kids (fun _ => []) nout env R P SCC CODE JETS CALLS JH x NARY CR hS hxS
-      (fun st keep b ML CACHE hb hR =>
+    (memGateAt_may_K r xs order kids (fun _ => []) nout env R P SCC CODE JETS CALLS JH x NARY CR hS hxS
+      (fun st keep b ML CACHE hb hd hR =>
         memSweepCall_of_AT (Or.inr rfl) hrs hPS hre hset hcn topH_nil hR
-          (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMay st b ML CACHE hb hR)))
+          (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMay st b ML CACHE hb hd hR)) false)
   have hdone := memGate_done_KS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env R P SCC
     CODE JETS CALLS JH x NARY CR hS hxS hcallDone fun st bl ML pes =>
       finGateS2_cole (envDoneS2 { r with laze := lazeReal xs } snd order kids st) snd hring hcs hcole SCC CODE JH ML
         bl pes
-  have hmust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) st0).ml TOP →
-      MemGate (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env R P SCC x))
+  have hmust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) st0).ml TOP → ∀ keep,
+      MemGateAt Du (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env R P SCC x))
         (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
         (topOf (cfgRealSS2 r xs snd order kids) (maySweep (cfgRealSS2 r xs snd order kids) st0)) TOP Mode.must
-        (A 0x7473756d) := fun TOP hT =>
-    memGate_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.must _
+        (A 0x7473756d) keep := fun TOP hT keep =>
+    memGateAt_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.must _
       (fun _ h => h) (fun b keep st _ => cfgRealSS2_member_sweep r xs snd order kids _ b Mode.must (by decide) keep st)
-      (memGate_must_K r xs order kids (fun _ => []) nout env R P SCC CODE JETS CALLS JH x NARY CR hS hxS
+      (memGateAt_must_K r xs order kids (fun _ => []) nout env R P SCC CODE JETS CALLS JH x NARY CR hS hxS
         (maySweep (cfgRealSS2 r xs snd order kids) st0) TOP hT
-        (fun st keep b ML CACHE hb hR =>
+        (fun st keep b ML CACHE hb hd hR =>
           memSweepCall_of_AT (Or.inl rfl) hrs hPS hre hset hcn (topH_of_topN hT) hR
-            (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMust TOP hT st b ML CACHE hb hR)))
+            (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMust TOP hT st b ML CACHE hb hd hR))
+        keep)
   exact csi_gate_ranked_dec (cfgRealSS2 r xs snd order kids) rk r.scc (fun _ => []) nout (QK env R P SCC x)
-    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay (hdone true) st0 hmust hQ hml0 hsu0 hq0 J hD
+    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay (hdone true) st0 hmust hQ hml0 hsu0 hq0 J hD hDm hDu
 
 end Compiler
 end Formalization

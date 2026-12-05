@@ -137,6 +137,43 @@ theorem MemGate.at {c : Cfg Noun N} {R : (Noun → Option N) → (Noun → Optio
     MemGateAt (fun _ => True) c R ctx top TOP mode MODE keep :=
   fun st b ML CA hb _ hR => h st keep b ML CA hb hR
 
+/-- `MemGate` from `MemGateAt` at every `keep` and every state. -/
+theorem MemGate.ofAt {c : Cfg Noun N} {R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop}
+    {ctx : Noun} {top : Noun → N} {TOP : Noun} {mode : Mode} {MODE : Noun}
+    (h : ∀ keep, MemGateAt (fun _ => True) c R ctx top TOP mode MODE keep) : MemGate c R ctx top TOP mode MODE :=
+  fun st keep b ML CA hb hR => h keep st b ML CA hb trivial hR
+
+/-! ### The states of the sweeps (track K56) -/
+
+/-- **The states of the `%may` sweep** from `st0`: after any prefix of `order`.  The `%may` gate of
+the loop (`may_roll`) is asked at these states only. -/
+def MaySt (c : Cfg Noun N) (st0 s : St Noun N) : Prop :=
+  ∃ pre post, c.order = pre ++ post ∧
+    s = pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.may false st).2) st0
+
+/-- The state the loop starts its next sweep from, when the sweep from `st` changed something. -/
+def nextSt (c : Cfg Noun N) (top : Noun → N) (st : St Noun N) : St Noun N :=
+  { ({ sweep c top st with sw := (sweep c top st).sw ++ [(sweep c top st).any] } : St Noun N) with any := false }
+
+/-- `SweepFrom c top st s`: the loop that starts a sweep at `st` starts a sweep at `s` (now or
+after some sweeps that changed something). -/
+inductive SweepFrom (c : Cfg Noun N) (top : Noun → N) : St Noun N → St Noun N → Prop
+  | here (st : St Noun N) : SweepFrom c top st st
+  | next {st st2 s : St Noun N} : (sweep c top st).any = true → st2 = nextSt c top st → SweepFrom c top st2 s →
+      SweepFrom c top st s
+
+/-- The state the `%must` loop starts from (lines 3707 to 3711): the `%may` state with an empty
+`map-local` and the counters of the loop reset. -/
+def loopStart (c : Cfg Noun N) (st0 : St Noun N) : St Noun N :=
+  { maySweep c st0 with ml := fun _ => none, tick := 0, ned := 0, ran := fun _ => none,
+                        chg := fun _ => none, any := false, rd := fun _ => none }
+
+/-- **The states of the `%must` sweeps** of the loop from `st0`: after any prefix of `order` in a
+sweep the loop starts.  The `%must` gate of the loop (`trap_loop`) is asked at these states only. -/
+def MustSt (c : Cfg Noun N) (st0 s : St Noun N) : Prop :=
+  ∃ st', SweepFrom c (topOf c (maySweep c st0)) (loopStart c st0) st' ∧ ∃ pre post, c.order = pre ++ post ∧
+    s = pre.foldl (sweepStep c (topOf c (maySweep c st0))) st'
+
 /-- `kids` holds `c.kids` at the members: `(~(get ju kids) b)` is a set whose members are the
 kids of `b`. -/
 def KidsN (c : Cfg Noun N) (KIDS : Noun) : Prop :=
