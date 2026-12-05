@@ -1879,6 +1879,40 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TOTALITY OF `+optimize` WITHOUT THE BRACKET; `+alias` CRASHES ON AN UNDEFINED JUMP ARGUMENT
+  (track O4, 2026-12-05, `reports-2026-12-05/track-O4.md`; rows 3, 5, 11, 22 of 10.2).
+  PROVED: `optTotal_of_inv (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsIn
+  s.nargs s.blocks) : OptTotal s` (`Compiler/PokeLinkOpt.lean`), `TotInv bl := DInvR bl (fun _ =>
+  True)`, `totInv_iff` (the seven clauses: `ParNodup`, `PassOK`, `Acyclic`, `DownPar`,
+  `DefFirst`, `NoLti`, `DefOnceR`); `DInvR.tot` gives the old statement (it had no caller).
+  GENERALIZED IN PLACE, old statements the instances at the default: `DInvT`, `DInvS`, `DInvR`
+  take the clause on the trace hints as an optional last parameter `Br` (default `∃ K, TrimBr bl
+  K`); `DriverHyp` takes `Kp` (default `KeepsB`), `structLoop_keeps` over `Kp` with its
+  transitivity; 51 lemmas of the `+alias` theory at any `Br` (no proof read the bracket);
+  `alias_fieldR`, `aliasRetN_of`, `aliasReadsN`, `readsKeep_of`, `SwitchRet` / `switchRet_of`;
+  `passTotalN_of`, `opt_gate_totalN_of` at any `Br` with ONE added premise `hD` (the passes keep
+  `DInvR · Br`, proved inside before by `driverHypR_of`).  Unchanged: `OptIn`,
+  `optimize_keeps_optIn`, `trimKeepsBr`, `gateTotalN`, `full17_top`.  EXECUTED on the 1,076 raw
+  straights (`checks/Ska/RawInvRegCheck.lean`): `StInv` 0 failing, `TotInv` 0, `ReadsInT` (jump
+  arguments left out) 0; the premises of the new theorem hold on 1,056 (1,045 before), the 20
+  of O3's finding 2 are out.  FINDING (F12 by the numbering of this section, a fact of the
+  Hoon, no hypothesis refuted): `ReadsIn` CANNOT be weakened to allow an undefined jump
+  argument.  `+alias` reads the fact of every jump argument with `+got:by` (Hoon 8513).
+  Witness `undef` (4 blocks: `0: brz r0 → 1 | 2`, `1: hop [r5] → 3`, `2: imm 0 r7; hop [r7] → 3`,
+  `3 (par r6): don r6`): the model returns `none` and the REAL `+optimize` crashes
+  (`tools/hoon/aliasundef.hoon`, on the Hoon text of the sure worktree, under `mule`: `%undef
+  %.n`, `%defd %.y`, `%fold %.y`).  The 20 real straights return because the block is behind a
+  second `%brz` on a register a `%brn` already tested: `+alias` folds it to a `%hop` (Hoon 8448
+  to 8461), deletes the edge, and skips the unreachable block (8418) before its target is
+  walked (checked on the witness `fold`, NOT on the 20 themselves).  So totality on those 20
+  needs a premise about `+alias`'s fold (candidate: `ReadsIn` at the blocks the walk KEEPS;
+  `KeptOK` of `OptLinkTotalWalk.lean` is stated for kept blocks already), or `+bomb` under
+  `%next` passes `~`: QUESTION FOR THE AUTHOR (digest of 2026-12-05).  NOT RUN: the model on 18
+  of the 31 straights (175 to 1,315 blocks; `#eval` of index 340 stopped after 15 minutes:
+  `joinInfoA` is pointwise, exponential in joins; a memoized twin of `aliasM` would be needed).
+  READ ONLY: no statement asks `OptIn`, `Keeps` or `OptTotal` of a `finishLFCS2` form today; the
+  candidate per-path bracket `TrimBrP` for `Keeps` on the 12 soft `%mean` straights is in the
+  report, section 3.
 - `%3`, `%4`, `%5` ARE IN THE SOFT CLASS AT EVERY GOAL; EVERY ARM OF `%6` UNDER `%next` IS LINKED
   AT A SOFT MAP (track K41, 2026-12-05, `reports-2026-12-05/track-K41.md`; its section 8 is the
   current table of `+run` cases with no link at a soft map, 3.6 what is left of `%6`).  `%3`
