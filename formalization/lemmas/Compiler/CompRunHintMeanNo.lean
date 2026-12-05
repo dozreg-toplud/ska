@@ -41,10 +41,14 @@ theorem cm_goal_noun (ned : Need) (prol : Nat) : (cmGoal ned prol).toNoun
     = C (A 0x7478656e) (C (C (C ned.toNoun (A 0)) (C (A 0) (A 0))) (C (A 0) (A prol))) := by
   simp [CGoalL.toNoun, Lazy.toNoun_ofSure, lazyNoun, Sure.toNoun, HoonSet.toNoun_empty, Jmp.toNoun, jmp0, listNoun]
 
-/-- The model from the run of `p` on. -/
+/-- `nex-arg` on the branch `+sound` yes: `[(lazy-from-need sub-ned) ~ prol]`. -/
+noncomputable abbrev cmArg0 (ned : Need) (prol : Nat) : NextL CSet := ⟨Lazy.ofSure ⟨ned, HoonSet.empty⟩, jmp0 prol⟩
+
+/-- The model from the run of `p` on, under the goal of `nex-arg` (track K45: `ga` is a parameter;
+it is `cmArg0 sub-ned prol` at `+sound` yes and what `+soft-bond` returns at `+sound` no). -/
 noncomputable def cmTail11 (M : RunSt) (R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)) (p : Nomm)
-    (ned : Need) (laz : Lazy CSet) (prol : Nat) (region : List Nat) : M.M (NextL CSet) := do
-  let nexTrap ← R p (cmGoal ned prol) region
+    (ga : NextL CSet) (laz : Lazy CSet) (region : List Nat) : M.M (NextL CSet) := do
+  let nexTrap ← R p ga.goal region
   M.lift (copyL nexTrap laz)
 
 /-- The bottom of the stack of `crKmean`'s pushes: `sub-ned`, `b-ned`,
@@ -53,27 +57,33 @@ abbrev cmSubj (subnedN bnedN KV mono nommN goalN regionN sup : Noun) (g : Gen (T
     (ctx : Noun) : Noun :=
   C subnedN (C bnedN (C KV (crSubj mono nommN goalN regionN sup (compCore g x ctx))))
 
-/-- **From the run of `p` on**: `p` under `[%next (lazy-from-need sub-ned) ~
-prol]`, then `+copy` with the bound need. -/
+/-- The subject at the push of `nex-arg`: `prol`, `nex-fol2`, `nex-fol1`, `epil`, two more pushes,
+the ops, `sub-v`, then `cmSubj`. -/
+abbrev cmSubjA (prol : Nat) (nF2N nF1N epilN n5N n4N opsN subvN subnedN bnedN KV mono nommN goalN regionN sup : Noun)
+    (g : Gen (TreapMap mugF)) (x : GenRest) (ctx : Noun) : Noun :=
+  C (A prol) (C nF2N (C nF1N (C epilN (C n5N (C n4N (C opsN (C subvN
+    (cmSubj subnedN bnedN KV mono nommN goalN regionN sup g x ctx))))))))
+
+/-- **From the run of `p` on**: `p` under the goal of `nex-arg` (any `ga`, track K45), then `+copy`
+with the bound need. -/
 theorem cm_n11 (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
     {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (p q : Nomm) (b : Bell) (body : Noun)
     (k : Option Noun) (region : List Nat)
-    (x : GenRest) (s : M.σ) (hx : M.pre s x) (mono goalN sup KV nF1N epilN n5N n4N opsN subvN bnedN : Noun)
-    (ned : Need) (nF2 : NextL CSet) (prol : Nat)
-    (hp : LinkM M R ctx X Y p (cmGoal ned prol) region s)
-    (hcp : ∀ n s', R p (cmGoal ned prol) region s = some (n, s') → CopyH (M.g s').re n.laz nF2.laz)
+    (x : GenRest) (s : M.σ) (hx : M.pre s x) (mono goalN sup KV nF1N epilN n5N n4N opsN subvN subnedN bnedN : Noun)
+    (ga nF2 : NextL CSet) (prol : Nat)
+    (hp : LinkM M R ctx X Y p ga.goal region s)
+    (hcp : ∀ n s', R p ga.goal region s = some (n, s') → CopyH (M.g s').re n.laz nF2.laz)
     (hX : X x mono sup) :
-    ∃ x', Y x x' ∧ nock (C (cmGoal ned prol).toNoun (C (A prol) (C nF2.goal.toNoun (C nF1N (C epilN (C n5N (C n4N (C opsN
-      (C subvN (cmSubj ned.toNoun bnedN KV mono (Nomm.mean p b q body k).toNoun goalN (listNoun A region) sup
-        (M.g s) x ctx)))))))))) cmN11
-      = (cmTail11 M R p ned nF2.laz prol region s).map fun p =>
+    ∃ x', Y x x' ∧ nock (C ga.goal.toNoun (cmSubjA prol nF2.goal.toNoun nF1N epilN n5N n4N opsN subvN subnedN bnedN KV
+        mono (Nomm.mean p b q body k).toNoun goalN (listNoun A region) sup (M.g s) x ctx)) cmN11
+      = (cmTail11 M R p ga nF2.laz region s).map fun p =>
           C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x')) := by
   obtain ⟨x2, hy2, hp1⟩ := hp x mono sup hx hX
   refine ⟨x2, hy2, ?_⟩
-  simp only [crSubj, compCore] at hp1
+  simp only [crSubj, compCore, cr_next_nounL] at hp1
   have hD2 := comp_cp_at
-  simp only [cmSubj, crSubj, compCore, cr_next_nounL]
-  cases e1 : R p (cmGoal ned prol) region s with
+  simp only [cmSubjA, cmSubj, crSubj, compCore, cr_next_nounL]
+  cases e1 : R p ga.goal region s with
   | none =>
     rw [e1] at hp1
     generalize comp.door = Dr at hp1 hD2 ⊢
@@ -90,38 +100,66 @@ theorem cm_n11 (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL 
     simp [nock_exec, crSubj, Nomm.toNoun, cr_bat_dol, hp1, cmTail11, bind, StateT.bind, e1, hD2, cr_cp_arm, hcpy,
       RunSt.lift_apply, M.g_up, M.out_up, Function.comp_def]
 
-/-- **From the push of `nex-arg` on**: `+lazy-from-need` of `sub-ned`,
-`+sound p b-ned` (`&` by `hsp`), then `cm_n11`.  Track K44: AT ANY `b-ned` (it was at `[%none ~]`,
-the need of a constant): this is the branch `+sound` YES of a `%mean` with a computed trap too,
-whose `b-ned` is the need of the trap's bell (`+callee-need`) and whose `sub-ned` carries its
-registers; the constant is the instance `bned := NeedOrd.none` (`cm_n7`). -/
-theorem cm_n10 (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {snd : Nomm → NeedOrd → Bool} (p q : Nomm)
-    (b : Bell) (body : Noun)
-    (k : Option Noun) (region : List Nat) (x : GenRest) (s : M.σ) (hx : M.pre s x)
-    (mono goalN sup KV nF1N epilN n5N n4N opsN subvN : Noun) (ned : Need) (bned : NeedOrd) (nF2 : NextL CSet)
-    (prol : Nat)
-    (hs : SoundAt ctx snd p) (hsp : snd p bned = true)
-    (hp : LinkM M R ctx X Y p (cmGoal ned prol) region s)
-    (hcp : ∀ n s', R p (cmGoal ned prol) region s = some (n, s') → CopyH (M.g s').re n.laz nF2.laz)
-    (hX : X x mono sup) :
-    ∃ x', Y x x' ∧ nock (C (A prol) (C nF2.goal.toNoun (C nF1N (C epilN (C n5N (C n4N (C opsN
-      (C subvN (cmSubj ned.toNoun bned.toNoun KV mono (Nomm.mean p b q body k).toNoun goalN
-        (listNoun A region) sup (M.g s) x ctx))))))))) cmN10
-      = (cmTail11 M R p ned nF2.laz prol region s).map fun p =>
-          C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x')) := by
+/-- **The push of `nex-arg` at `+sound` yes**, at any `b-ned` (K44) on any run state:
+`+lazy-from-need` of `sub-ned`, the test `+sound p b-ned` (`SoundAt`, `&` by `hsp`): `nex-arg` is
+`cmArg0 sub-ned prol` and the state stays. -/
+theorem cm_arg_yes (M : RunSt) (h7 : slot? 7 ctx = some compK) {snd : Nomm → NeedOrd → Bool} (p q : Nomm)
+    (b : Bell) (body : Noun) (k : Option Noun) (region : List Nat) (x : GenRest) (s : M.σ)
+    (mono goalN sup KV nF2N nF1N epilN n5N n4N opsN subvN : Noun) (ned : Need) (bned : NeedOrd) (prol : Nat)
+    (hs : SoundAt ctx snd p) (hsp : snd p bned = true) :
+    nock (cmSubjA prol nF2N nF1N epilN n5N n4N opsN subvN ned.toNoun bned.toNoun KV
+        mono (Nomm.mean p b q body k).toNoun goalN (listNoun A region) sup (M.g s) x ctx) cmArg
+      = some (C (cmArg0 ned prol).goal.toNoun (genNoun (M.g s) x)) := by
   have h15 := cr_ctx15 h7
-  obtain ⟨x2, hy2, ht⟩ := cm_n11 M h7 p q b body k region x s hx mono goalN sup KV nF1N epilN n5N n4N opsN subvN
-    bned.toNoun ned nF2 prol hp hcp hX
-  refine ⟨x2, hy2, ?_⟩
   have hsn := hs (M.g s) x bned
   rw [hsp] at hsn
-  rw [cm_goal_noun] at ht
   have hS := comp_sound_at
-  simp only [crSubj, compCore, cmSubj, Nomm.toNoun] at ht hsn ⊢
-  generalize comp.door = Dr at ht hsn hS ⊢
-  nock_open cmN10
-  simp [nock_exec, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, hS, snd_arm, hsn, loob, ht]
+  simp only [cmSubjA, crSubj, compCore, cmSubj, Nomm.toNoun, NextL.goal, cm_goal_noun] at hsn ⊢
+  generalize comp.door = Dr at hsn hS ⊢
+  nock_open cmArg
+  simp [nock_exec, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, hS, snd_arm, hsn, loob]
+
+/-- **From the push of `nex-arg` on** (track K45: AGAINST ANY STEP `a` of the model that the push
+`cmArg` runs as, `hA`, with the rest after it `fx`; it was the step of `+sound` yes, `cm_arg_yes`,
+which is the instance `a := pure (cmArg0 sub-ned prol)`, `fx := fun _ => x`): the new `gen`, then
+`cm_n11` under the goal the step returns. -/
+theorem cm_n10 (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (p q : Nomm)
+    (b : Bell) (body : Noun)
+    (k : Option Noun) (region : List Nat) (x : GenRest) (s : M.σ) (hx : M.pre s x)
+    (mono goalN sup KV nF1N epilN n5N n4N opsN subvN subnedN bnedN : Noun) (nF2 : NextL CSet)
+    (prol : Nat) (a : M.M (NextL CSet)) (fx : M.σ → GenRest)
+    (hA : nock (cmSubjA prol nF2.goal.toNoun nF1N epilN n5N n4N opsN subvN subnedN bnedN KV
+        mono (Nomm.mean p b q body k).toNoun goalN (listNoun A region) sup (M.g s) x ctx) cmArg
+      = (a s).map fun r => C r.1.goal.toNoun (genNoun (M.g r.2) (fx r.2)))
+    (hfx : ∀ ga s', a s = some (ga, s') → M.pre s' (fx s') ∧ X (fx s') mono sup ∧ Y x (fx s'))
+    (hYk : YOkM M X Y)
+    (hp : ∀ ga s', a s = some (ga, s') → LinkM M R ctx X Y p ga.goal region s')
+    (hcp : ∀ ga s' n s'', a s = some (ga, s') → R p ga.goal region s' = some (n, s'') →
+      CopyH (M.g s'').re n.laz nF2.laz) :
+    ∃ x', Y x x' ∧ nock (cmSubjA prol nF2.goal.toNoun nF1N epilN n5N n4N opsN subvN subnedN bnedN KV
+        mono (Nomm.mean p b q body k).toNoun goalN (listNoun A region) sup (M.g s) x ctx) cmN10
+      = ((a >>= fun ga => cmTail11 M R p ga nF2.laz region) s).map fun p =>
+          C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x')) := by
+  cases ea : a s with
+  | none =>
+    refine ⟨x, hYk.refl x, ?_⟩
+    rw [ea] at hA
+    simp only [Option.map_none] at hA
+    unfold cmN10
+    simp [nock_exec, hA, bind, StateT.bind, ea]
+  | some r =>
+    obtain ⟨ga, s1⟩ := r
+    obtain ⟨hx1, hX1, hy1⟩ := hfx ga s1 ea
+    rw [ea] at hA
+    simp only [Option.map_some] at hA
+    obtain ⟨x2, hy2, ht⟩ := cm_n11 M h7 p q b body k region (fx s1) s1 hx1 mono goalN sup KV nF1N epilN n5N n4N opsN
+      subvN subnedN bnedN ga nF2 prol (hp ga s1 ea) (fun n s'' e => hcp ga s1 n s'' ea e) hX1
+    refine ⟨x2, hYk.trans hy1 hy2, ?_⟩
+    simp only [cmSubjA, cmSubj, crSubj, compCore] at hA ht ⊢
+    generalize comp.door = Dr at hA ht ⊢
+    unfold cmN10
+    simp [nock_exec, hA, ht, bind, StateT.bind, ea]
 
 /-! ## From the run of `q` -/
 
@@ -140,7 +178,7 @@ noncomputable def cmTail7 (M : RunSt) (R : Nomm → CGoalL CSet → List Nat →
   let nexFol1 ← R q (CGoalL.next laz (jmp0 epil)) region
   let nexFol2 ← M.lift (lazyBound nexFol1 region)
   let prol ← M.lift (emit (cmProl pop nexFol2.th))
-  cmTail11 M R p ned nexFol2.laz prol region
+  cmTail11 M R p (cmArg0 ned prol) nexFol2.laz region
 
 /-- **What the part from the run of `q` takes**: the link of `q` at its goal,
 the link of `p` at its goal after `+lazy-bound` and the prologue, the
@@ -206,12 +244,29 @@ theorem cm_n7 (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL C
       simp only [Option.map_some, cr_next_nounL] at hlb
       have he := cf_emit (x := M.out s5 x1) hc g6 (cmProl pop n2.th)
       simp only [cmProl, Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
+      have hx5 : M.pre (M.up s5 (cfEmitG (cmProl pop n2.th) g6)) (M.out s5 x1) := by rw [M.pre_up]; exact hx1
       obtain ⟨x2, hy2, ht⟩ := cm_n10 M h7 p q b body k region (M.out s5 x1) (M.up s5 (cfEmitG (cmProl pop n2.th) g6))
-        (by rw [M.pre_up]; exact hx1) mono goalN sup KV n1.goal.toNoun (A epil)
-        nex5.goal.toNoun n4N (cmOps pop eop) subvN ned bned n2 g6.bo hs hsp (hp n1 s5 n2 g6 e1 e2)
-        (fun n' s' e => hcp n1 s5 n2 g6 n' s' e1 e2 e) hX1
+        hx5 mono goalN sup KV n1.goal.toNoun (A epil) nex5.goal.toNoun n4N (cmOps pop eop) subvN ned.toNoun
+        bned.toNoun n2 g6.bo (pure (cmArg0 ned g6.bo)) (fun _ => M.out s5 x1)
+        (cm_arg_yes M h7 p q b body k region (M.out s5 x1) _ mono goalN sup KV n2.goal.toNoun n1.goal.toNoun (A epil)
+          nex5.goal.toNoun n4N (cmOps pop eop) subvN ned bned g6.bo hs hsp)
+        (fun ga s' e => by
+          simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+          obtain ⟨rfl, rfl⟩ := e
+          exact ⟨hx5, hX1, hYk.refl _⟩) hYk
+        (fun ga s' e => by
+          simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+          obtain ⟨rfl, rfl⟩ := e
+          exact hp n1 s5 n2 g6 e1 e2)
+        (fun ga s' n' s'' e e' => by
+          simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+          obtain ⟨rfl, rfl⟩ := e
+          exact hcp n1 s5 n2 g6 n' s'' e1 e2 e')
+      replace ht : _ = (cmTail11 M R p (cmArg0 ned g6.bo) n2.laz region
+          (M.up s5 (cfEmitG (cmProl pop n2.th) g6))).map
+          fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x2)) := ht
       refine ⟨x2, hYk.trans hy1' hy2, ?_⟩
-      simp only [cmSubj, crSubj, compCore, cr_next_nounL, Nomm.toNoun, cmOps,
+      simp only [cmSubjA, cmSubj, crSubj, compCore, cr_next_nounL, Nomm.toNoun, cmOps,
         M.g_up] at ht
       generalize comp.door = Dr at hq1 hD1 hD2 hlb he ht ⊢
       nock_open cmN7
@@ -383,6 +438,8 @@ end Compiler
 end Formalization
 
 #check @Formalization.Compiler.cm_n10
+#check @Formalization.Compiler.cm_n11
+#check @Formalization.Compiler.cm_arg_yes
 #check @Formalization.Compiler.cm_n7
 #check @Formalization.Compiler.cm_n5
 #check @Formalization.Compiler.cm_no

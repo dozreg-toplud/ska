@@ -10,6 +10,7 @@ OUTDIR defaults to the scratch directory of track Q.  Writes `OUTDIR/kmean.lean`
 * `cmKonst`, `cmTest`, `cmYes`, `cmHead`: `crKmean` is `[8 cmKonst [6 cmTest
   cmYes NO]]` (`=/  konst  (mean-konst b.nomm k.nomm)`, `?:  &(mono ?=(~
   konst))`, `$(nomm [%11 [%mean p] q body])`);
+* `cmArg`: the push of `nex-arg` (push 10), a part of `cmN10` (track K45);
 * `cmN11`, `cmN10`, `cmN7`, `cmN5`, `cmN4`, `cmNo`: NO from the run of `p`, from
   the push of `nex-arg`, from the run of `q`, from `+past-if`, from
   `+simple-next`, and whole.  Its pushes (`=^` unless said): `b-ned`,
@@ -96,7 +97,8 @@ defs = [
     'def cmTest : Noun :=\n  ' + show(TEST, {}),
     'def cmYes : Noun :=\n  ' + show(YES, {}),
     'def cmN11 : Noun :=\n  ' + show(parts[11][1], {}),
-    'def cmN10 : Noun :=\n  ' + show(parts[10][1], {id(parts[11][1]): 'cmN11'}),
+    'def cmArg : Noun :=\n  ' + show(X[10], {}),
+    'def cmN10 : Noun :=\n  ' + show(parts[10][1], {id(parts[11][1]): 'cmN11', id(X[10]): 'cmArg'}),
     'def cmN7 : Noun :=\n  ' + show(parts[7][1], {id(parts[10][1]): 'cmN10'}),
     'def cmN5 : Noun :=\n  ' + show(parts[5][1], {id(parts[7][1]): 'cmN7'}),
     'def cmN4 : Noun :=\n  ' + show(parts[4][1], {id(parts[5][1]): 'cmN5'}),

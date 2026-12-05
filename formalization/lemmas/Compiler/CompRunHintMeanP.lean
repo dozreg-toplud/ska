@@ -40,7 +40,7 @@ theorem runLCHR_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mo
   simp only [runLCHR, hk, hsp, cmCase, cmOp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, lift_T,
     pure_bind]
   refine congrArg (simpleNextL goal >>= ·) (funext fun nex => ?_)
-  simp only [cmFrom, cmTail7, cmTail11, lift_T, cmEpil, cmProl, cmGoal]
+  simp only [cmFrom, cmTail7, cmTail11, lift_T, cmEpil, cmProl, cmGoal, cmArg0, NextL.goal]
 
 /-- **The case `%mean` at the branch `+sound` yes**, on every goal (track K45: over the head; it was
 on a constant, the instance `konst := some n`, `bned := [%none ~]`, the rest unmoved): `konst` is
