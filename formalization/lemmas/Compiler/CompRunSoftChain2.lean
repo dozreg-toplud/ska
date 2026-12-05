@@ -955,3 +955,6 @@ end Formalization
 #check @Formalization.Compiler.comp_run_softChain2
 #print axioms Formalization.Compiler.noAx0_softChain
 #print axioms Formalization.Compiler.comp_run_softChain2
+#check @Formalization.Compiler.softChain_n2
+#print axioms Formalization.Compiler.softChain_n2
+#print axioms Formalization.Compiler.runLCS2_ind
