@@ -73,13 +73,23 @@ a key at; linked at every soft map by `Compiler.comp_run_n2_softPart`, track K49
 these two lines: a memo key at other `p`, `q`, and a CELL key (persistent memoization: `b-ned` is
 `this` and `+callee-need` is not asked, so `sure.cache` is read at a callee that was never
 compiled; not executed, and no corpus nomm has one).  What the nomm cannot say (the callee of a
-call that is not `[%2 [%0 1] [%1 f]]` is not pure) is in `Compiler.SoftCallStat`. -/
+call that is not `[%2 [%0 1] [%1 f]]` is not pure) is in `Compiler.SoftCallStat`.
+Track K51: `[%12 p q]` IS OF THE SHAPE at either flag, its two parts at the flag `false` (the
+indirect call's text with the `%spy` block: `Compiler.linkM_ind` at the flag `spy`; executed at a
+non-empty soft map by K50, inputs `s1` to `s4`).
+Track K51, second step: A KEPT `%11` WITH AN ATOM TAG (`hint-static`: `%bout`, `%xray`) IS OF THE
+SHAPE where `kp` holds (the case asks `+sound` on the formula, which `kp` stands for, as at the
+kept cell tag), its formula at the flag `false` (it runs under a `%next` goal:
+`Compiler.crxts_n11s_kept`).  Executed first at a non-empty soft map (track X11's `h1` to `h3`,
+this track's `t1` to `t7`: in a test, in an argument of the soft call, last under `%done`, around
+the soft call). -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, some (Noun.atom _))) => true
   | _, Nomm.n2 p q (some (_, Option.none)) => softForm kp false p && softForm kp false q
   | _, Nomm.n2 p q Option.none => softForm kp false p && softForm kp false q
+  | _, Nomm.n12 p q => softForm kp false p && softForm kp false q
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
-  | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
+  | dn, Nomm.n11s tag q _ => (!hintStatic tag && softForm kp dn q) || (kp && hintStatic tag && softForm kp false q)
   | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && (safeNomm h || softForm kp false h) && softForm kp dn q) ||
       (kp && hintDynamic tag && softForm kp false q && softForm kp false h)
   | dn, Nomm.n6 p q r => (dn || kp) && softForm kp dn p && softForm kp dn q && softForm kp dn r
@@ -119,8 +129,10 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
     simp only [softForm, Bool.and_eq_true] at h
     exact softShape_sf kp dn q h.1
   | dn, Nomm.n11s tag q _, h => by
-    simp only [softForm, Bool.and_eq_true] at h
-    exact softShape_sf kp dn q h.2
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
+    rcases h with h | h
+    · exact softShape_sf kp dn q h.2
+    · exact softShape_sf kp false q h.2
   | dn, Nomm.n11d tag hh q _, h => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
     rcases h with h | h
@@ -141,7 +153,7 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
   | _, Nomm.n3 _, _ => trivial
   | _, Nomm.n4 _, _ => trivial
   | _, Nomm.n5 _ _, _ => trivial
-  | _, Nomm.n12 _ _, h => by simp [softForm] at h
+  | _, Nomm.n12 _ _, _ => trivial
   | _, Nomm.mean p _ q _ k, h => by
     simp only [softForm, Bool.and_eq_true] at h
     exact softShape_sf kp false q h.2
@@ -153,8 +165,10 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
     simp only [softForm, Bool.and_eq_true] at h ⊢
     exact ⟨softForm_mono kp q h.1, h.2⟩
   | Nomm.n11s tag q _, h => by
-    simp only [softForm, Bool.and_eq_true] at h ⊢
-    exact ⟨h.1, softForm_mono kp q h.2⟩
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+    rcases h with h | h
+    · exact Or.inl ⟨h.1, softForm_mono kp q h.2⟩
+    · exact Or.inr h
   | Nomm.n11d tag hh q _, h => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
     rcases h with h | h
@@ -177,7 +191,7 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
   | Nomm.n3 _, h => by simpa only [softForm] using h
   | Nomm.n4 _, h => by simpa only [softForm] using h
   | Nomm.n5 _ _, h => by simpa only [softForm] using h
-  | Nomm.n12 _ _, h => by simp [softForm] at h
+  | Nomm.n12 _ _, h => by simpa only [softForm] using h
   | Nomm.mean _ _ _ _ _, h => by simpa only [softForm] using h
 
 /-- **`+sound-far` is closed on a nomm of the shape whose callees on the product path have closed

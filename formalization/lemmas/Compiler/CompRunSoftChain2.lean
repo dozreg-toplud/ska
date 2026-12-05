@@ -455,13 +455,14 @@ theorem runLCS2_n10 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opt
       = tenM MS env.cod (runLCS2 env snd sup v) (runLCS2 env snd sup q) a v q goal region := by
   simp only [runLCS2, tenM, consTailM, lift_S]
 
-/-- **The indirect call `[%2 p q ~]` of `runLCS2` is `indM` at `MS`** with `+kerf` the step `kerfS`
-(track K47). -/
-theorem runLCS2_ind (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm)
+/-- **The indirect call `[%2 p q ~]` and `[%12 p q]` of `runLCS2` are `indM` at `MS`** with `+kerf`
+the step `kerfS` (track K47; track K51: over the flag `spy`, `indNomm`). -/
+theorem runLCS2_ind (spy : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm)
     (goal : CGoalL CSet) (region : List Nat) :
-    runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup (Nomm.n2 p q Option.none) goal region
-      = indM MS kerfS env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) p goal region := by
-  simp only [runLCS2, callLS, indM, indKfM, indCallM, fiveTailM, lift_S]
+    runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup (indNomm spy p q) goal region
+      = indM MS spy kerfS env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) p goal region := by
+  cases spy <;>
+    simp only [indNomm, runLCS2, callLS, indM, indKfM, indCallM, indPole, indRp, indRq, fiveTailM, lift_S]
 
 /-- A `safe-nomm` clue has no direct call. -/
 theorem callCode_safe (cod : Noun) (env : CallEnv) (n : Nomm) : safeNomm n = true → CallCode cod env n := by
@@ -558,9 +559,13 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
       (key.isSome = true ∨ env.pure b = true → p = Nomm.n0 1 ∧ ∃ f, q = Nomm.n1 f)
   | _, msup, Nomm.n2 p q Option.none => SoftChainOk2 env snd cod ctx E Y false msup p ∧
       SoftChainOk2 env snd cod ctx E Y false msup q
+  | _, msup, Nomm.n12 p q => SoftChainOk2 env snd cod ctx E Y false msup p ∧
+      SoftChainOk2 env snd cod ctx E Y false msup q
   | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E Y dn (some p) q ∧
       SoftChainOk2 env snd cod ctx E Y false msup p
-  | dn, msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E Y dn msup q
+  | dn, msup, Nomm.n11s tag q _ =>
+      (hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E Y dn msup q) ∨
+      (hintStatic tag = true ∧ SoundAt ctx snd q ∧ SoftChainOk2 env snd cod ctx E Y false msup q)
   | dn, msup, Nomm.n11d tag h q _ =>
       (hintDynamic tag = false ∧ (safeNomm h = true ∨ SoftChainOk2 env snd cod ctx E Y false msup h) ∧
         SoftChainOk2 env snd cod ctx E Y dn msup q) ∨
@@ -583,7 +588,6 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
       SoftChainOk2 env snd cod ctx E Y false msup p ∧ SoftChainOk2 env snd cod ctx E Y false msup q
   | _, _, Nomm.n0 _ => True
   | _, _, Nomm.n1 _ => True
-  | _, _, _ => False
 
 /-- **The push of `sof` gives the loobean of the model's `sof`, soft or not** (track K34; the last
 field of `SoftCallOk` through `softCallOk_of_step`, at every rest and every ring): `sof_test`, where
@@ -610,7 +614,10 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n7 p q, dn, msup, ⟨hq, hp⟩ => ⟨callCode_softChain p false msup hp, callCode_softChain q dn (some p) hq⟩
   | Nomm.cons p q, _, msup, ⟨hp, hq⟩ => ⟨callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
   | Nomm.n10 _ v q, _, msup, ⟨_, hv, hq⟩ => ⟨callCode_softChain v false msup hv, callCode_softChain q false msup hq⟩
-  | Nomm.n11s _ q _, dn, msup, ⟨_, hq⟩ => callCode_softChain q dn msup hq
+  | Nomm.n11s _ q _, dn, msup, hc => by
+    rcases hc with ⟨_, hq⟩ | ⟨_, _, hq⟩
+    · exact callCode_softChain q dn msup hq
+    · exact callCode_softChain q false msup hq
   | Nomm.n11d _ h q _, dn, msup, hc => by
     rcases hc with ⟨_, hsafe | hh, hq⟩ | ⟨_, _, hq, hh⟩
     · exact ⟨callCode_safe cod env h hsafe, callCode_softChain q dn msup hq⟩
@@ -627,6 +634,7 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
     ⟨⟨hok.1, hc⟩, callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
   | Nomm.n2 p q Option.none, _, msup, ⟨hp, hq⟩ =>
     ⟨trivial, callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
+  | Nomm.n12 _ _, _, _, _ => trivial
   | Nomm.mean _ _ _ _ _, _, _, _ => trivial
 
 /-- `+safe-nomm` has no `%10` at all. -/
@@ -663,7 +671,10 @@ theorem noAx0_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod c
   | Nomm.n7 p q, dn, msup, ⟨hq, hp⟩ => ⟨noAx0_softChain p false msup hp, noAx0_softChain q dn (some p) hq⟩
   | Nomm.cons p q, _, msup, ⟨hp, hq⟩ => ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
   | Nomm.n10 _ v q, _, msup, ⟨ha, hv, hq⟩ => ⟨ha, noAx0_softChain v false msup hv, noAx0_softChain q false msup hq⟩
-  | Nomm.n11s _ q _, dn, msup, ⟨_, hq⟩ => noAx0_softChain q dn msup hq
+  | Nomm.n11s _ q _, dn, msup, hc => by
+    rcases hc with ⟨_, hq⟩ | ⟨_, _, hq⟩
+    · exact noAx0_softChain q dn msup hq
+    · exact noAx0_softChain q false msup hq
   | Nomm.n11d _ h q _, dn, msup, hc => by
     rcases hc with ⟨_, hsafe | hh, hq⟩ | ⟨_, _, hq, hh⟩
     · exact ⟨noAx0_safe h hsafe, noAx0_softChain q dn msup hq⟩
@@ -680,6 +691,8 @@ theorem noAx0_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod c
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
   | Nomm.n2 p q Option.none, _, msup, ⟨hp, hq⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
+  | Nomm.n12 p q, _, msup, ⟨hp, hq⟩ =>
+    ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
   | Nomm.mean p _ q _ _, _, msup, ⟨_, _, _, _, hp, hq⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
 
@@ -690,6 +703,24 @@ theorem liftS_some {α : Type} {m : CM (TreapMap mugF) α} {gs gs1 : GenSf (Trea
   obtain ⟨⟨a', g⟩, e2, e3⟩ := Option.map_eq_some_iff.1 h
   cases e3
   exact e2
+
+/-- **The indirect call and `%12` at the soft state, from the parts** (tracks K47, K51: `linkM_ind`
+at `MS` with `+kerf` the step `kerfS`, `runLCS2_ind`, `res_indM`): the two conjuncts of
+`comp_run_softChain2` at `indNomm spy p q`. -/
+theorem softChain_ind (spy : Bool) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hYS : ∀ msup, YOkS (XN E msup) Y) (msup : Option Nomm) (p q : Nomm) (region : List Nat)
+    (P : PartM MS (runLCS2 env snd msup p) ctx env.cod (XN E msup) Y p region)
+    (Q : PartM MS (runLCS2 env snd msup q) ctx env.cod (XN E msup) Y q region) (goal : CGoalL CSet) :
+    (∀ gs, GInv gs.g goal →
+        CompRunAtXTS (runLCS2 env snd msup) ctx (XN E msup) Y (indNomm spy p q) goal region gs) ∧
+      (∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g goal →
+        runLCS2 env snd msup (indNomm spy p q) goal region gs = some (nex, gs1) → GRes gs.g goal gs1.g nex) := by
+  refine ⟨fun gs hi => crxts_congr (R := fun _ => indM MS spy kerfS env.cod _ _ p) (by rw [runLCS2_ind])
+    (linkM_S.1 (linkM_ind MS spy (yOkM_S (hYS msup)) h7 hcode env.cod kerfS (kerfS_at h7) kerfS_res _ _ p q region P Q
+      goal gs hi)), fun gs nex gs1 hi h => ?_⟩
+  rw [runLCS2_ind] at h
+  exact res_indM kerfS_res P.res Q.res goal gs gs1 nex hi h
 
 /-- **The soft class on the fixed model, over every goal** (track K23): a `SoftChainOk2` nomm, on
 every goal with the invariant `GInv` (under `%done` only at `dn = true`) and at every soft map,
@@ -715,12 +746,25 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     obtain ⟨⟨nex1, gs'⟩, e1, h⟩ := Option.bind_eq_some_iff.1 h
     have R1 := IHq.2 gs nex1 gs' hi e1
     exact gres_comp R1 ((IHp nex1.goal).2 gs' nex gs1 R1.2.2.1 h)
-  | Nomm.n11s tag q body, dn, msup, ⟨hs, hq⟩, goal, hg, region => by
-    have IH := comp_run_softChain2 h7 hcode env snd E Y hYS q dn msup hq goal hg region
-    refine ⟨fun gs hi => crxts_n11s_drop env snd msup hs q body goal region gs (IH.1 gs hi), fun gs nex gs1 hi h => ?_⟩
-    have e : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n11s tag q body) goal region gs
-        = runLCS2 env snd msup q goal region gs := by simp only [runLCS2, hs, Bool.not_false, if_true]
-    exact IH.2 gs nex gs1 hi (e ▸ h)
+  | Nomm.n11s tag q body, dn, msup, hc, goal, hg, region => by
+    rcases hc with ⟨hs, hq⟩ | ⟨hst, hs, hq⟩
+    · have IH := comp_run_softChain2 h7 hcode env snd E Y hYS q dn msup hq goal hg region
+      refine ⟨fun gs hi => crxts_n11s_drop env snd msup hs q body goal region gs (IH.1 gs hi), fun gs nex gs1 hi h => ?_⟩
+      have e : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n11s tag q body) goal region gs
+          = runLCS2 env snd msup q goal region gs := by simp only [runLCS2, hs, Bool.not_false, if_true]
+      exact IH.2 gs nex gs1 hi (e ▸ h)
+    · -- the kept tag (track K51: `%bout`, `%xray`): `q` runs under a `%next` goal, at `dn = false`
+      -- (`crxts_n11s_kept`, the goal of `q` by `ck_steps`, the result by `res_ckFrom`)
+      have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS q false msup hq goal' (fun e => by cases e) region
+      have Qr : ResM MS (runLCS2 env snd msup q) region := fun goal' gs nex gs' hi e => (IHq goal').2 gs nex gs' hi e
+      refine ⟨fun gs hi => crxts_n11s_kept h7 env snd msup (hYS msup).refl hst q body goal region gs hs
+        (fun nex0 g1 nex1 g2 e0 e1 => (IHq _).1 _
+          (ck_steps (M := MS) (snd := snd) (tag := tag) (body := body) Qr hi e0 e1
+            (⟨cfEmitG (ckEpil tag body nex1.th) g2, gs.soft⟩ : GenSf (TreapMap mugF)) rfl).1), fun gs nex gs1 hi h' => ?_⟩
+      have e : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n11s tag q body) goal region gs
+          = (MS.lift (simpleNextL goal) >>= ckFrom MS (runLCS2 env snd msup) snd q tag body region) gs := by
+        simp only [runLCS2, hst, Bool.not_true, Bool.false_eq_true, if_false]; rfl
+      exact res_ckFrom Qr goal gs nex gs1 hi (e ▸ h')
   | Nomm.n11d tag h q body, dn, msup, hc, goal, hg, region => by
     rcases hc with ⟨hdy, hcl, hq⟩ | ⟨hdy, hs, hq, hh⟩
     · -- the dropped tag; track K43: a clue that is not `safe-nomm` is a member under any goal
@@ -843,6 +887,15 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       (linkM_S.1 (linkM_cons MS (yOkM_S (hYS msup)) h7 hcode env.cod _ _ p q region P Q goal gs hi)), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_cons] at h
     exact res_consM P.res Q.res goal gs nex gs1 hi h
+  | Nomm.n12 p q, dn, msup, ⟨hp, hq⟩, goal, hg, region => by
+    -- track K51: `%12` (`softChain_ind` at the flag `true`: the indirect call's proof with the `%spy` block)
+    have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS p false msup hp goal' (fun h => by cases h) region
+    have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS q false msup hq goal' (fun h => by cases h) region
+    exact softChain_ind true h7 hcode env snd E Y hYS msup p q region
+      ⟨fun goal' gs hi => (IHp goal').1 gs hi, fun goal' gs nex gs' hi h => (IHp goal').2 gs nex gs' hi h,
+        pastAt_code h7 hcode env (callCode_softChain p false msup hp)⟩
+      ⟨fun goal' gs hi => (IHq goal').1 gs hi, fun goal' gs nex gs' hi h => (IHq goal').2 gs nex gs' hi h,
+        pastAt_code h7 hcode env (callCode_softChain q false msup hq)⟩ goal
   | Nomm.n10 a v q, dn, msup, ⟨ha, hv, hq⟩, goal, hg, region => by
     have IHv := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS v false msup hv goal' (fun h => by cases h) region
     have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS q false msup hq goal' (fun h => by cases h) region
@@ -906,14 +959,10 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
         ⟨fun goal' gs hi => (IHq goal').1 gs hi, fun goal' gs nex gs' hi h => (IHq goal').2 gs nex gs' hi h,
           pastAt_code h7 hcode env (callCode_softChain q false msup hq)⟩⟩
     rcases info with _ | ⟨b, key⟩
-    · -- track K47: the indirect call (`linkM_ind` at `MS` with `+kerf` the step `kerfS`, `runLCS2_ind`)
+    · -- track K47: the indirect call (`softChain_ind` at the flag `false`)
       simp only [SoftChainOk2] at h
       obtain ⟨P, Q⟩ := parts h.1 h.2
-      refine ⟨fun gs hi => crxts_congr (R := fun _ => indM MS kerfS env.cod _ _ p) (by rw [runLCS2_ind])
-        (linkM_S.1 (linkM_ind MS (yOkM_S (hYS msup)) h7 hcode env.cod kerfS (kerfS_at h7) kerfS_res _ _ p q region P Q
-          goal gs hi)), fun gs nex gs1 hi h => ?_⟩
-      rw [runLCS2_ind] at h
-      exact res_indM kerfS_res P.res Q.res goal gs gs1 nex hi h
+      exact softChain_ind false h7 hcode env snd E Y hYS msup p q region P Q goal
     · -- track K49: the direct call at any `p`, `q` and any memo key (`comp_run_n2_softPart`, `res_callLS`); the
       -- dropped call (K31) only at `[%2 [%0 1] [%1 f]]`, at any key since K50 (`comp_run_n2_softDrop`)
       simp only [SoftChainOk2] at h
@@ -951,6 +1000,10 @@ end Formalization
 #check @Formalization.Compiler.noAx0_softChain
 #check @Formalization.Compiler.callCode_softChain
 #check @Formalization.Compiler.runLCS2_ind
+#check @Formalization.Compiler.softChain_ind
+#check @Formalization.Compiler.res_ckFrom
+#print axioms Formalization.Compiler.res_ckFrom
+#print axioms Formalization.Compiler.softChain_ind
 #check @Formalization.Compiler.comp_run_softChain2
 #print axioms Formalization.Compiler.noAx0_softChain
 #print axioms Formalization.Compiler.comp_run_softChain2

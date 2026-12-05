@@ -303,8 +303,13 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
         (fun s e => by cases e; exact ⟨softShape_sf kp false _ h.2, softChain_bells hP _ msup hq.1⟩) h.1 hq.2)
       (softChain_form hP hQ hK hU hS hM hN p false msup hs h.2 hq.1)
   | Nomm.n11s tag q _, dn, msup, hs, h, hq => by
-    simp only [softForm, Bool.and_eq_true, Bool.not_eq_true'] at h
-    exact And.intro h.1 (softChain_form hP hQ hK hU hS hM hN q dn msup hs h.2 hq)
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+    rcases h with h | h
+    · exact Or.inl (And.intro h.1 (softChain_form hP hQ hK hU hS hM hN q dn msup hs h.2 hq))
+    · -- K51: the kept atom tag: `q` runs under a `%next` goal, at the flag `false`, with `+sound` (`hS`)
+      have hk : kp = true := h.1.1
+      exact Or.inr (And.intro h.1.2 (And.intro (hS hk msup false q h.2 hq)
+        (softChain_form hP hQ hK hU hS hM hN q false msup hs h.2 hq)))
   | Nomm.n11d tag hh q _, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
     rcases h with h | h
@@ -349,7 +354,11 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hP hQ hK hU hS hM hN p false msup hs h.1 hq.1)
       (softChain_form hP hQ hK hU hS hM hN q false msup hs h.2 hq.2)
-  | Nomm.n12 _ _, _, _, _, h, _ => by simp [softForm] at h
+  | Nomm.n12 p q, dn, msup, hs, h, hq => by
+    -- K51: `%12` of the shape stands at either flag, its parts at `false`
+    simp only [softForm, Bool.and_eq_true] at h
+    exact And.intro (softChain_form hP hQ hK hU hS hM hN p false msup hs h.1 hq.1)
+      (softChain_form hP hQ hK hU hS hM hN q false msup hs h.2 hq.2)
   | Nomm.mean p b q _ k, dn, msup, hs, h, hq => by
     -- K44, K46: `%mean`, constant or not: `SoftMeanOk` at the trap's bell from `M`, `+sound` on the trap and
     -- the formula from `kp`, the two parts at the flag `false`
