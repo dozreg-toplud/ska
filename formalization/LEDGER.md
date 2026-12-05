@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `%mean` WITH A COMPUTED TRAP IS IN THE SOFT CLASS (track K46, 2026-12-05,
+  `reports-2026-12-05/track-K46.md`; its section 9 is the current table of `+run` cases with no
+  clause, its section 7 an unchecked sketch of the three `%2` forms).  The push of `nex-arg` is
+  a parameter of the chain (`cmTail7`, `CmRest`, `cmFrom`, `cmCase`; `CmArgOk`, `CmArgRes`);
+  `Compiler/CompRunSoftMean.lean`: `runLCS2_mean` (`runLCS2 .. (Nomm.mean ..) = cmCase MS ..` at
+  either `konst`).  The `%mean` clause of `SoftChainOk2` asks `SoftMeanOk` at the trap's bell
+  and its case in `comp_run_softChain2` is one application of `comp_run_mean_no MS` at both
+  answers of `+sound`; `softForm`'s line no longer reads `k`; the soft `M` of `OneStat` /
+  `OneTabCls` is "a constant, or (`OneCallOk` and) a need at the trap's bell".  Theorems on the
+  way: the soft map is unchanged across `+callee-need` (`needStep_rest`); a constant trap at
+  `+sound` no cannot exist (`sfSnd_none`: `+sound-far` at `[%none ~]` is `&` for every nomm),
+  so at a constant the Hoon's `+soft-new` branch is dead.  EXECUTED: by K44 (both answers of
+  `+sound`).  GAP IN THE TWINS: at the pairs that came in (6 one-bell, 13 member, 19 table)
+  the trap's table need is not printed by the dump, so that conjunct of the new `M` is NOT
+  evaluated there (`cov.txt` section 0 says so).
+  Counts of `cov.py` on `all`, outside, K44 → K46: `OneStat` 7 → 1 of 496, `MemDoneStat`
+  19 → 6 of 554, `SweepStat` 0 of 1,768, `OneTabCls` 20 → 1 of 1,651; no inside pair fell out.
+  Left outside: three forms of `%2` at a soft map (memo key, indirect, a direct call that is
+  not `[%2 [%0 1] [%1 f]]`).  `full17_top` unchanged.
 - TESTS (track X9, 2026-12-05, `reports-2026-12-05/track-X9.md`; no proof changed).
   (1) THE CASES THAT WENT INTO THE SOFT CLASS ON SCRATCH RUNS ARE COMMITTED GUARDS: the
   registered sets `soft` (K43's 14 cases and 4 built ones, 171 records: `%6` under `%next` with
