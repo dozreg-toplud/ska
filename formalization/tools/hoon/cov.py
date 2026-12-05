@@ -170,6 +170,11 @@ def onestat(nm, dyn, drop, member, ends):
     d2 = None
     if not R1.soft_form(True, True, nm):
         d2 = 'softForm true true'
+    if d2 is None:      # track K44: the soft disjunct asks of a `%mean` what the hinted one asks
+        for x in means:
+            if x[3] and not x[4]['code']:
+                d2 = 'meanBells: CodePure of a constant trap'
+                break
     if d2 is None:
         d2 = one_call_ok()
     if d2 is None:
@@ -179,6 +184,11 @@ def onestat(nm, dyn, drop, member, ends):
                 break
     if d2 is None:
         d2 = sof_all(None)      # track K38: `SoftCallStat` asks `SofIsTest`, no value (it asked `&`)
+    if d2 is None:
+        for x in means:         # track K44: `M` is `meanKonst .. isSome` (it was `True`)
+            if not (x[3] and x[4]['pure']):
+                d2 = 'HintAll: meanKonst (a `%mean` with no constant)'
+                break
     return (d1 is None or d2 is None), d1, d2, ne
 
 
@@ -449,6 +459,8 @@ def gate(args):
             d2 = None
             if not R1.soft_form(True, True, nm):
                 d2 = 'softForm true true'
+            elif not all(x[3] and x[4]['pure'] for x in means):    # track K44: `M` is `meanKonst .. isSome`
+                d2 = 'HintAll: meanKonst (a `%mean` with no constant)'
             elif calls:     # track K38: no value of the table's `sof` is asked in the soft disjunct
                 ne['a table need at a callee of the soft class'] += 1
             r['d1'], r['d2'] = d1, d2
@@ -461,7 +473,8 @@ def gate(args):
                 res['OUT'] += 1
                 grp[(d1, d2)].append(r)
             # track K37: `gatetab.py --kept`'s `hint` tests `meanKonst` at every `%mean` too
-            if (r['soft'] != R1.soft_form(True, True, nm)) or (
+            # track K44: its `soft` tests it too (the soft disjunct's `M`), with the constant `%mean` of the shape
+            if (r['soft'] != (R1.soft_form(True, True, nm) and all(x[3] and x[4]['pure'] for x in means))) or (
                     r['hint'] != (R1.hint_ok_m(nm) and all(x[3] and x[4]['pure'] for x in means))):
                 ne['DISAGREEMENT of gatetab.py\'s shape bits with the skeleton'] += 1
         P()

@@ -53,7 +53,13 @@ fork branch runs the test under a `%next` goal).  `softForm kp false n → softF
 (`softForm_mono`), so the flag `false` is the stronger one at every node.
 Track K43, second step: THE CLUE OF A DROPPED CELL-TAG HINT MAY BE ANY NOMM OF THE SHAPE at the flag
 `false` (it had to be `safe-nomm`, which `+run` does not run at all): a clue that is not `safe-nomm`
-runs under `[%next bunt then]` after `+past`, then `+copy` (`Compiler.linkM_n11d_nd`). -/
+runs under `[%next bunt then]` after `+past`, then `+copy` (`Compiler.linkM_n11d_nd`).
+Track K44: `%mean` WITH A CONSTANT (`k` is `[~ n]`) IS OF THE SHAPE at either flag, where `kp` holds
+(the case asks `+sound` on the trap and on the formula, which `kp` stands for), its two parts at the
+flag `false` (both run under `%next` goals: `Compiler.comp_run_mean_no` at the soft map).  What the
+nomm alone cannot say, "the trap's bell is pure and has a code entry" (`meanKonst .. = some n`,
+`CodePure`), stays in the class as the predicate `M` of `HintAll` (`Compiler.softChain_form`, `hM`).
+A `%mean` with a computed trap (`k` is `~`) is not of the shape. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
@@ -66,6 +72,7 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n4 p => softForm kp false p
   | _, Nomm.cons p q => softForm kp false p && softForm kp false q
   | _, Nomm.n10 a v q => a != 0 && softForm kp false v && softForm kp false q
+  | _, Nomm.mean p _ q _ k => kp && k.isSome && softForm kp false p && softForm kp false q
   | _, Nomm.n0 _ => true
   | _, Nomm.n1 _ => true
   | _, _ => false
@@ -115,7 +122,9 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
   | _, Nomm.n4 _, _ => trivial
   | _, Nomm.n5 _ _, _ => trivial
   | _, Nomm.n12 _ _, h => by simp [softForm] at h
-  | _, Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
+  | _, Nomm.mean p _ q _ k, h => by
+    simp only [softForm, Bool.and_eq_true] at h
+    exact softShape_sf kp false q h.2
 
 /-- **The shape at the flag `false` is the shape at the flag `true`** (track K43: the flag says
 where `%6` may stand without `kp`; every other clause passes it on or does not read it). -/
@@ -145,7 +154,7 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
   | Nomm.n4 _, h => by simpa only [softForm] using h
   | Nomm.n5 _ _, h => by simpa only [softForm] using h
   | Nomm.n12 _ _, h => by simp [softForm] at h
-  | Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
+  | Nomm.mean _ _ _ _ _, h => by simpa only [softForm] using h
 
 /-- **`+sound-far` is closed on a nomm of the shape whose callees on the product path have closed
 code entries**, at every depth.  Track K38: until then the statement had no hypothesis on the

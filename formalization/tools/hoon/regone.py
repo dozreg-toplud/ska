@@ -273,6 +273,8 @@ def soft_form(kp, dn, n):
                 (kp and n[1] in DYNAMIC and soft_form(kp, False, n[3]) and soft_form(kp, False, n[2])))
     if t == 'cons': return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n10': return n[1] != 0 and soft_form(kp, False, n[2]) and soft_form(kp, False, n[3])
+    if t == 'mean':   # track K44: `%mean` with a constant where `kp` holds; the trap and the formula at `False`
+        return kp and bool(n[3]) and soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     return t in ('n0', 'n1')
 
 
@@ -308,8 +310,10 @@ def soft_why(dn, n, out):
         soft_why(False, n[2], out); soft_why(False, n[3], out)
     elif t in ('n0', 'n1'):
         pass
+    elif t == 'mean' and n[3]:   # track K44: the constant `%mean` is of the shape (with `kp`), its parts at `False`
+        soft_why(False, n[1], out); soft_why(False, n[2], out)
     else:
-        out.add({'n12': '%12', 'mean': '%mean'}[t])
+        out.add({'n12': '%12', 'mean': '%mean with a computed trap'}[t])
         for k in kids(n):
             soft_why(False, k, out)
 

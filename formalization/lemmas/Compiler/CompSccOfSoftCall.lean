@@ -267,7 +267,9 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     {kp : Bool} (hP : ∀ ms p q b k, Q ms p q b k → P b)
     (hQ : ∀ ms f c, SupOk P ms → Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms f c Y)
     (hK : ∀ ms f c, Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → env.cod c = some (env.pure c))
-    (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q) :
+    (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q)
+    (hM : ∀ b k, M b k → (∃ n, meanKonst env b k = some n) ∧ CodePure cod env b)
+    (hN : ∀ p, snd p NeedOrd.none = true) :
     ∀ (n : Nomm) (dn : Bool) (msup : Option Nomm), SupOk P msup →
       softForm kp dn n = true → HintAll Q M msup n → SoftChainOk2 env snd cod ctx E Y dn msup n
   | Nomm.n2 p q info, dn, msup, hs, h, hq => by
@@ -275,58 +277,67 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     exact softChain_call (hQ msup f b hs hq.1) (hK msup f b hq.1)
   | Nomm.n7 p q, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
-    exact And.intro (softChain_form hP hQ hK hS q dn (some p)
+    exact And.intro (softChain_form hP hQ hK hS hM hN q dn (some p)
         (fun s e => by cases e; exact ⟨softShape_sf kp false _ h.2, softChain_bells hP _ msup hq.1⟩) h.1 hq.2)
-      (softChain_form hP hQ hK hS p false msup hs h.2 hq.1)
+      (softChain_form hP hQ hK hS hM hN p false msup hs h.2 hq.1)
   | Nomm.n11s tag q _, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.not_eq_true'] at h
-    exact And.intro h.1 (softChain_form hP hQ hK hS q dn msup hs h.2 hq)
+    exact And.intro h.1 (softChain_form hP hQ hK hS hM hN q dn msup hs h.2 hq)
   | Nomm.n11d tag hh q _, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
     rcases h with h | h
     · -- K43: the clue of a dropped hint is `safe-nomm` or of the shape at the flag `false`
       exact Or.inl (And.intro h.1.1 (And.intro
-        (h.1.2.elim Or.inl fun hf => Or.inr (softChain_form hP hQ hK hS hh false msup hs hf hq.1))
-        (softChain_form hP hQ hK hS q dn msup hs h.2 hq.2)))
+        (h.1.2.elim Or.inl fun hf => Or.inr (softChain_form hP hQ hK hS hM hN hh false msup hs hf hq.1))
+        (softChain_form hP hQ hK hS hM hN q dn msup hs h.2 hq.2)))
     · -- the kept tag: `q` and the clue run under `%next` goals, at the flag `false`
       have hk : kp = true := h.1.1.1
       exact Or.inr (And.intro h.1.1.2 (And.intro (hS hk msup false q h.1.2 hq.2)
-        (And.intro (softChain_form hP hQ hK hS q false msup hs h.1.2 hq.2)
-          (softChain_form hP hQ hK hS hh false msup hs h.2 hq.1))))
+        (And.intro (softChain_form hP hQ hK hS hM hN q false msup hs h.1.2 hq.2)
+          (softChain_form hP hQ hK hS hM hN hh false msup hs h.2 hq.1))))
   | Nomm.n6 p q r, dn, msup, hs, h, hq => by
     -- K37: `%6` of the shape at the flag `true`: not under `%next`; K43: at the flag `false` where `kp`
     -- holds, with `+sound` on the two branches (`hS`); the three parts at the flag of the whole
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
     exact And.intro
       (h.1.1.1.elim Or.inl fun hk => Or.inr (And.intro (hS hk msup dn q h.1.2 hq.2.1) (hS hk msup dn r h.2 hq.2.2)))
-      (And.intro (softChain_form hP hQ hK hS p dn msup hs h.1.1.2 hq.1) (And.intro
-      (softChain_form hP hQ hK hS q dn msup hs h.1.2 hq.2.1)
-      (softChain_form hP hQ hK hS r dn msup hs h.2 hq.2.2)))
+      (And.intro (softChain_form hP hQ hK hS hM hN p dn msup hs h.1.1.2 hq.1) (And.intro
+      (softChain_form hP hQ hK hS hM hN q dn msup hs h.1.2 hq.2.1)
+      (softChain_form hP hQ hK hS hM hN r dn msup hs h.2 hq.2.2)))
   | Nomm.cons p q, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
-    exact And.intro (softChain_form hP hQ hK hS p false msup hs h.1 hq.1)
-      (softChain_form hP hQ hK hS q false msup hs h.2 hq.2)
+    exact And.intro (softChain_form hP hQ hK hS hM hN p false msup hs h.1 hq.1)
+      (softChain_form hP hQ hK hS hM hN q false msup hs h.2 hq.2)
   | Nomm.n10 a v q, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-    exact And.intro h.1.1 (And.intro (softChain_form hP hQ hK hS v false msup hs h.1.2 hq.1)
-      (softChain_form hP hQ hK hS q false msup hs h.2 hq.2))
+    exact And.intro h.1.1 (And.intro (softChain_form hP hQ hK hS hM hN v false msup hs h.1.2 hq.1)
+      (softChain_form hP hQ hK hS hM hN q false msup hs h.2 hq.2))
   | Nomm.n0 _, _, _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _, _, _ => softChain_n1
   | Nomm.n3 p, dn, msup, hs, h, hq => by
     -- K39, K41: `%3` of the shape stands at either flag, its part at `false`
     simp only [softForm] at h
-    exact softChain_form hP hQ hK hS p false msup hs h hq
+    exact softChain_form hP hQ hK hS hM hN p false msup hs h hq
   | Nomm.n4 p, dn, msup, hs, h, hq => by
     -- K40: `%4` of the shape stands at either flag (under `%next` `+collapse-lazy-atom` at the soft map)
     simp only [softForm] at h
-    exact softChain_form hP hQ hK hS p false msup hs h hq
+    exact softChain_form hP hQ hK hS hM hN p false msup hs h hq
   | Nomm.n5 p q, dn, msup, hs, h, hq => by
     -- K38, K41: `%5` of the shape stands at either flag, its parts at `false`
     simp only [softForm, Bool.and_eq_true] at h
-    exact And.intro (softChain_form hP hQ hK hS p false msup hs h.1 hq.1)
-      (softChain_form hP hQ hK hS q false msup hs h.2 hq.2)
+    exact And.intro (softChain_form hP hQ hK hS hM hN p false msup hs h.1 hq.1)
+      (softChain_form hP hQ hK hS hM hN q false msup hs h.2 hq.2)
   | Nomm.n12 _ _, _, _, _, h, _ => by simp [softForm] at h
-  | Nomm.mean _ _ _ _ _, _, _, _, h, _ => by simp [softForm] at h
+  | Nomm.mean p b q _ k, dn, msup, hs, h, hq => by
+    -- K44: the constant `%mean` (K43's clause): the constant and the code entry of the trap from `M`,
+    -- `+sound` on the trap and the formula from `kp`, the two parts at the flag `false`
+    simp only [softForm, Bool.and_eq_true] at h
+    have hk : kp = true := h.1.1.1
+    obtain ⟨hmk, hcd⟩ := hM b k hq.1
+    exact And.intro hmk (And.intro hcd (And.intro (hS hk msup false q h.2 hq.2.2)
+      (And.intro (hS hk msup false p h.1.2 hq.2.1) (And.intro (hN p)
+        (And.intro (softChain_form hP hQ hK hS hM hN p false msup hs h.1.2 hq.2.1)
+          (softChain_form hP hQ hK hS hM hN q false msup hs h.2 hq.2.2))))))
 
 /-- **The soft class from the shape of the nomm and a static fact per direct call** (K28): on a nomm
 of the shape `softForm kp dn n` (`Ska/SoftShape.lean`, the function the corpus check evaluates;
@@ -347,9 +358,74 @@ theorem softChainOk2_of_shape {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     (n : Nomm) (dn : Bool) (msup : Option Nomm) (hs : SupOk P msup)
     (h : softForm kp dn n = true) (hq : HintAll Q M msup n)
     (hK : ∀ ms f c, Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → env.cod c = some (env.pure c))
-    (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q) :
+    (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q)
+    (hM : ∀ b k, M b k → (∃ n, meanKonst env b k = some n) ∧ CodePure cod env b)
+    (hN : ∀ p, snd p NeedOrd.none = true) :
     SoftChainOk2 env snd cod ctx E Y dn msup n :=
-  softChain_form hP hQ hK hS n dn msup hs h hq
+  softChain_form hP hQ hK hS hM hN n dn msup hs h hq
+
+/-- A `%mean` whose `+mean-konst` is a constant has a constant. -/
+theorem meanKonst_konst {env : CallEnv} {b : Bell} {k : Option Noun} (h : (meanKonst env b k).isSome = true) :
+    k.isSome = true := by
+  cases k with
+  | none => simp [meanKonst] at h
+  | some n => rfl
+
+/-- **A fact `R` of the trap bell of every constant `%mean` (`meanBells`) goes into the predicate
+`M` of `HintAll`** (track K44), where `M` holds only at a constant (`hk`).  So the two static
+conjuncts of a class "`CodePure` at `meanBells`" and "`HintAll Q M`" give the one recursion that
+`softChain_form` reads. -/
+theorem hintAll_meanBells {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop}
+    {R : Bell → Prop} (hk : ∀ c k, M c k → k.isSome = true) :
+    ∀ (n : Nomm) (ms : Option Nomm), (∀ c ∈ meanBells n, R c) → HintAll Q M ms n →
+      HintAll Q (fun c k => M c k ∧ R c) ms n
+  | Nomm.cons p q, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.n2 p q Option.none, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.n2 p q (some (b, k)), ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro h.1 (And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl hc)) h.2.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2.2))
+  | Nomm.n3 p, ms, hm, h => hintAll_meanBells hk p ms hm h
+  | Nomm.n4 p, ms, hm, h => hintAll_meanBells hk p ms hm h
+  | Nomm.n5 p q, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.n6 p q r, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl (Or.inl hc))) h.1)
+      (And.intro (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inl (Or.inr hc))) h.2.1)
+        (hintAll_meanBells hk r ms (fun c hc => hm c (Or.inr hc)) h.2.2))
+  | Nomm.n7 p q, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q (some p) (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.n10 _ v q, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk v ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.n11s _ q _, ms, hm, h => hintAll_meanBells hk q ms hm h
+  | Nomm.n11d _ hh q _, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk hh ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.n12 p q, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inl hc)) h.1)
+      (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr hc)) h.2)
+  | Nomm.mean p b q _ k, ms, hm, h => by
+    simp only [meanBells, List.mem_append] at hm
+    exact And.intro (And.intro h.1 (hm b (Or.inl (by simp [hk b k h.1]))))
+      (And.intro (hintAll_meanBells hk p ms (fun c hc => hm c (Or.inr (Or.inl hc))) h.2.1)
+        (hintAll_meanBells hk q ms (fun c hc => hm c (Or.inr (Or.inr hc))) h.2.2))
+  | Nomm.n0 _, _, _, _ => trivial
+  | Nomm.n1 _, _, _, _ => trivial
 
 /-- **`+sound` on a formula of the soft shape is `sfSnd CODE`, from `CodeAna`** (track K30: the
 static fact `hS` of `softChainOk2_of_shape` at `kp = true`, at `snd := sfSnd CODE`): the shape has
@@ -380,10 +456,11 @@ theorem softChain_static {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop}
     (hE : ∀ ms p q c k, Q ms p q c k → ∃ V, getF mugF c.toNoun cod = some (C (A 0) V))
     (hK : ∀ ms p q c k, Q ms p q c k → env.cod c = some (env.pure c))
     (n : Nomm) (msup : Option Nomm) (hs : SupOk (fun b => ∃ V, getF mugF b.toNoun cod = some (C (A 0) V)) msup)
-    (h : softForm true true n = true) (hq : HintAll Q M msup n) :
+    (h : softForm true true n = true) (hq : HintAll Q M msup n)
+    (hM : ∀ b k, M b k → (∃ n, meanKonst env b k = some n) ∧ CodePure cod env b) :
     SoftChainOk2 env (sfSnd cod) cod ctx E Y true msup n :=
   softChainOk2_of_shape hE hQ n true msup hs h hq (fun ms f c hc => hK ms _ _ c _ hc)
-    (fun _ ms c q hf ha => softChain_sound h7 hcode hana hf (softChain_bells hE q ms ha))
+    (fun _ ms c q hf ha => softChain_sound h7 hcode hana hf (softChain_bells hE q ms ha)) hM (sfSnd_none cod)
 
 /-- **The static facts of one direct call `[%2 p q [~ c k]]` of a callee of the soft class** (K26's
 5.2; the soft twin of what `oneRunS_of_calls` asks of a direct call): `OneCallOk` (the code entry with
@@ -480,9 +557,9 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm) (hana : CodeAna CODE)
     (hring : ∀ c, RinOk (envb.ring c)) (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
-    (hsh : softForm true true nm = true)
-    (hq : HintAll (SoftCallStat env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty) (fun _ _ => True)
-      Option.none nm) :
+    (hsh : softForm true true nm = true) (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c)
+    (hq : HintAll (SoftCallStat env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty)
+      (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf :=
   oneRunS_of_softChain G env envb (sfSnd CODE) b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
     (St.empty : St Noun NeedOrd) rfl
@@ -491,7 +568,8 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
         mlExact_none hIH hcs hms (hring c) (hcole c) h)
       (fun ms p q c k h => h.1.1.imp fun V hV => hV.1)
       (fun ms p q c k h => h.1.2.1)
-      nm Option.none (fun s e => by cases e) hsh hq)
+      nm Option.none (fun s e => by cases e) hsh (hintAll_meanBells (fun _ _ => meanKonst_konst) nm Option.none hmean hq)
+      (fun c k h => ⟨Option.isSome_iff_exists.1 h.1, h.2⟩))
 
 /-- **The static facts of the nomm of a one-bell callee** under which `OneRunS` is a theorem
 (`oneRunS_of_calls`): EITHER the hinted class with direct calls and no soft event (K25: `HintOkM`,
@@ -501,6 +579,10 @@ trap, `sof` `|` and the test at every direct call, a constant at every `%mean`),
 that holds a direct call with `sof` `|` AND a soft call, or a soft call in a part (under `%next`), is in
 the second where its shape is (`SoftCallStat` asks no value of `sof`, `softForm` has the call at either
 flag); it was in neither.
+Track K44: THE SOFT DISJUNCT ASKS OF A `%mean` WHAT THE HINTED ONE ASKS (it asked nothing: its `M`
+was `fun _ _ => True`, and the shape had no `%mean`): the code entry of the trap of every constant
+`%mean` (`meanBells`) and a constant at every `%mean` (`meanKonst .. isSome`).  The shape now has the
+constant `%mean`; at a nomm with no `%mean` the two new conjuncts hold trivially.
 Track K36: of a member run of the loop on `S` (height `h`, state `st`); the one-bell callee `b` is
 the instance `h := ht b`, `S := [b ~ ~]`, `st := St.empty`. -/
 def OneStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun)
@@ -508,8 +590,8 @@ def OneStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell 
   (HintOkM nm = true ∧ (∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D h S st c) ∧
       (∀ c ∈ hintKeyBells nm, ∃ nb, envb.need c = some nb) ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
       HintAll (SofAtTest envb CODE false) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) ∨
-    (softForm true true nm = true ∧
-      HintAll (SoftCallStat env envb CODE JH ht D h S st) (fun _ _ => True) Option.none nm)
+    (softForm true true nm = true ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
+      HintAll (SoftCallStat env envb CODE JH ht D h S st) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm)
 
 /-- **`OneRunS` at a one-bell callee whose nomm holds direct calls or a soft call** (K25: `hstep`
 of `oneRunS_of_step` discharged; K28: the soft class too), at every `(P, Pf)` above the bell and
@@ -532,7 +614,7 @@ theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell �
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (hst : OneStat env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf := by
-  rcases hst with ⟨hn, hb, hk, hmean, hns⟩ | ⟨hsh, hq⟩
+  rcases hst with ⟨hn, hb, hk, hmean, hns⟩ | ⟨hsh, hmean, hq⟩
   · exact oneRunS_of_step G env envb b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
       (St.empty : St Noun NeedOrd) rfl hn hana
       (F := OneCallOk env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty)
@@ -542,7 +624,7 @@ theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell �
         callOkTNG_one hana hab (setOne_loop b ht).1 (setOne_loop b ht).2.1 (setOne_loop b ht).2.2 mlExact_none hIH hcs
           (hring c) (hcole c) hf hkk hcp hcq hsf hq)
       hb hk hmean hns
-  · exact oneRunS_of_soft G env envb b nm P Pf hab hIH hsc hinl hana hring hcs hcole hsh hq
+  · exact oneRunS_of_soft G env envb b nm P Pf hab hIH hsc hinl hana hring hcs hcole hsh hmean hq
 
 /-- **The table's disjunct `OneCalleeS` from the model's facts and the static facts of the calls**
 (K25; K28: the soft class too): every conjunct of `OneCalleeS` but the last is taken as it stands
@@ -637,7 +719,7 @@ theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Be
   have hPS := notP_of_above hab hS
   have h52 : slot? 52 (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) = some CODE := by
     simp [memDCtx, nock_exec]
-  rcases hst with ⟨hnk, hbk, hk, hmean, hns⟩ | ⟨hshp, hq⟩
+  rcases hst with ⟨hnk, hbk, hk, hmean, hns⟩ | ⟨hshp, hmean, hq⟩
   · have hd : HintCallsM false (envDoneS2 r (sfSnd CODE) order kids st) CODE
         (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) (EMD env SC0 MO0 inl P Pf S st xs)
         (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) Option.none nm :=
@@ -662,7 +744,9 @@ theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Be
         (fun ms f c hms hh => softCallOk_one hana hab hS hbell hset hml hIH hcs hms (hring c) (hcole c) hh)
         (fun ms p q c k hh => hh.1.1.imp fun V hV => hV.1)
         (fun ms p q c k hh => hh.1.2.1)
-        nm Option.none (fun s e => by cases e) hshp hq) nex g1 hrunL hfin
+        nm Option.none (fun s e => by cases e) hshp
+        (hintAll_meanBells (fun _ _ => meanKonst_konst) nm Option.none hmean hq)
+        (fun c k hh => ⟨Option.isSome_iff_exists.1 hh.1, hh.2⟩)) nex g1 hrunL hfin
 
 end Compiler
 end Formalization
@@ -673,6 +757,9 @@ end Formalization
 #check @Formalization.Compiler.SupOk
 #check @Formalization.Compiler.SoftCallStat
 #check @Formalization.Compiler.softChain_bells
+#check @Formalization.Compiler.meanKonst_konst
+#check @Formalization.Compiler.hintAll_meanBells
+#check @Formalization.Compiler.oneRunS_of_soft
 #check @Formalization.Compiler.softChain_form
 #check @Formalization.Compiler.softChainOk2_of_shape
 #check @Formalization.Compiler.softChain_static
