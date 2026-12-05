@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TESTS (track X9, 2026-12-05, `reports-2026-12-05/track-X9.md`; no proof changed).
+  (1) THE CASES THAT WENT INTO THE SOFT CLASS ON SCRATCH RUNS ARE COMMITTED GUARDS: the
+  registered sets `soft` (K43's 14 cases and 4 built ones, 171 records: `%6` under `%next` with
+  a soft call 27 records, the unsafe clue 14, the constant `%mean` 9; of the 27: simple 15,
+  `+kerf` 6, fork 3, after `+leap` 3, the last three by built inputs) and `mean` (55 records);
+  `oneConjG` and `finOkG` hold on all of them.  The sets are not in DEFAULT or `all`.
+  (2) THE REGISTERED CHECK'S `sof` IS PER CALL (`envR`, `lemmas/Ska/SccLoopHintRegCheck.lean`):
+  K44's 11 failing scratch records were the check's per-callee `sofOf`; the model's `sofTest`
+  agrees with the pill at every call (a callee soft at one call and not at another is pinned
+  by a guard of `mean`).
+  (3) OPEN FINDING 2: at the built input `y4` (`regcorpus.py` `SOFT_FAIL`, kept out of the set;
+  smallest `z3`, bell mug 1,204,765,501: `+kerf` by `+soft-fork`, two soft entries) the run
+  agrees and the FINISH does not: `finOkG` 5, the bond code of the two soft entries in the other
+  order.  Not settled which of: a hypothesis of the finish link fails there, the link is
+  unproved at two entries, the check runs another function (track X10).
+  (4) `+alias` AND THE UNDEFINED JUMP ARGUMENT: the real `+alias` (`tools/hoon/aliaskeep.hoon`)
+  keeps no block that passes an undefined register on all 1,076 raw straights; of the 71 such
+  blocks in the 20 straights, 70 are behind a test folded by an earlier test of the same
+  register and one is not (straight 591, bell mug 983,783,360, block 1083).  The premise the
+  data supports: `ReadsIn` at the blocks the walk keeps (static twin by earlier tests: 1,075 of
+  1,076; plain `ReadsIn`: 1,056).
 - `%mean` WITH A COMPUTED TRAP: THE HEAD, THE STEPS AND THE PUSH AT BOTH ANSWERS OF `+sound` ARE
   LINKED; NOT YET IN THE CLASS (track K45, 2026-12-05, `reports-2026-12-05/track-K45.md`; its
   section 3 has the exact statements left).  Generalized in place, the constant the instance:
