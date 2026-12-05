@@ -589,6 +589,36 @@ theorem sixNextLCS_eq (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → B
           · simp only [hT, Bool.false_eq_true, if_false]
         · rfl
 
+/-- **The case `%6` of `runLCS2` under `%next`, at a soft map**: the link and `GRes` on every
+`%next` goal with the invariant, from the links and results of the three parts (the test at every
+goal in the region of the case, the branches at every goal in the regions `rid :: region`),
+`+sound` on the two branches (`SoundAt`: the test of `+kerf` runs `+soft-fork`), no `%10` at axis
+`0` in the branches (`+leap`) and `+past-fork` over the test.  This is `linkM_sixNext` at `MS`, the
+statement the case `%6` of the soft class calls at the flag `false`. -/
+theorem linkS_sixNext (hYk : YOkM MS X Y) (h7 : slot? 7 ctx = some compK) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (hpn : PastForkAt ctx env.cod p) (hsq : SoundAt ctx snd q) (hsr : SoundAt ctx snd r)
+    (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (hP : ∀ (goal : CGoalL CSet) (s' : MS.σ), GInv (MS.g s') goal →
+      LinkM MS (fun _ => runLCS2 env snd sup p) ctx X Y p goal region s')
+    (hPr : ∀ goal : CGoalL CSet, ResAt MS (runLCS2 env snd sup p) region goal)
+    (hQ : ∀ (rid : Nat) (goal : CGoalL CSet) (s' : MS.σ), GInv (MS.g s') goal →
+      LinkM MS (fun _ => runLCS2 env snd sup q) ctx X Y q goal (rid :: region) s')
+    (hQr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt MS (runLCS2 env snd sup q) (rid :: region) goal)
+    (hR : ∀ (rid : Nat) (goal : CGoalL CSet) (s' : MS.σ), GInv (MS.g s') goal →
+      LinkM MS (fun _ => runLCS2 env snd sup r) ctx X Y r goal (rid :: region) s')
+    (hRr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt MS (runLCS2 env snd sup r) (rid :: region) goal)
+    (laz : Lazy CSet) (th : Jmp) (gs : GenSf (TreapMap mugF)) (hinv : GInv gs.g (CGoalL.next laz th)) :
+    SixNextOk MS ctx X Y p q r laz th region gs
+      (runLCS2 env snd sup (Nomm.n6 p q r) (CGoalL.next laz th) region gs) := by
+  have e : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup (Nomm.n6 p q r) (CGoalL.next laz th) region
+      = sixNextM MS env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) sixTailS
+          (kerfTestS snd q r) kerfS lazyShutS p q r 3 laz th region := by
+    rw [← sixNextLCS_eq]; simp only [runLCS2]
+  rw [e]
+  exact linkM_sixNext ⟨hYk, h7, linkS_sixTail h7, sixTailS_res, kerfTestS_at h7 snd p q r hsq hsr, kerfS_at h7,
+    kerfS_res, lazyShutS_at h7, lazyShutS_res, hpn, hq, hr, hP, hPr, hQ, hQr, hR, hRr⟩ 0 laz th gs hinv
+
 end Compiler
 end Formalization
 
@@ -604,3 +634,5 @@ end Formalization
 #check @Formalization.Compiler.sixNextLCS_eq
 #print axioms Formalization.Compiler.linkM_sixNext
 #print axioms Formalization.Compiler.sixNextLCS_eq
+#check @Formalization.Compiler.linkS_sixNext
+#print axioms Formalization.Compiler.linkS_sixNext
