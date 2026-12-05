@@ -71,13 +71,15 @@ def DoneRunTotal (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (
 /-- **M2.3: THE MODEL'S `+run-shape` ANSWERS IN A SWEEP.**  Model function: `lazeReal xs mode` on
 the sweep's environment `envSw r xs order kids top s` and the member's data `r.info b` (its fuel
 `(r.info b).fuel`).  The leaves read it at `mode := %may`, `top := fun _ => NeedOrd.none` and at
-`mode := %must`, `top := topOf c (maySweep c st0)`.  States: EVERY state `s`: the leaves
-`LoopOwn.sweepMay` / `sweepMust` are asked at every state with `LoopRS`, which says nothing of the
-state's content (to ask them at the states of the sweeps only is aim 1's generalization for the
-sweeps' gates; not done). -/
+`mode := %must`, `top := topOf c (maySweep c st0)`.  States: the states of a predicate `D`.  Track
+K56: the leaves `LoopOwn.sweepMay` / `sweepMust` are asked at the states of the sweeps only, so `D`
+is `Compiler.MaySt c st0` (after a prefix of `order` in the `%may` sweep) for `%may` and
+`Compiler.MustSt c st0` (after a prefix of `order` in a sweep the loop starts) for `%must`; until
+then it was every state, where the statement cannot be expected to hold (`fixLoop`'s fuel on a need
+no sweep makes).  The member `b` is any member, not only the one the sweep compiles at `s`. -/
 def SweepRunTotal (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun) (mode : Mode)
-    (top : Noun → NeedOrd) : Prop :=
-  ∀ (s : St Noun NeedOrd), ∀ b ∈ r.scc,
+    (top : Noun → NeedOrd) (D : St Noun NeedOrd → Prop) : Prop :=
+  ∀ (s : St Noun NeedOrd), D s → ∀ b ∈ r.scc,
     (lazeReal xs mode (envSw r xs order kids top s) (r.info b)).isSome = true
 
 /-- **The field `fdata` of `LoopOwn`, named** (NOT M2, not looked at by track K55): the `F` the
@@ -157,9 +159,11 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
       Option.none (r.info b).nm)
     (hneed : CalleeNeedTotal env r)
     (hrun : DoneRunTotal r xs (snP st.long) order kids St.empty)
-    (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none))
+    (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none)
+      (MaySt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hmust : SweepRunTotal r xs order kids Mode.must
-      (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty)))
+      (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
+      (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hrk : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids)))
     (hfd : FDataOK F st r xs order kids St.empty) :
     CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h →
@@ -187,8 +191,8 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
     exact sweepStat_of_states hgate hana hre hef hxc hjet hab hbe hinl hinfo hn hcode hl' hnd hl
   exact
     { ranked := hrk
-      sweepMay := fun s b ML CACHE hb hR =>
-        hsw Mode.may _ (A 0) s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmay s b hb))
+      sweepMay := fun s b ML CACHE hb hd hR =>
+        hsw Mode.may _ (A 0) s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmay s hd b hb))
       doneCall := fun s keep b ML CACHE hb hfs hsu hR => by
         refine hdn s keep b ML CACHE hb hR ?_
         obtain ⟨nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, hn, hcode⟩ := htie b hb
@@ -199,8 +203,8 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
         rw [hsnd] at hr
         exact memDoneStat_of_states hgate hana hsnd hrs hre hef hring hhot hsof hbe hinl hinfo hn hcode hl'
           (fun c hc _ => hsu c hc) hnd hr
-      sweepMust := fun TOP _ s b ML CACHE hb hR =>
-        hsw Mode.must _ TOP s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmust s b hb))
+      sweepMust := fun TOP _ s b ML CACHE hb hd hR =>
+        hsw Mode.must _ TOP s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmust s hd b hb))
       fdata := hfd }
 
 open Comp in
@@ -237,9 +241,11 @@ theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
       r.info k = ⟨nm, cape, DATA, fuel⟩)
     (hst : LoopAnswers cf L)
     (hrun : DoneRunTotal r xs (snP st.long) order kids St.empty)
-    (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none))
+    (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none)
+      (MaySt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hmust : SweepRunTotal r xs order kids Mode.must
-      (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty)))
+      (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
+      (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hrk : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids)))
     (hfd : FDataOK F st r xs order kids St.empty) :
     CCBelowD (envTab cf L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
@@ -325,9 +331,11 @@ theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinM
     (henv : LoopEnvIs (envTab cf L COLE hh sof) (snP st.long) r xs order kids St.empty)
     (hst : LoopAnswers cf L)
     (hrun : DoneRunTotal r xs (snP st.long) order kids St.empty)
-    (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none))
+    (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none)
+      (MaySt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hmust : SweepRunTotal r xs order kids Mode.must
-      (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty)))
+      (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
+      (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hrk : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids)))
     (hfd : FDataOK F st r xs order kids St.empty) :
     NestLoopLeaves F st (envTab cf L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
@@ -386,14 +394,18 @@ structure LoopLeft (cf : Nat) (F : FinData) (st : PSt) (COLE : Noun)
   /-- M2.2 (totality of the `%done` run at the states of the final pass). -/
   run : DoneRunTotal (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids
     St.empty
-  /-- M2.3 at the `%may` sweep. -/
+  /-- M2.3 at the states of the `%may` sweep. -/
   may : SweepRunTotal (rTab cf st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids Mode.may
     (fun _ => NeedOrd.none)
-  /-- M2.3 at the `%must` sweep. -/
+    (MaySt (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
+      St.empty)
+  /-- M2.3 at the states of the `%must` sweeps. -/
   must : SweepRunTotal (rTab cf st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids Mode.must
     (topOf (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
       (maySweep (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long)
         (dfsOrder kids (sccL st.long b)) kids) St.empty))
+    (MustSt (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
+      St.empty)
   /-- M2.5 (the loop's measure). -/
   ranked : Nonempty (Ranked (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long)
     (dfsOrder kids (sccL st.long b)) kids))

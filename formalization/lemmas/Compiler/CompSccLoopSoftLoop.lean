@@ -17,16 +17,26 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop
 
+/-- **`MemGateAt` carries over** to a configuration with the same members and the same `member` on
+the mode of the gate (track K56; `memGate_congr` is the statement at every `keep` and state). -/
+theorem memGateAt_congr {N : Type} [DecidableEq N] (c1 c2 : Cfg Noun N)
+    (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop) (ctx : Noun) (top : Noun → N) (TOP : Noun)
+    (mode : Mode) (MODE : Noun) (hscc : ∀ b ∈ c2.scc, b ∈ c1.scc)
+    (hm : ∀ b keep st, b ∈ c2.scc → member c2 top b mode keep st = member c1 top b mode keep st)
+    {D : St Noun N → Prop} {keep : Bool}
+    (h : MemGateAt D c1 R ctx top TOP mode MODE keep) : MemGateAt D c2 R ctx top TOP mode MODE keep := by
+  intro st b ML CA hb hd hR
+  rw [hm b keep st hb]
+  exact h st b ML CA (hscc b hb) hd hR
+
 /-- **`MemGate` carries over** to a configuration with the same members and the same `member`
 on the mode of the gate. -/
 theorem memGate_congr {N : Type} [DecidableEq N] (c1 c2 : Cfg Noun N)
     (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop) (ctx : Noun) (top : Noun → N) (TOP : Noun)
     (mode : Mode) (MODE : Noun) (hscc : ∀ b ∈ c2.scc, b ∈ c1.scc)
     (hm : ∀ b keep st, b ∈ c2.scc → member c2 top b mode keep st = member c1 top b mode keep st)
-    (h : MemGate c1 R ctx top TOP mode MODE) : MemGate c2 R ctx top TOP mode MODE := by
-  intro st keep b ML CA hb hR
-  rw [hm b keep st hb]
-  exact h st keep b ML CA (hscc b hb) hR
+    (h : MemGate c1 R ctx top TOP mode MODE) : MemGate c2 R ctx top TOP mode MODE :=
+  MemGate.ofAt fun keep => memGateAt_congr c1 c2 R ctx top TOP mode MODE hscc hm (h.at keep)
 
 /-- **The loop's gate for a real SCC with soft members**: every member gate discharged up to its
 calls, `MemSweepCall` on `%may` / `%must`, `MemDoneCallS` on `%done` (soft or not). -/
@@ -89,7 +99,7 @@ theorem csi_gate_ranked_soft (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd
         (maySweep (cfgRealSS r xs snd order kids) st0) TOP hT (hcallMust TOP hT))
   obtain ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9, -⟩ :=
     csi_gate_ranked_dec (cfgRealSS r xs snd order kids) rk r.scc outC nout (QK env (RK SC0 inl) P SCC x)
-      SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay (hdone.at true) st0 hmust hQ hml0 hsu0 hq0
+      SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell (hmay.at false) (hdone.at true) st0 (fun TOP h keep => (hmust TOP h).at keep) hQ hml0 hsu0 hq0
   exact ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9⟩
 
 end Compiler

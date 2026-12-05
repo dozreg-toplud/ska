@@ -36,10 +36,10 @@ REPS = [
     ("    (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b)))\n",
      "    (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b)))\n"
      "    (hhot : ∀ (b : Bell) (u : Noun), r.env.ring b = some u → getF mugF u JH = some (A 0))\n", 1),
-    ("hcn topH_nil hR (hleftMay st b ML CACHE hb hR)",
-     "hcn topH_nil hR\n          (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMay st b ML CACHE hb hR)", 1),
-    ("hcn (topH_of_topN hT) hR (hleftMust TOP hT st b ML CACHE hb hR)",
-     "hcn (topH_of_topN hT) hR\n            (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMust TOP hT st b ML CACHE hb hR)", 1),
+    ("hcn topH_nil hR (hleftMay st b ML CACHE hb hd hR)",
+     "hcn topH_nil hR\n          (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMay st b ML CACHE hb hd hR)", 1),
+    ("hcn (topH_of_topN hT) hR (hleftMust TOP hT st b ML CACHE hb hd hR)",
+     "hcn (topH_of_topN hT) hR\n            (fun c => ⟨_, rinAt_sweep hcs hcole hhot c⟩) (hleftMust TOP hT st b ML CACHE hb hd hR)", 1),
     ("(`RK SC0 inl`, or one that says more of the caches the loop goes through: `Glue.RNest`). -/\n",
      "(`RK SC0 inl`, or one that says more of the caches the loop goes through: `Glue.RNest`).\n"
      "Track I18: `hhot`, no ring of `call.cole` has a `jets-hot` entry; with `hcs` and `hcole` it is K's\n"

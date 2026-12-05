@@ -126,6 +126,7 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
     (hs : LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids env R P x St.empty COLE)
     (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
     (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+      MaySt (cfgRealSS2 r xs snd order kids) St.empty st →
       LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       SweepLeftT r xs order kids inl env R P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) st SCC CODE (C JETS CALLS) JH
         b ML CACHE)
@@ -138,6 +139,7 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
         b ML CACHE)
     (hleftMust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) (St.empty : St Noun NeedOrd)).ml TOP →
       ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+      MustSt (cfgRealSS2 r xs snd order kids) St.empty st →
       LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       SweepLeftT r xs order kids inl env R P SCC x Mode.must
         (topOf (cfgRealSS2 r xs snd order kids) (maySweep (cfgRealSS2 r xs snd order kids) St.empty)) TOP st
@@ -152,6 +154,7 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
       hleftMay hcallDone St.empty hleftMust hs.cell hs.ml0 hs.sure0 hs.q0 (DoneInv.triv _ _ _ _)
       (fun sw hsw hcov pre post e => ⟨⟨_, sw, pre, post, hsw, e, rfl⟩, fun cb hcb => final_pass_sure_env _ _ _ env
         (fun s hs b' hb' => (henv s hs b' hb').2) sw hsw hcov pre post e cb hcb⟩)
+      (fun _ h => h) (fun _ h => h)
   exact ⟨(cfgRealSS2 r xs snd order kids).scc, s, hs.cfg.scc, hsome, hout, Compiler.compileSccIn_sure_some _ _ _ s hsm,
     henv s hsm, M, NR, REST, NARYU, hLR.1.1, hLR.1.2.1, hLR.1.2.2.2, hNR, hNU, hus, hgate, m, hm⟩
 
@@ -181,13 +184,13 @@ theorem loopOwn_of_below {F : FinData} {st : PSt} {S CODE JETS CALLS JH NR CR : 
     LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (Compiler.RKD SC0 MO0 inl Pf)
       (Compiler.RKD SC0 MO0 inl Pf) P x st0 :=
   { ranked := H.ranked
-    sweepMay := fun s b ML CACHE hb hR =>
+    sweepMay := fun s b ML CACHE hb hd hR =>
       sweepLeftT_of_below hIH hab hS hbell hR.1.2.2.2 (by rw [← hrs]; exact hR.1.2.1) (hlow b hb)
-        (H.sweepMay s b ML CACHE hb hR)
+        (H.sweepMay s b ML CACHE hb hd hR)
     doneCall := H.doneCall
-    sweepMust := fun TOP hT s b ML CACHE hb hR =>
+    sweepMust := fun TOP hT s b ML CACHE hb hd hR =>
       sweepLeftT_of_below hIH hab hS hbell hR.1.2.2.2 (by rw [← hrs]; exact hR.1.2.1) (hlow b hb)
-        (H.sweepMust TOP hT s b ML CACHE hb hR)
+        (H.sweepMust TOP hT s b ML CACHE hb hd hR)
     fdata := H.fdata }
 
 open Comp in

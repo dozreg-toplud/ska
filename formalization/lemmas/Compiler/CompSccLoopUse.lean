@@ -60,7 +60,7 @@ theorem hcsi_of_loop {N : Type} [DecidableEq N] (c : Cfg Noun N)
     ∃ M NARY REST NARYU, R s.ml s.sure M (C NARY REST) ∧
       nock (cuTC (cuSam FUNC SCC CODE LSR JH CA0)) cuCsi = some (C M (C NARYU REST)) := by
   obtain ⟨M, CA', hR', hgo, -⟩ := csi_gate_loop c R SCC (C CODE LSR) JH CA0 KIDS ORD hlevy hkidsP hdn
-    p hp hR0 hmay (hdone.at true) st0 hmust hkids hscc hrd hord hsub hdfs hpr hR fuel s hs
+    p hp hR0 (hmay.at false) (hdone.at true) st0 (fun MAY CA1 h => (hmust MAY CA1 h).imp fun TOP hx => ⟨hx.1, fun keep => hx.2.at keep⟩) hkids hscc hrd hord hsub hdfs hpr hR fuel s hs
   obtain ⟨NARY, REST, NARYU, rfl, hu⟩ := hfin M CA' hR'
   exact ⟨M, NARY, REST, NARYU, hR', by rw [cu_csi_eq]; exact hgo NARY REST NARYU rfl hu⟩
 

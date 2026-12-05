@@ -240,15 +240,16 @@ theorem csi_gate_loop_dStr (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
     (hmiss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0))
     (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
     (hcfg : CfgOf c SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)))
-    (hmay : MemGate c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
-      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.may (A 0x79616d))
+    {Dm Du : St Noun NeedOrd → Prop}
+    (hmay : MemGateAt Dm c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.may (A 0x79616d) false)
     {D : St Noun NeedOrd → Prop}
     (hdone : MemGateAt D c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64) true)
     (st0 : St Noun NeedOrd)
-    (hmust : ∀ TOP, TopN (maySweep c st0).ml TOP → MemGate c (LoopRS bs outC nout Q)
+    (hmust : ∀ TOP, TopN (maySweep c st0).ml TOP → ∀ keep, MemGateAt Du c (LoopRS bs outC nout Q)
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
-      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d))
+      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d) keep)
     (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR)
     (hpr : ∀ TOP MAY, PrintId ⟨A 1, kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR), SCC,
       C CODE (C JETS CALLS), JH, C NARY CR, TOP, MAY, listN c.order⟩)
@@ -257,7 +258,9 @@ theorem csi_gate_loop_dStr (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
     (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) D := DoneInv.triv _ _ _ D)
     (hD : ∀ sw, sweepsOf c fuel st0 = some sw → (∀ b ∈ c.scc, b ∈ c.order) → ∀ pre post, c.scc = pre ++ post →
-      D (pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) sw) := by intros; trivial) :
+      D (pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) sw) := by intros; trivial)
+    (hDm : ∀ s, MaySt c st0 s → Dm s := by intros; trivial)
+    (hDu : ∀ s, MustSt c st0 s → Du s := by intros; trivial) :
     (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
     ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
       IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
@@ -296,7 +299,7 @@ theorem csi_gate_loop_dStr (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
       obtain ⟨TOP, ht, htn⟩ := top_of_exact p (listN c.order) CA1 hR1.1.1
       exact ⟨TOP, ht, hmust TOP htn⟩)
     hkN hscc (loopRS_read bs outC nout Q) rfl hsub hdfs hpr hR fuel s hs J
-    (fun sw h => hD sw h (by rw [hcfg.order]; exact dfsOrder_cover c.kids c.scc hin'))
+    (fun sw h => hD sw h (by rw [hcfg.order]; exact dfsOrder_cover c.kids c.scc hin')) hDm hDu
   obtain ⟨NR, REST, rfl, hNR⟩ := hQ CA' hR'.1.2.2.2
   obtain ⟨NARYU, hu, hum, hus⟩ := uni_by (mug := mugF) layer2 gorIn_morIn_layer2 NR M hNR hR'.1.1.1
   exact ⟨compileSccIn_ml_some c fuel st0 s hs, compileSccIn_ml_out c hsub fuel st0 s hs,
@@ -308,15 +311,16 @@ theorem csi_gate_rankedStr (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
     (hmiss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0))
     (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
     (hcfg : CfgOf c SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)))
-    (hmay : MemGate c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
-      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.may (A 0x79616d))
+    {Dm Du : St Noun NeedOrd → Prop}
+    (hmay : MemGateAt Dm c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.may (A 0x79616d) false)
     {D : St Noun NeedOrd → Prop}
     (hdone : MemGateAt D c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64) true)
     (st0 : St Noun NeedOrd)
-    (hmust : ∀ TOP, TopN (maySweep c st0).ml TOP → MemGate c (LoopRS bs outC nout Q)
+    (hmust : ∀ TOP, TopN (maySweep c st0).ml TOP → ∀ keep, MemGateAt Du c (LoopRS bs outC nout Q)
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
-      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d))
+      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d) keep)
     (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR)
     (hpr : ∀ TOP MAY, PrintId ⟨A 1, kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR), SCC,
       C CODE (C JETS CALLS), JH, C NARY CR, TOP, MAY, listN c.order⟩)
@@ -324,7 +328,9 @@ theorem csi_gate_rankedStr (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
     (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) D := DoneInv.triv _ _ _ D)
     (hD : ∀ sw, sweepsOf c (r.fuel st0) st0 = some sw → (∀ b ∈ c.scc, b ∈ c.order) → ∀ pre post,
-      c.scc = pre ++ post → D (pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) sw) := by intros; trivial) :
+      c.scc = pre ++ post → D (pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) sw) := by intros; trivial)
+    (hDm : ∀ s, MaySt c st0 s → Dm s := by intros; trivial)
+    (hDu : ∀ s, MustSt c st0 s → Du s := by intros; trivial) :
     ∃ s, compileSccIn c false (r.fuel st0) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
@@ -334,7 +340,7 @@ theorem csi_gate_rankedStr (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
           ∃ sw, sweepsOf c (r.fuel st0) st0 = some sw ∧ J.I sw c.scc.reverse s M := by
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (compileSccIn_total r false st0 _ (Nat.le_refl _))
   exact ⟨s, hs, csi_gate_loop_dStr c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam ⟨_, hmiss.choose_spec.1,
-    hmiss.choose_spec.2⟩ hnd hcfg hmay hdone st0 hmust hQ hpr hml0 hsu0 hq0 _ s hs J hD⟩
+    hmiss.choose_spec.2⟩ hnd hcfg hmay hdone st0 hmust hQ hpr hml0 hsu0 hq0 _ s hs J hD hDm hDu⟩
 
 end Compiler
 end Formalization
