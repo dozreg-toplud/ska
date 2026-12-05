@@ -1879,6 +1879,26 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- D1 STEP B IS MERGED (on the user's word, 2026-12-05; branch `dozreg/formalization-ska-d1b`
+  `fd798427`, merge `c25bbc5a`).  `DireParts` has TWO fields left, both TOTALITY: `unaryKeeps` and
+  `leaves.naryCls`.  The state-fact fields `restKeys` and `leaves.naryKeys` are gone
+  (`CacheGood.sureKeys` is asked at bells only, the clause on `inl.cache` is derived); wherever a
+  list of the hypotheses of `full17_top` or `full17_linked` names them, read "theorem".  The
+  branch was cut before K57 to K60: one README row conflicted (both insertions kept) and one
+  proof of K59 needed its pattern changed (`reachClause_of`: `DireParts.at` returns two parts,
+  not three); the docstring of `full17_linked` says so.  Union: build 1890, checks 1824,
+  manifest 162 rows 0 failed; statements and axioms of `full17_top` and `full17_linked`
+  unchanged (`[propext, Classical.choice, Quot.sound]`).
+  THE END OF THE SWEEPS (the user's question the same day; nothing started): the shape half is
+  already a theorem, `kept_pot` (`Ska/ShapeColKept.lean`: every change of
+  `+msg-need-ord-kept` on a canonical entry lowers a potential the cape bounds), NOT yet wired
+  into `Ranked.up`.  `Ranked.ends` is still a field because of `sur`: a free compile takes it
+  fresh, any other meets it (`+meet-sure`).  Plan when the totality track is opened: restate
+  `up` over the potential; `+meet-sure` strictly shrinks at a change; the loop ends by a
+  lexicographic well-founded induction (shape potential, members not yet compiled since the
+  last shape change, size of `sur`), which needs no bound on a fresh `sur` (the Nat fuel of
+  `loop_total` did).  Asked of the author, not yet answered: the first entry (`need-new` out of
+  `+bake-need-ord`) holds no `[[%none ~] [%none ~]]` (`kept_climbs` needs `Canon`).
 - THE WORKING TOP IS `Glue.full17_linked` (the user's decision, 2026-12-05).  The list left
   to discharge for the unconditional `Ska.Full` is ITS hypothesis list: `hD`, `hO`, `hQ`,
   `hK`, `hA` and the 14 fields of `LinkedLeft cf F FM FN` (`Glue/Linked17.lean`; kinds in

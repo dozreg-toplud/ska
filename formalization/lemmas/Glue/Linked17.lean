@@ -211,8 +211,9 @@ theorem finTabOK_of_left {cf : Nat} {F : FinData} {FM : MonoClassH} {FN : NaryCl
 unchanged): `full17_top` at the table model `T := tabOf cf`, its hypothesis `hT` built by
 `finTabOK_of_left`.  The five other hypotheses of the top pass through unchanged (kinds by track
 K56, section 1): `hD` TOTALITY (`unaryKeeps`, `leaves.naryCls`: the model's optimizer answers on
-the straights the gates return; its link part is the theorem `optTotal_of_inv`) and STATE FACT
-(`restKeys`, `leaves.naryKeys`: `SureBells`); `hO` MODEL FACT on `OptTotal` inputs (outside them a
+the straights the gates return; its link part is the theorem `optTotal_of_inv`; its two STATE
+FACT fields `restKeys`, `leaves.naryKeys` are theorems since track D1 step B, merged 2026-12-05);
+`hO` MODEL FACT on `OptTotal` inputs (outside them a
 statement about two returns of the pill's `+optimize`, kind not decided, K56 1.2); `hQ` MODEL FACT;
 `hK` CONTRACT (`rawMono`, `rawNary`, `entryMono`, `entryNary`), MODEL FACT (`optInMono`,
 `optInNary`), TOTALITY (`totalMono`, `totalNary`); `hA` STATE FACT (the needs of the record's

@@ -1029,7 +1029,7 @@ theorem reachClause_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (B
       obtain ⟨st', h1, h2, h3⟩ := fullStep9 hR (fun _ _ h => h.1) (fun _ _ h => h.2.1) hGR hFL hD hS hc hg s f p c'
         hp hw
       refine ⟨st', ⟨h1, h3 hI, ?_⟩, h2⟩
-      obtain ⟨hU, -, -⟩ := hD.at (W := fun st b => UnaryRun Ar st b ∧
+      obtain ⟨hU, -⟩ := hD.at (W := fun st b => UnaryRun Ar st b ∧
         Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ Q st) (fun _ _ h => h.1)
       rw [fullPokeAt hR hGR hFL hU hS hc hg s f hw, liftPoke_enc_fl] at hp
       cases e : pokeS Ar st (Ovum.full s f) with
