@@ -50,6 +50,7 @@ SETS['mean'] = MEAN  # track X9: K44's six cases of %mean with a computed trap
 SETS['order'] = ORDER  # track X10: two soft entries that allocate in +soft-emit (y4, z3)
 SETS['call'] = CALL  # track X11: the three forms of %2 at a non-empty soft map (K47, K48, K49)
 SETS['mutual'] = MUTUAL  # track X11: a core of two members calling each other, member by member
+SETS['mean5'] = [n for n in MEAN if n != 'm6']  # track X11: `mean` without m6 (its keys are the closure of mug) for the table guards
 
 #  driver -> the face of its case list, the item made from `nam`, `sub`, `fol` (the tagged
 #  formula), and textual patches (old, new), each of which must occur exactly once

@@ -145,5 +145,6 @@ hintcalldata	python3 tools/hoon/sccreal.py --lean tools/hoon/regcallhintdump.txt
 hintmutualdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regmutualhintdump.txt --hint --reg --ns HintMutualData > checks/Ska/SccLoopHintMutualData.lean	checks/Ska/SccLoopHintMutualData.lean	
 tabregdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regtabdump.txt --reg > lemmas/Ska/TabModelRegData.lean	lemmas/Ska/TabModelRegData.lean	
 tabsoftdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regsofttabdump.txt --reg --ns TabSoftData > checks/Ska/TabModelSoftData.lean	checks/Ska/TabModelSoftData.lean	
+tabmeandata	python3 tools/hoon/tabdump.py --lean tools/hoon/regmeantabdump.txt --reg --ns TabMeanData > checks/Ska/TabModelMeanData.lean	checks/Ska/TabModelMeanData.lean	
 optringdata	python3 tools/hoon/optringdump.py --lean tools/hoon/optringdump.txt > checks/Ska/OptRingData.lean	checks/Ska/OptRingData.lean	
 rawinvregdata	python3 tools/hoon/rawinvdump.py --lean tools/hoon/rawinvdump.txt > checks/Ska/RawInvRegData.lean	checks/Ska/RawInvRegData.lean	
