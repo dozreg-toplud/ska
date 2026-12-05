@@ -839,18 +839,21 @@ the read of `rin` and before `sof`: nothing of the soft call runs (no `+callee-n
 and the subject `[0 1]` returns its goal, so the run does not read `soft.gen`: the link is
 `comp_run_n2_dropNTR` at the plain model `runLCM env false msup` at ANY rest (its `hq` is asked only
 when the formula runs), and the soft model is the lift of the same tail (`callLS_tailK` at the
-bunt need). -/
+bunt need).  Track K50: AT ANY MEMO KEY (the test of the drop stands before the read of the key
+too, in the Hoon and in the model; `comp_run_n2_dropNTR` is at any key).  EXECUTED first: `~+` around
+a pure callee whose product is not used, at an empty and at a non-empty soft map (inputs `v5`, `v6`
+of the track): the compiler drops the call and never compiles the callee, the model agrees. -/
 theorem comp_run_n2_softDrop (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (f : Noun)
-    (hpn : PastAt ctx env.cod (Nomm.n0 1)) (b : Bell) (hcd : CodePure cod env b)
+    (hpn : PastAt ctx env.cod (Nomm.n0 1)) (b : Bell) (key : Option Noun) (hcd : CodePure cod env b)
     (laz : Lazy CSet) (th : Jmp) (region : List Nat) (gs : GenSf (TreapMap mugF))
     (hpu : env.pure b = true) (hne : Lazy.noneEquivalentL laz = true)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (x : GenRest) (hx : x.soft = softMapNoun gs.soft) :
     ∃ x', Y x x' ∧
-      nock (crSubj (A 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))).toNoun
+      nock (crSubj (A 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, key))).toNoun
         (CGoalL.next laz th).toNoun (listNoun A region) (unitNoun Nomm.toNoun msup) (compCore gs.g x ctx)) crDol
-      = (runLCS (S := CSet) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
+      = (runLCS (S := CSet) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, key)))
           (CGoalL.next laz th) region gs).map
           fun r => C r.1.goal.toNoun (genNoun r.2.g { x' with soft := softMapNoun r.2.soft }) := by
   have hsq : safeFolFol (Nomm.n1 f) = true := rfl
@@ -859,16 +862,16 @@ theorem comp_run_n2_softDrop (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
     fun _ _ => rfl
   -- the model: the tail of the call at the bunt need, lifted
   have hmod : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup
-      (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) (CGoalL.next laz th) region gs
+      (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, key))) (CGoalL.next laz th) region gs
       = (crdTailMR (runLCM env false msup) env.cod (Nomm.n0 1) (Nomm.n1 f) ⟨Lazy.ofSure Sure.bunt, th⟩ region
           gs.g).map fun u => (u.1, (⟨u.2, gs.soft⟩ : GenSf (TreapMap mugF))) := by
     have h0 : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n0 1)
         = fun g r => liftS (runLCM env false msup (Nomm.n0 1) g r) := by
       funext g r; rfl
     have hc : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup
-        (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) (CGoalL.next laz th) region
+        (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, key))) (CGoalL.next laz th) region
         = callLS env (fun g r => liftS (runLCM env false msup (Nomm.n0 1) g r)) (runLCS env snd msup (Nomm.n1 f))
-            (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) msup (CGoalL.next laz th) region := by
+            (Nomm.n0 1) (Nomm.n1 f) (some (b, key)) msup (CGoalL.next laz th) region := by
       rw [← h0]; rfl
     rw [hc]
     simp only [callLS, hpu, hne, Bool.and_self, if_true]
@@ -879,8 +882,8 @@ theorem comp_run_n2_softDrop (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
     unfold pastL
     rw [if_pos ⟨rfl, small_empty, rfl⟩]
   obtain ⟨x', ⟨hy, hs'⟩, hrun⟩ := comp_run_n2_dropNTR (Y := fun a c => Y a c ∧ c.soft = a.soft) h7 hcode env msup
-    (R := runLCM env false msup) (Nomm.n0 1) (Nomm.n1 f) hpn b Option.none hcd laz th region gs.g hpu hne x (A 1)
-    (unitNoun Nomm.toNoun msup) (crd_model_dropN env msup (Nomm.n0 1) (Nomm.n1 f) b Option.none laz th region hpu hne)
+    (R := runLCM env false msup) (Nomm.n0 1) (Nomm.n1 f) hpn b key hcd laz th region gs.g hpu hne x (A 1)
+    (unitNoun Nomm.toNoun msup) (crd_model_dropN env msup (Nomm.n0 1) (Nomm.n1 f) b key laz th region hpu hne)
     (fun a => ⟨hr a, rfl⟩) (fun h1 h2 => ⟨ht h1.1 h2.1, h2.2.trans h1.2⟩)
     (fun h => absurd (hsq.symm.trans h) (by decide))
     (fun x1 hy1 nexF g2 nexF' g3 e e3 => ⟨x1, ⟨hr x1, rfl⟩, by
@@ -910,7 +913,7 @@ theorem comp_run_n2_softDrop (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
     obtain ⟨c', s', f'⟩ := x'
     simp only at hs' ⊢
     rw [hs', hx]
-  rw [hrun, hmod, crd_model_dropN env msup (Nomm.n0 1) (Nomm.n1 f) b Option.none laz th region hpu hne]
+  rw [hrun, hmod, crd_model_dropN env msup (Nomm.n0 1) (Nomm.n1 f) b key laz th region hpu hne]
   simp only [Option.map_map, Function.comp_def, hx']
 
 end Compiler

@@ -96,7 +96,35 @@ that compiles the callee; through a ring it is `cne_stepR`) where `sure.cache` i
 model's `sof` (`SofRetS` at the ring and at that value; track K34: it was `&` with the hypothesis
 `env.sof .. = true`, which is the instance at `&`).  So the record at a registered callee asks what
 it asked at a callee with no ring, and the record of a call that is not soft asks what the record
-of a soft call asks. -/
+of a soft call asks.
+Track K50: AT A MEMO KEY THAT IS NOT A CELL (`hk`; no key is the old statement,
+`softCallOk_of_step`).  At an atom key `b-ned` is `+callee-need` as with no key (`memoNeed`,
+`KeyNeed`), so the need step is the same, and the push of `sof` is `|` with nothing asked
+(`sof_key`): `SofRetS` is asked with no key only.  A CELL key is not here: there `+callee-need` is
+not called, and the record would need `sure.cache` read at a callee that may never have been
+compiled. -/
+theorem softCallOk_of_stepK (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
+    {msup : Option Nomm} {p q : Nomm} {b : Bell} {Y : GenRest → GenRest → Prop} {key : Option Noun}
+    (hk : ∀ c d, key ≠ some (C c d))
+    (hcd : CodePure cod env b) (hro : RinOkN (env.ring b)) (hra : RinAt ctx b (env.ring b))
+    {nb : NeedOrd} (hnb : env.need b = some nb)
+    (hx : ∀ x, E x → ∃ x0, Y x x0 ∧ x0.soft = x.soft ∧ NeedStep ctx x b nb x0 ∧ SureNoun env b x0 ∧
+      (key = Option.none → SofRetS env msup ctx p q b nb x0 (env.ring b)
+        (env.sof (made p msup) p q b nb))) :
+    SoftCallOk env cod ctx E msup p q b key Y := by
+  rcases key with _ | (a | ⟨c, d⟩)
+  · refine ⟨hcd, hro, nb, hnb, fun x hE => ?_⟩
+    obtain ⟨x0, hy, hs, hst, hsu, hso⟩ := hx x hE
+    exact ⟨x0, hy, hs, hra, fun g => cne_stepR h7 b nb x x0 (env.ring b) hra hst g,
+      csu_gate (comp_ctx_pill ctx h7).1 env b x0 hsu, hso rfl⟩
+  · refine ⟨hcd, hro, nb, hnb, fun x hE => ?_⟩
+    obtain ⟨x0, hy, hs, hst, hsu, -⟩ := hx x hE
+    exact ⟨x0, hy, hs, hra, fun g => cne_stepR h7 b nb x x0 (env.ring b) hra hst g,
+      csu_gate (comp_ctx_pill ctx h7).1 env b x0 hsu,
+      fun g => sof_key (A a) _ _ _ nb msup p q b g x0⟩
+  · exact absurd rfl (hk c d)
+
+/-- The record with no memo key (track K31's statement): the instance of `softCallOk_of_stepK`. -/
 theorem softCallOk_of_step (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
     {msup : Option Nomm} {p q : Nomm} {b : Bell} {Y : GenRest → GenRest → Prop}
     (hcd : CodePure cod env b) (hro : RinOkN (env.ring b)) (hra : RinAt ctx b (env.ring b))
@@ -104,11 +132,10 @@ theorem softCallOk_of_step (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod 
     (hx : ∀ x, E x → ∃ x0, Y x x0 ∧ x0.soft = x.soft ∧ NeedStep ctx x b nb x0 ∧ SureNoun env b x0 ∧
       SofRetS env msup ctx p q b nb x0 (env.ring b)
         (env.sof (made p msup) p q b nb)) :
-    SoftCallOk env cod ctx E msup p q b Option.none Y := by
-  refine ⟨hcd, hro, nb, hnb, fun x hE => ?_⟩
-  obtain ⟨x0, hy, hs, hst, hsu, hso⟩ := hx x hE
-  exact ⟨x0, hy, hs, hra, fun g => cne_stepR h7 b nb x x0 (env.ring b) hra hst g,
-    csu_gate (comp_ctx_pill ctx h7).1 env b x0 hsu, hso⟩
+    SoftCallOk env cod ctx E msup p q b Option.none Y :=
+  softCallOk_of_stepK h7 (fun _ _ e => by cases e) hcd hro hra hnb fun x hE => by
+    obtain ⟨x0, hy, hs, hst, hsu, hso⟩ := hx x hE
+    exact ⟨x0, hy, hs, hst, hsu, fun _ => hso⟩
 
 /-- **`SoftCallOk` of a call that reads** (the oldest statement of `SoftCallOk`, a hit of
 `nary.cache` or a member of `scc`): no entry of `call.cole`, and at every rest with `E` the

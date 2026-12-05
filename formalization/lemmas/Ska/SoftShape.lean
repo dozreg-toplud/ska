@@ -65,9 +65,18 @@ nomm cannot say, "the trap's bell has a need and `+callee-need` steps" (`Compile
 in the class as the predicate `M` of `HintAll`.
 Track K47: THE INDIRECT CALL `[%2 p q ~]` IS OF THE SHAPE at either flag, its two parts at the flag
 `false` (both run under `%next` goals; the case is linked at every soft map, `Compiler.linkM_ind`
-with `+kerf` as the step `kerfS`).  It has no callee, so `+sound-far` looks nothing up at it. -/
+with `+kerf` as the step `kerfS`).  It has no callee, so `+sound-far` looks nothing up at it.
+Track K50: THE DIRECT CALL AT ANY `p`, `q` IS OF THE SHAPE where it has no memo key, its two parts
+at the flag `false` (today's `[%2 [%0 1] [%1 f] [~ b ~]]` is the instance: `%0` and `%1` are of
+the shape), and THE CALL WITH AN ATOM MEMO KEY at `[%0 1]`, `[%1 f]` (the only form `+scan` makes
+a key at; linked at every soft map by `Compiler.comp_run_n2_softPart`, track K49).  OUTSIDE by
+these two lines: a memo key at other `p`, `q`, and a CELL key (persistent memoization: `b-ned` is
+`this` and `+callee-need` is not asked, so `sure.cache` is read at a callee that was never
+compiled; not executed, and no corpus nomm has one).  What the nomm cannot say (the callee of a
+call that is not `[%2 [%0 1] [%1 f]]` is not pure) is in `Compiler.SoftCallStat`. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
-  | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
+  | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, some (Noun.atom _))) => true
+  | _, Nomm.n2 p q (some (_, Option.none)) => softForm kp false p && softForm kp false q
   | _, Nomm.n2 p q Option.none => softForm kp false p && softForm kp false q
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
@@ -88,13 +97,15 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
 flag is the class's `dn`). -/
 abbrev softShape : Bool → Nomm → Bool := softForm false
 
-/-- **A `%2` of the shape is the direct call `[%2 [%0 1] [%1 f] [~ b ~]]`** with no memo key
-(track K38: at either flag), **or the indirect call** `[%2 p q ~]` with both parts of the shape at
-the flag `false` (track K47). -/
+/-- **A `%2` of the shape** is the call `[%2 [%0 1] [%1 f] [~ b ~ k]]` with an ATOM memo key
+(track K50), **or the direct call with no key** at any `p`, `q` with both parts of the shape at
+the flag `false` (track K50; K38's `[%2 [%0 1] [%1 f] [~ b ~]]` is its instance), **or the
+indirect call** `[%2 p q ~]` with both parts of the shape at the flag `false` (track K47). -/
 theorem softShape_n2 {kp dn : Bool} {p q : Nomm} {info : Option (Bell × Option Noun)}
     (h : softForm kp dn (Nomm.n2 p q info) = true) :
-    (p = Nomm.n0 1 ∧ ∃ f b, q = Nomm.n1 f ∧ info = some (b, Option.none)) ∨
-      (info = Option.none ∧ softForm kp false p = true ∧ softForm kp false q = true) := by
+    (p = Nomm.n0 1 ∧ ∃ f b k, q = Nomm.n1 f ∧ info = some (b, some (Noun.atom k))) ∨
+      ((info = Option.none ∨ ∃ b, info = some (b, Option.none)) ∧
+        softForm kp false p = true ∧ softForm kp false q = true) := by
   unfold softForm at h
   split at h <;> simp_all
 
@@ -157,8 +168,10 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
   | Nomm.n0 _, _ => rfl
   | Nomm.n1 _, _ => rfl
   | Nomm.n2 p q info, h => by
-    rcases softShape_n2 h with ⟨rfl, f, b, rfl, rfl⟩ | ⟨rfl, hp, hq⟩
+    rcases softShape_n2 h with ⟨rfl, f, b, k, rfl, rfl⟩ | ⟨rfl | ⟨b, rfl⟩, hp, hq⟩
     · rfl
+    · simp only [softForm, Bool.and_eq_true]
+      exact ⟨hp, hq⟩
     · simp only [softForm, Bool.and_eq_true]
       exact ⟨hp, hq⟩
   | Nomm.n3 _, h => by simpa only [softForm] using h

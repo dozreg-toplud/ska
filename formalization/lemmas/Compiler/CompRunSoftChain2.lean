@@ -388,15 +388,15 @@ theorem callLS_congr_q {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map
 /-- **On the soft tail call `runLCS2` is `runLCS`**: `%0` is lifted in both, and the formula
 `%1 f` is `safeFolFol`, never run. -/
 theorem runLCS2_softTail_eq (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (f : Noun)
-    (b : Bell) (goal : CGoalL CSet) (region : List Nat) :
-    runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
+    (b : Bell) (key : Option Noun) (goal : CGoalL CSet) (region : List Nat) :
+    runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, key)))
         goal region
-      = runLCS env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) goal region := by
+      = runLCS env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, key))) goal region := by
   have h0 : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n0 1)
       = runLCS env snd msup (Nomm.n0 1) := by
     funext g r; simp only [runLCS2, runLCS]
   simp only [runLCS2, runLCS, h0]
-  exact callLS_congr_q env _ _ _ _ _ b Option.none msup goal region rfl
+  exact callLS_congr_q env _ _ _ _ _ b key msup goal region rfl
 
 /-- The link depends on the model only at its state. -/
 theorem crxts_congr {R R' : Nomm → CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
@@ -540,19 +540,22 @@ Track K49: THE DIRECT CALL IS ONE CLAUSE OVER `p`, `q` AND THE MEMO KEY (it was 
 [~ b ~]]`: the instance, the class of `[%0 1]` and of `[%1 f]` being `True`): the record
 `SoftCallOk` at `p`, `q`, the key, the code flag, the two parts at the flag `false` (both run under
 `%next` goals).  The link is `comp_run_n2_softPart` (the parts as `PartM MS`, at a key K48's
-`keyBlockS`), the result `res_callLS`.  TWO COMBINATIONS ARE KEPT OUT, by the last two conjuncts,
+`keyBlockS`), the result `res_callLS`.  TWO COMBINATIONS ARE KEPT OUT, by the last conjunct,
 because nothing executed them: a memo key at other `p`, `q` (the compiler makes a key only at
 `[%0 1]`, `[%1 f]`, Hoon line 2713), and the DROPPED call (a pure callee under `%next` with a
-none-equivalent need) at other `p`, `q` or at a key: where the callee is pure the call is today's
-form with no key (its link is `comp_run_n2_softDrop`).  A memo key as the last call under `%done`
-at a non-empty soft map IS inside: executed by K49 (inputs `w1`, `w3`). -/
+none-equivalent need) at other `p`, `q`: where the callee is pure the call is `[%2 [%0 1] [%1 f]]`
+(its link is `comp_run_n2_softDrop`).  A memo key as the last call under `%done`
+at a non-empty soft map IS inside: executed by K49 (inputs `w1`, `w3`).  Track K50: THE DROPPED
+CALL AT A MEMO KEY IS INSIDE (the clause had one more conjunct, "a keyed callee is not pure"; the
+corpus has pure keyed callees, and the test of the drop stands before the read of the key):
+executed first on built inputs (`v5`, `v6`: `~+` around a pure callee whose product is not used,
+at an empty and at a non-empty soft map), and `comp_run_n2_softDrop` is at any key. -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) : Bool → Option Nomm → Nomm → Prop
   | _, msup, Nomm.n2 p q (some (b, key)) => SoftCallOk env cod ctx E msup p q b key Y ∧
       env.cod b = some (env.pure b) ∧
       SoftChainOk2 env snd cod ctx E Y false msup p ∧ SoftChainOk2 env snd cod ctx E Y false msup q ∧
-      (key.isSome = true ∨ env.pure b = true → p = Nomm.n0 1 ∧ ∃ f, q = Nomm.n1 f) ∧
-      (key.isSome = true → env.pure b = false)
+      (key.isSome = true ∨ env.pure b = true → p = Nomm.n0 1 ∧ ∃ f, q = Nomm.n1 f)
   | _, msup, Nomm.n2 p q Option.none => SoftChainOk2 env snd cod ctx E Y false msup p ∧
       SoftChainOk2 env snd cod ctx E Y false msup q
   | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E Y dn (some p) q ∧
@@ -620,7 +623,7 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n4 p, _, msup, hp => callCode_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
-  | Nomm.n2 p q (some (b, key)), _, msup, ⟨hok, hc, hp, hq, _, _⟩ =>
+  | Nomm.n2 p q (some (b, key)), _, msup, ⟨hok, hc, hp, hq, _⟩ =>
     ⟨⟨hok.1, hc⟩, callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
   | Nomm.n2 p q Option.none, _, msup, ⟨hp, hq⟩ =>
     ⟨trivial, callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
@@ -673,7 +676,7 @@ theorem noAx0_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod c
   | Nomm.n4 p, _, msup, hp => noAx0_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
-  | Nomm.n2 p q (some (b, key)), _, msup, ⟨_, _, hp, hq, _, _⟩ =>
+  | Nomm.n2 p q (some (b, key)), _, msup, ⟨_, _, hp, hq, _⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
   | Nomm.n2 p q Option.none, _, msup, ⟨hp, hq⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
@@ -912,9 +915,9 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       rw [runLCS2_ind] at h
       exact res_indM kerfS_res P.res Q.res goal gs gs1 nex hi h
     · -- track K49: the direct call at any `p`, `q` and any memo key (`comp_run_n2_softPart`, `res_callLS`); the
-      -- dropped call (K31) only as today's `[%2 [%0 1] [%1 f] [~ b ~]]` (`comp_run_n2_softDrop`)
+      -- dropped call (K31) only at `[%2 [%0 1] [%1 f]]`, at any key since K50 (`comp_run_n2_softDrop`)
       simp only [SoftChainOk2] at h
-      obtain ⟨hok, hdn, hp, hq, hform, hkp⟩ := h
+      obtain ⟨hok, hdn, hp, hq, hform⟩ := h
       obtain ⟨P, Q⟩ := parts hp hq
       have emod : ∀ gs, runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 p q (some (b, key))) goal region gs
           = callLS env (runLCS2 env snd msup p) (runLCS2 env snd msup q) p q (some (b, key)) msup goal region gs :=
@@ -937,12 +940,9 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
         | next laz th =>
           simp only [crdDrop, Bool.and_eq_true] at hdr
           obtain ⟨rfl, f, rfl⟩ := hform (Or.inr hdr.1)
-          cases key with
-          | some k => exact absurd hdr.1 (by rw [hkp rfl]; exact Bool.false_ne_true)
-          | none =>
-            rw [runLCS2_softTail_eq]
-            exact comp_run_n2_softDrop h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd laz th region gs
-              hdr.1 hdr.2 (hYS msup).refl (hYS msup).trans x hs
+          rw [runLCS2_softTail_eq]
+          exact comp_run_n2_softDrop h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b key hcd laz th region gs
+            hdr.1 hdr.2 (hYS msup).refl (hYS msup).trans x hs
 
 end Compiler
 end Formalization
