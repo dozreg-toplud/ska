@@ -133,6 +133,13 @@ def SixTailRes (M : RunSt) (tl : NextL CSet → Lazy CSet → M.M (NextL CSet)) 
     (M.g s).re ≤ (M.g s').re ∧ (M.g s).bo ≤ (M.g s').bo ∧ GInv (M.g s') nex.goal ∧
       ∀ y ∈ lregs nex.laz, y ∈ lregs nexCond.laz ++ lregs lazy ∨ (M.g s).re ≤ y
 
+/-- What a run function returns from ONE goal with the invariant (`ResM` is this at every goal).
+Track K38: the test of a `%6` runs under `%pick` goals only, so `linkM_six` and `res_sixM` ask the
+result of `p` there and no longer at every goal (`ResM`); a test that is linked under `%pick` only
+(a `%5`, a `%6`) is then a test. -/
+def ResAt (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) (goal : CGoalL CSet) : Prop :=
+  ∀ s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
+
 /-! ## The link on `M` -/
 
 /-- **From `+past-fork` on** (`cr6S7`), on any run state. -/
@@ -141,7 +148,7 @@ theorem linkM_sixCond (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some co
     (hT : SixTailAt M tl ctx) (p q r : Nomm) (region : List Nat) (hpn : PastForkAt ctx cd p) (yes nuh : Nat)
     (hP : ∀ s' : M.σ, (M.g s').drop = false →
       LinkM M (fun _ => rp) ctx X Y p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region s')
-    (hR : ResM M rp region)
+    (hR : ∀ yes nuh, ResAt M rp region (CGoalL.pick (jmp0 yes) (jmp0 nuh)))
     (x : GenRest) (s : M.σ) (hx : M.pre s x) (hd : (M.g s).drop = false)
     (lazy : Lazy CSet) (hlz : ∀ y ∈ lregs lazy, y < (M.g s).re) (hlok : LAll CrLok lazy)
     (mono goalN sup V6 V5 V4 V3 V2 V1 V0 : Noun) (hX : X x mono sup) :
@@ -179,7 +186,7 @@ theorem linkM_sixCond (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some co
       rw [e2] at hq1
       simp only [Option.map_some] at hq1
       obtain ⟨hx', hX', hY'⟩ := hYk.step s' hx hX hy1
-      obtain ⟨l1, -, gi, fr⟩ := hR (CGoalL.pick (jmp0 yes) (jmp0 nuh)) (M.up s (M.g s)) nexCond s'
+      obtain ⟨l1, -, gi, fr⟩ := hR yes nuh (M.up s (M.g s)) nexCond s'
         (show GInv (M.g (M.up s (M.g s))) (CGoalL.pick (jmp0 yes) (jmp0 nuh)) from by
           rw [M.g_up]; exact ⟨hd, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩) e2
       rw [M.g_up] at l1 fr
@@ -209,7 +216,7 @@ theorem linkM_sixHops (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some co
     (hT : SixTailAt M tl ctx) (p q r : Nomm) (region : List Nat) (hpn : PastForkAt ctx cd p)
     (hP : ∀ (yes nuh : Nat) (s' : M.σ), (M.g s').drop = false →
       LinkM M (fun _ => rp) ctx X Y p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region s')
-    (hR : ResM M rp region)
+    (hR : ∀ yes nuh, ResAt M rp region (CGoalL.pick (jmp0 yes) (jmp0 nuh)))
     (x : GenRest) (s : M.σ) (hx : M.pre s x) (hd : (M.g s).drop = false)
     (nex0 nex1 : NextL CSet) (h0 : LAll (LNB (M.g s).re) nex0.laz) (h1 : LAll (LNB (M.g s).re) nex1.laz)
     (mono grest sup cbw cb RB GG LEP : Noun) (tag : Nat) (htag : tag ≠ 0x7478656e) (hX : X x mono sup) :
@@ -304,7 +311,7 @@ theorem linkM_six (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK)
     (goal : CGoalL CSet) (hg : ∀ laz th, goal ≠ CGoalL.next laz th)
     (hP : ∀ (yes nuh : Nat) (s' : M.σ), (M.g s').drop = false →
       LinkM M (fun _ => rp) ctx X Y p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region s')
-    (hPr : ResM M rp region)
+    (hPr : ∀ yes nuh, ResAt M rp region (CGoalL.pick (jmp0 yes) (jmp0 nuh)))
     (hQ : ∀ s', GInv (M.g s') goal → LinkM M (fun _ => rq) ctx X Y q goal region s')
     (hQr : ∀ s nex s', GInv (M.g s) goal → rq goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex)
     (hR : ∀ s', GInv (M.g s') goal → LinkM M (fun _ => rr) ctx X Y r goal region s')
@@ -372,7 +379,7 @@ theorem linkM_six (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK)
 /-- **What `%6` returns under `%done` and `%pick`, on any run state** (`res_n6_dp` on `M`). -/
 theorem res_sixM {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : CGoalL CSet → List Nat → M.M (NextL CSet)}
     {tl : NextL CSet → Lazy CSet → M.M (NextL CSet)} {p : Nomm} {region : List Nat}
-    (ihp : ResM M rp region) (hT : SixTailRes M tl) (goal : CGoalL CSet)
+    (ihp : ∀ yes nuh, ResAt M rp region (CGoalL.pick (jmp0 yes) (jmp0 nuh))) (hT : SixTailRes M tl) (goal : CGoalL CSet)
     (ihq : ∀ s nex s', GInv (M.g s) goal → rq goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex)
     (ihr : ∀ s nex s', GInv (M.g s) goal → rr goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex)
     (hg : ∀ laz th, goal ≠ CGoalL.next laz th) (s s' : M.σ) (nex : NextL CSet)
@@ -438,7 +445,7 @@ theorem res_sixM {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : CGoalL CSet
   obtain ⟨nexC, s8, e8, h⟩ := RunSt.bind_some h
   have hi7 : GInv (M.g s7) (CGoalL.pick (jmp0 (M.g s2).bo) (jmp0 (M.g s3).bo)) := by
     rw [← hG7]; exact ⟨dG, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
-  obtain ⟨l8, b8, gi8, s8'⟩ := ihp _ s7 nexC s8 hi7 e8
+  obtain ⟨l8, b8, gi8, s8'⟩ := ihp _ _ s7 nexC s8 hi7 e8
   rw [← hG7] at l8 b8 s8'
   have f0 : ∀ y ∈ lregs nex0.laz, (M.g s1).re ≤ y := fun y hy => by
     rcases f0' y hy with e | e

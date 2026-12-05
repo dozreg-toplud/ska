@@ -257,8 +257,10 @@ def soft_form(kp, dn, n):
     is read by `%6` alone and the kept clause takes `q` at `False` (`tail_no_six` is gone)."""
     t = n[0]
     if is_tail(n): return True
-    if t == 'n6':   # track K37: under `%done`; the test at `false`, the branches at the flag
-        return dn and soft_form(kp, False, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
+    if t == 'n6':   # track K37: not under `%next`; the branches at the flag; K38: the test at `True`
+        return dn and soft_form(kp, True, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
+    if t == 'n5':   # track K38: not under `%next` (the flag `True` is `%done` or `%pick`); the parts at `False`
+        return dn and soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n7': return soft_form(kp, dn, n[2]) and soft_form(kp, False, n[1])
     if t == 'n11s': return n[1] not in STATIC and soft_form(kp, dn, n[2])
     if t == 'n11d':
@@ -286,8 +288,10 @@ def soft_why(dn, n, out):
     elif t == 'n11d':
         if n[1] not in DYNAMIC and not safe_nomm(n[2]): out.add('a dropped cell-tag hint with an unsafe clue')
         soft_why(dn and n[1] not in DYNAMIC, n[3], out); soft_why(False, n[2], out)
-    elif t == 'n6' and dn:      # track K37: the clause of `%6` under `%done`
-        soft_why(False, n[1], out); soft_why(dn, n[2], out); soft_why(dn, n[3], out)
+    elif t == 'n6' and dn:      # track K37: the clause of `%6` under `%done` / `%pick` (K38: the test at `True`)
+        soft_why(True, n[1], out); soft_why(dn, n[2], out); soft_why(dn, n[3], out)
+    elif t == 'n5' and dn:      # track K38: the clause of `%5` under `%done` / `%pick`
+        soft_why(False, n[1], out); soft_why(False, n[2], out)
     elif t == 'cons':
         soft_why(False, n[1], out); soft_why(False, n[2], out)
     elif t == 'n10':
@@ -296,7 +300,7 @@ def soft_why(dn, n, out):
     elif t in ('n0', 'n1'):
         pass
     else:
-        out.add({'n3': '%3', 'n4': '%4', 'n5': '%5', 'n6': '%6 under another goal', 'n12': '%12', 'mean': '%mean'}[t])
+        out.add({'n3': '%3', 'n4': '%4', 'n5': '%5 under %next', 'n6': '%6 under %next', 'n12': '%12', 'mean': '%mean'}[t])
         for k in kids(n):
             soft_why(False, k, out)
 

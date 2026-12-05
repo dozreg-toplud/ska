@@ -190,15 +190,16 @@ theorem callOkTNG_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun
 
 /-! ## The soft class from static facts (track K28) -/
 
-/-- **The clause of the soft class at the soft tail call**, from `SoftCallOk` alone.  Since track
-K27 the class holds no model-only part there (`res_softTail2` is used inside
-`comp_run_softChain2`), and the call is a member under `%done` (`dn = true`) by the first
-disjunct of its clause; the second is the call under another goal, where the callee is not pure. -/
+/-- **The clause of the soft class at the direct call**, from `SoftCallOk` and the callee's code
+flag.  Since track K27 the class holds no model-only part there (`res_softTail2` is used inside
+`comp_run_softChain2`).  Track K38: at either flag, and with the code flag (the clause was
+`dn = true ∨ env.cod b = some (env.pure b)`, this lemma its first disjunct; it is the code flag
+now, because a call may be the test of a `%6`, where `+past-fork` reads it). -/
 theorem softChain_call {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ctx : Noun} {E : GenRest → Prop}
     {Y : GenRest → GenRest → Prop} {region : List Nat} {msup : Option Nomm} {f : Noun} {b : Bell}
-    (hok : SoftCallOk env cod ctx E msup f b Y) :
-    SoftChainOk2 env snd cod ctx E Y region true msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) :=
-  And.intro hok (Or.inl rfl)
+    {dn : Bool} (hok : SoftCallOk env cod ctx E msup f b Y) (hc : env.cod b = some (env.pure b)) :
+    SoftChainOk2 env snd cod ctx E Y region dn msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) :=
+  And.intro hok hc
 
 /-- **The clause of the soft class at a `%1`**: its model-only part (`MedeKeepS k`) is the theorem
 `medeKeepS_all`.  (The alternative is the clause without it.) -/
@@ -271,7 +272,7 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
       softForm kp dn n = true → HintAll Q M msup n → SoftChainOk2 env snd cod ctx E Y region dn msup n
   | Nomm.n2 p q info, dn, msup, hs, h, hq => by
     obtain ⟨rfl, f, b, rfl, rfl⟩ := softShape_n2 h
-    exact And.intro (hQ msup f b hs hq.1) (Or.inr (hK msup f b hq.1))
+    exact softChain_call (hQ msup f b hs hq.1) (hK msup f b hq.1)
   | Nomm.n7 p q, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hP hQ hK hS q dn (some p)
@@ -290,11 +291,11 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
         (And.intro (softChain_form hP hQ hK hS q false msup hs h.1.2 hq.2)
           (softChain_form hP hQ hK hS hh false msup hs h.2 hq.1))))
   | Nomm.n6 p q r, dn, msup, hs, h, hq => by
-    -- K37: `%6` of the shape stands at the flag `true`: under `%done`
+    -- K37: `%6` of the shape stands at the flag `true`: not under `%next`; K38: the test at `true`
     simp only [softForm, Bool.and_eq_true] at h
     obtain rfl : dn = true := h.1.1.1
     exact And.intro rfl (And.intro
-      (softChain_form hP hQ hK hS p false msup hs h.1.1.2 hq.1) (And.intro
+      (softChain_form hP hQ hK hS p true msup hs h.1.1.2 hq.1) (And.intro
       (softChain_form hP hQ hK hS q true msup hs h.1.2 hq.2.1)
       (softChain_form hP hQ hK hS r true msup hs h.2 hq.2.2)))
   | Nomm.cons p q, dn, msup, hs, h, hq => by
@@ -309,7 +310,12 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
   | Nomm.n1 _, _, _, _, _, _ => softChain_n1
   | Nomm.n3 _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.n4 _, _, _, _, h, _ => by simp [softForm] at h
-  | Nomm.n5 _ _, _, _, _, h, _ => by simp [softForm] at h
+  | Nomm.n5 p q, dn, msup, hs, h, hq => by
+    -- K38: `%5` of the shape stands at the flag `true`, its parts at `false`
+    simp only [softForm, Bool.and_eq_true] at h
+    obtain rfl : dn = true := h.1.1
+    exact And.intro rfl (And.intro (softChain_form hP hQ hK hS p false msup hs h.1.2 hq.1)
+      (softChain_form hP hQ hK hS q false msup hs h.2 hq.2))
   | Nomm.n12 _ _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.mean _ _ _ _ _, _, _, _, h, _ => by simp [softForm] at h
 

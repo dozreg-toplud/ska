@@ -102,7 +102,7 @@ theorem memDoneCallS2_of_softChain (r : RealCfg) (snd : Nomm → NeedOrd → Boo
     (fun y h => ⟨eMDS_of h, rfl, rfl⟩) (fun y z h hy => hy.2 (eMDS_of h))
     ((comp_run_softChain2 rfl (by simp [memDCtx, nock_exec]) (envDoneS2 r snd order kids st) snd _ _
       (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) [] nm true Option.none hcls CGoalL.done
-      (fun _ => rfl)).1 (GenSf.ofGen genEntry) rfl) nex g1 hrunL hfin
+      (fun _ _ _ e => by cases e)).1 (GenSf.ofGen genEntry) rfl) nex g1 hrunL hfin
 
 /-- `MemDoneCallS2` reads its rest predicate only through its extension. -/
 theorem memDoneCallS2_congr {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}

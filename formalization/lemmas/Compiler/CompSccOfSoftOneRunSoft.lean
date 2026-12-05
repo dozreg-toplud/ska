@@ -60,7 +60,7 @@ theorem oneRunS_of_softChain {code : Bell → Option Nomm} {calls : Bell → Bel
     (fun x y h => ⟨eMDS_of h, rfl, rfl⟩) (fun x y z h hy => hy.2 (eMDS_of h))
     (fun x hA hR => (comp_run_softChain2 rfl (by simp [memDCtx, nock_exec]) envb snd _ _
       (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) [] nm true Option.none (hcls x hA hR) CGoalL.done
-      (fun _ => rfl)).1 (GenSf.ofGen genEntry) rfl)
+      (fun _ _ _ e => by cases e)).1 (GenSf.ofGen genEntry) rfl)
 
 /-! ## `SoftCallOk` from the state -/
 

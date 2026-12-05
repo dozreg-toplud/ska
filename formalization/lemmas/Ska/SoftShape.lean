@@ -11,7 +11,7 @@ of the recursion that builds the class.  A new clause of the class is a new line
 
 * `softForm kp`: the shape (track K30: `kp` admits the kept `%11` with a cell tag); `softShape` is
   `softForm false`, K28's function.  The flag `dn` is the class's: `true` where the nomm runs under
-  `%done` only (`%6` is allowed there, K37), `false` under any goal.  Track K38: the direct call
+  `%done` or `%pick` only (`%6` and `%5` are allowed there, K37, K38), `false` under any goal.  Track K38: the direct call
   `[%2 [%0 1] [%1 f] [~ b ~]]`, soft or not, is of the shape at either flag.
 * `softShape_sf`: a nomm of the shape has no `%10` at axis `0` on its product path; with code
   entries for the callees there `+sound-far` returns on it (`sfClosed_softShape`).
@@ -36,14 +36,20 @@ K27 (the soft call under `%next`: `+kerf`, `+soft-new` of kind `%call`) and K34 
 `sof` `|` at a soft map), with the callee's code entry.  So the flag now says only where `%6` may
 stand, and the kept clause takes `q` at the flag `false` (it took the flag of the whole and asked
 `tailNoSix q`, "no `%6` where the goal reaches", which is the same set of nomms now that the call
-does not read the flag; `tailNoSix` is gone). -/
+does not read the flag; `tailNoSix` is gone).
+Track K38, second step: THE FLAG `true` SAYS "NOT UNDER `%next`" (`%done` or `%pick`; it said `%done`
+only).  The test of a `%6` runs under `%pick`, so it is at the flag `true` (it was at `false`), and
+`%5 p q` is of the shape at the flag `true` (its head is `+re` and `+emit` there; under `%next` it
+is `+collapse-lazy-atom`, not linked at a soft map), its parts at `false`.  So `?:  =(a b)` and a
+`%6` as the test of a `%6` are of the shape. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
   | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && safeNomm h && softForm kp dn q) ||
       (kp && hintDynamic tag && softForm kp false q && softForm kp false h)
-  | dn, Nomm.n6 p q r => dn && softForm kp false p && softForm kp dn q && softForm kp dn r
+  | dn, Nomm.n6 p q r => dn && softForm kp true p && softForm kp dn q && softForm kp dn r
+  | dn, Nomm.n5 p q => dn && softForm kp false p && softForm kp false q
   | _, Nomm.cons p q => softForm kp false p && softForm kp false q
   | _, Nomm.n10 a v q => a != 0 && softForm kp false v && softForm kp false q
   | _, Nomm.n0 _ => true
@@ -93,7 +99,7 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
   | dn, Nomm.n2 p q info, h => trivial
   | _, Nomm.n3 _, h => by simp [softForm] at h
   | _, Nomm.n4 _, h => by simp [softForm] at h
-  | _, Nomm.n5 _ _, h => by simp [softForm] at h
+  | _, Nomm.n5 _ _, _ => trivial
   | _, Nomm.n12 _ _, h => by simp [softForm] at h
   | _, Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
 
