@@ -164,7 +164,7 @@ def analyse(nargs, bl):
         for i, (args, t) in enumerate(b['js']):
             u = [a for a in args if a is not None and a not in D]
             if u:
-                bad.setdefault(o, []).append((i, u))
+                bad.setdefault(o, []).append((i, t, u))
     reads = lambda b: [r for _, rd, _ in b['ops'] for r in rd] + b['own']
     readsin = all(all(r in D for r in reads(bl[o]) + [a for args, _ in bl[o]['js'] for a in args if a is not None])
                   for o in reach)
@@ -195,10 +195,10 @@ def main(path):
     for i, kind, nargs, nb, bad, reach, live, feas, readsin, twin in rows:
         parts = []
         for o, es in sorted(bad.items()):
-            for side, u in es:
+            for side, t, u in es:
                 f = (o, side) not in feas
                 yes += f; no += not f
-                parts.append('%d(%d>%d: %s) %s %s %s' % (o, side, 0, ','.join(map(str, u)), o in reach, o in live,
+                parts.append('%d(%d>%d: %s) %s %s %s' % (o, side, t, ','.join(map(str, u)), o in reach, o in live,
                                                          'yes' if f else 'NO'))
         print('%4d %d %4d | %s | ReadsIn %s, twin %s' % (i, nargs, nb, '; '.join(parts), readsin, twin))
     print('# straights: %d; with a bad edge: %d; bad edges behind a folded test: %d, not: %d' % (tot, len(rows), yes, no))
