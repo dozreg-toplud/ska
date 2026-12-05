@@ -84,6 +84,53 @@ theorem comp_lazy_shutS (h7 : slot? 7 ctx = some compK) (x : GenRest) (gs : GenS
   · simp [eb, pure, StateT.pure]
   · cases ek : kernS o laz gs <;> simp [eb, bind, StateT.bind, ek, pure, StateT.pure]
 
+/-! ## `+soft-fork` and the test of `+kerf` at the noun of a model soft map (track K41) -/
+
+/-- **The `+need-to-ordered` and `+sound` part of the bond gate of `+soft-fork`** (`sfkSnd`:
+`=/  ned  (need-to-ordered ned.sure.laz.e)  !&((sound q ned) (sound r ned))`) is the model's
+`unsoundQR snd q r`, where `+sound` on `q` and on `r` is `snd` (`SoundAt`), at any rest. -/
+theorem sfk_snd (h7 : slot? 7 ctx = some compK) (snd : Nomm → NeedOrd → Bool) (q r : Nomm)
+    (hq : SoundAt ctx snd q) (hr : SoundAt ctx snd r) (g : Gen (TreapMap mugF)) (x : GenRest)
+    (e : Nat × Lazy CSet) (Lz : Noun) :
+    nock (C sfkGB (C (C (A e.1) e.2.toNoun) (C sfkBat (C (C Lz (C q.toNoun r.toNoun))
+      (C comp.door (C (genNoun g x) ctx)))))) sfkSnd = some (loob (unsoundQR snd q r e.2.sure.ned)) := by
+  obtain ⟨o, l⟩ := e
+  obtain ⟨s, fk, bd⟩ := l
+  have hl := lazy_toNoun_mk s fk bd
+  have hn := nta_gate compK s.ned
+  have hna := nta_at
+  have hsq := hq g x (needToOrd s.ned)
+  have hsr := hr g x (needToOrd s.ned)
+  have hsa := comp_sound_at
+  simp only [compCore] at hsq hsr
+  simp only [Lazy.sure, unsoundQR]
+  generalize comp.door = Dr at hsa hsq hsr ⊢
+  unfold sfkSnd
+  cases eq : snd q (needToOrd s.ned) <;> cases er : snd r (needToOrd s.ned) <;>
+    simp [nock_exec, hl, h7, hna, ntaHint, hn, hsa, snd_arm, hsq, hsr, eq, er, loob, Sure.toNoun]
+
+/-- **`+soft-fork` at the noun of a model soft map is the model's `softFork`** with the state's
+`isSoft` and `unsoundQR snd q r` (the instance of `sfk_gate`; `+sound` on the two branches is `snd`). -/
+theorem comp_softForkS (h7 : slot? 7 ctx = some compK) (snd : Nomm → NeedOrd → Bool) (q r : Nomm)
+    (hq : SoundAt ctx snd q) (hr : SoundAt ctx snd r) (x : GenRest) (gs : GenSf (TreapMap mugF)) (laz : Lazy CSet) :
+    nock (C sfkBat (C (C laz.toNoun (C q.toNoun r.toNoun)) (compCore gs.g (czSx x gs.soft) ctx))) sfkBat
+      = some (loob (softFork gs.isSoft (unsoundQR snd q r) laz)) := by
+  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
+  exact sfk_gate hc (czSx x gs.soft) gs.g gs.isSoft (hhas_S rfl) (unsoundQR snd q r) q.toNoun r.toNoun
+    (fun e Lz _ => sfk_snd h7 snd q r hq hr gs.g (czSx x gs.soft) e Lz) laz
+
+/-- **The test of `+kerf` at the noun of a model soft map is the test of `sixNextLCS`** (the
+instance of `cr6tk_gate`). -/
+theorem cr6tkS (h7 : slot? 7 ctx = some compK) (snd : Nomm → NeedOrd → Bool) (p q r : Nomm)
+    (hq : SoundAt ctx snd q) (hr : SoundAt ctx snd r) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
+    (x : GenRest) (gs : GenSf (TreapMap mugF)) (mono sup LEP : Noun) :
+    nock (C LEP (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+      (compCore gs.g (czSx x gs.soft) ctx))) cr6TK
+      = some (loob ((whole q && whole r) || thisOnly laz || Lazy.lazyBig (Lazy.softLess gs.isSoft laz) ||
+          softFork gs.isSoft (unsoundQR snd q r) laz)) :=
+  cr6tk_gate h7 p q r laz th region (czSx x gs.soft) gs.g gs.isSoft (hhas_S rfl) (unsoundQR snd q r)
+    (fun e Lz _ => sfk_snd h7 snd q r hq hr gs.g (czSx x gs.soft) e Lz) mono sup LEP
+
 /-! ## The model text on `M` -/
 
 /-- From `+past-fork` on: `+past-fork` over `p`, the run of `p` for `[%pick ~^yes ~^nuh]`, the
@@ -607,3 +654,8 @@ end Formalization
 #print axioms Formalization.Compiler.res_sixM
 #print axioms Formalization.Compiler.linkS_sixTail
 #print axioms Formalization.Compiler.sixTailS_res
+#check @Formalization.Compiler.sfk_snd
+#check @Formalization.Compiler.comp_softForkS
+#check @Formalization.Compiler.cr6tkS
+#print axioms Formalization.Compiler.comp_softForkS
+#print axioms Formalization.Compiler.cr6tkS

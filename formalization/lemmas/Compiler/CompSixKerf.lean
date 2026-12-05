@@ -216,65 +216,145 @@ where
       simp only [softForkForks, softFork_noSoft u y, softFork_noSoft u n, softForkForks_noSoft u rest,
         Bool.or_self]
 
+/-- `+lien` over the nouns `E a` of a list, with a gate that says `p a` (`lien_gate` through a
+predicate on the nouns; the form of `levy_gate_map`). -/
+theorem lien_gate_map {α : Type} (E : α → Noun) (c bp bs bc : Noun) (p : α → Bool) (l : List α)
+    (hf : ∀ a ∈ l, nock (C bp (C (E a) bc)) bp = some (loob (p a))) :
+    nock (C lien.battery (C (C (listN (l.map E)) (C bp (C bs bc))) c)) lien.battery
+      = some (loob (l.any p)) := by
+  classical
+  let p' : Noun → Bool := fun x => match l.find? (fun a => decide (E a = x)) with
+    | some a => p a
+    | none => false
+  have hp : ∀ a ∈ l, p' (E a) = p a := by
+    intro a ha
+    have hfa := hf a ha
+    cases e : l.find? (fun b => decide (E b = E a)) with
+    | none =>
+      exfalso
+      have := List.find?_eq_none.1 e a ha
+      simp at this
+    | some b =>
+      have hb := List.mem_of_find?_eq_some e
+      have hbe : E b = E a := by simpa using List.find?_some e
+      have hfb := hf b hb
+      rw [hbe, hfa] at hfb
+      have : p a = p b := by
+        cases h1 : p a <;> cases h2 : p b <;> simp_all [loob]
+      simp only [p', e, this]
+  rw [lien_gate c bp bs bc p' (l.map E) (fun x hx => by
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
+    rw [hp a ha]; exact hf a ha)]
+  congr 2
+  rw [List.any_map]
+  have hany : ∀ (t : List α), (∀ a ∈ t, p' (E a) = p a) → t.any (p' ∘ E) = t.any p := by
+    intro t
+    induction t with
+    | nil => intro _; rfl
+    | cons a t ih =>
+      intro h
+      simp only [List.any_cons, Function.comp_apply, h a (by simp), ih (fun b hb => h b (by simp [hb]))]
+  exact hany l hp
+
+/-- The model's `+soft-fork` over the bonds, as `any`. -/
+theorem softForkBonds_any (sf : Nat → Bool) (uns : Need → Bool) : ∀ bd : List (Nat × Lazy CSet),
+    softForkBonds sf uns bd = bd.any fun e => (sf e.1 && uns e.2.sure.ned) || softFork sf uns e.2
+  | [] => by simp [softForkBonds]
+  | (o, l) :: rest => by simp only [softForkBonds, List.any_cons, softForkBonds_any sf uns rest]
+
+/-- The model's `+soft-fork` over the forks, as `any`. -/
+theorem softForkForks_any (sf : Nat → Bool) (uns : Need → Bool) : ∀ fk : List (Lazy.ForkE CSet),
+    softForkForks sf uns fk = fk.any fun e => softFork sf uns e.1.2 || softFork sf uns e.2.2
+  | [] => by simp [softForkForks]
+  | ((oy, y), (on, n)) :: rest => by simp only [softForkForks, List.any_cons, softForkForks_any sf uns rest]
+
 section
-variable (hc : CompIn ctx) (x : GenRest) (hx : x.NoSoft) (G0 : Gen (TreapMap mugF))
-include hc hx
+variable (hc : CompIn ctx) (x : GenRest) (G0 : Gen (TreapMap mugF)) (sf : Nat → Bool)
+  (hhas : ∀ o, nock (C by.has.battery (C (A o) (C by.battery (C x.soft layer2)))) by.has.battery = some (loob (sf o)))
+  (uns : Need → Bool) (qn rn : Noun)
+  (hsnd : ∀ (e : Nat × Lazy CSet) (Lz : Noun), sf e.1 = true →
+    nock (C sfkGB (C (C (A e.1) e.2.toNoun) (C sfkBat (C (C Lz (C qn rn)) (C comp.door (C (genNoun G0 x) ctx))))))
+      sfkSnd = some (loob (uns e.2.sure.ned)))
+include hc hhas hsnd
 
 mutual
-/-- **`+soft-fork` with an empty `soft`** is `|` on every lazy need (forks
-and bonds to any depth), whatever `q` and `r`. -/
-theorem sfk_all : ∀ (laz : Lazy CSet) (qn rn : Noun),
-    nock (C sfkBat (C (C laz.toNoun (C qn rn)) (C comp.door (C (genNoun G0 x) ctx)))) sfkBat = some (A 1)
-  | Lazy.mk s fk bd, qn, rn => by
+/-- **`+soft-fork` at ANY answer `sf` of `(~(has by soft.gen) o)` and any answer `uns` of its
+`!&((sound q ned) (sound r ned))`** (track K41: it was at an empty `soft`, where the model is `|`,
+`sfk_all`, now the instance `sf := Lazy.noSoft`): the model's `softFork sf uns`, on every lazy need
+(forks and bonds to any depth).  `hsnd` is the link of `sfkSnd` (`+need-to-ordered`, then `+sound`
+of `q` and of `r`) at a bond whose block is a key of `soft`: the gate runs it nowhere else. -/
+theorem sfk_gate : ∀ (laz : Lazy CSet),
+    nock (C sfkBat (C (C laz.toNoun (C qn rn)) (C comp.door (C (genNoun G0 x) ctx)))) sfkBat
+      = some (loob (softFork sf uns laz))
+  | Lazy.mk s fk bd => by
     rw [lazy_toNoun_mk]
-    have hB := lien_gate layer2 sfkGB (C (A 0) lzBunt)
+    have hB := lien_gate_map bondE layer2 sfkGB (C (A 0) lzBunt)
       (C sfkBat (C (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C qn rn))
         (C comp.door (C (genNoun G0 x) ctx))))
-      (fun _ => false) (bd.map bondE) (fun y hy => by
-        obtain ⟨e, he, rfl⟩ := List.mem_map.1 hy
-        exact sfk_bonds bd e he _ qn rn)
-    have hF := lien_gate layer2 sfkGF (C (C (A 0) lzBunt) (C (A 0) lzBunt))
+      (fun e => (sf e.1 && uns e.2.sure.ned) || softFork sf uns e.2) bd (fun e he => sfk_bonds bd e he _)
+    have hF := lien_gate_map forkE layer2 sfkGF (C (C (A 0) lzBunt) (C (A 0) lzBunt))
       (C sfkBat (C (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C qn rn))
         (C comp.door (C (genNoun G0 x) ctx))))
-      (fun _ => false) (fk.map forkE) (fun y hy => by
-        obtain ⟨e, he, rfl⟩ := List.mem_map.1 hy
-        exact sfk_forks fk e he _ qn rn)
-    have e1 : (bd.map bondE).any (fun _ => false) = false := by simp
-    have e2 : (fk.map forkE).any (fun _ => false) = false := by simp
-    rw [e1] at hB
-    rw [e2] at hF
+      (fun e => softFork sf uns e.1.2 || softFork sf uns e.2.2) fk (fun e he => sfk_forks fk e he _)
+    rw [← softForkBonds_any] at hB
+    rw [← softForkForks_any] at hF
+    simp only [softFork]
+    generalize softForkBonds sf uns bd = tb at hB ⊢
+    generalize softForkForks sf uns fk = tf at hF ⊢
     conv => { lhs; arg 2; unfold sfkBat }
-    simp [nock_exec, hc, lien.arm_at, lien_arm, hB, hF, loob]
+    cases tb <;> cases tf <;> simp [nock_exec, hc, lien.arm_at, lien_arm, hB, hF, loob]
 
-theorem sfk_bonds : ∀ (bd : List (Nat × Lazy CSet)), ∀ e ∈ bd, ∀ (Lz qn rn : Noun),
+theorem sfk_bonds : ∀ (bd : List (Nat × Lazy CSet)), ∀ e ∈ bd, ∀ (Lz : Noun),
     nock (C sfkGB (C (bondE e) (C sfkBat (C (C Lz (C qn rn)) (C comp.door (C (genNoun G0 x) ctx)))))) sfkGB
-      = some (loob false)
+      = some (loob ((sf e.1 && uns e.2.sure.ned) || softFork sf uns e.2))
   | [], e, he => absurd he List.not_mem_nil
   | (ob, l) :: rest, e, he => by
     rcases List.mem_cons.1 he with rfl | he'
-    · intro Lz qn rn
-      have ihl := sfk_all l qn rn
-      simp only [genNoun] at ihl
-      have hhas := crn_has x ob (hx ob)
-      unfold sfkGB slHas
-      simp [nock_exec, bondE, ihl, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas, genNoun, loob]
+    · intro Lz
+      have ihl := sfk_gate l
+      have hh := hhas ob
+      have hs := hsnd (ob, l) Lz
+      simp only [genNoun] at ihl hs
+      generalize softFork sf uns l = tl at ihl ⊢
+      conv => { lhs; arg 2; unfold sfkGB }
+      rcases eso : sf ob with _ | _
+      · rw [eso] at hh
+        cases tl <;>
+          simp [nock_exec, bondE, slHas, ihl, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hh, genNoun, loob]
+      · rw [eso] at hh
+        have hs' := hs eso
+        generalize uns l.sure.ned = tu at hs' ⊢
+        cases tu <;> cases tl <;>
+          simp [nock_exec, bondE, slHas, ihl, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hh, hs', genNoun, loob]
     · exact sfk_bonds rest e he'
 
-theorem sfk_forks : ∀ (fk : List (Lazy.ForkE CSet)), ∀ e ∈ fk, ∀ (Lz qn rn : Noun),
+theorem sfk_forks : ∀ (fk : List (Lazy.ForkE CSet)), ∀ e ∈ fk, ∀ (Lz : Noun),
     nock (C sfkGF (C (forkE e) (C sfkBat (C (C Lz (C qn rn)) (C comp.door (C (genNoun G0 x) ctx)))))) sfkGF
-      = some (loob false)
+      = some (loob (softFork sf uns e.1.2 || softFork sf uns e.2.2))
   | [], e, he => absurd he List.not_mem_nil
   | ((oy, y), (on, n)) :: rest, e, he => by
     rcases List.mem_cons.1 he with rfl | he'
-    · intro Lz qn rn
-      have ihy := sfk_all y qn rn
-      have ihn := sfk_all n qn rn
+    · intro Lz
+      have ihy := sfk_gate y
+      have ihn := sfk_gate n
+      generalize softFork sf uns y = ty at ihy ⊢
+      generalize softFork sf uns n = tn at ihn ⊢
       unfold sfkGF
-      simp [nock_exec, forkE, ihy, ihn, loob]
+      cases ty <;> cases tn <;> simp [nock_exec, forkE, ihy, ihn, loob]
     · exact sfk_forks rest e he'
 end
 
 end
+
+/-- **`+soft-fork` with an empty `soft`** is `|` on every lazy need (forks and bonds to any
+depth), whatever `q` and `r`: the instance of `sfk_gate` at `Lazy.noSoft` (statement unchanged). -/
+theorem sfk_all (hc : CompIn ctx) (x : GenRest) (hx : x.NoSoft) (G0 : Gen (TreapMap mugF)) (laz : Lazy CSet)
+    (qn rn : Noun) :
+    nock (C sfkBat (C (C laz.toNoun (C qn rn)) (C comp.door (C (genNoun G0 x) ctx)))) sfkBat = some (A 1) := by
+  have h := sfk_gate hc x G0 Lazy.noSoft (fun o => crn_has x o (hx o)) (fun _ => false) qn rn
+    (fun e Lz he => by simp [Lazy.noSoft] at he) laz
+  rw [softFork_noSoft] at h
+  exact h
 
 /-! ## The test of `+kerf` -/
 
@@ -289,35 +369,53 @@ theorem ctx_ana (h7 : slot? 7 ctx = some compK) : slot? 63 ctx = some ana := by
   simp only [show 2 ^ 3 * (7 + 1) - 1 = 63 from rfl, show 2 ^ 3 * (1 + 1) - 1 = 15 from rfl] at this
   rw [this]; rfl
 
-/-- **The test of `+kerf`** (`cr6TK`) on the subject of the case `%6` with
-`lep` pushed, under a `%next` goal and an empty `soft`, is the model's
-`kerfTest`: `+whole` of both branches (`wh_gate`), `+this-only` (`tho_all`),
-`+lazy-big` of `+soft-less` (`lg_gate`, `sl_all`), `+soft-fork` (`sfk_all`). -/
-theorem cr6tk_eq (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
-    (region : List Nat) (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF)) (mono sup LEP : Noun) :
+/-- **The test of `+kerf`** (`cr6TK`) on the subject of the case `%6` with `lep` pushed, under a
+`%next` goal, AT ANY ANSWER `sf` of `(~(has by soft.gen) o)` and any answer `uns` of the
+`!&((sound q ned) (sound r ned))` of `+soft-fork` (track K41: it was at an empty `soft`,
+`cr6tk_eq`, now the instance): the test of the model `sixNextLCS`, `+whole` of both branches
+(`wh_gate`), `+this-only` (`tho_all`), `+lazy-big` of `+soft-less` (`lg_gate`, `sl_all`),
+`+soft-fork` (`sfk_gate`). -/
+theorem cr6tk_gate (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (x : GenRest) (g : Gen (TreapMap mugF)) (sf : Nat → Bool)
+    (hhas : ∀ o, nock (C by.has.battery (C (A o) (C by.battery (C x.soft layer2)))) by.has.battery = some (loob (sf o)))
+    (uns : Need → Bool)
+    (hsnd : ∀ (e : Nat × Lazy CSet) (Lz : Noun), sf e.1 = true →
+      nock (C sfkGB (C (C (A e.1) e.2.toNoun) (C sfkBat (C (C Lz (C q.toNoun r.toNoun))
+        (C comp.door (C (genNoun g x) ctx)))))) sfkSnd = some (loob (uns e.2.sure.ned)))
+    (mono sup LEP : Noun) :
     nock (C LEP (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
-      (compCore g x ctx))) cr6TK = some (loob (kerfTest q r laz)) := by
+      (compCore g x ctx))) cr6TK
+      = some (loob ((whole q && whole r) || thisOnly laz || Lazy.lazyBig (Lazy.softLess sf laz) ||
+          softFork sf uns laz)) := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   have h63 := ctx_ana h7
   have hwq := wh_gate ana q
   have hwr := wh_gate ana r
   have htho := tho_all laz
-  have hsl := sl_all hc x Lazy.noSoft (hhas_noSoft hx) g laz
-  rw [Lazy.softLess_noSoft] at hsl
-  have hlg := lg_gate laz
-  have hsf := sfk_all hc x hx g laz q.toNoun r.toNoun
+  have hsl := sl_all hc x sf hhas g laz
+  have hlg := lg_gate (Lazy.softLess sf laz)
+  have hsf := sfk_gate hc x g sf hhas uns q.toNoun r.toNoun hsnd laz
   have hD1 := sl_at
   have hD2 := sfk_at
   have hD0 := wh_at
   have hDt := tho_at
-  unfold kerfTest
-  rw [Lazy.softLess_noSoft, softFork_noSoft]
   simp only [crSubj, compCore] at hsl hsf ⊢
+  generalize softFork sf uns laz = tf at hsf ⊢
   generalize comp.door = Dr at hsl hsf hD1 hD2 ⊢
   unfold cr6TK
-  cases ewq : whole q <;> cases ewr : whole r <;> cases et : thisOnly laz <;> cases eb : Lazy.lazyBig laz <;>
+  cases ewq : whole q <;> cases ewr : whole r <;> cases et : thisOnly laz <;>
+    cases eb : Lazy.lazyBig (Lazy.softLess sf laz) <;> cases tf <;>
     simp [nock_exec, Nomm.toNoun, CGoalL.toNoun, h7, h63, hD0, wh_arm, hwq, hwr, hDt, tho_arm, htho, lg_at,
       lg_arm, hlg, hD1, sl_arm, hsl, hD2, sfk_arm, hsf, loob, ewq, ewr, et, eb]
+
+/-- **The test of `+kerf` at an empty `soft`** is the model's `kerfTest`: the instance of
+`cr6tk_gate` at `Lazy.noSoft` (statement unchanged). -/
+theorem cr6tk_eq (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF)) (mono sup LEP : Noun) :
+    nock (C LEP (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+      (compCore g x ctx))) cr6TK = some (loob (kerfTest q r laz)) :=
+  cr6tk_gate h7 p q r laz th region x g Lazy.noSoft (hhas_noSoft hx) (fun _ => false)
+    (fun e Lz he => by simp [Lazy.noSoft] at he) mono sup LEP
 
 /-! ## Phase K: `+kerf`, then the case again on a fork-free goal -/
 
@@ -506,3 +604,13 @@ theorem res_n6_k {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : L
 
 end Compiler
 end Formalization
+#check @Formalization.Compiler.lien_gate_map
+#check @Formalization.Compiler.softForkBonds_any
+#check @Formalization.Compiler.softForkForks_any
+#check @Formalization.Compiler.sfk_gate
+#check @Formalization.Compiler.sfk_all
+#print axioms Formalization.Compiler.sfk_gate
+#print axioms Formalization.Compiler.sfk_all
+#check @Formalization.Compiler.cr6tk_gate
+#check @Formalization.Compiler.cr6tk_eq
+#print axioms Formalization.Compiler.cr6tk_gate
