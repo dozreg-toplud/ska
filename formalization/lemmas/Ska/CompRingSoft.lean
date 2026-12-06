@@ -19,7 +19,8 @@ places: the call block of `callLS` (`jumpOpR` / `callOpR` of `env.ring b`) and t
 * `+soft-emit` on an entry and on the entry with `rin` dropped (`softEmit_sim`; `+soft-free`
   reads only the erasure of the blocks, `softFreeF_erase`), `softDone_sim` (over a `tapS` that
   maps with the values, `TapMap`).
-* **`ringsS`**: `RingsRel env.rings none` of `finishLFCS2 env` and `finishLFCS2 env.noRing`.
+* **`ringsS`**: `RingsRel env.rings none` of `finishLFCS2 env` and `finishLFCS2 env.noRing`, at
+  every end `pes` (track V3: `+coerce-soft`, `coerceSoftM_sim`, `finPes_rings`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -470,6 +471,37 @@ theorem softConsM_post (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) 
           exact post_bind (fun _ => True) (post_triv _) fun r _ =>
             post_pure (PlainOps.append (PlainOps.append hx hy) (PlainOps.cons rfl PlainOps.nil))
 
+/-! ### `+coerce-soft` (the pessimized finish) -/
+
+/-- The walk of `+coerce-soft` touches no block. -/
+theorem coerceSoftW_sim : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)),
+    CMSim (Map := Map) B (coerceSoftW np ned req) (coerceSoftW np ned req)
+  | NeedOrd.none, ned, req => by unfold coerceSoftW; cmsim
+  | NeedOrd.this, ned, req => by unfold coerceSoftW; cmsim
+  | NeedOrd.pair p q, ned, req => by
+    have h1 := coerceSoftW_sim p
+    have h2 := coerceSoftW_sim q
+    unfold coerceSoftW; cmsim
+  | NeedOrd.both p q, ned, req => by
+    have h1 := coerceSoftW_sim p
+    have h2 := coerceSoftW_sim q
+    unfold coerceSoftW; cmsim
+
+/-- **`+coerce-soft` of a bell with the ring `rin` and with none** (track V3): the same but for
+the ring of the jump of `fail` to the bell's own subject version, which `CallRel` relates. -/
+theorem coerceSoftM_sim (b : Bell) (rin : Option Noun) (hc : CallRel B b rin) (np : NeedOrd) (ned : Need) (o : Nat) :
+    CMSim (Map := Map) B (coerceSoftM b rin np ned o) (coerceSoftM b Option.none np ned o) := by
+  unfold coerceSoftM
+  refine CMSim.bind' (coerceSoftW_sim np ned []) fun ⟨nd, req⟩ => CMSim.bindGet fun g g' hg => ?_
+  simp only [hg.drop]
+  split
+  · exact CMSim.pure' _
+  · refine CMSim.bindPost (softConsM_sim [] nd 1 b.less) (softConsM_post [] nd 1 b.less) fun ⟨kon, rub⟩ hk => ?_
+    have hb := BlobRel.body (B := B) kon (hc.1 (some rub) []) hk
+    simp only [List.append_nil] at hb
+    exact CMSim.bind' (emit_rel hb) fun fail =>
+      CMSim.bind' (List.foldlM_sim (fun nxt x => monoTryCall_sim x.2 nxt x.1 fail) req o) fun _ => CMSim.pure' _
+
 /-! ### `+soft-free` reads the erasure of the blocks -/
 
 theorem poleRegs_erase (p : Pole) : Opt.poleRegs (eraseP p) = Opt.poleRegs p := by cases p <;> rfl
@@ -724,12 +756,39 @@ theorem softDone_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = 
     · exact h1.elim
     · exact h1.2
 
+/-- **The end of `finish` through rings and with none** (track V3), at every `pes`: at `none`
+`+to-straight` of related blocks; at a pessimized need `+coerce-soft`, whose jump to the bell's own
+subject version has the bell's ring of `env` (`coerceSoftM_sim` by `callRel_rings`). -/
+theorem finPes_rings (hK : KeysCongr Map) (env : CallEnv) (pes : Option (Bell × NeedOrd)) (ned : Need) (o : Nat)
+    {g g' : Gen Map} (hg : GenRel (BRing env.rings fun _ => Option.none) g g') :
+    RingsRel env.rings (fun _ => Option.none) (finPes env.ring pes ned o g) (finPes env.noRing.ring pes ned o g') := by
+  rcases pes with _ | ⟨b, np⟩
+  · simp only [finPes_none]
+    rw [hg.cond]
+    exact ringStraight hK _ _ _ _ _ hg.blocks
+  · have h := coerceSoftM_sim b (env.ring b) (callRel_rings env b) np ned o g g' hg
+    show RingsRel _ _ ((coerceSoftM b (env.ring b) np ned o g).bind fun x => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2)
+      ((coerceSoftM b Option.none np ned o g').bind fun x => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2)
+    generalize coerceSoftM b (env.ring b) np ned o g = r1 at h ⊢
+    generalize coerceSoftM b Option.none np ned o g' = r0 at h ⊢
+    rcases r1 with _ | ⟨⟨nd, first⟩, g1⟩ <;> rcases r0 with _ | ⟨⟨nd0, first0⟩, g1'⟩
+    · exact ringsRel_none _ _
+    · exact h.elim
+    · exact h.elim
+    obtain ⟨he, hg1⟩ := h
+    cases he
+    simp only [Option.bind_some]
+    rw [hg1.cond]
+    exact ringStraight hK _ _ _ _ _ hg1.blocks
+
 /-- **The final pass of the soft model through rings and with none**: the soft `RingEraseF`, the
-ring compile has the rings of `env` in every block, the other none. -/
+ring compile has the rings of `env` in every block, the other none; at every end `pes` (track
+V3: the pessimized finish `+coerce-soft` too, `finPes_rings`). -/
 theorem ringsS (hK : KeysCongr Map) {tapS : Map SoftCall → List (Nat × SoftCall)} (hTap : TapMap tapS) (env : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
-    RingsRel env.rings (fun _ => Option.none) (finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake)
-      (finishLFCS2 (S := S) env.noRing snd tapS nm ord less bake) := by
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
+    (pes : Option (Bell × NeedOrd)) :
+    RingsRel env.rings (fun _ => Option.none) (finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes)
+      (finishLFCS2 (S := S) env.noRing snd tapS nm ord less bake pes) := by
   have hE : ∀ b b', BRing env.rings (fun _ => Option.none) b b' → eraseB b = eraseB b' := fun _ _ h => h.1
   have hc := callRel_rings env
   have h0 : GenSfRel (Map := Map) (BRing env.rings fun _ => Option.none) env.ring (GenSf.ofGen gen0) (GenSf.ofGen gen0) :=
@@ -786,12 +845,20 @@ theorem ringsS (hK : KeysCongr Map) {tapS : Map SoftCall → List (Nat × SoftCa
   · exact h5.elim
   · exact h5.elim
   obtain ⟨-, hg5⟩ := h5
-  simp only [Option.bind_some, finPes_none]
-  rw [hg5.cond]
-  exact ringStraight hK _ _ _ _ _ hg5.blocks
+  simp only [Option.bind_some]
+  exact finPes_rings hK env pes _ _ hg5
 
 end Keys
 
 end Comp
 end SkaModel
 end Formalization
+
+open Formalization SkaModel Comp in
+#check @Comp.coerceSoftW_sim
+open Formalization SkaModel Comp in
+#check @Comp.coerceSoftM_sim
+open Formalization SkaModel Comp in
+#check @Comp.finPes_rings
+open Formalization SkaModel Comp in
+#check @Comp.ringsS

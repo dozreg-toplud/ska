@@ -898,7 +898,9 @@ and the ring leaves (track R2's `ringLeaves`).  What stays a leaf:
 * `inFrag`, `optPill`, `softContract`, `softPess`: the model's forms at `DOf T` are in the
   classes and are optimized by the pill; the contracts of the soft forms.
 * `softStable`, `softJets` (both at pessimized forms only: `softR_poke_moves`,
-  `softR_jets_moves` where nothing pessimizes): the soft forms move across the pokes.
+  `softR_jets_moves` where nothing pessimizes): the soft forms move across the pokes.  Since track
+  V3 (2026-12-06) `full17_inst` no longer reads them: the two moves hold at the pessimized forms
+  too, and `finTabOK_of_left` (`Glue/Linked17.lean`) builds them from the moves.
 * `frame`: the final data `T` at an old bell is kept by `+ska-poke` (`FrameTab`; `StableDR` by
   `stableDR_of_frame`).
 
@@ -1062,19 +1064,18 @@ theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB 
       · simp [e] at hx
       · cases hx
 
-/-- **The soft code of a form that is not pessimized moves to any state at which the ring-erased
-soft model is the same** (and `refR` does not answer, nothing pessimizes): the soft model erases
-its rings to the soft model at `noRingD D` with uniform rings on both sides (track R2's
-`softR_rings`, `softR_uniform`), and H's `OptRing` carries `RingSameN` to `SameO`.  The one
-argument of the two moves below. -/
+/-- **The soft code of a form moves to any state at which the ring-erased soft model is the same
+and the form is the soft model's** (`SoftAt`: `refR` does not answer, or the final pass
+pessimizes): the soft model erases its rings to the soft model at `noRingD D` with uniform rings
+on both sides (track R2's `softR_rings`, `softR_uniform`, at every finish since track V3), and H's
+`OptRing` carries `RingSameN` to `SameO`.  The one argument of the two moves below. -/
 theorem softR_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
     {L L' : LongB FinMap} {j h j' h' : Noun} {b : Bell} {x : Straight (TreapMap mugF)}
-    (hp : D.pes L j h b = none) (hp' : D.pes L' j' h' b = none)
     (e0 : softR (noRingD D) L j h b false = softR (noRingD D) L' j' h' b false)
-    (hr' : refR D L' j' h' b false = none) (hs : softR D L j h b false = some x) :
+    (hr' : SoftAt D L' j' h' b) (hs : softR D L j h b false = some x) :
     ∃ x', refS D L' j' h' b false = some x' ∧ SameO Ar x x' := by
-  have r1 := softR_rings D L j h b false hp
-  have r2 := softR_rings D L' j' h' b false hp'
+  have r1 := softR_rings D L j h b false
+  have r2 := softR_rings D L' j' h' b false
   obtain ⟨s0, hs0, hsame⟩ := ringRel_some r1.1 hs
   rw [e0] at hs0
   cases e1 : softR D L' j' h' b false with
@@ -1086,51 +1087,59 @@ theorem softR_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     obtain ⟨s1, hs1, hsame'⟩ := ringRel_some r2.1 e1
     rw [hs0] at hs1
     cases hs1
-    refine ⟨x', ?_, hO _ _ (softR_uniform D L j h b false hp x hs) (softR_uniform D L' j' h' b false hp' x' e1)
+    refine ⟨x', ?_, hO _ _ (softR_uniform D L j h b false x hs) (softR_uniform D L' j' h' b false x' e1)
       (ringSameN_trans hsame (ringSameN_symm hsame'))⟩
-    unfold refS
-    rw [if_neg (fun hc => hc.2 hp'), hr']
-    exact e1
+    rcases hr' with hr' | hp'
+    · cases ep : D.pes L' j' h' b with
+      | none =>
+        unfold refS
+        rw [if_neg (fun hc => hc.2 ep), hr']
+        exact e1
+      | some np => exact (refS_pes (by rw [ep]; exact Option.some_ne_none np)).trans e1
+    · exact (refS_pes hp').trans e1
 
-/-- **At `jets-hot = ~` the soft code of a form that is not pessimized moves to any jets noun, a
-THEOREM** (G6; the leaf `SoftLeaves.jets` there): `softR_moves`, where the soft model at
-`noRingD D` does not depend on the jets noun (`RingBlindD`) and `refR` stays `none` at the other
-jets noun (`refR_jets_moves` backwards). -/
+/-- **At `jets-hot = ~` the soft code of a form of the soft model moves to any jets noun, a
+THEOREM** (G6; the leaf `SoftLeaves.jets` there; at a pessimized form too since track V3):
+`softR_moves`, where the soft model at `noRingD D` does not depend on the jets noun
+(`RingBlindD`), and the form stays the soft model's at the other jets noun (`refR` stays `none`,
+`refR_jets_moves` backwards; `D.pes` is a piece). -/
 theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D)
     (hO : OptRing Ar) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun) {b : Bell} {x : Straight (TreapMap mugF)}
-    (hp : D.pes L j (A 0) b = none) (h0 : refR D L j (A 0) b false = none)
-    (hs : softR D L j (A 0) b false = some x) :
+    (hsa : SoftAt D L j (A 0) b) (hs : softR D L j (A 0) b false = some x) :
     ∃ x', refS D L j' (A 0) b false = some x' ∧ SameO Ar x x' := by
   obtain ⟨nb, hnb⟩ := softR_realOf hs
   have hP := hB L j j' b nb hK hnb
-  refine softR_moves hO hp (hP.pes ▸ hp) ?_ ?_ hs
+  refine softR_moves hO ?_ ?_ hs
   · simp only [softR, Bool.false_eq_true, if_false, noRingD, hP.env false, hP.inl, hP.ord, hP.bake, hP.pes]
-  · cases e : refR D L j' (A 0) b false with
-    | none => rfl
-    | some y =>
-      obtain ⟨y', -, e', -⟩ := refR_some_of_ref0 hK.1 hK.1 (ref0_jets hB hK j' j b false y e) e
-      rw [h0] at e'
-      cases e'
+  · rcases hsa with h0 | hp
+    · left
+      cases e : refR D L j' (A 0) b false with
+      | none => rfl
+      | some y =>
+        obtain ⟨y', -, e', -⟩ := refR_some_of_ref0 hK.1 hK.1 (ref0_jets hB hK j' j b false y e) e
+        rw [h0] at e'
+        cases e'
+    · exact Or.inr (hP.pes ▸ hp)
 
-/-- **The soft code of a form that is not pessimized is kept by `+ska-poke`, a THEOREM** (G7,
-2026-12-01; the leaf `SoftLeaves.stable` there): `softR_moves`, where the soft model at
-`noRingD D` is the same after the poke (the table's entry by `anaArmP_realOf_old`, the pieces of
-`D` by `StableDR`, `+sound` on the nomm of `+inlined` by Q's `SndFrame.nary`) and `refR` stays
-`none` (`refR_sameO_of_ref0` backwards, as `stable16_of` forwards). -/
+/-- **The soft code of a form of the soft model is kept by `+ska-poke`, a THEOREM** (G7,
+2026-12-01; the leaf `SoftLeaves.stable` there; at a pessimized form too since track V3):
+`softR_moves`, where the soft model at `noRingD D` is the same after the poke (the table's entry
+by `anaArmP_realOf_old`, the pieces of `D` by `StableDR`, `+sound` on the nomm of `+inlined` by
+Q's `SndFrame.nary`, at every finish) and the form stays the soft model's (`refR` stays `none`,
+`refR_sameO_of_ref0` backwards, as `stable16_of` forwards; `D.pes` is a piece). -/
 theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar D.inl) (hO : OptRing Ar)
     {st : PSt} {s f : Noun} {r : Bell × LongB FinMap × Noun × Noun} {b : Bell} {x : Straight (TreapMap mugF)}
     (hi : I14 st) (hk : Ar.skaPoke s f st.long st.jets st.hot = some r)
-    (hp : D.pes st.long st.jets st.hot b = none) (h0 : refR D st.long st.jets st.hot b false = none)
-    (hs : softR D st.long st.jets st.hot b false = some x) :
+    (hsa : SoftAt D st.long st.jets st.hot b) (hs : softR D st.long st.jets st.hot b false = some x) :
     ∃ x', refS D r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO Ar x x' := by
   obtain ⟨nb, hnb⟩ := softR_realOf hs
   have hk' := hk
   rw [hR.skaPoke] at hk'
   have hr : realOf r.2.1.code b = realOf st.long.code b := by rw [anaArmP_realOf_old hk' hnb, hnb]
   have hP := hD st s f r b nb hi hk hnb
-  refine softR_moves hO hp (hP.pes ▸ hp) ?_ ?_ hs
+  refine softR_moves hO ?_ ?_ hs
   · simp only [softR, Bool.false_eq_true, if_false, noRingD, hr, ← hP.env false, ← hP.inl, ← hP.ord, ← hP.bake,
       ← hP.pes]
     obtain ⟨less, fol⟩ := b
@@ -1143,14 +1152,17 @@ theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
         simp only [Option.bind_some]
         exact (hS.nary st s f r _ nb nm _ _ cape _ _ hi hk hnb hin).symm
     | _ => show (none : Option (Straight (TreapMap mugF))) = none; rfl
-  · cases e : refR D r.2.1 r.2.2.1 st.hot b false with
-    | none => rfl
-    | some y =>
-      have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr hP
-        (fun nm env e hh => hS.mono st s f r b nm env hi hk e hh) false
-      obtain ⟨y', -, e', -⟩ := refR_some_of_ref0 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hk).1 hi.2.1 he.symm e
-      rw [h0] at e'
-      cases e'
+  · rcases hsa with h0 | hp
+    · left
+      cases e : refR D r.2.1 r.2.2.1 st.hot b false with
+      | none => rfl
+      | some y =>
+        have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr hP
+          (fun nm env e hh => hS.mono st s f r b nm env hi hk e hh) false
+        obtain ⟨y', -, e', -⟩ := refR_some_of_ref0 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hk).1 hi.2.1 he.symm e
+        rw [h0] at e'
+        cases e'
+    · exact Or.inr (hP.pes ▸ hp)
 
 /-! ## The top theorem at the concrete arms and data -/
 
@@ -1167,7 +1179,8 @@ G7 (2026-12-01): `root` and `answers` are no longer asked (`rootAnswers17`, `ans
 inside `gap17`); the poke side is asked at `route17` (`SpLeavesReach envP jetP true false
 bakeFuel`, not at some route); `softStable` and `softJets` are asked at pessimized forms only
 (`softR_poke_moves`, `softR_jets_moves` elsewhere); P's flags `hFl` are the theorem
-`flagsLoob_good`. -/
+`flagsLoob_good`.  V3 (2026-12-06): the two moves hold at every `SoftAt` form, so the fields
+`softStable`, `softJets` of `hT` are not read here any more. -/
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hSj : SpJetReach envP jetP) (hD : DireParts ArP)
     (hG : GateRest8All flagsOf OptTotal (UnaryRun ArP))
@@ -1193,20 +1206,8 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
     ⟨fun long jets hot b nm s hI ht => hT.softContract long jets hot b nm s (hXt _ _ _ ht) hI ht,
       fun long jets hot b np nm s hI ht => hT.softPess long jets hot b np nm s (hXt _ _ _ ht) hI ht,
       fun long jets hot b nm s hI ht => hT.softHinted long jets hot b nm s (hXt _ _ _ ht) hI ht,
-      fun st s f r b x hi hk hI hsa hs => by
-        cases hpe : T.pes st.long st.hot b with
-        | some np => exact hT.softStable st s f r b np x (tabReach_of_i14 hi.1) hi hk hI hpe hs
-        | none =>
-          rcases hsa with h0 | h0
-          · exact softR_poke_moves route17 hSD hQ hO hi.1 hk hpe h0 hs
-          · exact absurd hpe h0,
-      fun st rs p r b x hi _ hf hsa hs => by
-        cases hpe : T.pes st.long (A 0) b with
-        | some np => exact hT.softJets st rs p r b np x (tabReach_of_i14 hi.1) hi hf hpe hs
-        | none =>
-          rcases hsa with h0 | h0
-          · exact softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets r.1 hpe h0 hs
-          · exact absurd hpe h0⟩
+      fun st s f r b x hi hk hI hsa hs => softR_poke_moves route17 hSD hQ hO hi.1 hk hsa hs,
+      fun st rs p r b x hi _ hf hsa hs => softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets r.1 hsa hs⟩
     hK ⟨hA, fun st b s q _ hrd => hT.naryReturns st b s q (tabReach_of_rd hrd.1) hrd⟩
 
 /-! ## SATISFIABILITY: the whole record holds at the tables with no key (G5) -/
@@ -1362,3 +1363,9 @@ open Formalization SkaModel Glue in
 #check @Glue.pokeStateS
 open Formalization SkaModel Glue in
 #print axioms Glue.pokeStateS
+open Formalization SkaModel Glue in
+#check @Glue.softR_moves
+open Formalization SkaModel Glue in
+#check @Glue.softR_jets_moves
+open Formalization SkaModel Glue in
+#check @Glue.softR_poke_moves
