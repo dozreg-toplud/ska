@@ -16,7 +16,9 @@ blocks, with no state and no run:
 * `ChaseOK bs`: no `%lti`; every jump's block is there; a jump with arguments meets a block with
   parameters; the chains of passed blocks end (`Acc`).
 * **`chase_isSome`**, `chaseFin_isSome`, `keepBlock_isSome`, `renameBlocks_isSome`,
-  **`toStraightF_isSome`**: under `ChaseOK` of the moved map, `+to-straight` returns.
+  **`toStraightF_isSome`**: under `ChaseOK` of the moved map, `+to-straight` returns.  Track W15:
+  at EVERY need, the map path too (`RTot`: `rer_tot`, `rewriteInputGo_tot`, `rewriteOp_tot`,
+  `rewriteArgs_tot`, `rewriteBlob_tot`, `mapBlocks_isSome`).
 * `LB bl`, **`acc_of_lb`**: a certificate of "the chains end" in the LABELS, with no rank: a
   passed block hops down, or up to a block that does not continue, or up to one that hops below
   the source, or up to one that hops down to one whose hop is below the source or meets a block
@@ -187,15 +189,164 @@ theorem renameBlocks_isSome [HoonMapKeys Map] {bs : Map Blob} (h : ChaseOK bs) (
       simp [eb, ek]
   exact H _ _ (fun k hk => (HoonMapKeys.mem_keys bs k).mp hk) rfl
 
-/-- **`+to-straight` of the whole-subject code returns** when its entry block is there and the map
-with the entry moved to `0` is good. -/
-theorem toStraightF_isSome [HoonMapKeys Map] (cond : Map (Nat × List Nat)) {blocks : Map Blob} {sub o : Nat}
+/-! ## The map path answers
+
+`+rer` answers at every state (it numbers a register it meets the first time), so `+rewrite-input`,
+`+rewrite-par`, `+rewrite-body` and `+rewrite-args` do; `+rewrite-fin` answers where `+chase` does,
+so the fold of the map path answers on a good map, at every need. -/
+
+/-- **A step of the map path that answers at every state.** -/
+def RTot {α : Type} (x : RM Map α) : Prop := ∀ st, ∃ a st', x st = some (a, st')
+
+theorem RTot.pure {α : Type} (a : α) : RTot (Map := Map) (Pure.pure a) := fun st => ⟨a, st, rfl⟩
+
+theorem RTot.bind {α β : Type} {x : RM Map α} {f : α → RM Map β} (hx : RTot x) (hf : ∀ a, RTot (f a)) :
+    RTot (x >>= f) := fun st => by
+  obtain ⟨a, st1, e⟩ := hx st
+  obtain ⟨b, st2, e2⟩ := hf a st1
+  exact ⟨b, st2, by rw [bindR_apply, e]; exact e2⟩
+
+theorem RTot.lift {α : Type} {x : Option α} (h : x.isSome = true) : RTot (Map := Map) (liftR x) := fun st => by
+  obtain ⟨a, rfl⟩ := Option.isSome_iff_exists.mp h
+  exact ⟨a, st, rfl⟩
+
+theorem RTot.mapM {α β : Type} {f : α → RM Map β} (hf : ∀ a, RTot (f a)) : ∀ l : List α, RTot (l.mapM f)
+  | [] => by rw [List.mapM_nil]; exact RTot.pure _
+  | a :: l => by
+    rw [List.mapM_cons]
+    exact (hf a).bind fun _ => (RTot.mapM hf l).bind fun _ => RTot.pure _
+
+/-- **`+rer` answers at every state.** -/
+theorem rer_tot (cond : Map (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (r : Nat) :
+    RTot (rer cond proxies run ren r) := fun st => by
+  unfold rer
+  dsimp only
+  split
+  · exact ⟨_, _, rfl⟩
+  · split <;> exact ⟨_, _, rfl⟩
+
+section MapTot
+variable {rr : Nat → RM Map Nat} (hr : ∀ r, RTot (rr r))
+include hr
+
+theorem rewriteInputGo_tot : ∀ ned : Need, RTot (rewriteInputGo rr ned)
+  | Need.none => RTot.pure _
+  | Need.this r => (hr r).bind fun _ => RTot.pure _
+  | Need.pair p q =>
+    (rewriteInputGo_tot p).bind fun _ => (rewriteInputGo_tot q).bind fun _ => RTot.pure _
+  | Need.both r h t =>
+    (hr r).bind fun _ => (rewriteInputGo_tot h).bind fun _ => (rewriteInputGo_tot t).bind fun _ => RTot.pure _
+
+theorem rewriteOp_tot (p : Pole) : RTot (rewriteOp rr p) := by
+  have hp := fun (v : List Nat) => RTot.mapM hr v
+  cases p <;> simp only [rewriteOp, rewritePar] <;>
+    repeat (first
+      | exact RTot.pure _
+      | refine RTot.bind (hr _) fun _ => ?_
+      | refine RTot.bind (hp _) fun _ => ?_)
+
+theorem rewriteArgs_tot (j : Jmp) : RTot (rewriteArgs rr j) := by
+  unfold rewriteArgs
+  split
+  · exact RTot.pure _
+  · refine RTot.bind (RTot.mapM (fun a => ?_) _) fun _ => RTot.pure _
+    cases a with
+    | none => exact RTot.pure _
+    | some r => exact (hr r).bind fun _ => RTot.pure _
+
+/-- **`+rewrite-blob` answers on a block of a good map.** -/
+theorem rewriteBlob_tot {bs : Map Blob} (h : ChaseOK bs) {o : Nat} {b : Blob} (eb : HoonMap.get bs o = some b) :
+    RTot (rewriteBlob rr bs b) := by
+  have C := fun (br : Bool) (j : Jmp) (hj : j ∈ finTs b.fin) =>
+    Option.isSome_iff_exists.mpr (h.chase eb br hj)
+  have L := h.lti o b eb
+  have J : ∀ (br : Bool) (j : Jmp), j ∈ finTs b.fin →
+      RTot (liftR (Map := Map) (chase bs br j) >>= fun j => rewriteArgs rr j) := fun br j hj =>
+    (RTot.lift (C br j hj)).bind fun _ => rewriteArgs_tot hr _
+  refine (RTot.mapM hr _).bind fun _ => (RTot.mapM (rewriteOp_tot hr) _).bind fun _ => ?_
+  refine RTot.bind ?_ fun _ => RTot.pure _
+  simp only [rewriteFin, rewriteJump, rewriteHop]
+  cases hf : b.fin with
+  | clq s z o' =>
+    rw [hf] at J
+    exact (hr s).bind fun _ => (J true z (by simp [finTs, finJumps])).bind fun _ =>
+      (J true o' (by simp [finTs, finJumps])).bind fun _ => RTot.pure _
+  | eqq l r z o' =>
+    rw [hf] at J
+    exact (hr l).bind fun _ => (hr r).bind fun _ => (J true z (by simp [finTs, finJumps])).bind fun _ =>
+      (J true o' (by simp [finTs, finJumps])).bind fun _ => RTot.pure _
+  | brn s z o' =>
+    rw [hf] at J
+    exact (hr s).bind fun _ => (J true z (by simp [finTs, finJumps])).bind fun _ =>
+      (J true o' (by simp [finTs, finJumps])).bind fun _ => RTot.pure _
+  | brz s z o' =>
+    rw [hf] at J
+    exact (hr s).bind fun _ => (J true z (by simp [finTs, finJumps])).bind fun _ =>
+      (J true o' (by simp [finTs, finJumps])).bind fun _ => RTot.pure _
+  | hop t =>
+    rw [hf] at J
+    exact (J false t (by simp [finTs, finJumps])).bind fun _ => RTot.pure _
+  | jmp a v => exact (RTot.mapM hr v).bind fun _ => RTot.pure _
+  | jmf a v n => exact (RTot.mapM hr v).bind fun _ => RTot.pure _
+  | jsp a s => exact (hr s).bind fun _ => RTot.pure _
+  | jsf a s n => exact (hr s).bind fun _ => RTot.pure _
+  | don s => exact (hr s).bind fun _ => RTot.pure _
+  | bom x =>
+    cases x with
+    | none => exact RTot.pure _
+    | some x =>
+      rw [hf] at C
+      exact (RTot.lift (C true ⟨[], x⟩ (by simp [finTs]))).bind fun _ => RTot.pure _
+  | lti n s z o' => exact absurd hf (L n s z o')
+
+/-- **The fold of the map path answers** on a good map, from every state. -/
+theorem mapBlocks_isSome [HoonMapKeys Map] {bs : Map Blob} (h : ChaseOK bs) (st0 : Nat × Map Nat) :
+    (mapBlocks rr bs st0).isSome = true := by
+  unfold mapBlocks
+  rw [Option.isSome_map]
+  have H : ∀ (ks : List Nat) (acc : Option (Map Blob × (Nat × Map Nat))),
+      (∀ k ∈ ks, (HoonMap.get bs k).isSome = true) → acc.isSome = true →
+      (ks.foldl (fun acc k => acc.bind fun (new, st) =>
+        (HoonMap.get bs k).bind fun b =>
+          if k ≠ 0 ∧ bypassable true b then some (new, st) else
+          (rewriteBlob rr bs b st).map fun (b1, st1) => (HoonMap.put new k b1, st1)) acc).isSome = true := by
+    intro ks
+    induction ks with
+    | nil => intro acc _ ha; exact ha
+    | cons k ks ih =>
+      intro acc hk ha
+      rw [List.foldl_cons]
+      refine ih _ (fun k' hk' => hk k' (List.mem_cons_of_mem _ hk')) ?_
+      obtain ⟨⟨new, st⟩, rfl⟩ := Option.isSome_iff_exists.mp ha
+      obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp (hk k List.mem_cons_self)
+      obtain ⟨b1, st1, e1⟩ := rewriteBlob_tot hr h eb st
+      simp only [Option.bind_some, eb]
+      split
+      · rfl
+      · rw [e1]; rfl
+  exact H _ _ (fun k hk => (HoonMapKeys.mem_keys bs k).mp hk) rfl
+
+end MapTot
+
+/-- **`+to-straight` returns, at every need**, when its entry block is there and the map with the
+entry moved to `0` is good: the renaming path (`renameBlocks_isSome`) or the map path
+(`mapBlocks_isSome`; `+rer` and `+rewrite-input` answer at every state).  Track W15: generalized in
+place from the need `[%this sub]` to every need. -/
+theorem toStraightF_isSome [HoonMapKeys Map] (cond : Map (Nat × List Nat)) {blocks : Map Blob} {ned : Need} {o : Nat}
     {start : Blob} (hs : HoonMap.get blocks o = some start)
     (h : ChaseOK (HoonMap.put (HoonMap.del blocks o) 0 start)) :
-    (toStraightF cond blocks (Need.this sub) o).isSome = true := by
-  rw [toStraightF_run cond blocks o (by simp [flattenNeed, isRun]), hs]
-  simp only [Option.bind_some, Option.isSome_map]
-  exact renameBlocks_isSome h _
+    (toStraightF cond blocks ned o).isSome = true := by
+  unfold toStraightF
+  simp only [hs, Option.bind_some]
+  have hr := rer_tot (Map := Map) cond (hasProxies cond)
+    (isRun (flattenNeed ned) ((flattenNeed ned).headD 0) 0)
+    (renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length)
+  obtain ⟨input, st, e⟩ := rewriteInputGo_tot hr ned (0, HoonMap.empty)
+  rw [rewriteInput, if_pos rfl, e]
+  simp only [Option.bind_some]
+  split
+  · rw [Option.isSome_map]; exact renameBlocks_isSome h _
+  · rw [Option.isSome_map]; exact mapBlocks_isSome hr h st
 
 /-! ## The chains end: a certificate in the labels -/
 
