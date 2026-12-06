@@ -15,7 +15,10 @@ the older blocks keeping their soft test (`RUp`, track M6), and `SInv` holds of 
 
 **`sim_run`**: `SimAt nxt (runLCS2 env snd sup n) (runShape (shapeEnvOf x env) sup n)` for every
 nomm `n` of the fragment `simFrag nxt`: cons, `%0`, `%1`, `%2` with no known callee, THE DIRECT `%2`
-WITH KEY `~`, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, `%6` where its goal is `%done` or `%pick`, and
+WITH KEY `~`, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, `%6` under every goal (under `%done` and `%pick`
+`six_branch`; under `[%next laz]`, track M8, `six_next`: `sixNextLCS` against `sixShape` by
+induction on the fuel, a leap, a kerf, the fork path `six_fork` with `+fork` against `+laze-branch`,
+`forkL_rel`, the simple path `six_simple`; the two share the tail `six_tail`), and
 (track M6) the hints `+run` drops: a static `%11` whose tag is not `+hint-static` (the body under
 the hint's goal on both sides), a dynamic `%11` whose tag is not `+hint-dynamic` (`%fast`: the body
 under the hint's goal, then, unless `+safe-nomm` of the clue, `+past` by the clue and the clue under
@@ -717,9 +720,93 @@ theorem lazyShutS_rel {ρ : Nat → Nat → Prop} {o : Nat} {laz laz' : Lazy CSe
     simp only [↓reduceIte]
     exact lzRel_this r
 
+/-- A simulation under every goal is one under `%done` and `%pick`. -/
+theorem SimAt.pick {nxt : Bool} {R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {R' : GoalS CSet → SM CSet (Laze CSet)} (h : SimAt nxt R R') : SimAt false R R' :=
+  fun gL gS region s s' st st' ρ nex l hgo => h gL gS region s s' st st' ρ nex l (fun _ => hgo rfl)
+
+/-- **The tail of `%6` where the test runs under `%pick`** (track M8, from `+past-fork` on; the end
+of `six_branch` and of the simple path under `%next`): `+past-fork`, the test under `%pick`,
+`+lazy-shut` of a big need, `+copy`. -/
+theorem six_tail {env : CallEnv} {x : SccLoop.ShapeX}
+    {rp : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)} {rp' : GoalS CSet → SM CSet (Laze CSet)}
+    (hp : SimAt false rp rp') (hup : ∀ g, SoUp (rp' g)) (p : Nomm) {region : List Nat} {ρ : Nat → Nat → Prop}
+    {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {yes nuh : Nat} {lazy0 : Lazy CSet} {lz0 : Laze CSet}
+    {nex : NextL CSet} {l : Laze CSet} (hi : SInv ρ s st) (h0 : LzRel ρ lazy0 lz0)
+    (hr : (do
+      let lazy ← liftS (liftO (Lazy.pastFork env.cod lazy0 p))
+      let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+      withSoft fun sf => if !(Lazy.lazyBig (Lazy.softLess sf lazy)) then liftS (copyL nexCond lazy) else do
+        let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
+        let lazy ← lazyShutS o lazy
+        liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)) s = some (nex, s'))
+    (hs : (do
+      let lazy ← shLiftS (lazePastFork (SccLoop.shapeEnvOf x env) lz0 p)
+      let st ← get
+      let lazy := if lazeBig (sofsHas st.sofs) lazy then thisL else lazy
+      let lc ← rp' GoalS.pick
+      shLiftS (lazeCopy lc lazy)) st = some (l, st')) :
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+  -- `+past-fork`
+  obtain ⟨lazy, s7, e7, hr1⟩ := st_bind hr
+  clear hr
+  obtain ⟨g7, e7', rfl⟩ := liftS_some e7
+  clear e7
+  obtain ⟨a1, ea1, eg7⟩ : ∃ a1, Lazy.pastFork env.cod lazy0 p = some a1 ∧ (a1, s.g) = (lazy, g7) := by
+    unfold liftO at e7'
+    obtain ⟨a1, h1, h2⟩ := Option.map_eq_some_iff.1 e7'
+    exact ⟨a1, h1, h2⟩
+  cases eg7
+  obtain ⟨nexCond, s8, e8, hr2⟩ := st_bind hr1
+  clear hr1
+  obtain ⟨lz2, st4, f4, hs1⟩ := st_bind hs
+  clear hs
+  obtain ⟨f4', rfl⟩ := shLift_some f4
+  clear f4
+  obtain ⟨b1, eb1, rpf⟩ := pastFork_rel (env := SccLoop.shapeEnvOf x env) rfl h0 ea1
+  rw [eb1] at f4'
+  cases f4'
+  obtain ⟨stg, st5, f5, hs2⟩ := st_bind hs1
+  clear hs1
+  cases f5
+  obtain ⟨lc, st6, f6, hs3⟩ := st_bind hs2
+  clear hs2
+  -- the test
+  have U7 : StUp s ⟨s.g, s.soft⟩ := StUp.gen (Nat.le_refl _)
+  obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) GoalS.pick _ _ _ _ _ _ _ _ (goOK_pick _ _ _)
+    trivial (hi.up U7) e8 f6
+  have rl := LzRel.mono le4.le _ _ rpf
+  have R8 : RUp ρ ρ4 s s8 := (RUp.of_up U7).trans le4
+  -- the soft identifiers of the need are those of the state BEFORE the test: `+run-shape` tests
+  -- `+laze-big` before it runs the test of the `%6`, `+run` tests `+lazy-big` after
+  have hup6 := (hup GoalS.pick).le _ _ _ f6
+  have hss : ∀ o i, ρ o i → s8.isSoft o = sofsHas st4.sofs i :=
+    fun o i h => (i4.sf.eq o i (le4.le o i h)).trans (hup6.2 i (hi.inv.bnd o i h).2)
+  have hb : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy) = lazeBig (sofsHas st4.sofs) lz2 := lazyBig_rel hss rpf
+  simp only [withSoft] at hr2
+  refine ⟨ρ4, ?_⟩
+  cases hbig : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy)
+  · rw [hbig] at hr2
+    simp only [Bool.not_false, ↓reduceIte] at hr2
+    have hs7 : (shLiftS (lazeCopy lc lz2) : SM CSet (Laze CSet)) st6 = some (l, st') := by
+      have h0 : lazeBig (sofsHas st4.sofs) lz2 = false := by rw [← hb, hbig]
+      simpa only [h0, Bool.false_eq_true, ↓reduceIte] using hs3
+    obtain ⟨u, i, r⟩ := copyS_rel i4 r4 rl hr2 hs7
+    exact ⟨R8.trans (RUp.of_up u), i, r⟩
+  · rw [hbig] at hr2
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr2
+    obtain ⟨o, s9, e9, hr9⟩ := st_bind hr2
+    obtain ⟨lazy', s10, e10, hr10⟩ := st_bind hr9
+    have u9 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e9
+    obtain ⟨u10, rl'⟩ := lazyShutS_rel (fun o i h => by rw [u9.sf]; exact hss o i h) rpf e10
+    obtain ⟨u, i, r⟩ := copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 (LzRel.mono le4.le _ _ rl')
+      hr10 hs3
+    exact ⟨R8.trans (RUp.of_up ((u9.trans u10).trans u)), i, r⟩
+
 /-- **`%6` where the branches run under the goal itself** (`%done`, `%pick`: lines 4153 to 4183
 against `sixBranch`): the two branches, two new blocks against the two identifiers of
-`+laze-sect`, `+past-fork`, the test under `%pick`, `+lazy-shut` of a big need, `+copy`. -/
+`+laze-sect`, then the tail (`six_tail`: `+past-fork`, the test under `%pick`, `+lazy-shut` of a big
+need, `+copy`). -/
 theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
     {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
     {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt false rp rp') (hup : ∀ g, SoUp (rp' g)) {nxt : Bool}
@@ -755,17 +842,11 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   · cases hr6
   split at hr6
   · cases hr6
-  obtain ⟨lazy, s7, e7, hr7⟩ := st_bind hr6
-  obtain ⟨nexCond, s8, e8, hr8⟩ := st_bind hr7
-  clear hr6 hr7
   unfold sixBranch at hs
   obtain ⟨l1, st1, f1, hs1⟩ := st_bind hs
   obtain ⟨l0, st2, f2, hs2⟩ := st_bind hs1
   obtain ⟨lz, st3, f3, hs3⟩ := st_bind hs2
-  obtain ⟨lz2, st4, f4, hs4⟩ := st_bind hs3
-  obtain ⟨stg, st5, f5, hs5⟩ := st_bind hs4
-  obtain ⟨lc, st6, f6, hs6⟩ := st_bind hs5
-  clear hs hs1 hs2 hs3 hs4 hs5
+  clear hs hs1 hs2
   -- the branches
   obtain ⟨ρ1, le1, i1, r1⟩ := hrr gL gS _ _ _ _ _ _ _ _ hgo hg hi e1 f1
   obtain ⟨ρ2, le2, i2, r2⟩ := hq gL gS _ _ _ _ _ _ _ _ hgo (hg.mono le1.le) i1 e2 f2
@@ -808,53 +889,15 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
     simp only [FkRel]
     exact ⟨_, _, _, _, _, rfl, ext1_le _ _ _ _ _ (ext1_new _ _ _), ext1_new _ _ _, LzRel.mono le3 _ _ r2,
       LzRel.mono (fun o i h => le3 _ _ (le2.le _ _ h)) _ _ r1, rfl⟩
-  -- `+past-fork`
-  obtain ⟨g7, e7', rfl⟩ := liftS_some e7
-  obtain ⟨a1, ea1, eg7⟩ : ∃ a1, Lazy.pastFork env.cod
-      (Lazy.mk Sure.bunt [((s2.g.bo, nex0.laz), (g3.bo, nex1.laz))] []) p = some a1 ∧ (a1, g6) = (lazy, g7) := by
-    unfold liftO at e7'
-    obtain ⟨a1, h1, h2⟩ := Option.map_eq_some_iff.1 e7'
-    exact ⟨a1, h1, h2⟩
-  cases eg7
-  obtain ⟨f4', rfl⟩ := shLift_some f4
-  obtain ⟨b1, eb1, rpf⟩ := pastFork_rel (env := SccLoop.shapeEnvOf x env) rfl rsect ea1
-  rw [eb1] at f4'
-  cases f4'
-  cases f5
-  -- the test
-  obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 g3.bo)) GoalS.pick _ _ _ _ _ _ _ _ (goOK_pick _ _ _) trivial i3 e8 f6
-  have rl := LzRel.mono le4.le _ _ rpf
-  have R8 : RUp ρ ρ4 s s8 := by
+  have R6 : RUp ρ (ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1)) s ⟨g6, s2.soft⟩ := by
     have b12 := (le1.trans le2).bo
-    refine ((((le1.trans le2).trans (RUp.of_up (StUp.gen (g' := g6) ?_))).add ?_).add ?_).trans le4
+    refine (((le1.trans le2).trans (RUp.of_up (StUp.gen (g' := g6) ?_))).add ?_).add ?_
     · rw [bo6, bo5, bo4, bo3]; omega
     · exact b12
     · rw [bo3]; omega
-  -- the soft identifiers of the need are those of the state BEFORE the test: `+run-shape` tests
-  -- `+laze-big` before it runs the test of the `%6`, `+run` tests `+lazy-big` after
-  have hup6 := (hup GoalS.pick).le _ _ _ f6
-  have hss : ∀ o i, ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1) o i → s8.isSoft o = sofsHas st2.sofs i :=
-    fun o i h => (i4.sf.eq o i (le4.le o i h)).trans (hup6.2 i (i3.inv.bnd o i h).2)
-  have hb : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy) = lazeBig (sofsHas st2.sofs) lz2 := lazyBig_rel hss rpf
-  simp only [withSoft] at hr8
-  refine ⟨ρ4, ?_⟩
-  cases hbig : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy)
-  · rw [hbig] at hr8
-    simp only [Bool.not_false, ↓reduceIte] at hr8
-    have hs7 : (shLiftS (lazeCopy lc lz2) : SM CSet (Laze CSet)) st6 = some (l, st') := by
-      have h0 : lazeBig (sofsHas st2.sofs) lz2 = false := by rw [← hb, hbig]
-      simpa only [h0, Bool.false_eq_true, ↓reduceIte] using hs6
-    obtain ⟨u, i, r⟩ := copyS_rel i4 r4 rl hr8 hs7
-    exact ⟨R8.trans (RUp.of_up u), i, r⟩
-  · rw [hbig] at hr8
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr8
-    obtain ⟨o, s9, e9, hr9⟩ := st_bind hr8
-    obtain ⟨lazy', s10, e10, hr10⟩ := st_bind hr9
-    have u9 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e9
-    obtain ⟨u10, rl'⟩ := lazyShutS_rel (so := sofsHas st2.sofs) (fun o i h => by rw [u9.sf]; exact hss o i h) rpf e10
-    obtain ⟨u, i, r⟩ := copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 (LzRel.mono le4.le _ _ rl')
-      hr10 hs6
-    exact ⟨R8.trans (RUp.of_up ((u9.trans u10).trans u)), i, r⟩
+  -- the tail, from `+past-fork` on
+  obtain ⟨ρ4, le4, i4, r4⟩ := six_tail (env := env) (x := x) hp hup p i3 rsect hr6 hs3
+  exact ⟨ρ4, R6.trans le4, i4, r4⟩
 
 /-! ## `%6` under `%next`: the arm pairs (track M7) -/
 
@@ -1439,12 +1482,491 @@ theorem unsS_rel {x : SccLoop.ShapeX} {env : CallEnv} {snd : Nomm → NeedOrd �
         subst h
         rfl
 
-/-- **The nomms the simulation is proved for.**  `nxt` says whether the goal may be `[%next laz]`:
-a `%6` is in the fragment only where its goal is `%done` or `%pick` (`nxt = false`: at the top of
-a member, in a branch of such a `%6`, in its test, or as the second part of a `%7` there, or as
-the body of a dropped hint there).  A `%11` is in it where `+run` drops the hint (track M6): its
-body keeps the hint's goal.  A `%mean` is in it (track M7): its body and its trap run under
-`%next`. -/
+/-! ## `%6` under `%next` (track M8) -/
+
+/-! ## `+fork` against `+laze-branch` (track M8) -/
+
+theorem copyTag_bo {frm : Nat} {tos : List Nat} {g g' : Gen (TreapMap mugF)} {u : Unit}
+    (h : copyTag frm tos g = some (u, g')) : g'.bo = g.bo := by
+  unfold copyTag at h
+  split at h
+  · cases h; rfl
+  · obtain ⟨r, -, e⟩ := Option.map_eq_some_iff.1 h
+    cases e; rfl
+
+theorem insertHop_bo {a o1 o2 : Nat} {g g' : Gen (TreapMap mugF)} {u : Unit}
+    (h : insertHop a o1 o2 g = some (u, g')) : g'.bo = g.bo := by
+  unfold insertHop at h
+  split at h
+  · cases h; rfl
+  · obtain ⟨b, -, h⟩ := Option.bind_eq_some_iff.1 h
+    split at h
+    · split at h
+      · cases h
+      · cases h; rfl
+    · cases h
+
+/-- **A block of `+oo` against an identifier of `+id`**, both new: one more pair. -/
+theorem SInv.oo {ρ : Nat → Nat → Prop} {sft : TreapMap mugF SoftCall} {g g' : Gen (TreapMap mugF)}
+    {st st' : RSt CSet} {o i : Nat} (h : SInv ρ ⟨g, sft⟩ st) (e : (oo : CM (TreapMap mugF) Nat) g = some (o, g'))
+    (f : (idS : SM CSet Nat) st = some (i, st')) :
+    RUp ρ (ext1 ρ o i) ⟨g, sft⟩ ⟨g', sft⟩ ∧ SInv (ext1 ρ o i) ⟨g', sft⟩ st' := by
+  obtain ⟨rfl, b⟩ := oo_bo e
+  simp only [idS, Option.some.injEq, Prod.mk.injEq] at f
+  obtain ⟨rfl, rfl⟩ := f
+  refine ⟨(RUp.of_up (StUp.gen (s := ⟨g, sft⟩) (g' := g') (by show g.bo ≤ g'.bo; omega))).add (Nat.le_refl _), ?_, ?_⟩
+  · show Inv _ g'.bo (st.idg + 1)
+    rw [b]
+    exact h.inv.ext (h.inv.unnamed (Nat.le_refl _)) (Nat.lt_succ_self _) (Nat.le_succ _) (Nat.le_refl _)
+  · show SfRel _ g'.bo (st.idg + 1) _ (sofsHas st.sofs)
+    rw [b]
+    exact h.sf.ext (Nat.le_refl _) (Nat.le_refl _)
+
+/-- What `forkLoop_rel` says of a lazy need and a `laze`. -/
+def ForkLoopOK (rc : Nat) (sft : TreapMap mugF SoftCall) (a : Lazy CSet) (b : Laze CSet) : Prop :=
+  ∀ (o o0 o1 : Nat) (g g' : Gen (TreapMap mugF)) (st st' : RSt CSet) (ρ : Nat → Nat → Prop)
+    (a0 a1 : Lazy CSet) (b0 b1 : Laze CSet), SInv ρ ⟨g, sft⟩ st → LzRel ρ a b →
+    forkLoop rc a o o0 o1 g = some ((a0, a1), g') → lazeBranch b st = some ((b0, b1), st') →
+    ∃ ρ', RUp ρ ρ' ⟨g, sft⟩ ⟨g', sft⟩ ∧ SInv ρ' ⟨g', sft⟩ st' ∧ LzRel ρ' a0 b0 ∧ LzRel ρ' a1 b1
+
+/-- What `forkForks_rel` says of the forks. -/
+def ForkForksOK (rc : Nat) (sft : TreapMap mugF SoftCall) (f : List (Lazy.ForkE CSet))
+    (f' : List ((Nat × Laze CSet) × (Nat × Laze CSet))) : Prop :=
+  ∀ (g g' : Gen (TreapMap mugF)) (st st' : RSt CSet) (ρ : Nat → Nat → Prop) (f0 f1 : List (Lazy.ForkE CSet))
+    (fs : List (((Nat × Laze CSet) × (Nat × Laze CSet)) × ((Nat × Laze CSet) × (Nat × Laze CSet)))),
+    SInv ρ ⟨g, sft⟩ st → FkRel ρ f f' → forkForks rc f g = some ((f0, f1), g') → branchF f' st = some (fs, st') →
+    ∃ ρ', RUp ρ ρ' ⟨g, sft⟩ ⟨g', sft⟩ ∧ SInv ρ' ⟨g', sft⟩ st' ∧ FkRel ρ' f0 (fs.map Prod.fst) ∧
+      FkRel ρ' f1 (fs.map Prod.snd)
+
+/-- What `forkBonds_rel` says of the bonds. -/
+def ForkBondsOK (rc : Nat) (sft : TreapMap mugF SoftCall) (bd : List (Nat × Lazy CSet))
+    (b' : List (Nat × Laze CSet)) : Prop :=
+  ∀ (g g' : Gen (TreapMap mugF)) (st st' : RSt CSet) (ρ : Nat → Nat → Prop) (c0 c1 : List (Nat × Lazy CSet))
+    (bs : List ((Nat × Laze CSet) × (Nat × Laze CSet))),
+    SInv ρ ⟨g, sft⟩ st → BdRel ρ bd b' → forkBonds rc bd g = some ((c0, c1), g') → branchB b' st = some (bs, st') →
+    ∃ ρ', RUp ρ ρ' ⟨g, sft⟩ ⟨g', sft⟩ ∧ SInv ρ' ⟨g', sft⟩ st' ∧ BdRel ρ' c0 (bs.map Prod.fst) ∧
+      BdRel ρ' c1 (bs.map Prod.snd)
+
+/-- The step of `forkLoop_rel`: the sure part by `+fork-sure` (the `laze` keeps its sure part in
+both halves), the forks and the bonds by their lemmas. -/
+theorem forkLoop_step {rc : Nat} {sft : TreapMap mugF SoftCall} {s : Sure CSet} {f : List (Lazy.ForkE CSet)}
+    {bd : List (Nat × Lazy CSet)} (hF : ∀ f', ForkForksOK rc sft f f') (hB : ∀ b', ForkBondsOK rc sft bd b') :
+    ∀ b, ForkLoopOK rc sft (Lazy.mk s f bd) b := by
+  intro b o o0 o1 g g' st st' ρ a0 a1 b0 b1 hi h hr hs
+  cases b with
+  | mk s' f' b' =>
+  obtain ⟨hn, e1, e2, hf, hb⟩ := lzRel_mk.1 h
+  simp only [forkLoop] at hr
+  obtain ⟨⟨s0, s1⟩, g1, e3, hr⟩ := st_bind hr
+  obtain ⟨⟨f0, f1⟩, g2, e4, hr⟩ := st_bind hr
+  obtain ⟨⟨c0, c1⟩, g3, e5, hr⟩ := st_bind hr
+  cases st_pure hr
+  simp only [lazeBranch] at hs
+  obtain ⟨fs, st1, h4, hs⟩ := st_bind hs
+  obtain ⟨bs, st2, h5, hs⟩ := st_bind hs
+  cases st_pure hs
+  obtain ⟨r0, r1, b1'⟩ := forkSure_rel (ρ := ρ) hn e1 e2 e3
+  obtain ⟨n0, o0', l0', -, -⟩ := lzRel_mk.1 r0
+  obtain ⟨n1, o1', l1', -, -⟩ := lzRel_mk.1 r1
+  obtain ⟨ρ1, u1, i1, rf0, rf1⟩ := hF f' g1 g2 st st1 ρ f0 f1 fs (hi.up (StUp.gen b1')) hf e4 h4
+  obtain ⟨ρ2, u2, i2, rb0, rb1⟩ := hB b' g2 _ st1 _ ρ1 c0 c1 bs i1 (BdRel.mono u1.le _ _ hb) e5 h5
+  exact ⟨ρ2, (RUp.of_up (StUp.gen b1')).trans (u1.trans u2), i2,
+    lzRel_mk.2 ⟨n0, o0', l0', FkRel.mono u2.le _ _ rf0, rb0⟩, lzRel_mk.2 ⟨n1, o1', l1', FkRel.mono u2.le _ _ rf1, rb1⟩⟩
+
+/-- The step of `forkForks_rel`: per fork four new blocks against the four identifiers of
+`+laze-branch`. -/
+theorem forkForks_step {rc : Nat} {sft : TreapMap mugF SoftCall} {oy on : Nat} {y n : Lazy CSet}
+    {rest : List (Lazy.ForkE CSet)} (hY : ∀ b, ForkLoopOK rc sft y b) (hN : ∀ b, ForkLoopOK rc sft n b)
+    (hR : ∀ f', ForkForksOK rc sft rest f') : ∀ f', ForkForksOK rc sft (((oy, y), (on, n)) :: rest) f' := by
+  intro f' g g' st st' ρ f0 f1 fs hi hf hr hs
+  simp only [FkRel] at hf
+  obtain ⟨iy, y', jn, n', r', rfl, -, -, hy, hn, hrest⟩ := hf
+  simp only [forkForks] at hr
+  obtain ⟨o0ky, g1, a1, hr⟩ := st_bind hr
+  obtain ⟨o1ky, g2, a2, hr⟩ := st_bind hr
+  obtain ⟨o0kn, g3, a3, hr⟩ := st_bind hr
+  obtain ⟨o1kn, g4, a4, hr⟩ := st_bind hr
+  obtain ⟨oi2y, g5, a5, hr⟩ := st_bind hr
+  obtain ⟨oi2n, g6, a6, hr⟩ := st_bind hr
+  obtain ⟨u7, g7, a7, hr⟩ := st_bind hr
+  obtain ⟨u8, g8, a8, hr⟩ := st_bind hr
+  obtain ⟨⟨ly0, ly1⟩, g9, a9, hr⟩ := st_bind hr
+  obtain ⟨⟨ln0, ln1⟩, g10, a10, hr⟩ := st_bind hr
+  obtain ⟨py, g11, a11, hr⟩ := st_bind hr
+  obtain ⟨pn, g12, a12, hr⟩ := st_bind hr
+  obtain ⟨oi1y, g13, a13, hr⟩ := st_bind hr
+  obtain ⟨oi1n, g14, a14, hr⟩ := st_bind hr
+  obtain ⟨u15, g15, a15, hr⟩ := st_bind hr
+  obtain ⟨u16, g16, a16, hr⟩ := st_bind hr
+  obtain ⟨⟨r0, r1⟩, g17, a17, hr⟩ := st_bind hr
+  cases st_pure hr
+  simp only [branchF] at hs
+  obtain ⟨o0y, st1, b1, hs⟩ := st_bind hs
+  obtain ⟨o1y, st2, b2, hs⟩ := st_bind hs
+  obtain ⟨o0n, st3, b3, hs⟩ := st_bind hs
+  obtain ⟨o1n, st4, b4, hs⟩ := st_bind hs
+  obtain ⟨⟨y0, y1⟩, st5, b5, hs⟩ := st_bind hs
+  obtain ⟨⟨n0, n1⟩, st6, b6, hs⟩ := st_bind hs
+  obtain ⟨rr, st7, b7, hs⟩ := st_bind hs
+  cases st_pure hs
+  obtain ⟨u1, i1⟩ := SInv.oo hi a1 b1
+  obtain ⟨u2, i2⟩ := SInv.oo i1 a2 b2
+  obtain ⟨u3, i3⟩ := SInv.oo i2 a3 b3
+  obtain ⟨u4, i4⟩ := SInv.oo i3 a4 b4
+  have U8 : StUp ⟨g4, sft⟩ ⟨g8, sft⟩ := StUp.gen (by
+    have := boUp_oo.le _ _ _ a5; have := boUp_oo.le _ _ _ a6
+    have := copyTag_bo a7; have := copyTag_bo a8; simp only at *; omega)
+  have U4 := ((u1.trans u2).trans u3).trans u4
+  obtain ⟨ρ5, u5, i5, ry0, ry1⟩ := hY y' oi2y o0ky o1ky g8 g9 st4 st5 _ ly0 ly1 y0 y1 (i4.up U8)
+    (LzRel.mono U4.le _ _ hy) a9 b5
+  have hn5 : LzRel ρ5 n n' := LzRel.mono (fun o i h => u5.le o i (U4.le o i h)) n n' hn
+  obtain ⟨ρ6, u6, i6, rn0, rn1⟩ := hN n' oi2n o0kn o1kn g9 g10 st5 st6 _ ln0 ln1 n0 n1 i5 hn5 a10 b6
+  have U16 : StUp ⟨g10, sft⟩ ⟨g16, sft⟩ := StUp.gen (by
+    have := (boUp_proxy _ _).le _ _ _ a11; have := (boUp_proxy _ _).le _ _ _ a12
+    have := (emit_bo a13).2; have := (emit_bo a14).2
+    have := insertHop_bo a15; have := insertHop_bo a16; simp only at *; omega)
+  obtain ⟨ρ7, u7, i7, rf0, rf1⟩ := hR r' g16 _ st6 _ ρ6 r0 r1 rr (i6.up U16)
+    (FkRel.mono (fun o i h => u6.le _ _ (u5.le _ _ (U4.le _ _ h))) _ _ hrest) a17 b7
+  have L4 : ∀ o i, ext1 (ext1 (ext1 (ext1 ρ o0ky o0y) o1ky o1y) o0kn o0n) o1kn o1n o i → ρ7 o i :=
+    fun o i h => u7.le _ _ (u6.le _ _ (u5.le _ _ h))
+  have L6 : ∀ o i, ρ6 o i → ρ7 o i := u7.le
+  have L5 : ∀ o i, ρ5 o i → ρ7 o i := fun o i h => u7.le _ _ (u6.le _ _ h)
+  refine ⟨ρ7, (((U4.trans (RUp.of_up U8)).trans u5).trans u6).trans ((RUp.of_up U16).trans u7), i7, ?_, ?_⟩
+  · simp only [List.map_cons, FkRel]
+    exact ⟨_, _, _, _, _, rfl, L4 _ _ (Or.inl (Or.inl (Or.inl (Or.inr ⟨rfl, rfl⟩)))),
+      L4 _ _ (Or.inl (Or.inr ⟨rfl, rfl⟩)), LzRel.mono L5 _ _ ry0, LzRel.mono L6 _ _ rn0, rf0⟩
+  · simp only [List.map_cons, FkRel]
+    exact ⟨_, _, _, _, _, rfl, L4 _ _ (Or.inl (Or.inl (Or.inr ⟨rfl, rfl⟩))),
+      L4 _ _ (Or.inr ⟨rfl, rfl⟩), LzRel.mono L5 _ _ ry1, LzRel.mono L6 _ _ rn1, rf1⟩
+
+/-- The step of `forkBonds_rel`: per bond two new blocks against the two identifiers of
+`+laze-branch`. -/
+theorem forkBonds_step {rc : Nat} {sft : TreapMap mugF SoftCall} {ob : Nat} {lb : Lazy CSet}
+    {rest : List (Nat × Lazy CSet)} (hL : ∀ b, ForkLoopOK rc sft lb b) (hR : ∀ b', ForkBondsOK rc sft rest b') :
+    ∀ b', ForkBondsOK rc sft ((ob, lb) :: rest) b' := by
+  intro b' g g' st st' ρ c0 c1 bs hi hb hr hs
+  simp only [BdRel] at hb
+  obtain ⟨i, l', r', rfl, -, hl, hrest⟩ := hb
+  simp only [forkBonds] at hr
+  obtain ⟨o0k, g1, a1, hr⟩ := st_bind hr
+  obtain ⟨o1k, g2, a2, hr⟩ := st_bind hr
+  obtain ⟨oi2, g3, a3, hr⟩ := st_bind hr
+  obtain ⟨u4, g4, a4, hr⟩ := st_bind hr
+  obtain ⟨⟨l0, l1⟩, g5, a5, hr⟩ := st_bind hr
+  obtain ⟨p, g6, a6, hr⟩ := st_bind hr
+  obtain ⟨oi1, g7, a7, hr⟩ := st_bind hr
+  obtain ⟨u8, g8, a8, hr⟩ := st_bind hr
+  obtain ⟨⟨r0, r1⟩, g9, a9, hr⟩ := st_bind hr
+  cases st_pure hr
+  simp only [branchB] at hs
+  obtain ⟨o0, st1, b1, hs⟩ := st_bind hs
+  obtain ⟨o1, st2, b2, hs⟩ := st_bind hs
+  obtain ⟨⟨m0, m1⟩, st3, b3, hs⟩ := st_bind hs
+  obtain ⟨rr, st4, b4, hs⟩ := st_bind hs
+  cases st_pure hs
+  obtain ⟨u1, i1⟩ := SInv.oo hi a1 b1
+  obtain ⟨u2, i2⟩ := SInv.oo i1 a2 b2
+  have U4 : StUp ⟨g2, sft⟩ ⟨g4, sft⟩ := StUp.gen (by
+    have := boUp_oo.le _ _ _ a3; have := copyTag_bo a4; simp only at *; omega)
+  have U2 := u1.trans u2
+  obtain ⟨ρ5, u5, i5, rl0, rl1⟩ := hL l' oi2 o0k o1k g4 g5 st2 st3 _ l0 l1 m0 m1 (i2.up U4)
+    (LzRel.mono U2.le _ _ hl) a5 b3
+  have U8 : StUp ⟨g5, sft⟩ ⟨g8, sft⟩ := StUp.gen (by
+    have := (boUp_proxy _ _).le _ _ _ a6; have := (emit_bo a7).2; have := insertHop_bo a8
+    simp only at *; omega)
+  obtain ⟨ρ9, u9, i9, rb0, rb1⟩ := hR r' g8 _ st3 _ ρ5 r0 r1 rr (i5.up U8)
+    (BdRel.mono (fun o i h => u5.le _ _ (U2.le _ _ h)) _ _ hrest) a9 b4
+  have L2 : ∀ o i, ext1 (ext1 ρ o0k o0) o1k o1 o i → ρ9 o i := fun o i h => u9.le _ _ (u5.le _ _ h)
+  refine ⟨ρ9, ((U2.trans (RUp.of_up U4)).trans u5).trans ((RUp.of_up U8).trans u9), i9, ?_, ?_⟩
+  · simp only [List.map_cons, BdRel]
+    exact ⟨_, _, _, rfl, L2 _ _ (Or.inl (Or.inr ⟨rfl, rfl⟩)), LzRel.mono u9.le _ _ rl0, rb0⟩
+  · simp only [List.map_cons, BdRel]
+    exact ⟨_, _, _, rfl, L2 _ _ (Or.inr ⟨rfl, rfl⟩), LzRel.mono u9.le _ _ rl1, rb1⟩
+
+mutual
+/-- **`+fork` against `+laze-branch`** (track M8), the loop over the lazy need; the steps are
+`forkLoop_step`, `forkForks_step`, `forkBonds_step` (the recursion here only names the parts). -/
+theorem forkLoop_rel {rc : Nat} {sft : TreapMap mugF SoftCall} : ∀ (a : Lazy CSet) (b : Laze CSet),
+    ForkLoopOK rc sft a b
+  | Lazy.mk _ f bd, b => forkLoop_step (fun f' => forkForks_rel f f') (fun b' => forkBonds_rel bd b') b
+theorem forkForks_rel {rc : Nat} {sft : TreapMap mugF SoftCall} : ∀ (f : List (Lazy.ForkE CSet))
+    (f' : List ((Nat × Laze CSet) × (Nat × Laze CSet))), ForkForksOK rc sft f f'
+  | [], f' => by
+    intro g g' st st' ρ f0 f1 fs hi hf hr hs
+    simp only [FkRel] at hf; subst hf
+    simp only [forkForks] at hr
+    simp only [branchF] at hs
+    cases st_pure hr
+    cases st_pure hs
+    exact ⟨ρ, RUp.refl, hi, fkRel_nil, fkRel_nil⟩
+  | ((_, y), (_, n)) :: rest, f' =>
+    forkForks_step (fun b => forkLoop_rel y b) (fun b => forkLoop_rel n b) (fun f' => forkForks_rel rest f') f'
+theorem forkBonds_rel {rc : Nat} {sft : TreapMap mugF SoftCall} : ∀ (bd : List (Nat × Lazy CSet))
+    (b' : List (Nat × Laze CSet)), ForkBondsOK rc sft bd b'
+  | [], b' => by
+    intro g g' st st' ρ c0 c1 bs hi hb hr hs
+    simp only [BdRel] at hb; subst hb
+    simp only [forkBonds] at hr
+    simp only [branchB] at hs
+    cases st_pure hr
+    cases st_pure hs
+    exact ⟨ρ, RUp.refl, hi, bdRel_nil, bdRel_nil⟩
+  | (_, lb) :: rest, b' => forkBonds_step (fun b => forkLoop_rel lb b) (fun b' => forkBonds_rel rest b') b'
+end
+
+/-- **`+fork` against `+laze-branch`** (track M8): the two halves of the goal's lazy need, forked on
+the register `rc`, against the two halves of `+laze-branch`, through new pairs of blocks of the
+run and identifiers. -/
+theorem forkL_rel {ρ : Nat → Nat → Prop} {laz : Lazy CSet} {th : Jmp} {rc : Nat} {lz : Laze CSet}
+    {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {n0 n1 : NextL CSet} {l0 l1 : Laze CSet}
+    (hi : SInv ρ s st) (h : LzRel ρ laz lz) (hr : liftS (forkL ⟨laz, th⟩ rc) s = some ((n0, n1), s'))
+    (hs : lazeBranch lz st = some ((l0, l1), st')) :
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' n0.laz l0 ∧ LzRel ρ' n1.laz l1 := by
+  obtain ⟨g', e, rfl⟩ := liftS_some hr
+  clear hr
+  unfold forkL at e
+  obtain ⟨o0, g1, a1, e⟩ := st_bind e
+  obtain ⟨o1, g2, a2, e⟩ := st_bind e
+  split at e
+  · cases e
+  obtain ⟨⟨c0, c1⟩, g3, a3, e⟩ := st_bind e
+  cases st_pure e
+  have U : StUp s ⟨g2, s.soft⟩ := StUp.gen (by
+    have := boUp_oo.le _ _ _ a1; have := boUp_oo.le _ _ _ a2; omega)
+  obtain ⟨ρ', u, i, r0, r1⟩ := forkLoop_rel laz lz _ _ _ g2 _ st st' ρ c0 c1 l0 l1 (hi.up U) h a3 hs
+  exact ⟨ρ', (RUp.of_up U).trans u, i, r0, r1⟩
+
+/-- `+id` and `+get-cond` on the state with `soft.gen`: no block. -/
+theorem idM_up {s s' : GenSf (TreapMap mugF)} {rid : Nat} (h : liftS (idM : CM (TreapMap mugF) Nat) s = some (rid, s')) :
+    StUp s s' := by
+  obtain ⟨g', e, rfl⟩ := liftS_some h
+  cases e
+  exact StUp.gen (Nat.le_refl _)
+
+theorem getCond_up {s s' : GenSf (TreapMap mugF)} {c : TreapMap mugF (Nat × List Nat)}
+    (h : liftS (getCond : CM (TreapMap mugF) (TreapMap mugF (Nat × List Nat))) s = some (c, s')) : StUp s s' := by
+  obtain ⟨g', e, rfl⟩ := liftS_some h
+  cases e
+  exact StUp.gen (Nat.le_refl _)
+
+/-- **The simple path of `%6` under `%next`** (`+fork-sure`, no fork in the goal; track M8) against
+`sixBranch` under `[%next [sure ~ ~]]`: the two halves of `+fork-sure` (`forkSure_rel`), the
+branches, `+sect` (`sectS_rel`), the tail (`six_tail`). -/
+theorem six_simple {env : CallEnv} {x : SccLoop.ShapeX}
+    {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt false rp rp') (hup : ∀ g, SoUp (rp' g))
+    (hq : SimAt true rq rq') (hrr : SimAt true rr rr') (p : Nomm) {laz : Lazy CSet} {th : Jmp}
+    {region : List Nat} {ρ : Nat → Nat → Prop} {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet}
+    {nex : NextL CSet} {l lz : Laze CSet} (hi : SInv ρ s st) (h : LzRel ρ laz lz)
+    (hr : sixNextSimpleCS env.cod rp rq rr p laz th region s = some (nex, s'))
+    (hs : sixBranch (SccLoop.shapeEnvOf x env) rp' rq' rr' p (GoalS.next (Laze.mk lz.sure [] [])) st = some (l, st')) :
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+  rcases laz with ⟨ls, lf, lb⟩
+  have h' := h
+  simp only [LzRel] at h'
+  obtain ⟨hn, e1, e2, -, -⟩ := h'
+  unfold sixNextSimpleCS at hr
+  obtain ⟨o0, s1, a1, hr1⟩ := st_bind hr
+  obtain ⟨o1, s2, a2, hr2⟩ := st_bind hr1
+  obtain ⟨⟨c0, c1⟩, s3, a3, hr3⟩ := st_bind hr2
+  clear hr hr1 hr2
+  obtain ⟨g3, a3', rfl⟩ := liftS_some a3
+  clear a3
+  obtain ⟨rid, s4, a4, hr4⟩ := st_bind hr3
+  obtain ⟨cB, s5, a5, hr5⟩ := st_bind hr4
+  obtain ⟨nex1, s6, a6, hr6⟩ := st_bind hr5
+  obtain ⟨cW, s7, a7, hr7⟩ := st_bind hr6
+  obtain ⟨nex0, s8, a8, hr8⟩ := st_bind hr7
+  obtain ⟨⟨lazy, yes, nuh⟩, s9, a9, hr9⟩ := st_bind hr8
+  clear hr3 hr4 hr5 hr6 hr7 hr8
+  unfold sixBranch at hs
+  obtain ⟨l1, st1, f1, hs1⟩ := st_bind hs
+  obtain ⟨l0, st2, f2, hs2⟩ := st_bind hs1
+  obtain ⟨lz3, st3, f3, hs3⟩ := st_bind hs2
+  clear hs hs1 hs2
+  have u1 := (BoUpS.liftS boUp_oo).le _ _ _ a1
+  have u2 := (BoUpS.liftS boUp_oo).le _ _ _ a2
+  obtain ⟨r0, r1, b3⟩ := forkSure_rel (ρ := ρ) hn e1 e2 a3'
+  have U5 : StUp s s5 := ((u1.trans u2).trans (StUp.gen b3)).trans ((idM_up a4).trans (getCond_up a5))
+  obtain ⟨ρ1, v1, i1, q1⟩ := hrr (CGoalL.next (Lazy.ofSure c1) (jmp0 o1)) (GoalS.next (Laze.mk lz.sure [] []))
+    _ _ _ _ _ _ _ _ (goOK_true _) r1 (hi.up U5) a6 f1
+  obtain ⟨ρ2, v2, i2, q0⟩ := hq (CGoalL.next (Lazy.ofSure c0) (jmp0 o0)) (GoalS.next (Laze.mk lz.sure [] []))
+    _ _ _ _ _ _ _ _ (goOK_true _) (LzRel.mono v1.le _ _ r0) (i1.up (getCond_up a7)) a8 f2
+  obtain ⟨ρ3, v3, i3, q3⟩ := sectS_rel q0 (LzRel.mono v2.le _ _ q1) i2 a9 f3
+  obtain ⟨ρ4, v4, i4, q4⟩ := six_tail (env := env) (x := x) hp hup p i3 q3 hr9 hs3
+  exact ⟨ρ4, (RUp.of_up U5).trans (((v1.trans (RUp.of_up (getCond_up a7))).trans v2).trans (v3.trans v4)), i4, q4⟩
+
+/-- **The fork path of `%6` under `%next`** (track M8) against `sixFork`: `+fork` against
+`+laze-branch` (`forkL_rel`), the branches under the two halves, `+sect`, `+past-fork`, the `brn`
+block, `+lazy-shut` (tested on the state before the test on both sides), the test under
+`[%next this]`, `+copy`. -/
+theorem six_fork {env : CallEnv} {x : SccLoop.ShapeX}
+    {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt true rp rp')
+    (hq : SimAt true rq rq') (hrr : SimAt true rr rr') (p : Nomm) {laz : Lazy CSet} {th : Jmp}
+    {region : List Nat} {ρ : Nat → Nat → Prop} {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet}
+    {nex : NextL CSet} {l lz : Laze CSet} (hi : SInv ρ s st) (h : LzRel ρ laz lz)
+    (hr : sixNextForkCS env.cod rp rq rr p laz th region s = some (nex, s'))
+    (hs : sixFork (SccLoop.shapeEnvOf x env) rp' rq' rr' p lz st = some (l, st')) :
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+  unfold sixNextForkCS at hr
+  obtain ⟨rc, s1, a1, hr1⟩ := st_bind hr
+  obtain ⟨⟨n0, n1⟩, s2, a2, hr2⟩ := st_bind hr1
+  obtain ⟨rid, s3, a3, hr3⟩ := st_bind hr2
+  obtain ⟨cB, s4, a4, hr4⟩ := st_bind hr3
+  obtain ⟨nex1, s5, a5, hr5⟩ := st_bind hr4
+  obtain ⟨cW, s6, a6, hr6⟩ := st_bind hr5
+  obtain ⟨nex0, s7, a7, hr7⟩ := st_bind hr6
+  obtain ⟨⟨lazy, yes, nuh⟩, s8, a8, hr8⟩ := st_bind hr7
+  obtain ⟨lazy2, s9, a9, hr9⟩ := st_bind hr8
+  clear hr hr1 hr2 hr3 hr4 hr5 hr6 hr7 hr8
+  obtain ⟨g9, a9', rfl⟩ := liftS_some a9
+  clear a9
+  obtain ⟨a1', ea1, eg9⟩ : ∃ a1', Lazy.pastFork env.cod lazy p = some a1' ∧ (a1', s8.g) = (lazy2, g9) := by
+    unfold liftO at a9'
+    obtain ⟨a1', h1, h2⟩ := Option.map_eq_some_iff.1 a9'
+    exact ⟨a1', h1, h2⟩
+  cases eg9
+  obtain ⟨o, s10, a10, hr10⟩ := st_bind hr9
+  obtain ⟨lazy3, s11, a11, hr11⟩ := st_bind hr10
+  obtain ⟨nexCond, s12, a12, hr12⟩ := st_bind hr11
+  clear hr9 hr10 hr11
+  unfold sixFork at hs
+  obtain ⟨⟨k0, k1⟩, st1, f1, hs1⟩ := st_bind hs
+  obtain ⟨l1, st2, f2, hs2⟩ := st_bind hs1
+  obtain ⟨l0, st3, f3, hs3⟩ := st_bind hs2
+  obtain ⟨lz4, st4, f4, hs4⟩ := st_bind hs3
+  obtain ⟨lz5, st5, f5, hs5⟩ := st_bind hs4
+  clear hs hs1 hs2 hs3 hs4
+  obtain ⟨f5', rfl⟩ := shLift_some f5
+  clear f5
+  obtain ⟨stg, st6, f6, hs6⟩ := st_bind hs5
+  clear hs5
+  cases f6
+  obtain ⟨lc, st7, f7, hs7⟩ := st_bind hs6
+  clear hs6
+  have u1 := (BoUpS.liftS boUp_re).le _ _ _ a1
+  obtain ⟨ρ1, v1, i1, rk0, rk1⟩ := forkL_rel (hi.up u1) h a2 f1
+  have U4 := (idM_up a3).trans (getCond_up a4)
+  obtain ⟨ρ2, v2, i2, q1⟩ := hrr (CGoalL.next n1.laz n1.th) (GoalS.next k1) _ _ _ _ _ _ _ _ (goOK_true _) rk1
+    (i1.up U4) a5 f2
+  obtain ⟨ρ3, v3, i3, q0⟩ := hq (CGoalL.next n0.laz n0.th) (GoalS.next k0) _ _ _ _ _ _ _ _ (goOK_true _)
+    (LzRel.mono v2.le _ _ rk0) (i2.up (getCond_up a6)) a7 f3
+  obtain ⟨ρ4, v4, i4, q4⟩ := sectS_rel q0 (LzRel.mono v3.le _ _ q1) i3 a8 f4
+  -- `+past-fork`
+  obtain ⟨b1, eb1, rpf⟩ := pastFork_rel (env := SccLoop.shapeEnvOf x env) rfl q4 ea1
+  rw [eb1] at f5'
+  cases f5'
+  -- the `brn` block, `+lazy-shut` on the state before the test
+  have U9 : StUp s8 ⟨s8.g, s8.soft⟩ := StUp.gen (Nat.le_refl _)
+  have u10 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a10
+  have hss : ∀ o i, ρ4 o i → s10.isSoft o = sofsHas st5.sofs i :=
+    fun o i h => by rw [u10.sf, U9.sf]; exact i4.sf.eq o i h
+  obtain ⟨u11, rl3⟩ := lazyShutS_rel hss rpf a11
+  have U11 := (U9.trans u10).trans u11
+  -- the test under `[%next this]`
+  obtain ⟨ρ5, v5, i5, q5⟩ := hp (CGoalL.next (Lazy.ofSure (lazyReg rc)) (jmp0 o)) (GoalS.next thisL) _ _ _ _ _ _ _ _
+    (goOK_true _) (lzRel_this rc) (i4.up U11) a12 f7
+  obtain ⟨u, i, r⟩ := copyS_rel i5 q5 (LzRel.mono v5.le _ _ rl3) hr12 hs7
+  exact ⟨ρ5, (RUp.of_up u1).trans (v1.trans ((RUp.of_up U4).trans (v2.trans ((RUp.of_up (getCond_up a6)).trans
+    (v3.trans (v4.trans ((RUp.of_up U11).trans (v5.trans (RUp.of_up u))))))))), i, r⟩
+
+/-- **`%6` under `[%next laz]`** (track M8): `sixNextLCS` (fuel 3) against `sixShape` (fuel 4), by
+induction on the fuel of the run, the fuel of the shape at least it: a leap (`leap_rel`, the rest
+under the goal, `copyAll_rel`), a kerf (the test of `+run` against that of `+run-shape`:
+`thisOnly_rel`, `lazyBig_rel`, `softFork_rel` with `unsS_rel`; `+kerf` raises `bo-gen` only, the
+rest under `this`), the fork path (`six_fork`), the simple path (`six_simple`). -/
+theorem six_next {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {x : SccLoop.ShapeX} (hm : MeanOK x env snd)
+    {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt true rp rp') (hup : ∀ g, SoUp (rp' g))
+    (hq : SimAt true rq rq') (hrr : SimAt true rr rr') (p q r : Nomm) :
+    ∀ (fuel fuel' : Nat), fuel ≤ fuel' → ∀ (laz : Lazy CSet) (th : Jmp) (region : List Nat)
+    (ρ : Nat → Nat → Prop) (s s' : GenSf (TreapMap mugF)) (st st' : RSt CSet) (nex : NextL CSet) (l lz : Laze CSet),
+    SInv ρ s st → LzRel ρ laz lz →
+    sixNextLCS env.cod snd rp rq rr p q r fuel laz th region s = some (nex, s') →
+    sixShape (SccLoop.shapeEnvOf x env) rp' rq' rr' p q r fuel' lz st = some (l, st') →
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l
+  | 0, _, _, laz, th, region, ρ, s, s', st, st', nex, l, lz, hi, h, hr, hs => by
+    simp only [sixNextLCS] at hr; cases hr
+  | fuel + 1, 0, hle, laz, th, region, ρ, s, s', st, st', nex, l, lz, hi, h, hr, hs => by omega
+  | fuel + 1, fuel' + 1, hle, laz, th, region, ρ, s, s', st, st', nex, l, lz, hi, h, hr, hs => by
+    simp only [sixNextLCS] at hr
+    simp only [sixShape] at hs
+    obtain ⟨lep, st1, f1, hs1⟩ := st_bind hs
+    clear hs
+    obtain ⟨f1', rfl⟩ := shLift_some f1
+    clear f1
+    cases hl : leap laz q r with
+    | none => simp [hl] at hr
+    | some res =>
+    obtain ⟨res', el, rl⟩ := leap_rel h hl
+    rw [el] at f1'
+    cases f1'
+    rw [hl] at hr
+    rcases rl with ⟨rfl, rfl⟩ | ⟨rest, bs, rest', bs', rfl, rfl, rr, rb⟩
+    · -- no leap
+      dsimp only at hr hs1
+      have hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) =
+          noneEq (Laze.mk SureO.bunt lz.fork lz.bond) := by
+        rcases laz with ⟨ls, lf, lb⟩
+        rcases lz with ⟨zs, zf, zb⟩
+        obtain ⟨-, -, -, hf, hb⟩ := lzRel_mk.1 h
+        exact noneEq_rel _ _ (lzRel_mk.2 ⟨trivial, rfl, rfl, hf, hb⟩)
+      rw [hne] at hr
+      cases hn : noneEq (Laze.mk SureO.bunt lz.fork lz.bond)
+      · rw [hn] at hr hs1
+        simp only [Bool.not_false, ↓reduceIte] at hr hs1
+        simp only [withSoft] at hr
+        obtain ⟨stg, st2, f2, hs2⟩ := st_bind hs1
+        clear hs1
+        cases f2
+        obtain ⟨kerf, st3, f3, hs3⟩ := st_bind hs2
+        clear hs2
+        have hss : ∀ o i, ρ o i → s.isSoft o = sofsHas st1.sofs i := hi.sf.eq
+        have ht := thisOnly_rel _ _ h
+        have hbg := lazyBig_rel hss h
+        have hc : ((whole q && whole r) || thisOnly laz || Lazy.lazyBig (Lazy.softLess s.isSoft laz) ||
+            softFork s.isSoft (unsoundQR snd q r) laz) = kerf ∧ st3 = st1 := by
+          rw [ht, hbg]
+          cases hw : ((whole q && whole r) || thisOnlyS lz || lazeBig (sofsHas st1.sofs) lz)
+          · simp only [hw, Bool.false_eq_true, ↓reduceIte] at f3
+            obtain ⟨f3', e3⟩ := shLift_some f3
+            exact ⟨by rw [Bool.false_or]; exact softFork_rel hss (unsS_rel hm q r) _ _ h kerf f3', e3⟩
+          · simp only [hw, ↓reduceIte] at f3
+            cases st_pure f3
+            exact ⟨by rw [Bool.true_or], rfl⟩
+        obtain ⟨hc, e3⟩ := hc
+        subst e3
+        rw [hc] at hr
+        cases kerf
+        · simp only [Bool.false_eq_true, ↓reduceIte] at hr hs3
+          exact six_fork hp hq hrr p hi h hr hs3
+        · simp only [↓reduceIte] at hr hs3
+          obtain ⟨⟨out, pro⟩, s1, e1, hr1⟩ := st_bind hr
+          have u1 := (boUpS_kerfS _).le _ _ _ e1
+          obtain ⟨ρ', u, i, r'⟩ := six_next hm hp hup hq hrr p q r fuel fuel' (by omega) _ _ _ ρ s1 s' _ st' nex l _
+            (hi.up u1) (lzRel_this pro) hr1 hs3
+          exact ⟨ρ', (RUp.of_up u1).trans u, i, r'⟩
+      · rw [hn] at hr hs1
+        simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr hs1
+        exact six_simple hp.pick hup hq hrr p hi h hr hs1
+    · -- a leap
+      dsimp only at hr hs1
+      obtain ⟨nex1, s1, e1, hr1⟩ := st_bind hr
+      obtain ⟨l1, st2, f2, hs2⟩ := st_bind hs1
+      obtain ⟨ρ1, u1, i1, r1⟩ := six_next hm hp hup hq hrr p q r fuel fuel' (by omega) rest th region ρ s s1 _ st2 nex1 l1
+        rest' hi rr e1 f2
+      obtain ⟨g', e, rfl⟩ := liftS_some hr1
+      obtain ⟨l2, el2, rl2, bo⟩ := copyAll_rel i1.inv (forall2_mono (LzRel.mono u1.le) rb) nex1 nex l1 _ _ r1 e
+      obtain ⟨hs', rfl⟩ := shLift_some hs2
+      rw [el2] at hs'
+      cases hs'
+      exact ⟨ρ1, u1.trans (RUp.of_up (StUp.gen bo)), i1.up (StUp.gen bo), rl2⟩
+/-- **The nomms the simulation is proved for.**  `nxt` says whether the goal may be `[%next laz]`
+(until track M7 a `%6` was in the fragment only where its goal was `%done` or `%pick`; since track
+M8 it is in it under every goal, `six_next`, and no clause reads `nxt` any more).  A `%11` is in it
+where `+run` drops the hint (track M6): its body keeps the hint's goal.  A `%mean` is in it (track
+M7): its body and its trap run under `%next`. -/
 def simFrag : Bool → Nomm → Bool
   | _, Nomm.cons p q => simFrag true p && simFrag true q
   | _, Nomm.n0 _ => true
@@ -1452,7 +1974,7 @@ def simFrag : Bool → Nomm → Bool
   | _, Nomm.n3 p => simFrag true p
   | _, Nomm.n4 p => simFrag true p
   | _, Nomm.n5 p q => simFrag true p && simFrag true q
-  | false, Nomm.n6 p q r => simFrag false p && simFrag false q && simFrag false r
+  | nxt, Nomm.n6 p q r => simFrag nxt p && simFrag nxt q && simFrag nxt r
   | nxt, Nomm.n7 p q => simFrag true p && simFrag nxt q
   | _, Nomm.n10 _ v q => simFrag true v && simFrag true q
   | _, Nomm.n2 p q Option.none => simFrag true p && simFrag true q
@@ -1922,20 +2444,23 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           obtain ⟨rfl, R, I, hb⟩ := callBlock_up hi (U2.trans u3) (by have := U2.bo; omega) (by omega) e2
           exact main bNed subNed _ _ _ hnn hord R I (by have := U2.bo; omega) hb hs hr2
   | Nomm.n2 _ _ (some (_, some _)), _, hf, _, _ => by simp [simFrag] at hf
-  | Nomm.n6 p q r, false, hf, sup, hc => by
+  | Nomm.n6 p q r, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x hm p false hf.1.1 sup hc.1
-    have ihq := sim_run env snd x hm q false hf.1.2 sup hc.2.1
-    have ihr := sim_run env snd x hm r false hf.2 sup hc.2.2
+    have ihp := sim_run env snd x hm p nxt hf.1.1 sup hc.1
+    have ihq := sim_run env snd x hm q nxt hf.1.2 sup hc.2.1
+    have ihr := sim_run env snd x hm r nxt hf.2 sup hc.2.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
-    · exact six_branch ihp (runShape_up _ p sup) ihq ihr p hgo hg hi hr hs
-    · exact six_branch ihp (runShape_up _ p sup) ihq ihr p hgo hg hi hr hs
-    · exact absurd rfl (hgo rfl laz th)
-  | Nomm.n6 _ _ _, true, hf, _, _ => by simp [simFrag] at hf
+    · exact six_branch ihp.pick (runShape_up _ p sup) ihq ihr p hgo hg hi hr hs
+    · exact six_branch ihp.pick (runShape_up _ p sup) ihq ihr p hgo hg hi hr hs
+    · -- `[%next laz]` (track M8)
+      cases nxt
+      · exact absurd rfl (hgo rfl laz th)
+      · exact six_next hm ihp (runShape_up _ p sup) ihq ihr p q r 3 sixFuel (by decide) laz th region ρ s s' st st'
+          nex l l0 hi hg hr hs
   | Nomm.n10 a v q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
@@ -2206,3 +2731,12 @@ end Formalization
 #print axioms Formalization.SkaModel.Comp.unsS_rel
 #print axioms Formalization.SkaModel.Comp.sectS_rel
 #print axioms Formalization.SkaModel.Comp.forkSure_rel
+#check @Formalization.SkaModel.Comp.forkL_rel
+#check @Formalization.SkaModel.Comp.forkLoop_rel
+#check @Formalization.SkaModel.Comp.six_tail
+#check @Formalization.SkaModel.Comp.six_simple
+#check @Formalization.SkaModel.Comp.six_fork
+#check @Formalization.SkaModel.Comp.six_next
+#check @Formalization.SkaModel.Comp.SInv.oo
+#print axioms Formalization.SkaModel.Comp.forkL_rel
+#print axioms Formalization.SkaModel.Comp.six_next
