@@ -130,7 +130,7 @@ an old pair or a `FinW F st0`.  `st0` is the state `F` and `FinW` name: it has t
 Beyond the record `TableLeaves` at this kind (`lv`) and `agree0` (`hagr`), the kind asks:
 `hone` (`OneFData`: `F` admits the table's one-bell compile, at a bell of the class `OneCls`; the
 kind's leaf is then `kindLeafAt_tabOne`) and `hout` (the kind's leaf of a one-bell callee OUTSIDE
-the class: asked at no bell under `LoopAnswers`, `oneCls_of_states`). -/
+the class: asked at no bell, `oneCls_of_states`). -/
 theorem sccRet_finW (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt} {b : Bell}
     {COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (hL : st0.long = st.long)
     (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
@@ -166,8 +166,6 @@ structure FinRest (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap 
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- CHOICE of the gate's `sof` (`sofIsTest_envOf`; `rfl` at `sofTest`). -/
   sofIs : ∀ ms p q c nb, SofIsTest (envTab cf st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb
-  /-- TOTALITY (M2.1): the table's loop answers at every key. -/
-  answers : LoopAnswers cf st.long
   /-- TOTALITY (M2.4, the leaf `TableLeaves.ans`): the model's compile of a one-bell callee answers
   at the table's environment, with the table's need and sure need. -/
   ans : ∀ b, InSc sc b → doneT st.long b = true → OneAnsT cf st.long COLE (A 0) b
@@ -198,7 +196,7 @@ for `+compile-unary` too; track K59: over the kind `MO0`, was at the kind of `RN
 `FinRest`, was from `FinLeft`, whose state facts it did not read; so it gives the field `table` of
 `GateLeaves` too, at the kind `Noun`): at a state whose `sccs.cache` is `sc` and is `PGood6`, the
 leaves `oneOut` and `loop` are `tableLeaves_of_m2`, `ans` is the field, and every bell of `sc` is in
-the class `OneCls` (`oneCls_of_states` under `LoopAnswers`). -/
+the class `OneCls` (`oneCls_of_states`). -/
 theorem leaves_of_rest (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {μ : Type} [NestKind μ] (MO0 : μ)
     (hg6 : PGood6 OptTotal { st with cache := { st.cache with sccs := sc } }) (hh : st.hot = A 0)
@@ -208,7 +206,7 @@ theorem leaves_of_rest (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (Fi
   have hFL : FlagsLoob flagsOf st.long.code :=
     flagsLoob_good { st with cache := { st.cache with sccs := sc } } hg6
   have hT := tableLeaves_of_m2 cf (st0 := st) (st := { st with cache := { st.cache with sccs := sc } }) F sof
-    MO0 rfl hg6 hh hFL h190 lf.sofIs lf.answers lf.loop
+    MO0 rfl hg6 hh hFL h190 lf.sofIs lf.loop
   have hg5 := hg6.good5
   have hkey : ∀ b', InSc sc b' → ∃ e, FinMap.get st.long.code b' = some e := by
     rintro b' ⟨S, hS'⟩
@@ -218,7 +216,7 @@ theorem leaves_of_rest (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (Fi
   obtain ⟨lib, hib⟩ := hg5.invB
   exact ⟨{ ans := fun b' hb' hd _ => lf.ans b' hb' hd, oneOut := hT.1, loop := hT.2 }, fun b' hb' =>
     oneCls_of_states cf hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
-      (invB_noAx0 hib) (hkey b' hb') lf.answers⟩
+      (invB_noAx0 hib) (hkey b' hb')⟩
 
 /-- **`SccFinal` FROM THE TABLE'S LEAVES AND THE TOTALITY STATEMENTS** (track K57, aim 1; a theorem
 BESIDE the top): at the states of `I` (`PGood6 OptTotal`, `jets-hot = ~`), from `FinLeft` at every

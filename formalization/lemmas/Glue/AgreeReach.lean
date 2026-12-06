@@ -51,7 +51,7 @@ def AgrT (cf : Nat) (st : PSt) : Prop :=
 /-- **THE ONE HYPOTHESIS SHAPE of the reach of the clause** (track K59): at every pair of a class `W`
 (the instance: `UnaryRun ArP`, where the pokes run the gate) whose state is `PGood6` with
 `jets-hot = ~`, at a key and the state's `call.cole`: a test `sof` (CHOICE, `FinRest.sofIs`), the
-record `FinRest` at the state's own `sccs.cache` (`answers`, `ans` TOTALITY; `oneF` MODEL FACT;
+record `FinRest` at the state's own `sccs.cache` (`ans` TOTALITY; `oneF` MODEL FACT;
 `loop` TOTALITY and MODEL FACTS) and the leaf `callees` of `GateLeaves` (MODEL FACT: each callee
 whose need the mono run reads has a need in the table).  It is the `hleft` of `cache_of_left`
 without the two state facts `inl0`, `agree0`, and without the guard `X st.long`. -/
