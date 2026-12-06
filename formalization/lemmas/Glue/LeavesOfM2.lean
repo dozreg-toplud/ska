@@ -375,16 +375,37 @@ noncomputable def rTab (cf : Nat) (L : LongB FinMap) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) : RealCfg :=
   ⟨sccL L b, infoT cf L, envTab cf L COLE (A 0) sof, lazeReal (xT L)⟩
 
+/-- **`single` of the code table is a singleton test** (`Compiler.SingleScc` at `singleOf`): a set
+noun `[x ~ ~]` lists one bell, so a key whose SCC noun passes the test is its SCC's only member. -/
+theorem singleScc_of (L : LongB FinMap) : Compiler.SingleScc L.code (Compiler.singleOf L.code) := by
+  intro c hs hc d hd
+  have hcm : c.toNoun ∈ sccL L c := mem_sccL.2 ⟨hc, Compiler.Reach.refl c, Compiler.Reach.refl c⟩
+  have hdm : d.toNoun ∈ sccL L c := mem_sccL.2 hd
+  unfold Compiler.singleOf at hs
+  unfold sccL at hcm hdm
+  generalize FinMap.setNoun (sccSet L.code c) = N at hs hcm hdm
+  match N, hs with
+  | Noun.cell x (Noun.cell (Noun.atom 0) (Noun.atom 0)), _ =>
+    simp only [tapList, List.nil_append, List.mem_singleton] at hcm hdm
+    exact Compiler.inl_bell_inj (hdm.trans hcm.symm)
+
+/-- **THE MODEL OF `+inlined` ANSWERS AT EVERY KEY OF A CLOSED TABLE** (track W2: the field
+`LoopLeft.inl` is a theorem): `inlinedM_returns_ex` at the table's `calls` (`callsOf_of`) and SCC
+test (`singleScc_of`), then `inlOf_C`.  Its premises are invariants of the reached states
+(`PGood2.closed`, `PGood4.info`). -/
+theorem inlSt_some {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {b : Bell}
+    (hb : ∃ e, FinMap.get L.code b = some e) : ∃ nm, Compiler.inlSt L.code b.toNoun = some nm := by
+  obtain ⟨e, he⟩ := hb
+  obtain ⟨f, m, hm⟩ := Compiler.inlinedM_returns_ex (hot := fun _ => false) hC hI (Compiler.callsOf_of _)
+    (singleScc_of L) b e he
+  exact ⟨m, Compiler.inlOf_C hm⟩
+
 open Comp in
 /-- **WHAT IS HONESTLY LEFT OF THE LEAF `TableLeaves.loop` AT A REACHED STATE** (track K56), for the
 SCC of `b` and the pill's `kids` (`kids`), at the configuration `rTab`, `xT`, the DFS order of
 `kids`.  Each field is a statement of the Lean models alone; none speaks of the pill's run. -/
 structure LoopLeft (cf : Nat) (F : FinData) (st : PSt) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) (kids : Noun → List Noun) : Prop where
-  /-- TOTALITY of the model of `+inlined` at the members (`inlinedM` answers at some fuel).  Missing:
-  no theorem says that `Compiler.inlSt` answers at a key of a reached table (at one bell it is
-  inside the leaf `OneAnsT`). -/
-  inl : ∀ k ∈ sccL st.long b, ∃ nm, Compiler.inlSt st.long.code k = some nm
   /-- MODEL FACT (`LoopEnvIs`, the field `henv`): the table reads at the members what the loop at
   `rTab` ends with.  `tabOf_agree` gives this for the loop at the table's OWN configuration
   (environment `envSofT`); missing is the congruence that carries it to `rTab`: the loop's final
@@ -418,13 +439,14 @@ a theorem BESIDE the top): at a `PGood6` state with `jets-hot = ~`, at the state
 * `hFL` (`FlagsLoob`: a hypothesis as in `gateRestAt_of_leaves`; a theorem at `OptTotal`),
 * `hsof` (the gate's choice of `sof`: `sofIsTest_envOf`, `rfl` at `sofTest`),
 * `LoopLeft` at every SCC that goes through the loop, at the pill's `kids` of each rest's cache
-  (its fields: `inl`, `envIs`, `run`, `may`, `must`, `fdata`; `ranked` is a theorem, `ranked_real`).
+  (its fields: `envIs`, `run`, `may`, `must`, `fdata`; `ranked` is a theorem, `ranked_real`, and
+  `inl` is one, `inlSt_some`).
 Everything else `nestLoopLeaves_tab` asks is discharged here: the invariants of the table and the
 state facts from `PGood6` (as `gateRestAt_of_leaves` reads them; `NoAx0` and "no member has the sock
 `%void`" from `InvB`), the choices by `rfl` (`hsnd`: `snP` IS `sfSnd` of the code noun; `hkd`: the
 configuration takes the pill's `kids`, so the table's `kidsT` is not needed; `hxc`:
-`nommOf_codeNoun`), `hef` by `envOf_from`, the tie `htie` from `infoT`, `inlSt_inlOf` and the field
-`inl`.
+`nommOf_codeNoun`), `hef` by `envOf_from`, the tie `htie` from `infoT`, `inlSt_inlOf` and
+`inlSt_some` (track W2; it was the field `LoopLeft.inl`).
 Track K57: AT ANY KIND `MO0` (it was the kind `Noun`, the state's `mono.cache`; nothing in the proof
 read it), and the loop's leaves are at the given `F` and the state itself (they were under an `∃`
 that this proof filled with exactly these): the two statements are the fields `oneOut` and `loop` of
@@ -491,7 +513,7 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
     intro k hk
     obtain ⟨m, rfl⟩ := sccL_bell hk
     obtain ⟨e, he⟩ := (mem_sccL.1 hk).1
-    obtain ⟨nm, hnm⟩ := lf.inl _ hk
+    obtain ⟨nm, hnm⟩ := inlSt_some hC hI ⟨e, he⟩
     have hio := inlSt_inlOf hC ⟨e, he⟩ hnm
     have hv := hib.bellNV m e.nomm (by simp [realOf, tget_fin, he])
     obtain ⟨less, fol⟩ := m
@@ -525,6 +547,9 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
 #check @nestLoopLeaves_tab
 #check @rTab
 #check @LoopLeft
+#check @singleScc_of
+#check @inlSt_some
+#print axioms inlSt_some
 #check @tableLeaves_of_m2
 #print axioms calleeNeedTotal_tab
 #print axioms oneOut_of_m2
