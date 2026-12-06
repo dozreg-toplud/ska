@@ -19,9 +19,13 @@ checks the clauses of `mode` (a bit mask) and fails (`none`) when one fails:
 * `16`: the frame (`frameB`): `bo` up, `drop` kept, every old block keeps its parameters and
   (unless it is a goal entry) its end, no block put at an old label that had none, and every jump
   into an old label is a jump the same block had before, a goal target, or an old target of a
-  goal entry (the end `+fork`'s `insertHop` moves).
+  goal entry (the end `+fork`'s `insertHop` moves).  Clauses 2 and 3 are `Keep` of the run post
+  (`RawStSix.lean`): old labels off the goal entries keep parameters and end, no block stays no block;
+* `32` (track O9, `resB`): the goal's and the result's jumps pass nothing (`%next` too), the result's
+  target is new or a goal target or an old target of a goal entry, and the labels of the result's
+  lazy entries are in `[1, bo)` and new or goal entries (the clauses `th`, `ent` of the run post).
 `allW 0` (no clause) is the guard that the copy computes what `runLCS2` computes: the wrapped run
-returns, with the same jump, at every record where `runLCS2` returns.  `allW 31` asks every clause
+returns, with the same jump, at every record where `runLCS2` returns.  `allW 63` asks every clause
 at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 failures each.
 `frameB` sees a changed parameter list, a put at a reserved label, a new jump into an old label
 (`fbad1` .. `fbad3`).  About 6 minutes (332 s). -/
@@ -78,6 +82,18 @@ def frameB (goal : CGoalL LS) (g0 g1 : Comp.Gen TM) : Nat :=
       | some b => (jmpsOf b).contains j
       | Option.none => false) then 4 else 0
 
+/-- The result against the goal (track O9): no arguments, the target new or in the frame's `T`,
+the result's entries in `[1, bo)` and new or goal entries. -/
+def resB (goal : CGoalL LS) (g0 g1 : Comp.Gen TM) (nex : NextL LS) : Bool :=
+  let E := entL goal
+  let T := tgtL goal ++ E.flatMap fun e => match HoonMap.get g0.blocks e with
+    | some b => (jmpsOf b).map (·.there) | Option.none => []
+  let ga : Bool := match goal with
+    | CGoalL.next _ th => th.args.isEmpty
+    | _ => true
+  ga && nex.th.args.isEmpty && (g0.bo ≤ nex.th.there || T.contains nex.th.there) &&
+    (entries nex.laz).all fun e => 1 ≤ e.1 && e.1 < g1.bo && (g0.bo ≤ e.1 || E.contains e.1)
+
 /-- The wrapper, `mode` a bit mask: `1` state before, `2` state after, `4` goal before,
 `8` result after, `16` frame; `fail` the bits that fail (all `0` here: a failing check is `none`). -/
 def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
@@ -90,6 +106,7 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
       if mode &&& 2 != 0 && !(stB s'.g) then Option.none else
       if mode &&& 8 != 0 && !(jokB s'.g nex.th) then Option.none else
       if mode &&& 16 != 0 && frameB goal s.g s'.g != 0 then Option.none else
+      if mode &&& 32 != 0 && !(resB goal s.g s'.g nex) then Option.none else
       some (nex, s')
 
 def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -320,6 +337,6 @@ def fbad3 : Comp.Gen TM := { g0t with bo := 5, blocks := tmOf [(1, ⟨[5], [], T
   frameB CGoalL.done g0t fbad3, frameB (CGoalL.next (Lazy.mk Sure.bunt [] []) ⟨[some 5], 1⟩) g0t fbad3) = (0, 2, 3, 4, 0)
 
 #guard allW 0 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
-#guard allW 31 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allW 63 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck
