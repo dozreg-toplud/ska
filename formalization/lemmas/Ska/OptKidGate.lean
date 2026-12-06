@@ -17,11 +17,14 @@ over the block map:
 * **`Behind bl q s v`** (the PATH form of X17's `behind`): some `L` dominating `q` has one reachable
   predecessor `X`, whose end has `L` on its refining side `s = v`;
 * **`KidDirect`**, **`KidCopy`**, **`KidGate n bl`**: every reachable block that reads a register
-  that is not defined and not below `n` (`BadAt`) is DIRECT or COPY.
+  that is not defined and not below `n` (`BadAt`) is dominated by a DIRECT or COPY kid (track O27:
+  X17's form, the bad block itself a kid, does not survive the structural loop,
+  `checks/Ska/KidLoopWitness.lean`; the dominated form survives `+remove-useless-branching` there).
 
 **DIRECT and COPY are proved** (`kidDirect_dropped`, track O23; `kidCopy_dropped`, track O25): on a
 block map with `DInvS` and `TopoInvR`, for any `pick` that picks a member, the walk of `+alias` reaches
-such a kid with an empty `rev.gen` (so it drops it).  The walk invariant **`KInv`** carries, for one
+such a kid with an empty `rev.gen` (so it drops it), and so every block the kid dominates
+(`kg_dropped_below`, `kid_dropped`).  The walk invariant **`KInv`** carries, for one
 `(L, s, v)`: every walked jumping block that `L` dominates and the walk kept knows that `old s` holds
 the immediate `v`, its new end tests no register named `old s`, a test of `s` there has been folded to
 its side `v`, and its `%hop` passes `old s` where it passed `s`.  The fact at `L` itself is a
