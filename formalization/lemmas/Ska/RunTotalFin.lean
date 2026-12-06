@@ -14,15 +14,18 @@ import lemmas.Ska.SoftRunArgs
 At a node with the sure need `s`, it keeps the looks `coerceLok s.lok less nedF`, makes the target
 `tgt` by `+sure-require-look`, and runs `sure-loop` (`sureLoopS`) from `nedF` to `tgt`.
 
-* `CovOrd src tgt`: the shapes `sure-loop` accepts (no `%none` source under a target, no `%pair`
-  source under a `%this` or `%both` target).  `covOrd_of_ordLe`: the climb order gives it, but it is
-  weaker: a `%both` source covers a `%this` target (executed: `checks/Ska/FinCoverCheck.lean`, 2 of
-  the 2250 nodes of the corpus have it, so the collapse fact is `CovOrd`, NOT `OrdLe`).
-* **`sureLoopS_ret`**: `sure-loop` returns from a covering source whose registers are not the
-  target's, all below the counter, at a block that is there.
+* `CovOrd fb u src tgt`: the shapes `sure-loop` accepts (no `%none` source under a target, no
+  `%pair` source under a `%this` or `%both` target, unless a register above holds the noun: `u`, and
+  `fb` for the registers of the `%both`s of the source, track L2).  `covOrd_of_ordLe`: the climb
+  order gives `CovOrd false false`, but it is weaker: a `%both` source covers a `%this` target
+  (executed: `checks/Ska/FinCoverCheck.lean`, 2 of the 2250 nodes of the corpus have it, so the
+  collapse fact is `CovOrd`, NOT `OrdLe`).  `CovOrd.mono`: more registers above, more covered.
+* **`sureLoopS_ret`**: `sure-loop` returns from a covering source (`CovOrd true`, `.up` the register
+  above) whose registers are not the target's, all below the counter, at a block that is there.
 * `coerceLok_some`: the looks are kept where no look is at axis `0` (`LokOK`).
 * `CovNode`: the collapse fact at one node: every target `+sure-require-look` makes of the node is
-  covered (`CovOrd`).  It is a hypothesis here: a model fact of `+shape-collapse` against the
+  covered (`CovOrd true false`: a part the collapse leaves out under a `%both` is read from the
+  `%both`'s register).  It is a hypothesis here: a model fact of `+shape-collapse` against the
   nodes (`l2i`), EXECUTED at every node of the 501 `%done` runs of the registered corpus.
 * **`coerceLazyLS_ret`**: `+coerce-lazy` returns at every node with `FinNode` (its block there, no
   look at `0`, its registers below `lo`, `CovNode`), the source's registers in `[lo, g0.re)`.
@@ -30,8 +33,10 @@ At a node with the sure need `s`, it keeps the looks `coerceLok s.lok less nedF`
   registers of the lazy need from the run's `Post` (`runLCS2_ret`, `NOK`, `lok_nodes`), the
   allocated registers above the run's (`needOrdAllocRegs_ge`).
 
-Track W14: `CovNode` is FALSE in general (a compiler crash, guard `W14` of
-`checks/Ska/FinCoverCheck.lean`).  `+coerce-soft` returns (`coerceSoftM_ret`: `softConsM_ret` on a
+Track W14: `CovNode` was FALSE in general (a compiler crash, guard `W14` of
+`checks/Ska/FinCoverCheck.lean`).  Track L2: after the author's patch of `+coerce-lazy` (`sure-loop`
+carries `.up`, the nearest whole register above, and reads a part the collapse left out from it)
+`CovNode` is the cover with that fallback, and it holds at W14's witness (the same guard).  `+coerce-soft` returns (`coerceSoftM_ret`: `softConsM_ret` on a
 sock that is not `%void`, the walk's `req` entries `coerceSoftW_req`, the fold `monoTryFold_ret`);
 `finPes_of` (both ends, track W15: `+to-straight` at the entry or at `+coerce-soft`'s first block) and **`finishLFCS2_of`** (the
 finish from `CovNode`, `+soft-done`'s answer and the end's answer).
@@ -56,23 +61,29 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## The shapes `sure-loop` accepts -/
 
-/-- **What `sure-loop` accepts of a (source, target) pair of shapes**: a `%none` source only a
-`%none` target, a `%this` source any, a `%pair` source a `%none` or a `%pair` covered pointwise, a
-`%both` source a `%none`, a `%this`, or a cell covered pointwise. -/
-def CovOrd : NeedOrd → NeedOrd → Prop
-  | NeedOrd.none, t => t = NeedOrd.none
+/-- **What `sure-loop` accepts of a (source, target) pair of shapes.**  `fb`: a part may be read
+from the register of a `%both` above it (`sure-loop` since the author's patch of `+coerce-lazy`,
+`fb = true`; `+coerce-soft` has no such fallback, `fb = false`); `u`: such a register is above
+(`.up` of `sure-loop`).  A `%none` source covers a `%none` target, and any target under a
+register; a `%this` source any; a `%pair` source a `%none`, a `%pair` pointwise, and any target
+under a register; a `%both` source a `%none`, a `%this`, or a cell pointwise, its own register
+above its parts when `fb`.  At `fb = u = false` these are the shapes of the old `sure-loop`. -/
+def CovOrd (fb u : Bool) : NeedOrd → NeedOrd → Prop
+  | NeedOrd.none, t => match u with
+    | false => t = NeedOrd.none
+    | true => True
   | NeedOrd.this, _ => True
   | NeedOrd.pair _ _, NeedOrd.none => True
-  | NeedOrd.pair p q, NeedOrd.pair a b => CovOrd p a ∧ CovOrd q b
-  | NeedOrd.pair _ _, _ => False
+  | NeedOrd.pair p q, NeedOrd.pair a b => CovOrd fb u p a ∧ CovOrd fb u q b
+  | NeedOrd.pair _ _, _ => u = true
   | NeedOrd.both _ _, NeedOrd.none => True
   | NeedOrd.both _ _, NeedOrd.this => True
-  | NeedOrd.both p q, NeedOrd.pair a b => CovOrd p a ∧ CovOrd q b
-  | NeedOrd.both p q, NeedOrd.both a b => CovOrd p a ∧ CovOrd q b
+  | NeedOrd.both p q, NeedOrd.pair a b => CovOrd fb fb p a ∧ CovOrd fb fb q b
+  | NeedOrd.both p q, NeedOrd.both a b => CovOrd fb fb p a ∧ CovOrd fb fb q b
 
 /-- **The climb order gives the cover** (the converse fails at a `%both` source over a `%this`
 target). -/
-theorem covOrd_of_ordLe : ∀ {s t : NeedOrd}, OrdLe t s → CovOrd s t
+theorem covOrd_of_ordLe : ∀ {s t : NeedOrd}, OrdLe t s → CovOrd false false s t
   | NeedOrd.none, _, h => ordLe_none h
   | NeedOrd.this, _, _ => trivial
   | NeedOrd.pair _ _, NeedOrd.none, _ => trivial
@@ -84,24 +95,94 @@ theorem covOrd_of_ordLe : ∀ {s t : NeedOrd}, OrdLe t s → CovOrd s t
   | NeedOrd.both _ _, NeedOrd.pair _ _, h => ⟨covOrd_of_ordLe h.1, covOrd_of_ordLe h.2⟩
   | NeedOrd.both _ _, NeedOrd.both _ _, h => ⟨covOrd_of_ordLe h.1, covOrd_of_ordLe h.2⟩
 
+/-- The cover is monotone in both flags. -/
+theorem CovOrd.mono {fb fb' : Bool} (hf : fb = true → fb' = true) :
+    ∀ (s t : NeedOrd) {u u' : Bool}, (u = true → u' = true) → CovOrd fb u s t → CovOrd fb' u' s t := by
+  intro s
+  induction s with
+  | none =>
+    intro t u u' hu h
+    cases u <;> cases u'
+    · exact h
+    · trivial
+    · exact absurd (hu rfl) (by decide)
+    · trivial
+  | this => intro _ _ _ _ _; trivial
+  | pair p q ihp ihq =>
+    intro t u u' hu h
+    cases t with
+    | none => trivial
+    | pair a b => exact ⟨ihp a hu h.1, ihq b hu h.2⟩
+    | this => exact hu h
+    | both _ _ => exact hu h
+  | both p q ihp ihq =>
+    intro t u u' hu h
+    cases t with
+    | none => trivial
+    | this => trivial
+    | pair a b => exact ⟨ihp a hf h.1, ihq b hf h.2⟩
+    | both a b => exact ⟨ihp a hf h.1, ihq b hf h.2⟩
+
 /-! ## `sure-loop` returns -/
 
-/-- **`sure-loop` returns** from a source that covers the target, whose registers are not the
-target's, both below the counter, at a block that is there; the `Gen` part grows (`Up`). -/
-theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (needToOrd src) (needToOrd tgt) →
+theorem upDown_isSome (up : Option (Nat × Nat)) (i : Nat) : (upDown up i).isSome = up.isSome := by
+  cases up <;> rfl
+
+/-- `.up` one level down keeps its register. -/
+theorem upDown_reg {up : Option (Nat × Nat)} {i r a : Nat} (h : upDown up i = some (r, a)) :
+    ∃ a', up = some (r, a') := by
+  cases up with
+  | none => cases h
+  | some u =>
+    obtain ⟨r0, a0⟩ := u
+    simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    exact ⟨a0, by rw [h.1]⟩
+
+/-- **`sure-loop` at a `%none` part returns** on a `%none` target, or under the register of
+`.up` (below the counter, not the target's). -/
+theorem sureNoneS_ret (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) (s : GenSf Map)
+    (hc : tgt = Need.none ∨ up.isSome = true) (hu : ∀ r a, up = some (r, a) → r < s.g.re ∧ ¬ NMem tgt r)
+    (ht : NB s.g.re tgt) (hb : HasB s.g o) :
+    Ret (sureNoneS o up tgt) s fun _ s' => Up s.g s'.g := by
+  unfold sureNoneS
+  by_cases e : tgt = Need.none
+  · rw [if_pos e]; exact Ret.pure (Up.refl _)
+  rw [if_neg e]
+  match up, hc, hu with
+  | Option.none, hc, _ => simp [e] at hc
+  | some (r, a), _, hu =>
+    obtain ⟨lr, nr⟩ := hu r a rfl
+    dsimp only
+    apply ret_withSoft
+    by_cases hsf : s.isSoft o = true
+    · rw [if_pos hsf]
+      exact (softAsk_ret hsf).mono fun _ s' h => by rw [h.1]; exact Up.refl _
+    · rw [if_neg hsf]
+      refine liftRet_liftS.q (Q := fun _ g' => Up s.g g') ?_
+      unfold kernNeed
+      refine Ret.bind (kernLoop_ret (fromPath tgt a) r [] s.g (fun e => nr (nmem_fromPath tgt a r e))
+        (fun y hy => ht y (nmem_fromPath tgt a y hy)) lr) fun ops g1 h1 => ?_
+      exact (addOps_ret ((OnlyRe.up h1).blocks _ hb) ops).mono fun _ g2 h2 => (OnlyRe.up h1).trans h2.1
+
+/-- **`sure-loop` returns** from a source that covers the target (`CovOrd true`: a part the source
+leaves out is read from the register of `.up`), whose registers are not the target's, both below
+the counter, `.up`'s register too, at a block that is there; the `Gen` part grows (`Up`). -/
+theorem sureLoopS_ret (o : Nat) : ∀ (up : Option (Nat × Nat)) (src tgt : Need) (s : GenSf Map),
+    CovOrd true up.isSome (needToOrd src) (needToOrd tgt) →
     (∀ r, NMem src r → ¬ NMem tgt r) → NB s.g.re src → NB s.g.re tgt → HasB s.g o →
-    Ret (sureLoopS o src tgt) s fun _ s' => Up s.g s'.g := by
-  intro src
-  induction src with
+    (∀ r a, up = some (r, a) → r < s.g.re ∧ ¬ NMem tgt r) →
+    Ret (sureLoopS o up src tgt) s fun _ s' => Up s.g s'.g := by
+  intro up src
+  induction src generalizing up with
   | none =>
-    intro tgt s hc _ _ _ _
-    have ht : tgt = Need.none := by cases tgt <;> simp_all [CovOrd, needToOrd]
-    subst ht
+    intro tgt s hc _ _ ht hb hu
     unfold sureLoopS
-    rw [if_pos rfl]
-    exact Ret.pure (Up.refl _)
+    refine sureNoneS_ret o up tgt s ?_ hu ht hb
+    cases e : up.isSome
+    · rw [e] at hc; left; cases tgt <;> simp_all [CovOrd, needToOrd]
+    · exact Or.inr rfl
   | this r =>
-    intro tgt s _ hd hs ht hb
+    intro tgt s _ hd hs ht hb _
     unfold sureLoopS
     apply ret_withSoft
     by_cases hsf : s.isSoft o = true
@@ -113,22 +194,30 @@ theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (
       refine Ret.bind (kernLoop_ret tgt r [] s.g (hd r rfl) ht (hs r rfl)) fun ops g1 h1 => ?_
       exact (addOps_ret ((OnlyRe.up h1).blocks _ hb) ops).mono fun _ g2 h2 => (OnlyRe.up h1).trans h2.1
   | pair p q ihp ihq =>
-    intro tgt s hc hd hs ht hb
+    intro tgt s hc hd hs ht hb hu
+    have hu' : ∀ i r a, upDown up i = some (r, a) → r < s.g.re ∧ ¬ NMem tgt r := fun i r a e => by
+      obtain ⟨a', e'⟩ := upDown_reg e; exact hu r a' e'
     cases tgt with
     | none => unfold sureLoopS; exact Ret.pure (Up.refl _)
-    | this d => simp [CovOrd, needToOrd] at hc
-    | both d a b => simp [CovOrd, needToOrd] at hc
+    | this d => unfold sureLoopS; exact sureNoneS_ret o up _ s (Or.inr hc) hu ht hb
+    | both d a b => unfold sureLoopS; exact sureNoneS_ret o up _ s (Or.inr hc) hu ht hb
     | pair a b =>
       unfold sureLoopS
       simp only [needToOrd, CovOrd] at hc
-      refine Ret.bind (ihp a s hc.1 (fun x hx hx' => hd x (Or.inl hx) (Or.inl hx'))
-        (fun x hx => hs x (Or.inl hx)) (fun x hx => ht x (Or.inl hx)) hb) fun _ s1 h1 => ?_
-      exact (ihq b s1 hc.2 (fun x hx hx' => hd x (Or.inr hx) (Or.inr hx'))
+      refine Ret.bind (ihp (upDown up 2) a s (by rw [upDown_isSome]; exact hc.1)
+        (fun x hx hx' => hd x (Or.inl hx) (Or.inl hx'))
+        (fun x hx => hs x (Or.inl hx)) (fun x hx => ht x (Or.inl hx)) hb
+        (fun r a' e => ⟨(hu' 2 r a' e).1, fun h => (hu' 2 r a' e).2 (Or.inl h)⟩)) fun _ s1 h1 => ?_
+      exact (ihq (upDown up 3) b s1 (by rw [upDown_isSome]; exact hc.2)
+        (fun x hx hx' => hd x (Or.inr hx) (Or.inr hx'))
         (fun x hx => Nat.lt_of_lt_of_le (hs x (Or.inr hx)) h1.re)
-        (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr hx)) h1.re) (h1.blocks _ hb)).mono
+        (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr hx)) h1.re) (h1.blocks _ hb)
+        (fun r a' e => ⟨Nat.lt_of_lt_of_le (hu' 3 r a' e).1 h1.re, fun h => (hu' 3 r a' e).2 (Or.inr h)⟩)).mono
         fun _ s2 h2 => h1.trans h2
   | both r p q ihp ihq =>
-    intro tgt s hc hd hs ht hb
+    intro tgt s hc hd hs ht hb _
+    have lr := hs r (Or.inl rfl)
+    have nr := hd r (Or.inl rfl)
     cases tgt with
     | none => unfold sureLoopS; exact Ret.pure (Up.refl _)
     | this d =>
@@ -138,11 +227,13 @@ theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (
     | pair a b =>
       unfold sureLoopS
       simp only [needToOrd, CovOrd] at hc
-      refine Ret.bind (ihp a s hc.1 (fun x hx hx' => hd x (Or.inr (Or.inl hx)) (Or.inl hx'))
-        (fun x hx => hs x (Or.inr (Or.inl hx))) (fun x hx => ht x (Or.inl hx)) hb) fun _ s1 h1 => ?_
-      exact (ihq b s1 hc.2 (fun x hx hx' => hd x (Or.inr (Or.inr hx)) (Or.inr hx'))
+      refine Ret.bind (ihp (some (r, 2)) a s hc.1 (fun x hx hx' => hd x (Or.inr (Or.inl hx)) (Or.inl hx'))
+        (fun x hx => hs x (Or.inr (Or.inl hx))) (fun x hx => ht x (Or.inl hx)) hb
+        (fun r' a' e => by cases e; exact ⟨lr, fun h => nr (Or.inl h)⟩)) fun _ s1 h1 => ?_
+      exact (ihq (some (r, 3)) b s1 hc.2 (fun x hx hx' => hd x (Or.inr (Or.inr hx)) (Or.inr hx'))
         (fun x hx => Nat.lt_of_lt_of_le (hs x (Or.inr (Or.inr hx))) h1.re)
-        (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr hx)) h1.re) (h1.blocks _ hb)).mono
+        (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr hx)) h1.re) (h1.blocks _ hb)
+        (fun r' a' e => by cases e; exact ⟨Nat.lt_of_lt_of_le lr h1.re, fun h => nr (Or.inr h)⟩)).mono
         fun _ s2 h2 => h1.trans h2
     | both d a b =>
       simp only [sureLoopS]
@@ -150,13 +241,18 @@ theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (
       rw [if_neg (fun (e : r = d) => hd r (Or.inl rfl) (Or.inl e))]
       refine Ret.bind (liftRet_liftS.q (Q := fun _ g' => Up s.g g') ((addOps_ret hb _).mono fun _ _ h => h.1))
         fun _ s0 h0 => ?_
-      refine Ret.bind (ihp a s0 hc.1 (fun x hx hx' => hd x (Or.inr (Or.inl hx)) (Or.inr (Or.inl hx')))
+      refine Ret.bind (ihp (some (r, 2)) a s0 hc.1 (fun x hx hx' => hd x (Or.inr (Or.inl hx)) (Or.inr (Or.inl hx')))
         (fun x hx => Nat.lt_of_lt_of_le (hs x (Or.inr (Or.inl hx))) h0.re)
-        (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr (Or.inl hx))) h0.re) (h0.blocks _ hb)) fun _ s1 h1 => ?_
-      exact (ihq b s1 hc.2 (fun x hx hx' => hd x (Or.inr (Or.inr hx)) (Or.inr (Or.inr hx')))
+        (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr (Or.inl hx))) h0.re) (h0.blocks _ hb)
+        (fun r' a' e => by cases e; exact ⟨Nat.lt_of_lt_of_le lr h0.re, fun h => nr (Or.inr (Or.inl h))⟩))
+        fun _ s1 h1 => ?_
+      exact (ihq (some (r, 3)) b s1 hc.2 (fun x hx hx' => hd x (Or.inr (Or.inr hx)) (Or.inr (Or.inr hx')))
         (fun x hx => Nat.lt_of_lt_of_le (hs x (Or.inr (Or.inr hx))) (Nat.le_trans h0.re h1.re))
         (fun x hx => Nat.lt_of_lt_of_le (ht x (Or.inr (Or.inr hx))) (Nat.le_trans h0.re h1.re))
-        (h1.blocks _ (h0.blocks _ hb))).mono fun _ s2 h2 => (h0.trans h1).trans h2
+        (h1.blocks _ (h0.blocks _ hb))
+        (fun r' a' e => by
+          cases e; exact ⟨Nat.lt_of_lt_of_le lr (Nat.le_trans h0.re h1.re), fun h => nr (Or.inr (Or.inr h))⟩)).mono
+        fun _ s2 h2 => (h0.trans h1).trans h2
 
 /-! ## The looks `+coerce-lazy` keeps -/
 
@@ -190,14 +286,15 @@ theorem coerceLok_some {s : Sure S} (hl : LokOK s) (less : Cape) (ned : Need) :
 
 /-- **The collapse fact at one node** (a hypothesis; EXECUTED, `checks/Ska/FinCoverCheck.lean`):
 every target `+sure-require-look` makes of the node's sure need, with the looks `+coerce-lazy`
-keeps, is covered by the source `ned`.  FALSE in general (track W14, guard `W14` there): where
-`+inter2-orig` caps one fork's MSG to `%this` (`msgCap`) and joins it (`+uni-need-ord`) with another
-fork's uncapped cell, the join is a `%both` whose part may be `%none` under a node's need; the real
-compiler crashes there in `sure-loop` (Hoon test in the W14 report). -/
+keeps, is covered by the source `ned` (`CovOrd true false`).  Where `+inter2-orig` caps one fork's
+MSG to `%this` (`msgCap`) and joins it (`+uni-need-ord`) with another fork's uncapped cell, the join
+is a `%both` whose part may be `%none` under a node's need (track W14, guard `W14` there): the
+compiler crashed there in `sure-loop` before the author's patch; since it the part is read from the
+register of the `%both` (`fb = true`), and the guard holds at the witness too. -/
 def CovNode (Map : Type → Type) [HoonMap Map] (ned : Need) (less : Cape) (s : Sure S) : Prop :=
   ∀ (lok' : S) (g : Gen Map) (tgt : Need) (g' : Gen Map), coerceLok s.lok less ned = some lok' →
     (sureRequireLook (⟨s.ned, lok'⟩ : Sure S) : CM Map Need) g = some (tgt, g') →
-    CovOrd (needToOrd ned) (needToOrd tgt)
+    CovOrd true false (needToOrd ned) (needToOrd tgt)
 
 /-- **What `+coerce-lazy` asks at a node** at `o` with the sure need `s`, from the start `g0`: the
 block is there, no look at `0`, the registers below `lo`, the collapse fact. -/
@@ -219,15 +316,15 @@ theorem coerceLazyS_ret (o : Nat) (laz : Sure S) (s : GenSf Map) (hn : FinNode g
   obtain ⟨hx, hs⟩ := h1
   rw [hx, hs]
   refine Ret.bind (liftRet_liftS.q (Ret.spec (sureRequireLook_ret hl' s.g)
-    (P := fun tgt g' => CovOrd (needToOrd ned) (needToOrd tgt)) fun tgt g' e => hcov lok' s.g tgt g' e1 e))
+    (P := fun tgt g' => CovOrd true false (needToOrd ned) (needToOrd tgt)) fun tgt g' e => hcov lok' s.g tgt g' e1 e))
     fun tgt s2 h2 => ?_
   obtain ⟨⟨o2, hm0⟩, hc⟩ := h2
   have hm : ∀ r, NMem tgt r → NMem laz.ned r ∨ (s.g.re ≤ r ∧ r < s2.g.re) := hm0
   have u2 : Up g0 s2.g := hu.trans (OnlyRe.up o2)
   have l0 : g0.re ≤ s.g.re := hu.re
   have l2 : s.g.re ≤ s2.g.re := o2.le
-  refine (sureLoopS_ret o ned tgt s2 hc (fun r hr hr' => ?_) (fun x hx => ?_) (fun x hx => ?_)
-    (u2.blocks _ hb)).mono fun _ s3 h3 => u2.trans h3
+  refine (sureLoopS_ret o Option.none ned tgt s2 hc (fun r hr hr' => ?_) (fun x hx => ?_) (fun x hx => ?_)
+    (u2.blocks _ hb) nofun).mono fun _ s3 h3 => u2.trans h3
   · have a := hlo r hr
     have b := hhi r hr
     rcases hm r hr' with h | h
@@ -407,21 +504,21 @@ theorem addOpsFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
 
 /-! ## `+coerce-soft` at the kept join (aim 3) -/
 
-theorem covOrd_refl : ∀ a : NeedOrd, CovOrd a a
+theorem covOrd_refl : ∀ a : NeedOrd, CovOrd false false a a
   | NeedOrd.none => rfl
   | NeedOrd.this => trivial
   | NeedOrd.pair p q => ⟨covOrd_refl p, covOrd_refl q⟩
   | NeedOrd.both h t => ⟨covOrd_refl h, covOrd_refl t⟩
 
 /-- Every shape covers `%none`. -/
-theorem covOrd_none : ∀ a : NeedOrd, CovOrd a NeedOrd.none
+theorem covOrd_none : ∀ a : NeedOrd, CovOrd false false a NeedOrd.none
   | NeedOrd.none => rfl
   | NeedOrd.this => trivial
   | NeedOrd.pair _ _ => trivial
   | NeedOrd.both _ _ => trivial
 
 /-- `+msg-need-ord` of `%this` with a cell is `%this` or a `%both`, which cover `%this`. -/
-theorem msgOne_this_cov (d : NeedOrd) (c : Cape) : CovOrd (msgOne NeedOrd.this d c) NeedOrd.this := by
+theorem msgOne_this_cov (d : NeedOrd) (c : Cape) : CovOrd false false (msgOne NeedOrd.this d c) NeedOrd.this := by
   unfold msgOne
   cases c with
   | cell lh lt =>
@@ -431,7 +528,7 @@ theorem msgOne_this_cov (d : NeedOrd) (c : Cape) : CovOrd (msgOne NeedOrd.this d
 
 /-- **The kept join covers the new shape** (`CovOrd`, what `+coerce-soft` asks; the climb order
 `OrdLe new ..` FAILS: `msgOrd_falls`, a `%both` over a `%this`). -/
-theorem kept_covers : ∀ (new old : NeedOrd) (less : Cape), Canon new → CovOrd (msgOrdKept new old less) new := by
+theorem kept_covers : ∀ (new old : NeedOrd) (less : Cape), Canon new → CovOrd false false (msgOrdKept new old less) new := by
   intro new
   induction new with
   | none => intro old less _; exact covOrd_none _
@@ -504,7 +601,7 @@ theorem kept_covers : ∀ (new old : NeedOrd) (less : Cape), Canon new → CovOr
 is in the author's normal form (`OrdAlloc`: no `%pair` / `%both` of two `[%none ~]`); only `re`
 grows, and the need returned has the shape `np`. -/
 theorem coerceSoftW_ret : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (g : Gen Map),
-    CovOrd np (needToOrd ned) → OrdAlloc np →
+    CovOrd false false np (needToOrd ned) → OrdAlloc np →
     Ret (coerceSoftW np ned req : CM Map (Need × List (Nat × Need))) g fun x g' => OnlyRe g g' ∧ needToOrd x.1 = np := by
   intro np
   induction np with
@@ -534,7 +631,7 @@ theorem coerceSoftW_ret : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Ne
       exact Ret.pure ⟨OnlyRe.succ g, rfl⟩
   | pair p q ihp ihq =>
     intro ned req g hc ha
-    have go : ∀ (a b : Need) (g0 : Gen Map), OnlyRe g g0 → CovOrd p (needToOrd a) → CovOrd q (needToOrd b) →
+    have go : ∀ (a b : Need) (g0 : Gen Map), OnlyRe g g0 → CovOrd false false p (needToOrd a) → CovOrd false false q (needToOrd b) →
         Ret (do
           let (hed, req1) ← coerceSoftW p a req
           let (tel, req2) ← coerceSoftW q b req1
@@ -558,7 +655,7 @@ theorem coerceSoftW_ret : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Ne
     | both _ _ _ => simp [CovOrd, needToOrd] at hc
   | both p q ihp ihq =>
     intro ned req g hc ha
-    have go : ∀ (r : Nat) (a b : Need) (g0 : Gen Map), OnlyRe g g0 → CovOrd p (needToOrd a) → CovOrd q (needToOrd b) →
+    have go : ∀ (r : Nat) (a b : Need) (g0 : Gen Map), OnlyRe g g0 → CovOrd false false p (needToOrd a) → CovOrd false false q (needToOrd b) →
         Ret (do
           let (hed, req1) ← coerceSoftW p a req
           let (tel, req2) ← coerceSoftW q b req1
@@ -808,7 +905,7 @@ pessimized shape that covers the entry need and is in the author's normal form, 
 is not `%void`, from a state whose block `o` is there and whose counter is above the entry need's
 registers: the entry need has the pessimized shape and the block it returns is there. -/
 theorem coerceSoftM_ret (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) (g : Gen Map)
-    (hc : CovOrd np (needToOrd ned)) (ha : OrdAlloc np) (hk : b.less ≠ Sock.void) (hb : HasB g o)
+    (hc : CovOrd false false np (needToOrd ned)) (ha : OrdAlloc np) (hk : b.less ≠ Sock.void) (hb : HasB g o)
     (hn : NB g.re ned) :
     Ret (coerceSoftM b rin np ned o : CM Map (Need × Nat)) g
       fun x g' => Up g g' ∧ HasB g' x.2 ∧ needToOrd x.1 = np ∧ (BG g → NoInto g o → NoInto g' x.2) := by
@@ -907,7 +1004,7 @@ keeps both graphs, and its first block is led to by no block, so `+to-straight` 
 theorem finPes_of [HoonMapKeys Map] (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : Need)
     (o : Nat) (g : Gen Map) (hbg : BG g) (hx : GX g) (hb : HasB g o) (hni : NoInto g o)
     (hsome : ∀ b np, pes = some (b, np) →
-      CovOrd np (needToOrd ned) ∧ OrdAlloc np ∧ b.less ≠ Sock.void ∧ NB g.re ned) :
+      CovOrd false false np (needToOrd ned) ∧ OrdAlloc np ∧ b.less ≠ Sock.void ∧ NB g.re ned) :
     ∃ s, finPes ring pes ned o g = some s := by
   cases pes with
   | none => exact toStraightF_at (StraightAt.of_gx hbg hx hb hni) ned
@@ -953,8 +1050,8 @@ def SoftDoneFin (tapS : Map SoftCall → List (Nat × SoftCall)) (g3 : GenSf Map
     (BG g3.g → GX g3.g → NoInto g3.g o → BG g3' ∧ GX g3' ∧ NoInto g3' o)
 
 /-- **The finish answers from its open items** (`finishLFCS2`, the tail of `MemFinS2` at the
-collapse's `ord`): the collapse covers every node (`CovNode`; FALSE in general, guard `W14` of
-`checks/Ska/FinCoverCheck.lean`), `+soft-done` answers and keeps the graphs (`SoftDoneFin`), and no
+collapse's `ord`): the collapse covers every node (`CovNode`, with the fallback to a `%both`'s
+register since track L2; executed, `checks/Ska/FinCoverCheck.lean`), `+soft-done` answers and keeps the graphs (`SoftDoneFin`), and no
 block leads to the `%done` run's entry (`hent`, a fact of the run; executed at the 501 runs of the
 corpus, `checks/Ska/FinCoverCheck.lean`); at a pessimized need, the facts of `+coerce-soft`'s need
 (`hpes`).  The run, the jump with no argument, `+coerce-lazy`, `+add-ops` and both ends are theorems
@@ -973,7 +1070,7 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
     (hsd : ∀ u g3, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
       SoftDoneFin tapS g3 nex.th.there)
     (hpes : ∀ b np, pes = some (b, np) →
-      CovOrd np (needToOrd (bake nedF).1) ∧ OrdAlloc np ∧ b.less ≠ Sock.void ∧ NB g2.re (bake nedF).1) :
+      CovOrd false false np (needToOrd (bake nedF).1) ∧ OrdAlloc np ∧ b.less ≠ Sock.void ∧ NB g2.re (bake nedF).1) :
     ∃ s, finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes = some s := by
   obtain ⟨u, g3, e3, u23⟩ := coerceFin_ret hpre hT h1 h2 less hcov
   obtain ⟨g3', e3', re3, fr3⟩ := hsd u g3 e3
@@ -1005,6 +1102,10 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
 
 #check @CovOrd
 #check @covOrd_of_ordLe
+#check @CovOrd.mono
+#check @upDown_isSome
+#check @upDown_reg
+#check @sureNoneS_ret
 #check @sureLoopS_ret
 #check @coerceLok_some
 #check @CovNode
@@ -1014,6 +1115,8 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
 #check @needOrdAllocRegs_ge
 #check @coerceFin_ret
 #print axioms sureLoopS_ret
+#print axioms sureNoneS_ret
+#print axioms CovOrd.mono
 #print axioms coerceLazyLS_ret
 #print axioms coerceFin_ret
 #check @hasB_fr

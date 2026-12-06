@@ -973,9 +973,10 @@ theorem runLCMR_sim [HoonMapKeys Map] (env : CallEnv) (hc : ∀ b, CallRel B b (
 
 /-! ## `+coerce-lazy` -/
 
+cm_sim sureNone by unfold sureNone; cmsim
 cm_sim sureLoop by
-  rename_i ned tgt
-  fun_induction sureLoop (Map := Map) o ned tgt <;> cmsim
+  rename_i up ned tgt
+  fun_induction sureLoop (Map := Map) o up ned tgt <;> cmsim
 cm_sim coerceLazy by unfold coerceLazy; cmsim
 
 mutual

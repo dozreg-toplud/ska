@@ -347,30 +347,38 @@ theorem kc_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KC (kernLoop
     unfold kernLoop
     exact kc_kernBoth _ _ (fun x a => kc_kernLoop x h a) (fun x a => kc_kernLoop x t a) _
 
-theorem kc_sureLoop (o : Nat) : ∀ (ned tgt : Need), KC (sureLoop o ned tgt : CM Map Unit)
-  | Need.none, _ => by unfold sureLoop; kc
-  | Need.this _, _ => by
+theorem kc_sureNone (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : KC (sureNone o up tgt : CM Map Unit) := by
+  unfold sureNone
+  split
+  · exact KC.pure' _
+  · split
+    · exact KC.crash
+    · exact KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _
+
+theorem kc_sureLoop (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), KC (sureLoop o up ned tgt : CM Map Unit)
+  | up, Need.none, _ => by unfold sureLoop; exact kc_sureNone o up _
+  | _, Need.this _, _ => by
     unfold sureLoop; exact KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _
-  | Need.pair p q, tgt => by
+  | up, Need.pair p q, tgt => by
     unfold sureLoop
     cases tgt
-    · exact KC.bind' (kc_sureLoop o p _) fun _ => kc_sureLoop o q _
-    · exact KC.crash
-    · exact KC.crash
+    · exact KC.bind' (kc_sureLoop o _ p _) fun _ => kc_sureLoop o _ q _
+    · exact kc_sureNone o up _
+    · exact kc_sureNone o up _
     · exact KC.pure' _
-  | Need.both _ h t, tgt => by
+  | _, Need.both _ h t, tgt => by
     unfold sureLoop
     cases tgt
-    · exact KC.bind' (kc_sureLoop o h _) fun _ => kc_sureLoop o t _
+    · exact KC.bind' (kc_sureLoop o _ h _) fun _ => kc_sureLoop o _ t _
     · exact KC.ite' _ KC.crash (KC.bind' (KC.addOps' _ _) fun _ =>
-        KC.bind' (kc_sureLoop o h _) fun _ => kc_sureLoop o t _)
+        KC.bind' (kc_sureLoop o _ h _) fun _ => kc_sureLoop o _ t _)
     · exact KC.ite' _ KC.crash (KC.addOps' _ _)
     · exact KC.pure' _
 
 theorem kc_coerceLazy (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     KC (coerceLazy ned o laz less : CM Map Unit) := by
   unfold coerceLazy
-  exact KC.bind' (KC.lift' _) fun _ => KC.bind' (kc_sureRequireLook _) fun _ => kc_sureLoop _ _ _
+  exact KC.bind' (KC.lift' _) fun _ => KC.bind' (kc_sureRequireLook _) fun _ => kc_sureLoop _ _ _ _
 
 mutual
 theorem kc_coerceLazyL (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),

@@ -141,7 +141,7 @@ theorem coerceSpecK {ned : Need} {o : Nat} {laz : Sure S} {less : Cape} {g g' : 
   obtain ⟨tgt, g2, h2, h3⟩ := bind_some h
   have L := sureRequireLook_spec h2
   obtain ⟨k, rfl⟩ := L.gen
-  obtain ⟨A, F, sem⟩ := sureLoop_spec ned tgt _ g' () h3 hd
+  obtain ⟨A, F, sem⟩ := sureLoop_spec Option.none ned tgt _ g' () h3 hd
   have F' := (front_reg (o := o) g L.le).trans F
   simp only [List.append_nil] at F'
   refine ⟨A, F', ?_⟩
@@ -149,9 +149,9 @@ theorem coerceSpecK {ned : Need} {o : Nat} {laz : Sure S} {less : Cape} {g g' : 
   have lt : ∀ x, NMem tgt x → x < k := fun x hx =>
     (L.mem x hx).elim (fun h => Nat.lt_of_lt_of_le (ll x h) L.le) (fun h => h.2)
   have SS := sem dt lt (fun x hx => Nat.lt_of_lt_of_le (ln x hx) L.le)
-    (fun x hx ht => (L.mem x ht).elim (fun h => nd x hx h) (fun h => by have := ln x hx; simp at h; omega))
+    (fun x hx ht => (L.mem x ht).elim (fun h => nd x hx h) (fun h => by have := ln x hx; simp at h; omega)) nofun
   intro lib σ O c gul st t s hca R hs
-  have S1 := SS lib σ O c gul st t R s hs
+  have S1 := SS lib σ O c gul st t R s hs (upHolds_none R s)
   have sub : ∀ y ∈ HoonSet.toList l, y ∈ HoonSet.toList laz.lok := fun y hy =>
     (C1 y hy).elim (fun h => absurd h (HoonSet.mem_empty y)) id
   refine ⟨fun hf => ?_, fun hf => S1.2 fun ft => hf ?_⟩

@@ -134,12 +134,12 @@ theorem cz_x (h7 : slot? 7 ctx = some compK) (x : GenRest) (o : Nat) (hs : x.Sof
     | some r =>
       obtain ⟨tgt, g1⟩ := r
       rw [e2] at hsrl
-      have hl := cz_loop hc x o hs (C (C s.toNoun FB) less.toNoun) ned tgt g1
-      simp only [czLS, compCore] at hl
+      have hl := cz_loop hc x o hs (C (C s.toNoun FB) less.toNoun) ned Option.none tgt g1 upOK_none
+      simp only [czLS, compCore, upNoun, unitNoun] at hl
       unfold czX
       simp only [czOrig, compCore, Option.bind_some, Option.map_some] at hsrl ⊢
       generalize czSrl = SR at hsrl ⊢
-      cases e3 : sureLoop o ned tgt g1 with
+      cases e3 : sureLoop o Option.none ned tgt g1 with
       | none =>
         rw [e3] at hl
         generalize czLoop = LP at hl ⊢

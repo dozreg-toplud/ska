@@ -88,23 +88,44 @@ theorem blocksOK_insertHop {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit} (h :
           subst hj; simp
       · cases hi
 
+/-- `sure-loop` at a `%none` part keeps `BlocksOK`: `+kern-need` from the register of `.up`. -/
+theorem sureNone_guard {o : Nat} (up : Option (Nat × Nat)) (tgt : Need) (g g' : Comp.Gen Map) (u : Unit)
+    (h : BlocksOK g.blocks) (dt : Distinct tgt) (nt : NB g.re tgt)
+    (nu : ∀ r a, up = some (r, a) → r < g.re ∧ ¬ NMem tgt r)
+    (hs : sureNone o up tgt g = some (u, g')) : BlocksOK g'.blocks ∧ g.re ≤ g'.re := by
+  unfold sureNone at hs
+  by_cases e : tgt = Need.none
+  · rw [if_pos e] at hs
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
+    obtain ⟨-, rfl⟩ := hs; exact ⟨h, Nat.le_refl _⟩
+  rw [if_neg e] at hs
+  match up, hs, nu with
+  | Option.none, hs, _ => cases hs
+  | some (r, a), hs, nu =>
+    obtain ⟨ops, g1, h1, hs⟩ := bind_some hs
+    obtain ⟨lr, nr⟩ := nu r a rfl
+    obtain ⟨B, eB, K, G⟩ := kernLoop_guarded (fromPath tgt a) r [] g g1 ops h1 lr
+      (fun e => nr (nmem_fromPath tgt a r e)) (fun y hy => nt y (nmem_fromPath tgt a y hy))
+      (distinct_fromPath tgt dt a)
+    simp only [List.append_nil] at eB
+    rw [eB] at hs
+    have b1 : g1.blocks = g.blocks := by rw [K.gen]
+    have A := addOps_ok (by rw [b1]; exact h) G hs
+    exact ⟨A.1, by have := K.le; omega⟩
+
 /-- **`+sure-loop` keeps `BlocksOK`**: it puts in front of the block only
 `+kern-need`'s output and single `%mov`s. -/
-theorem sureLoop_guard {o : Nat} : ∀ (ned tgt : Need) (g g' : Comp.Gen Map) (u : Unit),
+theorem sureLoop_guard {o : Nat} : ∀ (up : Option (Nat × Nat)) (ned tgt : Need) (g g' : Comp.Gen Map) (u : Unit),
     BlocksOK g.blocks → Distinct tgt → NB g.re tgt → NB g.re ned → (∀ y, NMem ned y → ¬ NMem tgt y) →
-    sureLoop o ned tgt g = some (u, g') → BlocksOK g'.blocks ∧ g.re ≤ g'.re := by
-  intro ned
-  induction ned with
+    (∀ r a, up = some (r, a) → r < g.re ∧ ¬ NMem tgt r) →
+    sureLoop o up ned tgt g = some (u, g') → BlocksOK g'.blocks ∧ g.re ≤ g'.re := by
+  intro up ned
+  induction ned generalizing up with
   | none =>
-    intro tgt g g' u h dt nt nn ap hs
-    simp only [sureLoop] at hs
-    by_cases e : tgt = Need.none
-    · rw [if_pos e] at hs
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
-      obtain ⟨-, rfl⟩ := hs; exact ⟨h, Nat.le_refl _⟩
-    · rw [if_neg e] at hs; cases hs
+    intro tgt g g' u h dt nt _ _ nu hs
+    exact sureNone_guard up tgt g g' u h dt nt nu hs
   | this r =>
-    intro tgt g g' u h dt nt nn ap hs
+    intro tgt g g' u h dt nt nn ap _ hs
     simp only [sureLoop] at hs
     obtain ⟨ops, g1, h1, hs⟩ := bind_some hs
     obtain ⟨B, eB, K, G⟩ := kernLoop_guarded tgt r [] g g1 ops h1 (nn r rfl) (fun e => ap r rfl e) nt dt
@@ -114,7 +135,7 @@ theorem sureLoop_guard {o : Nat} : ∀ (ned tgt : Need) (g g' : Comp.Gen Map) (u
     have A := addOps_ok (by rw [b1]; exact h) G hs
     exact ⟨A.1, by have := K.le; omega⟩
   | pair p q ihp ihq =>
-    intro tgt g g' u h dt nt nn ap hs
+    intro tgt g g' u h dt nt nn ap nu hs
     cases tgt with
     | none =>
       simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
@@ -123,15 +144,32 @@ theorem sureLoop_guard {o : Nat} : ∀ (ned tgt : Need) (g g' : Comp.Gen Map) (u
       simp only [sureLoop] at hs
       obtain ⟨u1, g1, h1, hs⟩ := bind_some hs
       obtain ⟨dp, dq, apq⟩ := dt
-      obtain ⟨B1, l1⟩ := ihp tp g g1 u1 h dp (fun y hy => nt y (Or.inl hy)) (fun y hy => nn y (Or.inl hy))
-        (fun y hy e => ap y (Or.inl hy) (Or.inl e)) h1
-      obtain ⟨B2, l2⟩ := ihq tq g1 g' u B1 dq (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
-        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr hy)) l1) (fun y hy e => ap y (Or.inr hy) (Or.inr e)) hs
+      have nu' : ∀ i r a, upDown up i = some (r, a) → r < g.re ∧ ¬ NMem (Need.pair tp tq) r := by
+        intro i r a hu
+        cases up with
+        | none => cases hu
+        | some u0 =>
+          obtain ⟨r0, a0⟩ := u0
+          simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hu
+          obtain ⟨rfl, -⟩ := hu
+          exact nu r0 a0 rfl
+      obtain ⟨B1, l1⟩ := ihp (upDown up 2) tp g g1 u1 h dp (fun y hy => nt y (Or.inl hy)) (fun y hy => nn y (Or.inl hy))
+        (fun y hy e => ap y (Or.inl hy) (Or.inl e))
+        (fun r a hu => ⟨(nu' 2 r a hu).1, fun e => (nu' 2 r a hu).2 (Or.inl e)⟩) h1
+      obtain ⟨B2, l2⟩ := ihq (upDown up 3) tq g1 g' u B1 dq (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
+        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr hy)) l1) (fun y hy e => ap y (Or.inr hy) (Or.inr e))
+        (fun r a hu => ⟨Nat.lt_of_lt_of_le (nu' 3 r a hu).1 l1, fun e => (nu' 3 r a hu).2 (Or.inr e)⟩) hs
       exact ⟨B2, by omega⟩
-    | this d => simp [sureLoop, crashM] at hs
-    | both d th tt => simp [sureLoop, crashM] at hs
+    | this d =>
+      simp only [sureLoop] at hs
+      exact sureNone_guard up _ g g' u h dt nt nu hs
+    | both d th tt =>
+      simp only [sureLoop] at hs
+      exact sureNone_guard up _ g g' u h dt nt nu hs
   | both r hh tt ihh iht =>
-    intro tgt g g' u h dt nt nn ap hs
+    intro tgt g g' u h dt nt nn ap _ hs
+    have lr := nn r (Or.inl rfl)
+    have nr := ap r (Or.inl rfl)
     cases tgt with
     | none =>
       simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
@@ -147,11 +185,13 @@ theorem sureLoop_guard {o : Nat} : ∀ (ned tgt : Need) (g g' : Comp.Gen Map) (u
       simp only [sureLoop] at hs
       obtain ⟨u1, g1, h1, hs⟩ := bind_some hs
       obtain ⟨dp, dq, apq⟩ := dt
-      obtain ⟨B1, l1⟩ := ihh tp g g1 u1 h dp (fun y hy => nt y (Or.inl hy))
-        (fun y hy => nn y (Or.inr (Or.inl hy))) (fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inl e)) h1
-      obtain ⟨B2, l2⟩ := iht tq g1 g' u B1 dq (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
+      obtain ⟨B1, l1⟩ := ihh (some (r, 2)) tp g g1 u1 h dp (fun y hy => nt y (Or.inl hy))
+        (fun y hy => nn y (Or.inr (Or.inl hy))) (fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inl e))
+        (fun r' a hu => by cases hu; exact ⟨lr, fun e => nr (Or.inl e)⟩) h1
+      obtain ⟨B2, l2⟩ := iht (some (r, 3)) tq g1 g' u B1 dq (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
         (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr (Or.inr hy))) l1)
-        (fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e)) hs
+        (fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e))
+        (fun r' a hu => by cases hu; exact ⟨Nat.lt_of_lt_of_le lr l1, fun e => nr (Or.inr e)⟩) hs
       exact ⟨B2, by omega⟩
     | both d th tt' =>
       simp only [sureLoop] at hs
@@ -162,13 +202,15 @@ theorem sureLoop_guard {o : Nat} : ∀ (ned tgt : Need) (g g' : Comp.Gen Map) (u
       have A0 := addOps_ok h (guardedBody_cons rfl guardedBody_nil) h0
       obtain ⟨u1, g1, h1, hs⟩ := bind_some hs
       obtain ⟨dh, dtt, apq, ndh, ndt⟩ := dt
-      obtain ⟨B1, l1⟩ := ihh th g0 g1 u1 A0.1 dh (fun y hy => by rw [A0.2]; exact nt y (Or.inr (Or.inl hy)))
+      obtain ⟨B1, l1⟩ := ihh (some (r, 2)) th g0 g1 u1 A0.1 dh (fun y hy => by rw [A0.2]; exact nt y (Or.inr (Or.inl hy)))
         (fun y hy => by rw [A0.2]; exact nn y (Or.inr (Or.inl hy)))
-        (fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inr (Or.inl e))) h1
-      obtain ⟨B2, l2⟩ := iht tt' g1 g' u B1 dtt
+        (fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inr (Or.inl e)))
+        (fun r' a hu => by cases hu; exact ⟨by rw [A0.2]; exact lr, fun e => nr (Or.inr (Or.inl e))⟩) h1
+      obtain ⟨B2, l2⟩ := iht (some (r, 3)) tt' g1 g' u B1 dtt
         (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr (Or.inr hy))) (by omega))
         (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr (Or.inr hy))) (by omega))
-        (fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e))) hs
+        (fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e)))
+        (fun r' a hu => by cases hu; exact ⟨Nat.lt_of_lt_of_le lr (by omega), fun e => nr (Or.inr (Or.inr e))⟩) hs
       exact ⟨B2, by omega⟩
 
 end Glue

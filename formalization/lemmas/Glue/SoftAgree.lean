@@ -37,34 +37,44 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## `+coerce-lazy` at the empty `soft.gen` -/
 
-theorem sureLoopS_sim (o : Nat) : ∀ (ned tgt : Need), SimS (sureLoopS (Map := Map) o ned tgt) (sureLoop o ned tgt)
-  | Need.none, tgt => by
-    unfold sureLoopS sureLoop; exact simS_ite _ (simS_pure _) (simS_liftS _)
-  | Need.this r, tgt => by
+theorem sureNoneS_sim (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
+    SimS (sureNoneS (Map := Map) o up tgt) (sureNone o up tgt) := by
+  unfold sureNoneS sureNone
+  refine simS_ite _ (simS_pure _) ?_
+  split
+  · exact simS_liftS _
+  · refine simS_withSoft ?_
+    rw [if_neg (by simp [noSoft])]; exact simS_liftS _
+
+theorem sureLoopS_sim (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need),
+    SimS (sureLoopS (Map := Map) o up ned tgt) (sureLoop o up ned tgt)
+  | up, Need.none, tgt => by
+    unfold sureLoopS sureLoop; exact sureNoneS_sim o up tgt
+  | _, Need.this r, tgt => by
     unfold sureLoopS sureLoop
     refine simS_withSoft ?_
     rw [if_neg (by simp [noSoft])]; exact simS_liftS _
-  | Need.pair p q, tgt => by
+  | up, Need.pair p q, tgt => by
     unfold sureLoopS sureLoop
     cases tgt with
     | none => exact simS_pure _
-    | pair tp tq => exact simS_bind (sureLoopS_sim o p tp) fun _ => sureLoopS_sim o q tq
-    | this _ => exact simS_liftS _
-    | both _ _ _ => exact simS_liftS _
-  | Need.both r h t, tgt => by
+    | pair tp tq => exact simS_bind (sureLoopS_sim o _ p tp) fun _ => sureLoopS_sim o _ q tq
+    | this _ => exact sureNoneS_sim o up _
+    | both _ _ _ => exact sureNoneS_sim o up _
+  | _, Need.both r h t, tgt => by
     unfold sureLoopS sureLoop
     cases tgt with
     | none => exact simS_pure _
     | this d => exact simS_ite _ (simS_liftS _) (simS_liftS _)
-    | pair tp tq => exact simS_bind (sureLoopS_sim o h tp) fun _ => sureLoopS_sim o t tq
+    | pair tp tq => exact simS_bind (sureLoopS_sim o _ h tp) fun _ => sureLoopS_sim o _ t tq
     | both d th tt =>
       exact simS_ite _ (simS_liftS _) (simS_bind (simS_liftS _) fun _ =>
-        simS_bind (sureLoopS_sim o h th) fun _ => sureLoopS_sim o t tt)
+        simS_bind (sureLoopS_sim o _ h th) fun _ => sureLoopS_sim o _ t tt)
 
 theorem coerceLazyS_sim (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     SimS (coerceLazyS (Map := Map) ned o laz less) (coerceLazy ned o laz less) := by
   unfold coerceLazyS coerceLazy
-  exact simS_bind (simS_liftS _) fun lok => simS_bind (simS_liftS _) fun tgt => sureLoopS_sim o ned tgt
+  exact simS_bind (simS_liftS _) fun lok => simS_bind (simS_liftS _) fun tgt => sureLoopS_sim o Option.none ned tgt
 
 variable [HoonMapKeys Map]
 

@@ -254,10 +254,49 @@ theorem kernLoop_spec : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Gen
 
 /-! ## `sure-loop` -/
 
-/-- What the ops `A` of `sure-loop` from `ned` into `tgt` do. -/
-def SureSem (Map : Type → Type) [HoonMap Map] (ned tgt : Need) (lo : Nat) (A : List Pole) : Prop :=
+/-- `.up` of `sure-loop` holds of `s` in `R`: its register holds a noun that
+has `s` at its axis. -/
+def UpHolds (up : Option (Nat × Nat)) (R : Map (Option Noun)) (s : Noun) : Prop :=
+  ∀ r a, up = some (r, a) → 1 ≤ a ∧ ∃ W, SkaModel.read r R = some W ∧ slot? a W = some s
+
+theorem UpHolds.agree {up : Option (Nat × Nat)} {R R' : Map (Option Noun)} {s : Noun} (h : UpHolds up R s)
+    (e : ∀ r a, up = some (r, a) → SkaModel.read r R' = SkaModel.read r R) : UpHolds up R' s := by
+  intro r a hu
+  obtain ⟨ha, W, hW, hs⟩ := h r a hu
+  exact ⟨ha, W, by rw [e r a hu]; exact hW, hs⟩
+
+theorem upHolds_none (R : Map (Option Noun)) (s : Noun) : UpHolds Option.none R s := nofun
+
+/-- `.up` one level down: the head or the tail of the noun. -/
+theorem UpHolds.down {up : Option (Nat × Nat)} {R : Map (Option Noun)} {a b : Noun} (h : UpHolds up R (C a b)) :
+    UpHolds (upDown up 2) R a ∧ UpHolds (upDown up 3) R b := by
+  constructor <;>
+  · intro r x hu
+    cases up with
+    | none => cases hu
+    | some u =>
+      obtain ⟨r0, a0⟩ := u
+      simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hu
+      obtain ⟨rfl, rfl⟩ := hu
+      obtain ⟨ha, W, hW, hs⟩ := h r0 a0 rfl
+      refine ⟨Hoon.pegF_pos a0 ha _ (by decide), W, hW, ?_⟩
+      rw [Hoon.slot_pegF a0 ha W _ (by decide), hs]
+      simp [nock_exec]
+
+/-- The register of a `%both` holds the noun: `.up` of its halves. -/
+theorem upHolds_both {r : Nat} {R : Map (Option Noun)} {a b : Noun} (h : SkaModel.read r R = some (C a b)) :
+    UpHolds (some (r, 2)) R a ∧ UpHolds (some (r, 3)) R b := by
+  constructor <;>
+  · intro r' x hu
+    simp only [Option.some.injEq, Prod.mk.injEq] at hu
+    obtain ⟨rfl, rfl⟩ := hu
+    exact ⟨by decide, _, h, by simp [nock_exec]⟩
+
+/-- What the ops `A` of `sure-loop` from `ned` into `tgt`, with `.up` = `up`, do. -/
+def SureSem (Map : Type → Type) [HoonMap Map] (up : Option (Nat × Nat)) (ned tgt : Need) (lo : Nat)
+    (A : List Pole) : Prop :=
   ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
-    (R : Map (Option Noun)) (s : Noun), HoldsN ned R s →
+    (R : Map (Option Noun)) (s : Noun), HoldsN ned R s → UpHolds up R s →
     (Comp.Fits tgt s → ∃ R', Runs lib O c gul st t A R R' ∧ HoldsN tgt R' s ∧
         ∀ x, x < lo → ¬ NMem tgt x → SkaModel.read x R' = SkaModel.read x R) ∧
     (¬ Comp.Fits tgt s → Crashes lib O c gul st t A R)
@@ -268,53 +307,88 @@ theorem front_reg {o : Nat} (g : Gen Map) {n : Nat} (h : g.re ≤ n) : Front o g
 theorem Front.refl {o : Nat} (g : Gen Map) : Front o g g [] := front_reg (o := o) g (Nat.le_refl g.re)
 
 /-- Two halves, the tail's ops in front of the head's. -/
-theorem sureSem_halves {p q tp tq : Need} {lo1 lo2 : Nat} {Ap Aq : List Pole} (hlo : lo1 ≤ lo2)
-    (sp : SureSem Map p tp lo1 Ap) (sq : SureSem Map q tq lo2 Aq)
+theorem sureSem_halves {p q tp tq : Need} {up uq : Option (Nat × Nat)} {lo1 lo2 : Nat} {Ap Aq : List Pole}
+    (hlo : lo1 ≤ lo2)
+    (sp : SureSem Map up p tp lo1 Ap) (sq : SureSem Map uq q tq lo2 Aq)
     (dtq : ∀ x, NMem tp x → ¬ NMem tq x) (ltq : ∀ x, NMem tq x → x < lo1)
     (lp : ∀ x, NMem p x → x < lo1) (np : ∀ x, NMem p x → ¬ NMem tq x)
+    (lu : ∀ r a, up = some (r, a) → r < lo1 ∧ ¬ NMem tq r)
     (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
-    (R : Map (Option Noun)) (a b : Noun) (ha : HoldsN p R a) (hb : HoldsN q R b) :
+    (R : Map (Option Noun)) (a b : Noun) (ha : HoldsN p R a) (hb : HoldsN q R b)
+    (hua : UpHolds up R a) (hub : UpHolds uq R b) :
     (Comp.Fits tp a → Comp.Fits tq b → ∃ R', Runs lib O c gul st t (Aq ++ Ap) R R' ∧ HoldsN tp R' a ∧
         HoldsN tq R' b ∧ ∀ x, x < lo1 → ¬ NMem tp x → ¬ NMem tq x → SkaModel.read x R' = SkaModel.read x R) ∧
     (¬ (Comp.Fits tp a ∧ Comp.Fits tq b) → Crashes lib O c gul st t (Aq ++ Ap) R) := by
-  have Q := sq lib σ O c gul st t R b hb
+  have Q := sq lib σ O c gul st t R b hb hub
+  have keep : ∀ R1 : Map (Option Noun), (∀ x, x < lo2 → ¬ NMem tq x → SkaModel.read x R1 = SkaModel.read x R) →
+      HoldsN p R1 a ∧ UpHolds up R1 a := fun R1 a1 =>
+    ⟨HoldsN.agree p (fun x hx => a1 x (Nat.lt_of_lt_of_le (lp x hx) hlo) (np x hx)) ha,
+     hua.agree fun r x hu => a1 r (Nat.lt_of_lt_of_le (lu r x hu).1 hlo) (lu r x hu).2⟩
   refine ⟨fun fa fb => ?_, fun hn => ?_⟩
   · obtain ⟨R1, r1, hq1, a1⟩ := Q.1 fb
-    have ha1 : HoldsN p R1 a := HoldsN.agree p (fun x hx => a1 x (Nat.lt_of_lt_of_le (lp x hx) hlo) (np x hx)) ha
-    obtain ⟨R2, r2, hp2, a2⟩ := (sp lib σ O c gul st t R1 a ha1).1 fa
+    obtain ⟨ha1, hu1⟩ := keep R1 a1
+    obtain ⟨R2, r2, hp2, a2⟩ := (sp lib σ O c gul st t R1 a ha1 hu1).1 fa
     refine ⟨R2, r1.append r2, hp2, HoldsN.agree tq (fun x hx => a2 x (ltq x hx) (fun h => dtq x h hx)) hq1, ?_⟩
     intro x hx n1 n2
     rw [a2 x hx n1, a1 x (Nat.lt_of_lt_of_le hx hlo) n2]
   · by_cases fb : Comp.Fits tq b
     · have fa : ¬ Comp.Fits tp a := fun fa => hn ⟨fa, fb⟩
       obtain ⟨R1, r1, _, a1⟩ := Q.1 fb
-      have ha1 : HoldsN p R1 a :=
-        HoldsN.agree p (fun x hx => a1 x (Nat.lt_of_lt_of_le (lp x hx) hlo) (np x hx)) ha
-      exact Crashes.append_right r1 ((sp lib σ O c gul st t R1 a ha1).2 fa)
+      obtain ⟨ha1, hu1⟩ := keep R1 a1
+      exact Crashes.append_right r1 ((sp lib σ O c gul st t R1 a ha1 hu1).2 fa)
     · exact Crashes.append_left (Q.2 fb)
 
 
-theorem sureSem_none (Map : Type → Type) [HoonMap Map] (ned : Need) (lo : Nat) :
-    SureSem Map ned Need.none lo [] := fun _ _ _ _ _ _ _ R _ _ =>
+theorem sureSem_none (Map : Type → Type) [HoonMap Map] (up : Option (Nat × Nat)) (ned : Need) (lo : Nat) :
+    SureSem Map up ned Need.none lo [] := fun _ _ _ _ _ _ _ R _ _ _ =>
   ⟨fun _ => ⟨R, Runs.nil R, trivial, fun _ _ _ => rfl⟩, fun h => absurd trivial h⟩
 
+/-- **`sure-loop` at a `%none` part** (`sureNone`): the target, wrapped at
+the axis of `.up`, kerned from the register of `.up`; any input need. -/
+theorem sureNone_spec {o : Nat} (up : Option (Nat × Nat)) (tgt : Need) (g g' : Gen Map) (u : Unit)
+    (h : sureNone o up tgt g = some (u, g')) (hd : g.drop = false) :
+    ∃ A, Front o g g' A ∧ (Distinct tgt → (∀ x, NMem tgt x → x < g.re) → ∀ ned, SureSem Map up ned tgt g.re A) := by
+  unfold sureNone at h
+  by_cases e : tgt = Need.none
+  · rw [if_pos e] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨_, rfl⟩ := h
+    subst e
+    exact ⟨[], Front.refl g, fun _ _ _ => sureSem_none Map _ _ _⟩
+  rw [if_neg e] at h
+  match up, h with
+  | Option.none, h => cases h
+  | some (r, a), h =>
+    obtain ⟨ops, g1, h1, h2⟩ := bind_some h
+    obtain ⟨A, rfl, K⟩ := kernLoop_spec (fromPath tgt a) r [] g g1 ops h1
+    obtain ⟨n, rfl⟩ := K.gen
+    have F := (front_reg (o := o) g K.le).trans (front_addOps h2 hd)
+    simp only [List.append_nil] at F
+    refine ⟨A, F, fun dt lt ned lib σ O c gul st tt R s _ hu => ?_⟩
+    obtain ⟨ha, W, hW, hs⟩ := hu r a rfl
+    have S := K.sem (distinct_fromPath tgt dt a) (fun x hx => lt x (nmem_fromPath tgt a x hx))
+      lib σ O c gul st tt R W hW
+    have fe : Comp.Fits (fromPath tgt a) W ↔ Comp.Fits tgt s := by
+      rw [fits_fromPath tgt a ha W]
+      exact ⟨fun ⟨p, hp, f⟩ => by rw [hs] at hp; cases hp; exact f, fun f => ⟨s, hs, f⟩⟩
+    refine ⟨fun f => ?_, fun f => S.2 fun f' => f (fe.1 f')⟩
+    obtain ⟨R', hr, hh, hk⟩ := S.1 (fe.2 f)
+    obtain ⟨p, hp, hh'⟩ := (holds_fromPath tgt R' a ha W).1 hh
+    rw [hs] at hp; cases hp
+    exact ⟨R', hr, hh', fun x hx hn => hk x hx fun h => hn (nmem_fromPath tgt a x h)⟩
+
 /-- **The loop `sure-loop` of `+coerce-lazy`.** -/
-theorem sureLoop_spec {o : Nat} : ∀ (ned tgt : Need) (g g' : Gen Map) (u : Unit),
-    sureLoop o ned tgt g = some (u, g') → g.drop = false →
+theorem sureLoop_spec {o : Nat} : ∀ (up : Option (Nat × Nat)) (ned tgt : Need) (g g' : Gen Map) (u : Unit),
+    sureLoop o up ned tgt g = some (u, g') → g.drop = false →
     ∃ A, Front o g g' A ∧ (Distinct tgt → (∀ x, NMem tgt x → x < g.re) → (∀ x, NMem ned x → x < g.re) →
-      (∀ x, NMem ned x → ¬ NMem tgt x) → SureSem Map ned tgt g.re A) := by
-  intro ned
-  induction ned with
+      (∀ x, NMem ned x → ¬ NMem tgt x) → (∀ r a, up = some (r, a) → r < g.re ∧ ¬ NMem tgt r) →
+      SureSem Map up ned tgt g.re A) := by
+  intro up ned
+  induction ned generalizing up with
   | none =>
     intro tgt g g' u h hd
-    simp only [sureLoop] at h
-    by_cases e : tgt = Need.none
-    · rw [if_pos e] at h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨_, rfl⟩ := h
-      subst e
-      exact ⟨[], Front.refl g, fun _ _ _ _ => sureSem_none Map _ _⟩
-    · rw [if_neg e] at h; cases h
+    obtain ⟨A, F, S⟩ := sureNone_spec up tgt g g' u h hd
+    exact ⟨A, F, fun dt lt _ _ _ => S dt lt _⟩
   | this r =>
     intro tgt g g' u h hd
     simp only [sureLoop] at h
@@ -323,33 +397,52 @@ theorem sureLoop_spec {o : Nat} : ∀ (ned tgt : Need) (g g' : Gen Map) (u : Uni
     obtain ⟨n, rfl⟩ := K.gen
     have F := (front_reg (o := o) g K.le).trans (front_addOps h2 hd)
     simp only [List.append_nil] at F
-    exact ⟨A, F, fun dt lt _ _ lib σ O c gul st tt R s hs => K.sem dt lt lib σ O c gul st tt R s hs⟩
+    exact ⟨A, F, fun dt lt _ _ _ lib σ O c gul st tt R s hs _ => K.sem dt lt lib σ O c gul st tt R s hs⟩
   | pair p q ihp ihq =>
     intro tgt g g' u h hd
     cases tgt with
     | none =>
       simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, rfl⟩ := h
-      exact ⟨[], Front.refl g, fun _ _ _ _ => sureSem_none Map _ _⟩
-    | this _ => simp only [sureLoop] at h; cases h
-    | both _ _ _ => simp only [sureLoop] at h; cases h
+      exact ⟨[], Front.refl g, fun _ _ _ _ _ => sureSem_none Map _ _ _⟩
+    | this _ =>
+      simp only [sureLoop] at h
+      obtain ⟨A, F, S⟩ := sureNone_spec up _ g g' u h hd
+      exact ⟨A, F, fun dt lt _ _ _ => S dt lt _⟩
+    | both _ _ _ =>
+      simp only [sureLoop] at h
+      obtain ⟨A, F, S⟩ := sureNone_spec up _ g g' u h hd
+      exact ⟨A, F, fun dt lt _ _ _ => S dt lt _⟩
     | pair tp tq =>
       simp only [sureLoop] at h
       obtain ⟨_, g1, h1, h2⟩ := bind_some h
-      obtain ⟨Ap, Fp, sp⟩ := ihp tp g g1 _ h1 hd
-      obtain ⟨Aq, Fq, sq⟩ := ihq tq g1 g' _ h2 (Fp.drop.trans hd)
-      refine ⟨Aq ++ Ap, Fp.trans Fq, fun dt lt ln nd => ?_⟩
+      obtain ⟨Ap, Fp, sp⟩ := ihp (upDown up 2) tp g g1 _ h1 hd
+      obtain ⟨Aq, Fq, sq⟩ := ihq (upDown up 3) tq g1 g' _ h2 (Fp.drop.trans hd)
+      refine ⟨Aq ++ Ap, Fp.trans Fq, fun dt lt ln nd nu => ?_⟩
       obtain ⟨dtp, dtq, dpq⟩ := dt
+      have nu' : ∀ i r a, upDown up i = some (r, a) → r < g.re ∧ ¬ NMem (Need.pair tp tq) r := by
+        intro i r a hu
+        cases up with
+        | none => cases hu
+        | some u0 =>
+          obtain ⟨r0, a0⟩ := u0
+          simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hu
+          obtain ⟨rfl, -⟩ := hu
+          exact nu r0 a0 rfl
       have SP := sp dtp (fun x hx => lt x (Or.inl hx)) (fun x hx => ln x (Or.inl hx))
         (fun x hx h => nd x (Or.inl hx) (Or.inl h))
+        (fun r a hu => ⟨(nu' 2 r a hu).1, fun h => (nu' 2 r a hu).2 (Or.inl h)⟩)
       have SQ := sq dtq (fun x hx => Nat.lt_of_lt_of_le (lt x (Or.inr hx)) Fp.le)
         (fun x hx => Nat.lt_of_lt_of_le (ln x (Or.inr hx)) Fp.le) (fun x hx h => nd x (Or.inr hx) (Or.inr h))
-      intro lib σ O c gul st t R s hs
+        (fun r a hu => ⟨Nat.lt_of_lt_of_le (nu' 3 r a hu).1 Fp.le, fun h => (nu' 3 r a hu).2 (Or.inr h)⟩)
+      intro lib σ O c gul st t R s hs hu
       cases s with
       | atom _ => exact hs.elim
       | cell a b =>
         have H := sureSem_halves Fp.le SP SQ dpq (fun x hx => lt x (Or.inr hx)) (fun x hx => ln x (Or.inl hx))
-          (fun x hx h => nd x (Or.inl hx) (Or.inr h)) lib σ O c gul st t R a b hs.1 hs.2
+          (fun x hx h => nd x (Or.inl hx) (Or.inr h))
+          (fun r a hu => ⟨(nu' 2 r a hu).1, fun h => (nu' 2 r a hu).2 (Or.inr h)⟩)
+          lib σ O c gul st t R a b hs.1 hs.2 hu.down.1 hu.down.2
         refine ⟨fun hf => ?_, fun hf => H.2 hf⟩
         obtain ⟨R', hr, h1, h2, ha⟩ := H.1 hf.1 hf.2
         exact ⟨R', hr, ⟨h1, h2⟩, fun x hx hn => ha x hx (fun h => hn (Or.inl h)) (fun h => hn (Or.inr h))⟩
@@ -359,13 +452,13 @@ theorem sureLoop_spec {o : Nat} : ∀ (ned tgt : Need) (g g' : Gen Map) (u : Uni
     | none =>
       simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
       obtain ⟨_, rfl⟩ := hk
-      exact ⟨[], Front.refl g, fun _ _ _ _ => sureSem_none Map _ _⟩
+      exact ⟨[], Front.refl g, fun _ _ _ _ _ => sureSem_none Map _ _ _⟩
     | this d =>
       simp only [sureLoop] at hk
       by_cases e : r = d
       · rw [if_pos e] at hk; cases hk
       rw [if_neg e] at hk
-      refine ⟨[Pole.mov r d], front_addOps hk hd, fun _ _ _ _ lib σ O c gul st tt R s hs => ?_⟩
+      refine ⟨[Pole.mov r d], front_addOps hk hd, fun _ _ _ _ _ lib σ O c gul st tt R s hs _ => ?_⟩
       cases s with
       | atom _ => exact hs.elim
       | cell a b =>
@@ -374,22 +467,27 @@ theorem sureLoop_spec {o : Nat} : ∀ (ned tgt : Need) (g g' : Gen Map) (u : Uni
     | pair tp tq =>
       simp only [sureLoop] at hk
       obtain ⟨_, g1, h1, h2⟩ := bind_some hk
-      obtain ⟨Ap, Fp, sp⟩ := ihh tp g g1 _ h1 hd
-      obtain ⟨Aq, Fq, sq⟩ := iht tq g1 g' _ h2 (Fp.drop.trans hd)
-      refine ⟨Aq ++ Ap, Fp.trans Fq, fun dt lt ln nd => ?_⟩
+      obtain ⟨Ap, Fp, sp⟩ := ihh (some (r, 2)) tp g g1 _ h1 hd
+      obtain ⟨Aq, Fq, sq⟩ := iht (some (r, 3)) tq g1 g' _ h2 (Fp.drop.trans hd)
+      refine ⟨Aq ++ Ap, Fp.trans Fq, fun dt lt ln nd _ => ?_⟩
       obtain ⟨dtp, dtq, dpq⟩ := dt
+      have lr := ln r (Or.inl rfl)
+      have nr := nd r (Or.inl rfl)
       have SP := sp dtp (fun x hx => lt x (Or.inl hx)) (fun x hx => ln x (Or.inr (Or.inl hx)))
         (fun x hx h => nd x (Or.inr (Or.inl hx)) (Or.inl h))
+        (fun r' a hu => by cases hu; exact ⟨lr, fun h => nr (Or.inl h)⟩)
       have SQ := sq dtq (fun x hx => Nat.lt_of_lt_of_le (lt x (Or.inr hx)) Fp.le)
         (fun x hx => Nat.lt_of_lt_of_le (ln x (Or.inr (Or.inr hx))) Fp.le)
         (fun x hx h => nd x (Or.inr (Or.inr hx)) (Or.inr h))
-      intro lib σ O c gul st tt R s hs
+        (fun r' a hu => by cases hu; exact ⟨Nat.lt_of_lt_of_le lr Fp.le, fun h => nr (Or.inr h)⟩)
+      intro lib σ O c gul st tt R s hs _
       cases s with
       | atom _ => exact hs.elim
       | cell a b =>
         have H := sureSem_halves Fp.le SP SQ dpq (fun x hx => lt x (Or.inr hx))
           (fun x hx => ln x (Or.inr (Or.inl hx))) (fun x hx h => nd x (Or.inr (Or.inl hx)) (Or.inr h))
-          lib σ O c gul st tt R a b hs.2.1 hs.2.2
+          (fun r' a hu => by cases hu; exact ⟨lr, fun h => nr (Or.inr h)⟩)
+          lib σ O c gul st tt R a b hs.2.1 hs.2.2 (upHolds_both hs.1).1 (upHolds_both hs.1).2
         refine ⟨fun hf => ?_, fun hf => H.2 hf⟩
         obtain ⟨R', hr, h1, h2, ha⟩ := H.1 hf.1 hf.2
         exact ⟨R', hr, ⟨h1, h2⟩, fun x hx hn => ha x hx (fun h => hn (Or.inl h)) (fun h => hn (Or.inr h))⟩
@@ -402,22 +500,27 @@ theorem sureLoop_spec {o : Nat} : ∀ (ned tgt : Need) (g g' : Gen Map) (u : Uni
       have F0 := front_addOps h1 hd
       obtain ⟨b0, _, rfl⟩ := addOps_spec h1 hd
       obtain ⟨_, g2, h2, h3⟩ := bind_some hk
-      obtain ⟨Ah, Fh, sh⟩ := ihh th _ g2 _ h2 (F0.drop.trans hd)
-      obtain ⟨At, Ft, st⟩ := iht tt g2 g' _ h3 (Fh.drop.trans (F0.drop.trans hd))
-      refine ⟨At ++ (Ah ++ [Pole.mov r d]), (F0.trans Fh).trans Ft, fun dt lt ln nd => ?_⟩
+      obtain ⟨Ah, Fh, sh⟩ := ihh (some (r, 2)) th _ g2 _ h2 (F0.drop.trans hd)
+      obtain ⟨At, Ft, st⟩ := iht (some (r, 3)) tt g2 g' _ h3 (Fh.drop.trans (F0.drop.trans hd))
+      refine ⟨At ++ (Ah ++ [Pole.mov r d]), (F0.trans Fh).trans Ft, fun dt lt ln nd _ => ?_⟩
       obtain ⟨dth, dtt, dhtt, ndh, ndt⟩ := dt
+      have lr := ln r (Or.inl rfl)
+      have nr := nd r (Or.inl rfl)
       have SH := sh dth (fun x hx => lt x (Or.inr (Or.inl hx))) (fun x hx => ln x (Or.inr (Or.inl hx)))
         (fun x hx h => nd x (Or.inr (Or.inl hx)) (Or.inr (Or.inl h)))
+        (fun r' a hu => by cases hu; exact ⟨lr, fun h => nr (Or.inr (Or.inl h))⟩)
       have ST := st dtt (fun x hx => Nat.lt_of_lt_of_le (lt x (Or.inr (Or.inr hx))) Fh.le)
         (fun x hx => Nat.lt_of_lt_of_le (ln x (Or.inr (Or.inr hx))) Fh.le)
         (fun x hx h => nd x (Or.inr (Or.inr hx)) (Or.inr (Or.inr h)))
-      intro lib σ O c gul stt tr R s hs
+        (fun r' a hu => by cases hu; exact ⟨Nat.lt_of_lt_of_le lr Fh.le, fun h => nr (Or.inr (Or.inr h))⟩)
+      intro lib σ O c gul stt tr R s hs _
       cases s with
       | atom _ => exact hs.elim
       | cell a b =>
         have H := sureSem_halves Fh.le SH ST dhtt (fun x hx => lt x (Or.inr (Or.inr hx)))
           (fun x hx => ln x (Or.inr (Or.inl hx))) (fun x hx h => nd x (Or.inr (Or.inl hx)) (Or.inr (Or.inr h)))
-          lib σ O c gul stt tr R a b hs.2.1 hs.2.2
+          (fun r' a hu => by cases hu; exact ⟨lr, fun h => nr (Or.inr (Or.inr h))⟩)
+          lib σ O c gul stt tr R a b hs.2.1 hs.2.2 (upHolds_both hs.1).1 (upHolds_both hs.1).2
         rw [← List.append_assoc]
         refine ⟨fun hf => ?_, fun hf => Crashes.append_left (H.2 hf)⟩
         obtain ⟨R2, hr2, hh2, ht2, ha2⟩ := H.1 hf.1 hf.2
@@ -558,7 +661,7 @@ theorem coerceSpec : CoerceSpec S Map := by
   obtain ⟨tgt, g2, h2, h3⟩ := bind_some h
   have L := sureRequireLook_spec h2
   obtain ⟨k, rfl⟩ := L.gen
-  obtain ⟨A, F, sem⟩ := sureLoop_spec ned tgt _ g' () h3 hd
+  obtain ⟨A, F, sem⟩ := sureLoop_spec Option.none ned tgt _ g' () h3 hd
   have F' := (front_reg (o := o) g L.le).trans F
   simp only [List.append_nil] at F'
   refine ⟨A, F', ?_⟩
@@ -566,9 +669,9 @@ theorem coerceSpec : CoerceSpec S Map := by
   have lt : ∀ x, NMem tgt x → x < k := fun x hx =>
     (L.mem x hx).elim (fun h => Nat.lt_of_lt_of_le (ll x h) L.le) (fun h => h.2)
   have SS := sem dt lt (fun x hx => Nat.lt_of_lt_of_le (ln x hx) L.le)
-    (fun x hx ht => (L.mem x ht).elim (fun h => nd x hx h) (fun h => by have := ln x hx; simp at h; omega))
+    (fun x hx ht => (L.mem x ht).elim (fun h => nd x hx h) (fun h => by have := ln x hx; simp at h; omega)) nofun
   intro lib σ O c gul st t R s hs hca
-  have S1 := SS lib σ O c gul st t R s hs
+  have S1 := SS lib σ O c gul st t R s hs (upHolds_none R s)
   have sub : ∀ y ∈ HoonSet.toList l, y ∈ HoonSet.toList laz.lok := fun y hy =>
     (C1 y hy).elim (fun h => absurd h (HoonSet.mem_empty y)) id
   refine ⟨fun hf => ?_, fun hf => S1.2 fun ft => hf ?_⟩

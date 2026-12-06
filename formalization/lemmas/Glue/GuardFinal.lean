@@ -280,8 +280,8 @@ theorem coerceStepG {ned : Need} {R : Nat} {less : Cape} {o : Nat} {l : Comp.Laz
     rcases L.mem y hy with e | ⟨a, c⟩
     · exact Or.inl e
     · exact Or.inr ⟨a, c⟩
-  refine (sureLoop_guard ned tgt ({ g with re := kk } : Comp.Gen Map) g' u hB (L.dist dl (fun y hy => by have := (hl y hy).1; omega))
-    (fun y hy => ?_) (fun y hy => ?_) (fun y hy ht => ?_) h4).1
+  refine (sureLoop_guard Option.none ned tgt ({ g with re := kk } : Comp.Gen Map) g' u hB (L.dist dl (fun y hy => by have := (hl y hy).1; omega))
+    (fun y hy => ?_) (fun y hy => ?_) (fun y hy ht => ?_) nofun h4).1
   · show y < kk
     rcases mN y hy with e | ⟨a, c⟩
     · have := (hl y e).1; omega

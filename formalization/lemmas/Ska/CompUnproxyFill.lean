@@ -30,25 +30,42 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
+/-- `sure-loop` at a `%none` part: `+kern-need` from the register of `.up`. -/
+theorem sureNone_regs (P : Nat → Prop) {o : Nat} (up : Option (Nat × Nat)) (tgt : Need) (g g' : Gen Map) (u : Unit)
+    (h : sureNone o up tgt g = some (u, g')) (hd : g.drop = false) (pu : ∀ r a, up = some (r, a) → P r)
+    (ht : ∀ x, NMem tgt x → P x) (hg : ∀ x, g.re ≤ x → P x) : ∃ A, Front o g g' A ∧ RegsIn P A := by
+  unfold sureNone at h
+  by_cases e : tgt = Need.none
+  · rw [if_pos e] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨_, rfl⟩ := h
+    exact ⟨[], Front.refl g, RegsIn.nil P⟩
+  rw [if_neg e] at h
+  match up, h, pu with
+  | Option.none, h, _ => cases h
+  | some (r, a), h, pu =>
+    obtain ⟨ops, g1, h1, h2⟩ := bind_some h
+    have RR := kernLoop_regs P (fromPath tgt a) r [] g g1 ops h1 (pu r a rfl)
+      (fun x hx => ht x (nmem_fromPath tgt a x hx)) hg (RegsIn.nil P)
+    obtain ⟨A, rfl, K⟩ := kernLoop_spec (fromPath tgt a) r [] g g1 ops h1
+    obtain ⟨n, rfl⟩ := K.gen
+    have F := (front_reg (o := o) g K.le).trans (front_addOps h2 hd)
+    simp only [List.append_nil] at F RR
+    exact ⟨A, F, RR⟩
+
 /-- **The ops of `sure-loop` from `ned` into `tgt` mention only registers of
-`ned`, of `tgt` and registers allocated in the loop.** -/
-theorem sureLoop_regs (P : Nat → Prop) {o : Nat} : ∀ (ned tgt : Need) (g g' : Gen Map) (u : Unit),
-    sureLoop o ned tgt g = some (u, g') → g.drop = false →
-    (∀ x, NMem ned x → P x) → (∀ x, NMem tgt x → P x) → (∀ x, g.re ≤ x → P x) →
+`ned`, of `tgt`, of `.up` and registers allocated in the loop.** -/
+theorem sureLoop_regs (P : Nat → Prop) {o : Nat} : ∀ (up : Option (Nat × Nat)) (ned tgt : Need) (g g' : Gen Map) (u : Unit),
+    sureLoop o up ned tgt g = some (u, g') → g.drop = false →
+    (∀ x, NMem ned x → P x) → (∀ x, NMem tgt x → P x) → (∀ x, g.re ≤ x → P x) → (∀ r a, up = some (r, a) → P r) →
     ∃ A, Front o g g' A ∧ RegsIn P A := by
-  intro ned
-  induction ned with
+  intro up ned
+  induction ned generalizing up with
   | none =>
-    intro tgt g g' u h _ _ _ _
-    simp only [sureLoop] at h
-    by_cases e : tgt = Need.none
-    · rw [if_pos e] at h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨_, rfl⟩ := h
-      exact ⟨[], Front.refl g, RegsIn.nil P⟩
-    · rw [if_neg e] at h; cases h
+    intro tgt g g' u h hd _ ht hg pu
+    exact sureNone_regs P up tgt g g' u h hd pu ht hg
   | this r =>
-    intro tgt g g' u h hd hn ht hg
+    intro tgt g g' u h hd hn ht hg _
     simp only [sureLoop] at h
     obtain ⟨ops, g1, h1, h2⟩ := bind_some h
     have RR := kernLoop_regs P tgt r [] g g1 ops h1 (hn r rfl) ht hg (RegsIn.nil P)
@@ -58,23 +75,35 @@ theorem sureLoop_regs (P : Nat → Prop) {o : Nat} : ∀ (ned tgt : Need) (g g' 
     simp only [List.append_nil] at F RR
     exact ⟨A, F, RR⟩
   | pair p q ihp ihq =>
-    intro tgt g g' u h hd hn ht hg
+    intro tgt g g' u h hd hn ht hg pu
+    have pu' : ∀ i r a, upDown up i = some (r, a) → P r := by
+      intro i r a hu
+      cases up with
+      | none => cases hu
+      | some u0 =>
+        obtain ⟨r0, a0⟩ := u0
+        simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hu
+        obtain ⟨rfl, -⟩ := hu
+        exact pu r0 a0 rfl
     cases tgt with
     | none =>
       simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, rfl⟩ := h
       exact ⟨[], Front.refl g, RegsIn.nil P⟩
-    | this _ => simp only [sureLoop] at h; cases h
-    | both _ _ _ => simp only [sureLoop] at h; cases h
+    | this _ => simp only [sureLoop] at h; exact sureNone_regs P up _ g g' u h hd pu ht hg
+    | both _ _ _ => simp only [sureLoop] at h; exact sureNone_regs P up _ g g' u h hd pu ht hg
     | pair tp tq =>
       simp only [sureLoop] at h
       obtain ⟨_, g1, h1, h2⟩ := bind_some h
-      obtain ⟨Ap, Fp, Rp⟩ := ihp tp g g1 _ h1 hd (fun x hx => hn x (Or.inl hx)) (fun x hx => ht x (Or.inl hx)) hg
-      obtain ⟨Aq, Fq, Rq⟩ := ihq tq g1 g' _ h2 (Fp.drop.trans hd) (fun x hx => hn x (Or.inr hx))
-        (fun x hx => ht x (Or.inr hx)) (fun x hx => hg x (Nat.le_trans Fp.le hx))
+      obtain ⟨Ap, Fp, Rp⟩ := ihp _ tp g g1 _ h1 hd (fun x hx => hn x (Or.inl hx)) (fun x hx => ht x (Or.inl hx)) hg
+        (pu' 2)
+      obtain ⟨Aq, Fq, Rq⟩ := ihq _ tq g1 g' _ h2 (Fp.drop.trans hd) (fun x hx => hn x (Or.inr hx))
+        (fun x hx => ht x (Or.inr hx)) (fun x hx => hg x (Nat.le_trans Fp.le hx)) (pu' 3)
       exact ⟨Aq ++ Ap, Fp.trans Fq, Rq.append Rp⟩
   | both r h t ihh iht =>
-    intro tgt g g' u hk hd hn ht hg
+    intro tgt g g' u hk hd hn ht hg _
+    have pr : ∀ (i r' a : Nat), some (r, i) = some (r', a) → P r' := fun i r' a hu => by
+      cases hu; exact hn r (Or.inl rfl)
     cases tgt with
     | none =>
       simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
@@ -93,10 +122,10 @@ theorem sureLoop_regs (P : Nat → Prop) {o : Nat} : ∀ (ned tgt : Need) (g g' 
     | pair tp tq =>
       simp only [sureLoop] at hk
       obtain ⟨_, g1, h1, h2⟩ := bind_some hk
-      obtain ⟨Ap, Fp, Rp⟩ := ihh tp g g1 _ h1 hd (fun x hx => hn x (Or.inr (Or.inl hx)))
-        (fun x hx => ht x (Or.inl hx)) hg
-      obtain ⟨Aq, Fq, Rq⟩ := iht tq g1 g' _ h2 (Fp.drop.trans hd) (fun x hx => hn x (Or.inr (Or.inr hx)))
-        (fun x hx => ht x (Or.inr hx)) (fun x hx => hg x (Nat.le_trans Fp.le hx))
+      obtain ⟨Ap, Fp, Rp⟩ := ihh _ tp g g1 _ h1 hd (fun x hx => hn x (Or.inr (Or.inl hx)))
+        (fun x hx => ht x (Or.inl hx)) hg (pr 2)
+      obtain ⟨Aq, Fq, Rq⟩ := iht _ tq g1 g' _ h2 (Fp.drop.trans hd) (fun x hx => hn x (Or.inr (Or.inr hx)))
+        (fun x hx => ht x (Or.inr hx)) (fun x hx => hg x (Nat.le_trans Fp.le hx)) (pr 3)
       exact ⟨Aq ++ Ap, Fp.trans Fq, Rq.append Rp⟩
     | both d th tt =>
       simp only [sureLoop] at hk
@@ -106,11 +135,11 @@ theorem sureLoop_regs (P : Nat → Prop) {o : Nat} : ∀ (ned tgt : Need) (g g' 
       obtain ⟨_, g1, h1, hk⟩ := bind_some hk
       have F0 := front_addOps h1 hd
       obtain ⟨_, g2, h2, h3⟩ := bind_some hk
-      obtain ⟨Ah, Fh, Rh⟩ := ihh th _ g2 _ h2 (F0.drop.trans hd) (fun x hx => hn x (Or.inr (Or.inl hx)))
-        (fun x hx => ht x (Or.inr (Or.inl hx))) (fun x hx => hg x (Nat.le_trans F0.le hx))
-      obtain ⟨At, Ft, Rt⟩ := iht tt g2 g' _ h3 (Fh.drop.trans (F0.drop.trans hd))
+      obtain ⟨Ah, Fh, Rh⟩ := ihh _ th _ g2 _ h2 (F0.drop.trans hd) (fun x hx => hn x (Or.inr (Or.inl hx)))
+        (fun x hx => ht x (Or.inr (Or.inl hx))) (fun x hx => hg x (Nat.le_trans F0.le hx)) (pr 2)
+      obtain ⟨At, Ft, Rt⟩ := iht _ tt g2 g' _ h3 (Fh.drop.trans (F0.drop.trans hd))
         (fun x hx => hn x (Or.inr (Or.inr hx))) (fun x hx => ht x (Or.inr (Or.inr hx)))
-        (fun x hx => hg x (Nat.le_trans (Nat.le_trans F0.le Fh.le) hx))
+        (fun x hx => hg x (Nat.le_trans (Nat.le_trans F0.le Fh.le) hx)) (pr 3)
       refine ⟨At ++ (Ah ++ [Pole.mov r d]), (F0.trans Fh).trans Ft, Rt.append (Rh.append ?_)⟩
       refine RegsIn.cons (p := Pole.mov r d) (fun x hx => ?_) (RegsIn.nil P)
       simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
@@ -139,10 +168,10 @@ theorem coerceLazy_regs {ned : Need} {o : Nat} {laz : Sure S} {less : Cape} {g g
   obtain ⟨tgt, g2, h2, h3⟩ := bind_some h
   have L := sureRequireLook_spec h2
   obtain ⟨k, rfl⟩ := L.gen
-  obtain ⟨A, F, R⟩ := sureLoop_regs (fun x => NMem ned x ∨ NMem laz.ned x ∨ g.re ≤ x) ned tgt _ g' () h3 hd
+  obtain ⟨A, F, R⟩ := sureLoop_regs (fun x => NMem ned x ∨ NMem laz.ned x ∨ g.re ≤ x) Option.none ned tgt _ g' () h3 hd
     (fun x hx => Or.inl hx)
     (fun x hx => (L.mem x hx).elim (fun h => Or.inr (Or.inl h)) (fun h => Or.inr (Or.inr (by simp at h; omega))))
-    (fun x hx => Or.inr (Or.inr (by have := L.le; simp at hx this; omega)))
+    (fun x hx => Or.inr (Or.inr (by have := L.le; simp at hx this; omega))) nofun
   have F' := (front_reg (o := o) g L.le).trans F
   simp only [List.append_nil] at F'
   exact ⟨A, F', R⟩

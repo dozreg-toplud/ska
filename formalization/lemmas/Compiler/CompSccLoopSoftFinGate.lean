@@ -106,28 +106,37 @@ theorem keptI_cond (c : Map (Nat × List Nat)) : KeptI (CondIs c) where
     · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
       cases e; exact hI
 
+theorem kcs_sureNoneS {I : GenSf Map → Prop} (hI : KeptI I) (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
+    KCS I (sureNoneS o up tgt : CMS Map Unit) := by
+  unfold sureNoneS
+  refine KCS.ite' _ (KCS.pure' _) ?_
+  split
+  · exact hI.lift KC.crash
+  · exact KCS.withSoft' fun _ => KCS.ite' _ (hI.ask _ _ _)
+      (hI.lift (KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _))
+
 theorem kcs_sureLoopS {I : GenSf Map → Prop} (hI : KeptI I) (o : Nat) :
-    ∀ (ned tgt : Need), KCS I (sureLoopS o ned tgt : CMS Map Unit)
-  | Need.none, _ => by
+    ∀ (up : Option (Nat × Nat)) (ned tgt : Need), KCS I (sureLoopS o up ned tgt : CMS Map Unit)
+  | up, Need.none, _ => by
     unfold sureLoopS
-    exact KCS.ite' _ (KCS.pure' _) (hI.lift KC.crash)
-  | Need.this _, _ => by
+    exact kcs_sureNoneS hI o up _
+  | _, Need.this _, _ => by
     unfold sureLoopS
     exact KCS.withSoft' fun _ => KCS.ite' _ (hI.ask _ _ _)
       (hI.lift (KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _))
-  | Need.pair p q, tgt => by
+  | up, Need.pair p q, tgt => by
     unfold sureLoopS
     cases tgt
-    · exact KCS.bind' (kcs_sureLoopS hI o p _) fun _ => kcs_sureLoopS hI o q _
-    · exact hI.lift KC.crash
-    · exact hI.lift KC.crash
+    · exact KCS.bind' (kcs_sureLoopS hI o _ p _) fun _ => kcs_sureLoopS hI o _ q _
+    · exact kcs_sureNoneS hI o up _
+    · exact kcs_sureNoneS hI o up _
     · exact KCS.pure' _
-  | Need.both _ h t, tgt => by
+  | _, Need.both _ h t, tgt => by
     unfold sureLoopS
     cases tgt
-    · exact KCS.bind' (kcs_sureLoopS hI o h _) fun _ => kcs_sureLoopS hI o t _
+    · exact KCS.bind' (kcs_sureLoopS hI o _ h _) fun _ => kcs_sureLoopS hI o _ t _
     · exact KCS.ite' _ (hI.lift KC.crash) (KCS.bind' (hI.lift (KC.addOps' _ _)) fun _ =>
-        KCS.bind' (kcs_sureLoopS hI o h _) fun _ => kcs_sureLoopS hI o t _)
+        KCS.bind' (kcs_sureLoopS hI o _ h _) fun _ => kcs_sureLoopS hI o _ t _)
     · exact KCS.ite' _ (hI.lift KC.crash) (hI.lift (KC.addOps' _ _))
     · exact KCS.pure' _
 
@@ -135,7 +144,7 @@ theorem kcs_coerceLazyS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (o 
     (less : Cape) : KCS I (coerceLazyS ned o laz less : CMS Map Unit) := by
   unfold coerceLazyS
   exact KCS.bind' (hI.lift (KC.lift' _)) fun _ =>
-    KCS.bind' (hI.lift (kc_sureRequireLook _)) fun _ => kcs_sureLoopS hI _ _ _
+    KCS.bind' (hI.lift (kc_sureRequireLook _)) fun _ => kcs_sureLoopS hI _ _ _ _
 
 mutual
 theorem kcs_coerceLazyLS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :

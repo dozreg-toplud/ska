@@ -92,33 +92,59 @@ theorem rs_srlN (r r0 : Nat) (sur : Sure S) (hr : r ≤ r0) (hd : Distinct sur.n
   · have := hn y h; have := L.le; omega
   · exact ⟨Or.inr (by omega), h2⟩
 
-/-- **`+sure-loop` keeps `InvA`**: the input need's registers lie in
-`[R1, R2)`, the target's are distinct, below `re`, and outside
-`[R1, R2)`. -/
-theorem kpa_sureLoop (R1 R2 o : Nat) : ∀ (ned tgt : Need) (K0 : Nat → Nat → Prop) (b0 r0 : Nat), FL K0 b0 o →
-    (∀ y, NMem ned y → R1 ≤ y ∧ y < R2) → R2 ≤ r0 → Distinct tgt →
+/-- `sure-loop` at a `%none` part keeps `InvA`: `+kern-need` from the register of `.up`, in `[R1, R2)`. -/
+theorem kpa_sureNone (R1 R2 o : Nat) (up : Option (Nat × Nat)) (tgt : Need) (K0 : Nat → Nat → Prop) (b0 r0 : Nat)
+    (ho : FL K0 b0 o) (hu : ∀ r a, up = some (r, a) → R1 ≤ r ∧ r < R2) (hr : R2 ≤ r0) (dt : Distinct tgt)
+    (ht : ∀ y, NMem tgt y → (y < R1 ∨ R2 ≤ y) ∧ y < r0) :
+    KPA K0 b0 r0 (fun _ _ _ _ => True) (sureNone o up tgt : CM Map Unit) := by
+  unfold sureNone
+  refine KPA.ite' _ (fun _ => KPA.pure' fun _ _ _ _ => trivial) fun _ => ?_
+  match up, hu with
+  | Option.none, _ => exact KPA.crash
+  | some (r, a), hu =>
+    have hr1 := hu r a rfl
+    exact kpa_kernAdd r (fromPath tgt a) o ho (by omega)
+      (fun hm => by have := ht r (nmem_fromPath tgt a r hm); omega)
+      (fun y hy => (ht y (nmem_fromPath tgt a y hy)).2) (distinct_fromPath tgt dt a)
+
+/-- **`+sure-loop` keeps `InvA`**: the input need's registers (and that of `.up`) lie in
+`[R1, R2)`, the target's are distinct, below `re`, and outside `[R1, R2)`. -/
+theorem kpa_sureLoop (R1 R2 o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need) (K0 : Nat → Nat → Prop) (b0 r0 : Nat),
+    FL K0 b0 o → (∀ y, NMem ned y → R1 ≤ y ∧ y < R2) → (∀ r a, up = some (r, a) → R1 ≤ r ∧ r < R2) →
+    R2 ≤ r0 → Distinct tgt →
     (∀ y, NMem tgt y → (y < R1 ∨ R2 ≤ y) ∧ y < r0) →
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (sureLoop o ned tgt : CM Map Unit)
-  | Need.none, tgt, K0, b0, r0, ho, hn, hr, dt, ht => by
+    KPA K0 b0 r0 (fun _ _ _ _ => True) (sureLoop o up ned tgt : CM Map Unit)
+  | up, Need.none, tgt, K0, b0, r0, ho, hn, hu, hr, dt, ht => by
     simp only [sureLoop]
-    exact KPA.ite' _ (fun _ => KPA.pure' fun _ _ _ _ => trivial) fun _ => KPA.crash
-  | Need.this r, tgt, K0, b0, r0, ho, hn, hr, dt, ht => by
+    exact kpa_sureNone R1 R2 o up tgt K0 b0 r0 ho hu hr dt ht
+  | _, Need.this r, tgt, K0, b0, r0, ho, hn, hu, hr, dt, ht => by
     simp only [sureLoop]
     have hr1 := hn r rfl
     exact kpa_kernAdd r tgt o ho (by omega) (fun hm => by have := ht r hm; omega) (fun y hy => (ht y hy).2) dt
-  | Need.pair p q, tgt, K0, b0, r0, ho, hn, hr, dt, ht => by
+  | up, Need.pair p q, tgt, K0, b0, r0, ho, hn, hu, hr, dt, ht => by
+    have hu' : ∀ i r a, upDown up i = some (r, a) → R1 ≤ r ∧ r < R2 := by
+      intro i r a e
+      cases up with
+      | none => cases e
+      | some u0 =>
+        obtain ⟨r0, a0⟩ := u0
+        simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at e
+        obtain ⟨rfl, -⟩ := e
+        exact hu r0 a0 rfl
     cases tgt with
     | none => simp only [sureLoop]; exact KPA.pure' fun _ _ _ _ => trivial
-    | this _ => simp only [sureLoop]; exact KPA.crash
-    | both _ _ _ => simp only [sureLoop]; exact KPA.crash
+    | this _ => simp only [sureLoop]; exact kpa_sureNone R1 R2 o up _ K0 b0 r0 ho hu hr dt ht
+    | both _ _ _ => simp only [sureLoop]; exact kpa_sureNone R1 R2 o up _ K0 b0 r0 ho hu hr dt ht
     | pair tp tq =>
       simp only [sureLoop]
       obtain ⟨d1, d2, -⟩ := dt
-      refine KPA.bind' (kpa_sureLoop R1 R2 o p tp K0 b0 r0 ho (fun y hy => hn y (Or.inl hy)) hr d1
+      refine KPA.bind' (kpa_sureLoop R1 R2 o _ p tp K0 b0 r0 ho (fun y hy => hn y (Or.inl hy)) (hu' 2) hr d1
         (fun y hy => ht y (Or.inl hy))) fun _ K1 b1 r1 X1 _ => ?_
-      exact kpa_sureLoop R1 R2 o q tq K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr hy))
+      exact kpa_sureLoop R1 R2 o _ q tq K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr hy)) (hu' 3)
         (by have := X1.2.1; omega) d2 (fun y hy => by have := ht y (Or.inr hy); have := X1.2.1; omega)
-  | Need.both r h t, tgt, K0, b0, r0, ho, hn, hr, dt, ht => by
+  | _, Need.both r h t, tgt, K0, b0, r0, ho, hn, _, hr, dt, ht => by
+    have hu' : ∀ i r' a, some (r, i) = some (r', a) → R1 ≤ r' ∧ r' < R2 := fun i r' a e => by
+      cases e; exact hn r (Or.inl rfl)
     cases tgt with
     | none => simp only [sureLoop]; exact KPA.pure' fun _ _ _ _ => trivial
     | this d =>
@@ -127,20 +153,20 @@ theorem kpa_sureLoop (R1 R2 o : Nat) : ∀ (ned tgt : Need) (K0 : Nat → Nat �
     | pair tp tq =>
       simp only [sureLoop]
       obtain ⟨d1, d2, -⟩ := dt
-      refine KPA.bind' (kpa_sureLoop R1 R2 o h tp K0 b0 r0 ho (fun y hy => hn y (Or.inr (Or.inl hy))) hr d1
+      refine KPA.bind' (kpa_sureLoop R1 R2 o _ h tp K0 b0 r0 ho (fun y hy => hn y (Or.inr (Or.inl hy))) (hu' 2) hr d1
         (fun y hy => ht y (Or.inl hy))) fun _ K1 b1 r1 X1 _ => ?_
-      exact kpa_sureLoop R1 R2 o t tq K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr (Or.inr hy)))
+      exact kpa_sureLoop R1 R2 o _ t tq K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr (Or.inr hy))) (hu' 3)
         (by have := X1.2.1; omega) d2 (fun y hy => by have := ht y (Or.inr hy); have := X1.2.1; omega)
     | both d th tt =>
       simp only [sureLoop]
       obtain ⟨d1, d2, -⟩ := dt
       refine KPA.ite' _ (fun _ => KPA.crash) fun _ => ?_
       refine KPA.bind' (KPA.addOps' (guardedBody_of_noSplit (noSplit_mov r d)) ho) fun _ K1 b1 r1 X1 _ => ?_
-      refine KPA.bind' (kpa_sureLoop R1 R2 o h th K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr (Or.inl hy)))
-        (by have := X1.2.1; omega) d1
+      refine KPA.bind' (kpa_sureLoop R1 R2 o _ h th K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr (Or.inl hy)))
+        (hu' 2) (by have := X1.2.1; omega) d1
         (fun y hy => by have := ht y (Or.inr (Or.inl hy)); have := X1.2.1; omega)) fun _ K2 b2 r2 X2 _ => ?_
-      exact kpa_sureLoop R1 R2 o t tt K2 b2 r2 ((ho.up X1).up X2) (fun y hy => hn y (Or.inr (Or.inr hy)))
-        (by have := X1.2.1; have := X2.2.1; omega) d2
+      exact kpa_sureLoop R1 R2 o _ t tt K2 b2 r2 ((ho.up X1).up X2) (fun y hy => hn y (Or.inr (Or.inr hy)))
+        (hu' 3) (by have := X1.2.1; have := X2.2.1; omega) d2
         (fun y hy => by have := ht y (Or.inr (Or.inr hy)); have := X1.2.1; have := X2.2.1; omega)
 
 /-- **`+coerce-lazy` of one sure need keeps `InvA`.** -/
@@ -155,7 +181,7 @@ theorem kpa_coerceLazy (R1 R2 : Nat) (ned : Need) (less : Cape) (o : Nat) (sur :
   refine KPA.bind' ((KPA.sureRequireLook' _).andR
     (rs_srlN R1 r1 ⟨sur.ned, lok⟩ (by have := X1.2.1; omega) hd hb)) fun tgt K2 b2 r2 X2 ht => ?_
   obtain ⟨-, dt, mt⟩ := ht
-  exact kpa_sureLoop R1 R2 o ned tgt K2 b2 r2 (ho.up (X1.trans X2)) hn
+  exact kpa_sureLoop R1 R2 o Option.none ned tgt K2 b2 r2 (ho.up (X1.trans X2)) hn nofun
     (by have := X1.2.1; have := X2.2.1; omega) dt
     (fun y hy => by have := mt y hy; have := X1.2.1; omega)
 
@@ -188,31 +214,38 @@ theorem kpa_coerceLazyL (R1 R2 : Nat) (ned : Need) (less : Cape) (o : Nat) (l : 
 
 /-! ## `+coerce-lazy` over `KS` -/
 
-theorem ks_sureLoop (o : Nat) : ∀ (ned tgt : Need), KSB (sureLoop o ned tgt : CM Map Unit)
-  | Need.none, tgt => by simp only [sureLoop]; exact KS.ite' _ (KS.pure' trivial) KS.crash
-  | Need.this r, tgt => by
+theorem ks_sureNone (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : KSB (sureNone o up tgt : CM Map Unit) := by
+  unfold sureNone
+  refine KS.ite' _ (KS.pure' trivial) ?_
+  split
+  · exact KS.crash
+  · exact KS.bind' (ks_kernNeed _ _) fun ops h => KS.addOps' o h
+
+theorem ks_sureLoop (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), KSB (sureLoop o up ned tgt : CM Map Unit)
+  | up, Need.none, tgt => by simp only [sureLoop]; exact ks_sureNone o up tgt
+  | _, Need.this r, tgt => by
     simp only [sureLoop]; exact KS.bind' (ks_kernNeed r tgt) fun ops h => KS.addOps' o h
-  | Need.pair p q, tgt => by
+  | up, Need.pair p q, tgt => by
     cases tgt with
-    | pair tp tq => simp only [sureLoop]; exact KS.bind' (ks_sureLoop o p tp) fun _ _ => ks_sureLoop o q tq
+    | pair tp tq => simp only [sureLoop]; exact KS.bind' (ks_sureLoop o _ p tp) fun _ _ => ks_sureLoop o _ q tq
     | none => simp only [sureLoop]; exact KS.pure' trivial
-    | this _ => simp only [sureLoop]; exact KS.crash
-    | both _ _ _ => simp only [sureLoop]; exact KS.crash
-  | Need.both r h t, tgt => by
+    | this _ => simp only [sureLoop]; exact ks_sureNone o up _
+    | both _ _ _ => simp only [sureLoop]; exact ks_sureNone o up _
+  | _, Need.both r h t, tgt => by
     cases tgt with
     | none => simp only [sureLoop]; exact KS.pure' trivial
     | this d =>
       simp only [sureLoop]; exact KS.ite' _ KS.crash (KS.addOps' _ (sdBody_of_noSplit (noSplit_mov r d)))
-    | pair tp tq => simp only [sureLoop]; exact KS.bind' (ks_sureLoop o h tp) fun _ _ => ks_sureLoop o t tq
+    | pair tp tq => simp only [sureLoop]; exact KS.bind' (ks_sureLoop o _ h tp) fun _ _ => ks_sureLoop o _ t tq
     | both d th tt =>
       simp only [sureLoop]
       exact KS.ite' _ KS.crash (KS.bind' (KS.addOps' _ (sdBody_of_noSplit (noSplit_mov r d))) fun _ _ =>
-        KS.bind' (ks_sureLoop o h th) fun _ _ => ks_sureLoop o t tt)
+        KS.bind' (ks_sureLoop o _ h th) fun _ _ => ks_sureLoop o _ t tt)
 
 theorem ks_coerceLazy (ned : Need) (less : Cape) (o : Nat) (sur : Sure S) :
     KSB (coerceLazy ned o sur less : CM Map Unit) := by
   unfold coerceLazy
-  exact KS.bind' (KS.lift' _) fun _ _ => KS.bind' (ks_sureRequireLook _) fun _ _ => ks_sureLoop o ned _
+  exact KS.bind' (KS.lift' _) fun _ _ => KS.bind' (ks_sureRequireLook _) fun _ _ => ks_sureLoop o Option.none ned _
 
 theorem ks_coerceList (ned : Need) (less : Cape) : ∀ (L : List (Nat × Lazy S)),
     KSB (coerceList ned less L : CM Map Unit)
