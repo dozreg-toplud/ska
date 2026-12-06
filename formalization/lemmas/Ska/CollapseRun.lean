@@ -1,6 +1,7 @@
 import lemmas.Ska.CollapseArms
 import lemmas.Ska.CompEnvCongr
 import lemmas.Ska.RunShapeSofs
+import lemmas.Compiler.CompRunAllNormArms
 
 /-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (tracks M3 to M6)
 
@@ -969,6 +970,47 @@ theorem sectS_rel {ρ : Nat → Nat → Prop} {nex0 nex1 : NextL CSet} {o0end o1
     exact ⟨_, _, _, _, _, rfl, Or.inl (ext1_new _ _ _), by rw [b1]; exact ext1_new _ _ _,
       LzRel.mono (fun o i h => ext1_le _ _ _ _ _ (ext1_le _ _ _ _ _ h)) _ _ h0,
       LzRel.mono (fun o i h => ext1_le _ _ _ _ _ (ext1_le _ _ _ _ _ h)) _ _ h1, rfl⟩
+
+/-- A copy of a need is `none` only where the need is. -/
+theorem NCopy.none_of : ∀ {ned n : Need}, NCopy ned n → n = Need.none → ned = Need.none
+  | Need.none, Need.none, _, _ => rfl
+  | Need.this _, Need.this _, _, e => by cases e
+  | Need.pair _ _, Need.pair _ _, _, e => by cases e
+  | Need.both _ _ _, Need.both _ _ _, _, e => by cases e
+
+/-- A copy of an `NN` need is `NN` (track M7, for `+fork-sure`). -/
+theorem NCopy.nn : ∀ {ned n : Need}, NCopy ned n → NN ned → NN n
+  | Need.none, Need.none, _, _ => trivial
+  | Need.this _, Need.this _, _, _ => trivial
+  | Need.pair _ _, Need.pair _ _, h, hn =>
+    ⟨h.1.nn hn.1, h.2.nn hn.2.1, fun e => hn.2.2 ⟨h.1.none_of e.1, h.2.none_of e.2⟩⟩
+  | Need.both _ _ _, Need.both _ _ _, h, hn =>
+    ⟨h.1.nn hn.1, h.2.nn hn.2.1, fun e => hn.2.2 ⟨h.1.none_of e.1, h.2.none_of e.2⟩⟩
+
+/-- **`+fork-sure`** against the halves of `+run-shape`'s `%6` with no fork (track M7): each half
+is the sure need of the goal on fresh registers, related to the goal's `laze` with its forks and
+bonds dropped (`[%next [sure ~ ~]]` of `sixBranch`). -/
+theorem forkSure_rel {ρ : Nat → Nat → Prop} {sur : Sure CSet} {s' : SureO CSet} {o o0 o1 : Nat}
+    {g g' : Gen (TreapMap mugF)} {s0 s1 : Sure CSet} (hn : NN sur.ned) (e1 : s'.ned = needToOrd sur.ned)
+    (e2 : s'.lok = sur.lok) (h : forkSure sur o o0 o1 g = some ((s0, s1), g')) :
+    LzRel ρ (Lazy.ofSure s0) (Laze.mk s' [] []) ∧ LzRel ρ (Lazy.ofSure s1) (Laze.mk s' [] []) ∧
+      g.bo ≤ g'.bo := by
+  unfold forkSure at h
+  obtain ⟨⟨n0, n1⟩, g1, hf, h⟩ := st_bind h
+  cases st_pure h
+  unfold forkNeed at hf
+  obtain ⟨⟨m0, m1⟩, ga, hga, hf⟩ := st_bind hf
+  obtain ⟨barg, gb, hgb, hf⟩ := st_bind hf
+  obtain ⟨u1, gc, hgc, hf⟩ := st_bind hf
+  obtain ⟨u2, gd, hgd, hf⟩ := st_bind hf
+  cases st_pure hf
+  obtain ⟨⟨k, rfl⟩, c0, c1, -⟩ := forkNeedGo_spec _ _ _ _ _ hga
+  have b1 := (emit_bo hgb).2
+  have b2 := emir_bo hgc
+  have b3 := emir_bo hgd
+  refine ⟨lzRel_ofSure (c0.nn hn) (by rw [e1, c0.ord]) e2, lzRel_ofSure (c1.nn hn) (by rw [e1, c1.ord]) e2, ?_⟩
+  simp only at b1
+  omega
 
 /-! ## The direct call -/
 
