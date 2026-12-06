@@ -418,15 +418,44 @@ theorem goOK_pick (nxt : Bool) (z o : Jmp) : GoOK nxt (CGoalL.pick z o : CGoalL 
 
 theorem goOK_done (nxt : Bool) : GoOK nxt (CGoalL.done : CGoalL CSet) := fun _ _ _ h => by cases h
 
+/-- **How a run moves the correspondence and the state of `+run`** (track M6): `ρ'` extends `ρ`
+(`le`) by pairs whose block was made during the run (`new`), `bo-gen` does not go down (`bo`), and
+every older block keeps its soft test (`sf`: `+soft-new` and `+soft-bond` write blocks of the run,
+`+soft-ask` keeps the keys).  What the soft call needs: its middle block, made before the run of
+the formula and named by no identifier yet, is still soft and still unnamed after that run. -/
+structure RUp (ρ ρ' : Nat → Nat → Prop) (s s' : GenSf (TreapMap mugF)) : Prop where
+  le : ∀ o i, ρ o i → ρ' o i
+  new : ∀ o i, ρ' o i → ρ o i ∨ s.g.bo ≤ o
+  bo : s.g.bo ≤ s'.g.bo
+  sf : ∀ o, o < s.g.bo → s'.isSoft o = s.isSoft o
+
+theorem RUp.of_up {ρ : Nat → Nat → Prop} {s s' : GenSf (TreapMap mugF)} (u : StUp s s') : RUp ρ ρ s s' :=
+  ⟨fun _ _ h => h, fun _ _ h => Or.inl h, u.bo, fun _ _ => by rw [u.sf]⟩
+
+theorem RUp.refl {ρ : Nat → Nat → Prop} {s : GenSf (TreapMap mugF)} : RUp ρ ρ s s := RUp.of_up (StUp.refl s)
+
+theorem RUp.trans {ρ ρ1 ρ2 : Nat → Nat → Prop} {s s1 s2 : GenSf (TreapMap mugF)} (h1 : RUp ρ ρ1 s s1)
+    (h2 : RUp ρ1 ρ2 s1 s2) : RUp ρ ρ2 s s2 :=
+  ⟨fun o i h => h2.le _ _ (h1.le _ _ h),
+   fun o i h => (h2.new o i h).elim (h1.new o i) (fun h' => Or.inr (Nat.le_trans h1.bo h')),
+   Nat.le_trans h1.bo h2.bo,
+   fun o ho => (h2.sf o (Nat.lt_of_lt_of_le ho h1.bo)).trans (h1.sf o ho)⟩
+
+/-- One more pair, whose block is made during the run. -/
+theorem RUp.add {ρ ρ1 : Nat → Nat → Prop} {s s1 : GenSf (TreapMap mugF)} (h : RUp ρ ρ1 s s1) {o i : Nat}
+    (ho : s.g.bo ≤ o) : RUp ρ (ext1 ρ1 o i) s s1 :=
+  ⟨fun o' i' h' => ext1_le _ _ _ _ _ (h.le _ _ h'),
+   fun o' i' h' => (ext1_from ρ1 ho o' i' h').elim (h.new o' i') Or.inr, h.bo, h.sf⟩
+
 /-- **The simulation of one run**: related goals, the invariant of the two states; the results are
-related through an extension of the correspondence, and the invariant holds of the new states.
-`nxt = false` asks it under `%done` and `%pick` only. -/
+related through an extension of the correspondence by blocks of the run (`RUp`), and the invariant
+holds of the new states.  `nxt = false` asks it under `%done` and `%pick` only. -/
 def SimAt (nxt : Bool) (R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet))
     (R' : GoalS CSet → SM CSet (Laze CSet)) : Prop :=
   ∀ (gL : CGoalL CSet) (gS : GoalS CSet) (region : List Nat) (s s' : GenSf (TreapMap mugF)) (st st' : RSt CSet)
     (ρ : Nat → Nat → Prop) (nex : NextL CSet) (l : Laze CSet), GoOK nxt gL → GoRel ρ gL gS → SInv ρ s st →
     R gL region s = some (nex, s') → R' gS st = some (l, st') →
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l
 
 /-- The run of a subformula under one register: the goal `[%next this]` of `+run-shape`. -/
 theorem SimAt.this {R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
@@ -435,8 +464,10 @@ theorem SimAt.this {R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL 
     (hi : SInv ρ s0 st) (hB : StUp s0 s)
     (hr : R (CGoalL.next (Lazy.ofSure (lazyReg r)) th) region s = some (nex, s'))
     (hs : R' (GoalS.next thisL) st = some (l, st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l :=
-  h (CGoalL.next (Lazy.ofSure (lazyReg r)) th) (GoalS.next thisL) _ _ _ _ _ _ _ _ (goOK_true _) (lzRel_this r) (hi.up hB) hr hs
+    ∃ ρ', RUp ρ ρ' s0 s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+  obtain ⟨ρ', u, i, r⟩ := h (CGoalL.next (Lazy.ofSure (lazyReg r)) th) (GoalS.next thisL) _ _ _ _ _ _ _ _
+    (goOK_true _) (lzRel_this r) (hi.up hB) hr hs
+  exact ⟨ρ', (RUp.of_up hB).trans u, i, r⟩
 
 /-- A run that is skipped (`+safe-fol-fol` of the formula of a call): the goal `[%none ~]` comes
 back. -/
@@ -444,7 +475,7 @@ theorem simAt_const (th : Jmp) : SimAt true (fun _ _ => pure ⟨Lazy.ofSure (Sur
   intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
   cases st_pure hr
   cases st_pure hs
-  exact ⟨ρ, fun _ _ h => h, hi, lzRel_none⟩
+  exact ⟨ρ, RUp.refl, hi, lzRel_none⟩
 
 /-- `+simple-next` on the state with `soft.gen`. -/
 theorem simpleNextS_rel {ρ : Nat → Nat → Prop} {gL : CGoalL CSet} {gS : GoalS CSet} {s s' : GenSf (TreapMap mugF)}
@@ -459,23 +490,23 @@ theorem pastS_rel {ρ : Nat → Nat → Prop} {env : CallEnv} {x : SccLoop.Shape
     (hr : LzRel ρ nex.laz l) (hi : SInv ρ s st)
     (hp : liftS (pastL env.cod nex nom region) s = some (nex', s'))
     (hs : lazePast (SccLoop.shapeEnvOf x env) l nom st = some (l', st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex'.laz l' := by
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex'.laz l' := by
   obtain ⟨g', e, rfl⟩ := liftS_some hp
-  obtain ⟨ρ', le, i, sf, r⟩ := pastL_rel (env := SccLoop.shapeEnvOf x env) rfl hr hi.inv hi.sf e hs
-  exact ⟨ρ', le, ⟨i, sf⟩, r⟩
+  obtain ⟨ρ', le, nw, bo, i, sf, r⟩ := pastL_rel (env := SccLoop.shapeEnvOf x env) rfl hr hi.inv hi.sf e hs
+  exact ⟨ρ', ⟨le, nw, bo, fun _ _ => rfl⟩, ⟨i, sf⟩, r⟩
 
 /-- `+copy` against `+laze-copy` on the two states. -/
 theorem copyS_rel {ρ : Nat → Nat → Prop} {first nex : NextL CSet} {second : Lazy CSet} {a' b' l : Laze CSet}
     {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} (hi : SInv ρ s st) (ha : LzRel ρ first.laz a')
     (hb : LzRel ρ second b') (hc : liftS (copyL first second) s = some (nex, s'))
     (hs : (shLiftS (lazeCopy a' b') : SM CSet (Laze CSet)) st = some (l, st')) :
-    SInv ρ s' st' ∧ LzRel ρ nex.laz l := by
+    StUp s s' ∧ SInv ρ s' st' ∧ LzRel ρ nex.laz l := by
   obtain ⟨g', e, rfl⟩ := liftS_some hc
   obtain ⟨c', ec, rc, bo⟩ := copyL_rel hi.inv ha hb e
   obtain ⟨el, rfl⟩ := shLift_some hs
   rw [ec] at el
   cases el
-  exact ⟨hi.up (StUp.gen bo), rc⟩
+  exact ⟨StUp.gen bo, hi.up (StUp.gen bo), rc⟩
 
 /-- **The steps of every case with two subformulas**: the first under its goal (any goal the
 first run's simulation allows: `%next` in a case of two subformulas, the hint's own goal at a
@@ -496,13 +527,13 @@ theorem pair_steps {env : CallEnv} {x : SccLoop.ShapeX}
     (f2 : lazePast (SccLoop.shapeEnvOf x env) l2 nomB st1 = some (l2', st2))
     (f3 : rB' (GoalS.next mB) st2 = some (l1, st3))
     (f4 : (shLiftS (lazeCopy l1 l2') : SM CSet (Laze CSet)) st3 = some (l, st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
   obtain ⟨ρ1, le1, i1, r1⟩ := hA gA gA' _ _ _ _ _ _ _ _ ga ra hi e1 f1
   obtain ⟨ρ2, le2, i2, r2⟩ := pastS_rel r1 i1 e2 f2
-  have rb2 : LzRel ρ2 lzB mB := LzRel.mono (fun o i h => le2 _ _ (le1 _ _ h)) _ _ rb
+  have rb2 : LzRel ρ2 lzB mB := LzRel.mono (le1.trans le2).le _ _ rb
   obtain ⟨ρ3, le3, i3, r3⟩ := hB (CGoalL.next lzB _) (GoalS.next mB) _ _ _ _ _ _ _ _ (goOK_true _) rb2 i2 e3 f3
-  obtain ⟨i4, rc⟩ := copyS_rel i3 r3 (LzRel.mono le3 _ _ r2) e4 f4
-  exact ⟨ρ3, fun o i h => le3 _ _ (le2 _ _ (le1 _ _ h)), i4, rc⟩
+  obtain ⟨u4, i4, rc⟩ := copyS_rel i3 r3 (LzRel.mono le3.le _ _ r2) e4 f4
+  exact ⟨ρ3, (le1.trans le2).trans (le3.trans (RUp.of_up u4)), i4, rc⟩
 
 /-- **The tail of every case with two subformulas**, as the two runs write it. -/
 theorem pair_tail {env : CallEnv} {x : SccLoop.ShapeX}
@@ -521,15 +552,16 @@ theorem pair_tail {env : CallEnv} {x : SccLoop.ShapeX}
       let l2 ← lazePast (SccLoop.shapeEnvOf x env) l2 nomB
       let l1 ← rB' (GoalS.next mB)
       shLiftS (lazeCopy l1 l2)) st = some (l, st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+    ∃ ρ', RUp ρ ρ' s0 s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
   obtain ⟨nex2, s1, e1, hr1⟩ := st_bind hr
   obtain ⟨nex2', s2, e2, hr2⟩ := st_bind hr1
   obtain ⟨nex1, s3, e3, hr3⟩ := st_bind hr2
   obtain ⟨l2, st1, f1, hs1⟩ := st_bind hs
   obtain ⟨l2', st2, f2, hs2⟩ := st_bind hs1
   obtain ⟨l1, st3, f3, hs3⟩ := st_bind hs2
-  exact pair_steps (gA := CGoalL.next lzA thA) (gA' := GoalS.next mA) hA hB (goOK_true _) ra rb (hi.up hB')
-    e1 e2 e3 hr3 f1 f2 f3 hs3
+  obtain ⟨ρ', u, i, r⟩ := pair_steps (gA := CGoalL.next lzA thA) (gA' := GoalS.next mA) hA hB (goOK_true _) ra rb
+    (hi.up hB') e1 e2 e3 hr3 f1 f2 f3 hs3
+  exact ⟨ρ', (RUp.of_up hB').trans u, i, r⟩
 
 /-! ## `%6` -/
 
@@ -592,7 +624,7 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
         let lazy ← lazyShutS o lazy
         liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)) s = some (nex, s'))
     (hs : sixBranch (SccLoop.shapeEnvOf x env) rp' rq' rr' p gS st = some (l, st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
   obtain ⟨nex1, s1, e1, hr1⟩ := st_bind hr
   obtain ⟨nex0, s2, e2, hr2⟩ := st_bind hr1
   obtain ⟨yes, s3, e3, hr3⟩ := st_bind hr2
@@ -617,7 +649,7 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   clear hs hs1 hs2 hs3 hs4 hs5
   -- the branches
   obtain ⟨ρ1, le1, i1, r1⟩ := hrr gL gS _ _ _ _ _ _ _ _ hgo hg hi e1 f1
-  obtain ⟨ρ2, le2, i2, r2⟩ := hq gL gS _ _ _ _ _ _ _ _ hgo (hg.mono le1) i1 e2 f2
+  obtain ⟨ρ2, le2, i2, r2⟩ := hq gL gS _ _ _ _ _ _ _ _ hgo (hg.mono le1.le) i1 e2 f2
   -- the two blocks and the two identifiers
   obtain ⟨g3, e3', rfl⟩ := liftS_some e3
   obtain ⟨g4, e4', rfl⟩ := liftS_some e4
@@ -655,7 +687,7 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
     refine lzRel_mk.2 ⟨trivial, rfl, rfl, ?_, bdRel_nil⟩
     simp only [FkRel]
     exact ⟨_, _, _, _, _, rfl, ext1_le _ _ _ _ _ (ext1_new _ _ _), ext1_new _ _ _, LzRel.mono le3 _ _ r2,
-      LzRel.mono (fun o i h => le3 _ _ (le2 _ _ h)) _ _ r1, rfl⟩
+      LzRel.mono (fun o i h => le3 _ _ (le2.le _ _ h)) _ _ r1, rfl⟩
   -- `+past-fork`
   obtain ⟨g7, e7', rfl⟩ := liftS_some e7
   obtain ⟨a1, ea1, eg7⟩ : ∃ a1, Lazy.pastFork env.cod
@@ -671,29 +703,38 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   cases f5
   -- the test
   obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 g3.bo)) GoalS.pick _ _ _ _ _ _ _ _ (goOK_pick _ _ _) trivial i3 e8 f6
-  have rl := LzRel.mono le4 _ _ rpf
+  have rl := LzRel.mono le4.le _ _ rpf
+  have R8 : RUp ρ ρ4 s s8 := by
+    have b12 := (le1.trans le2).bo
+    refine ((((le1.trans le2).trans (RUp.of_up (StUp.gen (g' := g6) ?_))).add ?_).add ?_).trans le4
+    · rw [bo6, bo5, bo4, bo3]; omega
+    · exact b12
+    · rw [bo3]; omega
   -- the soft identifiers of the need are those of the state BEFORE the test: `+run-shape` tests
   -- `+laze-big` before it runs the test of the `%6`, `+run` tests `+lazy-big` after
   have hup6 := (hup GoalS.pick).le _ _ _ f6
   have hss : ∀ o i, ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1) o i → s8.isSoft o = sofsHas st2.sofs i :=
-    fun o i h => (i4.sf.eq o i (le4 o i h)).trans (hup6.2 i (i3.inv.bnd o i h).2)
+    fun o i h => (i4.sf.eq o i (le4.le o i h)).trans (hup6.2 i (i3.inv.bnd o i h).2)
   have hb : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy) = lazeBig (sofsHas st2.sofs) lz2 := lazyBig_rel hss rpf
   simp only [withSoft] at hr8
-  refine ⟨ρ4, fun o i h => le4 _ _ (le3 _ _ (le2 _ _ (le1 _ _ h))), ?_⟩
+  refine ⟨ρ4, ?_⟩
   cases hbig : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy)
   · rw [hbig] at hr8
     simp only [Bool.not_false, ↓reduceIte] at hr8
     have hs7 : (shLiftS (lazeCopy lc lz2) : SM CSet (Laze CSet)) st6 = some (l, st') := by
       have h0 : lazeBig (sofsHas st2.sofs) lz2 = false := by rw [← hb, hbig]
       simpa only [h0, Bool.false_eq_true, ↓reduceIte] using hs6
-    exact copyS_rel i4 r4 rl hr8 hs7
+    obtain ⟨u, i, r⟩ := copyS_rel i4 r4 rl hr8 hs7
+    exact ⟨R8.trans (RUp.of_up u), i, r⟩
   · rw [hbig] at hr8
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr8
     obtain ⟨o, s9, e9, hr9⟩ := st_bind hr8
     obtain ⟨lazy', s10, e10, hr10⟩ := st_bind hr9
     have u9 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e9
     obtain ⟨u10, rl'⟩ := lazyShutS_rel (so := sofsHas st2.sofs) (fun o i h => by rw [u9.sf]; exact hss o i h) rpf e10
-    exact copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 (LzRel.mono le4 _ _ rl') hr10 hs6
+    obtain ⟨u, i, r⟩ := copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 (LzRel.mono le4.le _ _ rl')
+      hr10 hs6
+    exact ⟨R8.trans (RUp.of_up ((u9.trans u10).trans u)), i, r⟩
 
 /-! ## The direct call -/
 
@@ -937,7 +978,7 @@ theorem call_tail {env : CallEnv} {x : SccLoop.ShapeX}
       let lf ← lazePast (SccLoop.shapeEnvOf x env) lf p
       let ls ← rp' (GoalS.next la)
       shLiftS (lazeCopy ls lf)) st = some (l, st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
   obtain ⟨nex2, s1, e1, hr1⟩ := st_bind hr
   obtain ⟨nex2', s2, e2, hr2⟩ := st_bind hr1
   obtain ⟨nex1, s3, e3, hr3⟩ := st_bind hr2
@@ -1024,8 +1065,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       cases f1'
       have i3 := (hi.up (b1.trans b2)).up (StUp.gen b3)
       obtain ⟨ρ1, le1, i1, r1⟩ := pastS_rel (x := x) rh i3 e4 f2
-      obtain ⟨ρ2, le2, i2, r2⟩ := pair_tail ihq ihp p (LzRel.mono le1 _ _ rt) r1 i1 (StUp.refl _) hr2 hs2
-      exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
+      obtain ⟨ρ2, le2, i2, r2⟩ := pair_tail ihq ihp p (LzRel.mono le1.le _ _ rt) r1 i1 (StUp.refl _) hr2 hs2
+      exact ⟨ρ2, (RUp.of_up ((b1.trans b2).trans (StUp.gen b3))).trans (le1.trans le2), i2, r2⟩
     · -- `[%next laz]`
       obtain ⟨gl, s0, e0, hr⟩ := st_bind hr
       cases st_pure e0
@@ -1042,8 +1083,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       cases f1'
       have i3 := hi.up (StUp.gen b3)
       obtain ⟨ρ1, le1, i1, r1⟩ := pastS_rel (x := x) rh i3 e4 f2
-      obtain ⟨ρ2, le2, i2, r2⟩ := pair_tail ihq ihp p (LzRel.mono le1 _ _ rt) r1 i1 (StUp.refl _) hr2 hs2
-      exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
+      obtain ⟨ρ2, le2, i2, r2⟩ := pair_tail ihq ihp p (LzRel.mono le1.le _ _ rt) r1 i1 (StUp.refl _) hr2 hs2
+      exact ⟨ρ2, (RUp.of_up (StUp.gen b3)).trans (le1.trans le2), i2, r2⟩
   | Nomm.n0 ax, nxt, hf, sup, hc => by
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
@@ -1060,7 +1101,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       unfold bombL at hr
       obtain ⟨o, g2, e2, hr⟩ := st_bind hr
       cases st_pure hr
-      exact ⟨ρ, fun _ _ h => h, hi.up (StUp.gen ((boUp_emit _).le _ _ _ e2)), lzRel_none⟩
+      exact ⟨ρ, RUp.of_up (StUp.gen ((boUp_emit _).le _ _ _ e2)), hi.up (StUp.gen ((boUp_emit _).le _ _ _ e2)), lzRel_none⟩
     · rw [if_neg h0] at hs
       simp only [h0, if_false] at hr
       obtain ⟨nx, g2, e2, hr⟩ := st_bind hr
@@ -1070,7 +1111,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         cases st_pure hs
         simp only [h1, if_true] at hr
         cases st_pure hr
-        exact ⟨ρ, fun _ _ h => h, hi.up (StUp.gen b2), rn⟩
+        exact ⟨ρ, RUp.of_up (StUp.gen b2), hi.up (StUp.gen b2), rn⟩
       · rw [if_neg h1] at hs
         simp only [h1, if_false] at hr
         obtain ⟨ef, rfl⟩ := shLift_some hs
@@ -1083,7 +1124,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           obtain ⟨b1, eb, rb⟩ := fromL_rel _ _ _ rn hfr
           rw [eb] at ef
           cases ef
-          exact ⟨ρ, fun _ _ h => h, hi.up (StUp.gen b2), rb⟩
+          exact ⟨ρ, RUp.of_up (StUp.gen b2), hi.up (StUp.gen b2), rb⟩
   | Nomm.n1 k, nxt, hf, sup, hc => by
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runShape] at hs
@@ -1097,14 +1138,14 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       simp only [runLC] at hr
       split at hr
       · cases st_pure hr
-        exact ⟨ρ, fun _ _ h => h, hi, lzRel_none⟩
+        exact ⟨ρ, RUp.refl, hi, lzRel_none⟩
       · split at hr
         · cases st_pure hr
-          exact ⟨ρ, fun _ _ h => h, hi, lzRel_none⟩
+          exact ⟨ρ, RUp.refl, hi, lzRel_none⟩
         · unfold bombL at hr
           obtain ⟨o, g2, e2, hr⟩ := st_bind hr
           cases st_pure hr
-          exact ⟨ρ, fun _ _ h => h, hi.up (StUp.gen ((boUp_emit _).le _ _ _ e2)), lzRel_none⟩
+          exact ⟨ρ, RUp.of_up (StUp.gen ((boUp_emit _).le _ _ _ e2)), hi.up (StUp.gen ((boUp_emit _).le _ _ _ e2)), lzRel_none⟩
     · simp only [runLCS2] at hr
       obtain ⟨g1, hr1, rfl⟩ := liftS_some hr
       clear hr
@@ -1114,12 +1155,12 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       obtain ⟨r, g2, e2, hr⟩ := st_bind hr
       obtain ⟨o, g3, e3, hr⟩ := st_bind hr
       cases st_pure hr
-      exact ⟨ρ, fun _ _ h => h, hi.up (StUp.gen (Nat.le_trans (boUp_re.le _ _ _ e2) ((boUp_emit _).le _ _ _ e3))),
+      exact ⟨ρ, RUp.of_up (StUp.gen (Nat.le_trans (boUp_re.le _ _ _ e2) ((boUp_emit _).le _ _ _ e3))), hi.up (StUp.gen (Nat.le_trans (boUp_re.le _ _ _ e2) ((boUp_emit _).le _ _ _ e3))),
         lzRel_none⟩
     · simp only [runLCS2] at hr
       obtain ⟨o, s1, e1, hr⟩ := st_bind hr
       cases st_pure hr
-      exact ⟨ρ, fun _ _ h => h, hi.up ((boUpS_medeLS _ _ _).le _ _ _ e1), lzRel_none⟩
+      exact ⟨ρ, RUp.of_up ((boUpS_medeLS _ _ _).le _ _ _ e1), hi.up ((boUpS_medeLS _ _ _).le _ _ _ e1), lzRel_none⟩
   | Nomm.n3 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
     simp only [CallsOK, CallsAll] at hc
@@ -1224,7 +1265,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨l1, st1, f1, hs⟩ := st_bind hs
     obtain ⟨ρ1, le1, i1, r1⟩ := ihq _ _ _ _ _ _ _ _ _ _ hgo hg hi e1 f1
     obtain ⟨ρ2, le2, i2, r2⟩ := ihp (NextL.goal nx) (GoalS.next l1) _ _ _ _ _ _ _ _ (goOK_true _) r1 i1 hr hs
-    exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
+    exact ⟨ρ2, le1.trans le2, i2, r2⟩
   | Nomm.n2 p q Option.none, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
@@ -1282,12 +1323,13 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           let nexFol ← liftS (pastL env.cod nexFol p region)
           let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
           liftS (copyL nexSub nexFol.laz)) s2 = some (nex, s') →
-        ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+        ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
       intro bNed subNed callBlock s2 hnn hord hu hb hs hr
       obtain ⟨nexArg, s3, e3, hr⟩ := st_bind hr
       simp only [withSoft, hb, Bool.false_eq_true, ↓reduceIte] at e3
       cases st_pure e3
-      exact call_tail ihp ihq p q (lzRel_ofSure hnn hord.symm rfl) (hi.up hu) hr hs
+      obtain ⟨ρ', u, i, r⟩ := call_tail ihp ihq p q (lzRel_ofSure hnn hord.symm rfl) (hi.up hu) hr hs
+      exact ⟨ρ', (RUp.of_up hu).trans u, i, r⟩
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
     · -- `%pick`
       simp only [runLCS2, callLS] at hr
@@ -1413,8 +1455,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     cases f1'
     have i2 := hi.up (StUp.gen (g' := g2) (Nat.le_trans b1 b2))
     obtain ⟨ρ1, le1, i1, r1⟩ := pastS_rel (x := x) rr i2 e3 f2
-    obtain ⟨ρ2, le2, i2', r2⟩ := pair_tail ihv ihq q (LzRel.mono le1 _ _ rd) r1 i1 (StUp.refl _) hr3 hs2
-    exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2', r2⟩
+    obtain ⟨ρ2, le2, i2', r2⟩ := pair_tail ihv ihq q (LzRel.mono le1.le _ _ rd) r1 i1 (StUp.refl _) hr3 hs2
+    exact ⟨ρ2, (RUp.of_up (StUp.gen (g' := g2) (Nat.le_trans b1 b2))).trans (le1.trans le2), i2', r2⟩
   | Nomm.n11s t q body, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
     simp only [CallsOK, CallsAll] at hc

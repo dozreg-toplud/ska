@@ -48,6 +48,11 @@ theorem ext1_le (ρ : Nat → Nat → Prop) (o i : Nat) : ∀ o' i', ρ o' i' �
 
 theorem ext1_new (ρ : Nat → Nat → Prop) (o i : Nat) : ext1 ρ o i o i := Or.inr ⟨rfl, rfl⟩
 
+/-- The pairs of `ext1 ρ o i` are those of `ρ` or have a block from `B` on, if `o` is. -/
+theorem ext1_from (ρ : Nat → Nat → Prop) {B o i : Nat} (ho : B ≤ o) :
+    ∀ o' i', ext1 ρ o i o' i' → ρ o' i' ∨ B ≤ o' :=
+  fun _ _ h => h.elim Or.inl (fun e => Or.inr (e.1 ▸ ho))
+
 /-- A new block and a new identifier extend the correspondence. -/
 theorem Inv.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} (h : Inv ρ B I) (ho : B ≤ o) (hi : I ≤ i) :
     Inv (ext1 ρ o i) (o + 1) (i + 1) := by
@@ -446,8 +451,8 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
     {sf : Nat → Bool} (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
     (hsf : SfRel ρ g.bo st.idg sf (sofsHas st.sofs))
     (hp : pastL cod nex nom region g = some (nex', g')) (hs : lazePast env l nom st = some (l', st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ SfRel ρ' g'.bo st'.idg sf (sofsHas st'.sofs) ∧
-      LzRel ρ' nex'.laz l' := by
+    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ (∀ o i, ρ' o i → ρ o i ∨ g.bo ≤ o) ∧ g.bo ≤ g'.bo ∧
+      Inv ρ' g'.bo st'.idg ∧ SfRel ρ' g'.bo st'.idg sf (sofsHas st'.sofs) ∧ LzRel ρ' nex'.laz l' := by
   obtain ⟨laz, th⟩ := nex
   cases laz with
   | mk s f bd =>
@@ -465,7 +470,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
     split at hs
     · cases st_pure hp
       cases st_pure hs
-      exact ⟨ρ, fun _ _ h => h, hi, hsf, hr⟩
+      exact ⟨ρ, fun _ _ h => h, fun _ _ h => Or.inl h, Nat.le_refl _, hi, hsf, hr⟩
     · rename_i C'
       exact absurd (hC.2 C0) C'
   · rename_i C
@@ -482,7 +487,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
       cases st_pure hp
       cases st_pure hs
-      exact ⟨ρ, fun _ _ h => h, hi, hsf, hr⟩
+      exact ⟨ρ, fun _ _ h => h, fun _ _ h => Or.inl h, Nat.le_refl _, hi, hsf, hr⟩
     | true =>
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
       obtain ⟨o, g1, eo, hp⟩ := st_bind hp
@@ -493,7 +498,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       cases st_pure hs
       obtain ⟨rfl, bo1⟩ := emit_bo eo
       have bo2 := setTag_bo et
-      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, ?_, ?_⟩
+      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ext1_from ρ (Nat.le_refl _), by rw [bo2, bo1]; omega, ?_, ?_, ?_⟩
       · have := hi.ext (Nat.le_refl _) (Nat.le_refl _)
         rw [bo2, bo1]; exact this
       · have := hsf.ext (Nat.le_refl _) (Nat.le_refl _)
