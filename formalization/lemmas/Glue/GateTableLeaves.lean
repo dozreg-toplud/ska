@@ -143,7 +143,7 @@ structure TableLeaves (cf : Nat) (F : FinData) (st : PSt) (L : LongB FinMap) (sc
   the conclusion reads neither (`st` names the model's `+sound` test `snP st.long` of the
   configuration, `F` bounds the field `fdata` of `LoopOwn`, which the kind `Noun` of the gate
   record does not need).  What is asked that is no choice and no state fact: `low` (call graph and
-  heights), `own` (`LoopOwn`: `ranked`, the sweeps' static part, `doneCall`, `fdata`) and `henv`
+  heights), `own` (`LoopOwn`: the sweeps' static part, `doneCall`, `fdata`) and `henv`
   (the table's need and sure need at the members are the model loop's; LEDGER 10.3 F8). -/
   loop : ∀ ht, HtRank (sccsNoun sc) (callsNoun L) ht → HtScc (sccsNoun sc) ht →
     ∀ b, InSc sc b → doneT L b = false → ∀ (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun),
@@ -991,7 +991,7 @@ gate from the leaves of `table`, all at the tower's rest predicate `RKD .. ∅` 
 `sccRet_nest` on the leaf `TableLeaves.loop` at no bell in progress (`above_empty`), the same
 `NestLoopLeaves` the field `table` takes for a loop callee, with `LoopRest` of the state's own cache
 (`agree0`, `RK`, `CacheDec`, and every member misses when one does: `members_miss`).  So `sweepMay`,
-`sweepMust`, `doneCall` (and `ranked`, `fdata`, `henv`) are asked ONCE, in `NestLoopLeaves`.  What
+`sweepMust`, `doneCall` (and `fdata`, `henv`) are asked ONCE, in `NestLoopLeaves`.  What
 the record read off `SccOut` (`CacheDec`, the decode of the returned map, its pairs in the new
 `nary.cache`) is in `SccRet` at that rest predicate.  What stands: `agree0`, `callees`, `table`. -/
 structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COLE : Noun)

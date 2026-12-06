@@ -183,8 +183,7 @@ theorem loopOwn_of_below {F : FinData} {st : PSt} {S CODE JETS CALLS JH NR CR : 
       (Compiler.RKD SC0 MO0 inl Pf) P x st0) :
     LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (Compiler.RKD SC0 MO0 inl Pf)
       (Compiler.RKD SC0 MO0 inl Pf) P x st0 :=
-  { ranked := H.ranked
-    sweepMay := fun s b ML CACHE hb hd hR =>
+  { sweepMay := fun s b ML CACHE hb hd hR =>
       sweepLeftT_of_below hIH hab hS hbell hR.1.2.2.2 (by rw [← hrs]; exact hR.1.2.1) (hlow b hb)
         (H.sweepMay s b ML CACHE hb hd hR)
     doneCall := H.doneCall
@@ -384,7 +383,7 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) {μ : Typ
   (`tools/hoon/regwrites.txt`). -/
   low : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c) Option.none
     (r.info b).nm
-  /-- THE LOOP'S OWN LEAVES (`LoopOwn`, a docstring per field there: `ranked` and `fdata` model
+  /-- THE LOOP'S OWN LEAVES (`LoopOwn`, a docstring per field there: `fdata` model
   facts, `sweepMay` and `sweepMust` pill links at their STATIC part, `doneCall` the pill link of the
   `%done` run), at the tower's rest predicate with the bells in progress, the start state
   `St.empty`, UNDER the induction hypothesis of the tower at the height of the SCC (what `doneCall`
@@ -472,7 +471,7 @@ theorem sccLoopOut_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type
     (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) :
     Compiler.SccLoopOut env (Compiler.RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR := by
   have H := loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR
-  obtain ⟨rk⟩ := H.ranked
+  have rk := ranked_real r xs (snP st.long) order kids
   exact sccLoopOut_of_soft2T rk H.toLoopSide H.loop H.sweepMay
     (fun s keep b ML CACHE hb hd => H.doneCall s keep b ML CACHE hb hd.1 hd.2) H.sweepMust (L.henv rk)
 

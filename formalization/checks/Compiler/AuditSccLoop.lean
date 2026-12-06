@@ -64,7 +64,7 @@ open Formalization.SkaModel.SccLoop
 #print axioms loop_total
 #print axioms compileSccIn_total
 #print axioms quiet_clean
-#print axioms sweepStep_psi
+#print axioms sweepStep_mu
 #print axioms cyc_not_ranked
 #print axioms Formalization.Compiler.csiFix_cut
 #print axioms Formalization.Compiler.csf_fix
@@ -307,4 +307,4 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.loopRS_read
 #print axioms Formalization.SkaModel.SccLoop.cfgRealSS_agree
 #print axioms Formalization.SkaModel.SccLoop.compileSccIn_congr
-#print axioms Formalization.SkaModel.SccLoop.phi_le
+#print axioms Formalization.SkaModel.SccLoop.Ranked.ends

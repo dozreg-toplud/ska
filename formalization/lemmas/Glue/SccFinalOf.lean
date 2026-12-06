@@ -1,6 +1,7 @@
 import lemmas.Glue.SccFinalNested
 import lemmas.Compiler.CompSccLoopSoft2T
 import lemmas.Glue.FinalPassSure
+import lemmas.Ska.SccLoopRanked
 
 /-!
 # `SccFinal` as a theorem from named leaves (track I11, LEDGER 10 row 17)
@@ -36,7 +37,7 @@ import lemmas.Glue.FinalPassSure
   `Compiler/CompSccOfSoftOne.lean`; not assembled here).
 * **`sccFinal_of_cases`**: `SccFinal Ar F I` from `SccCase` at every state of `I`.
 
-What is NOT proved here and is a leaf: `LoopHyp.ranked`, `sweepMay`, `sweepMust`, `doneCall`
+What is NOT proved here and is a leaf: `LoopHyp.sweepMay`, `sweepMust`, `doneCall`
 (the hypotheses of the loop gate that remain), the side facts of the sample (provable at a
 reached state: K's `sccLoopAtD_realS` proves their like for its own record), `fdata` (`F` holds
 of the data `FinAt` of a member's `%done` compile; `FinS2 D` is the smallest such `F`,
@@ -327,9 +328,9 @@ take).  `Rs` is the rest predicate of the CONCLUSION of the two sweep leaves: `L
 `Rs := R`; at `Rs := fun _ => False` K's miss leaf `SweepMissStep` inside `SweepLeftT` is vacuous
 (its premise `SweepMissK` holds `Rs` of a rest), so `LoopOwn` there asks the STATIC part of the
 sweeps only, and `Glue.loopOwn_of_below` gives `Rs := R` at the tower's `RKD .. Pf` from the
-induction hypothesis of the height (`Compiler.sweepLeftT_of_below`).  `ranked` (the model's ranking), `sweepMay`, `sweepMust` (track
+induction hypothesis of the height (`Compiler.sweepLeftT_of_below`).  `sweepMay`, `sweepMust` (track
 A's sweeps), `doneCall` (K's run link and the model's answers per `%done` call) are the hypotheses
-of `csi_gate_ranked_soft2T`.  `fdata`: `F` admits the data of the `%done`
+of `csi_gate_ranked_soft2T` (its `Ranked` is the theorem `ranked_real`).  `fdata`: `F` admits the data of the `%done`
 compile of a member (`FinAt`: the run, its shape, the finish) at the state the model's final pass
 has reached before that member, from the state `sw` the model's sweeps left (track I14: before, at
 any state of the model), and the bell is a key of `code`.  What was the field `nested` until track
@@ -352,9 +353,6 @@ structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
     (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv)
     (inl : Noun → Option Nomm) (Rs R : GenRest → Prop) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) :
     Prop where
-  /-- MODEL FACT: the model's loop on the configuration ends (`Ranked`: a rank that the sweeps
-  lower; `compileSccIn_total`).  Not derived for a real SCC. -/
-  ranked : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids))
   /-- PILL LINK, static at `Rs := fun _ => False`: a `%may` compile of a member (`+inlined`
   returns the member's nomm and keeps the cache's invariant, the nomm is in the sweep class
   `RsClsF`, every callee has a code entry, a callee outside the SCC is not in progress and has a
@@ -411,7 +409,7 @@ structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
 
 /-- **The hypotheses of the loop gate `csi_gate_ranked_soft2T` at a sample, each a named leaf**:
 the side facts of the sample (`LoopSide`: `sam` .. `q0`), the gate's own hypotheses and the leaf
-beyond it (`LoopOwn`: `ranked`, `sweepMay`, `doneCall`, `sweepMust`, `fdata`), and `loop` (the SCC
+beyond it (`LoopOwn`: `sweepMay`, `doneCall`, `sweepMust`, `fdata`; the model's loop ends by `ranked_real`), and `loop` (the SCC
 is not one bell with no self call: the case `sccCase_split` leaves). -/
 structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Noun) (r : RealCfg) (xs : ShapeX)
     (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv)
@@ -460,7 +458,7 @@ theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : 
       IsMap mugF NR ∧ IsMap mugF NARYU ∧ (∀ b ∈ r.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ r.scc → s.ml k = none) ∧
       ∃ rk : Ranked (cfgRealSS2 r xs (snP st.long) order kids),
         compileSccIn (cfgRealSS2 r xs (snP st.long) order kids) false (rk.fuel st0) st0 = some s := by
-  obtain ⟨rk⟩ := h.ranked
+  have rk := ranked_real r xs (snP st.long) order kids
   have hdc : ∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
       (FinalSt (cfgRealSS2 r xs (snP st.long) order kids) st0 s ∧
         ∀ c : Bell, c.toNoun ∈ r.scc → s.sure c.toNoun = some (env.sure c)) →
@@ -674,7 +672,7 @@ theorem sccCase_cache {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {e
   | hit h => exact SccCase.hit h
   | loop r xs order kids nout st0 COLE h henv =>
     exact SccCase.loop r xs order kids nout st0 COLE
-      ⟨h.toLoopSide, ⟨h.ranked, h.sweepMay, h.doneCall, h.sweepMust, h.fdata⟩, h.loop⟩ henv
+      ⟨h.toLoopSide, ⟨h.sweepMay, h.doneCall, h.sweepMust, h.fdata⟩, h.loop⟩ henv
   | one n hone hself h => exact SccCase.one n hone hself h
 
 /-- **The maps of `SccOut` decode** (track I22): the new `nary.cache` and the returned map are
