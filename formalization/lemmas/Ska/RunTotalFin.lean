@@ -388,7 +388,8 @@ theorem addOpsFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
     (h4 : softDone softEmit tapS g3 = some g3') (ops : List Pole) :
-    ∃ g4, (addOps nex.th.there ops : CM Map Unit) g3' = some ((), g4) := by
+    ∃ g4, (addOps nex.th.there ops : CM Map Unit) g3' = some ((), g4) ∧ HasB g3' nex.th.there ∧ Up g3' g4 ∧
+      g4.re = g3'.re := by
   obtain ⟨x, g1', e, π', -, -, hn⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
     CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
   rw [h1] at e
@@ -400,8 +401,8 @@ theorem addOpsFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
   obtain ⟨R3, F3⟩ := Raw.rg_quiet (T := fun _ => True) R2 ((Raw.qs_coerceLazyLS nedF less _ _).q _ _ _ h3)
   obtain ⟨-, F3'⟩ := hS nex g1 nedF g2 u g3 g3' h1 h2 h3 h4 R3
   have hb : HasB g3' nex.th.there := hasB_fr F3' (hasB_fr F3 (hasB_fr F2 hn.th))
-  obtain ⟨⟨⟩, g4, e4, -⟩ := addOps_ret hb ops
-  exact ⟨g4, e4⟩
+  obtain ⟨⟨⟩, g4, e4, u4, r4⟩ := addOps_ret hb ops
+  exact ⟨g4, e4, hb, u4, r4⟩
 
 /-! ## `+coerce-soft` at the kept join (aim 3) -/
 
@@ -994,11 +995,48 @@ theorem finPes_of [HoonMapKeys Map] (ring : Bell → Option Noun) (pes : Option 
     obtain ⟨s, es⟩ := toStraightF_at (StraightAt.of_gx (u.gr hbg) (u.gx hbg hx) hb' (hni' hbg hni)) nd
     exact ⟨s, by simp only [finPes, e, Option.bind_some, es]⟩
 
+/-- A quiet step (`+coerce-lazy`: no new block, every end kept) keeps `NoInto`. -/
+theorem noInto_quiet {g g' : Gen Map} (h : Quiet g g') {x : Nat} (hn : NoInto g x) : NoInto g' x :=
+  fun k b hk j hj => by
+    rcases h.1.new k b hk with ⟨b0, e0, -, hf⟩ | ⟨h1, h2, -⟩
+    · rw [hf] at hj
+      exact hn k b0 e0 j hj
+    · rw [h.2] at h2
+      omega
+
+/-- `+add-ops` (ops in front of one body) keeps `NoInto`. -/
+theorem noInto_addOps {g g' : Gen Map} {o : Nat} {ops : List Pole}
+    (e : (addOps o ops : CM Map Unit) g = some ((), g')) {x : Nat} (hn : NoInto g x) : NoInto g' x := by
+  unfold addOps at e
+  split at e
+  · cases e; exact hn
+  · cases eb : HoonMap.get g.blocks o with
+    | none => rw [eb] at e; cases e
+    | some b =>
+      rw [eb] at e
+      cases e
+      intro k b' hk j hj
+      simp only [HoonMap.get_put] at hk
+      split at hk
+      · cases hk
+        exact hn o b eb j hj
+      · exact hn k b' hk j hj
+
+/-- **What the finish asks of `+soft-done`** (track W15; L1): it answers, the register counter
+grows, and it keeps the block graph `BG`, the complete graph `GX` and that no block leads to the
+entry `o`. -/
+def SoftDoneFin (tapS : Map SoftCall → List (Nat × SoftCall)) (g3 : GenSf Map) (o : Nat) : Prop :=
+  ∃ g3', softDone softEmit tapS g3 = some g3' ∧ g3.g.re ≤ g3'.re ∧
+    (BG g3.g → GX g3.g → NoInto g3.g o → BG g3' ∧ GX g3' ∧ NoInto g3' o)
+
 /-- **The finish answers from its open items** (`finishLFCS2`, the tail of `MemFinS2` at the
 collapse's `ord`): the collapse covers every node (`CovNode`; FALSE in general, guard `W14` of
-`checks/Ska/FinCoverCheck.lean`), `+soft-done` answers, and the end (`finPes`) answers at the state
-after `+add-ops`.  The run, the jump with no argument, `+coerce-lazy` and `+add-ops` are theorems
-(`runLCS2_done_args`, `coerceFin_ret`, `addOpsFin_ret`). -/
+`checks/Ska/FinCoverCheck.lean`), `+soft-done` answers and keeps the graphs (`SoftDoneFin`), and no
+block leads to the `%done` run's entry (`hent`, a fact of the run; executed at the 501 runs of the
+corpus, `checks/Ska/FinCoverCheck.lean`); at a pessimized need, the facts of `+coerce-soft`'s need
+(`hpes`).  The run, the jump with no argument, `+coerce-lazy`, `+add-ops` and both ends are theorems
+(`runLCS2_done_args`, `coerceFin_ret`, `addOpsFin_ret`, `finPes_of`).  Track W15: restated in place,
+the end's answer (`hend`) is no longer asked. -/
 theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
@@ -1008,17 +1046,34 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
     (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
     {nedF : Need} {g2 : Gen Map} (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (hent : NoInto g1.g nex.th.there)
     (hsd : ∀ u g3, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
-      ∃ g3', softDone softEmit tapS g3 = some g3')
-    (hend : ∀ u g3 g3' g4, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
-      softDone softEmit tapS g3 = some g3' →
-      (addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) : CM Map Unit) g3' = some ((), g4) →
-      ∃ s, finPes env.ring pes (bake nedF).1 nex.th.there g4 = some s) :
+      SoftDoneFin tapS g3 nex.th.there)
+    (hpes : ∀ b np, pes = some (b, np) →
+      CovOrd np (needToOrd (bake nedF).1) ∧ OrdAlloc np ∧ b.less ≠ Sock.void ∧ NB g2.re (bake nedF).1) :
     ∃ s, finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes = some s := by
-  obtain ⟨u, g3, e3, -⟩ := coerceFin_ret hpre hT h1 h2 less hcov
-  obtain ⟨g3', e3'⟩ := hsd u g3 e3
-  obtain ⟨g4, e4⟩ := addOpsFin_ret hpre hT hS h1 h2 e3 e3' ((bake nedF).2.map fun (r, v) => Pole.imm v r)
-  obtain ⟨s, es⟩ := hend u g3 g3' g4 e3 e3' e4
+  obtain ⟨u, g3, e3, u23⟩ := coerceFin_ret hpre hT h1 h2 less hcov
+  obtain ⟨g3', e3', re3, fr3⟩ := hsd u g3 e3
+  obtain ⟨g4, e4, hb3, u4, r4⟩ := addOpsFin_ret hpre hT hS h1 h2 e3 e3' ((bake nedF).2.map fun (r, v) => Pole.imm v r)
+  -- the graphs: the run keeps them from the empty state, the registers and `+coerce-lazy` too
+  obtain ⟨x, g1', e, π', w, -, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
+  rw [h1] at e
+  cases e
+  have B1 : BG g1.g := w.1.gr bg_gen0
+  have X1 : GX g1.g := w.1.gx bg_gen0 gx_gen0
+  obtain ⟨o12, -⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
+  have u13 := (OnlyRe.up o12).trans u23
+  have N2 : NoInto g2 nex.th.there := by obtain ⟨k, rfl, -⟩ := o12; exact hent
+  have N3 : NoInto g3.g nex.th.there := noInto_quiet ((Raw.qs_coerceLazyLS nedF less _ _).q _ _ _ e3) N2
+  obtain ⟨B3, X3, N3'⟩ := fr3 (u13.gr B1) (u13.gx B1 X1) N3
+  obtain ⟨s, es⟩ := finPes_of env.ring pes (bake nedF).1 nex.th.there g4 (u4.gr B3) (u4.gx B3 X3) (u4.blocks _ hb3)
+    (noInto_addOps e4 N3') fun b np hp => by
+      obtain ⟨hc, ha, hk, hn⟩ := hpes b np hp
+      refine ⟨hc, ha, hk, fun r hr => ?_⟩
+      have := hn r hr
+      have := u23.re
+      omega
   refine ⟨s, ?_⟩
   unfold finishLFCS2
   rw [h1]
@@ -1063,6 +1118,9 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
 #check @noInto_emitted
 #check @monoTryLoop_into
 #check @finPes_of
+#check @noInto_quiet
+#check @noInto_addOps
+#check @SoftDoneFin
 #check @finishLFCS2_of
 #print axioms finPes_of
 #print axioms finishLFCS2_of
