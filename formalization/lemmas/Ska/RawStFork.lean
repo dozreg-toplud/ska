@@ -456,16 +456,19 @@ theorem TE.jin {g : Comp.Gen Map} {es : List (Nat × Lazy S)} {x : Nat} {R : Nat
   exact ⟨e, he, j, hi e b hb j hj ex⟩
 
 /-- **A frame into the targets of entries, inside a frame from `g`**: the targets that were old
-at `g` are old targets of the same entries. -/
+at `g` are old targets of the same entries (an entry of `es'` is one of `es` or had no block at `g`). -/
 theorem Fr.te {es es' : List (Nat × Lazy S)} {g g1 g2 : Comp.Gen Map} {X Z : Nat → Prop}
-    (F0 : Fr X g g1) (hX : ∀ t, TE g es t → X t) (hsub : ∀ e, e ∈ Labs es' → e ∈ Labs es)
+    (F0 : Fr X g g1) (hX : ∀ t, TE g es t → X t)
+    (hsub : ∀ e, e ∈ Labs es' → e ∈ Labs es ∨ HoonMap.get g.blocks e = Option.none)
     (hge : ∀ t, g.bo ≤ t → X t) (F : Fr Z g1 g2) (hZ : ∀ t, Z t → X t ∨ TE g1 es' t) : Fr X g1 g2 :=
   F.mono fun t ht => (hZ t ht).elim id fun ht => by
     by_cases hl : t < g.bo
     · obtain ⟨e, he, b, hb, j, hj, rfl⟩ := ht
       rcases F0.pred e b hb j hj hl with x | ⟨b0, hb0, hj0⟩
       · exact x
-      · exact hX _ ⟨e, hsub e he, b0, hb0, j, hj0, rfl⟩
+      · rcases hsub e he with he' | hn
+        · exact hX _ ⟨e, he', b0, hb0, j, hj0, rfl⟩
+        · rw [hn] at hb0; cases hb0
     · exact hge t (Nat.not_lt.mp hl)
 
 theorem labs_entries (s : Sure S) (fk : List (ForkE S)) (bd : List (Nat × Lazy S)) (x : Nat) :
@@ -558,8 +561,8 @@ theorem rg_forkLoop : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Comp.Gen Map) (p 
     -- the frame
     have Fs' : Fr (fun t => (t = o ∨ TE g (entries (mk sur fk bd)) t) ∨ g.bo ≤ t) g gs :=
       Fs.mono fun t ht => ht.elim (fun h => Or.inl (Or.inl h)) Or.inr
-    have F2' := Fr.te Fs' (fun t ht => Or.inl (Or.inr ht)) EF (fun t ht => Or.inr ht) F2P.fr (fun t ht => Or.inr ht)
-    have F3' := Fr.te (Fs'.trans F2') (fun t ht => Or.inl (Or.inr ht)) EB (fun t ht => Or.inr ht) F3P.fr
+    have F2' := Fr.te Fs' (fun t ht => Or.inl (Or.inr ht)) (fun e h => Or.inl (EF e h)) (fun t ht => Or.inr ht) F2P.fr (fun t ht => Or.inr ht)
+    have F3' := Fr.te (Fs'.trans F2') (fun t ht => Or.inl (Or.inr ht)) (fun e h => Or.inl (EB e h)) (fun t ht => Or.inr ht) F3P.fr
       (fun t ht => Or.inr ht)
     -- `FJ` along the forks and the bonds
     have stepJ : ∀ (es' : List (Nat × Lazy S)) (g1 g2 : Comp.Gen Map),
@@ -656,7 +659,7 @@ theorem rg_forkForks : ∀ (fk : List (ForkE S)) (g g' : Comp.Gen Map) (p : List
     have bo9 := LY.fr.bo
     have lY := JY.lo
     have hY := JY.hi
-    have FA9 : Fr TI g g9 := FA8.trans (Fr.te FA8 (fun t ht => Or.inl ht) (fun x hx => (EL x).2 (Or.inr (Or.inl hx)))
+    have FA9 : Fr TI g g9 := FA8.trans (Fr.te FA8 (fun t ht => Or.inl ht) (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inl hx))))
       hTI LY.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by omega))) Or.inr))
     have notY : ∀ x, g.bo ≤ x → x < g8.bo → x ≠ g.bo → x ≠ g1.bo → SameAt x g8.blocks g9.blocks := fun x h1 h2 h3 h4 =>
       LY.keep x h2 fun hA => hA.elim h3 fun hA => hA.elim h4 fun hA => by have := Ey x hA; omega
@@ -679,7 +682,7 @@ theorem rg_forkForks : ∀ (fk : List (ForkE S)) (g g' : Comp.Gen Map) (p : List
     have lN := JN.lo
     have hN := JN.hi
     have FA10 : Fr TI g g10 := FA9.trans (Fr.te FA9 (fun t ht => Or.inl ht)
-      (fun x hx => (EL x).2 (Or.inr (Or.inr (Or.inr (Or.inl hx))))) hTI LN.fr
+      (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inr (Or.inr (Or.inl hx)))))) hTI LN.fr
       (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by omega))) Or.inr))
     have notN : ∀ x, g.bo ≤ x → x < g9.bo → x ≠ g2.bo → x ≠ g3.bo → SameAt x g9.blocks g10.blocks :=
       fun x h1 h2 h3 h4 => LN.keep x h2 fun hA => hA.elim h3 fun hA => hA.elim h4 fun hA => by have := En x hA; omega
@@ -833,7 +836,7 @@ theorem rg_forkForks : ∀ (fk : List (ForkE S)) (g g' : Comp.Gen Map) (p : List
     have ER := rg_forkForks rest g16 g17 (r0, r1) R16 (fun x hx => by have := Er x hx; omega) e17
     have bo17 := ER.fr.bo
     have FA17 : Fr TI g g17 := FA16.trans (Fr.te FA16 (fun t ht => Or.inl ht)
-      (fun x hx => (EL x).2 (Or.inr (Or.inr (Or.inr (Or.inr hx))))) hTI ER.fr (fun t ht => Or.inr ht))
+      (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inr (Or.inr (Or.inr hx)))))) hTI ER.fr (fun t ht => Or.inr ht))
     refine ⟨ER.rg, Fr.cut FA17, fun x hx hA => ?_, fun x hx => ?_⟩
     · have nx := fun e => hA ((EL x).2 e)
       have n1 : x ≠ oy := fun e => nx (Or.inl e)
@@ -904,7 +907,7 @@ theorem rg_forkBonds : ∀ (bd : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (p 
     have bo5 := LB.fr.bo
     have lB := JB.lo
     have hB := JB.hi
-    have FA5 : Fr TI g g5 := FA4.trans (Fr.te FA4 (fun t ht => Or.inl ht) (fun x hx => (EL x).2 (Or.inr (Or.inl hx)))
+    have FA5 : Fr TI g g5 := FA4.trans (Fr.te FA4 (fun t ht => Or.inl ht) (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inl hx))))
       hTI LB.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by omega))) Or.inr))
     have notB : ∀ x, g.bo ≤ x → x < g4.bo → x ≠ g.bo → x ≠ g1.bo → SameAt x g4.blocks g5.blocks := fun x h1 h2 h3 h4 =>
       LB.keep x h2 fun hA => hA.elim h3 fun hA => hA.elim h4 fun hA => by have := El x hA; omega
@@ -974,7 +977,7 @@ theorem rg_forkBonds : ∀ (bd : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (p 
     have ER := rg_forkBonds rest g8 g9 (r0, r1) R8 (fun x hx => by have := Er x hx; omega) e9
     have bo9 := ER.fr.bo
     have FA9 : Fr TI g g9 := FA8.trans (Fr.te FA8 (fun t ht => Or.inl ht)
-      (fun x hx => (EL x).2 (Or.inr (Or.inr hx))) hTI ER.fr (fun t ht => Or.inr ht))
+      (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inr hx)))) hTI ER.fr (fun t ht => Or.inr ht))
     refine ⟨ER.rg, Fr.cut FA9, fun x hx hA => ?_, fun x hx => ?_⟩
     · have nx := fun e => hA ((EL x).2 e)
       have n1 : x ≠ ob := fun e => nx (Or.inl e)
@@ -1036,7 +1039,7 @@ theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S �
     (fun x hx => by have := hE x hx; omega) e3
   have FA2 : Fr (fun t => (t = nex.th.there ∨ TE g (entries nex.laz) t) ∨ g.bo ≤ t) g g2 :=
     (F1.trans F2).mono fun t ht => Or.inl ht
-  have F3 := Fr.te FA2 (fun t ht => Or.inl (Or.inr ht)) (fun x hx => hx) (fun t ht => Or.inr ht)
+  have F3 := Fr.te FA2 (fun t ht => Or.inl (Or.inr ht)) (fun x hx => Or.inl hx) (fun t ht => Or.inr ht)
       L.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inl (Or.inl e))) Or.inr)
   obtain ⟨barg, J⟩ := L.fj
   rw [bo1] at J
@@ -1201,7 +1204,7 @@ theorem rg_sectThread {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)} {g
 
 
 /-- **`+sect` keeps `RG`, and a frame from an earlier state `gs`** below whose `bo` it changes no
-block: the two halves' blocks at `bo`, `bo + 1` hop to the halves' goals (in `X`), the join and
+block (the last clause): the two halves' blocks at `bo`, `bo + 1` hop to the halves' goals (in `X`), the join and
 the two ends are labels from `gs.bo` on, only the ends jump to the join. -/
 theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat} {rb : List Nat}
     {cB cW : Map (Nat × List Nat)} {X : Nat → Prop} {gs g g' : Comp.Gen Map} {x : Lazy S × Nat × Nat}
@@ -1215,7 +1218,8 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
     RG g' ∧ Fr X gs g' ∧ g'.bo = g.bo + 2 ∧
       x = (mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [], g.bo, g.bo + 1) ∧
       nex0.th.args = [] ∧ nex1.th.args = [] ∧
-      EndAt g'.blocks g.bo [] (Termin.hop nex0.th) ∧ EndAt g'.blocks (g.bo + 1) [] (Termin.hop nex1.th) := by
+      EndAt g'.blocks g.bo [] (Termin.hop nex0.th) ∧ EndAt g'.blocks (g.bo + 1) [] (Termin.hop nex1.th) ∧
+      ∀ y, y < gs.bo → SameAt y g.blocks g'.blocks := by
   have hd := h.drop
   cases rb with
   | nil => simp [sect] at e
@@ -1290,7 +1294,8 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
   refine ⟨Re, ⟨by omega, by rw [de, dd, ← F.drop, hd], ?_, ?_, ?_⟩,
     by rw [boe, bod'], by rw [boa], a0, a1, by
       obtain ⟨b, hb, p, f⟩ := E0; exact ⟨b, by rw [eqo _ (Or.inl rfl)]; exact hb, p, f⟩, by
-      obtain ⟨b, hb, p, f⟩ := E1; exact ⟨b, by rw [eqo _ (Or.inr rfl)]; exact hb, p, f⟩⟩
+      obtain ⟨b, hb, p, f⟩ := E1; exact ⟨b, by rw [eqo _ (Or.inr rfl)]; exact hb, p, f⟩,
+    fun y hy => (Sgd y (by omega) (by omega)).trans (SameAt.of_eq (eqe y (by omega) (by omega) (by omega)))⟩
   · intro k b hb
     have kl := hgs k b hb
     obtain ⟨b1, hb1, p1⟩ := F.par k b hb

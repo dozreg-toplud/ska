@@ -1,0 +1,285 @@
+import lemmas.Ska.RawStFork
+
+/-!
+# The run's pre and post; `%6` for a goal `%next` up to `+sect` (track O9)
+
+The run induction over `runLCS2` / `runLCH` (`RunLFSt`, `RunLUSt` of `StInvStraight.lean`) has
+this shape, EXECUTED at every sub-run on the registered corpus (`checks/Ska/RawStRunCheck.lean`,
+modes `4`, `8`, `16`, `32`):
+
+* **`RunPre goal g`**: the goal's jumps are `JFit` (a `%pick` goal's and a `%next` goal's pass
+  nothing), the labels of its lazy entries are in `[1, bo)`.
+* **`RunPost goal g g' nex`**: `RG`; the frame `Fr (GTg g goal)` (`GTg`: the goal's targets and
+  the old targets of its entries, which `+fork` re-points); **`Keep (GEnt goal)`**: every block
+  below the start's `bo` off the goal's entries keeps its parameters and end, and no block stays
+  no block; the result's jump is `JFit`, passes nothing, and goes to a new label or into `GTg`;
+  the labels of the result's lazy entries are in `[1, bo)` and new or goal entries.
+* **`RunOK π r`**: a run function meets the post from every state with `RG` and the pre (the
+  hypothesis of the run induction, over `CM` (`π = id`) and `CMS` (`π = (·.g)`)).
+
+`rg_sixBranches`: the two branch runs (their posts as hypotheses, in the shape of the run
+induction's hypothesis) and `+sect`, from the state after the fork step: `SixPost` (`RG`, the frame
+and `Keep` from the arm's start, the yes and no blocks new with `JFit` jumps, the joined lazy's
+entries new).  `rg_sixSimple` (`+oo`, `+oo`, `+fork-sure`, `+id`, the branches, `+sect`: the prefix
+of `sixNextSimple`, `sixNextSimpleC`, `sixNextSimpleCS`) and `rg_sixFork` (`+re`, `+fork`, `+id`,
+the branches, `+sect`: the prefix of `sixNextFork`, `sixNextForkC`, `sixNextForkCS`) are its two
+instances; both take the states one by one, so one lemma serves `CM` and `CMS`.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
+
+/-! ## The run's pre and post -/
+
+/-- **The labels of the goal's lazy entries** (the blocks a run may re-point). -/
+def GEnt : CGoalL S → Nat → Prop
+  | CGoalL.next laz _, x => x ∈ Labs (entries laz)
+  | _, _ => False
+
+/-- **The old labels a run may newly jump into**: the goal's targets and the old targets (at `g`)
+of its entries. -/
+def GTg (g : Comp.Gen Map) : CGoalL S → Nat → Prop
+  | CGoalL.next laz th, t => t = th.there ∨ TE g (entries laz) t
+  | CGoalL.pick z o, t => t = z.there ∨ t = o.there
+  | CGoalL.done, _ => False
+
+/-- **The pre of a run.** -/
+structure RunPre (goal : CGoalL S) (g : Comp.Gen Map) : Prop where
+  fit : GoalFit (GTg g goal) goal g
+  args : ∀ laz th, goal = CGoalL.next laz th → th.args = []
+  ent : ∀ x, GEnt goal x → 1 ≤ x ∧ x < g.bo
+
+/-- **The post of a run** from `g` to `g'` with the result `nex`. -/
+structure RunPost (goal : CGoalL S) (g g' : Comp.Gen Map) (nex : NextL S) : Prop where
+  rg : RG g'
+  fr : Fr (GTg g goal) g g'
+  keep : Keep (GEnt goal) g g'
+  jf : JFit g' nex.th
+  args : nex.th.args = []
+  th : nex.th.there < g.bo → GTg g goal nex.th.there
+  ent : ∀ x ∈ Labs (entries nex.laz), 1 ≤ x ∧ x < g'.bo ∧ (g.bo ≤ x ∨ GEnt goal x)
+
+/-- **A run function meets the post** from every state with `RG` and the pre. -/
+def RunOK {σ : Type} (π : σ → Comp.Gen Map) (r : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
+  ∀ goal region s nex s', r goal region s = some (nex, s') → RG (π s) → RunPre goal (π s) →
+    RunPost goal (π s) (π s') nex
+
+/-! ## `%6` for a goal `%next`: the branches and `+sect` -/
+
+/-- **What the fork step, the branch runs and `+sect` leave**, from the arm's start `g`: `RG`, the
+frame of the goal, `Keep` off the goal's entries, the yes and no blocks new (from `g.bo` on) with
+`JFit` jumps, the entries of the joined lazy new. -/
+structure SixPost (goal : CGoalL S) (g g' : Comp.Gen Map) (x : Lazy S × Nat × Nat) : Prop where
+  rg : RG g'
+  fr : Fr (GTg g goal) g g'
+  keep : Keep (GEnt goal) g g'
+  yes : JFit g' (jmp0 x.2.1)
+  nuh : JFit g' (jmp0 x.2.2)
+  yl : g.bo ≤ x.2.1
+  nl : g.bo ≤ x.2.2
+  ent : ∀ y ∈ Labs (entries x.1), 1 ≤ y ∧ y < g'.bo ∧ g.bo ≤ y
+
+theorem jfit_endAt {g : Comp.Gen Map} (h : RG g) {x : Nat} {f : Termin} (e : EndAt g.blocks x [] f) :
+    JFit g (jmp0 x) := by
+  obtain ⟨b, hb, hp, -⟩ := e
+  exact jfit_of_get h hb (by rw [hp]; rfl)
+
+/-- A label of a run's goal entries, all new, is no old target's source. -/
+theorem notGT_fresh {goal : CGoalL S} {l : Lazy S} {th : Jmp} {g : Comp.Gen Map} {a lo : Nat}
+    (hg : goal = CGoalL.next l th) (ha : a ≠ th.there) (hE : ∀ y ∈ Labs (entries l), lo ≤ y)
+    (hJ : JIn a (fun k _ => k < lo) g.blocks) : ¬ GTg g goal a := by
+  subst hg
+  rintro (e | te)
+  · exact ha e
+  · obtain ⟨e, he, j, hj⟩ := TE.jin te hJ
+    exact absurd (hE e he) (Nat.not_le.mpr hj)
+
+/-- **The two branch runs and `+sect`** (the run induction's hypothesis for each branch), from
+the state `g3` after the fork step: the branch goals hop from `g.bo` (yes) and `g.bo + 1` (no),
+which hop to the join `barg` and are the only labels that do; their entries are new labels from
+`g.bo + 2` on. -/
+theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb : List Nat}
+    {cB cW : Map (Nat × List Nat)} {g gm g3 g4 g5 g6 g7 : Comp.Gen Map} {nex0 nex1 : NextL S}
+    {x : Lazy S × Nat × Nat}
+    (h : RG g) (R3 : RG g3) (F3 : Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g g3) (K3 : Keep (GEnt goal) g g3)
+    (J3 : FJ o g.bo (g.bo + 1) barg gm g3) (hb : g.bo + 2 ≤ barg)
+    (E0 : ∀ y ∈ Labs (entries l0), 1 ≤ y ∧ y < g3.bo ∧ g.bo + 2 ≤ y)
+    (E1 : ∀ y ∈ Labs (entries l1), 1 ≤ y ∧ y < g3.bo ∧ g.bo + 2 ≤ y)
+    (e4 : (idM : CM Map Nat) g3 = some (rid, g4))
+    (H1 : RG g4 → RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 →
+      RunPost (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 g5 nex1)
+    (H0 : RG g5 → RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 → RunPost (CGoalL.next l0 (jmp0 g.bo)) g5 g6 nex0)
+    (e7 : (sect nex0 nex1 g.bo (g.bo + 1) rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
+    SixPost goal g g7 x := by
+  have hl3 : barg < g3.bo := J3.hi
+  have b1 := h.rk.1
+  -- `+id`
+  obtain ⟨R4, F4, bo4, S4⟩ := rg_qm (T := fun t => GTg g goal t ∨ g.bo ≤ t) QM.idM' R3 e4
+  have F04 := F3.trans F4
+  obtain ⟨a0, B0⟩ := J3.b0
+  obtain ⟨a1, B1⟩ := J3.b1
+  have B0₄ := B0.same (S4 _)
+  have B1₄ := B1.same (S4 _)
+  have PJ4 := J3.pj.same S4
+  -- the run of the no branch
+  have pre1 : RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 :=
+    ⟨show JFit g4 _ ∧ _ from ⟨jfit_endAt R4 B1₄, Or.inl rfl⟩, fun _ _ e => by cases e; rfl, fun y hy => ⟨(E1 y hy).1, by have := (E1 y hy).2.1; omega⟩⟩
+  have P1 := H1 R4 pre1
+  have bo5 := P1.fr.bo
+  have S45 : ∀ y, y < g.bo + 2 → SameAt y g4.blocks g5.blocks := fun y hy =>
+    P1.keep y (by omega) fun hy' => by have := (E1 y hy').2.2; omega
+  have nT1 : ¬ GTg g4 (CGoalL.next l1 (jmp0 (g.bo + 1))) barg :=
+    notGT_fresh rfl (by show barg ≠ g.bo + 1; omega) (fun y hy => (E1 y hy).2.2) (J3.pj.same S4 |>.mono fun k _ e => by omega)
+  have PJ5 := PJ4.fr P1.fr (by omega) nT1
+  have B0₅ := B0₄.same (S45 _ (by omega))
+  have B1₅ := B1₄.same (S45 _ (by omega))
+  have F05 : Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g g5 := F04.trans (Fr.te (es := []) F04
+    (fun t ⟨e, he, _⟩ => by simp at he) (fun e he => Or.inr (h.none (by have := (E1 e he).2.2; omega)))
+    (fun t ht => Or.inr ht) P1.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by rw [e]; show g.bo ≤ g.bo + 1; omega))) Or.inr))
+  -- the run of the yes branch
+  have pre0 : RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 :=
+    ⟨show JFit g5 _ ∧ _ from ⟨jfit_endAt P1.rg B0₅, Or.inl rfl⟩, fun _ _ e => by cases e; rfl, fun y hy => ⟨(E0 y hy).1, by have := (E0 y hy).2.1; omega⟩⟩
+  have P0 := H0 P1.rg pre0
+  have bo6 := P0.fr.bo
+  have S56 : ∀ y, y < g.bo + 2 → SameAt y g5.blocks g6.blocks := fun y hy =>
+    P0.keep y (by omega) fun hy' => by have := (E0 y hy').2.2; omega
+  have nT0 : ¬ GTg g5 (CGoalL.next l0 (jmp0 g.bo)) barg :=
+    notGT_fresh rfl (by show barg ≠ g.bo; omega) (fun y hy => (E0 y hy).2.2) (PJ5.mono fun k _ e => by omega)
+  have PJ6 := PJ5.fr P0.fr (by omega) nT0
+  have B0₆ := B0₅.same (S56 _ (by omega))
+  have F06 : Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g g6 := F05.trans (Fr.te (es := []) F05
+    (fun t ⟨e, he, _⟩ => by simp at he) (fun e he => Or.inr (h.none (by have := (E0 e he).2.2; omega)))
+    (fun t ht => Or.inr ht) P0.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by rw [e]; exact Nat.le_refl _))) Or.inr))
+  -- the branch results: in the frame, not the join
+  have nx : ∀ (gs gt : Comp.Gen Map) (l : Lazy S) (o' : Nat) (nex : NextL S), Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g gs →
+      RunPost (CGoalL.next l (jmp0 o')) gs gt nex → g.bo ≤ o' → o' < g.bo + 2 → barg < gs.bo →
+      (∀ y ∈ Labs (entries l), g.bo + 2 ≤ y) → JIn barg (fun k _ => k = g.bo ∨ k = g.bo + 1) gs.blocks →
+      (GTg g goal nex.th.there ∨ g.bo ≤ nex.th.there) ∧ nex.th.there ≠ barg := by
+    intro gs gt l o' nex Fs P ho1 ho2 hbs hE PJ
+    by_cases hl : nex.th.there < gs.bo
+    · rcases P.th hl with e | ⟨e, he, c, hc, j, hj, ex⟩
+      · rw [e]; exact ⟨Or.inr ho1, by show o' ≠ barg; omega⟩
+      · refine ⟨?_, fun eb => ?_⟩
+        · by_cases hg : nex.th.there < g.bo
+          · rcases Fs.pred e c hc j hj (by rw [ex]; exact hg) with t | ⟨c0, hc0, -⟩
+            · rw [← ex]; exact t
+            · rw [h.none (by have := hE e he; omega)] at hc0; cases hc0
+          · exact Or.inr (Nat.not_lt.mp hg)
+        · have := PJ e c hc j hj (ex.trans eb)
+          have := hE e he
+          omega
+    · exact ⟨Or.inr (by omega), by omega⟩
+  obtain ⟨x0, n0⟩ := nx g5 g6 l0 g.bo nex0 F05 P0 (Nat.le_refl _) (by omega) (by omega) (fun y hy => (E0 y hy).2.2) PJ5
+  obtain ⟨x1, n1⟩ := nx g4 g5 l1 (g.bo + 1) nex1 F04 P1 (by omega) (by omega) (by omega) (fun y hy => (E1 y hy).2.2) PJ4
+  -- `+sect`
+  have hJ : ∀ b0 t0, HoonMap.get g6.blocks g.bo = some b0 → b0.fin = Termin.hop t0 →
+      g.bo ≤ t0.there ∧ t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
+      JIn t0.there (fun k _ => k = g.bo ∨ k = g.bo + 1) g6.blocks := by
+    intro b0 t0 hb0 hf0
+    obtain ⟨c, hc, -, hfc⟩ := B0₆
+    rw [hb0] at hc; cases hc
+    rw [hfc] at hf0; cases hf0
+    exact ⟨by show g.bo ≤ barg; omega, fun e => n0 e.symm, fun e => n1 e.symm, PJ6⟩
+  obtain ⟨R7, F7, bo7, hx, -, -, E0₇, E1₇, S7⟩ := rg_sect (gs := g) P0.rg F06 (by omega) P0.jf (P1.jf.fr P0.fr)
+    x0 x1 (Nat.le_refl _) (by omega) (by omega) (by omega) h.lab hJ e7
+  subst hx
+  refine ⟨R7, F7.cut, fun y hy hA => ?_, jfit_endAt R7 E0₇, jfit_endAt R7 E1₇, by show g.bo ≤ g6.bo; omega,
+    by show g.bo ≤ g6.bo + 1; omega, fun y hy => ?_⟩
+  · exact (K3 y hy hA).trans ((S4 y).trans ((S45 y (by omega)).trans ((S56 y (by omega)).trans (S7 y hy))))
+  · rw [labs_entries, labs_forkCons] at hy
+    simp only [Labs, bondEntries, forkEntries, List.map_nil, List.not_mem_nil, false_or, or_false] at hy
+    rcases hy with rfl | hy | rfl | hy
+    · exact ⟨by omega, by omega, by omega⟩
+    · obtain ⟨y1, y2, y3⟩ := P0.ent y hy
+      exact ⟨y1, by omega, y3.elim (fun e => by omega) fun e => by have := (E0 y e).2.2; omega⟩
+    · exact ⟨by omega, by omega, by omega⟩
+    · obtain ⟨y1, y2, y3⟩ := P1.ent y hy
+      exact ⟨y1, by omega, y3.elim (fun e => by omega) fun e => by have := (E1 y e).2.2; omega⟩
+
+#check @rg_sixBranches
+
+theorem labs_ofSure (s : Sure S) (y : Nat) : y ∉ Labs (entries (ofSure s)) := by
+  simp [ofSure, entries, bondEntries, forkEntries, Labs]
+
+/-- **`%6`, the simple branch, up to `+sect`** (`sixNextSimple`, `sixNextSimpleC`,
+`sixNextSimpleCS`): `+oo` twice, `+fork-sure`, `+id`, the no and yes runs, `+sect`. -/
+theorem rg_sixSimple {laz : Lazy S} {th : Jmp} {rid : Nat} {rb : List Nat} {cB cW : Map (Nat × List Nat)}
+    {g g1 g2 g3 g4 g5 g6 g7 : Comp.Gen Map} {o0 o1 : Nat} {s01 : Sure S × Sure S} {nex0 nex1 : NextL S}
+    {x : Lazy S × Nat × Nat}
+    (h : RG g) (hp : RunPre (CGoalL.next laz th) g)
+    (e1 : (oo : CM Map Nat) g = some (o0, g1)) (e2 : (oo : CM Map Nat) g1 = some (o1, g2))
+    (e3 : (forkSure laz.sure th.there o0 o1 : CM Map (Sure S × Sure S)) g2 = some (s01, g3))
+    (e4 : (idM : CM Map Nat) g3 = some (rid, g4))
+    (H1 : RG g4 → RunPre (CGoalL.next (ofSure s01.2) (jmp0 o1)) g4 →
+      RunPost (CGoalL.next (ofSure s01.2) (jmp0 o1)) g4 g5 nex1)
+    (H0 : RG g5 → RunPre (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 →
+      RunPost (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 g6 nex0)
+    (e7 : (sect nex0 nex1 o0 o1 rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
+    SixPost (CGoalL.next laz th) g g7 x := by
+  obtain ⟨R1, F1, rfl, bo1, bl1, d1⟩ := rg_oo (T := fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) h e1
+  obtain ⟨R2, F2, rfl, bo2, bl2, d2⟩ := rg_oo (T := fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) R1 e2
+  rw [bo1] at e3 H1 e7
+  have jth : JFit g th := hp.fit.1
+  have ha : th.args = [] := hp.args laz th rfl
+  have j0 : JFit g (jmp0 th.there) := by
+    obtain ⟨a, b, c, d⟩ := jth
+    exact ⟨a, b, fun b' hb' => by have := c b' hb'; rw [ha] at this; exact this, fun _ => rfl⟩
+  have F12 := F1.trans F2
+  have tl := jth.2.1
+  have b1 := h.rk.1
+  have P : FPre th.there g.bo (g.bo + 1) g2 :=
+    { l0 := b1, b0 := by omega, n0 := by rw [bl2, bl1]; exact h.none (Nat.le_refl _),
+      i0 := by rw [bl2, bl1]; exact jin_fresh h (Nat.le_refl _) _,
+      l1 := by omega, b1 := by omega, n1 := by rw [bl2, bl1]; exact h.none (Nat.le_succ _),
+      i1 := by rw [bl2, bl1]; exact jin_fresh h (Nat.le_succ _) _,
+      ne := by omega, jo := j0.fr F12, ne0 := by omega, ne1 := by omega }
+  obtain ⟨R3, F3, J3, bo3, d3, eq3⟩ := rg_forkSure R2 P e3
+  have F03 : Fr (fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) g g3 :=
+    F12.trans (F3.mono fun t ht => ht.elim (fun e => Or.inl (Or.inl e)) (fun e => Or.inr (by omega)))
+  have K3 : Keep (GEnt (CGoalL.next laz th)) g g3 := fun y hy _ =>
+    SameAt.of_eq (by rw [eq3 y (by omega) (by omega) (by omega), bl2, bl1])
+  exact rg_sixBranches h R3 F03 K3 J3 (by omega) (fun y hy => absurd hy (labs_ofSure _ y))
+    (fun y hy => absurd hy (labs_ofSure _ y)) e4 H1 H0 e7
+
+/-- **`%6`, the forking branch, up to `+sect`** (`sixNextFork`, `sixNextForkC`, `sixNextForkCS`):
+`+re`, `+fork`, `+id`, the no and yes runs, `+sect`. -/
+theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB cW : Map (Nat × List Nat)}
+    {g ga g3 g4 g5 g6 g7 : Comp.Gen Map} {p : NextL S × NextL S} {nex0 nex1 : NextL S}
+    {x : Lazy S × Nat × Nat}
+    (h : RG g) (hp : RunPre (CGoalL.next laz th) g)
+    (e0 : (re : CM Map Nat) g = some (rc, ga))
+    (e1 : (forkL ⟨laz, th⟩ rc : CM Map (NextL S × NextL S)) ga = some (p, g3))
+    (e4 : (idM : CM Map Nat) g3 = some (rid, g4))
+    (H1 : RG g4 → RunPre (CGoalL.next p.2.laz p.2.th) g4 → RunPost (CGoalL.next p.2.laz p.2.th) g4 g5 nex1)
+    (H0 : RG g5 → RunPre (CGoalL.next p.1.laz p.1.th) g5 → RunPost (CGoalL.next p.1.laz p.1.th) g5 g6 nex0)
+    (e7 : (sect nex0 nex1 p.1.th.there p.2.th.there rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
+    SixPost (CGoalL.next laz th) g g7 x := by
+  simp only [re, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨-, rfl⟩ := e0
+  have h' : RG { g with re := g.re + 1 } := ⟨h.drop, h.rk, h.lab, h.ar, h.two⟩
+  obtain ⟨R3, F3, p1, p2, -, ⟨gm, gmbo, -, barg, J⟩, K, ent⟩ :=
+    rg_forkL ⟨laz, th⟩ rc h' hp.fit.1 (fun e he => (hp.ent e he).2) e1
+  rw [p1] at H0 e7
+  rw [p2] at H1 e7
+  have b1 := h.rk.1
+  have hb : g.bo + 2 ≤ barg := by have := J.lo; rw [gmbo] at this; exact this
+  have P := rg_sixBranches (goal := CGoalL.next laz th) (g := { g with re := g.re + 1 }) h' R3 (F3.mono fun t ht => Or.inl ht) K J hb
+    (fun y hy => by have := ent y (Or.inl hy); exact ⟨by omega, this.2, this.1⟩)
+    (fun y hy => by have := ent y (Or.inr hy); exact ⟨by omega, this.2, this.1⟩) e4 H1 H0 e7
+  exact ⟨P.rg, ⟨P.fr.bo, P.fr.drop, P.fr.par, P.fr.put, P.fr.pred⟩, P.keep, P.yes, P.nuh, P.yl, P.nl, P.ent⟩
+
+#check @rg_sixSimple
+#check @rg_sixFork
+
+end Raw
+end SkaModel
+end Formalization
