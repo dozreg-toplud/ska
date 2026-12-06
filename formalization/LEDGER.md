@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+alias` DROPS THE DIRECT KIDS; `ReadsLoop` FROM `KidGate` (track O23, 2026-12-06,
+  `reports-2026-12-06/track-O23.md`; three commits to `4c7d0271`).  `Ska/OptKidGate.lean` (new):
+  `KidGate` as a Prop (`Dom` the path form of X17's `behind`, `TestSide`, `Behind`, `KidDirect`,
+  `KidCopy`, `Guard`), the rules R1 / R2 / R4 of `+alias`, the walk invariant `KInv`, and
+  `kidDirect_dropped` (the walk drops every DIRECT kid, with the renaming `old`).
+  `Compiler/OptLinkTotalKid.lean` (new): `readsKept_of_kidGate`, `KidLoop`, `readsLoop_of_kidGate`;
+  `optTotal_of_kidGate` in `PokeLinkOpt.lean` beside `optTotal_of_gated`.  Left: `CopyDropped` (the
+  5 COPY kids, in 332 and 591), the link from X17's Bool to the Prop (`domsA` soundness), and
+  `KidGate` of the compiler's output (the run side).  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - HOW CLOSE REAL CODE COMES TO THE `CovNode` CRASH (track X18, TEST ONLY, 2026-12-06,
   `reports-2026-12-06/track-X18.md`; `9441bb22`, `tools/hoon/capmeet*.py`, `capmeet.txt`).  An
   instrumented copy of the patched library over the registered corpus (210 `%done` members), five
