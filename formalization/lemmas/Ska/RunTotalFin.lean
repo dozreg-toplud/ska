@@ -2,6 +2,7 @@ import lemmas.Ska.RunTotalSoft
 import lemmas.Ska.SccLoopSoftFin
 import lemmas.Ska.ShapeColKept
 import lemmas.Ska.CompCoerce
+import lemmas.Ska.RawStSoftEmit
 
 /-!
 # `+coerce-lazy` of the finish returns (track W13, aim 2)
@@ -353,6 +354,232 @@ theorem coerceFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     (fun r hr => (hge r hr).1) (fun r hr => (hge r hr).2) o12.le nex.th.there nex.laz ⟨g2, g1.soft⟩ hN (Up.refl _)
   exact ⟨u, g3, e3, h3⟩
 
+/-! ## `+add-ops` of the baked immediates at the jump's block (aim 3) -/
+
+theorem hasB_fr {T : Nat → Prop} {g g' : Gen Map} (F : Raw.Fr T g g') {k : Nat} (h : HasB g k) : HasB g' k := by
+  obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp h
+  obtain ⟨b', e', -⟩ := F.par k b e
+  unfold HasB; rw [e']; rfl
+
+/-- **`+add-ops` at the jump's block returns** after `+soft-done` (`finishLFCS2`): the block of the
+run's jump is there (`runLCS2_ret`, `NOK`), and `+need-ord-alloc-regs`, `+coerce-lazy` (quiet) and
+`+soft-done` (`SoftDoneSt`: a frame, which keeps every block) keep it. -/
+theorem addOpsFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
+    {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : RunPre env snd true Option.none nm) (hT : SoftCases env nm)
+    (hS : Raw.SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map} {g3' : Gen Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
+    (h4 : softDone softEmit tapS g3 = some g3') (ops : List Pole) :
+    ∃ g4, (addOps nex.th.there ops : CM Map Unit) g3' = some ((), g4) := by
+  obtain ⟨x, g1', e, π', -, -, hn⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
+  rw [h1] at e
+  cases e
+  have P := Raw.runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 Raw.rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), Raw.softI_empty _,
+      fun x hp => absurd hp (Raw.pl_empty x)⟩
+  obtain ⟨R2, F2, -, -⟩ := Raw.rg_qm (T := fun _ => True) (Raw.kdl_qm_needOrd ord) P.rg h2
+  obtain ⟨R3, F3⟩ := Raw.rg_quiet (T := fun _ => True) R2 ((Raw.qs_coerceLazyLS nedF less _ _).q _ _ _ h3)
+  obtain ⟨-, F3'⟩ := hS nex g1 nedF g2 u g3 g3' h1 h2 h3 h4 R3
+  have hb : HasB g3' nex.th.there := hasB_fr F3' (hasB_fr F3 (hasB_fr F2 hn.th))
+  obtain ⟨⟨⟩, g4, e4, -⟩ := addOps_ret hb ops
+  exact ⟨g4, e4⟩
+
+/-! ## `+coerce-soft` at the kept join (aim 3) -/
+
+theorem covOrd_refl : ∀ a : NeedOrd, CovOrd a a
+  | NeedOrd.none => rfl
+  | NeedOrd.this => trivial
+  | NeedOrd.pair p q => ⟨covOrd_refl p, covOrd_refl q⟩
+  | NeedOrd.both h t => ⟨covOrd_refl h, covOrd_refl t⟩
+
+/-- Every shape covers `%none`. -/
+theorem covOrd_none : ∀ a : NeedOrd, CovOrd a NeedOrd.none
+  | NeedOrd.none => rfl
+  | NeedOrd.this => trivial
+  | NeedOrd.pair _ _ => trivial
+  | NeedOrd.both _ _ => trivial
+
+/-- `+msg-need-ord` of `%this` with a cell is `%this` or a `%both`, which cover `%this`. -/
+theorem msgOne_this_cov (d : NeedOrd) (c : Cape) : CovOrd (msgOne NeedOrd.this d c) NeedOrd.this := by
+  unfold msgOne
+  cases c with
+  | cell lh lt =>
+    simp only [decide_true, Bool.true_or, if_true]
+    rcases msgCap_or (NeedOrd.both (msgNone (ordHed d) lh) (msgNone (ordTel d) lt)) with e | e <;> rw [e] <;> trivial
+  | _ => trivial
+
+/-- **The kept join covers the new shape** (`CovOrd`, what `+coerce-soft` asks; the climb order
+`OrdLe new ..` FAILS: `msgOrd_falls`, a `%both` over a `%this`). -/
+theorem kept_covers : ∀ (new old : NeedOrd) (less : Cape), Canon new → CovOrd (msgOrdKept new old less) new := by
+  intro new
+  induction new with
+  | none => intro old less _; exact covOrd_none _
+  | this =>
+    intro old less _
+    unfold msgOrdKept
+    split
+    · trivial
+    · rename_i hne
+      cases old with
+      | none => simp [msgOrd]; trivial
+      | this => trivial
+      | pair p q => dsimp only; rw [msgOrd_this_l _ _ (by simp) (by simp)]; exact msgOne_this_cov _ _
+      | both h t => dsimp only; rw [msgOrd_this_l _ _ (by simp) (by simp)]; exact msgOne_this_cov _ _
+  | pair p q ihp ihq =>
+    intro old less hc
+    unfold msgOrdKept
+    split
+    · exact covOrd_refl _
+    · rename_i hne
+      cases old with
+      | none =>
+        dsimp only
+        rw [msgOrd_none_r _ _ (by simp) (by simp)]
+        cases less with
+        | cell a b =>
+          rw [msgOne_pair_none]
+          rcases msgCap_or (Compiler.consOrd (msgNone p a) (msgNone q b)) with e | e <;> rw [e]
+          · trivial
+          · have hn : ¬ (msgNone p a = NeedOrd.none ∧ msgNone q b = NeedOrd.none) := by
+              rintro ⟨e1, e2⟩
+              exact hc.1 ⟨msgNone_eq_none p a hc.2.1 e1, msgNone_eq_none q b hc.2.2 e2⟩
+            rw [consOrd_pair hn]
+            exact ⟨covOrd_of_ordLe (msgNone_le p a hc.2.1), covOrd_of_ordLe (msgNone_le q b hc.2.2)⟩
+        | _ => unfold msgOne; trivial
+      | this => trivial
+      | pair p' q' =>
+        simp only
+        have c1 := ihp p' (capeHed less) hc.2.1
+        have c2 := ihq q' (capeTel less) hc.2.2
+        have hn : ¬ (msgOrdKept p p' (capeHed less) = NeedOrd.none ∧
+            msgOrdKept q q' (capeTel less) = NeedOrd.none) := by
+          rintro ⟨e1, e2⟩
+          rw [e1] at c1; rw [e2] at c2
+          exact hc.1 ⟨c1, c2⟩
+        rw [consOrd_pair hn]; exact ⟨c1, c2⟩
+      | both h t => exact ⟨ihp h _ hc.2.1, ihq t _ hc.2.2⟩
+  | both h t ihh iht =>
+    intro old less hc
+    unfold msgOrdKept
+    split
+    · exact covOrd_refl _
+    · rename_i hne
+      cases old with
+      | none =>
+        dsimp only
+        rw [msgOrd_none_r _ _ (by simp) (by simp)]
+        cases less with
+        | cell a b =>
+          rw [msgOne_both]
+          rcases msgCap_or (NeedOrd.both (msgNone h a) (msgNone t b)) with e | e <;> rw [e]
+          · trivial
+          · exact ⟨covOrd_of_ordLe (msgNone_le h a hc.1), covOrd_of_ordLe (msgNone_le t b hc.2)⟩
+        | _ => unfold msgOne; trivial
+      | this => trivial
+      | pair p q => exact ⟨ihh p _ hc.1, iht q _ hc.2⟩
+      | both h' t' => exact ⟨ihh h' _ hc.1, iht t' _ hc.2⟩
+
+/-- **The walk of `+coerce-soft` returns** at a pessimized shape `np` that covers the need's shape and
+is in the author's normal form (`OrdAlloc`: no `%pair` / `%both` of two `[%none ~]`); only `re`
+grows, and the need returned has the shape `np`. -/
+theorem coerceSoftW_ret : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (g : Gen Map),
+    CovOrd np (needToOrd ned) → OrdAlloc np →
+    Ret (coerceSoftW np ned req : CM Map (Need × List (Nat × Need))) g fun x g' => OnlyRe g g' ∧ needToOrd x.1 = np := by
+  intro np
+  induction np with
+  | none =>
+    intro ned req g hc _
+    have hn : ned = Need.none := by cases ned <;> simp_all [CovOrd, needToOrd]
+    subst hn
+    unfold coerceSoftW
+    rw [if_pos rfl]
+    exact Ret.pure ⟨OnlyRe.refl g, rfl⟩
+  | this =>
+    intro ned req g _ _
+    unfold coerceSoftW
+    cases ned with
+    | this r => exact Ret.pure ⟨OnlyRe.refl g, rfl⟩
+    | none =>
+      refine Ret.bind (ret_re g) fun r g1 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      exact Ret.pure ⟨OnlyRe.succ g, rfl⟩
+    | pair a b =>
+      refine Ret.bind (ret_re g) fun r g1 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      exact Ret.pure ⟨OnlyRe.succ g, rfl⟩
+    | both x a b =>
+      refine Ret.bind (ret_re g) fun r g1 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      exact Ret.pure ⟨OnlyRe.succ g, rfl⟩
+  | pair p q ihp ihq =>
+    intro ned req g hc ha
+    have go : ∀ (a b : Need) (g0 : Gen Map), OnlyRe g g0 → CovOrd p (needToOrd a) → CovOrd q (needToOrd b) →
+        Ret (do
+          let (hed, req1) ← coerceSoftW p a req
+          let (tel, req2) ← coerceSoftW q b req1
+          if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.pair hed tel, req2) :
+            CM Map (Need × List (Nat × Need))) g0 fun x g' => OnlyRe g g' ∧ needToOrd x.1 = NeedOrd.pair p q := by
+      intro a b g0 o0 c1 c2
+      refine Ret.bind (ihp a req g0 c1 ha.1) fun x1 g1 h1 => ?_
+      obtain ⟨hed, req1⟩ := x1
+      refine Ret.bind (ihq b req1 g1 c2 ha.2.1) fun x2 g2 h2 => ?_
+      obtain ⟨tel, req2⟩ := x2
+      have hn : ¬ (hed = Need.none ∧ tel = Need.none) := by
+        rintro ⟨rfl, rfl⟩
+        exact ha.2.2 ⟨h1.2.symm, h2.2.symm⟩
+      simp only [if_neg hn]
+      exact Ret.pure ⟨(o0.trans h1.1).trans h2.1, by simp only [needToOrd, h1.2, h2.2]⟩
+    unfold coerceSoftW
+    cases ned with
+    | none => exact go _ _ g (OnlyRe.refl g) (covOrd_none _) (covOrd_none _)
+    | pair a b => exact go _ _ g (OnlyRe.refl g) hc.1 hc.2
+    | this _ => simp [CovOrd, needToOrd] at hc
+    | both _ _ _ => simp [CovOrd, needToOrd] at hc
+  | both p q ihp ihq =>
+    intro ned req g hc ha
+    have go : ∀ (r : Nat) (a b : Need) (g0 : Gen Map), OnlyRe g g0 → CovOrd p (needToOrd a) → CovOrd q (needToOrd b) →
+        Ret (do
+          let (hed, req1) ← coerceSoftW p a req
+          let (tel, req2) ← coerceSoftW q b req1
+          if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.both r hed tel, req2) :
+            CM Map (Need × List (Nat × Need))) g0 fun x g' => OnlyRe g g' ∧ needToOrd x.1 = NeedOrd.both p q := by
+      intro r a b g0 o0 c1 c2
+      refine Ret.bind (ihp a req g0 c1 ha.1) fun x1 g1 h1 => ?_
+      obtain ⟨hed, req1⟩ := x1
+      refine Ret.bind (ihq b req1 g1 c2 ha.2.1) fun x2 g2 h2 => ?_
+      obtain ⟨tel, req2⟩ := x2
+      have hn : ¬ (hed = Need.none ∧ tel = Need.none) := by
+        rintro ⟨rfl, rfl⟩
+        exact ha.2.2 ⟨h1.2.symm, h2.2.symm⟩
+      simp only [if_neg hn]
+      exact Ret.pure ⟨(o0.trans h1.1).trans h2.1, by simp only [needToOrd, h1.2, h2.2]⟩
+    unfold coerceSoftW
+    cases ned with
+    | none =>
+      refine Ret.bind (ret_re g) fun r g1 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      exact go _ _ _ _ (OnlyRe.succ g) (covOrd_none _) (covOrd_none _)
+    | this r => exact go r _ _ g (OnlyRe.refl g) (covOrd_none _) (covOrd_none _)
+    | pair a b =>
+      refine Ret.bind (ret_re g) fun r g1 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      exact go _ _ _ _ (OnlyRe.succ g) hc.1 hc.2
+    | both r a b => exact go r _ _ g (OnlyRe.refl g) hc.1 hc.2
+
+/-- **The walk of `+coerce-soft` returns at the kept join** of the pessimized finish: the kept join
+of a canonical new shape covers it (`kept_covers`); `OrdAlloc` of the join is asked (it is
+`kept_alloc` of two `OrdAlloc` shapes, track W12). -/
+theorem coerceSoftW_kept {ned : Need} (prev : NeedOrd) (less : Cape) (hc : Canon (needToOrd ned))
+    (ha : OrdAlloc (msgOrdKept (needToOrd ned) prev less)) (g : Gen Map) :
+    ∃ x g', (coerceSoftW (msgOrdKept (needToOrd ned) prev less) ned [] : CM Map (Need × List (Nat × Need))) g =
+      some (x, g') ∧ OnlyRe g g' :=
+  let ⟨x, g', e, o, _⟩ := coerceSoftW_ret _ ned [] g (kept_covers _ prev less hc) ha
+  ⟨x, g', e, o⟩
+
 #check @CovOrd
 #check @covOrd_of_ordLe
 #check @sureLoopS_ret
@@ -366,6 +593,18 @@ theorem coerceFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
 #print axioms sureLoopS_ret
 #print axioms coerceLazyLS_ret
 #print axioms coerceFin_ret
+#check @hasB_fr
+#check @addOpsFin_ret
+#check @covOrd_refl
+#check @covOrd_none
+#check @msgOne_this_cov
+#check @kept_covers
+#check @coerceSoftW_ret
+#check @coerceSoftW_kept
+#print axioms addOpsFin_ret
+#print axioms kept_covers
+#print axioms coerceSoftW_ret
+#print axioms coerceSoftW_kept
 
 end Comp
 end SkaModel
