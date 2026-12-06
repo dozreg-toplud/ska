@@ -757,7 +757,7 @@ theorem sixSimpleT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Boo
     (nt4 _ (Nat.le_refl _)) (nt4 _ (by omega)) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
     rid region (fun yes nuh m0 m1 π5 g5 w5 d5 labY labN hπ M0 M1 => ?_)
   have W : UpW g π g5 π5 := (UpW.of_up u04 π).trans w5
-  exact (sixTailT hp hhp d5 (W.1.below hf) labY labN hπ M0 M1).mono fun nex g' h => Post.trans W h
+  exact (sixTailT liftRet_id finRet_M hp hhp d5 (W.1.below hf) labY labN hπ M0 M1).mono fun nex g' h => Post.trans W h
 
 /-! ## `+fork` -/
 
@@ -1277,9 +1277,9 @@ theorem sixForkT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool)
   refine Ret.bind (lazyShut_ret d7 b7 (Lz.up u7)) fun lz' g8 h8 => ?_
   obtain ⟨u8, d8, l8⟩ := h8
   have W8 : UpW g π g8 π6 := W6.trans (UpW.of_up (u7.trans u8) π6)
-  exact (runCopyT (Lp := ofSure ⟨Need.this g.re, HoonSet.empty⟩) (th := jmp0 g6.bo) hp d8 (W8.1.below hf)
+  exact (runCopyT liftRet_id (Lp := ofSure ⟨Need.this g.re, HoonSet.empty⟩) (th := jmp0 g6.bo) hp d8 (W8.1.below hf)
     ⟨rfl, u8.blocks _ b7, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y),
-      nb_this (by have := W8.1.re; have := w4.1.re; have := u5.re; have := w6.1.re; have := u7.re; have := u8.re; omega)⟩⟩
+      nb_this (by have := W8.1.re; have := w4.1.re; have := u5.re; have := w6.1.re; have := u7.re; have := u8.re; simp only [hasGen_gen] at *; omega)⟩⟩
     l8).mono fun nex g' h => Post.trans W8 h
 
 /-- **The case `%6` under `%next` returns** at every `env`, `snd`, `mono` (`SixT`: phases L, K, S
