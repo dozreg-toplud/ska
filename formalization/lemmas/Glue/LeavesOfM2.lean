@@ -59,9 +59,10 @@ def CalleeNeedTotal (env : Comp.CallEnv) (r : RealCfg) : Prop :=
 open Comp in
 /-- **M2.2: THE `%done` RUN OF A MEMBER ANSWERS, AND ITS FINISH, AT EVERY STATE OF THE FINAL PASS.**
 Model functions: `runLCS2` (the soft `+run` on the fixed model) of the member's nomm at the goal
-`%done`, on the environment `envDoneS2` of the state, and `MemFinS2` (`shapeCol` at the member's
-fuel `(r.info b).fuel`, `needOrdAllocRegs`, `sureOf`, `finishLFCS2`, and the finish of the second
-compile where the need changed).  Fuel: `runLCS2` has none; `shapeCol` takes the member's.  States:
+`%done`, on the environment `envDoneS2` of the state, and `MemFinS2` (`shapeColT`, the collapse to
+its fixed point, `needOrdAllocRegs`, `sureOf`, `finishLFCS2`, and the finish of the second compile
+where the need changed).  Fuel: none (track W3: `runLCS2` has none, `shapeColT` runs its loop at
+`fixFuel` of its own tree and answers on normal trees, `Compiler.shapeColT_some`).  States:
 `FinalSt`: the state after ANY prefix of the final pass of the loop from `st0`, from the state the
 sweeps left.  NOTE: asked for EVERY member at every such state, not only the member the pass is at
 (the leaf `LoopOwn.doneCall` is: the gate's predicate of the states, `Compiler.MemGateAt`, does not
@@ -69,16 +70,16 @@ see the bell). -/
 def DoneRunTotal (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun) (st0 : St Noun NeedOrd) : Prop :=
   ∀ s, FinalSt (cfgRealSS2 r xs snd order kids) st0 s → ∀ b ∈ r.scc,
-    ∀ (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat),
-      b = C (C cape.toNoun DATA) FOL → r.info b = ⟨nm, cape, DATA, fuel⟩ →
+    ∀ (nm : Nomm) (cape : Cape) (DATA FOL : Noun),
+      b = C (C cape.toNoun DATA) FOL → (r.info b).nm = nm → (r.info b).cape = cape → (r.info b).data = DATA →
       ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
         runLCS2 (envDoneS2 { r with laze := lazeReal xs } snd order kids s) snd Option.none nm
           (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-        MemFinS2 { r with laze := lazeReal xs } snd order kids s b cape DATA FOL nm fuel nex g1
+        MemFinS2 { r with laze := lazeReal xs } snd order kids s b cape DATA FOL nm nex g1
 
 /-- **M2.3: THE MODEL'S `+run-shape` ANSWERS IN A SWEEP.**  Model function: `lazeReal xs mode` on
-the sweep's environment `envSw r xs order kids top s` and the member's data `r.info b` (its fuel
-`(r.info b).fuel`).  The leaves read it at `mode := %may`, `top := fun _ => NeedOrd.none` and at
+the sweep's environment `envSw r xs order kids top s` and the member's data `r.info b` (`%must`:
+`lazeCollapseT`, the collapse to its fixed point, no fuel since track W3).  The leaves read it at `mode := %may`, `top := fun _ => NeedOrd.none` and at
 `mode := %must`, `top := topOf c (maySweep c st0)`.  States: the states of a predicate `D`.  Track
 K56: the leaves `LoopOwn.sweepMay` / `sweepMust` are asked at the states of the sweeps only, so `D`
 is `Compiler.MaySt c st0` (after a prefix of `order` in the `%may` sweep) for `%may` and
@@ -204,7 +205,7 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
         obtain ⟨nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, hn, hcode⟩ := htie b hb
         have hl' := hlow b hb
         have hnd := hneed b hb
-        have hr := hrun s hfs b hb nm cape DATA FOL fuel hbe hinfo
+        have hr := hrun s hfs b hb nm cape DATA FOL hbe (by rw [hinfo]) (by rw [hinfo]) (by rw [hinfo])
         rw [hinfo] at hl' hnd
         rw [hsnd] at hr
         exact memDoneStat_of_states hgate hana hsnd hrs hre hef hring hhot hsof hbe hinl hinfo hn hcode hl'

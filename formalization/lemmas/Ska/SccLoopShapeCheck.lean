@@ -15,7 +15,7 @@ set `S` (a parameter of `runOk` and `colOk`), with the call environment `envOf` 
 `ShapeX` of the dumps (`jet` as `+run-shape` reads it, `cod` the code table's nomms):
 
 * `runOk`: `runShape` of the model (`lazeRealG`'s run) gives the dumped `laze`, `id-gen`, `sofs`;
-* `colOk`: `collapseOf` (fuel `64`) on it gives `collapsed`, `bakeNeedOrd` gives `shape`,
+* `colOk`: `collapseOf` (to its fixed point) on it gives `collapsed`, `bakeNeedOrd` gives `shape`,
   `sureOfS` gives `sur`: so `lazeRealG` gives `(collapsed, sur)`;
 * `prodOk`: the model's `member` logic (`Ska/SccLoop.lean`) on the compile's `Out` gives the dumped
   `sur` put, `moved`, `np` and `chg` (`top` the view of the members, `prev` the entry).

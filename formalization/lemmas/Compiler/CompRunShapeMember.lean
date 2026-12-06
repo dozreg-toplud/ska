@@ -61,16 +61,16 @@ def shapeEnvOfA (jet : Bell → Bool) (xcod : Bell → Option Nomm) (env : CallE
   ⟨env.need, env.sure, jet, env.cod, xcod⟩
 
 /-- `collapseOf`. -/
-noncomputable def collapseOfA (mode : Mode) (fuel : Nat) (l : Laze CSet) (cape : Cape) : Option NeedOrd :=
+noncomputable def collapseOfA (mode : Mode) (l : Laze CSet) (cape : Cape) : Option NeedOrd :=
   match mode with
-  | Mode.must => lazeCollapse fuel l cape
+  | Mode.must => lazeCollapseT l cape
   | _ => lazeMay l cape
 
 /-- `lazeReal ⟨jet, xcod⟩` (`lazeRealG` over `CSet` from `rsSt0`). -/
 noncomputable def lazeRealA (jet : Bell → Bool) (xcod : Bell → Option Nomm) (mode : Mode) (env : CallEnv)
     (m : MemInfo) : Option (NeedOrd × NeedOrd) :=
   (runShape (S := CSet) (shapeEnvOfA jet xcod env) Option.none m.nm GoalS.done ⟨0, HoonSet.empty⟩).bind fun p =>
-    (collapseOfA mode m.fuel p.1 m.cape).bind fun col =>
+    (collapseOfA mode p.1 m.cape).bind fun col =>
       (sureOfS p.1.sure.ned p.1.sure.lok m.cape).map fun sur => (col, sur)
 
 /-- **`MemShapeBranch`**, restated. -/
@@ -146,7 +146,7 @@ theorem memShape_branchA (mode : Mode) (hm : mode = Mode.must ∨ mode = Mode.ma
   obtain ⟨⟨sr, fk, bd⟩, st1⟩ := r1
   rw [e1] at hlr
   simp only [Option.bind_some] at hlr
-  cases e2 : collapseOfA mode fuel (Laze.mk sr fk bd) cape with
+  cases e2 : collapseOfA mode (Laze.mk sr fk bd) cape with
   | none => rw [e2] at hlr; cases hlr
   | some col' =>
   rw [e2] at hlr
@@ -196,7 +196,7 @@ theorem memShape_branchA (mode : Mode) (hm : mode = Mode.must ∨ mode = Mode.ma
   clear hS1
   have hcol : nock S1 msColl = some col'.toNoun := by
     rcases hm with rfl | rfl
-    · have := lco_call S1 (Laze.mk sr fk bd) cape fuel col' e2 hk1 hl1 hc1
+    · have := lco_call S1 (Laze.mk sr fk bd) cape _ col' e2 hk1 hl1 hc1
       unfold msColl msTest
       generalize msMust = MM at this
       generalize msMay = MY
@@ -253,7 +253,7 @@ theorem memShape_branchA6 (mode : Mode) (hm : mode = Mode.must ∨ mode = Mode.m
   obtain ⟨⟨sr, fk, bd⟩, st1⟩ := r1
   rw [e1] at hlr
   simp only [Option.bind_some] at hlr
-  cases e2 : collapseOfA mode fuel (Laze.mk sr fk bd) cape with
+  cases e2 : collapseOfA mode (Laze.mk sr fk bd) cape with
   | none => rw [e2] at hlr; cases hlr
   | some col' =>
   rw [e2] at hlr
@@ -303,7 +303,7 @@ theorem memShape_branchA6 (mode : Mode) (hm : mode = Mode.must ∨ mode = Mode.m
   clear hS1
   have hcol : nock S1 msColl = some col'.toNoun := by
     rcases hm with rfl | rfl
-    · have := lco_call S1 (Laze.mk sr fk bd) cape fuel col' e2 hk1 hl1 hc1
+    · have := lco_call S1 (Laze.mk sr fk bd) cape _ col' e2 hk1 hl1 hc1
       unfold msColl msTest
       generalize msMust = MM at this
       generalize msMay = MY

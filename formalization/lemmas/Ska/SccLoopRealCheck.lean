@@ -178,11 +178,11 @@ def envOf (mem out : List Ent) : CallEnv :=
     (fun k => ((look mem k).map (·.sure)).getD NeedOrd.none)
 
 /-- `memDoneM` over `LS`, `FM`, with `sureOfS`, returning the run and `ned-final` too. -/
-def memDoneLS (env : CallEnv) (nm : Nomm) (cape : Cape) (data : Noun) (fuel : Nat) :
+def memDoneLS (env : CallEnv) (nm : Nomm) (cape : Cape) (data : Noun) :
     Option (NextL LS × NeedOrd × Need × Out NeedOrd) :=
   (runLC (S := LS) (Map := FM) env Option.none nm CGoalL.done [] gen0).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
-    (shapeCol fuel nex.laz cape).bind fun ord =>
+    (shapeColT nex.laz cape).bind fun ord =>
       (needOrdAllocRegs ord g1).bind fun (nedF, _) =>
         (sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape).map fun sur =>
           (nex, ord, nedF, ⟨needToOrd (bakeNeed nedF (Sock.mk cape data)).1, sur⟩)
@@ -259,7 +259,7 @@ def runOk (r : DoneRec) : Bool :=
   match decode r with
   | none => false
   | some d =>
-    match memDoneLS (envOf d.mem d.out) d.nm d.cape d.data 64 with
+    match memDoneLS (envOf d.mem d.out) d.nm d.cape d.data with
     | none => false
     | some (nex, ord, nedF, o) =>
       lazyN nex.laz == lazyN d.laz && nex.th.there == r.o && ord == d.ord && nedF == d.nedF &&
@@ -267,7 +267,7 @@ def runOk (r : DoneRec) : Bool :=
 
 /-- What the run of the model gives on a compile (for the report of a difference). -/
 def runOut (r : DoneRec) : Option (Noun × Nat × NeedOrd × NeedOrd) :=
-  (decode r).bind fun d => (memDoneLS (envOf d.mem d.out) d.nm d.cape d.data 64).map fun (nex, ord, _, o) =>
+  (decode r).bind fun d => (memDoneLS (envOf d.mem d.out) d.nm d.cape d.data).map fun (nex, ord, _, o) =>
     (lazyN nex.laz, nex.th.there, ord, o.nn)
 
 /-! ## The checks
@@ -294,11 +294,11 @@ empty after the run: `%swap` twice, `%fld` three times, `%rot3` once). -/
 -- not modelled), and with `sof` false it differs from the compiler.
 #guard (recs.filter (! ·.nosoft)).all fun r => (decode r).any fun d =>
     let e := envOf d.mem d.out
-    (memDoneLS { e with sof := fun _ _ _ _ _ => true } d.nm d.cape d.data 64).isNone && !runOk r
+    (memDoneLS { e with sof := fun _ _ _ _ _ => true } d.nm d.cape d.data).isNone && !runOk r
 -- The views matter: with every member read as `this` (need and sure), the 28 members' runs differ.
 #guard ((recs.filter fun r => r.nosoft && r.mem.length > 1).filter fun r => (decode r).any fun d =>
     let mem := d.mem.map fun e => { e with need := NeedOrd.this, sure := NeedOrd.this }
-    match memDoneLS (envOf mem d.out) d.nm d.cape d.data 64 with
+    match memDoneLS (envOf mem d.out) d.nm d.cape d.data with
     | none => true
     | some (nex, _, _, o) => !(lazyN nex.laz == lazyN d.laz && o.nn == d.nn && o.sur == d.sur)).length = 28
 

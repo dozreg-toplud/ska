@@ -601,11 +601,11 @@ theorem oneCalleeS_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap B
     {s : St Noun NeedOrd} (hst : tabSt cf L b = some s)
     {e : CallEnv} (he : envFinT cf L b = some e)
     {nm : Nomm} (hn : Compiler.inlSt L.code b.toNoun = some nm)
-    (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need)
+    (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need)
     (g2 : Comp.Gen (TreapMap mugF)) (st : Straight (TreapMap mugF))
     (hrunL : runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
-    (hcol : shapeCol fuel nex.laz cape = some ord) (hargs : nex.th.args = [])
+    (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some ((tabOf cf).sure L h b))
     (hfin : finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
@@ -617,7 +617,7 @@ theorem oneCalleeS_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap B
   obtain ⟨hsc, hself, hcole, hstat⟩ := oneTab_facts cf hcm sof hC hI hT hFL hsi hcl hR hS hD hbs hbk hdone hst he hn
     hcls
   subst hb
-  exact oneCalleeS_of_calls G hana _ _ ht D cape DATA FOL nm fuel nex g1 ord nedF g2 st hsc hn hself hrunL hcol
+  exact oneCalleeS_of_calls G hana _ _ ht D cape DATA FOL nm nex g1 ord nedF g2 st hsc hn hself hrunL hcol
     hargs hnoar hsur hfin hneed hring hcs hcole hstat
 
 end Glue

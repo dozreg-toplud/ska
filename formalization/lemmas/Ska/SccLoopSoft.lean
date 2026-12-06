@@ -433,7 +433,7 @@ noncomputable def memDoneMS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (m
   (runLCS (S := CSet) (Map := TreapMap mugF) env snd Option.none m.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) =>
       if nex.th.args ≠ [] then Option.none else
-      (shapeCol m.fuel nex.laz m.cape).bind fun ord =>
+      (shapeColT nex.laz m.cape).bind fun ord =>
         (needOrdAllocRegs ord g1.g).bind fun (nedF, _) =>
           (sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok m.cape).map fun sur =>
             ⟨needToOrd (bakeNeed nedF (Sock.mk m.cape m.data)).1, sur⟩

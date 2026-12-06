@@ -70,12 +70,12 @@ leaf `KindLeafAt` of a one-bell callee is a theorem (`kindLeafAt_tabOne`).  No s
 pill.  NOT INSTANTIATED at `F := FinS2 D`: there it asks a configuration `D` admits with
 `r.scc = [b]` whose `envDoneS2` at the swept state IS this environment, and `FinAt` at it. -/
 def OneFData (cf : Nat) (F : FinData) (st0 : PSt) (L : LongB FinMap) (COLE : Noun) (b : Bell) : Prop :=
-  ∀ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (fuel : Nat) (nex : NextL CSet)
+  ∀ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd),
     b = ⟨Sock.mk cape DATA, FOL⟩ → envFinT cf L b = some e → Compiler.inlSt L.code b.toNoun = some nm →
     runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) →
-    shapeCol fuel nex.laz cape = some ord →
+    shapeColT nex.laz cape = some ord →
     F st0 b ({ e with ring := ringOf COLE } : CallEnv) nm ord none
 
 open Classical in
@@ -115,9 +115,9 @@ theorem kindLeaf_finW (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : 
     exact kindLeafAt_tabOne cf G (codeAna_of_good hg5) hcole hcm (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) sof
       hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites) hFL hg5.sccsIs hg5.sccsClosed
       hR hS hD hd hc (lv.ans b' hD hd hc) hIH
-      (fun cape DATA FOL e nm fuel nex g1 ord s hb he hn hrunL hcol hfin =>
+      (fun cape DATA FOL e nm nex g1 ord s hb he hn hrunL hcol hfin =>
         Or.inr ⟨b', _, nm, ord, none, cape, DATA, s, rfl, rfl,
-          hone b' hD hd hc cape DATA FOL e nm fuel nex g1 ord hb he hn hrunL hcol, by rw [hb],
+          hone b' hD hd hc cape DATA FOL e nm nex g1 ord hb he hn hrunL hcol, by rw [hb],
           by rw [hL]; simp [realOf, tget_fin, heb], by rw [hL]; exact hfin⟩)
   · exact hout ht hR hS b' hD hd hc
 

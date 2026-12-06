@@ -1445,7 +1445,9 @@ theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd 
         simp only [sofsHas, rsSt0, List.contains_eq_mem, decide_eq_true_eq] at h
         exact absurd h (HoonSet.mem_empty i)⟩⟩
   obtain ⟨ρ', -, -, r⟩ := sim_run env snd x m.nm false hf Option.none hc CGoalL.done GoalS.done [] _ _ _ _ _ _ _ (goOK_done _) trivial h0 hrun hrs
-  exact shapeCol_rel r m.fuel m.cape
+  unfold shapeColT lazeCollapseT
+  rw [l2i_rel _ _ r]
+  exact shapeCol_rel r _ m.cape
 
 /-- **The shape equation of `member` on the fragment**, in the form `finalStill_of` asks it of the
 configuration `cfgRealSS2`: where the `%done` compile and the `%must` compile of a member whose nomm

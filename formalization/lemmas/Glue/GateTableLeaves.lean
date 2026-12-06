@@ -88,14 +88,14 @@ that a ring changes no need or sure need (`Comp.EnvOn` asks equal rings at the d
 executed: `Ska/TabModelRegCheck.lean`, 40 ringed keys of 105); (3) the finisher `finishLFCS2`
 answers (the table does not run it; `finishLFCS2_need` gives its need once it does). -/
 def OneAnsT (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
-  ∃ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (fuel : Nat) (nex : NextL CSet)
+  ∃ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need) (g2 : Comp.Gen (TreapMap mugF))
     (st : Straight (TreapMap mugF)),
     b = ⟨Sock.mk cape DATA, FOL⟩ ∧ envFinT cf L b = some e ∧
     Compiler.inlSt L.code b.toNoun = some nm ∧
     runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-    shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
     sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some ((tabOf cf).sure L h b) ∧
     finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
@@ -272,7 +272,7 @@ theorem oneCalleeS_of_leaves (cf : Nat) {F : FinData} {st0 : PSt} {L : LongB Fin
       (Compiler.inlSt L.code) ht (InSc sc) b' := by
   obtain ⟨S, hbs⟩ := hb'
   by_cases hc : OneCls cf L COLE h b'
-  · obtain ⟨cape, DATA, FOL, e, nm, fuel, nex, g1, ord, nedF, g2, st, hb, he, hn, hrunL, hcol, hargs,
+  · obtain ⟨cape, DATA, FOL, e, nm, nex, g1, ord, nedF, g2, st, hb, he, hn, hrunL, hcol, hargs,
       hnoar, hsur, hfin, hneed⟩ := lv.ans b' ⟨S, hbs⟩ hd hc
     have hst := (tabOf_done cf L h hd).1
     have hd1 : sccL L b' = [b'.toNoun] := by
@@ -282,7 +282,7 @@ theorem oneCalleeS_of_leaves (cf : Nat) {F : FinData} {st0 : PSt} {L : LongB Fin
       exact hd'.1
     obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
     exact oneCalleeS_tab cf G hana hcs hcm hring sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
-      hst he hn fuel nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
+      hst he hn nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
       (hc e nm he hn)
   · exact lv.oneOut ht hR hS b' ⟨S, hbs⟩ hd hc
 
@@ -553,12 +553,12 @@ cache `[C1 C2 SC0 C4 SURE]` with `QK`, and `csi_gate_one_soft` is then the value
 own one-bell case (`sccRet_of_oneCalleeS`, no bell in progress) and by the kind's leaf of a one-bell
 callee (`kindLeafAt_oneRun`). -/
 theorem oneS_csi {μ : Type} [NestKind μ] {env envb : CallEnv} {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun}
-    {inl : Noun → Option Nomm} {snd : Nomm → NeedOrd → Bool} {cape : Cape} {DATA FOL : Noun} {nm : Nomm} {fuel : Nat}
+    {inl : Noun → Option Nomm} {snd : Nomm → NeedOrd → Bool} {cape : Cape} {DATA FOL : Noun} {nm : Nomm}
     {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)} {ord : NeedOrd} {nedF : Comp.Need} {g2 : Comp.Gen (TreapMap mugF)}
     {sur : NeedOrd} {P Pf : Noun → Prop} {COLE : Noun}
     (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (hrunL : runLCS2 envb snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
-    (hcol : shapeCol fuel nex.laz cape = some ord) (hargs : nex.th.args = [])
+    (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur)
     (hring : ∀ c, RinOk (envb.ring c)) (hcs : slot? 190 (C JETS CALLS) = some COLE)
@@ -607,13 +607,13 @@ THE KIND ADMITS THE PAIR OF THE BELL AND THAT STRAIGHT.  The map a nested `+comp
 on the bell's SCC is that one pair (`oneS_csi`).  No statement about what the pill returns is left:
 `hw` speaks of the model's straight. -/
 theorem kindLeafAt_oneRun {m : NestPairs} {env envb : CallEnv} {SC0 CODE JETS CALLS JH : Noun}
-    {inl : Noun → Option Nomm} {snd : Nomm → NeedOrd → Bool} {cape : Cape} {DATA FOL : Noun} {nm : Nomm} {fuel : Nat}
+    {inl : Noun → Option Nomm} {snd : Nomm → NeedOrd → Bool} {cape : Cape} {DATA FOL : Noun} {nm : Nomm}
     {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)} {ord : NeedOrd} {nedF : Comp.Need} {g2 : Comp.Gen (TreapMap mugF)}
     {sur : NeedOrd} {st : Straight (TreapMap mugF)} {COLE : Noun} {Ab : (Noun → Prop) → (Noun → Prop) → Prop}
     (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL))))
     (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (hrunL : runLCS2 envb snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
-    (hcol : shapeCol fuel nex.laz cape = some ord) (hargs : nex.th.args = [])
+    (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur)
     (hfin : finishLFCS2 (S := CSet) (Map := TreapMap mugF) envb snd TreapMap.tap nm ord cape
@@ -685,7 +685,7 @@ theorem sccRet_of_oneCalleeS {μ : Type} [NestKind μ] {envT : Comp.CallEnv} {SC
       NestKind.wOk MO0 b.toNoun s.toNoun) :
     SccRet (Compiler.RKD SC0 MO0 inl (fun _ => False)) envT st sc c0 := by
   subst hJ
-  obtain ⟨cape, DATA, FOL, nm, envb, snd, fuel, nex, g1, ord, nedF, g2, s, rfl, hsc, hinl, hcalls, hrunL, hcol, hargs,
+  obtain ⟨cape, DATA, FOL, nm, envb, snd, nex, g1, ord, nedF, g2, s, rfl, hsc, hinl, hcalls, hrunL, hcol, hargs,
     hnoar, hsur, hfin, hneed, hring, ⟨COLE, hcs, hcole⟩, hrun⟩ := H
   have hlink := hrun (fun _ => False) (fun _ => False) (above_empty ht _) hbelow
   obtain ⟨C1, C2, C4, SURE, SUU, hQ, hm1, hps, hcsi⟩ := oneS_csi (cape := cape) (DATA := DATA) (FOL := FOL)
@@ -751,19 +751,19 @@ theorem kindLeafAt_tabOne (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMa
     (hd : doneT L b' = true) (hc : OneCls cf L COLE h b') (hans : OneAnsT cf L COLE h b')
     (hIH : CCBelowD (envTab cf L COLE h sof) (sccsNoun sc) m (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) ht (InSc sc) (ht b'.toNoun))
-    (hw : ∀ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (fuel : Nat) (nex : NextL CSet)
+    (hw : ∀ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
       (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (s : Straight (TreapMap mugF)),
       b' = ⟨Sock.mk cape DATA, FOL⟩ → envFinT cf L b' = some e → Compiler.inlSt L.code b'.toNoun = some nm →
       runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
         (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) →
-      shapeCol fuel nex.laz cape = some ord →
+      shapeColT nex.laz cape = some ord →
       finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
         (sfSnd (codeNoun flagsOf L.code)) TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA)) = some s →
       m.W b'.toNoun s.toNoun) :
     KindLeafAt m (envTab cf L COLE h sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) (Above ht (ht b'.toNoun)) b' := by
   obtain ⟨S, hbs⟩ := hb'
-  obtain ⟨cape, DATA, FOL, e, nm, fuel, nex, g1, ord, nedF, g2, s, hb, he, hn, hrunL, hcol, hargs,
+  obtain ⟨cape, DATA, FOL, e, nm, nex, g1, ord, nedF, g2, s, hb, he, hn, hrunL, hcol, hargs,
     hnoar, hsur, hfin, hneed⟩ := hans
   have hst := (tabOf_done cf L h hd).1
   have hd1 : sccL L b' = [b'.toNoun] := by
@@ -777,7 +777,7 @@ theorem kindLeafAt_tabOne (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMa
   subst hb
   exact kindLeafAt_oneRun hsc hself hrunL hcol hargs hnoar hsur hfin hring hcs hcole
     (fun P Pf hab => oneRunS_of_calls G _ _ _ nm P Pf hab hIH ⟨_, hsc⟩ hn hana hring hcs hcole hstat)
-    (hw cape DATA FOL e nm fuel nex g1 ord s rfl he hn hrunL hcol hfin)
+    (hw cape DATA FOL e nm nex g1 ord s rfl he hn hrunL hcol hfin)
 
 /-- **THE TOWER AT ANY KIND, FROM THE LEAVES OF THE TABLE** (track K58: cut out of
 `sccRet_of_leaves`, for the mono run of `+compile-unary` too): at heights `ht` of a `PGood6` state

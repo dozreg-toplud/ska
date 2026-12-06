@@ -15,12 +15,12 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaMo
 open Formalization.SkaModel.SccLoop.RealCheck Formalization.SkaModel.SccLoop.SoftCheck
 
 /-- `memDoneLSS` with `runLCS2`. -/
-def memDoneLSS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (data : Noun)
-    (fuel : Nat) : Option (NextL LS × NeedOrd × Need × Out NeedOrd × FM SoftCall) :=
+def memDoneLSS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (data : Noun) :
+    Option (NextL LS × NeedOrd × Need × Out NeedOrd × FM SoftCall) :=
   (runLCS2 (S := LS) (Map := FM) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
-    (shapeCol fuel nex.laz cape).bind fun ord =>
+    (shapeColT nex.laz cape).bind fun ord =>
       (needOrdAllocRegs ord g1.g).bind fun (nedF, _) =>
         (sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape).map fun sur =>
           (nex, ord, nedF, ⟨needToOrd (bakeNeed nedF (Sock.mk cape data)).1, sur⟩, g1.soft)
@@ -32,7 +32,7 @@ def runOkS2 (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Nat :=
   match decode r with
   | none => 1
   | some d =>
-    match memDoneLSS2 (sofOf r (envOf d.mem d.out)) snd d.nm d.cape d.data 64 with
+    match memDoneLSS2 (sofOf r (envOf d.mem d.out)) snd d.nm d.cape d.data with
     | none => 2
     | some (nex, ord, nedF, o, sm) =>
       if lazyN nex.laz != lazyN d.laz then 3 else if nex.th.there != r.o then 4 else

@@ -237,7 +237,7 @@ noncomputable def ordT (cf : Nat) (L : LongB FinMap) (b : Bell) : NeedOrd :=
     match b.less with
     | Sock.mk cape _ => (inlOf L (fun _ => false) b).bind fun nm =>
         (Comp.runLCS2 (S := CSet) (Map := TreapMap mugF) envb (snP L) Option.none nm Comp.CGoalL.done []
-          (Comp.GenSf.ofGen Comp.gen0)).bind fun r => Comp.shapeCol cf r.1.laz cape
+          (Comp.GenSf.ofGen Comp.gen0)).bind fun r => Comp.shapeColT r.1.laz cape
     | Sock.void => Option.none).getD NeedOrd.none
 
 /-- **THE TABLE**: the need of the `nary.cache` entry, the `sure.cache` entry, the test `sof` at

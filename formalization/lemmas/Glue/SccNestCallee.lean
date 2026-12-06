@@ -218,7 +218,7 @@ structure MemDoneStat (st : PSt) (env : Comp.CallEnv) (SC0 CODE JETS CALLS JH : 
     OneStat env (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) CODE JH ht D h S s nm ∧
     runLCS2 (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-    MemFinS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s b cape DATA FOL nm fuel nex g1
+    MemFinS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s b cape DATA FOL nm nex g1
 
 /-- **THE LEAF `doneCall` AT THE TOWER'S REST PREDICATE, FROM `MemDoneStat`** (track K36):
 `MemDoneCallS2` of the `%done` compile of a member, as `LoopOwn.doneCall` states it at

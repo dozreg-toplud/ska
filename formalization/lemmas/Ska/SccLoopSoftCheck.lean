@@ -50,12 +50,12 @@ def sofOf (r : DoneRec) (e : CallEnv) : CallEnv :=
   { e with sof := fun _ _ _ b _ => (softBells r).contains b.toNoun }
 
 /-- `memDoneMS` over `LS`, `FM`, with `sureOfS`, returning the run, `ned-final` and the soft map. -/
-def memDoneLSS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (data : Noun)
-    (fuel : Nat) : Option (NextL LS × NeedOrd × Need × Out NeedOrd × FM SoftCall) :=
+def memDoneLSS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (data : Noun) :
+    Option (NextL LS × NeedOrd × Need × Out NeedOrd × FM SoftCall) :=
   (runLCS (S := LS) (Map := FM) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
-    (shapeCol fuel nex.laz cape).bind fun ord =>
+    (shapeColT nex.laz cape).bind fun ord =>
       (needOrdAllocRegs ord g1.g).bind fun (nedF, _) =>
         (sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape).map fun sur =>
           (nex, ord, nedF, ⟨needToOrd (bakeNeed nedF (Sock.mk cape data)).1, sur⟩, g1.soft)
@@ -65,7 +65,7 @@ def runOkS (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Bool :=
   match decode r with
   | none => false
   | some d =>
-    match memDoneLSS (sofOf r (envOf d.mem d.out)) snd d.nm d.cape d.data 64 with
+    match memDoneLSS (sofOf r (envOf d.mem d.out)) snd d.nm d.cape d.data with
     | none => false
     | some (nex, ord, nedF, o, sm) =>
       lazyN nex.laz == lazyN d.laz && nex.th.there == r.o && ord == d.ord && nedF == d.nedF &&

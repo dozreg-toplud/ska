@@ -124,7 +124,7 @@ def xC : ShapeX := ⟨fun _ => false, codN ks⟩
 
 /-- `memDoneMS2` over `LS`, `FM` (`memDoneLSS2` of `SccLoopSoft2Check.lean`): the `Out`. -/
 def doneC (env : CallEnv) (m : MemInfo) : Option (Out NeedOrd) :=
-  match memDoneLSS2 env (sndT ks) m.nm m.cape m.data m.fuel with
+  match memDoneLSS2 env (sndT ks) m.nm m.cape m.data with
   | some (_, _, _, o, _) => some o
   | none => none
 
@@ -178,7 +178,7 @@ def keyOut (tab : List (Bell × Option (St Noun NeedOrd))) (b : Bell) :
   let s := compileSccIn (cfgChk ks scc e2) (doneB ks b) 200 St.empty
   let m := infoC ks b.toNoun
   let ord := s.bind fun x => (x.rd b.toNoun).bind fun r =>
-    match memDoneLSS2 (envView e2 scc r.1 r.2.1) (sndT ks) m.nm m.cape m.data m.fuel with
+    match memDoneLSS2 (envView e2 scc r.1 r.2.1) (sndT ks) m.nm m.cape m.data with
     | some (_, ord, _, _, _) => some ord
     | none => none
   let sh := (s.bind fun x => (x.rd b.toNoun).map fun r =>

@@ -128,7 +128,7 @@ theorem memDoneCall_ofS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS (envDoneS r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1))
-    (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord) (hargs : nex.th.args = [])
+    (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (nedF : Need) (g2 : Gen (TreapMap mugF)) (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
     (hrun : isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true)
@@ -195,7 +195,7 @@ def MemDoneRestDS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List 
     ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
       runLCS (envDoneS r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0)
         = some (nex, g1) ∧
-    ∃ ord, shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
       isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true ∧
@@ -327,13 +327,13 @@ where `SixOk` leaves `+inlined` nothing to put in; here `nm` is what `+inlined` 
 small one-bell callees inlined, line 3352).  No proof used it. -/
 def OneCalleeS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (fuel : Nat)
+  ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (st : Straight (TreapMap mugF)), b = ⟨Sock.mk cape DATA, FOL⟩ ∧
     getF mugF b.toNoun SC0 = some (C (A 0) (setOne b.toNoun)) ∧
     inl b.toNoun = some nm ∧ NoSelfCall b.toNoun CALLS ∧
     runLCS2 envb snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-    shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
     sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some (env.sure b) ∧
     finishLFCS2 (S := CSet) (Map := TreapMap mugF) envb snd TreapMap.tap nm ord cape
@@ -411,7 +411,7 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : 
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
   obtain ⟨h7, hl, hj, h107⟩ := hctx
   have hnPf : ∀ k, Pf k → ht k ≠ ht b.toNoun := fun k hk e => Nat.lt_irrefl _ (e ▸ hab.2 k hk)
-  rcases hT with (hone | ⟨cape, DATA, FOL, nm, envb, snd, fuel, nex, g1, ord, nedF, g2, st, rfl, hsc, -, hcalls, hrunL,
+  rcases hT with (hone | ⟨cape, DATA, FOL, nm, envb, snd, nex, g1, ord, nedF, g2, st, rfl, hsc, -, hcalls, hrunL,
     hcol, hargs, hnoar, hsur, hfin, hne, hring, ⟨COLE, hcs, hcole⟩, hlink⟩) | ⟨S, hsc, hnd, hdat⟩
   · obtain ⟨cape, DATA, FOL, nm, fuel, envb, p, st, rfl, hsc, hinl, hcalls, hcode, hn, hax, hfix, hone⟩ := hone
     have e : nb = st.need := Option.some.inj (hnb.symm.trans hone.2.2.1)
@@ -421,7 +421,7 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : 
         (hleaf _ P Pf hab x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
   · have e : nb = st.need := Option.some.inj (hnb.symm.trans hne)
     subst e
-    exact calleeCompiled_oneS h7 hl hj h107 env envb snd cape DATA FOL nm fuel nex g1 ord nedF g2 _ st inl hsc hcalls
+    exact calleeCompiled_oneS h7 hl hj h107 env envb snd cape DATA FOL nm nex g1 ord nedF g2 _ st inl hsc hcalls
       hrunL hcol hargs hnoar hsur hfin hne rfl hring COLE hcs hcole P Pf (fun h => hnPf _ h rfl)
       (hlink P Pf hab hIH) fun x NR CR hLR T hn =>
         (hleaf _ P Pf hab x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl

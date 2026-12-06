@@ -393,7 +393,7 @@ theorem memDoneStat_of_states {st : PSt} {env : Comp.CallEnv} {SC0 CODE JETS CAL
     (hrun : ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
       runLCS2 (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm
         (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-      MemFinS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s b cape DATA FOL nm fuel nex g1) :
+      MemFinS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s b cape DATA FOL nm nex g1) :
     MemDoneStat st env SC0 CODE JETS CALLS JH inl ht D h S r xs order kids s b := by
   subst hre
   obtain ⟨nex, g1, hr, hf⟩ := hrun

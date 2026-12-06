@@ -45,7 +45,7 @@ theorem mem_done_stepStr (r : RealCfg) (order : List Noun) (kids : Noun → List
     (hsh1 : SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE))
     (hout1 : ∀ b', ((st.ml b').isSome ∨ b' = C (C cape.toNoun DATA) FOL) → ∀ k ∈ outC b', ∃ NR u,
       slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NR ∧ getF mugF k NR = some (C (A 0) u) ∧ slot? 2 u = some (nout k).toNoun)
-    (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord)
+    (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord)
     (hargs : nex.th.args = []) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
     (hrun : isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
@@ -177,7 +177,7 @@ def MemDoneCallStr (r : RealCfg) (order : List Noun) (kids : Noun → List Noun)
         QK envK RR P S x (cacheN C1 C2 C3 C4 SURE) ∧ SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE) ∧
         ∀ b', ((st.ml b').isSome ∨ b' = b) → ∀ k ∈ outC b', ∃ NR u,
           slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NR ∧ getF mugF k NR = some (C (A 0) u) ∧ slot? 2 u = some (nout k).toNoun) ∧
-    ∃ ord, shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1 = some (nedF, g2) ∧
       isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true ∧
