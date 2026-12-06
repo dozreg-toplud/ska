@@ -14499,6 +14499,18 @@
 "cax": 2,
 "kind": "inner"
 },
+"s6/comp/$/coerce-lazy/$/^1/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s6/comp/$/coerce-lazy/$/^1/$/^1/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s6/comp/$/coerce-lazy/$/^2/$": {
 "abs": null,
 "bax": 1,
@@ -25141,6 +25153,16 @@
 "kind": "brts"
 },
 "s6/comp/$/coerce-lazy/$/^1": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s6/comp/$/coerce-lazy/$/^1/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s6/comp/$/coerce-lazy/$/^1/$/^1": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"
