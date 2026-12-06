@@ -13,7 +13,8 @@ then `+need-ord-alloc-regs` (quiet), `+coerce-lazy` (`coerceLazyLS`: quiet on th
   frame holds the start label), **`finPesSt_of_rg`**: `RG` and a fitting start give `FinPesSt`.
 * **`SoftDoneSt`**: what `+soft-done` owes (from the state after `+coerce-lazy`: `RG` again and a
   frame); **`runLFSt_of_softDone`**: `RunLFSt` from it.  So `finishLFCS2_stInv` needs only
-  `SoftDoneSt` (`stInv_finishLFCS2`).
+  `SoftDoneSt` (`stInv_finishLFCS2`).  `SoftDoneSt` is a theorem on treaps (`softDoneSt_treap`,
+  `RawStSoftEmit.lean`, track O18), where `runLFSt_treap` and `stInv_finishLFCS2_treap` have no premise.
 -/
 
 set_option linter.unusedSectionVars false

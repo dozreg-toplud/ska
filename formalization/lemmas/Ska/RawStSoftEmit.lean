@@ -7,6 +7,10 @@ import lemmas.Compiler.CompSccLoopSoftFinGate
 The loops of `+soft-emit` in a batch (`BSt`, `RawStSoftDone.lean`): `+soft-try` (`bst_softTry`), the
 loop of `flag` (`bst_softFlagLoop`) and `flag` itself (`bst_softFlag`: the tries in a segment of `cap`
 `ρ0 head`, then `head` and `last` re-pointed); `bo` never falls along them (`BoM`).
+
+At the end (track O18): **`softEndSt`** (the soft clause after the run is the `soft` field of
+`runOK_runLCS2`'s post), so **`softDoneSt_of_end`** needs only the two facts of `tapS`, and on treaps
+**`softDoneSt_treap`**, **`runLFSt_treap`** and **`stInv_finishLFCS2_treap`** have no premise.
 -/
 
 set_option linter.unusedSectionVars false
@@ -713,26 +717,34 @@ theorem SoftMapOK.coerce {S : Type} [HoonSet S] {ned : Need} {less : Cape} {o : 
 
 variable {S : Type} [HoonSet S]
 
-/-- **The soft clause at the end of the run** (what `SoftDoneSt` still needs, the `soft` clause of the
-run's post): after `runLCS2` from `gen0`, the soft map has the soft clause (`SoftMapOK`). -/
+/-- **The soft clause at the end of the run** (what `SoftDoneSt` needs, the `soft` clause of the
+run's post; a theorem: `softEndSt`): after `runLCS2` from `gen0`, the soft map has the soft clause (`SoftMapOK`). -/
 def SoftEndSt (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
     SoftMapOK g1.g g1.soft
 
-/-- **`SoftDoneSt` from the soft clause at the end of the run** (aim 4): the clause through
+/-- **`SoftEndSt` holds** (track O18): the `soft` clause of the post of `runOK_runLCS2`, which runs at
+the real soft map (`(·.soft)`) from the empty one of `gen0`. -/
+theorem softEndSt (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
+    SoftEndSt (S := S) (Map := Map) env snd nm := fun _ _ h1 =>
+  (runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _,
+      fun x hp => absurd hp (pl_empty x)⟩).soft.ok
+
+/-- **`SoftDoneSt` from the soft clause at the end of the run** (aim 4): the clause (`softEndSt`) through
 `needOrdAllocRegs` (quiet) and `+coerce-lazy` (`SoftMapOK.coerce`), the list of `tapS` (entries of the
-map, each key once: `softList_of_map`), the induction on it (`rg_softDoneL`). -/
+map, each key once: `softList_of_map`), the induction on it (`rg_softDoneL`).  Since track O18 the
+clause is a theorem, so only the two facts of `tapS` remain. -/
 theorem softDoneSt_of_end {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
-    (hS : SoftEndSt (S := S) (Map := Map) env snd nm) :
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup) :
     SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less := by
   intro nex g1 nedFinal g2 u g3 g3' h1 h2 h3 h4 R3
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   have q2 := (kdl_qm_needOrd ord).q _ _ _ h2
   obtain ⟨R2, -⟩ := rg_quiet (T := fun _ => True) P.rg q2
-  have H2 : SoftMapOK (⟨g2, g1.soft⟩ : GenSf Map).g (⟨g2, g1.soft⟩ : GenSf Map).soft := (hS nex g1 h1).quiet P.rg q2
+  have H2 : SoftMapOK (⟨g2, g1.soft⟩ : GenSf Map).g (⟨g2, g1.soft⟩ : GenSf Map).soft := P.soft.ok.quiet P.rg q2
   obtain ⟨hE, hP⟩ := softList_of_map hT (hN _) (SoftMapOK.coerce h3 R2 H2)
   unfold softDone at h4
   rw [if_neg (by rw [R3.drop]; exact Bool.false_ne_true)] at h4
@@ -745,11 +757,25 @@ theorem tap_keys_nodup {ν : Type} (m : Compiler.TreapMap Hoon.mugF ν) :
   rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
   exact (Compiler.TreapMap.tap_pairwise m).imp fun h => h.1
 
-/-- **`SoftDoneSt` on treaps** (`+tap:by` as `tapS`) from the soft clause at the end of the run. -/
-theorem softDoneSt_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    (hS : SoftEndSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm) :
+/-- **`SoftDoneSt` on treaps** (`+tap:by` as `tapS`), with no premise since track O18. -/
+theorem softDoneSt_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     SoftDoneSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less :=
-  softDoneSt_of_end (fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => tap_keys_nodup m) hS
+  softDoneSt_of_end (fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => tap_keys_nodup m)
+
+/-- **`RunLFSt` on treaps is a theorem** (track O18): `runLFSt_of_softDone` at `softDoneSt_treap`. -/
+theorem runLFSt_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} :
+    RunLFSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less bake pes :=
+  runLFSt_of_softDone softDoneSt_treap
+
+/-- **`StInv` of the n-ary soft straight on treaps, with no premise** (track O18): `stInv_finishLFCS2`
+at `softDoneSt_treap`. -/
+theorem stInv_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
+    {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
+    {c : Straight (Compiler.TreapMap Hoon.mugF)}
+    (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake pes = some c) :
+    ∃ ρ, Compiler.StInv ρ (HoonMapKeys.keys c.blocks) c.blocks :=
+  stInv_finishLFCS2 h softDoneSt_treap
 
 #check @BoM
 #check @bom_softTry
@@ -795,6 +821,12 @@ theorem softDoneSt_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm :
 #print axioms softDoneSt_treap
 #print axioms rg_softDoneL
 #print axioms softDoneSt_of_end
+#check @softEndSt
+#check @runLFSt_treap
+#check @stInv_finishLFCS2_treap
+#print axioms softEndSt
+#print axioms runLFSt_treap
+#print axioms stInv_finishLFCS2_treap
 
 end Raw
 end SkaModel

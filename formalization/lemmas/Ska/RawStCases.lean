@@ -14,6 +14,10 @@ whose state projects to a `Gen` by `π`, with its `CM` steps under a lift `lf` (
 
 * `LiftOK`, `liftOK_liftS`, `liftOK_id`.
 * The generic case texts `consG`, `n3G`, `n4G`, `n5G`, `n6G`, `n10G`, `n11sG`, `n11dG`, `n12G`.
+
+Since track O18 the texts are at a general soft map `sf` (the lift keeps it, `LiftOK`; each case chains
+its sub-runs' maps), the `+soft-ask` steps go through `OSt.ask`, and `post_meanS` makes its entry through
+`o_softBond`; so **`runOK_runLCS2`** is at the real map `(·.soft)` (`runOK_runLCH` at `fun _ => softNil`).
 -/
 
 set_option linter.unusedSectionVars false
