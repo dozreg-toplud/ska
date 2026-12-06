@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE AUTHOR'S GATING RULE AS A STATIC INVARIANT (`Opt.Gated`), EXECUTED, AND `ReadsLoop` FROM IT
+  (track O17, 2026-12-06, `reports-2026-12-06/track-O17.md`; five commits to `910976f7`).
+  `Opt.Gated` (`Ska/OptGated.lean`, decidable over O10's fold with X10's `~`-skipping rule): a
+  parameter that may hold `~` carries the literals of its `~` edges (copied through join parameters),
+  and every real read of it at a fold-live block contradicts each case on a register defined there
+  (the nesting); `%mov` and jump arguments are moves (the interpreter carries the poison, `+read`
+  crashes on it).  Executed, no failure: all 1,076 raw straights (immediates put back from the mugs:
+  7 fail on the mugs), the structural loop's output on all 1,076, code emission's straight at all 483
+  compiles; `Gated ⇒ ReadsKept` on 1,075 (591 not run) and the 483; O10's witnesses fail it, their
+  gated versions pass.  Proved: `gated_reads`, `gatedReadsLoop_of`, `optTotal_of_gated` (from
+  `StInv`, `TotInv`, `Gated`, given `GatedReadsLoop`).  Left: the model statements `GatedWalkLive`,
+  `GatedLoopKeeps` (executed), and `Gated` of code emission's straight.  `full17_linked` untouched;
+  axioms propext / Classical.choice / Quot.sound.
 - `RunLFSt` AND `StInv` OF THE N-ARY SOFT STRAIGHT ON TREAPS WITH NO PREMISE (track O18, 2026-12-06,
   `reports-2026-12-06/track-O18.md`; commits `cc3c21e7`, `5f8b1ca4`, `fed329a9`).  Every case of
   `RawStCases` is at a general soft map (`LiftOK` keeps `sf`, sub-runs chained by `RunOK.at`), so
