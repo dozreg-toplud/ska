@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RUN INDUCTION: EVERY CASE OF `runLCS2` AND `runLCH` MEETS THE RUN'S POST; `RunLUSt` IS A
+  THEOREM (track O13, 2026-12-06, `reports-2026-12-06/track-O13.md`; commits `1084aa18`,
+  `71cdabc0`, `d8f77347`, `c66100b7`, `db914970`, `552f6444`).  New `Ska/RawStCases.lean`: each case
+  of `+run` written ONCE over `StateT σ Option` with a projection to `Gen` and a lift of the `CM`
+  steps (`LiftOK`; the steps the two runs do differently are parameters with a spec: `ColOK`,
+  `KerfOK`, `FinOK`), `runLCS2` and `runLCH` equal to these texts by `rfl`, so one case lemma serves
+  both runs (`post_consG`, `post_n3G` .. `post_n12G`, `post_runLC0`, `post_runLC1`, `post_meanS`);
+  **`runOK_runLCS2`** (induction on the `Nomm`).  New `Ska/RawStRunLCH.lean`: `%2` over `CM`
+  (`post_callLM`: `callL`, `callDM` with the `mono` call blocks), `%mean` (`post_meanH`);
+  **`runOK_runLCH`** (any `mono`), **`runLUSt`**, **`stInv_finishLUCH`** (`finishLUCH_stInv`
+  without its premise).  `OSt.emitBlock` (`+emit` of any block whose jumps fit) with O11's
+  `OSt.emit` its instance.  `RunLFSt` is not yet a theorem: its run part is (`runOK_runLCS2`); left
+  are the post-run steps of `finishLFCS2` (`coerceLazyLS`, `softDone softEmit`, `addOps`,
+  `coerceSoftM`).  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - `runShape` ANSWERS AT THE SWEEP STATES: THE FIELDS `may` AND `must` OF `LoopLeft` ARE GONE (track
   W7, 2026-12-06, `reports-2026-12-06/track-W7.md`; commits `b7eb4d03`, `69d56373`, `961898bd`,
   `33de1a5c`).  `LzAll P R` (generalized in place) carries the fork-label relation `R` (the old uses
