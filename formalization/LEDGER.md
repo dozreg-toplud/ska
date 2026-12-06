@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SOFT CLAUSE A PARAMETER OF THE RUN INVARIANT (track O16, 2026-12-06,
+  `reports-2026-12-06/track-O16.md`; commits `7d99c66f`, `626f82ad`, `a028a73e`).  `RunPre`,
+  `RunPost`, `RunOK π sf`, `OSt`, `OLz`, `OPost`, `OGoal`, `SixPost` take the soft clause (`PL`: the
+  `plain` / `last` of the entries; `SoftI`: `SoftMapOK` and labels below `bo`), generalized in place;
+  the `CM` theorems are the instance at `softNil` with their statements (`runLUSt`,
+  `stInv_finishLUCH`, `runLFSt_of_softDone`).  The frame lemmas carry it while the map changes
+  across sub-runs (`OSt.trip`, `quiet`, `emit`, `bare`, `sub`, `post_copyL`, `o_twoRunCopy`,
+  `rg_sixBranches` with `rg_sect`'s new `SameAt` conjunct); entry lemmas `SoftI.put` / `del` / `ask`,
+  `pl_put`, `pl_del`, `softAsk_soft`.  Left: the case texts at a general map, entry creation in
+  `post_callLS` / `post_meanS`, `SoftEndSt`.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - `runLCS2` ANSWERS FROM FIVE NAMED CASES (`SoftCases`); `Ret` / `Post` / `RunT` OVER `StateT σ Option`
   (track W10, 2026-12-06, `reports-2026-12-06/track-W10.md`; commits `194e82e1`, `03a87411`,
   `c5c64f1d`).  T's `Ret`, `Post`, `RunT` generalized in place: a class `HasGen` gives the `Gen` part
