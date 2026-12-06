@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `leap`, AND `AB` THROUGH `+fork` / `+sect` (track O24, 2026-12-06, `reports-2026-12-06/track-O24.md`;
+  two commits to `75188f62`).  `Ska/RawInvCLKUStepsS.lean`: the field `leap` (`leap_count_ll`, the
+  mutual `lazyLeap_count_lu` / `leapForks_count_lu` / `leapBonds_count_lu`, `leapLoop_count_lu`);
+  `kuStepsS_of` asks `crash` alone (after L1).  `Ska/TotInvGen.lean` (in place): `AB` = `ParNodup` and
+  `ParLt` as one clause (`ab_iff`), `kimLz_nodup_of_gxl` gives the bound, `sectThread_parNodup :
+  AB g → AB g'`; `Ska/TotInvGenRun.lean` (new): `trip_ab_of_bt`, `trip_ab_forkL`, `trip_ab_sect`.
+  EXECUTED: `RawStRunCheck` modes 256 (`DownPar`) and 512 (`DefUniq`) hold before and after every
+  sub-run of the 483.  Left: the `AB` induction over `runLCS2` (a state invariant in `kurT`), `crash`,
+  `DownPar` / `DefUniq` as run facts, the finish steps.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - `+alias` DROPS THE DIRECT KIDS; `ReadsLoop` FROM `KidGate` (track O23, 2026-12-06,
   `reports-2026-12-06/track-O23.md`; three commits to `4c7d0271`).  `Ska/OptKidGate.lean` (new):
   `KidGate` as a Prop (`Dom` the path form of X17's `behind`, `TestSide`, `Behind`, `KidDirect`,
