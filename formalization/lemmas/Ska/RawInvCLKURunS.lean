@@ -105,11 +105,34 @@ theorem np_qm {α : Type} {m : CM Map α} (h : QM m) : NP m := fun _ _ => BTrip.
 theorem np_emit {b : Blob} (hb : b.par = []) : NP (emit (Map := Map) b) :=
   fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _)
 
+/-- **`+crash-need` of the soft run** (`crashNeedS`, track L1's model; track O28): it takes a
+register from `re` (an immediate), adds ops to a block (the soft call's head, or the block itself)
+and asks the soft call; so it grows `re` and `bo` and keeps every `I` that the steps of `CM` making
+no parameter keep (`hN`: the field `neutral` of `KUStepsI`).  The field `crash` of `KUStepsS` at
+`hN := fun _ h => h`, of `KUStepsI` at `AB` by `neutral_ab` (`TotInvGenRun.lean`). -/
+theorem rbs_crashNeedS
+    (hN : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : α → Comp.Gen Map → Prop}
+      {ro : α → List Nat} {m : CM Map α}, NP m → kurT id (fun _ => True) P ri m Q ro → kurT id I P ri m Q ro)
+    (o : Nat) (a : Sum Nat Nat) (n : Need) : RBS I (crashNeedS (Map := Map) o a n) := by
+  have L : ∀ {α : Type} {m : CM Map α}, QM m → RB m → RBS I (liftS m) := fun hq hr =>
+    kuLift_liftS (hN (np_qm hq) (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => []) hr
+      (fun _ _ => Nat.le_refl _) fun _ _ _ _ _ _ => trivial))
+  have H : RBS I (softHead (Map := Map) o) := rbs_same fun s x s' e => by
+    unfold softHead at e
+    obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
+    cases e; rfl
+  unfold crashNeedS
+  rcases a with k | p
+  · exact rbs_bind (L QM.re' rb_re) fun r => rbs_withSoft fun sf => rbs_ite _
+      (rbs_bind H fun h => rbs_bind (L (QM.addOps' _ _) (rb_addOps _ _)) fun _ => rbs_softAsk _ _ _)
+      (L (QM.addOps' _ _) (rb_addOps _ _))
+  · exact rbs_withSoft fun sf => rbs_ite _ (rbs_softAsk _ _ _) (L (QM.addOps' _ _) (rb_addOps _ _))
+
 /-- **The steps of the soft run that keep a state invariant `I`** (track O26): every step of `CM` that
 makes no parameter (`neutral`, read on the count's triple), `+forl` (its join's parameter is the
 collapsed register: given distinct and below `re`), `+fork` and `+fork-sure` (the joins' parameters
-are the tree's sure registers), `+sect`, and `+crash-need` of the soft run (a field: track L1 changes
-it).  `kuStepsI_true` (the count alone); `kuStepsI_ab` (`TotInvGenRun.lean`, `I = AB`). -/
+are the tree's sure registers), `+sect`, and `+crash-need` of the soft run (`rbs_crashNeedS` from
+`neutral`).  `kuStepsI_true` (the count alone); `kuStepsI_ab` (`TotInvGenRun.lean`, `I = AB`). -/
 structure KUStepsI (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
     (I : Comp.Gen Map → Prop) : Prop where
   neutral : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : α → Comp.Gen Map → Prop}

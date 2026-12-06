@@ -677,18 +677,6 @@ theorem kurs_run (St : KUSteps S Map) (Ss : KUStepsS S Map) (Ki : KUStepsI S Map
     exact kur_n12G kuLift_liftS Ki St env.cod (fun nex => kurs_kerfS Ki [] nex) (kurs_run St Ss Ki env snd p sup)
       (kurs_run St Ss Ki env snd q sup) p goal region
 
-/-- **`GX` through the soft run** (README Gaps 14; the executed mode 64 of `RawStRunCheck`): from a
-goal whose whole lazy tree has distinct registers below `re` and `LG`, every run of `runLCS2` returns a
-result with the same, at the new `re`.  The registers a run adds are fresh from `re`
-(the author's reading, "the spirit of SSA"); the count carries it (`gx_of_count`). -/
-theorem gx_runLCS2 (Ss : KUStepsS S Map) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
-    (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
-    (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
-    GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps Ss kuStepsI_true env snd nm sup goal region s x s' hl h
-  have G := gx_sarG hx
-  exact ⟨gx_of_count G.1 G.2 le c, lg⟩
-
 #check @rb_pastIfL
 #check @sarR_pastIf
 #check @labUniq_pastIf
@@ -711,9 +699,7 @@ theorem gx_runLCS2 (Ss : KUStepsS S Map) (env : CallEnv) (snd : Nomm → NeedOrd
 #check @kurs_callLS
 #check @kurs_meanS
 #check @kurs_run
-#check @gx_runLCS2
 #print axioms kurs_run
-#print axioms gx_runLCS2
 
 end Raw
 end SkaModel

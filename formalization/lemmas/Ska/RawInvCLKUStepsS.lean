@@ -553,19 +553,29 @@ theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
     obtain ⟨Rq, Bq⟩ := leap_lab (Q := (· < g.bo)) h hq
     exact ⟨⟨(lkeys_iff rest).mp R, Rq⟩, fun b hb => ⟨(lkeys_iff b).mp (B b hb), Bq b hb⟩⟩
 
-/-! ## `KUStepsS` but `crash` -/
+/-! ## `KUStepsS` -/
 
-/-- **`KUStepsS` from its one field not proved here**: `crash` (`crashNeedS` grows `re` and `bo`:
-waits for track L1's patch of `+crash-need`).  The other five are `kur_forkL`, `kus_forkSure`,
-`kur_sect`, `pastFork_count_ll`, `leap_count_ll`. -/
-theorem kuStepsS_of (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need), RBS (fun _ => True) (crashNeedS (Map := Map) o a n)) :
-    KUStepsS S Map where
-  crash := hc
+/-- **`KUStepsS`, every field proved** (since track O28 `crash` too, `rbs_crashNeedS` on track L1's
+`crashNeedS`).  The others are `kur_forkL`, `kus_forkSure`, `kur_sect`, `pastFork_count_ll`,
+`leap_count_ll`. -/
+theorem kuStepsS : KUStepsS S Map where
+  crash := rbs_crashNeedS fun _ h => h
   fork := fun nex rc => kur_forkL rc nex
   forkSure := fun sur o o0 o1 => ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)
   sect := kur_sect
   pastFork := pastFork_count_ll
   leap := fun _ _ _ _ _ h => leap_count_ll h
+
+/-- **`GX` and `LG` through every run of `runLCS2`** (track O22; since track O28 with no
+hypothesis): the registers of the result's whole lazy tree are distinct and below `re` when the
+goal's are, by `gx_of_count` from `kurs_run` at `kuStepsI_true`. -/
+theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
+    (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
+    (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
+    GX s'.g.re x.goal ∧ LG x.goal s'.g := by
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps kuStepsS kuStepsI_true env snd nm sup goal region s x s' hl h
+  have G := gx_sarG hx
+  exact ⟨gx_of_count G.1 G.2 le c, lg⟩
 
 #check @rb_emir
 #check @kus_forkNeedGo
@@ -594,8 +604,10 @@ theorem kuStepsS_of (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need), RBS (fun _
 #check @fk_forks
 #check @fk_bonds
 #check @kur_forkL
-#check @kuStepsS_of
-#print axioms kuStepsS_of
+#check @kuStepsS
+#check @gx_runLCS2
+#print axioms kuStepsS
+#print axioms gx_runLCS2
 #print axioms kur_forkL
 #print axioms leap_count_ll
 
