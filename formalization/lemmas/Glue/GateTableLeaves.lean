@@ -91,7 +91,9 @@ answers (the table does not run it; `finishLFCS2_need` gives its need once it do
 Track W5: restated WEAKER in place, as `MemFinS2` was: the collapse `shapeColT` is no longer asked
 to answer (at the class `OneCls` it does: `oneRun_shapeColT`, from `GInv` of the run's result,
 `oneRun_ginv`); what follows it is asked at every `ord` it returns.  The equation of `+sure-of`
-with the table's sure need is kept (a table fact). -/
+with the table's sure need is kept (a table fact).
+Track W8: restated WEAKER in place: `nex.th.args = []` is no longer asked, it is the theorem
+`Comp.runLCS2_done_args`. -/
 def OneAnsT (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)),
@@ -99,7 +101,6 @@ def OneAnsT (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
     Compiler.inlSt L.code b.toNoun = some nm ∧
     runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-    nex.th.args = [] ∧
     sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some (tabOf.sure L h b) ∧
     ∀ ord, shapeColT nex.laz cape = some ord →
       ∃ (nedF : Comp.Need) (g2 : Comp.Gen (TreapMap mugF)) (st : Straight (TreapMap mugF)),
@@ -126,7 +127,7 @@ theorem oneAnsT_of_old {L : LongB FinMap} {COLE h : Noun} {b : Bell}
       tabOf.need L h b = some st.need) :
     OneAnsT L COLE h b := by
   obtain ⟨cape, DATA, FOL, e, nm, nex, g1, ord, nedF, g2, st, hb, he, hn, hr, hcol, ha, hal, hsur, hfin, hneed⟩ := hold
-  refine ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hr, ha, hsur, fun ord' h' => ?_⟩
+  refine ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hr, hsur, fun ord' h' => ?_⟩
   rw [hcol] at h'
   cases h'
   exact ⟨nedF, g2, st, hal, hfin, hneed⟩
@@ -301,8 +302,9 @@ theorem oneCalleeS_of_leaves {F : FinData} {st0 : PSt} {L : LongB FinMap}
       (Compiler.inlSt L.code) ht (InSc sc) b' := by
   obtain ⟨S, hbs⟩ := hb'
   by_cases hc : OneCls L COLE h b'
-  · obtain ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hrunL, hargs, hsur, hfinA⟩ :=
+  · obtain ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hrunL, hsur, hfinA⟩ :=
       lv.ans b' ⟨S, hbs⟩ hd hc
+    have hargs := Comp.runLCS2_done_args hrunL
     have hst := (tabOf_done L h hd).1
     have hd1 : sccL L b' = [b'.toNoun] := by
       have hd' := hd
@@ -797,7 +799,8 @@ theorem kindLeafAt_tabOne {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit
     KindLeafAt m (envTab L COLE h sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) (Above ht (ht b'.toNoun)) b' := by
   obtain ⟨S, hbs⟩ := hb'
-  obtain ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hrunL, hargs, hsur, hfinA⟩ := hans
+  obtain ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hrunL, hsur, hfinA⟩ := hans
+  have hargs := Comp.runLCS2_done_args hrunL
   have hst := (tabOf_done L h hd).1
   have hd1 : sccL L b' = [b'.toNoun] := by
     have hd' := hd

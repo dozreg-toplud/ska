@@ -10,7 +10,7 @@ mono sup` is its instance on a hint-free nomm (`runLCHR_noHint`), the n-ary run 
 `mono` `|`, so nothing here is proved per run.
 
 * `Ends Q m`: every result of `m` meets `Q` (the state is not read: `bind'` looks at the last
-  step only).  The tactic `ends`.
+  step only), in any `StateT σ Option` (track W8: the soft run's `CMS` too).  The tactic `ends`.
 * **Step 1, the `args` asserts** (`?> =(~ args.then.goal)` at `%4`, `%5`, the branches of `%6`,
   `+sect`, `+fork`, `+lazy-bound`, and the first line of `+collapse-lazy-atom`): `GoalNoArgs goal` (the
   goal's jumps pass no argument), `NoArgs nex` (the result's jump passes none), and
@@ -46,42 +46,46 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## Every result meets `Q` -/
 
-/-- **Every result of `m` meets `Q`.** -/
-def Ends {α : Type} (Q : α → Prop) (m : CM Map α) : Prop := ∀ g x g', m g = some (x, g') → Q x
+/-- **Every result of `m` meets `Q`**, in any state monad over `Option` (`CM` over `Gen`, `CMS`
+over `GenSf`: track W8 generalized the state). -/
+def Ends {σ α : Type} (Q : α → Prop) (m : StateT σ Option α) : Prop := ∀ g x g', m g = some (x, g') → Q x
 
 namespace Ends
 
-theorem pure' {α : Type} {Q : α → Prop} {a : α} (h : Q a) : Ends Q (pure a : CM Map α) := by
+variable {σ : Type}
+
+theorem pure' {α : Type} {Q : α → Prop} {a : α} (h : Q a) : Ends Q (pure a : StateT σ Option α) := by
   intro g x g' e; cases e; exact h
 
-theorem fail {α : Type} {Q : α → Prop} : Ends Q (fun _ => Option.none : CM Map α) := by
+theorem fail {α : Type} {Q : α → Prop} : Ends Q (fun _ => Option.none : StateT σ Option α) := by
   intro g x g' e; cases e
 
 theorem crash {α : Type} {Q : α → Prop} : Ends Q (crashM : CM Map α) := fail
 
 /-- The last step decides. -/
-theorem bind' {α β : Type} {Q : β → Prop} {m : CM Map α} {f : α → CM Map β} (hf : ∀ a, Ends Q (f a)) :
-    Ends Q (m >>= f) := by
+theorem bind' {α β : Type} {Q : β → Prop} {m : StateT σ Option α} {f : α → StateT σ Option β}
+    (hf : ∀ a, Ends Q (f a)) : Ends Q (m >>= f) := by
   intro g x g' h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, -, h2⟩ := Option.bind_eq_some_iff.mp h
+  have h' : (m g).bind (fun p => f p.1 p.2) = some (x, g') := h
+  obtain ⟨⟨a, g1⟩, -, h2⟩ := Option.bind_eq_some_iff.mp h'
   exact hf a g1 x g' h2
 
 /-- The last step, with what the first returned. -/
-theorem bindP {α β : Type} {P : α → Prop} {Q : β → Prop} {m : CM Map α} {f : α → CM Map β} (hm : Ends P m)
-    (hf : ∀ a, P a → Ends Q (f a)) : Ends Q (m >>= f) := by
+theorem bindP {α β : Type} {P : α → Prop} {Q : β → Prop} {m : StateT σ Option α} {f : α → StateT σ Option β}
+    (hm : Ends P m) (hf : ∀ a, P a → Ends Q (f a)) : Ends Q (m >>= f) := by
   intro g x g' h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+  have h' : (m g).bind (fun p => f p.1 p.2) = some (x, g') := h
+  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h'
   exact hf a (hm g a g1 h1) g1 x g' h2
 
-theorem ite' {α : Type} {Q : α → Prop} (c : Prop) [Decidable c] {a b : CM Map α} (ha : Ends Q a) (hb : Ends Q b) :
-    Ends Q (if c then a else b) := by
+theorem ite' {α : Type} {Q : α → Prop} (c : Prop) [Decidable c] {a b : StateT σ Option α} (ha : Ends Q a)
+    (hb : Ends Q b) : Ends Q (if c then a else b) := by
   split
   · exact ha
   · exact hb
 
-theorem mono {α : Type} {P Q : α → Prop} {m : CM Map α} (h : Ends P m) (hpq : ∀ a, P a → Q a) : Ends Q m :=
+theorem mono {α : Type} {P Q : α → Prop} {m : StateT σ Option α} (h : Ends P m) (hpq : ∀ a, P a → Q a) :
+    Ends Q m :=
   fun g x g' e => hpq x (h g x g' e)
 
 end Ends
@@ -108,7 +112,7 @@ theorem copyL_ends (first : NextL S) (second : Lazy S) : Ends NoArgs (copyL firs
 step decides), a branch. -/
 macro "ends_step" : tactic => `(tactic| first
   | exact Ends.fail | exact Ends.crash | exact copyL_ends _ _ | exact Ends.pure' rfl
-  | (apply Ends.bind'; intro _) | split)
+  | refine Ends.bind' fun _ => ?_ | split)
 
 /-- Prove `Ends NoArgs` of a computation whose every path ends in `+copy`, a fresh block or a
 crash. -/
@@ -209,8 +213,8 @@ theorem callLMR_ends (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Na
   · exact callLR_ends env rp rq p q info sup goal region
 
 /-- **Every run of `R` from a goal whose jumps pass no argument returns a jump that passes
-none.** -/
-def RunNoArgs (R : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+none** (in any `StateT σ Option`: the soft run too, track W8). -/
+def RunNoArgs {σ : Type} (R : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
   ∀ (goal : CGoalL S) (region : List Nat), GoalNoArgs goal → Ends NoArgs (R goal region)
 
 /-- **Step 1: the run never returns a jump with arguments from a goal that has none**, at every
