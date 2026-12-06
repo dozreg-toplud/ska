@@ -133,4 +133,33 @@ def allocFacts (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → B
   ((HintSoftCheck.regsM.map fun g => allocFacts (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).filter (fun l => l.getD 2 false)).length +
   ((HintSoftCheck.regsO.map fun g => allocFacts (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).filter (fun l => l.getD 2 false)).length = 9
 
+/-! ## `SoftHeads` after the run (track L1)
+
+`runLCS2_ret` (`Ska/RunTotalSoft.lean`) asks and keeps `SoftHeads`: the head block of every entry of
+`soft.gen` is there (the soft `%&` branch of `+crash-need` adds its `%imm` to it since the patch
+`b5b14a3f`).  Executed on the state after the `%done` run of the 501 records: it holds at all of them,
+over 163 entries at 139 records (not vacuous). -/
+
+/-- [the run answers and every entry's head block is there after it], the number of entries -/
+def headsAt (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Bool × Nat :=
+  match decode r with
+  | Option.none => (false, 0)
+  | some d =>
+    match runLCS2 (S := LS) (Map := TreapMap mugF) (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => (false, 0)
+    | some (_, g1) =>
+      let es := TreapMap.rap g1.soft
+      (es.all fun e => (HoonMap.get g1.g.blocks e.2.head).isSome, es.length)
+
+/-- per set (257, 171, 55, 18 records): records, those where `SoftHeads` holds, entries, records with
+an entry -/
+def heads : List (Nat × Nat × Nat × Nat) :=
+  [HintRegCheck.regs.map (fun g => headsAt (HintRegCheck.envG g) HintRegCheck.snd g.d),
+   HintSoftCheck.regs.map (fun g => headsAt (HintSoftCheck.envG g) HintSoftCheck.snd g.d),
+   HintSoftCheck.regsM.map (fun g => headsAt (HintSoftCheck.envM g) HintSoftCheck.sndM g.d),
+   HintSoftCheck.regsO.map (fun g => headsAt (HintSoftCheck.envO g) HintSoftCheck.sndO g.d)].map fun l =>
+    (l.length, (l.filter (·.1)).length, (l.map (·.2)).sum, (l.filter (·.2 != 0)).length)
+
+#guard heads == [(257, 257, 35, 35), (171, 171, 76, 76), (55, 55, 36, 18), (18, 18, 16, 10)]
+
 end Formalization.SkaModel.SccLoop.DoneFinCheck

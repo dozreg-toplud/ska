@@ -22,14 +22,17 @@ executed it on the 1,076 raw straights of the registered corpus (`RawInvRegCheck
 
 The twins are those of `RawInvRegCheck.lean` (on the array of the blocks by label).
 
-Result: on ALL blocks of the states (after the run and at the end) NOTHING fails at the 483
-compiles, and of the seven clauses from `0` only `DefFirst` fails: FINDING, at 7 records (3
-compiles: `w2` = `k1` = `k20`, `w3` = `k33` = `k38` of the set `soft`, `m6` of the set `%mean`) a
-block reads a register BEFORE the block that holds its only definition, on the entry-at-`0` blocks
-and on the straight, and that straight is the compiler's own (`finOkG` = 0 there).  Smallest:
-`w2` (25 blocks, 3 arguments): block 4 is `%mov 6 4` (`+soft-cut`'s move, added by `+soft-done`;
-the block is empty after the run) and hops to block 3 `[%mov 7 3, %imm 5 6]`, the only definition
-of `r6` (generator registers: block 4 `%mov 3 1`, block 3 `[%mov 5 0, %imm 5 3]`).  The model's
+Result: NOTHING fails at the 483 compiles, on ALL blocks of the states (after the run and at the
+end), from `0` and on the straight (track L1, 2026-12-06, the patch `b5b14a3f` of `+crash-need` /
+`+soft-emit`, dumps of the patched library).  Before the patch (track O12) `DefFirst` failed at 7
+records (3 compiles: `w2` = `k1` = `k20`, `w3` = `k33` = `k38` of the set `soft`, `m6` of the set
+`%mean`): a block read a register BEFORE the block that held its only definition, on the
+entry-at-`0` blocks and on the straight, which was the compiler's own (`finOkG` = 0 there).
+Smallest: `w2` (25 blocks, 3 arguments): block 4 was `%mov 6 4` (`+soft-cut`'s move, added by
+`+soft-done` to the soft call's HEAD block) and hopped to block 3 `[%mov 7 3, %imm 5 6]` (the BOND
+block), the only definition of `r6`.  The patch puts the `%imm` of `+crash-need`'s soft branch into
+the head block, before the move: those 7 records are pinned below and now read nothing early (the
+same block counts), and the compiler's straight is still the model's (`finOkG` = 0).  The model's
 `+optimize` returns on all three and `ReadsIn` holds there. -/
 
 namespace Formalization.SkaModel.Raw.TotInvGenCheck
@@ -114,14 +117,15 @@ def mean : Nat × Nat × List (List Nat) × List (List Nat) :=
 -- THE CHECK, per set: records, finishes that return, failures per clause and the failing records, for
 -- (all blocks after the run, all blocks at the end, entry at `0`, the straight).  On ALL blocks of the
 -- states nothing fails (`acyclic`, `parNodup`, `passOK`, `downPar`, `noLti`, one definition site per
--- register).  FINDING: `DefFirst` (clause 4 of the last two lists) FAILS on 7 straights: 6 of the
--- `soft` set and 1 of the `%mean` set; every other clause holds on all 483
+-- register), and every clause holds from `0` and on the straight on all 483 (track L1: before the
+-- patch `b5b14a3f`, `DefFirst`, clause 4 of the last two lists, FAILED on 7 straights: 6 of the `soft`
+-- set, records 25 28 70 112 149 161, and 1 of the `%mean` set, record 52; now 0 and 0)
 #guard reg = (257, 257, [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]],
   [[], [], [], []])
-#guard soft = (171, 171, [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 6, 0, 0], [0, 0, 0, 0, 6, 0, 0]],
-  [[], [], [25, 28, 70, 112, 149, 161], [25, 28, 70, 112, 149, 161]])
-#guard mean = (55, 55, [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 1, 0, 0]],
-  [[], [], [52], [52]])
+#guard soft = (171, 171, [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]],
+  [[], [], [], []])
+#guard mean = (55, 55, [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]],
+  [[], [], [], []])
 
 /-- The straight `finPes` returns at record `i` of a set: `(blocks, nargs)`. -/
 def strOf (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (i : Nat) :
@@ -147,18 +151,19 @@ def dfBad (l : List (Nat × Blob)) : Option (List (Nat × Nat × Bool)) :=
         (I.getD o 0 ||| RawInvRegCheck.maskOf b.par, [])
       c.2 ++ ((Opt.finRegs b.fin).filter (!ok c.1 ·)).map fun r => (o, r, false)
 
--- the failures: ONE read each, by an op (`%mov src r` of `+soft-cut`): in the 25-block straights
--- (records 25, 70, 112; 3 arguments) block 4 is `%mov 6 4` and hops to block 3, whose body
--- `[%mov 7 3, %imm 5 6]` is the only definition of `r6`; the 22-block ones (28, 149, 161) read `r14`
--- in block 11; the `%mean` one (record 52, 24 blocks, 3 arguments) reads `r14` in block 10
+-- the former failures (track O12): ONE read each, by an op (`%mov src r` of `+soft-cut`): in the
+-- 25-block straights (records 25, 70, 112; 3 arguments) block 4 was `%mov 6 4` and hopped to block 3,
+-- whose body `[%mov 7 3, %imm 5 6]` was the only definition of `r6`; the 22-block ones (28, 149, 161)
+-- read `r14` in block 11; the `%mean` one (record 52, 24 blocks, 3 arguments) `r14` in block 10.  Since
+-- the patch (track L1) no read is early there, at the same block counts
 #guard ([25, 28, 70, 112, 149, 161].map fun i =>
     (strOf Formalization.SkaModel.SccLoop.HintSoftCheck.regs Formalization.SkaModel.SccLoop.HintSoftCheck.envG
       Formalization.SkaModel.SccLoop.HintSoftCheck.snd i).map fun x => (x.1.length, x.2, dfBad x.1)) ==
-  [some (25, 3, some [(4, 6, true)]), some (22, 4, some [(11, 14, true)]), some (25, 3, some [(4, 6, true)]),
-   some (25, 3, some [(4, 6, true)]), some (22, 4, some [(11, 14, true)]), some (22, 4, some [(11, 14, true)])]
+  [some (25, 3, some []), some (22, 4, some []), some (25, 3, some []), some (25, 3, some []), some (22, 4, some []),
+   some (22, 4, some [])]
 #guard (strOf Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
       Formalization.SkaModel.SccLoop.HintSoftCheck.sndM 52).map (fun x => (x.1.length, x.2, dfBad x.1)) ==
-  some (24, 3, some [(10, 14, true)])
+  some (24, 3, some [])
 
 /-- At record `i`: the case, `finOkG` (`0`: the blocks of `finishLFCS2` ARE the compiler's dump) and
 `dfBad` of those blocks. -/
@@ -172,20 +177,21 @@ def dfFin (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd
           (g.d.cs, Formalization.SkaModel.SccLoop.HintRegCheck.finOkG (env g) snd g.d,
            dfBad (Formalization.Compiler.TreapMap.tap st.blocks))
 
--- THE FINDING IS THE COMPILER'S: the same reads in the straight of `finishLFCS2`, which is the
--- compiler's own dump at these records (`finOkG` = 0).  Cases of `tools/hoon/regcorpus.py`: `w2`,
--- `k1`, `k20` (one compile, bell 2093988901), `w3`, `k33`, `k38` (bell 185734166), `m6` (bell
--- 1101764910): a soft self call `$(i.s .+(i.s), j.s 5, k.s -.j.s)` beneath a dynamic hint
+-- THE FINDING WAS THE COMPILER'S (track O12): the same reads in the straight of `finishLFCS2`, which
+-- is the compiler's own dump at these records (`finOkG` = 0).  Cases of `tools/hoon/regcorpus.py`:
+-- `w2`, `k1`, `k20` (one compile), `w3`, `k33`, `k38`, `m6`: a soft self call
+-- `$(i.s .+(i.s), j.s 5, k.s -.j.s)` beneath a dynamic hint.  Since the patch (track L1, dumps of the
+-- patched library) the compiler's straight is still the model's and reads nothing early
 #guard ([25, 28, 70, 112, 149, 161].map (dfFin Formalization.SkaModel.SccLoop.HintSoftCheck.regs
     Formalization.SkaModel.SccLoop.HintSoftCheck.envG Formalization.SkaModel.SccLoop.HintSoftCheck.snd)) ==
-  [some ("w2", 0, some [(4, 6, true)]), some ("w3", 0, some [(11, 14, true)]), some ("k1", 0, some [(4, 6, true)]),
-   some ("k20", 0, some [(4, 6, true)]), some ("k33", 0, some [(11, 14, true)]), some ("k38", 0, some [(11, 14, true)])]
+  [some ("w2", 0, some []), some ("w3", 0, some []), some ("k1", 0, some []), some ("k20", 0, some []),
+   some ("k33", 0, some []), some ("k38", 0, some [])]
 #guard dfFin Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
-    Formalization.SkaModel.SccLoop.HintSoftCheck.sndM 52 == some ("m6", 0, some [(10, 14, true)])
+    Formalization.SkaModel.SccLoop.HintSoftCheck.sndM 52 == some ("m6", 0, some [])
 
 -- and the model's `+optimize` (`OptRingCheck.run`) RETURNS on all three (5, 4, 4 blocks), and plain
--- `ReadsIn` (every read register has a definition somewhere, or is an argument) holds: `DefFirst`
--- is stronger than totality needs here, as O3 found of `TrimBr` and `ReadsIn` on the real straights
+-- `ReadsIn` (every read register has a definition somewhere, or is an argument) holds (before the
+-- patch, where `DefFirst` failed, it was stronger than totality needed, as O3 found of `TrimBr`)
 #guard ([25, 28].map fun i => (strOf Formalization.SkaModel.SccLoop.HintSoftCheck.regs
     Formalization.SkaModel.SccLoop.HintSoftCheck.envG Formalization.SkaModel.SccLoop.HintSoftCheck.snd i).map
     fun x => ((OptRingCheck.run x.2 x.1).map (·.length), RawInvRegCheck.readsInB x.2 (RawInvRegCheck.mkBlk x.1)
