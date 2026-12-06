@@ -7,7 +7,8 @@ The suffix of the `%6`-next composites after `+sect` and the whole arms, in the 
 `RawStSix.lean` (`OSt`, `OJ`, `OLz`, `OPost`):
 
 * `SixPost.o`: what `rg_sixBranches` leaves, in the outer frame.
-* `OSt.emit`: `+emit` of a block whose jumps are `OJ`; `o_hopShutCopy`: a hop, a quiet step that
+* `OSt.emitBlock` (track O13): `+emit` of any block whose jumps fit (`JFit`, into the frame); `OSt.emit`:
+  its instance for a block whose jumps are `OJ`; `o_hopShutCopy`: a hop, a quiet step that
   keeps the lazy or drops its entries (`+lazy-shut`), `+copy` (the tail of `%6` with a test for
   `%pick`); `o_sixForkTail` (the branch block, `+lazy-shut`, the test's run, `+copy`).
 * `post_copyAll` (the `by`s of `+leap`), `OLz` along `+past`, `+past-fork`, `+leap`.
@@ -73,16 +74,27 @@ theorem OLz.hop {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {l l' : Lazy S} (L : 
     OLz goal g0 g' l' :=
   labs_iff.mpr (h (labs_iff.mp (L.le hb)) fun hlt => ⟨h1, hlt, Or.inl h0⟩)
 
+/-- **`+emit` in the outer frame of any block** whose jumps fit and go into the frame (a two-way
+end passes nothing): the block is at the new label `g.bo`. -/
+theorem OSt.emitBlock {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Blob} {o : Nat} (O : OSt goal g0 g)
+    (hj : ∀ j ∈ finJumps b.fin, JFit g j ∧ OT g0 goal j.there)
+    (h2 : Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = [])
+    (e : (Comp.emit b : CM Map Nat) g = some (o, g')) :
+    OSt goal g0 g' ∧ Fr (OT g0 goal) g g' ∧ HoonMap.get g'.blocks o = some b ∧ (b.par = [] → JFit g' (jmp0 o)) ∧
+      g0.bo ≤ o ∧ o = g.bo ∧ g'.bo = g.bo + 1 := by
+  obtain ⟨O', F, -, hb, J, -⟩ := O.trip (π := id) (GTrip.emit' (T := OT g0 goal) (A := GEnt goal)
+    (P := fun g => ∀ j ∈ finJumps b.fin, JFit g j ∧ OT g0 goal j.there)
+    (fun g _ h j hj => h j hj) (fun g _ _ tw j hj => h2 tw j hj)
+    (fun g g' F h j hj => ⟨(h j hj).1.fr F, (h j hj).2⟩)) hj e
+  obtain ⟨ho, hg⟩ := emit_lab e
+  exact ⟨O', F, hb, J, by rw [ho]; exact O.fr.bo, ho, by rw [hg, emitted_bo]⟩
+
 /-- **`+emit` in the outer frame** of a block with no parameter whose jumps are `OJ`. -/
 theorem OSt.emit {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Blob} {o : Nat} (O : OSt goal g0 g) (hp : b.par = [])
     (hj : ∀ j ∈ finJumps b.fin, OJ goal g0 g j) (e : (emit b : CM Map Nat) g = some (o, g')) :
     OSt goal g0 g' ∧ Fr (OT g0 goal) g g' ∧ JFit g' (jmp0 o) ∧ g0.bo ≤ o := by
-  have ho := (emit_lab e).1
-  obtain ⟨O', F, -, -, J, -⟩ := O.trip (π := id) (GTrip.emit' (T := OT g0 goal) (A := GEnt goal)
-    (P := fun g => ∀ j ∈ finJumps b.fin, OJ goal g0 g j) (b := b)
-    (fun g _ h j hj => ⟨(h j hj).1, (h j hj).2.2⟩) (fun g _ h _ j hj => (h j hj).2.1)
-    (fun g g' F h j hj => (h j hj).fr F)) hj e
-  exact ⟨O', F, J hp, by rw [ho]; exact O.fr.bo⟩
+  obtain ⟨O', F, -, J, ho, -⟩ := O.emitBlock (fun j hj' => ⟨(hj j hj').1, (hj j hj').2.2⟩) (fun _ j hj' => (hj j hj').2.1) e
+  exact ⟨O', F, J hp, ho⟩
 
 theorem finJumps_hop (th : Jmp) {j : Jmp} (h : j ∈ finJumps (Termin.hop th)) : j = th := by
   simpa [finJumps] using h

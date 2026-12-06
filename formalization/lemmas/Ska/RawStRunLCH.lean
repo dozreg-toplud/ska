@@ -7,7 +7,7 @@ import lemmas.Ska.RawStCases
 `collapseLazyAtomL` (`colOK_M`), `kerf` (`kerfOK_M`), the `%6` tail `finM` (`finOK_M`); its own
 cases: `%2` (`callLM`: `callL`, and `callDM` with `mono` `&`) and `%mean` (`post_meanH`).
 
-* `hr_collapseLazyAtomL`, `colOK_M`; `OSt.emitP` (`+emit` of any block whose jumps fit);
+* `hr_collapseLazyAtomL`, `colOK_M`;
   `o_monoTryLoop`, `o_monoBlocks` (the call blocks with `mono` `&`).
 * `o_folTail` (the formula's run or `pure`, `+past`, the subject's run, `+copy`), `post_dropCall`,
   `post_callPathL`, `post_callPathDM`, `post_callL`, `post_callDM`, **`post_callLM`**.
@@ -60,21 +60,6 @@ theorem colOK_M : ColOK id (collapseLazyAtomL (Map := Map) (S := S)) := by
   rcases ho with ho | ho
   · rw [ho]; exact J.2.2
   · exact Or.inr ho
-
-/-- **`+emit` in the outer frame of any block** whose jumps fit and go into the frame (a two-way
-end passes nothing): the block is at the new label `g.bo`. -/
-theorem OSt.emitP {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Blob} {o : Nat} (O : OSt goal g0 g)
-    (hj : ∀ j ∈ finJumps b.fin, JFit g j ∧ OT g0 goal j.there)
-    (h2 : Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = [])
-    (e : (Comp.emit b : CM Map Nat) g = some (o, g')) :
-    OSt goal g0 g' ∧ Fr (OT g0 goal) g g' ∧ HoonMap.get g'.blocks o = some b ∧ (b.par = [] → JFit g' (jmp0 o)) ∧
-      g0.bo ≤ o ∧ o = g.bo ∧ g'.bo = g.bo + 1 := by
-  obtain ⟨O', F, -, hb, J, -⟩ := O.trip (π := id) (GTrip.emit' (T := OT g0 goal) (A := GEnt goal)
-    (P := fun g => ∀ j ∈ finJumps b.fin, JFit g j ∧ OT g0 goal j.there)
-    (fun g _ h j hj => h j hj) (fun g _ _ tw j hj => h2 tw j hj)
-    (fun g g' F h j hj => ⟨(h j hj).1.fr F, (h j hj).2⟩)) hj e
-  obtain ⟨ho, hg⟩ := emit_lab e
-  exact ⟨O', F, hb, J, by rw [ho]; exact O.fr.bo, ho, by rw [hg, emitted_bo]⟩
 
 /-- **`+mono-try-call`'s loop**: the block it returns is its input `o` or new. -/
 theorem o_monoTryLoop {goal : CGoalL S} {g0 : Comp.Gen Map} (fail : Nat) :
@@ -163,7 +148,7 @@ theorem o_monoBlocks {goal : CGoalL S} {g g1 g2 : Comp.Gen Map} {b : Bell} {key 
     obtain ⟨O3, F3⟩ := O2.quiet (QM.re'.q _ _ _ f3)
     obtain ⟨O4, F4⟩ := O3.quiet (QM.re'.q _ _ _ f4)
     have Jout := (J2.fr F3).fr F4
-    obtain ⟨O5, F5, hg5, -, hm5, hb5, hn5⟩ := O4.emitP
+    obtain ⟨O5, F5, hg5, -, hm5, hb5, hn5⟩ := O4.emitBlock
       (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨Jout.1, Jout.2.2⟩)
       (fun _ j hj => by rw [finJumps_hop _ hj]; rfl) f5
     have h1 : 1 ≤ mg := Nat.le_trans h.rk.1 hm5
@@ -171,10 +156,10 @@ theorem o_monoBlocks {goal : CGoalL S} {g g1 g2 : Comp.Gen Map} {b : Bell} {key 
       ⟨h1, by show mg < t5.bo; omega, fun b' hb' => by rw [hg5] at hb'; cases hb'; rfl, fun hn => by rw [hg5] at hn; cases hn⟩
     obtain ⟨O6, F6⟩ := O5.quiet (QM.re'.q _ _ _ f6)
     obtain ⟨O7, F7⟩ := O6.quiet (QM.re'.q _ _ _ f7)
-    obtain ⟨O8, F8, -, J8, hm8, -⟩ := O7.emitP
+    obtain ⟨O8, F8, -, J8, hm8, -⟩ := O7.emitBlock
       (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨((JM pO).fr F6).fr F7, Or.inr hm5⟩)
       (fun tw => by simp [Compiler.twoWay] at tw) f8
-    obtain ⟨O9, F9, -, J9, hm9, -⟩ := O8.emitP
+    obtain ⟨O9, F9, -, J9, hm9, -⟩ := O8.emitBlock
       (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨(((JM pP).fr F6).fr F7).fr F8, Or.inr hm5⟩)
       (fun tw => by simp [Compiler.twoWay] at tw) f9
     obtain ⟨O10, -, J10⟩ := o_monoTryLoop _ _ _ _ O9 ((oJ_new (J8 rfl) hm8).fr F9) (oJ_new (J9 rfl) hm9) f10
@@ -356,7 +341,7 @@ theorem runOK_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : B
   induction nm with
   | cons p q ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_cons] at e
+    rw [runLCH_eq_consG] at e
     exact (post_consG liftOK_id (ihp sup) (ihq sup) h pre e).post
   | n0 ax =>
     intro sup goal region s nex s' e h pre
@@ -372,25 +357,25 @@ theorem runOK_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : B
     exact (post_callLM (ihp sup) (ihq sup) h pre e).post
   | n3 p ih =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n3] at e
+    rw [runLCH_eq_n3G] at e
     exact (post_n3G liftOK_id colOK_M (ih sup) h pre e).post
   | n4 p ih =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n4] at e
+    rw [runLCH_eq_n4G] at e
     exact (post_n4G liftOK_id colOK_M (ih sup) h pre e).post
   | n5 p q ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n5] at e
+    rw [runLCH_eq_n5G] at e
     exact (post_n5G liftOK_id colOK_M (ihp sup) (ihq sup) h pre e).post
   | n6 p q r ihp ihq ihr =>
     intro sup goal region s nex s' e h pre
     cases goal with
     | next laz th => exact (post_sixNextLC (ihp sup) (ihq sup) (ihr sup) 3 laz th region h pre e).post
     | pick z o =>
-      rw [runLCH_n6 _ _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
+      rw [runLCH_eq_n6G _ _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
       exact (post_n6G liftOK_id finOK_M (ihp sup) (ihq sup) (ihr sup) h pre e).post
     | done =>
-      rw [runLCH_n6 _ _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
+      rw [runLCH_eq_n6G _ _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
       exact (post_n6G liftOK_id finOK_M (ihp sup) (ihq sup) (ihr sup) h pre e).post
   | n7 p q ihp ihq =>
     intro sup goal region s nex s' e h pre
@@ -400,19 +385,19 @@ theorem runOK_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : B
     exact (post_n7 (ihp sup) (ihq (some p)) h pre e1 e2).post
   | n10 a v q ihv ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n10] at e
+    rw [runLCH_eq_n10G] at e
     exact (post_n10G liftOK_id (ihv sup) (ihq sup) h pre e).post
   | n11s tag q body ih =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n11s] at e
+    rw [runLCH_eq_n11sG] at e
     exact (post_n11sG liftOK_id (ih sup) h pre e).post
   | n11d tag hn q body ihh ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n11d] at e
+    rw [runLCH_eq_n11dG] at e
     exact (post_n11dG liftOK_id (ihh sup) (ihq sup) h pre e).post
   | n12 p q ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCH_n12] at e
+    rw [runLCH_eq_n12G] at e
     exact (post_n12G liftOK_id kerfOK_M (ihp sup) (ihq sup) h pre e).post
   | mean p b q body k ihp ihq =>
     intro sup goal region s nex s' e h pre
@@ -434,7 +419,6 @@ theorem stInv_finishLUCH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm :
 
 #check @hr_collapseLazyAtomL
 #check @colOK_M
-#check @OSt.emitP
 #check @o_monoTryLoop
 #check @o_monoBlocks
 #check @o_folTail

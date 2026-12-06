@@ -10,7 +10,7 @@ per case for both monads: the text of a case is written once over a state monad 
 whose state projects to a `Gen` by `π`, with its `CM` steps under a lift `lf` (`LiftOK π lf`:
 `liftS` over `CMS`, the identity over `CM`) and its monad-own steps (`+collapse-lazy-atom`,
 `+mede`, `+kerf`, the tail of `%6` for `%pick`) as parameters with their spec in the outer frame.
-`runLCS2` and `runLCH` are these texts at their own lift (`runLCS2_cons`, ...: `rfl`).
+`runLCS2` and `runLCH` are these texts at their own lift (`runLCS2_eq_consG`, ...: `rfl`).
 
 * `LiftOK`, `liftOK_liftS`, `liftOK_id`.
 * The generic case texts `consG`, `n3G`, `n4G`, `n5G`, `n6G`, `n10G`, `n11sG`, `n11dG`, `n12G`.
@@ -264,29 +264,29 @@ def meanS (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p : Nomm) (b : 
       let nexTrap ← rp (CGoalL.next nexArg.laz nexArg.th) region
       liftS (copyL nexTrap nexFol2.laz)
 
-theorem runLCS2_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (goal : CGoalL S) :
+theorem runLCS2_eq_meanS (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.mean p b q body k) goal region =
       meanS env snd region (runLCS2 env snd sup p) (runLCS2 env snd sup q) p b q body k goal := rfl
 
-theorem runLCS2_cons (p q : Nomm) (goal : CGoalL S) :
+theorem runLCS2_eq_consG (p q : Nomm) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.cons p q) goal region =
       consG (fun m => liftS m) env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q goal region := rfl
 
-theorem runLCS2_n3 (p : Nomm) (goal : CGoalL S) :
+theorem runLCS2_eq_n3G (p : Nomm) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n3 p) goal region =
       n3G (fun m => liftS m) collapseLazyAtomLS (runLCS2 env snd sup p) goal region := by
   cases goal <;> rfl
 
-theorem runLCS2_n4 (p : Nomm) (goal : CGoalL S) :
+theorem runLCS2_eq_n4G (p : Nomm) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n4 p) goal region =
       n4G (fun m => liftS m) collapseLazyAtomLS (runLCS2 env snd sup p) goal region := by
   cases goal <;> rfl
 
-theorem runLCS2_n5 (p q : Nomm) (goal : CGoalL S) :
+theorem runLCS2_eq_n5G (p q : Nomm) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n5 p q) goal region =
       n5G (fun m => liftS m) env.cod collapseLazyAtomLS (runLCS2 env snd sup p) (runLCS2 env snd sup q) p goal region := rfl
 
-theorem runLCS2_n6 (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
+theorem runLCS2_eq_n6G (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
     runLCS2 (Map := Map) env snd sup (Nomm.n6 p q r) goal region =
       n6G (fun m => liftS m) env.cod finS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) p
         goal region := by
@@ -295,34 +295,34 @@ theorem runLCS2_n6 (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ C
   | pick z o => rfl
   | done => rfl
 
-theorem runLCS2_n10 (a : Nat) (v q : Nomm) (goal : CGoalL S) :
+theorem runLCS2_eq_n10G (a : Nat) (v q : Nomm) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n10 a v q) goal region =
       n10G (fun m => liftS m) env.cod (runLCS2 env snd sup v) (runLCS2 env snd sup q) a v q goal region := rfl
 
-theorem runLCS2_n11s (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) :
+theorem runLCS2_eq_n11sG (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n11s tag q body) goal region =
       n11sG (fun m => liftS m) snd (runLCS2 env snd sup q) tag q body goal region := rfl
 
-theorem runLCS2_n11d (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL S) :
+theorem runLCS2_eq_n11dG (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n11d tag h q body) goal region =
       n11dG (fun m => liftS m) env.cod snd (runLCS2 env snd sup h) (runLCS2 env snd sup q) tag h q body goal region := rfl
 
-theorem runLCS2_n12 (p q : Nomm) (goal : CGoalL S) :
+theorem runLCS2_eq_n12G (p q : Nomm) (goal : CGoalL S) :
     runLCS2 (Map := Map) env snd sup (Nomm.n12 p q) goal region =
       n12G (fun m => liftS m) env.cod kerfS (runLCS2 env snd sup p) (runLCS2 env snd sup q) p goal region := rfl
 
 variable (mono : Bool)
 
-theorem runLCH_cons (p q : Nomm) (goal : CGoalL S) :
+theorem runLCH_eq_consG (p q : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.cons p q) goal region =
       consG (fun m => m) env.cod (runLCH env snd mono sup p) (runLCH env snd mono sup q) p q goal region := rfl
 
-theorem runLCH_n3 (p : Nomm) (goal : CGoalL S) :
+theorem runLCH_eq_n3G (p : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n3 p) goal region =
       n3G (fun m => m) collapseLazyAtomL (runLCH env snd mono sup p) goal region := by
   cases goal <;> rfl
 
-theorem runLCH_n6 (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
+theorem runLCH_eq_n6G (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
     runLCH (Map := Map) env snd mono sup (Nomm.n6 p q r) goal region =
       n6G (fun m => m) env.cod finM (runLCH env snd mono sup p) (runLCH env snd mono sup q) (runLCH env snd mono sup r) p
         goal region := by
@@ -331,30 +331,30 @@ theorem runLCH_n6 (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ CG
   | pick z o => rfl
   | done => rfl
 
-theorem runLCH_n4 (p : Nomm) (goal : CGoalL S) :
+theorem runLCH_eq_n4G (p : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n4 p) goal region =
       n4G (fun m => m) collapseLazyAtomL (runLCH env snd mono sup p) goal region := by
   cases goal <;> rfl
 
-theorem runLCH_n5 (p q : Nomm) (goal : CGoalL S) :
+theorem runLCH_eq_n5G (p q : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n5 p q) goal region =
       n5G (fun m => m) env.cod collapseLazyAtomL (runLCH env snd mono sup p) (runLCH env snd mono sup q) p goal
         region := rfl
 
-theorem runLCH_n10 (a : Nat) (v q : Nomm) (goal : CGoalL S) :
+theorem runLCH_eq_n10G (a : Nat) (v q : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n10 a v q) goal region =
       n10G (fun m => m) env.cod (runLCH env snd mono sup v) (runLCH env snd mono sup q) a v q goal region := rfl
 
-theorem runLCH_n11s (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) :
+theorem runLCH_eq_n11sG (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n11s tag q body) goal region =
       n11sG (fun m => m) snd (runLCH env snd mono sup q) tag q body goal region := rfl
 
-theorem runLCH_n11d (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL S) :
+theorem runLCH_eq_n11dG (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n11d tag h q body) goal region =
       n11dG (fun m => m) env.cod snd (runLCH env snd mono sup h) (runLCH env snd mono sup q) tag h q body goal
         region := rfl
 
-theorem runLCH_n12 (p q : Nomm) (goal : CGoalL S) :
+theorem runLCH_eq_n12G (p q : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n12 p q) goal region =
       n12G (fun m => m) env.cod kerf (runLCH env snd mono sup p) (runLCH env snd mono sup q) p goal region := rfl
 
@@ -1129,7 +1129,7 @@ theorem runOK_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
   induction nm with
   | cons p q ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_cons] at e
+    rw [runLCS2_eq_consG] at e
     exact (post_consG liftOK_liftS (ihp sup) (ihq sup) h pre e).post
   | n0 ax =>
     intro sup goal region s nex s' e h pre
@@ -1150,25 +1150,25 @@ theorem runOK_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     exact (post_callLS (ihp sup) (ihq sup) h pre e).post
   | n3 p ih =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n3] at e
+    rw [runLCS2_eq_n3G] at e
     exact (post_n3G liftOK_liftS colOK_S (ih sup) h pre e).post
   | n4 p ih =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n4] at e
+    rw [runLCS2_eq_n4G] at e
     exact (post_n4G liftOK_liftS colOK_S (ih sup) h pre e).post
   | n5 p q ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n5] at e
+    rw [runLCS2_eq_n5G] at e
     exact (post_n5G liftOK_liftS colOK_S (ihp sup) (ihq sup) h pre e).post
   | n6 p q r ihp ihq ihr =>
     intro sup goal region s nex s' e h pre
     cases goal with
     | next laz th => exact (post_sixNextLCS (ihp sup) (ihq sup) (ihr sup) 3 laz th region h pre e).post
     | pick z o =>
-      rw [runLCS2_n6 _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
+      rw [runLCS2_eq_n6G _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
       exact (post_n6G liftOK_liftS finOK_S (ihp sup) (ihq sup) (ihr sup) h pre e).post
     | done =>
-      rw [runLCS2_n6 _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
+      rw [runLCS2_eq_n6G _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)] at e
       exact (post_n6G liftOK_liftS finOK_S (ihp sup) (ihq sup) (ihr sup) h pre e).post
   | n7 p q ihp ihq =>
     intro sup goal region s nex s' e h pre
@@ -1178,23 +1178,23 @@ theorem runOK_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     exact (post_n7 (ihp sup) (ihq (some p)) h pre e1 e2).post
   | n10 a v q ihv ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n10] at e
+    rw [runLCS2_eq_n10G] at e
     exact (post_n10G liftOK_liftS (ihv sup) (ihq sup) h pre e).post
   | n11s tag q body ih =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n11s] at e
+    rw [runLCS2_eq_n11sG] at e
     exact (post_n11sG liftOK_liftS (ih sup) h pre e).post
   | n11d tag hn q body ihh ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n11d] at e
+    rw [runLCS2_eq_n11dG] at e
     exact (post_n11dG liftOK_liftS (ihh sup) (ihq sup) h pre e).post
   | n12 p q ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_n12] at e
+    rw [runLCS2_eq_n12G] at e
     exact (post_n12G liftOK_liftS kerfOK_S (ihp sup) (ihq sup) h pre e).post
   | mean p b q body k ihp ihq =>
     intro sup goal region s nex s' e h pre
-    rw [runLCS2_mean] at e
+    rw [runLCS2_eq_meanS] at e
     exact (post_meanS (ihp sup) (ihq sup) h pre e).post
 
 #check @post_consG
