@@ -58,25 +58,6 @@ theorem JIn.put {x p : Nat} {R : Nat → Jmp → Prop} {bl : Map Blob} {b : Blob
 theorem jin_fresh {g : Comp.Gen Map} (h : RG g) {x : Nat} (hx : g.bo ≤ x) (R : Nat → Jmp → Prop) : JIn x R g.blocks :=
   fun k b hb j hj e => absurd (h.rk.2.2 k b hb j hj) (by omega)
 
-/-- **The block at `x` keeps its parameters and end; no block stays no block.** -/
-def SameAt (x : Nat) (bl bl' : Map Blob) : Prop :=
-  (∀ b, HoonMap.get bl x = some b → ∃ b', HoonMap.get bl' x = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin) ∧
-  (HoonMap.get bl x = Option.none → HoonMap.get bl' x = Option.none)
-
-theorem SameAt.refl (x : Nat) (bl : Map Blob) : SameAt x bl bl := ⟨fun b h => ⟨b, h, rfl, rfl⟩, id⟩
-
-theorem SameAt.trans {x : Nat} {a b c : Map Blob} (h1 : SameAt x a b) (h2 : SameAt x b c) : SameAt x a c :=
-  ⟨fun z hz => by
-    obtain ⟨z1, h1', p1, f1⟩ := h1.1 z hz
-    obtain ⟨z2, h2', p2, f2⟩ := h2.1 z1 h1'
-    exact ⟨z2, h2', p2.trans p1, f2.trans f1⟩, fun h => h2.2 (h1.2 h)⟩
-
-theorem SameAt.of_eq {x : Nat} {bl bl' : Map Blob} (h : HoonMap.get bl' x = HoonMap.get bl x) : SameAt x bl bl' :=
-  ⟨fun b hb => ⟨b, by rw [h, hb], rfl, rfl⟩, fun hn => by rw [h, hn]⟩
-
-theorem SameAt.put {x p : Nat} {bl : Map Blob} {b : Blob} (hx : x ≠ p) : SameAt x bl (HoonMap.put bl p b) :=
-  SameAt.of_eq (by rw [HoonMap.get_put, if_neg hx])
-
 /-- What `SameAt` keeps: a block with its parameters and end. -/
 def EndAt (bl : Map Blob) (x : Nat) (p : List Nat) (f : Termin) : Prop :=
   ∃ b, HoonMap.get bl x = some b ∧ b.par = p ∧ b.fin = f
@@ -86,16 +67,6 @@ theorem EndAt.same {bl bl' : Map Blob} {x : Nat} {p : List Nat} {f : Termin} (h 
   obtain ⟨b, hb, hp, hf⟩ := h
   obtain ⟨b', hb', p', f'⟩ := s.1 b hb
   exact ⟨b', hb', p'.trans hp, f'.trans hf⟩
-
-/-- **The blocks below `bo` off `A` keep their parameters and ends.** -/
-def Keep (A : Nat → Prop) (g g' : Comp.Gen Map) : Prop := ∀ x, x < g.bo → ¬ A x → SameAt x g.blocks g'.blocks
-
-theorem Keep.trans {A : Nat → Prop} {g0 g1 g2 : Comp.Gen Map} (h1 : Keep A g0 g1) (h2 : Keep A g1 g2)
-    (hb : g0.bo ≤ g1.bo) : Keep A g0 g2 :=
-  fun x hx ha => (h1 x hx ha).trans (h2 x (Nat.lt_of_lt_of_le hx hb) ha)
-
-theorem Keep.mono {A A' : Nat → Prop} {g g' : Comp.Gen Map} (h : Keep A g g') (hA : ∀ x, A x → A' x) : Keep A' g g' :=
-  fun x hx ha => h x hx fun a => ha (hA x a)
 
 /-- **An island**: labels below `bo`, closed under jumps and under predecessors. -/
 structure Isl (C : Nat → Prop) (bl : Map Blob) (bo : Nat) : Prop where
@@ -240,16 +211,7 @@ theorem rg_qm {α : Type} {T : Nat → Prop} {m : CM Map α} (hm : QM m) {g g' :
     (e : m g = some (x, g')) : RG g' ∧ Fr T g g' ∧ g'.bo = g.bo ∧ ∀ y, SameAt y g.blocks g'.blocks := by
   have q := hm.q g x g' e
   obtain ⟨R, F⟩ := rg_quiet (T := T) h q
-  refine ⟨R, F, q.2, fun y => ⟨fun b hb => ?_, fun hn => ?_⟩⟩
-  · by_cases hy : y < g.bo
-    · exact q.1.keep y b hy hb
-    · exact absurd (h.lab y b hb) hy
-  · cases e' : HoonMap.get g'.blocks y with
-    | none => rfl
-    | some b' =>
-      rcases q.1.new y b' e' with ⟨b, hb, -⟩ | ⟨l, u, -⟩
-      · rw [hn] at hb; cases hb
-      · rw [q.2] at u; omega
+  exact ⟨R, F, q.2, quiet_same h q⟩
 
 /-- `+emit`: `RG`, the frame of its jumps, the new block at the old `bo`, the rest kept. -/
 theorem rg_emitS {T : Nat → Prop} {g : Comp.Gen Map} {b : Blob} (h : RG g) (hj : ∀ j ∈ finJumps b.fin, JFit g j)
