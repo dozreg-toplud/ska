@@ -18,12 +18,17 @@ WITH KEY `~`, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, `%6` where its goal is `%don
 (track M6) the hints `+run` drops: a static `%11` whose tag is not `+hint-static` (the body under
 the hint's goal on both sides), a dynamic `%11` whose tag is not `+hint-dynamic` (`%fast`: the body
 under the hint's goal, then, unless `+safe-nomm` of the clue, `+past` by the clue and the clue under
-`[%next none]`, `+copy`: `pair_steps` with its first run under any goal)
+`[%next none]`, `+copy`: `pair_steps` with its first run under any goal), and (track M7) `%mean`
+(`+past-if`, the body, `+lazy-bound` against the identifier of the bond, `lazyBoundS_rel`; the trap
+under the need of its arm, behind a soft bond where `+sound` drops it: `+soft-new` at `prol`,
+`softBond_up`, its middle hop paired AT ONCE with the identifier `+run-shape` puts in `sofs`)
 (ONE induction on the nomm, every goal and `sup`), under `CallsOK`: at every direct call the NAMED
 HYPOTHESES `CodPure` (the callee has a code entry) and `SofAgreeAt` (the two soft tests agree; track
 M6: a soft call is in the fragment, its middle block paired with the identifier of `+run-shape`
-after the run of the formula, `RUp`).
-**`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in `simFrag false`.
+after the run of the formula, `RUp`); and `MeanOK` (track M7: `+sound` and the flag `pure` read
+alike by the two runs where `+run-shape` answers; at the table by definition, `meanOK_tab`).
+**`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in `simFrag false`, under
+`CallsOK` and `MeanOK`.
 
 The steps of `+run` that only emit code (`+mede`, `+collapse-lazy-atom`, `+forl`, the blocks of a
 `%done`, `+kern`) matter here only in that they do not lower `bo-gen` and keep the keys of
@@ -501,10 +506,11 @@ theorem pastS_rel {ρ : Nat → Nat → Prop} {env : CallEnv} {x : SccLoop.Shape
 /-- **`+past-if` against `+laze-past-if`** on the two states (track M6, for the kept hints and
 `%mean`): where the lock is small and the test `+sound` keeps the need, both keep it; otherwise the
 need goes behind a new bond, a new block against a new identifier.  `+run` reads `+sound` as `snd`,
-`+run-shape` as `soundS`: the NAMED HYPOTHESIS `hsnd` says they agree on the hinted formula. -/
+`+run-shape` as `soundS`: `hsnd` says they agree on the hinted formula where `soundS` answers
+(track M7: `MeanOK.sound`; a crash of `soundS` is a crash of `+laze-past-if`). -/
 theorem pastIfS_rel {ρ : Nat → Nat → Prop} {env : ShapeEnv} {snd : Nomm → NeedOrd → Bool} {nex nex' : NextL CSet}
     {nom : Nomm} {region : List Nat} {s s' : GenSf (TreapMap mugF)} {l l' : Laze CSet} {st st' : RSt CSet}
-    (hsnd : ∀ ned, soundS env nom ned = some (snd nom ned)) (hr : LzRel ρ nex.laz l) (hi : SInv ρ s st)
+    (hsnd : ∀ ned v, soundS env nom ned = some v → snd nom ned = v) (hr : LzRel ρ nex.laz l) (hi : SInv ρ s st)
     (hp : liftS (pastIfL snd nex nom region) s = some (nex', s'))
     (hs : lazePastIf env l nom st = some (l', st')) :
     ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex'.laz l' := by
@@ -524,10 +530,9 @@ theorem pastIfS_rel {ρ : Nat → Nat → Prop} {env : ShapeEnv} {snd : Nomm →
     · simp only [e2, hsm, Bool.false_eq_true, ↓reduceIte] at ek
       cases st_pure ek
       exact ⟨rfl, rfl⟩
-    · simp only [e1, e2, hsm, ↓reduceIte, hsnd] at ek
+    · simp only [e1, e2, hsm, ↓reduceIte] at ek
       obtain ⟨ek', rfl⟩ := shLift_some ek
-      cases ek'
-      exact ⟨by simp, rfl⟩
+      exact ⟨by simp [hsm, hsnd _ _ ek'], rfl⟩
   obtain ⟨rfl, rfl⟩ := hk0
   cases hk : (HoonSet.small sr.lok && snd nom (needToOrd sr.ned))
   · have hc : ¬ (HoonSet.small (Lazy.mk sr f bd).sure.lok = true ∧
@@ -568,6 +573,34 @@ theorem pastIfS_rel {ρ : Nat → Nat → Prop} {env : ShapeEnv} {snd : Nomm →
     cases st_pure hq
     cases st_pure ht
     exact ⟨ρ, RUp.refl, hi, hr⟩
+
+/-- **`+lazy-bound` against the identifier `+run-shape` takes after the body** (track M7, for
+`%mean`): a new block against a new identifier, the body's lazy need behind it. -/
+theorem lazyBoundS_rel {ρ : Nat → Nat → Prop} {nex nex' : NextL CSet} {region : List Nat}
+    {s s' : GenSf (TreapMap mugF)} {l : Laze CSet} {st : RSt CSet}
+    (hr : LzRel ρ nex.laz l) (hi : SInv ρ s st) (h : liftS (lazyBound nex region) s = some (nex', s')) :
+    RUp ρ (ext1 ρ s.g.bo st.idg) s s' ∧ SInv (ext1 ρ s.g.bo st.idg) s' { st with idg := st.idg + 1 } ∧
+      LzRel (ext1 ρ s.g.bo st.idg) nex'.laz (Laze.mk SureO.bunt [] [(st.idg, l)]) ∧ s'.g.bo = s.g.bo + 1 := by
+  obtain ⟨g', hq, rfl⟩ := liftS_some h
+  unfold lazyBound at hq
+  obtain ⟨o, g1, eo, hq⟩ := st_bind hq
+  obtain ⟨u, g2, et, hq⟩ := st_bind hq
+  split at hq
+  · cases st_pure hq
+    obtain ⟨rfl, bo1⟩ := emit_bo eo
+    have bo2 := setTag_bo et
+    refine ⟨⟨ext1_le ρ _ _, ext1_from ρ (Nat.le_refl _), by simp only; omega, fun _ _ => rfl⟩, ⟨?_, ?_⟩, ?_,
+      by simp only; omega⟩
+    · have := hi.inv.ext (hi.inv.unnamed (Nat.le_refl _)) (Nat.lt_succ_self _) (Nat.le_succ _) (Nat.le_refl _)
+      show Inv _ g'.bo (st.idg + 1)
+      rw [bo2, bo1]; exact this
+    · have := hi.sf.ext (Nat.le_refl _) (Nat.le_refl _)
+      show SfRel _ g'.bo (st.idg + 1) s.isSoft (sofsHas st.sofs)
+      rw [bo2, bo1]; exact this
+    · refine lzRel_mk.2 ⟨trivial, rfl, rfl, fkRel_nil, ?_⟩
+      simp only [BdRel]
+      exact ⟨_, _, _, rfl, ext1_new ρ _ _, LzRel.mono (ext1_le ρ _ _) _ _ hr, rfl⟩
+  · cases hq
 
 /-- `+copy` against `+laze-copy` on the two states. -/
 theorem copyS_rel {ρ : Nat → Nat → Prop} {first nex : NextL CSet} {second : Lazy CSet} {a' b' l : Laze CSet}
@@ -1190,11 +1223,22 @@ theorem boUpS_n4pre (a : Option (Nat × Nat)) (th : Jmp) : BoUpS (match a with
         if th.args = [] then pure (r, th.there) else fun _ => Option.none : CMS (TreapMap mugF) (Nat × Nat)) := by
   bo_up
 
+/-- **NAMED HYPOTHESIS 3 of the fragment, `MeanOK`** (track M7, for `%mean`): the two runs read the
+same thing where `+run-shape` answers.  `sound`: `+sound` as `+run` reads it (`snd`) is `+sound` of
+`+run-shape` (`soundS`), at the body (`+past-if`) and at the trap.  `pure`: the flag `pure` of a bell
+as `+run` reads it (`+mean-konst`) is the flag `+run-shape` reads (`meanKonstS`).  Both are about the
+environment, not the nomm; at the table they hold by definition (`snP_soundS`; the flags are
+`(cod b).getD |`). -/
+structure MeanOK (x : SccLoop.ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop where
+  sound : ∀ nom ned v, soundS (SccLoop.shapeEnvOf x env) nom ned = some v → snd nom ned = v
+  pure : ∀ b v, env.cod b = some v → env.pure b = v
+
 /-- **The nomms the simulation is proved for.**  `nxt` says whether the goal may be `[%next laz]`:
 a `%6` is in the fragment only where its goal is `%done` or `%pick` (`nxt = false`: at the top of
 a member, in a branch of such a `%6`, in its test, or as the second part of a `%7` there, or as
 the body of a dropped hint there).  A `%11` is in it where `+run` drops the hint (track M6): its
-body keeps the hint's goal. -/
+body keeps the hint's goal.  A `%mean` is in it (track M7): its body and its trap run under
+`%next`. -/
 def simFrag : Bool → Nomm → Bool
   | _, Nomm.cons p q => simFrag true p && simFrag true q
   | _, Nomm.n0 _ => true
@@ -1210,19 +1254,21 @@ def simFrag : Bool → Nomm → Bool
   | _, Nomm.n12 p q => simFrag true p && simFrag true q
   | nxt, Nomm.n11s t q _ => !hintStatic t && simFrag nxt q
   | nxt, Nomm.n11d t h q _ => !hintDynamic t && simFrag true h && simFrag nxt q
+  | _, Nomm.mean p _ q _ _ => simFrag true p && simFrag true q
   | _, _ => false
 
 /-- **`+run` against `+run-shape`**, on the fragment: ONE induction on the nomm, over every goal
 and `sup`. -/
-theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.ShapeX) : ∀ (n : Nomm) (nxt : Bool),
+theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.ShapeX) (hm : MeanOK x env snd) :
+    ∀ (n : Nomm) (nxt : Bool),
     simFrag nxt n = true → ∀ (sup : Option Nomm), CallsOK x env sup n →
     SimAt nxt (runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup n)
       (runShape (S := CSet) (SccLoop.shapeEnvOf x env) sup n)
   | Nomm.cons p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf.1 sup hc.1
-    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    have ihp := sim_run env snd x hm p true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1352,7 +1398,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n3 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf sup hc
+    have ihp := sim_run env snd x hm p true hf sup hc
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1393,7 +1439,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n4 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf sup hc
+    have ihp := sim_run env snd x hm p true hf sup hc
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1424,8 +1470,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n5 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf.1 sup hc.1
-    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    have ihp := sim_run env snd x hm p true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1444,8 +1490,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n7 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf.1 sup hc.1
-    have ihq := sim_run env snd x q nxt hf.2 (some p) hc.2
+    have ihp := sim_run env snd x hm p true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q nxt hf.2 (some p) hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1457,8 +1503,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n2 p q Option.none, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf.1 sup hc.1
-    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    have ihp := sim_run env snd x hm p true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2, callLS] at hr
     simp only [runShape] at hs
@@ -1478,8 +1524,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
     obtain ⟨hcp, hcq, hcod, hns⟩ := hc
-    have ihp := sim_run env snd x p true hf.1 sup hcp
-    have ihq := sim_run env snd x q true hf.2 sup hcq
+    have ihp := sim_run env snd x hm p true hf.1 sup hcp
+    have ihq := sim_run env snd x hm q true hf.2 sup hcq
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runShape] at hs
     -- the flag of the callee
@@ -1673,9 +1719,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n6 p q r, false, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p false hf.1.1 sup hc.1
-    have ihq := sim_run env snd x q false hf.1.2 sup hc.2.1
-    have ihr := sim_run env snd x r false hf.2 sup hc.2.2
+    have ihp := sim_run env snd x hm p false hf.1.1 sup hc.1
+    have ihq := sim_run env snd x hm q false hf.1.2 sup hc.2.1
+    have ihr := sim_run env snd x hm r false hf.2 sup hc.2.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1687,8 +1733,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n10 a v q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihv := sim_run env snd x v true hf.1 sup hc.1
-    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    have ihv := sim_run env snd x hm v true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1712,7 +1758,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n11s t q body, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihq := sim_run env snd x q nxt hf.2 sup hc
+    have ihq := sim_run env snd x hm q nxt hf.2 sup hc
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2, hf.1, Bool.not_false, if_true] at hr
     simp only [runShape, hf.1, Bool.not_false, if_true] at hs
@@ -1720,8 +1766,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n11d t h q body, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihh := sim_run env snd x h true hf.1.2 sup hc.1
-    have ihq := sim_run env snd x q nxt hf.2 sup hc.2
+    have ihh := sim_run env snd x hm h true hf.1.2 sup hc.1
+    have ihq := sim_run env snd x hm q nxt hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2, hf.1.1, Bool.not_false, if_true] at hr
     simp only [runShape, hf.1.1, Bool.not_false, if_true] at hs
@@ -1741,8 +1787,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n12 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihp := sim_run env snd x p true hf.1 sup hc.1
-    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    have ihp := sim_run env snd x hm p true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
@@ -1758,7 +1804,130 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
     exact pair_tail ihq ihp p (lzRel_this ra) (lzRel_this rb) hi
       (b1.trans (b2.trans (b3.trans (b4.trans b5)))) hr5 hs
-  | Nomm.mean _ _ _ _ _, _, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.mean p b q body k, nxt, hf, sup, hc => by
+    simp only [simFrag, Bool.and_eq_true] at hf
+    simp only [CallsOK, CallsAll] at hc
+    have ihp := sim_run env snd x hm p true hf.1 sup hc.1
+    have ihq := sim_run env snd x hm q true hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+    simp only [runShape] at hs
+    -- `+run-shape`: the body under `+laze-past-if`, the identifier of the bond, the need of the trap
+    obtain ⟨gol, st1, f1, hs⟩ := st_bind hs
+    obtain ⟨lf, st2, f2, hs⟩ := st_bind hs
+    obtain ⟨i, st3, f3, hs⟩ := st_bind hs
+    obtain ⟨kon, st4, f4, hs⟩ := st_bind hs
+    obtain ⟨ned, st5, f5, hs⟩ := st_bind hs
+    obtain ⟨sn, st6, f6, hs⟩ := st_bind hs
+    simp only [idS, Option.some.injEq, Prod.mk.injEq] at f3
+    obtain ⟨rfl, hst3⟩ := f3
+    obtain ⟨f4', h4⟩ := shLift_some f4
+    subst st4
+    obtain ⟨f6', h6⟩ := shLift_some f6
+    subst st6
+    -- `+mean-konst` and the need of the trap's arm, as the two runs read them (`MeanOK.pure`)
+    have hK : (meanKonst env b k = Option.none ∧ env.need b = some ned ∧ st5 = st3) ∨
+        (∃ n, meanKonst env b k = some n ∧ ned = NeedOrd.none ∧ st5 = st3) := by
+      cases kon with
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte] at f5
+        obtain ⟨f5', h5⟩ := shLift_some f5
+        refine Or.inl ⟨?_, f5', h5⟩
+        cases k with
+        | none => rfl
+        | some n => simp [meanKonst, hm.pure b false f4']
+      | true =>
+        simp only [↓reduceIte] at f5
+        have e5 := st_pure f5
+        simp only [Prod.mk.injEq] at e5
+        cases k with
+        | none => simp [meanKonstS] at f4'
+        | some n => exact Or.inr ⟨n, by simp [meanKonst, hm.pure b true f4'], e5.1, e5.2⟩
+    have hsn : snd p ned = sn := hm.sound p ned sn f6'
+    simp only [runLCS2] at hr
+    rcases hK with ⟨hK1, hK2, h5⟩ | ⟨n, hK1, rfl, h5⟩
+    all_goals subst st5
+    all_goals simp only [hK1] at hr
+    all_goals try simp only [hK2] at hr
+    all_goals
+      -- `+run`: the body, `+lazy-bound`, the block `prol`
+      obtain ⟨subNed, s1, e1, hr⟩ := st_bind hr
+      obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+      obtain ⟨nx, s2, e2, hr⟩ := st_bind hr
+      obtain ⟨nx2, s3, e3, hr⟩ := st_bind hr
+      obtain ⟨epil, s4, e4, hr⟩ := st_bind hr
+      obtain ⟨nf1, s5, e5, hr⟩ := st_bind hr
+      obtain ⟨nf2, s6, e6, hr⟩ := st_bind hr
+      obtain ⟨prol, s7, e7, hr⟩ := st_bind hr
+      obtain ⟨hnn, bo1⟩ := needOrdAllocRegs_nn _ _ _ _ e1'
+      have hord := needOrdAllocRegs_ord _ _ _ _ e1'
+      have U1 : StUp s ⟨g1, s.soft⟩ := StUp.gen (Nat.le_of_eq bo1.symm)
+      obtain ⟨rn, u2⟩ := simpleNextS_rel hg e2
+      obtain ⟨ρ1, R3, I3, r3⟩ := pastIfS_rel (hm.sound q) rn (hi.up (U1.trans u2)) e3 f1
+      have u4 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e4
+      obtain ⟨ρ2, R5, I5, r5⟩ := ihq (CGoalL.next nx2.laz (jmp0 epil)) (GoalS.next gol) region _ _ _ _ _ _ _
+        (goOK_true _) r3 (I3.up u4) e5 f2
+      obtain ⟨R6, I6, r6, bo6⟩ := lazyBoundS_rel r5 I5 e6
+      rw [hst3] at I6
+      obtain ⟨ho7, bo7⟩ := emitS_fresh e7
+      have u7 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e7
+      have R06 : RUp ρ (ext1 ρ2 s5.g.bo st2.idg) s s6 :=
+        (RUp.of_up (U1.trans u2)).trans (R3.trans ((RUp.of_up u4).trans (R5.trans R6)))
+      -- the trap under the need of the arm, `+copy`
+      have tail : ∀ (ρ4 : Nat → Nat → Prop) (s8 : GenSf (TreapMap mugF)) (st7 : RSt CSet) (nexArg : NextL CSet)
+          (la : Laze CSet), RUp (ext1 ρ2 s5.g.bo st2.idg) ρ4 s6 s8 → SInv ρ4 s8 st7 → LzRel ρ4 nexArg.laz la →
+          (do
+            let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+            liftS (copyL nexTrap nf2.laz)) s8 = some (nex, s') →
+          (do
+            let lt ← runShape (SccLoop.shapeEnvOf x env) sup p (GoalS.next la)
+            shLiftS (lazeCopy lt (Laze.mk SureO.bunt [] [(st2.idg, lf)]))) st7 = some (l, st') →
+          ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+        intro ρ4 s8 st7 nexArg la R8 I8 rA hr hs
+        obtain ⟨nexTrap, s9, e9, hr⟩ := st_bind hr
+        obtain ⟨lt, st8, f8, hs⟩ := st_bind hs
+        obtain ⟨ρ5, R9, I9, r9⟩ := ihp (CGoalL.next nexArg.laz nexArg.th) (GoalS.next la) region _ _ _ _ _ _ _
+          (goOK_true _) rA I8 e9 f8
+        obtain ⟨u10, I10, r10⟩ := copyS_rel I9 r9 (LzRel.mono (fun o i h => R9.le _ _ (R8.le _ _ h)) _ _ r6) hr hs
+        exact ⟨ρ5, ((R06.trans R8).trans R9).trans (RUp.of_up u10), I10, r10⟩
+      obtain ⟨nexArg, s8, e8, hr⟩ := st_bind hr
+      obtain ⟨la, st7, f7, hs⟩ := st_bind hs
+      cases sn with
+      | true =>
+        -- `+sound` keeps the need: the trap under it, no bond
+        simp only [↓reduceIte] at f7
+        cases st_pure f7
+        simp only [hsn, ↓reduceIte] at e8
+        cases st_pure e8
+        exact tail _ _ _ _ _ (RUp.of_up u7) (I6.up u7) (lzRel_ofSure hnn hord.symm rfl) hr hs
+      | false =>
+        -- the soft trap: `+soft-new` at `prol`, `+soft-bond`, its middle hop paired at once with `j`
+        simp only [Bool.false_eq_true, ↓reduceIte] at f7
+        obtain ⟨j, st6a, fj, f7⟩ := st_bind f7
+        obtain ⟨u, st6b, fp, f7⟩ := st_bind f7
+        simp only [idS, Option.some.injEq, Prod.mk.injEq] at fj
+        obtain ⟨rfl, rfl⟩ := fj
+        simp only [putSofs, Option.some.injEq, Prod.mk.injEq] at fp
+        obtain ⟨-, rfl⟩ := fp
+        cases st_pure f7
+        simp only [hsn, Bool.false_eq_true, ↓reduceIte] at e8
+        obtain ⟨u0, s7a, a8, e8⟩ := st_bind e8
+        simp only [softNew, Option.some.injEq, Prod.mk.injEq] at a8
+        obtain ⟨-, rfl⟩ := a8
+        obtain ⟨-, Ra, Ia, hpa⟩ := callBlock_up (sof := true) (cb := prol) I6 u7 (by omega) (by omega) rfl
+        obtain ⟨hnA, hg8, hsom, R8, I8⟩ := softBond_up Ra Ia (I6.inv.unnamed (by omega)) (by omega) hpa e8
+        have hg8' : s8.g.bo = s7.g.bo + 3 := hg8
+        have hun8 : ∀ j, ¬ ext1 ρ2 s5.g.bo st2.idg (s7.g.bo + 1) j := Ia.inv.unnamed (Nat.le_succ _)
+        have I9 : SInv (ext1 (ext1 ρ2 s5.g.bo st2.idg) (s7.g.bo + 1) st3.idg) s8
+            { st3 with idg := st3.idg + 1, sofs := HoonSet.put st3.sofs st3.idg } :=
+          ⟨I8.inv.ext hun8 (by omega) (Nat.le_refl _) (Nat.le_refl _),
+           I8.sf.soft I8.inv hun8 (by omega) (Nat.le_refl _) (Nat.le_refl _)
+            (fun o' => by by_cases e : o' = s7.g.bo + 1 <;> simp [e, hsom])
+            (fun i' => sofsHas_put _ _ _)⟩
+        refine tail _ _ _ _ _ (R8.add (o := s7.g.bo + 1) (i := st3.idg) (by omega)) I9 ?_ hr hs
+        rw [hnA]
+        refine lzRel_mk.2 ⟨trivial, rfl, rfl, fkRel_nil, ?_⟩
+        simp only [BdRel]
+        exact ⟨_, _, _, rfl, ext1_new _ _ _, lzRel_ofSure hnn hord.symm rfl, rfl⟩
 
 end Comp
 
@@ -1770,7 +1939,8 @@ open Nock Formalization.Hoon Formalization.SkaModel.Comp Formalization.Compiler
 `+shape-collapse` of the lazy need of its `%done` run is `+laze-collapse` of the `laze` of its
 `+run-shape`. -/
 theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (m : MemInfo)
-    (hf : simFrag false m.nm = true) (hc : CallsOK x env Option.none m.nm) : CollapseAgree x env snd m := by
+    (hf : simFrag false m.nm = true) (hc : CallsOK x env Option.none m.nm) (hm : MeanOK x env snd) :
+    CollapseAgree x env snd m := by
   intro nex g1 l st hrun hrs
   have h0 : Comp.SInv (fun _ _ => False) (GenSf.ofGen (Map := TreapMap mugF) gen0) (rsSt0 (S := CSet)) :=
     ⟨⟨fun _ _ h => h.elim, fun _ _ _ h => h.elim, fun _ _ _ h => h.elim⟩,
@@ -1778,7 +1948,7 @@ theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd 
       fun i h => by
         simp only [sofsHas, rsSt0, List.contains_eq_mem, decide_eq_true_eq] at h
         exact absurd h (HoonSet.mem_empty i)⟩⟩
-  obtain ⟨ρ', -, -, r⟩ := sim_run env snd x m.nm false hf Option.none hc CGoalL.done GoalS.done [] _ _ _ _ _ _ _ (goOK_done _) trivial h0 hrun hrs
+  obtain ⟨ρ', -, -, r⟩ := sim_run env snd x hm m.nm false hf Option.none hc CGoalL.done GoalS.done [] _ _ _ _ _ _ _ (goOK_done _) trivial h0 hrun hrs
   unfold shapeColT lazeCollapseT
   rw [l2i_rel _ _ r]
   exact shapeCol_rel r _ m.cape
@@ -1789,7 +1959,8 @@ is in `simFrag` both answer at a view, they have the same `need-new`.  (A compil
 answer reads as `[%none ~]` in `compRealS2`: that both answer is not proved here.) -/
 theorem compRealS2_shape_frag (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (b : Noun)
     (vn vs : Noun → NeedOrd) (hf : simFrag false (r.info b).nm = true)
-    (hc : CallsOK x (envView r.env r.scc vn vs) Option.none (r.info b).nm) {od om : Out NeedOrd}
+    (hc : CallsOK x (envView r.env r.scc vn vs) Option.none (r.info b).nm)
+    (hmo : MeanOK x (envView r.env r.scc vn vs) snd) {od om : Out NeedOrd}
     (hd : memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b) = some od)
     (hm : sweepM { r with laze := lazeReal x } Mode.must (envView r.env r.scc vn vs) (r.info b) = some om) :
     (compRealS2 { r with laze := lazeReal x } snd b Mode.done vn vs).nn =
@@ -1798,7 +1969,7 @@ theorem compRealS2_shape_frag (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd
     ((sweepM { r with laze := lazeReal x } Mode.must (envView r.env r.scc vn vs) (r.info b)).getD
       ⟨NeedOrd.none, NeedOrd.none⟩).nn
   rw [hd, hm]
-  exact shape_of_collapse hd hm (collapseAgree_frag x _ snd _ hf hc)
+  exact shape_of_collapse hd hm (collapseAgree_frag x _ snd _ hf hc hmo)
 
 end SccLoop
 end SkaModel
@@ -1815,3 +1986,8 @@ end Formalization
 #print axioms Formalization.SkaModel.Comp.sim_run
 #print axioms Formalization.SkaModel.SccLoop.collapseAgree_frag
 #print axioms Formalization.SkaModel.Comp.pastIfS_rel
+#check @Formalization.SkaModel.Comp.softBond_up
+#check @Formalization.SkaModel.Comp.lazyBoundS_rel
+#check @Formalization.SkaModel.Comp.MeanOK
+#print axioms Formalization.SkaModel.Comp.softBond_up
+#print axioms Formalization.SkaModel.Comp.lazyBoundS_rel

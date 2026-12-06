@@ -39,6 +39,10 @@ def cntR (f : List Key → Key → Bool) : Nat := (tabsR.map fun ks => (ks.filte
 -- a soft call at 11 keys
 #guard cntR noSoftK = 94
 #guard cntR (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 27
+-- `MeanOK` (track M7, the hypothesis of `%mean`; at the table by definition, `meanOK_tab`): its
+-- `pure`, EXECUTED at the bell of every `%mean` of every key (27 keys have one)
+#guard cntR (fun _ k => (trapBells k.inl).length > 0) = 27
+#guard cntR (fun ks k => (trapBells k.inl).all fun c => (envF ks k).cod c == some ((envF ks k).pure c)) = 105
 -- five loop members in the fragment have a ring (one before track M6)
 #guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 5
 
