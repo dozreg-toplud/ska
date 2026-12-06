@@ -1,4 +1,5 @@
 import checks.Ska.SccLoopHintSoftCheck
+import checks.Ska.SureNormCheck
 
 /-! # What the fields `run` (M2.2) and `ans` (M2.4) still ask, executed (track W8, TEST ONLY)
 
@@ -91,5 +92,45 @@ def pesN (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (
   (HintSoftCheck.regs.map fun g => pesN (HintSoftCheck.envG g) HintSoftCheck.snd g.d).sum,
   (HintSoftCheck.regsM.map fun g => pesN (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).sum,
   (HintSoftCheck.regsO.map fun g => pesN (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).sum) = (434, 338, 102, 35)
+
+/-! ## What `+need-ord-alloc-regs` asks of the collapse's `ord` (track W8, aim 3)
+
+`needOrdAllocRegs` crashes on a `%pair` AND on a `%both` of two `[%none ~]` halves (`OrdAlloc`,
+`Ska/RunTotalRun.lean`), while `Canon` / `ordNormal` exclude only the `%pair`.  Executed: every sure
+need of the `%done` run's lazy need has neither (`ordAllocB`, on `needToOrd` of it), and so does the
+collapse's `ord`; and how many runs have a sure need with a `%both` at all (9 of the 501: the
+check is not vacuous, but thin).  Result: no run fails. -/
+
+/-- `OrdAlloc` as a `Bool` -/
+def ordAllocB : NeedOrd → Bool
+  | NeedOrd.pair p q => !(p == NeedOrd.none && q == NeedOrd.none) && ordAllocB p && ordAllocB q
+  | NeedOrd.both p q => !(p == NeedOrd.none && q == NeedOrd.none) && ordAllocB p && ordAllocB q
+  | _ => true
+
+def hasBothB : NeedOrd → Bool
+  | NeedOrd.pair p q => hasBothB p || hasBothB q
+  | NeedOrd.both _ _ => true
+  | _ => false
+
+/-- [every sure need `ordAllocB`, the collapse's `ord` `ordAllocB`, some sure need has a `%both`] -/
+def allocFacts (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : List Bool :=
+  match decode r with
+  | Option.none => []
+  | some d =>
+    match runLCS2 (S := LS) (Map := TreapMap mugF) (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => [false]
+    | some (nex, _) =>
+      [SureNormCheck.lzAll (fun s => ordAllocB (needToOrd s.ned)) nex.laz,
+       ((shapeColT nex.laz d.cape).map ordAllocB).getD false,
+       !(SureNormCheck.lzAll (fun s => !hasBothB (needToOrd s.ned)) nex.laz)]
+
+#guard ((HintRegCheck.regs.map fun g => allocFacts (HintRegCheck.envG g) HintRegCheck.snd g.d).filter (fun l => l.take 2 != [true, true])).length +
+  ((HintSoftCheck.regs.map fun g => allocFacts (HintSoftCheck.envG g) HintSoftCheck.snd g.d).filter (fun l => l.take 2 != [true, true])).length +
+  ((HintSoftCheck.regsM.map fun g => allocFacts (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).filter (fun l => l.take 2 != [true, true])).length +
+  ((HintSoftCheck.regsO.map fun g => allocFacts (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).filter (fun l => l.take 2 != [true, true])).length = 0
+#guard ((HintRegCheck.regs.map fun g => allocFacts (HintRegCheck.envG g) HintRegCheck.snd g.d).filter (fun l => l.getD 2 false)).length +
+  ((HintSoftCheck.regs.map fun g => allocFacts (HintSoftCheck.envG g) HintSoftCheck.snd g.d).filter (fun l => l.getD 2 false)).length +
+  ((HintSoftCheck.regsM.map fun g => allocFacts (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).filter (fun l => l.getD 2 false)).length +
+  ((HintSoftCheck.regsO.map fun g => allocFacts (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).filter (fun l => l.getD 2 false)).length = 9
 
 end Formalization.SkaModel.SccLoop.DoneFinCheck
