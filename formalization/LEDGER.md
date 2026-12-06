@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `Gated` DOES NOT GIVE `ReadsLoop`: `GatedReadsLoop` AND `GatedWalkLive` ARE FALSE (track O20,
+  2026-12-06, `reports-2026-12-06/track-O20.md`; commits `f1cfff54`, `9982a024`).  Witnesses `witTwo`,
+  `witMix` (`checks/Ska/OptGatedWitness.lean`): `Gated` and the raw invariant but `ReadsIn`; the model's
+  `optimizeF` and the pill's `+optimize` (`tools/hoon/gatedtwo.hoon`) crash: `+alias`'s join meets path
+  conditions, so a block dead on every path is entered.  A common literal per case fails on 7 corpus
+  straights.  `ReadsLoop` stays the premise of `optTotal_of_inv`; the property of emitted code that makes
+  `+alias` drop such blocks is asked of the author.  Proved: `Opt.fold_fact_path` (`Ska/OptFoldPath.lean`).
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
+- `TotInv` OF THE N-ARY SOFT FINISH: `Acyclic`, `NoLti`, `PassOK` THEOREMS; `ParNodup` THROUGH
+  `+fork`, `+sect`, `+to-straight` (track O19, 2026-12-06, `reports-2026-12-06/track-O19.md`; six
+  commits to `4e439e8c`).  `totInv_finishLFCS2_treap`, `optTotal_finishLFCS2_treap`
+  (`Ska/TotInvFinish.lean`): premises `DefFirst` (the soft-emit patch, track L1), `ParNodup`, `DownPar`,
+  `DefOnceR`, `ReadsLoop`.  The per-block clause through `+fork`'s recursion (`bt_forkLoop` ..
+  `bt_forkL`, given distinct sure needs: `kimLz_nodup_of_gxl`), `+sect` (`sectThread_parNodup`, from
+  parameters below `re`), `+to-straight` on both paths (`toStraightF_parNodup`, from the proxy fact).
+  EXECUTED at every sub-run of the 483 (`RawStRunCheck` modes 64, 128) and at the finish
+  (`TotInvGenCheck`): the lazy trees' registers distinct and below `re` (`GX`), parameters distinct,
+  below `re`, never a proxy; asked of the author.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - THE `+soft-emit` HEAD READ IS DEAD IN THE CODE THAT RUNS (track X16, test only, 2026-12-06,
   `reports-2026-12-06/track-X16.md`; commit `a78b7abf`, `tools/hoon/softhead.py`).  The head's `%mov`
   of a part the callee needs whole reads the register where the bond makes an atom constant
