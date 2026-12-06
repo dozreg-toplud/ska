@@ -110,8 +110,227 @@ theorem rg_batch {g0 g1 : Comp.Gen Map} {ρ0 : Nat → Nat} (cap : Nat → Nat) 
       rw [Nat.mul_succ] at this
       omega
 
+/-! ## The batch state: the premises of `rg_batch` along the steps -/
+
+/-- **`ArityOK` and `TwoNA` of a put** whose jumps fit and into whose label every jump fits. -/
+theorem arTwo_put {bl : Map Blob} {p : Nat} {b : Blob} (har : Compiler.ArityOK bl) (htw : Compiler.TwoNA bl)
+    (hin : ∀ k c, HoonMap.get bl k = some c → ∀ j ∈ finJumps c.fin, j.there = p → j.args.length = b.par.length)
+    (hj : ∀ j ∈ finJumps b.fin, j.there ≠ p ∧ ∀ b2, HoonMap.get bl j.there = some b2 → j.args.length = b2.par.length)
+    (h2 : Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = []) :
+    Compiler.ArityOK (HoonMap.put bl p b) ∧ Compiler.TwoNA (HoonMap.put bl p b) := by
+  refine ⟨fun k c j b2 hk hjm ht => ?_, fun k c j hk tw hjm => ?_⟩
+  · rw [getJmps_eq] at hjm
+    rw [HoonMap.get_put] at hk ht
+    split at hk
+    · cases hk
+      rw [if_neg (hj j hjm).1] at ht
+      exact (hj j hjm).2 b2 ht
+    · split at ht
+      · rename_i e; cases ht; exact hin k c hk j hjm e
+      · exact har k c j b2 hk (by rw [getJmps_eq]; exact hjm) ht
+  · rw [HoonMap.get_put] at hk
+    split at hk
+    · cases hk; exact h2 tw j (by rw [← getJmps_eq]; exact hjm)
+    · exact htw k c j hk tw hjm
+
+/-- **The batch state** from `g0` (rank `ρ0`) at `g`: the premises of `rg_batch`, the parameters of
+the re-pointed blocks kept, every jump below `bo`. -/
+structure BSt (g0 : Comp.Gen Map) (ρ0 cap : Nat → Nat) (R : Nat → Prop) (g : Comp.Gen Map) : Prop where
+  bo : g0.bo ≤ g.bo
+  drop : g.drop = false
+  rlt : ∀ a, R a → a < g0.bo
+  old : ∀ x, x < g0.bo → ¬ R x → SameAt x g0.blocks g.blocks
+  rpar : ∀ a b, R a → HoonMap.get g0.blocks a = some b → ∃ b', HoonMap.get g.blocks a = some b' ∧ b'.par = b.par
+  rep : ∀ a b', R a → HoonMap.get g.blocks a = some b' →
+    (∃ b, HoonMap.get g0.blocks a = some b) ∧ ∀ j ∈ finJumps b'.fin, 1 ≤ j.there ∧
+      ((g0.bo ≤ j.there ∧ j.there < g.bo ∧ cap j.there ≤ ρ0 a) ∨ (j.there < g0.bo ∧ ρ0 j.there < ρ0 a))
+  new : ∀ n b', g0.bo ≤ n → HoonMap.get g.blocks n = some b' → n < g.bo ∧ ∀ j ∈ finJumps b'.fin,
+    1 ≤ j.there ∧ ((g0.bo ≤ j.there ∧ j.there < n ∧ cap j.there ≤ cap n) ∨ (j.there < g0.bo ∧ ρ0 j.there < cap n))
+  jl : ∀ k b, HoonMap.get g.blocks k = some b → k < g.bo ∧ ∀ j ∈ finJumps b.fin, j.there < g.bo
+  ar : Compiler.ArityOK g.blocks
+  two : Compiler.TwoNA g.blocks
+
+variable {g0 : Comp.Gen Map} {ρ0 cap : Nat → Nat} {R : Nat → Prop}
+
+theorem BSt.start (h : RG g0) (hρ : DownRk ρ0 g0.blocks) (hR : ∀ a, R a → a < g0.bo) : BSt g0 ρ0 cap R g0 where
+  bo := Nat.le_refl _
+  drop := h.drop
+  rlt := hR
+  old := fun x _ _ => SameAt.refl x _
+  rpar := fun a b _ hb => ⟨b, hb, rfl⟩
+  rep := fun a b' _ hb => ⟨⟨b', hb⟩, fun j hj => ⟨((hρ a b' hb).2 j hj).1,
+    Or.inr ⟨h.rk.2.2 a b' hb j hj, ((hρ a b' hb).2 j hj).2⟩⟩⟩
+  new := fun n b' hn hb => absurd (h.lab n b' hb) (Nat.not_lt.mpr hn)
+  jl := fun k b hb => ⟨h.lab k b hb, h.rk.2.2 k b hb⟩
+  ar := h.ar
+  two := h.two
+
+/-- **The end of a batch**: `RG` (`rg_batch`) and the frame. -/
+theorem BSt.rg {g : Comp.Gen Map} (h : RG g0) (hρ : DownRk ρ0 g0.blocks) (B : BSt g0 ρ0 cap R g) :
+    RG g ∧ Fr (fun _ => True) g0 g := by
+  refine ⟨rg_batch cap R h hρ B.bo (B.drop.trans h.drop.symm) B.old (fun a b' hR hb => B.rep a b' hR hb)
+    B.new B.ar B.two, B.bo, B.drop.trans h.drop.symm, fun k b hb => ?_, fun k b' h0 h1 hk => ?_,
+    fun _ _ _ _ _ _ => Or.inl trivial⟩
+  · by_cases hR : R k
+    · exact B.rpar k b hR hb
+    · obtain ⟨b', h', p, -⟩ := (B.old k (h.lab k b hb) hR).1 b hb
+      exact ⟨b', h', p⟩
+  · by_cases hR : R k
+    · obtain ⟨⟨b, hb⟩, -⟩ := B.rep k b' hR h1
+      rw [h0] at hb; cases hb
+    · rw [(B.old k hk hR).2 h0] at h1; cases h1
+
+/-- **Blocks kept with their parameters and ends** (a quiet step, `+add-ops`) keep the batch state. -/
+theorem BSt.same {g g' : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) (hs : ∀ y, SameAt y g.blocks g'.blocks)
+    (hbo : g'.bo = g.bo) (hd : g'.drop = g.drop) : BSt g0 ρ0 cap R g' := by
+  have back : ∀ y b', HoonMap.get g'.blocks y = some b' →
+      ∃ b, HoonMap.get g.blocks y = some b ∧ b'.par = b.par ∧ b'.fin = b.fin := fun y b' hb' => by
+    cases e : HoonMap.get g.blocks y with
+    | none => rw [(hs y).2 e] at hb'; cases hb'
+    | some b =>
+      obtain ⟨b'', h'', p, f⟩ := (hs y).1 b e
+      rw [hb'] at h''; cases h''
+      exact ⟨b, rfl, p, f⟩
+  refine ⟨hbo ▸ B.bo, hd.trans B.drop, B.rlt, fun x hx hR => (B.old x hx hR).trans (hs x),
+    fun a b hR hb => ?_, fun a b' hR hb' => ?_, fun n b' hn hb' => ?_, fun k b' hb' => ?_, ?_, ?_⟩
+  · obtain ⟨b1, h1, p1⟩ := B.rpar a b hR hb
+    obtain ⟨b2, h2, p2, -⟩ := (hs a).1 b1 h1
+    exact ⟨b2, h2, p2.trans p1⟩
+  · obtain ⟨b, hb, -, f⟩ := back a b' hb'
+    rw [f, hbo]; exact B.rep a b hR hb
+  · obtain ⟨b, hb, -, f⟩ := back n b' hb'
+    rw [f, hbo]; exact B.new n b hn hb
+  · obtain ⟨b, hb, -, f⟩ := back k b' hb'
+    rw [f, hbo]; exact B.jl k b hb
+  · intro k b' j b2' hk hj ht
+    obtain ⟨b, hb, -, f⟩ := back k b' hk
+    obtain ⟨b2, hb2, p2, -⟩ := back _ b2' ht
+    rw [p2]; rw [f] at hj
+    exact B.ar k b j b2 hb hj hb2
+  · intro k b' j hk h2 hj
+    obtain ⟨b, hb, -, f⟩ := back k b' hk
+    rw [f] at h2 hj
+    exact B.two k b j hb h2 hj
+
+/-- **`+emit` of a fresh block** whose jumps go below its label, to fresh labels of no greater `cap`
+or to old labels below its `cap`, with their arity (a two-way end passing nothing). -/
+theorem BSt.emit {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (B : BSt g0 ρ0 cap R g)
+    (e : (Comp.emit b : CM Map Nat) g = some (o, g'))
+    (hj : ∀ j ∈ finJumps b.fin, 1 ≤ j.there ∧ ((g0.bo ≤ j.there ∧ j.there < g.bo ∧ cap j.there ≤ cap g.bo) ∨
+      (j.there < g0.bo ∧ ρ0 j.there < cap g.bo)))
+    (ha : ∀ j ∈ finJumps b.fin, ∀ b2, HoonMap.get g.blocks j.there = some b2 → j.args.length = b2.par.length)
+    (h2 : Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = []) :
+    BSt g0 ρ0 cap R g' ∧ o = g.bo ∧ g'.bo = g.bo + 1 ∧ HoonMap.get g'.blocks o = some b := by
+  obtain ⟨rfl, rfl⟩ := emit_lab e
+  have hd := B.drop
+  have hput : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Gen.emitted, hd]
+  have hlt : ∀ j ∈ finJumps b.fin, j.there < g.bo := fun j hj' => by
+    rcases (hj j hj').2 with ⟨-, l, -⟩ | ⟨l, -⟩
+    · exact l
+    · exact Nat.lt_of_lt_of_le l B.bo
+  have gp : ∀ k, HoonMap.get (g.emitted b).blocks k = if k = g.bo then some b else HoonMap.get g.blocks k := fun k => by
+    rw [hput, HoonMap.get_put]
+  have none0 : HoonMap.get g.blocks g.bo = Option.none := by
+    cases e' : HoonMap.get g.blocks g.bo with
+    | none => rfl
+    | some c => exact absurd (B.jl _ c e').1 (Nat.lt_irrefl _)
+  obtain ⟨AR, TW⟩ := arTwo_put (p := g.bo) (b := b) B.ar B.two
+    (fun k c hk j hjm et => absurd ((B.jl k c hk).2 j hjm) (by rw [et]; exact Nat.lt_irrefl _))
+    (fun j hjm => ⟨Nat.ne_of_lt (hlt j hjm), ha j hjm⟩) h2
+  rw [← hput] at AR TW
+  refine ⟨⟨Nat.le_trans B.bo (Nat.le_succ _), by simp [Gen.emitted, hd], B.rlt, fun x hx hR => ?_,
+    fun a c hR hc => ?_, fun a b' hR hb' => ?_, fun n b' hn hb' => ?_, fun k b' hb' => ?_, AR, TW⟩,
+    rfl, rfl, by rw [gp, if_pos rfl]⟩
+  · rw [hput]; exact (B.old x hx hR).trans (SameAt.put (Nat.ne_of_lt (Nat.lt_of_lt_of_le hx B.bo)))
+  · have ne : a ≠ g.bo := Nat.ne_of_lt (Nat.lt_of_lt_of_le (B.rlt a hR) B.bo)
+    rw [gp, if_neg ne]; exact B.rpar a c hR hc
+  · have ne : a ≠ g.bo := Nat.ne_of_lt (Nat.lt_of_lt_of_le (B.rlt a hR) B.bo)
+    rw [gp, if_neg ne] at hb'
+    obtain ⟨X, J⟩ := B.rep a b' hR hb'
+    refine ⟨X, fun j hjm => ⟨(J j hjm).1, ?_⟩⟩
+    rcases (J j hjm).2 with ⟨l1, l2, c⟩ | r
+    · exact Or.inl ⟨l1, Nat.lt_succ_of_lt l2, c⟩
+    · exact Or.inr r
+  · rw [gp] at hb'
+    split at hb'
+    · rename_i en; cases hb'; subst en
+      exact ⟨Nat.lt_succ_self _, hj⟩
+    · obtain ⟨l, J⟩ := B.new n b' hn hb'
+      exact ⟨Nat.lt_succ_of_lt l, J⟩
+  · rw [gp] at hb'
+    split at hb'
+    · rename_i en; cases hb'; subst en
+      exact ⟨Nat.lt_succ_self _, fun j hjm => Nat.lt_succ_of_lt (hlt j hjm)⟩
+    · obtain ⟨l, J⟩ := B.jl k b' hb'
+      exact ⟨Nat.lt_succ_of_lt l, fun j hjm => Nat.lt_succ_of_lt (J j hjm)⟩
+
+/-- **`+emir` at a re-pointed label** (in `R`) of a block with the parameters of the block there,
+whose jumps go to fresh labels of `cap` at most its `ρ0` or to old labels below its `ρ0`, with their
+arity (a two-way end passing nothing). -/
+theorem BSt.emir {g g' : Comp.Gen Map} {a : Nat} {b' : Blob} {u : Unit} (B : BSt g0 ρ0 cap R g)
+    (e : (Comp.emir a b' : CM Map Unit) g = some (u, g')) (hR : R a)
+    (hp : ∃ b, HoonMap.get g.blocks a = some b ∧ b.par = b'.par)
+    (hj : ∀ j ∈ finJumps b'.fin, 1 ≤ j.there ∧ ((g0.bo ≤ j.there ∧ j.there < g.bo ∧ cap j.there ≤ ρ0 a) ∨
+      (j.there < g0.bo ∧ ρ0 j.there < ρ0 a)))
+    (ha : ∀ j ∈ finJumps b'.fin, ∀ b2, HoonMap.get g.blocks j.there = some b2 → j.args.length = b2.par.length)
+    (h2 : Compiler.twoWay b'.fin = true → ∀ j ∈ finJumps b'.fin, j.args = []) : BSt g0 ρ0 cap R g' := by
+  have hd := B.drop
+  simp only [Comp.emir, hd, Bool.false_eq_true, if_false, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨-, rfl⟩ := e
+  obtain ⟨b, hb, pb⟩ := hp
+  have al := B.rlt a hR
+  have hne : ∀ j ∈ finJumps b'.fin, j.there ≠ a := fun j hjm en => by
+    rcases (hj j hjm).2 with ⟨l1, -, -⟩ | ⟨-, r⟩
+    · omega
+    · rw [en] at r; exact Nat.lt_irrefl _ r
+  have gp : ∀ k, HoonMap.get (HoonMap.put g.blocks a b') k = if k = a then some b' else HoonMap.get g.blocks k :=
+    fun k => HoonMap.get_put _ _ _ _
+  obtain ⟨AR, TW⟩ := arTwo_put (p := a) (b := b') B.ar B.two
+    (fun k c hk j hjm et => by
+      rw [← pb]; exact B.ar k c j b hk (by rw [getJmps_eq]; exact hjm) (by rw [et]; exact hb))
+    (fun j hjm => ⟨hne j hjm, ha j hjm⟩) h2
+  obtain ⟨X0, -⟩ := B.rep a b hR hb
+  refine ⟨B.bo, rfl, B.rlt, fun x hx hR' => ?_, fun a' c hR' hc => ?_, fun a' c hR' hc => ?_,
+    fun n c hn hc => ?_, fun k c hc => ?_, AR, TW⟩
+  · have ne : x ≠ a := fun en => hR' (en ▸ hR)
+    exact (B.old x hx hR').trans (SameAt.put ne)
+  · dsimp only; rw [gp]
+    split
+    · rename_i en; subst en
+      obtain ⟨b1, h1, p1⟩ := B.rpar a' c hR' hc
+      rw [hb] at h1; cases h1
+      exact ⟨b', rfl, pb.symm.trans p1⟩
+    · exact B.rpar a' c hR' hc
+  · dsimp only at hc; rw [gp] at hc
+    split at hc
+    · rename_i en; subst en; cases hc
+      exact ⟨X0, hj⟩
+    · exact B.rep a' c hR' hc
+  · dsimp only at hc; rw [gp] at hc
+    split at hc
+    · rename_i en; omega
+    · exact B.new n c hn hc
+  · dsimp only at hc; rw [gp] at hc
+    split at hc
+    · rename_i en; subst en; cases hc
+      refine ⟨(B.jl _ b hb).1, fun j hjm => ?_⟩
+      rcases (hj j hjm).2 with ⟨-, l, -⟩ | ⟨l, -⟩
+      · exact l
+      · exact Nat.lt_of_lt_of_le l B.bo
+    · exact B.jl k c hc
+
 #check @rg_batch
+#check @arTwo_put
+#check @BSt
+#check @BSt.start
+#check @BSt.rg
+#check @BSt.same
+#check @BSt.emit
+#check @BSt.emir
 #print axioms rg_batch
+#print axioms BSt.rg
+#print axioms BSt.emit
+#print axioms BSt.emir
 
 end Raw
 end SkaModel
