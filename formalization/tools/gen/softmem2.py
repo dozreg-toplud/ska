@@ -272,7 +272,7 @@ def FinAt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (k
     r.info k = ⟨nm, cape, DATA, fuel⟩ ∧
     runLCS (envDoneS r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0)
       = some (nex, g1) ∧
-    shapeCol fuel nex.laz cape = some ord ∧ needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+    shapeColT nex.laz cape = some ord ∧ needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
     pes = pesOf (st.ml k) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape
 
 /-- **The entry the final pass writes at a member** (track I7): the noun of the straight of
