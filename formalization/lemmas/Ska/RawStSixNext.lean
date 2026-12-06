@@ -249,6 +249,118 @@ theorem post_sixNextLC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → Lis
         ⟨oJ_goal pre, oLz_goal pre (labs_sub fun hq' => (hs hq').1)⟩
       exact post_copyAll bys P1 (fun b hb => (oLz_goal pre (labs_sub fun hq' => (hs hq').2 b hb)).le F1.bo) e
 
+/-- A run hypothesis at a state with the same `Gen` (a `getCond` between). -/
+theorem runPost_congr {goal : CGoalL S} {a b c : Comp.Gen Map} {nex : NextL S} (hab : a = b)
+    (H : RG a → RunPre goal a → RunPost goal a c nex) : RG b → RunPre goal b → RunPost goal b c nex := by
+  subst hab; exact H
+
+/-- **`%6` for `%next`, the forking arm over `CMS`** (`sixNextForkCS`). -/
+theorem post_sixForkCS {cod : Bell → Option Bool} {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} {p : Nomm}
+    {laz : Lazy S} {th : Jmp} {region : List Nat} (hp : RunOK (fun s : GenSf Map => s.g) rp)
+    (hq : RunOK (fun s : GenSf Map => s.g) rq) (hr : RunOK (fun s : GenSf Map => s.g) rr)
+    {s s' : GenSf Map} {nex : NextL S} (h : RG s.g) (pre : RunPre (CGoalL.next laz th) s.g)
+    (e : sixNextForkCS cod rp rq rr p laz th region s = some (nex, s')) : OPost (CGoalL.next laz th) s.g s'.g nex := by
+  unfold sixNextForkCS at e
+  obtain ⟨rc, sa, e0, e⟩ := sbind_some e
+  obtain ⟨⟨p0, p1⟩, s3, e1, e⟩ := sbind_some e
+  obtain ⟨rid, s4, e4, e⟩ := sbind_some e
+  obtain ⟨c1, s4', ec1, e⟩ := sbind_some e
+  obtain ⟨nex1, s5, e5, e⟩ := sbind_some e
+  obtain ⟨c2, s5', ec2, e⟩ := sbind_some e
+  obtain ⟨nex0, s6, e6, e⟩ := sbind_some e
+  obtain ⟨⟨lz0, yes, nuh⟩, s7, e7, e⟩ := sbind_some e
+  obtain ⟨lz1, s8, e8, e⟩ := sbind_some e
+  obtain ⟨o, s9, e9, e⟩ := sbind_some e
+  obtain ⟨lz2, s10, e10, e⟩ := sbind_some e
+  obtain ⟨nexC, s11, e11, e⟩ := sbind_some e
+  obtain ⟨hpf, hg8⟩ := liftO_eq (liftS_run e8).1
+  have l9 := (liftS_run e9).1
+  rw [hg8] at l9
+  have P := rg_sixFork h pre (liftS_run e0).1 (liftS_run e1).1 (liftS_run e4).1
+    (runPost_congr (getCond_eq (liftS_run ec1).1) fun R P => hr _ _ _ _ _ e5 R P)
+    (runPost_congr (getCond_eq (liftS_run ec2).1) fun R P => hq _ _ _ _ _ e6 R P) (liftS_run e7).1
+  obtain ⟨O7, Jy, Jn, Lx⟩ := P.o
+  exact o_sixForkTail h O7 Jy Jn (Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')) l9
+    ((qs_lazyShutS _ _).q _ _ _ e10) (lazyShutS_lab e10) (fun R P => hp _ _ _ _ _ e11 R P) (liftS_run e).1
+
+/-- **`%6` for `%next`, the simple arm over `CMS`** (`sixNextSimpleCS`). -/
+theorem post_sixSimpleCS {cod : Bell → Option Bool} {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} {p : Nomm}
+    {laz : Lazy S} {th : Jmp} {region : List Nat} (hp : RunOK (fun s : GenSf Map => s.g) rp)
+    (hq : RunOK (fun s : GenSf Map => s.g) rq) (hr : RunOK (fun s : GenSf Map => s.g) rr)
+    {s s' : GenSf Map} {nex : NextL S} (h : RG s.g) (pre : RunPre (CGoalL.next laz th) s.g)
+    (e : sixNextSimpleCS cod rp rq rr p laz th region s = some (nex, s')) : OPost (CGoalL.next laz th) s.g s'.g nex := by
+  unfold sixNextSimpleCS at e
+  obtain ⟨o0, s1, e1, e⟩ := sbind_some e
+  obtain ⟨o1, s2, e2, e⟩ := sbind_some e
+  obtain ⟨⟨s0', s1'⟩, s3, e3, e⟩ := sbind_some e
+  obtain ⟨rid, s4, e4, e⟩ := sbind_some e
+  obtain ⟨c1, s4', ec1, e⟩ := sbind_some e
+  obtain ⟨nex1, s5, e5, e⟩ := sbind_some e
+  obtain ⟨c2, s5', ec2, e⟩ := sbind_some e
+  obtain ⟨nex0, s6, e6, e⟩ := sbind_some e
+  obtain ⟨⟨lz0, yes, nuh⟩, s7, e7, e⟩ := sbind_some e
+  obtain ⟨lz1, s8, e8, e⟩ := sbind_some e
+  obtain ⟨nexC, s9, e11, e⟩ := sbind_some e
+  obtain ⟨hpf, hg8⟩ := liftO_eq (liftS_run e8).1
+  have P := rg_sixSimple h pre (liftS_run e1).1 (liftS_run e2).1 (liftS_run e3).1 (liftS_run e4).1
+    (runPost_congr (getCond_eq (liftS_run ec1).1) fun R P => hr _ _ _ _ _ e5 R P)
+    (runPost_congr (getCond_eq (liftS_run ec2).1) fun R P => hq _ _ _ _ _ e6 R P) (liftS_run e7).1
+  obtain ⟨O7, Jy, Jn, Lx⟩ := P.o
+  have L1 := Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')
+  obtain ⟨PC, F8⟩ := O7.sub h (runPost_congr hg8 fun R P => hp _ _ _ _ _ e11 R P) ⟨Jy, Jn⟩
+  unfold withSoft at e
+  dsimp only at e
+  split at e
+  · exact post_copyL PC.st PC.j PC.lz (L1.le F8.bo) (liftS_run e).1
+  · obtain ⟨o, s10, e9, e⟩ := sbind_some e
+    obtain ⟨lz2, s11, e10, e⟩ := sbind_some e
+    exact o_hopShutCopy PC.st PC.j PC.lz (L1.le F8.bo) (liftS_run e9).1 ((qs_lazyShutS _ _).q _ _ _ e10)
+      (lazyShutS_lab e10) (liftS_run e).1
+
+theorem kerfS_out {nex : NextL S} {s s' : GenSf Map} {x : Nat × Nat} (e : (kerfS nex : CMS Map (Nat × Nat)) s = some (x, s')) :
+    x.1 = s.g.bo := by
+  unfold kerfS at e
+  obtain ⟨o, s1, e1, e⟩ := sbind_some e
+  obtain ⟨r, s2, e2, e⟩ := sbind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  exact (emit_lab (liftS_run e1).1).1
+
+/-- **`%6` for `%next` over `CMS`, the fuel loop** (`sixNextLCS`). -/
+theorem post_sixNextLCS {cod : Bell → Option Bool} {snd : Nomm → NeedOrd → Bool}
+    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} {p q r : Nomm}
+    (hp : RunOK (fun s : GenSf Map => s.g) rp) (hq : RunOK (fun s : GenSf Map => s.g) rq)
+    (hr : RunOK (fun s : GenSf Map => s.g) rr) :
+    ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) {s s' : GenSf Map} {nex : NextL S}, RG s.g →
+      RunPre (CGoalL.next laz th) s.g → sixNextLCS cod snd rp rq rr p q r fuel laz th region s = some (nex, s') →
+      OPost (CGoalL.next laz th) s.g s'.g nex
+  | 0, laz, th, region, s, s', nex, h, pre, e => by simp [sixNextLCS] at e
+  | fuel + 1, laz, th, region, s, s', nex, h, pre, e => by
+    rw [sixNextLCS] at e
+    rcases hl : leap laz q r with _ | _ | ⟨rest, bys⟩
+    · rw [hl] at e; cases e
+    · rw [hl] at e
+      dsimp only at e
+      split at e
+      · unfold withSoft at e
+        dsimp only at e
+        split at e
+        · obtain ⟨⟨out, pro⟩, s1, e1, e⟩ := sbind_some e
+          have ho := kerfS_out e1
+          obtain ⟨O1, ⟨F1, -⟩, J1⟩ := (OSt.start (goal := CGoalL.next laz th) h).trip (π := fun s : GenSf Map => s.g)
+            (hr_kerfS (T := OT s.g (CGoalL.next laz th)) (A := GEnt (CGoalL.next laz th)) ⟨laz, th⟩)
+            ⟨pre.fit.1, Or.inl (Or.inl rfl)⟩ e1
+          exact (O1.sub h (fun R P => (post_sixNextLCS hp hq hr fuel _ _ region R P e).post)
+            ⟨oJ_new J1 (Nat.le_of_eq ho.symm), oLz_ofSure _⟩).1
+        · exact post_sixForkCS hp hq hr h pre e
+      · exact post_sixSimpleCS hp hq hr h pre e
+    · rw [hl] at e
+      obtain ⟨n1, s1, e1, e⟩ := sbind_some e
+      have hs : ∀ {Q : Nat → Prop}, (∀ e ∈ entries laz, Q e.1) → (∀ e ∈ entries rest, Q e.1) ∧ ∀ b ∈ bys, ∀ e ∈ entries b, Q e.1 :=
+        fun hq' => leap_lab hl hq'
+      obtain ⟨P1, F1⟩ := (OSt.start h).sub h (fun R P => (post_sixNextLCS hp hq hr fuel rest th region R P e1).post)
+        ⟨oJ_goal pre, oLz_goal pre (labs_sub fun hq' => (hs hq').1)⟩
+      exact post_copyAll bys P1 (fun b hb => (oLz_goal pre (labs_sub fun hq' => (hs hq').2 b hb)).le F1.bo) (liftS_run e).1
+
 #check @liftS_run
 #check @OSt.emit
 #check @o_hopShutCopy
@@ -258,6 +370,9 @@ theorem post_sixNextLC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → Lis
 #check @post_sixForkC
 #check @post_sixSimpleC
 #check @post_sixNextLC
+#check @post_sixForkCS
+#check @post_sixSimpleCS
+#check @post_sixNextLCS
 
 end Raw
 end SkaModel
