@@ -19,7 +19,7 @@ generator that gives it, executed at every sub-run of `runLCS2` on the registere
   parameters, a block put at a reserved label has none, and every jump of `g'` into an old label
   is a jump the same block had in `g`, or goes to a label of `T` (the goal's targets and the old
   targets of the goal's lazy entries, which `+fork` re-points).  `JFit` is kept by every frame.
-* **`GTrip π T P m Q`**: the triple over any `StateT σ Option` whose state projects to a `Gen` by
+* **`GTrip π T A P m Q`**: the triple over any `StateT σ Option` whose state projects to a `Gen` by
   `π` (`CM`: `id`, `CMS`: `(·.g)`): from `RG` and `P`, a run of `m` keeps `RG`, has the frame
   `Fr T`, and meets `Q`.  `GTrip.bind'`, `pure'`, `fail`, `ite'`, `conseq`, `lift` (`liftS`), `quiet` (every
   `QM` step of `RawInvCQ.lean`), `emit'`.
@@ -39,7 +39,7 @@ namespace Raw
 
 open Nock Opt Comp Lazy
 
-variable {Map : Type → Type} [HoonMap Map]
+variable {Map : Type → Type} [HoonMap Map] {A : Nat → Prop}
 
 /-! ## The state invariant, the jumps, the frame -/
 
@@ -124,7 +124,58 @@ theorem JFit.fr {T : Nat → Prop} {g g' : Comp.Gen Map} {j : Jmp} (h : JFit g j
       rw [hn] at hb''; cases hb''
     | none => exact h4 e
 
+/-! ## Kept blocks -/
+
+/-- **The block at `x` keeps its parameters and end; no block stays no block.** -/
+def SameAt (x : Nat) (bl bl' : Map Blob) : Prop :=
+  (∀ b, HoonMap.get bl x = some b → ∃ b', HoonMap.get bl' x = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin) ∧
+  (HoonMap.get bl x = Option.none → HoonMap.get bl' x = Option.none)
+
+theorem SameAt.refl (x : Nat) (bl : Map Blob) : SameAt x bl bl := ⟨fun b h => ⟨b, h, rfl, rfl⟩, id⟩
+
+theorem SameAt.trans {x : Nat} {a b c : Map Blob} (h1 : SameAt x a b) (h2 : SameAt x b c) : SameAt x a c :=
+  ⟨fun z hz => by
+    obtain ⟨z1, h1', p1, f1⟩ := h1.1 z hz
+    obtain ⟨z2, h2', p2, f2⟩ := h2.1 z1 h1'
+    exact ⟨z2, h2', p2.trans p1, f2.trans f1⟩, fun h => h2.2 (h1.2 h)⟩
+
+theorem SameAt.of_eq {x : Nat} {bl bl' : Map Blob} (h : HoonMap.get bl' x = HoonMap.get bl x) : SameAt x bl bl' :=
+  ⟨fun b hb => ⟨b, by rw [h, hb], rfl, rfl⟩, fun hn => by rw [h, hn]⟩
+
+theorem SameAt.put {x p : Nat} {bl : Map Blob} {b : Blob} (hx : x ≠ p) : SameAt x bl (HoonMap.put bl p b) :=
+  SameAt.of_eq (by rw [HoonMap.get_put, if_neg hx])
+
+/-- **The blocks below `bo` off `A` keep their parameters and ends.** -/
+def Keep (A : Nat → Prop) (g g' : Comp.Gen Map) : Prop := ∀ x, x < g.bo → ¬ A x → SameAt x g.blocks g'.blocks
+
+theorem Keep.trans {A : Nat → Prop} {g0 g1 g2 : Comp.Gen Map} (h1 : Keep A g0 g1) (h2 : Keep A g1 g2)
+    (hb : g0.bo ≤ g1.bo) : Keep A g0 g2 :=
+  fun x hx ha => (h1 x hx ha).trans (h2 x (Nat.lt_of_lt_of_le hx hb) ha)
+
+theorem Keep.mono {A A' : Nat → Prop} {g g' : Comp.Gen Map} (h : Keep A g g') (hA : ∀ x, A x → A' x) : Keep A' g g' :=
+  fun x hx ha => h x hx fun a => ha (hA x a)
+
+theorem Keep.refl (A : Nat → Prop) (g : Comp.Gen Map) : Keep A g g := fun x _ _ => SameAt.refl x _
+
+/-- Blocks unchanged everywhere: every `Keep`. -/
+theorem Keep.ofSame {A : Nat → Prop} {g g' : Comp.Gen Map} (h : ∀ y, y < g.bo → SameAt y g.blocks g'.blocks) :
+    Keep A g g' := fun x hx _ => h x hx
+
 /-! ## Quiet steps and `+emit` -/
+
+/-- A quiet step keeps every label. -/
+theorem quiet_sameAt {g g' : Comp.Gen Map} (h : RG g) (q : Quiet g g') : ∀ y, SameAt y g.blocks g'.blocks := fun y =>
+  ⟨fun b hb => by
+    by_cases hy : y < g.bo
+    · exact q.1.keep y b hy hb
+    · exact absurd (h.lab y b hb) hy,
+   fun hn => by
+    cases e' : HoonMap.get g'.blocks y with
+    | none => rfl
+    | some b' =>
+      rcases q.1.new y b' e' with ⟨b, hb, -⟩ | ⟨l, u, -⟩
+      · rw [hn] at hb; cases hb
+      · rw [q.2] at u; omega⟩
 
 /-- A step whose blocks are old blocks with their parameters and ends, `bo` up, keeps `RG`. -/
 theorem rg_of_fins {g g' : Comp.Gen Map} (h : RG g) (hd : g'.drop = g.drop) (hbo : g.bo ≤ g'.bo)
@@ -209,42 +260,46 @@ theorem jfit_emitted {g : Comp.Gen Map} {b : Blob} (h : RG g) (hp : b.par = []) 
 /-- **The triple**: from `RG` and `P`, a run of `m` keeps `RG`, has the frame `Fr T` and meets
 `Q`; over any state `σ` that projects to a `Gen` by `π`: `Trip` (`RawInvCAT.lean`) at `RG` and
 `Fr T`. -/
-abbrev GTrip {σ α : Type} (π : σ → Comp.Gen Map) (T : Nat → Prop) (P : σ → Prop) (m : StateT σ Option α)
+abbrev GTrip {σ α : Type} (π : σ → Comp.Gen Map) (T A : Nat → Prop) (P : σ → Prop) (m : StateT σ Option α)
     (Q : α → σ → Prop) : Prop :=
-  Trip π RG (Fr T) P m Q
+  Trip π RG (fun g g' => Fr T g g' ∧ Keep A g g') P m Q
 
 namespace GTrip
 
 variable {σ : Type} {π : σ → Comp.Gen Map} {T : Nat → Prop}
 
 theorem pure' {α : Type} {P : σ → Prop} {Q : α → σ → Prop} {a : α} (h : ∀ s, P s → Q a s) :
-    GTrip π T P (pure a : StateT σ Option α) Q := Trip.pure' (Fr.refl T) h
+    GTrip π T A P (pure a : StateT σ Option α) Q := Trip.pure' (fun g => ⟨Fr.refl T g, Keep.refl A g⟩) h
 
 theorem bind' {α β : Type} {P : σ → Prop} {R : α → σ → Prop} {Q : β → σ → Prop}
-    {m : StateT σ Option α} {f : α → StateT σ Option β} (hm : GTrip π T P m R) (hf : ∀ a, GTrip π T (R a) (f a) Q) :
-    GTrip π T P (m >>= f) Q := Trip.bind' (fun _ _ _ => Fr.trans) hm hf
+    {m : StateT σ Option α} {f : α → StateT σ Option β} (hm : GTrip π T A P m R) (hf : ∀ a, GTrip π T A (R a) (f a) Q) :
+    GTrip π T A P (m >>= f) Q :=
+  Trip.bind' (fun _ _ _ a b => ⟨a.1.trans b.1, a.2.trans b.2 a.1.bo⟩) hm hf
 
-theorem fail {α : Type} {P : σ → Prop} {Q : α → σ → Prop} : GTrip π T P (fun _ => Option.none : StateT σ Option α) Q :=
+theorem fail {α : Type} {P : σ → Prop} {Q : α → σ → Prop} : GTrip π T A P (fun _ => Option.none : StateT σ Option α) Q :=
   Trip.fail
 
 theorem ite' {α : Type} {P : σ → Prop} {Q : α → σ → Prop} (c : Prop) [Decidable c] {a b : StateT σ Option α}
-    (ha : GTrip π T P a Q) (hb : GTrip π T P b Q) : GTrip π T P (if c then a else b) Q := Trip.ite' c ha hb
+    (ha : GTrip π T A P a Q) (hb : GTrip π T A P b Q) : GTrip π T A P (if c then a else b) Q := Trip.ite' c ha hb
 
 theorem conseq {α : Type} {P P' : σ → Prop} {Q Q' : α → σ → Prop} {m : StateT σ Option α}
-    (h : GTrip π T P m Q) (hp : ∀ s, P' s → P s) (hq : ∀ x s, Q x s → Q' x s) : GTrip π T P' m Q' :=
+    (h : GTrip π T A P m Q) (hp : ∀ s, P' s → P s) (hq : ∀ x s, Q x s → Q' x s) : GTrip π T A P' m Q' :=
   Trip.conseq h hp hq
 
 theorem monoT {α : Type} {T' : Nat → Prop} {P : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
-    (h : GTrip π T P m Q) (hT : ∀ t, T t → T' t) : GTrip π T' P m Q := Trip.monoK h fun _ _ F => F.mono hT
+    (h : GTrip π T A P m Q) (hT : ∀ t, T t → T' t) : GTrip π T' A P m Q := Trip.monoK h fun _ _ F => ⟨F.1.mono hT, F.2⟩
+
+theorem monoA {α : Type} {A' : Nat → Prop} {P : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
+    (h : GTrip π T A P m Q) (hA : ∀ x, A x → A' x) : GTrip π T A' P m Q := Trip.monoK h fun _ _ F => ⟨F.1, F.2.mono hA⟩
 
 /-- A `P` that every frame keeps rides along. -/
 theorem frame {α : Type} {P F : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
-    (h : GTrip π T P m Q) (hF : ∀ s s', Fr T (π s) (π s') → F s → F s') :
-    GTrip π T (fun s => P s ∧ F s) m (fun x s => Q x s ∧ F s) := Trip.frame h hF
+    (h : GTrip π T A P m Q) (hF : ∀ s s', Fr T (π s) (π s') → F s → F s') :
+    GTrip π T A (fun s => P s ∧ F s) m (fun x s => Q x s ∧ F s) := Trip.frame h fun s s' K => hF s s' K.1
 
 /-- **The start state rides along**: `Q` may name it. -/
 theorem atStart {α : Type} {P : σ → Prop} {Q : σ → α → σ → Prop} {m : StateT σ Option α}
-    (h : ∀ s0, GTrip π T (fun s => P s ∧ s = s0) m (Q s0)) : GTrip π T P m (fun x s' => ∃ s0, Q s0 x s') :=
+    (h : ∀ s0, GTrip π T A (fun s => P s ∧ s = s0) m (Q s0)) : GTrip π T A P m (fun x s' => ∃ s0, Q s0 x s') :=
   Trip.atStart h
 
 end GTrip
@@ -257,21 +312,28 @@ variable {S : Type} [HoonSet S] [HoonMapKeys Map]
 
 /-- **A step of `CM` lifted to `CMS`** keeps its triple. -/
 theorem GTrip.lift {α : Type} {T : Nat → Prop} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
-    (h : GTrip id T P m Q) : GTrip (fun s : GenSf Map => s.g) T (fun s => P s.g) (Comp.liftS m) (fun x s => Q x s.g) :=
-  ⟨fun s x s' A p e => by
+    (h : GTrip id T A P m Q) : GTrip (fun s : GenSf Map => s.g) T A (fun s => P s.g) (Comp.liftS m) (fun x s => Q x s.g) :=
+  ⟨fun s x s' R p e => by
     unfold Comp.liftS at e
     obtain ⟨⟨a, g'⟩, e1, e2⟩ := Option.map_eq_some_iff.mp e
     simp only [Prod.mk.injEq] at e2
     obtain ⟨rfl, rfl⟩ := e2
-    exact h.run s.g a g' A p e1⟩
+    exact h.run s.g a g' R p e1⟩
 
-/-- **A `QM` step** (`RawInvCQ.lean`: makes no label) has every triple whose `P` every frame
-keeps. -/
-theorem GTrip.quiet {α : Type} {T : Nat → Prop} {P : Comp.Gen Map → Prop} {m : CM Map α} (hm : QM m)
-    (hP : ∀ g g', Fr T g g' → P g → P g') : GTrip id T P m (fun _ => P) :=
-  ⟨fun g x g' A p e => by
-    obtain ⟨A1, F1⟩ := rg_quiet (T := T) A (hm.q g x g' e)
-    exact ⟨A1, F1, hP g g' F1 p⟩⟩
+/-- **Every run of `m` is quiet on the projection `π`** (makes no label: `Quiet`).  `QM`
+(`RawInvCQ.lean`) is the case `π = id` over `CM` (`QuietOn.ofQM`); over `CMS` (`π = (·.g)`) the
+soft steps (`RawStSoft.lean`). -/
+structure QuietOn {σ α : Type} (π : σ → Comp.Gen Map) (m : StateT σ Option α) : Prop where
+  q : ∀ s x s', m s = some (x, s') → Quiet (π s) (π s')
+
+theorem QuietOn.ofQM {α : Type} {m : CM Map α} (hm : QM m) : QuietOn id m := ⟨hm.q⟩
+
+/-- **A quiet step** has every triple whose `P` every frame keeps. -/
+theorem GTrip.quiet {σ α : Type} {π : σ → Comp.Gen Map} {T : Nat → Prop} {P : σ → Prop} {m : StateT σ Option α}
+    (hm : QuietOn π m) (hP : ∀ s s', Fr T (π s) (π s') → P s → P s') : GTrip π T A P m (fun _ => P) :=
+  ⟨fun s x s' R p e => by
+    obtain ⟨A1, F1⟩ := rg_quiet (T := T) R (hm.q s x s' e)
+    exact ⟨A1, ⟨F1, Keep.ofSame fun y _ => quiet_sameAt R (hm.q s x s' e) y⟩, hP s s' F1 p⟩⟩
 
 /-- **`+emit`**: the label is the old `bo` (above every `B` that `P` puts below `bo`), and its
 `jmp0` is `JFit` for a block with no parameter. -/
@@ -279,13 +341,18 @@ theorem GTrip.emit' {T : Nat → Prop} {P : Comp.Gen Map → Prop} {b : Blob}
     (hb : ∀ g, RG g → P g → ∀ j ∈ finJumps b.fin, JFit g j ∧ T j.there)
     (h2 : ∀ g, RG g → P g → Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = [])
     (hP : ∀ g g', Fr T g g' → P g → P g') :
-    GTrip id T P (emit b : CM Map Nat) (fun o g => P g ∧ HoonMap.get g.blocks o = some b ∧
+    GTrip id T A P (emit b : CM Map Nat) (fun o g => P g ∧ HoonMap.get g.blocks o = some b ∧
       (b.par = [] → JFit g (jmp0 o)) ∧ ∀ B, (∀ g, P g → B ≤ g.bo) → B ≤ o) :=
-  ⟨fun g x g' A p e => by
+  ⟨fun g x g' R p e => by
     rw [emit_apply] at e
     cases e
-    obtain ⟨A1, F1⟩ := rg_emit (T := T) A (fun j hj => (hb g A p j hj).1) (fun j hj => (hb g A p j hj).2) (h2 g A p)
-    exact ⟨A1, F1, hP g _ F1 p, emitted_get g b A.drop, fun hp => jfit_emitted A hp, fun B hB => hB g p⟩⟩
+    obtain ⟨A1, F1⟩ := rg_emit (T := T) R (fun j hj => (hb g R p j hj).1) (fun j hj => (hb g R p j hj).2) (h2 g R p)
+    exact ⟨A1, ⟨F1, Keep.ofSame fun y hy => SameAt.of_eq (by
+        show HoonMap.get (g.emitted b).blocks y = HoonMap.get g.blocks y
+        have hd : g.drop = false := R.drop
+        have hy' : y < g.bo := hy
+        simp [Gen.emitted, hd, HoonMap.get_put, Nat.ne_of_lt hy'])⟩,
+      hP g _ F1 p, emitted_get g b R.drop, fun hp => jfit_emitted R hp, fun B hB => hB g p⟩⟩
 
 /-- The frame of a step that only adds jumps into labels from its own start on is the frame
 without them. -/
@@ -296,11 +363,11 @@ theorem Fr.cut {T : Nat → Prop} {g g' : Comp.Gen Map} (h : Fr (fun t => T t �
 /-- **A composite step may jump into the labels it makes**: prove it with `T` widened by the
 labels from a bound `B` at most the start's `bo`. -/
 theorem GTrip.local {σ α : Type} {π : σ → Comp.Gen Map} {T : Nat → Prop} {P : σ → Prop} {Q : α → σ → Prop}
-    {m : StateT σ Option α} (h : ∀ B : Nat, GTrip π (fun t => T t ∨ B ≤ t) (fun s => P s ∧ B ≤ (π s).bo) m Q) :
-    GTrip π T P m Q :=
-  ⟨fun s x s' A p e => by
-    obtain ⟨A1, F1, q1⟩ := (h (π s).bo).run s x s' A ⟨p, Nat.le_refl _⟩ e
-    exact ⟨A1, F1.cut, q1⟩⟩
+    {m : StateT σ Option α} (h : ∀ B : Nat, GTrip π (fun t => T t ∨ B ≤ t) A (fun s => P s ∧ B ≤ (π s).bo) m Q) :
+    GTrip π T A P m Q :=
+  ⟨fun s x s' R p e => by
+    obtain ⟨A1, F1, q1⟩ := (h (π s).bo).run s x s' R ⟨p, Nat.le_refl _⟩ e
+    exact ⟨A1, ⟨F1.1.cut, F1.2⟩, q1⟩⟩
 
 /-- A jump to an existing block with its arity is `JFit`. -/
 theorem jfit_of_get {g : Comp.Gen Map} (h : RG g) {k : Nat} {b : Blob} {args : List (Option Nat)}
@@ -332,19 +399,19 @@ theorem jfit_stab' {T : Nat → Prop} (j : Jmp) : ∀ g g' : Comp.Gen Map, Fr T 
 
 /-- **`+oo`**: a reserved label (no block, below the new `bo`). -/
 theorem hr_oo {T : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : ∀ g g', Fr T g g' → P g → P g') :
-    GTrip id T P (oo : CM Map Nat) (fun o g => P g ∧ 1 ≤ o ∧ o < g.bo ∧ HoonMap.get g.blocks o = Option.none) :=
-  ⟨fun g x g' A p e => by
+    GTrip id T A P (oo : CM Map Nat) (fun o g => P g ∧ 1 ≤ o ∧ o < g.bo ∧ HoonMap.get g.blocks o = Option.none) :=
+  ⟨fun g x g' R p e => by
     simp only [oo, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
     have F : Fr T g { g with bo := g.bo + 1 } :=
-      fr_of_fins A rfl (Nat.le_succ _) (fun k b hb => ⟨b, hb, rfl⟩) (fun k b hb => ⟨b, hb, rfl, rfl⟩)
-    exact ⟨rg_of_fins A rfl (Nat.le_succ _) (fun k b hb => ⟨b, hb, rfl, rfl⟩), F, hP g _ F p, A.rk.1,
-      Nat.lt_succ_self _, A.none (Nat.le_refl _)⟩⟩
+      fr_of_fins R rfl (Nat.le_succ _) (fun k b hb => ⟨b, hb, rfl⟩) (fun k b hb => ⟨b, hb, rfl, rfl⟩)
+    exact ⟨rg_of_fins R rfl (Nat.le_succ _) (fun k b hb => ⟨b, hb, rfl, rfl⟩), ⟨F, Keep.ofSame fun y _ => SameAt.refl _ _⟩,
+      hP g _ F p, R.rk.1, Nat.lt_succ_self _, R.none (Nat.le_refl _)⟩⟩
 
 /-- **`+emit` of a hop** with no parameter: the new label's `jmp0` is `JFit`. -/
 theorem hr_emitHop {T : Nat → Prop} {P : Comp.Gen Map → Prop} (B : List Pole) (th : Jmp)
     (hj : ∀ g, RG g → P g → JFit g th ∧ T th.there) (hP : ∀ g g', Fr T g g' → P g → P g') :
-    GTrip id T P (emit ⟨[], B, Termin.hop th⟩ : CM Map Nat) (fun o g => P g ∧ JFit g (jmp0 o) ∧
+    GTrip id T A P (emit ⟨[], B, Termin.hop th⟩ : CM Map Nat) (fun o g => P g ∧ JFit g (jmp0 o) ∧
       ∀ B', (∀ g, P g → B' ≤ g.bo) → B' ≤ o) :=
   GTrip.conseq (GTrip.emit' (fun g A h j hm => by
       simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hm; subst hm; exact hj g A h)
@@ -352,65 +419,65 @@ theorem hr_emitHop {T : Nat → Prop} {P : Comp.Gen Map → Prop} (B : List Pole
 
 /-- `hr_emitHop` at the precondition `PreJ`. -/
 theorem hr_hop {T : Nat → Prop} (B : List Pole) (th : Jmp) :
-    GTrip id T (PreJ T th) (emit ⟨[], B, Termin.hop th⟩ : CM Map Nat) (fun o g => JFit g (jmp0 o)) :=
+    GTrip id T A (PreJ T th) (emit ⟨[], B, Termin.hop th⟩ : CM Map Nat) (fun o g => JFit g (jmp0 o)) :=
   GTrip.conseq (hr_emitHop B th (fun g _ h => h) (preJ_stab th)) (fun _ h => h) (fun o g h => h.2.1)
 
 /-- **`+emit` of a block with no jump** and no parameter. -/
 theorem hr_emitEnd {T : Nat → Prop} {P : Comp.Gen Map → Prop} {b : Blob} (hp : b.par = []) (hf : finJumps b.fin = [])
     (hP : ∀ g g', Fr T g g' → P g → P g') :
-    GTrip id T P (emit b : CM Map Nat) (fun o g => P g ∧ JFit g (jmp0 o)) :=
+    GTrip id T A P (emit b : CM Map Nat) (fun o g => P g ∧ JFit g (jmp0 o)) :=
   GTrip.conseq (GTrip.emit' (fun g _ h j hj => by rw [hf] at hj; cases hj) (fun _ _ _ _ j hj => by rw [hf] at hj; cases hj) hP)
     (fun _ h => h) (fun o g h => ⟨h.1, h.2.2.1 hp⟩)
 
 variable {S : Type} [HoonSet S]
 
 theorem hr_splitL {T : Nat → Prop} (nex : NextL S) :
-    GTrip id T (PreJ T nex.th) (splitL nex : CM Map (Lazy S × Lazy S × Nat)) (fun x g => JFit g (jmp0 x.2.2)) := by
+    GTrip id T A (PreJ T nex.th) (splitL nex : CM Map (Lazy S × Lazy S × Nat)) (fun x g => JFit g (jmp0 x.2.2)) := by
   unfold splitL
-  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (qm_splitLoop _ _) (jfit_stab' _)) fun a => ?_
+  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_splitLoop _ _)) (jfit_stab' _)) fun a => ?_
   rcases a with ⟨h, t⟩
   exact GTrip.pure' fun g h => h
 
 theorem hr_intoL {T : Nat → Prop} (nex : NextL S) (axe : Nat) :
-    GTrip id T (PreJ T nex.th) (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) (fun x g => JFit g (jmp0 x.2.2)) := by
+    GTrip id T A (PreJ T nex.th) (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) (fun x g => JFit g (jmp0 x.2.2)) := by
   unfold intoL
-  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (qm_intoLoopL _ _ _) (jfit_stab' _)) fun a => ?_
+  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_intoLoopL _ _ _)) (jfit_stab' _)) fun a => ?_
   rcases a with ⟨d, r⟩
   exact GTrip.pure' fun g h => h
 
 theorem hr_copyL {T : Nat → Prop} (first : NextL S) (second : Lazy S) :
-    GTrip id T (PreJ T first.th) (copyL first second : CM Map (NextL S)) (fun x g => JFit g x.th) := by
+    GTrip id T A (PreJ T first.th) (copyL first second : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold copyL
   exact GTrip.bind' (hr_hop _ _) fun o =>
-    GTrip.bind' (GTrip.quiet (qm_copyLazyL _ _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+    GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_copyLazyL _ _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 /-- `+past`: the jump out is the goal's or a fresh hop to it. -/
 theorem hr_pastL {T : Nat → Prop} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
-    GTrip id T (PreJ T nex.th) (pastL cod nex nom region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
+    GTrip id T A (PreJ T nex.th) (pastL cod nex nom region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold pastL
   refine GTrip.ite' _ (GTrip.pure' fun g h => h.1) ?_
   split
   · exact GTrip.fail
   · exact GTrip.pure' fun g h => h.1
   · exact GTrip.bind' (hr_hop _ _) fun o =>
-      GTrip.bind' (GTrip.quiet (QM.setTag' _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+      GTrip.bind' (GTrip.quiet (QuietOn.ofQM (QM.setTag' _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 theorem hr_pastIfL {T : Nat → Prop} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
-    GTrip id T (PreJ T nex.th) (pastIfL snd nex nom region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
+    GTrip id T A (PreJ T nex.th) (pastIfL snd nex nom region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold pastIfL
   refine GTrip.ite' _ (GTrip.pure' fun g h => h.1) ?_
   exact GTrip.bind' (hr_hop _ _) fun o =>
-    GTrip.bind' (GTrip.quiet (QM.setTag' _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+    GTrip.bind' (GTrip.quiet (QuietOn.ofQM (QM.setTag' _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 theorem hr_lazyBound {T : Nat → Prop} (nex : NextL S) (region : List Nat) :
-    GTrip id T (PreJ T nex.th) (lazyBound nex region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
+    GTrip id T A (PreJ T nex.th) (lazyBound nex region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold lazyBound
   exact GTrip.bind' (hr_hop _ _) fun o =>
-    GTrip.bind' (GTrip.quiet (QM.setTag' _ _) (jfit_stab' _)) fun _ =>
+    GTrip.bind' (GTrip.quiet (QuietOn.ofQM (QM.setTag' _ _)) (jfit_stab' _)) fun _ =>
       GTrip.ite' _ (GTrip.pure' fun g h => h) GTrip.fail
 
 theorem hr_bombL {T : Nat → Prop} {P : Comp.Gen Map → Prop} (miss : Option Nat) :
-    GTrip id T P (bombL miss : CM Map (NextL S)) (fun x g => JFit g x.th) := by
+    GTrip id T A P (bombL miss : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold bombL
   exact GTrip.conseq (GTrip.bind' (hr_emitEnd (P := fun _ => True) rfl rfl (fun _ _ _ _ => trivial)) fun o =>
     GTrip.pure' fun g h => h.2) (fun _ _ => trivial) (fun _ _ h => h)
@@ -430,15 +497,15 @@ theorem goalFit_stab {T : Nat → Prop} (goal : CGoalL S) : ∀ g g' : Comp.Gen 
   | done => trivial
 
 theorem hr_simpleNextL {T : Nat → Prop} (goal : CGoalL S) :
-    GTrip id T (GoalFit T goal) (simpleNextL goal : CM Map (NextL S)) (fun x g => JFit g x.th) := by
+    GTrip id T A (GoalFit T goal) (simpleNextL goal : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold simpleNextL
   cases goal with
   | next laz th => exact GTrip.pure' fun g h => h.1
   | done =>
-    exact GTrip.bind' (GTrip.quiet QM.re' (goalFit_stab CGoalL.done)) fun r =>
+    exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') (goalFit_stab CGoalL.done)) fun r =>
       GTrip.bind' (hr_emitEnd rfl rfl (goalFit_stab CGoalL.done)) fun o => GTrip.pure' fun g h => h.2
   | pick z o =>
-    refine GTrip.bind' (GTrip.quiet QM.re' (goalFit_stab (CGoalL.pick z o))) fun r =>
+    refine GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') (goalFit_stab (CGoalL.pick z o))) fun r =>
       GTrip.bind' (GTrip.conseq (GTrip.emit' (P := GoalFit T (CGoalL.pick z o)) (fun g _ h j hj => ?_) (fun g _ h _ j hj => ?_)
         (goalFit_stab (CGoalL.pick z o))) (fun _ h => h) (fun o' g h => h.2.2.1 rfl)) fun o' => GTrip.pure' fun g h => h
     · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -451,37 +518,37 @@ theorem hr_simpleNextL {T : Nat → Prop} (goal : CGoalL S) :
       · exact h.2.2.2
 
 theorem hr_doneBlocks {T : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : ∀ g g', Fr T g g' → P g → P g') :
-    GTrip id T P (doneBlocks : CM Map (Nat × Nat)) (fun x g => P g ∧ JFit g (jmp0 x.1) ∧ JFit g (jmp0 x.2)) := by
+    GTrip id T A P (doneBlocks : CM Map (Nat × Nat)) (fun x g => P g ∧ JFit g (jmp0 x.1) ∧ JFit g (jmp0 x.2)) := by
   unfold doneBlocks
-  exact GTrip.bind' (GTrip.quiet QM.re' hP) fun r0 => GTrip.bind' (GTrip.quiet QM.re' hP) fun r1 =>
+  exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') hP) fun r0 => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') hP) fun r1 =>
     GTrip.bind' (hr_emitEnd rfl rfl hP) fun o0 =>
       GTrip.bind' (hr_emitEnd rfl rfl (fun g g' F h => ⟨hP g g' F h.1, h.2.fr F⟩)) fun o1 =>
         GTrip.pure' fun g h => ⟨h.1.1, h.1.2, h.2⟩
 
 theorem hr_kerf {T : Nat → Prop} (nex : NextL S) :
-    GTrip id T (PreJ T nex.th) (kerf nex : CM Map (Nat × Nat)) (fun x g => JFit g (jmp0 x.1)) := by
+    GTrip id T A (PreJ T nex.th) (kerf nex : CM Map (Nat × Nat)) (fun x g => JFit g (jmp0 x.1)) := by
   unfold kerf
-  exact GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (qm_kern _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+  exact GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_kern _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 theorem hr_lazyShut {T : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : ∀ g g', Fr T g g' → P g → P g') (o : Nat) (laz : Lazy S) :
-    GTrip id T P (lazyShut o laz : CM Map (Lazy S)) (fun _ => P) := GTrip.quiet (qm_lazyShut _ _) hP
+    GTrip id T A P (lazyShut o laz : CM Map (Lazy S)) (fun _ => P) := GTrip.quiet (QuietOn.ofQM (qm_lazyShut _ _)) hP
 
 theorem hr_medeL {T : Nat → Prop} (th : Jmp) (som : Noun) (laz : Lazy S) :
-    GTrip id T (PreJ T th) (medeL th som laz : CM Map Nat) (fun o g => JFit g (jmp0 o)) := by
+    GTrip id T A (PreJ T th) (medeL th som laz : CM Map Nat) (fun o g => JFit g (jmp0 o)) := by
   unfold medeL
-  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet QM.get' (jfit_stab' _)) fun g => ?_
+  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.get') (jfit_stab' _)) fun g => ?_
   refine GTrip.ite' _ (GTrip.pure' fun g h => h) ?_
-  exact GTrip.bind' (GTrip.quiet (qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook _) fun _ => qm_medeLoop _ _ _) _ _)
+  exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook _) fun _ => qm_medeLoop _ _ _) _ _))
     (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 /-- **`+forl`**: the join with one parameter, the two branches passing it one argument. -/
 theorem hr_forl {T : Nat → Prop} (r o : Nat) :
-    GTrip id T (PreJ T (jmp0 o)) (forl r o : CM Map (Nat × Nat)) (fun x g => JFit g (jmp0 x.1) ∧ JFit g (jmp0 x.2)) := by
+    GTrip id T A (PreJ T (jmp0 o)) (forl r o : CM Map (Nat × Nat)) (fun x g => JFit g (jmp0 x.1) ∧ JFit g (jmp0 x.2)) := by
   refine GTrip.local fun B => ?_
   have st0 : ∀ g g' : Comp.Gen Map, Fr (fun t => T t ∨ B ≤ t) g g' → (PreJ T (jmp0 o) g ∧ B ≤ g.bo) →
       (PreJ T (jmp0 o) g' ∧ B ≤ g'.bo) := fun g g' F h => ⟨⟨h.1.1.fr F, h.1.2⟩, Nat.le_trans h.2 F.bo⟩
   unfold forl
-  refine GTrip.bind' (GTrip.quiet QM.re' st0) fun r0 => GTrip.bind' (GTrip.quiet QM.re' st0) fun r1 => ?_
+  refine GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st0) fun r0 => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st0) fun r1 => ?_
   refine GTrip.bind' (GTrip.emit' (b := ⟨[r], [], Termin.hop (jmp0 o)⟩) (fun g _ h j hj => ?_)
     (fun _ _ _ h => by simp [Compiler.twoWay] at h) st0) fun barg => ?_
   · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj
