@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE FUEL `cf` IS GONE: `full17_linked`, `LinkedLeft`, `tabOf`, `infoT` and every table
+  definition take no fuel; the collapses run to their fixed point, as the Hoon (track W3,
+  2026-12-06, `reports-2026-12-06/track-W3.md`; commits `e0694335`, `c3105215`, `0dd4d3b0`,
+  `e4c08636`, `4a23dc7a`; the user's decision of 2026-12-06).  New `Ska/ShapeColTot.lean`:
+  `colFuel` (`fixFuel` of the first tree, `0` where `+inter1-to-inter2` crashes), `shapeColT laz
+  less := shapeCol (colFuel (i12 less (l2i laz))) laz less`, `lazeCollapseT` (the same with
+  `lazeToI1`): the fuelled models AT a computed fuel, so every pill link at any fuel (`sc_gate`,
+  `lco_call`) takes them unchanged.  `Compiler/CompShapeColTot.lean`: `fixLoop_det`,
+  `inter2Collapse_det`, `shapeCol_det` (one answer at every fuel where the loop answers, no
+  premise), `shapeColT_of` (an answer at some fuel is the one at `colFuel`, given `I1.AllN`),
+  `shapeColT_some`, `lazeCollapseT_some` (they answer, given `I1.AllN` and `i12 .. isSome`).
+  `CollapseAgree`: `l2i_rel` makes the two `i12` trees equal, `collapseAgree_frag` needs nothing
+  new.  The table model reads the total forms (`memDoneMS2`, `ordT`, `collapseOf`, `collapseOfA`,
+  16 records); `OneAnsT`, `OneCalleeS` lose their `∃ fuel`, `OneFData` its `∀ fuel`, `MemFinS2`
+  its `fuel`; `DoneRunTotal` restated equivalently.  `MemInfo.fuel` is read by no model (`infoT`
+  puts `0`; the field is left, 24 files build it).  `#print` of `full17_linked`, `LinkedLeft`: the
+  same text modulo `cf`; `full17_top` unchanged; axioms propext / Classical.choice / Quot.sound.
+  Guards built: `TabModelCheck`, `SccLoopSoftShapeCheck`, `TopAllocCheck`.  LEFT: the collapse
+  part of `must`, `run`, `ans` is now two model facts, normality of the sures (`I1.AllN`; `NormRun`
+  is proved for `runLC` on the `%6` class only) and the crash point of `+inter1-to-inter2`
+  (`axeInLessCape` at axis 0).
 - `StInv` OF EVERY STRAIGHT `+to-straight` RETURNS, FROM `RawSt` OF THE RAW BLOCKS (track O5,
   2026-12-06, `reports-2026-12-06/track-O5.md`; commits `168d4ad7`, `3f90052a`).  New
   `Ska/StInvStraight.lean` (namespace `Raw`): `RawSt bl := (∃ ρ, DownRk ρ bl) ∧ ArityOK bl ∧
