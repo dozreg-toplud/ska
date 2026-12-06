@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SOFT RUN KEEPS EVERY SURE NEED NORMAL AT EVERY NOMM; THE COLLAPSE PART OF `run` IS A
+  THEOREM (track W4, 2026-12-06, `reports-2026-12-06/track-W4.md`; commits `10770c3b`,
+  `b928ddeb`, `0596006d`, `23e5dbf9`, `7fafb994`).  EXECUTED (`checks/Ska/SureNormCheck.lean`, 20
+  s): at the 501 `%done` `runLCS2` runs of the registered corpus and the 109 sweep `laze`s of
+  `runShape`, every sure need normal, no look at axis `0`, `i12` and `sureOfS` answer: nothing
+  fails.  Generalized in place: `ClnFor run n`, `NormRun run s0 nm` take the run (the old ones
+  their instances at `runLC env`, `gen0`).  New `Compiler/CompRunAllNormSoft.lean`:
+  `cln_allS2`, `normRun_s2`, `l2i_allN_s2` (`runLCS2` keeps every sure need clean, every nomm,
+  every `env`, `snd`, state: NO class premise); `i12_some_ginv`, `sureOf_some_ginv`,
+  `shapeColT_some_s2` (the crash point of `+inter1-to-inter2` from `GInv` of the result: no sure
+  need of a lazy need the run builds looks at axis `0`; `%0 0` bombs, no `%10` has axis `0`,
+  `NoAx0`).  `MemFinS2` restated WEAKER in place (no longer asks that `shapeColT`, `sureOf`
+  answer; `memFinS2_full` derives them), so `LoopLeft.run` (`DoneRunTotal`, text unchanged) is
+  weaker; `memDoneCallS2_of_link` takes `GInv` of the result, supplied by
+  `memDoneCallS2_of_softChain` (`comp_run_softChain2`).  `full17_linked`, `LinkedLeft`: same text;
+  axioms propext / Classical.choice / Quot.sound.  LEFT: `ans` (`OneAnsT`) needs `GInv` of the
+  one-bell run at `OneStat` (a link-side model fact; `oneRunS_of_soft` gives the run link only);
+  `must` needs normality and no look at `0` for the `laze` of `runShape` (no `WalkP` for `Laze`
+  yet); `MemInfo.fuel` still a field.  `cln_allS2` and `cln_all6` (plain, `SixOk`) are two
+  inductions sharing every arm lemma (the plain run is the soft one only at `sof` and rings off,
+  `runLCS_sim`).
 - THE RUN INVARIANT OF `RawSt` EXECUTED AT EVERY SUB-RUN OF `runLCS2`; ITS FIRST EMITTER LEMMAS
   (track O6, 2026-12-06, `reports-2026-12-06/track-O6.md`; commit `ecfd4e98`).  EXECUTED
   (`checks/Ska/RawStRunCheck.lean`, 332 s): `runW`, a copy of `runLCS2` with every sub-run
