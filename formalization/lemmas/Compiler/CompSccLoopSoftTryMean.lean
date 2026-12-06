@@ -179,17 +179,17 @@ theorem tm_k14 (pla : Blob) (S : Noun) :
   conv => { lhs; arg 2; unfold tpYYY14 }
   generalize tpYYYY0 = Y
   cases par with
-  | cons p ps => simp [nock_exec, tpYYYT, tpYYYN0, Blob.toNoun, listNoun]
+  | cons p ps => simp [nock_exec, tpYYYT, seHedT, tpYYYN0, Blob.toNoun, listNoun]
   | nil =>
   cases fin with
   | hop t =>
     obtain ⟨args, there⟩ := t
     cases args with
-    | nil => simp [nock_exec, tpYYYT, tpYYYN0, Blob.toNoun, listNoun, Termin.toNoun, Jmp.toNoun, Tag.hop, hopJmp]
+    | nil => simp [nock_exec, tpYYYT, seHedT, tpYYYN0, Blob.toNoun, listNoun, Termin.toNoun, Jmp.toNoun, Tag.hop, hopJmp]
     | cons a as =>
-      simp [nock_exec, tpYYYT, tpYYYN0, Blob.toNoun, listNoun, Termin.toNoun, Jmp.toNoun, Tag.hop, hopJmp]
+      simp [nock_exec, tpYYYT, seHedT, tpYYYN0, Blob.toNoun, listNoun, Termin.toNoun, Jmp.toNoun, Tag.hop, hopJmp]
   | _ =>
-    simp [nock_exec, tpYYYT, tpYYYN0, Blob.toNoun, listNoun, Termin.toNoun, Tag.hop, Tag.clq, Tag.eqq, Tag.brn,
+    simp [nock_exec, tpYYYT, seHedT, tpYYYN0, Blob.toNoun, listNoun, Termin.toNoun, Tag.hop, Tag.clq, Tag.eqq, Tag.brn,
       Tag.brz, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, hopJmp]
 
 include hc in

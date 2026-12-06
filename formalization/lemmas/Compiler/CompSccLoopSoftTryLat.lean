@@ -60,7 +60,7 @@ has them (a crash on a missing block or one of another form). -/
 theorem tl_lat (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat) (s : SoftCall)
     (HD TR OPS CUT AXS : Noun) :
     nock (tpS0 HD TR OPS CUT AXS o s g x ctx) tp0 =
-      (hopOf s.last g).bind fun p => nock (C p.1.1.toNoun (tpS0 HD TR OPS CUT AXS o s g x ctx)) tpY0 := by
+      (hopOf s.last false g).bind fun p => nock (C p.1.1.toNoun (tpS0 HD TR OPS CUT AXS o s g x ctx)) tpY0 := by
   rw [tl_got ctx hc g x o s HD TR OPS CUT AXS]
   generalize tpS0 HD TR OPS CUT AXS o s g x ctx = S
   unfold hopOf
@@ -78,12 +78,33 @@ theorem tl_lat (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : Gen
       subst ht
       rw [tl_test_yes]
       simp
-    · rw [show tp1 = C (A 6) (C seHedT (C tpY0 (C (A 0) (A 0)))) from rfl, se_bad b hs S tpY0]
-      by_cases h1 : b.par = [] ∧ b.body = []
+    · -- the test of `lat` is `[~ ~ %hop ~ *]` (`tpT`), no longer the head's (`seHedT`, track L1)
+      have hbad : nock (C b.toNoun S) tp1 = none := by
+        obtain ⟨par, body, fin⟩ := b
+        simp only at hs
+        conv => { lhs; arg 2; unfold tp1 }
+        generalize tpY0 = Y
+        cases par with
+        | cons p ps => simp [nock_exec, tpT, tpN0, Blob.toNoun, listNoun]
+        | nil =>
+        cases body with
+        | cons b bs => simp [nock_exec, tpT, tpN0, Blob.toNoun, listNoun]
+        | nil =>
+        cases fin with
+        | hop t =>
+          obtain ⟨args, there⟩ := t
+          cases args with
+          | nil => simp at hs
+          | cons a as => simp [nock_exec, tpT, tpN0, Blob.toNoun, listNoun, Termin.toNoun, Jmp.toNoun, Tag.hop]
+        | _ =>
+          simp [nock_exec, tpT, tpN0, Blob.toNoun, listNoun, Termin.toNoun, Tag.hop, Tag.clq, Tag.eqq, Tag.brn,
+            Tag.brz, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti]
+      rw [hbad]
+      by_cases h1 : b.par = [] ∧ (false = true ∨ b.body = [])
       · rw [if_pos h1]
         cases hf : b.fin with
         | hop t =>
-          have : t.args ≠ [] := fun e => hs ⟨h1.1, h1.2, t, hf, e⟩
+          have : t.args ≠ [] := fun e => hs ⟨h1.1, h1.2.resolve_left Bool.false_ne_true, t, hf, e⟩
           simp [this]
         | _ => rfl
       · rw [if_neg h1]; rfl

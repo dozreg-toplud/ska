@@ -296,10 +296,11 @@ theorem softPot_start [HoonMapKeys Map] (bs : Map Blob) (o : Nat) : softPot bs [
   simp only [softPot, softFuel, List.length_cons, List.length_nil] at this ⊢
   omega
 
-/-- A block of the form `[~ ~ %hop ~ *]` (asserted): its jump. -/
-def hopOf (o : Nat) : CM Map (Blob × Jmp) := fun g =>
+/-- A block of the form `[~ ~ %hop ~ *]` (asserted), or `[~ * %hop ~ *]` where `body` (the head of a
+soft call, where `+crash-need` puts immediates, line 5386): the block and its jump. -/
+def hopOf (o : Nat) (body : Bool) : CM Map (Blob × Jmp) := fun g =>
   (HoonMap.get g.blocks o).bind fun b =>
-    if b.par = [] ∧ b.body = [] then
+    if b.par = [] ∧ (body = true ∨ b.body = []) then
       match b.fin with
       | Termin.hop t => if t.args = [] then some ((b, t), g) else none
       | _ => none
@@ -346,9 +347,10 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   let (opsC, topsC) ← softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], [])
   let ops := opsC ++ softMoves topsC
   let tries := softTriesP topsC
-  let (hed, ht) ← hopOf s.head
+  let (hed, ht) ← hopOf s.head true
+  let ops := hed.body ++ ops
   if tries = [] then emir s.head ⟨[], ops, hed.fin⟩ else do
-  let (_, lt) ← hopOf s.last
+  let (_, lt) ← hopOf s.last false
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
   if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do

@@ -122,8 +122,8 @@ theorem softEmit_eq_T (o : Nat) (s : SoftCall) (hreq : ReqTN s.req) (g : Gen (Tr
     | none => rfl
     | some hd =>
       simp only [Option.bind_some]
-      by_cases h1 : hd.par = [] ∧ hd.body = []
-      · simp only [h1, and_self, if_true]
+      by_cases h1 : hd.par = []
+      · simp only [h1, true_or, and_self, if_true]
         cases hf : hd.fin with
         | hop t => by_cases ht : t.args = [] <;> simp [ht, hf]
         | _ => rfl
@@ -145,8 +145,8 @@ theorem se_t0 (ctx : Noun) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat) (s 
 def seBatOf (REST : Noun) : Noun :=
   (C (A 6) (C seT0 (C seNil (C (A 8) (C seAxs (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C seCut (C (A 7) (C seGenP (C (A 7) (C sePin (C (A 8) (C seOps (C (A 8) (C seTries (C (A 8) (C seHed REST)))))))))))))))))))
 
-theorem seBat_eq : seBat = seBatOf (C (A 6) (C seHedT (C (C (A 6) (C seTriesT (C seEmir seTryPath)))
-    (C (A 0) (A 0))))) := rfl
+theorem seBat_eq : seBat = seBatOf (C (A 6) (C seHedT (C (C (A 7) (C seOpsW (C (A 6) (C seTriesT (C seEmir
+    seTryPath))))) (C (A 0) (A 0))))) := rfl
 
 /-- **The pushes of `seBat`** on a soft call with requirements: `seAxs` gives a map `M`, then
 `seCut` (`softCutsM`, `gen` threaded), `seOps`, `seTries` (`softTriesP`), `seHed`, on to the subject
@@ -240,10 +240,10 @@ theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapM
     | none => simp [hopOf, hg]
     | some hd =>
       simp only [Option.bind_some]
-      by_cases hs : hd.par = [] ∧ hd.body = [] ∧ ∃ t, hd.fin = Termin.hop t ∧ t.args = []
-      · obtain ⟨hp, hb, t, hf, ht⟩ := hs
-        have hho : hopOf s.head g1 = some ((hd, t), g1) := by simp [hopOf, hg, hp, hb, hf, ht]
-        rw [se_end g1 x ctx hc o s hd _ (ops ++ softMoves tops) (seCutN (ops, tops)) M hp hb t hf ht]
+      by_cases hs : hd.par = [] ∧ ∃ t, hd.fin = Termin.hop t ∧ t.args = []
+      · obtain ⟨hp, t, hf, ht⟩ := hs
+        have hho : hopOf s.head true g1 = some ((hd, t), g1) := by simp [hopOf, hg, hp, hf, ht]
+        rw [se_end g1 x ctx hc o s hd _ (ops ++ softMoves tops) (seCutN (ops, tops)) M hp t hf ht]
         simp only [hho, Option.bind_some]
         by_cases htr : softTriesP tops = []
         · simp [htr, listNoun, hf]
@@ -264,23 +264,23 @@ theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapM
                 simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hcut
                 obtain ⟨rfl, -⟩ := hcut
                 exact htr (softTriesP_nil _ (softCuts_tops _ s.req ([], []) _ hreq (by simp) hc'))
-          have hta := ta_and hc hl h15 h7 x (fun g => softFuel g.blocks) o s hkr hd t (ops ++ softMoves tops)
-            ops tops M g1 (fun g => softPot_start g.blocks o) hf
+          have hta := ta_and hc hl h15 h7 x (fun g => softFuel g.blocks) o s hkr hd t
+            (hd.body ++ (ops ++ softMoves tops)) ops tops M g1 (fun g => softPot_start g.blocks o) hf
           simp only [tpS0, seS0] at hta
           exact hta
       · rw [se_bad hd hs]
-        have hho : hopOf s.head g1 = none := by
+        have hho : hopOf s.head true g1 = none := by
           unfold hopOf
           rw [hg]
           simp only [Option.bind_some]
-          by_cases h1 : hd.par = [] ∧ hd.body = []
-          · rw [if_pos h1]
+          by_cases h1 : hd.par = []
+          · simp only [h1, true_or, and_self, if_true]
             cases hf : hd.fin with
             | hop t =>
-              have : t.args ≠ [] := fun e => hs ⟨h1.1, h1.2, t, hf, e⟩
+              have : t.args ≠ [] := fun e => hs ⟨h1, t, hf, e⟩
               simp [this]
             | _ => rfl
-          · rw [if_neg h1]
+          · simp [h1]
         simp [hho]
 
 /-- **`+soft-emit` without tries**: on a soft call whose requirements are all `%none` or

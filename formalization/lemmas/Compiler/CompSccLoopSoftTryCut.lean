@@ -36,13 +36,13 @@ namespace Compiler
 open Nock
 
 def tpT : Noun :=
-  seHedT
+  (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 4)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 5))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 10)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 11))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x706f68)) (C (A 0) (A 22)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 23))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 46)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1)))))
 
 def tpYT : Noun :=
   (C (A 5) (C (C (A 1) (A 0x6e61656d)) (C (A 0) (A 0x3ffa))))
 
 def tpYYYT : Noun :=
-  (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 4)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 5))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 11))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x706f68)) (C (A 0) (A 22)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 23))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 46)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1)))))
+  seHedT
 
 def tpYYYYT : Noun :=
   (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 4)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 5))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 11))) (C (C (A 5) (C (C (A 1) (A 0x706f68)) (C (A 0) (A 22)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1)))))

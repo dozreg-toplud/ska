@@ -24,14 +24,16 @@ variable {ctx : Noun}
 
 /-! ## `+crash-need` -/
 
+-- BEGIN gen crashneed
 def crnG : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 244)))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 0) (A 245)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 1) (A 0x6d6d69)) (C (C (A 1) (A 0)) (C (A 0) (A 6))))))))
 
 def crnBat : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x17defea) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) crnG) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 116)))) (C (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0xfdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (C (A 0) (A 245)) (C (A 0) (A 123))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6c6563)) (C (A 0) (A 117))) (C (A 0) (A 2))))))) (C (A 0) (A 2))))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 116))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 15)))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 0) (A 491)) (C (A 0) (A 2)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 31)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (C (A 0) (A 6)) (C (A 0) (A 251))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 0) (A 491)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0x6c6563)) (C (A 0) (A 2))) (C (A 0) (A 6)))))))) (C (A 0) (A 2))))))))))))))))))))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x17defea) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) crnG) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 116)))) (C (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0xfdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (C (A 0) (A 245)) (C (A 0) (A 123))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6c6563)) (C (A 0) (A 117))) (C (A 0) (A 2))))))) (C (A 0) (A 2))))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 116))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 15)))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 0) (A 254)))) (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 0) (A 1003)) (C (A 0) (A 6)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 63)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (C (A 0) (A 14)) (C (A 0) (A 507))))) (C (A 0) (A 2)))))))))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 0) (A 491)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0x6c6563)) (C (A 0) (A 2))) (C (A 0) (A 6)))))))) (C (A 0) (A 2))))))))))))))))))))))))))
 
 def crnArm : Noun :=
   (C (A 8) (C (C (A 1) (C (A 0) (C (C (A 0) (C (A 0x6d6d69) (A 0))) (C (A 0x656e6f6e) (A 0))))) (C (C (A 1) crnBat) (C (A 0) (A 1)))))
+-- END gen crashneed
 
 
 /-- `+crash-need` is at door axis `27310` (core axis `43694`). -/
@@ -106,30 +108,44 @@ theorem crn_has (x : GenRest) (o : Nat) (hs : x.SoftOut o) :
 
 /-- **What the gate of `+kern` reads of `soft.gen` at a block `oLaz`**, from the rest `x`: the
 test `(~(has by soft.gen) o-laz)` (`sf`) and, where it is yes, the product `K` of the gate of
-`+soft-ask` (the arm by its Hoon path) on `[o-laz src ned]`.  `KernSoft.out` is the instance
-where the block is not a key (the old hypothesis `x.SoftOut oLaz`); the instance at the noun of a
-model soft map is `kernSoft_S` (`CompKernSoft.lean`). -/
+`+soft-ask` (the arm by its Hoon path) on `[o-laz src ned]`, and (track L1) where it is yes, the
+entry `+got:by` finds, whose `head` (axis `254`, `softHeadN`) is an atom: `+crash-need` puts an
+immediate there.  `KernSoft.out` is the instance where the block is not a key (the old hypothesis
+`x.SoftOut oLaz`); the instance at the noun of a model soft map is `kernSoft_S`
+(`CompKernSoft.lean`). -/
 structure KernSoft (ctx : Noun) (x : GenRest) (oLaz : Nat) where
   sf : Bool
   K : Nat → Need → Gen (TreapMap mugF) → Option Noun
   has : nock (C by.has.battery (C (A oLaz) (C by.battery (C x.soft layer2)))) by.has.battery
     = some (if sf then A 0 else A 1)
+  got : sf = true → ∃ c h, getF mugF (A oLaz) x.soft = some (C (A 0) c) ∧ slot? 254 c = some (A h)
   ask : sf = true → ∃ ARM SB BUNT, slot? armtab.«s6/comp/$/soft-ask».bax comp.door = some ARM ∧
     (∀ d, nock d ARM = some (C SB (C BUNT d))) ∧
     ∀ src (ned : Need) g, nock (C SB (C (C (A oLaz) (C (A src) ned.toNoun)) (compCore g x ctx))) SB = K src ned g
 
 /-- The block is not a key of `soft`: the test is no, `+soft-ask` is not called. -/
 def KernSoft.out {x : GenRest} {oLaz : Nat} (hs : x.SoftOut oLaz) : KernSoft ctx x oLaz :=
-  ⟨false, fun _ _ _ => none, crn_has x oLaz hs, fun h => by cases h⟩
+  ⟨false, fun _ _ _ => none, crn_has x oLaz hs, (fun h => by cases h), (fun h => by cases h)⟩
 
-/-- **`+crash-need` as a function to the noun of the state** (Hoon lines 5950 to 5960): at a soft
+/-- `head:(~(got by soft.gen) o)` read off the noun `soft` (`+crash-need`, line 5989): the atom at
+axis `254` (`head`, the seventh field of a `soft-call`) of the entry `+got:by` finds; `none` where
+there is no entry or no such atom. -/
+noncomputable def softHeadN (soft : Noun) (o : Nat) : Option Nat :=
+  match getF mugF (A o) soft with
+  | some (Noun.cell (Noun.atom 0) c) => (match slot? 254 c with
+    | some (Noun.atom h) => some h
+    | _ => none)
+  | _ => none
+
+/-- **`+crash-need` as a function to the noun of the state** (Hoon lines 5967 to 5994): at a soft
 block (`sf`) the product `K` of `+soft-ask`, for an immediate after `+re` and `[%imm n r]` added
-to the block; elsewhere the model's `crashNeed`. -/
+to the HEAD block of the soft call (`softHeadN`, track L1); elsewhere the model's `crashNeed`. -/
 noncomputable def crashNeedN (x : GenRest) (sf : Bool) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun)
     (o : Nat) (atom : Sum Nat Nat) (ned : Need) (g : Gen (TreapMap mugF)) : Option Noun :=
   if sf then (match atom with
     | Sum.inr p => K p ned g
-    | Sum.inl n => (addOps o [Pole.imm (A n) g.re] { g with re := g.re + 1 }).bind fun u => K g.re ned u.2)
+    | Sum.inl n => (softHeadN x.soft o).bind fun h =>
+        (addOps h [Pole.imm (A n) g.re] { g with re := g.re + 1 }).bind fun u => K g.re ned u.2)
   else (crashNeed o atom ned g).map fun p => genNoun p.2 x
 
 /-- Where the block is not soft it is the model's `crashNeed`. -/
@@ -168,16 +184,20 @@ theorem comp_crash_need (hc : CompIn ctx) (x : GenRest) (g : Gen (TreapMap mugF)
       have hfill := crn_fill (Sum.inl n) ned
       simp only [crnAtomNoun, crnFill] at hfill
       have hre := comp_re' ctx x g
-      have hao := comp_add_ops x hc { g with re := g.re + 1 } o [Pole.imm (A n) g.re]
+      obtain ⟨c, h, hget, hsl⟩ := ks.got hsf
+      have hgot := got_gate layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ (A o) x.soft c hget
+      have hhd : softHeadN x.soft o = some h := by simp [softHeadN, hget, hsl]
+      have hao := comp_add_ops x hc { g with re := g.re + 1 } h [Pole.imm (A n) g.re]
       simp only [listNoun, Pole.toNoun, Tag.imm] at hao
-      cases ea : addOps o [Pole.imm (A n) g.re] { g with re := g.re + 1 } with
+      cases ea : addOps h [Pole.imm (A n) g.re] { g with re := g.re + 1 } with
       | none =>
         rw [ea] at hao
         simp only [compCore] at hfn hao ⊢
         unfold crnBat
         generalize comp.door = Dr at hD1 hD2 hD3 hD5 hfn hao hre ⊢
         simp [nock_exec, crnAtomNoun, hD1, comp_fn_arm, hfn, hc, crn_murn_arm, murn.arm_at, hfill, by_arm,
-          by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao, crashNeedN, ea, hD3, hre]
+          by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao, crashNeedN, ea, hD3, hre,
+          by.got.arm_at, got_arm, hgot, hsl, hhd]
       | some u =>
         obtain ⟨u0, g2⟩ := u
         rw [ea] at hao
@@ -187,7 +207,7 @@ theorem comp_crash_need (hc : CompIn ctx) (x : GenRest) (g : Gen (TreapMap mugF)
         generalize comp.door = Dr at hD1 hD2 hD3 hD5 hfn hao hre hK' ⊢
         simp [nock_exec, crnAtomNoun, hD1, comp_fn_arm, hfn, hc, crn_murn_arm, murn.arm_at, hfill, by_arm,
           by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao, crashNeedN, ea, hD3, hre,
-          hD5, harm, hK']
+          hD5, harm, hK', by.got.arm_at, got_arm, hgot, hsl, hhd]
   have hhas := ks.has
   rw [hsf] at hhas
   simp only [Bool.false_eq_true, if_false] at hhas

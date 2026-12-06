@@ -345,8 +345,8 @@ theorem bom_softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat 
 
 /-! ## `+soft-emit` of one entry -/
 
-theorem hopOf_eq {o : Nat} {g g' : Comp.Gen Map} {b : Blob} {t : Jmp}
-    (e : (hopOf o : CM Map (Blob × Jmp)) g = some ((b, t), g')) :
+theorem hopOf_eq {o : Nat} {bd : Bool} {g g' : Comp.Gen Map} {b : Blob} {t : Jmp}
+    (e : (hopOf o bd : CM Map (Blob × Jmp)) g = some ((b, t), g')) :
     g' = g ∧ HoonMap.get g.blocks o = some b ∧ b.par = [] ∧ b.fin = Termin.hop t ∧ t.args = [] := by
   unfold hopOf at e
   obtain ⟨b', hb', e⟩ := Option.bind_eq_some_iff.mp e

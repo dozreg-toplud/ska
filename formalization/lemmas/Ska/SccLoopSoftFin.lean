@@ -139,16 +139,17 @@ def softTries (tops : List (Nat × Nat × Need)) : List (Nat × Nat × Need) :=
     | Need.this _ => false
     | _ => true
 
-/-- **`+soft-emit` without tries** (line 5317): `gen` on an empty `req`, else the head block of
-the bond (`[~ ~ %hop ~ *]`, asserted) gets the ops; `none` where tries would be made. -/
+/-- **`+soft-emit` without tries** (line 5349): `gen` on an empty `req`, else the head block of
+the bond (`[~ * %hop ~ *]`, asserted) gets the ops after its own (the immediates of `+crash-need`);
+`none` where tries would be made. -/
 def softEmitT (s : SoftCall) : CM Map Unit := fun g =>
   if s.req = [] then some ((), g) else
   (softCuts (softAxes s.ned 1 []) s.req ([], [])).bind fun (opsC, topsC) =>
   if softTries topsC ≠ [] then none else
   (HoonMap.get g.blocks s.head).bind fun hed =>
-  if hed.par = [] ∧ hed.body = [] then
+  if hed.par = [] then
     match hed.fin with
-    | Termin.hop t => if t.args = [] then emir s.head ⟨[], opsC ++ softMoves topsC, hed.fin⟩ g else none
+    | Termin.hop t => if t.args = [] then emir s.head ⟨[], hed.body ++ (opsC ++ softMoves topsC), hed.fin⟩ g else none
     | _ => none
   else none
 
