@@ -972,6 +972,119 @@ end
 
 end Walk
 
+/-! ## One text of `+mede` and `+collapse-lazy-atom` for both monads (track W11)
+
+`+mede` and `+collapse-lazy-atom` read `soft.gen` only through `+crash-need` and the walk of their
+monad.  `medeLoopT`, `medeLT`, `collapseGateT`, `collapseLT` are their texts over a lift `lf` of
+`CM`, a walk `walk` and the crash step `cr`; the lemmas below are proved once over them, from
+`LiftRet lf`, `WalkRet walk`, `CrashRet cr`.  `CM` is the instance (`fun m => m`, `walkLazy`,
+`crashNeed`: `medeL_eqT`, `collapseLazyAtomL_eqT`), `CMS` the other (`liftS`, `walkLazyS`,
+`crashNeedS`, `Ska/RunTotalSoft.lean`). -/
+
+section Texts
+variable {σ : Type}
+
+/-- **A walk that returns**, keeping an invariant of the state, when its gate does at every node
+(`walkLazy_ret`: `walkRet_lazy`; `walkLazyS_ret`). -/
+def WalkRet (walk : (Nat → Sure S → StateT σ Option Unit) → Nat → Lazy S → StateT σ Option Unit) : Prop :=
+  ∀ {f : Nat → Sure S → StateT σ Option Unit} {I : σ → Prop} {P : Nat → Sure S → Prop},
+    (∀ o s g, P o s → I g → Ret (f o s) g fun _ g' => I g') →
+    ∀ o l g, Nodes P o l → I g → Ret (walk f o l) g fun _ g' => I g'
+
+theorem walkRet_lazy : WalkRet (S := S) (walkLazy (Map := Map)) := fun hf => walkLazy_ret hf
+
+/-- **A `+crash-need` that returns** where the block is there. -/
+def CrashRet [HasGen σ Map] (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit) : Prop :=
+  ∀ (o : Nat) (atom : Sum Nat Nat) (ned : Need) (g : σ), HasB (HasGen.gen g) o →
+    Ret (cr o atom ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g')
+
+/-- The loop of `+mede` (`medeLoop`, `medeLoopS`) over a lift and a crash step. -/
+def medeLoopT (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit)
+    (o : Nat) : Noun → Need → StateT σ Option Unit
+  | _, Need.none => pure ()
+  | som, Need.this r => lf (addOps o [Pole.imm som r])
+  | Noun.atom n, Need.pair p q => cr o (Sum.inl n) (Need.pair p q)
+  | Noun.cell a b, Need.pair p q => do medeLoopT lf cr o a p; medeLoopT lf cr o b q
+  | Noun.atom n, Need.both r h t => cr o (Sum.inl n) (Need.both r h t)
+  | Noun.cell a b, Need.both r h t => do
+      lf (addOps o [Pole.imm (C a b) r])
+      medeLoopT lf cr o a h
+      medeLoopT lf cr o b t
+
+/-- `+mede` (`medeL`, `medeLS`) over a lift, a walk and a crash step. -/
+def medeLT [HasGen σ Map] (lf : ∀ {α : Type}, CM Map α → StateT σ Option α)
+    (walk : (Nat → Sure S → StateT σ Option Unit) → Nat → Lazy S → StateT σ Option Unit)
+    (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit) (th : Jmp) (som : Noun) (laz : Lazy S) :
+    StateT σ Option Nat := do
+  let o ← lf (emit ⟨[], [], Termin.hop th⟩)
+  let s ← get
+  if (HasGen.gen s).drop then pure o else do
+    walk (fun o sur => do
+      let ned ← lf (sureRequireLook sur)
+      medeLoopT lf cr o som ned) o laz
+    pure o
+
+/-- The gate of `+collapse-lazy-atom` (`collapseGate`, `collapseGateS`) over a lift and a crash
+step. -/
+def collapseGateT (lf : ∀ {α : Type}, CM Map α → StateT σ Option α)
+    (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit) (r o oLaz : Nat) (sur : Sure S) :
+    StateT σ Option Unit := do
+  let ned ← lf (sureRequireLook sur)
+  match ned with
+  | Need.none => pure ()
+  | Need.this r' =>
+    if r = r' then pure () else lf (do
+      let src ← (if oLaz = o then pure r else proxy r oLaz : CM Map Nat)
+      addOps oLaz [Pole.mov src r'])
+  | _ => do
+    let src ← lf (if oLaz = o then pure r else proxy r oLaz : CM Map Nat)
+    cr oLaz (Sum.inr src) ned
+
+/-- `+collapse-lazy-atom` (`collapseLazyAtomL`, `collapseLazyAtomLS`) over a lift, a walk and a
+crash step. -/
+def collapseLT [HasGen σ Map] (lf : ∀ {α : Type}, CM Map α → StateT σ Option α)
+    (walk : (Nat → Sure S → StateT σ Option Unit) → Nat → Lazy S → StateT σ Option Unit)
+    (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit) (nex : NextL S) :
+    StateT σ Option (Option (Nat × Nat)) := do
+  if nex.th.args ≠ [] then fun _ => Option.none else
+  if noneEquivalentL nex.laz then pure Option.none else do
+  let nedSure ← lf (sureRequireLook nex.laz.sure)
+  let (r, there) ← lf (match nedSure with
+    | Need.this r => pure (r, nex.th.there)
+    | Need.none => do let r ← re; pure (r, nex.th.there)
+    | Need.pair _ _ => do
+        let r ← re
+        let o ← emit ⟨[], [], Termin.bom Option.none⟩
+        pure (r, o)
+    | Need.both r _ _ => do
+        let o ← emit ⟨[], [], Termin.bom Option.none⟩
+        pure (r, o) : CM Map (Nat × Nat))
+  let s ← get
+  if (HasGen.gen s).drop then pure (some (r, there)) else do
+    walk (collapseGateT lf cr r there) there (mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond)
+    pure (some (r, there))
+
+end Texts
+
+/-- `medeLoop` is the text at `CM`. -/
+theorem medeLoop_eqT (o : Nat) : ∀ (ned : Need) (som : Noun),
+    (medeLoop o som ned : CM Map Unit) = medeLoopT (fun m => m) crashNeed o som ned := by
+  intro ned
+  induction ned with
+  | none => intro som; simp only [medeLoop, medeLoopT]
+  | this r => intro som; simp only [medeLoop, medeLoopT]
+  | pair p q ihp ihq => intro som; cases som <;> simp only [medeLoop, medeLoopT, ihp, ihq]
+  | both r h t ihh iht => intro som; cases som <;> simp only [medeLoop, medeLoopT, ihh, iht]
+
+theorem medeL_eqT (th : Jmp) (som : Noun) (laz : Lazy S) :
+    (medeL th som laz : CM Map Nat) = medeLT (fun m => m) walkLazy crashNeed th som laz := by
+  unfold medeL medeLT
+  simp only [medeLoop_eqT]
+  rfl
+
+theorem collapseLazyAtomL_eqT :
+    (collapseLazyAtomL : NextL S → CM Map (Option (Nat × Nat))) = collapseLT (fun m => m) walkLazy crashNeed := rfl
+
 /-! ## `+kern`, `+kerf` -/
 
 /-- **The tail of the gate of `+kern`** (`+kern-need`, then its ops into the block), over a lift
@@ -1097,8 +1210,9 @@ theorem kerf_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false)
 /-! ## `+mede` -/
 
 /-- `+crash-need` returns where the block is there. -/
-theorem crashNeed_ret {g : Gen Map} {o : Nat} (hb : HasB g o) (atom : Sum Nat Nat) (ned : Need) :
-    Ret (crashNeed o atom ned : CM Map Unit) g fun _ g' => Up g g' := by
+theorem crashNeed_ret : CrashRet (σ := Gen Map) (crashNeed (Map := Map)) := by
+  intro o atom ned g hb
+  simp only [hasGen_gen] at hb ⊢
   unfold crashNeed
   cases atom with
   | inr p => exact (addOps_ret hb _).mono fun _ _ h => h.1
@@ -1107,66 +1221,79 @@ theorem crashNeed_ret {g : Gen Map} {o : Nat} (hb : HasB g o) (atom : Sum Nat Na
     obtain ⟨rfl, rfl⟩ := e
     exact (addOps_ret (g := { g with re := g.re + 1 }) hb _).mono fun _ _ h => (OnlyRe.succ g).up.trans h.1
 
-/-- The loop of `+mede` returns where the block is there. -/
-theorem medeLoop_ret (o : Nat) : ∀ (ned : Need) (som : Noun) (g : Gen Map), HasB g o →
-    Ret (medeLoop o som ned : CM Map Unit) g fun _ g' => Up g g' := by
+section TextsRet
+variable {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+  {walk : (Nat → Sure S → StateT σ Option Unit) → Nat → Lazy S → StateT σ Option Unit}
+  {cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit}
+
+/-- The loop of `+mede` returns where the block is there (over a lift and a crash step). -/
+theorem medeLoop_ret (hl : LiftRet lf) (hc : CrashRet cr) (o : Nat) :
+    ∀ (ned : Need) (som : Noun) (g : σ), HasB (HasGen.gen g) o →
+    Ret (medeLoopT lf cr o som ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') := by
   intro ned
   induction ned with
-  | none => intro som g _; unfold medeLoop; exact Ret.pure (Up.refl g)
-  | this r => intro som g hb; unfold medeLoop; exact (addOps_ret hb _).mono fun _ _ h => h.1
+  | none => intro som g _; unfold medeLoopT; exact Ret.pure (Up.refl _)
+  | this r => intro som g hb; unfold medeLoopT; exact hl ((addOps_ret hb _).mono fun _ _ h => h.1)
   | pair p q ihp ihq =>
     intro som g hb
     cases som with
-    | atom n => unfold medeLoop; exact crashNeed_ret hb _ _
+    | atom n => unfold medeLoopT; exact hc _ _ _ g hb
     | cell a b =>
-      unfold medeLoop
+      unfold medeLoopT
       refine Ret.bind (ihp a g hb) fun _ g1 u1 => ?_
       exact (ihq b g1 (u1.blocks _ hb)).mono fun _ _ u2 => u1.trans u2
   | both r h t ihh iht =>
     intro som g hb
     cases som with
-    | atom n => unfold medeLoop; exact crashNeed_ret hb _ _
+    | atom n => unfold medeLoopT; exact hc _ _ _ g hb
     | cell a b =>
-      unfold medeLoop
-      refine Ret.bind (addOps_ret hb _) fun _ g1 u1 => ?_
+      unfold medeLoopT
+      refine Ret.bind (hl (addOps_ret hb _)) fun _ g1 u1 => ?_
       refine Ret.bind (ihh a g1 (u1.1.blocks _ hb)) fun _ g2 u2 => ?_
       exact (iht b g2 (u2.blocks _ (u1.1.blocks _ hb))).mono fun _ _ u3 => (u1.1.trans u2).trans u3
 
 /-- **`+mede` returns** from a state in `%run` mode when no sure need of the lazy need looks at
-axis `0` and every entry's block is there.  Its block is the label counter. -/
-theorem medeL_ret (th : Jmp) (som : Noun) {laz : Lazy S} {g : Gen Map} (hd : g.drop = false)
-    (hn : Nodes (fun _ s => LokOK s) 0 laz) (hb : ∀ e ∈ entries laz, HasB g e.1) (ha : th.args = [])
-    (hth : HasB g th.there) :
-    Ret (medeL th som laz : CM Map Nat) g fun o g' => o = g.bo ∧ g'.drop = false ∧ Up g g' ∧ HasB g' g.bo := by
-  unfold medeL
-  refine Ret.bind (emit_ret _ hd (blkN_hop ha hth)) fun o g1 h1 => ?_
+axis `0` and every entry's block is there.  Its block is the label counter.  Over a lift, a walk
+and a crash step (track W11: `CM` and `CMS`). -/
+theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th : Jmp) (som : Noun) {laz : Lazy S}
+    {g : σ} (hd : (HasGen.gen g).drop = false)
+    (hn : Nodes (fun _ s => LokOK s) 0 laz) (hb : ∀ e ∈ entries laz, HasB (HasGen.gen g) e.1) (ha : th.args = [])
+    (hth : HasB (HasGen.gen g) th.there) :
+    Ret (medeLT lf walk cr th som laz) g fun o g' => o = (HasGen.gen g).bo ∧ (HasGen.gen g').drop = false ∧
+      Up (HasGen.gen g) (HasGen.gen g') ∧ HasB (HasGen.gen g') (HasGen.gen g).bo := by
+  unfold medeLT
+  refine Ret.bind (hl (emit_ret _ hd (blkN_hop ha hth))) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, r1, -⟩ := h1
-  have d1 : g1.drop = false := u1.drop.trans hd
-  refine Ret.bind (ret_get g1) fun x g1' e => ?_
+  have d1 : (HasGen.gen g1).drop = false := u1.drop.trans hd
+  refine Ret.bind (m := (get : StateT σ Option σ)) (Q := fun x g1' => x = g1 ∧ g1' = g1) ⟨g1, g1, rfl, rfl, rfl⟩
+    fun x g1' e => ?_
   rw [e.1, e.2]
   simp only [d1, Bool.false_eq_true, if_false]
-  refine Ret.bind (walkLazy_ret (I := fun g' => g'.drop = false ∧ Up g1 g') (P := fun oL s => LokOK s ∧ HasB g1 oL)
-    (fun oL s g' hp hi => ?_) g.bo laz g1 ⟨⟨hn.1, b1⟩, fun e he => ⟨hn.2 e he, u1.blocks _ (hb e he)⟩⟩
+  refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g1) (HasGen.gen g'))
+    (P := fun oL s => LokOK s ∧ HasB (HasGen.gen g1) oL)
+    (fun oL s g' hp hi => ?_) (HasGen.gen g).bo laz g1 ⟨⟨hn.1, b1⟩, fun e he => ⟨hn.2 e he, u1.blocks _ (hb e he)⟩⟩
     ⟨d1, Up.refl _⟩) fun _ g2 h2 => ?_
-  · refine Ret.bind (sureRequireLook_ret hp.1 g') fun ned g3 h3 => ?_
-    have u3 : Up g1 g3 := hi.2.trans h3.1.up
-    refine (medeLoop_ret oL ned som g3 (u3.blocks _ hp.2)).mono fun _ g4 u4 => ?_
+  · refine Ret.bind (hl (sureRequireLook_ret hp.1 (HasGen.gen g'))) fun ned g3 h3 => ?_
+    have u3 : Up (HasGen.gen g1) (HasGen.gen g3) := hi.2.trans h3.1.up
+    refine (medeLoop_ret hl hc oL ned som g3 (u3.blocks _ hp.2)).mono fun _ g4 u4 => ?_
     exact ⟨u4.drop.trans (h3.1.up.drop.trans hi.1), u3.trans u4⟩
   · exact Ret.pure ⟨rfl, h2.1, u1.trans h2.2, h2.2.blocks _ b1⟩
 
 /-! ## `+collapse-lazy-atom` -/
 
 /-- **The gate of `+collapse-lazy-atom` returns** at a node whose sure need looks at no axis
-`0`, where the block is there and (unless it is the walk's own block) has a tag. -/
-theorem collapseGate_ret {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S} (hl : LokOK sur) (hb : HasB g0 oLaz)
-    (ht : oLaz ≠ o → HasT g0 oLaz) {g : Gen Map} (hi : g.drop = false ∧ Up g0 g) :
-    Ret (collapseGate (S := S) r o oLaz sur) g fun _ g' => g'.drop = false ∧ Up g0 g' := by
+`0`, where the block is there and (unless it is the walk's own block) has a tag.  Over a lift
+and a crash step (track W11). -/
+theorem collapseGate_ret (hl : LiftRet lf) (hc : CrashRet cr) {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S}
+    (hlo : LokOK sur) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz) {g : σ}
+    (hi : (HasGen.gen g).drop = false ∧ Up g0 (HasGen.gen g)) :
+    Ret (collapseGateT lf cr r o oLaz sur) g fun _ g' => (HasGen.gen g').drop = false ∧ Up g0 (HasGen.gen g') := by
   obtain ⟨hd, hu⟩ := hi
-  unfold collapseGate
-  refine Ret.bind (sureRequireLook_ret hl g) fun ned g1 h1 => ?_
-  have u1 : Up g0 g1 := hu.trans h1.1.up
-  have d1 : g1.drop = false := h1.1.up.drop.trans hd
-  have src : Ret (if oLaz = o then Pure.pure r else proxy r oLaz : CM Map Nat) g1 fun _ g2 =>
+  unfold collapseGateT
+  refine Ret.bind (hl (sureRequireLook_ret hlo (HasGen.gen g))) fun ned g1 h1 => ?_
+  have u1 : Up g0 (HasGen.gen g1) := hu.trans h1.1.up
+  have d1 : (HasGen.gen g1).drop = false := h1.1.up.drop.trans hd
+  have src : Ret (if oLaz = o then Pure.pure r else proxy r oLaz : CM Map Nat) (HasGen.gen g1) fun _ g2 =>
       g2.drop = false ∧ Up g0 g2 := by
     by_cases ho : oLaz = o
     · rw [if_pos ho]; exact Ret.pure ⟨d1, u1⟩
@@ -1176,56 +1303,66 @@ theorem collapseGate_ret {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S} (hl : Lo
   · exact Ret.pure ⟨d1, u1⟩
   · split
     · exact Ret.pure ⟨d1, u1⟩
-    · refine Ret.bind src fun s g2 h2 => ?_
+    · refine hl (Q := fun _ g3 => g3.drop = false ∧ Up g0 g3) (Ret.bind src fun s g2 h2 => ?_)
       exact (addOps_ret (h2.2.blocks _ hb) _).mono fun _ g3 h3 => ⟨h3.1.drop.trans h2.1, h2.2.trans h3.1⟩
-  · refine Ret.bind src fun s g2 h2 => ?_
-    exact (crashNeed_ret (h2.2.blocks _ hb) _ _).mono fun _ g3 h3 => ⟨h3.drop.trans h2.1, h2.2.trans h3⟩
+  · refine Ret.bind (hl src) fun s g2 h2 => ?_
+    exact (hc _ _ _ g2 (h2.2.blocks _ hb)).mono fun _ g3 h3 => ⟨h3.drop.trans h2.1, h2.2.trans h3⟩
 
 /-- **`+collapse-lazy-atom` returns** from a state in `%run` mode when the jump passes no
 argument, no sure need of the lazy need looks at axis `0`, the jump's block is there, and every
-entry's block is there and has a tag. -/
-theorem collapse_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false) (ha : nex.th.args = [])
-    (hn : Nodes (fun _ s => LokOK s) 0 nex.laz) (hth : HasB g nex.th.there)
-    (hb : ∀ e ∈ entries nex.laz, HasB g e.1 ∧ HasT g e.1) :
-    Ret (collapseLazyAtomL nex : CM Map (Option (Nat × Nat))) g fun a g' =>
-      g'.drop = false ∧ Up g g' ∧ ∀ r o, a = some (r, o) → HasB g' o := by
-  unfold collapseLazyAtomL
+entry's block is there and has a tag; it answers where the need is not none-equivalent.  Over a
+lift, a walk and a crash step (track W11). -/
+theorem collapse_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) {nex : NextL S} {g : σ}
+    (hd : (HasGen.gen g).drop = false) (ha : nex.th.args = [])
+    (hn : Nodes (fun _ s => LokOK s) 0 nex.laz) (hth : HasB (HasGen.gen g) nex.th.there)
+    (hb : ∀ e ∈ entries nex.laz, HasB (HasGen.gen g) e.1 ∧ HasT (HasGen.gen g) e.1) :
+    Ret (collapseLT lf walk cr nex) g fun a g' =>
+      (HasGen.gen g').drop = false ∧ Up (HasGen.gen g) (HasGen.gen g') ∧
+        (∀ r o, a = some (r, o) → HasB (HasGen.gen g') o) ∧ (noneEquivalentL nex.laz = false → a ≠ Option.none) := by
+  unfold collapseLT
   rw [if_neg (by simp [ha])]
   split
-  · exact Ret.pure ⟨hd, Up.refl g, fun _ _ e => by cases e⟩
-  · refine Ret.bind (sureRequireLook_ret hn.1 g) fun ned g1 h1 => ?_
-    have u1 : Up g g1 := h1.1.up
-    have d1 : g1.drop = false := u1.drop.trans hd
-    refine Ret.bind (Q := fun p g2 => g2.drop = false ∧ Up g g2 ∧ HasB g2 p.2) ?pick fun p g2 h2 => ?rest
+  · rename_i hne
+    exact Ret.pure ⟨hd, Up.refl _, fun _ _ e => (by cases e), fun h => by rw [h] at hne; cases hne⟩
+  · refine Ret.bind (hl (sureRequireLook_ret hn.1 (HasGen.gen g))) fun ned g1 h1 => ?_
+    have u1 : Up (HasGen.gen g) (HasGen.gen g1) := h1.1.up
+    have d1 : (HasGen.gen g1).drop = false := u1.drop.trans hd
+    refine Ret.bind (Q := fun (p : Nat × Nat) g2 => (HasGen.gen g2).drop = false ∧ Up (HasGen.gen g) (HasGen.gen g2) ∧
+      HasB (HasGen.gen g2) p.2) (hl (Q := fun (p : Nat × Nat) g2 => g2.drop = false ∧ Up (HasGen.gen g) g2 ∧ HasB g2 p.2) ?pick)
+      fun p g2 h2 => ?rest
     case pick =>
       split
       · exact Ret.pure ⟨d1, u1, u1.blocks _ hth⟩
-      · refine Ret.bind (ret_re g1) fun r g2 e => ?_
+      · refine Ret.bind (ret_re (HasGen.gen g1)) fun r g2 e => ?_
         rw [e.1, e.2]
-        exact Ret.pure ⟨d1, u1.trans (OnlyRe.succ g1).up, u1.blocks _ hth⟩
-      · refine Ret.bind (ret_re g1) fun r g2 e => ?_
+        exact Ret.pure ⟨d1, u1.trans (OnlyRe.succ _).up, u1.blocks _ hth⟩
+      · refine Ret.bind (ret_re (HasGen.gen g1)) fun r g2 e => ?_
         rw [e.1, e.2]
-        refine Ret.bind (emit_ret _ (g := { g1 with re := g1.re + 1 }) d1 (blkN_nil rfl rfl)) fun o g3 h3 => ?_
+        refine Ret.bind (emit_ret _ (g := { (HasGen.gen g1) with re := (HasGen.gen g1).re + 1 }) d1 (blkN_nil rfl rfl))
+          fun o g3 h3 => ?_
         obtain ⟨rfl, u3, b3, -⟩ := h3
-        exact Ret.pure ⟨u3.drop.trans d1, (u1.trans (OnlyRe.succ g1).up).trans u3, b3⟩
+        exact Ret.pure ⟨u3.drop.trans d1, (u1.trans (OnlyRe.succ _).up).trans u3, b3⟩
       · refine Ret.bind (emit_ret _ d1 (blkN_nil rfl rfl)) fun o g3 h3 => ?_
         obtain ⟨rfl, u3, b3, -⟩ := h3
         exact Ret.pure ⟨u3.drop.trans d1, u1.trans u3, b3⟩
     obtain ⟨r, there⟩ := p
     obtain ⟨d2, u2, b2⟩ := h2
-    refine Ret.bind (ret_get g2) fun x g2' e => ?_
+    refine Ret.bind (m := (get : StateT σ Option σ)) (Q := fun x g2' => x = g2 ∧ g2' = g2) ⟨g2, g2, rfl, rfl, rfl⟩
+      fun x g2' e => ?_
     rw [e.1, e.2]
     simp only [d2, Bool.false_eq_true, if_false]
     have he : entries (mk (⟨Need.this r, nex.laz.sure.lok⟩ : Sure S) nex.laz.fork nex.laz.bond) = entries nex.laz := by
       cases nex.laz; rfl
-    refine Ret.bind (walkLazy_ret (I := fun g' => g'.drop = false ∧ Up g2 g')
-      (P := fun oL s => LokOK s ∧ HasB g2 oL ∧ (oL ≠ there → HasT g2 oL))
-      (fun oL s g' hp hi => collapseGate_ret hp.1 hp.2.1 hp.2.2 hi) there _ g2
+    refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g2) (HasGen.gen g'))
+      (P := fun oL s => LokOK s ∧ HasB (HasGen.gen g2) oL ∧ (oL ≠ there → HasT (HasGen.gen g2) oL))
+      (fun oL s g' hp hi => collapseGate_ret hl hc hp.1 hp.2.1 hp.2.2 hi) there _ g2
       ⟨⟨hn.1, b2, fun h => absurd rfl h⟩, fun e hm => by
         rw [he] at hm
         exact ⟨hn.2 e hm, u2.blocks _ (hb e hm).1, fun _ => u2.tags _ (hb e hm).2⟩⟩
       ⟨d2, Up.refl _⟩) fun _ g3 h3 => ?_
-    exact Ret.pure ⟨h3.1, u2.trans h3.2, fun _ _ e => by cases e; exact h3.2.blocks _ b2⟩
+    exact Ret.pure ⟨h3.1, u2.trans h3.2, fun _ _ e => by cases e; exact h3.2.blocks _ b2, fun _ h => by cases h⟩
+
+end TextsRet
 
 /-! ## `+compile-unary` after the run -/
 
