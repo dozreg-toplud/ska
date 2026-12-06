@@ -10,12 +10,12 @@ import lemmas.Glue.TabNeed
 at every key `b` of the code table, from
 * the invariants of the code table that the reached states have: `CodeClosed`, `InfoCalls`,
   `TrapCalls` and `Bake.NoAx0` of every entry (`invB_noAx0`), and
-* ONE fact of the table model, of kind M2 (the model's totality): the table has a state at every
-  key that is not a one-bell bell, i.e. the model's loop on every swept SCC answers at some fuel
-  (`tabOf_run_iff`).
+* ONE fact of the table model, of kind M2 (the model's totality), a THEOREM since track W2
+  (`tabSt_some`): the table has a state at every bell, i.e. the model's loop on every swept SCC
+  answers at some fuel (`ranked_real`, `compileSccIn_total`, `tabOf_run`).
 The shape is `inlSt_noAx0` (K52's M0), the needs are `tabNeed_done` / `tabNeed_some` (K52's M1,
-which turned out to be this M2 fact at the callee and nothing at a one-bell callee).  So under the
-loop's totality the leaf `oneOut` (asked under `¬ OneCls`) is asked at no pair.
+which turned out to be this M2 fact at the callee and nothing at a one-bell callee).  So the leaf
+`oneOut` (asked under `¬ OneCls`) is asked at no pair.
 -/
 
 namespace Formalization
@@ -24,15 +24,25 @@ namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 
+/-- **THE TABLE HAS A STATE AT EVERY BELL** (track W2: M2.1, `LoopAnswers`, is a theorem): the
+configuration of the table's loop is `cfgRealSS2` (`tabCfg` is `cfgSof` of `cfgT`), so it is
+`Ranked` (`ranked_real`, track W1), and the loop answers at the fuel `r.fuel` from `St.empty`
+(`compileSccIn_total`; at `doneT` it is the final pass alone, which always answers); `tabOf_run`
+carries that to `loopFuel`.  Every `cf`, every table, every bell: no premise. -/
+theorem tabSt_some (cf : Nat) (L : LongB FinMap) (b : Bell) : ∃ s, tabSt cf L b = some s := by
+  have r : Ranked (tabCfg cf L b (tabEnv cf L b)) := ranked_real _ _ _ _ _
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1
+    (compileSccIn_total r (doneT L b) St.empty (r.fuel St.empty) (Nat.le_refl _))
+  exact ⟨s, tabOf_run cf L b hs⟩
+
 /-- **The table has a need at every direct callee and trap of the nomm of `+inlined`** (K52's M1 at
 the table; track K54: taken out of `oneCls_of_states`, the member classes read it too): a one-bell
 callee has one by definition (`tabNeed_done`), a callee of a swept SCC has one where the model's
-loop on its SCC answers (`hst`, the fact of kind M2; `tabNeed_some`).  NOTE (K54's finding): `hst`
-is asked at EVERY callee, also at one the pill never compiles (a dropped call, a cell memo key). -/
+loop on its SCC answers (`tabSt_some`, track W2: always; until then the premise `hst` of kind M2;
+`tabNeed_some`). -/
 theorem tabNeed_inl (cf : Nat) {L : LongB FinMap} {h : Noun} {b : Bell} {nm : Nomm}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
-    (hbk : ∃ e, FinMap.get L.code b = some e) (hn : Compiler.inlSt L.code b.toNoun = some nm)
-    (hst : ∀ c, (∃ e, FinMap.get L.code c = some e) → doneT L c = false → ∃ s, tabSt cf L c = some s) :
+    (hbk : ∃ e, FinMap.get L.code b = some e) (hn : Compiler.inlSt L.code b.toNoun = some nm) :
     ∀ c, ((∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) →
       ∃ nb, (tabOf cf).need L h c = some nb := by
   intro c hc
@@ -40,22 +50,20 @@ theorem tabNeed_inl (cf : Nat) {L : LongB FinMap} {h : Noun} {b : Bell} {nm : No
   cases hd : doneT L c with
   | true => exact tabNeed_done cf L h hd
   | false =>
-    obtain ⟨s, hs⟩ := hst c hck hd
+    obtain ⟨s, hs⟩ := tabSt_some cf L c
     exact tabNeed_some cf L h hs (mem_sccL.2 ⟨hck, Compiler.Reach.refl c, Compiler.Reach.refl c⟩)
 
 open Classical in
-/-- **`OneCls` at every key of the code table** (track K53): K52's 4.2 assembled.  `hst` is the
-one hypothesis that is not an invariant of the reached states: the model's loop on a swept SCC
-answers (asked at the keys that are not `doneT`; only the direct callees and traps of `inl b` are
-read). -/
+/-- **`OneCls` at every key of the code table** (track K53): K52's 4.2 assembled.  From the
+invariants of the reached states alone since track W2 (the model's loop on a swept SCC answers:
+`tabSt_some`; until then the hypothesis `hst`). -/
 theorem oneCls_of_states (cf : Nat) {L : LongB FinMap} {COLE h : Noun} {b : Bell}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hax : ∀ c e, FinMap.get L.code c = some e → NoAx0 e.nomm)
-    (hbk : ∃ e, FinMap.get L.code b = some e)
-    (hst : ∀ c, (∃ e, FinMap.get L.code c = some e) → doneT L c = false → ∃ s, tabSt cf L c = some s) :
+    (hbk : ∃ e, FinMap.get L.code b = some e) :
     OneCls cf L COLE h b := by
   intro e nm he hn
-  have hneed := tabNeed_inl cf (h := h) hC hI hT hbk hn hst
+  have hneed := tabNeed_inl cf (h := h) hC hI hT hbk hn
   refine oneTabCls_of_noAx0 (Compiler.inlSt_noAx0 hax hn) ?_
   have h0 := hintAll_of_bells (R := fun c => ∃ nb, (tabOf cf).need L h c = some nb)
     (T := fun c => ∃ nb, (tabOf cf).need L h c = some nb) nm Option.none
@@ -454,6 +462,8 @@ theorem sweepStat_of_states {env : Comp.CallEnv} {SC0 CODE JETS CALLS JH COLE : 
 #check @sweepOK_of_low
 #print axioms nestLow_tab
 #print axioms sweepOK_of_low
+#check @tabSt_some
+#print axioms tabSt_some
 #check @tabNeed_inl
 #print axioms tabNeed_inl
 #check @sofIsTest_envOf
