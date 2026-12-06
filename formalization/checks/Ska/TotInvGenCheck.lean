@@ -193,4 +193,40 @@ def dfFin (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd
       RawInvRegCheck.readsInB x.2 (RawInvRegCheck.mkBlk x.1) (RawInvRegCheck.reach (RawInvRegCheck.mkBlk x.1)))) ==
   some (some 4, true)
 
+/-! ## The proxy fact at the end (track O19)
+
+`+to-straight`'s map path renames a parameter `r` to the new name of `unproxy cond r`, and `unproxy`
+is not injective; `ParNodup` of the straight needs that no block has two parameters that unproxy to
+one register.  Asked at the state handed to `finPes` (`g4`): (a) no parameter of any block is a key
+of `cond` (so `unproxy` is the identity on parameters), (b) `unproxy` is injective on every block's
+parameters. -/
+
+/-- `List.Nodup` as a Bool. -/
+def ndB : List Nat → Bool
+  | [] => true
+  | x :: xs => !xs.contains x && ndB xs
+
+/-- `(a, b)` of the proxy fact at a state. -/
+def proxyB (g : Comp.Gen TM) : Bool × Bool :=
+  let l := Formalization.Compiler.TreapMap.tap g.blocks
+  (l.all fun (_, b) => b.par.all fun r => (HoonMap.get g.cond r).isNone,
+   l.all fun (_, b) => ndB (b.par.map (unproxy g.cond)))
+
+/-- Per set: records, finishes that return, records failing (a), records failing (b). -/
+def tallyP (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    Nat × Nat × Nat × Nat :=
+  let xs := rs.filterMap fun g => match decode g.d with
+    | Option.none => Option.none
+    | some d => (statesE (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))).map
+        fun (_, g4, _, _) => proxyB g4
+  (rs.length, xs.length, (xs.filter fun x => !x.1).length, (xs.filter fun x => !x.2).length)
+
+-- THE PROXY FACT, per set: records, finishes that return, failures of (a), failures of (b): NONE fails
+#guard (tallyP Formalization.SkaModel.SccLoop.HintRegCheck.regs Formalization.SkaModel.SccLoop.HintRegCheck.envG
+    Formalization.SkaModel.SccLoop.HintRegCheck.snd,
+  tallyP Formalization.SkaModel.SccLoop.HintSoftCheck.regs Formalization.SkaModel.SccLoop.HintSoftCheck.envG
+    Formalization.SkaModel.SccLoop.HintSoftCheck.snd,
+  tallyP Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
+    Formalization.SkaModel.SccLoop.HintSoftCheck.sndM) = ((257, 257, 0, 0), (171, 171, 0, 0), (55, 55, 0, 0))
+
 end Formalization.SkaModel.Raw.TotInvGenCheck
