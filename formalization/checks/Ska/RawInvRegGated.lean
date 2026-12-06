@@ -105,12 +105,13 @@ open Formalization SkaModel RawInvRegCheck RawInvRegFold RawInvRegGated
 -- `Gated` ⇒ `ReadsKept` on the REAL immediates (O12's walk ran on the mugs, where `+alias` has fewer
 -- facts): on the 19 straights with a bad read after the structural loop (591 left out: the walk takes
 -- over 15 minutes), the walk of the model's `+alias` returns, `ReadsKept` holds, and it drops exactly
--- the bad blocks, for the first and the last member as the pick; the other 1,056 have no bad read
+-- the bad blocks, for the first and the last member as the pick, and every fold-dead block of the
+-- loop's output (`Compiler.GatedWalkLive` executed there); the other 1,056 have no bad read
 -- after the loop (O12's guard in `RawInvRegFold.lean`; the loop does not read immediates)
 #guard (let rs := (data.filter fun c => kept19.contains c.idx).map fun c =>
     (c.idx, keptInfo (fun l => l.headD 0) c.nargs (unmug c.blks), (keptInfo (fun l => l.getLastD 0) c.nargs (unmug c.blks)).2.2.2.2.1)
   (rs.length, (rs.filter fun (_, k, d') => !(k.1 && k.2.1 && k.2.2.2.1.isEmpty && k.2.2.1 == k.2.2.2.2.1 &&
-    d' == k.2.2.2.2.1)).map (·.1))) == (19, [])
+    d' == k.2.2.2.2.1 && k.2.2.2.2.2.all k.2.2.2.2.1.contains)).map (·.1))) == (19, [])
 
 -- O10's witnesses made GATED: the raw invariant but `ReadsIn` (clause 12 of `RawInvRegCheck.clauses`),
 -- `Gated`, the walk returns with `ReadsKept`, the model's `+optimize` returns (3 blocks): the gate is

@@ -1,5 +1,6 @@
 import lemmas.Ska.OptFold
 import lemmas.Ska.ExecPath
+import lemmas.Ska.OptAliasSSA
 
 /-!
 # The author's gating rule as a static invariant of a straight (track O17)
@@ -162,6 +163,35 @@ def Gated (n : Nat) (bl : Map Blob) : Prop := gatedB n bl = true
 
 instance (n : Nat) (bl : Map Blob) : Decidable (Gated n bl) :=
   inferInstanceAs (Decidable (gatedB n bl = true))
+
+/-- A block the fold walks and finds live (the complement of `FoldDead false` among the walked). -/
+def FoldLive (bl : Map Blob) (o : Nat) : Prop :=
+  ∃ topo E F, foldRun false bl = some (topo, E) ∧ o ∈ topo ∧ HoonMap.get E o = some F
+
+/-- **`Gated` gives `ReadsIn` at the fold-live blocks**: every register a read of a fold-live block
+names is defined in `bl` or below `n` (the second clause of `gatedB`). -/
+theorem gated_reads {n : Nat} {bl : Map Blob} {o i r : Nat} {b : Blob} (hG : Gated n bl)
+    (hL : FoldLive bl o) (hb : HoonMap.get bl o = some b) (hr : ReadAt b i r) : r ∈ allDefs bl ∨ r < n := by
+  obtain ⟨topo, E, F, hf, ho, hE⟩ := hL
+  unfold Gated gatedB at hG
+  rw [hf] at hG
+  simp only [List.all_eq_true] at hG
+  have h := hG o ho
+  rw [hb, hE] at h
+  simp only [Bool.and_eq_true, List.all_eq_true] at h
+  have hmem : r ∈ b.body.flatMap aliasReads ++ finRegs b.fin := by
+    rcases hr with h1 | ⟨_, h2⟩
+    · apply List.mem_append_left
+      rw [List.mem_flatMap]
+      cases hd : (b.body.drop i).head? with
+      | none => simp [hd] at h1
+      | some op =>
+        simp only [hd, Option.map_some, Option.getD_some] at h1
+        exact ⟨op, List.mem_of_mem_drop (List.mem_of_mem_head? hd), h1⟩
+    · exact List.mem_append_right _ h2
+  have h3 := h.2 r hmem
+  simp only [Bool.or_eq_true, decide_eq_true_eq, List.contains_iff_mem] at h3
+  exact h3.elim Or.inr Or.inl
 
 end Opt
 end SkaModel

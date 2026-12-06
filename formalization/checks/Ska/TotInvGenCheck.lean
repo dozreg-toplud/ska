@@ -201,12 +201,14 @@ At every one of the 483 compiles, on the straight `finPes` returns (`strOf`): th
 `Opt.Gated` (`lemmas/Ska/OptGated.lean`), and `ReadsKept` on the output of the model's structural
 loop (`RawInvRegFold.keptInfo`: the walk of the model's `+alias`, the first member as the pick). -/
 
-/-- At record `i`: `(Gated, the walk returns, ReadsKept, may-undefined registers)`. -/
+/-- At record `i`: `(Gated, the walk returns, ReadsKept and the walk drops every fold-dead block of
+the loop's output (`Compiler.GatedWalkLive`), may-undefined registers)`. -/
 def gatedAt (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (i : Nat) :
     Option (Bool × Bool × Bool × Nat) :=
   (strOf rs env snd i).map fun (l, n) =>
     let k := Formalization.SkaModel.RawInvRegFold.keptInfo (fun l => l.headD 0) n l
-    (Opt.gatedB n (⟨l⟩ : Opt.LM Blob), k.1, k.2.1, (Opt.muOf (⟨l⟩ : Opt.LM Blob)).length)
+    (Opt.gatedB n (⟨l⟩ : Opt.LM Blob), k.1, k.2.1 && k.2.2.2.2.2.all k.2.2.2.2.1.contains,
+      (Opt.muOf (⟨l⟩ : Opt.LM Blob)).length)
 
 /-- Per set: straights, the records where `Gated` fails, those where the walk does not return or
 `ReadsKept` fails, and the may-undefined registers in all. -/
@@ -217,8 +219,8 @@ def gatedTally (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv)
     (xs.map (·.2.2.2.2)).sum)
 
 -- THE CHECK, per set: straights, records where `Gated` fails, records where the walk does not return
--- or `ReadsKept` fails, may-undefined registers: `Gated` and `ReadsKept` hold on all 483 (9
--- may-undefined registers, all in the set `soft`)
+-- or `ReadsKept` fails or keeps a fold-dead block, may-undefined registers: `Gated`, `ReadsKept` and
+-- `GatedWalkLive` hold on all 483 (9 may-undefined registers, all in the set `soft`)
 #guard gatedTally Formalization.SkaModel.SccLoop.HintRegCheck.regs Formalization.SkaModel.SccLoop.HintRegCheck.envG
     Formalization.SkaModel.SccLoop.HintRegCheck.snd == (257, [], [], 0)
 #guard gatedTally Formalization.SkaModel.SccLoop.HintSoftCheck.regs Formalization.SkaModel.SccLoop.HintSoftCheck.envG
