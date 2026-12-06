@@ -515,20 +515,23 @@ theorem needOrdAllocRegs_ret : ∀ (ord : NeedOrd) (g : Gen Map), OrdAlloc ord �
     · exact h2.2.1 x hx
 
 /-- **`+mono-try-call` returns** when the register it takes apart is not in the need and the
-need is below the counter (its asserts `?< =(r rn)`); its block is there. -/
+need is below the counter (its asserts `?< =(r rn)`); its block is there. Its answer is its `o`
+with the state kept, or a block no block leads to (the last block it emits; track W15's
+`monoTryLoop_into`, folded in here). -/
 theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen Map), g.drop = false → HasB g o →
     HasB g fail → ¬ NMem ned r → NB g.re ned →
-    Ret (monoTryLoop fail ned r o : CM Map Nat) g fun o' g' => Up g g' ∧ g'.drop = false ∧ HasB g' o' := by
+    Ret (monoTryLoop fail ned r o : CM Map Nat) g fun o' g' =>
+      Up g g' ∧ g'.drop = false ∧ HasB g' o' ∧ ((o' = o ∧ g' = g) ∨ (BG g → NoInto g' o')) := by
   intro ned
   induction ned with
-  | none => intro r o g hd hb _ _ _; unfold monoTryLoop; exact Ret.pure ⟨Up.refl g, hd, hb⟩
+  | none => intro r o g hd hb _ _ _; unfold monoTryLoop; exact Ret.pure ⟨Up.refl g, hd, hb, Or.inl ⟨rfl, rfl⟩⟩
   | this rn =>
     intro r o g hd hb _ hn _
     unfold monoTryLoop
     rw [if_neg (fun e => hn (by simp [NMem, e]))]
     refine (emit_ret _ hd (blkN_hop rfl hb)).mono fun o' g' h => ?_
-    obtain ⟨rfl, u, b, -⟩ := h
-    exact ⟨u, u.drop.trans hd, b⟩
+    obtain ⟨rfl, u, b, -, -, -, e1, e2⟩ := h
+    exact ⟨u, u.drop.trans hd, b, Or.inr fun hbg => noInto_emitted hbg (blkN_hop rfl hb) e1 e2⟩
   | pair h t ihh iht =>
     intro r o g hd hb hfl hn hnb
     unfold monoTryLoop
@@ -540,17 +543,19 @@ theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen Map
     refine Ret.bind (iht g.re o g2 dd2 ((u1.trans u2).blocks _ hb) ((u1.trans u2).blocks _ hfl)
       (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr hm))) (fun x hx => by have := hnb x (Or.inr hx); omega))
       fun ot g3 h3 => ?_
-    obtain ⟨u3, d3, b3⟩ := h3
+    obtain ⟨u3, d3, b3, -⟩ := h3
     refine Ret.bind (ihh g1.re ot g3 d3 b3 (((u1.trans u2).trans u3).blocks _ hfl)
       (fun hm => by have := hnb _ (Or.inl hm); omega)
       (fun x hx => by have := hnb x (Or.inl hx); have := u3.re; omega)) fun oh g4 h4 => ?_
-    obtain ⟨u4, d4, b4⟩ := h4
+    obtain ⟨u4, d4, b4, -⟩ := h4
     refine Ret.bind (emit_ret _ d4 (blkN_hop rfl b4)) fun os g5 h5 => ?_
     obtain ⟨rfl, u5, b5, -⟩ := h5
-    refine (emit_ret _ (u5.drop.trans d4) (blkN_two rfl rfl rfl b5 rfl
-      (((((u1.trans u2).trans u3).trans u4).trans u5).blocks _ hfl))).mono fun o' g' h => ?_
-    obtain ⟨rfl, u6, b6, -⟩ := h
-    exact ⟨((((u1.trans u2).trans u3).trans u4).trans u5).trans u6, u6.drop.trans (u5.drop.trans d4), b6⟩
+    have U5 := (((u1.trans u2).trans u3).trans u4).trans u5
+    have hN : BlkN g5 ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ :=
+      blkN_two rfl rfl rfl b5 rfl (U5.blocks _ hfl)
+    refine (emit_ret _ (u5.drop.trans d4) hN).mono fun o' g' h => ?_
+    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := h
+    exact ⟨U5.trans u6, u6.drop.trans (u5.drop.trans d4), b6, Or.inr fun hbg => noInto_emitted (U5.gr hbg) hN e1 e2⟩
   | both rn h t ihh iht =>
     intro r o g hd hb hfl hn hnb
     unfold monoTryLoop
@@ -562,18 +567,20 @@ theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen Map
     refine Ret.bind (iht g.re o g2 dd2 ((u1.trans u2).blocks _ hb) ((u1.trans u2).blocks _ hfl)
       (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr (Or.inr hm))))
       (fun x hx => by have := hnb x (Or.inr (Or.inr hx)); omega)) fun ot g3 h3 => ?_
-    obtain ⟨u3, d3, b3⟩ := h3
+    obtain ⟨u3, d3, b3, -⟩ := h3
     refine Ret.bind (ihh g1.re ot g3 d3 b3 (((u1.trans u2).trans u3).blocks _ hfl)
       (fun hm => by have := hnb _ (Or.inr (Or.inl hm)); omega)
       (fun x hx => by have := hnb x (Or.inr (Or.inl hx)); have := u3.re; omega)) fun oh g4 h4 => ?_
-    obtain ⟨u4, d4, b4⟩ := h4
+    obtain ⟨u4, d4, b4, -⟩ := h4
     rw [if_neg (fun e => hn (by simp [NMem, e]))]
     refine Ret.bind (emit_ret _ d4 (blkN_hop rfl b4)) fun os g5 h5 => ?_
     obtain ⟨rfl, u5, b5, -⟩ := h5
-    refine (emit_ret _ (u5.drop.trans d4) (blkN_two rfl rfl rfl b5 rfl
-      (((((u1.trans u2).trans u3).trans u4).trans u5).blocks _ hfl))).mono fun o' g' h => ?_
-    obtain ⟨rfl, u6, b6, -⟩ := h
-    exact ⟨((((u1.trans u2).trans u3).trans u4).trans u5).trans u6, u6.drop.trans (u5.drop.trans d4), b6⟩
+    have U5 := (((u1.trans u2).trans u3).trans u4).trans u5
+    have hN : BlkN g5 ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ :=
+      blkN_two rfl rfl rfl b5 rfl (U5.blocks _ hfl)
+    refine (emit_ret _ (u5.drop.trans d4) hN).mono fun o' g' h => ?_
+    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := h
+    exact ⟨U5.trans u6, u6.drop.trans (u5.drop.trans d4), b6, Or.inr fun hbg => noInto_emitted (U5.gr hbg) hN e1 e2⟩
 
 end Comp
 end SkaModel

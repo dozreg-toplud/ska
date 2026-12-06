@@ -243,7 +243,7 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
     unfold monoTryCall
     refine Ret.bind (monoTryLoop_ret g2.bo subNed g.re g1.bo g3 (u3.drop.trans (u2.drop.trans dd1)) (u3.blocks _ b2) b3
       (fun hm => Nat.lt_irrefl _ (hn _ hm)) (fun x hx => by have := hn x hx; omega)) fun o g4 h4 => ?_
-    exact Ret.pure ⟨((u1.trans u2).trans u3).trans h4.1, h4.2.1, by have := h4.1.re; omega, h4.2.2⟩
+    exact Ret.pure ⟨((u1.trans u2).trans u3).trans h4.1, h4.2.1, by have := h4.1.re; omega, h4.2.2.1⟩
   · refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
     obtain ⟨u1, d1, n1⟩ := h1
     refine Ret.bind (kerfN_ret d1 n1) fun x g2 h2 => ?_
@@ -274,7 +274,7 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
     refine Ret.bind (monoTryLoop_ret g8.bo subNed g3.re g7.bo g9 (u9.drop.trans (u8.drop.trans dd7)) (u9.blocks _ b8) b9
       (fun hm => by have := hn _ hm; omega) (fun x hx => by have := hn x hx; omega)) fun o g10 h10 => ?_
     exact Ret.pure ⟨((((((((u1.trans u2).trans u3).trans u4).trans u5).trans u6).trans u7).trans u8).trans u9).trans
-      h10.1, h10.2.1, by have := h10.1.re; omega, h10.2.2⟩
+      h10.1, h10.2.1, by have := h10.1.re; omega, h10.2.2.1⟩
 
 /-- **The direct call with `mono` `&` returns.** -/
 theorem callDMR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome = true) {b : Bell}

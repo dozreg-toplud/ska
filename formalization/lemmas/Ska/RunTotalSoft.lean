@@ -85,16 +85,16 @@ theorem ret_withSoft {α : Type} {k : (Nat → Bool) → CMS Map α} {s : GenSf 
     (h : Ret (k s.isSoft) s Q) : Ret (withSoft k) s Q := h
 
 /-- **`+soft-ask` returns at a soft block**, keeping the `Gen` part and the heads. -/
-theorem softAsk_ret {o src : Nat} {ned : Need} {s : GenSf Map} (hs : s.isSoft o = true) (hk : SoftHeads s) :
-    Ret (softAsk o src ned) s fun _ s' => s'.g = s.g ∧ SoftHeads s' := by
+theorem softAsk_ret {o src : Nat} {ned : Need} {s : GenSf Map} (hs : s.isSoft o = true) :
+    Ret (softAsk o src ned) s fun _ s' => s'.g = s.g ∧ (SoftHeads s → SoftHeads s') := by
   by_cases hd : s.g.drop = true
-  · exact ⟨(), s, by simp [softAsk, hd], rfl, hk⟩
+  · exact ⟨(), s, by simp [softAsk, hd], rfl, id⟩
   · unfold GenSf.isSoft at hs
     cases e : HoonMap.get s.soft o with
     | none => rw [e] at hs; cases hs
     | some c =>
       exact ⟨(), ⟨s.g, HoonMap.put s.soft o { c with req := (src, ned) :: c.req }⟩, by simp [softAsk, hd, e], rfl,
-        softHeads_put hk (hk o c e)⟩
+        fun hk => softHeads_put hk (hk o c e)⟩
 
 section WalkS
 variable {f : Nat → Sure S → CMS Map Unit} {I : GenSf Map → Prop} {P : Nat → Sure S → Prop}
@@ -173,9 +173,9 @@ theorem kernS_ret {o : Nat} {laz : Lazy S} {g : GenSf Map} (hd : g.g.drop = fals
     refine ret_withSoft ?_
     split
     · rename_i hso
-      exact (softAsk_ret hso k2).mono fun _ g' e => by
+      exact (softAsk_ret hso).mono fun _ g' e => by
         show g'.g.drop = false ∧ _ < g'.g.re ∧ Up _ g'.g ∧ Bod _ g'.g ∧ SoftHeads g'
-        rw [e.1]; exact ⟨d2, r2, u2, bd2, e.2⟩
+        rw [e.1]; exact ⟨d2, r2, u2, bd2, e.2 k2⟩
     · exact kernTail_ret liftRet_liftS hp.2.2.1 hs s2 b2 d2 r2 u2 bd2 k2
   case fin => exact Ret.pure ⟨rfl, h2.1, h2.2.1, u0.trans h2.2.2.1, bd0.trans h2.2.2.2.1, h2.2.2.2.2⟩
 
@@ -248,7 +248,7 @@ theorem crashNeedS_ret : CrashRet (σ := GenSf Map) (crashNeedS (Map := Map)) :=
     refine ret_withSoft ?_
     split
     · rename_i hso
-      exact (softAsk_ret hso hok).mono fun _ s' e => ⟨by show Up s.g s'.g; rw [e.1]; exact Up.refl _, e.2⟩
+      exact (softAsk_ret hso).mono fun _ s' e => ⟨by show Up s.g s'.g; rw [e.1]; exact Up.refl _, e.2 hok⟩
     · exact (liftRet_liftS.ok (crashNeed_ret o (Sum.inr p) ned s.g hb trivial) hok fun _ _ q => q.1.blocks).mono
         fun _ _ h => ⟨h.1.1, h.2⟩
   | inl n =>
@@ -266,8 +266,8 @@ theorem crashNeedS_ret : CrashRet (σ := GenSf Map) (crashNeedS (Map := Map)) :=
       obtain ⟨rfl, rfl⟩ := e
       refine Ret.bind (liftS_soft (addOps_ret (k1 o c ec) _)) fun _ s2 h2 => ?_
       have hso2 : s2.isSoft o = true := by unfold GenSf.isSoft at hso ⊢; rw [h2.2]; exact hso
-      exact (softAsk_ret hso2 (SoftHeads.up k1 h2.2 h2.1.1.blocks)).mono fun _ s' e =>
-        ⟨by show Up s.g s'.g; rw [e.1]; exact u1.trans h2.1.1, e.2⟩
+      exact (softAsk_ret hso2).mono fun _ s' e =>
+        ⟨by show Up s.g s'.g; rw [e.1]; exact u1.trans h2.1.1, e.2 (SoftHeads.up k1 h2.2 h2.1.1.blocks)⟩
     · exact (liftRet_liftS.ok (addOps_ret (u1.blocks _ hb) _) k1 fun _ _ q => q.1.blocks).mono
         fun _ s2 h2 => ⟨u1.trans h2.1.1, h2.2⟩
 

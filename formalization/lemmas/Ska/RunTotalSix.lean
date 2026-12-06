@@ -30,7 +30,7 @@ with its thread.  Each returns, as a step of `Up`:
   (`rch_frame`: it stays among the labels made before the six, or stops at a `%brz`).  `forkL_ret`
   and `sixSimpleT` put the pieces together (`Up.cond`): **the whole `+fork` is a step of `Up`**.
   `gx_put`, `gx_gen0`.
-* Track W15: `NoInto g x` (no block leads to `x`), `StraightAt g o` (what `+to-straight` asks of a
+* Track W15: `NoInto g x` (no block leads to `x`; in `RunTotal.lean` since the merge with L1), `StraightAt g o` (what `+to-straight` asks of a
   state at the entry `o`: `BG`, every jump's block there, the chains end, the entry there, `NoInto`),
   `StraightAt.of_gx`, **`toStraightF_at`** (`+to-straight` answers at every need); `toStraight_of_run`
   is generalized in place over the need and goes through `toStraightF_at`.
@@ -1393,10 +1393,6 @@ theorem gx_gen0 : GX (gen0 : Gen Map) :=
     fun x => Acc.intro x fun y hy => by
       obtain ⟨j, ej, -⟩ := hy
       simp [gen0, HoonMap.get_empty] at ej⟩
-
-/-- **No block of `g` leads to `x`** (no jump, no `%bom` block). -/
-def NoInto (g : Gen Map) (x : Nat) : Prop :=
-  ∀ k b, HoonMap.get g.blocks k = some b → ∀ j ∈ finTs b.fin, j.there ≠ x
 
 /-- **What `+to-straight` asks of a state at the entry `o`** (track W15): the block graph `BG`, every
 jump's block is there, the chains of passed blocks end, the entry's block is there, and no block leads

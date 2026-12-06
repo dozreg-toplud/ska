@@ -863,6 +863,26 @@ theorem proxy_ret {g : Gen Map} {o : Nat} (ht : HasT g o) (r : Nat) :
     exact ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) }, by simp [proxy, hd, e], rfl,
       Up.of_eq rfl (Nat.le_succ _) rfl rfl rfl, rfl⟩
 
+/-- **No block of `g` leads to `x`** (no jump, no `%bom` block; track W15). -/
+def NoInto (g : Gen Map) (x : Nat) : Prop :=
+  ∀ k b, HoonMap.get g.blocks k = some b → ∀ j ∈ finTs b.fin, j.there ≠ x
+
+/-- **An emitted block is led to by no block** (`BG`: the old blocks jump below the counter, the
+new one by `BlkN`). -/
+theorem noInto_emitted {g g' : Gen Map} {b : Blob} (hbg : BG g) (hb : BlkN g b)
+    (e1 : HoonMap.get g'.blocks g.bo = some b) (e2 : ∀ o', o' ≠ g.bo → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o') :
+    NoInto g' g.bo := fun k b' hk j hj => by
+  by_cases hkb : k = g.bo
+  · subst hkb
+    rw [e1] at hk
+    cases hk
+    rcases (hb.2 j hj).1 with h | h
+    · obtain ⟨b0, e0⟩ := Option.isSome_iff_exists.mp h
+      exact Nat.ne_of_lt (hbg.blk _ b0 e0).2.1
+    · exact Nat.ne_of_lt h.2
+  · rw [e2 k hkb] at hk
+    exact Nat.ne_of_lt ((hbg.blk k b' hk).2.2.2 j hj).2.1
+
 /-- **`+emit` returns** the label counter, in `%run` mode with its block there: the block itself,
 every other block as it was. -/
 theorem emit_ret (b : Blob) {g : Gen Map} (hd : g.drop = false) (hb : BlkN g b) :
