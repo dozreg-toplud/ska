@@ -4,9 +4,10 @@ import lemmas.Ska.CollapseRun
 /-! # How much of the corpus the fragment of `CollapseAgree` covers (track M4)
 
 `collapseAgree_frag` (`Ska/CollapseRun.lean`) asks of a member: its inlined nomm is in `simFrag
-false` (no hint, no `%mean`, no memo-keyed call, a `%6` only where its goal is `%done` or `%pick`),
-and `CallsOK` at the environment of its `%done` compile (at every direct call the callee has a code
-entry, `CodPure`, and BOTH soft tests are false, `NoSoftAt`).  Here both are counted over the 241
+false` (no kept hint, no `%mean`, no memo-keyed call, a `%6` only where its goal is `%done` or
+`%pick`), and `CallsOK` at the environment of its `%done` compile (at every direct call the callee
+has a code entry, `CodPure`, and the two soft tests agree, `SofAgreeAt`; tracks M4, M5 asked both
+false, `NoSoftAt`, before track M6 proved the soft call).  Here both are counted over the 241
 keys of the one-poke corpus (`Ska/TabModelData.lean`, the compiler's own dump), the hypotheses at
 THE FINAL VIEWS: `envF`, the need and the sure need of every callee as the compiler left them, the
 test `sof` the masked test of the table (`tstC`), the test of `+run-shape` its own `softTest`.
@@ -38,24 +39,37 @@ def inFragK (ks : List Key) (k : Key) : Bool :=
 -- the keys, and the members of loop SCCs
 #guard cnt (fun _ _ => true) = 241
 #guard cnt (fun _ k => loopK k) = 113
--- the nomm alone: `simFrag false` of the inlined nomm
-#guard cnt (fun _ k => simFrag false k.inl) = 221
-#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 96
-#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 59
--- with the hypotheses at the final views: every direct call soft-free in both tests
-#guard cnt inFragK = 87
-#guard cnt (fun ks k => loopK k && inFragK ks k) = 49
-#guard cnt (fun ks k => k.scc.length > 1 && inFragK ks k) = 35
-#guard cnt (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 14
-#guard (tabs.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 26
--- the hypotheses alone (a soft call somewhere at 152 keys)
-#guard cnt (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 89
+-- the nomm alone: `simFrag false` of the inlined nomm (track M6, with the dropped hints: 221, 96,
+-- 59 before)
+#guard cnt (fun _ k => simFrag false k.inl) = 223
+#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 98
+#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 60
+-- with the hypotheses at the final views (track M6: the two soft tests agree at every direct call
+-- of every key, so the hypotheses cost nothing; with both tests false, tracks M4, M5: 87, 49, 35,
+-- 14, 26)
+#guard cnt inFragK = 223
+#guard cnt (fun ks k => loopK k && inFragK ks k) = 98
+#guard cnt (fun ks k => k.scc.length > 1 && inFragK ks k) = 60
+#guard cnt (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 38
+#guard (tabs.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 60
+-- the hypotheses alone
+#guard cnt (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 241
 -- `CodPure` alone (track M5: proved at the table, `codPure_key` with `calleeOf_inl`): every direct
 -- call of every inlined nomm has a code entry, so what `callsOKB` loses is exactly the soft calls
 #guard cnt (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 241
-#guard cnt (fun ks k => callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 89
-#guard cnt (fun ks k => loopK k && simFrag false k.inl && callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 49
--- outside `simFrag false`: 20 keys, 18 of them with a kept hint
-#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 18
+#guard cnt (fun ks k => callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 241
+#guard cnt (fun ks k => loopK k && simFrag false k.inl && callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 98
+
+/-- No direct call of the key is soft for `+run` (`sof` false at each): with `SofAgreeAt`, the
+`NoSoftAt` of tracks M4, M5. -/
+def noSoftK (ks : List Key) (k : Key) : Bool :=
+  callsAllB (fun sup p q b => match (envF ks k).need b with
+    | none => true
+    | some bNed => !((envF ks k).sof (made p sup) p q b bNed)) none k.inl
+
+-- a soft call somewhere at 152 keys
+#guard cnt noSoftK = 89
+-- outside `simFrag false`: 18 keys (20 before track M6), 16 of them with a hint
+#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 16
 
 end Formalization.SkaModel.SccLoop.TabCheck
