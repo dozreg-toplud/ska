@@ -2186,3 +2186,12 @@ end Formalization
 #check @Formalization.SkaModel.Comp.MeanOK
 #print axioms Formalization.SkaModel.Comp.softBond_up
 #print axioms Formalization.SkaModel.Comp.lazyBoundS_rel
+#check @Formalization.SkaModel.Comp.softFork_rel
+#check @Formalization.SkaModel.Comp.unsS_rel
+#check @Formalization.SkaModel.Comp.sectS_rel
+#check @Formalization.SkaModel.Comp.forkSure_rel
+#check @Formalization.SkaModel.Comp.NCopy.nn
+#print axioms Formalization.SkaModel.Comp.softFork_rel
+#print axioms Formalization.SkaModel.Comp.unsS_rel
+#print axioms Formalization.SkaModel.Comp.sectS_rel
+#print axioms Formalization.SkaModel.Comp.forkSure_rel
