@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+coerce-soft` RETURNS; THE FINISH FROM THREE ITEMS; `CovNode` IS FALSE (A COMPILER CRASH) (track W14,
+  2026-12-06, `reports-2026-12-06/track-W14.md`; four commits to `41eb41ca`).  `Ska/RunTotalFin.lean`:
+  `softConsM_ret` (any sock but `%void`), `coerceSoftW_req`, `monoTryFold_ret`, `coerceSoftM_ret`,
+  `bakeGo_nmem`, `bakeNeed_nb`, `finPes_some_of`, `finishLFCS2_of` (the finish from `CovNode`,
+  `+soft-done`'s answer and the end's answer).  `CovNode` is FALSE in general (guard `W14`,
+  `checks/Ska/FinCoverCheck.lean`): `+inter2-orig` caps one fork's MSG to `%this` (7 > `split-max`)
+  but not another's cell (6), `+uni-need-ord` gives `[%both ~ Y]`, and `sure-loop` of `+coerce-lazy`
+  crashes on the `%none` head (`?>  ?=(%none -.ned-target)`): the compiler crashes on the same bell
+  (`track-w14/hoon/covnode3.hoon`, re-run by the coordinator).  Not reached by the corpus.  Asked of
+  the author.  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - `GX`'S COUNT THROUGH THE SOFT RUN, FIRST PART (track O21, 2026-12-06, `reports-2026-12-06/track-O21.md`;
   three commits to `100060fc`).  `kurT` / `kurR` take a projection `π` (as `Trip`; `CM` is `π = id`),
   `kur_tail` / `kur_bin` a lift (`KULift`).  `Ska/RawInvCLKURunS.lean` (new): the count over `CMS`
