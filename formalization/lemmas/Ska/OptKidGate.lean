@@ -19,17 +19,19 @@ over the block map:
 * **`KidDirect`**, **`KidCopy`**, **`KidGate n bl`**: every reachable block that reads a register
   that is not defined and not below `n` (`BadAt`) is DIRECT or COPY.
 
-**DIRECT is proved** (`kidDirect_dropped`): on a block map with `DInvS` and `TopoInvR`, for any `pick`
-that picks a member, the walk of `+alias` reaches a DIRECT kid with an empty `rev.gen` (so it drops
-it).  The walk invariant **`KInv`** (`kinv_walk`) carries, for the one `(L, X, s, v)`: every walked
-jumping block that `L` dominates and the walk kept knows that `old s` holds the immediate `v`, its new
-end tests no register named `old s`, and a test of `s` there has been folded to its side `v`; and the
-start of `L` after `X` (when `X` still jumps to `L`) refines `old s` to `v`.  The rules used: the
-refinement after an undecided `%brn` / `%brz` (R1, `kg_start_ref`), the meet keeps an equal
-`has-imm` (R2, `kg_start_imm`), a decided test folds and a block whose predecessors are all dropped is
-dropped (R4, `kg_fin_cut`, `SInv.live`); the renaming `old` is fixed at `s` after `X`
-(`kg_read_stable`), and no parameter or op of a later jumping block writes the name `old s`
-(`awi_par_notDefW`, `awi_dst_notDefW`, the name being in `DefW` by `SInv.ends`).
+**DIRECT and COPY are proved** (`kidDirect_dropped`, track O23; `kidCopy_dropped`, track O25): on a
+block map with `DInvS` and `TopoInvR`, for any `pick` that picks a member, the walk of `+alias` reaches
+such a kid with an empty `rev.gen` (so it drops it).  The walk invariant **`KInv`** carries, for one
+`(L, s, v)`: every walked jumping block that `L` dominates and the walk kept knows that `old s` holds
+the immediate `v`, its new end tests no register named `old s`, a test of `s` there has been folded to
+its side `v`, and its `%hop` passes `old s` where it passed `s`.  The fact at `L` itself is a
+hypothesis of the step: DIRECT's `XRef` (the refinement after an undecided `%brn` / `%brz`, R1,
+`kg_start_ref`), COPY's parameter rule (`+param-info` keeps an `has-imm` that every argument there has,
+R3, `kg_pars_imm`), or the guard's meet (R2, `kg_start_imm`).  A decided test folds (R4, `kg_fin_cut`),
+and a block whose predecessors are all dropped is dropped, so a block dropped at its turn drops all
+it dominates (`DropI`, `kg_drop_below`).  The renaming `old` is fixed at `s` after the test that reads
+it (`kg_read_later`), and no parameter or op of a later jumping block writes the name `old s`
+(`awi_par_notDefW`, `awi_dst_notDefW`, the name being in `DefW`).
 -/
 
 namespace Formalization
