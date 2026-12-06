@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `GX` THROUGH EVERY RUN OF `runLCS2` (track O22, 2026-12-06, `reports-2026-12-06/track-O22.md`; three
+  commits to `eb2e2fe1`).  `Ska/RawInvCLKURunCases.lean` (new): every case of `runLCS2` over any
+  lift, `kurs_callLS`, `kurs_meanS`, `kurs_run`, `gx_runLCS2`.  `Ska/RawInvCLKUStepsS.lean` (new): the
+  fields `fork` (`fk_loop`, `fk_forks`, `fk_bonds`, `kur_forkL`), `forkSure`, `sect`, `pastFork` of
+  `KUStepsS`, and `kuStepsS_of` (asks only `crash`, after L1, and `leap`).  The step facts confirm
+  the Hoon reading: `+fork` / `+fork-sure` take every register fresh, `+sect`'s tree is the two
+  branch results under one fork, `+past-fork` only wraps kids.  Left: `leap`, `crash`, `AllB` with
+  parameters below `re`, `DownPar`, `DefOnceR`.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - THE FACT OF `+fork`'S OUTPUT THAT `+alias` NEEDS: `forkGate` / `kidGate` (track X17, TEST ONLY,
   2026-12-06, `reports-2026-12-06/track-X17.md`; two commits to `5b2cc5ac`).
   `checks/Ska/KidGateCheck.lean`: the 55 blocks (20 straights) that read a register defined nowhere
