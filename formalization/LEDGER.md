@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE FACT OF `+fork`'S OUTPUT THAT `+alias` NEEDS: `forkGate` / `kidGate` (track X17, TEST ONLY,
+  2026-12-06, `reports-2026-12-06/track-X17.md`; two commits to `5b2cc5ac`).
+  `checks/Ska/KidGateCheck.lean`: the 55 blocks (20 straights) that read a register defined nowhere
+  are all `+fork` kids (`+fork-need` 6019-6021) whose side of the Nock 6 is a crash (`+bomb`), entered
+  only by `+fork`'s `%brz p`: DIRECT (50, `p` the conditional) or COPY (5, `p` a `+sect` join copy).
+  `forkGate` (every read of a may-`~` register behind a test of ONE conditional on the side every `~`
+  edge contradicts, tested registers conditionals or copies, guards chained) holds on 1,076 / 1,076
+  raw straights and 483 / 483 compiles and FAILS on `witTwo` / `witMix`; `kidGate` survives the
+  structural loop.  The author agreed with the rule and the guard chain.  Under `kidGate`, `+alias`
+  drops the blocks by its own rules (R1 refinement, R2 meet, R3 `+param-info`, R4 fold): the plan of
+  track O23.  Nothing proved; `full17_linked` untouched.
 - `+coerce-soft` RETURNS; THE FINISH FROM THREE ITEMS; `CovNode` IS FALSE (A COMPILER CRASH) (track W14,
   2026-12-06, `reports-2026-12-06/track-W14.md`; four commits to `41eb41ca`).  `Ska/RunTotalFin.lean`:
   `softConsM_ret` (any sock but `%void`), `coerceSoftW_req`, `monoTryFold_ret`, `coerceSoftM_ret`,
