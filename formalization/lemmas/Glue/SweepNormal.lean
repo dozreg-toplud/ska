@@ -75,19 +75,60 @@ theorem topOf_inv {c : Cfg Noun N} {inv : Noun → N → Prop} (h : EntKeep c in
 
 /-! ## The table's needs -/
 
-/-- **Every need of the table is canonical**: the end of the loop on the bell's SCC, from no entry,
-at a real configuration. -/
-theorem tabOf_need_canon (L : LongB FinMap) (hh : Noun) (c : Bell) (n : NeedOrd)
-    (hn : tabOf.need L hh c = some n) : Comp.Canon n := by
+/-- **Every need of the table has every `EntKeep` invariant of the real configurations**: the end
+of the loop on the bell's SCC, from no entry (track W12: over the invariant; W6 had `Canon`). -/
+theorem tabOf_need_inv {P : NeedOrd → Prop}
+    (hP : ∀ r snd order kids, EntKeep (cfgRealS2 r snd order kids) (fun _ p => P p))
+    (L : LongB FinMap) (hh : Noun) (c : Bell) (n : NeedOrd) (hn : tabOf.need L hh c = some n) : P n := by
   obtain ⟨st, hst, hml⟩ := Option.bind_eq_some_iff.1 hn
-  have hk : EntKeep (tabCfg L c (envBelow (tabSrc L) c (tabRun (tabSrc L) (rkT L c)))) (fun _ p => Comp.Canon p) :=
-    entKeep_real _ _ _ _
+  have hk : EntKeep (tabCfg L c (envBelow (tabSrc L) c (tabRun (tabSrc L) (rkT L c)))) (fun _ p => P p) :=
+    hP _ _ _ _
   exact hk.compileSccIn _ _ (fun _ _ hp => by simp [St.empty] at hp) hst _ _ hml
+
+/-- **Every need of the table is canonical** (`entKeep_real`). -/
+theorem tabOf_need_canon (L : LongB FinMap) (hh : Noun) (c : Bell) (n : NeedOrd)
+    (hn : tabOf.need L hh c = some n) : Comp.Canon n :=
+  tabOf_need_inv entKeep_real L hh c n hn
 
 /-- The callee needs of the gate's environment `envTab` are canonical. -/
 theorem envTab_need_canon (L : LongB FinMap) (COLE hh : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) :
     ∀ c n, (envTab L COLE hh sof).need c = some n → Comp.Canon n :=
   tabOf_need_canon L hh
+
+/-- **Every callee need of the gate's environment `envTab` is accepted by `+need-ord-alloc-regs`**
+(track W12: the author's normal form `OrdAlloc`, `entKeep_alloc`): the table's needs are ends of
+loops, whose entries are `+bake-need-ord` outputs and kept joins of two such. -/
+theorem envTab_need_alloc (L : LongB FinMap) (COLE hh : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) :
+    ∀ c n, (envTab L COLE hh sof).need c = some n → Comp.OrdAlloc n :=
+  tabOf_need_inv entKeep_alloc L hh
+
+/-! ## The `%done` environment at the states of the final pass (track W12) -/
+
+/-- **`EntInv` at every state of the final pass** (`FinalSt`: a prefix of the final pass after the
+sweeps, which start with no entry). -/
+theorem entInv_finalSt {c : Cfg Noun NeedOrd} {inv : Noun → NeedOrd → Prop} (h : EntKeep c inv)
+    {st0 s : St Noun NeedOrd} (hm : FinalSt c st0 s) : EntInv inv s := by
+  obtain ⟨fuel, sw, pre, post, hsw, -, rfl⟩ := hm
+  unfold sweepsOf at hsw
+  exact h.foldl_member _ _ _ pre (h.loop _ fuel (fun _ _ hp => by simp at hp) hsw)
+
+/-- **Every callee need of the `%done` environment `envDoneS2` is accepted by
+`+need-ord-alloc-regs`** where the outside environment's are and the entries of `map-local` are:
+the entry (or `[%none ~]`) at a member (`envDoneS2_mem`), the outside need elsewhere. -/
+theorem envDoneS2_need_alloc {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+    {kids : Noun → List Noun} {s : St Noun NeedOrd} (henv : ∀ c n, r.env.need c = some n → Comp.OrdAlloc n)
+    (hs : EntInv (fun _ p => Comp.OrdAlloc p) s) :
+    ∀ c n, (envDoneS2 r snd order kids s).need c = some n → Comp.OrdAlloc n := by
+  intro c n h
+  by_cases hc : c.toNoun ∈ r.scc
+  · rw [(envDoneS2_mem hc).1] at h
+    cases h
+    cases e : s.ml c.toNoun with
+    | none => exact Comp.ordAlloc_none
+    | some p => exact hs _ p e
+  · have e : (envDoneS2 r snd order kids s).need c = r.env.need c := by simp [envDoneS2, envView, hc]
+    rw [e] at h
+    exact henv c n h
 
 /-! ## `NeedNormal` of the sweep's environment -/
 
@@ -132,6 +173,10 @@ theorem needNormal_mustSt {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd �
 #check @topOf_inv
 #check @tabOf_need_canon
 #check @envTab_need_canon
+#check @tabOf_need_inv
+#check @envTab_need_alloc
+#check @entInv_finalSt
+#check @envDoneS2_need_alloc
 #check @needNormal_envSw
 #check @needNormal_maySt
 #check @needNormal_mustSt

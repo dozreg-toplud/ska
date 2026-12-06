@@ -1,4 +1,5 @@
 import lemmas.Ska.RunTotalSix
+import lemmas.Ska.CompEnvCongr
 
 /-!
 # The soft run returns: `runLCS2` (tracks W10, W11, README Gaps 34)
@@ -13,11 +14,14 @@ the soft run:
   `wsRet_S`, `shutRet_S` (W11); `+mede` under `%next` (`medeLS_ret`), `%6` under `%next`
   (`sixT_of` at `liftS`, `sixNextLCS_eqT`), `%2` (`callLS_ret`), `%mean` (`meanS_ret`, given the
   trap's need).
-* **`SoftCases env snd`**: what is left, one field: at a `%mean` with no constant in the class,
-  the trap's need is there and accepted by `+need-ord-alloc-regs` (`OrdAlloc`).
-* **`runLCS2_ret`**: from `SoftCases`, every run of `runLCS2 env snd sup nm` on a nomm with
-  `RunPre env snd true` (the class of the `&` run: a soft call and a `%mean` with no constant are
-  allowed), from a state in `%run` mode and a good goal, returns a `Post` (`RunT`).  The cases
+* **`SoftCases env nm`**: what is left, a fact of the environment at the nomm (track W12: per
+  nomm; it was a field of the environment at every `%mean`): the need of the trap of every
+  `%mean` of the nomm is there and accepted by `+need-ord-alloc-regs` (`OrdAlloc`).  The run reads
+  it at a `%mean` with no constant (`+callee-need b.nomm`).
+* **`runLCS2_ret`**: every run of `runLCS2 env snd sup nm` on a nomm with `RunPre env snd true`
+  (the class of the `&` run: a soft call and a `%mean` with no constant are allowed) and
+  `SoftCases env nm`, from a state in `%run` mode and a good goal, returns a `Post` (`RunT`);
+  `runLCS2_done_some`: the `%done` run from the empty state answers.  The cases
   `%cons`, `%3`, `%4`, `%5`, `%6` under `%done` / `%pick`, `%7`, `%10`, `%11`, `%12` are the shared
   lemmas at `liftRet_liftS`; `%0` and `%1` off `%next` are `runLCHR_ret`'s, lifted.
 -/
@@ -495,34 +499,38 @@ theorem meanBNed_konst {env : CallEnv} {b : Bell} {k : Option Noun}
   · exact ⟨_, rfl, ordAlloc_none⟩
   · rename_i h; exact hk h
 
-/-- **What the soft run still asks at the invariant**: at a `%mean` with no constant, the trap's
-need is there and accepted by `+need-ord-alloc-regs` (`+callee-need b.nomm`). -/
-structure SoftCases (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) : Prop where
-  mean : ∀ (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun),
-    RunPre env snd true sup (Nomm.mean p b q body k) → meanKonst env b k = Option.none →
-    ∃ nb, env.need b = some nb ∧ OrdAlloc nb
+/-- **What the soft run still asks of the environment at a nomm**: the need of the trap of every
+`%mean` of the nomm (`trapBells`) is there and accepted by `+need-ord-alloc-regs`.  The run reads it
+at a `%mean` with no constant (`+callee-need b.nomm`, `meanBNed_konst`).  Track W12: per nomm (it
+was a structure over the environment, asked at every `%mean` with `RunPre`, which no environment of
+the loop gives at a bell no member calls); at the `%done` environment of the loop it is a theorem
+(`Glue.doneRun_some`). -/
+def SoftCases (env : CallEnv) (nm : Nomm) : Prop :=
+  ∀ c ∈ trapBells nm, ∃ nb, env.need c = some nb ∧ OrdAlloc nb
+
+/-- `SoftCases` of a part from `SoftCases` of the whole. -/
+local macro "sc_sub " hr:ident : term => `(fun c hc => $hr c (by simp [trapBells, hc]))
 
 /-- **The soft run returns and keeps the invariant**, at every `env`, `snd`, `sup`, on a nomm with
-`RunPre env snd true`, given its own steps (`SoftCases`): from a state in `%run` mode and a good
-goal, a `Post`. -/
-theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : SoftCases S Map env snd) :
-    ∀ (nm : Nomm) (sup : Option Nomm), RunPre env snd true sup nm →
+`RunPre env snd true` and the needs of its traps (`SoftCases env nm`): from a state in `%run` mode
+and a good goal, a `Post`. -/
+theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    ∀ (nm : Nomm) (sup : Option Nomm), RunPre env snd true sup nm → SoftCases env nm →
       RunT (runLCS2 (S := S) (Map := Map) env snd sup nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_consG]
-    exact consG_ret liftRet_liftS (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
+    exact consG_ret liftRet_liftS (ihp sup hpre.1 (sc_sub hT)) (ihq sup hpre.2 (sc_sub hT)) (hinted_some p sup hpre.1)
       (hinted_some q sup hpre.2) π goal region g hd hf hg
   | n0 ax =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     exact (liftRet_liftS (runLCHR_ret env snd true (sixT env snd true) (Nomm.n0 ax) sup trivial π goal region g.g
       hd hf hg)).mono fun _ _ h => h
   | n1 k =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     cases goal with
     | next laz th =>
       show Ret (medeLS th k laz >>= fun o => pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S)) g (Post π g)
@@ -535,33 +543,33 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
       exact (liftRet_liftS (runLCHR_ret env snd true (sixT env snd true) (Nomm.n1 k) sup trivial π _ region g.g
         hd hf hg)).mono fun _ _ h => h
   | n2 p q info ihp ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
-    exact callLS_ret (ihp sup hpre.2.1) (ihq sup hpre.2.2) (hinted_some p sup hpre.2.1)
+    exact callLS_ret (ihp sup hpre.2.1 (sc_sub hT)) (ihq sup hpre.2.2 (sc_sub hT)) (hinted_some p sup hpre.2.1)
       (fun b key e => by obtain ⟨-, nb, enb, anb, -⟩ := hpre.1 b key e; exact ⟨nb, enb, anb⟩) π goal region g hd hf hg
   | n3 p ihp =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n3G]
-    exact n3G_ret liftRet_liftS colRet_S (ihp sup hpre) π goal region g hd hf hg
+    exact n3G_ret liftRet_liftS colRet_S (ihp sup hpre (sc_sub hT)) π goal region g hd hf hg
   | n4 p ihp =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n4G]
-    exact n4G_ret liftRet_liftS colRet_S (ihp sup hpre) π goal region g hd hf hg
+    exact n4G_ret liftRet_liftS colRet_S (ihp sup hpre (sc_sub hT)) π goal region g hd hf hg
   | n5 p q ihp ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n5G]
-    exact n5G_ret liftRet_liftS colRet_S (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
+    exact n5G_ret liftRet_liftS colRet_S (ihp sup hpre.1 (sc_sub hT)) (ihq sup hpre.2 (sc_sub hT)) (hinted_some p sup hpre.1)
       π goal region g hd hf hg
   | n6 p q r ihp ihq ihr =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     have hpre' := hpre
     rw [RunPre] at hpre
-    have hp := ihp sup hpre.1
-    have hq := ihq sup hpre.2.1
-    have hr := ihr sup hpre.2.2
+    have hp := ihp sup hpre.1 (sc_sub hT)
+    have hq := ihq sup hpre.2.1 (sc_sub hT)
+    have hr := ihr sup hpre.2.2 (sc_sub hT)
     have hhp := hinted_some p sup hpre.1
     cases goal with
     | next laz th =>
@@ -576,42 +584,53 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
       rw [Raw.runLCS2_eq_n6G _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)]
       exact n6G_ret liftRet_liftS finRet_S hp hq hr hhp π _ region g hd hf hg
   | n7 p q ihp ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
-    exact n7T (ihp sup hpre.1) (ihq (some p) hpre.2) π goal region g hd hf hg
+    exact n7T (ihp sup hpre.1 (sc_sub hT)) (ihq (some p) hpre.2 (sc_sub hT)) π goal region g hd hf hg
   | n10 a v q ihv ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n10G]
-    exact n10G_ret liftRet_liftS hpre.1 (ihv sup hpre.2.1) (ihq sup hpre.2.2) (hinted_some v sup hpre.2.1)
+    exact n10G_ret liftRet_liftS hpre.1 (ihv sup hpre.2.1 (sc_sub hT)) (ihq sup hpre.2.2 (sc_sub hT)) (hinted_some v sup hpre.2.1)
       (hinted_some q sup hpre.2.2) π goal region g hd hf hg
   | n11s tag q body ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n11sG]
-    exact n11sG_ret liftRet_liftS (ihq sup hpre) π goal region g hd hf hg
+    exact n11sG_ret liftRet_liftS (ihq sup hpre (sc_sub hT)) π goal region g hd hf hg
   | n11d tag h q body ihh ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n11dG]
-    exact n11dG_ret liftRet_liftS (ihh sup hpre.1) (ihq sup hpre.2) (hinted_some h sup hpre.1) π goal region g hd hf hg
+    exact n11dG_ret liftRet_liftS (ihh sup hpre.1 (sc_sub hT)) (ihq sup hpre.2 (sc_sub hT)) (hinted_some h sup hpre.1) π goal region g hd hf hg
   | n12 p q ihp ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n12G]
-    exact n12G_ret liftRet_liftS kerfRet_S (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
+    exact n12G_ret liftRet_liftS kerfRet_S (ihp sup hpre.1 (sc_sub hT)) (ihq sup hpre.2 (sc_sub hT)) (hinted_some p sup hpre.1)
       π goal region g hd hf hg
   | mean p b q body k ihp ihq =>
-    intro sup hpre π goal region g hd hf hg
+    intro sup hpre hT π goal region g hd hf hg
     have hpre' := hpre
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_meanS]
-    exact meanS_ret (ihp sup hpre.2.1) (ihq sup hpre.2.2) (meanBNed_konst (hS.mean sup p b q body k hpre'))
+    exact meanS_ret (ihp sup hpre.2.1 (sc_sub hT)) (ihq sup hpre.2.2 (sc_sub hT)) (meanBNed_konst (fun _ => hT b (by simp [trapBells])))
       π goal region g hd hf hg
+
+/-- **The `%done` run from the empty state answers** on a nomm with `RunPre env snd true` and the
+needs of its traps (`runLCS2_ret` at `GenSf.ofGen gen0`). -/
+theorem runLCS2_done_some {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hpre : RunPre env snd true Option.none nm) (hT : SoftCases env nm) :
+    ∃ (nex : NextL S) (g1 : GenSf Map),
+      runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) := by
+  obtain ⟨nex, g1, e, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
+  exact ⟨nex, g1, e⟩
 
 #check @liftRet_liftS
 #check @SoftCases
 #check @runLCS2_ret
+#check @runLCS2_done_some
 #check @kernS_ret
 #check @kerfRet_S
 #check @finRet_S

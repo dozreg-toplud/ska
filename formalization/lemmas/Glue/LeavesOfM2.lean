@@ -2,6 +2,7 @@ import lemmas.Glue.ClassStatic
 import lemmas.Compiler.CompRunShapeNorm
 import lemmas.Glue.SweepNormal
 import lemmas.Compiler.CompRunShapeTot
+import lemmas.Ska.RunTotalSoft
 
 /-! # The leaves of the gate record from the model's totality (track K55, aim 3)
 
@@ -21,9 +22,13 @@ NOT PROVED (the totality track's work list).
   environment (`tabNeed_inl`);
 * `oneOut_of_m2`: the leaf `TableLeaves.oneOut` (its premise `¬ OneCls` is false:
   `oneCls_of_states`);
+* `doneRun_some` (track W12): the `%done` run of a member answers at every state of the final
+  pass (`runLCS2_done_some`: `RunPre` is `runPre_of_hint` from the hinted class, the traps' needs
+  and the callees' are there and in the author's normal form, `envDoneS2_need_alloc`);
 * `nestOwn_of_m2`: the leaf `NestLoopLeaves.own` (so `LoopOwn.sweepMay`, `sweepMust`, `doneCall`)
-  at any configuration from state facts, `CalleeNeedTotal`, the canonical callee needs of the
-  environment (`hcan`, track W6: a theorem at the table, `envTab_need_canon`), `DoneRunTotal`,
+  at any configuration from state facts, `CalleeNeedTotal`, the callee needs of the environment in
+  the author's normal form (`halloc`, track W12: a theorem at the table, `envTab_need_alloc`; it
+  was `Canon`, `hcan`, W6), `DoneRunTotal`,
   and `FDataOK` (the field `fdata`: not M2, not looked at); `SweepRunTotal` is
   `sweepRunTotal_of_cls` from the same state facts (track W7);
 * `nestOwn_tab`: the same at the table's environment, code noun, `+inlined` and domain, from
@@ -63,27 +68,91 @@ def CalleeNeedTotal (env : Comp.CallEnv) (r : RealCfg) : Prop :=
     ∃ nb, env.need c = some nb
 
 open Comp in
-/-- **M2.2: THE `%done` RUN OF A MEMBER ANSWERS, AND ITS FINISH, AT EVERY STATE OF THE FINAL PASS.**
+/-- **M2.2: THE FINISH OF THE `%done` RUN OF A MEMBER, AT EVERY STATE OF THE FINAL PASS.**
 Model functions: `runLCS2` (the soft `+run` on the fixed model) of the member's nomm at the goal
 `%done`, on the environment `envDoneS2` of the state, and `MemFinS2` (at the collapse's `ord`:
 `needOrdAllocRegs`, `finishLFCS2`, and the finish of the second compile where the need changed;
 "no argument left" is the theorem `Comp.runLCS2_done_args` since track W8).  Fuel: none (track W3).  The COLLAPSE PART IS NOT ASKED since track W4: that
 `shapeColT` (the collapse to its fixed point) and `sureOf` answer is `Compiler.memFinS2_full`, from
 the run (`l2i_allN_s2`: every sure need normal, at every nomm) and `GInv` of its result (no look at
-`0`; the `GRes` half of `comp_run_softChain2`, at the soft chain class the link reads).  States:
-`FinalSt`: the state after ANY prefix of the final pass of the loop from `st0`, from the state the
-sweeps left.  NOTE: asked for EVERY member at every such state, not only the member the pass is at
-(the leaf `LoopOwn.doneCall` is: the gate's predicate of the states, `Compiler.MemGateAt`, does not
-see the bell). -/
+`0`; the `GRes` half of `comp_run_softChain2`, at the soft chain class the link reads).
+Track W12: restated WEAKER in place: THE RUN PART IS NOT ASKED.  That the run answers is
+`doneRun_some` (`runLCS2_ret`, the soft run's totality, at `RunPre` of the hinted class and the
+needs of the traps, all in the author's normal form at the states of the final pass:
+`entInv_finalSt`, `entKeep_alloc`, `envTab_need_alloc`); what is asked is `MemFinS2` at its answer.
+States: `FinalSt`: the state after ANY prefix of the final pass of the loop from `st0`, from the
+state the sweeps left.  NOTE: asked for EVERY member at every such state, not only the member the
+pass is at (the leaf `LoopOwn.doneCall` is: the gate's predicate of the states,
+`Compiler.MemGateAt`, does not see the bell). -/
 def DoneRunTotal (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun) (st0 : St Noun NeedOrd) : Prop :=
   ∀ s, FinalSt (cfgRealSS2 r xs snd order kids) st0 s → ∀ b ∈ r.scc,
     ∀ (nm : Nomm) (cape : Cape) (DATA FOL : Noun),
       b = C (C cape.toNoun DATA) FOL → (r.info b).nm = nm → (r.info b).cape = cape → (r.info b).data = DATA →
-      ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
+      ∀ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
         runLCS2 (envDoneS2 { r with laze := lazeReal xs } snd order kids s) snd Option.none nm
-          (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
+          (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) →
         MemFinS2 { r with laze := lazeReal xs } snd order kids s b cape DATA FOL nm nex g1
+
+open Comp in
+/-- The old form of `DoneRunTotal` (the run answers, and `MemFinS2` at its answer) gives the
+restated one (track W12: the restatement is weaker; `runLCS2` is a function). -/
+theorem doneRunTotal_of_old {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+    {kids : Noun → List Noun} {st0 : St Noun NeedOrd}
+    (h : ∀ s, FinalSt (cfgRealSS2 r xs snd order kids) st0 s → ∀ b ∈ r.scc,
+      ∀ (nm : Nomm) (cape : Cape) (DATA FOL : Noun),
+        b = C (C cape.toNoun DATA) FOL → (r.info b).nm = nm → (r.info b).cape = cape → (r.info b).data = DATA →
+        ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
+          runLCS2 (envDoneS2 { r with laze := lazeReal xs } snd order kids s) snd Option.none nm
+            (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
+          MemFinS2 { r with laze := lazeReal xs } snd order kids s b cape DATA FOL nm nex g1) :
+    DoneRunTotal r xs snd order kids st0 := by
+  intro s hs b hb nm cape DATA FOL hbe hn hc hd nex g1 e
+  obtain ⟨nex', g1', e', hf⟩ := h s hs b hb nm cape DATA FOL hbe hn hc hd
+  rw [e] at e'
+  cases e'
+  exact hf
+
+open Comp in
+/-- **THE `%done` RUN OF A MEMBER ANSWERS** (track W12) on the `%done` environment `envDoneS2` of a
+state whose entries of `map-local` are in the author's normal form (`OrdAlloc`; at every state of
+the final pass: `entInv_finalSt`, `entKeep_alloc`), from the hinted class of the nomm (`NoAx0`, the
+code entries of its callees and traps), a need of the outside environment at every callee and trap
+that is not a member (`CalleeNeedTotal`), and the outside needs in the author's normal form (at the
+table: `envTab_need_alloc`).  `RunPre` is `runPre_of_hint` (`hintOkM_of_noAx0`, `hintBells_sub`,
+`hintKeyBells_sub`, `codePure_of`); the needs of the traps (`SoftCases`) are the members' entries or
+the outside needs; the run is `runLCS2_done_some`. -/
+theorem doneRun_some {r : RealCfg} {CODE COLE : Noun} {order : List Noun} {kids : Noun → List Noun}
+    {s : St Noun NeedOrd} {nm : Nomm} (hef : EnvFrom r.env CODE COLE)
+    (henv : ∀ c n, r.env.need c = some n → OrdAlloc n) (hs : EntInv (fun _ p => OrdAlloc p) s)
+    (hn : NoAx0 nm) (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
+    (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, r.env.need c = some nb) :
+    ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
+      runLCS2 (envDoneS2 r (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm (CGoalL.done : CGoalL CSet) []
+        (GenSf.ofGen gen0) = some (nex, g1) := by
+  have hA := envDoneS2_need_alloc (snd := sfSnd CODE) (order := order) (kids := kids) henv hs
+  have hN : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) →
+      ∃ nb, (envDoneS2 r (sfSnd CODE) order kids s).need c = some nb ∧ OrdAlloc nb := by
+    intro c hc
+    have : ∃ nb, (envDoneS2 r (sfSnd CODE) order kids s).need c = some nb := by
+      by_cases hm : c.toNoun ∈ r.scc
+      · exact ⟨_, (envDoneS2_mem hm).1⟩
+      · obtain ⟨nb, e⟩ := hneed c hc hm
+        refine ⟨nb, ?_⟩
+        have e2 : (envDoneS2 r (sfSnd CODE) order kids s).need c = r.env.need c := by
+          simp [envDoneS2, envView, hm]
+        rw [e2, e]
+    obtain ⟨nb, e⟩ := this
+    exact ⟨nb, e, hA c nb e⟩
+  have hpre : RunPre (envDoneS2 r (sfSnd CODE) order kids s) (sfSnd CODE) true Option.none nm :=
+    runPre_of_hint (sfSnd_none _) nm Option.none (hintOkM_of_noAx0 nm hn)
+      (fun c hc => by
+        obtain ⟨v, hv⟩ := hcode c (Or.inl (hintBells_sub nm c hc))
+        have e := (codePure_of hef hv).2
+        show (r.env.cod c).isSome = true
+        rw [e]; rfl)
+      (fun c hc => hN c (Or.inl (hintBells_sub nm c (hintKeyBells_sub nm c hc))))
+  exact runLCS2_done_some hpre (fun c hc => hN c (Or.inr hc))
 
 open Comp in
 /-- **M2.3: THE MODEL'S `+run-shape` ANSWERS IN A SWEEP.**  Model function: `lazeReal xs mode` on
@@ -252,7 +321,7 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
       ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
     (hlow : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c)
       Option.none (r.info b).nm)
-    (hneed : CalleeNeedTotal env r) (hcan : ∀ c n, env.need c = some n → Canon n)
+    (hneed : CalleeNeedTotal env r) (halloc : ∀ c n, env.need c = some n → OrdAlloc n)
     (hrun : DoneRunTotal r xs (snP st.long) order kids St.empty)
     (hfd : FDataOK F st r xs order kids St.empty) :
     CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h →
@@ -292,11 +361,14 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
         have hr := hrun s hfs b hb nm cape DATA FOL hbe (by rw [hinfo]) (by rw [hinfo]) (by rw [hinfo])
         rw [hinfo] at hl' hnd
         rw [hsnd] at hr
+        have hs := entInv_finalSt (entKeep_alloc { r with laze := lazeReal xs } (snP st.long) order kids) hfs
+        obtain ⟨nex, g1, e⟩ := doneRun_some (r := { r with laze := lazeReal xs }) (order := order) (kids := kids)
+          (hre ▸ hef) (fun c n h => halloc c n (hre ▸ h)) hs hn hcode (fun c hc hm => hre ▸ hnd c hc hm)
         exact memDoneStat_of_states hgate hana hsnd hrs hre hef hring hhot hsof hbe hinl hinfo hn hcode hl'
-          (fun c hc _ => hsu c hc) hnd hr
+          (fun c hc _ => hsu c hc) hnd ⟨nex, g1, e, hr nex g1 e⟩
       sweepMust := fun TOP _ s b ML CACHE hb hd hR =>
         hsw Mode.must _ TOP s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (sweepRunTotal_lazeReal (hsrt _ _)
-          (fun _ _ hd' => needNormal_mustSt (fun c n h => hcan c n (hre ▸ h)) hd') s hd b hb))
+          (fun _ _ hd' => needNormal_mustSt (fun c n h => canon_of_ordAlloc (halloc c n (hre ▸ h))) hd') s hd b hb))
       fdata := hfd }
 
 open Comp in
@@ -364,7 +436,7 @@ theorem nestOwn_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {F 
     rw [hrs] at hk
     exact (mem_sccL.1 hk).1
   refine nestOwn_of_m2 (COLE := COLE) hgate hana hsnd hrs hre hef rfl hhot hsof hxc hjet hab ?_ ?_ ?_
-    (envTab_need_canon L COLE hh sof) hrun hfd
+    (envTab_need_alloc L COLE hh sof) hrun hfd
   · intro k hk
     obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
     exact ⟨nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, Compiler.inlSt_noAx0 hax hinl,
@@ -489,7 +561,8 @@ structure LoopLeft (F : FinData) (st : PSt) (COLE : Noun)
   (a `CfgAgree` for `compileSccIn_congr`). -/
   envIs : LoopEnvIs (envTab st.long COLE (A 0) sof) (snP st.long) (rTab st.long COLE sof b) (xT st.long)
     (dfsOrder kids (sccL st.long b)) kids St.empty
-  /-- M2.2 (totality of the `%done` run at the states of the final pass). -/
+  /-- M2.2 (the finish `MemFinS2` at the answer of the `%done` run, at the states of the final
+  pass; that the run answers is a theorem since track W12, `doneRun_some`). -/
   run : DoneRunTotal (rTab st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids
     St.empty
   /-- The field `LoopOwn.fdata` (not M2). -/
@@ -600,6 +673,8 @@ theorem tableLeaves_of_m2 {Cls : Straight (TreapMap mugF) → Prop} {st0 st : PS
 #print axioms loopAnswers
 #check @CalleeNeedTotal
 #check @DoneRunTotal
+#check @doneRunTotal_of_old
+#check @doneRun_some
 #check @SweepRunTotal
 #check @sweepRunTotal_lazeReal
 #check @sweepRunTotal_of_lazeReal
