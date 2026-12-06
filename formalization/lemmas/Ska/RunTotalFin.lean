@@ -3,6 +3,7 @@ import lemmas.Ska.SccLoopSoftFin
 import lemmas.Ska.ShapeColKept
 import lemmas.Ska.CompCoerce
 import lemmas.Ska.RawStSoftEmit
+import lemmas.Ska.SccLoopRanked
 
 /-!
 # `+coerce-lazy` of the finish returns (track W13, aim 2)
@@ -580,6 +581,17 @@ theorem coerceSoftW_kept {ned : Need} (prev : NeedOrd) (less : Cape) (hc : Canon
   let ⟨x, g', e, o, _⟩ := coerceSoftW_ret _ ned [] g (kept_covers _ prev less hc) ha
   ⟨x, g', e, o⟩
 
+/-- **The walk of `+coerce-soft` returns at the kept join of the finish** (`MemFinS2`'s pessimized
+finish): the new shape is the bake's (`bakeNeed_ord`, in the author's normal form,
+`ordAlloc_bakeNeedOrd`), so where the entry is `OrdAlloc` (`entInv_finalSt` of `entKeep_alloc`, track
+W12) the join is (`kept_alloc`) and covers it (`kept_covers`). -/
+theorem coerceSoftW_fin (nedF : Need) (k : Sock) {prev : NeedOrd} (hp : OrdAlloc prev) (less : Cape) (g : Gen Map) :
+    ∃ x g', (coerceSoftW (msgOrdKept (needToOrd (bakeNeed nedF k).1) prev less) (bakeNeed nedF k).1 [] :
+      CM Map (Need × List (Nat × Need))) g = some (x, g') ∧ OnlyRe g g' := by
+  have ha : OrdAlloc (needToOrd (bakeNeed nedF k).1) := by
+    rw [bakeNeed_ord]; exact SccLoop.ordAlloc_bakeNeedOrd _ _
+  exact coerceSoftW_kept prev less (SccLoop.canon_of_ordAlloc ha) (SccLoop.kept_alloc _ _ less ha hp).1 g
+
 #check @CovOrd
 #check @covOrd_of_ordLe
 #check @sureLoopS_ret
@@ -605,6 +617,8 @@ theorem coerceSoftW_kept {ned : Need} (prev : NeedOrd) (less : Cape) (hc : Canon
 #print axioms kept_covers
 #print axioms coerceSoftW_ret
 #print axioms coerceSoftW_kept
+#check @coerceSoftW_fin
+#print axioms coerceSoftW_fin
 
 end Comp
 end SkaModel
