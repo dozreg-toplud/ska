@@ -1,0 +1,264 @@
+import lemmas.Ska.RawStEnt
+
+/-!
+# `%6` for a goal `%next`, whole (track O11)
+
+The suffix of the `%6`-next composites after `+sect` and the whole arms, in the outer frame of
+`RawStSix.lean` (`OSt`, `OJ`, `OLz`, `OPost`):
+
+* `SixPost.o`: what `rg_sixBranches` leaves, in the outer frame.
+* `OSt.emit`: `+emit` of a block whose jumps are `OJ`; `o_hopShutCopy`: a hop, a quiet step that
+  keeps the lazy or drops its entries (`+lazy-shut`), `+copy` (the tail of `%6` with a test for
+  `%pick`); `o_sixForkTail` (the branch block, `+lazy-shut`, the test's run, `+copy`).
+* `post_copyAll` (the `by`s of `+leap`), `OLz` along `+past`, `+past-fork`, `+leap`.
+* The arms over `CM` (`π = id`) and `CMS` (`π = (·.g)`), each from the run hypotheses of its
+  three runs (`RunOK`): `post_sixForkC`, `post_sixSimpleC`, `post_sixNextLC` (the fuel loop:
+  `+leap`'s `copyAll`, `+kerf`), and `post_sixForkCS`, `post_sixSimpleCS`, `post_sixNextLCS`.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
+
+/-- A lifted step runs its `CM` step on the `Gen` part and keeps `soft.gen`. -/
+theorem liftS_run {α : Type} {m : CM Map α} {s s' : GenSf Map} {a : α} (h : liftS m s = some (a, s')) :
+    m s.g = some (a, s'.g) ∧ s'.soft = s.soft := by
+  unfold liftS at h
+  obtain ⟨⟨a', g'⟩, e, h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  exact ⟨e, rfl⟩
+
+theorem emit_lab {b : Blob} {g g' : Comp.Gen Map} {o : Nat} (e : (emit b : CM Map Nat) g = some (o, g')) :
+    o = g.bo ∧ g' = g.emitted b := by
+  rw [emit_apply] at e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  exact ⟨rfl, rfl⟩
+
+theorem getCond_eq {g g' : Comp.Gen Map} {c : Map (Nat × List Nat)} (e : (getCond : CM Map _) g = some (c, g')) :
+    g' = g := by
+  simp only [getCond, Option.some.injEq, Prod.mk.injEq] at e
+  exact e.2.symm
+
+theorem liftO_eq {α : Type} {x : Option α} {a : α} {g g' : Comp.Gen Map} (e : (liftO x : CM Map α) g = some (a, g')) :
+    x = some a ∧ g' = g := by
+  unfold liftO at e
+  obtain ⟨a', h, e⟩ := Option.map_eq_some_iff.mp e
+  cases e
+  exact ⟨h, rfl⟩
+
+/-- The labels of a lazy whose entries come from another's (any `Q`). -/
+theorem labs_sub {l l' : Lazy S} (h : ∀ {Q : Nat → Prop}, (∀ e ∈ entries l, Q e.1) → ∀ e ∈ entries l', Q e.1) :
+    ∀ y ∈ Labs (entries l'), y ∈ Labs (entries l) :=
+  labs_iff.mpr (h fun e he => List.mem_map_of_mem he)
+
+theorem oLz_nil {goal : CGoalL S} {g0 g : Comp.Gen Map} {l : Lazy S} (h : entries l = []) : OLz goal g0 g l :=
+  fun y hy => by rw [h] at hy; simp at hy
+
+/-- `OLz` of a lazy that is another or has no entry. -/
+theorem OLz.shut {goal : CGoalL S} {g0 g : Comp.Gen Map} {l l' : Lazy S} (L : OLz goal g0 g l) (h : l' = l ∨ entries l' = []) :
+    OLz goal g0 g l' := h.elim (fun e => e ▸ L) oLz_nil
+
+/-- `OLz` along a step that adds the label `g.bo` (`+past`, `+lazy-bound`). -/
+theorem OLz.hop {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {l l' : Lazy S} (L : OLz goal g0 g l) (h1 : 1 ≤ g.bo)
+    (h0 : g0.bo ≤ g.bo) (hb : g.bo < g'.bo)
+    (h : ∀ {Q : Nat → Prop}, (∀ e ∈ entries l, Q e.1) → Q g.bo → ∀ e ∈ entries l', Q e.1) : OLz goal g0 g' l' :=
+  labs_iff.mpr (h (labs_iff.mp (L.le (Nat.le_of_lt hb))) ⟨h1, hb, Or.inl h0⟩)
+
+/-- **`+emit` in the outer frame** of a block with no parameter whose jumps are `OJ`. -/
+theorem OSt.emit {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Blob} {o : Nat} (O : OSt goal g0 g) (hp : b.par = [])
+    (hj : ∀ j ∈ finJumps b.fin, OJ goal g0 g j) (e : (emit b : CM Map Nat) g = some (o, g')) :
+    OSt goal g0 g' ∧ Fr (OT g0 goal) g g' ∧ JFit g' (jmp0 o) ∧ g0.bo ≤ o := by
+  have ho := (emit_lab e).1
+  obtain ⟨O', F, -, -, J, -⟩ := O.trip (π := id) (GTrip.emit' (T := OT g0 goal) (A := GEnt goal)
+    (P := fun g => ∀ j ∈ finJumps b.fin, OJ goal g0 g j) (b := b)
+    (fun g _ h j hj => ⟨(h j hj).1, (h j hj).2.2⟩) (fun g _ h _ j hj => (h j hj).2.1)
+    (fun g g' F h j hj => (h j hj).fr F)) hj e
+  exact ⟨O', F, J hp, by rw [ho]; exact O.fr.bo⟩
+
+theorem finJumps_hop (th : Jmp) {j : Jmp} (h : j ∈ finJumps (Termin.hop th)) : j = th := by
+  simpa [finJumps] using h
+
+/-- **A hop, `+lazy-shut`, `+copy`** (the tail of `%6` whose test ran for `%pick`). -/
+theorem o_hopShutCopy {goal : CGoalL S} {g g8 g9 g10 g' : Comp.Gen Map} {o : Nat} {lz1 lz2 : Lazy S} {nexC nex : NextL S}
+    (O : OSt goal g g8) (J : OJ goal g g8 nexC.th) (L : OLz goal g g8 nexC.laz) (L1 : OLz goal g g8 lz1)
+    (e9 : (emit ⟨[], [], Termin.hop nexC.th⟩ : CM Map Nat) g8 = some (o, g9)) (q10 : Quiet g9 g10)
+    (l10 : lz2 = lz1 ∨ entries lz2 = [])
+    (e : (copyL ⟨nexC.laz, jmp0 o⟩ lz2 : CM Map (NextL S)) g10 = some (nex, g')) : OPost goal g g' nex := by
+  obtain ⟨O9, F9, J9, ho⟩ := O.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact J) e9
+  obtain ⟨O10, F10⟩ := O9.quiet q10
+  have b := Nat.le_trans F9.bo F10.bo
+  exact post_copyL (first := ⟨nexC.laz, jmp0 o⟩) O10 (oJ_new (J9.fr F10) ho) (L.le b) ((L1.le b).shut l10) e
+
+/-- **The tail of `%6` that forks the goal** after `+past-fork`: the branch block, `+lazy-shut`,
+the test's run for `%next`, `+copy`. -/
+theorem o_sixForkTail {goal : CGoalL S} {g g7 g9 g10 g11 g' : Comp.Gen Map} {yes nuh o rc : Nat} {lz1 lz2 : Lazy S}
+    {nexC nex : NextL S} (h : RG g) (O : OSt goal g g7) (Jy : OJ goal g g7 (jmp0 yes)) (Jn : OJ goal g g7 (jmp0 nuh))
+    (L1 : OLz goal g g7 lz1)
+    (e9 : (emit ⟨[], [], Termin.brn rc (jmp0 yes) (jmp0 nuh)⟩ : CM Map Nat) g7 = some (o, g9))
+    (q10 : Quiet g9 g10) (l10 : lz2 = lz1 ∨ entries lz2 = [])
+    (Hc : RG g10 → RunPre (CGoalL.next (ofSure (⟨Need.this rc, HoonSet.empty⟩ : Sure S)) (jmp0 o)) g10 →
+      RunPost (CGoalL.next (ofSure (⟨Need.this rc, HoonSet.empty⟩ : Sure S)) (jmp0 o)) g10 g11 nexC)
+    (e : (copyL nexC lz2 : CM Map (NextL S)) g11 = some (nex, g')) : OPost goal g g' nex := by
+  obtain ⟨O9, F9, J9, ho⟩ := O.emit rfl (fun j hj => by
+    simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+    rcases hj with rfl | rfl
+    · exact Jy
+    · exact Jn) e9
+  obtain ⟨O10, F10⟩ := O9.quiet q10
+  obtain ⟨P, F11⟩ := O10.sub h Hc ⟨oJ_new (J9.fr F10) ho, oLz_ofSure _⟩
+  exact post_copyL P.st P.j P.lz ((L1.le (Nat.le_trans F9.bo (Nat.le_trans F10.bo F11.bo))).shut l10) e
+
+/-- What `rg_sixBranches` leaves, in the outer frame. -/
+theorem SixPost.o {goal : CGoalL S} {g g7 : Comp.Gen Map} {x : Lazy S × Nat × Nat} (P : SixPost goal g g7 x) :
+    OSt goal g g7 ∧ OJ goal g g7 (jmp0 x.2.1) ∧ OJ goal g g7 (jmp0 x.2.2) ∧ OLz goal g g7 x.1 :=
+  ⟨⟨P.rg, P.fr.mono fun t h => Or.inl h, P.keep⟩, ⟨P.yes, rfl, Or.inr P.yl⟩, ⟨P.nuh, rfl, Or.inr P.nl⟩,
+    fun y hy => ⟨(P.ent y hy).1, (P.ent y hy).2.1, Or.inl (P.ent y hy).2.2⟩⟩
+
+/-- **`+copy` of each `by`** (`copyAll`). -/
+theorem post_copyAll {goal : CGoalL S} {g : Comp.Gen Map} : ∀ (bys : List (Lazy S)) {gm g' : Comp.Gen Map} {nex nex' : NextL S},
+    OPost goal g gm nex → (∀ b ∈ bys, OLz goal g gm b) →
+    (copyAll nex bys : CM Map (NextL S)) gm = some (nex', g') → OPost goal g g' nex'
+  | [], gm, g', nex, nex', P, _, e => by
+    simp only [copyAll, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e; exact P
+  | b :: rest, gm, g', nex, nex', P, hb, e => by
+    simp only [copyAll] at e
+    obtain ⟨n1, g1, e1, e⟩ := bind_some e
+    have P1 := post_copyL P.st P.j P.lz (hb b List.mem_cons_self) e1
+    have bo1 : gm.bo ≤ g1.bo := by
+      unfold copyL at e1
+      obtain ⟨o, g2, e2, e1⟩ := bind_some e1
+      obtain ⟨_, g3, e3, e1⟩ := bind_some e1
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
+      rw [(emit_lab e2).2] at e3
+      exact Nat.le_trans (Nat.le_succ _) (Nat.le_of_eq ((qm_copyLazyL _ _ _).q _ _ _ e3).2.symm)
+    exact post_copyAll rest P1 (fun b' hb' => (hb b' (List.mem_cons_of_mem _ hb')).le bo1) e
+
+/-- A goal's own lazy, or one whose entries are among its entries, fits its frame at the start. -/
+theorem oLz_goal {laz l : Lazy S} {th : Jmp} {g : Comp.Gen Map} (pre : RunPre (CGoalL.next laz th) g)
+    (hs : ∀ y ∈ Labs (entries l), y ∈ Labs (entries laz)) : OLz (CGoalL.next laz th) g g l :=
+  fun y hy => ⟨(pre.ent y (hs y hy)).1, (pre.ent y (hs y hy)).2, Or.inr (hs y hy)⟩
+
+theorem oJ_goal {laz : Lazy S} {th : Jmp} {g : Comp.Gen Map} (pre : RunPre (CGoalL.next laz th) g) :
+    OJ (CGoalL.next laz th) g g th := ⟨pre.fit.1, pre.args laz th rfl, Or.inl (Or.inl rfl)⟩
+
+/-- **`%6` for `%next`, the forking arm over `CM`** (`sixNextForkC`). -/
+theorem post_sixForkC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm}
+    {laz : Lazy S} {th : Jmp} {region : List Nat} (hp : RunOK id rp) (hq : RunOK id rq) (hr : RunOK id rr)
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre (CGoalL.next laz th) g)
+    (e : sixNextForkC cod rp rq rr p laz th region g = some (nex, g')) : OPost (CGoalL.next laz th) g g' nex := by
+  unfold sixNextForkC at e
+  obtain ⟨rc, ga, e0, e⟩ := bind_some e
+  obtain ⟨⟨p0, p1⟩, g3, e1, e⟩ := bind_some e
+  obtain ⟨rid, g4, e4, e⟩ := bind_some e
+  obtain ⟨c1, g4', ec1, e⟩ := bind_some e
+  rw [getCond_eq ec1] at e
+  obtain ⟨nex1, g5, e5, e⟩ := bind_some e
+  obtain ⟨c2, g5', ec2, e⟩ := bind_some e
+  rw [getCond_eq ec2] at e
+  obtain ⟨nex0, g6, e6, e⟩ := bind_some e
+  obtain ⟨⟨lz0, yes, nuh⟩, g7, e7, e⟩ := bind_some e
+  obtain ⟨lz1, g8, e8, e⟩ := bind_some e
+  obtain ⟨hpf, hg8⟩ := liftO_eq e8
+  rw [hg8] at e
+  obtain ⟨o, g9, e9, e⟩ := bind_some e
+  obtain ⟨lz2, g10, e10, e⟩ := bind_some e
+  obtain ⟨nexC, g11, e11, e⟩ := bind_some e
+  have P := rg_sixFork h pre e0 e1 e4 (fun R P => hr _ _ _ _ _ e5 R P) (fun R P => hq _ _ _ _ _ e6 R P) e7
+  obtain ⟨O7, Jy, Jn, Lx⟩ := P.o
+  exact o_sixForkTail h O7 Jy Jn (Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')) e9
+    ((qm_lazyShut _ _).q _ _ _ e10) (lazyShut_lab e10) (fun R P => hp _ _ _ _ _ e11 R P) e
+
+/-- **`%6` for `%next`, the simple arm over `CM`** (`sixNextSimpleC`). -/
+theorem post_sixSimpleC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm}
+    {laz : Lazy S} {th : Jmp} {region : List Nat} (hp : RunOK id rp) (hq : RunOK id rq) (hr : RunOK id rr)
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre (CGoalL.next laz th) g)
+    (e : sixNextSimpleC cod rp rq rr p laz th region g = some (nex, g')) : OPost (CGoalL.next laz th) g g' nex := by
+  unfold sixNextSimpleC at e
+  obtain ⟨o0, g1, e1, e⟩ := bind_some e
+  obtain ⟨o1, g2, e2, e⟩ := bind_some e
+  obtain ⟨⟨s0, s1⟩, g3, e3, e⟩ := bind_some e
+  obtain ⟨rid, g4, e4, e⟩ := bind_some e
+  obtain ⟨c1, g4', ec1, e⟩ := bind_some e
+  rw [getCond_eq ec1] at e
+  obtain ⟨nex1, g5, e5, e⟩ := bind_some e
+  obtain ⟨c2, g5', ec2, e⟩ := bind_some e
+  rw [getCond_eq ec2] at e
+  obtain ⟨nex0, g6, e6, e⟩ := bind_some e
+  obtain ⟨⟨lz0, yes, nuh⟩, g7, e7, e⟩ := bind_some e
+  obtain ⟨lz1, g8, e8, e⟩ := bind_some e
+  obtain ⟨hpf, hg8⟩ := liftO_eq e8
+  rw [hg8] at e
+  obtain ⟨nexC, g8, e11, e⟩ := bind_some e
+  have P := rg_sixSimple h pre e1 e2 e3 e4 (fun R P => hr _ _ _ _ _ e5 R P) (fun R P => hq _ _ _ _ _ e6 R P) e7
+  obtain ⟨O7, Jy, Jn, Lx⟩ := P.o
+  have L1 := Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')
+  obtain ⟨PC, F8⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e11 R P) ⟨Jy, Jn⟩
+  split at e
+  · exact post_copyL PC.st PC.j PC.lz (L1.le F8.bo) e
+  · obtain ⟨o, g9, e9, e⟩ := bind_some e
+    obtain ⟨lz2, g10, e10, e⟩ := bind_some e
+    exact o_hopShutCopy PC.st PC.j PC.lz (L1.le F8.bo) e9 ((qm_lazyShut _ _).q _ _ _ e10) (lazyShut_lab e10) e
+
+/-- `+kerf`'s hop is the start's `bo`. -/
+theorem kerf_out {nex : NextL S} {g g' : Comp.Gen Map} {x : Nat × Nat} (e : (kerf nex : CM Map (Nat × Nat)) g = some (x, g')) :
+    x.1 = g.bo := by
+  unfold kerf at e
+  obtain ⟨o, g1, e1, e⟩ := bind_some e
+  obtain ⟨r, g2, e2, e⟩ := bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  exact (emit_lab e1).1
+
+/-- **`%6` for `%next` over `CM`, the fuel loop** (`sixNextLC`): `+leap`'s rest and `copyAll`,
+`+kerf`, the two arms. -/
+theorem post_sixNextLC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)} {p q r : Nomm}
+    (hp : RunOK id rp) (hq : RunOK id rq) (hr : RunOK id rr) :
+    ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) {g g' : Comp.Gen Map} {nex : NextL S}, RG g →
+      RunPre (CGoalL.next laz th) g → sixNextLC cod rp rq rr p q r fuel laz th region g = some (nex, g') →
+      OPost (CGoalL.next laz th) g g' nex
+  | 0, laz, th, region, g, g', nex, h, pre, e => by simp [sixNextLC] at e
+  | fuel + 1, laz, th, region, g, g', nex, h, pre, e => by
+    rw [sixNextLC] at e
+    rcases hl : leap laz q r with _ | _ | ⟨rest, bys⟩
+    · rw [hl] at e; cases e
+    · rw [hl] at e
+      dsimp only at e
+      split at e
+      · split at e
+        · obtain ⟨⟨out, pro⟩, g1, e1, e⟩ := bind_some e
+          have ho := kerf_out e1
+          obtain ⟨O1, ⟨F1, -⟩, J1⟩ := (OSt.start (goal := CGoalL.next laz th) h).trip (π := id)
+            (hr_kerf (T := OT g (CGoalL.next laz th)) (A := GEnt (CGoalL.next laz th)) ⟨laz, th⟩) ⟨pre.fit.1, Or.inl (Or.inl rfl)⟩ e1
+          exact (O1.sub h (fun R P => (post_sixNextLC hp hq hr fuel _ _ region R P e).post)
+            ⟨oJ_new J1 (Nat.le_of_eq ho.symm), oLz_ofSure _⟩).1
+        · exact post_sixForkC hp hq hr h pre e
+      · exact post_sixSimpleC hp hq hr h pre e
+    · rw [hl] at e
+      obtain ⟨n1, g1, e1, e⟩ := bind_some e
+      have hs : ∀ {Q : Nat → Prop}, (∀ e ∈ entries laz, Q e.1) → (∀ e ∈ entries rest, Q e.1) ∧ ∀ b ∈ bys, ∀ e ∈ entries b, Q e.1 :=
+        fun hq' => leap_lab hl hq'
+      obtain ⟨P1, F1⟩ := (OSt.start h).sub h (fun R P => (post_sixNextLC hp hq hr fuel rest th region R P e1).post)
+        ⟨oJ_goal pre, oLz_goal pre (labs_sub fun hq' => (hs hq').1)⟩
+      exact post_copyAll bys P1 (fun b hb => (oLz_goal pre (labs_sub fun hq' => (hs hq').2 b hb)).le F1.bo) e
+
+#check @liftS_run
+#check @OSt.emit
+#check @o_hopShutCopy
+#check @o_sixForkTail
+#check @SixPost.o
+#check @post_copyAll
+#check @post_sixForkC
+#check @post_sixSimpleC
+#check @post_sixNextLC
+
+end Raw
+end SkaModel
+end Formalization

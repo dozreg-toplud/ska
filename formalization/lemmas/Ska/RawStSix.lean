@@ -85,7 +85,8 @@ A case of the run from `g0` toward `goal` is a composite of steps and sub-runs. 
 the state `g` reached so far keeps `RG`, the frame of the goal widened by the new labels and
 `Keep` off the goal's entries.  `OJ` / `OLz`: a jump / a lazy the composite may hand on (into the
 goal's frame or new; entries new or goal entries).  `OPost`: all three at the end; `OPost.post`
-is the run post.  `OSt.sub`: a sub-run whose goal fits the outer frame (`OGoal`) meets `OPost`.
+is the run post.  `OSt.sub`: a sub-run whose goal fits the outer frame (`OGoal`) meets `OPost` (and its frame
+is in the outer one).
 `post_copyL`: a `+copy` of such a result and such a lazy meets `OPost`. -/
 
 /-- The labels a composite run from `g0` toward `goal` may newly jump into: the goal's frame and
@@ -187,8 +188,8 @@ theorem oGoal_self {goal : CGoalL S} {g0 g : Comp.Gen Map} (h0 : RG g0) (hp : Ru
 /-- **A sub-run inside a composite**: from `OSt` and a goal that fits the outer frame, the run's
 post (the hypothesis of the run induction) gives `OPost` in the outer frame. -/
 theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL S}
-    (h0 : RG g0) (O : OSt goal g0 gs) (G : OGoal goal g0 gs goal')
-    (H : RG gs → RunPre goal' gs → RunPost goal' gs gs' nex) : OPost goal g0 gs' nex := by
+    (h0 : RG g0) (O : OSt goal g0 gs) (H : RG gs → RunPre goal' gs → RunPost goal' gs gs' nex)
+    (G : OGoal goal g0 gs goal') : OPost goal g0 gs' nex ∧ Fr (OT g0 goal) gs gs' := by
   have hX : (∀ t, GTo goal' t → OT g0 goal t) ∧ (∀ x, GEnt goal' x → 1 ≤ x ∧ x < gs.bo ∧ (g0.bo ≤ x ∨ GEnt goal x)) ∧
       RunPre goal' gs := by
     cases goal' with
@@ -213,8 +214,8 @@ theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL 
         · exact Or.inl ((gTg_iff _ _ _).mpr (Or.inr ⟨e, (gEnt_iff _ _).mp hg, b0, hb0, j, hj0, rfl⟩))
     · exact Or.inr (Nat.not_lt.mp hl)
   have hZ : ∀ t, GTg gs goal' t → OT g0 goal t := fun t ht => ((gTg_iff _ _ _).mp ht).elim (hT t) (te t)
-  refine ⟨⟨P.rg, O.fr.trans (P.fr.mono hZ), fun x hx hA => (O.keep x hx hA).trans
-    (P.keep x (Nat.lt_of_lt_of_le hx O.fr.bo) fun h' => ?_)⟩, ⟨P.jf, P.args, ?_⟩, fun y hy => ?_⟩
+  refine ⟨⟨⟨P.rg, O.fr.trans (P.fr.mono hZ), fun x hx hA => (O.keep x hx hA).trans
+    (P.keep x (Nat.lt_of_lt_of_le hx O.fr.bo) fun h' => ?_)⟩, ⟨P.jf, P.args, ?_⟩, fun y hy => ?_⟩, P.fr.mono hZ⟩
   · rcases (hE x h').2.2 with c | c
     · exact absurd hx (Nat.not_lt.mpr c)
     · exact hA c
