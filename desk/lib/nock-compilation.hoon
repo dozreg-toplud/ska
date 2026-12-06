@@ -5385,7 +5385,10 @@
       `[q r ned]
     ::
     =/  hed=blob  (~(got by blocks.gen) head.s)
-    ?>  ?=([~ ~ %hop ~ *] hed)
+    ?>  ?=([~ * %hop ~ *] hed)
+    ::  the immediates +crash-need put in the head come first
+    ::
+    =.  ops  (weld body.hed ops)
     ?~  tries  (emir head.s ~ ops fin.hed)
     =/  lat=blob  (~(got by blocks.gen) last.s)
     ?>  ?=([~ ~ %hop ~ *] lat)
@@ -5980,7 +5983,11 @@
         %&
       =^  r  gen  re
       ?:  (~(has by soft.gen) o)
-        (soft-ask(gen (add-ops o [%imm n.p.atom r]~)) o r ned)
+        ::  the immediate goes into the head of the soft call, before the
+        ::  block .o: +soft-emit puts there the moves that read it
+        ::
+        =/  hed=@uwoo  head:(~(got by soft.gen) o)
+        (soft-ask(gen (add-ops hed [%imm n.p.atom r]~)) o r ned)
       (add-ops o [[%imm n.p.atom r] [%cel r] fill])
     ==
   ::
