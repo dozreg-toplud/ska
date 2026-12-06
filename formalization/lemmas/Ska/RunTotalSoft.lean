@@ -406,17 +406,36 @@ theorem callLS_ret {env : CallEnv} {rp rq : CGoalL S → List Nat → CMS Map (N
         exact Ret.bind (arg callBlock subNed g2 (o1.up.trans u2) d2 b2 (n1.mono u2.re))
           fun nexArg g3 h3 => tail nexArg g3 h3.1 h3.2.1 h3.2.2
 
+/-! ## The case `%6` under `%next` of the soft run (track W11)
+
+`sixNextLCS` is the text `sixNextLT` (`RunTotalCases.lean`) at `liftS`, `withSoft`, the unsound
+test `unsoundQR snd q r`, `kerfS`, `lazyShutS`, `Raw.finS`: it returns by `sixT_of`. -/
+
+/-- `sixNextLCS` is the text at `CMS`. -/
+theorem sixNextLCS_eqT (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
+    (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (p q r : Nomm) :
+    ∀ (n : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat),
+    sixNextLCS cod snd rp rq rr p q r n laz th region =
+      sixNextLT (fun m => liftS m) withSoft (unsoundQR snd q r) kerfS lazyShutS Raw.finS cod rp rq rr p q r n laz th
+        region := by
+  intro n
+  induction n with
+  | zero => intro laz th region; rfl
+  | succ n ih =>
+    intro laz th region
+    simp only [sixNextLCS, sixNextLT, ih]
+    rfl
+
+theorem wsRet_S : WsRet (σ := GenSf Map) (S := S) withSoft := fun k s Q h => ret_withSoft (h s.isSoft)
+
+/-- **`lazyShutS` at the invariant.** -/
+theorem shutRet_S : ShutRet (σ := GenSf Map) (lazyShutS (S := S) (Map := Map)) :=
+  fun π o laz g hd hb hn => lazyShutS_ret hd hb hn
+
 /-- **The soft run's own steps at the invariant** (what the shared case lemmas take as parameters,
 and the three cases that are the soft run's own text). -/
 structure SoftCases (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) : Prop where
-  six : ∀ (sup : Option Nomm) (p q r : Nomm), RunPre env snd true sup (Nomm.n6 p q r) →
-    RunT (runLCS2 (S := S) (Map := Map) env snd sup p) → RunT (runLCS2 (S := S) (Map := Map) env snd sup q) →
-    RunT (runLCS2 (S := S) (Map := Map) env snd sup r) →
-    ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (s : GenSf Map), s.g.drop = false →
-      Below s.g → NOK π s.g ⟨laz, th⟩ →
-      Ret (sixNextLCS env.cod snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r)
-        p q r 3 laz th region) s (Post π s)
   mean : ∀ (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun),
     RunPre env snd true sup (Nomm.mean p b q body k) →
     RunT (runLCS2 (S := S) (Map := Map) env snd sup p) → RunT (runLCS2 (S := S) (Map := Map) env snd sup q) →
@@ -483,7 +502,11 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
     have hr := ihr sup hpre.2.2
     have hhp := hinted_some p sup hpre.1
     cases goal with
-    | next laz th => exact hS.six sup p q r hpre' hp hq hr π laz th region g hd hf hg
+    | next laz th =>
+      have h6 := sixT_of liftRet_liftS wsRet_S kerfRet_S shutRet_S finRet_S hp hq hr hhp (uns := unsoundQR snd q r)
+        (leapOK_runPre sup p q r hpre') π laz th region g hd hf hg
+      rw [← sixNextLCS_eqT] at h6
+      exact h6
     | pick z o =>
       rw [Raw.runLCS2_eq_n6G _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)]
       exact n6G_ret liftRet_liftS finRet_S hp hq hr hhp π _ region g hd hf hg
