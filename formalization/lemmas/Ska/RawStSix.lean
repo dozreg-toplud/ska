@@ -1,4 +1,5 @@
 import lemmas.Ska.RawStFork
+import lemmas.Ska.CompSixNxTag
 
 /-!
 # The run's pre and post; `%6` for a goal `%next` up to `+sect` (track O9)
@@ -72,6 +73,41 @@ structure RunPost (goal : CGoalL S) (g g' : Comp.Gen Map) (nex : NextL S) : Prop
 def RunOK {σ : Type} (π : σ → Comp.Gen Map) (r : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
   ∀ goal region s nex s', r goal region s = some (nex, s') → RG (π s) → RunPre goal (π s) →
     RunPost goal (π s) (π s') nex
+
+/-- The labels of entries as the pairs `copyLazyL_lab` speaks of. -/
+theorem labs_iff {es : List (Nat × Lazy S)} {Q : Nat → Prop} : (∀ y ∈ Labs es, Q y) ↔ ∀ e ∈ es, Q e.1 :=
+  ⟨fun h e he => h e.1 (List.mem_map_of_mem he), fun h y hy => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy; exact h e he⟩
+
+/-- **A run that ends in `+copy`** (`%cons`, `%5`, `%6`, `%10`, `%2`, `%12`, ...): from a state `gm`
+reached from the run's start `g` with `RG`, the frame of the goal widened by the new labels and
+`Keep`, a `+copy` of a first result whose target is new and of lazies whose entries are new,
+meets the run's post. -/
+theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} {second : Lazy S} {nex : NextL S}
+    (Rm : RG gm) (Fm : Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g gm) (Km : Keep (GEnt goal) g gm)
+    (jf : JFit gm first.th) (ft : g.bo ≤ first.th.there)
+    (E1 : ∀ y ∈ Labs (entries first.laz), 1 ≤ y ∧ y < gm.bo ∧ g.bo ≤ y)
+    (E2 : ∀ y ∈ Labs (entries second), 1 ≤ y ∧ y < gm.bo ∧ g.bo ≤ y)
+    (e : (copyL first second : CM Map (NextL S)) gm = some (nex, g')) : RunPost goal g g' nex := by
+  obtain ⟨R', ⟨F', K'⟩, J'⟩ := (hr_copyL (T := fun t => GTg g goal t ∨ g.bo ≤ t) (A := GEnt goal) first second).run
+    gm nex g' Rm ⟨jf, Or.inr ft⟩ e
+  have fbo := Fm.bo
+  have fbo' : gm.bo ≤ g'.bo := F'.bo
+  unfold copyL at e
+  obtain ⟨o, g1, e1, e⟩ := bind_some e
+  rw [emit_apply] at e1
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
+  obtain ⟨l, g2, e2, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have bo1 : (gm.emitted ⟨[], [], Termin.hop first.th⟩).bo = gm.bo + 1 := rfl
+  have Q := copyLazyL_lab (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y)) _ first.laz second _ _ l e2
+    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y))).mp fun y hy => by
+      have := E1 y hy; exact ⟨this.1, by omega, Or.inl this.2.2⟩)
+    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y))).mp fun y hy => by
+      have := E2 y hy; exact ⟨this.1, by omega, Or.inl this.2.2⟩)
+  exact ⟨R', (Fm.trans F').cut, Km.trans K' Fm.bo, J', rfl, fun hl => absurd hl (by show ¬ gm.bo < g.bo; omega),
+    labs_iff.mpr Q⟩
 
 /-! ## `%6` for a goal `%next`: the branches and `+sect` -/
 
@@ -279,6 +315,7 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
 
 #check @rg_sixSimple
 #check @rg_sixFork
+#check @post_copyL
 
 end Raw
 end SkaModel
