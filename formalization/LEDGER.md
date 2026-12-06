@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RUN INVARIANT OF `RawSt` EXECUTED AT EVERY SUB-RUN OF `runLCS2`; ITS FIRST EMITTER LEMMAS
+  (track O6, 2026-12-06, `reports-2026-12-06/track-O6.md`; commit `ecfd4e98`).  EXECUTED
+  (`checks/Ska/RawStRunCheck.lean`, 332 s): `runW`, a copy of `runLCS2` with every sub-run
+  wrapped (a guard checks it computes what `runLCS2` computes; recipe to re-copy in the report,
+  section 7 item 4), checks at every intermediate state of the 483 registered compiles the state
+  (`RawSt`, labels and targets below `bo`), the goal's and the result's jumps, and the frame
+  (parameters kept, ends kept unless a goal entry's, no block put at an empty old label, new
+  jumps into old labels only to the goal's targets or old targets of its entries): 0 failures;
+  the frame check fails on three hand-made states.  New `Ska/RawStRun.lean` (namespace `Raw`):
+  the state invariant `RG` (gives `RawSt`; the rank existential), `JFit`, the frame `Fr T`, the
+  triple `GTrip` over any `StateT σ Option` with a projection (one definition for `CM` and `CMS`),
+  `rg_emit`, `rg_emir`, `rg_repoint` / `rg_insertHop` (the rank raised along reachability), and
+  the emitters `oo`, `emitHop`, `splitL`, `intoL`, `copyL`, `pastL`, `pastIfL`, `lazyBound`,
+  `bombL`, `simpleNextL`, `doneBlocks`, `kerf`, `lazyShut`, `medeL`, `forl`.  LEFT, in order:
+  `+fork-need` / `+fork` (mutual; first blocker: the reach sets of `+fork`'s fresh chains),
+  `+sect`, the soft steps, `callLS`, the run induction, the post-run steps (`softDone`'s
+  emitters put blocks at labels with predecessors).  `GTrip` stands beside `RawInvCAT.HT` (which
+  fixes jumps down and no re-pointing); `HT` as an instance of `GTrip` is the next track's first
+  aim.  No statement changed; `full17_linked` unchanged.
 - THE FUEL `cf` IS GONE: `full17_linked`, `LinkedLeft`, `tabOf`, `infoT` and every table
   definition take no fuel; the collapses run to their fixed point, as the Hoon (track W3,
   2026-12-06, `reports-2026-12-06/track-W3.md`; commits `e0694335`, `c3105215`, `0dd4d3b0`,
