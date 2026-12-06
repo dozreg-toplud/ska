@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `runLCS2` ANSWERS FROM FIVE NAMED CASES (`SoftCases`); `Ret` / `Post` / `RunT` OVER `StateT σ Option`
+  (track W10, 2026-12-06, `reports-2026-12-06/track-W10.md`; commits `194e82e1`, `03a87411`,
+  `c5c64f1d`).  T's `Ret`, `Post`, `RunT` generalized in place: a class `HasGen` gives the `Gen` part
+  (the identity at `Gen Map`, `.g` at `GenSf Map`), every old statement the instance `σ := Gen Map`;
+  `LiftRet` (`liftRet_id`, `liftRet_liftS`).  Each case text of O13's `RawStCases` has ONE totality
+  proof for both runs (`consG_ret`, `n3G_ret` .. `n12G_ret`, `n7T`); `runLCHR_ret` re-proved through
+  them (`runLCHR_eq_*G` by `rfl`); `kernGate_ret` over the lift and the gate's last step; `kernS`,
+  `kerfS`, `lazyShutS`, `finS` return.  New `Ska/RunTotalSoft.lean`: `runLCS2_ret` from `SoftCases env
+  snd` (fields `col`, `mede`, `six`, `call`, `mean`: model facts, not proved).  `LoopLeft.run` not
+  restated (`SoftCases` is over every state).  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - `RunLFSt` FROM THE SOFT CLAUSE AT THE END OF THE RUN (track O15, 2026-12-06,
   `reports-2026-12-06/track-O15.md`; commits `7aa78c62` .. `005c76bd`).  New `Ska/RawStSoftEmit.lean`:
   `qm_softCutM`, `qm_softCutsM`, `bst_softTry`, `bst_softFlagLoop`, `bst_softFlag` (with the `BoM`
