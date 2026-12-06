@@ -39,6 +39,91 @@ namespace Raw
 
 open Nock Opt Comp Lazy
 
+/-! ## The triple, once -/
+
+section Trip
+
+variable {Map : Type → Type}
+
+theorem sbind_apply {σ α β : Type} (x : StateT σ Option α) (f : α → StateT σ Option β) (s : σ) :
+    (x >>= f) s = (x s).bind fun p => f p.1 p.2 := rfl
+
+/-- **The triple** over any `StateT σ Option` whose state projects to a `Gen` by `π`, with a
+state invariant `I` and a relation `K` between the two ends of a run: from `I` and `P`, a run of
+`m` keeps `I`, relates its ends by `K` and meets `Q`.  `HT` (below) is the instance at `ATS`
+(jumps down, closed) and `KP` (no re-pointing); `GTrip` (`RawStRun.lean`) at `RG` and the frame
+`Fr T`.  A lemma that needs `K` reflexive or transitive takes it as an argument. -/
+structure Trip {σ α : Type} (π : σ → Comp.Gen Map) (I : Comp.Gen Map → Prop)
+    (K : Comp.Gen Map → Comp.Gen Map → Prop) (P : σ → Prop) (m : StateT σ Option α) (Q : α → σ → Prop) : Prop where
+  run : ∀ s x s', I (π s) → P s → m s = some (x, s') → I (π s') ∧ K (π s) (π s') ∧ Q x s'
+
+namespace Trip
+
+variable {σ : Type} {π : σ → Comp.Gen Map} {I : Comp.Gen Map → Prop} {K : Comp.Gen Map → Comp.Gen Map → Prop}
+
+theorem pure' {α : Type} {P : σ → Prop} {Q : α → σ → Prop} {a : α} (hK : ∀ g, K g g) (h : ∀ s, P s → Q a s) :
+    Trip π I K P (pure a : StateT σ Option α) Q :=
+  ⟨fun s x s' A p e => by cases e; exact ⟨A, hK _, h s p⟩⟩
+
+theorem bind' {α β : Type} {P : σ → Prop} {R : α → σ → Prop} {Q : β → σ → Prop}
+    {m : StateT σ Option α} {f : α → StateT σ Option β} (hK : ∀ g0 g1 g2, K g0 g1 → K g1 g2 → K g0 g2)
+    (hm : Trip π I K P m R) (hf : ∀ a, Trip π I K (R a) (f a) Q) : Trip π I K P (m >>= f) Q :=
+  ⟨fun s x s' A p h => by
+    rw [sbind_apply] at h
+    obtain ⟨⟨a, s1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨A1, F1, r1⟩ := hm.run s a s1 A p h1
+    obtain ⟨A2, F2, q2⟩ := (hf a).run s1 x s' A1 r1 h2
+    exact ⟨A2, hK _ _ _ F1 F2, q2⟩⟩
+
+theorem fail {α : Type} {P : σ → Prop} {Q : α → σ → Prop} : Trip π I K P (fun _ => Option.none : StateT σ Option α) Q :=
+  ⟨fun _ _ _ _ _ h => by cases h⟩
+
+theorem ite' {α : Type} {P : σ → Prop} {Q : α → σ → Prop} (c : Prop) [Decidable c] {a b : StateT σ Option α}
+    (ha : Trip π I K P a Q) (hb : Trip π I K P b Q) : Trip π I K P (if c then a else b) Q := by
+  split
+  · exact ha
+  · exact hb
+
+theorem conseq {α : Type} {P P' : σ → Prop} {Q Q' : α → σ → Prop} {m : StateT σ Option α}
+    (h : Trip π I K P m Q) (hp : ∀ s, P' s → P s) (hq : ∀ x s, Q x s → Q' x s) : Trip π I K P' m Q' :=
+  ⟨fun s x s' A p e => by
+    obtain ⟨A1, F1, q1⟩ := h.run s x s' A (hp s p) e
+    exact ⟨A1, F1, hq x s' q1⟩⟩
+
+theorem monoK {α : Type} {K' : Comp.Gen Map → Comp.Gen Map → Prop} {P : σ → Prop} {Q : α → σ → Prop}
+    {m : StateT σ Option α} (h : Trip π I K P m Q) (hK : ∀ g g', K g g' → K' g g') : Trip π I K' P m Q :=
+  ⟨fun s x s' A p e => by
+    obtain ⟨A1, F1, q1⟩ := h.run s x s' A p e
+    exact ⟨A1, hK _ _ F1, q1⟩⟩
+
+/-- A `F` that `K` keeps rides along. -/
+theorem frame {α : Type} {P F : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
+    (h : Trip π I K P m Q) (hF : ∀ s s', K (π s) (π s') → F s → F s') :
+    Trip π I K (fun s => P s ∧ F s) m (fun x s => Q x s ∧ F s) :=
+  ⟨fun s x s' A p e => by
+    obtain ⟨A1, F1, q1⟩ := h.run s x s' A p.1 e
+    exact ⟨A1, F1, q1, hF s s' F1 p.2⟩⟩
+
+/-- **The start state rides along**: `Q` may name it. -/
+theorem atStart {α : Type} {P : σ → Prop} {Q : σ → α → σ → Prop} {m : StateT σ Option α}
+    (h : ∀ s0, Trip π I K (fun s => P s ∧ s = s0) m (Q s0)) : Trip π I K P m (fun x s' => ∃ s0, Q s0 x s') :=
+  ⟨fun s x s' A p e => by
+    obtain ⟨A1, F1, q1⟩ := (h s).run s x s' A ⟨p, rfl⟩ e
+    exact ⟨A1, F1, s, q1⟩⟩
+
+/-- **A program whose every run is a run of one of a family** has what the whole family has
+(the one case split of a model, proved once on runs). -/
+theorem ofRuns {α ι : Type} {P : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
+    {m' : ι → StateT σ Option α} (hr : ∀ s x s', m s = some (x, s') → ∃ i, m' i s = some (x, s'))
+    (h : ∀ i, Trip π I K P (m' i) Q) : Trip π I K P m Q :=
+  ⟨fun s x s' A hP e => by
+    obtain ⟨i, e'⟩ := hr s x s' e
+    exact (h i).run s x s' A hP e'⟩
+
+end Trip
+
+end Trip
+
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-! ## The invariant and the triples -/
@@ -137,52 +222,33 @@ theorem ats_emit {g : Comp.Gen Map} {b : Blob} (a : ATS g) (hb : BATC g.blocks b
     exact ⟨by simp only [emitted_bo]; omega, batc_kp B K, l1, J⟩
 
 /-- **The triple**: from `ATS` and `P`, a run of `m` keeps `ATS`, keeps the
-blocks (`KP`) and meets `Q`. -/
-structure HT {α : Type} (P : Comp.Gen Map → Prop) (m : CM Map α) (Q : α → Comp.Gen Map → Prop) : Prop where
-  run : ∀ g x g', ATS g → P g → m g = some (x, g') → ATS g' ∧ KP g g' ∧ Q x g'
+blocks (`KP`) and meets `Q`: `Trip` at `ATS` and `KP`. -/
+abbrev HT {α : Type} (P : Comp.Gen Map → Prop) (m : CM Map α) (Q : α → Comp.Gen Map → Prop) : Prop :=
+  Trip (fun g => g) ATS KP P m Q
 
 namespace HT
 
 theorem pure' {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {a : α}
-    (h : ∀ g, P g → Q a g) : HT P (pure a : CM Map α) Q := by
-  constructor; intro g x g' A p e; cases e; exact ⟨A, KP.refl g, h g p⟩
+    (h : ∀ g, P g → Q a g) : HT P (pure a : CM Map α) Q := Trip.pure' KP.refl h
 
 theorem bind' {α β : Type} {P : Comp.Gen Map → Prop} {R : α → Comp.Gen Map → Prop} {Q : β → Comp.Gen Map → Prop}
-    {m : CM Map α} {f : α → CM Map β} (hm : HT P m R) (hf : ∀ a, HT (R a) (f a) Q) : HT P (m >>= f) Q := by
-  constructor
-  intro g x g' A p h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨A1, K1, r1⟩ := hm.run g a g1 A p h1
-  obtain ⟨A2, K2, q2⟩ := (hf a).run g1 x g' A1 r1 h2
-  exact ⟨A2, K1.trans K2, q2⟩
+    {m : CM Map α} {f : α → CM Map β} (hm : HT P m R) (hf : ∀ a, HT (R a) (f a) Q) : HT P (m >>= f) Q :=
+  Trip.bind' (fun _ _ _ => KP.trans) hm hf
 
 theorem fail {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} :
-    HT P (fun _ => Option.none : CM Map α) Q := by
-  constructor; intro g x g' _ _ h; cases h
+    HT P (fun _ => Option.none : CM Map α) Q := Trip.fail
 
 theorem ite' {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} (c : Prop) [Decidable c]
-    {a b : CM Map α} (ha : HT P a Q) (hb : HT P b Q) : HT P (if c then a else b) Q := by
-  split
-  · exact ha
-  · exact hb
+    {a b : CM Map α} (ha : HT P a Q) (hb : HT P b Q) : HT P (if c then a else b) Q := Trip.ite' c ha hb
 
 theorem conseq {α : Type} {P P' : Comp.Gen Map → Prop} {Q Q' : α → Comp.Gen Map → Prop} {m : CM Map α}
-    (h : HT P m Q) (hp : ∀ g, P' g → P g) (hq : ∀ x g, Q x g → Q' x g) : HT P' m Q' := by
-  constructor
-  intro g x g' A p e
-  obtain ⟨A1, K1, q1⟩ := h.run g x g' A (hp g p) e
-  exact ⟨A1, K1, hq x g' q1⟩
+    (h : HT P m Q) (hp : ∀ g, P' g → P g) (hq : ∀ x g, Q x g → Q' x g) : HT P' m Q' := Trip.conseq h hp hq
 
 theorem weak {α : Type} {P P' : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
     (h : HT P m Q) (hp : ∀ g, P' g → P g) : HT P' m Q := conseq h hp (fun _ _ h => h)
 
 theorem frame {α : Type} {P F : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
-    (h : HT P m Q) (hF : Stab F) : HT (fun g => P g ∧ F g) m (fun x g => Q x g ∧ F g) := by
-  constructor
-  intro g x g' A p e
-  obtain ⟨A1, K1, q1⟩ := h.run g x g' A p.1 e
-  exact ⟨A1, K1, q1, hF g g' K1 p.2⟩
+    (h : HT P m Q) (hF : Stab F) : HT (fun g => P g ∧ F g) m (fun x g => Q x g ∧ F g) := Trip.frame h hF
 
 theorem quiet {α : Type} {P : Comp.Gen Map → Prop} {m : CM Map α} (h : QM m) (hP : Stab P) :
     HT P m (fun _ => P) := by
@@ -204,10 +270,7 @@ theorem emit' {P : Comp.Gen Map → Prop} {b : Blob} (hb : ∀ g, P g → BATC g
 (the one case split of a model, proved once on runs). -/
 theorem ofRuns {α ι : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
     {m' : ι → CM Map α} (hr : ∀ g x g', m g = some (x, g') → ∃ i, m' i g = some (x, g'))
-    (h : ∀ i, HT P (m' i) Q) : HT P m Q :=
-  ⟨fun g x g' A hP e => by
-    obtain ⟨i, e'⟩ := hr g x g' e
-    exact (h i).run g x g' A hP e'⟩
+    (h : ∀ i, HT P (m' i) Q) : HT P m Q := Trip.ofRuns hr h
 
 end HT
 

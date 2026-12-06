@@ -207,67 +207,45 @@ theorem jfit_emitted {g : Comp.Gen Map} {b : Blob} (h : RG g) (hp : b.par = []) 
 /-! ## The triple -/
 
 /-- **The triple**: from `RG` and `P`, a run of `m` keeps `RG`, has the frame `Fr T` and meets
-`Q`; over any state `σ` that projects to a `Gen` by `π`. -/
-structure GTrip {σ α : Type} (π : σ → Comp.Gen Map) (T : Nat → Prop) (P : σ → Prop) (m : StateT σ Option α)
-    (Q : α → σ → Prop) : Prop where
-  run : ∀ s x s', RG (π s) → P s → m s = some (x, s') → RG (π s') ∧ Fr T (π s) (π s') ∧ Q x s'
-
-theorem sbind_apply {σ α β : Type} (x : StateT σ Option α) (f : α → StateT σ Option β) (s : σ) :
-    (x >>= f) s = (x s).bind fun p => f p.1 p.2 := rfl
+`Q`; over any state `σ` that projects to a `Gen` by `π`: `Trip` (`RawInvCAT.lean`) at `RG` and
+`Fr T`. -/
+abbrev GTrip {σ α : Type} (π : σ → Comp.Gen Map) (T : Nat → Prop) (P : σ → Prop) (m : StateT σ Option α)
+    (Q : α → σ → Prop) : Prop :=
+  Trip π RG (Fr T) P m Q
 
 namespace GTrip
 
 variable {σ : Type} {π : σ → Comp.Gen Map} {T : Nat → Prop}
 
 theorem pure' {α : Type} {P : σ → Prop} {Q : α → σ → Prop} {a : α} (h : ∀ s, P s → Q a s) :
-    GTrip π T P (pure a : StateT σ Option α) Q :=
-  ⟨fun s x s' A p e => by cases e; exact ⟨A, Fr.refl T _, h s p⟩⟩
+    GTrip π T P (pure a : StateT σ Option α) Q := Trip.pure' (Fr.refl T) h
 
 theorem bind' {α β : Type} {P : σ → Prop} {R : α → σ → Prop} {Q : β → σ → Prop}
     {m : StateT σ Option α} {f : α → StateT σ Option β} (hm : GTrip π T P m R) (hf : ∀ a, GTrip π T (R a) (f a) Q) :
-    GTrip π T P (m >>= f) Q :=
-  ⟨fun s x s' A p h => by
-    rw [sbind_apply] at h
-    obtain ⟨⟨a, s1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨A1, F1, r1⟩ := hm.run s a s1 A p h1
-    obtain ⟨A2, F2, q2⟩ := (hf a).run s1 x s' A1 r1 h2
-    exact ⟨A2, F1.trans F2, q2⟩⟩
+    GTrip π T P (m >>= f) Q := Trip.bind' (fun _ _ _ => Fr.trans) hm hf
 
 theorem fail {α : Type} {P : σ → Prop} {Q : α → σ → Prop} : GTrip π T P (fun _ => Option.none : StateT σ Option α) Q :=
-  ⟨fun _ _ _ _ _ h => by cases h⟩
+  Trip.fail
 
 theorem ite' {α : Type} {P : σ → Prop} {Q : α → σ → Prop} (c : Prop) [Decidable c] {a b : StateT σ Option α}
-    (ha : GTrip π T P a Q) (hb : GTrip π T P b Q) : GTrip π T P (if c then a else b) Q := by
-  split
-  · exact ha
-  · exact hb
+    (ha : GTrip π T P a Q) (hb : GTrip π T P b Q) : GTrip π T P (if c then a else b) Q := Trip.ite' c ha hb
 
 theorem conseq {α : Type} {P P' : σ → Prop} {Q Q' : α → σ → Prop} {m : StateT σ Option α}
     (h : GTrip π T P m Q) (hp : ∀ s, P' s → P s) (hq : ∀ x s, Q x s → Q' x s) : GTrip π T P' m Q' :=
-  ⟨fun s x s' A p e => by
-    obtain ⟨A1, F1, q1⟩ := h.run s x s' A (hp s p) e
-    exact ⟨A1, F1, hq x s' q1⟩⟩
+  Trip.conseq h hp hq
 
 theorem monoT {α : Type} {T' : Nat → Prop} {P : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
-    (h : GTrip π T P m Q) (hT : ∀ t, T t → T' t) : GTrip π T' P m Q :=
-  ⟨fun s x s' A p e => by
-    obtain ⟨A1, F1, q1⟩ := h.run s x s' A p e
-    exact ⟨A1, F1.mono hT, q1⟩⟩
+    (h : GTrip π T P m Q) (hT : ∀ t, T t → T' t) : GTrip π T' P m Q := Trip.monoK h fun _ _ F => F.mono hT
 
 /-- A `P` that every frame keeps rides along. -/
 theorem frame {α : Type} {P F : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α}
     (h : GTrip π T P m Q) (hF : ∀ s s', Fr T (π s) (π s') → F s → F s') :
-    GTrip π T (fun s => P s ∧ F s) m (fun x s => Q x s ∧ F s) :=
-  ⟨fun s x s' A p e => by
-    obtain ⟨A1, F1, q1⟩ := h.run s x s' A p.1 e
-    exact ⟨A1, F1, q1, hF s s' F1 p.2⟩⟩
+    GTrip π T (fun s => P s ∧ F s) m (fun x s => Q x s ∧ F s) := Trip.frame h hF
 
 /-- **The start state rides along**: `Q` may name it. -/
 theorem atStart {α : Type} {P : σ → Prop} {Q : σ → α → σ → Prop} {m : StateT σ Option α}
     (h : ∀ s0, GTrip π T (fun s => P s ∧ s = s0) m (Q s0)) : GTrip π T P m (fun x s' => ∃ s0, Q s0 x s') :=
-  ⟨fun s x s' A p e => by
-    obtain ⟨A1, F1, q1⟩ := (h s).run s x s' A ⟨p, rfl⟩ e
-    exact ⟨A1, F1, s, q1⟩⟩
+  Trip.atStart h
 
 end GTrip
 
