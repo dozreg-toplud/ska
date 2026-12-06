@@ -1,4 +1,5 @@
 import lemmas.Compiler.OptLinkTotalAvail
+import lemmas.Ska.OptGated
 
 /-!
 # `ReadsIn` at the blocks the first walk of `+alias` keeps (tracks O8, O10, O12)
@@ -102,6 +103,43 @@ theorem readsLoop_of_fold {P : Passes Map} {pick : List Nat → Nat} {N : Nat} {
     fuel bl topo _ r hJ tR0 ⟨hI, hR⟩ h
   have hK := F.walk ρ L _ _ _ Il Jl tRl Rl
   exact fun o b i x ho hk hb hx => Rl o b i x ho (hK o hk) hb hx
+
+/-! ## Track O17: `ReadsLoop` from the author's gating rule
+
+The target is `GatedReadsLoop`: `Opt.Gated` (`lemmas/Ska/OptGated.lean`) with `StInv` and `TotInv`
+gives `ReadsLoop`, so `Compiler.optTotal_of_gated` (`PokeLinkOpt.lean`) asks a STATIC property of the
+raw straight.  `gatedReadsLoop_of` reduces it to two MODEL statements, each EXECUTED (not proved):
+* `GatedLoopKeeps`: the structural loop keeps `Gated` (on all 1,076 raw straights,
+  `checks/Ska/RawInvRegGated.lean`);
+* `GatedWalkLive`: on the loop's output, the walk of `+alias` keeps only fold-live blocks (on the 19
+  straights with a bad read after the loop, 591 left out, and at the 483 compiles of
+  `checks/Ska/TotInvGenCheck.lean`). -/
+
+/-- **The target** (track O17, NOT proved): `Gated` with `StInv` and `TotInv` gives `ReadsLoop`. -/
+def GatedReadsLoop (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
+  ∀ (ρ : Nat → Nat) (L : List Nat) (N : Nat) (bl : Map Blob), StInv ρ L bl → Opt.TotInv bl → Opt.Gated N bl →
+    ReadsLoop pick N bl
+
+/-- **MODEL statement 1** (NOT proved, executed): every output of the structural loop of a straight
+with `StInv`, `TotInv` and `Gated` is `Gated`. -/
+def GatedLoopKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] : Prop :=
+  ∀ (ρ : Nat → Nat) (L : List Nat) (N : Nat) (bl : Map Blob), StInv ρ L bl → Opt.TotInv bl → Opt.Gated N bl →
+    ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
+      Opt.Gated N r.2.2
+
+/-- **MODEL statement 2** (NOT proved, executed): on an output of the structural loop of a straight
+with `StInv`, `TotInv` and `Gated`, every reachable block the walk of `+alias` keeps is fold-live. -/
+def GatedWalkLive (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
+  ∀ (ρ : Nat → Nat) (L : List Nat) (N : Nat) (bl : Map Blob), StInv ρ L bl → Opt.TotInv bl → Opt.Gated N bl →
+    ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
+      ∀ o, Opt.Reach r.2.2 o → KeptBy pick N r.2.2 r.1 r.2.1 o → Opt.FoldLive r.2.2 o
+
+/-- **The reduction**: the two model statements give the target (`Gated` of the loop's output names
+only defined registers at its fold-live blocks: `Opt.gated_reads`). -/
+theorem gatedReadsLoop_of {pick : List Nat → Nat} (h1 : GatedLoopKeeps Map) (h2 : GatedWalkLive Map pick) :
+    GatedReadsLoop Map pick := by
+  intro ρ L N bl hI hJ hG fuel topo r ht h o b i x ho hk hb hx
+  exact Opt.gated_reads (h1 ρ L N bl hI hJ hG fuel topo r ht h) (h2 ρ L N bl hI hJ hG fuel topo r ht h o ho hk) hb hx
 
 end Compiler
 end Formalization

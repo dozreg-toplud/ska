@@ -1,5 +1,7 @@
 import checks.Ska.RawStGenCheck
 import checks.Ska.RawInvRegCheck
+import checks.Ska.RawInvRegFold
+import lemmas.Ska.OptGated
 
 /-! # `TotInv` EXECUTED on the generator states of the registered corpus (track O12, TEST ONLY)
 
@@ -192,5 +194,38 @@ def dfFin (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd
     Formalization.SkaModel.SccLoop.HintSoftCheck.sndM 52).map (fun x => ((OptRingCheck.run x.2 x.1).map (·.length),
       RawInvRegCheck.readsInB x.2 (RawInvRegCheck.mkBlk x.1) (RawInvRegCheck.reach (RawInvRegCheck.mkBlk x.1)))) ==
   some (some 4, true)
+
+/-! ## Track O17: `Gated` and `ReadsKept` on code emission's straights
+
+At every one of the 483 compiles, on the straight `finPes` returns (`strOf`): the author's gating rule
+`Opt.Gated` (`lemmas/Ska/OptGated.lean`), and `ReadsKept` on the output of the model's structural
+loop (`RawInvRegFold.keptInfo`: the walk of the model's `+alias`, the first member as the pick). -/
+
+/-- At record `i`: `(Gated, the walk returns, ReadsKept and the walk drops every fold-dead block of
+the loop's output (`Compiler.GatedWalkLive`), may-undefined registers)`. -/
+def gatedAt (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (i : Nat) :
+    Option (Bool × Bool × Bool × Nat) :=
+  (strOf rs env snd i).map fun (l, n) =>
+    let k := Formalization.SkaModel.RawInvRegFold.keptInfo (fun l => l.headD 0) n l
+    (Opt.gatedB n (⟨l⟩ : Opt.LM Blob), k.1, k.2.1 && k.2.2.2.2.2.all k.2.2.2.2.1.contains,
+      (Opt.muOf (⟨l⟩ : Opt.LM Blob)).length)
+
+/-- Per set: straights, the records where `Gated` fails, those where the walk does not return or
+`ReadsKept` fails, and the may-undefined registers in all. -/
+def gatedTally (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    Nat × List Nat × List Nat × Nat :=
+  let xs := (List.range rs.length).filterMap fun i => (gatedAt rs env snd i).map (i, ·)
+  (xs.length, (xs.filter fun x => !x.2.1).map (·.1), (xs.filter fun x => !(x.2.2.1 && x.2.2.2.1)).map (·.1),
+    (xs.map (·.2.2.2.2)).sum)
+
+-- THE CHECK, per set: straights, records where `Gated` fails, records where the walk does not return
+-- or `ReadsKept` fails or keeps a fold-dead block, may-undefined registers: `Gated`, `ReadsKept` and
+-- `GatedWalkLive` hold on all 483 (9 may-undefined registers, all in the set `soft`)
+#guard gatedTally Formalization.SkaModel.SccLoop.HintRegCheck.regs Formalization.SkaModel.SccLoop.HintRegCheck.envG
+    Formalization.SkaModel.SccLoop.HintRegCheck.snd == (257, [], [], 0)
+#guard gatedTally Formalization.SkaModel.SccLoop.HintSoftCheck.regs Formalization.SkaModel.SccLoop.HintSoftCheck.envG
+    Formalization.SkaModel.SccLoop.HintSoftCheck.snd == (171, [], [], 9)
+#guard gatedTally Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
+    Formalization.SkaModel.SccLoop.HintSoftCheck.sndM == (55, [], [], 0)
 
 end Formalization.SkaModel.Raw.TotInvGenCheck

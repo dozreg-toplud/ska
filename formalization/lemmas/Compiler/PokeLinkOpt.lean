@@ -114,6 +114,14 @@ theorem optTotal_of_inv {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMa
     (fun sfuel => readsKeep_of (aliasReadsN fun l hl => Ana.pickR_mem l hl) sfuel s.nargs)
     (fun _ _ => firstKeep_kept (fun l hl => Ana.pickR_mem l hl) rfl ρ L) hI hJ hR
 
+/-- **`OptTotal` from the author's gating rule** (track O17): a STATIC premise of the raw straight in
+place of `ReadsLoop`, given the model statement `GatedReadsLoop` (NOT proved; reduced to
+`GatedLoopKeeps` and `GatedWalkLive` by `gatedReadsLoop_of`, both executed). -/
+theorem optTotal_of_gated (hG : GatedReadsLoop (TreapMap mugF) (Ana.pickR FinMap)) {ρ : Nat → Nat}
+    {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
+    (hg : Opt.Gated s.nargs s.blocks) : OptTotal s :=
+  optTotal_of_inv hI hJ (hG ρ L s.nargs s.blocks hI hJ hg)
+
 /-- O8's statement (`ReadsIn` outside a set `Dead` that owes `FoldSound`) is an instance. -/
 example {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)} {Dead : TreapMap mugF Blob → Nat → Prop}
     (hF : FoldSound (Ana.pickR FinMap) s.nargs Opt.TotInv Dead) (hI : StInv ρ L s.blocks)
