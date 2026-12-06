@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoopSoft2Shape
 import lemmas.Ska.SccLoopTotal
+import lemmas.Ska.ShapeDone
 
 /-! # The real configuration is `Ranked` (track W1, 2026-12-06)
 
@@ -119,25 +120,64 @@ def rankedKept {B : Type} [DecidableEq B] (c : Cfg B NeedOrd) (cape : B → Cape
   up b vn vs h hne := by rw [hmsg] at hne ⊢; exact (kept_pot _ _ _ h).resolve_left hne
   meet_lt s w h := by rw [hmeet] at h ⊢; exact (meetSure_sz s w).resolve_left h
 
-/-- The `%must` compile of `cfgRealS2` gives a canonical `need-new`: `+bake-need-ord` of the
-collapsed shape, or `[%none ~]` where the model has no run. -/
-theorem canon_compRealS2_must (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (b : Noun)
-    (vn vs : Noun → NeedOrd) : Canon (compRealS2 r snd b Mode.must vn vs).nn := by
-  simp only [compRealS2, sweepM]
-  cases r.laze Mode.must (envView r.env r.scc vn vs) (r.info b) with
-  | none => trivial
-  | some p => exact canon_bakeNeedOrd _ _
+/-- The `%done` compile of a member gives a canonical `need-new`: `+bake-need` of the need of the
+registers, whose shape is `+bake-need-ord` of its shape (`bakeGo_ord`). -/
+theorem canon_memDoneMS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m : MemInfo} {o : Out NeedOrd}
+    (h : memDoneMS2 env snd m = some o) : Canon o.nn := by
+  unfold memDoneMS2 at h
+  obtain ⟨⟨nex, g1⟩, -, h⟩ := Option.bind_eq_some_iff.1 h
+  dsimp only at h
+  split at h
+  · cases h
+  obtain ⟨ord, -, h⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨⟨nedF, _⟩, -, h⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨sur, -, rfl⟩ := Option.map_eq_some_iff.1 h
+  show Canon (needToOrd (bakeGo nedF _ []).1)
+  rw [bakeGo_ord]; exact canon_bakeNeedOrd _ _
+
+/-- **Every compile of `cfgRealS2` gives a canonical `need-new`**, at every mode (track W1 had
+`%must`; track W6 every mode): `+bake-need-ord` of the collapsed shape in a sweep, the shape of
+`+bake-need` on `%done` (`canon_memDoneMS2`), or `[%none ~]` where the model has no run. -/
+theorem canon_compRealS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (b : Noun) (mode : Mode)
+    (vn vs : Noun → NeedOrd) : Canon (compRealS2 r snd b mode vn vs).nn := by
+  cases mode with
+  | done =>
+    show Canon ((memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn
+    cases e : memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b) with
+    | none => trivial
+    | some o => exact canon_memDoneMS2 e
+  | may =>
+    show Canon ((sweepM r Mode.may (envView r.env r.scc vn vs) (r.info b)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn
+    simp only [sweepM]
+    cases r.laze Mode.may (envView r.env r.scc vn vs) (r.info b) with
+    | none => trivial
+    | some p => exact canon_bakeNeedOrd _ _
+  | must =>
+    show Canon ((sweepM r Mode.must (envView r.env r.scc vn vs) (r.info b)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn
+    simp only [sweepM]
+    cases r.laze Mode.must (envView r.env r.scc vn vs) (r.info b) with
+    | none => trivial
+    | some p => exact canon_bakeNeedOrd _ _
+
+/-- **`Canon` is an `EntKeep` invariant of every real configuration** (track W6): every compile
+gives a canonical `need-new` (`canon_compRealS2`) and the kept join keeps it (`kept_canon`).  So
+every entry of `map-local` at every state the loop reaches from no entry is canonical. -/
+theorem entKeep_real (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) :
+    EntKeep (cfgRealS2 r snd order kids) (fun _ p => Canon p) :=
+  ⟨fun b m vn vs => canon_compRealS2 r snd b m vn vs, fun _ a p hp => kept_canon a p _ hp⟩
 
 /-- **THE REAL CONFIGURATION IS `Ranked`**: `cfgRealSS2`, the configuration of the loop gate
 (`LoopOwn`, `LoopLeft`), at every `RealCfg`, laze, `+sound` test, order and kids. -/
 noncomputable def ranked_real (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool)
     (order : List Noun) (kids : Noun → List Noun) : Ranked (cfgRealSS2 r x snd order kids) :=
   rankedKept _ (fun b => (r.info b).cape) rfl rfl
-    (fun b vn vs => canon_compRealS2_must { r with laze := lazeReal x } snd b vn vs)
+    (fun b vn vs => canon_compRealS2 { r with laze := lazeReal x } snd b Mode.must vn vs)
 
 #check @ranked_real
 #check @rankedKept
 #check @meetSure_sz
 #check @canon_bakeNeedOrd
+#check @canon_compRealS2
+#check @entKeep_real
 
 end Formalization.SkaModel.SccLoop

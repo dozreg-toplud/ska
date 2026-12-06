@@ -20,7 +20,11 @@ Executed here, with the functions of the checks that run the models (imported, n
   `lazeToI1` of it.
 
 Result: NOTHING FAILS: all six facts hold at all 501 `%done` runs (418 of them with a fork or a
-bond in the lazy need) and all six at all 109 sweep `laze`s (108 with a fork or a bond). -/
+bond in the lazy need) and all six at all 109 sweep `laze`s (108 with a fork or a bond).
+
+Track W6: at the views of every sweep compile, `runShape` and `lazeRealG` at `%must` and at `%may`
+answer at EVERY member of the SCC, not only at the member the compile took (`allMembersOk`): 244
+(sweep compile, member) pairs, none fails. -/
 
 namespace Formalization.SkaModel.SccLoop.SureNormCheck
 
@@ -138,5 +142,26 @@ def lazeOk (a : Any) : List Bool :=
 -- 108 of the 109 sweep `laze`s have a fork or a bond
 #guard (SoftShapeCheck.all.filter fun a => a.mode != Mode.done && match lazeBranchy a with | some true => true | _ => false).length = 108
 #guard SoftShapeCheck.all.all fun a => a.mode == Mode.done || lazeOk a == all6
+
+/-! ## `runShape` at every member of every sweep state (track W6) -/
+
+open SoftShapeCheck in
+/-- At the views of a sweep compile, `runShape` and `lazeRealG` (at `%must` and at `%may`) answer at
+EVERY member of the SCC (`true` at a `%done` compile). -/
+def allMembersOk (a : Any) : Bool :=
+  if a.mode == Mode.done then true else
+  let c := cfgOf a
+  let mem := ents a.mem
+  let e := envView c.env c.scc (fun k => ((look mem k).map (·.need)).getD NeedOrd.none)
+    (fun k => ((look mem k).map (·.sure)).getD NeedOrd.none)
+  c.scc.all fun k =>
+    (runShape (S := LS) (shapeEnvOf c.xs e) Option.none (c.info k).nm GoalS.done rsSt0).isSome &&
+      (lazeRealG (S := LS) c.xs Mode.must e (c.info k)).isSome &&
+      (lazeRealG (S := LS) c.xs Mode.may e (c.info k)).isSome
+
+-- 244 (sweep compile, member) pairs
+#guard ((SoftShapeCheck.all.filter fun a => a.mode != Mode.done).map fun a =>
+  (SoftShapeCheck.cfgOf a).scc.length).foldl (· + ·) 0 = 244
+#guard SoftShapeCheck.all.all allMembersOk
 
 end Formalization.SkaModel.SccLoop.SureNormCheck
