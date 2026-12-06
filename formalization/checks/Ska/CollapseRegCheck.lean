@@ -25,17 +25,22 @@ def cntR (f : List Key → Key → Bool) : Nat := (tabsR.map fun ks => (ks.filte
 #guard cntR (fun _ k => simFrag false k.inl) = 78
 #guard cntR (fun _ k => loopK k && simFrag false k.inl) = 27
 #guard cntR (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 0
-#guard cntR inFragK = 67
-#guard cntR (fun ks k => loopK k && inFragK ks k) = 23
-#guard cntR (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 23
-#guard (tabsR.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 16
-#guard cntR (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 94
+-- with the soft call proved (track M6, `SofAgreeAt`: the two tests agree at every direct call of
+-- every key) the hypotheses cost nothing: the fragment with them is `simFrag false` itself (with
+-- `NoSoftAt`: 67, 23, 23, 16)
+#guard cntR inFragK = 78
+#guard cntR (fun ks k => loopK k && inFragK ks k) = 27
+#guard cntR (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 27
+#guard (tabsR.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 19
+#guard cntR (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 105
 #guard cntR (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 105
-#guard cntR (fun ks k => callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 94
-#guard cntR (fun ks k => loopK k && simFrag false k.inl && callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 23
+#guard cntR (fun ks k => callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 105
+#guard cntR (fun ks k => loopK k && simFrag false k.inl && callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 27
+-- a soft call at 11 keys
+#guard cntR noSoftK = 94
 #guard cntR (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 27
--- two loop members in the fragment have a ring (one before track M6)
-#guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 2
+-- five loop members in the fragment have a ring (one before track M6)
+#guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 5
 
 /-! ## What keeps each key out of the fragment (track M6)
 
@@ -43,13 +48,15 @@ def cntR (f : List Key → Key → Bool) : Nat := (tabsR.map fun ks => (ks.filte
 (`%11` with `+hint-static`), 2 a kept dynamic hint (`+hint-dynamic`), 4 a hint `+run` drops (the
 body under the hint's own goal, a dynamic clue run beside it), 8 a `%6` under `%next`, 16 a direct
 `%2` with a memo key, 32 a `%mean`.  The goals are `+run`'s: a `%6` under `%next` runs its test
-under `%next` too, a dropped hint its body under its own goal.  `softBit`: 64 where `CallsOK` fails
+under `%next` too, a dropped hint its body under its own goal.  `softBit`: 64 where `noSoftK` fails
 at the final views (a soft call).  RESULT, over the 105 registered keys: no kept hint and no memo
 key at all; every hint is `%fast` (`~/`, dynamic, dropped: 43 keys) and the 27 keys with a `%mean`
 (a `%11 %mean` whose trap arm `+fol-loop` knows) all have a `%6` under `%next` as well.  The masks: `0` 46 keys, `4` (a `%fast` alone) 21,
 `64` (a soft call alone) 5, `4 + 64` 6, `8 + 32` 11, `4 + 8 + 32` 16.  So the dropped hint
 unlocks 21 keys, the soft call 5 more and 6 with it, and `%6` under `%next` with `%mean` 27, of
-which 11 need nothing else. -/
+which 11 need nothing else.  (A soft call: `noSoftK` fails, `sof` of `+run` true at a direct call.)
+Both are proved now (track M6): the fragment holds the masks `0`, `4`, `64`, `4 + 64`, 78 keys;
+left: the 27 keys with `%6` under `%next` and `%mean`. -/
 
 def missM : Bool → Nomm → Nat
   | _, Nomm.cons p q => missM true p ||| missM true q
@@ -85,7 +92,7 @@ def hintTags : Nomm → List (Nat × Bool)
   | Nomm.mean p _ q _ _ => (0, false) :: hintTags p ++ hintTags q
   | _ => []
 
-def softBit (ks : List Key) (k : Key) : Nat := if callsOKB (xC ks) (envF ks k) none k.inl then 0 else 64
+def softBit (ks : List Key) (k : Key) : Nat := if noSoftK ks k then 0 else 64
 def maskK (ks : List Key) (k : Key) : Nat := missM false k.inl ||| softBit ks k
 
 -- `missM` is `0` exactly on the old fragment (51 keys); the widened `simFrag false` (track M6) is

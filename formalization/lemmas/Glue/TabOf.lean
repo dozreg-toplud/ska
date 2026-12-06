@@ -1323,14 +1323,15 @@ the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+in
 (`inl_kids`: `hin`; `calleeOf_inl`, `codPure_key`: `CodPure`) from the invariants of the code table
 `CodeClosed`, `InfoCalls`, `FlagsLoob` and the NAMED HYPOTHESIS `TrapCalls`.  NAMED HYPOTHESES left:
 `hfr` (every member's nomm is in `simFrag false`: since track M6 the dropped hints `%fast` are in it,
-which takes the registered corpus from 51 to 78 of 105 keys, 46 to 67 with `hso`); `hso` (at the views the sweeps left BOTH soft
-tests are false at every direct call: `NoSoftAt`); `hans` (at those views the `%done` compile and
+which takes the registered corpus from 51 to 78 of 105 keys); `hso` (at the views the sweeps left
+the two soft tests AGREE at every direct call: `SofAgreeAt`, since track M6, which proves the soft
+call; tracks M4, M5 asked both tests false); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/
 theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
     (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT L k).nm = true)
     (hso : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
-      Comp.CallsAll (Comp.NoSoftAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      Comp.CallsAll (Comp.SofAgreeAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
         (viewS (tabCfg L b (tabEnv L b)) sl))) Option.none (infoT L k).nm)
     (hans : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
       ∃ od om, memDoneMS2 (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)

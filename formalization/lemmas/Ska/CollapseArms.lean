@@ -53,17 +53,23 @@ theorem ext1_from (ρ : Nat → Nat → Prop) {B o i : Nat} (ho : B ≤ o) :
     ∀ o' i', ext1 ρ o i o' i' → ρ o' i' ∨ B ≤ o' :=
   fun _ _ h => h.elim Or.inl (fun e => Or.inr (e.1 ▸ ho))
 
-/-- A new block and a new identifier extend the correspondence. -/
-theorem Inv.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} (h : Inv ρ B I) (ho : B ≤ o) (hi : I ≤ i) :
-    Inv (ext1 ρ o i) (o + 1) (i + 1) := by
+/-- A block from `B` on is named by no identifier. -/
+theorem Inv.unnamed {ρ : Nat → Nat → Prop} {B I o : Nat} (h : Inv ρ B I) (ho : B ≤ o) : ∀ j, ¬ ρ o j :=
+  fun j hj => by have := (h.bnd o j hj).1; omega
+
+/-- An unnamed block below `B'` and a new identifier extend the correspondence: a new block
+(`B' = o + 1`, `Inv.unnamed`), or the middle block of a soft call, made before the run of the
+formula of the call (track M6). -/
+theorem Inv.ext {ρ : Nat → Nat → Prop} {B I B' o i : Nat} (h : Inv ρ B I) (ho : ∀ j, ¬ ρ o j) (hoB : o < B')
+    (hB : B ≤ B') (hi : I ≤ i) : Inv (ext1 ρ o i) B' (i + 1) := by
   refine ⟨?_, ?_, ?_⟩
   · rintro o' i' (h1 | ⟨rfl, rfl⟩)
     · have := h.bnd o' i' h1; omega
     · omega
   · rintro o' i1 i2 (h1 | ⟨rfl, rfl⟩) (h2 | ⟨e, rfl⟩)
     · exact h.fn _ _ _ h1 h2
-    · have := h.bnd _ _ h1; omega
-    · have := h.bnd _ _ h2; omega
+    · exact absurd (e ▸ h1) (ho _)
+    · exact absurd h2 (ho _)
     · rfl
   · rintro o1 o2 i' (h1 | ⟨rfl, rfl⟩) (h2 | ⟨rfl, e⟩)
     · exact h.inj _ _ _ h1 h2
@@ -101,15 +107,19 @@ theorem SfRel.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} {sf so : Nat → B
       | true => have := h.idn i' e; omega
     rw [e1, e2]
 
-/-- **A new soft block and its new soft identifier** (`+soft-bond` against the identifier that
-`+run-shape` puts in `sofs`): `sf'` is `sf` with the block `o`, `so'` is `so` with `i`. -/
-theorem SfRel.soft {ρ : Nat → Nat → Prop} {B I o i : Nat} {sf so sf' so' : Nat → Bool} (h : SfRel ρ B I sf so)
-    (hρ : Inv ρ B I) (ho : B ≤ o) (hi : I ≤ i) (hsf : ∀ o', sf' o' = (decide (o' = o) || sf o'))
-    (hso : ∀ i', so' i' = (decide (i' = i) || so i')) : SfRel (ext1 ρ o i) (o + 1) (i + 1) sf' so' := by
+/-- **A soft block and its new soft identifier** (`+soft-bond` against the identifier that
+`+run-shape` puts in `sofs`): `sf'` is `sf` with the block `o`, `so'` is `so` with `i`; the block is
+unnamed and below `B'` (track M6: the middle block of `+soft-bond`, soft since before the run of the
+formula of the call, so `sf' = sf`). -/
+theorem SfRel.soft {ρ : Nat → Nat → Prop} {B I B' o i : Nat} {sf so sf' so' : Nat → Bool} (h : SfRel ρ B I sf so)
+    (hρ : Inv ρ B I) (ho : ∀ j, ¬ ρ o j) (hoB : o < B') (hB : B ≤ B') (hi : I ≤ i)
+    (hsf : ∀ o', sf' o' = (decide (o' = o) || sf o'))
+    (hso : ∀ i', so' i' = (decide (i' = i) || so i')) : SfRel (ext1 ρ o i) B' (i + 1) sf' so' := by
   refine ⟨?_, fun o' ho' => ?_, fun i' hi' => ?_⟩
   · rintro o' i' (h1 | ⟨rfl, rfl⟩)
     · have hb := hρ.bnd _ _ h1
-      rw [hsf, hso, decide_eq_false (by omega), decide_eq_false (by omega), Bool.false_or, Bool.false_or]
+      have hne : o' ≠ o := fun e => ho _ (e ▸ h1)
+      rw [hsf, hso, decide_eq_false hne, decide_eq_false (by omega), Bool.false_or, Bool.false_or]
       exact h.eq _ _ h1
     · rw [hsf, hso, decide_eq_true rfl, decide_eq_true rfl]
       rfl
@@ -499,7 +509,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       obtain ⟨rfl, bo1⟩ := emit_bo eo
       have bo2 := setTag_bo et
       refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ext1_from ρ (Nat.le_refl _), by rw [bo2, bo1]; omega, ?_, ?_, ?_⟩
-      · have := hi.ext (Nat.le_refl _) (Nat.le_refl _)
+      · have := hi.ext (hi.unnamed (Nat.le_refl _)) (Nat.lt_succ_self _) (Nat.le_succ _) (Nat.le_refl _)
         rw [bo2, bo1]; exact this
       · have := hsf.ext (Nat.le_refl _) (Nat.le_refl _)
         rw [bo2, bo1]; exact this
