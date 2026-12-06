@@ -331,6 +331,29 @@ theorem runLCH_n6 (p q r : Nomm) (goal : CGoalL S) (hg : ∀ laz th, goal ≠ CG
   | pick z o => rfl
   | done => rfl
 
+theorem runLCH_n4 (p : Nomm) (goal : CGoalL S) :
+    runLCH (Map := Map) env snd mono sup (Nomm.n4 p) goal region =
+      n4G (fun m => m) collapseLazyAtomL (runLCH env snd mono sup p) goal region := by
+  cases goal <;> rfl
+
+theorem runLCH_n5 (p q : Nomm) (goal : CGoalL S) :
+    runLCH (Map := Map) env snd mono sup (Nomm.n5 p q) goal region =
+      n5G (fun m => m) env.cod collapseLazyAtomL (runLCH env snd mono sup p) (runLCH env snd mono sup q) p goal
+        region := rfl
+
+theorem runLCH_n10 (a : Nat) (v q : Nomm) (goal : CGoalL S) :
+    runLCH (Map := Map) env snd mono sup (Nomm.n10 a v q) goal region =
+      n10G (fun m => m) env.cod (runLCH env snd mono sup v) (runLCH env snd mono sup q) a v q goal region := rfl
+
+theorem runLCH_n11s (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) :
+    runLCH (Map := Map) env snd mono sup (Nomm.n11s tag q body) goal region =
+      n11sG (fun m => m) snd (runLCH env snd mono sup q) tag q body goal region := rfl
+
+theorem runLCH_n11d (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL S) :
+    runLCH (Map := Map) env snd mono sup (Nomm.n11d tag h q body) goal region =
+      n11dG (fun m => m) env.cod snd (runLCH env snd mono sup h) (runLCH env snd mono sup q) tag h q body goal
+        region := rfl
+
 theorem runLCH_n12 (p q : Nomm) (goal : CGoalL S) :
     runLCH (Map := Map) env snd mono sup (Nomm.n12 p q) goal region =
       n12G (fun m => m) env.cod kerf (runLCH env snd mono sup p) (runLCH env snd mono sup q) p goal region := rfl
