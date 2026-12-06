@@ -35,4 +35,76 @@ def cntR (f : List Key → Key → Bool) : Nat := (tabsR.map fun ks => (ks.filte
 -- one loop member in the fragment has a ring
 #guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 1
 
+/-! ## What keeps each key out of the fragment (track M6)
+
+`missM nxt n`: the features of `n` outside `simFrag nxt`, as a bit mask: 1 a kept static hint
+(`%11` with `+hint-static`), 2 a kept dynamic hint (`+hint-dynamic`), 4 a hint `+run` drops (the
+body under the hint's own goal, a dynamic clue run beside it), 8 a `%6` under `%next`, 16 a direct
+`%2` with a memo key, 32 a `%mean`.  The goals are `+run`'s: a `%6` under `%next` runs its test
+under `%next` too, a dropped hint its body under its own goal.  `softBit`: 64 where `CallsOK` fails
+at the final views (a soft call).  RESULT, over the 105 registered keys: no kept hint and no memo
+key at all; every hint is `%fast` (`~/`, dynamic, dropped: 43 keys) and the 27 keys with a `%mean`
+(a `%11 %mean` whose trap arm `+fol-loop` knows) all have a `%6` under `%next` as well.  The masks: `0` 46 keys, `4` (a `%fast` alone) 21,
+`64` (a soft call alone) 5, `4 + 64` 6, `8 + 32` 11, `4 + 8 + 32` 16.  So the dropped hint
+unlocks 21 keys, the soft call 5 more and 6 with it, and `%6` under `%next` with `%mean` 27, of
+which 11 need nothing else. -/
+
+def missM : Bool → Nomm → Nat
+  | _, Nomm.cons p q => missM true p ||| missM true q
+  | _, Nomm.n0 _ => 0
+  | _, Nomm.n1 _ => 0
+  | _, Nomm.n3 p => missM true p
+  | _, Nomm.n4 p => missM true p
+  | _, Nomm.n5 p q => missM true p ||| missM true q
+  | nxt, Nomm.n6 p q r => (if nxt then 8 ||| missM true p else missM false p) ||| missM nxt q ||| missM nxt r
+  | nxt, Nomm.n7 p q => missM true p ||| missM nxt q
+  | _, Nomm.n10 _ v q => missM true v ||| missM true q
+  | _, Nomm.n2 p q (some (_, some _)) => 16 ||| missM true p ||| missM true q
+  | _, Nomm.n2 p q _ => missM true p ||| missM true q
+  | _, Nomm.n12 p q => missM true p ||| missM true q
+  | nxt, Nomm.n11s t q _ => if hintStatic t then 1 ||| missM true q else 4 ||| missM nxt q
+  | nxt, Nomm.n11d t h q _ =>
+      if hintDynamic t then 2 ||| missM true h ||| missM true q else 4 ||| missM true h ||| missM nxt q
+  | _, Nomm.mean p _ q _ _ => 32 ||| missM true p ||| missM true q
+
+/-- The hint tags of a nomm (`true` for `%11` static); a `%mean` as tag `0`. -/
+def hintTags : Nomm → List (Nat × Bool)
+  | Nomm.cons p q => hintTags p ++ hintTags q
+  | Nomm.n2 p q _ => hintTags p ++ hintTags q
+  | Nomm.n3 p => hintTags p
+  | Nomm.n4 p => hintTags p
+  | Nomm.n5 p q => hintTags p ++ hintTags q
+  | Nomm.n6 p q r => hintTags p ++ hintTags q ++ hintTags r
+  | Nomm.n7 p q => hintTags p ++ hintTags q
+  | Nomm.n10 _ v q => hintTags v ++ hintTags q
+  | Nomm.n12 p q => hintTags p ++ hintTags q
+  | Nomm.n11s t q _ => (t, true) :: hintTags q
+  | Nomm.n11d t h q _ => (t, false) :: hintTags h ++ hintTags q
+  | Nomm.mean p _ q _ _ => (0, false) :: hintTags p ++ hintTags q
+  | _ => []
+
+def softBit (ks : List Key) (k : Key) : Nat := if callsOKB (xC ks) (envF ks k) none k.inl then 0 else 64
+def maskK (ks : List Key) (k : Key) : Nat := missM false k.inl ||| softBit ks k
+
+-- `missM` is `0` exactly on `simFrag false` here
+#guard cntR (fun _ k => missM false k.inl == 0) = 51
+#guard cntR (fun _ k => (missM false k.inl == 0) == simFrag false k.inl) = 105
+-- the hints: `%fast` (`0x74736166`; dynamic, dropped) at 43 keys, `%mean` at 27, nothing else
+#guard cntR (fun _ k => (hintTags k.inl).all fun t => t == (0x74736166, false) || t == (0, false)) = 105
+#guard cntR (fun _ k => (hintTags k.inl).contains (0x74736166, false)) = 43
+#guard cntR (fun _ k => (hintTags k.inl).contains (0, false)) = 27
+-- the masks
+#guard cntR (fun ks k => maskK ks k == 0) = 46
+#guard cntR (fun ks k => maskK ks k == 4) = 21
+#guard cntR (fun ks k => maskK ks k == 64) = 5
+#guard cntR (fun ks k => maskK ks k == 68) = 6
+#guard cntR (fun ks k => maskK ks k == 40) = 11
+#guard cntR (fun ks k => maskK ks k == 44) = 16
+-- the 40 loop members: `0` 20, `4` 3, `64` 3, `4 + 64` 1, `4 + 8 + 32` 13
+#guard cntR (fun ks k => loopK k && maskK ks k == 0) = 20
+#guard cntR (fun ks k => loopK k && maskK ks k == 4) = 3
+#guard cntR (fun ks k => loopK k && maskK ks k == 64) = 3
+#guard cntR (fun ks k => loopK k && maskK ks k == 68) = 1
+#guard cntR (fun ks k => loopK k && maskK ks k == 44) = 13
+
 end Formalization.SkaModel.SccLoop.CollapseRegCheck
