@@ -1,51 +1,44 @@
-import lemmas.Compiler.CompRunShapeCopy
+import lemmas.Compiler.CompRunShapeKeep
 
-/-! # The fork labels of `+laze-copy` (track W6, 2026-12-06)
+/-! # The fork labels of `+laze-copy` (track W6, 2026-12-06; track W7: on `LzAll P R`)
 
 `+laze-copy` crashes at a fork of its first `laze` whose yes-label `oy` is the yes-label of a fork
 of the second with another no-label (`copyF`: `on ≠ mon`).  `+run-shape` takes every label fresh
 from `id-gen` (`idS`, in `+laze-sect` and `+laze-branch`), and every other arm keeps the pair of a
 fork (`+laze-split`, `+laze-into`, `+laze-from`, `+laze-leap`, `+laze-past-fork`).  So the `laze`s
-it copies should pair each yes-label with ONE no-label: `LabOk lab` for one map `lab`.
+it copies pair each yes-label with ONE no-label: `LzAll P R` for a functional `R`.
 
-* **`lazeCopy_some`**: under `LabOk lab` of both `laze`s, `+laze-copy` answers (with `copyF_some`,
-  `copyB_some`).
+* **`lazeCopy_some`**: under `LzAll P R` of both `laze`s, `R` functional, `+laze-copy` answers (with
+  `copyF_some`, `copyB_some`).
+* `LabRel lab n`: the yes-labels below `n` pair as `lab` says (functional); `LabExt lab lab' n`:
+  `lab'` agrees with `lab` below `n`; `labRel_mono` carries a `laze` to a later state.
 
-NOT proved here: that the `laze`s `+run-shape` copies are `LabOk` for one `lab` (an invariant over
-the run: every label below `idg`, a fresh label extends `lab`, the arms that keep a fork keep its
-pair). -/
+The invariant over the run (every label below `idg`, a fresh label extends `lab`, the arms that keep
+a fork keep its pair) is `runShape_tot` (`CompRunShapeTot.lean`). -/
 
 namespace Formalization
 namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
-mutual
-/-- Every fork of a `laze`, at every depth, pairs its yes-label `oy` with the no-label `lab oy`. -/
-def LabOk (lab : Nat → Nat) : Laze CSet → Prop
-  | Laze.mk _ f b => LabOkF lab f ∧ LabOkB lab b
-def LabOkF (lab : Nat → Nat) : List ((Nat × Laze CSet) × (Nat × Laze CSet)) → Prop
-  | [] => True
-  | ((oy, y), (on, n)) :: r => on = lab oy ∧ LabOk lab y ∧ LabOk lab n ∧ LabOkF lab r
-def LabOkB (lab : Nat → Nat) : List (Nat × Laze CSet) → Prop
-  | [] => True
-  | (_, l) :: r => LabOk lab l ∧ LabOkB lab r
-end
+/-- **The yes-labels below `n` pair as `lab` says.** -/
+def LabRel (lab : Nat → Nat) (n : Nat) (a b : Nat) : Prop := a < n ∧ b = lab a
 
-theorem labOkF_mem {lab : Nat → Nat} : ∀ {l : List ((Nat × Laze CSet) × (Nat × Laze CSet))}, LabOkF lab l →
-    ∀ e ∈ l, e.2.1 = lab e.1.1 ∧ LabOk lab e.1.2 ∧ LabOk lab e.2.2
-  | [], _, e, he => by simp at he
-  | ((oy, y), (on, n)) :: r, ⟨h1, h2, h3, h4⟩, e, he => by
-    rcases List.mem_cons.1 he with rfl | he
-    · exact ⟨h1, h2, h3⟩
-    · exact labOkF_mem h4 e he
+/-- `lab'` agrees with `lab` below `n`. -/
+def LabExt (lab lab' : Nat → Nat) (n : Nat) : Prop := ∀ a, a < n → lab' a = lab a
 
-theorem labOkB_mem {lab : Nat → Nat} : ∀ {l : List (Nat × Laze CSet)}, LabOkB lab l → ∀ e ∈ l, LabOk lab e.2
-  | [], _, e, he => by simp at he
-  | (o, l) :: r, ⟨h1, h2⟩, e, he => by
-    rcases List.mem_cons.1 he with rfl | he
-    · exact h1
-    · exact labOkB_mem h2 e he
+theorem labRel_fun {lab : Nat → Nat} {n : Nat} : ∀ a b c, LabRel lab n a b → LabRel lab n a c → b = c :=
+  fun _ _ _ h1 h2 => h1.2.trans h2.2.symm
+
+theorem labRel_mono {lab lab' : Nat → Nat} {n m : Nat} (he : LabExt lab lab' n) (hn : n ≤ m) :
+    ∀ a b, LabRel lab n a b → LabRel lab' m a b :=
+  fun a _ h => ⟨Nat.lt_of_lt_of_le h.1 hn, h.2.trans (he a h.1).symm⟩
+
+theorem labExt_refl (lab : Nat → Nat) (n : Nat) : LabExt lab lab n := fun _ _ => rfl
+
+theorem labExt_trans {lab lab' lab'' : Nat → Nat} {n m : Nat} (h1 : LabExt lab lab' n) (h2 : LabExt lab' lab'' m)
+    (hn : n ≤ m) : LabExt lab lab'' n :=
+  fun a ha => (h2 a (Nat.lt_of_lt_of_le ha hn)).trans (h1 a ha)
 
 /-- The entry `lastF` finds has the yes-label it is asked for. -/
 theorem lastF_key {sec : List ((Nat × Laze CSet) × (Nat × Laze CSet))} {o : Nat} {v}
@@ -53,10 +46,14 @@ theorem lastF_key {sec : List ((Nat × Laze CSet) × (Nat × Laze CSet))} {o : N
   have := (List.mem_filter.1 (List.mem_of_getLast? h)).2
   simpa using this
 
+section
+variable {P : SureO CSet → Prop} {R : Nat → Nat → Prop} (hR : ∀ a b c, R a b → R a c → b = c)
+include hR
+
 mutual
-/-- **`+laze-copy` answers on two `laze`s whose forks agree on their labels.** -/
-theorem lazeCopy_some (lab : Nat → Nat) : ∀ (f s : Laze CSet), LabOk lab f → LabOk lab s → (lazeCopy f s).isSome
-  | Laze.mk sf ff bf, Laze.mk ss fs bs, ⟨h2, h3⟩, ⟨k2, k3⟩ => by
+/-- **`+laze-copy` answers on two `laze`s whose forks pair their labels by one functional `R`.** -/
+theorem lazeCopy_some : ∀ (f s : Laze CSet), LzAll P R f → LzAll P R s → (lazeCopy f s).isSome
+  | Laze.mk sf ff bf, Laze.mk ss fs bs, ⟨_, h2, h3⟩, ⟨_, k2, k3⟩ => by
     rw [lazeCopy_eq]
     have hF : (lcFP ff fs).isSome := by
       unfold lcFP
@@ -65,7 +62,7 @@ theorem lazeCopy_some (lab : Nat → Nat) : ∀ (f s : Laze CSet), LabOk lab f �
       split
       · rfl
       simp only [Option.isSome_map]
-      exact copyF_some lab ff h2 fs k2
+      exact copyF_some ff h2 fs k2
     have hB : (lcBP bf bs).isSome := by
       unfold lcBP
       split
@@ -73,50 +70,55 @@ theorem lazeCopy_some (lab : Nat → Nat) : ∀ (f s : Laze CSet), LabOk lab f �
       split
       · rfl
       simp only [Option.isSome_map]
-      exact copyB_some lab bf h3 bs k3
+      exact copyB_some bf h3 bs k3
     obtain ⟨fk, efk⟩ := Option.isSome_iff_exists.1 hF
     obtain ⟨bd, ebd⟩ := Option.isSome_iff_exists.1 hB
     simp [efk, ebd]
 
-theorem copyF_some (lab : Nat → Nat) : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LabOkF lab fk →
-    ∀ (sec : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LabOkF lab sec → (copyF fk sec).isSome
+theorem copyF_some : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R fk →
+    ∀ (sec : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R sec → (copyF fk sec).isSome
   | [], _, sec, _ => rfl
   | ((oy, y), (on, n)) :: rest, ⟨hon, hy, hn, hr⟩, sec, hs => by
     simp only [copyF]
     cases el : lastF sec oy with
     | none =>
       simp only [Option.isSome_map]
-      exact copyF_some lab rest hr sec hs
+      exact copyF_some rest hr sec hs
     | some v =>
       obtain ⟨⟨oy', my⟩, ⟨mon, mn⟩⟩ := v
-      have hv := labOkF_mem hs _ (lastF_mem el)
+      have hv := (lzAllF_iff sec).1 hs _ (lastF_mem el)
       have hk := lastF_key el
       simp only at hv hk
-      have hmon : on = mon := by rw [hon, hv.1, hk]
-      obtain ⟨y', ey⟩ := Option.isSome_iff_exists.1 (lazeCopy_some lab y my hy hv.2.1)
-      obtain ⟨n', en⟩ := Option.isSome_iff_exists.1 (lazeCopy_some lab n mn hn hv.2.2)
-      obtain ⟨r, er⟩ := Option.isSome_iff_exists.1 (copyF_some lab rest hr sec hs)
+      subst hk
+      have hmon : on = mon := hR _ _ _ hon hv.1
+      obtain ⟨y', ey⟩ := Option.isSome_iff_exists.1 (lazeCopy_some y my hy hv.2.1)
+      obtain ⟨n', en⟩ := Option.isSome_iff_exists.1 (lazeCopy_some n mn hn hv.2.2)
+      obtain ⟨r, er⟩ := Option.isSome_iff_exists.1 (copyF_some rest hr sec hs)
       simp [hmon, ey, en, er]
 
-theorem copyB_some (lab : Nat → Nat) : ∀ (bd : List (Nat × Laze CSet)), LabOkB lab bd →
-    ∀ (sec : List (Nat × Laze CSet)), LabOkB lab sec → (copyB bd sec).isSome
+theorem copyB_some : ∀ (bd : List (Nat × Laze CSet)), LzAllB P R bd →
+    ∀ (sec : List (Nat × Laze CSet)), LzAllB P R sec → (copyB bd sec).isSome
   | [], _, sec, _ => rfl
   | (o, l) :: rest, ⟨hl, hr⟩, sec, hs => by
     simp only [copyB]
     cases el : lastB sec o with
     | none =>
       simp only [Option.isSome_map]
-      exact copyB_some lab rest hr sec hs
+      exact copyB_some rest hr sec hs
     | some v =>
       obtain ⟨o', mm⟩ := v
-      have hv := labOkB_mem hs _ (lastB_mem el)
+      have hv := (lzAllB_iff sec).1 hs _ (lastB_mem el)
       simp only at hv
-      obtain ⟨c, ec⟩ := Option.isSome_iff_exists.1 (lazeCopy_some lab l mm hl hv)
-      obtain ⟨r, er⟩ := Option.isSome_iff_exists.1 (copyB_some lab rest hr sec hs)
+      obtain ⟨c, ec⟩ := Option.isSome_iff_exists.1 (lazeCopy_some l mm hl hv)
+      obtain ⟨r, er⟩ := Option.isSome_iff_exists.1 (copyB_some rest hr sec hs)
       simp [ec, er]
 end
+end
 
-#check @LabOk
+#check @LabRel
+#check @LabExt
+#check @labRel_mono
+#check @labExt_trans
 #check @lazeCopy_some
 #check @copyF_some
 #check @copyB_some

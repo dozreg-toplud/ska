@@ -289,19 +289,22 @@ theorem sureKeep_nz (env : ShapeEnv) : SureKeep env SureZ where
 
 /-! ## `+laze-to-inter1` -/
 
+section
+variable {R : Nat → Nat → Prop}
+
 mutual
 /-- Normal sure needs in a `laze`, normal needs in `+laze-to-inter1` of it. -/
-theorem lazeToI1_normal : ∀ l : Laze CSet, LzAll SureN l → I1.AllN (lazeToI1 l)
+theorem lazeToI1_normal : ∀ l : Laze CSet, LzAll SureN R l → I1.AllN (lazeToI1 l)
   | Laze.mk s f b, ⟨hs, hf, hb⟩ => by
     rw [lazeToI1]
     exact lazeToI1B_normal b hb s.ned s.lok (lazeToI1F f) hs (lazeToI1F_normal f hf)
-theorem lazeToI1F_normal : ∀ f : List ((Nat × Laze CSet) × (Nat × Laze CSet)), LzAllF SureN f →
+theorem lazeToI1F_normal : ∀ f : List ((Nat × Laze CSet) × (Nat × Laze CSet)), LzAllF SureN R f →
     I1.AllNF (lazeToI1F f)
   | [], _ => by rw [lazeToI1F, I1.AllNF]; trivial
-  | ((oy, y), (on, n)) :: r, ⟨hy, hn, hr⟩ => by
+  | ((oy, y), (on, n)) :: r, ⟨_, hy, hn, hr⟩ => by
     rw [lazeToI1F, I1.AllNF]
     exact ⟨lazeToI1_normal y hy, lazeToI1_normal n hn, lazeToI1F_normal r hr⟩
-theorem lazeToI1B_normal : ∀ b : List (Nat × Laze CSet), LzAllB SureN b →
+theorem lazeToI1B_normal : ∀ b : List (Nat × Laze CSet), LzAllB SureN R b →
     ∀ (ned : NeedOrd) (lok : CSet) (fk : List (I1 CSet × I1 CSet)),
     ordNormal ned = true → I1.AllNF fk → I1.AllN (lazeToI1B b ned lok fk)
   | [], _, ned, lok, fk, hl, hf => by rw [lazeToI1B, I1.AllN]; exact ⟨hl, hf⟩
@@ -322,17 +325,17 @@ end
 
 mutual
 /-- No look at `0` in a `laze`, none in `+laze-to-inter1` of it. -/
-theorem lazeToI1_lokOk : ∀ l : Laze CSet, LzAll SureZ l → I1.LokOk (lazeToI1 l)
+theorem lazeToI1_lokOk : ∀ l : Laze CSet, LzAll SureZ R l → I1.LokOk (lazeToI1 l)
   | Laze.mk s f b, ⟨hs, hf, hb⟩ => by
     rw [lazeToI1]
     exact lazeToI1B_lokOk b hb s.ned s.lok (lazeToI1F f) hs (lazeToI1F_lokOk f hf)
-theorem lazeToI1F_lokOk : ∀ f : List ((Nat × Laze CSet) × (Nat × Laze CSet)), LzAllF SureZ f →
+theorem lazeToI1F_lokOk : ∀ f : List ((Nat × Laze CSet) × (Nat × Laze CSet)), LzAllF SureZ R f →
     I1.LokOkF (lazeToI1F f)
   | [], _ => by rw [lazeToI1F, I1.LokOkF]; trivial
-  | ((oy, y), (on, n)) :: r, ⟨hy, hn, hr⟩ => by
+  | ((oy, y), (on, n)) :: r, ⟨_, hy, hn, hr⟩ => by
     rw [lazeToI1F, I1.LokOkF]
     exact ⟨lazeToI1_lokOk y hy, lazeToI1_lokOk n hn, lazeToI1F_lokOk r hr⟩
-theorem lazeToI1B_lokOk : ∀ b : List (Nat × Laze CSet), LzAllB SureZ b →
+theorem lazeToI1B_lokOk : ∀ b : List (Nat × Laze CSet), LzAllB SureZ R b →
     ∀ (ned : NeedOrd) (lok : CSet) (fk : List (I1 CSet × I1 CSet)),
     (∀ y ∈ HoonSet.toList lok, y ≠ 0) → I1.LokOkF fk → I1.LokOk (lazeToI1B b ned lok fk)
   | [], _, ned, lok, fk, hl, hf => by rw [lazeToI1B, I1.LokOk]; exact ⟨hl, hf⟩
@@ -353,6 +356,7 @@ theorem lazeToI1B_lokOk : ∀ b : List (Nat × Laze CSet), LzAllB SureZ b →
       rw [I1.LokOk] at hi
       exact hi.2
 end
+end
 
 /-! ## The `laze` of a run -/
 
@@ -362,13 +366,13 @@ variable {env : ShapeEnv} {sup : Option Nomm} {nm : Nomm} {goal : GoalS CSet} {s
 
 /-- **What `+run-shape` returns looks at no axis `0`**, at every nomm, from a goal that does not. -/
 theorem runShape_nz_all (hg : GoalA SureZ goal) (h : runShape env sup nm goal st = some (l, st1)) :
-    LzAll SureZ l :=
+    LzAll SureZ NoLab l :=
   runShape_all (sureKeep_nz env) nm sup goal st l st1 hg h
 
 /-- **What `+run-shape` returns is normal**, at every nomm, from a normal goal, where the
 environment's callee needs are normal. -/
 theorem runShape_normal_all (hN : NeedNormal env) (hg : GoalA SureN goal)
-    (h : runShape env sup nm goal st = some (l, st1)) : LzAll SureN l :=
+    (h : runShape env sup nm goal st = some (l, st1)) : LzAll SureN NoLab l :=
   runShape_all (sureKeep_norm env hN) nm sup goal st l st1 hg h
 
 /-- `+inter1-to-inter2` answers on the `laze` of a run. -/
