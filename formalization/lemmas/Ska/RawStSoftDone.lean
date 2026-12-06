@@ -331,19 +331,27 @@ theorem BSt.quiet {g g' : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) (q : Quiet g g'
     · rw [hn] at hb; cases hb
     · rw [q.2] at u; omega
 
-/-- **A label a fresh block of `cap` `c` may jump to with no argument**: an old label below `c` in
-`ρ0`, or a fresh one of `cap` at most `c`; its block, if any, has no parameter. -/
-def BEx (g0 : Comp.Gen Map) (ρ0 cap : Nat → Nat) (c : Nat) (g : Comp.Gen Map) (t : Nat) : Prop :=
-  1 ≤ t ∧ ((g0.bo ≤ t ∧ t < g.bo ∧ cap t ≤ c) ∨ (t < g0.bo ∧ ρ0 t < c)) ∧
-    ∀ b, HoonMap.get g.blocks t = some b → b.par = []
+/-- **A jump a fresh block of `cap` `c` may hold**: to an old label below `c` in `ρ0`, or to a fresh
+one of `cap` at most `c`, with the arity of the block there. -/
+def BEx (g0 : Comp.Gen Map) (ρ0 cap : Nat → Nat) (c : Nat) (g : Comp.Gen Map) (j : Jmp) : Prop :=
+  1 ≤ j.there ∧ ((g0.bo ≤ j.there ∧ j.there < g.bo ∧ cap j.there ≤ c) ∨ (j.there < g0.bo ∧ ρ0 j.there < c)) ∧
+    ∀ b, HoonMap.get g.blocks j.there = some b → j.args.length = b.par.length
 
-theorem BEx.lt {c t : Nat} {g : Comp.Gen Map} (h : BEx g0 ρ0 cap c g t) (B : BSt g0 ρ0 cap R g) : t < g.bo := by
+theorem BEx.lt {c : Nat} {j : Jmp} {g : Comp.Gen Map} (h : BEx g0 ρ0 cap c g j) (B : BSt g0 ρ0 cap R g) :
+    j.there < g.bo := by
   rcases h.2.1 with ⟨-, l, -⟩ | ⟨l, -⟩
   · exact l
   · exact Nat.lt_of_lt_of_le l B.bo
 
-theorem BEx.emit {c t : Nat} {g : Comp.Gen Map} {b : Blob} (h : BEx g0 ρ0 cap c g t) (B : BSt g0 ρ0 cap R g) :
-    BEx g0 ρ0 cap c (g.emitted b) t := by
+theorem BEx.mono {c c' : Nat} {j : Jmp} {g : Comp.Gen Map} (h : BEx g0 ρ0 cap c g j) (hc : c ≤ c') :
+    BEx g0 ρ0 cap c' g j := by
+  refine ⟨h.1, ?_, h.2.2⟩
+  rcases h.2.1 with ⟨a1, a2, a3⟩ | ⟨a1, a2⟩
+  · exact Or.inl ⟨a1, a2, Nat.le_trans a3 hc⟩
+  · exact Or.inr ⟨a1, Nat.lt_of_lt_of_le a2 hc⟩
+
+theorem BEx.emit {c : Nat} {j : Jmp} {g : Comp.Gen Map} {b : Blob} (h : BEx g0 ρ0 cap c g j) (B : BSt g0 ρ0 cap R g) :
+    BEx g0 ρ0 cap c (g.emitted b) j := by
   have hput : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Gen.emitted, B.drop]
   refine ⟨h.1, ?_, fun b2 hb2 => h.2.2 b2 (by
     rw [hput, HoonMap.get_put, if_neg (Nat.ne_of_lt (h.lt B))] at hb2; exact hb2)⟩
@@ -351,35 +359,48 @@ theorem BEx.emit {c t : Nat} {g : Comp.Gen Map} {b : Blob} (h : BEx g0 ρ0 cap c
   · exact Or.inl ⟨a1, Nat.lt_succ_of_lt a2, a3⟩
   · exact Or.inr r
 
-theorem BEx.quiet {c t : Nat} {g g' : Comp.Gen Map} (h : BEx g0 ρ0 cap c g t) (B : BSt g0 ρ0 cap R g)
-    (q : Quiet g g') : BEx g0 ρ0 cap c g' t := by
+theorem BEx.quiet {c : Nat} {j : Jmp} {g g' : Comp.Gen Map} (h : BEx g0 ρ0 cap c g j) (B : BSt g0 ρ0 cap R g)
+    (q : Quiet g g') : BEx g0 ρ0 cap c g' j := by
   refine ⟨h.1, by rw [q.2]; exact h.2.1, fun b2 hb2 => ?_⟩
-  rcases q.1.new t b2 hb2 with ⟨b, hb, p, -⟩ | ⟨l, u, -⟩
+  rcases q.1.new _ b2 hb2 with ⟨b, hb, p, -⟩ | ⟨l, u, -⟩
   · rw [p]; exact h.2.2 b hb
   · rw [q.2] at u; omega
 
-/-- A fresh block whose jumps are `BEx` at its `cap`: the premises of `BSt.emit`. -/
-theorem BEx.emitJ {c : Nat} {g : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) (hc : cap g.bo = c) {j : Jmp}
-    (h : BEx g0 ρ0 cap c g j.there) (ha : j.args = []) :
-    (1 ≤ j.there ∧ ((g0.bo ≤ j.there ∧ j.there < g.bo ∧ cap j.there ≤ cap g.bo) ∨
-      (j.there < g0.bo ∧ ρ0 j.there < cap g.bo))) ∧
-    ∀ b2, HoonMap.get g.blocks j.there = some b2 → j.args.length = b2.par.length := by
-  rw [hc]
-  exact ⟨⟨h.1, h.2.1⟩, fun b2 hb2 => by rw [ha, h.2.2 b2 hb2]; rfl⟩
+/-- **A step of a batch**: the batch state at its end, every `BEx` kept (at every bound). -/
+def BMove (g0 : Comp.Gen Map) (ρ0 cap : Nat → Nat) (R : Nat → Prop) (g g' : Comp.Gen Map) : Prop :=
+  BSt g0 ρ0 cap R g' ∧ ∀ c j, BEx g0 ρ0 cap c g j → BEx g0 ρ0 cap c g' j
 
-/-- **`+emit` of a block with no parameter in a segment of `cap` `c`**: its label is `BEx`. -/
+theorem BMove.trans {g g1 g2 : Comp.Gen Map} (a : BMove g0 ρ0 cap R g g1) (b : BMove g0 ρ0 cap R g1 g2) :
+    BMove g0 ρ0 cap R g g2 :=
+  ⟨b.1, fun c t h => b.2 c t (a.2 c t h)⟩
+
+theorem BMove.refl {g : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) : BMove g0 ρ0 cap R g g := ⟨B, fun _ _ h => h⟩
+
+theorem BSt.quietM {g g' : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) (q : Quiet g g') : BMove g0 ρ0 cap R g g' :=
+  ⟨B.quiet q, fun _ _ h => h.quiet B q⟩
+
+/-- **`+emit` of a block in a segment of `cap` `c`** whose jumps are `BEx` (a two-way end passing
+nothing): a jump into its label with its arity is `BEx`. -/
 theorem BSt.emitB {c : Nat} {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (B : BSt g0 ρ0 cap R g)
-    (e : (Comp.emit b : CM Map Nat) g = some (o, g')) (hc : cap g.bo = c) (hp : b.par = [])
-    (hj : ∀ j ∈ finJumps b.fin, BEx g0 ρ0 cap c g j.there ∧ j.args = []) :
-    BSt g0 ρ0 cap R g' ∧ BEx g0 ρ0 cap c g' o ∧ (∀ t, BEx g0 ρ0 cap c g t → BEx g0 ρ0 cap c g' t) ∧
+    (e : (Comp.emit b : CM Map Nat) g = some (o, g')) (hc : cap g.bo = c)
+    (hj : ∀ j ∈ finJumps b.fin, BEx g0 ρ0 cap c g j)
+    (h2 : Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = []) :
+    BMove g0 ρ0 cap R g g' ∧ (∀ as : List (Option Nat), as.length = b.par.length → BEx g0 ρ0 cap c g' ⟨as, o⟩) ∧
       g'.bo = g.bo + 1 := by
-  obtain ⟨B', ho, hbo, hb⟩ := B.emit e (fun j hj' => (BEx.emitJ B hc (hj j hj').1 (hj j hj').2).1)
-    (fun j hj' => (BEx.emitJ B hc (hj j hj').1 (hj j hj').2).2)
-    (fun _ j hj' => (hj j hj').2)
+  obtain ⟨B', ho, hbo, hb⟩ := B.emit e (fun j hj' => by rw [hc]; exact ⟨(hj j hj').1, (hj j hj').2.1⟩)
+    (fun j hj' => (hj j hj').2.2) h2
   obtain ⟨rfl, rfl⟩ := emit_lab e
-  refine ⟨B', ⟨Nat.le_trans B.one B.bo, Or.inl ⟨B.bo, Nat.lt_succ_self _, Nat.le_of_eq hc⟩, fun b2 hb2 => ?_⟩,
-    fun t ht => ht.emit B, rfl⟩
-  rw [hb] at hb2; cases hb2; exact hp
+  refine ⟨⟨B', fun c' t ht => ht.emit B⟩, fun as ha => ⟨Nat.le_trans B.one B.bo,
+    Or.inl ⟨B.bo, Nat.lt_succ_self _, Nat.le_of_eq hc⟩, fun b2 hb2 => ?_⟩, rfl⟩
+  rw [hb] at hb2; cases hb2; exact ha
+
+/-- `BSt.emitB` for a block with no parameter: the jump with no argument into its label. -/
+theorem BSt.emitB0 {c : Nat} {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (B : BSt g0 ρ0 cap R g)
+    (e : (Comp.emit b : CM Map Nat) g = some (o, g')) (hc : cap g.bo = c) (hp : b.par = [])
+    (hj : ∀ j ∈ finJumps b.fin, BEx g0 ρ0 cap c g j ∧ j.args = []) :
+    BMove g0 ρ0 cap R g g' ∧ BEx g0 ρ0 cap c g' (jmp0 o) ∧ g'.bo = g.bo + 1 := by
+  obtain ⟨M, J, b⟩ := B.emitB e hc (fun j hj' => (hj j hj').1) (fun _ j hj' => (hj j hj').2)
+  exact ⟨M, J [] (by rw [hp]; rfl), b⟩
 
 theorem monoTryLoop_bo (fail : Nat) : ∀ (ned : Need) (r o : Nat) {g g' : Comp.Gen Map} {x : Nat},
     (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g') → g.bo ≤ g'.bo := by
@@ -418,28 +439,67 @@ theorem monoTryLoop_bo (fail : Nat) : ∀ (ned : Need) (r o : Nat) {g g' : Comp.
     have := iht _ _ e3; have := ihh _ _ e4
     simp only [emitted_bo] at *; omega
 
+/-- One cell of `+mono-try-call`'s loop: the two sub-loops (tail first), the block that takes the
+cell apart, the cell test. -/
+theorem monoTryStep (fail c hi : Nat) {hd tl : Need} {r o rt rh ot oh os x : Nat} {ops : List Pole}
+    {g g2 g3 g4 g5 g' : Comp.Gen Map}
+    (B : BSt g0 ρ0 cap R g) (hq : Quiet g g2) (hc : ∀ n, g.bo ≤ n → n < hi → cap n = c) (Jo : BEx g0 ρ0 cap c g (jmp0 o))
+    (Jf : BEx g0 ρ0 cap c g (jmp0 fail)) (hhi : g'.bo ≤ hi)
+    (ihh : ∀ {g g' : Comp.Gen Map} {x : Nat}, BSt g0 ρ0 cap R g → (∀ n, g.bo ≤ n → n < hi → cap n = c) →
+      BEx g0 ρ0 cap c g (jmp0 ot) → BEx g0 ρ0 cap c g (jmp0 fail) →
+      (monoTryLoop fail hd rh ot : CM Map Nat) g = some (x, g') → g'.bo ≤ hi →
+      BMove g0 ρ0 cap R g g' ∧ BEx g0 ρ0 cap c g' (jmp0 x))
+    (iht : ∀ {g g' : Comp.Gen Map} {x : Nat}, BSt g0 ρ0 cap R g → (∀ n, g.bo ≤ n → n < hi → cap n = c) →
+      BEx g0 ρ0 cap c g (jmp0 o) → BEx g0 ρ0 cap c g (jmp0 fail) →
+      (monoTryLoop fail tl rt o : CM Map Nat) g = some (x, g') → g'.bo ≤ hi →
+      BMove g0 ρ0 cap R g g' ∧ BEx g0 ρ0 cap c g' (jmp0 x))
+    (e3 : (monoTryLoop fail tl rt o : CM Map Nat) g2 = some (ot, g3))
+    (e4 : (monoTryLoop fail hd rh ot : CM Map Nat) g3 = some (oh, g4))
+    (e5 : (Comp.emit ⟨[], ops, Termin.hop (jmp0 oh)⟩ : CM Map Nat) g4 = some (os, g5))
+    (e6 : (Comp.emit ⟨[], [], Termin.clq r (jmp0 os) (jmp0 fail)⟩ : CM Map Nat) g5 = some (x, g')) :
+    BMove g0 ρ0 cap R g g' ∧ BEx g0 ρ0 cap c g' (jmp0 x) := by
+  have Q := B.quietM hq
+  have q2 := hq.2
+  have l4 := monoTryLoop_bo fail hd _ _ e4
+  have l3 := monoTryLoop_bo fail tl _ _ e3
+  have h5 := (emit_lab e5).2; have h6 := (emit_lab e6).2
+  have b6 : g'.bo = g4.bo + 2 := by rw [h6, h5]; simp only [emitted_bo]
+  obtain ⟨M3, J3⟩ := iht Q.1 (fun n l u => hc n (by omega) u) (Q.2 _ _ Jo) (Q.2 _ _ Jf) e3 (by omega)
+  obtain ⟨M4, J4⟩ := ihh M3.1 (fun n l u => hc n (by omega) u) J3 (M3.2 _ _ (Q.2 _ _ Jf)) e4
+    (by omega)
+  have Jf4 := M4.2 _ _ (M3.2 _ _ (Q.2 _ _ Jf))
+  obtain ⟨M5, J5, b5⟩ := M4.1.emitB0 e5 (hc g4.bo (by omega) (by omega)) rfl
+    (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨J4, rfl⟩)
+  obtain ⟨M6, J6, -⟩ := M5.1.emitB0 e6 (hc g5.bo (by omega) (by omega)) rfl
+    (fun j hj => by
+      simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl
+      · exact ⟨J5, rfl⟩
+      · exact ⟨M5.2 _ _ Jf4, rfl⟩)
+  exact ⟨Q.trans (M3.trans (M4.trans (M5.trans M6))), J6⟩
+
 /-- **`+mono-try-call`'s loop in a segment of `cap` `c`** (every label it makes below `hi`): its
-blocks jump to `o`, `fail` and each other; the block it returns is `BEx`. -/
+blocks jump to `o`, `fail` and each other; the jump into the block it returns is `BEx`. -/
 theorem bst_monoTryLoop (fail c hi : Nat) : ∀ (ned : Need) (r o : Nat) {g g' : Comp.Gen Map} {x : Nat},
-    BSt g0 ρ0 cap R g → (∀ n, g.bo ≤ n → n < hi → cap n = c) → BEx g0 ρ0 cap c g o → BEx g0 ρ0 cap c g fail →
+    BSt g0 ρ0 cap R g → (∀ n, g.bo ≤ n → n < hi → cap n = c) → BEx g0 ρ0 cap c g (jmp0 o) → BEx g0 ρ0 cap c g (jmp0 fail) →
     (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g') → g'.bo ≤ hi →
-    BSt g0 ρ0 cap R g' ∧ BEx g0 ρ0 cap c g' x ∧ (∀ t, BEx g0 ρ0 cap c g t → BEx g0 ρ0 cap c g' t) := by
+    BMove g0 ρ0 cap R g g' ∧ BEx g0 ρ0 cap c g' (jmp0 x) := by
   intro ned
   induction ned with
   | none =>
     intro r o g g' x B hc Jo Jf e hhi
     simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact ⟨B, Jo, fun t h => h⟩
+    exact ⟨BMove.refl B, Jo⟩
   | this rn =>
     intro r o g g' x B hc Jo Jf e hhi
     simp only [monoTryLoop] at e
     split at e
     · cases e
     · have hb := (emit_lab e).2
-      obtain ⟨B', J', M', hbo⟩ := B.emitB e (hc g.bo (Nat.le_refl _) (by rw [hb] at hhi; exact hhi)) rfl
+      obtain ⟨M', J', -⟩ := B.emitB0 e (hc g.bo (Nat.le_refl _) (by rw [hb] at hhi; exact hhi)) rfl
         (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨Jo, rfl⟩)
-      exact ⟨B', J', M'⟩
+      exact ⟨M', J'⟩
   | pair hd tl ihh iht =>
     intro r o g g' x B hc Jo Jf e hhi
     simp only [monoTryLoop] at e
@@ -450,26 +510,7 @@ theorem bst_monoTryLoop (fail c hi : Nat) : ∀ (ned : Need) (r o : Nat) {g g' :
     obtain ⟨os, g5, e5, e6⟩ := bind_some e
     rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
     obtain ⟨-, rfl⟩ := e1; obtain ⟨-, rfl⟩ := e2
-    have B2 := (B.quiet (quiet_re _)).quiet (quiet_re _)
-    have l4 := monoTryLoop_bo fail hd _ _ e4
-    have h5 := (emit_lab e5).2; have h6 := (emit_lab e6).2
-    have b6 : g'.bo = g4.bo + 2 := by rw [h6, h5]; simp only [emitted_bo]
-    obtain ⟨B3, J3, M3⟩ := iht rt o B2 (fun n l u => hc n l u) ((Jo.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _))
-      ((Jf.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _)) e3 (by omega)
-    have l3 := monoTryLoop_bo fail tl _ _ e3
-    obtain ⟨B4, J4, M4⟩ := ihh rh ot B3 (fun n l u => hc n (by simp only at l3; omega) u) J3
-      (M3 _ ((Jf.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _))) e4 (by omega)
-    have Jf4 := M4 _ (M3 _ ((Jf.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _)))
-    obtain ⟨B5, J5, M5, b5⟩ := B4.emitB e5 (hc _ (by simp only at l3; omega) (by omega)) rfl
-      (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨J4, rfl⟩)
-    obtain ⟨B6, J6, M6, -⟩ := B5.emitB e6 (hc _ (by simp only at l3; omega) (by omega)) rfl
-      (fun j hj => by
-        simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl
-        · exact ⟨J5, rfl⟩
-        · exact ⟨M5 _ Jf4, rfl⟩)
-    refine ⟨B6, J6, fun t ht => M6 _ (M5 _ (M4 _ (M3 _ ?_)))⟩
-    exact (ht.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _)
+    exact monoTryStep fail c hi B ((quiet_re _).trans (quiet_re _)) hc Jo Jf hhi (ihh rh ot) (iht rt o) e3 e4 e5 e6
   | both rn hd tl ihh iht =>
     intro r o g g' x B hc Jo Jf e hhi
     simp only [monoTryLoop] at e
@@ -483,26 +524,7 @@ theorem bst_monoTryLoop (fail c hi : Nat) : ∀ (ned : Need) (r o : Nat) {g g' :
     obtain ⟨os, g5, e5, e6⟩ := bind_some e
     rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
     obtain ⟨-, rfl⟩ := e1; obtain ⟨-, rfl⟩ := e2
-    have B2 := (B.quiet (quiet_re _)).quiet (quiet_re _)
-    have l4 := monoTryLoop_bo fail hd _ _ e4
-    have h5 := (emit_lab e5).2; have h6 := (emit_lab e6).2
-    have b6 : g'.bo = g4.bo + 2 := by rw [h6, h5]; simp only [emitted_bo]
-    obtain ⟨B3, J3, M3⟩ := iht rt o B2 (fun n l u => hc n l u) ((Jo.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _))
-      ((Jf.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _)) e3 (by omega)
-    have l3 := monoTryLoop_bo fail tl _ _ e3
-    obtain ⟨B4, J4, M4⟩ := ihh rh ot B3 (fun n l u => hc n (by simp only at l3; omega) u) J3
-      (M3 _ ((Jf.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _))) e4 (by omega)
-    have Jf4 := M4 _ (M3 _ ((Jf.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _)))
-    obtain ⟨B5, J5, M5, b5⟩ := B4.emitB e5 (hc _ (by simp only at l3; omega) (by omega)) rfl
-      (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨J4, rfl⟩)
-    obtain ⟨B6, J6, M6, -⟩ := B5.emitB e6 (hc _ (by simp only at l3; omega) (by omega)) rfl
-      (fun j hj => by
-        simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl
-        · exact ⟨J5, rfl⟩
-        · exact ⟨M5 _ Jf4, rfl⟩)
-    refine ⟨B6, J6, fun t ht => M6 _ (M5 _ (M4 _ (M3 _ ?_)))⟩
-    exact (ht.quiet B (quiet_re _)).quiet (B.quiet (quiet_re _)) (quiet_re _)
+    exact monoTryStep fail c hi B ((quiet_re _).trans (quiet_re _)) hc Jo Jf hhi (ihh rh ot) (iht rt o) e3 e4 e5 e6
 
 #check @rg_batch
 #check @arTwo_put
@@ -515,8 +537,12 @@ theorem bst_monoTryLoop (fail c hi : Nat) : ∀ (ned : Need) (r o : Nat) {g g' :
 #check @BSt.quiet
 #check @BEx
 #check @BSt.emitB
+#check @BSt.emitB0
+#check @BEx.mono
 #check @monoTryLoop_bo
 #check @bst_monoTryLoop
+#check @monoTryStep
+#check @BMove
 #print axioms rg_batch
 #print axioms BSt.rg
 #print axioms BSt.emit
