@@ -1,0 +1,62 @@
+import lemmas.Ska.ShapeColAlgFix
+import lemmas.Ska.RunShape
+
+/-!
+# `+shape-collapse` and `+laze-collapse` to their fixed point (track W3)
+
+The Hoon runs the loop of `+inter2-collapse` until a round gives its input back: no fuel, no
+counter.  The models `shapeCol fuel` and `lazeCollapse fuel` (`Ska/ShapeCol.lean`,
+`Ska/RunShape.lean`) take a fuel for that loop.  Here the fuel is computed from the input: the
+loop runs at `fixFuel` of its own first tree (the tree `+inter1-to-inter2` makes), the bound of
+`fixRet_bound` (`Ska/ShapeColAlgFix.lean`: on a tree whose sures are normal the loop returns
+within `fixFuel` rounds).
+
+* `colFuel`: `fixFuel` of the first tree, `0` where `+inter1-to-inter2` crashes;
+* **`shapeColT laz less`**: `shapeCol` at `colFuel` of its tree; **`lazeCollapseT laz less`**:
+  `lazeCollapse` at `colFuel` of its tree.  Each IS the fuelled model at one fuel, so a pill link
+  that takes `shapeCol fuel laz less = some r` at any fuel (`sc_gate`, `lco_call`) takes
+  `shapeColT laz less = some r` as it is;
+* `shapeColT_eq`, `lazeCollapseT_eq`: the bind form;
+* the lemmas (a fixed point found at some fuel is the one at `colFuel`, the total forms answer on
+  normal trees) are in `Compiler/CompShapeColTot.lean`.
+
+Both are computable over a computable set (`LS`): the `checks/` guards evaluate them.
+-/
+
+namespace Formalization
+namespace SkaModel
+namespace Comp
+
+open Nock Compiler
+
+variable {S : Type} [HoonSet S]
+
+/-- **The rounds the loop of `+inter2-collapse` is given**: `fixFuel` of the first tree, `0` where
+`+inter1-to-inter2` crashes (the collapse crashes there at every fuel). -/
+def colFuel : Option I2 → Nat
+  | some t => fixFuel t
+  | Option.none => 0
+
+/-- **`+shape-collapse`, to its fixed point**: `shapeCol` at `fixFuel` of its first tree. -/
+def shapeColT (laz : Lazy S) (less : Cape) : Option NeedOrd :=
+  shapeCol (colFuel (i12 less (l2i laz))) laz less
+
+/-- **`+laze-collapse`, to its fixed point**: `lazeCollapse` at `fixFuel` of its first tree. -/
+def lazeCollapseT (laz : Laze S) (less : Cape) : Option NeedOrd :=
+  lazeCollapse (colFuel (i12 less (lazeToI1 laz))) laz less
+
+/-- `shapeColT` as a bind: `+inter2-collapse` at `fixFuel` of the tree. -/
+theorem shapeColT_eq (laz : Lazy S) (less : Cape) :
+    shapeColT laz less = (i12 less (l2i laz)).bind fun t => inter2Collapse (fixFuel t) t less := by
+  unfold shapeColT shapeCol
+  cases i12 less (l2i laz) <;> rfl
+
+/-- `lazeCollapseT` as a bind: `+inter2-collapse` at `fixFuel` of the tree. -/
+theorem lazeCollapseT_eq (laz : Laze S) (less : Cape) :
+    lazeCollapseT laz less = (i12 less (lazeToI1 laz)).bind fun t => inter2Collapse (fixFuel t) t less := by
+  unfold lazeCollapseT lazeCollapse
+  cases i12 less (lazeToI1 laz) <;> rfl
+
+end Comp
+end SkaModel
+end Formalization

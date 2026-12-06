@@ -856,7 +856,7 @@ model's compile, and the static facts `OneStat` of the nomm. -/
 theorem oneCalleeS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (hana : CodeAna CODE) (env envb : CallEnv)
-    (ht : Noun → Nat) (D : Bell → Prop) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat)
+    (ht : Noun → Nat) (D : Bell → Prop) (cape : Cape) (DATA FOL : Noun) (nm : Nomm)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (st : Straight (TreapMap mugF))
     (hsc : getF mugF (Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩) SC0
@@ -865,7 +865,7 @@ theorem oneCalleeS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell
     (hcalls : NoSelfCall (Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩) CALLS)
     (hrunL : runLCS2 envb (sfSnd CODE) Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0)
       = some (nex, g1))
-    (hcol : shapeCol fuel nex.laz cape = some ord) (hargs : nex.th.args = [])
+    (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some (env.sure ⟨Sock.mk cape DATA, FOL⟩))
     (hfin : finishLFCS2 (S := CSet) (Map := TreapMap mugF) envb (sfSnd CODE) TreapMap.tap nm ord cape
@@ -876,7 +876,7 @@ theorem oneCalleeS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell
     (hst : OneStat env envb CODE JH ht D (ht (Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩))
       (setOne (Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩)) St.empty nm) :
     OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D ⟨Sock.mk cape DATA, FOL⟩ :=
-  ⟨cape, DATA, FOL, nm, envb, sfSnd CODE, fuel, nex, g1, ord, nedF, g2, st, rfl, hsc, hinl, hcalls, hrunL, hcol,
+  ⟨cape, DATA, FOL, nm, envb, sfSnd CODE, nex, g1, ord, nedF, g2, st, rfl, hsc, hinl, hcalls, hrunL, hcol,
     hargs, hnoar, hsur, hfin, hneed, hring, ⟨COLE, hcs, hcole⟩, fun P Pf hab hIH =>
       oneRunS_of_calls G env envb _ nm P Pf hab hIH ⟨_, hsc⟩ hinl hana hring hcs hcole hst⟩
 
@@ -927,7 +927,7 @@ theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Be
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS2 (envDoneS2 r (sfSnd CODE) order kids st) (sfSnd CODE) Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1))
-    (hfin : MemFinS2 r (sfSnd CODE) order kids st b.toNoun cape DATA FOL nm fuel nex g1) :
+    (hfin : MemFinS2 r (sfSnd CODE) order kids st b.toNoun cape DATA FOL nm nex g1) :
     MemDoneCallS2 r (sfSnd CODE) order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB
       S CODE (C JETS CALLS) JH CACHE0 b.toNoun ML CACHE := by
   obtain ⟨hml, hsh, -, hQ⟩ := hR

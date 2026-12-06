@@ -12,7 +12,7 @@ of `member` (lines 3524 to 3533 of `desk/lib/nock-compilation.hoon`):
 
 Here it is instantiated with track A's models (`Ska/RunShape.lean`): `runShape` on `[%done ~]`
 with `sup` `~` from the state of the bunt `line-short` (`id-gen` `0`, `sofs` `~`), then
-`lazeCollapse` (`%must`, at the member's fuel `m.fuel`) or `lazeMay` (`%may`), and `sureOfS` of
+`lazeCollapseT` (`%must`, to its fixed point: `Ska/ShapeColTot.lean`) or `lazeMay` (`%may`), and `sureOfS` of
 `sure.l` (`sureOf` over `CSet`, `sureOfS_eq`).  `+run-shape` reads, beside the views of the
 member's call environment (`need`, `sure`, and `cod` as the code table's `pure`), whether a callee
 is a hot jet (`jet`) and the code table's nomms (`cod`, for `+sound-far`): `ShapeX`.
@@ -40,17 +40,17 @@ def shapeEnvOf (x : ShapeX) (env : CallEnv) : ShapeEnv :=
 /-- The start state of `+run-shape`: `id-gen` and `sofs` of the bunt `line-short`. -/
 def rsSt0 {S : Type} [HoonSet S] : RSt S := ⟨0, HoonSet.empty⟩
 
-/-- `collapsed`: `+laze-collapse` on `%must`, `+laze-may` otherwise. -/
-def collapseOf {S : Type} [HoonSet S] (mode : Mode) (fuel : Nat) (l : Laze S) (cape : Cape) : Option NeedOrd :=
+/-- `collapsed`: `+laze-collapse` (to its fixed point) on `%must`, `+laze-may` otherwise. -/
+def collapseOf {S : Type} [HoonSet S] (mode : Mode) (l : Laze S) (cape : Cape) : Option NeedOrd :=
   match mode with
-  | Mode.must => lazeCollapse fuel l cape
+  | Mode.must => lazeCollapseT l cape
   | _ => lazeMay l cape
 
 /-- **`(collapsed, sur)` of the sweeps' compile**, over any set. -/
 def lazeRealG {S : Type} [HoonSet S] (x : ShapeX) (mode : Mode) (env : CallEnv) (m : MemInfo) :
     Option (NeedOrd × NeedOrd) :=
   (runShape (S := S) (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0).bind fun p =>
-    (collapseOf mode m.fuel p.1 m.cape).bind fun col =>
+    (collapseOf mode p.1 m.cape).bind fun col =>
       (sureOfS p.1.sure.ned p.1.sure.lok m.cape).map fun sur => (col, sur)
 
 /-- `lazeRealG` over `CSet`, the sets of the pill's nouns. -/
@@ -76,7 +76,7 @@ theorem compReal_sweep (r : RealCfg) (x : ShapeX) (b : Noun) (mode : Mode) (hm :
 /-- `lazeReal` from the pieces: the run, `collapsed`, `sure-of`. -/
 theorem lazeReal_eq (x : ShapeX) (mode : Mode) (env : CallEnv) (m : MemInfo) (l : Laze CSet) (st : RSt CSet)
     (hrun : runShape (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0 = some (l, st))
-    (col : NeedOrd) (hcol : collapseOf mode m.fuel l m.cape = some col)
+    (col : NeedOrd) (hcol : collapseOf mode l m.cape = some col)
     (sur : NeedOrd) (hsur : sureOfS l.sure.ned l.sure.lok m.cape = some sur) :
     lazeReal x mode env m = some (col, sur) := by
   simp [lazeReal, lazeRealG, hrun, hcol, hsur]

@@ -173,7 +173,7 @@ noncomputable def envDoneS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (orde
 theorem memDoneMS_eqP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (DATA : Noun)
     (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS env snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
-    (hargs : nex.th.args = []) (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord) (nedF : Need)
+    (hargs : nex.th.args = []) (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord) (nedF : Need)
     (g2 : Gen (TreapMap mugF)) (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2)) (sur : NeedOrd)
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur) :
     memDoneMS env snd ⟨nm, cape, DATA, fuel⟩ = some ⟨needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1, sur⟩ := by

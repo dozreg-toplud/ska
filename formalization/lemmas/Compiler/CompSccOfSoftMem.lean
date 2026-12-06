@@ -35,9 +35,9 @@ set_option linter.unusedVariables false
 /-- **The model's facts of a member's `%done` compile on the fixed soft model**: the tail of
 `MemDoneCallS2` after the run link, for the answer `(nex, g1)` of `runLCS2`. -/
 def MemFinS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (st : St Noun NeedOrd) (b : Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat) (nex : NextL CSet)
+    (st : St Noun NeedOrd) (b : Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) : Prop :=
-  ∃ ord, shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+  ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
     ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur ∧
       (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
@@ -66,7 +66,7 @@ theorem memDoneCallS2_of_link (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (o
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1))
-    (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm fuel nex g1) :
+    (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm nex g1) :
     MemDoneCallS2 r snd order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB SCC CODE
       LSR JH CACHE0 b ML CACHE := by
   have hE0 : EMD env SC0 MO0 inl P Pf S st xs (cuRest CA1) := eMD_start hPS hQ (hrs ▸ hsh) hik
@@ -93,7 +93,7 @@ theorem memDoneCallS2_of_softChain (r : RealCfg) (snd : Nomm → NeedOrd → Boo
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1))
-    (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm fuel nex g1) :
+    (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm nex g1) :
     MemDoneCallS2 r snd order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB SCC CODE
       LSR JH CACHE0 b ML CACHE :=
   memDoneCallS2_of_link r snd order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS ML0 CB SCC CODE LSR JH

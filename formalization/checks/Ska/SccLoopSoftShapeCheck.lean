@@ -96,7 +96,7 @@ def compRealSL (c : SccCfg) (snd : Nomm → NeedOrd → Bool) (b : Noun) (mode :
   let e := envView c.env c.scc vn vs
   let m := c.info b
   match mode with
-  | Mode.done => (SoftCheck.memDoneLSS e snd m.nm m.cape m.data m.fuel).map (·.2.2.2.1)
+  | Mode.done => (SoftCheck.memDoneLSS e snd m.nm m.cape m.data).map (·.2.2.2.1)
   | _ => (lazeRealG (S := LS) c.xs mode e m).map fun p => ⟨bakeNeedOrd p.1 (Sock.mk m.cape m.data), p.2⟩
 
 /-- The info of every member is the same in every dump of it. -/

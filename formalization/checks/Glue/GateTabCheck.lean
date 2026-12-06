@@ -21,7 +21,7 @@ direct call `[%2 p q [~ c key]]` of that nomm, at the `sup` its run gets (`HintC
 `[c is a key of the table, the view's need of c is the table's, the view's sure need of c is the
 table's, with no key the compiler's sof at the call is the table's test, the table's test]`.  The
 table's test is `TabCheck.tstC` at the keys the bell reaches and the table's sure needs: the
-computable twin of `(tabOf cf).sof L h b` (`sofT`: `sofMask` on what `b` reaches).
+computable twin of `tabOf.sof L h b` (`sofT`: `sofMask` on what `b` reaches).
 
 RESULT: no difference.  At the 33 compiles the nomm is the table's, and at each of their 26 direct
 calls (none with a memo key) the callee is a key, need and sure need of the views are the table's,

@@ -247,7 +247,7 @@ instance restOK_rK {SC0 : Noun} {inl : Noun → Option Nomm} : RestOK SC0 inl (R
 theorem memDoneM_eq (env : CallEnv) (nm : Nomm) (cape : Cape) (DATA : Noun) (fuel : Nat) (nex : NextL CSet)
     (g1 : Gen (TreapMap mugF))
     (hrunL : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1))
-    (hargs : nex.th.args = []) (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord) (nedF : Need)
+    (hargs : nex.th.args = []) (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord) (nedF : Need)
     (g2 : Gen (TreapMap mugF)) (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2)) (sur : NeedOrd)
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur) :
     memDoneM env ⟨nm, cape, DATA, fuel⟩ = some ⟨needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1, sur⟩ := by
@@ -311,7 +311,7 @@ theorem mem_done_step (r : RealCfg) (order : List Noun) (kids : Noun → List No
     (hsh1 : SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE))
     (hout1 : ∀ b', ((st.ml b').isSome ∨ b' = C (C cape.toNoun DATA) FOL) → ∀ k ∈ outC b', ∃ NR u,
       slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NR ∧ getF mugF k NR = some (C (A 0) u) ∧ slot? 2 u = some (nout k).toNoun)
-    (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord)
+    (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord)
     (hargs : nex.th.args = []) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
     (hrun : isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
@@ -457,7 +457,7 @@ def MemDoneCall (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (o
         QK envK RR P S x (cacheN C1 C2 C3 C4 SURE) ∧ SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE) ∧
         ∀ b', ((st.ml b').isSome ∨ b' = b) → ∀ k ∈ outC b', ∃ NR u,
           slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NR ∧ getF mugF k NR = some (C (A 0) u) ∧ slot? 2 u = some (nout k).toNoun) ∧
-    ∃ ord, shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1 = some (nedF, g2) ∧
       isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true ∧

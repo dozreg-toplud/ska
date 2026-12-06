@@ -17,7 +17,7 @@ its `%done` compile, and the pessimized need that `finish` got (or none).
 Here the table of `Ska/TabModel.lean` is EVALUATED from the code table alone and compared with those,
 at every key.  The configuration is `cfgRealSS2` of `Ska/SccLoopSoft2Shape.lean` with the computable
 sets `LS` and maps `FM` in place of the pill's (`cfgChk`: the same polymorphic `runLCS2`, `runShape`,
-`shapeCol`, `lazeCollapse`, `lazeMay`, `bakeNeed`, `bakeNeedOrd`, `msgOrdKept`, `dfsOrder`; `sureOfS`
+`shapeColT`, `lazeCollapseT` (the collapses to their fixed point), `lazeMay`, `bakeNeed`, `bakeNeedOrd`, `msgOrdKept`, `dfsOrder`; `sureOfS`
 for `sureOf`), under `cfgSof`.  Read from the dump and not computed: the SCC of a key and its `kids`
 as lists in `+tap:in` order (their ORDER depends on the mugs).  The inlined nomm is computed
 (`inlinedM`, `Glue/Inline.lean`) and compared too.  No ring is given to the model (the table does
@@ -107,13 +107,13 @@ def inlM (b : Bell) : Option Nomm :=
       | _, _ => false)
     (fun _ => false) (fun c => ((key? ks c).map fun k => k.scc.length == 1).getD false) (ks.length + 1) b
 
-/-- The member data: the inlined nomm, `less`, and the fuel `64` of `+shape-collapse`. -/
+/-- The member data: the inlined nomm, `less`, and the fuel `0` (read by no model since track W3). -/
 def infoC (n : Noun) : MemInfo :=
   match (idxN ks n).bind fun i => ks[i]? with
   | some k => match k.bell.less with
-    | Sock.mk cape data => ⟨(inlM ks k.bell).getD (Nomm.n0 0), cape, data, 64⟩
-    | Sock.void => ⟨Nomm.n0 0, Cape.no, A 0, 64⟩
-  | none => ⟨Nomm.n0 0, Cape.no, A 0, 64⟩
+    | Sock.mk cape data => ⟨(inlM ks k.bell).getD (Nomm.n0 0), cape, data, 0⟩
+    | Sock.void => ⟨Nomm.n0 0, Cape.no, A 0, 0⟩
+  | none => ⟨Nomm.n0 0, Cape.no, A 0, 0⟩
 
 def kidsC (n : Noun) : List Noun :=
   match (idxN ks n).bind fun i => ks[i]? with
@@ -124,7 +124,7 @@ def xC : ShapeX := ⟨fun _ => false, codN ks⟩
 
 /-- `memDoneMS2` over `LS`, `FM` (`memDoneLSS2` of `SccLoopSoft2Check.lean`): the `Out`. -/
 def doneC (env : CallEnv) (m : MemInfo) : Option (Out NeedOrd) :=
-  match memDoneLSS2 env (sndT ks) m.nm m.cape m.data m.fuel with
+  match memDoneLSS2 env (sndT ks) m.nm m.cape m.data with
   | some (_, _, _, o, _) => some o
   | none => none
 
@@ -178,7 +178,7 @@ def keyOut (tab : List (Bell × Option (St Noun NeedOrd))) (b : Bell) :
   let s := compileSccIn (cfgChk ks scc e2) (doneB ks b) 200 St.empty
   let m := infoC ks b.toNoun
   let ord := s.bind fun x => (x.rd b.toNoun).bind fun r =>
-    match memDoneLSS2 (envView e2 scc r.1 r.2.1) (sndT ks) m.nm m.cape m.data m.fuel with
+    match memDoneLSS2 (envView e2 scc r.1 r.2.1) (sndT ks) m.nm m.cape m.data with
     | some (_, ord, _, _, _) => some ord
     | none => none
   let sh := (s.bind fun x => (x.rd b.toNoun).map fun r =>

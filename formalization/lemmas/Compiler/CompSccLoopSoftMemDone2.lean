@@ -45,7 +45,7 @@ noncomputable def envDoneS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (ord
 theorem memDoneMS2_eqP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (DATA : Noun)
     (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
-    (hargs : nex.th.args = []) (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord) (nedF : Need)
+    (hargs : nex.th.args = []) (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord) (nedF : Need)
     (g2 : Gen (TreapMap mugF)) (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2)) (sur : NeedOrd)
     (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur) :
     memDoneMS2 env snd ⟨nm, cape, DATA, fuel⟩ = some ⟨needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1, sur⟩ := by
@@ -226,7 +226,7 @@ theorem mem_done_stepS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
     (hsh1 : SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE))
     (hout1 : ∀ b', ((st.ml b').isSome ∨ b' = C (C cape.toNoun DATA) FOL) → ∀ k ∈ outC b', ∃ NR u,
       slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NR ∧ getF mugF k NR = some (C (A 0) u) ∧ slot? 2 u = some (nout k).toNoun)
-    (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord)
+    (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord)
     (hargs : nex.th.args = []) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
     (hfin2 : FinGateS2 (envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS2 r snd order kids) st))
@@ -370,7 +370,7 @@ def MemDoneCallS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List 
         QK envK RR P S x (cacheN C1 C2 C3 C4 SURE) ∧ SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE) ∧
         ∀ b', ((st.ml b').isSome ∨ b' = b) → ∀ k ∈ outC b', ∃ NR u,
           slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NR ∧ getF mugF k NR = some (C (A 0) u) ∧ slot? 2 u = some (nout k).toNoun) ∧
-    ∃ ord, shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
     ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur ∧
       (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
@@ -391,7 +391,7 @@ def FinAt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (k
     r.info k = ⟨nm, cape, DATA, fuel⟩ ∧
     runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0)
       = some (nex, g1) ∧
-    shapeCol fuel nex.laz cape = some ord ∧ needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+    shapeColT nex.laz cape = some ord ∧ needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
     pes = pesOf (st.ml k) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape
 
 /-- **The entry the final pass writes at a member** (track I7): the noun of the straight of

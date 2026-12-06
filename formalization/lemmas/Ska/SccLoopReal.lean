@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoop
 import lemmas.Ska.ShapeCol
+import lemmas.Ska.ShapeColTot
 import lemmas.Ska.ShapeColKept
 import lemmas.Ska.BakeNeed
 
@@ -12,8 +13,9 @@ wing is defined at line 2822).
 
 * `%done` (`memDoneM`): `+run` of the member's nomm on `[%done ~]` with `mono` `|` (`runLC env
   ~`, `env` reading the views `vn`, `vs` at the members, `envView`), `nex.th.args` empty (the
-  `?>` of `+collapse-shape`), `+shape-collapse` (`shapeCol` at a fuel where it returns: the pill
-  gives the same `ord` at every such fuel, `sc_gate`), `+need-ord-alloc-regs`, `+bake-need` with
+  `?>` of `+collapse-shape`), `+shape-collapse` (`shapeColT`: to its fixed point, the fuel of the
+  loop `fixFuel` of its own tree, `Ska/ShapeColTot.lean`; the pill gives that `ord`, `sc_gate`;
+  `MemInfo.fuel` is read by nothing since track W3), `+need-ord-alloc-regs`, `+bake-need` with
   `less.b` (`bakeNeed`), `need-new` the `+need-to-ordered` of `ned.bak`, and `sur` the `+sure-of`
   of the sure part of `laz`.
 * `%may`, `%must` (`sweepM`): `+run-shape` of the nomm, `+laze-collapse` (`%must`) or
@@ -30,7 +32,8 @@ namespace Formalization.SkaModel.SccLoop
 open Nock Formalization.Hoon Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
 
 /-- What the compile of a member reads of the member itself: its nomm (the product of
-`+inlined`), the cape and data of `less.b`, and a fuel at which `+shape-collapse` returns. -/
+`+inlined`), the cape and data of `less.b`, and a fuel that no model reads since track W3 (the
+collapses run to their fixed point, `Ska/ShapeColTot.lean`; the table `infoT` puts `0`). -/
 structure MemInfo where
   nm : Nomm
   cape : Cape
@@ -48,7 +51,7 @@ noncomputable def memDoneM (env : CallEnv) (m : MemInfo) : Option (Out NeedOrd) 
   (runLC (S := CSet) (Map := TreapMap mugF) env Option.none m.nm CGoalL.done [] gen0).bind
     fun (nex, g1) =>
       if nex.th.args ≠ [] then Option.none else
-      (shapeCol m.fuel nex.laz m.cape).bind fun ord =>
+      (shapeColT nex.laz m.cape).bind fun ord =>
         (needOrdAllocRegs ord g1).bind fun (nedF, _) =>
           (sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok m.cape).map fun sur =>
             ⟨needToOrd (bakeNeed nedF (Sock.mk m.cape m.data)).1, sur⟩

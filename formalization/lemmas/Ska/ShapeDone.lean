@@ -128,7 +128,7 @@ open Nock Formalization.Hoon Formalization.SkaModel.Comp Formalization.Compiler
 theorem memDoneMS2_nn {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m : MemInfo} {o : Out NeedOrd}
     (h : memDoneMS2 env snd m = some o) :
     ∃ nex g1 ord, runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none m.nm CGoalL.done [] (GenSf.ofGen gen0)
-        = some (nex, g1) ∧ shapeCol m.fuel nex.laz m.cape = some ord ∧
+        = some (nex, g1) ∧ shapeColT nex.laz m.cape = some ord ∧
       o.nn = bakeNeedOrd ord (Sock.mk m.cape m.data) := by
   unfold memDoneMS2 at h
   obtain ⟨⟨nex, g1⟩, hrun, h⟩ := Option.bind_eq_some_iff.1 h
@@ -148,7 +148,7 @@ theorem memDoneMS2_nn {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m : Mem
 theorem sweepM_nn {r : RealCfg} {x : ShapeX} {env : CallEnv} {m : MemInfo} {o : Out NeedOrd}
     (h : sweepM { r with laze := lazeReal x } Mode.must env m = some o) :
     ∃ l st col, runShape (S := CSet) (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0 = some (l, st) ∧
-      lazeCollapse m.fuel l m.cape = some col ∧ o.nn = bakeNeedOrd col (Sock.mk m.cape m.data) := by
+      lazeCollapseT l m.cape = some col ∧ o.nn = bakeNeedOrd col (Sock.mk m.cape m.data) := by
   unfold sweepM at h
   obtain ⟨⟨col, sur⟩, hl, h⟩ := Option.map_eq_some_iff.1 h
   have hl' : lazeRealG (S := CSet) x Mode.must env m = some (col, sur) := hl
@@ -168,7 +168,7 @@ def CollapseAgree (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   ∀ nex g1 l st, runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none m.nm CGoalL.done [] (GenSf.ofGen gen0)
       = some (nex, g1) →
     runShape (S := CSet) (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0 = some (l, st) →
-    shapeCol m.fuel nex.laz m.cape = lazeCollapse m.fuel l m.cape
+    shapeColT nex.laz m.cape = lazeCollapseT l m.cape
 
 /-- **The shape equation from the inner one**: where the `%done` compile and the `%must` compile of
 a member both answer and the two collapses agree, they have the same `need-new`. -/

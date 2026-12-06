@@ -643,7 +643,7 @@ theorem memDoneCall_of (r : RealCfg) (order : List Noun) (kids : Noun → List N
     (nex : NextL CSet) (g1 : Gen (TreapMap mugF))
     (hrunL : runLC (envDone r order kids st) Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
       = some (nex, g1))
-    (ord : NeedOrd) (hcol : shapeCol fuel nex.laz cape = some ord) (hargs : nex.th.args = [])
+    (ord : NeedOrd) (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (nedF : Need) (g2 : Gen (TreapMap mugF)) (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
     (hrun : isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true)
@@ -696,7 +696,7 @@ def MemDoneRest (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (e
     ∃ (nex : NextL CSet) (g1 : Gen (TreapMap mugF)),
       runLC (envDone r order kids st) Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
         = some (nex, g1) ∧
-    ∃ ord, shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
+    ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1 = some (nedF, g2) ∧
       isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true ∧

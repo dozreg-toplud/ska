@@ -43,7 +43,7 @@ theorem memShape_branchTM (mode : Mode) (hm : mode = Mode.must ∨ mode = Mode.m
   obtain ⟨⟨sr, fk, bd⟩, st1⟩ := r1
   rw [e1] at hlr
   simp only [Option.bind_some] at hlr
-  cases e2 : collapseOfA mode fuel (Laze.mk sr fk bd) cape with
+  cases e2 : collapseOfA mode (Laze.mk sr fk bd) cape with
   | none => rw [e2] at hlr; cases hlr
   | some col' =>
   rw [e2] at hlr
@@ -92,7 +92,7 @@ theorem memShape_branchTM (mode : Mode) (hm : mode = Mode.must ∨ mode = Mode.m
   clear hS1
   have hcol : nock S1 msColl = some col'.toNoun := by
     rcases hm with rfl | rfl
-    · have := lco_call S1 (Laze.mk sr fk bd) cape fuel col' e2 hk1 hl1 hc1
+    · have := lco_call S1 (Laze.mk sr fk bd) cape _ col' e2 hk1 hl1 hc1
       unfold msColl msTest
       generalize msMust = MM at this
       generalize msMay = MY
