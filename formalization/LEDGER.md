@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hQ` IS A THEOREM: `full17_linked` HAS FOUR HYPOTHESES BESIDE `LinkedLeft` (track V1,
+  2026-12-06, `reports-2026-12-06/track-V1.md`; commits `d177857f`, `b1696cb0`).
+  `Glue.sndFrame17 : SndFrame ArP inlP` with no premise (new `Glue/SndFrameOf.lean`:
+  `annot_callBells`, `snP_frame`, `inlOf_callInfos`, `sndOn_poke`): `+sound` of the grown table
+  is the old one at every nomm whose calls are old bells (`InvB.codeOK`, inside `I14`, closes the
+  old table under the `%2` infos), and the finishers read `snd` only there: `Comp.SndOn` (two
+  `+sound`s agree at every nomm whose calls are among the nomm's calls) and the congruences
+  `runLCHR_congr`, `runLCS2_congr`, `sixNextLCS_congr`, `finishLUR_congr`, `finishLFCS2_congr`
+  generalized in place over two `+sound`s; new `runLCH_congr`, `callLM_congr` (`finishLUCH` reads
+  rings), `finishLUCH_congr` at any two environments.  `full17_linked` lost exactly `hQ`;
+  `LinkedLeft`, `full17_top` unchanged; axioms propext / Classical.choice / Quot.sound.  No test
+  was run: the statement compares emitted code at old keys, which Gaps 35 (f) did not compare, and
+  it is now proved.  NOT DONE: the field `frame`.  Blockers (V1 section 3): (1) A CYCLE inside
+  `full17_linked`: every route needs `CodeClosed`, `InfoCalls` of the old table and `PGood5`, which
+  hold at reached states only through the gate built from `hT`, whose `env` reads `hL.frame`
+  through `agrT_mid`; cure (V2): the reach of `agree0` takes the frame at good tables only; (2)
+  `hrun` of `tabOf_frame_of`: `runShape` congruent in `pure` / `cod` of two code tables (F1, second
+  half), `CfgAgree` of `tabCfg` at the two tables with the fuels (F3); (3) the frame of `ordT`.
+  Track V2 runs on them.
 - D1 STEP B IS MERGED (on the user's word, 2026-12-05; branch `dozreg/formalization-ska-d1b`
   `fd798427`, merge `c25bbc5a`).  `DireParts` has TWO fields left, both TOTALITY: `unaryKeeps` and
   `leaves.naryCls`.  The state-fact fields `restKeys` and `leaves.naryKeys` are gone
