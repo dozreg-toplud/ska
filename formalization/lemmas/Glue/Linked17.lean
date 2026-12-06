@@ -183,31 +183,32 @@ theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, 
 * `fix`, `agree`: the fields at the left disjunct of `RunOr17`.  The other ten: the fields.
 `hS` is `spRestReach17`. -/
 theorem finTabOK_of_left {cf : Nat} {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : DireParts ArP)
-    (hL : LinkedLeft cf F FM FN) : FinTabOK (tabOf cf) F FM FN (TabReach ArP) where
-  env := fun st b e COLE _ hg hh hw he hcole => by
-    obtain ⟨sof, lv⟩ := gateLeavesAll_of_rest cf hD spRestReach17 hL.frame hL.rest st b e COLE hw hg hh he hcole
-    obtain ⟨NM, CA, H⟩ := gateRestAt_of_leaves cf sof hg hh (flagsLoob_good st hg) he hcole (inSc_of_run hw)
-      (agree0_of_run cf hD spRestReach17 hL.frame hL.rest hw).1 lv
-    exact ⟨NM, CA, (tabOf cf).need st.long (A 0), (tabOf cf).sure st.long (A 0), sof, H, fun c k _ _ => by rw [hh]⟩
-  means := fun st b _ hg _ => meanCalls_of_good hg
-  cache := cache_of_rest (J := fun st => RunOr17 st ∧ TabReach ArP st.long) cf
-    (dFix_of_fix (fun st hi => runOr17_good hi.1) fun st b env nm ord pes hi hf =>
-      hL.fix st b env nm ord pes hi.1 hi.2 hf)
-    (fun st b x s hi hp => hL.agree st b x s hi.2 hi.1 hp)
-    (fun st b hX hg hh hw => ⟨Or.inr ⟨b, hw, hg, hh⟩, hX⟩) hD spRestReach17 hL.frame hL.rest
-  fin := fin_of_rest cf hD spRestReach17 hL.frame hL.rest hL.finRest
-  fix := fun st b env nm ord pes hi hX hf => hL.fix st b env nm ord pes (Or.inl hi) hX hf
-  agree := fun st b x s hX hi => hL.agree st b x s hX (Or.inl hi)
-  naryReturns := hL.naryReturns
-  inFrag := hL.inFrag
-  optPill := hL.optPill
-  callee := hL.callee
-  frame := hL.frame
-  softContract := hL.softContract
-  softPess := hL.softPess
-  softHinted := hL.softHinted
-  softStable := hL.softStable
-  softJets := hL.softJets
+    (hL : LinkedLeft cf F FM FN) : FinTabOK (tabOf cf) F FM FN (TabReach ArP) :=
+  have hFG : FrameGood ArP (tabOf cf) := FrameGood.of_poke hL.frame
+  { env := fun st b e COLE _ hg hh hw he hcole => by
+      obtain ⟨sof, lv⟩ := gateLeavesAll_of_rest cf hD spRestReach17 hFG hL.rest st b e COLE hw hg hh he hcole
+      obtain ⟨NM, CA, H⟩ := gateRestAt_of_leaves cf sof hg hh (flagsLoob_good st hg) he hcole (inSc_of_run hw)
+        (agree0_of_run cf hD spRestReach17 hFG hL.rest hw).1 lv
+      exact ⟨NM, CA, (tabOf cf).need st.long (A 0), (tabOf cf).sure st.long (A 0), sof, H, fun c k _ _ => by rw [hh]⟩
+    means := fun st b _ hg _ => meanCalls_of_good hg
+    cache := cache_of_rest (J := fun st => RunOr17 st ∧ TabReach ArP st.long) cf
+      (dFix_of_fix (fun st hi => runOr17_good hi.1) fun st b env nm ord pes hi hf =>
+        hL.fix st b env nm ord pes hi.1 hi.2 hf)
+      (fun st b x s hi hp => hL.agree st b x s hi.2 hi.1 hp)
+      (fun st b hX hg hh hw => ⟨Or.inr ⟨b, hw, hg, hh⟩, hX⟩) hD spRestReach17 hFG hL.rest
+    fin := fin_of_rest cf hD spRestReach17 hFG hL.rest hL.finRest
+    fix := fun st b env nm ord pes hi hX hf => hL.fix st b env nm ord pes (Or.inl hi) hX hf
+    agree := fun st b x s hX hi => hL.agree st b x s hX (Or.inl hi)
+    naryReturns := hL.naryReturns
+    inFrag := hL.inFrag
+    optPill := hL.optPill
+    callee := hL.callee
+    frame := framePoke_of_good cf hD spRestReach17 hFG hL.rest
+    softContract := hL.softContract
+    softPess := hL.softPess
+    softHinted := hL.softHinted
+    softStable := hL.softStable
+    softJets := hL.softJets }
 
 /-- **`Ska.Full` WITH THE LINKS OF `hT` DISCHARGED** (track K60; BESIDE the top, which is
 unchanged): `full17_top` at the table model `T := tabOf cf`, its hypothesis `hT` built by

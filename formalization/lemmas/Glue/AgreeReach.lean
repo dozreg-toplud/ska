@@ -11,7 +11,7 @@ added to `PGood9` or any state invariant and no hypothesis of `full17_top` chang
 
 * `AgrT cf st`: the clause; `RestAll`: the one hypothesis shape (choice, totality, model facts);
 * the keepers: the start (`agreeE_empty`), `+scc-of` (`agrT_sccs`), `+ska-poke` (**`agrT_mid`**: the
-  frame of the table model, the NAMED model fact `FramePoke ArP (tabOf cf) (TabReach ArP)`), the gate
+  frame of the table model at the good states, `FrameGood ArP (tabOf cf)`), the gate
   at a `UnaryRun` pair (**`agr_cmp`**, on `cmp_agree`), `%full` (`agr_full`), `%dire` at both flags
   (`agr_dire`), `%fast` (`agrT_fast`);
 * **`agrReach`**, `agree0_of_reach`, `agree0_of_run`;
@@ -28,6 +28,19 @@ namespace SkaModel
 namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF FinMap Tarjan SccLoop
+
+/-- **The frame of `+ska-poke` at the good states** (track V2, 2026-12-06): `FrameTab` at every old
+bell of a `PGood9` state of `I14`.  It is what the reach of the clause reads (`agrT_mid`, where the
+state is `PGood9` by the induction), and what `FramePoke` at any class of tables follows from once
+the reach gives `PGood9` at every `I14` state (`framePoke_of_good`).  So the frame may use the state
+facts of `PGood9` (the old table closed, `InfoCalls`, the flags of `PGood5`) with no cycle. -/
+def FrameGood (Ar : ArmsP) (T : FinTab) : Prop :=
+  ∀ (st : PSt) s f r b nb, PGood9 OptTotal st → I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
+    realOf st.long.code b = some nb → FrameTab T st.long st.hot r.2.1 b
+
+/-- The frame at the good states from the frame at every `I14` state of a class holding them all. -/
+theorem FrameGood.of_poke {Ar : ArmsP} {T : FinTab} (h : FramePoke Ar T (TabReach Ar)) : FrameGood Ar T :=
+  fun st s f r b nb _ hi e1 hb => h st s f r b nb (tabReach_of_i14 hi) hi e1 hb
 
 /-- **THE CLAUSE** (track K59; `GateLeaves.agree0` and `FinLeft.agree0` at every `COLE` and `sof`,
 which `AgreeE` does not read): the cache the state holds agrees with the table model `tabOf cf` at
@@ -80,11 +93,11 @@ theorem agrT_fast {cf : Nat} {st : PSt} {j ca ca' : Noun} (h : AgrT cf st) :
 the table growth, so the clause at the second kind of `UnaryRun` pair, the mid state of a `%full`).
 The cache is the old one and the table grew, so each old entry must agree with the GROWN table's
 need and sure need of its bell.  The bell is a key of the old table (`CacheGood.naryKeys`), and the
-MODEL FACT `hFr` (`FramePoke ArP (tabOf cf) (TabReach ArP)`: the shape of the field `frame` of
+MODEL FACT `hFr` (`FrameGood ArP (tabOf cf)`, at the good states: the shape of the field `frame` of
 `FinTabOK` at the table `tabOf cf`; proved by `tabOf_frame_of` only under its hypothesis `hrun`)
 says the table model answers the same at an old key after `+ska-poke`.  Used of it: `need` and
 `sure` at the bell itself (`Reach.refl`), at the keys of `nary.cache`. -/
-theorem agrT_mid {Ar : ArmsP} (cf : Nat) (hFr : FramePoke Ar (tabOf cf) (TabReach Ar)) {st : PSt} {s f : Noun}
+theorem agrT_mid {Ar : ArmsP} (cf : Nat) (hFr : FrameGood Ar (tabOf cf)) {st : PSt} {s f : Noun}
     {r : Bell × LongB FinMap × Noun × Noun} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st)
     (e1 : Ar.skaPoke s f st.long st.jets st.hot = some r) (hA : AgrT cf st) : AgrT cf (midSt st r) := by
   intro COLE sof
@@ -101,7 +114,7 @@ theorem agrT_mid {Ar : ArmsP} (cf : Nat) (hFr : FramePoke Ar (tabOf cf) (TabReac
     show (Treap.get st.long.code b).map (·.nomm) = some en.nomm
     rw [show Treap.get st.long.code b = some en from hen]
     rfl
-  have hF := hFr st s f r b _ (tabReach_of_i14 hi) hi e1 hreal
+  have hF := hFr st s f r b _ hg hi e1 hreal
   have hn := hF.need b (Reach.refl b)
   have hs := hF.sure b (Reach.refl b)
   rw [hg.hot] at hn hs
@@ -156,7 +169,7 @@ theorem agr_cmp (cf : Nat) {F : FinData} (hP : RestAll cf F (UnaryRun ArP)) {st 
 /-- **The model's `%full` keeps the clause**: `+ska-poke` (`agrT_mid`, the frame), then `+jet-root`
 (the mid state) or `+scc-of` (`agrT_sccs`) and `+compiled-mono` at the root, a `UnaryRun` pair of the
 second kind (`agr_cmp`; its put into `mono.cache` is inside `cmp_agree`). -/
-theorem agr_full (cf : Nat) {F : FinData} (hFr : FramePoke ArP (tabOf cf) (TabReach ArP))
+theorem agr_full (cf : Nat) {F : FinData} (hFr : FrameGood ArP (tabOf cf))
     (hP : RestAll cf F (UnaryRun ArP)) {st : PSt} {s f : Noun} {q : SkaModel.Prod (TreapMap mugF) × PSt}
     (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st)
     (hI : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1) (hA : AgrT cf st)
@@ -215,7 +228,7 @@ reach's own: the hypothesis `hD` of `full17_top`, and `spRestReach_of_leaves` th
 `hFr` (the frame of the table model, `agrT_mid`), and `hP` (`RestAll`: choice, totality, model
 facts).  NO CLAUSE IS ADDED TO `PGood9` and no premise says what a compiler function returns. -/
 theorem agrReach (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP)) :
+    (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) :
     ∀ cr, PokeReach cr → ∃ st, (PGood9 OptTotal st ∧
       Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ AgrT cf st) ∧ enc flagsOf st = cr :=
   reachClause_of route17 (Q := AgrT cf) (gateRest_of_rest cf hP) flagsLoob_good hD hS
@@ -227,7 +240,7 @@ theorem agrReach (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRestReach
 
 /-- **`agree0` (AND `inl0`, `PGood9`) AT A REACHED STATE** (track K59): `agrReach` and `enc_inj`. -/
 theorem agree0_of_reach (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP)) {st : PSt}
+    (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) {st : PSt}
     (h : PokeReach (enc flagsOf st)) :
     PGood9 OptTotal st ∧ Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ AgrT cf st := by
   obtain ⟨st', h', he⟩ := agrReach cf hD hS hFr hP _ h
@@ -238,7 +251,7 @@ theorem agree0_of_reach (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRe
 with a new `sccs.cache` (`agrT_sccs`), the second the mid state of a `%full` (`inlEnt_mid`,
 `agrT_mid`). -/
 theorem agree0_of_run (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP)) {st : PSt} {b : Bell}
+    (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) {st : PSt} {b : Bell}
     (h : UnaryRun ArP st b) :
     Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ AgrT cf st := by
   obtain ⟨st1, q, h1, -, rfl⟩ := h
@@ -251,7 +264,7 @@ theorem agree0_of_run (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRest
 /-- **THE LEAVES UNDER `hT.env` WITH `agree0` DISCHARGED** (track K59): `GateLeavesAll` at the
 `UnaryRun` pairs from `RestAll` (`agree0_of_run`, `gateLeaves_of_rest`). -/
 theorem gateLeavesAll_of_rest (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP)) :
+    (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) :
     GateLeavesAll cf OptTotal (UnaryRun ArP) :=
   fun st b e COLE hw hg hh he hcole => by
     obtain ⟨sof, lr, hneed⟩ := hP st b e hw hg hh he COLE hcole
@@ -260,7 +273,7 @@ theorem gateLeavesAll_of_rest (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS 
 /-- **`hG` of `full17_top` (the record of `hT.env`) with no state fact left as a premise**:
 `gateRest8All_top` on `gateLeavesAll_of_rest`. -/
 theorem gateRest8All_of_rest (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP)) :
+    (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) :
     GateRest8All flagsOf OptTotal (UnaryRun ArP) :=
   gateRest8All_top cf hD hS (gateLeavesAll_of_rest cf hD hS hFr hP)
 
@@ -269,7 +282,7 @@ theorem gateRest8All_of_rest (cf : Nat) {F : FinData} (hD : DireParts ArP) (hS :
 (`hleft`), the two state facts by `agree0_of_reach` at the state of `I17` (the pair's `sccs.cache`
 is not read, `agreeE_cache`).  The induction's premises `hD`, `hS`, `hFr`, `hP` are beside. -/
 theorem fin_of_rest (cf : Nat) {F : FinData} {X : LongB FinMap → Prop} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP))
+    (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP))
     (hleft : ∀ (st : PSt) b (e : VarEntry FinMap) q, I17 st ∧ X st.long → FinMap.get st.long.code b = some e →
       Treap.get st.cache.nary b = none → ArP.sccOf b st.long st.cache.sccs = some q →
       ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinRest cf F st q.2 COLE sof) :
@@ -283,7 +296,7 @@ theorem fin_of_rest (cf : Nat) {F : FinData} {X : LongB FinMap → Prop} (hD : D
 `unaryWrites_of_left`): `RestAll` at the `UnaryRun` pairs is its `hleft` without the two state facts,
 which are `agree0_of_run`. -/
 theorem unaryWrites_of_rest (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap → Prop} (hD : DireParts ArP)
-    (hS : SpRestReach ArP) (hFr : FramePoke ArP (tabOf cf) (TabReach ArP)) (hP : RestAll cf F (UnaryRun ArP)) :
+    (hS : SpRestReach ArP) (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) :
     UnaryWrites T F X :=
   unaryWrites_of_left cf fun st b e _ hg6 hh hw he COLE h190 => by
     obtain ⟨sof, lr, hneed⟩ := hP st b e hw hg6 hh he COLE h190
@@ -296,7 +309,7 @@ theorem unaryWrites_of_rest (cf : Nat) {T : FinTab} {F : FinData} {X : LongB Fin
 theorem cache_of_rest (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap → Prop} {J : PSt → Prop}
     (hDF : DFix (DOf T) F J) (hE : SoftAgree ArP (DOf T) J)
     (hJ : ∀ (st : PSt) b, X st.long → PGood6 OptTotal st → st.hot = A 0 → UnaryRun ArP st b → J st)
-    (hD : DireParts ArP) (hS : SpRestReach ArP) (hFr : FramePoke ArP (tabOf cf) (TabReach ArP))
+    (hD : DireParts ArP) (hS : SpRestReach ArP) (hFr : FrameGood ArP (tabOf cf))
     (hP : RestAll cf F (UnaryRun ArP)) :
     ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
       UnaryRun ArP st b → FinMap.get st.long.code b = some e →
@@ -305,10 +318,21 @@ theorem cache_of_rest (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap �
       CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2 :=
   cache_of_writes hDF hE hJ (unaryWrites_of_rest (T := T) cf hD hS hFr hP)
 
+/-- **`FramePoke` at ANY class of tables from the frame at the good states** (track V2): every `I14`
+state is `PGood9` (`agree0_of_reach`, whose induction reads the frame at good states only).  So
+`hT.frame` is built LAST, after the reach, with no cycle. -/
+theorem framePoke_of_good (cf : Nat) {F : FinData} {X : LongB FinMap → Prop} (hD : DireParts ArP)
+    (hS : SpRestReach ArP) (hFr : FrameGood ArP (tabOf cf)) (hP : RestAll cf F (UnaryRun ArP)) :
+    FramePoke ArP (tabOf cf) X :=
+  fun st s f r b nb _ hi e1 hb => hFr st s f r b nb (agree0_of_reach cf hD hS hFr hP hi.1).1 hi e1 hb
+
 end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.FrameGood
+#check @Formalization.SkaModel.Glue.FrameGood.of_poke
+#check @Formalization.SkaModel.Glue.framePoke_of_good
 #check @Formalization.SkaModel.Glue.AgrT
 #check @Formalization.SkaModel.Glue.RestAll
 #check @Formalization.SkaModel.Glue.agrT_of_one
@@ -338,3 +362,4 @@ end Formalization
 #print axioms Formalization.SkaModel.Glue.fin_of_rest
 #print axioms Formalization.SkaModel.Glue.unaryWrites_of_rest
 #print axioms Formalization.SkaModel.Glue.cache_of_rest
+#print axioms Formalization.SkaModel.Glue.framePoke_of_good
