@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- EVERY CALLEE NEED AT THE DONE ENVIRONMENT IS `OrdAlloc`, AND THE `%done` RUN OF A MEMBER ANSWERS
+  (track W12, 2026-12-06, `reports-2026-12-06/track-W12.md`; commit `63e5d64b`).  W9's open lemma
+  closed: `+bake-need-ord` builds `OrdAlloc` shapes (`ordAlloc_bakeNeedOrd`) and the kept join of two
+  keeps it (`kept_alloc`); through `entKeep_of_bake` / `tabOf_need_inv` (generalized, the `Canon`
+  lemmas are instances) the table's needs and every loop entry are `OrdAlloc` (`envTab_need_alloc`,
+  `entInv_finalSt`), so `envDoneS2_need_alloc` covers `%mean` traps with NO change to
+  `CalleeNeedsAlloc`.  `SoftCases` is per nomm (the needs of `trapBells`).  `RunPre` at
+  `envDoneS2` from the existing `runPre_of_hint` / `hintOkM_of_noAx0`.  `Glue.doneRun_some`: the
+  `%done` run answers; `DoneRunTotal` weaker in place (only `MemFinS2`, the finish answering, left;
+  `doneRunTotal_of_old`).  `EntKeep.msg` generalized in place.  `full17_linked` untouched (byte-identical
+  `#print`); axioms propext / Classical.choice / Quot.sound.
 - THE AUTHOR'S GATING RULE AS A STATIC INVARIANT (`Opt.Gated`), EXECUTED, AND `ReadsLoop` FROM IT
   (track O17, 2026-12-06, `reports-2026-12-06/track-O17.md`; five commits to `910976f7`).
   `Opt.Gated` (`Ska/OptGated.lean`, decidable over O10's fold with X10's `~`-skipping rule): a
