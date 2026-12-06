@@ -41,13 +41,155 @@ theorem liftRet_liftS : LiftRet (Map := Map) (σ := GenSf Map) (fun m => liftS m
   obtain ⟨x, g', e, q⟩ := h
   exact ⟨x, ⟨g', s.soft⟩, by show (m s.g).map _ = _; rw [show m s.g = some (x, g') from e]; rfl, q⟩
 
+/-! ## The soft steps that return (track W10)
+
+`walkLazyS` is the walk of `CMS` (`Ska/SccLoopSoft.lean`), a definition of its own beside
+`walkLazy` of `CM`: `walkLazyS_ret` is `walkLazy_ret` for it.  The gate of `kernS` is
+`kernGate_ret` at `liftS` (its last step `+soft-ask` at a soft block, `softAsk_ret`, else
+`kernTail_ret`). -/
+
+/-- A step that reads the soft test returns where its branch at the current test does. -/
+theorem ret_withSoft {α : Type} {k : (Nat → Bool) → CMS Map α} {s : GenSf Map} {Q : α → GenSf Map → Prop}
+    (h : Ret (k s.isSoft) s Q) : Ret (withSoft k) s Q := h
+
+/-- **`+soft-ask` returns at a soft block**, keeping the `Gen` part. -/
+theorem softAsk_ret {o src : Nat} {ned : Need} {s : GenSf Map} (hs : s.isSoft o = true) :
+    Ret (softAsk o src ned) s fun _ s' => s'.g = s.g := by
+  by_cases hd : s.g.drop = true
+  · exact ⟨(), s, by simp [softAsk, hd], rfl⟩
+  · unfold GenSf.isSoft at hs
+    cases e : HoonMap.get s.soft o with
+    | none => rw [e] at hs; cases hs
+    | some c =>
+      exact ⟨(), ⟨s.g, HoonMap.put s.soft o { c with req := (src, ned) :: c.req }⟩, by simp [softAsk, hd, e], rfl⟩
+
+section WalkS
+variable {f : Nat → Sure S → CMS Map Unit} {I : GenSf Map → Prop} {P : Nat → Sure S → Prop}
+  (hf : ∀ o s g, P o s → I g → Ret (f o s) g fun _ g' => I g')
+include hf
+
+mutual
+/-- **`walkLazyS` returns**, keeping an invariant `I`, when its gate does at every node with `P`. -/
+theorem walkLazyS_ret : ∀ (o : Nat) (l : Lazy S) (g : GenSf Map), Nodes P o l → I g →
+    Ret (walkLazyS f o l) g fun _ g' => I g'
+  | o, mk s fk bd, g, hn, hi => by
+    unfold walkLazyS
+    refine Ret.bind (hf o s g hn.1 hi) fun _ g1 h1 => ?_
+    split
+    · exact Ret.pure h1
+    · refine Ret.bind (walkForksS_ret fk g1 (fun e he => hn.2 e (by
+        simp only [entries, List.mem_append]; exact Or.inr he)) h1) fun _ g2 h2 => ?_
+      exact walkBondsS_ret bd g2 (fun e he => hn.2 e (by
+        simp only [entries, List.mem_append]; exact Or.inl he)) h2
+
+theorem walkForksS_ret : ∀ (fk : List ((Nat × Lazy S) × (Nat × Lazy S))) (g : GenSf Map),
+    (∀ e ∈ forkEntries fk, P e.1 e.2.sure) → I g → Ret (walkForksS f fk) g fun _ g' => I g'
+  | [], g, _, hi => by unfold walkForksS; exact Ret.pure hi
+  | ((oy, y), (on, n)) :: rest, g, hn, hi => by
+    unfold walkForksS
+    have hy : Nodes P oy y := ⟨hn (oy, y) (by simp [forkEntries]), fun e he => hn e (by simp [forkEntries, he])⟩
+    have hnn : Nodes P on n := ⟨hn (on, n) (by simp [forkEntries]), fun e he => hn e (by simp [forkEntries, he])⟩
+    refine Ret.bind (walkLazyS_ret oy y g hy hi) fun _ g1 h1 => ?_
+    refine Ret.bind (walkLazyS_ret on n g1 hnn h1) fun _ g2 h2 => ?_
+    exact walkForksS_ret rest g2 (fun e he => hn e (by simp [forkEntries, he])) h2
+
+theorem walkBondsS_ret : ∀ (bd : List (Nat × Lazy S)) (g : GenSf Map),
+    (∀ e ∈ bondEntries bd, P e.1 e.2.sure) → I g → Ret (walkBondsS f bd) g fun _ g' => I g'
+  | [], g, _, hi => by unfold walkBondsS; exact Ret.pure hi
+  | (o, l) :: rest, g, hn, hi => by
+    unfold walkBondsS
+    have hl : Nodes P o l := ⟨hn (o, l) (by simp [bondEntries]), fun e he => hn e (by simp [bondEntries, he])⟩
+    refine Ret.bind (walkLazyS_ret o l g hl hi) fun _ g1 h1 => ?_
+    exact walkBondsS_ret rest g1 (fun e he => hn e (by simp [bondEntries, he])) h1
+end
+
+end WalkS
+
+/-- **`kernS` returns** (as `kern_ret`): at a soft block the gate asks (`+soft-ask`), elsewhere it
+is `+kern`'s. -/
+theorem kernS_ret {o : Nat} {laz : Lazy S} {g : GenSf Map} (hd : g.g.drop = false)
+    (hn : Nodes (fun oL s => LokOK s ∧ (∀ x, NMem s.ned x → x < g.g.re) ∧ HasB g.g oL ∧ (oL ≠ o → HasT g.g oL)) o laz) :
+    Ret (kernS o laz) g fun r g' => r = g.g.re ∧ g'.g.drop = false ∧ g.g.re < g'.g.re ∧ Up g.g g'.g ∧ Bod g.g g'.g := by
+  unfold kernS
+  refine Ret.bind (liftRet_liftS (ret_re g.g)) fun r g1 e => ?_
+  obtain ⟨rfl, hg1⟩ := e
+  have hg1' : g1.g = { g.g with re := g.g.re + 1 } := hg1
+  have u0 : Up g.g g1.g := by rw [hg1']; exact (OnlyRe.succ g.g).up
+  have d1 : g1.g.drop = false := u0.drop.trans hd
+  have r1 : g1.g.re = g.g.re + 1 := by rw [hg1']
+  have bd0 : Bod g.g g1.g := by rw [hg1']; exact Bod.of_eq rfl
+  clear hg1 hg1'
+  refine Ret.bind (m := (get : CMS Map (GenSf Map))) (Q := fun x g1' => x = g1 ∧ g1' = g1) ⟨g1, g1, rfl, rfl, rfl⟩
+    fun x g1' e => ?_
+  rw [e.1, e.2]
+  simp only [d1, Bool.false_eq_true, if_false]
+  refine Ret.bind (walkLazyS_ret (I := fun g' => g'.g.drop = false ∧ g.g.re < g'.g.re ∧ Up g1.g g'.g ∧ Bod g1.g g'.g)
+    (P := fun oL s => LokOK s ∧ (∀ x, NMem s.ned x → x < g.g.re) ∧ HasB g1.g oL ∧ (oL ≠ o → HasT g1.g oL))
+    (fun oL s g' hp hi => kernGate_ret liftRet_liftS
+      (K := fun ned src => withSoft fun sf => if sf oL then softAsk oL src ned else do
+        let ops ← liftS (kernNeed src ned)
+        liftS (addOps oL ops))
+      hp.1 hp.2.1 hp.2.2.1 hp.2.2.2 (fun ned src g2 hs s2 b2 d2 r2 u2 bd2 => ?hK) hi) o laz g1
+    (nodes_mono (fun oL s h => ⟨h.1, h.2.1, u0.blocks _ h.2.2.1, fun ho => u0.tags _ (h.2.2.2 ho)⟩) hn)
+    ⟨d1, by omega, Up.refl _, Bod.of_eq rfl⟩) fun _ g2 h2 => ?fin
+  case hK =>
+    refine ret_withSoft ?_
+    split
+    · rename_i hso
+      exact (softAsk_ret hso).mono fun _ g' e => by
+        show g'.g.drop = false ∧ _ < g'.g.re ∧ Up _ g'.g ∧ Bod _ g'.g
+        rw [e]; exact ⟨d2, r2, u2, bd2⟩
+    · exact kernTail_ret liftRet_liftS hp.2.2.1 hs s2 b2 d2 r2 u2 bd2
+  case fin => exact Ret.pure ⟨rfl, h2.1, h2.2.1, u0.trans h2.2.2.1, bd0.trans h2.2.2.2⟩
+
+/-- **`kerfS` at the invariant.** -/
+theorem kerfRet_S : KerfRet (σ := GenSf Map) (kerfS (S := S) (Map := Map)) := by
+  intro π nex g hd hn
+  obtain ⟨n1, n2⟩ := lok_nodes hn.laz
+  unfold kerfS
+  refine Ret.bind (liftRet_liftS (emit_ret _ hd (blkN_hop hn.args hn.th))) fun o g1 h1 => ?_
+  obtain ⟨rfl, u1, b1, r1, -⟩ := h1
+  refine Ret.bind (kernS_ret (o := g.g.bo) (laz := nex.laz) (u1.drop.trans hd)
+    ⟨⟨n1.1.1, by rw [show g1.g.re = g.g.re from r1]; exact n1.1.2, b1, fun h => absurd rfl h⟩,
+      fun e he => ⟨(n1.2 e he).1, by rw [show g1.g.re = g.g.re from r1]; exact (n1.2 e he).2, u1.blocks _ (n2 e he).1,
+        fun _ => u1.tags _ (n2 e he).2⟩⟩) fun r g2 h2 => ?_
+  obtain ⟨rfl, d2, lt2, u2, -⟩ := h2
+  exact Ret.pure ⟨u1.trans u2, d2, u2.blocks _ b1, lt2⟩
+
+/-- **`lazyShutS` at the invariant** (as `lazyShut_ret`). -/
+theorem lazyShutS_ret {π : Nat → Nat} {o : Nat} {laz : Lazy S} {g : GenSf Map} (hd : g.g.drop = false)
+    (hb : HasB g.g o) (hn : LOK π g.g laz) :
+    Ret (lazyShutS o laz) g fun l g' => Up g.g g'.g ∧ g'.g.drop = false ∧ LOK π g'.g l := by
+  unfold lazyShutS
+  refine ret_withSoft ?_
+  split
+  · exact Ret.pure ⟨Up.refl _, hd, hn⟩
+  · obtain ⟨n1, n2⟩ := lok_nodes hn
+    refine Ret.bind (kernS_ret (o := o) hd ⟨⟨n1.1.1, n1.1.2, hb, fun h => absurd rfl h⟩,
+      fun e he => ⟨(n1.2 e he).1, (n1.2 e he).2, (n2 e he).1, fun _ => (n2 e he).2⟩⟩) fun r g' h => ?_
+    obtain ⟨rfl, d, lt, u, -⟩ := h
+    exact Ret.pure ⟨u, d, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y), nb_this lt⟩⟩
+
+/-- **The tail of `%6` of the soft run at the invariant.** -/
+theorem finRet_S : FinRet (σ := GenSf Map) (Raw.finS (S := S) (Map := Map)) := by
+  intro π nexC lz g d7 nC Lz7
+  unfold Raw.finS
+  refine ret_withSoft ?_
+  split
+  · exact liftRet_liftS (copyN_ret d7 nC Lz7)
+  · refine Ret.bind (liftRet_liftS (emit_ret _ d7 (blkN_hop nC.args nC.th))) fun o g8 h8 => ?_
+    obtain ⟨rfl, u8, b8, r8, -⟩ := h8
+    have d8 := u8.drop.trans d7
+    refine Ret.bind (lazyShutS_ret d8 b8 (Lz7.up u8)) fun lz' g9 h9 => ?_
+    obtain ⟨u9, d9, l9⟩ := h9
+    exact (liftRet_liftS (copyN_ret (a := ⟨nexC.laz, jmp0 g.g.bo⟩) d9 ⟨rfl, u9.blocks _ b8, (nC.laz.up u8).up u9⟩
+      l9)).mono fun nex g' h => ⟨(u8.trans u9).trans h.1, h.2.1, h.2.2⟩
+
 /-- **The soft run's own steps at the invariant** (what the shared case lemmas take as parameters,
 and the three cases that are the soft run's own text). -/
 structure SoftCases (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) : Prop where
   col : ColRet (σ := GenSf Map) (collapseLazyAtomLS (S := S))
-  kerf : KerfRet (σ := GenSf Map) (kerfS (S := S) (Map := Map))
-  fin : FinRet (σ := GenSf Map) (Raw.finS (S := S) (Map := Map))
   mede : ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (k : Noun) (s : GenSf Map), s.g.drop = false →
     NOK π s.g ⟨laz, th⟩ → Ret (medeLS th k laz) s fun o s' => Up s.g s'.g ∧ s'.g.drop = false ∧ HasB s'.g o
   six : ∀ (sup : Option Nomm) (p q r : Nomm), RunPre env snd true sup (Nomm.n6 p q r) →
@@ -130,10 +272,10 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
     | next laz th => exact hS.six sup p q r hpre' hp hq hr π laz th region g hd hf hg
     | pick z o =>
       rw [Raw.runLCS2_eq_n6G _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)]
-      exact n6G_ret liftRet_liftS hS.fin hp hq hr hhp π _ region g hd hf hg
+      exact n6G_ret liftRet_liftS finRet_S hp hq hr hhp π _ region g hd hf hg
     | done =>
       rw [Raw.runLCS2_eq_n6G _ _ _ _ _ _ _ _ (fun _ _ h => by cases h)]
-      exact n6G_ret liftRet_liftS hS.fin hp hq hr hhp π _ region g hd hf hg
+      exact n6G_ret liftRet_liftS finRet_S hp hq hr hhp π _ region g hd hf hg
   | n7 p q ihp ihq =>
     intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
@@ -158,7 +300,7 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
     intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n12G]
-    exact n12G_ret liftRet_liftS hS.kerf (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
+    exact n12G_ret liftRet_liftS kerfRet_S (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
       π goal region g hd hf hg
   | mean p b q body k ihp ihq =>
     intro sup hpre
@@ -169,6 +311,11 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
 #check @liftRet_liftS
 #check @SoftCases
 #check @runLCS2_ret
+#check @kernS_ret
+#check @kerfRet_S
+#check @finRet_S
+#check @walkLazyS_ret
+#check @softAsk_ret
 
 end Comp
 end SkaModel

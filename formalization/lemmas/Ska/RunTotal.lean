@@ -974,30 +974,54 @@ end Walk
 
 /-! ## `+kern`, `+kerf` -/
 
+/-- **The tail of the gate of `+kern`** (`+kern-need`, then its ops into the block), over a lift
+that returns (track W10: the gate of `+kern` and of the soft `kernS` share it). -/
+theorem kernTail_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl' : LiftRet lf)
+    {g0 : Gen Map} {r oLaz s : Nat} {ned : Need} (hb : HasB g0 oLaz) {g2 : σ} (hs : ¬ NMem ned s)
+    (s2 : s < (HasGen.gen g2).re) (b2 : ∀ x, NMem ned x → x < (HasGen.gen g2).re)
+    (d2 : (HasGen.gen g2).drop = false) (r2 : r < (HasGen.gen g2).re) (u2 : Up g0 (HasGen.gen g2))
+    (bd2 : Bod g0 (HasGen.gen g2)) :
+    Ret (lf (kernNeed s ned) >>= fun ops => lf (addOps oLaz ops)) g2 fun _ g' =>
+      (HasGen.gen g').drop = false ∧ r < (HasGen.gen g').re ∧ Up g0 (HasGen.gen g') ∧ Bod g0 (HasGen.gen g') := by
+  refine Ret.bind (hl' (kernLoop_ret ned s [] (HasGen.gen g2) hs b2 s2)) fun ops g3 h3 => ?_
+  have u3 : Up g0 (HasGen.gen g3) := u2.trans h3.up
+  refine (hl' ((addOps_ret (u3.blocks _ hb) ops).spec fun _ _ e => addOps_bod e)).mono fun _ g4 h4 => ?_
+  exact ⟨h4.1.1.drop.trans (h3.up.drop.trans d2), by have := h3.le; have := h4.1.2; omega, u3.trans h4.1.1,
+    (bd2.trans h3.bod).trans h4.2⟩
+
 /-- **The gate of `+kern` returns** at a node whose sure need looks at no axis `0` and has its
 registers below `r`, where the block is there and (unless it is the walk's own block) has a tag:
-the state stays in `%run` mode above `g0`, `r` below the counter. -/
-theorem kernGate_ret {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S} (hl : LokOK sur)
-    (hr : ∀ x, NMem sur.ned x → x < r) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz) {g : Gen Map}
-    (hi : g.drop = false ∧ r < g.re ∧ Up g0 g ∧ Bod g0 g) :
-    Ret (kernGate (S := S) r o oLaz sur) g fun _ g' => g'.drop = false ∧ r < g'.re ∧ Up g0 g' ∧ Bod g0 g' := by
+the state stays in `%run` mode above `g0`, `r` below the counter.  Over a lift that returns, with
+the gate's last step `K` (track W10: `+kern-need` and the ops in `CM`, `kernTail_ret`; at a soft
+block `+soft-ask` in `CMS`). -/
+theorem kernGate_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl' : LiftRet lf)
+    {K : Need → Nat → StateT σ Option Unit} {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S} (hl : LokOK sur)
+    (hr : ∀ x, NMem sur.ned x → x < r) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz)
+    (hK : ∀ (ned : Need) (s : Nat) (g2 : σ), ¬ NMem ned s → s < (HasGen.gen g2).re →
+      (∀ x, NMem ned x → x < (HasGen.gen g2).re) → (HasGen.gen g2).drop = false → r < (HasGen.gen g2).re →
+      Up g0 (HasGen.gen g2) → Bod g0 (HasGen.gen g2) →
+      Ret (K ned s) g2 fun _ g' => (HasGen.gen g').drop = false ∧ r < (HasGen.gen g').re ∧ Up g0 (HasGen.gen g') ∧
+        Bod g0 (HasGen.gen g'))
+    {g : σ} (hi : (HasGen.gen g).drop = false ∧ r < (HasGen.gen g).re ∧ Up g0 (HasGen.gen g) ∧ Bod g0 (HasGen.gen g)) :
+    Ret (lf (sureRequireLook sur) >>= fun ned => if ned = Need.none then pure () else
+      (if oLaz = o then pure r else lf (proxy r oLaz)) >>= fun src => K ned src) g fun _ g' =>
+      (HasGen.gen g').drop = false ∧ r < (HasGen.gen g').re ∧ Up g0 (HasGen.gen g') ∧ Bod g0 (HasGen.gen g') := by
   obtain ⟨hd, hrg, hu, hbd⟩ := hi
-  unfold kernGate
-  refine Ret.bind (sureRequireLook_ret hl g) fun ned g1 h1 => ?_
+  refine Ret.bind (hl' (sureRequireLook_ret hl (HasGen.gen g))) fun ned g1 h1 => ?_
   obtain ⟨o1, hm⟩ := h1
-  have u1 : Up g0 g1 := hu.trans o1.up
-  have d1 : g1.drop = false := o1.up.drop.trans hd
-  have r1 : r < g1.re := Nat.lt_of_lt_of_le hrg o1.le
-  have hb1 : ∀ x, NMem ned x → x < g1.re := fun x hx => by
+  have u1 : Up g0 (HasGen.gen g1) := hu.trans o1.up
+  have d1 : (HasGen.gen g1).drop = false := o1.up.drop.trans hd
+  have r1 : r < (HasGen.gen g1).re := Nat.lt_of_lt_of_le hrg o1.le
+  have hb1 : ∀ x, NMem ned x → x < (HasGen.gen g1).re := fun x hx => by
     rcases hm x hx with h | h
     · exact Nat.lt_trans (hr x h) r1
     · exact h.2
-  have bd1 : Bod g0 g1 := hbd.trans o1.bod
+  have bd1 : Bod g0 (HasGen.gen g1) := hbd.trans o1.bod
   split
   · exact Ret.pure ⟨d1, r1, u1, bd1⟩
-  · have src : Ret (if oLaz = o then Pure.pure r else proxy r oLaz : CM Map Nat) g1 fun s g2 =>
-        ¬ NMem ned s ∧ s < g2.re ∧ (∀ x, NMem ned x → x < g2.re) ∧ g2.drop = false ∧ r < g2.re ∧ Up g0 g2 ∧
-          Bod g0 g2 := by
+  · have src : Ret (if oLaz = o then Pure.pure r else lf (proxy r oLaz) : StateT σ Option Nat) g1 fun s g2 =>
+        ¬ NMem ned s ∧ s < (HasGen.gen g2).re ∧ (∀ x, NMem ned x → x < (HasGen.gen g2).re) ∧
+          (HasGen.gen g2).drop = false ∧ r < (HasGen.gen g2).re ∧ Up g0 (HasGen.gen g2) ∧ Bod g0 (HasGen.gen g2) := by
       by_cases ho : oLaz = o
       · rw [if_pos ho]
         refine Ret.pure ⟨fun hx => ?_, r1, hb1, d1, r1, u1, bd1⟩
@@ -1005,19 +1029,13 @@ theorem kernGate_ret {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S} (hl : LokOK 
         · exact Nat.lt_irrefl _ (hr r h)
         · omega
       · rw [if_neg ho]
-        refine ((proxy_ret (u1.tags _ (ht ho)) r).spec fun _ _ e => proxy_same e).mono fun p g2 h => ?_
+        refine (hl' ((proxy_ret (u1.tags _ (ht ho)) r).spec fun _ _ e => proxy_same e)).mono fun p g2 h => ?_
         obtain ⟨⟨rfl, u2, e2⟩, bl2, -⟩ := h
         exact ⟨fun hx => Nat.lt_irrefl _ (hb1 _ hx), by omega, fun x hx => by have := hb1 x hx; omega,
           u2.drop.trans d1, by omega, u1.trans u2, bd1.trans (Bod.of_eq bl2)⟩
     refine Ret.bind src fun s g2 h2 => ?_
     obtain ⟨hs, s2, b2, d2, r2, u2, bd2⟩ := h2
-    simp only [noSoft, Bool.false_eq_true, if_false]
-    unfold kernNeed
-    refine Ret.bind (kernLoop_ret ned s [] g2 hs b2 s2) fun ops g3 h3 => ?_
-    have u3 : Up g0 g3 := u2.trans h3.up
-    refine ((addOps_ret (u3.blocks _ hb) ops).spec fun _ _ e => addOps_bod e).mono fun _ g4 h4 => ?_
-    exact ⟨h4.1.1.drop.trans (h3.up.drop.trans d2), by have := h3.le; have := h4.1.2; omega, u3.trans h4.1.1,
-      (bd2.trans h3.bod).trans h4.2⟩
+    exact hK ned s g2 hs s2 b2 d2 r2 u2 bd2
 
 /-- **`+kern` returns** at block `o` when no sure need of the lazy need looks at axis `0`, every
 register of it is below the counter, block `o` and every entry's block are there, and every
@@ -1038,7 +1056,11 @@ theorem kern_ret {o : Nat} {laz : Lazy S} {g : Gen Map} (hd : g.drop = false)
   simp only [d1, Bool.false_eq_true, if_false]
   refine Ret.bind (walkLazy_ret (I := fun g' => g'.drop = false ∧ g.re < g'.re ∧ Up g1 g' ∧ Bod g1 g')
     (P := fun oL s => LokOK s ∧ (∀ x, NMem s.ned x → x < g.re) ∧ HasB g1 oL ∧ (oL ≠ o → HasT g1 oL))
-    (fun oL s g' hp hi => kernGate_ret hp.1 hp.2.1 hp.2.2.1 hp.2.2.2 hi) o laz g1
+    (fun oL s g' hp hi => kernGate_ret liftRet_id
+      (K := fun ned src => (if noSoft oL then fun _ => Option.none else kernNeed src ned >>= fun ops => addOps oL ops))
+      hp.1 hp.2.1 hp.2.2.1 hp.2.2.2 (fun ned src g2 hs s2 b2 d2 r2 u2 bd2 => by
+        simp only [noSoft, Bool.false_eq_true, if_false]
+        exact kernTail_ret liftRet_id hp.2.2.1 hs s2 b2 d2 r2 u2 bd2) hi) o laz g1
     (nodes_mono (fun oL s h => ⟨h.1, h.2.1, u0.blocks _ h.2.2.1, fun ho => u0.tags _ (h.2.2.2 ho)⟩) hn)
     ⟨d1, by omega, Up.refl _, Bod.of_eq rfl⟩) fun _ g2 h2 => ?_
   exact Ret.pure ⟨rfl, h2.1, h2.2.1, u0.trans h2.2.2.1, bd0.trans h2.2.2.2⟩
