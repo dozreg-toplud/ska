@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunLFSt` AND `StInv` OF THE N-ARY SOFT STRAIGHT ON TREAPS WITH NO PREMISE (track O18, 2026-12-06,
+  `reports-2026-12-06/track-O18.md`; commits `cc3c21e7`, `5f8b1ca4`, `fed329a9`).  Every case of
+  `RawStCases` is at a general soft map (`LiftOK` keeps `sf`, sub-runs chained by `RunOK.at`), so
+  `runOK_runLCS2` is at the real map `(·.soft)`.  Steps that change only `req` (`+kern`, `+kerf`,
+  `+collapse-lazy-atom`, `+lazy-shut`, `+fin`, `+mede`) go through `OSt.ask`, reusing the walk
+  lemmas over the new `Compiler.KeptAsk`, the parent of `KeptRun` (shared
+  `CompSccLoopSoftOk.lean`, generalized in place).  Entry creation: `softBond_spec` (`+soft-bond`
+  re-keys the call entry, head and last change, plain stays the call block), `o_softBond` (S2 to S5
+  through `SoftI.del` / `put`) in `post_callLS` and `post_meanS`.  `softEndSt` is a theorem;
+  `softDoneSt_of_end` / `softDoneSt_treap` lose that premise; `runLFSt_treap`,
+  `stInv_finishLFCS2_treap` are one-line instances of the general forms.  `full17_linked`
+  untouched; axioms propext / Classical.choice / Quot.sound.
 - `CollapseAgree` AT THE SOFT CALL AND THE DROPPED HINTS: THE REGISTERED CORPUS 46 -> 78 OF 105 KEYS
   (track M6, 2026-12-06, `reports-2026-12-06/track-M6.md`; branch `-j`, six commits to `326a1df4`).
   Counted first (`checks/Ska/CollapseRegCheck.lean`, `missM`): the registered corpus has no kept
