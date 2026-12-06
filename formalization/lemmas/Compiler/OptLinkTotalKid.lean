@@ -65,5 +65,9 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 #check @CopyDropped
 #check @KidLoop
 
+#print axioms Opt.kidDirect_dropped
+#print axioms readsKept_of_kidGate
+#print axioms readsLoop_of_kidGate
+
 end Compiler
 end Formalization

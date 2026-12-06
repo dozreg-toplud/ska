@@ -136,6 +136,7 @@ theorem optTotal_of_kidGate (hC : CopyDropped (TreapMap mugF) (Ana.pickR FinMap)
     (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hJ hK)
 
 #check @optTotal_of_kidGate
+#print axioms optTotal_of_kidGate
 
 /-- O8's statement (`ReadsIn` outside a set `Dead` that owes `FoldSound`) is an instance. -/
 example {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)} {Dead : TreapMap mugF Blob → Nat → Prop}
