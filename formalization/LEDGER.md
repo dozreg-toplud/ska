@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunLFSt` FROM THE SOFT CLAUSE AT THE END OF THE RUN (track O15, 2026-12-06,
+  `reports-2026-12-06/track-O15.md`; commits `7aa78c62` .. `005c76bd`).  New `Ska/RawStSoftEmit.lean`:
+  `qm_softCutM`, `qm_softCutsM`, `bst_softTry`, `bst_softFlagLoop`, `bst_softFlag` (with the `BoM`
+  bounds of each segment); `rg_softEmit` (one entry's `+soft-emit`, every branch, `%mean` included,
+  keeps `RG` and the frame, from `RG` and `SoftEnt`); `rg_softDoneL` (the list, entries apart:
+  `SoftApart`); `SoftMapOK.coerce` (`+coerce-lazy` keeps the clause, through `KeptI` /
+  `kcs_coerceLazyLS` at the invariant `SoftAs`); `softDoneSt_of_end : SoftEndSt → SoftDoneSt`,
+  `softDoneSt_treap` (`mem_tap`, `tap_keys_nodup` discharge the `tapS` premises on treaps).
+  `BEx` takes a jump with its arity, `BSt.emitB` / `bst_monoTryLoop` return `BMove`, `monoTryStep`
+  shared (O14's file, no other user).  Left: `SoftEndSt` (the soft clause right after `runLCS2`
+  from `gen0`: `RunOK` with an invariant parameter).  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
+- `needOrdAllocRegs` AT THE COLLAPSE'S `ord` IS A THEOREM: `run` AND `ans` NO LONGER ASK IT (track W9,
+  2026-12-06, `reports-2026-12-06/track-W9.md`; commits `ed8b16a2`, `faa1c1a1`).  `OrdAlloc` is the
+  one predicate for the author's two normalizations of `$need` (Hoon 2842: `[[%none ~] [%none ~]]`
+  and `[%both x [%none ~] [%none ~]]`, the two `?<` of `+need-ord-alloc-regs`), moved unchanged to
+  `Ska/ShapeColAlgN.lean` beside `ordNormal` (`Canon` not extended: `kept_canon` would be false,
+  witness in the report).  `CleanS` is `OrdAlloc` of the shape (in place; `cln_allS2`, `cln_all6`
+  re-run); `shapeColT_all` once over any predicate the collapse steps keep, `shapeColT_ordAlloc` its
+  instance (`I1.AllN`, `i12_normal`, `l2i_normal` generalized over a predicate); `shapeColT_ordAlloc_s2`,
+  `Compiler.allocRegs_s2`.  `MemFinS2`, `OneAnsT` WEAKER in place; `LoopLeft`, `LinkedLeft`,
+  `full17_linked`: same text, weaker content; axioms propext / Classical.choice / Quot.sound.
 - `optTotal_of_inv` TAKES `ReadsIn` AT THE BLOCKS THE WALK KEEPS; `TotInv` EXECUTED ON CODE
   EMISSION'S STATES: A `DefFirst` FINDING (track O12, 2026-12-06, `reports-2026-12-06/track-O12.md`;
   commits `af6327a2` .. `023c106c`).  `FirstKeep` has one `loop` field (the whole `structLoop` as
