@@ -1879,6 +1879,22 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RUN STATEMENT OF `RawSt` (`RunPre`, `RunPost`, `RunOK`) WITH `Keep`; THE `%6` BRANCHES UP TO
+  `+sect`; THE SOFT STEPS QUIET (track O9, 2026-12-06, `reports-2026-12-06/track-O9.md`; commits
+  `fbb7613b` .. `5e55fb94`).  `GTrip π T A` relates a run's two ends by `Fr T ∧ Keep A` (every
+  `hr_*` step keeps `Keep`); new `Ska/RawStSix.lean`: `RunPre` (the goal's entries in `[1, bo)`, a
+  `%next` goal's jump passes nothing), `RunPost` (`Keep` off the goal's entries, where the result
+  jumps, where its lazy entries are), `RunOK`; `rg_sixBranches` (the two branch posts as
+  hypotheses, ending in `rg_sect`) with its instances `rg_sixSimple`, `rg_sixFork` (one lemma for
+  `CM` and `CMS`); `post_copyL`.  `QuietOn π` generalizes `QM` to any projection (`GTrip.quiet`
+  takes it; 15 callers wrap by `QuietOn.ofQM`); new `Ska/RawStSoft.lean`: `kernS`, `lazyShutS`,
+  `crashNeedS`, `medeLoopS`, `collapseGateS`, `walkLazyS`, `softAsk`, `softNew`, `withSoft` quiet,
+  the triples `hr_kerfS`, `hr_lazyShutS`, `hr_softBond`, `hr_medeLS`, `hr_collapseHead`,
+  `hr_collapseLazyAtomLS`.  EXECUTED: `Keep` is the frame check's clauses 2, 3; mode 32 of
+  `RawStRunCheck` for the new clauses: 0 failures at 483 compiles.  LEFT: the `%6` suffix after
+  `+sect`, `callLS`, the entries lemmas (`pastL`, `lazyBound`, `intoL`, `fromL`, `pastFork`,
+  `lazyShut`), the run induction over `runLCS2` / `runLCH`, the soft emitters of `softDone`.
+  `full17_linked` unchanged.
 - `may` ASKS ONLY THAT `runShape` ANSWERS; NO LOOK AT AXIS 0 AT EVERY NOMM; `ans`, `must` WEAKER
   (track W5, 2026-12-06, `reports-2026-12-06/track-W5.md`; commits `8b87774a` .. `a598544a`).
   New `Compiler/CompRunShapeKeep.lean`, `CompRunShapeNorm.lean`, `CompOneRunGInv.lean`:
