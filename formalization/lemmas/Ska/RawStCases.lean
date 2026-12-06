@@ -26,7 +26,7 @@ namespace Raw
 
 open Nock Opt Comp Lazy
 
-variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S] {sm0 sm : Map SoftCall}
 
 /-- **A lift of `CM`** into `StateT σ Option` over the projection `π`: a lifted step runs the
 `CM` step on the projection. -/
@@ -472,7 +472,8 @@ theorem oJ_two {goal : CGoalL S} {g0 g : Comp.Gen Map} {z o : Jmp} (Jz : OJ goal
 
 /-- The lazy condition of `OLz`, as `labs_iff` states it. -/
 theorem oLz_of {goal : CGoalL S} {g0 g : Comp.Gen Map} {l : Lazy S}
-    (h : ∀ e ∈ entries l, 1 ≤ e.1 ∧ e.1 < g.bo ∧ (g0.bo ≤ e.1 ∨ GEnt goal e.1)) : OLz goal g0 g l := labs_iff.mpr h
+    (h : ∀ e ∈ entries l, 1 ≤ e.1 ∧ e.1 < g.bo ∧ (g0.bo ≤ e.1 ∨ GEnt goal e.1) ∧ ¬ PL sm e.1) : OLz goal g0 g l sm :=
+  labs_iff.mpr h
 
 /-- A jump handed on with no argument is the plain jump to its target. -/
 theorem oJ_jmp0 {goal : CGoalL S} {g0 g : Comp.Gen Map} {th : Jmp} (J : OJ goal g0 g th) : OJ goal g0 g (jmp0 th.there) := by
@@ -484,43 +485,43 @@ theorem oJ_jmp0 {goal : CGoalL S} {g0 g : Comp.Gen Map} {th : Jmp} (J : OJ goal 
 
 /-- **`+past`** in the outer frame. -/
 theorem o_pastL {goal : CGoalL S} {cod : Bell → Option Bool} {nex nex' : NextL S} {p : Nomm} {region : List Nat}
-    {g g1 g2 : Comp.Gen Map} (O : OSt goal g g1) (J : OJ goal g g1 nex.th) (L : OLz goal g g1 nex.laz)
+    {g g1 g2 : Comp.Gen Map} (O : OSt goal g g1 sm0 sm) (J : OJ goal g g1 nex.th) (L : OLz goal g g1 nex.laz sm)
     (e : (pastL cod nex p region : CM Map (NextL S)) g1 = some (nex', g2)) :
-    OSt goal g g2 ∧ Fr (OT g goal) g1 g2 ∧ OJ goal g g2 nex'.th ∧ OLz goal g g2 nex'.laz := by
+    OSt goal g g2 sm0 sm ∧ Fr (OT g goal) g1 g2 ∧ OJ goal g g2 nex'.th ∧ OLz goal g g2 nex'.laz sm := by
   obtain ⟨O2, F2, J2⟩ := O.trip (π := id) (hr_pastL (T := OT g goal) (A := GEnt goal) cod nex p region) ⟨J.1, J.2.2⟩ e
-  refine ⟨O2, F2, ?_, OLz.hop L O.rg.rk.1 O.fr.bo F2.bo (fun hq ho => pastL_lab e hq ho)⟩
+  refine ⟨O2, F2, ?_, OLz.hop L O.rg.rk.1 O.fr.bo F2.bo (fun _ hx => O.plb hx) (fun hq ho => pastL_lab e hq ho)⟩
   rcases pastL_th e with e' | e'
   · rw [e']; exact J.fr F2
   · rw [e'] at J2 ⊢; exact oJ_new J2 O.fr.bo
 
 /-- **`+past-if`** in the outer frame. -/
 theorem o_pastIfL {goal : CGoalL S} {snd : Nomm → NeedOrd → Bool} {nex nex' : NextL S} {p : Nomm} {region : List Nat}
-    {g g1 g2 : Comp.Gen Map} (O : OSt goal g g1) (J : OJ goal g g1 nex.th) (L : OLz goal g g1 nex.laz)
+    {g g1 g2 : Comp.Gen Map} (O : OSt goal g g1 sm0 sm) (J : OJ goal g g1 nex.th) (L : OLz goal g g1 nex.laz sm)
     (e : (pastIfL snd nex p region : CM Map (NextL S)) g1 = some (nex', g2)) :
-    OSt goal g g2 ∧ Fr (OT g goal) g1 g2 ∧ OJ goal g g2 nex'.th ∧ OLz goal g g2 nex'.laz := by
+    OSt goal g g2 sm0 sm ∧ Fr (OT g goal) g1 g2 ∧ OJ goal g g2 nex'.th ∧ OLz goal g g2 nex'.laz sm := by
   obtain ⟨O2, F2, J2⟩ := O.trip (π := id) (hr_pastIfL (T := OT g goal) (A := GEnt goal) snd nex p region) ⟨J.1, J.2.2⟩ e
-  refine ⟨O2, F2, ?_, OLz.hop L O.rg.rk.1 O.fr.bo F2.bo (fun hq ho => pastIfL_lab e hq ho)⟩
+  refine ⟨O2, F2, ?_, OLz.hop L O.rg.rk.1 O.fr.bo F2.bo (fun _ hx => O.plb hx) (fun hq ho => pastIfL_lab e hq ho)⟩
   rcases pastIfL_th e with e' | e'
   · rw [e']; exact J.fr F2
   · rw [e'] at J2 ⊢; exact oJ_new J2 O.fr.bo
 
 /-- **`+lazy-bound`** in the outer frame. -/
 theorem o_lazyBound {goal : CGoalL S} {nex nex' : NextL S} {region : List Nat} {g g1 g2 : Comp.Gen Map}
-    (O : OSt goal g g1) (J : OJ goal g g1 nex.th) (L : OLz goal g g1 nex.laz)
+    (O : OSt goal g g1 sm0 sm) (J : OJ goal g g1 nex.th) (L : OLz goal g g1 nex.laz sm)
     (e : (lazyBound nex region : CM Map (NextL S)) g1 = some (nex', g2)) :
-    OSt goal g g2 ∧ Fr (OT g goal) g1 g2 ∧ OJ goal g g2 nex'.th ∧ OLz goal g g2 nex'.laz := by
+    OSt goal g g2 sm0 sm ∧ Fr (OT g goal) g1 g2 ∧ OJ goal g g2 nex'.th ∧ OLz goal g g2 nex'.laz sm := by
   obtain ⟨O2, F2, J2⟩ := O.trip (π := id) (hr_lazyBound (T := OT g goal) (A := GEnt goal) nex region) ⟨J.1, J.2.2⟩ e
-  refine ⟨O2, F2, ?_, OLz.hop L O.rg.rk.1 O.fr.bo F2.bo (fun hq ho => lazyBound_lab e hq ho)⟩
+  refine ⟨O2, F2, ?_, OLz.hop L O.rg.rk.1 O.fr.bo F2.bo (fun _ hx => O.plb hx) (fun hq ho => lazyBound_lab e hq ho)⟩
   rw [lazyBound_th e] at J2 ⊢; exact oJ_new J2 O.fr.bo
 
 /-- **The head of a hint**: `+simple-next`, `+past-if`, a quiet step (`+re` of the token, or none),
 the epilogue's hop (after a quiet start: the need's registers of `%mean`). -/
 theorem o_hintHead {goal : CGoalL S} {snd : Nomm → NeedOrd → Bool} {q : Nomm} {region : List Nat}
-    {g g0 g1 g2 g3 g4 : Comp.Gen Map} {nx nx' : NextL S} {B : List Pole} {epil : Nat} (h : RG g) (pre : RunPre goal g)
-    (O : OSt goal g g0) (e1 : (simpleNextL goal : CM Map (NextL S)) g0 = some (nx, g1))
+    {g g0 g1 g2 g3 g4 : Comp.Gen Map} {nx nx' : NextL S} {B : List Pole} {epil : Nat} (h : RG g) (pre : RunPre goal g sm0)
+    (O : OSt goal g g0 sm0 sm) (e1 : (simpleNextL goal : CM Map (NextL S)) g0 = some (nx, g1))
     (e2 : (pastIfL snd nx q region : CM Map (NextL S)) g1 = some (nx', g2)) (q3 : Quiet g2 g3)
     (e4 : (emit ⟨[], B, Termin.hop nx'.th⟩ : CM Map Nat) g3 = some (epil, g4)) :
-    OSt goal g g4 ∧ OJ goal g g4 (jmp0 epil) ∧ OLz goal g g4 nx'.laz := by
+    OSt goal g g4 sm0 sm ∧ OJ goal g g4 (jmp0 epil) ∧ OLz goal g g4 nx'.laz sm := by
   obtain ⟨O1, F1, J1, L1⟩ := o_simpleNextL h pre O e1
   obtain ⟨O2, F2, J2, L2⟩ := o_pastIfL O1 J1 L1 e2
   obtain ⟨O3, F3⟩ := O2.quiet q3
@@ -530,23 +531,23 @@ theorem o_hintHead {goal : CGoalL S} {snd : Nomm → NeedOrd → Bool} {q : Nomm
 /-- **The middle of a hint**: the hinted formula's run into the epilogue, `+lazy-bound`, the
 prologue's hop. -/
 theorem o_hintMid {goal : CGoalL S} {region : List Nat} {g g4 g5 g6 g7 : Comp.Gen Map} {L : Lazy S} {epil prol : Nat}
-    {nF nF2 : NextL S} {B : List Pole} (h : RG g) (O : OSt goal g g4) (J : OJ goal g g4 (jmp0 epil))
-    (Lz : OLz goal g g4 L)
-    (H : RG g4 → RunPre (CGoalL.next L (jmp0 epil)) g4 → RunPost (CGoalL.next L (jmp0 epil)) g4 g5 nF)
+    {nF nF2 : NextL S} {B : List Pole} (h : RG g) (O : OSt goal g g4 sm0 sm) (J : OJ goal g g4 (jmp0 epil))
+    (Lz : OLz goal g g4 L sm)
+    (H : RG g4 → RunPre (CGoalL.next L (jmp0 epil)) g4 sm → RunPost (CGoalL.next L (jmp0 epil)) g4 g5 nF sm sm)
     (e6 : (lazyBound nF region : CM Map (NextL S)) g5 = some (nF2, g6))
     (e7 : (emit ⟨[], B, Termin.hop nF2.th⟩ : CM Map Nat) g6 = some (prol, g7)) :
-    OSt goal g g7 ∧ OJ goal g g7 (jmp0 prol) ∧ OLz goal g g7 nF2.laz := by
-  obtain ⟨P, F5⟩ := O.sub h H ⟨J, Lz⟩
+    OSt goal g g7 sm0 sm ∧ OJ goal g g7 (jmp0 prol) ∧ OLz goal g g7 nF2.laz sm := by
+  obtain ⟨P, F5, -⟩ := O.sub h H ⟨J, Lz⟩
   obtain ⟨O6, F6, J6, L6⟩ := o_lazyBound P.st P.j P.lz e6
   obtain ⟨O7, F7, J7, h7⟩ := O6.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact J6) e7
   exact ⟨O7, oJ_new J7 h7, L6.le F7.bo⟩
 
 /-- **A block, then a run into it** with a sure lazy (`%3`, `%4`). -/
 theorem o_emitRun {σ : Type} {π : σ → Comp.Gen Map} {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (hp : RunOK π rp) {goal : CGoalL S} {sur : Sure S} {region : List Nat} {g : Comp.Gen Map} {s2 s3 s' : σ} {oc : Nat}
-    {b : Blob} {nex : NextL S} (h : RG g) (O : OSt goal g (π s2)) (hb : b.par = [])
+    (hp : RunOK π (fun _ => sm) rp) {goal : CGoalL S} {sur : Sure S} {region : List Nat} {g : Comp.Gen Map} {s2 s3 s' : σ} {oc : Nat}
+    {b : Blob} {nex : NextL S} (h : RG g) (O : OSt goal g (π s2) sm0 sm) (hb : b.par = [])
     (hj : ∀ j ∈ finJumps b.fin, OJ goal g (π s2) j) (e : (emit b : CM Map Nat) (π s2) = some (oc, π s3))
-    (er : rp (CGoalL.next (ofSure sur) (jmp0 oc)) region s3 = some (nex, s')) : OPost goal g (π s') nex := by
+    (er : rp (CGoalL.next (ofSure sur) (jmp0 oc)) region s3 = some (nex, s')) : OPost goal g (π s') nex sm0 sm := by
   obtain ⟨O3, -, J3, h3⟩ := O.emit hb hj e
   exact (O3.sub h (fun R P => hp _ _ _ _ _ er R P) ⟨oJ_new J3 h3, oLz_ofSure _⟩).1
 
@@ -557,26 +558,26 @@ variable {σ : Type} (π : σ → Comp.Gen Map)
 
 /-- `+collapse-lazy-atom` of the monad. -/
 def ColOK (col : NextL S → StateT σ Option (Option (Nat × Nat))) : Prop :=
-  ∀ (goal : CGoalL S) (g0 : Comp.Gen Map) (nx : NextL S) (s s' : σ) (a : Option (Nat × Nat)),
-    OSt goal g0 (π s) → OJ goal g0 (π s) nx.th → col nx s = some (a, s') →
-    OSt goal g0 (π s') ∧ Fr (OT g0 goal) (π s) (π s') ∧ ∀ r o, a = some (r, o) → OJ goal g0 (π s') (jmp0 o)
+  ∀ (goal : CGoalL S) (g0 : Comp.Gen Map) (sm0 sm : Map SoftCall) (nx : NextL S) (s s' : σ) (a : Option (Nat × Nat)),
+    OSt goal g0 (π s) sm0 sm → OJ goal g0 (π s) nx.th → col nx s = some (a, s') →
+    OSt goal g0 (π s') sm0 sm ∧ Fr (OT g0 goal) (π s) (π s') ∧ ∀ r o, a = some (r, o) → OJ goal g0 (π s') (jmp0 o)
 
 /-- `+kerf` of the monad. -/
 def KerfOK (kf : NextL S → StateT σ Option (Nat × Nat)) : Prop :=
-  ∀ (goal : CGoalL S) (g0 : Comp.Gen Map) (nx : NextL S) (s s' : σ) (x : Nat × Nat),
-    OSt goal g0 (π s) → OJ goal g0 (π s) nx.th → kf nx s = some (x, s') →
-    OSt goal g0 (π s') ∧ Fr (OT g0 goal) (π s) (π s') ∧ OJ goal g0 (π s') (jmp0 x.1)
+  ∀ (goal : CGoalL S) (g0 : Comp.Gen Map) (sm0 sm : Map SoftCall) (nx : NextL S) (s s' : σ) (x : Nat × Nat),
+    OSt goal g0 (π s) sm0 sm → OJ goal g0 (π s) nx.th → kf nx s = some (x, s') →
+    OSt goal g0 (π s') sm0 sm ∧ Fr (OT g0 goal) (π s) (π s') ∧ OJ goal g0 (π s') (jmp0 x.1)
 
 /-- The tail of `%6` after the test's run for `%pick`. -/
 def FinOK (fin : NextL S → Lazy S → StateT σ Option (NextL S)) : Prop :=
-  ∀ (goal : CGoalL S) (g0 : Comp.Gen Map) (nc : NextL S) (lz : Lazy S) (s s' : σ) (nex : NextL S),
-    OSt goal g0 (π s) → OJ goal g0 (π s) nc.th → OLz goal g0 (π s) nc.laz → OLz goal g0 (π s) lz →
-    fin nc lz s = some (nex, s') → OPost goal g0 (π s') nex
+  ∀ (goal : CGoalL S) (g0 : Comp.Gen Map) (sm0 sm : Map SoftCall) (nc : NextL S) (lz : Lazy S) (s s' : σ) (nex : NextL S),
+    OSt goal g0 (π s) sm0 sm → OJ goal g0 (π s) nc.th → OLz goal g0 (π s) nc.laz sm → OLz goal g0 (π s) lz sm →
+    fin nc lz s = some (nex, s') → OPost goal g0 (π s') nex sm0 sm
 
 end Specs
 
 theorem colOK_S : ColOK (fun s : GenSf Map => s.g) (collapseLazyAtomLS (S := S)) := by
-  intro goal g0 nx s s' a O J e
+  intro goal g0 sm0 sm nx s s' a O J e
   obtain ⟨O', F, Q⟩ := O.trip (hr_collapseLazyAtomLS (T := OT g0 goal) (A := GEnt goal) g0.bo nx) ⟨J.1, O.fr.bo⟩ e
   refine ⟨O', F, fun r o ha => ?_⟩
   obtain ⟨j, ho⟩ := Q r o ha
@@ -586,17 +587,17 @@ theorem colOK_S : ColOK (fun s : GenSf Map => s.g) (collapseLazyAtomLS (S := S))
   · exact Or.inr ho
 
 theorem kerfOK_S : KerfOK (fun s : GenSf Map => s.g) (kerfS (S := S)) := by
-  intro goal g0 nx s s' x O J e
+  intro goal g0 sm0 sm nx s s' x O J e
   obtain ⟨O', F, JK⟩ := O.trip (hr_kerfS (T := OT g0 goal) (A := GEnt goal) nx) ⟨J.1, J.2.2⟩ e
   exact ⟨O', F, oJ_new JK (by rw [kerfS_out e]; exact O.fr.bo)⟩
 
 theorem kerfOK_M : KerfOK id (kerf (Map := Map) (S := S)) := by
-  intro goal g0 nx s s' x O J e
+  intro goal g0 sm0 sm nx s s' x O J e
   obtain ⟨O', F, JK⟩ := O.trip (π := id) (hr_kerf (T := OT g0 goal) (A := GEnt goal) nx) ⟨J.1, J.2.2⟩ e
   exact ⟨O', F, oJ_new JK (by rw [kerf_out e]; exact O.fr.bo)⟩
 
 theorem finOK_S : FinOK (fun s : GenSf Map => s.g) (finS (S := S)) := by
-  intro goal g0 nc lz s s' nex O J L L1 e
+  intro goal g0 sm0 sm nc lz s s' nex O J L L1 e
   unfold finS withSoft at e
   dsimp only at e
   split at e
@@ -606,7 +607,7 @@ theorem finOK_S : FinOK (fun s : GenSf Map => s.g) (finS (S := S)) := by
     exact o_hopShutCopy O J L L1 (liftS_run e9).1 ((qs_lazyShutS _ _).q _ _ _ e10) (lazyShutS_lab e10) (liftS_run e).1
 
 theorem finOK_M : FinOK id (finM (Map := Map) (S := S)) := by
-  intro goal g0 nc lz s s' nex O J L L1 e
+  intro goal g0 sm0 sm nc lz s s' nex O J L L1 e
   unfold finM at e
   split at e
   · exact post_copyL O J L L1 e
@@ -621,13 +622,13 @@ variable {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α
 
 /-- **`%cons`**. -/
 theorem post_consG (hl : LiftOK π lf) {cod : Bell → Option Bool} {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (hp : RunOK π rp) (hq : RunOK π rq) {p q : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ}
-    {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s))
-    (e : consG lf cod rp rq p q goal region s = some (nex, s')) : OPost goal (π s) (π s') nex := by
-  have O0 : OSt goal (π s) (π s) := OSt.start h
+    (hp : RunOK π (fun _ => sm) rp) (hq : RunOK π (fun _ => sm) rq) {p q : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ}
+    {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s) sm)
+    (e : consG lf cod rp rq p q goal region s = some (nex, s')) : OPost goal (π s) (π s') nex sm sm := by
+  have O0 : OSt goal (π s) (π s) sm sm := OSt.start h pre
   unfold consG at e
   obtain ⟨goal', s1, e1, e⟩ := sbind_some e
-  have G : OSt goal (π s) (π s1) ∧ OGoal goal (π s) (π s1) goal' ∧ goal' ≠ CGoalL.done := by
+  have G : OSt goal (π s) (π s1) sm sm ∧ OGoal goal (π s) (π s1) sm goal' ∧ goal' ≠ CGoalL.done := by
     cases goal with
     | done =>
       dsimp only at e1
@@ -640,11 +641,11 @@ theorem post_consG (hl : LiftOK π lf) {cod : Bell → Option Bool} {rp rq : CGo
     | next laz th =>
       dsimp only at e1
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
-      exact ⟨O0, oGoal_self h pre (Fr.refl _ _), nofun⟩
+      exact ⟨O0, oGoal_self h pre (OSt.start h pre), nofun⟩
     | pick z o =>
       dsimp only at e1
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
-      exact ⟨O0, oGoal_self h pre (Fr.refl _ _), nofun⟩
+      exact ⟨O0, oGoal_self h pre (OSt.start h pre), nofun⟩
   obtain ⟨O1, G1, nd⟩ := G
   cases goal' with
   | done => exact absurd rfl nd
@@ -676,15 +677,15 @@ theorem post_consG (hl : LiftOK π lf) {cod : Bell → Option Bool} {rp rq : CGo
 
 /-- **`%3`**. -/
 theorem post_n3G (hl : LiftOK π lf) {col : NextL S → StateT σ Option (Option (Nat × Nat))} (hc : ColOK π col)
-    {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π rp) {goal : CGoalL S} {region : List Nat}
-    {s s' : σ} {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s))
-    (e : n3G lf col rp goal region s = some (nex, s')) : OPost goal (π s) (π s') nex := by
-  have O0 : OSt goal (π s) (π s) := OSt.start h
-  have G0 := oGoal_self h pre (Fr.refl _ _)
-  have tail : ∀ {s1 s2 s3 : σ} {a b : Jmp} {r oc : Nat}, OSt goal (π s) (π s1) → OJ goal (π s) (π s1) a →
+    {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π (fun _ => sm) rp) {goal : CGoalL S} {region : List Nat}
+    {s s' : σ} {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s) sm)
+    (e : n3G lf col rp goal region s = some (nex, s')) : OPost goal (π s) (π s') nex sm sm := by
+  have O0 : OSt goal (π s) (π s) sm sm := OSt.start h pre
+  have G0 := oGoal_self h pre (OSt.start h pre)
+  have tail : ∀ {s1 s2 s3 : σ} {a b : Jmp} {r oc : Nat}, OSt goal (π s) (π s1) sm sm → OJ goal (π s) (π s1) a →
       OJ goal (π s) (π s1) b → lf re s1 = some (r, s2) →
       lf (emit ⟨[], [], Termin.clq r a b⟩) s2 = some (oc, s3) →
-      rp (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region s3 = some (nex, s') → OPost goal (π s) (π s') nex := by
+      rp (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region s3 = some (nex, s') → OPost goal (π s) (π s') nex sm sm := by
     intro s1 s2 s3 a b r oc O1 Ja Jb e1 e2 e3
     obtain ⟨O2, F2⟩ := O1.quiet (QM.re'.q _ _ _ (hl _ _ _ _ e1))
     exact o_emitRun hp h O2 rfl (by exact oJ_two (Ja.fr F2) (Jb.fr F2)) (hl _ _ _ _ e2) e3
@@ -695,7 +696,7 @@ theorem post_n3G (hl : LiftOK π lf) {col : NextL S → StateT σ Option (Option
     split at e
     · exact (O0.sub h (fun R P => hp _ _ _ _ _ e R P) G0).1
     · obtain ⟨a, s1, e1, e⟩ := sbind_some e
-      obtain ⟨O1, F1, Ha⟩ := hc _ _ ⟨laz, th⟩ _ _ _ O0 G0.1 e1
+      obtain ⟨O1, F1, Ha⟩ := hc _ _ _ _ ⟨laz, th⟩ _ _ _ O0 G0.1 e1
       rcases a with _ | ⟨r, o⟩
       · cases e
       · dsimp only at e
@@ -725,11 +726,11 @@ theorem post_n3G (hl : LiftOK π lf) {col : NextL S → StateT σ Option (Option
 
 /-- **`%4`**. -/
 theorem post_n4G (hl : LiftOK π lf) {col : NextL S → StateT σ Option (Option (Nat × Nat))} (hc : ColOK π col)
-    {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π rp) {goal : CGoalL S} {region : List Nat}
-    {s s' : σ} {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s))
-    (e : n4G lf col rp goal region s = some (nex, s')) : OPost goal (π s) (π s') nex := by
-  have O0 : OSt goal (π s) (π s) := OSt.start h
-  have G0 := oGoal_self h pre (Fr.refl _ _)
+    {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π (fun _ => sm) rp) {goal : CGoalL S} {region : List Nat}
+    {s s' : σ} {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s) sm)
+    (e : n4G lf col rp goal region s = some (nex, s')) : OPost goal (π s) (π s') nex sm sm := by
+  have O0 : OSt goal (π s) (π s) sm sm := OSt.start h pre
+  have G0 := oGoal_self h pre (OSt.start h pre)
   unfold n4G at e
   cases goal with
   | done =>
@@ -754,8 +755,8 @@ theorem post_n4G (hl : LiftOK π lf) {col : NextL S → StateT σ Option (Option
     obtain ⟨⟨pro, th'⟩, s2, e2, e⟩ := sbind_some e
     obtain ⟨arg, s3, e3, e⟩ := sbind_some e
     obtain ⟨oc, s4, e4, e⟩ := sbind_some e
-    obtain ⟨O1, F1, Ha⟩ := hc _ _ ⟨laz, th⟩ _ _ _ O0 G0.1 e1
-    have M : OSt (CGoalL.next laz th) (π s) (π s2) ∧ OJ (CGoalL.next laz th) (π s) (π s2) (jmp0 th') := by
+    obtain ⟨O1, F1, Ha⟩ := hc _ _ _ _ ⟨laz, th⟩ _ _ _ O0 G0.1 e1
+    have M : OSt (CGoalL.next laz th) (π s) (π s2) sm sm ∧ OJ (CGoalL.next laz th) (π s) (π s2) (jmp0 th') := by
       rcases a with _ | x
       · dsimp only at e2
         obtain ⟨r, t1, f1, e2⟩ := sbind_some e2
@@ -774,11 +775,11 @@ theorem post_n4G (hl : LiftOK π lf) {col : NextL S → StateT σ Option (Option
 
 /-- **`%5`**. -/
 theorem post_n5G (hl : LiftOK π lf) {cod : Bell → Option Bool} {col : NextL S → StateT σ Option (Option (Nat × Nat))}
-    (hc : ColOK π col) {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π rp) (hq : RunOK π rq)
+    (hc : ColOK π col) {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π (fun _ => sm) rp) (hq : RunOK π (fun _ => sm) rq)
     {p : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ} {nex : NextL S} (h : RG (π s))
-    (pre : RunPre goal (π s)) (e : n5G lf cod col rp rq p goal region s = some (nex, s')) :
-    OPost goal (π s) (π s') nex := by
-  have O0 : OSt goal (π s) (π s) := OSt.start h
+    (pre : RunPre goal (π s) sm) (e : n5G lf cod col rp rq p goal region s = some (nex, s')) :
+    OPost goal (π s) (π s') nex sm sm := by
+  have O0 : OSt goal (π s) (π s) sm sm := OSt.start h pre
   unfold n5G at e
   obtain ⟨rp', s1, e1, e⟩ := sbind_some e
   obtain ⟨rq', s2, e2, e⟩ := sbind_some e
@@ -788,8 +789,8 @@ theorem post_n5G (hl : LiftOK π lf) {cod : Bell → Option Bool} {col : NextL S
   obtain ⟨np, s6, e6, e⟩ := sbind_some e
   obtain ⟨O1, F1⟩ := O0.quiet (QM.re'.q _ _ _ (hl _ _ _ _ e1))
   obtain ⟨O2, F2⟩ := O1.quiet (QM.re'.q _ _ _ (hl _ _ _ _ e2))
-  have G2 := oGoal_self h pre O2.fr
-  have M : OSt goal (π s) (π s3) ∧ OJ goal (π s) (π s3) (jmp0 o) := by
+  have G2 := oGoal_self h pre O2
+  have M : OSt goal (π s) (π s3) sm sm ∧ OJ goal (π s) (π s3) (jmp0 o) := by
     cases goal with
     | pick z o0 =>
       dsimp only at e3
@@ -809,7 +810,7 @@ theorem post_n5G (hl : LiftOK π lf) {cod : Bell → Option Bool} {col : NextL S
     | next laz th =>
       dsimp only at e3
       obtain ⟨a, t1, f1, e3⟩ := sbind_some e3
-      obtain ⟨O3, F3, Ha⟩ := hc _ _ ⟨laz, th⟩ _ _ _ O2 G2.1 f1
+      obtain ⟨O3, F3, Ha⟩ := hc _ _ _ _ ⟨laz, th⟩ _ _ _ O2 G2.1 f1
       rcases a with _ | ⟨r, o0⟩
       · dsimp only at e3
         split at e3
@@ -834,11 +835,11 @@ theorem post_n5G (hl : LiftOK π lf) {cod : Bell → Option Bool} {col : NextL S
 /-- **`%6` for a goal that is not `%next`**: the two branch runs pass the goal through, their hops,
 `+past-fork`, the test's run for `%pick`, the monad's tail. -/
 theorem post_n6G (hl : LiftOK π lf) {cod : Bell → Option Bool} {fin : NextL S → Lazy S → StateT σ Option (NextL S)}
-    (hf : FinOK π fin) {rp rq rr : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π rp)
-    (hq : RunOK π rq) (hr : RunOK π rr) {p : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ} {nex : NextL S}
-    (h : RG (π s)) (pre : RunPre goal (π s)) (e : n6G lf cod fin rp rq rr p goal region s = some (nex, s')) :
-    OPost goal (π s) (π s') nex := by
-  have O0 : OSt goal (π s) (π s) := OSt.start h
+    (hf : FinOK π fin) {rp rq rr : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π (fun _ => sm) rp)
+    (hq : RunOK π (fun _ => sm) rq) (hr : RunOK π (fun _ => sm) rr) {p : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ} {nex : NextL S}
+    (h : RG (π s)) (pre : RunPre goal (π s) sm) (e : n6G lf cod fin rp rq rr p goal region s = some (nex, s')) :
+    OPost goal (π s) (π s') nex sm sm := by
+  have O0 : OSt goal (π s) (π s) sm sm := OSt.start h pre
   unfold n6G at e
   obtain ⟨n1, s1, e1, e⟩ := sbind_some e
   obtain ⟨n0, s2, e2, e⟩ := sbind_some e
@@ -852,8 +853,8 @@ theorem post_n6G (hl : LiftOK π lf) {cod : Bell → Option Bool} {fin : NextL S
   · cases e
   obtain ⟨lz, s7, e7, e⟩ := sbind_some e
   obtain ⟨nc, s8, e8, e⟩ := sbind_some e
-  obtain ⟨P1, F1⟩ := O0.sub h (fun R P => hr _ _ _ _ _ e1 R P) (oGoal_self h pre (Fr.refl _ _))
-  obtain ⟨P0, F2⟩ := P1.st.sub h (fun R P => hq _ _ _ _ _ e2 R P) (oGoal_self h pre P1.st.fr)
+  obtain ⟨P1, F1, -⟩ := O0.sub h (fun R P => hr _ _ _ _ _ e1 R P) (oGoal_self h pre (OSt.start h pre))
+  obtain ⟨P0, F2, -⟩ := P1.st.sub h (fun R P => hq _ _ _ _ _ e2 R P) (oGoal_self h pre P1.st)
   have e3' := hl _ _ _ _ e3
   have e4' := hl _ _ _ _ e4
   obtain ⟨O3, F3, J3, h3⟩ := P0.st.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact P0.j) e3'
@@ -868,38 +869,38 @@ theorem post_n6G (hl : LiftOK π lf) {cod : Bell → Option Bool} {fin : NextL S
   have b4 : (π s4).bo = (π s3).bo + 1 := by rw [hg4, emitted_bo]
   have b34 := F4.bo
   have h1 : 1 ≤ (π s).bo := h.rk.1
-  have O7 : OSt goal (π s) (π s7) := by rw [hs7]; exact O6
+  have O7 : OSt goal (π s) (π s7) sm sm := by rw [hs7]; exact O6
   have F47 : Fr (OT (π s) goal) (π s4) (π s7) := by rw [hs7]; exact F5.trans F6
-  have LF : OLz goal (π s) (π s7) lz := by
-    refine oLz_of (pastFork_lab (Q := fun y => 1 ≤ y ∧ y < (π s7).bo ∧ ((π s).bo ≤ y ∨ GEnt goal y)) hpf
+  have LF : OLz goal (π s) (π s7) lz sm := by
+    refine oLz_of (pastFork_lab (Q := fun y => 1 ≤ y ∧ y < (π s7).bo ∧ ((π s).bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y) hpf
       fun x hx => ?_)
     simp only [entries, bondEntries, forkEntries, List.mem_append, List.mem_cons, List.nil_append, List.append_nil,
       List.not_mem_nil, or_false] at hx
     have L0 := labs_iff.mp (P0.lz.le (Nat.le_trans (Nat.le_trans F3.bo F4.bo) b46))
     have L1 := labs_iff.mp (P1.lz.le (Nat.le_trans (Nat.le_trans (Nat.le_trans F2.bo F3.bo) F4.bo) b46))
     rcases hx with (rfl | hx) | (rfl | hx)
-    · exact ⟨by omega, by omega, Or.inl h3⟩
+    · exact ⟨by omega, by omega, Or.inl h3, fun hp => by have := P0.st.plb hp; omega⟩
     · exact L0 x hx
-    · exact ⟨by omega, by omega, Or.inl (by omega)⟩
+    · exact ⟨by omega, by omega, Or.inl (by omega), fun hp => by have := O3.plb hp; omega⟩
     · exact L1 x hx
-  obtain ⟨PC, F8⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P)
+  obtain ⟨PC, F8, -⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P)
     ⟨(oJ_new J3 h3).fr (F4.trans F47), (oJ_new J4 h4).fr F47⟩
-  exact hf _ _ _ _ _ _ _ PC.st PC.j PC.lz (LF.le F8.bo) e
+  exact hf _ _ _ _ _ _ _ _ _ PC.st PC.j PC.lz (LF.le F8.bo) e
 
 /-- **`%7`**: the second run's goal is what the first hands on. -/
-theorem post_n7 {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π rp) (hq : RunOK π rq)
-    {goal : CGoalL S} {region : List Nat} {s s1 s' : σ} {nex1 nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s))
+theorem post_n7 {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π (fun _ => sm) rp) (hq : RunOK π (fun _ => sm) rq)
+    {goal : CGoalL S} {region : List Nat} {s s1 s' : σ} {nex1 nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s) sm)
     (e1 : rq goal region s = some (nex1, s1)) (e : rp nex1.goal region s1 = some (nex, s')) :
-    OPost goal (π s) (π s') nex := by
-  obtain ⟨P1, -⟩ := (OSt.start h).sub h (fun R P => hq _ _ _ _ _ e1 R P) (oGoal_self h pre (Fr.refl _ _))
-  exact (P1.st.sub h (fun R P => hp _ _ _ _ _ e R P) (show OGoal goal _ _ (CGoalL.next nex1.laz nex1.th) from
+    OPost goal (π s) (π s') nex sm sm := by
+  obtain ⟨P1, -, -⟩ := (OSt.start h pre).sub h (fun R P => hq _ _ _ _ _ e1 R P) (oGoal_self h pre (OSt.start h pre))
+  exact (P1.st.sub h (fun R P => hp _ _ _ _ _ e R P) (show OGoal goal _ _ sm (CGoalL.next nex1.laz nex1.th) from
     ⟨P1.j, P1.lz⟩)).1
 
 /-- **`%10`**. -/
 theorem post_n10G (hl : LiftOK π lf) {cod : Bell → Option Bool} {rv rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (hv : RunOK π rv) (hq : RunOK π rq) {a : Nat} {v q : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ}
-    {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s))
-    (e : n10G lf cod rv rq a v q goal region s = some (nex, s')) : OPost goal (π s) (π s') nex := by
+    (hv : RunOK π (fun _ => sm) rv) (hq : RunOK π (fun _ => sm) rq) {a : Nat} {v q : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ}
+    {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s) sm)
+    (e : n10G lf cod rv rq a v q goal region s = some (nex, s')) : OPost goal (π s) (π s') nex sm sm := by
   unfold n10G at e
   obtain ⟨nx, s1, e1, e⟩ := sbind_some e
   obtain ⟨⟨don, rec, o⟩, s2, e2, e⟩ := sbind_some e
@@ -907,7 +908,7 @@ theorem post_n10G (hl : LiftOK π lf) {cod : Bell → Option Bool} {rv rq : CGoa
   obtain ⟨nD, s4, e4, e⟩ := sbind_some e
   obtain ⟨nD', s5, e5, e⟩ := sbind_some e
   obtain ⟨nRc, s6, e6, e⟩ := sbind_some e
-  obtain ⟨O1, F1, J1, L1⟩ := o_simpleNextL h pre (OSt.start h) (hl _ _ _ _ e1)
+  obtain ⟨O1, F1, J1, L1⟩ := o_simpleNextL h pre (OSt.start h pre) (hl _ _ _ _ e1)
   have e2' := hl _ _ _ _ e2
   obtain ⟨O2, F2, Jo⟩ := O1.trip (π := id) (hr_intoL (T := OT (π s) goal) (A := GEnt goal) nx a) ⟨J1.1, J1.2.2⟩ e2'
   have ho : (π s).bo ≤ o := by rw [show o = (π s1).bo from intoL_o e2']; exact O1.fr.bo
@@ -918,12 +919,12 @@ theorem post_n10G (hl : LiftOK π lf) {cod : Bell → Option Bool} {rv rq : CGoa
 
 /-- **`%11` static**. -/
 theorem post_n11sG (hl : LiftOK π lf) {snd : Nomm → NeedOrd → Bool} {rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (hq : RunOK π rq) {tag : Nat} {q : Nomm} {body : Noun} {goal : CGoalL S} {region : List Nat} {s s' : σ}
-    {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s))
-    (e : n11sG lf snd rq tag q body goal region s = some (nex, s')) : OPost goal (π s) (π s') nex := by
+    (hq : RunOK π (fun _ => sm) rq) {tag : Nat} {q : Nomm} {body : Noun} {goal : CGoalL S} {region : List Nat} {s s' : σ}
+    {nex : NextL S} (h : RG (π s)) (pre : RunPre goal (π s) sm)
+    (e : n11sG lf snd rq tag q body goal region s = some (nex, s')) : OPost goal (π s) (π s') nex sm sm := by
   unfold n11sG at e
   split at e
-  · exact ((OSt.start h).sub h (fun R P => hq _ _ _ _ _ e R P) (oGoal_self h pre (Fr.refl _ _))).1
+  · exact ((OSt.start h pre).sub h (fun R P => hq _ _ _ _ _ e R P) (oGoal_self h pre (OSt.start h pre))).1
   · obtain ⟨nx, s1, e1, e⟩ := sbind_some e
     obtain ⟨nx', s2, e2, e⟩ := sbind_some e
     obtain ⟨epil, s3, e3, e⟩ := sbind_some e
@@ -931,26 +932,26 @@ theorem post_n11sG (hl : LiftOK π lf) {snd : Nomm → NeedOrd → Bool} {rq : C
     obtain ⟨nF2, s5, e5, e⟩ := sbind_some e
     obtain ⟨prol, s6, e6, e⟩ := sbind_some e
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    obtain ⟨O3, J3, L3⟩ := o_hintHead h pre (OSt.start h) (hl _ _ _ _ e1) (hl _ _ _ _ e2) (Quiet.refl _) (hl _ _ _ _ e3)
+    obtain ⟨O3, J3, L3⟩ := o_hintHead h pre (OSt.start h pre) (hl _ _ _ _ e1) (hl _ _ _ _ e2) (Quiet.refl _) (hl _ _ _ _ e3)
     obtain ⟨O6, J6, L6⟩ := o_hintMid h O3 J3 L3 (fun R P => hq _ _ _ _ _ e4 R P) (hl _ _ _ _ e5) (hl _ _ _ _ e6)
     exact ⟨O6, J6, L6⟩
 
 /-- **`%11` dynamic**. -/
 theorem post_n11dG (hl : LiftOK π lf) {cod : Bell → Option Bool} {snd : Nomm → NeedOrd → Bool}
-    {rh rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hh : RunOK π rh) (hq : RunOK π rq) {tag : Nat}
+    {rh rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hh : RunOK π (fun _ => sm) rh) (hq : RunOK π (fun _ => sm) rq) {tag : Nat}
     {hn q : Nomm} {body : Noun} {goal : CGoalL S} {region : List Nat} {s s' : σ} {nex : NextL S} (h : RG (π s))
-    (pre : RunPre goal (π s)) (e : n11dG lf cod snd rh rq tag hn q body goal region s = some (nex, s')) :
-    OPost goal (π s) (π s') nex := by
+    (pre : RunPre goal (π s) sm) (e : n11dG lf cod snd rh rq tag hn q body goal region s = some (nex, s')) :
+    OPost goal (π s) (π s') nex sm sm := by
   unfold n11dG at e
   split at e
   · obtain ⟨nF, s1, e1, e⟩ := sbind_some e
-    obtain ⟨P1, -⟩ := (OSt.start h).sub h (fun R P => hq _ _ _ _ _ e1 R P) (oGoal_self h pre (Fr.refl _ _))
+    obtain ⟨P1, -, -⟩ := (OSt.start h pre).sub h (fun R P => hq _ _ _ _ _ e1 R P) (oGoal_self h pre (OSt.start h pre))
     split at e
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact P1
     · obtain ⟨nF', s2, e2, e⟩ := sbind_some e
       obtain ⟨nT, s3, e3, e⟩ := sbind_some e
       exact o_twoRunCopy (nexF := nF) (L1 := nF.laz) (th1 := nF.th) h P1.st P1.j P1.lz (oLz_ofSure Sure.bunt)
-        (Or.inl ⟨rfl, rfl⟩) (hl _ _ _ _ e2) (fun R P => hh _ _ _ _ _ e3 R P) (hl _ _ _ _ e)
+        (Or.inl ⟨rfl, rfl, rfl⟩) (hl _ _ _ _ e2) (fun R P => hh _ _ _ _ _ e3 R P) (hl _ _ _ _ e)
   · obtain ⟨nx, s1, e1, e⟩ := sbind_some e
     obtain ⟨nx', s2, e2, e⟩ := sbind_some e
     obtain ⟨toke, s3, e3, e⟩ := sbind_some e
@@ -959,18 +960,18 @@ theorem post_n11dG (hl : LiftOK π lf) {cod : Bell → Option Bool} {snd : Nomm 
     obtain ⟨nF2, s6, e6, e⟩ := sbind_some e
     obtain ⟨prol, s7, e7, e⟩ := sbind_some e
     obtain ⟨nT, s8, e8, e⟩ := sbind_some e
-    obtain ⟨O4, J4, L4⟩ := o_hintHead h pre (OSt.start h) (hl _ _ _ _ e1) (hl _ _ _ _ e2) (QM.re'.q _ _ _ (hl _ _ _ _ e3))
+    obtain ⟨O4, J4, L4⟩ := o_hintHead h pre (OSt.start h pre) (hl _ _ _ _ e1) (hl _ _ _ _ e2) (QM.re'.q _ _ _ (hl _ _ _ _ e3))
       (hl _ _ _ _ e4)
     obtain ⟨O7, J7, L7⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) (hl _ _ _ _ e6) (hl _ _ _ _ e7)
-    obtain ⟨P8, F8⟩ := O7.sub h (fun R P => hh _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
+    obtain ⟨P8, F8, -⟩ := O7.sub h (fun R P => hh _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
     exact post_copyL P8.st P8.j P8.lz (L7.le F8.bo) (hl _ _ _ _ e)
 
 /-- **`%12`**. -/
 theorem post_n12G (hl : LiftOK π lf) {cod : Bell → Option Bool} {kf : NextL S → StateT σ Option (Nat × Nat)}
-    (hk : KerfOK π kf) {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π rp) (hq : RunOK π rq)
+    (hk : KerfOK π kf) {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π (fun _ => sm) rp) (hq : RunOK π (fun _ => sm) rq)
     {p : Nomm} {goal : CGoalL S} {region : List Nat} {s s' : σ} {nex : NextL S} (h : RG (π s))
-    (pre : RunPre goal (π s)) (e : n12G lf cod kf rp rq p goal region s = some (nex, s')) :
-    OPost goal (π s) (π s') nex := by
+    (pre : RunPre goal (π s) sm) (e : n12G lf cod kf rp rq p goal region s = some (nex, s')) :
+    OPost goal (π s) (π s') nex sm sm := by
   unfold n12G at e
   obtain ⟨nx, s1, e1, e⟩ := sbind_some e
   obtain ⟨⟨out, pro⟩, s2, e2, e⟩ := sbind_some e
@@ -980,8 +981,8 @@ theorem post_n12G (hl : LiftOK π lf) {cod : Bell → Option Bool} {kf : NextL S
   obtain ⟨nP, s6, e6, e⟩ := sbind_some e
   obtain ⟨nP', s7, e7, e⟩ := sbind_some e
   obtain ⟨nR, s8, e8, e⟩ := sbind_some e
-  obtain ⟨O1, F1, J1, L1⟩ := o_simpleNextL h pre (OSt.start h) (hl _ _ _ _ e1)
-  obtain ⟨O2, F2, J2⟩ := hk _ _ _ _ _ _ O1 J1 e2
+  obtain ⟨O1, F1, J1, L1⟩ := o_simpleNextL h pre (OSt.start h pre) (hl _ _ _ _ e1)
+  obtain ⟨O2, F2, J2⟩ := hk _ _ _ _ _ _ _ _ O1 J1 e2
   obtain ⟨O3, F3⟩ := O2.quiet (QM.re'.q _ _ _ (hl _ _ _ _ e3))
   obtain ⟨O4, F4⟩ := O3.quiet (QM.re'.q _ _ _ (hl _ _ _ _ e4))
   obtain ⟨O5, -, J5, h5⟩ := O4.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact (J2.fr F3).fr F4) (hl _ _ _ _ e5)
@@ -992,8 +993,8 @@ end Cases
 
 /-! ## `%0`, `%1`, `%mean` -/
 
-theorem post_bombL {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {miss : Option Nat} {nex : NextL S} (O : OSt goal g0 g)
-    (e : (bombL miss : CM Map (NextL S)) g = some (nex, g')) : OPost goal g0 g' nex := by
+theorem post_bombL {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {miss : Option Nat} {nex : NextL S} (O : OSt goal g0 g sm0 sm)
+    (e : (bombL miss : CM Map (NextL S)) g = some (nex, g')) : OPost goal g0 g' nex sm0 sm := by
   unfold bombL at e
   obtain ⟨o, g1, e1, e⟩ := bind_some e
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
@@ -1024,9 +1025,9 @@ theorem medeLS_o {th : Jmp} {som : Noun} {laz : Lazy S} {s s' : GenSf Map} {o : 
 
 /-- **`%0`** (`+run`'s text in `runLC`, for both runs). -/
 theorem post_runLC0 {env : CallEnv} {sup : Option Nomm} {ax : Nat} {goal : CGoalL S} {region : List Nat}
-    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : (runLC env sup (Nomm.n0 ax) goal region : CM Map (NextL S)) g = some (nex, g')) : OPost goal g g' nex := by
-  have O0 : OSt goal g g := OSt.start h
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g sm)
+    (e : (runLC env sup (Nomm.n0 ax) goal region : CM Map (NextL S)) g = some (nex, g')) : OPost goal g g' nex sm sm := by
+  have O0 : OSt goal g g sm sm := OSt.start h pre
   simp only [runLC] at e
   split at e
   · exact post_bombL O0 e
@@ -1041,10 +1042,10 @@ theorem post_runLC0 {env : CallEnv} {sup : Option Nomm} {ax : Nat} {goal : CGoal
 
 /-- **`%1`** (`+run`'s text in `runLC`, `+mede` for `%next`). -/
 theorem post_runLC1 {env : CallEnv} {sup : Option Nomm} {k : Noun} {goal : CGoalL S} {region : List Nat}
-    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : (runLC env sup (Nomm.n1 k) goal region : CM Map (NextL S)) g = some (nex, g')) : OPost goal g g' nex := by
-  have O0 : OSt goal g g := OSt.start h
-  have G0 := oGoal_self h pre (Fr.refl _ _)
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g sm)
+    (e : (runLC env sup (Nomm.n1 k) goal region : CM Map (NextL S)) g = some (nex, g')) : OPost goal g g' nex sm sm := by
+  have O0 : OSt goal g g sm sm := OSt.start h pre
+  have G0 := oGoal_self h pre (OSt.start h pre)
   cases goal with
   | done =>
     simp only [runLC] at e
@@ -1070,11 +1071,11 @@ theorem post_runLC1 {env : CallEnv} {sup : Option Nomm} {k : Noun} {goal : CGoal
 
 /-- **`%1` on `%next` with soft calls** (`medeLS`). -/
 theorem post_medeLS {laz : Lazy S} {th : Jmp} {k : Noun} {s s' : GenSf Map} {nex : NextL S} (h : RG s.g)
-    (pre : RunPre (CGoalL.next laz th) s.g)
+    (pre : RunPre (CGoalL.next laz th) s.g sm)
     (e : (do let o ← medeLS th k laz; pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S) : CMS Map (NextL S)) s =
-      some (nex, s')) : OPost (CGoalL.next laz th) s.g s'.g nex := by
-  have O0 : OSt (CGoalL.next laz th) s.g s.g := OSt.start h
-  have G0 := oGoal_self h pre (Fr.refl _ _)
+      some (nex, s')) : OPost (CGoalL.next laz th) s.g s'.g nex sm sm := by
+  have O0 : OSt (CGoalL.next laz th) s.g s.g sm sm := OSt.start h pre
+  have G0 := oGoal_self h pre (OSt.start h pre)
   obtain ⟨o, s1, e1, e⟩ := sbind_some e
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
   obtain ⟨O1, -, J1⟩ := O0.trip (π := fun s : GenSf Map => s.g) (hr_medeLS (T := OT s.g _) (A := GEnt _) th k laz)
@@ -1084,11 +1085,11 @@ theorem post_medeLS {laz : Lazy S} {th : Jmp} {k : Noun} {s s' : GenSf Map} {nex
 /-- **`%mean` with soft calls** (`meanS`): the hint's head and middle, the trap's argument (a soft
 call of kind `%mean`: `+soft-new`, `+soft-bond`, unless `+sound`), the trap's run, `+copy`. -/
 theorem post_meanS {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {region : List Nat}
-    {rp rq : CGoalL S → List Nat → CMS Map (NextL S)} (hp : RunOK (fun s : GenSf Map => s.g) rp)
-    (hq : RunOK (fun s : GenSf Map => s.g) rq) {p : Nomm} {b : Bell} {q : Nomm} {body : Noun} {k : Option Noun}
-    {goal : CGoalL S} {s s' : GenSf Map} {nex : NextL S} (h : RG s.g) (pre : RunPre goal s.g)
-    (e : meanS env snd region rp rq p b q body k goal s = some (nex, s')) : OPost goal s.g s'.g nex := by
-  have O0 : OSt goal s.g s.g := OSt.start h
+    {rp rq : CGoalL S → List Nat → CMS Map (NextL S)} (hp : RunOK (fun s : GenSf Map => s.g) (fun _ => softNil) rp)
+    (hq : RunOK (fun s : GenSf Map => s.g) (fun _ => softNil) rq) {p : Nomm} {b : Bell} {q : Nomm} {body : Noun} {k : Option Noun}
+    {goal : CGoalL S} {s s' : GenSf Map} {nex : NextL S} (h : RG s.g) (pre : RunPre goal s.g softNil)
+    (e : meanS env snd region rp rq p b q body k goal s = some (nex, s')) : OPost goal s.g s'.g nex softNil softNil := by
+  have O0 : OSt goal s.g s.g softNil softNil := OSt.start h pre
   unfold meanS at e
   rcases hb : meanBNed env b k with _ | bNed <;> rw [hb] at e
   · cases e
@@ -1105,7 +1106,7 @@ theorem post_meanS {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {region : L
     obtain ⟨O1, -⟩ := O0.liftQ (kdl_qm_needOrd _) e1
     obtain ⟨O4, J4, L4⟩ := o_hintHead h pre O1 (liftS_run e2).1 (liftS_run e3).1 (Quiet.refl _) (liftS_run e4).1
     obtain ⟨O7, J7, L7⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) (liftS_run e6).1 (liftS_run e7).1
-    have A : OSt goal s.g s8.g ∧ OJ goal s.g s8.g nA.th ∧ OLz goal s.g s8.g nA.laz ∧ s7.g.bo ≤ s8.g.bo := by
+    have A : OSt goal s.g s8.g softNil softNil ∧ OJ goal s.g s8.g nA.th ∧ OLz goal s.g s8.g nA.laz softNil ∧ s7.g.bo ≤ s8.g.bo := by
       split at e8
       · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e8)
         exact ⟨O7, J7, oLz_ofSure _, Nat.le_refl _⟩
@@ -1114,17 +1115,17 @@ theorem post_meanS {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {region : L
         obtain ⟨O8, F8, J8, a8, b8, L8⟩ := Ot.trip (π := fun s : GenSf Map => s.g)
           (hr_softBond (T := OT s.g goal) (A := GEnt goal) s.g.bo _ region)
           ⟨⟨(J7.fr Ft).1, (J7.fr Ft).2.2⟩, Ot.fr.bo⟩ e8
-        exact ⟨O8, ⟨J8, a8, Or.inr b8⟩, fun y hy => ⟨(L8 y hy).1, (L8 y hy).2.1, Or.inl (L8 y hy).2.2⟩,
+        exact ⟨O8, ⟨J8, a8, Or.inr b8⟩, fun y hy => ⟨(L8 y hy).1, (L8 y hy).2.1, Or.inl (L8 y hy).2.2, pl_empty y⟩,
           Nat.le_trans Ft.bo F8.bo⟩
     obtain ⟨O8, J8, L8, b8⟩ := A
-    obtain ⟨P9, F9⟩ := O8.sub h (fun R P => hp _ _ _ _ _ e9 R P) ⟨J8, L8⟩
+    obtain ⟨P9, F9, -⟩ := O8.sub h (fun R P => hp _ _ _ _ _ e9 R P) ⟨J8, L8⟩
     exact post_copyL P9.st P9.j P9.lz (L7.le (Nat.le_trans b8 F9.bo)) (liftS_run e).1
 
 /-! ## The run with soft calls meets its post -/
 
 /-- **`RunOK` of `runLCS2`**, by induction on the `Nomm`: every case meets `OPost`. -/
 theorem runOK_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
-    ∀ (nm : Nomm) (sup : Option Nomm), RunOK (fun s : GenSf Map => s.g) (runLCS2 (S := S) env snd sup nm) := by
+    ∀ (nm : Nomm) (sup : Option Nomm), RunOK (fun s : GenSf Map => s.g) (fun _ => softNil) (runLCS2 (S := S) env snd sup nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>

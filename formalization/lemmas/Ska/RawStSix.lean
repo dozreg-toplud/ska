@@ -53,14 +53,103 @@ def GTg (g : Comp.Gen Map) : CGoalL S → Nat → Prop
   | CGoalL.pick z o, t => t = z.there ∨ t = o.there
   | CGoalL.done, _ => False
 
-/-- **The pre of a run.** -/
-structure RunPre (goal : CGoalL S) (g : Comp.Gen Map) : Prop where
+/-! ## The soft clause (moved from `RawStSoftEmit.lean`; `PL`, `SoftI`: track O16) -/
+
+/-- The labels of a soft entry that `+soft-emit` may re-point: `head`, `last`, `plain`, the
+epilogue. -/
+def SoftLab (s : SoftCall) (x : Nat) : Prop :=
+  x = s.head ∨ x = s.last ∨ x = s.plain ∨ ∃ body, s.aux = some (x, body)
+
+/-- **What `+soft-emit` needs of an entry** at the state where it starts (O14 3 (b), S2 to S4): the
+call block `plain` (kin 0: no parameter, a hop to `out` passing nothing; kin 2: a hop to `out`), the
+block `last` a hop to `plain` (kin 0, 2), the epilogue (kin 2) an old label. -/
+structure SoftEnt (g : Comp.Gen Map) (s : SoftCall) : Prop where
+  plain0 : s.kin = 0 → ∃ b, HoonMap.get g.blocks s.plain = some b ∧ b.par = [] ∧ b.fin = Termin.hop (jmp0 s.out)
+  plain2 : s.kin = 2 → ∃ b t, HoonMap.get g.blocks s.plain = some b ∧ b.fin = Termin.hop t ∧ t.there = s.out
+  last : s.kin = 0 ∨ s.kin = 2 → ∃ b t, HoonMap.get g.blocks s.last = some b ∧ b.fin = Termin.hop t ∧
+    t.there = s.plain
+  epil : s.kin = 2 → ∀ a body, s.aux = some (a, body) → a < g.bo
+
+/-- **An entry's needs are kept** by a step that keeps its `plain` and `last` and does not lower
+`bo`. -/
+theorem SoftEnt.keep {g g' : Comp.Gen Map} {s : SoftCall} (E : SoftEnt g s) (h : RG g)
+    (hk : ∀ x, x < g.bo → (x = s.plain ∨ x = s.last) → SameAt x g.blocks g'.blocks) (hbo : g.bo ≤ g'.bo) :
+    SoftEnt g' s where
+  plain0 := fun k => by
+    obtain ⟨b, hb, p, f⟩ := E.plain0 k
+    obtain ⟨b', hb', p', f'⟩ := (hk _ (h.lab _ _ hb) (Or.inl rfl)).1 b hb
+    exact ⟨b', hb', p'.trans p, f'.trans f⟩
+  plain2 := fun k => by
+    obtain ⟨b, t, hb, f, ht⟩ := E.plain2 k
+    obtain ⟨b', hb', -, f'⟩ := (hk _ (h.lab _ _ hb) (Or.inl rfl)).1 b hb
+    exact ⟨b', t, hb', f'.trans f, ht⟩
+  last := fun k => by
+    obtain ⟨b, t, hb, f, ht⟩ := E.last k
+    obtain ⟨b', hb', -, f'⟩ := (hk _ (h.lab _ _ hb) (Or.inr rfl)).1 b hb
+    exact ⟨b', t, hb', f'.trans f, ht⟩
+  epil := fun k a body ha => Nat.lt_of_lt_of_le (E.epil k a body ha) hbo
+
+/-- No label `+soft-emit` re-points for `p` is the `plain` or `last` of `q` (S5 for one ordered pair). -/
+def SoftApart (p q : Nat × SoftCall) : Prop := ∀ x, SoftLab p.2 x → x ≠ q.2.plain ∧ x ≠ q.2.last
+
+
+/-- **The soft clause on a map** at `g`: every entry has its needs (`SoftEnt`), and entries at
+different keys are apart (S5). -/
+def SoftMapOK (g : Comp.Gen Map) (sm : Map SoftCall) : Prop :=
+  (∀ k e, HoonMap.get sm k = some e → SoftEnt g e) ∧
+    ∀ k e k' e', HoonMap.get sm k = some e → HoonMap.get sm k' = some e' → k ≠ k' → SoftApart (k, e) (k', e')
+
+/-- **The labels `plain` and `last` of the entries of a soft map**: no run re-points them before
+`+soft-done` (track O16). -/
+def PL (sm : Map SoftCall) (x : Nat) : Prop := ∃ k e, HoonMap.get sm k = some e ∧ (x = e.plain ∨ x = e.last)
+
+/-- **The soft clause at `g`** (track O16): `SoftMapOK`, every key and every label of an entry below
+`bo`. -/
+structure SoftI (g : Comp.Gen Map) (sm : Map SoftCall) : Prop where
+  ok : SoftMapOK g sm
+  lab : ∀ k e, HoonMap.get sm k = some e → k < g.bo ∧ ∀ x, SoftLab e x → x < g.bo
+
+theorem SoftI.pl {g : Comp.Gen Map} {sm : Map SoftCall} (H : SoftI g sm) {x : Nat} (hx : PL sm x) : x < g.bo := by
+  obtain ⟨k, e, he, rfl | rfl⟩ := hx
+  · exact (H.lab k e he).2 _ (Or.inr (Or.inr (Or.inl rfl)))
+  · exact (H.lab k e he).2 _ (Or.inr (Or.inl rfl))
+
+/-- **A step that keeps every block off `A`**, which no `plain` / `last` is, keeps the soft clause. -/
+theorem SoftI.keep {A : Nat → Prop} {g g' : Comp.Gen Map} {sm : Map SoftCall} (H : SoftI g sm) (h : RG g)
+    (K : Keep A g g') (hbo : g.bo ≤ g'.bo) (hA : ∀ x, PL sm x → ¬ A x) : SoftI g' sm :=
+  ⟨⟨fun k e he => (H.ok.1 k e he).keep h (fun x hx hpl => K x hx (hA x ⟨k, e, he, hpl⟩)) hbo, H.ok.2⟩,
+   fun k e he => ⟨Nat.lt_of_lt_of_le (H.lab k e he).1 hbo, fun x hx => Nat.lt_of_lt_of_le ((H.lab k e he).2 x hx) hbo⟩⟩
+
+/-- The soft clause reads only the blocks and `bo`. -/
+theorem SoftI.congr {g g' : Comp.Gen Map} {sm : Map SoftCall} (H : SoftI g sm) (hb : g'.blocks = g.blocks)
+    (hbo : g'.bo = g.bo) : SoftI g' sm :=
+  ⟨⟨fun k e he => have E := H.ok.1 k e he
+      ⟨by rw [hb]; exact E.plain0, by rw [hb]; exact E.plain2, by rw [hb]; exact E.last, by rw [hbo]; exact E.epil⟩,
+    H.ok.2⟩, by rw [hbo]; exact H.lab⟩
+
+/-- The soft map of a run with no soft calls (`CM`), and the one the `CMS` steps that change
+`soft.gen` are stated at until their soft lemmas exist. -/
+abbrev softNil : Map SoftCall := HoonMap.empty
+
+theorem pl_empty (x : Nat) : ¬ PL (HoonMap.empty : Map SoftCall) x := by
+  rintro ⟨k, e, he, -⟩; simp [HoonMap.get_empty] at he
+
+theorem softI_empty (g : Comp.Gen Map) : SoftI g (HoonMap.empty : Map SoftCall) :=
+  ⟨⟨fun k e he => by simp [HoonMap.get_empty] at he, fun k e _ _ he => by simp [HoonMap.get_empty] at he⟩,
+   fun k e he => by simp [HoonMap.get_empty] at he⟩
+
+/-- **The pre of a run** with the soft map `sm` (the soft clause, and no `plain` / `last` is an
+entry of the goal: track O16). -/
+structure RunPre (goal : CGoalL S) (g : Comp.Gen Map) (sm : Map SoftCall) : Prop where
   fit : GoalFit (GTg g goal) goal g
   args : ∀ laz th, goal = CGoalL.next laz th → th.args = []
   ent : ∀ x, GEnt goal x → 1 ≤ x ∧ x < g.bo
+  soft : SoftI g sm
+  sep : ∀ x, PL sm x → ¬ GEnt goal x
 
-/-- **The post of a run** from `g` to `g'` with the result `nex`. -/
-structure RunPost (goal : CGoalL S) (g g' : Comp.Gen Map) (nex : NextL S) : Prop where
+/-- **The post of a run** from `g` to `g'` with the result `nex`, the soft map from `sm` to `sm'`
+(the soft clause; the new `plain` / `last` are new labels and no entry of the result). -/
+structure RunPost (goal : CGoalL S) (g g' : Comp.Gen Map) (nex : NextL S) (sm sm' : Map SoftCall) : Prop where
   rg : RG g'
   fr : Fr (GTg g goal) g g'
   keep : Keep (GEnt goal) g g'
@@ -68,12 +157,16 @@ structure RunPost (goal : CGoalL S) (g g' : Comp.Gen Map) (nex : NextL S) : Prop
   args : nex.th.args = []
   th : nex.th.there < g.bo → GTg g goal nex.th.there
   ent : ∀ x ∈ Labs (entries nex.laz), 1 ≤ x ∧ x < g'.bo ∧ (g.bo ≤ x ∨ GEnt goal x)
+  soft : SoftI g' sm'
+  grow : ∀ x, PL sm' x → PL sm x ∨ g.bo ≤ x
+  sep : ∀ x ∈ Labs (entries nex.laz), ¬ PL sm' x
 
-/-- **A run function meets the post** from every state with `RG` and the pre. -/
-def RunOK {σ : Type} (π : σ → Comp.Gen Map) (r : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
-  ∀ goal region s nex s', r goal region s = some (nex, s') → RG (π s) → RunPre goal (π s) →
-    RunPost goal (π s) (π s') nex
-
+/-- **A run function meets the post** from every state with `RG` and the pre; `sf` is the soft map
+of the state (`(·.soft)` over `CMS`, the empty map over `CM`). -/
+def RunOK {σ : Type} (π : σ → Comp.Gen Map) (sf : σ → Map SoftCall)
+    (r : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
+  ∀ goal region s nex s', r goal region s = some (nex, s') → RG (π s) → RunPre goal (π s) (sf s) →
+    RunPost goal (π s) (π s') nex (sf s) (sf s')
 /-- The labels of entries as the pairs `copyLazyL_lab` speaks of. -/
 theorem labs_iff {es : List (Nat × Lazy S)} {Q : Nat → Prop} : (∀ y ∈ Labs es, Q y) ↔ ∀ e ∈ es, Q e.1 :=
   ⟨fun h e he => h e.1 (List.mem_map_of_mem he), fun h y hy => by
@@ -94,44 +187,60 @@ every new label. -/
 abbrev OT (g0 : Comp.Gen Map) (goal : CGoalL S) (t : Nat) : Prop := GTg g0 goal t ∨ g0.bo ≤ t
 
 /-- **The state of a composite run** from `g0` toward `goal`, at `g`. -/
-structure OSt (goal : CGoalL S) (g0 g : Comp.Gen Map) : Prop where
+structure OSt (goal : CGoalL S) (g0 g : Comp.Gen Map) (sm0 sm : Map SoftCall) : Prop where
   rg : RG g
   fr : Fr (OT g0 goal) g0 g
   keep : Keep (GEnt goal) g0 g
+  soft : SoftI g sm
+  sep : ∀ x, GEnt goal x → x < g0.bo ∧ ¬ PL sm x
+  grow : ∀ x, PL sm x → PL sm0 x ∨ g0.bo ≤ x
 
 /-- **A jump a composite may hand on**: `JFit`, passing nothing, into the goal's frame or new. -/
 def OJ (goal : CGoalL S) (g0 g : Comp.Gen Map) (th : Jmp) : Prop :=
   JFit g th ∧ th.args = [] ∧ OT g0 goal th.there
 
-/-- **A lazy a composite may hand on**: its entries' labels in `[1, bo)`, new or goal entries. -/
-def OLz (goal : CGoalL S) (g0 g : Comp.Gen Map) (laz : Lazy S) : Prop :=
-  ∀ y ∈ Labs (entries laz), 1 ≤ y ∧ y < g.bo ∧ (g0.bo ≤ y ∨ GEnt goal y)
+/-- **A lazy a composite may hand on**: its entries' labels in `[1, bo)`, new or goal entries, no
+`plain` / `last` of `sm`. -/
+def OLz (goal : CGoalL S) (g0 g : Comp.Gen Map) (laz : Lazy S) (sm : Map SoftCall) : Prop :=
+  ∀ y ∈ Labs (entries laz), 1 ≤ y ∧ y < g.bo ∧ (g0.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y
 
 /-- **The post of a composite** from `g0` at `g` with the result `nex`. -/
-structure OPost (goal : CGoalL S) (g0 g : Comp.Gen Map) (nex : NextL S) : Prop where
-  st : OSt goal g0 g
+structure OPost (goal : CGoalL S) (g0 g : Comp.Gen Map) (nex : NextL S) (sm0 sm : Map SoftCall) : Prop where
+  st : OSt goal g0 g sm0 sm
   j : OJ goal g0 g nex.th
-  lz : OLz goal g0 g nex.laz
+  lz : OLz goal g0 g nex.laz sm
 
-theorem OPost.post {goal : CGoalL S} {g0 g : Comp.Gen Map} {nex : NextL S} (P : OPost goal g0 g nex) :
-    RunPost goal g0 g nex :=
-  ⟨P.st.rg, P.st.fr.cut, P.st.keep, P.j.1, P.j.2.1, fun hl => P.j.2.2.resolve_right (Nat.not_le.mpr hl), P.lz⟩
+theorem OPost.post {goal : CGoalL S} {g0 g : Comp.Gen Map} {nex : NextL S} {sm0 sm : Map SoftCall}
+    (P : OPost goal g0 g nex sm0 sm) : RunPost goal g0 g nex sm0 sm :=
+  ⟨P.st.rg, P.st.fr.cut, P.st.keep, P.j.1, P.j.2.1, fun hl => P.j.2.2.resolve_right (Nat.not_le.mpr hl),
+    fun x hx => ⟨(P.lz x hx).1, (P.lz x hx).2.1, (P.lz x hx).2.2.1⟩, P.st.soft, P.st.grow, fun x hx => (P.lz x hx).2.2.2⟩
 
-theorem OSt.start {goal : CGoalL S} {g0 : Comp.Gen Map} (h : RG g0) : OSt goal g0 g0 :=
-  ⟨h, Fr.refl _ _, Keep.refl _ _⟩
+theorem OSt.start {goal : CGoalL S} {g0 : Comp.Gen Map} {sm0 : Map SoftCall} (h : RG g0) (pre : RunPre goal g0 sm0) :
+    OSt goal g0 g0 sm0 sm0 :=
+  ⟨h, Fr.refl _ _, Keep.refl _ _, pre.soft, fun x hx => ⟨(pre.ent x hx).2, fun hp => pre.sep x hp hx⟩, fun _ hx => Or.inl hx⟩
+
+/-- `OSt` at the soft map of the start: the soft clause of the start keeps the `plain` / `last` below `bo`. -/
+theorem OSt.plb {goal : CGoalL S} {g0 g : Comp.Gen Map} {sm0 sm : Map SoftCall} (O : OSt goal g0 g sm0 sm) {x : Nat}
+    (hx : PL sm x) : x < g.bo := O.soft.pl hx
 
 theorem OJ.fr {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {th : Jmp} {T : Nat → Prop} (J : OJ goal g0 g th)
     (F : Fr T g g') : OJ goal g0 g' th := ⟨J.1.fr F, J.2.1, J.2.2⟩
 
-theorem OLz.le {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {laz : Lazy S} (L : OLz goal g0 g laz)
-    (hb : g.bo ≤ g'.bo) : OLz goal g0 g' laz :=
+theorem OLz.le {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {laz : Lazy S} {sm : Map SoftCall} (L : OLz goal g0 g laz sm)
+    (hb : g.bo ≤ g'.bo) : OLz goal g0 g' laz sm :=
   fun y hy => ⟨(L y hy).1, Nat.lt_of_lt_of_le (L y hy).2.1 hb, (L y hy).2.2⟩
 
-/-- A lazy whose entries are among another's. -/
-theorem OLz.sub {goal : CGoalL S} {g0 g : Comp.Gen Map} {laz laz' : Lazy S} (L : OLz goal g0 g laz)
-    (h : ∀ y ∈ Labs (entries laz'), y ∈ Labs (entries laz)) : OLz goal g0 g laz' := fun y hy => L y (h y hy)
+/-- **`OLz` across a sub-run** whose new `plain` / `last` are new labels. -/
+theorem OLz.grow {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {laz : Lazy S} {sm sm' : Map SoftCall}
+    (L : OLz goal g0 g laz sm) (gr : ∀ x, PL sm' x → PL sm x ∨ g.bo ≤ x) (hb : g.bo ≤ g'.bo) : OLz goal g0 g' laz sm' :=
+  fun y hy => ⟨(L y hy).1, Nat.lt_of_lt_of_le (L y hy).2.1 hb, (L y hy).2.2.1, fun hp =>
+    (gr y hp).elim (L y hy).2.2.2 fun c => absurd (L y hy).2.1 (Nat.not_lt.mpr c)⟩
 
-theorem oLz_ofSure {goal : CGoalL S} {g0 g : Comp.Gen Map} (s : Sure S) : OLz goal g0 g (ofSure s) :=
+/-- A lazy whose entries are among another's. -/
+theorem OLz.sub {goal : CGoalL S} {g0 g : Comp.Gen Map} {laz laz' : Lazy S} {sm : Map SoftCall} (L : OLz goal g0 g laz sm)
+    (h : ∀ y ∈ Labs (entries laz'), y ∈ Labs (entries laz)) : OLz goal g0 g laz' sm := fun y hy => L y (h y hy)
+
+theorem oLz_ofSure {goal : CGoalL S} {g0 g : Comp.Gen Map} {sm : Map SoftCall} (s : Sure S) : OLz goal g0 g (ofSure s) sm :=
   fun y hy => by simp [ofSure, entries, bondEntries, forkEntries, Labs] at hy
 
 /-- A jump to a new label with no parameter. -/
@@ -141,16 +250,24 @@ theorem oJ_new {goal : CGoalL S} {g0 g : Comp.Gen Map} {o : Nat} (j : JFit g (jm
 /-- **A step inside a composite**: its triple at the outer frame moves `OSt`. -/
 theorem OSt.trip {σ α : Type} {π : σ → Comp.Gen Map} {goal : CGoalL S} {g0 : Comp.Gen Map} {P : σ → Prop}
     {Q : α → σ → Prop} {m : StateT σ Option α} {s s' : σ} {x : α}
-    (H : GTrip π (OT g0 goal) (GEnt goal) P m Q) (O : OSt goal g0 (π s)) (p : P s) (e : m s = some (x, s')) :
-    OSt goal g0 (π s') ∧ Fr (OT g0 goal) (π s) (π s') ∧ Q x s' := by
+    {sm0 sm : Map SoftCall} (H : GTrip π (OT g0 goal) (GEnt goal) P m Q) (O : OSt goal g0 (π s) sm0 sm) (p : P s)
+    (e : m s = some (x, s')) : OSt goal g0 (π s') sm0 sm ∧ Fr (OT g0 goal) (π s) (π s') ∧ Q x s' := by
   obtain ⟨R, ⟨F, K⟩, q⟩ := H.run s x s' O.rg p e
-  exact ⟨⟨R, O.fr.trans F, O.keep.trans K O.fr.bo⟩, F, q⟩
+  exact ⟨⟨R, O.fr.trans F, O.keep.trans K O.fr.bo, O.soft.keep O.rg K F.bo fun x hx hg => (O.sep x hg).2 hx,
+    O.sep, O.grow⟩, F, q⟩
+
+/-- **The soft map switched** for one with the same entries but their `req` (`+soft-ask`). -/
+theorem OSt.bare {goal : CGoalL S} {g0 g : Comp.Gen Map} {sm0 sm sm' : Map SoftCall} (O : OSt goal g0 g sm0 sm)
+    (S' : SoftI g sm') (hp : ∀ x, PL sm' x → PL sm x) : OSt goal g0 g sm0 sm' :=
+  ⟨O.rg, O.fr, O.keep, S', fun x hx => ⟨(O.sep x hx).1, fun c => (O.sep x hx).2 (hp x c)⟩, fun x hx => O.grow x (hp x hx)⟩
 
 /-- A quiet step keeps `OSt`. -/
-theorem OSt.quiet {goal : CGoalL S} {g0 g g' : Comp.Gen Map} (O : OSt goal g0 g) (q : Quiet g g') :
-    OSt goal g0 g' ∧ Fr (OT g0 goal) g g' := by
+theorem OSt.quiet {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {sm0 sm : Map SoftCall} (O : OSt goal g0 g sm0 sm)
+    (q : Quiet g g') : OSt goal g0 g' sm0 sm ∧ Fr (OT g0 goal) g g' := by
   obtain ⟨R, F⟩ := rg_quiet (T := OT g0 goal) O.rg q
-  exact ⟨⟨R, O.fr.trans F, O.keep.trans (Keep.ofSame fun y _ => quiet_sameAt O.rg q y) O.fr.bo⟩, F⟩
+  have K : Keep (GEnt goal) g g' := Keep.ofSame fun y _ => quiet_sameAt O.rg q y
+  exact ⟨⟨R, O.fr.trans F, O.keep.trans K O.fr.bo, O.soft.keep O.rg K F.bo fun x hx hg => (O.sep x hg).2 hx,
+    O.sep, O.grow⟩, F⟩
 
 /-- The entries of a goal (the lazy of a `%next` goal). -/
 def GLz : CGoalL S → List (Nat × Lazy S)
@@ -170,38 +287,43 @@ theorem gTg_iff (g : Comp.Gen Map) (goal : CGoalL S) (t : Nat) : GTg g goal t �
   cases goal <;> simp [GTg, GTo, GLz, TE, Labs]
 
 /-- **A sub-run's goal fits the outer frame**: its jumps are `OJ`, its lazy `OLz`. -/
-def OGoal (goal : CGoalL S) (g0 g : Comp.Gen Map) : CGoalL S → Prop
-  | CGoalL.next laz th => OJ goal g0 g th ∧ OLz goal g0 g laz
+def OGoal (goal : CGoalL S) (g0 g : Comp.Gen Map) (sm : Map SoftCall) : CGoalL S → Prop
+  | CGoalL.next laz th => OJ goal g0 g th ∧ OLz goal g0 g laz sm
   | CGoalL.pick z o => OJ goal g0 g z ∧ OJ goal g0 g o
   | CGoalL.done => True
 
 /-- The goal itself fits its own frame at any later state. -/
-theorem oGoal_self {goal : CGoalL S} {g0 g : Comp.Gen Map} (h0 : RG g0) (hp : RunPre goal g0) (F : Fr (OT g0 goal) g0 g) :
-    OGoal goal g0 g goal := by
+theorem oGoal_self {goal : CGoalL S} {g0 g : Comp.Gen Map} {sm0 sm : Map SoftCall} (h0 : RG g0) (hp : RunPre goal g0 sm0)
+    (O : OSt goal g0 g sm0 sm) : OGoal goal g0 g sm goal := by
+  have F := O.fr
   cases goal with
   | next laz th =>
     exact ⟨⟨hp.fit.1.fr F, hp.args laz th rfl, Or.inl (Or.inl rfl)⟩, fun y hy =>
-      ⟨(hp.ent y hy).1, Nat.lt_of_lt_of_le (hp.ent y hy).2 F.bo, Or.inr hy⟩⟩
+      ⟨(hp.ent y hy).1, Nat.lt_of_lt_of_le (hp.ent y hy).2 F.bo, Or.inr hy, (O.sep y hy).2⟩⟩
   | pick z o => exact ⟨⟨hp.fit.1.1.fr F, hp.fit.2.2.1, Or.inl (Or.inl rfl)⟩, ⟨hp.fit.2.1.1.fr F, hp.fit.2.2.2, Or.inl (Or.inr rfl)⟩⟩
   | done => trivial
 
 /-- **A sub-run inside a composite**: from `OSt` and a goal that fits the outer frame, the run's
 post (the hypothesis of the run induction) gives `OPost` in the outer frame. -/
-theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL S}
-    (h0 : RG g0) (O : OSt goal g0 gs) (H : RG gs → RunPre goal' gs → RunPost goal' gs gs' nex)
-    (G : OGoal goal g0 gs goal') : OPost goal g0 gs' nex ∧ Fr (OT g0 goal) gs gs' := by
+theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL S} {sm0 sm sm' : Map SoftCall}
+    (h0 : RG g0) (O : OSt goal g0 gs sm0 sm) (H : RG gs → RunPre goal' gs sm → RunPost goal' gs gs' nex sm sm')
+    (G : OGoal goal g0 gs sm goal') :
+    OPost goal g0 gs' nex sm0 sm' ∧ Fr (OT g0 goal) gs gs' ∧ (∀ x, PL sm' x → PL sm x ∨ gs.bo ≤ x) := by
   have hX : (∀ t, GTo goal' t → OT g0 goal t) ∧ (∀ x, GEnt goal' x → 1 ≤ x ∧ x < gs.bo ∧ (g0.bo ≤ x ∨ GEnt goal x)) ∧
-      RunPre goal' gs := by
+      RunPre goal' gs sm := by
     cases goal' with
     | next laz th =>
-      exact ⟨fun t e => by rw [show t = th.there from e]; exact G.1.2.2, fun x hx => G.2 x hx,
-        ⟨⟨G.1.1, Or.inl rfl⟩, fun _ _ e => by cases e; exact G.1.2.1, fun x hx => ⟨(G.2 x hx).1, (G.2 x hx).2.1⟩⟩⟩
+      exact ⟨fun t e => by rw [show t = th.there from e]; exact G.1.2.2,
+        fun x hx => ⟨(G.2 x hx).1, (G.2 x hx).2.1, (G.2 x hx).2.2.1⟩,
+        ⟨⟨G.1.1, Or.inl rfl⟩, fun _ _ e => by cases e; exact G.1.2.1, fun x hx => ⟨(G.2 x hx).1, (G.2 x hx).2.1⟩,
+          O.soft, fun x hp hx => (G.2 x hx).2.2.2 hp⟩⟩
     | pick z o =>
       exact ⟨fun t e => Or.elim e (fun e => by rw [e]; exact G.1.2.2) (fun e => by rw [e]; exact G.2.2.2),
         fun x hx => False.elim hx,
-        ⟨⟨⟨G.1.1, Or.inl rfl⟩, ⟨G.2.1, Or.inr rfl⟩, G.1.2.1, G.2.2.1⟩, (fun _ _ e => by cases e), fun x hx => False.elim hx⟩⟩
+        ⟨⟨⟨G.1.1, Or.inl rfl⟩, ⟨G.2.1, Or.inr rfl⟩, G.1.2.1, G.2.2.1⟩, (fun _ _ e => by cases e), fun x hx => False.elim hx,
+          O.soft, fun _ _ hx => hx⟩⟩
     | done => exact ⟨fun t e => False.elim e, fun x hx => False.elim hx,
-        ⟨trivial, (fun _ _ e => by cases e), fun x hx => False.elim hx⟩⟩
+        ⟨trivial, (fun _ _ e => by cases e), fun x hx => False.elim hx, O.soft, fun _ _ hx => hx⟩⟩
   obtain ⟨hT, hE, pre⟩ := hX
   have P := H O.rg pre
   have te : ∀ t, TE gs (GLz goal') t → OT g0 goal t := fun t ht => by
@@ -215,7 +337,10 @@ theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL 
     · exact Or.inr (Nat.not_lt.mp hl)
   have hZ : ∀ t, GTg gs goal' t → OT g0 goal t := fun t ht => ((gTg_iff _ _ _).mp ht).elim (hT t) (te t)
   refine ⟨⟨⟨P.rg, O.fr.trans (P.fr.mono hZ), fun x hx hA => (O.keep x hx hA).trans
-    (P.keep x (Nat.lt_of_lt_of_le hx O.fr.bo) fun h' => ?_)⟩, ⟨P.jf, P.args, ?_⟩, fun y hy => ?_⟩, P.fr.mono hZ⟩
+    (P.keep x (Nat.lt_of_lt_of_le hx O.fr.bo) fun h' => ?_), P.soft, fun x hx => ⟨(O.sep x hx).1, fun hp =>
+      (P.grow x hp).elim (O.sep x hx).2 fun c => absurd (Nat.lt_of_lt_of_le (O.sep x hx).1 O.fr.bo) (Nat.not_lt.mpr c)⟩,
+    fun x hp => (P.grow x hp).elim (O.grow x) fun c => Or.inr (Nat.le_trans O.fr.bo c)⟩,
+    ⟨P.jf, P.args, ?_⟩, fun y hy => ?_⟩, P.fr.mono hZ, P.grow⟩
   · rcases (hE x h').2.2 with c | c
     · exact absurd hx (Nat.not_lt.mpr c)
     · exact hA c
@@ -223,14 +348,15 @@ theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL 
     · exact hZ _ (P.th hl)
     · exact Or.inr (Nat.le_trans O.fr.bo (Nat.not_lt.mp hl))
   · obtain ⟨y1, y2, y3⟩ := P.ent y hy
-    exact ⟨y1, y2, y3.elim (fun c => Or.inl (Nat.le_trans O.fr.bo c)) fun c => (hE y c).2.2⟩
+    exact ⟨y1, y2, y3.elim (fun c => Or.inl (Nat.le_trans O.fr.bo c)) fun c => (hE y c).2.2, P.sep y hy⟩
 
 /-- **A `+copy` ends a composite** (`%cons`, `%5`, `%6`, `%10`, `%2`, `%12`, ...): from `OSt`, a
 first result whose jump is `OJ` and two lazies with `OLz`, the `+copy` meets `OPost` (its jump is a
 new hop). -/
 theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} {second : Lazy S} {nex : NextL S}
-    (O : OSt goal g gm) (J : OJ goal g gm first.th) (L1 : OLz goal g gm first.laz) (L2 : OLz goal g gm second)
-    (e : (copyL first second : CM Map (NextL S)) gm = some (nex, g')) : OPost goal g g' nex := by
+    {sm0 sm : Map SoftCall} (O : OSt goal g gm sm0 sm) (J : OJ goal g gm first.th) (L1 : OLz goal g gm first.laz sm)
+    (L2 : OLz goal g gm second sm)
+    (e : (copyL first second : CM Map (NextL S)) gm = some (nex, g')) : OPost goal g g' nex sm0 sm := by
   obtain ⟨O', F', J'⟩ := O.trip (π := id) (hr_copyL (T := OT g goal) (A := GEnt goal) first second) ⟨J.1, J.2.2⟩ e
   have fbo := O.fr.bo
   have fbo' : gm.bo ≤ g'.bo := F'.bo
@@ -242,10 +368,11 @@ theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} 
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
   have bo1 : (gm.emitted ⟨[], [], Termin.hop first.th⟩).bo = gm.bo + 1 := rfl
-  have Q := copyLazyL_lab (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y)) _ first.laz second _ _ l e2
-    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y))).mp fun y hy => by
+  have Q := copyLazyL_lab (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y) _ first.laz second
+    _ _ l e2
+    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y)).mp fun y hy => by
       have := L1 y hy; exact ⟨this.1, by omega, this.2.2⟩)
-    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y))).mp fun y hy => by
+    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y)).mp fun y hy => by
       have := L2 y hy; exact ⟨this.1, by omega, this.2.2⟩)
   exact ⟨O', ⟨J', rfl, Or.inr fbo⟩, labs_iff.mpr Q⟩
 
@@ -254,7 +381,7 @@ theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} 
 /-- **What the fork step, the branch runs and `+sect` leave**, from the arm's start `g`: `RG`, the
 frame of the goal, `Keep` off the goal's entries, the yes and no blocks new (from `g.bo` on) with
 `JFit` jumps, the entries of the joined lazy new. -/
-structure SixPost (goal : CGoalL S) (g g' : Comp.Gen Map) (x : Lazy S × Nat × Nat) : Prop where
+structure SixPost (goal : CGoalL S) (g g' : Comp.Gen Map) (x : Lazy S × Nat × Nat) (sm sm' : Map SoftCall) : Prop where
   rg : RG g'
   fr : Fr (GTg g goal) g g'
   keep : Keep (GEnt goal) g g'
@@ -263,6 +390,9 @@ structure SixPost (goal : CGoalL S) (g g' : Comp.Gen Map) (x : Lazy S × Nat × 
   yl : g.bo ≤ x.2.1
   nl : g.bo ≤ x.2.2
   ent : ∀ y ∈ Labs (entries x.1), 1 ≤ y ∧ y < g'.bo ∧ g.bo ≤ y
+  soft : SoftI g' sm'
+  grow : ∀ y, PL sm' y → PL sm y ∨ g.bo ≤ y
+  sep : ∀ y ∈ Labs (entries x.1), ¬ PL sm' y
 
 theorem jfit_endAt {g : Comp.Gen Map} (h : RG g) {x : Nat} {f : Termin} (e : EndAt g.blocks x [] f) :
     JFit g (jmp0 x) := by
@@ -291,24 +421,29 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
     (E0 : ∀ y ∈ Labs (entries l0), 1 ≤ y ∧ y < g3.bo ∧ g.bo + 2 ≤ y)
     (E1 : ∀ y ∈ Labs (entries l1), 1 ≤ y ∧ y < g3.bo ∧ g.bo + 2 ≤ y)
     (e4 : (idM : CM Map Nat) g3 = some (rid, g4))
-    (H1 : RG g4 → RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 →
-      RunPost (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 g5 nex1)
-    (H0 : RG g5 → RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 → RunPost (CGoalL.next l0 (jmp0 g.bo)) g5 g6 nex0)
+    {sm sm1 sm2 : Map SoftCall} (So : SoftI g sm) (Sep : ∀ y, PL sm y → ¬ GEnt goal y)
+    (H1 : RG g4 → RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 sm →
+      RunPost (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 g5 nex1 sm sm1)
+    (H0 : RG g5 → RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 sm1 → RunPost (CGoalL.next l0 (jmp0 g.bo)) g5 g6 nex0 sm1 sm2)
     (e7 : (sect nex0 nex1 g.bo (g.bo + 1) rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
-    SixPost goal g g7 x := by
+    SixPost goal g g7 x sm sm2 := by
   have hl3 : barg < g3.bo := J3.hi
   have b1 := h.rk.1
   -- `+id`
   obtain ⟨R4, F4, bo4, S4⟩ := rg_qm (T := fun t => GTg g goal t ∨ g.bo ≤ t) QM.idM' R3 e4
   have F04 := F3.trans F4
+  have So4 : SoftI g4 sm := (So.keep h K3 F3.bo Sep).keep R3 (Keep.ofSame (A := fun _ => False) fun y _ => S4 y) F4.bo
+    fun _ _ c => c
+  have b34 := F4.bo
   obtain ⟨a0, B0⟩ := J3.b0
   obtain ⟨a1, B1⟩ := J3.b1
   have B0₄ := B0.same (S4 _)
   have B1₄ := B1.same (S4 _)
   have PJ4 := J3.pj.same S4
   -- the run of the no branch
-  have pre1 : RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 :=
-    ⟨show JFit g4 _ ∧ _ from ⟨jfit_endAt R4 B1₄, Or.inl rfl⟩, fun _ _ e => by cases e; rfl, fun y hy => ⟨(E1 y hy).1, by have := (E1 y hy).2.1; omega⟩⟩
+  have pre1 : RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 sm :=
+    ⟨show JFit g4 _ ∧ _ from ⟨jfit_endAt R4 B1₄, Or.inl rfl⟩, fun _ _ e => by cases e; rfl, fun y hy => ⟨(E1 y hy).1, by have := (E1 y hy).2.1; omega⟩,
+      So4, fun y hp hy => by have := So.pl hp; have := (E1 y hy).2.2; omega⟩
   have P1 := H1 R4 pre1
   have bo5 := P1.fr.bo
   have S45 : ∀ y, y < g.bo + 2 → SameAt y g4.blocks g5.blocks := fun y hy =>
@@ -322,8 +457,10 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
     (fun t ⟨e, he, _⟩ => by simp at he) (fun e he => Or.inr (h.none (by have := (E1 e he).2.2; omega)))
     (fun t ht => Or.inr ht) P1.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by rw [e]; show g.bo ≤ g.bo + 1; omega))) Or.inr))
   -- the run of the yes branch
-  have pre0 : RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 :=
-    ⟨show JFit g5 _ ∧ _ from ⟨jfit_endAt P1.rg B0₅, Or.inl rfl⟩, fun _ _ e => by cases e; rfl, fun y hy => ⟨(E0 y hy).1, by have := (E0 y hy).2.1; omega⟩⟩
+  have pre0 : RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 sm1 :=
+    ⟨show JFit g5 _ ∧ _ from ⟨jfit_endAt P1.rg B0₅, Or.inl rfl⟩, fun _ _ e => by cases e; rfl, fun y hy => ⟨(E0 y hy).1, by have := (E0 y hy).2.1; omega⟩,
+      P1.soft, fun y hp hy => (P1.grow y hp).elim (fun c => by have := So.pl c; have := (E0 y hy).2.2; omega)
+        fun c => by have := (E0 y hy).2.1; omega⟩
   have P0 := H0 P1.rg pre0
   have bo6 := P0.fr.bo
   have S56 : ∀ y, y < g.bo + 2 → SameAt y g5.blocks g6.blocks := fun y hy =>
@@ -336,11 +473,12 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
     (fun t ⟨e, he, _⟩ => by simp at he) (fun e he => Or.inr (h.none (by have := (E0 e he).2.2; omega)))
     (fun t ht => Or.inr ht) P0.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by rw [e]; exact Nat.le_refl _))) Or.inr))
   -- the branch results: in the frame, not the join
-  have nx : ∀ (gs gt : Comp.Gen Map) (l : Lazy S) (o' : Nat) (nex : NextL S), Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g gs →
-      RunPost (CGoalL.next l (jmp0 o')) gs gt nex → g.bo ≤ o' → o' < g.bo + 2 → barg < gs.bo →
+  have nx : ∀ (gs gt : Comp.Gen Map) (l : Lazy S) (o' : Nat) (nex : NextL S) (ma mb : Map SoftCall),
+      Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g gs →
+      RunPost (CGoalL.next l (jmp0 o')) gs gt nex ma mb → g.bo ≤ o' → o' < g.bo + 2 → barg < gs.bo →
       (∀ y ∈ Labs (entries l), g.bo + 2 ≤ y) → JIn barg (fun k _ => k = g.bo ∨ k = g.bo + 1) gs.blocks →
       (GTg g goal nex.th.there ∨ g.bo ≤ nex.th.there) ∧ nex.th.there ≠ barg := by
-    intro gs gt l o' nex Fs P ho1 ho2 hbs hE PJ
+    intro gs gt l o' nex ma mb Fs P ho1 ho2 hbs hE PJ
     by_cases hl : nex.th.there < gs.bo
     · rcases P.th hl with e | ⟨e, he, c, hc, j, hj, ex⟩
       · rw [e]; exact ⟨Or.inr ho1, by show o' ≠ barg; omega⟩
@@ -354,8 +492,8 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
           have := hE e he
           omega
     · exact ⟨Or.inr (by omega), by omega⟩
-  obtain ⟨x0, n0⟩ := nx g5 g6 l0 g.bo nex0 F05 P0 (Nat.le_refl _) (by omega) (by omega) (fun y hy => (E0 y hy).2.2) PJ5
-  obtain ⟨x1, n1⟩ := nx g4 g5 l1 (g.bo + 1) nex1 F04 P1 (by omega) (by omega) (by omega) (fun y hy => (E1 y hy).2.2) PJ4
+  obtain ⟨x0, n0⟩ := nx g5 g6 l0 g.bo nex0 _ _ F05 P0 (Nat.le_refl _) (by omega) (by omega) (fun y hy => (E0 y hy).2.2) PJ5
+  obtain ⟨x1, n1⟩ := nx g4 g5 l1 (g.bo + 1) nex1 _ _ F04 P1 (by omega) (by omega) (by omega) (fun y hy => (E1 y hy).2.2) PJ4
   -- `+sect`
   have hJ : ∀ b0 t0, HoonMap.get g6.blocks g.bo = some b0 → b0.fin = Termin.hop t0 →
       g.bo ≤ t0.there ∧ t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
@@ -365,11 +503,22 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
     rw [hb0] at hc; cases hc
     rw [hfc] at hf0; cases hf0
     exact ⟨by show g.bo ≤ barg; omega, fun e => n0 e.symm, fun e => n1 e.symm, PJ6⟩
-  obtain ⟨R7, F7, bo7, hx, -, -, E0₇, E1₇, S7⟩ := rg_sect (gs := g) P0.rg F06 (by omega) P0.jf (P1.jf.fr P0.fr)
+  obtain ⟨R7, F7, bo7, hx, -, -, E0₇, E1₇, S7, S7'⟩ := rg_sect (gs := g) P0.rg F06 (by omega) P0.jf (P1.jf.fr P0.fr)
     x0 x1 (Nat.le_refl _) (by omega) (by omega) (by omega) h.lab hJ e7
   subst hx
+  -- the soft clause: the branches' runs, then `+sect` (it changes the two ends and the join only)
+  have gr2 : ∀ y, PL sm2 y → PL sm y ∨ g4.bo ≤ y := fun y hp =>
+    (P0.grow y hp).elim (fun c => (P1.grow y c).elim Or.inl fun c => Or.inr c) fun c => Or.inr (by omega)
+  have So7 : SoftI g7 sm2 := P0.soft.keep (A := fun y => y = g.bo ∨ y = g.bo + 1 ∨ y = barg) P0.rg
+    (fun y hy hA => S7' y hy (fun e => hA (Or.inl e)) (fun e => hA (Or.inr (Or.inl e))) fun b0 t0 hb0 hf0 => by
+      obtain ⟨c, hc, -, hfc⟩ := B0₆
+      rw [hb0] at hc; cases hc
+      rw [hfc] at hf0; cases hf0
+      exact fun e => hA (Or.inr (Or.inr e))) (by omega)
+    fun y hp hA => (gr2 y hp).elim (fun c => by have := So.pl c; omega) fun c => by omega
   refine ⟨R7, F7.cut, fun y hy hA => ?_, jfit_endAt R7 E0₇, jfit_endAt R7 E1₇, by show g.bo ≤ g6.bo; omega,
-    by show g.bo ≤ g6.bo + 1; omega, fun y hy => ?_⟩
+    by show g.bo ≤ g6.bo + 1; omega, fun y hy => ?_, So7,
+    fun y hp => (gr2 y hp).elim Or.inl fun c => Or.inr (by omega), fun y hy => ?_⟩
   · exact (K3 y hy hA).trans ((S4 y).trans ((S45 y (by omega)).trans ((S56 y (by omega)).trans (S7 y hy))))
   · rw [labs_entries, labs_forkCons] at hy
     simp only [Labs, bondEntries, forkEntries, List.map_nil, List.not_mem_nil, false_or, or_false] at hy
@@ -380,6 +529,14 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
     · exact ⟨by omega, by omega, by omega⟩
     · obtain ⟨y1, y2, y3⟩ := P1.ent y hy
       exact ⟨y1, by omega, y3.elim (fun e => by omega) fun e => by have := (E1 y e).2.2; omega⟩
+  · rw [labs_entries, labs_forkCons] at hy
+    simp only [Labs, bondEntries, forkEntries, List.map_nil, List.not_mem_nil, false_or, or_false] at hy
+    have pl6 : ∀ y, PL sm2 y → y < g6.bo := fun y hp => P0.soft.pl hp
+    rcases hy with rfl | hy | rfl | hy
+    · exact fun hp => by have := pl6 _ hp; omega
+    · exact P0.sep y hy
+    · exact fun hp => by have := pl6 _ hp; omega
+    · exact fun hp => (P0.grow y hp).elim (P1.sep y hy) fun c => by have := (P1.ent y hy).2.1; omega
 
 #check @rg_sixBranches
 
@@ -391,16 +548,16 @@ theorem labs_ofSure (s : Sure S) (y : Nat) : y ∉ Labs (entries (ofSure s)) := 
 theorem rg_sixSimple {laz : Lazy S} {th : Jmp} {rid : Nat} {rb : List Nat} {cB cW : Map (Nat × List Nat)}
     {g g1 g2 g3 g4 g5 g6 g7 : Comp.Gen Map} {o0 o1 : Nat} {s01 : Sure S × Sure S} {nex0 nex1 : NextL S}
     {x : Lazy S × Nat × Nat}
-    (h : RG g) (hp : RunPre (CGoalL.next laz th) g)
+    {sm sm1 sm2 : Map SoftCall} (h : RG g) (hp : RunPre (CGoalL.next laz th) g sm)
     (e1 : (oo : CM Map Nat) g = some (o0, g1)) (e2 : (oo : CM Map Nat) g1 = some (o1, g2))
     (e3 : (forkSure laz.sure th.there o0 o1 : CM Map (Sure S × Sure S)) g2 = some (s01, g3))
     (e4 : (idM : CM Map Nat) g3 = some (rid, g4))
-    (H1 : RG g4 → RunPre (CGoalL.next (ofSure s01.2) (jmp0 o1)) g4 →
-      RunPost (CGoalL.next (ofSure s01.2) (jmp0 o1)) g4 g5 nex1)
-    (H0 : RG g5 → RunPre (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 →
-      RunPost (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 g6 nex0)
+    (H1 : RG g4 → RunPre (CGoalL.next (ofSure s01.2) (jmp0 o1)) g4 sm →
+      RunPost (CGoalL.next (ofSure s01.2) (jmp0 o1)) g4 g5 nex1 sm sm1)
+    (H0 : RG g5 → RunPre (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 sm1 →
+      RunPost (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 g6 nex0 sm1 sm2)
     (e7 : (sect nex0 nex1 o0 o1 rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
-    SixPost (CGoalL.next laz th) g g7 x := by
+    SixPost (CGoalL.next laz th) g g7 x sm sm2 := by
   obtain ⟨R1, F1, rfl, bo1, bl1, d1⟩ := rg_oo (T := fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) h e1
   obtain ⟨R2, F2, rfl, bo2, bl2, d2⟩ := rg_oo (T := fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) R1 e2
   rw [bo1] at e3 H1 e7
@@ -424,21 +581,23 @@ theorem rg_sixSimple {laz : Lazy S} {th : Jmp} {rid : Nat} {rb : List Nat} {cB c
   have K3 : Keep (GEnt (CGoalL.next laz th)) g g3 := fun y hy _ =>
     SameAt.of_eq (by rw [eq3 y (by omega) (by omega) (by omega), bl2, bl1])
   exact rg_sixBranches h R3 F03 K3 J3 (by omega) (fun y hy => absurd hy (labs_ofSure _ y))
-    (fun y hy => absurd hy (labs_ofSure _ y)) e4 H1 H0 e7
+    (fun y hy => absurd hy (labs_ofSure _ y)) e4 hp.soft hp.sep H1 H0 e7
 
 /-- **`%6`, the forking branch, up to `+sect`** (`sixNextFork`, `sixNextForkC`, `sixNextForkCS`):
 `+re`, `+fork`, `+id`, the no and yes runs, `+sect`. -/
 theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB cW : Map (Nat × List Nat)}
     {g ga g3 g4 g5 g6 g7 : Comp.Gen Map} {p : NextL S × NextL S} {nex0 nex1 : NextL S}
     {x : Lazy S × Nat × Nat}
-    (h : RG g) (hp : RunPre (CGoalL.next laz th) g)
+    {sm sm1 sm2 : Map SoftCall} (h : RG g) (hp : RunPre (CGoalL.next laz th) g sm)
     (e0 : (re : CM Map Nat) g = some (rc, ga))
     (e1 : (forkL ⟨laz, th⟩ rc : CM Map (NextL S × NextL S)) ga = some (p, g3))
     (e4 : (idM : CM Map Nat) g3 = some (rid, g4))
-    (H1 : RG g4 → RunPre (CGoalL.next p.2.laz p.2.th) g4 → RunPost (CGoalL.next p.2.laz p.2.th) g4 g5 nex1)
-    (H0 : RG g5 → RunPre (CGoalL.next p.1.laz p.1.th) g5 → RunPost (CGoalL.next p.1.laz p.1.th) g5 g6 nex0)
+    (H1 : RG g4 → RunPre (CGoalL.next p.2.laz p.2.th) g4 sm →
+      RunPost (CGoalL.next p.2.laz p.2.th) g4 g5 nex1 sm sm1)
+    (H0 : RG g5 → RunPre (CGoalL.next p.1.laz p.1.th) g5 sm1 →
+      RunPost (CGoalL.next p.1.laz p.1.th) g5 g6 nex0 sm1 sm2)
     (e7 : (sect nex0 nex1 p.1.th.there p.2.th.there rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
-    SixPost (CGoalL.next laz th) g g7 x := by
+    SixPost (CGoalL.next laz th) g g7 x sm sm2 := by
   simp only [re, Option.some.injEq, Prod.mk.injEq] at e0
   obtain ⟨-, rfl⟩ := e0
   have h' : RG { g with re := g.re + 1 } := ⟨h.drop, h.rk, h.lab, h.ar, h.two⟩
@@ -450,8 +609,9 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
   have hb : g.bo + 2 ≤ barg := by have := J.lo; rw [gmbo] at this; exact this
   have P := rg_sixBranches (goal := CGoalL.next laz th) (g := { g with re := g.re + 1 }) h' R3 (F3.mono fun t ht => Or.inl ht) K J hb
     (fun y hy => by have := ent y (Or.inl hy); exact ⟨by omega, this.2, this.1⟩)
-    (fun y hy => by have := ent y (Or.inr hy); exact ⟨by omega, this.2, this.1⟩) e4 H1 H0 e7
-  exact ⟨P.rg, ⟨P.fr.bo, P.fr.drop, P.fr.par, P.fr.put, P.fr.pred⟩, P.keep, P.yes, P.nuh, P.yl, P.nl, P.ent⟩
+    (fun y hy => by have := ent y (Or.inr hy); exact ⟨by omega, this.2, this.1⟩) e4 (hp.soft.congr rfl rfl) hp.sep H1 H0 e7
+  exact ⟨P.rg, ⟨P.fr.bo, P.fr.drop, P.fr.par, P.fr.put, P.fr.pred⟩, P.keep, P.yes, P.nuh, P.yl, P.nl, P.ent,
+    P.soft, P.grow, P.sep⟩
 
 #check @rg_sixSimple
 #check @rg_sixFork

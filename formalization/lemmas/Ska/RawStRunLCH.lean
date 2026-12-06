@@ -25,7 +25,7 @@ namespace Raw
 
 open Nock Opt Comp Lazy
 
-variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S] {sm0 sm : Map SoftCall}
 
 /-- **`+collapse-lazy-atom` over `CM`**: the block it answers is the goal's target or new. -/
 theorem hr_collapseLazyAtomL {A T : Nat → Prop} (B : Nat) (nex : NextL S) :
@@ -51,7 +51,7 @@ theorem hr_collapseLazyAtomL {A T : Nat → Prop} (B : Nat) (nex : NextL S) :
     GTrip.pure' fun g h r' o' e => by cases e; exact h
 
 theorem colOK_M : ColOK id (collapseLazyAtomL (Map := Map) (S := S)) := by
-  intro goal g0 nx s s' a O J e
+  intro goal g0 sm0 sm nx s s' a O J e
   obtain ⟨O', F, Q⟩ := O.trip (π := id) (hr_collapseLazyAtomL (T := OT g0 goal) (A := GEnt goal) g0.bo nx)
     ⟨J.1, O.fr.bo⟩ e
   refine ⟨O', F, fun r o ha => ?_⟩
@@ -63,9 +63,9 @@ theorem colOK_M : ColOK id (collapseLazyAtomL (Map := Map) (S := S)) := by
 
 /-- **`+mono-try-call`'s loop**: the block it returns is its input `o` or new. -/
 theorem o_monoTryLoop {goal : CGoalL S} {g0 : Comp.Gen Map} (fail : Nat) :
-    ∀ (ned : Need) (r o : Nat) {g g' : Comp.Gen Map} {x : Nat}, OSt goal g0 g → OJ goal g0 g (jmp0 o) →
+    ∀ (ned : Need) (r o : Nat) {g g' : Comp.Gen Map} {x : Nat}, OSt goal g0 g sm0 sm → OJ goal g0 g (jmp0 o) →
       OJ goal g0 g (jmp0 fail) → (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g') →
-      OSt goal g0 g' ∧ Fr (OT g0 goal) g g' ∧ OJ goal g0 g' (jmp0 x) := by
+      OSt goal g0 g' sm0 sm ∧ Fr (OT g0 goal) g g' ∧ OJ goal g0 g' (jmp0 x) := by
   intro ned
   induction ned with
   | none =>
@@ -117,9 +117,9 @@ theorem o_monoTryLoop {goal : CGoalL S} {g0 : Comp.Gen Map} (fail : Nat) :
 
 /-- **The call blocks with `mono` `&`**: the block returned is new. -/
 theorem o_monoBlocks {goal : CGoalL S} {g g1 g2 : Comp.Gen Map} {b : Bell} {key : Option Noun} {subNed : Need}
-    {x : Nat × Nat} (h : RG g) (pre : RunPre goal g) (O : OSt goal g g1)
+    {x : Nat × Nat} (h : RG g) (pre : RunPre goal g sm0) (O : OSt goal g g1 sm0 sm)
     (e : (monoBlocks b key subNed goal : CM Map (Nat × Nat)) g1 = some (x, g2)) :
-    OSt goal g g2 ∧ OJ goal g g2 (jmp0 x.2) := by
+    OSt goal g g2 sm0 sm ∧ OJ goal g g2 (jmp0 x.2) := by
   unfold monoBlocks at e
   split at e
   · obtain ⟨sp, t1, f1, e⟩ := bind_some e
@@ -144,7 +144,7 @@ theorem o_monoBlocks {goal : CGoalL S} {g g1 g2 : Comp.Gen Map} {b : Bell} {key 
     obtain ⟨o, t10, f10, e⟩ := bind_some e
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
     obtain ⟨O1, F1, J1, -⟩ := o_simpleNextL h pre O f1
-    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ O1 J1 f2
+    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ _ _ O1 J1 f2
     obtain ⟨O3, F3⟩ := O2.quiet (QM.re'.q _ _ _ f3)
     obtain ⟨O4, F4⟩ := O3.quiet (QM.re'.q _ _ _ f4)
     have Jout := (J2.fr F3).fr F4
@@ -168,39 +168,40 @@ theorem o_monoBlocks {goal : CGoalL S} {g g1 g2 : Comp.Gen Map} {b : Bell} {key 
 /-- **The formula's run (or `pure` when `+safe-fol-fol`), `+past`, the subject's run, `+copy`**
 over `CM` (the direct call's tail and the dropped call). -/
 theorem o_folTail {goal : CGoalL S} {cod : Bell → Option Bool} {p q : Nomm} {region : List Nat}
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunOK id rp) (hq : RunOK id rq)
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq)
     {g g1 g2 g3 g4 g' : Comp.Gen Map} {th : Jmp} {L : Lazy S} {nF nF' nS nex : NextL S}
-    (h : RG g) (O : OSt goal g g1) (J : OJ goal g g1 th) (Lz : OLz goal g g1 L)
+    (h : RG g) (O : OSt goal g g1 softNil softNil) (J : OJ goal g g1 th) (Lz : OLz goal g g1 L softNil)
     (eF : (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, th⟩
       else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S)) g1 = some (nF, g2))
     (e3 : (pastL cod nF p region : CM Map (NextL S)) g2 = some (nF', g3))
     (e4 : rp (CGoalL.next L nF'.th) region g3 = some (nS, g4))
-    (e : (copyL nS nF'.laz : CM Map (NextL S)) g4 = some (nex, g')) : OPost goal g g' nex := by
+    (e : (copyL nS nF'.laz : CM Map (NextL S)) g4 = some (nex, g')) : OPost goal g g' nex softNil softNil := by
   refine o_twoRunCopy (g1 := g1) (g2 := g2) h O J (oLz_ofSure Sure.bunt) Lz ?_ e3 (fun R P => hp _ _ _ _ _ e4 R P) e
   split at eF
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj eF); exact Or.inl ⟨rfl, rfl⟩
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj eF); exact Or.inl ⟨rfl, rfl, rfl⟩
   · exact Or.inr fun R P => hq _ _ _ _ _ eF R P
 
 /-- **A dropped pure call** (`callL`, `callDM`): the goal's jump handed to the formula. -/
 theorem post_dropCall {cod : Bell → Option Bool} {p q : Nomm} {region : List Nat}
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunOK id rp) (hq : RunOK id rq) {laz : Lazy S} {th : Jmp}
-    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre (CGoalL.next laz th) g)
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq) {laz : Lazy S} {th : Jmp}
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre (CGoalL.next laz th) g softNil)
     (e : (do
       let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
         else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
       let nexFol ← pastL cod nexFol p region
       let nexSub ← rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
-      copyL nexSub nexFol.laz : CM Map (NextL S)) g = some (nex, g')) : OPost (CGoalL.next laz th) g g' nex := by
+      copyL nexSub nexFol.laz : CM Map (NextL S)) g = some (nex, g')) :
+    OPost (CGoalL.next laz th) g g' nex softNil softNil := by
   obtain ⟨nF, g1, e1, e⟩ := bind_some e
   obtain ⟨nF', g2, e2, e⟩ := bind_some e
   obtain ⟨nS, g3, e3, e⟩ := bind_some e
-  exact o_folTail hp hq h (OSt.start h) (oJ_goal pre) (oLz_ofSure _) e1 e2 e3 e
+  exact o_folTail hp hq h (OSt.start h pre) (oJ_goal pre) (oLz_ofSure _) e1 e2 e3 e
 
 theorem post_callPathL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {bNed : NeedOrd} {goal : CGoalL S} {region : List Nat} (hp : RunOK id rp) (hq : RunOK id rq)
-    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : callPathL env rp rq p q b key bNed goal region g = some (nex, g')) : OPost goal g g' nex := by
-  have O0 : OSt goal g g := OSt.start h
+    {key : Option Noun} {bNed : NeedOrd} {goal : CGoalL S} {region : List Nat} (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq)
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g softNil)
+    (e : callPathL env rp rq p q b key bNed goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
+  have O0 : OSt goal g g softNil softNil := OSt.start h pre
   unfold callPathL at e
   obtain ⟨subNed, g1, e1, e⟩ := bind_some e
   obtain ⟨cb, g2, e2, e⟩ := bind_some e
@@ -208,7 +209,7 @@ theorem post_callPathL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map
   obtain ⟨nF', g4, e4, e⟩ := bind_some e
   obtain ⟨nS, g5, e5, e⟩ := bind_some e
   obtain ⟨O1, -⟩ := O0.quiet ((kdl_qm_needOrd _).q _ _ _ e1)
-  have B : OSt goal g g2 ∧ OJ goal g g2 (jmp0 cb) := by
+  have B : OSt goal g g2 softNil softNil ∧ OJ goal g g2 (jmp0 cb) := by
     unfold callBlockL at e2
     split at e2
     · obtain ⟨O2, -, J2, h2⟩ := O1.emit rfl (fun j hj => by simp [finJumps] at hj) e2
@@ -216,17 +217,17 @@ theorem post_callPathL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map
     · obtain ⟨nx, t1, f1, e2⟩ := bind_some e2
       obtain ⟨⟨out, pro⟩, t2, f2, e2⟩ := bind_some e2
       obtain ⟨Ot1, Ft1, Jt1, -⟩ := o_simpleNextL h pre O1 f1
-      obtain ⟨Ot2, Ft2, Jt2⟩ := kerfOK_M _ _ _ _ _ _ Ot1 Jt1 f2
+      obtain ⟨Ot2, Ft2, Jt2⟩ := kerfOK_M _ _ _ _ _ _ _ _ Ot1 Jt1 f2
       obtain ⟨O2, -, J2, h2⟩ := Ot2.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact Jt2) e2
       exact ⟨O2, oJ_new J2 h2⟩
   obtain ⟨O2, J2⟩ := B
   exact o_folTail hp hq h O2 J2 (oLz_ofSure _) e3 e4 e5 e
 
 theorem post_callPathDM {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {bNed : NeedOrd} {goal : CGoalL S} {region : List Nat} (hp : RunOK id rp) (hq : RunOK id rq)
-    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : callPathDM env rp rq p q b key bNed goal region g = some (nex, g')) : OPost goal g g' nex := by
-  have O0 : OSt goal g g := OSt.start h
+    {key : Option Noun} {bNed : NeedOrd} {goal : CGoalL S} {region : List Nat} (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq)
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g softNil)
+    (e : callPathDM env rp rq p q b key bNed goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
+  have O0 : OSt goal g g softNil softNil := OSt.start h pre
   unfold callPathDM at e
   obtain ⟨subNed, g1, e1, e⟩ := bind_some e
   obtain ⟨⟨sp, cb⟩, g2, e2, e⟩ := bind_some e
@@ -239,9 +240,9 @@ theorem post_callPathDM {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Ma
 
 theorem post_callL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm}
     {info : Option (Bell × Option Noun)} {sup : Option Nomm} {goal : CGoalL S} {region : List Nat}
-    (hp : RunOK id rp) (hq : RunOK id rq) {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : callL env rp rq p q info sup goal region g = some (nex, g')) : OPost goal g g' nex := by
-  have O0 : OSt goal g g := OSt.start h
+    (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq) {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g softNil)
+    (e : callL env rp rq p q info sup goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
+  have O0 : OSt goal g g softNil softNil := OSt.start h pre
   rcases info with _ | ⟨b, key⟩
   · simp only [callL] at e
     obtain ⟨nx, g1, e1, e⟩ := bind_some e
@@ -253,7 +254,7 @@ theorem post_callL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (Ne
     obtain ⟨nF', g7, e7, e⟩ := bind_some e
     obtain ⟨nS, g8, e8, e⟩ := bind_some e
     obtain ⟨O1, F1, J1, -⟩ := o_simpleNextL h pre O0 e1
-    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ O1 J1 e2
+    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ _ _ O1 J1 e2
     obtain ⟨O3, F3⟩ := O2.quiet (QM.re'.q _ _ _ e3)
     obtain ⟨O4, F4⟩ := O3.quiet (QM.re'.q _ _ _ e4)
     obtain ⟨O5, -, J5, h5⟩ := O4.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact (J2.fr F3).fr F4) e5
@@ -270,9 +271,9 @@ theorem post_callL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (Ne
       exact post_callPathL hp hq h pre e
 
 theorem post_callDM {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {goal : CGoalL S} {region : List Nat} (hp : RunOK id rp) (hq : RunOK id rq)
-    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : callDM env rp rq p q b key goal region g = some (nex, g')) : OPost goal g g' nex := by
+    {key : Option Noun} {goal : CGoalL S} {region : List Nat} (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq)
+    {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g softNil)
+    (e : callDM env rp rq p q b key goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
   by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
   · obtain ⟨laz, th, rfl, hc⟩ := hd
     simp only [callDM, hc, if_true] at e
@@ -286,8 +287,8 @@ theorem post_callDM {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (N
 /-- **`%2` over `CM`** (`callLM`: `callDM` for a direct call with `mono` `&`, else `callL`). -/
 theorem post_callLM {env : CallEnv} {mono : Bool} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm}
     {info : Option (Bell × Option Noun)} {sup : Option Nomm} {goal : CGoalL S} {region : List Nat}
-    (hp : RunOK id rp) (hq : RunOK id rq) {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g)
-    (e : callLM env mono rp rq p q info sup goal region g = some (nex, g')) : OPost goal g g' nex := by
+    (hp : RunOK id (fun _ => softNil) rp) (hq : RunOK id (fun _ => softNil) rq) {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g softNil)
+    (e : callLM env mono rp rq p q info sup goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
   unfold callLM at e
   split at e
   · exact post_callDM hp hq h pre e
@@ -297,11 +298,11 @@ theorem post_callLM {env : CallEnv} {mono : Bool} {rp rq : CGoalL S → List Nat
 a constant the hint `%hce` / `%hcp` and the trap's run with no need. -/
 theorem post_meanH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool} {sup : Option Nomm} {p : Nomm}
     {b : Bell} {q : Nomm} {body : Noun} {k : Option Noun} {goal : CGoalL S} {region : List Nat}
-    (hp : RunOK id (runLCH (S := S) (Map := Map) env snd mono sup p))
-    (hq : RunOK id (runLCH (S := S) (Map := Map) env snd mono sup q)) {g g' : Comp.Gen Map} {nex : NextL S}
-    (h : RG g) (pre : RunPre goal g)
-    (e : runLCH env snd mono sup (Nomm.mean p b q body k) goal region g = some (nex, g')) : OPost goal g g' nex := by
-  have O0 : OSt goal g g := OSt.start h
+    (hp : RunOK id (fun _ => softNil) (runLCH (S := S) (Map := Map) env snd mono sup p))
+    (hq : RunOK id (fun _ => softNil) (runLCH (S := S) (Map := Map) env snd mono sup q)) {g g' : Comp.Gen Map} {nex : NextL S}
+    (h : RG g) (pre : RunPre goal g softNil)
+    (e : runLCH env snd mono sup (Nomm.mean p b q body k) goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
+  have O0 : OSt goal g g softNil softNil := OSt.start h pre
   simp only [runLCH] at e
   rcases hk : meanKonst env b k with _ | n <;> simp only [hk] at e
   · split at e
@@ -315,7 +316,7 @@ theorem post_meanH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Boo
       obtain ⟨nT, g8, e8, e⟩ := bind_some e
       obtain ⟨O4, J4, L4⟩ := o_hintHead h pre O0 e1 e2 (QM.re'.q _ _ _ e3) e4
       obtain ⟨O7, J7, L7⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) e6 e7
-      obtain ⟨P8, F8⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
+      obtain ⟨P8, F8, -⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
       exact post_copyL P8.st P8.j P8.lz (L7.le F8.bo) e
     · cases e
   · obtain ⟨subNed, g1, e1, e⟩ := bind_some e
@@ -331,12 +332,12 @@ theorem post_meanH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Boo
       obtain ⟨O1, -⟩ := O0.quiet ((kdl_qm_needOrd _).q _ _ _ e1)
       obtain ⟨O4, J4, L4⟩ := o_hintHead h pre O1 e2 e3 (Quiet.refl _) e4
       obtain ⟨O7, J7, L7⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) e6 e7
-      obtain ⟨P8, F8⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
+      obtain ⟨P8, F8, -⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
       exact post_copyL P8.st P8.j P8.lz (L7.le F8.bo) e
 
 /-- **`RunOK` of `runLCH`** (any `mono`), by induction on the `Nomm`. -/
 theorem runOK_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) :
-    ∀ (nm : Nomm) (sup : Option Nomm), RunOK id (runLCH (S := S) (Map := Map) env snd mono sup nm) := by
+    ∀ (nm : Nomm) (sup : Option Nomm), RunOK id (fun _ => softNil) (runLCH (S := S) (Map := Map) env snd mono sup nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -408,7 +409,7 @@ theorem runOK_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : B
 theorem runLUSt (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunLUSt (S := S) (Map := Map) env snd nm := by
   intro nex g1 x g2 e1 e2
   have P := runOK_runLCH env snd true nm Option.none _ _ _ _ _ e1 rg_gen0
-    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx)⟩
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   obtain ⟨R2, -, -⟩ := (hr_kerf (T := fun _ => True) (A := fun _ => False) nex).run g1 x g2 P.rg ⟨P.jf, trivial⟩ e2
   exact R2.rawSt
 
