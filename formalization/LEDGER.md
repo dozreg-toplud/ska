@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `GX`'S COUNT THROUGH THE SOFT RUN, FIRST PART (track O21, 2026-12-06, `reports-2026-12-06/track-O21.md`;
+  three commits to `100060fc`).  `kurT` / `kurR` take a projection `π` (as `Trip`; `CM` is `π = id`),
+  `kur_tail` / `kur_bin` a lift (`KULift`).  `Ska/RawInvCLKURunS.lean` (new): the count over `CMS`
+  (`RBS`, `kuLift_liftS`, `rbs_walkLazyS`), `KUStepsS`, every soft step (`+mede`,
+  `+collapse-lazy-atom`, `+kern`, `+kerf`, `+lazy-shut`, `+soft-bond`, `+need-ord-alloc-regs`), and
+  `%6` on `%next` by fuel (`kurs_sixNext`: `+leap` / `copyAll`, `+kerf`, `+fork` / `+sect`,
+  `+fork-sure` / `+sect`, `finS`).  `GX` CONFIRMED by the author ("the spirit of SSA"); proved from
+  `re`-freshness, not assumed.  Left: the other cases of `runLCS2` and `kurs_run`, the fields of
+  `KUStepsS` (`crash` after L1), `gx_runLCS2`, `ParNodup`'s `AllB`, `DownPar`, `DefOnceR`.
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - THE FINISH: `+coerce-lazy`, `+add-ops` AT THE JUMP'S BLOCK, AND `+coerce-soft`'S WALK AT THE KEPT
   JOIN RETURN (track W13, 2026-12-06, `reports-2026-12-06/track-W13.md`; four commits to `d208cc3a`).
   `Ska/RunTotalFin.lean` (new): `CovOrd` (exactly the shapes `sure-loop` / `+coerce-soft` accept),
