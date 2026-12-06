@@ -8,8 +8,8 @@ PREMISE, `Comp.OrdAlloc nb` at every need `nb` the record's environment gives a 
 At a callee that is a MISS (alone in its SCC, no self call: the disjunct `OneCalleeS` of the
 record's `table`, `Compiler/CompSccOfSoft.lean`) the need is pinned only by the record:
 `env.need b = some st.need` where `st` is the MODEL's final pass `finishLFCS2 envb snd .. nm ord
-cape (bakeNeed · less.b)` at an `envb`, a `snd` and a `fuel` the record CHOOSES (`ord` is
-`shapeCol fuel` of the run `runLCS2 envb snd ..`, and `needOrdAllocRegs ord` returns).  The pill
+cape (bakeNeed · less.b)` at an `envb` and a `snd` the record CHOOSES (`ord` is
+`shapeColT` of the run `runLCS2 envb snd ..`, and `needOrdAllocRegs ord` returns).  The pill
 ties `envb` to the compiler only under `CCBelowD` (in `OneRunS`), so the claim is about the model
 at every such choice; `tools/hoon/ordalloc.hoon` tests the needs of the COMPILER's caches only.
 
@@ -49,7 +49,7 @@ def modelNeed (e : CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Op
     | none => none
     | some (nex, g1) =>
       if !nex.th.args.isEmpty then none else
-      match shapeCol 64 nex.laz d.cape with
+      match shapeColT nex.laz d.cape with
       | none => none
       | some ord =>
         match needOrdAllocRegs ord g1.g with
