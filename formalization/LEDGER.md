@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `CollapseAgree` AT THE SOFT CALL AND THE DROPPED HINTS: THE REGISTERED CORPUS 46 -> 78 OF 105 KEYS
+  (track M6, 2026-12-06, `reports-2026-12-06/track-M6.md`; branch `-j`, six commits to `326a1df4`).
+  Counted first (`checks/Ska/CollapseRegCheck.lean`, `missM`): the registered corpus has no kept
+  hint and no memo key, every hint is `%fast`; the 27 keys still outside all have a `%6` under
+  `%next` AND a `%mean`.  `sim_run` covers the hints `+run` drops with no new clause (`pair_steps`
+  generalized in place).  The soft call: `SimAt` concludes `RUp` (new pairs only at blocks made
+  during the run, older blocks keep their soft test), `callBlock_up` (the call block with
+  `+soft-new`), `Inv.ext` / `SfRel.soft` generalized in place; the named hypothesis `NoSoftAt`
+  replaced by the weaker `SofAgreeAt` (the two soft tests agree: holds at every direct call of both
+  corpora).  `pastIfS_rel` (`%mean`, first step, named hypothesis `hsnd`).  `finalStillT_frag`
+  widened in place; loop members 20 -> 27 of 40; one-poke corpus 87 -> 223 of 241 keys.
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - FOUR OF THE FIVE FIELDS OF `SoftCases` ARE THEOREMS (track W11, 2026-12-06,
   `reports-2026-12-06/track-W11.md`; commits `0d870d79` .. `0e90a2cd`).  `col` (`colRet_S`), `mede`
   (`medeLS_ret`): `+mede` and `+collapse-lazy-atom` over a lift, a walk and a crash step; `six`
