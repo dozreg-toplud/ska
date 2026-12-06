@@ -13,7 +13,11 @@ it under `%done` and `%pick` only.
 
 **`sim_run`**: `SimAt nxt (runLCS2 env snd sup n) (runShape (shapeEnvOf x env) sup n)` for every
 nomm `n` of the fragment `simFrag nxt`: cons, `%0`, `%1`, `%2` with no known callee, THE DIRECT `%2`
-WITH KEY `~`, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, and `%6` where its goal is `%done` or `%pick`
+WITH KEY `~`, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, `%6` where its goal is `%done` or `%pick`, and
+(track M6) the hints `+run` drops: a static `%11` whose tag is not `+hint-static` (the body under
+the hint's goal on both sides), a dynamic `%11` whose tag is not `+hint-dynamic` (`%fast`: the body
+under the hint's goal, then, unless `+safe-nomm` of the clue, `+past` by the clue and the clue under
+`[%next none]`, `+copy`: `pair_steps` with its first run under any goal)
 (ONE induction on the nomm, every goal and `sup`), under `CallsOK`: at every direct call the NAMED
 HYPOTHESES `CodPure` (the callee has a code entry) and `NoSoftAt` (both soft tests are false).
 **`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in `simFrag false`.
@@ -473,25 +477,27 @@ theorem copyS_rel {ρ : Nat → Nat → Prop} {first nex : NextL CSet} {second :
   cases el
   exact ⟨hi.up (StUp.gen bo), rc⟩
 
-/-- **The steps of every case with two subformulas**: the first under its goal, `+past` by the
-second, the second under its goal, `+copy`. -/
+/-- **The steps of every case with two subformulas**: the first under its goal (any goal the
+first run's simulation allows: `%next` in a case of two subformulas, the hint's own goal at a
+dropped dynamic hint), `+past` by the second, the second under its goal, `+copy`. -/
 theorem pair_steps {env : CallEnv} {x : SccLoop.ShapeX}
     {rA rB : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {rA' rB' : GoalS CSet → SM CSet (Laze CSet)} (hA : SimAt true rA rA') (hB : SimAt true rB rB') {nomB : Nomm}
-    {region : List Nat} {lzA lzB : Lazy CSet} {thA : Jmp} {mA mB : Laze CSet} {ρ : Nat → Nat → Prop}
+    {rA' rB' : GoalS CSet → SM CSet (Laze CSet)} {nA : Bool} (hA : SimAt nA rA rA') (hB : SimAt true rB rB')
+    {nomB : Nomm} {region : List Nat} {gA : CGoalL CSet} {gA' : GoalS CSet} {lzB : Lazy CSet} {mB : Laze CSet}
+    {ρ : Nat → Nat → Prop}
     {s s1 s2 s3 s' : GenSf (TreapMap mugF)} {st st1 st2 st3 st' : RSt CSet} {nex2 nex2' nex1 nex : NextL CSet}
     {l2 l2' l1 l : Laze CSet}
-    (ra : LzRel ρ lzA mA) (rb : LzRel ρ lzB mB) (hi : SInv ρ s st)
-    (e1 : rA (CGoalL.next lzA thA) region s = some (nex2, s1))
+    (ga : GoOK nA gA) (ra : GoRel ρ gA gA') (rb : LzRel ρ lzB mB) (hi : SInv ρ s st)
+    (e1 : rA gA region s = some (nex2, s1))
     (e2 : liftS (pastL env.cod nex2 nomB region) s1 = some (nex2', s2))
     (e3 : rB (CGoalL.next lzB nex2'.th) region s2 = some (nex1, s3))
     (e4 : liftS (copyL nex1 nex2'.laz) s3 = some (nex, s'))
-    (f1 : rA' (GoalS.next mA) st = some (l2, st1))
+    (f1 : rA' gA' st = some (l2, st1))
     (f2 : lazePast (SccLoop.shapeEnvOf x env) l2 nomB st1 = some (l2', st2))
     (f3 : rB' (GoalS.next mB) st2 = some (l1, st3))
     (f4 : (shLiftS (lazeCopy l1 l2') : SM CSet (Laze CSet)) st3 = some (l, st')) :
     ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
-  obtain ⟨ρ1, le1, i1, r1⟩ := hA (CGoalL.next lzA thA) (GoalS.next mA) _ _ _ _ _ _ _ _ (goOK_true _) ra hi e1 f1
+  obtain ⟨ρ1, le1, i1, r1⟩ := hA gA gA' _ _ _ _ _ _ _ _ ga ra hi e1 f1
   obtain ⟨ρ2, le2, i2, r2⟩ := pastS_rel r1 i1 e2 f2
   have rb2 : LzRel ρ2 lzB mB := LzRel.mono (fun o i h => le2 _ _ (le1 _ _ h)) _ _ rb
   obtain ⟨ρ3, le3, i3, r3⟩ := hB (CGoalL.next lzB _) (GoalS.next mB) _ _ _ _ _ _ _ _ (goOK_true _) rb2 i2 e3 f3
@@ -522,7 +528,8 @@ theorem pair_tail {env : CallEnv} {x : SccLoop.ShapeX}
   obtain ⟨l2, st1, f1, hs1⟩ := st_bind hs
   obtain ⟨l2', st2, f2, hs2⟩ := st_bind hs1
   obtain ⟨l1, st3, f3, hs3⟩ := st_bind hs2
-  exact pair_steps hA hB ra rb (hi.up hB') e1 e2 e3 hr3 f1 f2 f3 hs3
+  exact pair_steps (gA := CGoalL.next lzA thA) (gA' := GoalS.next mA) hA hB (goOK_true _) ra rb (hi.up hB')
+    e1 e2 e3 hr3 f1 f2 f3 hs3
 
 /-! ## `%6` -/
 
@@ -940,9 +947,11 @@ theorem call_tail {env : CallEnv} {x : SccLoop.ShapeX}
   clear hr hr1 hr2 hs hs1 hs2
   rcases Bool.eq_false_or_eq_true (safeFolFol q) with hq0 | hq0
   · rw [if_pos hq0] at e1 f1
-    exact pair_steps (thA := nexArg.th) (simAt_const nexArg.th) hp lzRel_none ra hi e1 e2 e3 hr3 f1 f2 f3 hs3
+    exact pair_steps (gA := CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) (gA' := GoalS.next noneL) (simAt_const nexArg.th) hp (goOK_true _) lzRel_none ra hi
+      e1 e2 e3 hr3 f1 f2 f3 hs3
   · rw [if_neg (by rw [hq0]; exact Bool.false_ne_true)] at e1 f1
-    exact pair_steps (thA := nexArg.th) hq hp lzRel_none ra hi e1 e2 e3 hr3 f1 f2 f3 hs3
+    exact pair_steps (gA := CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) (gA' := GoalS.next noneL) hq hp (goOK_true _) lzRel_none ra hi
+      e1 e2 e3 hr3 f1 f2 f3 hs3
 
 /-- The registers of `%4` on `%next`: the atom's register and block. -/
 theorem boUpS_n4pre (a : Option (Nat × Nat)) (th : Jmp) : BoUpS (match a with
@@ -954,7 +963,9 @@ theorem boUpS_n4pre (a : Option (Nat × Nat)) (th : Jmp) : BoUpS (match a with
 
 /-- **The nomms the simulation is proved for.**  `nxt` says whether the goal may be `[%next laz]`:
 a `%6` is in the fragment only where its goal is `%done` or `%pick` (`nxt = false`: at the top of
-a member, in a branch of such a `%6`, in its test, or as the second part of a `%7` there). -/
+a member, in a branch of such a `%6`, in its test, or as the second part of a `%7` there, or as
+the body of a dropped hint there).  A `%11` is in it where `+run` drops the hint (track M6): its
+body keeps the hint's goal. -/
 def simFrag : Bool → Nomm → Bool
   | _, Nomm.cons p q => simFrag true p && simFrag true q
   | _, Nomm.n0 _ => true
@@ -968,6 +979,8 @@ def simFrag : Bool → Nomm → Bool
   | _, Nomm.n2 p q Option.none => simFrag true p && simFrag true q
   | _, Nomm.n2 p q (some (_, Option.none)) => simFrag true p && simFrag true q
   | _, Nomm.n12 p q => simFrag true p && simFrag true q
+  | nxt, Nomm.n11s t q _ => !hintStatic t && simFrag nxt q
+  | nxt, Nomm.n11d t h q _ => !hintDynamic t && simFrag true h && simFrag nxt q
   | _, _ => false
 
 /-- **`+run` against `+run-shape`**, on the fragment: ONE induction on the nomm, over every goal
@@ -1402,8 +1415,35 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨ρ1, le1, i1, r1⟩ := pastS_rel (x := x) rr i2 e3 f2
     obtain ⟨ρ2, le2, i2', r2⟩ := pair_tail ihv ihq q (LzRel.mono le1 _ _ rd) r1 i1 (StUp.refl _) hr3 hs2
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2', r2⟩
-  | Nomm.n11s _ _ _, _, hf, _, _ => by simp [simFrag] at hf
-  | Nomm.n11d _ _ _ _, _, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.n11s t q body, nxt, hf, sup, hc => by
+    simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
+    simp only [CallsOK, CallsAll] at hc
+    have ihq := sim_run env snd x q nxt hf.2 sup hc
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+    simp only [runLCS2, hf.1, Bool.not_false, if_true] at hr
+    simp only [runShape, hf.1, Bool.not_false, if_true] at hs
+    exact ihq gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+  | Nomm.n11d t h q body, nxt, hf, sup, hc => by
+    simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
+    simp only [CallsOK, CallsAll] at hc
+    have ihh := sim_run env snd x h true hf.1.2 sup hc.1
+    have ihq := sim_run env snd x q nxt hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+    simp only [runLCS2, hf.1.1, Bool.not_false, if_true] at hr
+    simp only [runShape, hf.1.1, Bool.not_false, if_true] at hs
+    obtain ⟨nexF, s1, e1, hr1⟩ := st_bind hr
+    obtain ⟨lf, st1, f1, hs1⟩ := st_bind hs
+    rcases Bool.eq_false_or_eq_true (safeNomm h) with hh | hh
+    · rw [if_pos hh] at hr1 hs1
+      cases st_pure hr1
+      cases st_pure hs1
+      exact ihq gL gS region s _ st _ ρ _ _ hgo hg hi e1 f1
+    · rw [if_neg (by rw [hh]; exact Bool.false_ne_true)] at hr1 hs1
+      obtain ⟨nex2', s2, e2, hr2⟩ := st_bind hr1
+      obtain ⟨nex1, s3, e3, hr3⟩ := st_bind hr2
+      obtain ⟨l2', st2, f2, hs2⟩ := st_bind hs1
+      obtain ⟨l1, st3, f3, hs3⟩ := st_bind hs2
+      exact pair_steps ihq ihh hgo hg lzRel_none hi e1 e2 e3 hr3 f1 f2 f3 hs3
   | Nomm.n12 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc

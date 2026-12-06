@@ -8,7 +8,8 @@ import checks.Ska.TabModelRegCheck
 count, not a comparison: nothing can fail.  What changed: the nomm alone is in the fragment at 51
 of 105 keys (221 of 241 before), 54 keys are outside it with a kept hint (18 before: hoon.hoon's
 gates are hinted, `~/` and `~_`); with the hypotheses 46 (87 of 241), 20 of the 40 loop members
-(49 of 113). -/
+(49 of 113).  Since track M6 the fragment holds the hints `+run` drops (`%fast`): 78 keys, 67 with
+the hypotheses, 23 of the 40 loop members. -/
 
 namespace Formalization.SkaModel.SccLoop.CollapseRegCheck
 
@@ -20,20 +21,21 @@ def cntR (f : List Key → Key → Bool) : Nat := (tabsR.map fun ks => (ks.filte
 
 #guard cntR (fun _ _ => true) = 105
 #guard cntR (fun _ k => loopK k) = 40
-#guard cntR (fun _ k => simFrag false k.inl) = 51
-#guard cntR (fun _ k => loopK k && simFrag false k.inl) = 23
+-- track M6: with the dropped hints in the fragment (before: 51, 23, 0, 46, 20, 20, 16)
+#guard cntR (fun _ k => simFrag false k.inl) = 78
+#guard cntR (fun _ k => loopK k && simFrag false k.inl) = 27
 #guard cntR (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 0
-#guard cntR inFragK = 46
-#guard cntR (fun ks k => loopK k && inFragK ks k) = 20
-#guard cntR (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 20
+#guard cntR inFragK = 67
+#guard cntR (fun ks k => loopK k && inFragK ks k) = 23
+#guard cntR (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 23
 #guard (tabsR.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 16
 #guard cntR (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 94
 #guard cntR (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 105
 #guard cntR (fun ks k => callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 94
-#guard cntR (fun ks k => loopK k && simFrag false k.inl && callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 20
-#guard cntR (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 54
--- one loop member in the fragment has a ring
-#guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 1
+#guard cntR (fun ks k => loopK k && simFrag false k.inl && callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 23
+#guard cntR (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 27
+-- two loop members in the fragment have a ring (one before track M6)
+#guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 2
 
 /-! ## What keeps each key out of the fragment (track M6)
 
@@ -86,9 +88,10 @@ def hintTags : Nomm → List (Nat × Bool)
 def softBit (ks : List Key) (k : Key) : Nat := if callsOKB (xC ks) (envF ks k) none k.inl then 0 else 64
 def maskK (ks : List Key) (k : Key) : Nat := missM false k.inl ||| softBit ks k
 
--- `missM` is `0` exactly on `simFrag false` here
+-- `missM` is `0` exactly on the old fragment (51 keys); the widened `simFrag false` (track M6) is
+-- exactly the masks `0` and `4`
 #guard cntR (fun _ k => missM false k.inl == 0) = 51
-#guard cntR (fun _ k => (missM false k.inl == 0) == simFrag false k.inl) = 105
+#guard cntR (fun _ k => (missM false k.inl == 0 || missM false k.inl == 4) == simFrag false k.inl) = 105
 -- the hints: `%fast` (`0x74736166`; dynamic, dropped) at 43 keys, `%mean` at 27, nothing else
 #guard cntR (fun _ k => (hintTags k.inl).all fun t => t == (0x74736166, false) || t == (0, false)) = 105
 #guard cntR (fun _ k => (hintTags k.inl).contains (0x74736166, false)) = 43

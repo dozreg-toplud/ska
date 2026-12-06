@@ -38,10 +38,11 @@ def inFragK (ks : List Key) (k : Key) : Bool :=
 -- the keys, and the members of loop SCCs
 #guard cnt (fun _ _ => true) = 241
 #guard cnt (fun _ k => loopK k) = 113
--- the nomm alone: `simFrag false` of the inlined nomm
-#guard cnt (fun _ k => simFrag false k.inl) = 221
-#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 96
-#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 59
+-- the nomm alone: `simFrag false` of the inlined nomm (track M6, with the dropped hints: 221, 96,
+-- 59 before)
+#guard cnt (fun _ k => simFrag false k.inl) = 223
+#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 98
+#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 60
 -- with the hypotheses at the final views: every direct call soft-free in both tests
 #guard cnt inFragK = 87
 #guard cnt (fun ks k => loopK k && inFragK ks k) = 49
@@ -55,7 +56,7 @@ def inFragK (ks : List Key) (k : Key) : Bool :=
 #guard cnt (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 241
 #guard cnt (fun ks k => callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 89
 #guard cnt (fun ks k => loopK k && simFrag false k.inl && callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 49
--- outside `simFrag false`: 20 keys, 18 of them with a kept hint
-#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 18
+-- outside `simFrag false`: 18 keys (20 before track M6), 16 of them with a hint
+#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 16
 
 end Formalization.SkaModel.SccLoop.TabCheck

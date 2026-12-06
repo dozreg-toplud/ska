@@ -1322,7 +1322,8 @@ pass on the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `c
 the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+inlined` are PROVED
 (`inl_kids`: `hin`; `calleeOf_inl`, `codPure_key`: `CodPure`) from the invariants of the code table
 `CodeClosed`, `InfoCalls`, `FlagsLoob` and the NAMED HYPOTHESIS `TrapCalls`.  NAMED HYPOTHESES left:
-`hfr` (every member's nomm is in `simFrag false`); `hso` (at the views the sweeps left BOTH soft
+`hfr` (every member's nomm is in `simFrag false`: since track M6 the dropped hints `%fast` are in it,
+which takes the registered corpus from 51 to 78 of 105 keys, 46 to 67 with `hso`); `hso` (at the views the sweeps left BOTH soft
 tests are false at every direct call: `NoSoftAt`); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/
 theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
