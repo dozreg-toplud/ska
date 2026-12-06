@@ -426,6 +426,37 @@ theorem memDoneStat_of_states {st : PSt} {env : Comp.CallEnv} {SC0 CODE JETS CAL
     (fun c k a _ => Or.inr a) nm Option.none h0 h0
 
 open Comp in
+/-- **The class facts of `SweepStat.run` at a pair from state facts** (track W7: split out of
+`sweepStat_of_states`, without the model's totality): `RsClsF` and `CallCode` are `rsClsF_of_from` at
+the sweep's shape environment, the per-call conjunct is `sweepOK_of_low`; at EVERY loop state `s` and
+`top`. -/
+theorem sweepCls_of_states {env : Comp.CallEnv} {CODE COLE : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
+    {P Pf : Noun → Prop} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {top : Noun → NeedOrd} {s : St Noun NeedOrd} {nm : Nomm}
+    (hana : CodeAna CODE) (hre : r.env = env) (hef : EnvFrom env CODE COLE)
+    (hxc : xs.cod = nommOf CODE) (hjet : ∀ c, xs.jet c = false) (hab : Above ht h P Pf)
+    (hn : NoAx0 nm)
+    (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
+    (hlow : ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c)
+      Option.none nm)
+    (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, env.need c = some nb) :
+    RsClsF (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s)) CODE nm ∧
+    CallCode CODE (shapeCE (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s))) nm ∧
+    ShapeOKQT
+      (fun p q c k sup => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, memoNeed k (env.need c) = some nb)) ∧
+        xs.jet c = false ∧ (k = Option.none → SfClosed xs.cod 3 (made p sup) ∧ c.less ≠ Sock.void))
+      (fun c k => meanKonstS (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s)) c k = some false →
+        (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb))) Option.none nm := by
+  subst hre
+  obtain ⟨h1, h2⟩ := rsClsF_of_from (env' := shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s))
+    hana hef rfl hxc hn hcode
+  refine ⟨h1, h2, ?_⟩
+  exact sweepOK_of_low hana hxc hjet hab hn (fun c hc => by
+    obtain ⟨v, hv⟩ := hcode c hc
+    obtain ⟨⟨V, hg, -⟩, -⟩ := codePure_of hef hv
+    exact ⟨V, hg⟩) hlow hneed
+
+open Comp in
 /-- **`SweepStat` AT A PAIR FROM STATE FACTS AND THE MODEL'S TOTALITY** (track K54): `RsClsF` and
 `CallCode` are `rsClsF_of_from` at the sweep's shape environment (its flags are the callers'
 `env.cod`, its nomms `xs.cod`), the per-call conjunct is `sweepOK_of_low`. -/
@@ -445,14 +476,9 @@ theorem sweepStat_of_states {env : Comp.CallEnv} {SC0 CODE JETS CALLS JH COLE : 
     (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, env.need c = some nb)
     (hlaze : (lazeReal xs mode (envSw r xs order kids top s) ⟨nm, cape, DATA, fuel⟩).isSome = true) :
     SweepStat env SC0 CODE JETS CALLS JH inl P r xs order kids mode top s b := by
-  subst hre
-  obtain ⟨h1, h2⟩ := rsClsF_of_from (env' := shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s))
-    hana hef rfl hxc hn hcode
-  refine ⟨hgate, nm, cape, DATA, FOL, fuel, hb, hinl, hinfo, h1, h2, ?_, hlaze⟩
-  exact sweepOK_of_low hana hxc hjet hab hn (fun c hc => by
-    obtain ⟨v, hv⟩ := hcode c hc
-    obtain ⟨⟨V, hg, -⟩, -⟩ := codePure_of hef hv
-    exact ⟨V, hg⟩) hlow hneed
+  obtain ⟨h1, h2, h3⟩ := sweepCls_of_states (top := top) (s := s) (order := order) (kids := kids)
+    hana hre hef hxc hjet hab hn hcode hlow hneed
+  exact ⟨hgate, nm, cape, DATA, FOL, fuel, hb, hinl, hinfo, h1, h2, h3, hlaze⟩
 
 #check @calleeLow_tab
 #check @nestLow_tab
@@ -470,6 +496,8 @@ theorem sweepStat_of_states {env : Comp.CallEnv} {SC0 CODE JETS CALLS JH COLE : 
 #print axioms sofIsTest_envOf
 #check @memDoneStat_of_states
 #print axioms memDoneStat_of_states
+#check @sweepCls_of_states
+#print axioms sweepCls_of_states
 #check @sweepStat_of_states
 #print axioms sweepStat_of_states
 #check @oneCls_of_states
