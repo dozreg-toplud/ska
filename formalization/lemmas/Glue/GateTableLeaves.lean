@@ -2,6 +2,7 @@ import lemmas.Glue.OneStatTab
 import lemmas.Glue.UnaryGate8
 import lemmas.Compiler.InlGateState
 import lemmas.Glue.SccNestCallee
+import lemmas.Compiler.CompOneRunGInv
 
 /-!
 # The field `table` of the gate records AT THE TABLE'S WITNESSES, from named leaves (track N6, 2026-12-04)
@@ -86,21 +87,49 @@ and `tabOf_done` does not give: (1) the model's `%done` compile ANSWERS; (2) the
 runs with NO ring (`tabSrc.base`) and this one with the rings of `call.cole`, and no lemma says
 that a ring changes no need or sure need (`Comp.EnvOn` asks equal rings at the direct callees;
 executed: `Ska/TabModelRegCheck.lean`, 40 ringed keys of 105); (3) the finisher `finishLFCS2`
-answers (the table does not run it; `finishLFCS2_need` gives its need once it does). -/
+answers (the table does not run it; `finishLFCS2_need` gives its need once it does).
+Track W5: restated WEAKER in place, as `MemFinS2` was: the collapse `shapeColT` is no longer asked
+to answer (at the class `OneCls` it does: `oneRun_shapeColT`, from `GInv` of the run's result,
+`oneRun_ginv`); what follows it is asked at every `ord` it returns.  The equation of `+sure-of`
+with the table's sure need is kept (a table fact). -/
 def OneAnsT (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
-    (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need) (g2 : Comp.Gen (TreapMap mugF))
-    (st : Straight (TreapMap mugF)),
+    (g1 : GenSf (TreapMap mugF)),
     b = ⟨Sock.mk cape DATA, FOL⟩ ∧ envFinT L b = some e ∧
     Compiler.inlSt L.code b.toNoun = some nm ∧
     runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
-    shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
-    needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+    nex.th.args = [] ∧
     sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some (tabOf.sure L h b) ∧
-    finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
-      (sfSnd (codeNoun flagsOf L.code)) TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA)) = some st ∧
-    tabOf.need L h b = some st.need
+    ∀ ord, shapeColT nex.laz cape = some ord →
+      ∃ (nedF : Comp.Need) (g2 : Comp.Gen (TreapMap mugF)) (st : Straight (TreapMap mugF)),
+        needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+        finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
+          (sfSnd (codeNoun flagsOf L.code)) TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA)) = some st ∧
+        tabOf.need L h b = some st.need
+
+open Comp in
+/-- The form of `OneAnsT` before track W5 gives the restated one (the restatement is weaker). -/
+theorem oneAnsT_of_old {L : LongB FinMap} {COLE h : Noun} {b : Bell}
+    (hold : ∃ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
+      (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need) (g2 : Comp.Gen (TreapMap mugF))
+      (st : Straight (TreapMap mugF)),
+      b = ⟨Sock.mk cape DATA, FOL⟩ ∧ envFinT L b = some e ∧
+      Compiler.inlSt L.code b.toNoun = some nm ∧
+      runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
+        (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
+      shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
+      needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+      sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some (tabOf.sure L h b) ∧
+      finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
+        (sfSnd (codeNoun flagsOf L.code)) TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA)) = some st ∧
+      tabOf.need L h b = some st.need) :
+    OneAnsT L COLE h b := by
+  obtain ⟨cape, DATA, FOL, e, nm, nex, g1, ord, nedF, g2, st, hb, he, hn, hr, hcol, ha, hal, hsur, hfin, hneed⟩ := hold
+  refine ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hr, ha, hsur, fun ord' h' => ?_⟩
+  rw [hcol] at h'
+  cases h'
+  exact ⟨nedF, g2, st, hal, hfin, hneed⟩
 
 /-- **The leaves of the field `table` at the table's witnesses**, one per disjunct of
 `CalleeHSDSw` and per kind of bell that the executed count found (`tools/hoon/gatetab.txt`).
@@ -272,8 +301,8 @@ theorem oneCalleeS_of_leaves {F : FinData} {st0 : PSt} {L : LongB FinMap}
       (Compiler.inlSt L.code) ht (InSc sc) b' := by
   obtain ⟨S, hbs⟩ := hb'
   by_cases hc : OneCls L COLE h b'
-  · obtain ⟨cape, DATA, FOL, e, nm, nex, g1, ord, nedF, g2, st, hb, he, hn, hrunL, hcol, hargs,
-      hnoar, hsur, hfin, hneed⟩ := lv.ans b' ⟨S, hbs⟩ hd hc
+  · obtain ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hrunL, hargs, hsur, hfinA⟩ :=
+      lv.ans b' ⟨S, hbs⟩ hd hc
     have hst := (tabOf_done L h hd).1
     have hd1 : sccL L b' = [b'.toNoun] := by
       have hd' := hd
@@ -281,6 +310,11 @@ theorem oneCalleeS_of_leaves {F : FinData} {st0 : PSt} {L : LongB FinMap}
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
       exact hd'.1
     obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
+    -- track W5: the collapse answers at the class (`oneRun_shapeColT`)
+    obtain ⟨-, -, hcole, hstat⟩ := oneTab_facts (D := InSc sc) hcm sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc)
+      hbs hbk hd hst he hn (hc e nm he hn)
+    obtain ⟨ord, hcol⟩ := oneRun_shapeColT hana hring hcs hcole hstat hrunL cape
+    obtain ⟨nedF, g2, st, hnoar, hfin, hneed⟩ := hfinA ord hcol
     exact oneCalleeS_tab G hana hcs hcm hring sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
       hst he hn nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
       (hc e nm he hn)
@@ -763,8 +797,7 @@ theorem kindLeafAt_tabOne {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit
     KindLeafAt m (envTab L COLE h sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) (Above ht (ht b'.toNoun)) b' := by
   obtain ⟨S, hbs⟩ := hb'
-  obtain ⟨cape, DATA, FOL, e, nm, nex, g1, ord, nedF, g2, s, hb, he, hn, hrunL, hcol, hargs,
-    hnoar, hsur, hfin, hneed⟩ := hans
+  obtain ⟨cape, DATA, FOL, e, nm, nex, g1, hb, he, hn, hrunL, hargs, hsur, hfinA⟩ := hans
   have hst := (tabOf_done L h hd).1
   have hd1 : sccL L b' = [b'.toNoun] := by
     have hd' := hd
@@ -774,6 +807,9 @@ theorem kindLeafAt_tabOne {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit
   obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
   obtain ⟨hsc, hself, hcole, hstat⟩ := oneTab_facts hcm sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hbs hbk
     hd hst he hn (hc e nm he hn)
+  -- track W5: the collapse answers at the class (`oneRun_shapeColT`)
+  obtain ⟨ord, hcol⟩ := oneRun_shapeColT hana hring hcs hcole hstat hrunL cape
+  obtain ⟨nedF, g2, s, hnoar, hfin, hneed⟩ := hfinA ord hcol
   subst hb
   exact kindLeafAt_oneRun hsc hself hrunL hcol hargs hnoar hsur hfin hring hcs hcole
     (fun P Pf hab => oneRunS_of_calls G _ _ _ nm P Pf hab hIH ⟨_, hsc⟩ hn hana hring hcs hcole hstat)
@@ -1257,6 +1293,7 @@ end Formalization
 #print axioms Formalization.SkaModel.Glue.gateRest8All_of_finTab
 #check @Formalization.SkaModel.Glue.OneCls
 #check @Formalization.SkaModel.Glue.OneAnsT
+#check @Formalization.SkaModel.Glue.oneAnsT_of_old
 #check @Formalization.SkaModel.Glue.TableLeaves
 #check @Formalization.SkaModel.Glue.GateLeaves
 #check @Formalization.SkaModel.Glue.table_of_leaves
