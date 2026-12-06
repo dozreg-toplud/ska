@@ -1219,7 +1219,10 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
       x = (mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [], g.bo, g.bo + 1) ∧
       nex0.th.args = [] ∧ nex1.th.args = [] ∧
       EndAt g'.blocks g.bo [] (Termin.hop nex0.th) ∧ EndAt g'.blocks (g.bo + 1) [] (Termin.hop nex1.th) ∧
-      ∀ y, y < gs.bo → SameAt y g.blocks g'.blocks := by
+      (∀ y, y < gs.bo → SameAt y g.blocks g'.blocks) ∧
+      ∀ y, y < g.bo → y ≠ o0end → y ≠ o1end →
+        (∀ b0 t0, HoonMap.get g.blocks o0end = some b0 → b0.fin = Termin.hop t0 → y ≠ t0.there) →
+        SameAt y g.blocks g'.blocks := by
   have hd := h.drop
   cases rb with
   | nil => simp [sect] at e
@@ -1295,7 +1298,9 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
     by rw [boe, bod'], by rw [boa], a0, a1, by
       obtain ⟨b, hb, p, f⟩ := E0; exact ⟨b, by rw [eqo _ (Or.inl rfl)]; exact hb, p, f⟩, by
       obtain ⟨b, hb, p, f⟩ := E1; exact ⟨b, by rw [eqo _ (Or.inr rfl)]; exact hb, p, f⟩,
-    fun y hy => (Sgd y (by omega) (by omega)).trans (SameAt.of_eq (eqe y (by omega) (by omega) (by omega)))⟩
+    fun y hy => (Sgd y (by omega) (by omega)).trans (SameAt.of_eq (eqe y (by omega) (by omega) (by omega))),
+    fun y hy y0 y1 yt => (Sgd y (by omega) (by omega)).trans
+      (SameAt.of_eq (eqe y (by rw [← htg]; exact yt c0 t0 hc0 (fc ▸ hf0)) y0 y1))⟩
   · intro k b hb
     have kl := hgs k b hb
     obtain ⟨b1, hb1, p1⟩ := F.par k b hb

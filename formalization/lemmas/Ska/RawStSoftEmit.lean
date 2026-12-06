@@ -442,20 +442,6 @@ theorem bst_tryFold (fail c hi : Nat) (F : Nat → Nat × Nat × Need → CM Map
     obtain ⟨M2, J2⟩ := bst_tryFold fail c hi F hF rest y M1.1 (fun k l u => hc k (by omega) u) J1 (M1.2 _ _ Jf) e2 hhi
     exact ⟨M1.trans M2, J2⟩
 
-/-- The labels of a soft entry that `+soft-emit` may re-point: `head`, `last`, `plain`, the
-epilogue. -/
-def SoftLab (s : SoftCall) (x : Nat) : Prop :=
-  x = s.head ∨ x = s.last ∨ x = s.plain ∨ ∃ body, s.aux = some (x, body)
-
-/-- **What `+soft-emit` needs of an entry** at the state where it starts (O14 3 (b), S2 to S4): the
-call block `plain` (kin 0: no parameter, a hop to `out` passing nothing; kin 2: a hop to `out`), the
-block `last` a hop to `plain` (kin 0, 2), the epilogue (kin 2) an old label. -/
-structure SoftEnt (g : Comp.Gen Map) (s : SoftCall) : Prop where
-  plain0 : s.kin = 0 → ∃ b, HoonMap.get g.blocks s.plain = some b ∧ b.par = [] ∧ b.fin = Termin.hop (jmp0 s.out)
-  plain2 : s.kin = 2 → ∃ b t, HoonMap.get g.blocks s.plain = some b ∧ b.fin = Termin.hop t ∧ t.there = s.out
-  last : s.kin = 0 ∨ s.kin = 2 → ∃ b t, HoonMap.get g.blocks s.last = some b ∧ b.fin = Termin.hop t ∧
-    t.there = s.plain
-  epil : s.kin = 2 → ∀ a body, s.aux = some (a, body) → a < g.bo
 
 /-- **`+soft-emit` of one entry keeps `RG`** (aim 2), every old block off the entry's labels kept.
 The rank is `rg_batch`'s, over `R` the entry's labels: the segments of fresh blocks have `cap` `ρ0`
@@ -673,28 +659,6 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
 
 /-! ## `+soft-done` over a list -/
 
-/-- **An entry's needs are kept** by a step that keeps its `plain` and `last` and does not lower
-`bo`. -/
-theorem SoftEnt.keep {g g' : Comp.Gen Map} {s : SoftCall} (E : SoftEnt g s) (h : RG g)
-    (hk : ∀ x, x < g.bo → (x = s.plain ∨ x = s.last) → SameAt x g.blocks g'.blocks) (hbo : g.bo ≤ g'.bo) :
-    SoftEnt g' s where
-  plain0 := fun k => by
-    obtain ⟨b, hb, p, f⟩ := E.plain0 k
-    obtain ⟨b', hb', p', f'⟩ := (hk _ (h.lab _ _ hb) (Or.inl rfl)).1 b hb
-    exact ⟨b', hb', p'.trans p, f'.trans f⟩
-  plain2 := fun k => by
-    obtain ⟨b, t, hb, f, ht⟩ := E.plain2 k
-    obtain ⟨b', hb', -, f'⟩ := (hk _ (h.lab _ _ hb) (Or.inl rfl)).1 b hb
-    exact ⟨b', t, hb', f'.trans f, ht⟩
-  last := fun k => by
-    obtain ⟨b, t, hb, f, ht⟩ := E.last k
-    obtain ⟨b', hb', -, f'⟩ := (hk _ (h.lab _ _ hb) (Or.inr rfl)).1 b hb
-    exact ⟨b', t, hb', f'.trans f, ht⟩
-  epil := fun k a body ha => Nat.lt_of_lt_of_le (E.epil k a body ha) hbo
-
-/-- No label `+soft-emit` re-points for `p` is the `plain` or `last` of `q` (S5 for one ordered pair). -/
-def SoftApart (p q : Nat × SoftCall) : Prop := ∀ x, SoftLab p.2 x → x ≠ q.2.plain ∧ x ≠ q.2.last
-
 /-- **`+soft-done` over a list keeps `RG`**, given each entry's needs at the start and that no entry
 re-points the `plain` / `last` of a later one. -/
 theorem rg_softDoneL : ∀ (l : List (Nat × SoftCall)) {g g' : Comp.Gen Map} {u : Unit}, RG g →
@@ -715,12 +679,6 @@ theorem rg_softDoneL : ∀ (l : List (Nat × SoftCall)) {g g' : Comp.Gen Map} {u
         · exact (hP'.1 p hp _ hl).1 rfl
         · exact (hP'.1 p hp _ hl).2 rfl)) F1.bo) hP'.2 e2
     exact ⟨R2, F1.trans F2⟩
-
-/-- **The soft clause on a map** at `g`: every entry has its needs (`SoftEnt`), and entries at
-different keys are apart (S5). -/
-def SoftMapOK (g : Comp.Gen Map) (sm : Map SoftCall) : Prop :=
-  (∀ k e, HoonMap.get sm k = some e → SoftEnt g e) ∧
-    ∀ k e k' e', HoonMap.get sm k = some e → HoonMap.get sm k' = some e' → k ≠ k' → SoftApart (k, e) (k', e')
 
 /-- **The list of `+tap:by`** (entries of the map, `TapMap.mem`) of a map with the soft clause, each
 key once: every listed entry has its needs, and no entry re-points the `plain` / `last` of a later
@@ -838,7 +796,7 @@ theorem softDoneSt_of_end {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less := by
   intro nex g1 nedFinal g2 u g3 g3' h1 h2 h3 h4 R3
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
-    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx)⟩
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   have q2 := (kdl_qm_needOrd ord).q _ _ _ h2
   obtain ⟨R2, -⟩ := rg_quiet (T := fun _ => True) P.rg q2
   have H2 : SoftMapOK (⟨g2, g1.soft⟩ : GenSf Map).g (⟨g2, g1.soft⟩ : GenSf Map).soft := (hS nex g1 h1).quiet P.rg q2

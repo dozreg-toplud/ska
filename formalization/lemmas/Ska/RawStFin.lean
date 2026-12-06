@@ -128,8 +128,8 @@ theorem qm_softConsM (tom : List (Nat × Nat)) :
 /-- **`+coerce-soft` in the outer frame**: its blocks are fresh, their jumps go to the start label
 `o` (`OJ`), to each other and to its fail block (an end). -/
 theorem o_coerceSoftM {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Bell} {rin : Option Noun} {np : NeedOrd}
-    {ned : Need} {o : Nat} {x : Need × Nat} (O : OSt goal g0 g) (J : OJ goal g0 g (jmp0 o))
-    (e : (coerceSoftM b rin np ned o : CM Map (Need × Nat)) g = some (x, g')) : OSt goal g0 g' := by
+    {ned : Need} {o : Nat} {x : Need × Nat} {sm0 sm : Map SoftCall} (O : OSt goal g0 g sm0 sm) (J : OJ goal g0 g (jmp0 o))
+    (e : (coerceSoftM b rin np ned o : CM Map (Need × Nat)) g = some (x, g')) : OSt goal g0 g' sm0 sm := by
   unfold coerceSoftM at e
   obtain ⟨⟨nd, req⟩, g1, e1, e⟩ := bind_some e
   obtain ⟨O1, F1⟩ := O.quiet ((qm_coerceSoftW _ _ _).q _ _ _ e1)
@@ -146,10 +146,10 @@ theorem o_coerceSoftM {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Bell} {rin
   rw [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨-, rfl⟩ := e
   have Jo := ((J.fr F1).fr F3).fr F4
-  have loop : ∀ (l : List (Nat × Need)) (nxt : Nat) {ga gb : Comp.Gen Map} {y : Nat}, OSt goal g0 ga →
+  have loop : ∀ (l : List (Nat × Need)) (nxt : Nat) {ga gb : Comp.Gen Map} {y : Nat}, OSt goal g0 ga sm0 sm →
       OJ goal g0 ga (jmp0 nxt) → OJ goal g0 ga (jmp0 fail) →
       (l.foldlM (fun nxt (p : Nat × Need) => monoTryCall p.2 nxt p.1 fail) nxt : CM Map Nat) ga = some (y, gb) →
-      OSt goal g0 gb := by
+      OSt goal g0 gb sm0 sm := by
     intro l
     induction l with
     | nil =>
@@ -186,7 +186,7 @@ theorem runLFSt_of_softDone {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     RunLFSt (S := S) (Map := Map) env snd tapS nm ord less bake pes := by
   intro nex g1 nedFinal g2 u g3 g3' u' g4 h1 h2 h3 h3' h4
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
-    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx)⟩
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   obtain ⟨R2, F2, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
   obtain ⟨R3, F3⟩ := rg_quiet (T := fun _ => True) R2 ((qs_coerceLazyLS nedFinal less _ _).q _ _ _ h3)
   obtain ⟨R3', F3'⟩ := hS nex g1 nedFinal g2 u g3 g3' h1 h2 h3 h3' R3
@@ -197,7 +197,8 @@ theorem runLFSt_of_softDone {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
   · exact R4.rawSt
   · intro x g' e
     exact (o_coerceSoftM (goal := (CGoalL.pick (jmp0 nex.th.there) (jmp0 nex.th.there) : CGoalL S))
-      (OSt.start R4) ⟨J4, rfl, Or.inl (Or.inl rfl)⟩ e).rg.rawSt
+      (⟨R4, Fr.refl _ _, Keep.refl _ _, softI_empty _, fun x hx => False.elim hx, fun _ hp => Or.inl hp⟩ :
+        OSt (CGoalL.pick (jmp0 nex.th.there) (jmp0 nex.th.there) : CGoalL S) g4 g4 softNil softNil) ⟨J4, rfl, Or.inl (Or.inl rfl)⟩ e).rg.rawSt
 
 /-- **`StInv` of the n-ary soft straight** given `SoftDoneSt` only. -/
 theorem stInv_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
