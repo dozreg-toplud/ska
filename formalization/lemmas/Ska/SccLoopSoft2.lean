@@ -3,7 +3,7 @@ import lemmas.Ska.CompHintArms
 
 /-! # `runLCS2`: `runLCS` with `+crash-need` asking at a soft block (README Gaps 21.20)
 
-`+crash-need` (`desk/lib/nock-compilation.hoon` line 5948) is called by `+mede` (`%1` on
+`+crash-need` (`desk/lib/nock-compilation.hoon` line 5967) is called by `+mede` (`%1` on
 `%next`, lines 5881 and 5886: an immediate atom where a cell is needed) and by
 `+collapse-lazy-atom` (`%3`, `%4`, `%5` on `%next`, line 5941: the register of the atom).  At a
 soft block (`(~(has by soft.gen) o)`) it does not emit `%cel` and the fill but asks `+soft-ask`:
@@ -31,14 +31,18 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **`+crash-need`** (line 5948) reading `soft.gen`: at a soft block `+soft-ask` (for an
-immediate after `[%imm n r]` into a new `r`), elsewhere `crashNeed`. -/
+/-- **`+crash-need`** (line 5967) reading `soft.gen`: at a soft block `+soft-ask` (for an
+immediate after `[%imm n r]` into a new `r`, put into the HEAD block of the soft call,
+`head:(~(got by soft.gen) o)`, where `+soft-emit` puts the moves that read it), elsewhere
+`crashNeed`. -/
 def crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) : CMS Map Unit :=
   match atom with
   | Sum.inr p => withSoft fun sf => if sf o then softAsk o p ned else liftS (crashNeed o (Sum.inr p) ned)
   | Sum.inl n => do
       let r ← liftS re
-      withSoft fun sf => if sf o then do liftS (addOps o [Pole.imm (A n) r]); softAsk o r ned
+      withSoft fun sf => if sf o then do
+          let h ← softHead o
+          liftS (addOps h [Pole.imm (A n) r]); softAsk o r ned
         else liftS (addOps o (Pole.imm (A n) r :: Pole.cel r :: (flattenNeed ned).map fun x => Pole.imm (A 0) x))
 
 /-- The loop of `+mede` (line 5875) with `crashNeedS`. -/

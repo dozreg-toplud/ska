@@ -11,8 +11,9 @@ all 1,076 raw straights, after the structural loop too, and on the 483 compiles)
 block that reads a register defined nowhere is a `+fork` kid, DIRECT or COPY.
 
 * **`readsKept_of_kidGate`**: `KidGate` at the walk's input gives `ReadsKept`: a DIRECT kid is
-  dropped (`Opt.kidDirect_dropped`, PROVED), a COPY kid by **`CopyDropped`** (NOT proved: the
-  parameter rule R3 of `+param-info` and the guard, track O23's aim 3);
+  dropped (`Opt.kidDirect_dropped`), a COPY kid too (`Opt.kidCopy_dropped`, track O25: the parameter
+  rule R3 of `+param-info`, or the guard and the drop of what a dropped block dominates); so
+  **`CopyDropped`**, once O23's premise, is the theorem `copyDropped`;
 * **`KidLoop`**: `KidGate` on every output of the structural loop; **`readsLoop_of_kidGate`**: it gives
   `ReadsLoop` (the loop keeps `TotInv` and `TopoInvR`).  `Compiler.optTotal_of_kidGate`
   (`PokeLinkOpt.lean`) is the use.
@@ -25,17 +26,20 @@ open Nock SkaModel Opt
 
 variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
-/-- **What COPY owes** (NOT proved; DIRECT is `Opt.kidDirect_dropped`): the walk of `+alias` reaches a
-COPY kid with an empty `rev.gen`. -/
+/-- **What COPY owes** (DIRECT is `Opt.kidDirect_dropped`): the walk of `+alias` reaches a COPY kid
+with an empty `rev.gen`.  PROVED: `copyDropped`. -/
 def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (B : Nat) (pre l : List Nat)
     (g : AGen Map), TotInv bl → TopoInvR bl topo rev → KidCopy bl B → topo = pre ++ B :: l →
     aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev B = [] ∧ B ≠ 0
 
+/-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
+theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) : CopyDropped Map pick :=
+  fun _ _ _ _ _ _ _ _ hJ hT hc hto hw => kidCopy_dropped hpick (dInvR_dInvS hJ) hT hc hto hw
+
 /-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
 defined and not below `N` would be a DIRECT or COPY kid, which the walk drops. -/
-theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
-    (hC : CopyDropped Map pick) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
+theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
     (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate N bl) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
@@ -43,29 +47,32 @@ theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
   have hB : BadAt N bl o := ⟨b, i, r, hb, hr, fun h => hbad (Or.inl h), fun h => hbad (Or.inr h)⟩
   rcases hK o ho hB with hd | hc
   · exact hnk (kidDirect_dropped hpick (dInvR_dInvS hJ) hT hd hto hw)
-  · exact hnk (hC N bl topo rev o pre l g hJ hT hc hto hw)
+  · exact hnk (copyDropped hpick N bl topo rev o pre l g hJ hT hc hto hw)
 
 /-- **`KidGate` on every output of the structural loop** of `+optimize-once` run on `bl`. -/
 def KidLoop (N : Nat) (bl : Map Blob) : Prop :=
   ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
     KidGate N r.2.2
 
-/-- **`KidLoop` gives `ReadsLoop`** (with `CopyDropped`). -/
+/-- **`KidLoop` gives `ReadsLoop`.** -/
 theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
-    (hC : CopyDropped Map pick) {P : Passes Map} {N : Nat}
+    {P : Passes Map} {N : Nat}
     (hD : ∀ fuel, DriverHyp fuel P TotInv TopoInvR (fun _ _ => True)) {bl : Map Blob} (hJ : TotInv bl)
     (hK : KidLoop N bl) : ReadsLoop pick N bl := by
   intro fuel topo r ht h
   have tR0 := (hD fuel).topo _ _ hJ ht
   obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
-  exact readsKept_of_kidGate hpick hC Jl tRl (hK fuel topo r ht h)
+  exact readsKept_of_kidGate hpick Jl tRl (hK fuel topo r ht h)
 
 #check @readsKept_of_kidGate
 #check @readsLoop_of_kidGate
 #check @CopyDropped
+#check @copyDropped
 #check @KidLoop
 
 #print axioms Opt.kidDirect_dropped
+#print axioms Opt.kidCopy_dropped
+#print axioms copyDropped
 #print axioms readsKept_of_kidGate
 #print axioms readsLoop_of_kidGate
 

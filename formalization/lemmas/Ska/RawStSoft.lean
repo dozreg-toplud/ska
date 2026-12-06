@@ -70,6 +70,14 @@ theorem qs_withSoft {α : Type} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, 
     QuietOn (fun s : GenSf Map => s.g) (withSoft k) :=
   ⟨fun s x s' e => (h s.isSoft).q s x s' e⟩
 
+/-- `head:(~(got by soft.gen) o)` (track L1) keeps the state. -/
+theorem qs_softHead (o : Nat) : QuietOn (fun s : GenSf Map => s.g) (softHead o : CMS Map Nat) :=
+  QuietOn.same fun s x s' e => by
+    unfold softHead at e
+    obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
+    cases e
+    rfl
+
 theorem qs_softAsk (o src : Nat) (ned : Need) : QuietOn (fun s : GenSf Map => s.g) (softAsk o src ned : CMS Map Unit) :=
   QuietOn.same fun s x s' e => by
     unfold softAsk at e
@@ -188,7 +196,8 @@ theorem qs_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
   | inl n =>
     rw [crashNeedS]
     exact QuietOn.bind' (QuietOn.liftS QM.re') fun r => qs_withSoft fun sf =>
-      QuietOn.ite' _ (QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ => qs_softAsk _ _ _)
+      QuietOn.ite' _ (QuietOn.bind' (qs_softHead _) fun _ =>
+          QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ => qs_softAsk _ _ _)
         (QuietOn.liftS (QM.addOps' _ _))
 
 theorem qs_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), QuietOn (fun s : GenSf Map => s.g) (medeLoopS o som ned : CMS Map Unit)

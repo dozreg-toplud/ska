@@ -125,7 +125,8 @@ def splitIns (a : Blk) (pr : Array (List Nat)) (J s : Nat) : Option (List (Nat �
     let ins := insAt a pr J k
     (ins.filterMap fun (E, u) => u.map (E, ·), ins.filterMap fun (E, u) => if u.isNone then some E else none)
 
-/-- COPY at `q` (testing the parameter `s` of `J`, decided by `s = v`). -/
+/-- COPY at `q` (testing the parameter `s` of `J`, decided by `s = v`); `kidAt` asks `J ≠ 0` (the
+entry has no edge in, track O25: `Opt.KidCopy`). -/
 def copyOK (a : Blk) (pr : Array (List Nat)) (d : Array Nat) (q s v J : Nat) : Bool :=
   match splitIns a pr J s with
   | none => false
@@ -140,7 +141,7 @@ def kidAt (a : Blk) (pr : Array (List Nat)) (d : Array Nat) (B : Nat) : Nat :=
       | [(s, _, dv, _)] =>
         let v := 1 - dv
         if behind a pr d q s v then 1
-        else if (List.range a.size).any (fun J => (d.getD q 0).testBit J && copyOK a pr d q s v J) then 2
+        else if (List.range a.size).any (fun J => J != 0 && (d.getD q 0).testBit J && copyOK a pr d q s v J) then 2
         else 0
       | _ => 0
   | _ => 0

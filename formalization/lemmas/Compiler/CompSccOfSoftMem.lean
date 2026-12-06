@@ -4,6 +4,7 @@ import lemmas.Compiler.CompSccOfSweep
 import lemmas.Compiler.CompRunAllNormSoft
 import lemmas.Ska.SoftRunArgs
 import lemmas.Ska.RunTotalRun
+import lemmas.Ska.RunTotalFin
 
 /-!
 # The `%done` pass of a loop member on the fixed soft model: the restatement (track K29)
@@ -165,6 +166,48 @@ theorem memDoneCallS2_congr {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {ord
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hlink, hX, fun x1 hy => by
     obtain ⟨C1, C2, C3, C4, SURE, hc, hQ, hrest⟩ := hY x1 hy
     exact ⟨C1, C2, C3, C4, SURE, hc, qK_congr hRR hQ, hrest⟩, rest⟩
+
+/-- **`MemFinS2` from its open items** (track W15): at every `ord` of the collapse and every answer
+of `+need-ord-alloc-regs`, both finishes answer (`Comp.finishLFCS2_of`; the pessimized need's
+facts from `kept_covers`, `kept_alloc`, `ordAlloc_bakeNeedOrd`, `bakeNeed_nb`) from
+* `CovNode` at every node (a model fact of the collapse; FALSE in the current Hoon, guard `W14`),
+* `+soft-done`: its frame `SoftDoneSt` and its answer with the graphs `SoftDoneFin` (L1),
+* no block leads to the `%done` run's entry (`hent`, a model fact of the run; executed at the 501
+  runs of the corpus, `checks/Ska/FinCoverCheck.lean`),
+and the context's facts: `RunPre` and `SoftCases` of the run (as `Glue.doneRun_some` makes them),
+every entry of the state `OrdAlloc` (`EntInv`, as `entInv_finalSt` gives it). -/
+theorem memFinS2_of {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}
+    {st : St Noun NeedOrd} {b : Noun} {cape : Cape} {DATA FOL : Noun} {nm : Nomm} {nex : NextL CSet}
+    {g1 : GenSf (TreapMap mugF)}
+    (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
+      (GenSf.ofGen gen0) = some (nex, g1))
+    (hpre : RunPre (envDoneS2 r snd order kids st) snd true Option.none nm)
+    (hT : SoftCases (envDoneS2 r snd order kids st) nm)
+    (hml : SccLoop.EntInv (fun _ p => OrdAlloc p) st)
+    (hent : NoInto g1.g nex.th.there)
+    (hS : ∀ ord, shapeColT nex.laz cape = some ord →
+      Raw.SoftDoneSt (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape)
+    (hcov : ∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
+      Nodes (fun _ s => CovNode (TreapMap mugF) nedF cape s) 0 nex.laz)
+    (hsd : ∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
+      ∀ u g3, coerceLazyLS nedF cape nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3) →
+        SoftDoneFin TreapMap.tap g3 nex.th.there) :
+    MemFinS2 r snd order kids st b cape DATA FOL nm nex g1 := by
+  intro ord hcol nedF g2 h2
+  have hge := (needOrdAllocRegs_ge ord g1.g nedF g2 h2).2
+  have hnb : NB g2.re (bakeNeed nedF (Sock.mk cape DATA)).1 := bakeNeed_nb (fun r hr => (hge r hr).2) _
+  have ha : OrdAlloc (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) := by
+    rw [bakeNeed_ord]; exact SccLoop.ordAlloc_bakeNeedOrd _ _
+  refine ⟨finishLFCS2_of hpre hT (hS ord hcol) hrunL h2 (hcov ord hcol nedF g2 h2) hent (hsd ord hcol nedF g2 h2)
+    (fun _ _ h => by cases h), fun prev hprev _ => ?_⟩
+  refine finishLFCS2_of hpre hT (hS ord hcol) hrunL h2 (hcov ord hcol nedF g2 h2) hent (hsd ord hcol nedF g2 h2)
+    fun b' np h => ?_
+  cases h
+  exact ⟨kept_covers _ prev cape (SccLoop.canon_of_ordAlloc ha), (SccLoop.kept_alloc _ _ cape ha (hml b prev hprev)).1,
+    (fun e => by cases e), hnb⟩
+
+#check @memFinS2_of
+#print axioms memFinS2_of
 
 end Compiler
 end Formalization

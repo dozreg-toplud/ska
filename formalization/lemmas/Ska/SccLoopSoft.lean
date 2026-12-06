@@ -84,6 +84,10 @@ def softBond (nex : NextL S) (region : List Nat) : CMS Map (NextL S) := do
     (⟨mk Sure.bunt [] [(o, ofSure nex.laz.sure)], jmp0 h⟩,
      ⟨s.g, HoonMap.put (HoonMap.del s.soft call) o { c with head := h, last := l }⟩)
 
+/-- `head:(~(got by soft.gen) o)` (`+crash-need`, line 5989): the head block of the entry at `o`
+(`+got:by` crashes on a missing entry). -/
+def softHead (o : Nat) : CMS Map Nat := fun s => (HoonMap.get s.soft o).map fun c => (c.head, s)
+
 /-- `+soft-ask` (line 5227): `[src ned]` in front of `req` of the entry at `o`, unless dropping
 (`+jab:by` crashes on a missing entry). -/
 def softAsk (o src : Nat) (ned : Need) : CMS Map Unit := fun s =>

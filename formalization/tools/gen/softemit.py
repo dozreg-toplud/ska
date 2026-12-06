@@ -16,7 +16,8 @@ The gate's battery (`seBat`), on the subject `[bat [[o s] core]]`, `core = [door
         [8 seOps                                =/  ops  (weld ops.cut (murn tops.cut ..))
          [8 seTries                             =/  tries  (murn tops.cut ..)
           [8 seHed                              =/  hed  (~(got by blocks.gen) head.s)
-           [6 seHedT seRest [0 0]]]]]]]]]]       ?>  ?=([~ ~ %hop ~ *] hed)
+           [6 seHedT                            ?>  ?=([~ * %hop ~ *] hed)
+            [7 seOpsW seRest] [0 0]]]]]]]]]]     =.  ops  (weld body.hed ops)  (track L1)
 
     seRest = [6 seTriesT seEmir seTryPath]       ?~  tries  (emir head.s ~ ops fin.hed)  ...
 """
@@ -95,9 +96,11 @@ op, seTries, r8 = seq(r7, 3)
 atom(op, 8)
 op, seHed, r9 = seq(r8, 3)
 atom(op, 8)
-op, seHedT, seRest, crash = seq(r9, 4)
+op, seHedT, r10, crash = seq(r9, 4)
 atom(op, 6)
 assert norm(crash) == norm(('C', ('A', 0), ('A', 0)))
+op, seOpsW, seRest = seq(r10, 3)
+atom(op, 7)
 op, seTriesT, seEmir, seTryPath = seq(seRest, 4)
 atom(op, 6)
 
@@ -112,7 +115,8 @@ parts = [
     ('seOps', seOps, '`ops`: `(weld ops.cut (murn tops.cut ..))`, the moves of the parts taken whole.'),
     ('seTries', seTries, '`tries`: `(murn tops.cut ..)`, the parts under each noun.'),
     ('seHed', seHed, '`hed`: `(~(got by blocks.gen) head.s)`.'),
-    ('seHedT', seHedT, 'The `?>` test `?=([~ ~ %hop ~ *] hed)`.'),
+    ('seHedT', seHedT, 'The `?>` test `?=([~ * %hop ~ *] hed)`.'),
+    ('seOpsW', seOpsW, '`=.  ops  (weld body.hed ops)`: the immediates `+crash-need` put in the head come first.'),
     ('seTriesT', seTriesT, '`?=(~ tries)`.'),
     ('seEmir', seEmir, '`(emir head.s ~ ops fin.hed)`: the path without tries.'),
     ('seTryPath', seTryPath, 'The path with tries (not linked).'),
@@ -134,7 +138,8 @@ with open(os.path.join(OUT, 'softemit.lean'), 'w') as f:
         return out
     N = lambda s: ('N', s)
     A_ = lambda v: ('A', v)
-    rest = lst(A_(6), N('seHedT'), lst(A_(6), N('seTriesT'), N('seEmir'), N('seTryPath')), lst(A_(0), A_(0)))
+    rest = lst(A_(6), N('seHedT'), lst(A_(7), N('seOpsW'), lst(A_(6), N('seTriesT'), N('seEmir'), N('seTryPath'))),
+               lst(A_(0), A_(0)))
     rest = lst(A_(8), N('seHed'), rest)
     rest = lst(A_(8), N('seTries'), rest)
     rest = lst(A_(8), N('seOps'), rest)

@@ -35,7 +35,7 @@ set_option linter.unusedSimpArgs false
 def taTail (fuel : Gen (TreapMap mugF) → Nat) (o : Nat) (s : SoftCall) (ops : List Pole)
     (tops : List (Nat × Nat × Need)) (hed : Blob) (ht : Jmp) : CM (TreapMap mugF) Unit := do
   let tries := softTriesP tops
-  let (_, lt) ← hopOf s.last
+  let (_, lt) ← hopOf s.last false
   let tom := (tops.map fun t => (t.1, t.2.1)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
   if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do
@@ -60,31 +60,30 @@ theorem ta_tail_eq (o : Nat) (s : SoftCall) :
       let (opsC, topsC) ← softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], [])
       let ops := opsC ++ softMoves topsC
       let tries := softTriesP topsC
-      let (hed, ht) ← hopOf s.head
+      let (hed, ht) ← hopOf s.head true
+      let ops := hed.body ++ ops
       if tries = [] then emir s.head ⟨[], ops, hed.fin⟩ else
       taTail (fun g => softFuel g.blocks) o s ops topsC hed ht) := by
   rfl
 
 /-- `hopOf` keeps the state, and its block ends in the jump. -/
-theorem ta_hopOf {o : Nat} {g g' : Gen (TreapMap mugF)} {b : Blob} {t : Jmp}
-    (h : hopOf o g = some ((b, t), g')) : g = g' ∧ b.fin = Termin.hop t := by
+theorem ta_hopOf {o : Nat} {bd : Bool} {g g' : Gen (TreapMap mugF)} {b : Blob} {t : Jmp}
+    (h : hopOf o bd g = some ((b, t), g')) : g = g' ∧ b.fin = Termin.hop t := by
   unfold hopOf at h
   cases e : HoonMap.get g.blocks o with
   | none => simp [e] at h
   | some b0 =>
     simp only [e, Option.bind_some] at h
-    by_cases h1 : b0.par = [] ∧ b0.body = []
-    · simp only [h1, and_self, if_true] at h
-      cases hf : b0.fin with
-      | hop t0 =>
-        rw [hf] at h
-        by_cases h2 : t0.args = []
-        · simp only [h2, if_true, Option.some.injEq, Prod.mk.injEq] at h
+    split at h
+    · split at h
+      · rename_i t0 hf
+        split at h
+        · simp only [Option.some.injEq, Prod.mk.injEq] at h
           obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
           exact ⟨rfl, hf⟩
-        · simp [h2] at h
-      | _ => rw [hf] at h; simp at h
-    · simp [h1] at h
+        · cases h
+      · cases h
+    · cases h
 
 /-- **The `|` side of `+soft-free`** (`ta_flag` proves it): `+:(flag(gen gen) fail)` (`tpYNN0`) on
 the subject after `def`, with the gate `flag` pushed on `[lat tpS0]` at any earlier `gen`, is
@@ -132,7 +131,7 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
   obtain ⟨TOM, hT, htom⟩ := tl_tom ctx hc g x o s hed.toNoun (listNoun seTopN (softTriesP tops))
     (listNoun Pole.toNoun ops) AXS cops tops
   rw [tl_lat ctx hc g x o s]
-  cases hL : hopOf s.last g with
+  cases hL : hopOf s.last false g with
   | none => simp [taTail, hL, bind, StateT.bind]
   | some p =>
     obtain ⟨⟨lat, lt⟩, g0⟩ := p

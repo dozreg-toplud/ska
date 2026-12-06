@@ -176,4 +176,65 @@ def factsW : List (List Bool) :=
 
 end W14
 
+/-! ## No block leads to the entry of the finish (track W15)
+
+`+to-straight` moves the block at the `%done` run's entry `o` to `0` and deletes it at `o`, and
+`+chase` `got`s the block of every jump: a block that leads to `o` makes it crash (`NoInto`,
+`StraightAt`, `Ska/RunTotalSix.lean`; `finPes_of`, `Ska/RunTotalFin.lean`).  Executed at the 501
+`%done` runs: [no block leads to the entry after the run (`g1`), the finish reaches the answer of
+`+soft-done` (`g3'`), no block leads to the entry there, every jump's block is there].
+
+Result: all four hold at all 501 runs. -/
+
+/-- The labels a terminator leads to (`finTs`). -/
+def tgts : Termin → List Nat
+  | Termin.clq _ z o => [z.there, o.there]
+  | Termin.eqq _ _ z o => [z.there, o.there]
+  | Termin.brn _ z o => [z.there, o.there]
+  | Termin.brz _ z o => [z.there, o.there]
+  | Termin.lti _ _ z o => [z.there, o.there]
+  | Termin.hop t => [t.there]
+  | Termin.bom (some x) => [x]
+  | _ => []
+
+def noIntoB (g : Comp.Gen (TreapMap mugF)) (x : Nat) : Bool :=
+  (HoonMapKeys.keys g.blocks).all fun k => match HoonMap.get g.blocks k with
+    | some b => (tgts b.fin).all fun t => t != x
+    | Option.none => true
+
+def presB (g : Comp.Gen (TreapMap mugF)) : Bool :=
+  (HoonMapKeys.keys g.blocks).all fun k => match HoonMap.get g.blocks k with
+    | some b => (tgts b.fin).all fun t => (HoonMap.get g.blocks t).isSome
+    | Option.none => true
+
+def entFacts (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : List Bool :=
+  match decode r with
+  | Option.none => [false]
+  | some d =>
+    match runLCS2 (S := LS) (Map := TreapMap mugF) (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => [false]
+    | some (nex, g1) =>
+      let a := noIntoB g1.g nex.th.there
+      match shapeColT nex.laz d.cape with
+      | Option.none => [a, false]
+      | some ord =>
+        match needOrdAllocRegs ord g1.g with
+        | Option.none => [a, false]
+        | some (nedF, g2) =>
+          match coerceLazyLS nedF d.cape nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) with
+          | Option.none => [a, false]
+          | some (_, g3) =>
+            match softDone softEmit TreapMap.tap g3 with
+            | Option.none => [a, false]
+            | some g3' => [a, true, noIntoB g3' nex.th.there, presB g3']
+
+def entAll : List (List Bool) :=
+  (HintRegCheck.regs.map fun g => entFacts (HintRegCheck.envG g) HintRegCheck.snd g.d) ++
+    (HintSoftCheck.regs.map fun g => entFacts (HintSoftCheck.envG g) HintSoftCheck.snd g.d) ++
+    (HintSoftCheck.regsM.map fun g => entFacts (HintSoftCheck.envM g) HintSoftCheck.sndM g.d) ++
+    (HintSoftCheck.regsO.map fun g => entFacts (HintSoftCheck.envO g) HintSoftCheck.sndO g.d)
+
+-- (runs, runs where all four hold)
+#guard (entAll.length, (entAll.filter (· == [true, true, true, true])).length) = (501, 501)
+
 end Formalization.SkaModel.SccLoop.FinCoverCheck

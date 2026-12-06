@@ -1879,6 +1879,39 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE AUTHOR'S `+crash-need` / `+soft-emit` PATCH, LINKED (track L1, 2026-12-06/07,
+  `reports-2026-12-06/track-L1.md`; Hoon `b5b14a3f`, pill sha256 `685a3949...`, then a6b8948c,
+  22122fab, dbe380a3, fce38a63, the forward merge b60c4ae9, c523553a).  The immediate of an atom
+  constant a soft call takes apart goes into the soft call's head; `+soft-emit` puts the head's body
+  before its moves.  Optimized code unchanged.  Model: `softHead`, `crashNeedS`, `hopOf o body`,
+  `softEmit`, `softEmitT`, `crashNeedN`, `softHeadN`; links regenerated on the new pill; hint dumps
+  regenerated (the mutual dump byte for byte the old one).  `HasGen.ok` (`SoftHeads` at `GenSf`:
+  every soft entry's head is a block), threaded through `RunT` / `Post` and about 25 `RunTotal*`
+  lemmas; `crashNeedS_ret` proved; `SoftHeads` at all 501 `%done` runs.  `DefFirst` failures 6 -> 0
+  (soft) and 1 -> 0 (mean).  W15's `monoTryLoop_into` folded into `monoTryLoop_ret`; `NoInto` moved
+  to `RunTotal.lean`.  Not regenerated (guards pass, may be stale): rawinvdump, optringdump, tab,
+  pess, sccloop, shape dumps.  `full17_linked` byte-identical; axioms propext / Classical.choice /
+  Quot.sound.
+- `+alias` DROPS THE COPY KIDS; `ReadsLoop` FROM `KidLoop` ALONE (track O25, 2026-12-06,
+  `reports-2026-12-06/track-O25.md`; two commits to `34002c9e`).  `Ska/OptKidGate.lean`: `KInv`
+  generalized in place (the source at `L` a step hypothesis; DIRECT the instance at `XRef`), R3
+  (`kg_param_imm`, `kg_pars_imm`), the guard case (`DropI`, `kg_drop_below`: a block dropped at its
+  turn drops every block it dominates), `kidCopy_dropped`; `Compiler.copyDropped` is a theorem, and
+  `optTotal_of_kidGate` asks `StInv`, `TotInv` and `KidLoop` (`KidGate` at every output of the
+  structural loop) only.  `KidCopy` and X17's Bool ask `J != 0` (guards unchanged).  Left: `KidLoop`
+  of the compiler's output; the Bool's soundness for the Prop.  `full17_linked` untouched; axioms
+  propext / Classical.choice / Quot.sound.
+- `+to-straight` AT EVERY NEED; BOTH ENDS OF THE FINISH; `MemFinS2` FROM THREE MODEL ITEMS (track W15,
+  2026-12-06, `reports-2026-12-06/track-W15.md`; four commits to `df7c03fc`).  `StraightTotal.lean`:
+  `toStraightF_isSome` generalized in place to every need, the map path included (`RTot`, `rer_tot`,
+  `rewriteBlob_tot`, `mapBlocks_isSome`).  `RunTotalSix.lean`: `NoInto`, `StraightAt`,
+  `toStraightF_at`, `toStraight_of_run` over any need.  `RunTotalFin.lean`: `finPes_of` (both ends,
+  replaces `finPes_some_of`), `finishLFCS2_of` without the end's answer, `SoftDoneFin`;
+  `CompSccOfSoftMem.lean`: `memFinS2_of`.  `MemFinS2` asks `CovNode` (false until track L2),
+  `+soft-done`'s answer (track L1), and NEW `NoInto` (no block jumps to the `%done` run's entry:
+  `+to-straight` deletes that label after moving it to 0 and `+chase` `got`s every jump's block;
+  EXECUTED at 501 / 501 runs, guard `entAll` in `checks/Ska/FinCoverCheck.lean`; CONFIRMED by
+  the author: "it's a rooted DAG. the final block gets a reserved 0w0").  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - `leap`, AND `AB` THROUGH `+fork` / `+sect` (track O24, 2026-12-06, `reports-2026-12-06/track-O24.md`;
   two commits to `75188f62`).  `Ska/RawInvCLKUStepsS.lean`: the field `leap` (`leap_count_ll`, the
   mutual `lazyLeap_count_lu` / `leapForks_count_lu` / `leapBonds_count_lu`, `leapLoop_count_lu`);
