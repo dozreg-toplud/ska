@@ -1082,6 +1082,71 @@ theorem callBlock_up {ρ : Nat → Nat → Prop} {s t s2 : GenSf (TreapMap mugF)
     · rw [hS, decide_eq_true rfl]
       rfl
 
+/-- **`+soft-bond`** (line 5212) at a soft block `cb`, made after `s` and named by no identifier
+(track M7, extracted from the soft call): three hops at `bo-gen` of `s2` and the two after it, the
+entry moved from `cb` to the middle hop, which is soft after it; the correspondence is kept, the
+invariant holds.  The soft call pairs the middle hop after the run of its formula, the soft trap
+of `%mean` at once. -/
+theorem softBond_up {ρ : Nat → Nat → Prop} {s s2 s3 : GenSf (TreapMap mugF)} {st : RSt CSet}
+    {lz : Lazy CSet} {cb : Nat} {region : List Nat} {nexArg : NextL CSet}
+    (hu : RUp ρ ρ s s2) (hi2 : SInv ρ s2 st) (hun : ∀ j, ¬ ρ cb j) (hcb : s.g.bo ≤ cb)
+    (hb : s2.isSoft cb = true) (e3 : softBond ⟨lz, jmp0 cb⟩ region s2 = some (nexArg, s3)) :
+    nexArg = ⟨Lazy.mk Sure.bunt [] [(s2.g.bo + 1, Lazy.ofSure lz.sure)], jmp0 (s2.g.bo + 2)⟩ ∧
+      s3.g.bo = s2.g.bo + 3 ∧ s3.isSoft (s2.g.bo + 1) = true ∧ RUp ρ ρ s s3 ∧ SInv ρ s3 st := by
+  have hcb2 : cb < s2.g.bo := hi2.sf.blk cb hb
+  unfold softBond at e3
+  obtain ⟨lb, t1, a1, e3⟩ := st_bind e3
+  obtain ⟨om, t2, a2, e3⟩ := st_bind e3
+  obtain ⟨hh, t3, a3, e3⟩ := st_bind e3
+  obtain ⟨u4, t4, a4, e3⟩ := st_bind e3
+  obtain ⟨bl1, bo1⟩ := emitS_fresh a1
+  obtain ⟨bl2, bo2⟩ := emitS_fresh a2
+  obtain ⟨bl3, bo3⟩ := emitS_fresh a3
+  obtain ⟨g4, a4', rfl⟩ := liftS_some a4
+  have bo4 := setTag_bo a4'
+  obtain ⟨g1, -, rfl⟩ := liftS_some a1
+  obtain ⟨g2, -, rfl⟩ := liftS_some a2
+  obtain ⟨g3, -, rfl⟩ := liftS_some a3
+  obtain ⟨c, hc, hce⟩ := Option.map_eq_some_iff.1 e3
+  simp only at bl1 bl2 bl3 bo1 bo2 bo3 bo4
+  have hS3 : ∀ o', s3.isSoft o' = (decide (o' = om) || (!decide (o' = cb) && s2.isSoft o')) := by
+    intro o'
+    rw [← (Prod.mk.inj hce).2]
+    simp only [GenSf.isSoft, HoonMap.get_put, HoonMap.get_del, jmp0]
+    by_cases e1 : o' = om
+    · simp [e1]
+    · by_cases e2 : o' = cb
+      · subst e2
+        simp [e1]
+      · simp [e1, e2]
+  have hg3 : s3.g.bo = s2.g.bo + 3 := by
+    rw [← (Prod.mk.inj hce).2]
+    show g4.bo = s2.g.bo + 3
+    omega
+  have hom : om = s2.g.bo + 1 := by omega
+  have hhh : hh = s2.g.bo + 2 := by omega
+  have hsb := hu.bo
+  refine ⟨?_, hg3, ?_, ?_, ?_⟩
+  · rw [← hom, ← hhh]
+    exact (Prod.mk.inj hce).1.symm
+  · rw [hS3, hom]; simp
+  · exact ⟨fun _ _ h => h, fun _ _ h => Or.inl h, by omega, fun o' ho' => by
+      rw [hS3, decide_eq_false (by omega), decide_eq_false (by omega), Bool.false_or, Bool.not_false,
+        Bool.true_and]
+      exact hu.sf o' ho'⟩
+  · refine ⟨hi2.inv.mono (by omega) (Nat.le_refl _), ⟨fun o' i hr => ?_, fun o' ho' => ?_, hi2.sf.idn⟩⟩
+    · have := (hi2.inv.bnd o' i hr).1
+      have hne : o' ≠ cb := fun e => hun i (e ▸ hr)
+      rw [hS3, decide_eq_false (by omega), decide_eq_false hne, Bool.false_or, Bool.not_false,
+        Bool.true_and]
+      exact hi2.sf.eq o' i hr
+    · rw [hS3] at ho'
+      by_cases e : o' = om
+      · omega
+      · rw [decide_eq_false e, Bool.false_or, Bool.and_eq_true] at ho'
+        have := hi2.sf.blk o' ho'.2
+        omega
+
 /-- **The tail of a direct call**: the formula (skipped when `+safe-fol-fol`), `+past`, the
 subject under the need of the call (`nexArg`, related to `la`), `+copy`. -/
 theorem call_tail {env : CallEnv} {x : SccLoop.ShapeX}
@@ -1466,57 +1531,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         -- `+soft-bond`: three hops, the entry moved from the call block to the middle one `om`
         simp only [↓reduceIte] at e3
         simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hs
-        have hcb2 : callBlock < s2.g.bo := hi2.sf.blk callBlock hb
-        unfold softBond at e3
-        obtain ⟨lb, t1, a1, e3⟩ := st_bind e3
-        obtain ⟨om, t2, a2, e3⟩ := st_bind e3
-        obtain ⟨hh, t3, a3, e3⟩ := st_bind e3
-        obtain ⟨u4, t4, a4, e3⟩ := st_bind e3
-        obtain ⟨bl1, bo1⟩ := emitS_fresh a1
-        obtain ⟨bl2, bo2⟩ := emitS_fresh a2
-        obtain ⟨bl3, bo3⟩ := emitS_fresh a3
-        obtain ⟨g4, a4', rfl⟩ := liftS_some a4
-        have bo4 := setTag_bo a4'
-        obtain ⟨g1, -, rfl⟩ := liftS_some a1
-        obtain ⟨g2, -, rfl⟩ := liftS_some a2
-        obtain ⟨g3, -, rfl⟩ := liftS_some a3
-        obtain ⟨c, hc, hce⟩ := Option.map_eq_some_iff.1 e3
-        simp only at bl1 bl2 bl3 bo1 bo2 bo3 bo4
-        have hS3 : ∀ o', s3.isSoft o' = (decide (o' = om) || (!decide (o' = callBlock) && s2.isSoft o')) := by
-          intro o'
-          rw [← (Prod.mk.inj hce).2]
-          simp only [GenSf.isSoft, HoonMap.get_put, HoonMap.get_del, jmp0]
-          by_cases e1 : o' = om
-          · simp [e1]
-          · by_cases e2 : o' = callBlock
-            · subst e2
-              simp [e1]
-            · simp [e1, e2]
-        have hg3 : s3.g.bo = s2.g.bo + 3 := by
-          rw [← (Prod.mk.inj hce).2]
-          show g4.bo = s2.g.bo + 3
-          omega
-        have hom : om = s2.g.bo + 1 := by omega
-        have hnA : nexArg = ⟨Lazy.mk Sure.bunt [] [(om, Lazy.ofSure ⟨subNed, HoonSet.empty⟩)], jmp0 hh⟩ :=
-          (Prod.mk.inj hce).1.symm
+        obtain ⟨hnA, hg3, hsom, R3, I3⟩ := softBond_up hu hi2 (hi.inv.unnamed hcb) hcb hb e3
+        generalize hom : s2.g.bo + 1 = om at hnA hsom
         have hsb := hu.bo
-        have hsom : s3.isSoft om = true := by rw [hS3]; simp
-        have R3 : RUp ρ ρ s s3 := ⟨fun _ _ h => h, fun _ _ h => Or.inl h, by omega, fun o' ho' => by
-          rw [hS3, decide_eq_false (by omega), decide_eq_false (by omega), Bool.false_or, Bool.not_false,
-            Bool.true_and]
-          exact hu.sf o' ho'⟩
-        have I3 : SInv ρ s3 st0 := by
-          refine ⟨hi2.inv.mono (by omega) (Nat.le_refl _), ⟨fun o' i hr => ?_, fun o' ho' => ?_, hi2.sf.idn⟩⟩
-          · have := (hi.inv.bnd o' i hr).1
-            rw [hS3, decide_eq_false (by omega), decide_eq_false (by omega), Bool.false_or, Bool.not_false,
-              Bool.true_and]
-            exact hi2.sf.eq o' i hr
-          · rw [hS3] at ho'
-            by_cases e : o' = om
-            · omega
-            · rw [decide_eq_false e, Bool.false_or, Bool.and_eq_true] at ho'
-              have := hi2.sf.blk o' ho'.2
-              omega
         -- the formula, `+past`; on the shape side the identifier comes after them
         obtain ⟨nexFol, s4, e4, hr⟩ := st_bind hr
         obtain ⟨nexFol', s5, e5, hr⟩ := st_bind hr
