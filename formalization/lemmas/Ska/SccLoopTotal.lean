@@ -63,9 +63,9 @@ structure Ok (st : St B N) : Prop where
   ned : st.ned ≤ st.tick
   ran : ∀ b, (st.ran b).isSome → (st.sure b).isSome
 
-/-- Every entry has the invariant of `Ranked`. -/
-def EntInv {c : Cfg B N} (r : Ranked c) (st : St B N) : Prop :=
-  ∀ b p, st.ml b = some p → r.inv b p
+/-- Every entry has the invariant `inv` (the one of `Ranked`, or any other). -/
+def EntInv (inv : B → N → Prop) (st : St B N) : Prop :=
+  ∀ b p, st.ml b = some p → inv b p
 
 theorem sum_map_le {l : List B} {f g : B → Nat} (h : ∀ x ∈ l, g x ≤ f x) :
     (l.map g).sum ≤ (l.map f).sum := by
@@ -221,29 +221,41 @@ theorem sweepStep_ok (c : Cfg B N) (top : B → N) (st : St B N) (b : B) (h : Ok
         rw [upd_ne _ _ hxb, hrn] at hx'; rw [(hne x hxb).2]; exact h.ran x hx'
   · exact h
 
-/-- **One step of a sweep** keeps `EntInv`: a first entry is `need-new`, a later one the join. -/
-theorem sweepStep_ent {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) (b : B)
-    (h : EntInv r st) : EntInv r (sweepStep c top st b) := by
+/-- **A compile of a member keeps `EntInv inv`** when its `need-new` has `inv` (a first entry is
+`need-new` as it is) and the join with the member's entry (its own view of itself) keeps it. -/
+theorem member_ent (c : Cfg B N) (inv : B → N → Prop) (top : B → N) (b : B) (m : Mode) (keep : Bool)
+    (hc : ∀ vn vs : B → N, inv b (c.comp b m vn vs).nn)
+    (hm : ∀ vn vs : B → N, inv b (vn b) → inv b (c.msg b (c.comp b m vn vs).nn (vn b)))
+    (st : St B N) (h : EntInv inv st) : EntInv inv (member c top b m keep st).2 := by
+  intro x p hx
+  by_cases hxb : x = b
+  · subst hxb
+    rcases hml : st.ml x with _ | q
+    · simp only [member, hml, upd_same, Option.some.injEq] at hx
+      subst hx; exact hc _ _
+    · have hv : viewN top st x = q := by simp [viewN, hml]
+      simp only [member, hml, upd_same, Option.some.injEq] at hx
+      subst hx
+      have := hm (viewN top st) (viewS c st)
+      rw [hv] at this; exact this (h x q hml)
+  · rw [(member_ml_ne c top b m keep st hxb).1] at hx; exact h x p hx
+
+/-- **One step of a sweep** keeps `EntInv`: a first entry is `need-new`, a later one the join
+(`inv_comp`, `inv_msg` of `Ranked`, here as premises). -/
+theorem sweepStep_ent {c : Cfg B N} (inv : B → N → Prop)
+    (hc : ∀ b (vn vs : B → N), inv b (c.comp b Mode.must vn vs).nn)
+    (hm : ∀ b (vn vs : B → N), inv b (vn b) → inv b (c.msg b (c.comp b Mode.must vn vs).nn (vn b)))
+    (top : B → N) (st : St B N) (b : B) (h : EntInv inv st) : EntInv inv (sweepStep c top st b) := by
   by_cases hd : dirty c st b = true
-  · rw [EntInv, (sweepStep_dirty c top st b hd).1]
-    intro x p hx
-    by_cases hxb : x = b
-    · subst hxb
-      rcases hml : st.ml x with _ | q
-      · simp only [member, hml, upd_same, Option.some.injEq] at hx
-        subst hx; exact r.inv_comp x _ _
-      · have hv : viewN top st x = q := by simp [viewN, hml]
-        simp only [member, hml, upd_same, Option.some.injEq] at hx
-        subst hx
-        have := r.inv_msg x (viewN top st) (viewS c st)
-        rw [hv] at this; exact this (h x q hml)
-    · rw [(member_ml_ne c top b Mode.must (!free st b) st hxb).1] at hx; exact h x p hx
+  · intro x p hx
+    rw [(sweepStep_dirty c top st b hd).1] at hx
+    exact member_ent c inv top b Mode.must _ (hc b) (hm b) st h x p hx
   · have : sweepStep c top st b = st := by unfold sweepStep; simp [hd]
     rw [this]; exact h
 
 /-- **One step of a sweep never raises the measure, and lowers it when it reports a change.** -/
 theorem sweepStep_mu {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) (b : B)
-    (hb : b ∈ c.order) (hok : Ok st) (hen : EntInv r st) :
+    (hb : b ∈ c.order) (hok : Ok st) (hen : EntInv r.inv st) :
     Lt4 (loopMu r (sweepStep c top st b)) (loopMu r st) ∨
       (loopMu r (sweepStep c top st b) = loopMu r st ∧ nch (sweepStep c top st b) = nch st) := by
   by_cases hd0 : dirty c st b = false
@@ -493,9 +505,9 @@ theorem loop_total {c : Cfg B N} (top : B → N) {α : Type} {R : α → α → 
 theorem Ranked.ends {c : Cfg B N} (r : Ranked c) (st0 : St B N) :
     ∃ n, (compileSccIn c false n st0).isSome := by
   obtain ⟨n, hn⟩ := loop_total (top := topOf c (maySweep c st0)) lt4_wf lt4_trans
-    (fun st => Ok st ∧ EntInv r st) (loopMu r) (fun _ h => h.1)
+    (fun st => Ok st ∧ EntInv r.inv st) (loopMu r) (fun _ h => h.1)
     (fun _ _ _ h => ⟨⟨⟨h.1.ml, h.1.chg, h.1.ned, h.1.ran⟩, h.2⟩, rfl⟩)
-    (fun st b _ h => ⟨sweepStep_ok c _ st b h.1, sweepStep_ent r _ st b h.2⟩)
+    (fun st b _ h => ⟨sweepStep_ok c _ st b h.1, sweepStep_ent r.inv r.inv_comp r.inv_msg _ st b h.2⟩)
     (fun st b hb h => sweepStep_mu r _ st b hb h.1 h.2)
     { maySweep c st0 with ml := fun _ => none, tick := 0, ned := 0, ran := fun _ => none,
                           chg := fun _ => none, any := false, rd := fun _ => none }
@@ -529,5 +541,57 @@ theorem cyc_not_ranked (r : Ranked cyc) : False := by
   have h3 : r.pt 0 NeedOrd.this < r.pt 0 bBig :=
     r.up 0 (fun _ => bBig) (fun _ => NeedOrd.none) i3 (by decide)
   omega
+
+/-! ## An invariant of the entries at every state of the loop (track W6) -/
+
+/-- **An invariant of the entries that every compile keeps**, at every mode and view: every
+`need-new` has it, and the join keeps it whatever it joins.  On the real compiler: `Canon`
+(`entKeep_real`, `Ska/SccLoopRanked.lean`). -/
+structure EntKeep (c : Cfg B N) (inv : B → N → Prop) : Prop where
+  comp : ∀ b m (vn vs : B → N), inv b (c.comp b m vn vs).nn
+  msg : ∀ b a p, inv b p → inv b (c.msg b a p)
+
+theorem EntKeep.member {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N) (b : B)
+    (m : Mode) (keep : Bool) {st : St B N} (hs : EntInv inv st) : EntInv inv (SccLoop.member c top b m keep st).2 :=
+  member_ent c inv top b m keep (h.comp b m) (fun _ _ hp => h.msg b _ _ hp) st hs
+
+/-- Every fold of member compiles keeps `EntInv` (the `%may` sweep, the final pass). -/
+theorem EntKeep.foldl_member {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N)
+    (m : Mode) (keep : Bool) :
+    ∀ (l : List B) {st : St B N}, EntInv inv st →
+      EntInv inv (l.foldl (fun st b => (SccLoop.member c top b m keep st).2) st)
+  | [], _, hs => hs
+  | b :: l, _, hs => EntKeep.foldl_member h top m keep l (h.member top b m keep hs)
+
+/-- Every fold of sweep steps keeps `EntInv` (a prefix of a `%must` sweep, a sweep). -/
+theorem EntKeep.foldl_sweepStep {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N) :
+    ∀ (l : List B) {st : St B N}, EntInv inv st → EntInv inv (l.foldl (sweepStep c top) st)
+  | [], _, hs => hs
+  | b :: l, st, hs => EntKeep.foldl_sweepStep h top l
+      (sweepStep_ent inv (fun b => h.comp b Mode.must) (fun b _ _ hp => h.msg b _ _ hp) top st b hs)
+
+theorem EntKeep.loop {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N) :
+    ∀ (n : Nat) {st s : St B N}, EntInv inv st → SccLoop.loop c top n st = some s → EntInv inv s
+  | 0, _, _, _, he => by simp [SccLoop.loop] at he
+  | n + 1, st, s, hs, he => by
+    have h1 : EntInv inv (sweep c top st) := h.foldl_sweepStep top c.order hs
+    simp only [SccLoop.loop] at he
+    split at he
+    · refine EntKeep.loop h top n ?_ he; exact h1
+    · cases he; exact h1
+
+/-- **`EntInv` at the end of `+compile-scc-in`**, from `EntInv` at its start. -/
+theorem EntKeep.compileSccIn {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (done : Bool) (n : Nat)
+    {st0 s : St B N} (hs : EntInv inv st0) (he : SccLoop.compileSccIn c done n st0 = some s) :
+    EntInv inv s := by
+  unfold SccLoop.compileSccIn at he
+  split at he
+  · cases he; exact h.foldl_member _ _ _ c.scc hs
+  · obtain ⟨s1, hl, rfl⟩ := Option.map_eq_some_iff.1 he
+    exact h.foldl_member _ _ _ c.scc (h.loop _ n (fun _ _ hp => by simp at hp) hl)
+
+#check @member_ent
+#check @sweepStep_ent
+#check @EntKeep.compileSccIn
 
 end Formalization.SkaModel.SccLoop
