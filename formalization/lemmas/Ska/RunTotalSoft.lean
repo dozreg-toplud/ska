@@ -432,14 +432,75 @@ theorem wsRet_S : WsRet (σ := GenSf Map) (S := S) withSoft := fun k s Q h => re
 theorem shutRet_S : ShutRet (σ := GenSf Map) (lazyShutS (S := S) (Map := Map)) :=
   fun π o laz g hd hb hn => lazyShutS_ret hd hb hn
 
+/-! ## The case `%mean` of the soft run (track W11)
+
+`Raw.meanS` returns where the trap's need is there and accepted by `+need-ord-alloc-regs`
+(`meanBNed`: none with a constant, else `env.need b`): `+past-if`, the epilogue block, the run of
+the hint's formula, `+lazy-bound`, the prologue block, then (unless `snd p` holds of the need) the
+entry `+soft-new` puts at the prologue, which `+soft-bond` moves; the trap's run, `+copy`. -/
+
+theorem meanS_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {rp rq : CGoalL S → List Nat → CMS Map (NextL S)}
+    {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} (hp : RunT rp) (hq : RunT rq)
+    (hnb : ∃ nb, Raw.meanBNed env b k = some nb ∧ OrdAlloc nb) :
+    RunT (fun goal region => Raw.meanS env snd region rp rq p b q body k goal) := by
+  intro π goal region g hd hf hg
+  obtain ⟨nb, enb, anb⟩ := hnb
+  show Ret (Raw.meanS env snd region rp rq p b q body k goal) g _
+  unfold Raw.meanS
+  simp only [enb]
+  refine Ret.bind (liftRet_liftS (needOrdAllocRegs_ret nb g.g anb)) fun subNed g1 h1 => ?_
+  obtain ⟨o1, n1, -⟩ := h1
+  have d1 := o1.up.drop.trans hd
+  refine Ret.bind (liftRet_liftS (simpleNextL_ret d1 (hg.upw (UpW.of_up o1.up π)))) fun nex g2 h2 => ?_
+  obtain ⟨u2, d2, n2⟩ := h2
+  refine Ret.bind (liftRet_liftS (pastIfL_ret (snd := snd) (nom := q) (region := region) d2 n2)) fun nex' g3 h3 => ?_
+  obtain ⟨u3, d3, n3⟩ := h3
+  refine Ret.bind (liftRet_liftS (emit_ret _ d3 (blkN_hop n3.args n3.th))) fun epil g4 h4 => ?_
+  obtain ⟨rfl, u4, b4, r4, -⟩ := h4
+  have d4 := u4.drop.trans d3
+  have W4 : Up g.g g4.g := ((o1.up.trans u2).trans u3).trans u4
+  refine Ret.bind (hq π (CGoalL.next nex'.laz (jmp0 g3.g.bo)) region g4 d4 (W4.below hf)
+    (show NOK π g4.g ⟨_, _⟩ from ⟨rfl, b4, n3.laz.up u4⟩)) fun nexFol1 g5 h5 => ?_
+  obtain ⟨π5, w5, d5, n5⟩ := h5
+  refine Ret.bind (liftRet_liftS (lazyBound_ret (region := region) d5 n5)) fun nexFol2 g6 h6 => ?_
+  obtain ⟨u6, d6, n6⟩ := h6
+  refine Ret.bind (liftS_soft (emit_ret _ d6 (blkN_hop n6.args n6.th))) fun prol g7 h7 => ?_
+  obtain ⟨⟨rfl, u7, b7, r7, -⟩, so7⟩ := h7
+  have d7 := u7.drop.trans d6
+  have n0 : NOK π5 g7.g (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 g6.g.bo⟩ : NextL S) :=
+    ⟨rfl, b7, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y),
+      n1.mono (((((u2.trans u3).trans u4).trans w5.1).trans u6).trans u7).re⟩⟩
+  refine Ret.bind (Q := fun nexArg g8 => Up g7.g g8.g ∧ g8.g.drop = false ∧ NOK π5 g8.g nexArg) ?arg
+    fun nexArg g8 h8 => ?rest
+  case arg =>
+    split
+    · exact Ret.pure ⟨Up.refl _, d7, n0⟩
+    · refine Ret.bind (Q := fun _ s => s.g = g7.g ∧ s.isSoft g6.g.bo = true)
+        ⟨(), _, rfl, rfl, by simp [GenSf.isSoft, HoonMap.get_put]⟩ fun _ g8 e8 => ?_
+      have n0' : NOK π5 g8.g (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 g6.g.bo⟩ : NextL S) := by rw [e8.1]; exact n0
+      exact (softBond_ret (by rw [e8.1]; exact d7) n0' e8.2).mono fun nex g' h =>
+        ⟨by rw [← e8.1]; exact h.1, h.2.1, h.2.2⟩
+  obtain ⟨u8, d8, n8⟩ := h8
+  have W8 : UpW g.g π g8.g π5 := (UpW.of_up W4 π).trans (w5.trans (UpW.of_up ((u6.trans u7).trans u8) π5))
+  exact (runCopyT liftRet_liftS (Lp := nexArg.laz) (th := nexArg.th) (Lb := nexFol2.laz) hp d8 (W8.1.below hf) n8
+    ((n6.laz.up u7).up u8)).mono fun nex g' h => Post.trans W8 h
+
+/-- The need of a `%mean` with a constant is none: accepted. -/
+theorem meanBNed_konst {env : CallEnv} {b : Bell} {k : Option Noun}
+    (hk : Comp.meanKonst env b k = Option.none → ∃ nb, env.need b = some nb ∧ OrdAlloc nb) :
+    ∃ nb, Raw.meanBNed env b k = some nb ∧ OrdAlloc nb := by
+  unfold Raw.meanBNed
+  split
+  · exact ⟨_, rfl, ordAlloc_none⟩
+  · rename_i h; exact hk h
+
 /-- **The soft run's own steps at the invariant** (what the shared case lemmas take as parameters,
 and the three cases that are the soft run's own text). -/
 structure SoftCases (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) : Prop where
   mean : ∀ (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun),
-    RunPre env snd true sup (Nomm.mean p b q body k) →
-    RunT (runLCS2 (S := S) (Map := Map) env snd sup p) → RunT (runLCS2 (S := S) (Map := Map) env snd sup q) →
-    RunT (runLCS2 (S := S) (Map := Map) env snd sup (Nomm.mean p b q body k))
+    RunPre env snd true sup (Nomm.mean p b q body k) → meanKonst env b k = Option.none →
+    ∃ nb, env.need b = some nb ∧ OrdAlloc nb
 
 /-- **The soft run returns and keeps the invariant**, at every `env`, `snd`, `sup`, on a nomm with
 `RunPre env snd true`, given its own steps (`SoftCases`): from a state in `%run` mode and a good
@@ -540,10 +601,12 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
     exact n12G_ret liftRet_liftS kerfRet_S (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
       π goal region g hd hf hg
   | mean p b q body k ihp ihq =>
-    intro sup hpre
+    intro sup hpre π goal region g hd hf hg
     have hpre' := hpre
     rw [RunPre] at hpre
-    exact hS.mean sup p b q body k hpre' (ihp sup hpre.2.1) (ihq sup hpre.2.2)
+    rw [Raw.runLCS2_eq_meanS]
+    exact meanS_ret (ihp sup hpre.2.1) (ihq sup hpre.2.2) (meanBNed_konst (hS.mean sup p b q body k hpre'))
+      π goal region g hd hf hg
 
 #check @liftRet_liftS
 #check @SoftCases
