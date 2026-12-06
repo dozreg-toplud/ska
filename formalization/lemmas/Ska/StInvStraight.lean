@@ -527,6 +527,78 @@ theorem finishLFCS2_stInv {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
   obtain ⟨⟨u', g4⟩, h4, h⟩ := Option.bind_eq_some_iff.mp h
   exact finPes_stInv h (hR nex g1 nedFinal g2 u g3 g3' u' g4 h1 h2 h3 h3' h4)
 
+/-! ## `RawSt` along the generator: the two steps every emitter is made of -/
+
+section Emit
+variable {Map : Type → Type} [HoonMap Map]
+
+/-- **A step that keeps each block's parameters and end keeps `RawSt`** (`+add-ops`, `+re`,
+`+oo`, `+set-tag`, the proxies, the drop mode, a block deleted). -/
+theorem rawSt_of_fins {bl bl' : Map Blob} (h : RawSt bl)
+    (hf : ∀ k b', HoonMap.get bl' k = some b' → ∃ b, HoonMap.get bl k = some b ∧ b'.par = b.par ∧ b'.fin = b.fin) :
+    RawSt bl' := by
+  obtain ⟨⟨ρ, hd⟩, har, htw⟩ := h
+  refine ⟨⟨ρ, downRk_of_fins hd fun k b' hk => ?_⟩, ?_, ?_⟩
+  · obtain ⟨b, hb, -, e⟩ := hf k b' hk; exact ⟨b, hb, e⟩
+  · intro k b' j b2' hk hj ht
+    obtain ⟨b, hb, -, e⟩ := hf k b' hk
+    obtain ⟨b2, hb2, e2, -⟩ := hf _ b2' ht
+    rw [e2]; rw [e] at hj
+    exact har k b j b2 hb hj hb2
+  · intro k b' j hk h2 hj
+    obtain ⟨b, hb, -, e⟩ := hf k b' hk
+    rw [e] at h2 hj
+    exact htw k b j hb h2 hj
+
+/-- **A block put at a label that has none and that no block jumps to keeps `RawSt`**, when its
+jumps go to other labels at least `1` with the arity of the blocks there, and a two-way end
+passes nothing (`+emit` at a fresh label; `+emir` at a label of `+oo` that nothing jumps to yet,
+as in `+fork-need`).  The rank of the new label is above the ranks of its targets. -/
+theorem rawSt_put {bl : Map Blob} (h : RawSt bl) {o : Nat} {b : Blob} (ho : 1 ≤ o)
+    (hnew : HoonMap.get bl o = Option.none)
+    (hin : ∀ k c, HoonMap.get bl k = some c → ∀ j ∈ getJmps c.fin, j.there ≠ o)
+    (hj : ∀ j ∈ getJmps b.fin, 1 ≤ j.there ∧ j.there ≠ o ∧
+      ∀ c, HoonMap.get bl j.there = some c → j.args.length = c.par.length)
+    (h2 : Compiler.twoWay b.fin = true → ∀ j ∈ getJmps b.fin, j.args = []) :
+    RawSt (HoonMap.put bl o b) := by
+  obtain ⟨⟨ρ, hd⟩, har, htw⟩ := h
+  let S := ((getJmps b.fin).map fun j => ρ j.there).sum
+  refine ⟨⟨fun k => if k = o then S + 1 else ρ k, fun k c hk => ?_⟩, ?_, ?_⟩
+  · rw [HoonMap.get_put] at hk
+    split at hk
+    · rename_i e; subst e; cases hk
+      refine ⟨ho, fun j hjm => ?_⟩
+      rw [← getJmps_eq] at hjm
+      obtain ⟨j1, jo, -⟩ := hj j hjm
+      refine ⟨j1, ?_⟩
+      simp only [if_neg jo, if_pos rfl]
+      exact Nat.lt_succ_of_le (Compiler.le_sum_map (fun j : Jmp => ρ j.there) _ j hjm)
+    · rename_i e
+      obtain ⟨k1, hk1⟩ := hd k c hk
+      refine ⟨k1, fun j hjm => ?_⟩
+      obtain ⟨t1, tl⟩ := hk1 j hjm
+      have jo : j.there ≠ o := hin k c hk j (by rw [getJmps_eq]; exact hjm)
+      refine ⟨t1, ?_⟩
+      simp only [if_neg jo, if_neg e]
+      exact tl
+  · intro k c j c2 hk hjm ht
+    rw [HoonMap.get_put] at hk ht
+    split at hk
+    · rename_i e; subst e; cases hk
+      obtain ⟨-, jo, ja⟩ := hj j hjm
+      rw [if_neg jo] at ht
+      exact ja c2 ht
+    · have jo' : j.there ≠ o := hin k c hk j hjm
+      rw [if_neg jo'] at ht
+      exact har k c j c2 hk hjm ht
+  · intro k c j hk hc hjm
+    rw [HoonMap.get_put] at hk
+    split at hk
+    · cases hk; exact h2 hc j hjm
+    · exact htw k c j hk hc hjm
+
+end Emit
+
 end Raw
 end SkaModel
 end Formalization
@@ -547,6 +619,9 @@ end Formalization
 #check @Formalization.SkaModel.Raw.finishLUCH_stInv
 #check @Formalization.SkaModel.Raw.RunLFSt
 #check @Formalization.SkaModel.Raw.finishLFCS2_stInv
+#check @Formalization.SkaModel.Raw.rawSt_of_fins
+#check @Formalization.SkaModel.Raw.rawSt_put
+#print axioms Formalization.SkaModel.Raw.rawSt_put
 #print axioms Formalization.SkaModel.Raw.toStraightF_stInv
 #print axioms Formalization.SkaModel.Raw.finishLFCS2_stInv
 #print axioms Formalization.SkaModel.Raw.finishLUCH_stInv
