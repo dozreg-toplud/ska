@@ -62,36 +62,57 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## Returning -/
 
-/-- **`m` returns from `g`**, with a result and a state that meet `Q`. -/
-def Ret {α : Type} (m : CM Map α) (g : Gen Map) (Q : α → Gen Map → Prop) : Prop :=
+/-- **`m` returns from `g`**, with a result and a state that meet `Q` (track W10: over any state
+`σ`; `CM Map` is the instance `σ := Gen Map`, `CMS Map` the instance `σ := GenSf Map`). -/
+def Ret {σ α : Type} (m : StateT σ Option α) (g : σ) (Q : α → σ → Prop) : Prop :=
   ∃ x g', m g = some (x, g') ∧ Q x g'
 
 namespace Ret
+variable {σ : Type}
 
-theorem pure {α : Type} {a : α} {g : Gen Map} {Q : α → Gen Map → Prop} (h : Q a g) :
-    Ret (Pure.pure a : CM Map α) g Q := ⟨a, g, rfl, h⟩
+theorem pure {α : Type} {a : α} {g : σ} {Q : α → σ → Prop} (h : Q a g) :
+    Ret (Pure.pure a : StateT σ Option α) g Q := ⟨a, g, rfl, h⟩
 
-theorem bind {α β : Type} {m : CM Map α} {f : α → CM Map β} {g : Gen Map} {Q : α → Gen Map → Prop}
-    {R : β → Gen Map → Prop} (hm : Ret m g Q) (hf : ∀ x g', Q x g' → Ret (f x) g' R) : Ret (m >>= f) g R := by
+theorem bind {α β : Type} {m : StateT σ Option α} {f : α → StateT σ Option β} {g : σ} {Q : α → σ → Prop}
+    {R : β → σ → Prop} (hm : Ret m g Q) (hf : ∀ x g', Q x g' → Ret (f x) g' R) : Ret (m >>= f) g R := by
   obtain ⟨x, g1, e1, q⟩ := hm
   obtain ⟨y, g2, e2, r⟩ := hf x g1 q
-  exact ⟨y, g2, by rw [bind_apply, e1]; exact e2, r⟩
+  exact ⟨y, g2, by show (m g).bind (fun p => f p.1 p.2) = _; rw [e1]; exact e2, r⟩
 
-theorem mono {α : Type} {m : CM Map α} {g : Gen Map} {Q R : α → Gen Map → Prop} (h : Ret m g Q)
+theorem mono {α : Type} {m : StateT σ Option α} {g : σ} {Q R : α → σ → Prop} (h : Ret m g Q)
     (hqr : ∀ x g', Q x g' → R x g') : Ret m g R := by
   obtain ⟨x, g1, e1, q⟩ := h
   exact ⟨x, g1, e1, hqr x g1 q⟩
 
 /-- A totality and a fact of every result give both. -/
-theorem spec {α : Type} {m : CM Map α} {g : Gen Map} {Q P : α → Gen Map → Prop} (h : Ret m g Q)
+theorem spec {α : Type} {m : StateT σ Option α} {g : σ} {Q P : α → σ → Prop} (h : Ret m g Q)
     (hp : ∀ x g', m g = some (x, g') → P x g') : Ret m g fun x g' => Q x g' ∧ P x g' := by
   obtain ⟨x, g1, e1, q⟩ := h
   exact ⟨x, g1, e1, q, hp x g1 e1⟩
 
-theorem of_some {α : Type} {m : CM Map α} {g g' : Gen Map} {x : α} {Q : α → Gen Map → Prop}
+theorem of_some {α : Type} {m : StateT σ Option α} {g g' : σ} {x : α} {Q : α → σ → Prop}
     (e : m g = some (x, g')) (h : Q x g') : Ret m g Q := ⟨x, g', e, h⟩
 
 end Ret
+
+/-- **A state with a `Gen` part** (track W10): what `Post` / `RunT` read of the state of a run.
+`Gen Map` is its own (`Comp.Gen`), `GenSf Map` (the soft run's) has `.g`. -/
+class HasGen (σ : Type) (Map : outParam (Type → Type)) where
+  gen : σ → Gen Map
+
+instance instHasGenGen : HasGen (Gen Map) Map := ⟨fun g => g⟩
+
+/-- The `Gen` part of a `Gen` is itself (for `omega` at the instance `σ := Gen Map`). -/
+@[simp] theorem hasGen_gen (g : Gen Map) : HasGen.gen g = g := rfl
+
+/-- **A lift of `CM` that returns where its step returns** (track W10): a `CM` step that returns
+from the `Gen` part returns lifted, with the same facts of the new `Gen` part.  `liftRet_id`
+(`CM` itself); `liftRet_liftS` (`liftS` into `CMS`, `RunTotalSoft.lean`). -/
+def LiftRet {σ : Type} [HasGen σ Map] (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) : Prop :=
+  ∀ {α : Type} {m : CM Map α} {s : σ} {Q : α → Gen Map → Prop}, Ret m (HasGen.gen s) Q →
+    Ret (lf m) s fun x s' => Q x (HasGen.gen s')
+
+theorem liftRet_id : LiftRet (Map := Map) (σ := Gen Map) (fun m => m) := fun h => h
 
 theorem ret_re (g : Gen Map) : Ret (re : CM Map Nat) g fun r g' => r = g.re ∧ g' = { g with re := g.re + 1 } :=
   ⟨_, _, rfl, rfl, rfl⟩
