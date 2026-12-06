@@ -4,6 +4,7 @@ import lemmas.Ska.ShapeColKept
 import lemmas.Ska.CompCoerce
 import lemmas.Ska.RawStSoftEmit
 import lemmas.Ska.SccLoopRanked
+import lemmas.Ska.SoftRunArgs
 
 /-!
 # `+coerce-lazy` of the finish returns (track W13, aim 2)
@@ -28,6 +29,12 @@ At a node with the sure need `s`, it keeps the looks `coerceLok s.lok less nedF`
 * **`coerceFin_ret`**: at the finish, every fact but `CovNode` is a theorem: the blocks and the
   registers of the lazy need from the run's `Post` (`runLCS2_ret`, `NOK`, `lok_nodes`), the
   allocated registers above the run's (`needOrdAllocRegs_ge`).
+
+Track W14: `CovNode` is FALSE in general (a compiler crash, guard `W14` of
+`checks/Ska/FinCoverCheck.lean`).  `+coerce-soft` returns (`coerceSoftM_ret`: `softConsM_ret` on a
+sock that is not `%void`, the walk's `req` entries `coerceSoftW_req`, the fold `monoTryFold_ret`);
+`finPes_some_of` (the pessimized end from `+to-straight` at its answer) and **`finishLFCS2_of`** (the
+finish from `CovNode`, `+soft-done`'s answer and the end's answer).
 -/
 
 set_option linter.unusedSectionVars false
@@ -178,7 +185,10 @@ theorem coerceLok_some {s : Sure S} (hl : LokOK s) (less : Cape) (ned : Need) :
 
 /-- **The collapse fact at one node** (a hypothesis; EXECUTED, `checks/Ska/FinCoverCheck.lean`):
 every target `+sure-require-look` makes of the node's sure need, with the looks `+coerce-lazy`
-keeps, is covered by the source `ned`. -/
+keeps, is covered by the source `ned`.  FALSE in general (track W14, guard `W14` there): where
+`+inter2-orig` caps one fork's MSG to `%this` (`msgCap`) and joins it (`+uni-need-ord`) with another
+fork's uncapped cell, the join is a `%both` whose part may be `%none` under a node's need; the real
+compiler crashes there in `sure-loop` (Hoon test in the W14 report). -/
 def CovNode (Map : Type → Type) [HoonMap Map] (ned : Need) (less : Cape) (s : Sure S) : Prop :=
   ∀ (lok' : S) (g : Gen Map) (tgt : Need) (g' : Gen Map), coerceLok s.lok less ned = some lok' →
     (sureRequireLook (⟨s.ned, lok'⟩ : Sure S) : CM Map Need) g = some (tgt, g') →
@@ -823,6 +833,49 @@ theorem coerceSoftM_ret (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Nee
       fun first g4 h4 => ?_
     exact Ret.pure ⟨(u1.trans u13).trans h4.1, h4.2.2, hnd⟩
 
+/-- **The pessimized end answers where `+to-straight` answers at `+coerce-soft`'s answer**
+(`finPes` at `some`, from `coerceSoftM_ret`). -/
+theorem finPes_some_of [HoonMapKeys Map] (ring : Bell → Option Noun) (b : Bell) (np : NeedOrd) (ned : Need)
+    (o : Nat) (g : Gen Map) (hc : CovOrd np (needToOrd ned)) (ha : OrdAlloc np) (hk : b.less ≠ Sock.void)
+    (hb : HasB g o) (hn : NB g.re ned)
+    (hts : ∀ nd first g', (coerceSoftM b (ring b) np ned o : CM Map (Need × Nat)) g = some ((nd, first), g') →
+      Up g g' → HasB g' first → needToOrd nd = np → ∃ s, toStraightF g'.cond g'.blocks nd first = some s) :
+    ∃ s, finPes ring (some (b, np)) ned o g = some s := by
+  obtain ⟨⟨nd, first⟩, g', e, u, hb', hnd⟩ := coerceSoftM_ret b (ring b) np ned o g hc ha hk hb hn
+  obtain ⟨s, es⟩ := hts nd first g' e u hb' hnd
+  exact ⟨s, by simp only [finPes, e, Option.bind_some, es]⟩
+
+/-- **The finish answers from its open items** (`finishLFCS2`, the tail of `MemFinS2` at the
+collapse's `ord`): the collapse covers every node (`CovNode`; FALSE in general, guard `W14` of
+`checks/Ska/FinCoverCheck.lean`), `+soft-done` answers, and the end (`finPes`) answers at the state
+after `+add-ops`.  The run, the jump with no argument, `+coerce-lazy` and `+add-ops` are theorems
+(`runLCS2_done_args`, `coerceFin_ret`, `addOpsFin_ret`). -/
+theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
+    (hpre : RunPre env snd true Option.none nm) (hT : SoftCases env nm)
+    (hS : Raw.SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
+    {nex : NextL S} {g1 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    {nedF : Need} {g2 : Gen Map} (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (hsd : ∀ u g3, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
+      ∃ g3', softDone softEmit tapS g3 = some g3')
+    (hend : ∀ u g3 g3' g4, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
+      softDone softEmit tapS g3 = some g3' →
+      (addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) : CM Map Unit) g3' = some ((), g4) →
+      ∃ s, finPes env.ring pes (bake nedF).1 nex.th.there g4 = some s) :
+    ∃ s, finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes = some s := by
+  obtain ⟨u, g3, e3, -⟩ := coerceFin_ret hpre hT h1 h2 less hcov
+  obtain ⟨g3', e3'⟩ := hsd u g3 e3
+  obtain ⟨g4, e4⟩ := addOpsFin_ret hpre hT hS h1 h2 e3 e3' ((bake nedF).2.map fun (r, v) => Pole.imm v r)
+  obtain ⟨s, es⟩ := hend u g3 g3' g4 e3 e3' e4
+  refine ⟨s, ?_⟩
+  unfold finishLFCS2
+  rw [h1]
+  simp only [Option.bind_some, runLCS2_done_args h1, ne_eq, not_true_eq_false, if_false, h2]
+  simp only [e3, Option.bind_some, e3', e4, es]
+
 #check @CovOrd
 #check @covOrd_of_ordLe
 #check @sureLoopS_ret
@@ -856,6 +909,10 @@ theorem coerceSoftM_ret (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Nee
 #check @monoTryFold_ret
 #check @coerceSoftM_ret
 #print axioms coerceSoftM_ret
+#check @finPes_some_of
+#check @finishLFCS2_of
+#print axioms finPes_some_of
+#print axioms finishLFCS2_of
 
 end Comp
 end SkaModel
