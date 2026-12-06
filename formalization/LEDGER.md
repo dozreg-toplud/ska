@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE `+soft-emit` HEAD READ IS DEAD IN THE CODE THAT RUNS (track X16, test only, 2026-12-06,
+  `reports-2026-12-06/track-X16.md`; commit `a78b7abf`, `tools/hoon/softhead.py`).  The head's `%mov`
+  of a part the callee needs whole reads the register where the bond makes an atom constant
+  (`+crash-need`'s soft `%&` branch); `+alias` forwards it, so the optimized code has 0 undefined
+  reads and 0 differences from `+mink`; the raw straight executes it with no product change.  11 such
+  entries in 658 (scan of 215 cases), one shape.  The user's question led to the patch of
+  `+crash-need` / `+soft-emit` (the immediate in the head), tested by X16 (section 8): 0 bad entries,
+  the optimized straights literally identical.
+- `CollapseAgree` AT `%mean` (track M7, 2026-12-06, `reports-2026-12-06/track-M7.md`; five commits to
+  `c63e3933`).  `softBond_up` (the `+soft-bond` block extracted); `%mean` in `simFrag` / `sim_run`
+  (`+mean-konst`, the body under `%next`, `lazyBoundS_rel`, the trap with `snd` true / false) under
+  the new named hypothesis `MeanOK` of the environment (`sound`: `snd` is `soundS` where it answers;
+  `pure`: the flag is `cod` where it answers), true at the table by definition (`meanOK_tab` from
+  `snP_soundS`), so `finalStillT_frag` gets no premise; `MeanOK.pure` executed at every `%mean` bell
+  (241/241, 105/105); `pastIfS_rel`'s `hsnd` weaker.  `%6` under `%next`: the arm pairs
+  `softFork_rel` (soft blocks), `unsS_rel`, `sectS_rel`, `forkSure_rel` proved; `+fork` against
+  `+laze-branch` and the assembly left.  Registered keys stay 78 of 105 (the 27 all need `%6` under
+  `%next`); one-poke 223 -> 225.  `full17_linked` untouched; axioms propext / Classical.choice /
+  Quot.sound.
 - EVERY CALLEE NEED AT THE DONE ENVIRONMENT IS `OrdAlloc`, AND THE `%done` RUN OF A MEMBER ANSWERS
   (track W12, 2026-12-06, `reports-2026-12-06/track-W12.md`; commit `63e5d64b`).  W9's open lemma
   closed: `+bake-need-ord` builds `OrdAlloc` shapes (`ordAlloc_bakeNeedOrd`) and the kept join of two
