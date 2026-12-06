@@ -1,7 +1,7 @@
 import lemmas.Ska.RunTotalSix
 
 /-!
-# The soft run returns: `runLCS2` (track W10, README Gaps 34)
+# The soft run returns: `runLCS2` (tracks W10, W11, README Gaps 34)
 
 T's totality (`Ret`, `RunT`, `Post`, `Ska/RunTotal*.lean`) is over any state with a `Gen` part
 (`HasGen`); the case texts of `Ska/RawStCases.lean` are proved ONCE over a lift that returns
@@ -9,11 +9,12 @@ T's totality (`Ret`, `RunT`, `Post`, `Ska/RunTotal*.lean`) is over any state wit
 the soft run:
 
 * `HasGen (GenSf Map)` (`.g`), **`liftRet_liftS`**: `liftS` is a lift that returns.
-* **`SoftCases env snd`**: the soft run's own steps at the invariant, the cases the texts leave as
-  parameters (`+collapse-lazy-atom`, `+kerf`, the tail of `%6`: `ColRet`, `KerfRet`, `FinRet` of
-  `collapseLazyAtomLS`, `kerfS`, `Raw.finS`), `+mede` under `%next` (`medeLS`), and the three
-  cases that are the soft run's own text: `%6` under `%next` (`sixNextLCS`), `%2` (`callLS`),
-  `%mean` (`Raw.meanS`).
+* The steps the texts leave as parameters, proved: `kerfRet_S`, `finRet_S` (W10), `colRet_S`,
+  `wsRet_S`, `shutRet_S` (W11); `+mede` under `%next` (`medeLS_ret`), `%6` under `%next`
+  (`sixT_of` at `liftS`, `sixNextLCS_eqT`), `%2` (`callLS_ret`), `%mean` (`meanS_ret`, given the
+  trap's need).
+* **`SoftCases env snd`**: what is left, one field: at a `%mean` with no constant in the class,
+  the trap's need is there and accepted by `+need-ord-alloc-regs` (`OrdAlloc`).
 * **`runLCS2_ret`**: from `SoftCases`, every run of `runLCS2 env snd sup nm` on a nomm with
   `RunPre env snd true` (the class of the `&` run: a soft call and a `%mean` with no constant are
   allowed), from a state in `%run` mode and a good goal, returns a `Post` (`RunT`).  The cases
@@ -494,8 +495,8 @@ theorem meanBNed_konst {env : CallEnv} {b : Bell} {k : Option Noun}
   · exact ⟨_, rfl, ordAlloc_none⟩
   · rename_i h; exact hk h
 
-/-- **The soft run's own steps at the invariant** (what the shared case lemmas take as parameters,
-and the three cases that are the soft run's own text). -/
+/-- **What the soft run still asks at the invariant**: at a `%mean` with no constant, the trap's
+need is there and accepted by `+need-ord-alloc-regs` (`+callee-need b.nomm`). -/
 structure SoftCases (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) : Prop where
   mean : ∀ (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun),
