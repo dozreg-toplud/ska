@@ -1879,6 +1879,21 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `optTotal_of_inv` TAKES `ReadsIn` AT THE BLOCKS THE WALK KEEPS; `TotInv` EXECUTED ON CODE
+  EMISSION'S STATES: A `DefFirst` FINDING (track O12, 2026-12-06, `reports-2026-12-06/track-O12.md`;
+  commits `af6327a2` .. `023c106c`).  `FirstKeep` has one `loop` field (the whole `structLoop` as
+  `optimizeOnce` runs it) and `alias`; `Compiler.optTotal_of_inv` takes `ReadsLoop` (`ReadsIn` at the
+  blocks the first walk of `+alias` keeps on the `structLoop` output: `ReadsKept`, `firstKeep_kept`,
+  no extra hypothesis); O8's `FoldSound` form and plain `ReadsIn` are instances (`readsLoop_of_fold`,
+  two `example`s); `firstKeep_fold` removed.  Executed (`checks/Ska/RawInvRegFold.lean`): on 19 of the
+  20 straights with a bad read the walk drops exactly the bad blocks (591 too slow interpreted).
+  New `checks/Ska/TotInvGenCheck.lean`: at the 483 compiles every per-block clause holds on all
+  blocks of code emission's states; FINDING: `DefFirst` fails on the compiler's own raw straight at
+  `w2`, `w3`, `m6` (soft self calls under a dynamic hint): `+soft-emit` puts `+soft-cut`'s move into
+  the call's head block, before the bond block that defines the moved register (the `%imm` of
+  `j.s 5`); the model's `+optimize` returns there and `ReadsIn` holds (track X16 tests run time).
+  New `Ska/TotInvGen.lean`: `AllB`, `BTrip` (on O11's `Trip`), 14 `bt_*` emitter lemmas.
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - `RunLFSt` FROM ONE PREMISE ABOUT `+soft-done` (track O14, 2026-12-06,
   `reports-2026-12-06/track-O14.md`; commits `652857f8` .. `f0fbf9f2`).  New `Ska/RawStFin.lean`:
   `qs_coerceLazyLS` (`+coerce-lazy` with soft calls makes no label), `o_coerceSoftM` (`+coerce-soft`
