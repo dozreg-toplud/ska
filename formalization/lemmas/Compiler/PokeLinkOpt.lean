@@ -126,12 +126,12 @@ theorem optTotal_of_gated (hG : GatedReadsLoop (TreapMap mugF) (Ana.pickR FinMap
 
 /-- **`OptTotal` from `KidGate`** (track O23, beside `optTotal_of_gated`): `KidGate` on every output of
 the structural loop (`KidLoop`, executed on all 1,076 raw straights by X17's `kidGate`) in place of
-`ReadsLoop`.  DIRECT kids are proved dropped (`Opt.kidDirect_dropped`); COPY kids are the premise
-`CopyDropped` (not proved).  `KidGate` of the compiler's output is a later track (the run side). -/
-theorem optTotal_of_kidGate (hC : CopyDropped (TreapMap mugF) (Ana.pickR FinMap)) {ρ : Nat → Nat}
+`ReadsLoop`.  DIRECT and COPY kids are proved dropped (`Opt.kidDirect_dropped`, `Opt.kidCopy_dropped`,
+tracks O23 and O25).  `KidGate` of the compiler's output is a later track (the run side). -/
+theorem optTotal_of_kidGate {ρ : Nat → Nat}
     {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
     (hK : KidLoop s.nargs s.blocks) : OptTotal s :=
-  optTotal_of_inv hI hJ (readsLoop_of_kidGate (fun l hl => Ana.pickR_mem l hl) hC
+  optTotal_of_inv hI hJ (readsLoop_of_kidGate (fun l hl => Ana.pickR_mem l hl)
     (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)
     (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hJ hK)
 
