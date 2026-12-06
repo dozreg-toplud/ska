@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `FoldDead` IS A DEFINITION; `FoldSound` AT IT IS FALSE (findings, executed, the Hoon agrees)
+  (track O10, 2026-12-06, `reports-2026-12-06/track-O10.md`; commits `36abc018`, `5c56076a`,
+  `676735a2`).  New `Ska/OptFold.lean`: `Opt.FoldDead strict` (computable; the `bbTopo` order,
+  predecessors through `revCfg`; ops as `+alias`: `%mov` copies the fact, `%lob` gives is-loob,
+  `%imm` 0/1 its fact; the twin's op rule fails: `+remove-hops` makes a fold-dead block live,
+  witness `witMov`); `checks/Ska/RawInvRegFold.lean` evaluates THAT definition and gets the twin's
+  fold-dead blocks on all 1,076 (O8's results hold for it).  FINDING: X10's `+param-info` rule is
+  not monotone (more facts upstream can kill the edge that passed a register, leaving `~` edges).
+  `wit`: `+remove-useless-branching` makes a fold-dead block live (`FoldSound.rub` false);
+  `witWalk`: `+alias` folds a `%clq` the fold leaves open and walks into a fold-dead block
+  (`FoldSound.walk` false); `witRun`, `witWalk` pass the raw invariant's other 12 clauses and
+  `ReadsIn` outside their fold-dead blocks, yet the model's `optimizeF` and the real `+optimize`
+  crash on them (`tools/hoon/foldrub.hoon`: `%witrun %.n`, `%witwalk %.n`, `%wit %.y`).  So a static
+  `Dead` on the raw blocks does not work; the parameter rule from surely kept edges fails on 332
+  and 591 like `strict`.  On the author's question: on hand-written straights a parameter CAN have
+  `~` on every kept edge while a dropped edge passes a register; whether the generator makes it is
+  open.  DECIDED by the coordinator (O10's option 1, the author's own words "defined on the blocks
+  left after folding"): `Dead` is the walk's drop set (`¬ KeptBy`) on the output of `structLoop`.
+  No statement changed.
 - `NeedNormal` AT THE SWEEP STATES IS A THEOREM; `may` / `must` ASK ONLY THAT `runShape` ANSWERS
   (track W6, 2026-12-06, `reports-2026-12-06/track-W6.md`; commits `1f49d2fd`, `9097835b`,
   `dbc4a20f`).  `canon_iff_ordNormal` (W1's `Canon` on `NeedOrd` is `ordNormal`); every compile of
