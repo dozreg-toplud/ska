@@ -108,30 +108,37 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
 
 /-! ## The direct call -/
 
-/-- **A producer of an `LG` result, `+past`, run p, `+copy`.** -/
-theorem kum_bin (St : KUSteps S Map) (cod : Bell → Option Bool) {rp : CGoalL S → List Nat → CM Map (NextL S)}
-    (p : Nomm) (hp : kurR (Map := Map) id rp) {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map (NextL S)}
-    (hm : kurT (Map := Map) id P ri m (fun x g => LG x.goal g) (fun x => sarR x.laz)) (lp : Lazy S)
+/-- **A producer of an `LG` result, `+past`, run p, `+copy`**, over a lift `lf` (`kuLift_id` for `CM`,
+`kuLift_liftS` for the soft run). -/
+theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    (hl : KULift π lf) (St : KUSteps S Map) (cod : Bell → Option Bool)
+    {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
+    (p : Nomm) (hp : kurR (Map := Map) π rp) {P : σ → Prop} {ri : List Nat} {m : StateT σ Option (NextL S)}
+    (hm : kurT (Map := Map) π P ri m (fun x g => LG x.goal (π g)) (fun x => sarR x.laz)) (lp : Lazy S)
     (region : List Nat) :
-    kurT (Map := Map) id (fun g => P g ∧ LL lp g) (ri ++ sarR lp) (do
+    kurT (Map := Map) π (fun g => P g ∧ LL lp (π g)) (ri ++ sarR lp) (do
       let nex2 ← m
-      let nex2 ← pastL cod nex2 p region
+      let nex2 ← lf (pastL cod nex2 p region)
       let nex1 ← rp (CGoalL.next lp nex2.th) region
-      copyL nex1 nex2.laz : CM Map (NextL S)) (fun nex g => LG nex.goal g) (fun nex => sarR nex.laz) := by
-  refine kur_bind (kur_frame hm (sarR lp) (F := LL lp) kur_ll_up) fun nex2 => ?_
-  refine kur_bind (kur_conseq (kur_frame (kur_pastL St cod nex2 p region) (sarR lp) (F := LL lp) kur_ll_up)
+      lf (copyL nex1 nex2.laz) : StateT σ Option (NextL S)) (fun nex g => LG nex.goal (π g))
+      (fun nex => sarR nex.laz) := by
+  have up : ∀ (l : Lazy S) (g g' : σ), (π g).bo ≤ (π g').bo → LL l (π g) → LL l (π g') :=
+    fun l g g' k h => kur_ll_up _ _ k h
+  refine kur_bind (kur_frame hm (sarR lp) (F := fun g => LL lp (π g)) (up lp)) fun nex2 => ?_
+  refine kur_bind (kur_conseq (kur_frame (hl (kur_pastL St cod nex2 p region)) (sarR lp)
+    (F := fun g => LL lp (π g)) (up lp))
     (fun g h => h) (fun _ _ h => h) (fun y => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun nex2' => ?_
   refine kur_bind (kur_conseq (kur_frame (hp (CGoalL.next lp nex2'.th) region) (sarR nex2'.laz)
-    (F := LL nex2'.laz) kur_ll_up) (fun g h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by
+    (F := fun g => LL nex2'.laz (π g)) (up _)) (fun g h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by
       simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
-  exact kur_copyL St nex1 nex2'.laz
+  exact hl (kur_copyL St nex1 nex2'.laz)
 
-/-- The run of the formula from a `bunt` goal, or its skip. -/
-theorem kum_fol {rq : CGoalL S → List Nat → CM Map (NextL S)} (hq : kurR (Map := Map) id rq) (q : Nomm) (th : Jmp)
-    (region : List Nat) :
-    kurT (Map := Map) id (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
-      else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
-      (fun x g => LG x.goal g) (fun x => sarR x.laz) := by
+/-- The run of the formula from a `bunt` goal, or its skip (over a projection). -/
+theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
+    (hq : kurR (Map := Map) π rq) (q : Nomm) (th : Jmp) (region : List Nat) :
+    kurT (Map := Map) π (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
+      else rq (CGoalL.next (ofSure Sure.bunt) th) region : StateT σ Option (NextL S))
+      (fun x g => LG x.goal (π g)) (fun x => sarR x.laz) := by
   refine kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_) ?_
   · show (sarR (ofSure (Sure.bunt : Sure S))).count y ≤ _
     rw [kur_sarR_bunt]; simp
@@ -153,7 +160,7 @@ theorem kum_callDM (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
       fun subNed => ?_
     refine kur_bind (kum_monoBlocks St b key' subNed _) fun a => ?_
     rcases a with ⟨subPes, callBlock⟩
-    exact kur_conseq (kum_bin St env.cod p hp (kum_fol hq q (jmp0 callBlock) region)
+    exact kur_conseq (kum_bin kuLift_id St env.cod p hp (kum_fol hq q (jmp0 callBlock) region)
       (ofSure (lazyReg subPes)) region) (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h)
       (fun y => by rw [kur_sarR_reg]; simp) (fun _ _ => Nat.le_refl _)
   unfold callDM
@@ -162,7 +169,7 @@ theorem kum_callDM (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     split
     next hc =>
       dsimp only
-      exact kur_conseq (kum_bin St env.cod p hp (kum_fol hq q th region) (ofSure Sure.bunt) region)
+      exact kur_conseq (kum_bin kuLift_id St env.cod p hp (kum_fol hq q th region) (ofSure Sure.bunt) region)
         (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h) (fun y => by rw [kur_sarR_bunt]; simp)
         (fun _ _ => Nat.le_refl _)
     next hc =>
