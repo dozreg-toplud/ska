@@ -1,5 +1,6 @@
 import lemmas.Compiler.PokeLinkFull
 import lemmas.Compiler.OptLinkTotalAvail
+import lemmas.Compiler.OptLinkTotalFold
 
 /-!
 # The link of `+optimize` in the `%full` branch (`OptLink`), stated so that it is true
@@ -25,7 +26,8 @@ vacuous.  Restated here:
   passes at some fuels, which is `OptRef`'s form (track G), and `optP_hpill`:
   the hypothesis `hpill` of `optRef_fragX'` / `optRef_of_total` for
   `optimizeP` on every straight of `OptTotal`;
-* `optTotal_of_inv` (from `gateTotalN`: `StInv`, `DInvR`, `ReadsIn`),
+* `optTotal_of_inv` (from `gateTotalN`: `StInv`, `TotInv`, and `ReadsIn`
+  outside a set of blocks that owes `FoldSound`, `OptLinkTotalFold.lean`),
   `optTotal_finishLUX`, `optTotal_finishLFX` (raw output of `FragX`);
 * `OptInAt Cls A st s f`: the straight the model's `%full` hands to
   `+optimize` at the state `st` is in `Cls` (a statement on the model alone:
@@ -94,15 +96,26 @@ theorem optP_hpill {s : Straight (TreapMap mugF)} (h : OptTotal s) :
 
 open Raw in
 /-- **The class of totality from the facts of the raw output**
-(`opt_gate_totalN_of` with `aliasReadsN`): `StInv`, `TotInv`, `ReadsIn`.
+(`opt_gate_totalN_of` with `aliasReadsN`): `StInv`, `TotInv`, and `ReadsIn`
+outside a set `Dead` of blocks that owes `FoldSound` (track O8).
 `TotInv` is `DInvR` WITHOUT the bracket of the trace hints (`TrimBr`), which
 real code breaks (the soft `%mean`) and no pass needs to return.  `ReadsIn`
-stays: `+alias` crashes on a jump argument with no definition
-(`tools/hoon/aliasundef.hoon`). -/
+is asked outside `Dead`: `+alias` crashes on a jump argument with no
+definition on an edge it walks (`tools/hoon/aliasundef.hoon`), and 20 real
+straights have one on an edge it folds away first (`ReadsIn` outside the
+fold-dead blocks holds on all 1,076: `checks/Ska/RawInvRegFold.lean`).  Plain
+`ReadsIn` is the instance at `Dead` empty (`foldSound_none`, `ReadsIn.k`). -/
 theorem optTotal_of_inv {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)}
-    (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsIn s.nargs s.blocks) : OptTotal s :=
+    {Dead : TreapMap mugF Blob → Nat → Prop} (hF : FoldSound (Ana.pickR FinMap) s.nargs Opt.TotInv Dead)
+    (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsOut s.nargs Dead s.blocks) : OptTotal s :=
   opt_gate_totalN_of s (fun _ _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl)
-    (fun sfuel => readsKeep_of (aliasReadsN fun l hl => Ana.pickR_mem l hl) sfuel s.nargs) hI hJ hR
+    (fun sfuel => readsKeep_of (aliasReadsN fun l hl => Ana.pickR_mem l hl) sfuel s.nargs)
+    (fun _ _ => firstKeep_fold (fun l hl => Ana.pickR_mem l hl) rfl hF ρ L) hI hJ hR
+
+/-- The old statement (plain `ReadsIn`) is the instance at `Dead` empty. -/
+example {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks)
+    (hJ : Opt.TotInv s.blocks) (hR : ReadsIn s.nargs s.blocks) : OptTotal s :=
+  optTotal_of_inv (foldSound_none _ _ _) hI hJ (hR.k _)
 
 section
 variable {S : Type} [Comp.HoonSet S]

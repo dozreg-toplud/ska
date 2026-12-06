@@ -80,6 +80,20 @@ defined in the map or is an argument of the entry (below `n`). -/
 def ReadsIn (n : Nat) (bl : Map Blob) : Prop :=
   ∀ o b i r, Opt.Reach bl o → HoonMap.get bl o = some b → Opt.ReadAt b i r → r ∈ Opt.allDefs bl ∨ r < n
 
+/-- **`ReadsIn` on the blocks of `K`** (track O8): every register that a reachable block of `K`
+reads is defined in the map or is below `n`.  `ReadsIn` gives it for every `K` (`ReadsIn.k`); the
+premise of `optTotal_of_inv` is `K` = the blocks that are not fold-dead, the proofs of the walk ask it
+at `K` = the blocks the walk of `+alias` keeps (`KeptBy`). -/
+def ReadsInK (n : Nat) (bl : Map Blob) (K : Nat → Prop) : Prop :=
+  ∀ o b i r, Opt.Reach bl o → K o → HoonMap.get bl o = some b → Opt.ReadAt b i r → r ∈ Opt.allDefs bl ∨ r < n
+
+theorem ReadsIn.k {n : Nat} {bl : Map Blob} (h : ReadsIn n bl) (K : Nat → Prop) : ReadsInK n bl K :=
+  fun o b i r ho _ hb hr => h o b i r ho hb hr
+
+theorem readsIn_of_k {n : Nat} {bl : Map Blob} {K : Nat → Prop} (h : ReadsInK n bl K) (hK : ∀ o, K o) :
+    ReadsIn n bl :=
+  fun o b i r ho hb hr => h o b i r ho (hK o) hb hr
+
 /-- **`AliasRet`, corrected**: with `ReadsIn n`, for a `pick` that picks a
 member (proved: `aliasRetN_of`, `OptLinkTotalWalkStep.lean`). -/
 def AliasRetN (pick : List Nat → Nat) (ρ : Nat → Nat) (L : List Nat) : Prop :=

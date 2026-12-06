@@ -8,7 +8,9 @@ import lemmas.Compiler.OptLinkTotalWalk
 `aliasBlock_some`, so the block returns, and the state after it has `WInv`
 with the block walked.  **`winv_walk`**: the walk returns from any prefix
 with `WInv`; **`winv_init`**: the start has it.  **`aliasRetN_of`**:
-`AliasRetN pick ρ L` for every `pick` that picks a member.
+`AliasRetN pick ρ L` for every `pick` that picks a member; since track O8 with
+`ReadsIn` asked only on a set `K` of blocks holding every block the walk KEEPS
+(`KeptBy`): a dropped block is never read.
 -/
 
 namespace Formalization
@@ -31,8 +33,8 @@ theorem get_put_ne' {ν : Type} (m : Map ν) {k k' : Nat} (v : ν) (h : k' ≠ k
 
 /-- **A dropped block keeps `WInv`.** -/
 theorem winv_drop {pick : List Nat → Nat} {n : Nat} {bl : Map Blob} {pre l : List Nat} {o : Nat}
-    {rev0 : Map (List Nat)} {g g' : Opt.AGen Map}
-    (I : WIn n bl (pre ++ o :: l) rev0) (W : WInv n bl (pre ++ o :: l) pre g) (hop : o ∉ pre)
+    {rev0 : Map (List Nat)} {K : Nat → Prop} {g g' : Opt.AGen Map}
+    (I : WIn n bl (pre ++ o :: l) rev0 K) (W : WInv n bl (pre ++ o :: l) pre g) (hop : o ∉ pre)
     (hd : g.rev o = [] ∧ o ≠ 0) (h : Opt.aliasBlock pick n bl g o = some g') :
     WInv n bl (pre ++ o :: l) (pre ++ [o]) g' := by
   have A := (Opt.arev_step I.tok W.rev h).1
@@ -62,9 +64,9 @@ theorem winv_drop {pick : List Nat → Nat} {n : Nat} {bl : Map Blob} {pre l : L
 
 /-- **A kept block returns and keeps `WInv`.** -/
 theorem winv_kept {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {n : Nat}
-    {bl : Map Blob} {pre l : List Nat} {o : Nat} {rev0 : Map (List Nat)} {g : Opt.AGen Map}
-    (I : WIn n bl (pre ++ o :: l) rev0) (W : WInv n bl (pre ++ o :: l) pre g) (hop : o ∉ pre)
-    (hd : ¬ (g.rev o = [] ∧ o ≠ 0)) :
+    {bl : Map Blob} {pre l : List Nat} {o : Nat} {rev0 : Map (List Nat)} {K : Nat → Prop} {g : Opt.AGen Map}
+    (I : WIn n bl (pre ++ o :: l) rev0 K) (W : WInv n bl (pre ++ o :: l) pre g) (hop : o ∉ pre)
+    (hd : ¬ (g.rev o = [] ∧ o ≠ 0)) (hKo : K o) :
     ∃ g', Opt.aliasBlock pick n bl g o = some g' ∧ WInv n bl (pre ++ o :: l) (pre ++ [o]) g' := by
   have hk : g.rev o ≠ [] ∨ o = 0 := by
     by_cases e : g.rev o = []
@@ -137,12 +139,12 @@ theorem winv_kept {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] 
     exact hop (by rw [this.1]; exact hq)
   have hreads : ∀ i op, b.body[i]? = some op → ∀ r ∈ Opt.aliasReads op,
       SqR n bl o b r ∨ r ∈ (b.body.take i).filterMap Opt.aliasDst := fun i op hi r hr =>
-    readS I.reads hF hR hb (show Opt.ReadAt b i r from
+    readS I.reads hF hR hKo hb (show Opt.ReadAt b i r from
       Or.inl (by simp only [List.head?_drop, hi, Option.map_some, Option.getD_some]; exact hr))
   have hfin : ∀ s, s ∈ (Opt.finRegs b.fin).head? → twoWay b.fin = true →
       (∀ l r z o', b.fin ≠ Termin.eqq l r z o') → SqR n bl o b s ∨ s ∈ b.body.filterMap Opt.aliasDst :=
     fun s hs _ _ => by
-      have := readS I.reads hF hR hb (show Opt.ReadAt b b.body.length s from Or.inr ⟨rfl, List.mem_of_mem_head? hs⟩)
+      have := readS I.reads hF hR hKo hb (show Opt.ReadAt b b.body.length s from Or.inr ⟨rfl, List.mem_of_mem_head? hs⟩)
       rwa [List.take_length] at this
   obtain ⟨g', hg', loc, im, hloc, him, cl, ic, hav, hoff⟩ := aliasBlock_some pick hpick n bl g o b hb hk
     (fun q hq => by
@@ -215,7 +217,7 @@ theorem winv_kept {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] 
         have har := I.arity o b j0 bt hb hj0 (by rw [e1]; exact hbt)
         refine ⟨by omega, fun k u hk hu => ?_⟩
         obtain ⟨a, ha, hu'⟩ := t2 j hj u (List.mem_of_getElem? hu)
-        have hs := readS I.reads hF hR hb (show Opt.ReadAt b b.body.length a from Or.inr ⟨rfl, ha⟩)
+        have hs := readS I.reads hF hR hKo hb (show Opt.ReadAt b b.body.length a from Or.inr ⟨rfl, ha⟩)
         rw [List.take_length] at hs
         rw [hu']; exact hav a hs
       · intro t ht hm
@@ -240,12 +242,15 @@ theorem winv_kept {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] 
           show (i (rb.2.old r)).isSome
           rw [e2]; exact w3 r hr
 
-/-- **The walk returns** from a prefix with `WInv`. -/
+/-- **The walk returns** from a prefix with `WInv`, given `ReadsIn` on the blocks of `K` (`WIn`)
+and that every block the walk keeps from here is in `K` (`hK`; with `K` every block, nothing). -/
 theorem winv_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {n : Nat}
-    {bl : Map Blob} {rev0 : Map (List Nat)} : ∀ (l pre : List Nat) (g : Opt.AGen Map),
-    WIn n bl (pre ++ l) rev0 → WInv n bl (pre ++ l) pre g → (Opt.aliasWalk pick n bl l g).isSome
-  | [], pre, g, _, _ => rfl
-  | o :: l, pre, g, I, W => by
+    {bl : Map Blob} {rev0 : Map (List Nat)} {K : Nat → Prop} : ∀ (l pre : List Nat) (g : Opt.AGen Map),
+    WIn n bl (pre ++ l) rev0 K → WInv n bl (pre ++ l) pre g →
+    (∀ p o l' g', l = p ++ o :: l' → Opt.aliasWalk pick n bl p g = some g' → ¬ (g'.rev o = [] ∧ o ≠ 0) → K o) →
+    (Opt.aliasWalk pick n bl l g).isSome
+  | [], pre, g, _, _, _ => rfl
+  | o :: l, pre, g, I, W, hK => by
     have hop : o ∉ pre := fun h => by
       have := (List.nodup_append.mp I.tok.1).2.2 o h o List.mem_cons_self
       exact this rfl
@@ -258,14 +263,16 @@ theorem winv_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] 
           unfold Opt.aliasBlock; dsimp only; rw [if_pos hd, hb]; rfl
         obtain ⟨g', h⟩ := Option.isSome_iff_exists.1 hs
         exact ⟨g', h, winv_drop I W hop hd h⟩
-      · exact winv_kept hpick I W hop hd
+      · exact winv_kept hpick I W hop hd (hK [] o l g rfl rfl hd)
     simp only [Opt.aliasWalk, hg', Option.bind_some]
     have e : pre ++ o :: l = (pre ++ [o]) ++ l := by simp
     rw [e] at I W'
-    exact winv_walk hpick l (pre ++ [o]) g' I W'
+    exact winv_walk hpick l (pre ++ [o]) g' I W' fun p o' l' g'' hl hw =>
+      hK (o :: p) o' l' g'' (by rw [hl]; rfl) (by simp only [Opt.aliasWalk, hg', Option.bind_some]; exact hw)
 
 /-- **The start of the walk has `WInv`.** -/
-theorem winv_init {n : Nat} {bl : Map Blob} {topo : List Nat} {rev0 : Map (List Nat)} (I : WIn n bl topo rev0) :
+theorem winv_init {n : Nat} {bl : Map Blob} {topo : List Nat} {rev0 : Map (List Nat)} {K : Nat → Prop}
+    (I : WIn n bl topo rev0 K) :
     WInv n bl topo [] (Opt.aliasInit (Map := Map) rev0) where
   rev := Opt.arev_init I.rs
   none := fun _ _ => rfl
@@ -274,14 +281,17 @@ theorem winv_init {n : Nat} {bl : Map Blob} {topo : List Nat} {rev0 : Map (List 
   kept := fun q i h => by simp [Opt.aliasInit] at h
 
 /-- **`AliasRetN`**: the model of `+alias` returns on every block map with
-`StInv`, `DInvR`, `ReadsIn n` and `TopoInvR`, for a `pick` that picks a
-member. -/
+`StInv`, `DInvR`, `TopoInvR` and `ReadsIn n` on a set `K` of blocks that holds
+every block the walk keeps (`KeptBy`; `ReadsIn n` is `K` = all blocks), for
+a `pick` that picks a member. -/
 theorem aliasRetN_of (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ρ : Nat → Nat)
-    (L : List Nat) {Br : Map Blob → Prop} : ∀ n (bl : Map Blob) topo rev, StInv ρ L bl → Opt.DInvR bl Br →
-      ReadsIn n bl → Opt.TopoInvR bl topo rev → (Opt.aliasM pick n bl rev topo).isSome := by
-  intro n bl topo rev hS hD hR hT
-  have I : WIn n bl topo rev := ⟨hT.1.1, hT.2, hD.2.1, hD.2.2.2, hD.2.2.1, hS.arity, hS.two, hR⟩
-  have := winv_walk hpick topo [] (Opt.aliasInit rev) I (winv_init I)
+    (L : List Nat) {Br : Map Blob → Prop} : ∀ n (bl : Map Blob) topo rev {K : Nat → Prop}, StInv ρ L bl →
+      Opt.DInvR bl Br → ReadsInK n bl K → (∀ o, KeptBy pick n bl topo rev o → K o) → Opt.TopoInvR bl topo rev →
+      (Opt.aliasM pick n bl rev topo).isSome := by
+  intro n bl topo rev K hS hD hR hK hT
+  have I : WIn n bl topo rev K := ⟨hT.1.1, hT.2, hD.2.1, hD.2.2.2, hD.2.2.1, hS.arity, hS.two, hR⟩
+  have := winv_walk hpick topo [] (Opt.aliasInit rev) I (winv_init I) fun p o l' g' hl hw hd =>
+    hK o ⟨p, l', g', hl, hw, hd⟩
   unfold Opt.aliasM
   rw [Option.isSome_map]
   exact this
