@@ -1,4 +1,5 @@
 import lemmas.Glue.SndFrameOf
+import lemmas.Glue.AgreeReach
 
 /-!
 # The frame of the table model across `+ska-poke` (track V2, 2026-12-06)
@@ -365,6 +366,124 @@ theorem sccRun_frame (cf : Nat) {c : Bell} (hc : FinMap.get L.code c ≠ none) {
 
 end TabGrow
 
+/-! ## The frame of the table: `hrun`, `ord`, `FrameTab` -/
+
+namespace TabGrow
+variable {L L' : LongB FinMap} (G : TabGrow L L')
+include G
+
+open Classical in
+/-- An old bell has the same bells below it on the two tables. -/
+theorem belowEq (cf : Nat) {c : Bell} (hc : FinMap.get L.code c ≠ none) (x : Bell) :
+    (tabSrc cf L').below c x = (tabSrc cf L).below c x := by
+  show decide (Compiler.Reach L'.code c x ∧ ¬ Compiler.Reach L'.code x c) =
+    decide (Compiler.Reach L.code c x ∧ ¬ Compiler.Reach L.code x c)
+  apply decide_eq_decide.2
+  constructor
+  · rintro ⟨h1, h2⟩
+    have h1' := (G.reach hc x).1 h1
+    exact ⟨h1', fun h => h2 ((G.reach (G.reachKey hc h1') c).2 h)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨(G.reach hc x).2 h1, fun h => h2 ((G.reach (G.reachKey hc h1) c).1 h)⟩
+
+/-- **The environments below an old bell are `EnvGrow`** where the runs agree below it: the same
+bells below, the same `base` but the flags, which agree at the old bells. -/
+theorem envB (cf : Nat) {c : Bell} (hc : FinMap.get L.code c ≠ none) {run run' : Bell → Option (St Noun NeedOrd)}
+    (h : ∀ x, (tabSrc cf L).below c x = true → run x = run' x) :
+    EnvGrow L (envBelow (tabSrc cf L) c run) (envBelow (tabSrc cf L') c run') := by
+  refine ⟨funext fun x => ?_, funext fun x => ?_, rfl, rfl, fun x hx => ?_, fun x hx => G.cod x hx⟩
+  · simp only [envBelow, G.belowEq cf hc x]
+    by_cases hb : (tabSrc cf L).below c x = true
+    · rw [if_pos hb, if_pos hb, h x hb]
+    · rw [if_neg hb, if_neg hb]
+  · simp only [envBelow, G.belowEq cf hc x]
+    by_cases hb : (tabSrc cf L).below c x = true
+    · rw [if_pos hb, if_pos hb, h x hb]
+    · rw [if_neg hb, if_neg hb]
+  · show ((Compiler.codeOf (codeNoun flagsOf L'.code) x).getD false) =
+      ((Compiler.codeOf (codeNoun flagsOf L.code) x).getD false)
+    rw [G.cod x hx]
+
+/-- **`hrun` of `tabOf_frame_of` is a theorem**: the loop on the SCC of a bell an old bell reaches
+is kept, at environments that agree below it. -/
+theorem hrun (cf : Nat) {b : Bell} (hb : FinMap.get L.code b ≠ none) :
+    ∀ c, Compiler.Reach L.code b c → ∀ run run' : Bell → Option (St Noun NeedOrd),
+      (∀ x, (tabSrc cf L).below c x = true → run x = run' x) →
+      sccRun (tabSrc cf L) c (envBelow (tabSrc cf L) c run) =
+        sccRun (tabSrc cf L') c (envBelow (tabSrc cf L') c run') :=
+  fun c hc run run' h => G.sccRun_frame cf (G.reachKey hb hc) (G.envB cf (G.reachKey hb hc) h)
+
+open Classical in
+/-- The table's state is kept at a bell an old bell reaches (`tabAt_congr` at `hrun`). -/
+theorem tab (cf : Nat) {b : Bell} (hb : FinMap.get L.code b ≠ none) {c : Bell} (hc : Compiler.Reach L.code b c) :
+    tabAt (tabSrc cf L) (rkT L) c = tabAt (tabSrc cf L') (rkT L') c :=
+  tabAt_congr (tabSrc cf L) (tabSrc cf L') (tabSrc_rk cf L) (tabSrc_rk cf L') (fun x => Compiler.Reach L.code b x)
+    (fun x y hx hy => hx.trans (of_decide_eq_true (p := Compiler.Reach L.code x y ∧ ¬ Compiler.Reach L.code y x) hy).1)
+    (G.hrun cf hb) c hc
+
+/-- The direct calls and the traps of the inlined nomm of a bell are old bells. -/
+theorem inl_keys {hot : Bell → Bool} {b : Bell} {nm : Nomm} (hn : inlOf L hot b = some nm) :
+    (∀ i ∈ Comp.callInfos nm, FinMap.get L.code i.1 ≠ none) ∧ ∀ x ∈ Comp.trapBells nm, FinMap.get L.code x ≠ none := by
+  have key : ∀ x, ((∃ key, (x, key) ∈ Comp.callInfos nm) ∨ x ∈ Comp.trapBells nm) → FinMap.get L.code x ≠ none := by
+    intro x hx
+    obtain ⟨b', -, e, -, -, e', he'⟩ := inl_calls G.closed G.info G.trap hn hx
+    rw [he']; simp
+  exact ⟨fun i hi => key i.1 (Or.inl ⟨i.2, hi⟩), fun x hx => key x (Or.inr hx)⟩
+
+open Classical in
+/-- **The field `ord` of the frame** (`ordT`): the views of the `%done` compile (the table's state,
+`tab`), the environment of the final pass (`envSof_frame` at the table below, `envB`), the inlined
+nomm (`inl`), and the `%done` run (`Comp.runLCS2_congr`). -/
+theorem views (cf : Nat) {b : Bell} (hb : FinMap.get L.code b ≠ none) :
+    (tabSrc cf L').views (rkT L') b = (tabSrc cf L).views (rkT L) b := by
+  simp only [TabSrc.views, G.tab cf hb (Compiler.Reach.refl b)]
+
+open Classical in
+theorem envTab (cf : Nat) {b : Bell} (hb : FinMap.get L.code b ≠ none) : EnvGrow L (tabEnv cf L b) (tabEnv cf L' b) :=
+  G.envB cf hb fun x hx => G.tab cf hb (of_decide_eq_true (p := Compiler.Reach L.code b x ∧ ¬ Compiler.Reach L.code x b) hx).1
+
+theorem envSofT (cf : Nat) {b : Bell} (hb : FinMap.get L.code b ≠ none) :
+    EnvGrow L (Glue.envSofT cf L b) (Glue.envSofT cf L' b) :=
+  G.envSof_frame cf hb (G.envTab cf hb)
+
+theorem ordT (cf : Nat) {b : Bell} (hb : FinMap.get L.code b ≠ none) : Glue.ordT cf L' b = Glue.ordT cf L b := by
+  have hv := G.views cf hb
+  have hEs := G.envSofT cf hb
+  unfold Glue.ordT envFinT
+  rw [hv, G.sccL hb, G.inl hb]
+  cases (tabSrc cf L).views (rkT L) b with
+  | none => simp only [Option.map_none, Option.bind_none]
+  | some v =>
+    simp only [Option.map_some, Option.bind_some]
+    cases hn : inlOf L (fun _ => false) b with
+    | none => cases b.less <;> simp only [Option.bind_none]
+    | some nm =>
+      obtain ⟨hci, htr⟩ := G.inl_keys hn
+      have hd := Comp.runLCS2_congr (S := CSet) (Map := TreapMap mugF) (snP L) (snP L') nm
+        ((hEs.view (Glue.sccL L b) v.1 v.2).envOn hci htr) (G.sndOn hci) Option.none
+      cases b.less <;> simp only [Option.bind_some, hd]
+
+/-- **`FrameTab` of the table model at an old bell**: `need`, `sure`, `pes` by `tabOf_frame_of` at
+`hrun`; `sof` by `tabOf_frame_sof`; `ord` by `ordT`. -/
+theorem frameTab (cf : Nat) (h : Noun) {b : Bell} {nb : Nomm} (hb : realOf L.code b = some nb) :
+    FrameTab (tabOf cf) L h L' b := by
+  have hk : FinMap.get L.code b ≠ none := fun h0 => by
+    have h0' : Treap.get L.code b = none := h0
+    simp [realOf, h0'] at hb
+  have hF := tabOf_frame_of cf b (G.hrun cf hk) h
+  refine ⟨fun c hc => (hF c hc).1, fun c hc => (hF c hc).2.1, ?_, G.ordT cf hk, (hF b (Compiler.Reach.refl b)).2.2⟩
+  exact tabOf_frame_sof cf h b (G.reach hk)
+    (fun c hc => by rw [nommOf_codeNoun, nommOf_codeNoun]; exact G.real (G.reachKey hk hc))
+    (fun c hc => G.cod c (G.reachKey hk hc)) fun c hc => (hF c hc).2.1
+
+end TabGrow
+
+/-- **THE FRAME OF THE TABLE MODEL IS A THEOREM** (track V2): `FrameGood ArP (tabOf cf)`, the frame
+of `+ska-poke` at every old bell of a `PGood9` state of `I14` (`tabGrow_of_poke`, `TabGrow.frameTab`).
+It replaces the field `frame` of `LinkedLeft` (`finTabOK_of_left`, `framePoke_of_good`). -/
+theorem frameGood17 (cf : Nat) : FrameGood ArP (tabOf cf) :=
+  fun st s f r b nb hg _ e1 hb => (tabGrow_of_poke hg.good8.good7.good6.good5 e1).frameTab cf st.hot hb
+
 end Glue
 end SkaModel
 end Formalization
@@ -385,3 +504,13 @@ open Formalization SkaModel Glue in
 #check @Glue.TabGrow.envSof_frame
 open Formalization SkaModel Glue in
 #check @Glue.TabGrow.sccRun_frame
+open Formalization SkaModel Glue in
+#check @Glue.TabGrow.hrun
+open Formalization SkaModel Glue in
+#check @Glue.TabGrow.ordT
+open Formalization SkaModel Glue in
+#check @Glue.TabGrow.frameTab
+open Formalization SkaModel Glue in
+#check @Glue.frameGood17
+open Formalization SkaModel Glue in
+#print axioms Glue.frameGood17

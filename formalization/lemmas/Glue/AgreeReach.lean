@@ -38,10 +38,6 @@ def FrameGood (Ar : ArmsP) (T : FinTab) : Prop :=
   ∀ (st : PSt) s f r b nb, PGood9 OptTotal st → I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
     realOf st.long.code b = some nb → FrameTab T st.long st.hot r.2.1 b
 
-/-- The frame at the good states from the frame at every `I14` state of a class holding them all. -/
-theorem FrameGood.of_poke {Ar : ArmsP} {T : FinTab} (h : FramePoke Ar T (TabReach Ar)) : FrameGood Ar T :=
-  fun st s f r b nb _ hi e1 hb => h st s f r b nb (tabReach_of_i14 hi) hi e1 hb
-
 /-- **THE CLAUSE** (track K59; `GateLeaves.agree0` and `FinLeft.agree0` at every `COLE` and `sof`,
 which `AgreeE` does not read): the cache the state holds agrees with the table model `tabOf cf` at
 the state's own table.  In words (`Comp.AgreeE`): `nary.cache` and `sure.cache` are maps; every
@@ -331,7 +327,6 @@ end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Glue.FrameGood
-#check @Formalization.SkaModel.Glue.FrameGood.of_poke
 #check @Formalization.SkaModel.Glue.framePoke_of_good
 #check @Formalization.SkaModel.Glue.AgrT
 #check @Formalization.SkaModel.Glue.RestAll
