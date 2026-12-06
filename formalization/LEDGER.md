@@ -1879,6 +1879,22 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `agree` (`SoftAgree`) IS A THEOREM AT EVERY `Ar`, `D`, `I`: `LinkedLeft` HAS 10 FIELDS (track V4,
+  2026-12-06, `reports-2026-12-06/track-V4.md`; commits `586b617b`, `4c7aa098`).  New
+  `Glue/SoftAgree.lean`: `Compiler.runLCS2_of_runLCR` (one induction over the nomm: where the ring
+  reference run answers, the soft run answers THE SAME and leaves `soft.gen` empty;
+  `SimS (runLCS2 ..) (runLCR ..) true`), `Comp.coerceLazyLS_sim`,
+  `Compiler.finishLFCS2_of_finishLFCR` (every end `pes`; `tapS empty = []`, `rfl` for
+  `TreapMap.tap`), `Glue.softAgree_all` by `sameO_refl`: the two straights are EQUAL, as X1 / X7
+  executed.  The soft run does what the reference cannot in two places only, and the reference
+  fails at both: a direct call with no memo key whose `sof` holds and that is not dropped, and the
+  hint cases `%11`, `%12`, `%mean`; elsewhere an empty `soft.gen` makes the soft arms the plain
+  ones.  Generalized in place (`Ska/SccLoopSoftEq.lean`): `SimS` gains `le : Bool := false`, every
+  old statement its `false` instance (step lemmas, `kerfS_sim`, `lazyShutS_sim`, `keyBlockS_sim`,
+  the three `sixNext*_sim`, `callLS_sim`; its `sof` premise `cond le True ..`, definitionally the
+  old one).  `finTabOK_of_left` takes `softAgree_all` for `cache_of_rest` and `FinTabOK.agree`.
+  `#print` of `full17_linked`, `full17_top` unchanged; axioms propext / Classical.choice /
+  Quot.sound.  Not covered (not asked): `refR` against `softR` at a pessimized form.
 - M2.1 AND THE INLINED NOMM AT THE MEMBERS ARE THEOREMS: `FinRest.answers` AND `LoopLeft.inl` ARE
   GONE (track W2, 2026-12-06, `reports-2026-12-06/track-W2.md`; commits `043ed0e5`, `2ded1075`,
   `0b03b798`).  `Glue.tabSt_some cf L b : ∃ s, tabSt cf L b = some s` (`Glue/ClassStatic.lean`:
