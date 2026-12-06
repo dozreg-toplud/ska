@@ -1879,6 +1879,24 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `NeedNormal` AT THE SWEEP STATES IS A THEOREM; `may` / `must` ASK ONLY THAT `runShape` ANSWERS
+  (track W6, 2026-12-06, `reports-2026-12-06/track-W6.md`; commits `1f49d2fd`, `9097835b`,
+  `dbc4a20f`).  `canon_iff_ordNormal` (W1's `Canon` on `NeedOrd` is `ordNormal`); every compile of
+  a real configuration at every mode gives a canonical `need-new` (`canon_compRealS2`,
+  `entKeep_real`; W1's `canon_compRealS2_must` is its instance, gone); the invariant `EntKeep`
+  closes every state of the `%may` / `%must` sweeps and the end of `+compile-scc-in`
+  (`EntKeep.compileSccIn`, `entInv_maySt`, `entInv_mustSt`); `tabOf_need_canon`;
+  `needNormal_maySt`, `needNormal_mustSt` (new `Glue/SweepNormal.lean`).  Restated WEAKER in
+  place: `SweepRunTotal` loses its `mode` parameter and the `NeedNormal` disjunct (`may`, `must`:
+  `runShape` answers, nothing else); `nestOwn_of_m2` takes canonical callee needs, discharged by
+  `envTab_need_canon` in `nestOwn_tab`.  EXECUTED (`SureNormCheck`, `allMembersOk`): `runShape` and
+  `lazeRealG` (`%must`, `%may`) answer at EVERY member of all 109 sweep states (244 pairs, not only
+  where the compiles took them).  The fail points `sixShape`'s fuel (`sixDeep_noAx0`), `soundS`
+  (`SfClosed`) and callees with no need (`calleeNeedTotal_tab`) are theorems at the sweep states;
+  `lazeCopy_some`: `+laze-copy` answers on two `laze`s whose forks agree on their labels (`LabOk`;
+  the Hoon's `?> =(o.n.e o.n.u.m)`).  LEFT: the totality induction over `runShape` (`LabOk` of its
+  `laze`s; existence lemmas for `lazeFrom`, `lazeInto`, `lazeLeaps`, `lazeBranch`).
+  `full17_linked`, `LinkedLeft`: same text; axioms propext / Classical.choice / Quot.sound.
 - THE RUN STATEMENT OF `RawSt` (`RunPre`, `RunPost`, `RunOK`) WITH `Keep`; THE `%6` BRANCHES UP TO
   `+sect`; THE SOFT STEPS QUIET (track O9, 2026-12-06, `reports-2026-12-06/track-O9.md`; commits
   `fbb7613b` .. `5e55fb94`).  `GTrip π T A` relates a run's two ends by `Fr T ∧ Keep A` (every
