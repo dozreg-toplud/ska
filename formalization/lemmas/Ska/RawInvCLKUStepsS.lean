@@ -13,9 +13,9 @@ proved from the Hoon's text as the model has it (O21's questions, answered by th
 * `+past` of a fork (`pastFork_count_ll`): each fork entry's kid goes under one bond at the same
   label; no register is added.
 * `+leap` (`leap_count_ll`, track O24): `+need-cut` splits the need's registers (`needCut_regs`),
-  `+need-from` keeps them, `+lazy-prune` drops entries, every node keeps its labels (mutual
-  `lazyLeap_count_lu`, `leapForks_count_lu`, `leapBonds_count_lu`; the loop `leapLoop_count_lu`).
-  The same facts at `Lazy CSet` in the vocabulary `lregs` / `LKeys`: `Compiler.leap_keeps`.
+  `+need-from` keeps them, `+lazy-prune` drops entries, every node keeps its labels.  Since track
+  O28 it is `Compiler.leap_keeps` (over any `S`) read in this vocabulary by the bridges
+  `lregs_count` and `lkeys_iff`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -469,163 +469,89 @@ theorem kur_forkL (nex : NextL S) :
 
 end fork
 
-/-! ## `+leap` (the field `leap` of `KUStepsS`) -/
+/-! ## `+leap` (the field `leap` of `KUStepsS`)
+
+The facts are `Compiler.leap_keeps` (`CompRunSixLInv.lean`, over any `S` since track O28) in the
+vocabulary `lregs` / `LKeys`; here they are read in the vocabulary `sarR` / `LabUniq` by two bridges
+(`lregs_count`: the same count of every register; `lkeys_iff`). -/
 
 mutual
-/-- **`+lazy-leap`**: the two needs' registers are among the input's, and each node keeps
-distinct labels. -/
-theorem lazyLeap_count_lu (p s : Nat) : ∀ (l : Lazy S) (x : Lazy S × Lazy S), lazyLeap p s l = some x →
-    (∀ y, (sarR x.1 ++ sarR x.2).count y ≤ (sarR l).count y) ∧ (LabUniq l → LabUniq x.1 ∧ LabUniq x.2)
-  | mk sur fk bd, x, h => by
-    rw [lazyLeap] at h
-    obtain ⟨cut, hc, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨⟨sb, sr⟩, hs, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨fs, hf, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨bs, hb, h⟩ := Option.map_eq_some_iff.mp h
-    cases h
-    obtain ⟨Fc, Ff, Fs, Fu⟩ := leapForks_count_lu p s fk fs hf
-    obtain ⟨Bc, Bf, Bs, Bu⟩ := leapBonds_count_lu p s bd bs hb
-    have N : ∀ y, (flattenNeed sb.ned ++ flattenNeed sr.ned).count y ≤ (flattenNeed sur.ned).count y := by
-      intro y
-      rcases cut with _ | ⟨don, rec⟩
-      · simp only [Option.some.injEq, Prod.mk.injEq] at hs
-        obtain ⟨rfl, rfl⟩ := hs; simp [Sure.bunt, flattenNeed]
-      · obtain ⟨⟨lb, lr⟩, -, hs⟩ := Option.bind_eq_some_iff.mp hs
-        obtain ⟨nf, hn, hs⟩ := Option.map_eq_some_iff.mp hs
-        simp only [Option.some.injEq, Prod.mk.injEq] at hs
-        obtain ⟨rfl, rfl⟩ := hs
-        have hnf : flattenNeed nf = flattenNeed don := by
-          unfold needFrom at hn
-          split at hn
-          · cases hn; rfl
-          · split at hn
-            · cases hn
-            · cases hn; exact sar_fromPath _ _
-        have := Compiler.needCut_regs sur.ned p don rec hc y
-        simp only [hnf]; exact this
-    refine ⟨fun y => ?_, fun hu => ?_⟩
-    · have := scit_prune (mk sb (fs.map Prod.fst) (bs.map Prod.fst)) y
-      have := scit_prune (mk sr (fs.map Prod.snd) (bs.map Prod.snd)) y
-      have := Fc y; have := Bc y; have := N y
-      simp only [sarR_mk, List.count_append] at *
-      omega
-    · obtain ⟨hb', hf', hB, hF⟩ := (labUniq_mk _ _ _).mp hu
-      obtain ⟨F1, F2⟩ := Fu hF
-      obtain ⟨B1, B2⟩ := Bu hB
-      exact ⟨labUniq_prune ((labUniq_mk _ _ _).mpr ⟨Bf ▸ hb', Ff ▸ hf', B1, F1⟩),
-        labUniq_prune ((labUniq_mk _ _ _).mpr ⟨Bs ▸ hb', Fs ▸ hf', B2, F2⟩)⟩
+/-- **`lregs` and `sarR` count every register alike** (they list the registers of the same tree in
+another order). -/
+theorem lregs_count : ∀ (l : Lazy S) (y : Nat), (Compiler.lregs l).count y = (sarR l).count y
+  | mk s f b, y => by
+    have F := fregs_count f y
+    have B := bregs_count b y
+    simp only [Compiler.lregs, sarR_mk, List.count_append] at *
+    omega
 
-theorem leapForks_count_lu (p s : Nat) : ∀ (fk : List (ForkE S)) (fs : List (ForkE S × ForkE S)),
-    leapForks p s fk = some fs →
-    (∀ y, (regsL (forkEntries (fs.map Prod.fst)) ++ regsL (forkEntries (fs.map Prod.snd))).count y ≤
-      (regsL (forkEntries fk)).count y) ∧
-    (fs.map Prod.fst).map (·.1.1) = fk.map (·.1.1) ∧ (fs.map Prod.snd).map (·.1.1) = fk.map (·.1.1) ∧
-    ((∀ x ∈ fk, LabUniq x.1.2 ∧ LabUniq x.2.2) →
-      (∀ x ∈ fs.map Prod.fst, LabUniq x.1.2 ∧ LabUniq x.2.2) ∧ ∀ x ∈ fs.map Prod.snd, LabUniq x.1.2 ∧ LabUniq x.2.2)
-  | [], fs, h => by
-    rw [leapForks] at h; cases h
-    exact ⟨fun y => by simp [forkEntries, regsL], rfl, rfl, fun _ => ⟨fun _ h => absurd h List.not_mem_nil,
-      fun _ h => absurd h List.not_mem_nil⟩⟩
-  | ((oy, y), (on, n)) :: rest, fs, h => by
-    rw [leapForks] at h
-    obtain ⟨⟨yb, yr⟩, hy, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨⟨nb, nr⟩, hn, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨r, hr, h⟩ := Option.map_eq_some_iff.mp h
-    cases h
-    obtain ⟨Yc, Yu⟩ := lazyLeap_count_lu p s y _ hy
-    obtain ⟨Nc, Nu⟩ := lazyLeap_count_lu p s n _ hn
-    obtain ⟨Rc, Rf, Rs, Ru⟩ := leapForks_count_lu p s rest r hr
-    refine ⟨fun z => ?_, by simp [Rf], by simp [Rs], fun hu => ?_⟩
-    · have := Yc z; have := Nc z; have := Rc z
-      simp only [List.map_cons, regsL_fork_cons, List.count_append] at *
-      omega
-    · obtain ⟨⟨uy, un⟩, ur⟩ := List.forall_mem_cons.mp hu
-      obtain ⟨Y1, Y2⟩ := Yu uy
-      obtain ⟨N1, N2⟩ := Nu un
-      obtain ⟨R1, R2⟩ := Ru ur
-      exact ⟨List.forall_mem_cons.mpr ⟨⟨Y1, N1⟩, R1⟩, List.forall_mem_cons.mpr ⟨⟨Y2, N2⟩, R2⟩⟩
+theorem fregs_count : ∀ (f : List (ForkE S)) (y : Nat), (Compiler.fregs f).count y = (regsL (forkEntries f)).count y
+  | [], y => by simp [Compiler.fregs, forkEntries, regsL]
+  | ((oy, yl), (on, n)) :: rest, y => by
+    have Y := lregs_count yl y
+    have N := lregs_count n y
+    have R := fregs_count rest y
+    simp only [Compiler.fregs, regsL_fork_cons, List.count_append] at *
+    omega
 
-theorem leapBonds_count_lu (p s : Nat) : ∀ (bd : List (Nat × Lazy S)) (bs : List ((Nat × Lazy S) × (Nat × Lazy S))),
-    leapBonds p s bd = some bs →
-    (∀ y, (regsL (bondEntries (bs.map Prod.fst)) ++ regsL (bondEntries (bs.map Prod.snd))).count y ≤
-      (regsL (bondEntries bd)).count y) ∧
-    (bs.map Prod.fst).map (·.1) = bd.map (·.1) ∧ (bs.map Prod.snd).map (·.1) = bd.map (·.1) ∧
-    ((∀ e ∈ bd, LabUniq e.2) → (∀ e ∈ bs.map Prod.fst, LabUniq e.2) ∧ ∀ e ∈ bs.map Prod.snd, LabUniq e.2)
-  | [], bs, h => by
-    rw [leapBonds] at h; cases h
-    exact ⟨fun y => by simp [bondEntries, regsL], rfl, rfl, fun _ => ⟨fun _ h => absurd h List.not_mem_nil,
-      fun _ h => absurd h List.not_mem_nil⟩⟩
-  | (o, l) :: rest, bs, h => by
-    rw [leapBonds] at h
-    obtain ⟨⟨b, r⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨rs, hr, h⟩ := Option.map_eq_some_iff.mp h
-    cases h
-    obtain ⟨Lc, Lu⟩ := lazyLeap_count_lu p s l _ hl
-    obtain ⟨Rc, Rf, Rs, Ru⟩ := leapBonds_count_lu p s rest rs hr
-    refine ⟨fun z => ?_, by simp [Rf], by simp [Rs], fun hu => ?_⟩
-    · have := Lc z; have := Rc z
-      simp only [List.map_cons, regsL_bond_cons, List.count_append] at *
-      omega
-    · obtain ⟨ul, ur⟩ := List.forall_mem_cons.mp hu
-      obtain ⟨L1, L2⟩ := Lu ul
-      obtain ⟨R1, R2⟩ := Ru ur
-      exact ⟨List.forall_mem_cons.mpr ⟨L1, R1⟩, List.forall_mem_cons.mpr ⟨L2, R2⟩⟩
+theorem bregs_count : ∀ (b : List (Nat × Lazy S)) (y : Nat), (Compiler.bregs b).count y = (regsL (bondEntries b)).count y
+  | [], y => by simp [Compiler.bregs, bondEntries, regsL]
+  | (o, l) :: rest, y => by
+    have L := lregs_count l y
+    have R := bregs_count rest y
+    simp only [Compiler.bregs, regsL_bond_cons, List.count_append] at *
+    omega
 end
 
-/-- **The loop of `+leap`**: the rest and the `by`s take their registers from the input's, the
-rest's sure need being `sur`; each node keeps distinct labels. -/
-theorem leapLoop_count_lu (sur : Sure S) : ∀ (ps : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S))
-    (rest : Lazy S) (out : List (Lazy S)), leapLoop sur ps lab bys = some (some (rest, out)) →
-    (∀ y, (sarR rest ++ out.flatMap sarR).count y ≤ (flattenNeed sur.ned ++ sarR lab ++ bys.flatMap sarR).count y) ∧
-    (LabUniq lab → (∀ b ∈ bys, LabUniq b) → LabUniq rest ∧ ∀ b ∈ out, LabUniq b)
-  | [], lab, bys, rest, out, h => by
-    rw [leapLoop] at h
-    split at h
-    · cases h
-    · cases h
-      rcases lab with ⟨s', f, b⟩
-      refine ⟨fun y => ?_, fun hu hb => ⟨?_, hb⟩⟩
-      · simp only [sarR_mk, Lazy.bond, Lazy.fork, List.count_append]; omega
-      · obtain ⟨a1, a2, a3, a4⟩ := (labUniq_mk _ _ _).mp hu
-        exact (labUniq_mk _ _ _).mpr ⟨a1, a2, a3, a4⟩
-  | (p, s) :: ps, lab, bys, rest, out, h => by
-    rw [leapLoop] at h
-    obtain ⟨⟨b, r⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨Lc, Lu⟩ := lazyLeap_count_lu p s lab _ h1
-    dsimp only at h
-    split at h
-    · exact leapLoop_count_lu sur ps lab bys rest out h
-    · obtain ⟨Ic, Iu⟩ := leapLoop_count_lu sur ps r (b :: bys) rest out h
-      refine ⟨fun y => ?_, fun hu hb => Iu (Lu hu).2 fun b' hb' => ?_⟩
-      · have := Ic y; have := Lc y
-        simp only [List.flatMap_cons, List.count_append] at *
-        omega
-      · rcases List.mem_cons.mp hb' with rfl | hb'
-        · exact (Lu hu).1
-        · exact hb b' hb'
+theorem flatMap_lregs_count (y : Nat) : ∀ bys : List (Lazy S),
+    (bys.flatMap Compiler.lregs).count y = (bys.flatMap sarR).count y
+  | [] => rfl
+  | b :: bys => by
+    simp only [List.flatMap_cons, List.count_append, lregs_count b y, flatMap_lregs_count y bys]
+
+mutual
+/-- **`LKeys` is `LabUniq`** (distinct yes labels of the forks and labels of the bonds at every node). -/
+theorem lkeys_iff : ∀ l : Lazy S, Compiler.LKeys l ↔ LabUniq l
+  | mk s f b => by
+    have F := fkeys_iff f
+    have B := bkeys_iff b
+    rw [labUniq_mk]
+    simp only [Compiler.LKeys]
+    exact ⟨fun ⟨k1, k2, k3, k4⟩ => ⟨k2, k1, B.mp k4, F.mp k3⟩, fun ⟨k2, k1, k4, k3⟩ => ⟨k1, k2, F.mpr k3, B.mpr k4⟩⟩
+
+theorem fkeys_iff : ∀ f : List (ForkE S), Compiler.FKeys f ↔ ∀ x ∈ f, LabUniq x.1.2 ∧ LabUniq x.2.2
+  | [] => by simp [Compiler.FKeys]
+  | ((oy, y), (on, n)) :: rest => by
+    have Y := lkeys_iff y
+    have N := lkeys_iff n
+    have R := fkeys_iff rest
+    simp only [Compiler.FKeys, List.forall_mem_cons]
+    exact ⟨fun ⟨a, b, c⟩ => ⟨⟨Y.mp a, N.mp b⟩, R.mp c⟩, fun ⟨⟨a, b⟩, c⟩ => ⟨Y.mpr a, N.mpr b, R.mpr c⟩⟩
+
+theorem bkeys_iff : ∀ b : List (Nat × Lazy S), Compiler.BKeys b ↔ ∀ e ∈ b, LabUniq e.2
+  | [] => by simp [Compiler.BKeys]
+  | (o, l) :: rest => by
+    have L := lkeys_iff l
+    have R := bkeys_iff rest
+    simp only [Compiler.BKeys, List.forall_mem_cons]
+    exact ⟨fun ⟨a, c⟩ => ⟨L.mp a, R.mp c⟩, fun ⟨a, c⟩ => ⟨L.mpr a, R.mpr c⟩⟩
+end
 
 /-- **`+leap`** (the field `leap` of `KUStepsS`): the rest and the `by`s take their registers from
-the input's, and each keeps `LL`. -/
+the input's, and each keeps `LL`.  `Compiler.leap_keeps` read by `lregs_count` and `lkeys_iff`; the
+labels below `bo` by `leap_lab`. -/
 theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
     (h : leap laz q r = some (some (rest, bys))) :
     (∀ y, (sarR rest ++ bys.flatMap sarR).count y ≤ (sarR laz).count y) ∧
       ∀ g : Comp.Gen Map, LL laz g → LL rest g ∧ ∀ b ∈ bys, LL b g := by
-  have hlab := fun (g : Comp.Gen Map) (hq : ∀ e ∈ entries laz, e.1 < g.bo) => leap_lab (Q := (· < g.bo)) h hq
-  unfold leap at h
-  split at h
-  · cases h
-  · obtain ⟨pas, -, h⟩ := Option.bind_eq_some_iff.mp h
-    rcases laz with ⟨s, f, b⟩
-    obtain ⟨Ic, Iu⟩ := leapLoop_count_lu s pas _ [] rest bys h
-    refine ⟨fun y => ?_, fun g ⟨hu, hq⟩ => ?_⟩
-    · have := Ic y
-      simp only [sarR_mk, Lazy.bond, Lazy.fork, List.flatMap_nil, List.count_append, List.count_nil] at *
-      simp only [Sure.bunt, flattenNeed, List.count_nil] at this
-      omega
-    · obtain ⟨a1, a2, a3, a4⟩ := (labUniq_mk _ _ _).mp hu
-      obtain ⟨R, B⟩ := Iu ((labUniq_mk _ _ _).mpr ⟨a1, a2, a3, a4⟩) (fun _ h => absurd h List.not_mem_nil)
-      obtain ⟨Rq, Bq⟩ := hlab g hq
-      exact ⟨⟨R, Rq⟩, fun b hb => ⟨B b hb, Bq b hb⟩⟩
+  obtain ⟨rc, kk, -⟩ := Compiler.leap_keeps h
+  refine ⟨fun y => ?_, fun g ⟨hu, hq⟩ => ?_⟩
+  · have := rc y
+    simp only [List.count_append, lregs_count, flatMap_lregs_count] at this ⊢
+    exact this
+  · obtain ⟨R, B⟩ := kk ((lkeys_iff laz).mpr hu)
+    obtain ⟨Rq, Bq⟩ := leap_lab (Q := (· < g.bo)) h hq
+    exact ⟨⟨(lkeys_iff rest).mp R, Rq⟩, fun b hb => ⟨(lkeys_iff b).mp (B b hb), Bq b hb⟩⟩
 
 /-! ## `KUStepsS` but `crash` -/
 
@@ -658,10 +584,9 @@ theorem kuStepsS_of (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need), RBS (fun _
 #check @rb_insertHop
 #check @NCn
 #check @FE
-#check @lazyLeap_count_lu
-#check @leapForks_count_lu
-#check @leapBonds_count_lu
-#check @leapLoop_count_lu
+#check @lregs_count
+#check @flatMap_lregs_count
+#check @lkeys_iff
 #check @leap_count_ll
 #check @fork_yes_mem
 #check @ll_of_FE
