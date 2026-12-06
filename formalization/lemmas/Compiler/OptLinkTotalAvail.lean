@@ -153,8 +153,8 @@ theorem tavU_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G)
 /-- **`TAv` at `UN` at a place of a walked block** before every dead fill (a
 copy of `tav_pre`), given `ReadsIn N`. -/
 theorem tavU_pre {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {bl G : Map Blob}
-    (hD : DInvS bl Br) (hGs : TargetsSub bl G) {N nargs : Nat} (hRd : ReadsIn N bl) {pre l : List Nat}
-    {o : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
+    (hD : DInvS bl Br) (hGs : TargetsSub bl G) {N nargs : Nat} {K : Nat → Prop} (hRd : ReadsInK N bl K)
+    {pre l : List Nat} {o : Nat} (hKo : K o) {g : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
     (hA : TInvA bl G pre g) (hU : TInvU bl G N pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q)
     {b : Blob} (hb : HoonMap.get bl o = some b) {p : List Nat} (hπG : BPath G (o :: p))
     {info : AInfo} {imms : AImms} {edges : List (Nat × List (Option Nat))} {loc0 : AInfo}
@@ -176,7 +176,7 @@ theorem tavU_pre {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
       obtain ⟨k, hk⟩ := List.getElem?_of_mem hop
       rw [List.getElem?_take] at hk
       split at hk
-      · exact hRd o b k x hR hb (Or.inl (by rw [List.head?_drop, hk]; exact asSrc_reads hx))
+      · exact hRd o b k x hR hKo hb (Or.inl (by rw [List.head?_drop, hk]; exact asSrc_reads hx))
       · cases hk)
     (fun x hx hu => ⟨hx, hu⟩)
   have hT0 := tavU_start hS hGs ht hI hA hU hGq hb hπG hst him hed hpa
@@ -198,7 +198,7 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map] {pick : List Nat → 
 
 /-- **One block of the walk keeps `TInvU`** (a copy of `tav_step`). -/
 theorem tavU_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
-    (hRd : ReadsIn nargs bl)
+    {K : Nat → Prop} (hRd : ReadsInK nargs bl K) (hK : ∀ o, KeptBy pick nargs bl topo rev o → K o)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g)
     (h2 : aliasBlock pick nargs bl g o = some g') (hU : TInvU bl gF.new nargs pre g) :
@@ -247,7 +247,7 @@ theorem tavU_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
       have hnf : ∀ k r, k < b.body.length → ¬ DeadFill bl r q k := fun k r _ hdf => by
         obtain ⟨b3, hb3, ⟨u, hu⟩, -⟩ := hdf
         rw [hb] at hb3; cases hb3; rw [hu] at hj; simp [getJmps] at hj
-      have hT0 := tavU_pre hpick hD hGs hRd ht hI hA hU hGq hb hπ e1 e2 e4 e5 hnf
+      have hT0 := tavU_pre hpick hD hGs hRd (hK _ ⟨pre, l, g, hto, h1, hd⟩) ht hI hA hU hGq hb hπ e1 e2 e4 e5 hnf
         (by rw [List.take_length]; exact e6)
       exact ⟨fun n r hr => hT0.imm n r hr, fun r i x hr hx => hT0.names r i x hr hx⟩
   · have hπb : BPath bl (q :: p) := bpath_sub hGs hπ
@@ -290,14 +290,14 @@ theorem tavU_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
       · have hnf : ∀ k r, k < b.body.length → ¬ DeadFill bl r q k := fun k r _ hdf => by
           obtain ⟨b3, hb3, ⟨u, hu⟩, -⟩ := hdf
           rw [hb] at hb3; cases hb3; rw [hu] at hj; simp [getJmps] at hj
-        have hT0 := tavU_pre hpick hD hGs hRd ht hI hA hU hGq hb hπ e1 e2 e4 e5 hnf
+        have hT0 := tavU_pre hpick hD hGs hRd (hK _ ⟨pre, l, g, hto, h1, hd⟩) ht hI hA hU hGq hb hπ e1 e2 e4 e5 hnf
           (by rw [List.take_length]; exact e6)
         rw [List.take_length] at hT0
         exact hT0.old d (awa_bodyDone_dst _ _ _ hm hc)
 
 /-- **`TInvU` along a part of the walk.** -/
 theorem tavU_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
-    (hRd : ReadsIn nargs bl) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
+    {K : Nat → Prop} (hRd : ReadsInK nargs bl K) (hK : ∀ o, KeptBy pick nargs bl topo rev o → K o) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
     ∀ (l pre r : List Nat) (g g' : AGen Map), topo = pre ++ l ++ r →
       aliasWalk pick nargs bl pre (aliasInit rev) = some g → TInvU bl gF.new nargs pre g →
       aliasWalk pick nargs bl l g = some g' → TInvU bl gF.new nargs (pre ++ l) g'
@@ -306,24 +306,26 @@ theorem tavU_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
   | o :: l, pre, r, g, g', hto, h1, hU, hw => by
     simp only [aliasWalk] at hw
     obtain ⟨g1, h2, hw⟩ := Option.bind_eq_some_iff.mp hw
-    have hU1 := tavU_step hpick hD hT hRd h (l := l ++ r) (by simpa using hto) h1 h2 hU
+    have hU1 := tavU_step hpick hD hT hRd hK h (l := l ++ r) (by simpa using hto) h1 h2 hU
     have h1' : aliasWalk pick nargs bl (pre ++ [o]) (aliasInit rev) = some g1 := by
       rw [awa_walk_append, h1, Option.bind_some]; simp only [aliasWalk, h2, Option.bind_some]
-    have := tavU_walk hpick hD hT hRd h l (pre ++ [o]) r g1 g' (by simpa using hto) h1' hU1 hw
+    have := tavU_walk hpick hD hT hRd hK h l (pre ++ [o]) r g1 g' (by simpa using hto) h1' hU1 hw
     simpa using this
 
 /-- **`TInvU` at the point a block is walked.** -/
 theorem tavU_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
-    (hRd : ReadsIn nargs bl) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat}
+    {K : Nat → Prop} (hRd : ReadsInK nargs bl K) (hK : ∀ o, KeptBy pick nargs bl topo rev o → K o) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat}
     {o : Nat} {g : AGen Map} (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
     TInvU bl gF.new nargs pre g := by
-  have := tavU_walk hpick hD hT hRd h pre [] (o :: l) _ g (by simpa using hto) rfl tavU_init h1
+  have := tavU_walk hpick hD hT hRd hK h pre [] (o :: l) _ g (by simpa using hto) rfl tavU_init h1
   simpa using this
 
 /-- **`+alias` keeps `ReadsIn`**: the body of `alias_defFirst`, with the case
-split on a renamed read that `tav_pre` gives as undefined before. -/
+split on a renamed read that `tav_pre` gives as undefined before.  Since track O8
+the input needs `ReadsIn` only on a set `K` holding every block the walk keeps
+(`KeptBy`; the output has only those). -/
 theorem alias_readsIn (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
-    (hRd : ReadsIn nargs bl) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
+    {K : Nat → Prop} (hRd : ReadsInK nargs bl K) (hK : ∀ o, KeptBy pick nargs bl topo rev o → K o) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
     ReadsIn nargs gF.new := by
   have hS : AliasSSAB bl := hD.2.1
   have ht := hT.1.1
@@ -339,7 +341,8 @@ theorem alias_readsIn (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
   subst hbe
   have hI := sst_pre hpick hD hT hto h1
   have hA := tav_at hpick hD hT h hto h1
-  have hU := tavU_at hpick hD hT hRd h hto h1
+  have hU := tavU_at hpick hD hT hRd hK h hto h1
+  have hKo : K o := hK o ⟨pre, l, g1, hto, h1, hne⟩
   have ht' : TopoOK bl (pre ++ o :: l) := hto ▸ ht
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht'.1).2.2 o h' o List.mem_cons_self rfl
   have hGq : ∀ q ∈ pre, HoonMap.get gF.new q = HoonMap.get g1.new q := by
@@ -385,11 +388,11 @@ theorem alias_readsIn (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
       obtain ⟨n, d, rfl⟩ := himm op (List.mem_of_getElem? hmem)
       simp [aliasReads, aliasDst, poleRegs] at hy
     have hT0 := tav_pre hpick hD hGs ht' hI hA hGq hb hπG e1 e2 e4 e5 hm hba
-    have hTU := tavU_pre hpick hD hGs hRd ht' hI hA hU hGq hb hπG e1 e2 e4 e5 hm hba
+    have hTU := tavU_pre hpick hD hGs hRd hKo ht' hI hA hU hGq hb hπG e1 e2 e4 e5 hm hba
     have hyr : ReadAt b k y := Or.inl (by rw [List.head?_drop, hk]; exact hy)
     have hdone := awa_read_done hS hπ hb hopre (k := k) (x := y) hyr
     have hdoneU := bodyDone_restrict _ _ (fun d => DoneS bl pre p b d ∧ UN bl nargs d) y hdone
-      (fun x hx hu => ⟨hx, hu⟩) (hRd o b k y hRo hb hyr)
+      (fun x hx hu => ⟨hx, hu⟩) (hRd o b k y hRo hKo hb hyr)
     have hsplit := hrb
     rw [← List.take_append_drop k b.body, aliasBody_append, hba, Option.bind_some] at hsplit
     obtain ⟨⟨outb, st'⟩, -, es⟩ := Option.map_eq_some_iff.mp hsplit
@@ -409,12 +412,12 @@ theorem alias_readsIn (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
       have hba : Opt.aliasBody pick (b.body.take b.body.length) ⟨g1.old, loc0, imms⟩ = some rb := by
         rw [List.take_length]; exact hrb
       have hT0 := tav_pre hpick hD hGs ht' hI hA hGq hb hπG e1 e2 e4 e5 hm hba
-      have hTU := tavU_pre hpick hD hGs hRd ht' hI hA hU hGq hb hπG e1 e2 e4 e5 hm hba
+      have hTU := tavU_pre hpick hD hGs hRd hKo ht' hI hA hU hGq hb hπG e1 e2 e4 e5 hm hba
       obtain ⟨y, hy, rfl⟩ := afin_regs hrf (hD.2.2 o b hb) r hrf'
       have hyr : ReadAt b b.body.length y := Or.inr ⟨rfl, hy⟩
       have hdone := awa_read_done hS hπ hb hopre (k := b.body.length) (x := y) hyr
       have hdoneU := bodyDone_restrict _ _ (fun d => DoneS bl pre p b d ∧ UN bl nargs d) y hdone
-        (fun x hx hu => ⟨hx, hu⟩) (hRd o b _ y hRo hb hyr)
+        (fun x hx hu => ⟨hx, hu⟩) (hRd o b _ y hRo hKo hb hyr)
       exact fin rb.1 (by rw [hi]; exact List.take_length) (hT0.old y hdone) (hTU.old y hdoneU)
 
 end
@@ -433,7 +436,7 @@ theorem aliasReadsN {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [
   obtain ⟨gF, hw, he⟩ := Option.map_eq_some_iff.mp h
   simp only [Prod.mk.injEq] at he
   obtain ⟨-, rfl⟩ := he
-  exact alias_readsIn hpick (dInvR_dInvS hJ) hT hR hw
+  exact alias_readsIn hpick (dInvR_dInvS hJ) hT (hR.k _) (fun _ _ => trivial) hw
 
 end
 

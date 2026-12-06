@@ -55,7 +55,7 @@ end
 theorem gateTotalN_of (hA : AliasReadsN (TreapMap mugF) (Ana.pickR FinMap)) : GateTotalN :=
   fun ρ L _ s hI hJ hR => opt_gate_totalN_of s
     (fun _ _ => (driverHypR_of (fun l hl => Ana.pickR_mem l hl) rfl rfl rfl).mono fun _ _ _ => trivial)
-    (fun sfuel => readsKeep_of hA sfuel s.nargs) hI hJ hR
+    (fun sfuel => readsKeep_of hA sfuel s.nargs) (fun _ H => H.first) hI hJ hR
 
 section
 variable {S : Type} [HoonSet S]
@@ -69,7 +69,8 @@ theorem opt_total_finishLFX' (hA : AliasReadsN (TreapMap mugF) (Ana.pickR FinMap
     {c' : Straight (TreapMap mugF)} (h : finishLF (S := S) (Map := TreapMap mugF) nm ord less bake = some c') :
     ∃ sfuel fuel s', Opt.optimizeF fuel ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints,
       Opt.switchChains sfuel⟩ c' = some s' ∧ nock (C optBody (C c'.toNoun optC)) optBody = some s'.toNoun :=
-  opt_total_finishLFX_at (gateTotalN_of hA) (fun ρ L => aliasRetN_of _ (fun l hl => Ana.pickR_mem l hl) ρ L)
+  opt_total_finishLFX_at (gateTotalN_of hA) (fun ρ L n bl topo rev hS hD hR hT => aliasRetN_of _ (fun l hl => Ana.pickR_mem l hl) ρ L n bl topo rev hS hD
+    (hR.k _) (fun _ _ => trivial) hT)
     hf hc hbake h
 
 open Pill Hoon in
@@ -79,7 +80,8 @@ theorem opt_total_finishLUX' (hA : AliasReadsN (TreapMap mugF) (Ana.pickR FinMap
     {c' : Straight (TreapMap mugF)} (h : finishLU (S := S) (Map := TreapMap mugF) nm = some c') :
     ∃ sfuel fuel s', Opt.optimizeF fuel ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints,
       Opt.switchChains sfuel⟩ c' = some s' ∧ nock (C optBody (C c'.toNoun optC)) optBody = some s'.toNoun :=
-  opt_total_finishLUX_at (gateTotalN_of hA) (fun ρ L => aliasRetN_of _ (fun l hl => Ana.pickR_mem l hl) ρ L) hf hc h
+  opt_total_finishLUX_at (gateTotalN_of hA) (fun ρ L n bl topo rev hS hD hR hT => aliasRetN_of _ (fun l hl => Ana.pickR_mem l hl) ρ L n bl topo rev hS hD
+    (hR.k _) (fun _ _ => trivial) hT) hf hc h
 
 end
 

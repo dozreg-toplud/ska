@@ -78,8 +78,17 @@ structure WInv (n : Nat) (bl : Map Blob) (topo pre : List Nat) (g : Opt.AGen Map
   old : ∀ r, g.old r ≠ r → ∃ q b, q ∈ pre ∧ (g.info q).isSome ∧ HoonMap.get bl q = some b ∧ r ∈ dsts b
   kept : ∀ q i, g.info q = some i → KeptOK n bl pre g q i
 
-/-- **The input of the walk.** -/
-structure WIn (n : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) : Prop where
+/-- **The blocks the walk of `+alias` keeps** on `(bl, topo, rev)` at `n` (track O8): walked from a
+state the walk reaches, with a predecessor left in `rev.gen` or the entry (`aliasBlock` drops the
+others and never reads them). -/
+def KeptBy (pick : List Nat → Nat) (n : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat))
+    (o : Nat) : Prop :=
+  ∃ pre l g, topo = pre ++ o :: l ∧ Opt.aliasWalk pick n bl pre (Opt.aliasInit rev) = some g ∧
+    ¬ (g.rev o = [] ∧ o ≠ 0)
+
+/-- **The input of the walk**, with `ReadsIn` asked on the blocks of `K` only (default: all). -/
+structure WIn (n : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (K : Nat → Prop := fun _ => True) :
+    Prop where
   tok : Opt.TopoOK bl topo
   rs : Opt.RevSound bl topo rev
   first : Opt.DefFirst bl
@@ -87,7 +96,7 @@ structure WIn (n : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat))
   nolti : Opt.NoLti bl
   arity : ArityOK bl
   two : TwoNA bl
-  reads : ReadsIn n bl
+  reads : ReadsInK n bl K
 
 /-! ## Registers and sites -/
 
@@ -148,8 +157,8 @@ theorem idx_lt_pre {pre l : List Nat} {q : Nat} (h : q ∈ pre) : (pre ++ l).idx
 
 /-- **Every read of a reachable block** is in `SqR` or written before it in
 the block (`ReadsIn` and `DefFirst`). -/
-theorem readS {n : Nat} {bl : Map Blob} {o i r : Nat} {b : Blob} (hR : ReadsIn n bl) (hF : Opt.DefFirst bl)
-    (ho : Opt.Reach bl o) (hb : HoonMap.get bl o = some b) (h : Opt.ReadAt b i r) :
+theorem readS {n : Nat} {bl : Map Blob} {K : Nat → Prop} {o i r : Nat} {b : Blob} (hR : ReadsInK n bl K)
+    (hF : Opt.DefFirst bl) (ho : Opt.Reach bl o) (hK : K o) (hb : HoonMap.get bl o = some b) (h : Opt.ReadAt b i r) :
     SqR n bl o b r ∨ r ∈ (b.body.take i).filterMap Opt.aliasDst := by
   by_cases hd : r ∈ Opt.allDefs bl
   · by_cases hp : r ∈ b.par
@@ -161,7 +170,7 @@ theorem readS {n : Nat} {bl : Map Blob} {o i r : Nat} {b : Blob} (hR : ReadsIn n
         · exact absurd h1 hp
         · exact absurd h1 ht
         · exact h1
-  · exact Or.inl (Or.inr (Or.inl ⟨hd, (hR o b i r ho hb h).resolve_left hd⟩))
+  · exact Or.inl (Or.inr (Or.inl ⟨hd, (hR o b i r ho hK hb h).resolve_left hd⟩))
 
 /-- **A register a later block writes** is not one an earlier kept block
 reads with a fact or writes. -/
