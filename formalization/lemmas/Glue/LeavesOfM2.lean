@@ -8,16 +8,16 @@ statement of this file is a hypothesis of anything; the M2 statements are `def`s
 NOT PROVED (the totality track's work list).
 
 * `LoopAnswers` (M2.1), `DoneRunTotal` (M2.2), `SweepRunTotal` (M2.3); M2.4 is `OneAnsT`
-  (`Glue/GateTableLeaves.lean`, the leaf `TableLeaves.ans` itself) and M2.5 is
-  `Nonempty (Ranked (cfgRealSS2 ..))` (the field `LoopOwn.ranked` itself);
+  (`Glue/GateTableLeaves.lean`, the leaf `TableLeaves.ans` itself); M2.5 (`Ranked`) is a THEOREM
+  since track W1: `ranked_real` (`Ska/SccLoopRanked.lean`), and `LoopOwn` has no field `ranked`;
 * `CalleeNeedTotal`: what the member classes read of M2.1 (a need of the callers' environment at
   every callee of a member outside the SCC); `calleeNeedTotal_tab`: it follows from `LoopAnswers`
   at the table's environment;
 * `oneOut_of_m2`: the leaf `TableLeaves.oneOut` from `LoopAnswers` (its premise `¬ OneCls` is
   false: `oneCls_of_states`);
-* `nestOwn_of_m2`: the leaf `NestLoopLeaves.own` (so `LoopOwn.sweepMay`, `sweepMust`, `doneCall`,
-  `ranked`) at any configuration from state facts, `CalleeNeedTotal`, `DoneRunTotal`,
-  `SweepRunTotal`, `Ranked`, and `FDataOK` (the field `fdata`: not M2, not looked at);
+* `nestOwn_of_m2`: the leaf `NestLoopLeaves.own` (so `LoopOwn.sweepMay`, `sweepMust`, `doneCall`)
+  at any configuration from state facts, `CalleeNeedTotal`, `DoneRunTotal`,
+  `SweepRunTotal`, and `FDataOK` (the field `fdata`: not M2, not looked at);
 * `nestOwn_tab`: the same at the table's environment, code noun, `+inlined` and domain, from
   `LoopAnswers` and the table's invariants (`codeOf_inl_tab`, `nestLow_tab`, `inlSt_noAx0`);
 * `nestLoopLeaves_tab`: the whole record `NestLoopLeaves` at the table (what the leaf
@@ -129,13 +129,13 @@ theorem oneOut_of_m2 (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bel
 
 open Comp in
 /-- **THE LEAF `NestLoopLeaves.own` FROM THE M2 STATEMENTS** (so the fields `sweepMay`, `sweepMust`,
-`doneCall` and `ranked` of `LoopOwn`): at any configuration, from
+and `doneCall` of `LoopOwn`): at any configuration, from
 * STATE FACTS AND CHOICES, each a theorem at a reached state or a field of `NestLoopLeaves` (the
   list is `memDoneStat_of_states`'s and `sweepStat_of_states`'s): `hgate`, `hana`, `hsnd`, `hrs`,
   `hre`, `hef`, `hring`, `hhot`, `hsof`, `hxc`, `hjet`, `hab`, the tie `htie` of the
   configuration's data to `+inlined` with `NoAx0` and the code entries of the callees, `hlow`;
 * THE MODEL'S TOTALITY: `CalleeNeedTotal` (M2.1), `DoneRunTotal` (M2.2), `SweepRunTotal` at the
-  two sweeps (M2.3), `Ranked` (M2.5);
+  two sweeps (M2.3);
 * `FDataOK` (the field `fdata`).
 `sweepMay` / `sweepMust`: the theorem of the sweeps the leaf takes (`sweepLeftT_nest`) at
 `sweepStat_of_states`.  `doneCall`: the theorem of the `%done` run (`memDoneCallS2_nest`) at
@@ -165,7 +165,6 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
     (hmust : SweepRunTotal r xs order kids Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
       (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
-    (hrk : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids)))
     (hfd : FDataOK F st r xs order kids St.empty) :
     CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h →
     (∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
@@ -191,8 +190,7 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
     rw [hinfo] at hl' hnd hl
     exact sweepStat_of_states hgate hana hre hef hxc hjet hab hbe hinl hinfo hn hcode hl' hnd hl
   exact
-    { ranked := hrk
-      sweepMay := fun s b ML CACHE hb hd hR =>
+    { sweepMay := fun s b ML CACHE hb hd hR =>
         hsw Mode.may _ (A 0) s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmay s hd b hb))
       doneCall := fun s keep b ML CACHE hb hfs hsu hR => by
         refine hdn s keep b ML CACHE hb hR ?_
@@ -247,7 +245,6 @@ theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     (hmust : SweepRunTotal r xs order kids Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
       (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
-    (hrk : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids)))
     (hfd : FDataOK F st r xs order kids St.empty) :
     CCBelowD (envTab cf L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) →
@@ -280,7 +277,7 @@ theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     rw [hrs] at hk
     exact (mem_sccL.1 hk).1
   refine nestOwn_of_m2 (COLE := COLE) hgate hana hsnd hrs hre hef rfl hhot hsof hxc hjet hab ?_ ?_ ?_ hrun hmay hmust
-    hrk hfd
+    hfd
   · intro k hk
     obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
     exact ⟨nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, Compiler.inlSt_noAx0 hax hinl,
@@ -300,7 +297,7 @@ after them: the CHOICES `hrs`, `hkd`, `hord`, `hxc`, `hre`, the STATE FACTS `hco
 `hhot`, and `henv` (`LoopEnvIs`: the table's environment reads at the members what the model's loop
 ends with; a model fact that is NOT one of the M2 statements).  So, at the table, what this record
 asks beyond state facts, invariants of the table and choices is exactly: `LoopAnswers`,
-`DoneRunTotal`, `SweepRunTotal` at the two sweeps, `Ranked`, `FDataOK` and `LoopEnvIs`. -/
+`DoneRunTotal`, `SweepRunTotal` at the two sweeps, `FDataOK` and `LoopEnvIs`. -/
 theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {F : FinData}
     {st : PSt} {μ : Type} [NestKind μ] {MO0 : μ} {JETS COLE hh : Noun}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {ht : Noun → Nat} {b : Bell} {P Pf : Noun → Prop}
@@ -337,7 +334,6 @@ theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinM
     (hmust : SweepRunTotal r xs order kids Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
       (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
-    (hrk : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids)))
     (hfd : FDataOK F st r xs order kids St.empty) :
     NestLoopLeaves F st (envTab cf L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) (FinMap.setNoun (sccSet L.code b)) P Pf x NR CR
@@ -356,7 +352,7 @@ theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinM
       obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
       exact ⟨b', hb', by rw [hinfo]; exact hinl⟩)
     own := nestOwn_tab cf hC hI hT hFL hax hsi hcl hR hS hbs hgate hana hsnd hrs hre hef hhot hsof hxc hjet hab htie
-      hst hrun hmay hmust hrk hfd
+      hst hrun hmay hmust hfd
     henv := henv }
 
 /-! ## The two leaves at a reached state (track K56, aim 2) -/
@@ -407,9 +403,6 @@ structure LoopLeft (cf : Nat) (F : FinData) (st : PSt) (COLE : Noun)
         (dfsOrder kids (sccL st.long b)) kids) St.empty))
     (MustSt (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
       St.empty)
-  /-- M2.5 (the loop's measure). -/
-  ranked : Nonempty (Ranked (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long)
-    (dfsOrder kids (sccL st.long b)) kids))
   /-- The field `LoopOwn.fdata` (not M2). -/
   fdata : FDataOK F st (rTab cf st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids St.empty
 
@@ -421,7 +414,7 @@ a theorem BESIDE the top): at a `PGood6` state with `jets-hot = ~`, at the state
 * `hsof` (the gate's choice of `sof`: `sofIsTest_envOf`, `rfl` at `sofTest`),
 * `LoopAnswers` (M2.1),
 * `LoopLeft` at every SCC that goes through the loop, at the pill's `kids` of each rest's cache
-  (its fields: `inl`, `envIs`, `run`, `may`, `must`, `ranked`, `fdata`).
+  (its fields: `inl`, `envIs`, `run`, `may`, `must`, `fdata`; `ranked` is a theorem, `ranked_real`).
 Everything else `nestLoopLeaves_tab` asks is discharged here: the invariants of the table and the
 state facts from `PGood6` (as `gateRestAt_of_leaves` reads them; `NoAx0` and "no member has the sock
 `%void`" from `InvB`), the choices by `rfl` (`hsnd`: `snP` IS `sfSnd` of the code noun; `hkd`: the
@@ -513,7 +506,7 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
       (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) (envOf_from _ _ _ _ _)
       (fun c u hu => by have h := (ringAtG_of_good hg6 hh hcole c).2.2 u hu; rw [hh] at h; exact h)
       hsof (nommOf_codeNoun flagsOf st.long.code).symm (fun _ => rfl) hab htie lf.envIs hst lf.run lf.may lf.must
-      lf.ranked lf.fdata⟩
+      lf.fdata⟩
 
 #check @LoopAnswers
 #check @CalleeNeedTotal

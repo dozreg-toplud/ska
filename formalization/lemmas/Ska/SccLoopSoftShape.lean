@@ -67,18 +67,20 @@ theorem cfgRealSS_agree (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → B
   meet := rfl
   comp := fun b mode hm _ => funext fun vn => funext fun vs => cfgRealSS_comp_sweep r x snd order kids b mode hm vn vs
 
-/-- **`Ranked` carries over**: it reads the `%must` compile only, and its field `ends` the sweeps
-(the final pass always returns). -/
+/-- **`Ranked` carries over**: it reads the `%must` compile, the join and `+meet-sure` only. -/
 def ranked_SS (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun) (rk : Ranked (cfgRealShape r x order kids)) :
-    Ranked (cfgRealSS r x snd order kids) :=
-  ⟨rk.rk, rk.H, rk.le_H, fun b vn vs h => by
-    rw [cfgRealSS_comp_sweep r x snd order kids b Mode.must (by decide)] at h ⊢
-    exact rk.up b vn vs h, fun st0 => by
-    obtain ⟨n, hn⟩ := rk.ends st0
-    refine ⟨n, ?_⟩
-    rw [compileSccIn_sweeps, Option.isSome_map] at hn ⊢
-    rw [sweepsOf_congr (cfgRealSS_agree r x snd order kids) (by decide) (by decide)]
-    exact hn⟩
+    Ranked (cfgRealSS r x snd order kids) where
+  inv := rk.inv
+  pt := rk.pt
+  sz := rk.sz
+  inv_comp b vn vs := by
+    rw [cfgRealSS_comp_sweep r x snd order kids b Mode.must (by decide)]; exact rk.inv_comp b vn vs
+  inv_msg b vn vs h := by
+    rw [cfgRealSS_comp_sweep r x snd order kids b Mode.must (by decide)]; exact rk.inv_msg b vn vs h
+  up b vn vs h := by
+    rw [cfgRealSS_comp_sweep r x snd order kids b Mode.must (by decide)] at ⊢
+    exact rk.up b vn vs h
+  meet_lt := rk.meet_lt
 
 end Formalization.SkaModel.SccLoop

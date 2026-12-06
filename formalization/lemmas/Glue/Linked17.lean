@@ -62,7 +62,7 @@ fact of the Lean models alone), CONTRACT (of the emitted code), CHOICE (of the p
 says that a function of the compiler returns a model's value. -/
 structure LinkedLeft (cf : Nat) (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop where
   /-- CHOICE (`sof`, `FinRest.sofIs`), TOTALITY (`FinRest.answers`, `ans`, and `inl`, `run`, `may`,
-  `must`, `ranked` of `loop`) and MODEL FACTS (`FinRest.oneF`, `envIs` and `fdata` of `loop`, the
+  `must` of `loop`) and MODEL FACTS (`FinRest.oneF`, `envIs` and `fdata` of `loop`, the
   leaf `callees`) at every `UnaryRun` pair (`RestAll`, track K59): what the links `env` and `cache`
   and the reach of the two state facts `inl0`, `agree0` take. -/
   rest : RestAll cf F (UnaryRun ArP)

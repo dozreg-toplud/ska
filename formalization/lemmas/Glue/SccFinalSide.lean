@@ -27,7 +27,7 @@ was `P := fun _ => False`, which is the instance of `loopSide_at17`), at the env
   configuration stay hypotheses; the rest predicate `R` holds there when `RK` does (`hRx`: at
   `RNest` it is `rNest_start`, the sample's `nary.cache` and `mono.cache` being the state's).
 
-What stays a leaf of `LoopHyp` after this file: `ranked`, `sweepMay`, `sweepMust`, `doneCall`,
+What stays a leaf of `LoopHyp` after this file: `sweepMay`, `sweepMust`, `doneCall`,
 `fdata` (the record `LoopOwn`; `nested` is a theorem since track I16, `loop` a case since I17).
 
 * **`loop_or_one`**, **`sccCase_split`** (track I16): the three cases of a run are exhaustive, so
@@ -257,7 +257,7 @@ theorem sccCase_split (st : PSt) (sc : FinMap Bell Unit) (c0 : Cache FinMap (Tre
 (`sccEq`, `kidsEq`, `ordEq`, `codEq`, `cole`, `ring`: free to choose, they fix `r.scc`, `kids`, `order`,
 `xs.cod`, `r.env.ring`), the two facts of the cache after `+scc-of` (`agree`: `AgreeE`, the values
 of `sure.cache` and `nary.cache` are the environment's; `rinl`: `RInl`, the `inl` half of K's rest
-predicate), and the gate's own leaves `own` (`LoopOwn`: `ranked`, `sweepMay`, `doneCall`,
+predicate), and the gate's own leaves `own` (`LoopOwn`: `sweepMay`, `doneCall`,
 `sweepMust`, `fdata`) at the environment `r.env`, no bell in progress, the cache after `+scc-of`
 and the empty start state. -/
 structure LoopLeaves (F : FinData) (st : PSt) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (r : RealCfg)
