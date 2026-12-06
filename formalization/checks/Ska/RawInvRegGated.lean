@@ -83,7 +83,8 @@ open Formalization SkaModel RawInvRegCheck RawInvRegFold RawInvRegGated
 #guard (Hoon.mugF (Nock.Noun.atom 0), Hoon.mugF (Nock.Noun.atom 1)) == (2046756072, 1901865568)
 
 -- THE CHECK on the raw straights (immediates put back): `Gated` holds on all 1,076; 265 may-undefined
--- registers in 25 straights
+-- registers in 25 straights (none of them the product of a `%mov`: every `%mov` of a may-undefined
+-- register sits where it is defined; with `%mov` a move whatever its block shows, 9 straights fail)
 #guard (let rs := data.map fun c => (c.idx, gatedL c.nargs (unmug c.blks), muL (unmug c.blks))
   (rs.length, (rs.filter fun r => !r.2.1).map (·.1), (rs.map (·.2.2)).sum, (rs.filter fun r => r.2.2 != 0).length)) ==
   (1076, [], 265, 25)
