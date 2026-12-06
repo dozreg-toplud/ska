@@ -29,26 +29,32 @@ open Nock SkaModel Opt
 variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
 /-- **What COPY owes** (DIRECT is `Opt.kidDirect_dropped`): the walk of `+alias` reaches a block `G`
-that a COPY kid `B` guarded at `G` dominates with an empty `rev.gen`.  PROVED: `copyDropped`. -/
+that a COPY kid `B` guarded at `G` dominates with an empty `rev.gen` (its `Src` meets skipping blocks
+of `dead`, which the walk drops, track O29).  PROVED: `copyDropped`. -/
 def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (B G : Nat) (pre l : List Nat)
-    (g : AGen Map), TotInv bl → TopoInvR bl topo rev → KidCopy bl B G → Dom bl B G → Reach bl G →
+  ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (dead : Nat → Prop) (B G : Nat)
+    (pre l : List Nat) (g : AGen Map), TotInv bl → TopoInvR bl topo rev →
+    (∀ G, dead G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
+      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0) →
+    KidCopy bl dead B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
 /-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
 theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) : CopyDropped Map pick :=
-  fun _ _ _ _ _ _ _ _ _ hJ hT hc hd hR hto hw => kidCopy_dropped hpick (dInvR_dInvS hJ) hT hc hd hR hto hw
+  fun _ _ _ _ _ _ _ _ _ _ hJ hT hdead hc hd hR hto hw =>
+    kidCopy_dropped hpick (dInvR_dInvS hJ) hT hdead hc hd hR hto hw
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
-defined and not below `N` would be dominated by a DIRECT or COPY kid, so dropped (`Opt.kid_dropped`). -/
+defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
+(`Opt.deadN_dropped`). -/
 theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
     (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate N bl) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
   obtain ⟨pre, l, g, hto, hw, hnk⟩ := hk
   have hB : BadAt N bl o := ⟨b, i, r, hb, hr, fun h => hbad (Or.inl h), fun h => hbad (Or.inr h)⟩
-  obtain ⟨K, hd, hk⟩ := hK o ho hB
-  exact hnk (kid_dropped hpick (dInvR_dInvS hJ) hT hk hd ho hto hw)
+  obtain ⟨k, hk⟩ := hK o ho hB
+  exact hnk (deadN_dropped hpick (dInvR_dInvS hJ) hT k o hk ho pre l g hto hw)
 
 /-- **`KidGate` on every output of the structural loop** of `+optimize-once` run on `bl`. -/
 def KidLoop (N : Nat) (bl : Map Blob) : Prop :=
@@ -74,6 +80,8 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 #print axioms Opt.kidDirect_dropped
 #print axioms Opt.kidCopy_dropped
 #print axioms Opt.kid_dropped
+#print axioms Opt.deadN_dropped
+#print axioms Opt.kinv_src
 #print axioms copyDropped
 #print axioms readsKept_of_kidGate
 #print axioms readsLoop_of_kidGate
