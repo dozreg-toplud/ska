@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE END OF THE SWEEPS IS A THEOREM: THE FIELD `ranked` OF `LoopLeft` IS GONE (track W1,
+  2026-12-06, `reports-2026-12-06/track-W1.md`; commits `ae13dfed`, `3d49cfe6`).  EXECUTED FIRST:
+  on the 2,487 sweep records of the 10 registered sets (and 195 more) every `map-local` entry is
+  canonical (0 bad of `shape`, `np`, `prev`): the author's belief holds on the corpus; the size of
+  shapes `sureSz` (`none` 0, `this` 1, a split `2 +`, `%both` `3 +`) falls at every change of
+  `meetSure` on all 40,804 pairs of depth-2 shapes (a size that weighs `%both` as a split fails
+  2,736).  PROVED: `Ranked` restated IN PLACE (`Ska/SccLoopTotal.lean`): fields `inv`, `pt`, `sz`,
+  `inv_comp` (every `%must` need-new is in `inv`), `inv_msg`, `up` (the join lowers `pt` at a change
+  of an `inv` entry), `meet_lt`; `ends`, `rk`, `H` gone.  `Ranked.ends` is a THEOREM: a
+  lexicographic well-founded induction (`Prod.Lex`) on members without an entry, potentials of the
+  entries, free members, sizes of `sur` at the members that are not free (`loopMu`, the step lemma
+  `sweepStep_mu`; `loop_total` over any well-founded measure; the `phi` family replaced).
+  `Ranked.fuel` is a choice from `ends`, so its callers are unchanged; `cyc_not_ranked` holds.  New
+  `Ska/SccLoopRanked.lean`: `canon_bakeNeedOrd` (the model of `+bake-need-ord` gives a canonical
+  shape at EVERY input), `meetSure_sz`, the generic `rankedKept`, and `ranked_real : Ranked
+  (cfgRealSS2 r x snd order kids)` at ALL arguments, no premise.  The field `ranked` is removed
+  from `LoopLeft` and `LoopOwn` (premises `hrk` gone).  `#print` of `full17_linked`, `LinkedLeft`,
+  `full17_top` unchanged in text; `LoopLeft` lost `ranked`.  Axioms propext / Classical.choice /
+  Quot.sound.  `checks/Compiler/AuditSccLoop.lean`: two `#print` names updated.
 - `hQ` IS A THEOREM: `full17_linked` HAS FOUR HYPOTHESES BESIDE `LinkedLeft` (track V1,
   2026-12-06, `reports-2026-12-06/track-V1.md`; commits `d177857f`, `b1696cb0`).
   `Glue.sndFrame17 : SndFrame ArP inlP` with no premise (new `Glue/SndFrameOf.lean`:
