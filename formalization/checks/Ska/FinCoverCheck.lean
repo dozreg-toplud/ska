@@ -133,4 +133,47 @@ def leFails (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool
    (NeedOrd.pair NeedOrd.none (NeedOrd.pair (NeedOrd.both NeedOrd.this (NeedOrd.pair (NeedOrd.pair NeedOrd.this NeedOrd.none) NeedOrd.none)) NeedOrd.none),
     NeedOrd.pair NeedOrd.none (NeedOrd.pair NeedOrd.this NeedOrd.none))]
 
+/-! ## `CovNode` is FALSE in general (track W14): a lazy need the collapse does not cover
+
+The root needs the whole subject; fork A's yes branch needs `[X1 X2]` (4 and 3 registers), fork C's
+yes branch `[~ Y]` (6 registers), both no branches nothing; the cape is cells down to `[& |]`.
+The fixed point is `%this` at the root (A and C each cap under the parent's `%both`: 1 + 7 > 6).
+`+inter2-orig` then caps fork A (`msgOne none [X1 X2]`, 7 > 6: `%this`) but not fork C
+(`msgOne none [~ Y]`, 6: the cell), and `+uni-need-ord` of `%this` with `[~ Y]` is `[%both ~ Y]`,
+whose head `%none` does not cover `X1`: `sure-loop` crashes at fork A's yes node.  The SAME `ord`
+and the SAME crash (`?>  ?=(%none -.ned-target)` with the target `X1`) on the real compiler:
+`formalization-keep/scratch-2026-12-06/track-w14/hoon/covnode3.hoon` (`+ska-poke` of the bell, then
+`+compile-scc-in`: exit 1; instrumented copy `lib-w14.hoon`, output `covnode5.out`). -/
+namespace W14
+
+def T (r : Nat) : Need := Need.this r
+def P (a b : Need) : Need := Need.pair a b
+def X1 : Need := P (P (T 1) (T 2)) (P (T 3) (T 4))
+def X2 : Need := P (P (T 5) (T 6)) (P (T 7) Need.none)
+def Y : Need := P (P (P (T 11) (T 12)) (P (T 13) (T 14))) (P (P (T 15) (T 16)) Need.none)
+def lz (n : Need) : Lazy LS := Lazy.mk ⟨n, ⟨[]⟩⟩ [] []
+def c5 : Cape := Cape.cell Cape.yes Cape.no
+def c4 : Cape := Cape.cell c5 c5
+def capeW : Cape :=
+  Cape.cell (Cape.cell (Cape.cell c5 c5) (Cape.cell c5 c5)) (Cape.cell (Cape.cell c4 c4) (Cape.cell c4 c4))
+def lazW : Lazy LS :=
+  Lazy.mk ⟨T 0, ⟨[]⟩⟩ [((0, lz (P X1 X2)), (0, lz Need.none)), ((0, lz (P Need.none Y)), (0, lz Need.none))] []
+
+/-- The facts at the nodes (root, A yes, A no, C yes, C no): [`coerceLok`, `+sure-require-look`,
+`covB`]. -/
+def factsW : List (List Bool) :=
+  match shapeColT lazW capeW with
+  | some ord =>
+    match needOrdAllocRegs (Map := TreapMap mugF) ord gen0 with
+    | some (nedF, g2) => (lzList lazW).map fun s => (nodeFacts nedF ord capeW g2 s).take 3
+    | Option.none => []
+  | Option.none => []
+
+-- the collapse is `[%both ~ Y]`, as the compiler's `+shape-collapse` of the real run
+#guard shapeColT lazW capeW = some (NeedOrd.both NeedOrd.none (needToOrd Y))
+-- the cover fails at fork A's yes node only
+#guard factsW = [[true, true, true], [true, true, false], [true, true, true], [true, true, true], [true, true, true]]
+
+end W14
+
 end Formalization.SkaModel.SccLoop.FinCoverCheck
