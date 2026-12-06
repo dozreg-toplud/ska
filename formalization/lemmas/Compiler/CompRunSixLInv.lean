@@ -187,186 +187,169 @@ theorem lzSur_regs {p s : Nat} {sur sb sr : Sure CSet} {cut : Option (Need × Ne
 /-! ## `+lazy-leap` -/
 
 section
-variable {p s : Nat}
+variable {S : Type} [HoonSet S] {p s : Nat}
 
 mutual
-/-- **What `+lazy-leap` keeps**: the registers of `by` and `rec` together
-are at most those of the need, the keys stay apart at each level, the labels
-are the need's. -/
-theorem lzl_inv : ∀ (laz b r : Lazy CSet), lazyLeap p s laz = some (b, r) →
+/-- **What `+lazy-leap` keeps** (any set type `S`, since track O28): the registers of `by` and
+`rec` together are at most those of the need, the keys stay apart at each level, the labels are the
+need's.  `leap_count_ll` (`RawInvCLKUStepsS.lean`) is its instance in the vocabulary `sarR` /
+`LabUniq`. -/
+theorem lzl_inv : ∀ (laz b r : Lazy S), lazyLeap p s laz = some (b, r) →
     RC (lregs b ++ lregs r) (lregs laz) ∧ (LKeys laz → LKeys b ∧ LKeys r) ∧
       ∀ o ∈ llabs b ++ llabs r, o ∈ llabs laz
   | Lazy.mk sur fk bd, b, r, h => by
-    rw [lazyLeap_eq] at h
-    cases e1 : needCut p sur.ned with
-    | none => simp [e1] at h
-    | some cut =>
-      cases e2 : lzSur p s sur cut with
-      | none => simp [e1, e2] at h
-      | some ss =>
-        obtain ⟨sb, sr⟩ := ss
-        cases e3 : fk.mapM (lfF p s) with
-        | none => simp [e1, e2, e3] at h
-        | some fs =>
-          cases e4 : bd.mapM (lbF p s) with
-          | none => simp [e1, e2, e3, e4] at h
-          | some bs =>
-            simp only [e1, e2, e3, e4, Option.bind_some, Option.map_some, Option.some.injEq,
-              Prod.mk.injEq] at h
-            obtain ⟨rfl, rfl⟩ := h
-            have hss := lzSur_regs e1 e2
-            obtain ⟨fr, ef1, ef2, fk1, fl⟩ := lzl_inv_forks fk fs e3
-            obtain ⟨br, eb1, eb2, bk1, bl⟩ := lzl_inv_bonds bd bs e4
-            refine ⟨fun y => ?_, fun hk => ?_, fun o ho => ?_⟩
-            · have h1 := prune_regs (Lazy.mk sb (fs.map Prod.fst) (bs.map Prod.fst)) y
-              have h2 := prune_regs (Lazy.mk sr (fs.map Prod.snd) (bs.map Prod.snd)) y
-              have h3 := hss y
-              have h4 := fr y
-              have h5 := br y
-              simp only [lregs, List.count_append] at h1 h2 h3 h4 h5 ⊢
-              omega
-            · obtain ⟨k1, k2, k3, k4⟩ := hk
-              obtain ⟨ff1, ff2⟩ := fk1 k3
-              obtain ⟨bb1, bb2⟩ := bk1 k4
-              refine ⟨prune_keys ⟨?_, ?_, ff1, bb1⟩, prune_keys ⟨?_, ?_, ff2, bb2⟩⟩
-              · rw [ef1]; exact k1
-              · rw [eb1]; exact k2
-              · rw [ef2]; exact k1
-              · rw [eb2]; exact k2
-            · rw [List.mem_append] at ho
-              have hf := fun o h => fl o (List.mem_append_left _ h)
-              have hf' := fun o h => fl o (List.mem_append_right _ h)
-              have hb := fun o h => bl o (List.mem_append_left _ h)
-              have hb' := fun o h => bl o (List.mem_append_right _ h)
-              rcases ho with ho | ho
-              · have := prune_labs _ o ho
-                simp only [llabs, List.mem_append] at this ⊢
-                rcases this with e | e
-                · exact Or.inl (hf o e)
-                · exact Or.inr (hb o e)
-              · have := prune_labs _ o ho
-                simp only [llabs, List.mem_append] at this ⊢
-                rcases this with e | e
-                · exact Or.inl (hf' o e)
-                · exact Or.inr (hb' o e)
+    rw [lazyLeap] at h
+    obtain ⟨cut, hc, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨sb, sr⟩, hs, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨fs, e3, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨bs, e4, h⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    have hss : RC (flattenNeed sb.ned ++ flattenNeed sr.ned) (flattenNeed sur.ned) := by
+      intro y
+      rcases cut with _ | ⟨don, rec⟩
+      · simp only [Option.some.injEq, Prod.mk.injEq] at hs
+        obtain ⟨rfl, rfl⟩ := hs; simp [Sure.bunt, flattenNeed]
+      · obtain ⟨⟨lb, lr⟩, -, hs⟩ := Option.bind_eq_some_iff.mp hs
+        obtain ⟨nf, hn, hs⟩ := Option.map_eq_some_iff.mp hs
+        simp only [Option.some.injEq, Prod.mk.injEq] at hs
+        obtain ⟨rfl, rfl⟩ := hs
+        simp only [needFrom_regs hn]
+        exact needCut_regs sur.ned p don rec hc y
+    obtain ⟨fr, ef1, ef2, fk1, fl⟩ := lzl_inv_forks fk fs e3
+    obtain ⟨br, eb1, eb2, bk1, bl⟩ := lzl_inv_bonds bd bs e4
+    refine ⟨fun y => ?_, fun hk => ?_, fun o ho => ?_⟩
+    · have h1 := prune_regs (Lazy.mk sb (fs.map Prod.fst) (bs.map Prod.fst)) y
+      have h2 := prune_regs (Lazy.mk sr (fs.map Prod.snd) (bs.map Prod.snd)) y
+      have h3 := hss y
+      have h4 := fr y
+      have h5 := br y
+      simp only [lregs, List.count_append] at h1 h2 h3 h4 h5 ⊢
+      omega
+    · obtain ⟨k1, k2, k3, k4⟩ := hk
+      obtain ⟨ff1, ff2⟩ := fk1 k3
+      obtain ⟨bb1, bb2⟩ := bk1 k4
+      refine ⟨prune_keys ⟨?_, ?_, ff1, bb1⟩, prune_keys ⟨?_, ?_, ff2, bb2⟩⟩
+      · rw [ef1]; exact k1
+      · rw [eb1]; exact k2
+      · rw [ef2]; exact k1
+      · rw [eb2]; exact k2
+    · rw [List.mem_append] at ho
+      have hf := fun o h => fl o (List.mem_append_left _ h)
+      have hf' := fun o h => fl o (List.mem_append_right _ h)
+      have hb := fun o h => bl o (List.mem_append_left _ h)
+      have hb' := fun o h => bl o (List.mem_append_right _ h)
+      rcases ho with ho | ho
+      · have := prune_labs _ o ho
+        simp only [llabs, List.mem_append] at this ⊢
+        rcases this with e | e
+        · exact Or.inl (hf o e)
+        · exact Or.inr (hb o e)
+      · have := prune_labs _ o ho
+        simp only [llabs, List.mem_append] at this ⊢
+        rcases this with e | e
+        · exact Or.inl (hf' o e)
+        · exact Or.inr (hb' o e)
 
-theorem lzl_inv_forks : ∀ (fk : List (Lazy.ForkE CSet)) (fs : List (Lazy.ForkE CSet × Lazy.ForkE CSet)),
-    fk.mapM (lfF p s) = some fs →
+theorem lzl_inv_forks : ∀ (fk : List (Lazy.ForkE S)) (fs : List (Lazy.ForkE S × Lazy.ForkE S)),
+    leapForks p s fk = some fs →
     RC (fregs (fs.map Prod.fst) ++ fregs (fs.map Prod.snd)) (fregs fk) ∧
       (fs.map Prod.fst).map (fun e => e.1.1) = fk.map (fun e => e.1.1) ∧
       (fs.map Prod.snd).map (fun e => e.1.1) = fk.map (fun e => e.1.1) ∧
       (FKeys fk → FKeys (fs.map Prod.fst) ∧ FKeys (fs.map Prod.snd)) ∧
       ∀ o ∈ flabs (fs.map Prod.fst) ++ flabs (fs.map Prod.snd), o ∈ flabs fk
   | [], fs, h => by
-    simp only [List.mapM_nil, pure, Option.some.injEq] at h
-    subst h
+    rw [leapForks] at h; cases h
     exact ⟨fun _ => Nat.le_refl _, rfl, rfl, fun _ => ⟨trivial, trivial⟩, fun o ho => by simp [flabs] at ho⟩
   | ((oy, y), (on, n)) :: rest, fs, h => by
-    simp only [List.mapM_cons] at h
-    cases e1 : lazyLeap p s y with
-    | none => simp [lfF, e1] at h
-    | some yy =>
-      obtain ⟨yb, yr⟩ := yy
-      cases e2 : lazyLeap p s n with
-      | none => simp [lfF, e1, e2] at h
-      | some nn =>
-        obtain ⟨nb, nr⟩ := nn
-        cases e3 : rest.mapM (lfF p s) with
-        | none => simp [lfF, e1, e2, e3] at h
-        | some rs =>
-          simp [lfF, e1, e2, e3] at h
-          subst h
-          obtain ⟨ry, ky, ly⟩ := lzl_inv y yb yr e1
-          obtain ⟨rn, kn, ln⟩ := lzl_inv n nb nr e2
-          obtain ⟨rr, er1, er2, kr, lr⟩ := lzl_inv_forks rest rs e3
-          refine ⟨fun x => ?_, ?_, ?_, fun ⟨hy, hn, hr⟩ => ?_, fun o ho => ?_⟩
-          · have := ry x; have := rn x; have := rr x
-            simp only [List.map_cons, fregs, List.count_append] at *
-            omega
-          · simp only [List.map_cons, er1]
-          · simp only [List.map_cons, er2]
-          · obtain ⟨ky1, ky2⟩ := ky hy
-            obtain ⟨kn1, kn2⟩ := kn hn
-            obtain ⟨kr1, kr2⟩ := kr hr
-            exact ⟨⟨ky1, kn1, kr1⟩, ⟨ky2, kn2, kr2⟩⟩
-          · simp only [List.map_cons, flabs, List.mem_cons, List.mem_append] at ho ⊢
-            have ly1 := fun o h => ly o (List.mem_append_left _ h)
-            have ly2 := fun o h => ly o (List.mem_append_right _ h)
-            have ln1 := fun o h => ln o (List.mem_append_left _ h)
-            have ln2 := fun o h => ln o (List.mem_append_right _ h)
-            have lr1 := fun o h => lr o (List.mem_append_left _ h)
-            have lr2 := fun o h => lr o (List.mem_append_right _ h)
-            rcases ho with (e | e | e | e | e) | (e | e | e | e | e)
-            · exact Or.inl e
-            · exact Or.inr (Or.inl e)
-            · exact Or.inr (Or.inr (Or.inl (ly1 o e)))
-            · exact Or.inr (Or.inr (Or.inr (Or.inl (ln1 o e))))
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (lr1 o e))))
-            · exact Or.inl e
-            · exact Or.inr (Or.inl e)
-            · exact Or.inr (Or.inr (Or.inl (ly2 o e)))
-            · exact Or.inr (Or.inr (Or.inr (Or.inl (ln2 o e))))
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (lr2 o e))))
+    rw [leapForks] at h
+    obtain ⟨⟨yb, yr⟩, e1, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨nb, nr⟩, e2, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨rs, e3, h⟩ := Option.map_eq_some_iff.mp h
+    cases h
+    obtain ⟨ry, ky, ly⟩ := lzl_inv y yb yr e1
+    obtain ⟨rn, kn, ln⟩ := lzl_inv n nb nr e2
+    obtain ⟨rr, er1, er2, kr, lr⟩ := lzl_inv_forks rest rs e3
+    refine ⟨fun x => ?_, ?_, ?_, fun ⟨hy, hn, hr⟩ => ?_, fun o ho => ?_⟩
+    · have := ry x; have := rn x; have := rr x
+      simp only [List.map_cons, fregs, List.count_append] at *
+      omega
+    · simp only [List.map_cons, er1]
+    · simp only [List.map_cons, er2]
+    · obtain ⟨ky1, ky2⟩ := ky hy
+      obtain ⟨kn1, kn2⟩ := kn hn
+      obtain ⟨kr1, kr2⟩ := kr hr
+      exact ⟨⟨ky1, kn1, kr1⟩, ⟨ky2, kn2, kr2⟩⟩
+    · simp only [List.map_cons, flabs, List.mem_cons, List.mem_append] at ho ⊢
+      have ly1 := fun o h => ly o (List.mem_append_left _ h)
+      have ly2 := fun o h => ly o (List.mem_append_right _ h)
+      have ln1 := fun o h => ln o (List.mem_append_left _ h)
+      have ln2 := fun o h => ln o (List.mem_append_right _ h)
+      have lr1 := fun o h => lr o (List.mem_append_left _ h)
+      have lr2 := fun o h => lr o (List.mem_append_right _ h)
+      rcases ho with (e | e | e | e | e) | (e | e | e | e | e)
+      · exact Or.inl e
+      · exact Or.inr (Or.inl e)
+      · exact Or.inr (Or.inr (Or.inl (ly1 o e)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl (ln1 o e))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (lr1 o e))))
+      · exact Or.inl e
+      · exact Or.inr (Or.inl e)
+      · exact Or.inr (Or.inr (Or.inl (ly2 o e)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl (ln2 o e))))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (lr2 o e))))
 
-theorem lzl_inv_bonds : ∀ (bd : List (Nat × Lazy CSet)) (bs : List ((Nat × Lazy CSet) × (Nat × Lazy CSet))),
-    bd.mapM (lbF p s) = some bs →
+theorem lzl_inv_bonds : ∀ (bd : List (Nat × Lazy S)) (bs : List ((Nat × Lazy S) × (Nat × Lazy S))),
+    leapBonds p s bd = some bs →
     RC (bregs (bs.map Prod.fst) ++ bregs (bs.map Prod.snd)) (bregs bd) ∧
       (bs.map Prod.fst).map (fun e => e.1) = bd.map (fun e => e.1) ∧
       (bs.map Prod.snd).map (fun e => e.1) = bd.map (fun e => e.1) ∧
       (BKeys bd → BKeys (bs.map Prod.fst) ∧ BKeys (bs.map Prod.snd)) ∧
       ∀ o ∈ blabs (bs.map Prod.fst) ++ blabs (bs.map Prod.snd), o ∈ blabs bd
   | [], bs, h => by
-    simp only [List.mapM_nil, pure, Option.some.injEq] at h
-    subst h
+    rw [leapBonds] at h; cases h
     exact ⟨fun _ => Nat.le_refl _, rfl, rfl, fun _ => ⟨trivial, trivial⟩, fun o ho => by simp [blabs] at ho⟩
   | (ob, l) :: rest, bs, h => by
-    simp only [List.mapM_cons] at h
-    cases e1 : lazyLeap p s l with
-    | none => simp [lbF, e1] at h
-    | some bb =>
-      obtain ⟨lb, lr⟩ := bb
-      cases e3 : rest.mapM (lbF p s) with
-      | none => simp [lbF, e1, e3] at h
-      | some rs =>
-        simp [lbF, e1, e3] at h
-        subst h
-        obtain ⟨rl, kl, ll⟩ := lzl_inv l lb lr e1
-        obtain ⟨rr, er1, er2, kr, lrr⟩ := lzl_inv_bonds rest rs e3
-        refine ⟨fun x => ?_, ?_, ?_, fun ⟨hl, hr⟩ => ?_, fun o ho => ?_⟩
-        · have := rl x; have := rr x
-          simp only [List.map_cons, bregs, List.count_append] at *
-          omega
-        · simp only [List.map_cons, er1]
-        · simp only [List.map_cons, er2]
-        · obtain ⟨kl1, kl2⟩ := kl hl
-          obtain ⟨kr1, kr2⟩ := kr hr
-          exact ⟨⟨kl1, kr1⟩, ⟨kl2, kr2⟩⟩
-        · simp only [List.map_cons, blabs, List.mem_cons, List.mem_append] at ho ⊢
-          have ll1 := fun o h => ll o (List.mem_append_left _ h)
-          have ll2 := fun o h => ll o (List.mem_append_right _ h)
-          have lr1 := fun o h => lrr o (List.mem_append_left _ h)
-          have lr2 := fun o h => lrr o (List.mem_append_right _ h)
-          rcases ho with (e | e | e) | (e | e | e)
-          · exact Or.inl e
-          · exact Or.inr (Or.inl (ll1 o e))
-          · exact Or.inr (Or.inr (lr1 o e))
-          · exact Or.inl e
-          · exact Or.inr (Or.inl (ll2 o e))
-          · exact Or.inr (Or.inr (lr2 o e))
+    rw [leapBonds] at h
+    obtain ⟨⟨lb, lr⟩, e1, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨rs, e3, h⟩ := Option.map_eq_some_iff.mp h
+    cases h
+    obtain ⟨rl, kl, ll⟩ := lzl_inv l lb lr e1
+    obtain ⟨rr, er1, er2, kr, lrr⟩ := lzl_inv_bonds rest rs e3
+    refine ⟨fun x => ?_, ?_, ?_, fun ⟨hl, hr⟩ => ?_, fun o ho => ?_⟩
+    · have := rl x; have := rr x
+      simp only [List.map_cons, bregs, List.count_append] at *
+      omega
+    · simp only [List.map_cons, er1]
+    · simp only [List.map_cons, er2]
+    · obtain ⟨kl1, kl2⟩ := kl hl
+      obtain ⟨kr1, kr2⟩ := kr hr
+      exact ⟨⟨kl1, kr1⟩, ⟨kl2, kr2⟩⟩
+    · simp only [List.map_cons, blabs, List.mem_cons, List.mem_append] at ho ⊢
+      have ll1 := fun o h => ll o (List.mem_append_left _ h)
+      have ll2 := fun o h => ll o (List.mem_append_right _ h)
+      have lr1 := fun o h => lrr o (List.mem_append_left _ h)
+      have lr2 := fun o h => lrr o (List.mem_append_right _ h)
+      rcases ho with (e | e | e) | (e | e | e)
+      · exact Or.inl e
+      · exact Or.inr (Or.inl (ll1 o e))
+      · exact Or.inr (Or.inr (lr1 o e))
+      · exact Or.inl e
+      · exact Or.inr (Or.inl (ll2 o e))
+      · exact Or.inr (Or.inr (lr2 o e))
 end
 
 end
 
 /-! ## The loop of `+leap`, and `+leap` -/
 
-theorem lkeys_sure (s s' : Sure CSet) (f : List (Lazy.ForkE CSet)) (b : List (Nat × Lazy CSet))
+theorem lkeys_sure {S : Type} [HoonSet S] (s s' : Sure S) (f : List (Lazy.ForkE S)) (b : List (Nat × Lazy S))
     (h : LKeys (Lazy.mk s f b)) : LKeys (Lazy.mk s' f b) := h
 
 /-- **What the loop of `+leap` keeps**: the registers of the forks and bonds
 of the final `lab` and of the `bys` together are at most those of the first
 `lab` and `bys`; the keys and the labels likewise. -/
-theorem leapLoop_inv (sur : Sure CSet) : ∀ (pas : List (Nat × Nat)) (lab : Lazy CSet) (bys : List (Lazy CSet))
-    (rest : Lazy CSet) (out : List (Lazy CSet)), leapLoop sur pas lab bys = some (some (rest, out)) →
+theorem leapLoop_inv {S : Type} [HoonSet S] (sur : Sure S) : ∀ (pas : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S))
+    (rest : Lazy S) (out : List (Lazy S)), leapLoop sur pas lab bys = some (some (rest, out)) →
     RC (lregs rest ++ out.flatMap lregs) (flattenNeed sur.ned ++ lregs lab ++ bys.flatMap lregs) ∧
       (LKeys lab → (∀ b ∈ bys, LKeys b) → LKeys rest ∧ ∀ b ∈ out, LKeys b) ∧
       ∀ o ∈ llabs rest ++ out.flatMap llabs, o ∈ llabs lab ++ bys.flatMap llabs
@@ -410,7 +393,7 @@ theorem leapLoop_inv (sur : Sure CSet) : ∀ (pas : List (Nat × Nat)) (lab : La
           · exact Or.inr e
 
 /-- **What `+leap` keeps**, on the rest and the `bys`. -/
-theorem leap_keeps {laz : Lazy CSet} {q r : Nomm} {rest : Lazy CSet} {out : List (Lazy CSet)}
+theorem leap_keeps {S : Type} [HoonSet S] {laz : Lazy S} {q r : Nomm} {rest : Lazy S} {out : List (Lazy S)}
     (h : leap laz q r = some (some (rest, out))) :
     RC (lregs rest ++ out.flatMap lregs) (lregs laz) ∧ (LKeys laz → LKeys rest ∧ ∀ b ∈ out, LKeys b) ∧
       ∀ o ∈ llabs rest ++ out.flatMap llabs, o ∈ llabs laz := by
