@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+alias` DROPS THE COPY KIDS; `ReadsLoop` FROM `KidLoop` ALONE (track O25, 2026-12-06,
+  `reports-2026-12-06/track-O25.md`; two commits to `34002c9e`).  `Ska/OptKidGate.lean`: `KInv`
+  generalized in place (the source at `L` a step hypothesis; DIRECT the instance at `XRef`), R3
+  (`kg_param_imm`, `kg_pars_imm`), the guard case (`DropI`, `kg_drop_below`: a block dropped at its
+  turn drops every block it dominates), `kidCopy_dropped`; `Compiler.copyDropped` is a theorem, and
+  `optTotal_of_kidGate` asks `StInv`, `TotInv` and `KidLoop` (`KidGate` at every output of the
+  structural loop) only.  `KidCopy` and X17's Bool ask `J != 0` (guards unchanged).  Left: `KidLoop`
+  of the compiler's output; the Bool's soundness for the Prop.  `full17_linked` untouched; axioms
+  propext / Classical.choice / Quot.sound.
 - `+to-straight` AT EVERY NEED; BOTH ENDS OF THE FINISH; `MemFinS2` FROM THREE MODEL ITEMS (track W15,
   2026-12-06, `reports-2026-12-06/track-W15.md`; four commits to `df7c03fc`).  `StraightTotal.lean`:
   `toStraightF_isSome` generalized in place to every need, the map path included (`RTot`, `rer_tot`,
