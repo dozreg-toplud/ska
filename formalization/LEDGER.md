@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ONE TRIPLE; `RawSt` ALONG `+fork-need`, `+fork-sure`, `+fork`, `+sect` (track O7, 2026-12-06,
+  `reports-2026-12-06/track-O7.md`; commits `d1461b50` .. `c43af8fd`).  Aim 0 (the user's rule:
+  generalize, do not copy): `Raw.Trip` (`Ska/RawInvCAT.lean`) is the one triple, with the state
+  invariant and the end relation as parameters; `HT` (jumps down, no re-pointing) and O6's
+  `GTrip` are abbrevs of it, their lemmas instances; every user of `HT` builds with its statement
+  unchanged (2 files, +109 / -68).  New `Ska/RawStFork.lean` (1,369 lines): `rg_forkNeed`,
+  `rg_forkSure`; the mutual `rg_forkLoop` / `rg_forkForks` / `rg_forkBonds` and `rg_forkL` (the
+  closed-set lemma proved once: islands `Isl`, `Isl.reach`, per fork entry); `rg_sect`,
+  `rg_sectThread` (reusing `k6s_fold`, `k6s_jab`, `k6s_lensHop`).  No emitter broke the executed
+  invariant.  LEFT for `RunLFSt` / `RunLUSt`: the run post must carry `Keep` (blocks off the goal
+  entries unchanged; the first blocker: without it the join facts of `+fork` do not survive the
+  branch runs), `sixNextSimple` / `sixNextFork`, the soft steps of `CMS`, `callLS`, the run
+  induction over `runLCS2` / `runLCH`, the soft emitters of `softDone`.  No statement changed;
+  `full17_linked` unchanged; axioms propext / Classical.choice / Quot.sound.
 - THE SOFT RUN KEEPS EVERY SURE NEED NORMAL AT EVERY NOMM; THE COLLAPSE PART OF `run` IS A
   THEOREM (track W4, 2026-12-06, `reports-2026-12-06/track-W4.md`; commits `10770c3b`,
   `b928ddeb`, `0596006d`, `23e5dbf9`, `7fafb994`).  EXECUTED (`checks/Ska/SureNormCheck.lean`, 20
