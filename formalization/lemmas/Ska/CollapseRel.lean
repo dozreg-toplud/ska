@@ -411,6 +411,86 @@ theorem softForkSF_noSoft (uns : NeedOrd → Option Bool) : ∀ (f : List ((Nat 
     rfl
 end
 
+/-- `orB` against `||`, where the left answers as `x` and the right as `y` when they are read. -/
+theorem orB_rel {x y : Bool} {x' y' : Option Bool} {v : Bool} (h : orB x' y' = some v)
+    (hx : ∀ a, x' = some a → x = a) (hy : ∀ b, y' = some b → y = b) : (x || y) = v := by
+  cases x' with
+  | none => cases h
+  | some a =>
+    cases a with
+    | false =>
+      simp only [orB] at h
+      rw [hx false rfl, hy v h]
+      rfl
+    | true =>
+      simp only [orB, Option.some.injEq] at h
+      subst h
+      rw [hx true rfl]
+      rfl
+
+mutual
+/-- **`+soft-fork` against `+laze-soft-fork`, with soft blocks** (track M7; `softFork_noSoft` and
+`softForkS_noSoft` are the case with none): where the test of `+run-shape` answers, the two agree,
+the soft tests read through `ρ` (`hss`) and `uns'` agreeing with `uns` where it answers (`hu`). -/
+theorem softFork_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i)
+    {uns : Need → Bool} {uns' : NeedOrd → Option Bool} (hu : ∀ n v, uns' (needToOrd n) = some v → uns n = v) :
+    ∀ (a : Lazy S) (b : Laze S), LzRel ρ a b → ∀ v, softForkS so uns' b = some v → softFork sf uns a = v
+  | Lazy.mk s f bd, Laze.mk s' f' b', h, v, hv => by
+    obtain ⟨-, -, -, hf, hb⟩ := lzRel_mk.1 h
+    simp only [softForkS] at hv
+    simp only [softFork]
+    exact orB_rel hv (softForkB_rel hss hu bd b' hb) (softForkF_rel hss hu f f' hf)
+theorem softForkB_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i)
+    {uns : Need → Bool} {uns' : NeedOrd → Option Bool} (hu : ∀ n v, uns' (needToOrd n) = some v → uns n = v) :
+    ∀ (b : List (Nat × Lazy S)) (b' : List (Nat × Laze S)), BdRel ρ b b' →
+      ∀ v, softForkSB so uns' b' = some v → softForkBonds sf uns b = v
+  | [], b', h, v, hv => by
+    simp only [BdRel] at h
+    subst h
+    simp only [softForkSB, Option.some.injEq] at hv
+    subst hv
+    rfl
+  | (o, l) :: r, b', h, v, hv => by
+    simp only [BdRel] at h
+    obtain ⟨i, l', r', rfl, hoi, hl, hr⟩ := h
+    simp only [softForkSB] at hv
+    simp only [softForkBonds]
+    refine orB_rel hv (fun a ha => orB_rel ha (fun c hc => ?_) (softFork_rel hss hu l l' hl))
+      (softForkB_rel hss hu r r' hr)
+    rw [hss o i hoi]
+    cases e : so i with
+    | false =>
+      simp only [e, Bool.false_eq_true, if_false, Option.some.injEq] at hc
+      simp [← hc]
+    | true =>
+      simp only [e, if_true] at hc
+      cases l with
+      | mk ls lf lb =>
+      cases l' with
+      | mk ls' lf' lb' =>
+      obtain ⟨-, e1, -, -, -⟩ := lzRel_mk.1 hl
+      simp only [Laze.sure, Lazy.sure] at hc ⊢
+      rw [e1] at hc
+      simp [hu _ _ hc]
+theorem softForkF_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i)
+    {uns : Need → Bool} {uns' : NeedOrd → Option Bool} (hu : ∀ n v, uns' (needToOrd n) = some v → uns n = v) :
+    ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S))) (f' : List ((Nat × Laze S) × (Nat × Laze S))), FkRel ρ f f' →
+      ∀ v, softForkSF so uns' f' = some v → softForkForks sf uns f = v
+  | [], f', h, v, hv => by
+    simp only [FkRel] at h
+    subst h
+    simp only [softForkSF, Option.some.injEq] at hv
+    subst hv
+    rfl
+  | ((oy, y), (on, n)) :: r, f', h, v, hv => by
+    simp only [FkRel] at h
+    obtain ⟨iy, y', jn, n', r', rfl, -, -, hy, hn, hr⟩ := h
+    simp only [softForkSF] at hv
+    simp only [softForkForks]
+    exact orB_rel hv (fun a ha => orB_rel ha (softFork_rel hss hu y y' hy) (softFork_rel hss hu n n' hn))
+      (softForkF_rel hss hu r r' hr)
+end
+
 end Comp
 end SkaModel
 end Formalization

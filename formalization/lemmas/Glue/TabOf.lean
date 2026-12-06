@@ -1317,13 +1317,24 @@ theorem tabOf_fix (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt st.lon
     exact ⟨congrArg (Comp.memoNeed i.2) hn, congrFun hpu i.1, rfl, congrFun hco i.1, fun _ _ => ⟨hsu, hso⟩⟩
   · exact congrFun hpu c
 
+/-- **`MeanOK` at the table** (track M7, the hypothesis of `%mean` in `sim_run`): `+sound` as the run
+reads it is `snP L`, which is `soundS` at `xT L` with a crash read as `|` (`snP_soundS`); the flag
+`pure` of the environment is `(cod b).getD |` by definition (as in `codPure_key`). -/
+theorem meanOK_tab (L : LongB FinMap) (b : Bell) (vn vs : Noun → NeedOrd) :
+    Comp.MeanOK (xT L) (envView (envSofT L b) (sccL L b) vn vs) (snP L) :=
+  ⟨fun nom ned v h => by rw [snP_soundS L _ nom ned, h]; rfl, fun c v h => by
+    show (Compiler.codeOf (codeNoun flagsOf L.code) c).getD false = v
+    rw [show Compiler.codeOf (codeNoun flagsOf L.code) c = some v from h]
+    rfl⟩
+
 /-- **L1 at the table for an SCC whose members are in the fragment** (tracks M4, M5): the final
 pass on the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `cfgT_kidsOnly` and
 the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+inlined` are PROVED
 (`inl_kids`: `hin`; `calleeOf_inl`, `codPure_key`: `CodPure`) from the invariants of the code table
 `CodeClosed`, `InfoCalls`, `FlagsLoob` and the NAMED HYPOTHESIS `TrapCalls`.  NAMED HYPOTHESES left:
 `hfr` (every member's nomm is in `simFrag false`: since track M6 the dropped hints `%fast` are in it,
-which takes the registered corpus from 51 to 78 of 105 keys); `hso` (at the views the sweeps left
+which takes the registered corpus from 51 to 78 of 105 keys; since track M7 `%mean` too, with
+`MeanOK`, which holds here by definition: `meanOK_tab`); `hso` (at the views the sweeps left
 the two soft tests AGREE at every direct call: `SofAgreeAt`, since track M6, which proves the soft
 call; tracks M4, M5 asked both tests false); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/
@@ -1345,7 +1356,7 @@ theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
   intro n sl h k hk
   obtain ⟨od, om, hd, hm⟩ := hans n sl h k hk
   refine compRealS2_shape_frag ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
-    (hfr k hk) (Comp.callsOK_of_soft (fun i hi => ?_) (hso n sl h k hk)) hd hm
+    (hfr k hk) (Comp.callsOK_of_soft (fun i hi => ?_) (hso n sl h k hk)) (meanOK_tab L b _ _) hd hm
   obtain ⟨m, rfl⟩ := sccL_bell hk
   rcases infoT_inl L m with h0 | hn
   · rw [h0] at hi
@@ -1356,6 +1367,9 @@ end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.meanOK_tab
+#print axioms Formalization.SkaModel.Glue.meanOK_tab
+#print axioms Formalization.SkaModel.Glue.finalStillT_frag
 #check @Formalization.SkaModel.Glue.tabOf_done
 #check @Formalization.SkaModel.Glue.envFinT_at
 #print axioms Formalization.SkaModel.Glue.tabOf_done
