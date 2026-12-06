@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `frame` IS A THEOREM: THE FIELD `frame` OF `LinkedLeft` IS GONE (track V2, 2026-12-06,
+  `reports-2026-12-06/track-V2.md`; commits `6993e96d`, `b82bf3dc`, `a3773e57`, `4edd9b38`).
+  `Glue.frameGood17 (cf) : FrameGood ArP (tabOf cf)` with no premise (new `Glue/TabFrame.lean`:
+  `TabGrow` (the table facts of a poke from a `PGood5` state: `tabGrow_of_poke`), `EnvGrow`,
+  `dfsF_congr`, `cfgT_frame`, `envSof_frame`, `tabCfg_frame`, `sccRun_frame`, `TabGrow.hrun` (the
+  `hrun` of `tabOf_frame_of`), the frame of `ordT`, `frameTab`; `soundFar_frame` split out of
+  `snP_frame`).  THE CYCLE V1 found is cut in `Glue/AgreeReach.lean`: `FrameGood` is `FramePoke`
+  asked at `PGood9` states only (weaker); the ten lemmas of the reach of `agree0` take it;
+  `framePoke_of_good` builds `hT.frame` at `TabReach` LAST, from the reach.  F1 second half:
+  `Comp.runShape_congr` generalized IN PLACE to two environments (`ShapeOn` at a set of bells `R`:
+  jet, pure, `+sound` where read, the calls of `sup`); `sixShape_env` became `sixShape_on`; the old
+  statement is the instance `R := True` (`cfgT_kidsOnly`, a mechanical fix in `Glue/TabOf.lean`).
+  `LinkedLeft` lost exactly `frame`; `full17_linked`, `full17_top` unchanged in text; axioms
+  propext / Classical.choice / Quot.sound.  No Hoon run; no difference found.
 - THE END OF THE SWEEPS IS A THEOREM: THE FIELD `ranked` OF `LoopLeft` IS GONE (track W1,
   2026-12-06, `reports-2026-12-06/track-W1.md`; commits `ae13dfed`, `3d49cfe6`).  EXECUTED FIRST:
   on the 2,487 sweep records of the 10 registered sets (and 195 more) every `map-local` entry is
