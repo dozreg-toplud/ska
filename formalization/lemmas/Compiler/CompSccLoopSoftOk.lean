@@ -30,11 +30,15 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-- Every entry of `soft.gen` meets `P`. -/
 def SoftAll (P : SoftCall → Prop) (s : GenSf Map) : Prop := ∀ o c, HoonMap.get s.soft o = some c → P c
 
-/-- **An invariant that every step of the run with soft calls keeps**: a `liftS` of any step, `+soft-ask`,
-`+soft-bond`, and `+soft-new` of a `%call` / `%tail` through the ring of `env`. -/
-structure KeptRun (env : CallEnv) (I : GenSf Map → Prop) : Prop where
+/-- **An invariant that a `liftS` of any step and `+soft-ask` keep** (the steps of `+kern`, `+kerf`,
+`+lazy-shut`, `+mede`, `+collapse-lazy-atom`; track O18). -/
+structure KeptAsk (I : GenSf Map → Prop) : Prop where
   lift : ∀ {α : Type} (m : CM Map α), KCS I (liftS m)
   ask : ∀ o src ned, KCS I (softAsk o src ned : CMS Map Unit)
+
+/-- **An invariant that every step of the run with soft calls keeps**: a `liftS` of any step, `+soft-ask`,
+`+soft-bond`, and `+soft-new` of a `%call` / `%tail` through the ring of `env`. -/
+structure KeptRun (env : CallEnv) (I : GenSf Map → Prop) : Prop extends KeptAsk I where
   bond : ∀ {S : Type} [HoonSet S] (nex : NextL S) (region : List Nat), KCS I (softBond nex region)
   new : ∀ o kin b ned sur pro out, (kin = 0 ∨ kin = 1) →
     KCS I (softNew o kin b (env.ring b) ned sur pro out : CMS Map Unit)
@@ -120,22 +124,30 @@ macro_rules | `(tactic| kcs_run) => `(tactic| repeat' (first
   | exact hrq _ _
   | exact hrr _ _
   | exact kcs_kernS hI _ _
+  | exact kcs_kernS hI.toKeptAsk _ _
   | exact kcs_lazyShutS hI _ _
+  | exact kcs_lazyShutS hI.toKeptAsk _ _
   | exact kcs_kerfS hI _
+  | exact kcs_kerfS hI.toKeptAsk _
   | exact kcs_crashNeedS hI _ _ _
+  | exact kcs_crashNeedS hI.toKeptAsk _ _ _
   | exact kcs_medeLoopS hI _ _ _
+  | exact kcs_medeLoopS hI.toKeptAsk _ _ _
   | exact kcs_medeLS hI _ _ _
+  | exact kcs_medeLS hI.toKeptAsk _ _ _
   | exact kcs_collapseLazyAtomLS hI _
+  | exact kcs_collapseLazyAtomLS hI.toKeptAsk _
   | exact kcs_walkLazyS hI (fun _ _ => by kcs_run) _ _
+  | exact kcs_walkLazyS hI.toKeptAsk (fun _ _ => by kcs_run) _ _
   | refine KCS.bind' ?_ (fun _ => ?_)
   | refine KCS.withSoft' (fun _ => ?_)
   | refine KCS.ite' _ ?_ ?_
   | split
   | dsimp only))
 
-section run
+section ask
 
-variable {env : CallEnv} {I : GenSf Map → Prop} (hI : KeptRun env I)
+variable {I : GenSf Map → Prop} (hI : KeptAsk I)
 include hI
 
 mutual
@@ -197,6 +209,13 @@ theorem kcs_collapseLazyAtomLS (nex : NextL S) :
   unfold collapseLazyAtomLS
   kcs_run
   all_goals exact kcs_walkLazyS hI (fun _ _ => kcs_collapseGateS hI _ _ _ _) _ _
+
+end ask
+
+section run
+
+variable {env : CallEnv} {I : GenSf Map → Prop} (hI : KeptRun env I)
+include hI
 
 variable {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
 
@@ -265,7 +284,7 @@ theorem kcs_runLCS2 (snd : Nomm → NeedOrd → Bool) :
     | pick z o =>
       exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => ihp _ _ _
     | next laz th =>
-      refine KCS.bind' (kcs_collapseLazyAtomLS hI _) fun a => KCS.bind' ?_ fun x => ?_
+      refine KCS.bind' (kcs_collapseLazyAtomLS hI.toKeptAsk _) fun a => KCS.bind' ?_ fun x => ?_
       · rcases a with _ | x
         · exact KCS.bind' (hI.lift _) fun _ => KCS.ite' _ (KCS.pure' _) KCS.none'
         · exact KCS.pure' _
@@ -293,7 +312,7 @@ theorem kcs_runLCS2 (snd : Nomm → NeedOrd → Bool) :
         KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
         KCS.ite' _ KCS.none' (KCS.ite' _ KCS.none' (KCS.bind' (hI.lift _) fun _ => KCS.bind' (hrp _ _) fun _ =>
         KCS.withSoft' fun _ => KCS.ite' _ (hI.lift _) (KCS.bind' (hI.lift _) fun _ =>
-        KCS.bind' (kcs_lazyShutS hI _ _) fun _ => hI.lift _)))
+        KCS.bind' (kcs_lazyShutS hI.toKeptAsk _ _) fun _ => hI.lift _)))
   | n7 p q ihp ihq =>
     intro sup goal region; simp only [runLCS2]
     exact KCS.bind' (ihq _ _ _) fun _ => ihp _ _ _
@@ -328,7 +347,7 @@ theorem kcs_runLCS2 (snd : Nomm → NeedOrd → Bool) :
         KCS.bind' (ihp _ _ _) fun _ => hI.lift _
   | n12 p q ihp ihq =>
     intro sup goal region; simp only [runLCS2]
-    refine KCS.bind' (hI.lift _) fun _ => KCS.bind' (kcs_kerfS hI _) fun x => ?_
+    refine KCS.bind' (hI.lift _) fun _ => KCS.bind' (kcs_kerfS hI.toKeptAsk _) fun x => ?_
     obtain ⟨out, pro⟩ := x
     exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
       KCS.bind' (ihq _ _ _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihp _ _ _) fun _ => hI.lift _

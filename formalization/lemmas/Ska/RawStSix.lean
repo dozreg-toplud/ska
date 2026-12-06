@@ -229,6 +229,13 @@ def RunOK {σ : Type} (π : σ → Comp.Gen Map) (sf : σ → Map SoftCall)
     (r : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
   ∀ goal region s nex s', r goal region s = some (nex, s') → RG (π s) → RunPre goal (π s) (sf s) →
     RunPost goal (π s) (π s') nex (sf s) (sf s')
+
+/-- **`RunOK` at a state whose soft map is `sm`** (track O18). -/
+theorem RunOK.at {σ : Type} {π : σ → Comp.Gen Map} {sf : σ → Map SoftCall}
+    {r : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunOK π sf r) {goal : CGoalL S} {region : List Nat}
+    {s s' : σ} {nex : NextL S} (e : r goal region s = some (nex, s')) {sm : Map SoftCall} (hs : sf s = sm) :
+    RG (π s) → RunPre goal (π s) sm → RunPost goal (π s) (π s') nex sm (sf s') := by
+  subst hs; exact hp goal region s nex s' e
 /-- The labels of entries as the pairs `copyLazyL_lab` speaks of. -/
 theorem labs_iff {es : List (Nat × Lazy S)} {Q : Nat → Prop} : (∀ y ∈ Labs es, Q y) ↔ ∀ e ∈ es, Q e.1 :=
   ⟨fun h e he => h e.1 (List.mem_map_of_mem he), fun h y hy => by
@@ -318,10 +325,15 @@ theorem OSt.trip {σ α : Type} {π : σ → Comp.Gen Map} {goal : CGoalL S} {g0
   exact ⟨⟨R, O.fr.trans F, O.keep.trans K O.fr.bo, O.soft.keep O.rg K F.bo fun x hx hg => (O.sep x hg).2 hx,
     O.sep, O.grow⟩, F, q⟩
 
-/-- **The soft map switched** for one with the same entries but their `req` (`+soft-ask`). -/
+/-- `OSt` at an equal soft map (track O18). -/
+theorem OSt.eqm {goal : CGoalL S} {g0 g : Comp.Gen Map} {sm0 sm sm' : Map SoftCall} (O : OSt goal g0 g sm0 sm)
+    (h : sm' = sm) : OSt goal g0 g sm0 sm' := by subst h; exact O
+
+/-- **The soft map switched** for one whose `plain` / `last` are old ones or new labels (`+soft-ask`, `+soft-bond`). -/
 theorem OSt.bare {goal : CGoalL S} {g0 g : Comp.Gen Map} {sm0 sm sm' : Map SoftCall} (O : OSt goal g0 g sm0 sm)
-    (S' : SoftI g sm') (hp : ∀ x, PL sm' x → PL sm x) : OSt goal g0 g sm0 sm' :=
-  ⟨O.rg, O.fr, O.keep, S', fun x hx => ⟨(O.sep x hx).1, fun c => (O.sep x hx).2 (hp x c)⟩, fun x hx => O.grow x (hp x hx)⟩
+    (S' : SoftI g sm') (hp : ∀ x, PL sm' x → PL sm x ∨ g0.bo ≤ x) : OSt goal g0 g sm0 sm' :=
+  ⟨O.rg, O.fr, O.keep, S', fun x hx => ⟨(O.sep x hx).1, fun c => (hp x c).elim (O.sep x hx).2
+    fun d => absurd (O.sep x hx).1 (Nat.not_lt.mpr d)⟩, fun x hx => (hp x hx).elim (O.grow x) Or.inr⟩
 
 /-- A quiet step keeps `OSt`. -/
 theorem OSt.quiet {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {sm0 sm : Map SoftCall} (O : OSt goal g0 g sm0 sm)

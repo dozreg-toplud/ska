@@ -50,11 +50,11 @@ theorem hr_collapseLazyAtomL {A T : Nat → Prop} (B : Nat) (nex : NextL S) :
   exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_walkLazy (fun _ _ => qm_collapseGate _ _ _ _) _ _)) st) fun _ =>
     GTrip.pure' fun g h r' o' e => by cases e; exact h
 
-theorem colOK_M : ColOK id (collapseLazyAtomL (Map := Map) (S := S)) := by
-  intro goal g0 sm0 sm nx s s' a O J e
+theorem colOK_M : ColOK id (fun _ => softNil) (collapseLazyAtomL (Map := Map) (S := S)) := by
+  intro goal g0 sm0 nx s s' a O J e
   obtain ⟨O', F, Q⟩ := O.trip (π := id) (hr_collapseLazyAtomL (T := OT g0 goal) (A := GEnt goal) g0.bo nx)
     ⟨J.1, O.fr.bo⟩ e
-  refine ⟨O', F, fun r o ha => ?_⟩
+  refine ⟨O', F, fun _ hx => hx, fun r o ha => ?_⟩
   obtain ⟨j, ho⟩ := Q r o ha
   refine ⟨j, rfl, ?_⟩
   rcases ho with ho | ho
@@ -144,7 +144,7 @@ theorem o_monoBlocks {goal : CGoalL S} {g g1 g2 : Comp.Gen Map} {b : Bell} {key 
     obtain ⟨o, t10, f10, e⟩ := bind_some e
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
     obtain ⟨O1, F1, J1, -⟩ := o_simpleNextL h pre O f1
-    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ _ _ O1 J1 f2
+    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ _ O1 J1 f2
     obtain ⟨O3, F3⟩ := O2.quiet (QM.re'.q _ _ _ f3)
     obtain ⟨O4, F4⟩ := O3.quiet (QM.re'.q _ _ _ f4)
     have Jout := (J2.fr F3).fr F4
@@ -217,7 +217,7 @@ theorem post_callPathL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map
     · obtain ⟨nx, t1, f1, e2⟩ := bind_some e2
       obtain ⟨⟨out, pro⟩, t2, f2, e2⟩ := bind_some e2
       obtain ⟨Ot1, Ft1, Jt1, -⟩ := o_simpleNextL h pre O1 f1
-      obtain ⟨Ot2, Ft2, Jt2⟩ := kerfOK_M _ _ _ _ _ _ _ _ Ot1 Jt1 f2
+      obtain ⟨Ot2, Ft2, Jt2⟩ := kerfOK_M _ _ _ _ _ _ _ Ot1 Jt1 f2
       obtain ⟨O2, -, J2, h2⟩ := Ot2.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact Jt2) e2
       exact ⟨O2, oJ_new J2 h2⟩
   obtain ⟨O2, J2⟩ := B
@@ -254,7 +254,7 @@ theorem post_callL {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (Ne
     obtain ⟨nF', g7, e7, e⟩ := bind_some e
     obtain ⟨nS, g8, e8, e⟩ := bind_some e
     obtain ⟨O1, F1, J1, -⟩ := o_simpleNextL h pre O0 e1
-    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ _ _ O1 J1 e2
+    obtain ⟨O2, F2, J2⟩ := kerfOK_M _ _ _ _ _ _ _ O1 J1 e2
     obtain ⟨O3, F3⟩ := O2.quiet (QM.re'.q _ _ _ e3)
     obtain ⟨O4, F4⟩ := O3.quiet (QM.re'.q _ _ _ e4)
     obtain ⟨O5, -, J5, h5⟩ := O4.emit rfl (fun j hj => by rw [finJumps_hop _ hj]; exact (J2.fr F3).fr F4) e5
@@ -314,8 +314,8 @@ theorem post_meanH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Boo
       obtain ⟨nF2, g6, e6, e⟩ := bind_some e
       obtain ⟨prol, g7, e7, e⟩ := bind_some e
       obtain ⟨nT, g8, e8, e⟩ := bind_some e
-      obtain ⟨O4, J4, L4⟩ := o_hintHead h pre O0 e1 e2 (QM.re'.q _ _ _ e3) e4
-      obtain ⟨O7, J7, L7⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) e6 e7
+      obtain ⟨O4, J4, L4, -⟩ := o_hintHead h pre O0 e1 e2 (QM.re'.q _ _ _ e3) e4
+      obtain ⟨O7, J7, L7, -⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) e6 e7
       obtain ⟨P8, F8, -⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
       exact post_copyL P8.st P8.j P8.lz (L7.le F8.bo) e
     · cases e
@@ -330,8 +330,8 @@ theorem post_meanH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Boo
     · cases e
     · obtain ⟨nT, g8, e8, e⟩ := bind_some e
       obtain ⟨O1, -⟩ := O0.quiet ((kdl_qm_needOrd _).q _ _ _ e1)
-      obtain ⟨O4, J4, L4⟩ := o_hintHead h pre O1 e2 e3 (Quiet.refl _) e4
-      obtain ⟨O7, J7, L7⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) e6 e7
+      obtain ⟨O4, J4, L4, -⟩ := o_hintHead h pre O1 e2 e3 (Quiet.refl _) e4
+      obtain ⟨O7, J7, L7, -⟩ := o_hintMid h O4 J4 L4 (fun R P => hq _ _ _ _ _ e5 R P) e6 e7
       obtain ⟨P8, F8, -⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e8 R P) ⟨J7, oLz_ofSure _⟩
       exact post_copyL P8.st P8.j P8.lz (L7.le F8.bo) e
 
