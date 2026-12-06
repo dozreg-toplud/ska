@@ -90,8 +90,8 @@ class BlobRel (B : Blob → Blob → Prop) : Prop where
   hop : ∀ {b b' : Blob}, B b b' → ∀ t, b.fin = Termin.hop t ↔ b'.fin = Termin.hop t
   plain : ∀ (par : List Nat) (body : List Pole) (fin : Termin), PlainOps body → plainT fin = true →
     B ⟨par, body, fin⟩ ⟨par, body, fin⟩
-  body : ∀ {b b' : Blob} (ops : List Pole), B b b' → PlainOps ops →
-    B ⟨b.par, ops ++ b.body, b.fin⟩ ⟨b'.par, ops ++ b'.body, b'.fin⟩
+  body : ∀ {b b' : Blob} (ops ops' : List Pole), B b b' → PlainOps ops → PlainOps ops' →
+    B ⟨b.par, ops ++ b.body ++ ops', b.fin⟩ ⟨b'.par, ops ++ b'.body ++ ops', b'.fin⟩
   setPar : ∀ {b b' : Blob} (p : List Nat), B b b' → B ⟨p, b.body, b.fin⟩ ⟨p, b'.body, b'.fin⟩
   setFin : ∀ {b b' : Blob} (t : Termin), B b b' → plainT t = true → B ⟨b.par, b.body, t⟩ ⟨b'.par, b'.body, t⟩
 
@@ -320,7 +320,9 @@ theorem addOps_sim (o : Nat) (ops : List Pole) (ho : PlainOps ops) : CMSim (Map 
     · trivial
     · exact hk.elim
     · exact hk.elim
-    exact ⟨rfl, ⟨h.re, h.bo, h.id, rfl, h.tags, h.cond, OptRel.put h.blocks o (BlobRel.body ops hk ho)⟩⟩
+    have hb := BlobRel.body (B := B) ops [] hk ho PlainOps.nil
+    simp only [List.append_nil] at hb
+    exact ⟨rfl, ⟨h.re, h.bo, h.id, rfl, h.tags, h.cond, OptRel.put h.blocks o hb⟩⟩
 
 /-- `+insert-hop`. -/
 theorem insertHop_sim (a o1 o2 : Nat) : CMSim (Map := Map) B (insertHop a o1 o2) (insertHop a o1 o2) := by
@@ -1030,16 +1032,20 @@ instance (rg rg' : Bell → Option Ring) : BlobRel (BRing rg rg') where
   plain par body fin hb hf :=
     ⟨rfl, ⟨fun p hp => opRing_of_plain rg (hb p hp), finRing_of_plain rg hf⟩,
       ⟨fun p hp => opRing_of_plain rg' (hb p hp), finRing_of_plain rg' hf⟩⟩
-  body ops h ho := by
+  body ops ops' h ho ho' := by
     obtain ⟨e, ⟨h1, h2⟩, ⟨h3, h4⟩⟩ := h
     simp only [eraseB, Blob.mk.injEq] at e
     refine ⟨by simp only [eraseB, List.map_append, e.1, e.2.1, e.2.2], ⟨fun p hp => ?_, h2⟩, ⟨fun p hp => ?_, h4⟩⟩
     · rcases List.mem_append.mp hp with hp | hp
-      · exact opRing_of_plain rg (ho p hp)
-      · exact h1 p hp
+      · rcases List.mem_append.mp hp with hp | hp
+        · exact opRing_of_plain rg (ho p hp)
+        · exact h1 p hp
+      · exact opRing_of_plain rg (ho' p hp)
     · rcases List.mem_append.mp hp with hp | hp
-      · exact opRing_of_plain rg' (ho p hp)
-      · exact h3 p hp
+      · rcases List.mem_append.mp hp with hp | hp
+        · exact opRing_of_plain rg' (ho p hp)
+        · exact h3 p hp
+      · exact opRing_of_plain rg' (ho' p hp)
   setPar p h := by
     obtain ⟨e, h1, h2⟩ := h
     simp only [eraseB, Blob.mk.injEq] at e

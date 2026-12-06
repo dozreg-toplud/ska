@@ -115,6 +115,7 @@ macro_rules | `(tactic| kcs_run) => `(tactic| repeat' (first
   | exact KCS.pure' _
   | exact KCS.none'
   | exact KCS.get'
+  | exact KCS.softHead' _
   | exact hI.lift _
   | exact hI.ask _ _ _
   | exact hI.bond _ _

@@ -185,16 +185,14 @@ theorem se_hed (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : Gen
 /-! ## The `?>` -/
 
 /-- **The `?>  ?=([~ ~ %hop ~ *] hed)` crashes** on any other head block. -/
-theorem se_bad (hd : Blob) (h : ¬ (hd.par = [] ∧ hd.body = [] ∧ ∃ t, hd.fin = Termin.hop t ∧ t.args = [])) (S R : Noun) :
+theorem se_bad (hd : Blob) (h : ¬ (hd.par = [] ∧ ∃ t, hd.fin = Termin.hop t ∧ t.args = [])) (S R : Noun) :
     nock (C hd.toNoun S) (C (A 6) (C seHedT (C R (C (A 0) (A 0))))) = none := by
   obtain ⟨par, body, fin⟩ := hd
   simp only at h
   cases par with
   | cons p ps => simp [nock_exec, seHedT, Blob.toNoun, listNoun]
   | nil =>
-  cases body with
-  | cons b bs => simp [nock_exec, seHedT, Blob.toNoun, listNoun]
-  | nil =>
+  generalize listNoun Pole.toNoun body = BN
   cases fin with
   | hop t =>
     obtain ⟨args, there⟩ := t

@@ -49,13 +49,26 @@ theorem walkEqs_S (f : Nat → Sure CSet → CMS (TreapMap mugF) Unit) :
   ⟨fun _ _ _ _ => by rw [walkLazyS], by rw [walkForksS], fun _ _ _ _ _ => by rw [walkForksS],
     by rw [walkBondsS], fun _ _ _ => by rw [walkBondsS]⟩
 
+/-- The head of the entry `+got:by` finds in the noun of a model soft map (`+crash-need`, track L1):
+the model's `head`. -/
+theorem softHeadN_S (sm : TreapMap mugF SoftCall) (o : Nat) :
+    softHeadN (softMapNoun sm) o = (HoonMap.get sm o).map (·.head) := by
+  unfold softHeadN
+  rw [softMapNoun, getF_hoonMap]
+  cases HoonMap.get sm o <;> rfl
+
 /-- **What the gate of `+kern` reads of the noun of a model soft map** at a block: the test is
-`has` of the map, and `+soft-ask` gives the noun of the model's `softAsk`. -/
+`has` of the map, and `+soft-ask` gives the noun of the model's `softAsk`; the entry `+got:by`
+finds is the noun of the model's (track L1). -/
 noncomputable def kernSoft_S (hc : CompIn ctx) (x : GenRest) (sm : TreapMap mugF SoftCall) (oLaz : Nat) :
     KernSoft ctx (czSx x sm) oLaz where
   sf := (HoonMap.get sm oLaz).isSome
   K := fun src ned g => (softAsk oLaz src ned ⟨g, sm⟩).map fun p => genNoun p.2.g (czSx x p.2.soft)
   has := crn_hasS sm oLaz
+  got := fun h => by
+    obtain ⟨c, hget⟩ := Option.isSome_iff_exists.1 h
+    refine ⟨Compiler.SoftCall.toNoun c, c.head, ?_, rfl⟩
+    simp only [czSx, softMapNoun, getF_hoonMap, hget, unitNoun]
   ask := fun h => by
     obtain ⟨c, hget⟩ := Option.isSome_iff_exists.1 h
     exact ⟨saskArm, saskBody, C (A 0) (C (A 0) (C (A 0x656e6f6e) (A 0))), sask_at,
@@ -73,15 +86,24 @@ theorem comp_crashNeedS (hc : CompIn ctx) (x : GenRest) (gs : GenSf (TreapMap mu
   show crashNeedN (czSx x sm) (HoonMap.get sm o).isSome
     (fun src ned g => (softAsk o src ned ⟨g, sm⟩).map fun p => genNoun p.2.g (czSx x p.2.soft)) o atom ned g = _
   unfold crashNeedN crashNeedS
-  cases hsf : (HoonMap.get sm o).isSome <;> cases atom with
-  | inr r =>
-    cases e : crashNeed o (Sum.inr r) ned g <;>
-      simp [liftS, withSoft, GenSf.isSoft, hsf, e, bind, StateT.bind, czSx]
-  | inl n =>
-    cases e : addOps o [Pole.imm (A n) g.re] { g with re := g.re + 1 } <;>
-    cases e2 : addOps o (Pole.imm (A n) g.re :: Pole.cel g.re :: (flattenNeed ned).map fun y => Pole.imm (A 0) y)
-      { g with re := g.re + 1 } <;>
-      simp [liftS, withSoft, GenSf.isSoft, hsf, e, e2, re, crashNeed, bind, StateT.bind, czSx]
+  have hhd : (czSx x sm).soft = softMapNoun sm := rfl
+  rw [hhd, softHeadN_S]
+  cases hg : HoonMap.get sm o with
+  | none =>
+    cases atom with
+    | inr r =>
+      cases e : crashNeed o (Sum.inr r) ned g <;>
+        simp [liftS, withSoft, GenSf.isSoft, hg, e, bind, StateT.bind, czSx]
+    | inl n =>
+      cases e2 : addOps o (Pole.imm (A n) g.re :: Pole.cel g.re :: (flattenNeed ned).map fun y => Pole.imm (A 0) y)
+        { g with re := g.re + 1 } <;>
+        simp [liftS, withSoft, GenSf.isSoft, hg, e2, re, crashNeed, bind, StateT.bind, czSx]
+  | some c =>
+    cases atom with
+    | inr r => simp [liftS, withSoft, GenSf.isSoft, hg, bind, StateT.bind, czSx]
+    | inl n =>
+      cases e : addOps c.head [Pole.imm (A n) g.re] { g with re := g.re + 1 } <;>
+        simp [liftS, withSoft, GenSf.isSoft, hg, e, re, softHead, bind, StateT.bind, czSx]
 
 /-- The gate the model's `kernS` walks with. -/
 noncomputable def kernGS (r o : Nat) (oLaz : Nat) (sur : Sure CSet) : CMS (TreapMap mugF) Unit := do

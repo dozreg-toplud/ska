@@ -144,6 +144,16 @@ theorem BoUpS.withSoft {α : Type} {k : (Nat → Bool) → CMS (TreapMap mugF) �
 theorem boUpS_get : BoUpS (get : CMS (TreapMap mugF) (GenSf (TreapMap mugF))) := ⟨fun s a s' h => (by
   cases h; exact StUp.refl _), fun s a s' h => by cases h; exact ⟨Nat.le_refl _, rfl⟩⟩
 
+/-- `head:(~(got by soft.gen) o)` (track L1) keeps the state. -/
+theorem boUpS_softHead (o : Nat) : BoUpS (softHead o : CMS (TreapMap mugF) Nat) :=
+  ⟨fun s a s' h => (by
+    unfold softHead at h
+    obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.1 h
+    cases e; exact StUp.refl _), fun s a s' h => by
+    unfold softHead at h
+    obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.1 h
+    cases e; exact ⟨Nat.le_refl _, rfl⟩⟩
+
 theorem boUpS_softAsk (o src : Nat) (ned : Need) : BoUpS (softAsk o src ned : CMS (TreapMap mugF) Unit) :=
   ⟨fun s a s' h => (by
     unfold softAsk at h
@@ -222,6 +232,7 @@ theorem boUpS_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
     BoUpS (crashNeedS o atom ned : CMS (TreapMap mugF) Unit) := by
   unfold crashNeedS
   have := boUp_crashNeed (o := o) (ned := ned)
+  have := boUpS_softHead (o := o)
   bo_up
   all_goals first | exact boUp_crashNeed _ _ _ | skip
 

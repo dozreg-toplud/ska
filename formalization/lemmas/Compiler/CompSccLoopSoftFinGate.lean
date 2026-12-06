@@ -65,6 +65,13 @@ theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : KCS I
   · exact ha
   · exact hb
 
+/-- `head:(~(got by soft.gen) o)` reads the state (track L1). -/
+theorem softHead' (o : Nat) : KCS I (softHead o : CMS Map Nat) := by
+  constructor
+  intro s x s' h hI
+  obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
+  cases e; exact hI
+
 theorem withSoft' {α : Type} {k : (Nat → Bool) → CMS Map α} (hk : ∀ f, KCS I (k f)) : KCS I (withSoft k) := by
   constructor
   intro s x s' h
@@ -169,7 +176,7 @@ theorem kc_softEmitT (s : SoftCall) : KC (softEmitT s : CM Map Unit) := by
     · rw [if_pos ht] at h; cases h
     · rw [if_neg ht] at h
       obtain ⟨hed, -, h⟩ := Option.bind_eq_some_iff.mp h
-      by_cases hp : hed.par = [] ∧ hed.body = []
+      by_cases hp : hed.par = []
       · rw [if_pos hp] at h
         split at h
         · split at h

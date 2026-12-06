@@ -36,7 +36,8 @@ sock that is not `%void`, the walk's `req` entries `coerceSoftW_req`, the fold `
 `finPes_of` (both ends, track W15: `+to-straight` at the entry or at `+coerce-soft`'s first block) and **`finishLFCS2_of`** (the
 finish from `CovNode`, `+soft-done`'s answer and the end's answer).
 
-Track W15: `noInto_emitted`, `monoTryLoop_into`; `monoTryFold_ret` and `coerceSoftM_ret` also say
+Track W15: `noInto_emitted` (now in `RunTotal.lean`; the cases of `monoTryLoop_into` folded into
+`monoTryLoop_ret`, which now gives both conclusions); `monoTryFold_ret` and `coerceSoftM_ret` also say
 that their answer is led to by no block where their start was not; **`finPes_of`** (both ends of
 the finish, one lemma over `pes`) at a state with `BG`, `GX`, the entry there and `NoInto`.
 -/
@@ -105,9 +106,9 @@ theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (
     apply ret_withSoft
     by_cases hsf : s.isSoft o = true
     · rw [if_pos hsf]
-      exact (softAsk_ret hsf).mono fun _ s' h => by rw [h]; exact Up.refl _
+      exact (softAsk_ret hsf).mono fun _ s' h => by rw [h.1]; exact Up.refl _
     · rw [if_neg hsf]
-      refine liftRet_liftS (Q := fun _ g' => Up s.g g') ?_
+      refine liftRet_liftS.q (Q := fun _ g' => Up s.g g') ?_
       unfold kernNeed
       refine Ret.bind (kernLoop_ret tgt r [] s.g (hd r rfl) ht (hs r rfl)) fun ops g1 h1 => ?_
       exact (addOps_ret ((OnlyRe.up h1).blocks _ hb) ops).mono fun _ g2 h2 => (OnlyRe.up h1).trans h2.1
@@ -133,7 +134,7 @@ theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (
     | this d =>
       simp only [sureLoopS]
       rw [if_neg (fun e => hd r (Or.inl rfl) (by simp [NMem, e]))]
-      exact liftRet_liftS (Q := fun _ g' => Up s.g g') ((addOps_ret hb _).mono fun _ _ h => h.1)
+      exact liftRet_liftS.q (Q := fun _ g' => Up s.g g') ((addOps_ret hb _).mono fun _ _ h => h.1)
     | pair a b =>
       unfold sureLoopS
       simp only [needToOrd, CovOrd] at hc
@@ -147,7 +148,7 @@ theorem sureLoopS_ret (o : Nat) : ∀ (src tgt : Need) (s : GenSf Map), CovOrd (
       simp only [sureLoopS]
       simp only [needToOrd, CovOrd] at hc
       rw [if_neg (fun (e : r = d) => hd r (Or.inl rfl) (Or.inl e))]
-      refine Ret.bind (liftRet_liftS (Q := fun _ g' => Up s.g g') ((addOps_ret hb _).mono fun _ _ h => h.1))
+      refine Ret.bind (liftRet_liftS.q (Q := fun _ g' => Up s.g g') ((addOps_ret hb _).mono fun _ _ h => h.1))
         fun _ s0 h0 => ?_
       refine Ret.bind (ihp a s0 hc.1 (fun x hx hx' => hd x (Or.inr (Or.inl hx)) (Or.inr (Or.inl hx')))
         (fun x hx => Nat.lt_of_lt_of_le (hs x (Or.inr (Or.inl hx))) h0.re)
@@ -217,7 +218,7 @@ theorem coerceLazyS_ret (o : Nat) (laz : Sure S) (s : GenSf Map) (hn : FinNode g
   refine Ret.bind (Q := fun x s1 => x = lok' ∧ s1 = s) ⟨lok', s, by simp [liftS, e1], rfl, rfl⟩ fun x s1 h1 => ?_
   obtain ⟨hx, hs⟩ := h1
   rw [hx, hs]
-  refine Ret.bind (liftRet_liftS (Ret.spec (sureRequireLook_ret hl' s.g)
+  refine Ret.bind (liftRet_liftS.q (Ret.spec (sureRequireLook_ret hl' s.g)
     (P := fun tgt g' => CovOrd (needToOrd ned) (needToOrd tgt)) fun tgt g' e => hcov lok' s.g tgt g' e1 e))
     fun tgt s2 h2 => ?_
   obtain ⟨⟨o2, hm0⟩, hc⟩ := h2
@@ -355,8 +356,8 @@ theorem coerceFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     {ord : NeedOrd} {nedF : Need} {g2 : Gen Map} (ha : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (less : Cape) (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz) :
     ∃ u g3, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) ∧ Up g2 g3.g := by
-  obtain ⟨x, g1', e, π', -, -, hn⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
+  obtain ⟨x, g1', e, π', -, -, hn, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [hr] at e
   cases e
   obtain ⟨hnod, hent⟩ := lok_nodes hn.laz
@@ -390,8 +391,8 @@ theorem addOpsFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
     (h4 : softDone softEmit tapS g3 = some g3') (ops : List Pole) :
     ∃ g4, (addOps nex.th.there ops : CM Map Unit) g3' = some ((), g4) ∧ HasB g3' nex.th.there ∧ Up g3' g4 ∧
       g4.re = g3'.re := by
-  obtain ⟨x, g1', e, π', -, -, hn⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
+  obtain ⟨x, g1', e, π', -, -, hn, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have P := Raw.runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 Raw.rg_gen0
@@ -780,87 +781,9 @@ theorem coerceSoftW_req : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Ne
       exact go _ _ _ _ (OnlyRe.succ g) (fun r hr => Or.inl hr) (fun r hr => Or.inr hr) e2
     | both y a b => exact go y _ _ g (OnlyRe.refl g) (fun r hr => Or.inr (Or.inl hr)) (fun r hr => Or.inr (Or.inr hr)) h
 
-/-- **An emitted block is led to by no block** (`BG`: the old blocks jump below the counter, the
-new one by `BlkN`). -/
-theorem noInto_emitted {g g' : Gen Map} {b : Blob} (hbg : BG g) (hb : BlkN g b)
-    (e1 : HoonMap.get g'.blocks g.bo = some b) (e2 : ∀ o', o' ≠ g.bo → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o') :
-    NoInto g' g.bo := fun k b' hk j hj => by
-  by_cases hkb : k = g.bo
-  · subst hkb
-    rw [e1] at hk
-    cases hk
-    rcases (hb.2 j hj).1 with h | h
-    · obtain ⟨b0, e0⟩ := Option.isSome_iff_exists.mp h
-      exact Nat.ne_of_lt (hbg.blk _ b0 e0).2.1
-    · exact Nat.ne_of_lt h.2
-  · rw [e2 k hkb] at hk
-    exact Nat.ne_of_lt ((hbg.blk k b' hk).2.2.2 j hj).2.1
-
-/-- **The answer of `+mono-try-call`'s loop is its `o` with the state kept, or a block no block
-leads to** (the last block it emits), besides `monoTryLoop_ret`'s facts. -/
-theorem monoTryLoop_into (fail : Nat) (ned : Need) (r o : Nat) (g : Gen Map) (hd : g.drop = false) (hb : HasB g o)
-    (hfl : HasB g fail) (hn : ¬ NMem ned r) (hnb : NB g.re ned) :
-    Ret (monoTryLoop fail ned r o : CM Map Nat) g fun o' g' =>
-      Up g g' ∧ g'.drop = false ∧ HasB g' o' ∧ ((o' = o ∧ g' = g) ∨ (BG g → NoInto g' o')) := by
-  cases ned with
-  | none => unfold monoTryLoop; exact Ret.pure ⟨Up.refl g, hd, hb, Or.inl ⟨rfl, rfl⟩⟩
-  | this rn =>
-    unfold monoTryLoop
-    rw [if_neg (fun e => hn (by simp [NMem, e]))]
-    refine (emit_ret _ hd (blkN_hop rfl hb)).mono fun o' g' h => ?_
-    obtain ⟨rfl, u, b, -, -, -, e1, e2⟩ := h
-    exact ⟨u, u.drop.trans hd, b, Or.inr fun hbg => noInto_emitted hbg (blkN_hop rfl hb) e1 e2⟩
-  | pair h t =>
-    unfold monoTryLoop
-    refine Ret.bind (ret_re' g) fun rt g1 h1 => ?_
-    obtain ⟨rfl, u1, r1, d1⟩ := h1
-    refine Ret.bind (ret_re' g1) fun rh g2 h2 => ?_
-    obtain ⟨rfl, u2, r2, d2⟩ := h2
-    have dd2 : g2.drop = false := d2.trans (d1.trans hd)
-    refine Ret.bind (monoTryLoop_ret fail t g.re o g2 dd2 ((u1.trans u2).blocks _ hb) ((u1.trans u2).blocks _ hfl)
-      (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr hm))) (fun x hx => by have := hnb x (Or.inr hx); omega))
-      fun ot g3 h3 => ?_
-    obtain ⟨u3, d3, b3⟩ := h3
-    refine Ret.bind (monoTryLoop_ret fail h g1.re ot g3 d3 b3 (((u1.trans u2).trans u3).blocks _ hfl)
-      (fun hm => by have := hnb _ (Or.inl hm); omega)
-      (fun x hx => by have := hnb x (Or.inl hx); have := u3.re; omega)) fun oh g4 h4 => ?_
-    obtain ⟨u4, d4, b4⟩ := h4
-    refine Ret.bind (emit_ret _ d4 (blkN_hop rfl b4)) fun os g5 h5 => ?_
-    obtain ⟨rfl, u5, b5, -⟩ := h5
-    have U5 := (((u1.trans u2).trans u3).trans u4).trans u5
-    have hN : BlkN g5 ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ :=
-      blkN_two rfl rfl rfl b5 rfl (U5.blocks _ hfl)
-    refine (emit_ret _ (u5.drop.trans d4) hN).mono fun o' g' h => ?_
-    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := h
-    exact ⟨U5.trans u6, u6.drop.trans (u5.drop.trans d4), b6, Or.inr fun hbg => noInto_emitted (U5.gr hbg) hN e1 e2⟩
-  | both rn h t =>
-    unfold monoTryLoop
-    refine Ret.bind (ret_re' g) fun rt g1 h1 => ?_
-    obtain ⟨rfl, u1, r1, d1⟩ := h1
-    refine Ret.bind (ret_re' g1) fun rh g2 h2 => ?_
-    obtain ⟨rfl, u2, r2, d2⟩ := h2
-    have dd2 : g2.drop = false := d2.trans (d1.trans hd)
-    refine Ret.bind (monoTryLoop_ret fail t g.re o g2 dd2 ((u1.trans u2).blocks _ hb) ((u1.trans u2).blocks _ hfl)
-      (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr (Or.inr hm))))
-      (fun x hx => by have := hnb x (Or.inr (Or.inr hx)); omega)) fun ot g3 h3 => ?_
-    obtain ⟨u3, d3, b3⟩ := h3
-    refine Ret.bind (monoTryLoop_ret fail h g1.re ot g3 d3 b3 (((u1.trans u2).trans u3).blocks _ hfl)
-      (fun hm => by have := hnb _ (Or.inr (Or.inl hm)); omega)
-      (fun x hx => by have := hnb x (Or.inr (Or.inl hx)); have := u3.re; omega)) fun oh g4 h4 => ?_
-    obtain ⟨u4, d4, b4⟩ := h4
-    rw [if_neg (fun e => hn (by simp [NMem, e]))]
-    refine Ret.bind (emit_ret _ d4 (blkN_hop rfl b4)) fun os g5 h5 => ?_
-    obtain ⟨rfl, u5, b5, -⟩ := h5
-    have U5 := (((u1.trans u2).trans u3).trans u4).trans u5
-    have hN : BlkN g5 ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ :=
-      blkN_two rfl rfl rfl b5 rfl (U5.blocks _ hfl)
-    refine (emit_ret _ (u5.drop.trans d4) hN).mono fun o' g' h => ?_
-    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := h
-    exact ⟨U5.trans u6, u6.drop.trans (u5.drop.trans d4), b6, Or.inr fun hbg => noInto_emitted (U5.gr hbg) hN e1 e2⟩
-
 /-- **The `req` fold of `+mono-try-call` returns** (each entry's register at least `lo`, its need's
 registers below `lo`), blocks there, `drop` false; track W15: and its answer is led to by no block
-where its start was not (`monoTryLoop_into`). -/
+where its start was not (`monoTryLoop_ret`). -/
 theorem monoTryFold_ret (fail lo : Nat) : ∀ (req : List (Nat × Need)) (o : Nat) (g : Gen Map), g.drop = false →
     HasB g o → HasB g fail → lo ≤ g.re → (∀ e ∈ req, lo ≤ e.1 ∧ NB lo e.2) →
     Ret (req.foldlM (fun nxt (r, n) => monoTryCall n nxt r fail) o : CM Map Nat) g
@@ -869,7 +792,7 @@ theorem monoTryFold_ret (fail lo : Nat) : ∀ (req : List (Nat × Need)) (o : Na
   | (r, n) :: rest, o, g, hd, hb, hf, hlo, he => by
     rw [List.foldlM_cons]
     obtain ⟨h1, h2⟩ := he (r, n) List.mem_cons_self
-    refine Ret.bind (monoTryLoop_into fail n r o g hd hb hf (fun hm => by have := h2 _ hm; simp only at h1; omega)
+    refine Ret.bind (monoTryLoop_ret fail n r o g hd hb hf (fun hm => by have := h2 _ hm; simp only at h1; omega)
       (fun x hx => by have := h2 x hx; omega)) fun o1 g1 h => ?_
     obtain ⟨u1, d1, b1, n1⟩ := h
     refine (monoTryFold_ret fail lo rest o1 g1 d1 b1 (u1.blocks _ hf) (Nat.le_trans hlo u1.re)
@@ -1056,8 +979,8 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
   obtain ⟨g3', e3', re3, fr3⟩ := hsd u g3 e3
   obtain ⟨g4, e4, hb3, u4, r4⟩ := addOpsFin_ret hpre hT hS h1 h2 e3 e3' ((bake nedF).2.map fun (r, v) => Pole.imm v r)
   -- the graphs: the run keeps them from the empty state, the registers and `+coerce-lazy` too
-  obtain ⟨x, g1', e, π', w, -, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial
+  obtain ⟨x, g1', e, π', w, -, -, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have B1 : BG g1.g := w.1.gr bg_gen0
@@ -1116,7 +1039,6 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
 #check @bakeGo_nmem
 #check @bakeNeed_nb
 #check @noInto_emitted
-#check @monoTryLoop_into
 #check @finPes_of
 #check @noInto_quiet
 #check @noInto_addOps

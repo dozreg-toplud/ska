@@ -128,6 +128,15 @@ theorem softAsk_ssim (o src : Nat) (ned : Need) : SSim (Map := Map) B rg (softAs
         · cases hc; exact hs.rin o c e
         · exact hs.rin k c' hc
 
+/-- `head:(~(got by soft.gen) o)` (track L1): the entries differ in the ring only. -/
+theorem softHead_ssim (o : Nat) : SSim (Map := Map) B rg (softHead o) (softHead o) := by
+  intro s s' hs
+  unfold softHead
+  rw [hs.soft o]
+  cases HoonMap.get s.soft o with
+  | none => exact True.intro
+  | some c => exact ⟨rfl, hs⟩
+
 theorem softBond_ssim (nex : NextL S) (region : List Nat) : SSim (Map := Map) B rg (softBond nex region) (softBond nex region) := by
   unfold softBond
   cmsim
@@ -497,7 +506,7 @@ theorem coerceSoftM_sim (b : Bell) (rin : Option Noun) (hc : CallRel B b rin) (n
   split
   · exact CMSim.pure' _
   · refine CMSim.bindPost (softConsM_sim [] nd 1 b.less) (softConsM_post [] nd 1 b.less) fun ⟨kon, rub⟩ hk => ?_
-    have hb := BlobRel.body (B := B) kon (hc.1 (some rub) []) hk
+    have hb := BlobRel.body (B := B) kon [] (hc.1 (some rub) []) hk PlainOps.nil
     simp only [List.append_nil] at hb
     exact CMSim.bind' (emit_rel hb) fun fail =>
       CMSim.bind' (List.foldlM_sim (fun nxt x => monoTryCall_sim x.2 nxt x.1 fail) req o) fun _ => CMSim.pure' _
@@ -552,31 +561,58 @@ def finJ : Termin → Option Jmp
   | Termin.hop t => if t.args = [] then some t else Option.none
   | _ => Option.none
 
-/-- `hopOf` without the block: the jump of a block `[~ ~ %hop ~ *]`. -/
-def hopJ (o : Nat) : CM Map Jmp := fun g =>
-  (HoonMap.get g.blocks o).bind fun b =>
-    if b.par = [] ∧ b.body = [] then (finJ b.fin).map fun t => (t, g) else Option.none
+theorem finJ_some {x : Termin} {t : Jmp} (h : finJ x = some t) : x = Termin.hop t := by
+  cases x with
+  | hop t' =>
+    simp only [finJ] at h
+    split at h
+    · cases h; rfl
+    · cases h
+  | _ => simp [finJ] at h
 
-theorem hopOf_eq (o : Nat) :
-    hopOf (Map := Map) o = (hopJ o >>= fun t => pure ((⟨[], [], Termin.hop t⟩ : Blob), t)) := by
-  funext g
-  rw [bind_apply]
-  unfold hopOf hopJ
+/-- `hopOf` through `finJ`, at either test of the body. -/
+theorem hopOf_finJ (o : Nat) (bd : Bool) (g : Gen Map) :
+    hopOf o bd g = (HoonMap.get g.blocks o).bind fun b =>
+      if b.par = [] ∧ (bd = true ∨ b.body = []) then (finJ b.fin).map fun t => ((b, t), g) else Option.none := by
+  unfold hopOf
   cases HoonMap.get g.blocks o with
   | none => rfl
   | some b =>
     obtain ⟨par, body, fin⟩ := b
     simp only [Option.bind_some]
     split
-    · rename_i h
-      obtain ⟨rfl, rfl⟩ := h
-      cases fin with
+    · cases fin with
       | hop t => simp only [finJ]; split <;> rfl
       | _ => rfl
     · rfl
 
+/-- `hopOf` without the block: the jump of a block `[~ ~ %hop ~ *]`. -/
+def hopJ (o : Nat) : CM Map Jmp := fun g =>
+  (HoonMap.get g.blocks o).bind fun b =>
+    if b.par = [] ∧ b.body = [] then (finJ b.fin).map fun t => (t, g) else Option.none
+
+theorem hopOf_eq (o : Nat) :
+    hopOf (Map := Map) o false = (hopJ o >>= fun t => pure ((⟨[], [], Termin.hop t⟩ : Blob), t)) := by
+  funext g
+  rw [bind_apply, hopOf_finJ]
+  unfold hopJ
+  cases HoonMap.get g.blocks o with
+  | none => rfl
+  | some b =>
+    obtain ⟨par, body, fin⟩ := b
+    simp only [Option.bind_some]
+    by_cases h : par = [] ∧ body = []
+    · obtain ⟨rfl, rfl⟩ := h
+      simp only [and_self, or_true, if_true]
+      cases e : finJ fin with
+      | none => rfl
+      | some t => rw [finJ_some e]; rfl
+    · have h' : ¬ (par = [] ∧ (false = true ∨ body = [])) := fun ⟨a, b⟩ => h ⟨a, b.resolve_left Bool.false_ne_true⟩
+      simp only [if_neg h, if_neg h']
+      rfl
+
 theorem hopOf_bind {β : Type} (o : Nat) (f : Blob × Jmp → CM Map β) :
-    (hopOf o >>= f) = (hopJ o >>= fun t => f ((⟨[], [], Termin.hop t⟩ : Blob), t)) := by
+    (hopOf o false >>= f) = (hopJ o >>= fun t => f ((⟨[], [], Termin.hop t⟩ : Blob), t)) := by
   rw [hopOf_eq, bind_assoc]
   simp only [pure_bind]
 
@@ -646,6 +682,39 @@ theorem blobAt_bind_sim {β : Type} (o : Nat) {f f0 : Blob → CM Map β}
     | none => rw [e1, e2] at hb; exact hb.elim
     | some b' => rw [e1, e2] at hb; exact h b b' hb g g' hg
 
+/-- **The head of a soft call read with its body** (`hopOf o true`, track L1) and a step after it:
+the two blocks are related and end in the same `%hop`. -/
+theorem hopOfT_bind_sim {β : Type} (o : Nat) {f f0 : Blob × Jmp → CM Map β}
+    (h : ∀ b b' t, B b b' → b.par = [] → b.fin = Termin.hop t → b'.fin = Termin.hop t →
+      CMSim (Map := Map) B (f (b, t)) (f0 (b', t))) :
+    CMSim (Map := Map) B (hopOf o true >>= f) (hopOf o true >>= f0) := by
+  intro g g' hg
+  have hb := hg.blocks o
+  rw [bind_apply, bind_apply, hopOf_finJ, hopOf_finJ]
+  cases e1 : HoonMap.get g.blocks o with
+  | none => cases e2 : HoonMap.get g'.blocks o with
+    | none => exact True.intro
+    | some y => rw [e1, e2] at hb; exact hb.elim
+  | some b => cases e2 : HoonMap.get g'.blocks o with
+    | none => rw [e1, e2] at hb; exact hb.elim
+    | some b' =>
+      rw [e1, e2] at hb
+      have hf : finJ b.fin = finJ b'.fin := by
+        rcases BlobRel.hopCases hb with ⟨t, h1, h2⟩ | ⟨h1, h2⟩
+        · rw [h1, h2]
+        · rw [finJ_nohop h1, finJ_nohop h2]
+      by_cases hp : b.par = []
+      · have hp' : b'.par = [] := (BlobRel.par hb).symm.trans hp
+        simp only [Option.bind_some, hp, hp', true_or, and_self, if_true, ← hf]
+        cases e3 : finJ b.fin with
+        | none => exact True.intro
+        | some t =>
+          have h1 := finJ_some e3
+          exact h b b' t hb hp h1 ((BlobRel.hop hb t).1 h1) g g' hg
+      · have hp' : ¬ b'.par = [] := fun h => hp ((BlobRel.par hb).trans h)
+        simp only [Option.bind_some, hp, hp', false_and, if_false]
+        exact True.intro
+
 theorem hopJmp_nohop {fin : Termin} (h : ∀ t, fin ≠ Termin.hop t) : hopJmp fin = Option.none := by
   cases fin with
   | hop t => exact absurd rfl (h t)
@@ -689,6 +758,19 @@ theorem softEmitMean_sim (aux : Option (Nat × Noun)) (out plain : Nat) {flag fl
           CMSim.bind' (emit_sim _ _ _ (PlainOps.cons rfl PlainOps.nil) rfl) fun epb =>
           emir_sim _ _ _ _ PlainOps.nil rfl
 
+/-- **`flag` on two lists of ops whose blocks are related** however plain ops and a plain end are
+put after them (track L1: the ops of `+soft-emit` start with the head's own body). -/
+theorem softFlag_rel (s : SoftCall) {ops ops0 : List Pole}
+    (hops : ∀ X F, PlainOps X → plainT F = true → B ⟨[], ops ++ X, F⟩ ⟨[], ops0 ++ X, F⟩)
+    (tries : List (Nat × Nat × Need)) (ht lt : Jmp) (fail : Nat) :
+    CMSim (Map := Map) B (softFlag s ops tries ht lt fail) (softFlag s ops0 tries ht lt fail) := by
+  unfold softFlag
+  refine CMSim.bind' re_sim fun f0 => CMSim.bind' (reN_sim _) fun fla =>
+    CMSim.bind' (softFlagLoop_sim _ _ _ _) fun p => ?_
+  obtain ⟨first, f⟩ := p
+  exact CMSim.bind' (emir_rel _ (hops _ _ (PlainOps.cons rfl PlainOps.nil) rfl)) fun _ =>
+    CMSim.bind' (emir_sim _ _ _ _ PlainOps.nil rfl) fun _ => CMSim.pure' _
+
 section Keys
 variable [HoonMapKeys Map]
 
@@ -709,15 +791,60 @@ theorem softEmit_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = 
       rw [hK g.blocks g'.blocks fun k => (hg.blocks k).isSome_eq]
     rw [e]
     exact softFreeF_erase (genRel_erase hE hg) las dfn _ todo seen
+  -- the head is read with its body (track L1): the two heads are related, not equal
+  have hops_of : ∀ (opsC : List Pole) (topsC : List (Nat × Nat × Need)) (hd hd' : Blob), PlainOps opsC → B hd hd' →
+      hd.par = [] → ∀ X F, PlainOps X → plainT F = true →
+        B ⟨[], hd.body ++ (opsC ++ softMoves topsC) ++ X, F⟩ ⟨[], hd'.body ++ (opsC ++ softMoves topsC) ++ X, F⟩ := by
+    intro opsC topsC hd hd' hp hb hp0 X F hX hF
+    have h1 := BlobRel.setFin (B := B) F (BlobRel.setPar (B := B) []
+      (BlobRel.body (B := B) [] (opsC ++ softMoves topsC ++ X) hb PlainOps.nil
+        (PlainOps.append (PlainOps.append hp (plain_softMoves topsC)) hX))) hF
+    have e1 : hd.body ++ (opsC ++ softMoves topsC) ++ X = [] ++ hd.body ++ (opsC ++ softMoves topsC ++ X) := by
+      simp only [List.nil_append, List.append_assoc]
+    have e2 : hd'.body ++ (opsC ++ softMoves topsC) ++ X = [] ++ hd'.body ++ (opsC ++ softMoves topsC ++ X) := by
+      simp only [List.nil_append, List.append_assoc]
+    rw [e1, e2]
+    exact h1
   rcases hr with rfl | rfl
-  · simp only [softEmit, softFlag, hopOf_bind, if_true]
-    cmsim
-  · simp only [softEmit, softFlag, hopOf_bind]
-    cmsim
+  · simp only [softEmit, hopOf_bind, if_true]
+    split
+    · exact CMSim.pure' _
+    refine CMSim.bindPost (softCutsM_sim _ _ _ _ _) (softCutsM_post _ _ _ _ _ PlainOps.nil) fun p hp => ?_
+    obtain ⟨opsC, topsC⟩ := p
+    dsimp only
+    refine hopOfT_bind_sim _ fun hd hd' t hb hp0 hf hf' => ?_
+    dsimp only
+    have hops := hops_of opsC topsC hd hd' hp hb hp0
+    have hem : CMSim (Map := Map) B (emir head ⟨[], hd.body ++ (opsC ++ softMoves topsC), hd.fin⟩)
+        (emir head ⟨[], hd'.body ++ (opsC ++ softMoves topsC), hd'.fin⟩) := by
+      rw [hf, hf']
+      have h1 := hops [] (Termin.hop t) PlainOps.nil rfl
+      simp only [List.append_nil] at h1
+      exact emir_rel _ h1
+    have hfl := softFlag_rel (B := B) (Map := Map) ⟨2, b, rin, ned, sur, plain, head, last, pro, out, aux, req⟩ hops
+    have hfl0 := softFlag_rel (B := B) (Map := Map) ⟨2, b, Option.none, ned, sur, plain, head, last, pro, out, aux, req⟩ hops
+    repeat (first | exact hem | exact hfl _ _ _ _ | exact hfl0 _ _ _ _ | cmsim_step)
+  · simp only [softEmit, hopOf_bind]
+    split
+    · exact CMSim.pure' _
+    refine CMSim.bindPost (softCutsM_sim _ _ _ _ _) (softCutsM_post _ _ _ _ _ PlainOps.nil) fun p hp => ?_
+    obtain ⟨opsC, topsC⟩ := p
+    dsimp only
+    refine hopOfT_bind_sim _ fun hd hd' t hb hp0 hf hf' => ?_
+    dsimp only
+    have hops := hops_of opsC topsC hd hd' hp hb hp0
+    have hem : CMSim (Map := Map) B (emir head ⟨[], hd.body ++ (opsC ++ softMoves topsC), hd.fin⟩)
+        (emir head ⟨[], hd'.body ++ (opsC ++ softMoves topsC), hd'.fin⟩) := by
+      rw [hf, hf']
+      have h1 := hops [] (Termin.hop t) PlainOps.nil rfl
+      simp only [List.append_nil] at h1
+      exact emir_rel _ h1
+    have hfl := softFlag_rel (B := B) (Map := Map) ⟨kin, b, rg b, ned, sur, plain, head, last, pro, out, aux, req⟩ hops
+    repeat (first | exact hem | exact hfl _ _ _ _ | cmsim_step)
     apply CMSim.bindGet
     intro g g' hg
     rw [hfree g g' hg]
-    cmsim
+    repeat (first | exact hem | exact hfl _ _ _ _ | cmsim_step)
 
 /-- The loop of `+soft-done`. -/
 theorem softDoneL_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = eraseB b') (hc : ∀ b, CallRel B b (rg b)) :
