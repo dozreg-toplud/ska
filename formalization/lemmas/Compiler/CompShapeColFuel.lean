@@ -33,31 +33,35 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 def SureNorm (s : Sure CSet) : Prop := ordNormal (needToOrd s.ned) = true
 
 mutual
-/-- **Normal needs in a lazy need, normal needs in `l2i` of it.** -/
-theorem l2i_normal : ∀ (o : Nat) (laz : Lazy CSet), WalkP (fun _ s => SureNorm s) o laz → I1.AllN (l2i laz)
+/-- **Needs that meet `P` in a lazy need, needs that meet `P` in `l2i` of it**, for every `P` that
+`uniOrd` keeps (normal: `ordNormal_uniOrd`; the author's normal form: `ordAlloc_uniOrd`). -/
+theorem l2i_normal {P : NeedOrd → Prop} (hu : ∀ a b, P a → P b → P (uniOrd a b)) :
+    ∀ (o : Nat) (laz : Lazy CSet), WalkP (fun _ s => P (needToOrd s.ned)) o laz → I1.AllN P (l2i laz)
   | o, Lazy.mk s f b, h => by
     rw [WalkP] at h
     rw [l2i]
-    exact l2iBonds_normal b h.2.2 (needToOrd s.ned) s.lok (l2iForks f) h.1 (l2iForks_normal f h.2.1)
-theorem l2iForks_normal : ∀ f : List (Lazy.ForkE CSet), WalkPF (fun _ s => SureNorm s) f → I1.AllNF (l2iForks f)
+    exact l2iBonds_normal hu b h.2.2 (needToOrd s.ned) s.lok (l2iForks f) h.1 (l2iForks_normal hu f h.2.1)
+theorem l2iForks_normal {P : NeedOrd → Prop} (hu : ∀ a b, P a → P b → P (uniOrd a b)) :
+    ∀ f : List (Lazy.ForkE CSet), WalkPF (fun _ s => P (needToOrd s.ned)) f → I1.AllNF P (l2iForks f)
   | [], _ => by rw [l2iForks, I1.AllNF]; trivial
   | ((oy, y), (on, n)) :: r, h => by
     rw [WalkPF] at h
     rw [l2iForks, I1.AllNF]
-    exact ⟨l2i_normal oy y h.1, l2i_normal on n h.2.1, l2iForks_normal r h.2.2⟩
-theorem l2iBonds_normal : ∀ b : List (Nat × Lazy CSet), WalkPB (fun _ s => SureNorm s) b →
+    exact ⟨l2i_normal hu oy y h.1, l2i_normal hu on n h.2.1, l2iForks_normal hu r h.2.2⟩
+theorem l2iBonds_normal {P : NeedOrd → Prop} (hu : ∀ a b, P a → P b → P (uniOrd a b)) :
+    ∀ b : List (Nat × Lazy CSet), WalkPB (fun _ s => P (needToOrd s.ned)) b →
     ∀ (ned : NeedOrd) (lok : CSet) (fk : List (I1 CSet × I1 CSet)),
-    ordNormal ned = true → I1.AllNF fk → I1.AllN (l2iBonds b ned lok fk)
+    P ned → I1.AllNF P fk → I1.AllN P (l2iBonds b ned lok fk)
   | [], _, ned, lok, fk, hl, hf => by rw [l2iBonds, I1.AllN]; exact ⟨hl, hf⟩
   | (ob, i) :: r, h, ned, lok, fk, hl, hf => by
     rw [WalkPB] at h
-    have hi := l2i_normal ob i h.1
+    have hi := l2i_normal hu ob i h.1
     rw [l2iBonds]
-    apply l2iBonds_normal r h.2
+    apply l2iBonds_normal hu r h.2
     · generalize l2i i = J at hi
       obtain ⟨n', l', f'⟩ := J
       rw [I1.AllN] at hi
-      exact ordNormal_uniOrd hi.1 hl
+      exact hu _ _ hi.1 hl
     · apply I1.allNF_append _ _ _ hf
       generalize l2i i = J at hi
       obtain ⟨n', l', f'⟩ := J
@@ -94,7 +98,7 @@ theorem shapeCol_ret (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Ba
     (shapeCol (scFuel nex cape) nex.laz cape).isSome := by
   have hl := l2i_lokOk 0 nex.laz (entry_lok env hn ha hr)
   obtain ⟨intr, ei⟩ := Option.isSome_iff_exists.1 (i12_some cape (l2i nex.laz) hl)
-  have hN := i12_normal cape (l2i nex.laz) intr ei (l2i_normal 0 nex.laz (hnorm nex g1 hr))
+  have hN := i12_normal cape sureLook_normal (l2i nex.laz) intr ei (l2i_normal (fun _ _ => ordNormal_uniOrd) 0 nex.laz (hnorm nex g1 hr))
   obtain ⟨fix, ef⟩ := Option.isSome_iff_exists.1 (fixRet_bound cape intr hN)
   have hf : scFuel nex cape = fixFuel intr := by unfold scFuel; rw [ei]
   unfold shapeCol
@@ -105,7 +109,7 @@ theorem shapeCol_ret (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Ba
 theorem fixRet_norm (env : CallEnv) {nm : Nomm} (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm) (cape : Cape) :
     ∀ nex g1, runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1) →
       ∀ intr, i12 cape (l2i nex.laz) = some intr → (fixLoop cape (fixFuel intr) intr).isSome :=
-  fun nex g1 hr intr ei => fixRet_bound cape intr (i12_normal cape (l2i nex.laz) intr ei (l2i_normal 0 nex.laz (hnorm nex g1 hr)))
+  fun nex g1 hr intr ei => fixRet_bound cape intr (i12_normal cape sureLook_normal (l2i nex.laz) intr ei (l2i_normal (fun _ _ => ordNormal_uniOrd) 0 nex.laz (hnorm nex g1 hr)))
 
 /-- `ScAt` of the model's `ord` at `scFuel`. -/
 theorem scAt_R (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Bake.NoAx0 nm) (cape : Cape)

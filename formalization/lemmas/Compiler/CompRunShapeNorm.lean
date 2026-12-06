@@ -294,19 +294,19 @@ variable {R : Nat → Nat → Prop}
 
 mutual
 /-- Normal sure needs in a `laze`, normal needs in `+laze-to-inter1` of it. -/
-theorem lazeToI1_normal : ∀ l : Laze CSet, LzAll SureN R l → I1.AllN (lazeToI1 l)
+theorem lazeToI1_normal : ∀ l : Laze CSet, LzAll SureN R l → I1.AllN (fun s => ordNormal s = true) (lazeToI1 l)
   | Laze.mk s f b, ⟨hs, hf, hb⟩ => by
     rw [lazeToI1]
     exact lazeToI1B_normal b hb s.ned s.lok (lazeToI1F f) hs (lazeToI1F_normal f hf)
 theorem lazeToI1F_normal : ∀ f : List ((Nat × Laze CSet) × (Nat × Laze CSet)), LzAllF SureN R f →
-    I1.AllNF (lazeToI1F f)
+    I1.AllNF (fun s => ordNormal s = true) (lazeToI1F f)
   | [], _ => by rw [lazeToI1F, I1.AllNF]; trivial
   | ((oy, y), (on, n)) :: r, ⟨_, hy, hn, hr⟩ => by
     rw [lazeToI1F, I1.AllNF]
     exact ⟨lazeToI1_normal y hy, lazeToI1_normal n hn, lazeToI1F_normal r hr⟩
 theorem lazeToI1B_normal : ∀ b : List (Nat × Laze CSet), LzAllB SureN R b →
     ∀ (ned : NeedOrd) (lok : CSet) (fk : List (I1 CSet × I1 CSet)),
-    ordNormal ned = true → I1.AllNF fk → I1.AllN (lazeToI1B b ned lok fk)
+    ordNormal ned = true → I1.AllNF (fun s => ordNormal s = true) fk → I1.AllN (fun s => ordNormal s = true) (lazeToI1B b ned lok fk)
   | [], _, ned, lok, fk, hl, hf => by rw [lazeToI1B, I1.AllN]; exact ⟨hl, hf⟩
   | (ob, i) :: r, ⟨hi', hr⟩, ned, lok, fk, hl, hf => by
     have hi := lazeToI1_normal i hi'

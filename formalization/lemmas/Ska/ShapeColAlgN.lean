@@ -533,6 +533,257 @@ theorem ordW_oLe {a b : NeedOrd} (h : oLe a b) : ordW a ≤ ordW b ∧ (a ≠ b 
   unfold oLe at h; rw [h] at this
   exact ⟨this.1, fun hne => this.2 (Ne.symm hne)⟩
 
+
+/-! ## The author's normal form (track W9)
+
+`$need` (`desk/lib/nock-compilation.hoon` line 2842) names two normalizations: `[[%none ~] [%none ~]]
+--> [%none ~]` and `[%both x [%none ~] [%none ~]] --> [%this x]`.  `ordNormal` is the first only;
+`OrdAlloc` is both, which is exactly what `+need-ord-alloc-regs` accepts (its two `?<`).  On a
+`Need` it is read through its shape, `OrdAlloc (needToOrd n)`. -/
+
+/-- **The author's normal form of a shape**: no pair and no `%both` with two `[%none ~]` parts,
+what `+need-ord-alloc-regs` accepts (the Hoon's two `?<`). -/
+def OrdAlloc : NeedOrd → Prop
+  | NeedOrd.none => True
+  | NeedOrd.this => True
+  | NeedOrd.pair p q => OrdAlloc p ∧ OrdAlloc q ∧ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)
+  | NeedOrd.both p q => OrdAlloc p ∧ OrdAlloc q ∧ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)
+
+theorem ordAlloc_none : OrdAlloc NeedOrd.none := trivial
+
+theorem ordAlloc_this : OrdAlloc NeedOrd.this := trivial
+
+theorem ordAlloc_pair (p q : NeedOrd) :
+    OrdAlloc (NeedOrd.pair p q) ↔ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) ∧ OrdAlloc p ∧ OrdAlloc q :=
+  ⟨fun ⟨a, b, c⟩ => ⟨c, a, b⟩, fun ⟨c, a, b⟩ => ⟨a, b, c⟩⟩
+
+theorem ordAlloc_both (h t : NeedOrd) :
+    OrdAlloc (NeedOrd.both h t) ↔ ¬ (h = NeedOrd.none ∧ t = NeedOrd.none) ∧ OrdAlloc h ∧ OrdAlloc t :=
+  ⟨fun ⟨a, b, c⟩ => ⟨c, a, b⟩, fun ⟨c, a, b⟩ => ⟨a, b, c⟩⟩
+
+/-- The author's normal form is normal. -/
+theorem ordNormal_of_ordAlloc : ∀ {n : NeedOrd}, OrdAlloc n → ordNormal n = true
+  | NeedOrd.none, _ => rfl
+  | NeedOrd.this, _ => rfl
+  | NeedOrd.pair p q, ⟨a, b, c⟩ => (ordNormal_pair p q).2 ⟨c, ordNormal_of_ordAlloc a, ordNormal_of_ordAlloc b⟩
+  | NeedOrd.both h t, ⟨a, b, _⟩ => (ordNormal_both h t).2 ⟨ordNormal_of_ordAlloc a, ordNormal_of_ordAlloc b⟩
+
+theorem ordAlloc_consOrd {a b : NeedOrd} (ha : OrdAlloc a) (hb : OrdAlloc b) : OrdAlloc (consOrd a b) := by
+  unfold consOrd; split
+  · exact ordAlloc_none
+  · rename_i h; exact (ordAlloc_pair a b).2 ⟨h, ha, hb⟩
+
+theorem ordAlloc_uniN : ∀ {a b : NeedOrd}, OrdAlloc a → OrdAlloc b → OrdAlloc (uniN a b)
+  | NeedOrd.none, _, _, hb => hb
+  | NeedOrd.this, NeedOrd.none, _, _ => ordAlloc_this
+  | NeedOrd.this, NeedOrd.this, _, _ => ordAlloc_this
+  | NeedOrd.this, NeedOrd.both _ _, _, hb => hb
+  | NeedOrd.this, NeedOrd.pair p q, _, hb => by
+    rw [ordAlloc_pair] at hb; rw [uniN, ordAlloc_both]; exact hb
+  | NeedOrd.both _ _, NeedOrd.none, ha, _ => ha
+  | NeedOrd.both _ _, NeedOrd.this, ha, _ => ha
+  | NeedOrd.both h t, NeedOrd.both h' t', ha, hb => by
+    rw [ordAlloc_both] at ha hb; rw [uniN, ordAlloc_both]
+    refine ⟨?_, ordAlloc_uniN ha.2.1 hb.2.1, ordAlloc_uniN ha.2.2 hb.2.2⟩
+    rintro ⟨e1, e2⟩; rw [uniN_eq_none] at e1 e2; exact ha.1 ⟨e1.1, e2.1⟩
+  | NeedOrd.both h t, NeedOrd.pair p q, ha, hb => by
+    rw [ordAlloc_both] at ha; rw [ordAlloc_pair] at hb; rw [uniN, ordAlloc_both]
+    refine ⟨?_, ordAlloc_uniN ha.2.1 hb.2.1, ordAlloc_uniN ha.2.2 hb.2.2⟩
+    rintro ⟨e1, e2⟩; rw [uniN_eq_none] at e1 e2; exact ha.1 ⟨e1.1, e2.1⟩
+  | NeedOrd.pair _ _, NeedOrd.none, ha, _ => ha
+  | NeedOrd.pair p q, NeedOrd.this, ha, _ => by
+    rw [ordAlloc_pair] at ha; rw [uniN, ordAlloc_both]; exact ha
+  | NeedOrd.pair p q, NeedOrd.both h t, ha, hb => by
+    rw [ordAlloc_pair] at ha; rw [ordAlloc_both] at hb; rw [uniN, ordAlloc_both]
+    refine ⟨?_, ordAlloc_uniN ha.2.1 hb.2.1, ordAlloc_uniN ha.2.2 hb.2.2⟩
+    rintro ⟨e1, e2⟩; rw [uniN_eq_none] at e1 e2; exact ha.1 ⟨e1.1, e2.1⟩
+  | NeedOrd.pair p q, NeedOrd.pair p' q', ha, hb => by
+    rw [ordAlloc_pair] at ha hb; rw [uniN, ordAlloc_pair]
+    refine ⟨?_, ordAlloc_uniN ha.2.1 hb.2.1, ordAlloc_uniN ha.2.2 hb.2.2⟩
+    rintro ⟨e1, e2⟩; rw [uniN_eq_none] at e1 e2; exact ha.1 ⟨e1.1, e2.1⟩
+
+/-- **`+uni-need-ord` keeps the author's normal form.** -/
+theorem ordAlloc_uniOrd {a b : NeedOrd} (ha : OrdAlloc a) (hb : OrdAlloc b) : OrdAlloc (uniOrd a b) := by
+  rw [uniOrd_eq_uniN (ordNormal_of_ordAlloc ha) (ordNormal_of_ordAlloc hb)]; exact ordAlloc_uniN ha hb
+
+theorem ordAlloc_msgCap {x : NeedOrd} (h : OrdAlloc x) : OrdAlloc (msgCap x) := by
+  rcases msgCap_cases x with e | e <;> rw [e]
+  · exact ordAlloc_this
+  · exact h
+
+theorem msgCap_ne_none {x : NeedOrd} (h : x ≠ NeedOrd.none) : msgCap x ≠ NeedOrd.none := by
+  rcases msgCap_cases x with e | e <;> rw [e]
+  · exact fun e => by cases e
+  · exact h
+
+theorem ordAlloc_mkB (b : Bool) {x y : NeedOrd} (hx : OrdAlloc x) (hy : OrdAlloc y)
+    (hn : ¬ (x = NeedOrd.none ∧ y = NeedOrd.none)) : OrdAlloc (mkB b x y) := by
+  cases b
+  · exact ordAlloc_consOrd hx hy
+  · exact (ordAlloc_both x y).2 ⟨hn, hx, hy⟩
+
+theorem mkB_ne_none (b : Bool) {x y : NeedOrd} (hn : ¬ (x = NeedOrd.none ∧ y = NeedOrd.none)) :
+    mkB b x y ≠ NeedOrd.none := by
+  cases b
+  · show consOrd x y ≠ NeedOrd.none
+    rw [consOrd_of_ne hn]; exact fun e => by cases e
+  · exact fun e => by cases e
+
+theorem ordAlloc_hed {a : NeedOrd} (h : OrdAlloc a) : OrdAlloc (ordHed a) := by
+  cases a with
+  | pair p q => exact ((ordAlloc_pair p q).1 h).2.1
+  | both x y => exact ((ordAlloc_both x y).1 h).2.1
+  | _ => exact ordAlloc_none
+
+theorem ordAlloc_tel {a : NeedOrd} (h : OrdAlloc a) : OrdAlloc (ordTel a) := by
+  cases a with
+  | pair p q => exact ((ordAlloc_pair p q).1 h).2.2
+  | both x y => exact ((ordAlloc_both x y).1 h).2.2
+  | _ => exact ordAlloc_none
+
+/-- A split shape in the normal form has a part that is not `[%none ~]`. -/
+theorem ordAlloc_split {a : NeedOrd} (h : OrdAlloc a) (hl : ordIsLeaf a = false) :
+    ¬ (ordHed a = NeedOrd.none ∧ ordTel a = NeedOrd.none) := by
+  cases a with
+  | pair p q => exact ((ordAlloc_pair p q).1 h).1
+  | both x y => exact ((ordAlloc_both x y).1 h).1
+  | _ => simp [ordIsLeaf] at hl
+
+/-- `(msg-need-ord [%none ~] x less)` is `[%none ~]` only at `[%none ~]`. -/
+theorem msgNone_ne_none : ∀ (x : NeedOrd) (c : Cape), OrdAlloc x → x ≠ NeedOrd.none → msgNone x c ≠ NeedOrd.none
+  | NeedOrd.none, _, _, hn => absurd rfl hn
+  | NeedOrd.this, _, _, _ => by simp [msgNone]
+  | NeedOrd.pair p q, Cape.cell a b, hx, _ => by
+    rw [msgNone]
+    refine msgCap_ne_none ?_
+    rw [ordAlloc_pair] at hx
+    rw [consOrd_of_ne]
+    · exact fun e => by cases e
+    rintro ⟨e1, e2⟩
+    refine hx.1 ⟨?_, ?_⟩
+    · exact Classical.byContradiction fun hp => msgNone_ne_none p a hx.2.1 hp e1
+    · exact Classical.byContradiction fun hq => msgNone_ne_none q b hx.2.2 hq e2
+  | NeedOrd.pair _ _, Cape.yes, _, _ => by simp [msgNone]
+  | NeedOrd.pair _ _, Cape.no, _, _ => by simp [msgNone]
+  | NeedOrd.both h t, Cape.cell a b, _, _ => by
+    rw [msgNone]; exact msgCap_ne_none (fun e => by cases e)
+  | NeedOrd.both _ _, Cape.yes, _, _ => by simp [msgNone]
+  | NeedOrd.both _ _, Cape.no, _, _ => by simp [msgNone]
+
+theorem ordAlloc_msgNone : ∀ (x : NeedOrd) (c : Cape), OrdAlloc x → OrdAlloc (msgNone x c)
+  | NeedOrd.none, _, _ => ordAlloc_none
+  | NeedOrd.this, _, _ => ordAlloc_this
+  | NeedOrd.pair p q, Cape.cell a b, hx => by
+    rw [ordAlloc_pair] at hx; rw [msgNone]
+    exact ordAlloc_msgCap (ordAlloc_consOrd (ordAlloc_msgNone p a hx.2.1) (ordAlloc_msgNone q b hx.2.2))
+  | NeedOrd.pair _ _, Cape.yes, _ => ordAlloc_this
+  | NeedOrd.pair _ _, Cape.no, _ => ordAlloc_this
+  | NeedOrd.both h t, Cape.cell a b, hx => by
+    rw [ordAlloc_both] at hx; rw [msgNone]
+    refine ordAlloc_msgCap ((ordAlloc_both _ _).2 ⟨?_, ordAlloc_msgNone h a hx.2.1, ordAlloc_msgNone t b hx.2.2⟩)
+    rintro ⟨e1, e2⟩
+    refine hx.1 ⟨?_, ?_⟩
+    · exact Classical.byContradiction fun hp => msgNone_ne_none h a hx.2.1 hp e1
+    · exact Classical.byContradiction fun hq => msgNone_ne_none t b hx.2.2 hq e2
+  | NeedOrd.both _ _, Cape.yes, _ => ordAlloc_this
+  | NeedOrd.both _ _, Cape.no, _ => ordAlloc_this
+
+/-- The halves `+msg-need-ord` gives a split shape in the normal form are not both `[%none ~]`. -/
+theorem msgNone_halves {d : NeedOrd} (lh lt : Cape) (hd : OrdAlloc d) (hl : ordIsLeaf d = false) :
+    ¬ (msgNone (ordHed d) lh = NeedOrd.none ∧ msgNone (ordTel d) lt = NeedOrd.none) := by
+  rintro ⟨e1, e2⟩
+  refine ordAlloc_split hd hl ⟨?_, ?_⟩
+  · exact Classical.byContradiction fun hp => msgNone_ne_none _ lh (ordAlloc_hed hd) hp e1
+  · exact Classical.byContradiction fun hq => msgNone_ne_none _ lt (ordAlloc_tel hd) hq e2
+
+theorem ordAlloc_msgOne (s d : NeedOrd) (c : Cape) (hl : ordIsLeaf d = false) (hd : OrdAlloc d) :
+    OrdAlloc (msgOne s d c) ∧ msgOne s d c ≠ NeedOrd.none := by
+  cases c with
+  | cell lh lt =>
+    rw [msgOne_cell s d lh lt hl]
+    have hn := msgNone_halves lh lt hd hl
+    exact ⟨ordAlloc_msgCap (ordAlloc_mkB _ (ordAlloc_msgNone _ _ (ordAlloc_hed hd))
+      (ordAlloc_msgNone _ _ (ordAlloc_tel hd)) hn), msgCap_ne_none (mkB_ne_none _ hn)⟩
+  | yes => simp only [msgOne]; exact ⟨ordAlloc_this, fun e => by cases e⟩
+  | no => simp only [msgOne]; exact ⟨ordAlloc_this, fun e => by cases e⟩
+
+/-- **`+msg-need-ord` keeps the author's normal form**, and gives `[%none ~]` only from two. -/
+theorem msgOrd_alloc : ∀ (a b : NeedOrd) (c : Cape), OrdAlloc a → OrdAlloc b →
+    OrdAlloc (msgOrd a b c) ∧ (msgOrd a b c = NeedOrd.none → a = NeedOrd.none ∧ b = NeedOrd.none) := by
+  refine ord_induct (Q := fun a => ∀ b c, OrdAlloc a → OrdAlloc b →
+    OrdAlloc (msgOrd a b c) ∧ (msgOrd a b c = NeedOrd.none → a = NeedOrd.none ∧ b = NeedOrd.none)) ?_ ?_
+  · intro a ha b c hna hnb
+    by_cases hab : a = b
+    · rw [hab, msgOrd_self]; exact ⟨hnb, fun e => ⟨e, e⟩⟩
+    cases hb : ordIsLeaf b
+    · rw [msgOrd_left _ _ _ ha hb]
+      have := ordAlloc_msgOne a b c hb hnb
+      exact ⟨this.1, fun e => absurd e this.2⟩
+    · rw [msgOrd_leaf _ _ _ ha hb hab]; exact ⟨ordAlloc_this, fun e => by cases e⟩
+  · intro a ha ih1 ih2 b c hna hnb
+    by_cases hab : a = b
+    · rw [hab, msgOrd_self]; exact ⟨hnb, fun e => ⟨e, e⟩⟩
+    cases hb : ordIsLeaf b
+    · rw [msgOrd_inner _ _ _ ha hb hab]
+      have h1 := ih1 (ordHed b) (capeHed c) (ordAlloc_hed hna) (ordAlloc_hed hnb)
+      have h2 := ih2 (ordTel b) (capeTel c) (ordAlloc_tel hna) (ordAlloc_tel hnb)
+      have hn : ¬ (msgOrd (ordHed a) (ordHed b) (capeHed c) = NeedOrd.none ∧
+          msgOrd (ordTel a) (ordTel b) (capeTel c) = NeedOrd.none) := by
+        rintro ⟨e1, e2⟩
+        exact ordAlloc_split hna ha ⟨(h1.2 e1).1, (h2.2 e2).1⟩
+      exact ⟨ordAlloc_mkB _ h1.1 h2.1 hn, fun e => absurd e (mkB_ne_none _ hn)⟩
+    · rw [msgOrd_right _ _ _ hb ha]
+      have := ordAlloc_msgOne b a c ha hna
+      exact ⟨this.1, fun e => absurd e this.2⟩
+
+theorem ordAlloc_msgOrd {a b : NeedOrd} (c : Cape) (ha : OrdAlloc a) (hb : OrdAlloc b) :
+    OrdAlloc (msgOrd a b c) := (msgOrd_alloc a b c ha hb).1
+
+theorem ordAlloc_fixEnd (here : Bool) {x : NeedOrd} (h : OrdAlloc x) : OrdAlloc (fixEnd here x) := by
+  cases x with
+  | pair p q =>
+    cases here
+    · exact h
+    · exact (ordAlloc_both p q).2 ((ordAlloc_pair p q).1 h)
+  | _ => cases here
+         · exact ordAlloc_none
+         · exact ordAlloc_this
+
+/-- **`+msg-need-ord-fix-aware` keeps the author's normal form.** -/
+theorem ordAlloc_msgFix (fix : NeedOrd) : ∀ (a b : NeedOrd) (c : Cape), OrdAlloc a → OrdAlloc b →
+    OrdAlloc (msgFix a b fix c) := by
+  induction fix with
+  | this => intro a b c ha hb; unfold msgFix; split
+            · exact ha
+            · exact ordAlloc_msgOrd c ha hb
+  | none => intro a b c ha hb; unfold msgFix; split
+            · exact ha
+            · exact ordAlloc_msgOrd c ha hb
+  | pair fh ft ih1 ih2 =>
+    intro a b c ha hb; unfold msgFix
+    by_cases e0 : a = b
+    · rw [if_pos e0]; exact ha
+    rw [if_neg e0]
+    dsimp only
+    split
+    · exact hb
+    split
+    · exact ha
+    exact ordAlloc_fixEnd _ (ordAlloc_consOrd (ih1 _ _ _ (ordAlloc_hed ha) (ordAlloc_hed hb))
+      (ih2 _ _ _ (ordAlloc_tel ha) (ordAlloc_tel hb)))
+  | both fh ft ih1 ih2 =>
+    intro a b c ha hb; unfold msgFix
+    by_cases e0 : a = b
+    · rw [if_pos e0]; exact ha
+    rw [if_neg e0]
+    dsimp only
+    split
+    · exact hb
+    split
+    · exact ha
+    exact ordAlloc_fixEnd _ (ordAlloc_consOrd (ih1 _ _ _ (ordAlloc_hed ha) (ordAlloc_hed hb))
+      (ih2 _ _ _ (ordAlloc_tel ha) (ordAlloc_tel hb)))
+
 end Comp
 end SkaModel
 end Formalization

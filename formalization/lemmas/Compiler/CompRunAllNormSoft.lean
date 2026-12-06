@@ -561,8 +561,8 @@ theorem normRun_s2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (s0 : GenSf
 theorem l2i_allN_s2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenSf (TreapMap mugF)} {nm : Nomm}
     {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
     (hr : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] s0 = some (nex, g1)) :
-    I1.AllN (l2i nex.laz) :=
-  l2i_normal 0 nex.laz (normRun_s2 env snd s0 nm nex g1 hr)
+    I1.AllN (fun s => ordNormal s = true) (l2i nex.laz) :=
+  l2i_normal (fun _ _ => ordNormal_uniOrd) 0 nex.laz (normRun_s2 env snd s0 nm nex g1 hr)
 
 /-! ## The crash point of `+inter1-to-inter2` (track W4, aim 3)
 
