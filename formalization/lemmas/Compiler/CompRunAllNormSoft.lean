@@ -3,6 +3,8 @@ import lemmas.Ska.SccLoopSoft2
 import lemmas.Ska.CollapseArms
 import lemmas.Ska.CompDirect
 import lemmas.Compiler.CompRunSoftTail
+import lemmas.Compiler.CompShapeColTot
+import lemmas.Compiler.CompSccOne
 
 /-!
 # `NormRun` of the soft run `runLCS2`, at every nomm (track W4)
@@ -562,9 +564,45 @@ theorem l2i_allN_s2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenS
     I1.AllN (l2i nex.laz) :=
   l2i_normal 0 nex.laz (normRun_s2 env snd s0 nm nex g1 hr)
 
+/-! ## The crash point of `+inter1-to-inter2` (track W4, aim 3)
+
+The invariant that keeps axis `0` out is `GInv`'s (`LInv`: no look at `0` in any sure need of the
+goal's lazy need), the one `entry_lok` reads on the class with `%6`: every arm keeps it because
+`%0 0` bombs and no `%10` of the nomm has axis `0` (`NoAx0`).  For `runLCS2` it is the `GRes` half of
+`comp_run_softChain2` (the soft chain class `SoftChainOk2`, which has `NoAx0`: `noAx0_softChain`).
+From it: `+inter1-to-inter2` answers (`i12_some_ginv`), `+sure-of` of the root answers
+(`sureOf_some_ginv`), and with `l2i_allN_s2` the collapse to its fixed point answers
+(`shapeColT_some_s2`). -/
+
+/-- No look at `0` in the lazy need: `+inter1-to-inter2` answers. -/
+theorem i12_some_ginv {g1 : Gen (TreapMap mugF)} {nex : NextL CSet} (hG : GInv g1 nex.goal) (cape : Cape) :
+    (i12 cape (l2i nex.laz)).isSome := by
+  simp only [NextL.goal, GInv] at hG
+  exact i12_some cape _ (l2i_lokOk 0 nex.laz (lall_mono (fun s h => h.1) hG.1.1))
+
+/-- No look at `0` in the root: `+sure-of` answers. -/
+theorem sureOf_some_ginv {g1 : Gen (TreapMap mugF)} {nex : NextL CSet} (hG : GInv g1 nex.goal) (cape : Cape) :
+    ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur := by
+  simp only [NextL.goal, GInv] at hG
+  have hl := lall_mono (fun s h => h.1) hG.1.1
+  obtain ⟨⟨sr, fk, bd⟩, th⟩ := nex
+  exact sureOf_some cape sr.lok hl.1 _
+
+/-- **The collapse of the `%done` run of `runLCS2` answers** where its result has the invariant:
+normal (`l2i_allN_s2`, a theorem) and no look at `0` (`i12_some_ginv`). -/
+theorem shapeColT_some_s2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenSf (TreapMap mugF)} {nm : Nomm}
+    {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
+    (hr : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] s0 = some (nex, g1))
+    (hG : GInv g1.g nex.goal) (cape : Cape) : (shapeColT nex.laz cape).isSome :=
+  shapeColT_some (i12_some_ginv hG cape) (l2i_allN_s2 hr)
+
 end Compiler
 end Formalization
 
+#check @Formalization.Compiler.i12_some_ginv
+#check @Formalization.Compiler.sureOf_some_ginv
+#check @Formalization.Compiler.shapeColT_some_s2
+#print axioms Formalization.Compiler.shapeColT_some_s2
 #check @Formalization.Compiler.cln_allS2
 #check @Formalization.Compiler.normRun_s2
 #check @Formalization.Compiler.l2i_allN_s2
