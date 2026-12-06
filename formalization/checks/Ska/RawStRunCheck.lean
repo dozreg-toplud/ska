@@ -1,0 +1,325 @@
+import checks.Ska.RawStGenCheck
+
+/-! # The run invariant of `RawSt` EXECUTED at every sub-run of `runLCS2` (track O6, TEST ONLY)
+
+`lemmas/Ska/RawStRun.lean` states the invariant of the generator that gives `RawSt` (track O5's
+premise of `finishLFCS2_stInv`): the state invariant `RG`, the jumps `JFit`, the frame `Fr`.  Here
+their Bool twins are asked at EVERY sub-run of the model's run, on the registered corpus of
+`RawStGenCheck.lean` (the 483 compiles of `SccLoopHintRegCheck` (257), `SccLoopHintSoftCheck`
+(171) and its `%mean` set (55)).  `runW` is the text of `runLCS2` (`Ska/SccLoopSoft2.lean`, its
+hint cases included) with every recursive call `runLCS2 env snd sup p` replaced by
+`W mode (runW mode env snd sup p)`, also where it is handed to `sixNextLCS` and `callLS`; `W`
+checks the clauses of `mode` (a bit mask) and fails (`none`) when one fails:
+* `1` / `2`: the state before / after the sub-run: no `drop`, `1 ≤ bo`, every label and jump
+  target below `bo`, and the four twins of `RawSt` (`rawStB`: labels and targets at least `1`,
+  arity at existing targets, two-way ends pass nothing, no cycle by Kahn);
+* `4`: the goal before: its jumps at least `1`, below `bo`, with the arity of an existing target,
+  a `%pick` goal's jumps pass nothing, the labels of its lazy entries in `[1, bo)`;
+* `8`: the result's jump after, the same;
+* `16`: the frame (`frameB`): `bo` up, `drop` kept, every old block keeps its parameters and
+  (unless it is a goal entry) its end, no block put at an old label that had none, and every jump
+  into an old label is a jump the same block had before, a goal target, or an old target of a
+  goal entry (the end `+fork`'s `insertHop` moves).
+`allW 0` (no clause) is the guard that the copy computes what `runLCS2` computes: the wrapped run
+returns, with the same jump, at every record where `runLCS2` returns.  `allW 31` asks every clause
+at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 failures each.
+`frameB` sees a changed parameter list, a put at a reserved label, a new jump into an old label
+(`fbad1` .. `fbad3`).  About 6 minutes (332 s). -/
+
+namespace Formalization.SkaModel.Raw.RawStRunCheck
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop.RealData
+open Formalization.SkaModel.SccLoop.RealCheck Formalization.SkaModel.SccLoop.SoftCheck
+open Formalization.SkaModel.SccLoop.SoftFinCheck Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.SccLoop.HintRegData (RegRec)
+open Lazy
+
+/-- The state clauses: no drop, `1 ≤ bo`, labels and jump targets below `bo`, `RawSt`. -/
+def stB (g : Comp.Gen TM) : Bool :=
+  let l := Formalization.Compiler.TreapMap.tap g.blocks
+  !g.drop && 1 ≤ g.bo && l.all (fun (k, b) => k < g.bo && (jmpsOf b).all fun j => j.there < g.bo) &&
+    (rawStB g.blocks).all id
+
+/-- A jump a block may hold: at least `1`, below `bo`, the arity of an existing target. -/
+def jokB (g : Comp.Gen TM) (j : Jmp) : Bool :=
+  1 ≤ j.there && j.there < g.bo && match HoonMap.get g.blocks j.there with
+    | some b => j.args.length == b.par.length
+    | Option.none => true
+
+def goalB (g : Comp.Gen TM) : CGoalL LS → Bool
+  | CGoalL.done => true
+  | CGoalL.next laz th => jokB g th && (entries laz).all fun e => 1 ≤ e.1 && e.1 < g.bo
+  | CGoalL.pick z o => z.args.isEmpty && o.args.isEmpty && jokB g z && jokB g o
+
+def entL : CGoalL LS → List Nat
+  | CGoalL.next laz _ => (entries laz).map (·.1)
+  | _ => []
+
+def tgtL : CGoalL LS → List Nat
+  | CGoalL.next _ th => [th.there]
+  | CGoalL.pick z o => [z.there, o.there]
+  | CGoalL.done => []
+
+/-- The frame of a sub-run: `bo` up, old blocks keep `par` and (unless a goal entry) `fin`, no
+block put at an old label that had none, and a jump into an old label is an old jump of the same
+block, a goal target, or an old target of a goal entry. -/
+def frameB (goal : CGoalL LS) (g0 g1 : Comp.Gen TM) : Nat :=
+  let E := entL goal
+  let T := tgtL goal ++ E.flatMap fun e => match HoonMap.get g0.blocks e with
+    | some b => (jmpsOf b).map (·.there) | Option.none => []
+  if !(g0.bo ≤ g1.bo && g1.drop == g0.drop) then 1 else
+  if !((Formalization.Compiler.TreapMap.tap g0.blocks).all fun (k, b) => match HoonMap.get g1.blocks k with
+    | some b' => b'.par == b.par && (b'.fin == b.fin || E.contains k)
+    | Option.none => false) then 2 else
+  if !((Formalization.Compiler.TreapMap.tap g1.blocks).all fun (k, _) =>
+    g0.bo ≤ k || (HoonMap.get g0.blocks k).isSome) then 3 else
+  if !((Formalization.Compiler.TreapMap.tap g1.blocks).all fun (k, b') => (jmpsOf b').all fun j =>
+    g0.bo ≤ j.there || T.contains j.there || match HoonMap.get g0.blocks k with
+      | some b => (jmpsOf b).contains j
+      | Option.none => false) then 4 else 0
+
+/-- The wrapper, `mode` a bit mask: `1` state before, `2` state after, `4` goal before,
+`8` result after, `16` frame; `fail` the bits that fail (all `0` here: a failing check is `none`). -/
+def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
+  fun goal region s =>
+    if mode &&& 1 != 0 && !(stB s.g) then Option.none else
+    if mode &&& 4 != 0 && !(goalB s.g goal) then Option.none else
+    match f goal region s with
+    | Option.none => Option.none
+    | some (nex, s') =>
+      if mode &&& 2 != 0 && !(stB s'.g) then Option.none else
+      if mode &&& 8 != 0 && !(jokB s'.g nex.th) then Option.none else
+      if mode &&& 16 != 0 && frameB goal s.g s'.g != 0 then Option.none else
+      some (nex, s')
+
+def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    Option Nomm → Nomm → CGoalL LS → List Nat → CMS TM (NextL LS)
+  | sup, Nomm.cons p q, goal, region => do
+      let goal ← (match goal with
+        | CGoalL.done => do
+            let r ← liftS re
+            let o ← liftS (emit ⟨[], [], Termin.don r⟩)
+            pure (CGoalL.next (ofSure (lazyReg r)) (jmp0 o))
+        | g => pure g : CMS TM (CGoalL LS))
+      match goal with
+      | CGoalL.pick _ _ => do
+          let o ← liftS (emit ⟨[], [], Termin.bom Option.none⟩)
+          let nex2 ← W mode (runW mode env snd sup q) (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+          let nex2 ← liftS (pastL env.cod nex2 p region)
+          let nex1 ← W mode (runW mode env snd sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          liftS (copyL nex1 nex2.laz)
+      | CGoalL.next laz th => do
+          let (hed, tel, o) ← liftS (splitL ⟨laz, th⟩)
+          let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
+          let nex2 ← W mode (runW mode env snd sup q) (CGoalL.next tel nexh.th) region
+          let nex2 ← liftS (pastL env.cod nex2 p region)
+          let nex1 ← W mode (runW mode env snd sup p) (CGoalL.next nexh.laz nex2.th) region
+          liftS (copyL nex1 nex2.laz)
+      | CGoalL.done => fun _ => Option.none
+  | sup, Nomm.n0 ax, goal, region => liftS (runLC env sup (Nomm.n0 ax) goal region)
+  | sup, Nomm.n1 k, goal, region =>
+      match goal with
+      | CGoalL.next laz th => do
+          let o ← medeLS th k laz
+          pure ⟨ofSure Sure.bunt, jmp0 o⟩
+      | g => liftS (runLC env sup (Nomm.n1 k) g region)
+  | sup, Nomm.n3 p, goal, region =>
+      match goal with
+      | CGoalL.next laz th =>
+          if noneEquivalentL laz then W mode (runW mode env snd sup p) (CGoalL.next laz th) region else do
+            let a ← collapseLazyAtomLS ⟨laz, th⟩
+            match a with
+            | Option.none => fun _ => Option.none
+            | some (r, o) => do
+                let (z, o') ← liftS (forl r o)
+                let r' ← liftS re
+                let oc ← liftS (emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩)
+                W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
+      | CGoalL.pick z o => do
+          let r ← liftS re
+          let oc ← liftS (emit ⟨[], [], Termin.clq r z o⟩)
+          W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+      | CGoalL.done => do
+          let (o0, o1) ← liftS doneBlocks
+          let r ← liftS re
+          let oc ← liftS (emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩)
+          W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+  | sup, Nomm.n4 p, goal, region =>
+      match goal with
+      | CGoalL.done => do
+          let pro ← liftS re
+          let arg ← liftS re
+          let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩)
+          W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+      | CGoalL.pick z o => do
+          let pro ← liftS re
+          let arg ← liftS re
+          let o' ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩)
+          W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
+      | CGoalL.next laz th => do
+          let a ← collapseLazyAtomLS ⟨laz, th⟩
+          let (pro, th') ← (match a with
+            | some x => pure x
+            | Option.none => do
+                let r ← liftS re
+                if th.args = [] then pure (r, th.there) else fun _ => Option.none : CMS TM (Nat × Nat))
+          let arg ← liftS re
+          let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩)
+          W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+  | sup, Nomm.n5 p q, goal, region => do
+      let rp ← liftS re
+      let rq ← liftS re
+      let o ← (match goal with
+        | CGoalL.pick z o => liftS (emit ⟨[], [], Termin.eqq rp rq z o⟩)
+        | CGoalL.done => do
+            let (o0, o1) ← liftS doneBlocks
+            liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 o0) (jmp0 o1)⟩)
+        | CGoalL.next laz th => do
+            let a ← collapseLazyAtomLS ⟨laz, th⟩
+            match a with
+            | Option.none =>
+                if th.args = [] then liftS (emit ⟨[], [Pole.equ rp rq], Termin.hop (jmp0 th.there)⟩)
+                else fun _ => Option.none
+            | some (r, o) => do
+                let (z, o') ← liftS (forl r o)
+                liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩) : CMS TM Nat)
+      let nexq ← W mode (runW mode env snd sup q) (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← liftS (pastL env.cod nexq p region)
+      let nexp ← W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      liftS (copyL nexp nexq.laz)
+  | sup, Nomm.n6 p q r, goal, region =>
+      match goal with
+      | CGoalL.next laz th => sixNextLCS env.cod snd (W mode (runW mode env snd sup p)) (W mode (runW mode env snd sup q))
+          (W mode (runW mode env snd sup r)) p q r 3 laz th region
+      | _ => do
+          let nex1 ← W mode (runW mode env snd sup r) goal region
+          let nex0 ← W mode (runW mode env snd sup q) goal region
+          let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
+          let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
+          liftS (setTag yes region)
+          liftS (setTag nuh region)
+          if nex0.th.args ≠ [] then fun _ => Option.none else
+          if nex1.th.args ≠ [] then fun _ => Option.none else
+          let lazy ← liftS (liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p))
+          let nexCond ← W mode (runW mode env snd sup p) (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+          withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
+            let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
+            let lazy ← lazyShutS o lazy
+            liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+  | sup, Nomm.n7 p q, goal, region => do
+      let nex ← W mode (runW mode env snd (some p) q) goal region
+      W mode (runW mode env snd sup p) nex.goal region
+  | sup, Nomm.n10 a v q, goal, region => do
+      let next ← liftS (simpleNextL goal)
+      let (don, rec, o) ← liftS (intoL next a)
+      let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
+      let nexDon ← W mode (runW mode env snd sup v) (CGoalL.next don nexR.th) region
+      let nexDon ← liftS (pastL env.cod nexDon q region)
+      let nexRec ← W mode (runW mode env snd sup q) (CGoalL.next nexR.laz nexDon.th) region
+      liftS (copyL nexRec nexDon.laz)
+  | sup, Nomm.n2 p q info, goal, region =>
+      callLS env (W mode (runW mode env snd sup p)) (W mode (runW mode env snd sup q)) p q info sup goal region
+  | sup, Nomm.n11s tag q body, goal, region =>
+      if !(hintStatic tag) then W mode (runW mode env snd sup q) goal region else do
+      let nex ← liftS (simpleNextL goal)
+      let nex ← liftS (pastIfL snd nex q region)
+      let epil ← liftS (emit ⟨[], [Pole.hse tag body], Termin.hop nex.th⟩)
+      let nexFol ← W mode (runW mode env snd sup q) (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol ← liftS (lazyBound nexFol region)
+      let prol ← liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nexFol.th⟩)
+      pure ⟨nexFol.laz, jmp0 prol⟩
+  | sup, Nomm.n11d tag h q body, goal, region =>
+      if !(hintDynamic tag) then do
+        let nexFol ← W mode (runW mode env snd sup q) goal region
+        if safeNomm h then pure nexFol else do
+        let nexFol ← liftS (pastL env.cod nexFol h region)
+        let nexToke ← W mode (runW mode env snd sup h) (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+        liftS (copyL nexToke nexFol.laz)
+      else do
+      let nex ← liftS (simpleNextL goal)
+      let nex ← liftS (pastIfL snd nex q region)
+      let toke ← liftS (re)
+      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+      let nexFol1 ← W mode (runW mode env snd sup q) (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol2 ← liftS (lazyBound nexFol1 region)
+      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+      let nexToke ← W mode (runW mode env snd sup h) (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+      liftS (copyL nexToke nexFol2.laz)
+  | sup, Nomm.mean p b q body k, goal, region =>
+      let konst := meanKonst env b k
+      match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
+      | Option.none => fun _ => Option.none
+      | some bNed => do
+          let subNed ← liftS (needOrdAllocRegs bNed)
+          let subV := flattenNeed subNed
+          let nex ← liftS (simpleNextL goal)
+          let nex ← liftS (pastIfL snd nex q region)
+          let epil ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
+          let nexFol1 ← W mode (runW mode env snd sup q) (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol2 ← liftS (lazyBound nexFol1 region)
+          let prol ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
+          let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
+          let nexArg ← (if snd p bNed then pure nexArg0 else do
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softBond nexArg0 region : CMS TM (NextL LS))
+          let nexTrap ← W mode (runW mode env snd sup p) (CGoalL.next nexArg.laz nexArg.th) region
+          liftS (copyL nexTrap nexFol2.laz)
+  | sup, Nomm.n12 p q, goal, region => do
+      let nex ← liftS (simpleNextL goal)
+      let (out, pro) ← kerfS nex
+      let rPath ← liftS (re)
+      let rRef ← liftS (re)
+      let oSpy ← liftS (emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩)
+      let nexPath ← W mode (runW mode env snd sup q) (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
+      let nexPath ← liftS (pastL env.cod nexPath p region)
+      let nexRef ← W mode (runW mode env snd sup p) (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
+      liftS (copyL nexRef nexPath.laz)
+
+def nsz : Noun → Nat
+  | Noun.atom _ => 1
+  | Noun.cell a b => nsz a + nsz b + 1
+
+/-- At a record: `none` when the run does not return; else whether the wrapped run returns. -/
+def atRecW (mode : Nat) (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) :
+    Option (Bool × Nat) :=
+  match decode r with
+  | Option.none => Option.none
+  | some d =>
+    let e := env r d
+    match runLCS2 (S := LS) (Map := TM) e snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => Option.none
+    | some x =>
+      let y := W mode (runW mode e snd Option.none d.nm) CGoalL.done [] (GenSf.ofGen gen0)
+      some (y.isSome && (y.map (·.1.th)) == some x.1.th, nsz d.nm.toNoun)
+
+/-- Per set: records, runs that return, runs whose wrapped run fails, the smallest failing size. -/
+def tallyW (mode : Nat) (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    Nat × Nat × Nat × List Nat :=
+  let xs := rs.filterMap fun g => atRecW mode (env g) snd g.d
+  let bad := xs.filter fun x => !x.1
+  (rs.length, xs.length, bad.length, ((bad.map (·.2)).mergeSort).take 3)
+
+def allW (mode : Nat) : List (Nat × Nat × Nat × List Nat) :=
+  [tallyW mode Formalization.SkaModel.SccLoop.HintRegCheck.regs Formalization.SkaModel.SccLoop.HintRegCheck.envG
+     Formalization.SkaModel.SccLoop.HintRegCheck.snd,
+   tallyW mode Formalization.SkaModel.SccLoop.HintSoftCheck.regs Formalization.SkaModel.SccLoop.HintSoftCheck.envG
+     Formalization.SkaModel.SccLoop.HintSoftCheck.snd,
+   tallyW mode Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
+     Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
+
+def g0t : Comp.Gen TM := { (gen0 : Comp.Gen TM) with bo := 4, blocks := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, hb 1 [some 5])] }
+/-- a changed parameter list -/
+def fbad1 : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[], [], Termin.don 5⟩), (2, hb 1 [some 5])] }
+/-- a block put at the reserved label `3` -/
+def fbad2 : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, hb 1 [some 5]), (3, hb 1 [some 5])] }
+/-- a new block jumping into the old label `1` -/
+def fbad3 : Comp.Gen TM := { g0t with bo := 5, blocks := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, hb 1 [some 5]), (4, hb 1 [some 5])] }
+#guard (frameB CGoalL.done g0t g0t, frameB CGoalL.done g0t fbad1, frameB CGoalL.done g0t fbad2,
+  frameB CGoalL.done g0t fbad3, frameB (CGoalL.next (Lazy.mk Sure.bunt [] []) ⟨[some 5], 1⟩) g0t fbad3) = (0, 2, 3, 4, 0)
+
+#guard allW 0 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allW 31 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+
+end Formalization.SkaModel.Raw.RawStRunCheck
