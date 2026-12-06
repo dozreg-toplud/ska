@@ -12,7 +12,7 @@ entries that the join lowers at every change of an entry that has `inv`; a size 
 `+meet-sure` (`c.meet`) lowers at every change.  None of them asks a bound.
 
 **The end of the loop is a THEOREM (`Ranked.ends`)**, by a lexicographic well-founded induction
-on four counts over `order` (`mu`): the members without an entry, the potentials of the entries,
+on four counts over `order` (`loopMu`): the members without an entry, the potentials of the entries,
 the `free` members (never ran, or a need of the SCC changed at or after their last compile), and
 the sizes of `sur` at the members that are not free.  A compile of a dirty member (`sweepStep_mu`):
 * gives a member its first entry: the first count falls;
@@ -21,7 +21,7 @@ the sizes of `sur` at the members that are not free.  A compile of a dirty membe
   of the compile), the third falls, whatever its fresh `sur` is;
 * keeps the need, the member not free: `sur` is met with the entry of `sure.cache` (`keep`), so it
   stays or its size falls (`meet_lt`), and the compile reports a change exactly when it moves.
-So a compile never raises `mu` and a compile that reports a change lowers it; a sweep without a
+So a compile never raises `loopMu` and a compile that reports a change lowers it; a sweep without a
 change is followed by a sweep that compiles nothing (`quiet_clean`).  `loop_total` is the loop's
 end for ANY such measure into a well-founded order; `compileSccIn_total` the model's return at
 `r.fuel st0` (a fuel chosen from `Ranked.ends`).
@@ -64,7 +64,7 @@ structure Ok (st : St B N) : Prop where
   ran : ∀ b, (st.ran b).isSome → (st.sure b).isSome
 
 /-- Every entry has the invariant of `Ranked`. -/
-def Ent {c : Cfg B N} (r : Ranked c) (st : St B N) : Prop :=
+def EntInv {c : Cfg B N} (r : Ranked c) (st : St B N) : Prop :=
   ∀ b p, st.ml b = some p → r.inv b p
 
 theorem sum_map_le {l : List B} {f g : B → Nat} (h : ∀ x ∈ l, g x ≤ f x) :
@@ -124,26 +124,26 @@ theorem lt4_trans (x y z : Nat × Nat × Nat × Nat) (h1 : Lt4 x y) (h2 : Lt4 y 
 /-! ## The measure -/
 
 /-- A member without an entry counts `1`. -/
-def eB (st : St B N) (b : B) : Nat := if (st.ml b).isSome then 0 else 1
+def muE (st : St B N) (b : B) : Nat := if (st.ml b).isSome then 0 else 1
 
 /-- The potential of the entry of a member. -/
-def pB {c : Cfg B N} (r : Ranked c) (st : St B N) (b : B) : Nat :=
+def muP {c : Cfg B N} (r : Ranked c) (st : St B N) (b : B) : Nat :=
   match st.ml b with
   | none => 0
   | some p => r.pt b p
 
 /-- A free member counts `1`. -/
-def fB (st : St B N) (b : B) : Nat := if free st b then 1 else 0
+def muF (st : St B N) (b : B) : Nat := if free st b then 1 else 0
 
 /-- The size of `sur` at a member that is not free. -/
-def sB {c : Cfg B N} (r : Ranked c) (st : St B N) (b : B) : Nat :=
+def muS {c : Cfg B N} (r : Ranked c) (st : St B N) (b : B) : Nat :=
   if free st b then 0 else r.sz ((st.sure b).getD c.none)
 
 /-- **The measure of the loop**, lexicographic: the members without an entry, the potentials of
 the entries, the free members, the sizes of `sur` at the members that are not free. -/
-def mu {c : Cfg B N} (r : Ranked c) (st : St B N) : Nat × Nat × Nat × Nat :=
-  ((c.order.map (eB st)).sum, (c.order.map (pB r st)).sum, (c.order.map (fB st)).sum,
-    (c.order.map (sB r st)).sum)
+def loopMu {c : Cfg B N} (r : Ranked c) (st : St B N) : Nat × Nat × Nat × Nat :=
+  ((c.order.map (muE st)).sum, (c.order.map (muP r st)).sum, (c.order.map (muF st)).sum,
+    (c.order.map (muS r st)).sum)
 
 theorem free_congr {s t : St B N} {b : B} (h1 : s.ran b = t.ran b) (h2 : s.ned = t.ned) :
     free s b = free t b := by
@@ -221,11 +221,11 @@ theorem sweepStep_ok (c : Cfg B N) (top : B → N) (st : St B N) (b : B) (h : Ok
         rw [upd_ne _ _ hxb, hrn] at hx'; rw [(hne x hxb).2]; exact h.ran x hx'
   · exact h
 
-/-- **One step of a sweep** keeps `Ent`: a first entry is `need-new`, a later one the join. -/
+/-- **One step of a sweep** keeps `EntInv`: a first entry is `need-new`, a later one the join. -/
 theorem sweepStep_ent {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) (b : B)
-    (h : Ent r st) : Ent r (sweepStep c top st b) := by
+    (h : EntInv r st) : EntInv r (sweepStep c top st b) := by
   by_cases hd : dirty c st b = true
-  · rw [Ent, (sweepStep_dirty c top st b hd).1]
+  · rw [EntInv, (sweepStep_dirty c top st b hd).1]
     intro x p hx
     by_cases hxb : x = b
     · subst hxb
@@ -243,9 +243,9 @@ theorem sweepStep_ent {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N)
 
 /-- **One step of a sweep never raises the measure, and lowers it when it reports a change.** -/
 theorem sweepStep_mu {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) (b : B)
-    (hb : b ∈ c.order) (hok : Ok st) (hen : Ent r st) :
-    Lt4 (mu r (sweepStep c top st b)) (mu r st) ∨
-      (mu r (sweepStep c top st b) = mu r st ∧ nch (sweepStep c top st b) = nch st) := by
+    (hb : b ∈ c.order) (hok : Ok st) (hen : EntInv r st) :
+    Lt4 (loopMu r (sweepStep c top st b)) (loopMu r st) ∨
+      (loopMu r (sweepStep c top st b) = loopMu r st ∧ nch (sweepStep c top st b) = nch st) := by
   by_cases hd0 : dirty c st b = false
   · have : sweepStep c top st b = st := by unfold sweepStep; simp [hd0]
     rw [this]; exact Or.inr ⟨rfl, rfl⟩
@@ -255,18 +255,18 @@ theorem sweepStep_mu {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) 
       (sweepStep c top st b).sure x = st.sure x := fun x hx => by
     rw [hml', hsu']; exact ⟨(member_ml_ne c top b Mode.must _ st hx).1,
       (member_ml_ne c top b Mode.must _ st hx).2.1⟩
-  have hE : ∀ x, x ≠ b → eB (sweepStep c top st b) x = eB st x := fun x hx => by
-    unfold eB; rw [(hne x hx).1]
-  have hP : ∀ x, x ≠ b → pB r (sweepStep c top st b) x = pB r st x := fun x hx => by
-    unfold pB; rw [(hne x hx).1]
+  have hE : ∀ x, x ≠ b → muE (sweepStep c top st b) x = muE st x := fun x hx => by
+    unfold muE; rw [(hne x hx).1]
+  have hP : ∀ x, x ≠ b → muP r (sweepStep c top st b) x = muP r st x := fun x hx => by
+    unfold muP; rw [(hne x hx).1]
   have hms := (member_ml_some c top b Mode.must (!free st b) st).1
   rw [← hml'] at hms
-  have hEb : eB (sweepStep c top st b) b = 0 := by unfold eB; rw [hms]; rfl
+  have hEb : muE (sweepStep c top st b) b = 0 := by unfold muE; rw [hms]; rfl
   rcases hml : st.ml b with _ | p
   · -- the first entry
-    have hlt := (sum_map_at (l := c.order) hE hb).2 (by rw [hEb]; simp [eB, hml])
+    have hlt := (sum_map_at (l := c.order) hE hb).2 (by rw [hEb]; simp [muE, hml])
     exact Or.inl (lt4_iff.mpr (Or.inl hlt))
-  have hEq := (sum_map_at (l := c.order) hE hb).1 (by rw [hEb]; simp [eB, hml])
+  have hEq := (sum_map_at (l := c.order) hE hb).1 (by rw [hEb]; simp [muE, hml])
   have hv : viewN top st b = p := by simp [viewN, hml]
   have hmb : (sweepStep c top st b).ml b =
       some (c.msg b (c.comp b Mode.must (viewN top st) (viewS c st)).nn p) := by
@@ -276,13 +276,13 @@ theorem sweepStep_mu {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) 
     have hup := r.up b (viewN top st) (viewS c st)
     rw [hv] at hup
     have hlt := (sum_map_at (l := c.order) hP hb).2 (by
-      unfold pB; rw [hmb, hml]; exact hup (hen b p hml) he)
+      unfold muP; rw [hmb, hml]; exact hup (hen b p hml) he)
     exact Or.inl (lt4_iff.mpr (Or.inr ⟨hEq, Or.inl hlt⟩))
   -- the need of the entry stays
   have he : c.msg b (c.comp b Mode.must (viewN top st) (viewS c st)).nn p = p := by
     simpa using he
   rw [he] at hmb
-  have hPq := (sum_map_at (l := c.order) hP hb).1 (by unfold pB; rw [hmb, hml])
+  have hPq := (sum_map_at (l := c.order) hP hb).1 (by unfold muP; rw [hmb, hml])
   have hnee : nee st (member c top b Mode.must (!free st b) st).2.ml b = false := by
     rw [← hml']; simp [nee, hml, hmb]
   rw [hnee] at hned'
@@ -291,18 +291,18 @@ theorem sweepStep_mu {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) 
     free_congr (by rw [hran', upd_ne _ _ hx]) hned'
   have hfb : free (sweepStep c top st b) b = false := by
     unfold free; rw [hran', upd_same, hned']; have := hok.ned; simp; omega
-  have hF : ∀ x, x ≠ b → fB (sweepStep c top st b) x = fB st x := fun x hx => by
-    unfold fB; rw [hfx x hx]
-  have hS : ∀ x, x ≠ b → sB r (sweepStep c top st b) x = sB r st x := fun x hx => by
-    unfold sB; rw [hfx x hx, (hne x hx).2]
+  have hF : ∀ x, x ≠ b → muF (sweepStep c top st b) x = muF st x := fun x hx => by
+    unfold muF; rw [hfx x hx]
+  have hS : ∀ x, x ≠ b → muS r (sweepStep c top st b) x = muS r st x := fun x hx => by
+    unfold muS; rw [hfx x hx, (hne x hx).2]
   cases hf : free st b with
   | true =>
     -- a free member is not free after
-    have hlt := (sum_map_at (l := c.order) hF hb).2 (by unfold fB; rw [hfb, hf]; decide)
+    have hlt := (sum_map_at (l := c.order) hF hb).2 (by unfold muF; rw [hfb, hf]; decide)
     exact Or.inl (lt4_iff.mpr (Or.inr ⟨hEq, Or.inr ⟨hPq, Or.inl hlt⟩⟩))
   | false =>
     -- `sur` is met with the entry of `sure.cache`
-    have hFq := (sum_map_at (l := c.order) hF hb).1 (by unfold fB; rw [hfb, hf])
+    have hFq := (sum_map_at (l := c.order) hF hb).1 (by unfold muF; rw [hfb, hf])
     obtain ⟨l, hl⟩ : ∃ l, st.ran b = some l := by
       unfold free at hf; split at hf
       · cases hf
@@ -315,13 +315,13 @@ theorem sweepStep_mu {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) 
         (c.meet (c.comp b Mode.must (viewN top st) (viewS c st)).sur w != w) := by
       simp [member, hml, hf, hw, keptSur, he]
     by_cases hmw : c.meet (c.comp b Mode.must (viewN top st) (viewS c st)).sur w = w
-    · have hSq := (sum_map_at (l := c.order) hS hb).1 (by unfold sB; rw [hfb, hf, hsb, hw, hmw])
+    · have hSq := (sum_map_at (l := c.order) hS hb).1 (by unfold muS; rw [hfb, hf, hsb, hw, hmw])
       rw [hch, hmw] at hnch'
       simp only [bne_self_eq_false, Bool.false_eq_true, if_false, Nat.add_zero] at hnch'
       refine Or.inr ⟨?_, hnch'⟩
-      simp only [mu]; rw [hEq, hPq, hFq, hSq]
+      simp only [loopMu]; rw [hEq, hPq, hFq, hSq]
     · have hlt := (sum_map_at (l := c.order) hS hb).2 (by
-        unfold sB; rw [hfb, hf, hsb, hw]; exact r.meet_lt _ _ hmw)
+        unfold muS; rw [hfb, hf, hsb, hw]; exact r.meet_lt _ _ hmw)
       exact Or.inl (lt4_iff.mpr (Or.inr ⟨hEq, Or.inr ⟨hPq, Or.inr ⟨hFq, hlt⟩⟩⟩))
 
 /-! ## A sweep -/
@@ -489,11 +489,11 @@ theorem loop_total {c : Cfg B N} (top : B → N) {α : Type} {R : α → α → 
     rw [if_neg ha]; rfl
 
 /-- **The loop of `+compile-scc-in` ends under `Ranked`**, from every `sure.cache`: the measure
-`mu` into the lexicographic order `Lt4`. -/
+`loopMu` into the lexicographic order `Lt4`. -/
 theorem Ranked.ends {c : Cfg B N} (r : Ranked c) (st0 : St B N) :
     ∃ n, (compileSccIn c false n st0).isSome := by
   obtain ⟨n, hn⟩ := loop_total (top := topOf c (maySweep c st0)) lt4_wf lt4_trans
-    (fun st => Ok st ∧ Ent r st) (mu r) (fun _ h => h.1)
+    (fun st => Ok st ∧ EntInv r st) (loopMu r) (fun _ h => h.1)
     (fun _ _ _ h => ⟨⟨⟨h.1.ml, h.1.chg, h.1.ned, h.1.ran⟩, h.2⟩, rfl⟩)
     (fun st b _ h => ⟨sweepStep_ok c _ st b h.1, sweepStep_ent r _ st b h.2⟩)
     (fun st b hb h => sweepStep_mu r _ st b hb h.1 h.2)
