@@ -138,6 +138,68 @@ theorem softI_empty (g : Comp.Gen Map) : SoftI g (HoonMap.empty : Map SoftCall) 
   ⟨⟨fun k e he => by simp [HoonMap.get_empty] at he, fun k e _ _ he => by simp [HoonMap.get_empty] at he⟩,
    fun k e he => by simp [HoonMap.get_empty] at he⟩
 
+/-! ### Entry operations on the soft clause (track O16): `+soft-new`, `+soft-bond`, `+soft-ask` -/
+
+theorem pl_put {sm : Map SoftCall} {o : Nat} {e : SoftCall} {x : Nat} (hx : PL (HoonMap.put sm o e) x) :
+    PL sm x ∨ x = e.plain ∨ x = e.last := by
+  obtain ⟨k, e', he, hp⟩ := hx
+  rw [HoonMap.get_put] at he
+  split at he
+  · cases he; exact Or.inr hp
+  · exact Or.inl ⟨k, e', he, hp⟩
+
+theorem pl_del {sm : Map SoftCall} {o x : Nat} (hx : PL (HoonMap.del sm o) x) : PL sm x := by
+  obtain ⟨k, e', he, hp⟩ := hx
+  rw [HoonMap.get_del] at he
+  split at he
+  · cases he
+  · exact ⟨k, e', he, hp⟩
+
+/-- **Dropping an entry** keeps the soft clause. -/
+theorem SoftI.del {g : Comp.Gen Map} {sm : Map SoftCall} (H : SoftI g sm) (o : Nat) :
+    SoftI g (HoonMap.del sm o) :=
+  have hg : ∀ k e, HoonMap.get (HoonMap.del sm o) k = some e → HoonMap.get sm k = some e := fun k e he => by
+    rw [HoonMap.get_del] at he
+    split at he
+    · cases he
+    · exact he
+  ⟨⟨fun k e he => H.ok.1 k e (hg k e he), fun k e k' e' he he' => H.ok.2 k e k' e' (hg k e he) (hg k' e' he')⟩,
+   fun k e he => H.lab k e (hg k e he)⟩
+
+/-- **A new entry** `e` at `o` keeps the soft clause when it has its needs, its key and labels are
+below `bo`, and it is apart from every other entry both ways (S5). -/
+theorem SoftI.put {g : Comp.Gen Map} {sm : Map SoftCall} {o : Nat} {e : SoftCall} (H : SoftI g sm)
+    (E : SoftEnt g e) (hl : o < g.bo ∧ ∀ x, SoftLab e x → x < g.bo)
+    (ha : ∀ k e', HoonMap.get sm k = some e' → k ≠ o → SoftApart (o, e) (k, e') ∧ SoftApart (k, e') (o, e)) :
+    SoftI g (HoonMap.put sm o e) := by
+  refine ⟨⟨fun k e' he => ?_, fun k e1 k' e2 h1 h2 hne => ?_⟩, fun k e' he => ?_⟩
+  · rw [HoonMap.get_put] at he
+    split at he
+    · cases he; exact E
+    · exact H.ok.1 k e' he
+  · rw [HoonMap.get_put] at h1 h2
+    by_cases hk : k = o <;> by_cases hk' : k' = o
+    · exact absurd (hk.trans hk'.symm) hne
+    · rw [if_pos hk] at h1; rw [if_neg hk'] at h2
+      cases h1; subst hk; exact (ha k' e2 h2 hk').1
+    · rw [if_neg hk] at h1; rw [if_pos hk'] at h2
+      cases h2; subst hk'; exact (ha k e1 h1 hk).2
+    · rw [if_neg hk] at h1; rw [if_neg hk'] at h2
+      exact H.ok.2 k e1 k' e2 h1 h2 hne
+  · rw [HoonMap.get_put] at he
+    split at he
+    · cases he; subst ‹k = o›; exact hl
+    · exact H.lab k e' he
+
+/-- **A change of `req` only** (`+soft-ask`) keeps the soft clause and the labels `plain` / `last`. -/
+theorem SoftI.ask {g : Comp.Gen Map} {sm : Map SoftCall} {o : Nat} {c : SoftCall} (H : SoftI g sm)
+    (hc : HoonMap.get sm o = some c) (r : List (Nat × Need)) :
+    SoftI g (HoonMap.put sm o { c with req := r }) ∧
+      ∀ x, PL (HoonMap.put sm o { c with req := r }) x → PL sm x :=
+  ⟨H.put (have E := H.ok.1 o c hc; ⟨E.plain0, E.plain2, E.last, E.epil⟩) (H.lab o c hc)
+      (fun k e' he hk => ⟨H.ok.2 o c k e' hc he (Ne.symm hk), H.ok.2 k e' o c he hc hk⟩),
+   fun x hx => (pl_put hx).elim id fun h => ⟨o, c, hc, h⟩⟩
+
 /-- **The pre of a run** with the soft map `sm` (the soft clause, and no `plain` / `last` is an
 entry of the goal: track O16). -/
 structure RunPre (goal : CGoalL S) (g : Comp.Gen Map) (sm : Map SoftCall) : Prop where
@@ -621,6 +683,11 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
 #check @OSt.quiet
 #check @OPost.post
 #check @oGoal_self
+#check @pl_put
+#check @pl_del
+#check @SoftI.del
+#check @SoftI.put
+#check @SoftI.ask
 
 end Raw
 end SkaModel

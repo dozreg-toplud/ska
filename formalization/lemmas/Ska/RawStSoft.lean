@@ -77,6 +77,17 @@ theorem qs_softAsk (o src : Nat) (ned : Need) : QuietOn (fun s : GenSf Map => s.
     · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
       cases e; rfl
 
+/-- **`+soft-ask` keeps the soft clause** and adds no label `plain` / `last` (track O16): it changes
+`req` only. -/
+theorem softAsk_soft {o src : Nat} {ned : Need} {s s' : GenSf Map} (e : softAsk o src ned s = some ((), s'))
+    (H : SoftI s.g s.soft) : s'.g = s.g ∧ SoftI s'.g s'.soft ∧ ∀ x, PL s'.soft x → PL s.soft x := by
+  unfold softAsk at e
+  split at e
+  · cases e; exact ⟨rfl, H, fun _ hx => hx⟩
+  · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
+    cases e
+    exact ⟨rfl, (H.ask hc _).1, (H.ask hc _).2⟩
+
 theorem qs_softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
     (aux : Option (Nat × Noun)) :
     QuietOn (fun s : GenSf Map => s.g) (softNew o kin b rin ned sur pro out aux : CMS Map Unit) :=
@@ -262,6 +273,7 @@ theorem hr_collapseLazyAtomLS {T : Nat → Prop} (B : Nat) (nex : NextL S) :
 #check @hr_softBond
 #check @hr_medeLS
 #check @hr_collapseLazyAtomLS
+#check @softAsk_soft
 
 end Raw
 end SkaModel
