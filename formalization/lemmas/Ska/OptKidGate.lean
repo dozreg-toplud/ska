@@ -141,7 +141,9 @@ loop needs (`checks/Ska/KidLoopWitness.lean`): `+remove-useless-branching` turns
 predecessor with equal blobs on both sides into a hop (`witRub`, `witGuard`: the kid that survives
 dominates the bad block), `+remove-hops` makes a join parameter a `%mov` (`witHop`: `Src.mov`), and
 `+remove-empty-middle` then gives the kid's test a join of the guard's edges and of dead ones
-(`witOpen`: `Src.meet`). -/
+(`witOpen`: `Src.meet`).  It is a fact of the loop's OUTPUT, not one each pass keeps:
+`+remove-empty-middle` can skip the empty sides that a meet stands on, and `+alias` then keeps the bad
+block (`witMid`, `checks/Ska/KidSrcCheck.lean`), so a raw hypothesis needs X17's form. -/
 def KidGate (n : Nat) (bl : Map Blob) : Prop :=
   ∀ B, Reach bl B → BadAt n bl B → ∃ k, DeadN bl k B
 
