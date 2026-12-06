@@ -1,0 +1,444 @@
+softhead.py, track X16, 2026-12-06 (worktree at a9774bb3).  Every run: heavy.sh 4G env RUNHOON_LIB=OUT/lib-{diag,raw}.hoon runhoonreg.sh OUT/ck2.hoon SECS
+
+== THE SCAN (softhead.py --cases scan.txt %soft,%live,%flag,%hint,@soft,@mean,@order,@call,@zero,@finish,@mutsoft,@sweep,@never,@var,@var2,@var3;
+   softrun.py OUT --cases scan.txt --pre BOOT; softhead.py --patch OUT --tot 0; lib-diag, 41 s; softhead.py --sum)
+   E entries with a requirement (one per +soft-emit run), by mode; B entries whose head reads a register the bond defines; R entries with an op whose result the bond reads
+s-swap     E   2  %none:2                                  B 0  R 0
+s-fld      E   3  %none:3                                  B 0  R 1
+s-rot3     E   1  %none:1                                  B 0  R 0
+s-w14      E   3  %last:1 %none:2                          B 0  R 0
+s-w17      E   2  %last:1 %none:1                          B 0  R 0
+s-w18      E   2  %last:1 %none:1                          B 0  R 0
+s-w19      E   3  %last:1 %none:2                          B 0  R 0
+s-w20      E   3  %last:1 %none:2                          B 0  R 0
+s-w21      E   3  %last:1 %none:2                          B 0  R 0
+s-w22      E   3  %last:1 %none:2                          B 0  R 0
+s-x1       E   3  %none:3                                  B 0  R 0
+s-x2       E   3  %none:3                                  B 0  R 0
+s-x3       E   4  %last:1 %none:3                          B 0  R 0
+s-x4       E   3  %last:1 %none:2                          B 0  R 0
+s-y2       E   2  %none:2                                  B 0  R 0
+s-y4       E   3  %last:1 %none:2                          B 0  R 1
+s-y5       E   2  %none:2                                  B 0  R 0
+s-f6       E   3  %last:1 %none:2                          B 0  R 0
+s-f8       E   3  %last:1 %none:2                          B 0  R 0
+s-f19      E   3  %last:1 %none:2                          B 0  R 0
+s-h1       E   3  %last:1 %none:2                          B 0  R 0
+s-h2       E   3  %last:1 %none:2                          B 0  R 0
+s-h3       E   3  %last:1 %none:2                          B 0  R 0
+s-h4       E   3  %last:1 %none:2                          B 0  R 0
+s-h6       E   3  %last:1 %none:2                          B 0  R 0
+s-h7       E   3  %last:1 %none:2                          B 0  R 0
+s-p1       E   3  %last:1 %none:2                          B 0  R 1
+s-p3       E   3  %last:1 %none:2                          B 0  R 1
+s-p5       E   3  %last:1 %none:2                          B 0  R 1
+s-p6       E   3  %last:1 %none:2                          B 0  R 1
+s-q1       E   3  %last:1 %none:2                          B 0  R 1
+s-q3       E   3  %last:1 %none:2                          B 0  R 1
+s-q6       E   3  %last:1 %none:2                          B 0  R 0
+s-g1       E   2  %last:1 %none:1                          B 0  R 1
+s-g2       E   2  %last:1 %none:1                          B 0  R 1
+s-g3       E   2  %last:1 %none:1                          B 0  R 0
+s-g5       E   2  %last:1 %none:1                          B 0  R 0
+s-p2       E   3  %last:1 %none:2                          B 0  R 1
+s-p7       E   3  %last:1 %none:2                          B 0  R 1
+s-p8       E   3  %last:1 %none:2                          B 0  R 1
+s-q5       E   3  %flag:1 %none:2                          B 0  R 0
+s-q7       E   1  %last:1                                  B 0  R 0
+s-q8       E   3  %flag:1 %none:2                          B 0  R 0
+s-q9       E   3  %flag:1 %none:2                          B 0  R 0
+s-q10      E   3  %flag:1 %none:2                          B 0  R 0
+s-q11      E   3  %flag:1 %none:2                          B 0  R 0
+s-hs1      E   3  %last:1 %none:2                          B 0  R 0
+s-hs2      E   2  %last:1 %none:1                          B 0  R 0
+s-hm1      E   3  %last:1 %none:2                          B 0  R 0
+s-hm2      E   3  %last:1 %none:2                          B 0  R 0
+s-hm3      E   4  %last:1 %none:3                          B 0  R 0
+s-ho1      E   1  %none:1                                  B 0  R 0
+s-hm4      E   4  %last:1 %none:3                          B 0  R 0
+s-hm5      E   4  %none:4                                  B 0  R 0
+s-hm6      E   4  %last:1 %none:3                          B 0  R 1
+s-hm7      E   4  %mean:1 %none:3                          B 0  R 0
+s-hm8      E   4  %mean:1 %none:3                          B 0  R 0
+v1         E   3  %last:1 %none:2                          B 0  R 0
+v3         E   3  %last:1 %none:2                          B 0  R 0
+v4         E   2  %none:2                                  B 0  R 0
+v5         E   2  %none:2                                  B 0  R 0
+v6         E   2  %none:2                                  B 0  R 0
+w1         E   3  %last:1 %none:2                          B 0  R 0
+w2         E   3  %last:1 %none:2                          B 1  R 0
+    BAD 0x3518.1deb %tail %last ops=[i=[%mov s=0v3 d=0v1] t=~] tries=[i=[q=26 r=0v3 ned=[p=[%this r=0v2] q=[%none ~]]] t=~]
+w3         E   3  %last:1 %none:2                          B 1  R 0
+    BAD 0x7f0b.d366 %call %last ops=[i=[%mov s=0va d=0v6] t=~] tries=[i=[q=26 r=0va ned=[p=[%this r=0v7] q=[%none ~]]] t=~]
+w4         E   3  %last:1 %none:2                          B 0  R 0
+w5         E   3  %last:1 %none:2                          B 0  R 0
+x1         E   3  %last:1 %none:2                          B 0  R 0
+x2         E   3  %last:1 %none:2                          B 0  R 0
+x3         E   3  %last:1 %none:2                          B 0  R 0
+y1         E   3  %last:1 %none:2                          B 0  R 0
+y2         E   3  %last:1 %none:2                          B 0  R 0
+y3         E   3  %last:1 %none:2                          B 0  R 0
+y5         E   3  %last:1 %none:2                          B 0  R 0
+m1         E   3  %last:1 %none:2                          B 0  R 0
+m2         E   4  %last:1 %none:3                          B 0  R 0
+m3         E   3  %last:1 %none:2                          B 0  R 0
+m4         E   4  %last:1 %none:3                          B 0  R 0
+m5         E   4  %last:1 %none:3                          B 0  R 0
+m6         E  25  %last:1 %none:24                         B 1  R 2
+    BAD 0x744.f263 %call %last ops=[i=[%mov s=0vb d=0v9] t=~] tries=[i=[q=26 r=0vb ned=[p=[%this r=0v6] q=[%none ~]]] t=~]
+y4         E   4  %last:2 %none:2                          B 1  R 0
+    BAD 0x6ffa.1e4d %call %last ops=[i=[%mov s=0vk d=0vg] t=~] tries=[i=[q=26 r=0vk ned=[p=[%this r=0vh] q=[%none ~]]] t=~]
+z3         E   4  %last:2 %none:2                          B 1  R 0
+    BAD 0x6ffa.1e4d %call %last ops=[i=[%mov s=0vk d=0vg] t=~] tries=[i=[q=26 r=0vk ned=[p=[%this r=0vh] q=[%none ~]]] t=~]
+p1         E   3  %last:1 %none:2                          B 0  R 0
+p2         E   3  %last:1 %none:2                          B 0  R 0
+p3         E   3  %last:1 %none:2                          B 0  R 0
+p4         E   3  %last:1 %none:2                          B 0  R 0
+p5         E   4  %last:1 %none:3                          B 0  R 0
+p8         E   1  %none:1                                  B 0  R 0
+p9         E   5  %last:2 %none:3                          B 0  R 0
+q1         E   3  %last:1 %none:2                          B 0  R 0
+q2         E   4  %last:2 %none:2                          B 0  R 0
+q6         E   3  %last:1 %none:2                          B 0  R 0
+q4b        E   3  %last:1 %none:2                          B 0  R 0
+q5b        E   3  %last:1 %none:2                          B 0  R 0
+q3         E   1  %none:1                                  B 0  R 0
+q3b        E   1  %none:1                                  B 0  R 0
+q3c        E   1  %none:1                                  B 0  R 0
+q10        E   4  %last:1 %none:3                          B 0  R 0
+q11        E   4  %last:1 %none:3                          B 0  R 0
+t1         E   4  %last:3 %none:1                          B 0  R 0
+t3         E   4  %last:3 %none:1                          B 0  R 0
+s1         E   1  %none:1                                  B 0  R 0
+s2         E   3  %last:1 %none:2                          B 0  R 0
+s3         E   3  %last:1 %none:2                          B 0  R 0
+s4         E   3  %last:1 %none:2                          B 0  R 1
+h1         E   3  %last:1 %none:2                          B 0  R 0
+h2         E   3  %last:1 %none:2                          B 0  R 0
+h3         E   3  %last:1 %none:2                          B 0  R 0
+e1         E   1  %none:1                                  B 0  R 0
+d1         E   3  %last:1 %none:2                          B 0  R 0
+dr5        E   1  %none:1                                  B 0  R 0
+dr6        E   4  %last:3 %none:1                          B 0  R 0
+sc1        E   3  %last:1 %none:2                          B 0  R 0
+sc2        E   3  %last:1 %none:2                          B 0  R 0
+sc3        E   4  %last:3 %none:1                          B 0  R 0
+sc4        E   4  %last:3 %none:1                          B 0  R 0
+f1         E   3  %last:1 %none:2                          B 0  R 0
+f2         E   3  %last:1 %none:2                          B 0  R 0
+a10        E   4  %last:2 %none:2                          B 0  R 0
+a11        E   6  %last:5 %none:1                          B 0  R 0
+a12        E   3  %last:2 %none:1                          B 0  R 0
+a13        E   3  %last:1 %none:2                          B 0  R 0
+a14        E   3  %last:1 %none:2                          B 0  R 0
+a15        E   3  %last:1 %none:2                          B 0  R 0
+a16        E   3  %last:1 %none:2                          B 0  R 0
+b1         E   3  %last:1 %none:2                          B 0  R 0
+b2         E   3  %last:1 %none:2                          B 0  R 0
+b3         E   3  %last:1 %none:2                          B 0  R 0
+b4         E   3  %last:1 %none:2                          B 0  R 0
+b5         E   3  %last:1 %none:2                          B 0  R 0
+b6         E   3  %last:1 %none:2                          B 0  R 0
+b7         E   4  %last:1 %none:3                          B 0  R 0
+b9         E   3  %last:1 %none:2                          B 0  R 0
+b12        E   4  %last:3 %none:1                          B 0  R 0
+b17b       E   3  %last:1 %none:2                          B 0  R 0
+b18        E   4  %last:2 %none:2                          B 0  R 0
+g1         E   5  %last:3 %none:2                          B 0  R 0
+g2         E   5  %last:3 %none:2                          B 1  R 0
+    BAD 0x9cd.958c %call %last ops=[i=[%mov s=0v13 d=0vv] t=~] tries=[i=[q=26 r=0v13 ned=[p=[%this r=0v10] q=[%none ~]]] t=~]
+g5         E   4  %last:1 %mean:1 %none:2                  B 0  R 0
+g6         E   4  %last:1 %mean:1 %none:2                  B 0  R 0
+mx1        E   3  %last:1 %none:2                          B 0  R 0
+mx2        E   1  %last:1                                  B 0  R 0
+mx3        E   3  %last:1 %none:2                          B 0  R 0
+mx4        E   3  %last:1 %none:2                          B 0  R 0
+mx5        E   3  %none:3                                  B 0  R 0
+mx6        E   3  %none:3                                  B 0  R 0
+sw1        E   3  %last:1 %none:2                          B 0  R 0
+sw2        E   3  %last:1 %none:2                          B 0  R 0
+sw3        E   3  %last:1 %none:2                          B 0  R 0
+sw4        E   4  %last:2 %none:2                          B 0  R 0
+sw5        E   3  %last:1 %none:2                          B 0  R 1
+sw6        E   3  %last:1 %none:2                          B 0  R 0
+sw7        E   3  %last:1 %none:2                          B 0  R 0
+sw8        E   3  %last:1 %none:2                          B 0  R 0
+sw9        E   3  %last:1 %none:2                          B 0  R 0
+sw10       E   3  %last:1 %none:2                          B 0  R 0
+ha1        E   3  %last:1 %none:2                          B 0  R 0
+ha2        E   3  %last:1 %none:2                          B 0  R 0
+mt1        E   3  %last:1 %none:2                          B 1  R 2
+    BAD 0xd7b.40fb %tail %last ops=[i=[%mov s=0va d=0v8] t=~] tries=[i=[q=26 r=0va ned=[p=[%this r=0v2] q=[%none ~]]] t=~]
+mt2        E   3  %last:1 %none:2                          B 0  R 0
+kb3        E   3  %last:1 %none:2                          B 1  R 0
+    BAD 0x65b9.b4a6 %tail %last ops=[i=[%mov s=0v4 d=0v1] t=~] tries=[i=[q=26 r=0v4 ned=[p=[%this r=0v2] q=[%none ~]]] t=~]
+kb4        E   3  %last:1 %none:2                          B 1  R 0
+    BAD 0x7bf8.152c %tail %last ops=[i=[%mov s=0v4 d=0v1] t=~] tries=[i=[q=26 r=0v4 ned=[p=[%this r=0v2] q=[%none ~]]] t=~]
+w2c        E   2  %none:2                                  B 0  R 0
+w3c        E   3  %none:3                                  B 0  R 0
+m6c        E  22  %none:22                                 B 0  R 2
+u7c        E   2  %none:2                                  B 0  R 0
+w2k        E   2  %none:2                                  B 0  R 0
+wt1        E   2  %none:2                                  B 0  R 0
+wt2        E   3  %none:3                                  B 0  R 0
+wt3        E   3  %none:3                                  B 0  R 0
+wt4        E   1  %none:1                                  B 0  R 0
+wt5        E   1  %none:1                                  B 0  R 0
+f1         E   3  %last:1 %none:2                          B 0  R 0
+f2         E   3  %last:1 %none:2                          B 0  R 0
+f3         E   3  %last:1 %none:2                          B 0  R 0
+f4         E   3  %last:1 %none:2                          B 0  R 0
+f6         E   3  %last:1 %none:2                          B 0  R 0
+f7         E   3  %last:1 %none:2                          B 0  R 0
+f9         E   1  %none:1                                  B 0  R 0
+n1         E   3  %last:1 %none:2                          B 0  R 0
+n3         E   3  %last:1 %none:2                          B 0  R 0
+n4         E   3  %last:1 %none:2                          B 0  R 0
+c1         E   3  %last:1 %none:2                          B 0  R 0
+c2         E   4  %last:1 %none:3                          B 1  R 0
+    BAD 0x2d0d.cff8 %call %last ops=[i=[%mov s=0v8 d=0v5] t=~] tries=[i=[q=26 r=0v8 ned=[p=[%this r=0v6] q=[%none ~]]] t=~]
+c3         E   4  %last:1 %none:3                          B 1  R 0
+    BAD 0x360b.179c %call %last ops=[i=[%mov s=0v8 d=0v5] t=~] tries=[i=[q=26 r=0v8 ned=[p=[%this r=0v6] q=[%none ~]]] t=~]
+cases 193 (with an entry 185): entries 590 {'%none': 407, '%last': 174, '%flag': 5, '%mean': 4}, bad 11, def-read 22
+
+== pess, pess0 (softrun.py OUT --set pess,pess0; --patch --tot 0; 26 s)
+cases 22 (with an entry 21): entries 68 {'%last': 23, '%none': 45}, bad 0, def-read 22
+
+== RUNS against +mink (softrun.py --sum -v; lib-diag runs the optimized code as +poke %dire does, lib-raw the raw straight)
+-- a1 diag (exit 124)
+%w2 0x3518.1deb soft-try holes 2 nargs 3 runs 359 skip 1 nosplit 293 | nary 66 pess-path 35 differ 0 | mono 359 pess-path 35 differ 0 | products 10 
+%w3 0x7f0b.d366 soft-try holes 2 nargs 4 runs 360 skip 0 nosplit 294 | nary 66 pess-path 51 differ 0 | mono 360 pess-path 51 differ 0 | products 10 
+%m6 0x744.f263 soft-try holes 2 nargs 3 runs -1 skip -1 nosplit -1 | nary 0 pess-path 0 differ -1 | mono 24 pess-path 1 differ -1 | products -1 UNFINISHED
+soft-try      3   719       1     587 |        132                86       0 |       743                87       0 | not counted
+differences: 0
+undefined reads executed: 0
+-- a1 raw (exit 124)
+%w2 0x3518.1deb soft-try holes 2 nargs 3 runs 359 skip 1 nosplit 293 | nary 66 pess-path 35 differ 0 | mono 359 pess-path 35 differ 0 | products 10 
+%w3 0x7f0b.d366 soft-try holes 2 nargs 4 runs 360 skip 0 nosplit 294 | nary 66 pess-path 51 differ 0 | mono 360 pess-path 51 differ 0 | products 10 
+%m6 0x744.f263 soft-try holes 2 nargs 3 runs -1 skip -1 nosplit -1 | nary 0 pess-path 0 differ -1 | mono 24 pess-path 1 differ -1 | products -1 UNFINISHED
+soft-try      3   719       1     587 |        132                86       0 |       743                87       0 | not counted
+differences: 0
+m6           1  [%xum 0ve 0vc]
+m6           1  [%xun 0vc]
+w2          35  [%xum 0v6 0v4]
+w3          51  [%xum 0ve 0va]
+undefined reads executed: 88
+-- a4 diag (exit 0)
+%c1 0x67f9.02c2 soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%c1 0x50bc.f757 soft-try holes 2 nargs 2 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%c1 0xfac.2e74 soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%c2 0x73b4.c23d soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%c2 0x2d0d.cff8 soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%c2 0xfeb.2bc5 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%c3 0x74c5.a153 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%c3 0x360b.179c soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%c3 0x1436.4dc6 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%w2c 0x6a63.1be9 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%w2c 0x5abe.dbb8 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w3c 0x7397.a942 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w3c 0x65ad.0edb soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%w3c 0x30d4.a934 soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 0 differ 0 | mono 40 pess-path 0 differ 0 | products 1 
+%u7c 0x7dbb.7f56 soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%u7c 0x4088.c4ac soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w2k 0x6585.752a soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w2k 0x405c.294f soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 2 
+%wt1 0x7b1d.3b7e soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%wt1 0x40ac.2bd8 soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%wt2 0x7005.20f1 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%wt2 0x6c16.2e5a soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%wt2 0x49f2.5e55 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 0 differ 0 | mono 39 pess-path 0 differ 0 | products 2 
+%wt4 0x6d4e.78cc soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 28 | nary 4 pess-path 0 differ 0 | mono 32 pess-path 24 differ 0 | products 0 
+%f1 0x3420.990c soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f1 0x1d14.2406 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%f1 0x15e8.2207 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 3 differ 0 | mono 38 pess-path 10 differ 0 | products 0 
+%f2 0x3470.e36c soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f2 0x267c.9ac9 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%f2 0x1d4a.73b1 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 3 differ 0 | mono 38 pess-path 10 differ 0 | products 0 
+%f4 0x4f81.bd38 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 3 differ 0 | mono 38 pess-path 10 differ 0 | products 0 
+%f4 0x468b.9426 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f4 0xb74.dd0f soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 1 differ 0 | mono 40 pess-path 1 differ 0 | products 0 
+%f6 0x7648.5753 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%f6 0x5790.b791 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f6 0x3e3e.1ef0 soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%f7 0x51af.e15e soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 0 differ 0 | mono 39 pess-path 0 differ 0 | products 1 
+%f7 0x4583.5952 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%f7 0xb0b.f16e soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%n1 0x6717.0532 soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%n1 0x2539.cb31 soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 2 differ 0 | mono 39 pess-path 2 differ 0 | products 0 
+%n1 0x1de2.eae3 soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%n3 0x6466.7011 soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 2 differ 0 | mono 40 pess-path 2 differ 0 | products 0 
+%n3 0x318c.093e soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%n3 0x1a4a.2ccc soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%n4 0x633b.3273 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 2 differ 0 | mono 39 pess-path 2 differ 0 | products 0 
+%n4 0x55eb.bd92 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%n4 0x9c2.f75b soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+soft          2    79       1      75 |          4                 0       0 |        79                 0       0 | 2
+soft-try     48  1732     188    1566 |        166                64       0 |      1732               683       0 | 42
+differences: 0
+undefined reads executed: 0
+-- a4 raw (exit 0)
+%c1 0x67f9.02c2 soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%c1 0x50bc.f757 soft-try holes 2 nargs 2 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%c1 0xfac.2e74 soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%c2 0x73b4.c23d soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%c2 0x2d0d.cff8 soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%c2 0xfeb.2bc5 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%c3 0x74c5.a153 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%c3 0x360b.179c soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%c3 0x1436.4dc6 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%w2c 0x6a63.1be9 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%w2c 0x5abe.dbb8 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w3c 0x7397.a942 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w3c 0x65ad.0edb soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%w3c 0x30d4.a934 soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 0 differ 0 | mono 40 pess-path 0 differ 0 | products 1 
+%u7c 0x7dbb.7f56 soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%u7c 0x4088.c4ac soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w2k 0x6585.752a soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%w2k 0x405c.294f soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 2 
+%wt1 0x7b1d.3b7e soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%wt1 0x40ac.2bd8 soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%wt2 0x7005.20f1 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%wt2 0x6c16.2e5a soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%wt2 0x49f2.5e55 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 0 differ 0 | mono 39 pess-path 0 differ 0 | products 2 
+%wt4 0x6d4e.78cc soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 28 | nary 4 pess-path 0 differ 0 | mono 32 pess-path 24 differ 0 | products 0 
+%f1 0x3420.990c soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f1 0x1d14.2406 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%f1 0x15e8.2207 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 3 differ 0 | mono 38 pess-path 10 differ 0 | products 0 
+%f2 0x3470.e36c soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f2 0x267c.9ac9 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%f2 0x1d4a.73b1 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 3 differ 0 | mono 38 pess-path 10 differ 0 | products 0 
+%f4 0x4f81.bd38 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 3 differ 0 | mono 38 pess-path 10 differ 0 | products 0 
+%f4 0x468b.9426 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f4 0xb74.dd0f soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 1 differ 0 | mono 40 pess-path 1 differ 0 | products 0 
+%f6 0x7648.5753 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%f6 0x5790.b791 soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%f6 0x3e3e.1ef0 soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%f7 0x51af.e15e soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 0 differ 0 | mono 39 pess-path 0 differ 0 | products 1 
+%f7 0x4583.5952 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 0 differ 0 | mono 38 pess-path 7 differ 0 | products 6 
+%f7 0xb0b.f16e soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%n1 0x6717.0532 soft-try holes 1 nargs 3 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%n1 0x2539.cb31 soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 2 differ 0 | mono 39 pess-path 2 differ 0 | products 0 
+%n1 0x1de2.eae3 soft-try holes 1 nargs 3 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%n3 0x6466.7011 soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 2 differ 0 | mono 40 pess-path 2 differ 0 | products 0 
+%n3 0x318c.093e soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+%n3 0x1a4a.2ccc soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%n4 0x633b.3273 soft-try holes 2 nargs 4 runs 39 skip 1 nosplit 37 | nary 2 pess-path 2 differ 0 | mono 39 pess-path 2 differ 0 | products 0 
+%n4 0x55eb.bd92 soft-try holes 1 nargs 4 runs 38 skip 2 nosplit 30 | nary 8 pess-path 6 differ 0 | mono 38 pess-path 13 differ 0 | products 0 
+%n4 0x9c2.f75b soft-try holes 1 nargs 4 runs 32 skip 8 nosplit 32 | nary 0 pess-path 0 differ 0 | mono 32 pess-path 28 differ 0 | products 0 
+soft          2    79       1      75 |          4                 0       0 |        79                 0       0 | 2
+soft-try     48  1732     188    1566 |        166                64       0 |      1732               683       0 | 42
+differences: 0
+c2          13  [%xum 0vb 0v8]
+c3          13  [%xum 0vb 0v8]
+undefined reads executed: 26
+-- a5 diag (exit 0)
+%mt1 0x6dd3.ecb1 soft-try holes 1 nargs 5 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%mt1 0x5fee.6afc soft-try holes 1 nargs 5 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%mt1 0xd7b.40fb soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x65b9.b4a6 soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x42aa.ad67 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%kb3 0x263f.70fd soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%y4 0x7f2b.6b9a soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%y4 0x6ffa.1e4d soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%y4 0x4c3.841b soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x21a1.3878 soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x1fd7.6be4 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%g2 0x9cd.958c soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+soft-try     12   680      40     624 |         56                36       0 |       680               240       0 | 0
+differences: 0
+undefined reads executed: 0
+-- a5 raw (exit 0)
+%mt1 0x6dd3.ecb1 soft-try holes 1 nargs 5 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%mt1 0x5fee.6afc soft-try holes 1 nargs 5 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%mt1 0xd7b.40fb soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x65b9.b4a6 soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x42aa.ad67 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%kb3 0x263f.70fd soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%y4 0x7f2b.6b9a soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%y4 0x6ffa.1e4d soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%y4 0x4c3.841b soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x21a1.3878 soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x1fd7.6be4 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%g2 0x9cd.958c soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+soft-try     12   680      40     624 |         56                36       0 |       680               240       0 | 0
+differences: 0
+g2          17  [%xum 0v17 0v13]
+kb3         17  [%xum 0v8 0v5]
+mt1         17  [%xum 0vb 0vl]
+mt1         17  [%xun 0vl]
+y4          17  [%xum 0vo 0vk]
+undefined reads executed: 85
+
+== a6: m6 alone, raw, 40 subjects (1,500 s limit)
+%m6 0x744.f263 soft-try holes 2 nargs 3 runs -1 skip -1 nosplit -1 | nary 0 pess-path 0 differ -1 | mono 24 pess-path 1 differ -1 | products -1 UNFINISHED
+soft-try      1     0       0       0 |          0                 0       0 |        24                 1       0 | not counted
+differences: 0
+m6           1  [%xum 0ve 0vc]
+m6           1  [%xun 0vc]
+undefined reads executed: 2
+
+== THE COORDINATOR'S CANDIDATE PATCH soft-head-imm.diff (+crash-need's soft %& branch puts [%imm n r] into the soft call's HEAD; +soft-emit welds the head's body before ops),
+   applied to softrun's library copy, then softhead.py --patch as above
+-- scan (193 cases, 46 s)
+cases 193 (with an entry 185): entries 590 {'%none': 407, '%last': 174, '%flag': 5, '%mean': 4}, bad 0, def-read 22
+-- pess, pess0 (25 s)
+cases 22 (with an entry 21): entries 68 {'%last': 23, '%none': 45}, bad 0, def-read 22
+-- pa45 diag (exit 0)
+%c2 0x73b4.c23d soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%c2 0x2d0d.cff8 soft-try holes 2 nargs 3 runs 59 skip 1 nosplit 57 | nary 2 pess-path 1 differ 0 | mono 59 pess-path 1 differ 0 | products 0 
+%c2 0x11a4.1ffc soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%c3 0x63ba.b54c soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%c3 0x360b.179c soft-try holes 2 nargs 3 runs 59 skip 1 nosplit 57 | nary 2 pess-path 1 differ 0 | mono 59 pess-path 1 differ 0 | products 0 
+%c3 0x1436.4dc6 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%mt1 0x6dd3.ecb1 soft-try holes 1 nargs 5 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%mt1 0x5fee.6afc soft-try holes 1 nargs 5 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%mt1 0xd7b.40fb soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x65b9.b4a6 soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x42aa.ad67 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%kb3 0x263f.70fd soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%y4 0x7f2b.6b9a soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%y4 0x6ffa.1e4d soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%y4 0x4c3.841b soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x21a1.3878 soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x1fd7.6be4 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%g2 0x9cd.958c soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+soft-try     18  1018      62     934 |         84                54       0 |      1018               360       0 | 0
+differences: 0
+undefined reads executed: 0
+-- pa45 raw (exit 0)
+%c2 0x73b4.c23d soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%c2 0x2d0d.cff8 soft-try holes 2 nargs 3 runs 59 skip 1 nosplit 57 | nary 2 pess-path 1 differ 0 | mono 59 pess-path 1 differ 0 | products 0 
+%c2 0x11a4.1ffc soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%c3 0x63ba.b54c soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%c3 0x360b.179c soft-try holes 2 nargs 3 runs 59 skip 1 nosplit 57 | nary 2 pess-path 1 differ 0 | mono 59 pess-path 1 differ 0 | products 0 
+%c3 0x1436.4dc6 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%mt1 0x6dd3.ecb1 soft-try holes 1 nargs 5 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%mt1 0x5fee.6afc soft-try holes 1 nargs 5 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%mt1 0xd7b.40fb soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x65b9.b4a6 soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%kb3 0x42aa.ad67 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%kb3 0x263f.70fd soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%y4 0x7f2b.6b9a soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%y4 0x6ffa.1e4d soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+%y4 0x4c3.841b soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x21a1.3878 soft-try holes 1 nargs 4 runs 52 skip 8 nosplit 48 | nary 4 pess-path 2 differ 0 | mono 52 pess-path 46 differ 0 | products 0 
+%g2 0x1fd7.6be4 soft-try holes 1 nargs 4 runs 58 skip 2 nosplit 50 | nary 8 pess-path 6 differ 0 | mono 58 pess-path 13 differ 0 | products 0 
+%g2 0x9cd.958c soft-try holes 2 nargs 4 runs 60 skip 0 nosplit 58 | nary 2 pess-path 1 differ 0 | mono 60 pess-path 1 differ 0 | products 0 
+soft-try     18  1018      62     934 |         84                54       0 |      1018               360       0 | 0
+differences: 0
+undefined reads executed: 0
+-- pa1 diag (40 subjects; stopped by hand at the hang of m6's first n-ary run, as in a1 and a6)
+%w2 0x3518.1deb soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%w3 0x7f0b.d366 soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 1 differ 0 | mono 40 pess-path 1 differ 0 | products 0 
+%m6 0x744.f263 soft-try holes 2 nargs 3 runs -1 skip -1 nosplit -1 | nary 0 pess-path 0 differ -1 | mono 24 pess-path 1 differ -1 | products -1 UNFINISHED
+soft-try      3    79       1      75 |          4                 2       0 |       103                 3       0 | not counted
+differences: 0
+undefined reads executed: 0
+-- pa1 raw (40 subjects; stopped by hand at the hang of m6's first n-ary run, as in a1 and a6)
+%w2 0x3518.1deb soft-try holes 2 nargs 3 runs 39 skip 1 nosplit 37 | nary 2 pess-path 1 differ 0 | mono 39 pess-path 1 differ 0 | products 0 
+%w3 0x7f0b.d366 soft-try holes 2 nargs 4 runs 40 skip 0 nosplit 38 | nary 2 pess-path 1 differ 0 | mono 40 pess-path 1 differ 0 | products 0 
+%m6 0x744.f263 soft-try holes 2 nargs 3 runs -1 skip -1 nosplit -1 | nary 0 pess-path 0 differ -1 | mono 24 pess-path 1 differ -1 | products -1 UNFINISHED
+soft-try      3    79       1      75 |          4                 2       0 |       103                 3       0 | not counted
+differences: 0
+undefined reads executed: 0
+-- optimized straights of w2, w3, m6 (n-ary and mono), unpatched a1 against patched pa1: literally identical (cmpblk.py)
