@@ -58,14 +58,14 @@ theorem kus_forkNeedGo : ∀ (ned : Need),
     rcases x with ⟨t0, t1⟩
     exact ku_pure fun y => by simp only [flattenNeed, List.count_append, List.count_cons]; omega
 
-/-- **`+fork-sure`** (the field `forkSure` of `KUStepsS`). -/
+/-- **`+fork-sure`**: both halves from fresh registers (the field `forkSure` of `KUStepsS` is it
+from the sure need's registers). -/
 theorem kus_forkSure (sur : Sure S) (o o0 o1 : Nat) :
-    KUC (Map := Map) (flattenNeed sur.ned) (forkSure sur o o0 o1)
+    KUC (Map := Map) [] (forkSure sur o o0 o1)
       (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) := by
   unfold forkSure forkNeed
   refine ku_bind (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
-    (ku_bind (ku_mono (kus_forkNeedGo sur.ned) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _))
-    fun x => ?_) fun x => ?_
+    (ku_bind (kus_forkNeedGo sur.ned) fun x => ?_) fun x => ?_
   · rcases x with ⟨n0, n1⟩
     refine ku_bind (ku_ofRB (rb_emit _) _) fun barg => ku_bind (ku_ofRB (rb_emir _ _) _) fun _ =>
       ku_bind (ku_ofRB (rb_emir _ _) _) fun _ => ku_pure (ro := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
@@ -208,6 +208,279 @@ theorem pastFork_count_ll (cod : Bell → Option Bool) (laz l : Lazy S) (nom : N
       · exact hl.2 e he
       · exact hl.2 (e.1, l) h2
 
+/-! ## `+fork` -/
+
+theorem oo_spec {g g' : Comp.Gen Map} {a : Nat} (e : (oo : CM Map Nat) g = some (a, g')) :
+    a = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re := by
+  cases e; exact ⟨rfl, rfl, rfl⟩
+
+theorem rb_copyTag (frm : Nat) (tos : List Nat) : RB (Map := Map) (copyTag frm tos) := fun g x g' e => by
+  unfold copyTag at e
+  split at e
+  · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+  · obtain ⟨r, -, e⟩ := Option.map_eq_some_iff.mp e
+    cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+
+theorem rb_insertHop (a o1 o2 : Nat) : RB (Map := Map) (insertHop a o1 o2) := fun g x g' e => by
+  unfold insertHop at e
+  split at e
+  · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+  · obtain ⟨b, -, e⟩ := Option.bind_eq_some_iff.mp e
+    split at e
+    · split at e
+      · cases e
+      · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+    · cases e
+
+/-- At one node: bonds at distinct labels, forks at distinct `yes` labels. -/
+def NCn (l : Lazy S) : Prop := (l.bond.map (·.1)).Nodup ∧ (l.fork.map (·.1.1)).Nodup
+
+/-- Entries whose nodes have `NCn` and whose labels lie in `[lo, hi)`. -/
+def FE (lo hi : Nat) (L : List (Nat × Lazy S)) : Prop := ∀ e ∈ L, NCn e.2 ∧ lo ≤ e.1 ∧ e.1 < hi
+
+theorem FE.mono {lo hi lo' hi' : Nat} {L : List (Nat × Lazy S)} (h : FE lo hi L) (hl : lo' ≤ lo) (hh : hi ≤ hi') :
+    FE lo' hi' L := fun e he => by
+  obtain ⟨a, b, c⟩ := h e he; exact ⟨a, by omega, by omega⟩
+
+theorem fork_yes_mem : ∀ {f : List (ForkE S)} {fe : ForkE S}, fe ∈ f → fe.1 ∈ forkEntries f
+  | [], _, h => absurd h List.not_mem_nil
+  | ((oy, y), (on, n)) :: rest, fe, h => by
+    simp only [forkEntries, List.cons_append, List.mem_cons, List.mem_append]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inr (fork_yes_mem h))
+
+theorem ll_of_FE {l : Lazy S} {lo : Nat} {g : Comp.Gen Map} (hn : NCn l) (hf : FE lo g.bo (entries l)) : LL l g :=
+  ⟨fun e he => by
+    rcases List.mem_cons.mp he with rfl | he
+    · exact hn
+    · exact (hf e he).1, fun e he => (hf e he).2.2⟩
+
+section fork
+variable (rc : Nat)
+
+set_option maxRecDepth 4096 in
+mutual
+/-- **The loop of `+fork`**: every register of both halves is fresh, every label of their trees is
+new, each node keeps distinct labels. -/
+theorem fk_loop : ∀ (l : Lazy S) (o o0 o1 b : Nat) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S), b ≤ g.bo →
+    (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some (x, g') →
+    g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ (∀ y, (sarR x.1 ++ sarR x.2).count y ≤ fr g.re g'.re y) ∧
+    NCn x.1 ∧ NCn x.2 ∧ FE b g'.bo (entries x.1) ∧ FE b g'.bo (entries x.2)
+  | mk sur fk bd, o, o0, o1, b, g, g', x, hb, e => by
+    rw [forkLoop] at e
+    obtain ⟨⟨s0, s1⟩, g1, e1, e⟩ := bind_some e
+    obtain ⟨l1, k1, c1⟩ := kus_forkSure sur o o0 o1 g _ g1 e1
+    obtain ⟨⟨f0, f1⟩, g2, e2, e⟩ := bind_some e
+    obtain ⟨l2, k2, c2, nf0, nf1, F0, F1⟩ := fk_forks fk b g1 g2 _ (Nat.le_trans hb k1) e2
+    obtain ⟨⟨b0, b1⟩, g3, e3, e⟩ := bind_some e
+    obtain ⟨l3, k3, c3, nb0, nb1, B0, B1⟩ := fk_bonds bd b g2 g3 _ (by omega) e3
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    refine ⟨by omega, by omega, fun y => ?_, ⟨nb0, nf0⟩, ⟨nb1, nf1⟩, fun e he => ?_, fun e he => ?_⟩
+    · have := c1 y; have := c2 y; have := c3 y; have := fr_add l1 l2 y; have := fr_add (Nat.le_trans l1 l2) l3 y
+      simp only [sarR_mk, List.count_append, List.count_nil] at *
+      omega
+    · simp only [entries, List.mem_append] at he
+      rcases he with he | he
+      · exact B0 e he
+      · exact (F0.mono (Nat.le_refl _) k3) e he
+    · simp only [entries, List.mem_append] at he
+      rcases he with he | he
+      · exact B1 e he
+      · exact (F1.mono (Nat.le_refl _) k3) e he
+
+theorem fk_forks : ∀ (fk : List (ForkE S)) (b : Nat) (g g' : Comp.Gen Map) (x : List (ForkE S) × List (ForkE S)),
+    b ≤ g.bo → (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S))) g = some (x, g') →
+    g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧
+    (∀ y, (regsL (forkEntries x.1) ++ regsL (forkEntries x.2)).count y ≤ fr g.re g'.re y) ∧
+    (x.1.map (·.1.1)).Nodup ∧ (x.2.map (·.1.1)).Nodup ∧ FE b g'.bo (forkEntries x.1) ∧ FE b g'.bo (forkEntries x.2)
+  | [], b, g, g', x, hb, e => by
+    rw [forkForks] at e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    refine ⟨Nat.le_refl _, Nat.le_refl _, fun y => by simp [forkEntries, regsL], List.nodup_nil, List.nodup_nil,
+      fun e he => by simp [forkEntries] at he, fun e he => by simp [forkEntries] at he⟩
+  | ((oy, y), (on, n)) :: rest, b, g, g', x, hb, e => by
+    rw [forkForks] at e
+    obtain ⟨a1, g1, e1, e⟩ := bind_some e
+    obtain ⟨rfl, o1, r1⟩ := oo_spec e1
+    obtain ⟨a2, g2, e2, e⟩ := bind_some e
+    obtain ⟨rfl, o2, r2⟩ := oo_spec e2
+    obtain ⟨a3, g3, e3, e⟩ := bind_some e
+    obtain ⟨rfl, o3, r3⟩ := oo_spec e3
+    obtain ⟨a4, g4, e4, e⟩ := bind_some e
+    obtain ⟨rfl, o4, r4⟩ := oo_spec e4
+    obtain ⟨a5, g5, e5, e⟩ := bind_some e
+    obtain ⟨rfl, o5, r5⟩ := oo_spec e5
+    obtain ⟨a6, g6, e6, e⟩ := bind_some e
+    obtain ⟨rfl, o6, r6⟩ := oo_spec e6
+    obtain ⟨u7, g7, e7, e⟩ := bind_some e
+    obtain ⟨l7, k7⟩ := rb_copyTag _ _ _ _ _ e7
+    obtain ⟨u8, g8, e8, e⟩ := bind_some e
+    obtain ⟨l8, k8⟩ := rb_copyTag _ _ _ _ _ e8
+    obtain ⟨⟨ly0, ly1⟩, g9, e9, e⟩ := bind_some e
+    obtain ⟨l9, k9, c9, ny0, ny1, Y0, Y1⟩ := fk_loop y _ _ _ b g8 g9 _ (by omega) e9
+    obtain ⟨⟨ln0, ln1⟩, g10, e10, e⟩ := bind_some e
+    obtain ⟨l10, k10, c10, nn0, nn1, N0, N1⟩ := fk_loop n _ _ _ b g9 g10 _ (by omega) e10
+    obtain ⟨py, g11, e11, e⟩ := bind_some e
+    obtain ⟨l11, k11⟩ := rb_proxy _ _ _ _ _ e11
+    obtain ⟨pn, g12, e12, e⟩ := bind_some e
+    obtain ⟨l12, k12⟩ := rb_proxy _ _ _ _ _ e12
+    obtain ⟨oi1y, g13, e13, e⟩ := bind_some e
+    obtain ⟨l13, k13⟩ := rb_emit _ _ _ _ e13
+    obtain ⟨oi1n, g14, e14, e⟩ := bind_some e
+    obtain ⟨l14, k14⟩ := rb_emit _ _ _ _ e14
+    obtain ⟨u15, g15, e15, e⟩ := bind_some e
+    obtain ⟨l15, k15⟩ := rb_insertHop _ _ _ _ _ _ e15
+    obtain ⟨u16, g16, e16, e⟩ := bind_some e
+    obtain ⟨l16, k16⟩ := rb_insertHop _ _ _ _ _ _ e16
+    obtain ⟨⟨r0, r1⟩, g17, e17, e⟩ := bind_some e
+    obtain ⟨l17, k17, c17, nr0, nr1, R0, R1⟩ := fk_forks rest (g.bo + 2) g16 g17 _ (by omega) e17
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    have hy : ∀ (r : List (ForkE S)), FE (g.bo + 2) g17.bo (forkEntries r) → ∀ a, a < g.bo + 2 →
+        a ∉ r.map (·.1.1) := fun r R a ha hm => by
+      obtain ⟨fe, hfe, rfl⟩ := List.mem_map.mp hm
+      have := (R _ (fork_yes_mem hfe)).2.1; omega
+    have hmem : ∀ (oy' on' : Nat) (y' n' : Lazy S) (r : List (ForkE S)) (e : Nat × Lazy S),
+        e ∈ forkEntries (((oy', y'), (on', n')) :: r) →
+        e = (oy', y') ∨ e ∈ entries y' ∨ e = (on', n') ∨ e ∈ entries n' ∨ e ∈ forkEntries r := fun _ _ _ _ _ _ h => by
+      simp only [forkEntries, List.cons_append, List.mem_cons, List.mem_append] at h
+      rcases h with h | (h | h | h) | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (Or.inl h))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+    refine ⟨by omega, by omega, fun z => ?_, ?_, ?_, fun e he => ?_, fun e he => ?_⟩
+    · have := c9 z; have := c10 z; have := c17 z
+      have := fr_add l9 l10 z
+      have : g9.re ≤ g10.re := l10
+      have := fr_add (Nat.le_trans l9 l10) (show g10.re ≤ g16.re by omega) z
+      have := fr_add (show g8.re ≤ g16.re by omega) l17 z
+      have := fr_add (show g.re ≤ g8.re by omega) (show g8.re ≤ g17.re by omega) z
+      simp only [regsL_fork_cons, List.count_append] at *
+      omega
+    · exact List.nodup_cons.mpr ⟨hy r0 R0 g.bo (by omega), nr0⟩
+    · exact List.nodup_cons.mpr ⟨hy r1 R1 g1.bo (by omega), nr1⟩
+    · rcases hmem _ _ _ _ _ e he with rfl | he | rfl | he | he
+      · exact ⟨ny0, by omega, by omega⟩
+      · exact (Y0.mono (Nat.le_refl _) (by omega)) e he
+      · exact ⟨nn0, by omega, by omega⟩
+      · exact (N0.mono (Nat.le_refl _) (by omega)) e he
+      · exact (R0.mono (by omega) (Nat.le_refl _)) e he
+    · rcases hmem _ _ _ _ _ e he with rfl | he | rfl | he | he
+      · exact ⟨ny1, by omega, by omega⟩
+      · exact (Y1.mono (Nat.le_refl _) (by omega)) e he
+      · exact ⟨nn1, by omega, by omega⟩
+      · exact (N1.mono (Nat.le_refl _) (by omega)) e he
+      · exact (R1.mono (by omega) (Nat.le_refl _)) e he
+
+theorem fk_bonds : ∀ (bd : List (Nat × Lazy S)) (b : Nat) (g g' : Comp.Gen Map)
+    (x : List (Nat × Lazy S) × List (Nat × Lazy S)), b ≤ g.bo →
+    (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) g = some (x, g') →
+    g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧
+    (∀ y, (regsL (bondEntries x.1) ++ regsL (bondEntries x.2)).count y ≤ fr g.re g'.re y) ∧
+    (x.1.map (·.1)).Nodup ∧ (x.2.map (·.1)).Nodup ∧ FE b g'.bo (bondEntries x.1) ∧ FE b g'.bo (bondEntries x.2)
+  | [], b, g, g', x, hb, e => by
+    rw [forkBonds] at e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    refine ⟨Nat.le_refl _, Nat.le_refl _, fun y => by simp [bondEntries, regsL], List.nodup_nil, List.nodup_nil,
+      fun e he => by simp [bondEntries] at he, fun e he => by simp [bondEntries] at he⟩
+  | (ob, lb) :: rest, b, g, g', x, hb, e => by
+    rw [forkBonds] at e
+    obtain ⟨a1, g1, e1, e⟩ := bind_some e
+    obtain ⟨rfl, o1, r1⟩ := oo_spec e1
+    obtain ⟨a2, g2, e2, e⟩ := bind_some e
+    obtain ⟨rfl, o2, r2⟩ := oo_spec e2
+    obtain ⟨a3, g3, e3, e⟩ := bind_some e
+    obtain ⟨rfl, o3, r3⟩ := oo_spec e3
+    obtain ⟨u4, g4, e4, e⟩ := bind_some e
+    obtain ⟨l4, k4⟩ := rb_copyTag _ _ _ _ _ e4
+    obtain ⟨⟨l0', l1'⟩, g5, e5, e⟩ := bind_some e
+    obtain ⟨l5, k5, c5, n0, n1, L0, L1⟩ := fk_loop lb _ _ _ b g4 g5 _ (by omega) e5
+    obtain ⟨p, g6, e6, e⟩ := bind_some e
+    obtain ⟨l6, k6⟩ := rb_proxy _ _ _ _ _ e6
+    obtain ⟨oi1, g7, e7, e⟩ := bind_some e
+    obtain ⟨l7, k7⟩ := rb_emit _ _ _ _ e7
+    obtain ⟨u8, g8, e8, e⟩ := bind_some e
+    obtain ⟨l8, k8⟩ := rb_insertHop _ _ _ _ _ _ e8
+    obtain ⟨⟨r0, r1⟩, g9, e9, e⟩ := bind_some e
+    obtain ⟨l9, k9, c9, nr0, nr1, R0, R1⟩ := fk_bonds rest (g.bo + 2) g8 g9 _ (by omega) e9
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    have hy : ∀ (r : List (Nat × Lazy S)), FE (g.bo + 2) g9.bo (bondEntries r) → ∀ a, a < g.bo + 2 →
+        a ∉ r.map (·.1) := fun r R a ha hm => by
+      obtain ⟨be, hbe, rfl⟩ := List.mem_map.mp hm
+      have := (R _ (bond_mem_entries hbe)).2.1; omega
+    have hmem : ∀ (o' : Nat) (l' : Lazy S) (r : List (Nat × Lazy S)) (e : Nat × Lazy S),
+        e ∈ bondEntries ((o', l') :: r) → e = (o', l') ∨ e ∈ entries l' ∨ e ∈ bondEntries r := fun _ _ _ _ h => by
+      simp only [bondEntries, List.cons_append, List.mem_cons, List.mem_append] at h
+      exact h
+    refine ⟨by omega, by omega, fun z => ?_, ?_, ?_, fun e he => ?_, fun e he => ?_⟩
+    · have := c5 z; have := c9 z
+      have := fr_add (show g.re ≤ g4.re by omega) l5 z
+      have := fr_add (show g.re ≤ g5.re by omega) (show g5.re ≤ g8.re by omega) z
+      have := fr_add (show g5.re ≤ g8.re by omega) l9 z
+      have := fr_add (show g.re ≤ g5.re by omega) (show g5.re ≤ g9.re by omega) z
+      simp only [regsL_bond_cons, List.count_append] at *
+      omega
+    · exact List.nodup_cons.mpr ⟨hy r0 R0 g.bo (by omega), nr0⟩
+    · exact List.nodup_cons.mpr ⟨hy r1 R1 g1.bo (by omega), nr1⟩
+    · rcases hmem _ _ _ e he with rfl | he | he
+      · exact ⟨n0, by omega, by omega⟩
+      · exact (L0.mono (Nat.le_refl _) (by omega)) e he
+      · exact (R0.mono (by omega) (Nat.le_refl _)) e he
+    · rcases hmem _ _ _ e he with rfl | he | he
+      · exact ⟨n1, by omega, by omega⟩
+      · exact (L1.mono (Nat.le_refl _) (by omega)) e he
+      · exact (R1.mono (by omega) (Nat.le_refl _)) e he
+end
+
+/-- **`+fork`** (the field `fork` of `KUStepsS`): both halves' trees from fresh registers and new
+labels, each with `LL`. -/
+theorem kur_forkL (nex : NextL S) :
+    kurT (Map := Map) id (fun g => LL nex.laz g) (sarR nex.laz) (forkL nex rc)
+      (fun x g => LL x.1.laz g ∧ LL x.2.laz g) (fun x => sarR x.1.laz ++ sarR x.2.laz) := by
+  intro g x g' p e
+  unfold forkL at e
+  obtain ⟨a1, g1, e1, e⟩ := bind_some e
+  obtain ⟨rfl, o1, r1⟩ := oo_spec e1
+  obtain ⟨a2, g2, e2, e⟩ := bind_some e
+  obtain ⟨rfl, o2, r2⟩ := oo_spec e2
+  split at e
+  · cases e
+  obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
+  obtain ⟨l3, k3, c3, n0, n1, F0, F1⟩ := fk_loop rc nex.laz _ _ _ 0 g2 g3 _ (Nat.zero_le _) e3
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, fun y => ?_, ll_of_FE n0 F0, ll_of_FE n1 F1⟩
+  have h3 : (sarR l0 ++ sarR l1).count y ≤ fr g2.re g3.re y := c3 y
+  have : fr g2.re g3.re y = fr g.re g3.re y := by rw [r2, r1]
+  show (sarR l0 ++ sarR l1).count y ≤ (sarR nex.laz).count y + fr g.re g3.re y
+  omega
+
+end fork
+
+/-! ## `KUStepsS` but `crash` and `leap` -/
+
+/-- **`KUStepsS` from its two fields not proved here**: `crash` (`crashNeedS` grows `re` and `bo`:
+waits for track L1's patch of `+crash-need`) and `leap` (`+leap` drops or moves entries: the count
+and `LL` of `lazyLeap` / `leapLoop` are not proved yet).  The other four are `kur_forkL`,
+`kus_forkSure`, `kur_sect`, `pastFork_count_ll`. -/
+theorem kuStepsS_of (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need), RBS (crashNeedS (Map := Map) o a n))
+    (hlp : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)), leap laz q r = some (some (rest, bys)) →
+      (∀ y, (sarR rest ++ bys.flatMap sarR).count y ≤ (sarR laz).count y) ∧
+        ∀ g : Comp.Gen Map, LL laz g → LL rest g ∧ ∀ b ∈ bys, LL b g) : KUStepsS S Map where
+  crash := hc
+  fork := fun nex rc => kur_forkL rc nex
+  forkSure := fun sur o o0 o1 => ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)
+  sect := kur_sect
+  pastFork := pastFork_count_ll
+  leap := hlp
+
 #check @rb_emir
 #check @kus_forkNeedGo
 #check @kus_forkSure
@@ -220,6 +493,20 @@ theorem pastFork_count_ll (cod : Bell → Option Bool) (laz l : Lazy S) (nom : N
 #check @regsL_pastWrap
 #check @mem_pastWrap
 #check @pastFork_count_ll
+#check @oo_spec
+#check @rb_copyTag
+#check @rb_insertHop
+#check @NCn
+#check @FE
+#check @fork_yes_mem
+#check @ll_of_FE
+#check @fk_loop
+#check @fk_forks
+#check @fk_bonds
+#check @kur_forkL
+#check @kuStepsS_of
+#print axioms kuStepsS_of
+#print axioms kur_forkL
 
 end Raw
 end SkaModel
