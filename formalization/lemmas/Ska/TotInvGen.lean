@@ -399,7 +399,7 @@ theorem jabBlock_nodup {o : Nat} {f : Blob → Option Blob} {g g' : Comp.Gen Map
   · exact A k c hc
 
 /-- **`+sect`'s threading keeps `ParNodup`** from a state whose parameters are below `re`. -/
-theorem sectThread_parNodup [HoonMapKeys Map] {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)}
+theorem sectThread_parNodup {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)}
     {g g' : Comp.Gen Map} {u : Unit} (A : AllB (fun par _ => par.Nodup) g) (hL : ParLt g)
     (e : sectThread rid o0end o1end cB cW g = some (u, g')) : AllB (fun par _ => par.Nodup) g' := by
   unfold sectThread at e
