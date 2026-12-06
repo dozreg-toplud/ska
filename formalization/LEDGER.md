@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `AB` AND `GX` THROUGH EVERY RUN OF `runLCS2`, NO HYPOTHESIS (tracks O26 + O28, 2026-12-06/07,
+  `reports-2026-12-06/track-O26.md`, `track-O28.md`; da0b4418, 0db44719, 9cfb34b5, 404ba365, the
+  forward merge 19109cc0, de87d49a, 943b2d7f).  O26: `kurT` is generalized over a state invariant
+  `I`, and `kurs_run` is proved once at every `I` (the `KUStepsI` bundle). O28: the instance
+  `kuStepsI_ab : KUStepsI S Map AB` and `ab_runLCS2` (`ParNodup ∧ ParLt` through every run from a
+  `GX`, `LG` goal); `kuStepsS` with every field proved (was `kuStepsS_of hc`), so `gx_runLCS2`
+  holds with no hypothesis.  The field `crash` is proved on L1's `crashNeedS` (`rbs_crashNeedS`,
+  at every `I` whose `neutral` field holds).  `leap_keeps` is over any `S` (on `lazyLeap` itself),
+  and `leap_count_ll` is its instance by the bridges `lregs_count` / `lkeys_iff` (O24's own `+leap`
+  induction is removed).  Left in `TotInv`: `DownPar` and `DefUniq` as run facts (the `DefUniq`
+  invariant is put to the author), `AB` through the finish steps, and a proof of `DefFirst`, which
+  holds on the corpus since L1 (the "FALSE" header of `TotInvFinish.lean` is stale).
+  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - THE AUTHOR'S `+crash-need` / `+soft-emit` PATCH, LINKED (track L1, 2026-12-06/07,
   `reports-2026-12-06/track-L1.md`; Hoon `b5b14a3f`, pill sha256 `685a3949...`, then a6b8948c,
   22122fab, dbe380a3, fce38a63, the forward merge b60c4ae9, c523553a).  The immediate of an atom
