@@ -4690,9 +4690,12 @@ import only its theorems.  So:
    and `witWalk` have the raw invariant but `ReadsIn` and `ReadsIn` outside their fold-dead blocks, and
    the pill's `+optimize` crashes on both (`tools/hoon/foldrub.hoon`; the model's too), so
    `FoldSound _ _ _ (FoldDead false)` is false.  The `strict` rule is monotone but fails on 332 and 591
-   (the author's `~` question).  `+remove-hops` needs the `%mov` rule of the definition (witness
-   `witMov`).  Report `track-O10.md` (section 3: `Dead` as the walk's own drop set on the input of
-   the first `+alias`).
+   (the author's `~` question), and so does O8's under-approximation (a parameter takes facts only
+   through surely kept jumps: hops, sides of tests on opaque registers; executed in scratch): on 332
+   the kept jump hangs below a test of a join of two immediates behind an `%eqq` `+alias` cannot fold,
+   which only an OVER-approximation of `+alias`'s facts can see.  `+remove-hops` needs the `%mov` rule
+   of the definition (witness `witMov`).  Report `track-O10.md` (section 4: `Dead` as the walk's own
+   drop set on the input of the first `+alias`).
 15. **The model-side lemmas of the link of `+alias`** (track E, 2026-11-27,
    `Ska/OptAliasPerm.lean`, `Ska/OptAliasBrz.lean`, `Ska/OptAliasPickRoot.lean`,
    `Ska/AuditAliasE.lean`).  The four facts that Gaps 13 asks of the model
