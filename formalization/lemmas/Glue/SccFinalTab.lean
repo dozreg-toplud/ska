@@ -171,8 +171,9 @@ structure FinRest (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit))
   ans : ∀ b, InSc sc b → doneT st.long b = true → OneAnsT st.long COLE (A 0) b
   /-- MODEL FACT (`OneFData`): `F` admits the table's one-bell compile. -/
   oneF : ∀ b, InSc sc b → doneT st.long b = true → OneFData F st st.long COLE b
-  /-- TOTALITY and MODEL FACTS of a loop (`LoopLeft`, track K56: `run`, `may`, `must` totality;
-  `envIs`, `fdata` model facts; `inl` is a theorem since track W2, `inlSt_some`), at the pill's
+  /-- TOTALITY and MODEL FACTS of a loop (`LoopLeft`, track K56: `run` totality; `envIs`, `fdata`
+  model facts; `inl` is a theorem since track W2, `inlSt_some`, `may` / `must` since track W7,
+  `sweepRunTotal_of_cls`), at the pill's
   `kids` of every rest. -/
   loop : ∀ b, InSc sc b → doneT st.long b = false → ∀ NR CR : Noun,
     LoopLeft F st COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))

@@ -30,36 +30,65 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 mutual
-/-- **Every sure need of the `laze` meets `P`.** -/
-def LzAll (P : SureO CSet → Prop) : Laze CSet → Prop
-  | Laze.mk s f b => P s ∧ LzAllF P f ∧ LzAllB P b
-def LzAllF (P : SureO CSet → Prop) : List ((Nat × Laze CSet) × (Nat × Laze CSet)) → Prop
+/-- **Every sure need of the `laze` meets `P`, and every fork pairs its labels by `R`** (track W7:
+the parameter `R`; `NoLab` asks nothing of the labels, `LabRel` is the invariant of `+laze-copy`). -/
+def LzAll (P : SureO CSet → Prop) (R : Nat → Nat → Prop) : Laze CSet → Prop
+  | Laze.mk s f b => P s ∧ LzAllF P R f ∧ LzAllB P R b
+def LzAllF (P : SureO CSet → Prop) (R : Nat → Nat → Prop) : List ((Nat × Laze CSet) × (Nat × Laze CSet)) → Prop
   | [] => True
-  | ((_, y), (_, n)) :: r => LzAll P y ∧ LzAll P n ∧ LzAllF P r
-def LzAllB (P : SureO CSet → Prop) : List (Nat × Laze CSet) → Prop
+  | ((oy, y), (on, n)) :: r => R oy on ∧ LzAll P R y ∧ LzAll P R n ∧ LzAllF P R r
+def LzAllB (P : SureO CSet → Prop) (R : Nat → Nat → Prop) : List (Nat × Laze CSet) → Prop
   | [] => True
-  | (_, l) :: r => LzAll P l ∧ LzAllB P r
+  | (_, l) :: r => LzAll P R l ∧ LzAllB P R r
 end
 
+/-- No condition on the fork labels (the `R` of `runShape_all`). -/
+abbrev NoLab : Nat → Nat → Prop := fun _ _ => True
+
 section
-variable {P : SureO CSet → Prop}
+variable {P : SureO CSet → Prop} {R : Nat → Nat → Prop}
 
 theorem lzAllF_iff : ∀ l : List ((Nat × Laze CSet) × (Nat × Laze CSet)),
-    LzAllF P l ↔ ∀ e ∈ l, LzAll P e.1.2 ∧ LzAll P e.2.2
+    LzAllF P R l ↔ ∀ e ∈ l, R e.1.1 e.2.1 ∧ LzAll P R e.1.2 ∧ LzAll P R e.2.2
   | [] => by simp [LzAllF]
   | ((oy, y), (on, n)) :: r => by simp [LzAllF, lzAllF_iff r, and_assoc]
 
-theorem lzAllB_iff : ∀ l : List (Nat × Laze CSet), LzAllB P l ↔ ∀ e ∈ l, LzAll P e.2
+theorem lzAllB_iff : ∀ l : List (Nat × Laze CSet), LzAllB P R l ↔ ∀ e ∈ l, LzAll P R e.2
   | [] => by simp [LzAllB]
   | (o, x) :: r => by simp [LzAllB, lzAllB_iff r]
 
-theorem lzAll_leaf {s : SureO CSet} (h : P s) : LzAll P (Laze.mk s [] []) := ⟨h, trivial, trivial⟩
+/-- The labels `+laze-branch` takes from `id-gen` from `m` to `n`: a yes-label `a` pairs with `a + 2`. -/
+def FreshRel (m n : Nat) (a b : Nat) : Prop := m ≤ a ∧ a < n ∧ b = a + 2
+
+theorem freshRel_mono {m n m' n' a b : Nat} (hm : m ≤ m') (hn : n' ≤ n) (h : FreshRel m' n' a b) :
+    FreshRel m n a b := ⟨by have := h.1; omega, by have := h.2.1; omega, h.2.2⟩
+
+mutual
+/-- **`LzAll` is monotone in the label relation.** -/
+theorem lzAll_mono {R' : Nat → Nat → Prop} (hR : ∀ a b, R a b → R' a b) :
+    ∀ l : Laze CSet, LzAll P R l → LzAll P R' l
+  | Laze.mk _ f b, ⟨hs, hf, hb⟩ => ⟨hs, lzAllF_mono hR f hf, lzAllB_mono hR b hb⟩
+theorem lzAllF_mono {R' : Nat → Nat → Prop} (hR : ∀ a b, R a b → R' a b) :
+    ∀ l : List ((Nat × Laze CSet) × (Nat × Laze CSet)), LzAllF P R l → LzAllF P R' l
+  | [], _ => trivial
+  | ((_, y), (_, n)) :: r, ⟨ho, hy, hn, hr⟩ =>
+    ⟨hR _ _ ho, lzAll_mono hR y hy, lzAll_mono hR n hn, lzAllF_mono hR r hr⟩
+theorem lzAllB_mono {R' : Nat → Nat → Prop} (hR : ∀ a b, R a b → R' a b) :
+    ∀ l : List (Nat × Laze CSet), LzAllB P R l → LzAllB P R' l
+  | [], _ => trivial
+  | (_, x) :: r, ⟨hx, hr⟩ => ⟨lzAll_mono hR x hx, lzAllB_mono hR r hr⟩
+end
+
+/-- Forget the labels. -/
+theorem lzAll_noLab {l : Laze CSet} (h : LzAll P R l) : LzAll P NoLab l := lzAll_mono (fun _ _ _ => trivial) l h
+
+theorem lzAll_leaf {s : SureO CSet} (h : P s) : LzAll P R (Laze.mk s [] []) := ⟨h, trivial, trivial⟩
 
 /-- `[[~ ~] ~ [i l] ~]`: one bond. -/
-theorem lzAll_bond (hbu : P SureO.bunt) (i : Nat) {l : Laze CSet} (h : LzAll P l) :
-    LzAll P (Laze.mk SureO.bunt [] [(i, l)]) := ⟨hbu, trivial, h, trivial⟩
+theorem lzAll_bond (hbu : P SureO.bunt) (i : Nat) {l : Laze CSet} (h : LzAll P R l) :
+    LzAll P R (Laze.mk SureO.bunt [] [(i, l)]) := ⟨hbu, trivial, h, trivial⟩
 
-theorem lzAll_prune : ∀ l : Laze CSet, LzAll P l → LzAll P (lazePrune l)
+theorem lzAll_prune : ∀ l : Laze CSet, LzAll P R l → LzAll P R (lazePrune l)
   | Laze.mk s f b, ⟨hs, hf, hb⟩ => by
     rw [lazePrune]
     exact ⟨hs, (lzAllF_iff _).2 fun e he => (lzAllF_iff f).1 hf e (List.mem_filter.1 he).1,
@@ -74,7 +103,7 @@ include hsp
 
 mutual
 /-- **`+laze-split` keeps `LzAll P`** where its node does. -/
-theorem lzAll_split : ∀ (l : Laze CSet), LzAll P l → ∀ h t, lazeSplit l = some (h, t) → LzAll P h ∧ LzAll P t
+theorem lzAll_split : ∀ (l : Laze CSet), LzAll P R l → ∀ h t, lazeSplit l = some (h, t) → LzAll P R h ∧ LzAll P R t
   | Laze.mk s fk bd, ⟨hs, hfk, hbd⟩, h, t, e => by
     rw [lazeSplit, splitF_mapM, splitB_mapM] at e
     cases eL : splitLokS s.lok with
@@ -99,12 +128,12 @@ theorem lzAll_split : ∀ (l : Laze CSet), LzAll P l → ∀ h t, lazeSplit l = 
             obtain ⟨hb1, hb2⟩ := lzAll_splitB bd hbd bs e4
             exact ⟨lzAll_prune _ ⟨n1, hf1, hb1⟩, lzAll_prune _ ⟨n2, hf2, hb2⟩⟩
 
-theorem lzAll_splitF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P fk →
-    ∀ fs, fk.mapM lsF = some fs → LzAllF P (fs.map Prod.fst) ∧ LzAllF P (fs.map Prod.snd)
+theorem lzAll_splitF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R fk →
+    ∀ fs, fk.mapM lsF = some fs → LzAllF P R (fs.map Prod.fst) ∧ LzAllF P R (fs.map Prod.snd)
   | [], _, fs, h => by
     simp only [List.mapM_nil, pure, Option.some.injEq] at h
     subst h; exact ⟨trivial, trivial⟩
-  | ((oy, y), (on, n)) :: rest, ⟨hy, hn, hr⟩, fs, h => by
+  | ((oy, y), (on, n)) :: rest, ⟨ho, hy, hn, hr⟩, fs, h => by
     simp only [List.mapM_cons] at h
     cases e1 : lazeSplit y with
     | none => simp [lsF, e1] at h
@@ -122,10 +151,10 @@ theorem lzAll_splitF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))
           obtain ⟨y1, y2⟩ := lzAll_split y hy yh yt e1
           obtain ⟨n1, n2⟩ := lzAll_split n hn nh nt e2
           obtain ⟨r1, r2⟩ := lzAll_splitF rest hr rs e3
-          exact ⟨⟨y1, n1, r1⟩, ⟨y2, n2, r2⟩⟩
+          exact ⟨⟨ho, y1, n1, r1⟩, ⟨ho, y2, n2, r2⟩⟩
 
-theorem lzAll_splitB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P bd →
-    ∀ bs, bd.mapM lsB = some bs → LzAllB P (bs.map Prod.fst) ∧ LzAllB P (bs.map Prod.snd)
+theorem lzAll_splitB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P R bd →
+    ∀ bs, bd.mapM lsB = some bs → LzAllB P R (bs.map Prod.fst) ∧ LzAllB P R (bs.map Prod.snd)
   | [], _, bs, h => by
     simp only [List.mapM_nil, pure, Option.some.injEq] at h
     subst h; exact ⟨trivial, trivial⟩
@@ -153,7 +182,7 @@ include hin
 
 mutual
 /-- **`+laze-into` keeps `LzAll P`** where its node does. -/
-theorem lzAll_into : ∀ (l : Laze CSet), LzAll P l → ∀ d r, lazeInto axe l = some (d, r) → LzAll P d ∧ LzAll P r
+theorem lzAll_into : ∀ (l : Laze CSet), LzAll P R l → ∀ d r, lazeInto axe l = some (d, r) → LzAll P R d ∧ LzAll P R r
   | Laze.mk s fk bd, ⟨hs, hfk, hbd⟩, d, r, e => by
     rw [lazeInto, intoF_mapM, intoB_mapM] at e
     by_cases ha : axe = 0
@@ -185,12 +214,12 @@ theorem lzAll_into : ∀ (l : Laze CSet), LzAll P l → ∀ d r, lazeInto axe l 
               obtain ⟨hb1, hb2⟩ := lzAll_intoB bd hbd bs e4
               exact ⟨lzAll_prune _ ⟨n1, hf1, hb1⟩, lzAll_prune _ ⟨n2, hf2, hb2⟩⟩
 
-theorem lzAll_intoF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P fk →
-    ∀ fs, fk.mapM (liF axe) = some fs → LzAllF P (fs.map Prod.fst) ∧ LzAllF P (fs.map Prod.snd)
+theorem lzAll_intoF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R fk →
+    ∀ fs, fk.mapM (liF axe) = some fs → LzAllF P R (fs.map Prod.fst) ∧ LzAllF P R (fs.map Prod.snd)
   | [], _, fs, h => by
     simp only [List.mapM_nil, pure, Option.some.injEq] at h
     subst h; exact ⟨trivial, trivial⟩
-  | ((oy, y), (on, n)) :: rest, ⟨hy, hn, hr⟩, fs, h => by
+  | ((oy, y), (on, n)) :: rest, ⟨ho, hy, hn, hr⟩, fs, h => by
     simp only [List.mapM_cons] at h
     cases e1 : lazeInto axe y with
     | none => simp [liF, e1] at h
@@ -208,10 +237,10 @@ theorem lzAll_intoF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet)))
           obtain ⟨y1, y2⟩ := lzAll_into y hy yh yt e1
           obtain ⟨n1, n2⟩ := lzAll_into n hn nh nt e2
           obtain ⟨r1, r2⟩ := lzAll_intoF rest hr rs e3
-          exact ⟨⟨y1, n1, r1⟩, ⟨y2, n2, r2⟩⟩
+          exact ⟨⟨ho, y1, n1, r1⟩, ⟨ho, y2, n2, r2⟩⟩
 
-theorem lzAll_intoB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P bd →
-    ∀ bs, bd.mapM (liB axe) = some bs → LzAllB P (bs.map Prod.fst) ∧ LzAllB P (bs.map Prod.snd)
+theorem lzAll_intoB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P R bd →
+    ∀ bs, bd.mapM (liB axe) = some bs → LzAllB P R (bs.map Prod.fst) ∧ LzAllB P R (bs.map Prod.snd)
   | [], _, bs, h => by
     simp only [List.mapM_nil, pure, Option.some.injEq] at h
     subst h; exact ⟨trivial, trivial⟩
@@ -238,7 +267,7 @@ include hfr
 
 mutual
 /-- **`+laze-from` keeps `LzAll P`** where its node does. -/
-theorem lzAll_from : ∀ (l : Laze CSet), LzAll P l → ∀ l', lazeFrom axe l = some l' → LzAll P l'
+theorem lzAll_from : ∀ (l : Laze CSet), LzAll P R l → ∀ l', lazeFrom axe l = some l' → LzAll P R l'
   | Laze.mk s fk bd, ⟨hs, hfk, hbd⟩, l', e => by
     rw [lazeFrom] at e
     by_cases ha : axe = 0
@@ -261,10 +290,10 @@ theorem lzAll_from : ∀ (l : Laze CSet), LzAll P l → ∀ l', lazeFrom axe l =
             subst e
             exact ⟨hsur, lzAll_fromF fk hfk fs e3, lzAll_fromB bd hbd bs e4⟩
 
-theorem lzAll_fromF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P fk →
-    ∀ fs, fromF axe fk = some fs → LzAllF P fs
+theorem lzAll_fromF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R fk →
+    ∀ fs, fromF axe fk = some fs → LzAllF P R fs
   | [], _, fs, e => by simp only [fromF, Option.some.injEq] at e; subst e; trivial
-  | ((oy, y), (on, n)) :: rest, ⟨hy, hn, hr⟩, fs, e => by
+  | ((oy, y), (on, n)) :: rest, ⟨ho, hy, hn, hr⟩, fs, e => by
     simp only [fromF] at e
     cases e1 : lazeFrom axe y with
     | none => simp [e1] at e
@@ -277,10 +306,10 @@ theorem lzAll_fromF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet)))
         | some rs =>
           simp only [e1, e2, e3, Option.bind_some, Option.map_some, Option.some.injEq] at e
           subst e
-          exact ⟨lzAll_from y hy y' e1, lzAll_from n hn n' e2, lzAll_fromF rest hr rs e3⟩
+          exact ⟨ho, lzAll_from y hy y' e1, lzAll_from n hn n' e2, lzAll_fromF rest hr rs e3⟩
 
-theorem lzAll_fromB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P bd →
-    ∀ bs, fromB axe bd = some bs → LzAllB P bs
+theorem lzAll_fromB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P R bd →
+    ∀ bs, fromB axe bd = some bs → LzAllB P R bs
   | [], _, bs, e => by simp only [fromB, Option.some.injEq] at e; subst e; trivial
   | (o, l) :: rest, ⟨hl, hr⟩, bs, e => by
     simp only [fromB] at e
@@ -302,7 +331,7 @@ include hun
 
 mutual
 /-- **`+laze-copy` keeps `LzAll P`** where the union of two sure needs does. -/
-theorem lzAll_copy : ∀ (f s r : Laze CSet), LzAll P f → LzAll P s → lazeCopy f s = some r → LzAll P r
+theorem lzAll_copy : ∀ (f s r : Laze CSet), LzAll P R f → LzAll P R s → lazeCopy f s = some r → LzAll P R r
   | Laze.mk sf ff bf, Laze.mk ss fs bs, r, ⟨h1, h2, h3⟩, ⟨k1, k2, k3⟩, e => by
     rw [lazeCopy_eq] at e
     obtain ⟨fk, eF, e⟩ := Option.bind_eq_some_iff.1 e
@@ -333,18 +362,18 @@ theorem lzAll_copy : ∀ (f s r : Laze CSet), LzAll P f → LzAll P s → lazeCo
       · exact hm x hx
       · exact hk x (List.mem_filter.1 hx).1
 
-theorem lzAll_copyF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P fk →
-    ∀ (sec : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P sec → ∀ m, copyF fk sec = some m →
-      LzAllF P m
+theorem lzAll_copyF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R fk →
+    ∀ (sec : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R sec → ∀ m, copyF fk sec = some m →
+      LzAllF P R m
   | [], _, sec, _, m, e => by
     simp only [copyF, Option.some.injEq] at e; subst e; trivial
-  | ((oy, y), (on, n)) :: rest, ⟨hy, hn, hr⟩, sec, hs, m, e => by
+  | ((oy, y), (on, n)) :: rest, ⟨ho, hy, hn, hr⟩, sec, hs, m, e => by
     simp only [copyF] at e
     cases el : lastF sec oy with
     | none =>
       rw [el] at e
       obtain ⟨r, er, rfl⟩ := Option.map_eq_some_iff.1 e
-      exact ⟨hy, hn, lzAll_copyF rest hr sec hs r er⟩
+      exact ⟨ho, hy, hn, lzAll_copyF rest hr sec hs r er⟩
     | some v =>
       obtain ⟨⟨oy', my⟩, ⟨mon, mn⟩⟩ := v
       rw [el] at e
@@ -355,10 +384,10 @@ theorem lzAll_copyF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet)))
       obtain ⟨y', ey, e⟩ := Option.bind_eq_some_iff.1 e
       obtain ⟨n', en, e⟩ := Option.bind_eq_some_iff.1 e
       obtain ⟨r, er, rfl⟩ := Option.map_eq_some_iff.1 e
-      exact ⟨lzAll_copy y my y' hy hv.1 ey, lzAll_copy n mn n' hn hv.2 en, lzAll_copyF rest hr sec hs r er⟩
+      exact ⟨ho, lzAll_copy y my y' hy hv.2.1 ey, lzAll_copy n mn n' hn hv.2.2 en, lzAll_copyF rest hr sec hs r er⟩
 
-theorem lzAll_copyB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P bd →
-    ∀ (sec : List (Nat × Laze CSet)), LzAllB P sec → ∀ m, copyB bd sec = some m → LzAllB P m
+theorem lzAll_copyB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P R bd →
+    ∀ (sec : List (Nat × Laze CSet)), LzAllB P R sec → ∀ m, copyB bd sec = some m → LzAllB P R m
   | [], _, sec, _, m, e => by
     simp only [copyB, Option.some.injEq] at e; subst e; trivial
   | (o, l) :: rest, ⟨hl, hr⟩, sec, hs, m, e => by
@@ -379,15 +408,15 @@ theorem lzAll_copyB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P bd →
 end
 
 /-- The end of most cases: `+laze-copy` of two `laze`s of `LzAll P`, lifted. -/
-theorem lzAll_copyEnd {a b l : Laze CSet} {st st1 : RSt CSet} (ha : LzAll P a) (hb : LzAll P b)
-    (h : (shLiftS (lazeCopy a b) : SM CSet (Laze CSet)) st = some (l, st1)) : LzAll P l := by
+theorem lzAll_copyEnd {a b l : Laze CSet} {st st1 : RSt CSet} (ha : LzAll P R a) (hb : LzAll P R b)
+    (h : (shLiftS (lazeCopy a b) : SM CSet (Laze CSet)) st = some (l, st1)) : LzAll P R l := by
   obtain ⟨c, ec, rc⟩ := shLiftS_some h
   simp only [Prod.mk.injEq] at rc
   rw [rc.1]; exact lzAll_copy hun a b c ha hb ec
 
 /-- The fold of `+laze-copy` over the `by`s of `+laze-leaps`. -/
-theorem lzAll_foldCopy : ∀ (bys : List (Laze CSet)) (l r : Laze CSet), LzAll P l → (∀ b ∈ bys, LzAll P b) →
-    bys.foldlM (fun acc b => lazeCopy acc b) l = some r → LzAll P r
+theorem lzAll_foldCopy : ∀ (bys : List (Laze CSet)) (l r : Laze CSet), LzAll P R l → (∀ b ∈ bys, LzAll P R b) →
+    bys.foldlM (fun acc b => lazeCopy acc b) l = some r → LzAll P R r
   | [], l, r, hl, _, e => by simp at e; subst e; exact hl
   | b :: bs, l, r, hl, hb, e => by
     simp only [List.foldlM_cons] at e
@@ -401,7 +430,8 @@ end
 mutual
 /-- **`+laze-branch` keeps `LzAll P`**: each half has the same sure needs. -/
 theorem lzAll_branch : ∀ (laz : Laze CSet) (st : RSt CSet) (r : Laze CSet × Laze CSet) (st1 : RSt CSet),
-    LzAll P laz → lazeBranch laz st = some (r, st1) → LzAll P r.1 ∧ LzAll P r.2
+    LzAll P R laz → lazeBranch laz st = some (r, st1) →
+      st.idg ≤ st1.idg ∧ LzAll P (FreshRel st.idg st1.idg) r.1 ∧ LzAll P (FreshRel st.idg st1.idg) r.2
   | Laze.mk s f b, st, r, st1, ⟨hs, hf, hb⟩, e => by
     have e' : (do
         let fs ← branchF f
@@ -419,19 +449,24 @@ theorem lzAll_branch : ∀ (laz : Laze CSet) (st : RSt CSet) (r : Laze CSet × L
       | some q =>
         obtain ⟨bs, s2⟩ := q
         simp [eF, eB, pure, StateT.pure] at e'
-        obtain ⟨rfl, -⟩ := e'
-        obtain ⟨hf1, hf2⟩ := lzAll_branchF f st fs s1 hf eF
-        obtain ⟨hb1, hb2⟩ := lzAll_branchB b s1 bs s2 hb eB
-        exact ⟨⟨hs, hf1, hb1⟩, ⟨hs, hf2, hb2⟩⟩
+        obtain ⟨rfl, rfl⟩ := e'
+        obtain ⟨m1, hf1, hf2⟩ := lzAll_branchF f st fs s1 hf eF
+        obtain ⟨m2, hb1, hb2⟩ := lzAll_branchB b s1 bs s2 hb eB
+        exact ⟨Nat.le_trans m1 m2,
+          ⟨hs, lzAllF_mono (fun a b h => freshRel_mono (Nat.le_refl _) m2 h) _ hf1,
+            lzAllB_mono (fun a b h => freshRel_mono m1 (Nat.le_refl _) h) _ hb1⟩,
+          ⟨hs, lzAllF_mono (fun a b h => freshRel_mono (Nat.le_refl _) m2 h) _ hf2,
+            lzAllB_mono (fun a b h => freshRel_mono m1 (Nat.le_refl _) h) _ hb2⟩⟩
 
 theorem lzAll_branchF : ∀ (f : List ((Nat × Laze CSet) × (Nat × Laze CSet))) (st : RSt CSet)
     (fs : List (((Nat × Laze CSet) × (Nat × Laze CSet)) × ((Nat × Laze CSet) × (Nat × Laze CSet))))
-    (st1 : RSt CSet), LzAllF P f → spinM lbrFE f st = some (fs, st1) →
-      LzAllF P (fs.map Prod.fst) ∧ LzAllF P (fs.map Prod.snd)
+    (st1 : RSt CSet), LzAllF P R f → spinM lbrFE f st = some (fs, st1) →
+      st.idg ≤ st1.idg ∧ LzAllF P (FreshRel st.idg st1.idg) (fs.map Prod.fst) ∧
+        LzAllF P (FreshRel st.idg st1.idg) (fs.map Prod.snd)
   | [], st, fs, st1, _, e => by
     simp only [spinM, Option.some.injEq, Prod.mk.injEq] at e
-    rw [← e.1]; exact ⟨trivial, trivial⟩
-  | ((oy, y), (on, n)) :: rest, st, fs, st1, ⟨hy, hn, hr⟩, e => by
+    rw [← e.1, ← e.2]; exact ⟨Nat.le_refl _, trivial, trivial⟩
+  | ((oy, y), (on, n)) :: rest, st, fs, st1, ⟨ho, hy, hn, hr⟩, e => by
     simp only [spinM] at e
     cases e1 : lbrFE ((oy, y), (on, n)) st with
     | none => simp [e1] at e
@@ -442,8 +477,8 @@ theorem lzAll_branchF : ∀ (f : List ((Nat × Laze CSet) × (Nat × Laze CSet))
       | some q =>
         obtain ⟨xs, s2⟩ := q
         simp [e1, e2] at e
-        obtain ⟨rfl, -⟩ := e
-        obtain ⟨hr1, hr2⟩ := lzAll_branchF rest s1 xs s2 hr e2
+        obtain ⟨rfl, rfl⟩ := e
+        obtain ⟨mr, hr1, hr2⟩ := lzAll_branchF rest s1 xs s2 hr e2
         unfold lbrFE at e1
         cases ey : lazeBranch y { idg := st.idg + 1 + 1 + 1 + 1, sofs := st.sofs } with
         | none => simp [ey] at e1
@@ -454,17 +489,25 @@ theorem lzAll_branchF : ∀ (f : List ((Nat × Laze CSet) × (Nat × Laze CSet))
           | some rn =>
             obtain ⟨ln, sn⟩ := rn
             simp [ey, en] at e1
-            obtain ⟨rfl, -⟩ := e1
-            obtain ⟨hy1, hy2⟩ := lzAll_branch y _ ly sy hy ey
-            obtain ⟨hn1, hn2⟩ := lzAll_branch n sy ln sn hn en
-            exact ⟨⟨hy1, hn1, hr1⟩, ⟨hy2, hn2, hr2⟩⟩
+            obtain ⟨rfl, rfl⟩ := e1
+            obtain ⟨my, hy1, hy2⟩ := lzAll_branch y _ ly sy hy ey
+            obtain ⟨mn, hn1, hn2⟩ := lzAll_branch n sy ln sn hn en
+            simp only at my mn
+            refine ⟨by omega,
+              ⟨⟨by omega, by omega, rfl⟩, lzAll_mono (fun a b h => freshRel_mono (by dsimp only at *; omega) (by dsimp only at *; omega) h) _ hy1,
+                lzAll_mono (fun a b h => freshRel_mono (by dsimp only at *; omega) (by dsimp only at *; omega) h) _ hn1,
+                lzAllF_mono (fun a b h => freshRel_mono (by omega) (Nat.le_refl _) h) _ hr1⟩,
+              ⟨⟨by omega, by omega, rfl⟩, lzAll_mono (fun a b h => freshRel_mono (by dsimp only at *; omega) (by dsimp only at *; omega) h) _ hy2,
+                lzAll_mono (fun a b h => freshRel_mono (by dsimp only at *; omega) (by dsimp only at *; omega) h) _ hn2,
+                lzAllF_mono (fun a b h => freshRel_mono (by omega) (Nat.le_refl _) h) _ hr2⟩⟩
 
 theorem lzAll_branchB : ∀ (b : List (Nat × Laze CSet)) (st : RSt CSet)
-    (bs : List ((Nat × Laze CSet) × (Nat × Laze CSet))) (st1 : RSt CSet), LzAllB P b →
-      spinM lbrBE b st = some (bs, st1) → LzAllB P (bs.map Prod.fst) ∧ LzAllB P (bs.map Prod.snd)
+    (bs : List ((Nat × Laze CSet) × (Nat × Laze CSet))) (st1 : RSt CSet), LzAllB P R b →
+      spinM lbrBE b st = some (bs, st1) → st.idg ≤ st1.idg ∧
+        LzAllB P (FreshRel st.idg st1.idg) (bs.map Prod.fst) ∧ LzAllB P (FreshRel st.idg st1.idg) (bs.map Prod.snd)
   | [], st, bs, st1, _, e => by
     simp only [spinM, Option.some.injEq, Prod.mk.injEq] at e
-    rw [← e.1]; exact ⟨trivial, trivial⟩
+    rw [← e.1, ← e.2]; exact ⟨Nat.le_refl _, trivial, trivial⟩
   | (o, l) :: rest, st, bs, st1, ⟨hl, hr⟩, e => by
     simp only [spinM] at e
     cases e1 : lbrBE (o, l) st with
@@ -476,32 +519,37 @@ theorem lzAll_branchB : ∀ (b : List (Nat × Laze CSet)) (st : RSt CSet)
       | some q =>
         obtain ⟨xs, s2⟩ := q
         simp [e1, e2] at e
-        obtain ⟨rfl, -⟩ := e
-        obtain ⟨hr1, hr2⟩ := lzAll_branchB rest s1 xs s2 hr e2
+        obtain ⟨rfl, rfl⟩ := e
+        obtain ⟨mr, hr1, hr2⟩ := lzAll_branchB rest s1 xs s2 hr e2
         unfold lbrBE at e1
         cases el : lazeBranch l { idg := st.idg + 1 + 1, sofs := st.sofs } with
         | none => simp [el] at e1
         | some rl =>
           obtain ⟨ll, sl⟩ := rl
           simp [el] at e1
-          obtain ⟨rfl, -⟩ := e1
-          obtain ⟨hl1, hl2⟩ := lzAll_branch l _ ll sl hl el
-          exact ⟨⟨hl1, hr1⟩, ⟨hl2, hr2⟩⟩
+          obtain ⟨rfl, rfl⟩ := e1
+          obtain ⟨ml, hl1, hl2⟩ := lzAll_branch l _ ll sl hl el
+          simp only at ml
+          exact ⟨by omega,
+            ⟨lzAll_mono (fun a b h => freshRel_mono (by dsimp only at *; omega) (by dsimp only at *; omega) h) _ hl1,
+              lzAllB_mono (fun a b h => freshRel_mono (by omega) (Nat.le_refl _) h) _ hr1⟩,
+            ⟨lzAll_mono (fun a b h => freshRel_mono (by dsimp only at *; omega) (by dsimp only at *; omega) h) _ hl2,
+              lzAllB_mono (fun a b h => freshRel_mono (by omega) (Nat.le_refl _) h) _ hr2⟩⟩
 end
 
 section
 variable (hbu : P SureO.bunt)
 include hbu
 
-theorem lzAll_sect (l0 l1 : Laze CSet) (st : RSt CSet) (r : Laze CSet) (st1 : RSt CSet) (h0 : LzAll P l0)
-    (h1 : LzAll P l1) (e : lazeSect l0 l1 st = some (r, st1)) : LzAll P r := by
+theorem lzAll_sect (l0 l1 : Laze CSet) (st : RSt CSet) (r : Laze CSet) (st1 : RSt CSet) (h0 : LzAll P R l0)
+    (h1 : LzAll P R l1) (hR : R st.idg (st.idg + 1)) (e : lazeSect l0 l1 st = some (r, st1)) : LzAll P R r := by
   simp [lazeSect, idS, bind, StateT.bind, pure, StateT.pure] at e
   obtain ⟨h, -⟩ := e
   subst h
-  exact ⟨hbu, ⟨h0, h1, trivial⟩, trivial⟩
+  exact ⟨hbu, ⟨hR, h0, h1, trivial⟩, trivial⟩
 
-theorem lzAll_pastFork (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (r : Laze CSet) (hl : LzAll P laz)
-    (e : lazePastFork env laz nom = some r) : LzAll P r := by
+theorem lzAll_pastFork (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (r : Laze CSet) (hl : LzAll P R laz)
+    (e : lazePastFork env laz nom = some r) : LzAll P R r := by
   unfold lazePastFork at e
   obtain ⟨s, f, bd⟩ := laz
   obtain ⟨hs, hf, hb⟩ := hl
@@ -514,10 +562,10 @@ theorem lzAll_pastFork (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (r : Laze
       refine ⟨hs, (lzAllF_iff _).2 fun x hx => ?_, hb⟩
       obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
       have := (lzAllF_iff f).1 hf y hy
-      exact ⟨lzAll_bond hbu _ this.1, lzAll_bond hbu _ this.2⟩
+      exact ⟨this.1, lzAll_bond hbu _ this.2.1, lzAll_bond hbu _ this.2.2⟩
 
 theorem lzAll_past (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (st : RSt CSet) (r : Laze CSet)
-    (st1 : RSt CSet) (hl : LzAll P laz) (e : lazePast env laz nom st = some (r, st1)) : LzAll P r := by
+    (st1 : RSt CSet) (hl : LzAll P R laz) (e : lazePast env laz nom st = some (r, st1)) : LzAll P R r := by
   unfold lazePast at e
   split at e
   · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
@@ -539,7 +587,7 @@ theorem lzAll_past (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (st : RSt CSe
         exact ⟨hbu, trivial, ⟨hs, hf, trivial⟩, hb⟩
 
 theorem lzAll_pastIf (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (st : RSt CSet) (r : Laze CSet)
-    (st1 : RSt CSet) (hl : LzAll P laz) (e : lazePastIf env laz nom st = some (r, st1)) : LzAll P r := by
+    (st1 : RSt CSet) (hl : LzAll P R laz) (e : lazePastIf env laz nom st = some (r, st1)) : LzAll P R r := by
   unfold lazePastIf at e
   obtain ⟨s, f, bd⟩ := laz
   obtain ⟨hs, hf, hb⟩ := hl
@@ -573,7 +621,7 @@ include hs
 
 mutual
 /-- **`+laze-leap` keeps `LzAll P`** where its node does. -/
-theorem lzAll_leap : ∀ (laz b r : Laze CSet), LzAll P laz → lazeLeap p s laz = some (b, r) → LzAll P b ∧ LzAll P r
+theorem lzAll_leap : ∀ (laz b r : Laze CSet), LzAll P R laz → lazeLeap p s laz = some (b, r) → LzAll P R b ∧ LzAll P R r
   | Laze.mk sur fk bd, b, r, ⟨hs0, hfk, hbd⟩, h => by
     rw [lazeLeap_eq] at h
     cases e1 : needOrdCut p sur.ned with
@@ -615,12 +663,12 @@ theorem lzAll_leap : ∀ (laz b r : Laze CSet), LzAll P laz → lazeLeap p s laz
             obtain ⟨hb1, hb2⟩ := lzAll_leapB bd hbd bs e4
             exact ⟨lzAll_prune _ ⟨hss.1, hf1, hb1⟩, lzAll_prune _ ⟨hss.2, hf2, hb2⟩⟩
 
-theorem lzAll_leapF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P fk →
-    ∀ fs, fk.mapM (llpFE p s) = some fs → LzAllF P (fs.map Prod.fst) ∧ LzAllF P (fs.map Prod.snd)
+theorem lzAll_leapF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet))), LzAllF P R fk →
+    ∀ fs, fk.mapM (llpFE p s) = some fs → LzAllF P R (fs.map Prod.fst) ∧ LzAllF P R (fs.map Prod.snd)
   | [], _, fs, h => by
     simp only [List.mapM_nil, pure, Option.some.injEq] at h
     subst h; exact ⟨trivial, trivial⟩
-  | ((oy, y), (on, n)) :: rest, ⟨hy, hn, hr⟩, fs, h => by
+  | ((oy, y), (on, n)) :: rest, ⟨ho, hy, hn, hr⟩, fs, h => by
     simp only [List.mapM_cons] at h
     cases e1 : lazeLeap p s y with
     | none => simp [llpFE, e1] at h
@@ -638,10 +686,10 @@ theorem lzAll_leapF : ∀ (fk : List ((Nat × Laze CSet) × (Nat × Laze CSet)))
           obtain ⟨y1, y2⟩ := lzAll_leap y yb yr hy e1
           obtain ⟨n1, n2⟩ := lzAll_leap n nb nr hn e2
           obtain ⟨r1, r2⟩ := lzAll_leapF rest hr rs e3
-          exact ⟨⟨y1, n1, r1⟩, ⟨y2, n2, r2⟩⟩
+          exact ⟨⟨ho, y1, n1, r1⟩, ⟨ho, y2, n2, r2⟩⟩
 
-theorem lzAll_leapB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P bd →
-    ∀ bs, bd.mapM (llpBE p s) = some bs → LzAllB P (bs.map Prod.fst) ∧ LzAllB P (bs.map Prod.snd)
+theorem lzAll_leapB : ∀ (bd : List (Nat × Laze CSet)), LzAllB P R bd →
+    ∀ bs, bd.mapM (llpBE p s) = some bs → LzAllB P R (bs.map Prod.fst) ∧ LzAllB P R (bs.map Prod.snd)
   | [], _, bs, h => by
     simp only [List.mapM_nil, pure, Option.some.injEq] at h
     subst h; exact ⟨trivial, trivial⟩
@@ -665,8 +713,8 @@ end
 /-- The loop of `+laze-leaps` keeps `LzAll P`, of `rest` and of every `by`. -/
 theorem lzAll_leapsLoop (sur : SureO CSet) (hsur : P sur) :
     ∀ (pas : List (Nat × Nat)) (lab : Laze CSet) (bys : List (Laze CSet)) (res : Laze CSet × List (Laze CSet)),
-    (∀ e ∈ pas, e.2 ≠ 0) → LzAll P lab → (∀ b ∈ bys, LzAll P b) → leapsLoop sur pas lab bys = some (some res) →
-    LzAll P res.1 ∧ ∀ b ∈ res.2, LzAll P b
+    (∀ e ∈ pas, e.2 ≠ 0) → LzAll P R lab → (∀ b ∈ bys, LzAll P R b) → leapsLoop sur pas lab bys = some (some res) →
+    LzAll P R res.1 ∧ ∀ b ∈ res.2, LzAll P R b
   | [], lab, bys, res, _, hl, hb, h => by
     obtain ⟨ls, lf, lb⟩ := lab
     simp only [leapsLoop] at h
@@ -897,8 +945,8 @@ theorem passBoth_snd {q r : Nomm} {pas : List (Nat × Nat)} (h : passBoth q r = 
 theorem lzAll_leaps (hbu : P SureO.bunt)
     (hlp : ∀ p s sur don rec lb lr nf, s ≠ 0 → needOrdCut p sur.ned = some (some (don, rec)) →
       leapLok p s sur.lok = some (lb, lr) → needOrdFrom s don = some nf → P sur → P ⟨nf, lb⟩ ∧ P ⟨rec, lr⟩)
-    {laz : Laze CSet} {q r : Nomm} {res : Laze CSet × List (Laze CSet)} (hl : LzAll P laz)
-    (h : lazeLeaps laz q r = some (some res)) : LzAll P res.1 ∧ ∀ b ∈ res.2, LzAll P b := by
+    {laz : Laze CSet} {q r : Nomm} {res : Laze CSet × List (Laze CSet)} (hl : LzAll P R laz)
+    (h : lazeLeaps laz q r = some (some res)) : LzAll P R res.1 ∧ ∀ b ∈ res.2, LzAll P R b := by
   obtain ⟨sur, fk, bd⟩ := laz
   simp only [lazeLeaps, Laze.fork, Laze.bond, Laze.sure] at h
   cases hc : (fk.isEmpty && bd.isEmpty)
@@ -915,7 +963,7 @@ theorem lzAll_leaps (hbu : P SureO.bunt)
 
 /-- The goal's `laze` (if any) has `LzAll P`. -/
 def GoalA (P : SureO CSet → Prop) : GoalS CSet → Prop
-  | GoalS.next l => LzAll P l
+  | GoalS.next l => LzAll P NoLab l
   | _ => True
 
 /-- **What a property of sure needs asks to be kept by `+run-shape`**: the sure needs the run makes
@@ -938,23 +986,23 @@ structure SureKeep (env : ShapeEnv) (P : SureO CSet → Prop) : Prop where
 
 /-- The runs a case makes keep `LzAll P`. -/
 def RunKeeps (P : SureO CSet → Prop) (rp : GoalS CSet → SM CSet (Laze CSet)) : Prop :=
-  ∀ g st l st1, GoalA P g → rp g st = some (l, st1) → LzAll P l
+  ∀ g st l st1, GoalA P g → rp g st = some (l, st1) → LzAll P NoLab l
 
 section
 variable {env : ShapeEnv} (K : SureKeep env P)
 include K
 
-theorem lzAll_noneL : LzAll P (noneL : Laze CSet) := lzAll_leaf K.bunt
-theorem lzAll_thisL : LzAll P (thisL : Laze CSet) := lzAll_leaf K.this
+theorem lzAll_noneL : LzAll P NoLab (noneL : Laze CSet) := lzAll_leaf K.bunt
+theorem lzAll_thisL : LzAll P NoLab (thisL : Laze CSet) := lzAll_leaf K.this
 
-theorem lzAll_simple : ∀ g : GoalS CSet, GoalA P g → LzAll P (simpleS g)
+theorem lzAll_simple : ∀ g : GoalS CSet, GoalA P g → LzAll P NoLab (simpleS g)
   | GoalS.next l, h => h
   | GoalS.pick, _ => (lzAll_thisL K)
   | GoalS.done, _ => (lzAll_thisL K)
 
 theorem lzAll_consNext (rp rq : GoalS CSet → SM CSet (Laze CSet)) (p q : Nomm)
-    (hrp : RunKeeps P rp) (hrq : RunKeeps P rq) (laz : Laze CSet) (hl : LzAll P laz) (st : RSt CSet)
-    (l : Laze CSet) (st1 : RSt CSet) (e : consNext env rp rq p q laz st = some (l, st1)) : LzAll P l := by
+    (hrp : RunKeeps P rp) (hrq : RunKeeps P rq) (laz : Laze CSet) (hl : LzAll P NoLab laz) (st : RSt CSet)
+    (l : Laze CSet) (st1 : RSt CSet) (e : consNext env rp rq p q laz st = some (l, st1)) : LzAll P NoLab l := by
   unfold consNext at e
   cases e1 : lazeSplit laz with
   | none => simp [e1, shLiftS, bind, StateT.bind] at e
@@ -989,9 +1037,9 @@ theorem lzAll_consNext (rp rq : GoalS CSet → SM CSet (Laze CSet)) (p q : Nomm)
 
 /-- The end of `%6`: the branches, `+laze-sect`, `+laze-past-fork`, `+laze-big`, the test. -/
 theorem lzAll_sixEnd (rp rq rr : GoalS CSet → SM CSet (Laze CSet)) (p : Nomm) (gp gq gr : GoalS CSet)
-    (hrp : ∀ st l st1, rp gp st = some (l, st1) → LzAll P l)
-    (hrq : ∀ st l st1, rq gq st = some (l, st1) → LzAll P l)
-    (hrr : ∀ st l st1, rr gr st = some (l, st1) → LzAll P l) (st : RSt CSet) (l : Laze CSet) (st1 : RSt CSet)
+    (hrp : ∀ st l st1, rp gp st = some (l, st1) → LzAll P NoLab l)
+    (hrq : ∀ st l st1, rq gq st = some (l, st1) → LzAll P NoLab l)
+    (hrr : ∀ st l st1, rr gr st = some (l, st1) → LzAll P NoLab l) (st : RSt CSet) (l : Laze CSet) (st1 : RSt CSet)
     (e : (do
       let l1 ← rr gr
       let l0 ← rq gq
@@ -1000,18 +1048,18 @@ theorem lzAll_sixEnd (rp rq rr : GoalS CSet → SM CSet (Laze CSet)) (p : Nomm) 
       let st ← get
       let lazy := if lazeBig (sofsHas st.sofs) lazy then thisL else lazy
       let lc ← rp gp
-      shLiftS (lazeCopy lc lazy) : SM CSet (Laze CSet)) st = some (l, st1)) : LzAll P l := by
+      shLiftS (lazeCopy lc lazy) : SM CSet (Laze CSet)) st = some (l, st1)) : LzAll P NoLab l := by
   obtain ⟨l1, s1, e1, k1⟩ := sm_bind_some e
   obtain ⟨l0, s2, e2, k2⟩ := sm_bind_some k1
   obtain ⟨lz, s3, e3, k3⟩ := sm_bind_some k2
   obtain ⟨lz', s4, e4, k4⟩ := sm_bind_some k3
   obtain ⟨st', s5, e5, k5⟩ := sm_bind_some k4
   obtain ⟨lc, s6, e6, k6⟩ := sm_bind_some k5
-  have h3 := lzAll_sect K.bunt l0 l1 s2 lz s3 (hrq _ _ _ e2) (hrr _ _ _ e1) e3
+  have h3 := lzAll_sect K.bunt l0 l1 s2 lz s3 (hrq _ _ _ e2) (hrr _ _ _ e1) trivial e3
   obtain ⟨a, ea, ra⟩ := shLiftS_some e4
   simp only [Prod.mk.injEq] at ra
-  have h4 : LzAll P lz' := by rw [ra.1]; exact lzAll_pastFork K.bunt env lz p a h3 ea
-  have hbig : LzAll P (if lazeBig (sofsHas st'.sofs) lz' = true then thisL else lz') := by
+  have h4 : LzAll P NoLab lz' := by rw [ra.1]; exact lzAll_pastFork K.bunt env lz p a h3 ea
+  have hbig : LzAll P NoLab (if lazeBig (sofsHas st'.sofs) lz' = true then thisL else lz') := by
     split
     · exact (lzAll_thisL K)
     · exact h4
@@ -1019,8 +1067,8 @@ theorem lzAll_sixEnd (rp rq rr : GoalS CSet → SM CSet (Laze CSet)) (p : Nomm) 
 
 theorem lzAll_sixShape (rp rq rr : GoalS CSet → SM CSet (Laze CSet)) (p q r : Nomm)
     (hrp : RunKeeps P rp) (hrq : RunKeeps P rq) (hrr : RunKeeps P rr) :
-    ∀ (f : Nat) (laz : Laze CSet) (st : RSt CSet) (l : Laze CSet) (st1 : RSt CSet), LzAll P laz →
-      sixShape env rp rq rr p q r f laz st = some (l, st1) → LzAll P l
+    ∀ (f : Nat) (laz : Laze CSet) (st : RSt CSet) (l : Laze CSet) (st1 : RSt CSet), LzAll P NoLab laz →
+      sixShape env rp rq rr p q r f laz st = some (l, st1) → LzAll P NoLab l
   | 0, _, _, _, _, _, e => by simp [sixShape] at e
   | f + 1, laz, st, l, st1, hl, e => by
     simp only [sixShape] at e
@@ -1061,11 +1109,11 @@ theorem lzAll_sixShape (rp rq rr : GoalS CSet → SM CSet (Laze CSet)) (p q r : 
           obtain ⟨g0, g1⟩ := gs
           exact lzAll_sixEnd K rp rq rr p (GoalS.next thisL) (GoalS.next g0) (GoalS.next g1)
             (fun st l st1 e => hrp (GoalS.next thisL) st l st1 (lzAll_thisL K) e)
-            (fun st l st1 e => hrq (GoalS.next g0) st l st1 hnz.1 e)
-            (fun st l st1 e => hrr (GoalS.next g1) st l st1 hnz.2 e) s4 l st1 e
+            (fun st l st1 e => hrq (GoalS.next g0) st l st1 (lzAll_noLab hnz.2.1) e)
+            (fun st l st1 e => hrr (GoalS.next g1) st l st1 (lzAll_noLab hnz.2.2) e) s4 l st1 e
       | true =>
         simp only [hne, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at e
-        have hl0 : LzAll P (Laze.mk sur [] [] : Laze CSet) := ⟨hl.1, trivial, trivial⟩
+        have hl0 : LzAll P NoLab (Laze.mk sur [] [] : Laze CSet) := ⟨hl.1, trivial, trivial⟩
         unfold sixBranch at e
         exact lzAll_sixEnd K rp rq rr p GoalS.pick _ _ (fun st l st1 e => hrp GoalS.pick st l st1 trivial e)
           (fun st l st1 e => hrq (GoalS.next (Laze.mk sur [] [])) st l st1 hl0 e)
@@ -1073,7 +1121,7 @@ theorem lzAll_sixShape (rp rq rr : GoalS CSet → SM CSet (Laze CSet)) (p q r : 
 
 /-- The need `+run-shape` gives the argument of a direct call (`%2` with a callee). -/
 theorem lzAll_nedM {b : Bell} {k : Option Noun} {st : RSt CSet} {ned : NeedOrd} {st1 : RSt CSet}
-    (e : rsdNedM env b k st = some (ned, st1)) : LzAll P (nedL ned) := by
+    (e : rsdNedM env b k st = some (ned, st1)) : LzAll P NoLab (nedL ned) := by
   unfold rsdNedM at e
   split at e
   · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
@@ -1084,7 +1132,7 @@ theorem lzAll_nedM {b : Bell} {k : Option Noun} {st : RSt CSet} {ned : NeedOrd} 
 
 /-- The need `+run-shape` gives the argument of a `%mean`. -/
 theorem lzAll_meanNed {b : Bell} {k : Option Noun} {st : RSt CSet} {ned : NeedOrd} {st1 : RSt CSet}
-    (e : rsmNedM env b k st = some (ned, st1)) : LzAll P (nedL ned) := by
+    (e : rsmNedM env b k st = some (ned, st1)) : LzAll P NoLab (nedL ned) := by
   unfold rsmNedM at e
   obtain ⟨kon, s1, e1, e⟩ := sm_bind_some e
   split at e
@@ -1097,7 +1145,7 @@ theorem lzAll_meanNed {b : Bell} {k : Option Noun} {st : RSt CSet} {ned : NeedOr
 /-- **EVERY `laze` OF `+run-shape` KEEPS `P`**, at every nomm (no class), every `sup`, goal and
 state, where the arms do (`SureKeep`). -/
 theorem runShape_all : ∀ (n : Nomm) (sup : Option Nomm) (goal : GoalS CSet) (st : RSt CSet) (l : Laze CSet)
-    (st1 : RSt CSet), GoalA P goal → runShape env sup n goal st = some (l, st1) → LzAll P l
+    (st1 : RSt CSet), GoalA P goal → runShape env sup n goal st = some (l, st1) → LzAll P NoLab l
   | Nomm.n0 a, sup, goal, st, l, st1, hg, e => by
     simp only [runShape] at e
     by_cases h0 : a = 0
@@ -1162,7 +1210,7 @@ theorem runShape_all : ∀ (n : Nomm) (sup : Option Nomm) (goal : GoalS CSet) (s
     obtain ⟨lf, s2, e2, e⟩ := sm_bind_some e
     obtain ⟨lf', s3, e3, e⟩ := sm_bind_some e
     obtain ⟨ls, s4, e4, e⟩ := sm_bind_some e
-    have h2 : LzAll P lf := by
+    have h2 : LzAll P NoLab lf := by
       unfold rsdFolM at e2
       cases hs : safeFolFol q with
       | true =>
@@ -1172,7 +1220,7 @@ theorem runShape_all : ∀ (n : Nomm) (sup : Option Nomm) (goal : GoalS CSet) (s
         simp only [hs, Bool.false_eq_true, if_false] at e2
         exact runShape_all q sup (GoalS.next noneL) s1 lf s2 (lzAll_noneL K) e2
     have h3 := lzAll_past K.bunt env lf p s2 lf' s3 h2 e3
-    have h4 : LzAll P ls := by
+    have h4 : LzAll P NoLab ls := by
       unfold rsdSubM at e4
       split at e4
       · exact runShape_all p sup (GoalS.next noneL) s3 ls s4 (lzAll_noneL K) e4
@@ -1271,7 +1319,7 @@ theorem runShape_all : ∀ (n : Nomm) (sup : Option Nomm) (goal : GoalS CSet) (s
     have hf := runShape_all q sup (GoalS.next gol) _ _ _
       (lzAll_pastIf K.bunt env _ q st gol s1 (lzAll_simple K goal hg) e1) e2
     have hn := lzAll_meanNed K e4
-    have ha : LzAll P la := by
+    have ha : LzAll P NoLab la := by
       unfold rsmArgM at e5
       obtain ⟨snd, t1, f1, e5⟩ := sm_bind_some e5
       cases snd
