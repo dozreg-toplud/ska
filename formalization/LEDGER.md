@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- FOUR OF THE FIVE FIELDS OF `SoftCases` ARE THEOREMS (track W11, 2026-12-06,
+  `reports-2026-12-06/track-W11.md`; commits `0d870d79` .. `0e90a2cd`).  `col` (`colRet_S`), `mede`
+  (`medeLS_ret`): `+mede` and `+collapse-lazy-atom` over a lift, a walk and a crash step; `six`
+  (`sixT_of` at `liftS`: `%6` under `%next` over a lift, `sixNextLT`); `call` (`callLS_ret`).  `mean`
+  restated WEAKER: the case returns (`meanS_ret`) given only the trap's need at a `%mean` with no
+  constant, `∃ nb, env.need b = some nb ∧ OrdAlloc nb` (an environment fact; Hoon 4337-4349,
+  `+callee-need` 4631).  Generalized in place: `crashNeed_ret`, `medeLoop_ret`, `medeL_ret`,
+  `collapseGate_ret`, `medeN_ret`, `collapseN_ret`, `optRunT`, `branchesT`, `sixSimpleT`, `sixForkT`,
+  `sixT_of`, `sixNextLC_sure`; `collapse_ret` gains `≠ none`; defs `SixSimpleT`, `SixForkT` removed.
+  NOTE: `hintKeyBells` excludes `%mean` bells, so `CalleeNeedsAlloc` does not cover them.
+  `LoopLeft`, `LinkedLeft`, `full17_linked` unchanged; axioms propext / Classical.choice /
+  Quot.sound.
 - THE SOFT CLAUSE A PARAMETER OF THE RUN INVARIANT (track O16, 2026-12-06,
   `reports-2026-12-06/track-O16.md`; commits `7d99c66f`, `626f82ad`, `a028a73e`).  `RunPre`,
   `RunPost`, `RunOK π sf`, `OSt`, `OLz`, `OPost`, `OGoal`, `SixPost` take the soft clause (`PL`: the
