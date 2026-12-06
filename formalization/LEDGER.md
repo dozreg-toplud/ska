@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `softStable` AND `softJets` ARE THEOREMS: `LinkedLeft` HAS 11 FIELDS (track V3, 2026-12-06,
+  `reports-2026-12-06/track-V3.md`; commit `4a8efe53`).  Why `pes = none` was asked: only
+  `Comp.ringsS` (through `softR_rings`) needed it, since it covered the default finish only; the
+  pessimized finish runs `+coerce-soft`, whose `fail` block jumps to the bell's own subject version
+  with the bell's own ring, a `CallRel` block, the rest plain ops.  New in `Ska/CompRingSoft.lean`:
+  `coerceSoftW_sim`, `coerceSoftM_sim`, `finPes_rings`; `ringsS` generalized in place over `pes`.
+  `softR_rings`, `softR_uniform` lose `D.pes = none`; `softR_moves`, `softR_jets_moves`,
+  `softR_poke_moves` take `SoftAt` (the pessimized forms too: there `refS` is `softR` by its `if`).
+  `finTabOK_of_left hD hO hL` builds the two `FinTabOK` fields from the two moves (`StableDR` by
+  `stableDR_of_frame` at V2's frame, `PGood9` by `agree0_of_reach`, `sndFrame17`, `ringBlind_DOf`,
+  the top's `hO`).  `full17_inst` no longer reads `hT.softStable` / `hT.softJets`: the two fields of
+  `FinTabOK` are unread (not removed: `full17_top` unchanged).  Statements of `full17_linked`,
+  `full17_top`, `full17_inst`, `FinTabOK` unchanged; axioms propext / Classical.choice / Quot.sound.
 - `frame` IS A THEOREM: THE FIELD `frame` OF `LinkedLeft` IS GONE (track V2, 2026-12-06,
   `reports-2026-12-06/track-V2.md`; commits `6993e96d`, `b82bf3dc`, `a3773e57`, `4edd9b38`).
   `Glue.frameGood17 (cf) : FrameGood ArP (tabOf cf)` with no premise (new `Glue/TabFrame.lean`:
