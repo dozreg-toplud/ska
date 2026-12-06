@@ -1,4 +1,5 @@
 import lemmas.Glue.ClassStatic
+import lemmas.Compiler.CompRunShapeNorm
 
 /-! # The leaves of the gate record from the model's totality (track K55, aim 3)
 
@@ -79,6 +80,7 @@ def DoneRunTotal (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (
           (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
         MemFinS2 { r with laze := lazeReal xs } snd order kids s b cape DATA FOL nm nex g1
 
+open Comp in
 /-- **M2.3: THE MODEL'S `+run-shape` ANSWERS IN A SWEEP.**  Model function: `lazeReal xs mode` on
 the sweep's environment `envSw r xs order kids top s` and the member's data `r.info b` (`%must`:
 `lazeCollapseT`, the collapse to its fixed point, no fuel since track W3).  The leaves read it at `mode := %may`, `top := fun _ => NeedOrd.none` and at
@@ -87,11 +89,37 @@ K56: the leaves `LoopOwn.sweepMay` / `sweepMust` are asked at the states of the 
 is `Compiler.MaySt c st0` (after a prefix of `order` in the `%may` sweep) for `%may` and
 `Compiler.MustSt c st0` (after a prefix of `order` in a sweep the loop starts) for `%must`; until
 then it was every state, where the statement cannot be expected to hold (`fixLoop`'s fuel on a need
-no sweep makes).  The member `b` is any member, not only the one the sweep compiles at `s`. -/
+no sweep makes).  The member `b` is any member, not only the one the sweep compiles at `s`.
+
+Track W5: restated WEAKER in place.  The `laze` `+run-shape` returns looks at no axis `0` and its
+sure needs are normal where the environment's callee needs are (`runShape_nz_all`,
+`runShape_normal_all`), so `+laze-may`, `sureOfS` and (under `NeedNormal`) `+laze-collapse` answer
+on it (`lazeReal_some`).  The statement asks: (1) `+run-shape` answers (the crash-freedom of the
+model's `+run-shape` itself); (2) on `%must` only: the callee needs of the sweep's environment are
+normal (`NeedNormal`), or the old statement.  `sweepRunTotal_lazeReal` rebuilds the old form,
+`sweepRunTotal_of_lazeReal` shows the old form gives this one. -/
 def SweepRunTotal (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun) (mode : Mode)
     (top : Noun → NeedOrd) (D : St Noun NeedOrd → Prop) : Prop :=
   ∀ (s : St Noun NeedOrd), D s → ∀ b ∈ r.scc,
-    (lazeReal xs mode (envSw r xs order kids top s) (r.info b)).isSome = true
+    (runShape (S := CSet) (shapeEnvOf xs (envSw r xs order kids top s)) Option.none (r.info b).nm
+        GoalS.done rsSt0).isSome = true ∧
+      (mode = Mode.must → NeedNormal (shapeEnvOf xs (envSw r xs order kids top s)) ∨
+        (lazeReal xs mode (envSw r xs order kids top s) (r.info b)).isSome = true)
+
+/-- **The old form of `SweepRunTotal`** from the restated one (`lazeReal_some`). -/
+theorem sweepRunTotal_lazeReal {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {mode : Mode} {top : Noun → NeedOrd} {D : St Noun NeedOrd → Prop}
+    (h : SweepRunTotal r xs order kids mode top D) (s : St Noun NeedOrd) (hd : D s) (b : Noun)
+    (hb : b ∈ r.scc) : (lazeReal xs mode (envSw r xs order kids top s) (r.info b)).isSome = true :=
+  lazeReal_some (h s hd b hb).1 (h s hd b hb).2
+
+/-- The old form of `SweepRunTotal` gives the restated one (the restatement is weaker). -/
+theorem sweepRunTotal_of_lazeReal {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {mode : Mode} {top : Noun → NeedOrd} {D : St Noun NeedOrd → Prop}
+    (h : ∀ (s : St Noun NeedOrd), D s → ∀ b ∈ r.scc,
+      (lazeReal xs mode (envSw r xs order kids top s) (r.info b)).isSome = true) :
+    SweepRunTotal r xs order kids mode top D :=
+  fun s hd b hb => ⟨lazeReal_runShape (h s hd b hb), fun _ => Or.inr (h s hd b hb)⟩
 
 /-- **The field `fdata` of `LoopOwn`, named** (NOT M2, not looked at by track K55): the `F` the
 prover picks admits the data of a member's `%done` compile at the states of the final pass
@@ -201,7 +229,7 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
     exact sweepStat_of_states hgate hana hre hef hxc hjet hab hbe hinl hinfo hn hcode hl' hnd hl
   exact
     { sweepMay := fun s b ML CACHE hb hd hR =>
-        hsw Mode.may _ (A 0) s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmay s hd b hb))
+        hsw Mode.may _ (A 0) s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (sweepRunTotal_lazeReal hmay s hd b hb))
       doneCall := fun s keep b ML CACHE hb hfs hsu hR => by
         refine hdn s keep b ML CACHE hb hR ?_
         obtain ⟨nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, hn, hcode⟩ := htie b hb
@@ -213,7 +241,7 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
         exact memDoneStat_of_states hgate hana hsnd hrs hre hef hring hhot hsof hbe hinl hinfo hn hcode hl'
           (fun c hc _ => hsu c hc) hnd hr
       sweepMust := fun TOP _ s b ML CACHE hb hd hR =>
-        hsw Mode.must _ TOP s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (hmust s hd b hb))
+        hsw Mode.must _ TOP s b ML CACHE hb hR.1.2.2.2 (hst _ _ s b hb (sweepRunTotal_lazeReal hmust s hd b hb))
       fdata := hfd }
 
 open Comp in
@@ -541,6 +569,8 @@ theorem tableLeaves_of_m2 {Cls : Straight (TreapMap mugF) → Prop} {st0 st : PS
 #check @CalleeNeedTotal
 #check @DoneRunTotal
 #check @SweepRunTotal
+#check @sweepRunTotal_lazeReal
+#check @sweepRunTotal_of_lazeReal
 #check @FDataOK
 #check @calleeNeedTotal_tab
 #check @oneOut_of_m2

@@ -235,11 +235,6 @@ theorem sureKeep_norm (env : ShapeEnv) (hN : NeedNormal env) : SureKeep env Sure
 
 /-! ## No look at axis `0` at the nodes -/
 
-theorem foldl_bind_none {α β : Type} (f : β → α → Option β) : ∀ l : List α,
-    l.foldl (fun acc a => acc.bind fun b => f b a) Option.none = Option.none
-  | [] => rfl
-  | a :: l => by rw [List.foldl_cons]; exact foldl_bind_none f l
-
 /-- `+laze-leap` at the part axis `0`: `+gep` crashes on every look, so there is none. -/
 theorem leapLok_zero {s : Nat} {lok lb lr : CSet} (h : leapLok 0 s lok = some (lb, lr)) :
     lb = HoonSet.empty ∧ lr = HoonSet.empty := by
@@ -252,7 +247,15 @@ theorem leapLok_zero {s : Nat} {lok lb lr : CSet} (h : leapLok 0 s lok = some (l
   | cons a t =>
     rw [hl, List.foldl_cons] at h
     simp only [Option.bind_some, gep, if_true, Option.map_none] at h
-    rw [foldl_bind_none] at h
+    -- the fold from `none` stays `none` (`Compiler.foldl_bind_none` of `OptLinkTotalMono` is not
+    -- imported here)
+    have hn : ∀ {α β : Type} (l : List α) (f : β → α → Option β),
+        l.foldl (fun acc a => acc.bind fun b => f b a) Option.none = Option.none := by
+      intro _ _ l f
+      induction l with
+      | nil => rfl
+      | cons _ _ ih => rw [List.foldl_cons]; exact ih
+    rw [hn] at h
     cases h
 
 /-- **No look at axis `0` is kept by every arm of `+run-shape`**: no premise. -/
@@ -420,6 +423,17 @@ theorem lazeReal_some {x : ShapeX} {mode : Mode} {env : CallEnv} {m : MemInfo}
     rfl
   · exact hl
 
+open SccLoop in
+/-- The sweeps' compile answers only where `+run-shape` does (so the restated `SweepRunTotal` is
+weaker than the old one). -/
+theorem lazeReal_runShape {x : ShapeX} {mode : Mode} {env : CallEnv} {m : MemInfo}
+    (h : (lazeReal x mode env m).isSome) :
+    (runShape (S := CSet) (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0).isSome := by
+  unfold lazeReal lazeRealG at h
+  cases e : runShape (S := CSet) (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0 with
+  | none => rw [e] at h; exact absurd h (by simp)
+  | some _ => rfl
+
 end Compiler
 end Formalization
 
@@ -428,6 +442,7 @@ end Formalization
 #check @Formalization.Compiler.runShape_lazeCollapseT
 #check @Formalization.Compiler.runShape_lazeMay
 #check @Formalization.Compiler.lazeReal_some
+#check @Formalization.Compiler.lazeReal_runShape
 #print axioms Formalization.Compiler.runShape_nz_all
 #print axioms Formalization.Compiler.runShape_normal_all
 #print axioms Formalization.Compiler.lazeReal_some
