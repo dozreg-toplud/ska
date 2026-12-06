@@ -1879,6 +1879,36 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+soft-done` KEEPS THE FINISH'S GRAPHS WHEN IT ANSWERS; `memFinS2_of` ASKS ONLY ITS ANSWER (track
+  W16, 2026-12-07, `reports-2026-12-07/track-W16.md`; e5965ef2, 32332c5f).  `memFinS2_of` no longer
+  asks `SoftDoneSt` (it is `Raw.softDoneSt_treap`), and in place of `SoftDoneFin` it asks only
+  `∃ g3', softDone softEmit TreapMap.tap g3 = some g3'`: `Ska/RunTotalDone.lean` proves that whenever
+  `+soft-done` answers it raises `re` and keeps `BG`, `GX` and `NoInto` at the entry
+  (`softDoneFin_of`, `softDoneFin_fin`; `gm_softEmit`, `noInto_softEmit`, `bg_gx_of`; the body of
+  `rg_softEmit` moved into `Raw.bst_softEmit`, any rank).  `DoneItems` bundles the three items
+  `MemFinS2` still asks (`CovNode`, `NoInto` of the run's entry, the answer of `+soft-done`), and
+  `Glue.doneRunTotal_of_items` gives `DoneRunTotal` from them (`doneRun_pre` supplies `RunPre` /
+  `SoftCases`, `entInv_finalSt` `EntInv`); `DoneRunTotal` / `LoopLeft` are NOT restated, which would
+  widen `full17_linked`.  Left: the answer of `+soft-done` (a soft-map run invariant beside
+  `SoftHeads`: head / last / plain / epilogue shapes, `+soft-cut` on `req`, `kin`, `aux`, the
+  registers of `+mono-try-call`), and `NoInto` of the run's entry (a `Post` field: a run returns a
+  fresh label no block leads to, or the goal's target).  `full17_linked` byte-identical; axioms
+  propext / Classical.choice / Quot.sound.
+- `KidGate` AS `Src` AT LEVELS, ACCEPTED BY `+alias`; NOT A PASS INVARIANT (tracks O27 + O29,
+  2026-12-06/07, `reports-2026-12-06/track-O27.md`, `track-O29.md`; a8b8dbe4, 99931da5, 8f656a9e,
+  22ba78fc, f123e800).  O27: `KidGate` is FALSE after the structural loop on block maps with
+  `TotInv` (`checks/Ska/KidLoopWitness.lean`: `witHop` through `+remove-hops`, `witRub` and
+  `witGuard` through `+remove-useless-branching`; `+alias` still drops all three), and it is weakened
+  in place (a bad block DOMINATED by a kid; `kid_dropped`).  O29: `Opt.Src` (`behind`; the copy
+  through a `%mov` at a dominating block; the MEET at a join `J ≠ 0` whose non-dead edge sources all
+  know the value) with `DeadN` levels, and `KidGate` asks a level; `kinv_src`, `kinv_meet`,
+  `deadN_dropped`, so `+alias`'s walk accepts the form at every level, and `optTotal_of_kidGate` is
+  re-proved.  `checks/Ska/KidSrcCheck.lean`: level 1 at all 55 bad blocks of the 1,076 raw straights
+  and of their loop outputs; `witOpen` needs the meet; `witMid` (raw: every `TotInv` clause, the
+  meet over two empty `%hop ~` sides, X17's `kidGate` false) loses the meet in
+  `+remove-empty-middle`, after which `+alias` keeps the bad block.  So `KidLoop` cannot come pass by
+  pass in the `Src` form; a raw hypothesis needs X17's form, and a pass invariant between the two is
+  open.  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `AB` AND `GX` THROUGH EVERY RUN OF `runLCS2`, NO HYPOTHESIS (tracks O26 + O28, 2026-12-06/07,
   `reports-2026-12-06/track-O26.md`, `track-O28.md`; da0b4418, 0db44719, 9cfb34b5, 404ba365, the
   forward merge 19109cc0, de87d49a, 943b2d7f).  O26: `kurT` is generalized over a state invariant
