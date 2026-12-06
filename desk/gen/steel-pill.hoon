@@ -15,17 +15,30 @@
   %-  ~(mole vi |)  |.
   =>  [=_hon ..ride]
   ~>  %memo./user
-  !<  vase
-  %+  slap  (slop !>(=_hon) (slap !>(~) (rain /sys/hoon/hoon hon)))
+  =-  !<(vase -)
+  =/  ride-our
+    ~>  %bout.[0 'hoon.hoon first compilation']
+    (slap !>(~) (rain /sys/hoon/hoon hon))
+  ::
+  ~>  %bout.[0 'hoon.hoon second compilation']
+  %+  slap  (slop !>(=_hon) ride-our)
   !,  *hoon
   (slap !>(~) (rain /sys/hoon/hoon hon))
 ::
-!<  [%steel p=(list)]
+=-  !<([%steel p=(list)] -)
 %+  slap  (slop !>([=_hon =_lib =_bug]) ride-our)
 !,  *hoon
 ^-  [%steel p=(list)]
-=/  tap=(trap vase)  (swat *(trap vase) (rain /sys/hoon/hoon hon))
+=/  tap=(trap vase)
+  %-  need
+  %-  ~(mole vi |)  |.
+  =>  [=_hon ..ride]
+  ~>  %memo./user
+  ~>  %bout.[0 'hoon.hoon third compilation']
+  (swat *(trap vase) (rain /sys/hoon/hoon hon))
+::
 =.  tap
+  ~>  %bout.[0 'nock-compilation.hoon compilation']
   %+  swat  tap
   %+  scan  (trip lib)
   (full (ifix [gay gay] %*(tall vast wer /lib/nock-compilation/hoon, bug bug)))
