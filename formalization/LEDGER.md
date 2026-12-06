@@ -1879,6 +1879,22 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `runShape` ANSWERS AT THE SWEEP STATES: THE FIELDS `may` AND `must` OF `LoopLeft` ARE GONE (track
+  W7, 2026-12-06, `reports-2026-12-06/track-W7.md`; commits `b7eb4d03`, `69d56373`, `961898bd`,
+  `33de1a5c`).  `LzAll P R` (generalized in place) carries the fork-label relation `R` (the old uses
+  at `NoLab`; W6's `LabOk` replaced, `lazeCopy_some` under a functional `R`); `lzAll_branch` gives
+  fresh pairs, `lzAll_sect` takes `R` at the fresh pair: W6's fork-label invariant HOLDS in the
+  model (Hoon: `+laze-branch` pairs (i, i+2), (i+1, i+3), `+laze-sect` (i, i+1), `+laze-copy` the
+  last entry wins, the model's `lastF`).  New `Compiler/CompRunShapeTot.lean`: the existence lemmas
+  `lazeFrom_ex` (axis at least 2), `lazeInto_ex` (axis not 0, `LzNZ`), `lazeLeaps_ex` (`NoAx0`),
+  `lazeBranch_ex`; the `Ok` calculus; `runShape_tot` (the model's `+run-shape` answers at the class
+  `RsClsF`, `CallCode`, `ShapeOKQT`, `NoAx0`, from a goal with no look at 0 whose labels pair by
+  `LabRel`, ending in an extension of the labels), `runShape_done_some`.  `Glue.sweepRunTotal_of_cls`
+  (`SweepRunTotal` at every loop state and every `top`, from `sweepCls_of_states`, the class part of
+  `sweepStat_of_states` split out).  The fields `may` / `must` of `LoopLeft` and the premises
+  `hmay` / `hmust` of `nestOwn_of_m2`, `nestOwn_tab`, `nestLoopLeaves_tab` are GONE; `LoopLeft`
+  keeps `envIs`, `run`, `fdata`.  `LinkedLeft`, `full17_linked`: same text, weaker content; axioms
+  propext / Classical.choice / Quot.sound.
 - `RawSt` ALONG `%6` ON `%next` (WHOLE) AND `callLS`; THE ENTRIES LEMMAS; THE RUN'S COMMON FRAME
   (track O11, 2026-12-06, `reports-2026-12-06/track-O11.md`; commits `4e444a1e` .. `d20e931f`).
   `Ska/RawStSix.lean`: the frame of one case of the run (`OSt`, `OJ`, `OLz`, `OPost`; `OPost.post`
