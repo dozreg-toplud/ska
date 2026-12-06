@@ -1,5 +1,6 @@
 import lemmas.Glue.Top17
 import lemmas.Glue.AgreeReach
+import lemmas.Glue.SndFrameOf
 
 /-!
 # The top with its links discharged (track K60, 2026-12-05)
@@ -19,7 +20,8 @@ new about the compiler:
   of `PGood6` states (the proof of `dFix_DOf`, `Glue/Instance17.lean`, which is its instance at
   `I17`; that file is not this track's to edit);
 * `finTabOK_of_left`: `FinTabOK (tabOf cf) F FM FN (TabReach ArP)` from the record and `hD`;
-* **`full17_linked`**: `Ska.Full` from the five other hypotheses of the top and the record.
+* **`full17_linked`**: `Ska.Full` from four other hypotheses of the top and the record (the fifth,
+  `hQ : SndFrame ArP inlP`, is the theorem `sndFrame17` since track V1, `Glue/SndFrameOf.lean`).
 
 `full17_top`, `FinTabOK`, `Glue/Top17.lean`, `Glue/Instance17.lean` are unchanged.
 -/
@@ -161,7 +163,7 @@ theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, 
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
       ((T.pes st.long st.hot b).map fun np => (b, np))) = _
   rw [hinl, Option.bind_some, hord, hpes, hl]
-  refine Comp.finishLFCS2_congr (snP st.long) TreapMap.tap hC ord cape _ _ fun x hx => ?_
+  refine Comp.finishLFCS2_congr TreapMap.tap hC (Comp.SndOn.refl (snP st.long) _) ord cape _ _ fun x hx => ?_
   cases pes with
   | none => cases hx
   | some np =>
@@ -209,21 +211,23 @@ theorem finTabOK_of_left {cf : Nat} {F : FinData} {FM : MonoClassH} {FN : NaryCl
 
 /-- **`Ska.Full` WITH THE LINKS OF `hT` DISCHARGED** (track K60; BESIDE the top, which is
 unchanged): `full17_top` at the table model `T := tabOf cf`, its hypothesis `hT` built by
-`finTabOK_of_left`.  The five other hypotheses of the top pass through unchanged (kinds by track
-K56, section 1): `hD` TOTALITY (`unaryKeeps`, `leaves.naryCls`: the model's optimizer answers on
+`finTabOK_of_left`, its hypothesis `hQ : SndFrame ArP inlP` the theorem `sndFrame17` (track V1:
+`+sound` of the grown table is the old one at every nomm whose calls are old bells, and the
+finishers read it at parts of their nomm only).  The four other hypotheses of the top pass through
+unchanged (kinds by track K56, section 1): `hD` TOTALITY (`unaryKeeps`, `leaves.naryCls`: the model's optimizer answers on
 the straights the gates return; its link part is the theorem `optTotal_of_inv`; its two STATE
 FACT fields `restKeys`, `leaves.naryKeys` are theorems since track D1 step B, merged 2026-12-05);
 `hO` MODEL FACT on `OptTotal` inputs (outside them a
-statement about two returns of the pill's `+optimize`, kind not decided, K56 1.2); `hQ` MODEL FACT;
+statement about two returns of the pill's `+optimize`, kind not decided, K56 1.2);
 `hK` CONTRACT (`rawMono`, `rawNary`, `entryMono`, `entryNary`), MODEL FACT (`optInMono`,
 `optInNary`), TOTALITY (`totalMono`, `totalNary`); `hA` STATE FACT (the needs of the record's
 environment satisfy `OrdAlloc`).  `hL`: the record `LinkedLeft`, every field with its kind. -/
 theorem full17_linked (cf : Nat) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hD : DireParts ArP)
-    (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
+    (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN)
     (hA : CalleeNeedsAlloc (UnaryRun ArP))
     (hL : LinkedLeft cf F FM FN) : Ska.Full :=
-  full17_top (tabOf cf) F hD hO hQ hK hA (finTabOK_of_left hD hL)
+  full17_top (tabOf cf) F hD hO sndFrame17 hK hA (finTabOK_of_left hD hL)
 
 end Glue
 end SkaModel

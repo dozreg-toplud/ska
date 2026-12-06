@@ -1016,7 +1016,7 @@ theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st â
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
       ((T.pes st.long st.hot b).map fun np => (b, np))) = _
   rw [hinl, Option.bind_some, hord, hpes, hl]
-  refine Comp.finishLFCS2_congr (snP st.long) TreapMap.tap hC ord cape _ _ fun x hx => ?_
+  refine Comp.finishLFCS2_congr TreapMap.tap hC (Comp.SndOn.refl (snP st.long) _) ord cape _ _ fun x hx => ?_
   cases pes with
   | none => cases hx
   | some np =>

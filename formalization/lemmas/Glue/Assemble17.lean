@@ -240,7 +240,7 @@ theorem unaryOutD_of_gate {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun
   obtain ⟨h1, h2⟩ := unaryOut_of_rest hUA hg (hz' rfl) (hFL st hg) he hcole H hu
   refine ⟨fun hn => (Comp.finishLUCMR_congr (S := CSet) (Map := TreapMap mugF) (t1 hn)) ▸ h1 hn, fun hn => ?_⟩
   obtain ⟨s', a1, a2, a3, a4⟩ := h2 hn
-  exact ⟨s', a1, a2, a3, (Comp.finishLUCH_congr (S := CSet) (Map := TreapMap mugF) (snP st.long) (t2 hn)) ▸ a4⟩
+  exact ⟨s', a1, a2, a3, (Comp.finishLUCH_congr (S := CSet) (Map := TreapMap mugF) (t2 hn) (Comp.SndOn.refl (snP st.long) _)) ▸ a4⟩
 
 /-- **The `+compile-unary` leaves of `gap17`** (K, I).  (The hinted keys are in `GateRest8All`
 since K's record over both halves, 2026-12-01: `GateRestH`.  The field `flags`, "the flags of the
