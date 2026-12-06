@@ -288,20 +288,29 @@ theorem kerfN_ret {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) :
   obtain ⟨rfl, d, u, b, lt, -⟩ := h
   exact ⟨u, d, b, lt⟩
 
-/-- **`+mede` at the invariant.** -/
-theorem medeN_ret (som : Noun) {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) :
-    Ret (medeL nex.th som nex.laz : CM Map Nat) g fun o g' => Up g g' ∧ g'.drop = false ∧ HasB g' o := by
-  refine (medeL_ret nex.th som hd (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1)
+/-- **`+mede` at the invariant**, over a lift, a walk and a crash step (track W11: `CM` and `CMS`). -/
+theorem medeN_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {walk : (Nat → Sure S → StateT σ Option Unit) → Nat → Lazy S → StateT σ Option Unit}
+    {cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit} (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr)
+    (som : Noun) {nex : NextL S} {g : σ} (hd : (HasGen.gen g).drop = false) (hn : NOK π (HasGen.gen g) nex) :
+    Ret (medeLT lf walk cr nex.th som nex.laz) g fun o g' =>
+      Up (HasGen.gen g) (HasGen.gen g') ∧ (HasGen.gen g').drop = false ∧ HasB (HasGen.gen g') o := by
+  refine (medeL_ret hl hw hc nex.th som hd (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1)
     (fun e he => ((lok_nodes hn.laz).2 e he).1) hn.args hn.th).mono fun o g' h => ?_
   obtain ⟨rfl, d, u, b⟩ := h
   exact ⟨u, d, b⟩
 
-/-- **`+collapse-lazy-atom` at the invariant.** -/
-theorem collapseN_ret {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) :
-    Ret (collapseLazyAtomL nex : CM Map (Option (Nat × Nat))) g fun a g' =>
-      Up g g' ∧ g'.drop = false ∧ ∀ r o, a = some (r, o) → HasB g' o := by
-  refine (collapse_ret hd hn.args (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1) hn.th
-    (lok_nodes hn.laz).2).mono fun _ g' h => ⟨h.2.1, h.1, h.2.2⟩
+/-- **`+collapse-lazy-atom` at the invariant**, over a lift, a walk and a crash step (track W11):
+`ColRet` of `collapseLT` (`colRet_M`, `colRet_S`). -/
+theorem collapseN_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {walk : (Nat → Sure S → StateT σ Option Unit) → Nat → Lazy S → StateT σ Option Unit}
+    {cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit} (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr)
+    {nex : NextL S} {g : σ} (hd : (HasGen.gen g).drop = false) (hn : NOK π (HasGen.gen g) nex) :
+    Ret (collapseLT lf walk cr nex) g fun a g' =>
+      Up (HasGen.gen g) (HasGen.gen g') ∧ (HasGen.gen g').drop = false ∧
+        (∀ r o, a = some (r, o) → HasB (HasGen.gen g') o) ∧ (noneEquivalentL nex.laz = false → a ≠ Option.none) := by
+  refine (collapse_ret hl hw hc hd hn.args (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1) hn.th
+    (lok_nodes hn.laz).2).mono fun _ g' h => ⟨h.2.1, h.1, h.2.2.1, h.2.2.2⟩
 
 /-- **`+lazy-shut` at the invariant**: the need itself, or one register after `+kern`. -/
 theorem lazyShut_ret {o : Nat} {laz : Lazy S} (hd : g.drop = false) (hb : HasB g o) (hn : LOK π g laz) :

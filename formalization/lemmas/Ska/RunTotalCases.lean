@@ -377,9 +377,9 @@ def FinRet (fin : NextL S → Lazy S → StateT σ Option (NextL S)) : Prop :=
 
 end Own
 
-theorem colRet_M : ColRet (σ := Gen Map) (collapseLazyAtomL (S := S) (Map := Map)) := fun π nex g hd hn =>
-  ((collapseN_ret hd hn).spec fun x g' e hne => collapse_ne_none hne g x g' e).mono
-    fun _ _ h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩
+theorem colRet_M : ColRet (σ := Gen Map) (collapseLazyAtomL (S := S) (Map := Map)) := by
+  rw [collapseLazyAtomL_eqT]
+  exact fun π nex g hd hn => collapseN_ret liftRet_id walkRet_lazy crashNeed_ret hd hn
 
 theorem kerfRet_M : KerfRet (σ := Gen Map) (kerf (S := S) (Map := Map)) := fun π nex g hd hn => kerfN_ret hd hn
 
@@ -886,7 +886,9 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         · exact (bombL_ret _ hd (fun _ e => by cases e)).mono fun nex g' h => Post.of_up h
     | next laz th =>
       have hn : NOK π g ⟨laz, th⟩ := hg
-      refine Ret.bind (medeN_ret (nex := ⟨laz, th⟩) k hd hn) fun o g1 h1 => ?_
+      have hm := medeN_ret liftRet_id walkRet_lazy crashNeed_ret (nex := ⟨laz, th⟩) k hd hn
+      rw [← medeL_eqT] at hm
+      refine Ret.bind hm fun o g1 h1 => ?_
       exact Ret.pure (Post.of_up ⟨h1.1, h1.2.1, rfl, h1.2.2, lok_ofSure (sok_bunt _)⟩)
   | n2 p q info ihp ihq =>
     intro sup hpre π goal region g hd hf hg

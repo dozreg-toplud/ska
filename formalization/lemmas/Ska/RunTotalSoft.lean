@@ -185,13 +185,81 @@ theorem finRet_S : FinRet (σ := GenSf Map) (Raw.finS (S := S) (Map := Map)) := 
     exact (liftRet_liftS (copyN_ret (a := ⟨nexC.laz, jmp0 g.g.bo⟩) d9 ⟨rfl, u9.blocks _ b8, (nC.laz.up u8).up u9⟩
       l9)).mono fun nex g' h => ⟨(u8.trans u9).trans h.1, h.2.1, h.2.2⟩
 
+/-! ## `+mede` and `+collapse-lazy-atom` of the soft run (track W11)
+
+`medeLS` and `collapseLazyAtomLS` are the texts `medeLT` / `collapseLT` (`Ska/RunTotal.lean`) at
+`liftS`, `walkLazyS` and `crashNeedS`: their lemmas are the shared ones at `liftRet_liftS`,
+`walkRet_lazyS`, `crashNeedS_ret`. -/
+
+theorem walkRet_lazyS : WalkRet (S := S) (walkLazyS (Map := Map)) := fun hf => walkLazyS_ret hf
+
+/-- A lifted step returns as the step does, and keeps `soft.gen`. -/
+theorem liftS_soft {α : Type} {m : CM Map α} {s : GenSf Map} {Q : α → Gen Map → Prop} (h : Ret m s.g Q) :
+    Ret (liftS m) s fun x s' => Q x s'.g ∧ s'.soft = s.soft := by
+  obtain ⟨x, g', e, q⟩ := h
+  exact ⟨x, ⟨g', s.soft⟩, by show (m s.g).map _ = _; rw [e]; rfl, q, rfl⟩
+
+/-- **`+crash-need` of the soft run returns** where the block is there: at a soft block it asks
+(`+soft-ask`), elsewhere it is `crashNeed`. -/
+theorem crashNeedS_ret : CrashRet (σ := GenSf Map) (crashNeedS (Map := Map)) := by
+  intro o atom ned s hb
+  cases atom with
+  | inr p =>
+    unfold crashNeedS
+    refine ret_withSoft ?_
+    split
+    · rename_i hso
+      exact (softAsk_ret hso).mono fun _ s' e => by show Up s.g s'.g; rw [e]; exact Up.refl _
+    · exact liftRet_liftS (crashNeed_ret o (Sum.inr p) ned s.g hb)
+  | inl n =>
+    unfold crashNeedS
+    refine Ret.bind (liftS_soft (ret_re s.g)) fun r s1 e => ?_
+    obtain ⟨⟨rfl, e1⟩, so1⟩ := e
+    have u1 : Up s.g s1.g := by rw [e1]; exact (OnlyRe.succ _).up
+    refine ret_withSoft ?_
+    split
+    · rename_i hso
+      refine Ret.bind (liftS_soft (addOps_ret (u1.blocks _ hb) _)) fun _ s2 h2 => ?_
+      have hso2 : s2.isSoft o = true := by unfold GenSf.isSoft at hso ⊢; rw [h2.2]; exact hso
+      exact (softAsk_ret hso2).mono fun _ s' e => by show Up s.g s'.g; rw [e]; exact u1.trans h2.1.1
+    · exact (liftRet_liftS (addOps_ret (u1.blocks _ hb) _)).mono fun _ s2 h2 => u1.trans h2.1
+
+/-- `medeLoopS` is the text at `CMS`. -/
+theorem medeLoopS_eqT (o : Nat) : ∀ (ned : Need) (som : Noun),
+    (medeLoopS o som ned : CMS Map Unit) = medeLoopT (fun m => liftS m) crashNeedS o som ned := by
+  intro ned
+  induction ned with
+  | none => intro som; simp only [medeLoopS, medeLoopT]
+  | this r => intro som; simp only [medeLoopS, medeLoopT]
+  | pair p q ihp ihq => intro som; cases som <;> simp only [medeLoopS, medeLoopT, ihp, ihq]
+  | both r h t ihh iht => intro som; cases som <;> simp only [medeLoopS, medeLoopT, ihh, iht]
+
+theorem medeLS_eqT (th : Jmp) (som : Noun) (laz : Lazy S) :
+    (medeLS th som laz : CMS Map Nat) = medeLT (fun m => liftS m) walkLazyS crashNeedS th som laz := by
+  unfold medeLS medeLT
+  simp only [medeLoopS_eqT]
+  rfl
+
+theorem collapseLazyAtomLS_eqT : (collapseLazyAtomLS : NextL S → CMS Map (Option (Nat × Nat))) =
+    collapseLT (fun m => liftS m) walkLazyS crashNeedS := rfl
+
+/-- **`+collapse-lazy-atom` of the soft run at the invariant** (was the field `col` of
+`SoftCases`). -/
+theorem colRet_S : ColRet (σ := GenSf Map) (collapseLazyAtomLS (S := S) (Map := Map)) := by
+  rw [collapseLazyAtomLS_eqT]
+  exact fun π nex g hd hn => collapseN_ret liftRet_liftS walkRet_lazyS crashNeedS_ret hd hn
+
+/-- **`+mede` of the soft run at the invariant** (was the field `mede` of `SoftCases`). -/
+theorem medeLS_ret (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (k : Noun) (s : GenSf Map) (hd : s.g.drop = false)
+    (hn : NOK π s.g ⟨laz, th⟩) :
+    Ret (medeLS th k laz) s fun o s' => Up s.g s'.g ∧ s'.g.drop = false ∧ HasB s'.g o := by
+  rw [medeLS_eqT]
+  exact medeN_ret liftRet_liftS walkRet_lazyS crashNeedS_ret (nex := ⟨laz, th⟩) k hd hn
+
 /-- **The soft run's own steps at the invariant** (what the shared case lemmas take as parameters,
 and the three cases that are the soft run's own text). -/
 structure SoftCases (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) : Prop where
-  col : ColRet (σ := GenSf Map) (collapseLazyAtomLS (S := S))
-  mede : ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (k : Noun) (s : GenSf Map), s.g.drop = false →
-    NOK π s.g ⟨laz, th⟩ → Ret (medeLS th k laz) s fun o s' => Up s.g s'.g ∧ s'.g.drop = false ∧ HasB s'.g o
   six : ∀ (sup : Option Nomm) (p q r : Nomm), RunPre env snd true sup (Nomm.n6 p q r) →
     RunT (runLCS2 (S := S) (Map := Map) env snd sup p) → RunT (runLCS2 (S := S) (Map := Map) env snd sup q) →
     RunT (runLCS2 (S := S) (Map := Map) env snd sup r) →
@@ -231,7 +299,7 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
     cases goal with
     | next laz th =>
       show Ret (medeLS th k laz >>= fun o => pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S)) g (Post π g)
-      refine Ret.bind (hS.mede π laz th k g hd hg) fun o g1 h1 => ?_
+      refine Ret.bind (medeLS_ret π laz th k g hd hg) fun o g1 h1 => ?_
       exact Ret.pure (Post.of_up ⟨h1.1, h1.2.1, rfl, h1.2.2, lok_ofSure (sok_bunt _)⟩)
     | pick z o =>
       exact (liftRet_liftS (runLCHR_ret env snd true (sixT env snd true) (Nomm.n1 k) sup trivial π _ region g.g
@@ -248,17 +316,17 @@ theorem runLCS2_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hS : Soft
     intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n3G]
-    exact n3G_ret liftRet_liftS hS.col (ihp sup hpre) π goal region g hd hf hg
+    exact n3G_ret liftRet_liftS colRet_S (ihp sup hpre) π goal region g hd hf hg
   | n4 p ihp =>
     intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n4G]
-    exact n4G_ret liftRet_liftS hS.col (ihp sup hpre) π goal region g hd hf hg
+    exact n4G_ret liftRet_liftS colRet_S (ihp sup hpre) π goal region g hd hf hg
   | n5 p q ihp ihq =>
     intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     rw [Raw.runLCS2_eq_n5G]
-    exact n5G_ret liftRet_liftS hS.col (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
+    exact n5G_ret liftRet_liftS colRet_S (ihp sup hpre.1) (ihq sup hpre.2) (hinted_some p sup hpre.1)
       π goal region g hd hf hg
   | n6 p q r ihp ihq ihr =>
     intro sup hpre π goal region g hd hf hg
