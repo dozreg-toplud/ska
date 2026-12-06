@@ -27,10 +27,11 @@ under the hint's goal, then, unless `+safe-nomm` of the clue, `+past` by the clu
 under the need of its arm, behind a soft bond where `+sound` drops it: `+soft-new` at `prol`,
 `softBond_up`, its middle hop paired AT ONCE with the identifier `+run-shape` puts in `sofs`)
 (ONE induction on the nomm, every goal and `sup`), under `CallsOK`: at every direct call the NAMED
-HYPOTHESES `CodPure` (the callee has a code entry) and `SofAgreeAt` (the two soft tests agree; track
-M6: a soft call is in the fragment, its middle block paired with the identifier of `+run-shape`
-after the run of the formula, `RUp`); and `MeanOK` (track M7: `+sound` and the flag `pure` read
-alike by the two runs where `+run-shape` answers; at the table by definition, `meanOK_tab`).
+HYPOTHESIS `SofAgreeAt` (the two soft tests agree; track M6: a soft call is in the fragment, its
+middle block paired with the identifier of `+run-shape` after the run of the formula, `RUp`); and
+`MeanOK` (track M7: `+sound` and the flag `pure` read alike by the two runs where `+run-shape`
+answers; at the table by definition, `meanOK_tab`).  Until track M8 `CallsOK` also asked `CodPure`
+(the callee has a code entry); `MeanOK.pure` gives what the direct call read from it.
 **`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in `simFrag false`, under
 `CallsOK` and `MeanOK`.
 
@@ -1068,9 +1069,10 @@ theorem forkSure_rel {ρ : Nat → Nat → Prop} {sur : Sure CSet} {s' : SureO C
 
 /-! ## The direct call -/
 
-/-- **NAMED HYPOTHESIS 1 of the fragment, `CodPure`**: the flag `pure` of the callee as `+run`
-reads it (a loobean, `pure:(~(got by code.long-ska) b)`, line 3951) is the flag `+run-shape` reads
-(through `+got:by`: `ShapeEnv.pure = env.cod`, line 4447), that is, the callee has a code entry. -/
+/-- **`CodPure`** (until track M8 the NAMED HYPOTHESIS 1 of the fragment, a part of `CallsOK`; the
+direct call now reads it off `MeanOK.pure`): the flag `pure` of the callee as `+run` reads it (a
+loobean, `pure:(~(got by code.long-ska) b)`, line 3951) is the flag `+run-shape` reads (through
+`+got:by`: `ShapeEnv.pure = env.cod`, line 4447), that is, the callee has a code entry. -/
 def CodPure (env : CallEnv) (b : Bell) : Prop := env.cod b = some (env.pure b)
 
 /-- **NAMED HYPOTHESIS 2 of the fragment, `SofAgreeAt`** (track M6; tracks M4, M5 asked `NoSoftAt`,
@@ -1208,9 +1210,10 @@ theorem callsAll_of_B {P : Option Nomm → Nomm → Nomm → Bell → Prop} {PB 
     simp only [callsAllB, Bool.and_eq_true] at hb
     exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q sup hb.2⟩
 
-/-- **The hypotheses of the fragment over a nomm**: `CodPure` and `SofAgreeAt` at every direct call. -/
+/-- **The hypotheses of the fragment over a nomm**: `SofAgreeAt` at every direct call (until track
+M8 `CodPure` too: `MeanOK.pure` makes it redundant). -/
 def CallsOK (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Prop :=
-  CallsAll fun sup p q b => CodPure env b ∧ SofAgreeAt x env sup p q b
+  CallsAll (SofAgreeAt x env)
 
 /-- `SofAgreeAt`, decided over a computable environment. -/
 def sofAgreeB (x : SccLoop.ShapeX) (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (b : Bell) : Bool :=
@@ -1227,23 +1230,19 @@ theorem sofAgreeAt_of_B {x : SccLoop.ShapeX} {env : CallEnv} {sup : Option Nomm}
   rw [hn] at h
   simpa only [beq_iff_eq] using h
 
-/-- **The hypotheses of the fragment, decided** (`CodPure` and `SofAgreeAt` at every direct call, as a
-Bool over a computable environment: the corpus count of `Ska/CollapseCheck.lean`). -/
+/-- **The hypotheses of the fragment, decided** (`SofAgreeAt` at every direct call, as a Bool over a
+computable environment: the corpus count of `Ska/CollapseCheck.lean`). -/
 def callsOKB (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Bool :=
-  callsAllB fun sup p q b => (env.cod b == some (env.pure b)) && sofAgreeB x env sup p q b
+  callsAllB (sofAgreeB x env)
 
 theorem callsOK_of_B (x : SccLoop.ShapeX) (env : CallEnv) (n : Nomm) (sup : Option Nomm)
     (h : callsOKB x env sup n = true) : CallsOK x env sup n :=
-  callsAll_of_B (fun sup p q b hb => by
-    simp only [Bool.and_eq_true, beq_iff_eq] at hb
-    exact ⟨hb.1, sofAgreeAt_of_B hb.2⟩) n sup h
+  callsAll_of_B (fun sup p q b hb => sofAgreeAt_of_B hb) n sup h
 
-/-- **`CallsOK` with `CodPure` discharged**: where every callee of a direct call has a code entry
-(`CodPure`: at the table, the first fact on `+inlined`), what is left is `SofAgreeAt` at every
-direct call. -/
+/-- **`CallsOK` is `SofAgreeAt` at every direct call** (track M8: `CodPure`, which this lemma
+discharged at the table until then, is no longer asked). -/
 theorem callsOK_of_soft {x : SccLoop.ShapeX} {env : CallEnv} {n : Nomm} {sup : Option Nomm}
-    (hcod : ∀ i ∈ callInfos n, CodPure env i.1) (hs : CallsAll (SofAgreeAt x env) sup n) : CallsOK x env sup n :=
-  CallsAll.imp (R := CodPure env) (fun _ _ _ _ hr hp => ⟨hr, hp⟩) n sup hcod hs
+    (hs : CallsAll (SofAgreeAt x env) sup n) : CallsOK x env sup n := hs
 
 /-- `+need-ord-alloc-regs` answers with an `NN` need (it crashes with `?<` before it builds a cell
 or a `%both` of two `%none`, lines 6788 and 6795) and keeps `bo-gen`. -/
@@ -2251,7 +2250,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n2 p q (some (b, Option.none)), nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
-    obtain ⟨hcp, hcq, hcod, hns⟩ := hc
+    obtain ⟨hcp, hcq, hns⟩ := hc
     have ihp := sim_run env snd x hm p true hf.1 sup hcp
     have ihq := sim_run env snd x hm q true hf.2 sup hcq
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
@@ -2259,11 +2258,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     -- the flag of the callee
     obtain ⟨pu, st0, f0, hs⟩ := st_bind hs
     obtain ⟨f0', rfl⟩ := shLift_some f0
-    have epu : pu = env.pure b := by
-      have h1 : (SccLoop.shapeEnvOf x env).pure b = some (env.pure b) := hcod
-      rw [h1] at f0'
-      cases f0'
-      rfl
+    have epu : pu = env.pure b := (hm.pure b pu f0').symm
     subst epu
     clear f0 f0'
     -- the call that is not dropped, from the block of the call on; the block is soft where `sof`

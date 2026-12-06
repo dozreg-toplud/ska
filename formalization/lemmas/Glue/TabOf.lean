@@ -1330,8 +1330,9 @@ theorem meanOK_tab (L : LongB FinMap) (b : Bell) (vn vs : Noun → NeedOrd) :
 /-- **L1 at the table for an SCC whose members are in the fragment** (tracks M4, M5): the final
 pass on the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `cfgT_kidsOnly` and
 the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+inlined` are PROVED
-(`inl_kids`: `hin`; `calleeOf_inl`, `codPure_key`: `CodPure`) from the invariants of the code table
-`CodeClosed`, `InfoCalls`, `FlagsLoob` and the NAMED HYPOTHESIS `TrapCalls`.  NAMED HYPOTHESES left:
+(`inl_kids`: `hin`) from the invariants of the code table `CodeClosed`, `InfoCalls` and the NAMED
+HYPOTHESIS `TrapCalls` (until track M8 also `CodPure`, by `calleeOf_inl`, `codPure_key` and
+`FlagsLoob`: `CallsOK` no longer asks it, so `FlagsLoob` is no longer a premise).  NAMED HYPOTHESES left:
 `hfr` (every member's nomm is in `simFrag false`: since track M6 the dropped hints `%fast` are in it,
 which takes the registered corpus from 51 to 78 of 105 keys; since track M7 `%mean` too, with
 `MeanOK`, which holds here by definition: `meanOK_tab`); `hso` (at the views the sweeps left
@@ -1339,7 +1340,7 @@ the two soft tests AGREE at every direct call: `SofAgreeAt`, since track M6, whi
 call; tracks M4, M5 asked both tests false); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/
 theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
-    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT L k).nm = true)
     (hso : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
       Comp.CallsAll (Comp.SofAgreeAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
@@ -1356,12 +1357,7 @@ theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
   intro n sl h k hk
   obtain ⟨od, om, hd, hm⟩ := hans n sl h k hk
   refine compRealS2_shape_frag ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
-    (hfr k hk) (Comp.callsOK_of_soft (fun i hi => ?_) (hso n sl h k hk)) (meanOK_tab L b _ _) hd hm
-  obtain ⟨m, rfl⟩ := sccL_bell hk
-  rcases infoT_inl L m with h0 | hn
-  · rw [h0] at hi
-    simp [Comp.callInfos] at hi
-  · exact codPure_key hFL (calleeOf_inl hC hI hT hn (Or.inl ⟨i.2, hi⟩)).2 rfl rfl
+    (hfr k hk) (Comp.callsOK_of_soft (hso n sl h k hk)) (meanOK_tab L b _ _) hd hm
 
 end Glue
 end SkaModel
