@@ -3,7 +3,7 @@ import lemmas.Compiler.CompRunAllNormArms
 /-!
 # `NormRun` holds on the class with `%6`
 
-`ClnFor env n`: every run of `runLC env msup` of `n`, from a goal whose lazy
+`ClnFor (runLC env) n`: every run of `runLC env msup` of `n`, from a goal whose lazy
 need has only `Clean` sure needs (`GCl`), returns a lazy need with only
 `Clean` sure needs.  A new invariant beside `res_all6`, by its own
 induction over the class (`cln_all6`), with the arms of
@@ -31,15 +31,18 @@ def GCl : CGoalL CSet → Prop
   | CGoalL.next laz _ => LAll CleanS laz
   | _ => True
 
-/-- **What a run of `n` keeps**: clean goals give clean lazy needs. -/
-def ClnFor (env : CallEnv) (n : Nomm) : Prop :=
-  ∀ (msup : Option Nomm) (goal : CGoalL CSet) (region : List Nat) (g g' : Gen (TreapMap mugF)) (nex : NextL CSet),
-    runLC env msup n goal region g = some (nex, g') → GCl goal → LAll CleanS nex.laz
+/-- **What a run of `n` keeps**: clean goals give clean lazy needs.  The run is a parameter
+(track W4): `runLC env` here (the class with `%6`, `cln_all6`), `runLCS2 env snd` in
+`CompRunAllNormSoft.lean` (every nomm, `cln_allS2`). -/
+def ClnFor {σ : Type} (run : Option Nomm → Nomm → CGoalL CSet → List Nat → StateT σ Option (NextL CSet))
+    (n : Nomm) : Prop :=
+  ∀ (msup : Option Nomm) (goal : CGoalL CSet) (region : List Nat) (g g' : σ) (nex : NextL CSet),
+    run msup n goal region g = some (nex, g') → GCl goal → LAll CleanS nex.laz
 
 theorem gcl_next {goal : CGoalL CSet} (hg : GCl goal) : ∀ laz th, goal = CGoalL.next laz th → LAll CleanS laz :=
   fun laz th e => by subst e; exact hg
 
-theorem cln_n0 (env : CallEnv) (ax : Nat) : ClnFor env (Nomm.n0 ax) := by
+theorem cln_n0 (env : CallEnv) (ax : Nat) : ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n0 ax) := by
   intro msup goal region g g' nex h hg
   simp only [runLC] at h
   split at h
@@ -56,7 +59,7 @@ theorem cln_n0 (env : CallEnv) (ax : Nat) : ClnFor env (Nomm.n0 ax) := by
         obtain ⟨rfl, rfl⟩ := h
         exact lc_from ax _ _ S hf
 
-theorem cln_n1 (env : CallEnv) (k : Noun) : ClnFor env (Nomm.n1 k) := by
+theorem cln_n1 (env : CallEnv) (k : Noun) : ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n1 k) := by
   intro msup goal region g g' nex h hg
   cases goal with
   | done =>
@@ -82,7 +85,7 @@ theorem cln_n1 (env : CallEnv) (k : Noun) : ClnFor env (Nomm.n1 k) := by
     obtain ⟨rfl, rfl⟩ := h
     exact lc_bunt 0
 
-theorem cln_n3 {env : CallEnv} {p : Nomm} (ih : ClnFor env p) : ClnFor env (Nomm.n3 p) := by
+theorem cln_n3 {env : CallEnv} {p : Nomm} (ih : ClnFor (runLC (Map := TreapMap mugF) env) p) : ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n3 p) := by
   intro msup goal region g g' nex h hg
   cases goal with
   | next laz th =>
@@ -108,7 +111,7 @@ theorem cln_n3 {env : CallEnv} {p : Nomm} (ih : ClnFor env p) : ClnFor env (Nomm
     obtain ⟨oc, g3, e3, h⟩ := bind_some h
     exact ih _ _ _ _ _ _ h (lc_reg _ 0)
 
-theorem cln_n4 {env : CallEnv} {p : Nomm} (ih : ClnFor env p) : ClnFor env (Nomm.n4 p) := by
+theorem cln_n4 {env : CallEnv} {p : Nomm} (ih : ClnFor (runLC (Map := TreapMap mugF) env) p) : ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n4 p) := by
   intro msup goal region g g' nex h hg
   cases goal with
   | done =>
@@ -131,8 +134,8 @@ theorem cln_n4 {env : CallEnv} {p : Nomm} (ih : ClnFor env p) : ClnFor env (Nomm
     obtain ⟨o, g4, e4, h⟩ := bind_some h
     exact ih _ _ _ _ _ _ h (lc_reg _ 0)
 
-theorem cln_n5 {env : CallEnv} {p q : Nomm} (ihp : ClnFor env p) (ihq : ClnFor env q) :
-    ClnFor env (Nomm.n5 p q) := by
+theorem cln_n5 {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
+    ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n5 p q) := by
   intro msup goal region g g' nex h hg
   simp only [runLC] at h
   obtain ⟨rp, g1, e1, h⟩ := bind_some h
@@ -143,22 +146,22 @@ theorem cln_n5 {env : CallEnv} {p q : Nomm} (ihp : ClnFor env p) (ihq : ClnFor e
   obtain ⟨n1, g6, e6, e7⟩ := bind_some h
   exact lc_copyL (ihp _ _ _ _ _ _ e6 (lc_reg _ 0)) (lc_past (ihq _ _ _ _ _ _ e4 (lc_reg _ 0)) e5) e7
 
-theorem cln_n2 {env : CallEnv} {p q : Nomm} (ihp : ClnFor env p) (ihq : ClnFor env q) :
-    ClnFor env (Nomm.n2 p q Option.none) := by
+theorem cln_n2 {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
+    ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n2 p q Option.none) := by
   intro msup goal region g g' nex h hg
   obtain ⟨nex0, g1, out, pro, g2, o, g3, nexF, g4, nexF', g5, nexS, g6, h1, h2, h3, h4, h5, h6, h7⟩ :=
     runLC_n2_none h
   exact lc_copyL (ihp _ _ _ _ _ _ h6 (lc_reg _ 0)) (lc_past (ihq _ _ _ _ _ _ h4 (lc_reg _ 0)) h5) h7
 
-theorem cln_n7 {env : CallEnv} {p q : Nomm} (ihp : ClnFor env p) (ihq : ClnFor env q) :
-    ClnFor env (Nomm.n7 p q) := by
+theorem cln_n7 {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
+    ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n7 p q) := by
   intro msup goal region g g' nex h hg
   simp only [runLC] at h
   obtain ⟨nex1, g1, e1, h⟩ := bind_some h
   exact ihp _ _ _ _ _ _ h (ihq _ _ _ _ _ _ e1 hg)
 
-theorem cln_n10 {env : CallEnv} {a : Nat} {v q : Nomm} (ihv : ClnFor env v) (ihq : ClnFor env q) :
-    ClnFor env (Nomm.n10 a v q) := by
+theorem cln_n10 {env : CallEnv} {a : Nat} {v q : Nomm} (ihv : ClnFor (runLC (Map := TreapMap mugF) env) v) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
+    ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n10 a v q) := by
   intro msup goal region g g' nex h hg
   simp only [runLC] at h
   obtain ⟨nx, g1, e1, h⟩ := bind_some h
@@ -172,8 +175,8 @@ theorem cln_n10 {env : CallEnv} {a : Nat} {v q : Nomm} (ihv : ClnFor env v) (ihq
   obtain ⟨n1, g6, e6, e7⟩ := bind_some h
   exact lc_copyL (ihq _ _ _ _ _ _ e6 cR) (lc_past (ihv _ _ _ _ _ _ e4 cd) e5) e7
 
-theorem cln_cons {env : CallEnv} {p q : Nomm} (ihp : ClnFor env p) (ihq : ClnFor env q) :
-    ClnFor env (Nomm.cons p q) := by
+theorem cln_cons {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
+    ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.cons p q) := by
   intro msup goal region g g' nex h hg
   simp only [runLC] at h
   obtain ⟨goal', g1, e1, h⟩ := bind_some h
@@ -223,7 +226,7 @@ theorem lc_liftPastFork {cod : Bell → Option Bool} {lz lz2 : Lazy CSet} {nom :
 
 section six
 variable {env : CallEnv} {msup : Option Nomm} {p q r : Nomm}
-  (ihp : ClnFor env p) (ihq : ClnFor env q) (ihr : ClnFor env r)
+  (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) (ihr : ClnFor (runLC (Map := TreapMap mugF) env) r)
 include ihp ihq ihr
 
 theorem cln_sixFork {laz : Lazy CSet} {th : Jmp} {region : List Nat} {g g' : Gen (TreapMap mugF)} {nex : NextL CSet}
@@ -306,8 +309,8 @@ theorem cln_sixNext : ∀ (fuel : Nat) (laz : Lazy CSet) (th : Jmp) (region : Li
 
 end six
 
-theorem cln_n6 {env : CallEnv} {p q r : Nomm} (ihp : ClnFor env p) (ihq : ClnFor env q) (ihr : ClnFor env r) :
-    ClnFor env (Nomm.n6 p q r) := by
+theorem cln_n6 {env : CallEnv} {p q r : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) (ihr : ClnFor (runLC (Map := TreapMap mugF) env) r) :
+    ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n6 p q r) := by
   intro msup goal region g g' nex h hg
   cases goal with
   | next laz th =>
@@ -363,7 +366,7 @@ theorem cln_n6 {env : CallEnv} {p q r : Nomm} (ihp : ClnFor env p) (ihq : ClnFor
       exact lc_copyL (first := ⟨nexC.laz, jmp0 o'⟩) cC (lc_lazyShut cl e10) h
 
 /-- **Every run of the class with `%6` keeps the sure needs clean.** -/
-theorem cln_all6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ClnFor env n
+theorem cln_all6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ClnFor (runLC (Map := TreapMap mugF) env) n
   | Nomm.cons p q, h => by
     simp only [SixOk, Bool.and_eq_true] at h
     exact cln_cons (cln_all6 env p h.1) (cln_all6 env q h.2)
@@ -398,7 +401,8 @@ theorem cln_all6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ClnFor env
 
 /-- **`NormRun` holds on the class with `%6`**, for every `env`: the final
 pass's lazy need has no `[%pair [%none ~] [%none ~]]` in any sure need. -/
-theorem normRun_six (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) : NormRun env nm := by
+theorem normRun_six (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) :
+    NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm := by
   intro nex g1 hr
   exact walkP_mono (fun _ s hs => ordNormal_of_clean s.ned hs) 0 nex.laz (cln_all6 env nm hn _ _ _ _ _ _ hr trivial)
 
