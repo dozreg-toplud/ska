@@ -1,5 +1,6 @@
 import checks.Ska.RawStGenCheck
 import lemmas.Ska.RawInvCLSARunBase
+import checks.Ska.RawInvRegCheck
 
 /-! # The run invariant of `RawSt` EXECUTED at every sub-run of `runLCS2` (track O6, TEST ONLY)
 
@@ -29,10 +30,15 @@ checks the clauses of `mode` (a bit mask) and fails (`none`) when one fails:
   below `re` before, and so are those of the result's tree (`sarR`) after (`GX` of `KIMidX`,
   `RawInvCLKIMidU.lean`): so every need a `+fork` splits is `Distinct`;
 * `128` (track O19, `parB`): after, every block's parameters are distinct, below `re`, and none is
-  a key of `cond` (no parameter is a proxy register).
+  a key of `cond` (no parameter is a proxy register);
+* `256` (track O24, `downParAllB`): `DownPar` on ALL blocks of the state, before and after (no jump
+  passes a parameter of a block reachable from its target; the twin `downParB` of `RawInvRegCheck`);
+* `512` (track O24, `defOnceAllB`): one definition site per register on ALL blocks of the state,
+  before and after (`DefUniq`, stronger than `DefOnceR`; the twin `defOnceRB` at every block).
 `allW 0` (no clause) is the guard that the copy computes what `runLCS2` computes: the wrapped run
 returns, with the same jump, at every record where `runLCS2` returns.  `allW 63` asks every clause
 at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 failures each.
+`allW 256` and `allW 512` (track O24): NOTHING FAILS either (about 22 s together).
 `frameB` sees a changed parameter list, a put at a reserved label, a new jump into an old label
 (`fbad1` .. `fbad3`).  About 6 minutes (332 s). -/
 
@@ -113,14 +119,27 @@ def parB (g : Comp.Gen TM) : Bool :=
   (Formalization.Compiler.TreapMap.tap g.blocks).all fun (_, b) =>
     nodupB b.par && b.par.all fun r => r < g.re && (HoonMap.get g.cond r).isNone
 
+/-- `DownPar` on all blocks of the state (`RawInvRegCheck.downParB`, track O24). -/
+def downParAllB (g : Comp.Gen TM) : Bool :=
+  Formalization.SkaModel.RawInvRegCheck.downParB
+    (Formalization.SkaModel.RawInvRegCheck.mkBlk (Formalization.Compiler.TreapMap.tap g.blocks))
+
+/-- One definition site per register on all blocks of the state (`DefUniq`, stronger than
+`DefOnceR`; `RawInvRegCheck.defOnceRB` with every block reached, track O24). -/
+def defOnceAllB (g : Comp.Gen TM) : Bool :=
+  let a := Formalization.SkaModel.RawInvRegCheck.mkBlk (Formalization.Compiler.TreapMap.tap g.blocks)
+  Formalization.SkaModel.RawInvRegCheck.defOnceRB a (Array.replicate a.size true)
+
 /-- The wrapper, `mode` a bit mask: `1` state before, `2` state after, `4` goal before,
 `8` result after, `16` frame, `32` the result against the goal, `64` the trees' registers, `128`
-the parameters; a failing check is `none`. -/
+the parameters, `256` `DownPar`, `512` one definition per register; a failing check is `none`. -/
 def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
   fun goal region s =>
     if mode &&& 1 != 0 && !(stB s.g) then Option.none else
     if mode &&& 4 != 0 && !(goalB s.g goal) then Option.none else
     if mode &&& 64 != 0 && !(gxB s.g.re (sarG goal)) then Option.none else
+    if mode &&& 256 != 0 && !(downParAllB s.g) then Option.none else
+    if mode &&& 512 != 0 && !(defOnceAllB s.g) then Option.none else
     match f goal region s with
     | Option.none => Option.none
     | some (nex, s') =>
@@ -130,6 +149,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
       if mode &&& 32 != 0 && !(resB goal s.g s'.g nex) then Option.none else
       if mode &&& 64 != 0 && !(gxB s'.g.re (sarR nex.laz)) then Option.none else
       if mode &&& 128 != 0 && !(parB s'.g) then Option.none else
+      if mode &&& 256 != 0 && !(downParAllB s'.g) then Option.none else
+      if mode &&& 512 != 0 && !(defOnceAllB s'.g) then Option.none else
       some (nex, s')
 
 def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -367,5 +388,14 @@ def fbad3 : Comp.Gen TM := { g0t with bo := 5, blocks := tmOf [(1, ⟨[5], [], T
 -- (`128`), after every sub-run: NOTHING fails
 #guard allW 64 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 #guard allW 128 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+
+-- track O24: the twins see a failure: `g0t` passes `r5` into block 1 whose parameter is `r5` (not
+-- `DownPar`); `dbad` has two blocks with the parameter `r5` (two definition sites)
+def dbad : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (3, ⟨[5], [], Termin.don 5⟩)] }
+#guard (downParAllB g0t, downParAllB dbad, defOnceAllB g0t, defOnceAllB dbad) = (false, true, true, false)
+-- `DownPar` (`256`) and one definition site per register (`512`) on ALL blocks of the state, before
+-- and after every sub-run: NOTHING fails
+#guard allW 256 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allW 512 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck
