@@ -1,6 +1,7 @@
 import lemmas.Compiler.PokeLinkFull
 import lemmas.Compiler.OptLinkTotalAvail
 import lemmas.Compiler.OptLinkTotalFold
+import lemmas.Compiler.OptLinkTotalKid
 
 /-!
 # The link of `+optimize` in the `%full` branch (`OptLink`), stated so that it is true
@@ -115,12 +116,27 @@ theorem optTotal_of_inv {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMa
     (fun _ _ => firstKeep_kept (fun l hl => Ana.pickR_mem l hl) rfl ρ L) hI hJ hR
 
 /-- **`OptTotal` from the author's gating rule** (track O17): a STATIC premise of the raw straight in
-place of `ReadsLoop`, given the model statement `GatedReadsLoop` (NOT proved; reduced to
-`GatedLoopKeeps` and `GatedWalkLive` by `gatedReadsLoop_of`, both executed). -/
+place of `ReadsLoop`, given the model statement `GatedReadsLoop`.  That statement is FALSE (track O20:
+`checks/Ska/OptGatedWitness.lean`, straights with `Gated` on which the model's and the pill's
+`+optimize` crash), so this theorem cannot be used as it stands; `optTotal_of_inv` is the premise. -/
 theorem optTotal_of_gated (hG : GatedReadsLoop (TreapMap mugF) (Ana.pickR FinMap)) {ρ : Nat → Nat}
     {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
     (hg : Opt.Gated s.nargs s.blocks) : OptTotal s :=
   optTotal_of_inv hI hJ (hG ρ L s.nargs s.blocks hI hJ hg)
+
+/-- **`OptTotal` from `KidGate`** (track O23, beside `optTotal_of_gated`): `KidGate` on every output of
+the structural loop (`KidLoop`, executed on all 1,076 raw straights by X17's `kidGate`) in place of
+`ReadsLoop`.  DIRECT and COPY kids are proved dropped (`Opt.kidDirect_dropped`, `Opt.kidCopy_dropped`,
+tracks O23 and O25).  `KidGate` of the compiler's output is a later track (the run side). -/
+theorem optTotal_of_kidGate {ρ : Nat → Nat}
+    {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
+    (hK : KidLoop s.nargs s.blocks) : OptTotal s :=
+  optTotal_of_inv hI hJ (readsLoop_of_kidGate (fun l hl => Ana.pickR_mem l hl)
+    (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)
+    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hJ hK)
+
+#check @optTotal_of_kidGate
+#print axioms optTotal_of_kidGate
 
 /-- O8's statement (`ReadsIn` outside a set `Dead` that owes `FoldSound`) is an instance. -/
 example {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)} {Dead : TreapMap mugF Blob → Nat → Prop}

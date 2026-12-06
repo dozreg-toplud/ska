@@ -1879,6 +1879,124 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+alias` DROPS THE COPY KIDS; `ReadsLoop` FROM `KidLoop` ALONE (track O25, 2026-12-06,
+  `reports-2026-12-06/track-O25.md`; two commits to `34002c9e`).  `Ska/OptKidGate.lean`: `KInv`
+  generalized in place (the source at `L` a step hypothesis; DIRECT the instance at `XRef`), R3
+  (`kg_param_imm`, `kg_pars_imm`), the guard case (`DropI`, `kg_drop_below`: a block dropped at its
+  turn drops every block it dominates), `kidCopy_dropped`; `Compiler.copyDropped` is a theorem, and
+  `optTotal_of_kidGate` asks `StInv`, `TotInv` and `KidLoop` (`KidGate` at every output of the
+  structural loop) only.  `KidCopy` and X17's Bool ask `J != 0` (guards unchanged).  Left: `KidLoop`
+  of the compiler's output; the Bool's soundness for the Prop.  `full17_linked` untouched; axioms
+  propext / Classical.choice / Quot.sound.
+- `+to-straight` AT EVERY NEED; BOTH ENDS OF THE FINISH; `MemFinS2` FROM THREE MODEL ITEMS (track W15,
+  2026-12-06, `reports-2026-12-06/track-W15.md`; four commits to `df7c03fc`).  `StraightTotal.lean`:
+  `toStraightF_isSome` generalized in place to every need, the map path included (`RTot`, `rer_tot`,
+  `rewriteBlob_tot`, `mapBlocks_isSome`).  `RunTotalSix.lean`: `NoInto`, `StraightAt`,
+  `toStraightF_at`, `toStraight_of_run` over any need.  `RunTotalFin.lean`: `finPes_of` (both ends,
+  replaces `finPes_some_of`), `finishLFCS2_of` without the end's answer, `SoftDoneFin`;
+  `CompSccOfSoftMem.lean`: `memFinS2_of`.  `MemFinS2` asks `CovNode` (false until track L2),
+  `+soft-done`'s answer (track L1), and NEW `NoInto` (no block jumps to the `%done` run's entry:
+  `+to-straight` deletes that label after moving it to 0 and `+chase` `got`s every jump's block;
+  EXECUTED at 501 / 501 runs, guard `entAll` in `checks/Ska/FinCoverCheck.lean`; CONFIRMED by
+  the author: "it's a rooted DAG. the final block gets a reserved 0w0").  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
+- `leap`, AND `AB` THROUGH `+fork` / `+sect` (track O24, 2026-12-06, `reports-2026-12-06/track-O24.md`;
+  two commits to `75188f62`).  `Ska/RawInvCLKUStepsS.lean`: the field `leap` (`leap_count_ll`, the
+  mutual `lazyLeap_count_lu` / `leapForks_count_lu` / `leapBonds_count_lu`, `leapLoop_count_lu`);
+  `kuStepsS_of` asks `crash` alone (after L1).  `Ska/TotInvGen.lean` (in place): `AB` = `ParNodup` and
+  `ParLt` as one clause (`ab_iff`), `kimLz_nodup_of_gxl` gives the bound, `sectThread_parNodup :
+  AB g → AB g'`; `Ska/TotInvGenRun.lean` (new): `trip_ab_of_bt`, `trip_ab_forkL`, `trip_ab_sect`.
+  EXECUTED: `RawStRunCheck` modes 256 (`DownPar`) and 512 (`DefUniq`) hold before and after every
+  sub-run of the 483.  Left: the `AB` induction over `runLCS2` (a state invariant in `kurT`), `crash`,
+  `DownPar` / `DefUniq` as run facts, the finish steps.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
+- `+alias` DROPS THE DIRECT KIDS; `ReadsLoop` FROM `KidGate` (track O23, 2026-12-06,
+  `reports-2026-12-06/track-O23.md`; three commits to `4c7d0271`).  `Ska/OptKidGate.lean` (new):
+  `KidGate` as a Prop (`Dom` the path form of X17's `behind`, `TestSide`, `Behind`, `KidDirect`,
+  `KidCopy`, `Guard`), the rules R1 / R2 / R4 of `+alias`, the walk invariant `KInv`, and
+  `kidDirect_dropped` (the walk drops every DIRECT kid, with the renaming `old`).
+  `Compiler/OptLinkTotalKid.lean` (new): `readsKept_of_kidGate`, `KidLoop`, `readsLoop_of_kidGate`;
+  `optTotal_of_kidGate` in `PokeLinkOpt.lean` beside `optTotal_of_gated`.  Left: `CopyDropped` (the
+  5 COPY kids, in 332 and 591), the link from X17's Bool to the Prop (`domsA` soundness), and
+  `KidGate` of the compiler's output (the run side).  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
+- HOW CLOSE REAL CODE COMES TO THE `CovNode` CRASH (track X18, TEST ONLY, 2026-12-06,
+  `reports-2026-12-06/track-X18.md`; `9441bb22`, `tools/hoon/capmeet*.py`, `capmeet.txt`).  An
+  instrumented copy of the patched library over the registered corpus (210 `%done` members), five
+  `hoon.hoon` gates (1249), and the `mint` (2372), `ream` (3649), `nuck` (529) benches: `split-max`
+  caps happen in real code (7 to 13 registers, always over a known skeleton; none in the registered
+  corpus, whose splits are under `less` = `|`), `%both` with a `%none` part is common, and `%this`
+  meets a cell often, but NEVER with a capped `%this`: at none of the 1,410 capped axes does the
+  sure need or a sibling fork split the same region.  The new paths of the patched `sure-loop` (each
+  a crash of the unpatched compiler) run 0 times outside W14's witness.  The author chose the fix
+  in `sure-loop` (track L2).
+- `GX` THROUGH EVERY RUN OF `runLCS2` (track O22, 2026-12-06, `reports-2026-12-06/track-O22.md`; three
+  commits to `eb2e2fe1`).  `Ska/RawInvCLKURunCases.lean` (new): every case of `runLCS2` over any
+  lift, `kurs_callLS`, `kurs_meanS`, `kurs_run`, `gx_runLCS2`.  `Ska/RawInvCLKUStepsS.lean` (new): the
+  fields `fork` (`fk_loop`, `fk_forks`, `fk_bonds`, `kur_forkL`), `forkSure`, `sect`, `pastFork` of
+  `KUStepsS`, and `kuStepsS_of` (asks only `crash`, after L1, and `leap`).  The step facts confirm
+  the Hoon reading: `+fork` / `+fork-sure` take every register fresh, `+sect`'s tree is the two
+  branch results under one fork, `+past-fork` only wraps kids.  Left: `leap`, `crash`, `AllB` with
+  parameters below `re`, `DownPar`, `DefOnceR`.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
+- THE FACT OF `+fork`'S OUTPUT THAT `+alias` NEEDS: `forkGate` / `kidGate` (track X17, TEST ONLY,
+  2026-12-06, `reports-2026-12-06/track-X17.md`; two commits to `5b2cc5ac`).
+  `checks/Ska/KidGateCheck.lean`: the 55 blocks (20 straights) that read a register defined nowhere
+  are all `+fork` kids (`+fork-need` 6019-6021) whose side of the Nock 6 is a crash (`+bomb`), entered
+  only by `+fork`'s `%brz p`: DIRECT (50, `p` the conditional) or COPY (5, `p` a `+sect` join copy).
+  `forkGate` (every read of a may-`~` register behind a test of ONE conditional on the side every `~`
+  edge contradicts, tested registers conditionals or copies, guards chained) holds on 1,076 / 1,076
+  raw straights and 483 / 483 compiles and FAILS on `witTwo` / `witMix`; `kidGate` survives the
+  structural loop.  The author agreed with the rule and the guard chain.  Under `kidGate`, `+alias`
+  drops the blocks by its own rules (R1 refinement, R2 meet, R3 `+param-info`, R4 fold): the plan of
+  track O23.  Nothing proved; `full17_linked` untouched.
+- `+coerce-soft` RETURNS; THE FINISH FROM THREE ITEMS; `CovNode` IS FALSE (A COMPILER CRASH) (track W14,
+  2026-12-06, `reports-2026-12-06/track-W14.md`; four commits to `41eb41ca`).  `Ska/RunTotalFin.lean`:
+  `softConsM_ret` (any sock but `%void`), `coerceSoftW_req`, `monoTryFold_ret`, `coerceSoftM_ret`,
+  `bakeGo_nmem`, `bakeNeed_nb`, `finPes_some_of`, `finishLFCS2_of` (the finish from `CovNode`,
+  `+soft-done`'s answer and the end's answer).  `CovNode` is FALSE in general (guard `W14`,
+  `checks/Ska/FinCoverCheck.lean`): `+inter2-orig` caps one fork's MSG to `%this` (7 > `split-max`)
+  but not another's cell (6), `+uni-need-ord` gives `[%both ~ Y]`, and `sure-loop` of `+coerce-lazy`
+  crashes on the `%none` head (`?>  ?=(%none -.ned-target)`): the compiler crashes on the same bell
+  (`track-w14/hoon/covnode3.hoon`, re-run by the coordinator).  Not reached by the corpus.  Asked of
+  the author.  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
+- `GX`'S COUNT THROUGH THE SOFT RUN, FIRST PART (track O21, 2026-12-06, `reports-2026-12-06/track-O21.md`;
+  three commits to `100060fc`).  `kurT` / `kurR` take a projection `π` (as `Trip`; `CM` is `π = id`),
+  `kur_tail` / `kur_bin` a lift (`KULift`).  `Ska/RawInvCLKURunS.lean` (new): the count over `CMS`
+  (`RBS`, `kuLift_liftS`, `rbs_walkLazyS`), `KUStepsS`, every soft step (`+mede`,
+  `+collapse-lazy-atom`, `+kern`, `+kerf`, `+lazy-shut`, `+soft-bond`, `+need-ord-alloc-regs`), and
+  `%6` on `%next` by fuel (`kurs_sixNext`: `+leap` / `copyAll`, `+kerf`, `+fork` / `+sect`,
+  `+fork-sure` / `+sect`, `finS`).  `GX` CONFIRMED by the author ("the spirit of SSA"); proved from
+  `re`-freshness, not assumed.  Left: the other cases of `runLCS2` and `kurs_run`, the fields of
+  `KUStepsS` (`crash` after L1), `gx_runLCS2`, `ParNodup`'s `AllB`, `DownPar`, `DefOnceR`.
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
+- THE FINISH: `+coerce-lazy`, `+add-ops` AT THE JUMP'S BLOCK, AND `+coerce-soft`'S WALK AT THE KEPT
+  JOIN RETURN (track W13, 2026-12-06, `reports-2026-12-06/track-W13.md`; four commits to `d208cc3a`).
+  `Ska/RunTotalFin.lean` (new): `CovOrd` (exactly the shapes `sure-loop` / `+coerce-soft` accept),
+  `sureLoopS_ret`, `coerceLazyLS_ret`, `coerceFin_ret` (from the collapse fact `CovNode`, EXECUTED at
+  2250 nodes: `checks/Ska/FinCoverCheck.lean`, asked of the author), `addOpsFin_ret`, `kept_covers`
+  (the climb order `OrdLe` is FALSE: `msgOrd_falls`), `coerceSoftW_ret`, `coerceSoftW_fin` (from
+  `OrdAlloc prev`, W12).  Left for `MemFinS2`: `CovNode`, `softDone softEmit` (after track L1),
+  `+soft-cons` / `+mono-try-call` of `+coerce-soft`, `+to-straight` at a general need.
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
+- `Gated` DOES NOT GIVE `ReadsLoop`: `GatedReadsLoop` AND `GatedWalkLive` ARE FALSE (track O20,
+  2026-12-06, `reports-2026-12-06/track-O20.md`; commits `f1cfff54`, `9982a024`).  Witnesses `witTwo`,
+  `witMix` (`checks/Ska/OptGatedWitness.lean`): `Gated` and the raw invariant but `ReadsIn`; the model's
+  `optimizeF` and the pill's `+optimize` (`tools/hoon/gatedtwo.hoon`) crash: `+alias`'s join meets path
+  conditions, so a block dead on every path is entered.  A common literal per case fails on 7 corpus
+  straights.  `ReadsLoop` stays the premise of `optTotal_of_inv`; the property of emitted code that makes
+  `+alias` drop such blocks is asked of the author.  Proved: `Opt.fold_fact_path` (`Ska/OptFoldPath.lean`).
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
+- `TotInv` OF THE N-ARY SOFT FINISH: `Acyclic`, `NoLti`, `PassOK` THEOREMS; `ParNodup` THROUGH
+  `+fork`, `+sect`, `+to-straight` (track O19, 2026-12-06, `reports-2026-12-06/track-O19.md`; six
+  commits to `4e439e8c`).  `totInv_finishLFCS2_treap`, `optTotal_finishLFCS2_treap`
+  (`Ska/TotInvFinish.lean`): premises `DefFirst` (the soft-emit patch, track L1), `ParNodup`, `DownPar`,
+  `DefOnceR`, `ReadsLoop`.  The per-block clause through `+fork`'s recursion (`bt_forkLoop` ..
+  `bt_forkL`, given distinct sure needs: `kimLz_nodup_of_gxl`), `+sect` (`sectThread_parNodup`, from
+  parameters below `re`), `+to-straight` on both paths (`toStraightF_parNodup`, from the proxy fact).
+  EXECUTED at every sub-run of the 483 (`RawStRunCheck` modes 64, 128) and at the finish
+  (`TotInvGenCheck`): the lazy trees' registers distinct and below `re` (`GX`), parameters distinct,
+  below `re`, never a proxy; asked of the author.  `full17_linked` untouched; axioms propext /
+  Classical.choice / Quot.sound.
 - THE `+soft-emit` HEAD READ IS DEAD IN THE CODE THAT RUNS (track X16, test only, 2026-12-06,
   `reports-2026-12-06/track-X16.md`; commit `a78b7abf`, `tools/hoon/softhead.py`).  The head's `%mov`
   of a part the callee needs whole reads the register where the bond makes an atom constant

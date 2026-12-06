@@ -30,6 +30,10 @@ with its thread.  Each returns, as a step of `Up`:
   (`rch_frame`: it stays among the labels made before the six, or stops at a `%brz`).  `forkL_ret`
   and `sixSimpleT` put the pieces together (`Up.cond`): **the whole `+fork` is a step of `Up`**.
   `gx_put`, `gx_gen0`.
+* Track W15: `NoInto g x` (no block leads to `x`), `StraightAt g o` (what `+to-straight` asks of a
+  state at the entry `o`: `BG`, every jump's block there, the chains end, the entry there, `NoInto`),
+  `StraightAt.of_gx`, **`toStraightF_at`** (`+to-straight` answers at every need); `toStraight_of_run`
+  is generalized in place over the need and goes through `toStraightF_at`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -1390,23 +1394,57 @@ theorem gx_gen0 : GX (gen0 : Gen Map) :=
       obtain ⟨j, ej, -⟩ := hy
       simp [gen0, HoonMap.get_empty] at ej⟩
 
-/-- **`+to-straight` returns on what `+kerf` leaves of a run's result**, from the block graph that
-`Up` carries (`BG`) and the two facts it does not: every jump's block is there, and the chains of
-passed blocks end (for which `acc_of_lb` gives a certificate in the labels, `StraightTotal.lean`).
-`+kerf` makes the entry block, which hops to the result's block and to which nothing jumps, and puts
-ops in front of bodies. -/
-theorem toStraight_of_run {π : Nat → Nat} {g1 g2 : Gen Map} {nex : NextL S} {o sub : Nat} (hbg : BG g1)
+/-- **No block of `g` leads to `x`** (no jump, no `%bom` block). -/
+def NoInto (g : Gen Map) (x : Nat) : Prop :=
+  ∀ k b, HoonMap.get g.blocks k = some b → ∀ j ∈ finTs b.fin, j.there ≠ x
+
+/-- **What `+to-straight` asks of a state at the entry `o`** (track W15): the block graph `BG`, every
+jump's block is there, the chains of passed blocks end, the entry's block is there, and no block leads
+to the entry (`+to-straight` moves the entry's block to `0` and deletes it at `o`; `+chase` then
+`got`s every jump's block). -/
+structure StraightAt (g : Gen Map) (o : Nat) : Prop where
+  bg : BG g
+  pres : ∀ k b, HoonMap.get g.blocks k = some b → ∀ j ∈ finTs b.fin, HasB g j.there
+  ends : ChainsEnd g.blocks
+  ent : HasB g o
+  into : NoInto g o
+
+/-- `StraightAt` from the complete graph `GX` (every made label has a block). -/
+theorem StraightAt.of_gx {g : Gen Map} {o : Nat} (hb : BG g) (hx : GX g) (he : HasB g o) (hi : NoInto g o) :
+    StraightAt g o :=
+  ⟨hb, fun k b hk j hj => hx.1 _ ((hb.blk k b hk).2.2.2 j hj).1 ((hb.blk k b hk).2.2.2 j hj).2.1, hx.2, he, hi⟩
+
+/-- **`+to-straight` answers at every need** at a state with `StraightAt` (`toStraightF_isSome`
+on the moved map, `chaseOK_moved`). -/
+theorem toStraightF_at {g : Gen Map} {o : Nat} (h : StraightAt g o) (ned : Need) :
+    ∃ s, toStraightF g.cond g.blocks ned o = some s := by
+  obtain ⟨start, es⟩ := Option.isSome_iff_exists.mp h.ent
+  refine Option.isSome_iff_exists.mp (toStraightF_isSome _ es (chaseOK_moved es (fun k b hk n s z o' e => ?_)
+    (fun k b hk j hj => ⟨?_, h.into k b hk j hj, h.pres k b hk j hj⟩)
+    (fun k b hk j hj => ((h.bg.blk k b hk).2.2.2 j hj).2.2) h.ends))
+  · have := (h.bg.blk k b hk).2.2.1
+    rw [e] at this
+    cases this
+  · have := ((h.bg.blk k b hk).2.2.2 j hj).1
+    omega
+
+/-- **`+to-straight` returns on what `+kerf` leaves of a run's result**, at every need (track W15:
+generalized in place from `[%this sub]`), from the block graph that `Up` carries (`BG`) and the two
+facts it does not: every jump's block is there, and the chains of passed blocks end (for which
+`acc_of_lb` gives a certificate in the labels, `StraightTotal.lean`).  `+kerf` makes the entry block,
+which hops to the result's block and to which nothing jumps, and puts ops in front of bodies: the
+state after it has `StraightAt` at the entry. -/
+theorem toStraight_of_run {π : Nat → Nat} {g1 g2 : Gen Map} {nex : NextL S} {o sub : Nat} {ned : Need} (hbg : BG g1)
     (hn : NOK π g1 nex) (hd : g1.drop = false)
     (pres : ∀ k b, HoonMap.get g1.blocks k = some b → ∀ j ∈ finTs b.fin, HasB g1 j.there)
     (ends : ∀ x, Acc (fun t k => Byp g1.blocks k t) x) (ek : kerf nex g1 = some ((o, sub), g2)) :
-    (toStraightF g2.cond g2.blocks (Need.this sub) o).isSome = true := by
+    (toStraightF g2.cond g2.blocks ned o).isSome = true := by
   obtain ⟨p, g2', e2, hp, d2, u2, b2, lt2, fr⟩ :=
     kerf_ret hd (lok_nodes hn.laz).1 (lok_nodes hn.laz).2 hn.args hn.th
   rw [e2] at ek
   cases ek
   cases hp
   have B2 : BG g2 := u2.gr hbg
-  obtain ⟨start, es⟩ := Option.isSome_iff_exists.mp b2
   have low : ∀ x, HasB g1 x → x < g1.bo := fun x hx => by
     obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hx
     exact (hbg.blk _ b eb).2.1
@@ -1443,16 +1481,12 @@ theorem toStraight_of_run {π : Nat → Nat} {g1 g2 : Gen Map} {nex : NextL S} {
       rcases h with h | h
       · omega
       · exact ih z h zl
-  refine toStraightF_isSome _ es (chaseOK_moved es (fun k b hk n s z o' e => ?_) (fun k b hk j hj => ?_)
-    (fun k b hk j hj => ((B2.blk k b hk).2.2.2 j hj).2.2)
-    (fun x => Acc.intro x fun z hz => A z (ends z) (byp x z hz).1))
-  · have := (B2.blk k b hk).2.2.1
-    rw [e] at this
-    cases this
-  · have hb := tgt k b hk j hj
-    have j1 := ((B2.blk k b hk).2.2.2 j hj).1
-    have j2 := low _ hb
-    exact ⟨by omega, by omega, u2.blocks _ hb⟩
+  have SA : StraightAt g2 g1.bo :=
+    ⟨B2, fun k b hk j hj => u2.blocks _ (tgt k b hk j hj),
+      fun x => Acc.intro x fun z hz => A z (ends z) (byp x z hz).1, b2,
+      fun k b hk j hj => Nat.ne_of_lt (low _ (tgt k b hk j hj))⟩
+  obtain ⟨s, es⟩ := toStraightF_at SA ned
+  rw [es]; rfl
 
 end Comp
 end SkaModel

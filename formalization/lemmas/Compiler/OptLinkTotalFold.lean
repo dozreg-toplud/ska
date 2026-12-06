@@ -113,9 +113,19 @@ raw straight.  `gatedReadsLoop_of` reduces it to two MODEL statements, each EXEC
   `checks/Ska/RawInvRegGated.lean`);
 * `GatedWalkLive`: on the loop's output, the walk of `+alias` keeps only fold-live blocks (on the 19
   straights with a bad read after the loop, 591 left out, and at the 483 compiles of
-  `checks/Ska/TotInvGenCheck.lean`). -/
+  `checks/Ska/TotInvGenCheck.lean`).
 
-/-- **The target** (track O17, NOT proved): `Gated` with `StInv` and `TotInv` gives `ReadsLoop`. -/
+**Track O20: `GatedReadsLoop` and `GatedWalkLive` are FALSE** (executed witnesses `witTwo`, `witMix`,
+`checks/Ska/OptGatedWitness.lean`: the raw invariant but `ReadsIn`, `Gated`, the structural loop keeps
+them `Gated`, the walk keeps a fold-dead block with a bad read, the model's and the pill's `+optimize`
+crash, `tools/hoon/gatedtwo.hoon`).  The fold is path-insensitive: `Gated` lets the cases of a
+may-undefined parameter be contradicted at the read by DIFFERENT literals, which the meet of `+alias`
+turns into loobeans (`witTwo`), and a may-undefined register passed on to a join weakens the join's
+parameter in `+alias` but not in the fold (`witMix`, one common literal).  `gatedReadsLoop_of` stays a
+true implication; its hypothesis `GatedWalkLive` is false.  `GatedLoopKeeps` is not refuted. -/
+
+/-- **The target** (track O17): `Gated` with `StInv` and `TotInv` gives `ReadsLoop`.  FALSE (track O20:
+`witTwo`, `witMix` of `checks/Ska/OptGatedWitness.lean`). -/
 def GatedReadsLoop (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ (ρ : Nat → Nat) (L : List Nat) (N : Nat) (bl : Map Blob), StInv ρ L bl → Opt.TotInv bl → Opt.Gated N bl →
     ReadsLoop pick N bl
@@ -127,8 +137,9 @@ def GatedLoopKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] : Prop :=
     ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
       Opt.Gated N r.2.2
 
-/-- **MODEL statement 2** (NOT proved, executed): on an output of the structural loop of a straight
-with `StInv`, `TotInv` and `Gated`, every reachable block the walk of `+alias` keeps is fold-live. -/
+/-- **MODEL statement 2** (executed on the corpus, FALSE in general, track O20: `witTwo`, `witMix`): on
+an output of the structural loop of a straight with `StInv`, `TotInv` and `Gated`, every reachable block
+the walk of `+alias` keeps is fold-live. -/
 def GatedWalkLive (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ (ρ : Nat → Nat) (L : List Nat) (N : Nat) (bl : Map Blob), StInv ρ L bl → Opt.TotInv bl → Opt.Gated N bl →
     ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →

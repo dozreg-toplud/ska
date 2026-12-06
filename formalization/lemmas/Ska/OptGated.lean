@@ -53,6 +53,13 @@ outer condition.
   is not gated), two of which are inputs on which the pill's `+optimize` crashes.  The target
   (`Compiler.GatedReadsLoop`, `Compiler/OptLinkTotalFold.lean`) is `Gated` with `StInv` and `TotInv`
   giving `ReadsLoop`.
+* NOT STRONG ENOUGH for that target (track O20): it is FALSE on `witTwo` and `witMix`
+  (`checks/Ska/OptGatedWitness.lean`), where `Gated` holds and `+optimize` crashes.  The rule is sound
+  for executions (each case is contradicted on every path that could leave the register undefined),
+  but `+alias` is path-insensitive: two `~` cases contradicted by different literals meet into
+  loobeans at the join (`witTwo`), and a may-undefined register passed on to a join weakens the join's
+  parameter in `+alias` but not in this fold (`witMix`).  One literal common to all cases does not
+  help (`witMix` has one case) and fails on 7 straights of the corpus.
 -/
 
 namespace Formalization

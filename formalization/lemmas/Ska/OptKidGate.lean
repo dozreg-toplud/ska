@@ -1,0 +1,1493 @@
+import lemmas.Ska.OptAliasStatic
+
+/-!
+# `KidGate`: the blocks that read a register defined nowhere, and why `+alias` drops them (track O23)
+
+Track X17 (`checks/Ska/KidGateCheck.lean`, the Bool `kidGate`) found the fact of the generator's code
+that makes the walk of `+alias` drop every block that reads a register defined nowhere: such a block
+`B` is a `+fork` kid with one predecessor `q`, whose test of `s` has `B` on one side only, and either
+DIRECT (`q` lies BEHIND the side `s = v` of a test of `s` that dominates it) or COPY (`s` is a `+sect`
+join copy, every value edge into the join passes a register behind its side `v`, and every `~` edge
+leaves a block behind the side of ONE guard conditional that `q` is gated against).  Here, as Props
+over the block map:
+
+* **`Dom bl L q`**: every path of blocks from `0` to `q` passes `L`;
+* **`TestSide all s v L f`**: the end `f` tests `s` (`%brn` / `%brz`) and has `L` on its side `s = v`
+  only (`all = false`: only the sides where `+alias` refines, not the second side of a `%brz`);
+* **`Behind bl q s v`** (the PATH form of X17's `behind`): some `L` dominating `q` has one reachable
+  predecessor `X`, whose end has `L` on its refining side `s = v`;
+* **`KidDirect`**, **`KidCopy`**, **`KidGate n bl`**: every reachable block that reads a register
+  that is not defined and not below `n` (`BadAt`) is DIRECT or COPY.
+
+**DIRECT and COPY are proved** (`kidDirect_dropped`, track O23; `kidCopy_dropped`, track O25): on a
+block map with `DInvS` and `TopoInvR`, for any `pick` that picks a member, the walk of `+alias` reaches
+such a kid with an empty `rev.gen` (so it drops it).  The walk invariant **`KInv`** carries, for one
+`(L, s, v)`: every walked jumping block that `L` dominates and the walk kept knows that `old s` holds
+the immediate `v`, its new end tests no register named `old s`, a test of `s` there has been folded to
+its side `v`, and its `%hop` passes `old s` where it passed `s`.  The fact at `L` itself is a
+hypothesis of the step: DIRECT's `XRef` (the refinement after an undecided `%brn` / `%brz`, R1,
+`kg_start_ref`), COPY's parameter rule (`+param-info` keeps an `has-imm` that every argument there has,
+R3, `kg_pars_imm`), or the guard's meet (R2, `kg_start_imm`).  A decided test folds (R4, `kg_fin_cut`),
+and a block whose predecessors are all dropped is dropped, so a block dropped at its turn drops all
+it dominates (`DropI`, `kg_drop_below`).  The renaming `old` is fixed at `s` after the test that reads
+it (`kg_read_later`), and no parameter or op of a later jumping block writes the name `old s`
+(`awi_par_notDefW`, `awi_dst_notDefW`, the name being in `DefW`).
+-/
+
+namespace Formalization
+namespace SkaModel
+namespace Opt
+open Nock
+variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
+
+set_option linter.unusedVariables false
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+
+/-! ## The Prop -/
+
+/-- **`L` dominates `q`**: every path of blocks from `0` to `q` passes `L`. -/
+def Dom (bl : Map Blob) (L q : Nat) : Prop := ∀ p, BPath bl (q :: p) → L ∈ q :: p
+
+/-- **`X` is the only reachable predecessor of `L`.** -/
+def OnlyPred (bl : Map Blob) (L X : Nat) : Prop :=
+  ∀ p b j, Reach bl p → HoonMap.get bl p = some b → j ∈ getJmps b.fin → j.there = L → p = X
+
+/-- **The end `f` tests `s` and has `L` on its side `s = v` only** (the other target is another
+block).  `all = false` admits only the sides where `+alias` refines (8443-8466): both sides of a
+`%brn`, the first side of a `%brz`. -/
+def TestSide (all : Bool) (s v L : Nat) : Termin → Prop
+  | Termin.brn s' z o => s' = s ∧ ((v = 0 ∧ z.there = L ∧ o.there ≠ L) ∨ (v = 1 ∧ o.there = L ∧ z.there ≠ L))
+  | Termin.brz s' z o => s' = s ∧
+      ((v = 0 ∧ z.there = L ∧ o.there ≠ L) ∨ (all = true ∧ v = 1 ∧ o.there = L ∧ z.there ≠ L))
+  | _ => False
+
+/-- **`q` lies behind the side `s = v`** (X17's `behind`, as a path fact): some `L` that dominates `q`
+has one reachable predecessor `X`, whose end has `L` on its refining side `s = v`. -/
+def Behind (bl : Map Blob) (q s v : Nat) : Prop :=
+  ∃ L X bX, Dom bl L q ∧ OnlyPred bl L X ∧ Reach bl X ∧ HoonMap.get bl X = some bX ∧
+    TestSide false s v L bX.fin
+
+/-- **DIRECT**: `B` has one reachable predecessor `q`, whose end tests `s` with `B` on its side
+`s = 1 - v` only, and `q` lies behind the side `s = v`. -/
+def KidDirect (bl : Map Blob) (B : Nat) : Prop :=
+  ∃ q bq s v, Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl B q ∧ TestSide true s (1 - v) B bq.fin ∧
+    Behind bl q s v
+
+/-- An edge into `J` from the reachable block `E`, passing `a` at the parameter position `k` (`~` for
+a missing argument too, as X17's `insAt`). -/
+def EdgeIn (bl : Map Blob) (J k E : Nat) (a : Option Nat) : Prop :=
+  ∃ bE j, Reach bl E ∧ HoonMap.get bl E = some bE ∧ j ∈ getJmps bE.fin ∧ j.there = J ∧ (j.args[k]?).join = a
+
+/-- **The GUARD at `q`** of the `~` edges `sig` into `J`: `q` lies behind the side `c = w` of a test of
+one register `c` at a block `X` that `J` dominates, while every block of `sig` lies behind the side
+`c = 1 - w`. -/
+def Guard (bl : Map Blob) (q J : Nat) (sig : Nat → Prop) : Prop :=
+  ∃ L X bX c w, Dom bl L q ∧ OnlyPred bl L X ∧ Reach bl X ∧ Dom bl J X ∧ HoonMap.get bl X = some bX ∧
+    TestSide true c w L bX.fin ∧ ∀ E, sig E → Behind bl E c (1 - w)
+
+/-- **COPY**: as DIRECT at `q`, but `s` is the parameter `k` of a join `J` (not the entry `0`) that
+dominates `q`: every edge into `J` that passes a register `u` there leaves a block behind the side
+`u = v`, and the `~` edges, if any, are guarded.  (`J ≠ 0`: the entry has no edge in, so the edge
+clauses would say nothing, and `+alias` gives its parameters no facts.) -/
+def KidCopy (bl : Map Blob) (B : Nat) : Prop :=
+  ∃ q bq s v J bJ k, J ≠ 0 ∧ Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl B q ∧
+    TestSide true s (1 - v) B bq.fin ∧ Dom bl J q ∧ HoonMap.get bl J = some bJ ∧ bJ.par[k]? = some s ∧
+    (∀ E u, EdgeIn bl J k E (some u) → Behind bl E u v) ∧
+    ((∀ E, ¬ EdgeIn bl J k E none) ∨ Guard bl q J (fun E => EdgeIn bl J k E none))
+
+/-- **`B` reads a register that is not defined and not below `n`.** -/
+def BadAt (n : Nat) (bl : Map Blob) (B : Nat) : Prop :=
+  ∃ b i r, HoonMap.get bl B = some b ∧ ReadAt b i r ∧ r ∉ allDefs bl ∧ ¬ r < n
+
+/-- **`KidGate`** (X17's `kidGate`): every reachable block that reads a register that is not defined
+and not below `n` is a DIRECT or a COPY kid. -/
+def KidGate (n : Nat) (bl : Map Blob) : Prop :=
+  ∀ B, Reach bl B → BadAt n bl B → KidDirect bl B ∨ KidCopy bl B
+
+/-! ## `has-imm` through one block -/
+
+/-- The immediate `+alias` knows of `c` (`none`: no facts at all). -/
+abbrev immAt (loc : AInfo) (c : Nat) : Option (Option Noun) := (loc c).map InfoReg.hasImm
+
+theorem kg_jab {m m' : AInfo} {k : Nat} {f : InfoReg → InfoReg} (h : jabA m k f = some m')
+    (hf : ∀ i, (f i).hasImm = i.hasImm) (c : Nat) : immAt m' c = immAt m c := by
+  unfold jabA at h
+  obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+  by_cases e : c = k
+  · subst e; simp [immAt, updA, hx, hf]
+  · simp [immAt, updA, e]
+
+theorem kg_jab_other {m m' : AInfo} {k c : Nat} {f : InfoReg → InfoReg} (h : jabA m k f = some m')
+    (hc : c ≠ k) : m' c = m c := by
+  unfold jabA at h
+  obtain ⟨x, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact as_upd_other _ _ hc
+
+/-- **An op keeps `has-imm` of every register but its destination** (its `jab`s change other
+fields). -/
+theorem kg_op_imm {pick : List Nat → Nat} {st st2 : ABody} {op : Pole} {res : Option Pole}
+    (h : aliasOp pick st op = some (res, st2)) (c : Nat) (hc : aliasDst op ≠ some c) :
+    immAt st2.loc c = immAt st.loc c := by
+  have upd : ∀ d y, aliasDst op = some d → immAt (updA st.loc d y) c = immAt st.loc c := fun d y hd => by
+    have : c ≠ d := fun e => hc (by rw [hd, e])
+    simp [immAt, updA, this]
+  cases op
+  case imm n d =>
+    simp only [aliasOp] at h
+    split at h <;> (simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h)
+    · rfl
+    · exact upd d _ rfl
+  case mov s d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+  case inc s d =>
+    simp only [aliasOp] at h
+    obtain ⟨ai, -, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+    · obtain ⟨loc, hl, h⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact (kg_jab hl (fun _ => rfl) c).trans (upd d _ rfl)
+  case con h0 t0 d =>
+    simp only [aliasOp] at h
+    obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+    · obtain ⟨l1, hl1, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨l2, hl2, h⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact (kg_jab hl2 (fun _ => rfl) c).trans ((kg_jab hl1 (fun _ => rfl) c).trans (upd d _ rfl))
+  case hed s d =>
+    simp only [aliasOp] at h
+    obtain ⟨ai, -, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+    · obtain ⟨loc, hl, h⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact (kg_jab hl (fun _ => rfl) c).trans (upd d _ rfl)
+  case tal s d =>
+    simp only [aliasOp] at h
+    obtain ⟨ai, -, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+    · obtain ⟨loc, hl, h⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact (kg_jab hl (fun _ => rfl) c).trans (upd d _ rfl)
+  case cel p =>
+    simp only [aliasOp] at h
+    obtain ⟨ai, -, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+    · obtain ⟨loc, hl, h⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact kg_jab hl (fun _ => rfl) c
+  case lob p =>
+    simp only [aliasOp] at h
+    obtain ⟨ai, -, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl
+    · obtain ⟨loc, hl, h⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact kg_jab hl (fun _ => rfl) c
+  case equ l r =>
+    simp only [aliasOp] at h
+    split at h <;> (simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl)
+  case spy e p d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case nok u f d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case cal a v d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case caf a v d n =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case cam a v d k =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case csl a s d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case csf a s d n =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  case csm a s d k =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; exact upd d _ rfl
+  all_goals (simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h; rfl)
+
+/-- **A body keeps `has-imm` of every register that none of its ops writes.** -/
+theorem kg_body_imm {pick : List Nat → Nat} : ∀ (ops : List Pole) (st : ABody) (out : List Pole) (st' : ABody),
+    aliasBody pick ops st = some (out, st') → ∀ c, c ∉ ops.filterMap aliasDst → immAt st'.loc c = immAt st.loc c
+  | [], st, out, st', h, c, _ => by
+    simp only [aliasBody, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h; rfl
+  | op :: l, st, out, st', h, c, hc => by
+    simp only [aliasBody] at h
+    obtain ⟨⟨res, st1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨out2, st2⟩, h2, he⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨-, rfl⟩ := he
+    have hx1 : aliasDst op ≠ some c := fun e => hc (by simp [e])
+    have hx2 : c ∉ l.filterMap aliasDst := fun hm => hc (by
+      rw [List.filterMap_cons]; split
+      · exact hm
+      · exact List.mem_cons_of_mem _ hm)
+    rw [kg_body_imm l st1 out2 st2 h2 c hx2, kg_op_imm h1 c hx1]
+
+/-- **The parameter loop writes only the parameters.** -/
+theorem kg_pars_other {g : AGen Map} : ∀ (ps : List Nat) (edges : List (Nat × List (Option Nat))) (loc loc' : AInfo),
+    aliasPars g ps edges loc = some loc' → ∀ c, c ∉ ps → loc' c = loc c
+  | [], _, loc, loc', h, c, _ => by simp only [aliasPars, Option.some.injEq] at h; rw [h]
+  | x :: ps, edges, loc, loc', h, c, hc => by
+    simp only [aliasPars] at h
+    obtain ⟨ins, -, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [kg_pars_other ps _ _ loc' h c (fun m => hc (List.mem_cons_of_mem _ m))]
+    exact as_upd_other _ _ (fun e => hc (e ▸ List.mem_cons_self))
+
+/-- `List.mapM` in `Option`: every output comes from an input. -/
+theorem kg_mapM_mem {α β : Type} {f : α → Option β} : ∀ {l : List α} {ys : List β} {y : β},
+    l.mapM f = some ys → y ∈ ys → ∃ x ∈ l, f x = some y
+  | [], ys, y, h, hy => by simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h; subst h; cases hy
+  | a :: l, ys, y, h, hy => by
+    simp only [List.mapM_cons, Option.pure_def, Option.bind_eq_bind] at h
+    obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨bs, hbs, h⟩ := Option.bind_eq_some_iff.mp h
+    simp only [Option.some.injEq] at h; subst h
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact ⟨a, List.mem_cons_self, hb⟩
+    · obtain ⟨x, hx, e⟩ := kg_mapM_mem hbs hy
+      exact ⟨x, List.mem_cons_of_mem _ hx, e⟩
+
+/-- **R3: `param-info` keeps the `has-imm` that every argument there has**, when one is there (an edge
+that passes `~` is skipped). -/
+theorem kg_param_imm {ins : List (Option InfoReg)} {w : Noun} (hall : ∀ x, some x ∈ ins → x.hasImm = some w)
+    (hex : ∃ x, some x ∈ ins) : (paramInfo ins).hasImm = some w := by
+  have hall' : ∀ x ∈ ins.filterMap id, x.hasImm = some w := fun x hx =>
+    hall x (by simpa using hx)
+  have hfold : ∀ (t : List InfoReg) (h : InfoReg), h.hasImm = some w → (∀ x ∈ t, x.hasImm = some w) →
+      (t.foldl (fun b a => joinReg a b) h).hasImm = some w := by
+    intro t
+    induction t with
+    | nil => intro h hh _; exact hh
+    | cons a t ih =>
+      intro h hh ht
+      exact ih _ (by simp [joinReg, ht a List.mem_cons_self, hh]) (fun x hx => ht x (List.mem_cons_of_mem _ hx))
+  unfold paramInfo
+  split
+  · rename_i he
+    obtain ⟨x, hx⟩ := hex
+    have : x ∈ ins.filterMap id := by simpa using hx
+    rw [he] at this; cases this
+  · rename_i h t he
+    rw [he] at hall'
+    have hj := hfold t h (hall' h List.mem_cons_self) (fun x hx => hall' x (List.mem_cons_of_mem _ hx))
+    split <;> simpa using hj
+
+/-- **R3 at the parameter position `k`**: the parameter loop gives the `k`-th parameter `s` (the
+parameters distinct) the `has-imm` `w` that every argument at `k` there has, when one is there. -/
+theorem kg_pars_imm {g : AGen Map} {w : Noun} : ∀ (ps : List Nat) (edges : List (Nat × List (Option Nat)))
+    (loc loc' : AInfo) (k s : Nat), aliasPars g ps edges loc = some loc' → ps.Nodup → ps[k]? = some s →
+    (∀ e ∈ edges, ∀ x, aliasIn g (e.1, e.2.drop k) = some (some x) → x.hasImm = some w) →
+    (∃ e ∈ edges, ∃ x, aliasIn g (e.1, e.2.drop k) = some (some x)) → immAt loc' s = some (some w)
+  | [], _, _, _, _, _, _, _, hk, _, _ => by simp at hk
+  | x :: ps, edges, loc, loc', 0, s, h, hn, hk, hall, hex => by
+    simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
+    subst hk
+    simp only [aliasPars] at h
+    obtain ⟨ins, hins, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [immAt, kg_pars_other ps _ _ loc' h x (List.nodup_cons.mp hn).1]
+    simp only [updA, if_true, Option.map_some, Option.some.injEq]
+    apply kg_param_imm
+    · intro y hy
+      obtain ⟨e, he, hy⟩ := kg_mapM_mem hins hy
+      exact hall e he y (by simpa using hy)
+    · obtain ⟨e, he, y, hy⟩ := hex
+      obtain ⟨y', hy', e'⟩ := ast_mapM_mem hins he
+      refine ⟨y, ?_⟩
+      have : aliasIn g e = some (some y) := by simpa using hy
+      rw [this] at e'; cases e'; exact hy'
+  | x :: ps, edges, loc, loc', k + 1, s, h, hn, hk, hall, hex => by
+    simp only [List.getElem?_cons_succ] at hk
+    simp only [aliasPars] at h
+    obtain ⟨ins, -, h⟩ := Option.bind_eq_some_iff.mp h
+    refine kg_pars_imm ps _ _ loc' k s h (List.nodup_cons.mp hn).2 hk (fun e he y hy => ?_) ?_
+    · obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
+      exact hall e0 he0 y (by simpa [List.drop_tail] using hy)
+    · obtain ⟨e0, he0, y, hy⟩ := hex
+      exact ⟨_, List.mem_map_of_mem he0, y, by simpa [List.drop_tail] using hy⟩
+
+/-- The edges `+alias` lists into `o`: each from a listed predecessor, by a jump of its new end. -/
+theorem kg_edges_mem {g : AGen Map} {o : Nat} {ps : List Nat} {edges : List (Nat × List (Option Nat))}
+    (h : aliasEdges g o ps = some edges) {e : Nat × List (Option Nat)} (he : e ∈ edges) :
+    ∃ p ∈ ps, ∃ pb j, HoonMap.get g.new p = some pb ∧ j ∈ getJmps pb.fin ∧ j.there = o ∧ e = (p, j.args) := by
+  unfold aliasEdges at h
+  obtain ⟨ls, hls, rfl⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨l1, hl1, hel⟩ := List.mem_flatten.mp he
+  obtain ⟨p, hp, hpl⟩ := kg_mapM_mem hls hl1
+  obtain ⟨pb, hpb, rfl⟩ := Option.map_eq_some_iff.mp hpl
+  obtain ⟨j, hj, hje⟩ := List.mem_filterMap.mp hel
+  split at hje
+  · cases hje; exact ⟨p, hp, pb, j, hpb, hj, by assumption, rfl⟩
+  · cases hje
+
+theorem kg_edges_of {g : AGen Map} {o : Nat} {ps : List Nat} {edges : List (Nat × List (Option Nat))}
+    (h : aliasEdges g o ps = some edges) {p : Nat} (hp : p ∈ ps) {pb : Blob} {j : Jmp}
+    (hpb : HoonMap.get g.new p = some pb) (hj : j ∈ getJmps pb.fin) (he : j.there = o) : (p, j.args) ∈ edges := by
+  unfold aliasEdges at h
+  obtain ⟨ls, hls, rfl⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨l1, hl1, e1⟩ := ast_mapM_mem hls hp
+  rw [hpb] at e1
+  simp only [Option.map_some, Option.some.injEq] at e1
+  refine List.mem_flatten.mpr ⟨l1, hl1, ?_⟩
+  rw [← e1]
+  exact List.mem_filterMap.mpr ⟨j, hj, by simp [he]⟩
+
+/-! ## `has-imm` at the start of a block (R1, R2) -/
+
+/-- **R2: the meet keeps an equal `has-imm`.** -/
+theorem kg_join_imm {a b : AInfo} {c : Nat} {w : Option Noun} (ha : immAt a c = some w)
+    (hb : immAt b c = some w) : immAt (joinInfoA a b) c = some w := by
+  unfold immAt at *
+  cases hx : a c with
+  | none => rw [hx] at ha; cases ha
+  | some x =>
+    cases hy : b c with
+    | none => rw [hy] at hb; cases hb
+    | some y =>
+      rw [hx] at ha; rw [hy] at hb
+      simp only [Option.map_some, Option.some.injEq] at ha hb
+      simp only [joinInfoA, hx, hy, Option.map_some, Option.some.injEq, joinRegE]
+      split
+      · exact ha
+      · simp [joinReg, ha, hb]
+
+theorem kg_fold_imm {g : AGen Map} {c : Nat} {w : Option Noun} : ∀ (t : List Nat) (acc res : AInfo),
+    immAt acc c = some w → (∀ p ∈ t, ∀ i, g.info p = some i → immAt i c = some w) →
+    t.foldlM (fun acc o1 => (g.info o1).map fun i1 => joinInfoA acc i1) acc = some res → immAt res c = some w
+  | [], acc, res, ha, _, h => by
+    simp only [List.foldlM_nil] at h
+    cases h; exact ha
+  | p :: t, acc, res, ha, hall, h => by
+    simp only [List.foldlM_cons] at h
+    obtain ⟨a1, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨i1, hi1, rfl⟩ := Option.map_eq_some_iff.mp h1
+    exact kg_fold_imm t _ res (kg_join_imm ha (hall p List.mem_cons_self i1 hi1))
+      (fun p' hp' => hall p' (List.mem_cons_of_mem _ hp')) h
+
+/-- **The start of a block keeps an equal `has-imm` of `c`** of all its listed predecessors, when the
+new end of a single one tests another register (a refinement writes only the tested register). -/
+theorem kg_start_imm {g : AGen Map} {o c : Nat} {w : Option Noun} {ps : List Nat} {info : AInfo}
+    (h : aliasStart g o ps = some info) (hall : ∀ p ∈ ps, ∀ i, g.info p = some i → immAt i c = some w)
+    (hfin : ∀ p ∈ ps, ∀ pb c' z o', HoonMap.get g.new p = some pb →
+      (pb.fin = Termin.brn c' z o' ∨ pb.fin = Termin.brz c' z o') → c' ≠ c) :
+    immAt info c = some w := by
+  cases ps with
+  | nil => simp [aliasStart] at h
+  | cons p t =>
+    simp only [aliasStart] at h
+    obtain ⟨i0, hi0, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨info0, hf, h⟩ := Option.bind_eq_some_iff.mp h
+    have h0 : immAt info0 c = some w := kg_fold_imm t i0 info0 (hall p List.mem_cons_self i0 hi0)
+      (fun p' hp' => hall p' (List.mem_cons_of_mem _ hp')) hf
+    split at h
+    · cases h; exact h0
+    · obtain ⟨pb, hpb, h⟩ := Option.bind_eq_some_iff.mp h
+      have hne : ∀ c' z o', (pb.fin = Termin.brn c' z o' ∨ pb.fin = Termin.brz c' z o') → c' ≠ c :=
+        fun c' z o' e => hfin p List.mem_cons_self pb c' z o' hpb e
+      split at h
+      · rename_i s z o' hfe
+        have hs : c ≠ s := fun e => hne s z o' (Or.inl hfe) e.symm
+        split at h
+        · rw [← h0]; exact congrArg (Option.map _) (kg_jab_other h hs)
+        · split at h
+          · rw [← h0]; exact congrArg (Option.map _) (kg_jab_other h hs)
+          · split at h
+            · rw [← h0]; exact congrArg (Option.map _) (kg_jab_other h hs)
+            · cases h
+      · rename_i s z o' hfe
+        have hs : c ≠ s := fun e => hne s z o' (Or.inr hfe) e.symm
+        split at h
+        · rw [← h0]; exact congrArg (Option.map _) (kg_jab_other h hs)
+        · split at h
+          · obtain ⟨si, -, h⟩ := Option.bind_eq_some_iff.mp h
+            split at h
+            · rw [← h0]; exact congrArg (Option.map _) (kg_jab_other h hs)
+            · cases h; exact h0
+          · cases h; exact h0
+      · rename_i s z o' hfe
+        split at h
+        · rw [← h0]; exact kg_jab h (fun _ => rfl) c
+        · split at h
+          · cases h; exact h0
+          · cases h
+      · cases h; exact h0
+
+
+/-! ## The end of a block (R1, R4) -/
+
+theorem kg_jab_set {m m' : AInfo} {k : Nat} {f : InfoReg → InfoReg} (h : jabA m k f = some m') :
+    ∃ i, m k = some i ∧ m' k = some (f i) := by
+  unfold jabA at h
+  obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨x, hx, by simp [updA]⟩
+
+/-- **A test `aliasFin` leaves knows no immediate of its register.** -/
+theorem kg_fin_test {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : Bool} {o : Nat} {fin : Termin}
+    {rf : Termin × (Nat → List Nat) × Bool} (h : aliasFin old loc rev f o fin = some rf) {c' : Nat} {z o' : Jmp}
+    (he : rf.1 = Termin.brn c' z o' ∨ rf.1 = Termin.brz c' z o') : immAt loc c' = some none := by
+  cases fin with
+  | brn s z0 o0 =>
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · obtain ⟨ic, hic, rfl⟩ := Option.map_eq_some_iff.mp h
+      cases hh : ic.hasImm with
+      | none =>
+        cases hl : ic.isLoob <;> simp [hh, hl] at he <;> (obtain ⟨rfl, -⟩ := he; simp [immAt, hic, hh])
+      | some w =>
+        rcases w with (_ | _ | n) | ⟨a, b⟩ <;> simp [hh, aliasFold] at he
+  | brz s z0 o0 =>
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · obtain ⟨ic, hic, rfl⟩ := Option.map_eq_some_iff.mp h
+      cases hh : ic.hasImm with
+      | none =>
+        cases hl : ic.isCell <;> simp [hh, hl, aliasFold] at he
+        obtain ⟨rfl, -⟩ := he; simp [immAt, hic, hh]
+      | some w =>
+        by_cases hw : w = Noun.atom 0 <;> simp [hh, hw, aliasFold] at he
+  | clq s z0 o0 =>
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · obtain ⟨ic, hic, rfl⟩ := Option.map_eq_some_iff.mp h
+      rcases he with he | he <;> split at he <;> (try split at he) <;> simp [aliasFold] at he
+  | eqq l r z0 o0 =>
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · split at h <;> (simp only [Option.some.injEq] at h; subst h; simp [aliasFold] at he)
+  | hop t => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | jmp a w => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | jmf a w n => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | jsp a s => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | jsf a s n => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | don s => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | bom b => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+  | lti n s z0 o0 => simp only [aliasFin, Option.some.injEq] at h; subst h; simp at he
+
+/-- **R4: a test of `s` whose register holds the immediate `v` is folded to its side `v`**: the new
+end jumps nowhere on the side `1 - v`. -/
+theorem kg_fin_cut {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : Bool} {o : Nat} {fin : Termin}
+    {rf : Termin × (Nat → List Nat) × Bool} (h : aliasFin old loc rev f o fin = some rf) {s v B : Nat}
+    (hT : TestSide true s (1 - v) B fin) (hi : immAt loc (old s) = some (some (Noun.atom v))) :
+    ∀ j ∈ getJmps rf.1, j.there ≠ B := by
+  obtain ⟨ic, hic, hh⟩ := Option.map_eq_some_iff.mp hi
+  cases fin with
+  | brn s' z0 o0 =>
+    obtain ⟨rfl, hT⟩ := hT
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · rw [hic] at h
+      simp only [Option.map_some, Option.some.injEq] at h
+      subst h
+      rw [hh]
+      rcases v with _ | _ | v <;> simp [aliasFold, getJmps] at hT ⊢ <;> omega
+  | brz s' z0 o0 =>
+    obtain ⟨rfl, hT⟩ := hT
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · rw [hic] at h
+      simp only [Option.map_some, Option.some.injEq] at h
+      subst h
+      rw [hh]
+      rcases v with _ | v <;> simp [aliasFold, getJmps] at hT ⊢ <;> omega
+  | _ => exact hT.elim
+
+/-- **A new end passes nothing on any jump (and so did the old one), or it is the old `%hop` with its
+arguments renamed by `old`.** -/
+theorem kg_fin_hops {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : Bool} {o : Nat} {fin : Termin}
+    {rf : Termin × (Nat → List Nat) × Bool} (h : aliasFin old loc rev f o fin = some rf)
+    (hnl : ∀ n s z o', fin ≠ Termin.lti n s z o') :
+    ((∀ j ∈ getJmps fin, j.args = []) ∧ ∀ j ∈ getJmps rf.1, j.args = []) ∨
+      ∃ t, fin = Termin.hop t ∧ rf.1 = Termin.hop { t with args := t.args.map (Option.map old) } := by
+  cases fin with
+  | hop t => simp only [aliasFin, Option.some.injEq] at h; subst h; exact Or.inr ⟨t, rfl, rfl⟩
+  | lti n s z o' => exact absurd rfl (hnl n s z o')
+  | eqq l r z o' =>
+    left
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · rename_i hargs
+      simp only [not_or, ne_eq, Decidable.not_not] at hargs
+      refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+      · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl <;> simp [hargs]
+      · split at h <;> (simp only [Option.some.injEq] at h; subst h)
+        · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+          rcases hj with rfl | rfl <;> simp [hargs]
+        · simp only [aliasFold, getJmps, List.mem_singleton] at hj; subst hj; rfl
+  | clq s z o' | brn s z o' | brz s z o' =>
+    left
+    simp only [aliasFin] at h
+    split at h
+    · cases h
+    · rename_i hargs
+      simp only [not_or, ne_eq, Decidable.not_not] at hargs
+      refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+      · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl <;> simp [hargs]
+      · obtain ⟨ic, -, rfl⟩ := Option.map_eq_some_iff.mp h
+        repeat' split at hj
+        all_goals (simp only [aliasFold, getJmps, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at hj)
+        all_goals (try (rcases hj with rfl | rfl)) <;> (try subst hj) <;> simp [hargs]
+  | jmp | jmf | jsp | jsf | don | bom =>
+    left
+    simp only [aliasFin, Option.some.injEq] at h; subst h
+    exact ⟨fun j hj => by simp [getJmps] at hj, fun j hj => by simp [getJmps] at hj⟩
+
+/-- **R1 after `X`**: when the new end of `X` (from `aliasFin` on an end with `L` on its refining side
+`s = v`) still jumps to `L`, the start of `L` from `X` alone gives `old s` the immediate `v`: the
+refinement of an undecided test, or the facts of a test folded to `L`. -/
+theorem kg_start_ref {g : AGen Map} {X L s v : Nat} {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat}
+    {f : Bool} {fin : Termin} {rf : Termin × (Nat → List Nat) × Bool} {pb : Blob} {info : AInfo}
+    (hf : aliasFin old loc rev f X fin = some rf) (hT : TestSide false s v L fin)
+    (hi : g.info X = some loc) (hn : HoonMap.get g.new X = some pb) (hpf : pb.fin = rf.1)
+    (hj : ∃ j ∈ getJmps rf.1, j.there = L) (h : aliasStart g L [X] = some info) :
+    immAt info (old s) = some (some (Noun.atom v)) := by
+  simp only [aliasStart, hi, hn, List.foldlM_nil, Option.pure_def, Option.bind_some, ne_eq,
+    not_true_eq_false, if_false, hpf] at h
+  have set0 : ∀ w, jabA loc (old s) (fun i => { i with hasImm := some w }) = some info →
+      immAt info (old s) = some (some w) := fun w hj => by
+    obtain ⟨i, -, e⟩ := kg_jab_set hj
+    simp [immAt, e]
+  cases fin with
+  | brn s' z0 o0 =>
+    obtain ⟨rfl, hT⟩ := hT
+    simp only [aliasFin] at hf
+    split at hf
+    · cases hf
+    · obtain ⟨ic, hic, rfl⟩ := Option.map_eq_some_iff.mp hf
+      cases hh : ic.hasImm with
+      | none =>
+        cases hl : ic.isLoob
+        · simp only [hh, hl, Bool.false_eq_true, if_false, if_true] at h; try dsimp only at h
+          rcases hT with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩
+          · rw [if_pos ⟨h1, h2⟩] at h; exact set0 _ h
+          · rw [if_neg (fun e => h2 e.1), if_pos ⟨h1, h2⟩] at h; exact set0 _ h
+        · simp only [hh, hl, Bool.false_eq_true, if_false, if_true] at h; try dsimp only at h
+          rcases hT with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩
+          · rw [if_pos ⟨h1, h2⟩] at h; exact set0 _ h
+          · rw [if_neg (fun e => h2 e.1), if_pos ⟨h1, h2⟩, hic] at h
+            simp only [Option.bind_some, hl, if_true] at h
+            exact set0 _ h
+      | some w =>
+        rcases w with (_ | _ | n) | ⟨a, b⟩
+        · simp only [hh, aliasFold] at h hj; try dsimp only at h hj
+          simp [getJmps] at hj
+          cases h
+          rcases hT with ⟨rfl, -, -⟩ | ⟨rfl, -, h2⟩
+          · simp [immAt, hic, hh]
+          · exact absurd hj h2
+        · simp only [hh, aliasFold] at h hj; try dsimp only at h hj
+          simp [getJmps] at hj
+          cases h
+          rcases hT with ⟨rfl, -, h2⟩ | ⟨rfl, -, -⟩
+          · exact absurd hj h2
+          · simp [immAt, hic, hh]
+        · simp [hh, getJmps] at hj
+        · simp [hh, getJmps] at hj
+  | brz s' z0 o0 =>
+    obtain ⟨rfl, hT⟩ := hT
+    have hT' : v = 0 ∧ z0.there = L ∧ o0.there ≠ L := by
+      rcases hT with hT | ⟨e, -⟩
+      · exact hT
+      · cases e
+    obtain ⟨rfl, h1, h2⟩ := hT'
+    simp only [aliasFin] at hf
+    split at hf
+    · cases hf
+    · obtain ⟨ic, hic, rfl⟩ := Option.map_eq_some_iff.mp hf
+      cases hh : ic.hasImm with
+      | none =>
+        cases hl : ic.isCell
+        · simp only [hh, hl, Bool.false_eq_true, if_false, if_true] at h; try dsimp only at h
+          rw [if_pos ⟨h1, h2⟩] at h; exact set0 _ h
+        · simp [hh, hl, aliasFold, getJmps] at hj
+          exact absurd hj h2
+      | some w =>
+        by_cases hw : w = Noun.atom 0
+        · subst hw
+          simp only [hh, aliasFold] at h; try dsimp only at h
+          simp at h
+          cases h
+          simp [immAt, hic, hh]
+        · simp [hh, hw, aliasFold, getJmps] at hj
+          exact absurd hj h2
+  | _ => exact hT.elim
+
+/-! ## The shape of one step -/
+
+theorem kg_block_drop {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g g' : AGen Map} {o : Nat}
+    (h : aliasBlock pick nargs bl g o = some g') (h0 : g.rev o = []) (ho : o ≠ 0) :
+    g'.info = g.info ∧ g'.new = g.new ∧ g'.old = g.old := by
+  unfold aliasBlock at h
+  dsimp only at h
+  rw [if_pos ⟨h0, ho⟩] at h
+  obtain ⟨b, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- **A kept step**, all its parts. -/
+theorem kg_block {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g g' : AGen Map} {o : Nat}
+    (h : aliasBlock pick nargs bl g o = some g') (hk : ¬ (g.rev o = [] ∧ o ≠ 0)) :
+    ∃ info imms b edges loc0 rb rf,
+      (if g.rev o = [] then some (entryInfo nargs) else aliasStart g o (g.rev o)) = some info ∧
+      HoonMap.get bl o = some b ∧ aliasEdges g o (g.rev o) = some edges ∧ aliasPars g b.par edges info = some loc0 ∧
+      aliasBody pick b.body { old := g.old, loc := loc0, imml := imms } = some rb ∧
+      aliasFin rb.2.old rb.2.loc g.rev g.folded o b.fin = some rf ∧
+      g'.old = rb.2.old ∧ g'.info o = some rb.2.loc ∧
+      HoonMap.get g'.new o = some { par := b.par, body := rb.1, fin := rf.1 } := by
+  unfold aliasBlock at h
+  dsimp only at h
+  rw [if_neg hk] at h
+  obtain ⟨info, hinfo, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨imms, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨edges, hed, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨loc0, hl, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨rb, hrb, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨rf, hrf, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨info, imms, b, edges, loc0, rb, rf, hinfo, hb, hed, hl, hrb, hrf, rfl, by simp [updA],
+    by simp [HoonMap.get_put]⟩
+
+theorem kg_start_one {g g' : AGen Map} {X L : Nat} (h1 : g'.info X = g.info X)
+    (h2 : HoonMap.get g'.new X = HoonMap.get g.new X) : aliasStart g' L [X] = aliasStart g L [X] := by
+  simp only [aliasStart, h1, h2, List.foldlM_nil]
+
+/-! ## Paths -/
+
+theorem kg_side_jmp {all : Bool} {s v L : Nat} {f : Termin} (h : TestSide all s v L f) :
+    (∃ j ∈ getJmps f, j.there = L) ∧ s ∈ finRegs f := by
+  cases f with
+  | brn s' z o =>
+    obtain ⟨rfl, h⟩ := h
+    refine ⟨?_, by simp [finRegs]⟩
+    rcases h with ⟨-, e, -⟩ | ⟨-, e, -⟩
+    · exact ⟨z, by simp [getJmps], e⟩
+    · exact ⟨o, by simp [getJmps], e⟩
+  | brz s' z o =>
+    obtain ⟨rfl, h⟩ := h
+    refine ⟨?_, by simp [finRegs]⟩
+    rcases h with ⟨-, e, -⟩ | ⟨-, -, e, -⟩
+    · exact ⟨z, by simp [getJmps], e⟩
+    · exact ⟨o, by simp [getJmps], e⟩
+  | _ => exact h.elim
+
+/-- A block that `L` dominates, other than `L`, has its predecessors dominated by `L`. -/
+theorem kg_dom_pred {bl : Map Blob} {L o p : Nat} {b : Blob} {j : Jmp} (hL : Dom bl L o) (hne : L ≠ o)
+    (hb : HoonMap.get bl p = some b) (hj : j ∈ getJmps b.fin) (he : j.there = o) : Dom bl L p := by
+  intro π hπ
+  have h := hL (p :: π) (he ▸ BPath.step hπ hb hj)
+  rcases List.mem_cons.mp h with e | h
+  · exact absurd e hne
+  · exact h
+
+/-- A walked reachable block dominated by `L` has `L` walked. -/
+theorem kg_dom_pre {bl : Map Blob} {pre l : List Nat} (ht : TopoOK bl (pre ++ l)) {L p : Nat} (hp : p ∈ pre)
+    (hR : Reach bl p) (hL : Dom bl L p) : L ∈ pre := by
+  obtain ⟨π, hπ⟩ := awi_reach_bpath hR
+  rcases List.mem_cons.mp (hL π hπ) with rfl | h
+  · exact hp
+  · exact awi_path_pre ht hπ hp L h
+
+/-- A reachable predecessor of a walked block is walked. -/
+theorem kg_pred_pre {bl : Map Blob} {pre l : List Nat} (ht : TopoOK bl (pre ++ l)) {L X : Nat} {bX : Blob}
+    {j : Jmp} (hR : Reach bl X) (hb : HoonMap.get bl X = some bX) (hj : j ∈ getJmps bX.fin) (he : j.there = L)
+    (hL : L ∈ pre) : X ∈ pre := by
+  obtain ⟨π, hπ⟩ := awi_reach_bpath hR
+  exact awi_path_pre ht (he ▸ BPath.step hπ hb hj) hL X List.mem_cons_self
+
+/-- The block after a non-empty walked part is not `0`. -/
+theorem kg_ne_zero {bl : Map Blob} {pre l : List Nat} {o p : Nat} (ht : TopoOK bl (pre ++ o :: l)) (hp : p ∈ pre) :
+    o ≠ 0 := by
+  rintro rfl
+  obtain ⟨hnd, h0, -⟩ := ht
+  cases pre with
+  | nil => cases hp
+  | cons a t =>
+    simp only [List.cons_append, List.head?_cons, Option.some.injEq] at h0
+    subst h0
+    exact (List.nodup_cons.mp hnd).1 (List.mem_append_right _ List.mem_cons_self)
+
+theorem kg_single {l : List Nat} {X : Nat} (h0 : l ≠ []) (hn : l.Nodup) (h : ∀ p ∈ l, p = X) : l = [X] := by
+  cases l with
+  | nil => exact absurd rfl h0
+  | cons a t =>
+    have ha := h a List.mem_cons_self
+    subst ha
+    cases t with
+    | nil => rfl
+    | cons b t' =>
+      have hb := h b (List.mem_cons_of_mem _ List.mem_cons_self)
+      subst hb
+      exact absurd List.mem_cons_self (List.nodup_cons.mp hn).1
+
+/-! ## The register `s` read by `X`'s end -/
+
+/-- **`s`, read by the end of the walked jumping block `X`**, has no definition or a definition that
+counts in a walked jumping block (`DefFirst`: in `X` or on a path to it). -/
+theorem kg_read_site {bl : Map Blob} (hS : AliasSSAB bl) {pre l : List Nat} (ht : TopoOK bl (pre ++ l))
+    {X : Nat} {bX : Blob} {j : Jmp} (hR : Reach bl X) (hb : HoonMap.get bl X = some bX) (hj : j ∈ getJmps bX.fin)
+    (hX : X ∈ pre) {s : Nat} (hs : s ∈ finRegs bX.fin) :
+    s ∉ allDefs bl ∨ ∃ st, LiveDef bl s st ∧ st.1 ∈ pre ∧ ∃ b j, HoonMap.get bl st.1 = some b ∧ j ∈ getJmps b.fin := by
+  by_cases hd : s ∈ allDefs bl
+  · right
+    obtain ⟨π, hπ⟩ := awi_reach_bpath hR
+    rcases hS.2 X π bX hπ hb bX.body.length s (Or.inr ⟨rfl, hs⟩) hd with hd | hd | ⟨o', ho', b2, hb2, hd⟩
+    · exact ⟨(X, none), awi_par_live hR hb hd, hX, bX, j, hb, hj⟩
+    · rw [List.take_length] at hd
+      obtain ⟨i, op, hi, he⟩ := bdef_idx hd
+      exact ⟨(X, some i), awi_jump_live hR hb hj hi he, hX, bX, j, hb, hj⟩
+    · have hR' := ssk_bpath_reach hπ o' (List.mem_cons_of_mem _ ho')
+      have ho'pre := awi_path_pre ht hπ hX o' ho'
+      obtain ⟨b3, j3, hb3, hj3⟩ := bdef_jumps hπ rfl o' ho'
+      rw [hb2] at hb3; cases hb3
+      rcases List.mem_append.mp hd with hd | hd
+      · exact ⟨(o', none), awi_par_live hR' hb2 hd, ho'pre, b2, j3, hb2, hj3⟩
+      · obtain ⟨i, op, hi, he⟩ := bdef_idx hd
+        exact ⟨(o', some i), awi_jump_live hR' hb2 hj3 hi he, ho'pre, b2, j3, hb2, hj3⟩
+  · exact Or.inl hd
+
+/-- **No reachable block walked after `X` writes `s`** (`DefOnceB`; a dead fill would need every read
+of `s` in its block). -/
+theorem kg_read_later {bl : Map Blob} (hS : AliasSSAB bl) {pre l : List Nat} (ht : TopoOK bl (pre ++ l))
+    {X : Nat} {bX : Blob} {j : Jmp} (hR : Reach bl X) (hb : HoonMap.get bl X = some bX) (hj : j ∈ getJmps bX.fin)
+    (hX : X ∈ pre) {s : Nat} (hs : s ∈ finRegs bX.fin) :
+    ∀ o ∈ l, Reach bl o → ∀ b', HoonMap.get bl o = some b' → s ∉ b'.body.filterMap aliasDst := by
+  intro o ho hRo b' hb' hm
+  have hdisj : ∀ a ∈ pre, a ≠ o := fun a ha e => (List.nodup_append.mp ht.1).2.2 a ha o ho e
+  obtain ⟨k, op, hk, he⟩ := bdef_idx hm
+  have hlive : LiveDef bl s (o, some k) := ⟨hRo, ⟨b', op, hb', hk, he⟩, fun i hi hdf => by
+    obtain ⟨-, -, -, -, -, hrd⟩ := hdf
+    exact hdisj X hX (hrd X bX bX.body.length hR hb (Or.inr ⟨rfl, hs⟩)).1⟩
+  rcases kg_read_site hS ht hR hb hj hX hs with hd | ⟨st, hst, hsp, -⟩
+  · exact hd (bdef_allDefs hb' (List.mem_append_right _ hm))
+  · have e := hS.1 s _ _ hlive hst
+    rw [← e] at hsp
+    exact hdisj o hsp rfl
+
+/-- **`s` is in `DoneW`** once `X` is walked. -/
+theorem kg_doneW {bl : Map Blob} (hS : AliasSSAB bl) {pre l : List Nat} (ht : TopoOK bl (pre ++ l))
+    {X : Nat} {bX : Blob} {j : Jmp} (hR : Reach bl X) (hb : HoonMap.get bl X = some bX) (hj : j ∈ getJmps bX.fin)
+    (hX : X ∈ pre) {s : Nat} (hs : s ∈ finRegs bX.fin) : DoneW bl pre s := by
+  refine ⟨?_, Or.inr ⟨X, bX, bX.body.length, hR, hb, Or.inr ⟨rfl, hs⟩⟩, fun o' i hdf => ?_⟩
+  · rcases kg_read_site hS ht hR hb hj hX hs with hd | ⟨st, hst, hsp, hjs⟩
+    · exact Or.inl hd
+    · exact Or.inr ⟨st, hst, hsp, Or.inr hjs⟩
+  · obtain ⟨b2, hb2, ⟨u, hu⟩, -, -, hrd⟩ := hdf
+    have e := (hrd X bX bX.body.length hR hb (Or.inr ⟨rfl, hs⟩)).1
+    subst e
+    rw [hb] at hb2; cases hb2
+    rw [hu] at hj; simp [getJmps] at hj
+
+
+/-! ## Facts of the walk -/
+
+theorem kg_side_le {all : Bool} {s v L : Nat} {f : Termin} (h : TestSide all s v L f) : v ≤ 1 := by
+  cases f with
+  | brn s' z o => obtain ⟨-, h⟩ := h; rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> omega
+  | brz s' z o => obtain ⟨-, h⟩ := h; rcases h with ⟨rfl, -⟩ | ⟨-, rfl, -⟩ <;> omega
+  | _ => exact h.elim
+
+/-- `L` dominating the next block is that block or walked. -/
+theorem kg_dom_self {bl : Map Blob} {pre l : List Nat} {L o : Nat} (ht : TopoOK bl (pre ++ o :: l))
+    (hRo : Reach bl o) (hL : Dom bl L o) : L = o ∨ L ∈ pre := by
+  obtain ⟨π, hπ⟩ := awi_reach_bpath hRo
+  rcases List.mem_cons.mp (hL π hπ) with h' | h'
+  · exact Or.inl h'
+  · have ht' : TopoOK bl ((pre ++ [o]) ++ l) := by simpa using ht
+    have := awi_path_pre ht' hπ (List.mem_append_right _ (List.mem_singleton.mpr rfl)) L h'
+    rcases List.mem_append.mp this with h'' | h''
+    · exact Or.inr h''
+    · exact Or.inl (List.mem_singleton.mp h'')
+
+/-- **The parameters and the body of a reachable jumping block outside `pre` keep `has-imm` of a name
+in `DefW`.** -/
+theorem kg_pb_imm {pick : List Nat → Nat} {bl : Map Blob} (hS : AliasSSAB bl) {pre : List Nat} {o n : Nat}
+    {b : Blob} {j : Jmp} {g : AGen Map} {edges : List (Nat × List (Option Nat))} {info loc0 : AInfo}
+    {imms : AImms} {rb : List Pole × ABody} (hRo : Reach bl o) (hb : HoonMap.get bl o = some b)
+    (hj : j ∈ getJmps b.fin) (hopre : o ∉ pre) (hdw : DefW bl pre n) (hl : aliasPars g b.par edges info = some loc0)
+    (hrb : aliasBody pick b.body { old := g.old, loc := loc0, imml := imms } = some rb) :
+    immAt rb.2.loc n = immAt info n := by
+  have hpar : n ∉ b.par := fun hm => awi_par_notDefW hS.1 hRo hb hm hopre hdw
+  have hdst : n ∉ b.body.filterMap aliasDst := fun hm => by
+    obtain ⟨k, op, hk, he⟩ := bdef_idx hm
+    refine (awi_dst_notDefW hS.1 hRo hb hk he (fun hdf => ?_) hopre).1 hdw
+    obtain ⟨b2, hb2, ⟨u, hu⟩, -⟩ := hdf
+    rw [hb] at hb2; cases hb2
+    rw [hu] at hj; simp [getJmps] at hj
+  have h0 : immAt loc0 n = immAt info n := by unfold immAt; rw [kg_pars_other b.par edges info loc0 hl _ hpar]
+  rw [kg_body_imm b.body _ rb.1 rb.2 (by rw [hrb]) _ hdst]
+  exact h0
+
+/-- `s`, a parameter of the reachable `J` read by the end of the reachable `q`, is the destination of no
+op of a reachable block (`DefOnceB`; a dead fill would need every read of `s` in its block). -/
+theorem kg_par_nodst {bl : Map Blob} (hS : AliasSSAB bl) {J q s : Nat} {bJ bq : Blob} (hRJ : Reach bl J)
+    (hbJ : HoonMap.get bl J = some bJ) (hs : s ∈ bJ.par) (hRq : Reach bl q) (hbq : HoonMap.get bl q = some bq)
+    (hsq : s ∈ finRegs bq.fin) : ∀ o b, Reach bl o → HoonMap.get bl o = some b → s ∉ b.body.filterMap aliasDst := by
+  intro o b hRo hb hm
+  obtain ⟨i, op, hi, he⟩ := bdef_idx hm
+  have hlive : LiveDef bl s (o, some i) := ⟨hRo, ⟨b, op, hb, hi, he⟩, fun i' hi' hdf => by
+    cases hi'
+    obtain ⟨-, -, -, -, -, hrd⟩ := hdf
+    obtain ⟨e, hlt⟩ := hrd q bq bq.body.length hRq hbq (Or.inr ⟨rfl, hsq⟩)
+    subst e
+    rw [hb] at hbq; cases hbq
+    have := (List.getElem?_eq_some_iff.mp hi).1
+    omega⟩
+  have := hS.1 s _ _ hlive (awi_par_live hRJ hbJ hs)
+  simp at this
+
+/-- Where a block is walked is unique. -/
+theorem kg_pre_eq {pre pre' l l' : List Nat} {o : Nat} (hn : (pre ++ o :: l).Nodup)
+    (h : pre ++ o :: l = pre' ++ o :: l') : pre = pre' := by
+  have n1 : o ∉ pre := fun h' => (List.nodup_append.mp hn).2.2 o h' o List.mem_cons_self rfl
+  have n2 : o ∉ pre' := fun h' => (List.nodup_append.mp (h ▸ hn)).2.2 o h' o List.mem_cons_self rfl
+  have e := idxOf_pre (l := l) n1
+  rw [h, idxOf_pre n2] at e
+  exact (List.append_inj h e.symm).1
+
+/-- A walk keeps the new block and the facts of a block it does not walk. -/
+theorem kg_walk_frame {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {x : Nat} :
+    ∀ (m : List Nat) (g g' : AGen Map), aliasWalk pick nargs bl m g = some g' → x ∉ m →
+      g'.info x = g.info x ∧ HoonMap.get g'.new x = HoonMap.get g.new x
+  | [], g, g', h, _ => by simp only [aliasWalk, Option.some.injEq] at h; subst h; exact ⟨rfl, rfl⟩
+  | o :: m, g, g', h, hx => by
+    simp only [aliasWalk] at h
+    obtain ⟨g1, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨e1, e2⟩ := kg_walk_frame m g1 g' h (fun hm => hx (List.mem_cons_of_mem _ hm))
+    obtain ⟨f1, -, f3⟩ := (awk_block h1).2 x (fun e => hx (e ▸ List.mem_cons_self))
+    exact ⟨e1.trans f1, e2.trans f3⟩
+
+/-- `SInv` at a point of the walk from its start. -/
+theorem kg_sinv {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) {pre l : List Nat} {g : AGen Map} (hto : topo = pre ++ l)
+    (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) : SInv bl (pre ++ l) pre g := by
+  subst hto
+  have := sst_walk_part hpick hD pre [] l _ g (by simpa using hT.1.1) (by simpa using sst_init (Map := Map) hT) hw
+  simpa using this
+
+/-- **An invariant of the walk from its start**: true at the start and kept by every step (which may
+read the walk so far and `SInv`), it holds at every point of the walk. -/
+theorem kg_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) (I : List Nat → AGen Map → Prop) (h0 : I [] (aliasInit rev))
+    (hs : ∀ pre o l g g', topo = pre ++ o :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g →
+      SInv bl (pre ++ o :: l) pre g → I pre g → aliasBlock pick nargs bl g o = some g' → I (pre ++ [o]) g') :
+    ∀ pre l g, topo = pre ++ l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → I pre g := by
+  have aux : ∀ (m pre r : List Nat) (g g' : AGen Map), topo = pre ++ m ++ r →
+      aliasWalk pick nargs bl pre (aliasInit rev) = some g → I pre g →
+      aliasWalk pick nargs bl m g = some g' → I (pre ++ m) g' := by
+    intro m
+    induction m with
+    | nil =>
+      intro pre r g g' _ _ hI hw
+      simp only [aliasWalk, Option.some.injEq] at hw; subst hw; simpa using hI
+    | cons o m ih =>
+      intro pre r g g' hto h1 hI hw
+      simp only [aliasWalk] at hw
+      obtain ⟨g1, h2, hw⟩ := Option.bind_eq_some_iff.mp hw
+      have hto' : topo = pre ++ o :: (m ++ r) := by simp [hto]
+      have hI1 := hs pre o (m ++ r) g g1 hto' h1 (kg_sinv hpick hD hT hto' h1) hI h2
+      have h1' : aliasWalk pick nargs bl (pre ++ [o]) (aliasInit rev) = some g1 := by
+        rw [awa_walk_append, h1, Option.bind_some]; simp only [aliasWalk, h2, Option.bind_some]
+      have := ih (pre ++ [o]) r g1 g' (by simp [hto]) h1' hI1 hw
+      simpa using this
+  intro pre l g hto hw
+  simpa using aux pre [] l _ g (by simpa using hto) rfl h0 hw
+
+/-! ## The carry below `L` -/
+
+/-- **The walk invariant for one `(L, s, v)`** at the point `pre` with state `g`: a block with facts or
+a new block was walked and kept (and is reachable); a new end passes nothing (nor did the old one), or
+is the old `%hop` with its arguments renamed; once `L` is walked, `old s` is defined in `pre`; and every
+walked jumping block `L` dominates that the walk kept knows the immediate `v` at `old s`, its new end
+tests no register named `old s`, jumps to no side `1 - v` of a test of `s`, and passes `old s` where
+its old `%hop` passed `s`.  The fact at `L` itself is a hypothesis of the step (`kinv_step`): the
+refinement after `L`'s one predecessor (DIRECT, `XRef`), the parameter rule at a join (COPY), or the
+meet of the predecessors (the guard). -/
+structure KInv (bl : Map Blob) (L s v : Nat) (pre : List Nat) (g : AGen Map) : Prop where
+  kept : ∀ t, ((g.info t).isSome ∨ (HoonMap.get g.new t).isSome) →
+    t ∈ pre ∧ Reach bl t ∧ (g.info t).isSome ∧ (HoonMap.get g.new t).isSome
+  hops : ∀ p pb, HoonMap.get g.new p = some pb → ∃ b, HoonMap.get bl p = some b ∧
+    (((∀ j ∈ getJmps b.fin, j.args = []) ∧ ∀ j ∈ getJmps pb.fin, j.args = []) ∨
+      ∃ t f, b.fin = Termin.hop t ∧ pb.fin = Termin.hop { t with args := t.args.map (Option.map f) })
+  dw : L ∈ pre → DefW bl pre (g.old s)
+  below : ∀ p i b j, p ∈ pre → Dom bl L p → g.info p = some i → HoonMap.get bl p = some b →
+    j ∈ getJmps b.fin → immAt i (g.old s) = some (some (Noun.atom v)) ∧
+      ∀ pb, HoonMap.get g.new p = some pb →
+        (∀ c z o, (pb.fin = Termin.brn c z o ∨ pb.fin = Termin.brz c z o) → c ≠ g.old s) ∧
+        (∀ B, TestSide true s (1 - v) B b.fin → ∀ j' ∈ getJmps pb.fin, j'.there ≠ B) ∧
+        ∀ t t' (k : Nat), b.fin = Termin.hop t → pb.fin = Termin.hop t' → t.args[k]? = some (some s) →
+          t'.args[k]? = some (some (g.old s))
+
+theorem kinv_init {bl : Map Blob} {L s v : Nat} (rev : Map (List Nat)) :
+    KInv bl L s v [] (aliasInit (Map := Map) rev) where
+  kept := fun t h => by simp [aliasInit, HoonMap.get_empty] at h
+  hops := fun p pb h => by simp [aliasInit, HoonMap.get_empty] at h
+  dw := fun h => absurd h List.not_mem_nil
+  below := fun _ _ _ _ h => absurd h List.not_mem_nil
+
+/-- **One block of the walk keeps `KInv`**, given that no block after `L` writes `s` (`hstab`) and the
+source at `L` (`hsrc`: at `L`'s turn, `old s` becomes defined in the walked part, and if `L` was kept
+and jumps, its facts at the end hold the immediate `v` at `old s`). -/
+theorem kinv_step {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br)
+    {L s v : Nat} {pre l : List Nat} {o : Nat} {g g' : AGen Map}
+    (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g) (hK : KInv bl L s v pre g)
+    (h : aliasBlock pick nargs bl g o = some g')
+    (hstab : L ∈ pre → Reach bl o → ∀ b, HoonMap.get bl o = some b → s ∉ b.body.filterMap aliasDst)
+    (hsrc : o = L → DefW bl (pre ++ [o]) (g'.old s) ∧ ∀ i b j, g'.info o = some i → HoonMap.get bl o = some b →
+      j ∈ getJmps b.fin → immAt i (g'.old s) = some (some (Noun.atom v))) :
+    KInv bl L s v (pre ++ [o]) g' := by
+  have hS : AliasSSAB bl := hD.2.1
+  have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht.1).2.2 o h' o List.mem_cons_self rfl
+  have hstable : L ∈ pre → g'.old s = g.old s := fun hL =>
+    awi_frame_step ht hI.rev h (fun hRo b hb => hstab hL hRo b hb)
+  have mem1 : ∀ {x}, x ∈ pre → x ∈ pre ++ [o] := fun hx => List.mem_append_left _ hx
+  have memo : ∀ {x}, x ∈ pre ++ [o] → x ≠ o → x ∈ pre := fun hx hne => by
+    rcases List.mem_append.mp hx with h' | h'
+    · exact h'
+    · exact absurd (List.mem_singleton.mp h') hne
+  have hdw : L ∈ pre ++ [o] → DefW bl (pre ++ [o]) (g'.old s) := fun hL => by
+    by_cases e : o = L
+    · exact (hsrc e).1
+    · have hLp := memo hL (Ne.symm e)
+      rw [hstable hLp]
+      exact (hK.dw hLp).mono fun x hx => mem1 hx
+  obtain ⟨-, hfr⟩ := awk_block h
+  by_cases hdrop : g.rev o = [] ∧ o ≠ 0
+  · obtain ⟨hi, hn, hol⟩ := kg_block_drop h hdrop.1 hdrop.2
+    refine ⟨fun t ht0 => ?_, fun p pb hpb => ?_, hdw, fun p i b j hp hL hip hb hj => ?_⟩
+    · rw [hi, hn] at ht0 ⊢
+      obtain ⟨a, b, c, d⟩ := hK.kept t ht0
+      exact ⟨mem1 a, b, c, d⟩
+    · rw [hn] at hpb; exact hK.hops p pb hpb
+    · rw [hi] at hip
+      have hp' := (hK.kept p (Or.inl (by rw [hip]; rfl))).1
+      rw [hol, hn]
+      exact hK.below p i b j hp' hL hip hb hj
+  · obtain ⟨info, imms, b, edges, loc0, rb, rf, hinfo, hb, -, hl, hrb, hrf, hold, hio, hno⟩ := kg_block h hdrop
+    have hRo : Reach bl o := by
+      rcases (arev_step ht hI.rev h).2 with ⟨h0, ho, -⟩ | ⟨hR, -⟩
+      · exact absurd ⟨h0, ho⟩ hdrop
+      · exact hR
+    refine ⟨fun t ht0 => ?_, fun p pb hpb => ?_, hdw, fun p i b' j hp hL hip hb' hj => ?_⟩
+    · by_cases e : t = o
+      · rw [e]
+        exact ⟨List.mem_append_right _ (List.mem_singleton.mpr rfl), hRo, by rw [hio]; rfl, by rw [hno]; rfl⟩
+      · obtain ⟨e1, -, e3⟩ := hfr t e
+        rw [e1, e3] at ht0 ⊢
+        obtain ⟨a, b, c, d⟩ := hK.kept t ht0
+        exact ⟨mem1 a, b, c, d⟩
+    · by_cases e : p = o
+      · rw [e, hno] at hpb; cases hpb
+        refine ⟨b, by rw [e]; exact hb, ?_⟩
+        rcases kg_fin_hops hrf (hD.2.2 o b hb) with h2 | ⟨t, h1, h2⟩
+        · exact Or.inl h2
+        · exact Or.inr ⟨t, rb.2.old, h1, h2⟩
+      · rw [(hfr p e).2.2] at hpb; exact hK.hops p pb hpb
+    · by_cases e : p = o
+      · rw [e] at hip hb' hL ⊢
+        rw [hio] at hip; cases hip
+        rw [hb] at hb'; cases hb'
+        have hloc : immAt rb.2.loc (rb.2.old s) = some (some (Noun.atom v)) := by
+          rcases kg_dom_self ht hRo hL with eL | hLp
+          · have := (hsrc eL.symm).2 rb.2.loc b j hio hb hj
+            rwa [hold] at this
+          · have hLne : L ≠ o := fun e => hopre (e ▸ hLp)
+            have hst : rb.2.old s = g.old s := by rw [← hold]; exact hstable hLp
+            have hne : g.rev o ≠ [] := fun h0 => hdrop ⟨h0, kg_ne_zero ht hLp⟩
+            rw [if_neg hne] at hinfo
+            have hps : ∀ p ∈ g.rev o, p ∈ pre ∧ Reach bl p ∧
+                ∃ bp jp, HoonMap.get bl p = some bp ∧ jp ∈ getJmps bp.fin ∧ jp.there = o := fun p hp => by
+              obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound o p hp
+              have hpp := awr_pre ht hpT hbp hjp hep
+              exact ⟨hpp, hI.rev.reach o p hp hpp, bp, jp, hbp, hjp, hep⟩
+            have hstart : immAt info (g.old s) = some (some (Noun.atom v)) := by
+              refine kg_start_imm hinfo (fun p hp i hip => ?_) (fun p hp pb c' z o' hpb hf => ?_)
+              · obtain ⟨hpp, hRp, bp, jp, hbp, hjp, hep⟩ := hps p hp
+                exact (hK.below p i bp jp hpp (kg_dom_pred hL hLne hbp hjp hep) hip hbp hjp).1
+              · obtain ⟨hpp, hRp, bp, jp, hbp, hjp, hep⟩ := hps p hp
+                obtain ⟨-, -, hip, -⟩ := hK.kept p (Or.inr (by rw [hpb]; rfl))
+                obtain ⟨i, hip⟩ := Option.isSome_iff_exists.mp hip
+                exact ((hK.below p i bp jp hpp (kg_dom_pred hL hLne hbp hjp hep) hip hbp hjp).2 pb hpb).1 c' z o' hf
+            rw [hst, kg_pb_imm hS hRo hb hj hopre (hK.dw hLp) hl hrb]
+            exact hstart
+        refine ⟨by rw [hold]; exact hloc, fun pb hpb => ?_⟩
+        rw [hno] at hpb; cases hpb
+        refine ⟨fun c' z o' hf e => ?_, fun B hT j' hj' => kg_fin_cut hrf hT hloc j' hj',
+          fun t t' k ht1 ht2 hk => ?_⟩
+        · have h1 := kg_fin_test hrf hf
+          rw [e, hold, hloc] at h1
+          simp at h1
+        · rw [ht1] at hrf
+          simp only [aliasFin, Option.some.injEq] at hrf
+          subst hrf
+          have ht2' : t' = { t with args := t.args.map (Option.map rb.2.old) } := by
+            simp only [Termin.hop.injEq] at ht2; exact ht2.symm
+          subst ht2'
+          simp [List.getElem?_map, hk, hold]
+      · obtain ⟨e1, -, e3⟩ := hfr p e
+        have hp' : p ∈ pre := memo hp e
+        rw [e1] at hip
+        have hRp := (hK.kept p (Or.inl (by rw [hip]; rfl))).2.1
+        rw [hstable (kg_dom_pre ht hp' hRp hL), e3]
+        exact hK.below p i b' j hp' hL hip hb' hj
+
+/-! ## DIRECT: the source after `L`'s one predecessor -/
+
+/-- **DIRECT's source** (R1): while `X` still jumps to `L`, the start of `L` from `X` alone gives `old s`
+the immediate `v`. -/
+def XRef (L X s v : Nat) (pre : List Nat) (g : AGen Map) : Prop :=
+  ∀ iX pbX, X ∈ pre → g.info X = some iX → HoonMap.get g.new X = some pbX →
+    (∃ j ∈ getJmps pbX.fin, j.there = L) → ∀ info, aliasStart g L [X] = some info →
+      immAt info (g.old s) = some (some (Noun.atom v))
+
+theorem xref_step {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br)
+    {L X s v : Nat} {bX : Blob} (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
+    (hside : TestSide false s v L bX.fin) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
+    (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g) (hK : KInv bl L s v pre g)
+    (hX : XRef L X s v pre g) (h : aliasBlock pick nargs bl g o = some g') : XRef L X s v (pre ++ [o]) g' := by
+  have hS : AliasSSAB bl := hD.2.1
+  obtain ⟨⟨jL, hjL, heL⟩, hsX⟩ := kg_side_jmp hside
+  have hstable : X ∈ pre → g'.old s = g.old s := fun hX =>
+    awi_frame_step ht hI.rev h (fun hRo b hb => kg_read_later hS ht hRX hbX hjL hX hsX o List.mem_cons_self hRo b hb)
+  intro iX pbX hXm hiX hnX hj info' hinfo'
+  by_cases hdrop : g.rev o = [] ∧ o ≠ 0
+  · obtain ⟨hi, hn, hol⟩ := kg_block_drop h hdrop.1 hdrop.2
+    rw [hi] at hiX; rw [hn] at hnX
+    have hX' := (hK.kept X (Or.inl (by rw [hiX]; rfl))).1
+    rw [hol]
+    exact hX iX pbX hX' hiX hnX hj info'
+      (by rw [← kg_start_one (g := g) (g' := g') (by rw [hi]) (by rw [hn])]; exact hinfo')
+  · obtain ⟨info, imms, b, edges, loc0, rb, rf, hinfo, hb, -, hl, hrb, hrf, hold, hio, hno⟩ := kg_block h hdrop
+    obtain ⟨-, hfr⟩ := awk_block h
+    by_cases e : X = o
+    · rw [e] at hiX hnX hinfo'
+      have hbo : HoonMap.get bl o = some bX := e ▸ hbX
+      rw [hb] at hbo; cases hbo
+      rw [hio] at hiX; cases hiX
+      rw [hno] at hnX; cases hnX
+      rw [hold]
+      exact kg_start_ref hrf hside hio hno rfl hj hinfo'
+    · obtain ⟨e1, -, e3⟩ := hfr X e
+      have hX' : X ∈ pre := by
+        rcases List.mem_append.mp hXm with h' | h'
+        · exact h'
+        · exact absurd (List.mem_singleton.mp h') e
+      rw [e1] at hiX; rw [e3] at hnX
+      rw [hstable hX']
+      exact hX iX pbX hX' hiX hnX hj info' (by rw [← kg_start_one (g := g) (g' := g') e1 e3]; exact hinfo')
+
+/-- **DIRECT's source at `L`**: with `XRef`, the step at `L` gives what `kinv_step` asks. -/
+theorem kinv_src_ref {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {Br : Map Blob → Prop}
+    (hD : DInvS bl Br) {L X s v : Nat} {bX : Blob} (hLX : OnlyPred bl L X) (hRX : Reach bl X)
+    (hbX : HoonMap.get bl X = some bX) (hside : TestSide false s v L bX.fin) {pre l : List Nat} {g g' : AGen Map}
+    (ht : TopoOK bl (pre ++ L :: l)) (hI : SInv bl (pre ++ L :: l) pre g) (hK : KInv bl L s v pre g)
+    (hX : XRef L X s v pre g) (h : aliasBlock pick nargs bl g L = some g') :
+    DefW bl (pre ++ [L]) (g'.old s) ∧ ∀ i b j, g'.info L = some i → HoonMap.get bl L = some b →
+      j ∈ getJmps b.fin → immAt i (g'.old s) = some (some (Noun.atom v)) := by
+  have hS : AliasSSAB bl := hD.2.1
+  have hopre : L ∉ pre := fun h' => (List.nodup_append.mp ht.1).2.2 L h' L List.mem_cons_self rfl
+  obtain ⟨⟨jL, hjL, heL⟩, hsX⟩ := kg_side_jmp hside
+  have hXp : X ∈ pre := awr_pre ht (ht.2.2.2.1 X hRX) hbX hjL heL
+  have hst : g'.old s = g.old s :=
+    awi_frame_step ht hI.rev h (fun hRo b hb => kg_read_later hS ht hRX hbX hjL hXp hsX L List.mem_cons_self hRo b hb)
+  have hdw : DefW bl pre (g.old s) := hI.glob s (kg_doneW hS ht hRX hbX hjL hXp hsX)
+  refine ⟨by rw [hst]; exact hdw.mono fun x hx => List.mem_append_left _ hx, fun i b j hi hb hj => ?_⟩
+  by_cases hdrop : g.rev L = [] ∧ L ≠ 0
+  · rw [(kg_block_drop h hdrop.1 hdrop.2).1] at hi
+    exact absurd (hK.kept L (Or.inl (by rw [hi]; rfl))).1 hopre
+  · obtain ⟨info, imms, b', edges, loc0, rb, rf, hinfo, hb', -, hl, hrb, hrf, hold, hio, hno⟩ := kg_block h hdrop
+    rw [hb] at hb'; cases hb'
+    rw [hio] at hi; cases hi
+    have hRo : Reach bl L := by
+      rcases (arev_step ht hI.rev h).2 with ⟨h0, ho, -⟩ | ⟨hR, -⟩
+      · exact absurd ⟨h0, ho⟩ hdrop
+      · exact hR
+    have hne : g.rev L ≠ [] := fun h0 => hdrop ⟨h0, kg_ne_zero ht hXp⟩
+    rw [if_neg hne] at hinfo
+    have hrX : g.rev L = [X] := kg_single hne (hI.rev.nodup L) (fun p hp => by
+      obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound L p hp
+      have hpp := awr_pre ht hpT hbp hjp hep
+      exact hLX p bp jp (hI.rev.reach L p hp hpp) hbp hjp hep)
+    rw [hrX] at hinfo
+    obtain ⟨pbX, jx, hnX, hjx, hex⟩ := hI.live L X (by rw [hrX]; exact List.mem_singleton.mpr rfl) hXp
+    obtain ⟨-, -, hiX, -⟩ := hK.kept X (Or.inr (by rw [hnX]; rfl))
+    obtain ⟨iX, hiX⟩ := Option.isSome_iff_exists.mp hiX
+    rw [hst, kg_pb_imm hS hRo hb hj hopre hdw hl hrb]
+    exact hX iX pbX hXp hiX hnX ⟨jx, hjx, hex⟩ info hinfo
+
+/-- **Behind the side `u = v`, along the whole walk**: the `L` of `Behind`, no block after it writes
+`u`, and `KInv` for `(L, u, v)` at every point of the walk. -/
+theorem kinv_behind {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) {E u v : Nat} (hB : Behind bl E u v) :
+    ∃ L, Dom bl L E ∧
+      (∀ pre o l, topo = pre ++ o :: l → L ∈ pre → Reach bl o → ∀ b, HoonMap.get bl o = some b →
+        u ∉ b.body.filterMap aliasDst) ∧
+      ∀ pre l g, topo = pre ++ l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → KInv bl L u v pre g := by
+  obtain ⟨L, X, bX, hdom, hLX, hRX, hbX, hside⟩ := hB
+  have hS : AliasSSAB bl := hD.2.1
+  obtain ⟨⟨jL, hjL, heL⟩, hsX⟩ := kg_side_jmp hside
+  have hstab : ∀ pre o l, topo = pre ++ o :: l → L ∈ pre → Reach bl o → ∀ b, HoonMap.get bl o = some b →
+      u ∉ b.body.filterMap aliasDst := fun pre o l hto hL hRo b hb => by
+    have ht : TopoOK bl (pre ++ o :: l) := hto ▸ hT.1.1
+    exact kg_read_later hS ht hRX hbX hjL (kg_pred_pre ht hRX hbX hjL heL hL) hsX o List.mem_cons_self hRo b hb
+  refine ⟨L, hdom, hstab, fun pre l g hto hw => (kg_walk hpick hD hT
+    (fun pre g => KInv bl L u v pre g ∧ XRef L X u v pre g)
+    ⟨kinv_init rev, fun _ _ h => absurd h List.not_mem_nil⟩ ?_ pre l g hto hw).1⟩
+  intro pre o l g g' hto _ hI hKX h
+  have ht : TopoOK bl (pre ++ o :: l) := hto ▸ hT.1.1
+  refine ⟨kinv_step hD ht hI hKX.1 h (hstab pre o l hto) (fun e => ?_),
+    xref_step hD hRX hbX hside ht hI hKX.1 hKX.2 h⟩
+  subst o
+  exact kinv_src_ref hD hLX hRX hbX hside ht hI hKX.1 hKX.2 h
+
+/-! ## Below a dropped block -/
+
+/-- **Below a dropped block**: while `L` has no new block, no walked reachable block it dominates has
+one (a walked dropped block is listed nowhere, `SInv.live`). -/
+def DropI (bl : Map Blob) (L : Nat) (pre : List Nat) (g : AGen Map) : Prop :=
+  HoonMap.get g.new L = none → ∀ p ∈ pre, Reach bl p → Dom bl L p → HoonMap.get g.new p = none
+
+theorem drop_step {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {L : Nat} {pre l : List Nat} {o : Nat}
+    {g g' : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g) (hK : DropI bl L pre g)
+    (h : aliasBlock pick nargs bl g o = some g') : DropI bl L (pre ++ [o]) g' := by
+  intro hL p hp hRp hd
+  have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht.1).2.2 o h' o List.mem_cons_self rfl
+  obtain ⟨-, hfr⟩ := awk_block h
+  by_cases eL : L = o
+  · subst eL
+    rcases List.mem_append.mp hp with hp | hp
+    · exact absurd (kg_dom_pre ht hp hRp hd) hopre
+    · rw [List.mem_singleton.mp hp]; exact hL
+  · have hL0 : HoonMap.get g.new L = none := by rw [← (hfr L eL).2.2]; exact hL
+    by_cases ep : p = o
+    · subst ep
+      have hLp : L ∈ pre := (kg_dom_self ht hRp hd).resolve_left eL
+      have hr : g.rev p = [] := List.eq_nil_iff_forall_not_mem.mpr fun q hq => by
+        obtain ⟨hqT, bq, jq, hbq, hjq, heq⟩ := hI.rev.sound p q hq
+        have hqp := awr_pre ht hqT hbq hjq heq
+        obtain ⟨pb, j, hpb, -, -⟩ := hI.live p q hq hqp
+        rw [hK hL0 q hqp (hI.rev.reach p q hq hqp) (kg_dom_pred hd eL hbq hjq heq)] at hpb
+        cases hpb
+      rw [(kg_block_drop h hr (kg_ne_zero ht hLp)).2.1]
+      cases hn : HoonMap.get g.new p with
+      | none => rfl
+      | some _ => exact absurd (hI.news p (by rw [hn]; rfl)) hopre
+    · rcases List.mem_append.mp hp with hp' | hp'
+      · rw [(hfr p ep).2.2]; exact hK hL0 p hp' hRp hd
+      · exact absurd (List.mem_singleton.mp hp') ep
+
+/-- **A block dropped at its turn drops every block it dominates.** -/
+theorem kg_drop_below {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) {L : Nat} {preL rest : List Nat} {gL : AGen Map} (htoL : topo = preL ++ L :: rest)
+    (hwL : aliasWalk pick nargs bl preL (aliasInit rev) = some gL) (hr : gL.rev L = []) (hL0 : L ≠ 0)
+    {pre l : List Nat} {g : AGen Map} (hto : topo = pre ++ l) (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g)
+    {p : Nat} (hp : p ∈ pre) (hRp : Reach bl p) (hd : Dom bl L p) : HoonMap.get g.new p = none := by
+  have ht : TopoOK bl (pre ++ l) := hto ▸ hT.1.1
+  have hLp : L ∈ pre := kg_dom_pre ht hp hRp hd
+  obtain ⟨a, mid, hpre⟩ := List.append_of_mem hLp
+  have h1 : a ++ L :: (mid ++ l) = preL ++ L :: rest := by rw [← htoL, hto, hpre]; simp
+  have e : a = preL := kg_pre_eq (by rw [h1, ← htoL]; exact hT.1.1.1) h1
+  subst e
+  have hnd : (a ++ L :: (mid ++ l)).Nodup := by rw [h1, ← htoL]; exact hT.1.1.1
+  have hmid : L ∉ mid := fun hm => ((List.nodup_append.mp hnd).2.1 |> List.nodup_cons.mp).1
+    (List.mem_append_left _ hm)
+  have hopre : L ∉ a := fun h' => (List.nodup_append.mp hnd).2.2 L h' L List.mem_cons_self rfl
+  have hw1 := hw
+  rw [hpre, awa_walk_append, hwL, Option.bind_some] at hw1
+  simp only [aliasWalk] at hw1
+  obtain ⟨gL', hs, hw1⟩ := Option.bind_eq_some_iff.mp hw1
+  have hIL := kg_sinv hpick hD hT htoL hwL
+  have hdrop : HoonMap.get gL'.new L = none := by
+    rw [(kg_block_drop hs hr hL0).2.1]
+    cases hn : HoonMap.get gL.new L with
+    | none => rfl
+    | some _ => exact absurd (hIL.news L (by rw [hn]; rfl)) hopre
+  have hgL : HoonMap.get g.new L = none := by rw [(kg_walk_frame mid gL' g hw1 hmid).2]; exact hdrop
+  exact kg_walk hpick hD hT (DropI bl L) (fun _ p hp => absurd hp List.not_mem_nil)
+    (fun pre o l g g' hto _ hI hK h => drop_step (hto ▸ hT.1.1) hI hK h) pre l g hto hw hgL p hp hRp hd
+
+/-- **The kid is dropped** when its one predecessor `q` has no new end that jumps to it. -/
+theorem kg_kid_cut {bl : Map Blob} {pre l : List Nat} {B q : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ B :: l))
+    (hI : SInv bl (pre ++ B :: l) pre g) (hOnly : OnlyPred bl B q)
+    (hcut : ∀ pb, HoonMap.get g.new q = some pb → ∀ j ∈ getJmps pb.fin, j.there ≠ B) : g.rev B = [] := by
+  refine List.eq_nil_iff_forall_not_mem.mpr fun p hp => ?_
+  obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound B p hp
+  have hpp := awr_pre ht hpT hbp hjp hep
+  have e := hOnly p bp jp (hI.rev.reach B p hp hpp) hbp hjp hep
+  subst e
+  obtain ⟨pb, j, hpb, hj, he⟩ := hI.live B p hp hpp
+  exact hcut pb hpb j hj he
+
+/-! ## DIRECT and COPY kids are dropped -/
+
+/-- **DIRECT: the walk of `+alias` drops a DIRECT kid**: on a block map with `DInvS` and `TopoInvR`,
+for a `pick` that picks a member, the walk reaches a DIRECT kid `B` with an empty `rev.gen`, and
+`B ≠ 0`, so `aliasBlock` drops it (`KeptBy` fails at `B`). -/
+theorem kidDirect_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) {B : Nat} (hK : KidDirect bl B) {pre l : List Nat} {g : AGen Map}
+    (hto : topo = pre ++ B :: l) (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
+    g.rev B = [] ∧ B ≠ 0 := by
+  obtain ⟨q, bq, s, v, hRq, hbq, hOnly, hcut, hB⟩ := hK
+  have ht : TopoOK bl (pre ++ B :: l) := hto ▸ hT.1.1
+  have hI := kg_sinv hpick hD hT hto hw
+  obtain ⟨L, hdom, -, hKw⟩ := kinv_behind (nargs := nargs) hpick hD hT hB
+  have hKI := hKw pre (B :: l) g hto hw
+  obtain ⟨⟨jq, hjq, heq⟩, -⟩ := kg_side_jmp hcut
+  have hq : q ∈ pre := awr_pre ht (ht.2.2.2.1 q hRq) hbq hjq heq
+  refine ⟨kg_kid_cut ht hI hOnly fun pb hpb => ?_, kg_ne_zero ht hq⟩
+  obtain ⟨-, -, hiq, -⟩ := hKI.kept q (Or.inr (by rw [hpb]; rfl))
+  obtain ⟨i, hiq⟩ := Option.isSome_iff_exists.mp hiq
+  exact ((hKI.below q i bq jq hq hdom hiq hbq hjq).2 pb hpb).2.1 B hcut
+
+/-- **COPY: the walk of `+alias` drops a COPY kid** (same conclusion as DIRECT).  At the join `J`'s
+turn: (1) `J` dropped: so is `q`, which `J` dominates; (a) a listed edge into `J` passes a register at
+the parameter position `k`: every such register holds the immediate `v` at its source (DIRECT's carry),
+so `+param-info` gives `s` the immediate `v` (R3), carried from `J` to `q`, whose test is folded away
+from `B` (R4); (b) no listed edge passes one: every listed edge is a `~` edge, behind the side
+`c = 1 - w` of the guard, so the meet at `J` gives `old c` the immediate `1 - w` (R2), carried to the
+guard's test at `X`, which is folded away from its side `L` (R4); `L` is then dropped, and so is `q`. -/
+theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) {B : Nat} (hK : KidCopy bl B) {pre l : List Nat} {g : AGen Map}
+    (hto : topo = pre ++ B :: l) (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
+    g.rev B = [] ∧ B ≠ 0 := by
+  obtain ⟨q, bq, s, v, J, bJ, k, hJ0, hRq, hbq, hOnly, hcut, hdomJ, hbJ, hk, hval, hsig⟩ := hK
+  have hS : AliasSSAB bl := hD.2.1
+  have hnd : topo.Nodup := hT.1.1.1
+  have ht : TopoOK bl (pre ++ B :: l) := hto ▸ hT.1.1
+  have hI := kg_sinv hpick hD hT hto hw
+  obtain ⟨⟨jq, hjq, heq⟩, hsq⟩ := kg_side_jmp hcut
+  have hq : q ∈ pre := awr_pre ht (ht.2.2.2.1 q hRq) hbq hjq heq
+  have hRJ : Reach bl J := by
+    obtain ⟨π, hπ⟩ := awi_reach_bpath hRq
+    exact ssk_bpath_reach hπ J (hdomJ π hπ)
+  have hsJ : s ∈ bJ.par := List.mem_of_getElem? hk
+  have hnodst := kg_par_nodst hS hRJ hbJ hsJ hRq hbq hsq
+  have hJpre : J ∈ pre := kg_dom_pre ht hq hRq hdomJ
+  obtain ⟨preJ, midJ, hpreJ⟩ := List.append_of_mem hJpre
+  have htoJ : topo = preJ ++ J :: (midJ ++ B :: l) := by rw [hto, hpreJ]; simp
+  have hw1 := hw
+  rw [hpreJ, awa_walk_append] at hw1
+  obtain ⟨gJ, hwJ, hw1⟩ := Option.bind_eq_some_iff.mp hw1
+  simp only [aliasWalk] at hw1
+  obtain ⟨gJ', hstepJ, -⟩ := Option.bind_eq_some_iff.mp hw1
+  have htJ : TopoOK bl (preJ ++ J :: (midJ ++ B :: l)) := htoJ ▸ hT.1.1
+  have hIJ := kg_sinv hpick hD hT htoJ hwJ
+  have hJopre : J ∉ preJ := fun h' => (List.nodup_append.mp htJ.1).2.2 J h' J List.mem_cons_self rfl
+  have hlisted : ∀ p ∈ gJ.rev J, p ∈ preJ ∧ Reach bl p ∧
+      ∃ bp jp, HoonMap.get bl p = some bp ∧ jp ∈ getJmps bp.fin ∧ jp.there = J := fun p hp => by
+    obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hIJ.rev.sound J p hp
+    have hpp := awr_pre htJ hpT hbp hjp hep
+    exact ⟨hpp, hIJ.rev.reach J p hp hpp, bp, jp, hbp, hjp, hep⟩
+  -- at the turn of `J`, the state is `gJ`
+  have hatJ : ∀ {pre' o l'} {g1 : AGen Map}, topo = pre' ++ o :: l' → o = J →
+      aliasWalk pick nargs bl pre' (aliasInit rev) = some g1 → pre' = preJ ∧ g1 = gJ := by
+    intro pre' o l' g1 hto' e hw'
+    subst o
+    have e1 := kg_pre_eq (htoJ ▸ hnd) (htoJ.symm.trans hto')
+    subst pre'
+    rw [hwJ] at hw'
+    exact ⟨rfl, (Option.some.inj hw').symm⟩
+  suffices hc : ∀ pb, HoonMap.get g.new q = some pb → ∀ j ∈ getJmps pb.fin, j.there ≠ B from
+    ⟨kg_kid_cut ht hI hOnly hc, kg_ne_zero ht hq⟩
+  have hdropq : ∀ {L preL rest} {gL : AGen Map}, topo = preL ++ L :: rest →
+      aliasWalk pick nargs bl preL (aliasInit rev) = some gL → gL.rev L = [] → L ≠ 0 → Dom bl L q →
+      ∀ pb, HoonMap.get g.new q = some pb → ∀ j ∈ getJmps pb.fin, j.there ≠ B :=
+    fun htoL hwL hr hL0 hd pb hpb => by
+      rw [kg_drop_below hpick hD hT htoL hwL hr hL0 hto hw hq hRq hd] at hpb
+      cases hpb
+  -- (1) `J` dropped
+  by_cases hrJ : gJ.rev J = []
+  · exact hdropq htoJ hwJ hrJ hJ0 hdomJ
+  obtain ⟨info, imms, b, edges, loc0, rb, rf, hinfo, hb, hed, hl, hrb, hrf, hold, hio, hno⟩ :=
+    kg_block hstepJ (fun h => hrJ h.1)
+  rw [hbJ] at hb; cases hb
+  rw [if_neg hrJ] at hinfo
+  by_cases hA : ∃ p ∈ gJ.rev J, ∃ u, EdgeIn bl J k p (some u)
+  · -- (a) the parameter rule
+    have hKs : ∀ pre' l' g', topo = pre' ++ l' → aliasWalk pick nargs bl pre' (aliasInit rev) = some g' →
+        KInv bl J s v pre' g' :=
+      kg_walk hpick hD hT (KInv bl J s v) (kinv_init rev) (fun pre' o l' g1 g1' hto' hw' hS1 hK1 h => by
+        have ht' : TopoOK bl (pre' ++ o :: l') := hto' ▸ hT.1.1
+        refine kinv_step hD ht' hS1 hK1 h (fun _ hRo b hb => hnodst o b hRo hb) (fun e => ?_)
+        obtain ⟨e1, e2⟩ := hatJ hto' e hw'
+        subst pre' g1 o
+        rw [hstepJ] at h
+        have e2 := Option.some.inj h
+        subst g1'
+        have hIJ' := sst_step hpick hD htJ hIJ hstepJ
+        have hos : gJ'.old s = s := Classical.byContradiction fun hne => by
+          obtain ⟨o', -, hRo', b', hb', hm⟩ := hIJ'.oldw s hne
+          exact hnodst o' b' hRo' hb' hm
+        have hvalp : ∀ p ∈ gJ.rev J, ∀ pb j' u', HoonMap.get gJ.new p = some pb → j' ∈ getJmps pb.fin →
+            j'.there = J → j'.args[k]? = some (some u') →
+            ∃ x, aliasIn gJ (p, j'.args.drop k) = some (some x) ∧ x.hasImm = some (Noun.atom v) := by
+          intro p hp pb j' u' hpb hj' he' hk'
+          obtain ⟨hpp, hRp, -⟩ := hlisted p hp
+          obtain ⟨bp, hbp, hh⟩ := hK1.hops p pb hpb
+          obtain ⟨-, -, hip, -⟩ := hK1.kept p (Or.inr (by rw [hpb]; rfl))
+          obtain ⟨ip, hip⟩ := Option.isSome_iff_exists.mp hip
+          rcases hh with ⟨-, h2⟩ | ⟨t, f, ht1, ht2⟩
+          · rw [h2 j' hj'] at hk'; simp at hk'
+          · rw [ht2] at hj'
+            simp only [getJmps, List.mem_singleton] at hj'
+            subst j'
+            have hk2 := hk'
+            simp only [List.getElem?_map] at hk2
+            obtain ⟨a, ha, hau⟩ := Option.map_eq_some_iff.mp hk2
+            obtain ⟨u, rfl, hfu⟩ := Option.map_eq_some_iff.mp hau
+            have htj : t ∈ getJmps bp.fin := by rw [ht1]; simp [getJmps]
+            have hE : EdgeIn bl J k p (some u) := ⟨bp, t, hRp, hbp, htj, he', by rw [ha]; rfl⟩
+            obtain ⟨Lp, hdp, -, hKp⟩ := kinv_behind (nargs := nargs) hpick hD hT (hval p u hE)
+            have hb1 := (hKp preJ _ gJ htoJ hwJ).below p ip bp t hpp hdp hip hbp htj
+            have h3 := (hb1.2 pb hpb).2.2 t _ k ht1 ht2 ha
+            rw [hk'] at h3
+            simp only [Option.some.injEq] at h3
+            subst h3
+            obtain ⟨x, hx, hxv⟩ := Option.map_eq_some_iff.mp hb1.1
+            refine ⟨x, ?_, hxv⟩
+            obtain ⟨hlt, hget⟩ := List.getElem?_eq_some_iff.mp hk'
+            rw [List.drop_eq_getElem_cons hlt, hget]
+            simp [aliasIn, hip, hx]
+        have hall : ∀ e ∈ edges, ∀ x, aliasIn gJ (e.1, e.2.drop k) = some (some x) →
+            x.hasImm = some (Noun.atom v) := by
+          intro e he x hx
+          obtain ⟨p, hp, pb, j', hpb, hj', he', rfl⟩ := kg_edges_mem hed he
+          have hk' : ∃ u', j'.args[k]? = some (some u') := by
+            cases hd : j'.args.drop k with
+            | nil => rw [hd] at hx; simp [aliasIn] at hx
+            | cons a rest =>
+              have h0 := congrArg (fun l => l[0]?) hd
+              simp only [List.getElem?_drop, Nat.add_zero, List.getElem?_cons_zero] at h0
+              rw [hd] at hx
+              cases a with
+              | none => simp [aliasIn] at hx
+              | some u' => exact ⟨u', h0⟩
+          obtain ⟨u', hk'⟩ := hk'
+          obtain ⟨x', hx', hxv⟩ := hvalp p hp pb j' u' hpb hj' he' hk'
+          rw [hx] at hx'; cases hx'; exact hxv
+        have hex : ∃ e ∈ edges, ∃ x, aliasIn gJ (e.1, e.2.drop k) = some (some x) := by
+          obtain ⟨p, hp, u, bE, j0, -, hbE, hj0, he0, hj0k⟩ := hA
+          obtain ⟨hpp, -, -⟩ := hlisted p hp
+          obtain ⟨pb, j', hpb, hj', he'⟩ := hIJ.live J p hp hpp
+          obtain ⟨bp, hbp, hh⟩ := hK1.hops p pb hpb
+          rw [hbE] at hbp; cases hbp
+          rcases hh with ⟨h1, -⟩ | ⟨t, f, ht1, ht2⟩
+          · rw [h1 j0 hj0] at hj0k; simp at hj0k
+          · rw [ht1] at hj0; simp only [getJmps, List.mem_singleton] at hj0
+            subst j0
+            have hj'' := hj'
+            rw [ht2] at hj''; simp only [getJmps, List.mem_singleton] at hj''
+            have ha : t.args[k]? = some (some u) := by
+              revert hj0k; rcases t.args[k]? with _ | _ | a <;> simp
+            obtain ⟨x, hx, -⟩ := hvalp p hp pb j' (f u) hpb hj' he' (by rw [hj'']; simp [List.getElem?_map, ha])
+            exact ⟨_, kg_edges_of hed hp hpb hj' he', x, hx⟩
+        refine ⟨by rw [hos]; exact Or.inr ⟨(J, none), awi_par_live hRJ hbJ hsJ,
+          List.mem_append_right _ (List.mem_singleton.mpr rfl)⟩, fun i b' j hi hb' hj => ?_⟩
+        rw [hio] at hi; cases hi
+        rw [hos, kg_body_imm bJ.body _ rb.1 rb.2 (by rw [hrb]) _ (hnodst J bJ hRJ hbJ)]
+        exact kg_pars_imm bJ.par edges info loc0 k s hl (hD.1.1.1.1 J bJ hbJ) hk hall hex)
+    intro pb hpb j hj he
+    have hKq := hKs pre (B :: l) g hto hw
+    obtain ⟨-, -, hiq, -⟩ := hKq.kept q (Or.inr (by rw [hpb]; rfl))
+    obtain ⟨i, hiq⟩ := Option.isSome_iff_exists.mp hiq
+    exact ((hKq.below q i bq jq hq hdomJ hiq hbq hjq).2 pb hpb).2.1 B hcut j hj he
+  · -- (b) the guard
+    have hsigp : ∀ p ∈ gJ.rev J, EdgeIn bl J k p none := fun p hp => by
+      obtain ⟨-, hRp, bp, jp, hbp, hjp, hep⟩ := hlisted p hp
+      refine ⟨bp, jp, hRp, hbp, hjp, hep, ?_⟩
+      cases e : (jp.args[k]?).join with
+      | none => rfl
+      | some u => exact absurd ⟨p, hp, u, bp, jp, hRp, hbp, hjp, hep, e⟩ hA
+    obtain ⟨p0, hp0⟩ := List.exists_mem_of_ne_nil _ hrJ
+    obtain ⟨Lg, Xg, bXg, c, w, hdLg, hLX, hRX, hdJX, hbX, hTg, hgE⟩ :=
+      hsig.resolve_left fun h => h p0 (hsigp p0 hp0)
+    have hw1 : w ≤ 1 := kg_side_le hTg
+    obtain ⟨L0, hd0, hst0, hK0⟩ := kinv_behind (nargs := nargs) hpick hD hT (hgE p0 (hsigp p0 hp0))
+    obtain ⟨hpp0, hRp0, bp0, jp0, hbp0, hjp0, hep0⟩ := hlisted p0 hp0
+    have hstabJ : ∀ pre' o l', topo = pre' ++ o :: l' → J ∈ pre' → Reach bl o → ∀ b, HoonMap.get bl o = some b →
+        c ∉ b.body.filterMap aliasDst := fun pre' o l' hto' hJ hRo b hb => by
+      have ht' : TopoOK bl (pre' ++ o :: l') := hto' ▸ hT.1.1
+      have hp0pre : p0 ∈ pre' := kg_pred_pre ht' hRp0 hbp0 hjp0 hep0 hJ
+      exact hst0 pre' o l' hto' (kg_dom_pre ht' hp0pre hRp0 hd0) hRo b hb
+    have hKc : ∀ pre' l' g', topo = pre' ++ l' → aliasWalk pick nargs bl pre' (aliasInit rev) = some g' →
+        KInv bl J c (1 - w) pre' g' :=
+      kg_walk hpick hD hT (KInv bl J c (1 - w)) (kinv_init rev) (fun pre' o l' g1 g1' hto' hw' hS1 hK1 h => by
+        have ht' : TopoOK bl (pre' ++ o :: l') := hto' ▸ hT.1.1
+        refine kinv_step hD ht' hS1 hK1 h (hstabJ pre' o l' hto') (fun e => ?_)
+        obtain ⟨e1, e2⟩ := hatJ hto' e hw'
+        subst pre' g1 o
+        rw [hstepJ] at h
+        have e2 := Option.some.inj h
+        subst g1'
+        have hL0 : L0 ∈ preJ := kg_dom_pre htJ hpp0 hRp0 hd0
+        have hdw : DefW bl preJ (gJ.old c) := (hK0 preJ _ gJ htoJ hwJ).dw hL0
+        have hst : gJ'.old c = gJ.old c :=
+          awi_frame_step htJ hIJ.rev hstepJ (fun hRo b hb => hst0 preJ J _ htoJ hL0 hRo b hb)
+        refine ⟨by rw [hst]; exact hdw.mono fun x hx => List.mem_append_left _ hx, fun i b' j hi hb' hj => ?_⟩
+        rw [hio] at hi; cases hi
+        rw [hbJ] at hb'; cases hb'
+        rw [hst, kg_pb_imm hS hRJ hbJ hj hJopre hdw hl hrb]
+        refine kg_start_imm hinfo (fun p hp i hip => ?_) (fun p hp pb c' z o' hpb hf => ?_)
+        · obtain ⟨hpp, hRp, bp, jp, hbp, hjp, hep⟩ := hlisted p hp
+          obtain ⟨Lp, hdp, -, hKp⟩ := kinv_behind (nargs := nargs) hpick hD hT (hgE p (hsigp p hp))
+          exact ((hKp preJ _ gJ htoJ hwJ).below p i bp jp hpp hdp hip hbp hjp).1
+        · obtain ⟨hpp, hRp, bp, jp, hbp, hjp, hep⟩ := hlisted p hp
+          obtain ⟨Lp, hdp, -, hKp⟩ := kinv_behind (nargs := nargs) hpick hD hT (hgE p (hsigp p hp))
+          have hKpJ := hKp preJ _ gJ htoJ hwJ
+          obtain ⟨-, -, hip, -⟩ := hKpJ.kept p (Or.inr (by rw [hpb]; rfl))
+          obtain ⟨i, hip⟩ := Option.isSome_iff_exists.mp hip
+          exact ((hKpJ.below p i bp jp hpp hdp hip hbp hjp).2 pb hpb).1 c' z o' hf)
+    -- the guard's side `Lg` is dropped at its turn
+    have hLgpre : Lg ∈ pre := kg_dom_pre ht hq hRq hdLg
+    obtain ⟨preL, midL, hpreL⟩ := List.append_of_mem hLgpre
+    have htoL : topo = preL ++ Lg :: (midL ++ B :: l) := by rw [hto, hpreL]; simp
+    have hw2 := hw
+    rw [hpreL, awa_walk_append] at hw2
+    obtain ⟨gL, hwL, -⟩ := Option.bind_eq_some_iff.mp hw2
+    have htL : TopoOK bl (preL ++ Lg :: (midL ++ B :: l)) := htoL ▸ hT.1.1
+    have hIL := kg_sinv hpick hD hT htoL hwL
+    obtain ⟨⟨jX, hjX, heX⟩, -⟩ := kg_side_jmp hTg
+    have hXpre : Xg ∈ preL := awr_pre htL (htL.2.2.2.1 Xg hRX) hbX hjX heX
+    have hrL : gL.rev Lg = [] := List.eq_nil_iff_forall_not_mem.mpr fun p hp => by
+      obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hIL.rev.sound Lg p hp
+      have hpp := awr_pre htL hpT hbp hjp hep
+      have e := hLX p bp jp (hIL.rev.reach Lg p hp hpp) hbp hjp hep
+      subst e
+      obtain ⟨pb, j, hpb, hj, he⟩ := hIL.live Lg p hp hpp
+      have hKL := hKc preL _ gL htoL hwL
+      obtain ⟨-, -, hip, -⟩ := hKL.kept p (Or.inr (by rw [hpb]; rfl))
+      obtain ⟨i, hip⟩ := Option.isSome_iff_exists.mp hip
+      have hT' : TestSide true c (1 - (1 - w)) Lg bXg.fin := by
+        rwa [show 1 - (1 - w) = w by omega]
+      exact ((hKL.below p i bXg jX hpp hdJX hip hbX hjX).2 pb hpb).2.1 Lg hT' j hj he
+    exact hdropq htoL hwL hrL (kg_ne_zero htL hXpre) hdLg
+
+#check @kidDirect_dropped
+#check @kidCopy_dropped
+#check @KidGate
+#check @KInv
+#check @kinv_step
+#check @kg_walk
+
+end Opt
+end SkaModel
+end Formalization
