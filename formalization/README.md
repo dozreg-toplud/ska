@@ -10261,6 +10261,16 @@ import only its theorems.  So:
     `+run-shape`'s `softTest` is) `cfgSof` and its second run go.  K's `envIt` / `envLim`
     (`Compiler/CompSccOfHeightEnv.lean`) is the same recursion over a height with `Ranked` for the
     fuel; `tabAt` is rank-free (`tabAt_rank`) and needs no `Ranked`: K's should become its instance.
+    TRACK W2 (2026-12-06): the table always answers (`tabSt_some`, every `cf`, table and bell), so
+    `FinRest.answers` is gone; `+inlined` answers at every key of a closed table (`inlSt_some`), so
+    `LoopLeft.inl` is gone.  The fuel `cf` is read by `fixLoop` ONLY (through `MemInfo.fuel` of
+    `infoT`: `memDoneMS2`, `collapseOf` on `%must`, `MemFinS2`, and `ordT`), so `may` does not
+    depend on it and `ans` (through the table's own `memDoneMS2`), `must`, `run` do.  No bound on
+    `cf` valid for all inputs is known: `fixRet_bound` is per tree (`size * wB depth + 1`); a random
+    search over about 20,000 trees of normal sures (scratch `track-w2/Rounds.lean`) never needed
+    more than 8 rounds, growing mildly with the depth of the sures.  The plan of the change
+    (`shapeColT` / `lazeCollapseT` at `fixFuel`, `infoT` without `cf`) is section 3 of
+    `reports-2026-12-06/track-W2.md`; not carried out.
     (f) TRACK M2 (2026-12-01).  THE CHECK IS WIDER.  (1) Across pokes (`tabdump.py --seq`, dumps
     `tools/hoon/tabseq1.txt`, `tabseq2.txt`): 31 runs of up to 6 pokes on ONE state, 164 pokes (the
     commands of `stable.hoon` as real `+poke`s, `%fast` and `[%jets ~]` among them; the contexts of
