@@ -603,9 +603,10 @@ theorem cfgT_kidsOnly (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv
       exact ⟨rfl, rfl⟩
   have hrun : Comp.runShape (S := CSet) (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) Option.none (infoT cf L k).nm =
       Comp.runShape (shapeEnvOf (xT L) (envView e (sccL L b) vn' vs')) Option.none (infoT cf L k).nm :=
-    Comp.runShape_congr (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) (envView e (sccL L b) vn' vs').need
-      (envView e (sccL L b) vn' vs').sure _ (fun i hi => hat i.1 (Or.inl ⟨i.2, hi⟩))
-      (fun c hc => (hat c (Or.inr hc)).1) Option.none
+    Comp.runShape_congr (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) (shapeEnvOf (xT L) (envView e (sccL L b) vn' vs'))
+      (fun _ => True) ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩ _
+      (fun i hi => ⟨trivial, hat i.1 (Or.inl ⟨i.2, hi⟩)⟩) (fun c hc => ⟨trivial, (hat c (Or.inr hc)).1⟩) Option.none
+      fun _ h => by cases h
   show compRealS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn vs =
     compRealS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn' vs'
   simp only [compRealS2, sweepM, lazeReal, lazeRealG, hrun]
