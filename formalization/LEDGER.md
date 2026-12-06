@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE FINISH: `+coerce-lazy`, `+add-ops` AT THE JUMP'S BLOCK, AND `+coerce-soft`'S WALK AT THE KEPT
+  JOIN RETURN (track W13, 2026-12-06, `reports-2026-12-06/track-W13.md`; four commits to `d208cc3a`).
+  `Ska/RunTotalFin.lean` (new): `CovOrd` (exactly the shapes `sure-loop` / `+coerce-soft` accept),
+  `sureLoopS_ret`, `coerceLazyLS_ret`, `coerceFin_ret` (from the collapse fact `CovNode`, EXECUTED at
+  2250 nodes: `checks/Ska/FinCoverCheck.lean`, asked of the author), `addOpsFin_ret`, `kept_covers`
+  (the climb order `OrdLe` is FALSE: `msgOrd_falls`), `coerceSoftW_ret`, `coerceSoftW_fin` (from
+  `OrdAlloc prev`, W12).  Left for `MemFinS2`: `CovNode`, `softDone softEmit` (after track L1),
+  `+soft-cons` / `+mono-try-call` of `+coerce-soft`, `+to-straight` at a general need.
+  `full17_linked` untouched; axioms propext / Classical.choice / Quot.sound.
 - `Gated` DOES NOT GIVE `ReadsLoop`: `GatedReadsLoop` AND `GatedWalkLive` ARE FALSE (track O20,
   2026-12-06, `reports-2026-12-06/track-O20.md`; commits `f1cfff54`, `9982a024`).  Witnesses `witTwo`,
   `witMix` (`checks/Ska/OptGatedWitness.lean`): `Gated` and the raw invariant but `ReadsIn`; the model's
