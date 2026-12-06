@@ -848,6 +848,18 @@ theorem softDoneSt_of_end {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
   obtain ⟨⟨u', g'⟩, e, rfl⟩ := Option.map_eq_some_iff.mp h4
   exact rg_softDoneL _ R3 hE hP e
 
+/-- **The keys of `+tap:by` on a treap are listed once** (`TreapMap.tap_pairwise`). -/
+theorem tap_keys_nodup {ν : Type} (m : Compiler.TreapMap Hoon.mugF ν) :
+    ((Compiler.TreapMap.tap m).map Prod.fst).Nodup := by
+  rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+  exact (Compiler.TreapMap.tap_pairwise m).imp fun h => h.1
+
+/-- **`SoftDoneSt` on treaps** (`+tap:by` as `tapS`) from the soft clause at the end of the run. -/
+theorem softDoneSt_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hS : SoftEndSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm) :
+    SoftDoneSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less :=
+  softDoneSt_of_end (fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => tap_keys_nodup m) hS
+
 #check @BoM
 #check @bom_softTry
 #check @bom_softFlagLoop
@@ -887,6 +899,9 @@ theorem softDoneSt_of_end {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #check @SoftAs
 #check @keptI_softAs
 #check @SoftMapOK.coerce
+#check @tap_keys_nodup
+#check @softDoneSt_treap
+#print axioms softDoneSt_treap
 #print axioms rg_softDoneL
 #print axioms softDoneSt_of_end
 
