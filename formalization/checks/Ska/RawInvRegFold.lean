@@ -1,18 +1,25 @@
 import checks.Ska.RawInvRegCheck
+import lemmas.Ska.OptFold
 
 /-!
-# The fold-dead blocks of a raw straight, EXECUTED (track O8, 2026-12-06, TEST ONLY)
+# The fold-dead blocks of a raw straight, EXECUTED (tracks O8 and O10, 2026-12-06, TEST ONLY)
 
 `ReadsIn` fails on 20 of the 1,076 raw straights of the registered corpus (`RawInvRegCheck.lean`,
 clause 12): a block with no op passes, as a jump argument, a register nothing defines.  `+optimize`
 returns on all 20 because `+alias` folds the test in front of the block and never walks it (track
 O4, section 0, FINDING 3; track X10 on straight 591).  Here the static clause that redoes that fold
-(O4 section 2, with X10's refinement) is a Bool twin, `foldRun`, and is executed on the 1,076 raw
+(O4 section 2, with X10's refinement) is the definition `Opt.FoldDead` (`lemmas/Ska/OptFold.lean`,
+track O10; `foldDead`, `foldInfo` here), checked against an array twin (`twinRun`, track O8: the
+same fold-dead blocks on all 1,076, both rules, raw and after the structural loop), and is executed on the 1,076 raw
 straights and on the output of the model's structural loop (`Opt.structLoop`: `+remove-hops`,
 `+remove-useless-branching`, `+remove-empty-middle` to a fixed point, the input of the first
 `+alias`).
 
-## The clause (`foldRun`), rule for rule after the model of `+alias` (`Ska/OptAliasModel.lean`)
+## The clause (the twin `twinRun`), rule for rule after the model of `+alias` (`Ska/OptAliasModel.lean`)
+
+The definition differs from the twin in the ops only (`Fold.opF`: `%mov` copies the fact, `%lob`
+gives `2`, `%imm` of `0` / `1` its fact) and walks the order of `+bb-topo` with the predecessors of
+`+rev-cfg`; witness `witMov` below is why.
 
 The blocks reachable from `0` are walked in a topological order of the raw graph (`topoOrder`).  A
 FACT of a register is `0` (`has-imm` the atom `0`), `1` (`has-imm` the atom `1`) or `2` (`is-loob`,
@@ -157,8 +164,9 @@ def topoOrder (a : Blk) : List Nat :=
     (getJmps b.fin).foldl (fun d j => d.modify j.there (· + 1)) d else d) (Array.replicate a.size 0)
   topoGo a (a.size + 2) [0] d []
 
-/-- **The fold**: the end facts of the live blocks and the feasible edges. -/
-def foldRun (strict : Bool) (a : Blk) : St :=
+/-- **The fold** (the array twin of `Opt.foldRun`): the end facts of the live blocks and the
+feasible edges. -/
+def twinRun (strict : Bool) (a : Blk) : St :=
   (topoOrder a).foldl (stepB strict a) ⟨Array.replicate a.size none, Array.replicate a.size []⟩
 
 /-! ## The clauses -/
@@ -168,31 +176,41 @@ def regOK (n D r : Nat) : Bool := D.testBit r || decide (r < n)
 /-- The reads of a block: its ops and its end, all jump arguments included (`Opt.ReadAt`). -/
 def readsOf (b : Blob) : List Nat := (b.body.flatMap aliasReads) ++ finRegs b.fin
 
-/-- What a fold-dead clause gives, per straight: `(order ok, reachable, live, ReadsIn at the live
-blocks, ReadsIn at the live blocks with the arguments of feasible jumps only, the reachable blocks
-with a bad read, of them the fold-dead ones)`. -/
+/-- The definition `Opt.foldRun` (`lemmas/Ska/OptFold.lean`) on the blocks as a list map. -/
+def defRun (strict : Bool) (l : List (Nat × Blob)) : List Nat × LM Fold.Facts :=
+  (Opt.foldRun strict (⟨l⟩ : LM Blob)).getD ([], HoonMap.empty)
+
+/-- The labels of the fold-dead blocks, by the definition `Opt.FoldDead` (`foldDeadList`), sorted. -/
+def foldDead (strict : Bool) (l : List (Nat × Blob)) : List Nat :=
+  (Opt.foldDeadList strict (⟨l⟩ : LM Blob)).mergeSort fun a b => decide (a ≤ b)
+
+/-- The labels of the fold-dead blocks, by the twin. -/
+def twinDead (strict : Bool) (l : List (Nat × Blob)) : List Nat :=
+  let a := mkBlk l
+  let R := reach a
+  let st := twinRun strict a
+  (blocks a).filterMap fun (o, _) => if R.getD o false && (st.endF.getD o none).isNone then some o else none
+
+/-- What a fold-dead clause gives, per straight, by the DEFINITION: `(the order of `+bb-topo` is the
+reachable blocks and the definition gives the twin's fold-dead blocks, reachable, live, ReadsIn at
+the live blocks, ReadsIn at the live blocks with the arguments of feasible jumps only, the reachable
+blocks with a bad read, of them the fold-dead ones)`. -/
 def foldInfo (strict : Bool) (n : Nat) (l : List (Nat × Blob)) : Bool × Nat × Nat × Bool × Bool × Nat × Nat :=
   let a := mkBlk l
   let R := reach a
-  let st := foldRun strict a
+  let (topo, E) := defRun strict l
   let D := allDefsM a
-  let live (o : Nat) : Bool := (st.endF.getD o none).isSome
+  let live (o : Nat) : Bool := (HoonMap.get E o).isSome
   let rbs := (blocks a).filter fun (o, _) => R.getD o false
   let bad := rbs.filter fun (_, b) => !(readsOf b).all (regOK n D)
   let feasOK (o : Nat) (b : Blob) : Bool :=
     ((b.body.flatMap aliasReads) ++ finOwn b.fin ++
-      (liveJmps (endOf st o) b.fin).flatMap fun j => j.args.filterMap id).all (regOK n D)
-  ((topoOrder a).length == rbs.length, rbs.length, (rbs.filter fun (o, _) => live o).length,
+      (Fold.liveJmps (Fold.endOf E o) b.fin).flatMap fun j => j.args.filterMap id).all (regOK n D)
+  (topo.length == rbs.length && topo.all (R.getD · false) && foldDead strict l == twinDead strict l,
+    rbs.length, (rbs.filter fun (o, _) => live o).length,
     rbs.all (fun (o, b) => !live o || (readsOf b).all (regOK n D)),
     rbs.all (fun (o, b) => !live o || feasOK o b),
     bad.length, (bad.filter fun (o, _) => !live o).length)
-
-/-- The labels of the fold-dead blocks. -/
-def foldDead (strict : Bool) (l : List (Nat × Blob)) : List Nat :=
-  let a := mkBlk l
-  let R := reach a
-  let st := foldRun strict a
-  (blocks a).filterMap fun (o, _) => if R.getD o false && (st.endF.getD o none).isNone then some o else none
 
 /-! ## The structural loop of the model -/
 
@@ -209,11 +227,65 @@ def structInfo (strict : Bool) (n : Nat) (l : List (Nat × Blob)) :
   match structOut l with
   | none => (false, false, (false, 0, 0, false, false, 0, 0))
   | some l' =>
-    let a' := mkBlk l'
-    let R' := reach a'
-    let st' := foldRun strict a'
-    (true, (foldDead strict l).all (fun o => !R'.getD o false || (st'.endF.getD o none).isNone),
-      foldInfo strict n l')
+    let R' := reach (mkBlk l')
+    let D' := foldDead strict l'
+    (true, (foldDead strict l).all (fun o => !R'.getD o false || D'.contains o), foldInfo strict n l')
+
+/-! ## Two witnesses: what the structural passes do to the fold -/
+
+/-- **`+remove-useless-branching` makes a fold-dead block live under X10's rule** (two arguments,
+`r50` nothing defines).  Blocks `1` and `2` are equal and `0` tests `r0` into them.  Before: `3`
+has the two predecessors `1`, `2`; `5` (the second side of `3`'s test of `r1`) is live and passes
+`r1`, refined to `1`, to the parameter `r2` of `6`, while `4` passes `~`; so `r2` is `1`, `6`'s test
+is decided and `7` (which reads `r50`) is fold-dead.  After: `0` hops to `1` (`2` is not reachable),
+`3` has the ONE predecessor `1`, whose test of `r1` refines it to `0` at `3`: `3`'s test is decided,
+`5` is fold-dead, `r2` takes nothing from `4`'s `~`, and `7` is live. -/
+def wit : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [], Termin.brn 1 ⟨[], 3⟩ ⟨[], 9⟩⟩),
+    (2, ⟨[], [], Termin.brn 1 ⟨[], 3⟩ ⟨[], 9⟩⟩), (3, ⟨[], [], Termin.brn 1 ⟨[], 4⟩ ⟨[], 5⟩⟩),
+    (4, ⟨[], [], Termin.hop ⟨[none], 6⟩⟩), (5, ⟨[], [], Termin.hop ⟨[some 1], 6⟩⟩),
+    (6, ⟨[2], [], Termin.brn 2 ⟨[], 7⟩ ⟨[], 8⟩⟩), (7, ⟨[], [], Termin.don 50⟩), (8, ⟨[], [], Termin.don 0⟩),
+    (9, ⟨[], [], Termin.don 1⟩)]
+
+/-- **`+remove-hops` makes a fold-dead block live under the twin's rule for ops** (one argument).
+`1` is the first side of `0`'s test of `r0` (refined to `0`) and passes `r0` to the parameter `r2`
+of `3`, its only successor, so `r2` is `0` and `5` (which reads `r50`) is fold-dead.  `+remove-hops`
+merges `3` into `1` with the op `%mov r0 r2`: the twin erases `r2` there and `5` is live; the
+definition copies the fact (as `+alias` makes `r2` a copy of `r0`) and `5` stays fold-dead. -/
+def witMov : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [], Termin.hop ⟨[some 0], 3⟩⟩),
+    (2, ⟨[], [], Termin.don 0⟩), (3, ⟨[2], [], Termin.brn 2 ⟨[], 4⟩ ⟨[], 5⟩⟩), (4, ⟨[], [], Termin.don 2⟩),
+    (5, ⟨[], [], Termin.don 50⟩)]
+
+/-- **End to end** (`wit` with the bad block passing `r50` to the parameter of a join, `10`):
+the invariant but `ReadsIn`, `ReadsIn` outside the one fold-dead block `7`, and the pill's
+`+optimize` CRASHES (`tools/hoon/foldrub.hoon`, `%witrun`; the model's `optimizeF` too). -/
+def witRun : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [], Termin.brn 1 ⟨[], 3⟩ ⟨[], 9⟩⟩),
+    (2, ⟨[], [], Termin.brn 1 ⟨[], 3⟩ ⟨[], 9⟩⟩), (3, ⟨[], [], Termin.brn 1 ⟨[], 4⟩ ⟨[], 5⟩⟩),
+    (4, ⟨[], [], Termin.hop ⟨[none], 6⟩⟩), (5, ⟨[], [], Termin.hop ⟨[some 1], 6⟩⟩),
+    (6, ⟨[2], [], Termin.brn 2 ⟨[], 7⟩ ⟨[], 8⟩⟩), (7, ⟨[], [], Termin.hop ⟨[some 50], 10⟩⟩),
+    (8, ⟨[], [], Termin.hop ⟨[some 0], 10⟩⟩), (9, ⟨[], [], Termin.don 1⟩), (10, ⟨[3], [], Termin.don 3⟩)]
+
+/-- **The walk of `+alias` enters a fold-dead block under X10's rule** (one argument; no
+structural pass changes it).  `r0` is `0` at `8`, which tests `r1` (the atom `5`) with `%clq`: the
+fold does not decide a `%clq`, so both `1` (passes `r0`) and `2` (passes `~`) are live, the
+parameter `r2` of `3` is `0`, `3`'s test is decided and `6` (which passes `r50` to the join `7`) is
+fold-dead.  `+alias` knows `r1` is an atom, folds the `%clq` to `2`, `r2` takes nothing from the
+`~`, `3`'s test stays and the walk enters `6`: `+optimize` CRASHES (`foldrub.hoon`, `%witwalk`). -/
+def witWalk : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 8⟩ ⟨[], 9⟩⟩), (8, ⟨[], [Pole.imm (A 5) 1], Termin.clq 1 ⟨[], 1⟩ ⟨[], 2⟩⟩),
+    (9, ⟨[], [], Termin.bom none⟩), (1, ⟨[], [], Termin.hop ⟨[some 0], 3⟩⟩), (2, ⟨[], [], Termin.hop ⟨[none], 3⟩⟩),
+    (3, ⟨[2], [], Termin.brn 2 ⟨[], 5⟩ ⟨[], 6⟩⟩), (5, ⟨[], [], Termin.hop ⟨[some 0], 7⟩⟩),
+    (6, ⟨[], [], Termin.hop ⟨[some 50], 7⟩⟩), (7, ⟨[3], [], Termin.don 3⟩)]
+
+/-- The output of one pass on a list map, as a list. -/
+def rubOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
+  (removeUselessBranching (⟨l⟩ : LM Blob)).map fun r => r.2.l
+
+def hopsOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
+  let bl : LM Blob := ⟨l⟩
+  (bbTopo (l.length + 1) bl).bind fun t => (removeHops (l.length + 1) bl (revCfg bl t) t).map fun r => r.2.l
 
 end RawInvRegFold
 end SkaModel
@@ -230,7 +302,13 @@ all 1,076.  After the model's structural loop: it returns on all 1,076, every fo
 input is gone or still fold-dead, and the same holds of the output (the 20 keep their bad blocks,
 all fold-dead; `ReadsIn` outside the fold-dead blocks on all 1,076).  With `strict` (a parameter
 gets a fact only when every feasible edge passes a register) 2 straights fail: 332 and 591 need the
-fact a parameter takes from the arguments that are there (X10's straight 591, register `r772`). -/
+fact a parameter takes from the arguments that are there (X10's straight 591, register `r772`). 
+**Track O10.**  The guards evaluate the DEFINITION `Opt.FoldDead`; the first component of
+`foldInfo` also asks that it gives the twin's fold-dead blocks (all 1,076, both rules, raw; X10's
+rule after the structural loop).  Two witnesses at the end: `wit` (`+remove-useless-branching`
+makes a fold-dead block live under X10's rule: the field `rub` of `FoldSound` is false at
+`FoldDead false`) and `witMov` (`+remove-hops` does under the twin's rule for ops, not under the
+definition's). -/
 
 /-- The fold on one straight, the shape of `foldInfo`: `(order ok, reachable, live, ReadsIn at the
 live blocks, the same with feasible jump arguments only, bad blocks, of them fold-dead)`. -/
@@ -260,8 +338,10 @@ def foldSum (strict : Bool) : List (Nat × Bool × Nat × Nat × Bool × Bool ×
     (1017, 175, [174, 188, 198]), (1043, 175, [174, 188, 198])]
 #guard (fails 12).all fun c => (readsBad c).map (·.1) |>.eraseDups |>.all (foldDead false c.blks).contains
 
--- `strict`: 332 and 591 need the fact of a parameter whose other arguments are `~`
-#guard ((foldSum true).filter fun r => !r.2.2.2.2.1).map (·.1) == [332, 591]
+-- `strict`: 332 and 591 need the fact of a parameter whose other arguments are `~`; the definition
+-- gives the twin's fold-dead blocks on all 1,076 with this rule too
+#guard (let rs := foldSum true
+  ((rs.filter fun r => !r.2.2.2.2.1).map (·.1), (rs.filter fun r => r.2.1).length)) == ([332, 591], 1076)
 
 -- AFTER THE MODEL'S STRUCTURAL LOOP: it returns, the fold-dead blocks of the input are gone or
 -- fold-dead, the order covers the reachable blocks, `ReadsIn` outside the fold-dead blocks (both
@@ -282,3 +362,37 @@ def foldSum (strict : Bool) : List (Nat × Bool × Nat × Nat × Bool × Bool ×
 -- `ReadsIn` outside it; `undef` has none and fails
 #guard (foldDead false fold, (foldInfo false 1 fold).2.2.2.1, foldDead false undef, (foldInfo false 1 undef).2.2.2.1) ==
   ([1], true, [], false)
+
+-- WITNESS `wit` (`+remove-useless-branching`, X10's rule): the invariant of `optTotal_of_inv` but
+-- `ReadsIn` holds (clauses 0 to 11 of `RawInvRegCheck`), `7` is the one fold-dead block and `ReadsIn`
+-- holds outside it; after the pass `5` is the one fold-dead block and `ReadsIn` FAILS outside it (at
+-- `7`).  So the field `rub` of `FoldSound` is FALSE at `FoldDead false`.  With `strict` the input has
+-- no fold-dead block (`r2` takes nothing, `4` passes `~`), so `ReadsIn` fails outside it already.
+#guard (clauses 2 wit, foldDead false wit, (foldInfo false 2 wit).2.2.2.1, (rubOut wit).map (foldDead false),
+    (rubOut wit).map fun l => (foldInfo false 2 l).2.2.2.1, foldDead true wit, (foldInfo true 2 wit).2.2.2.1) ==
+  ((List.replicate 12 true) ++ [false], [7], true, some [5], some false, [], false)
+
+-- WITNESS `witMov` (`+remove-hops`, the twin's rule for ops): both rules, before the pass `5` is the
+-- one fold-dead block (definition and twin) and `ReadsIn` holds outside it; after the merge the twin
+-- has no fold-dead block, the definition still `5`, and `ReadsIn` holds outside it
+#guard ([false, true].map fun s => (foldDead s witMov, twinDead s witMov, (foldInfo s 1 witMov).2.2.2.1,
+    (hopsOut witMov).map fun l => (twinDead s l, foldDead s l, (foldInfo s 1 l).2.2.2.1)),
+    clauses 1 witMov) ==
+  ([([5], [5], true, some ([], [5], true)), ([5], [5], true, some ([], [5], true))],
+    (List.replicate 12 true) ++ [false])
+
+-- END TO END, `witRun`: the invariant but `ReadsIn` (clauses 0 to 11), `ReadsIn` outside the one
+-- fold-dead block `7` (definition and twin), after the structural loop `5` is fold-dead and `ReadsIn`
+-- fails outside it, and the model's `+optimize` (`optimizeF`) does NOT return; so no set of blocks
+-- that `FoldSound` holds of can contain `7` here, and `FoldSound _ _ _ (FoldDead false)` is false
+#guard (clauses 2 witRun, foldDead false witRun, twinDead false witRun, (foldInfo false 2 witRun).2.2.2.1,
+    (structOut witRun).map fun l => (foldDead false l, (foldInfo false 2 l).2.2.2.1),
+    (OptRingCheck.run 2 witRun).isSome) ==
+  ((List.replicate 12 true) ++ [false], [7], [7], true, some ([5], false), false)
+
+-- `witWalk`: the invariant but `ReadsIn`, `ReadsIn` outside the one fold-dead block `6` (definition
+-- and twin), the structural loop changes nothing, and `+optimize` does NOT return: the walk of
+-- `+alias` enters `6`, so the field `walk` of `FoldSound` is false at `FoldDead false` too
+#guard (clauses 1 witWalk, foldDead false witWalk, twinDead false witWalk, (foldInfo false 1 witWalk).2.2.2.1,
+    (structOut witWalk).map fun l => (l.length, foldDead false l), (OptRingCheck.run 1 witWalk).isSome) ==
+  ((List.replicate 12 true) ++ [false], [6], [6], true, some (9, [6]), false)
