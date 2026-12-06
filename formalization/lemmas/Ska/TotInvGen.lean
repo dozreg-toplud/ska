@@ -333,6 +333,107 @@ theorem kimLz_nodup_of_gxl {S : Type} [HoonSet S] {r : Nat} {l : Lazy S} (h : GX
 #check @bt_forkL
 #check @kimLz_nodup_of_gxl
 
+/-! ## `+sect`'s threading (track O19)
+
+The join of the branches (`tgt`) gets the parameters `acc.2.2.2`: fresh registers (`re`) in front of
+its old ones.  They stay distinct when the old ones are below `re`: the state clause `ParLt` (every
+parameter below `re`; executed at every sub-run of the 483, `RawStRunCheck` mode `128`). -/
+
+/-- **Every parameter is below `re`.** -/
+def ParLt (g : Comp.Gen Map) : Prop := ∀ k b, HoonMap.get g.blocks k = some b → ∀ r ∈ b.par, r < g.re
+
+/-- One step of `+sect`'s `rep`: the blocks stay, `re` grows, and the join's parameter list stays
+distinct and below `re`. -/
+theorem sectStep_par {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} {acc : SectAcc Map} {k : Nat}
+    {g g' : Comp.Gen Map} {acc' : SectAcc Map} (e : sectStep rid yes made acc k g = some (acc', g'))
+    (hn : acc.2.2.2.Nodup) (hl : ∀ r ∈ acc.2.2.2, r < g.re) :
+    acc'.2.2.2.Nodup ∧ (∀ r ∈ acc'.2.2.2, r < g'.re) ∧ g'.blocks = g.blocks ∧ g.re ≤ g'.re := by
+  unfold sectStep at e
+  split at e
+  · simp only [Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
+  · split at e
+    · simp only [Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
+    · split at e
+      · simp only [Option.some.injEq, Prod.mk.injEq] at e
+        obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
+      · simp only [Option.some.injEq, Prod.mk.injEq] at e
+        obtain ⟨rfl, rfl⟩ := e
+        have key : (g.re :: acc.2.2.2).Nodup ∧ ∀ r ∈ g.re :: acc.2.2.2, r < g.re + 1 := by
+          refine ⟨List.nodup_cons.mpr ⟨fun hm => Nat.lt_irrefl _ (hl _ hm), hn⟩, fun r hr => ?_⟩
+          rcases List.mem_cons.mp hr with rfl | hr
+          · exact Nat.lt_succ_self _
+          · exact Nat.lt_succ_of_lt (hl r hr)
+        cases yes <;> exact ⟨key.1, key.2, rfl, Nat.le_succ _⟩
+
+/-- The `rep` of `+sect` over keys. -/
+theorem sectFold_par {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} :
+    ∀ (ks : List Nat) (acc : SectAcc Map) (g : Comp.Gen Map) (acc' : SectAcc Map) (g' : Comp.Gen Map),
+      (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') →
+      acc.2.2.2.Nodup → (∀ r ∈ acc.2.2.2, r < g.re) →
+      acc'.2.2.2.Nodup ∧ (∀ r ∈ acc'.2.2.2, r < g'.re) ∧ g'.blocks = g.blocks ∧ g.re ≤ g'.re
+  | [], acc, g, acc', g', e, hn, hl => by
+    simp only [List.foldlM_nil, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
+  | k :: ks, acc, g, acc', g', e, hn, hl => by
+    rw [List.foldlM_cons] at e
+    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
+    obtain ⟨n1, l1, b1, r1⟩ := sectStep_par e1 hn hl
+    obtain ⟨n2, l2, b2, r2⟩ := sectFold_par ks a1 g1 acc' g' e2 n1 l1
+    exact ⟨n2, l2, b2.trans b1, Nat.le_trans r1 r2⟩
+
+/-- `jabBlock` with a gate that keeps the parameters, or gives distinct ones. -/
+theorem jabBlock_nodup {o : Nat} {f : Blob → Option Blob} {g g' : Comp.Gen Map} {u : Unit}
+    (hf : ∀ b b', HoonMap.get g.blocks o = some b → f b = some b' → b'.par.Nodup)
+    (A : AllB (fun par _ => par.Nodup) g) (e : jabBlock o f g = some (u, g')) : AllB (fun par _ => par.Nodup) g' := by
+  unfold jabBlock at e
+  obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp e
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨-, rfl⟩ := e
+  intro k c hc
+  simp only [HoonMap.get_put] at hc
+  split at hc
+  · cases hc; exact hf b b' hb hb'
+  · exact A k c hc
+
+/-- **`+sect`'s threading keeps `ParNodup`** from a state whose parameters are below `re`. -/
+theorem sectThread_parNodup [HoonMapKeys Map] {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)}
+    {g g' : Comp.Gen Map} {u : Unit} (A : AllB (fun par _ => par.Nodup) g) (hL : ParLt g)
+    (e : sectThread rid o0end o1end cB cW g = some (u, g')) : AllB (fun par _ => par.Nodup) g' := by
+  unfold sectThread at e
+  obtain ⟨b0, hb0, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b1, hb1, e⟩ := Option.bind_eq_some_iff.mp e
+  split at e
+  · split at e
+    · cases e
+    · obtain ⟨bt, hbt, e⟩ := Option.bind_eq_some_iff.mp e
+      obtain ⟨a1, g1, e1, e⟩ := bind_some e
+      obtain ⟨a2, g2, e2, e⟩ := bind_some e
+      obtain ⟨n1, l1, k1, -⟩ := sectFold_par _ _ g a1 g1 e1 (A _ _ hbt) (hL _ _ hbt)
+      obtain ⟨n2, -, k2, -⟩ := sectFold_par _ _ g1 a2 g2 e2 n1 l1
+      have A2 : AllB (fun par _ => par.Nodup) g2 := fun k c hc => A k c (by rw [← k1, ← k2]; exact hc)
+      obtain ⟨⟨⟩, g3, e3, e⟩ := bind_some e
+      have A3 := jabBlock_nodup (fun b b' _ hb' => by cases hb'; exact n2) A2 e3
+      obtain ⟨⟨⟩, g4, e4, e5⟩ := bind_some e
+      have lens : ∀ (args : List (Option Nat)) (gg : Comp.Gen Map) (o : Nat) (b b' : Blob),
+          HoonMap.get gg.blocks o = some b → lensHop args b = some b' → AllB (fun par _ => par.Nodup) gg →
+          b'.par.Nodup := fun args gg o b b' hb hl AA => by
+        unfold lensHop at hl
+        split at hl
+        · cases hl; exact AA o b hb
+        · cases hl
+      have A4 := jabBlock_nodup (fun b b' hb hb' => lens _ g3 _ b b' hb hb' A3) A3 e4
+      exact jabBlock_nodup (fun b b' hb hb' => lens _ g4 _ b b' hb hb' A4) A4 e5
+  · cases e
+
+#check @ParLt
+#check @sectStep_par
+#check @sectFold_par
+#check @jabBlock_nodup
+#check @sectThread_parNodup
+
 end Raw
 end SkaModel
 end Formalization
