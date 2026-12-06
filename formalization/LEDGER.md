@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `StInv` OF EVERY STRAIGHT `+to-straight` RETURNS, FROM `RawSt` OF THE RAW BLOCKS (track O5,
+  2026-12-06, `reports-2026-12-06/track-O5.md`; commits `168d4ad7`, `3f90052a`).  New
+  `Ska/StInvStraight.lean` (namespace `Raw`): `RawSt bl := (∃ ρ, DownRk ρ bl) ∧ ArityOK bl ∧
+  TwoNA bl`; `toStraightF_stInv : toStraightF cond blocks ned o = some c → RawSt blocks → ∃ ρ,
+  StInv ρ (keys c.blocks) c.blocks`, on BOTH paths (renaming and map, any proxies, any need), no
+  class premise; core `stInv_out` over `OutBlk` / `FinCh` (the folds `renameBlocks_out`,
+  `mapBlocks_out` through `foldOut`).  Finish forms: `finPes_stInv`, `finishLUCH_stInv`,
+  `finishLFCS2_stInv` (both `pes`), each with ONE premise, what the generator invariant owes:
+  `FinPesSt`, `RunLUSt`, `RunLFSt`.  Emitter steps: `rawSt_of_fins` (`+add-ops`, `+re`, `+oo`,
+  tags), `rawSt_put` (`+emit`, the `+emir`s of `+fork-need`).  EXECUTED
+  (`checks/Ska/RawStGenCheck.lean`, 10 s): `RawSt` on ALL blocks of the model's generator states
+  after `runLCS2` and at the state handed to `finPes`, at the 483 registered compiles (257 + 171 +
+  55 `%mean`; 17,634 blocks, largest state 1,025): NOTHING FAILS; the twins fail on four
+  witnesses.  LEFT for `StInv`: the run-level invariant (`RunLFSt`, `RunLUSt` as theorems), which
+  needs more than `RawSt` (targets below `bo`, arity-correct goal jumps, argument-free `%pick`
+  jumps); `insertHop` and `sectThread` rewrite old blocks (`GrowU` fails exactly there: generalize
+  it), and the soft emitters.  `ReadsInK` (aim 2) not done: `ReadsIn` is threaded through the
+  whole pass loop and the first `+alias` runs after a structural round, so the kept-blocks premise
+  must be carried through that round (the new proof; the static fold-dead clause is stated in the
+  report, executed by X10 in Python on 1,076).  No statement changed; `full17_linked` unchanged;
+  axioms propext / Classical.choice / Quot.sound.
 - `agree` (`SoftAgree`) IS A THEOREM AT EVERY `Ar`, `D`, `I`: `LinkedLeft` HAS 10 FIELDS (track V4,
   2026-12-06, `reports-2026-12-06/track-V4.md`; commits `586b617b`, `4c7aa098`).  New
   `Glue/SoftAgree.lean`: `Compiler.runLCS2_of_runLCR` (one induction over the nomm: where the ring
