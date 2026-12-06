@@ -545,15 +545,17 @@ theorem cyc_not_ranked (r : Ranked cyc) : False := by
 /-! ## An invariant of the entries at every state of the loop (track W6) -/
 
 /-- **An invariant of the entries that every compile keeps**, at every mode and view: every
-`need-new` has it, and the join keeps it whatever it joins.  On the real compiler: `Canon`
-(`entKeep_real`, `Ska/SccLoopRanked.lean`). -/
+`need-new` has it, and the join of a `need-new` that has it keeps it.  On the real compiler:
+`Canon` (`entKeep_real`, `Ska/SccLoopRanked.lean`) and the author's normal form `OrdAlloc`
+(`entKeep_alloc`).  Track W12: the join is asked at a joined need that has the invariant (it is
+always a `need-new`, `member_ent`); `Canon` is kept whatever is joined, `OrdAlloc` is not. -/
 structure EntKeep (c : Cfg B N) (inv : B → N → Prop) : Prop where
   comp : ∀ b m (vn vs : B → N), inv b (c.comp b m vn vs).nn
-  msg : ∀ b a p, inv b p → inv b (c.msg b a p)
+  msg : ∀ b a p, inv b a → inv b p → inv b (c.msg b a p)
 
 theorem EntKeep.member {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N) (b : B)
     (m : Mode) (keep : Bool) {st : St B N} (hs : EntInv inv st) : EntInv inv (SccLoop.member c top b m keep st).2 :=
-  member_ent c inv top b m keep (h.comp b m) (fun _ _ hp => h.msg b _ _ hp) st hs
+  member_ent c inv top b m keep (h.comp b m) (fun vn vs hp => h.msg b _ _ (h.comp b m vn vs) hp) st hs
 
 /-- Every fold of member compiles keeps `EntInv` (the `%may` sweep, the final pass). -/
 theorem EntKeep.foldl_member {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N)
@@ -568,7 +570,8 @@ theorem EntKeep.foldl_sweepStep {c : Cfg B N} {inv : B → N → Prop} (h : EntK
     ∀ (l : List B) {st : St B N}, EntInv inv st → EntInv inv (l.foldl (sweepStep c top) st)
   | [], _, hs => hs
   | b :: l, st, hs => EntKeep.foldl_sweepStep h top l
-      (sweepStep_ent inv (fun b => h.comp b Mode.must) (fun b _ _ hp => h.msg b _ _ hp) top st b hs)
+      (sweepStep_ent inv (fun b => h.comp b Mode.must) (fun b vn vs hp => h.msg b _ _ (h.comp b Mode.must vn vs) hp)
+        top st b hs)
 
 theorem EntKeep.loop {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv) (top : B → N) :
     ∀ (n : Nat) {st s : St B N}, EntInv inv st → SccLoop.loop c top n st = some s → EntInv inv s
