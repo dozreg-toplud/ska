@@ -1879,6 +1879,39 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `may` ASKS ONLY THAT `runShape` ANSWERS; NO LOOK AT AXIS 0 AT EVERY NOMM; `ans`, `must` WEAKER
+  (track W5, 2026-12-06, `reports-2026-12-06/track-W5.md`; commits `8b87774a` .. `a598544a`).
+  New `Compiler/CompRunShapeKeep.lean`, `CompRunShapeNorm.lean`, `CompOneRunGInv.lean`:
+  `runShape_all` (one induction over `+run-shape` for any `P` with `SureKeep env P`, arms shared
+  by both halves), `runShape_nz_all` (the `laze` looks at no axis `0`: NO premise, not even
+  `NoAx0`; the author confirmed the invariant 2026-12-06), `runShape_normal_all` (normal under
+  `NeedNormal env`: every callee need of the environment normal), `lazeReal_some`; `oneRun_ginv`
+  (`GInv` of the one-bell run at `OneStat`: the `GRes` half of `comp_run_softChain2` at the empty
+  rest predicate, no `CCBelowD`), `oneRun_shapeColT`.  Restated WEAKER in place:
+  `SweepRunTotal` (`may`: `runShape` answers; `must`: that and `NeedNormal` of the sweep's
+  environment, or the old statement; `sweepRunTotal_of_lazeReal`), `OneAnsT` (`ans`: `∀ ord,
+  shapeColT .. = some ord → ..`; `oneAnsT_of_old`).  FINDING (model, read off, not executed):
+  normality of the `laze` needs a premise: `[2 [0 1] [1 f]]` with a callee need `[%pair [%none ~]
+  [%none ~]]` roots the `laze` there.  The table's needs are `+bake-need` outputs, normal by W1's
+  `canon_bakeNeedOrd` (`Canon` on `NeedOrd` is `ordNormal`), so this is a missing bridge, not a
+  model fault.  LEFT: `NeedNormal` at the sweep states, `runShape` crash-freedom, `MemInfo.fuel`
+  (about 30 files).  `full17_linked`, `LinkedLeft`: same text; axioms propext / Classical.choice
+  / Quot.sound.
+- `optTotal_of_inv` TAKES `ReadsIn` OUTSIDE A SET `Dead` OF BLOCKS (track O8, 2026-12-06,
+  `reports-2026-12-06/track-O8.md`; commits `75cb1e1c`, `6a179d05`, `4721bb80`).  EXECUTED
+  (`checks/Ska/RawInvRegFold.lean`, about 70 s): a Bool twin of `+alias`'s fold (facts `0` / `1` /
+  is-loob, X10's rule for a parameter with some `~` arguments): `ReadsIn` outside the fold-dead
+  blocks holds on all 1,076 raw straights and after the model's `structLoop`; the 55 fold-dead
+  blocks are exactly the bad blocks of O3's 20, and stay fold-dead or vanish.  With the strict
+  parameter rule (facts only when every edge passes a register) 332 and 591 fail.  Generalized
+  in place (no copies): `WIn`, `readS`, `winv_kept`, `winv_walk`, `aliasRetN_of`, `alias_readsIn`,
+  `structLoop_reads`, `optimizeOnce_totalN`, `optLoop_totalN`, `optimizeF_totalN`,
+  `opt_gate_totalN_of`, `optTotal_of_inv` (premise: `ReadsOut` outside `Dead` and `FoldSound Dead`;
+  plain `ReadsIn` is the instance at `Dead` empty, `foldSound_none`); new `ReadsInK`, `KeptBy`,
+  `FirstKeep`, `Compiler/OptLinkTotalFold.lean`.  LEFT for the third premise: the definition
+  `FoldDead` in `lemmas/`; `FoldSound.walk` (the walk keeps no fold-dead block; uncovered: `%mov`
+  merging registers, a parameter whose kept edges all pass `~`) and `FoldSound.hops` / `.rub` /
+  `.middle` (model theorems); `ReadsOut` of the raw blocks (generator fact).
 - ONE TRIPLE; `RawSt` ALONG `+fork-need`, `+fork-sure`, `+fork`, `+sect` (track O7, 2026-12-06,
   `reports-2026-12-06/track-O7.md`; commits `d1461b50` .. `c43af8fd`).  Aim 0 (the user's rule:
   generalize, do not copy): `Raw.Trip` (`Ska/RawInvCAT.lean`) is the one triple, with the state
