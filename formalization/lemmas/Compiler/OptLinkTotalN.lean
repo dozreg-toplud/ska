@@ -60,32 +60,22 @@ structure PassTotalN (P : Opt.Passes Map) (ρ : Nat → Nat) (L : List Nat) (N :
   switch : ∀ bl, StInv ρ L bl → J bl → (P.switch bl).isSome
   keep : ReadsKeep P N J
 
-/-- **What the premise `R` of the FIRST round owes** in place of `ReadsIn N` (track O8): the three
-structural passes keep it (on blocks with `J`, and `TopoInvR` where the driver has it), and `+alias`
-returns on blocks with it and the invariants, with `ReadsIn N` after (the later rounds run on
-`ReadsIn N`).  `ReadsIn N` owes nothing besides `PassTotalN` (`PassTotalN.first`); `ReadsIn N` outside
-a set of blocks that the passes treat as dead owes `FoldSound` (`firstKeep_fold`). -/
+/-- **What the premise `R` of the FIRST round owes** in place of `ReadsIn N` (tracks O8, O12): the
+structural loop of `+optimize-once` (`+bb-topo`, then `structLoop` at the same fuel, as `optimizeOnce`
+runs it) takes blocks with `StInv`, `J` and `R` to an output `r = (topo, rev, blocks)` with `R' r`,
+and `+alias` returns on blocks with the invariants and `R'`, with `ReadsIn N` after (the later rounds
+run on `ReadsIn N`).  `ReadsIn N` owes nothing besides `PassTotalN` (`PassTotalN.first`, through
+`structLoop_reads`); `ReadsIn N` at the blocks the walk of `+alias` keeps on the loop's output owes
+nothing either (`firstKeep_kept`, `OptLinkTotalFold.lean`). -/
 structure FirstKeep (P : Opt.Passes Map) (ρ : Nat → Nat) (L : List Nat) (N : Nat) (J : Map Blob → Prop)
-    (R : Map Blob → Prop) : Prop where
-  hops : ∀ fuel bl topo rev ch bl', J bl → Opt.TopoInvR bl topo rev → R bl →
-    Opt.removeHops fuel bl rev topo = some (ch, bl') → R bl'
-  rub : ∀ bl ch bl', J bl → R bl → Opt.removeUselessBranching bl = some (ch, bl') → R bl'
-  middle : ∀ fuel bl ch bl', J bl → R bl → Opt.removeEmptyMiddle fuel bl = some (ch, bl') → R bl'
-  alias : ∀ bl topo rev, StInv ρ L bl → J bl → R bl → Opt.TopoInvR bl topo rev →
+    (R : Map Blob → Prop) (R' : List Nat × Map (List Nat) × Map Blob → Prop) : Prop where
+  loop : ∀ fuel bl topo r, StInv ρ L bl → J bl → R bl → Opt.bbTopo fuel bl = some topo →
+    Opt.structLoop fuel fuel bl topo (Opt.revCfg bl topo) = some r → R' r
+  alias : ∀ bl topo rev, StInv ρ L bl → J bl → R' (topo, rev, bl) → Opt.TopoInvR bl topo rev →
     ∃ f bl', P.alias N bl rev topo = some (f, bl') ∧ StInv ρ L bl' ∧ ReadsIn N bl' ∧
       LexLe (mu ρ L bl') (mu ρ L bl) ∧ (f = true → LexLt (mu ρ L bl') (mu ρ L bl))
 
 variable {P : Opt.Passes Map} {ρ : Nat → Nat} {L : List Nat} {N : Nat} {J : Map Blob → Prop}
-
-/-- `ReadsIn N` as the premise of the first round: `PassTotalN` gives what it owes. -/
-theorem PassTotalN.first (H : PassTotalN P ρ L N J) : FirstKeep P ρ L N J (ReadsIn N) where
-  hops := H.keep.hops
-  rub := H.keep.rub
-  middle := H.keep.middle
-  alias := fun bl topo rev hI hJ hR hT => by
-    obtain ⟨f, bl', e, I', l', s'⟩ := H.alias bl topo rev hI hJ hR hT
-    obtain ⟨-, J', T'⟩ := (H.drv 0).alias _ _ _ _ _ _ hJ hT e
-    exact ⟨f, bl', e, I', H.keep.alias _ _ _ _ _ hJ hT hR e, l', s'⟩
 
 /-- The structural loop keeps any `R` that its three passes keep (`ReadsIn N`: `ReadsKeep`). -/
 theorem structLoop_reads {fuel : Nat} (H : Opt.DriverHyp fuel P J Opt.TopoInvR (fun _ _ => True))
@@ -116,11 +106,23 @@ theorem structLoop_reads {fuel : Nat} (H : Opt.DriverHyp fuel P J Opt.TopoInvR (
       obtain ⟨topo', ht, h⟩ := Option.bind_eq_some_iff.mp h
       exact structLoop_reads H Kh Kr Km n b3 topo' _ r j3 (H.topo _ _ j3 ht) R3 h
 
+/-- `ReadsIn N` as the premise of the first round: `PassTotalN` gives what it owes (`R'`: `ReadsIn N`
+of the loop's output). -/
+theorem PassTotalN.first (H : PassTotalN P ρ L N J) : FirstKeep P ρ L N J (ReadsIn N) (fun r => ReadsIn N r.2.2) where
+  loop := fun fuel bl topo r _ hJ hR ht h =>
+    structLoop_reads (H.drv fuel) H.keep.hops H.keep.rub H.keep.middle fuel bl topo _ r hJ
+      ((H.drv fuel).topo _ _ hJ ht) hR h
+  alias := fun bl topo rev hI hJ hR hT => by
+    obtain ⟨f, bl', e, I', l', s'⟩ := H.alias bl topo rev hI hJ hR hT
+    obtain ⟨-, J', T'⟩ := (H.drv 0).alias _ _ _ _ _ _ hJ hT e
+    exact ⟨f, bl', e, I', H.keep.alias _ _ _ _ _ hJ hT hR e, l', s'⟩
+
 /-- **`+optimize-once` returns at `N = nargs`**, past a bound on the fuel,
 from blocks with `StInv`, `J` and a premise `R` that owes `FirstKeep` (`ReadsIn N`:
 `H.first`), gives `StInv`, `J` and `ReadsIn N`, does not raise the measure and
 lowers it when it reports a change. -/
-theorem optimizeOnce_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop} (F : FirstKeep P ρ L N J R)
+theorem optimizeOnce_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop}
+    {R' : List Nat × Map (List Nat) × Map Blob → Prop} (F : FirstKeep P ρ L N J R R')
     (s : Straight Map) (hN : s.nargs = N)
     (hI : StInv ρ L s.blocks) (hJ : J s.blocks) (hR : R s.blocks) :
     ∃ F r, ∀ fuel, F ≤ fuel → Opt.optimizeOnce fuel P s = some r ∧ StInv ρ L r.2.blocks ∧ J r.2.blocks ∧
@@ -133,7 +135,7 @@ theorem optimizeOnce_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop} 
   obtain ⟨el, Il, tl, ll⟩ := hFl (F0 + Fl) (F0 + Fl) (by omega) (by omega)
   have tR0 := (H.drv (F0 + Fl)).topo _ _ hJ (hF0 _ (by omega))
   obtain ⟨-, Jl, tRl⟩ := Opt.structLoop_keeps (H.drv (F0 + Fl)) (fun _ _ => trivial) (F0 + Fl) s.blocks topo0 _ _ hJ tR0 el
-  have Rl := structLoop_reads (H.drv (F0 + Fl)) F.hops F.rub F.middle (F0 + Fl) s.blocks topo0 _ _ hJ tR0 hR el
+  have Rl := F.loop (F0 + Fl) s.blocks topo0 _ hI hJ hR (hF0 _ (by omega)) el
   obtain ⟨fa, ba, ea, Ia, Ra, la, sa⟩ := F.alias bs tp rv Il Jl Rl tRl
   obtain ⟨-, Ja, tRa⟩ := (H.drv 0).alias _ _ _ _ _ _ Jl tRl ea
   obtain ⟨bt, et, It, lt⟩ := H.trim ba (topoF ba tp) _ Ia Ja tRa
@@ -177,14 +179,16 @@ theorem optimizeOnce_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop} 
 /-- **The loop of `+optimize` returns at `N = nargs`**, from a premise `R` of the
 first round that owes `FirstKeep` (`ReadsIn N`: `H.first`); the later rounds
 run on `ReadsIn N`. -/
-theorem optLoop_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop} (F : FirstKeep P ρ L N J R) :
+theorem optLoop_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop}
+    {R' : List Nat × Map (List Nat) × Map Blob → Prop} (F : FirstKeep P ρ L N J R R') :
     ∀ (s : Straight Map), s.nargs = N → StInv ρ L s.blocks → J s.blocks → R s.blocks →
     ∃ F r, ∀ fuel n, F ≤ fuel → F ≤ n → Opt.optLoop fuel P n s = some r ∧ StInv ρ L r.blocks ∧ J r.blocks := by
   suffices K : ∀ x (s : Straight Map), mu ρ L s.blocks = x → s.nargs = N → StInv ρ L s.blocks → J s.blocks →
-      ∀ {R : Map Blob → Prop}, FirstKeep P ρ L N J R → R s.blocks →
+      ∀ {R : Map Blob → Prop} {R' : List Nat × Map (List Nat) × Map Blob → Prop}, FirstKeep P ρ L N J R R' →
+        R s.blocks →
       ∃ F r, ∀ fuel n, F ≤ fuel → F ≤ n → Opt.optLoop fuel P n s = some r ∧ StInv ρ L r.blocks ∧ J r.blocks from
     fun s hN hI hJ hR => K _ s rfl hN hI hJ F hR
-  refine lex_induction _ fun x ih s hx hN hI hJ R F hR => ?_
+  refine lex_induction _ fun x ih s hx hN hI hJ R R' F hR => ?_
   obtain ⟨F1, ⟨c, s1⟩, hF1⟩ := optimizeOnce_totalN H F s hN hI hJ hR
   obtain ⟨e1, I1, J1, R1, -, lt1, ew⟩ := hF1 F1 (Nat.le_refl _)
   have hN1 : s1.nargs = N := by
@@ -206,7 +210,8 @@ theorem optLoop_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop} (F : 
 /-- **`+optimize` returns at `N = nargs`** on blocks with `StInv`, `J` and a
 premise `R` of the first round that owes `FirstKeep` (`ReadsIn N`: `H.first`),
 given `PassTotalN`. -/
-theorem optimizeF_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop} (F : FirstKeep P ρ L N J R)
+theorem optimizeF_totalN (H : PassTotalN P ρ L N J) {R : Map Blob → Prop}
+    {R' : List Nat × Map (List Nat) × Map Blob → Prop} (F : FirstKeep P ρ L N J R R')
     (s : Straight Map) (hN : s.nargs = N)
     (hI : StInv ρ L s.blocks) (hJ : J s.blocks) (hR : R s.blocks) :
     ∃ F s', ∀ fuel, F ≤ fuel → Opt.optimizeF fuel P s = some s' := by
@@ -259,11 +264,11 @@ theorem opt_gate_totalN_of {ρ : Nat → Nat} {L : List Nat} (s : Straight (Trea
     (hK : ∀ sfuel, ReadsKeep (Map := TreapMap mugF)
       ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ s.nargs
       (fun bl => Opt.DInvR bl Br))
-    {R : TreapMap mugF Blob → Prop}
+    {R : TreapMap mugF Blob → Prop} {R' : List Nat × TreapMap mugF (List Nat) × TreapMap mugF Blob → Prop}
     (hF : ∀ sfuel, PassTotalN (Map := TreapMap mugF)
       ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ ρ L s.nargs
       (fun bl => Opt.DInvR bl Br) → FirstKeep ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints,
-      Opt.switchChains sfuel⟩ ρ L s.nargs (fun bl => Opt.DInvR bl Br) R)
+      Opt.switchChains sfuel⟩ ρ L s.nargs (fun bl => Opt.DInvR bl Br) R R')
     (hI : StInv ρ L s.blocks) (hJ : Opt.DInvR s.blocks Br) (hR : R s.blocks) :
     ∃ sfuel fuel s', Opt.optimizeF fuel ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints,
       Opt.switchChains sfuel⟩ s = some s' ∧ nock (C optBody (C s.toNoun optC)) optBody = some s'.toNoun := by

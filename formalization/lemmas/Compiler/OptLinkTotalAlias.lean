@@ -82,8 +82,8 @@ def ReadsIn (n : Nat) (bl : Map Blob) : Prop :=
 
 /-- **`ReadsIn` on the blocks of `K`** (track O8): every register that a reachable block of `K`
 reads is defined in the map or is below `n`.  `ReadsIn` gives it for every `K` (`ReadsIn.k`); the
-premise of `optTotal_of_inv` is `K` = the blocks that are not fold-dead, the proofs of the walk ask it
-at `K` = the blocks the walk of `+alias` keeps (`KeptBy`). -/
+premise of `optTotal_of_inv` and the proofs of the walk ask it at `K` = the blocks the walk of
+`+alias` keeps (`KeptBy`; `ReadsKept`, `ReadsLoop`, track O12). -/
 def ReadsInK (n : Nat) (bl : Map Blob) (K : Nat → Prop) : Prop :=
   ∀ o b i r, Opt.Reach bl o → K o → HoonMap.get bl o = some b → Opt.ReadAt b i r → r ∈ Opt.allDefs bl ∨ r < n
 
