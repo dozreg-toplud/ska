@@ -1,4 +1,5 @@
 import checks.Ska.RawStGenCheck
+import lemmas.Ska.RawInvCLSARunBase
 
 /-! # The run invariant of `RawSt` EXECUTED at every sub-run of `runLCS2` (track O6, TEST ONLY)
 
@@ -24,6 +25,11 @@ checks the clauses of `mode` (a bit mask) and fails (`none`) when one fails:
 * `32` (track O9, `resB`): the goal's and the result's jumps pass nothing (`%next` too), the result's
   target is new or a goal target or an old target of a goal entry, and the labels of the result's
   lazy entries are in `[1, bo)` and new or goal entries (the clauses `th`, `ent` of the run post).
+* `64` (track O19, `gxB`): the registers of the goal's whole lazy tree (`sarG`) are distinct and
+  below `re` before, and so are those of the result's tree (`sarR`) after (`GX` of `KIMidX`,
+  `RawInvCLKIMidU.lean`): so every need a `+fork` splits is `Distinct`;
+* `128` (track O19, `parB`): after, every block's parameters are distinct, below `re`, and none is
+  a key of `cond` (no parameter is a proxy register).
 `allW 0` (no clause) is the guard that the copy computes what `runLCS2` computes: the wrapped run
 returns, with the same jump, at every record where `runLCS2` returns.  `allW 63` asks every clause
 at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 failures each.
@@ -94,12 +100,27 @@ def resB (goal : CGoalL LS) (g0 g1 : Comp.Gen TM) (nex : NextL LS) : Bool :=
   ga && nex.th.args.isEmpty && (g0.bo ≤ nex.th.there || T.contains nex.th.there) &&
     (entries nex.laz).all fun e => 1 ≤ e.1 && e.1 < g1.bo && (g0.bo ≤ e.1 || E.contains e.1)
 
+/-- `List.Nodup` as a Bool. -/
+def nodupB : List Nat → Bool
+  | [] => true
+  | x :: xs => !xs.contains x && nodupB xs
+
+/-- The registers of a tree distinct and below `r` (`GXL`). -/
+def gxB (r : Nat) (l : List Nat) : Bool := nodupB l && l.all (· < r)
+
+/-- Every block's parameters distinct, below `re`, and none a key of `cond` (track O19). -/
+def parB (g : Comp.Gen TM) : Bool :=
+  (Formalization.Compiler.TreapMap.tap g.blocks).all fun (_, b) =>
+    nodupB b.par && b.par.all fun r => r < g.re && (HoonMap.get g.cond r).isNone
+
 /-- The wrapper, `mode` a bit mask: `1` state before, `2` state after, `4` goal before,
-`8` result after, `16` frame; `fail` the bits that fail (all `0` here: a failing check is `none`). -/
+`8` result after, `16` frame, `32` the result against the goal, `64` the trees' registers, `128`
+the parameters; a failing check is `none`. -/
 def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
   fun goal region s =>
     if mode &&& 1 != 0 && !(stB s.g) then Option.none else
     if mode &&& 4 != 0 && !(goalB s.g goal) then Option.none else
+    if mode &&& 64 != 0 && !(gxB s.g.re (sarG goal)) then Option.none else
     match f goal region s with
     | Option.none => Option.none
     | some (nex, s') =>
@@ -107,6 +128,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
       if mode &&& 8 != 0 && !(jokB s'.g nex.th) then Option.none else
       if mode &&& 16 != 0 && frameB goal s.g s'.g != 0 then Option.none else
       if mode &&& 32 != 0 && !(resB goal s.g s'.g nex) then Option.none else
+      if mode &&& 64 != 0 && !(gxB s'.g.re (sarR nex.laz)) then Option.none else
+      if mode &&& 128 != 0 && !(parB s'.g) then Option.none else
       some (nex, s')
 
 def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -338,5 +361,11 @@ def fbad3 : Comp.Gen TM := { g0t with bo := 5, blocks := tmOf [(1, ⟨[5], [], T
 
 #guard allW 0 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 #guard allW 63 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+
+-- track O19: the registers of the goal's whole lazy tree distinct and below `re` before every sub-run,
+-- and of the result's tree after (`64`); every block's parameters distinct, below `re`, none a proxy
+-- (`128`), after every sub-run: NOTHING fails
+#guard allW 64 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allW 128 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck
