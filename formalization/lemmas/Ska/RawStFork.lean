@@ -1237,6 +1237,126 @@ theorem rg_sectThread {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)} {g
 
 #check @rg_sectThread
 
+
+/-- **`+sect` keeps `RG`, and a frame from an earlier state `gs`** below whose `bo` it changes no
+block: the two halves' blocks at `bo`, `bo + 1` hop to the halves' goals (in `X`), the join and
+the two ends are labels from `gs.bo` on, only the ends jump to the join. -/
+theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat} {rb : List Nat}
+    {cB cW : Map (Nat × List Nat)} {X : Nat → Prop} {gs g g' : Comp.Gen Map} {x : Lazy S × Nat × Nat}
+    (h : RG g) (F : Fr X gs g) (hne : o0end ≠ o1end) (j0 : JFit g nex0.th) (j1 : JFit g nex1.th)
+    (x0 : X nex0.th.there) (x1 : X nex1.th.there) (l0 : gs.bo ≤ o0end) (l1 : gs.bo ≤ o1end)
+    (he0 : o0end < g.bo) (he1 : o1end < g.bo) (hgs : ∀ k b, HoonMap.get gs.blocks k = some b → k < gs.bo)
+    (hJ : ∀ b0 t0, HoonMap.get g.blocks o0end = some b0 → b0.fin = Termin.hop t0 →
+      gs.bo ≤ t0.there ∧ t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
+      JIn t0.there (fun k _ => k = o0end ∨ k = o1end) g.blocks)
+    (e : (sect nex0 nex1 o0end o1end rb cB cW : CM Map (Lazy S × Nat × Nat)) g = some (x, g')) :
+    RG g' ∧ Fr X gs g' ∧ g'.bo = g.bo + 2 ∧
+      x = (mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [], g.bo, g.bo + 1) ∧
+      nex0.th.args = [] ∧ nex1.th.args = [] ∧
+      EndAt g'.blocks g.bo [] (Termin.hop nex0.th) ∧ EndAt g'.blocks (g.bo + 1) [] (Termin.hop nex1.th) := by
+  have hd := h.drop
+  cases rb with
+  | nil => simp [sect] at e
+  | cons rid rest =>
+  simp only [sect] at e
+  obtain ⟨o0b, ga, ha, e⟩ := bind_some e
+  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at ha
+  obtain ⟨rfl, hga⟩ := ha
+  obtain ⟨Ra, Fa, ba, boa, da⟩ := rg_emitS (T := fun _ => True) (b := ⟨[], [], Termin.hop nex0.th⟩) h
+    (fun j hj => by rw [jmp_hop hj]; exact j0) (fun _ _ => trivial) (fun ht => by simp [Compiler.twoWay] at ht)
+  rw [hga] at Ra Fa ba boa da
+  obtain ⟨o1b, gb, hb, e⟩ := bind_some e
+  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at hb
+  obtain ⟨rfl, hgb⟩ := hb
+  obtain ⟨Rb, Fb, bb, bob, db⟩ := rg_emitS (T := fun _ => True) (b := ⟨[], [], Termin.hop nex1.th⟩) Ra
+    (fun j hj => by rw [jmp_hop hj]; exact j1.fr Fa) (fun _ _ => trivial) (fun ht => by simp [Compiler.twoWay] at ht)
+  rw [hgb] at Rb Fb bb bob db
+  obtain ⟨u1, gc, hc, e⟩ := bind_some e
+  obtain ⟨Rc, -, boc, Sc⟩ := rg_qm (T := fun _ => True) (QM.setTag' _ _) Rb hc
+  obtain ⟨u2, gd, hgd, e⟩ := bind_some e
+  obtain ⟨Rd, -, bod, Sd⟩ := rg_qm (T := fun _ => True) (QM.setTag' _ _) Rc hgd
+  obtain ⟨gq, gq', hq, e⟩ := bind_some e
+  rw [get_apply, Option.some.injEq, Prod.mk.injEq] at hq
+  obtain ⟨rfl, rfl⟩ := hq
+  have dd : gd.drop = false := Rd.drop
+  simp only [dd, Bool.false_eq_true, ↓reduceIte] at e
+  obtain ⟨u3, ge, hthr, e⟩ := bind_some e
+  have a0 : nex0.th.args = [] := Classical.byContradiction fun hn => by simp [hn] at e
+  have a1 : nex1.th.args = [] := Classical.byContradiction fun hn => by simp [a0, hn] at e
+  simp only [a0, a1, ne_eq, not_true_eq_false, ↓reduceIte, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  -- the map before the threading
+  have Sbd : ∀ k, SameAt k gb.blocks gd.blocks := fun k => (Sc k).trans (Sd k)
+  have hl0 := j0.2.1
+  have hl1 := j1.2.1
+  have gbget : ∀ k, HoonMap.get gb.blocks k = if k = ga.bo then some ⟨[], [], Termin.hop nex1.th⟩
+      else if k = g.bo then some ⟨[], [], Termin.hop nex0.th⟩ else HoonMap.get g.blocks k := fun k => by
+    rw [bb, HoonMap.get_put, ba, HoonMap.get_put]
+  have bod' : gd.bo = g.bo + 2 := by rw [bod, boc, bob, boa]
+  have Sgb : ∀ k, k ≠ g.bo → k ≠ g.bo + 1 → SameAt k g.blocks gb.blocks := fun k h1 h2 =>
+    SameAt.of_eq (by rw [gbget, if_neg (by rw [boa]; exact h2), if_neg h1])
+  have Sgd : ∀ k, k ≠ g.bo → k ≠ g.bo + 1 → SameAt k g.blocks gd.blocks := fun k h1 h2 => (Sgb k h1 h2).trans (Sbd k)
+  have back : ∀ k b, k ≠ g.bo → k ≠ g.bo + 1 → HoonMap.get gd.blocks k = some b →
+      ∃ b0, HoonMap.get g.blocks k = some b0 ∧ b.par = b0.par ∧ b.fin = b0.fin := fun k b h1 h2 hb => by
+    cases e0 : HoonMap.get g.blocks k with
+    | none => rw [(Sgd k h1 h2).2 e0] at hb; cases hb
+    | some b0 =>
+      obtain ⟨b', hb', p, f⟩ := (Sgd k h1 h2).1 b0 e0
+      rw [hb] at hb'; cases hb'
+      exact ⟨b0, rfl, p, f⟩
+  have E0 : EndAt gd.blocks g.bo [] (Termin.hop nex0.th) :=
+    EndAt.same ⟨_, by rw [gbget, if_neg (by rw [boa]; omega), if_pos rfl], rfl, rfl⟩ (Sbd _)
+  have E1 : EndAt gd.blocks (g.bo + 1) [] (Termin.hop nex1.th) :=
+    EndAt.same ⟨_, by rw [gbget, if_pos (by rw [boa])], rfl, rfl⟩ (Sbd _)
+  -- the threading
+  have hJd : ∀ b0 t0, HoonMap.get gd.blocks o0end = some b0 → b0.fin = Termin.hop t0 →
+      JIn t0.there (fun k _ => k = o0end ∨ k = o1end) gd.blocks := by
+    intro b0 t0 hb0 hf0
+    obtain ⟨c0, hc0, -, fc⟩ := back o0end b0 (by omega) (by omega) hb0
+    obtain ⟨-, n0, n1, J⟩ := hJ c0 t0 hc0 (fc ▸ hf0)
+    refine JIn.same (bl := HoonMap.put (HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop nex0.th⟩) ga.bo
+      ⟨[], [], Termin.hop nex1.th⟩) ?_ (fun k => by rw [← ba, ← bb]; exact Sbd k)
+    exact (J.put fun j hj ex => absurd (by rw [jmp_hop hj] at ex; exact ex.symm) n0).put
+      fun j hj ex => absurd (by rw [jmp_hop hj] at ex; exact ex.symm) n1
+  obtain ⟨Re, boe, de, tgt, b0, t0, hb0, hf0, htg, eqe, jme⟩ := rg_sectThread Rd hne hJd hthr
+  obtain ⟨c0, hc0, -, fc⟩ := back o0end b0 (by omega) (by omega) hb0
+  obtain ⟨tl, -, -, -⟩ := hJ c0 t0 hc0 (fc ▸ hf0)
+  have tlt : t0.there < g.bo := h.rk.2.2 o0end c0 hc0 t0 (by rw [← fc, hf0]; simp [finJumps])
+  have eqo : ∀ k, (k = g.bo ∨ k = g.bo + 1) → HoonMap.get ge.blocks k = HoonMap.get gd.blocks k := fun k hk =>
+    eqe k (by omega) (by omega) (by omega)
+  have fbo := F.bo
+  refine ⟨Re, ⟨by omega, by rw [de, dd, ← F.drop, hd], ?_, ?_, ?_⟩,
+    by rw [boe, bod'], by rw [boa], a0, a1, by
+      obtain ⟨b, hb, p, f⟩ := E0; exact ⟨b, by rw [eqo _ (Or.inl rfl)]; exact hb, p, f⟩, by
+      obtain ⟨b, hb, p, f⟩ := E1; exact ⟨b, by rw [eqo _ (Or.inr rfl)]; exact hb, p, f⟩⟩
+  · intro k b hb
+    have kl := hgs k b hb
+    obtain ⟨b1, hb1, p1⟩ := F.par k b hb
+    obtain ⟨b2, hb2, p2, -⟩ := (Sgd k (by omega) (by omega)).1 b1 hb1
+    exact ⟨b2, by rw [eqe k (by omega) (by omega) (by omega)]; exact hb2, p2.trans p1⟩
+  · intro k b' h0 h1 hk
+    rw [eqe k (by omega) (by omega) (by omega)] at h1
+    obtain ⟨c, hc, pc, -⟩ := back k b' (by omega) (by omega) h1
+    rw [pc]; exact F.put k c h0 hc hk
+  · intro k b' hb' j hj hl
+    rcases jme k b' hb' with ⟨b, hb, fe⟩ | ⟨-, hall⟩
+    · by_cases k0 : k = g.bo
+      · subst k0
+        obtain ⟨c, hc, -, fc'⟩ := E0
+        rw [hc] at hb; cases hb
+        rw [fe, fc'] at hj; rw [jmp_hop hj]; exact Or.inl x0
+      by_cases k1 : k = g.bo + 1
+      · subst k1
+        obtain ⟨c, hc, -, fc'⟩ := E1
+        rw [hc] at hb; cases hb
+        rw [fe, fc'] at hj; rw [jmp_hop hj]; exact Or.inl x1
+      obtain ⟨c, hc, -, fc'⟩ := back k b k0 k1 hb
+      rw [fe, fc'] at hj
+      exact F.pred k c hc j hj hl
+    · have := hall j hj; omega
+
+#check @rg_sect
+
 #check @rg_forkNeed
 #check @rg_forkSure
 #check @Isl.reach
