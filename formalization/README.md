@@ -10226,6 +10226,14 @@ import only its theorems.  So:
       `+hinted` and `+sound-far` read them), which does not exist; (F2) `runLCS2` in `snd` (Q's
       `SndFrame.nary`, a hypothesis of `full17_inst`); (F3) `compileSccIn` in a configuration that
       agrees at the members (short: `member_cfg_congr` is the step).
+      TRACK V1 (2026-12-06): F2 is DONE (`Comp.runLCS2_congr` in `snd` under `Comp.SndOn`, and
+      `snP_frame`, `Glue/SndFrameOf.lean`), and with it `hQ : SndFrame ArP inlP` is the theorem
+      `sndFrame17`.  `frame` itself is blocked first by a CYCLE: every route needs `CodeClosed`,
+      `InfoCalls` and `PGood5` of the old table at an `I14` state, which hold at reached states
+      only through the gate `gateRest8All_of_finTab hT`, and `hT.env` reads `hL.frame`
+      (`agrT_mid`, which itself has `PGood9` of its state: the cure is to let `Glue/AgreeReach.lean`
+      take the frame at good tables).  Then F1's second half, F3 with the fuels and the `base` of
+      `tabSrc`, and the frame of `ordT` (report `reports-2026-12-06/track-V1.md`, section 3).
     (e) OPEN DESIGN POINTS.  `MemInfo.fuel` is one number per member, and a compile on which the
     collapse does not return reads as `[%none ~]` in `compRealS2`: replace `shapeCol fuel` by the
     total form at `fixFuel` (`Ska/ShapeColAlgFix.lean`, `fixRet_bound`) so that `cf` goes.
