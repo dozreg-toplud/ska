@@ -122,23 +122,24 @@ theorem rb_sectThread (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)) :
 /-- **`+sect`** (the field `sect` of `KUStepsS`): the two branch results' trees under one fork at the
 two fresh blocks where the branches begin. -/
 theorem kur_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
-    kurT (Map := Map) id (fun g => LL nex0.laz g ∧ LL nex1.laz g) (sarR nex0.laz ++ sarR nex1.laz)
+    kurT (Map := Map) id (fun _ => True) (fun g => LL nex0.laz g ∧ LL nex1.laz g) (sarR nex0.laz ++ sarR nex1.laz)
       (sect nex0 nex1 o0 o1 rb cb cw) (fun x g => LL x.1 g) (fun x => sarR x.1) := by
   unfold sect
   split
   · exact kur_fail
   · have F01 : BoMono (Map := Map) id fun g => LL nex0.laz g ∧ LL nex1.laz g :=
       fun g g' k h => ⟨boMono_ll _ g g' k h.1, boMono_ll _ g g' k h.2⟩
-    refine kur_bind (kur_emitF kuLift_id F01 _ _) fun o0b => ?_
-    refine kur_bind (kur_emitF kuLift_id (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
-      (fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, F01 g g' k h.2⟩) _ _) fun o1b => ?_
+    refine kur_bind (kur_emitF kuLift_id (kuStepsI_true (S := S)) F01 _ _ rfl) fun o0b => ?_
+    refine kur_bind (kur_emitF kuLift_id (kuStepsI_true (S := S)) (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
+      (fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, F01 g g' k h.2⟩) _ _ rfl) fun o1b => ?_
     have F3 : BoMono (Map := Map) id fun g => o1b < g.bo ∧ (o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g)) :=
       fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, Nat.lt_of_lt_of_le h.2.1 k, F01 g g' k h.2.2⟩
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (rb_setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (rb_setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id rb_get) _) fun g => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (rb_setTag _ _)) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (rb_setTag _ _)) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm QM.get') rb_get) _) fun g => ?_
     dsimp only
-    refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (rb_sectThread _ _ _ _ _)) _) fun _ => ?_)
+    refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => [])
+      (rb_sectThread _ _ _ _ _) (fun _ _ => Nat.le_refl _) fun _ _ _ _ _ _ => trivial) _) fun _ => ?_)
     all_goals
       refine kur_ite _ kur_fail (kur_ite _ kur_fail ?_)
       refine kur_pure (fun g h => ll_fork1 h.2.1 h.1 h.2.2.1 h.2.2.2) fun y => ?_
@@ -446,7 +447,7 @@ end
 /-- **`+fork`** (the field `fork` of `KUStepsS`): both halves' trees from fresh registers and new
 labels, each with `LL`. -/
 theorem kur_forkL (nex : NextL S) :
-    kurT (Map := Map) id (fun g => LL nex.laz g) (sarR nex.laz) (forkL nex rc)
+    kurT (Map := Map) id (fun _ => True) (fun g => LL nex.laz g) (sarR nex.laz) (forkL nex rc)
       (fun x g => LL x.1.laz g ∧ LL x.2.laz g) (fun x => sarR x.1.laz ++ sarR x.2.laz) := by
   intro g x g' p e
   unfold forkL at e
@@ -460,7 +461,7 @@ theorem kur_forkL (nex : NextL S) :
   obtain ⟨l3, k3, c3, n0, n1, F0, F1⟩ := fk_loop rc nex.laz _ _ _ 0 g2 g3 _ (Nat.zero_le _) e3
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, fun y => ?_, ll_of_FE n0 F0, ll_of_FE n1 F1⟩
+  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, fun y => ?_, ⟨ll_of_FE n0 F0, ll_of_FE n1 F1⟩, fun _ _ => trivial⟩
   have h3 : (sarR l0 ++ sarR l1).count y ≤ fr g2.re g3.re y := c3 y
   have : fr g2.re g3.re y = fr g.re g3.re y := by rw [r2, r1]
   show (sarR l0 ++ sarR l1).count y ≤ (sarR nex.laz).count y + fr g.re g3.re y
@@ -631,7 +632,7 @@ theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
 /-- **`KUStepsS` from its one field not proved here**: `crash` (`crashNeedS` grows `re` and `bo`:
 waits for track L1's patch of `+crash-need`).  The other five are `kur_forkL`, `kus_forkSure`,
 `kur_sect`, `pastFork_count_ll`, `leap_count_ll`. -/
-theorem kuStepsS_of (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need), RBS (crashNeedS (Map := Map) o a n)) :
+theorem kuStepsS_of (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need), RBS (fun _ => True) (crashNeedS (Map := Map) o a n)) :
     KUStepsS S Map where
   crash := hc
   fork := fun nex rc => kur_forkL rc nex
