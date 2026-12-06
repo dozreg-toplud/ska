@@ -15,7 +15,7 @@ stops within a fixed `fuel`) is replaced by a theorem:
   first tree, so `+shape-collapse` of the model returns at the fuel
   `scFuel nex cape` (`shapeCol_ret`), and `scAt_R` is `ScAt` of the `ord`
   `scOrdR` (the model's `shapeCol` at that fuel);
-* `NormRun env nm`: the one hypothesis left on `+shape-collapse`, on the run
+* `NormRun run s0 nm`: the one hypothesis left on `+shape-collapse`, on the run
   (every sure need of the final pass's lazy need is normal); the `#guard`s of
   `Ska/ShapeColAlgCheck.lean` check it on the enumerations of the class;
 * **`cu_gate_scc_one_six_nf`** (no bake) and **`cu_gate_scc_one_six_bake_nf`**
@@ -67,9 +67,13 @@ end
 
 /-- **Every sure need of the final pass's lazy need is normal** (no
 `[%pair [%none ~] [%none ~]]`, which `needToOrd` would keep): the one
-hypothesis left on `+shape-collapse`. -/
-def NormRun (env : CallEnv) (nm : Nomm) : Prop :=
-  ∀ nex g1, runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1) →
+hypothesis left on `+shape-collapse`.  The run and its start state are
+parameters (track W4): `NormRun (runLC env) gen0` on the class with `%6`
+(`normRun_six`), `NormRun (runLCS2 env snd) s0` at every nomm and state
+(`normRun_s2`, `CompRunAllNormSoft.lean`). -/
+def NormRun {σ : Type} (run : Option Nomm → Nomm → CGoalL CSet → List Nat → StateT σ Option (NextL CSet))
+    (s0 : σ) (nm : Nomm) : Prop :=
+  ∀ nex g1, run Option.none nm (CGoalL.done : CGoalL CSet) [] s0 = some (nex, g1) →
     WalkP (fun _ s => SureNorm s) 0 nex.laz
 
 /-- The fuel of the model's `+shape-collapse` on the lazy need of `nex`:
@@ -85,7 +89,7 @@ noncomputable def scOrdR (nex : NextL CSet) (cape : Cape) : NeedOrd := scOrd (sc
 /-- **The model's `+shape-collapse` returns at `scFuel`** on every final
 pass of the class whose needs are normal. -/
 theorem shapeCol_ret (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Bake.NoAx0 nm) (cape : Cape)
-    (hnorm : NormRun env nm) (nex : NextL CSet) (g1 : Gen (TreapMap mugF))
+    (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm) (nex : NextL CSet) (g1 : Gen (TreapMap mugF))
     (hr : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1)) :
     (shapeCol (scFuel nex cape) nex.laz cape).isSome := by
   have hl := l2i_lokOk 0 nex.laz (entry_lok env hn ha hr)
@@ -98,14 +102,14 @@ theorem shapeCol_ret (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Ba
   exact inter2Collapse_some cape _ intr fix ef
 
 /-- `FixRet` at the fuel of each run, from `NormRun`. -/
-theorem fixRet_norm (env : CallEnv) {nm : Nomm} (hnorm : NormRun env nm) (cape : Cape) :
+theorem fixRet_norm (env : CallEnv) {nm : Nomm} (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm) (cape : Cape) :
     ∀ nex g1, runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1) →
       ∀ intr, i12 cape (l2i nex.laz) = some intr → (fixLoop cape (fixFuel intr) intr).isSome :=
   fun nex g1 hr intr ei => fixRet_bound cape intr (i12_normal cape (l2i nex.laz) intr ei (l2i_normal 0 nex.laz (hnorm nex g1 hr)))
 
 /-- `ScAt` of the model's `ord` at `scFuel`. -/
 theorem scAt_R (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Bake.NoAx0 nm) (cape : Cape)
-    (hnorm : NormRun env nm) : ScAt env nm (fun nex => scOrdR nex cape) cape := by
+    (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm) : ScAt env nm (fun nex => scOrdR nex cape) cape := by
   intro nex g1 hr
   have hs := shapeCol_ret env hn ha cape hnorm nex g1 hr
   cases e : shapeCol (scFuel nex cape) nex.laz cape with
@@ -122,7 +126,7 @@ theorem cu_gate_scc_one_six_nf (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY M
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hnorm : NormRun env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm)
     (hbake : NoBakeOneO env nm (fun nex => scOrdR nex cape) cape DATA)
     (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hax' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
@@ -148,7 +152,7 @@ theorem cu_gate_scc_one_six_bake_nf (cape : Cape) (DATA FOL CODE JETS CALLS JH N
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hnorm : NormRun env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm)
     (hbake : BakeRunO env nm (fun nex => scOrdR nex cape) cape DATA)
     (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hax' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
@@ -173,7 +177,7 @@ example (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C Cape.no.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C Cape.no.toNoun DATA) FOL) CALLS) (INL' : Noun)
     (hinl : InlOK (C (C Cape.no.toNoun DATA) FOL) CODE INL sixBare INL') (env : CallEnv)
-    (hnorm : NormRun env sixBare)
+    (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) sixBare)
     (FUNC V : Noun) (hgot : getF mugF FUNC CODE = some (C (A 0) V))
     (hv : slot? 2 V = some sixBare.toNoun) :=
   cu_gate_scc_one_six_nf Cape.no DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls _
@@ -186,7 +190,7 @@ theorem cu_gate_scc_one_six_fol_nf (cape : Cape) (DATA FOL CODE JETS CALLS JH NA
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hnorm : NormRun env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm)
     (hbake : NoBakeOneO env nm (fun nex => scOrdR nex cape) cape DATA)
     (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
@@ -207,7 +211,7 @@ theorem cu_gate_scc_one_six_bake_fol_nf (cape : Cape) (DATA FOL CODE JETS CALLS 
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hnorm : NormRun env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) nm)
     (hbake : BakeRunO env nm (fun nex => scOrdR nex cape) cape DATA)
     (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
@@ -232,7 +236,7 @@ example (dh dt FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C capeHead.toNoun (C dh dt)) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C capeHead.toNoun (C dh dt)) FOL) CALLS) (INL' : Noun)
     (hinl : InlOK (C (C capeHead.toNoun (C dh dt)) FOL) CODE INL sixHead INL') (env : CallEnv)
-    (hnorm : NormRun env sixHead)
+    (hnorm : NormRun (runLC env) (gen0 : Gen (TreapMap mugF)) sixHead)
     (hord : ∀ nex g1, runLC env Option.none sixHead (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
       = some (nex, g1) → ∃ q, scOrdR nex capeHead = NeedOrd.pair NeedOrd.this q)
     (FUNC V : Noun) (hgot : getF mugF FUNC CODE = some (C (A 0) V))
