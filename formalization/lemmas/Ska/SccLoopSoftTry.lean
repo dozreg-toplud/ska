@@ -297,7 +297,7 @@ theorem softPot_start [HoonMapKeys Map] (bs : Map Blob) (o : Nat) : softPot bs [
   omega
 
 /-- A block of the form `[~ ~ %hop ~ *]` (asserted), or `[~ * %hop ~ *]` where `body` (the head of a
-soft call, where `+crash-need` puts immediates, line 5386): the block and its jump. -/
+soft call, where `+crash-need` puts immediates, line 5388): the block and its jump. -/
 def hopOf (o : Nat) (body : Bool) : CM Map (Blob × Jmp) := fun g =>
   (HoonMap.get g.blocks o).bind fun b =>
     if b.par = [] ∧ (body = true ∨ b.body = []) then
