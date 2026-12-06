@@ -79,19 +79,159 @@ theorem labs_iff {es : List (Nat × Lazy S)} {Q : Nat → Prop} : (∀ y ∈ Lab
   ⟨fun h e he => h e.1 (List.mem_map_of_mem he), fun h y hy => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy; exact h e he⟩
 
-/-- **A run that ends in `+copy`** (`%cons`, `%5`, `%6`, `%10`, `%2`, `%12`, ...): from a state `gm`
-reached from the run's start `g` with `RG`, the frame of the goal widened by the new labels and
-`Keep`, a `+copy` of a first result whose target is new and of lazies whose entries are new,
-meets the run's post. -/
+/-! ## The outer frame of a composite (track O11)
+
+A case of the run from `g0` toward `goal` is a composite of steps and sub-runs.  `OSt goal g0 g`:
+the state `g` reached so far keeps `RG`, the frame of the goal widened by the new labels and
+`Keep` off the goal's entries.  `OJ` / `OLz`: a jump / a lazy the composite may hand on (into the
+goal's frame or new; entries new or goal entries).  `OPost`: all three at the end; `OPost.post`
+is the run post.  `OSt.sub`: a sub-run whose goal fits the outer frame (`OGoal`) meets `OPost`.
+`post_copyL`: a `+copy` of such a result and such a lazy meets `OPost`. -/
+
+/-- The labels a composite run from `g0` toward `goal` may newly jump into: the goal's frame and
+every new label. -/
+abbrev OT (g0 : Comp.Gen Map) (goal : CGoalL S) (t : Nat) : Prop := GTg g0 goal t ∨ g0.bo ≤ t
+
+/-- **The state of a composite run** from `g0` toward `goal`, at `g`. -/
+structure OSt (goal : CGoalL S) (g0 g : Comp.Gen Map) : Prop where
+  rg : RG g
+  fr : Fr (OT g0 goal) g0 g
+  keep : Keep (GEnt goal) g0 g
+
+/-- **A jump a composite may hand on**: `JFit`, passing nothing, into the goal's frame or new. -/
+def OJ (goal : CGoalL S) (g0 g : Comp.Gen Map) (th : Jmp) : Prop :=
+  JFit g th ∧ th.args = [] ∧ OT g0 goal th.there
+
+/-- **A lazy a composite may hand on**: its entries' labels in `[1, bo)`, new or goal entries. -/
+def OLz (goal : CGoalL S) (g0 g : Comp.Gen Map) (laz : Lazy S) : Prop :=
+  ∀ y ∈ Labs (entries laz), 1 ≤ y ∧ y < g.bo ∧ (g0.bo ≤ y ∨ GEnt goal y)
+
+/-- **The post of a composite** from `g0` at `g` with the result `nex`. -/
+structure OPost (goal : CGoalL S) (g0 g : Comp.Gen Map) (nex : NextL S) : Prop where
+  st : OSt goal g0 g
+  j : OJ goal g0 g nex.th
+  lz : OLz goal g0 g nex.laz
+
+theorem OPost.post {goal : CGoalL S} {g0 g : Comp.Gen Map} {nex : NextL S} (P : OPost goal g0 g nex) :
+    RunPost goal g0 g nex :=
+  ⟨P.st.rg, P.st.fr.cut, P.st.keep, P.j.1, P.j.2.1, fun hl => P.j.2.2.resolve_right (Nat.not_le.mpr hl), P.lz⟩
+
+theorem OSt.start {goal : CGoalL S} {g0 : Comp.Gen Map} (h : RG g0) : OSt goal g0 g0 :=
+  ⟨h, Fr.refl _ _, Keep.refl _ _⟩
+
+theorem OJ.fr {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {th : Jmp} {T : Nat → Prop} (J : OJ goal g0 g th)
+    (F : Fr T g g') : OJ goal g0 g' th := ⟨J.1.fr F, J.2.1, J.2.2⟩
+
+theorem OLz.le {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {laz : Lazy S} (L : OLz goal g0 g laz)
+    (hb : g.bo ≤ g'.bo) : OLz goal g0 g' laz :=
+  fun y hy => ⟨(L y hy).1, Nat.lt_of_lt_of_le (L y hy).2.1 hb, (L y hy).2.2⟩
+
+/-- A lazy whose entries are among another's. -/
+theorem OLz.sub {goal : CGoalL S} {g0 g : Comp.Gen Map} {laz laz' : Lazy S} (L : OLz goal g0 g laz)
+    (h : ∀ y ∈ Labs (entries laz'), y ∈ Labs (entries laz)) : OLz goal g0 g laz' := fun y hy => L y (h y hy)
+
+theorem oLz_ofSure {goal : CGoalL S} {g0 g : Comp.Gen Map} (s : Sure S) : OLz goal g0 g (ofSure s) :=
+  fun y hy => by simp [ofSure, entries, bondEntries, forkEntries, Labs] at hy
+
+/-- A jump to a new label with no parameter. -/
+theorem oJ_new {goal : CGoalL S} {g0 g : Comp.Gen Map} {o : Nat} (j : JFit g (jmp0 o)) (ho : g0.bo ≤ o) :
+    OJ goal g0 g (jmp0 o) := ⟨j, rfl, Or.inr ho⟩
+
+/-- **A step inside a composite**: its triple at the outer frame moves `OSt`. -/
+theorem OSt.trip {σ α : Type} {π : σ → Comp.Gen Map} {goal : CGoalL S} {g0 : Comp.Gen Map} {P : σ → Prop}
+    {Q : α → σ → Prop} {m : StateT σ Option α} {s s' : σ} {x : α}
+    (H : GTrip π (OT g0 goal) (GEnt goal) P m Q) (O : OSt goal g0 (π s)) (p : P s) (e : m s = some (x, s')) :
+    OSt goal g0 (π s') ∧ Fr (OT g0 goal) (π s) (π s') ∧ Q x s' := by
+  obtain ⟨R, ⟨F, K⟩, q⟩ := H.run s x s' O.rg p e
+  exact ⟨⟨R, O.fr.trans F, O.keep.trans K O.fr.bo⟩, F, q⟩
+
+/-- A quiet step keeps `OSt`. -/
+theorem OSt.quiet {goal : CGoalL S} {g0 g g' : Comp.Gen Map} (O : OSt goal g0 g) (q : Quiet g g') :
+    OSt goal g0 g' ∧ Fr (OT g0 goal) g g' := by
+  obtain ⟨R, F⟩ := rg_quiet (T := OT g0 goal) O.rg q
+  exact ⟨⟨R, O.fr.trans F, O.keep.trans (Keep.ofSame fun y _ => quiet_sameAt O.rg q y) O.fr.bo⟩, F⟩
+
+/-- The entries of a goal (the lazy of a `%next` goal). -/
+def GLz : CGoalL S → List (Nat × Lazy S)
+  | CGoalL.next laz _ => entries laz
+  | _ => []
+
+/-- The targets of a goal. -/
+def GTo : CGoalL S → Nat → Prop
+  | CGoalL.next _ th, t => t = th.there
+  | CGoalL.pick z o, t => t = z.there ∨ t = o.there
+  | CGoalL.done, _ => False
+
+theorem gEnt_iff (goal : CGoalL S) (x : Nat) : GEnt goal x ↔ x ∈ Labs (GLz goal) := by
+  cases goal <;> simp [GEnt, GLz, Labs]
+
+theorem gTg_iff (g : Comp.Gen Map) (goal : CGoalL S) (t : Nat) : GTg g goal t ↔ GTo goal t ∨ TE g (GLz goal) t := by
+  cases goal <;> simp [GTg, GTo, GLz, TE, Labs]
+
+/-- **A sub-run's goal fits the outer frame**: its jumps are `OJ`, its lazy `OLz`. -/
+def OGoal (goal : CGoalL S) (g0 g : Comp.Gen Map) : CGoalL S → Prop
+  | CGoalL.next laz th => OJ goal g0 g th ∧ OLz goal g0 g laz
+  | CGoalL.pick z o => OJ goal g0 g z ∧ OJ goal g0 g o
+  | CGoalL.done => True
+
+/-- The goal itself fits its own frame at any later state. -/
+theorem oGoal_self {goal : CGoalL S} {g0 g : Comp.Gen Map} (h0 : RG g0) (hp : RunPre goal g0) (F : Fr (OT g0 goal) g0 g) :
+    OGoal goal g0 g goal := by
+  cases goal with
+  | next laz th =>
+    exact ⟨⟨hp.fit.1.fr F, hp.args laz th rfl, Or.inl (Or.inl rfl)⟩, fun y hy =>
+      ⟨(hp.ent y hy).1, Nat.lt_of_lt_of_le (hp.ent y hy).2 F.bo, Or.inr hy⟩⟩
+  | pick z o => exact ⟨⟨hp.fit.1.1.fr F, hp.fit.2.2.1, Or.inl (Or.inl rfl)⟩, ⟨hp.fit.2.1.1.fr F, hp.fit.2.2.2, Or.inl (Or.inr rfl)⟩⟩
+  | done => trivial
+
+/-- **A sub-run inside a composite**: from `OSt` and a goal that fits the outer frame, the run's
+post (the hypothesis of the run induction) gives `OPost` in the outer frame. -/
+theorem OSt.sub {goal goal' : CGoalL S} {g0 gs gs' : Comp.Gen Map} {nex : NextL S}
+    (h0 : RG g0) (O : OSt goal g0 gs) (G : OGoal goal g0 gs goal')
+    (H : RG gs → RunPre goal' gs → RunPost goal' gs gs' nex) : OPost goal g0 gs' nex := by
+  have hX : (∀ t, GTo goal' t → OT g0 goal t) ∧ (∀ x, GEnt goal' x → 1 ≤ x ∧ x < gs.bo ∧ (g0.bo ≤ x ∨ GEnt goal x)) ∧
+      RunPre goal' gs := by
+    cases goal' with
+    | next laz th =>
+      exact ⟨fun t e => by rw [show t = th.there from e]; exact G.1.2.2, fun x hx => G.2 x hx,
+        ⟨⟨G.1.1, Or.inl rfl⟩, fun _ _ e => by cases e; exact G.1.2.1, fun x hx => ⟨(G.2 x hx).1, (G.2 x hx).2.1⟩⟩⟩
+    | pick z o =>
+      exact ⟨fun t e => Or.elim e (fun e => by rw [e]; exact G.1.2.2) (fun e => by rw [e]; exact G.2.2.2),
+        fun x hx => False.elim hx,
+        ⟨⟨⟨G.1.1, Or.inl rfl⟩, ⟨G.2.1, Or.inr rfl⟩, G.1.2.1, G.2.2.1⟩, (fun _ _ e => by cases e), fun x hx => False.elim hx⟩⟩
+    | done => exact ⟨fun t e => False.elim e, fun x hx => False.elim hx,
+        ⟨trivial, (fun _ _ e => by cases e), fun x hx => False.elim hx⟩⟩
+  obtain ⟨hT, hE, pre⟩ := hX
+  have P := H O.rg pre
+  have te : ∀ t, TE gs (GLz goal') t → OT g0 goal t := fun t ht => by
+    by_cases hl : t < g0.bo
+    · obtain ⟨e, he, b, hb, j, hj, rfl⟩ := ht
+      rcases O.fr.pred e b hb j hj hl with x | ⟨b0, hb0, hj0⟩
+      · exact x
+      · rcases (hE e ((gEnt_iff _ _).mpr he)).2.2 with hn | hg
+        · rw [h0.none hn] at hb0; cases hb0
+        · exact Or.inl ((gTg_iff _ _ _).mpr (Or.inr ⟨e, (gEnt_iff _ _).mp hg, b0, hb0, j, hj0, rfl⟩))
+    · exact Or.inr (Nat.not_lt.mp hl)
+  have hZ : ∀ t, GTg gs goal' t → OT g0 goal t := fun t ht => ((gTg_iff _ _ _).mp ht).elim (hT t) (te t)
+  refine ⟨⟨P.rg, O.fr.trans (P.fr.mono hZ), fun x hx hA => (O.keep x hx hA).trans
+    (P.keep x (Nat.lt_of_lt_of_le hx O.fr.bo) fun h' => ?_)⟩, ⟨P.jf, P.args, ?_⟩, fun y hy => ?_⟩
+  · rcases (hE x h').2.2 with c | c
+    · exact absurd hx (Nat.not_lt.mpr c)
+    · exact hA c
+  · by_cases hl : nex.th.there < gs.bo
+    · exact hZ _ (P.th hl)
+    · exact Or.inr (Nat.le_trans O.fr.bo (Nat.not_lt.mp hl))
+  · obtain ⟨y1, y2, y3⟩ := P.ent y hy
+    exact ⟨y1, y2, y3.elim (fun c => Or.inl (Nat.le_trans O.fr.bo c)) fun c => (hE y c).2.2⟩
+
+/-- **A `+copy` ends a composite** (`%cons`, `%5`, `%6`, `%10`, `%2`, `%12`, ...): from `OSt`, a
+first result whose jump is `OJ` and two lazies with `OLz`, the `+copy` meets `OPost` (its jump is a
+new hop). -/
 theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} {second : Lazy S} {nex : NextL S}
-    (Rm : RG gm) (Fm : Fr (fun t => GTg g goal t ∨ g.bo ≤ t) g gm) (Km : Keep (GEnt goal) g gm)
-    (jf : JFit gm first.th) (ft : g.bo ≤ first.th.there)
-    (E1 : ∀ y ∈ Labs (entries first.laz), 1 ≤ y ∧ y < gm.bo ∧ g.bo ≤ y)
-    (E2 : ∀ y ∈ Labs (entries second), 1 ≤ y ∧ y < gm.bo ∧ g.bo ≤ y)
-    (e : (copyL first second : CM Map (NextL S)) gm = some (nex, g')) : RunPost goal g g' nex := by
-  obtain ⟨R', ⟨F', K'⟩, J'⟩ := (hr_copyL (T := fun t => GTg g goal t ∨ g.bo ≤ t) (A := GEnt goal) first second).run
-    gm nex g' Rm ⟨jf, Or.inr ft⟩ e
-  have fbo := Fm.bo
+    (O : OSt goal g gm) (J : OJ goal g gm first.th) (L1 : OLz goal g gm first.laz) (L2 : OLz goal g gm second)
+    (e : (copyL first second : CM Map (NextL S)) gm = some (nex, g')) : OPost goal g g' nex := by
+  obtain ⟨O', F', J'⟩ := O.trip (π := id) (hr_copyL (T := OT g goal) (A := GEnt goal) first second) ⟨J.1, J.2.2⟩ e
+  have fbo := O.fr.bo
   have fbo' : gm.bo ≤ g'.bo := F'.bo
   unfold copyL at e
   obtain ⟨o, g1, e1, e⟩ := bind_some e
@@ -103,11 +243,10 @@ theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} 
   have bo1 : (gm.emitted ⟨[], [], Termin.hop first.th⟩).bo = gm.bo + 1 := rfl
   have Q := copyLazyL_lab (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y)) _ first.laz second _ _ l e2
     ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y))).mp fun y hy => by
-      have := E1 y hy; exact ⟨this.1, by omega, Or.inl this.2.2⟩)
+      have := L1 y hy; exact ⟨this.1, by omega, this.2.2⟩)
     ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y))).mp fun y hy => by
-      have := E2 y hy; exact ⟨this.1, by omega, Or.inl this.2.2⟩)
-  exact ⟨R', (Fm.trans F').cut, Km.trans K' Fm.bo, J', rfl, fun hl => absurd hl (by show ¬ gm.bo < g.bo; omega),
-    labs_iff.mpr Q⟩
+      have := L2 y hy; exact ⟨this.1, by omega, this.2.2⟩)
+  exact ⟨O', ⟨J', rfl, Or.inr fbo⟩, labs_iff.mpr Q⟩
 
 /-! ## `%6` for a goal `%next`: the branches and `+sect` -/
 
@@ -316,6 +455,11 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
 #check @rg_sixSimple
 #check @rg_sixFork
 #check @post_copyL
+#check @OSt.sub
+#check @OSt.trip
+#check @OSt.quiet
+#check @OPost.post
+#check @oGoal_self
 
 end Raw
 end SkaModel
