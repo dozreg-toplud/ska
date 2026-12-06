@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompSccOfSoftOneRunSoft
 import lemmas.Compiler.CompSccLoopSoftMemDone2
 import lemmas.Compiler.CompSccOfSweep
+import lemmas.Compiler.CompRunAllNormSoft
 
 /-!
 # The `%done` pass of a loop member on the fixed soft model: the restatement (track K29)
@@ -11,14 +12,16 @@ The loop gate's leaf `doneCall` is `MemDoneCallS2` (`CompSccLoopSoftMemDone2.lea
 the twin for a member of `oneRunS_of_link` / `oneRunS_of_softChain` (one bell):
 
 * `MemFinS2`: the model's facts of the member's `%done` compile (the tail of `MemDoneCallS2`
-  after its run link: `+shape-collapse`, no argument left, the registers, `+sure-of`, the two
-  `finishLFCS2`); model-only, no pill in it.
+  after its run link: no argument left, the registers, the two `finishLFCS2`; since track W4 not
+  that `+shape-collapse` and `+sure-of` answer: `memFinS2_full` derives them from the run and the
+  invariant `GInv` of its result); model-only, no pill in it.
 * **`memDoneCallS2_of_link`**: `MemDoneCallS2` at the rest predicate `RKD SC0 MO0 inl Pf` of any
   kind, from the loop's `QK` and the members' `sure` entries at the cache of the call, `+inlined`
   keeping it (`InlKeep`), a threaded run link of `runLCS2` at ANY pair `X`, `Y` that starts at
-  `EMD` and ends in `EMDS`, and `MemFinS2`.  The cache clause is read from `EMDS`.
+  `EMD` and ends in `EMDS`, `GInv` of the run's result, and `MemFinS2`.  The cache clause is read from `EMDS`.
 * **`memDoneCallS2_of_softChain`**: its instance at the soft class (`comp_run_softChain2` at
-  `XN EMDS ~`, `ExtSE EMDS`): what is left is `SoftChainOk2 .. true ..` of the member's nomm.
+  `XN EMDS ~`, `ExtSE EMDS`; its `GRes` half gives `GInv` of the result): what is left is
+  `SoftChainOk2 .. true ..` of the member's nomm.
 * `memDoneCallS2_congr`: `MemDoneCallS2` reads its rest predicate only through its extension (so
   the leaf at `Glue.RNest` is this one at the kind `Glue.nestKindOf`, `Glue.rNest_iff_rKD`).
 -/
@@ -33,19 +36,46 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 /-- **The model's facts of a member's `%done` compile on the fixed soft model**: the tail of
-`MemDoneCallS2` after the run link, for the answer `(nex, g1)` of `runLCS2`. -/
+`MemDoneCallS2` after the run link, for the answer `(nex, g1)` of `runLCS2`, WITHOUT its collapse
+part (track W4): that `+shape-collapse` (`shapeColT`, the collapse to its fixed point) and
+`+sure-of` answer is not asked; `memFinS2_full` derives both from the run (`l2i_allN_s2`: the
+sure needs are normal) and the invariant of its result (`GInv`: no look at `0`).  What is asked:
+no argument left and, at the collapse's `ord`, the registers of the need and the two
+`finishLFCS2`. -/
 def MemFinS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (st : St Noun NeedOrd) (b : Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) : Prop :=
-  ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
+  nex.th.args = [] ∧ ∀ ord, shapeColT nex.laz cape = some ord →
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
-    ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur ∧
       (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
       ∀ (prev : NeedOrd), st.ml b = some prev →
         msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
         ∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
           (fun n => bakeNeed n (Sock.mk cape DATA)) (some ((⟨Sock.mk cape DATA, FOL⟩ : Bell), (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape))) = some s
+
+/-- **The collapse part of `MemFinS2` is a theorem** where the run's result has `GInv`: the
+facts of the member's compile as `MemDoneCallS2` reads them (with `+shape-collapse` and
+`+sure-of` answering). -/
+theorem memFinS2_full {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}
+    {st : St Noun NeedOrd} {b : Noun} {cape : Cape} {DATA FOL : Noun} {nm : Nomm} {nex : NextL CSet}
+    {g1 : GenSf (TreapMap mugF)}
+    (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
+      (GenSf.ofGen gen0) = some (nex, g1))
+    (hG : GInv g1.g nex.goal) (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm nex g1) :
+    ∃ ord, shapeColT nex.laz cape = some ord ∧ nex.th.args = [] ∧
+      ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+      ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur ∧
+        (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
+          (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
+        ∀ (prev : NeedOrd), st.ml b = some prev →
+          msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
+          ∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
+            (fun n => bakeNeed n (Sock.mk cape DATA)) (some ((⟨Sock.mk cape DATA, FOL⟩ : Bell), (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape))) = some s := by
+  obtain ⟨ord, hcol⟩ := Option.isSome_iff_exists.1 (shapeColT_some_s2 hrunL hG cape)
+  obtain ⟨sur, hsur⟩ := sureOf_some_ginv hG cape
+  obtain ⟨nedF, g2, ha, hf1, hf2⟩ := hfin.2 ord hcol
+  exact ⟨ord, hcol, hfin.1, nedF, g2, ha, sur, hsur, hf1, hf2⟩
 
 /-- **`MemDoneCallS2` from a threaded run link of `runLCS2`** (any kind; any pair `X`, `Y` that
 starts at `EMD` and ends in `EMDS` of the member run). -/
@@ -66,11 +96,12 @@ theorem memDoneCallS2_of_link (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (o
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
     (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1))
-    (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm nex g1) :
+    (hG : GInv g1.g nex.goal) (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm nex g1) :
     MemDoneCallS2 r snd order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB SCC CODE
       LSR JH CACHE0 b ML CACHE := by
   have hE0 : EMD env SC0 MO0 inl P Pf S st xs (cuRest CA1) := eMD_start hPS hQ (hrs ▸ hsh) hik
-  refine ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hlink, hX _ hE0, ?_, hfin⟩
+  refine ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hlink, hX _ hE0, ?_,
+    memFinS2_full hrunL hG hfin⟩
   intro x1 hy
   obtain ⟨hA1, -, hQ1, hS1⟩ := hY _ x1 hE0 hy
   obtain ⟨C1, C2, C3, C4, SU, hc, -⟩ := hA1
@@ -96,13 +127,15 @@ theorem memDoneCallS2_of_softChain (r : RealCfg) (snd : Nomm → NeedOrd → Boo
     (hfin : MemFinS2 r snd order kids st b cape DATA FOL nm nex g1) :
     MemDoneCallS2 r snd order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB SCC CODE
       LSR JH CACHE0 b ML CACHE :=
+  have H := comp_run_softChain2 rfl (by simp [memDCtx, nock_exec]) (envDoneS2 r snd order kids st) snd
+    (EMDS env SC0 MO0 inl P Pf S st xs) (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs))
+    (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) nm true Option.none hcls CGoalL.done
+    (fun _ _ _ e => by cases e) []
   memDoneCallS2_of_link r snd order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS ML0 CB SCC CODE LSR JH
     CACHE0 b ML CACHE hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hinl hik
     (XN (EMDS env SC0 MO0 inl P Pf S st xs) Option.none) (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs))
     (fun y h => ⟨eMDS_of h, rfl, rfl⟩) (fun y z h hy => hy.2 (eMDS_of h))
-    ((comp_run_softChain2 rfl (by simp [memDCtx, nock_exec]) (envDoneS2 r snd order kids st) snd _ _
-      (fun msup => yOkS_xnE (fun y s h => eMDS_soft y s h) msup) nm true Option.none hcls CGoalL.done
-      (fun _ _ _ e => by cases e) []).1 (GenSf.ofGen genEntry) rfl) nex g1 hrunL hfin
+    (H.1 (GenSf.ofGen genEntry) rfl) nex g1 hrunL (H.2 (GenSf.ofGen gen0) nex g1 rfl hrunL).2.2.1 hfin
 
 /-- `MemDoneCallS2` reads its rest predicate only through its extension. -/
 theorem memDoneCallS2_congr {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}
