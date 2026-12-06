@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunLFSt` FROM ONE PREMISE ABOUT `+soft-done` (track O14, 2026-12-06,
+  `reports-2026-12-06/track-O14.md`; commits `652857f8` .. `f0fbf9f2`).  New `Ska/RawStFin.lean`:
+  `qs_coerceLazyLS` (`+coerce-lazy` with soft calls makes no label), `o_coerceSoftM` (`+coerce-soft`
+  adds fresh blocks only), `runLFSt_of_softDone : SoftDoneSt → RunLFSt`, `stInv_finishLFCS2`
+  (`finishLFCS2_stInv` with `SoftDoneSt` its only premise).  New `Ska/RawStSoftDone.lean`:
+  `rg_batch` (old blocks re-pointed into fresh ones keep `RG` with a rank built once, from a cap per
+  fresh label: no single re-point keeps a rank), the batch state `BSt` along the steps (start,
+  quiet, emit, emir, end), `bst_monoTryLoop`.  Left: the branches of `softEmit` and the `soft`
+  clause of the `CMS` run post (per entry: `plain` and `last` hops, distinct labels; "`plain` and
+  `l` are never lazy entries" from the Hoon, told to the author).  `full17_linked` untouched; axioms
+  propext / Classical.choice / Quot.sound.
 - `run` AND `ans` NO LONGER ASK `nex.th.args = []`; THE REST EXECUTED AT THE 501 `%done` RUNS
   (track W8, 2026-12-06, `reports-2026-12-06/track-W8.md`; commits `ed964368`, `3cb9db2e`,
   `39fdaaa7`, `0066d32c`).  New guard `checks/Ska/DoneFinCheck.lean` (38 s): at the 501 `%done`
