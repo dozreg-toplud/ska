@@ -4,10 +4,12 @@ import lemmas.Ska.OptAliasField
 # The fold-dead blocks of a straight (track O10)
 
 `FoldDead strict bl o`: the block `o` is reachable from `0` but a static redo of the folding of
-`+alias` (the tests it decides) never enters it.  It is the set `Dead` of `Compiler.optTotal_of_inv`
-(`Compiler/OptLinkTotalFold.lean`): `ReadsIn` holds OUTSIDE it on all 1,076 raw straights of the
-registered corpus, where plain `ReadsIn` fails on 20 (`checks/Ska/RawInvRegFold.lean`, which
-evaluates THIS definition and compares it with its array twin).
+`+alias` (the tests it decides) never enters it.  `ReadsIn` holds OUTSIDE it on all 1,076 raw
+straights of the registered corpus, where plain `ReadsIn` fails on 20 (`checks/Ska/RawInvRegFold.lean`,
+which evaluates THIS definition and compares it with its array twin).  It is NOT the set of
+`Compiler.optTotal_of_inv`: `FoldSound` (`Compiler/OptLinkTotalFold.lean`) is false at it (track O10),
+and the premise is now `ReadsIn` at the blocks the walk of `+alias` keeps on the output of the
+structural loop (`ReadsLoop`, track O12).
 
 ## The fold (`foldRun`), rule for rule after the model of `+alias` (`Ska/OptAliasModel.lean`)
 

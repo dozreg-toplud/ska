@@ -287,6 +287,52 @@ def hopsOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
   let bl : LM Blob := ⟨l⟩
   (bbTopo (l.length + 1) bl).bind fun t => (removeHops (l.length + 1) bl (revCfg bl t) t).map fun r => r.2.l
 
+/-! ## Track O12: the walk's own drop set on the output of the structural loop (`ReadsLoop`)
+
+`Compiler.optTotal_of_inv` asks `ReadsIn` only at the blocks the walk of the first `+alias` KEEPS
+(`Compiler.KeptBy`) on the output of the structural loop (`Compiler.ReadsLoop`).  Here that set is
+computed by the model itself: the loop as `Opt.optimizeOnce` runs it (`structR`), then the walk of
+`Opt.aliasBlock` over its order, a block kept when it is `0` or still has a predecessor when the walk
+reaches it (`keptGo`).  The pick of the pill (`Ana.pickR FinMap`) is not executable; the walk is run
+with two picks (the first and the last member) and gives the same drop set. -/
+
+/-- The output `(topo, rev, blocks)` of the model's structural loop, as `optimizeOnce` runs it. -/
+def structR (l : List (Nat × Blob)) : Option (List Nat × LM (List Nat) × LM Blob) :=
+  let bl : LM Blob := ⟨l⟩
+  let fuel := l.length + 10
+  (bbTopo fuel bl).bind fun t0 => structLoop fuel fuel bl t0 (revCfg bl t0)
+
+/-- The blocks the walk of the model's `+alias` keeps (`Compiler.KeptBy`: the walk of the blocks before
+`o` returns and `o` is `0` or still has a predecessor), in the order walked, and whether the whole
+walk returns (when a block stops it, that block is kept or not as its predecessors say, and no later
+block is kept). -/
+def keptGo (pick : List Nat → Nat) (n : Nat) (bl : LM Blob) : List Nat → AGen LM → List Nat → List Nat × Bool
+  | [], _, acc => (acc.reverse, true)
+  | o :: t, g, acc =>
+    let acc' := if g.rev o = [] ∧ o ≠ 0 then acc else o :: acc
+    match aliasBlock pick n bl g o with
+    | some g' => keptGo pick n bl t g' acc'
+    | none => (acc'.reverse, false)
+
+/-- `ReadsLoop` on one straight: `(the walk returns, ReadsIn at the reachable kept blocks (`ReadsKept`),
+the reachable blocks with a bad read, of them the ones the walk keeps, the reachable blocks the walk
+drops, the fold-dead blocks of the loop's output by `FoldDead false`)`; all `false` / empty when the
+structural loop does not return. -/
+def keptInfo (pick : List Nat → Nat) (n : Nat) (l : List (Nat × Blob)) :
+    Bool × Bool × List Nat × List Nat × List Nat × List Nat :=
+  match structR l with
+  | none => (false, false, [], [], [], [])
+  | some r =>
+    let l' := OptRingCheck.norm r.2.2
+    let a := mkBlk l'
+    let R := reach a
+    let D := allDefsM a
+    let (K, ret) := keptGo pick n r.2.2 r.1 (aliasInit r.2.1) []
+    let rbs := (blocks a).filter fun (o, _) => R.getD o false
+    let bad := (rbs.filter fun (_, b) => !(readsOf b).all (regOK n D)).map (·.1)
+    (ret, rbs.all (fun (o, b) => !K.contains o || (readsOf b).all (regOK n D)), bad, bad.filter K.contains,
+      (rbs.filter fun (o, _) => !K.contains o).map (·.1), foldDead false l')
+
 end RawInvRegFold
 end SkaModel
 end Formalization
@@ -396,3 +442,31 @@ def foldSum (strict : Bool) : List (Nat × Bool × Nat × Nat × Bool × Bool ×
 #guard (clauses 1 witWalk, foldDead false witWalk, twinDead false witWalk, (foldInfo false 1 witWalk).2.2.2.1,
     (structOut witWalk).map fun l => (l.length, foldDead false l), (OptRingCheck.run 1 witWalk).isSome) ==
   ((List.replicate 12 true) ++ [false], [6], [6], true, some (9, [6]), false)
+
+/-! ## Track O12: `ReadsLoop`, executed (the walk's own drop set after the structural loop)
+
+`ReadsLoop` asks `ReadsIn` at the blocks the walk of the first `+alias` keeps on the output of the
+structural loop.  On the 1,056 straights with no bad read after the loop (the guard "AFTER THE MODEL'S
+STRUCTURAL LOOP" above: the straights with a bad read there are the 20 of `fails 12`) it holds
+whatever the walk keeps.  On the 20 the walk is run here (the model's `aliasBlock`, picks: first
+member, and last member for the drop set): 591 (1,124 blocks) is left out, the interpreted walk takes
+more than ten minutes on it (track O12's scratch run). -/
+
+/-- The 19 straights with a bad read after the loop, 591 left out. -/
+def kept19 : List Nat := [107, 129, 220, 332, 340, 362, 381, 387, 531, 608, 647, 707, 890, 902, 914, 955, 992, 1017, 1043]
+
+-- ON THE 19: the walk returns, `ReadsKept` holds, no bad block is kept, the walk drops EXACTLY the
+-- bad blocks, which are exactly the fold-dead blocks of the loop's output (O10's `FoldDead false`),
+-- and the last member as the pick drops the same blocks
+#guard (((fails 12).map (·.idx)).filter (· != 591)) == kept19
+#guard (let rs := (data.filter fun c => kept19.contains c.idx).map fun c =>
+    (keptInfo (fun l => l.headD 0) c.nargs c.blks, (keptInfo (fun l => l.getLastD 0) c.nargs c.blks).2.2.2.2.1)
+  (rs.length, rs.all fun (k, d') => k.1 && k.2.1 && k.2.2.2.1.isEmpty && k.2.2.1 == k.2.2.2.2.1 &&
+    k.2.2.2.2.1 == k.2.2.2.2.2 && d' == k.2.2.2.2.1)) == (19, true)
+
+-- O10's witnesses: on `witRun` and `witWalk` (the model's `+optimize` does not return) the walk KEEPS
+-- the bad block and stops there, so `ReadsLoop` is false on both (`optTotal_of_inv` asks nothing
+-- false); on `witWalk` it drops `1` where the fold drops `6`.  `wit` (bad block a `%don`, `+optimize`
+-- returns): the walk returns and keeps the bad block `7` too (`ReadsLoop` is sufficient, not necessary)
+#guard [witRun, witWalk, wit].map (fun l => keptInfo (fun l => l.headD 0) (if l == witWalk then 1 else 2) l) ==
+  [(false, false, [7], [7], [5], [5]), (false, false, [6], [6], [1], [6]), (true, false, [7], [7], [5], [5])]

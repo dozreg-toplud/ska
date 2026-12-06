@@ -1,26 +1,25 @@
 import lemmas.Compiler.OptLinkTotalAvail
 
 /-!
-# `ReadsIn` outside the blocks `+alias` folds away (track O8)
+# `ReadsIn` at the blocks the first walk of `+alias` keeps (tracks O8, O10, O12)
 
 `ReadsIn` fails on 20 of the 1,076 raw straights of the registered corpus (`checks/Ska/RawInvRegCheck`):
 a block with no op passes a register nothing defines, behind the re-test of a `%6` whose crashing
 side is a `%bom` with a label.  `+optimize` returns on them because `+alias` folds the re-test first
-and never walks the block.  Executed (`checks/Ska/RawInvRegFold.lean`): such a block is FOLD-DEAD,
-and `ReadsIn` holds outside the fold-dead blocks on all 1,076, before and after the model's
-structural loop.  Here the totality of `+optimize` takes `ReadsIn` outside ANY set `Dead` of blocks,
-given what `Dead` owes:
+and never walks the block.  No STATIC set of dead blocks on the raw straight works (track O10:
+`FoldSound` is false at `FoldDead`), so the set is the one `+alias` itself drops, on its own input:
 
-* **`FoldSound pick N J Dead`**: the three structural passes keep `ReadsIn N` outside `Dead` (the
-  first `+alias` runs after `structLoop`), and the walk of `+alias` keeps no block of `Dead`
-  (`KeptBy`, `OptLinkTotalWalk.lean`);
-* **`foldSound_none`**: the empty set owes nothing (the passes keep `ReadsIn`);
-* **`firstKeep_fold`**: `FoldSound` gives `FirstKeep` (`OptLinkTotalN.lean`) for passes whose
-  `+alias` is the model: `+alias` returns (`aliasRetN_of` at `K` = not `Dead`) and its output has
-  `ReadsIn N` (`alias_readsIn` at the same `K`), so the later rounds run on `ReadsIn N`.
-
-`Compiler.optTotal_of_inv` (`PokeLinkOpt.lean`) takes `FoldSound` and `ReadsIn` outside `Dead`; its
-old statement (plain `ReadsIn`) is the instance at `Dead` empty.
+* **`ReadsKept pick N r`**: `ReadsIn N` at the blocks the walk of `+alias` keeps (`KeptBy`,
+  `OptLinkTotalWalk.lean`) on `r = (topo, rev, blocks)`;
+* **`ReadsLoop pick N bl`**: `ReadsKept` on every output of the structural loop of `+optimize-once`
+  run on `bl` (`+bb-topo`, then `structLoop` at the same fuel: the input of the first `+alias`).
+  This is the third premise of `Compiler.optTotal_of_inv` (`PokeLinkOpt.lean`);
+* **`firstKeep_kept`**: `ReadsLoop` owes nothing: it is `FirstKeep` (`OptLinkTotalN.lean`) for passes
+  whose `+alias` is the model (`aliasRetN_of` and `alias_readsIn` at `K` = the kept blocks);
+* **`readsLoop_of_fold`**: `ReadsIn` outside a set `Dead` that owes `FoldSound` (the structural passes
+  keep it, the walk keeps none of its blocks) gives `ReadsLoop`; plain `ReadsIn` is the instance at
+  `Dead` empty (`foldSound_none`).  Executed: `ReadsLoop` holds on all 1,076, and the walk drops
+  every bad block (`checks/Ska/RawInvRegFold.lean`, track O12).
 -/
 
 namespace Formalization
@@ -59,25 +58,50 @@ theorem foldSound_none (pick : List Nat → Nat) (N : Nat) (Br : Map Blob → Pr
   middle := fun _ _ _ _ _ hR h => (mid_reads h (readsIn_of_k hR fun _ => not_false)).k _
   walk := fun _ _ _ _ _ _ _ _ _ _ _ => not_false
 
-/-- **`FoldSound` gives what the first round owes** for passes whose `+alias` is the model (any
-`pick` that picks a member): `+alias` returns on blocks with `ReadsIn` outside `Dead` and its output
-has `ReadsIn N`. -/
-theorem firstKeep_fold {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
-    {P : Passes Map} (ha : P.alias = aliasM pick) {N : Nat} {Br : Map Blob → Prop}
-    {Dead : Map Blob → Nat → Prop} (F : FoldSound pick N (fun bl => DInvR bl Br) Dead)
-    (ρ : Nat → Nat) (L : List Nat) : FirstKeep P ρ L N (fun bl => DInvR bl Br) (ReadsOut N Dead) where
-  hops := F.hops
-  rub := F.rub
-  middle := F.middle
+/-- **`ReadsIn N` at the blocks the walk of `+alias` keeps** on `r = (topo, rev, blocks)`: the
+premise of the first `+alias` (`K` of `aliasRetN_of` and `alias_readsIn` at the kept blocks). -/
+def ReadsKept (pick : List Nat → Nat) (N : Nat) (r : List Nat × Map (List Nat) × Map Blob) : Prop :=
+  ReadsInK N r.2.2 (KeptBy pick N r.2.2 r.1 r.2.1)
+
+/-- **`ReadsKept` on the output of the structural loop of `+optimize-once`** run on `bl` (the order of
+`+bb-topo` at some fuel, then `structLoop` at that fuel, as `Opt.optimizeOnce` runs them). -/
+def ReadsLoop (pick : List Nat → Nat) (N : Nat) (bl : Map Blob) : Prop :=
+  ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
+    ReadsKept pick N r
+
+/-- **`ReadsLoop` owes nothing**: it is what the first round owes, for passes whose `+alias` is the
+model (any `pick` that picks a member): `+alias` returns on blocks with `ReadsIn` at the blocks its
+walk keeps, and its output has `ReadsIn N`. -/
+theorem firstKeep_kept {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
+    {P : Passes Map} (ha : P.alias = aliasM pick) {N : Nat} {Br : Map Blob → Prop} (ρ : Nat → Nat)
+    (L : List Nat) : FirstKeep P ρ L N (fun bl => DInvR bl Br) (ReadsLoop pick N) (ReadsKept pick N) where
+  loop := fun fuel _ topo r _ _ hR ht h => hR fuel topo r ht h
   alias := fun bl topo rev hI hJ hR hT => by
-    have hK := F.walk ρ L bl topo rev hI hJ hT hR
     obtain ⟨⟨f, bl'⟩, e⟩ := Option.isSome_iff_exists.1
-      (aliasRetN_of pick hpick ρ L N bl topo rev hI hJ hR hK hT)
+      (aliasRetN_of pick hpick ρ L N bl topo rev hI hJ hR (fun _ h => h) hT)
     obtain ⟨I', l', s'⟩ := aliasM_step hI hT e
     obtain ⟨gF, hw, he⟩ := Option.map_eq_some_iff.mp e
     simp only [Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
-    exact ⟨_, _, by rw [ha]; exact e, I', alias_readsIn hpick (dInvR_dInvS hJ) hT hR hK hw, l', s'⟩
+    exact ⟨_, _, by rw [ha]; exact e, I', alias_readsIn hpick (dInvR_dInvS hJ) hT hR (fun _ h => h) hw, l', s'⟩
+
+/-- **`FoldSound` gives `ReadsLoop`**: the structural loop keeps `StInv` and `ReadsIn N` outside `Dead`
+(the fields `hops`, `rub`, `middle`), and the walk keeps no block of `Dead` on its output (`walk`).
+Plain `ReadsIn` is the instance at `Dead` empty (`foldSound_none`). -/
+theorem readsLoop_of_fold {P : Passes Map} {pick : List Nat → Nat} {N : Nat} {J : Map Blob → Prop}
+    {Dead : Map Blob → Nat → Prop} (hD : ∀ fuel, DriverHyp fuel P J TopoInvR (fun _ _ => True))
+    (F : FoldSound pick N J Dead) {ρ : Nat → Nat} {L : List Nat} {bl : Map Blob} (hI : StInv ρ L bl)
+    (hJ : J bl) (hR : ReadsOut N Dead bl) : ReadsLoop pick N bl := by
+  intro fuel topo r ht h
+  have tR0 := (hD fuel).topo _ _ hJ ht
+  obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
+  obtain ⟨Il, Rl⟩ := structLoop_reads (hD fuel) (R := fun b => StInv ρ L b ∧ ReadsOut N Dead b)
+    (fun _ _ _ _ _ _ hJ hT hR h => ⟨(hops_inv_step hR.1 hT.1 h).1, F.hops _ _ _ _ _ _ hJ hT hR.2 h⟩)
+    (fun _ _ _ hJ hR h => ⟨(rub_inv_step hR.1 h).1, F.rub _ _ _ hJ hR.2 h⟩)
+    (fun _ _ _ _ hJ hR h => ⟨(mid_inv_step hR.1 h).1, F.middle _ _ _ _ hJ hR.2 h⟩)
+    fuel bl topo _ r hJ tR0 ⟨hI, hR⟩ h
+  have hK := F.walk ρ L _ _ _ Il Jl tRl Rl
+  exact fun o b i x ho hk hb hx => Rl o b i x ho (hK o hk) hb hx
 
 end Compiler
 end Formalization
