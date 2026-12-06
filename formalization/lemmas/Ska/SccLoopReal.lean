@@ -32,7 +32,8 @@ namespace Formalization.SkaModel.SccLoop
 open Nock Formalization.Hoon Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
 
 /-- What the compile of a member reads of the member itself: its nomm (the product of
-`+inlined`), the cape and data of `less.b`, and a fuel at which `+shape-collapse` returns. -/
+`+inlined`), the cape and data of `less.b`, and a fuel that no model reads since track W3 (the
+collapses run to their fixed point, `Ska/ShapeColTot.lean`; the table `infoT` puts `0`). -/
 structure MemInfo where
   nm : Nomm
   cape : Cape

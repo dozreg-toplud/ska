@@ -7,7 +7,7 @@ import lemmas.Compiler.PokeLinkGood5
 
 `oneCalleeS_of_calls` (`Compiler/CompSccOfSoftCall.lean`) builds the table's disjunct `OneCalleeS`
 from `OneStat env envb CODE JH ht D b nm`, a HYPOTHESIS: nothing derived it for the table's own
-`envb` and nomm.  Here it is derived at the table `tabOf cf` of `Glue/TabOf.lean`.
+`envb` and nomm.  Here it is derived at the table `tabOf` of `Glue/TabOf.lean`.
 
 * **`ht_reach`**: the height.  At any `ht` with `HtRank` and `HtScc` of a `sccs.cache` that holds
   SCCs of the table (`SccsIs`) and is closed under `calls` (`SccsClosedM`), a bell `c` that a bell
@@ -288,7 +288,7 @@ theorem hintAll_bells {R : Bell → Prop} {Q Q' : Option Nomm → Nomm → Nomm 
 
 open Classical in
 /-- A callee of `b` in the table's sense is reached from `b`. -/
-theorem calleeOf_reach {cf : Nat} {L : LongB FinMap} {b c : Bell} (h : CalleeOf cf L b c) :
+theorem calleeOf_reach {L : LongB FinMap} {b c : Bell} (h : CalleeOf L b c) :
     Compiler.Reach L.code b c := by
   rcases h with ⟨hc, -⟩ | hc
   · exact (mem_sccL.1 hc).2.1
@@ -296,8 +296,8 @@ theorem calleeOf_reach {cf : Nat} {L : LongB FinMap} {b c : Bell} (h : CalleeOf 
 
 /-- The table's environment of the `%done` compile of `b` with rings from `call.cole` reads the
 code noun (`EnvFrom`). -/
-theorem envFrom_fin {cf : Nat} {L : LongB FinMap} {b : Bell} {e : Comp.CallEnv} (COLE : Noun)
-    (hpu : e.pure = (tabEnv cf L b).pure) (hcod : e.cod = (tabEnv cf L b).cod) :
+theorem envFrom_fin {L : LongB FinMap} {b : Bell} {e : Comp.CallEnv} (COLE : Noun)
+    (hpu : e.pure = (tabEnv L b).pure) (hcod : e.cod = (tabEnv L b).cod) :
     EnvFrom { e with ring := ringOf COLE } (codeNoun flagsOf L.code) COLE :=
   ⟨fun x => congrFun hcod x,
     fun x v hv => by
@@ -310,14 +310,14 @@ theorem envFrom_fin {cf : Nat} {L : LongB FinMap} {b : Bell} {e : Comp.CallEnv} 
 open Classical in
 /-- **`OneCallOk` at the table** (the static facts of a direct callee, or of a trap, of a one-bell
 callee `b`): at the callers' environment `envOf CODE COLE T.need T.sure sof` and the callee's own
-environment, the table's `envFinT cf L b` with the rings of `call.cole`, EVERY conjunct of
+environment, the table's `envFinT L b` with the rings of `call.cole`, EVERY conjunct of
 `OneCallOk` holds at every direct call and every trap of the nomm of `+inlined`, at `jets-hot = ~`.
 The code entry is `calleeOf_inl` with `FlagsLoob`; `D c` and `ht c < ht b` are `ht_reach` (the
 callee is below `b`: `b` is alone in its SCC and does not call itself, `doneT`); the need and the
 sure need are `envFinT_at` (which asks L1 only where the SCC goes through the loop, so nothing
 here: N11).  Hypotheses that are no state fact: `TrapCalls`, that the table answers at `b`, and
 that `D` holds the bells of `sccs.cache`. -/
-theorem oneCallOk_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {COLE h : Noun}
+theorem oneCallOk_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {COLE h : Noun}
     {ht : Noun → Nat} {D : Bell → Prop} {b c : Bell} {s : St Noun NeedOrd} {e : Comp.CallEnv} {nm : Nomm}
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
@@ -325,19 +325,19 @@ theorem oneCallOk_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Be
     (hR : HtRank (sccsNoun sc) (callsNoun L) ht) (hS : HtScc (sccsNoun sc) ht)
     (hD : ∀ c, (∃ S, FinMap.get sc c = some S) → D c)
     (hbs : ∃ S, FinMap.get sc b = some S) (hbk : ∃ e, FinMap.get L.code b = some e) (hdone : doneT L b = true)
-    (hst : tabSt cf L b = some s) (he : envFinT cf L b = some e)
+    (hst : tabSt L b = some s) (he : envFinT L b = some e)
     (hn : Glue.inlOf L (fun _ => false) b = some nm)
     (hc : (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) :
-    OneCallOk (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
+    OneCallOk (envOf (codeNoun flagsOf L.code) COLE (tabOf.need L h) (tabOf.sure L h) sof)
       { e with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun) (setOne b.toNoun) St.empty c := by
-  obtain ⟨hco, hkey⟩ := calleeOf_inl cf hC hI hT hn hc
-  have hbel : (tabSrc cf L).below b c = true := by
+  obtain ⟨hco, hkey⟩ := calleeOf_inl hC hI hT hn hc
+  have hbel : (tabSrc L).below b c = true := by
     rcases hco with ⟨-, hd⟩ | hb
     · rw [hdone] at hd; cases hd
     · exact hb
   have hrr : Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b := of_decide_eq_true hbel
   obtain ⟨hcS, -, hlt⟩ := ht_reach hsi hcl hR hS hrr.1 hbs
-  obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at cf L h b hst
+  obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at L h b hst
     (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩) (fun hd => by rw [hdone] at hd; cases hd)
   obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
   obtain ⟨hne, hsu, -⟩ := hat c (Or.inr hbel)
@@ -352,31 +352,31 @@ its sure needs, at every call `[%2 p q [~ c k]]` whose callee is a callee of `b`
 reaches the direct calls of `(made p sup)`, `p` and `q`.  It is `envFinT_at` (the test is the
 table's at a callee) and `sofT_eq` (the mask changes nothing where `b` reaches); the flags of the
 environment are the code noun's, and `sofTest` reads the sure needs at the callee only. -/
-theorem sofIsTest_tab (cf : Nat) {L : LongB FinMap} (COLE h : Noun) {b c : Bell} {s : St Noun NeedOrd}
+theorem sofIsTest_tab {L : LongB FinMap} (COLE h : Noun) {b c : Bell} {s : St Noun NeedOrd}
     {e : Comp.CallEnv} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hbk : ∃ e, FinMap.get L.code b = some e)
-    (hst : tabSt cf L b = some s) (hL1 : doneT L b = false → FinalStillT cf L b) (he : envFinT cf L b = some e)
-    (hco : CalleeOf cf L b c) {ms : Option Nomm} {p q : Nomm}
+    (hst : tabSt L b = some s) (hL1 : doneT L b = false → FinalStillT L b) (he : envFinT L b = some e)
+    (hco : CalleeOf L b c) {ms : Option Nomm} {p q : Nomm}
     (hm : ∀ x ∈ Comp.callBells (Comp.made p ms), reachB L b x = true)
     (hp : ∀ x ∈ Comp.callBells p, reachB L b x = true) (hq : ∀ x ∈ Comp.callBells q, reachB L b x = true)
     (nb : NeedOrd) :
     SofIsTest { e with ring := ringOf COLE } (codeNoun flagsOf L.code) ms p q c nb := by
-  obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at cf L h b hst
+  obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at L h b hst
     (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩) hL1
   obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
   obtain ⟨-, hsu, hso⟩ := hat c hco
   have hrc : reachB L b c = true := decide_eq_true (calleeOf_reach hco)
   show e'.sof (Comp.made p ms) p q c nb =
     sofTest (sfSnd (codeNoun flagsOf L.code)) e'.cod e'.sure (Comp.made p ms) p q c nb
-  rw [hso, show (tabOf cf).sof L h b = sofT L b ((tabSrc cf L).sure (rkT L)) from rfl,
+  rw [hso, show tabOf.sof L h b = sofT L b ((tabSrc L).sure (rkT L)) from rfl,
     sofT_eq L b _ (reachB_closed hC hI b) hm hp hq hrc nb, hcod]
-  have hsu' : e'.sure c = (tabSrc cf L).sure (rkT L) c := hsu
+  have hsu' : e'.sure c = (tabSrc L).sure (rkT L) c := hsu
   simp only [sofTest, hsu']
   rfl
 
 /-! ## `OneStat` at the table -/
 
-/-- **What is left of `OneStat` at the table, stated on the table** (`T := tabOf cf`): the class of
+/-- **What is left of `OneStat` at the table, stated on the table** (`T := tabOf`): the class of
 the nomm of `+inlined` and the facts no static derivation gives.  EITHER the hinted class
 (`HintOkM`), a need of the table at each callee whose need the call reads, at each keyless direct
 call the VALUE `|` of the table's test of `b`, and a constant at every `%mean`; OR the soft class
@@ -404,11 +404,11 @@ trap), with TS2 in the form the call reads, `memoNeed k ..`: at a CELL memo key 
 The hinted class (the first disjunct until now, and everything written above about it) is inside
 as a theorem, `oneTabCls_of_hinted`, so the class is not narrower at any nomm; it is wider at a
 call with a cell key whose callee has no need.  From `Bake.NoAx0` of the nomm: `oneTabCls_of_noAx0`. -/
-def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
+def OneTabCls (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
   Comp.softForm true true nm = true ∧
-    HintAll (fun _ _ _ c k => ∃ nb, Comp.memoNeed k ((tabOf cf).need L h c) = some nb)
+    HintAll (fun _ _ _ c k => ∃ nb, Comp.memoNeed k (tabOf.need L h c) = some nb)
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
-        ∃ nb, (tabOf cf).need L h c = some nb)
+        ∃ nb, tabOf.need L h c = some nb)
       Option.none nm
 
 /-- **The hinted class of the table is inside `OneTabCls`** (track K53: what was the first disjunct
@@ -416,14 +416,14 @@ of the definition, as a theorem; the twin of `Compiler.oneStat_of_hinted`): `Hin
 the table at each callee whose need the call reads, and a constant at every `%mean` give the class.
 THE VALUE OF THE TABLE'S TEST IS NOT READ (the old disjunct asked `sof .. = false` at each keyless
 direct call): any `Q` will do. -/
-theorem oneTabCls_of_hinted {cf : Nat} {L : LongB FinMap} {COLE h : Noun} {b : Bell} {e : Comp.CallEnv} {nm : Nomm}
+theorem oneTabCls_of_hinted {L : LongB FinMap} {COLE h : Noun} {b : Bell} {e : Comp.CallEnv} {nm : Nomm}
     {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop}
-    (hn : HintOkM nm = true) (hk : ∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb)
+    (hn : HintOkM nm = true) (hk : ∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, tabOf.need L h c = some nb)
     (hall : HintAll Q (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
       Option.none nm) :
-    OneTabCls cf L COLE h b e nm :=
+    OneTabCls L COLE h b e nm :=
   ⟨Comp.softForm_of_scan nm true (Compiler.noAx0_of_hintM nm hn),
-    Compiler.hintAll_hintBells (R := fun _ => True) (K := fun c => ∃ nb, (tabOf cf).need L h c = some nb)
+    Compiler.hintAll_hintBells (R := fun _ => True) (K := fun c => ∃ nb, tabOf.need L h c = some nb)
       (fun ms p q c k _ hkc _ => by
         rcases k with _ | (a | ⟨a, d⟩)
         · exact hkc (fun _ _ e => by cases e)
@@ -435,20 +435,20 @@ theorem oneTabCls_of_hinted {cf : Nat} {L : LongB FinMap} {COLE h : Noun} {b : B
 `softForm_of_scan`; what is left of the class is a need of the table at each direct callee whose
 need the call reads (TS2) and, at each `%mean`, a constant or a need of the table at the trap's
 bell (TS3): K52's M1, nothing else. -/
-theorem oneTabCls_of_noAx0 {cf : Nat} {L : LongB FinMap} {COLE h : Noun} {b : Bell} {e : Comp.CallEnv} {nm : Nomm}
+theorem oneTabCls_of_noAx0 {L : LongB FinMap} {COLE h : Noun} {b : Bell} {e : Comp.CallEnv} {nm : Nomm}
     (hn : Bake.NoAx0 nm)
-    (hall : HintAll (fun _ _ _ c k => ∃ nb, Comp.memoNeed k ((tabOf cf).need L h c) = some nb)
+    (hall : HintAll (fun _ _ _ c k => ∃ nb, Comp.memoNeed k (tabOf.need L h c) = some nb)
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
-        ∃ nb, (tabOf cf).need L h c = some nb)
+        ∃ nb, tabOf.need L h c = some nb)
       Option.none nm) :
-    OneTabCls cf L COLE h b e nm :=
+    OneTabCls L COLE h b e nm :=
   ⟨Comp.softForm_of_scan nm true hn, hall⟩
 
 open Classical in
 /-- **`OneStat` at the table's own `envb` and nomm** (the hypothesis `hst` of
 `oneCalleeS_of_calls`, K28's 5.1): for a bell `b` alone in its SCC with no self call, at the nomm
 `nm` of `+inlined`, the callers' environment `envOf CODE COLE T.need T.sure sof` and the callee's
-`envFinT cf L b` with the rings of `call.cole`, at `jets-hot = ~` and every height `ht` with
+`envFinT L b` with the rings of `call.cole`, at `jets-hot = ~` and every height `ht` with
 `HtRank` and `HtScc`.  What is left of `OneStat` is `hcls`, stated on the TABLE: the shape of the
 nomm (`softForm true true`, decidable; from `Bake.NoAx0` by `oneTabCls_of_noAx0`), a need of the
 table at each callee whose need the call reads, and at every `%mean` a constant or a need of the
@@ -456,7 +456,7 @@ table at the trap's bell (no value of the table's test: K38, and track K53 for t
 which is inside).  `OneCallOk`
 at every callee and trap (`oneCallOk_tab`) and `SofIsTest` at every call (`sofIsTest_tab`) are
 derived. -/
-theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {COLE h : Noun}
+theorem oneStat_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {COLE h : Noun}
     {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} {s : St Noun NeedOrd} {e : Comp.CallEnv} {nm : Nomm}
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
@@ -464,40 +464,40 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     (hR : HtRank (sccsNoun sc) (callsNoun L) ht) (hS : HtScc (sccsNoun sc) ht)
     (hD : ∀ c, (∃ S, FinMap.get sc c = some S) → D c)
     (hbs : ∃ S, FinMap.get sc b = some S) (hbk : ∃ e, FinMap.get L.code b = some e) (hdone : doneT L b = true)
-    (hst : tabSt cf L b = some s) (he : envFinT cf L b = some e)
+    (hst : tabSt L b = some s) (he : envFinT L b = some e)
     (hn : Glue.inlOf L (fun _ => false) b = some nm)
-    (hcls : OneTabCls cf L COLE h b e nm) :
-    OneStat (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
+    (hcls : OneTabCls L COLE h b e nm) :
+    OneStat (envOf (codeNoun flagsOf L.code) COLE (tabOf.need L h) (tabOf.sure L h) sof)
       { e with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun) (setOne b.toNoun) St.empty nm := by
-  have hL1 : doneT L b = false → FinalStillT cf L b := fun hd => by rw [hdone] at hd; cases hd
-  obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at cf L h b hst
+  have hL1 : doneT L b = false → FinalStillT L b := fun hd => by rw [hdone] at hd; cases hd
+  obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at L h b hst
     (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩) hL1
   obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
-  have hcal : ∀ c, c ∈ Comp.callBells nm → CalleeOf cf L b c := fun c hc =>
-    (calleeOf_inl cf hC hI hT hn (Or.inl (callBells_infos nm c hc))).1
+  have hcal : ∀ c, c ∈ Comp.callBells nm → CalleeOf L b c := fun c hc =>
+    (calleeOf_inl hC hI hT hn (Or.inl (callBells_infos nm c hc))).1
   have hreach : ∀ c, c ∈ Comp.callBells nm → reachB L b c = true := fun c hc =>
     decide_eq_true (calleeOf_reach (hcal c hc))
   have hok : ∀ c, (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm →
-      OneCallOk (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
+      OneCallOk (envOf (codeNoun flagsOf L.code) COLE (tabOf.need L h) (tabOf.sure L h) sof)
         { e' with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun) (setOne b.toNoun) St.empty c := fun c hc =>
-    oneCallOk_tab cf sof hC hI hT hFL hsi hcl hR hS hD hbs hbk hdone hst he hn hc
-  have hnd : ∀ c, c ∈ Comp.callBells nm → e'.need c = (tabOf cf).need L h c := fun c hc => (hat c (hcal c hc)).1
+    oneCallOk_tab sof hC hI hT hFL hsi hcl hR hS hD hbs hbk hdone hst he hn hc
+  have hnd : ∀ c, c ∈ Comp.callBells nm → e'.need c = tabOf.need L h c := fun c hc => (hat c (hcal c hc)).1
   -- `SofIsTest` at one call, and with it the value of the test
   have hsit : ∀ ms p q c, (∀ x ∈ Comp.callBells (Comp.made p ms), x ∈ Comp.callBells nm) →
       (∀ x ∈ Comp.callBells p, x ∈ Comp.callBells nm) → (∀ x ∈ Comp.callBells q, x ∈ Comp.callBells nm) →
       c ∈ Comp.callBells nm → ∀ nb,
       SofIsTest { e' with ring := ringOf COLE } (codeNoun flagsOf L.code) ms p q c nb :=
     fun ms p q c hm hp hq hc nb =>
-      sofIsTest_tab cf COLE h hC hI hbk hst hL1 he (hcal c hc) (fun x hx => hreach x (hm x hx))
+      sofIsTest_tab COLE h hC hI hbk hst hL1 he (hcal c hc) (fun x hx => hreach x (hm x hx))
         (fun x hx => hreach x (hp x hx)) (fun x hx => hreach x (hq x hx)) nb
   obtain ⟨hsh, hall⟩ := hcls
   refine ⟨hsh, fun c hc => (hok c (Or.inr (meanBells_sub nm c hc))).1, ?_⟩
   -- track K46: at a `%mean` with no constant, `OneCallOk` at the trap's bell and the table's need read by `e'`
   refine Compiler.hintAll_meanBells (R := fun _ => True) (T := fun c => c ∈ Comp.trapBells nm)
     (M := fun c k => (Comp.meanKonst ({ e' with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
-      ∃ nb, (tabOf cf).need L h c = some nb)
+      ∃ nb, tabOf.need L h c = some nb)
     (fun c k hm _ ht => hm.imp id fun hnb => hnb.elim fun nb hnb =>
-      ⟨hok c (Or.inr ht), nb, ((hat c (calleeOf_inl cf hC hI hT hn (Or.inr ht)).1).1).trans hnb⟩)
+      ⟨hok c (Or.inr ht), nb, ((hat c (calleeOf_inl hC hI hT hn (Or.inr ht)).1).1).trans hnb⟩)
     nm Option.none (fun _ _ => trivial) (fun c hc => hc) ?_
   exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
     (fun ms p q c k hm hp hq hc hval =>
@@ -518,7 +518,7 @@ kind's leaf of a one-bell callee, `Glue.kindLeafAt_tabOne`, reads the SAME run l
 witnesses the record `OneCalleeS` hides under its `∃`): the bell's `sccs.cache` entry is the bell
 alone, it does not call itself, `call.cole` reads as the rings `ringOf COLE`, and the static facts
 `OneStat` of the nomm at the table's environment with those rings. -/
-theorem oneTab_facts (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
+theorem oneTab_facts {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
     {COLE h : Noun}
     (hcm : IsMap mugF COLE)
     {ht : Noun → Nat} {D : Bell → Prop} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
@@ -529,18 +529,18 @@ theorem oneTab_facts (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bel
     {b : Bell}
     {S : FinMap Bell Unit} (hbs : FinMap.get sc b = some S)
     {eb : VarEntry FinMap} (hbk : FinMap.get L.code b = some eb) (hdone : doneT L b = true)
-    {s : St Noun NeedOrd} (hst : tabSt cf L b = some s)
-    {e : CallEnv} (he : envFinT cf L b = some e)
+    {s : St Noun NeedOrd} (hst : tabSt L b = some s)
+    {e : CallEnv} (he : envFinT L b = some e)
     {nm : Nomm} (hn : Compiler.inlSt L.code b.toNoun = some nm)
-    (hcls : OneTabCls cf L COLE h b e nm) :
+    (hcls : OneTabCls L COLE h b e nm) :
     getF mugF b.toNoun (sccsNoun sc) = some (C (A 0) (setOne b.toNoun)) ∧
     NoSelfCall b.toNoun (callsNoun L) ∧
     (∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (ringOf COLE c))) ∧
-    OneStat (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
+    OneStat (envOf (codeNoun flagsOf L.code) COLE (tabOf.need L h) (tabOf.sure L h) sof)
       ({ e with ring := ringOf COLE } : CallEnv) (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun)
       (setOne b.toNoun) St.empty nm := by
   have hbk' : ∃ e, FinMap.get L.code b = some e := ⟨eb, hbk⟩
-  have hstat := oneStat_tab cf sof hC hI hT hFL hsi hcl hR hS hD ⟨S, hbs⟩ hbk' hdone hst he
+  have hstat := oneStat_tab sof hC hI hT hFL hsi hcl hR hS hD ⟨S, hbs⟩ hbk' hdone hst he
     (inlSt_inlOf hC hbk' hn) hcls
   have hd1 : sccL L b = [b.toNoun] ∧ callsP L b b = false := by
     have hd := hdone
@@ -576,14 +576,14 @@ open Comp in
 disjunct of `CalleeHSDSw`, the field `table` of `GateRest8` and `GateRestH`): for a bell `b` with
 an entry in `sccs.cache`, alone in its SCC with no self call, at the records' `inl := inlSt` of the
 table (`gateRestAt_inlSt` at a reached state), `jets-hot = ~`, the callers' environment
-`envOf CODE COLE T.need T.sure sof` and the callee's `envFinT cf L b` with the rings of `call.cole`.
+`envOf CODE COLE T.need T.sure sof` and the callee's `envFinT L b` with the rings of `call.cole`.
 It is `oneCalleeS_of_calls` with `oneStat_tab`; the SCC entry `[b ~ ~]` and `NoSelfCall` are
 `doneT`, the rings of `envb` are those of `call.cole` by definition.  LEFT as hypotheses: the
 model's compile at the table's environment answers (the run, `+shape-collapse`, the finisher, with
 the table's need and sure need of `b`), the class and the values `OneTabCls`, `TrapCalls`,
 ring nouns in `call.cole`, and `D` on the bells of `sccs.cache`.  (`FinalStillT` was a hypothesis
 until N11: at a `doneT` bell the table runs no sweep, `envFinT_at`.) -/
-theorem oneCalleeS_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
+theorem oneCalleeS_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
     {μ : Type} [NestKind μ] {JETS CALL COLE h : Noun} {MO0 : μ} {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     (G : InlGateSt code calls single (codeNoun flagsOf L.code) JETS (callsNoun L) CALL (A 0) (sccsNoun sc)
       (Compiler.inlSt L.code))
@@ -598,8 +598,8 @@ theorem oneCalleeS_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap B
     {b : Bell} {cape : Cape} {DATA FOL : Noun} (hb : b = ⟨Sock.mk cape DATA, FOL⟩)
     {S : FinMap Bell Unit} (hbs : FinMap.get sc b = some S)
     {eb : VarEntry FinMap} (hbk : FinMap.get L.code b = some eb) (hdone : doneT L b = true)
-    {s : St Noun NeedOrd} (hst : tabSt cf L b = some s)
-    {e : CallEnv} (he : envFinT cf L b = some e)
+    {s : St Noun NeedOrd} (hst : tabSt L b = some s)
+    {e : CallEnv} (he : envFinT L b = some e)
     {nm : Nomm} (hn : Compiler.inlSt L.code b.toNoun = some nm)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need)
     (g2 : Comp.Gen (TreapMap mugF)) (st : Straight (TreapMap mugF))
@@ -607,14 +607,14 @@ theorem oneCalleeS_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap B
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
     (hcol : shapeColT nex.laz cape = some ord) (hargs : nex.th.args = [])
     (hnoar : needOrdAllocRegs ord g1.g = some (nedF, g2))
-    (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some ((tabOf cf).sure L h b))
+    (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some (tabOf.sure L h b))
     (hfin : finishLFCS2 (S := CSet) (Map := TreapMap mugF) ({ e with ring := ringOf COLE } : CallEnv)
       (sfSnd (codeNoun flagsOf L.code)) TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA)) = some st)
-    (hneed : (tabOf cf).need L h b = some st.need)
-    (hcls : OneTabCls cf L COLE h b e nm) :
-    OneCalleeS (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
+    (hneed : tabOf.need L h b = some st.need)
+    (hcls : OneTabCls L COLE h b e nm) :
+    OneCalleeS (envOf (codeNoun flagsOf L.code) COLE (tabOf.need L h) (tabOf.sure L h) sof)
       (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0) (Compiler.inlSt L.code) ht D b := by
-  obtain ⟨hsc, hself, hcole, hstat⟩ := oneTab_facts cf hcm sof hC hI hT hFL hsi hcl hR hS hD hbs hbk hdone hst he hn
+  obtain ⟨hsc, hself, hcole, hstat⟩ := oneTab_facts hcm sof hC hI hT hFL hsi hcl hR hS hD hbs hbk hdone hst he hn
     hcls
   subst hb
   exact oneCalleeS_of_calls G hana _ _ ht D cape DATA FOL nm nex g1 ord nedF g2 st hsc hn hself hrunL hcol

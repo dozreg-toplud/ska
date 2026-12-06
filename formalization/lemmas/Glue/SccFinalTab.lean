@@ -69,10 +69,10 @@ record `OneCalleeS` that the docstring of `NestCalleeLeaves` said was missing: w
 leaf `KindLeafAt` of a one-bell callee is a theorem (`kindLeafAt_tabOne`).  No statement about the
 pill.  NOT INSTANTIATED at `F := FinS2 D`: there it asks a configuration `D` admits with
 `r.scc = [b]` whose `envDoneS2` at the swept state IS this environment, and `FinAt` at it. -/
-def OneFData (cf : Nat) (F : FinData) (st0 : PSt) (L : LongB FinMap) (COLE : Noun) (b : Bell) : Prop :=
+def OneFData (F : FinData) (st0 : PSt) (L : LongB FinMap) (COLE : Noun) (b : Bell) : Prop :=
   ∀ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd),
-    b = ⟨Sock.mk cape DATA, FOL⟩ → envFinT cf L b = some e → Compiler.inlSt L.code b.toNoun = some nm →
+    b = ⟨Sock.mk cape DATA, FOL⟩ → envFinT L b = some e → Compiler.inlSt L.code b.toNoun = some nm →
     runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) →
     shapeColT nex.laz cape = some ord →
@@ -82,24 +82,24 @@ open Classical in
 /-- **THE KIND'S LEAF OF A ONE-BELL CALLEE AT THE KIND OF `RNest`** (track K58: cut out of
 `sccRet_finW`, for the mono run of `+compile-unary` too): in the class `OneCls` it is
 `kindLeafAt_tabOne` with `hone` (`OneFData`), outside the class it is `hout`. -/
-theorem kindLeaf_finW (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt}
+theorem kindLeaf_finW {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt}
     {COLE NARY MONO : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (hL : st0.long = st.long)
     (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
-    (lv : TableLeaves cf F st0 st.long st.cache.sccs st.jets COLE (nestKindOf F st0 NARY MONO) (A 0) sof)
-    (hone : ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → OneCls cf st.long COLE (A 0) b' →
-      OneFData cf F st0 st.long COLE b')
+    (lv : TableLeaves F st0 st.long st.cache.sccs st.jets COLE (nestKindOf F st0 NARY MONO) (A 0) sof)
+    (hone : ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → OneCls st.long COLE (A 0) b' →
+      OneFData F st0 st.long COLE b')
     (hout : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
-      ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → ¬ OneCls cf st.long COLE (A 0) b' →
+      ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → ¬ OneCls st.long COLE (A 0) b' →
       KindLeafAt (nestKindOf F st0 NARY MONO)
-        (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets
+        (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets
         (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) (Above ht (ht b'.toNoun)) b') :
     ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
       ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true →
-      CCBelowD (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (nestKindOf F st0 NARY MONO)
+      CCBelowD (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (nestKindOf F st0 NARY MONO)
         (codeNoun flagsOf st.long.code) st.jets
         (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) ht (InSc st.cache.sccs) (ht b'.toNoun) →
-      KindLeafAt (nestKindOf F st0 NARY MONO) (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
+      KindLeafAt (nestKindOf F st0 NARY MONO) (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
         (codeNoun flagsOf st.long.code) st.jets
         (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) (Above ht (ht b'.toNoun)) b' := by
   intro ht hR hS b' hD hd hIH
@@ -110,9 +110,9 @@ theorem kindLeaf_finW (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : 
     have hself := (hg5.good4.good3.good2.cache.sccs b' S hS).1
     rw [hg5.sccsIs b' S hS] at hself
     exact (sccSet_get.1 hself).1
-  by_cases hc : OneCls cf st.long COLE (A 0) b'
+  by_cases hc : OneCls st.long COLE (A 0) b'
   · obtain ⟨eb, heb⟩ := hkey b' hD
-    exact kindLeafAt_tabOne cf G (codeAna_of_good hg5) hcole hcm (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) sof
+    exact kindLeafAt_tabOne G (codeAna_of_good hg5) hcole hcm (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) sof
       hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites) hFL hg5.sccsIs hg5.sccsClosed
       hR hS hD hd hc (lv.ans b' hD hd hc) hIH
       (fun cape DATA FOL e nm nex g1 ord s hb he hn hrunL hcol hfin =>
@@ -131,28 +131,28 @@ Beyond the record `TableLeaves` at this kind (`lv`) and `agree0` (`hagr`), the k
 `hone` (`OneFData`: `F` admits the table's one-bell compile, at a bell of the class `OneCls`; the
 kind's leaf is then `kindLeafAt_tabOne`) and `hout` (the kind's leaf of a one-bell callee OUTSIDE
 the class: asked at no bell, `oneCls_of_states`). -/
-theorem sccRet_finW (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt} {b : Bell}
+theorem sccRet_finW {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt} {b : Bell}
     {COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (hL : st0.long = st.long)
     (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
     (hin : InSc st.cache.sccs b)
     (hinl : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hagr : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest (cacheNoun st.cache)))
-    (lv : TableLeaves cf F st0 st.long st.cache.sccs st.jets COLE
+    (hagr : AgreeE (envTab st.long COLE (A 0) sof) (cuRest (cacheNoun st.cache)))
+    (lv : TableLeaves F st0 st.long st.cache.sccs st.jets COLE
       (nestKindOf F st0 (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) (A 0) sof)
-    (hone : ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → OneCls cf st.long COLE (A 0) b' →
-      OneFData cf F st0 st.long COLE b')
+    (hone : ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → OneCls st.long COLE (A 0) b' →
+      OneFData F st0 st.long COLE b')
     (hout : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
-      ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → ¬ OneCls cf st.long COLE (A 0) b' →
+      ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → ¬ OneCls st.long COLE (A 0) b' →
       KindLeafAt (nestKindOf F st0 (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun))
-        (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets
+        (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets
         (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) (Above ht (ht b'.toNoun)) b') :
     SccRet (Compiler.RKD (sccsNoun st.cache.sccs)
       (nestKindOf F st0 (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun))
       (Compiler.inlSt st.long.code) (fun _ => False))
-      (envTab cf st.long COLE (A 0) sof) st (sccSet st.long.code b) st.cache := by
-  exact sccRet_of_leaves cf sof hg6 hh hFL hcole hin hinl hagr lv ⟨_, _, rfl, fun _ _ h => Or.inl h⟩
-    (kindLeaf_finW cf sof hL hg6 hh hFL hcole lv hone hout) (fun k v h => Or.inr h)
+      (envTab st.long COLE (A 0) sof) st (sccSet st.long.code b) st.cache := by
+  exact sccRet_of_leaves sof hg6 hh hFL hcole hin hinl hagr lv ⟨_, _, rfl, fun _ _ h => Or.inl h⟩
+    (kindLeaf_finW sof hL hg6 hh hFL hcole lv hone hout) (fun k v h => Or.inr h)
     (fun M _ hf k v hg => Or.inr (hf k v hg))
 
 /-- **WHAT IS LEFT OF `SccFinal` AT ONE PAIR, WITHOUT THE STATE FACTS** (track K57; track K59 split
@@ -162,35 +162,35 @@ the two state facts `inl0`, `agree0` off into `FinLeft`, which extends this reco
 `+compile-scc-in`, `+run` or `+run-shape` return, and none of the cache the state holds: a CHOICE,
 TOTALITY statements and MODEL FACTS only.  With the leaf `callees` it is the ONE hypothesis shape of
 the reach of the clause `AgreeE` (`RestAll`, `Glue/AgreeReach.lean`). -/
-structure FinRest (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
+structure FinRest (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- CHOICE of the gate's `sof` (`sofIsTest_envOf`; `rfl` at `sofTest`). -/
-  sofIs : ∀ ms p q c nb, SofIsTest (envTab cf st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb
+  sofIs : ∀ ms p q c nb, SofIsTest (envTab st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb
   /-- TOTALITY (M2.4, the leaf `TableLeaves.ans`): the model's compile of a one-bell callee answers
   at the table's environment, with the table's need and sure need. -/
-  ans : ∀ b, InSc sc b → doneT st.long b = true → OneAnsT cf st.long COLE (A 0) b
+  ans : ∀ b, InSc sc b → doneT st.long b = true → OneAnsT st.long COLE (A 0) b
   /-- MODEL FACT (`OneFData`): `F` admits the table's one-bell compile. -/
-  oneF : ∀ b, InSc sc b → doneT st.long b = true → OneFData cf F st st.long COLE b
+  oneF : ∀ b, InSc sc b → doneT st.long b = true → OneFData F st st.long COLE b
   /-- TOTALITY and MODEL FACTS of a loop (`LoopLeft`, track K56: `run`, `may`, `must` totality;
   `envIs`, `fdata` model facts; `inl` is a theorem since track W2, `inlSt_some`), at the pill's
   `kids` of every rest. -/
   loop : ∀ b, InSc sc b → doneT st.long b = false → ∀ NR CR : Noun,
-    LoopLeft cf F st COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
+    LoopLeft F st COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
       (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) (A 0) (C NR CR)))
 
 /-- **WHAT IS LEFT OF `SccFinal` AT ONE PAIR** (track K57): `FinRest` and the two STATE FACTS.  Both
 are THEOREMS at the pairs where the record is asked (track K59, `Glue/AgreeReach.lean`:
 `agree0_of_reach` at a reached state, `agree0_of_run` at a `UnaryRun` pair), so `fin_of_rest` and
 `cache_of_rest` there take `FinRest` only. -/
-structure FinLeft (cf : Nat) (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop extends FinRest cf F st sc COLE sof where
+structure FinLeft (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit)) (COLE : Noun)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop extends FinRest F st sc COLE sof where
   /-- STATE FACT: every entry of `inl.cache` is the model's nomm of its key (`inlEnt_of_reach`,
   `inlEnt_of_run`; with `agree0` by one induction, `agree0_of_reach`). -/
   inl0 : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1
   /-- STATE FACT, the same as `GateLeaves.agree0`: the cache the state holds agrees with the table.
   It is a relation of the pill's cache nouns to the table model.  A THEOREM since track K59
   (`agree0_of_reach`, `agree0_of_run`). -/
-  agree0 : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest (cacheNoun { st.cache with sccs := sc }))
+  agree0 : AgreeE (envTab st.long COLE (A 0) sof) (cuRest (cacheNoun { st.cache with sccs := sc }))
 
 /-- **THE RECORD `TableLeaves` AT A KIND, FROM `FinRest`** (track K58: cut out of `sccFinal_of_m2`,
 for `+compile-unary` too; track K59: over the kind `MO0`, was at the kind of `RNest`, and from
@@ -198,15 +198,15 @@ for `+compile-unary` too; track K59: over the kind `MO0`, was at the kind of `RN
 `GateLeaves` too, at the kind `Noun`): at a state whose `sccs.cache` is `sc` and is `PGood6`, the
 leaves `oneOut` and `loop` are `tableLeaves_of_m2`, `ans` is the field, and every bell of `sc` is in
 the class `OneCls` (`oneCls_of_states`). -/
-theorem leaves_of_rest (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
+theorem leaves_of_rest {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {μ : Type} [NestKind μ] (MO0 : μ)
     (hg6 : PGood6 OptTotal { st with cache := { st.cache with sccs := sc } }) (hh : st.hot = A 0)
-    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (lf : FinRest cf F st sc COLE sof) :
-    TableLeaves cf F st st.long sc st.jets COLE MO0 (A 0) sof ∧
-    ∀ b', InSc sc b' → OneCls cf st.long COLE (A 0) b' := by
+    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (lf : FinRest F st sc COLE sof) :
+    TableLeaves F st st.long sc st.jets COLE MO0 (A 0) sof ∧
+    ∀ b', InSc sc b' → OneCls st.long COLE (A 0) b' := by
   have hFL : FlagsLoob flagsOf st.long.code :=
     flagsLoob_good { st with cache := { st.cache with sccs := sc } } hg6
-  have hT := tableLeaves_of_m2 cf (st0 := st) (st := { st with cache := { st.cache with sccs := sc } }) F sof
+  have hT := tableLeaves_of_m2 (st0 := st) (st := { st with cache := { st.cache with sccs := sc } }) F sof
     MO0 rfl hg6 hh hFL h190 lf.sofIs lf.loop
   have hg5 := hg6.good5
   have hkey : ∀ b', InSc sc b' → ∃ e, FinMap.get st.long.code b' = some e := by
@@ -216,7 +216,7 @@ theorem leaves_of_rest (cf : Nat) {F : FinData} {st : PSt} {sc : FinMap Bell (Fi
     exact (sccSet_get.1 hself).1
   obtain ⟨lib, hib⟩ := hg5.invB
   exact ⟨{ ans := fun b' hb' hd _ => lf.ans b' hb' hd, oneOut := hT.1, loop := hT.2 }, fun b' hb' =>
-    oneCls_of_states cf hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
+    oneCls_of_states hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
       (invB_noAx0 hib) (hkey b' hb')⟩
 
 /-- **`SccFinal` FROM THE TABLE'S LEAVES AND THE TOTALITY STATEMENTS** (track K57, aim 1; a theorem
@@ -227,11 +227,11 @@ returned).  The state after `+scc-of` is `PGood6` and its key has an entry (`dir
 three cases are `sccRet_finW`, and `sccGate_of_ret` turns the return into `SccGate`.  `FlagsLoob`
 is `flagsLoob_good`, `call.cole` is read off the state (`gateCole_of_good`), the kind's leaf
 outside the class `OneCls` is asked at no bell (`oneCls_of_states`). -/
-theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (hS : Ar.sccOf = sccOfP) (cf : Nat)
+theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (hS : Ar.sccOf = sccOfP)
     {F : FinData} {I : PSt → Prop} (hI : ∀ st, I st → PGood6 OptTotal st ∧ st.hot = A 0)
     (hleft : ∀ (st : PSt) b (e : VarEntry FinMap) q, I st → FinMap.get st.long.code b = some e →
       Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
-      ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinLeft cf F st q.2 COLE sof) :
+      ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinLeft F st q.2 COLE sof) :
     SccFinal Ar F I :=
   sccFinal_of hAr fun st b e q hi he hn hq => by
     obtain ⟨hg6, hh⟩ := hI st hi
@@ -248,10 +248,10 @@ theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) 
         subst hq'
         exact e'
       | none => exact (sccOfP_miss e' hq').1
-    obtain ⟨lv, hcls⟩ := leaves_of_rest cf
+    obtain ⟨lv, hcls⟩ := leaves_of_rest
       (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) hg6' hh h190
       lf.toFinRest
-    have hret := sccRet_finW cf (st0 := st) (st := { st with cache := { st.cache with sccs := q.2 } }) (b := b) sof rfl
+    have hret := sccRet_finW (st0 := st) (st := { st with cache := { st.cache with sccs := q.2 } }) (b := b) sof rfl
       hg6' hh hFL h190 ⟨q.1, hb⟩ lf.inl0 lf.agree0 lv
       (fun b' hb' hd _ => lf.oneF b' hb' hd)
       (fun _ _ _ b' hb' _ hc => absurd (hcls b' hb') hc)
@@ -262,12 +262,12 @@ theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) 
 from `FinLeft` at every pair where it is asked: `sccFinal_of_m2` at the arms `ArP` (read-backs of the
 pill) and the states of `I17` (`PGood9`, so `PGood6` and `jets-hot = ~`).  A theorem BESIDE the top:
 no hypothesis of `full17_top` reads it. -/
-theorem fin_of_m2 (cf : Nat) {F : FinData} {X : LongB FinMap → Prop}
+theorem fin_of_m2 {F : FinData} {X : LongB FinMap → Prop}
     (hleft : ∀ (st : PSt) b (e : VarEntry FinMap) q, I17 st ∧ X st.long → FinMap.get st.long.code b = some e →
       Treap.get st.cache.nary b = none → ArP.sccOf b st.long st.cache.sccs = some q →
-      ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinLeft cf F st q.2 COLE sof) :
+      ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinLeft F st q.2 COLE sof) :
     SccFinal ArP F fun st => I17 st ∧ X st.long :=
-  sccFinal_of_m2 rfl rfl cf (fun st hi => ⟨hi.1.2.good8.good7.good6, hi.1.2.hot⟩) hleft
+  sccFinal_of_m2 rfl rfl (fun st hi => ⟨hi.1.2.good8.good7.good6, hi.1.2.hot⟩) hleft
 
 /-! ## The field `cache` (aim 2): from `FinW` pairs to `CacheOKR` -/
 
@@ -360,34 +360,34 @@ the kind's leaves of `tower_of_leaves`, the decode of the gate's map and the fie
 `gateCallees_of_ret`.  Premises beyond those of `sccRet_finW`: `he` (the key's entry) and `hneed`
 (the leaf `callees` of `GateLeaves`: each callee whose need the mono run reads has a need in the
 table; a fact of the table model). -/
-theorem unaryNest_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt}
+theorem unaryNest_of_leaves {Cls : Straight (TreapMap mugF) → Prop} {F : FinData} {st0 st : PSt}
     {b : Bell} {e : VarEntry FinMap} {COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (hL : st0.long = st.long) (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (he : FinMap.get st.long.code b = some e)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
     (hin : InSc st.cache.sccs b)
     (hinl : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hagr : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest (cacheNoun st.cache)))
-    (lv : TableLeaves cf F st0 st.long st.cache.sccs st.jets COLE
+    (hagr : AgreeE (envTab st.long COLE (A 0) sof) (cuRest (cacheNoun st.cache)))
+    (lv : TableLeaves F st0 st.long st.cache.sccs st.jets COLE
       (nestKindOf F st0 (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) (A 0) sof)
-    (hone : ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → OneCls cf st.long COLE (A 0) b' →
-      OneFData cf F st0 st.long COLE b')
+    (hone : ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → OneCls st.long COLE (A 0) b' →
+      OneFData F st0 st.long COLE b')
     (hout : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
-      ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → ¬ OneCls cf st.long COLE (A 0) b' →
+      ∀ b', InSc st.cache.sccs b' → doneT st.long b' = true → ¬ OneCls st.long COLE (A 0) b' →
       KindLeafAt (nestKindOf F st0 (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun))
-        (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets
+        (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets
         (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) (Above ht (ht b'.toNoun)) b')
     (hneed : ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
-      ∃ nb, (envTab cf st.long COLE (A 0) sof).need b' = some nb)
+      ∃ nb, (envTab st.long COLE (A 0) sof).need b' = some nb)
     {r : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hr : compileUnaryP flagsOf b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) :
     r.2.mono.toNoun Straight.toNoun = st.cache.mono.toNoun Straight.toNoun ∧
     ∀ k v, Get (r.2.nary.toNoun Straight.toNoun) k v →
       Get (st.cache.nary.toNoun Straight.toNoun) k v ∨ FinW F st0 k v := by
   have hg5 := hg6.good5
-  have hkl := kindLeaf_finW cf sof hL hg6 hh hFL hcole lv hone hout
+  have hkl := kindLeaf_finW sof hL hg6 hh hFL hcole lv hone hout
   obtain ⟨NM, CA, hretn, hrkd, hagr', hmem, hmM, hsubN⟩ :=
-    sccRet_finW cf (b := b) sof hL hg6 hh hFL hcole hin hinl hagr lv hone hout
+    sccRet_finW (b := b) sof hL hg6 hh hFL hcole hin hinl hagr lv hone hout
   have hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
       (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) := by
     rw [cu_csi_eq]
@@ -410,7 +410,7 @@ theorem unaryNest_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop}
     · exact ⟨b', s, hk', hv'⟩
   obtain ⟨hnm, hcal⟩ := gateCallees_of_ret (mN := mN) hg5 he hin hneed hagr' hmem hmM hsubN (by simp [nock_exec])
   obtain ⟨ht, hR, hS⟩ := heights_good5 hg5
-  obtain ⟨htab, -, hleaf⟩ := tower_of_leaves cf sof hg6 hh hFL hcole lv hkl (fun k v h => Or.inr h)
+  obtain ⟨htab, -, hleaf⟩ := tower_of_leaves sof hg6 hh hFL hcole lv hkl (fun k v h => Or.inr h)
     (fun M _ hf k v hg => Or.inr (hf k v hg)) hR hS
   have hcl : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true := by
     obtain ⟨lib, hI⟩ := hg5.invB
@@ -433,20 +433,20 @@ record under `fin_of_m2`) at the `UnaryRun` pairs, at the state's own `sccs.cach
 `callees` of `GateLeaves` there.  No premise speaks of what the pill's `+compile-unary`,
 `+compile-scc-in`, `+run` or `+callee-need` return.  The `mono` half takes the left disjunct at
 every entry (`+compile-unary` keeps `mono.cache`), so the statement holds at every table `T`. -/
-theorem unaryWrites_of_left (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap → Prop}
+theorem unaryWrites_of_left {T : FinTab} {F : FinData} {X : LongB FinMap → Prop}
     (hleft : ∀ (st : PSt) b (e : VarEntry FinMap), X st.long → PGood6 OptTotal st → st.hot = A 0 →
       UnaryRun ArP st b → FinMap.get st.long.code b = some e →
       ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
-      ∃ sof, FinLeft cf F st st.cache.sccs COLE sof ∧
+      ∃ sof, FinLeft F st st.cache.sccs COLE sof ∧
         ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
-          ∃ nb, (envTab cf st.long COLE (A 0) sof).need b' = some nb) : UnaryWrites T F X := by
+          ∃ nb, (envTab st.long COLE (A 0) sof).need b' = some nb) : UnaryWrites T F X := by
   intro st b e r hx hg6 hh hw he hr
   obtain ⟨-, -, -, -, -, ca, -, -, -, h190⟩ := gateCole_of_good hg6
   obtain ⟨sof, lf, hneed⟩ := hleft st b e hx hg6 hh hw he ca h190
-  obtain ⟨lv, hcls⟩ := leaves_of_rest cf (st := st) (sc := st.cache.sccs)
+  obtain ⟨lv, hcls⟩ := leaves_of_rest (st := st) (sc := st.cache.sccs)
     (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) hg6 hh h190
     lf.toFinRest
-  have hn := unaryNest_of_leaves cf (st0 := st) sof rfl hg6 hh (flagsLoob_good st hg6) he h190 (inSc_of_run hw)
+  have hn := unaryNest_of_leaves (st0 := st) sof rfl hg6 hh (flagsLoob_good st hg6) he h190 (inSc_of_run hw)
     lf.inl0 lf.agree0 lv (fun b' hb' hd _ => lf.oneF b' hb' hd)
     (fun _ _ _ b' hb' _ hc => absurd (hcls b' hb') hc) hneed hr
   obtain ⟨hm, hnr⟩ := writes_of_nouns hn.1 hn.2
@@ -456,21 +456,21 @@ theorem unaryWrites_of_left (cf : Nat) {T : FinTab} {F : FinData} {X : LongB Fin
 function: `cache_of_writes` on `unaryWrites_of_left`.  Left: `hleft` (`FinLeft` and `callees` at the
 `UnaryRun` pairs: `agree0`, state facts, totality statements, model facts), `hD` and `hE` (model
 facts) at a state predicate `J`, and `hJ` (`J` at the `UnaryRun` pairs). -/
-theorem cache_of_left (cf : Nat) {T : FinTab} {F : FinData} {X : LongB FinMap → Prop} {J : PSt → Prop}
+theorem cache_of_left {T : FinTab} {F : FinData} {X : LongB FinMap → Prop} {J : PSt → Prop}
     (hD : DFix (DOf T) F J) (hE : SoftAgree ArP (DOf T) J)
     (hJ : ∀ (st : PSt) b, X st.long → PGood6 OptTotal st → st.hot = A 0 → UnaryRun ArP st b → J st)
     (hleft : ∀ (st : PSt) b (e : VarEntry FinMap), X st.long → PGood6 OptTotal st → st.hot = A 0 →
       UnaryRun ArP st b → FinMap.get st.long.code b = some e →
       ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
-      ∃ sof, FinLeft cf F st st.cache.sccs COLE sof ∧
+      ∃ sof, FinLeft F st st.cache.sccs COLE sof ∧
         ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
-          ∃ nb, (envTab cf st.long COLE (A 0) sof).need b' = some nb) :
+          ∃ nb, (envTab st.long COLE (A 0) sof).need b' = some nb) :
     ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
       UnaryRun ArP st b → FinMap.get st.long.code b = some e →
       ArP.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
       CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
       CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2 :=
-  cache_of_writes hD hE hJ (unaryWrites_of_left (T := T) cf hleft)
+  cache_of_writes hD hE hJ (unaryWrites_of_left (T := T) hleft)
 
 /-! ## `inl0` at the reached states (track K58, aim 2) and the field `means` -/
 

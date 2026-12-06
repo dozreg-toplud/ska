@@ -5,7 +5,7 @@ import lemmas.Glue.TabNeed
 /-!
 # The static classes at every pair of a table with the code table's invariants (track K53)
 
-`OneCls cf L COLE h b` (the class `OneTabCls` at the table's own environment and the nomm of
+`OneCls L COLE h b` (the class `OneTabCls` at the table's own environment and the nomm of
 `+inlined`; outside it the record of `+compile-unary` is the leaf `TableLeaves.oneOut`) is a THEOREM
 at every key `b` of the code table, from
 * the invariants of the code table that the reached states have: `CodeClosed`, `InfoCalls`,
@@ -28,45 +28,45 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 configuration of the table's loop is `cfgRealSS2` (`tabCfg` is `cfgSof` of `cfgT`), so it is
 `Ranked` (`ranked_real`, track W1), and the loop answers at the fuel `r.fuel` from `St.empty`
 (`compileSccIn_total`; at `doneT` it is the final pass alone, which always answers); `tabOf_run`
-carries that to `loopFuel`.  Every `cf`, every table, every bell: no premise. -/
-theorem tabSt_some (cf : Nat) (L : LongB FinMap) (b : Bell) : ∃ s, tabSt cf L b = some s := by
-  have r : Ranked (tabCfg cf L b (tabEnv cf L b)) := ranked_real _ _ _ _ _
+carries that to `loopFuel`.  Every table, every bell: no premise. -/
+theorem tabSt_some (L : LongB FinMap) (b : Bell) : ∃ s, tabSt L b = some s := by
+  have r : Ranked (tabCfg L b (tabEnv L b)) := ranked_real _ _ _ _ _
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1
     (compileSccIn_total r (doneT L b) St.empty (r.fuel St.empty) (Nat.le_refl _))
-  exact ⟨s, tabOf_run cf L b hs⟩
+  exact ⟨s, tabOf_run L b hs⟩
 
 /-- **The table has a need at every direct callee and trap of the nomm of `+inlined`** (K52's M1 at
 the table; track K54: taken out of `oneCls_of_states`, the member classes read it too): a one-bell
 callee has one by definition (`tabNeed_done`), a callee of a swept SCC has one where the model's
 loop on its SCC answers (`tabSt_some`, track W2: always; until then the premise `hst` of kind M2;
 `tabNeed_some`). -/
-theorem tabNeed_inl (cf : Nat) {L : LongB FinMap} {h : Noun} {b : Bell} {nm : Nomm}
+theorem tabNeed_inl {L : LongB FinMap} {h : Noun} {b : Bell} {nm : Nomm}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hbk : ∃ e, FinMap.get L.code b = some e) (hn : Compiler.inlSt L.code b.toNoun = some nm) :
     ∀ c, ((∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) →
-      ∃ nb, (tabOf cf).need L h c = some nb := by
+      ∃ nb, tabOf.need L h c = some nb := by
   intro c hc
-  have hck := (calleeOf_inl cf hC hI hT (inlSt_inlOf hC hbk hn) hc).2
+  have hck := (calleeOf_inl hC hI hT (inlSt_inlOf hC hbk hn) hc).2
   cases hd : doneT L c with
-  | true => exact tabNeed_done cf L h hd
+  | true => exact tabNeed_done L h hd
   | false =>
-    obtain ⟨s, hs⟩ := tabSt_some cf L c
-    exact tabNeed_some cf L h hs (mem_sccL.2 ⟨hck, Compiler.Reach.refl c, Compiler.Reach.refl c⟩)
+    obtain ⟨s, hs⟩ := tabSt_some L c
+    exact tabNeed_some L h hs (mem_sccL.2 ⟨hck, Compiler.Reach.refl c, Compiler.Reach.refl c⟩)
 
 open Classical in
 /-- **`OneCls` at every key of the code table** (track K53): K52's 4.2 assembled.  From the
 invariants of the reached states alone since track W2 (the model's loop on a swept SCC answers:
 `tabSt_some`; until then the hypothesis `hst`). -/
-theorem oneCls_of_states (cf : Nat) {L : LongB FinMap} {COLE h : Noun} {b : Bell}
+theorem oneCls_of_states {L : LongB FinMap} {COLE h : Noun} {b : Bell}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hax : ∀ c e, FinMap.get L.code c = some e → NoAx0 e.nomm)
     (hbk : ∃ e, FinMap.get L.code b = some e) :
-    OneCls cf L COLE h b := by
+    OneCls L COLE h b := by
   intro e nm he hn
-  have hneed := tabNeed_inl cf (h := h) hC hI hT hbk hn
+  have hneed := tabNeed_inl (h := h) hC hI hT hbk hn
   refine oneTabCls_of_noAx0 (Compiler.inlSt_noAx0 hax hn) ?_
-  have h0 := hintAll_of_bells (R := fun c => ∃ nb, (tabOf cf).need L h c = some nb)
-    (T := fun c => ∃ nb, (tabOf cf).need L h c = some nb) nm Option.none
+  have h0 := hintAll_of_bells (R := fun c => ∃ nb, tabOf.need L h c = some nb)
+    (T := fun c => ∃ nb, tabOf.need L h c = some nb) nm Option.none
     (fun c hc => hneed c (Or.inl (callBells_infos nm c hc))) (fun c hc => hneed c (Or.inr hc))
   exact hintAll_and
     (fun ms p q c k a _ => by
@@ -180,7 +180,7 @@ SCC** (track K54, K53's 6.1): for a member `b'` of the SCC of `b` and the nomm `
 `b'`.  `calleeOf_inl`: the callee is in the SCC of `b'` (which is the SCC of `b`: `Reach.trans`) or
 below `b'`; below, `ht_reach` gives its `sccs.cache` entry and a height under that of `b'`, which
 is at most that of `b` (`ht_reach` again). -/
-theorem calleeLow_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {ht : Noun → Nat}
+theorem calleeLow_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {ht : Noun → Nat}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hsi : SccsIs L.code sc) (hcl : SccsClosedM L.code sc)
     (hR : HtRank (sccsNoun sc) (callsNoun L) ht) (hS : HtScc (sccsNoun sc) ht)
@@ -189,7 +189,7 @@ theorem calleeLow_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Be
     (hc : (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) :
     CalleeLow (sccL L b) ht (InSc sc) (ht b.toNoun) c := by
   obtain ⟨hbk', hbb', hb'b⟩ := mem_sccL.1 hm
-  obtain ⟨hco, hck⟩ := calleeOf_inl cf hC hI hT (inlSt_inlOf hC hbk' hn) hc
+  obtain ⟨hco, hck⟩ := calleeOf_inl hC hI hT (inlSt_inlOf hC hbk' hn) hc
   obtain ⟨hbs', hle1, -⟩ := ht_reach hsi hcl hR hS hbb' hbs
   rcases hco with ⟨hmem, -⟩ | hbel
   · obtain ⟨-, h1, h2⟩ := mem_sccL.1 hmem
@@ -203,7 +203,7 @@ theorem calleeLow_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Be
 nomms are those of `+inlined` (`hinfo`: the tie `MemDoneStat.run` and `SweepStat.run` ask anyway).
 So the field is REDUNDANT at the table's witnesses; it stays in the record, which is stated at any
 `inl`, `ht`, `D` and any configuration `r` (there the field is not a consequence of the others). -/
-theorem nestLow_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {ht : Noun → Nat}
+theorem nestLow_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {ht : Noun → Nat}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hsi : SccsIs L.code sc) (hcl : SccsClosedM L.code sc)
     (hR : HtRank (sccsNoun sc) (callsNoun L) ht) (hS : HtScc (sccsNoun sc) ht)
@@ -217,17 +217,17 @@ theorem nestLow_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
   exact (shapeOKQT_hintAll (fun _ _ c _ _ => CalleeLow (sccL L b) ht (InSc sc) (ht b.toNoun) c)
       (fun c _ => CalleeLow (sccL L b) ht (InSc sc) (ht b.toNoun) c) _ Option.none).2
     (hintAll_of_bells _ Option.none
-      (fun c hc => calleeLow_tab cf hC hI hT hsi hcl hR hS hbs hk hn (Or.inl (callBells_infos _ c hc)))
-      (fun c hc => calleeLow_tab cf hC hI hT hsi hcl hR hS hbs hk hn (Or.inr hc)))
+      (fun c hc => calleeLow_tab hC hI hT hsi hcl hR hS hbs hk hn (Or.inl (callBells_infos _ c hc)))
+      (fun c hc => calleeLow_tab hC hI hT hsi hcl hR hS hbs hk hn (Or.inr hc)))
 
 /-- **The direct callees and the traps of a nomm of `+inlined` have code entries with a flag**
 (`hcode` of `oneStat_mem` and of the sweep lemmas, at the table: `calleeOf_inl`, `codeOf_key`). -/
-theorem codeOf_inl_tab (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+theorem codeOf_inl_tab {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code) {b' : Bell}
     (hbk' : ∃ e, FinMap.get L.code b' = some e) {nm : Nomm} (hn : Compiler.inlSt L.code b'.toNoun = some nm) :
     ∀ c, c ∈ Comp.callBells nm ∨ c ∈ Comp.trapBells nm →
       ∃ v, Compiler.codeOf (codeNoun flagsOf L.code) c = some v := fun c hc =>
-  codeOf_key hFL (calleeOf_inl cf hC hI hT (inlSt_inlOf hC hbk' hn) (hc.imp (callBells_infos nm c) id)).2
+  codeOf_key hFL (calleeOf_inl hC hI hT (inlSt_inlOf hC hbk' hn) (hc.imp (callBells_infos nm c) id)).2
 
 /-- **`RsClsF` and `CallCode` at a shape environment that reads the flags of a `CallEnv` from the
 code table** (`rsClsF_of_bells` instantiated: the sweep's `shapeEnvOfA xs.jet xs.cod (envSw ..)` has

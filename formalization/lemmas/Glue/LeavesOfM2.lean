@@ -36,19 +36,19 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 /-! ## The M2 statements -/
 
 /-- **M2.1: THE MODEL'S LOOP ANSWERS AT EVERY KEY THAT IS NOT `doneT`.**  Model function: the
-table `tabSt cf L c`, that is `tabAt (tabSrc cf L) (rkT L) c`: `compileSccIn` on the configuration
-`tabCfg cf L c` of the SCC of `c`, at the table below `c`.  Fuel: `loopFuel` (a fuel at which the
+table `tabSt L c`, that is `tabAt (tabSrc L) (rkT L) c`: `compileSccIn` on the configuration
+`tabCfg L c` of the SCC of `c`, at the table below `c`.  Fuel: `loopFuel` (a fuel at which the
 loop answers, if there is one: so the statement is "there is a fuel").  States: the loop starts at
 `St.empty`.  Asked at EVERY key of the code table whose SCC goes through the loop, also at one the
 pill never compiles (K54's 1.1: a dropped call, a cell memo key). -/
-def LoopAnswers (cf : Nat) (L : LongB FinMap) : Prop :=
-  ∀ c, (∃ e, FinMap.get L.code c = some e) → doneT L c = false → ∃ s, tabSt cf L c = some s
+def LoopAnswers (L : LongB FinMap) : Prop :=
+  ∀ c, (∃ e, FinMap.get L.code c = some e) → doneT L c = false → ∃ s, tabSt L c = some s
 
-/-- **M2.1 IS A THEOREM** (track W2): at every `cf` and every table, from `tabSt_some` (the table's
+/-- **M2.1 IS A THEOREM** (track W2): at every table, from `tabSt_some` (the table's
 loop configuration is `Ranked`, `ranked_real`).  No statement takes `LoopAnswers` as a premise any
 more: the field `FinRest.answers` and the premises `hst` that only fed it are gone. -/
-theorem loopAnswers (cf : Nat) (L : LongB FinMap) : LoopAnswers cf L :=
-  fun c _ _ => tabSt_some cf L c
+theorem loopAnswers (L : LongB FinMap) : LoopAnswers L :=
+  fun c _ _ => tabSt_some L c
 
 /-- **WHAT THE MEMBER CLASSES READ OF M2.1**: the callers' environment has a need at every direct
 callee and trap of a member's nomm that is not a member.  At the table: `calleeNeedTotal_tab`. -/
@@ -110,30 +110,30 @@ def FDataOK (F : FinData) (st : PSt) (r : RealCfg) (xs : ShapeX) (order : List N
 
 /-- **`CalleeNeedTotal` AT THE TABLE FROM M2.1** (`tabNeed_inl` at every member): the members are
 keys of the code table and the configuration's nomms are those of `+inlined` (`htie`). -/
-theorem calleeNeedTotal_tab (cf : Nat) {L : LongB FinMap} {COLE h : Noun}
+theorem calleeNeedTotal_tab {L : LongB FinMap} {COLE h : Noun}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {r : RealCfg}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (htie : ∀ k ∈ r.scc, ∃ b' : Bell, b'.toNoun = k ∧ (∃ e, FinMap.get L.code b' = some e) ∧
       Compiler.inlSt L.code k = some (r.info k).nm)
-    : CalleeNeedTotal (envTab cf L COLE h sof) r := by
+    : CalleeNeedTotal (envTab L COLE h sof) r := by
   intro k hk c hc _
   obtain ⟨b', rfl, hbk, hn⟩ := htie k hk
-  exact tabNeed_inl cf (h := h) hC hI hT hbk hn c (hc.imp (callBells_infos _ c) id)
+  exact tabNeed_inl (h := h) hC hI hT hbk hn c (hc.imp (callBells_infos _ c) id)
 
 /-- **THE LEAF `TableLeaves.oneOut` FROM M2.1** (K53's F.3): under the loop's totality every key of
 the code table is in the class `OneCls` (`oneCls_of_states`), so the leaf, asked under `¬ OneCls`,
 is asked at no bell.  `hkey`: a bell of `sccs.cache` is a key of the code table (a state fact). -/
-theorem oneOut_of_m2 (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {μ : Type} [NestKind μ]
+theorem oneOut_of_m2 {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {μ : Type} [NestKind μ]
     {JETS COLE h : Noun} {MO0 : μ}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hax : ∀ c e, FinMap.get L.code c = some e → NoAx0 e.nomm)
     (hkey : ∀ b, InSc sc b → ∃ e, FinMap.get L.code b = some e) :
     ∀ ht, HtRank (sccsNoun sc) (callsNoun L) ht → HtScc (sccsNoun sc) ht →
-      ∀ b, InSc sc b → doneT L b = true → ¬ OneCls cf L COLE h b →
-        OneCalleeS (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+      ∀ b, InSc sc b → doneT L b = true → ¬ OneCls L COLE h b →
+        OneCalleeS (envTab L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
           (Compiler.inlSt L.code) ht (InSc sc) b :=
-  fun _ _ _ b hb _ hn => absurd (oneCls_of_states cf hC hI hT hax (hkey b hb)) hn
+  fun _ _ _ b hb _ hn => absurd (oneCls_of_states hC hI hT hax (hkey b hb)) hn
 
 open Comp in
 /-- **THE LEAF `NestLoopLeaves.own` FROM THE M2 STATEMENTS** (so the fields `sweepMay`, `sweepMust`,
@@ -224,7 +224,7 @@ What stays a premise beside the M2 statements and `FDataOK`: the invariants of t
 `SccsClosedM`, the heights), the state facts `hgate`, `hana`, `hef`, `hhot`, the choices of the
 configuration (`hsnd`, `hrs`, `hre`, `hxc`, `hjet`, `hsof`: `sofIsTest_envOf` at the gate's choice of
 `sof`) and its tie to `+inlined` (`htie`). -/
-theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {F : FinData} {st : PSt}
+theorem nestOwn_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {F : FinData} {st : PSt}
     {μ : Type} [NestKind μ] {MO0 : μ} {JETS COLE hh : Noun} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
     {ht : Noun → Nat} {b : Bell} {P Pf : Noun → Prop} {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX}
     {order : List Noun} {kids : Noun → List Noun} {nout : Noun → NeedOrd}
@@ -237,10 +237,10 @@ theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
       InlGateSt code calls single (codeNoun flagsOf L.code) JETS (callsNoun L) CALL (A 0) (sccsNoun sc)
         (Compiler.inlSt L.code))
     (hana : CodeAna (codeNoun flagsOf L.code)) (hsnd : snP st.long = sfSnd (codeNoun flagsOf L.code))
-    (hrs : r.scc = sccL L b) (hre : r.env = envTab cf L COLE hh sof)
-    (hef : EnvFrom (envTab cf L COLE hh sof) (codeNoun flagsOf L.code) COLE)
+    (hrs : r.scc = sccL L b) (hre : r.env = envTab L COLE hh sof)
+    (hef : EnvFrom (envTab L COLE hh sof) (codeNoun flagsOf L.code) COLE)
     (hhot : ∀ (b : Bell) (u : Noun), ringOf COLE b = some u → getF mugF u (A 0) = some (A 0))
-    (hsof : ∀ ms p q c nb, SofIsTest (envTab cf L COLE hh sof) (codeNoun flagsOf L.code) ms p q c nb)
+    (hsof : ∀ ms p q c nb, SofIsTest (envTab L COLE hh sof) (codeNoun flagsOf L.code) ms p q c nb)
     (hxc : xs.cod = nommOf (codeNoun flagsOf L.code)) (hjet : ∀ c, xs.jet c = false)
     (hab : Above ht (ht b.toNoun) P Pf)
     (htie : ∀ k ∈ r.scc, ∃ (b' : Bell) (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat),
@@ -253,30 +253,30 @@ theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
       (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hfd : FDataOK F st r xs order kids St.empty) :
-    CCBelowD (envTab cf L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+    CCBelowD (envTab L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) →
     (∀ (s : St Noun NeedOrd) (keep : Bool) (k ML CACHE : Noun), k ∈ r.scc →
-      LoopR r.scc (fun _ => []) nout (QK (envTab cf L COLE hh sof)
+      LoopR r.scc (fun _ => []) nout (QK (envTab L COLE hh sof)
         (Compiler.RKD (sccsNoun sc) MO0 (Compiler.inlSt L.code) Pf) P (FinMap.setNoun (sccSet L.code b)) x)
         s.ml s.sure ML CACHE →
-      MemDoneStat st (envTab cf L COLE hh sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+      MemDoneStat st (envTab L COLE hh sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
         (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) (FinMap.setNoun (sccSet L.code b)) r xs order kids s k →
       MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout
-        (envTab cf L COLE hh sof) (Compiler.RKD (sccsNoun sc) MO0 (Compiler.inlSt L.code) Pf) P
+        (envTab L COLE hh sof) (Compiler.RKD (sccsNoun sc) MO0 (Compiler.inlSt L.code) Pf) P
         (FinMap.setNoun (sccSet L.code b)) x s keep (A 1)
         (kidsOf (FinMap.setNoun (sccSet L.code b)) (C (codeNoun flagsOf L.code) (C JETS (callsNoun L))) (A 0) (C NR CR))
         (A 0) csiBody (FinMap.setNoun (sccSet L.code b)) (codeNoun flagsOf L.code) (C JETS (callsNoun L)) (A 0)
         (C NR CR) k ML CACHE) →
     (∀ (mode : Mode) (top : Noun → NeedOrd) (TOP : Noun) (s : St Noun NeedOrd) (k ML CACHE : Noun), k ∈ r.scc →
-      QK (envTab cf L COLE hh sof) (Compiler.RKD (sccsNoun sc) MO0 (Compiler.inlSt L.code) Pf) P
+      QK (envTab L COLE hh sof) (Compiler.RKD (sccsNoun sc) MO0 (Compiler.inlSt L.code) Pf) P
         (FinMap.setNoun (sccSet L.code b)) x CACHE →
-      SweepStat (envTab cf L COLE hh sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+      SweepStat (envTab L COLE hh sof) (sccsNoun sc) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
         (Compiler.inlSt L.code) P r xs order kids mode top s k →
-      SweepLeftT r xs order kids (Compiler.inlSt L.code) (envTab cf L COLE hh sof) (fun _ => False) P
+      SweepLeftT r xs order kids (Compiler.inlSt L.code) (envTab L COLE hh sof) (fun _ => False) P
         (FinMap.setNoun (sccSet L.code b)) x mode top TOP s (FinMap.setNoun (sccSet L.code b))
         (codeNoun flagsOf L.code) (C JETS (callsNoun L)) (A 0) k ML CACHE) →
     LoopOwn F st (FinMap.setNoun (sccSet L.code b)) (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0) NR CR r xs
-      order kids nout (envTab cf L COLE hh sof) (Compiler.inlSt L.code) (fun _ => False)
+      order kids nout (envTab L COLE hh sof) (Compiler.inlSt L.code) (fun _ => False)
       (Compiler.RKD (sccsNoun sc) MO0 (Compiler.inlSt L.code) Pf) P x (St.empty : St Noun NeedOrd) := by
   have hkey : ∀ k ∈ r.scc, ∀ b' : Bell, b'.toNoun = k → ∃ e, FinMap.get L.code b' = some e := by
     intro k hk b' e
@@ -288,11 +288,11 @@ theorem nestOwn_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
   · intro k hk
     obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
     exact ⟨nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, Compiler.inlSt_noAx0 hax hinl,
-      codeOf_inl_tab cf hC hI hT hFL (hkey k hk b' hb') (hb' ▸ hinl)⟩
-  · exact nestLow_tab cf hC hI hT hsi hcl hR hS hbs hrs (fun k hk => by
+      codeOf_inl_tab hC hI hT hFL (hkey k hk b' hb') (hb' ▸ hinl)⟩
+  · exact nestLow_tab hC hI hT hsi hcl hR hS hbs hrs (fun k hk => by
       obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
       exact ⟨b', hb', by rw [hinfo]; exact hinl⟩)
-  · exact calleeNeedTotal_tab cf hC hI hT (fun k hk => by
+  · exact calleeNeedTotal_tab hC hI hT (fun k hk => by
       obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
       exact ⟨b', hb', hkey k hk b' hb', by rw [hinfo]; exact hinl⟩)
 
@@ -305,7 +305,7 @@ after them: the CHOICES `hrs`, `hkd`, `hord`, `hxc`, `hre`, the STATE FACTS `hco
 ends with; a model fact that is NOT one of the M2 statements).  So, at the table, what this record
 asks beyond state facts, invariants of the table and choices is exactly:
 `DoneRunTotal`, `SweepRunTotal` at the two sweeps, `FDataOK` and `LoopEnvIs`. -/
-theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {F : FinData}
+theorem nestLoopLeaves_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {F : FinData}
     {st : PSt} {μ : Type} [NestKind μ] {MO0 : μ} {JETS COLE hh : Noun}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {ht : Noun → Nat} {b : Bell} {P Pf : Noun → Prop}
     {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
@@ -319,21 +319,21 @@ theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinM
       InlGateSt code calls single (codeNoun flagsOf L.code) JETS (callsNoun L) CALL (A 0) (sccsNoun sc)
         (Compiler.inlSt L.code))
     (hana : CodeAna (codeNoun flagsOf L.code)) (hsnd : snP st.long = sfSnd (codeNoun flagsOf L.code))
-    (hrs : r.scc = sccL L b) (hre : r.env = envTab cf L COLE hh sof)
+    (hrs : r.scc = sccL L b) (hre : r.env = envTab L COLE hh sof)
     (hkd : kids = kidsL (kidsOf (FinMap.setNoun (sccSet L.code b)) (C (codeNoun flagsOf L.code) (C JETS (callsNoun L)))
       (A 0) (C NR CR)))
     (hord : order = dfsOrder kids r.scc)
     (hco : slot? 190 (C JETS (callsNoun L)) = some COLE) (hcm : IsMap mugF COLE)
     (hrin : ∀ b, RinOk (ringOf COLE b))
-    (hef : EnvFrom (envTab cf L COLE hh sof) (codeNoun flagsOf L.code) COLE)
+    (hef : EnvFrom (envTab L COLE hh sof) (codeNoun flagsOf L.code) COLE)
     (hhot : ∀ (b : Bell) (u : Noun), ringOf COLE b = some u → getF mugF u (A 0) = some (A 0))
-    (hsof : ∀ ms p q c nb, SofIsTest (envTab cf L COLE hh sof) (codeNoun flagsOf L.code) ms p q c nb)
+    (hsof : ∀ ms p q c nb, SofIsTest (envTab L COLE hh sof) (codeNoun flagsOf L.code) ms p q c nb)
     (hxc : xs.cod = nommOf (codeNoun flagsOf L.code)) (hjet : ∀ c, xs.jet c = false)
     (hab : Above ht (ht b.toNoun) P Pf)
     (htie : ∀ k ∈ r.scc, ∃ (b' : Bell) (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat),
       b'.toNoun = k ∧ k = C (C cape.toNoun DATA) FOL ∧ Compiler.inlSt L.code k = some nm ∧
       r.info k = ⟨nm, cape, DATA, fuel⟩)
-    (henv : LoopEnvIs (envTab cf L COLE hh sof) (snP st.long) r xs order kids St.empty)
+    (henv : LoopEnvIs (envTab L COLE hh sof) (snP st.long) r xs order kids St.empty)
     (hrun : DoneRunTotal r xs (snP st.long) order kids St.empty)
     (hmay : SweepRunTotal r xs order kids Mode.may (fun _ => NeedOrd.none)
       (MaySt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
@@ -341,7 +341,7 @@ theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinM
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
       (MustSt (cfgRealSS2 r xs (snP st.long) order kids) St.empty))
     (hfd : FDataOK F st r xs order kids St.empty) :
-    NestLoopLeaves F st (envTab cf L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+    NestLoopLeaves F st (envTab L COLE hh sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
       (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) (FinMap.setNoun (sccSet L.code b)) P Pf x NR CR
       r xs order kids nout COLE :=
   { sccEq := hrs
@@ -354,27 +354,26 @@ theorem nestLoopLeaves_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinM
     ring := rfl
     rinOk := hrin
     hot := hhot
-    low := nestLow_tab cf hC hI hT hsi hcl hR hS hbs hrs (fun k hk => by
+    low := nestLow_tab hC hI hT hsi hcl hR hS hbs hrs (fun k hk => by
       obtain ⟨b', nm, cape, DATA, FOL, fuel, hb', hbe, hinl, hinfo⟩ := htie k hk
       exact ⟨b', hb', by rw [hinfo]; exact hinl⟩)
-    own := nestOwn_tab cf hC hI hT hFL hax hsi hcl hR hS hbs hgate hana hsnd hrs hre hef hhot hsof hxc hjet hab htie
+    own := nestOwn_tab hC hI hT hFL hax hsi hcl hR hS hbs hgate hana hsnd hrs hre hef hhot hsof hxc hjet hab htie
       hrun hmay hmust hfd
     henv := henv }
 
 /-! ## The two leaves at a reached state (track K56, aim 2) -/
 
 /-- **The configuration the leaf `TableLeaves.loop` is answered with**, for the SCC of `b`: the
-members `sccL L b`, the data `infoT cf L` (the nomm of `+inlined` with no hot jet, `less`, the fuel
-`cf`) and the laze `lazeReal (xT L)` of the table's own configuration `cfgT`, at THE GATE'S
-ENVIRONMENT `envTab cf L COLE ~ sof`.  It is NOT `tabCfg cf L b (tabEnv cf L b)`: that one is
-`cfgRealSS2 ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ (xT L) (snP L) ..` up to
+members `sccL L b`, the data `infoT L` (the nomm of `+inlined` with no hot jet, `less`) and the laze `lazeReal (xT L)` of the table's own configuration `cfgT`, at THE GATE'S
+ENVIRONMENT `envTab L COLE ~ sof`.  It is NOT `tabCfg L b (tabEnv L b)`: that one is
+`cfgRealSS2 ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ (xT L) (snP L) ..` up to
 unfolding (`cfgSof`, `cfgT`), the same in every component but the environment: `envSofT` has no
 ring, the table below `b` only, and the masked test `sofT`, where the record `NestLoopLeaves` fixes
 (`envEq`, `ring`) the environment of the callers: the rings of `call.cole`, the table at every bell,
 the gate's `sof`. -/
-noncomputable def rTab (cf : Nat) (L : LongB FinMap) (COLE : Noun)
+noncomputable def rTab (L : LongB FinMap) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) : RealCfg :=
-  ⟨sccL L b, infoT cf L, envTab cf L COLE (A 0) sof, lazeReal (xT L)⟩
+  ⟨sccL L b, infoT L, envTab L COLE (A 0) sof, lazeReal (xT L)⟩
 
 /-- **`single` of the code table is a singleton test** (`Compiler.SingleScc` at `singleOf`): a set
 noun `[x ~ ~]` lists one bell, so a key whose SCC noun passes the test is its SCC's only member. -/
@@ -405,7 +404,7 @@ open Comp in
 /-- **WHAT IS HONESTLY LEFT OF THE LEAF `TableLeaves.loop` AT A REACHED STATE** (track K56), for the
 SCC of `b` and the pill's `kids` (`kids`), at the configuration `rTab`, `xT`, the DFS order of
 `kids`.  Each field is a statement of the Lean models alone; none speaks of the pill's run. -/
-structure LoopLeft (cf : Nat) (F : FinData) (st : PSt) (COLE : Noun)
+structure LoopLeft (F : FinData) (st : PSt) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) (kids : Noun → List Noun) : Prop where
   /-- MODEL FACT (`LoopEnvIs`, the field `henv`): the table reads at the members what the loop at
   `rTab` ends with.  `tabOf_agree` gives this for the loop at the table's OWN configuration
@@ -413,25 +412,25 @@ structure LoopLeft (cf : Nat) (F : FinData) (st : PSt) (COLE : Noun)
   state does not read the rings of the environment (track M's L3) nor the environment outside what
   the SCC reaches, and the gate's `sof` agrees with the masked `sofT` at the calls of the members
   (a `CfgAgree` for `compileSccIn_congr`). -/
-  envIs : LoopEnvIs (envTab cf st.long COLE (A 0) sof) (snP st.long) (rTab cf st.long COLE sof b) (xT st.long)
+  envIs : LoopEnvIs (envTab st.long COLE (A 0) sof) (snP st.long) (rTab st.long COLE sof b) (xT st.long)
     (dfsOrder kids (sccL st.long b)) kids St.empty
   /-- M2.2 (totality of the `%done` run at the states of the final pass). -/
-  run : DoneRunTotal (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids
+  run : DoneRunTotal (rTab st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids
     St.empty
   /-- M2.3 at the states of the `%may` sweep. -/
-  may : SweepRunTotal (rTab cf st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids Mode.may
+  may : SweepRunTotal (rTab st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids Mode.may
     (fun _ => NeedOrd.none)
-    (MaySt (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
+    (MaySt (cfgRealSS2 (rTab st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
       St.empty)
   /-- M2.3 at the states of the `%must` sweeps. -/
-  must : SweepRunTotal (rTab cf st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids Mode.must
-    (topOf (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
-      (maySweep (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long)
+  must : SweepRunTotal (rTab st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids Mode.must
+    (topOf (cfgRealSS2 (rTab st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
+      (maySweep (cfgRealSS2 (rTab st.long COLE sof b) (xT st.long) (snP st.long)
         (dfsOrder kids (sccL st.long b)) kids) St.empty))
-    (MustSt (cfgRealSS2 (rTab cf st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
+    (MustSt (cfgRealSS2 (rTab st.long COLE sof b) (xT st.long) (snP st.long) (dfsOrder kids (sccL st.long b)) kids)
       St.empty)
   /-- The field `LoopOwn.fdata` (not M2). -/
-  fdata : FDataOK F st (rTab cf st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids St.empty
+  fdata : FDataOK F st (rTab st.long COLE sof b) (xT st.long) (dfsOrder kids (sccL st.long b)) kids St.empty
 
 open Comp in
 /-- **THE LEAVES `TableLeaves.oneOut` AND `TableLeaves.loop` AT A REACHED STATE** (track K56, aim 2;
@@ -451,32 +450,32 @@ configuration takes the pill's `kids`, so the table's `kidsT` is not needed; `hx
 Track K57: AT ANY KIND `MO0` (it was the kind `Noun`, the state's `mono.cache`; nothing in the proof
 read it), and the loop's leaves are at the given `F` and the state itself (they were under an `∃`
 that this proof filled with exactly these): the two statements are the fields `oneOut` and `loop` of
-`TableLeaves cf F st0 st.long st.cache.sccs st.jets COLE MO0 ~ sof`.  The state `st0` of the loops'
+`TableLeaves F st0 st.long st.cache.sccs st.jets COLE MO0 ~ sof`.  The state `st0` of the loops'
 leaves (it names `F st0` and the `+sound` test `snP st0.long`) need only have the table of the gate's
 state `st` (`hL`): `SccFinal` asks the pairs of `FinW F st0` at the state BEFORE `+scc-of`, while
 the gate runs at the state after it (`Glue.sccFinal_of_m2`). -/
-theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st0 st : PSt} {COLE : Noun} (F : FinData)
+theorem tableLeaves_of_m2 {Cls : Straight (TreapMap mugF) → Prop} {st0 st : PSt} {COLE : Noun} (F : FinData)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) {μ : Type} [NestKind μ] (MO0 : μ)
     (hL : st0.long = st.long) (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
-    (hsof : ∀ ms p q c nb, SofIsTest (envTab cf st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb)
+    (hsof : ∀ ms p q c nb, SofIsTest (envTab st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb)
     (hleft : ∀ b, InSc st.cache.sccs b → doneT st.long b = false → ∀ NR CR : Noun,
-      LoopLeft cf F st0 COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
+      LoopLeft F st0 COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
         (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) (A 0) (C NR CR)))) :
     (∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
-      ∀ b, InSc st.cache.sccs b → doneT st.long b = true → ¬ OneCls cf st.long COLE (A 0) b →
-        OneCalleeS (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) MO0
+      ∀ b, InSc st.cache.sccs b → doneT st.long b = true → ¬ OneCls st.long COLE (A 0) b →
+        OneCalleeS (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) MO0
           (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) ht
           (InSc st.cache.sccs) b) ∧
     (∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
       ∀ b, InSc st.cache.sccs b → doneT st.long b = false → ∀ (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun),
         Above ht (ht b.toNoun) P Pf →
-        LoopRest (envTab cf st.long COLE (A 0) sof)
+        LoopRest (envTab st.long COLE (A 0) sof)
           (Compiler.RKD (sccsNoun st.cache.sccs) MO0
             (Compiler.inlSt st.long.code) Pf) P (FinMap.setNoun (sccSet st.long.code b)) x NR CR →
         ∃ (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
           (nout : Noun → NeedOrd),
-          NestLoopLeaves F st0 (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
+          NestLoopLeaves F st0 (envTab st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
             MO0 (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) (A 0)
             (Compiler.inlSt st.long.code) ht (InSc st.cache.sccs) (ht b.toNoun)
             (FinMap.setNoun (sccSet st.long.code b)) P Pf x NR CR r xs order kids nout COLE) := by
@@ -493,7 +492,7 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
     have hself := (hg5.good4.good3.good2.cache.sccs b S hS).1
     rw [hg5.sccsIs b S hS] at hself
     exact (sccSet_get.1 hself).1
-  refine ⟨oneOut_of_m2 cf hC hI hT hax hkey, ?_⟩
+  refine ⟨oneOut_of_m2 hC hI hT hax hkey, ?_⟩
   intro ht hR hS b hb hd P Pf x NR CR hab _
   have lf := hleft b hb hd NR CR
   obtain ⟨CALL, hcm0, -, -⟩ := hg5.good4.good3.good2.good.jets.1
@@ -510,7 +509,7 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
     exact hca
   have htie : ∀ k ∈ sccL st.long b, ∃ (b' : Bell) (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat),
       b'.toNoun = k ∧ k = C (C cape.toNoun DATA) FOL ∧ Compiler.inlSt st.long.code k = some nm ∧
-      infoT cf st.long k = ⟨nm, cape, DATA, fuel⟩ := by
+      infoT st.long k = ⟨nm, cape, DATA, fuel⟩ := by
     intro k hk
     obtain ⟨m, rfl⟩ := sccL_bell hk
     obtain ⟨e, he⟩ := (mem_sccL.1 hk).1
@@ -521,13 +520,13 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
     cases less with
     | void => exact absurd rfl hv
     | mk cape data =>
-      refine ⟨_, nm, cape, data, fol, cf, rfl, rfl, hnm, ?_⟩
+      refine ⟨_, nm, cape, data, fol, 0, rfl, rfl, hnm, ?_⟩
       unfold infoT
       rw [bellN_toNoun]
       simp only [hio]
       rfl
-  exact ⟨rTab cf st.long COLE sof b, xT st.long, _, _, fun _ => NeedOrd.none,
-    nestLoopLeaves_tab cf (r := rTab cf st.long COLE sof b) (xs := xT st.long) hC hI hT hFL hax hg5.sccsIs
+  exact ⟨rTab st.long COLE sof b, xT st.long, _, _, fun _ => NeedOrd.none,
+    nestLoopLeaves_tab (r := rTab st.long COLE sof b) (xs := xT st.long) hC hI hT hFL hax hg5.sccsIs
       hg5.sccsClosed hR hS hb ⟨_, _, _, CALL, G⟩ (codeAna_of_good hg5) rfl rfl rfl rfl rfl hcole hcm
       (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) (envOf_from _ _ _ _ _)
       (fun c u hu => by have h := (ringAtG_of_good hg6 hh hcole c).2.2 u hu; rw [hh] at h; exact h)

@@ -8,8 +8,8 @@ import lemmas.Ska.CollapseRun
 # `tabOf`: the final table of the SCC loop, on the pill's sets (track M, 2026-12-01)
 
 `full17_inst T F ..` (`Glue/Instance17.lean`) is stated for every table `T : FinTab` that meets
-`FinTabOK`.  Here is a DEFINED table: `tabOf cf`, the model `tabAt` of `Ska/TabModel.lean` at the
-source `tabSrc cf L` read off a code table `L`:
+`FinTabOK`.  Here is a DEFINED table: `tabOf`, the model `tabAt` of `Ska/TabModel.lean` at the
+source `tabSrc L` read off a code table `L`:
 
 | piece | here | the Hoon |
 |---|---|---|
@@ -25,10 +25,12 @@ source `tabSrc cf L` read off a code table `L`:
 | a callee outside the SCC | the table at a bell below (`envBelow`) | 4621 to 4629, 4601 to 4604 |
 | the start | no entry of `map-local`, no entry of `sure.cache` at the members (`St.empty`) | 3463; see below |
 
-`cf` is the fuel of the fixed point of `+inter2-collapse` (`MemInfo.fuel`), the same at every
-member compile.  It is a PARAMETER: where the model's collapse does not return on it, `compRealS2`
-reads `[%none ~]`, which is wrong, so every statement that links `tabOf cf` to the pill must ask
-that it returns (as the gates of tracks I and K do).  The fuel of the sweep loop is not a parameter:
+The table has no parameter (track W3; it had the fuel `cf` of `+inter2-collapse` in
+`MemInfo.fuel`): the collapses of the member compiles run to their fixed point, as the Hoon does
+(`shapeColT`, `lazeCollapseT`: `Ska/ShapeColTot.lean`, the loop at `fixFuel` of its own tree, which
+answers on normal trees, `Compiler.shapeColT_some`).  Where a model's compile does not answer,
+`compRealS2` reads `[%none ~]`, so a statement that links `tabOf` to the pill asks that it answers
+(as the gates of tracks I and K do).  The fuel of the sweep loop is not a parameter either:
 `loopFuel` is a fuel at which the loop answers when one exists, and every such fuel gives the same
 (`compileSccIn_fuel`).
 
@@ -53,10 +55,10 @@ COMPILER: `tools/hoon/tabdump.py --hist`, two histories of compiles per table gi
   (`tabAt_eq`), at ANY fuel where the loop answers.
 * `tabAt_scc`: the members of one SCC have the same state.
 * **`tabOf_agree`**: the clause `henv` of K's `SccLoopAt` / `SccLoopData` (`env` reads the model's
-  final need and sure need at every member of the SCC) holds for `tabOf cf` BY DEFINITION, at the
-  configuration `tabCfg cf L b` whose outside environment is the table's at the bells below.
+  final need and sure need at every member of the SCC) holds for `tabOf` BY DEFINITION, at the
+  configuration `tabCfg L b` whose outside environment is the table's at the bells below.
 * `tabOf_below`: that environment IS the table's at every bell below `b`.
-* `tabOf_frame_of`: the fields `need`, `sure`, `pes` of `FrameTab` at `tabOf cf`, from the frame of
+* `tabOf_frame_of`: the fields `need`, `sure`, `pes` of `FrameTab` at `tabOf`, from the frame of
   the loop on one SCC (`tabAt_congr`).
 
 `FrameTab.sof` AND THE MASK (M2, 2026-12-01).  Track M1 took the table's test to be `sofTest` on
@@ -81,9 +83,9 @@ mask the field holds AS STATED: `tabOf_frame_sof`.  `Glue/Instance17.lean` is no
   (`Comp.kept_self`, `Comp.kept_abs`).
 * **`tabOf_views`**, `envFinT_at`: under L1 the views of `b`'s `%done` compile are `T.need` /
   `T.sure` at the members, and its environment is the table's at every callee.
-* **`tabOf_fix`**: the field `fix` of `FinTabOK` at `tabOf cf` with `F := finT cf` (the model's
+* **`tabOf_fix`**: the field `fix` of `FinTabOK` at `tabOf` with `F := finT` (the model's
   final data, with the state's rings), from L1.
-* **`tabOf_frame_sof`**: `FrameTab.sof` at `tabOf cf`.
+* **`tabOf_frame_sof`**: `FrameTab.sof` at `tabOf`.
 NOT proved: L1 itself (its open part is `CollapseAgree`, `Ska/ShapeDone.lean`), that the table
 answers, `CalleeOf` at the calls of the nomm of `+inlined`, and the hypothesis `hrun` of
 `tabOf_frame_of` (the frame of `need`, `sure`, `pes`).
@@ -132,21 +134,21 @@ noncomputable def kidsT (L : LongB FinMap) (b : Bell) (k : Noun) : List Noun :=
   | some m => tapList (FinMap.setNoun (kidSet L b m))
   | none => []
 
-/-- **What the compile reads of a member**: the nomm of `+inlined` with no hot jet, `less`, and
-the fuel `cf` of the collapse.  (A bell with the sock `%void` crashes `member`, line 3490; the
+/-- **What the compile reads of a member**: the nomm of `+inlined` with no hot jet and `less`
+(the field `fuel` is `0`: no model reads it since track W3).  (A bell with the sock `%void` crashes `member`, line 3490; the
 model has `[0 0]` there.) -/
-noncomputable def infoT (cf : Nat) (L : LongB FinMap) (k : Noun) : MemInfo :=
+noncomputable def infoT (L : LongB FinMap) (k : Noun) : MemInfo :=
   match bellN k with
   | some ⟨Sock.mk cape data, fol⟩ =>
-    ⟨(inlOf L (fun _ => false) ⟨Sock.mk cape data, fol⟩).getD (Nomm.n0 0), cape, data, cf⟩
-  | _ => ⟨Nomm.n0 0, Cape.no, A 0, cf⟩
+    ⟨(inlOf L (fun _ => false) ⟨Sock.mk cape data, fol⟩).getD (Nomm.n0 0), cape, data, 0⟩
+  | _ => ⟨Nomm.n0 0, Cape.no, A 0, 0⟩
 
 /-- What `+run-shape` reads beside the environment: no hot jet, the nomms of the table. -/
 noncomputable def xT (L : LongB FinMap) : ShapeX := ⟨fun _ => false, realOf L.code⟩
 
 /-- **The configuration of the loop on the SCC of `b`** at an environment: `cfgRealSS2`. -/
-noncomputable def cfgT (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) : Cfg Noun NeedOrd :=
-  cfgRealSS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (xT L) (snP L) (dfsOrder (kidsT L b) (sccL L b)) (kidsT L b)
+noncomputable def cfgT (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) : Cfg Noun NeedOrd :=
+  cfgRealSS2 ⟨sccL L b, infoT L, e, lazeReal (xT L)⟩ (xT L) (snP L) (dfsOrder (kidsT L b) (sccL L b)) (kidsT L b)
 
 /-- **`done`** (line 3473): the SCC is `b` alone and `b` does not call itself. -/
 noncomputable def doneT (L : LongB FinMap) (b : Bell) : Bool := decide (sccL L b = [b.toNoun]) && !(callsP L b b)
@@ -180,20 +182,20 @@ noncomputable def env1 (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Comp
   { env with sof := sofT L b env.sure }
 
 /-- The fuel of the first run of `cfgSof`. -/
-noncomputable def fuel1 (cf : Nat) (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Nat :=
-  loopFuel (cfgT cf L b (env1 L b env)) (doneT L b)
+noncomputable def fuel1 (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Nat :=
+  loopFuel (cfgT L b (env1 L b env)) (doneT L b)
 
 /-- **The configuration of the SCC of `b`**, with the test `sof` of the final pass. -/
-noncomputable def tabCfg (cf : Nat) (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Cfg Noun NeedOrd :=
-  cfgSof (sccL L b) (sofT L b) (cfgT cf L b) (doneT L b) (fuel1 cf L b env) env
+noncomputable def tabCfg (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Cfg Noun NeedOrd :=
+  cfgSof (sccL L b) (sofT L b) (cfgT L b) (doneT L b) (fuel1 L b env) env
 
 open Classical in
 /-- **The source of the table of `L`.**  `base` is the environment of the state's code noun with no
 ring; `below b c`: `b` reaches `c` through `calls` and `c` does not reach `b`. -/
-noncomputable def tabSrc (cf : Nat) (L : LongB FinMap) : TabSrc where
-  cfg := tabCfg cf L
+noncomputable def tabSrc (L : LongB FinMap) : TabSrc where
+  cfg := tabCfg L
   done := doneT L
-  fuel b env := loopFuel (tabCfg cf L b env) (doneT L b)
+  fuel b env := loopFuel (tabCfg L b env) (doneT L b)
   base := envOf (codeNoun flagsOf L.code) (A 0) (fun _ => none) (fun _ => NeedOrd.none) (fun _ _ _ _ _ => false)
   below b c := decide (Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b)
 
@@ -201,7 +203,7 @@ noncomputable def tabSrc (cf : Nat) (L : LongB FinMap) : TabSrc where
 noncomputable def rkT (L : LongB FinMap) : Bell → Nat := reachCnt L.code (FinMap.supp L.code)
 
 open Classical in
-theorem tabSrc_rk (cf : Nat) (L : LongB FinMap) : (tabSrc cf L).Rk (rkT L) := by
+theorem tabSrc_rk (L : LongB FinMap) : (tabSrc L).Rk (rkT L) := by
   intro b c h
   have h' : Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b := of_decide_eq_true h
   refine reachCnt_lt _ h'.1 h'.2 ?_
@@ -214,26 +216,26 @@ theorem tabSrc_rk (cf : Nat) (L : LongB FinMap) : (tabSrc cf L).Rk (rkT L) := by
 /-! ## The table -/
 
 /-- The final state of the loop on the SCC of `b`. -/
-noncomputable def tabSt (cf : Nat) (L : LongB FinMap) (b : Bell) : Option (St Noun NeedOrd) :=
-  tabAt (tabSrc cf L) (rkT L) b
+noncomputable def tabSt (L : LongB FinMap) (b : Bell) : Option (St Noun NeedOrd) :=
+  tabAt (tabSrc L) (rkT L) b
 
 /-- The environment of the callees outside the SCC of `b`: the table at the bells below `b`. -/
-noncomputable def tabEnv (cf : Nat) (L : LongB FinMap) (b : Bell) : Comp.CallEnv := envT (tabSrc cf L) (rkT L) b
+noncomputable def tabEnv (L : LongB FinMap) (b : Bell) : Comp.CallEnv := envT (tabSrc L) (rkT L) b
 
 /-- **The environment of the final pass on the SCC of `b`, outside the views**: the table below,
 the test `sof` at what the members read first thing after the sweeps. -/
-noncomputable def envSofT (cf : Nat) (L : LongB FinMap) (b : Bell) : Comp.CallEnv :=
-  envSof (sccL L b) (sofT L b) (cfgT cf L b) (doneT L b) (fuel1 cf L b (tabEnv cf L b)) (tabEnv cf L b)
+noncomputable def envSofT (L : LongB FinMap) (b : Bell) : Comp.CallEnv :=
+  envSof (sccL L b) (sofT L b) (cfgT L b) (doneT L b) (fuel1 L b (tabEnv L b)) (tabEnv L b)
 
 /-- **The environment of the `%done` compile of `b`**: the views it read at the members, the table
 below, the test `sof` of the final pass. -/
-noncomputable def envFinT (cf : Nat) (L : LongB FinMap) (b : Bell) : Option Comp.CallEnv :=
-  ((tabSrc cf L).views (rkT L) b).map fun v => envView (envSofT cf L b) (sccL L b) v.1 v.2
+noncomputable def envFinT (L : LongB FinMap) (b : Bell) : Option Comp.CallEnv :=
+  ((tabSrc L).views (rkT L) b).map fun v => envView (envSofT L b) (sccL L b) v.1 v.2
 
 /-- **The shape of `+shape-collapse` in the `%done` compile of `b`** (`[%none ~]` where the model
 does not answer). -/
-noncomputable def ordT (cf : Nat) (L : LongB FinMap) (b : Bell) : NeedOrd :=
-  ((envFinT cf L b).bind fun envb =>
+noncomputable def ordT (L : LongB FinMap) (b : Bell) : NeedOrd :=
+  ((envFinT L b).bind fun envb =>
     match b.less with
     | Sock.mk cape _ => (inlOf L (fun _ => false) b).bind fun nm =>
         (Comp.runLCS2 (S := CSet) (Map := TreapMap mugF) envb (snP L) Option.none nm Comp.CGoalL.done []
@@ -242,35 +244,35 @@ noncomputable def ordT (cf : Nat) (L : LongB FinMap) (b : Bell) : NeedOrd :=
 
 /-- **THE TABLE**: the need of the `nary.cache` entry, the `sure.cache` entry, the test `sof` at
 the table's sure needs, the shape and the pessimized need of the `%done` compile. -/
-noncomputable def tabOf (cf : Nat) : FinTab where
-  need L _ c := (tabSrc cf L).need (rkT L) c
-  sure L _ c := (tabSrc cf L).sure (rkT L) c
-  sof L _ b := sofT L b ((tabSrc cf L).sure (rkT L))
-  ord L _ b := ordT cf L b
-  pes L _ b := (tabSrc cf L).pes (rkT L) b
+noncomputable def tabOf : FinTab where
+  need L _ c := (tabSrc L).need (rkT L) c
+  sure L _ c := (tabSrc L).sure (rkT L) c
+  sof L _ b := sofT L b ((tabSrc L).sure (rkT L))
+  ord L _ b := ordT L b
+  pes L _ b := (tabSrc L).pes (rkT L) b
 
 /-! ## The fixed point, on the pill's sets -/
 
 /-- **The table's state at `b` is the loop on the SCC of `b` at the table below `b`**, at any
 fuel where the loop answers. -/
-theorem tabOf_run (cf : Nat) (L : LongB FinMap) (b : Bell) {n : Nat} {s : St Noun NeedOrd}
-    (h : compileSccIn (tabCfg cf L b (tabEnv cf L b)) (doneT L b) n St.empty = some s) : tabSt cf L b = some s := by
-  have e := tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b
+theorem tabOf_run (L : LongB FinMap) (b : Bell) {n : Nat} {s : St Noun NeedOrd}
+    (h : compileSccIn (tabCfg L b (tabEnv L b)) (doneT L b) n St.empty = some s) : tabSt L b = some s := by
+  have e := tabAt_eq (tabSrc L) (tabSrc_rk L) b
   exact e.trans (loopFuel_spec h)
 
 /-- Where the table has a state, it is the loop's at `loopFuel`. -/
-theorem tabOf_run_iff (cf : Nat) (L : LongB FinMap) (b : Bell) :
-    tabSt cf L b = compileSccIn (tabCfg cf L b (tabEnv cf L b)) (doneT L b)
-      (loopFuel (tabCfg cf L b (tabEnv cf L b)) (doneT L b)) St.empty :=
-  tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b
+theorem tabOf_run_iff (L : LongB FinMap) (b : Bell) :
+    tabSt L b = compileSccIn (tabCfg L b (tabEnv L b)) (doneT L b)
+      (loopFuel (tabCfg L b (tabEnv L b)) (doneT L b)) St.empty :=
+  tabAt_eq (tabSrc L) (tabSrc_rk L) b
 
 open Classical in
 /-- **The environment below is the table**: at a bell `c` that `b` reaches and that does not reach
-`b`, `tabEnv cf L b` reads the table's need and sure need. -/
-theorem tabOf_below (cf : Nat) (L : LongB FinMap) (h : Noun) {b c : Bell} (hr : Compiler.Reach L.code b c)
+`b`, `tabEnv L b` reads the table's need and sure need. -/
+theorem tabOf_below (L : LongB FinMap) (h : Noun) {b c : Bell} (hr : Compiler.Reach L.code b c)
     (hn : ¬ Compiler.Reach L.code c b) :
-    (tabEnv cf L b).need c = (tabOf cf).need L h c ∧ (tabEnv cf L b).sure c = (tabOf cf).sure L h c :=
-  envT_need (tabSrc cf L) (rkT L) b c (decide_eq_true ⟨hr, hn⟩)
+    (tabEnv L b).need c = tabOf.need L h c ∧ (tabEnv L b).sure c = tabOf.sure L h c :=
+  envT_need (tabSrc L) (rkT L) b c (decide_eq_true ⟨hr, hn⟩)
 
 /-! ## The members of one SCC -/
 
@@ -320,9 +322,9 @@ theorem inScc_self {T : FinMap Bell (VarEntry FinMap)} {b b' : Bell} (h : InScc 
 open Classical in
 /-- **The members of one SCC have the same source**: the same configuration at every environment,
 the same `done`, the same bells below. -/
-theorem tabSrc_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') :
-    (tabSrc cf L).cfg b' = (tabSrc cf L).cfg b ∧ (tabSrc cf L).done b' = (tabSrc cf L).done b ∧
-      (tabSrc cf L).fuel b' = (tabSrc cf L).fuel b ∧ (tabSrc cf L).below b' = (tabSrc cf L).below b := by
+theorem tabSrc_scc (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') :
+    (tabSrc L).cfg b' = (tabSrc L).cfg b ∧ (tabSrc L).done b' = (tabSrc L).done b ∧
+      (tabSrc L).fuel b' = (tabSrc L).fuel b ∧ (tabSrc L).below b' = (tabSrc L).below b := by
   have hs : sccL L b' = sccL L b := by unfold sccL; rw [sccSet_eq h]
   have hk : kidsT L b' = kidsT L b := by
     funext k
@@ -330,7 +332,7 @@ theorem tabSrc_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code
     cases bellN k with
     | none => rfl
     | some m => show tapList (FinMap.setNoun (kidSet L b' m)) = _; rw [kidSet_eq h m]
-  have hc : cfgT cf L b' = cfgT cf L b := by funext e; unfold cfgT; rw [hs, hk]
+  have hc : cfgT L b' = cfgT L b := by funext e; unfold cfgT; rw [hs, hk]
   have hd : doneT L b' = doneT L b := by
     unfold doneT
     rw [hs]
@@ -352,11 +354,11 @@ theorem tabSrc_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code
       exact decide_eq_decide.2 ⟨fun x => h.2.1.trans x, fun x => h.2.2.trans x⟩
     unfold sofT
     rw [hr]
-  have hf1 : fuel1 cf L b' = fuel1 cf L b := by funext env; unfold fuel1 env1; rw [hc, hd, hso]
-  have ht : tabCfg cf L b' = tabCfg cf L b := by funext env; unfold tabCfg; rw [hs, hc, hd, hf1, hso]
+  have hf1 : fuel1 L b' = fuel1 L b := by funext env; unfold fuel1 env1; rw [hc, hd, hso]
+  have ht : tabCfg L b' = tabCfg L b := by funext env; unfold tabCfg; rw [hs, hc, hd, hf1, hso]
   refine ⟨ht, hd, ?_, ?_⟩
   · funext env
-    show loopFuel (tabCfg cf L b' env) (doneT L b') = loopFuel (tabCfg cf L b env) (doneT L b)
+    show loopFuel (tabCfg L b' env) (doneT L b') = loopFuel (tabCfg L b env) (doneT L b)
     rw [ht, hd]
   · funext c
     show decide (Compiler.Reach L.code b' c ∧ ¬ Compiler.Reach L.code c b') =
@@ -368,12 +370,12 @@ theorem tabSrc_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code
     simp only [this]
 
 /-- **The members of one SCC have the same state.** -/
-theorem tabAt_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') : tabSt cf L b' = tabSt cf L b := by
-  obtain ⟨h1, h2, h3, h4⟩ := tabSrc_scc cf L h
+theorem tabAt_scc (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') : tabSt L b' = tabSt L b := by
+  obtain ⟨h1, h2, h3, h4⟩ := tabSrc_scc L h
   unfold tabSt
-  rw [tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b', tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b]
-  have he : envBelow (tabSrc cf L) b' (tabAt (tabSrc cf L) (rkT L)) =
-      envBelow (tabSrc cf L) b (tabAt (tabSrc cf L) (rkT L)) := by
+  rw [tabAt_eq (tabSrc L) (tabSrc_rk L) b', tabAt_eq (tabSrc L) (tabSrc_rk L) b]
+  have he : envBelow (tabSrc L) b' (tabAt (tabSrc L) (rkT L)) =
+      envBelow (tabSrc L) b (tabAt (tabSrc L) (rkT L)) := by
     unfold envBelow
     rw [h4]
   unfold sccRun
@@ -382,15 +384,15 @@ theorem tabAt_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code 
 /-- **The clause `henv` of K's loop data holds for `tabOf` by definition**: where the loop on the
 SCC of `b`, at the table below `b`, answers `s` (at any fuel), every member `b'` of that SCC reads in
 the table the model's final need, and its final sure need. -/
-theorem tabOf_agree (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {n : Nat} {s : St Noun NeedOrd}
-    (hs : compileSccIn (tabCfg cf L b (tabEnv cf L b)) (doneT L b) n St.empty = some s) (b' : Bell)
+theorem tabOf_agree (L : LongB FinMap) (h : Noun) (b : Bell) {n : Nat} {s : St Noun NeedOrd}
+    (hs : compileSccIn (tabCfg L b (tabEnv L b)) (doneT L b) n St.empty = some s) (b' : Bell)
     (hb : b'.toNoun ∈ sccL L b) :
-    (tabOf cf).need L h b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → (tabOf cf).sure L h b' = v := by
-  have e : tabAt (tabSrc cf L) (rkT L) b' = some s := (tabAt_scc cf L (mem_sccL.1 hb)).trans (tabOf_run cf L b hs)
+    tabOf.need L h b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → tabOf.sure L h b' = v := by
+  have e : tabAt (tabSrc L) (rkT L) b' = some s := (tabAt_scc L (mem_sccL.1 hb)).trans (tabOf_run L b hs)
   refine ⟨?_, fun v hv => ?_⟩
-  · show ((tabAt (tabSrc cf L) (rkT L) b').bind fun x => x.ml b'.toNoun) = _
+  · show ((tabAt (tabSrc L) (rkT L) b').bind fun x => x.ml b'.toNoun) = _
     rw [e]; rfl
-  · show (((tabAt (tabSrc cf L) (rkT L) b').bind fun x => x.sure b'.toNoun).getD NeedOrd.none) = v
+  · show (((tabAt (tabSrc L) (rkT L) b').bind fun x => x.sure b'.toNoun).getD NeedOrd.none) = v
     rw [e]; simp [hv]
 
 /-! ## The frame of the table, reduced to the frame of one SCC's run -/
@@ -401,26 +403,26 @@ open Classical in
 `b` reaches, the loop on the SCC of `c` gives the same on the two tables, at environments that agree
 at the bells below `c`.  (`tabAt_congr`.  What is left, the hypothesis `hrun`, is the congruence of
 the member compile in the code table: Gaps 35 (d), F1 to F3.) -/
-theorem tabOf_frame_of (cf : Nat) {L L' : LongB FinMap} (b : Bell)
+theorem tabOf_frame_of {L L' : LongB FinMap} (b : Bell)
     (hrun : ∀ c, Compiler.Reach L.code b c → ∀ run run' : Bell → Option (St Noun NeedOrd),
-      (∀ x, (tabSrc cf L).below c x = true → run x = run' x) →
-      sccRun (tabSrc cf L) c (envBelow (tabSrc cf L) c run) =
-        sccRun (tabSrc cf L') c (envBelow (tabSrc cf L') c run'))
+      (∀ x, (tabSrc L).below c x = true → run x = run' x) →
+      sccRun (tabSrc L) c (envBelow (tabSrc L) c run) =
+        sccRun (tabSrc L') c (envBelow (tabSrc L') c run'))
     (h : Noun) (c : Bell) (hc : Compiler.Reach L.code b c) :
-    (tabOf cf).need L' h c = (tabOf cf).need L h c ∧ (tabOf cf).sure L' h c = (tabOf cf).sure L h c ∧
-      (tabOf cf).pes L' h c = (tabOf cf).pes L h c := by
-  have e : tabAt (tabSrc cf L) (rkT L) c = tabAt (tabSrc cf L') (rkT L') c :=
-    tabAt_congr (tabSrc cf L) (tabSrc cf L') (tabSrc_rk cf L) (tabSrc_rk cf L')
+    tabOf.need L' h c = tabOf.need L h c ∧ tabOf.sure L' h c = tabOf.sure L h c ∧
+      tabOf.pes L' h c = tabOf.pes L h c := by
+  have e : tabAt (tabSrc L) (rkT L) c = tabAt (tabSrc L') (rkT L') c :=
+    tabAt_congr (tabSrc L) (tabSrc L') (tabSrc_rk L) (tabSrc_rk L')
       (fun x => Compiler.Reach L.code b x)
       (fun x y hx hy => hx.trans (of_decide_eq_true (p := Compiler.Reach L.code x y ∧ ¬ Compiler.Reach L.code y x) hy).1)
       hrun c hc
   refine ⟨?_, ?_, ?_⟩
-  · show ((tabAt (tabSrc cf L') (rkT L') c).bind fun x => x.ml c.toNoun) = ((tabAt (tabSrc cf L) (rkT L) c).bind _)
+  · show ((tabAt (tabSrc L') (rkT L') c).bind fun x => x.ml c.toNoun) = ((tabAt (tabSrc L) (rkT L) c).bind _)
     rw [e]
-  · show (((tabAt (tabSrc cf L') (rkT L') c).bind fun x => x.sure c.toNoun).getD NeedOrd.none) =
-      (((tabAt (tabSrc cf L) (rkT L) c).bind _).getD NeedOrd.none)
+  · show (((tabAt (tabSrc L') (rkT L') c).bind fun x => x.sure c.toNoun).getD NeedOrd.none) =
+      (((tabAt (tabSrc L) (rkT L) c).bind _).getD NeedOrd.none)
     rw [e]
-  · show ((tabAt (tabSrc cf L') (rkT L') c).bind fun x => finPes x c.toNoun) = ((tabAt (tabSrc cf L) (rkT L) c).bind _)
+  · show ((tabAt (tabSrc L') (rkT L') c).bind fun x => finPes x c.toNoun) = ((tabAt (tabSrc L) (rkT L) c).bind _)
     rw [e]
 
 /-! ## L2: the test of the final pass is the table's (track M2) -/
@@ -442,15 +444,15 @@ theorem mem_kidsT {L : LongB FinMap} {b : Bell} {m k : Noun} (hk : k ∈ kidsT L
     exact he ▸ mem_sccL.2 hi
 
 /-- Every member is in the order of the sweeps. -/
-theorem scc_sub_order (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) :
-    ∀ k ∈ (cfgT cf L b e).scc, k ∈ (cfgT cf L b e).order :=
+theorem scc_sub_order (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) :
+    ∀ k ∈ (cfgT L b e).scc, k ∈ (cfgT L b e).order :=
   dfsOrder_cover (kidsT L b) (sccL L b) (fun _ _ _ hk => mem_kidsT hk)
 
 /-- **The sweeps do not read the test `sof` of the environment**: two environments that differ in
 `sof` give configurations that agree on `%may` and `%must` (`+run-shape` has its own test). -/
-theorem cfgT_sweeps (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv)
+theorem cfgT_sweeps (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv)
     (f g : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) :
-    CfgAgree (fun m => m ≠ Mode.done) (cfgT cf L b { e with sof := f }) (cfgT cf L b { e with sof := g }) where
+    CfgAgree (fun m => m ≠ Mode.done) (cfgT L b { e with sof := f }) (cfgT L b { e with sof := g }) where
   scc := rfl
   order := rfl
   none := rfl
@@ -464,44 +466,44 @@ theorem cfgT_sweeps (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv)
     | may => rfl
 
 /-- The first run of `cfgSof` on the SCC of `b`. -/
-noncomputable def run1 (cf : Nat) (L : LongB FinMap) (b : Bell) : Option (St Noun NeedOrd) :=
-  compileSccIn (cfgT cf L b (env1 L b (tabEnv cf L b))) (doneT L b) (fuel1 cf L b (tabEnv cf L b)) St.empty
+noncomputable def run1 (L : LongB FinMap) (b : Bell) : Option (St Noun NeedOrd) :=
+  compileSccIn (cfgT L b (env1 L b (tabEnv L b))) (doneT L b) (fuel1 L b (tabEnv L b)) St.empty
 
-theorem envSofT_eq (cf : Nat) (L : LongB FinMap) (b : Bell) :
-    envSofT cf L b = { tabEnv cf L b with sof := sofT L b (sureIn (sccL L b) (tabEnv cf L b) (run1 cf L b)) } := rfl
+theorem envSofT_eq (L : LongB FinMap) (b : Bell) :
+    envSofT L b = { tabEnv L b with sof := sofT L b (sureIn (sccL L b) (tabEnv L b) (run1 L b)) } := rfl
 
-theorem tabCfg_eq (cf : Nat) (L : LongB FinMap) (b : Bell) : tabCfg cf L b (tabEnv cf L b) = cfgT cf L b (envSofT cf L b) := rfl
+theorem tabCfg_eq (L : LongB FinMap) (b : Bell) : tabCfg L b (tabEnv L b) = cfgT L b (envSofT L b) := rfl
 
 /-- **The two runs of `cfgSof` leave the same sure needs at the members** (an SCC that goes through
 the loop): what the first run finds the members to read first thing is the table's sure need. -/
-theorem tabOf_sureIn (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
-    (hs : tabSt cf L b = some s) (hd : doneT L b = false) {c : Bell} (hc : c.toNoun ∈ sccL L b) :
-    sureIn (sccL L b) (tabEnv cf L b) (run1 cf L b) c = (tabOf cf).sure L h c := by
-  have hs2 : compileSccIn (cfgT cf L b (envSofT cf L b)) false
-      (loopFuel (tabCfg cf L b (tabEnv cf L b)) false) St.empty = some s := by
+theorem tabOf_sureIn (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
+    (hs : tabSt L b = some s) (hd : doneT L b = false) {c : Bell} (hc : c.toNoun ∈ sccL L b) :
+    sureIn (sccL L b) (tabEnv L b) (run1 L b) c = tabOf.sure L h c := by
+  have hs2 : compileSccIn (cfgT L b (envSofT L b)) false
+      (loopFuel (tabCfg L b (tabEnv L b)) false) St.empty = some s := by
     have := hs
     rw [tabOf_run_iff, hd] at this
     exact this
   obtain ⟨⟨s1, h1⟩, hall⟩ := compileSccIn_sure_congr
-    (cfgT_sweeps cf L b (tabEnv cf L b) (sofT L b (tabEnv cf L b).sure)
-      (sofT L b (sureIn (sccL L b) (tabEnv cf L b) (run1 cf L b))))
-    (by simp) (by simp) (scc_sub_order cf L b _) hs2
-  have h1' : run1 cf L b = some s1 := by
-    show compileSccIn (cfgT cf L b (env1 L b (tabEnv cf L b))) (doneT L b)
-      (loopFuel (cfgT cf L b (env1 L b (tabEnv cf L b))) (doneT L b)) St.empty = some s1
+    (cfgT_sweeps L b (tabEnv L b) (sofT L b (tabEnv L b).sure)
+      (sofT L b (sureIn (sccL L b) (tabEnv L b) (run1 L b))))
+    (by simp) (by simp) (scc_sub_order L b _) hs2
+  have h1' : run1 L b = some s1 := by
+    show compileSccIn (cfgT L b (env1 L b (tabEnv L b))) (doneT L b)
+      (loopFuel (cfgT L b (env1 L b (tabEnv L b))) (doneT L b)) St.empty = some s1
     rw [hd]
     exact loopFuel_spec h1
   have hsu := hall _ s1 h1 c.toNoun
-  have e : tabAt (tabSrc cf L) (rkT L) c = some s := (tabAt_scc cf L (mem_sccL.1 hc)).trans hs
-  show (if c.toNoun ∈ sccL L b then ((run1 cf L b).bind fun x => x.sure c.toNoun).getD NeedOrd.none
-      else (tabEnv cf L b).sure c) = ((tabAt (tabSrc cf L) (rkT L) c).bind fun x => x.sure c.toNoun).getD NeedOrd.none
+  have e : tabAt (tabSrc L) (rkT L) c = some s := (tabAt_scc L (mem_sccL.1 hc)).trans hs
+  show (if c.toNoun ∈ sccL L b then ((run1 L b).bind fun x => x.sure c.toNoun).getD NeedOrd.none
+      else (tabEnv L b).sure c) = ((tabAt (tabSrc L) (rkT L) c).bind fun x => x.sure c.toNoun).getD NeedOrd.none
   rw [if_pos hc, h1', e]
   show (s1.sure c.toNoun).getD NeedOrd.none = (s.sure c.toNoun).getD NeedOrd.none
   rw [hsu]
 
 open Classical in
 /-- A bell below `b` is not in the SCC of `b`. -/
-theorem below_not_mem {cf : Nat} {L : LongB FinMap} {b c : Bell} (hc : (tabSrc cf L).below b c = true) :
+theorem below_not_mem {L : LongB FinMap} {b c : Bell} (hc : (tabSrc L).below b c = true) :
     c.toNoun ∉ sccL L b := fun hm =>
   (of_decide_eq_true (p := Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b) hc).2 (mem_sccL.1 hm).2.2
 
@@ -510,24 +512,24 @@ loop, or a bell below `b`.  (Every direct call and every trap of the nomm of `+i
 it is reached from `b` through `calls`, `reach_inl`, and is a key; a bell alone in its SCC that
 does not call itself does not reach itself.  Not proved here: it is a fact on `+inlined` and the
 table, not on the loop.) -/
-def CalleeOf (cf : Nat) (L : LongB FinMap) (b c : Bell) : Prop :=
-  (c.toNoun ∈ sccL L b ∧ doneT L b = false) ∨ (tabSrc cf L).below b c = true
+def CalleeOf (L : LongB FinMap) (b c : Bell) : Prop :=
+  (c.toNoun ∈ sccL L b ∧ doneT L b = false) ∨ (tabSrc L).below b c = true
 
 /-- **L2 (`tabOf_sof`): the test of the final pass is `T.sof`** at every callee of `b`, on every
 argument: the test `sof` of the environment of the final pass on the SCC of `b` (`envSofT`) is the
 table's.  (The two differ only in the sure need they give the callee: at a member, what the first
 run found against the table's, `tabOf_sureIn`; below, the table's by definition.) -/
-theorem tabOf_sof (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
-    (hs : tabSt cf L b = some s) {c : Bell} (hc : CalleeOf cf L b c) (x p q : Nomm) (nd : NeedOrd) :
-    (envSofT cf L b).sof x p q c nd = (tabOf cf).sof L h b x p q c nd := by
-  show sofT L b (sureIn (sccL L b) (tabEnv cf L b) (run1 cf L b)) x p q c nd =
-    sofT L b ((tabSrc cf L).sure (rkT L)) x p q c nd
+theorem tabOf_sof (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
+    (hs : tabSt L b = some s) {c : Bell} (hc : CalleeOf L b c) (x p q : Nomm) (nd : NeedOrd) :
+    (envSofT L b).sof x p q c nd = tabOf.sof L h b x p q c nd := by
+  show sofT L b (sureIn (sccL L b) (tabEnv L b) (run1 L b)) x p q c nd =
+    sofT L b ((tabSrc L).sure (rkT L)) x p q c nd
   refine sofMask_at _ _ _ ?_ x p q nd
   rcases hc with ⟨hm, hd⟩ | hb
-  · exact tabOf_sureIn cf L h b hs hd hm
-  · show (if c.toNoun ∈ sccL L b then _ else (tabEnv cf L b).sure c) = _
+  · exact tabOf_sureIn L h b hs hd hm
+  · show (if c.toNoun ∈ sccL L b then _ else (tabEnv L b).sure c) = _
     rw [if_neg (below_not_mem hb)]
-    exact (envT_need (tabSrc cf L) (rkT L) b c hb).2
+    exact (envT_need (tabSrc L) (rkT L) b c hb).2
 
 /-! ## The frame of the test `sof` (the field `FrameTab.sof`, as stated in `Glue/Instance17.lean`) -/
 
@@ -538,14 +540,14 @@ only adds entries) and the table's sure needs (`FrameTab.sure`) are the same at 
 table's test of `b` is the SAME FUNCTION on the two tables.  The field needs no restatement: the
 test of the table is masked to what `b` reaches (`sofT`), as `envD` masks the rest of the
 environment. -/
-theorem tabOf_frame_sof (cf : Nat) {L L' : LongB FinMap} (h : Noun) (b : Bell)
+theorem tabOf_frame_sof {L L' : LongB FinMap} (h : Noun) (b : Bell)
     (hR : ∀ c, Compiler.Reach L'.code b c ↔ Compiler.Reach L.code b c)
     (hnom : ∀ c, Compiler.Reach L.code b c →
       Compiler.nommOf (codeNoun flagsOf L'.code) c = Compiler.nommOf (codeNoun flagsOf L.code) c)
     (hcod : ∀ c, Compiler.Reach L.code b c →
       Compiler.codeOf (codeNoun flagsOf L'.code) c = Compiler.codeOf (codeNoun flagsOf L.code) c)
-    (hsure : ∀ c, Compiler.Reach L.code b c → (tabOf cf).sure L' h c = (tabOf cf).sure L h c) :
-    (tabOf cf).sof L' h b = (tabOf cf).sof L h b := by
+    (hsure : ∀ c, Compiler.Reach L.code b c → tabOf.sure L' h c = tabOf.sure L h c) :
+    tabOf.sof L' h b = tabOf.sof L h b := by
   have hr : reachB L' b = reachB L b := funext fun c => decide_eq_decide.2 (hR c)
   exact sofMask_congr hr (fun c hc => hnom c (of_decide_eq_true hc)) (fun c hc => hcod c (of_decide_eq_true hc))
     (fun c hc => hsure c (of_decide_eq_true hc))
@@ -557,9 +559,9 @@ state the sweeps leave).  A NAMED HYPOTHESIS: it follows from `Hyp` of the confi
 (`final_member`), whose clause `shape` is the compiler's own debug assert; on the compiler the
 assert `%shape-moved` (lines 3603 to 3610) is this statement, and it fired nowhere on the corpus
 (`tools/hoon/tabdump.py`, the runs with `lib-assert.hoon`). -/
-def FinalStillT (cf : Nat) (L : LongB FinMap) (b : Bell) : Prop :=
-  ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl →
-    FinalStill (tabCfg cf L b (tabEnv cf L b)) sl
+def FinalStillT (L : LongB FinMap) (b : Bell) : Prop :=
+  ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl →
+    FinalStill (tabCfg L b (tabEnv L b)) sl
 
 /-- **L1 at the table, from the two facts on the member compile that are open**: the `%must`
 compile reads the views at the `kids` only (`hk`: F1, the congruence of `+run-shape` in its
@@ -567,28 +569,28 @@ environment, and that the calls of the nomm of `+inlined` inside the SCC are `ki
 views of the state the sweeps left, the `%done` compile finds the `need-new` of the `%must` compile
 (`hsh`: the compiler's assert `%shape-mismatch`, lines 3552 to 3561).  The two facts on the join are
 proved for `+msg-need-ord-kept` (`Comp.kept_self`, `Comp.kept_abs`). -/
-theorem finalStillT_of (cf : Nat) (L : LongB FinMap) (b : Bell)
+theorem finalStillT_of (L : LongB FinMap) (b : Bell)
     (hk : ∀ k ∈ sccL L b, ∀ vn vs vn' vs', (∀ x ∈ kidsT L b k, vn x = vn' x ∧ vs x = vs' x) →
-      (tabCfg cf L b (tabEnv cf L b)).comp k Mode.must vn vs = (tabCfg cf L b (tabEnv cf L b)).comp k Mode.must vn' vs')
-    (hsh : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
-      ((tabCfg cf L b (tabEnv cf L b)).comp k Mode.done (viewN (fun _ => NeedOrd.none) sl)
-          (viewS (tabCfg cf L b (tabEnv cf L b)) sl)).nn =
-        ((tabCfg cf L b (tabEnv cf L b)).comp k Mode.must (viewN (fun _ => NeedOrd.none) sl)
-          (viewS (tabCfg cf L b (tabEnv cf L b)) sl)).nn) : FinalStillT cf L b :=
-  fun n sl h => finalStill_of (tabCfg cf L b (tabEnv cf L b)) h (scc_sub_order cf L b (envSofT cf L b))
-    (fun _ k hk' => scc_sub_order cf L b (envSofT cf L b) k (mem_kidsT hk')) hk (hsh n sl h)
+      (tabCfg L b (tabEnv L b)).comp k Mode.must vn vs = (tabCfg L b (tabEnv L b)).comp k Mode.must vn' vs')
+    (hsh : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      ((tabCfg L b (tabEnv L b)).comp k Mode.done (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg L b (tabEnv L b)) sl)).nn =
+        ((tabCfg L b (tabEnv L b)).comp k Mode.must (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg L b (tabEnv L b)) sl)).nn) : FinalStillT L b :=
+  fun n sl h => finalStill_of (tabCfg L b (tabEnv L b)) h (scc_sub_order L b (envSofT L b))
+    (fun _ k hk' => scc_sub_order L b (envSofT L b) k (mem_kidsT hk')) hk (hsh n sl h)
     (fun _ n => Comp.kept_self n _) (fun _ n p => Comp.kept_abs n p _)
 
 /-- **`Hyp.kidsOnly` on `%must` for the configuration of the table** (F1, the half in `need` and
 `sure`): the sweeps' compile of a member `k` reads the views at the `kids` of `k` only, where every
 direct call and trap of the nomm of `+inlined` that is in the SCC is among those `kids` (`hin`: a
 fact on `+inlined` and the table, not proved here).  From `Comp.runShape_congr`. -/
-theorem cfgT_kidsOnly (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) (k : Noun)
-    (hin : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm) →
+theorem cfgT_kidsOnly (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) (k : Noun)
+    (hin : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT L k).nm) ∨ c ∈ Comp.trapBells (infoT L k).nm) →
       c.toNoun ∈ sccL L b → c.toNoun ∈ kidsT L b k)
     (vn vs vn' vs' : Noun → NeedOrd) (h : ∀ x ∈ kidsT L b k, vn x = vn' x ∧ vs x = vs' x) :
-    (cfgT cf L b e).comp k Mode.must vn vs = (cfgT cf L b e).comp k Mode.must vn' vs' := by
-  have hat : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm) →
+    (cfgT L b e).comp k Mode.must vn vs = (cfgT L b e).comp k Mode.must vn' vs' := by
+  have hat : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT L k).nm) ∨ c ∈ Comp.trapBells (infoT L k).nm) →
       (envView e (sccL L b) vn vs).need c = (envView e (sccL L b) vn' vs').need c ∧
       (envView e (sccL L b) vn vs).sure c = (envView e (sccL L b) vn' vs').sure c := by
     intro c hc
@@ -601,46 +603,46 @@ theorem cfgT_kidsOnly (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv
       exact ⟨rfl, rfl⟩
     · rw [if_neg hm, if_neg hm, if_neg hm, if_neg hm]
       exact ⟨rfl, rfl⟩
-  have hrun : Comp.runShape (S := CSet) (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) Option.none (infoT cf L k).nm =
-      Comp.runShape (shapeEnvOf (xT L) (envView e (sccL L b) vn' vs')) Option.none (infoT cf L k).nm :=
+  have hrun : Comp.runShape (S := CSet) (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) Option.none (infoT L k).nm =
+      Comp.runShape (shapeEnvOf (xT L) (envView e (sccL L b) vn' vs')) Option.none (infoT L k).nm :=
     Comp.runShape_congr (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) (shapeEnvOf (xT L) (envView e (sccL L b) vn' vs'))
       (fun _ => True) ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩ _
       (fun i hi => ⟨trivial, hat i.1 (Or.inl ⟨i.2, hi⟩)⟩) (fun c hc => ⟨trivial, (hat c (Or.inr hc)).1⟩) Option.none
       fun _ h => by cases h
-  show compRealS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn vs =
-    compRealS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn' vs'
+  show compRealS2 ⟨sccL L b, infoT L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn vs =
+    compRealS2 ⟨sccL L b, infoT L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn' vs'
   simp only [compRealS2, sweepM, lazeReal, lazeRealG, hrun]
 
 /-- **Under L1 the views of `b`'s `%done` compile are `T.need` / `T.sure` at the members** (an SCC
 that goes through the loop). -/
-theorem tabOf_views (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) (hL1 : FinalStillT cf L b)
-    (hd : doneT L b = false) {s : St Noun NeedOrd} (hs : tabSt cf L b = some s) (hb : b.toNoun ∈ sccL L b) :
-    ∃ vn vs, (tabSrc cf L).views (rkT L) b = some (vn, vs) ∧ ∀ c : Bell, c.toNoun ∈ sccL L b →
-      some (vn c.toNoun) = (tabOf cf).need L h c ∧ vs c.toNoun = (tabOf cf).sure L h c := by
-  have hrun : compileSccIn (tabCfg cf L b (tabEnv cf L b)) false
-      (loopFuel (tabCfg cf L b (tabEnv cf L b)) false) St.empty = some s := by
+theorem tabOf_views (L : LongB FinMap) (h : Noun) (b : Bell) (hL1 : FinalStillT L b)
+    (hd : doneT L b = false) {s : St Noun NeedOrd} (hs : tabSt L b = some s) (hb : b.toNoun ∈ sccL L b) :
+    ∃ vn vs, (tabSrc L).views (rkT L) b = some (vn, vs) ∧ ∀ c : Bell, c.toNoun ∈ sccL L b →
+      some (vn c.toNoun) = tabOf.need L h c ∧ vs c.toNoun = tabOf.sure L h c := by
+  have hrun : compileSccIn (tabCfg L b (tabEnv L b)) false
+      (loopFuel (tabCfg L b (tabEnv L b)) false) St.empty = some s := by
     have := hs
     rw [tabOf_run_iff, hd] at this
     exact this
   rw [compileSccIn_sweeps, Option.map_eq_some_iff] at hrun
   obtain ⟨sl, hsl, rfl⟩ := hrun
   have hF := hL1 _ sl hsl
-  have hent := sweepsOf_entries (tabCfg cf L b (tabEnv cf L b)) hsl (scc_sub_order cf L b (envSofT cf L b))
+  have hent := sweepsOf_entries (tabCfg L b (tabEnv L b)) hsl (scc_sub_order L b (envSofT L b))
   obtain ⟨f1, f2, f3⟩ := final_still _ sl hF (fun k hk => (hent k hk).2)
-  refine ⟨viewN (fun _ => NeedOrd.none) sl, viewS (tabCfg cf L b (tabEnv cf L b)) sl, ?_, fun c hc => ?_⟩
-  · show ((tabAt (tabSrc cf L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)) = _
-    rw [show tabAt (tabSrc cf L) (rkT L) b = some (final (tabCfg cf L b (tabEnv cf L b)) true sl) from hs,
+  refine ⟨viewN (fun _ => NeedOrd.none) sl, viewS (tabCfg L b (tabEnv L b)) sl, ?_, fun c hc => ?_⟩
+  · show ((tabAt (tabSrc L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)) = _
+    rw [show tabAt (tabSrc L) (rkT L) b = some (final (tabCfg L b (tabEnv L b)) true sl) from hs,
       Option.bind_some, (f3 b.toNoun hb).1]
     rfl
-  · have e : tabAt (tabSrc cf L) (rkT L) c = some (final (tabCfg cf L b (tabEnv cf L b)) true sl) :=
-      (tabAt_scc cf L (mem_sccL.1 hc)).trans hs
+  · have e : tabAt (tabSrc L) (rkT L) c = some (final (tabCfg L b (tabEnv L b)) true sl) :=
+      (tabAt_scc L (mem_sccL.1 hc)).trans hs
     obtain ⟨p, hp, -⟩ := hF c.toNoun hc
     constructor
-    · show some ((sl.ml c.toNoun).getD NeedOrd.none) = ((tabAt (tabSrc cf L) (rkT L) c).bind fun x => x.ml c.toNoun)
+    · show some ((sl.ml c.toNoun).getD NeedOrd.none) = ((tabAt (tabSrc L) (rkT L) c).bind fun x => x.ml c.toNoun)
       rw [e, Option.bind_some, f1, hp]
       rfl
     · show (sl.sure c.toNoun).getD NeedOrd.none =
-        ((tabAt (tabSrc cf L) (rkT L) c).bind fun x => x.sure c.toNoun).getD NeedOrd.none
+        ((tabAt (tabSrc L) (rkT L) c).bind fun x => x.sure c.toNoun).getD NeedOrd.none
       rw [e, Option.bind_some, f2]
 
 /-- **The environment of `b`'s `%done` compile is the table's at every callee of `b`**, under L1
@@ -652,55 +654,55 @@ alone in its SCC with no self call (`doneT`) the table runs no sweep: `tabRun` i
 (`CalleeOf`), so nothing is asked of the views and L1 is not needed (track N11, 2026-12-04; N7's
 4.2: until then the hypothesis was asked at every bell, and was the leaf `still` of the gate
 record). -/
-theorem envFinT_at (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
-    (hs : tabSt cf L b = some s) (hb : b.toNoun ∈ sccL L b) (hL1 : doneT L b = false → FinalStillT cf L b) :
-    ∃ e, envFinT cf L b = some e ∧ e.pure = (tabEnv cf L b).pure ∧ e.cod = (tabEnv cf L b).cod ∧
-      ∀ c, CalleeOf cf L b c → e.need c = (tabOf cf).need L h c ∧ e.sure c = (tabOf cf).sure L h c ∧
-        ∀ x p q nd, e.sof x p q c nd = (tabOf cf).sof L h b x p q c nd := by
+theorem envFinT_at (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
+    (hs : tabSt L b = some s) (hb : b.toNoun ∈ sccL L b) (hL1 : doneT L b = false → FinalStillT L b) :
+    ∃ e, envFinT L b = some e ∧ e.pure = (tabEnv L b).pure ∧ e.cod = (tabEnv L b).cod ∧
+      ∀ c, CalleeOf L b c → e.need c = tabOf.need L h c ∧ e.sure c = tabOf.sure L h c ∧
+        ∀ x p q nd, e.sof x p q c nd = tabOf.sof L h b x p q c nd := by
   -- at a bell below, whatever the views
-  have hbel : ∀ (vn vs : Noun → NeedOrd) (c : Bell), (tabSrc cf L).below b c = true →
-      (envView (envSofT cf L b) (sccL L b) vn vs).need c = (tabOf cf).need L h c ∧
-      (envView (envSofT cf L b) (sccL L b) vn vs).sure c = (tabOf cf).sure L h c := by
+  have hbel : ∀ (vn vs : Noun → NeedOrd) (c : Bell), (tabSrc L).below b c = true →
+      (envView (envSofT L b) (sccL L b) vn vs).need c = tabOf.need L h c ∧
+      (envView (envSofT L b) (sccL L b) vn vs).sure c = tabOf.sure L h c := by
     intro vn vs c hc
     have hn := below_not_mem hc
-    have e := envT_need (tabSrc cf L) (rkT L) b c hc
+    have e := envT_need (tabSrc L) (rkT L) b c hc
     constructor
-    · show (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else (tabEnv cf L b).need c) = _
+    · show (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else (tabEnv L b).need c) = _
       rw [if_neg hn]; exact e.1
-    · show (if c.toNoun ∈ sccL L b then vs c.toNoun else (tabEnv cf L b).sure c) = _
+    · show (if c.toNoun ∈ sccL L b then vs c.toNoun else (tabEnv L b).sure c) = _
       rw [if_neg hn]; exact e.2
   cases hd : doneT L b with
   | false =>
-    obtain ⟨vn, vs, hv, hm⟩ := tabOf_views cf L h b (hL1 hd) hd hs hb
-    refine ⟨envView (envSofT cf L b) (sccL L b) vn vs, by unfold envFinT; rw [hv]; rfl, rfl, rfl, fun c hc => ?_⟩
-    refine ⟨?_, ?_, fun x p q nd => tabOf_sof cf L h b hs hc x p q nd⟩
+    obtain ⟨vn, vs, hv, hm⟩ := tabOf_views L h b (hL1 hd) hd hs hb
+    refine ⟨envView (envSofT L b) (sccL L b) vn vs, by unfold envFinT; rw [hv]; rfl, rfl, rfl, fun c hc => ?_⟩
+    refine ⟨?_, ?_, fun x p q nd => tabOf_sof L h b hs hc x p q nd⟩
     · rcases hc with ⟨hc, -⟩ | hc
-      · show (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else (tabEnv cf L b).need c) = _
+      · show (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else (tabEnv L b).need c) = _
         rw [if_pos hc]; exact (hm c hc).1
       · exact (hbel vn vs c hc).1
     · rcases hc with ⟨hc, -⟩ | hc
-      · show (if c.toNoun ∈ sccL L b then vs c.toNoun else (tabEnv cf L b).sure c) = _
+      · show (if c.toNoun ∈ sccL L b then vs c.toNoun else (tabEnv L b).sure c) = _
         rw [if_pos hc]; exact (hm c hc).2
       · exact (hbel vn vs c hc).2
   | true =>
-    have hrun : compileSccIn (tabCfg cf L b (tabEnv cf L b)) true
-        (loopFuel (tabCfg cf L b (tabEnv cf L b)) true) St.empty = some s := by
+    have hrun : compileSccIn (tabCfg L b (tabEnv L b)) true
+        (loopFuel (tabCfg L b (tabEnv L b)) true) St.empty = some s := by
       have := hs
       rw [tabOf_run_iff, hd] at this
       exact this
-    have hfin : s = final (tabCfg cf L b (tabEnv cf L b)) false St.empty := by
+    have hfin : s = final (tabCfg L b (tabEnv L b)) false St.empty := by
       simp only [compileSccIn, if_true, Option.some.injEq] at hrun
       exact hrun.symm
     obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1
-      (final_rd (tabCfg cf L b (tabEnv cf L b)) false St.empty (b := b.toNoun) hb)
-    have hv : (tabSrc cf L).views (rkT L) b = some (r.1, r.2.1) := by
-      show ((tabAt (tabSrc cf L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)) = _
-      rw [show tabAt (tabSrc cf L) (rkT L) b = some s from hs, hfin, Option.bind_some, hr]
+      (final_rd (tabCfg L b (tabEnv L b)) false St.empty (b := b.toNoun) hb)
+    have hv : (tabSrc L).views (rkT L) b = some (r.1, r.2.1) := by
+      show ((tabAt (tabSrc L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)) = _
+      rw [show tabAt (tabSrc L) (rkT L) b = some s from hs, hfin, Option.bind_some, hr]
       rfl
-    refine ⟨envView (envSofT cf L b) (sccL L b) r.1 r.2.1, by unfold envFinT; rw [hv]; rfl, rfl, rfl, fun c hc => ?_⟩
+    refine ⟨envView (envSofT L b) (sccL L b) r.1 r.2.1, by unfold envFinT; rw [hv]; rfl, rfl, rfl, fun c hc => ?_⟩
     rcases hc with ⟨-, hc⟩ | hc
     · rw [hd] at hc; cases hc
-    · exact ⟨(hbel _ _ c hc).1, (hbel _ _ c hc).2, fun x p q nd => tabOf_sof cf L h b hs (Or.inr hc) x p q nd⟩
+    · exact ⟨(hbel _ _ c hc).1, (hbel _ _ c hc).2, fun x p q nd => tabOf_sof L h b hs (Or.inr hc) x p q nd⟩
 
 /-- **The table at a bell alone in its SCC with no self call (`doneT`), unfolded** (track N11,
 2026-12-04; N6's note 1, N7's 4.2).  There `tabRun` is `sccRun` at `done = true`, which is the
@@ -715,40 +717,40 @@ state (`[%none ~]` at the member).  So
 "The table has a state at `b`" therefore says nothing of the compile: what the leaf `ans` of the
 gate record asks beyond this lemma is that the compile ANSWERS, at the rings of `call.cole`, with
 the same need and sure need, and that the finisher answers. -/
-theorem tabOf_done (cf : Nat) (L : LongB FinMap) (h : Noun) {b : Bell} (hd : doneT L b = true) :
-    tabSt cf L b = some (final (tabCfg cf L b (tabEnv cf L b)) false St.empty) ∧
-    envFinT cf L b = some (envView (envSofT cf L b) (sccL L b) (fun _ => NeedOrd.none) (fun _ => NeedOrd.none)) ∧
-    (tabOf cf).need L h b = some ((memDoneMS2 (envView (envSofT cf L b) (sccL L b) (fun _ => NeedOrd.none)
-        (fun _ => NeedOrd.none)) (snP L) (infoT cf L b.toNoun)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn ∧
-    (tabOf cf).sure L h b = ((memDoneMS2 (envView (envSofT cf L b) (sccL L b) (fun _ => NeedOrd.none)
-        (fun _ => NeedOrd.none)) (snP L) (infoT cf L b.toNoun)).getD ⟨NeedOrd.none, NeedOrd.none⟩).sur := by
+theorem tabOf_done (L : LongB FinMap) (h : Noun) {b : Bell} (hd : doneT L b = true) :
+    tabSt L b = some (final (tabCfg L b (tabEnv L b)) false St.empty) ∧
+    envFinT L b = some (envView (envSofT L b) (sccL L b) (fun _ => NeedOrd.none) (fun _ => NeedOrd.none)) ∧
+    tabOf.need L h b = some ((memDoneMS2 (envView (envSofT L b) (sccL L b) (fun _ => NeedOrd.none)
+        (fun _ => NeedOrd.none)) (snP L) (infoT L b.toNoun)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn ∧
+    tabOf.sure L h b = ((memDoneMS2 (envView (envSofT L b) (sccL L b) (fun _ => NeedOrd.none)
+        (fun _ => NeedOrd.none)) (snP L) (infoT L b.toNoun)).getD ⟨NeedOrd.none, NeedOrd.none⟩).sur := by
   have hscc : sccL L b = [b.toNoun] := by
     have hd' := hd
     unfold doneT at hd'
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
     exact hd'.1
-  have hst : tabSt cf L b = some (final (tabCfg cf L b (tabEnv cf L b)) false St.empty) := by
+  have hst : tabSt L b = some (final (tabCfg L b (tabEnv L b)) false St.empty) := by
     rw [tabOf_run_iff, hd]
     simp only [compileSccIn, if_true]
-  have hfin : final (tabCfg cf L b (tabEnv cf L b)) false St.empty =
-      (member (tabCfg cf L b (tabEnv cf L b)) (fun _ => NeedOrd.none) b.toNoun Mode.done false St.empty).2 := by
-    show ((sccL L b).foldl (fun st k => (member (tabCfg cf L b (tabEnv cf L b)) (fun _ => NeedOrd.none) k Mode.done false st).2)
+  have hfin : final (tabCfg L b (tabEnv L b)) false St.empty =
+      (member (tabCfg L b (tabEnv L b)) (fun _ => NeedOrd.none) b.toNoun Mode.done false St.empty).2 := by
+    show ((sccL L b).foldl (fun st k => (member (tabCfg L b (tabEnv L b)) (fun _ => NeedOrd.none) k Mode.done false st).2)
       St.empty) = _
     rw [hscc]
     rfl
-  have hat : tabAt (tabSrc cf L) (rkT L) b = some
-      (member (tabCfg cf L b (tabEnv cf L b)) (fun _ => NeedOrd.none) b.toNoun Mode.done false St.empty).2 :=
+  have hat : tabAt (tabSrc L) (rkT L) b = some
+      (member (tabCfg L b (tabEnv L b)) (fun _ => NeedOrd.none) b.toNoun Mode.done false St.empty).2 :=
     hst.trans (congrArg some hfin)
   refine ⟨hst, ?_, ?_, ?_⟩
-  · show (((tabAt (tabSrc cf L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)).map
-      fun v => envView (envSofT cf L b) (sccL L b) v.1 v.2) = _
+  · show (((tabAt (tabSrc L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)).map
+      fun v => envView (envSofT L b) (sccL L b) v.1 v.2) = _
     rw [hat, Option.bind_some, member_rd, upd_same]
     rfl
-  · show ((tabAt (tabSrc cf L) (rkT L) b).bind fun x => x.ml b.toNoun) = _
+  · show ((tabAt (tabSrc L) (rkT L) b).bind fun x => x.ml b.toNoun) = _
     rw [hat, Option.bind_some]
     simp only [member, St.empty, upd_same]
     rfl
-  · show ((tabAt (tabSrc cf L) (rkT L) b).bind fun x => x.sure b.toNoun).getD NeedOrd.none = _
+  · show ((tabAt (tabSrc L) (rkT L) b).bind fun x => x.sure b.toNoun).getD NeedOrd.none = _
     rw [hat, Option.bind_some]
     simp only [member, St.empty, upd_same, keptSur_false, Option.getD_some]
     rfl
@@ -756,9 +758,9 @@ theorem tabOf_done (cf : Nat) (L : LongB FinMap) (h : Noun) {b : Bell} (hd : don
 /-- **The data of the model's final pass** (track I's `FinData`, the `F` of `FinTabOK`): the
 environment of the `%done` compile (`envFinT`) with the state's rings, the nomm of `+inlined`, the
 shape `ordT` and the table's pessimized need. -/
-def finT (cf : Nat) : FinData := fun st b env nm ord pes =>
-  ∃ e, envFinT cf st.long b = some e ∧ env = { e with ring := ringOf (coleP st.jets) } ∧
-    inlP st.long st.jets st.hot b = some nm ∧ ord = ordT cf st.long b ∧ pes = (tabOf cf).pes st.long st.hot b
+def finT : FinData := fun st b env nm ord pes =>
+  ∃ e, envFinT st.long b = some e ∧ env = { e with ring := ringOf (coleP st.jets) } ∧
+    inlP st.long st.jets st.hot b = some nm ∧ ord = ordT st.long b ∧ pes = tabOf.pes st.long st.hot b
 
 /-! ## `+sound` of the run and of `+run-shape` read one code table (track M3) -/
 
@@ -1124,10 +1126,10 @@ open Classical in
 /-- **(a) Every direct call and every trap of the inlined nomm of `b` is a callee of `b`**
 (`CalleeOf`: a member of the SCC of `b`, which then goes through the loop, or a bell below `b`),
 and is a key of the code table. -/
-theorem calleeOf_inl (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+theorem calleeOf_inl {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) {hot : Bell → Bool} {b : Bell} {nm : Nomm} (hn : inlOf L hot b = some nm) {c : Bell}
     (hc : (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) :
-    CalleeOf cf L b c ∧ ∃ e, FinMap.get L.code c = some e := by
+    CalleeOf L b c ∧ ∃ e, FinMap.get L.code c = some e := by
   obtain ⟨b', hb', hed⟩ := inl_calls hC hI hT hn hc
   have hkey : ∃ e, FinMap.get L.code c = some e := by
     obtain ⟨_, _, _, h⟩ := hed
@@ -1155,8 +1157,8 @@ theorem calleeOf_inl (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI 
   · exact Or.inr (decide_eq_true ⟨hr, hcb⟩)
 
 /-- The nomm the compile reads of a bell is `[0 0]` or the nomm of `+inlined`. -/
-theorem infoT_inl (cf : Nat) (L : LongB FinMap) (m : Bell) :
-    (infoT cf L m.toNoun).nm = Nomm.n0 0 ∨ inlOf L (fun _ => false) m = some (infoT cf L m.toNoun).nm := by
+theorem infoT_inl (L : LongB FinMap) (m : Bell) :
+    (infoT L m.toNoun).nm = Nomm.n0 0 ∨ inlOf L (fun _ => false) m = some (infoT L m.toNoun).nm := by
   unfold infoT
   rw [bellN_toNoun]
   obtain ⟨less, fol⟩ := m
@@ -1176,14 +1178,14 @@ open Classical in
 /-- **(b) The direct calls and the traps of the inlined nomm of a member that are inside the SCC
 are its `kids`** (`hin` of `cfgT_kidsOnly`): one that came from a callee below the member is not in
 the SCC. -/
-theorem inl_kids (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+theorem inl_kids {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) (b : Bell) {k : Noun} (hk : k ∈ sccL L b) (c : Bell)
-    (hc : (∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm)
+    (hc : (∃ key, (c, key) ∈ Comp.callInfos (infoT L k).nm) ∨ c ∈ Comp.trapBells (infoT L k).nm)
     (hm : c.toNoun ∈ sccL L b) : c.toNoun ∈ kidsT L b k := by
   obtain ⟨m, rfl⟩ := sccL_bell hk
   have hmS : InScc L.code b m := mem_sccL.1 hk
   have hcS : InScc L.code b c := mem_sccL.1 hm
-  rcases infoT_inl cf L m with h0 | hn
+  rcases infoT_inl L m with h0 | hn
   · rw [h0] at hc
     simp [Comp.callInfos, Comp.trapBells] at hc
   · obtain ⟨b', hb', hed⟩ := inl_calls hC hI hT hn hc
@@ -1281,30 +1283,30 @@ theorem reachB_closed {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCall
   exact decide_eq_true ((of_decide_eq_true hr : Compiler.Reach L.code b c).trans (reach_callee (c := (c', k)) hC hI he hi))
 
 open Classical in
-/-- **The field `fix` of `FinTabOK` at `tabOf cf`, with `F` the model's final data `finT cf`, FROM
+/-- **The field `fix` of `FinTabOK` at `tabOf`, with `F` the model's final data `finT`, FROM
 L1**: where the table answers at `b` (a key: it is in its own SCC), the final pass on its SCC
 moves no entry (`FinalStillT`, asked only where the SCC goes through the loop: N11), the final pass's data is the table's at the calls of the nomm of
 `+inlined` (`Comp.EnvOn`).  That every direct call and trap of that nomm is a callee of `b`
 (`CalleeOf`) is `calleeOf_inl` (track M5), from `CodeClosed`, `InfoCalls` and the named hypothesis
 `TrapCalls`.  What is NOT proved: L1, and that the table answers. -/
-theorem tabOf_fix (cf : Nat) (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt cf st.long b = some s)
-    (hb : b.toNoun ∈ sccL st.long b) (hL1 : doneT st.long b = false → FinalStillT cf st.long b)
+theorem tabOf_fix (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt st.long b = some s)
+    (hb : b.toNoun ∈ sccL st.long b) (hL1 : doneT st.long b = false → FinalStillT st.long b)
     (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd)
-    (pes : Option NeedOrd) (hF : finT cf st b env nm ord pes)
+    (pes : Option NeedOrd) (hF : finT st b env nm ord pes)
     (hC : CodeClosed st.long.code) (hI : InfoCalls st.long.code) (hT : TrapCalls st.long.code) :
-    inlP st.long st.jets st.hot b = some nm ∧ (tabOf cf).ord st.long st.hot b = ord ∧
-    (tabOf cf).pes st.long st.hot b = pes ∧ (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) ((tabOf cf).need st.long st.hot)
-      ((tabOf cf).sure st.long st.hot) ((tabOf cf).sof st.long st.hot b)) nm ∧
+    inlP st.long st.jets st.hot b = some nm ∧ tabOf.ord st.long st.hot b = ord ∧
+    tabOf.pes st.long st.hot b = pes ∧ (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
+    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
+      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm ∧
     ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c := by
   obtain ⟨e, he, rfl, hinl, rfl, rfl⟩ := hF
-  have hcal : ∀ c k, (c, k) ∈ Comp.callInfos nm → CalleeOf cf st.long b c := fun c k hc =>
-    (calleeOf_inl cf hC hI hT hinl (Or.inl ⟨k, hc⟩)).1
-  have htrap : ∀ c ∈ Comp.trapBells nm, CalleeOf cf st.long b c := fun c hc =>
-    (calleeOf_inl cf hC hI hT hinl (Or.inr hc)).1
-  obtain ⟨e', he', hpu, hco, hat⟩ := envFinT_at cf st.long st.hot b hs hb hL1
+  have hcal : ∀ c k, (c, k) ∈ Comp.callInfos nm → CalleeOf st.long b c := fun c k hc =>
+    (calleeOf_inl hC hI hT hinl (Or.inl ⟨k, hc⟩)).1
+  have htrap : ∀ c ∈ Comp.trapBells nm, CalleeOf st.long b c := fun c hc =>
+    (calleeOf_inl hC hI hT hinl (Or.inr hc)).1
+  obtain ⟨e', he', hpu, hco, hat⟩ := envFinT_at st.long st.hot b hs hb hL1
   obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
-  have hreach : ∀ c, CalleeOf cf st.long b c → Compiler.Reach st.long.code b c := by
+  have hreach : ∀ c, CalleeOf st.long b c → Compiler.Reach st.long.code b c := by
     intro c hc
     rcases hc with ⟨hc, -⟩ | hc
     · exact (mem_sccL.1 hc).2.1
@@ -1323,30 +1325,30 @@ the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+in
 `hfr` (every member's nomm is in `simFrag false`); `hso` (at the views the sweeps left BOTH soft
 tests are false at every direct call: `NoSoftAt`); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/
-theorem finalStillT_frag (cf : Nat) (L : LongB FinMap) (b : Bell)
+theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
-    (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT cf L k).nm = true)
-    (hso : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
-      Comp.CallsAll (Comp.NoSoftAt (xT L) (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
-        (viewS (tabCfg cf L b (tabEnv cf L b)) sl))) Option.none (infoT cf L k).nm)
-    (hans : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
-      ∃ od om, memDoneMS2 (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
-          (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) (snP L) (infoT cf L k) = some od ∧
-        sweepM ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ Mode.must
-          (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
-            (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) (infoT cf L k) = some om) :
-    FinalStillT cf L b := by
-  refine finalStillT_of cf L b
-    (fun k hk vn vs vn' vs' h => cfgT_kidsOnly cf L b _ k (fun c hc hm => inl_kids cf hC hI hT b hk c hc hm) vn vs vn' vs' h) ?_
+    (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT L k).nm = true)
+    (hso : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      Comp.CallsAll (Comp.NoSoftAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+        (viewS (tabCfg L b (tabEnv L b)) sl))) Option.none (infoT L k).nm)
+    (hans : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      ∃ od om, memDoneMS2 (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg L b (tabEnv L b)) sl)) (snP L) (infoT L k) = some od ∧
+        sweepM ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ Mode.must
+          (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+            (viewS (tabCfg L b (tabEnv L b)) sl)) (infoT L k) = some om) :
+    FinalStillT L b := by
+  refine finalStillT_of L b
+    (fun k hk vn vs vn' vs' h => cfgT_kidsOnly L b _ k (fun c hc hm => inl_kids hC hI hT b hk c hc hm) vn vs vn' vs' h) ?_
   intro n sl h k hk
   obtain ⟨od, om, hd, hm⟩ := hans n sl h k hk
-  refine compRealS2_shape_frag ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
+  refine compRealS2_shape_frag ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
     (hfr k hk) (Comp.callsOK_of_soft (fun i hi => ?_) (hso n sl h k hk)) hd hm
   obtain ⟨m, rfl⟩ := sccL_bell hk
-  rcases infoT_inl cf L m with h0 | hn
+  rcases infoT_inl L m with h0 | hn
   · rw [h0] at hi
     simp [Comp.callInfos] at hi
-  · exact codPure_key hFL (calleeOf_inl cf hC hI hT hn (Or.inl ⟨i.2, hi⟩)).2 rfl rfl
+  · exact codPure_key hFL (calleeOf_inl hC hI hT hn (Or.inl ⟨i.2, hi⟩)).2 rfl rfl
 
 end Glue
 end SkaModel
