@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RawSt` ALONG `%6` ON `%next` (WHOLE) AND `callLS`; THE ENTRIES LEMMAS; THE RUN'S COMMON FRAME
+  (track O11, 2026-12-06, `reports-2026-12-06/track-O11.md`; commits `4e444a1e` .. `d20e931f`).
+  `Ska/RawStSix.lean`: the frame of one case of the run (`OSt`, `OJ`, `OLz`, `OPost`; `OPost.post`
+  gives `RunPost`; `OSt.sub` puts a sub-run's post in the case's frame, no `Fr.te` bookkeeping).
+  New `Ska/RawStSixNext.lean`: the suffix after `+sect` (`o_sixForkTail`, `o_hopShutCopy`),
+  `post_copyAll`, `post_sixForkC`, `post_sixSimpleC`, `post_sixNextLC` (the fuel loop) and their
+  `CMS` forms.  New `Ska/RawStCall.lean`: `post_callLS` (all four paths), `o_twoRunCopy` (the tail
+  `%cons`, `%5`, `%10`, `%12`, `%2` share), `o_callTail`, `o_simpleNextL`, `o_kerfHead`, `pastL_th`.
+  New `Ska/RawStEnt.lean`: the entries lemmas of `pastL`, `lazyBound`, `intoL` / `intoLoopL`,
+  `splitL`, `fromL`, `pastFork`, `lazyShut(S)`, `leap`.  `liftS_run` restates `Comp.liftS_some`
+  (an import of `CollapseArms` would tie these files to `RunShape.lean`; to merge later).  LEFT:
+  the other cases of `RunOK (·.g) (runLCS2 ..)` (report section 3 names the lemma per case),
+  `runLCH` over `CM` with `callLM`, the post-run steps, `RunLFSt`, `RunLUSt`.  `full17_linked`
+  unchanged; axioms propext / Classical.choice / Quot.sound.
 - `FoldDead` IS A DEFINITION; `FoldSound` AT IT IS FALSE (findings, executed, the Hoon agrees)
   (track O10, 2026-12-06, `reports-2026-12-06/track-O10.md`; commits `36abc018`, `5c56076a`,
   `676735a2`).  New `Ska/OptFold.lean`: `Opt.FoldDead strict` (computable; the `bbTopo` order,
