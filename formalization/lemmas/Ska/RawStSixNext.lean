@@ -68,9 +68,10 @@ theorem OLz.shut {goal : CGoalL S} {g0 g : Comp.Gen Map} {l l' : Lazy S} (L : OL
 
 /-- `OLz` along a step that adds the label `g.bo` (`+past`, `+lazy-bound`). -/
 theorem OLz.hop {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {l l' : Lazy S} (L : OLz goal g0 g l) (h1 : 1 ≤ g.bo)
-    (h0 : g0.bo ≤ g.bo) (hb : g.bo < g'.bo)
-    (h : ∀ {Q : Nat → Prop}, (∀ e ∈ entries l, Q e.1) → Q g.bo → ∀ e ∈ entries l', Q e.1) : OLz goal g0 g' l' :=
-  labs_iff.mpr (h (labs_iff.mp (L.le (Nat.le_of_lt hb))) ⟨h1, hb, Or.inl h0⟩)
+    (h0 : g0.bo ≤ g.bo) (hb : g.bo ≤ g'.bo)
+    (h : ∀ {Q : Nat → Prop}, (∀ e ∈ entries l, Q e.1) → (g.bo < g'.bo → Q g.bo) → ∀ e ∈ entries l', Q e.1) :
+    OLz goal g0 g' l' :=
+  labs_iff.mpr (h (labs_iff.mp (L.le hb)) fun hlt => ⟨h1, hlt, Or.inl h0⟩)
 
 /-- **`+emit` in the outer frame** of a block with no parameter whose jumps are `OJ`. -/
 theorem OSt.emit {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {b : Blob} {o : Nat} (O : OSt goal g0 g) (hp : b.par = [])

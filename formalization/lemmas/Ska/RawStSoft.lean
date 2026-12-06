@@ -135,10 +135,11 @@ theorem hr_lazyShutS {T : Nat → Prop} {P : GenSf Map → Prop} (hP : ∀ s s',
 
 /-- **`+soft-bond`**: three hops before the call (to the goal, then each to the last), the entry
 moved to the middle one; the result's jump is `JFit`, passes nothing, and its one lazy entry (the
-middle hop) is a new label, above any bound `B` of the start's `bo`. -/
+middle hop) is a new label, above any bound `B` of the start's `bo`; so is its jump's target (track O11). -/
 theorem hr_softBond {T : Nat → Prop} (B : Nat) (nex : NextL S) (region : List Nat) :
     GTrip (fun s : GenSf Map => s.g) T A (fun s => PreJ T nex.th s.g ∧ B ≤ s.g.bo) (softBond nex region : CMS Map (NextL S))
-      (fun x s => JFit s.g x.th ∧ x.th.args = [] ∧ ∀ y ∈ Labs (entries x.laz), 1 ≤ y ∧ y < s.g.bo ∧ B ≤ y) := by
+      (fun x s => JFit s.g x.th ∧ x.th.args = [] ∧ B ≤ x.th.there ∧
+        ∀ y ∈ Labs (entries x.laz), 1 ≤ y ∧ y < s.g.bo ∧ B ≤ y) := by
   refine GTrip.local fun B' => ?_
   unfold softBond
   refine GTrip.bind' (GTrip.lift (hr_emitHop (P := fun g => (PreJ T nex.th g ∧ B ≤ g.bo) ∧ B' ≤ g.bo) [] nex.th
@@ -159,7 +160,8 @@ theorem hr_softBond {T : Nat → Prop} (B : Nat) (nex : NextL S) (region : List 
   refine ⟨fun s x s' R p e => ?_⟩
   obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
   cases e
-  refine ⟨R, ⟨Fr.refl _ _, Keep.refl _ _⟩, p.2.1, rfl, fun y hy => ?_⟩
+  refine ⟨R, ⟨Fr.refl _ _, Keep.refl _ _⟩, p.2.1, rfl,
+    p.2.2 B fun g hg => Nat.le_of_lt (Nat.lt_of_le_of_lt hg.2.1 hg.1.2.1), fun y hy => ?_⟩
   simp only [Labs, entries, bondEntries, forkEntries, ofSure, List.map_cons, List.map_nil, List.map_append,
     List.append_nil, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hy
   subst hy

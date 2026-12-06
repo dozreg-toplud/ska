@@ -8,7 +8,7 @@ The labels of a result's lazy entries come from the input's (and the step's new 
 "entries" lemmas the run induction needs where a lazy feeds a sub-run's goal or a `+copy`, in the
 form of `splitLoop_lab` / `copyLazyL_lab` (any `Q` on the labels):
 
-* `pastL_lab`, `lazyBound_lab` (the input's and the new hop, the start's `bo`);
+* `pastL_lab`, `lazyBound_lab` (the input's and the new hop, the start's `bo`, when the step emits);
 * `intoLoopL_lab` (mutual with `intoForks_lab`, `intoBonds_lab`), `intoL_lab`, `splitL_lab`;
 * `fromL_lab` (by `fromL_ent`), `pastFork_lab`;
 * `lazyShut_lab`, `lazyShutS_lab` (the input or no entry);
@@ -41,7 +41,7 @@ theorem sbind_some {σ α β : Type} {x : StateT σ Option α} {f : α → State
 /-- **`+past`**: the result's entries are the input's and the new hop (the start's `bo`). -/
 theorem pastL_lab {Q : Nat → Prop} {cod : Bell → Option Bool} {nex nex' : NextL S} {nom : Nomm} {region : List Nat}
     {g g' : Comp.Gen Map} (e : (pastL cod nex nom region : CM Map (NextL S)) g = some (nex', g'))
-    (hq : ∀ e ∈ entries nex.laz, Q e.1) (ho : Q g.bo) : ∀ e ∈ entries nex'.laz, Q e.1 := by
+    (hq : ∀ e ∈ entries nex.laz, Q e.1) (ho : g.bo < g'.bo → Q g.bo) : ∀ e ∈ entries nex'.laz, Q e.1 := by
   unfold pastL at e
   split at e
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact hq
@@ -53,31 +53,34 @@ theorem pastL_lab {Q : Nat → Prop} {cod : Bell → Option Bool} {nex nex' : Ne
       rw [emit_apply] at e1
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
       obtain ⟨_, g2, e2, e⟩ := bind_some e
+      have hb2 := ((QM.setTag' _ _).q _ _ _ e2).2
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+      have ho' := ho (by rw [hb2]; exact Nat.lt_succ_self _)
       rcases nex with ⟨⟨s, f, b⟩, th⟩
       intro x hx
       simp only [sure_mk, fork_mk, bond_mk, entries, bondEntries, forkEntries, List.mem_append, List.mem_cons,
         List.nil_append, List.append_nil] at hx
       rcases hx with (rfl | hx) | hx
-      · exact ho
+      · exact ho'
       · exact hq x (by simp only [entries, List.mem_append]; exact Or.inr hx)
       · exact hq x (by simp only [entries, List.mem_append]; exact Or.inl hx)
 
 /-- **`+lazy-bound`**: the result's entries are the input's and the new hop. -/
 theorem lazyBound_lab {Q : Nat → Prop} {nex nex' : NextL S} {region : List Nat} {g g' : Comp.Gen Map}
     (e : (lazyBound nex region : CM Map (NextL S)) g = some (nex', g'))
-    (hq : ∀ e ∈ entries nex.laz, Q e.1) (ho : Q g.bo) : ∀ e ∈ entries nex'.laz, Q e.1 := by
+    (hq : ∀ e ∈ entries nex.laz, Q e.1) (ho : g.bo < g'.bo → Q g.bo) : ∀ e ∈ entries nex'.laz, Q e.1 := by
   unfold lazyBound at e
   obtain ⟨o, g1, e1, e⟩ := bind_some e
   rw [emit_apply] at e1
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
   obtain ⟨_, g2, e2, e⟩ := bind_some e
+  have hb2 := ((QM.setTag' _ _).q _ _ _ e2).2
   split at e
   · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
     intro x hx
     simp only [entries, bondEntries, forkEntries, List.mem_append, List.mem_cons, List.append_nil] at hx
     rcases hx with rfl | hx
-    · exact ho
+    · exact ho (by rw [hb2]; exact Nat.lt_succ_self _)
     · exact hq x hx
   · cases e
 
