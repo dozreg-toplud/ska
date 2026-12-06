@@ -7,8 +7,10 @@ import lemmas.Ska.CompForkNeed
 `Compiler.optTotal_of_inv` asks `Opt.TotInv` of the raw straight: `ParNodup`, `PassOK`, `Acyclic`,
 `DownPar`, `DefFirst`, `NoLti`, `DefOnceR`.  `NoLti` is a fact of the finish (`finishLFCS2_noLti`,
 `finishLUCH_noLti`, track O3), `Acyclic` is in `StInv` (`StInv.acyclic`, from `RawSt`: tracks O5,
-O6, O11).  Executed (`checks/Ska/TotInvGenCheck.lean`): all seven hold on every block of the
-generator states at the 483 registered compiles.  Of the five left, ONE is a clause of a single
+O6, O11).  Executed (`checks/Ska/TotInvGenCheck.lean`): at the 483 registered compiles the clauses
+that name no entry hold on every block of the generator states, and of the seven from the entry only
+`DefFirst` fails, on the compiler's own straight at 3 compiles of the soft corpus (`w2`, `w3`, `m6`: a
+read of a register before its only definition).  Of the five left, ONE is a clause of a single
 block's parameters and end: `ParNodup`.  Here the per-block clauses as a state invariant of the
 generator, through the triple `Trip` (`RawInvCAT.lean`) of the emitters of `RawStRun.lean`:
 

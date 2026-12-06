@@ -27,7 +27,8 @@ block reads a register BEFORE the block that holds its only definition, on the e
 and on the straight, and that straight is the compiler's own (`finOkG` = 0 there).  Smallest:
 `w2` (25 blocks, 3 arguments): block 4 is `%mov 6 4` (`+soft-cut`'s move, added by `+soft-done`;
 the block is empty after the run) and hops to block 3 `[%mov 7 3, %imm 5 6]`, the only definition
-of `r6` (generator registers: block 4 `%mov 3 1`, block 3 `[%mov 5 0, %imm 5 3]`). -/
+of `r6` (generator registers: block 4 `%mov 3 1`, block 3 `[%mov 5 0, %imm 5 3]`).  The model's
+`+optimize` returns on all three and `ReadsIn` holds there. -/
 
 namespace Formalization.SkaModel.Raw.TotInvGenCheck
 
@@ -179,5 +180,17 @@ def dfFin (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd
    some ("k20", 0, some [(4, 6, true)]), some ("k33", 0, some [(11, 14, true)]), some ("k38", 0, some [(11, 14, true)])]
 #guard dfFin Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
     Formalization.SkaModel.SccLoop.HintSoftCheck.sndM 52 == some ("m6", 0, some [(10, 14, true)])
+
+-- and the model's `+optimize` (`OptRingCheck.run`) RETURNS on all three (5, 4, 4 blocks), and plain
+-- `ReadsIn` (every read register has a definition somewhere, or is an argument) holds: `DefFirst`
+-- is stronger than totality needs here, as O3 found of `TrimBr` and `ReadsIn` on the real straights
+#guard ([25, 28].map fun i => (strOf Formalization.SkaModel.SccLoop.HintSoftCheck.regs
+    Formalization.SkaModel.SccLoop.HintSoftCheck.envG Formalization.SkaModel.SccLoop.HintSoftCheck.snd i).map
+    fun x => ((OptRingCheck.run x.2 x.1).map (·.length), RawInvRegCheck.readsInB x.2 (RawInvRegCheck.mkBlk x.1)
+      (RawInvRegCheck.reach (RawInvRegCheck.mkBlk x.1)))) == [some (some 5, true), some (some 4, true)]
+#guard (strOf Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
+    Formalization.SkaModel.SccLoop.HintSoftCheck.sndM 52).map (fun x => ((OptRingCheck.run x.2 x.1).map (·.length),
+      RawInvRegCheck.readsInB x.2 (RawInvRegCheck.mkBlk x.1) (RawInvRegCheck.reach (RawInvRegCheck.mkBlk x.1)))) ==
+  some (some 4, true)
 
 end Formalization.SkaModel.Raw.TotInvGenCheck
