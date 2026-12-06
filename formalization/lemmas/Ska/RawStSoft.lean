@@ -165,9 +165,101 @@ theorem hr_softBond {T : Nat → Prop} (B : Nat) (nex : NextL S) (region : List 
   subst hy
   exact ⟨p.1.1.1, p.1.1.2.1, p.1.2.1⟩
 
+theorem qs_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
+    QuietOn (fun s : GenSf Map => s.g) (crashNeedS o atom ned : CMS Map Unit) := by
+  cases atom with
+  | inr p =>
+    rw [crashNeedS]
+    exact qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _) (QuietOn.liftS (qm_crashNeed _ _ _))
+  | inl n =>
+    rw [crashNeedS]
+    exact QuietOn.bind' (QuietOn.liftS QM.re') fun r => qs_withSoft fun sf =>
+      QuietOn.ite' _ (QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ => qs_softAsk _ _ _)
+        (QuietOn.liftS (QM.addOps' _ _))
+
+theorem qs_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), QuietOn (fun s : GenSf Map => s.g) (medeLoopS o som ned : CMS Map Unit)
+  | _, Need.none => by rw [medeLoopS]; exact QuietOn.pure' _
+  | _, Need.this _ => by rw [medeLoopS]; exact QuietOn.liftS (QM.addOps' _ _)
+  | Noun.atom _, Need.pair _ _ => by rw [medeLoopS]; exact qs_crashNeedS _ _ _
+  | Noun.cell a b, Need.pair p q => by
+    rw [medeLoopS]; exact QuietOn.bind' (qs_medeLoopS o a p) fun _ => qs_medeLoopS o b q
+  | Noun.atom _, Need.both _ _ _ => by rw [medeLoopS]; exact qs_crashNeedS _ _ _
+  | Noun.cell a b, Need.both _ h t => by
+    rw [medeLoopS]
+    exact QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ => QuietOn.bind' (qs_medeLoopS o a h) fun _ =>
+      qs_medeLoopS o b t
+
+theorem qs_collapseGateS (r o oLaz : Nat) (sur : Sure S) :
+    QuietOn (fun s : GenSf Map => s.g) (collapseGateS r o oLaz sur : CMS Map Unit) := by
+  unfold collapseGateS
+  refine QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _)) fun ned => ?_
+  split
+  · exact QuietOn.pure' _
+  · exact QuietOn.ite' _ (QuietOn.pure' _)
+      (QuietOn.liftS (QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun _ => QM.addOps' _ _))
+  · exact QuietOn.bind' (QuietOn.liftS (QM.ite' _ (QM.pure' _) (QM.proxy' _ _))) fun _ => qs_crashNeedS _ _ _
+
+/-- **`+mede` reading `soft.gen`**: the hop to the goal, then quiet steps. -/
+theorem hr_medeLS {T : Nat → Prop} (th : Jmp) (som : Noun) (laz : Lazy S) :
+    GTrip (fun s : GenSf Map => s.g) T A (fun s => PreJ T th s.g) (medeLS th som laz : CMS Map Nat)
+      (fun o s => JFit s.g (jmp0 o)) := by
+  unfold medeLS
+  refine GTrip.bind' (GTrip.lift (hr_hop _ _)) fun o =>
+    GTrip.bind' (GTrip.quiet QuietOn.get' (fun s s' F h => h.fr F)) fun s => ?_
+  refine GTrip.ite' _ (GTrip.pure' fun g h => h) ?_
+  exact GTrip.bind' (GTrip.quiet (qs_walkLazyS (fun o s => QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _))
+    fun _ => qs_medeLoopS _ _ _) _ _) (fun s s' F h => h.fr F)) fun _ => GTrip.pure' fun g h => h
+
+theorem jfit_jmp0 {g : Comp.Gen Map} {th : Jmp} (h : JFit g th) (ha : th.args = []) : JFit g (jmp0 th.there) := by
+  obtain ⟨a, b, c, d⟩ := h
+  exact ⟨a, b, fun b' hb' => by have := c b' hb'; rw [ha] at this; exact this, fun _ => rfl⟩
+
+/-- The register and block of `+collapse-lazy-atom`: the goal's target or a new `%bom` block. -/
+theorem hr_collapseHead {T : Nat → Prop} (B : Nat) (ned : Need) (there : Nat) :
+    GTrip id T A (fun g => JFit g (jmp0 there) ∧ B ≤ g.bo) (collapseHead ned there : CM Map (Nat × Nat))
+      (fun x g => JFit g (jmp0 x.2) ∧ (x.2 = there ∨ B ≤ x.2)) := by
+  have st : ∀ g g' : Comp.Gen Map, Fr T g g' → JFit g (jmp0 there) ∧ B ≤ g.bo → JFit g' (jmp0 there) ∧ B ≤ g'.bo :=
+    fun g g' F h => ⟨h.1.fr F, Nat.le_trans h.2 F.bo⟩
+  have em : GTrip id T A (fun g => JFit g (jmp0 there) ∧ B ≤ g.bo) (emit ⟨[], [], Termin.bom Option.none⟩ : CM Map Nat)
+      (fun o g => JFit g (jmp0 o) ∧ (o = there ∨ B ≤ o)) :=
+    GTrip.conseq (GTrip.emit' (fun g _ _ j hj => by simp [finJumps] at hj) (fun _ _ _ _ j hj => by simp [finJumps] at hj) st)
+      (fun _ h => h) (fun o g h => ⟨h.2.2.1 rfl, Or.inr (h.2.2.2 B fun g hg => hg.2)⟩)
+  unfold collapseHead
+  split
+  · exact GTrip.pure' fun g h => ⟨h.1, Or.inl rfl⟩
+  · exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st) fun r => GTrip.pure' fun g h => ⟨h.1, Or.inl rfl⟩
+  · exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st) fun r => GTrip.bind' em fun o => GTrip.pure' fun g h => h
+  · exact GTrip.bind' em fun o => GTrip.pure' fun g h => h
+
+/-- **`+collapse-lazy-atom` reading `soft.gen`**: the block it answers is the goal's target or new. -/
+theorem hr_collapseLazyAtomLS {T : Nat → Prop} (B : Nat) (nex : NextL S) :
+    GTrip (fun s : GenSf Map => s.g) T A (fun s => JFit s.g nex.th ∧ B ≤ s.g.bo)
+      (collapseLazyAtomLS nex : CMS Map (Option (Nat × Nat)))
+      (fun x s => ∀ r o, x = some (r, o) → JFit s.g (jmp0 o) ∧ (o = nex.th.there ∨ B ≤ o)) := by
+  unfold collapseLazyAtomLS
+  by_cases ha : nex.th.args ≠ []
+  · rw [if_pos ha]; exact GTrip.fail
+  rw [if_neg ha]
+  have ha' : nex.th.args = [] := Decidable.of_not_not ha
+  refine GTrip.ite' _ (GTrip.pure' fun s h r o e => by cases e) ?_
+  refine GTrip.conseq (P := fun s => JFit s.g (jmp0 nex.th.there) ∧ B ≤ s.g.bo) ?_
+    (fun s h => ⟨jfit_jmp0 h.1 ha', h.2⟩) (fun _ _ h => h)
+  refine GTrip.bind' (GTrip.quiet (QuietOn.liftS (qm_sureRequireLook _))
+    (fun s s' F h => ⟨h.1.fr F, Nat.le_trans h.2 F.bo⟩)) fun ned => ?_
+  refine GTrip.bind' (GTrip.lift (hr_collapseHead B ned nex.th.there)) fun x => ?_
+  rcases x with ⟨r, there⟩
+  have st : ∀ s s' : GenSf Map, Fr T s.g s'.g → (JFit s.g (jmp0 there) ∧ (there = nex.th.there ∨ B ≤ there)) →
+      (JFit s'.g (jmp0 there) ∧ (there = nex.th.there ∨ B ≤ there)) := fun s s' F h => ⟨h.1.fr F, h.2⟩
+  refine GTrip.bind' (GTrip.quiet QuietOn.get' st) fun s => ?_
+  refine GTrip.ite' _ (GTrip.pure' fun g h r' o' e => by cases e; exact h) ?_
+  exact GTrip.bind' (GTrip.quiet (qs_walkLazyS (fun _ _ => qs_collapseGateS _ _ _ _) _ _) st) fun _ =>
+    GTrip.pure' fun g h r' o' e => by cases e; exact h
+
 #check @qs_kernS
 #check @hr_kerfS
 #check @hr_softBond
+#check @hr_medeLS
+#check @hr_collapseLazyAtomLS
 
 end Raw
 end SkaModel
