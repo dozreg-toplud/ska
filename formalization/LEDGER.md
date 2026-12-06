@@ -1879,6 +1879,26 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- M2.1 AND THE INLINED NOMM AT THE MEMBERS ARE THEOREMS: `FinRest.answers` AND `LoopLeft.inl` ARE
+  GONE (track W2, 2026-12-06, `reports-2026-12-06/track-W2.md`; commits `043ed0e5`, `2ded1075`,
+  `0b03b798`).  `Glue.tabSt_some cf L b : ∃ s, tabSt cf L b = some s` (`Glue/ClassStatic.lean`:
+  `ranked_real` at `tabCfg`, `compileSccIn_total`, `tabOf_run`) at EVERY `cf`, table and bell;
+  `loopAnswers`; the premise `hst` gone from seven theorems (`tabNeed_inl`, `oneCls_of_states`,
+  `calleeNeedTotal_tab`, `oneOut_of_m2`, `nestOwn_tab`, `nestLoopLeaves_tab`, `tableLeaves_of_m2`).
+  `Glue.inlSt_some` (from `CodeClosed`, `InfoCalls`, which hold at reached states; `singleScc_of`).
+  THE MAP OF THE REST (report section 3): `cf` enters the model at ONE place, `infoT cf` sets
+  `MemInfo.fuel := cf`, read by `fixLoop` only (`shapeCol` / `lazeCollapse`).  `may` does not read
+  `cf`: it is the crash-freedom of `runShape`, `i12`, `sureOfS` at the `%may` states (nobody has
+  it).  `must`, `run`, `ans` read `cf` through `fixLoop`.  NO BOUND VALID FOR ALL INPUTS IS KNOWN:
+  `fixRet_bound` is per tree (`fixFuel t = size t * wB (depth t) + 1`), unbounded over reachable
+  states; EXECUTED (`scratch-2026-12-06/track-w2/Rounds.lean`, about 20,000 random trees of normal
+  sures): never more than 8 rounds, growing mildly with the depth of the sures.  No field found
+  false.  THE PLAN (Gaps 35 (e), not carried out): computable total forms `shapeColT`,
+  `lazeCollapseT` at `fixFuel`; `memDoneMS2`, `collapseOf`, `lazeRealG`, `MemFinS2`, `ordT`,
+  `OneAnsT`, `DoneRunTotal` stop reading `MemInfo.fuel`; then `cf` is dead (124 binders in 11 Glue
+  files and `Instance17.lean`) and leaves `full17_linked`; 25 to 35 files.  After it the fuel part
+  of `must` / `run` / `ans` is "the sures are normal".  `LinkedLeft` statement unchanged in text;
+  axioms propext / Classical.choice / Quot.sound.
 - `softStable` AND `softJets` ARE THEOREMS: `LinkedLeft` HAS 11 FIELDS (track V3, 2026-12-06,
   `reports-2026-12-06/track-V3.md`; commit `4a8efe53`).  Why `pes = none` was asked: only
   `Comp.ringsS` (through `softR_rings`) needed it, since it covered the default finish only; the
