@@ -3,6 +3,7 @@ import lemmas.Compiler.CompSccLoopSoftMemDone2
 import lemmas.Compiler.CompSccOfSweep
 import lemmas.Compiler.CompRunAllNormSoft
 import lemmas.Ska.SoftRunArgs
+import lemmas.Ska.RunTotalRun
 
 /-!
 # The `%done` pass of a loop member on the fixed soft model: the restatement (track K29)
@@ -44,18 +45,30 @@ sure needs are normal) and the invariant of its result (`GInv`: no look at `0`).
 no argument left and, at the collapse's `ord`, the registers of the need and the two
 `finishLFCS2`.  Track W8: restated WEAKER in place: "no argument left" (`nex.th.args = []`) is
 no longer asked, it is the theorem `runLCS2_done_args` (every run of `runLCS2` from `%done` returns
-a jump with no argument, `runLCS2_args`). -/
+a jump with no argument, `runLCS2_args`).  Track W9: restated WEAKER in place: that
+`+need-ord-alloc-regs` answers at the collapse's `ord` is no longer asked (`allocRegs_s2`: the `ord`
+is in the author's normal form, `shapeColT_ordAlloc_s2`); the finishes are asked at its answer. -/
 def MemFinS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (st : St Noun NeedOrd) (b : Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) : Prop :=
   ∀ ord, shapeColT nex.laz cape = some ord →
-    ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+    ∀ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) →
       (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
       ∀ (prev : NeedOrd), st.ml b = some prev →
         msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
         ∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
           (fun n => bakeNeed n (Sock.mk cape DATA)) (some ((⟨Sock.mk cape DATA, FOL⟩ : Bell), (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape))) = some s
+
+/-- **`+need-ord-alloc-regs` answers at the collapse's `ord`** of the `%done` run of `runLCS2`
+(track W9), from any state. -/
+theorem allocRegs_s2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenSf (TreapMap mugF)} {nm : Nomm}
+    {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
+    (hr : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] s0 = some (nex, g1))
+    {cape : Cape} {ord : NeedOrd} (hcol : shapeColT nex.laz cape = some ord) (g : Gen (TreapMap mugF)) :
+    ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g = some (nedF, g2) := by
+  obtain ⟨x, g', e, -⟩ := needOrdAllocRegs_ret ord g (shapeColT_ordAlloc_s2 hr hcol)
+  exact ⟨x, g', e⟩
 
 /-- **The collapse part of `MemFinS2` is a theorem** where the run's result has `GInv`: the
 facts of the member's compile as `MemDoneCallS2` reads them (with `+shape-collapse` and
@@ -77,7 +90,8 @@ theorem memFinS2_full {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : L
             (fun n => bakeNeed n (Sock.mk cape DATA)) (some ((⟨Sock.mk cape DATA, FOL⟩ : Bell), (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape))) = some s := by
   obtain ⟨ord, hcol⟩ := Option.isSome_iff_exists.1 (shapeColT_some_s2 hrunL hG cape)
   obtain ⟨sur, hsur⟩ := sureOf_some_ginv hG cape
-  obtain ⟨nedF, g2, ha, hf1, hf2⟩ := hfin ord hcol
+  obtain ⟨nedF, g2, ha⟩ := allocRegs_s2 hrunL hcol g1.g
+  obtain ⟨hf1, hf2⟩ := hfin ord hcol nedF g2 ha
   exact ⟨ord, hcol, runLCS2_done_args hrunL, nedF, g2, ha, sur, hsur, hf1, hf2⟩
 
 /-- **`MemDoneCallS2` from a threaded run link of `runLCS2`** (any kind; any pair `X`, `Y` that

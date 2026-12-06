@@ -299,7 +299,7 @@ theorem clnS_n2 {p q : Nomm} {info : Option (Bell × Option Noun)} (ihp : ClnFor
         obtain ⟨⟨subNed, g2⟩, e1, h⟩ := Option.bind_eq_some_iff.1 h
         obtain ⟨⟨cb, s3⟩, e2, h⟩ := Option.bind_eq_some_iff.1 h
         obtain ⟨⟨na, s4⟩, e3, h⟩ := Option.bind_eq_some_iff.1 h
-        have cs := needOrdAllocRegs_clean _ _ _ _ e1
+        have cs := needOrdAllocRegs_oa _ _ _ _ e1
         have cA : LAll CleanS na.laz := by
           simp only [softArgS, withSoft] at e3
           exact clnS_arg (nex0 := crdArg subNed cb) (lc_ofSure cs 0) e3
@@ -372,7 +372,7 @@ theorem clnS_mean {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} (ihp :
   split at h
   · cases h
   · obtain ⟨subNed, g1, e1, h⟩ := st_bind h
-    have cs := needOrdAllocRegs_clean _ _ _ _ (lstep e1)
+    have cs := needOrdAllocRegs_oa _ _ _ _ (lstep e1)
     obtain ⟨nx, g2, e2, h⟩ := st_bind h
     have S := lc_simpleNext (gcl_next hg) (lstep e2)
     obtain ⟨nx2, g3, e3, h⟩ := st_bind h
@@ -556,6 +556,16 @@ theorem normRun_s2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (s0 : GenSf
     NormRun (runLCS2 env snd) s0 nm := fun nex g1 hr =>
   walkP_mono (fun _ s hs => ordNormal_of_clean s.ned hs) 0 nex.laz
     (cln_allS2 env snd nm _ _ _ _ _ _ hr trivial)
+
+/-- **The collapse of the `%done` run of `runLCS2` is in the author's normal form** (track W9):
+every sure need of the run is (`cln_allS2`, `CleanS` = `OrdAlloc` of the shape), and
+`+shape-collapse` keeps it (`shapeColT_ordAlloc`).  So `+need-ord-alloc-regs` accepts it. -/
+theorem shapeColT_ordAlloc_s2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenSf (TreapMap mugF)} {nm : Nomm}
+    {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
+    (hr : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] s0 = some (nex, g1))
+    {cape : Cape} {ord : NeedOrd} (hcol : shapeColT nex.laz cape = some ord) : OrdAlloc ord :=
+  shapeColT_ordAlloc hcol (l2i_normal (fun _ _ => ordAlloc_uniOrd) 0 nex.laz
+    (walkP_mono (fun _ s hs => hs) 0 nex.laz (cln_allS2 env snd nm _ _ _ _ _ _ hr trivial)))
 
 /-- **The normality `shapeColT_some` asks**, at the `%done` run of `runLCS2`. -/
 theorem l2i_allN_s2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenSf (TreapMap mugF)} {nm : Nomm}

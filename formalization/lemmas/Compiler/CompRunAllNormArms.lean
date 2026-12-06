@@ -1,11 +1,13 @@
 import lemmas.Compiler.CompShapeColFuel
 import lemmas.Compiler.CompCopyAll
 import lemmas.Ska.CompClean
+import lemmas.Ska.ShapeDone
 
 /-!
-# The arms of `+run` keep every sure need `Clean`
+# The arms of `+run` keep every sure need `Clean` (`CleanS`: the author's normal form)
 
-`Clean` (`Ska/CompSem.lean`): no subterm `[%pair [%none ~] [%none ~]]`.
+`CleanS` (track W9): `OrdAlloc` of the shape, no `[%pair [%none ~] [%none ~]]` and no
+`[%both r [%none ~] [%none ~]]` (was `Clean`, `Ska/CompSem.lean`: the first only).
 `Ska/CompClean.lean` proves it kept by the helpers on one sure need
 (`+cons-need`, `+from-sure`, `+split-need`, `+must`, `+into-need`'s loop,
 `+copy-need-make-ops`).  Here the lazy versions, on every sure need of a
@@ -29,19 +31,293 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
-/-- A sure need with no `[%pair [%none ~] [%none ~]]`. -/
-abbrev CleanS (s : Sure CSet) : Prop := Clean s.ned
+/-- **A sure need in the author's normal form** (track W9; was `Clean`, the first normalization
+only): no `[%pair [%none ~] [%none ~]]` and no `[%both r [%none ~] [%none ~]]` in its shape,
+`OrdAlloc` (`Ska/ShapeColAlgN.lean`) read through `needToOrd`. -/
+abbrev CleanS (s : Sure CSet) : Prop := OrdAlloc (needToOrd s.ned)
 
-/-- `Clean` is `ordNormal` of the shape. -/
-theorem ordNormal_of_clean : ∀ n : Need, Clean n → ordNormal (needToOrd n) = true
-  | Need.none, _ => rfl
-  | Need.this _, _ => rfl
-  | Need.pair p q, ⟨hn, hp, hq⟩ => by
-    have ip := ordNormal_of_clean p hp
-    have iq := ordNormal_of_clean q hq
-    cases p <;> cases q <;> simp_all [needToOrd, ordNormal]
-  | Need.both _ h t, ⟨hh, ht⟩ => by
-    simp [needToOrd, ordNormal, ordNormal_of_clean h hh, ordNormal_of_clean t ht]
+/-! ## The author's normal form on the helpers of one need (track W9)
+
+The run builds a `%both` in `+must` (from a cell), `+copy-need-make-ops` (from a cell, or from a
+`%both` and parts that are not both `[%none ~]`) and `+fork-need` (a copy of the shape). -/
+
+section alloc
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
+
+theorem oa_ne {p q : Need} (h : ¬ (p = Need.none ∧ q = Need.none)) :
+    ¬ (needToOrd p = NeedOrd.none ∧ needToOrd q = NeedOrd.none) :=
+  fun ⟨e1, e2⟩ => h ⟨needToOrd_eq_none.1 e1, needToOrd_eq_none.1 e2⟩
+
+/-- The author's normal form of a need is `Clean`. -/
+theorem clean_of_oa : ∀ {n : Need}, OrdAlloc (needToOrd n) → Clean n
+  | Need.none, _ => trivial
+  | Need.this _, _ => trivial
+  | Need.pair _ _, ⟨a, b, c⟩ =>
+    ⟨fun ⟨e1, e2⟩ => c ⟨needToOrd_eq_none.2 e1, needToOrd_eq_none.2 e2⟩, clean_of_oa a, clean_of_oa b⟩
+  | Need.both _ _ _, ⟨a, b, _⟩ => ⟨clean_of_oa a, clean_of_oa b⟩
+
+theorem consNeed_eq_none {a b : Need} (h : consNeed a b = Need.none) : a = Need.none ∧ b = Need.none := by
+  unfold consNeed at h; split at h
+  · assumption
+  · cases h
+
+theorem oa_consNeed {a b : Need} (ha : OrdAlloc (needToOrd a)) (hb : OrdAlloc (needToOrd b)) :
+    OrdAlloc (needToOrd (consNeed a b)) := by
+  unfold consNeed; split
+  · trivial
+  · rename_i h; exact ⟨ha, hb, oa_ne h⟩
+
+theorem oa_fromPath {ned : Need} (hc : OrdAlloc (needToOrd ned)) (hn : ned ≠ Need.none) :
+    ∀ axe, OrdAlloc (needToOrd (fromPath ned axe)) ∧ fromPath ned axe ≠ Need.none := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    by_cases h1 : axe ≤ 1
+    · rw [fromPath]; simp only [h1, dif_pos]; exact ⟨hc, hn⟩
+    · rw [fromPath_step ned (by omega)]
+      have ihm := ih (mas axe) (mas_lt axe (by omega))
+      split
+      · exact ⟨⟨ihm.1, trivial, oa_ne fun e => ihm.2 e.1⟩, by simp⟩
+      · exact ⟨⟨trivial, ihm.1, oa_ne fun e => ihm.2 e.2⟩, by simp⟩
+
+theorem oa_fromSure {axe : Nat} {sur sur' : Sure S} (h : fromSure axe sur = some sur')
+    (hc : OrdAlloc (needToOrd sur.ned)) : OrdAlloc (needToOrd sur'.ned) := by
+  unfold fromSure at h
+  by_cases h0 : axe = 0
+  · simp [h0] at h
+  simp only [h0, if_false] at h
+  by_cases hn : sur.ned = Need.none
+  · simp only [hn, if_true] at h
+    by_cases h1 : axe = 1
+    · simp [h1] at h
+    simp only [h1, if_false, Option.some.injEq] at h
+    subst h; trivial
+  · simp only [hn, if_false, Option.some.injEq] at h
+    subst h; exact (oa_fromPath hc hn axe).1
+
+theorem oa_must {ned : Need} {g g' : Gen Map} {x : Nat × Need} (h : must ned g = some (x, g'))
+    (hc : OrdAlloc (needToOrd ned)) : OrdAlloc (needToOrd x.2) ∧ x.2 ≠ Need.none := by
+  cases ned with
+  | pair p q =>
+    simp only [must, bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq,
+      Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨hc, by simp⟩
+  | both r p q =>
+    simp only [must, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨hc, by simp⟩
+  | this r =>
+    simp only [must, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨hc, by simp⟩
+  | none =>
+    simp only [must, bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq,
+      Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨trivial, by simp⟩
+
+theorem oa_splitNeed {ned : Need} {o : Nat} {g g' : Gen Map} {x : Need × Need}
+    (h : splitNeed ned o g = some (x, g')) (hc : OrdAlloc (needToOrd ned)) :
+    OrdAlloc (needToOrd x.1) ∧ OrdAlloc (needToOrd x.2) := by
+  cases ned with
+  | pair p q =>
+    simp only [splitNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨hc.1, hc.2.1⟩
+  | none =>
+    simp only [splitNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨trivial, trivial⟩
+  | this r =>
+    simp only [splitNeed, bind_apply, re_apply, Option.bind_some] at h
+    obtain ⟨⟨_, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨trivial, trivial⟩
+  | both r hh t =>
+    simp only [splitNeed] at h
+    obtain ⟨m1, g1, h1, h⟩ := bind_some h
+    obtain ⟨m2, g2, h2, h⟩ := bind_some h
+    obtain ⟨_, g3, h3, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨(oa_must h1 hc.1).1, (oa_must h2 hc.2.1).1⟩
+
+theorem oa_side {h : Bool} {a b : Need} (ha : OrdAlloc (needToOrd a)) (hb : OrdAlloc (needToOrd b)) :
+    OrdAlloc (needToOrd (side h a b)) := by
+  unfold side; split
+  · exact oa_consNeed ha hb
+  · exact oa_consNeed hb ha
+
+theorem oa_rollTack : ∀ (tack : List (Bool × Need)) (acc : Need), OrdAlloc (needToOrd acc) →
+    (∀ e ∈ tack, OrdAlloc (needToOrd e.2)) → OrdAlloc (needToOrd (tack.foldl (fun acc e => side e.1 acc e.2) acc))
+  | [], _, ha, _ => ha
+  | e :: tack, acc, ha, ht => oa_rollTack tack _ (oa_side ha (ht e (List.mem_cons_self ..)))
+      (fun x hx => ht x (List.mem_cons_of_mem _ hx))
+
+theorem oa_intoLoop {o : Nat} : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
+    (g g' : Gen Map) (x : Need × Need), intoLoop o axe ned tack ops g = some (x, g') →
+    OrdAlloc (needToOrd ned) → (∀ e ∈ tack, OrdAlloc (needToOrd e.2)) →
+    OrdAlloc (needToOrd x.1) ∧ OrdAlloc (needToOrd x.2) := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+  intro ned tack ops g g' x h hc ht
+  rw [intoLoop] at h
+  by_cases h1 : axe ≤ 1
+  · rw [dif_pos h1] at h
+    obtain ⟨_, g1, _, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨hc, oa_rollTack tack _ trivial ht⟩
+  rw [dif_neg h1] at h
+  have lt := mas_lt axe (by omega)
+  cases ned with
+  | none => exact ih _ lt _ _ _ _ _ _ h trivial (by
+      intro e he; rcases List.mem_cons.mp he with rfl | he
+      · trivial
+      · exact ht e he)
+  | this r =>
+    simp only [bind_apply, re_apply, Option.bind_some] at h
+    refine ih _ lt _ _ _ _ _ _ h trivial ?_
+    intro e he; rcases List.mem_cons.mp he with rfl | he
+    · trivial
+    · exact ht e he
+  | pair p q =>
+    simp only at h
+    refine ih _ lt _ _ _ _ _ _ h (by split <;> first | exact hc.1 | exact hc.2.1) ?_
+    intro e he; rcases List.mem_cons.mp he with rfl | he
+    · show OrdAlloc (needToOrd (if _ then _ else _)); split
+      · exact hc.2.1
+      · exact hc.1
+    · exact ht e he
+  | both r hh t =>
+    simp only at h
+    obtain ⟨l, g1, h1, h⟩ := bind_some h
+    obtain ⟨l', g2, h2, h⟩ := bind_some h
+    have c1 := (oa_must h1 hc.1).1
+    have c2 := (oa_must h2 hc.2.1).1
+    refine ih _ lt _ _ _ _ _ _ h (by split <;> assumption) ?_
+    intro e he; rcases List.mem_cons.mp he with rfl | he
+    · show OrdAlloc (needToOrd (if _ then _ else _)); split <;> assumption
+    · exact ht e he
+
+/-- The two halves of a `%both` or a cell in the normal form: the copy of their parts is not two `[%none ~]`. -/
+theorem oa_copy_ne {p q a1 a2 b1 b2 : Need} (hn : ¬ (needToOrd p = NeedOrd.none ∧ needToOrd q = NeedOrd.none))
+    (i1 : a1 = Need.none → p = Need.none ∧ b1 = Need.none) (i2 : a2 = Need.none → q = Need.none ∧ b2 = Need.none) :
+    ¬ (needToOrd a1 = NeedOrd.none ∧ needToOrd a2 = NeedOrd.none) := fun ⟨e1, e2⟩ =>
+  hn ⟨needToOrd_eq_none.2 (i1 (needToOrd_eq_none.1 e1)).1, needToOrd_eq_none.2 (i2 (needToOrd_eq_none.1 e2)).1⟩
+
+/-- **`+copy-need-make-ops` keeps the author's normal form**, and gives `[%none ~]` only from two. -/
+theorem oa_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : Need × List Pole),
+    copyNeed a b ops g = some (x, g') → OrdAlloc (needToOrd a) → OrdAlloc (needToOrd b) →
+    OrdAlloc (needToOrd x.1) ∧ (x.1 = Need.none → a = Need.none ∧ b = Need.none) := by
+  intro a
+  induction a with
+  | none =>
+    intro b ops g g' x h _ hb
+    simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.1]; exact ⟨hb, fun e => ⟨rfl, e⟩⟩
+  | this rl =>
+    intro b ops g g' x h _ hb
+    cases b <;> simp only [copyNeed, bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq,
+      Prod.mk.injEq] at h <;> rw [← h.1] <;> exact ⟨by first | exact hb | trivial, by simp⟩
+  | pair pl ql ihp ihq =>
+    intro b ops g g' x h ha hb
+    cases b with
+    | none =>
+      simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]; exact ⟨ha, by simp⟩
+    | this rr =>
+      simp only [copyNeed, bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq,
+        Prod.mk.injEq] at h
+      rw [← h.1]; exact ⟨ha, by simp⟩
+    | pair pr qr =>
+      simp only [copyNeed] at h
+      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+      have i1 := ihp _ _ _ _ _ h1 ha.1 hb.1
+      have i2 := ihq _ _ _ _ _ h2 ha.2.1 hb.2.1
+      refine ⟨oa_consNeed i1.1 i2.1, fun e => ?_⟩
+      obtain ⟨e1, e2⟩ := consNeed_eq_none e
+      exact absurd ⟨needToOrd_eq_none.2 (i1.2 e1).1, needToOrd_eq_none.2 (i2.2 e2).1⟩ ha.2.2
+    | both xr hr tr =>
+      simp only [copyNeed] at h
+      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+      have i1 := ihp _ _ _ _ _ h1 ha.1 hb.1
+      have i2 := ihq _ _ _ _ _ h2 ha.2.1 hb.2.1
+      exact ⟨⟨i1.1, i2.1, oa_copy_ne ha.2.2 i1.2 i2.2⟩, by simp⟩
+  | both rl hl tl ihh iht =>
+    intro b ops g g' x h ha hb
+    cases b with
+    | none =>
+      simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]; exact ⟨ha, by simp⟩
+    | this rr =>
+      simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]; exact ⟨ha, by simp⟩
+    | pair pr qr =>
+      simp only [copyNeed] at h
+      obtain ⟨xr, g0', h0, h⟩ := bind_some h
+      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
+      obtain ⟨rfl, rfl⟩ := h0
+      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+      have i1 := ihh _ _ _ _ _ h1 ha.1 hb.1
+      have i2 := iht _ _ _ _ _ h2 ha.2.1 hb.2.1
+      exact ⟨⟨i1.1, i2.1, oa_copy_ne ha.2.2 i1.2 i2.2⟩, by simp⟩
+    | both xr hr tr =>
+      simp only [copyNeed] at h
+      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.1]
+      have i1 := ihh _ _ _ _ _ h1 ha.1 hb.1
+      have i2 := iht _ _ _ _ _ h2 ha.2.1 hb.2.1
+      exact ⟨⟨i1.1, i2.1, oa_copy_ne ha.2.2 i1.2 i2.2⟩, by simp⟩
+
+theorem _root_.Formalization.SkaModel.Comp.NCopy.ord : ∀ {ned n : Need}, NCopy ned n → needToOrd n = needToOrd ned
+  | Need.none, Need.none, _ => rfl
+  | Need.this _, Need.this _, _ => rfl
+  | Need.pair _ _, Need.pair _ _, h => by simp only [needToOrd, h.1.ord, h.2.ord]
+  | Need.both _ _ _, Need.both _ _ _, h => by simp only [needToOrd, h.1.ord, h.2.ord]
+
+/-- **`+need-ord-alloc-regs` gives a need in the author's normal form** (its two `?<`). -/
+theorem needOrdAllocRegs_oa : ∀ (nd : NeedOrd) (g g' : Gen Map) (sub : Need),
+    needOrdAllocRegs nd g = some (sub, g') → OrdAlloc (needToOrd sub)
+  | NeedOrd.none, g, g', sub, h => by
+    simp only [needOrdAllocRegs, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    trivial
+  | NeedOrd.this, g, g', sub, h => by
+    simp only [needOrdAllocRegs, bind_apply, re_apply, pure_apply, Option.bind_some, Option.some.injEq,
+      Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    trivial
+  | NeedOrd.pair p q, g, g', sub, h => by
+    obtain ⟨hn, ga, h1, h⟩ := bind_some h
+    obtain ⟨tn, gb, h2, h⟩ := bind_some h
+    split at h
+    · cases h
+    · rename_i hne
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨needOrdAllocRegs_oa p _ _ _ h1, needOrdAllocRegs_oa q _ _ _ h2, oa_ne hne⟩
+  | NeedOrd.both p q, g, g', sub, h => by
+    obtain ⟨r0, g0', h0, h⟩ := bind_some h
+    obtain ⟨hn, ga, h1, h⟩ := bind_some h
+    obtain ⟨tn, gb, h2, h⟩ := bind_some h
+    split at h
+    · cases h
+    · rename_i hne
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨needOrdAllocRegs_oa p _ _ _ h1, needOrdAllocRegs_oa q _ _ _ h2, oa_ne hne⟩
+
+end alloc
+
+/-- The author's normal form is normal (the old invariant `Clean`, read on the shape). -/
+theorem ordNormal_of_clean (n : Need) (h : OrdAlloc (needToOrd n)) : ordNormal (needToOrd n) = true :=
+  ordNormal_of_ordAlloc h
 
 theorem lc_ofSure {s : Sure CSet} (h : CleanS s) (o : Nat) : WalkP (fun _ s => CleanS s) o (Lazy.ofSure s) :=
   ⟨h, trivial, trivial⟩
@@ -61,7 +337,7 @@ theorem cs_splitSure {s sh st : Sure CSet} {o : Nat} {g g' : Gen (TreapMap mugF)
   obtain ⟨⟨⟨nh, nt⟩, g2⟩, h3, h4⟩ := Option.map_eq_some_iff.mp h2
   simp only [Option.some.injEq, Prod.mk.injEq] at h4
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
-  exact clean_splitNeed h3 hc
+  exact oa_splitNeed h3 hc
 
 mutual
 theorem lc_split : ∀ (laz : Lazy CSet) (o : Nat) (g g' : Gen (TreapMap mugF)) (h t : Lazy CSet),
@@ -147,7 +423,7 @@ theorem cs_intoSure {axe : Nat} {s sd sr : Sure CSet} {o : Nat} {g g' : Gen (Tre
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h3
     exact ⟨hc, trivial⟩
   rw [if_neg a1] at h3
-  exact clean_intoLoop _ _ _ _ _ _ _ h3 hc (fun e he => by simp at he)
+  exact oa_intoLoop _ _ _ _ _ _ _ h3 hc (fun e he => by simp at he)
 
 mutual
 theorem lc_into (axe : Nat) : ∀ (laz : Lazy CSet) (o : Nat) (g g' : Gen (TreapMap mugF)) (h t : Lazy CSet),
@@ -225,11 +501,11 @@ theorem lc_from (axe : Nat) : ∀ (laz laz' : Lazy CSet),
     simp only [Lazy.fromL] at e
     split at e
     · obtain ⟨s', e1, rfl⟩ := Option.map_eq_some_iff.mp e
-      exact ⟨clean_fromSure e1 hs, trivial, trivial⟩
+      exact ⟨oa_fromSure e1 hs, trivial, trivial⟩
     · obtain ⟨s', e1, e⟩ := Option.bind_eq_some_iff.mp e
       obtain ⟨f', e2, e⟩ := Option.bind_eq_some_iff.mp e
       obtain ⟨b', e3, rfl⟩ := Option.map_eq_some_iff.mp e
-      exact ⟨clean_fromSure e1 hs, lc_fromF axe fk f' hf e2, lc_fromB axe bd b' hb e3⟩
+      exact ⟨oa_fromSure e1 hs, lc_fromF axe fk f' hf e2, lc_fromB axe bd b' hb e3⟩
 
 theorem lc_fromF (axe : Nat) : ∀ (fk fk' : List (Lazy.ForkE CSet)),
     WalkPF (fun _ s => CleanS s) fk → Lazy.fromForks axe fk = some fk' → WalkPF (fun _ s => CleanS s) fk'
@@ -310,8 +586,9 @@ theorem lc_bombL {miss : Option Nat} {g g' : Gen (TreapMap mugF)} {nex : NextL C
 /-! ## `+copy` -/
 
 theorem cs_copyNeed {a b : Need} {ops : List Pole} {g g' : Gen (TreapMap mugF)} {x : Need × List Pole}
-    (h : copyNeed a b ops g = some (x, g')) (ha : Clean a) (hb : Clean b) : Clean x.1 :=
-  clean_copyNeed _ _ _ _ _ _ h ha hb
+    (h : copyNeed a b ops g = some (x, g')) (ha : OrdAlloc (needToOrd a)) (hb : OrdAlloc (needToOrd b)) :
+    OrdAlloc (needToOrd x.1) :=
+  (oa_copyNeed _ _ _ _ _ _ h ha hb).1
 
 mutual
 theorem lc_copy : ∀ (f : Lazy CSet) (o : Nat) (s : Lazy CSet) (g g' : Gen (TreapMap mugF)) (r : Lazy CSet),
@@ -452,7 +729,7 @@ theorem cs_forkSure {sur s0 s1 : Sure CSet} {o o0 o1 : Nat} {g g' : Gen (TreapMa
   simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e1
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e1
   obtain ⟨-, c0, c1, -⟩ := forkNeedGo_spec sur.ned g g2 m0 m1 e2
-  exact ⟨c0.clean hc, c1.clean hc⟩
+  exact ⟨by rw [CleanS, c0.ord]; exact hc, by rw [CleanS, c1.ord]; exact hc⟩
 
 mutual
 theorem lc_fork (rc : Nat) : ∀ (laz : Lazy CSet) (o o0 o1 : Nat) (g g' : Gen (TreapMap mugF)) (l0 l1 : Lazy CSet),
@@ -610,7 +887,7 @@ theorem lc_lazyShut {o : Nat} {lz l : Lazy CSet} {g g' : Gen (TreapMap mugF)} (h
 /-! ## `+leap` -/
 
 theorem clean_needCut : ∀ (n : Need) (axe : Nat) (d r : Need), needCut axe n = some (some (d, r)) →
-    Clean n → Clean d ∧ Clean r
+    OrdAlloc (needToOrd n) → OrdAlloc (needToOrd d) ∧ OrdAlloc (needToOrd r)
   | Need.none, axe, d, r, h, _ => by
     simp only [needCut, ite_self, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h; exact ⟨trivial, trivial⟩
@@ -633,16 +910,17 @@ theorem clean_needCut : ∀ (n : Need) (axe : Nat) (d r : Need), needCut axe n =
       obtain ⟨⟨d', r'⟩, rfl, e3⟩ := Option.map_eq_some_iff.mp e2
       simp only [Prod.mk.injEq] at e3
       obtain ⟨rfl, rfl⟩ := e3
-      obtain ⟨c1, c2⟩ := clean_needCut p _ _ _ e1 hc.2.1
-      exact ⟨c1, clean_consNeed c2 hc.2.2⟩
+      obtain ⟨c1, c2⟩ := clean_needCut p _ _ _ e1 hc.1
+      exact ⟨c1, oa_consNeed c2 hc.2.1⟩
     · obtain ⟨k, e1, e2⟩ := Option.map_eq_some_iff.mp h
       obtain ⟨⟨d', r'⟩, rfl, e3⟩ := Option.map_eq_some_iff.mp e2
       simp only [Prod.mk.injEq] at e3
       obtain ⟨rfl, rfl⟩ := e3
-      obtain ⟨c1, c2⟩ := clean_needCut q _ _ _ e1 hc.2.2
-      exact ⟨c1, clean_consNeed hc.2.1 c2⟩
+      obtain ⟨c1, c2⟩ := clean_needCut q _ _ _ e1 hc.2.1
+      exact ⟨c1, oa_consNeed hc.1 c2⟩
 
-theorem clean_needFrom {axe : Nat} {d nf : Need} (h : needFrom axe d = some nf) (hc : Clean d) : Clean nf := by
+theorem clean_needFrom {axe : Nat} {d nf : Need} (h : needFrom axe d = some nf) (hc : OrdAlloc (needToOrd d)) :
+    OrdAlloc (needToOrd nf) := by
   unfold needFrom at h
   split at h
   · simp only [Option.some.injEq] at h; subst h; exact hc
@@ -650,7 +928,7 @@ theorem clean_needFrom {axe : Nat} {d nf : Need} (h : needFrom axe d = some nf) 
   · cases h
   · simp only [Option.some.injEq] at h; subst h
     rename_i hn _
-    exact (clean_fromPath hc hn axe).1
+    exact (oa_fromPath hc hn axe).1
 
 mutual
 theorem lc_lazyLeap (p s : Nat) : ∀ (laz b r : Lazy CSet), LAll CleanS laz →
