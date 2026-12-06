@@ -257,6 +257,28 @@ def witMov : List (Nat × Blob) :=
     (2, ⟨[], [], Termin.don 0⟩), (3, ⟨[2], [], Termin.brn 2 ⟨[], 4⟩ ⟨[], 5⟩⟩), (4, ⟨[], [], Termin.don 2⟩),
     (5, ⟨[], [], Termin.don 50⟩)]
 
+/-- **End to end** (`wit` with the bad block passing `r50` to the parameter of a join, `10`):
+the invariant but `ReadsIn`, `ReadsIn` outside the one fold-dead block `7`, and the pill's
+`+optimize` CRASHES (`tools/hoon/foldrub.hoon`, `%witrun`; the model's `optimizeF` too). -/
+def witRun : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [], Termin.brn 1 ⟨[], 3⟩ ⟨[], 9⟩⟩),
+    (2, ⟨[], [], Termin.brn 1 ⟨[], 3⟩ ⟨[], 9⟩⟩), (3, ⟨[], [], Termin.brn 1 ⟨[], 4⟩ ⟨[], 5⟩⟩),
+    (4, ⟨[], [], Termin.hop ⟨[none], 6⟩⟩), (5, ⟨[], [], Termin.hop ⟨[some 1], 6⟩⟩),
+    (6, ⟨[2], [], Termin.brn 2 ⟨[], 7⟩ ⟨[], 8⟩⟩), (7, ⟨[], [], Termin.hop ⟨[some 50], 10⟩⟩),
+    (8, ⟨[], [], Termin.hop ⟨[some 0], 10⟩⟩), (9, ⟨[], [], Termin.don 1⟩), (10, ⟨[3], [], Termin.don 3⟩)]
+
+/-- **The walk of `+alias` enters a fold-dead block under X10's rule** (one argument; no
+structural pass changes it).  `r0` is `0` at `8`, which tests `r1` (the atom `5`) with `%clq`: the
+fold does not decide a `%clq`, so both `1` (passes `r0`) and `2` (passes `~`) are live, the
+parameter `r2` of `3` is `0`, `3`'s test is decided and `6` (which passes `r50` to the join `7`) is
+fold-dead.  `+alias` knows `r1` is an atom, folds the `%clq` to `2`, `r2` takes nothing from the
+`~`, `3`'s test stays and the walk enters `6`: `+optimize` CRASHES (`foldrub.hoon`, `%witwalk`). -/
+def witWalk : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 8⟩ ⟨[], 9⟩⟩), (8, ⟨[], [Pole.imm (A 5) 1], Termin.clq 1 ⟨[], 1⟩ ⟨[], 2⟩⟩),
+    (9, ⟨[], [], Termin.bom none⟩), (1, ⟨[], [], Termin.hop ⟨[some 0], 3⟩⟩), (2, ⟨[], [], Termin.hop ⟨[none], 3⟩⟩),
+    (3, ⟨[2], [], Termin.brn 2 ⟨[], 5⟩ ⟨[], 6⟩⟩), (5, ⟨[], [], Termin.hop ⟨[some 0], 7⟩⟩),
+    (6, ⟨[], [], Termin.hop ⟨[some 50], 7⟩⟩), (7, ⟨[3], [], Termin.don 3⟩)]
+
 /-- The output of one pass on a list map, as a list. -/
 def rubOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
   (removeUselessBranching (⟨l⟩ : LM Blob)).map fun r => r.2.l
@@ -358,3 +380,19 @@ def foldSum (strict : Bool) : List (Nat × Bool × Nat × Nat × Bool × Bool ×
     clauses 1 witMov) ==
   ([([5], [5], true, some ([], [5], true)), ([5], [5], true, some ([], [5], true))],
     (List.replicate 12 true) ++ [false])
+
+-- END TO END, `witRun`: the invariant but `ReadsIn` (clauses 0 to 11), `ReadsIn` outside the one
+-- fold-dead block `7` (definition and twin), after the structural loop `5` is fold-dead and `ReadsIn`
+-- fails outside it, and the model's `+optimize` (`optimizeF`) does NOT return; so no set of blocks
+-- that `FoldSound` holds of can contain `7` here, and `FoldSound _ _ _ (FoldDead false)` is false
+#guard (clauses 2 witRun, foldDead false witRun, twinDead false witRun, (foldInfo false 2 witRun).2.2.2.1,
+    (structOut witRun).map fun l => (foldDead false l, (foldInfo false 2 l).2.2.2.1),
+    (OptRingCheck.run 2 witRun).isSome) ==
+  ((List.replicate 12 true) ++ [false], [7], [7], true, some ([5], false), false)
+
+-- `witWalk`: the invariant but `ReadsIn`, `ReadsIn` outside the one fold-dead block `6` (definition
+-- and twin), the structural loop changes nothing, and `+optimize` does NOT return: the walk of
+-- `+alias` enters `6`, so the field `walk` of `FoldSound` is false at `FoldDead false` too
+#guard (clauses 1 witWalk, foldDead false witWalk, twinDead false witWalk, (foldInfo false 1 witWalk).2.2.2.1,
+    (structOut witWalk).map fun l => (l.length, foldDead false l), (OptRingCheck.run 1 witWalk).isSome) ==
+  ((List.replicate 12 true) ++ [false], [6], [6], true, some (9, [6]), false)
