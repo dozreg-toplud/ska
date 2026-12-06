@@ -275,8 +275,9 @@ theorem sureLook_normal (axe : Nat) : ∀ new : NeedOrd, ordNormal new = true �
 
 variable {S : Type} [HoonSet S]
 
-theorem foldlM_sure_normal (less : Cape) : ∀ (l : List Nat) (ned s : NeedOrd),
-    l.foldlM (fun new axe => sureStepS less new axe) ned = some s → ordNormal ned = true → ordNormal s = true
+theorem foldlM_sure_normal (less : Cape) {P : NeedOrd → Prop} (hP : ∀ axe n, P n → P (sureLook axe n)) :
+    ∀ (l : List Nat) (ned s : NeedOrd),
+    l.foldlM (fun new axe => sureStepS less new axe) ned = some s → P ned → P s
   | [], ned, s, h, hn => by
     simp only [List.foldlM_nil, pure, Option.some.injEq] at h
     rw [← h]; exact hn
@@ -286,7 +287,7 @@ theorem foldlM_sure_normal (less : Cape) : ∀ (l : List Nat) (ned s : NeedOrd),
     | none => rw [e] at h; cases h
     | some m =>
       rw [e] at h
-      apply foldlM_sure_normal less l m s h
+      apply foldlM_sure_normal less hP l m s h
       unfold sureStepS at e
       split at e
       · cases e; exact hn
@@ -298,32 +299,35 @@ theorem foldlM_sure_normal (less : Cape) : ∀ (l : List Nat) (ned s : NeedOrd),
           rw [← e]
           split
           · exact hn
-          · exact sureLook_normal a ned hn
+          · exact hP a ned hn
 
-/-- **`+sure-of` keeps a shape normal.** -/
-theorem sureOfS_normal (ned : NeedOrd) (lok : S) (less : Cape) (s : NeedOrd) (h : sureOfS ned lok less = some s)
-    (hn : ordNormal ned = true) : ordNormal s = true :=
-  foldlM_sure_normal less _ ned s h hn
+/-- **`+sure-of` keeps a predicate its trap keeps** (normal shapes: `sureLook_normal`; the
+author's normal form: `ordAlloc_sureLook`). -/
+theorem sureOfS_normal {P : NeedOrd → Prop} (hP : ∀ axe n, P n → P (sureLook axe n)) (ned : NeedOrd) (lok : S)
+    (less : Cape) (s : NeedOrd) (h : sureOfS ned lok less = some s) (hn : P ned) : P s :=
+  foldlM_sure_normal less hP _ ned s h hn
 
 mutual
-/-- Every sure need of a `need-inter1` is normal. -/
-def I1.AllN : I1 S → Prop
-  | I1.mk n _ f => ordNormal n = true ∧ I1.AllNF f
-def I1.AllNF : List (I1 S × I1 S) → Prop
+/-- Every sure need of a `need-inter1` meets `P` (normal: `P := (ordNormal · = true)`; the
+author's normal form: `P := OrdAlloc`). -/
+def I1.AllN (P : NeedOrd → Prop) : I1 S → Prop
+  | I1.mk n _ f => P n ∧ I1.AllNF P f
+def I1.AllNF (P : NeedOrd → Prop) : List (I1 S × I1 S) → Prop
   | [] => True
-  | (y, n) :: r => I1.AllN y ∧ I1.AllN n ∧ I1.AllNF r
+  | (y, n) :: r => I1.AllN P y ∧ I1.AllN P n ∧ I1.AllNF P r
 end
 
-theorem I1.allNF_append : ∀ (a b : List (I1 S × I1 S)), I1.AllNF a → I1.AllNF b → I1.AllNF (a ++ b)
+theorem I1.allNF_append {P : NeedOrd → Prop} : ∀ (a b : List (I1 S × I1 S)), I1.AllNF P a → I1.AllNF P b →
+    I1.AllNF P (a ++ b)
   | [], _, _, hb => hb
   | (y, n) :: r, b, ha, hb => by
     rw [List.cons_append, I1.AllNF]; rw [I1.AllNF] at ha
     exact ⟨ha.1, ha.2.1, I1.allNF_append r b ha.2.2 hb⟩
 
 mutual
-/-- **`+inter1-to-inter2` of a normal `need-inter1` is normal.** -/
-theorem i12_normal (less : Cape) : ∀ (t : I1 S) (t' : I2), i12 less t = some t' → I1.AllN t →
-    I2.All (fun s => ordNormal s = true) t'
+/-- **`+inter1-to-inter2` keeps a predicate its trap keeps** (`sureLook_normal`, `ordAlloc_sureLook`). -/
+theorem i12_normal (less : Cape) {P : NeedOrd → Prop} (hP : ∀ axe n, P n → P (sureLook axe n)) :
+    ∀ (t : I1 S) (t' : I2), i12 less t = some t' → I1.AllN P t → I2.All P t'
   | I1.mk ned lok fk, t', h, hn => by
     rw [I1.AllN] at hn
     rw [i12] at h
@@ -336,9 +340,9 @@ theorem i12_normal (less : Cape) : ∀ (t : I1 S) (t' : I2), i12 less t = some t
         rw [e1, e2] at h
         simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
         rw [← h, I2.All]
-        exact ⟨sureOfS_normal ned lok less s e1 hn.1, i12Forks_normal less fk f e2 hn.2⟩
-theorem i12Forks_normal (less : Cape) : ∀ (fk : List (I1 S × I1 S)) (f : List (I2 × I2)),
-    i12Forks less fk = some f → I1.AllNF fk → I2.AllF (fun s => ordNormal s = true) f
+        exact ⟨sureOfS_normal hP ned lok less s e1 hn.1, i12Forks_normal less hP fk f e2 hn.2⟩
+theorem i12Forks_normal (less : Cape) {P : NeedOrd → Prop} (hP : ∀ axe n, P n → P (sureLook axe n)) :
+    ∀ (fk : List (I1 S × I1 S)) (f : List (I2 × I2)), i12Forks less fk = some f → I1.AllNF P fk → I2.AllF P f
   | [], f, h, _ => by
     rw [i12Forks] at h; cases h; rw [I2.AllF]; trivial
   | (y, n) :: r, f, h, hn => by
@@ -356,8 +360,144 @@ theorem i12Forks_normal (less : Cape) : ∀ (fk : List (I1 S × I1 S)) (f : List
           rw [ey, en, er] at h
           simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
           rw [← h, I2.AllF]
-          exact ⟨i12_normal less y y' ey hn.1, i12_normal less n n' en hn.2.1, i12Forks_normal less r r' er hn.2.2⟩
+          exact ⟨i12_normal less hP y y' ey hn.1, i12_normal less hP n n' en hn.2.1,
+            i12Forks_normal less hP r r' er hn.2.2⟩
 end
+
+
+/-! ## The author's normal form through the collapse (track W9)
+
+`OrdAlloc` (`ShapeColAlgN.lean`) is kept by the trap of `+inter1-to-inter2` (`ordAlloc_sureLook`)
+and, at every predicate that `uniOrd`, `msgOrd` and `msgFix` keep, by a round, the loop and
+`+inter2-orig` (`fixRound_all`, `fixLoop_all`, `orig_all`): so `+shape-collapse` of a lazy need
+whose sure needs are in the author's normal form is in it (`shapeColT_all`). -/
+
+theorem ordAlloc_halves1 {a : NeedOrd} (h : OrdAlloc a) : OrdAlloc (ordHalves a).1 := by
+  cases a with
+  | pair p q => exact ((ordAlloc_pair p q).1 h).2.1
+  | both x y => exact ((ordAlloc_both x y).1 h).2.1
+  | _ => exact ordAlloc_none
+
+theorem ordAlloc_halves2 {a : NeedOrd} (h : OrdAlloc a) : OrdAlloc (ordHalves a).2 := by
+  cases a with
+  | pair p q => exact ((ordAlloc_pair p q).1 h).2.2
+  | both x y => exact ((ordAlloc_both x y).1 h).2.2
+  | _ => exact ordAlloc_none
+
+theorem ordAlloc_ordRebuild (new : NeedOrd) {x : NeedOrd} (h : OrdAlloc x) : OrdAlloc (ordRebuild new x) := by
+  cases new with
+  | none => exact h
+  | pair _ _ => exact h
+  | _ =>
+    cases x with
+    | pair a b => exact (ordAlloc_both a b).2 ((ordAlloc_pair a b).1 h)
+    | _ => exact ordAlloc_this
+
+/-- **The trap of `+inter1-to-inter2` keeps the author's normal form.** -/
+theorem ordAlloc_sureLook (axe : Nat) : ∀ new : NeedOrd, OrdAlloc new → OrdAlloc (sureLook axe new) := by
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro new hn
+    rw [sureLook]
+    split
+    · split
+      · exact ordAlloc_this
+      · exact hn
+    · rename_i h1
+      have hm := ih (mas axe) (mas_lt axe (by omega))
+      apply ordAlloc_ordRebuild
+      split
+      · exact ordAlloc_consOrd (hm _ (ordAlloc_halves1 hn)) (ordAlloc_halves2 hn)
+      · exact ordAlloc_consOrd (ordAlloc_halves1 hn) (hm _ (ordAlloc_halves2 hn))
+
+section keep
+variable {P : NeedOrd → Prop} (less : Cape) (hu : ∀ a b, P a → P b → P (uniOrd a b))
+  (hm : ∀ a b, P a → P b → P (msgOrd a b less))
+include hu hm
+
+/-- The `+roll` of a round keeps every predicate `uniOrd` and `msgOrd` keep. -/
+theorem rollMsg_all : ∀ (kids : List (I2 × I2)) (acc : NeedOrd), P acc → I2.AllF P kids →
+    P (rollMsg less kids acc)
+  | [], acc, ha, _ => ha
+  | (y, n) :: r, acc, ha, hk => by
+    rw [I2.AllF] at hk
+    unfold rollMsg; rw [List.foldl_cons]
+    exact rollMsg_all r _ (hu _ _ ha (hm _ _ (I2.all_sure hk.1) (I2.all_sure hk.2.1))) hk.2.2
+
+mutual
+/-- **A round keeps every predicate `uniOrd` and `msgOrd` keep.** -/
+theorem fixRound_all : ∀ (t : I2) (p : NeedOrd), P p → I2.All P t → I2.All P (fixRound less t p)
+  | I2.mk s fk, p, hp, ht => by
+    rw [I2.All] at ht
+    have hq := hu _ _ hp ht.1
+    have k := fixKids_all fk (uniOrd p s) hq ht.2
+    rw [fixRound, I2.All]
+    exact ⟨rollMsg_all less hu hm _ _ hq k, k⟩
+theorem fixKids_all : ∀ (f : List (I2 × I2)) (p : NeedOrd), P p → I2.AllF P f → I2.AllF P (fixKids less f p)
+  | [], _, _, _ => by rw [fixKids, I2.AllF]; trivial
+  | (y, n) :: r, p, hp, hf => by
+    rw [I2.AllF] at hf
+    rw [fixKids, I2.AllF]
+    exact ⟨fixRound_all y p hp hf.1, fixRound_all n p hp hf.2.1, fixKids_all r p hp hf.2.2⟩
+end
+
+/-- **The loop of `+inter2-collapse` keeps them**, from a parent that has them. -/
+theorem fixLoop_all (hp : P NeedOrd.none) : ∀ (fuel : Nat) (t r : I2), fixLoop less fuel t = some r →
+    I2.All P t → I2.All P r
+  | 0, _, _, h, _ => by cases h
+  | k + 1, t, r, h, ht => by
+    rw [fixLoop] at h
+    have h1 := fixRound_all less hu hm t NeedOrd.none hp ht
+    split at h
+    · cases h; exact h1
+    · exact fixLoop_all hp k _ r h h1
+
+end keep
+
+section orig
+variable {P : NeedOrd → Prop} (less : Cape) (hu : ∀ a b, P a → P b → P (uniOrd a b))
+  (hf : ∀ a b fs, P a → P b → P (msgFix a b fs less))
+include hu hf
+
+mutual
+/-- **`+inter2-orig` keeps every predicate `uniOrd` and `msgFix` keep.** -/
+theorem orig_all : ∀ (t f : I2) (o : NeedOrd), orig less t f = some o → I2.All P t → I2.All P f → P o
+  | I2.mk s fk, I2.mk fs ffk, o, h, ht, hfx => by
+    rw [orig] at h
+    rw [I2.All] at ht hfx
+    exact origLoop_all fs fk ffk s o h ht.2 hfx.2 ht.1
+theorem origLoop_all (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc o : NeedOrd),
+    origLoop less fs fk ffk acc = some o → I2.AllF P fk → I2.AllF P ffk → P acc → P o
+  | [], _, acc, o, h, _, _, ha => by rw [origLoop] at h; cases h; exact ha
+  | _ :: _, [], _, _, h, _, _, _ => by rw [origLoop] at h; cases h
+  | (y, n) :: r, (fy, fn) :: fr, acc, o, h, hk, hfk, ha => by
+    rw [origLoop] at h
+    rw [I2.AllF] at hk hfk
+    cases ey : orig less y fy with
+    | none => rw [ey] at h; cases h
+    | some oy =>
+      cases en : orig less n fn with
+      | none => rw [ey, en] at h; cases h
+      | some on =>
+        rw [ey, en] at h
+        simp only [Option.bind_some] at h
+        exact origLoop_all fs r fr _ o h hk.2.2 hfk.2.2
+          (hu _ _ ha (hf _ _ fs (orig_all y fy oy ey hk.1 hfk.1) (orig_all n fn on en hk.2.1 hfk.2.1)))
+end
+
+end orig
+
+/-- **`+inter2-collapse` keeps every predicate the collapse's steps keep.** -/
+theorem inter2Collapse_all {P : NeedOrd → Prop} (less : Cape) (hu : ∀ a b, P a → P b → P (uniOrd a b))
+    (hm : ∀ a b, P a → P b → P (msgOrd a b less)) (hf : ∀ a b fs, P a → P b → P (msgFix a b fs less))
+    (hp : P NeedOrd.none) {fuel : Nat} {t : I2} {o : NeedOrd} (h : inter2Collapse fuel t less = some o)
+    (ht : I2.All P t) : P o := by
+  unfold inter2Collapse at h
+  cases e : fixLoop less fuel t with
+  | none => rw [e] at h; cases h
+  | some fix =>
+    rw [e] at h
+    exact orig_all less hu hf t fix o h ht (fixLoop_all less hu hm hp fuel t fix e ht)
 
 end Comp
 end SkaModel

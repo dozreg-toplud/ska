@@ -1,4 +1,5 @@
 import lemmas.Ska.RunTotalTree
+import lemmas.Ska.ShapeColAlgN
 
 /-!
 # The run returns: the invariant of `(goal, gen)` and the cases of `+run` (track T, README Gaps 34)
@@ -443,14 +444,6 @@ theorem hintFrameT {rq : CGoalL S → List Nat → CM Map (NextL S)} (hq : RunT 
   exact (hK π1 g4 nexFol2 g3.bo W (u4.drop.trans d3) (n3.up u4) b4).mono fun nex' g' h => Post.trans W h
 
 /-! ## The case `%2` -/
-
-/-- **`+need-ord-alloc-regs` accepts the ordered need**: no pair and no `%both` with two `[%none
-~]` parts (the Hoon's two `?<`). -/
-def OrdAlloc : NeedOrd → Prop
-  | NeedOrd.none => True
-  | NeedOrd.this => True
-  | NeedOrd.pair p q => OrdAlloc p ∧ OrdAlloc q ∧ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)
-  | NeedOrd.both p q => OrdAlloc p ∧ OrdAlloc q ∧ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)
 
 /-- **`+need-ord-alloc-regs` returns** on such a need, with registers below the new counter. -/
 theorem needOrdAllocRegs_ret : ∀ (ord : NeedOrd) (g : Gen Map), OrdAlloc ord →

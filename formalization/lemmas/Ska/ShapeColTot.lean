@@ -57,6 +57,25 @@ theorem lazeCollapseT_eq (laz : Laze S) (less : Cape) :
   unfold lazeCollapseT lazeCollapse
   cases i12 less (lazeToI1 laz) <;> rfl
 
+/-- **`+shape-collapse` (to its fixed point) keeps every predicate its steps keep**: the trap of
+`+inter1-to-inter2`, `uniOrd`, `msgOrd`, `msgFix`. -/
+theorem shapeColT_all {P : NeedOrd → Prop} {laz : Lazy S} {less : Cape}
+    (hs : ∀ axe n, P n → P (sureLook axe n)) (hu : ∀ a b, P a → P b → P (uniOrd a b))
+    (hm : ∀ a b, P a → P b → P (msgOrd a b less)) (hf : ∀ a b fs, P a → P b → P (msgFix a b fs less))
+    (hp : P NeedOrd.none) {o : NeedOrd} (h : shapeColT laz less = some o) (hl : I1.AllN P (l2i laz)) : P o := by
+  rw [shapeColT_eq] at h
+  cases e : i12 less (l2i laz) with
+  | none => rw [e] at h; cases h
+  | some t =>
+    rw [e] at h
+    exact inter2Collapse_all less hu hm hf hp h (i12_normal less hs _ t e hl)
+
+/-- **`+shape-collapse` keeps the author's normal form.** -/
+theorem shapeColT_ordAlloc {laz : Lazy S} {less : Cape} {o : NeedOrd} (h : shapeColT laz less = some o)
+    (hl : I1.AllN OrdAlloc (l2i laz)) : OrdAlloc o :=
+  shapeColT_all ordAlloc_sureLook (fun _ _ => ordAlloc_uniOrd) (fun _ _ => ordAlloc_msgOrd less)
+    (fun a b fs => ordAlloc_msgFix fs a b less) ordAlloc_none h hl
+
 end Comp
 end SkaModel
 end Formalization

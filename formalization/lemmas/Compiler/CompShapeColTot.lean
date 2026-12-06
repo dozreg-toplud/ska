@@ -70,27 +70,27 @@ theorem shapeCol_det {laz : Lazy S} {less : Cape} {n m : Nat} {o o' : NeedOrd}
 /-- **The total form from a fuel**: where `shapeCol` answers at some fuel and the `need-inter1` of
 the lazy need is normal, `shapeColT` gives the same shape. -/
 theorem shapeColT_of {laz : Lazy S} {less : Cape} {n : Nat} {o : NeedOrd}
-    (h : shapeCol n laz less = some o) (hn : I1.AllN (l2i laz)) : shapeColT laz less = some o := by
+    (h : shapeCol n laz less = some o) (hn : I1.AllN (fun s => ordNormal s = true) (l2i laz)) : shapeColT laz less = some o := by
   unfold shapeCol at h
   obtain ⟨t, ht, h⟩ := Option.bind_eq_some_iff.1 h
   rw [shapeColT_eq, ht, Option.bind_some]
-  exact inter2Collapse_fix less (i12_normal less _ t ht hn) h
+  exact inter2Collapse_fix less (i12_normal less sureLook_normal _ t ht hn) h
 
 /-- **`shapeColT` answers** where `+inter1-to-inter2` does and the `need-inter1` of the lazy need
 is normal. -/
 theorem shapeColT_some {laz : Lazy S} {less : Cape} (hi : (i12 less (l2i laz)).isSome)
-    (hn : I1.AllN (l2i laz)) : (shapeColT laz less).isSome := by
+    (hn : I1.AllN (fun s => ordNormal s = true) (l2i laz)) : (shapeColT laz less).isSome := by
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 hi
   rw [shapeColT_eq, ht, Option.bind_some]
-  exact inter2Collapse_fix_some less (i12_normal less _ t ht hn)
+  exact inter2Collapse_fix_some less (i12_normal less sureLook_normal _ t ht hn)
 
 /-- **`lazeCollapseT` answers** where `+inter1-to-inter2` does and the `need-inter1` of the
 `laze` is normal. -/
 theorem lazeCollapseT_some {laz : Laze S} {less : Cape} (hi : (i12 less (lazeToI1 laz)).isSome)
-    (hn : I1.AllN (lazeToI1 laz)) : (lazeCollapseT laz less).isSome := by
+    (hn : I1.AllN (fun s => ordNormal s = true) (lazeToI1 laz)) : (lazeCollapseT laz less).isSome := by
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 hi
   rw [lazeCollapseT_eq, ht, Option.bind_some]
-  exact inter2Collapse_fix_some less (i12_normal less _ t ht hn)
+  exact inter2Collapse_fix_some less (i12_normal less sureLook_normal _ t ht hn)
 
 end Compiler
 end Formalization
