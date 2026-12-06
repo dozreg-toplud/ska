@@ -164,7 +164,7 @@ theorem Keep.ofSame {A : Nat → Prop} {g g' : Comp.Gen Map} (h : ∀ y, y < g.b
 /-! ## Quiet steps and `+emit` -/
 
 /-- A quiet step keeps every label. -/
-theorem quiet_same {g g' : Comp.Gen Map} (h : RG g) (q : Quiet g g') : ∀ y, SameAt y g.blocks g'.blocks := fun y =>
+theorem quiet_sameAt {g g' : Comp.Gen Map} (h : RG g) (q : Quiet g g') : ∀ y, SameAt y g.blocks g'.blocks := fun y =>
   ⟨fun b hb => by
     by_cases hy : y < g.bo
     · exact q.1.keep y b hy hb
@@ -320,13 +320,20 @@ theorem GTrip.lift {α : Type} {T : Nat → Prop} {P : Comp.Gen Map → Prop} {Q
     obtain ⟨rfl, rfl⟩ := e2
     exact h.run s.g a g' R p e1⟩
 
-/-- **A `QM` step** (`RawInvCQ.lean`: makes no label) has every triple whose `P` every frame
-keeps. -/
-theorem GTrip.quiet {α : Type} {T : Nat → Prop} {P : Comp.Gen Map → Prop} {m : CM Map α} (hm : QM m)
-    (hP : ∀ g g', Fr T g g' → P g → P g') : GTrip id T A P m (fun _ => P) :=
-  ⟨fun g x g' R p e => by
-    obtain ⟨A1, F1⟩ := rg_quiet (T := T) R (hm.q g x g' e)
-    exact ⟨A1, ⟨F1, Keep.ofSame fun y _ => quiet_same R (hm.q g x g' e) y⟩, hP g g' F1 p⟩⟩
+/-- **Every run of `m` is quiet on the projection `π`** (makes no label: `Quiet`).  `QM`
+(`RawInvCQ.lean`) is the case `π = id` over `CM` (`QuietOn.ofQM`); over `CMS` (`π = (·.g)`) the
+soft steps (`RawStSoft.lean`). -/
+structure QuietOn {σ α : Type} (π : σ → Comp.Gen Map) (m : StateT σ Option α) : Prop where
+  q : ∀ s x s', m s = some (x, s') → Quiet (π s) (π s')
+
+theorem QuietOn.ofQM {α : Type} {m : CM Map α} (hm : QM m) : QuietOn id m := ⟨hm.q⟩
+
+/-- **A quiet step** has every triple whose `P` every frame keeps. -/
+theorem GTrip.quiet {σ α : Type} {π : σ → Comp.Gen Map} {T : Nat → Prop} {P : σ → Prop} {m : StateT σ Option α}
+    (hm : QuietOn π m) (hP : ∀ s s', Fr T (π s) (π s') → P s → P s') : GTrip π T A P m (fun _ => P) :=
+  ⟨fun s x s' R p e => by
+    obtain ⟨A1, F1⟩ := rg_quiet (T := T) R (hm.q s x s' e)
+    exact ⟨A1, ⟨F1, Keep.ofSame fun y _ => quiet_sameAt R (hm.q s x s' e) y⟩, hP s s' F1 p⟩⟩
 
 /-- **`+emit`**: the label is the old `bo` (above every `B` that `P` puts below `bo`), and its
 `jmp0` is `JFit` for a block with no parameter. -/
@@ -427,14 +434,14 @@ variable {S : Type} [HoonSet S]
 theorem hr_splitL {T : Nat → Prop} (nex : NextL S) :
     GTrip id T A (PreJ T nex.th) (splitL nex : CM Map (Lazy S × Lazy S × Nat)) (fun x g => JFit g (jmp0 x.2.2)) := by
   unfold splitL
-  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (qm_splitLoop _ _) (jfit_stab' _)) fun a => ?_
+  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_splitLoop _ _)) (jfit_stab' _)) fun a => ?_
   rcases a with ⟨h, t⟩
   exact GTrip.pure' fun g h => h
 
 theorem hr_intoL {T : Nat → Prop} (nex : NextL S) (axe : Nat) :
     GTrip id T A (PreJ T nex.th) (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) (fun x g => JFit g (jmp0 x.2.2)) := by
   unfold intoL
-  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (qm_intoLoopL _ _ _) (jfit_stab' _)) fun a => ?_
+  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_intoLoopL _ _ _)) (jfit_stab' _)) fun a => ?_
   rcases a with ⟨d, r⟩
   exact GTrip.pure' fun g h => h
 
@@ -442,7 +449,7 @@ theorem hr_copyL {T : Nat → Prop} (first : NextL S) (second : Lazy S) :
     GTrip id T A (PreJ T first.th) (copyL first second : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold copyL
   exact GTrip.bind' (hr_hop _ _) fun o =>
-    GTrip.bind' (GTrip.quiet (qm_copyLazyL _ _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+    GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_copyLazyL _ _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 /-- `+past`: the jump out is the goal's or a fresh hop to it. -/
 theorem hr_pastL {T : Nat → Prop} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
@@ -453,20 +460,20 @@ theorem hr_pastL {T : Nat → Prop} (cod : Bell → Option Bool) (nex : NextL S)
   · exact GTrip.fail
   · exact GTrip.pure' fun g h => h.1
   · exact GTrip.bind' (hr_hop _ _) fun o =>
-      GTrip.bind' (GTrip.quiet (QM.setTag' _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+      GTrip.bind' (GTrip.quiet (QuietOn.ofQM (QM.setTag' _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 theorem hr_pastIfL {T : Nat → Prop} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
     GTrip id T A (PreJ T nex.th) (pastIfL snd nex nom region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold pastIfL
   refine GTrip.ite' _ (GTrip.pure' fun g h => h.1) ?_
   exact GTrip.bind' (hr_hop _ _) fun o =>
-    GTrip.bind' (GTrip.quiet (QM.setTag' _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+    GTrip.bind' (GTrip.quiet (QuietOn.ofQM (QM.setTag' _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 theorem hr_lazyBound {T : Nat → Prop} (nex : NextL S) (region : List Nat) :
     GTrip id T A (PreJ T nex.th) (lazyBound nex region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
   unfold lazyBound
   exact GTrip.bind' (hr_hop _ _) fun o =>
-    GTrip.bind' (GTrip.quiet (QM.setTag' _ _) (jfit_stab' _)) fun _ =>
+    GTrip.bind' (GTrip.quiet (QuietOn.ofQM (QM.setTag' _ _)) (jfit_stab' _)) fun _ =>
       GTrip.ite' _ (GTrip.pure' fun g h => h) GTrip.fail
 
 theorem hr_bombL {T : Nat → Prop} {P : Comp.Gen Map → Prop} (miss : Option Nat) :
@@ -495,10 +502,10 @@ theorem hr_simpleNextL {T : Nat → Prop} (goal : CGoalL S) :
   cases goal with
   | next laz th => exact GTrip.pure' fun g h => h.1
   | done =>
-    exact GTrip.bind' (GTrip.quiet QM.re' (goalFit_stab CGoalL.done)) fun r =>
+    exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') (goalFit_stab CGoalL.done)) fun r =>
       GTrip.bind' (hr_emitEnd rfl rfl (goalFit_stab CGoalL.done)) fun o => GTrip.pure' fun g h => h.2
   | pick z o =>
-    refine GTrip.bind' (GTrip.quiet QM.re' (goalFit_stab (CGoalL.pick z o))) fun r =>
+    refine GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') (goalFit_stab (CGoalL.pick z o))) fun r =>
       GTrip.bind' (GTrip.conseq (GTrip.emit' (P := GoalFit T (CGoalL.pick z o)) (fun g _ h j hj => ?_) (fun g _ h _ j hj => ?_)
         (goalFit_stab (CGoalL.pick z o))) (fun _ h => h) (fun o' g h => h.2.2.1 rfl)) fun o' => GTrip.pure' fun g h => h
     · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -513,7 +520,7 @@ theorem hr_simpleNextL {T : Nat → Prop} (goal : CGoalL S) :
 theorem hr_doneBlocks {T : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : ∀ g g', Fr T g g' → P g → P g') :
     GTrip id T A P (doneBlocks : CM Map (Nat × Nat)) (fun x g => P g ∧ JFit g (jmp0 x.1) ∧ JFit g (jmp0 x.2)) := by
   unfold doneBlocks
-  exact GTrip.bind' (GTrip.quiet QM.re' hP) fun r0 => GTrip.bind' (GTrip.quiet QM.re' hP) fun r1 =>
+  exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') hP) fun r0 => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') hP) fun r1 =>
     GTrip.bind' (hr_emitEnd rfl rfl hP) fun o0 =>
       GTrip.bind' (hr_emitEnd rfl rfl (fun g g' F h => ⟨hP g g' F h.1, h.2.fr F⟩)) fun o1 =>
         GTrip.pure' fun g h => ⟨h.1.1, h.1.2, h.2⟩
@@ -521,17 +528,17 @@ theorem hr_doneBlocks {T : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : ∀ g
 theorem hr_kerf {T : Nat → Prop} (nex : NextL S) :
     GTrip id T A (PreJ T nex.th) (kerf nex : CM Map (Nat × Nat)) (fun x g => JFit g (jmp0 x.1)) := by
   unfold kerf
-  exact GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (qm_kern _ _) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
+  exact GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_kern _ _)) (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 theorem hr_lazyShut {T : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : ∀ g g', Fr T g g' → P g → P g') (o : Nat) (laz : Lazy S) :
-    GTrip id T A P (lazyShut o laz : CM Map (Lazy S)) (fun _ => P) := GTrip.quiet (qm_lazyShut _ _) hP
+    GTrip id T A P (lazyShut o laz : CM Map (Lazy S)) (fun _ => P) := GTrip.quiet (QuietOn.ofQM (qm_lazyShut _ _)) hP
 
 theorem hr_medeL {T : Nat → Prop} (th : Jmp) (som : Noun) (laz : Lazy S) :
     GTrip id T A (PreJ T th) (medeL th som laz : CM Map Nat) (fun o g => JFit g (jmp0 o)) := by
   unfold medeL
-  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet QM.get' (jfit_stab' _)) fun g => ?_
+  refine GTrip.bind' (hr_hop _ _) fun o => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.get') (jfit_stab' _)) fun g => ?_
   refine GTrip.ite' _ (GTrip.pure' fun g h => h) ?_
-  exact GTrip.bind' (GTrip.quiet (qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook _) fun _ => qm_medeLoop _ _ _) _ _)
+  exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM (qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook _) fun _ => qm_medeLoop _ _ _) _ _))
     (jfit_stab' _)) fun _ => GTrip.pure' fun g h => h
 
 /-- **`+forl`**: the join with one parameter, the two branches passing it one argument. -/
@@ -541,7 +548,7 @@ theorem hr_forl {T : Nat → Prop} (r o : Nat) :
   have st0 : ∀ g g' : Comp.Gen Map, Fr (fun t => T t ∨ B ≤ t) g g' → (PreJ T (jmp0 o) g ∧ B ≤ g.bo) →
       (PreJ T (jmp0 o) g' ∧ B ≤ g'.bo) := fun g g' F h => ⟨⟨h.1.1.fr F, h.1.2⟩, Nat.le_trans h.2 F.bo⟩
   unfold forl
-  refine GTrip.bind' (GTrip.quiet QM.re' st0) fun r0 => GTrip.bind' (GTrip.quiet QM.re' st0) fun r1 => ?_
+  refine GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st0) fun r0 => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st0) fun r1 => ?_
   refine GTrip.bind' (GTrip.emit' (b := ⟨[r], [], Termin.hop (jmp0 o)⟩) (fun g _ h j hj => ?_)
     (fun _ _ _ h => by simp [Compiler.twoWay] at h) st0) fun barg => ?_
   · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj

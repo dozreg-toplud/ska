@@ -211,7 +211,7 @@ theorem rg_qm {α : Type} {T : Nat → Prop} {m : CM Map α} (hm : QM m) {g g' :
     (e : m g = some (x, g')) : RG g' ∧ Fr T g g' ∧ g'.bo = g.bo ∧ ∀ y, SameAt y g.blocks g'.blocks := by
   have q := hm.q g x g' e
   obtain ⟨R, F⟩ := rg_quiet (T := T) h q
-  exact ⟨R, F, q.2, quiet_same h q⟩
+  exact ⟨R, F, q.2, quiet_sameAt h q⟩
 
 /-- `+emit`: `RG`, the frame of its jumps, the new block at the old `bo`, the rest kept. -/
 theorem rg_emitS {T : Nat → Prop} {g : Comp.Gen Map} {b : Blob} (h : RG g) (hj : ∀ j ∈ finJumps b.fin, JFit g j)
