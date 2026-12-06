@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccOfSoftOneRunSoft
 import lemmas.Compiler.CompSccLoopSoftMemDone2
 import lemmas.Compiler.CompSccOfSweep
 import lemmas.Compiler.CompRunAllNormSoft
+import lemmas.Ska.SoftRunArgs
 
 /-!
 # The `%done` pass of a loop member on the fixed soft model: the restatement (track K29)
@@ -41,11 +42,13 @@ part (track W4): that `+shape-collapse` (`shapeColT`, the collapse to its fixed 
 `+sure-of` answer is not asked; `memFinS2_full` derives both from the run (`l2i_allN_s2`: the
 sure needs are normal) and the invariant of its result (`GInv`: no look at `0`).  What is asked:
 no argument left and, at the collapse's `ord`, the registers of the need and the two
-`finishLFCS2`. -/
+`finishLFCS2`.  Track W8: restated WEAKER in place: "no argument left" (`nex.th.args = []`) is
+no longer asked, it is the theorem `runLCS2_done_args` (every run of `runLCS2` from `%done` returns
+a jump with no argument, `runLCS2_args`). -/
 def MemFinS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (st : St Noun NeedOrd) (b : Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) : Prop :=
-  nex.th.args = [] ∧ ∀ ord, shapeColT nex.laz cape = some ord →
+  ∀ ord, shapeColT nex.laz cape = some ord →
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
       (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
@@ -74,8 +77,8 @@ theorem memFinS2_full {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : L
             (fun n => bakeNeed n (Sock.mk cape DATA)) (some ((⟨Sock.mk cape DATA, FOL⟩ : Bell), (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape))) = some s := by
   obtain ⟨ord, hcol⟩ := Option.isSome_iff_exists.1 (shapeColT_some_s2 hrunL hG cape)
   obtain ⟨sur, hsur⟩ := sureOf_some_ginv hG cape
-  obtain ⟨nedF, g2, ha, hf1, hf2⟩ := hfin.2 ord hcol
-  exact ⟨ord, hcol, hfin.1, nedF, g2, ha, sur, hsur, hf1, hf2⟩
+  obtain ⟨nedF, g2, ha, hf1, hf2⟩ := hfin ord hcol
+  exact ⟨ord, hcol, runLCS2_done_args hrunL, nedF, g2, ha, sur, hsur, hf1, hf2⟩
 
 /-- **`MemDoneCallS2` from a threaded run link of `runLCS2`** (any kind; any pair `X`, `Y` that
 starts at `EMD` and ends in `EMDS` of the member run). -/

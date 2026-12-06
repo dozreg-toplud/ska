@@ -65,9 +65,9 @@ def CalleeNeedTotal (env : Comp.CallEnv) (r : RealCfg) : Prop :=
 open Comp in
 /-- **M2.2: THE `%done` RUN OF A MEMBER ANSWERS, AND ITS FINISH, AT EVERY STATE OF THE FINAL PASS.**
 Model functions: `runLCS2` (the soft `+run` on the fixed model) of the member's nomm at the goal
-`%done`, on the environment `envDoneS2` of the state, and `MemFinS2` (no argument left, and at the
-collapse's `ord`: `needOrdAllocRegs`, `finishLFCS2`, and the finish of the second compile where the
-need changed).  Fuel: none (track W3).  The COLLAPSE PART IS NOT ASKED since track W4: that
+`%done`, on the environment `envDoneS2` of the state, and `MemFinS2` (at the collapse's `ord`:
+`needOrdAllocRegs`, `finishLFCS2`, and the finish of the second compile where the need changed;
+"no argument left" is the theorem `Comp.runLCS2_done_args` since track W8).  Fuel: none (track W3).  The COLLAPSE PART IS NOT ASKED since track W4: that
 `shapeColT` (the collapse to its fixed point) and `sureOf` answer is `Compiler.memFinS2_full`, from
 the run (`l2i_allN_s2`: every sure need normal, at every nomm) and `GInv` of its result (no look at
 `0`; the `GRes` half of `comp_run_softChain2`, at the soft chain class the link reads).  States:
