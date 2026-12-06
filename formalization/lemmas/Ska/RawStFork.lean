@@ -1038,6 +1038,59 @@ end
 
 end Fork
 
+
+/-- **`+fork`** keeps `RG`: the two branch goals hop from the new `o0 = bo`, `o1 = bo + 1` (no
+parameter), which hop to the join and are the only labels that do; the entries of the branch
+needs are new labels; the frame is the goal's target and the old targets of its entries. -/
+theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S × NextL S} (h : RG g)
+    (hj : JFit g nex.th) (hE : ∀ e, e ∈ Labs (entries nex.laz) → e < g.bo)
+    (e : (forkL nex rc : CM Map (NextL S × NextL S)) g = some (p, g')) :
+    RG g' ∧ Fr (fun t => t = nex.th.there ∨ TE g (entries nex.laz) t) g g' ∧
+      p.1.th = jmp0 g.bo ∧ p.2.th = jmp0 (g.bo + 1) ∧ nex.th.args = [] ∧
+      (∃ gm : Comp.Gen Map, gm.bo = g.bo + 2 ∧ gm.blocks = g.blocks ∧ ∃ barg, FJ nex.th.there g.bo (g.bo + 1) barg gm g') ∧
+      Keep (fun x => x ∈ Labs (entries nex.laz)) g g' ∧
+      (∀ x, x ∈ Labs (entries p.1.laz) ∨ x ∈ Labs (entries p.2.laz) → g.bo + 2 ≤ x ∧ x < g'.bo) := by
+  have hd := h.drop
+  unfold forkL at e
+  obtain ⟨a1, g1, e1, e⟩ := bind_some e
+  obtain ⟨R1, F1, rfl, bo1, bl1, d1⟩ := rg_oo (T := fun t => t = nex.th.there ∨ TE g (entries nex.laz) t) h e1
+  obtain ⟨a2, g2, e2, e⟩ := bind_some e
+  obtain ⟨R2, F2, rfl, bo2, bl2, d2⟩ := rg_oo (T := fun t => t = nex.th.there ∨ TE g (entries nex.laz) t) R1 e2
+  have B2 : g2.blocks = g.blocks := by rw [bl2, bl1]
+  have ha : nex.th.args = [] := Classical.byContradiction fun hn => by
+    simp only [ne_eq, hn, not_false_eq_true, if_true] at e; cases e
+  simp only [ne_eq, ha, not_true_eq_false, if_false] at e
+  obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have hb1 := h.rk.1
+  have jl := hj.2.1
+  have n2 : ∀ x, g.bo ≤ x → HoonMap.get g2.blocks x = Option.none := fun x hx => by rw [B2]; exact h.none hx
+  have i2 : ∀ x (R : Nat → Jmp → Prop), g.bo ≤ x → JIn x R g2.blocks := fun x R hx => by
+    rw [B2]; exact jin_fresh h hx R
+  have th0 : nex.th = jmp0 nex.th.there := by
+    cases h' : nex.th with
+    | mk args there => rw [h'] at ha; simp only at ha; subst ha; rfl
+  have P : FPre nex.th.there g.bo g1.bo g2 :=
+    ⟨by omega, by omega, n2 _ (by omega), i2 _ _ (by omega), by omega, by omega, n2 _ (by omega), i2 _ _ (by omega),
+      by omega, by
+        have := (hj.fr (F1.trans F2)); rw [th0] at this; exact this, by omega, by omega⟩
+  have L := rg_forkLoop rc nex.laz nex.th.there g.bo g1.bo g2 g3 (l0, l1) R2 P
+    (fun x hx => by have := hE x hx; omega) e3
+  have FA2 : Fr (fun t => (t = nex.th.there ∨ TE g (entries nex.laz) t) ∨ g.bo ≤ t) g g2 :=
+    (F1.trans F2).mono fun t ht => Or.inl ht
+  have F3 := Fr.te FA2 (fun t ht => Or.inl (Or.inr ht)) (fun x hx => hx) (fun t ht => Or.inr ht)
+      L.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inl (Or.inl e))) Or.inr)
+  obtain ⟨barg, J⟩ := L.fj
+  rw [bo1] at J
+  refine ⟨L.rg, Fr.cut (FA2.trans F3), rfl, by rw [bo1], ha, ⟨g2, by omega, B2, barg, J⟩, fun x hx hA => ?_,
+    fun x hx => ?_⟩
+  · rw [← B2]
+    exact L.keep x (by omega) fun h' => by rcases h' with h' | h' | h' <;> first | omega | exact hA h'
+  · have := L.ent x hx; omega
+
+#check @rg_forkL
+
 #check @rg_forkNeed
 #check @rg_forkSure
 #check @Isl.reach
