@@ -8,14 +8,15 @@ README Gaps 14, `GX` through `runLCS2` (O19 section 7.1, O21 section 7).  The co
 by case on the texts of `RawStCases.lean` (`consG`, `n3G`, ..., written once over a lift `lf` with
 `KULift π lf`), so each case is proved once for every monad that has the texts; then the soft run's
 own cases (`callLS`, `meanS`, `%6` on `%next`: `kurs_sixNext`), the induction **`kurs_run`**, and
-**`gx_runLCS2`**: the registers of the result's whole lazy tree are distinct and below `re` when the
-goal's are (the executed mode 64 of `RawStRunCheck`), from the freshness of `re`.
+**`gx_runLCS2`** (in `RawInvCLKUStepsS.lean` since track O28, where `KUStepsS` is proved): the
+registers of the result's whole lazy tree are distinct and below `re` when the goal's are (the
+executed mode 64 of `RawStRunCheck`), from the freshness of `re`.
 
 * `kur_pastIfL`, `kur_lazyBound`: `+past-if` and `+lazy-bound` keep the count and `LL`.
 * `kur_emitF`: `+emit` over a lift, with its label below the new `bo`, keeping a `BoMono` fact.
 * `kur_consG`, `kur_n3G`, `kur_n4G`, `kur_n5G`, `kur_n6G` (a goal with no register: `%pick`,
   `%done`), `kur_n10G`, `kur_n11sG`, `kur_n11dG`, `kur_n12G`.
-* `kurs_callLS`, `kurs_meanS`, **`kurs_run`**, **`gx_runLCS2`**.
+* `kurs_callLS`, `kurs_meanS`, **`kurs_run`**.
 -/
 
 set_option linter.unusedSectionVars false
