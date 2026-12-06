@@ -833,6 +833,47 @@ theorem coerceSoftM_ret (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Nee
       fun first g4 h4 => ?_
     exact Ret.pure ⟨(u1.trans u13).trans h4.1, h4.2.2, hnd⟩
 
+/-- **The bake keeps no register the need does not have** (`+bake-need`'s residual need): with
+`NB` below, the residual need is below the same counter (`bakeNeed_nb`, the `NB` premise of
+`coerceSoftM_ret` at the finish). -/
+theorem bakeGo_nmem : ∀ (n : Need) (k : Sock) (imm : List (Nat × Noun)) (r : Nat),
+    NMem (bakeGo n k imm).1 r → NMem n r
+  | Need.none, _, _, _, h => h
+  | Need.this x, k, imm, r, h => by
+    simp only [bakeGo] at h
+    split at h
+    · cases h
+    · exact h
+  | Need.pair p q, k, imm, r, h => by
+    simp only [bakeGo] at h
+    split at h
+    · cases h
+    · rcases nmem_consNeed h with h | h
+      · exact Or.inl (bakeGo_nmem p _ _ r h)
+      · exact Or.inr (bakeGo_nmem q _ _ r h)
+  | Need.both x hh t, k, imm, r, h => by
+    simp only [bakeGo] at h
+    split at h
+    · cases h
+    · split at h
+      · rename_i a b heq
+        rcases h with h | h | h
+        · exact Or.inl h
+        · have hp : NMem (Need.pair a b) r := Or.inl h
+          rw [← heq] at hp
+          rcases nmem_consNeed hp with h' | h'
+          · exact Or.inr (Or.inl (bakeGo_nmem hh _ _ r h'))
+          · exact Or.inr (Or.inr (bakeGo_nmem t _ _ r h'))
+        · have hp : NMem (Need.pair a b) r := Or.inr h
+          rw [← heq] at hp
+          rcases nmem_consNeed hp with h' | h'
+          · exact Or.inr (Or.inl (bakeGo_nmem hh _ _ r h'))
+          · exact Or.inr (Or.inr (bakeGo_nmem t _ _ r h'))
+      · exact Or.inl h
+
+theorem bakeNeed_nb {lo : Nat} {n : Need} (h : NB lo n) (k : Sock) : NB lo (bakeNeed n k).1 :=
+  fun r hr => h r (bakeGo_nmem n k [] r hr)
+
 /-- **The pessimized end answers where `+to-straight` answers at `+coerce-soft`'s answer**
 (`finPes` at `some`, from `coerceSoftM_ret`). -/
 theorem finPes_some_of [HoonMapKeys Map] (ring : Bell → Option Noun) (b : Bell) (np : NeedOrd) (ned : Need)
@@ -909,6 +950,8 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
 #check @monoTryFold_ret
 #check @coerceSoftM_ret
 #print axioms coerceSoftM_ret
+#check @bakeGo_nmem
+#check @bakeNeed_nb
 #check @finPes_some_of
 #check @finishLFCS2_of
 #print axioms finPes_some_of
