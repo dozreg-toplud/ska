@@ -1879,6 +1879,21 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `run` AND `ans` NO LONGER ASK `nex.th.args = []`; THE REST EXECUTED AT THE 501 `%done` RUNS
+  (track W8, 2026-12-06, `reports-2026-12-06/track-W8.md`; commits `ed964368`, `3cb9db2e`,
+  `39fdaaa7`, `0066d32c`).  New guard `checks/Ska/DoneFinCheck.lean` (38 s): at the 501 `%done`
+  runs of `SureNormCheck` the run answers with no argument, `shapeColT` answers, `needOrdAllocRegs`
+  answers at its `ord`, `finishLFCS2` answers at `~` and at 909 pessimized needs: NOTHING FAILS;
+  every sure need and every `ord` is `OrdAlloc` (only 9 runs have a `%both` at all).  New
+  `Ska/SoftRunArgs.lean`: `runLCS2_args`, `runLCS2_done_args` (from a goal with no argument the
+  soft run returns a jump with none); `Ends` / `RunNoArgs` (`Ska/RunAsserts.lean`) generalized in
+  place from `CM` to every `StateT σ Option` (the `ends` macro's bind step a `refine`).
+  `MemFinS2`, `OneAnsT` restated WEAKER (no `args = []`).  FINDING: "a canonical `ord` suffices"
+  is false: `Canon` / `ordNormal` exclude only `%pair` of two `%none`, `+need-ord-alloc-regs` also
+  crashes on `%both` of two `%none`; the missing fact is `OrdAlloc` of the collapse's `ord` (a run
+  invariant on the sure needs, then `+sure-of` / `+inter2-collapse` keeping it).  `LoopLeft`,
+  `LinkedLeft`, `full17_linked`: same text, weaker content; axioms propext / Classical.choice /
+  Quot.sound.
 - THE RUN INDUCTION: EVERY CASE OF `runLCS2` AND `runLCH` MEETS THE RUN'S POST; `RunLUSt` IS A
   THEOREM (track O13, 2026-12-06, `reports-2026-12-06/track-O13.md`; commits `1084aa18`,
   `71cdabc0`, `d8f77347`, `c66100b7`, `db914970`, `552f6444`).  New `Ska/RawStCases.lean`: each case
