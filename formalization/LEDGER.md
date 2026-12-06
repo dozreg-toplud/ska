@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- HOW CLOSE REAL CODE COMES TO THE `CovNode` CRASH (track X18, TEST ONLY, 2026-12-06,
+  `reports-2026-12-06/track-X18.md`; `9441bb22`, `tools/hoon/capmeet*.py`, `capmeet.txt`).  An
+  instrumented copy of the patched library over the registered corpus (210 `%done` members), five
+  `hoon.hoon` gates (1249), and the `mint` (2372), `ream` (3649), `nuck` (529) benches: `split-max`
+  caps happen in real code (7 to 13 registers, always over a known skeleton; none in the registered
+  corpus, whose splits are under `less` = `|`), `%both` with a `%none` part is common, and `%this`
+  meets a cell often, but NEVER with a capped `%this`: at none of the 1,410 capped axes does the
+  sure need or a sibling fork split the same region.  The new paths of the patched `sure-loop` (each
+  a crash of the unpatched compiler) run 0 times outside W14's witness.  The author chose the fix
+  in `sure-loop` (track L2).
 - `GX` THROUGH EVERY RUN OF `runLCS2` (track O22, 2026-12-06, `reports-2026-12-06/track-O22.md`; three
   commits to `eb2e2fe1`).  `Ska/RawInvCLKURunCases.lean` (new): every case of `runLCS2` over any
   lift, `kurs_callLS`, `kurs_meanS`, `kurs_run`, `gx_runLCS2`.  `Ska/RawInvCLKUStepsS.lean` (new): the
