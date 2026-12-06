@@ -4,6 +4,7 @@ import lemmas.Ska.ShapeColKept
 import lemmas.Ska.CompCoerce
 import lemmas.Ska.RawStSoftEmit
 import lemmas.Ska.SccLoopRanked
+import lemmas.Ska.SoftRunArgs
 
 /-!
 # `+coerce-lazy` of the finish returns (track W13, aim 2)
@@ -28,6 +29,12 @@ At a node with the sure need `s`, it keeps the looks `coerceLok s.lok less nedF`
 * **`coerceFin_ret`**: at the finish, every fact but `CovNode` is a theorem: the blocks and the
   registers of the lazy need from the run's `Post` (`runLCS2_ret`, `NOK`, `lok_nodes`), the
   allocated registers above the run's (`needOrdAllocRegs_ge`).
+
+Track W14: `CovNode` is FALSE in general (a compiler crash, guard `W14` of
+`checks/Ska/FinCoverCheck.lean`).  `+coerce-soft` returns (`coerceSoftM_ret`: `softConsM_ret` on a
+sock that is not `%void`, the walk's `req` entries `coerceSoftW_req`, the fold `monoTryFold_ret`);
+`finPes_some_of` (the pessimized end from `+to-straight` at its answer) and **`finishLFCS2_of`** (the
+finish from `CovNode`, `+soft-done`'s answer and the end's answer).
 -/
 
 set_option linter.unusedSectionVars false
@@ -178,7 +185,10 @@ theorem coerceLok_some {s : Sure S} (hl : LokOK s) (less : Cape) (ned : Need) :
 
 /-- **The collapse fact at one node** (a hypothesis; EXECUTED, `checks/Ska/FinCoverCheck.lean`):
 every target `+sure-require-look` makes of the node's sure need, with the looks `+coerce-lazy`
-keeps, is covered by the source `ned`. -/
+keeps, is covered by the source `ned`.  FALSE in general (track W14, guard `W14` there): where
+`+inter2-orig` caps one fork's MSG to `%this` (`msgCap`) and joins it (`+uni-need-ord`) with another
+fork's uncapped cell, the join is a `%both` whose part may be `%none` under a node's need; the real
+compiler crashes there in `sure-loop` (Hoon test in the W14 report). -/
 def CovNode (Map : Type → Type) [HoonMap Map] (ned : Need) (less : Cape) (s : Sure S) : Prop :=
   ∀ (lok' : S) (g : Gen Map) (tgt : Need) (g' : Gen Map), coerceLok s.lok less ned = some lok' →
     (sureRequireLook (⟨s.ned, lok'⟩ : Sure S) : CM Map Need) g = some (tgt, g') →
@@ -592,6 +602,321 @@ theorem coerceSoftW_fin (nedF : Need) (k : Sock) {prev : NeedOrd} (hp : OrdAlloc
     rw [bakeNeed_ord]; exact SccLoop.ordAlloc_bakeNeedOrd _ _
   exact coerceSoftW_kept prev less (SccLoop.canon_of_ordAlloc ha) (SccLoop.kept_alloc _ _ less ha hp).1 g
 
+/-! ## `+coerce-soft`: `+soft-cons` and the `req` fold (track W14, aim 2) -/
+
+theorem soHed_ne_void {k : Sock} (h : k ≠ Sock.void) : So.hed k ≠ Sock.void := by
+  cases k with
+  | void => exact absurd rfl h
+  | mk c d => cases c <;> cases d <;> simp [So.hed, Sock.dunno]
+
+theorem soTel_ne_void {k : Sock} (h : k ≠ Sock.void) : So.tel k ≠ Sock.void := by
+  cases k with
+  | void => exact absurd rfl h
+  | mk c d => cases c <;> cases d <;> simp [So.tel, Sock.dunno]
+
+/-- **`+soft-cons` returns** on a sock that is not `%void` (`So.hed` / `So.tel` keep it so, so the
+`%void` crash at a `[%none ~]` leaf is never reached): only the register counter grows. -/
+theorem softConsM_ret (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock) (g : Gen Map),
+    k ≠ Sock.void → Ret (softConsM tom ned axe k : CM Map (List Pole × Nat)) g fun _ g' => OnlyRe g g' := by
+  intro ned
+  induction ned with
+  | none =>
+    intro axe k g hk
+    unfold softConsM
+    split
+    · exact Ret.pure (OnlyRe.refl g)
+    · refine Ret.bind (ret_re g) fun r g1 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      cases k with
+      | void => exact absurd rfl hk
+      | mk c d => exact Ret.pure (OnlyRe.succ g)
+  | this r =>
+    intro axe k g hk
+    unfold softConsM
+    split <;> exact Ret.pure (OnlyRe.refl g)
+  | both r h t =>
+    intro axe k g hk
+    unfold softConsM
+    split <;> exact Ret.pure (OnlyRe.refl g)
+  | pair h t ihh iht =>
+    intro axe k g hk
+    unfold softConsM
+    split
+    · exact Ret.pure (OnlyRe.refl g)
+    · refine Ret.bind (ihh _ _ g (soHed_ne_void hk)) fun x1 g1 h1 => ?_
+      obtain ⟨oh, rh⟩ := x1
+      refine Ret.bind (iht _ _ g1 (soTel_ne_void hk)) fun x2 g2 h2 => ?_
+      obtain ⟨ot, rt⟩ := x2
+      refine Ret.bind (ret_re g2) fun r g3 e => ?_
+      obtain ⟨rfl, rfl⟩ := e
+      exact Ret.pure ((h1.trans h2).trans (OnlyRe.succ g2))
+
+/-- **The entries the walk of `+coerce-soft` adds to `req`** (every answer): only `re` grows, every
+added register is at least the counter the walk starts at, and every added need's registers are the
+entry need's. -/
+theorem coerceSoftW_req : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (g : Gen Map)
+    (x : Need × List (Nat × Need)) (g' : Gen Map), (coerceSoftW np ned req : CM Map (Need × List (Nat × Need))) g =
+      some (x, g') → OnlyRe g g' ∧ ∃ new, x.2 = new ++ req ∧ ∀ e ∈ new, g.re ≤ e.1 ∧ ∀ r, NMem e.2 r → NMem ned r
+  | NeedOrd.none, ned, req, g, x, g', h => by
+    unfold coerceSoftW at h
+    split at h
+    · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨OnlyRe.refl g, [], rfl, fun e he => by cases he⟩
+    · cases h
+  | NeedOrd.this, ned, req, g, x, g', h => by
+    unfold coerceSoftW at h
+    cases ned with
+    | this r =>
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨OnlyRe.refl g, [], rfl, fun e he => by cases he⟩
+    | none =>
+      obtain ⟨r, g1, e1, e2⟩ := bind_some h
+      obtain ⟨r', g1', e1', rfl, rfl⟩ := ret_re g
+      rw [e1'] at e1
+      cases e1
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+      obtain ⟨rfl, rfl⟩ := e2
+      exact ⟨OnlyRe.succ g, [], rfl, fun e he => by cases he⟩
+    | pair a b =>
+      obtain ⟨r, g1, e1, e2⟩ := bind_some h
+      obtain ⟨r', g1', e1', rfl, rfl⟩ := ret_re g
+      rw [e1'] at e1
+      cases e1
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+      obtain ⟨rfl, rfl⟩ := e2
+      refine ⟨OnlyRe.succ g, [(g.re, Need.pair a b)], rfl, fun e he => ?_⟩
+      simp only [List.mem_singleton] at he
+      subst he
+      exact ⟨Nat.le_refl _, fun r hr => hr⟩
+    | both y a b =>
+      obtain ⟨r, g1, e1, e2⟩ := bind_some h
+      obtain ⟨r', g1', e1', rfl, rfl⟩ := ret_re g
+      rw [e1'] at e1
+      cases e1
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+      obtain ⟨rfl, rfl⟩ := e2
+      refine ⟨OnlyRe.succ g, [(g.re, Need.both y a b)], rfl, fun e he => ?_⟩
+      simp only [List.mem_singleton] at he
+      subst he
+      exact ⟨Nat.le_refl _, fun r hr => hr⟩
+  | NeedOrd.pair p q, ned, req, g, x, g', h => by
+    have go : ∀ (a b : Need) (g0 : Gen Map), OnlyRe g g0 → (∀ r, NMem a r → NMem ned r) →
+        (∀ r, NMem b r → NMem ned r) → ((do
+          let (hed, req1) ← coerceSoftW p a req
+          let (tel, req2) ← coerceSoftW q b req1
+          if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.pair hed tel, req2) :
+            CM Map (Need × List (Nat × Need))) g0 = some (x, g')) →
+        OnlyRe g g' ∧ ∃ new, x.2 = new ++ req ∧ ∀ e ∈ new, g.re ≤ e.1 ∧ ∀ r, NMem e.2 r → NMem ned r := by
+      intro a b g0 o0 ma mb h0
+      obtain ⟨⟨hed, req1⟩, g1, e1, h0⟩ := bind_some h0
+      obtain ⟨⟨tel, req2⟩, g2, e2, h0⟩ := bind_some h0
+      obtain ⟨o1, n1, q1, m1⟩ := coerceSoftW_req p a req g0 _ g1 e1
+      obtain ⟨o2, n2, q2, m2⟩ := coerceSoftW_req q b req1 g1 _ g2 e2
+      dsimp only at h0
+      split at h0
+      · cases h0
+      · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
+        obtain ⟨rfl, rfl⟩ := h0
+        simp only at q1 q2
+        refine ⟨(o0.trans o1).trans o2, n2 ++ n1, by rw [q2, q1, List.append_assoc], fun e he => ?_⟩
+        rcases List.mem_append.mp he with he | he
+        · have := m2 e he
+          exact ⟨Nat.le_trans (o0.trans o1).le this.1, fun r hr => mb r (this.2 r hr)⟩
+        · have := m1 e he
+          exact ⟨Nat.le_trans o0.le this.1, fun r hr => ma r (this.2 r hr)⟩
+    unfold coerceSoftW at h
+    cases ned with
+    | none => exact go _ _ g (OnlyRe.refl g) (fun r hr => hr) (fun r hr => hr) h
+    | pair a b => exact go _ _ g (OnlyRe.refl g) (fun r hr => Or.inl hr) (fun r hr => Or.inr hr) h
+    | this _ => cases h
+    | both _ _ _ => cases h
+  | NeedOrd.both p q, ned, req, g, x, g', h => by
+    have go : ∀ (y : Nat) (a b : Need) (g0 : Gen Map), OnlyRe g g0 → (∀ r, NMem a r → NMem ned r) →
+        (∀ r, NMem b r → NMem ned r) → ((do
+          let (hed, req1) ← coerceSoftW p a req
+          let (tel, req2) ← coerceSoftW q b req1
+          if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.both y hed tel, req2) :
+            CM Map (Need × List (Nat × Need))) g0 = some (x, g')) →
+        OnlyRe g g' ∧ ∃ new, x.2 = new ++ req ∧ ∀ e ∈ new, g.re ≤ e.1 ∧ ∀ r, NMem e.2 r → NMem ned r := by
+      intro y a b g0 o0 ma mb h0
+      obtain ⟨⟨hed, req1⟩, g1, e1, h0⟩ := bind_some h0
+      obtain ⟨⟨tel, req2⟩, g2, e2, h0⟩ := bind_some h0
+      obtain ⟨o1, n1, q1, m1⟩ := coerceSoftW_req p a req g0 _ g1 e1
+      obtain ⟨o2, n2, q2, m2⟩ := coerceSoftW_req q b req1 g1 _ g2 e2
+      dsimp only at h0
+      split at h0
+      · cases h0
+      · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
+        obtain ⟨rfl, rfl⟩ := h0
+        simp only at q1 q2
+        refine ⟨(o0.trans o1).trans o2, n2 ++ n1, by rw [q2, q1, List.append_assoc], fun e he => ?_⟩
+        rcases List.mem_append.mp he with he | he
+        · have := m2 e he
+          exact ⟨Nat.le_trans (o0.trans o1).le this.1, fun r hr => mb r (this.2 r hr)⟩
+        · have := m1 e he
+          exact ⟨Nat.le_trans o0.le this.1, fun r hr => ma r (this.2 r hr)⟩
+    unfold coerceSoftW at h
+    cases ned with
+    | none =>
+      obtain ⟨r, g1, e1, e2⟩ := bind_some h
+      obtain ⟨r', g1', e1', rfl, rfl⟩ := ret_re g
+      rw [e1'] at e1
+      cases e1
+      have := go _ _ _ _ (OnlyRe.succ g) (fun r hr => hr) (fun r hr => hr) e2
+      exact this
+    | this y => exact go y _ _ g (OnlyRe.refl g) (fun r hr => by cases hr) (fun r hr => by cases hr) h
+    | pair a b =>
+      obtain ⟨r, g1, e1, e2⟩ := bind_some h
+      obtain ⟨r', g1', e1', rfl, rfl⟩ := ret_re g
+      rw [e1'] at e1
+      cases e1
+      exact go _ _ _ _ (OnlyRe.succ g) (fun r hr => Or.inl hr) (fun r hr => Or.inr hr) e2
+    | both y a b => exact go y _ _ g (OnlyRe.refl g) (fun r hr => Or.inr (Or.inl hr)) (fun r hr => Or.inr (Or.inr hr)) h
+
+/-- **The `req` fold of `+coerce-soft` returns** (`+mono-try-call` at each entry, the fold of
+`coerceSoftM`): every entry's register is at least `lo` and its need's registers are below `lo`
+(the `?< =(r rn)` of `+mono-try-call` holds), from a state whose blocks `o` and `fail` are there. -/
+theorem monoTryFold_ret (fail lo : Nat) : ∀ (req : List (Nat × Need)) (o : Nat) (g : Gen Map), g.drop = false →
+    HasB g o → HasB g fail → lo ≤ g.re → (∀ e ∈ req, lo ≤ e.1 ∧ NB lo e.2) →
+    Ret (req.foldlM (fun nxt (r, n) => monoTryCall n nxt r fail) o : CM Map Nat) g
+      fun o' g' => Up g g' ∧ g'.drop = false ∧ HasB g' o'
+  | [], o, g, hd, hb, _, _, _ => Ret.pure ⟨Up.refl g, hd, hb⟩
+  | (r, n) :: rest, o, g, hd, hb, hf, hlo, he => by
+    rw [List.foldlM_cons]
+    obtain ⟨h1, h2⟩ := he (r, n) List.mem_cons_self
+    refine Ret.bind (monoTryLoop_ret fail n r o g hd hb hf (fun hm => by have := h2 _ hm; simp only at h1; omega)
+      (fun x hx => by have := h2 x hx; omega)) fun o1 g1 h => ?_
+    obtain ⟨u1, d1, b1⟩ := h
+    exact (monoTryFold_ret fail lo rest o1 g1 d1 b1 (u1.blocks _ hf) (Nat.le_trans hlo u1.re)
+      fun e' he' => he e' (List.mem_cons_of_mem _ he')).mono fun _ _ h => ⟨u1.trans h.1, h.2⟩
+
+/-- **`+coerce-soft` returns** (`coerceSoftM`, the pessimized finish before `+to-straight`) at a
+pessimized shape that covers the entry need and is in the author's normal form, on a bell whose sock
+is not `%void`, from a state whose block `o` is there and whose counter is above the entry need's
+registers: the entry need has the pessimized shape and the block it returns is there. -/
+theorem coerceSoftM_ret (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) (g : Gen Map)
+    (hc : CovOrd np (needToOrd ned)) (ha : OrdAlloc np) (hk : b.less ≠ Sock.void) (hb : HasB g o)
+    (hn : NB g.re ned) :
+    Ret (coerceSoftM b rin np ned o : CM Map (Need × Nat)) g
+      fun x g' => Up g g' ∧ HasB g' x.2 ∧ needToOrd x.1 = np := by
+  obtain ⟨⟨nd, req⟩, g1, e1, o1, hnd⟩ := coerceSoftW_ret np ned [] g hc ha
+  obtain ⟨-, new, hq, hnew⟩ := coerceSoftW_req np ned [] g _ g1 e1
+  have hq' : req = new := by simpa using hq
+  subst hq'
+  simp only at hnd
+  have u1 : Up g g1 := OnlyRe.up o1
+  unfold coerceSoftM
+  refine Ret.bind (Q := fun x g' => x = (nd, req) ∧ g' = g1) ⟨_, _, e1, rfl, rfl⟩ fun x g1' hx => ?_
+  obtain ⟨h1, h2⟩ := hx
+  subst x
+  subst g1'
+  refine Ret.bind (ret_get g1) fun x g1' hx => ?_
+  obtain ⟨h1, h2⟩ := hx
+  subst x
+  subst g1'
+  by_cases hif : req = [] ∨ g1.drop = true
+  · rw [if_pos hif]
+    exact Ret.pure ⟨u1, u1.blocks _ hb, hnd⟩
+  · rw [if_neg hif]
+    have hd : g1.drop = false := by simpa using (not_or.mp hif).2
+    refine Ret.bind (softConsM_ret [] nd 1 b.less g1 hk) fun kr g2 o2 => ?_
+    obtain ⟨kon, rub⟩ := kr
+    have u2 : Up g1 g2 := OnlyRe.up o2
+    have d2 : g2.drop = false := u2.drop.trans hd
+    refine Ret.bind (emit_ret _ d2 (blkN_nil (by cases rin <;> rfl) (by cases rin <;> rfl))) fun fail g3 h3 => ?_
+    obtain ⟨-, u3, b3, -⟩ := h3
+    have u13 : Up g1 g3 := u2.trans u3
+    refine Ret.bind (monoTryFold_ret fail g.re req o g3 (u3.drop.trans d2) (u13.blocks _ (u1.blocks _ hb)) b3
+      (Nat.le_trans u1.re u13.re) fun e he => ⟨(hnew e he).1, fun r hr => hn r ((hnew e he).2 r hr)⟩)
+      fun first g4 h4 => ?_
+    exact Ret.pure ⟨(u1.trans u13).trans h4.1, h4.2.2, hnd⟩
+
+/-- **The bake keeps no register the need does not have** (`+bake-need`'s residual need): with
+`NB` below, the residual need is below the same counter (`bakeNeed_nb`, the `NB` premise of
+`coerceSoftM_ret` at the finish). -/
+theorem bakeGo_nmem : ∀ (n : Need) (k : Sock) (imm : List (Nat × Noun)) (r : Nat),
+    NMem (bakeGo n k imm).1 r → NMem n r
+  | Need.none, _, _, _, h => h
+  | Need.this x, k, imm, r, h => by
+    simp only [bakeGo] at h
+    split at h
+    · cases h
+    · exact h
+  | Need.pair p q, k, imm, r, h => by
+    simp only [bakeGo] at h
+    split at h
+    · cases h
+    · rcases nmem_consNeed h with h | h
+      · exact Or.inl (bakeGo_nmem p _ _ r h)
+      · exact Or.inr (bakeGo_nmem q _ _ r h)
+  | Need.both x hh t, k, imm, r, h => by
+    simp only [bakeGo] at h
+    split at h
+    · cases h
+    · split at h
+      · rename_i a b heq
+        rcases h with h | h | h
+        · exact Or.inl h
+        · have hp : NMem (Need.pair a b) r := Or.inl h
+          rw [← heq] at hp
+          rcases nmem_consNeed hp with h' | h'
+          · exact Or.inr (Or.inl (bakeGo_nmem hh _ _ r h'))
+          · exact Or.inr (Or.inr (bakeGo_nmem t _ _ r h'))
+        · have hp : NMem (Need.pair a b) r := Or.inr h
+          rw [← heq] at hp
+          rcases nmem_consNeed hp with h' | h'
+          · exact Or.inr (Or.inl (bakeGo_nmem hh _ _ r h'))
+          · exact Or.inr (Or.inr (bakeGo_nmem t _ _ r h'))
+      · exact Or.inl h
+
+theorem bakeNeed_nb {lo : Nat} {n : Need} (h : NB lo n) (k : Sock) : NB lo (bakeNeed n k).1 :=
+  fun r hr => h r (bakeGo_nmem n k [] r hr)
+
+/-- **The pessimized end answers where `+to-straight` answers at `+coerce-soft`'s answer**
+(`finPes` at `some`, from `coerceSoftM_ret`). -/
+theorem finPes_some_of [HoonMapKeys Map] (ring : Bell → Option Noun) (b : Bell) (np : NeedOrd) (ned : Need)
+    (o : Nat) (g : Gen Map) (hc : CovOrd np (needToOrd ned)) (ha : OrdAlloc np) (hk : b.less ≠ Sock.void)
+    (hb : HasB g o) (hn : NB g.re ned)
+    (hts : ∀ nd first g', (coerceSoftM b (ring b) np ned o : CM Map (Need × Nat)) g = some ((nd, first), g') →
+      Up g g' → HasB g' first → needToOrd nd = np → ∃ s, toStraightF g'.cond g'.blocks nd first = some s) :
+    ∃ s, finPes ring (some (b, np)) ned o g = some s := by
+  obtain ⟨⟨nd, first⟩, g', e, u, hb', hnd⟩ := coerceSoftM_ret b (ring b) np ned o g hc ha hk hb hn
+  obtain ⟨s, es⟩ := hts nd first g' e u hb' hnd
+  exact ⟨s, by simp only [finPes, e, Option.bind_some, es]⟩
+
+/-- **The finish answers from its open items** (`finishLFCS2`, the tail of `MemFinS2` at the
+collapse's `ord`): the collapse covers every node (`CovNode`; FALSE in general, guard `W14` of
+`checks/Ska/FinCoverCheck.lean`), `+soft-done` answers, and the end (`finPes`) answers at the state
+after `+add-ops`.  The run, the jump with no argument, `+coerce-lazy` and `+add-ops` are theorems
+(`runLCS2_done_args`, `coerceFin_ret`, `addOpsFin_ret`). -/
+theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
+    (hpre : RunPre env snd true Option.none nm) (hT : SoftCases env nm)
+    (hS : Raw.SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
+    {nex : NextL S} {g1 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    {nedF : Need} {g2 : Gen Map} (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (hsd : ∀ u g3, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
+      ∃ g3', softDone softEmit tapS g3 = some g3')
+    (hend : ∀ u g3 g3' g4, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) →
+      softDone softEmit tapS g3 = some g3' →
+      (addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) : CM Map Unit) g3' = some ((), g4) →
+      ∃ s, finPes env.ring pes (bake nedF).1 nex.th.there g4 = some s) :
+    ∃ s, finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes = some s := by
+  obtain ⟨u, g3, e3, -⟩ := coerceFin_ret hpre hT h1 h2 less hcov
+  obtain ⟨g3', e3'⟩ := hsd u g3 e3
+  obtain ⟨g4, e4⟩ := addOpsFin_ret hpre hT hS h1 h2 e3 e3' ((bake nedF).2.map fun (r, v) => Pole.imm v r)
+  obtain ⟨s, es⟩ := hend u g3 g3' g4 e3 e3' e4
+  refine ⟨s, ?_⟩
+  unfold finishLFCS2
+  rw [h1]
+  simp only [Option.bind_some, runLCS2_done_args h1, ne_eq, not_true_eq_false, if_false, h2]
+  simp only [e3, Option.bind_some, e3', e4, es]
+
 #check @CovOrd
 #check @covOrd_of_ordLe
 #check @sureLoopS_ret
@@ -619,6 +944,18 @@ theorem coerceSoftW_fin (nedF : Need) (k : Sock) {prev : NeedOrd} (hp : OrdAlloc
 #print axioms coerceSoftW_kept
 #check @coerceSoftW_fin
 #print axioms coerceSoftW_fin
+#check @soHed_ne_void
+#check @softConsM_ret
+#check @coerceSoftW_req
+#check @monoTryFold_ret
+#check @coerceSoftM_ret
+#print axioms coerceSoftM_ret
+#check @bakeGo_nmem
+#check @bakeNeed_nb
+#check @finPes_some_of
+#check @finishLFCS2_of
+#print axioms finPes_some_of
+#print axioms finishLFCS2_of
 
 end Comp
 end SkaModel
