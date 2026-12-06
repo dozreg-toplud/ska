@@ -331,6 +331,345 @@ theorem bst_softFlag {s : SoftCall} {ops : List Pole} {tries : List (Nat × Nat 
       · rfl)
   exact M2.trans (M3.trans (M4.trans M5))
 
+theorem bom_softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp) (fail : Nat) :
+    BoM (softFlag s ops tries ht lt fail : CM Map Nat) := by
+  unfold softFlag
+  exact BoM.bind' (BoM.ofQM QM.re') fun _ => BoM.bind' (BoM.ofQM (qm_reN _)) fun _ =>
+    BoM.bind' (bom_softFlagLoop _ _ _ _) fun _ => BoM.bind' (BoM.emir' _ _) fun _ => BoM.bind' (BoM.emir' _ _) fun _ =>
+    BoM.pure' _
+
+/-! ## `+soft-emit` of one entry -/
+
+theorem hopOf_eq {o : Nat} {g g' : Comp.Gen Map} {b : Blob} {t : Jmp}
+    (e : (hopOf o : CM Map (Blob × Jmp)) g = some ((b, t), g')) :
+    g' = g ∧ HoonMap.get g.blocks o = some b ∧ b.par = [] ∧ b.fin = Termin.hop t ∧ t.args = [] := by
+  unfold hopOf at e
+  obtain ⟨b', hb', e⟩ := Option.bind_eq_some_iff.mp e
+  split at e
+  · rename_i hc
+    split at e
+    · rename_i t' hf
+      split at e
+      · rename_i ha
+        simp only [Option.some.injEq, Prod.mk.injEq] at e
+        obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+        exact ⟨rfl, hb', hc.1, hf, ha⟩
+      · cases e
+    · cases e
+  · cases e
+
+theorem blobAt_eq {o : Nat} {g g' : Comp.Gen Map} {b : Blob} (e : (blobAt o : CM Map Blob) g = some (b, g')) :
+    g' = g ∧ HoonMap.get g.blocks o = some b := by
+  unfold blobAt at e
+  obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp e
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  exact ⟨rfl, hb'⟩
+
+theorem quiet_back {g g' : Comp.Gen Map} (q : Quiet g g') {k : Nat} {b' : Blob}
+    (h : HoonMap.get g'.blocks k = some b') :
+    ∃ b, HoonMap.get g.blocks k = some b ∧ b'.par = b.par ∧ b'.fin = b.fin := by
+  rcases q.1.new k b' h with ⟨b, hb, p, f⟩ | ⟨l, u, -⟩
+  · exact ⟨b, hb, p, f⟩
+  · rw [q.2] at u; omega
+
+theorem emit_get {g g' : Comp.Gen Map} {b : Blob} {o k : Nat} (e : (Comp.emit b : CM Map Nat) g = some (o, g'))
+    (hk : k < g.bo) : HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
+  obtain ⟨-, rfl⟩ := emit_lab e
+  simp only [Gen.emitted]
+  split
+  · rfl
+  · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+
+theorem emir_bo' {g g' : Comp.Gen Map} {a : Nat} {b : Blob} {u : Unit} (e : (Comp.emir a b : CM Map Unit) g = some (u, g')) :
+    g'.bo = g.bo := by
+  simp only [Comp.emir, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨-, rfl⟩ := e
+  split <;> rfl
+
+theorem emit_bo'' {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (e : (Comp.emit b : CM Map Nat) g = some (o, g')) :
+    g'.bo = g.bo + 1 := by
+  rw [(emit_lab e).2]; rfl
+
+theorem mem_hop {b : Blob} {t j : Jmp} (hf : b.fin = Termin.hop t) (h : j ∈ finJumps b.fin) : j = t := by
+  rw [hf] at h; exact finJumps_hop _ h
+
+theorem noTwo {b : Blob} {t : Jmp} (hf : b.fin = Termin.hop t) :
+    Compiler.twoWay b.fin = true → ∀ j ∈ finJumps b.fin, j.args = [] := fun h => by rw [hf] at h; cases h
+
+theorem noTwo_of_hopJmp {f : Termin} (h : hopJmp f ≠ Option.none) :
+    Compiler.twoWay f = true → ∀ j ∈ finJumps f, j.args = [] := by
+  cases f <;> first | exact absurd rfl h | (intro h2; cases h2)
+
+theorem brzArgs {f : Nat} {z o : Nat} :
+    Compiler.twoWay (Termin.brz f (jmp0 z) (jmp0 o)) = true → ∀ j ∈ finJumps (Termin.brz f (jmp0 z) (jmp0 o)), j.args = [] :=
+  fun _ j hj => by
+    simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+    rcases hj with rfl | rfl <;> rfl
+
+/-- **A jump of a block at a label of `R`** is `BEx` at the `ρ0` of the label. -/
+theorem BSt.bexRep {g : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) {a : Nat} {b : Blob} (hR : R a)
+    (hb : HoonMap.get g.blocks a = some b) {j : Jmp} (hj : j ∈ finJumps b.fin) : BEx g0 ρ0 cap (ρ0 a) g j :=
+  ⟨((B.rep a b hR hb).2 j hj).1, ((B.rep a b hR hb).2 j hj).2,
+    fun b2 hb2 => B.ar a b j b2 hb (by rw [getJmps_eq]; exact hj) hb2⟩
+
+theorem bom_tryFold (F : Nat → Nat × Nat × Need → CM Map Nat) (hF : ∀ nxt p, BoM (F nxt p)) :
+    ∀ (tries : List (Nat × Nat × Need)) (nxt : Nat), BoM (tries.foldlM F nxt : CM Map Nat)
+  | [], nxt => by rw [List.foldlM_nil]; exact BoM.pure' _
+  | p :: rest, nxt => by
+    rw [List.foldlM_cons]; exact BoM.bind' (hF _ _) fun y => bom_tryFold F hF rest y
+
+/-- **The fold of `+mono-try-call` over the tries** (the `+soft-free` branch) in a segment of `cap`
+`c`, from `nxt`, failing to `fail`: the jump into the block it returns is `BEx`. -/
+theorem bst_tryFold (fail c hi : Nat) (F : Nat → Nat × Nat × Need → CM Map Nat)
+    (hF : ∀ nxt q r n, F nxt (q, r, n) = monoTryCall n nxt r fail) :
+    ∀ (tries : List (Nat × Nat × Need)) (nxt : Nat) {g g' : Comp.Gen Map} {x : Nat},
+    BSt g0 ρ0 cap R g → (∀ n, g.bo ≤ n → n < hi → cap n = c) → BEx g0 ρ0 cap c g (jmp0 nxt) →
+    BEx g0 ρ0 cap c g (jmp0 fail) → (tries.foldlM F nxt : CM Map Nat) g = some (x, g') → g'.bo ≤ hi →
+    BMove g0 ρ0 cap R g g' ∧ BEx g0 ρ0 cap c g' (jmp0 x)
+  | [], nxt, g, g', x, B, hc, Jn, Jf, e, hhi => by
+    rw [List.foldlM_nil, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨BMove.refl B, Jn⟩
+  | (q, r, n) :: rest, nxt, g, g', x, B, hc, Jn, Jf, e, hhi => by
+    rw [List.foldlM_cons] at e
+    obtain ⟨y, g1, e1, e2⟩ := bind_some e
+    rw [hF] at e1
+    have l2 := (bom_tryFold F (fun nxt ⟨q, r, n⟩ => by rw [hF]; exact bom_monoTryLoop _ _ _ _) rest y).le _ _ _ e2
+    obtain ⟨M1, J1⟩ := bst_monoTryLoop fail c hi n r nxt B hc Jn Jf e1 (by omega)
+    have l1 := monoTryLoop_bo fail n r nxt e1
+    obtain ⟨M2, J2⟩ := bst_tryFold fail c hi F hF rest y M1.1 (fun k l u => hc k (by omega) u) J1 (M1.2 _ _ Jf) e2 hhi
+    exact ⟨M1.trans M2, J2⟩
+
+/-- The labels of a soft entry that `+soft-emit` may re-point: `head`, `last`, `plain`, the
+epilogue. -/
+def SoftLab (s : SoftCall) (x : Nat) : Prop :=
+  x = s.head ∨ x = s.last ∨ x = s.plain ∨ ∃ body, s.aux = some (x, body)
+
+/-- **What `+soft-emit` needs of an entry** at the state where it starts (O14 3 (b), S2 to S4): the
+call block `plain` (kin 0: no parameter, a hop to `out` passing nothing; kin 2: a hop to `out`), the
+block `last` a hop to `plain` (kin 0, 2), the epilogue (kin 2) an old label. -/
+structure SoftEnt (g : Comp.Gen Map) (s : SoftCall) : Prop where
+  plain0 : s.kin = 0 → ∃ b, HoonMap.get g.blocks s.plain = some b ∧ b.par = [] ∧ b.fin = Termin.hop (jmp0 s.out)
+  plain2 : s.kin = 2 → ∃ b t, HoonMap.get g.blocks s.plain = some b ∧ b.fin = Termin.hop t ∧ t.there = s.out
+  last : s.kin = 0 ∨ s.kin = 2 → ∃ b t, HoonMap.get g.blocks s.last = some b ∧ b.fin = Termin.hop t ∧
+    t.there = s.plain
+  epil : s.kin = 2 → ∀ a body, s.aux = some (a, body) → a < g.bo
+
+/-- **`+soft-emit` of one entry keeps `RG`** (aim 2), every old block off the entry's labels kept.
+The rank is `rg_batch`'s, over `R` the entry's labels: the segments of fresh blocks have `cap` `ρ0`
+of the label re-pointed into them (`plain` for `merge`, `pes`, `fail` / `join`, `fail`, `0` for the
+`%tail` ones, `head` for the tries of `flag`, `last` for the fold of `+mono-try-call`, the epilogue
+for its two copies). -/
+theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h : RG g) (E : SoftEnt g s)
+    (e : (softEmit o s : CM Map Unit) g = some (u, g')) :
+    RG g' ∧ Fr (fun _ => True) g g' ∧ ∀ x, x < g.bo → ¬ SoftLab s x → SameAt x g.blocks g'.blocks := by
+  obtain ⟨ρ0, hρ⟩ := h.rk.2.1
+  suffices H : ∃ cap, BSt g ρ0 cap (fun x => x < g.bo ∧ SoftLab s x) g' by
+    obtain ⟨cap, B⟩ := H
+    obtain ⟨R', F'⟩ := B.rg h hρ
+    exact ⟨R', F', fun x hx hn => B.old x hx (fun hR => hn hR.2)⟩
+  have B0 : ∀ cap, BSt g ρ0 cap (fun x => x < g.bo ∧ SoftLab s x) g := fun cap => BSt.start h hρ (fun a ha => ha.1)
+  unfold softEmit at e
+  split at e
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e
+    exact ⟨fun _ => 0, B0 _⟩
+  obtain ⟨⟨opsC, topsC⟩, g1, e1, k1⟩ := bind_some e
+  have q1 : Quiet g g1 := (qm_softCutsM _ _ _ _ _).q _ _ _ e1
+  obtain ⟨⟨hed, ht⟩, g2, e2, k2⟩ := bind_some k1
+  obtain ⟨rfl, hh1, hhp, hhf, hha⟩ := hopOf_eq e2
+  obtain ⟨hb, hhg, hhp', hhf'⟩ := quiet_back q1 hh1
+  have hRh : s.head < g.bo ∧ SoftLab s s.head := ⟨h.lab _ _ hhg, Or.inl rfl⟩
+  have Jh : ∀ cap, BEx g ρ0 cap (ρ0 s.head) g ht := fun cap =>
+    bex_start h hρ hhg (by rw [← hhf', hhf]; exact List.mem_singleton_self _)
+  have php : ∃ b, HoonMap.get g.blocks s.head = some b ∧ b.par = [] := ⟨hb, hhg, hhp'.symm.trans hhp⟩
+  try dsimp only at k2
+  split at k2
+  · refine ⟨fun _ => 0, ?_⟩
+    have M1 := (B0 (fun _ => 0)).quietM q1
+    exact (M1.1.emirB k2 hRh php (fun j hj => by rw [mem_hop hhf hj]; exact M1.2 _ _ (Jh _)) (noTwo hhf)).1
+  obtain ⟨⟨x3, lt⟩, g3, e3, k3⟩ := bind_some k2
+  obtain ⟨rfl, hl1, hlp, hlf, hla⟩ := hopOf_eq e3
+  obtain ⟨lb, hlg, hlp', hlf'⟩ := quiet_back q1 hl1
+  have hRl : s.last < g.bo ∧ SoftLab s s.last := ⟨h.lab _ _ hlg, Or.inr (Or.inl rfl)⟩
+  have Jl : ∀ cap, BEx g ρ0 cap (ρ0 s.last) g lt := fun cap =>
+    bex_start h hρ hlg (by rw [← hlf', hlf]; exact List.mem_singleton_self _)
+  have plp : ∃ b, HoonMap.get g.blocks s.last = some b ∧ b.par = [] := ⟨lb, hlg, hlp'.symm.trans hlp⟩
+  obtain ⟨⟨kon, rub⟩, g4, e4, k4⟩ := bind_some k3
+  have q4 : Quiet g g4 := q1.trans ((qm_softConsM _ _ _ _).q _ _ _ e4)
+  have hpl : s.kin = 0 ∨ s.kin = 2 → ρ0 s.plain < ρ0 s.last := fun hk => by
+    obtain ⟨b, t, hb', hf, ht'⟩ := E.last hk
+    rw [hlg] at hb'; cases hb'
+    have := ((hρ _ _ hlg).2 t (by rw [hf]; exact List.mem_singleton_self _)).2
+    rw [ht'] at this; exact this
+  have hlt0 : lt = jmp0 lt.there := by cases lt; simp only [jmp0] at hla ⊢; rw [hla]
+  try dsimp only at k4
+  split at k4
+  · -- `%mean`
+    rename_i hk2
+    unfold softEmitMean at k4
+    rcases haux : s.aux with _ | ⟨epil, body⟩
+    · rw [haux] at k4; simp [crashM] at k4
+    rw [haux] at k4
+    try dsimp only at k4
+    obtain ⟨rum, g5, e5, k5⟩ := bind_some k4
+    obtain ⟨join, g6, e6, k6⟩ := bind_some k5
+    obtain ⟨fail, g7, e7, k7⟩ := bind_some k6
+    obtain ⟨pla, g7', e7', k8⟩ := bind_some k7
+    obtain ⟨hg7, hpla⟩ := blobAt_eq e7'
+    subst g7'
+    try dsimp only at k8
+    split at k8
+    · cases k8
+    rename_i hchk
+    obtain ⟨u8, g8, e8, k9⟩ := bind_some k8
+    obtain ⟨f9, g9, e9, k10⟩ := bind_some k9
+    obtain ⟨epi, g9', e9', k11⟩ := bind_some k10
+    obtain ⟨hg9, hepi⟩ := blobAt_eq e9'
+    subst g9'
+    try dsimp only at k11
+    split at k11
+    · cases k11
+    rename_i hchk2
+    obtain ⟨epa, g10, e10, k12⟩ := bind_some k11
+    obtain ⟨epb, g11, e11, e12⟩ := bind_some k12
+    have q5 : Quiet g4 g5 := QM.re'.q _ _ _ e5
+    have Q5 := q4.trans q5
+    -- the call block `plain`, kept until its `+emir`
+    obtain ⟨bP, tP, hbP, hfP, htP⟩ := E.plain2 hk2
+    have hPl : s.plain < g.bo := h.lab _ _ hbP
+    have b6 := emit_bo'' e6; have b7 := emit_bo'' e7
+    have r5 := q5.2; have r4 := q4.2
+    have hpla5 : HoonMap.get g5.blocks s.plain = some pla := by
+      rw [← emit_get e6 (by omega), ← emit_get e7 (by omega)]; exact hpla
+    obtain ⟨bP', hbP', pP, fP⟩ := quiet_back Q5 hpla5
+    rw [hbP] at hbP'; cases hbP'
+    have hc1 : pla.par = [] := by
+      by_cases hh : pla.par = []
+      · exact hh
+      · exact absurd (Or.inl hh) hchk
+    have hc2 : (hopJmp pla.fin).map (·.args) = some [] := by
+      by_cases hh : (hopJmp pla.fin).map (·.args) = some []
+      · exact hh
+      · exact absurd (Or.inr hh) hchk
+    rw [fP, hfP] at hc2
+    simp only [hopJmp, Option.map_some, Option.some.injEq] at hc2
+    have ht0 : tP = jmp0 s.out := by cases tP; simp only [jmp0] at hc2 htP ⊢; rw [hc2, htP]
+    have Jout : ∀ cap, BEx g ρ0 cap (ρ0 s.plain) g (jmp0 s.out) := fun cap => by
+      rw [← ht0]; exact bex_start h hρ hbP (by rw [hfP]; exact List.mem_singleton_self _)
+    -- the epilogue
+    have hep : epi.par = [] := by
+      by_cases hh : epi.par = []
+      · exact hh
+      · exact absurd (Or.inl hh) hchk2
+    have hej : hopJmp epi.fin ≠ Option.none := fun hh => hchk2 (Or.inr hh)
+    have hRe : epil < g.bo ∧ SoftLab s epil := ⟨E.epil hk2 _ _ haux, Or.inr (Or.inr (Or.inr ⟨body, haux⟩))⟩
+    have hRp : s.plain < g.bo ∧ SoftLab s s.plain := ⟨hPl, Or.inr (Or.inr (Or.inl rfl))⟩
+    have r8 := emir_bo' e8
+    have l9 := (bom_softFlag _ _ _ _ _ _).le _ _ _ e9
+    have b10 := emit_bo'' e10; have b11 := emit_bo'' e11
+    refine ⟨fun n => if n < g7.bo then ρ0 s.plain else if n < g9.bo then ρ0 s.head else ρ0 epil, ?_⟩
+    have M5 := (B0 (fun n => if n < g7.bo then ρ0 s.plain else if n < g9.bo then ρ0 s.head else ρ0 epil)).quietM Q5
+    obtain ⟨Mj, Jj, -⟩ := M5.1.emitB e6 (c := ρ0 s.plain) (if_pos (by omega))
+      (fun j hj => by rw [finJumps_hop _ hj]; exact M5.2 _ _ (Jout _)) (noTwo rfl)
+    obtain ⟨Mf, Jf, -⟩ := Mj.1.emitB e7 (c := ρ0 s.plain) (if_pos (by omega))
+      (fun j hj => by rw [finJumps_hop _ hj]; exact Jj _ rfl) (noTwo rfl)
+    have Mp := Mf.1.emirB e8 hRp ⟨bP, hbP, pP.symm.trans hc1⟩
+      (fun j hj => by rw [finJumps_hop _ hj]; exact Mf.2 _ _ (Jj _ rfl)) (noTwo rfl)
+    have M57 := M5.trans (Mj.trans (Mf.trans Mp))
+    have M9 := bst_softFlag (hi := g9.bo) Mp.1
+      (fun n hn hn' => by (try dsimp only); rw [if_neg (by omega), if_pos hn']) hRh hRl php plp
+      (M57.2 _ _ (Jh _)) hha (M57.2 _ _ (Jl _)) hla
+      ((Mp.2 _ _ (Jf [] rfl)).mono (Nat.le_of_lt (hpl (Or.inr hk2)))) e9 (Nat.le_refl _)
+    have Jep : ∀ j ∈ finJumps epi.fin, BEx g ρ0 _ (ρ0 epil) g9 j := fun j hj => M9.1.bexRep hRe hepi hj
+    obtain ⟨Ma, Ja, -⟩ := M9.1.emitB e10 (c := ρ0 epil) (by (try dsimp only); rw [if_neg (by omega), if_neg (by omega)])
+      Jep (noTwo_of_hopJmp hej)
+    obtain ⟨Mb, Jb, -⟩ := Ma.1.emitB e11 (c := ρ0 epil) (by (try dsimp only); rw [if_neg (by omega), if_neg (by omega)])
+      (fun j hj => Ma.2 _ _ (Jep j hj)) (noTwo_of_hopJmp hej)
+    obtain ⟨b0e, h0e, p0e⟩ := M9.1.oldPar hRe.1 hepi
+    have Me := Mb.1.emirB e12 hRe ⟨b0e, h0e, p0e.symm.trans hep⟩
+      (fun j hj => by
+        simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl
+        · exact Mb.2 _ _ (Ja [] (by simp [hep]))
+        · exact Jb [] rfl)
+      brzArgs
+    exact Me.1
+  · -- `%call`, `%tail`
+    rename_i hk2
+    obtain ⟨pes, g5, e5, k14⟩ := bind_some k4
+    obtain ⟨fail, g6, e6, k15⟩ := bind_some k14
+    obtain ⟨gg, g7, e7, k16⟩ := bind_some k15
+    rw [get_apply, Option.some.injEq, Prod.mk.injEq] at e7
+    obtain ⟨rfl, rfl⟩ := e7
+    have b6 := emit_bo'' e6
+    have r4 := q4.2
+    have PES : ∀ cap : Nat → Nat, (∀ n, g4.bo ≤ n → n < g6.bo → cap n = (if s.kin = 1 then 0 else ρ0 s.plain)) →
+        BMove g ρ0 cap (fun x => x < g.bo ∧ SoftLab s x) g g6 ∧
+          BEx g ρ0 cap (ρ0 s.last) g6 (jmp0 fail) := by
+      intro cap hc
+      have M4 := (B0 cap).quietM q4
+      split at e5
+      · rename_i hk1
+        have hc1 : ∀ n, g4.bo ≤ n → n < g6.bo → cap n = 0 := fun n a b => by rw [hc n a b, if_pos hk1]
+        have b5 := emit_bo'' e5
+        obtain ⟨M5, J5, -⟩ := M4.1.emitB0 e5 (hc1 _ (Nat.le_refl _) (by omega)) rfl (fun j hj => by
+          exfalso; unfold jumpOpR at hj; split at hj <;> simp [finJumps] at hj)
+        obtain ⟨M6, J6, -⟩ := M5.1.emitB0 e6 (hc1 _ (by omega) (by omega)) rfl (fun j hj => by
+          rw [finJumps_hop _ hj]; exact ⟨J5, rfl⟩)
+        exact ⟨M4.trans (M5.trans M6), J6.mono (Nat.zero_le _)⟩
+      · split at e5
+        · rename_i hk1 hk0
+          have hc0 : ∀ n, g4.bo ≤ n → n < g6.bo → cap n = ρ0 s.plain := fun n a b => by
+            rw [hc n a b, if_neg hk1]
+          obtain ⟨b0, hb0, hp0, hf0⟩ := E.plain0 hk0
+          obtain ⟨proOpt, h1', f1, m1⟩ := bind_some e5
+          obtain ⟨proPes, h2', f2, m2⟩ := bind_some m1
+          obtain ⟨merged, h3', f3, m3⟩ := bind_some m2
+          obtain ⟨merge, h4', f4, m4⟩ := bind_some m3
+          obtain ⟨u5, h5', f5, m5⟩ := bind_some m4
+          have qq := ((QM.re'.q _ _ _ f1).trans (QM.re'.q _ _ _ f2)).trans (QM.re'.q _ _ _ f3)
+          have M3 := M4.1.quietM qq
+          have r3 := qq.2
+          have bm := emit_bo'' f4; have r5 := emir_bo' f5; have bs := emit_bo'' m5
+          have Jout : BEx g ρ0 cap (ρ0 s.plain) g (jmp0 s.out) :=
+            bex_start h hρ hb0 (by rw [hf0]; exact List.mem_singleton_self _)
+          obtain ⟨Mm, Jm, -⟩ := M3.1.emitB f4 (hc0 _ (by omega) (by omega))
+            (fun j hj => by rw [finJumps_hop _ hj]; exact (M4.trans M3).2 _ _ Jout) (noTwo rfl)
+          have hRp : s.plain < g.bo ∧ SoftLab s s.plain := ⟨h.lab _ _ hb0, Or.inr (Or.inr (Or.inl rfl))⟩
+          have Mp := Mm.1.emirB f5 hRp ⟨b0, hb0, hp0⟩ (fun j hj => by rw [finJumps_hop _ hj]; exact Jm _ rfl)
+            (noTwo rfl)
+          obtain ⟨Ms, Js, -⟩ := Mp.1.emitB m5 (hc0 _ (by omega) (by omega))
+            (fun j hj => by rw [finJumps_hop _ hj]; exact Mp.2 _ _ (Jm _ rfl)) (noTwo rfl)
+          obtain ⟨M6, J6, -⟩ := Ms.1.emitB0 e6 (hc0 _ (by omega) (by omega)) rfl
+            (fun j hj => by rw [finJumps_hop _ hj]; exact ⟨Js [] rfl, rfl⟩)
+          exact ⟨M4.trans (M3.trans (Mm.trans (Mp.trans (Ms.trans M6)))),
+            J6.mono (Nat.le_of_lt (hpl (Or.inl hk0)))⟩
+        · cases e5
+    generalize softFreeF (Map := Map) g6.blocks s.last _ (softFuel g6.blocks) [o] [] = sf at k16
+    rcases sf with _ | ⟨_ | _⟩
+    · simp [crashM] at k16
+    · try dsimp only at k16
+      obtain ⟨f8, g8, e8, k17⟩ := bind_some k16
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at k17
+      obtain ⟨-, rfl⟩ := k17
+      refine ⟨fun n => if n < g6.bo then (if s.kin = 1 then 0 else ρ0 s.plain) else ρ0 s.head, ?_⟩
+      obtain ⟨M6, Jf⟩ := PES _ (fun n _ hn => if_pos hn)
+      exact (bst_softFlag (hi := g8.bo) M6.1 (fun n hn _ => if_neg (Nat.not_lt.mpr hn)) hRh hRl php plp
+        (M6.2 _ _ (Jh _)) hha (M6.2 _ _ (Jl _)) hla Jf e8 (Nat.le_refl _)).1
+    · try dsimp only at k16
+      obtain ⟨first, g8, e8, k18⟩ := bind_some k16
+      obtain ⟨u9, g9, e9, e10⟩ := bind_some k18
+      refine ⟨fun n => if n < g6.bo then (if s.kin = 1 then 0 else ρ0 s.plain) else ρ0 s.last, ?_⟩
+      obtain ⟨M6, Jf⟩ := PES _ (fun n _ hn => if_pos hn)
+      have r9 := emir_bo' e9; have r10 := emir_bo' e10
+      obtain ⟨M8, J8⟩ := bst_tryFold fail (ρ0 s.last) g'.bo _ (fun _ _ _ _ => rfl) _ lt.there M6.1
+        (fun n hn _ => if_neg (Nat.not_lt.mpr hn)) (by rw [← hlt0]; exact M6.2 _ _ (Jl _)) Jf e8 (by omega)
+      have M9 := M8.1.emirB e9 hRh php (fun j hj => by rw [mem_hop hhf hj]; exact M8.2 _ _ (M6.2 _ _ (Jh _)))
+        (noTwo hhf)
+      exact (M9.1.emirB e10 hRl plp (fun j hj => by rw [finJumps_hop _ hj]; exact M9.2 _ _ J8) (noTwo rfl)).1
+
 #check @BoM
 #check @bom_softTry
 #check @bom_softFlagLoop
@@ -344,6 +683,17 @@ theorem bst_softFlag {s : SoftCall} {ops : List Pole} {tries : List (Nat × Nat 
 #check @bst_softTry
 #check @bst_softFlagLoop
 #check @bst_softFlag
+#check @bom_softFlag
+#check @hopOf_eq
+#check @blobAt_eq
+#check @quiet_back
+#check @emit_get
+#check @BSt.bexRep
+#check @bst_tryFold
+#check @SoftLab
+#check @SoftEnt
+#check @rg_softEmit
+#print axioms rg_softEmit
 
 end Raw
 end SkaModel
