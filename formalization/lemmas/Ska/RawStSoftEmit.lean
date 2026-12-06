@@ -670,6 +670,92 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
         (noTwo hhf)
       exact (M9.1.emirB e10 hRl plp (fun j hj => by rw [finJumps_hop _ hj]; exact M9.2 _ _ J8) (noTwo rfl)).1
 
+/-! ## `+soft-done` over a list -/
+
+/-- **An entry's needs are kept** by a step that keeps its `plain` and `last` and does not lower
+`bo`. -/
+theorem SoftEnt.keep {g g' : Comp.Gen Map} {s : SoftCall} (E : SoftEnt g s) (h : RG g)
+    (hk : ∀ x, x < g.bo → (x = s.plain ∨ x = s.last) → SameAt x g.blocks g'.blocks) (hbo : g.bo ≤ g'.bo) :
+    SoftEnt g' s where
+  plain0 := fun k => by
+    obtain ⟨b, hb, p, f⟩ := E.plain0 k
+    obtain ⟨b', hb', p', f'⟩ := (hk _ (h.lab _ _ hb) (Or.inl rfl)).1 b hb
+    exact ⟨b', hb', p'.trans p, f'.trans f⟩
+  plain2 := fun k => by
+    obtain ⟨b, t, hb, f, ht⟩ := E.plain2 k
+    obtain ⟨b', hb', -, f'⟩ := (hk _ (h.lab _ _ hb) (Or.inl rfl)).1 b hb
+    exact ⟨b', t, hb', f'.trans f, ht⟩
+  last := fun k => by
+    obtain ⟨b, t, hb, f, ht⟩ := E.last k
+    obtain ⟨b', hb', -, f'⟩ := (hk _ (h.lab _ _ hb) (Or.inr rfl)).1 b hb
+    exact ⟨b', t, hb', f'.trans f, ht⟩
+  epil := fun k a body ha => Nat.lt_of_lt_of_le (E.epil k a body ha) hbo
+
+/-- No label `+soft-emit` re-points for `p` is the `plain` or `last` of `q` (S5 for one ordered pair). -/
+def SoftApart (p q : Nat × SoftCall) : Prop := ∀ x, SoftLab p.2 x → x ≠ q.2.plain ∧ x ≠ q.2.last
+
+/-- **`+soft-done` over a list keeps `RG`**, given each entry's needs at the start and that no entry
+re-points the `plain` / `last` of a later one. -/
+theorem rg_softDoneL : ∀ (l : List (Nat × SoftCall)) {g g' : Comp.Gen Map} {u : Unit}, RG g →
+    (∀ p ∈ l, SoftEnt g p.2) → l.Pairwise SoftApart →
+    (softDoneL softEmit l : CM Map Unit) g = some (u, g') → RG g' ∧ Fr (fun _ => True) g g'
+  | [], g, g', u, h, _, _, e => by
+    simp only [softDoneL, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e
+    exact ⟨h, Fr.refl _ _⟩
+  | (o, s) :: rest, g, g', u, h, hE, hP, e => by
+    simp only [softDoneL] at e
+    obtain ⟨u1, g1, e1, e2⟩ := bind_some e
+    obtain ⟨R1, F1, K1⟩ := rg_softEmit h (hE _ List.mem_cons_self) e1
+    have hP' := List.pairwise_cons.mp hP
+    obtain ⟨R2, F2⟩ := rg_softDoneL rest R1 (fun p hp => (hE p (List.mem_cons_of_mem _ hp)).keep h
+      (fun x hlt hx => K1 x hlt (fun hl => by
+        rcases hx with rfl | rfl
+        · exact (hP'.1 p hp _ hl).1 rfl
+        · exact (hP'.1 p hp _ hl).2 rfl)) F1.bo) hP'.2 e2
+    exact ⟨R2, F1.trans F2⟩
+
+/-- **The soft clause on a map** at `g`: every entry has its needs (`SoftEnt`), and entries at
+different keys are apart (S5). -/
+def SoftMapOK (g : Comp.Gen Map) (sm : Map SoftCall) : Prop :=
+  (∀ k e, HoonMap.get sm k = some e → SoftEnt g e) ∧
+    ∀ k e k' e', HoonMap.get sm k = some e → HoonMap.get sm k' = some e' → k ≠ k' → SoftApart (k, e) (k', e')
+
+/-- **The list of `+tap:by`** (entries of the map, `TapMap.mem`) of a map with the soft clause, each
+key once: every listed entry has its needs, and no entry re-points the `plain` / `last` of a later
+one. -/
+theorem softList_of_map {tapS : Map SoftCall → List (Nat × SoftCall)}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) {m : Map SoftCall}
+    (hN : ((tapS m).map Prod.fst).Nodup) {g : Comp.Gen Map} (H : SoftMapOK g m) :
+    (∀ p ∈ tapS m, SoftEnt g p.2) ∧ (tapS m).Pairwise SoftApart := by
+  refine ⟨fun p hp => H.1 p.1 p.2 (hT m p hp), ?_⟩
+  have h1 : (tapS m).Pairwise (fun a b => a.1 ≠ b.1) := List.pairwise_map.mp hN
+  exact h1.imp_of_mem fun ha hb hne => H.2 _ _ _ _ (hT m _ ha) (hT m _ hb) hne
+
+variable {S : Type} [HoonSet S]
+
+/-- **The soft clause at the end of the run** (what `SoftDoneSt` still needs): after `runLCS2`,
+`needOrdAllocRegs` and `+coerce-lazy`, the soft map has the soft clause (`SoftMapOK`). -/
+def SoftEndSt (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
+  ∀ nex g1 nedFinal g2 u g3,
+    runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    needOrdAllocRegs ord g1.g = some (nedFinal, g2) →
+    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) → SoftMapOK g3.g g3.soft
+
+/-- **`SoftDoneSt` from the soft clause at the end of the run** (aim 4: the induction on the list,
+`rg_softDoneL`), for a `tapS` listing entries of the map (`TapMap.mem`), each key once. -/
+theorem softDoneSt_of_end {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hS : SoftEndSt (S := S) (Map := Map) env snd nm ord less) :
+    SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less := by
+  intro nex g1 nedFinal g2 u g3 g3' h1 h2 h3 h4 R3
+  obtain ⟨hE, hP⟩ := softList_of_map hT (hN _) (hS nex g1 nedFinal g2 u g3 h1 h2 h3)
+  unfold softDone at h4
+  rw [if_neg (by rw [R3.drop]; exact Bool.false_ne_true)] at h4
+  obtain ⟨⟨u', g'⟩, e, rfl⟩ := Option.map_eq_some_iff.mp h4
+  exact rg_softDoneL _ R3 hE hP e
+
 #check @BoM
 #check @bom_softTry
 #check @bom_softFlagLoop
@@ -694,6 +780,15 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
 #check @SoftEnt
 #check @rg_softEmit
 #print axioms rg_softEmit
+#check @SoftEnt.keep
+#check @SoftApart
+#check @rg_softDoneL
+#check @SoftMapOK
+#check @softList_of_map
+#check @SoftEndSt
+#check @softDoneSt_of_end
+#print axioms rg_softDoneL
+#print axioms softDoneSt_of_end
 
 end Raw
 end SkaModel
