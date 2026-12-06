@@ -2,6 +2,7 @@ import lemmas.Glue.Top17
 import lemmas.Glue.AgreeReach
 import lemmas.Glue.SndFrameOf
 import lemmas.Glue.TabFrame
+import lemmas.Glue.SoftAgree
 
 /-!
 # The top with its links discharged (track K60, 2026-12-05)
@@ -13,7 +14,7 @@ links theorems at the table model `T := tabOf cf`, from a record of totality sta
 and one choice (`RestAll`, `FinRest`), BESIDE the top.  This file ASSEMBLES them, and proves nothing
 new about the compiler:
 
-* `RunOr17`: the states where the fields `fix` and `agree` are asked here (a state of `I17`, or the
+* `RunOr17`: the states where the field `fix` is asked here (a state of `I17`, or the
   state of a `UnaryRun` pair);
 * `LinkedLeft cf F FM FN`: ONE record of what is left of `hT` at `T := tabOf cf`, every field with
   its kind (totality / model fact / contract / choice; kinds as in track K56's table);
@@ -32,6 +33,10 @@ and `hT.softJets` are `softR_poke_moves` and `softR_jets_moves` (`Glue/Instance1
 form of the soft model since V3, the pessimized ones too: `Comp.finPes_rings`), from `StableDR` (V2's
 frame, `stableDR_of_frame`), `sndFrame17` (V1), `ringBlind_DOf` and the hypothesis `hO` of the top.
 
+Track V4 (2026-12-06): the field `agree` of `LinkedLeft` (`SoftAgree`) is gone: it holds at every
+`D` and `I`, the two straights equal (`softAgree_all`, `Glue/SoftAgree.lean`: where the ring
+reference's run answers, the soft run answers the same with an empty `soft.gen`).
+
 `full17_top`, `FinTabOK`, `Glue/Top17.lean` are unchanged.
 -/
 
@@ -49,8 +54,8 @@ reach theorems at the top): `spRestReach_of_leaves` at `route17` on `spLeavesRea
 theorem spRestReach17 : SpRestReach ArP :=
   spRestReach_of_leaves route17 (spLeavesReach17_of (anaRegsGood_of_fast envP rfl regFast_keeps_ok))
 
-/-- **Where `fix` and `agree` are asked by `full17_linked`**: at a state of `I17` (where `FinTabOK`
-asks them), or at the state of a `UnaryRun` pair that is `PGood6` with `jets-hot = ~` (where the
+/-- **Where `fix` is asked by `full17_linked`**: at a state of `I17` (where `FinTabOK`
+asks it), or at the state of a `UnaryRun` pair that is `PGood6` with `jets-hot = ~` (where the
 field `cache` needs them: the state after `+scc-of`, or the mid state of a `%full`, whose table no
 state of `I17` has yet; track K58, section 3). -/
 def RunOr17 (st : PSt) : Prop :=
@@ -63,9 +68,10 @@ theorem runOr17_good {st : PSt} (h : RunOr17 st) : PGood6 OptTotal st := by
 
 /-- **WHAT IS LEFT OF `hT : FinTabOK T F FM FN (TabReach ArP)` AT `T := tabOf cf`** (track K60), in
 one record.  The fields `env`, `fin`, `cache` (links) and `means` (a state fact) of `FinTabOK` are
-NOT here: they are theorems from `rest`, `finRest`, `fix`, `agree` and the hypothesis `hD` of the
-top (`finTabOK_of_left`); nor is `frame`, a theorem since track V2 (`frameGood17`).  The other eleven fields of `FinTabOK` stand word for word at
-`T := tabOf cf`, `X := TabReach ArP`, except `fix` and `agree`, asked at `RunOr17` (more states);
+NOT here: they are theorems from `rest`, `finRest`, `fix` and the hypothesis `hD` of the
+top (`finTabOK_of_left`); nor is `frame`, a theorem since track V2 (`frameGood17`), nor `agree`, a
+theorem since track V4 (`softAgree_all`).  The other eight fields of `FinTabOK` stand word for word at
+`T := tabOf cf`, `X := TabReach ArP`, except `fix`, asked at `RunOr17` (more states);
 nor are `softStable`, `softJets`, theorems since track V3 (`softR_poke_moves`, `softR_jets_moves`).
 Kinds (track K56, section 1): TOTALITY (a model answers, or the pill returns at all), MODEL FACT (a
 fact of the Lean models alone), CONTRACT (of the emitted code), CHOICE (of the prover).  No field
@@ -92,11 +98,6 @@ structure LinkedLeft (cf : Nat) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) ((tabOf cf).need st.long st.hot)
       ((tabOf cf).sure st.long st.hot) ((tabOf cf).sof st.long st.hot b)) nm ∧
     ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
-  /-- MODEL FACT (`FinTabOK.agree`, at `RunOr17` in the place of `I17`): `SoftAgree`, the ring
-  reference and the soft model are `SameO` where both answer and nothing pessimizes. -/
-  agree : ∀ (st : PSt) b x s, TabReach ArP st.long → RunOr17 st → (tabOf cf).pes st.long st.hot b = none →
-    refR (DOf (tabOf cf)) st.long st.jets st.hot b false = some x →
-    softR (DOf (tabOf cf)) st.long st.jets st.hot b false = some s → SameO ArP s x
   /-- TOTALITY (`FinTabOK.naryReturns`, word for word): where the reference has an n-ary form and
   `nary.cache` none, `+compile-scc` returns and its map holds the bell. -/
   naryReturns : NaryReturns ArP (refS (DOf (tabOf cf))) (TabReach ArP)
@@ -172,10 +173,10 @@ theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, 
   so its second conjunct is `jets-hot = ~`.
 * `means`: `meanCalls_of_good` (a state fact of `PGood6`).
 * `cache`: `cache_of_rest` at `J := fun st => RunOr17 st ∧ TabReach ArP st.long`, with `DFix` by
-  `dFix_of_fix` on the field `fix` and `SoftAgree` the field `agree`; a `UnaryRun` pair is in `J` by
+  `dFix_of_fix` on the field `fix` and `SoftAgree` the theorem `softAgree_all` (track V4); a `UnaryRun` pair is in `J` by
   the right disjunct of `RunOr17`.
 * `fin`: `fin_of_rest`.
-* `fix`, `agree`: the fields at the left disjunct of `RunOr17`.
+* `fix`: the field at the left disjunct of `RunOr17`; `agree`: `softAgree_all` at `I17` (track V4).
 * `frame` (track V2): `framePoke_of_good` at the theorem `frameGood17`, LAST (the reach of the
   clause reads the frame at good states only, `FrameGood`, so there is no cycle).
 * `softStable`, `softJets` (track V3): `softR_poke_moves` and `softR_jets_moves` at the right
@@ -198,11 +199,11 @@ theorem finTabOK_of_left {cf : Nat} {F : FinData} {FM : MonoClassH} {FN : NaryCl
     cache := cache_of_rest (J := fun st => RunOr17 st ∧ TabReach ArP st.long) cf
       (dFix_of_fix (fun st hi => runOr17_good hi.1) fun st b env nm ord pes hi hf =>
         hL.fix st b env nm ord pes hi.1 hi.2 hf)
-      (fun st b x s hi hp => hL.agree st b x s hi.2 hi.1 hp)
+      (softAgree_all ArP _ _)
       (fun st b hX hg hh hw => ⟨Or.inr ⟨b, hw, hg, hh⟩, hX⟩) hD spRestReach17 hFG hL.rest
     fin := fin_of_rest cf hD spRestReach17 hFG hL.rest hL.finRest
     fix := fun st b env nm ord pes hi hX hf => hL.fix st b env nm ord pes (Or.inl hi) hX hf
-    agree := fun st b x s hX hi => hL.agree st b x s hX (Or.inl hi)
+    agree := fun st b x s hX hi => softAgree_all ArP (DOf (tabOf cf)) I17 st b x s hi
     naryReturns := hL.naryReturns
     inFrag := hL.inFrag
     optPill := hL.optPill
