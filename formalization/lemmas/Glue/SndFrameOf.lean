@@ -65,16 +65,14 @@ theorem annot_callBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | n3 _ ihp | n4 _ ihp | n11s _ ihp | memo _ _ ihp | six0 _ _ ihp | six1 _ _ ihp => exact ihp
   | n0 | n1 | bare _ | crash _ | fold _ | bareLit _ _ => intro c hc; simp [Comp.callBells] at hc
 
-/-- **(a) The frame of `snP`**: a table `L'` that keeps the entries of `L` has the same `+sound` as
-`L` at every nomm whose direct calls are bells of `L`, when `L` is closed under the direct calls of
-its nomms (`+sound-far` follows the calls only: `soundFar_mask`, the mask "a bell of `L`"). -/
-theorem snP_frame {L L' : LongB FinMap} (hold : ∀ c n, realOf L.code c = some n → realOf L'.code c = some n)
+/-- **(a) The frame of `+sound-far`** (track V2: the core of `snP_frame`, which reads it through
+`getD`): a table `L'` that keeps the entries of `L` has the same `+sound-far` as `L` at every nomm
+whose direct calls are bells of `L`, when `L` is closed under the direct calls of its nomms
+(`soundFar_mask`, the mask "a bell of `L`"). -/
+theorem soundFar_frame {L L' : LongB FinMap} (hold : ∀ c n, realOf L.code c = some n → realOf L'.code c = some n)
     (hcl : ∀ c n, realOf L.code c = some n → ∀ c' ∈ Comp.callBells n, (realOf L.code c').isSome = true)
     {m : Nomm} (hm : ∀ c ∈ Comp.callBells m, (realOf L.code c).isSome = true) (nd : NeedOrd) :
-    snP L' m nd = snP L m nd := by
-  have e : ∀ L0 : LongB FinMap, snP L0 m nd = (Comp.soundFar (realOf L0.code) 3 m nd).getD false := fun L0 => by
-    show (Comp.soundFar (Compiler.nommOf (codeNoun flagsOf L0.code)) 3 m nd).getD false = _
-    rw [nommOf_codeNoun]
+    Comp.soundFar (realOf L'.code) 3 m nd = Comp.soundFar (realOf L.code) 3 m nd := by
   have hmask : (fun c => if (realOf L.code c).isSome then realOf L'.code c else Option.none) =
       fun c => if (realOf L.code c).isSome then realOf L.code c else Option.none := by
     funext c
@@ -88,8 +86,18 @@ theorem snP_frame {L L' : LongB FinMap} (hold : ∀ c n, realOf L.code c = some 
     rw [hold c n0 h0] at hn
     obtain rfl := Option.some.inj hn
     exact hcl c _ h0
-  rw [e, e, ← SccLoop.soundFar_mask (fun c => (realOf L.code c).isSome) _ hcl' 3 m nd hm,
+  rw [← SccLoop.soundFar_mask (fun c => (realOf L.code c).isSome) _ hcl' 3 m nd hm,
     ← SccLoop.soundFar_mask (fun c => (realOf L.code c).isSome) _ (fun c n _ hn => hcl c n hn) 3 m nd hm, hmask]
+
+/-- **(a) The frame of `snP`**: `soundFar_frame` read through `getD` (`+sound` as the runs ask it). -/
+theorem snP_frame {L L' : LongB FinMap} (hold : ∀ c n, realOf L.code c = some n → realOf L'.code c = some n)
+    (hcl : ∀ c n, realOf L.code c = some n → ∀ c' ∈ Comp.callBells n, (realOf L.code c').isSome = true)
+    {m : Nomm} (hm : ∀ c ∈ Comp.callBells m, (realOf L.code c).isSome = true) (nd : NeedOrd) :
+    snP L' m nd = snP L m nd := by
+  have e : ∀ L0 : LongB FinMap, snP L0 m nd = (Comp.soundFar (realOf L0.code) 3 m nd).getD false := fun L0 => by
+    show (Comp.soundFar (Compiler.nommOf (codeNoun flagsOf L0.code)) 3 m nd).getD false = _
+    rw [nommOf_codeNoun]
+  rw [e, e, soundFar_frame hold hcl hm nd]
 
 /-- **The direct calls of the nomm of `+inlined` are direct calls of nomms of the table.** -/
 theorem inlOf_callInfos {L : LongB FinMap} {hot : Bell → Bool} {b : Bell} {nm : Nomm} (hn : inlOf L hot b = some nm)
@@ -156,6 +164,8 @@ open Formalization SkaModel Glue in
 #check @Glue.annot_callBells
 open Formalization SkaModel Glue in
 #check @Glue.snP_frame
+open Formalization SkaModel Glue in
+#check @Glue.soundFar_frame
 open Formalization SkaModel Glue in
 #check @Glue.inlOf_callInfos
 open Formalization SkaModel Glue in
