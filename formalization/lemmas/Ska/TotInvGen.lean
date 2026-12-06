@@ -193,11 +193,11 @@ theorem bt_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : BTrip id PB (medeL th 
   exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook _) fun _ =>
     qm_medeLoop _ _ _) _ _))) fun _ => BTrip.pure'
 
-/-- **`+forl`**: the join has ONE parameter. -/
-theorem bt_forl (h1 : ∀ r f, PB [r] f) (r o : Nat) : BTrip id PB (forl r o : CM Map (Nat × Nat)) := by
+/-- **`+forl`**: the join has ONE parameter, the register `r`. -/
+theorem bt_forl (r o : Nat) (h1 : ∀ f, PB [r] f) : BTrip id PB (forl r o : CM Map (Nat × Nat)) := by
   unfold forl
   exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r0 => BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r1 =>
-    BTrip.bind' (BTrip.emit' (h1 _ _)) fun barg => BTrip.bind' (BTrip.emit' (h0 _)) fun if0 =>
+    BTrip.bind' (BTrip.emit' (h1 _)) fun barg => BTrip.bind' (BTrip.emit' (h0 _)) fun if0 =>
       BTrip.bind' (BTrip.emit' (h0 _)) fun if1 => BTrip.pure'
 
 end Emitters

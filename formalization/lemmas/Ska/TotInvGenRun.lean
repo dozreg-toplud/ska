@@ -16,8 +16,8 @@ import lemmas.Ska.RawInvCLKUStepsS
   its old ones, `sectThread_parNodup`).
 
 These are the two steps of the soft run that make parameters from old registers; the others make
-none, or one fresh register.  The induction over `runLCS2` (with `GX` at every sub-run's start, from
-`kurs_run`) is not done here.
+none, or one register of the tree or fresh (`+forl`).  Track O28: the bundle `kuStepsI_ab` and
+**`ab_runLCS2`**, `AB` through every run of `runLCS2` (`kurs_run` at `I = AB`), given `+crash-need`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -70,11 +70,55 @@ theorem trip_ab_sect {S : Type} [HoonSet S] (nex0 nex1 : NextL S) (o0 o1 : Nat) 
     all_goals
       exact Trip.ite' _ Trip.fail (Trip.ite' _ Trip.fail (Trip.pure' (fun _ => trivial) fun _ _ => trivial))
 
+/-! ## `AB` through every run of `runLCS2` (track O28)
+
+`kurs_run` (`RawInvCLKURunCases.lean`) is proved once at every state invariant `I` from the bundle
+`KUStepsI S Map I`; here is the bundle at `I = AB`.  Its field `crash` (`+crash-need` of the soft
+run) is a hypothesis: track L1 changes that model. -/
+
+/-- **The bundle at `AB`**: every step that makes no parameter keeps `AB` (its blocks meet `PBR` at
+the start's `re`, which only grows); `+forl`'s join has the parameter `[r]`, distinct and below `re`
+by `GXl`; `+fork` from `GXL` of its tree (`trip_ab_forkL`); `+fork-sure`'s join has the sure need's
+registers, distinct and below `re` by `GXl`; `+sect` (`trip_ab_sect`). -/
+theorem kuStepsI_ab {S : Type} [HoonSet S]
+    (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need),
+      KeepI GenSf.g (AB (Map := Map)) (fun _ => True) [] (crashNeedS (Map := Map) o a n)) :
+    KUStepsI S Map AB where
+  neutral := fun hb h g x g' p e => by
+    obtain ⟨l, b, c, q, -⟩ := h g x g' p e
+    exact ⟨l, b, c, q, fun A _ => ab_of_le ((hb (PBR g.re) (pbr_nil g.re)).run g x g' A trivial e).1 l⟩
+  forl := fun r o g x g' _ e A gx =>
+    ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
+      rw [List.mem_singleton.mp hy]; exact gx.2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
+      ((kuSteps (S := S)).forl r o g x g' e).1
+  fork := fun nex rc g x g' hl e A gx => ((trip_ab_forkL nex rc).run g x g' A ⟨gx, hl⟩ e).1
+  forkSure := fun sur o o0 o1 g x g' _ e A gx =>
+    ab_of_le ((bt_forkSure (pbr_nil g.re) fun _ => gx).run g x g' A trivial e).1
+      (kus_forkSure sur o o0 o1 g x g' e).1
+  sect := fun nex0 nex1 o0 o1 rb cb cw g x g' _ e A _ =>
+    ((trip_ab_sect nex0 nex1 o0 o1 rb cb cw).run g x g' A trivial e).1
+  crash := hc
+
+/-- **`ParNodup` and `ParLt` through every run of `runLCS2`** (`AB`, `ab_iff`): from a goal whose
+tree's registers are distinct and below `re` (`GX`, kept by `gx_runLCS2`) and `LG`, given the field
+`crash` of `KUStepsS` and `+crash-need` keeping `AB`. -/
+theorem ab_runLCS2 {S : Type} [HoonSet S] (Ss : KUStepsS S Map)
+    (hc : ∀ (o : Nat) (a : Sum Nat Nat) (n : Need),
+      KeepI GenSf.g (AB (Map := Map)) (fun _ => True) [] (crashNeedS (Map := Map) o a n))
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S)
+    (region : List Nat) (s s' : GenSf Map) (x : NextL S) (hx : GX s.g.re goal) (hl : LG goal s.g)
+    (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) : AB s'.g :=
+  (kurs_run kuSteps Ss (kuStepsI_ab hc) env snd nm sup goal region s x s' hl h).2.2.2.2 A (gx_sarG hx)
+
 #check @trip_ab_of_bt
 #check @trip_ab_forkL
 #check @trip_ab_sect
+#check @kuStepsI_ab
+#check @ab_runLCS2
 #print axioms trip_ab_forkL
 #print axioms trip_ab_sect
+#print axioms kuStepsI_ab
+#print axioms ab_runLCS2
 
 end Raw
 end SkaModel
