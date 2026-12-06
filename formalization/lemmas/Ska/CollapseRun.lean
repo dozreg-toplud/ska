@@ -498,6 +498,77 @@ theorem pastS_rel {ρ : Nat → Nat → Prop} {env : CallEnv} {x : SccLoop.Shape
   obtain ⟨ρ', le, nw, bo, i, sf, r⟩ := pastL_rel (env := SccLoop.shapeEnvOf x env) rfl hr hi.inv hi.sf e hs
   exact ⟨ρ', ⟨le, nw, bo, fun _ _ => rfl⟩, ⟨i, sf⟩, r⟩
 
+/-- **`+past-if` against `+laze-past-if`** on the two states (track M6, for the kept hints and
+`%mean`): where the lock is small and the test `+sound` keeps the need, both keep it; otherwise the
+need goes behind a new bond, a new block against a new identifier.  `+run` reads `+sound` as `snd`,
+`+run-shape` as `soundS`: the NAMED HYPOTHESIS `hsnd` says they agree on the hinted formula. -/
+theorem pastIfS_rel {ρ : Nat → Nat → Prop} {env : ShapeEnv} {snd : Nomm → NeedOrd → Bool} {nex nex' : NextL CSet}
+    {nom : Nomm} {region : List Nat} {s s' : GenSf (TreapMap mugF)} {l l' : Laze CSet} {st st' : RSt CSet}
+    (hsnd : ∀ ned, soundS env nom ned = some (snd nom ned)) (hr : LzRel ρ nex.laz l) (hi : SInv ρ s st)
+    (hp : liftS (pastIfL snd nex nom region) s = some (nex', s'))
+    (hs : lazePastIf env l nom st = some (l', st')) :
+    ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' nex'.laz l' := by
+  obtain ⟨g', hq, rfl⟩ := liftS_some hp
+  obtain ⟨laz, th⟩ := nex
+  cases laz with
+  | mk sr f bd =>
+  cases l with
+  | mk sr' f' b' =>
+  obtain ⟨hn, e1, e2, rf, rb⟩ := lzRel_mk.1 hr
+  unfold pastIfL at hq
+  unfold lazePastIf at hs
+  obtain ⟨kp, st1, ek, ht⟩ := st_bind hs
+  simp only [Laze.sure] at ek
+  have hk0 : kp = (HoonSet.small sr.lok && snd nom (needToOrd sr.ned)) ∧ st1 = st := by
+    cases hsm : HoonSet.small sr.lok
+    · simp only [e2, hsm, Bool.false_eq_true, ↓reduceIte] at ek
+      cases st_pure ek
+      exact ⟨rfl, rfl⟩
+    · simp only [e1, e2, hsm, ↓reduceIte, hsnd] at ek
+      obtain ⟨ek', rfl⟩ := shLift_some ek
+      cases ek'
+      exact ⟨by simp, rfl⟩
+  obtain ⟨rfl, rfl⟩ := hk0
+  cases hk : (HoonSet.small sr.lok && snd nom (needToOrd sr.ned))
+  · have hc : ¬ (HoonSet.small (Lazy.mk sr f bd).sure.lok = true ∧
+        snd nom (needToOrd (Lazy.mk sr f bd).sure.ned) = true) := by
+      simp only [Lazy.sure]
+      rw [Bool.and_eq_false_iff] at hk
+      rintro ⟨h1, h2⟩
+      rcases hk with h | h <;> simp_all
+    rw [if_neg hc] at hq
+    simp only [hk, Bool.false_eq_true, ↓reduceIte] at ht
+    obtain ⟨o, g1, eo, hq⟩ := st_bind hq
+    obtain ⟨u, g2, et, hq⟩ := st_bind hq
+    cases st_pure hq
+    obtain ⟨i, st2, ei, ht⟩ := st_bind ht
+    cases ei
+    cases st_pure ht
+    obtain ⟨rfl, bo1⟩ := emit_bo eo
+    have bo2 := setTag_bo et
+    refine ⟨ext1 ρ s.g.bo st1.idg, ⟨ext1_le ρ _ _, ext1_from ρ (Nat.le_refl _), by simp only; omega,
+      fun _ _ => rfl⟩, ⟨?_, ?_⟩, ?_⟩
+    · have := hi.inv.ext (hi.inv.unnamed (Nat.le_refl _)) (Nat.lt_succ_self _) (Nat.le_succ _) (Nat.le_refl _)
+      show Inv _ g'.bo (st1.idg + 1)
+      rw [bo2, bo1]; exact this
+    · have := hi.sf.ext (Nat.le_refl _) (Nat.le_refl _)
+      show SfRel _ g'.bo (st1.idg + 1) s.isSoft (sofsHas st1.sofs)
+      rw [bo2, bo1]; exact this
+    · refine lzRel_mk.2 ⟨trivial, rfl, rfl, FkRel.mono (ext1_le ρ _ _) _ _ rf, ?_⟩
+      simp only [BdRel]
+      exact ⟨_, _, _, rfl, ext1_new ρ _ _, lzRel_mk.2 ⟨hn, e1, e2, fkRel_nil, bdRel_nil⟩,
+        BdRel.mono (ext1_le ρ _ _) _ _ rb⟩
+  · have hc : HoonSet.small (Lazy.mk sr f bd).sure.lok = true ∧
+        snd nom (needToOrd (Lazy.mk sr f bd).sure.ned) = true := by
+      simp only [Lazy.sure]
+      rw [Bool.and_eq_true] at hk
+      exact hk
+    rw [if_pos hc] at hq
+    simp only [hk, ↓reduceIte] at ht
+    cases st_pure hq
+    cases st_pure ht
+    exact ⟨ρ, RUp.refl, hi, hr⟩
+
 /-- `+copy` against `+laze-copy` on the two states. -/
 theorem copyS_rel {ρ : Nat → Nat → Prop} {first nex : NextL CSet} {second : Lazy CSet} {a' b' l : Laze CSet}
     {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} (hi : SInv ρ s st) (ha : LzRel ρ first.laz a')
@@ -1715,3 +1786,15 @@ theorem compRealS2_shape_frag (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd
 end SccLoop
 end SkaModel
 end Formalization
+
+#check @Formalization.SkaModel.Comp.RUp
+#check @Formalization.SkaModel.Comp.RUp.add
+#check @Formalization.SkaModel.Comp.callBlock_up
+#check @Formalization.SkaModel.Comp.pastIfS_rel
+#check @Formalization.SkaModel.Comp.SofAgreeAt
+#check @Formalization.SkaModel.Comp.sofAgreeAt_of_B
+#check @Formalization.SkaModel.Comp.Inv.ext
+#check @Formalization.SkaModel.Comp.SfRel.soft
+#print axioms Formalization.SkaModel.Comp.sim_run
+#print axioms Formalization.SkaModel.SccLoop.collapseAgree_frag
+#print axioms Formalization.SkaModel.Comp.pastIfS_rel
