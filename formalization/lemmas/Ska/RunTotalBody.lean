@@ -585,6 +585,13 @@ end Arms
 #print axioms fb_copyL
 
 
+/-- (track W27c) `FB` off any set of a step that writes no body: the primitives (`fbb`) and the
+arms above that write none (the argument a site of `OkUp.up` / `OkUp.grow` / `LiftRet.ok` passes). -/
+macro "fbany" : tactic => `(tactic| first
+  | exact fb_simpleNextL _ | exact fb_pastL _ _ _ _ | exact fb_pastIfL _ _ _ _ | exact fb_lazyBound _ _
+  | exact fb_bombL _ | exact fb_forl _ _ | exact fb_doneBlocks | exact fb_getCond | exact fb_needOrdAllocRegs _
+  | exact FB.sureRequireLook' _ | exact fb_sect | fbb)
+
 #check @FrB.trans
 #check @FrB.tagged
 #check @FrB.fresh
