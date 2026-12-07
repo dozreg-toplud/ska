@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFrag`, THE N-ARY CLASS REAL CODE REACHES: `inFrag` AT 84 OF 87 KEYS (track B3, 2026-12-07, continuation of
+  B2, `reports-2026-12-07/track-B3.md`; ba5bc880 .. 6105a839).  New `Glue/DirFrag.lean`: `Glue.DirFrag` is
+  `Frag0B`'s class (`pure ∧ shapeOK`) with direct calls, read through the annotation as `Frag0`: `PureBut D`
+  (`Nomm.pure` with the admitted calls as a parameter; `pureBut_none`: `Nomm.pure` its instance), `DirCall`
+  (no `SplitsLess`: it fails at 35 of the 84 members, so it is a premise of the run lemmas, not of the code).
+  EXECUTED (`checks/Glue/BakeDirCheck.lean`, about 25 s): `inFrag` at `bakeN SockB (FN15 ∪ DirFrag)` holds at
+  84 of the 87 keys (was 7 at `FN16`; the 3 left: 2 soft calls, 1 `[7 p q]` outside `shapeOK`); 164 of the
+  501 `%done` compiles are in the class.  PROVED: `rawNaryD_dirFrag` from ONE named premise `DirFragRun`
+  (kind C: every `%done` run from `gen0` of an annotated member meets `RunOKGB`; 520 runs of the implied
+  contract agree, 0 disagree); `qDirect_of_annot`, `PureBut.mono`, `dirFrag_of_frag0B`.  No existing file
+  changed; `full17_linked` byte-identical.
 - THE DIRECT-CALL CLASS REAL CODE NEEDS; REAL CODE BAKES AT 3 FINAL COMPILES (track B2, 2026-12-07,
   continuation of B1, `reports-2026-12-07/track-B2.md`; b02bd476 .. 06b34bf4).  EXECUTED
   (`checks/Glue/BakeDirCheck.lean`, 16 s): `inFrag` at `bakeN SockB (FN15 ∪ CallTreeDNB)` holds at the same 7
