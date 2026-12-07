@@ -53,7 +53,7 @@ now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field 
 `keepI_then` where one of the two is open).  Proved: every field but the premises.  Open, in the relative form
 (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `into`, `leaf`, `fork`, `forkSure`,
 `sect`, `hopJoin`, `collapse`, `lazyShut`, `kerf`, `softBond`, `meanBond`, `mede`; `MI` alone `tail`; `OS` alone
-(given `DI` and `MI` after) `split`, `simpleNext`, `pastIf`, `lazyBound`, `past`, and the law `leap`. -/
+(given `DI` and `MI` after) `split`, and the law `leap`. -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
     (htail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
@@ -116,27 +116,13 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (hsplitO : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
       KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (splitL nex)) noD
         (fun _ => []) (fun x => ThenI (AndI DI (MI (Map := Map))) OS ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs)))
-    (hsimpleNextO : ∀ (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), GoalJ NoA goal →
-      KeepI GenSf.g (DMO ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal) (liftS (simpleNextL goal)) noD
-        (fun _ => []) (fun x => ThenI (AndI DI (MI (Map := Map))) OS ((x.goal, R, γ) :: Gs)))
-    (hpastIfO : ∀ (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
-      (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (pastIfL snd nex nom region))
-        noD (fun _ => []) (fun x => ThenI (AndI DI (MI (Map := Map))) OS ((x.goal, R, γ) :: Gs)))
-    (hlazyBoundO : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (Comp.lazyBound nex region))
-        noD (fun _ => []) (fun x => ThenI (AndI DI (MI (Map := Map))) OS ((x.goal, R, γ) :: Gs)))
-    (hpastO : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
-      (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (pastL cod nex nom region))
-        noD (fun _ => []) (fun x => ThenI (AndI DI (MI (Map := Map))) OS ((x.goal, R, γ) :: Gs)))
     (hleapO : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map), leap laz q r = some (some (rest, bys)) →
       DMO ((CGoalL.next laz th, R, γ) :: Gs) s → OS ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s) :
     KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck where
-  past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj) (keepI_then
-    (keepI_ofGXl fun s x s' p e i gx _ => mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx)
-    (hpastO cod nex nom region R γ Gs hj))
+  past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx
+      ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
   copy first second R γ Gs hj := keepI_and (Kd.copy first second R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_copy first second R γ Gs hj s x s' e i.2.1
       (os_hCopy first [second] R γ Gs s i.2.2), os_copy first second R γ Gs hj s x s' e i.2.1 i.2.2⟩)
@@ -148,14 +134,15 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj) (keepI_then
     (keepI_ofGXl fun s x s' p e i gx _ => mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1) (hsplitO nex R γ Gs hj))
   into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj) (hinto nex axe R γ Gs hj)
-  simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg) (keepI_then
-    (keepI_ofGXl fun s x s' p e i gx _ => mi_simpleNext goal R γ Gs hg s x s' p e i.2.1 gx) (hsimpleNextO goal R γ Gs hg))
-  pastIf snd nex nom region R γ Gs hj := keepI_and (Kd.pastIf snd nex nom region R γ Gs hj) (keepI_then
-    (keepI_ofGXl fun s x s' p e i gx _ => mi_pastIf snd nex nom region R γ Gs hj s x s' p e i.2.1 gx)
-    (hpastIfO snd nex nom region R γ Gs hj))
-  lazyBound nex region R γ Gs hj := keepI_and (Kd.lazyBound nex region R γ Gs hj) (keepI_then
-    (keepI_ofGXl fun s x s' p e i gx _ => mi_lazyBound nex region R γ Gs hj s x s' p e i.2.1 gx)
-    (hlazyBoundO nex region R γ Gs hj))
+  simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_simpleNext goal R γ Gs hg s x s' p e i.2.1 gx
+      ⟨W.1, os_simpleNext i.2.2 W.2⟩)
+  pastIf snd nex nom region R γ Gs hj := keepI_and (Kd.pastIf snd nex nom region R γ Gs hj)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_pastIf snd nex nom region R γ Gs hj s x s' p e i.2.1 gx
+      ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
+  lazyBound nex region R γ Gs hj := keepI_and (Kd.lazyBound nex region R γ Gs hj)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_lazyBound nex region R γ Gs hj s x s' p e i.2.1 gx
+      ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
   copyAll nex bys R γ Gs hj := keepI_and (Kd.copyAll nex bys R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => mo_copyAll R γ Gs bys nex s x s' hj e i.2.1 i.2.2)
   leaf env sup nm goal region R γ Gs hn hg := keepI_and (Kd.leaf env sup nm goal region R γ Gs hn hg)

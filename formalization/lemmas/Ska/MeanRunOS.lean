@@ -273,6 +273,32 @@ theorem os_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
   obtain ⟨g', e', rfl⟩ := liftS_some e
   exact copyOneSide_grow O rfl (forl_keep e' D.lab).1.ops
 
+/-! ## A wrapped root and `+simple-next` (from `MI`'s steps: `WrapKeep`) -/
+
+/-- **A wrapped top tree at `OS`** (`+past`, `+past-if`, `+lazy-bound`, from `mi_past`, `mi_pastIf`,
+`mi_lazyBound`): its new entries are old or at the fresh `bo`, where no moved entry is keyed (`MI.klt`). -/
+theorem os_wrapKeep {Γ : Type} {laz laz' : Lazy S} {th th' : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s s' : GenSf Map} (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (W : WrapKeep s s' laz laz') : OS ((CGoalL.next laz' th', R, γ) :: Gs) s' := by
+  rw [os_cons, elTrees_next] at O ⊢
+  refine copyOneSide_grow (copyOneSide_replace (A := []) O fun l hl => ?_) W.2.1 W.1.ops
+  rcases W.2.2 l hl with h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inr fun c hc hh => absurd (D.klt _ c hc hh) (by rw [h]; exact Nat.lt_irrefl _))
+
+/-- **`+simple-next` at `OS`** (from `mi_simpleNext`): the goal kept, or a new tree with no entry. -/
+theorem os_simpleNext {Γ : Type} {goal : CGoalL S} {x : NextL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s s' : GenSf Map} (O : OS ((goal, R, γ) :: Gs) s)
+    (W : TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ (goal = x.goal ∨ entries x.laz = [])) : OS ((x.goal, R, γ) :: Gs) s' := by
+  rw [os_cons] at O ⊢
+  refine copyOneSide_grow ?_ W.2.1 W.1.ops
+  rcases W.2.2 with h | h
+  · rw [← h]; exact O
+  · show CopyOneSide s ([x.laz] ++ (R ++ Gs.flatMap elTrees))
+    refine copyOneSide_append_nil (fun t ht => by rw [List.mem_singleton] at ht; rw [ht]; exact h)
+      (copyOneSide_sublist O ?_)
+    simp only [elTrees, List.append_assoc]; exact List.sublist_append_right _ _
+
 #check @gLaz
 #check @elTrees
 #check @OS
@@ -299,6 +325,8 @@ theorem os_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #check @os_tail
 #check @os_pastFork
 #check @os_forl
+#check @os_wrapKeep
+#check @os_simpleNext
 
 end Raw
 end SkaModel

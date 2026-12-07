@@ -461,6 +461,14 @@ theorem mi_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
 
 /-! ## A wrapped root: `+lazy-bound`, `+past-if`, `+past` (track W28l) -/
 
+/-- **What a step that wraps the top's tree keeps** (track W28o, for the cross-tree clause `OS`): every op
+definition, the soft map, and every entry of the new tree is old or at the fresh `bo`. -/
+def WrapKeep (s s' : GenSf Map) (laz laz' : Lazy S) : Prop :=
+  TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ ∀ y ∈ entries laz', y ∈ entries laz ∨ y.1 = s.g.bo
+
+theorem WrapKeep.refl (s : GenSf Map) (laz : Lazy S) : WrapKeep s s laz laz :=
+  ⟨TieKeep.refl _, rfl, fun _ hy => Or.inl hy⟩
+
 /-- **A wrapped root at `MI`** (`di_nextStep`'s counterpart for `+lazy-bound`, `+past-if`, `+past`): an `NC`
 step to a new `%next` top at the fresh hop `o` (`bo` before the step) whose tree has `wrapEs`'s shape;
 the riders move to `o`.  Every new entry is old or at `o`, where no moved entry is keyed (`klt`). -/
@@ -468,10 +476,12 @@ theorem mi_wrap {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {
     {m : CM Map α} (hm : NC m) {s : GenSf Map} {x : α} {g' : Comp.Gen Map} (e : m s.g = some (x, g'))
     (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) {o : Nat} (ho : o = s.g.bo)
     (hw : ∀ y ∈ treeEs laz' o, (y.1 = o ∧ (y.2.sure = laz.sure ∨ y.2.sure = Sure.bunt)) ∨ y ∈ entries laz) :
-    MI ((CGoalL.next laz' (jmp0 o), R, γ) :: Gs) ⟨g', s.soft⟩ := by
+    MI ((CGoalL.next laz' (jmp0 o), R, γ) :: Gs) ⟨g', s.soft⟩ ∧ WrapKeep s ⟨g', s.soft⟩ laz laz' := by
   have F := hm.fnj s.g x g' D.lab e
   have old : ∀ l ∈ laz :: R, ∀ y ∈ entries l, ∃ e ∈ (CGoalL.next laz th, R, γ) :: Gs, y ∈ elEs e := fun l hl y hy =>
     ⟨_, List.mem_cons_self .., by rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l, hl, List.mem_cons_of_mem _ hy⟩⟩
+  refine ⟨?_, hm.tg s.g x g' D.lab e, rfl, fun y hy =>
+    (hw y (by rw [treeEs]; exact List.mem_cons_of_mem _ hy)).symm.imp_right fun h => h.1.trans ho⟩
   refine D.frame (hm.tg s.g x g' D.lab e) F.2.1 F.1 fun e1 he1 p hp => ?_
   rcases List.mem_cons.mp he1 with rfl | he1
   · rw [elEs_nextF, fEs] at hp
@@ -490,7 +500,7 @@ theorem mi_wrap {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {
 theorem mi_lazyBound {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
     (e : liftS (Comp.lazyBound nex region) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
-    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' := by
+    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' ∧ WrapKeep s s' nex.laz x.laz := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have e0 := e'
   unfold Comp.lazyBound at e0
@@ -508,14 +518,14 @@ theorem mi_lazyBound {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (
 theorem mi_pastIf {Γ : Type} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (hL : LL nex.laz s.g) (e : liftS (pastIfL snd nex nom region) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
-    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' := by
+    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' ∧ WrapKeep s s' nex.laz x.laz := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have e0 := e'
   unfold pastIfL at e0
   split at e0
   · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
     obtain ⟨rfl, rfl⟩ := e0
-    exact D
+    exact ⟨D, WrapKeep.refl s nex.laz⟩
   · obtain ⟨o, g1, e1, e0⟩ := bind_some e0
     obtain ⟨u, g2, e2, e0⟩ := bind_some e0
     have ho : o = s.g.bo := by rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e1; exact e1.1.symm
@@ -527,14 +537,14 @@ theorem mi_pastIf {Γ : Type} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) 
 theorem mi_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (hL : LL nex.laz s.g) (e : liftS (pastL cod nex nom region) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
-    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' := by
+    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' ∧ WrapKeep s s' nex.laz x.laz := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have e0 := e'
   unfold pastL at e0
   split at e0
   · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
     obtain ⟨rfl, rfl⟩ := e0
-    exact D
+    exact ⟨D, WrapKeep.refl s nex.laz⟩
   · cases hh : hinted cod nom with
     | none => simp [hh] at e0
     | some b =>
@@ -542,7 +552,7 @@ theorem mi_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : 
     | false =>
       simp only [hh, pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
       obtain ⟨rfl, rfl⟩ := e0
-      exact D
+      exact ⟨D, WrapKeep.refl s nex.laz⟩
     | true =>
       simp only [hh] at e0
       obtain ⟨o, g1, e1, e0⟩ := bind_some e0
@@ -771,7 +781,8 @@ riders' entries are old. -/
 theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hg : GoalJ NoA goal) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (hL : LG goal s.g)
     (e : liftS (simpleNextL goal) s = some (x, s')) (D : MI ((goal, R, γ) :: Gs) s)
-    (hx : GXl s.g.re (sarG goal)) : MI ((x.goal, R, γ) :: Gs) s' := by
+    (hx : GXl s.g.re (sarG goal)) : MI ((x.goal, R, γ) :: Gs) s' ∧
+      (TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ (goal = x.goal ∨ entries x.laz = [])) := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have F := (nc_simpleNextL goal hg).fnj s.g x g' D.lab e'
   have T := (nc_simpleNextL goal hg).tg s.g x g' D.lab e'
@@ -789,6 +800,7 @@ theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
       rw [simpleNextL_pick, Option.some.injEq, Prod.mk.injEq] at e'
       obtain ⟨rfl, -⟩ := e'
       exact Or.inr ⟨rfl, rfl, rfl⟩
+  refine ⟨?_, T, rfl, hx0.imp (fun h => h) fun h => by rw [entries_parts, h.2.1, h.2.2]; simp [bondEntries, forkEntries]⟩
   refine D.frame T F.2.1 F.1 fun e1 he1 p hp => ?_
   rcases List.mem_cons.mp he1 with rfl | he1
   · rcases hx0 with h0 | ⟨hth, hf, hb⟩
@@ -873,6 +885,8 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #print axioms mi_forl
 #check @mi_pastFork
 #print axioms mi_pastFork
+#check @WrapKeep
+#check @WrapKeep.refl
 #check @mi_wrap
 #check @mi_lazyBound
 #check @mi_pastIf
