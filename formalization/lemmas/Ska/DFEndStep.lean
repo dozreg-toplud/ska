@@ -2153,6 +2153,358 @@ theorem dfGS_copyAll [MapKeys Map] {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs
 #check @dfGS_copyAll
 #print axioms dfGS_copyAll
 
+/-! ## The walks of `+split` and `+into` as merges (track O51g) -/
+
+theorem lk_iff_tw {L : List (Nat × Lazy S)} {k y : Nat} : LK L k y ↔ TW L k y :=
+  ⟨fun ⟨e, he, h1, h2⟩ => ⟨e, he, h1, (mem_flatten _ _).mpr h2⟩,
+   fun ⟨e, he, h1, h2⟩ => ⟨e, he, h1, (mem_flatten _ _).mp h2⟩⟩
+
+/-- **`MergeR` at a smaller input and a smaller output with the same registers per label** (track O51g;
+`+lazy-prune` drops only entries with no register).  `MergeR.congr` is the case of the same entries. -/
+theorem MergeR.sub {Src : Nat × Lazy S → Prop} {La Lc La' Lc' : List (Nat × Lazy S)} {P : Nat → List Pole}
+    {g g' : Comp.Gen Map} (h : MergeR Src La Lc P g g') (ha : ∀ e ∈ La', e ∈ La) (hc : ∀ e ∈ Lc', e ∈ Lc)
+    (hk : ∀ k y, LK Lc k y → LK Lc' k y) : MergeR Src La' Lc' P g g' where
+  le := h.le
+  cond := h.cond
+  bo := h.bo
+  drop := h.drop
+  prep := h.prep
+  wr := h.wr
+  rd k op hop y hy := hk k y (h.rd k op hop y hy)
+  cov e he y hy := (h.cov e (ha e he) y hy).imp_right (hk e.1 y)
+  ent e he := h.ent e (hc e he)
+
+/-- **A node of a two-halves walk is a merge** (track O51g): from the node's entry `(o, l)` to its halves'
+`(o, lh)`, `(o, lt)` (any lazies with the node's sure needs), with ops in front at `o`. -/
+def NodeMR (node : Sure S → Nat → CM Map (Sure S × Sure S)) : Prop :=
+  ∀ (Src : Nat × Lazy S → Prop) (s : Sure S) (o : Nat) (g g' : Comp.Gen Map) (sh st : Sure S) (l lh lt : Lazy S),
+    node s o g = some ((sh, st), g') → g.drop = false → Src (o, l) → l.sure = s → lh.sure = sh → lt.sure = st →
+    ∃ P, MergeR Src [(o, l)] [(o, lh), (o, lt)] P g g'
+
+/-- **A node's merge from its ops** (track O51g): `A` put in front at `o`, `cond`, `bo`, `drop` kept; `A`
+writes registers of the node and reads registers of the halves; every register of the node is in a half
+or written by `A`; every register of a half is the node's or fresh. -/
+theorem mr_node {Src : Nat × Lazy S → Prop} {o : Nat} {l lh lt : Lazy S} {A : List Pole} {g g' : Comp.Gen Map}
+    (hS : Src (o, l)) (hre : g.re ≤ g'.re) (hc : g'.cond = g.cond) (hbo : g'.bo = g.bo) (hd : g'.drop = g.drop)
+    (hP : Prep (fun k => if k = o then A else []) g.blocks g'.blocks)
+    (hw : ∀ p ∈ A, ∀ x ∈ poleWr p, NMem l.sure.ned x)
+    (hr : ∀ op ∈ A, ∀ y ∈ aliasReads op, NMem lh.sure.ned y ∨ NMem lt.sure.ned y)
+    (hcov : ∀ y, NMem l.sure.ned y → y ∈ defsOf A ∨ NMem lh.sure.ned y ∨ NMem lt.sure.ned y)
+    (hent : ∀ y, NMem lh.sure.ned y ∨ NMem lt.sure.ned y → NMem l.sure.ned y ∨ (g.re ≤ y ∧ y < g'.re)) :
+    MergeR Src [(o, l)] [(o, lh), (o, lt)] (fun k => if k = o then A else []) g g' where
+  le := hre
+  cond := hc
+  bo := hbo
+  drop := hd
+  prep := hP
+  wr k p hp x hx := by
+    by_cases hk : k = o
+    · rw [if_pos hk] at hp; exact ⟨(o, l), hS, hk.symm, hw p hp x hx⟩
+    · rw [if_neg hk] at hp; cases hp
+  rd k op hop y hy := by
+    by_cases hk : k = o
+    · rw [if_pos hk] at hop
+      rcases hr op hop y hy with h | h
+      · exact ⟨(o, lh), List.mem_cons_self .., hk.symm, h⟩
+      · exact ⟨(o, lt), List.mem_cons_of_mem _ (List.mem_singleton_self _), hk.symm, h⟩
+    · rw [if_neg hk] at hop; cases hop
+  cov e he y hy := by
+    rw [List.mem_singleton] at he; subst he
+    rcases hcov y hy with h | h | h
+    · exact Or.inl (by rw [if_pos rfl]; exact h)
+    · exact Or.inr ⟨(o, lh), List.mem_cons_self .., rfl, h⟩
+    · exact Or.inr ⟨(o, lt), List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl, h⟩
+  ent e he := by
+    have he' : e = (o, lh) ∨ e = (o, lt) := by
+      simpa only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] using he
+    rcases he' with rfl | rfl
+    · refine ⟨⟨(o, l), hS, rfl⟩, fun y hy => ?_⟩
+      rcases hent y (Or.inl hy) with h | h
+      · exact Or.inl ⟨(o, l), hS, rfl, h⟩
+      · exact Or.inr h
+    · refine ⟨⟨(o, l), hS, rfl⟩, fun y hy => ?_⟩
+      rcases hent y (Or.inr hy) with h | h
+      · exact Or.inl ⟨(o, l), hS, rfl, h⟩
+      · exact Or.inr h
+
+section WalkMR
+variable {node : Sure S → Nat → CM Map (Sure S × Sure S)} {loop : Lazy S → Nat → CM Map (Lazy S × Lazy S)}
+  {forks : List (ForkE S) → CM Map (List (ForkE S) × List (ForkE S))}
+  {bonds : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))}
+
+mutual
+/-- **A two-halves walk is a merge** (track O51g; `+split`'s and `+into`'s `split-loop`): from the tree
+rooted at `o` to its two halves rooted at `o`, when every node is (`NodeMR`); the walk lemma of the shape of
+`allE_walkLoop` for `MergeR` (`MergeR.seq` along the walk, `MergeR.sub` at `+lazy-prune`). -/
+theorem mr_walkLoop (W : Walk2 node loop forks bonds) (hN : NodeMR node) (Src : Nat × Lazy S → Prop) :
+    ∀ (l : Lazy S) (o : Nat) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S),
+    loop l o g = some (x, g') → g.drop = false → (∀ e ∈ (o, l) :: entries l, Src e) →
+    ∃ P, MergeR Src ((o, l) :: entries l) (((o, x.1) :: entries x.1) ++ ((o, x.2) :: entries x.2)) P g g'
+  | mk s f b, o, g, g', x, h, hd, hS => by
+    rw [W.eqLoop] at h
+    obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
+    dsimp only at h
+    by_cases hfb : (f.isEmpty && b.isEmpty) = true
+    · rw [if_pos hfb] at h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
+      obtain ⟨hf, hb⟩ := hfb
+      obtain ⟨P, M⟩ := hN Src s o g _ sh st (mk s f b) (ofSure sh) (ofSure st) h1 hd
+        (hS _ (List.mem_cons_self ..)) rfl rfl rfl
+      refine ⟨P, M.congr (fun e he => ?_) (fun e => ?_)⟩
+      · rw [hf, hb] at he ⊢; simpa [entries, bondEntries, forkEntries] using he
+      · simp [entries_ofSure]
+    · rw [if_neg hfb] at h
+      obtain ⟨⟨fh, ft⟩, g2, h2, h⟩ := bind_some h
+      dsimp only at h
+      obtain ⟨⟨bh, bt⟩, g3, h3, h⟩ := bind_some h
+      dsimp only at h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨P1, M1⟩ := hN Src s o g g1 sh st (mk s f b) (lazyPrune (mk sh fh bh)) (lazyPrune (mk st ft bt)) h1 hd
+        (hS _ (List.mem_cons_self ..)) rfl rfl rfl
+      have hS' : ∀ e, e ∈ bondEntries b ∨ e ∈ forkEntries f → Src e := fun e he =>
+        hS e (List.mem_cons_of_mem _ (by simp only [entries, List.mem_append]; exact he))
+      obtain ⟨P2, M2⟩ := mr_walkForks W hN Src f g1 g2 _ h2 (M1.drop.trans hd) (fun e he => hS' e (Or.inr he))
+      obtain ⟨P3, M3⟩ := mr_walkBonds W hN Src b g2 g3 _ h3 (M2.drop.trans (M1.drop.trans hd))
+        (fun e he => hS' e (Or.inl he))
+      refine ⟨_, ((M1.seq M2).seq M3).sub (fun e he => ?_) (fun e he => ?_) (fun k y hk => ?_)⟩
+      · simp only [entries, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at he ⊢
+        rcases he with he | he | he
+        · exact Or.inl (Or.inl he)
+        · exact Or.inr he
+        · exact Or.inl (Or.inr he)
+      · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at he ⊢
+        rcases he with (he | he) | (he | he)
+        · exact Or.inl (Or.inl (Or.inl he))
+        · have := entries_prune_sub _ e he
+          simp only [entries, List.mem_append] at this
+          rcases this with h | h
+          · exact Or.inr (Or.inl h)
+          · exact Or.inl (Or.inr (Or.inl h))
+        · exact Or.inl (Or.inl (Or.inr he))
+        · have := entries_prune_sub _ e he
+          simp only [entries, List.mem_append] at this
+          rcases this with h | h
+          · exact Or.inr (Or.inr h)
+          · exact Or.inl (Or.inr (Or.inr h))
+      · rw [lk_iff_tw] at hk ⊢
+        simp only [tw_append, tw_cons] at hk
+        rw [tw_append]
+        rcases hk with ((h | h | h) | (h | h)) | (h | h)
+        · exact Or.inl (tw_cons.mpr (Or.inl h))
+        · exact Or.inr (tw_cons.mpr (Or.inl h))
+        · exact absurd h tw_nil
+        · exact Or.inl (tw_prune_parts (Or.inr h))
+        · exact Or.inr (tw_prune_parts (Or.inr h))
+        · exact Or.inl (tw_prune_parts (Or.inl h))
+        · exact Or.inr (tw_prune_parts (Or.inl h))
+
+theorem mr_walkForks (W : Walk2 node loop forks bonds) (hN : NodeMR node) (Src : Nat × Lazy S → Prop) :
+    ∀ (f : List (ForkE S)) (g g' : Comp.Gen Map) (x : List (ForkE S) × List (ForkE S)),
+    forks f g = some (x, g') → g.drop = false → (∀ e ∈ forkEntries f, Src e) →
+    ∃ P, MergeR Src (forkEntries f) (forkEntries x.1 ++ forkEntries x.2) P g g'
+  | [], g, g', x, h, _, _ => by
+    rw [W.eqForks0] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨_, MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) g⟩
+  | ((oy, y), (on, n)) :: rest, g, g', x, h, hd, hS => by
+    rw [W.eqForks1] at h
+    obtain ⟨⟨yh, yt⟩, g1, h1, h⟩ := bind_some h
+    dsimp only at h
+    obtain ⟨⟨nh, nt⟩, g2, h2, h⟩ := bind_some h
+    dsimp only at h
+    obtain ⟨⟨rh, rt⟩, g3, h3, h⟩ := bind_some h
+    dsimp only at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [forkEntries, List.mem_append] at hS
+    obtain ⟨P1, M1⟩ := mr_walkLoop W hN Src y oy g g1 _ h1 hd (fun e he => hS e (Or.inl (Or.inl he)))
+    obtain ⟨P2, M2⟩ := mr_walkLoop W hN Src n on g1 g2 _ h2 (M1.drop.trans hd) (fun e he => hS e (Or.inl (Or.inr he)))
+    obtain ⟨P3, M3⟩ := mr_walkForks W hN Src rest g2 g3 _ h3 (M2.drop.trans (M1.drop.trans hd))
+      (fun e he => hS e (Or.inr he))
+    refine ⟨_, ((M1.seq M2).seq M3).congr (fun e he => ?_) (fun e => ?_)⟩
+    · simpa only [forkEntries, List.mem_append] using he
+    · simp only [forkEntries, List.mem_append, or_assoc, or_left_comm, or_comm]
+
+theorem mr_walkBonds (W : Walk2 node loop forks bonds) (hN : NodeMR node) (Src : Nat × Lazy S → Prop) :
+    ∀ (b : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (x : List (Nat × Lazy S) × List (Nat × Lazy S)),
+    bonds b g = some (x, g') → g.drop = false → (∀ e ∈ bondEntries b, Src e) →
+    ∃ P, MergeR Src (bondEntries b) (bondEntries x.1 ++ bondEntries x.2) P g g'
+  | [], g, g', x, h, _, _ => by
+    rw [W.eqBonds0] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨_, MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) g⟩
+  | (o, l) :: rest, g, g', x, h, hd, hS => by
+    rw [W.eqBonds1] at h
+    obtain ⟨⟨lh, lt⟩, g1, h1, h⟩ := bind_some h
+    dsimp only at h
+    obtain ⟨⟨rh, rt⟩, g2, h2, h⟩ := bind_some h
+    dsimp only at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [bondEntries, List.mem_append] at hS
+    obtain ⟨P1, M1⟩ := mr_walkLoop W hN Src l o g g1 _ h1 hd (fun e he => hS e (Or.inl he))
+    obtain ⟨P2, M2⟩ := mr_walkBonds W hN Src rest g1 g2 _ h2 (M1.drop.trans hd) (fun e he => hS e (Or.inr he))
+    refine ⟨_, (M1.seq M2).congr (fun e he => ?_) (fun e => ?_)⟩
+    · simpa only [bondEntries, List.mem_append] using he
+    · simp only [bondEntries, List.mem_append, or_assoc, or_left_comm, or_comm]
+end
+end WalkMR
+
+/-- **A node of `+split` is a merge** (track O51g): `+split-need` puts `con h t r` at `o` for a `%this` /
+`%both` need (`r` the node's root, `h`, `t` the halves' roots), nothing for `%pair` / `%none`. -/
+theorem nodeMR_splitSure : NodeMR (Map := Map) (splitSure (S := S)) := by
+  intro Src s o g g' sh st l lh lt h hd hS hl hh ht
+  unfold splitSure at h
+  obtain ⟨⟨lk1, lk2⟩, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨⟨nh, nt⟩, g2⟩, h2, e⟩ := Option.map_eq_some_iff.mp h
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+  have hh' : lh.sure.ned = nh := by rw [hh]
+  have ht' : lt.sure.ned = nt := by rw [ht]
+  have hl' : l.sure.ned = s.ned := by rw [hl]
+  have hP0 : Prep (fun k => if k = o then ([] : List Pole) else []) g.blocks g.blocks := by
+    simp only [ite_self]; exact prep_nil _
+  cases hn : s.ned with
+  | pair p q =>
+    rw [hn] at h2
+    simp only [splitNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
+    exact ⟨_, mr_node (A := []) (lh := lh) (lt := lt) hS (Nat.le_refl _) rfl rfl rfl hP0 (fun p hp => by cases hp)
+      (fun op hop => by cases hop) (fun y hy => by rw [hl', hn] at hy; rw [hh', ht']; exact Or.inr hy)
+      (fun y hy => by rw [hh', ht'] at hy; rw [hl', hn]; exact Or.inl hy)⟩
+  | none =>
+    rw [hn] at h2
+    simp only [splitNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
+    exact ⟨_, mr_node (A := []) (lh := lh) (lt := lt) hS (Nat.le_refl _) rfl rfl rfl hP0 (fun p hp => by cases hp)
+      (fun op hop => by cases hop) (fun y hy => by rw [hl', hn] at hy; exact hy.elim)
+      (fun y hy => by rw [hh', ht'] at hy; rcases hy with hy | hy <;> exact hy.elim)⟩
+  | this r =>
+    rw [hn] at h2
+    simp only [splitNeed, bind_apply, re_apply, Option.bind_some] at h2
+    obtain ⟨⟨_, g3⟩, h3, h2⟩ := Option.bind_eq_some_iff.mp h2
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
+    obtain ⟨e1, e2, e3, -⟩ := addOps_gen h3
+    obtain ⟨-, hc, hP⟩ := addOps_step (g := { g with re := g.re + 1 + 1 }) hd h3
+    refine ⟨_, mr_node (lh := lh) (lt := lt) hS (by rw [e1]; show g.re ≤ g.re + 1 + 1; omega) hc e2 e3 hP
+      (fun p hp x hx => ?_) (fun op hop y hy => ?_) (fun y hy => ?_) (fun y hy => ?_)⟩
+    · rw [List.mem_singleton] at hp; subst hp
+      rw [hl', hn]; simpa [Comp.poleWr, NMem] using hx
+    · rw [List.mem_singleton] at hop; subst hop
+      rw [hh', ht']; simpa [NMem] using reads_con.mp hy
+    · rw [hl', hn] at hy
+      exact Or.inl (by simp only [NMem] at hy; subst hy; simp [defsOf, aliasDst])
+    · rw [hh', ht'] at hy
+      simp only [NMem] at hy
+      rw [e1]
+      rcases hy with rfl | rfl
+      · exact Or.inr ⟨Nat.le_refl _, by show _ < g.re + 1 + 1; omega⟩
+      · exact Or.inr ⟨Nat.le_succ _, by show _ < g.re + 1 + 1; omega⟩
+  | both r p q =>
+    rw [hn] at h2
+    simp only [splitNeed] at h2
+    obtain ⟨⟨r1, n1⟩, g4, h4, h2⟩ := bind_some h2
+    obtain ⟨⟨r2, n2⟩, g5, h5, h2⟩ := bind_some h2
+    obtain ⟨_, g6, h6, h2⟩ := bind_some h2
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
+    obtain ⟨G1, L1, M1, -⟩ := must_spec h4
+    obtain ⟨G2, L2, M2, -⟩ := must_spec h5
+    have K1 := must_top h4
+    have K2 := must_top h5
+    have k1 : g4.blocks = g.blocks := by rw [G1]
+    have k2 : g5.blocks = g4.blocks := by rw [G2]
+    have c1 : g4.cond = g.cond := by rw [G1]
+    have c2 : g5.cond = g4.cond := by rw [G2]
+    have b1 : g4.bo = g.bo := by rw [G1]
+    have b2 : g5.bo = g4.bo := by rw [G2]
+    have d1 : g4.drop = g.drop := by rw [G1]
+    have d2 : g5.drop = g4.drop := by rw [G2]
+    obtain ⟨e1, e2, e3, -⟩ := addOps_gen h6
+    obtain ⟨-, hc, hP⟩ := addOps_step (by rw [d2, d1]; exact hd) h6
+    rw [k2, k1] at hP
+    refine ⟨_, mr_node (lh := lh) (lt := lt) hS (by omega) (by rw [hc, c2, c1]) (by rw [e2, b2, b1])
+      (by rw [e3, d2, d1]) hP (fun p hp x hx => ?_) (fun op hop y hy => ?_) (fun y hy => ?_) (fun y hy => ?_)⟩
+    · rw [List.mem_singleton] at hp; subst hp
+      rw [hl', hn]; simp only [Comp.poleWr, List.mem_singleton] at hx; subst hx; exact Or.inl rfl
+    · rw [List.mem_singleton] at hop; subst hop
+      rw [hh', ht']
+      rcases reads_con.mp hy with rfl | rfl
+      · exact Or.inl K1
+      · exact Or.inr K2
+    · rw [hl', hn] at hy
+      rcases hy with rfl | hy | hy
+      · exact Or.inl (by simp [defsOf, aliasDst])
+      · exact Or.inr (Or.inl (by rw [hh']; exact must_keep h4 hy))
+      · exact Or.inr (Or.inr (by rw [ht']; exact must_keep h5 hy))
+    · rw [hh', ht'] at hy
+      rw [hl', hn]
+      rcases hy with hy | hy
+      · rcases M1 y hy with h | h
+        · exact Or.inl (Or.inr (Or.inl h))
+        · exact Or.inr ⟨h.1, by omega⟩
+      · rcases M2 y hy with h | h
+        · exact Or.inl (Or.inr (Or.inr h))
+        · exact Or.inr ⟨by omega, by omega⟩
+
+/-- **`hsplit` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51g):
+`dfG_hop` to the fresh `o`, then `split-loop` at `o` as a merge (`mr_walkLoop` at `nodeMR_splitSure`,
+`dfGS_merge`): the head half is the new goal's tree, the tail half a new rider.  No premise beyond
+`dfG_hop`'s `hent`. -/
+theorem dfGS_split [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : NoA nex.th) (s : GenSf Map) (x : Lazy S × Lazy S × Nat) (s' : GenSf Map) (hL : LL nex.laz s.g)
+    (e : liftS (splitL nex) s = some (x, s')) (D : DFG ((nex.goal, R, γ) :: Gs) s)
+    (St : DFSide ((nex.goal, R, γ) :: Gs) s) (hent : GEntry s.g.blocks ((nex.goal, R, γ) :: Gs) nex.th.there) :
+    DFG ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs) s' ∧
+      DFSide ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs) s' ∧
+      GEntry s'.g.blocks ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs) x.2.2 := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have e0 := e'
+  unfold splitL at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨⟨hd, tl⟩, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  have e1' : liftS (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
+    unfold liftS; rw [e1]; rfl
+  have D1 := dfG_hop (laz := nex.laz) (laz' := nex.laz) (R := R) (R' := R) rfl
+    (fun _ h => by cases h) hn rfl e1' D St hent (fun _ _ => Iff.rfl)
+  have St1 := dfSide_hop (laz := nex.laz) (laz' := nex.laz) (R := R) (R' := R) rfl
+    (fun _ h => by cases h) hn rfl e1' D St (fun _ _ => Iff.rfl)
+  obtain ⟨rfl, rfl⟩ := emit_eq e1 St.drop
+  obtain ⟨P, M⟩ := mr_walkLoop walk2_split nodeMR_splitSure (fun e => e ∈ (s.g.bo, nex.laz) :: entries nex.laz)
+    nex.laz s.g.bo _ g2 _ e2 St.drop (fun e he => he)
+  obtain ⟨hgD, hgS⟩ := dfGS_merge (E1 := ((CGoalL.next nex.laz (jmp0 s.g.bo), R, γ) : GEl S Γ))
+    (E' := ((CGoalL.next hd (jmp0 s.g.bo), tl :: R, γ) : GEl S Γ)) (Rest := fEs R s.g.bo) D1 St1 M
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs]
+      exact Iff.rfl)
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append, tw_append, ← fEs]
+      simp only [treeEs, or_assoc]
+      exact Iff.rfl)
+    (fun e he => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact Nat.lt_succ_self _
+      · exact Nat.lt_succ_of_lt (hL.2 e he)) rfl
+  exact ⟨hgD, hgS, gEntry_hopPrep St.jmp (St.tgt _ (List.mem_cons_self ..) _ (List.mem_singleton_self _)) M.prep⟩
+
+#check @lk_iff_tw
+#check @MergeR.sub
+#check @NodeMR
+#check @mr_node
+#check @mr_walkLoop
+#check @nodeMR_splitSure
+#check @dfGS_split
+#print axioms dfGS_split
+
 end Raw
 end SkaModel
 end Formalization
