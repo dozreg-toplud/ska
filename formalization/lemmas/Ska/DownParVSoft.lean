@@ -411,6 +411,138 @@ theorem ds_monoTryLoop {V : Nat → List Nat} (fail : Nat) : ∀ (ned : Need) (r
 
 #check @ds_monoTryLoop
 
+/-- Paths from below `g.bo` in a state that agrees with `g` below `g.bo` but at `a` are old, when they
+do not reach `a` in `g`. -/
+theorem rfrom_oldLt {g : Comp.Gen Map} {bl' : Map Blob} {a : Nat} (hj : JmpLt g)
+    (hag : ∀ x, x < g.bo → x ≠ a → HoonMap.get bl' x = HoonMap.get g.blocks x) :
+    ∀ t z, RFrom bl' t z → t < g.bo → ¬ RFrom g.blocks t a → RFrom g.blocks t z := by
+  intro t z h
+  induction h with
+  | refl => exact fun _ _ => RFrom.refl _
+  | @step x z b j hb hj' _ ih =>
+    intro hx hn
+    have hxa : x ≠ a := fun e => hn (e ▸ RFrom.refl _)
+    rw [hag x hx hxa] at hb
+    exact RFrom.step hb hj' (ih (hj _ _ _ hb hj') fun h' => hn (RFrom.step hb hj' h'))
+
+/-- Old paths that do not reach `a` are paths of a state that agrees below `g.bo` but at `a`. -/
+theorem rfrom_lift {g : Comp.Gen Map} {bl' : Map Blob} {a : Nat} (hj : JmpLt g)
+    (hag : ∀ x, x < g.bo → x ≠ a → HoonMap.get bl' x = HoonMap.get g.blocks x) :
+    ∀ t z, RFrom g.blocks t z → t < g.bo → ¬ RFrom g.blocks t a → RFrom bl' t z := by
+  intro t z h
+  induction h with
+  | refl => exact fun _ _ => RFrom.refl _
+  | @step x z b j hb hj' _ ih =>
+    intro hx hn
+    have hxa : x ≠ a := fun e => hn (e ▸ RFrom.refl _)
+    exact RFrom.step (by rw [hag x hx hxa]; exact hb) hj' (ih (hj _ _ _ hb hj') fun h' => hn (RFrom.step hb hj' h'))
+
+theorem re_eq {g g' : Comp.Gen Map} {r : Nat} (e : (re : CM Map Nat) g = some (r, g')) :
+    r = g.re ∧ g' = { g with re := g.re + 1 } := by
+  simp only [re, Option.some.injEq, Prod.mk.injEq] at e; exact ⟨e.1.symm, e.2.symm⟩
+
+/-! ## `+soft-try` and the loop of `flag` -/
+
+/-- **`+soft-try` keeps the state fact and only adds blocks**: the merge (parameters the need's
+registers and the flag `f`, then on to `nxt`), the good and bad sides (passing fresh registers, and
+`pre`), and `+mono-try-call`.  `pre` must be safe below `nxt` and apart from the merge's parameters. -/
+theorem ds_softTry {V : Nat → List Nat} {P : Nat → Prop} {src : Nat} {ned : Need} {pre f nxt : Nat}
+    {g g' : Comp.Gen Map} {x : Nat} (h : DS V g) (e : (softTry src ned pre f nxt : CM Map Nat) g = some (x, g'))
+    (hVn : ∀ z, g.bo ≤ z → V z = []) (hnxt : nxt < g.bo) (hP : ∀ p ∈ flattenNeed ned ++ [f], P p)
+    (hpar : ∀ p ∈ flattenNeed ned ++ [f], p < g.re) (hpre : pre < g.re) (hpre' : pre ∉ flattenNeed ned ++ [f])
+    (hok : ∀ z, RFrom g.blocks nxt z → OkAt g.blocks V pre z) :
+    DS V g' ∧ Seg (· = nxt) P g g' ∧ g.bo ≤ x ∧ x < g'.bo := by
+  unfold softTry at e
+  obtain ⟨mg, g1, e1, e⟩ := bind_some e
+  obtain ⟨tem, g2, e2, e⟩ := bind_some e
+  obtain ⟨good, g3, e3, e⟩ := bind_some e
+  obtain ⟨zero, g4, e4, e⟩ := bind_some e
+  obtain ⟨one, g5, e5, e⟩ := bind_some e
+  obtain ⟨bad, g6, e6, e7⟩ := bind_some e
+  obtain ⟨rfl, b1, r1, d1⟩ := emit_bo h.drop e1
+  have D1 := h.emit e1 (fun J hJ => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; exact hnxt) hpar
+    (fun J hJ r hr => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; simp [jmp0] at hr)
+    (fun J hJ => safeV_nil fun r hr => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; simp [jmp0] at hr)
+  obtain ⟨⟨k2, rfl, hk2⟩, ht2⟩ := needOrdAllocRegs_ge _ _ _ _ e2
+  have D2 := D1.onlyRe ⟨k2, rfl, hk2⟩
+  obtain ⟨rfl, b3, r3, d3⟩ := emit_bo D2.drop e3
+  have b3' : g3.bo = g1.bo + 1 := b3
+  -- below the merge: the merge, or old labels below `nxt`
+  have g1m : HoonMap.get g1.blocks g.bo = some ⟨flattenNeed ned ++ [f], [], Termin.hop (jmp0 nxt)⟩ := by
+    obtain ⟨-, rfl⟩ := emit_eq e1 h.drop; rw [HoonMap.get_put, if_pos rfl]
+  have g1o : ∀ k, k < g.bo → HoonMap.get g1.blocks k = HoonMap.get g.blocks k := fun k hk => by
+    obtain ⟨-, rfl⟩ := emit_eq e1 h.drop; rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+  have belowM : ∀ z, RFrom g1.blocks g.bo z → z = g.bo ∨ RFrom g.blocks nxt z := fun z hz => by
+    cases hz with
+    | refl => exact Or.inl rfl
+    | step hb hj hr =>
+      rw [g1m] at hb; cases hb; simp only [getJmps, List.mem_singleton] at hj; subst hj
+      exact Or.inr (rfrom_oldLt (a := g.bo) h.jl (fun x hx _ => g1o x hx) _ _ hr hnxt
+        fun h' => Nat.lt_irrefl _ (rfrom_lt h.jl h' hnxt))
+  have D3 := D2.emit e3 (fun J hJ => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; show g.bo < g1.bo; omega)
+    (fun r hr => absurd hr List.not_mem_nil)
+    (fun J hJ r hr => by
+      simp only [getJmps, List.mem_singleton] at hJ; subst hJ
+      simp only [List.mem_append, List.mem_map, List.mem_singleton, Option.some.injEq] at hr
+      rcases hr with ⟨y, hy, rfl⟩ | rfl
+      · exact (ht2 y ((mem_flatten _ _).1 hy)).2
+      · exact Nat.lt_of_lt_of_le hpre (r1 ▸ hk2))
+    (fun J hJ => by
+      simp only [getJmps, List.mem_singleton] at hJ; subst hJ
+      intro r hr z hz
+      simp only [List.mem_append, List.mem_map, List.mem_singleton, Option.some.injEq] at hr
+      rcases hr with ⟨y, hy, rfl⟩ | rfl
+      · have hy' := (ht2 y ((mem_flatten _ _).1 hy)).1
+        exact ⟨fun hm => Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hy' (by rw [r1] at *; exact h.vlt z _ hm)),
+          fun bz hbz hm => Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hy' (D1.par z bz hbz _ hm))⟩
+      · rcases belowM z hz with rfl | h1
+        · exact ⟨by rw [hVn _ (Nat.le_refl _)]; exact List.not_mem_nil, fun bz hbz => by rw [g1m] at hbz; cases hbz; exact hpre'⟩
+        · have ok := hok z h1
+          have hzl : z < g.bo := rfrom_lt h.jl h1 hnxt
+          exact ⟨ok.1, fun bz hbz => by rw [g1o z hzl] at hbz; exact ok.2 bz hbz⟩)
+  have E5 : g5.blocks = g3.blocks ∧ g5.bo = g3.bo ∧ g5.re = g3.re + 1 + 1 ∧ zero = g3.re ∧ one = g3.re + 1 := by
+    obtain ⟨rfl, rfl⟩ := re_eq e4; obtain ⟨rfl, rfl⟩ := re_eq e5; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  obtain ⟨E5b, E5o, E5r, rfl, rfl⟩ := E5
+  have D5 : DS V g5 := (D3.orm ORM.re' e4).orm ORM.re' e5
+  obtain ⟨rfl, b6, r6, d6⟩ := emit_bo D5.drop e6
+  have D6 := D5.emit e6 (fun J hJ => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; show g.bo < g5.bo; omega)
+    (fun r hr => absurd hr List.not_mem_nil)
+    (fun J hJ r hr => by
+      simp only [getJmps, List.mem_singleton] at hJ; subst hJ
+      simp only [List.mem_append, List.mem_map, List.mem_singleton, Option.some.injEq] at hr
+      rcases hr with ⟨y, -, rfl⟩ | rfl <;> omega)
+    (fun J hJ => by
+      simp only [getJmps, List.mem_singleton] at hJ; subst hJ
+      intro r hr z hz
+      have hge : g3.re ≤ r := by
+        simp only [List.mem_append, List.mem_map, List.mem_singleton, Option.some.injEq] at hr
+        rcases hr with ⟨y, -, rfl⟩ | rfl <;> omega
+      exact ⟨fun hm => Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hge (D3.vlt z _ hm)),
+        fun bz hbz hm => Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hge (D3.par z bz (E5b ▸ hbz) _ hm))⟩)
+  have e7' : (monoTryLoop g5.bo tem src g1.bo : CM Map Nat) g6 = some (x, g') := e7
+  obtain ⟨D7, S7, x7⟩ := ds_monoTryLoop g5.bo tem src g1.bo D6 e7' (by omega) (by omega)
+  have b7 := S7.bo
+  have one1 : ∀ J ∈ getJmps (Termin.hop (jmp0 nxt)), J.there = nxt := fun J hJ => by
+    simp only [getJmps, List.mem_singleton] at hJ; subst hJ; rfl
+  have S1 : Seg (· = nxt) P g g1 := Seg.emit h.lab h.drop e1 hP one1
+  have S2 := S1.trans (Seg.onlyRe (· = nxt) P (g := g1) D1.lab ⟨k2, rfl, hk2⟩) fun t ht => Or.inr ht
+  have S3 : Seg (· = nxt) P g g3 := S2.trans (Seg.emit (X := (· = g.bo)) D2.lab D2.drop e3
+    (fun p hp => absurd hp List.not_mem_nil) fun J hJ => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; rfl)
+    fun t ht => Or.inl ⟨by omega, by show t < g1.bo; omega⟩
+  have S5 : Seg (· = nxt) P g g5 := (S3.trans (Seg.orm _ _ D3.lab ORM.re' e4) fun t ht => Or.inr ht).trans
+    (Seg.orm _ _ (D3.orm ORM.re' e4).lab ORM.re' e5) fun t ht => Or.inr ht
+  have S6 : Seg (· = nxt) P g g6 := S5.trans (Seg.emit (X := (· = g.bo)) D5.lab D5.drop e6
+    (fun p hp => absurd hp List.not_mem_nil) fun J hJ => by simp only [getJmps, List.mem_singleton] at hJ; subst hJ; rfl)
+    fun t ht => Or.inl ⟨by omega, by omega⟩
+  refine ⟨D7, S6.trans (S7.mono (fun t ht => ht) fun p hp => hp.elim) fun t ht => ?_, ?_, ?_⟩
+  · rcases ht with rfl | rfl
+    · exact Or.inl ⟨by omega, by omega⟩
+    · exact Or.inl ⟨by omega, by omega⟩
+  · rcases x7 with rfl | ⟨a1, -⟩ <;> omega
+  · rcases x7 with rfl | ⟨-, a2⟩ <;> omega
+
+#check @ds_softTry
+
 end Raw
 end SkaModel
 end Formalization
