@@ -39,7 +39,7 @@ def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
   ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (ex : Nat → Nat → Prop) (B G : Nat)
     (pre l : List Nat) (g : AGen Map), TotInv bl → TopoInvR bl topo rev →
     ExGone pick nargs bl topo rev ex →
-    KidCopy bl ex false false B G → Dom bl B G → Reach bl G →
+    KidCopy bl ex false false false B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
 /-- **COPY kids are dropped** (`Opt.kidCopy_dropped`, through `Opt.kid_dropped`: a dominator dominates over
@@ -53,7 +53,7 @@ register that is not defined and not below `N` would have a robust kid of some l
 (`Opt.kidAtR_dropped`, at the levels of mode `false`, whose excluded edges are gone, `Opt.exN_gone`). -/
 theorem readsKept_of_kidAtR {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {one : Bool}
     {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} (hJ : TotInv bl) (hT : TopoInvR bl topo rev)
-    (hK : ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl one k) one B) : ReadsKept pick N (topo, rev, bl) := by
+    (hK : ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl one cp k) one cp B) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
   obtain ⟨pre, l, g, hto, hw, hnk⟩ := hk
@@ -61,14 +61,14 @@ theorem readsKept_of_kidAtR {pick : List Nat → Nat} (hpick : ∀ l : List Nat,
   obtain ⟨k, hk⟩ := hK o ho hB
   have hD := dInvR_dInvS hJ
   exact hnk (kidAtR_dropped hpick hD hT (exN_gone hpick hD hT k).1
-    (kidAtR_mono (fun _ _ _ h => exN_mono (fun h => absurd h Bool.false_ne_true) k _ _ h)
-      (fun h => absurd h Bool.false_ne_true) hk) hto hw)
+    (kidAtR_mono (fun _ _ _ h => exN_mono (fun h => absurd h Bool.false_ne_true) id k _ _ h)
+      (fun h => absurd h Bool.false_ne_true) id hk) hto hw)
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`** (a kid of level `k + 1` is a robust one at level `k`,
 `Opt.kidAtR_of_deadN`). -/
 theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
-    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false N bl) : ReadsKept pick N (topo, rev, bl) := by
-  refine readsKept_of_kidAtR (one := false) hpick hJ hT fun B hR hB => ?_
+    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false false N bl) : ReadsKept pick N (topo, rev, bl) := by
+  refine readsKept_of_kidAtR (one := false) (cp := false) hpick hJ hT fun B hR hB => ?_
   obtain ⟨k, h⟩ := hK B hR hB
   cases k with
   | zero => exact h.elim
@@ -77,7 +77,7 @@ theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 /-- **`KidGate` on every output of the structural loop** of `+optimize-once` run on `bl`. -/
 def KidLoop (N : Nat) (bl : Map Blob) : Prop :=
   ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
-    KidGate false N r.2.2
+    KidGate false false N r.2.2
 
 /-- **`KidLoop` gives `ReadsLoop`.** -/
 theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
@@ -216,13 +216,13 @@ test, see `RubSafe`); `RubSafe` now asks that the pass drop no jump of a reachab
 and `+remove-useless-branching` keeps `RobustKids` there (PROVED, `rubKeeps_robust`), so
 `rawLevelOneReads_of_pass` asks `+remove-empty-middle` alone (`MidKeeps`). -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true 2) true B) →
+  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true true 2) true true B) →
     RubLoop bl → ReadsLoop pick N bl
 
 /-- **Robust kids at every bad block**, at some level each (track O50; the per-pass form of
 `RawLevelOneReads`, kept by `+remove-hops`: `Opt.kidAtR_hops`). -/
 def RobustKids (N : Nat) (bl : Map Blob) : Prop :=
-  ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl true k) true B
+  ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl true true k) true true B
 
 /-- **A bad block after `+remove-useless-branching` is a bad block before** (a read after is a read before,
 `ssk_rub_read`; the definitions only grow, `ssk_rub_defs`). -/
@@ -269,7 +269,9 @@ theorem rubKeeps_robust {N : Nat} {bl bl' : Map Blob} {ch : Bool} (hJ : TotInv b
 `pz = false`, so a test decided by COPY keeps its edge; the pass bypasses the relay below such a COPY kid (dead,
 its hop excluded), and the new kept edge gives the bad block a second kept predecessor.  The same shape as a raw
 straight with `RubLoop` loses the form at its first middle step (`witCopyRelayLoop`); `+alias` drops the bad block
-in both. -/
+in both.  Track O50e: `RobustKids` now uses the levels with COPY decisions (`Opt.Src.copy`); for it `MidKeeps` is
+OPEN, executed on both witnesses, `wits10`, O50c's relay search and the corpus at every middle step
+(`checks/Ska/KidMidRelayCheck.lean`, `scratch-2026-12-07/track-o50e/CP.lean`). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
