@@ -200,72 +200,30 @@ theorem cnt_perm_le {a b c : List Nat} (h : (a ++ b).Perm c) (y : Nat) : a.count
 
 /-! ## Steps with no hypothesis -/
 
-/-- **The count for a step**, with no hypothesis but the state clause. -/
-def SCR {α : Type} (ri : List Nat) (m : CM Map α) (ro : α → List Nat) : Prop :=
-  ∀ g x g', SarSt g → m g = some (x, g') → SarSt g' ∧ g.re ≤ g'.re ∧
-    ∀ y, sarDc g'.blocks y + (ro x).count y ≤ sarDc g.blocks y + ri.count y + fr g.re g'.re y
+/-- **A step keeps the state clause `St`.** -/
+def KeepSt (St : Comp.Gen Map → Prop) {α : Type} (m : CM Map α) : Prop :=
+  ∀ g x g', St g → m g = some (x, g') → St g'
 
-theorem sc_bind {α β : Type} {ri : List Nat} {r1 : α → List Nat} {ro : β → List Nat} {m : CM Map α}
-    {f : α → CM Map β} (hm : SCR (Map := Map) ri m r1) (hf : ∀ a, SCR (Map := Map) (r1 a) (f a) ro) :
-    SCR (Map := Map) ri (m >>= f) ro := by
-  intro g x g' s h
-  obtain ⟨a, g1, h1, h2⟩ := bind_some h
-  obtain ⟨s1, l1, c1⟩ := hm g a g1 s h1
-  obtain ⟨s2, l2, c2⟩ := hf a g1 x g' s1 h2
-  refine ⟨s2, Nat.le_trans l1 l2, fun y => ?_⟩
-  have := c1 y; have := c2 y; have := fr_add l1 l2 y
-  omega
+/-- **The state clauses the walk counts are proved under** (track O39): kept by a change of `re`,
+`tags` or `cond`, by `+emit` of a block with no tail op whose jumps pass only its definitions, and by
+`+add-ops` of ops with no tail op.  `SarSt` (track D, `sarSt_SCSt`) and `True` (`true_SCSt`, the
+soft run, which does not keep `SarSt`). -/
+class SCSt (St : Comp.Gen Map → Prop) : Prop where
+  reg : ∀ g k, St g → St { g with re := k }
+  tags : ∀ g t, St g → St { g with tags := t }
+  cond : ∀ g c, St g → St { g with cond := c }
+  emit : ∀ b : Blob, (∀ op ∈ b.body, trOp op = false) →
+    (∀ j ∈ getJmps b.fin, ∀ a, some a ∈ j.args → a ∈ blockDefs b) → KeepSt St (emit b : CM Map Nat)
+  addOps : ∀ (o : Nat) (A : List Pole), (∀ op ∈ A, trOp op = false) → KeepSt St (addOps o A : CM Map Unit)
 
-theorem sc_pure {α : Type} {ri : List Nat} {ro : α → List Nat} {a : α} (h : ∀ y, (ro a).count y ≤ ri.count y) :
-    SCR (Map := Map) ri (pure a : CM Map α) ro := by
-  intro g x g' s e
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨s, Nat.le_refl _, fun y => by have := h y; omega⟩
-
-theorem sc_mono {α : Type} {ri ri' : List Nat} {ro ro' : α → List Nat} {m : CM Map α} (h : SCR (Map := Map) ri m ro)
-    (hi : ∀ y, ri.count y ≤ ri'.count y) (ho : ∀ x y, (ro' x).count y ≤ (ro x).count y) :
-    SCR (Map := Map) ri' m ro' := by
-  intro g x g' s e
-  obtain ⟨s1, l1, c1⟩ := h g x g' s e
-  exact ⟨s1, l1, fun y => by have := c1 y; have := hi y; have := ho x y; omega⟩
-
-theorem sc_re (ri : List Nat) : SCR (Map := Map) ri (re : CM Map Nat) (fun r => ri ++ [r]) := by
-  intro g x g' s e
-  rw [re_apply] at e
-  simp only [Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  refine ⟨⟨s.drop, s.lab, s.tr, s.args⟩, Nat.le_succ _, fun y => ?_⟩
-  simp only [List.count_append, List.count_singleton, fr]
-  by_cases e : g.re = y
-  · subst e; simp; omega
-  · have : ¬ (g.re ≤ y ∧ y < g.re + 1) := fun h => e (by omega)
-    simp [e, this]
-
-theorem sc_ite {α : Type} {ri : List Nat} {ro : α → List Nat} (c : Prop) [Decidable c] {a b : CM Map α}
-    (ha : SCR (Map := Map) ri a ro) (hb : SCR (Map := Map) ri b ro) : SCR (Map := Map) ri (if c then a else b) ro := by
-  split
-  · exact ha
-  · exact hb
-
-theorem sc_fail {α : Type} {ri : List Nat} {ro : α → List Nat} : SCR (Map := Map) ri (fun _ => Option.none : CM Map α) ro :=
-  fun _ _ _ _ e => by cases e
-
-/-- **A new block.** -/
-theorem sc_emit {b : Blob} {ri ro : List Nat} (htr : ∀ op ∈ b.body, trOp op = false)
-    (har : ∀ j ∈ getJmps b.fin, ∀ a, some a ∈ j.args → a ∈ blockDefs b)
-    (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) : SCR (Map := Map) ri (emit b) (fun _ => ro) := by
+theorem sarSt_emit {b : Blob} (htr : ∀ op ∈ b.body, trOp op = false)
+    (har : ∀ j ∈ getJmps b.fin, ∀ a, some a ∈ j.args → a ∈ blockDefs b) : KeepSt SarSt (emit b : CM Map Nat) := by
   intro g x g' s e
   rw [emit_apply] at e
   simp only [Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
   have hb : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Gen.emitted, s.drop]
-  have hn : HoonMap.get g.blocks g.bo = none := by
-    cases h : HoonMap.get g.blocks g.bo with
-    | none => rfl
-    | some b' => exact absurd (s.lab _ _ h) (Nat.lt_irrefl _)
-  refine ⟨⟨by simp [Gen.emitted, s.drop], fun k b' hk => ?_, ?_, fun k b' j a hk hj ha => ?_⟩, Nat.le_refl _,
-    fun y => ?_⟩
+  refine ⟨by simp [Gen.emitted, s.drop], fun k b' hk => ?_, ?_, fun k b' j a hk hj ha => ?_⟩
   · rw [hb] at hk
     rcases get_put_cases hk with ⟨rfl, -⟩ | ⟨-, hk⟩
     · simp [Gen.emitted]
@@ -275,20 +233,12 @@ theorem sc_emit {b : Blob} {ri ro : List Nat} (htr : ∀ op ∈ b.body, trOp op 
     rcases get_put_cases hk with ⟨-, rfl⟩ | ⟨-, hk⟩
     · exact har j hj a ha
     · exact s.args k b' j a hk hj ha
-  · rw [hb, sar_dc_new hn]
-    have := hc y
-    have : fr g.re g.re y = 0 := by simp [fr]
-    show _ ≤ _ + _ + fr g.re (g.emitted b).re y
-    simp only [Gen.emitted]
-    omega
 
-/-- **Ops in front of a block.** -/
-theorem sc_addOps {o : Nat} {A : List Pole} {ri ro : List Nat} (htr : ∀ op ∈ A, trOp op = false)
-    (hc : ∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) : SCR (Map := Map) ri (addOps o A) (fun _ => ro) := by
+theorem sarSt_addOps {o : Nat} {A : List Pole} (htr : ∀ op ∈ A, trOp op = false) :
+    KeepSt SarSt (addOps o A : CM Map Unit) := by
   intro g x g' s e
   obtain ⟨b, hb, rfl⟩ := addOps_spec e s.drop
-  refine ⟨⟨s.drop, fun k b' hk => ?_, noTr_prepend s.tr hb htr, fun k b' j a hk hj ha => ?_⟩, Nat.le_refl _,
-    fun y => ?_⟩
+  refine ⟨s.drop, fun k b' hk => ?_, noTr_prepend s.tr hb htr, fun k b' j a hk hj ha => ?_⟩
   · rcases get_put_cases hk with ⟨rfl, -⟩ | ⟨-, hk⟩
     · exact s.lab k b hb
     · exact s.lab k b' hk
@@ -300,20 +250,141 @@ theorem sc_addOps {o : Nat} {A : List Pole} {ri ro : List Nat} (htr : ∀ op ∈
       · exact Or.inl h
       · exact Or.inr (Or.inr h)
     · exact s.args k b' j a hk hj ha
-  · show sarDc (HoonMap.put g.blocks o { b with body := A ++ b.body }) y + ro.count y ≤
+
+/-- The block a walk begins with, hopping to the goal's jump with no argument, keeps `SarSt`. -/
+theorem sarSt_emitHop {j : Jmp} (ha : j.args = []) : KeepSt SarSt (emit ⟨[], [], Termin.hop j⟩ : CM Map Nat) :=
+  sarSt_emit (by simp) (by simp [getJmps, ha])
+
+instance sarSt_SCSt : SCSt (Map := Map) SarSt where
+  reg := fun _ _ s => ⟨s.drop, s.lab, s.tr, s.args⟩
+  tags := fun _ _ s => ⟨s.drop, s.lab, s.tr, s.args⟩
+  cond := fun _ _ s => ⟨s.drop, s.lab, s.tr, s.args⟩
+  emit := fun _ htr har => sarSt_emit htr har
+  addOps := fun _ _ htr => sarSt_addOps htr
+
+instance true_SCSt : SCSt (Map := Map) (fun _ => True) where
+  reg := fun _ _ _ => trivial
+  tags := fun _ _ _ => trivial
+  cond := fun _ _ _ => trivial
+  emit := fun _ _ _ _ _ _ _ _ => trivial
+  addOps := fun _ _ _ _ _ _ _ _ => trivial
+
+/-- **The count for a step**, with no hypothesis but the state clause `St` (track D: `SarSt`;
+track O39: any `St` with `SCSt St`, `True` for the soft run). -/
+def SCR {α : Type} (ri : List Nat) (m : CM Map α) (ro : α → List Nat) (St : Comp.Gen Map → Prop := SarSt) : Prop :=
+  ∀ g x g', St g → m g = some (x, g') → St g' ∧ g.re ≤ g'.re ∧
+    ∀ y, sarDc g'.blocks y + (ro x).count y ≤ sarDc g.blocks y + ri.count y + fr g.re g'.re y
+
+section SC
+variable {St : Comp.Gen Map → Prop}
+
+theorem sc_bind {α β : Type} {ri : List Nat} {r1 : α → List Nat} {ro : β → List Nat} {m : CM Map α}
+    {f : α → CM Map β} (hm : SCR (Map := Map) ri m r1 St) (hf : ∀ a, SCR (Map := Map) (r1 a) (f a) ro St) :
+    SCR (Map := Map) ri (m >>= f) ro St := by
+  intro g x g' s h
+  obtain ⟨a, g1, h1, h2⟩ := bind_some h
+  obtain ⟨s1, l1, c1⟩ := hm g a g1 s h1
+  obtain ⟨s2, l2, c2⟩ := hf a g1 x g' s1 h2
+  refine ⟨s2, Nat.le_trans l1 l2, fun y => ?_⟩
+  have := c1 y; have := c2 y; have := fr_add l1 l2 y
+  omega
+
+theorem sc_pure {α : Type} {ri : List Nat} {ro : α → List Nat} {a : α} (h : ∀ y, (ro a).count y ≤ ri.count y) :
+    SCR (Map := Map) ri (pure a : CM Map α) ro St := by
+  intro g x g' s e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  exact ⟨s, Nat.le_refl _, fun y => by have := h y; omega⟩
+
+theorem sc_mono {α : Type} {ri ri' : List Nat} {ro ro' : α → List Nat} {m : CM Map α} (h : SCR (Map := Map) ri m ro St)
+    (hi : ∀ y, ri.count y ≤ ri'.count y) (ho : ∀ x y, (ro' x).count y ≤ (ro x).count y) :
+    SCR (Map := Map) ri' m ro' St := by
+  intro g x g' s e
+  obtain ⟨s1, l1, c1⟩ := h g x g' s e
+  exact ⟨s1, l1, fun y => by have := c1 y; have := hi y; have := ho x y; omega⟩
+
+theorem sc_re [SCSt (Map := Map) St] (ri : List Nat) : SCR (Map := Map) ri (re : CM Map Nat) (fun r => ri ++ [r]) St := by
+  intro g x g' s e
+  rw [re_apply] at e
+  simp only [Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  refine ⟨SCSt.reg _ _ s, Nat.le_succ _, fun y => ?_⟩
+  simp only [List.count_append, List.count_singleton, fr]
+  by_cases e : g.re = y
+  · subst e; simp; omega
+  · have : ¬ (g.re ≤ y ∧ y < g.re + 1) := fun h => e (by omega)
+    simp [e, this]
+
+theorem sc_ite {α : Type} {ri : List Nat} {ro : α → List Nat} (c : Prop) [Decidable c] {a b : CM Map α}
+    (ha : SCR (Map := Map) ri a ro St) (hb : SCR (Map := Map) ri b ro St) :
+    SCR (Map := Map) ri (if c then a else b) ro St := by
+  split
+  · exact ha
+  · exact hb
+
+theorem sc_fail {α : Type} {ri : List Nat} {ro : α → List Nat} :
+    SCR (Map := Map) ri (fun _ => Option.none : CM Map α) ro St :=
+  fun _ _ _ _ e => by cases e
+
+/-- **A new block**, given that it keeps `St` (the count needs no state clause: a dropping state keeps
+its blocks, and the old block at the label is freed, `sar_dc_put`). -/
+theorem sc_emitK {b : Blob} {ri ro : List Nat} (hk : KeepSt St (emit b : CM Map Nat))
+    (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) : SCR (Map := Map) ri (emit b) (fun _ => ro) St := by
+  intro g x g' s e
+  have s' := hk g x g' s e
+  rw [emit_apply] at e
+  simp only [Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  refine ⟨s', Nat.le_refl _, fun y => ?_⟩
+  have := hc y
+  have : fr g.re g.re y = 0 := by simp [fr]
+  show sarDc (g.emitted b).blocks y + _ ≤ _ + _ + fr g.re (g.emitted b).re y
+  simp only [Gen.emitted]
+  cases hd : g.drop
+  · have := sar_dc_put g.blocks g.bo b y
+    simp only [Bool.false_eq_true, if_false]
+    omega
+  · simp only [if_true]
+    omega
+
+theorem sc_emit [SCSt (Map := Map) St] {b : Blob} {ri ro : List Nat} (htr : ∀ op ∈ b.body, trOp op = false)
+    (har : ∀ j ∈ getJmps b.fin, ∀ a, some a ∈ j.args → a ∈ blockDefs b)
+    (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) : SCR (Map := Map) ri (emit b) (fun _ => ro) St :=
+  sc_emitK (SCSt.emit b htr har) hc
+
+/-- **Ops in front of a block.** -/
+theorem sc_addOps [SCSt (Map := Map) St] {o : Nat} {A : List Pole} {ri ro : List Nat} (htr : ∀ op ∈ A, trOp op = false)
+    (hc : ∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) : SCR (Map := Map) ri (addOps o A) (fun _ => ro) St := by
+  intro g x g' s e
+  have s' := SCSt.addOps o A htr g x g' s e
+  cases hd : g.drop
+  · obtain ⟨b, hb, rfl⟩ := addOps_spec e hd
+    refine ⟨s', Nat.le_refl _, fun y => ?_⟩
+    show sarDc (HoonMap.put g.blocks o { b with body := A ++ b.body }) y + ro.count y ≤
       sarDc g.blocks y + ri.count y + fr g.re g.re y
     rw [sar_dc_ops hb]
     have := hc y
     have : fr g.re g.re y = 0 := by simp [fr]
     omega
+  · unfold addOps at e
+    rw [if_pos hd] at e
+    cases e
+    refine ⟨s', Nat.le_refl _, fun y => ?_⟩
+    have := hc y
+    have : fr g.re g.re y = 0 := by simp [fr]
+    show sarDc g.blocks y + ro.count y ≤ sarDc g.blocks y + ri.count y + fr g.re g.re y
+    omega
 
-theorem sc_setTag {o : Nat} {region : List Nat} (ri : List Nat) :
-    SCR (Map := Map) ri (setTag o region) (fun _ => ri) := by
+theorem sc_setTag [SCSt (Map := Map) St] {o : Nat} {region : List Nat} (ri : List Nat) :
+    SCR (Map := Map) ri (setTag o region) (fun _ => ri) St := by
   intro g x g' s e
   unfold setTag at e
-  rw [if_neg (by simp [s.drop])] at e
   cases e
-  exact ⟨⟨s.drop, s.lab, s.tr, s.args⟩, Nat.le_refl _, fun y => by simp [fr]⟩
+  split
+  · exact ⟨s, Nat.le_refl _, fun y => by simp [fr]⟩
+  · exact ⟨SCSt.tags _ _ s, Nat.le_refl _, fun y => by simp [fr]⟩
+
+end SC
 
 theorem fresh_args {g : Comp.Gen Map} {j : Jmp} (h : Fresh g j) : j.args = [] := by
   obtain ⟨_, _, _, h⟩ := h; exact h

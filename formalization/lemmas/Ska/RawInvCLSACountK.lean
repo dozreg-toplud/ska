@@ -24,6 +24,7 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+  {St : Comp.Gen Map → Prop} [SCSt (Map := Map) St]
 
 /-! ## `+kern-need` -/
 
@@ -170,24 +171,27 @@ theorem sckf_loop : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp.Ge
 
 /-! ## The gate of `+kern` -/
 
-theorem sckf_proxy (ri : List Nat) (r o : Nat) : SCR (Map := Map) ri (proxy r o) (fun _ => ri) := by
+theorem sckf_proxy (ri : List Nat) (r o : Nat) : SCR (Map := Map) (St := St) ri (proxy r o) (fun _ => ri) := by
   intro g x g' s e
   unfold proxy at e
-  simp only [s.drop, Bool.false_eq_true, if_false] at e
-  obtain ⟨tag, -, he⟩ := Option.map_eq_some_iff.mp e
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  exact ⟨⟨rfl, s.lab, s.tr, s.args⟩, Nat.le_succ _, fun y => Nat.le_add_right _ _⟩
+  simp only at e
+  split at e
+  · cases e
+    exact ⟨SCSt.reg _ _ s, Nat.le_succ _, fun y => Nat.le_add_right _ _⟩
+  · obtain ⟨tag, -, he⟩ := Option.map_eq_some_iff.mp e
+    simp only [Option.some.injEq, Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    exact ⟨SCSt.cond _ _ (SCSt.reg _ _ s), Nat.le_succ _, fun y => Nat.le_add_right _ _⟩
 
 theorem sckf_ops (src : Nat) (ned : Need) (o : Nat) :
-    SCR (Map := Map) (flattenNeed ned) (kernNeed src ned >>= fun ops => addOps o ops) (fun _ => []) := by
+    SCR (Map := Map) (St := St) (flattenNeed ned) (kernNeed src ned >>= fun ops => addOps o ops) (fun _ => []) := by
   intro g x g' s e
   obtain ⟨ops, g1, h1, h2⟩ := bind_some e
   obtain ⟨A, eA, e1, l1, t1, c1⟩ := sckf_loop ned src [] g g1 ops h1
   rw [List.append_nil] at eA
   subst eA
-  have s1 : SarSt g1 := by rw [e1]; exact ⟨s.drop, s.lab, s.tr, s.args⟩
-  obtain ⟨s2, l2, c2⟩ := sc_addOps (Map := Map) (o := o) (ri := defsOf ops) (ro := []) t1
+  have s1 : St g1 := by rw [e1]; exact SCSt.reg _ _ s
+  obtain ⟨s2, l2, c2⟩ := sc_addOps (Map := Map) (St := St) (o := o) (ri := defsOf ops) (ro := []) t1
     (fun y => by simp) g1 x g' s1 h2
   refine ⟨s2, Nat.le_trans l1 l2, fun y => ?_⟩
   have hb : g1.blocks = g.blocks := by rw [e1]
@@ -200,7 +204,7 @@ theorem sckf_ops (src : Nat) (ned : Need) (o : Nat) :
 
 /-- **The gate of `+kern` consumes its entry's need.** -/
 theorem sckf_gate (r o oLaz : Nat) (sur : Sure S) :
-    SCR (Map := Map) (flattenNeed sur.ned) (kernGate r o oLaz sur) (fun _ => []) := by
+    SCR (Map := Map) (St := St) (flattenNeed sur.ned) (kernGate r o oLaz sur) (fun _ => []) := by
   unfold kernGate
   refine sc_bind (sc_sureRequireLook sur) fun ned => ?_
   refine sc_ite _ (sc_pure fun _ => by simp) ?_
@@ -209,11 +213,11 @@ theorem sckf_gate (r o oLaz : Nat) (sur : Sure S) :
   exact sc_ite _ sc_fail (sckf_ops src ned oLaz)
 
 /-- **The field `kerf`.** -/
-theorem sckf_kerf : ∀ (nex : NextL S), nex.th.args = [] →
-    SCR (Map := Map) (sarR nex.laz) (kerf nex) (fun x => [x.2]) := by
-  intro nex ha
+theorem sckf_kerf : ∀ (nex : NextL S), KeepSt St (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) →
+    SCR (Map := Map) (St := St) (sarR nex.laz) (kerf nex) (fun x => [x.2]) := by
+  intro nex hE
   unfold kerf
-  refine sc_bind (sc_emit (ro := sarR nex.laz) (by simp) (by simp [getJmps, ha]) fun y => by simp [blockDefs])
+  refine sc_bind (sc_emitK (ro := sarR nex.laz) hE fun y => by simp [blockDefs])
     fun o => ?_
   refine sc_bind (r1 := fun r => [r]) ?_ fun r => sc_pure fun y => Nat.le_refl _
   rw [kern_eq]
@@ -228,7 +232,7 @@ theorem sckf_kerf : ∀ (nex : NextL S), nex.th.args = [] →
 
 /-- `+sure-require-look` on `this r` adds only fresh registers besides `r`. -/
 theorem sccl_srl (r : Nat) (lok : S) :
-    SCR (Map := Map) [] (sureRequireLook (⟨Need.this r, lok⟩ : Sure S)) (fun n => (flattenNeed n).filter (· != r)) := by
+    SCR (Map := Map) (St := St) [] (sureRequireLook (⟨Need.this r, lok⟩ : Sure S)) (fun n => (flattenNeed n).filter (· != r)) := by
   intro g x g' s e
   obtain ⟨s1, l1, c1⟩ := sc_sureRequireLook (Map := Map) (⟨Need.this r, lok⟩ : Sure S) g x g' s e
   obtain ⟨k, hk⟩ := (sureRequireLook_spec e).gen
@@ -249,7 +253,7 @@ theorem sccl_srl (r : Nat) (lok : S) :
     omega
 
 theorem sccl_crash (o p : Nat) (ned : Need) :
-    SCR (Map := Map) ((flattenNeed ned).filter (· != p)) (crashNeed o (Sum.inr p) ned) (fun _ => []) := by
+    SCR (Map := Map) (St := St) ((flattenNeed ned).filter (· != p)) (crashNeed o (Sum.inr p) ned) (fun _ => []) := by
   simp only [crashNeed]
   refine sc_addOps (fun op hop => by
     simp only [List.mem_cons, List.mem_map] at hop
@@ -261,7 +265,7 @@ theorem sccl_crash (o p : Nat) (ned : Need) :
 
 /-- **The root gate of `+collapse-lazy-atom` defines nothing of `r`.** -/
 theorem sccl_root (r o : Nat) (lok : S) :
-    SCR (Map := Map) [] (collapseGate r o o (⟨Need.this r, lok⟩ : Sure S)) (fun _ => []) := by
+    SCR (Map := Map) (St := St) [] (collapseGate r o o (⟨Need.this r, lok⟩ : Sure S)) (fun _ => []) := by
   unfold collapseGate
   refine sc_bind (sccl_srl r lok) fun ned => ?_
   cases ned with
@@ -282,10 +286,10 @@ theorem sccl_root (r o : Nat) (lok : S) :
 
 /-- **A gate of `+collapse-lazy-atom` consumes its entry's need.** -/
 theorem sccl_gate (r o oLaz : Nat) (sur : Sure S) :
-    SCR (Map := Map) (flattenNeed sur.ned) (collapseGate r o oLaz sur) (fun _ => []) := by
+    SCR (Map := Map) (St := St) (flattenNeed sur.ned) (collapseGate r o oLaz sur) (fun _ => []) := by
   unfold collapseGate
   refine sc_bind (sc_sureRequireLook sur) fun ned => ?_
-  have hsrc : ∀ (L : List Nat), SCR (Map := Map) L (if oLaz = o then pure r else proxy r oLaz : CM Map Nat)
+  have hsrc : ∀ (L : List Nat), SCR (Map := Map) (St := St) L (if oLaz = o then pure r else proxy r oLaz : CM Map Nat)
       (fun _ => L) := fun L => sc_ite _ (sc_pure fun _ => Nat.le_refl _) (sckf_proxy _ _ _)
   cases ned with
   | none => exact sc_pure fun _ => by simp
@@ -298,10 +302,10 @@ theorem sccl_gate (r o oLaz : Nat) (sur : Sure S) :
     exact sc_bind (hsrc _) fun src => sc_crashNeed oLaz _ _
 
 theorem sccl_walk (r there : Nat) (lok : S) (fk : List (ForkE S)) (bd : List (Nat × Lazy S)) :
-    SCR (Map := Map) (r :: (regsL (bondEntries bd) ++ regsL (forkEntries fk)))
+    SCR (Map := Map) (St := St) (r :: (regsL (bondEntries bd) ++ regsL (forkEntries fk)))
       (walkLazy (collapseGate r there) there (mk ⟨Need.this r, lok⟩ fk bd)) (fun _ => [r]) := by
   rw [walkLazy]
-  have hf : ∀ (o : Nat) (s : Sure S), SCR (Map := Map) (flattenNeed s.ned) (collapseGate r there o s) (fun _ => []) :=
+  have hf : ∀ (o : Nat) (s : Sure S), SCR (Map := Map) (St := St) (flattenNeed s.ned) (collapseGate r there o s) (fun _ => []) :=
     fun o s => sccl_gate r there o s
   refine sc_bind (sc_mono (sc_frame (sccl_root r there lok) (r :: (regsL (bondEntries bd) ++ regsL (forkEntries fk))))
     (ri' := r :: (regsL (bondEntries bd) ++ regsL (forkEntries fk)))
@@ -317,7 +321,7 @@ theorem sccl_walk (r there : Nat) (lok : S) (fk : List (ForkE S)) (bd : List (Na
     (fun _ y => by simp)
 
 /-- **The field `collapse`.** -/
-theorem sccl_collapse : ∀ (nex : NextL S), SCR (Map := Map) (sarR nex.laz) (collapseLazyAtomL nex)
+theorem sccl_collapse : ∀ (nex : NextL S), SCR (Map := Map) (St := St) (sarR nex.laz) (collapseLazyAtomL nex)
     (fun a => match a with | some x => [x.1] | Option.none => []) := by
   rintro ⟨⟨s, fk, bd⟩, th⟩
   unfold collapseLazyAtomL

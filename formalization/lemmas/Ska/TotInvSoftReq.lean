@@ -1,5 +1,9 @@
 import lemmas.Ska.TotInvSoftDone
 import lemmas.Ska.RawInvCLKUDefs
+import lemmas.Ska.RawInvCLSACountSplit
+import lemmas.Ska.RawInvCLSACountInto
+import lemmas.Ska.RawInvCLSACountK
+import lemmas.Ska.RawInvCLSACountCopy
 
 /-!
 # The req fact through every run of `runLCS2` (track O32)
@@ -87,19 +91,41 @@ theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : No
   (kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_req env snd nm Option.none CGoalL.done [] _ nex g1 trivial h).2.2.2.2
     (fun k e he => by simp only [GenSf.ofGen, HoonMap.get_empty] at he; cases he) (gxd_of_gxl (gxl_nil _))
 
+/-- **The run's local steps at `defD`** (track O39): track D's walk counts (`scsp_split`, `scit_into`,
+`sccp_copy`, `sar_mede`, `sccl_collapse`, `sckf_kerf`) at the state clause `True` (they are proved at
+every `St` with `SCSt St`; the soft run does not keep `SarSt`), read at `defD` by `kurD_ofSCR` with
+`re` and `bo` from the plain steps (`kuSteps`); `+past`, `+forl` and done's blocks from `dAx_defD`. -/
+theorem kuSteps_defD [MapKeys Map] : KUSteps S Map defD where
+  split := fun nex => kurD_ofSCR (St := fun _ => True) (scsp_split nex fun _ _ _ _ _ => trivial)
+    (rb_ofKur (kuSteps.split nex))
+  into := fun nex axe => kurD_ofSCR (St := fun _ => True) (scit_into nex axe fun _ _ _ _ _ => trivial)
+    (rb_ofKur (kuSteps.into nex axe))
+  copy := fun first second h1 h2 => kurD_ofSCR (St := fun _ => True)
+    (sccp_copy first second (fun _ _ _ _ _ => trivial) h1 h2) (rb_ofKur (kuSteps.copy first second h1 h2))
+  past := fun cod nex nom region => dAx_defD.past cod nex nom region
+  mede := fun th k laz => kurD_ofSCR (St := fun _ => True) (sar_mede th k laz fun _ _ _ _ _ => trivial)
+    (rb_ofKur (kuSteps.mede th k laz))
+  collapse := fun nex => kur_conseq (kurD_ofSCR (St := fun _ => True) (sccl_collapse nex)
+    (rb_ofKur (kuSteps.collapse nex))) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) fun _ y => by simp
+  kerf := fun nex => kur_conseq (kurD_ofSCR (St := fun _ => True) (sckf_kerf nex fun _ _ _ _ _ => trivial)
+    (rb_ofKur (kuSteps.kerf nex))) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) fun _ y => by simp
+  forl := fun r o => dAx_defD.forl r o
+  doneBlocks := dAx_defD.doneBlocks
+
 /-- **`DefUniq` at the end of every run of `runLCS2`** from `gen0` with the goal `%done` (track O37):
 `kurs_run` at the measure `defD` (`dAx_defD`) and `du_of_kurT` from `gxd_gen0`; every definition is
-below `re`, and the result's tree is undefined.  The premise is the run's local steps at `defD`
-(`KUSteps defD`; track D's leaves, at `SarSt`, are the next step); `KUStepsS defD` is
-`kuStepsS dAx_defD` (track O39). -/
-theorem du_runLCS2 [MapKeys Map] (St : KUSteps S Map defD) (env : CallEnv)
+below `re`, and the result's tree is undefined.  No premise since track O39: the run's local steps
+at `defD` are `kuSteps_defD` and `kuStepsS dAx_defD`. -/
+theorem du_runLCS2 [MapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DefUniq g1.g.blocks ∧ (∀ y, Defd g1.g.blocks y → y < g1.g.re) ∧ ∀ y ∈ sarR nex.laz, ¬ Defd g1.g.blocks y :=
-  du_of_kurT (kurs_run dAx_defD St (kuStepsS dAx_defD) kuStepsIS_true env snd nm Option.none CGoalL.done []) trivial h
+  du_of_kurT (kurs_run dAx_defD kuSteps_defD (kuStepsS dAx_defD) kuStepsIS_true env snd nm Option.none CGoalL.done []) trivial h
     gxd_gen0
 
+#check @kuSteps_defD
 #check @du_runLCS2
+#print axioms kuSteps_defD
 #print axioms du_runLCS2
 #check @keepI_req
 #check @rb_sect
