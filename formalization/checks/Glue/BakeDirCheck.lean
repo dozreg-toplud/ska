@@ -747,4 +747,35 @@ def siteRows : List (Nat × Nat × Option (Bool × Bool × Nat × Nat)) :=
   | some (pk, keep, _, ops) => pk && keep == (k == 2 || k == 3) && ops == (if keep then 0 else 1)
   | Option.none => false
 
+/-! ## `HalfAnn` (track B10)
+
+The nomm side of `NextAnn` and `HalfAnn` (`Glue/DirFrag.lean`): `rawNaryD_dirFrag` proves `DoneGS` on
+`HalfAnn` given the class premise `ParkHalf` (a cons or `%10` with a parked half over a part of
+`consShape`), and `DirFragDone` is asked only outside it.  EXECUTED: 81 of the 84 members (the 72 of
+`TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9, 10); asked at 3 (members 7, 8, 12). -/
+
+def pOK (p : Nomm) : Bool := p.pure && shapeOK p && consShape p
+
+def nextAnnB (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q =>
+    (tailAnnB (Nomm.cons p q) && sixCount (Nomm.cons p q) == 0 && Glue.callsAt0 (Nomm.cons p q)) ||
+    consParkB env (Nomm.cons p q) || (hinted env.cod q == some true && pOK p && nextAnnB env q)
+  | Nomm.n10 a v r =>
+    (tailAnnB (Nomm.n10 a v r) && sixCount (Nomm.n10 a v r) == 0 && Glue.callsAt0 (Nomm.n10 a v r)) ||
+    (a != 0 && hinted env.cod v == some true && pOK r && nextAnnB env v) ||
+    (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnB env r)
+  | nm => tailAnnB nm && sixCount nm == 0 && Glue.callsAt0 nm
+
+def halfAnnB (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => tailAnnB (Nomm.n7 p q) || (pOK p && halfAnnB env q) ||
+      (nextAnnB env p && tailAnnB q && sixCount q == 0)
+  | Nomm.n6 c a b => tailAnnB (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnB env a && halfAnnB env b)
+  | Nomm.cons p q => tailAnnB (Nomm.cons p q) || nextAnnB env (Nomm.cons p q)
+  | nm => tailAnnB nm
+
+-- 81 of the 84 members; of the 12 off-tail ones all but members 7, 8 and 12
+#guard ((memberEnvs.filter fun (e, nm) => halfAnnB e nm).length,
+  (memberEnvs.filter fun (_, nm) => !tailOnly nm).map fun (e, nm) => halfAnnB e nm) =
+  (81, [true, true, true, true, true, true, false, false, true, true, true, false])
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
