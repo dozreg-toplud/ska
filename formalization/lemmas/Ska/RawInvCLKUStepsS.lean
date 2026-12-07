@@ -560,7 +560,8 @@ theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
 `leap_count_ll` (`+crash-need`, a field until track O32, is `kurs_crashNeedS`). -/
 theorem kuStepsS : KUStepsS S Map where
   fork := fun nex rc => kur_forkL rc nex
-  forkSure := fun sur o o0 o1 => ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)
+  forkSure := fun sur o o0 o1 => kur_ku (P := fun _ => True) (Q := fun _ _ => True)
+    (ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)) fun _ _ _ _ _ _ => trivial
   sect := kur_sect
   pastFork := pastFork_count_ll
   leap := fun _ _ _ _ _ h => leap_count_ll h

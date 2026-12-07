@@ -110,8 +110,7 @@ theorem sarR_fork1 (y n : Nat) (l0 l1 : Lazy S) :
 theorem KUStepsI.emitK {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {J : σ → Prop} (Ki : KUStepsI S Map π lf J) (b : Blob) (hb : b.par = []) :
     KeepI π J (fun _ => True) [] (lf (emit (Map := Map) b)) :=
-  Ki.neutral (np_emit hb) (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => [])
-    (rb_emit b) (fun _ _ => Nat.le_refl _) fun _ _ _ _ _ _ => trivial)
+  Ki.neutral (P := fun _ => True) (np_emit hb) fun g x g' _ e => rb_emit b g x g' e
 
 /-- **`+forl`** with `I`: its join's parameter `r` is counted in. -/
 theorem KUStepsI.forlK {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}

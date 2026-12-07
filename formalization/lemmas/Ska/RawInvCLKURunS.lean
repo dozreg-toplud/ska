@@ -37,8 +37,8 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-! ## The calculus over `CMS` -/
 
 /-- **A step of the soft run that grows `re` and `bo`** of its `Gen` part and keeps `I`. -/
-abbrev RBS (I : GenSf Map → Prop) {α : Type} (m : CMS Map α) : Prop :=
-  kurT (Map := Map) GenSf.g I (fun _ => True) [] m (fun _ _ => True) (fun _ => [])
+abbrev RBS (I : GenSf Map → Prop) {α : Type} (m : CMS Map α) (D : Comp.Gen Map → Nat → Nat := noD) : Prop :=
+  kurT (Map := Map) GenSf.g I (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D
 
 theorem kuLift_liftS {D : Comp.Gen Map → Nat → Nat} : KULift (Map := Map) GenSf.g (fun m => liftS m) D := by
   intro α P ri m Q ro h s x s' p e
@@ -49,26 +49,27 @@ theorem keepI_liftS {α : Type} {J : Comp.Gen Map → Prop} {P : Comp.Gen Map �
     (h : KeepI id J P ri m) : KeepI GenSf.g (fun s => J s.g) (fun s => P s.g) ri (liftS m) :=
   fun s x s' p e i gx => h s.g x s'.g p (liftS_run e).1 i gx
 
-theorem rbs_bind {α β : Type} {m : CMS Map α} {f : α → CMS Map β} (hm : RBS I m) (hf : ∀ a, RBS I (f a)) :
-    RBS I (m >>= f) :=
+theorem rbs_bind {α β : Type} {D : Comp.Gen Map → Nat → Nat} {m : CMS Map α} {f : α → CMS Map β} (hm : RBS I m D)
+    (hf : ∀ a, RBS I (f a) D) : RBS I (m >>= f) D :=
   kur_bind hm hf
 
-theorem rbs_pure {α : Type} (a : α) : RBS I (pure a : CMS Map α) :=
+theorem rbs_pure {α : Type} {D : Comp.Gen Map → Nat → Nat} (a : α) : RBS I (pure a : CMS Map α) D :=
   kur_pure (fun _ _ => trivial) fun _ => Nat.le_refl _
 
-theorem rbs_fail {α : Type} : RBS I (fun _ => Option.none : CMS Map α) := kur_fail
+theorem rbs_fail {α : Type} {D : Comp.Gen Map → Nat → Nat} : RBS I (fun _ => Option.none : CMS Map α) D := kur_fail
 
-theorem rbs_ite {α : Type} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : RBS I a) (hb : RBS I b) :
-    RBS I (if c then a else b) :=
+theorem rbs_ite {α : Type} {D : Comp.Gen Map → Nat → Nat} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : RBS I a D)
+    (hb : RBS I b D) : RBS I (if c then a else b) D :=
   kur_ite c ha hb
 
 /-- `withSoft` reads the state: a triple of every `k f` is one of `withSoft k`. -/
 theorem kurs_withSoft {α : Type} {P : GenSf Map → Prop} {ri : List Nat} {Q : α → GenSf Map → Prop}
-    {ro : α → List Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, kurT GenSf.g I P ri (k f) Q ro) :
-    kurT GenSf.g I P ri (withSoft k) Q ro :=
+    {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, kurT GenSf.g I P ri (k f) Q ro D) :
+    kurT GenSf.g I P ri (withSoft k) Q ro D :=
   fun s x s' p e => h s.isSoft s x s' p e
 
-theorem rbs_withSoft {α : Type} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, RBS I (k f)) : RBS I (withSoft k) :=
+theorem rbs_withSoft {α : Type} {D : Comp.Gen Map → Nat → Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, RBS I (k f) D) :
+    RBS I (withSoft k) D :=
   kurs_withSoft h
 
 /-- **A step that leaves the `Gen` part as it is** and keeps `I` (`hi`; track O32: `I` reads the soft
@@ -88,11 +89,11 @@ theorem kurs_same {α : Type} {P : GenSf Map → Prop} {ri : List Nat} {Q : α �
   rw [hg]; omega
 
 /-- A step that leaves the state as it is. -/
-theorem rbs_same {α : Type} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s' = s) : RBS I m :=
+theorem rbs_same {α : Type} {D : Comp.Gen Map → Nat → Nat} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s' = s) : RBS I m D :=
   kurs_same (fun s x s' e => by rw [h s x s' e]) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ _ => Nat.le_refl _)
     fun s x s' _ e i _ => by rw [h s x s' e]; exact i
 
-theorem rbs_get : RBS I (get : CMS Map (GenSf Map)) :=
+theorem rbs_get {D : Comp.Gen Map → Nat → Nat} : RBS I (get : CMS Map (GenSf Map)) D :=
   rbs_same fun s x s' e => by cases e; rfl
 
 /-- **A step of `CM` that makes no parameter**: it keeps every per-block clause that a block with no
@@ -104,6 +105,12 @@ theorem np_qm {α : Type} {m : CM Map α} (h : QM m) : NP m := fun _ _ => BTrip.
 theorem np_emit {b : Blob} (hb : b.par = []) : NP (emit (Map := Map) b) :=
   fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _)
 
+/-- **`re` and `bo` grow** from the pre-condition, in a step with a count at any measure. -/
+theorem kur_rbP {α : Type} {J : Comp.Gen Map → Prop} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}
+    {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} (h : kurT id J P ri m Q ro D) :
+    ∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo :=
+  fun g x g' p e => let ⟨l, b, _⟩ := h g x g' p e; ⟨l, b⟩
+
 /-- **The steps of `CM` that keep a state invariant `I`**, lifted by `lf` (track O26; track O32: over
 the state `σ` of the lift): every step that makes no parameter (`neutral`, read on the count's
 triple), `+forl` (its join's parameter is the collapsed register: given distinct and below `re`),
@@ -111,9 +118,8 @@ triple), `+forl` (its join's parameter is the collapsed register: given distinct
 `kuStepsI_true` (the count alone); the soft run's bundle is `KUStepsIS`. -/
 structure KUStepsI (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : σ → Prop) : Prop where
-  neutral : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : α → Comp.Gen Map → Prop}
-    {ro : α → List Nat} {m : CM Map α}, NP m → kurT id (fun _ => True) P ri m Q ro →
-      KeepI π I (fun s => P (π s)) ri (lf m)
+  neutral : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}, NP m →
+    (∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo) → KeepI π I (fun s => P (π s)) ri (lf m)
   forl : ∀ r o : Nat, KeepI π I (fun _ => True) [r] (lf (forl r o : CM Map (Nat × Nat)))
   fork : ∀ (nex : NextL S) (rc : Nat), KeepI π I (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (forkL nex rc))
   forkSure : ∀ (sur : Sure S) (o o0 o1 : Nat),
@@ -147,17 +153,16 @@ section Lift
 variable {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} {J : σ → Prop}
 
 /-- **A lifted step that makes no parameter**, with its count and `I`. -/
-theorem KUStepsI.lift (Ki : KUStepsI S Map π lf J) (hl : KULift π lf) {α : Type} {P : Comp.Gen Map → Prop}
-    {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {m : CM Map α} (hb : NP m)
-    (h : kurT id (fun _ => True) P ri m Q ro) : kurT π J (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro :=
-  kur_addI (hl h) (Ki.neutral hb h)
+theorem KUStepsI.lift (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) {α : Type}
+    {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {m : CM Map α} (hb : NP m)
+    (h : kurT id (fun _ => True) P ri m Q ro D) : kurT π J (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro D :=
+  kur_addI (hl h) (keepI_ofNoD (Ki.neutral hb (kur_rbP h)))
 
 /-- The fields `KUBinI` of the shared tails, from `neutral`. -/
-theorem KUStepsI.bin (Ki : KUStepsI S Map π lf J) (St : KUSteps S Map) : KUBinI S Map π lf J :=
-  ⟨fun cod nex nom region => Ki.neutral (fun _ h0 => bt_pastL h0 cod nex nom region) (kur_pastL St cod nex nom region),
-    fun first second => Ki.neutral (fun _ h0 => bt_copyL h0 first second) (kur_copyL St first second),
-    fun b hb => Ki.neutral (np_emit hb) (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => [])
-      (rb_emit b) (fun _ _ => Nat.le_refl _) fun _ _ _ _ _ _ => trivial)⟩
+theorem KUStepsI.bin (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : KUBinI S Map π lf J :=
+  ⟨fun cod nex nom region => Ki.neutral (fun _ h0 => bt_pastL h0 cod nex nom region) (kur_rbP (kur_pastL St cod nex nom region)),
+    fun first second => Ki.neutral (fun _ h0 => bt_copyL h0 first second) (kur_rbP (kur_copyL St first second)),
+    fun b hb => Ki.neutral (P := fun _ => True) (np_emit hb) fun g x g' _ e => rb_emit b g x g' e⟩
 
 /-- **A lifted step that grows `re` and `bo` and makes no parameter** (over any lift; `RBS` at `liftS`). -/
 theorem rbs_liftS {α : Type} (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) {m : CM Map α} (hb : NP m)
@@ -167,13 +172,14 @@ theorem rbs_liftS {α : Type} (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) 
 
 /-- **A step that grows `re` and `bo`** (over any projection) has every triple whose output is
 counted in its input. -/
-theorem kurs_rb {α : Type} {P : σ → Prop} {ri : List Nat} {ro : α → List Nat}
-    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []))
+theorem kurs_rb {α : Type} {P : σ → Prop} {ri : List Nat} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
+    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D)
     (hc : ∀ x y, (ro x).count y ≤ ri.count y) :
-    kurT π J P ri m (fun _ _ => True) ro := by
+    kurT π J P ri m (fun _ _ => True) ro D := by
   intro s x s' p e
-  obtain ⟨l, b, -, -, i⟩ := h s x s' trivial e
-  exact ⟨l, b, cnt_noD fun y => by have := hc x y; omega, trivial, fun a _ => i a (gxd_of_gxl (gxl_nil _))⟩
+  obtain ⟨l, b, c, -, i⟩ := h s x s' trivial e
+  exact ⟨l, b, fun y => by have c1 := c y; have := hc x y; simp only [List.count_nil] at c1; omega, trivial,
+    fun a gx => i a (gxd_sub gx fun y => by simp)⟩
 
 /-- A lifted step with a state-free count (over any lift). -/
 theorem kurs_ku {α : Type} (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) {P : σ → Prop} {ri : List Nat}
@@ -343,14 +349,15 @@ theorem kurs_crashNeedS (Ki : KUStepsIS S Map I) (o : Nat) (a : Sum Nat Nat) (n 
 soft run is `kurs_crashNeedS` (track O32; it was the field `crash`), `+fork` and `+fork-sure` (fresh registers), `+sect`
 (the fork of the two branches' trees), `+past` of a fork and `+leap` (pure: they drop or move
 entries). -/
-structure KUStepsS (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop where
+structure KUStepsS (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
+    (D : Comp.Gen Map → Nat → Nat := noD) : Prop where
   fork : ∀ (nex : NextL S) (rc : Nat), kurT (Map := Map) id (fun _ => True) (fun g => LL nex.laz g) (sarR nex.laz) (forkL nex rc)
-    (fun x g => LL x.1.laz g ∧ LL x.2.laz g) (fun x => sarR x.1.laz ++ sarR x.2.laz)
-  forkSure : ∀ (sur : Sure S) (o o0 o1 : Nat), KUC (Map := Map) (flattenNeed sur.ned) (forkSure sur o o0 o1)
-    (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned)
+    (fun x g => LL x.1.laz g ∧ LL x.2.laz g) (fun x => sarR x.1.laz ++ sarR x.2.laz) D
+  forkSure : ∀ (sur : Sure S) (o o0 o1 : Nat), kurT (Map := Map) id (fun _ => True) (fun _ => True)
+    (flattenNeed sur.ned) (forkSure sur o o0 o1) (fun _ _ => True) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D
   sect : ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)),
     kurT (Map := Map) id (fun _ => True) (fun g => LL nex0.laz g ∧ LL nex1.laz g) (sarR nex0.laz ++ sarR nex1.laz)
-      (sect nex0 nex1 o0 o1 rb cb cw) (fun x g => LL x.1 g) (fun x => sarR x.1)
+      (sect nex0 nex1 o0 o1 rb cb cw) (fun x g => LL x.1 g) (fun x => sarR x.1) D
   pastFork : ∀ (cod : Bell → Option Bool) (laz l : Lazy S) (nom : Nomm), pastFork cod laz nom = some l →
     (∀ y, (sarR l).count y ≤ (sarR laz).count y) ∧ ∀ g : Comp.Gen Map, LL laz g → LL l g
   leap : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)), leap laz q r = some (some (rest, bys)) →
@@ -609,12 +616,13 @@ theorem boMono_lg {σ : Type} {π : σ → Comp.Gen Map} (goal : CGoalL S) : BoM
   fun _ _ k h => kum_lg_up h k
 
 /-- **A step that grows `re` and `bo` keeps every `BoMono` fact and the count** (over any projection). -/
-theorem kurs_rbF {σ α : Type} {π : σ → Comp.Gen Map} {J : σ → Prop} {F : σ → Prop} (hF : BoMono π F)
-    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => [])) (ri : List Nat) :
-    kurT π J F ri m (fun _ s => F s) (fun _ => ri) := by
+theorem kurs_rbF {σ α : Type} {π : σ → Comp.Gen Map} {J : σ → Prop} {F : σ → Prop} {D : Comp.Gen Map → Nat → Nat} (hF : BoMono π F)
+    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D) (ri : List Nat) :
+    kurT π J F ri m (fun _ s => F s) (fun _ => ri) D := by
   intro s x s' p e
-  obtain ⟨l, b, -, -, i⟩ := h s x s' trivial e
-  exact ⟨l, b, cnt_noD fun y => Nat.le_add_right _ _, hF s s' b p, fun a _ => i a (gxd_of_gxl (gxl_nil _))⟩
+  obtain ⟨l, b, c, -, i⟩ := h s x s' trivial e
+  exact ⟨l, b, fun y => by have c1 := c y; simp only [List.count_nil] at c1; dsimp only; omega, hF s s' b p,
+    fun a gx => i a (gxd_sub gx fun y => by simp)⟩
 
 /-- **A lifted step with a count keeps every `BoMono` fact** (over any lift). -/
 theorem kurs_kuF {σ α : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
@@ -748,9 +756,8 @@ theorem kurs_sixNextSimple (St : KUSteps S Map) (Ss : KUStepsS S Map) (Ki : KUSt
   have FS : kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (liftS (forkSure laz.sure th.there o0 o1))
       (fun _ s => LL laz s.g) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) := by
     intro s x s' p e
-    obtain ⟨l, b, c, -, -⟩ := kuLift_liftS (kur_ku (P := fun _ => True) (Q := fun _ _ => True)
-      (ku_mono (Ss.forkSure laz.sure th.there o0 o1) (count_sure_le laz) (fun _ _ => Nat.le_refl _))
-      fun _ _ _ _ _ _ => trivial) s x s' trivial e
+    obtain ⟨l, b, c, -, -⟩ := kuLift_liftS (kur_conseq (Ss.forkSure laz.sure th.there o0 o1) (fun _ h => h)
+      (fun _ _ h => h) (count_sure_le laz) (fun _ _ => Nat.le_refl _)) s x s' trivial e
     exact ⟨l, b, c, boMono_ll laz s s' b p, fun i x1 =>
       Ki.forkSure laz.sure th.there o0 o1 s x s' trivial e i (gxd_sub x1 (count_sure_le laz))⟩
   refine kur_bind FS fun ss => ?_

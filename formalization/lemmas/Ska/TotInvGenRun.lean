@@ -79,18 +79,16 @@ theorem trip_ab_sect {S : Type} [HoonSet S] (nex0 nex1 : NextL S) (o0 o1 : Nat) 
 
 /-- **A step of `CM` that makes no parameter keeps `AB`** (the field `neutral` of `KUStepsI` at
 `AB`): its blocks meet `PBR` at the start's `re`, which only grows. -/
-theorem neutral_ab {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : α → Comp.Gen Map → Prop}
-    {ro : α → List Nat} {m : CM Map α} (hb : NP m) (h : kurT id (fun _ => True) P ri m Q ro) :
-    kurT id AB P ri m Q ro := fun g x g' p e => by
-  obtain ⟨l, b, c, q, -⟩ := h g x g' p e
-  exact ⟨l, b, c, q, fun A _ => ab_of_le ((hb (PBR g.re) (pbr_nil g.re)).run g x g' A trivial e).1 l⟩
+theorem neutral_ab {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} (hb : NP m)
+    (h : ∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo) : KeepI id AB P ri m :=
+  fun g x g' p e A _ => ab_of_le ((hb (PBR g.re) (pbr_nil g.re)).run g x g' A trivial e).1 (h g x g' p e).1
 
 /-- **The bundle at `AB`**: every step that makes no parameter keeps `AB` (`neutral_ab`); `+forl`'s
 join has the parameter `[r]`, distinct and below `re` by `GXl`; `+fork` from `GXL` of its tree
 (`trip_ab_forkL`); `+fork-sure`'s join has the sure need's registers, distinct and below `re` by
 `GXl`; `+sect` (`trip_ab_sect`); the writes of the soft map keep the `Gen` part. -/
 theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) where
-  neutral := fun hb h => keepI_liftS (kur_keepI (neutral_ab hb h))
+  neutral := fun hb h => keepI_liftS (neutral_ab hb h)
   forl := fun r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
