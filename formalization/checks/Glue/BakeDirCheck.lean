@@ -572,6 +572,47 @@ def labCodes : List (Nat × Nat) := (memberEnvs.take 1).flatMap fun (e, _) => (l
 #guard ((lv2 ++ lv3).length, counts [0, 1, 2, 3] (labCodes.map (·.1)), (labCodes.map (·.2)).foldl max 0) =
   (14096, [0, 14096, 0, 0], 8)
 
+/-! ## The jump above the labels (track B15)
+
+The first clause of `DirFragLabs` as a run fact (`DirFragLabs` = the jump at no label and the labels
+apart): "the result's jump is above every label of its entries" (`jumpAbove`).  At `%done` from `gen0`
+it holds at the 84 members (so the jump is at no label there) and at the 14,096 nomms of `lv2`, `lv3`
+(B15 scratch `b15/TestJump.lean`).  As a RELATIVE run fact, at a goal with entries whose jump is above
+its labels (the `%done` results of `lv3` nomms with entries): the result's jump is above its labels for
+every nomm run there; here 10 such goals with `lv1` and the 84 members (with their direct calls); the
+scratch test ran 40 goals with 400 nomms of `lv1`, `lv2` (16,000 runs) and the 84 members (3,360
+runs): all hold. -/
+
+/-- The jump above every label of the result's entries. -/
+def jumpAbove (nex : NextL LS) : Bool := (entries nex.laz).all fun e => decide (e.1 < nex.th.there)
+
+/-- At `%done` from `gen0`: 0 no run, 1 `jumpAbove`, 2 not. -/
+def jumpDone (env : CallEnv) (nm : Nomm) : Nat :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, _) => if jumpAbove nex then 1 else 2
+  | none => 0
+
+-- at the 84 members, each at its env
+#guard counts [0, 1, 2] (memberEnvs.map fun (e, nm) => jumpDone e nm) = [0, 84, 0]
+
+/-- Goals with entries and the clause: the `%done` results of the first `lv3` nomms with entries. -/
+def jumpGoals (env : CallEnv) : List (NextL LS × Comp.Gen FM) := (lv3.filterMap fun x =>
+  match runLC (S := LS) (Map := FM) env Option.none x (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, g) => if (entries nex.laz).length > 1 && jumpAbove nex then some (nex, g) else none
+  | none => none).take 10
+
+/-- Under `%next` at such a goal: 0 no run, 1 `jumpAbove`, 2 not. -/
+def jumpNext (env : CallEnv) (nm : Nomm) (gx : NextL LS × Comp.Gen FM) : Nat :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.next gx.1.laz gx.1.th) [] gx.2 with
+  | some (nex, _) => if jumpAbove nex then 1 else 2
+  | none => 0
+
+-- the relative clause: 10 goals with `lv1` (36 nomms) at the first member's env, and the 84 members at theirs
+#guard ((memberEnvs.take 1).flatMap fun (e, _) => [[(jumpGoals e).length],
+    counts [0, 1, 2] ((jumpGoals e).flatMap fun gx => lv1.map fun nm => jumpNext e nm gx),
+    counts [0, 1, 2] ((jumpGoals e).flatMap fun gx => memberEnvs.map fun (e', nm) => jumpNext e' nm gx)])
+  = [[10], [0, 360, 0], [0, 840, 0]]
+
 /-! ## The 12 off-tail members park (track B7)
 
 `DirFragDone` is asked at the 12 members that call off the tail.  Every direct call of the 84 has the

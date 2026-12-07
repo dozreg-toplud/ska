@@ -574,7 +574,14 @@ merged again by `+copy` at their label): all apart.  A proof needs a label claus
 of entries, kept by `splitL` / `fromL` (sub-trees), `%6` (fresh labels) and `copyLazyL` (`mergeForks`:
 the two trees agree where they share a label).  Track B7: asked only outside `TailCalls` without
 `%6` (there the result has no entry, `entries_tailCalls`, so the jump alone is apart): at 49 of the 84
-members (`BakeDirCheck`, section `The 12 off-tail members park`, `tailCallsB`). -/
+members (`BakeDirCheck`, section `The 12 off-tail members park`, `tailCallsB`).  Track B15 (TEST,
+`BakeDirCheck` section `The jump above the labels`): the result's jump is ABOVE every label of its
+entries at `%done` (84 members, 14,096 small nomms) and, as a relative run fact, at `%next` goals with
+entries whose jump is above their labels (16,000 runs of small nomms, 3,360 of the members, all hold);
+so the jump part of this premise is a run clause to carry (goal's jump above its labels gives the
+result's; NOT PROVED: expected from a fresh block's jump at `+split`, `+into`, `+copy`, `+past`, `%6`'s
+test over its branches, and the goal's jump over sub-trees of its labels at `+from`); the labels' part
+needs the tree-wide clause (`mergeForks`). -/
 def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
