@@ -29,8 +29,13 @@ hold before and after EVERY sub-run and where `+soft-done` starts.  Each disjunc
 alone fails; the sources are in fact always proxies or final-need registers.  The TREE clause the
 goal-stack proof needs (`treeB`: at every entry of the goal's / result's tree whose label is a `%mean`
 entry's key, the root is a register of that lazy's sure need or an op's destination) holds too.
-`lemmas/Ska/MeanSafeOf.lean` turns the state facts into `SoftEmitAsk` (`softEmitAsk_of_tie`).  About
-55 s. -/
+`lemmas/Ska/MeanSafeOf.lean` turns the state facts into `SoftEmitAsk` (`softEmitAsk_of_tie`).
+
+Track W28l: the clause `MeanTreeAt` of `Ska/MeanRun.lean` (`treeB` mode 8192: the root at a PURE PATH of
+the entry's need, no looks, unless the head is the key, the sure is bunt, an op defines the root or the
+entry's own `req` has it) holds at every sub-run and, through the gate `sixB` of `runG`, on the goal's tree
+at every `%6` on `%next`, before `+leap` cuts it (the risk W28k 7.4 named; the clause `1024` alone is not
+kept by a cut, `8192` is).  About 40 s. -/
 
 namespace Formalization.SkaModel.Raw.MeanRunCheck
 
@@ -55,11 +60,11 @@ def WC (chk : Option (Lazy LS) → GenSf TM → Bool) (f : CGoalL LS → List Na
     | Option.none => Option.none
     | some (nex, s') => if !(chk (some nex.laz) s') then Option.none else some (nex, s')
 
-/-- The runner of this file: `RawStRunCheck.runG` at the wrapper `WC chk`, no gate at `%6` (track C9f: one
-runner; was a copy of `RawStRunCheck.runW`). -/
-def runC (chk : Option (Lazy LS) → GenSf TM → Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
-    Option Nomm → Nomm → CGoalL LS → List Nat → CMS TM (NextL LS) :=
-  RawStRunCheck.runG (WC chk) (fun _ _ => true) env snd
+/-- The runner of this file: `RawStRunCheck.runG` at the wrapper `WC chk` and the gate `six` at `%6` on
+`%next` (track C9f: one runner; was a copy of `RawStRunCheck.runW`; the gate since track W28l). -/
+def runC (chk : Option (Lazy LS) → GenSf TM → Bool) (six : GenSf TM → Lazy LS → Bool) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) : Option Nomm → Nomm → CGoalL LS → List Nat → CMS TM (NextL LS) :=
+  RawStRunCheck.runG (WC chk) six env snd
 
 /-! ## The clauses -/
 
@@ -97,21 +102,39 @@ def chkB (mode : Nat) (fin : List Nat) (s : GenSf TM) : Bool :=
     (mode &&& 128 == 0 || (srcs c).all fun r => os.contains r) &&
     (mode &&& 256 == 0 || (srcs c).all fun r => ks.contains r || fin.contains r)
 
+/-- `r` is the root of the need at a pure path (`PRoot` of `Ska/MeanRun.lean`: `fromPath m a` with `m`
+rooted at `r`). -/
+def rpB (r : Nat) : Need → Bool
+  | Need.this x => x == r
+  | Need.both x _ _ => x == r
+  | Need.pair p Need.none => rpB r p
+  | Need.pair Need.none q => rpB r q
+  | _ => false
+
+def isBuntS (s : Sure LS) : Bool := (match s.ned with | Need.none => true | _ => false) && (HoonSet.toList s.lok).isEmpty
+
 /-- The tree clauses of `mode` at every entry of the tree (a bond or a fork kid) whose label is a
 `%mean` entry's key: `1024` the root of the entry's need is a register of the sure need of the entry's
 lazy, or an op's destination, or in the entry's own `req`; `2048` the same without the last; `4096`
-(diagnostic, to see the clauses are not vacuous) no such entry at all. -/
+(diagnostic, to see the clauses are not vacuous) no such entry at all; `8192` `MeanTreeAt` of
+`Ska/MeanRun.lean` (track W28l): the entry's head is its key, or its sure is bunt, or the root is at a
+pure path of the sure need with no looks (`PRoot`), an op's destination or in the entry's own `req`. -/
 def treeB (mode : Nat) (t : Option (Lazy LS)) (s : GenSf TM) : Bool :=
-  if mode &&& 7168 == 0 then true else
+  if mode &&& 15360 == 0 then true else
   match t with
   | Option.none => true
   | some laz =>
     let os := opsT s.g
     (entries laz).all fun (k, l) => match HoonMap.get s.soft k with
-      | some c => c.kin != 2 || (mode &&& 4096 == 0 && (MeanForkCheck.rootOf c.ned).all fun r =>
+      | some c => c.kin != 2 || ((mode &&& 4096 == 0 && (MeanForkCheck.rootOf c.ned).all fun r =>
           (mode &&& 1024 == 0 || (flattenNeed l.sure.ned).contains r || os.contains r || (reqR c).contains r) &&
-          (mode &&& 2048 == 0 || (flattenNeed l.sure.ned).contains r || os.contains r))
+          (mode &&& 2048 == 0 || (flattenNeed l.sure.ned).contains r || os.contains r)) &&
+          (mode &&& 8192 == 0 || c.head == k || isBuntS l.sure || (MeanForkCheck.rootOf c.ned).all fun r =>
+            os.contains r || (reqR c).contains r || (rpB r l.sure.ned && (HoonSet.toList l.sure.lok).isEmpty)))
       | Option.none => true
+
+/-- The gate at `%6` on `%next`: the clause `8192` of `mode` on the goal's tree, before `+leap` cuts it. -/
+def sixB (mode : Nat) (s : GenSf TM) (laz : Lazy LS) : Bool := treeB (mode &&& 8192) (some laz) s
 
 /-- The state and tree clauses. -/
 def chkT (mode : Nat) (fin : List Nat) (t : Option (Lazy LS)) (s : GenSf TM) : Bool :=
@@ -128,7 +151,7 @@ def atWit (mode : Nat) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Option (B
   match runLCS2 (S := LS) (Map := TM) MeanForkCheck.envF snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
   | Option.none => Option.none
   | some (nex, g1) =>
-    let w := WC (chkT mode []) (runC (chkT mode []) MeanForkCheck.envF snd Option.none nm) CGoalL.done [] (GenSf.ofGen gen0)
+    let w := WC (chkT mode []) (runC (chkT mode []) (sixB mode) MeanForkCheck.envF snd Option.none nm) CGoalL.done [] (GenSf.ofGen gen0)
     let fins := MeanForkCheck.ords.map fun ord =>
       if nex.th.args ≠ [] then (true, 0) else
       match (needOrdAllocRegs ord : CM TM Need) g1.g with
@@ -145,6 +168,20 @@ def tallyWit (mode : Nat) (snd : Nomm → NeedOrd → Bool) : List Nat :=
   let fs := xs.flatMap (·.2)
   [xs.length, (xs.filter (!·.1)).length, fs.length, (fs.filter (!·.1)).length, (fs.map (·.2)).sum]
 
+/-- Runs; wrapped runs that fail with the gate alone: the clause `4096` (no `%mean`-keyed entry, head not
+its key, not bunt) on the goal's tree at every `%6` on `%next` (to see `8192` there is not vacuous). -/
+def tallyWitG (mode : Nat) (snd : Nomm → NeedOrd → Bool) : List Nat :=
+  let gate : GenSf TM → Lazy LS → Bool := fun s laz =>
+    (entries laz).all fun (k, l) => match HoonMap.get s.soft k with
+      | some c => c.kin != 2 || c.head == k || isBuntS l.sure || mode &&& 4096 == 0
+      | Option.none => true
+  let xs := MeanForkCheck.enumF.filterMap fun nm =>
+    match runLCS2 (S := LS) (Map := TM) MeanForkCheck.envF snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => Option.none
+    | some (nex, _) => some ((runC (fun _ _ => true) gate MeanForkCheck.envF snd Option.none nm CGoalL.done []
+        (GenSf.ofGen gen0)).map (·.1.th) == some nex.th)
+  [xs.length, (xs.filter (!·)).length]
+
 /-! ## The registered corpus -/
 
 /-- At a record: as `atWit`, at the record's final need, cape and `pes = ~`. -/
@@ -157,7 +194,7 @@ def atRecC (mode : Nat) (env : DoneRec → Dec → CallEnv) (snd : Nomm → Need
     match runLCS2 (S := LS) (Map := TM) e snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
     | Option.none => Option.none
     | some (nex, g1) =>
-      let w := WC (chkT mode []) (runC (chkT mode []) e snd Option.none d.nm) CGoalL.done [] (GenSf.ofGen gen0)
+      let w := WC (chkT mode []) (runC (chkT mode []) (sixB mode) e snd Option.none d.nm) CGoalL.done [] (GenSf.ofGen gen0)
       let fin : Bool × Nat := if nex.th.args ≠ [] then (true, 0) else
         match (needOrdAllocRegs d.ord : CM TM Need) g1.g with
         | Option.none => (true, 0)
@@ -182,10 +219,11 @@ def allC (mode : Nat) : List (List Nat) :=
    tallyC mode Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
      Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
 
--- THE CHECK (witnesses): the five clauses, `SrcOut` and the tree clause (2048, below) hold before and
--- after every sub-run and where `+soft-done` starts (396 runs, 1188 finishes, 942 `%mean` entries with a `req` there)
-#guard tallyWit 2591 MeanForkCheck.sndS = [396, 0, 1188, 0, 942]
-#guard tallyWit 2591 MeanForkCheck.sndN = [396, 0, 1188, 0, 942]
+-- THE CHECK (witnesses): the five clauses, `SrcOut` and the tree clauses (2048 and 8192, below) hold before
+-- and after every sub-run and where `+soft-done` starts (396 runs, 1188 finishes, 942 `%mean` entries with a
+-- `req` there); 8192 also at every `%6` on `%next`, on the goal's tree before `+leap` (track W28l)
+#guard tallyWit 10783 MeanForkCheck.sndS = [396, 0, 1188, 0, 942]
+#guard tallyWit 10783 MeanForkCheck.sndN = [396, 0, 1188, 0, 942]
 -- each disjunct of clause 4 alone fails (the root asked: 144 / 168 runs, 622 finishes; the root
 -- defined by an op: 80 runs, 272 finishes); of clause 8, the sources as op destinations alone fail,
 -- as keys of `cond` or final registers alone they hold
@@ -194,13 +232,21 @@ def allC (mode : Nat) : List (List Nat) :=
 #guard tallyWit 64 MeanForkCheck.sndS = [396, 80, 1188, 272, 942]
 #guard tallyWit 128 MeanForkCheck.sndS = [396, 224, 1188, 870, 942]
 #guard tallyWit 256 MeanForkCheck.sndS = [396, 0, 1188, 0, 942]
--- THE TREE CLAUSE (for the goal-stack invariant, asked above with mode 2591 = 543 + 2048): at every
+-- THE TREE CLAUSE (for the goal-stack invariant, asked above with mode 10783 = 543 + 2048 + 8192): at every
 -- entry of the goal's tree before and of the result's tree after every sub-run whose label is a `%mean`
 -- entry's key, the root of the entry's need is a register of that lazy's sure need or an op's
 -- destination; such entries are met (4096 fails at some runs)
 #guard (tallyWit 4096 MeanForkCheck.sndS).getD 1 0 > 0
+-- THE LEAP RISK (track W28l): `+leap` cuts the need of every entry of the goal's tree at the axes both
+-- branches pass, and leaves the parts as riders at the same labels; at an entry whose need has the root
+-- of a `%mean` entry beside other registers, a cut may leave the root in one part only and the clause
+-- `1024` false at the other.  `8192` (the root at a pure path of the need, no looks) is kept by every cut
+-- (`Ska/MeanRun.lean`, `mi_leap`) and holds at every `%6` (above); such entries are met there (4096 at the
+-- gate alone fails at 256 / 304 runs)
+#guard tallyWitG 4096 MeanForkCheck.sndS = [396, 256]
+#guard tallyWitG 4096 MeanForkCheck.sndN = [396, 304]
 -- THE CHECK (the registered corpus, state and tree clauses): nothing fails (8 `%mean` entries with a
 -- `req` where `+soft-done` starts)
-#guard allC 2591 = [[257, 257, 0, 0, 5], [171, 171, 0, 0, 0], [55, 55, 0, 0, 3]]
+#guard allC 10783 = [[257, 257, 0, 0, 5], [171, 171, 0, 0, 0], [55, 55, 0, 0, 3]]
 
 end Formalization.SkaModel.Raw.MeanRunCheck
