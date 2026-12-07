@@ -54,15 +54,15 @@ now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field 
 premise (`mo_tail`); `into` and `leaf` are reduced to ONE state fact each at the triple before the step
 (`hintoQ`: W28m's `IntoQuiet`, no entry of the goal's tree at a live `%mean` key; `hfromQ`: no QUIET one, at a
 `%0` from axis 2 on), through `mo_into`, `mo_leaf`; `fork` and `forkSure` to ONE fact each of the state step
-alone, no tree read (`hforkK`: `+fork` keeps what `MI` reads, `TieKeep`; `hforkSureK`: the same with `LabLt`
-and `bo` up for `forkSureO`, the `NC` facts C9k is asked for), through `mo_fork`, `mo_forkSure`; `hopJoin` has
+alone, no tree read (`hforkK`: `+fork` keeps what `MI` reads, `TieKeep`; `forkSure` is C9k's
+`forkSureO_tie` (the same with `LabLt` and `bo` up), through `mo_fork`, `mo_forkSure`; `hopJoin` has
 no premise (`mo_hopJoin`); `sect` is reduced to the same state fact (`hsectK`, `mo_sect`).  Track W28q:
 `split` and `leap` are reduced to ONE fact each of the goal's tree at the state before the step (`hsplitW`,
 `hleapW`: the within-tree clause `OneSideIn`, EXECUTED), through `os_split`, `os_leap`.  Open, in the relative
 form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `collapse`, `lazyShut`, `kerf`,
 `softBond`, `meanBond`, `mede`. -/
-theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
+theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop}
+    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
       LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
     (hfromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
@@ -70,15 +70,12 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (hforkK : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
       (x : NextL S × NextL S) (s' : GenSf Map), LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s →
       liftS (forkL nex rc) s = some (x, s') → TieKeep s.g s'.g)
-    (hforkSureK : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
-      (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map), NoA th → DMO ((CGoalL.next laz th, R, γ) :: Gs) s →
-      forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s') → TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo)
     (hsectK : ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (t : Lazy S × Nat × Nat) (s' : GenSf Map),
       DMO ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
       liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some (t, s') → TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo)
     (hcollapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex)
+      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex)
         noD (softX fun _ => []) (fun _ => ThenI DI (AndI (MI (Map := Map)) OS) ((nex.goal, R, γ) :: Gs)))
     (hlazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
       KeepI GenSf.g (DMO ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
@@ -105,7 +102,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (hleapW : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map), leap laz q r = some (some (rest, bys)) →
       DMO ((CGoalL.next laz th, R, γ) :: Gs) s → OneSideIn s (entries laz)) :
-    KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck where
+    KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx
       ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
@@ -141,10 +138,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   fork nex rc R γ Gs := keepI_and (Kd.fork nex rc R γ Gs)
     fun s x s' p e i _ _ => mo_fork nex rc R γ Gs s x s' p e i.1 i.2.1 i.2.2 (hforkK nex rc R γ Gs s x s' p i e)
   forkSure laz th R γ Gs hth hn := keepI_and (Kd.forkSure laz th R γ Gs hth hn)
-    fun s x s' _ e i _ _ => mo_forkSure laz th R γ Gs s x s' e i.2.1 i.2.2 (hforkSureK laz th R γ Gs s x s' hth i e)
-  sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs c1 c0 := keepI_and (Kd.sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs c1 c0)
-    fun s t s' _ e i _ _ => mo_sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1 i.2.2
-      (hsectK nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs s t s' i e)
+    fun s x s' _ e i _ _ => mo_forkSure laz th R γ Gs s x s' e i.2.1 i.2.2 (forkSureO_tie i.2.1.lab e)
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i :=
     ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i.1,
       mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1 i.2.2⟩
@@ -158,6 +152,10 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   collapse nex R γ Gs := keepI_and (Kd.collapse nex R γ Gs) (hcollapse nex R γ Gs)
   lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs) (hlazyShut o laz l0 R γ Gs)
   kerf nex R γ Gs hj := keepI_and (Kd.kerf nex R γ Gs hj) (hkerf nex R γ Gs hj)
+  sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 :=
+    keepI_and (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
+    fun s t s' _ e i _ _ => mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1 i.2.2
+      (hsectK nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' i e)
   softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (hsoftBond nex region R γ Gs hj)
   meanBond prol b subNed t aux region R γ Gs := keepI_and (Kd.meanBond prol b subNed t aux region R γ Gs)
     (hmeanBond prol b subNed t aux region R γ Gs)
