@@ -1,4 +1,4 @@
-import lemmas.Ska.DefFirstRunSoft
+import lemmas.Ska.DefFirstRunPes
 import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.StInvStraight
 import lemmas.Ska.CompUnproxyEntry
@@ -604,7 +604,7 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D
   exact defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
-    (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5 N)
+    (dfPes_of env.ring pes (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5) N)
 
 /-- **On treaps** (`+tap:by` as `tapS`): `RunLFSt` is a theorem (`runLFSt_treap`, track O18). -/
 theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}

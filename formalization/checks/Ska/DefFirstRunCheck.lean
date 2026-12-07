@@ -392,12 +392,13 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             -- where `+soft-done` starts (after every entry they are in [22])
             fun _ => sB e (TreapMap.tap g1.soft) g1.g.blocks,
             fun _ => sB e (TreapMap.tap g3.soft) g3.g.blocks,
-            -- [26] the facts `+coerce-soft` needs where it starts (at `pes = ~` too: they are of `g4`)
+            -- [26] the facts `+coerce-soft` needs where it starts (at `pes = ~` too: they are of `g4`),
+            -- `Raw.PesStart` (track O49h: with the entry below `bo`)
             fun _ => let ned := bak.1
             let fl := flattenNeed ned
             let D4 := allDefsM (mkBlk (TreapMap.tap (unpM g4)))
             let N := maskOf fl
-            fl.eraseDups.length == fl.length && N >>> g4.re == 0 && N &&& D4 == 0 &&
+            decide (e < g4.bo) && fl.eraseDups.length == fl.length && N >>> g4.re == 0 && N &&& D4 == 0 &&
               fl.all (fun y => unproxy g4.cond y == y) &&
               (TreapMap.tap g4.cond).all (fun (k, c) => decide (k < g4.re) || c.1 == k) &&
               D4 >>> g4.re == 0 &&

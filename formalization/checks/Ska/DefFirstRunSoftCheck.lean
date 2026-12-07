@@ -16,7 +16,8 @@ namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 -- tries (fails: the records with tries)
 -- (track O49g) [24] the structural facts `Raw.SoftSese` (`sB`) of every soft entry at the run's end
 -- (`Raw.DFCoEnd.sese`), [25] where `+soft-done` starts; after every entry they are part of [22];
--- [26] the start facts of `+coerce-soft` at the input need `(bake nedF).1` and `g4` (its registers
+-- [26] the start facts of `+coerce-soft` at the input need `(bake nedF).1` and `g4`, `Raw.PesStart`
+-- (the entry below `bo`; its registers
 -- distinct, below `re`, undefined, kept by `unproxy`; `unproxy` keeps every register from `re` on;
 -- the defined registers below `re`; labels and jumps below `bo`; the registers live at the entry
 -- below `re`)
