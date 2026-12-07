@@ -22,6 +22,16 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
   (track W2), the key of `b` from `inlP` (`inlOf_key`), and `CodeClosed`, `InfoCalls`, `TrapCalls`
   from `PGood4` of the `RunOr17` state.  What is left is exactly L1 (`FinalStillT`) at the keys of
   the reached tables whose SCC goes through the loop.
+* **KIDS** (`kidsL_kidsOf`): the `kids` the pill's `+compile-scc-in` computes are the table's `kidsT`
+  at every member, as lists (`csi_kids`, `tapList_set_ext`); executed first by
+  `checks/Glue/LeftModelKidsCheck.lean`.
+* **`loop.envIs` from one leaf** (`loopEnvIs_of`, `loopEnvIs_pill` at the pill's `kids`): the gate's
+  loop at `rTab` agrees with the table's (`CfgAgree`, `compileSccIn_congr`) in `kids`, order, rings and
+  the sweeps (the calls of the members are members or below `b`: `below_of_member`), so `tabOf_agree`
+  gives the field.  The NAMED LEAF is DONEAGREE (`hdone`): the `%done` compile at `envTab` with no
+  ring and the gate's `sof` is the one at `envSofT`.  What it needs is that the two tests `sof` agree
+  where the run reads them (the gate's `sofTest` on the whole table against the table's `sofMask` on
+  what `b` reaches); `EnvOn` compares `sof` at all arguments, where they differ.
 
 Nothing here edits `Glue/Linked17.lean`.
 -/
@@ -252,11 +262,124 @@ theorem kidsL_kidsOf (L : LongB FinMap) (b : Bell) (CODE JETS JH CA0 : Noun) {k 
       exact ⟨FinMap.setNoun e.calls, (FinMap.get_toNoun _ _ _ _).2 ⟨m, e, he, rfl, rfl⟩,
         (FinMap.has_setNoun _ _).2 ⟨d, hcx, rfl⟩⟩
 
+/-! ## `loop.envIs`: the gate's loop is the table's, but for the `%done` compile -/
+
+open Classical in
+/-- **A direct call or a trap of a member's nomm that is not a member is below `b`** (`calleeOf_inl`
+at the member, whose SCC is that of `b`). -/
+theorem below_of_member {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    {b : Bell} {k : Noun} (hk : k ∈ sccL L b) {c : Bell}
+    (hc : (∃ key, (c, key) ∈ Comp.callInfos (infoT L k).nm) ∨ c ∈ Comp.trapBells (infoT L k).nm)
+    (hm : c.toNoun ∉ sccL L b) : (tabSrc L).below b c = true := by
+  obtain ⟨m, rfl⟩ := sccL_bell hk
+  have hmS : InScc L.code b m := mem_sccL.1 hk
+  rcases infoT_inl L m with h0 | hn
+  · rw [h0] at hc
+    simp [Comp.callInfos, Comp.trapBells] at hc
+  · rcases (calleeOf_inl hC hI hT hn hc).1 with ⟨hcm, -⟩ | hbel
+    · have e : sccL L m = sccL L b := by
+        show tapList (FinMap.setNoun (sccSet L.code m)) = tapList (FinMap.setNoun (sccSet L.code b))
+        rw [sccSet_eq hmS]
+      rw [e] at hcm
+      exact absurd hcm hm
+    · have h' : Compiler.Reach L.code m c ∧ ¬ Compiler.Reach L.code c m := of_decide_eq_true hbel
+      exact decide_eq_true ⟨hmS.2.1.trans h'.1, fun hcb => h'.2 (hcb.trans hmS.2.1)⟩
+
+open Comp in
+/-- **`LoopEnvIs` (the field `loop.envIs`) at `rTab`, from the leaf of the `%done` compile**
+(track L1): the gate's loop on the SCC of `b` IS the table's (`compileSccIn_congr`), so its final
+state is the table's at the members (`tabOf_agree`).  The configurations agree:
+* the rings: L3 (`ringBlindDone`; the sweeps read none);
+* `kids` and the order: `hkids` (at the pill's `kids` the theorem `kidsL_kidsOf`) and `dfsOrder_congr`;
+* the sweeps (`+run-shape`): they read `need`, `sure`, `cod` at the direct calls and traps of the
+  members' nomms, which are members (the views) or below `b` (`below_of_member`), where `envTab` and
+  the table's `envSofT` both read the table (`envT_need`);
+* the `%done` compile: the NAMED LEAF `hdone` (DONEAGREE): at any views the `%done` compile at
+  `envTab` with no ring and the gate's `sof` gives what it gives at `envSofT`.  Open: the two tests
+  `sof` agree where the run reads them (the gate's is `sofTest` on the whole table, `SofIsTest`; the
+  table's is `sofMask` on what `b` reaches, `tabOf_sof`), which `EnvOn` (all arguments) cannot say. -/
+theorem loopEnvIs_of {L : LongB FinMap} {COLE : Noun} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {b : Bell}
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hd : doneT L b = false)
+    (kids : Noun → List Noun) (hkids : ∀ k ∈ sccL L b, kids k = kidsT L b k)
+    (hdone : ∀ k ∈ sccL L b, ∀ vn vs : Noun → NeedOrd,
+      memDoneMS2 (envView (envTab L COLE (A 0) sof).noRing (sccL L b) vn vs) (snP L) (infoT L k) =
+        memDoneMS2 (envView (envSofT L b) (sccL L b) vn vs) (snP L) (infoT L k)) :
+    LoopEnvIs (envTab L COLE (A 0) sof) (snP L) (rTab L COLE sof b) (xT L) (dfsOrder kids (sccL L b)) kids
+      St.empty := by
+  intro rk s hs b' hb'
+  have hcl : ∀ x ∈ sccL L b, ∀ k ∈ kidsT L b x, k ∈ sccL L b := fun _ _ _ hk => mem_kidsT hk
+  have hord : dfsOrder kids (sccL L b) = dfsOrder (kidsT L b) (sccL L b) := dfsOrder_congr _ _ _ hkids hcl
+  have hsub : ∀ x ∈ dfsOrder kids (sccL L b), x ∈ sccL L b := fun x hx => dfsOrder_sub _ _ hcl x (hord ▸ hx)
+  have hA : CfgAgree (fun _ => True)
+      (cfgRealSS2 (rTab L COLE sof b) (xT L) (snP L) (dfsOrder kids (sccL L b)) kids) (cfgT L b (envSofT L b)) := {
+    scc := rfl
+    order := hord
+    none := rfl
+    kids := fun x hx => hkids x (hsub x hx)
+    msg := fun _ _ => rfl
+    meet := rfl
+    comp := fun k mode _ hk' => by
+      have hk : k ∈ sccL L b := hk'.elim id (hsub k)
+      funext vn vs
+      cases mode with
+      | done =>
+        show (memDoneMS2 (envView (envTab L COLE (A 0) sof) (sccL L b) vn vs) (snP L) (infoT L k)).getD _ =
+          (memDoneMS2 (envView (envSofT L b) (sccL L b) vn vs) (snP L) (infoT L k)).getD _
+        rw [ringBlindDone]
+        exact congrArg (fun o => Option.getD o _) (hdone k hk vn vs)
+      | may | must =>
+        have hat : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT L k).nm) ∨ c ∈ Comp.trapBells (infoT L k).nm) →
+            (envView (envTab L COLE (A 0) sof) (sccL L b) vn vs).need c =
+              (envView (envSofT L b) (sccL L b) vn vs).need c ∧
+            (envView (envTab L COLE (A 0) sof) (sccL L b) vn vs).sure c =
+              (envView (envSofT L b) (sccL L b) vn vs).sure c := by
+          intro c hc
+          show (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else (envTab L COLE (A 0) sof).need c) =
+              (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else (envSofT L b).need c) ∧
+            (if c.toNoun ∈ sccL L b then vs c.toNoun else (envTab L COLE (A 0) sof).sure c) =
+              (if c.toNoun ∈ sccL L b then vs c.toNoun else (envSofT L b).sure c)
+          by_cases hm : c.toNoun ∈ sccL L b
+          · rw [if_pos hm, if_pos hm, if_pos hm, if_pos hm]
+            exact ⟨rfl, rfl⟩
+          · rw [if_neg hm, if_neg hm, if_neg hm, if_neg hm]
+            have e := envT_need (tabSrc L) (rkT L) b c (below_of_member hC hI hT hk hc hm)
+            exact ⟨e.1.symm, e.2.symm⟩
+        have hrun : Comp.runShape (S := CSet)
+            (shapeEnvOf (xT L) (envView (envTab L COLE (A 0) sof) (sccL L b) vn vs)) Option.none (infoT L k).nm =
+            Comp.runShape (shapeEnvOf (xT L) (envView (envSofT L b) (sccL L b) vn vs)) Option.none (infoT L k).nm :=
+          Comp.runShape_congr (shapeEnvOf (xT L) (envView (envTab L COLE (A 0) sof) (sccL L b) vn vs))
+            (shapeEnvOf (xT L) (envView (envSofT L b) (sccL L b) vn vs)) (fun _ => True) ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩ _
+            (fun i hi => ⟨trivial, hat i.1 (Or.inl ⟨i.2, hi⟩)⟩) (fun c hc => ⟨trivial, (hat c (Or.inr hc)).1⟩)
+            Option.none fun _ h => by cases h
+        simp only [cfgRealSS2, cfgRealS2, cfgT, rTab, compRealS2, sweepM, lazeReal, lazeRealG, hrun] }
+  have hrun2 : compileSccIn (tabCfg L b (tabEnv L b)) (doneT L b) (rk.fuel St.empty) St.empty = some s := by
+    rw [hd, tabCfg_eq, ← compileSccIn_congr hA false]
+    exact hs
+  exact tabOf_agree L (A 0) b hrun2 b' hb'
+
+/-- **`loop.envIs` at the pill's `kids`** (the configuration `FinRest.loop` asks it at): `loopEnvIs_of`
+with KIDS a theorem (`kidsL_kidsOf`).  The one leaf left is `hdone` (DONEAGREE). -/
+theorem loopEnvIs_pill {L : LongB FinMap} {COLE CODE JETS NR CR : Noun}
+    {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {b : Bell}
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hd : doneT L b = false)
+    (hdone : ∀ k ∈ sccL L b, ∀ vn vs : Noun → NeedOrd,
+      memDoneMS2 (envView (envTab L COLE (A 0) sof).noRing (sccL L b) vn vs) (snP L) (infoT L k) =
+        memDoneMS2 (envView (envSofT L b) (sccL L b) vn vs) (snP L) (infoT L k)) :
+    LoopEnvIs (envTab L COLE (A 0) sof) (snP L) (rTab L COLE sof b) (xT L)
+      (dfsOrder (kidsL (kidsOf (FinMap.setNoun (sccSet L.code b)) (C CODE (C JETS (callsNoun L))) (A 0) (C NR CR)))
+        (sccL L b))
+      (kidsL (kidsOf (FinMap.setNoun (sccSet L.code b)) (C CODE (C JETS (callsNoun L))) (A 0) (C NR CR))) St.empty :=
+  loopEnvIs_of hC hI hT hd _ (fun _ hk => kidsL_kidsOf L b CODE JETS (A 0) (C NR CR) hk) hdone
+
 end Glue
 end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Glue.kidsL_kidsOf
+#check @Formalization.SkaModel.Glue.below_of_member
+#check @Formalization.SkaModel.Glue.loopEnvIs_of
+#check @Formalization.SkaModel.Glue.loopEnvIs_pill
+#print axioms Formalization.SkaModel.Glue.loopEnvIs_pill
 #print axioms Formalization.SkaModel.Glue.kidsL_kidsOf
 #check @Formalization.SkaModel.Glue.compRealS2_noRing
 #check @Formalization.SkaModel.Glue.cfgRealSS2_noRing
