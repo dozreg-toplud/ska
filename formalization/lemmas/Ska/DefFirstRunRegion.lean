@@ -60,16 +60,6 @@ key `o` with the try registers killed at `las`. -/
 def SoftRegion (bl : Map Blob) (o las : Nat) (dfn : List Nat) : Prop :=
   ∀ y ∈ dfn, ¬ LiveK bl (fun x r => x = las ∧ r ∈ dfn) o y
 
-/-- **The three gaps** between `+soft-free` (raw bodies) and the region fact, over the region
-(`SoftReg`) of the raw blocks `bs`: the blocks' ends mention no try register (`fin`); the heads of the
-other entries `cs` in the region read no try register virtually (`heads`); `unproxy` renames into a
-try register only a try register, among the registers the region's blocks mention (`unp`). -/
-structure SoftGaps (bs : Map Blob) (u : Nat → Nat) (cs : List SoftCall) (o las : Nat) (dfn : List Nat) : Prop where
-  fin : ∀ k b, SoftReg bs o las k → HoonMap.get bs k = some b → ∀ z ∈ finRegs b.fin, z ∉ dfn
-  heads : ∀ c ∈ cs, SoftReg bs o las c.head → ∀ p ∈ c.req, u p.1 ∉ dfn
-  unp : ∀ k b, SoftReg bs o las k → HoonMap.get bs k = some b →
-    ∀ z, (z ∈ finRegs b.fin ∨ ∃ op ∈ b.body, z ∈ Opt.poleRegs op) → u z ∈ dfn → z ∈ dfn
-
 /-- The jumps of a block `+soft-free` goes on from are its `finNext`. -/
 theorem getJmps_finNext {t : Termin} (h : finNext t ≠ []) {j : Jmp} (hj : j ∈ getJmps t) :
     j.there ∈ finNext t := by
@@ -100,11 +90,12 @@ theorem mem_poleRegs_of_aliasReads {op : Pole} {z : Nat} (h : z ∈ aliasReads o
 theorem finRegs_renFin (u : Nat → Nat) (t : Termin) : finRegs (renFin u t) = (finRegs t).map u := by
   cases t <;> simp [renFin, finRegs, jmpRegs_ren]
 
-/-- **The region fact from `+soft-free` and the three gaps** (track O49i). -/
+/-- **The region fact from `+soft-free` and the three gaps** (track O49i; track O49j: at the key and at
+every label of the region). -/
 theorem softRegion_free [HoonMapKeys Map] [MapKeys Map] {bs bl : Map Blob} {u : Nat → Nat} {cs : List SoftCall} {o las F : Nat}
     {dfn : List Nat} (hF : softFreeF bs las dfn F [o] [] = some true) (G : SoftGaps bs u cs o las dfn)
     (hbl : ∀ k, HoonMap.get bl k = (HoonMap.get bs k).map fun b => post (vOpsL u cs k) (renBlob u b)) :
-    SoftRegion bl o las dfn := by
+    ∀ k, (k = o ∨ SoftReg bs o las k) → SoftRegion bl k las dfn := by
   obtain ⟨S, ho, hS⟩ := softFree_sound hF
   have key : ∀ k r, LiveK bl (fun x r => x = las ∧ r ∈ dfn) k r → r ∈ dfn → SoftReg bs o las k → False := by
     intro k r h
@@ -140,12 +131,13 @@ theorem softRegion_free [HoonMapKeys Map] [MapKeys Map] {bs bl : Map Blob} {u : 
       by_cases e : j0.there = las
       · exact hl.not_kill ⟨e, hy⟩
       · exact ih hy (SoftReg.step (j := j0) hR hb hj0 e)
-  intro y hy hl
-  rcases ho with e | e
-  · exact hl.not_kill ⟨e, hy⟩
-  · exact key o y hl hy (SoftReg.key fun h => by
-      obtain ⟨hne, -⟩ := hS o e
-      exact hne h)
+  rintro k (rfl | hR) y hy hl
+  · rcases ho with e | e
+    · exact hl.not_kill ⟨e, hy⟩
+    · exact key k y hl hy (SoftReg.key fun h => by
+        obtain ⟨hne, -⟩ := hS k e
+        exact hne h)
+  · exact key k y hl hy hR
 
 #check @LiveD
 #check @live_depth

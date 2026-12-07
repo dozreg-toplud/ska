@@ -18,7 +18,7 @@ registers.  This file has those facts for `+soft-cut` itself (O49d 7.1's three f
   cases as one lemma over a prefix) and **`softCutM_scut`**.
 
 Track O49f: `SCut` over a source and a need predicate, the loop over `req` (**`softCutsM_scut`**), the
-ops of an entry without tries (**`softMoves_noTry`**); the step of `+soft-done` at such an entry keeps
+ops of an entry (**`softMoves_cut`**, with tries too since track O49j); the step of `+soft-done` at such an entry keeps
 `SoftInv` (**`softInv_noTry`**), the loop (**`softInv_softDoneL`**) and the stage
 (**`softDone_inv`**) given the step at the entries with tries (`DFStages.softTry`); toward the
 tries `+soft-free`'s soundness (**`softFreeF_sound`**), toward `pes` the walk's need
@@ -390,24 +390,43 @@ theorem softTriesP_nil {tops : List (Nat × Nat × Need)} (h : softTriesP tops =
   obtain ⟨q, r, n⟩ := t
   cases n <;> simp_all
 
-/-- **The ops of an entry without tries** (`softCutsM`, then `softMoves`): they read first only
-sources; every register of the needs is defined by them or is a source; they define otherwise only
-fresh registers. -/
-theorem softMoves_noTry {Src Nd : Nat → Prop} {g g' : Comp.Gen Map} {ops : List Pole}
-    {tops : List (Nat × Nat × Need)} (H : SCut Src Nd g g' ops tops) (ht : softTriesP tops = []) :
+/-- **The ops of an entry** (`softCutsM`, then `softMoves`; track O49j: with tries too, it was
+`softMoves_noTry`): they read first only sources; every register of the needs is defined by them, is
+a source, or is a register of a tried need (`softTriesP`; none without tries); they define otherwise
+only fresh registers. -/
+theorem softMoves_cut {Src Nd : Nat → Prop} {g g' : Comp.Gen Map} {ops : List Pole}
+    {tops : List (Nat × Nat × Need)} (H : SCut Src Nd g g' ops tops) :
     (∀ y, OpsRF (ops ++ softMoves tops) y → Src y) ∧
-    (∀ y, Nd y → y ∈ defsOf (ops ++ softMoves tops) ∨ Src y) ∧
+    (∀ y, Nd y → y ∈ defsOf (ops ++ softMoves tops) ∨ Src y ∨ ∃ t ∈ softTriesP tops, y ∈ flattenNeed t.2.2) ∧
     (∀ y ∈ defsOf (ops ++ softMoves tops), Nd y ∨ (g.re ≤ y ∧ y < g'.re)) := by
-  have T := softTriesP_nil ht
-  have mv : ∀ op ∈ softMoves tops, ∃ t ∈ tops, ∃ d, t.2.2 = Need.this d ∧ op = Pole.mov t.2.1 d := by
+  have mv : ∀ op ∈ softMoves tops, ∃ t ∈ tops, ∃ d, NRoot t.2.2 d ∧ op = Pole.mov t.2.1 d := by
     intro op hop
     obtain ⟨⟨q, r, n⟩, ht, e⟩ := List.mem_filterMap.mp hop
-    rcases T _ ht with h | ⟨d, h⟩ <;> simp only at h <;> subst h
-    · cases e
-    · simp only at e
+    cases n with
+    | this d =>
+      simp only at e
       split at e
       · cases e
       · cases e; exact ⟨_, ht, d, rfl, rfl⟩
+    | both d _ _ =>
+      simp only at e
+      split at e
+      · cases e
+      · cases e; exact ⟨_, ht, d, rfl, rfl⟩
+    | none => simp at e
+    | pair _ _ => simp at e
+  -- the root `d` of a `tops` entry's need is moved there, or is its source
+  have root : ∀ q r n d, (q, r, n) ∈ tops → NRoot n d →
+      d ∈ defsOf ops ∨ d ∈ defsOf (softMoves tops) ∨ Src d := by
+    intro q r n d ht hn
+    by_cases e : r = d
+    · subst e
+      rcases H.src _ ht with s | s
+      · exact Or.inr (Or.inr s)
+      · exact Or.inl s
+    · refine Or.inr (Or.inl (mem_defsOf.mpr ⟨Pole.mov r d, List.mem_filterMap.mpr ⟨(q, r, n), ht, ?_⟩,
+        by simp [aliasDst]⟩))
+      cases n <;> simp only [NRoot] at hn <;> subst hn <;> simp [e]
   refine ⟨fun y h => ?_, fun y hy => ?_, fun y hy => ?_⟩
   · rcases opsRF_append.mp h with h | ⟨hn, h⟩
     · exact H.rf y h
@@ -419,22 +438,26 @@ theorem softMoves_noTry {Src Nd : Nat → Prop} {g g' : Comp.Gen Map} {ops : Lis
       · exact e
       · exact absurd e hn
   · rw [defsOf_append]
-    rcases H.cov y hy with d | ⟨t, ht, hy⟩
+    rcases H.cov y hy with d | ⟨⟨q, r, n⟩, ht, hy⟩
     · exact Or.inl (List.mem_append_left _ d)
-    · rcases T t ht with h | ⟨d, h⟩
-      · rw [h] at hy; simp [flattenNeed] at hy
-      · rw [h] at hy; simp only [flattenNeed, List.mem_singleton] at hy
-        subst hy
-        by_cases e : t.2.1 = y
-        · rcases H.src t ht with s | s
-          · exact Or.inr (e ▸ s)
-          · exact Or.inl (List.mem_append_left _ (e ▸ s))
-        · refine Or.inl (List.mem_append_right _ (mem_defsOf.mpr ⟨Pole.mov t.2.1 y, ?_, by simp [aliasDst]⟩))
-          refine List.mem_filterMap.mpr ⟨t, ht, ?_⟩
-          obtain ⟨q, r, n⟩ := t
-          simp only at h e ⊢
-          subst h
-          simp [e]
+    have hm : NMem n y := (mem_flatten n y).mp hy
+    have fromRoot : NRoot n y → y ∈ defsOf ops ++ defsOf (softMoves tops) ∨ Src y ∨
+        ∃ t ∈ softTriesP tops, y ∈ flattenNeed t.2.2 := fun hr => by
+      rcases root q r n y ht hr with d | d | d
+      · exact Or.inl (List.mem_append_left _ d)
+      · exact Or.inl (List.mem_append_right _ d)
+      · exact Or.inr (Or.inl d)
+    have tried : ∀ h t, NMem (Need.pair h t) y → (q, r, Need.pair h t) ∈ softTriesP tops →
+        y ∈ defsOf ops ++ defsOf (softMoves tops) ∨ Src y ∨ ∃ t ∈ softTriesP tops, y ∈ flattenNeed t.2.2 :=
+      fun h t hp hm' => Or.inr (Or.inr ⟨_, hm', (mem_flatten _ y).mpr hp⟩)
+    cases n with
+    | none => exact hm.elim
+    | this d => exact fromRoot hm
+    | pair h t => exact tried h t hm (List.mem_filterMap.mpr ⟨_, ht, rfl⟩)
+    | both d h t =>
+      rcases hm with e | hm
+      · exact fromRoot e
+      · exact tried h t hm (List.mem_filterMap.mpr ⟨_, ht, rfl⟩)
   · rw [defsOf_append] at hy
     rcases List.mem_append.mp hy with hy | hy
     · exact H.df y hy
@@ -442,7 +465,7 @@ theorem softMoves_noTry {Src Nd : Nat → Prop} {g g' : Comp.Gen Map} {ops : Lis
       obtain ⟨t, ht, d, hn, rfl⟩ := mv op hop
       simp only [aliasDst, Option.some.injEq] at hd
       subst hd
-      exact Or.inl (H.sub t ht _ (by rw [hn]; simp [flattenNeed]))
+      exact Or.inl (H.sub t ht _ ((mem_flatten _ _).mpr (nmem_of_nroot hn)))
 
 /-! ## `+soft-done`: the invariant, the step of an entry without tries, the loop -/
 
@@ -499,7 +522,7 @@ theorem get_unpM (g : Comp.Gen Map) (k : Nat) :
 
 /-- **The step of an entry without tries** (track O49f): `+soft-emit` puts the ops of `+soft-cut`
 and the moves after the head's body; they are a simulation of the head's virtual ops
-(`softMoves_noTry`, `live_sim`), and they define req registers of the entry and fresh registers,
+(`softMoves_cut`, `live_sim`), and they define req registers of the entry and fresh registers,
 which `unproxy` keeps. -/
 theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List (Nat × SoftCall)} {g g' : Comp.Gen Map} {x : Unit}
     (I : SoftInv e ((o, s) :: cs) g) (h : (softEmit o s : CM Map Unit) g = some (x, g')) (hT : ¬ SoftTries s g) :
@@ -527,7 +550,9 @@ theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List (Nat × SoftCall)} {
   split at h
   rotate_left
   · rename_i hn; exact absurd hnt hn
-  obtain ⟨N1, N2, N3⟩ := softMoves_noTry H hnt
+  obtain ⟨N1, N2', N3⟩ := softMoves_cut H
+  have N2 : ∀ y, (∃ p ∈ s.req, y ∈ flattenNeed p.2) → y ∈ defsOf (opsC ++ softMoves topsC) ∨ ∃ p ∈ s.req, y = p.1 :=
+    fun y hy => (N2' y hy).imp_right fun h => h.resolve_right fun ⟨_, ht, _⟩ => by rw [hnt] at ht; cases ht
   have hc : g1.cond = g.cond := by rw [H.st]
   have hbk : g1.blocks = g.blocks := by rw [H.st]
   have hd1 : g1.drop = false := by rw [H.st]; exact I.drop
@@ -979,12 +1004,12 @@ end Done
 #check @softCutsM_scutAcc
 #check @softCutsM_scut
 #check @softTriesP_nil
-#check @softMoves_noTry
 #check @live_sim
 #check @post_nil
 #check @vOpsL_nil
 #check @live_post_vOpsL
 #check @get_unpM
+#check @softMoves_cut
 #check @softInv_noTry
 #check @softInv_softDoneL
 #check @SoftInv.congr
