@@ -13,6 +13,12 @@ the union `ExU bl'` and `dead` a kid after:
 * **`mid_meet_direct`**: in the meet mode `one = true`, a meet at a join `J` that is not bypassable goes over when its
   one kept predecessor `E0` ends in no hop: every kept edge into `J` after has its kept last edge from `E0`
   (`mid_lastEdge`), so `E0` is the one kept predecessor after too.
+* **`joined_side`** (before the pass): `mid_behind`'s JOINED case has a kid at `X`, or `X` decided (`X` knows
+  `s = v`: then `mid_behind_meet`, a meet at `L` of its one kept predecessor `X` after), or a COPY kid GUARDED at the
+  first relay of `X`'s other side (open: the guard moves to the chain end, O50c 7.4).
+* The coordinator's meet gap (a kept predecessor's knowledge on its own test's edge into the join) needs no new `Src`
+  form at `one = true`: the join's one kept predecessor after is that test block, so it is `Src.behind` at the join.
+  A form counting edge knowledge at a meet of two or more predecessors would be unsound for `+alias` (below).
 
 EXECUTED (track O50i, `scratch-2026-12-07/track-o50i/S.lean`, `srcStep`): the plain transport (a block reachable after
 and not dead after that knows `s = v` before at some level knows it after at some level; `one = true`, COPY on) holds
@@ -104,6 +110,40 @@ theorem mid_behind (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic 
     subst e
     exact ⟨L, p, { bX with fin := f' }, hd', hO', hRp, hbX', hT'⟩
   · exact Or.inr (Or.inr hjo)
+
+/-- **`Behind` goes over as a meet when the test block knows the side after** (track O50i; meet mode `one = true`):
+at a side `L` that is not bypassable, if `X` knows `s = v` after, `L` is a meet of its one kept predecessor `X`
+after (`mid_onlyPred`), so `q` knows `s = v` after or is dead after.  This closes `joined_side`'s second case (`X`
+decided before) once `X`'s fact goes over; `mid_behind`'s JOINED case needs no test side after here. -/
+theorem mid_behind_meet (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {ex : Nat → Nat → Prop}
+    {cp : Bool} (hkey : MidKey bl bl' ex (ExU bl' true cp) (KidAt bl' (ExU bl' true cp) true false cp))
+    {q s v L X : Nat} {bX : Blob} (hdom : Dom bl L q) (hO : OnlyPred bl ex L X) (hRX : Reach bl X)
+    (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) (hLb : ¬ SskByp bl L)
+    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp) (q :: π))
+    (hX : Src bl' (ExU bl' true cp) true false cp X s v) :
+    Src bl' (ExU bl' true cp) true false cp q s v ∨ KidAt bl' (ExU bl' true cp) true false cp q := by
+  have hd' : Dom bl' L q := mid_dom hM hdom hLb
+  by_cases hdL : KidAt bl' (ExU bl' true cp) true false cp L
+  · exact Or.inr (kidAt_dom hdL (dom_kept hd'))
+  have hXh : ∀ bX' t, HoonMap.get bl X = some bX' → bX'.fin ≠ Termin.hop t := by
+    intro bX' t hb' e
+    rw [hbX] at hb'
+    cases hb'
+    rw [e] at hT
+    simp [TestSide] at hT
+  have hO' := mid_onlyPred hM hkey (fun P Y hR hn => exU_of_noKept ha hR hn) hO hXh hdL
+  have hL0 : L ≠ 0 := by
+    obtain ⟨ρ, hρ⟩ := hA
+    obtain ⟨⟨jL, hjL, heL⟩, -⟩ := kg_side_jmp hT
+    exact kc_ne_zero hρ hRX hbX hjL heL
+  obtain ⟨π, hπ, hk⟩ := hq
+  obtain ⟨p, b', j', ⟨π', hπ', -⟩, hb', hj', he', hn'⟩ := keptPath_into hπ hk L (hd' π hπ) hL0
+  have hRp : Reach bl' p := ssk_bpath_reach hπ' p List.mem_cons_self
+  have e := hO' p b' j' hRp hb' hj' he' hn'
+  subst e
+  exact Or.inl (Src.meet hL0 hd' hRp hb' hj' he' hX
+    (fun E bE j hR hb hj he hn => by rw [hO' E bE j hR hb hj he hn]; exact hX)
+    (fun _ E bE j hR hb hj he hn => hO' E bE j hR hb hj he hn))
 
 /-- **A `%mov` goes over** (track O50i): its block `D` has a body, so it is not bypassable and dominates `q` after;
 the copy's source fact goes over at `D` or `D` is dead after (then so is `q`). -/
@@ -225,6 +265,7 @@ end mid
 #check @sskChain_of_not_byp
 #check @keptPath_into
 #check @mid_behind
+#check @mid_behind_meet
 #check @mid_mov
 #check @mid_meet_direct
 #check @testSide_other
