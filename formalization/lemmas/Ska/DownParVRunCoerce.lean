@@ -150,14 +150,14 @@ theorem coerceSoftV_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
 
 /-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end. -/
 theorem runSoftKeyR_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) (env : CallEnv)
+    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunSoftKeyR (S := S) (Map := Map) env snd nm :=
   fun _ _ h k c hc => (di_runEnd Kd γ env snd nm h).key k c hc
 
 /-- **`RunEndDPV` from the steps at `DI`** (a bundle `KUStepsGS` at `DI`, whose fields `kuStepsGS_of`
 lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`). -/
 theorem runEndDPV_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) {env : CallEnv}
+    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_ofEnd (fun _ _ h => di_runEnd Kd γ env snd nm h)

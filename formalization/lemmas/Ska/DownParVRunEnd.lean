@@ -59,7 +59,7 @@ theorem di_gen0 {Γ : Type} (γ : Γ) :
 from a bundle of the steps (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck`
 (`+sect`'s reads); the stack is the result's goal (`DI` does not read the ghost). -/
 theorem di_runEnd {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) (env : CallEnv)
+    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DI [(nex.goal, ([] : List (Lazy S)), ())] g1 :=

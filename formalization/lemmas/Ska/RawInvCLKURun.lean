@@ -307,6 +307,27 @@ theorem kur_postI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     kurT π I P ri m Q ro D X J' :=
   fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => hj x s' q (i a gx)⟩
 
+/-- **A constant and the step's run ride along the invariant** (track C9j): from a start where the constant
+`C` and `H` of the state hold, the post-invariant also has `C` and the run of `m` from a state with `H` (so a
+composite hands a later step the facts of its start and the runs between, as `+sect` reads them). -/
+theorem kur_ride {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J : α → σ → Prop} (C : Prop) (H : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
+    kurT π (fun s => I s ∧ C ∧ H s) P ri m Q ro D X (fun x s' => J x s' ∧ C ∧ ∃ s, H s ∧ m s = some (x, s')) :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨i a.1 gx, a.2.1, s, a.2.2, e⟩⟩
+
+/-- **The start pinned** (track C9j): a triple from each start `s0`, with `I` and the pre at `s0` riding as a
+constant and the start recorded, is a triple (`kur_ride` carries both to a later step). -/
+theorem kur_pinI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J : α → σ → Prop}
+    (h : ∀ s0, kurT π (fun s => I s ∧ (I s0 ∧ P s0) ∧ s = s0) P ri m Q ro D X J) : kurT π I P ri m Q ro D X J :=
+  fun s x s' p e => let ⟨l, b, c, q, _⟩ := h s s x s' p e; ⟨l, b, c, q, fun a gx => (h s s x s' p e).2.2.2.2 ⟨a, ⟨a, p⟩, rfl⟩ gx⟩
+
+/-- **A stronger invariant at the start, under a rider** (track C9j: `kur_preI` with `A` riding along). -/
+theorem kur_preIA {α : Type} {I' A : σ → Prop} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J : α → σ → Prop} (h : kurT π (fun s => I' s ∧ A s) P ri m Q ro D X J)
+    (hi : ∀ s, P s → I s → I' s) : kurT π (fun s => I s ∧ A s) P ri m Q ro D X J :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => i ⟨hi s p a.1, a.2⟩ gx⟩
+
 /-- **A ghost quantified out** (track G1d): a triple at every ghost `γ` is a triple from some ghost to
 some ghost.  The count does not read the ghost; `γ₀` gives it (the `∀ γ` alone is vacuous at an empty
 `Γ`). -/
@@ -520,6 +541,17 @@ theorem kur_reset {Γ σ α : Type} {π : σ → Comp.Gen Map} {I : List (GEl S 
   refine ⟨l, b, cn, q, fun i gx => ?_⟩
   obtain ⟨γ', i', rk⟩ := hr s i
   exact (h γ' (hP s γ' p rk) s x s' p e).2.2.2.2 i' gx
+
+/-- **`kur_reset` under a rider** (track C9j): the fresh ghost of the top element, with `A` riding along. -/
+theorem kur_resetA {Γ σ α : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} {A : σ → Prop}
+    {g : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {P : σ → Prop} {ri : List Nat}
+    {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
+    {X : σ → List Nat} {J : α → σ → Prop} {Rk : Γ → σ → Prop} {C : Γ → Prop}
+    (hr : ∀ s, I ((g, R, γ) :: Gs) s → ∃ γ', I ((g, R, γ') :: Gs) s ∧ Rk γ' s)
+    (hP : ∀ s γ', P s → Rk γ' s → C γ') (hc : ∃ γ', C γ')
+    (h : ∀ γ', C γ' → kurT π (fun s => I ((g, R, γ') :: Gs) s ∧ A s) P ri m Q ro D X J) :
+    kurT π (fun s => I ((g, R, γ) :: Gs) s ∧ A s) P ri m Q ro D X J :=
+  kur_reset (I := fun Gs s => I Gs s ∧ A s) (fun s i => let ⟨γ', i', r⟩ := hr s i.1; ⟨γ', ⟨i', i.2⟩, r⟩) hP hc h
 
 theorem kur_ofR {rp : CGoalL S → List Nat → CM Map (NextL S)} (h : KURun (Map := Map) rp) :
     kurR (Map := Map) id (fun _ => True) rp :=
@@ -1327,6 +1359,10 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @gFam_const
 #check @kurRG_frame
 #check @kur_reset
+#check @kur_ride
+#check @kur_pinI
+#check @kur_preIA
+#check @kur_resetA
 #check @GFam
 #check @kur_preI
 #check @kur_postI
