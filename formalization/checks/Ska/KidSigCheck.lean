@@ -57,19 +57,23 @@ def oneSide (c : Ctx) (sig : List Nat) : List (Nat × Nat × Nat × Nat) :=
     | _ => []
 
 /-- Over the raw straights: `(straight, J, position, ~ sources, oneSide holds)`. -/
-def rawSigs : List (Nat × Nat × Nat × List Nat × Bool) :=
-  data.flatMap fun cs => let l := unmug cs.blks; let c := mkCtx l
+def rawSigs (xs : List Case := data) : List (Nat × Nat × Nat × List Nat × Bool) :=
+  xs.flatMap fun cs => let l := unmug cs.blks; let c := mkCtx l
     (sigs l).map fun (J, k, sig) => (cs.idx, J, k, sig, !(oneSide c sig).isEmpty)
 
 /-- The parameters with two `~` edges or more. -/
-def twoSig : List (Nat × Nat × Nat × List Nat) :=
-  (rawSigs.filter (·.2.2.2.1.length > 1)).map fun (i, J, k, sig, _) => (i, J, k, sig)
+def twoSig (xs : List Case := data) : List (Nat × Nat × Nat × List Nat) :=
+  ((rawSigs xs).filter (·.2.2.2.1.length > 1)).map fun (i, J, k, sig, _) => (i, J, k, sig)
 
--- 70 joins, 265 parameters with a `~` edge, ONE refining side dominates the sources at every one
-#guard ((rawSigs.map fun x => (x.1, x.2.1)).eraseDups.length, rawSigs.length, rawSigs.all (·.2.2.2.2)) ==
-  (70, 265, true)
--- the raw clause is FALSE at five parameters (all at position `0`)
-#guard twoSig == [(549, 2983, 0, [4390, 2982]), (549, 3122, 0, [4324, 3121]), (549, 3331, 0, [4258, 3330]),
+/-- The slice of the two guards below: every 20th raw straight, and `549`, `954` (the five parameters). -/
+def dataSig : List Case := (data.zipIdx.filter fun (c, i) => i % 20 == 0 || c.idx == 549 || c.idx == 954).map (·.1)
+
+-- on all 1,076: 70 joins, 265 parameters with a `~` edge, ONE refining side dominates the sources at every one;
+-- the raw clause is FALSE at five parameters (all at position `0`) (the full sweeps: `tools/sweeps/KidSigCheck.lean`,
+-- re-run 2026-12-07: same).  Here the slice `dataSig`: 17 joins, 61 parameters, the same five
+#guard let r := rawSigs dataSig; ((r.map fun x => (x.1, x.2.1)).eraseDups.length, r.length, r.all (·.2.2.2.2)) ==
+  (17, 61, true)
+#guard twoSig dataSig == [(549, 2983, 0, [4390, 2982]), (549, 3122, 0, [4324, 3121]), (549, 3331, 0, [4258, 3330]),
   (549, 3610, 0, [4192, 3609]), (954, 1390, 0, [2655, 2654])]
 /-- Straight `i`'s predecessors of the blocks `os` and the sides of the tests `ts`. -/
 def around (i : Nat) (os ts : List Nat) : List (Nat × List Nat) × List (Nat × List (Nat × Nat × Nat × Bool)) :=
@@ -273,8 +277,9 @@ def corpusG (gm : Nat) (idxs : List Nat) : Nat × Nat × Nat × Nat × List (Nat
        some (c.idx, r.1, (r.2.filter (·.2.2 == 0)).map (·.1)))) (0, 0, 0, 0, [])
 
 -- **THE CORPUS, per pass**: mode `2` holds after every pass of every round on all 1,076 raw straights
--- (7,628 maps, 535 (bad block, map) pairs, level `1` suffices everywhere)
-#guard corpusG 2 [] == (1076, 7628, 535, 1, [])
+-- (7,628 maps, 535 (bad block, map) pairs, level `1` suffices everywhere; the full sweep:
+-- `tools/sweeps/KidSigCheck.lean`, re-run 2026-12-07: same); here the slice `data20`
+#guard corpusG 2 (data20.map (·.idx)) == (54, 384, 60, 1, [])
 -- O31's mode `1` (at most one `~` source) fails on 591 from the first `+remove-empty-middle` on, at the
 -- COPY kids `1078` and `1083` (`diag591`: the bypassed empty `~` source had two hop predecessors)
 #guard corpusG 1 [591] == (1, 7, 21, 1, [(591, 3, [1078, 1083]), (591, 4, [1078, 1083]), (591, 5, [1078, 1083]),
