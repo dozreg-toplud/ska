@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- A BROKEN BUILD ON THE USER'S BRANCH, FIXED (coordinator, 2026-12-07 late).  C9i's change to the ghost `Ck` (it sees
+  the element's goal, `ckAny` takes the goal) broke U2's `Ska/UnaryRun.lean` (`ckAny _ γ`); the C9i merge pipeline's
+  build failed and the coordinator read only the tail of its output, so fb46abda .. e75dae8e did not build.  Fix
+  1f56aede (`ckAny _ _ γ`); `tools/coord-pipeline.sh` now prints one VERDICT and stops at a failed build.
+- `loop.envIs` A THEOREM AT `finT`; `sof` COMPARED ONLY WHERE READ; `loop.fdata` FALSE AS STATED (track L2, 2026-12-07,
+  continuation of L1, `reports-2026-12-07/track-L2-left.md`; 0562aeaf .. 34829225).  `runLCS2_congr_sof`
+  (`Ska/CompEnvCongr.lean`): `runLCS2_congr` generalized, `sof` compared only at the arguments the soft run reads
+  (`sofArgs`, `SofOn`; the old lemma its instance).  DONEAGREE is the theorem `doneAgree` (where the run reads
+  `sof`, the gate's unmasked test equals the table's masked one).  `loop.envIs` is a THEOREM at `finT`
+  (`loopEnvIs_pill`, from `FinRest.sofIs` and `PGood4`); `cfgAgree_rTab` cut out of `loopEnvIs_of`.  FINDING
+  (between two Lean models, an argument): `loop.fdata` asks the gate's environment EQUAL to `envFinT`, false at
+  `finT` (`finT_gate_need`); at any `F`, `fix` (comparing `sof` at every argument) with `sofIs` would force the
+  masked test to equal the unmasked one at every made-form (`fix_gate_sof`).  Decision (coordinator, a narrowing):
+  restate both fields with `sof` compared only where read (L3, witness first).  `full17_linked` byte-identical.
 - THE RAW ORPHAN FORM HOLDS AT THE STACK's ENTRIES; THE END BRIDGE CORRECTED; THE FAMILY `DFG` (track O51b, 2026-12-07,
   continuation of O51, `reports-2026-12-07/track-O51b.md`; a5f110c7 .. ae15dd0d).  EXECUTED (scratch stack-aware
   runner): the RAW orphan form at the stack's entries, with every stack tree's kills, before and after every
