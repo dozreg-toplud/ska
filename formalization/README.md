@@ -5086,7 +5086,9 @@ import only its theorems.  So:
    corpus and the eleven hand witnesses).  PROVED: `+remove-hops` keeps the robust kids
    (`Opt.kidAtR_hops`, `KSim.src` at `pz = true`), and `Compiler.rawLevelOneReads_of_pass` /
    `readsLoop_of_robust` reduce `ReadsLoop` to two OPEN per-pass facts: `+remove-useless-branching` on a
-   `RubSafe` map and `+remove-empty-middle` keep `RobustKids`.  Report `track-O50.md`.
+   `RubSafe` map and `+remove-empty-middle` keep `RobustKids` (executed: the robust form with twins holds at
+   every map of the corpus, 7,628 maps, and of every hand witness where `RubLoop` and the raw form hold; no
+   twin test reaches `+remove-useless-branching` on the corpus).  Report `track-O50.md`.
 15. **The model-side lemmas of the link of `+alias`** (track E, 2026-11-27,
    `Ska/OptAliasPerm.lean`, `Ska/OptAliasBrz.lean`, `Ska/OptAliasPickRoot.lean`,
    `Ska/AuditAliasE.lean`).  The four facts that Gaps 13 asks of the model
