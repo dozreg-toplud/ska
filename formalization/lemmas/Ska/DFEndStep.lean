@@ -646,17 +646,21 @@ theorem augOps_quiet {ks : Nat → List Nat} {z : Nat} : ∀ {A : List Pole},
 to the top's target) and the top's forest moved from the target `th` to the new label `o`, which hops
 to `th`.  A register live at `o` is live at `th` with the old kills (the block at `o` has no register;
 `o` kills the moved roots); a register live at another entry is live there with the old kills (no path
-from it meets `th`).  Premises beyond `DFSide`: the hop block's body has no register (`hbd`: the hint
-ops of `%11`; the field `hop` admits any body), and (OPEN, `hent`, `hown`) the top's target is an entry
-of the stack that no other element targets. -/
-theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
+from it meets `th`).  Track O51e: the new top's forest `laz' :: R'` is any forest with the old one's
+registers at every label when both are rooted at `o` (`hfe`; the hop keeps the forest, `+lazy-bound`,
+`+past-if`, `+past` wrap it), and the premise "no other element targets `th`" is gone (an entry of the
+new stack is not `th`, which `o` reaches).  Premises beyond `DFSide`: the hop block's body has no
+register (`hbd`: the hint ops of `%11`; the field `hop` admits any body), and (`hent`, OPEN as a run
+fact, EXECUTED by O51e at every hop and every sub-run start: section 3 of its report) the top's target
+is an entry of the stack. -/
+theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {s' : GenSf Map}
     (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = [])
     (hth : NoA th) (hf : b.fin = Termin.hop th) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
     (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there)
-    (hown : ∀ e ∈ Gs, th.there ∉ gTgts e.1) :
-    DFG ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s' := by
+    (hfe : ∀ z q, TW (fEs (laz' :: R') o) z q ↔ TW (fEs (laz :: R) o) z q) :
+    DFG ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) s' := by
   unfold liftS at e
   obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
   cases h'
@@ -692,32 +696,32 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
       · exact absurd (St.lab k b' hb0) (Nat.not_lt.mpr hk) }
   have D1 := dfG_neutral D St N
   -- the trees: moved from `th` to `o`
-  have V1 : ∀ x q, q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x → x ≠ s.g.bo →
+  have V1 : ∀ x q, q ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) x → x ≠ s.g.bo →
       q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x := fun x q hq hx => by
     rcases mem_elsV_cons.mp hq with hq | hq
     · rw [elEs_nextF] at hq
-      rcases tw_fEs_move (t := th.there) hq with hq | ⟨rfl, -⟩
+      rcases tw_fEs_move (t := th.there) ((hfe _ _).mp hq) with hq | ⟨rfl, -⟩
       · exact mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq))
       · exact absurd rfl hx
     · exact mem_elsV_cons.mpr (Or.inr hq)
-  have V2 : ∀ q, q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) s.g.bo →
+  have V2 : ∀ q, q ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) s.g.bo →
       q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) th.there := fun q hq => by
     rcases mem_elsV_cons.mp hq with hq | hq
     · rw [elEs_nextF] at hq
-      rcases tw_fEs_move (t := th.there) hq with hq | ⟨-, hq⟩
+      rcases tw_fEs_move (t := th.there) ((hfe _ _).mp hq) with hq | ⟨-, hq⟩
       · exact absurd (mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq))) (St.vbo _ q (Nat.le_refl _)).2
       · exact mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq))
     · exact absurd (mem_elsV_cons.mpr (Or.inr hq)) (St.vbo _ q (Nat.le_refl _)).2
   have V3 : ∀ x q, q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x →
-      q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x ∨
-        (x = th.there ∧ q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) s.g.bo) := fun x q hq => by
+      q ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) x ∨
+        (x = th.there ∧ q ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) s.g.bo) := fun x q hq => by
     rcases mem_elsV_cons.mp hq with hq | hq
     · rw [elEs_nextF] at hq
       rcases tw_fEs_move (t := s.g.bo) hq with hq1 | ⟨rfl, hq2⟩
-      · exact Or.inl (mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq1)))
-      · exact Or.inr ⟨rfl, mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq2))⟩
+      · exact Or.inl (mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact (hfe _ _).mpr hq1)))
+      · exact Or.inr ⟨rfl, mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact (hfe _ _).mpr hq2))⟩
     · exact Or.inl (mem_elsV_cons.mpr (Or.inr hq))
-  have V4 : ∀ x q, q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x →
+  have V4 : ∀ x q, q ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) x →
       ∃ x', q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x' := fun x q hq => by
     by_cases hx : x = s.g.bo
     · subst hx; exact ⟨_, V2 q hq⟩
@@ -734,7 +738,7 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
       have ht'0 : t' < s.g.bo := St.tgt e he t' ht'
       rw [get_put_ne (Nat.ne_of_lt ht'0)] at hb'
       exact hent e he t' ht' b' j hb' hj (hrb _ _ hr (St.jmp t' b' j hb' hj)).1
-  have hsub : ∀ t, GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) t →
+  have hsub : ∀ t, GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) t →
       GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz th, R, γ) :: Gs) t :=
     fun t h e he t' ht' b' j hb' hj hr => by
       rcases List.mem_cons.mp he with rfl | he
@@ -777,7 +781,7 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
     intro bl' hp' e he t ht hen z hl
     change Post (vOpsL id ((softCalls s.soft).map Prod.snd)) (HoonMap.put s.g.blocks s.g.bo b) bl' at hp'
     change LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
-      (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x) t z at hl
+      (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) x) t z at hl
     have hT : vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo = [] := by
       have hfl : ((softCalls s.soft).map Prod.snd).filter (fun c => decide (c.head = s.g.bo)) = [] :=
         List.filter_eq_nil_iff.mpr fun c hc => by
@@ -809,17 +813,17 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
     have fin1 : ∀ (h1 : unproxy s.g.cond z < s.g.re ∧
         ¬ Defd (unpM { s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }) (unproxy s.g.cond z) ∧
         ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next laz th, R, γ) :: Gs) x ∧ unproxy s.g.cond z ∉ softV s.soft x),
-        ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x ∧
+        ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) x ∧
           unproxy s.g.cond z ∉ softV s.soft x := fun h1 x =>
       ⟨fun hm => by obtain ⟨x', hx'⟩ := V4 x _ hm; exact (h1.2.2 x').1 hx', (h1.2.2 x).2⟩
     have side : ∀ e2 ∈ ((CGoalL.next laz th, R, γ) :: Gs), ∀ t2 ∈ gTgts e2.1,
         ¬ GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz th, R, γ) :: Gs) t2 →
         LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
           (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x) t2 z → t2 ≠ th.there →
-        (∃ e3 ∈ ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs), t2 ∈ gTgts e3.1) ∧
-        ¬ GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) t2 ∧
+        (∃ e3 ∈ ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs), t2 ∈ gTgts e3.1) ∧
+        ¬ GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) t2 ∧
         LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
-          (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x) t2 z :=
+          (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz' (jmp0 s.g.bo), R', γ) :: Gs) x) t2 z :=
       fun e2 he2 t2 ht2 hn2 hl2 hne2 => by
         rcases List.mem_cons.mp he2 with rfl | he2
         · simp only [gTgts, List.mem_singleton] at ht2; exact absurd ht2 hne2
@@ -850,7 +854,8 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
         obtain ⟨⟨e3, he3, ht3⟩, hn3, hl3⟩ := side e2 he2 t2 ht2 hn2 hl2 hne2
         exact Or.inr ⟨hne, e3, he3, t2, ht3, hn3, by rw [ht]; exact RFrom.step get_put_self hjb hr2, hl3⟩
     · -- an entry of the rest
-      have htne : t ≠ th.there := fun h => hown e he (h ▸ ht)
+      have htne : t ≠ th.there := fun h => hen _ (List.mem_cons_self ..) s.g.bo (by simp [gTgts, jmp0]) b th
+        get_put_self hjb (by rw [h]; exact RFrom.refl _)
       have hl0 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
           (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x) t z :=
         hl.mono_on fun x hx hk0 => by
@@ -874,6 +879,150 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
 #check @augOps_quiet
 #check @dfG_hop
 #print axioms dfG_hop
+
+/-! ## The wrapped tree steps: `+lazy-bound`, `+past-if`, `+past` (track O51e) -/
+
+/-- **`DFG` at a state with the same blocks, `cond`, `re` and soft map** (`+set-tag` changes the tags
+only). -/
+theorem DFG.of_same {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFG Gs s) (hs : s'.soft = s.soft)
+    (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s'.g.re = s.g.re) : DFG Gs s' := by
+  have hu : unpM s'.g = unpM s.g := by simp only [unpM, hb, hc]
+  obtain ⟨⟨h1, h2, h3, h4, h5⟩, h6⟩ := h
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · rw [hu, hr]; exact h1
+  · rw [hc, hr, hs]; exact h2
+  · rw [hu, hs]; exact h3
+  · rw [hs]; exact h4
+  · rw [hs, hb]; exact h5
+  · unfold DFOrph; rw [hs, hu, hb, hc, hr]; exact h6
+
+theorem setTag_cond {o : Nat} {region : List Nat} {g g' : Comp.Gen Map} {u : Unit}
+    (e : (setTag o region : CM Map Unit) g = some (u, g')) : g'.cond = g.cond := by
+  simp only [setTag, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨-, rfl⟩ := e
+  split <;> rfl
+
+/-- **A wrapped root has the old registers at every label, both ways** (track O51e; `tw_wrap` is one
+way): a bunt root at `o` over a bond at `o` with the old sure need, whose entries with the other bonds'
+and forks' are the old entries. -/
+theorem tw_wrap_iff {laz Y : Lazy S} {o : Nat} {F : List (ForkE S)} {B : List (Nat × Lazy S)} (hY : Y.sure = laz.sure)
+    (hs : ∀ e, e ∈ entries Y ++ bondEntries B ++ forkEntries F ↔ e ∈ entries laz) (R : List (Lazy S)) (z q : Nat) :
+    TW (fEs (mk Sure.bunt F ((o, Y) :: B) :: R) o) z q ↔ TW (fEs (laz :: R) o) z q := by
+  refine ⟨fun hw => tw_wrap (wrapEs_tw (wrapEs hY fun e he => (hs e).mp he)) hw, fun hw => ?_⟩
+  obtain ⟨l, hl, hwl⟩ := tw_fEs.mp hw
+  rcases List.mem_cons.mp hl with rfl | hl
+  · refine tw_fEs.mpr ⟨_, List.mem_cons_self .., ?_⟩
+    rcases tw_treeEs.mp hwl with ⟨rfl, hq⟩ | ⟨e, he, h1, h2⟩
+    · refine ⟨(z, Y), ?_, rfl, by rw [hY]; exact hq⟩
+      rw [mem_treeEs_mk]; exact Or.inr (Or.inl (by simp [bondEntries]))
+    · have he' := (hs e).mpr he
+      refine ⟨e, ?_, h1, h2⟩
+      rw [mem_treeEs_mk]
+      simp only [List.mem_append] at he'
+      rcases he' with (h | h) | h
+      · exact Or.inr (Or.inl (by simp [bondEntries, h]))
+      · exact Or.inr (Or.inl (by simp [bondEntries, h]))
+      · exact Or.inr (Or.inr h)
+  · exact tw_fEs.mpr ⟨l, List.mem_cons_of_mem _ hl, hwl⟩
+
+/-- **A hop block to the top's target, then `+set-tag`**, keeps `DFG` with the top's forest replaced by
+one with the same registers at every label at the new label (`dfG_hop` with no body, then
+`DFG.of_same`): the shared step of `+lazy-bound`, `+past-if`, `+past`. -/
+theorem dfG_hopTag [MapKeys Map] {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} {s : GenSf Map} {region : List Nat} {o : Nat} {u : Unit} {g1 g2 : Comp.Gen Map}
+    (hth : NoA th) (e1 : (emit ⟨[], [], Termin.hop th⟩ : CM Map Nat) s.g = some (o, g1))
+    (e2 : (setTag o region : CM Map Unit) g1 = some (u, g2))
+    (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there)
+    (hfe : ∀ z q, TW (fEs (laz' :: R') o) z q ↔ TW (fEs (laz :: R) o) z q) :
+    DFG ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) ⟨g2, s.soft⟩ := by
+  have e1' : liftS (emit ⟨[], [], Termin.hop th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
+    unfold liftS; rw [e1]; rfl
+  have D1 := dfG_hop rfl (fun _ h => by cases h) hth rfl e1' D St hent hfe
+  obtain ⟨hb, -, hre, -⟩ := setTag_eq e2
+  exact D1.of_same rfl hb (setTag_cond e2) hre
+
+/-- **`hlazyBound` of `kuStepsGS_of` at `DFG`** (track O51e): the goal's tree under a bunt root at the
+fresh hop `o` (`tw_wrap_iff`), the riders moved to `o`.  Premises beyond the field: `DFSide`, and the
+top's target an entry (`hent`, as `dfG_hop`). -/
+theorem dfG_lazyBound [MapKeys Map] {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : liftS (Comp.lazyBound nex region) s = some (x, s')) (D : DFG ((nex.goal, R, γ) :: Gs) s)
+    (St : DFSide ((nex.goal, R, γ) :: Gs) s) (hent : GEntry s.g.blocks ((nex.goal, R, γ) :: Gs) nex.th.there) :
+    DFG ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold Comp.lazyBound at e'
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e'
+  obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+  split at e0
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact dfG_hopTag (laz := nex.laz) (th := nex.th) hn e1 e2 D St hent
+      (tw_wrap_iff (laz := nex.laz) (Y := nex.laz) (F := []) (B := []) rfl
+        (fun e => by simp [bondEntries, forkEntries]) R)
+  · rename_i hne; exact absurd hn hne
+
+/-- **`hpastIf` of `kuStepsGS_of` at `DFG`** (track O51e): the goal kept, or its sure need moved to the
+bond entry at the fresh hop (forks and bonds kept), the riders moved there.  Premises as
+`dfG_lazyBound`. -/
+theorem dfG_pastIf [MapKeys Map] {Γ : Type} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm)
+    (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map)
+    (x : NextL S) (s' : GenSf Map) (e : liftS (pastIfL snd nex nom region) s = some (x, s'))
+    (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((nex.goal, R, γ) :: Gs) nex.th.there) : DFG ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold pastIfL at e'
+  split at e'
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact D
+  · obtain ⟨o, g1, e1, e0⟩ := bind_some e'
+    obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact dfG_hopTag (laz := nex.laz) (th := nex.th) hn e1 e2 D St hent
+      (tw_wrap_iff (laz := nex.laz) (Y := mk nex.laz.sure [] []) (F := nex.laz.fork) (B := nex.laz.bond) rfl
+        (fun e => by simp [entries_parts nex.laz, entries, bondEntries, forkEntries]) R)
+
+/-- **`hpast` of `kuStepsGS_of` at `DFG`** (track O51e): the goal kept, or its sure need and forks moved
+to the bond entry at the fresh hop (bonds kept), the riders moved there.  Premises as `dfG_lazyBound`. -/
+theorem dfG_past [MapKeys Map] {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm)
+    (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map)
+    (x : NextL S) (s' : GenSf Map) (e : liftS (pastL cod nex nom region) s = some (x, s'))
+    (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((nex.goal, R, γ) :: Gs) nex.th.there) : DFG ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold pastL at e'
+  split at e'
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact D
+  · cases hh : hinted cod nom with
+    | none => simp [hh] at e'
+    | some b =>
+    cases b with
+    | false =>
+      simp only [hh, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+      obtain ⟨rfl, rfl⟩ := e'
+      exact D
+    | true =>
+      simp only [hh] at e'
+      obtain ⟨o, g1, e1, e0⟩ := bind_some e'
+      obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+      obtain ⟨rfl, rfl⟩ := e0
+      exact dfG_hopTag (laz := nex.laz) (th := nex.th) hn e1 e2 D St hent
+        (tw_wrap_iff (laz := nex.laz) (Y := mk nex.laz.sure nex.laz.fork []) (F := []) (B := nex.laz.bond) rfl
+          (fun e => by simp [entries_parts nex.laz, entries, bondEntries, forkEntries, or_comm]) R)
+
+#check @DFG.of_same
+#check @setTag_cond
+#check @tw_wrap_iff
+#check @dfG_hopTag
+#check @dfG_lazyBound
+#check @dfG_pastIf
+#check @dfG_past
+#print axioms dfG_past
 
 /-! ## The law `drop`: a tree with no need -/
 
