@@ -563,6 +563,47 @@ theorem softDone_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nom
 #check @softDone_fin
 #print axioms softDone_fin
 
+/-- **The data fields of `SoftEmitOK` where `+soft-done` starts** (track W19): at the finish's state
+(after the `%done` run, `+need-ord-alloc-regs`, `+coerce-lazy` with `CovNode`), every entry of the
+soft map has its key a block, `kin ≤ 2`, and at kin 0 its `out` a block, in `%run` mode (the fields
+`drop`, `key`, `kin`, `out`): the run's invariant `SoftHeads` (`SoftEntG` at every entry) at its answer, the blocks kept by
+`+need-ord-alloc-regs` and grown by `+coerce-lazy`, whose soft steps change only `req`
+(`kcs_coerceLazyLS`). -/
+theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
+    g3.g.drop = false ∧
+      ∀ k s, HoonMap.get g3.soft k = some s → HasB g3.g k ∧ s.kin ≤ 2 ∧ (s.kin = 0 → HasB g3.g s.out) := by
+  obtain ⟨x, g1', e, π', -, d1, -, hok⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+  rw [h1] at e
+  cases e
+  obtain ⟨o12, -⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
+  obtain ⟨u', g3x, e3, u23⟩ := coerceFin_ret hpre hC h1 h2 less hcov
+  rw [h3] at e3
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
+  have u13 := (OnlyRe.up o12).trans u23
+  have A := (kcs_coerceLazyLS (keptI_softAs g1.soft) nedF less nex.th.there nex.laz).keep _ u g3 h3 (fun k => rfl)
+  refine ⟨u13.drop.trans d1, fun k s' hs' => ?_⟩
+  have hk := A k
+  rw [hs'] at hk
+  cases hs : HoonMap.get g1.soft k with
+  | none => rw [hs] at hk; cases hk
+  | some c =>
+    rw [hs] at hk
+    have hb : softBare s' = softBare c := Option.some.inj hk
+    have ek : s'.kin = c.kin := by have h := congrArg (fun x : SoftCall => x.kin) hb; exact h
+    have eo : s'.out = c.out := by have h := congrArg (fun x : SoftCall => x.out) hb; exact h
+    have E := (hok k c hs).up u13.blocks
+    exact ⟨E.2.1, by rw [ek]; exact E.2.2.1, fun h0 => by rw [eo]; exact E.2.2.2 (by rw [← ek]; exact h0)⟩
+
+#check @softEnt_fin
+#print axioms softEnt_fin
+
 end Comp
 end SkaModel
 end Formalization

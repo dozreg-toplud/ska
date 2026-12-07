@@ -39,9 +39,19 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **The soft run's invariant** (track L1): the head block of every entry of `soft.gen` is there.
-The soft `%&` branch of `+crash-need` adds its `%imm` to it (`head:(~(got by soft.gen) o)`). -/
-def SoftHeads (s : GenSf Map) : Prop := ∀ k c, HoonMap.get s.soft k = some c → HasB s.g c.head
+/-- **What the soft run keeps of one entry `c` at the key `k`** (track L1: the head block is there;
+the soft `%&` branch of `+crash-need` adds its `%imm` to it, `head:(~(got by soft.gen) o)`.  Track
+W19: the data fields of `SoftEmitOK` that pass along the growth of blocks: the key is a block,
+`kin ≤ 2`, and at kin 0 (`%call` under a goal) `out` is a block). -/
+def SoftEntG (g : Gen Map) (k : Nat) (c : SoftCall) : Prop :=
+  HasB g c.head ∧ HasB g k ∧ c.kin ≤ 2 ∧ (c.kin = 0 → HasB g c.out)
+
+theorem SoftEntG.up {g g' : Gen Map} {k : Nat} {c : SoftCall} (h : SoftEntG g k c)
+    (hb : ∀ o, HasB g o → HasB g' o) : SoftEntG g' k c :=
+  ⟨hb _ h.1, hb _ h.2.1, h.2.2.1, fun e => hb _ (h.2.2.2 e)⟩
+
+/-- **The soft run's invariant**: `SoftEntG` at every entry of `soft.gen`. -/
+def SoftHeads (s : GenSf Map) : Prop := ∀ k c, HoonMap.get s.soft k = some c → SoftEntG s.g k c
 
 /-- The soft run's state has its `Gen` part in `.g` and the invariant `SoftHeads`. -/
 instance instHasGenGenSf : HasGen (GenSf Map) Map := ⟨GenSf.g, SoftHeads⟩
@@ -54,16 +64,16 @@ theorem softHeads_ofGen (g : Gen Map) : SoftHeads (GenSf.ofGen g) := by
 /-- `SoftHeads` over a step that keeps `soft.gen` and the blocks. -/
 theorem SoftHeads.up {s s' : GenSf Map} (h : SoftHeads s) (hs : s'.soft = s.soft)
     (hb : ∀ o, HasB s.g o → HasB s'.g o) : SoftHeads s' :=
-  fun k c e => hb _ (h k c (by rw [hs] at e; exact e))
+  fun k c e => (h k c (by rw [hs] at e; exact e)).up hb
 
-/-- `SoftHeads` after `put` of an entry whose head is there. -/
+/-- `SoftHeads` after `put` of an entry that has its facts. -/
 theorem softHeads_put {g : Gen Map} {m : Map SoftCall} {o : Nat} {c : SoftCall}
-    (h : ∀ k c', HoonMap.get m k = some c' → HasB g c'.head) (hc : HasB g c.head) :
+    (h : ∀ k c', HoonMap.get m k = some c' → SoftEntG g k c') (hc : SoftEntG g o c) :
     SoftHeads (⟨g, HoonMap.put m o c⟩ : GenSf Map) := by
   intro k c' e
   simp only [HoonMap.get_put] at e
   split at e
-  · cases e; exact hc
+  · rename_i ek; cases e; rw [ek]; exact hc
   · exact h k c' e
 
 /-- **`liftS` is a lift that returns**: the `CM` step on the `Gen` part, `soft.gen` kept. -/
@@ -264,7 +274,7 @@ theorem crashNeedS_ret : CrashRet (σ := GenSf Map) (crashNeedS (Map := Map)) :=
       refine Ret.bind (Q := fun h s1' => h = c.head ∧ s1' = s1)
         ⟨c.head, s1, by show (HoonMap.get s1.soft o).map _ = _; rw [ec]; rfl, rfl, rfl⟩ fun h s1' e => ?_
       obtain ⟨rfl, rfl⟩ := e
-      refine Ret.bind (liftS_soft (addOps_ret (k1 o c ec) _)) fun _ s2 h2 => ?_
+      refine Ret.bind (liftS_soft (addOps_ret (k1 o c ec).1 _)) fun _ s2 h2 => ?_
       have hso2 : s2.isSoft o = true := by unfold GenSf.isSoft at hso ⊢; rw [h2.2]; exact hso
       exact (softAsk_ret hso2).mono fun _ s' e =>
         ⟨by show Up s.g s'.g; rw [e.1]; exact u1.trans h2.1.1, e.2 (SoftHeads.up k1 h2.2 h2.1.1.blocks)⟩
@@ -309,11 +319,13 @@ theorem medeLS_ret (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (k : Noun) (s : 
 its entry (`+soft-new`, the `Gen` part kept) and, at a soft block, `+soft-bond` moves it to a new
 tagged hop (`softBond_ret`); the memo-keyed call is `keyBlockS`. -/
 
-/-- `+soft-new` keeps the `Gen` part, and the heads where its block (the entry's head) is there. -/
+/-- `+soft-new` keeps the `Gen` part, and the invariant where its block (the entry's key and head) is
+there, `kin ≤ 2`, and at kin 0 `out` is a block. -/
 theorem softNew_ret {o kin : Nat} {b : Bell} {rin : Option Noun} {ned : Need} {sur : NeedOrd} {pro out : Nat}
-    {aux : Option (Nat × Noun)} (s : GenSf Map) (hb : HasB s.g o) (hok : SoftHeads s) :
+    {aux : Option (Nat × Noun)} (s : GenSf Map) (hb : HasB s.g o) (hok : SoftHeads s) (hk : kin ≤ 2)
+    (hout : kin = 0 → HasB s.g out) :
     Ret (softNew o kin b rin ned sur pro out aux) s fun _ s' => s'.g = s.g ∧ SoftHeads s' :=
-  ⟨(), _, rfl, rfl, softHeads_put hok hb⟩
+  ⟨(), _, rfl, rfl, softHeads_put hok ⟨hb, hb, hk, hout⟩⟩
 
 /-- **`+soft-bond` at the invariant**, at a block with a soft entry: three hops, the middle one
 tagged and holding the need in a bond. -/
@@ -348,11 +360,12 @@ theorem softBond_ret {π : Nat → Nat} {nex : NextL S} {region : List Nat} {s :
     rw [lwf_mk, BWf, BWf]
     exact ⟨sok_bunt _, by rw [FWf]; trivial, lab, lok_ofSure hl.1, trivial⟩
   · -- the entry moved to the middle hop, its head the new hop `h`; the other entries kept
-    refine softHeads_put (fun k c' e' => ?_) bh
+    have ec' : HoonMap.get s.soft nex.th.there = some c := by rw [so4, so3, so2, so1] at ec; exact ec
+    refine softHeads_put (fun k c' e' => ?_) ⟨bh, lab.1, (hok _ c ec').2.2.1, fun e => u.blocks _ ((hok _ c ec').2.2.2 e)⟩
     rw [HoonMap.get_del] at e'
     split at e'
     · cases e'
-    · exact u.blocks _ (hok k c' (by rw [so4, so3, so2, so1] at e'; exact e'))
+    · exact (hok k c' (by rw [so4, so3, so2, so1] at e'; exact e')).up u.blocks
 
 /-- **The case `%2` of the soft run returns**, from the totality of the runs of its parts, where
 every direct callee has its need by the memo key, accepted by `+need-ord-alloc-regs` (`CallPre` at
@@ -440,7 +453,7 @@ theorem callLS_ret {env : CallEnv} {rp rq : CGoalL S → List Nat → CMS Map (N
           · refine Ret.bind (liftRet_liftS (emit_ret _ d1 (blkN_jumpOpR _ _ _ _))) fun o g2 h => ?_
             obtain ⟨⟨rfl, u, b', -⟩, t⟩ := h
             have k' : SoftHeads g2 := t k1 u.blocks
-            exact sn _ g2 _ _ u (u.drop.trans d1) b' k' (softNew_ret g2 b' k')
+            exact sn _ g2 _ _ u (u.drop.trans d1) b' k' (softNew_ret g2 b' k' (by omega) nofun)
           · refine Ret.bind (liftRet_liftS (simpleNextL_ret d1 (hg.upw (UpW.of_up o1.up π)))) fun nex g2 h2 => ?_
             obtain ⟨⟨u2, d2, n2⟩, t2⟩ := h2
             refine Ret.bind (kerfRet_S π nex g2 d2 n2 (t2 k1 u2.blocks)) fun x g3 h3 => ?_
@@ -449,7 +462,8 @@ theorem callLS_ret {env : CallEnv} {rp rq : CGoalL S → List Nat → CMS Map (N
             refine Ret.bind (liftRet_liftS (emit_ret _ d3 (blkN_hop rfl b3))) fun o g4 h => ?_
             obtain ⟨⟨rfl, u, b', -⟩, t⟩ := h
             have k' : SoftHeads g4 := t k3 u.blocks
-            exact sn _ g4 _ _ ((u2.trans u3).trans u) (u.drop.trans d3) b' k' (softNew_ret g4 b' k')
+            exact sn _ g4 _ _ ((u2.trans u3).trans u) (u.drop.trans d3) b' k'
+              (softNew_ret g4 b' k' (by omega) fun _ => u.blocks _ b3)
         obtain ⟨u2, d2, b2, k2⟩ := h2
         exact Ret.bind (arg callBlock subNed g2 (o1.up.trans u2) d2 b2 (n1.mono u2.re) k2)
           fun nexArg g3 h3 => tail nexArg g3 h3.1 h3.2.1 h3.2.2.1 h3.2.2.2
@@ -541,7 +555,8 @@ theorem meanS_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {rp rq : CGo
     split
     · exact Ret.pure ⟨Up.refl _, d7, n0, k7⟩
     · refine Ret.bind (Q := fun _ s => s.g = g7.g ∧ s.isSoft g6.g.bo = true ∧ SoftHeads s)
-        ⟨(), _, rfl, rfl, by simp [GenSf.isSoft, HoonMap.get_put], softHeads_put k7 b7⟩ fun _ g8 e8 => ?_
+        ⟨(), _, rfl, rfl, by simp [GenSf.isSoft, HoonMap.get_put], softHeads_put k7 ⟨b7, b7, Nat.le_refl _, nofun⟩⟩
+        fun _ g8 e8 => ?_
       have n0' : NOK π5 g8.g (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 g6.g.bo⟩ : NextL S) := by rw [e8.1]; exact n0
       exact (softBond_ret (by rw [e8.1]; exact d7) n0' e8.2.1 e8.2.2).mono fun nex g' h =>
         ⟨by rw [← e8.1]; exact h.1, h.2.1, h.2.2.1, h.2.2.2⟩
