@@ -15,7 +15,7 @@ such register is (`MeanSafe`, a fact of the entry and the blocks alone, which re
   **`meanSafe_of`**: `MeanSafe` from the two and `out` not reaching the head (C6's `PlainR.nOh`): the
   virtual parameters at a label are the `req` registers of the entries headed there (`softV_mem`).
 
-EXECUTED on hand witnesses by `MeanRubCheck.lean` (the corpus has no `%mean` call with tries).
+EXECUTED on hand witnesses by `checks/Ska/MeanRubCheck.lean` (the corpus has no `%mean` call with tries).
 -/
 
 set_option linter.unusedSectionVars false
