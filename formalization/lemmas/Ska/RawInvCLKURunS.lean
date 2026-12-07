@@ -602,6 +602,14 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     ∃ γ', I ((g, R, γ') :: Gs) s ∧ Ck γ' (π s).cond
   ckAny : ∀ (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' c
 
+/-- **`%mean`'s prologue bond, one step of the stack** (track C9f): `+soft-new` of the `%mean` entry at the
+prologue's hop `prol` (its need `subNed`), then `+soft-bond` of the argument `⟨ofSure ⟨subNed, ∅⟩, jmp0 prol⟩`
+there (`meanS`), so that a consumer sees the moved entry's need is the bond's (`c.ned = subNed`). -/
+def meanBondS (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat) :
+    CMS Map (NextL S) := do
+  softNew prol 2 b Option.none subNed NeedOrd.none 0 t aux
+  softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ : NextL S) region
+
 /-- **The soft run's steps over a goal stack** (track G1; G1c: the whole soft run): `KUStepsG` lifted by
 `liftS`; the soft writes and the potential at every stack (`sameS`); the soft steps that change the top:
 `+kerf` (the kerned register's tree at the kerf's hop), `+soft-bond`, `+mede` (a bunt tree at its
@@ -626,6 +634,12 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   softBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (softBond (Map := Map) nex region) noD
       (softX Rq) (fun x => I ((x.goal, R, γ) :: Gs))
+  /-- Track C9f: `%mean`'s prologue, `+soft-new` then `+soft-bond` at the prologue's hop (`meanBondS`). -/
+  meanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
+    KeepI GenSf.g (I ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
+      (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD (softX Rq)
+      (fun x => I ((x.goal, R, γ) :: Gs))
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
     KeepI GenSf.g (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz) (medeLS (Map := Map) th som laz) noD
       (softX Rq) (fun o => I ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs))
@@ -1260,6 +1274,15 @@ theorem kurs_softBond (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → 
   · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
     cases e; exact Ki.move trivial s _ o h l c hc i
 
+
+/-- **`%mean`'s prologue bond** (track C9f): `+soft-new` then `+soft-bond`, with the count. -/
+theorem kurs_meanBondS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (prol : Nat)
+    (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat) :
+    kurT GenSf.g I (fun _ => True) (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region)
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) := by
+  unfold meanBondS
+  exact kur_bind (kurs_rb (ro := fun _ => sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S)))
+    (rbs_softNew Ki _ _ _ _ _ _ _ _ _) fun _ _ => Nat.le_refl _) fun _ => kurs_softBond Ki Dx _ region rfl
 /-- **`+need-ord-alloc-regs`**: its registers are fresh and distinct (at every measure: it keeps the
 blocks). -/
 theorem kus_needOrdAllocRegs {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) : ∀ (bNed : NeedOrd),

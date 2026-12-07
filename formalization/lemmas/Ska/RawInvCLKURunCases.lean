@@ -766,6 +766,16 @@ theorem KUStepsGS.softBondK (Kg : KUStepsGS S Map IG Rq Ck) {D : Comp.Gen Map �
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) :=
   kur_addI (kurs_softBond (kuStepsIS_true (Kg.sameS []).pot) Dx nex region hj) (keepI_ofNoD (Kg.softBond nex region R γ Gs hj))
 
+/-- `%mean`'s prologue bond of the top goal's tree, with its count (track C9f). -/
+theorem KUStepsGS.meanBondK (Kg : KUStepsGS S Map IG Rq Ck) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+    (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat) (R : List (Lazy S))
+    (γ : Γ) (Gs : List (GEl S Γ)) :
+    kurT GenSf.g (IG ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
+      (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region)
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) :=
+  kur_addI (kurs_meanBondS (kuStepsIS_true (Kg.sameS []).pot) Dx prol b subNed t aux region)
+    (keepI_ofNoD (Kg.meanBond prol b subNed t aux region R γ Gs))
+
 /-- **The argument of a soft call and the rest of the call**: the callee's need on fresh registers
 (`+need-ord-alloc-regs`), the call's block (`cbm`, which only grows `re` and `bo`: the goal's tree is
 consumed by `+kerf`), the argument under a new bond when the block is soft (`+soft-bond`), the
@@ -972,8 +982,7 @@ theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
     · refine kur_ite _ (kur_pure (fun s h => ⟨lg_ofSure _ _ _, h⟩) fun y => ?_) ?_
       · show (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S)) ++ sarR nexFol2.laz).count y ≤ _
         rw [sarR_ofSure]; simp only [List.count_append]; omega
-      · refine kur_bind (kurs_rbF (boMono_ll nexFol2.laz) (rbs_softNew (Kg.sameS _) _ _ _ _ _ _ _ _ _) _) fun _ => ?_
-        exact kur_conseq (kur_frame (Kg.softBondK Dx _ region (by rfl) (nexFol2.laz :: R) γ Gs) (sarR nexFol2.laz) (boMono_ll _))
+      · exact kur_conseq (kur_frame (Kg.meanBondK Dx prol b subNed _ _ region (nexFol2.laz :: R) γ Gs) (sarR nexFol2.laz) (boMono_ll _))
           (fun s h => ⟨trivial, h⟩) (fun _ _ h => h)
           (fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
     · refine kur_bindE (kur_frame (hp (nexFol2.laz :: R) γ Gs (CGoalL.next nexArg.laz nexArg.th) region (goalJ_next ha))
@@ -1145,6 +1154,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
   lazyShut o laz _ _ _ _ := kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)
   kerf nex _ _ _ hj := kur_keepI (kurs_kerfS Ki dAx_noD nex hj)
   softBond nex region _ _ _ hj := kur_keepI (kurs_softBond Ki dAx_noD nex region hj)
+  meanBond prol b subNed t aux region _ _ _ := kur_keepI (kurs_meanBondS Ki dAx_noD prol b subNed t aux region)
   mede th som laz _ _ _ hj := kur_keepI (kurs_medeLS Ki dAx_noD th som laz hj)
   rst {_ _ γ _} _ h := ⟨γ, h, trivial⟩
   ckAny _ γ := ⟨γ, trivial⟩

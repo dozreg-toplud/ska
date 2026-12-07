@@ -74,6 +74,7 @@ theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (
   lazyShut _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   kerf _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   softBond _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
+  meanBond _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   mede _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   leap _ _ _ _ _ _ _ _ _ _ _ _ := List.cons_ne_nil _ _
   drop _ _ _ _ _ _ _ _ := List.cons_ne_nil _ _
@@ -184,6 +185,10 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hsoftBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
       ∀ (s : GenSf Map) x s', Comp.softBond nex region s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s →
       GXl s.g.re (Rq s.soft ++ sarR nex.laz) → DI ((x.goal, R, γ) :: Gs) s')
+    (hmeanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
+      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s', meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s') →
+      DI ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs) s →
+      GXl s.g.re (Rq s.soft ++ sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) → DI ((x.goal, R, γ) :: Gs) s')
     (hmede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
       ∀ (s : GenSf Map) o s', medeLS th som laz s = some (o, s') → DI ((CGoalL.next laz th, R, γ) :: Gs) s →
       GXl s.g.re (Rq s.soft ++ sarR laz) → DI ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s')
@@ -222,6 +227,8 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   lazyShut o laz G R γ Gs := fun s x s' p e i gx => hlazyShut o laz G R γ Gs s x s' p e i (gxl_of_gxd gx)
   kerf nex R γ Gs hj := fun s x s' _ e i gx => hkerf nex R γ Gs hj s x s' e i (gxl_of_gxd gx)
   softBond nex region R γ Gs hj := fun s x s' _ e i gx => hsoftBond nex region R γ Gs hj s x s' e i (gxl_of_gxd gx)
+  meanBond prol b subNed t aux region R γ Gs := fun s x s' _ e i gx =>
+    hmeanBond prol b subNed t aux region R γ Gs s x s' e i (gxl_of_gxd gx)
   mede th som laz R γ Gs hj := fun s x s' _ e i gx => hmede th som laz R γ Gs hj s x s' e i (gxl_of_gxd gx)
   leap := hleap
   drop := hdrop
