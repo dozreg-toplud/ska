@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- FACT (2) OF `SoftRest` A THEOREM: NO `last` IS THE RUN'S ENTRY (track W27, 2026-12-07,
+  `reports-2026-12-07/track-W27.md`; cd8969ca, 12925072).  `Comp.Into g x` (some block below the label
+  counter leads to `x`) is kept by every step: a field `into` of `UpP` and `FrOff`, the frames of
+  `+insert-hop` (`into_put`: `o2` takes `a`'s end), `+sect`, `+emir`, `+copy-tag`, `+set-tag`; and
+  `+soft-bond`'s tagged key leads to `last` (`SoftEntG.into`).  `softRest_of_run` drops `hX` (by
+  `runLCS2_done_noInto`) and asks fact (1) alone (every `last`'s empty body at the run's end).
+  `Up.step`, `Up.put`, `Up.putSince` take the step's `Into`; `sectThread_ret` gives one more conjunct.
+  FINDING: fact (1) is one global switch, not file by file (`OkUp` is read by the generic texts of
+  `RunTotal*` and proved for the soft run in `RunTotalSoft`), and no frame on `Up` alone does it (the
+  soft head gets ops while a block leads to it).  `full17_linked` byte-identical.
 - `OneAnsT` (M2.4, THE LEAF `ans`) A THEOREM FROM `DoneItemsRun`; A RING CHANGES NO NEED (track T1,
   2026-12-07, `reports-2026-12-07/track-T1.md`; 1cf39c3c .. b0addc04).  `Glue/OneAnsTab.lean`:
   `ringBlindDone` (`memDoneMS2 env = memDoneMS2 env.noRing`, from R2's `runLCS2_ssim` and
