@@ -124,6 +124,7 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
 #check @trip_ab_sect
 #check @neutral_ab
 #check @kuStepsIS_ab
+#check @kuForkI_ab
 #check @ab_runLCS2
 #print axioms trip_ab_forkL
 #print axioms trip_ab_sect

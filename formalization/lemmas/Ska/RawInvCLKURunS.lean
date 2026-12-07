@@ -1522,6 +1522,10 @@ theorem kurs_sixNext {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm 
 -- track G1
 #check @KUStepsG
 #check @KUStepsGS
+#check @KUForkI
+#check @kuForkI_true
+#check @kurs_finS
+#check @kurs_sixNextSimple
 #check @KUStepsG.keep
 #check @kurs_sixNextFork
 #print axioms kurs_sixNextFork

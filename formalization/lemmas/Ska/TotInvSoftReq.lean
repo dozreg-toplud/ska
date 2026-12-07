@@ -137,6 +137,7 @@ theorem du_runLCS2 [MapKeys Map] (env : CallEnv)
 #check @keepI_req
 #check @rb_sect
 #check @kuStepsIS_req
+#check @kuForkI_req
 #check @softReqEnd_of
 #print axioms kuStepsIS_req
 #print axioms softReqEnd_of
