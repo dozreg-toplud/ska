@@ -773,7 +773,8 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     tapS g3.soft = pre ++ (o, s) :: rest →
     (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) →
     (softEmit o s : CM Map Unit) g = some (x, g') → SoftTries s g →
-    SoftInv nex.th.there ((o, s) :: rest) g → SoftInv nex.th.there rest g'
+    SoftInv nex.th.there ((o, s) :: rest) g →
+    (¬ SoftK1 o s g → SoftInv nex.th.there rest g') ∧ (SoftK1 o s g → SoftK1Facts nex.th.there o s rest g g')
   pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →

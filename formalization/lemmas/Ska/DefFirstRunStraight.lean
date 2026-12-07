@@ -1,5 +1,6 @@
 import lemmas.Ska.DefFirstRunPes
 import lemmas.Ska.DefFirstRunRegion
+import lemmas.Ska.DefFirstRunK1
 import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.StInvStraight
 import lemmas.Ska.CompUnproxyEntry
@@ -599,8 +600,11 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨C, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
-  have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht =>
-    H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht)
+  have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht I => by
+    obtain ⟨T1, T2⟩ := H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht I
+    by_cases hk : SoftK1 o s g
+    · exact softInv_k1 I he hk (T2 hk)
+    · exact T1 hk)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
   refine defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
     (dfPes_of env.ring pes (pesStart_of D h5 (imms_reads _) (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
