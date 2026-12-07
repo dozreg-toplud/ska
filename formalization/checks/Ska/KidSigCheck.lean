@@ -101,45 +101,67 @@ def movsOf (c : Ctx) : Std.HashMap Nat (List (Nat × Nat)) :=
         | some u => m.insert s' ((D, u) :: m.getD s' [])
         | none => m) m) {}
 
+/-- `(J, k)` per join parameter `s`: `s` is the parameter `k` of the block `J` (track O48). -/
+def parsOf (c : Ctx) : Std.HashMap Nat (Nat × Nat) :=
+  (blocks c.a).foldl (fun m (J, b) => b.par.zipIdx.foldl (fun m (s, k) => m.insert s (J, k)) m) {}
+
 /-- **`knowArr` memoized per `(s, v)`** (the copies of a register are shared by many registers, and
-`knowArr` recomputes them per path of copies; a register in progress reads as unknown). -/
-partial def knowM (mk : Ctx → Nat → Bool) (c : Ctx) (mv : Std.HashMap Nat (List (Nat × Nat))) (s v : Nat) :
+`knowArr` recomputes them per path of copies; a register in progress reads as unknown).  Track O48: with
+`pv` (`parsOf`; `{}` is the old form) also the PARAMETER rule, R3 as `+param-info` makes it: `s` is the
+parameter `k` of a join `J ≠ 0` that dominates `q`, some kept edge into `J` passes a register there, and
+every one that does leaves a block that knows it `= v`; an edge passing `~` is skipped (`~` is SSA's
+undef: it agrees with every fact). -/
+partial def knowM (mk : Ctx → Nat → Bool) (c : Ctx) (mv : Std.HashMap Nat (List (Nat × Nat)))
+    (pv : Std.HashMap Nat (Nat × Nat)) (s v : Nat) :
     StateM (Std.HashMap (Nat × Nat) (Array Bool)) (Array Bool) := do
   match (← get)[(s, v)]? with
   | some a => return a
   | none =>
     modify (·.insert (s, v) (Array.replicate c.a.size false))
-    let movs ← (mv.getD s []).mapM fun (D, u) => do return (D, ← knowM mk c mv u v)
+    let movs ← (mv.getD s []).mapM fun (D, u) => do return (D, ← knowM mk c mv pv u v)
+    let parJ ← match pv[s]? with
+      | some (J, k) =>
+        if J == 0 then pure none else do
+        let vals := (insAt c.a c.pr J k).filterMap fun (E, u) => u.map (E, ·)
+        if vals.isEmpty then pure none else do
+        let oks ← vals.mapM fun (E, u) => do return (← knowM mk c mv pv u v).getD E false
+        pure (if oks.all id then some J else none)
+      | none => pure none
     let k := c.order.foldl (fun k q =>
       let ds := c.dl.getD q []
       let b := behindL c q s v ||
         movs.any (fun (D, ar) => ds.contains D && ar.getD D false) ||
         ds.any (fun J => J != 0 && mk c J && let ps := c.pr.getD J []
-          ps.any (fun E => k.getD E false) && ps.all (fun E => k.getD E false))
+          ps.any (fun E => k.getD E false) && ps.all (fun E => k.getD E false)) ||
+        parJ.any (fun J => ds.contains J)
       k.setIfInBounds q b) (Array.replicate c.a.size false)
     modify (·.insert (s, v) k)
     return k
 
 /-- The arrays of `knowM` for the tested registers and those passed into a tested join parameter.  (A
 TABLE, not a closure: a definition whose body is a `fun` is eta-expanded by the compiler, and its
-`let`s are then recomputed at every call; so are those of `exAt`.) -/
-def mkTab (mk : Ctx → Nat → Bool) (c : Ctx) : Std.HashMap (Nat × Nat) (Array Bool) :=
+`let`s are then recomputed at every call; so are those of `exAt`.)  `pz` (track O48): the parameter rule. -/
+def mkTab (mk : Ctx → Nat → Bool) (c : Ctx) (pz : Bool := false) : Std.HashMap (Nat × Nat) (Array Bool) :=
   let R := reach c.a
   let ts := ((blocks c.a).flatMap fun (o, b) => if R.getD o false then (sides b.fin).map (·.1) else []).eraseDups
   let us := ((blocks c.a).flatMap fun (J, _) => ts.flatMap fun s => match splitIns c.a c.pr J s with
     | some (vals, _) => vals.map (·.2)
     | none => []).eraseDups
   let mv := movsOf c
+  let pv := if pz then parsOf c else {}
   ((ts ++ us).eraseDups.foldlM (fun _ r => do
-    let _ ← knowM mk c mv r 0
-    let _ ← knowM mk c mv r 1
+    let _ ← knowM mk c mv pv r 0
+    let _ ← knowM mk c mv pv r 1
     return ()) () |>.run {}).2
 
-/-- `knowAt mk c (noDead c) q s v` read from the table (others fall back to `knowAt`). -/
-def knT (tab : Std.HashMap (Nat × Nat) (Array Bool)) (mk : Ctx → Nat → Bool) (c : Ctx) (q s v : Nat) : Bool :=
+/-- `knowAt mk c (noDead c) q s v` read from the table (others fall back to `knowAt`; with `pz`, to
+`knowM` with the parameter rule). -/
+def knT (tab : Std.HashMap (Nat × Nat) (Array Bool)) (mk : Ctx → Nat → Bool) (c : Ctx) (pz : Bool)
+    (q s v : Nat) : Bool :=
   match tab[(s, v)]? with
   | some a => a.getD q false
-  | none => knowAt mk c (noDead c) q s v
+  | none => if pz then ((knowM mk c (movsOf c) (parsOf c) s v).run tab).1.getD q false
+    else knowAt mk c (noDead c) q s v
 
 /-- The guard at `G` of the `~` sources `sig` into `J`, mode `gm`: `0` every source knows the guard's
 value (`guardV`), `1` the same with at most one source (O31), `2` ONE block dominating every source
@@ -186,7 +208,7 @@ def nextCtx (mk : Ctx → Nat → Bool) (gm : Nat) (c ck : Ctx) (kn : Nat → Na
     | none => false
   let ck' := liveCtx c ex
   let t' := mkTab mk ck'
-  (ck', knT t' mk ck')
+  (ck', knT t' mk ck' false)
 
 /-- `levelsE` on `nextCtx`: per bad block `(B, level, verdict)`; a level is built only while some bad
 block has no verdict yet. -/
@@ -203,7 +225,7 @@ def levelsG (mk : Ctx → Nat → Bool) (gm kmax n : Nat) (l : List (Nat × Blob
     if k + 1 < kmax && !res'.all (·.2.2 != 0) then let (ck', kn') := nextCtx mk gm c ck kn; (res', ck', kn')
     else (res', ck, kn)
   let t0 := mkTab mk c
-  ((List.range kmax).foldl step (bad.map (·, 0, 0), c, knT t0 mk c)).1
+  ((List.range kmax).foldl step (bad.map (·, 0, 0), c, knT t0 mk c false)).1
 
 def perPassG (mk : Ctx → Nat → Bool) (gm n : Nat) (l : List (Nat × Blob)) : List (Bool × Nat) :=
   (trace l).map fun (_, l') => let r := levelsG mk gm 3 n l'

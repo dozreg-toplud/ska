@@ -1,6 +1,7 @@
 ::  o44search.hoon (track O44, 2026-12-07, TEST ONLY): can +fork emit a
 ::  straight on which +optimize keeps a reachable block that reads an
-::  undefined register (O43's witMeetTwin shape)?  A random search by
+::  undefined register (O43's witMeetTwin shape)?  (CALLS &, track O48: the
+::  grammar also makes calls [2 a [1 b]] of a known formula.)  A random search by
 ::  execution on the REAL compiler: per formula (random over a grammar, see
 ::  +gen below; the subject unknown, a whole-subject compile as
 ::  aliascheck.hoon makes it: +ska-poke, +scc-of, +compiled-mono), the raw
@@ -151,6 +152,7 @@
 =/  total=@ud  NNN
 =/  depth=@ud  DEPTH
 =/  twin=?  TWIN
+=/  calls=?  CALLS
 =/  leaves=(list *)  ~[[1 0] [1 1] [0 1] [0 2] [0 3] [0 6] [0 7] [0 14] [0 15] [0 0] [1 0] [1 1]]
 =/  conds=(list *)
   ?:  twin  ~[[0 2] [0 6] [0 2] [0 6] [0 2] [0 6] [0 14] [3 [0 7]]]
@@ -183,7 +185,7 @@
 =/  gen
   |=  [d=@ud r=_rng]
   ^-  [* _rng]
-  =^  k  r  (rads:r 12)
+  =^  k  r  (rads:r ?:(calls 13 12))
   ?:  |(=(0 d) (lth k 3))
     =^  i  r  (rads:r (lent leaves))
     [(snag i leaves) r]
@@ -210,6 +212,11 @@
     =^  a  r  $(d (dec d))
     =^  b  r  $(d (dec d))
     [[8 a b] r]
+  ?:  =(k 12)
+    ::  CALLS & (track O48): a call of a known formula on a computed subject
+    =^  a  r  $(d (dec d))
+    =^  b  r  $(d (dec d))
+    [[2 a [1 b]] r]
   =^  a  r  $(d (dec d))
   [[4 a] r]
 =|  cnt=[n=@ud cell=@ud err=@ud rb=@ud cr=@ud ob=@ud]

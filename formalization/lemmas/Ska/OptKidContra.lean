@@ -189,7 +189,7 @@ theorem kc_mov_live {D u s : Nat} {bD : Blob} (hR : Reach bl D) (hb : HoonMap.ge
 theorem kc_def_rank (hS : AliasSSAB bl)
     (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o)
     {ex : Nat → Nat → Prop} {one : Bool} {st : Nat × Option Nat} {s : Nat} (hst : LiveDef bl s st)
-    {E s' w : Nat} (h : Src bl ex one E s' w) : s' = s → Reach bl E → ρ E ≤ ρ st.1 := by
+    {E s' w : Nat} (h : Src bl ex one false E s' w) : s' = s → Reach bl E → ρ E ≤ ρ st.1 := by
   induction h with
   | behind hB =>
     intro hs hRE
@@ -214,6 +214,7 @@ theorem kc_def_rank (hS : AliasSSAB bl)
     rw [he0] at h2
     have h3 := kc_dom_rank hρ hJq hRE
     omega
+  | param hp => cases hp
 
 /-! ## Small facts on the kid forms -/
 
@@ -267,17 +268,18 @@ theorem exN_sup {one : Bool} : ∃ K, ∀ P Y, REdge bl P Y → ∀ k, ExN bl on
       · exact ⟨0, fun h' => absurd h' h⟩
   exact ⟨K, fun P Y hE k hk => hK P Y hE ⟨k, hk⟩⟩
 
-theorem kidAt_sup {one : Bool} {G : Nat} (h : KidAt bl (fun P Y => ∃ k, ExN bl one k P Y) one G) :
-    ∃ k, KidAt bl (ExN bl one k) one G := by
+theorem kidAt_sup {one pz : Bool} {G : Nat} (h : KidAt bl (fun P Y => ∃ k, ExN bl one k P Y) one pz G) :
+    ∃ k, KidAt bl (ExN bl one k) one pz G := by
   obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one)
-  exact ⟨K, kidAt_mono (fun P Y hE hx => let ⟨k, hk⟩ := hx; hK P Y hE k hk) (fun h => h) h⟩
+  exact ⟨K, kidAt_mono (fun P Y hE hx => let ⟨k, hk⟩ := hx; hK P Y hE k hk) (fun h => h)
+    (fun hpz => ⟨hpz, fun _ _ E u hE hn => ⟨E, u, hE, fun hx => hn ⟨K, hx⟩⟩⟩) h⟩
 
 
 /-- A DIRECT kid: `L`'s one kept predecessor `X` has `L` on its side `s = a` and knows `s = b`. -/
 theorem kc_direct {k q L X a b s : Nat} {bX : Blob} (hLq : Dom bl L q)
     (hO : OnlyPred bl (ExN bl true k) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
-    (hT : TestSide false s a L bX.fin) (hab : a + b = 1) (hs : Src bl (ExN bl true k) true X s b) :
-    ∃ k', KidAt bl (ExN bl true k') true q := by
+    (hT : TestSide false s a L bX.fin) (hab : a + b = 1) (hs : Src bl (ExN bl true k) true false X s b) :
+    ∃ k', KidAt bl (ExN bl true k') true false q := by
   refine ⟨k, L, dom_kept hLq, Or.inl ⟨X, bX, s, b, hRX, hbX, hO, ?_, hs⟩⟩
   rw [show 1 - b = a by omega]; exact kc_side_true hT
 
@@ -285,7 +287,7 @@ theorem kc_direct {k q L X a b s : Nat} {bX : Blob} (hLq : Dom bl L q)
 theorem kc_orphan {k k' q J E : Nat} (hRq : Reach bl q) (hJ0 : J ≠ 0) (hJq : Dom bl J q)
     (hu : ∀ p bp j, Reach bl p → HoonMap.get bl p = some bp → j ∈ getJmps bp.fin → j.there = J →
       ¬ ExN bl true k p J → p = E)
-    (hE : KidAt bl (ExN bl true k') true E) : ∃ k'', KidAt bl (ExN bl true k'') true q := by
+    (hE : KidAt bl (ExN bl true k') true false E) : ∃ k'', KidAt bl (ExN bl true k'') true false q := by
   refine ⟨max k (k' + 1), J, dom_kept hJq, Or.inr (Or.inr ⟨hJ0, kg_dom_reach hJq hRq, fun p bp j hR hb hj he => ?_⟩)⟩
   by_cases hx : ExN bl true k p J
   · exact kc_exN_le (Nat.le_max_left _ _) hx
@@ -296,7 +298,7 @@ theorem kc_orphan {k k' q J E : Nat} (hRq : Reach bl q) (hJ0 : J ≠ 0) (hJq : D
 /-- A join has a kept reachable edge in, or is an ORPHAN. -/
 theorem kc_kept_or {k q J : Nat} (hRq : Reach bl q) (hJ0 : J ≠ 0) (hJq : Dom bl J q) :
     (∃ p bp j, Reach bl p ∧ HoonMap.get bl p = some bp ∧ j ∈ getJmps bp.fin ∧ j.there = J ∧
-      ¬ ExN bl true k p J) ∨ ∃ k', KidAt bl (ExN bl true k') true q := by
+      ¬ ExN bl true k p J) ∨ ∃ k', KidAt bl (ExN bl true k') true false q := by
   by_cases h : ∃ p bp j, Reach bl p ∧ HoonMap.get bl p = some bp ∧ j ∈ getJmps bp.fin ∧ j.there = J ∧
       ¬ ExN bl true k p J
   · exact Or.inl h
@@ -314,8 +316,8 @@ variable {bl : Map Blob} {ρ : Nat → Nat}
 
 /-- The induction hypothesis: contradictory knowledge at a block of rank above `r` gives a kid. -/
 def KcIH (bl : Map Blob) (ρ : Nat → Nat) (k r : Nat) : Prop :=
-  ∀ E, Reach bl E → r < ρ E → ∀ s a b, a + b = 1 → Src bl (ExN bl true k) true E s a →
-    Src bl (ExN bl true k) true E s b → ∃ k', KidAt bl (ExN bl true k') true E
+  ∀ E, Reach bl E → r < ρ E → ∀ s a b, a + b = 1 → Src bl (ExN bl true k) true false E s a →
+    Src bl (ExN bl true k) true false E s b → ∃ k', KidAt bl (ExN bl true k') true false E
 
 /-- Two sides. -/
 theorem kc_BB (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o)
@@ -324,11 +326,11 @@ theorem kc_BB (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
     (hb1 : HoonMap.get bl X1 = some bX1) (hT1 : TestSide false s a L1 bX1.fin)
     {L2 X2 : Nat} {bX2 : Blob} (hL2 : Dom bl L2 q) (hO2 : OnlyPred bl (ExN bl true k) L2 X2) (hR2 : Reach bl X2)
     (hb2 : HoonMap.get bl X2 = some bX2) (hT2 : TestSide false s b L2 bX2.fin) :
-    ∃ k', KidAt bl (ExN bl true k') true q := by
+    ∃ k', KidAt bl (ExN bl true k') true false q := by
   obtain ⟨⟨j1, hj1, he1⟩, -⟩ := kg_side_jmp hT1
   obtain ⟨⟨j2, hj2, he2⟩, -⟩ := kg_side_jmp hT2
-  have s1 : Src bl (ExN bl true k) true L1 s a := Src.behind ⟨L1, X1, bX1, kc_dom_refl, hO1, hR1, hb1, hT1⟩
-  have s2 : Src bl (ExN bl true k) true L2 s b := Src.behind ⟨L2, X2, bX2, kc_dom_refl, hO2, hR2, hb2, hT2⟩
+  have s1 : Src bl (ExN bl true k) true false L1 s a := Src.behind ⟨L1, X1, bX1, kc_dom_refl, hO1, hR1, hb1, hT1⟩
+  have s2 : Src bl (ExN bl true k) true false L2 s b := Src.behind ⟨L2, X2, bX2, kc_dom_refl, hO2, hR2, hb2, hT2⟩
   by_cases hL : L1 = L2
   · subst hL
     rcases kc_kept_or (k := k) hRq (kc_ne_zero hρ hR1 hb1 hj1 he1) hL1 with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
@@ -350,8 +352,8 @@ theorem kc_BM (hS : AliasSSAB bl) {k q s a b : Nat} (hab : a + b = 1)
     {L1 X1 : Nat} {bX1 : Blob} (hL1 : Dom bl L1 q) (hO1 : OnlyPred bl (ExN bl true k) L1 X1) (hR1 : Reach bl X1)
     (hb1 : HoonMap.get bl X1 = some bX1) (hT1 : TestSide false s a L1 bX1.fin)
     {D u : Nat} {bD : Blob} (hRD : Reach bl D) (hbD : HoonMap.get bl D = some bD) (hm : Pole.mov u s ∈ bD.body)
-    (hsD : Src bl (ExN bl true k) true D u b) :
-    ∃ k', KidAt bl (ExN bl true k') true q := by
+    (hsD : Src bl (ExN bl true k) true false D u b) :
+    ∃ k', KidAt bl (ExN bl true k') true false q := by
   obtain ⟨⟨j1, hj1, -⟩, hs1⟩ := kg_side_jmp hT1
   obtain ⟨i, -, hl⟩ := kc_mov_live hRD hbD hm
   have hd : Dom bl D X1 := kc_def_dom hS hl hR1 hb1 hj1 hs1
@@ -364,12 +366,12 @@ theorem kc_BJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
     (hb1 : HoonMap.get bl X1 = some bX1) (hT1 : TestSide false s a L1 bX1.fin)
     {J E0 : Nat} {bE0 : Blob} {j0 : Jmp} (hJ0 : J ≠ 0) (hJq : Dom bl J q) (hRE0 : Reach bl E0)
     (hbE0 : HoonMap.get bl E0 = some bE0) (hj0 : j0 ∈ getJmps bE0.fin) (he0 : j0.there = J)
-    (hs0 : Src bl (ExN bl true k) true E0 s b) (hsJ : Src bl (ExN bl true k) true J s b)
+    (hs0 : Src bl (ExN bl true k) true false E0 s b) (hsJ : Src bl (ExN bl true k) true false J s b)
     (hu : ∀ p bp j, Reach bl p → HoonMap.get bl p = some bp → j ∈ getJmps bp.fin → j.there = J →
       ¬ ExN bl true k p J → p = E0) :
-    ∃ k', KidAt bl (ExN bl true k') true q := by
+    ∃ k', KidAt bl (ExN bl true k') true false q := by
   obtain ⟨⟨j1, hj1, he1⟩, -⟩ := kg_side_jmp hT1
-  have s1 : Src bl (ExN bl true k) true L1 s a := Src.behind ⟨L1, X1, bX1, kc_dom_refl, hO1, hR1, hb1, hT1⟩
+  have s1 : Src bl (ExN bl true k) true false L1 s a := Src.behind ⟨L1, X1, bX1, kc_dom_refl, hO1, hR1, hb1, hT1⟩
   have hE0 : ρ q < ρ E0 := by
     have h1 := hρ _ _ _ hbE0 hj0; rw [he0] at h1
     have h2 := kc_dom_rank hρ hJq hRq; omega
@@ -392,13 +394,13 @@ theorem kc_BJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
 theorem kc_MJ (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o)
     {k r q s a b : Nat} (ih : KcIH bl ρ k r) (hr : r ≤ ρ q) (hRq : Reach bl q) (hab : a + b = 1)
     {D : Nat} (hRD : Reach bl D) (hDq : Dom bl D q) (hm : ∃ bD u, HoonMap.get bl D = some bD ∧ Pole.mov u s ∈ bD.body)
-    (hsD : Src bl (ExN bl true k) true D s a)
+    (hsD : Src bl (ExN bl true k) true false D s a)
     {J E0 : Nat} {bE0 : Blob} {j0 : Jmp} (hJ0 : J ≠ 0) (hJq : Dom bl J q) (hRE0 : Reach bl E0)
     (hbE0 : HoonMap.get bl E0 = some bE0) (hj0 : j0 ∈ getJmps bE0.fin) (he0 : j0.there = J)
-    (hs0 : Src bl (ExN bl true k) true E0 s b)
+    (hs0 : Src bl (ExN bl true k) true false E0 s b)
     (hu : ∀ p bp j, Reach bl p → HoonMap.get bl p = some bp → j ∈ getJmps bp.fin → j.there = J →
       ¬ ExN bl true k p J → p = E0) :
-    ∃ k', KidAt bl (ExN bl true k') true q := by
+    ∃ k', KidAt bl (ExN bl true k') true false q := by
   have h1 := hρ _ _ _ hbE0 hj0; rw [he0] at h1
   have h2 := kc_dom_rank hρ hJq hRq
   by_cases hle : ρ J ≤ ρ D ∧ D ≠ J
@@ -419,15 +421,15 @@ theorem kc_JJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
     {k r q s a b : Nat} (ih : KcIH bl ρ k r) (hr : r ≤ ρ q) (hRq : Reach bl q) (hab : a + b = 1)
     {J1 E1 : Nat} {bE1 : Blob} {j1 : Jmp} (hJ1 : J1 ≠ 0) (hJ1q : Dom bl J1 q) (hRE1 : Reach bl E1)
     (hbE1 : HoonMap.get bl E1 = some bE1) (hj1 : j1 ∈ getJmps bE1.fin) (he1 : j1.there = J1)
-    (hs1 : Src bl (ExN bl true k) true E1 s a) (hsJ1 : Src bl (ExN bl true k) true J1 s a)
+    (hs1 : Src bl (ExN bl true k) true false E1 s a) (hsJ1 : Src bl (ExN bl true k) true false J1 s a)
     (hu1 : ∀ p bp j, Reach bl p → HoonMap.get bl p = some bp → j ∈ getJmps bp.fin → j.there = J1 →
       ¬ ExN bl true k p J1 → p = E1)
     {J2 E2 : Nat} {bE2 : Blob} {j2 : Jmp} (hJ2 : J2 ≠ 0) (hJ2q : Dom bl J2 q) (hRE2 : Reach bl E2)
     (hbE2 : HoonMap.get bl E2 = some bE2) (hj2 : j2 ∈ getJmps bE2.fin) (he2 : j2.there = J2)
-    (hs2 : Src bl (ExN bl true k) true E2 s b) (hsJ2 : Src bl (ExN bl true k) true J2 s b)
+    (hs2 : Src bl (ExN bl true k) true false E2 s b) (hsJ2 : Src bl (ExN bl true k) true false J2 s b)
     (hu2 : ∀ p bp j, Reach bl p → HoonMap.get bl p = some bp → j ∈ getJmps bp.fin → j.there = J2 →
       ¬ ExN bl true k p J2 → p = E2) :
-    ∃ k', KidAt bl (ExN bl true k') true q := by
+    ∃ k', KidAt bl (ExN bl true k') true false q := by
   have r1 : ρ q < ρ E1 := by
     have h1 := hρ _ _ _ hbE1 hj1; rw [he1] at h1
     have h2 := kc_dom_rank hρ hJ1q hRq; omega
@@ -454,9 +456,9 @@ theorem kc_JJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
 /-- **One induction step**: on the first fact (two copies are one copy: go on to its source register),
 the other cases by the lemmas above. -/
 theorem kc_step (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o)
-    {k r : Nat} (ih : KcIH bl ρ k r) {q s a : Nat} (h1 : Src bl (ExN bl true k) true q s a) :
-    ∀ b, a + b = 1 → Reach bl q → r ≤ ρ q → Src bl (ExN bl true k) true q s b →
-      ∃ k', KidAt bl (ExN bl true k') true q := by
+    {k r : Nat} (ih : KcIH bl ρ k r) {q s a : Nat} (h1 : Src bl (ExN bl true k) true false q s a) :
+    ∀ b, a + b = 1 → Reach bl q → r ≤ ρ q → Src bl (ExN bl true k) true false q s b →
+      ∃ k', KidAt bl (ExN bl true k') true false q := by
   induction h1 with
   | @behind q s a hB =>
     intro b hab hRq hr h2
@@ -470,9 +472,10 @@ theorem kc_step (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b 
     | meet hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hall hu =>
       exact kc_BJ hρ ih hr hRq hab hL1 hO1 hR1 hb1 hT1 hJ0 hJq hRE0 hbE0 hj0 he0 hs0
         (Src.meet hJ0 kc_dom_refl hRE0 hbE0 hj0 he0 hs0 hall hu) (hu rfl)
+    | param hp => cases hp
   | @mov q s a D u bD hRD hDq hbD hm hsD ihD =>
     intro b hab hRq hr h2
-    have hsD' : Src bl (ExN bl true k) true D s a := Src.mov hRD kc_dom_refl hbD hm hsD
+    have hsD' : Src bl (ExN bl true k) true false D s a := Src.mov hRD kc_dom_refl hbD hm hsD
     cases h2 with
     | behind hB2 =>
       obtain ⟨L2, X2, bX2, hL2, hO2, hR2, hb2, hT2⟩ := hB2
@@ -490,9 +493,10 @@ theorem kc_step (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b 
       exact ⟨k', kidAt_dom hk (dom_kept hDq)⟩
     | meet hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hall hu =>
       exact kc_MJ hS hρ ih hr hRq hab hRD hDq ⟨bD, u, hbD, hm⟩ hsD' hJ0 hJq hRE0 hbE0 hj0 he0 hs0 (hu rfl)
+    | param hp => cases hp
   | @meet q s a J E0 bE0 j0 hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hall hu _ _ =>
     intro b hab hRq hr h2
-    have hsJ : Src bl (ExN bl true k) true J s a := Src.meet hJ0 kc_dom_refl hRE0 hbE0 hj0 he0 hs0 hall hu
+    have hsJ : Src bl (ExN bl true k) true false J s a := Src.meet hJ0 kc_dom_refl hRE0 hbE0 hj0 he0 hs0 hall hu
     cases h2 with
     | behind hB2 =>
       obtain ⟨L2, X2, bX2, hL2, hO2, hR2, hb2, hT2⟩ := hB2
@@ -503,12 +507,14 @@ theorem kc_step (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b 
     | meet hJ2 hJ2q hRE2 hbE2 hj2 he2 hs2 hall2 hu2 =>
       exact kc_JJ hρ ih hr hRq hab hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hsJ (hu rfl) hJ2 hJ2q hRE2 hbE2 hj2 he2 hs2
         (Src.meet hJ2 kc_dom_refl hRE2 hbE2 hj2 he2 hs2 hall2 hu2) (hu2 rfl)
+    | param hp => cases hp
+  | param hp => cases hp
 
 /-- The strong induction on the rank. -/
 theorem kc_contra_n (hS : AliasSSAB bl)
     (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) (k : Nat) :
-    ∀ n q, Reach bl q → ρ 0 - ρ q < n → ∀ s a b, a + b = 1 → Src bl (ExN bl true k) true q s a →
-      Src bl (ExN bl true k) true q s b → ∃ k', KidAt bl (ExN bl true k') true q
+    ∀ n q, Reach bl q → ρ 0 - ρ q < n → ∀ s a b, a + b = 1 → Src bl (ExN bl true k) true false q s a →
+      Src bl (ExN bl true k) true false q s b → ∃ k', KidAt bl (ExN bl true k') true false q
   | 0, _, _, h, _, _, _, _, _, _ => absurd h (Nat.not_lt_zero _)
   | n + 1, q, hRq, hn, s, a, b, hab, h1, h2 => by
     have ih : KcIH bl ρ k (ρ q) := fun E hRE hlt s a b hab x y => by
@@ -521,11 +527,13 @@ end
 /-- **Contradictory knowledge gives a kid** (see the header): a reachable block that knows `s = a` and
 `s = b`, `a + b = 1`, over the edges of levels `k1` and `k2`, is dominated by a kid of some level. -/
 theorem kid_contra {bl : Map Blob} (hS : AliasSSAB bl) (hA : Acyclic bl) {k1 k2 q s a b : Nat}
-    (hRq : Reach bl q) (hab : a + b = 1) (h1 : Src bl (ExN bl true k1) true q s a)
-    (h2 : Src bl (ExN bl true k2) true q s b) : ∃ k', KidAt bl (ExN bl true k') true q := by
+    (hRq : Reach bl q) (hab : a + b = 1) (h1 : Src bl (ExN bl true k1) true false q s a)
+    (h2 : Src bl (ExN bl true k2) true false q s b) : ∃ k', KidAt bl (ExN bl true k') true false q := by
   obtain ⟨ρ, hρ⟩ := hA
-  have m1 := src_mono (fun P Y _ h => kc_exN_le (Nat.le_max_left k1 k2) h) (fun h => h) h1
-  have m2 := src_mono (fun P Y _ h => kc_exN_le (Nat.le_max_right k1 k2) h) (fun h => h) h2
+  have m1 := src_mono (pz' := false) (fun P Y _ h => kc_exN_le (Nat.le_max_left k1 k2) h) (fun h => h)
+    (fun h => absurd h Bool.false_ne_true) h1
+  have m2 := src_mono (pz' := false) (fun P Y _ h => kc_exN_le (Nat.le_max_right k1 k2) h) (fun h => h)
+    (fun h => absurd h Bool.false_ne_true) h2
   exact kc_contra_n hS hρ _ _ q hRq (Nat.lt_succ_self _) s a b hab m1 m2
 
 #check @kid_contra
