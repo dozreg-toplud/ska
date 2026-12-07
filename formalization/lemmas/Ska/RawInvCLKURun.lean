@@ -172,6 +172,11 @@ theorem keepI_nil {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     (h : KeepI π I (fun _ => True) [] m D X J) : KeepI π I P ri m D X J :=
   fun s x s' _ e i gx => h s x s' trivial e i (gxd_appSub gx fun y => by simp)
 
+/-- `KeepI` from a stronger pre (track C9e). -/
+theorem keepI_pre {α : Type} {P P' : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {J : α → σ → Prop}
+    (h : KeepI π I P' ri m D X J) (hp : ∀ s, P s → P' s) : KeepI π I P ri m D X J :=
+  fun s x s' p e => h s x s' (hp s p) e
+
 /-- **`KeepI` at `noD` from the registers distinct and below `re`.** -/
 theorem keepI_ofGXl {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {J : α → σ → Prop}
     (h : ∀ (s : σ) x s', P s → m s = some (x, s') → I s → GXl (π s).re ri → J x s') : KeepI π I P ri m noD X J :=
@@ -256,6 +261,14 @@ theorem kur_frame {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     (hF : ∀ g g', (π g).bo ≤ (π g').bo → F g → F g') :
     kurT π I (fun g => P g ∧ F g) (ri ++ extra) m (fun x g => Q x g ∧ F g) (fun x => ro x ++ extra) D X J :=
   kur_frameG h extra fun g g' _ k => hF g g' k
+
+/-- **A fact that every growth of `re` and `bo` keeps rides along** (track C9e: `kur_frameG` with no
+extra register). -/
+theorem kur_frameR {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J : α → σ → Prop} (h : kurT π I P ri m Q ro D X J) {F : σ → Prop}
+    (hF : ∀ g g', (π g).re ≤ (π g').re → (π g).bo ≤ (π g').bo → F g → F g') :
+    kurT π I (fun g => P g ∧ F g) ri m (fun x g => Q x g ∧ F g) ro D X J :=
+  kur_conseq (kur_frameG h [] hF) (fun _ h => h) (fun _ _ h => h) (fun y => by simp) (fun _ y => by simp)
 
 /-- **The registers of a step that outputs none, as a precondition** (track O32): `GXl` of `ri` at the
 start is all its `I` clause reads of them (at `noD`: a measure counts `ri` in). -/
@@ -376,6 +389,31 @@ def goalJmps : CGoalL S → List Jmp
 def GoalJ (Jx : Jmp → Prop) (goal : CGoalL S) : Prop := ∀ j ∈ goalJmps goal, Jx j
 
 theorem goalJ_true (goal : CGoalL S) : GoalJ (fun _ => True) goal := fun _ _ => trivial
+
+/-- **A label that holds a block with no parameter**, or the state drops (track C9e; the last two cases
+of `ForlAt`). -/
+def LabNil (o : Nat) (g : Comp.Gen Map) : Prop :=
+  g.drop = true ∨ ∃ c, HoonMap.get g.blocks o = some c ∧ c.par = []
+
+/-- **Where the block of `tail` jumps** (track C9e): to a jump of the old top goal `G`, or to a `LabNil`
+label (the blocks `+forl` and `doneBlocks` return). -/
+def TailJ (G : CGoalL S) (b : Blob) (g : Comp.Gen Map) : Prop :=
+  ∀ j ∈ getJmps b.fin, j ∈ goalJmps G ∨ LabNil j.there g
+
+/-- **The registers of the trees `tail` puts on the stack** (track C9e): the new goal's and the new
+riders'. -/
+def tailRegs (sur : Sure S) (rs : List (Sure S)) : List Nat := flattenNeed sur.ned ++ rs.flatMap fun t => flattenNeed t.ned
+
+/-- A register of a list counted within another is in it. -/
+theorem mem_of_count_le {l l' : List Nat} (h : ∀ y, l.count y ≤ l'.count y) {q : Nat} (hq : q ∈ l) : q ∈ l' :=
+  List.count_pos_iff.mp (Nat.lt_of_lt_of_le (List.count_pos_iff.mpr hq) (h q))
+
+/-- **The registers of `tail`'s trees are counted (`ri`) or below `re`** (track C9e). -/
+def TailR (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (ri : List Nat) (g : Comp.Gen Map) : Prop :=
+  ∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q ∈ ri ∨ q < g.re
+
+theorem tailR_ri {sur : Nat → Sure S} {rs : Nat → List (Sure S)} {ri : List Nat} {g : Comp.Gen Map}
+    (h : ∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q ∈ ri) : TailR sur rs ri g := fun o q hq => Or.inl (h o q hq)
 
 theorem goalJ_next {Jx : Jmp → Prop} {laz : Lazy S} {th : Jmp} (h : Jx th) : GoalJ Jx (CGoalL.next laz th) :=
   fun j hj => by simp only [goalJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; exact h
@@ -876,7 +914,9 @@ with no parameter), lifted by `lf` (track O32: `I` reads the state `σ`): the fi
 that `kur_tail`, `kur_bin` and `kum_bin` need.  Track G1b: `I` is indexed by the goal stack with riders
 (`GEl`): `+past` replaces the top's goal (`past`), `+copy` merges the first rider into the result on top
 (`copy`), a block then a goal at it on top, the old top's riders and fresh sure trees riding on it
-(`tail`).  `kuBinI_true` (the count alone); `KUStepsI.bin` at a constant family; `KUStepsG` extends it. -/
+(`tail`).  `kuBinI_true` (the count alone); `KUStepsI.bin` at a constant family; `KUStepsG` extends it.
+Track C9e: `tail` is read where the new trees' registers are among the counted ones (`ri`, so below
+`re`) and the block jumps where `TailJ` says. -/
 structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
     (Jx : Jmp → Prop := fun _ => True) : Prop where
@@ -888,13 +928,14 @@ structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonM
     KeepI π (I ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz (π s) ∧ LL second (π s))
       (sarR first.laz ++ sarR second) (lf (copyL first second)) noD (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, Jx j) →
-    KeepI π (I ((G, R, γ) :: Gs)) (fun _ => True) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
+    (Gs : List (GEl S Γ)) (ri : List Nat), b.par = [] → (∀ j ∈ getJmps b.fin, Jx j) →
+    KeepI π (I ((G, R, γ) :: Gs)) (fun s => TailJ G b (π s) ∧ TailR sur rs ri (π s)) ri (lf (emit b : CM Map Nat)) noD
+      (fun _ => [])
       (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))
 
 theorem kuBinI_true {Γ σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {Jx : Jmp → Prop} : KUBinI (Γ := Γ) S Map π lf (fun _ _ => True) Jx :=
-  ⟨fun _ _ _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ _ _ _ => keepI_true⟩
+  ⟨fun _ _ _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ _ _ _ _ => keepI_true⟩
 
 /-- **The jump of `+past`'s result** is its input's or a fresh `jmp0` (track O42). -/
 theorem pastL_jx {Jx : Jmp → Prop} (hj0 : ∀ o, Jx (jmp0 o)) {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm}
@@ -933,15 +974,17 @@ theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {J
       (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D X (fun x => I ((x.goal, R, γ) :: Gs)) :=
   kur_addI (hl (kur_copyL St first second)) (keepI_ofNoD (Kb.copy first second R γ Gs hj))
 
-/-- A block then a goal at it on top (`tail`), with the count of the block (track G1c). -/
+/-- A block then a goal at it on top (`tail`), with the count of the block (track G1c; C9e: the new trees'
+registers counted in `ri`, the block's jumps `TailJ` from `P`). -/
 theorem KUBinI.tailK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} (Kb : KUBinI S Map π lf I Jx)
     (hl : KULift π lf D X) {P : σ → Prop} {ri ro : List Nat} {b : Blob}
     (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
     (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-    (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, Jx j) :
+    (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, Jx j) (hP : ∀ s, P s → TailJ G b (π s) ∧ TailR sur rs ri (π s)) :
     kurT π (I ((G, R, γ) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => ro) D X
       (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)) :=
-  kur_conseq (kur_addI (hl hE) (keepI_ofNoD (keepI_nil (Kb.tail b sur rs G R γ Gs hb hj)))) (fun _ _ => trivial)
+  kur_conseq (kur_addI (kur_conseq (hl hE) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+    (fun _ _ => Nat.le_refl _)) (keepI_ofNoD (Kb.tail b sur rs G R γ Gs ri hb hj))) hP
     (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
 
 end Bin
@@ -953,7 +996,7 @@ theorem kur_emitN (ri : List Nat) (b : Blob) :
 
 /-- **A block, then a sub-run for an `ofSure` goal at it**, over a lift `lf`.  Track G1b: over the goal
 stack; the block's field `he` (`KUBinI.tail` with no new rider) puts the sub-run's goal on top with the
-riders `R`, from any invariant `I0` before it. -/
+riders `R`, from any invariant `I0` before it (track C9e: from the pre `P`, at the counted `ri`). -/
 theorem kur_tail {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} (hl : KULift π lf D X) {I : List (GEl S Γ) → σ → Prop} {I0 : σ → Prop}
     {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {P : σ → Prop} {ri : List Nat}
@@ -962,13 +1005,12 @@ theorem kur_tail {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {�
     (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
     (s : Nat → Sure S) (region : List Nat)
     (hc : ∀ o y, (flattenNeed (s o).ned).count y ≤ ro.count y)
-    (he : KeepI π I0 (fun _ => True) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
+    (he : KeepI π I0 P ri (lf (emit b : CM Map Nat)) noD (fun _ => [])
       (fun o => I ((CGoalL.next (ofSure (s o)) (jmp0 o), R, γ) :: Gs))) :
     kurT (Map := Map) π I0 P ri (do let o ← lf (emit b); rp (CGoalL.next (ofSure (s o)) (jmp0 o)) region)
       (fun nex g => LG nex.goal (π g)) (fun nex => sarR nex.laz) D X (fun x => I ((x.goal, R, γ) :: Gs)) := by
-  refine kur_bind (kur_conseq (kur_addI (hl hE) (keepI_ofNoD (keepI_nil he))) (fun _ _ => trivial)
-    (fun _ _ h => h) (fun _ => Nat.le_refl _)
-    (fun _ _ => Nat.le_refl _)) fun o => ?_
+  refine kur_bind (kur_addI (kur_conseq (hl hE) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+    (fun _ _ => Nat.le_refl _)) (keepI_ofNoD he)) fun o => ?_
   refine kur_conseq (h _ region (goalJ_next (hj0 o))) (fun g _ => lg_ofSure _ _ _) (fun _ _ h => h) (fun y => ?_)
     (fun _ _ => Nat.le_refl _)
   rw [sarG_next, sarR_ofSure]; exact hc o y
@@ -1268,6 +1310,14 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @kur_tail
 #check @kur_bin
 #check @KUBinI.tailK
+#check @LabNil
+#check @TailJ
+#check @tailRegs
+#check @mem_of_count_le
+#check @TailR
+#check @tailR_ri
+#check @kur_frameR
+#check @keepI_pre
 
 -- track G1
 #check @kurT

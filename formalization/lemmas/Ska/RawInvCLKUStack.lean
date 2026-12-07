@@ -52,7 +52,7 @@ theorem gFam_nonEmpty {Γ : Type} : GFam (S := S) (Γ := Γ) (NonEmptyG (Map := 
 theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (Map := Map)) where
   past _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   copy _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  tail _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
+  tail _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   same _ := ⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩
   sameS _ := ⟨⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩, fun _ _ _ _ _ _ _ i _ => i,
     fun _ _ _ _ _ i => i, fun _ _ _ _ _ _ _ _ i => i, softPot_nil⟩
@@ -125,7 +125,8 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       DI ((first.goal, second :: R, γ) :: Gs) s → GXl s.g.re (sarR first.laz ++ sarR second) → DI ((x.goal, R, γ) :: Gs) s')
     (htail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
-      ∀ (s : GenSf Map) o s', liftS (emit b : CM Map Nat) s = some (o, s') → DI ((G, R, γ) :: Gs) s →
+      ∀ (s : GenSf Map) o s', TailJ G b s.g → (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) →
+      liftS (emit b : CM Map Nat) s = some (o, s') → DI ((G, R, γ) :: Gs) s →
       DI ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s')
     (hsplit : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th → ∀ (s : GenSf Map) x s',
       LL nex.laz s.g → liftS (splitL nex) s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) →
@@ -197,7 +198,8 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hck : ∀ (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' c) : KUStepsGS S Map DI Rq Ck where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
-  tail b sur rs G R γ Gs hb hj := fun s x s' _ e i _ => htail b sur rs G R γ Gs hb hj s x s' e i
+  tail b sur rs G R γ Gs ri hb hj := keepI_ofGXl fun s x s' p e i gx =>
+    htail b sur rs G R γ Gs hb hj s x s' p.1 (fun o q hq => (p.2 o q hq).elim (gx.2 q) id) e i
   same Gs := (hsame Gs).toKUStepsI
   sameS := hsame
   forl r o laz th R γ Gs hn := keepI_ofGXl fun s x s' p e i gx => hforl r o laz th R γ Gs hn s x s' p e i gx
