@@ -79,6 +79,99 @@ theorem di_fork_dpv {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (
       exact TW.mono (fun y hy => by simp only [elEs, List.flatMap_nil, List.append_nil] at hy; exact hy) hw
     · exact List.mem_append_left _ (List.mem_append_right _ (mem_elsV.mpr ⟨e1, List.mem_cons.mpr he1, hw⟩))
 
+/-- The virtual parameters of the stack after `+fork`: the old stack's, or the two result trees'. -/
+theorem elsV_fork {Γ : Type} {nex : NextL S} {x : NextL S × NextL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {z q : Nat} (hq : q ∈ elsV ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) z) :
+    q ∈ elsV ((nex.goal, R, γ) :: Gs) z ∨ TW (treeEs x.1.laz x.1.th.there ++ treeEs x.2.laz x.2.th.there) z q := by
+  obtain ⟨e1, he1, hw⟩ := mem_elsV.mp hq
+  simp only [List.mem_cons] at he1
+  rcases he1 with rfl | rfl | rfl | he1
+  · exact Or.inr (TW.mono (fun y hy => List.mem_append_left _ (by
+      simpa [elEs, NextL.goal, gTree] using hy)) hw)
+  · exact Or.inr (TW.mono (fun y hy => List.mem_append_right _ (by
+      simpa [elEs, NextL.goal, gTree] using hy)) hw)
+  · rcases elEs_next_riders (a := nex.laz) (γ := γ) hw with hw | hw
+    · exact absurd hw tw_bunt_nil
+    · exact Or.inl (mem_elsV.mpr ⟨_, List.mem_cons_self .., hw⟩)
+  · exact Or.inl (mem_elsV.mpr ⟨e1, List.mem_cons_of_mem _ he1, hw⟩)
+
+/-- **The `+fork` field at `DI`** (`kuStepsGS_of`'s `hfork`): `DPV` by `di_fork_dpv`; `RG` and the kids'
+labels by `rg_forkL`; `AB` by `trip_ab_forkL`; `ArgLt` after the step and the kids' registers below the
+new `re` by `fs_forkL` (a jump passes a register from the old `re` on only if it is a kid's, `FS.kj`,
+which is below the new `re`, `KW.rng`); the kids' jumps fit (`FJ.b0`, `FJ.b1`: their blocks take no
+parameter), the old ones by the frame (`JFit.fr`). -/
+theorem di_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
+    (e : liftS (forkL nex rc) s = some (x, s')) (D : DI ((nex.goal, R, γ) :: Gs) s)
+    (gx : GXl s.g.re (sarR nex.laz)) :
+    DI ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s' := by
+  have dpv := di_fork_dpv nex rc R γ Gs hL e D
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have hj := D.fit _ (List.mem_cons_self ..) nex.laz nex.th rfl
+  have hE : ∀ y, y ∈ Labs (entries nex.laz) → y < s.g.bo := fun y hy => by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy
+    exact hL.2 p hp
+  obtain ⟨hrg, hfr, h1, h2, -, ⟨gm, gmbo, -, barg, J⟩, -, hlab⟩ := rg_forkL nex rc D.rg hj hE e'
+  have top : ∀ z q, TW (treeEs nex.laz nex.th.there) z q →
+      q ∈ softV s.soft z ++ elsV ((nex.goal, R, γ) :: Gs) z := fun z q hw =>
+    List.mem_append_right _ (mem_elsV.mpr ⟨_, List.mem_cons_self .., TW.mono (fun y hy => List.mem_append_left _ hy) hw⟩)
+  obtain ⟨F, K⟩ := fs_forkL (W := fun _ _ => False) (R := s.g.re) (B := s.g.bo)
+    (fun z q hq => D.vlt z q (List.mem_append.mp hq))
+    (fun z hz => List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
+      (List.mem_append.mp hq).elim (D.vbo z q hz).1 (D.vbo z q hz).2) D.rg.rk.1 nex rc D.rg
+    ⟨D.dpv, (ab_iff.mp D.ab).2, Nat.le_refl _, fun y b j r hb hj hr hR => absurd (D.arg y b j r hb hj hr) (by omega)⟩
+    (fun _ _ f => f.elim) (Nat.le_refl _) hj hE
+    (fun q hq => D.vlt _ q (List.mem_append.mp (top _ q ⟨_, List.mem_cons_self .., rfl, hq⟩)))
+    (fun e he q hq => top e.1 q ⟨e, List.mem_cons_of_mem _ he, rfl, hq⟩) e'
+  have hbo : s.g.bo + 1 < g'.bo := by have := J.lo; have := J.hi; omega
+  have hkl : ∀ z q, TW (treeEs x.1.laz x.1.th.there ++ treeEs x.2.laz x.2.th.there) z q → z < g'.bo := by
+    rintro z q ⟨y, hy, rfl, -⟩
+    simp only [treeEs, List.mem_append, List.mem_cons] at hy
+    rcases hy with (rfl | hy) | (rfl | hy)
+    · rw [h1]; show s.g.bo < g'.bo; omega
+    · exact (hlab _ (Or.inl (List.mem_map_of_mem hy))).2
+    · rw [h2]; show s.g.bo + 1 < g'.bo; omega
+    · exact (hlab _ (Or.inr (List.mem_map_of_mem hy))).2
+  have hfit0 : ∀ o, 1 ≤ o → o < g'.bo → (∃ args, EndAt g'.blocks o [] (Termin.hop ⟨args, barg⟩)) →
+      JFit g' (jmp0 o) := by
+    rintro o h1o hob ⟨args, b, hb, hp, -⟩
+    exact ⟨h1o, hob, fun b' hb' => by
+      change HoonMap.get g'.blocks o = some b' at hb'
+      rw [hb] at hb'; cases hb'; simp [jmp0, hp], fun _ => rfl⟩
+  have hB1 := D.rg.rk.1
+  exact {
+    dpv := dpv
+    rg := hrg
+    ab := ((trip_ab_forkL nex rc).run s.g x g' D.ab ⟨gx, hL⟩ e').1
+    arg := fun y b j r hb hj hr => by
+      by_cases hlt : r < s.g.re
+      · exact Nat.lt_of_lt_of_le hlt F.re
+      · exact (F.kj y b j r hb hj hr (Nat.not_lt.mp hlt)).elim False.elim fun hw => (K.rng y r hw).2
+    vlt := fun z q hq => by
+      rcases hq with hq | hq
+      · exact Nat.lt_of_lt_of_le (D.vlt z q (Or.inl hq)) F.re
+      · rcases elsV_fork hq with hq | hw
+        · exact Nat.lt_of_lt_of_le (D.vlt z q (Or.inr hq)) F.re
+        · exact (K.rng z q hw).2
+    vbo := fun z q hz => by
+      have hz0 : s.g.bo ≤ z := Nat.le_trans hfr.bo hz
+      refine ⟨(D.vbo z q hz0).1, fun hq => ?_⟩
+      rcases elsV_fork hq with hq | hw
+      · exact (D.vbo z q hz0).2 hq
+      · have := hkl z q hw; have hz' : g'.bo ≤ z := hz; omega
+    fit := fun e he laz th hg => by
+      simp only [List.mem_cons] at he
+      rcases he with rfl | rfl | rfl | he
+      · simp only [NextL.goal] at hg; injection hg with hg1 hg2; subst hg2
+        rw [h1]; exact hfit0 _ hB1 (by omega) J.b0
+      · simp only [NextL.goal] at hg; injection hg with hg1 hg2; subst hg2
+        rw [h2]; exact hfit0 _ (by omega) hbo J.b1
+      · injection hg with hg1 hg2; subst hg2; exact hj.fr hfr
+      · exact (D.fit e (List.mem_cons_of_mem _ he) laz th hg).fr hfr }
+
+#check @elsV_fork
+#check @di_fork
+#print axioms di_fork
 #check @elEs_next_riders
 #check @di_fork_dpv
 #print axioms di_fork_dpv
