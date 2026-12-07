@@ -1016,15 +1016,6 @@ theorem finPes_of [HoonMapKeys Map] (ring : Bell → Option Noun) (pes : Option 
     obtain ⟨s, es⟩ := toStraightF_at (StraightAt.of_gx (u.gr hbg) (u.gx hbg hx) hb' (hni' hbg hni)) nd
     exact ⟨s, by simp only [finPes, e, Option.bind_some, es]⟩
 
-/-- A quiet step (`+coerce-lazy`: no new block, every end kept) keeps `NoInto`. -/
-theorem noInto_quiet {g g' : Gen Map} (h : Quiet g g') {x : Nat} (hn : NoInto g x) : NoInto g' x :=
-  fun k b hk j hj => by
-    rcases h.1.new k b hk with ⟨b0, e0, -, hf⟩ | ⟨h1, h2, -⟩
-    · rw [hf] at hj
-      exact hn k b0 e0 j hj
-    · rw [h.2] at h2
-      omega
-
 /-- `+add-ops` (ops in front of one body) keeps `NoInto`. -/
 theorem noInto_addOps {g g' : Gen Map} {o : Nat} {ops : List Pole}
     (e : (addOps o ops : CM Map Unit) g = some ((), g')) {x : Nat} (hn : NoInto g x) : NoInto g' x := by

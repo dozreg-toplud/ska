@@ -174,7 +174,8 @@ unchanged): at every state of the final pass and every member whose nomm is in t
 (`NoAx0`, the code entries and the outside needs of its callees and traps, as `htie` / `hneed` of
 the consumer `loopOwn_of_m2` give them), `MemFinS2` at the run's answer is `Compiler.memFinS2_of`,
 its context facts discharged: `RunPre`, `SoftCases` by `doneRun_pre`, `EntInv` by `entInv_finalSt`.
-What is asked is `Compiler.DoneItems` at the answer (the run's entry, `+soft-done`'s `SoftDoneItems`;
+What is asked is `Compiler.DoneItems` at the answer (`+soft-done`'s `SoftDoneItems`; track W21:
+the run's entry is `Comp.runLCS2_done_noInto`;
 track W20: `CovNode` is `Compiler.covNode_of_run`, through `Compiler.memFinS2_of_items`). -/
 theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {order : List Noun}
     {kids : Noun → List Noun} {st0 : St Noun NeedOrd} (hef : EnvFrom r.env CODE COLE)

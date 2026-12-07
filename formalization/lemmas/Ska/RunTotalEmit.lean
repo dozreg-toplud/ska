@@ -596,7 +596,7 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     g3.g.drop = false ∧ (∀ k s, HoonMap.get g3.soft k = some s → SoftEntG g3.g k s) ∧
       ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
         SoftDisj (k, s) (k', s') := by
-  obtain ⟨x, g1', e, π', -, d1, -, hok⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
+  obtain ⟨x, g1', e, π', -, d1, -, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
     (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
