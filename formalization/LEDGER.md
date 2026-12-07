@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `ReqTop` A THEOREM; `MemFinS2` ASKS ONLY `last.body = []` (track W25, 2026-12-07,
+  `reports-2026-12-07/track-W25.md`; 39f3b683, 587e7912, 28cf6fa8, d705cf47).  (a-w) is the `NOK`
+  field `nt` (an entry at the target only under a root `[%none ~]`; EXECUTED first in `GoalRegCheck`,
+  501 records), kept by every constructor (`NTat`, `EB`, `ntat_untag`, `fromL_ntat`, `leap_ntat`).
+  `CrashRet` asks the register off the need (or the block in `Δ`), `collapse_ret` proves it by branch
+  (`%this` / `%none`: `sureRequireLook_root`; an entry at `there`: fresh or `nt`; `^` / `%both`: the
+  walk off `Δ ∪ {%bom}`).  `SoftHeads.top` (keys below `bo` and off `Δ`, every source off its need),
+  `softAsk_ret` asks `¬ NMem ned src`; `softTop_fin` through `+coerce-lazy` (the `sure-loop` walk over
+  any invariant growing with `re`, `TopAt`).  `SoftRest` is `last`'s empty body alone.
+  `full17_linked` byte-identical.
 - `SoftDoneDP` A THEOREM FROM NAMED PREMISES (track C6, 2026-12-07, `reports-2026-12-07/track-C6.md`;
   1145551b .. 6eb5e71b).  `Ska/DownParVEmit.lean`: `ds_softEmit` (one `+soft-emit` keeps `DS` on its
   four paths: no tries, flag, free, `%mean`), `ds_softDoneL` (the loop, carrying `RG` and `SoftEnt`),
