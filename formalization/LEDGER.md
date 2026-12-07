@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `witMeetTwin` NOT REALIZED BY SEARCH; THE RAW KID FORM FALSE ON REAL CODE (track O44, 2026-12-07,
+  `reports-2026-12-07/track-O44.md`; b5d75667 .. 29a037bf).  `tools/hoon/o44search.{hoon,sh,py}`:
+  220,000 random formulas (plain and twin-biased grammars, depth 4 and 5) through the real compiler and
+  the pill's `+optimize` under `+mule`: 1,388 raw straights with a reachable bad block, 0 crashes, 0
+  kept undefined reads (no compiler finding).  `checks/Ska/KidSearchCheck.lean`: 4 real raw straights
+  (`TotInv` holds) with a bad block that no kid covers at any level up to 8, in O40's form or the
+  twin-free one, yet `aliasReads` holds: the bad block sits behind a `brz` on a join parameter where one
+  predecessor passes `~` (`+param-info` lets `~` agree with every fact).  So the raw `KidPass` and
+  `RawLevelOneReads`'s hypothesis are false on real code.  `checks/Ska/KidTwinFreeCheck.lean`: the
+  twin-free kept-edge form (a decided test whose two sides are equal blobs excludes no edge) holds per
+  pass exactly where `aliasReads` holds on the ten hand witnesses and on the corpus.  No theorem
+  changed; `full17_linked` byte-identical.
 - `ReqTop` A THEOREM; `MemFinS2` ASKS ONLY `last.body = []` (track W25, 2026-12-07,
   `reports-2026-12-07/track-W25.md`; 39f3b683, 587e7912, 28cf6fa8, d705cf47).  (a-w) is the `NOK`
   field `nt` (an entry at the target only under a root `[%none ~]`; EXECUTED first in `GoalRegCheck`,
