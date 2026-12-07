@@ -399,11 +399,12 @@ theorem di_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : 
 theorem tw_append {A B : List (Nat × Lazy S)} {z q : Nat} : TW (A ++ B) z q ↔ TW A z q ∨ TW B z q := by
   simp only [TW, List.mem_append, or_and_right, exists_or]
 
-/-- The forks wrapped by `+past-fork`: each entry is one of the old forks' or a bunt wrapper. -/
-theorem mem_forkEntries_wrap :
+/-- **The forks of `+past-fork`'s rider, wrapped**: each entry is an old fork entry or a bunt wrapper (track
+W28l: the bunt form, shared by `DI` and `MI`). -/
+theorem forkEntries_wrap_bunt :
     ∀ (F : List (ForkE S)) (e : Nat × Lazy S), e ∈ forkEntries (F.map fun e =>
       ((e.1.1, mk Sure.bunt [] [(e.1.1, e.1.2)]), (e.2.1, mk Sure.bunt [] [(e.2.1, e.2.2)]))) →
-      e ∈ forkEntries F ∨ flattenNeed e.2.sure.ned = []
+      e ∈ forkEntries F ∨ e.2.sure = Sure.bunt
   | [], e, he => by simp [forkEntries] at he
   | ((oy, y), (on, n)) :: rest, e, he => by
     simp only [List.map_cons, forkEntries, bondEntries, entries, List.mem_append, List.mem_cons, List.append_nil,
@@ -415,8 +416,37 @@ theorem mem_forkEntries_wrap :
     · exact Or.inr rfl
     · exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
     · exact Or.inl (Or.inl (Or.inr (Or.inr he)))
-    · rcases mem_forkEntries_wrap rest e he with h | h
+    · rcases forkEntries_wrap_bunt rest e he with h | h
       · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+
+theorem mem_forkEntries_wrap (F : List (ForkE S)) (e : Nat × Lazy S) (he : e ∈ forkEntries (F.map fun e =>
+      ((e.1.1, mk Sure.bunt [] [(e.1.1, e.1.2)]), (e.2.1, mk Sure.bunt [] [(e.2.1, e.2.2)])))) :
+      e ∈ forkEntries F ∨ flattenNeed e.2.sure.ned = [] :=
+  (forkEntries_wrap_bunt F e he).imp_right fun h => by rw [h]; rfl
+
+/-- **`+past-fork`'s rider** (track W28l, shared by `DI` and `MI`): the sure need kept, every entry old or bunt. -/
+theorem pastFork_entries {cod : Bell → Option Bool} {laz y : Lazy S} {nom : Nomm} (hy : pastFork cod laz nom = some y) :
+    y.sure = laz.sure ∧ ∀ e ∈ entries y, e ∈ entries laz ∨ e.2.sure = Sure.bunt := by
+  unfold pastFork at hy
+  cases hh : hinted cod nom with
+  | none => simp [hh] at hy
+  | some b =>
+  cases b with
+  | false =>
+    simp only [hh, Option.some.injEq] at hy
+    subst hy
+    exact ⟨rfl, fun e he => Or.inl he⟩
+  | true =>
+    simp only [hh, Option.some.injEq] at hy
+    subst hy
+    refine ⟨rfl, fun e he => ?_⟩
+    rw [entries_parts laz]
+    rw [entries_parts] at he
+    rcases List.mem_append.mp he with he | he
+    · exact Or.inl (List.mem_append_left _ he)
+    · rcases forkEntries_wrap_bunt laz.fork e he with h | h
+      · exact Or.inl (List.mem_append_right _ h)
       · exact Or.inr h
 
 /-- **`hpastFork` of `kuStepsGS_of` at `DI`** (the state is kept): the rider keeps its sure need and
@@ -430,27 +460,9 @@ theorem di_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom
   obtain ⟨y, hy, e2⟩ := Option.map_eq_some_iff.mp e'
   simp only [Prod.mk.injEq] at e2
   obtain ⟨rfl, rfl⟩ := e2
-  have hs : y.sure = laz.sure ∧ ∀ e ∈ entries y, e ∈ entries laz ∨ flattenNeed e.2.sure.ned = [] := by
-    unfold pastFork at hy
-    cases hh : hinted cod nom with
-    | none => simp [hh] at hy
-    | some b =>
-    cases b with
-    | false =>
-      simp only [hh, Option.some.injEq] at hy
-      subst hy
-      exact ⟨rfl, fun e he => Or.inl he⟩
-    | true =>
-      simp only [hh, Option.some.injEq] at hy
-      subst hy
-      refine ⟨rfl, fun e he => ?_⟩
-      rw [entries_parts laz]
-      rw [entries_parts] at he
-      rcases List.mem_append.mp he with he | he
-      · exact Or.inl (List.mem_append_left _ he)
-      · rcases mem_forkEntries_wrap laz.fork e he with h | h
-        · exact Or.inl (List.mem_append_right _ h)
-        · exact Or.inr h
+  have hs : y.sure = laz.sure ∧ ∀ e ∈ entries y, e ∈ entries laz ∨ flattenNeed e.2.sure.ned = [] :=
+    have h := pastFork_entries hy
+    ⟨h.1, fun e he => (h.2 e he).imp_right fun hb => by rw [hb]; rfl⟩
   refine D.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_) (fun e' he' => by
     rcases List.mem_cons.mp he' with rfl | he'
     · exact ⟨_, List.mem_cons_self .., fun h => ⟨h.1, fun hd => absurd (h.2 hd) (List.cons_ne_nil _ _)⟩⟩
@@ -500,7 +512,9 @@ theorem di_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom
 #check @di_pastIf
 #check @di_past
 #check @tw_append
+#check @forkEntries_wrap_bunt
 #check @mem_forkEntries_wrap
+#check @pastFork_entries
 #check @di_pastFork
 
 end Raw

@@ -544,6 +544,41 @@ theorem mi_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : 
       obtain ⟨rfl, rfl⟩ := e0
       exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_pastL cod nex nom region hn) e' D ho (past_wrapEs nex.laz o)
 
+/-! ## `+past-fork` (track W28l; a law: the state is kept) -/
+
+/-- **`hpastFork` of `kuStepsGS_of` at `MI`**: the rider keeps its sure need at the goal's targets, and
+its entries are old or bunt (`pastFork_entries`, shared with `di_pastFork`). -/
+theorem mi_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S))
+    (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S) (s' : GenSf Map)
+    (e : liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s')) (D : MI ((G, laz :: R, γ) :: Gs) s) :
+    MI ((G, x :: R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold liftO at e'
+  obtain ⟨y, hy, e2⟩ := Option.map_eq_some_iff.mp e'
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨rfl, rfl⟩ := e2
+  obtain ⟨hs, he⟩ := pastFork_entries hy
+  have hold : ∀ q ∈ gTree G ++ (riderEs G laz ++ R.flatMap (riderEs G)), MeanSureAt s.g s.soft q.1 q.2.sure :=
+    fun q hq => D.tree _ (List.mem_cons_self ..) q (by unfold elEs; rw [List.flatMap_cons]; exact hq)
+  refine MI.top D fun p hp => ?_
+  unfold elEs at hp
+  rw [List.flatMap_cons] at hp
+  rcases List.mem_append.mp hp with hp | hp
+  · exact hold p (List.mem_append_left _ hp)
+  rcases List.mem_append.mp hp with hp | hp
+  · rw [riderEs, List.mem_append, List.mem_map] at hp
+    rcases hp with ⟨t, ht, rfl⟩ | hp
+    · have h := hold (t, laz) (List.mem_append_right _ (List.mem_append_left _
+        (List.mem_append_left _ (List.mem_map.mpr ⟨t, ht, rfl⟩))))
+      show MeanSureAt s.g s.soft t y.sure
+      rw [hs]; exact h
+    · rcases he p hp with h | h
+      · exact hold p (List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ h)))
+      · exact fun c _ _ _ r _ => Or.inl (Or.inl h)
+  · exact hold p (List.mem_append_right _ (List.mem_append_right _ hp))
+
+#check @mi_pastFork
+#print axioms mi_pastFork
 #check @mi_wrap
 #check @mi_lazyBound
 #check @mi_pastIf
