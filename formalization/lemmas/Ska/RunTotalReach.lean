@@ -256,6 +256,179 @@ theorem simR_insert {N C : Nat → Prop} {g g5 g6 : Gen Map} {ob oi1 oi2 : Nat} 
           have : ¬ C j.there := fun hc' => by rw [P.none _ (Or.inr hc')] at ev'; cases ev'
           exact ⟨v', by rw [if_neg this]; exact ev', rv'⟩
 
+/-! ## The primitives of `+fork`, as runs -/
+
+theorem TB.mono {g g' : Gen Map} (h : TB g) (hb : g'.blocks = g.blocks) (hbo : g.bo ≤ g'.bo) : TB g' :=
+  ⟨fun u b e => Nat.lt_of_lt_of_le (h.bl u b (hb ▸ e)) hbo, fun u b j e hj => Nat.lt_of_lt_of_le (h.tg u b j (hb ▸ e) hj) hbo⟩
+
+/-- A block written at a label below a counter `k`, its jumps below `k`. -/
+theorem TB.put {g : Gen Map} {k o : Nat} {b : Blob} (h : TB g) (hk : g.bo ≤ k) (ho : o < k)
+    (hb : ∀ j ∈ finJumps b.fin, j.there < k) : TB { g with bo := k, blocks := HoonMap.put g.blocks o b } :=
+  ⟨fun u b' e => by
+    simp only [HoonMap.get_put] at e
+    split at e
+    · rename_i hu; rw [hu]; exact ho
+    · exact Nat.lt_of_lt_of_le (h.bl u b' e) hk,
+   fun u b' j e hj => by
+    simp only [HoonMap.get_put] at e
+    split at e
+    · cases e; exact hb j hj
+    · exact Nat.lt_of_lt_of_le (h.tg u b' j e hj) hk⟩
+
+/-- Block `u` ends in jumps to `t` only. -/
+def JTo (g : Gen Map) (u t : Nat) : Prop := ∃ b, HoonMap.get g.blocks u = some b ∧ ∀ j ∈ finJumps b.fin, j.there = t
+
+theorem JTo.keep {g g' : Gen Map} {u t : Nat} (h : JTo g u t) (e : HoonMap.get g'.blocks u = HoonMap.get g.blocks u) :
+    JTo g' u t := by
+  obtain ⟨b, eb, hb⟩ := h; exact ⟨b, by rw [e]; exact eb, hb⟩
+
+theorem oo_eq {g g' : Gen Map} {a : Nat} (h : (oo : CM Map Nat) g = some (a, g')) :
+    a = g.bo ∧ g' = { g with bo := g.bo + 1 } := by
+  cases h; exact ⟨rfl, rfl⟩
+
+theorem copyTag_same {g g' : Gen Map} {frm : Nat} {tos : List Nat} {x : Unit}
+    (h : (copyTag frm tos : CM Map Unit) g = some (x, g')) : g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop := by
+  unfold copyTag at h
+  split at h
+  · cases h; exact ⟨rfl, rfl, rfl⟩
+  · cases e : HoonMap.get g.tags frm with
+    | none => rw [e] at h; cases h
+    | some r => rw [e] at h; cases h; exact ⟨rfl, rfl, rfl⟩
+
+theorem proxy_drop {g g' : Gen Map} {r o p : Nat} (e : (proxy r o : CM Map Nat) g = some (p, g')) : g'.drop = g.drop := by
+  unfold proxy at e
+  dsimp only at e
+  split at e
+  · cases e; rfl
+  · cases ht : HoonMap.get g.tags o with
+    | none => rw [ht] at e; cases e
+    | some t => rw [ht] at e; cases e; rfl
+
+theorem emir_eq {g g' : Gen Map} {o : Nat} {b : Blob} {x : Unit} (hd : g.drop = false)
+    (h : (emir o b : CM Map Unit) g = some (x, g')) : g' = { g with blocks := HoonMap.put g.blocks o b } := by
+  have e : (emir o b : CM Map Unit) g = some ((), { g with blocks := HoonMap.put g.blocks o b }) := by
+    simp [emir, hd]
+  rw [e] at h
+  cases h; rfl
+
+theorem emit_eq {g g' : Gen Map} {b : Blob} {o : Nat} (hd : g.drop = false) (h : (emit b : CM Map Nat) g = some (o, g')) :
+    o = g.bo ∧ g' = { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } := by
+  rw [emit_apply] at h
+  cases h
+  exact ⟨rfl, by simp [Gen.emitted, hd]⟩
+
+theorem insertHop_eq {g g' : Gen Map} {a o1 o2 : Nat} {x : Unit} (hd : g.drop = false)
+    (h : (insertHop a o1 o2 : CM Map Unit) g = some (x, g')) :
+    ∃ b jt, HoonMap.get g.blocks a = some b ∧ b.fin = Termin.hop jt ∧
+      g' = { g with blocks := (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a
+        { b with body := [], fin := Termin.hop ⟨[], o1⟩ }) } := by
+  unfold insertHop at h
+  rw [if_neg (by simp [hd])] at h
+  obtain ⟨b, eb, h⟩ := Option.bind_eq_some_iff.mp h
+  dsimp only at h
+  split at h
+  · rename_i jt hf
+    split at h
+    · cases h
+    · cases h; exact ⟨b, jt, eb, hf, rfl⟩
+  · cases h
+
+theorem forkNeedGo_same : ∀ (ned : Need) {g g' : Gen Map} {x : Need × Need},
+    (forkNeedGo ned : CM Map (Need × Need)) g = some (x, g') → g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop
+  | Need.none, g, g', x, h => by cases h; exact ⟨rfl, rfl, rfl⟩
+  | Need.this _, g, g', x, h => by
+    unfold forkNeedGo at h
+    obtain ⟨r0, g1, e1, h⟩ := bind_some h
+    obtain ⟨r1, g2, e2, h⟩ := bind_some h
+    cases e1; cases e2; cases h; exact ⟨rfl, rfl, rfl⟩
+  | Need.pair p q, g, g', x, h => by
+    unfold forkNeedGo at h
+    obtain ⟨⟨h0, h1⟩, g1, e1, h⟩ := bind_some h
+    dsimp only at h
+    obtain ⟨⟨t0, t1⟩, g2, e2, h⟩ := bind_some h
+    cases h
+    obtain ⟨a1, b1, c1⟩ := forkNeedGo_same p e1
+    obtain ⟨a2, b2, c2⟩ := forkNeedGo_same q e2
+    exact ⟨a2.trans a1, b2.trans b1, c2.trans c1⟩
+  | Need.both _ hd tl, g, g', x, h => by
+    unfold forkNeedGo at h
+    obtain ⟨r0, g1, e1, h⟩ := bind_some h
+    obtain ⟨r1, g2, e2, h⟩ := bind_some h
+    cases e1; cases e2
+    obtain ⟨⟨h0, h1⟩, g3, e3, h⟩ := bind_some h
+    dsimp only at h
+    obtain ⟨⟨t0, t1⟩, g4, e4, h⟩ := bind_some h
+    cases h
+    obtain ⟨a1, b1, c1⟩ := forkNeedGo_same hd e3
+    obtain ⟨a2, b2, c2⟩ := forkNeedGo_same tl e4
+    exact ⟨a2.trans a1, b2.trans b1, c2.trans c1⟩
+
+/-- **`+fork-need` is simulated off `N` and its join** (the kids `o0`, `o1` in `N`): it writes the
+kids and makes the join `g.bo`, which hops to `o`. -/
+theorem sr_forkNeed {N : Nat → Prop} {ned : Need} {o o0 o1 : Nat} {g g' : Gen Map} {x : Need × Need}
+    (h : (forkNeed ned o o0 o1 : CM Map (Need × Need)) g = some (x, g')) (hT : TB g) (hd : g.drop = false)
+    (hc : Hcl N g) (h0 : N o0) (h1 : N o1) (l0 : o0 < g.bo) (l1 : o1 < g.bo) (lo : o < g.bo) :
+    TB g' ∧ g'.drop = false ∧ g'.bo = g.bo + 1 ∧ SimR (fun u => N u ∨ u = g.bo) g g' ∧
+      (∀ u, u < g.bo → u ≠ o0 → u ≠ o1 → HoonMap.get g'.blocks u = HoonMap.get g.blocks u) ∧
+      JTo g' o0 g.bo ∧ JTo g' o1 g.bo ∧ JTo g' g.bo o := by
+  unfold forkNeed at h
+  obtain ⟨⟨n0, n1⟩, ga, ea, h⟩ := bind_some h
+  obtain ⟨bla, boa, da⟩ := forkNeedGo_same ned ea
+  dsimp only at h
+  obtain ⟨barg, gb, eb, h⟩ := bind_some h
+  obtain ⟨hbarg, rfl⟩ := emit_eq (da.trans hd) eb
+  obtain ⟨u1, gc, ec, h⟩ := bind_some h
+  obtain rfl := emir_eq (by simp [da, hd]) ec
+  obtain ⟨u2, gd, ed, h⟩ := bind_some h
+  obtain rfl := emir_eq (by simp [da, hd]) ed
+  cases h
+  subst hbarg
+  have get' : ∀ u, HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put ga.blocks ga.bo
+      ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩) o0 ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, ga.bo⟩⟩) o1
+      ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, ga.bo⟩⟩) u =
+      if u = o1 then some ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, ga.bo⟩⟩ else
+      if u = o0 then some ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, ga.bo⟩⟩ else
+      if u = ga.bo then some ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩ else HoonMap.get g.blocks u := by
+    intro u; simp only [HoonMap.get_put, bla]
+  have fr : ∀ u, u < g.bo → u ≠ o0 → u ≠ o1 → HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put ga.blocks ga.bo
+      ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩) o0 ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, ga.bo⟩⟩) o1
+      ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, ga.bo⟩⟩) u = HoonMap.get g.blocks u := fun u hu h0' h1' => by
+    rw [get', if_neg h1', if_neg h0', if_neg (by omega)]
+  refine ⟨⟨fun u b e => ?_, fun u b j e hj => ?_⟩, by simp [da, hd], by simp [boa], ?_, fr, ?_, ?_, ?_⟩
+  · simp only at e ⊢
+    rw [get'] at e
+    split at e
+    · omega
+    · split at e
+      · omega
+      · split at e
+        · omega
+        · have := hT.bl u b e; omega
+  · simp only at e ⊢
+    rw [get'] at e
+    split at e
+    · cases e; simp [finJumps] at hj; subst hj; simp
+    · split at e
+      · cases e; simp [finJumps] at hj; subst hj; simp
+      · split at e
+        · cases e; simp [finJumps, jmp0] at hj; subst hj; simp; omega
+        · have := hT.tg u b j e hj; omega
+  · refine simR_frame hT (fun u b j hb hj hN => hN.elim (fun hN => Or.inl (hc u b j hb hj hN)) fun he => ?_)
+      (by simp [boa]) (fun u hu hn => ?_) (fun u hu hu' => ?_)
+    · have := hT.tg u b j hb hj; omega
+    · exact fr u hu (fun e => hn (Or.inl (e ▸ h0))) (fun e => hn (Or.inl (e ▸ h1)))
+    · simp only at hu'; exact Or.inr (by omega)
+  · rw [← boa]
+    by_cases e : o0 = o1
+    · exact ⟨_, by simp only; rw [get', if_pos e], fun j hj => by simp [finJumps] at hj; subst hj; rfl⟩
+    · exact ⟨_, by simp only; rw [get', if_neg e, if_pos rfl], fun j hj => by simp [finJumps] at hj; subst hj; rfl⟩
+  · rw [← boa]; exact ⟨_, by simp only; rw [get', if_pos rfl], fun j hj => by simp [finJumps] at hj; subst hj; rfl⟩
+  · rw [← boa]
+    have n1 : ga.bo ≠ o1 := by omega
+    have n0 : ga.bo ≠ o0 := by omega
+    exact ⟨_, by simp only; rw [get', if_neg n1, if_neg n0, if_pos rfl],
+      fun j hj => by simp [finJumps, jmp0] at hj; subst hj; rfl⟩
+
 #check @TB
 #check @Hcl
 #check @SimE
@@ -269,6 +442,17 @@ theorem simR_insert {N C : Nat → Prop} {g g5 g6 : Gen Map} {ob oi1 oi2 : Nat} 
 #check @SimR.grow
 #check @simR_frame
 #check @simR_insert
+#check @TB.mono
+#check @TB.put
+#check @JTo
+#check @oo_eq
+#check @copyTag_same
+#check @proxy_drop
+#check @emir_eq
+#check @emit_eq
+#check @insertHop_eq
+#check @forkNeedGo_same
+#check @sr_forkNeed
 
 end Comp
 end SkaModel
