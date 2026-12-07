@@ -73,7 +73,7 @@ def one (i : Nat) : Nat × Bool × Bool :=
   match its[i]? with
   | none => (i, false, false)
   | some (n, s) => let l := unmug (blocksOf s)
-    let a := (levelsK mkOne 2 1 n l).all (·.2.2.1 != 0)
+    let a := (levelsK false mkOne 2 1 n l).all (·.2.2.1 != 0)
     (i, a, if a then true else aliasReads n l)
 
 ''')
