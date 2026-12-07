@@ -288,6 +288,22 @@ theorem kur_preI {α : Type} {I' : σ → Prop} {P : σ → Prop} {ri : List Nat
     kurT π I P ri m Q ro D X J :=
   fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => i (hi s p a) gx⟩
 
+/-- **A weaker post-invariant** (track G1d; the dual of `kur_preI`: `GFam.leave` after a sub-run). -/
+theorem kur_postI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J J' : α → σ → Prop} (h : kurT π I P ri m Q ro D X J) (hj : ∀ x s, Q x s → J x s → J' x s) :
+    kurT π I P ri m Q ro D X J' :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => hj x s' q (i a gx)⟩
+
+/-- **A ghost quantified out** (track G1d): a triple at every ghost `γ` is a triple from some ghost to
+some ghost.  The count does not read the ghost; `γ₀` gives it (the `∀ γ` alone is vacuous at an empty
+`Γ`). -/
+theorem kur_exI {Γ α : Type} {Ig : Γ → σ → Prop} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
+    {Q : α → σ → Prop} {ro : α → List Nat} {Jg : Γ → α → σ → Prop} (γ₀ : Γ)
+    (h : ∀ γ, kurT π (Ig γ) P ri m Q ro D X (Jg γ)) :
+    kurT π (fun s => ∃ γ, Ig γ s) P ri m Q ro D X (fun x s => ∃ γ, Jg γ x s) :=
+  fun s x s' p e => let ⟨l, b, c, q, _⟩ := h γ₀ s x s' p e
+    ⟨l, b, c, q, fun ⟨γ, i⟩ gx => ⟨γ, (h γ s x s' p e).2.2.2.2 i gx⟩⟩
+
 /-- **A fact that does not read the state, as a precondition** (track O42). -/
 theorem kur_preA {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
     {ro : α → List Nat} {A : Prop} {J : α → σ → Prop} (h : A → kurT π I P ri m Q ro D X J) :
@@ -1214,6 +1230,8 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @GFam
 #check @gFam_const
 #check @kur_preI
+#check @kur_postI
+#check @kur_exI
 #check @kur_bind
 #check @kur_pure
 #print axioms kur_bind
