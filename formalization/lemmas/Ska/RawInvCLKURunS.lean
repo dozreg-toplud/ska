@@ -106,6 +106,102 @@ theorem np_qm {α : Type} {m : CM Map α} (h : QM m) : NP m := fun _ _ => BTrip.
 theorem np_emit {b : Blob} (hb : b.par = []) : NP (emit (Map := Map) b) :=
   fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _)
 
+/-- The jumps of an emitted block pass nothing: `jmp0`s, or jumps `NoA` in the context. -/
+macro "nc_jmps" : tactic => `(tactic| (intro j hj; simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj <;>
+  first | (subst hj; first | rfl | assumption) | (rcases hj with rfl | rfl <;> first | rfl | assumption)))
+
+/-- **A jump that passes nothing** (track O42): the jump class of the soft run (`GoalJ NoA` is
+`GoalNoArgs`, `RunJ NoA` is `RunNoArgs`, `RunAsserts.lean`). -/
+abbrev NoA (j : Jmp) : Prop := j.args = []
+
+/-- **A step of `CM` whose new blocks have no parameter and whose jumps pass nothing** (track C2's
+`NPJ`): it keeps every per-block clause that such a block meets. -/
+abbrev NPJ {α : Type} (m : CM Map α) : Prop :=
+  ∀ PB : List Nat → Termin → Prop, (∀ f, (∀ j ∈ getJmps f, NoA j) → PB [] f) → BTrip id PB m
+
+/-- **The neutral class** (track O42): the class that `KUStepsI.neutral` is to admit in place of
+`NP` (README Gaps O42: the switch needs the soft run at `Jx := NoA`), each neutral step of the run
+proved in it ONCE (`NC.re'` .. `nc_copyAll`).  Its one field so far is track C2's `NPJ` (new blocks
+have no parameter and their jumps pass nothing); a clause that every neutral step meets (`cond` kept
+below `re`, for the req fact) is added here as a field and proved at those lemmas. -/
+structure NC {α : Type} (m : CM Map α) : Prop where
+  npj : NPJ m
+
+/-- A neutral step makes no parameter. -/
+theorem NC.np {α : Type} {m : CM Map α} (h : NC m) : NP m := fun PB h0 => h.npj PB fun f _ => h0 f
+
+theorem NC.ofQM {α : Type} {m : CM Map α} (h : QM m) : NC m := ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM h)⟩
+
+theorem NC.emit' {b : Blob} (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) : NC (emit (Map := Map) b) :=
+  ⟨fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _ hj)⟩
+
+/-- `+emit` of a block with no parameter and no jump, or a hop to a `jmp0`. -/
+theorem NC.emit0 {b : Blob} (hb : b.par = []) (hj : getJmps b.fin = [] ∨ ∃ o, getJmps b.fin = [jmp0 o]) :
+    NC (emit (Map := Map) b) :=
+  NC.emit' hb fun j h => by
+    rcases hj with e | ⟨o, e⟩ <;> rw [e] at h
+    · cases h
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h; rfl
+
+theorem NC.bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : NC m) (hf : ∀ a, NC (f a)) : NC (m >>= f) :=
+  ⟨fun PB h0 => BTrip.bind' (hm.npj PB h0) fun a => (hf a).npj PB h0⟩
+
+/-- A bind whose continuation is neutral at the products the first step returns. -/
+theorem NC.bindE {α β : Type} {m : CM Map α} {f : α → CM Map β} {E : α → Prop} (hm : NC m)
+    (he : ∀ g x g', m g = some (x, g') → E x) (hf : ∀ a, E a → NC (f a)) : NC (m >>= f) :=
+  ⟨fun PB h0 => ⟨fun g x g' A _ e => by
+    simp only [bind, StateT.bind] at e
+    obtain ⟨⟨a, g1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
+    exact ((hf a (he g a g1 e1)).npj PB h0).run g1 x g' ((hm.npj PB h0).run g a g1 A trivial e1).1 trivial e2⟩⟩
+
+theorem NC.ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : NC a) (hb : NC b) : NC (if c then a else b) :=
+  ⟨fun PB h0 => BTrip.ite' c (ha.npj PB h0) (hb.npj PB h0)⟩
+
+theorem NC.re' : NC (re : CM Map Nat) := NC.ofQM QM.re'
+theorem NC.pure' {α : Type} (a : α) : NC (pure a : CM Map α) := NC.ofQM (QM.pure' a)
+theorem NC.setTag' (o : Nat) (region : List Nat) : NC (setTag o region : CM Map Unit) := NC.ofQM (QM.setTag' o region)
+theorem NC.liftO' {α : Type} (x : Option α) : NC (liftO x : CM Map α) := NC.ofQM (QM.liftO' x)
+theorem NC.addOps' (o : Nat) (A : List Pole) : NC (addOps o A : CM Map Unit) := NC.ofQM (QM.addOps' o A)
+theorem NC.idM' : NC (idM : CM Map Nat) := NC.ofQM QM.idM'
+theorem NC.getCond' : NC (getCond : CM Map (Map (Nat × List Nat))) := NC.ofQM QM.getCond'
+theorem NC.proxy' (r o : Nat) : NC (proxy r o : CM Map Nat) := NC.ofQM (QM.proxy' r o)
+theorem nc_sureRequireLook (s : Sure S) : NC (sureRequireLook s : CM Map Need) := NC.ofQM (qm_sureRequireLook s)
+theorem nc_kernLoop (r : Nat) (ned : Need) (ops : List Pole) : NC (kernLoop r ned ops : CM Map (List Pole)) :=
+  NC.ofQM (qm_kernLoop r ned ops)
+
+/-! The emitters of `TotInvGen.lean` in the class: a hop to the goal's jump is neutral when that jump
+passes nothing. -/
+
+theorem nc_splitL (nex : NextL S) (hj : NoA nex.th) : NC (splitL nex : CM Map (Lazy S × Lazy S × Nat)) :=
+  ⟨fun _ h0 => bt_splitL h0 nex hj⟩
+theorem nc_intoL (nex : NextL S) (axe : Nat) (hj : NoA nex.th) : NC (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) :=
+  ⟨fun _ h0 => bt_intoL h0 nex axe hj⟩
+theorem nc_copyL (first : NextL S) (second : Lazy S) (hj : NoA first.th) : NC (copyL first second : CM Map (NextL S)) :=
+  ⟨fun _ h0 => bt_copyL h0 first second hj⟩
+theorem nc_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : NoA nex.th) :
+    NC (pastL cod nex nom region : CM Map (NextL S)) := ⟨fun _ h0 => bt_pastL h0 cod nex nom region hj⟩
+theorem nc_lazyBound (nex : NextL S) (region : List Nat) (hj : NoA nex.th) : NC (lazyBound nex region : CM Map (NextL S)) :=
+  ⟨fun _ h0 => bt_lazyBound h0 nex region hj⟩
+theorem nc_simpleNextL (goal : CGoalL S) (hg : GoalJ NoA goal) : NC (simpleNextL goal : CM Map (NextL S)) :=
+  ⟨fun _ h0 => bt_simpleNextL h0 goal hg⟩
+theorem nc_bombL (miss : Option Nat) : NC (bombL miss : CM Map (NextL S)) := ⟨fun _ h0 => bt_bombL h0 miss⟩
+
+theorem copyL_noA {first : NextL S} {second : Lazy S} {g g' : Comp.Gen Map} {x : NextL S}
+    (e : (copyL first second : CM Map (NextL S)) g = some (x, g')) : NoA x.th := by
+  unfold copyL at e
+  obtain ⟨o, g1, -, e⟩ := bind_some e
+  obtain ⟨_, g2, -, e⟩ := bind_some e
+  cases e; rfl
+
+theorem nc_copyAll : ∀ (bys : List (Lazy S)) (nex : NextL S), NoA nex.th → NC (Map := Map) (copyAll nex bys)
+  | [], nex, _ => by unfold copyAll; exact NC.pure' _
+  | b :: rest, nex, hj => by
+    unfold copyAll; exact NC.bindE (nc_copyL nex b hj) (fun _ _ _ e => copyL_noA e) fun nex' h => nc_copyAll rest nex' h
+
+/-- The old hypothesis of the emitters: every block with no parameter (`J := fun _ => True`). -/
+theorem np_h0 {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) :
+    ∀ f, (∀ j ∈ getJmps f, (fun _ => True) j) → PB [] f := fun f _ => h0 f
+
 /-- **`re` and `bo` grow** from the pre-condition, in a step with a count at any measure. -/
 theorem kur_rbP {α : Type} {J : Comp.Gen Map → Prop} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}
     {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} (h : kurT id J P ri m Q ro D) :
@@ -161,9 +257,10 @@ theorem KUStepsI.lift (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat �
 
 /-- The fields `KUBinI` of the shared tails, from `neutral`. -/
 theorem KUStepsI.bin (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : KUBinI S Map π lf J :=
-  ⟨fun cod nex nom region => Ki.neutral (fun _ h0 => bt_pastL h0 cod nex nom region) (kur_rbP (kur_pastL St cod nex nom region)),
-    fun first second => Ki.neutral (fun _ h0 => bt_copyL h0 first second) (kur_rbP (kur_copyL St first second)),
-    fun b hb => Ki.neutral (P := fun _ => True) (np_emit hb) fun g x g' _ e => rb_emit b g x g' e⟩
+  ⟨fun cod nex nom region _ => Ki.neutral (fun _ h0 => bt_pastL (np_h0 h0) cod nex nom region trivial)
+      (kur_rbP (kur_pastL St cod nex nom region)),
+    fun first second _ => Ki.neutral (fun _ h0 => bt_copyL (np_h0 h0) first second trivial) (kur_rbP (kur_copyL St first second)),
+    fun b hb _ => Ki.neutral (P := fun _ => True) (np_emit hb) fun g x g' _ e => rb_emit b g x g' e⟩
 
 /-- **A lifted step that grows `re` and `bo` and makes no parameter** (over any lift; `RBS` at `liftS`). -/
 theorem rbs_liftS {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) (Ki : KUStepsI S Map π lf J) {m : CM Map α} (hb : NP m)
@@ -870,13 +967,13 @@ theorem kurs_finS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
     kurT GenSf.g I (fun s => LL nexCond.laz s.g ∧ LL lazy s.g) (sarR nexCond.laz ++ sarR lazy) (finS (Map := Map) nexCond lazy)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D := by
   unfold finS
-  refine kurs_withSoft fun sf => kur_ite _ ((Ki.bin St).copyK kuLift_liftS St nexCond lazy) ?_
+  refine kurs_withSoft fun sf => kur_ite _ ((Ki.bin St).copyK kuLift_liftS St nexCond lazy trivial) ?_
   refine kur_bind (kurs_rbF (fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
     (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_emit rfl) (Dx.emit0 _ rfl [])) _) fun o => ?_
   refine kur_bind (kur_conseq (kur_frame (kurs_lazyShutS Ki Dx o lazy) (sarR nexCond.laz)
     (F := fun s => LL nexCond.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
     (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun lazy' => ?_
-  exact kur_conseq ((Ki.bin St).copyK kuLift_liftS St (⟨nexCond.laz, jmp0 o⟩ : NextL S) lazy')
+  exact kur_conseq ((Ki.bin St).copyK kuLift_liftS St (⟨nexCond.laz, jmp0 o⟩ : NextL S) lazy' trivial)
     (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by dsimp only; simp only [List.count_append]; omega)
     (fun _ _ => Nat.le_refl _)
 
@@ -901,12 +998,12 @@ theorem kurs_sixNextFork {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Ma
     fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩
   refine kur_bind (kurs_rbF F01 (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.idM') (Dx.rb rb_idM idM_blocks)) _) fun rid => ?_
   refine kur_bind (kurs_rbF F01 (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cb => ?_
-  refine kur_bind (kur_conseq (kur_frame (hr (CGoalL.next g1.laz g1.th) (rid :: region)) (sarR g0.laz ++ [rCond])
+  refine kur_bind (kur_conseq (kur_frame ((hr (CGoalL.next g1.laz g1.th) (rid :: region) (goalJ_true _))) (sarR g0.laz ++ [rCond])
     (F := fun s => LL g0.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
     (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
   refine kur_bind (kurs_rbF (fun s s' k h => ⟨boMono_lg _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
     (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cw => ?_
-  refine kur_bind (kur_conseq (kur_frame (hq (CGoalL.next g0.laz g0.th) (rid :: region)) (sarR nex1.laz ++ [rCond])
+  refine kur_bind (kur_conseq (kur_frame ((hq (CGoalL.next g0.laz g0.th) (rid :: region) (goalJ_true _))) (sarR nex1.laz ++ [rCond])
     (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
     (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex0 => ?_
   refine kur_bind (kur_conseq (kur_frame (kur_addI (kuLift_liftS (Ss.sect nex0 nex1 g0.th.there g1.th.there (rid :: region)
@@ -920,11 +1017,11 @@ theorem kurs_sixNextFork {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Ma
   refine kur_bind (kur_conseq (kur_frame (kurs_lazyShutS Ki Dx o lazy1) [rCond] (F := fun _ => True)
     (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1) (fun _ => Nat.le_refl _)
     (fun _ _ => Nat.le_refl _)) fun lazy2 => ?_
-  refine kur_bind (kur_conseq (kur_frame (hp (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region)
+  refine kur_bind (kur_conseq (kur_frame ((hp (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region (goalJ_true _)))
     (sarR lazy2) (F := fun s => LL lazy2 s.g) (boMono_ll _)) (fun s h => ⟨lg_ofSure _ _ _, h⟩) (fun _ _ h => h)
     (fun y => by rw [sarG_next, sarR_ofSure]; simp only [flattenNeed, List.count_append]; omega)
     (fun _ _ => Nat.le_refl _)) fun nexCond => ?_
-  exact (Ki.bin St).copyK kuLift_liftS St nexCond lazy2
+  exact (Ki.bin St).copyK kuLift_liftS St nexCond lazy2 trivial
 
 theorem rb_oo : RB (Map := Map) (oo : CM Map Nat) := fun g x g' e => by
   cases e; exact ⟨Nat.le_refl _, Nat.le_succ _⟩
@@ -955,19 +1052,19 @@ theorem kurs_sixNextSimple {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := 
   rcases ss with ⟨s0, s1⟩
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.idM') (Dx.rb rb_idM idM_blocks)) _) fun rid => ?_
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cb => ?_
-  refine kur_bind (kur_conseq (kur_frame (hr (CGoalL.next (ofSure s1) (jmp0 o1)) (rid :: region)) (flattenNeed s0.ned)
+  refine kur_bind (kur_conseq (kur_frame ((hr (CGoalL.next (ofSure s1) (jmp0 o1)) (rid :: region) (goalJ_true _))) (flattenNeed s0.ned)
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ _ => ⟨lg_ofSure _ _ _, trivial⟩) (fun _ _ h => h.1)
     (fun y => by rw [sarG_next, sarR_ofSure]; dsimp only; simp only [List.count_append]; omega)
     (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
   refine kur_bind (kurs_rbF (boMono_lg _) (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cw => ?_
-  refine kur_bind (kur_conseq (kur_frame (hq (CGoalL.next (ofSure s0) (jmp0 o0)) (rid :: region)) (sarR nex1.laz)
+  refine kur_bind (kur_conseq (kur_frame ((hq (CGoalL.next (ofSure s0) (jmp0 o0)) (rid :: region) (goalJ_true _))) (sarR nex1.laz)
     (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨lg_ofSure _ _ _, h⟩) (fun _ _ h => h)
     (fun y => by rw [sarG_next, sarR_ofSure]; simp only [List.count_append]; omega)
     (fun _ _ => Nat.le_refl _)) fun nex0 => ?_
   refine kur_bind (kur_addI (kuLift_liftS (Ss.sect nex0 nex1 o0 o1 (rid :: region) cb cw)) (keepI_ofNoD (keepI_nil (Ki.sect _ _ _ _ _ _ _)))) fun t => ?_
   rcases t with ⟨lazy, yes, nuh⟩
   refine kur_bind (Ki.lift kuLift_liftS (np_qm (QM.liftO' _)) (kur_pastFork Ss cod lazy p)) fun lazy1 => ?_
-  refine kur_bind (kur_conseq (kur_frame (hp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region) (sarR lazy1)
+  refine kur_bind (kur_conseq (kur_frame ((hp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region (goalJ_true _))) (sarR lazy1)
     (F := fun s => LL lazy1 s.g) (boMono_ll _)) (fun _ h => ⟨trivial, h⟩) (fun _ _ h => h)
     (fun y => by simp [sarG]) (fun _ _ => Nat.le_refl _)) fun nexCond => ?_
   exact kurs_finS Dx St Ki nexCond lazy1
@@ -976,7 +1073,7 @@ theorem kurs_sixNextSimple {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := 
 theorem np_copyAll : ∀ (bys : List (Lazy S)) (nex : NextL S), NP (Map := Map) (copyAll nex bys)
   | [], nex => fun _ _ => by unfold copyAll; exact BTrip.pure'
   | b :: rest, nex => fun PB h0 => by
-    unfold copyAll; exact BTrip.bind' (bt_copyL h0 nex b) fun nex' => np_copyAll rest nex' PB h0
+    unfold copyAll; exact BTrip.bind' (bt_copyL (np_h0 h0) nex b trivial) fun nex' => np_copyAll rest nex' PB h0
 
 theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : ∀ (bys : List (Lazy S)) (nex : NextL S),
     kurT (Map := Map) id (fun _ => True) (fun g => LG nex.goal g ∧ ∀ b ∈ bys, LL b g) (sarR nex.laz ++ bys.flatMap sarR)
@@ -985,7 +1082,7 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
     unfold copyAll; exact kur_pure (fun g h => h.1) (fun y => by simp)
   | b :: rest, nex => by
     unfold copyAll
-    refine kur_bind (kur_conseq (kur_frame (kuBinI_true.copyK kuLift_id St nex b) (rest.flatMap sarR)
+    refine kur_bind (kur_conseq (kur_frame ((kuBinI_true (Jx := fun _ => True)).copyK kuLift_id St nex b trivial) (rest.flatMap sarR)
       (F := fun g => ∀ b ∈ rest, LL b g) (fun g g' k h b hb => kur_ll_up _ _ k (h b hb)))
       (fun g h => ⟨⟨h.1, h.2 b (List.mem_cons_self ..)⟩, fun b' hb' => h.2 b' (List.mem_cons_of_mem _ hb')⟩)
       (fun _ _ h => h) (fun y => by simp only [List.flatMap_cons, List.count_append]; omega)
@@ -1083,6 +1180,32 @@ theorem kurs_sixNext {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
 #print axioms kurs_collapseLazyAtomLSD
 #print axioms kurs_kernS
 #print axioms kurs_crashNeedS
+
+#check @NoA
+#check @NPJ
+#check @NC
+#check @NC.np
+#check @NC.ofQM
+#check @NC.emit'
+#check @NC.emit0
+#check @NC.bindE
+#check @NC.bind'
+#check @NC.ite'
+#check @NC.re'
+#check @NC.proxy'
+#check @nc_sureRequireLook
+#check @nc_kernLoop
+#check @nc_splitL
+#check @nc_intoL
+#check @nc_copyL
+#check @nc_pastL
+#check @nc_lazyBound
+#check @nc_simpleNextL
+#check @nc_bombL
+#check @copyL_noA
+#check @nc_copyAll
+#check @np_h0
+#check @KUStepsI.bin
 
 end Raw
 end SkaModel

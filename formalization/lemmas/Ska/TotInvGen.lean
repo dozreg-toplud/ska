@@ -120,87 +120,97 @@ theorem BTrip.lift {α : Type} {PB : List Nat → Termin → Prop} {m : CM Map �
 /-! ## The emitters of `RawStRun.lean`, at any clause that every block with no parameter meets -/
 
 section Emitters
-variable {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f)
+variable {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} {J : Jmp → Prop}
+  (h0 : ∀ f, (∀ j ∈ getJmps f, J j) → PB [] f)
 include h0
 
-theorem bt_splitL (nex : NextL S) : BTrip id PB (splitL nex : CM Map (Lazy S × Lazy S × Nat)) := by
+/-- A hop with no parameter to a jump that meets `J` (track O42: the emitters are proved at every
+clause that the blocks with no parameter whose jumps meet `J` meet; `J := fun _ => True` is the old
+"every block with no parameter", `J := (·.args = [])` track C2's `NPJ`). -/
+theorem pb_hop {th : Jmp} (h : J th) : PB [] (Termin.hop th) :=
+  h0 _ fun j hj => by simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; exact h
+
+/-- A block with no parameter and no jump. -/
+theorem pb_nil {f : Termin} (hf : getJmps f = []) : PB [] f := h0 _ fun j hj => by rw [hf] at hj; cases hj
+
+theorem bt_splitL (nex : NextL S) (hj : J nex.th) : BTrip id PB (splitL nex : CM Map (Lazy S × Lazy S × Nat)) := by
   unfold splitL
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o =>
+  exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o =>
     BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_splitLoop _ _))) fun ⟨_, _⟩ => BTrip.pure'
 
-theorem bt_intoL (nex : NextL S) (axe : Nat) : BTrip id PB (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) := by
+theorem bt_intoL (nex : NextL S) (axe : Nat) (hj : J nex.th) : BTrip id PB (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) := by
   unfold intoL
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o =>
+  exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o =>
     BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_intoLoopL _ _ _))) fun ⟨_, _⟩ => BTrip.pure'
 
-theorem bt_copyL (first : NextL S) (second : Lazy S) : BTrip id PB (copyL first second : CM Map (NextL S)) := by
+theorem bt_copyL (first : NextL S) (second : Lazy S) (hj : J first.th) : BTrip id PB (copyL first second : CM Map (NextL S)) := by
   unfold copyL
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o =>
+  exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o =>
     BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_copyLazyL _ _ _))) fun _ => BTrip.pure'
 
-theorem bt_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
+theorem bt_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : J nex.th) :
     BTrip id PB (pastL cod nex nom region : CM Map (NextL S)) := by
   unfold pastL
   refine BTrip.ite' _ BTrip.pure' ?_
   split
   · exact BTrip.fail
   · exact BTrip.pure'
-  · exact BTrip.bind' (BTrip.emit' (h0 _)) fun o =>
+  · exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o =>
       BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.setTag' _ _))) fun _ => BTrip.pure'
 
-theorem bt_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
+theorem bt_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : J nex.th) :
     BTrip id PB (pastIfL snd nex nom region : CM Map (NextL S)) := by
   unfold pastIfL
   refine BTrip.ite' _ BTrip.pure' ?_
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o =>
+  exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o =>
     BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.setTag' _ _))) fun _ => BTrip.pure'
 
-theorem bt_lazyBound (nex : NextL S) (region : List Nat) : BTrip id PB (lazyBound nex region : CM Map (NextL S)) := by
+theorem bt_lazyBound (nex : NextL S) (region : List Nat) (hj : J nex.th) : BTrip id PB (lazyBound nex region : CM Map (NextL S)) := by
   unfold lazyBound
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o =>
+  exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o =>
     BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.setTag' _ _))) fun _ => BTrip.ite' _ BTrip.pure' BTrip.fail
 
 theorem bt_bombL (miss : Option Nat) : BTrip id PB (bombL miss : CM Map (NextL S)) := by
   unfold bombL
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o => BTrip.pure'
+  exact BTrip.bind' (BTrip.emit' (pb_nil h0 rfl)) fun o => BTrip.pure'
 
-theorem bt_simpleNextL (goal : CGoalL S) : BTrip id PB (simpleNextL goal : CM Map (NextL S)) := by
+theorem bt_simpleNextL (goal : CGoalL S) (hg : GoalJ J goal) : BTrip id PB (simpleNextL goal : CM Map (NextL S)) := by
   unfold simpleNextL
   cases goal with
   | next laz th => exact BTrip.pure'
   | done => exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r =>
-      BTrip.bind' (BTrip.emit' (h0 _)) fun o => BTrip.pure'
+      BTrip.bind' (BTrip.emit' (pb_nil h0 rfl)) fun o => BTrip.pure'
   | pick z o => exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r =>
-      BTrip.bind' (BTrip.emit' (h0 _)) fun o' => BTrip.pure'
+      BTrip.bind' (BTrip.emit' (h0 _ fun j hj => hg j hj)) fun o' => BTrip.pure'
 
 theorem bt_doneBlocks : BTrip id PB (doneBlocks : CM Map (Nat × Nat)) := by
   unfold doneBlocks
   exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r0 => BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r1 =>
-    BTrip.bind' (BTrip.emit' (h0 _)) fun o0 => BTrip.bind' (BTrip.emit' (h0 _)) fun o1 => BTrip.pure'
+    BTrip.bind' (BTrip.emit' (pb_nil h0 rfl)) fun o0 => BTrip.bind' (BTrip.emit' (pb_nil h0 rfl)) fun o1 => BTrip.pure'
 
-theorem bt_kerf (nex : NextL S) : BTrip id PB (kerf nex : CM Map (Nat × Nat)) := by
+theorem bt_kerf (nex : NextL S) (hj : J nex.th) : BTrip id PB (kerf nex : CM Map (Nat × Nat)) := by
   unfold kerf
-  exact BTrip.bind' (BTrip.emit' (h0 _)) fun o => BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_kern _ _))) fun _ =>
+  exact BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o => BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_kern _ _))) fun _ =>
     BTrip.pure'
 
 theorem bt_lazyShut (o : Nat) (laz : Lazy S) : BTrip id PB (lazyShut o laz : CM Map (Lazy S)) :=
   BTrip.quiet (QuietOn.ofQM (qm_lazyShut _ _))
 
-theorem bt_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : BTrip id PB (medeL th som laz : CM Map Nat) := by
+theorem bt_medeL (th : Jmp) (som : Noun) (laz : Lazy S) (hj : J th) : BTrip id PB (medeL th som laz : CM Map Nat) := by
   unfold medeL
-  refine BTrip.bind' (BTrip.emit' (h0 _)) fun o => BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.get')) fun g => ?_
+  refine BTrip.bind' (BTrip.emit' (pb_hop h0 hj)) fun o => BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.get')) fun g => ?_
   refine BTrip.ite' _ BTrip.pure' ?_
   exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM (qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook _) fun _ =>
     qm_medeLoop _ _ _) _ _))) fun _ => BTrip.pure'
 
+end Emitters
+
 /-- **`+forl`**: the join has ONE parameter, the register `r`. -/
-theorem bt_forl (r o : Nat) (h1 : ∀ f, PB [r] f) : BTrip id PB (forl r o : CM Map (Nat × Nat)) := by
+theorem bt_forl {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) (r o : Nat) (h1 : ∀ f, PB [r] f) : BTrip id PB (forl r o : CM Map (Nat × Nat)) := by
   unfold forl
   exact BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r0 => BTrip.bind' (BTrip.quiet (QuietOn.ofQM QM.re')) fun r1 =>
     BTrip.bind' (BTrip.emit' (h1 _)) fun barg => BTrip.bind' (BTrip.emit' (h0 _)) fun if0 =>
       BTrip.bind' (BTrip.emit' (h0 _)) fun if1 => BTrip.pure'
-
-end Emitters
 
 /-- **`+fork-need`**: the join's parameters are the registers of the need (`PB` of them is asked:
 for `ParNodup`, `Distinct ned`, `distinct_iff_nodup`); the two sides it puts have none. -/
@@ -462,6 +472,13 @@ theorem sectThread_parNodup {rid o0end o1end : Nat} {cB cW : Map (Nat × List Na
 #check @ab_of_le
 #check @jabBlock_allB
 #check @sectThread_parNodup
+
+#check @pb_hop
+#check @pb_nil
+#check @bt_splitL
+#check @bt_pastL
+#check @bt_simpleNextL
+#check @bt_forl
 
 end Raw
 end SkaModel

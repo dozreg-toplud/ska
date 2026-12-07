@@ -608,7 +608,7 @@ theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_true env snd nm sup goal region s x s' hl h
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_true env snd nm sup goal region (goalJ_true _) s x s' hl h
   have G := gx_sarG hx
   exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩
 
