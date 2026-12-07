@@ -1,5 +1,6 @@
-import lemmas.Glue.AgreeReach
-import lemmas.Glue.ClassStatic
+import lemmas.Glue.LeavesOfM2
+import lemmas.Glue.Answers17
+import lemmas.Glue.SccLeaf
 import lemmas.Ska.CompRingSoft
 import lemmas.Compiler.CompCovNode
 
@@ -25,6 +26,9 @@ NO ring), (3) the finisher `finishLFCS2` answers.  Here:
   `Comp.runLCS2_done_some` at `doneRun_pre`; the collapse and `+sure-of` answer by `GInv` of the
   run's result at the class `OneCls` (`oneRun_ginv`); (3) is `Compiler.memFinS2_of_items`.
 * **`finRestAns`**: the field `ans` of `FinRest` at a `PGood6` state with `jets-hot = ~`.
+
+The file imports neither `Glue/SccFinalTab.lean` nor anything above it, so `leaves_of_rest` there
+can read `finRestAns` in place of the field.
 -/
 
 set_option linter.unusedSectionVars false
