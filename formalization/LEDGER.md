@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RAW ORPHAN FORM HOLDS AT THE STACK's ENTRIES; THE END BRIDGE CORRECTED; THE FAMILY `DFG` (track O51b, 2026-12-07,
+  continuation of O51, `reports-2026-12-07/track-O51b.md`; a5f110c7 .. ae15dd0d).  EXECUTED (scratch stack-aware
+  runner): the RAW orphan form at the stack's entries, with every stack tree's kills, before and after every
+  sub-run, at all 501 compiles and 396 witnesses (at every target it fails, 39 of 127).  The coordinator's bridge
+  (a proxy key raw-live at the entry has an undefined original) is FALSE: stage [37] fails at 157 of 501 (the
+  original is defined before every read of the key); [38] (no proper key of `cond` is defined in the raw blocks)
+  holds (`checks/Ska/DefFirstRunBridgeCheck.lean`, 9 s).  PROVED (`Ska/DFEnd.lean`): the corrected bridge
+  `dfOrphan_unproxy` (from the raw form, [38], `unp`, and ONE open premise `horig`, implied by [20], executed);
+  `StackEq`, `gFam_of_stackEq` (the laws once for any family reading only `elsV` and targets; `gFam_DFSt` an
+  instance); `GEntry`, `DFOrph`, the family `DFG` = `DFSt` + `DFOrph` (`gFam_DFG`, `dfG_gen0`); `liveK_ren_back`,
+  `dfOrph_end`, `dfCoEnd_of_DFG`.  `full17_linked` byte-identical.
 - `+sect` KEEPS `DI` FROM NAMED RUN FACTS; `DownPar` ASKS ONE PREMISE (track C9i, 2026-12-07, continuation of C9h,
   `reports-2026-12-07/track-C9i.md`; 85fddcc0 .. d3fe3d9a).  New `Ska/DownParVRunSect.lean`: `di_sect` (`+sect`
   keeps `DI` given `SectFacts` where `+sect` starts; from `di_hopJoin`, the two quiet tags, `di_sectThread`,
