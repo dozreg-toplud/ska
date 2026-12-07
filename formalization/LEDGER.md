@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG`: `simpleNext`, `softBond`, THE `%0` LEAF'S `+from`; SHARED `dfG_emitTop` (track O51f, 2026-12-07,
+  continuation of O51e, `reports-2026-12-07/track-O51f.md`; 8d88b7e9 .. 9be477ba).  `Ska/DFEndStep.lean`:
+  `dfG_emitTop` (a fresh block the new top targets; `dfG_hop` its instance), `dfSide_emitTop`, `dfG_neutral` over a
+  new stack (ops put in front of blocks; `DFNeu` gets `V'`, `liveK_neu_fwd` a wider premise, old forms instances);
+  `dfG_simpleNext` (premises `DFSide`, `hent`, `ElOK`, `hss` at `%done`), `dfG_softBond` (vacuous by `DFSt.ent`),
+  `dfG_fromL` (premise-free).  FINDINGS (arguments, not executed): `forl` is FALSE as a stack-keeping field (the
+  `%none` case of `+collapse-lazy-atom` reads the fresh `r` at the target before `+forl`'s join makes it a
+  parameter): the calculus should fuse it with the `%clq` block and the test goal; `leaf` (`+bomb`, `%1` at `%pick`)
+  needs a dropped-target run fact; `copy` needs a lazy's fork labels distinct (`mergeForks`).  Open: copy, copyAll,
+  split, into, tail, leaf, hopJoin, forl, fork, forkSure, sect, kerf, collapse, lazyShut, mede, meanBond, rst,
+  `sameS`.  Axioms [propext, Classical.choice, Quot.sound].
 - `hK`'S MONO LEAVES AT `FM15` (track H1, 2026-12-07, `reports-2026-12-07/track-H1.md`; 49fc7c87 .. 3ac22d56).
   New `Glue/MonoLeaves.lean`: `classLeaves15_of_end` gives `ClassLeavesH` at `FM15` / `FN15` from `UnaryEnd
   (ClassUD (FM15 ..))` (T, the premise `hD` asks through `UnaryFacts`, at the class), the global `MidKeeps` (T,
