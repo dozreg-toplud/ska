@@ -622,4 +622,46 @@ def tailCallsB (env : CallEnv) : Nomm → Bool
 #guard ((memberEnvs.filter fun (e, nm) => tailCallsB e nm && sixCount nm == 0).length,
   (memberEnvs.filter fun (e, nm) => !(tailCallsB e nm && sixCount nm == 0)).length) = (35, 49)
 
+/-! ## Where the 12 park, by kind (track B8)
+
+The `+past` sites of the 12 off-tail members, read off the nomm (`parkSites`, a code `10 k + j` per
+cons or `%10` with a hinted part, `hinted env.cod _ = some true`).  `k = 1`: a cons whose tail is
+hinted, so `+past` parks the head's half of the goal and the head runs at a goal with that one entry
+(`j = 1`: the head is pure of `consShape`, `2`: it calls).  `k = 2`: a cons whose head is hinted, so
+`+past` parks the tail's result (`j = 1`: the tail is pure without `%6`, its result has no entry;
+`2`: it calls, `TailCalls` without `%6`; `3`: other).  `k = 3`: a `%10` whose new part `v` is
+hinted, so `+past` parks the recipient's half of the goal (`j = 1`: the recipient is `[1 k]`, `2`:
+`[0 1]`, `3`: other).  `k = 4`: a `%10` whose recipient is hinted, so `+past` parks the new part's
+result (`j = 1`: `v` pure without `%6`).  EXECUTED: 22 sites, `[11, 12, 21, 22, 23, 31, 32, 41]` counted
+`[2, 2, 4, 1, 1, 9, 2, 1]`; every cons and `%10` site runs at an entry-free goal (the members' shapes,
+B7's skeletons).  Members 11 and 12 park only at kind 21, member 10 only at kind 11. -/
+
+/-- The parking sites of a nomm, coded as above. -/
+def parkSites (env : CallEnv) : Nomm → List Nat
+  | Nomm.cons p q =>
+    let h := fun nm => hinted env.cod nm == some true
+    (if h q then [if p.pure && consShape p then 11 else if h p then 12 else 13] else []) ++
+    (if h p then [if q.pure && sixCount q == 0 then 21
+      else if tailCallsB env q && sixCount q == 0 then 22 else 23] else []) ++
+    parkSites env p ++ parkSites env q
+  | Nomm.n10 _ v q =>
+    let h := fun nm => hinted env.cod nm == some true
+    (if h v then [match q with | Nomm.n1 _ => 31 | Nomm.n0 1 => 32 | _ => 33] else []) ++
+    (if h q then [if v.pure && sixCount v == 0 then 41 else 42] else []) ++
+    parkSites env v ++ parkSites env q
+  | Nomm.n7 p q | Nomm.n5 p q => parkSites env p ++ parkSites env q
+  | Nomm.n6 c a b => parkSites env c ++ parkSites env a ++ parkSites env b
+  | Nomm.n3 p | Nomm.n4 p => parkSites env p
+  | Nomm.n2 p q _ => parkSites env p ++ parkSites env q
+  | _ => []
+
+def offSites : List (List Nat) := (memberEnvs.filter fun (_, nm) => !tailOnly nm).map fun (e, nm) => parkSites e nm
+
+-- 22 sites at the 12, none at the 72; by kind
+#guard ((offSites.map List.length).foldl (· + ·) 0,
+  ((memberEnvs.filter fun (_, nm) => tailOnly nm).map fun (e, nm) => (parkSites e nm).length).foldl (· + ·) 0,
+  counts [11, 12, 21, 22, 23, 31, 32, 41] offSites.flatten) = (22, 0, [2, 2, 4, 1, 1, 9, 2, 1])
+-- members 11 and 12 park only at kind 21 (a hinted head, a pure tail), member 10 only at kind 11
+#guard (offSites.filter fun l => l.all (· == 21)).length = 2 ∧ (offSites.filter fun l => l.all (· == 11)).length = 1
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
