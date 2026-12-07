@@ -1879,6 +1879,13 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFragDone` AT EVERY TAIL-ONLY MEMBER (track B6, 2026-12-07, continuation of B5, `reports-2026-12-07/track-B6.md`;
+  31b0a5df .. 390c2be0).  `TailAnn.n7` asks `p` of `consShape` OR `sixCount q = 0` (still one constructor;
+  `sixCount`, not `noSix`, because `noSix` does not look into a call's subject); `entries_tailAnn`,
+  `entries_dirN_any` (a direct tail call has no entries at any goal), `noSix_of_sixCount`; `doneGS_tailAnn`'s new
+  case through `cm2_done_n7` with `NextGC0.to7`.  `DirFragDone` proved on 72 of the 84 members (was 18); the 12
+  that call off the tail are left.  `DirFragLabs` EXECUTED further: all labels distinct at 14,096 small nomms of
+  the class (`BakeDirCheck`, 28 s).  `full17_linked` byte-identical.
 - ONE SOFT-ASK WALK; THREE ASKS AT `DI`; `hop` AND `join` FUSED (track C9g, 2026-12-07, continuation of C9f,
   `reports-2026-12-07/track-C9g.md`; a82e2840 .. aaf8d759).  New `Ska/SoftWalkNodes.lean`: `kcsN_walkLazyS`, the
   one walk lemma (a consumer's per-node clause, an invariant that may name the walk's start; `MI` is one more
