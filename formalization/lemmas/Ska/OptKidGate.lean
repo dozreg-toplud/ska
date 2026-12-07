@@ -144,11 +144,18 @@ def KidCopy (bl : Map Blob) (ex : Nat → Nat → Prop) (one : Bool) (B G : Nat)
     (∀ E u, EdgeIn bl J k E (some u) → ¬ ex E J → Src bl ex one E u v) ∧
     ((∀ E, EdgeIn bl J k E none → ex E J) ∨ Guard bl ex one G J (fun E => EdgeIn bl J k E none ∧ ¬ ex E J))
 
-/-- **`G` is dominated by a kid** (DIRECT, or COPY guarded at `G`), whose `Src` facts may skip the
+/-- **ORPHAN** (track O36): `K` is not the entry and every reachable edge into `K` is excluded, so the
+walk of `+alias` lists none of them (`ExGone`) and drops `K` at its turn.  `+remove-hops` makes one of a
+COPY kid whose join it merges into the join's one predecessor, when that edge leaves a block of the
+level below (the copy's clauses were empty; the kid's own predecessor is dead after the merge). -/
+def KidOrphan (bl : Map Blob) (ex : Nat → Nat → Prop) (K : Nat) : Prop :=
+  K ≠ 0 ∧ ∀ p b j, Reach bl p → HoonMap.get bl p = some b → j ∈ getJmps b.fin → j.there = K → ex p K
+
+/-- **`G` is dominated by a kid** (DIRECT, COPY guarded at `G`, or ORPHAN), whose `Src` facts may skip the
 blocks of level `k` (track O29): level `0` is nothing, level `k + 1` the kids whose `Src` meets skip
 the blocks of level `k`.  X17's and O27's forms are level `1` (`Behind`, no meet). -/
 def KidAt (bl : Map Blob) (ex : Nat → Nat → Prop) (one : Bool) (G : Nat) : Prop :=
-  ∃ K, Dom bl K G ∧ (KidDirect bl ex one K ∨ KidCopy bl ex one K G)
+  ∃ K, Dom bl K G ∧ (KidDirect bl ex one K ∨ KidCopy bl ex one K G ∨ KidOrphan bl ex K)
 
 /-- **The edges excluded at level `k`** (track O33, executed as `exAt` in `checks/Ska/KidPassCheck.lean`):
 level `0` none; at level `k + 1` the edges out of a block dominated by a kid that reads the edges of
@@ -1829,14 +1836,22 @@ theorem kid_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [
     {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
     (hT : TopoInvR bl topo rev) {ex : Nat → Nat → Prop}
     (hex : ExGone pick nargs bl topo rev ex)
-    {K G : Nat} (hK : KidDirect bl ex false K ∨ KidCopy bl ex false K G) (hd : Dom bl K G)
+    {K G : Nat} (hK : KidDirect bl ex false K ∨ KidCopy bl ex false K G ∨ KidOrphan bl ex K) (hd : Dom bl K G)
     (hRG : Reach bl G) {pre l : List Nat} {g : AGen Map} (hto : topo = pre ++ G :: l)
     (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) : g.rev G = [] ∧ G ≠ 0 := by
-  rcases hK with hK | hK
+  rcases hK with hK | hK | ⟨hK0, hKe⟩
   · obtain ⟨preK, lK, gK, htoK, hwK⟩ := kg_turn hT.1.1 hto hw hRG hd
     obtain ⟨hr, h0⟩ := kidDirect_dropped hpick hD hT hex hK htoK hwK
     exact kg_dropped_below hpick hD hT ⟨preK, lK, gK, htoK, hwK, hr, h0⟩ hto hw hRG hd
   · exact kidCopy_dropped hpick hD hT hex hK hd hRG hto hw
+  · obtain ⟨preK, lK, gK, htoK, hwK⟩ := kg_turn hT.1.1 hto hw hRG hd
+    have hI := kg_sinv hpick hD hT htoK hwK
+    have htK : TopoOK bl (preK ++ K :: lK) := htoK ▸ hT.1.1
+    refine kg_dropped_below hpick hD hT
+      ⟨preK, lK, gK, htoK, hwK, List.eq_nil_iff_forall_not_mem.mpr fun p hp => ?_, hK0⟩ hto hw hRG hd
+    obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound K p hp
+    have hpp := awr_pre htK hpT hbp hjp hep
+    exact hex p K preK lK gK htoK hwK (hKe p bp jp (hI.rev.reach K p hp hpp) hbp hjp hep) hp
 
 /-- **A block dropped at its turn is listed in no later `rev.gen`** (a listed block has a new block,
 `SInv.live`; below a dropped block none has, `kg_drop_below`). -/
@@ -1999,12 +2014,14 @@ theorem guard_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : B
 /-- **A kid stays a kid** with more edges excluded and in a weaker mode. -/
 theorem kidAt_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, ex P Y → ex' P Y)
     (hm : one' = true → one = true) {G : Nat} (h : KidAt bl ex one G) : KidAt bl ex' one' G := by
-  obtain ⟨K, hd, hK | hK⟩ := h
+  obtain ⟨K, hd, hK | hK | ⟨hK0, hKe⟩⟩ := h
   · obtain ⟨q, bq, s, v, hR, hb, hO, hT, hs⟩ := hK
     exact ⟨K, hd, Or.inl ⟨q, bq, s, v, hR, hb, onlyPred_mono hex hO, hT, src_mono hex hm hs⟩⟩
+  rotate_left
+  · exact ⟨K, hd, Or.inr (Or.inr ⟨hK0, fun p b j hR hb hj he => hex _ _ (hKe p b j hR hb hj he)⟩)⟩
   · obtain ⟨q, bq, s, v, J, bJ, k, hJ0, hR, hb, hO, hT, hdJ, hbJ, hk, hval, hsig⟩ := hK
-    refine ⟨K, hd, Or.inr ⟨q, bq, s, v, J, bJ, k, hJ0, hR, hb, onlyPred_mono hex hO, hT, hdJ, hbJ, hk,
-      fun E u hE hn => src_mono hex hm (hval E u hE fun h' => hn (hex _ _ h')), ?_⟩⟩
+    refine ⟨K, hd, Or.inr (Or.inl ⟨q, bq, s, v, J, bJ, k, hJ0, hR, hb, onlyPred_mono hex hO, hT, hdJ, hbJ, hk,
+      fun E u hE hn => src_mono hex hm (hval E u hE fun h' => hn (hex _ _ h')), ?_⟩)⟩
     rcases hsig with h0 | hg
     · exact Or.inl fun E hE => hex _ _ (h0 E hE)
     · exact Or.inr (guard_mono hex hm (fun E hE => ⟨hE.1, fun h' => hE.2 (hex _ _ h')⟩) hg)
@@ -2065,6 +2082,7 @@ theorem kidGate_of_pass {n : Nat} {bl : Map Blob} (h : KidPass n bl) : KidGate f
 #check @kinv_step
 #check @kg_walk
 #check @Knows
+#check @KidOrphan
 #check @knows_of_knower
 #check @src_mono
 #check @knows_mono
