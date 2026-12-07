@@ -1660,6 +1660,92 @@ theorem dfG_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy 
 #check @dfG_leap
 #print axioms dfG_leap
 
+/-! ## The law `+from` (track O51f; the `%0` leaf) -/
+
+/-- **`+from-sure` keeps every register** (the converse of `flat_fromSure`): `fromPath` only wraps. -/
+theorem flat_fromSure_back {axe : Nat} {s s' : Sure S} (h : fromSure axe s = some s') {q : Nat}
+    (hq : q ∈ flattenNeed s.ned) : q ∈ flattenNeed s'.ned := by
+  unfold fromSure at h
+  split at h
+  · cases h
+  split at h
+  · rename_i hn; rw [hn] at hq; simp [flattenNeed] at hq
+  · cases h
+    exact (mem_flatten _ _).mpr (nmem_fromPath_of _ axe q ((mem_flatten _ _).mp hq))
+
+mutual
+/-- **`+from` per label, the converse of `tw_fromL`**: every register of the old tree is one of the new
+tree's at the same label. -/
+theorem tw_fromL_back (axe : Nat) : ∀ (l l' : Lazy S) (t : Nat), fromL axe l = some l' →
+    ∀ z q, TW (treeEs l t) z q → TW (treeEs l' t) z q
+  | mk s f b, l', t, h, z, q, hw => by
+    unfold fromL at h
+    split at h
+    · rename_i hfb
+      obtain ⟨s', hs, rfl⟩ := Option.map_eq_some_iff.mp h
+      rcases tw_treeEs.mp hw with ⟨hz, hq⟩ | hw
+      · exact tw_treeEs.mpr (Or.inl ⟨hz, flat_fromSure_back hs hq⟩)
+      · simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
+        obtain ⟨rfl, rfl⟩ := hfb
+        exact absurd hw (by simp [entries, bondEntries, forkEntries, TW])
+    · obtain ⟨s', hs, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨f', hf, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨b', hb, rfl⟩ := Option.map_eq_some_iff.mp h
+      rcases tw_treeEs.mp hw with ⟨hz, hq⟩ | hw
+      · exact tw_treeEs.mpr (Or.inl ⟨hz, flat_fromSure_back hs hq⟩)
+      · refine tw_treeEs.mpr (Or.inr ?_)
+        simp only [entries] at hw ⊢
+        rcases tw_append.mp hw with hw | hw
+        · exact tw_append.mpr (Or.inl (tw_fromBonds_back axe b b' hb z q hw))
+        · exact tw_append.mpr (Or.inr (tw_fromForks_back axe f f' hf z q hw))
+
+theorem tw_fromForks_back (axe : Nat) : ∀ (f f' : List (ForkE S)), fromForks axe f = some f' →
+    ∀ z q, TW (forkEntries f) z q → TW (forkEntries f') z q
+  | [], f', h, z, q, hw => by
+    simp only [fromForks, Option.some.injEq] at h
+    subst h; exact hw
+  | ((oy, y), (on, n)) :: rest, f', h, z, q, hw => by
+    simp only [fromForks] at h
+    obtain ⟨y', hy, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨n', hn, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨r', hr, rfl⟩ := Option.map_eq_some_iff.mp h
+    simp only [forkEntries] at hw ⊢
+    rcases tw_append.mp hw with hw | hw
+    · rcases tw_append.mp hw with hw | hw
+      · exact tw_append.mpr (Or.inl (tw_append.mpr (Or.inl (tw_fromL_back axe y y' oy hy z q hw))))
+      · exact tw_append.mpr (Or.inl (tw_append.mpr (Or.inr (tw_fromL_back axe n n' on hn z q hw))))
+    · exact tw_append.mpr (Or.inr (tw_fromForks_back axe rest r' hr z q hw))
+
+theorem tw_fromBonds_back (axe : Nat) : ∀ (b b' : List (Nat × Lazy S)), fromBonds axe b = some b' →
+    ∀ z q, TW (bondEntries b) z q → TW (bondEntries b') z q
+  | [], b', h, z, q, hw => by
+    simp only [fromBonds, Option.some.injEq] at h
+    subst h; exact hw
+  | (o, l) :: rest, b', h, z, q, hw => by
+    simp only [fromBonds] at h
+    obtain ⟨l', hl, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨r', hr, rfl⟩ := Option.map_eq_some_iff.mp h
+    simp only [bondEntries] at hw ⊢
+    rcases tw_append.mp hw with hw | hw
+    · exact tw_append.mpr (Or.inl (tw_fromL_back axe l l' o hl z q hw))
+    · exact tw_append.mpr (Or.inr (tw_fromBonds_back axe rest r' hr z q hw))
+end
+
+/-- **`+from` at `DFG`** (track O51f; a law, the `%0` leaf after `+simple-next`): the goal's tree replaced
+by its `+from` has the same registers per label both ways (`tw_fromL`, `tw_fromL_back`), so the stack is
+`StackEq` to the old one (`DFG.congr`).  No premise. -/
+theorem dfG_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} {s : GenSf Map} (h : fromL axe laz = some laz')
+    (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) : DFG ((CGoalL.next laz' th, R, γ) :: Gs) s :=
+  D.congr (StackEq.top (fun z q => by
+    simp only [elEs, gTree, tw_append]
+    exact or_congr ⟨tw_fromL axe laz laz' th.there h z q, tw_fromL_back axe laz laz' th.there h z q⟩ Iff.rfl) rfl)
+
+#check @flat_fromSure_back
+#check @tw_fromL_back
+#check @dfG_fromL
+#print axioms dfG_fromL
+
 end Raw
 end SkaModel
 end Formalization
