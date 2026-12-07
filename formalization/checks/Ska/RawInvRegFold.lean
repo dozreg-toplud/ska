@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawInvRegCheck
 import lemmas.Ska.OptFold
 
@@ -365,14 +366,19 @@ def foldSum (strict : Bool) : List (Nat × Bool × Nat × Nat × Bool × Bool ×
 -- (all reads, and with feasible jump arguments only) on all 1,076; the straights with a fold-dead
 -- block and those with a bad read are the 20 of `RawInvRegCheck` (FINDING 2), every bad block is
 -- fold-dead, and there are 55 fold-dead blocks
-#guard (let rs := foldSum false
+-- The three sweeps below on all 1,076 (`foldSum false`, `foldSum true`, `structInfo false` with `data`, 109 s)
+-- are in `tools/sweeps/RawInvRegFold.lean` (track T5, 2026-12-07; last run: all same; the values: the counts
+-- 1076 where here 72).  Kept here: `dataS`, every 20th straight and the 20 of `fails 12` (72).
+def Formalization.SkaModel.RawInvRegFold.dataS : List Case :=
+  (data.zipIdx.filter fun (c, i) => i % 20 == 0 || ((fails 12).map (·.idx)).contains c.idx).map (·.1)
+#guard (let rs := dataS.map fun c => let r := foldInfo false c.nargs c.blks; (c.idx, r)
   ((rs.filter fun r => r.2.1).length, (rs.filter fun r => r.2.2.2.2.1).length,
    (rs.filter fun r => r.2.2.2.2.2.1).length,
    (rs.filter fun r => r.2.2.1 != r.2.2.2.1).map (·.1),
    (rs.filter fun r => r.2.2.2.2.2.2.1 != 0).map (·.1),
    (rs.filter fun r => r.2.2.2.2.2.2.1 != r.2.2.2.2.2.2.2).length,
    (rs.map fun r => r.2.2.1 - r.2.2.2.1).foldl (· + ·) 0)) ==
-  (1076, 1076, 1076, (fails 12).map (·.idx), (fails 12).map (·.idx), 0, 55)
+  (72, 72, 72, (fails 12).map (·.idx), (fails 12).map (·.idx), 0, 55)
 
 -- the fold-dead blocks of the 20 (`(index, blocks, labels)`): the blocks with a bad read
 #guard ((fails 12).map fun c => (c.idx, c.blks.length, foldDead false c.blks)) ==
@@ -386,19 +392,19 @@ def foldSum (strict : Bool) : List (Nat × Bool × Nat × Nat × Bool × Bool ×
 
 -- `strict`: 332 and 591 need the fact of a parameter whose other arguments are `~`; the definition
 -- gives the twin's fold-dead blocks on all 1,076 with this rule too
-#guard (let rs := foldSum true
-  ((rs.filter fun r => !r.2.2.2.2.1).map (·.1), (rs.filter fun r => r.2.1).length)) == ([332, 591], 1076)
+#guard (let rs := dataS.map fun c => let r := foldInfo true c.nargs c.blks; (c.idx, r)
+  ((rs.filter fun r => !r.2.2.2.2.1).map (·.1), (rs.filter fun r => r.2.1).length)) == ([332, 591], 72)
 
 -- AFTER THE MODEL'S STRUCTURAL LOOP: it returns, the fold-dead blocks of the input are gone or
 -- fold-dead, the order covers the reachable blocks, `ReadsIn` outside the fold-dead blocks (both
 -- forms) on all 1,076; the straights with a bad read or a fold-dead block are the same 20
-#guard (let rs := data.map fun c => (c.idx, structInfo false c.nargs c.blks)
+#guard (let rs := dataS.map fun c => (c.idx, structInfo false c.nargs c.blks)
   ((rs.filter fun r => r.2.1).length, (rs.filter fun r => r.2.2.1).length, (rs.filter fun r => r.2.2.2.1).length,
    (rs.filter fun r => r.2.2.2.2.2.2.1).length, (rs.filter fun r => r.2.2.2.2.2.2.2.1).length,
    (rs.filter fun r => r.2.2.2.2.2.2.2.2.1 != 0).map (·.1),
    (rs.filter fun r => r.2.2.2.2.1 != r.2.2.2.2.2.1).map (·.1),
    (rs.filter fun r => r.2.2.2.2.2.2.2.2.1 != r.2.2.2.2.2.2.2.2.2).length)) ==
-  (1076, 1076, 1076, 1076, 1076, (fails 12).map (·.idx), (fails 12).map (·.idx), 0)
+  (72, 72, 72, 72, 72, (fails 12).map (·.idx), (fails 12).map (·.idx), 0)
 
 -- the same with `strict`: again 332 and 591
 #guard (((fails 12).map fun c => (c.idx, structInfo true c.nargs c.blks)).filter fun r =>
