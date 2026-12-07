@@ -274,9 +274,14 @@ theorem classLeaves_plainX (lib : Lib) (hTM : OptTotalMono S (PlainCallsM S lib)
   totalMono := hTM
   totalNary := hTN
 
+/-- **An environment with no ring** (track H1, 2026-12-07: the top reads its mono class at no-ring
+environments only, `Glue.inFragOnH_noRing`). -/
+def NoRingM : MonoClass := fun env _ _ _ => ∀ b, env.ring b = Option.none
+
 /-- **The class with direct calls**: `MonoCalls` met with track D's `PlainDM` (direct and
-indirect calls, no `%6`, no hint). -/
-def PlainCallsDM (S : Type) [Comp.HoonSet S] (lib : Lib) : MonoClass := andM (MonoCalls S lib) PlainDM
+indirect calls, no `%6`, no hint), at an environment with no ring (`NoRingM`, track H1: there the
+whole-subject finish is the no-ring one `UnaryEnd` speaks of, `Glue.noRingRead_plainCallsDM`). -/
+def PlainCallsDM (S : Type) [Comp.HoonSet S] (lib : Lib) : MonoClass := andM (MonoCalls S lib) (andM PlainDM NoRingM)
 
 /-- **On `PlainCallsDM`: the model facts from D's `KdmMonoSpec`, the guard on `NoSixM` and H's
 totality** (the n-ary side empty: D's n-ary leaves with direct calls are not started). -/
@@ -286,11 +291,11 @@ theorem classLeaves_plainDM (lib : Lib) (hM : Raw.KdmMonoSpec S (TreapMap mugF))
   rawMono := fun code bl nm env s N hok hA hf hc hs =>
     rawMonoD_calls lib code bl nm env s N hok hA hf.1 hc hs
   rawNary := fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf => hf.elim
-  optInMono := fun env N bl nm s hf hs => optInMono_plainD_of hM env N bl nm s hf.2 hs
+  optInMono := fun env N bl nm s hf hs => optInMono_plainD_of hM env N bl nm s hf.2.1 hs
   optInNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
   entryMono := fun env N bl nm s hf hs =>
     entryMono_of lib (optInMono_plainD_of hM) (readsInMono_plainD_of hM)
-      (guardMonoC_sub hG fun _ _ _ nm h => noSix_of_plainD nm h) env N bl nm s hf.2 hs
+      (guardMonoC_sub hG fun _ _ _ nm h => noSix_of_plainD nm h) env N bl nm s hf.2.1 hs
   entryNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
   totalMono := hTM
   totalNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
