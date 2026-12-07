@@ -10,7 +10,7 @@ pass described by a map `hd` from each reachable block before to the block that 
 kept where the path after keeps them, but merged hops (`lift`, track O40; so domination goes over,
 `KSim.dom`, and so does domination over the kept edges unless the block after has a kid, `KSim.keptDom`);
 every reachable edge `P → Y` before
-either CROSSES (`Y` stays itself, and `hd P` ends as `P` did) or is INTERNAL (`P` ends in a hop to `Y`,
+either CROSSES (`Y` stays itself, and `hd P` keeps the jumps and test sides of `P`, `FinSim`) or is INTERNAL (`P` ends in a hop to `Y`,
 `Y` is merged into `hd P`, and `hd P` holds a `%mov u s` for every argument `u` the hop passes to a
 parameter `s` of `Y`); every reachable edge after is the edge of a block before (`back`); copies and
 parameters of kept joins stay (`mov`, `par`); no edge enters `0`.  This is `+remove-hops`
@@ -84,6 +84,15 @@ theorem kg_dead_hop {bl : Map Blob} {one : Bool} {k P Y : Nat} {bP : Blob} {j : 
 
 /-! ## The simulation -/
 
+/-- **The terminator after keeps the jumps and the test sides of the one before** (track O50b: a crossing
+edge's block keeps its terminator under `+remove-hops`, `FinSim.of_eq`; `+remove-useless-branching` turns a test
+whose two sides are the same argument-free jump into a hop there, which has no test side either). -/
+def FinSim (f' f : Termin) : Prop :=
+  (∀ j ∈ getJmps f, j ∈ getJmps f') ∧ ∀ all s v L, TestSide all s v L f → TestSide all s v L f'
+
+theorem FinSim.of_eq {f' f : Termin} (e : f' = f) : FinSim f' f :=
+  e ▸ ⟨fun _ h => h, fun _ _ _ _ h => h⟩
+
 /-- **A pass as a map `hd` of the reachable blocks** (see the header). -/
 structure KSim (bl bl' : Map Blob) (hd : Nat → Nat) : Prop where
   reach : ∀ x, Reach bl x → Reach bl' (hd x)
@@ -92,7 +101,7 @@ structure KSim (bl bl' : Map Blob) (hd : Nat → Nat) : Prop where
       KeptPath (fun P Y => ex' (hd P) Y ∧ ¬ (hd Y = hd P ∧ ∃ bP j, HoonMap.get bl P = some bP ∧
         bP.fin = Termin.hop j ∧ j.there = Y)) (x :: π)
   edge : ∀ P bP j, Reach bl P → HoonMap.get bl P = some bP → j ∈ getJmps bP.fin →
-    (hd j.there = j.there ∧ ∃ b', HoonMap.get bl' (hd P) = some b' ∧ b'.fin = bP.fin) ∨
+    (hd j.there = j.there ∧ ∃ b', HoonMap.get bl' (hd P) = some b' ∧ FinSim b'.fin bP.fin) ∨
     (hd j.there = hd P ∧ bP.fin = Termin.hop j ∧ ∃ bY b', HoonMap.get bl j.there = some bY ∧
       HoonMap.get bl' (hd P) = some b' ∧
       ∀ (k u s : Nat), (j.args[k]?).join = some u → bY.par[k]? = some s → Pole.mov u s ∈ b'.body)
@@ -162,10 +171,10 @@ theorem KSim.keptDom (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one :
 /-- A test edge crosses. -/
 theorem KSim.test (S : KSim bl bl' hd) {P : Nat} {bP : Blob} {all : Bool} {s v Y : Nat}
     (hR : Reach bl P) (hb : HoonMap.get bl P = some bP) (hT : TestSide all s v Y bP.fin) :
-    hd Y = Y ∧ ∃ b', HoonMap.get bl' (hd P) = some b' ∧ b'.fin = bP.fin := by
+    hd Y = Y ∧ ∃ b', HoonMap.get bl' (hd P) = some b' ∧ TestSide all s v Y b'.fin := by
   obtain ⟨⟨j, hj, he⟩, -⟩ := kg_side_jmp hT
-  rcases S.edge P bP j hR hb hj with ⟨h1, h2⟩ | ⟨-, hf, -⟩
-  · exact ⟨he ▸ h1, h2⟩
+  rcases S.edge P bP j hR hb hj with ⟨h1, b', hb', hf⟩ | ⟨-, hf, -⟩
+  · exact ⟨he ▸ h1, b', hb', hf.2 _ _ _ _ hT⟩
   · rw [hf] at hT; simp [TestSide] at hT
 
 theorem KSim.onlyPred (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop}
@@ -191,7 +200,7 @@ theorem KSim.src (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz : 
     obtain ⟨hL, b', hb', hf⟩ := S.test hRX hbX hT
     have hd' := S.dom L q hRq hdom
     rw [hL] at hd'
-    exact Src.behind ⟨L, hd X, b', hd', S.onlyPred hex hO, S.reach X hRX, hb', by rw [hf]; exact hT⟩
+    exact Src.behind ⟨L, hd X, b', hd', S.onlyPred hex hO, S.reach X hRX, hb', hf⟩
   | @mov q s v D u bD hRD hDq hbD hm _ ih =>
     intro hRq
     obtain ⟨b', hb', hm'⟩ := S.mov D bD u s hRD hbD hm
@@ -202,7 +211,7 @@ theorem KSim.src (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz : 
     rcases S.edge E0 bE0 j0 hRE0 hbE0 hj0 with ⟨hJ, b', hb', hf⟩ | ⟨hJ, -, -⟩
     · rw [he0] at hJ
       rw [hJ] at hd'
-      refine Src.meet hJ0 hd' (S.reach E0 hRE0) hb' (by rw [hf]; exact hj0) he0 (ih0 hRE0) ?_ ?_
+      refine Src.meet hJ0 hd' (S.reach E0 hRE0) hb' (hf.1 j0 hj0) he0 (ih0 hRE0) ?_ ?_
       · intro p' b2 j' hR hb hj he hn
         obtain ⟨P, bP, hRP, rfl, hbP, hjP⟩ := S.back p' b2 j' hR hb hj
         exact ih P bP j' hRP hbP hjP he (fun hx => hn (hex P J hRP hx)) hRP
@@ -279,7 +288,7 @@ theorem KSim.kidAt (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz 
     obtain ⟨hK, b', hb', hf⟩ := S.test hRq hbq hT
     have hd' := (S.keptDom hex hdK hdE hRG hKG).resolve_right hKA'
     rw [hK] at hd'
-    exact ⟨K, hd', Or.inl ⟨hd q, b', s, v, S.reach q hRq, hb', S.onlyPred hex hO, by rw [hf]; exact hT,
+    exact ⟨K, hd', Or.inl ⟨hd q, b', s, v, S.reach q hRq, hb', S.onlyPred hex hO, hf,
       S.src hex hpar hs hRq⟩⟩
   · -- COPY
     obtain ⟨q, bq, s, v, J, bJ, k, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hk, hval, hsig⟩ := hk
@@ -287,7 +296,7 @@ theorem KSim.kidAt (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz 
     have hdKG := (S.keptDom hex hdK hdE hRG hKG).resolve_right hKA'
     rw [hK] at hdKG
     have hRJ : Reach bl J := kg_dom_reach hdJ hRq
-    have hTq : TestSide true s (1 - v) K bq'.fin := by rw [hfq]; exact hT
+    have hTq : TestSide true s (1 - v) K bq'.fin := hfq
     obtain ⟨P, bP, j, hRP, hbP, hj, hjJ⟩ := kg_reach_pred hRJ hJ0
     have hdJq := S.dom J q hRq hdJ
     rcases S.edge P bP j hRP hbP hj with ⟨hJc, -⟩ | ⟨hJi, hfP, bY, b', hbY, hb', hmv⟩
@@ -317,7 +326,7 @@ theorem KSim.kidAt (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz 
             have hdJX := S.dom J X hRX hJX
             rw [hJc] at hdJX
             refine Or.inr ⟨L, hd X, bX', c, w, hdL, S.onlyPred hex hOX, S.reach X hRX, hdJX, hbX',
-              by rw [hfX]; exact hTX, ?_⟩
+              hfX, ?_⟩
             refine S.knows hex hpar (fun E' hE' => ?_) hkn (hne.imp fun _ h => h)
             obtain ⟨E, hE, hRE, rfl⟩ := hsig' E' hE'.1
             exact ⟨E, ⟨hE, fun hx => hE'.2 (hex E J hRE hx)⟩, hRE, rfl⟩
@@ -367,7 +376,7 @@ theorem KSim.kidAt (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz 
               src_dom (S.src hex hpar hsD hRD) (kg_dom_trans (S.dom D P hRP hDP) hdJX)
             have hw1 : w ≤ 1 := kg_side_le hTX
             refine ⟨L, hdL, Or.inl ⟨hd X, bX', c, 1 - w, S.reach X hRX, hbX', S.onlyPred hex hOX, ?_, hsX⟩⟩
-            rw [hfX, show 1 - (1 - w) = w by omega]; exact hTX
+            rw [show 1 - (1 - w) = w by omega]; exact hfX
   · -- ORPHAN
     obtain ⟨P, bP, j, hRP, hbP, hj, hjK⟩ := kg_reach_pred hRK hK0
     have hd' := (S.keptDom hex hdK hdE hRG hKG).resolve_right hKA'
@@ -397,7 +406,7 @@ theorem KSim.levels (S : KSim bl bl' hd) {one : Bool} : ∀ k,
       rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩
       · exact Or.inl (ihK P hRP h)
       · obtain ⟨-, b', hb', hf⟩ := S.test hR hb hT
-        exact Or.inr ⟨b', r, d, S.reach P hR, hb', by rw [hf]; exact hT,
+        exact Or.inr ⟨b', r, d, S.reach P hR, hb', hf,
           S.src ihE (fun h => absurd h Bool.false_ne_true) hs hR⟩
     refine ⟨hE, fun G hRG h => S.kidAt hE ?_ ?_ (fun h => absurd h Bool.false_ne_true) h hRG⟩
     · intro P bP j hRP hbP hf _ hx G' hd'
@@ -419,6 +428,8 @@ theorem KSim.kidGate (S : KSim bl bl' hd) {one : Bool} {n : Nat}
 end
 
 #check @KSim
+#check @FinSim
+#check @FinSim.of_eq
 #check @KSim.src
 #check @KSim.kidAt
 #check @KSim.dom

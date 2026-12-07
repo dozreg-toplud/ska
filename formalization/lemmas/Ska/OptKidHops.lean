@@ -274,7 +274,7 @@ theorem kh_ksim (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (hA
       obtain ⟨ops, hops, hsub⟩ := hmem.2.2.2 j bY hf hpre hbY
       refine Or.inr ⟨khd_eq hB hT hA ho (HkMem.step hPm ⟨bP, j, hbP, hf, rfl, hpre⟩), hf, bY, _, hbY, hm,
         fun k u s ha hs => hsub _ (kh_seg_mov _ _ _ _ k u s hops ha hs)⟩
-    · refine Or.inl ⟨?_, _, hm, hmem.2.2.1 (kh_stops hT hRP hbP hj hmg)⟩
+    · refine Or.inl ⟨?_, _, hm, FinSim.of_eq (hmem.2.2.1 (kh_stops hT hRP hbP hj hmg))⟩
       have hRY : Reach bl j.there := Reach.jump hRP hbP hj
       obtain ⟨hoY, hYm, -⟩ := khd_spec hB hT hA hRY
       refine kh_head_self hYm fun p hmp => ?_

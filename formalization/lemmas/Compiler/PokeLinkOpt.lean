@@ -161,17 +161,18 @@ theorem optTotal_of_kidPass (hP : ∀ fuel, PassKeepsKid (TreapMap mugF) fuel) {
 
 /-- **`ReadsLoop` of a straight from its raw robust kids** (track O50; what `Glue.NaryFacts.reads` asks, at the
 straights of `optTotal_finishLFCS2_treap`): `TotInv`, a robust kid of level `3` at every raw bad block
-(EXECUTED, track O48b, with twin-free levels, which the Prop's levels contain), `RubLoop` (EXECUTED, track
-O50), and the two OPEN per-pass facts: `+remove-useless-branching` on a `RubSafe` map and
-`+remove-empty-middle` keep `RobustKids` (`+remove-hops` is proved, `Opt.kidAtR_hops`). -/
-theorem readsLoop_of_robust (hP : ∀ fuel N, PassKeeps (TreapMap mugF) fuel (RobustKids N) RubSafe)
+(EXECUTED, track O48b, with twin-free levels, which the Prop's levels contain), `RubLoop` (EXECUTED, tracks
+O50 and O50b: `+remove-useless-branching` drops no jump of a reachable block at the maps the loop hands to it),
+and ONE OPEN per-pass fact: `+remove-empty-middle` keeps `RobustKids` (`MidKeeps`; `+remove-hops` is proved,
+`Opt.kidAtR_hops`, and `+remove-useless-branching` on a `RubSafe` map, `rubKeeps_robust`). -/
+theorem readsLoop_of_robust (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
     {s : Straight (TreapMap mugF)} (hJ : Opt.TotInv s.blocks)
     (hK : ∀ B, Opt.Reach s.blocks B → Opt.BadAt s.nargs s.blocks B →
       Opt.KidAtR s.blocks (Opt.ExN s.blocks true 2) true B)
     (hR : RubLoop s.blocks) : ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks :=
   rawLevelOneReads_of_pass (fun l hl => Ana.pickR_mem l hl)
     (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)
-    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hP s.nargs s.blocks hJ hK hR
+    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hM s.nargs s.blocks hJ hK hR
 
 #check @readsLoop_of_robust
 #print axioms readsLoop_of_robust
