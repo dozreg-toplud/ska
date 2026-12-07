@@ -32,7 +32,8 @@ call (483 have one); the others stop at `%6` (254), a hint (78), a `%mean` (72),
 `SplitsLess` (13), `sof` (3), a ring (3).  The smallest class the 80 keys need: direct calls, `%6` and
 `%10`, at ANY formula that annotates the nomm (as `Frag0` reads its formula through `+mink`).
 
-The last section: the TABLE FACT of B1 7.2 is false at 3 real final compiles (`bakeRecs`). -/
+The last sections: the TABLE FACT of B1 7.2 is false at 3 real final compiles (`bakeRecs`), and at
+their 6 baked finishes `OptIn` and the model's `+optimize` hold (`fins`). -/
 
 namespace Formalization.SkaModel.SccLoop.BakeDirCheck
 
@@ -205,5 +206,46 @@ def bakeRecs : List (String × Nat × Bool × Nat × Nat) :=
 
 #guard bakeRecs = [("sum", 1330062456, false, 1, 0), ("k21", 1330062456, false, 1, 0),
   ("k39", 1330062456, false, 1, 0)]
+
+
+/-! ## `BakedLeaves` where the compiler bakes
+
+So the n-ary facts of baked code (`BakedLeaves` of `Glue/BakeClass.lean`) are reached on real code.
+At the 3 compiles above, the finishes with the bake (plain and pessimized, `finishLFCS2` as in
+`BakeDoneCheck`, 6 straights, one `imm` op each): `OptIn` (the eight fields, `Raw.checkOut`) holds and
+the model's `+optimize` returns at 6 of 6 (the contract: 60 runs of 60, `BakeDoneCheck`). -/
+
+/-- The finishes (plain and pessimized, as `BakeDoneCheck.runsRec`) of a record whose `ned-final`
+bakes, on the map `FM`. -/
+def finsRec (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) :
+    Option (List (Option (Straight FM))) :=
+  (decode r).bind fun d =>
+    let k := Sock.mk d.cape d.data
+    if (bakeNeed d.nedF k).2.isEmpty then none else
+    let e := env r d
+    some <| match runLCS2 (S := LS) (Map := FM) e snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => []
+    | some (nex, g1) =>
+      match (shapeColT nex.laz d.cape).bind fun ord => (needOrdAllocRegs ord g1.g).map fun x => (ord, x) with
+      | Option.none => []
+      | some (ord, nedF, _) =>
+        let new := needToOrd (bakeNeed nedF k).1
+        let b : Bell := ⟨k, Noun.atom 0⟩
+        (Option.none :: (prevs d).filterMap fun p =>
+            let np := msgOrdKept new p d.cape
+            if np == new then Option.none else some (some (b, np))).map fun pes =>
+          finishLFCS2 (S := LS) (Map := FM) e snd tapFM d.nm ord d.cape (fun n => bakeNeed n k) pes
+
+def fins : List (Option (Straight FM)) :=
+  (HintRegCheck.regs.filterMap (fun g => finsRec (HintRegCheck.envG g) HintRegCheck.snd g.d) ++
+  HintSoftCheck.regs.filterMap (fun g => finsRec (HintSoftCheck.envG g) HintSoftCheck.snd g.d) ++
+  HintSoftCheck.regsM.filterMap (fun g => finsRec (HintSoftCheck.envM g) HintSoftCheck.sndM g.d) ++
+  HintSoftCheck.regsO.filterMap (fun g => finsRec (HintSoftCheck.envO g) HintSoftCheck.sndO g.d)).flatten
+
+def imms (s : Straight FM) : Nat := (Raw.blocksOf s.blocks).foldl (fun n (_, b) => n + (b.body.filter fun
+  | Pole.imm _ _ => true | _ => false).length) 0
+
+#guard fins.map (fun o => o.map fun s => (Raw.checkOut s.blocks,
+    (OptRingCheck.run s.nargs (Raw.blocksOf s.blocks)).isSome, imms s)) = List.replicate 6 (some (true, true, 1))
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck
