@@ -28,8 +28,8 @@ from `Route14`, `PokeLeaves14` (as `gap14`), `CompLeaves15` (`CompLeaves14` at `
   ∪ C's `Frag0B` (`Frag0`, no `%6` on its `%done` spine, raw contract `rawMonoH_frag0B`, no premise)
   ∪ J's `HintClsB` (hinted nomms, `hcV`); the n-ary class `FN15` = `FragXN` ∪ `PlainCallsN`.
   Its class leaves are the record `ClassLeaves15`: H's totality on `PlainCalls` and
-  `PlainCallsDM`, D's `KdmMonoSpec`, the guard `GuardMonoC` on `NoSixM` (from `StraightA`, or
-  from `KeyUndefC` + `SDWEndC`), and `HintLeaves` (the three model facts of J's class, and of
+  `PlainCallsDM`, D's `KdmMonoSpec`, the guard `GuardMonoC` on `PlainDM` (track H2: from `NskEndC`
+  on `PlainD` alone, `Glue.guardMonoC_plainDM`), and `HintLeaves` (the three model facts of J's class, and of
   C's `Frag0B`).  NO
   `KIMid` (misfit 8 gone: `classLeaves_plainX` uses `entryMono_plainKX`, `entryNary_plainX`,
   which have no hypothesis).
@@ -283,10 +283,10 @@ indirect calls, no `%6`, no hint), at an environment with no ring (`NoRingM`, tr
 whole-subject finish is the no-ring one `UnaryEnd` speaks of, `Glue.noRingRead_plainCallsDM`). -/
 def PlainCallsDM (S : Type) [Comp.HoonSet S] (lib : Lib) : MonoClass := andM (MonoCalls S lib) (andM PlainDM NoRingM)
 
-/-- **On `PlainCallsDM`: the model facts from D's `KdmMonoSpec`, the guard on `NoSixM` and H's
+/-- **On `PlainCallsDM`: the model facts from D's `KdmMonoSpec`, the guard on `PlainDM` and H's
 totality** (the n-ary side empty: D's n-ary leaves with direct calls are not started). -/
 theorem classLeaves_plainDM (lib : Lib) (hM : Raw.KdmMonoSpec S (TreapMap mugF))
-    (hG : GuardMonoC S (TreapMap mugF) NoSixM) (hTM : OptTotalMono S (PlainCallsDM S lib)) :
+    (hG : GuardMonoC S (TreapMap mugF) PlainDM) (hTM : OptTotalMono S (PlainCallsDM S lib)) :
     ClassLeaves13 S lib (PlainCallsDM S lib) NoNary where
   rawMono := fun code bl nm env s N hok hA hf hc hs =>
     rawMonoD_calls lib code bl nm env s N hok hA hf.1 hc hs
@@ -294,8 +294,7 @@ theorem classLeaves_plainDM (lib : Lib) (hM : Raw.KdmMonoSpec S (TreapMap mugF))
   optInMono := fun env N bl nm s hf hs => optInMono_plainD_of hM env N bl nm s hf.2.1 hs
   optInNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
   entryMono := fun env N bl nm s hf hs =>
-    entryMono_of lib (optInMono_plainD_of hM) (readsInMono_plainD_of hM)
-      (guardMonoC_sub hG fun _ _ _ nm h => noSix_of_plainD nm h) env N bl nm s hf.2.1 hs
+    entryMono_of lib (optInMono_plainD_of hM) (readsInMono_plainD_of hM) hG env N bl nm s hf.2.1 hs
   entryNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
   totalMono := hTM
   totalNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
@@ -319,9 +318,10 @@ structure ClassLeaves15 (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → 
   totalPlainN : OptTotalNary S (PlainCallsN S lib)
   /-- D: the call blocks of `+mono-try-call` (`IL` and liveness). -/
   kdm : Raw.KdmMonoSpec S (TreapMap mugF)
-  /-- G: the guard of the class with calls (`guardMonoC_noSixX` from `StraightA`, or
-  `guardMonoC_noSixWX` from D's `KeyUndefC` and G's `SDWEndC`). -/
-  guard : GuardMonoC S (TreapMap mugF) NoSixM
+  /-- G: the guard of the class with direct calls, read on `PlainDM` only (track H2; was `NoSixM`):
+  `Glue.guardMonoC_plainDM` from `NskEndC` on `PlainD` alone, or `guardMonoC_sub` of
+  `guardMonoC_noSixX` (`StraightA`). -/
+  guard : GuardMonoC S (TreapMap mugF) PlainDM
   /-- H: the pill's `+optimize` returns on `PlainCallsDM`. -/
   totalPlainDM : OptTotalMono S (PlainCallsDM S lib)
   /-- D (`OptIn`), G/D (entry), H (totality): J's hinted class at `finishLUCH`. -/

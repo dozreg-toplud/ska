@@ -505,20 +505,21 @@ theorem top_kerfAX (env : CallEnv) {nm : Nomm} (hn : NoSixC nm) {nex : NextL S}
     (XB.refl _ _ _) h2
   exact ⟨K2, hI2, hfo⟩
 
+/-- **`TopKerfA` at `runLCM env true ~` on `NoSixC`** (track H2's form of
+`top_kerfAX`). -/
+theorem topKerfA_lcm (env : CallEnv) : TopKerfA S Map (runLCM env true Option.none) NoSixC :=
+  fun _ hn _ _ _ _ _ h1 h2 => top_kerfAX env hn h1 h2
+
 /-- **`GuardMonoC` on code with calls and no `%6`**, from the final pass
 `StraightA` alone (no `KIMid`). -/
-theorem guardMonoC_noSixX (hT : ∀ env, StraightA S Map env) : GuardMonoC S Map NoSixM := by
-  intro env N bl nm c hf hs
-  unfold finishLUCM at hs
-  obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, ho⟩ := top_kerfAX env hf h1 h2
-  exact hT env nm hf nex g1 g2 o sub c K h1 h2 hI ho hs
+theorem guardMonoC_noSixX (hT : ∀ env, StraightA S Map (runLCM env true Option.none) NoSixC) :
+    GuardMonoC S Map NoSixM :=
+  fun env _ _ _ _ hf hs => guard_finishLUR (topKerfA_lcm env) (hT env) hf hs
 
 /-- **`EntryMono` on code with calls and no `%6`** from track D's two
 leaves and `StraightA` (no `KIMid`). -/
 theorem entryMono_noSixX (lib : Lib) (hO : OptInMono S Map NoSixM) (hR : ReadsInMono S Map NoSixM)
-    (hT : ∀ env, StraightA S Map env) : EntryMono S Map lib NoSixM :=
+    (hT : ∀ env, StraightA S Map (runLCM env true Option.none) NoSixC) : EntryMono S Map lib NoSixM :=
   entryMono_of lib hO hR (guardMonoC_noSixX hT)
 
 end Glue

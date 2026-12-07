@@ -1,4 +1,5 @@
 import lemmas.Glue.GuardCallsR
+import lemmas.Ska.CompRingRunEq
 
 /-!
 # `GuardMonoC` on code with calls and no `%6` (track G, tenth pass)
@@ -35,16 +36,48 @@ open Nock Opt Comp Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
 
 /-- **The final pass keeps the annotation** (named hypothesis): on a nomm
-with no `%6`, from the state the top `+kerf` leaves, with `InvA K` and the
-start block without annotation, the finished code has a cell annotation
-and passes no `~`. -/
+of the class `C`, from the state the top `+kerf` leaves after the run `R`
+(from `gen0` under `%done`), with `InvA K` and the start block without
+annotation, the finished code has a cell annotation and passes no `~`.
+G's leaf is the instance at `R = runLCM env true ~`, `C = NoSixC`; the
+hinted finish `finishLUCH` is the instance at `runLCH env snd true ~`
+(track H2). -/
 def StraightA (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
-    (env : CallEnv) : Prop :=
-  ∀ nm, NoSixC nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat) (c : Straight Map)
+    (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat) (c : Straight Map)
     (K : Nat → Nat → Prop),
-    runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → InvA K g2 → FL K g2.bo o →
     toStraightF g2.cond g2.blocks (Need.this sub) o = some c → NoPoison c.blocks ∧ ∃ K', CelAnn c.blocks K'
+
+/-- **The top `+kerf` keeps the annotation** (a run fact, track H2): on a
+nomm of `C`, the run `R` from `gen0` under `%done` and its `+kerf` leave
+`InvA K` and a start block without annotation.  A THEOREM at
+`runLCM env true ~` on `NoSixC` (`topKerfA_lcm`, `Glue/GuardCallsX.lean`). -/
+def TopKerfA (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+    (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    kerf nex g1 = some ((o, sub), g2) → ∃ K, InvA K g2 ∧ FL K g2.bo o
+
+theorem TopKerfA.sub {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C C' : Nomm → Prop}
+    (h : TopKerfA S Map R C) (hs : ∀ nm, C' nm → C nm) : TopKerfA S Map R C' :=
+  fun nm hn => h nm (hs nm hn)
+
+theorem StraightA.sub {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C C' : Nomm → Prop}
+    (h : StraightA S Map R C) (hs : ∀ nm, C' nm → C nm) : StraightA S Map R C' :=
+  fun nm hn => h nm (hs nm hn)
+
+/-- **The guard of a finish** (`finishLUR R`: `finishLUCM` at `runLCM env true ~`, `finishLUCH`
+at `runLCH env snd true ~`) from the run fact `TopKerfA` and the final pass `StraightA`. -/
+theorem guard_finishLUR {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (hA : TopKerfA S Map R C) (hT : StraightA S Map R C) {nm : Nomm} (hn : C nm) {c : Straight Map}
+    (hs : finishLUR R nm = some c) : NoPoison c.blocks ∧ ∃ K, CelAnn c.blocks K := by
+  unfold finishLUR at hs
+  obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
+  obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
+  obtain ⟨K, hI, ho⟩ := hA nm hn nex g1 g2 o sub h1 h2
+  exact hT nm hn nex g1 g2 o sub c K h1 h2 hI ho hs
 
 /-- **The state the top `+kerf` leaves**: `InvA K` and a start block
 without annotation. -/
@@ -62,14 +95,9 @@ theorem top_kerfA {env : CallEnv} (hD : KIMid S Map env) {nm : Nomm} (hn : NoSix
 
 /-- **`GuardMonoC` on code with calls and no `%6`**, from the mid-run fact
 `KIMid` and the final pass `StraightA`. -/
-theorem guardMonoC_noSix (hD : ∀ env, KIMid S Map env) (hT : ∀ env, StraightA S Map env) :
-    GuardMonoC S Map NoSixM := by
-  intro env N bl nm c hf hs
-  unfold finishLUCM at hs
-  obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, ho⟩ := top_kerfA (hD env) hf h1 h2
-  exact hT env nm hf nex g1 g2 o sub c K h1 h2 hI ho hs
+theorem guardMonoC_noSix (hD : ∀ env, KIMid S Map env)
+    (hT : ∀ env, StraightA S Map (runLCM env true Option.none) NoSixC) : GuardMonoC S Map NoSixM :=
+  fun env _ _ _ _ hf hs => guard_finishLUR (fun _ hn _ _ _ _ _ h1 h2 => top_kerfA (hD env) hn h1 h2) (hT env) hf hs
 
 /-- `GuardMonoC` holds on every subclass. -/
 theorem guardMonoC_sub {F G : MonoClass} (h : GuardMonoC S Map F) (hs : ∀ env N bl nm, G env N bl nm → F env N bl nm) :
@@ -79,7 +107,8 @@ theorem guardMonoC_sub {F G : MonoClass} (h : GuardMonoC S Map F) (hs : ∀ env 
 /-- **`EntryMono` on code with calls and no `%6`** from track D's two leaves
 and the named hypotheses `KIMid`, `StraightA`. -/
 theorem entryMono_noSix (lib : Lib) (hO : OptInMono S Map NoSixM) (hR : ReadsInMono S Map NoSixM)
-    (hD : ∀ env, KIMid S Map env) (hT : ∀ env, StraightA S Map env) : EntryMono S Map lib NoSixM :=
+    (hD : ∀ env, KIMid S Map env) (hT : ∀ env, StraightA S Map (runLCM env true Option.none) NoSixC) :
+    EntryMono S Map lib NoSixM :=
   entryMono_of lib hO hR (guardMonoC_noSix hD hT)
 
 end Glue

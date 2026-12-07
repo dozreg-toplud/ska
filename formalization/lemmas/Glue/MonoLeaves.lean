@@ -12,7 +12,7 @@ import lemmas.Ska.RawInvCLKdmSpec
 (`classLeaves15_of`, `Glue/Assemble15.lean`) asks `ClassLeaves15`.  Its MONO fields are, by kind:
 `totalPlainM`, `totalPlainDM`, `hint.total`, `frag0.total` (T: the pill's `+optimize` returns on the
 whole-subject straight), `hint.optIn`, `frag0.optIn` (M: `Opt.OptIn` of it), `hint.entry`, `frag0.entry`
-(C: `Opt.EntryOK` of it), `guard` (S: `StraightA`, the final pass keeps the annotation) and `kdm`
+(C: `Opt.EntryOK` of it), `guard` (S: on `PlainDM` since track H2, `Glue/MonoLeavesGuard.lean`) and `kdm`
 (a THEOREM, `Raw.kdmMonoSpec`).
 
 Here every one but `guard` is REDUCED to the facts the gate's own straights ask (`UnaryFacts`,
@@ -264,13 +264,13 @@ theorem hintLeaves_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
 
 /-- **`ClassLeavesH` at `FM15`, `FN15` from the end of the whole-subject run**: `UnaryEnd` at
 `FM15` (`Raw.LUEnd` and the straight's kids), the global `MidKeeps`, `NoRingRead` at the hinted class
-(a THEOREM at `HintClsB`, `HintClsBX`), `MonoEntry` at `Frag0B` and the hinted class, the guard
-(`StraightA`), and the n-ary `totalPlainN`.  `kdm` is `Raw.kdmMonoSpec`. -/
+(a THEOREM at `HintClsB`, `HintClsBX`), `MonoEntry` at `Frag0B` and the hinted class, the guard on
+`PlainDM` (`guardMonoC_plainDM`: `NskEndC` on `PlainD`), and the n-ary `totalPlainN`.  `kdm` is `Raw.kdmMonoSpec`. -/
 theorem classLeaves15_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
     (hRaw : ∀ snd, RawMonoH CSet (TreapMap mugF) lib snd (HC snd lib))
     (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)) (hU : UnaryEnd (ClassUD (FM15 CSet lib HC)))
     (hRH : NoRingRead fun snd => HC snd lib)
-    (hE : MonoEntry fun snd => orM Frag0B (HC snd lib)) (hG : GuardMonoC CSet (TreapMap mugF) NoSixM)
+    (hE : MonoEntry fun snd => orM Frag0B (HC snd lib)) (hG : GuardMonoC CSet (TreapMap mugF) PlainDM)
     (hN : OptTotalNary CSet (PlainCallsN CSet lib)) :
     ClassLeavesH CSet lib (FM15 CSet lib HC) (FN15 CSet lib) :=
   classLeaves15_of hRaw
