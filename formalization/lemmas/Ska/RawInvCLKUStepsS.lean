@@ -90,8 +90,8 @@ theorem DAx.forkSure {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
       obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec sur.ned g g' n0 n1 e
       rfl) (kc_forkNeedGo sur.ned)
   unfold Comp.forkSure forkNeed
-  refine kur_bind (R := fun _ _ => True) (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
-    (kur_bind (R := fun _ _ => True) (Q := fun _ _ => True)
+  refine kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
+    (kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (Q := fun _ _ => True)
       (kur_conseq (kur_frame G (flattenNeed sur.ned) (F := fun _ => True) fun _ _ _ _ => trivial)
       (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) (fun y => by simp)
       (fun _ y => Nat.le_refl _)) fun x => ?_) fun x => ?_

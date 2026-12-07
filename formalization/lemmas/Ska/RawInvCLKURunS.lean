@@ -280,8 +280,9 @@ theorem forkL_noA (nex : NextL S) (rc : Nat) :
 /-- **A bind with a fact of the first step's product** (`Ends`), given to the continuation. -/
 theorem kur_bindE {σ α β : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {J : σ → Prop} {D : Comp.Gen Map → Nat → Nat} {P : σ → Prop}
     {ri : List Nat} {m : StateT σ Option α} {R : α → σ → Prop} {r1 : α → List Nat} {f : α → StateT σ Option β}
-    {Q : β → σ → Prop} {ro : β → List Nat} {E : α → Prop} (hm : kurT π J P ri m R r1 D Xq) (he : Ends E m)
-    (hf : ∀ a, E a → kurT π J (R a) (r1 a) (f a) Q ro D Xq) : kurT π J P ri (m >>= f) Q ro D Xq :=
+    {Q : β → σ → Prop} {ro : β → List Nat} {E : α → Prop} {J₁ : α → σ → Prop} {J₂ : β → σ → Prop}
+    (hm : kurT π J P ri m R r1 D Xq J₁) (he : Ends E m)
+    (hf : ∀ a, E a → kurT π (J₁ a) (R a) (r1 a) (f a) Q ro D Xq J₂) : kurT π J P ri (m >>= f) Q ro D Xq J₂ :=
   kur_bind (kur_postE hm fun s x s' _ e => he s x s' e) fun a => kur_preA fun h => hf a h
 
 /-- **`re` and `bo` grow** from the pre-condition, in a step with a count at any measure. -/
@@ -813,7 +814,7 @@ theorem kurs_collapseLazyAtomLSD (hR : SoftPot Rq) {D : Comp.Gen Map → Nat →
   refine kur_bind (kurs_rb (ro := fun _ => [r] ++ (regsL (bondEntries bd) ++ regsL (forkEntries fk))) rbs_get
     fun _ _ => Nat.le_refl _) fun _ => kur_ite _ (kur_pure (fun _ _ => trivial) fun y => by
       show List.count y [r] ≤ _; simp only [List.count_append]; omega) ?_
-  refine kur_bind (R := fun _ _ => True) (r1 := fun _ => [r]) ?_ fun _ =>
+  refine kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (r1 := fun _ => [r]) ?_ fun _ =>
     kur_pure (fun _ _ => trivial) fun y => Nat.le_refl _
   dsimp only
   unfold walkLazyS
