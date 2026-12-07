@@ -50,11 +50,11 @@ def witMeetTwin : List (Nat × Blob) :=
 #guard (trace witMeetTwin).map (·.1) == ["raw", "hops", "rub", "mid", "hops", "rub", "mid"]
 -- the kept-edge pass form per pass (O40's `perPassK`): it holds raw and after `+remove-hops` (level `2`), and
 -- FAILS from the first `+remove-useless-branching` on
-#guard perPassK mkOne 2 2 witMeetTwin == [(true, 2, true), (true, 2, true)] ++ List.replicate 5 (false, 0, true)
+#guard perPassK false mkOne 2 2 witMeetTwin == [(true, 2, true), (true, 2, true)] ++ List.replicate 5 (false, 0, true)
 -- the kids of `11` per level (`0`, `1`, `2`): raw and after `+remove-hops` `11` itself (DIRECT) at level `2`;
 -- after `+remove-useless-branching` and `+remove-empty-middle` none
 #guard ((trace witMeetTwin).take 4).map (fun (p : String × List (Nat × Blob)) =>
-    (ctxsK mkOne 2 3 p.2).map fun (ck, kn) => kidsOf 2 ck kn 11) ==
+    (ctxsK false mkOne 2 3 p.2).map fun (ck, kn) => kidsOf 2 ck kn 11) ==
   [[[], [(11, 1)], []], [[], [(11, 1)], []], [[], [], []], [[], [], []]]
 -- **the model's `+alias` keeps the bad block** on the loop's output (`ReadsLoop` false)
 #guard aliasReads 2 witMeetTwin == false
@@ -74,13 +74,13 @@ def wits10 : List (List (Nat × Blob) × Nat) := wits8 ++ [(witCopyTwin, 2), (wi
 #guard wits10.all fun (l, n) => (clauses n l).take 12 |>.all id
 -- per witness: (a level-`1` kid at every raw bad block, the kept-edge pass form raw, `aliasReads`):
 -- every raw level-`1` witness keeps `ReadsIn`; `witMeetTwin` is the one with the raw pass form and without it
-#guard wits10.map (fun (l, n) => ((levelsK mkOne 2 1 n l).all (·.2.2.1 != 0),
-    (levelsK mkOne 2 3 n l).all (·.2.2.1 != 0), aliasReads n l)) ==
+#guard wits10.map (fun (l, n) => ((levelsK false mkOne 2 1 n l).all (·.2.2.1 != 0),
+    (levelsK false mkOne 2 3 n l).all (·.2.2.1 != 0), aliasReads n l)) ==
   [(true, true, true), (true, true, true), (true, true, true), (true, true, true), (false, false, false),
    (false, false, false), (true, true, true), (false, false, false), (false, true, true), (false, true, false)]
 -- level `1` is not kept pass by pass: `witOpen`, `witOne`
 #guard [(witOpen, 2), (witOne, 2)].map (fun (l, n) =>
-    (trace l).map fun (p : String × List (Nat × Blob)) => (levelsK mkOne 2 1 n p.2).all (·.2.2.1 != 0)) ==
+    (trace l).map fun (p : String × List (Nat × Blob)) => (levelsK false mkOne 2 1 n p.2).all (·.2.2.1 != 0)) ==
   [[true, true, false, false, false, false, false], [true, true] ++ List.replicate 8 false]
 
 end KidMeetTwinWitness
