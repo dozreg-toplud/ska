@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunEndDPV` ASSEMBLED: ONLY `+sect` IS LEFT (track C9h, 2026-12-07, continuation of C9g,
+  `reports-2026-12-07/track-C9h.md`; 7076c776 .. af416296).  New `Ska/DownParVRunAt.lean`: `runEndDPV_at` gives
+  `RunEndDPV` from `kuStepsGS_of` with every step theorem and law plugged in (C10 / C10b's tree steps,
+  `di_hopJoin`, C9g's three asks, `di_collapse`).  `di_collapse` (`hcollapse` at `DI`; `di_collapseHead`,
+  `di_emitBomb`), after a calculus change: the `collapse` field's pre `LL nex.laz` through `collapseK`,
+  `kur_n3G`, `kur_n4G`, `kur_n5G`, `kuStepsGS_of`.  `downPar_finishLFCS2_treap` NO LONGER asks `RunEndDPV`: in its
+  place three open facts about `+sect` at a ghost type (`DISect Ck`, `DIRst Ck`, `hck`).  `argLt_quiet` renamed
+  `ArgLt.quiet` (a clash with `SoftDonePreOf`).  `full17_linked` byte-identical.
+`downPar_finishLFCS2_treap` asks: for `DownPar` only the `+sect` facts (C9i); `SoftEmitAsk` (W28m's `MeanTieAsk`
+line), `ArgNoKey` (EXECUTED), and the run premises.
 - `MI`'s TREE CLAUSE RESTATED; ONE LEAP WALK FOR BOTH CONSUMERS (track W28l, 2026-12-07, continuation of W28k,
   `reports-2026-12-07/track-W28l.md`; 42f4f26c .. 4af354e2).  EXECUTED (`checks/Ska/MeanRunCheck.lean`, 36 s, the
   `%6` check through `runG`'s gate): the tree clause before `+leap` at every sub-run and every `%6`, nothing fails
