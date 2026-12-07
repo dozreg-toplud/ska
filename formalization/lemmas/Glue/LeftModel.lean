@@ -64,6 +64,12 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
   (`tabNeed_nn`), and the two agree where `+sure-of` of that run answers (`needNew_of`), which it does
   (`tabDone_sureOf`).  REFANS is SOFTANS (`refS_some_of_softR`); OPTTOT is `optTotal_refS` from the
   named premise `RefOptFacts`; `callee_tab` is the field from SOFTANS and `RefOptFacts`.
+* **SOFTANS a theorem under L1 at the bell** (`softAns_tab`, track L6): RUNAGREE (`runAgree_tab`: the
+  reference's `%done` run at `envD` and the table's at `envFinT` return the same `NextL`, by
+  `envOn_envD`), so the reference's collapse is `ordT` (`refCol_ordT`) and `finishLFCS2_of` applies
+  at the reference's own run (`refRun_pre`, `doneRun_col`); the pessimized case by `tabPes_kept` and
+  `tabNn_ord`.  `RefOptFacts` from `hD`'s `NaryFacts finT W` at a state of `W` (`refOptFacts_of`).
+  `callee_tab` now asks L1 at the keys `b` reaches and `RefOptFacts` only, at `jets-hot = ~`.
 -/
 
 set_option linter.unusedSectionVars false
