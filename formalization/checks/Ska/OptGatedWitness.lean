@@ -168,6 +168,7 @@ open Formalization SkaModel RawInvRegCheck RawInvRegFold RawInvRegGated OptGated
 def Formalization.SkaModel.OptGatedWitness.dataW : List Case :=
   (data.zipIdx.filter fun (c, i) => i % 20 == 0 || [141, 154, 165, 470, 549, 727, 954].contains c.idx).map (·.1)
 #guard ((dataW.filter fun c => !gatedC c.nargs (unmug c.blks)).map (·.idx)) == [141, 154, 165, 470, 549, 727, 954]
-#guard ((dataW.filter fun c => match structOut (unmug c.blks) with
+-- (after the loop, without 549 and 954: the loop takes 6 s and 42 s on them; they are in the full sweep)
+#guard (((dataW.filter fun c => c.idx != 549 && c.idx != 954).filter fun c => match structOut (unmug c.blks) with
     | some l' => !gatedC c.nargs l'
-    | none => true).map (·.idx)) == [141, 154, 165, 470, 549, 727, 954]
+    | none => true).map (·.idx)) == [141, 154, 165, 470, 727]
