@@ -16,7 +16,11 @@ sources of `cond`, fresh registers; `branchesT` reads the sources at the snapsho
 
 * `ArgC.argLt`, `argC_gen0`, `argLt_quiet`;
 * **`argLt_softDone`**: `ArgLt` where `+soft-done` starts, from `RunPre` and `SoftCases` (the run's
-  `UpW` from the empty state, `Comp.runLCS2_ret`; `+need-ord-alloc-regs` and `+coerce-lazy` are quiet).
+  `UpW` from the empty state, `Comp.runLCS2_ret`; `+need-ord-alloc-regs` and `+coerce-lazy` are quiet);
+* `argLt_of_up`, **`argLt_forkStart`** (track W28b): `ArgLt` where `+fork` starts (C8's premise (iv)),
+  at the state after the `%6`'s `+re`, from `ArgC` at a state the run grew from (`argC_gen0`);
+* **`softDonePre_of`** (track W28b): `SoftDonePre` with `ArgLt` and `head ≠ last` discharged, from
+  `RunPre`, `SoftCases`, `CovNode`, and, per entry where its `+soft-emit` starts, `hl` and `MeanRub`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -64,12 +68,64 @@ theorem argLt_softDone {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
   exact argLt_quiet (argLt_quiet (ArgC.argLt A1) q2 r2) ((qs_coerceLazyLS nedFinal less _ _).q _ _ _ h3)
     (hC'.re _ _ _ _ _ _ _ h3)
 
+/-- **`ArgLt` at every state a growth reaches** from a state with `ArgC` (`ArgC` is the field
+`UpP.arg` of every growth). -/
+theorem argLt_of_up {g0 g : Comp.Gen Map} {P : Comp.Gen Map → Prop} (h0 : ArgC g0) (u : Up g0 g P) :
+    ArgLt g.blocks g.re :=
+  ArgC.argLt (u.arg h0)
+
+/-- **`ArgLt` where `+fork` starts** (track W28b; C8's premise (iv), `hA : ArgLt g.blocks g.re` of
+`downParV_forkL` / `downParV_forkStack` at the state `+fork` is handed): `sixNextForkT` takes `+re` at
+the `%6`'s start `g` and hands the state after it, `ga`, to `forkL nex rc` with `rc` the register just
+taken.  The run grows from the empty state (`argC_gen0`) to `g` (`Up`, the run's `UpW` up to the `%6`,
+e.g. `w.1` of `runLCS2_ret`'s steps), so `ArgLt` holds at `ga`, and `rc` is below its `re` (the premise
+`rc < re` of `forkL_ret`). -/
+theorem argLt_forkStart {g0 g ga : Comp.Gen Map} {P : Comp.Gen Map → Prop} {rc : Nat} (h0 : ArgC g0)
+    (u : Up g0 g P) (e : (re : CM Map Nat) g = some (rc, ga)) : ArgLt ga.blocks ga.re ∧ rc < ga.re := by
+  obtain ⟨r, g', e', rfl, u', hre, -⟩ := ret_re' g
+  rw [e'] at e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  exact ⟨ArgC.argLt (u'.arg (u.arg h0)), by omega⟩
+
+/-- **`SoftDonePre` from `hl` and `MeanRub` along `+soft-done`** (track W28b): `ArgLt` where
+`+soft-done` starts is `argLt_softDone`; `head ≠ last` at each entry is `SoftEntG.ne` where `+soft-done`
+starts (`softEnt_fin`; a fact of the labels, which `+soft-emit` does not change); left as the named
+premise `hE`, at each entry, at the state its `+soft-emit` starts: `head` reaches `last` (C4's `hl`) and
+`MeanRub`. -/
+theorem softDonePre_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : Comp.RunPre env snd true Option.none nm) (hC : Comp.SoftCases env nm)
+    (hcov : ∀ nex g1 nedFinal g2,
+      runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+      (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+      Nodes (fun _ s => CovNode Map nedFinal less s) 0 nex.laz)
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2)
+    (hE : ∀ nex g1 nedFinal g2 u g3,
+      runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+      (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+      coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+      ∀ pre o s rest g, tapS g3.soft = pre ++ (o, s) :: rest →
+        (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) →
+        (s.req ≠ [] → RFrom g.blocks s.head s.last) ∧ MeanRub (softV g3.soft) g s) :
+    SoftDonePre (S := S) (Map := Map) env snd tapS nm ord less := by
+  intro nex g1 nedFinal g2 u g3 h1 h2 h3
+  refine ⟨argLt_softDone hpre hC h1 h2 h3, fun pre o s rest g ht hd => ?_⟩
+  obtain ⟨hl, hr⟩ := hE nex g1 nedFinal g2 u g3 h1 h2 h3 pre o s rest g ht hd
+  have G := (Comp.softEnt_fin hpre hC h1 h2 (hcov nex g1 nedFinal g2 h1 h2) h3).2.1 o s
+    (hT _ (o, s) (by rw [ht]; exact List.mem_append_right _ List.mem_cons_self))
+  exact ⟨fun _ => G.ne, hl, hr⟩
+
 #check @getJmps_eq_finJumps
 #check @ArgC.argLt
 #check @argC_gen0
 #check @argLt_quiet
 #check @argLt_softDone
+#check @argLt_of_up
+#check @argLt_forkStart
+#check @softDonePre_of
 #print axioms argLt_softDone
+#print axioms argLt_forkStart
+#print axioms softDonePre_of
 
 end Raw
 end SkaModel
