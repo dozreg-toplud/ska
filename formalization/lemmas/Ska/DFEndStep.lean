@@ -39,6 +39,9 @@ first or defines below `re`, every original of `cond` below `re`.
   old top's targets, its end reads only fresh registers the new trees kill at `bo`; `dfG_hop` is its
   instance), **`dfG_simpleNext`** (`%done`, `%pick` by `dfG_emitTop`), **`dfG_fromL`** (a law),
   **`dfG_softBond`** (vacuous: the soft entry is keyed at the top's target).
+* Track O51g: **`dfGS_merge`** (`DFG` and `DFSide` after a walk of ops in front that is a `MergeR`), with
+  `dfSide_walk`, `dfSide_hop`, `gEntry_hopPrep`; **`dfGS_copy`**, **`dfGS_copyAll`** (`mr_copyLazyL`);
+  **`mr_walkLoop`** (a two-halves walk is a `MergeR` when every node is: `NodeMR`), **`dfGS_split`**.
 -/
 
 set_option linter.unusedSectionVars false
