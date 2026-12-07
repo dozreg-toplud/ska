@@ -30,7 +30,8 @@ calculus of `RawInvCLKUStack.lean` beside `DI`).
 
 * Track W28m: **`mi_split`** (`hsplit` from a state with no drop: the walk `allE_walkLoop` of
   `RunTreeFrame.lean` at `walkKeeps_split`, whose node fact is `splitSure_root`: a root at a pure path
-  stays at one in a half, the other bunt, or `+split-need`'s `con` defines it), **`mi_simpleNext`**.
+  stays at one in a half, the other bunt, or `+split-need`'s `con` defines it), **`mi_simpleNext`**,
+  **`mi_forl`** (`labLt_emitted`, `tieKeep_emit_lab`).
   `+into` is NOT an instance: `+into-sure` puts the look `axe` into every rest node, so a rest node at a
   live `%mean` key is neither bunt nor look-free (report W28m, section 3).
 
@@ -801,6 +802,49 @@ theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
             unfold elEs; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨l, hl, List.mem_append_right _ hpe⟩)⟩
   · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
 
+/-! ## `+forl` (track W28m: the stack is kept) -/
+
+/-- An emitted block is at `bo`, so the blocks stay below the new `bo`. -/
+theorem labLt_emitted {g : Comp.Gen Map} (b : Blob) (L : LabLt g) : LabLt (g.emitted b) := by
+  intro k b' hb
+  simp only [Comp.Gen.emitted] at hb ⊢
+  split at hb
+  · exact Nat.lt_succ_of_lt (L k b' hb)
+  · rw [HoonMap.get_put] at hb
+    split at hb
+    · rename_i h; rw [h]; exact Nat.lt_succ_self _
+    · exact Nat.lt_succ_of_lt (L k b' hb)
+
+/-- **One emit keeps what `MI` reads of the state** (any blob: the hops of `+forl` pass arguments). -/
+theorem tieKeep_emit_lab {b : Blob} {g g' : Comp.Gen Map} {o : Nat} (e : (emit b : CM Map Nat) g = some (o, g'))
+    (L : LabLt g) : TieKeep g g' ∧ LabLt g' ∧ g.bo ≤ g'.bo := by
+  obtain ⟨-, rfl⟩ := emit_lab e
+  exact ⟨tieGrow_emit b g _ _ L e, labLt_emitted b L, Nat.le_succ _⟩
+
+/-- **`hforl` of `kuStepsGS_of` at `MI`**: `+forl` emits three blocks and keeps the stack. -/
+theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    (hn : NoA th) {s : GenSf Map} {x : Nat × Nat} {s' : GenSf Map} (ho : ForlAt o th s.g)
+    (e : liftS (Comp.forl r o : CM Map (Nat × Nat)) s = some (x, s')) (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (gx : GXl s.g.re [r]) : MI ((CGoalL.next laz th, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold Comp.forl at e'
+  obtain ⟨r0, g1, e1, e'⟩ := bind_some e'
+  obtain ⟨r1, g2, e2, e'⟩ := bind_some e'
+  obtain ⟨a, g3, e3, e'⟩ := bind_some e'
+  obtain ⟨b0, g4, e4, e'⟩ := bind_some e'
+  obtain ⟨b1, g5, e5, e'⟩ := bind_some e'
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+  obtain ⟨-, rfl⟩ := e'
+  rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
+  obtain ⟨-, rfl⟩ := e1
+  obtain ⟨-, rfl⟩ := e2
+  obtain ⟨k3, l3, b3⟩ := tieKeep_emit_lab e3 (fun k b hb => D.lab k b hb)
+  obtain ⟨k4, l4, b4⟩ := tieKeep_emit_lab e4 l3
+  obtain ⟨k5, l5, b5⟩ := tieKeep_emit_lab e5 l4
+  have k0 : TieKeep s.g { s.g with re := s.g.re + 1 + 1 } := ⟨fun _ h => h, fun _ h => h⟩
+  exact D.frame (k0.trans (k3.trans (k4.trans k5))) l5 (Nat.le_trans b3 (Nat.le_trans b4 b5))
+    fun e1 he1 p hp => Or.inl ⟨e1, he1, hp⟩
+
 #check @must_state
 #check @opDefd_front
 #check @splitNeed_state
@@ -814,6 +858,10 @@ theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
 #print axioms mi_split
 #check @mi_simpleNext
 #print axioms mi_simpleNext
+#check @labLt_emitted
+#check @tieKeep_emit_lab
+#check @mi_forl
+#print axioms mi_forl
 #check @mi_pastFork
 #print axioms mi_pastFork
 #check @mi_wrap
