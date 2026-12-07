@@ -1879,6 +1879,12 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE TOP NARROWS: `hA` AND `LinkedLeft.optPill` GONE (coordinator, 2026-12-07 evening, d90baf24; the user:
+  a pure narrowing needs no asking).  `full17_linked` passes `calleeNeedsAlloc_of hD spRestReach17 hL.rest`
+  (T7b) where it asked `hA : CalleeNeedsAlloc (UnaryRun ArP)`, and `finTabOK_of_left` takes `hK` to give
+  `FinTabOK.optPill` by `optPill_of_inFrag hK hL.inFrag` (T7; moved from `Glue/LeftMap.lean` into
+  `Glue/Linked17.lean`, which now imports `Glue/OptRingUse` and `Glue/NeedsAllocOf`).  The top asks `hD`, `hO`,
+  `hK`, `hL`; `LinkedLeft` has one field fewer.  Axioms unchanged: [propext, Classical.choice, Quot.sound].
 - `rawNaryD_dirFrag` ON THE NEW TOWER; ONE FINISH OVER BOTH TOWERS (track B5, 2026-12-07, continuation of B4,
   `reports-2026-12-07/track-B5.md`; 3034c14a .. 5254b362).  `RunOKGD → RunOKGB` does NOT hold, even at `gen0`
   (`GrowR` is not `GrowU`).  So ONE finish over both towers: `RunOKGF d`, `finishLFC_contractGBN {d}` (the
