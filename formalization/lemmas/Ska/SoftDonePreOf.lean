@@ -16,7 +16,9 @@ sources of `cond`, fresh registers; `branchesT` reads the sources at the snapsho
 
 * `ArgC.argLt`, `argC_gen0`, `argLt_quiet`;
 * **`argLt_softDone`**: `ArgLt` where `+soft-done` starts, from `RunPre` and `SoftCases` (the run's
-  `UpW` from the empty state, `Comp.runLCS2_ret`; `+need-ord-alloc-regs` and `+coerce-lazy` are quiet).
+  `UpW` from the empty state, `Comp.runLCS2_ret`; `+need-ord-alloc-regs` and `+coerce-lazy` are quiet);
+* `argLt_of_up`, **`argLt_forkStart`** (track W28b): `ArgLt` where `+fork` starts (C8's premise (iv)),
+  at the state after the `%6`'s `+re`, from `ArgC` at a state the run grew from (`argC_gen0`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -64,12 +66,34 @@ theorem argLt_softDone {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
   exact argLt_quiet (argLt_quiet (ArgC.argLt A1) q2 r2) ((qs_coerceLazyLS nedFinal less _ _).q _ _ _ h3)
     (hC'.re _ _ _ _ _ _ _ h3)
 
+/-- **`ArgLt` at every state a growth reaches** from a state with `ArgC` (`ArgC` is the field
+`UpP.arg` of every growth). -/
+theorem argLt_of_up {g0 g : Comp.Gen Map} {P : Comp.Gen Map → Prop} (h0 : ArgC g0) (u : Up g0 g P) :
+    ArgLt g.blocks g.re :=
+  ArgC.argLt (u.arg h0)
+
+/-- **`ArgLt` where `+fork` starts** (track W28b; C8's premise (iv), `hA : ArgLt g.blocks g.re` of
+`downParV_forkL` / `downParV_forkStack` at the state `+fork` is handed): `sixNextForkT` takes `+re` at
+the `%6`'s start `g` and hands the state after it, `ga`, to `forkL nex rc` with `rc` the register just
+taken.  The run grows from the empty state (`argC_gen0`) to `g` (`Up`, the run's `UpW` up to the `%6`,
+e.g. `w.1` of `runLCS2_ret`'s steps), so `ArgLt` holds at `ga`, and `rc` is below its `re` (the premise
+`rc < re` of `forkL_ret`). -/
+theorem argLt_forkStart {g0 g ga : Comp.Gen Map} {P : Comp.Gen Map → Prop} {rc : Nat} (h0 : ArgC g0)
+    (u : Up g0 g P) (e : (re : CM Map Nat) g = some (rc, ga)) : ArgLt ga.blocks ga.re ∧ rc < ga.re := by
+  obtain ⟨r, g', e', rfl, u', hre, -⟩ := ret_re' g
+  rw [e'] at e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  exact ⟨ArgC.argLt (u'.arg (u.arg h0)), by omega⟩
+
 #check @getJmps_eq_finJumps
 #check @ArgC.argLt
 #check @argC_gen0
 #check @argLt_quiet
 #check @argLt_softDone
+#check @argLt_of_up
+#check @argLt_forkStart
 #print axioms argLt_softDone
+#print axioms argLt_forkStart
 
 end Raw
 end SkaModel
