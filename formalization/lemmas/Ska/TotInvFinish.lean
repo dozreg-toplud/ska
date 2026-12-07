@@ -5,6 +5,7 @@ import lemmas.Ska.TotInvSoftReq
 import lemmas.Ska.CoerceOKOf
 import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.TotInvFinDone
+import lemmas.Ska.RawInvSoftEmit
 
 /-!
 # `TotInv` of the n-ary soft straight at the finish (tracks O19, O30)
@@ -101,22 +102,39 @@ theorem defOnceR_finPes_none {ring : Bell → Option Noun} {ned : Need} {o : Nat
   defOnceR_of_defUniq (toStraightF_defUniq hU (unproxyInj_of hK) h)
 
 /-- **`DefOnceR` of the n-ary soft straight at no pessimization** from the count of `+soft-done`
-(`SoftDoneCnt`; track O46: `DefUniq` at the state handed to `finPes` is `du_finState`, the baked
-immediates by `BakeRegs` of the `bake`, `bakeRegs_bakeNeed` at the instance) and the proxy fact on the
-definitions at that state. -/
+(`SoftDoneCnt`, track O47: `softDoneCnt_of` from `tapS` listing the map's entries once and the
+named per-entry facts `SoftCntSt` where `+soft-done` starts; track O46: `DefUniq` at the state
+handed to `finPes` is `du_finState`, the baked immediates by `BakeRegs` of the `bake`,
+`bakeRegs_bakeNeed` at the instance) and the proxy fact on the definitions at that state. -/
 theorem defOnceR_finishLFCS2 [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
-    (hS : SoftDoneCnt (S := S) env snd tapS nm ord less) (hB : BakeRegs bake)
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less) (hB : BakeRegs bake)
     (hK : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → KeyDefFree g4.cond g4.blocks)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake Option.none = some c) : Opt.DefOnceR c.blocks := by
   obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
-  exact defOnceR_finPes_none (du_finState hS hB hF) (hK g4 hF) hp
+  exact defOnceR_finPes_none (du_finState (softDoneCnt_of hT hN hC) hB hF) (hK g4 hF) hp
+
+/-- **`defOnceR_finishLFCS2` at the glue's instance** (the treaps, `TreapMap.tap`): `tapS` is a
+theorem there (`mem_tap`, `tap_keys_nodup`), so the soft count rests on `SoftCntSt` only. -/
+theorem defOnceR_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)}
+    {c : Straight (Compiler.TreapMap Hoon.mugF)}
+    (hC : SoftCntSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less) (hB : BakeRegs bake)
+    (hK : ∀ g4 : Comp.Gen (Compiler.TreapMap Hoon.mugF), FinState (S := S) env snd Compiler.TreapMap.tap nm ord less bake g4 →
+      KeyDefFree g4.cond g4.blocks)
+    (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c) :
+    Opt.DefOnceR c.blocks :=
+  defOnceR_finishLFCS2 (fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => tap_keys_nodup m)
+    hC hB hK h
 
 #check @keyFree_of_keyDefFree
 #check @defOnceR_finPes_none
 #check @defOnceR_finishLFCS2
+#check @defOnceR_finishLFCS2_treap
 #print axioms defOnceR_finishLFCS2
+#print axioms defOnceR_finishLFCS2_treap
 
 end Raw
 end SkaModel
