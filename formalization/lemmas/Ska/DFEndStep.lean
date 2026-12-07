@@ -191,13 +191,14 @@ theorem blockRF_aug_pre {ks : Nat → List Nat} {A : List Pole} {b : Blob} {y : 
 with the ops `F k` in front at every old label) with the kills `K'` is live in the augmented blocks `bl` with
 the kills `K`, and has the property `P` that every register a block of `bl` reads first or defines has;
 when the ops in front read first only what `K'` kills there (`hrd`), the pseudo-definitions `ks` of a
-`P` register are among `ks'`, and `K` kills a `P` register only where `K'` does. -/
+`P` register are among `ks'`, and `K` kills a `P` register only where `K'` does or the augmented ops in
+front define it (track O51f: a step that moves a tree register into the ops in front). -/
 theorem liveK_neu_fwd {bo : Nat} {bl bl' : Map Blob} {F : Nat → List Pole} {ks ks' : Nat → List Nat}
     {K K' : Nat → Nat → Prop} {P : Nat → Prop}
     (hB : ∀ x, x < bo → HoonMap.get bl' x = (HoonMap.get bl x).map (pre (F x)))
     (hj : ∀ x b j, HoonMap.get bl x = some b → j ∈ getJmps b.fin → j.there < bo)
     (hP : ∀ x b z, HoonMap.get bl x = some b → BlockRF b z ∨ z ∈ blockDefs b → P z)
-    (hks : ∀ w z, P w → z ∈ ks w → z ∈ ks' w) (hK : ∀ x z, P z → K x z → K' x z)
+    (hks : ∀ w z, P w → z ∈ ks w → z ∈ ks' w) (hK : ∀ x z, P z → K x z → K' x z ∨ z ∈ defsOf (augOps ks' (F x)))
     (hrd : ∀ x z, OpsRF (F x) z → K' x z) {x z : Nat}
     (h : LiveK (mapVals (augBlob ks') bl') K' x z) : x < bo → LiveK (mapVals (augBlob ks) bl) K x z ∧ P z := by
   induction h with
@@ -208,12 +209,12 @@ theorem liveK_neu_fwd {bo : Nat} {bl bl' : Map Blob} {F : Nat → List Pole} {ks
     | none => rw [hb0] at hb; cases hb
     | some b0 =>
       rw [hb0] at hb; cases hb
-      rcases blockRF_aug_pre_inv hr with hr | ⟨-, hr⟩
+      rcases blockRF_aug_pre_inv hr with hr | ⟨hnd, hr⟩
       · exact absurd (hrd x r hr) hk
       · have hr1 := blockRF_aug_mono (ks := ks') (ks' := ks)
           (fun w hw hz => hks w r (hP x b0 w hb0 (Or.inr hw)) hz) hr
         have hPr : P r := hP x b0 r hb0 (Or.inl (blockRF_of_aug hr1))
-        exact ⟨LiveK.here (by rw [get_mapVals, hb0]; rfl) hr1 fun e => hk (hK x r hPr e), hPr⟩
+        exact ⟨LiveK.here (by rw [get_mapVals, hb0]; rfl) hr1 fun e => (hK x r hPr e).elim hk hnd, hPr⟩
   | @next x b j r hb hjm _ hd hk ih =>
     intro hx
     rw [get_mapVals, hB x hx] at hb
@@ -223,7 +224,7 @@ theorem liveK_neu_fwd {bo : Nat} {bl bl' : Map Blob} {F : Nat → List Pole} {ks
       rw [hb0] at hb; cases hb
       obtain ⟨hl, hPr⟩ := ih (hj x b0 j hb0 hjm)
       refine ⟨LiveK.next (b := augBlob ks b0) (by rw [get_mapVals, hb0]; rfl) hjm hl (fun hm => hd ?_)
-        fun e => hk (hK x r hPr e), hPr⟩
+        fun e => (hK x r hPr e).elim hk fun hm => hd (mem_blockDefs_aug_pre.mpr (Or.inr hm)), hPr⟩
       exact mem_blockDefs_aug_pre.mpr (Or.inl (blockDefs_aug_mono (ks := ks') (ks' := ks)
         (fun w hw hz => hks w r (hP x b0 w hb0 (Or.inr hw)) hz) hm))
 
@@ -402,11 +403,12 @@ targets `T`, with the ops `F k` put in front of the block at every old label `k`
   the new `cond`; `frontDef`: every definition of `F k` is fresh or a tree register at `k` (the walked
   need: `+collapse-gate`'s `mov`, `+kern`'s `kernNeed`), and no key of the new `cond`;
 * (N3) `key`: every new or changed key of `cond` is fresh and was no key (old keys keep their values);
-* (N4) `read`: every register `F k` reads first is killed at `k` (its original a tree register there:
-  the walk's node clause covers the fresh proxy keys and sources `F k` reads);
+* (N4) `read`: every register `F k` reads first is killed at `k` after the step (its original a register of
+  the new stack's tree there, `V'`: the walk's node clause covers the fresh proxy keys and sources `F k`
+  reads; track O51f: `V'` is `V` at a step that keeps the stack);
 * (N5) `jmp`: every jump of a block from the old `bo` on targets a label from the old `bo` on or a target
   of the stack (with `FreshNJ` and `JmpLt`, no old label reaches a new block). -/
-structure DFNeu (V : Nat → List Nat) (T : Nat → Prop) (F : Nat → List Pole) (g g' : Comp.Gen Map) : Prop where
+structure DFNeu (V V' : Nat → List Nat) (T : Nat → Prop) (F : Nat → List Pole) (g g' : Comp.Gen Map) : Prop where
   bo : g.bo ≤ g'.bo
   re : g.re ≤ g'.re
   body : ∀ k, k < g.bo → HoonMap.get g'.blocks k = (HoonMap.get g.blocks k).map (pre (F k))
@@ -415,7 +417,7 @@ structure DFNeu (V : Nat → List Nat) (T : Nat → Prop) (F : Nat → List Pole
   frontDef : ∀ k d, d ∈ defsOf (F k) → ((g.re ≤ d ∧ d < g'.re) ∨ d ∈ V k) ∧ HoonMap.get g'.cond d = Option.none
   key : ∀ r, HoonMap.get g'.cond r ≠ HoonMap.get g.cond r →
     g.re ≤ r ∧ r < g'.re ∧ HoonMap.get g.cond r = Option.none
-  read : ∀ k z, OpsRF (F k) z → unproxy g'.cond z ∈ V k
+  read : ∀ k z, OpsRF (F k) z → unproxy g'.cond z ∈ V' k
   jmp : ∀ k b, g.bo ≤ k → HoonMap.get g'.blocks k = some b → ∀ j ∈ getJmps b.fin, g.bo ≤ j.there ∨ T j.there
 
 /-- A register defined in the blocks has its original defined modulo `unproxy`. -/
@@ -432,10 +434,18 @@ below the old `bo`); a register live at an entry after the step is live before i
 original (`liveK_neu_fwd`: the ops in front read first only what is killed there, the pseudo-definitions
 grow by fresh keys only), so the old alternatives give the new ones: an orphan stays undefined (new
 definitions are fresh or tree registers), and a key live at a pending join stays live there
-(`liveK_neu_back`: the ops in front define neither it nor its original, which no tree kills there). -/
-theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map} {F : Nat → List Pole}
-    (D : DFG Gs s) (St : DFSide Gs s) (N : DFNeu (elsV Gs) (fun t => ∃ e ∈ Gs, t ∈ gTgts e.1) F s.g g') :
-    DFG Gs ⟨g', s.soft⟩ := by
+(`liveK_neu_back`: the ops in front define neither it nor its original, which no tree kills there).
+Track O51f: the step may also replace the stack by `Gs'` with the same targets (`htg`), whose trees per label
+are old tree registers or fresh registers that are no key (`W1`), and which keeps every old tree register at
+its label or has the ops in front define it there (`W2`: `+copy`'s moves, `+mede`'s constants); (N4) is then
+read at the new trees.  The step that keeps the stack is `Gs' := Gs`. -/
+theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
+    {F : Nat → List Pole} (D : DFG Gs s) (St : DFSide Gs s)
+    (N : DFNeu (elsV Gs) (elsV Gs') (fun t => ∃ e ∈ Gs, t ∈ gTgts e.1) F s.g g')
+    (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
+    (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (s.g.re ≤ q ∧ unproxy g'.cond q = q))
+    (W2 : ∀ x q, q ∈ elsV Gs x → q ∈ elsV Gs' x ∨ q ∈ defsOf (F x)) :
+    DFG Gs' ⟨g', s.soft⟩ := by
   have hsame : ∀ k, k < s.g.bo → SameAt k s.g.blocks g'.blocks := fun k hk =>
     ⟨fun b hb => ⟨pre (F k) b, by rw [N.body k hk, hb]; rfl, rfl, rfl⟩, fun hn => by rw [N.body k hk, hn]; rfl⟩
   have hold : ∀ r, r < s.g.re → HoonMap.get g'.cond r = HoonMap.get s.g.cond r := fun r hr =>
@@ -444,8 +454,9 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
   have hkey : ∀ r, HoonMap.get g'.cond r ≠ HoonMap.get s.g.cond r → s.g.re ≤ r ∧ HoonMap.get s.g.cond r = Option.none :=
     fun r e => ⟨(N.key r e).1, (N.key r e).2.2⟩
   have hrp : RPres s.g.blocks g'.blocks := rpres_sameAt fun x b hb => hsame x (St.lab x b hb)
-  have hent : ∀ t, GEntry g'.blocks Gs t → GEntry s.g.blocks Gs t := fun t h e he t' ht' b j hb hj hr =>
-    h e he t' ht' (pre (F t') b) j (by rw [N.body t' (St.lab t' b hb), hb]; rfl) hj (hrp _ _ hr)
+  have hent : ∀ t, GEntry g'.blocks Gs' t → GEntry s.g.blocks Gs t := fun t h e he t' ht' b j hb hj hr => by
+    obtain ⟨e', he', ht''⟩ := (htg t').mpr ⟨e, he, ht'⟩
+    exact h e' he' t' ht'' (pre (F t') b) j (by rw [N.body t' (St.lab t' b hb), hb]; rfl) hj (hrp _ _ hr)
   have hdef : ∀ y, Defd g'.blocks y → Defd s.g.blocks y ∨
       (((s.g.re ≤ y ∧ y < g'.re) ∨ ∃ k, y ∈ elsV Gs k) ∧ HoonMap.get g'.cond y = Option.none) := fun y h => by
     obtain ⟨o, b, hb, hm⟩ := defd_iff.mp h
@@ -465,7 +476,7 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
       obtain ⟨h2, -, h3⟩ := N.key y e
       rw [unproxy_none h3] at h1
       exact absurd h1 (Nat.not_lt.mpr h2)
-  refine ⟨⟨?_, ?_, ?_, D.ent, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, fun e he t ht => ?_, ?_⟩, ?_⟩
   · -- defLt
     intro y hy
     obtain ⟨y0, rfl, hd⟩ := defd_unpM_back hy
@@ -486,9 +497,11 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
         absurd (N.key y e).2.1 (Nat.not_lt.mpr hy)
       rw [unproxy_of_get this]
       exact D.unp y (Or.inl (Nat.le_trans N.re hy))
-    · have hlt : y < s.g.re := St.vlt z y hz.symm
-      rw [huo y hlt]
-      exact D.unp y (Or.inr ⟨z, hz⟩)
+    · rcases hz with hz | hz
+      · rcases W1 z y hz with hz | ⟨-, h⟩
+        · rw [huo y (St.vlt z y (Or.inr hz))]; exact D.unp y (Or.inr ⟨z, Or.inl hz⟩)
+        · exact h
+      · rw [huo y (St.vlt z y (Or.inl hz))]; exact D.unp y (Or.inr ⟨z, Or.inr hz⟩)
   · -- into
     intro k b j c hb hj hc
     rw [unpM, get_mapVals] at hb
@@ -505,15 +518,20 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
       · have := D.ent e he _ ht
         change HoonMap.get s.soft j0.there = some c at hc
         rw [this] at hc; cases hc
+  · -- ent
+    obtain ⟨e', he', ht'⟩ := (htg t).mp ⟨e, he, ht⟩
+    exact D.ent e' he' t ht'
   · -- sese
-    intro e he t ht o c hc
+    intro e0 he0 t ht0 o c hc
+    obtain ⟨e, he, ht⟩ := (htg t).mp ⟨e0, he0, ht0⟩
     obtain ⟨ho, hla, hpl⟩ := St.soft o c hc
     refine (D.sese e he t ht o c hc).grow hsame St.lab St.jmp ho fun k b j hk hb hj => ?_
     rcases N.jmp k b hk hb j hj with h1 | ⟨e', he', ht'⟩
     · exact ⟨fun r => absurd (softReg_lt St.jmp ho r) (Nat.not_lt.mpr h1), fun e => by omega, fun e => by omega⟩
     · exact (D.sese e' he' _ ht' o c hc).ent
   · -- orph
-    intro bl' hp' e he t ht hen z hl
+    intro bl' hp' e0 he0 t ht0 hen z hl
+    obtain ⟨e, he, ht⟩ := (htg t).mp ⟨e0, he0, ht0⟩
     obtain ⟨bl, hp⟩ := post_exists (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks
     have hB : ∀ x, x < s.g.bo → HoonMap.get bl' x = (HoonMap.get bl x).map (pre (F x)) := fun x hx => by
       rw [hp' x, hp x]
@@ -534,7 +552,19 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
       exact St.ment x b0 z hb0 h
     obtain ⟨hl0, hz⟩ := liveK_neu_fwd (K := fun x y => unproxy s.g.cond y ∈ elsV Gs x) hB hjb hP
       (fun w z hw => (keysTo_grow hkey hw).1)
-      (fun x z hz hk => show unproxy g'.cond z ∈ elsV Gs x by rw [huo z hz]; exact hk)
+      (fun x z hz hk => by
+        rcases W2 x _ hk with h | h
+        · exact Or.inl (show unproxy g'.cond z ∈ elsV Gs' x by rw [huo z hz]; exact h)
+        · refine Or.inr ((mem_defsOf_augOps_iff _).mpr ?_)
+          have hw := (N.frontDef x _ h).2
+          cases hc : HoonMap.get g'.cond z with
+          | none =>
+            have e1 := unproxy_none hc
+            rw [huo z hz] at e1
+            exact Or.inl (e1 ▸ h)
+          | some p =>
+            refine Or.inr ⟨_, h, List.mem_filter.mpr ⟨(HoonMapKeys.mem_keys _ _).mpr (by rw [hc]; rfl), ?_⟩⟩
+            rw [beq_iff_eq, unproxy_none hw, huo z hz])
       (fun x z hr => N.read x z hr) hl (St.tgt e he t ht)
     rcases D.orph bl hp e he t ht (hent t hen) z hl0 with ⟨h1, h2, h3⟩ | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
     · refine Or.inl ⟨?_, fun hd => ?_, fun x => ?_⟩
@@ -551,20 +581,26 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
           rcases hf with ⟨hf1, -⟩ | ⟨k, hk⟩
           · exact absurd h1 (Nat.not_lt.mpr hf1)
           · exact (h3 k).1 hk
-      · show unproxy g'.cond z ∉ elsV Gs x ∧ unproxy g'.cond z ∉ softV s.soft x
-        rw [huo z hz]; exact h3 x
+      · show unproxy g'.cond z ∉ elsV Gs' x ∧ unproxy g'.cond z ∉ softV s.soft x
+        rw [huo z hz]
+        exact ⟨fun hm => (W1 x _ hm).elim (h3 x).1 fun h => absurd h1 (Nat.not_lt.mpr h.1), (h3 x).2⟩
     · have hcl : unproxy s.g.cond z < s.g.re := by
         cases hc : HoonMap.get s.g.cond z with
         | none => exact absurd (unproxy_none hc) hne
         | some p =>
           have : unproxy s.g.cond z = p.1 := by simp [unproxy, hc]
           rw [this]; exact St.cond z p.1 p.2 hc
-      refine Or.inr ⟨?_, e2, he2, t2, ht2, fun h => hn2 (hent t2 h), hrp _ _ hr2, ?_⟩
+      obtain ⟨e3, he3, ht3⟩ := (htg t2).mpr ⟨e2, he2, ht2⟩
+      refine Or.inr ⟨?_, e3, he3, t2, ht3, fun h => hn2 (hent t2 h), hrp _ _ hr2, ?_⟩
       · show unproxy g'.cond z ≠ z
         rw [huo z hz]; exact hne
       · refine liveK_neu_back (P := fun w => w < s.g.re) hB hlab (fun x b w hb hw => hP x b w hb (Or.inr hw))
           (fun w hw hm => Classical.byContradiction fun hn => absurd hz (Nat.not_lt.mpr ((keysTo_grow hkey hw).2 hm hn)))
-          (fun x hk => show unproxy s.g.cond z ∈ elsV Gs x by rw [← huo z hz]; exact hk) (fun x hk hm => ?_) hl2
+          (fun x hk => by
+            rcases W1 x _ hk with h | h
+            · show unproxy s.g.cond z ∈ elsV Gs x
+              rw [← huo z hz]; exact h
+            · rw [huo z hz] at h; exact absurd hcl (Nat.not_lt.mpr h.1)) (fun x hk hm => ?_) hl2
         rcases (mem_defsOf_augOps_iff _).mp hm with hm | ⟨w, hw, hzw⟩
         · rcases (N.frontDef x z hm).1 with ⟨h, -⟩ | h
           · exact absurd hz (Nat.not_lt.mpr h)
@@ -673,7 +709,7 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
     · obtain ⟨op, hop, hd⟩ := mem_defsOf.mp hm
       rw [(hbd op hop).1] at hd; cases hd
   -- the neutral part, at the old stack and the old `re`
-  have N : DFNeu (elsV (E :: Gs)) (fun t => ∃ e ∈ (E :: Gs), t ∈ gTgts e.1) (fun _ => []) s.g
+  have N : DFNeu (elsV (E :: Gs)) (elsV (E :: Gs)) (fun t => ∃ e ∈ (E :: Gs), t ∈ gTgts e.1) (fun _ => []) s.g
       { s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } := {
     bo := Nat.le_succ _
     re := Nat.le_refl _
@@ -691,7 +727,7 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
       rcases get_put_cases hb' with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
       · exact Or.inr ⟨_, List.mem_cons_self .., (hjb j hj).2⟩
       · exact absurd (St.lab k b' hb0) (Nat.not_lt.mpr hk) }
-  have D1 := dfG_neutral D St N
+  have D1 := dfG_neutral D St N (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h)
   -- the trees, per label
   have V1' : ∀ x q, q ∈ elsV (E' :: Gs) x → x ≠ s.g.bo → q ∈ elsV (E :: Gs) x := fun x q hq hx => by
     rcases mem_elsV_cons.mp hq with hq | hq
