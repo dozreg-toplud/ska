@@ -2,6 +2,7 @@ import lemmas.Glue.Linked17
 import lemmas.Compiler.CompSccLoopKids
 import lemmas.Compiler.CompSccLoopClose
 import lemmas.Compiler.CompSccOfMissEnc
+import lemmas.Ska.TotInvFinish
 
 /-!
 # `LinkedLeft`'s model facts at `F := finT` (track L1, 2026-12-07)
@@ -1040,32 +1041,34 @@ theorem tabNeed_nn (L : LongB FinMap) (h : Noun) {c : Bell} {nd : NeedOrd}
   rw [Option.some.inj h1, hnp, h4]
 
 open Classical Comp in
-/-- **Where the final pass does not pessimize, the soft reference answers what `refS` answers**
-(`refS` is `refR` where it answers, and there `softR` answers the same, `finishLFCS2_of_finishLFCR`;
-the step of `softAgree_all`). -/
+/-- **The soft reference answers what `refS` answers** at an n-ary form: at a pessimized bell `refS`
+is `softR`; elsewhere `refS` is `refR` where it answers, and there `softR` answers the same
+(`finishLFCS2_of_finishLFCR`; the step of `softAgree_all`). -/
 theorem softR_of_refS {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {c : Bell}
-    {s : Straight (TreapMap mugF)} (hp : D.pes L j h c = Option.none) (hs : refS D L j h c false = some s) :
+    {s : Straight (TreapMap mugF)} (hs : refS D L j h c false = some s) :
     softR D L j h c false = some s := by
-  have hn : ¬ (false = false ∧ D.pes L j h c ≠ Option.none) := fun h => h.2 hp
-  unfold refS at hs
-  rw [if_neg hn] at hs
-  cases hr : refR D L j h c false with
-  | none => rw [hr] at hs; exact hs
-  | some x =>
-    rw [hr] at hs
-    cases hs
-    simp only [refR, refDHR, Bool.false_eq_true, if_false] at hr
-    simp only [softR, Bool.false_eq_true, if_false, hp, Option.map_none]
-    revert hr
-    cases c.less with
-    | mk cape data =>
-      simp only []
-      intro hr
-      obtain ⟨_, hreal, hr⟩ := Option.bind_eq_some_iff.1 hr
-      obtain ⟨nm, hinl, hr⟩ := Option.bind_eq_some_iff.1 hr
-      rw [hreal, Option.bind_some, hinl, Option.bind_some]
-      exact finishLFCS2_of_finishLFCR _ _ rfl _ _ _ _ _ hr
-    | _ => intro hr; cases hr
+  by_cases hp : D.pes L j h c = Option.none
+  · have hn : ¬ (false = false ∧ D.pes L j h c ≠ Option.none) := fun h => h.2 hp
+    unfold refS at hs
+    rw [if_neg hn] at hs
+    cases hr : refR D L j h c false with
+    | none => rw [hr] at hs; exact hs
+    | some x =>
+      rw [hr] at hs
+      cases hs
+      simp only [refR, refDHR, Bool.false_eq_true, if_false] at hr
+      simp only [softR, Bool.false_eq_true, if_false, hp, Option.map_none]
+      revert hr
+      cases c.less with
+      | mk cape data =>
+        simp only []
+        intro hr
+        obtain ⟨_, hreal, hr⟩ := Option.bind_eq_some_iff.1 hr
+        obtain ⟨nm, hinl, hr⟩ := Option.bind_eq_some_iff.1 hr
+        rw [hreal, Option.bind_some, hinl, Option.bind_some]
+        exact finishLFCS2_of_finishLFCR _ _ rfl _ _ _ _ _ hr
+      | _ => intro hr; cases hr
+  · rw [refS_pes hp] at hs; exact hs
 
 open Classical Comp in
 /-- **The need of the reference's straight where the final pass does not pessimize** is
@@ -1077,7 +1080,7 @@ theorem refS_need {L : LongB FinMap} {j h : Noun} {c : Bell} {s : Straight (Trea
     (∃ e, FinMap.get L.code c = some e) ∧ ∃ cape data, c.less = Sock.mk cape data ∧
       s.need = bakeNeedOrd (ordT L c) c.less := by
   have hp' : (DOf tabOf).pes L j h c = Option.none := hp
-  have hs' := softR_of_refS hp' hs
+  have hs' := softR_of_refS hs
   unfold softR at hs'
   simp only [Bool.false_eq_true, if_false] at hs'
   revert hs'
@@ -1233,6 +1236,58 @@ theorem needNew_tab {L : LongB FinMap} {j h : Noun} (hC : CodeClosed L.code) (hI
   needNew_of hC hI (fun cape _ _ _ _ _ hl henv hinl hrun =>
     tabDone_sureOf hC hI hT hFL hana hax (refS_need hp hs).1 hl henv hinl hrun cape) hn hp hs
 
+/-! ## REFANS and OPTTOT (track L5): both read the soft reference only -/
+
+open Classical Comp in
+/-- **REFANS from SOFTANS** (track L5): `refS` answers wherever the soft reference `softR` does (it is
+`softR`, or `refR` where that answers). -/
+theorem refS_some_of_softR {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun}
+    {c : Bell} {s : Straight (TreapMap mugF)} (hs : softR D L j h c false = some s) :
+    ∃ s', refS D L j h c false = some s' := by
+  unfold refS
+  split
+  · exact ⟨s, hs⟩
+  · cases refR D L j h c false with
+    | some x => exact ⟨x, rfl⟩
+    | none => exact ⟨s, hs⟩
+
+open Classical Comp in
+/-- **OPTFACTS: the facts of the optimizer's link class at the reference's finish** (track L5; named
+premise): the four facts `NaryFacts` (`Glue/DireMap.lean`) asks at the final data `F`, here at the
+soft finish of the reference at `c` (`envD`, `+inlined`, the table's shape `ordT`, its `pes`):
+`SoftCntSt` of the run, `DefFirst`, `DownPar`, `ReadsLoop` of the straight.  The same class that
+`hD`'s `leaves.naryCls` asks of the straights the gates return (`optTotal_finForm`). -/
+def RefOptFacts (L : LongB FinMap) (j h : Noun) (c : Bell) (s : Straight (TreapMap mugF)) : Prop :=
+  ∀ cape data nm, c.less = Sock.mk cape data → inlP L j h c = some nm →
+    finishLFCS2 (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j h c false) (snP L) TreapMap.tap nm
+      (ordT L c) cape (fun n => bakeNeed n (Sock.mk cape data)) ((tabOf.pes L h c).map fun np => (c, np)) = some s →
+    Raw.SoftCntSt (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j h c false) (snP L) nm (ordT L c) cape ∧
+      Opt.DefFirst s.blocks ∧ Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks
+
+open Classical Comp in
+/-- **OPTTOT from OPTFACTS** (track L5): the reference's straight is a straight of the soft finish
+(`softR_of_refS`), and there `OptTotal` is `optTotal_finishLFCS2_treap` (`BakeRegs` is
+`bakeRegs_bakeNeed`), as `optTotal_finForm` at the final data. -/
+theorem optTotal_refS {L : LongB FinMap} {j h : Noun} {c : Bell} {s : Straight (TreapMap mugF)}
+    (hs : refS (DOf tabOf) L j h c false = some s) (hN : RefOptFacts L j h c s) : OptTotal s := by
+  have hs' := softR_of_refS hs
+  unfold softR at hs'
+  simp only [Bool.false_eq_true, if_false] at hs'
+  revert hs'
+  cases hl : c.less with
+  | mk cape data =>
+    simp only []
+    intro hs'
+    obtain ⟨_, -, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+    obtain ⟨nm, hinl, hs'⟩ := Option.bind_eq_some_iff.1 hs'
+    have hs2 : finishLFCS2 (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j h c false) (snP L)
+        TreapMap.tap nm (ordT L c) cape (fun n => bakeNeed n (Sock.mk cape data))
+        ((tabOf.pes L h c).map fun np => (c, np)) = some s := by
+      rw [← hl]; exact hs'
+    obtain ⟨hC, hD, hW, hR⟩ := hN cape data nm hl hinl hs2
+    exact Compiler.optTotal_finishLFCS2_treap hs2 hC (bakeRegs_bakeNeed _) hD hW hR
+  | void => intro hs'; cases hs'
+
 open Classical Comp in
 /-- **THE FIELD `callee` (at `T := tabOf`) FROM THREE NAMED LEAVES** (track L4): at a bell `c`
 that `b` reaches with a table need `nd`, the reference `refS` answers (REFANS, TOTALITY), its
@@ -1278,6 +1333,25 @@ theorem callee_of {long : LongB FinMap} {jets hot : Noun} {b : Bell} {m : Bool}
       · cases hs
   · rw [if_neg hr] at hcn'
     cases hcn'
+
+open Classical Comp in
+/-- **THE FIELD `callee` (at `T := tabOf`) WITH NEEDNEW DISCHARGED** (track L5): `callee_of` at a code
+table with the invariants of a reached state (NEEDNEW is `needNew_tab`), from SOFTANS (TOTALITY: the
+soft reference answers at a reached bell with a table need; REFANS is `refS_some_of_softR`) and
+OPTFACTS (`RefOptFacts`, the optimizer's link class at the reference's straight; OPTTOT is
+`optTotal_refS`). -/
+theorem callee_tab {long : LongB FinMap} {jets hot : Noun} {b : Bell} {m : Bool}
+    (hC : CodeClosed long.code) (hI : InfoCalls long.code) (hT : TrapCalls long.code)
+    (hFL : FlagsLoob flagsOf long.code) (hana : CodeAna (codeNoun flagsOf long.code))
+    (hax : ∀ b e, FinMap.get long.code b = some e → NoAx0 e.nomm)
+    (hsoft : ∀ c nd, Compiler.Reach long.code b c → tabOf.need long hot c = some nd →
+      ∃ s, softR (DOf tabOf) long jets hot c false = some s)
+    (hN : ∀ c s, Compiler.Reach long.code b c → refS (DOf tabOf) long jets hot c false = some s →
+      RefOptFacts long jets hot c s) :
+    Comp.CalleeNeeds ((DOf tabOf).env long jets hot b m) (refN ArP (refS (DOf tabOf)) long jets hot) :=
+  callee_of (fun c nd hr hn => (hsoft c nd hr hn).elim fun _ hs => refS_some_of_softR hs)
+    (fun c s hr hs => optTotal_refS hs (hN c s hr hs))
+    (fun c nd s _ hn hp hs => needNew_tab hC hI hT hFL hana hax c nd s hn hp hs)
 
 /-! ## `loop.fdata` at `F := finT`: a finding (on the field as it stood until track L3) -/
 
@@ -1369,6 +1443,12 @@ end Formalization
 #check @Formalization.SkaModel.Glue.needNew_tab
 #check @Formalization.SkaModel.Glue.finEv_foldl_mem
 #print axioms Formalization.SkaModel.Glue.needNew_tab
+#check @Formalization.SkaModel.Glue.refS_some_of_softR
+#check @Formalization.SkaModel.Glue.RefOptFacts
+#check @Formalization.SkaModel.Glue.optTotal_refS
+#check @Formalization.SkaModel.Glue.callee_tab
+#print axioms Formalization.SkaModel.Glue.optTotal_refS
+#print axioms Formalization.SkaModel.Glue.callee_tab
 #print axioms Formalization.SkaModel.Glue.envFinT_gate
 #print axioms Formalization.SkaModel.Glue.tabPes_gate
 #print axioms Formalization.SkaModel.Glue.fdata_finT_pill
