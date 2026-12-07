@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawInvCLCheck
 
 /-!
@@ -289,22 +290,31 @@ def plainCX : List Nomm := enumCX.filter isPlain
 #guard iB [] CGoalL.done gen0 && iB [] goalY gY && iB [] goalP gP && iB [] goalB gB
 #guard iB [(1, [1])] goalY gY && iB [(1, [0])] goalB gB && iB [(1, [1]), (2, [0])] goalP gP
 
-/-! ## Every sub-run of every run of `PlainN` meets the pair (about 45 s) -/
+/-! ## Every sub-run of every run of `PlainN` meets the pair (the full sweep in `tools/sweeps/RawInvCLCheckIJ.lean`) -/
 
 def badIJ (K : List (Nat × List Nat)) (goal : CGoalL LS) (g0 : Comp.Gen FM) : Nat :=
   (plainCX.filter fun nm => !checkIJ K goal g0 nm).length
 
 #guard plainCX.length == 2856
-#guard (badIJ [] CGoalL.done gen0, badIJ [] goalY gY, badIJ [] goalP gP, badIJ [] goalB gB) == (0, 0, 0, 0)
-#guard (badIJ [(1, [1])] goalY gY, badIJ [(1, [0])] goalB gB, badIJ [(1, [1]), (2, [0])] goalP gP) == (0, 0, 0)
+/-- `badIJ` on every `k`-th run of `PlainN`. -/
+def badIJS (k : Nat) (K : List (Nat × List Nat)) (goal : CGoalL LS) (g0 : Comp.Gen FM) : Nat :=
+  ((Sweep.stride k plainCX).filter fun nm => !checkIJ K goal g0 nm).length
+
+-- The full sweeps (`badIJ` under the four goals and the three goals with keys: 0 failures, 179 s; the
+-- bite below on all 2,856: (2832, 290), 18 s) are in `tools/sweeps/RawInvCLCheckIJ.lean` (track T5,
+-- 2026-12-07; last run: all same).  Kept here: every 50th run (58), every 10th for the bite (286).
+#guard (Sweep.stride 50 plainCX).length == 58
+#guard (badIJS 50 [] CGoalL.done gen0, badIJS 50 [] goalY gY, badIJS 50 [] goalP gP, badIJS 50 [] goalB gB) == (0, 0, 0, 0)
+#guard (badIJS 50 [(1, [1])] goalY gY, badIJS 50 [(1, [0])] goalB gB, badIJS 50 [(1, [1]), (2, [0])] goalP gP) == (0, 0, 0)
 #guard (plainCX.filter fun nm => (runCG goalB gB nm).isSome).length == 2856
 
 /-! ## The wrapper bites at sub-runs: asking an empty `cond` at every sub-run
 fails on the 2,832 runs under the bond goal that read a proxy in an old
 block, and on 290 under `%done` (a sub-run after the `+kern` of a call). -/
 
-#guard ((plainCX.filter fun nm => !checkIJX (fun g => (condKeys g).isEmpty) goalB gB nm).length,
-  (plainCX.filter fun nm => !checkIJX (fun g => (condKeys g).isEmpty) CGoalL.done gen0 nm).length) == (2832, 290)
+#guard (((Sweep.stride 10 plainCX).filter fun nm => !checkIJX (fun g => (condKeys g).isEmpty) goalB gB nm).length,
+  ((Sweep.stride 10 plainCX).filter fun nm => !checkIJX (fun g => (condKeys g).isEmpty) CGoalL.done gen0 nm).length) ==
+  (286, 12)
 
 /-! ## `labB` is not vacuous and needs its hypothesis: under the four goals
 496, 496, 344 and 1,056 top results have a node with two bonds or two forks;

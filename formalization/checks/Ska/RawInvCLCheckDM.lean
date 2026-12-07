@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawInvCLCheckIJ
 import lemmas.Ska.RawInvCLSARunBase
 import lemmas.Ska.CompDirectMCheck
@@ -29,7 +30,7 @@ occurrences in the goal's tree plus one if fresh).
   `monoBlocks` path) and `envDP` (every callee pure: the drop path, taken on
   612, 1,488 and 612 runs under `%done`, `%pick` and the bond goal).
 
-Findings (`#guard`ed below, about 5 minutes):
+Findings (`#guard`ed below on slices; the full sweeps, 13 minutes, in `tools/sweeps/RawInvCLCheckDM.lean`):
 * **Every clause holds at every sub-run** of the 5,742 nomms under `%done`
   at `gen0`, `goalY`, `goalP` and `goalB`, with `envD` and with `envDP`
   (0 failures); every run succeeds.  On `PlainN` with `envD`: 0 as before.
@@ -301,16 +302,22 @@ def kdcDropped (goal : CGoalL LS) (g0 : Comp.Gen FM) (l : List Nomm) : Nat :=
     | _, _ => false).length
 
 #guard (kdcEnumDX.length, kdcNS.length, kdcNSd.length, kdcCalls.length) == (7920, 5742, 5742, 1278)
-#guard (kdcBad kdcAll CGoalL.done gen0 kdcNSd, kdcBad kdcAll goalY gY kdcNSd) == (0, 0)
-#guard (kdcBad kdcAll goalP gP kdcNSd, kdcBad kdcAll goalB gB kdcNSd) == (0, 0)
-#guard (kdcBad kdcAll CGoalL.done gen0 plainCX, kdcBad kdcAll goalB gB plainCX) == (0, 0)
+/-! The full sweeps of the clauses (every sub-run of the 5,742 `kdcNSd` under the four goals with `envD`
+and `envDP`, and of the 2,856 `plainCX`: 0 failures, 776 s) are in `tools/sweeps/RawInvCLCheckDM.lean`
+(track T5, 2026-12-07; last run: all same).  Kept here: every 100th of `kdcNSd`, every 50th of
+`plainCX`. -/
+#guard ((Sweep.stride 100 kdcNSd).length, (Sweep.stride 50 plainCX).length) == (58, 58)
+#guard (kdcBad kdcAll CGoalL.done gen0 (Sweep.stride 100 kdcNSd), kdcBad kdcAll goalY gY (Sweep.stride 100 kdcNSd),
+  kdcBad kdcAll goalP gP (Sweep.stride 100 kdcNSd), kdcBad kdcAll goalB gB (Sweep.stride 100 kdcNSd)) == (0, 0, 0, 0)
+#guard (kdcBad kdcAll CGoalL.done gen0 (Sweep.stride 50 plainCX), kdcBad kdcAll goalB gB (Sweep.stride 50 plainCX)) == (0, 0)
 #guard ((kdcNSd.filter fun nm => (kdcReal CGoalL.done gen0 nm).isSome).length,
   (kdcNSd.filter fun nm => (kdcReal goalB gB nm).isSome).length) == (5742, 5742)
 #guard ((kdcNSd.filterMap kdcSA).length, ((kdcNSd.filterMap kdcSA).filter (!·.1)).length,
   ((kdcNSd.filterMap kdcSA).filter (!·.2)).length) == (5742, 0, 0)
 #guard (kdcDropped CGoalL.done gen0 kdcNSd, kdcDropped goalP gP kdcNSd, kdcDropped goalB gB kdcNSd) == (612, 1488, 612)
-#guard (kdcBadE envDP kdcAll CGoalL.done gen0 kdcNSd, kdcBadE envDP kdcAll goalY gY kdcNSd) == (0, 0)
-#guard (kdcBadE envDP kdcAll goalP gP kdcNSd, kdcBadE envDP kdcAll goalB gB kdcNSd) == (0, 0)
+#guard (kdcBadE envDP kdcAll CGoalL.done gen0 (Sweep.stride 100 kdcNSd), kdcBadE envDP kdcAll goalY gY (Sweep.stride 100 kdcNSd),
+  kdcBadE envDP kdcAll goalP gP (Sweep.stride 100 kdcNSd), kdcBadE envDP kdcAll goalB gB (Sweep.stride 100 kdcNSd)) ==
+  (0, 0, 0, 0)
 #guard kdcBad [11] CGoalL.done gen0 kdcCalls == 1278
 #guard (kdcBad [12] goalB gB kdcCalls, kdcBad [12] goalY gY kdcCalls) == (1278, 1278)
 

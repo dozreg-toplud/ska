@@ -1,3 +1,4 @@
+import checks.Sweep
 import lemmas.Ska.RawInvCheckCX
 
 /-!
@@ -149,18 +150,22 @@ def topOK (nm : Nomm) : Option Bool :=
 
 #guard (enumCX.filter isPlain).length == 2856
 
-/-! ## Candidate 1 holds -/
+/-! ## Candidate 1 holds
 
-#guard cnt (live1 CGoalL.done gen0) enumCX == (3960, 0, 0)
-#guard cnt (live1 goalY gY) enumCX == (3960, 0, 0)
-#guard cnt (live1 goalP gP) enumCX == (3960, 0, 0)
-#guard cnt (live1 goalB gB) enumCX == (3912, 0, 48)
+(Here on every 20th nomm of `enumCX`; on all 3,960, with `topOK` below, 97 s, in
+`tools/sweeps/RawInvCLCheck.lean`, track T5, 2026-12-07, last run: all same: `(3960, 0, 0)`, and
+`(3912, 0, 48)` under the bond goal.) -/
+
+#guard cnt (live1 CGoalL.done gen0) (Sweep.stride 20 enumCX) == (198, 0, 0)
+#guard cnt (live1 goalY gY) (Sweep.stride 20 enumCX) == (198, 0, 0)
+#guard cnt (live1 goalP gP) (Sweep.stride 20 enumCX) == (198, 0, 0)
+#guard cnt (live1 goalB gB) (Sweep.stride 20 enumCX) == (195, 0, 3)
 #guard (goalLive (unpB gY) gY goalY, goalLive (unpB gP) gP goalP, goalLive (unpB gB) gB goalB) ==
   ([1], [0, 1, 3], [])
 /- With outer kills. -/
-#guard cnt (live1K [(1, [1])] goalY gY) enumCX == (3960, 0, 0)
-#guard cnt (live1K [(1, [0])] goalB gB) enumCX == (3912, 0, 48)
-#guard cnt (live1K [(1, [1]), (2, [0])] goalP gP) enumCX == (3960, 0, 0)
+#guard cnt (live1K [(1, [1])] goalY gY) (Sweep.stride 20 enumCX) == (198, 0, 0)
+#guard cnt (live1K [(1, [0])] goalB gB) (Sweep.stride 20 enumCX) == (195, 0, 3)
+#guard cnt (live1K [(1, [1]), (2, [0])] goalP gP) (Sweep.stride 20 enumCX) == (198, 0, 0)
 
 /-! ## Candidate 0 fails -/
 
@@ -171,7 +176,7 @@ def topOK (nm : Nomm) : Option Bool :=
 
 /-! ## The lazy entries, the old blocks, not vacuous -/
 
-#guard cnt topOK enumCX == (3960, 0, 0)
+#guard cnt topOK (Sweep.stride 20 enumCX) == (198, 0, 0)
 #guard cnt (prepOld goalY gY) enumCX == (3960, 0, 0)
 #guard cnt (prepOld goalB gB) enumCX == (3912, 0, 48)
 #guard cnt (prepOld goalP gP) enumCX == (3960, 0, 0)

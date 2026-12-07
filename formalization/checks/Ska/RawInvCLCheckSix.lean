@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawInvCLCheckIJ
 import checks.Ska.CompGenCheckB
 
@@ -435,10 +436,13 @@ def csxW2p : Nomm :=
 
 /-! ## The fork path: `prepB` and the rank fail, the candidate holds -/
 
-#guard csxTally (fun _ _ => true) csxS2 csxGoalsL
+-- (On all 49 of `csxS2`, 81 s: `(2940, 0, 1192, 0, [(15, 1748), (35, 1748), (17, 416), (37, 416), (41, 416),
+-- (19, 1624), (47, 1748), (60, 408), (61, 408), (62, 168)])`, in `tools/sweeps/RawInvCLCheckSix.lean`, track
+-- T5, 2026-12-07, last run: all same; here every 10th of `csxS2`.)
+#guard csxTally (fun _ _ => true) (Sweep.stride 10 csxS2) csxGoalsL
     [15, 35, 17, 37, 18, 38, 20, 40, 41, 49, 54, 55, 56, 19, 47, 60, 61, 62] ==
-  (2940, 0, 1192, 0, [(15, 1748), (35, 1748), (17, 416), (37, 416), (41, 416), (19, 1624), (47, 1748),
-    (60, 408), (61, 408), (62, 168)])
+  (300, 0, 72, 0, [(15, 228), (35, 228), (17, 32), (37, 32), (41, 32), (19, 206), (47, 228), (60, 24), (61, 24),
+    (62, 84)])
 #guard (match csxGoalsL[8]? with
   | some (_, goal, g0) => csxW1r goal g0
   | Option.none => Option.none) == some ([(3, 2, 9, 34)], true, false)
