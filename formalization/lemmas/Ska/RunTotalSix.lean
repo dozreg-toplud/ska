@@ -70,6 +70,29 @@ theorem hasB_put {g : Gen Map} {o o' : Nat} {b' : Blob} (h : HasB g o') :
   · rfl
   · exact h
 
+/-- **One block written keeps `Into`** where every target of the old block's end is led to after
+(track W27). -/
+theorem into_put {g : Gen Map} {o : Nat} {b' : Blob}
+    (h : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finTs b.fin, Into { g with blocks := HoonMap.put g.blocks o b' } j.there) :
+    ∀ x, Into g x → Into { g with blocks := HoonMap.put g.blocks o b' } x := fun x ⟨k, b, hk, e, j, hj, hx⟩ => by
+  by_cases ek : k = o
+  · subst ek; exact hx ▸ h b e j hj
+  · exact ⟨k, b, hk, by simp only [HoonMap.get_put, if_neg ek]; exact e, j, hj, hx⟩
+
+/-- **The new block at a made label leads where the old one did** (track W27: `+sect` writes the
+join's parameters and the ends' arguments, the targets stay). -/
+theorem into_put_same {g : Gen Map} {o : Nat} {b' : Blob} (lo : o < g.bo)
+    (h : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finTs b.fin, ∃ j' ∈ finTs b'.fin, j'.there = j.there) :
+    ∀ x, Into g x → Into { g with blocks := HoonMap.put g.blocks o b' } x :=
+  into_put fun b e j hj => by
+    obtain ⟨j', hj', ht⟩ := h b e j hj
+    exact ⟨o, b', lo, by simp only [HoonMap.get_put, if_true], j', hj', ht⟩
+
+/-- At a label with no block, a written block keeps `Into`. -/
+theorem into_put_hole {g : Gen Map} {o : Nat} {b' : Blob} (hn : ¬ HasB g o) :
+    ∀ x, Into g x → Into { g with blocks := HoonMap.put g.blocks o b' } x :=
+  into_put fun b e => absurd (show HasB g o by unfold HasB; rw [e]; rfl) hn
+
 /-- **One block written**, at a made label: where a tagged block with no parameter that ends in a
 `%hop` was, the new one is so; where an untagged block hopped, the new one hops; where a block that
 does not end in a `%hop` was, the new one does not; a new passed block there hops as the old one or
@@ -83,11 +106,12 @@ theorem Up.put {P : Gen Map → Prop} {g : Gen Map} {o : Nat} {b' : Blob} (lo : 
     (hby : HasB g o → ∀ y, Byp (HoonMap.put g.blocks o b') o y →
       Byp g.blocks o y ∨ (y < g.bo ∧ NotHop (HoonMap.put g.blocks o b') y))
     (hg : BG g → BG { g with blocks := HoonMap.put g.blocks o b' })
-    (hx : BG g → P g → P { g with blocks := HoonMap.put g.blocks o b' }) :
+    (hx : BG g → P g → P { g with blocks := HoonMap.put g.blocks o b' })
+    (hin : ∀ x, Into g x → Into { g with blocks := HoonMap.put g.blocks o b' } x) :
     Up g { g with blocks := HoonMap.put g.blocks o b' } P := by
   refine ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun o' h => hasB_put h, fun _ h => h, fun o' h => ?_, fun _ h => Or.inl h,
     fun o' _ ht hb => ?_, fun o' _ ht t hb => ?_, fun o' _ h => ?_, fun x y _ hb hy => ?_, hg, hx,
-    fun x b _ ht e => ?_⟩
+    fun x b _ ht e => ?_, hin⟩
   · unfold HasB at h ⊢
     simp only [HoonMap.get_put] at h
     split at h
@@ -125,7 +149,8 @@ when the block keeps not ending in a `%hop` where it did not, and the graph and 
 theorem Up.putSince {P : Gen Map → Prop} {g0 g : Gen Map} (u : Up g0 g P) {o : Nat} {b' : Blob} (hk : g0.bo ≤ o)
     (lo : o < g.bo) (hnh : NotHop g.blocks o → ∀ t, b'.fin ≠ Termin.hop t)
     (hg : BG g → BG { g with blocks := HoonMap.put g.blocks o b' })
-    (hx : BG g → P g → P { g with blocks := HoonMap.put g.blocks o b' }) :
+    (hx : BG g → P g → P { g with blocks := HoonMap.put g.blocks o b' })
+    (hT : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finTs b.fin, ∃ j' ∈ finTs b'.fin, j'.there = j.there) :
     Up g0 { g with blocks := HoonMap.put g.blocks o b' } P :=
   Up.step u hk rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ h => hasB_put h)
     (fun o' h => by simp only [HoonMap.get_put, if_neg (Nat.ne_of_lt h)])
@@ -140,7 +165,7 @@ theorem Up.putSince {P : Gen Map → Prop} {g0 g : Gen Map} (u : Up g0 g P) {o :
       by_cases e : o' = o
       · subst e
         exact ⟨b', by simp only [HoonMap.get_put, if_true], hnh h⟩
-      · exact notHop_congr (by simp only [HoonMap.get_put, if_neg e]) h) hg hx
+      · exact notHop_congr (by simp only [HoonMap.get_put, if_neg e]) h) hg hx (into_put_same lo hT)
 
 /-- `GX` after one block is written that is a passed block only where the old one was, to the same
 block. -/
@@ -186,7 +211,7 @@ theorem emir_ret (o : Nat) (b : Blob) {g : Gen Map} (hd : g.drop = false) (hn : 
   refine ⟨(), { g with blocks := HoonMap.put g.blocks o b }, by simp [emir, hd],
     Up.put lo (fun _ c ec => absurd (show HasB g o by unfold HasB; rw [ec]; rfl) hn) (fun _ h => absurd h.hasB hn)
       (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
-      (fun h => absurd h hn) (fun h => h.put_hole hn lo h1 (hb h)) (fun _ _ => trivial),
+      (fun h => absurd h hn) (fun h => h.put_hole hn lo h1 (hb h)) (fun _ _ => trivial) (into_put_hole hn),
     rfl, rfl, rfl, by simp only [HoonMap.get_put, if_true], fun o' h => by simp only [HoonMap.get_put, if_neg h]⟩
 
 /-- **`+copy-tag` to two made labels with no block yet.** -/
@@ -201,7 +226,7 @@ theorem copyTag_ret {g : Gen Map} (hd : g.drop = false) {frm a b : Nat} (hf : Ha
   · refine ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun o h => ?_, fun _ h => Or.inl h, fun o h => ?_,
       fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h,
       fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h), fun _ _ => trivial,
-      fun _ c _ _ e => ⟨c, [], e, rfl, rfl, rfl⟩⟩
+      fun _ c _ _ e => ⟨c, [], e, rfl, rfl, rfl⟩, fun _ h => h⟩
     · unfold HasT at h ⊢
       simp only [HoonMap.get_put]
       split
@@ -251,7 +276,7 @@ theorem insertHop_ret {g : Gen Map} (hd : g.drop = false) {a o1 o2 : Nat} (ha : 
   have u1 : Up g { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ } NoG :=
     Up.put l2 (fun _ c ec => absurd (show HasB g o2 by unfold HasB; rw [ec]; rfl) hn) (fun _ h => absurd h.hasB hn)
       (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
-      (fun h => absurd h hn) (fun h => h.put_hole hn l2 p2 (h.blk a b e).2.2) (fun _ _ => trivial)
+      (fun h => absurd h hn) (fun h => h.put_hole hn l2 p2 (h.blk a b e).2.2) (fun _ _ => trivial) (into_put_hole hn)
   have nh1 : NotHop (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩) o1 :=
     notHop_congr (by simp only [HoonMap.get_put, if_neg n1a, if_neg n12]) h1
   have tgt : ∀ y, Byp (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩) a y →
@@ -275,6 +300,8 @@ theorem insertHop_ret {g : Gen Map} (hd : g.drop = false) {a o1 o2 : Nat} (ha : 
           obtain ⟨b1, e1⟩ := Option.isSome_iff_exists.mp (u1.blocks _ h1.hasB)
           exact ⟨(h.blk _ b1 e1).1, (h.blk _ b1 e1).2.1, fun hne => absurd rfl hne⟩⟩)
       (fun _ _ => trivial)
+      (into_put fun b0 e0 j hj => ⟨o2, ⟨[], b.body, b.fin⟩, l2, by simp [HoonMap.get_put, Ne.symm na], j, by
+        simp only [HoonMap.get_put, if_neg na] at e0; rw [e] at e0; cases e0; exact hj, rfl⟩)
   -- the block at `o2` is a passed one only where the block at `a` was, to the same block
   have at2 : ∀ {bl' : Map Blob} {y : Nat}, HoonMap.get bl' o2 = some ⟨[], b.body, b.fin⟩ → Byp bl' o2 y →
       Byp g.blocks a y := fun {bl' y} e2 hy => by
@@ -540,7 +567,8 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
     (n01 : o0 ≠ o1) (n0t : o0 ≠ tgt) (n1t : o1 ≠ tgt) (c0 : g0.bo ≤ o0) (c1 : g0.bo ≤ o1) (ct : g0.bo ≤ tgt) :
     Ret (sectThread rid o0 o1 cB cW : CM Map Unit) g fun _ g' =>
       Up g0 g' ∧ g'.bo = g.bo ∧ g'.tags = g.tags ∧ g.re ≤ g'.re ∧ (∀ o, HasB g o → HasB g' o) ∧
-        ∀ o, o ≠ o0 → o ≠ o1 → o ≠ tgt → HoonMap.get g'.blocks o = HoonMap.get g.blocks o := by
+        (∀ o, o ≠ o0 → o ≠ o1 → o ≠ tgt → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) ∧
+        ∀ x, Into g x → Into g' x := by
   obtain ⟨bt, et⟩ := Option.isSome_iff_exists.mp ht
   have key : ∀ (m0 m1 : Map (Nat × List Nat)), Ret (do
       let acc ← (HoonMapKeys.keys m0).foldlM (sectStep rid true m0)
@@ -550,7 +578,8 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
       jabBlock o0 (lensHop acc.2.1)
       jabBlock o1 (lensHop acc.2.2.1) : CM Map Unit) g fun _ g' =>
         Up g0 g' ∧ g'.bo = g.bo ∧ g'.tags = g.tags ∧ g.re ≤ g'.re ∧ (∀ o, HasB g o → HasB g' o) ∧
-          ∀ o, o ≠ o0 → o ≠ o1 → o ≠ tgt → HoonMap.get g'.blocks o = HoonMap.get g.blocks o := by
+          (∀ o, o ≠ o0 → o ≠ o1 → o ≠ tgt → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) ∧
+          ∀ x, Into g x → Into g' x := by
     intro m0 m1
     refine Ret.bind ((sectFold_ret rid true m0 _ _ g).spec fun _ _ e => sectFold_grow _ _ _ _ _ e)
       fun acc1 g1 r1 => ?_
@@ -578,6 +607,9 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
     have et2 : HoonMap.get g2.blocks tgt = some bt := by rw [r.1]; exact et
     have nt2 : ¬ HasT g2 tgt := by unfold HasT at nt ⊢; rw [r.2.1]; exact nt
     refine Ret.bind (jabBlock_ret et2 rfl) fun _ g3 e3 => ?_
+    have T3 : ∀ b, HoonMap.get g2.blocks tgt = some b → ∀ j ∈ finTs b.fin,
+        ∃ j' ∈ finTs ({ bt with par := acc2.2.2.2 } : Blob).fin, j'.there = j.there := fun b eb j hj => by
+      rw [et2] at eb; cases eb; exact ⟨j, hj, rfl⟩
     have u3 : Up g0 g3 := by
       rw [e3]
       have sub : ∀ y, Byp (HoonMap.put g2.blocks tgt { bt with par := acc2.2.2.2 }) tgt y → Byp g2.blocks tgt y :=
@@ -587,7 +619,12 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
           exact hj ▸ byp_of et2 (Classical.byContradiction fun hn => parK hn hp) hb fj
       exact Up.putSince (u0.trans r.up) ct (by rw [r.2.2.1]; exact lt)
         (fun ⟨b, eb, nf⟩ => by rw [et2] at eb; cases eb; exact nf)
-        (fun h => h.put_blk et2 parK (h.blk _ _ et2).2.2) (fun _ => gx_put sub)
+        (fun h => h.put_blk et2 parK (h.blk _ _ et2).2.2) (fun _ => gx_put sub) T3
+    have i3 : ∀ x, Into g x → Into g3 x := fun x h => by
+      rw [e3]
+      refine into_put_same (by rw [r.2.2.1]; exact lt) T3 x ?_
+      obtain ⟨k, b, hk, eb, rest⟩ := h
+      exact ⟨k, b, by rw [r.2.2.1]; exact hk, by rw [r.1]; exact eb, rest⟩
     have et3 : HoonMap.get g3.blocks tgt = some { bt with par := acc2.2.2.2 } := by
       rw [e3]; simp only [HoonMap.get_put, if_true]
     -- an end with arguments met the join with parameters before the thread
@@ -605,6 +642,11 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
     have bo3 : g3.bo = g.bo := by rw [e3]; exact r.2.2.1
     refine Ret.bind (jabBlock_ret (b' := { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) e03
       (by unfold lensHop; rw [f0])) fun _ g4 e4 => ?_
+    have T4 : ∀ b, HoonMap.get g3.blocks o0 = some b → ∀ j ∈ finTs b.fin,
+        ∃ j' ∈ finTs ({ b0 with fin := Termin.hop { t0 with args := acc2.2.1 } } : Blob).fin, j'.there = j.there :=
+      fun b eb j hj => by
+        rw [e03] at eb; cases eb; rw [f0] at hj
+        simp only [finTs, finJumps, List.mem_singleton] at hj ⊢; subst hj; exact ⟨_, rfl, rfl⟩
     have u4 : Up g0 g4 := by
       rw [e4]
       have sub : ∀ y, Byp (HoonMap.put g3.blocks o0 { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) o0 y →
@@ -620,7 +662,7 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
           refine ⟨_, et3, ?_⟩
           by_cases ht : t0.args = []
           · exact argK t0 _ ga0 hne (fun x => absurd ht x)
-          · exact old h e03 f0 h0 (fun p ep pp => by rw [et3] at ep; cases ep; exact pp) ht) (fun _ => gx_put sub)
+          · exact old h e03 f0 h0 (fun p ep pp => by rw [et3] at ep; cases ep; exact pp) ht) (fun _ => gx_put sub) T4
     have et4 : HoonMap.get g4.blocks tgt = some { bt with par := acc2.2.2.2 } := by
       rw [e4]; simp only [HoonMap.get_put, if_neg (Ne.symm n0t)]; exact et3
     have e14 : HoonMap.get g4.blocks o1 = some b1 := by
@@ -628,6 +670,11 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
     have bo4 : g4.bo = g.bo := by rw [e4]; exact bo3
     refine (jabBlock_ret (b' := { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) e14
       (by unfold lensHop; rw [f1])).mono fun _ g5 e5 => ?_
+    have T5 : ∀ b, HoonMap.get g4.blocks o1 = some b → ∀ j ∈ finTs b.fin,
+        ∃ j' ∈ finTs ({ b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } } : Blob).fin, j'.there = j.there :=
+      fun b eb j hj => by
+        rw [e14] at eb; cases eb; rw [f1] at hj
+        simp only [finTs, finJumps, List.mem_singleton] at hj ⊢; subst hj; exact ⟨_, rfl, rfl⟩
     have u5 : Up g0 g5 := by
       rw [e5]
       have sub : ∀ y, Byp (HoonMap.put g4.blocks o1 { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) o1 y →
@@ -643,9 +690,12 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
           refine ⟨_, et4, ?_⟩
           by_cases ht : t1.args = []
           · exact argK t1 _ ga1 hne (fun x => absurd ht x)
-          · exact old h e14 f1 h1 (fun p ep pp => by rw [et4] at ep; cases ep; exact pp) ht) (fun _ => gx_put sub)
+          · exact old h e14 f1 h1 (fun p ep pp => by rw [et4] at ep; cases ep; exact pp) ht) (fun _ => gx_put sub) T5
+    have i5 : ∀ x, Into g x → Into g5 x := fun x h => by
+      rw [e5]; refine into_put_same (by rw [bo4]; exact l1) T5 x ?_
+      rw [e4]; exact into_put_same (by rw [bo3]; exact l0) T4 x (i3 x h)
     refine ⟨u5, by rw [e5]; exact bo4, by rw [e5, e4, e3]; exact r.2.1, by rw [e5, e4, e3]; exact r.2.2.2.2,
-      fun o h => ?_, fun o k0 k1 kt => ?_⟩
+      fun o h => ?_, fun o k0 k1 kt => ?_, i5⟩
     · rw [e5]; refine hasB_put ?_
       rw [e4]; refine hasB_put ?_
       rw [e3]; refine hasB_put ?_
@@ -699,7 +749,7 @@ theorem sect_ret {π π0 : Nat → Nat} {g0 g : Gen Map} (W0 : UpW g0 π0 g π) 
   have utt := u04.untag lt ht nt
   refine Ret.bind (sectThread_ret (W0.1.trans u04) (rid := rid) (cB := cB) (cW := cW) E0 F0 E1 F1 J0 J1
     (u04.blocks _ ht) utt (by omega) (by omega) (by omega) n01 n0t n1t k0 k1 kt) fun _ g5 h5 => ?_
-  obtain ⟨u5, bo5, tg5, re5, hb5, fr5⟩ := h5
+  obtain ⟨u5, bo5, tg5, re5, hb5, fr5, in5⟩ := h5
   rw [if_neg (not_not_intro N0.args), if_neg (not_not_intro N1.args)]
   obtain ⟨π', hy, hlt⟩ : ∃ π' : Nat → Nat, π' g.bo = g1.bo ∧ ∀ o, o < g.bo → π' o = π o :=
     ⟨fun k => if k = g.bo then g1.bo else π k, by simp, fun o ho => by simp [Nat.ne_of_lt ho]⟩
@@ -728,7 +778,7 @@ theorem sect_ret {π π0 : Nat → Nat} {g0 g : Gen Map} (W0 : UpW g0 π0 g π) 
       obtain ⟨t4', b', ops, e', p', f', n'⟩ := (u04.frOff (E := fun _ => False)).frm x b id hx ht e
       refine ⟨by unfold HasT at t4' ⊢; rw [tg5]; exact t4', b', ops, ?_, p', f', n'⟩
       rw [fr5 x (fun h => hE (Or.inl h)) (fun h => hE (Or.inr (Or.inl h))) (fun h => hE (Or.inr (Or.inr h)))]
-      exact e', Nat.le_trans u04.re re5⟩
+      exact e', Nat.le_trans u04.re re5, fun x h => in5 x (u04.into x h)⟩
   exact Ret.pure ⟨π', w, F5, u5.drop.trans (W0.1.drop.symm.trans hd), labY, labN,
     hy.symm, rfl, L5 N0.laz, L5 N1.laz⟩
 

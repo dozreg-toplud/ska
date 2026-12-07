@@ -1798,6 +1798,10 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/RunTotalSoft.lean` | SINCE W26: `SoftEntG.ne` (head and `last` are two labels, C6's `EmitPre.ne`), from `+soft-bond`. |
 | `Ska/RunTotalSrc.lean` | SINCE W26: `BodyAt o m` (a `CM` step's body frame off `{o}`) and its steps (`bodyAt_crashM`, `_addOps`, `_kernAdd`, `_lok`, `_sure`); `kcsP_sureNoneS` / `kcsP_sureLoopS`'s `hlift` asks it, `kcsP_coerceLazyLS` takes `hlift` at every node; `kcsB_node`, `kcsB_coerceLazyLS` (the walk at a set holding the node labels), **`frB_coerceLazyLS`**, **`emptyBody_fin`**. |
 | `Ska/RunTotalEmit.lean` | SINCE W26: **`softRest_of_run`**: `SoftRest` at every entry where `+soft-done` starts from `last`'s empty body at the run's end and `last` not the run's entry. |
+| `Ska/RunTotal.lean` | SINCE W27 (2026-12-07): **`Into g x`** (some block below the counter leads to `x`; `Into.ne`: not a label `NoInto` holds at); `UpP` and `FrOff` have the field **`into`** (a label some block leads to stays one); `Up.step` takes it of its step. |
+| `Ska/RunTotalSix.lean` | SINCE W27: `into_put`, `into_put_same`, `into_put_hole` (one block written keeps `Into`); `Up.put` takes `Into` of its step, `Up.putSince` that the new block leads where the old one did (`+sect` writes parameters and arguments only); `sectThread_ret` gives `Into` from its start; `+insert-hop`'s `o2` leads where `a` did. |
+| `Ska/RunTotalSoft.lean` | SINCE W27: `SoftEntG.into` (some block leads to `last`: the tagged key's hop, made at `+soft-bond`, kept by `FrOff.into`). |
+| `Ska/RunTotalEmit.lean` | SINCE W27: `softRest_of_run` asks ONE run fact, `last`'s empty body at the run's end: `last` is not the run's entry is `SoftEntG.into` against `runLCS2_done_noInto`. |
 | `Ska/RunTotalSoft.lean` | SINCE W24: `SoftHeads.key_lt` (under `Below` every key of `soft.gen` is below the label counter), `SoftHeads.isSoft_ge` (a label not made yet is no soft block); `runLCS2_done_noInto` reads the new `EntNI`. |
 | `Ska/RunTotal.lean` | SINCE W24: `PairB`, `lookStep_pairB`, `foldLook_pairB`, `foldLook_ones`, `foldLook_one_eq`, **`sureRequireLook_root`** (where the first `+sure-require-look` answers no `%pair` / `%both`, every look is `1` and `+sure-require-look` of any need with those looks answers it). |
 | `Glue/AuditInstance17.lean` | Track G3, G5: `#print axioms` of `route17`, `ringBlind_DOf`, `stableDR_of_frame`, `full17_inst`, the lemmas of `Instance17.lean` (`unaryEnvIsR_DOf`, `dFix_DOf`, `scc_DOf`, `finTabOK_noKeys`, ..), the congruences of `Ska/CompEnvCongr.lean`, and G6's `code_frame`, `inl_frame`, `softR_jets_moves`. |
@@ -10906,7 +10910,14 @@ import only its theorems.  So:
     `OkUp` and a frame conjunct in about 25 `_ret` lemmas of composite steps (`copyL`, `splitL`,
     `intoL`, `forkL`, `+sect`, `pastL`, `kerf`, `+mede`, ...; about 110 `OkUp` sites), then
     `last.body = []` in `SoftEntG`; (2) needs a block that jumps into `last` at the run's end (the
-    tagged key), against `runLCS2_done_noInto`.
+    tagged key), against `runLCS2_done_noInto`.  TRACK W27 (2026-12-07): (2) is a THEOREM: every step
+    keeps "some block leads to `x`" (`Comp.Into`, the field `into` of `UpP` and `FrOff`; `+insert-hop`
+    moves the end of `a` to `o2`, `+sect` keeps the targets), and `+soft-bond`'s tagged key leads to
+    `last` (`SoftEntG.into`); `softRest_of_run` asks (1) alone.  LEFT: (1).  It is a global switch,
+    not file by file: `OkUp` is read by the generic texts of `RunTotal`, `RunTotalCases`,
+    `RunTotalSix`, `RunTotalRun` and proved at `GenSf` in `RunTotalSoft` (`liftRet_liftS`), so the
+    premise `FrB E` and its about 110 sites land in one commit.  No `Gen`-only frame does it: the
+    soft head gets ops (`crashNeedS`) while a block leads to it, so "led to, so kept" is false there.
     TRACK T1 (2026-12-07): `ans` (M2.4, `OneAnsT`) is a THEOREM from state facts and ONE named
     premise, `DoneItemsRun` (`Glue/OneAnsTab.lean`: W26's `SoftRest` through `Compiler.DoneItems`,
     closed: at every `%done` run from the empty state with `RunPre` and `SoftCases`).  The three
