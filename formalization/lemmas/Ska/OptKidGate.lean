@@ -14,16 +14,20 @@ over the block map:
 * **`Dom bl L q`**: every path of blocks from `0` to `q` passes `L`;
 * **`TestSide all s v L f`**: the end `f` tests `s` (`%brn` / `%brz`) and has `L` on its side `s = v`
   only (`all = false`: only the sides where `+alias` refines, not the second side of a `%brz`);
-* **`Behind bl q s v`** (the PATH form of X17's `behind`): some `L` dominating `q` has one reachable
-  predecessor `X`, whose end has `L` on its refining side `s = v`;
+* **`Behind bl ex q s v`** (the PATH form of X17's `behind`): some `L` dominating `q` has one
+  reachable predecessor `X` whose edge is not excluded (`ex`), whose end has `L` on its refining side
+  `s = v`;
 * **`Src bl ex q s v`** (track O29): `+alias` knows `s = v` at `q`: `Behind`, or a copy `%mov u s`
   at a block dominating `q` that knows `u = v`, or the MEET at a join dominating `q` whose edge
-  sources, but the `dead` ones, know `s = v`;
-* **`KidDirect`**, **`KidCopy`**, **`DeadN`**, **`KidGate n bl`**: every reachable block that reads a
-  register that is not defined and not below `n` (`BadAt`) is dominated by a DIRECT or COPY kid
-  whose `Src` facts skip the blocks of a lower level (track O27: X17's form, the bad block itself a
-  kid, does not survive the structural loop, `checks/Ska/KidLoopWitness.lean`; track O29: nor does
-  `Behind`, `witHop` needs the copy and `witOpen` the meet, `checks/Ska/KidSrcCheck.lean`).
+  sources, but those of excluded edges, know `s = v`;
+* **`KidDirect`**, **`KidCopy`**, **`ExN`**, **`DeadN`**, **`KidGate n bl`**: every reachable block
+  that reads a register that is not defined and not below `n` (`BadAt`) is dominated by a DIRECT or
+  COPY kid that reads the edges a lower level does not exclude (track O27: X17's form, the bad block
+  itself a kid, does not survive the structural loop, `checks/Ska/KidLoopWitness.lean`; track O29: nor
+  does `Behind`, `witHop` needs the copy and `witOpen` the meet, `checks/Ska/KidSrcCheck.lean`; track
+  O33: nor does a form over blocks, `witOne` needs the edges a source's own decided test excludes,
+  `checks/Ska/KidPassCheck.lean`).  **`ExN`**: the edges out of a block of the level below, or on the
+  side a source's `Src` decides against; **`exN_gone`**: each has left `rev.gen` by its target's turn.
 
 **DIRECT and COPY are proved** (`kidDirect_dropped`, track O23; `kidCopy_dropped`, track O25; every
 level, `deadN_dropped`, and `Src` in `Behind`'s place, `kinv_src`, `kinv_meet`, track O29): on a
