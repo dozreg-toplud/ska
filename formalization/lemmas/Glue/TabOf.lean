@@ -567,7 +567,9 @@ theorem tabOf_frame_sof {L L' : LongB FinMap} (h : Noun) (b : Bell)
 state the sweeps leave).  A NAMED HYPOTHESIS: it follows from `Hyp` of the configuration
 (`final_member`), whose clause `shape` is the compiler's own debug assert; on the compiler the
 assert `%shape-moved` (lines 3603 to 3610) is this statement, and it fired nowhere on the corpus
-(`tools/hoon/tabdump.py`, the runs with `lib-assert.hoon`). -/
+(`tools/hoon/tabdump.py`, the runs with `lib-assert.hoon`).  Track L8: a THEOREM at every SCC that
+goes through the loop of a code table with the invariants of a reached state (`finalStillT_tab`,
+`Glue/LeftModel.lean`). -/
 def FinalStillT (L : LongB FinMap) (b : Bell) : Prop :=
   ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl →
     FinalStill (tabCfg L b (tabEnv L b)) sl
@@ -1378,7 +1380,8 @@ kept hints and the memo-keyed call in, so every nomm is (`simFrag_true`) and `hf
 HYPOTHESES left: `hso` (at the views the sweeps left
 the two soft tests AGREE at every direct call: `SofAgreeAt`, since track M6, which proves the soft
 call; tracks M4, M5 asked both tests false); `hans` (at those views the `%done` compile and
-the `%must` compile of every member answer). -/
+the `%must` compile of every member answer).  Both are THEOREMS at the table since track L8 (`tabSof`
+where the SCC goes through the loop, `tabAns`; `Glue/LeftModel.lean`), so `finalStillT_tab`. -/
 theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hso : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,

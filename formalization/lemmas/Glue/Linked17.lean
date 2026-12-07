@@ -75,6 +75,24 @@ theorem runOr17_good {st : PSt} (h : RunOr17 st) : PGood6 OptTotal st := by
   · exact h.2.good8.good7.good6
   · exact h
 
+/-- **The field `fix` of `LinkedLeft` until track L8** (MODEL FACT, `FinTabOK.fix`, at `RunOr17` in
+the place of `I17`): the final pass's data `F` is the table's, where the final pass reads it.  Track L3 (2026-12-07, a NARROWING): `Comp.FinOn`, so
+the test `sof` is compared with the table's only at the arguments the soft run passes (`SofOn` at
+`sofArgs ~ nm`), the rest of the environment as `EnvOn` asks, the ring at `b` when pessimized (the
+clause that stood beside).  It compared `sof` at every argument (`EnvOn` against
+`envOf .. (tabOf.sof ..)`), which with `FinRest.sofIs` and `loop.fdata` fails on the corpus
+(`fix_gate_sof`; witness `checks/Glue/LeftModelSofCheck.lean`).
+Track L8 (2026-12-08, a NARROWING of the top): no longer a field: at the intended data `F := finT` it is
+the theorem `fixOK_finT` (`Glue/LeftModel.lean`: `fix_finT` with L1 from the invariants of the code
+table, `finalStillT_tab`), and `finTabOK_of_left` takes it as `hfix`. -/
+def FixOK (F : FinData) : Prop :=
+  ∀ (st : PSt) b env nm ord pes, RunOr17 st → TabReach ArP st.long → F st b env nm ord pes →
+    inlP st.long st.jets st.hot b = some nm ∧ tabOf.ord st.long st.hot b = ord ∧
+    tabOf.pes st.long st.hot b = pes ∧
+    Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
+      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm b pes ∧
+    ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
+
 /-- **`FinTabOK.optPill` is a THEOREM from the field `inFrag` and `hK`'s totality fields** (track T7;
 the field `optPill` of `LinkedLeft` is gone since 2026-12-07): on every form of the no-ring reference at a reached table the pill's
 `+optimize` returns the noun of `ArP.optimize` of it. -/
