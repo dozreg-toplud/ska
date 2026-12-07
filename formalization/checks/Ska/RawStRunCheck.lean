@@ -39,6 +39,12 @@ checks the clauses of `mode` (a bit mask) and fails (`none`) when one fails:
 returns, with the same jump, at every record where `runLCS2` returns.  `allW 63` asks every clause
 at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 failures each.
 `allW 256` and `allW 512` (track O24): NOTHING FAILS either (about 22 s together).
+* `1024` (track O30, `duB`): every defined register (a parameter or an op's destination) below `re`,
+  and no register of the goal's tree defined before, none of the result's tree after (the author's
+  invariant of 2026-12-07 behind `DefUniq`);
+* `2048` (track O30, `reqB`): every need of every soft entry's `req` has distinct registers below
+  `re`, before and after (`SoftReqLt`, the premise `SoftReqEnd` of `TotInvSoftDone.lean`).
+`allW 1024` and `allW 2048` (track O30): NOTHING FAILS.
 `frameB` sees a changed parameter list, a put at a reserved label, a new jump into an old label
 (`fbad1` .. `fbad3`).  About 6 minutes (332 s). -/
 
@@ -130,9 +136,25 @@ def defOnceAllB (g : Comp.Gen TM) : Bool :=
   let a := Formalization.SkaModel.RawInvRegCheck.mkBlk (Formalization.Compiler.TreapMap.tap g.blocks)
   Formalization.SkaModel.RawInvRegCheck.defOnceRB a (Array.replicate a.size true)
 
+/-- Every register defined on the state: a parameter or an op's destination (`Opt.blockDefs`). -/
+def defsAll (g : Comp.Gen TM) : List Nat :=
+  (Formalization.Compiler.TreapMap.tap g.blocks).flatMap fun (_, b) => Opt.blockDefs b
+
+/-- `1024` (track O30, `DefUniq`'s run invariant, the author's 2026-12-07): every defined register is
+below `re`, and none of `l` (the goal's tree before, the result's tree after) is defined. -/
+def duB (g : Comp.Gen TM) (l : List Nat) : Bool :=
+  let D := defsAll g
+  D.all (· < g.re) && l.all fun y => !D.contains y
+
+/-- `2048` (track O30, `SoftReqLt`): every need of every soft entry's `req` has distinct registers
+below `re` (the premise of `+soft-try`'s merge, `TotInvSoftDone.lean`). -/
+def reqB (s : GenSf TM) : Bool :=
+  (Formalization.Compiler.TreapMap.tap s.soft).all fun (_, e) => e.req.all fun (_, n) => gxB s.g.re (flattenNeed n)
+
 /-- The wrapper, `mode` a bit mask: `1` state before, `2` state after, `4` goal before,
 `8` result after, `16` frame, `32` the result against the goal, `64` the trees' registers, `128`
-the parameters, `256` `DownPar`, `512` one definition per register; a failing check is `none`. -/
+the parameters, `256` `DownPar`, `512` one definition per register, `1024` the goal's registers
+undefined, `2048` the req fact; a failing check is `none`. -/
 def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
   fun goal region s =>
     if mode &&& 1 != 0 && !(stB s.g) then Option.none else
@@ -140,6 +162,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
     if mode &&& 64 != 0 && !(gxB s.g.re (sarG goal)) then Option.none else
     if mode &&& 256 != 0 && !(downParAllB s.g) then Option.none else
     if mode &&& 512 != 0 && !(defOnceAllB s.g) then Option.none else
+    if mode &&& 1024 != 0 && !(duB s.g (sarG goal)) then Option.none else
+    if mode &&& 2048 != 0 && !(reqB s) then Option.none else
     match f goal region s with
     | Option.none => Option.none
     | some (nex, s') =>
@@ -151,6 +175,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
       if mode &&& 128 != 0 && !(parB s'.g) then Option.none else
       if mode &&& 256 != 0 && !(downParAllB s'.g) then Option.none else
       if mode &&& 512 != 0 && !(defOnceAllB s'.g) then Option.none else
+      if mode &&& 1024 != 0 && !(duB s'.g (sarR nex.laz)) then Option.none else
+      if mode &&& 2048 != 0 && !(reqB s') then Option.none else
       some (nex, s')
 
 def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -397,5 +423,13 @@ def dbad : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[5], [], Termin.don 
 -- and after every sub-run: NOTHING fails
 #guard allW 256 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 #guard allW 512 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+
+-- track O30: `duB` sees a defined goal register and a definition at or above `re`
+#guard (duB g0t [], duB g0t [5], duB { g0t with re := 5 } [], duB { g0t with re := 6 } [7]) = (false, false, false, true)
+-- `DefUniq`'s run invariant (`1024`: every defined register below `re`, the goal's tree undefined
+-- before every sub-run, the result's tree undefined after) and the req fact (`2048`, `SoftReqLt`)
+-- before and after every sub-run: NOTHING fails
+#guard allW 1024 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allW 2048 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck

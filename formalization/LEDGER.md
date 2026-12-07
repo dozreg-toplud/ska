@@ -1879,6 +1879,89 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+soft-done` ANSWERS FROM TWO FACTS OF THE SOFT ENTRIES (track W17, 2026-12-07,
+  `reports-2026-12-07/track-W17.md`; a8824024, 248f466e, 5a5bf0a5).  EXECUTED
+  (`checks/Ska/DoneFinCheck.lean`): every assert of `+soft-emit` holds at all 163 soft entries
+  of the 501 `%done` runs (kin 0/1/2: 65/89/9), after the run and where `+soft-done` starts.
+  PROVED (`Ska/RunTotalEmit.lean`): `softEmit_ret` (`softEmit` answers at an entry with
+  `SoftEmitOK` from a `NextClosed` state, writing only fresh blocks and the entry's labels),
+  `softDone_some` (the whole soft map, under `RG`, `GI 0`, `SoftMapOK`, `SoftDisj`), and
+  `softDone_fin`, which gives exactly the answer premise of `memFinS2_of` at the finish state.
+  Left: `SoftEmitOK` at every entry and `SoftDisj` as run facts (`Up` / `OkUp` keep no `par`,
+  `body` or arguments of old blocks: an exact frame is needed), and `NoInto` of the `%done` run's
+  entry (a "no new jump into an old label" frame through every case of `runLCS2`; `%7`'s second run
+  can return the first run's entry).  `full17_linked` byte-identical; axioms propext /
+  Classical.choice / Quot.sound.
+- `ParNodup` AT `finishLFCS2` FROM THREE NARROWER PREMISES; `AB` THROUGH `+soft-done` (track O30,
+  2026-12-07, `reports-2026-12-07/track-O30.md`; c9f96bae, 393d3c00, c4088342, ec0855bc,
+  446ac813).  `Ska/TotInvSoftDone.lean`: the step calculus `NRK` (no parameter made, `re` grown,
+  `cond` kept) over `softCutM` / `softCutsM` / `softConsM` / `reN` / `monoTryLoop` /
+  `coerceSoftW` / `coerceSoftM` / `addOps`; the triple `Trip id AB KRe`; `abT_softTry` (the merge
+  `out ++ [f]`), `abT_softEmit`, `ab_softDone` (`AB` through `+soft-done` from `ReqLt` of each
+  entry), `ab_finState` (`AB` at the state handed to `finPes`), `parNodup_finPes`,
+  `parNodup_finishLFCS2`.  `totInv_finishLFCS2_treap` / `optTotal_finishLFCS2_treap` lose `hP`
+  and ask instead `CoerceOK` (for L2's `+coerce-lazy`), `SoftReqEnd` (every soft entry's `req`
+  needs have distinct registers below `re`: the merge of `+soft-try` takes them as parameters) and
+  `KeyFree` (no parameter is a key of `cond`, since `+to-straight` renames through `unproxy`); no
+  callers.  The stale "DefFirst FALSE" header of `TotInvFinish.lean` is fixed.  EXECUTED at every
+  sub-run of the 483 (`RawStRunCheck` modes 1024: `DefUniq`'s run invariant, the author's
+  confirmed rule; 2048: the req fact): nothing fails.  `full17_linked` byte-identical; axioms
+  propext / Classical.choice / Quot.sound.
+- `%6` UNDER `%next` IN THE `CollapseAgree` FRAGMENT (track M8, 2026-12-07,
+  `reports-2026-12-06/track-M8.md`; 4b6a204b, 85c0a416).  `forkL_rel` (`+fork` against
+  `+laze-branch`; three mutual lemmas over non-recursive step lemmas), `six_tail` (the tail from
+  `+past-fork` on, shared by `six_branch` and the simple path; the copy in `six_branch` removed),
+  `six_simple`, `six_fork`, `six_next` (`sixNextLCS` at fuel 3 against `sixShape` at fuel 4, by
+  induction on fuel); `simFrag` accepts `%6` under every goal.  The fragment covers all 105
+  registered keys (78 before) and all 40 loop members; on the one-poke corpus 234 of 241 keys and 109
+  of 113 members, the 7 keys outside each with a kept dynamic hint.  New guard: `simFrag false` holds
+  exactly when `missM` shows no kept hint and no memo key, on both corpora.  `CodPure` removed from
+  `CallsOK` (`MeanOK.pure` gives it at the direct call), so `finalStillT_frag` loses `FlagsLoob`.
+  Still named premises of `finalStillT_frag`: `hso` (`SofAgreeAt` at the table) and `hans`.
+  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
+- `+soft-done` KEEPS THE FINISH'S GRAPHS WHEN IT ANSWERS; `memFinS2_of` ASKS ONLY ITS ANSWER (track
+  W16, 2026-12-07, `reports-2026-12-07/track-W16.md`; e5965ef2, 32332c5f).  `memFinS2_of` no longer
+  asks `SoftDoneSt` (it is `Raw.softDoneSt_treap`), and in place of `SoftDoneFin` it asks only
+  `∃ g3', softDone softEmit TreapMap.tap g3 = some g3'`: `Ska/RunTotalDone.lean` proves that whenever
+  `+soft-done` answers it raises `re` and keeps `BG`, `GX` and `NoInto` at the entry
+  (`softDoneFin_of`, `softDoneFin_fin`; `gm_softEmit`, `noInto_softEmit`, `bg_gx_of`; the body of
+  `rg_softEmit` moved into `Raw.bst_softEmit`, any rank).  `DoneItems` bundles the three items
+  `MemFinS2` still asks (`CovNode`, `NoInto` of the run's entry, the answer of `+soft-done`), and
+  `Glue.doneRunTotal_of_items` gives `DoneRunTotal` from them (`doneRun_pre` supplies `RunPre` /
+  `SoftCases`, `entInv_finalSt` `EntInv`); `DoneRunTotal` / `LoopLeft` are NOT restated, which would
+  widen `full17_linked`.  Left: the answer of `+soft-done` (a soft-map run invariant beside
+  `SoftHeads`: head / last / plain / epilogue shapes, `+soft-cut` on `req`, `kin`, `aux`, the
+  registers of `+mono-try-call`), and `NoInto` of the run's entry (a `Post` field: a run returns a
+  fresh label no block leads to, or the goal's target).  `full17_linked` byte-identical; axioms
+  propext / Classical.choice / Quot.sound.
+- `KidGate` AS `Src` AT LEVELS, ACCEPTED BY `+alias`; NOT A PASS INVARIANT (tracks O27 + O29,
+  2026-12-06/07, `reports-2026-12-06/track-O27.md`, `track-O29.md`; a8b8dbe4, 99931da5, 8f656a9e,
+  22ba78fc, f123e800).  O27: `KidGate` is FALSE after the structural loop on block maps with
+  `TotInv` (`checks/Ska/KidLoopWitness.lean`: `witHop` through `+remove-hops`, `witRub` and
+  `witGuard` through `+remove-useless-branching`; `+alias` still drops all three), and it is weakened
+  in place (a bad block DOMINATED by a kid; `kid_dropped`).  O29: `Opt.Src` (`behind`; the copy
+  through a `%mov` at a dominating block; the MEET at a join `J ≠ 0` whose non-dead edge sources all
+  know the value) with `DeadN` levels, and `KidGate` asks a level; `kinv_src`, `kinv_meet`,
+  `deadN_dropped`, so `+alias`'s walk accepts the form at every level, and `optTotal_of_kidGate` is
+  re-proved.  `checks/Ska/KidSrcCheck.lean`: level 1 at all 55 bad blocks of the 1,076 raw straights
+  and of their loop outputs; `witOpen` needs the meet; `witMid` (raw: every `TotInv` clause, the
+  meet over two empty `%hop ~` sides, X17's `kidGate` false) loses the meet in
+  `+remove-empty-middle`, after which `+alias` keeps the bad block.  So `KidLoop` cannot come pass by
+  pass in the `Src` form; a raw hypothesis needs X17's form, and a pass invariant between the two is
+  open.  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
+- `AB` AND `GX` THROUGH EVERY RUN OF `runLCS2`, NO HYPOTHESIS (tracks O26 + O28, 2026-12-06/07,
+  `reports-2026-12-06/track-O26.md`, `track-O28.md`; da0b4418, 0db44719, 9cfb34b5, 404ba365, the
+  forward merge 19109cc0, de87d49a, 943b2d7f).  O26: `kurT` is generalized over a state invariant
+  `I`, and `kurs_run` is proved once at every `I` (the `KUStepsI` bundle). O28: the instance
+  `kuStepsI_ab : KUStepsI S Map AB` and `ab_runLCS2` (`ParNodup ∧ ParLt` through every run from a
+  `GX`, `LG` goal); `kuStepsS` with every field proved (was `kuStepsS_of hc`), so `gx_runLCS2`
+  holds with no hypothesis.  The field `crash` is proved on L1's `crashNeedS` (`rbs_crashNeedS`,
+  at every `I` whose `neutral` field holds).  `leap_keeps` is over any `S` (on `lazyLeap` itself),
+  and `leap_count_ll` is its instance by the bridges `lregs_count` / `lkeys_iff` (O24's own `+leap`
+  induction is removed).  Left in `TotInv`: `DownPar` and `DefUniq` as run facts (the `DefUniq`
+  invariant is put to the author), `AB` through the finish steps, and a proof of `DefFirst`, which
+  holds on the corpus since L1 (the "FALSE" header of `TotInvFinish.lean` is stale).
+  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - THE AUTHOR'S `+crash-need` / `+soft-emit` PATCH, LINKED (track L1, 2026-12-06/07,
   `reports-2026-12-06/track-L1.md`; Hoon `b5b14a3f`, pill sha256 `685a3949...`, then a6b8948c,
   22122fab, dbe380a3, fce38a63, the forward merge b60c4ae9, c523553a).  The immediate of an atom

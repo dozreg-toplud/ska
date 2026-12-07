@@ -20,7 +20,7 @@ latter as `LabUniq` beside its `GFL`) in place of `GD`.
 
 * `kuSteps`: the local steps (`RawInvCLKUSplit.lean`, `RawInvCLKUCopy.lean`);
   **`kuRun_plain`**: `KURun` of every run on `PlainN`, with no hypothesis.
-* `GXL r l`, `GX r goal`; `gx_of_count` (the count keeps them).
+* `GXL r l`, `GX r goal` (`gx_of_count`, `RawInvCLKURun.lean`: the count keeps them).
 * `lzS_iff_kimLz` (G's `LzS` and `kimLz` are the same predicate),
   `lzS_dn_of_gxl` (`GX` gives G's `LzS (DN r)`).
 * **`KIMidX C env`**: the clauses `run` (on the class `C`, `GX ∧ LG` in and
@@ -65,24 +65,6 @@ theorem gx_sarG {r : Nat} {goal : CGoalL S} (h : GX r goal) : (sarG goal).Nodup 
   | next laz th => exact h
   | pick z o => exact ⟨List.nodup_nil, fun y hy => absurd hy List.not_mem_nil⟩
   | done => exact ⟨List.nodup_nil, fun y hy => absurd hy List.not_mem_nil⟩
-
-/-- **The count keeps distinctness and the bound.** -/
-theorem gx_of_count {r r' : Nat} {ri ro : List Nat} (hn : ri.Nodup) (hb : ∀ y ∈ ri, y < r) (hr : r ≤ r')
-    (hc : ∀ y, ro.count y ≤ ri.count y + fr r r' y) : ro.Nodup ∧ ∀ y ∈ ro, y < r' := by
-  have c1 := count_le_one_of_nodup hn
-  refine ⟨nodup_of_count fun y => ?_, fun y hy => ?_⟩
-  · have := hc y
-    by_cases hy : y ∈ ri
-    · have : fr r r' y = 0 := by
-        have := hb y hy; unfold fr; split <;> omega
-      have := c1 y; omega
-    · have := List.count_eq_zero.mpr hy; have := fr_le_one r r' y; omega
-  · have h0 := List.count_pos_iff.mpr hy
-    have := hc y
-    by_cases hi : y ∈ ri
-    · exact Nat.lt_of_lt_of_le (hb y hi) hr
-    · have := List.count_eq_zero.mpr hi
-      exact (fr_pos (a := r) (b := r') (by omega)).2
 
 theorem gxl_parts {r : Nat} {a b : Lazy S} (h : (sarR a ++ sarR b).Nodup ∧ ∀ y ∈ sarR a ++ sarR b, y < r) :
     GXL r a ∧ GXL r b := by

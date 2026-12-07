@@ -31,35 +31,44 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonS
 
 /-! ## `+coerce-lazy` with soft calls makes no label -/
 
+theorem qs_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
+    QuietOn (fun s : GenSf Map => s.g) (sureNoneS o up tgt : CMS Map Unit) := by
+  unfold sureNoneS
+  refine QuietOn.ite' _ (QuietOn.pure' _) ?_
+  split
+  · exact QuietOn.liftS QM.crash
+  · exact qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _)
+      (QuietOn.liftS (QM.bind' (by unfold kernNeed; exact qm_kernLoop _ _ _) fun _ => QM.addOps' _ _))
+
 theorem qs_sureLoopS (o : Nat) :
-    ∀ (ned tgt : Need), QuietOn (fun s : GenSf Map => s.g) (sureLoopS o ned tgt : CMS Map Unit)
-  | Need.none, tgt => by
-    simp only [sureLoopS]; exact QuietOn.ite' _ (QuietOn.pure' _) (QuietOn.liftS QM.crash)
-  | Need.this r, tgt => by
+    ∀ (up : Option (Nat × Nat)) (ned tgt : Need), QuietOn (fun s : GenSf Map => s.g) (sureLoopS o up ned tgt : CMS Map Unit)
+  | up, Need.none, tgt => by
+    simp only [sureLoopS]; exact qs_sureNoneS o up tgt
+  | _, Need.this r, tgt => by
     simp only [sureLoopS]
     exact qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _)
       (QuietOn.liftS (QM.bind' (by unfold kernNeed; exact qm_kernLoop _ _ _) fun _ => QM.addOps' _ _))
-  | Need.pair p q, tgt => by
+  | up, Need.pair p q, tgt => by
     cases tgt with
     | none => simp only [sureLoopS]; exact QuietOn.pure' _
-    | this d => simp only [sureLoopS]; exact QuietOn.liftS QM.crash
-    | pair tp tq => simp only [sureLoopS]; exact QuietOn.bind' (qs_sureLoopS o p tp) fun _ => qs_sureLoopS o q tq
-    | both d th tt => simp only [sureLoopS]; exact QuietOn.liftS QM.crash
-  | Need.both r h t, tgt => by
+    | this d => simp only [sureLoopS]; exact qs_sureNoneS o up _
+    | pair tp tq => simp only [sureLoopS]; exact QuietOn.bind' (qs_sureLoopS o _ p tp) fun _ => qs_sureLoopS o _ q tq
+    | both d th tt => simp only [sureLoopS]; exact qs_sureNoneS o up _
+  | _, Need.both r h t, tgt => by
     cases tgt with
     | none => simp only [sureLoopS]; exact QuietOn.pure' _
     | this d => simp only [sureLoopS]; exact QuietOn.ite' _ (QuietOn.liftS QM.crash) (QuietOn.liftS (QM.addOps' _ _))
-    | pair tp tq => simp only [sureLoopS]; exact QuietOn.bind' (qs_sureLoopS o h tp) fun _ => qs_sureLoopS o t tq
+    | pair tp tq => simp only [sureLoopS]; exact QuietOn.bind' (qs_sureLoopS o _ h tp) fun _ => qs_sureLoopS o _ t tq
     | both d th tt =>
       simp only [sureLoopS]
       exact QuietOn.ite' _ (QuietOn.liftS QM.crash) (QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ =>
-        QuietOn.bind' (qs_sureLoopS o h th) fun _ => qs_sureLoopS o t tt)
+        QuietOn.bind' (qs_sureLoopS o _ h th) fun _ => qs_sureLoopS o _ t tt)
 
 theorem qs_coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     QuietOn (fun s : GenSf Map => s.g) (coerceLazyS ned o laz less : CMS Map Unit) := by
   unfold coerceLazyS
   exact QuietOn.bind' (QuietOn.liftS (QM.lift' _)) fun _ =>
-    QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _)) fun tgt => qs_sureLoopS o ned tgt
+    QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _)) fun tgt => qs_sureLoopS o Option.none ned tgt
 
 mutual
 /-- **`+coerce-lazy` with soft calls makes no label.** -/

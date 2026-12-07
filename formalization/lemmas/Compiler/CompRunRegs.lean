@@ -247,21 +247,21 @@ end
 
 /-! ## `+lazy-prune` -/
 
-theorem prune_sublist (l : Lazy CSet) : List.Sublist (lregs (Lazy.lazyPrune l)) (lregs l) := by
+theorem prune_sublist {S : Type} [HoonSet S] (l : Lazy S) : List.Sublist (lregs (Lazy.lazyPrune l)) (lregs l) := by
   obtain ⟨s, f, b⟩ := l
   simp only [Lazy.lazyPrune, Lazy.sure, Lazy.fork, Lazy.bond, lregs]
   exact ((fregs_filter _ f).append (bregs_filter _ b)).append_left _
 
-theorem prune_regs (l : Lazy CSet) (x : Nat) : (lregs (Lazy.lazyPrune l)).count x ≤ (lregs l).count x :=
+theorem prune_regs {S : Type} [HoonSet S] (l : Lazy S) (x : Nat) : (lregs (Lazy.lazyPrune l)).count x ≤ (lregs l).count x :=
   (prune_sublist l).count_le x
 
-theorem prune_keys {l : Lazy CSet} (h : LKeys l) : LKeys (Lazy.lazyPrune l) := by
+theorem prune_keys {S : Type} [HoonSet S] {l : Lazy S} (h : LKeys l) : LKeys (Lazy.lazyPrune l) := by
   obtain ⟨s, f, b⟩ := l
   obtain ⟨h1, h2, h3, h4⟩ := h
   exact ⟨((List.filter_sublist).map _).nodup h1, ((List.filter_sublist).map _).nodup h2,
     fkeys_filter _ f h3, bkeys_filter _ b h4⟩
 
-theorem prune_labs (l : Lazy CSet) : ∀ o ∈ llabs (Lazy.lazyPrune l), o ∈ llabs l := by
+theorem prune_labs {S : Type} [HoonSet S] (l : Lazy S) : ∀ o ∈ llabs (Lazy.lazyPrune l), o ∈ llabs l := by
   obtain ⟨s, f, b⟩ := l
   intro o h
   simp only [Lazy.lazyPrune, Lazy.sure, Lazy.fork, Lazy.bond, llabs, List.mem_append] at h ⊢

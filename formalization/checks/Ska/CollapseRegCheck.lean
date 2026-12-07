@@ -9,7 +9,8 @@ count, not a comparison: nothing can fail.  What changed: the nomm alone is in t
 of 105 keys (221 of 241 before), 54 keys are outside it with a kept hint (18 before: hoon.hoon's
 gates are hinted, `~/` and `~_`); with the hypotheses 46 (87 of 241), 20 of the 40 loop members
 (49 of 113).  Since track M6 the fragment holds the hints `+run` drops (`%fast`): 78 keys, 67 with
-the hypotheses, 23 of the 40 loop members. -/
+the hypotheses, 23 of the 40 loop members.  Since track M8 (`%6` under `%next`) ALL 105 keys, all 40
+loop members. -/
 
 namespace Formalization.SkaModel.SccLoop.CollapseRegCheck
 
@@ -21,30 +22,31 @@ def cntR (f : List Key → Key → Bool) : Nat := (tabsR.map fun ks => (ks.filte
 
 #guard cntR (fun _ _ => true) = 105
 #guard cntR (fun _ k => loopK k) = 40
--- track M6: with the dropped hints in the fragment (before: 51, 23, 0, 46, 20, 20, 16)
-#guard cntR (fun _ k => simFrag false k.inl) = 78
-#guard cntR (fun _ k => loopK k && simFrag false k.inl) = 27
+-- track M8: with `%6` under `%next` in the fragment (before: 78, 27; track M6, with the dropped
+-- hints, before: 51, 23, 0, 46, 20, 20, 16)
+#guard cntR (fun _ k => simFrag false k.inl) = 105
+#guard cntR (fun _ k => loopK k && simFrag false k.inl) = 40
 #guard cntR (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 0
 -- with the soft call proved (track M6, `SofAgreeAt`: the two tests agree at every direct call of
 -- every key) the hypotheses cost nothing: the fragment with them is `simFrag false` itself (with
--- `NoSoftAt`: 67, 23, 23, 16)
-#guard cntR inFragK = 78
-#guard cntR (fun ks k => loopK k && inFragK ks k) = 27
-#guard cntR (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 27
+-- `NoSoftAt`: 67, 23, 23, 16; before track M8: 78, 27, 27, 19)
+#guard cntR inFragK = 105
+#guard cntR (fun ks k => loopK k && inFragK ks k) = 40
+#guard cntR (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 40
 #guard (tabsR.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 19
 #guard cntR (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 105
 #guard cntR (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 105
 #guard cntR (fun ks k => callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 105
-#guard cntR (fun ks k => loopK k && simFrag false k.inl && callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 27
+#guard cntR (fun ks k => loopK k && simFrag false k.inl && callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 40
 -- a soft call at 11 keys
 #guard cntR noSoftK = 94
-#guard cntR (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 27
+#guard cntR (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 0
 -- `MeanOK` (track M7, the hypothesis of `%mean`; at the table by definition, `meanOK_tab`): its
 -- `pure`, EXECUTED at the bell of every `%mean` of every key (27 keys have one)
 #guard cntR (fun _ k => (trapBells k.inl).length > 0) = 27
 #guard cntR (fun ks k => (trapBells k.inl).all fun c => (envF ks k).cod c == some ((envF ks k).pure c)) = 105
--- five loop members in the fragment have a ring (one before track M6)
-#guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 5
+-- 14 loop members in the fragment have a ring (5 before track M8, one before track M6)
+#guard cntR (fun ks k => loopK k && inFragK ks k && k.ring) = 14
 
 /-! ## What keeps each key out of the fragment (track M6)
 
@@ -60,7 +62,9 @@ key at all; every hint is `%fast` (`~/`, dynamic, dropped: 43 keys) and the 27 k
 unlocks 21 keys, the soft call 5 more and 6 with it, and `%6` under `%next` with `%mean` 27, of
 which 11 need nothing else.  (A soft call: `noSoftK` fails, `sof` of `+run` true at a direct call.)
 Both are proved now (track M6): the fragment holds the masks `0`, `4`, `64`, `4 + 64`, 78 keys;
-left: the 27 keys with `%6` under `%next` and `%mean`. -/
+`%mean` (track M7) and `%6` under `%next` (track M8) are proved too: the fragment is every key
+(`simFrag false` is exactly "no kept hint and no memo key", mask bits 1, 2, 16, on both corpora;
+the 7 one-poke keys outside it have a kept dynamic hint). -/
 
 def missM : Bool → Nomm → Nat
   | _, Nomm.cons p q => missM true p ||| missM true q
@@ -99,10 +103,13 @@ def hintTags : Nomm → List (Nat × Bool)
 def softBit (ks : List Key) (k : Key) : Nat := if noSoftK ks k then 0 else 64
 def maskK (ks : List Key) (k : Key) : Nat := missM false k.inl ||| softBit ks k
 
--- `missM` is `0` exactly on the old fragment (51 keys); the widened `simFrag false` (track M6) is
--- exactly the masks `0` and `4`
+-- `missM` is `0` exactly on the old fragment (51 keys); `simFrag false` is exactly the masks with
+-- none of the bits 1, 2, 16 (track M8; the masks `0` and `4` from track M6 to M7), on the registered
+-- corpus and on the one-poke corpus, where the 7 keys outside the fragment have a kept dynamic hint
 #guard cntR (fun _ k => missM false k.inl == 0) = 51
-#guard cntR (fun _ k => (missM false k.inl == 0 || missM false k.inl == 4) == simFrag false k.inl) = 105
+#guard cntR (fun _ k => (missM false k.inl &&& 19 == 0) == simFrag false k.inl) = 105
+#guard cnt (fun _ k => (missM false k.inl &&& 19 == 0) == simFrag false k.inl) = 241
+#guard cnt (fun _ k => !simFrag false k.inl && (missM false k.inl &&& 2 != 0)) = 7
 -- the hints: `%fast` (`0x74736166`; dynamic, dropped) at 43 keys, `%mean` at 27, nothing else
 #guard cntR (fun _ k => (hintTags k.inl).all fun t => t == (0x74736166, false) || t == (0, false)) = 105
 #guard cntR (fun _ k => (hintTags k.inl).contains (0x74736166, false)) = 43

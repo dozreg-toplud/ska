@@ -92,7 +92,7 @@ theorem optIn_finish [MapKeys Map] {nm : Nomm} {ord : NeedOrd} {less : Cape}
   have dT : Distinct tgt := L.dist d1 (fun y hy => by have := nb1 y hy; simp [e2] at l2 ⊢; omega)
   have mT : ∀ y, NMem tgt y → NMem nex.laz.ned y ∨ (g2.re ≤ y ∧ y < g2a.re) := L.mem
   have hb2a : HoonMap.get g2a.blocks E = some ⟨[], B, fin⟩ := by rw [b2a]; exact hB
-  obtain ⟨S3, bo3, l3, A, get3, rf3, cv3, df3⟩ := raw_sureLoop nedF tgt g2a g3 _ u3 S2a hb2a dT
+  obtain ⟨S3, bo3, l3, A, get3, rf3, cv3, df3⟩ := raw_sureLoop nedF Option.none nedF tgt g2a g3 _ u3 S2a hb2a dT
     (fun y hy => by rcases mT y hy with e | e
                     · have := nb1 y e; omega
                     · exact e.2)
@@ -106,7 +106,7 @@ theorem optIn_finish [MapKeys Map] {nm : Nomm} {ord : NeedOrd} {less : Cape}
       rw [b2a] at d
       rcases mT y hy with e | e
       · exact nd1 y d e
-      · have := S1.defd_lt d; omega) h3
+      · have := S1.defd_lt d; omega) (fun _ h => h) nofun h3
   obtain ⟨S4, b3', hb3', e4, -, -⟩ := si_addOps S3 (opsOK_nil g3) h4
   rw [get3, if_pos rfl] at hb3'
   cases hb3'

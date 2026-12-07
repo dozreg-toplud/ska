@@ -439,25 +439,22 @@ theorem bst_tryFold (fail c hi : Nat) (F : Nat → Nat × Nat × Need → CM Map
     exact ⟨M1.trans M2, J2⟩
 
 
-/-- **`+soft-emit` of one entry keeps `RG`** (aim 2), every old block off the entry's labels kept.
-The rank is `rg_batch`'s, over `R` the entry's labels: the segments of fresh blocks have `cap` `ρ0`
-of the label re-pointed into them (`plain` for `merge`, `pes`, `fail` / `join`, `fail`, `0` for the
-`%tail` ones, `head` for the tries of `flag`, `last` for the fold of `+mono-try-call`, the epilogue
-for its two copies). -/
-theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h : RG g) (E : SoftEnt g s)
+/-- **The batch state of `+soft-emit` of one entry** (the body of `rg_softEmit`; track W16: at any
+rank `ρ0` of the old blocks, and every `cap` at most a bound `K` of the ranks of the entry's labels,
+which `Comp.noInto_softEmit` reads). -/
+theorem bst_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h : RG g) (E : SoftEnt g s)
+    {ρ0 : Nat → Nat} (hρ : DownRk ρ0 g.blocks) {K : Nat} (hK : ∀ x, SoftLab s x → ρ0 x ≤ K)
     (e : (softEmit o s : CM Map Unit) g = some (u, g')) :
-    RG g' ∧ Fr (fun _ => True) g g' ∧ ∀ x, x < g.bo → ¬ SoftLab s x → SameAt x g.blocks g'.blocks := by
-  obtain ⟨ρ0, hρ⟩ := h.rk.2.1
-  suffices H : ∃ cap, BSt g ρ0 cap (fun x => x < g.bo ∧ SoftLab s x) g' by
-    obtain ⟨cap, B⟩ := H
-    obtain ⟨R', F'⟩ := B.rg h hρ
-    exact ⟨R', F', fun x hx hn => B.old x hx (fun hR => hn hR.2)⟩
+    ∃ cap, (∀ n, cap n ≤ K) ∧ BSt g ρ0 cap (fun x => x < g.bo ∧ SoftLab s x) g' := by
   have B0 : ∀ cap, BSt g ρ0 cap (fun x => x < g.bo ∧ SoftLab s x) g := fun cap => BSt.start h hρ (fun a ha => ha.1)
+  have kH : ρ0 s.head ≤ K := hK _ (Or.inl rfl)
+  have kL : ρ0 s.last ≤ K := hK _ (Or.inr (Or.inl rfl))
+  have kP : ρ0 s.plain ≤ K := hK _ (Or.inr (Or.inr (Or.inl rfl)))
   unfold softEmit at e
   split at e
   · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨-, rfl⟩ := e
-    exact ⟨fun _ => 0, B0 _⟩
+    exact ⟨fun _ => 0, fun _ => Nat.zero_le _, B0 _⟩
   obtain ⟨⟨opsC, topsC⟩, g1, e1, k1⟩ := bind_some e
   have q1 : Quiet g g1 := (qm_softCutsM _ _ _ _ _).q _ _ _ e1
   obtain ⟨⟨hed, ht⟩, g2, e2, k2⟩ := bind_some k1
@@ -469,7 +466,7 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
   have php : ∃ b, HoonMap.get g.blocks s.head = some b ∧ b.par = [] := ⟨hb, hhg, hhp'.symm.trans hhp⟩
   try dsimp only at k2
   split at k2
-  · refine ⟨fun _ => 0, ?_⟩
+  · refine ⟨fun _ => 0, fun _ => Nat.zero_le _, ?_⟩
     have M1 := (B0 (fun _ => 0)).quietM q1
     exact (M1.1.emirB k2 hRh php (fun j hj => by rw [mem_hop hhf hj]; exact M1.2 _ _ (Jh _)) (noTwo hhf)).1
   obtain ⟨⟨x3, lt⟩, g3, e3, k3⟩ := bind_some k2
@@ -552,7 +549,9 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
     have r8 := emir_bo' e8
     have l9 := (bom_softFlag _ _ _ _ _ _).le _ _ _ e9
     have b10 := emit_bo'' e10; have b11 := emit_bo'' e11
-    refine ⟨fun n => if n < g7.bo then ρ0 s.plain else if n < g9.bo then ρ0 s.head else ρ0 epil, ?_⟩
+    have kE : ρ0 epil ≤ K := hK _ (Or.inr (Or.inr (Or.inr ⟨body, haux⟩)))
+    refine ⟨fun n => if n < g7.bo then ρ0 s.plain else if n < g9.bo then ρ0 s.head else ρ0 epil,
+      fun n => by dsimp only; split <;> (try split) <;> omega, ?_⟩
     have M5 := (B0 (fun n => if n < g7.bo then ρ0 s.plain else if n < g9.bo then ρ0 s.head else ρ0 epil)).quietM Q5
     obtain ⟨Mj, Jj, -⟩ := M5.1.emitB e6 (c := ρ0 s.plain) (if_pos (by omega))
       (fun j hj => by rw [finJumps_hop _ hj]; exact M5.2 _ _ (Jout _)) (noTwo rfl)
@@ -637,14 +636,16 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
       obtain ⟨f8, g8, e8, k17⟩ := bind_some k16
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at k17
       obtain ⟨-, rfl⟩ := k17
-      refine ⟨fun n => if n < g6.bo then (if s.kin = 1 then 0 else ρ0 s.plain) else ρ0 s.head, ?_⟩
+      refine ⟨fun n => if n < g6.bo then (if s.kin = 1 then 0 else ρ0 s.plain) else ρ0 s.head,
+        fun n => by dsimp only; split <;> (try split) <;> omega, ?_⟩
       obtain ⟨M6, Jf⟩ := PES _ (fun n _ hn => if_pos hn)
       exact (bst_softFlag (hi := g8.bo) M6.1 (fun n hn _ => if_neg (Nat.not_lt.mpr hn)) hRh hRl php plp
         (M6.2 _ _ (Jh _)) hha (M6.2 _ _ (Jl _)) hla Jf e8 (Nat.le_refl _)).1
     · try dsimp only at k16
       obtain ⟨first, g8, e8, k18⟩ := bind_some k16
       obtain ⟨u9, g9, e9, e10⟩ := bind_some k18
-      refine ⟨fun n => if n < g6.bo then (if s.kin = 1 then 0 else ρ0 s.plain) else ρ0 s.last, ?_⟩
+      refine ⟨fun n => if n < g6.bo then (if s.kin = 1 then 0 else ρ0 s.plain) else ρ0 s.last,
+        fun n => by dsimp only; split <;> (try split) <;> omega, ?_⟩
       obtain ⟨M6, Jf⟩ := PES _ (fun n _ hn => if_pos hn)
       have r9 := emir_bo' e9; have r10 := emir_bo' e10
       obtain ⟨M8, J8⟩ := bst_tryFold fail (ρ0 s.last) g'.bo _ (fun _ _ _ _ => rfl) _ lt.there M6.1
@@ -652,6 +653,31 @@ theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h
       have M9 := M8.1.emirB e9 hRh php (fun j hj => by rw [mem_hop hhf hj]; exact M8.2 _ _ (M6.2 _ _ (Jh _)))
         (noTwo hhf)
       exact (M9.1.emirB e10 hRl plp (fun j hj => by rw [finJumps_hop _ hj]; exact M9.2 _ _ J8) (noTwo rfl)).1
+
+/-- The ranks of the labels of an entry, summed: a bound of each (`bst_softEmit`'s `K`). -/
+def softRk (ρ0 : Nat → Nat) (s : SoftCall) : Nat :=
+  ρ0 s.head + ρ0 s.last + ρ0 s.plain + (s.aux.map fun p => ρ0 p.1).getD 0
+
+theorem softRk_le {ρ0 : Nat → Nat} {s : SoftCall} {x : Nat} (hx : SoftLab s x) : ρ0 x ≤ softRk ρ0 s := by
+  unfold softRk
+  rcases hx with rfl | rfl | rfl | ⟨b, hb⟩
+  · omega
+  · omega
+  · omega
+  · rw [hb]; simp only [Option.map_some, Option.getD_some]; omega
+
+/-- **`+soft-emit` of one entry keeps `RG`** (aim 2), every old block off the entry's labels kept.
+The rank is `rg_batch`'s, over `R` the entry's labels: the segments of fresh blocks have `cap` `ρ0`
+of the label re-pointed into them (`plain` for `merge`, `pes`, `fail` / `join`, `fail`, `0` for the
+`%tail` ones, `head` for the tries of `flag`, `last` for the fold of `+mono-try-call`, the epilogue
+for its two copies): `bst_softEmit` at the rank of `RG`. -/
+theorem rg_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (h : RG g) (E : SoftEnt g s)
+    (e : (softEmit o s : CM Map Unit) g = some (u, g')) :
+    RG g' ∧ Fr (fun _ => True) g g' ∧ ∀ x, x < g.bo → ¬ SoftLab s x → SameAt x g.blocks g'.blocks := by
+  obtain ⟨ρ0, hρ⟩ := h.rk.2.1
+  obtain ⟨cap, -, B⟩ := bst_softEmit h E hρ (fun x hx => softRk_le hx) e
+  obtain ⟨R', F'⟩ := B.rg h hρ
+  exact ⟨R', F', fun x hx hn => B.old x hx (fun hR => hn hR.2)⟩
 
 /-! ## `+soft-done` over a list -/
 
@@ -799,6 +825,8 @@ theorem stInv_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool
 #check @bst_tryFold
 #check @SoftLab
 #check @SoftEnt
+#check @bst_softEmit
+#check @softRk_le
 #check @rg_softEmit
 #print axioms rg_softEmit
 #check @SoftEnt.keep
