@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `OneAnsT` (M2.4, THE LEAF `ans`) A THEOREM FROM `DoneItemsRun`; A RING CHANGES NO NEED (track T1,
+  2026-12-07, `reports-2026-12-07/track-T1.md`; 1cf39c3c .. b0addc04).  `Glue/OneAnsTab.lean`:
+  `ringBlindDone` (`memDoneMS2 env = memDoneMS2 env.noRing`, from R2's `runLCS2_ssim` and
+  `needOrdAllocRegs_sim`: the docstring's "no lemma says that a ring changes no need" was outdated, so
+  the ring Prop is proved, not executed); `oneAnsT_tab` (at a `doneT` bell the one-bell compile is a
+  one-member `envDoneS2` at the empty state, `envFinT_ring`, so `doneRun_pre`, `runLCS2_done_some`,
+  `oneRun_ginv`, `memFinS2_of_items`, `finishLFCS2_need` apply without a copy); `finRestAns` (the field
+  `FinRest.ans` at every `PGood6` state with `jets-hot = ~`).  ONE named premise, `DoneItemsRun`
+  (W26's `SoftRest` in closed form, EXECUTED by W21 and W24); with it at the top `loop.run` could go too
+  (`doneRunTotal_of_items`).  `NaryReturns` is ASSEMBLY from `LinkedLeft.rest` and `hD` (route in the
+  report, written by T1b).  Not rewired: `full17_linked` byte-identical.
 - `SoftDoneCnt` FROM `SoftCntSt`; `DefOnceR` AT `pes = ~` ON NAMED PREMISES (track O47, 2026-12-07,
   `reports-2026-12-07/track-O47.md`; 723da986, 6bb624e0).  `Ska/RawInvSoftEmit.lean`: `gxd_softEmit`
   on every path of `+soft-emit` (no tries, `%tail`, `%call` with `pes` and the merge, the free path,
