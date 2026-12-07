@@ -361,7 +361,7 @@ it with those riders, and `join` does the same at the second hop of `%6` on a go
 `dup0` get the goal's ghost, and `+sect` and `join` read the kids' ghosts `γ0`, `γ1` (the branch runs
 start from a fresh ghost, `kur_reset`).  Track C9: `+sect` reads the `cond`s its two reads took (`cb`,
 `cw`) only through the ghosts: a relation `Ck` (default `True`) that `rst` lets the ghost of a `%6`
-branch record where the branch starts (`kur_resetC`), so that `+sect` gets `Ck γ1 cb` and `Ck γ0 cw`.
+branch record where the branch starts (`kur_reset` at `rst`), so that `+sect` gets `Ck γ1 cb` and `Ck γ0 cw`.
 `KUStepsIS.toG` gives the instance at a constant family. -/
 structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
@@ -420,7 +420,7 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     KeepI π (I ((G, laz :: R, γ) :: Gs)) (fun _ => True) [] (lf (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD
       (fun _ => []) (fun l => I ((G, l :: R, γ) :: Gs))
   /-- Track C9: a `%6` branch starts from a ghost that may record the `cond` read where it starts
-  (`kur_resetC`); `+sect` reads both (`Ck γ1 cb`, `Ck γ0 cw`).  At the default `Ck` (`True`) the ghost is
+  (`kur_reset` at `rst`); `+sect` reads both (`Ck γ1 cb`, `Ck γ0 cw`).  At the default `Ck` (`True`) the ghost is
   kept. -/
   rst : ∀ {g : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ), I ((g, R, γ) :: Gs) s →
     ∃ γ', I ((g, R, γ') :: Gs) s ∧ Ck γ' (π s).cond
@@ -1167,26 +1167,6 @@ theorem kur_getCondEq {I F : GenSf Map → Prop} {ri : List Nat} {D : Comp.Gen M
   simp only [liftS, getCond, Option.map_some] at e
   cases e; rfl
 
-/-- **A run from a ghost that records the `cond` read where it starts** (track C9; `kur_reset` with the
-read): from states whose `cond` is `c` (`hP`), a triple at every ghost `γ'` with `Ck γ' c` is a triple
-at the present ghost, when the law `hr` picks such a ghost at every state (`KUStepsG.rst`) and one exists
-(`hc`, for the count). -/
-theorem kur_resetC {Γ σ α : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop}
-    {Ck : Γ → Map (Nat × List Nat) → Prop} {g : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
-    {c : Map (Nat × List Nat)} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {J : α → σ → Prop}
-    (hP : ∀ s, P s → (π s).cond = c)
-    (hr : ∀ s, I ((g, R, γ) :: Gs) s → ∃ γ', I ((g, R, γ') :: Gs) s ∧ Ck γ' (π s).cond) (hc : ∃ γ', Ck γ' c)
-    (h : ∀ γ', Ck γ' c → kurT π (I ((g, R, γ') :: Gs)) P ri m Q ro D X J) :
-    kurT π (I ((g, R, γ) :: Gs)) P ri m Q ro D X J := by
-  obtain ⟨γc, hγc⟩ := hc
-  intro s x s' p e
-  obtain ⟨l, b, cn, q, -⟩ := h γc hγc s x s' p e
-  refine ⟨l, b, cn, q, fun i gx => ?_⟩
-  obtain ⟨γ', i', ck⟩ := hr s i
-  rw [hP s p] at ck
-  exact (h γ' ck s x s' p e).2.2.2.2 i' gx
-
 theorem rb_liftO {α : Type} (x : Option α) : RB (Map := Map) (liftO x : CM Map α) := fun g a g' e => by
   unfold liftO at e
   obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e
@@ -1282,10 +1262,11 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (Kg.keep _ NC.idM' rb_idM)) _) fun rid => ?_
   refine kur_bind (kur_getCondEq (kurs_rbF F01 (kur_addI (rbs_liftS kuLift_liftS K0 (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond))
     (Kg.keep _ NC.getCond' rb_getCond)) _)) fun cb => ?_
-  -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_resetC`)
+  -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_reset` at `rst`)
   refine kur_preI (I' := IG ((g1.goal, [], γ) :: (g0.goal, [], γ) :: Ph :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (g1.goal, [], γ) (g0.goal, [], γ) (Ph :: Gs)) i
-  refine kur_resetC (fun _ h => h.2) (fun s i => Kg.rst s i) (Kg.ckAny cb γ) fun γ1 hc1 => ?_
+  refine kur_reset (Rk := fun γ' s => Ck γ' s.g.cond) (C := fun γ' => Ck γ' cb) (fun s i => Kg.rst s i)
+    (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny cb γ) fun γ1 hc1 => ?_
   refine kur_bind (kur_conseq (kur_frame (hr [] γ1 ((g0.goal, [], γ) :: Ph :: Gs) (CGoalL.next g1.laz g1.th) (rid :: region)
     (goalJ_next hgg.2)) (sarR g0.laz ++ [rCond])
     (F := fun s => LL g0.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.1.2, h.1.1⟩) (fun _ _ h => h)
@@ -1296,7 +1277,8 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
   -- branch 0 on top (`perm`), from a fresh ghost `γ0` recording `cw`; `+sect` reads both
   refine kur_preI (I' := IG ((g0.goal, [], γ) :: (nex1.goal, [], γ1) :: Ph :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (g0.goal, [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) i
-  refine kur_resetC (fun _ h => h.2) (fun s i => Kg.rst s i) (Kg.ckAny cw γ) fun γ0 hc0 => ?_
+  refine kur_reset (Rk := fun γ' s => Ck γ' s.g.cond) (C := fun γ' => Ck γ' cw) (fun s i => Kg.rst s i)
+    (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny cw γ) fun γ0 hc0 => ?_
   refine kur_bindRem Fm (kur_conseq (kur_frame (hq (remK K cw) [] γ0 ((nex1.goal, [], γ1) :: Ph :: Gs) (CGoalL.next g0.laz g0.th)
     (rid :: region) (goalJ_next hgg.1)) (sarR nex1.laz ++ [rCond])
     (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.1.2, h.1.1⟩) (fun _ _ h => h)
@@ -1363,11 +1345,12 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
   rcases ss with ⟨s0, s1⟩
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) (NC.idM') (Dx.rb rb_idM idM_blocks kc_idM)) _) fun rid => ?_
   refine kur_bind (kur_getCondEq (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _)) fun cb => ?_
-  -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_resetC`)
+  -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_reset` at `rst`)
   refine kur_preI (I' := IG ((CGoalL.next (ofSure s1) (jmp0 o1), [], γ) :: (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) ::
     Ph :: Gs)) ?_ fun s _ i => Fg.perm s (List.Perm.swap (CGoalL.next (ofSure s1) (jmp0 o1), [], γ)
       (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) (Ph :: Gs)) i
-  refine kur_resetC (fun _ h => h.2) (fun s i => Kg.rst s i) (Kg.ckAny cb γ) fun γ1 hc1 => ?_
+  refine kur_reset (Rk := fun γ' s => Ck γ' s.g.cond) (C := fun γ' => Ck γ' cb) (fun s i => Kg.rst s i)
+    (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny cb γ) fun γ1 hc1 => ?_
   refine kur_bind (kur_conseq (kur_frame (hr [] γ1 ((CGoalL.next (ofSure s0) (jmp0 o0), [], γ) :: Ph :: Gs)
     (CGoalL.next (ofSure s1) (jmp0 o1)) (rid :: region) (goalJ_next rfl)) (flattenNeed s0.ned)
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ _ => ⟨lg_ofSure _ _ _, trivial⟩) (fun _ _ h => h.1)
@@ -1377,7 +1360,8 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
   -- branch 0 on top (`perm`), from a fresh ghost `γ0` recording `cw`; `+sect` reads both
   refine kur_preI (I' := IG ((CGoalL.next (ofSure s0) (jmp0 o0), [], γ) :: (nex1.goal, [], γ1) :: Ph :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) i
-  refine kur_resetC (fun _ h => h.2) (fun s i => Kg.rst s i) (Kg.ckAny cw γ) fun γ0 hc0 => ?_
+  refine kur_reset (Rk := fun γ' s => Ck γ' s.g.cond) (C := fun γ' => Ck γ' cw) (fun s i => Kg.rst s i)
+    (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny cw γ) fun γ0 hc0 => ?_
   refine kur_bindRem Fm (kur_conseq (kur_frame (hq (remK K cw) [] γ0 ((nex1.goal, [], γ1) :: Ph :: Gs)
     (CGoalL.next (ofSure s0) (jmp0 o0)) (rid :: region) (goalJ_next rfl)) (sarR nex1.laz)
     (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨lg_ofSure _ _ _, h.1⟩) (fun _ _ h => h)

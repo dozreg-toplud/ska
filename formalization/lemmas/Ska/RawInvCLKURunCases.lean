@@ -412,7 +412,8 @@ theorem kur_n6G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam IG
   -- branch 1 from the goal pushed twice (`dup0`), from a fresh ghost `γ1` (`kur_reset`)
   refine kur_preI (I' := IG ((goal, [], γ) :: (goal, [], γ) :: (goal, R, γ) :: Gs)) ?_
     fun s _ i => Fg.dup0 s hgn (Fg.dup0 s hgn i)
-  refine kur_reset Fg fun γ1 => ?_
+  refine kur_reset (Rk := fun _ _ => True) (C := fun _ => True) (fun s i => (Fg.reset s i).imp fun _ h => ⟨h, trivial⟩)
+    (fun _ _ _ _ => trivial) ⟨γ, trivial⟩ fun γ1 _ => ?_
   refine kur_bindE (kur_conseq (kur_frame (hr [] γ1 ((goal, [], γ) :: (goal, R, γ) :: Gs) goal region hgj) []
     (F := fun s => LG goal (π s)) (boMono_lg goal))
     (fun s h => ⟨h, h⟩) (fun _ _ h => h) (fun y => by simp) (fun _ _ => Nat.le_refl _))
@@ -420,7 +421,8 @@ theorem kur_n6G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam IG
   -- branch 0 on top (`perm`), from a fresh ghost `γ0`; `join` reads both
   refine kur_preI (I' := IG ((goal, [], γ) :: (nex1.goal, [], γ1) :: (goal, R, γ) :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (goal, [], γ) (nex1.goal, [], γ1) ((goal, R, γ) :: Gs)) i
-  refine kur_reset Fg fun γ0 => ?_
+  refine kur_reset (Rk := fun _ _ => True) (C := fun _ => True) (fun s i => (Fg.reset s i).imp fun _ h => ⟨h, trivial⟩)
+    (fun _ _ _ _ => trivial) ⟨γ, trivial⟩ fun γ0 _ => ?_
   refine kur_bindE (kur_conseq (kur_frame (hq [] γ0 ((nex1.goal, [], γ1) :: (goal, R, γ) :: Gs) goal region hgj) (sarR nex1.laz)
     (F := fun s => LL nex1.laz (π s)) (boMono_ll _)) (fun s h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by rw [hg]; simp)
     (fun _ _ => Nat.le_refl _)) (hqa.ends region hgj) fun nex0 hn0 => ?_
