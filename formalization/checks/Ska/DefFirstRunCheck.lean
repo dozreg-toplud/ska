@@ -49,7 +49,8 @@ forms do not see; with each head reading its sources after its body (`srcRd`), t
 structural facts `Raw.SoftSese` of every soft entry (the head hops to the key; the entry is outside the
 region from the key to `last`; jumps into the region or `last` come from the region or the head; jumps
 into `plain` come from `last`): 0 failures at the run's end [24], where `+soft-done` starts [25], and
-after every entry (in `invB`, [22]). -/
+after every entry (in `invB`, [22]); the facts `+coerce-soft` needs where it starts, at `g4` and
+the input need `(bake nedF).1` [26]: 0 failures. -/
 
 namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 
@@ -352,7 +353,19 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             -- track O49g: [24] the structural facts (`sB`, `Raw.DFCoEnd.sese`) at the run's end, [25]
             -- where `+soft-done` starts (after every entry they are in [22])
             sB e (TreapMap.tap g1.soft) g1.g.blocks,
-            sB e (TreapMap.tap g3.soft) g3.g.blocks]
+            sB e (TreapMap.tap g3.soft) g3.g.blocks,
+            -- [26] the facts `+coerce-soft` needs where it starts (at `pes = ~` too: they are of `g4`)
+            let ned := bak.1
+            let fl := flattenNeed ned
+            let D4 := allDefsM (mkBlk (TreapMap.tap (unpM g4)))
+            let N := maskOf fl
+            fl.eraseDups.length == fl.length && N >>> g4.re == 0 && N &&& D4 == 0 &&
+              fl.all (fun y => unproxy g4.cond y == y) &&
+              (TreapMap.tap g4.cond).all (fun (k, c) => decide (k < g4.re) || c.1 == k) &&
+              D4 >>> g4.re == 0 &&
+              (TreapMap.tap g4.blocks).all (fun (k, b) => decide (k < g4.bo) &&
+                (Opt.getJmps b.fin).all fun j => decide (j.there < g4.bo)) &&
+              (liveArr (mkBlk (unpL g4))).any fun L => L.getD e 0 >>> g4.re == 0]
 
 /-- per set: records, finishes that return, and per stage the records that fail -/
 def tallyF : List (Nat × Nat × List Nat) :=
@@ -360,7 +373,7 @@ def tallyF : List (Nat × Nat × List Nat) :=
     let xs := rs.filterMap fun g => match decode g.d with
       | Option.none => Option.none
       | some d => stages (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
-    (rs.length, xs.length, (List.range 26).map fun k => (xs.filter fun x => !(x.getD k false)).length)
+    (rs.length, xs.length, (List.range 27).map fun k => (xs.filter fun x => !(x.getD k false)).length)
 
 def tmOf (l : List (Nat × Blob)) : TM Blob := l.foldl (fun m p => HoonMap.put m p.1 p.2) HoonMap.empty
 def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Termin.hop ⟨[some 5], 1⟩⟩)]
@@ -388,10 +401,14 @@ def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Term
 -- (track O49f) [22] `Raw.SoftInv` after every entry of `+soft-done` (`stepsB`), [23] no entry has
 -- tries (fails: the records with tries)
 -- (track O49g) [24] the structural facts `Raw.SoftSese` (`sB`) of every soft entry at the run's end
--- (`Raw.DFCoEnd.sese`), [25] where `+soft-done` starts; after every entry they are part of [22]
-#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 14, 0, 0]),
-  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 42, 0, 0]),
-  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 6, 0, 0]),
-  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 6, 0, 0])]
+-- (`Raw.DFCoEnd.sese`), [25] where `+soft-done` starts; after every entry they are part of [22];
+-- [26] the start facts of `+coerce-soft` at the input need `(bake nedF).1` and `g4` (its registers
+-- distinct, below `re`, undefined, kept by `unproxy`; `unproxy` keeps every register from `re` on;
+-- the defined registers below `re`; labels and jumps below `bo`; the registers live at the entry
+-- below `re`)
+#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 14, 0, 0, 0]),
+  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 42, 0, 0, 0]),
+  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 6, 0, 0, 0]),
+  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 6, 0, 0, 0])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck
