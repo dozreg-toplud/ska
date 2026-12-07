@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hKp` A THEOREM AT THE NEED `finPes` READS; `ArgNoKey` EXECUTED WITH ITS RUN INVARIANT (track K2, 2026-12-07,
+  `reports-2026-12-07/track-K2.md`; 74d41d1b, f0f794a7).  New `Ska/TotInvPesKey.lean`:
+  `Raw.keyDefFree_pesSt_treap` (`+coerce-soft` keeps `KeyDefFree` at `(bake nedFinal).1` of `FinStages`, from
+  `SoftCntSt` and `BakeRegs`).  FINDING: the premise as written (every need) is FALSE:
+  `Raw.not_pesSt_anyNeed` (a key `k < re` of `cond` and `+coerce-soft` at `NeedOrd.this` of `Need.pair
+  (Need.this k) Need.none` defines `k`; 149 of the 483 `FinState`s have such a key): restate `hK` of
+  `downPar_finishLFCS2` over `FinStages` (two small edits in W28g's files, checked in a scratch copy; a
+  narrowing, done when W28g lands).  `ArgNoKey` stays a premise: `checks/Ska/ArgKeyCheck.lean` (6 s)
+  executes it with `ValNoKey`, `CondBelow`, `ArgLt` at the run's end and the `FinState` (0 failures); the
+  cond-free `ArgDN` fails at 160 compiles; the calculus cannot carry it as is (`NC` has no `cond` clause,
+  the invariant fields are at `noD`, `KUForkI.sect` / `.fork` at any snapshots).  `full17_linked`
+  byte-identical.
 - `HotKeeps` OUT: `DireParts.unaryKeeps` ASKED ONLY AT `hot = A 0` (track T3b, 2026-12-07,
   `reports-2026-12-07/track-T3b.md`; 7397163d, 93584dc3).  A NARROWING of the top's `hD` (the text of
   `full17_linked` unchanged): `unaryKeeps : UnaryKeeps Ar OptTotal (fun st b => UnaryRun Ar st b ∧
