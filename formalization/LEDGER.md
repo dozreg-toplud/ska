@@ -1879,6 +1879,21 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE PASS FORM AS A MODE OF `KidGate`; `+remove-hops` KEEPS IT (track O36, 2026-12-07,
+  `reports-2026-12-07/track-O36.md`; acbf145b, 6cbe6cc9, 6498c5ec, aab6c3c0, a58c2e28).  `Src`,
+  `Guard`, the kids, `ExN`, `DeadN`, `KidGate` take a mode `one : Bool`: with `true` a meet stands on
+  ONE kept edge and ONE block above every `~` source knows the guard's value (`Opt.Knows`); `Opt.KidPass
+  := KidGate true`, `kidGate_mono` / `kidGate_of_pass` give `KidGate false`, the form the walk reads.
+  `KidAt` gains a third, weaker form `KidOrphan` (every edge into the kid excluded; `kid_dropped`
+  takes it), needed when `+remove-hops` merges a COPY join whose one hop edge leaves a dead block.
+  `KSim` (`Ska/OptKidSim.lean`): a pass given as a map of the reachable blocks carries `KidGate` in
+  either mode, level by level; `Opt.kidGate_hops` (`Ska/OptKidHops.lean`): `+remove-hops` is a `KSim`
+  at the chain head, so it keeps `KidGate` in EITHER mode (it needs neither the one-edge meet nor the
+  one knower: `witMid`, `witSkip`, `witTwoSig` fail at the other two passes).  `kidLoop_of_pass`,
+  `structLoop_kidPass`, `optTotal_of_kidPass` (beside `optTotal_of_kidGate`, asks the raw straight's
+  `KidPass`) given the OPEN `Compiler.PassKeepsKid` (`+remove-useless-branching`,
+  `+remove-empty-middle` keep `KidPass` on `TotInv`; executed on all 1,076 straights by O33's
+  `corpusG 2`).  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `+sect` FROM THE `%6`'S START; THE FRAME OF OLD BLOCKS; FOUR FIELDS OF `SoftEmitOK` FROM THE RUN
   (track W19, 2026-12-07, `reports-2026-12-07/track-W19.md`; ce3c160c, 047050e0, a1e7d3af,
   875c47c4, 7a0e893c).  `Up.putSince` (`Up.step` at `k := g0.bo`): `sectThread_ret`, `sect_ret`,
