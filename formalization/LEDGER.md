@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftDisj`, THE SOFT SHAPES AND `req`'S NEEDS ARE THEOREMS; `CovNode` WIRED (track W20,
+  2026-12-07, `reports-2026-12-07/track-W20.md`; 5f66c1db, e9499ebf, 9a304468, 00105515, 555bcc63,
+  1b6a4189, c889e330).  `ok` is taken off a set of labels (`HasGen.ok Δ`) and passed along the frame
+  (`FrOff`, `OkUp.grow`): the `%6` runs its branches off `o0`, `o1`, `tgt`, so the lift of `+sect` keeps
+  `ok`.  `SoftEntG` carries the shapes of the head, `last`, the prologue and the epilogue (`UntHop`);
+  `+soft-new` with `+soft-bond` as one step (`SoftPend`); `softEnt_fin` gives `SoftEntG` at every
+  entry.  `SoftDisj` a theorem (`SoftHeads.disj`; the `%mean`'s hint run off the epilogue); the needs
+  of `req` below `re` (`Compiler.reqNB_fin`).  `Compiler.memFinS2_of_items` (`CompCovNode.lean`) fills
+  `CovNode` with `covNode_of_run`; `DoneItems` has two items: `NoInto` of the run's entry and
+  `SoftRest` at every entry where `+soft-done` starts (`last.body = []`, the sock, `req`'s sources,
+  `CutOK`).  Mechanical: `Glue/Answers17.lean` passes `Δ := fun _ => False`.  At the merge W20's
+  `CoerceOKOf` fix gave way to O39's (one `softReqLt_up`, in `TotInvSoftDone`).  `full17_linked`
+  byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `PassKeepsKid` IS FALSE AS STATED; THE KEY STEP OF `+remove-useless-branching` (track O38,
   2026-12-07, `reports-2026-12-07/track-O38.md`; 81857bc8, a0c3478a, a128ce5a, a9e98383).
   `Opt.kid_contra` (`Ska/OptKidContra.lean`): on an acyclic map with `AliasSSAB`, a reachable block
