@@ -773,6 +773,21 @@ theorem ds_softFlag {V : Nat → List Nat} {s : SoftCall} {ops : List Pole} {tri
 
 #check @ds_softFlag
 
+/-- **A block re-ended with its own end and no parameter keeps the state fact** when its jumps pass
+nothing (`+soft-emit`'s `head` with the tries' ops in front, at no tries and on the free path). -/
+theorem DS.emirKeep {V : Nat → List Nat} {g g' : Comp.Gen Map} {a : Nat} {b : Blob} {body : List Pole} {u : Unit}
+    (h : DS V g) (hb : HoonMap.get g.blocks a = some b) (hj : ∀ J ∈ getJmps b.fin, J.args = [])
+    (e : (Comp.emir a ⟨[], body, b.fin⟩ : CM Map Unit) g = some (u, g')) : DS V g' :=
+  h.emir (Q := fun _ => False) e (h.lab _ _ hb) rfl (fun J hJ => h.jl _ _ _ hb hJ)
+    (fun J hJ r hr => by rw [hj J hJ] at hr; exact absurd hr List.not_mem_nil)
+    (fun J hJ => h.nc _ _ _ hb hJ)
+    (fun J hJ r hr => by rw [hj J hJ] at hr; exact absurd hr List.not_mem_nil)
+    (fun J hJ z hz => Or.inl (RFrom.step hb hJ hz)) (fun _ _ _ _ _ _ _ _ h => h)
+
+#check @DS.emirKeep
+#print axioms ds_softFlag
+#print axioms DS.emirKeep
+
 end Raw
 end SkaModel
 end Formalization
