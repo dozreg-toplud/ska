@@ -203,7 +203,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     have ihp := kum_run env St p h.1 sup
     have ihq := kum_run env St q h.2 sup
     unfold runLCM
-    refine kur_bind (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => LG goal' g) (r1 := fun goal' => sarG goal')
+    refine kur_bind (J₁ := fun _ _ => True) (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => LG goal' g) (r1 := fun goal' => sarG goal')
       ?_ fun goal' => ?_
     · cases goal with
       | done =>
@@ -297,7 +297,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     | next laz th =>
       refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.collapse ⟨laz, th⟩))
         (fun _ y => kur_cnt0 _ y) fun _ _ _ _ _ _ => trivial) fun a => ?_
-      refine kur_bind (R := fun _ _ => True) (r1 := fun _ => []) ?_ fun x => ?_
+      refine kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (r1 := fun _ => []) ?_ fun x => ?_
       · cases a with
         | some x => exact kur_pure (fun _ _ => trivial) (fun y => Nat.le_refl _)
         | none =>
@@ -314,7 +314,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     unfold runLCM
     refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun rp => ?_
     refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun rq => ?_
-    refine kur_bind (R := fun _ _ => True) (r1 := fun _ => [rq] ++ [rp]) ?_ fun o => ?_
+    refine kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (r1 := fun _ => [rq] ++ [rp]) ?_ fun o => ?_
     · have hc : ∀ (x : Nat) y, ([rq] ++ [rp]).count y ≤ (sarG goal ++ [rp] ++ [rq]).count y := fun _ y => by
         simp only [List.count_append]; omega
       cases goal with

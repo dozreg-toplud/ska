@@ -194,7 +194,7 @@ theorem kur_consG (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUSte
     kurT π J (fun s => LG goal (π s)) (sarG goal) (consG lf cod rp rq p q goal region)
       (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D Xq := by
   unfold consG
-  refine kur_bind (R := fun (goal' : CGoalL S) s => LG goal' (π s) ∧ GoalJ NoA goal') (r1 := fun goal' => sarG goal') ?_
+  refine kur_bind (J₁ := fun _ => J) (R := fun (goal' : CGoalL S) s => LG goal' (π s) ∧ GoalJ NoA goal') (r1 := fun goal' => sarG goal') ?_
     fun goal' => kur_preA fun hg' => ?_
   · cases goal with
     | done =>
@@ -274,7 +274,7 @@ theorem kur_n4G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUSteps
   | next laz th =>
     refine kur_bind (kur_conseq (hc ⟨laz, th⟩) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
       (fun _ _ => Nat.le_refl _)) fun a => ?_
-    refine kur_bind (R := fun _ _ => True) (r1 := fun x => [x.1]) ?_ fun x => ?_
+    refine kur_bind (J₁ := fun _ => J) (R := fun _ _ => True) (r1 := fun x => [x.1]) ?_ fun x => ?_
     · cases a with
       | some x => exact kur_pure (fun _ _ => trivial) (fun y => Nat.le_refl _)
       | none =>
@@ -297,7 +297,7 @@ theorem kur_n5G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUSteps
   unfold n5G
   refine kur_bind (kurs_ku hl Ki NC.re' (Dx.re' _)) fun rp' => ?_
   refine kur_bind (kurs_ku hl Ki NC.re' (Dx.re' _)) fun rq' => ?_
-  refine kur_bind (R := fun _ _ => True) (r1 := fun _ => [rq'] ++ [rp']) ?_ fun o => ?_
+  refine kur_bind (J₁ := fun _ => J) (R := fun _ _ => True) (r1 := fun _ => [rq'] ++ [rp']) ?_ fun o => ?_
   · have hc' : ∀ (x : Nat) y, ([rq'] ++ [rp']).count y ≤ (sarG goal ++ [rp'] ++ [rq']).count y := fun _ y => by
       simp only [List.count_append]; omega
     cases goal with
@@ -621,7 +621,7 @@ theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
       fun nexFol2 => kur_preA fun hf2 => ?_
     refine kur_bind (kurs_kuF kuLift_liftS Ki.toKUStepsI (boMono_ll nexFol2.laz) (NC.emit' rfl (by nc_jmps))
       (Dx.emit0 _ (by cases meanKonst env b k <;> rfl) _)) fun prol => ?_
-    refine kur_bindE (E := fun x : NextL S => NoA x.th) (R := fun x s => LG x.goal s.g ∧ LL nexFol2.laz s.g)
+    refine kur_bindE (J₁ := fun _ => I) (E := fun x : NextL S => NoA x.th) (R := fun x s => LG x.goal s.g ∧ LL nexFol2.laz s.g)
       (r1 := fun x => sarR x.laz ++ sarR nexFol2.laz) ?_
       (Ends.ite' _ (Ends.pure' rfl) (Ends.bind' fun _ => softBond_noA _ _)) fun nexArg ha => ?_
     · refine kur_ite _ (kur_pure (fun s h => ⟨lg_ofSure _ _ _, h⟩) fun y => ?_) ?_
