@@ -10,12 +10,13 @@ import lemmas.Ska.DownParVRun
 * `di_gen0`: `DI` where the run starts (no block, the empty soft map, the goal `%done`).
 * **`di_runEnd`**: `DI` at the end of the run, with the result's goal on the stack, from a bundle of the
   steps at `DI` (`kurs_run` at `gFam_DI`).
-* `CoerceSoftV` (**open**, the finish's one run fact): `+coerce-lazy` puts the registers of the
-  result's tree into the soft map only at labels above a label where they were virtual (an old soft
-  call's head, or an entry or the root of the result's tree).
+* `CoerceSoftV`: `+coerce-lazy` puts the registers of the result's tree into the soft map only at
+  labels above a label where they were virtual (an old soft call's head, or an entry or the root of
+  the result's tree), or fresh ones (a theorem: `coerceSoftV_of`, `Ska/DownParVRunCoerce.lean`).
 * **`runEndDPV_ofEnd`**: `RunEndDPV` from `DI` at the run's end and `CoerceSoftV` (`+need-ord-alloc-regs`
-  and `+coerce-lazy` are quiet on the blocks, then `DownParV.up`); **`runEndDPV_of`**: the same from the
-  bundle of the steps.
+  and `+coerce-lazy` are quiet on the blocks, then `DownParV.up`; a fresh register is no jump's argument,
+  `DownParV.of_lt` at `DI`'s `ArgLt`).  `runEndDPV_of` (from the bundle of the steps and the run fact
+  `RunSoftKeyR`) is in `Ska/DownParVRunCoerce.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -65,18 +66,29 @@ theorem di_runEnd {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     simp only [List.mem_singleton] at he; subst he
     exact D.fit _ (List.mem_singleton_self _) laz th hg
 
-/-- **`+coerce-lazy` moves the result tree's virtual parameters to the soft map's** (open; the finish's
-run fact, C8 section 7.5): every register the soft map holds at a label `z` some jump reaches, after
-`+need-ord-alloc-regs` and `+coerce-lazy` of the result's tree, is at a label below `z` a register of the
-soft map before them or of the result's tree (`+coerce-lazy` turns the tree's needs into ops, or into
-req needs of a soft call whose head is above the bond entry the need was at). -/
+/-- **`+coerce-lazy` moves the result tree's virtual parameters to the soft map's** (C8 section 7.5;
+a THEOREM from the run fact `RunSoftKeyR`: `coerceSoftV_of`, `Ska/DownParVRunCoerce.lean`; EXECUTED by
+`checks/Ska/CoerceSoftVCheck.lean`): every register the soft map holds at a label `z` some jump
+reaches, after `+need-ord-alloc-regs` and `+coerce-lazy` of the result's tree, is fresh (at least the
+run's `re`: `+sure-require-look` makes a register for a looked-at axis inside a `%this` of the input
+need, which no jump passes), or at a label below `z` a register of the soft map before them or of the
+result's tree (`+coerce-lazy`'s `+soft-ask` puts a part of the node's target in front of `req` of the
+entry keyed at the node's label, which its head reaches). -/
 def CoerceSoftV (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
   ∀ nex g1 nedFinal g2 u g3,
     runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
     coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     ∀ z r, Reached g3.g.blocks z → r ∈ softV g3.soft z →
-      ∃ z', RFrom g3.g.blocks z z' ∧ (r ∈ softV g1.soft z' ∨ TW (treeEs nex.laz nex.th.there) z' r)
+      g1.g.re ≤ r ∨ ∃ z', RFrom g3.g.blocks z z' ∧ (r ∈ softV g1.soft z' ∨ TW (treeEs nex.laz nex.th.there) z' r)
+
+/-- **`DPV` needs no virtual parameter that no jump passes**: at the virtual parameters below a bound
+`R` of every jump's arguments (`ArgLt`), `DPV` holds at all of them. -/
+theorem DownParV.of_lt {bl : Map Blob} {V : Nat → List Nat} {R : Nat} (hA : ArgLt bl R)
+    (h : DownParV bl fun z => (V z).filter (· < R)) : DownParV bl V := by
+  intro y b j hb hj r hr z hz
+  obtain ⟨h1, h2⟩ := h y b j hb hj r hr z hz
+  exact ⟨fun hm => h1 (List.mem_filter.mpr ⟨hm, decide_eq_true (hA y b j r hb hj hr)⟩), h2⟩
 
 /-- **`RunEndDPV` from `DI` at the run's end** and `CoerceSoftV`: the result's tree is the stack's only
 tree; `+need-ord-alloc-regs` and `+coerce-lazy` keep `DPV` at those virtual parameters (quiet on the
@@ -91,28 +103,25 @@ theorem runEndDPV_ofEnd {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
   have d2 := downParV_needOrdAllocRegs ord h2 D.dpv D.rg.lab
   have d3 := downParV_coerceLazyLS (s := ⟨g2, g1.soft⟩) nedFinal less nex.th.there nex.laz h3 d2
     (rg_quiet (T := fun _ => True) D.rg q2).1.lab
-  refine d3.up fun z r hz hr => ?_
-  obtain ⟨z', hz', hm⟩ := hco nex g1 nedFinal g2 u g3 h1 h2 h3 z r hz hr
+  have q3 := (qs_coerceLazyLS nedFinal less nex.th.there nex.laz).q _ _ _ h3
+  have hA : ArgLt g3.g.blocks g1.g.re := fun k b' j r hb' hj hr' =>
+    allB_quiet (PB := fun _ f => ∀ j ∈ getJmps f, ∀ r, some r ∈ j.args → r < g1.g.re)
+      (fun k b hb j hj r hr => D.arg k b j r hb hj hr) (q2.trans q3) k b' hb' j hj r hr'
+  refine DownParV.of_lt hA (d3.up fun z r hz hr => ?_)
+  obtain ⟨hr, hlt⟩ := List.mem_filter.mp hr
+  rcases hco nex g1 nedFinal g2 u g3 h1 h2 h3 z r hz hr with hf | ⟨z', hz', hm⟩
+  · exact absurd (of_decide_eq_true hlt) (Nat.not_lt.mpr hf)
   refine ⟨z', hz', ?_⟩
   rcases hm with hm | hm
   · exact List.mem_append_left _ hm
   · exact List.mem_append_right _ (mem_elsV.mpr ⟨_, List.mem_singleton_self _, by simpa [elEs, NextL.goal, gTree] using hm⟩)
-
-/-- **`RunEndDPV` from the steps at `DI`** (a bundle `KUStepsGS` at `DI`, whose fields `kuStepsGS_of`
-lists) and `CoerceSoftV`. -/
-theorem runEndDPV_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) {env : CallEnv}
-    {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    (hco : CoerceSoftV (S := S) (Map := Map) env snd nm ord less) : RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_ofEnd (fun _ _ h => di_runEnd Kd γ env snd nm h) hco
 
 #check @softV_empty
 #check @di_gen0
 #check @di_runEnd
 #check @CoerceSoftV
 #check @runEndDPV_ofEnd
-#check @runEndDPV_of
-#print axioms runEndDPV_of
+#check @DownParV.of_lt
 
 end Raw
 end SkaModel
