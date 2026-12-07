@@ -207,7 +207,7 @@ theorem kur_consG (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUSte
   · cases goal' with
     | pick z o =>
       refine kur_bind (kurs_ku hl Ki (NC.emit' rfl (by nc_jmps)) (Dx.emit0 _ rfl _)) fun o => ?_
-      refine kur_conseq (kur_bin hl St (Ki.bin St) noA_jmp0 cod p hp hq hpa hqa _ _ _ (noA_jmp0 _) region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
+      refine kur_conseq (kur_bin hl St (gFam_const _) (Ki.bin St) noA_jmp0 cod p (fun R' => kurRG_const hp R' []) (fun R' => kurRG_const hq R' []) hpa hqa _ _ _ (noA_jmp0 _) region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
         (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
       rw [kur_sarR_bunt]; exact kur_cnt0 _ y
     | done => exact kur_fail
@@ -216,7 +216,7 @@ theorem kur_consG (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUSte
       rcases a with ⟨hed, tel, o⟩
       refine kur_bind (kur_frame (((Ki.bin St).pastK hl St noA_jmp0 cod ⟨hed, jmp0 o⟩ q region rfl)) (sarR tel)
         (F := fun s => LL tel (π s)) (boMono_ll tel)) fun nexh => ?_
-      exact kur_conseq (kur_preA fun hj => kur_bin hl St (Ki.bin St) noA_jmp0 cod p hp hq hpa hqa tel nexh.laz nexh.th hj region)
+      exact kur_conseq (kur_preA fun hj => kur_bin hl St (gFam_const _) (Ki.bin St) noA_jmp0 cod p (fun R' => kurRG_const hp R' []) (fun R' => kurRG_const hq R' []) hpa hqa tel nexh.laz nexh.th hj region)
         (fun g h => ⟨⟨h.2, h.1.1⟩, h.1.2⟩)
         (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
 
@@ -321,7 +321,7 @@ theorem kur_n5G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUSteps
           (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun x => ?_
         rcases x with ⟨z, o'⟩
         exact kurs_rb (rbs_liftS hl Ki (NC.emit' rfl (by nc_jmps)) (Dx.emit0 _ rfl [])) fun _ y => by simp only [Option.elim, List.nil_append, List.count_append]; omega
-  · refine kur_conseq (kur_bin hl St (Ki.bin St) noA_jmp0 cod p hp hq hpa hqa _ _ _ (noA_jmp0 _) region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
+  · refine kur_conseq (kur_bin hl St (gFam_const _) (Ki.bin St) noA_jmp0 cod p (fun R' => kurRG_const hp R' []) (fun R' => kurRG_const hq R' []) hpa hqa _ _ _ (noA_jmp0 _) region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
       (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
     rw [kur_sarR_reg, kur_sarR_reg]; exact Nat.le_refl _
 
@@ -375,7 +375,7 @@ theorem kur_n10G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUStep
   refine kur_bind (kur_conseq (kur_frame (((Ki.bin St).pastK hl St noA_jmp0 cod ⟨rec, jmp0 o⟩ v region rfl)) (sarR don)
     (F := fun s => LL don (π s)) (boMono_ll _)) (fun g h => ⟨h.2, h.1⟩) (fun _ _ h => h)
     (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nexR => ?_
-  exact kur_conseq (kur_preA fun hj => kur_bin hl St (Ki.bin St) noA_jmp0 cod q hq hv hqa hva don nexR.laz nexR.th hj region)
+  exact kur_conseq (kur_preA fun hj => kur_bin hl St (gFam_const _) (Ki.bin St) noA_jmp0 cod q (fun R' => kurRG_const hq R' []) (fun R' => kurRG_const hv R' []) hqa hva don nexR.laz nexR.th hj region)
     (fun g h => ⟨⟨h.2, h.1.1⟩, h.1.2⟩)
     (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
 
@@ -453,7 +453,7 @@ theorem kur_n12G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Ki : KUStep
   refine kur_bind (kurs_ku hl Ki (ro := fun _ => [rPath] ++ [rRef]) (NC.emit' rfl (by nc_jmps))
     (Dx.emit _ _ _ fun y => by
       simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega)) fun oSpy => ?_
-  refine kur_conseq (kur_bin hl St (Ki.bin St) noA_jmp0 cod p hp hq hpa hqa _ _ _ (noA_jmp0 _) region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
+  refine kur_conseq (kur_bin hl St (gFam_const _) (Ki.bin St) noA_jmp0 cod p (fun R' => kurRG_const hp R' []) (fun R' => kurRG_const hq R' []) hpa hqa _ _ _ (noA_jmp0 _) region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
     (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
   rw [kur_sarR_reg, kur_sarR_reg]; simp only [List.count_append]; omega
 
@@ -501,7 +501,7 @@ theorem kurs_callArg {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
     (Ends.withSoft fun sf => Ends.ite' _ (softBond_noA _ _) (Ends.pure' rfl)) fun nexArg ha => ?_
   · show (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))).count y ≤ _
     rw [sarR_ofSure]; simp
-  · exact kur_conseq (kum_bin kuLift_liftS St (Ki.bin St) noA_jmp0 cod p hp hpa (kum_fol hq hqa q nexArg.th ha region) nexArg.laz region)
+  · exact kur_conseq (kum_bin (R := []) kuLift_liftS St (gFam_const _) (Ki.bin St) noA_jmp0 cod p (fun R' => kurRG_const hp R' []) hpa nexArg.laz (kum_fol hq hqa q nexArg.th ha region) region)
       (fun s h => ⟨trivial, h⟩) (fun _ _ h => h) (fun y => by simp) (fun _ _ => Nat.le_refl _)
 
 /-- **A call's block from the goal** (`+simple-next`, `+kerf`, then the call's block): the goal's tree
@@ -551,7 +551,7 @@ theorem kurs_callLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     refine kur_bind (kurs_ku kuLift_liftS Ki.toKUStepsI (ro := fun _ => [rSub] ++ [rFol]) (NC.emit' rfl (by nc_jmps))
       (Dx.emit _ _ _ fun y => by
         simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega)) fun o => ?_
-    refine kur_conseq (kur_bin kuLift_liftS St (Ki.bin St) noA_jmp0 env.cod p hp hq hpa hqa _ _ _ (noA_jmp0 _) region)
+    refine kur_conseq (kur_bin kuLift_liftS St (gFam_const _) (Ki.bin St) noA_jmp0 env.cod p (fun R' => kurRG_const hp R' []) (fun R' => kurRG_const hq R' []) hpa hqa _ _ _ (noA_jmp0 _) region)
       (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩) (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
     rw [kur_sarR_reg, kur_sarR_reg]; simp only [List.count_append]; omega
   · dsimp only
@@ -566,7 +566,7 @@ theorem kurs_callLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
           · cases hd
         | pick _ _ => cases hd
         | done => cases hd
-      exact kur_conseq (kum_bin kuLift_liftS St (Ki.bin St) noA_jmp0 env.cod p hp hpa (kum_fol hq hqa q th hth region) (ofSure Sure.bunt) region)
+      exact kur_conseq (kum_bin (R := []) kuLift_liftS St (gFam_const _) (Ki.bin St) noA_jmp0 env.cod p (fun R' => kurRG_const hp R' []) hpa (ofSure Sure.bunt) (kum_fol hq hqa q th hth region) region)
         (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h) (fun y => by rw [kur_sarR_bunt]; simp)
         (fun _ _ => Nat.le_refl _)
     · split
