@@ -1,5 +1,6 @@
 import lemmas.Ska.DFEnd
 import lemmas.Ska.RunTreeFrame
+import lemmas.Ska.DownParTreeLeap
 
 /-! # The neutral step of the family `DFG` (track O51d)
 
@@ -1024,6 +1025,7 @@ theorem dfG_past [MapKeys Map] {Γ : Type} (cod : Bell → Option Bool) (nex : N
 #check @dfG_past
 #print axioms dfG_past
 
+
 /-! ## The law `drop`: a tree with no need -/
 
 mutual
@@ -1092,6 +1094,372 @@ theorem dfG_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ :
 #check @mem_blockDefs_aug_pre
 #check @blockRF_aug_pre_inv
 #check @blockRF_aug_pre
+
+/-! ## The law-like steps at one state: `+past-fork` (track O51e) -/
+
+/-- **The forks of `+past-fork`'s rider keep every old fork entry** (the converse of
+`forkEntries_wrap_bunt`). -/
+theorem forkEntries_sub_wrap :
+    ∀ (F : List (ForkE S)) (e : Nat × Lazy S), e ∈ forkEntries F → e ∈ forkEntries (F.map fun e =>
+      ((e.1.1, mk Sure.bunt [] [(e.1.1, e.1.2)]), (e.2.1, mk Sure.bunt [] [(e.2.1, e.2.2)])))
+  | [], e, he => by simp [forkEntries] at he
+  | ((oy, y), (on, n)) :: rest, e, he => by
+    simp only [List.map_cons, forkEntries, bondEntries, entries, List.mem_append, List.mem_cons, List.append_nil,
+      List.nil_append] at he ⊢
+    rcases he with ((rfl | he) | (rfl | he)) | he
+    · exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
+    · exact Or.inl (Or.inl (Or.inr (Or.inr he)))
+    · exact Or.inl (Or.inr (Or.inr (Or.inl rfl)))
+    · exact Or.inl (Or.inr (Or.inr (Or.inr he)))
+    · exact Or.inr (forkEntries_sub_wrap rest e he)
+
+/-- **`+past-fork`'s rider has the old rider's entry registers at every label, both ways**
+(`pastFork_entries` one way: a bunt entry has no register; `forkEntries_sub_wrap` the other). -/
+theorem tw_pastFork_entries {cod : Bell → Option Bool} {laz y : Lazy S} {nom : Nomm}
+    (hy : pastFork cod laz nom = some y) (z r : Nat) : TW (entries y) z r ↔ TW (entries laz) z r := by
+  refine ⟨fun ⟨e, he, h1, h2⟩ => ?_, fun ⟨e, he, h1, h2⟩ => ?_⟩
+  · rcases (pastFork_entries hy).2 e he with he' | hb
+    · exact ⟨e, he', h1, h2⟩
+    · have h0 : flattenNeed e.2.sure.ned = [] := by rw [hb]; rfl
+      rw [h0] at h2; cases h2
+  · unfold pastFork at hy
+    cases hh : hinted cod nom with
+    | none => simp [hh] at hy
+    | some b =>
+    cases b with
+    | false =>
+      simp only [hh, Option.some.injEq] at hy; subst hy; exact ⟨e, he, h1, h2⟩
+    | true =>
+      simp only [hh, Option.some.injEq] at hy; subst hy
+      refine ⟨e, ?_, h1, h2⟩
+      rw [entries_parts] at he ⊢
+      rcases List.mem_append.mp he with he | he
+      · exact List.mem_append_left _ he
+      · exact List.mem_append_right _ (forkEntries_sub_wrap laz.fork e he)
+
+/-- A rider with the same sure need and the same entry registers per label has the same registers per
+label at every target of its goal. -/
+theorem tw_riderEs_congr {G : CGoalL S} {l l' : Lazy S} (hs : l'.sure = l.sure)
+    (he : ∀ z r, TW (entries l') z r ↔ TW (entries l) z r) (z r : Nat) :
+    TW (riderEs G l') z r ↔ TW (riderEs G l) z r := by
+  have hm : TW ((gTgts G).map fun t => (t, l')) z r ↔ TW ((gTgts G).map fun t => (t, l)) z r := by
+    constructor <;> rintro ⟨e, he, h1, h2⟩ <;> obtain ⟨t, ht, rfl⟩ := List.mem_map.mp he
+    · exact ⟨(t, l), List.mem_map_of_mem ht, h1, by show r ∈ flattenNeed l.sure.ned; rw [← hs]; exact h2⟩
+    · exact ⟨(t, l'), List.mem_map_of_mem ht, h1, by show r ∈ flattenNeed l'.sure.ned; rw [hs]; exact h2⟩
+  simp only [riderEs, tw_append, hm, he z r]
+
+/-- The first rider of an element replaced by one with the same registers per label. -/
+theorem tw_elEs_rider {Γ : Type} {G : CGoalL S} {l l' : Lazy S} {R : List (Lazy S)} {γ : Γ}
+    (h : ∀ z r, TW (riderEs G l') z r ↔ TW (riderEs G l) z r) (z r : Nat) :
+    TW (elEs ((G, l' :: R, γ) : GEl S Γ)) z r ↔ TW (elEs ((G, l :: R, γ) : GEl S Γ)) z r := by
+  simp only [elEs, List.flatMap_cons, tw_append, h]
+
+/-- **`hpastFork` of `kuStepsGS_of` at `DFG`** (track O51e; the state is kept): the rider's registers per
+label are the old ones (`tw_pastFork_entries`), so the stack is `StackEq` to the old one (`DFG.congr`).
+No premise beyond the field. -/
+theorem dfG_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S) (s' : GenSf Map)
+    (e : liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s')) (D : DFG ((G, laz :: R, γ) :: Gs) s) :
+    DFG ((G, x :: R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold liftO at e'
+  obtain ⟨y, hy, e2⟩ := Option.map_eq_some_iff.mp e'
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨rfl, rfl⟩ := e2
+  exact D.congr (StackEq.top (tw_elEs_rider (tw_riderEs_congr (pastFork_entries hy).1 (tw_pastFork_entries hy))) rfl)
+
+#check @forkEntries_sub_wrap
+#check @tw_pastFork_entries
+#check @tw_riderEs_congr
+#check @tw_elEs_rider
+#check @dfG_pastFork
+#print axioms dfG_pastFork
+
+/-! ## The law `leap`: the registers per label both ways (track O51e) -/
+
+/-- **`+need-cut` keeps every register** (the converse of `needCut_regs`'s inclusion): a register of the
+need is one of the cut part's or of the rest's. -/
+theorem nmem_needCut_back : ∀ (ned : Need) (axe : Nat) (d c : Need), needCut axe ned = some (some (d, c)) →
+    ∀ y, NMem ned y → NMem d y ∨ NMem c y
+  | Need.none, _, _, _, _, _, hy => hy.elim
+  | Need.this r, axe, d, c, h, y, hy => by
+    simp only [needCut] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h; exact Or.inl hy
+    · cases h
+  | Need.both r a b, axe, d, c, h, y, hy => by
+    simp only [needCut] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h; exact Or.inl hy
+    · cases h
+  | Need.pair a b, axe, d, c, h, y, hy => by
+    simp only [needCut] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h; exact Or.inl hy
+    · split at h
+      · cases h
+      · split at h
+        · obtain ⟨k, hk, h⟩ := Option.map_eq_some_iff.mp h
+          obtain ⟨⟨d', c'⟩, rfl, h⟩ := Option.map_eq_some_iff.mp h
+          try dsimp only at h
+          cases h
+          rcases hy with hy | hy
+          · rcases nmem_needCut_back a _ d' c' hk y hy with h1 | h1
+            · exact Or.inl h1
+            · exact Or.inr (nmem_consNeed_iff.mpr (Or.inl h1))
+          · exact Or.inr (nmem_consNeed_iff.mpr (Or.inr hy))
+        · obtain ⟨k, hk, h⟩ := Option.map_eq_some_iff.mp h
+          obtain ⟨⟨d', c'⟩, rfl, h⟩ := Option.map_eq_some_iff.mp h
+          try dsimp only at h
+          cases h
+          rcases hy with hy | hy
+          · exact Or.inr (nmem_consNeed_iff.mpr (Or.inl hy))
+          · rcases nmem_needCut_back b _ d' c' hk y hy with h1 | h1
+            · exact Or.inl h1
+            · exact Or.inr (nmem_consNeed_iff.mpr (Or.inr h1))
+
+/-- **`+lazy-leap` at one node keeps every register** (the converse of `lzS_regs`). -/
+theorem lzS_regs_back {p s : Nat} {sur sb sr : Sure S} {cut : Option (Need × Need)} (hc : needCut p sur.ned = some cut)
+    (h : lzS p s sur cut = some (sb, sr)) : ∀ y, NMem sur.ned y → NMem sb.ned y ∨ NMem sr.ned y := by
+  intro y hy
+  cases cut with
+  | none =>
+    simp only [lzS, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact Or.inr hy
+  | some dr =>
+    obtain ⟨don, rec⟩ := dr
+    simp only [lzS] at h
+    obtain ⟨⟨lb, lr⟩, -, h⟩ := Option.bind_eq_some_iff.mp h
+    try dsimp only at h
+    obtain ⟨nf, ef, h⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rcases nmem_needCut_back _ _ _ _ hc y hy with hd | hr
+    · refine Or.inl ?_
+      show NMem nf y
+      unfold needFrom at ef
+      split at ef
+      · cases ef; exact hd
+      · split at ef
+        · cases ef
+        · cases ef; exact nmem_fromPath_of don s y hd
+    · exact Or.inr hr
+
+/-- An empty lazy need (`+lazy-empty`) has no register at any label. -/
+theorem not_tw_lazyEmpty {l : Lazy S} (h : lazyEmpty l = true) (o z q : Nat) : ¬ TW ((o, l) :: entries l) z q := by
+  rcases l with ⟨sur, f, b⟩
+  simp only [lazyEmpty, sure_mk, fork_mk, bond_mk, Bool.and_eq_true, List.isEmpty_iff] at h
+  obtain ⟨⟨⟨hn, -⟩, rfl⟩, rfl⟩ := h
+  rintro ⟨e, he, -, hq⟩
+  simp only [entries, bondEntries, forkEntries, List.append_nil, List.mem_singleton] at he
+  subst he
+  have hq' : q ∈ flattenNeed sur.ned := hq
+  rw [of_decide_eq_true hn] at hq'; simp [flattenNeed] at hq'
+
+theorem tw_bondFilter_back : ∀ (B : List (Nat × Lazy S)) (z q : Nat), TW (bondEntries B) z q →
+    TW (bondEntries (B.filter fun e => !(lazyEmpty e.2))) z q
+  | [], _, _, h => h
+  | (o, l) :: rest, z, q, h => by
+    simp only [bondEntries, tw_append] at h
+    by_cases hl : lazyEmpty l = true
+    · rcases h with h | h
+      · exact absurd h (not_tw_lazyEmpty hl o z q)
+      · have := tw_bondFilter_back rest z q h
+        simpa [List.filter_cons, hl] using this
+    · rw [List.filter_cons, if_pos (by simpa using hl)]
+      simp only [bondEntries, tw_append]
+      rcases h with h | h
+      · exact Or.inl h
+      · exact Or.inr (tw_bondFilter_back rest z q h)
+
+theorem tw_forkFilter_back : ∀ (F : List (ForkE S)) (z q : Nat), TW (forkEntries F) z q →
+    TW (forkEntries (F.filter fun e => !(lazyEmpty e.1.2 && lazyEmpty e.2.2))) z q
+  | [], _, _, h => h
+  | ((oy, y), (on, n)) :: rest, z, q, h => by
+    simp only [forkEntries, tw_append] at h
+    by_cases hl : (lazyEmpty y && lazyEmpty n) = true
+    · simp only [Bool.and_eq_true] at hl
+      rcases h with (h | h) | h
+      · exact absurd h (not_tw_lazyEmpty hl.1 oy z q)
+      · exact absurd h (not_tw_lazyEmpty hl.2 on z q)
+      · have := tw_forkFilter_back rest z q h
+        simpa [List.filter_cons, hl] using this
+    · have hl' : (lazyEmpty y && lazyEmpty n) = false := by simpa using hl
+      rw [List.filter_cons, if_pos (by simp [hl'])]
+      simp only [forkEntries, tw_append]
+      rcases h with (h | h) | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr (tw_forkFilter_back rest z q h)
+
+/-- **`+lazy-prune` keeps every register** (the converse of `tw_prune`): it drops empty needs only. -/
+theorem tw_prune_back (l : Lazy S) {z q : Nat} (h : TW (entries l) z q) : TW (entries (lazyPrune l)) z q := by
+  rcases l with ⟨sur, f, b⟩
+  simp only [lazyPrune, sure_mk, fork_mk, bond_mk, entries, tw_append] at h ⊢
+  exact h.imp (tw_bondFilter_back b z q) (tw_forkFilter_back f z q)
+
+/-- A register of the entries of a pruned node's parts is one of the pruned node's. -/
+theorem tw_prune_parts {sb : Sure S} {F : List (ForkE S)} {B : List (Nat × Lazy S)} {t z q : Nat}
+    (h : TW (bondEntries B) z q ∨ TW (forkEntries F) z q) :
+    TW ((t, lazyPrune (mk sb F B)) :: entries (lazyPrune (mk sb F B))) z q := by
+  have h1 : TW (entries (lazyPrune (mk sb F B))) z q := tw_prune_back _ (by simp only [entries, tw_append]; exact h)
+  obtain ⟨e, he, h2, h3⟩ := h1
+  exact ⟨e, List.mem_cons_of_mem _ he, h2, h3⟩
+
+mutual
+/-- **`+lazy-leap` keeps every register at its label** (the converse of `tw_lazyLeap`): a register of the
+tree (rooted at `t`) is one of the two results' at the same label. -/
+theorem tw_lazyLeap_back {p s : Nat} :
+    ∀ (l b r : Lazy S) (t : Nat), lazyLeap p s l = some (b, r) → ∀ z q, TW ((t, l) :: entries l) z q →
+      TW (((t, b) :: entries b) ++ ((t, r) :: entries r)) z q
+  | mk sur fk bd, b, r, t, h, z, q, hw => by
+    obtain ⟨cut, sb, sr, fs, bs, hc, hs, hf, hb, rfl, rfl⟩ := lazyLeap_some h
+    rw [tw_append]
+    rcases tw_treeEs.mp (show TW (treeEs (mk sur fk bd) t) z q from hw) with ⟨rfl, hq⟩ | hq
+    · rcases lzS_regs_back hc hs q ((mem_flatten _ _).mp hq) with h1 | h1
+      · exact Or.inl ⟨_, List.mem_cons_self .., rfl, (mem_flatten _ _).mpr h1⟩
+      · exact Or.inr ⟨_, List.mem_cons_self .., rfl, (mem_flatten _ _).mpr h1⟩
+    · simp only [entries, tw_append] at hq
+      rcases hq with hq | hq
+      · rcases tw_append.mp (tw_leapBonds_back bd bs hb z q hq) with h1 | h1
+        · exact Or.inl (tw_prune_parts (Or.inl h1))
+        · exact Or.inr (tw_prune_parts (Or.inl h1))
+      · rcases tw_append.mp (tw_leapForks_back fk fs hf z q hq) with h1 | h1
+        · exact Or.inl (tw_prune_parts (Or.inr h1))
+        · exact Or.inr (tw_prune_parts (Or.inr h1))
+
+theorem tw_leapForks_back {p s : Nat} :
+    ∀ (fk : List (ForkE S)) (fs : List (ForkE S × ForkE S)), leapForks p s fk = some fs → ∀ z q,
+      TW (forkEntries fk) z q → TW (forkEntries (fs.map Prod.fst) ++ forkEntries (fs.map Prod.snd)) z q
+  | [], fs, h, z, q, hw => by simp [forkEntries, TW] at hw
+  | ((oy, y), (on, n)) :: rest, fs, h, z, q, hw => by
+    obtain ⟨yb, yr, nb, nr, rs, hy, hn, hr, rfl⟩ := leapForks_cons h
+    simp only [forkEntries, tw_append] at hw
+    simp only [List.map_cons, forkEntries, tw_append]
+    rcases hw with (hw | hw) | hw
+    · rcases tw_append.mp (tw_lazyLeap_back y yb yr oy hy z q hw) with h1 | h1
+      · exact Or.inl (Or.inl (Or.inl h1))
+      · exact Or.inr (Or.inl (Or.inl h1))
+    · rcases tw_append.mp (tw_lazyLeap_back n nb nr on hn z q hw) with h1 | h1
+      · exact Or.inl (Or.inl (Or.inr h1))
+      · exact Or.inr (Or.inl (Or.inr h1))
+    · rcases tw_append.mp (tw_leapForks_back rest rs hr z q hw) with h1 | h1
+      · exact Or.inl (Or.inr h1)
+      · exact Or.inr (Or.inr h1)
+
+theorem tw_leapBonds_back {p s : Nat} :
+    ∀ (bd : List (Nat × Lazy S)) (bs : List ((Nat × Lazy S) × (Nat × Lazy S))), leapBonds p s bd = some bs →
+      ∀ z q, TW (bondEntries bd) z q → TW (bondEntries (bs.map Prod.fst) ++ bondEntries (bs.map Prod.snd)) z q
+  | [], bs, h, z, q, hw => by simp [bondEntries, TW] at hw
+  | (o, l) :: rest, bs, h, z, q, hw => by
+    obtain ⟨lb, lr, rs, hl, hr, rfl⟩ := leapBonds_cons h
+    simp only [bondEntries, tw_append] at hw
+    simp only [List.map_cons, bondEntries, tw_append]
+    rcases hw with hw | hw
+    · rcases tw_append.mp (tw_lazyLeap_back l lb lr o hl z q hw) with h1 | h1
+      · exact Or.inl (Or.inl h1)
+      · exact Or.inr (Or.inl h1)
+    · rcases tw_append.mp (tw_leapBonds_back rest rs hr z q hw) with h1 | h1
+      · exact Or.inl (Or.inr h1)
+      · exact Or.inr (Or.inr h1)
+end
+
+/-- **The loop of `+leap` keeps every register** (the converse of `tw_leapLoop`): over a label tree whose
+root has no register, a register of the label tree and the parts so far is one of the rest's entries or
+of the parts' at the same label. -/
+theorem tw_leapLoop_back (sur : Sure S) (t : Nat) :
+    ∀ (pas : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S)) (rest : Lazy S) (bys' : List (Lazy S)),
+      leapLoop sur pas lab bys = some (some (rest, bys')) → flattenNeed lab.sure.ned = [] →
+      ∀ z q, TW (fEs (lab :: bys) t) z q → TW (entries rest) z q ∨ TW (fEs bys' t) z q
+  | [], lab, bys, rest, bys', h, h0, z, q, hw => by
+    simp only [leapLoop] at h
+    split at h
+    · cases h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      rw [fEs, List.flatMap_cons, tw_append] at hw
+      rcases hw with hw | hw
+      · rcases tw_treeEs.mp hw with ⟨-, hq⟩ | hq
+        · rw [h0] at hq; cases hq
+        · left; rw [entries_parts] at hq ⊢; exact hq
+      · exact Or.inr hw
+  | (p, s) :: ps, lab, bys, rest, bys', h, h0, z, q, hw => by
+    simp only [leapLoop] at h
+    obtain ⟨⟨b, r⟩, hbr, h⟩ := Option.bind_eq_some_iff.mp h
+    try dsimp only at h
+    split at h
+    · exact tw_leapLoop_back sur t ps lab bys rest bys' h h0 z q hw
+    · have hr0 : flattenNeed r.sure.ned = [] := by
+        rcases lab with ⟨sl, fk, bd⟩
+        simp only [sure_mk] at h0
+        obtain ⟨cut, sb, sr, fs, bs, hc, hs, -, -, -, rfl⟩ := lazyLeap_some hbr
+        refine List.eq_nil_iff_forall_not_mem.mpr fun y hy => ?_
+        rcases lzS_regs hc hs y (Or.inr ((mem_flatten _ _).mp hy)) with h1 | h1
+        · have := (mem_flatten _ _).mpr h1; rw [h0] at this; cases this
+        · exact absurd h1.2 (Nat.not_lt_zero _)
+      refine tw_leapLoop_back sur t ps r (b :: bys) rest bys' h hr0 z q ?_
+      rw [fEs, List.flatMap_cons, tw_append] at hw
+      simp only [fEs, List.flatMap_cons, tw_append]
+      rcases hw with hw | hw
+      · rcases tw_append.mp (tw_lazyLeap_back lab b r t hbr z q hw) with h1 | h1
+        · exact Or.inr (Or.inl h1)
+        · exact Or.inl h1
+      · exact Or.inr (Or.inr hw)
+
+/-- **`+leap` keeps every register of the goal's tree** (the converse of `allE_leap` at `regsIn`): rooted at
+`t`, a register of the tree is one of the rest's or the parts' at the same label. -/
+theorem tw_leap_back {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)} (h : leap laz q r = some (some (rest, bys)))
+    (t z y : Nat) (hw : TW (treeEs laz t) z y) : TW (fEs (rest :: bys) t) z y := by
+  unfold leap at h
+  split at h
+  · cases h
+  obtain ⟨pas, -, h⟩ := Option.bind_eq_some_iff.mp h
+  have hs : rest.sure = laz.sure :=
+    (tw_leapLoop laz.sure t (mk Sure.bunt laz.fork laz.bond) pas _ [] rest bys h fun _ _ h => by
+      simpa [fEs] using h).1
+  rw [fEs, List.flatMap_cons, tw_append]
+  rcases tw_treeEs.mp hw with ⟨rfl, hq⟩ | hq
+  · exact Or.inl (tw_treeEs.mpr (Or.inl ⟨rfl, by rw [hs]; exact hq⟩))
+  · have hq' : TW (fEs [mk Sure.bunt laz.fork laz.bond] t) z y := by
+      simp only [fEs, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      refine tw_treeEs.mpr (Or.inr ?_)
+      rw [entries_parts] at hq; simpa [entries] using hq
+    rcases tw_leapLoop_back laz.sure t pas _ [] rest bys h rfl z y hq' with h1 | h1
+    · exact Or.inl (tw_treeEs.mpr (Or.inr h1))
+    · exact Or.inr h1
+
+/-- **`hleap` of `kuStepsGS_of` at `DFG`** (track O51e; a law at one state): the rest is the goal, the parts
+new riders at the same target, with the goal's tree's registers at every label both ways (`allE_leap` at
+`regsIn` one way, `tw_leap_back` the other), so the stack is `StackEq` to the old one (`DFG.congr`). -/
+theorem dfG_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (h : leap laz q r = some (some (rest, bys)))
+    (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) : DFG ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+  have A := allE_leap (Q := regsIn (fEs (laz :: R) th.there)) (fun _ _ => leapKeeps_regsIn)
+    (fun q hq => by simp [Sure.bunt, flattenNeed] at hq) h
+    (allE_regsIn.mpr fun z q hw => tw_fEs.mpr ⟨laz, List.mem_cons_self .., hw⟩)
+  refine D.congr (StackEq.top (fun z q => ?_) rfl)
+  rw [elEs_nextF, elEs_nextF, ← List.cons_append, fEs, List.flatMap_append, tw_append]
+  constructor
+  · rintro (hw | hw)
+    · exact allE_regsIn.mp A z q hw
+    · obtain ⟨l, hl, hwl⟩ := tw_fEs.mp hw
+      exact tw_fEs.mpr ⟨l, List.mem_cons_of_mem _ hl, hwl⟩
+  · intro hw
+    obtain ⟨l, hl, hwl⟩ := tw_fEs.mp hw
+    rcases List.mem_cons.mp hl with rfl | hl
+    · exact Or.inl (tw_leap_back h th.there z q hwl)
+    · exact Or.inr (tw_fEs.mpr ⟨l, hl, hwl⟩)
+
+#check @nmem_needCut_back
+#check @lzS_regs_back
+#check @not_tw_lazyEmpty
+#check @tw_prune_back
+#check @tw_lazyLeap_back
+#check @tw_leapLoop_back
+#check @tw_leap_back
+#check @dfG_leap
+#print axioms dfG_leap
 
 end Raw
 end SkaModel
