@@ -197,22 +197,6 @@ def KURun (rp : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
   ∀ (goal : CGoalL S) region (g g' : Comp.Gen Map) (x : NextL S), LG goal g → rp goal region g = some (x, g') →
     LG x.goal g' ∧ g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ ∀ y, (sarR x.laz).count y ≤ (sarG goal).count y + fr g.re g'.re y
 
-/-- **The local steps of the induction** (state-free counts; `RB` for the
-steps whose product carries no tree). -/
-structure KUSteps (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop where
-  split : ∀ (nex : NextL S), KUC (Map := Map) (sarR nex.laz) (splitL nex) (fun x => sarR x.1 ++ sarR x.2.1)
-  into : ∀ (nex : NextL S) (axe : Nat),
-    KUC (Map := Map) (sarR nex.laz) (intoL nex axe) (fun x => sarR x.1 ++ sarR x.2.1)
-  copy : ∀ (first : NextL S) (second : Lazy S), LabUniq first.laz → LabUniq second →
-    KUC (Map := Map) (sarR first.laz ++ sarR second) (copyL first second) (fun x => sarR x.laz)
-  past : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat),
-    KUC (Map := Map) (sarR nex.laz) (pastL cod nex nom region) (fun x => sarR x.laz)
-  mede : ∀ (th : Jmp) (k : Noun) (laz : Lazy S), RB (Map := Map) (medeL th k laz)
-  collapse : ∀ (nex : NextL S), RB (Map := Map) (collapseLazyAtomL nex)
-  kerf : ∀ (nex : NextL S), RB (Map := Map) (kerf nex)
-  forl : ∀ (r o : Nat), RB (Map := Map) (forl r o)
-  doneBlocks : RB (Map := Map) (doneBlocks : CM Map (Nat × Nat))
-
 end Raw
 end SkaModel
 end Formalization

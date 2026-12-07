@@ -45,6 +45,10 @@ at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 fail
 * `2048` (track O30, `reqB`): every need of every soft entry's `req` has distinct registers below
   `re`, before and after (`SoftReqLt`, the premise `SoftReqEnd` of `TotInvSoftDone.lean`).
 `allW 1024` and `allW 2048` (track O30): NOTHING FAILS.
+* `4096` (track O32, `dfB`): O30 7.2's `DefFirst` invariant: on every path of blocks from the goal's
+  jumps, a defined register is read only after a parameter, an earlier op or an earlier block of the
+  path defines it, before and after (`defFirstB` from the entries); `allW 4096`: NOTHING FAILS.
+* `8192`: the same with the entries of the goal's tree as entries too: FAILS (98, 23, 27 records).
 `frameB` sees a changed parameter list, a put at a reserved label, a new jump into an old label
 (`fbad1` .. `fbad3`).  About 6 minutes (332 s). -/
 
@@ -151,10 +155,46 @@ below `re` (the premise of `+soft-try`'s merge, `TotInvSoftDone.lean`). -/
 def reqB (s : GenSf TM) : Bool :=
   (Formalization.Compiler.TreapMap.tap s.soft).all fun (_, e) => e.req.all fun (_, n) => gxB s.g.re (flattenNeed n)
 
+/-- The labels where the code emitted later enters the blocks of the state: the goal's jumps. -/
+def entG : CGoalL LS → List Nat
+  | CGoalL.done => []
+  | CGoalL.next _ th => [th.there]
+  | CGoalL.pick z o => [z.there, o.there]
+
+/-- `entG` and the entries of the goal's tree (`entL`): the reading of O30 7.2 that FAILS (`8192`). -/
+def entGL : CGoalL LS → List Nat
+  | CGoalL.next laz th => th.there :: (entries laz).map (·.1)
+  | g => entG g
+
+open Formalization.SkaModel.RawInvRegCheck in
+/-- `4096` (track O32, O30 7.2's `DefFirst` invariant, with the author): on every path of blocks from
+an entry `E` (`IN e = ∅`), a defined register (a parameter or an op's destination of some block) is
+read, by an op or by the end, only after a parameter, an earlier op or an earlier block of the path
+defines it (`defFirstB` from the entries, at the blocks reached from them; `false` when the fuel of
+`inGo` runs out).  A register of the goal's tree is undefined (`1024`), so its reads pass.  The
+entries: the goal's jumps (`entG`, `4096`), or those and the entries of the goal's tree (`entGL`,
+`8192`). -/
+def dfB (g : Comp.Gen TM) (E : List Nat) : Bool :=
+  let a := mkBlk (Formalization.Compiler.TreapMap.tap g.blocks)
+  let E := E.filter (· < a.size)
+  let V := E.foldl (fun v e => v.setIfInBounds e true) (Array.replicate a.size false)
+  let R := reachGo a (a.size + E.length + 2) E V
+  let D := allDefsM a
+  match inGo a ((a.size + 2) * (a.size + 2) + E.length) E (Array.replicate a.size 0) V with
+  | Option.none => false
+  | some I =>
+    (blocks a).all fun (o, b) => !R.getD o false ||
+      let ok (cur r : Nat) : Bool := !D.testBit r || cur.testBit r
+      let c := b.body.foldl (fun (c : Nat × Bool) op =>
+        (match Opt.aliasDst op with | some d => c.1 ||| bit d | none => c.1, c.2 && (Opt.aliasReads op).all (ok c.1)))
+        (I.getD o 0 ||| maskOf b.par, true)
+      c.2 && (Opt.finRegs b.fin).all (ok c.1)
+
 /-- The wrapper, `mode` a bit mask: `1` state before, `2` state after, `4` goal before,
 `8` result after, `16` frame, `32` the result against the goal, `64` the trees' registers, `128`
 the parameters, `256` `DownPar`, `512` one definition per register, `1024` the goal's registers
-undefined, `2048` the req fact; a failing check is `none`. -/
+undefined, `2048` the req fact, `4096` `DefFirst` from the goal's jumps, `8192` from those and the
+tree's entries; a failing check is `none`. -/
 def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
   fun goal region s =>
     if mode &&& 1 != 0 && !(stB s.g) then Option.none else
@@ -164,6 +204,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
     if mode &&& 512 != 0 && !(defOnceAllB s.g) then Option.none else
     if mode &&& 1024 != 0 && !(duB s.g (sarG goal)) then Option.none else
     if mode &&& 2048 != 0 && !(reqB s) then Option.none else
+    if mode &&& 4096 != 0 && !(dfB s.g (entG goal)) then Option.none else
+    if mode &&& 8192 != 0 && !(dfB s.g (entGL goal)) then Option.none else
     match f goal region s with
     | Option.none => Option.none
     | some (nex, s') =>
@@ -177,6 +219,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
       if mode &&& 512 != 0 && !(defOnceAllB s'.g) then Option.none else
       if mode &&& 1024 != 0 && !(duB s'.g (sarR nex.laz)) then Option.none else
       if mode &&& 2048 != 0 && !(reqB s') then Option.none else
+      if mode &&& 4096 != 0 && !(dfB s'.g (entG (CGoalL.next nex.laz nex.th))) then Option.none else
+      if mode &&& 8192 != 0 && !(dfB s'.g (entGL (CGoalL.next nex.laz nex.th))) then Option.none else
       some (nex, s')
 
 def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -431,5 +475,16 @@ def dbad : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[5], [], Termin.don 
 -- before and after every sub-run: NOTHING fails
 #guard allW 1024 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 #guard allW 2048 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+
+-- track O32: `dfB` sees block 2 pass `r5`, the parameter of block 1, with no definition on the path
+#guard (dfB g0t [], dfB g0t [1], dfB g0t [2], dfB g0t [2, 1]) = (true, true, false, false)
+-- `DefFirst`'s run invariant (O30 7.2) from the goal's jumps (`4096`), before and after every
+-- sub-run: NOTHING fails
+#guard allW 4096 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+-- with the entries of the goal's tree as entries too (`8192`, `IN e = ∅` there) it FAILS: the
+-- smallest case (`regsM`, before a sub-run, `re = 6`, tree `[0, 2]`, entries `[19, 4]`): the chain
+-- `19 → .. → 6 → 5 → 4 → 3 → 2 → 1`, block 5 defines `r1`, block 1 reads `r0 r1 r2`; from the tree's
+-- entry `4` the path `4 → 3 → 2 → 1` reads `r1` with no definition (scratch `track-o32/dfdiag*.lean`)
+#guard allW 8192 = [(257, 257, 98, [159, 159, 159]), (171, 171, 23, [441, 441, 441]), (55, 55, 27, [141, 141, 913])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck

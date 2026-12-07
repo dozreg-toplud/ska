@@ -129,14 +129,14 @@ theorem kur_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Ma
   · exact kur_fail
   · have F01 : BoMono (Map := Map) id fun g => LL nex0.laz g ∧ LL nex1.laz g :=
       fun g g' k h => ⟨boMono_ll _ g g' k h.1, boMono_ll _ g g' k h.2⟩
-    refine kur_bind (kur_emitF kuLift_id (kuStepsI_true (S := S)) F01 _ _ rfl) fun o0b => ?_
-    refine kur_bind (kur_emitF kuLift_id (kuStepsI_true (S := S)) (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
+    refine kur_bind (kur_emitF dAx_noD kuLift_id (kuStepsI_true (S := S)) F01 _ _ rfl) fun o0b => ?_
+    refine kur_bind (kur_emitF dAx_noD kuLift_id (kuStepsI_true (S := S)) (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
       (fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, F01 g g' k h.2⟩) _ _ rfl) fun o1b => ?_
     have F3 : BoMono (Map := Map) id fun g => o1b < g.bo ∧ (o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g)) :=
       fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, Nat.lt_of_lt_of_le h.2.1 k, F01 g g' k h.2.2⟩
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (rb_setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (rb_setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm QM.get') rb_get) _) fun g => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (kur_rbN (rb_setTag _ _))) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (kur_rbN (rb_setTag _ _))) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm QM.get') (kur_rbN rb_get)) _) fun g => ?_
     dsimp only
     refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => [])
       (rb_sectThread _ _ _ _ _) (fun _ _ => Nat.le_refl _) fun _ _ _ _ _ _ => trivial) _) fun _ => ?_)
@@ -461,7 +461,8 @@ theorem kur_forkL (nex : NextL S) :
   obtain ⟨l3, k3, c3, n0, n1, F0, F1⟩ := fk_loop rc nex.laz _ _ _ 0 g2 g3 _ (Nat.zero_le _) e3
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, fun y => ?_, ⟨ll_of_FE n0 F0, ll_of_FE n1 F1⟩, fun _ _ => trivial⟩
+  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, cnt_noD fun y => ?_, ⟨ll_of_FE n0 F0, ll_of_FE n1 F1⟩,
+    fun _ _ => trivial⟩
   have h3 : (sarR l0 ++ sarR l1).count y ≤ fr g2.re g3.re y := c3 y
   have : fr g2.re g3.re y = fr g.re g3.re y := by rw [r2, r1]
   show (sarR l0 ++ sarR l1).count y ≤ (sarR nex.laz).count y + fr g.re g3.re y
@@ -555,27 +556,26 @@ theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
 
 /-! ## `KUStepsS` -/
 
-/-- **`KUStepsS`, every field proved** (since track O28 `crash` too, `rbs_crashNeedS` on track L1's
-`crashNeedS`).  The others are `kur_forkL`, `kus_forkSure`, `kur_sect`, `pastFork_count_ll`,
-`leap_count_ll`. -/
+/-- **`KUStepsS`, every field proved**: `kur_forkL`, `kus_forkSure`, `kur_sect`, `pastFork_count_ll`,
+`leap_count_ll` (`+crash-need`, a field until track O32, is `kurs_crashNeedS`). -/
 theorem kuStepsS : KUStepsS S Map where
-  crash := rbs_crashNeedS fun _ h => h
   fork := fun nex rc => kur_forkL rc nex
-  forkSure := fun sur o o0 o1 => ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)
+  forkSure := fun sur o o0 o1 => kur_ku (P := fun _ => True) (Q := fun _ _ => True)
+    (ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)) fun _ _ _ _ _ _ => trivial
   sect := kur_sect
   pastFork := pastFork_count_ll
   leap := fun _ _ _ _ _ h => leap_count_ll h
 
 /-- **`GX` and `LG` through every run of `runLCS2`** (track O22; since track O28 with no
 hypothesis): the registers of the result's whole lazy tree are distinct and below `re` when the
-goal's are, by `gx_of_count` from `kurs_run` at `kuStepsI_true`. -/
+goal's are, by `gx_of_count` from `kurs_run` at `kuStepsIS_true`. -/
 theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps kuStepsS kuStepsI_true env snd nm sup goal region s x s' hl h
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps kuStepsS kuStepsIS_true env snd nm sup goal region s x s' hl h
   have G := gx_sarG hx
-  exact ⟨gx_of_count G.1 G.2 le c, lg⟩
+  exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩
 
 #check @rb_emir
 #check @kus_forkNeedGo

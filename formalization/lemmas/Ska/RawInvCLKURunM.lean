@@ -92,8 +92,8 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
     refine kur_bind (kumB (kum_monoTryCall _ _ _ _) _) fun o => ?_
     exact kur_pure (fun _ _ => trivial) fun y => by simp [sarG, List.count_append]
   all_goals
-    refine kur_bind (kur_simpleNextL _) fun nex => ?_
-    refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (St.kerf nex) (fun _ y => kur_cnt0 _ y)
+    refine kur_bind (kur_simpleNextL dAx_noD _) fun nex => ?_
+    refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.kerf nex)) (fun _ y => kur_cnt0 _ y)
       fun _ _ _ _ _ _ => trivial) fun a => ?_
     rcases a with ⟨out, pro⟩
     refine kur_bind (kumB rb_re _) fun merged => ?_
@@ -111,35 +111,36 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
 /-- **A producer of an `LG` result, `+past`, run p, `+copy`**, over a lift `lf` (`kuLift_id` for `CM`,
 `kuLift_liftS` for the soft run). -/
 theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    (hl : KULift π lf) (St : KUSteps S Map) {I : Comp.Gen Map → Prop} (Kb : KUBinI S Map I) (cod : Bell → Option Bool)
+    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) (St : KUSteps S Map D) {I : σ → Prop}
+    (Kb : KUBinI S Map π lf I) (cod : Bell → Option Bool)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (p : Nomm) (hp : kurR (Map := Map) π I rp) {P : σ → Prop} {ri : List Nat} {m : StateT σ Option (NextL S)}
-    (hm : kurT (Map := Map) π I P ri m (fun x g => LG x.goal (π g)) (fun x => sarR x.laz)) (lp : Lazy S)
+    (p : Nomm) (hp : kurR (Map := Map) π I rp D) {P : σ → Prop} {ri : List Nat} {m : StateT σ Option (NextL S)}
+    (hm : kurT (Map := Map) π I P ri m (fun x g => LG x.goal (π g)) (fun x => sarR x.laz) D) (lp : Lazy S)
     (region : List Nat) :
     kurT (Map := Map) π I (fun g => P g ∧ LL lp (π g)) (ri ++ sarR lp) (do
       let nex2 ← m
       let nex2 ← lf (pastL cod nex2 p region)
       let nex1 ← rp (CGoalL.next lp nex2.th) region
       lf (copyL nex1 nex2.laz) : StateT σ Option (NextL S)) (fun nex g => LG nex.goal (π g))
-      (fun nex => sarR nex.laz) := by
+      (fun nex => sarR nex.laz) D := by
   have up : ∀ (l : Lazy S) (g g' : σ), (π g).bo ≤ (π g').bo → LL l (π g) → LL l (π g') :=
     fun l g g' k h => kur_ll_up _ _ k h
   refine kur_bind (kur_frame hm (sarR lp) (F := fun g => LL lp (π g)) (up lp)) fun nex2 => ?_
-  refine kur_bind (kur_conseq (kur_frame (hl (Kb.pastK St cod nex2 p region)) (sarR lp)
+  refine kur_bind (kur_conseq (kur_frame (Kb.pastK hl St cod nex2 p region) (sarR lp)
     (F := fun g => LL lp (π g)) (up lp))
     (fun g h => h) (fun _ _ h => h) (fun y => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun nex2' => ?_
   refine kur_bind (kur_conseq (kur_frame (hp (CGoalL.next lp nex2'.th) region) (sarR nex2'.laz)
     (F := fun g => LL nex2'.laz (π g)) (up _)) (fun g h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by
       simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
-  exact hl (Kb.copyK St nex1 nex2'.laz)
+  exact Kb.copyK hl St nex1 nex2'.laz
 
 /-- The run of the formula from a `bunt` goal, or its skip (over a projection). -/
-theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {I : Comp.Gen Map → Prop}
+theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat}
     {rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (hq : kurR (Map := Map) π I rq) (q : Nomm) (th : Jmp) (region : List Nat) :
+    (hq : kurR (Map := Map) π I rq D) (q : Nomm) (th : Jmp) (region : List Nat) :
     kurT (Map := Map) π I (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
       else rq (CGoalL.next (ofSure Sure.bunt) th) region : StateT σ Option (NextL S))
-      (fun x g => LG x.goal (π g)) (fun x => sarR x.laz) := by
+      (fun x g => LG x.goal (π g)) (fun x => sarR x.laz) D := by
   refine kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_) ?_
   · show (sarR (ofSure (Sure.bunt : Sure S))).count y ≤ _
     rw [kur_sarR_bunt]; simp
@@ -224,7 +225,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
           (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
   | Nomm.n0 ax, _, sup, goal, region => by
     unfold runLCM
-    refine kur_ite _ (kur_bombL _ _) (kur_bind (kur_simpleNextL _) fun nex => kur_ite _
+    refine kur_ite _ (kur_bombL _ _) (kur_bind (kur_simpleNextL dAx_noD _) fun nex => kur_ite _
       (kur_pure (fun g h => h) (fun y => Nat.le_refl _)) ?_)
     cases hf : Lazy.fromL ax nex.laz with
     | none => exact kur_fail
@@ -245,7 +246,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
       · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
       · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
     | next laz th =>
-      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (St.mede th k laz) (fun _ y => kur_cnt0 _ y)
+      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.mede th k laz)) (fun _ y => kur_cnt0 _ y)
         fun _ _ _ _ _ _ => trivial) fun o => ?_
       refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
       rw [kur_sarR_bunt]; exact Nat.le_refl _
@@ -255,25 +256,25 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     cases goal with
     | pick z o =>
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun r => ?_
-      exact kur_tail kuLift_id ih _ (fun _ => lazyReg r) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
+      exact kur_tail kuLift_id ih _ (kur_emitN _ _) (fun _ => lazyReg r) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
           keepI_true
     | done =>
-      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) St.doneBlocks (fun _ y => kur_cnt0 _ y)
+      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur St.doneBlocks) (fun _ y => kur_cnt0 _ y)
         fun _ _ _ _ _ _ => trivial) fun a => ?_
       rcases a with ⟨o0, o1⟩
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun r => ?_
-      exact kur_tail kuLift_id ih _ (fun _ => lazyReg r) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
+      exact kur_tail kuLift_id ih _ (kur_emitN _ _) (fun _ => lazyReg r) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
           keepI_true
     | next laz th =>
       refine kur_ite _ (ih _ _) (kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => [])
-        (St.collapse ⟨laz, th⟩) (fun _ y => kur_cnt0 _ y) fun _ _ _ _ _ _ => trivial) fun a => ?_)
+        (rb_ofKur (St.collapse ⟨laz, th⟩)) (fun _ y => kur_cnt0 _ y) fun _ _ _ _ _ _ => trivial) fun a => ?_)
       rcases a with _ | ⟨r, o⟩
       · exact kur_fail
-      · refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (St.forl r o) (fun _ y => kur_cnt0 _ y)
+      · refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.forl r o)) (fun _ y => kur_cnt0 _ y)
           fun _ _ _ _ _ _ => trivial) fun x => ?_
         rcases x with ⟨z, o'⟩
         refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun r' => ?_
-        exact kur_tail kuLift_id ih _ (fun _ => lazyReg r') region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
+        exact kur_tail kuLift_id ih _ (kur_emitN _ _) (fun _ => lazyReg r') region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
           keepI_true
   | Nomm.n4 p, h, sup, goal, region => by
     have ih := kum_run env St p h sup
@@ -282,15 +283,15 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     | done =>
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun _ => ?_
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun arg => ?_
-      exact kur_tail kuLift_id ih _ (fun _ => lazyReg arg) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
+      exact kur_tail kuLift_id ih _ (kur_emitN _ _) (fun _ => lazyReg arg) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
           keepI_true
     | pick z o =>
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun _ => ?_
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun arg => ?_
-      exact kur_tail kuLift_id ih _ (fun _ => lazyReg arg) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
+      exact kur_tail kuLift_id ih _ (kur_emitN _ _) (fun _ => lazyReg arg) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
           keepI_true
     | next laz th =>
-      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (St.collapse ⟨laz, th⟩)
+      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.collapse ⟨laz, th⟩))
         (fun _ y => kur_cnt0 _ y) fun _ _ _ _ _ _ => trivial) fun a => ?_
       refine kur_bind (R := fun _ _ => True) (r1 := fun _ => []) ?_ fun x => ?_
       · cases a with
@@ -301,7 +302,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
           exact kur_ite _ (kur_pure (fun _ _ => trivial) (fun y => Nat.le_refl _)) kur_fail
       · rcases x with ⟨pro, th'⟩
         refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun arg => ?_
-        exact kur_tail kuLift_id ih _ (fun _ => lazyReg arg) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
+        exact kur_tail kuLift_id ih _ (kur_emitN _ _) (fun _ => lazyReg arg) region (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
           keepI_true
   | Nomm.n5 p q, h, sup, goal, region => by
     have ihp := kum_run env St p h.1 sup
@@ -315,15 +316,15 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
       cases goal with
       | pick z o => exact kur_rb (rb_emit _) hc fun _ _ _ _ _ _ => trivial
       | done =>
-        exact kur_rb (rb_bind St.doneBlocks fun a => match a with | (o0, o1) => rb_emit _) hc
+        exact kur_rb (rb_bind (rb_ofKur St.doneBlocks) fun a => match a with | (o0, o1) => rb_emit _) hc
           fun _ _ _ _ _ _ => trivial
       | next laz th =>
-        refine kur_rb (rb_bind (St.collapse ⟨laz, th⟩) fun a => ?_) hc fun _ _ _ _ _ _ => trivial
+        refine kur_rb (rb_bind (rb_ofKur (St.collapse ⟨laz, th⟩)) fun a => ?_) hc fun _ _ _ _ _ _ => trivial
         cases a with
         | none => exact rb_ite _ (rb_emit _) rb_fail
         | some x =>
           rcases x with ⟨r, o⟩
-          exact rb_bind (St.forl r o) fun x => match x with | (z, o') => rb_emit _
+          exact rb_bind (rb_ofKur (St.forl r o)) fun x => match x with | (z, o') => rb_emit _
     · refine kur_conseq (kur_bin kuLift_id St kuBinI_true env.cod p ihp ihq _ _ _ region) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
         (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
       rw [kur_sarR_reg, kur_sarR_reg]; exact Nat.le_refl _
@@ -336,7 +337,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     have ihv := kum_run env St v h.1 sup
     have ihq := kum_run env St q h.2 sup
     unfold runLCM
-    refine kur_bind (kur_simpleNextL _) fun next => ?_
+    refine kur_bind (kur_simpleNextL dAx_noD _) fun next => ?_
     refine kur_bind (kur_conseq (kur_intoL St next a) (fun _ h => h) (fun _ _ h => h) (fun y => Nat.le_refl _)
       (fun _ _ => Nat.le_refl _)) fun x => ?_
     rcases x with ⟨don, rec, o⟩
