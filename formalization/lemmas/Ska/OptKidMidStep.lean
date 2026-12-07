@@ -161,6 +161,150 @@ theorem lift_kept {P : Nat} {bP : Blob} {j : Jmp} {l : List Nat} {Y' : Nat} (hRP
 
 end chain
 
+section orphan
+variable {bl : Map Blob} {ex : Nat → Nat → Prop}
+
+/-- **A reachable block that no kept path reaches has an ORPHAN above it** (track O50h; acyclic maps): its kept
+predecessors climb in rank to a block other than `0` whose every edge in is excluded. -/
+theorem exists_orphan (ha : Acyclic bl) {x : Nat} (hR : Reach bl x)
+    (hn : ¬ ∃ π, BPath bl (x :: π) ∧ KeptPath ex (x :: π)) : ∃ K, KidOrphan bl ex K := by
+  obtain ⟨ρ, hρ⟩ := ha
+  have common : ∀ x, Reach bl x → (¬ ∃ π, BPath bl (x :: π) ∧ KeptPath ex (x :: π)) →
+      (∀ p, Reach bl p → ρ x < ρ p → (¬ ∃ π, BPath bl (p :: π) ∧ KeptPath ex (p :: π)) → ∃ K, KidOrphan bl ex K) →
+      ∃ K, KidOrphan bl ex K := by
+    intro x hR hn ih
+    by_cases hx0 : x = 0
+    · subst hx0; exact absurd ⟨[], BPath.start, trivial⟩ hn
+    by_cases hall : ∀ p b j, Reach bl p → HoonMap.get bl p = some b → j ∈ getJmps b.fin → j.there = x → ex p x
+    · exact ⟨x, hx0, hR, hall⟩
+    · have : ∃ p b j, Reach bl p ∧ HoonMap.get bl p = some b ∧ j ∈ getJmps b.fin ∧ j.there = x ∧ ¬ ex p x :=
+        Classical.byContradiction fun hno => hall fun p b j hRp hb hj he =>
+          Classical.byContradiction fun hnx => hno ⟨p, b, j, hRp, hb, hj, he, hnx⟩
+      obtain ⟨p, b, j, hRp, hb, hj, he, hnx⟩ := this
+      refine ih p hRp (he ▸ hρ p b j hb hj) fun ⟨π, hπ, hk⟩ => hn ⟨p :: π, he ▸ BPath.step hπ hb hj, ?_⟩
+      exact keptPath_cons.mpr ⟨hnx, hk⟩
+  suffices h : ∀ n x, ρ 0 - ρ x ≤ n → Reach bl x → (¬ ∃ π, BPath bl (x :: π) ∧ KeptPath ex (x :: π)) →
+      ∃ K, KidOrphan bl ex K from h _ x (Nat.le_refl _) hR hn
+  intro n
+  induction n with
+  | zero =>
+    intro x hx hR hn
+    refine common x hR hn fun p hRp hlt _ => ?_
+    have := kc_rank_reach hρ hRp
+    omega
+  | succ n ih =>
+    intro x hx hR hn
+    refine common x hR hn fun p hRp hlt hnp => ih p ?_ hRp hnp
+    have := kc_rank_reach hρ hRp
+    omega
+
+/-- **A reachable block that no kept path reaches has a kid** (an ORPHAN above it; its kept domination is empty). -/
+theorem kidAt_of_noKept {one pz cp : Bool} (ha : Acyclic bl) {x : Nat} (hR : Reach bl x)
+    (hn : ¬ ∃ π, BPath bl (x :: π) ∧ KeptPath ex (x :: π)) : KidAt bl ex one pz cp x :=
+  let ⟨K, hK⟩ := exists_orphan ha hR hn
+  ⟨K, fun π hπ hk => absurd ⟨π, hπ, hk⟩ hn, Or.inr (Or.inr hK)⟩
+
+/-- **The union excludes every edge out of a reachable block that no kept path reaches** (acyclic maps). -/
+theorem exU_of_noKept {one cp : Bool} (ha : Acyclic bl) {P Y : Nat} (hR : Reach bl P)
+    (hn : ¬ ∃ π, BPath bl (P :: π) ∧ KeptPath (ExU bl one cp) (P :: π)) : ExU bl one cp P Y :=
+  exU_kid (kidAt_of_noKept ha hR hn)
+
+end orphan
+
+section relay
+variable {bl : Map Blob}
+
+/-- The last relay of a chain hops to its end. -/
+theorem sskChain_last : ∀ {x m y : Nat} {l : List Nat}, SskChain bl x (y :: l) m →
+    ∃ b t, HoonMap.get bl y = some b ∧ b.fin = Termin.hop t ∧ t.there = m ∧ SskChain bl x l y := by
+  intro x m y l h
+  generalize e : y :: l = L at h
+  induction h generalizing y l with
+  | refl => cases e
+  | @step x bx t l1 m hx hbd ht hp hc ih =>
+    cases l1 with
+    | nil =>
+      simp only [List.nil_append, List.cons.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      exact ⟨bx, t, hx, ht, sskChain_nil hc rfl, SskChain.refl _⟩
+    | cons z l2 =>
+      simp only [List.cons_append, List.cons.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      obtain ⟨b, t', hb, hf, he, hc'⟩ := ih rfl
+      exact ⟨b, t', hb, hf, he, SskChain.step hx hbd ht hp hc'⟩
+
+end relay
+
+section midpred
+variable {fuel : Nat} {bl bl' : Map Blob}
+
+/-- **A kept after-edge has a kept last edge before** (track O50h): a kept after-edge `p → Y'` out of a reachable
+block (it has a kept path after, `hnk`: the union excludes the edges of the others, `exU_of_noKept`), into a block
+that is not `dead`, lifts by the key step; the lift's last edge `Z → Y'` is kept before, and `Z` is `p` or a relay
+(it ends in a hop). -/
+theorem mid_lastEdge (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop} {dead : Nat → Prop}
+    (hkey : MidKey bl bl' ex ex' dead)
+    (hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath ex' (P :: π)) → ex' P Y)
+    {p : Nat} {b' : Blob} {j' : Jmp} (hRp : Reach bl' p) (hb : HoonMap.get bl' p = some b')
+    (hj : j' ∈ getJmps b'.fin) (hn : ¬ ex' p j'.there) (hd : ¬ dead j'.there) :
+    ∃ Z bZ jZ, Reach bl Z ∧ HoonMap.get bl Z = some bZ ∧ jZ ∈ getJmps bZ.fin ∧ jZ.there = j'.there ∧
+      ¬ ex Z j'.there ∧ (Z = p ∨ ∃ t, bZ.fin = Termin.hop t) := by
+  have hk : ∃ π, BPath bl' (p :: π) ∧ KeptPath ex' (p :: π) :=
+    Classical.byContradiction fun h' => hn (hnk p _ hRp h')
+  obtain ⟨bP, j, l, hbP, hj0, hl, hkl⟩ := hkey p b' j' hk hb hj hn hd
+  have hRP : Reach bl p := ssk_mid_reach hM hRp
+  cases l with
+  | nil => exact ⟨p, bP, j, hRP, hbP, hj0, sskChain_nil hl rfl, (keptPath_cons.mp hkl).1, Or.inl rfl⟩
+  | cons y l0 =>
+    obtain ⟨by', t, hby, hft, hty, hc0⟩ := sskChain_last hl
+    exact ⟨y, by', t, ssk_chain_reach hc0 (Reach.jump hRP hbP hj0), hby, by rw [hft]; simp [getJmps], hty,
+      (keptPath_cons.mp hkl).1, Or.inr ⟨t, hft⟩⟩
+
+/-- **The only kept predecessor goes over** (track O50h) when it ends in no hop, unless `L` is `dead` after
+(`mid_lastEdge`: the kept last edge before into `L` leaves `X`, and a relay ends in a hop). -/
+theorem mid_onlyPred (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop} {dead : Nat → Prop}
+    (hkey : MidKey bl bl' ex ex' dead)
+    (hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath ex' (P :: π)) → ex' P Y)
+    {L X : Nat} (h : OnlyPred bl ex L X) (hX : ∀ bX t, HoonMap.get bl X = some bX → bX.fin ≠ Termin.hop t)
+    (hL : ¬ dead L) : OnlyPred bl' ex' L X := by
+  intro p b' j' hRp hb hj he hn
+  subst he
+  obtain ⟨Z, bZ, jZ, hRZ, hbZ, hjZ, heZ, hnZ, hZ⟩ := mid_lastEdge hM hkey hnk hRp hb hj hn hL
+  have e := h Z bZ jZ hRZ hbZ hjZ heZ hnZ
+  rcases hZ with e' | ⟨t, ht⟩
+  · exact e'.symm.trans e
+  · exact absurd ht (hX bZ t (e ▸ hbZ))
+
+/-- **An ORPHAN goes over** (track O50h) when it is reachable after and not `dead` there (`mid_lastEdge`: a kept
+edge into it after has a kept last edge before). -/
+theorem mid_orphan (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop} {dead : Nat → Prop}
+    (hkey : MidKey bl bl' ex ex' dead)
+    (hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath ex' (P :: π)) → ex' P Y)
+    {K : Nat} (h : KidOrphan bl ex K) (hRK : Reach bl' K) (hK : ¬ dead K) : KidOrphan bl' ex' K := by
+  refine ⟨h.1, hRK, fun p b' j' hRp hb hj he => Classical.byContradiction fun hn => ?_⟩
+  subst he
+  obtain ⟨Z, bZ, jZ, hRZ, hbZ, hjZ, heZ, hnZ, -⟩ := mid_lastEdge hM hkey hnk hRp hb hj hn hK
+  exact hnZ (h.2.2 Z bZ jZ hRZ hbZ hjZ heZ)
+
+/-- **The kid transport at an ORPHAN that is not bypassable** (track O50h): a block a kept path reaches after,
+kept-dominated before by such an ORPHAN, has a kid after over the union (the ORPHAN itself, `mid_keptDom`,
+`mid_orphan`; acyclic after, `exU_of_noKept`). -/
+theorem mid_kid_orphan (hM : MidBlocks fuel bl bl') {ex : Nat → Nat → Prop} {one cp : Bool} (ha : Acyclic bl')
+    (hkey : MidKey bl bl' ex (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp))
+    {K G : Nat} (hKG : KeptDom bl ex K G) (hK : KidOrphan bl ex K) (hKb : ¬ SskByp bl K)
+    (hG : ∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp) (G :: π)) :
+    KidAt bl' (ExU bl' one cp) one false cp G := by
+  by_cases hdG : KidAt bl' (ExU bl' one cp) one false cp G
+  · exact hdG
+  have hd' := mid_keptDom hM (fun _ _ h => exU_kid h) hkey hKG hKb hdG
+  obtain ⟨π, hπ, hk⟩ := hG
+  have hRK : Reach bl' K := ssk_bpath_reach hπ K (hd' π hπ hk)
+  by_cases hdK : KidAt bl' (ExU bl' one cp) one false cp K
+  · exact kidAt_dom hdK hd'
+  exact ⟨K, hd', Or.inr (Or.inr (mid_orphan hM hkey (fun P Y hR hn => exU_of_noKept ha hR hn) hK hRK hdK))⟩
+
+end midpred
+
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
 
@@ -177,19 +321,20 @@ def MidTestFirst (bl bl' : Map Blob) (one cp : Bool) (k : Nat) (ex' : Nat → Na
       ¬ ExN bl one cp (k + 1) P j.there ∧ ¬ KidAt bl (ExN bl one cp k) one false cp j.there
 
 /-- **The step of the key step's level induction** (track O50h): `MidKey` at level `k + 1` from the kid transport
-at level `k` (a block reachable after with a kid at level `k` before is `dead` after) and the test residual.  At a
+at level `k` (a block a kept path reaches after, with a kid at level `k` before, is `dead` after) and the test residual.  At a
 block that ends in a hop the lift is unique and kept: the block has no kid at level `k` (it would be `dead` after,
 and its edge excluded), so neither has its target (`kidAt_hop_back`). -/
 theorem midKey_succ (hM : MidBlocks fuel bl bl') {one cp : Bool} {k : Nat} {ex' : Nat → Nat → Prop}
     {dead : Nat → Prop} (hdE : ∀ Y Z, dead Y → ex' Y Z)
-    (hKT : ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+    (hKT : ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath ex' (G :: π)) → KidAt bl (ExN bl one cp k) one false cp G →
+      dead G)
     (hT : MidTestFirst bl bl' one cp k ex' dead) : MidKey bl bl' (ExN bl one cp (k + 1)) ex' dead := by
   intro P b' j' hπ hb hj hn hd
   have hRP' : Reach bl' P := by
     obtain ⟨π, hπ', -⟩ := hπ
     exact ssk_bpath_reach hπ' P List.mem_cons_self
   have hRP : Reach bl P := ssk_mid_reach hM hRP'
-  have hKP : ¬ KidAt bl (ExN bl one cp k) one false cp P := fun h => hn (hdE _ _ (hKT P hRP' h))
+  have hKP : ¬ KidAt bl (ExN bl one cp k) one false cp P := fun h => hn (hdE _ _ (hKT P hπ h))
   obtain ⟨bP, f', hbP, hf, rfl⟩ := hM.back hb
   by_cases hhop : ∃ t, bP.fin = Termin.hop t
   · obtain ⟨t, ht⟩ := hhop
@@ -209,7 +354,7 @@ at each level given `MidKey` there. -/
 theorem midKey_levels (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop}
     (hdE : ∀ Y Z, dead Y → ex' Y Z)
     (hKT : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead →
-      ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+      ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath ex' (G :: π)) → KidAt bl (ExN bl one cp k) one false cp G → dead G)
     (hT : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead → MidTestFirst bl bl' one cp k ex' dead) :
     ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead
   | 0 => midKey_zero hM
@@ -220,7 +365,7 @@ theorem midKey_levels (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat �
 theorem midKey_ExU (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop}
     (hdE : ∀ Y Z, dead Y → ex' Y Z)
     (hKT : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead →
-      ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+      ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath ex' (G :: π)) → KidAt bl (ExN bl one cp k) one false cp G → dead G)
     (hT : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead → MidTestFirst bl bl' one cp k ex' dead) :
     MidKey bl bl' (ExU bl one cp) ex' dead :=
   midKey_union hM (midKey_levels hM hdE hKT hT)
@@ -251,14 +396,17 @@ there (else the target after is `dead`, by the kid transport), and the kid is a 
 (`kidAt_edge_back`: a kid above `P` or a decided side otherwise). -/
 theorem midTestFirst_of_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp = true) {k : Nat}
     {ex' : Nat → Nat → Prop} {dead : Nat → Prop}
-    (hKT : ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+    (hKT : ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath ex' (G :: π)) → KidAt bl (ExN bl one cp k) one false cp G →
+      dead G)
     (hS : MidTestSide bl bl' one cp k ex' dead) : MidTestFirst bl bl' one cp k ex' dead := by
   intro P b' j' hπ hb hj hn hd hKP _
   have hRP' : Reach bl' P := by
     obtain ⟨π, hπ', -⟩ := hπ
     exact ssk_bpath_reach hπ' P List.mem_cons_self
   have hRP : Reach bl P := ssk_mid_reach hM hRP'
-  have hRY' : Reach bl' j'.there := Reach.jump hRP' hb hj
+  have hkY : ∃ π, BPath bl' (j'.there :: π) ∧ KeptPath ex' (j'.there :: π) := by
+    obtain ⟨π, hπ', hk⟩ := hπ
+    exact ⟨P :: π, BPath.step hπ' hb hj, keptPath_cons.mpr ⟨hn, hk⟩⟩
   obtain ⟨bP, f', hbP, hf, rfl⟩ := hM.back hb
   refine Classical.byContradiction fun hno => hS P bP _ j' hπ hb hj hn hd hbP hKP fun j l hj0 hl => ?_
   by_cases hx : ExN bl one cp (k + 1) P j.there
@@ -271,7 +419,7 @@ theorem midTestFirst_of_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp :
     cases l with
     | nil =>
       have e : j.there = j'.there := sskChain_nil hl rfl
-      exact absurd (hKT _ hRY' (e ▸ hK)) hd
+      exact absurd (hKT _ hkY (e ▸ hK)) hd
     | cons y l =>
       rcases kidAt_edge_back hcp hRP hbP hj0 rfl (fun h => hx (exN_succ k _ _ h)) hK with
         h | ⟨s, v, hT, hs⟩ | ⟨hT, hc⟩
@@ -285,7 +433,7 @@ theorem midTestFirst_of_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp :
 theorem midKey_ExU_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp = true) {ex' : Nat → Nat → Prop}
     {dead : Nat → Prop} (hdE : ∀ Y Z, dead Y → ex' Y Z)
     (hKT : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead →
-      ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+      ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath ex' (G :: π)) → KidAt bl (ExN bl one cp k) one false cp G → dead G)
     (hS : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead → MidTestSide bl bl' one cp k ex' dead) :
     MidKey bl bl' (ExU bl one cp) ex' dead :=
   midKey_ExU hM hdE hKT fun k hk => midTestFirst_of_side hM hcp (hKT k hk) (hS k hk)
@@ -307,6 +455,14 @@ end mid
 #check @MidTestSide
 #check @midTestFirst_of_side
 #check @midKey_ExU_side
+#check @exists_orphan
+#check @kidAt_of_noKept
+#check @exU_of_noKept
+#check @sskChain_last
+#check @mid_lastEdge
+#check @mid_onlyPred
+#check @mid_orphan
+#check @mid_kid_orphan
 
 end Opt
 end SkaModel
