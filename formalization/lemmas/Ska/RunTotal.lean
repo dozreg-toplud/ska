@@ -115,6 +115,316 @@ targets of its end or they are led to by another block (`+insert-hop` moves the 
 def Into (g : Gen Map) (x : Nat) : Prop :=
   ∃ k b, k < g.bo ∧ HoonMap.get g.blocks k = some b ∧ ∃ j ∈ finTs b.fin, j.there = x
 
+/-- **The body frame of a step off a set `E` of labels** (track W26, W21 route (a); moved here from `RunTotalBody.lean` by track W27b): the label
+counter grows, and an untagged block below the old label counter, off `E`, stays untagged and keeps
+its body.  `FrOff` (the frame of `OkUp`) gives the rest of the block (parameters, end). -/
+structure FrB (E : Nat → Prop) (g g' : Gen Map) : Prop where
+  bo : g.bo ≤ g'.bo
+  frm : ∀ x b, ¬ E x → x < g.bo → ¬ HasT g x → HoonMap.get g.blocks x = some b →
+    ¬ HasT g' x ∧ ∃ b', HoonMap.get g'.blocks x = some b' ∧ b'.body = b.body
+
+section Frame
+variable {E E' : Nat → Prop} {g g1 g' : Gen Map}
+
+theorem FrB.refl (E : Nat → Prop) (g : Gen Map) : FrB E g g :=
+  ⟨Nat.le_refl _, fun _ b _ _ ht e => ⟨ht, b, e, rfl⟩⟩
+
+/-- A frame off a set is a frame off any larger set. -/
+theorem FrB.mono (h : FrB E g g') (hE : ∀ x, E x → E' x) : FrB E' g g' :=
+  ⟨h.bo, fun x b hx => h.frm x b fun h' => hx (hE x h')⟩
+
+/-- **Two steps**: the second off labels of the first's set or made by the first. -/
+theorem FrB.trans (h1 : FrB E g g1) (h2 : FrB E' g1 g') (hE : ∀ x, E' x → x < g.bo → E x) : FrB E g g' :=
+  ⟨Nat.le_trans h1.bo h2.bo, fun x b hx hlt ht e => by
+    obtain ⟨ht1, b1, e1, bb1⟩ := h1.frm x b hx hlt ht e
+    obtain ⟨ht2, b2, e2, bb2⟩ := h2.frm x b1 (fun h => hx (hE x h hlt)) (Nat.lt_of_lt_of_le hlt h1.bo) ht1 e1
+    exact ⟨ht2, b2, e2, bb2.trans bb1⟩⟩
+
+/-- **A label tagged before the step leaves the set**: the frame reads untagged blocks only. -/
+theorem FrB.tagged (h : FrB (fun x => E x ∨ HasT g x) g g') : FrB E g g' :=
+  ⟨h.bo, fun x b hx hlt ht e => h.frm x b (fun h' => h'.elim hx ht) hlt ht e⟩
+
+/-- **A label not made before the step leaves the set**: the frame reads old blocks only. -/
+theorem FrB.fresh (h : FrB (fun x => E x ∨ g.bo ≤ x) g g') : FrB E g g' :=
+  ⟨h.bo, fun x b hx hlt ht e => h.frm x b (fun h' => h'.elim hx fun h'' => absurd hlt (Nat.not_lt.mpr h'')) hlt ht e⟩
+
+/-- **A step that keeps the blocks and the tags below the old counter** has the frame off any set. -/
+theorem FrB.of_get (hbo : g.bo ≤ g'.bo) (hb : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x)
+    (ht : ∀ x, x < g.bo → HasT g' x → HasT g x) : FrB E g g' :=
+  ⟨hbo, fun x b _ hlt hnt e => ⟨fun h => hnt (ht x hlt h), b, by rw [hb x hlt]; exact e, rfl⟩⟩
+
+/-- A step that keeps the blocks, the tags and the label counter. -/
+theorem FrB.of_eq (hbo : g'.bo = g.bo) (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags) : FrB E g g' :=
+  FrB.of_get (Nat.le_of_eq hbo.symm) (fun x _ => by rw [hb]) (fun x _ h => by unfold HasT at h ⊢; rw [← ht]; exact h)
+
+/-- **An empty body is kept along the frame**, at an untagged old label off its set. -/
+theorem body_up (h : FrB E g g') {x : Nat} (hx : ¬ E x) (hlt : x < g.bo) (ht : ¬ HasT g x) (hb : HasB g x)
+    (h0 : ∀ b, HoonMap.get g.blocks x = some b → b.body = []) :
+    ∀ b', HoonMap.get g'.blocks x = some b' → b'.body = [] := by
+  obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp hb
+  obtain ⟨-, b1, e1, bb⟩ := h.frm x b hx hlt ht e
+  intro b' e'
+  rw [e1] at e'; cases e'
+  rw [bb]; exact h0 b e
+
+end Frame
+
+/-! ## The primitives (partial correctness) -/
+
+section Prim
+variable {E : Nat → Prop} {g g' : Gen Map}
+
+theorem frB_re {r : Nat} (h : (re : CM Map Nat) g = some (r, g')) : FrB E g g' := by
+  simp only [re, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨-, rfl⟩ := h
+  exact FrB.of_eq rfl rfl rfl
+
+theorem frB_oo {o : Nat} (h : (oo : CM Map Nat) g = some (o, g')) : FrB E g g' := by
+  simp only [oo, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨-, rfl⟩ := h
+  exact FrB.of_get (Nat.le_succ _) (fun _ _ => rfl) fun _ _ h => h
+
+/-- `+emit` writes at the label it makes. -/
+theorem frB_emit {b : Blob} {o : Nat} (h : (emit b : CM Map Nat) g = some (o, g')) : FrB E g g' := by
+  rw [emit_apply] at h
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨-, rfl⟩ := h
+  refine FrB.of_get (Nat.le_succ _) (fun x hx => ?_) fun _ _ h => h
+  show HoonMap.get (if g.drop then g.blocks else HoonMap.put g.blocks g.bo b) x = _
+  split
+  · rfl
+  · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]
+
+/-- `+emir` at a label of the set, or at one with no block. -/
+theorem frB_emir {o : Nat} {b : Blob} {u : Unit} (h : (emir o b : CM Map Unit) g = some (u, g'))
+    (hE : E o ∨ ¬ HasB g o) : FrB E g g' := by
+  simp only [emir, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨-, rfl⟩ := h
+  split
+  · exact FrB.refl E g
+  · refine ⟨Nat.le_refl _, fun x b0 hx hlt ht e => ⟨ht, ?_⟩⟩
+    by_cases hxo : x = o
+    · subst hxo
+      rcases hE with hE | hE
+      · exact absurd hE hx
+      · exact absurd (by unfold HasB; rw [e]; rfl) hE
+    · exact ⟨b0, by show HoonMap.get (HoonMap.put g.blocks o b) x = _; rw [HoonMap.get_put, if_neg hxo]; exact e, rfl⟩
+
+/-- `+set-tag` at a label of the set, or at one with no block, or one not made yet. -/
+theorem frB_setTag {o : Nat} {region : List Nat} {u : Unit} (h : (setTag o region : CM Map Unit) g = some (u, g'))
+    (hE : E o ∨ ¬ HasB g o ∨ g.bo ≤ o) : FrB E g g' := by
+  simp only [setTag, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨-, rfl⟩ := h
+  split
+  · exact FrB.refl E g
+  · refine ⟨Nat.le_refl _, fun x b0 hx hlt ht e => ⟨fun h' => ?_, b0, e, rfl⟩⟩
+    unfold HasT at h' ht
+    simp only [HoonMap.get_put] at h'
+    split at h'
+    · rename_i hxo
+      subst hxo
+      rcases hE with hE | hE | hE
+      · exact hx hE
+      · exact hE (by unfold HasB; rw [e]; rfl)
+      · exact absurd hlt (Nat.not_lt.mpr hE)
+    · exact ht h'
+
+/-- `+proxy` writes no block and no tag. -/
+theorem frB_proxy {r o p : Nat} (h : (proxy r o : CM Map Nat) g = some (p, g')) : FrB E g g' := by
+  by_cases hd : g.drop = true
+  · simp only [proxy, hd, if_true, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact FrB.of_eq rfl rfl rfl
+  · simp only [proxy, hd, Bool.false_eq_true, if_false] at h
+    obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e
+    exact FrB.of_eq rfl rfl rfl
+
+/-- `+add-ops` at a label of the set, or at a tagged one, or at one not made yet. -/
+theorem frB_addOps {o : Nat} {ops : List Pole} {u : Unit} (h : addOps o ops g = some (u, g'))
+    (hE : E o ∨ HasT g o ∨ g.bo ≤ o) : FrB E g g' := by
+  unfold addOps at h
+  by_cases hd : g.drop = true
+  · rw [if_pos hd] at h; cases h; exact FrB.refl E g
+  · rw [if_neg hd] at h
+    obtain ⟨b, eb, e⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e
+    refine ⟨Nat.le_refl _, fun x b0 hx hlt ht e0 => ⟨ht, ?_⟩⟩
+    by_cases hxo : x = o
+    · subst hxo
+      rcases hE with hE | hE | hE
+      · exact absurd hE hx
+      · exact absurd hE ht
+      · exact absurd hlt (Nat.not_lt.mpr hE)
+    · exact ⟨b0, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, if_neg hxo]; exact e0, rfl⟩
+
+end Prim
+
+/-! ## Steps with the body frame (track W27b) -/
+
+/-- **Every run of `m` has the body frame off `E`** (track W27b): partial correctness, with no
+precondition; `E` holds the labels where `m` may write an untagged old body. -/
+def FB {α : Type} (E : Nat → Prop) (m : CM Map α) : Prop := ∀ g x g', m g = some (x, g') → FrB E g g'
+
+namespace FB
+variable {E E' : Nat → Prop}
+
+theorem mono {α : Type} {m : CM Map α} (h : FB E m) (hE : ∀ x, E x → E' x) : FB E' m :=
+  fun g x g' e => (h g x g' e).mono hE
+
+theorem pure' {α : Type} (a : α) : FB E (pure a : CM Map α) := fun g x g' e => by
+  cases e; exact FrB.refl E g
+
+theorem fail {α : Type} : FB E (fun _ => Option.none : CM Map α) := fun _ _ _ e => by cases e
+
+/-- **A step, then a step off labels of `E` or made by the first.** -/
+theorem bindF {α β : Type} {m : CM Map α} {f : α → CM Map β} {E' : α → Nat → Prop} (hm : FB E m)
+    (hf : ∀ a, FB (E' a) (f a)) (hE : ∀ g a g1, m g = some (a, g1) → ∀ y, E' a y → y < g.bo → E y) :
+    FB E (m >>= f) := fun g x g' e => by
+  obtain ⟨a, g1, h1, h2⟩ := bind_some e
+  exact (hm g a g1 h1).trans (hf a g1 x g' h2) (hE g a g1 h1)
+
+theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : FB E m) (hf : ∀ a, FB E (f a)) :
+    FB E (m >>= f) := bindF (E' := fun _ => E) hm hf fun _ _ _ _ _ h _ => h
+
+theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : FB E a) (hb : FB E b) :
+    FB E (if c then a else b) := by
+  split
+  · exact ha
+  · exact hb
+
+theorem re' : FB E (re : CM Map Nat) := fun _ _ _ e => frB_re e
+theorem oo' : FB E (oo : CM Map Nat) := fun _ _ _ e => frB_oo e
+theorem emit' (b : Blob) : FB E (emit b : CM Map Nat) := fun _ _ _ e => frB_emit e
+theorem proxy' (r o : Nat) : FB E (proxy r o : CM Map Nat) := fun _ _ _ e => frB_proxy e
+
+theorem addOps' {o : Nat} (ops : List Pole) (ho : E o) : FB E (addOps o ops : CM Map Unit) :=
+  fun _ _ _ e => frB_addOps e (Or.inl ho)
+
+theorem emir' {o : Nat} (b : Blob) (ho : E o) : FB E (emir o b : CM Map Unit) :=
+  fun _ _ _ e => frB_emir e (Or.inl ho)
+
+theorem setTag' {o : Nat} (region : List Nat) (ho : E o) : FB E (setTag o region : CM Map Unit) :=
+  fun _ _ _ e => frB_setTag e (Or.inl ho)
+
+theorem get' : FB E (get : CM Map (Gen Map)) := fun g x g' e => by
+  have e' : some (g, g) = some (x, g') := e
+  cases e'; exact FrB.refl E g
+
+theorem liftO' {α : Type} (x : Option α) : FB E (liftO x : CM Map α) := fun g a g' e => by
+  obtain ⟨b, -, e'⟩ := Option.map_eq_some_iff.mp e
+  cases e'; exact FrB.refl E g
+
+theorem idM' : FB E (idM : CM Map Nat) := fun g x g' e => by
+  cases e; exact FrB.of_eq rfl rfl rfl
+
+theorem freshId' : FB E (freshId : CM Map Nat) := fun g x g' e => by
+  cases e; exact FrB.of_eq rfl rfl rfl
+
+theorem crash {α : Type} : FB E (crashM : CM Map α) := fun _ _ _ e => by simp [crashM] at e
+
+/-- A step that keeps the blocks, the tags and the label counter. -/
+theorem of_eq {α : Type} {m : CM Map α}
+    (h : ∀ g x g', m g = some (x, g') → g'.bo = g.bo ∧ g'.blocks = g.blocks ∧ g'.tags = g.tags) : FB E m :=
+  fun g x g' e => by obtain ⟨a, b, c⟩ := h g x g' e; exact FrB.of_eq a b c
+
+end FB
+
+/-- One step of the tactic `fbb`. -/
+macro "fbb_step" : tactic => `(tactic| first
+  | exact FB.pure' _ | exact FB.re' | exact FB.oo' | exact FB.emit' _ | exact FB.proxy' _ _ | exact FB.get'
+  | exact FB.liftO' _ | exact FB.idM' | exact FB.freshId' | exact FB.fail | exact FB.crash
+  | exact FB.addOps' _ rfl | exact FB.addOps' _ (Or.inl rfl) | exact FB.setTag' _ rfl
+  | apply FB.bind' | apply FB.ite' | split | intro _)
+
+/-- Prove `FB` of a computation built from the primitives (`+add-ops` at the label of the set). -/
+macro "fbb" : tactic => `(tactic| repeat fbb_step)
+
+namespace FB
+variable {E : Nat → Prop}
+
+/-- **`+oo`, then a step off its label** (a label made by the step). -/
+theorem ooF {β : Type} {f : Nat → CM Map β} (hf : ∀ o, FB (fun y => E y ∨ y = o) (f o)) : FB E (oo >>= f) :=
+  bindF oo' hf fun g a g1 e y hy hlt => by
+    simp only [oo, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, -⟩ := e
+    exact hy.resolve_right (Nat.ne_of_lt hlt)
+
+/-- **`+emit`, then a step off its label.** -/
+theorem emitF {β : Type} {b : Blob} {f : Nat → CM Map β} (hf : ∀ o, FB (fun y => E y ∨ y = o) (f o)) :
+    FB E (emit b >>= f) :=
+  bindF (emit' b) hf fun g a g1 e y hy hlt => by
+    rw [emit_apply] at e
+    simp only [Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, -⟩ := e
+    exact hy.resolve_right (Nat.ne_of_lt hlt)
+
+/-- `+copy-tag` at labels of the set. -/
+theorem copyTag' {frm : Nat} {tos : List Nat} (h : ∀ t ∈ tos, E t) : FB E (copyTag frm tos : CM Map Unit) :=
+  fun g x g' e => by
+    unfold copyTag at e
+    split at e
+    · cases e; exact FrB.refl E g
+    · obtain ⟨rg, -, e'⟩ := Option.map_eq_some_iff.mp e
+      cases e'
+      refine ⟨Nat.le_refl _, fun y b hy _ ht eb => ⟨fun h' => ht ?_, b, eb, rfl⟩⟩
+      unfold HasT at h' ⊢
+      have key : ∀ (l : List Nat) (m : Map (List Nat)), (∀ t ∈ l, t ≠ y) →
+          HoonMap.get (l.foldl (fun m o => HoonMap.put m o rg) m) y = HoonMap.get m y := by
+        intro l
+        induction l with
+        | nil => intro m _; rfl
+        | cons t l ih =>
+          intro m hl
+          simp only [List.foldl_cons]
+          rw [ih _ fun t' ht' => hl t' (List.mem_cons_of_mem _ ht'), HoonMap.get_put,
+            if_neg (Ne.symm (hl t List.mem_cons_self))]
+      rw [key tos g.tags fun t ht e => hy (by rw [← e]; exact h t ht)] at h'
+      exact h'
+
+/-- `+insert-hop` at labels of the set. -/
+theorem insertHop' {a o1 o2 : Nat} (ha : E a) (h2 : E o2) : FB E (insertHop a o1 o2 : CM Map Unit) :=
+  fun g x g' e => by
+    unfold insertHop at e
+    split at e
+    · cases e; exact FrB.refl E g
+    · obtain ⟨b, eb, e⟩ := Option.bind_eq_some_iff.mp e
+      split at e
+      · split at e
+        · cases e
+        · cases e
+          refine ⟨Nat.le_refl _, fun y b0 hy _ ht e0 => ⟨ht, b0, ?_, rfl⟩⟩
+          show HoonMap.get (HoonMap.put (HoonMap.put g.blocks o2 _) a _) y = _
+          rw [HoonMap.get_put, if_neg (fun h => hy (by rw [h]; exact ha)), HoonMap.get_put,
+            if_neg (fun h => hy (by rw [h]; exact h2))]
+          exact e0
+      · cases e
+
+/-- `~(jab by blocks)` with a gate that keeps the body. -/
+theorem jabBlock' {o : Nat} {f : Blob → Option Blob} (hf : ∀ b b', f b = some b' → b'.body = b.body) :
+    FB E (jabBlock o f : CM Map Unit) := fun g x g' e => by
+  unfold jabBlock at e
+  obtain ⟨b, eb, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b', fb, e⟩ := Option.map_eq_some_iff.mp e
+  cases e
+  refine ⟨Nat.le_refl _, fun y b0 hy _ ht e0 => ⟨ht, ?_⟩⟩
+  show ∃ b1, HoonMap.get (HoonMap.put g.blocks o b') y = some b1 ∧ _
+  rw [HoonMap.get_put]
+  split
+  · rename_i h; subst h; rw [eb] at e0; cases e0; exact ⟨b', rfl, hf _ _ fb⟩
+  · exact ⟨b0, e0, rfl⟩
+
+theorem foldlM' {α β : Type} {f : α → β → CM Map α} (hf : ∀ a b, FB E (f a b)) :
+    ∀ (l : List β) (a : α), FB E (l.foldlM f a : CM Map α)
+  | [], a => pure' a
+  | b :: l, a => by
+    rw [List.foldlM_cons]
+    exact bind' (hf a b) fun a' => foldlM' hf l a'
+
+end FB
+
 /-- **The frame of a step off a set `E` of labels** (track W20): the label counter and the blocks
 grow, and an untagged block below the old label counter, off `E`, stays untagged, keeps its
 parameters and its end, and its body only gains ops in front.  Every `Up` step has it off the empty
@@ -829,6 +1139,14 @@ theorem OnlyRe.up {g g' : Gen Map} (h : OnlyRe g g') : Up g g' := by
   obtain ⟨k, rfl, l⟩ := h
   exact Up.of_eq rfl l rfl rfl rfl
 
+/-- Only `re` grew: the body frame off any set (track W26). -/
+theorem frB_onlyRe {E : Nat → Prop} {g g' : Gen Map} (h : OnlyRe g g') : FrB E g g' := by
+  obtain ⟨k, rfl, -⟩ := h
+  exact FrB.of_eq rfl rfl rfl
+
+theorem FB.onlyRe {E : Nat → Prop} {α : Type} {m : CM Map α} (h : ∀ g x g', m g = some (x, g') → OnlyRe g g') : FB E m :=
+  fun g x g' e => frB_onlyRe (h g x g' e)
+
 /-! ## `+sure-require-look` -/
 
 /-- The loop of `+sure-require-look` for one axis returns from every state. -/
@@ -958,6 +1276,14 @@ theorem sureRequireLook_root {ned0 : Need} {lok : S} {g g' : Gen Map} {ned : Nee
 #check @foldLook_one_eq
 #check @sureRequireLook_root
 
+/-- `+sure-require-look` grows `re` only. -/
+theorem frB_sureRequireLook {E : Nat → Prop} {g g' : Gen Map} {sur : Sure S} {ned : Need} (h : sureRequireLook sur g = some (ned, g')) : FrB E g g' := by
+  obtain ⟨k, e⟩ := (sureRequireLook_spec h).gen
+  rw [e]; exact FrB.of_eq rfl rfl rfl
+
+theorem FB.sureRequireLook' {E : Nat → Prop} (sur : Sure S) : FB E (sureRequireLook sur : CM Map Need) :=
+  fun _ _ _ e => frB_sureRequireLook e
+
 /-! ## `+kern-need` -/
 
 /-- The case `%both` of `+kern-need` returns, from the totality of its two halves. -/
@@ -1005,6 +1331,23 @@ theorem kernLoop_ret : ∀ (ned : Need) (r : Nat) (ops : List Pole) (g : Gen Map
     unfold kernLoop
     exact kernBoth_ret (fun e => hn (by simp [NMem, e])) ihh iht ops g (fun x hx => hb x (by simp [NMem, hx]))
       (fun x hx => hb x (by simp [NMem, hx]))
+
+theorem fb_kernBoth {E : Nat → Prop} (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
+    (hh : ∀ x a, FB E (kh x a)) (ht : ∀ x a, FB E (kt x a)) (ops : List Pole) : FB E (kernBoth r d kh kt ops) := by
+  unfold kernBoth
+  exact FB.bind' FB.re' fun _ => FB.bind' (ht _ _) fun _ => FB.bind' FB.re' fun _ =>
+    FB.bind' (hh _ _) fun _ => by fbb
+
+/-- `+kern-need` writes no block (track W27b). -/
+theorem fb_kernLoop {E : Nat → Prop} : ∀ (r : Nat) (ned : Need) (ops : List Pole), FB E (kernLoop r ned ops : CM Map (List Pole))
+  | _, Need.none, _ => by unfold kernLoop; fbb
+  | _, Need.this _, _ => by unfold kernLoop; fbb
+  | _, Need.pair p q, _ => by
+    unfold kernLoop
+    exact FB.bind' FB.re' fun _ => fb_kernBoth _ _ (fun x a => fb_kernLoop x p a) (fun x a => fb_kernLoop x q a) _
+  | _, Need.both _ h t, _ => by
+    unfold kernLoop
+    exact fb_kernBoth _ _ (fun x a => fb_kernLoop x h a) (fun x a => fb_kernLoop x t a) _
 
 /-! ## `+add-ops`, `+proxy`, `+emit` -/
 
