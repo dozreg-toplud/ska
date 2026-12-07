@@ -1,4 +1,5 @@
 import lemmas.Ska.DFEnd
+import lemmas.Ska.RunTreeFrame
 
 /-! # The neutral step of the family `DFG` (track O51d)
 
@@ -873,6 +874,58 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {
 #check @augOps_quiet
 #check @dfG_hop
 #print axioms dfG_hop
+
+/-! ## The law `drop`: a tree with no need -/
+
+mutual
+/-- **A tree that `+none-equivalent` accepts has no register** (track O51d): every entry's sure need is
+`~`. -/
+theorem allE_noneL : ∀ (l : Lazy S) (t : Nat), noneEquivalentL l = true →
+    AllE (fun _ sur => flattenNeed sur.ned = []) ((t, l) :: entries l)
+  | mk sur fk bd, t, h => by
+    simp only [noneEquivalentL, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨⟨hn, -⟩, hf⟩, hb⟩ := h
+    rw [AllE.cons, entries_parts, AllE.append]
+    exact ⟨by simp [hn, flattenNeed], allE_noneBonds bd hb, allE_noneForks fk hf⟩
+
+theorem allE_noneForks : ∀ (fk : List (ForkE S)), noneForks fk = true →
+    AllE (fun _ sur => flattenNeed sur.ned = []) (forkEntries fk)
+  | [], _ => fun e he => by simp [forkEntries] at he
+  | ((oy, y), (on, n)) :: rest, h => by
+    simp only [noneForks, Bool.and_eq_true] at h
+    simp only [forkEntries, AllE.append]
+    exact ⟨⟨allE_noneL y oy h.1.1, allE_noneL n on h.1.2⟩, allE_noneForks rest h.2⟩
+
+theorem allE_noneBonds : ∀ (bd : List (Nat × Lazy S)), noneBonds bd = true →
+    AllE (fun _ sur => flattenNeed sur.ned = []) (bondEntries bd)
+  | [], _ => fun e he => by simp [bondEntries] at he
+  | (o, l) :: rest, h => by
+    simp only [noneBonds, Bool.and_eq_true] at h
+    simp only [bondEntries, AllE.append]
+    exact ⟨allE_noneL l o h.1, allE_noneBonds rest h.2⟩
+end
+
+/-- **`DFG` at a stack with the same trees and targets** (`StackEq`). -/
+theorem DFG.congr {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DFG Gs s)
+    (he : StackEq Gs Gs') : DFG Gs' s :=
+  ⟨h.toDFSt.sub (fun z r hr => (he.tw z r).mp hr) fun e' he' t ht => (he.tg t).mp ⟨e', he', ht⟩, h.orph.congr he⟩
+
+/-- **The law `drop` at `DFG`** (track O51d; `kuStepsGS_of`'s `hdrop`): a tree that `+none-equivalent`
+accepts has no register, so the stack keeps its trees and targets with the bunt tree in its place. -/
+theorem dfG_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+    (hn : noneEquivalentL laz = true) (h : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    DFG ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s :=
+  h.congr (StackEq.top (fun z r => by
+    rw [elEs_next, elEs_next, tw_append, tw_append]
+    refine ⟨fun h => h.elim (fun h => absurd h tw_bunt_nil) Or.inr, fun h => h.elim (fun h => ?_) Or.inr⟩
+    obtain ⟨e, he, -, hr⟩ := h
+    rw [allE_noneL laz th.there hn e he] at hr
+    cases hr) rfl)
+
+#check @allE_noneL
+#check @DFG.congr
+#check @dfG_drop
+#print axioms dfG_drop
 
 #check @aliasReads_pdef
 #check @not_opsRF_pdefs
