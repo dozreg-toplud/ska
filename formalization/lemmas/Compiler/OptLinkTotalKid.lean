@@ -80,6 +80,10 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 #print axioms Opt.kidCopy_dropped
 #print axioms Opt.kid_dropped
 #print axioms Opt.deadN_dropped
+#print axioms Opt.exN_gone
+#print axioms Opt.kg_drop_gone
+#print axioms Opt.src_dom
+#print axioms Opt.guard_of_knower
 #print axioms Opt.kinv_src
 #print axioms copyDropped
 #print axioms readsKept_of_kidGate

@@ -1894,11 +1894,48 @@ theorem deadN_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠
       aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0 :=
   (exN_gone hpick hD hT k).2
 
+/-! ## One knower for all `~` sources (track O33's pass form) -/
+
+/-- **Domination is transitive** (on paths: a path through `D` passes `L`). -/
+theorem kg_dom_trans {bl : Map Blob} {L D E : Nat} (h1 : Dom bl L D) (h2 : Dom bl D E) : Dom bl L E := by
+  have key : ∀ {q : List Nat}, BPath bl q → D ∈ q → L ∈ q := by
+    intro q hq
+    induction hq with
+    | start => intro h; have e := List.mem_singleton.mp h; subst e; exact h1 [] BPath.start
+    | @step p o b j hp hb hj ih =>
+      intro h
+      rcases List.mem_cons.mp h with e | h
+      · subst e; exact h1 _ (BPath.step hp hb hj)
+      · exact List.mem_cons_of_mem _ (ih h)
+  exact fun p hp => key hp (h2 p hp)
+
+/-- **`Src` passes down domination**: what `+alias` knows at `D` it knows at every block `D` dominates. -/
+theorem src_dom {bl : Map Blob} {ex : Nat → Nat → Prop} {D E s v : Nat} (h : Src bl ex D s v) (hd : Dom bl D E) :
+    Src bl ex E s v := by
+  cases h with
+  | behind hB =>
+    obtain ⟨L, X, bX, hdom, hrest⟩ := hB
+    exact Src.behind ⟨L, X, bX, kg_dom_trans hdom hd, hrest⟩
+  | mov hR hDq hbD hm hs => exact Src.mov hR (kg_dom_trans hDq hd) hbD hm hs
+  | meet hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hall => exact Src.meet hJ0 (kg_dom_trans hJq hd) hRE0 hbE0 hj0 he0 hs0 hall
+
+/-- **The guard from ONE knower** (track O33's pass form, `guardG` mode `2` in
+`checks/Ska/KidSigCheck.lean`): if one block `D` that dominates every `~` source knows `c = 1 - w`, the
+guard's last clause holds (`src_dom`). -/
+theorem guard_of_knower {bl : Map Blob} {ex : Nat → Nat → Prop} {q J L X : Nat} {bX : Blob} {c w D : Nat}
+    {sig : Nat → Prop} (hL : Dom bl L q) (hLX : OnlyPred bl ex L X) (hRX : Reach bl X) (hJX : Dom bl J X)
+    (hbX : HoonMap.get bl X = some bX) (hT : TestSide true c w L bX.fin) (hD : ∀ E, sig E → Dom bl D E)
+    (hs : Src bl ex D c (1 - w)) : Guard bl ex q J sig :=
+  ⟨L, X, bX, c, w, hL, hLX, hRX, hJX, hbX, hT, fun E hE => src_dom hs (hD E hE)⟩
+
 #check @kidDirect_dropped
 #check @kidCopy_dropped
 #check @kid_dropped
 #check @deadN_dropped
 #check @exN_gone
+#check @kg_dom_trans
+#check @src_dom
+#check @guard_of_knower
 #check @kg_drop_gone
 #check @ExGone
 #check @ExN
