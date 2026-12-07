@@ -232,6 +232,237 @@ def CutOK (s : SoftCall) : Prop :=
     ∃ r g', (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) : CM Map _) g = some (r, g') ∧
       ∀ t ∈ softTriesP r.2, TryOK g'.re t
 
+/-! ### `CutOK` from the sock and two facts of each requirement (track W22)
+
+`+soft-cut` crashes at `?<  =(src r)` (the source is the top register of the need, where the need
+has no place in the callee's subject or is cut further) and at `+sure-at` on `%void`.  Below its top
+the sources are fresh registers (`+re`), so only the top of each requirement is asked; the tries are
+parts of the requirements' needs, so `+need-ord-alloc-regs` takes them where it takes the needs. -/
+
+/-- The places of `+soft-axes` are not `0`. -/
+def AxPos (axs : List (Nat × Nat)) : Prop := ∀ r a, axs.lookup r = some a → a ≠ 0
+
+theorem axPos_cons {axs : List (Nat × Nat)} {r a : Nat} (h : AxPos axs) (ha : a ≠ 0) : AxPos ((r, a) :: axs) := by
+  intro r' a' e
+  simp only [List.lookup] at e
+  split at e
+  · cases e; exact ha
+  · exact h r' a' e
+
+theorem axPos_softAxes : ∀ (ned : Need) (axe : Nat) (m : List (Nat × Nat)), axe ≠ 0 → AxPos m →
+    AxPos (softAxes ned axe m) := by
+  intro ned
+  induction ned with
+  | none => intro axe m _ hm; exact hm
+  | this r => intro axe m ha hm; exact axPos_cons hm ha
+  | pair h t ihh iht =>
+    intro axe m ha hm
+    have h2 := Hoon.pegF_pos axe (by omega) 2 (by omega)
+    have h3 := Hoon.pegF_pos axe (by omega) 3 (by omega)
+    exact iht _ _ (by omega) (ihh _ _ (by omega) hm)
+  | both r h t ihh iht =>
+    intro axe m ha hm
+    have h2 := Hoon.pegF_pos axe (by omega) 2 (by omega)
+    have h3 := Hoon.pegF_pos axe (by omega) 3 (by omega)
+    exact iht _ _ (by omega) (ihh _ _ (by omega) (axPos_cons hm ha))
+
+theorem softPair_at {a b : SoftAx} {q : Nat} (h : softPair a b = SoftAx.at q) : q ≠ 0 := by
+  unfold softPair at h
+  split at h
+  · cases h
+  · cases h
+  · dsimp only at h
+    split at h <;> (try split at h) <;> (try split at h) <;> (cases h; try assumption)
+
+theorem softAxis_at {axs : List (Nat × Nat)} (hax : AxPos axs) : ∀ (ned : Need) (q : Nat),
+    softAxis axs ned = SoftAx.at q → q ≠ 0
+  | Need.none, q, e => by simp [softAxis] at e
+  | Need.this r, q, e => by
+    simp only [softAxis] at e
+    split at e
+    next => cases e
+    next a ha => cases e; exact hax r _ ha
+  | Need.pair h t, q, e => softPair_at e
+  | Need.both r h t, q, e => by
+    simp only [softAxis] at e
+    split at e
+    next =>
+      split at e
+      next => cases e
+      next => exact softPair_at e
+    next a ha =>
+      split at e
+      next => cases e; exact hax r _ ha
+      next => cases e
+      next =>
+        split at e
+        next => cases e
+        next => exact softPair_at e
+
+/-- `+sure-at` answers at an axis not `0` of a sock that is not void. -/
+theorem sureAt_some (axe : Nat) (sur : NeedOrd) (k : Sock) (ha : axe ≠ 0) (hk : k ≠ Sock.void) :
+    ∃ b, sureAt axe sur k = some b := by
+  rw [sureAt]
+  split
+  · exact cellSure_some sur hk
+  · split
+    · exact sureAt_some _ _ _ (by have := mas_pos axe (by omega); omega) (so_hed_ne_void hk)
+    · exact sureAt_some _ _ _ (by have := mas_pos axe (by omega); omega) (so_tel_ne_void hk)
+termination_by axe
+decreasing_by all_goals exact mas_lt axe (by omega)
+
+/-- A try of `+soft-cut` at `re`: its source and its need's registers below `re`, its need one
+`+need-ord-alloc-regs` takes. -/
+def CutT (re : Nat) (t : Nat × Nat × Need) : Prop := t.2.1 < re ∧ NB re t.2.2 ∧ OrdAlloc (needToOrd t.2.2)
+
+theorem CutT.mono {re re' : Nat} {t : Nat × Nat × Need} (h : CutT re t) (hr : re ≤ re') : CutT re' t :=
+  ⟨Nat.lt_of_lt_of_le h.1 hr, h.2.1.mono hr, h.2.2⟩
+
+/-- **`+soft-cut` answers** at a requirement whose source is not its need's top register and whose
+need `+need-ord-alloc-regs` takes, on a sock that is not void; its tries have `CutT`. -/
+theorem softCutM_ret {axs : List (Nat × Nat)} {sur : NeedOrd} {k : Sock} (hk : k ≠ Sock.void) (hax : AxPos axs) :
+    ∀ (ned : Need) (src : Nat) (g : Gen Map), TopNe src ned → OrdAlloc (needToOrd ned) → NB g.re ned →
+      src < g.re → Ret (softCutM axs sur k src ned : CM Map _) g fun r g' => g.re ≤ g'.re ∧ ∀ t ∈ r.2, CutT g'.re t := by
+  intro ned
+  induction ned with
+  | none => intro src g _ _ _ _; exact Ret.pure ⟨Nat.le_refl _, fun t ht => by cases ht⟩
+  | this r =>
+    intro src g ht ho hn hs
+    simp only [softCutM]
+    split
+    · exact Ret.pure ⟨Nat.le_refl _, fun t ht' => by
+        simp only [List.mem_singleton] at ht'; subst ht'; exact ⟨hs, hn, ho⟩⟩
+    · rw [if_neg ht]
+      exact Ret.pure ⟨Nat.le_refl _, fun t ht' => by cases ht'⟩
+  | pair h t ihh iht =>
+    intro src g ht ho hn hs
+    have hnh : NB g.re h := fun x hx => hn x (Or.inl hx)
+    have hnt : NB g.re t := fun x hx => hn x (Or.inr hx)
+    have go : Ret (do
+        let rh ← re
+        let rt ← re
+        let (oh, th) ← softCutM axs sur k rh h
+        let (ot, tt) ← softCutM axs sur k rt t
+        pure (Pole.cel src :: (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt) :
+          CM Map (List Pole × List (Nat × Nat × Need))) g
+        fun r g' => g.re ≤ g'.re ∧ ∀ t ∈ r.2, CutT g'.re t := by
+      refine Ret.bind (ret_re g) fun rh g1 e1 => ?_
+      obtain ⟨rfl, rfl⟩ := e1
+      refine Ret.bind (ret_re _) fun rt g2 e2 => ?_
+      obtain ⟨rfl, rfl⟩ := e2
+      refine Ret.bind (ihh _ _ (topNe_of_le hnh (Nat.le_refl _)) ho.1 (hnh.mono (by simp; omega)) (by simp; omega))
+        fun x g3 h3 => ?_
+      obtain ⟨oh, th⟩ := x
+      simp only at h3
+      refine Ret.bind (iht _ _ (topNe_of_le hnt (by simp)) ho.2.1 (hnt.mono (by omega)) (by simp only; omega))
+        fun y g4 h4 => ?_
+      obtain ⟨ot, tt⟩ := y
+      exact Ret.pure ⟨by omega, fun t' ht' => by
+        rcases List.mem_append.mp ht' with ht' | ht'
+        · exact (h3.2 t' ht').mono h4.1
+        · exact h4.2 t' ht'⟩
+    simp only [softCutM]
+    split
+    · exact Ret.pure ⟨Nat.le_refl _, fun t ht' => by cases ht'⟩
+    · rename_i q eq
+      split
+      · rename_i e
+        obtain ⟨b, eb⟩ := sureAt_some q sur k (softAxis_at hax _ _ eq) hk
+        rw [e] at eb; cases eb
+      · exact Ret.pure ⟨Nat.le_refl _, fun t' ht' => by
+          simp only [List.mem_singleton] at ht'; subst ht'; exact ⟨hs, hn, ho⟩⟩
+      · exact go
+    · exact go
+  | both r h t ihh iht =>
+    intro src g ht ho hn hs
+    have hnh : NB g.re h := fun x hx => hn x (Or.inr (Or.inl hx))
+    have hnt : NB g.re t := fun x hx => hn x (Or.inr (Or.inr hx))
+    have go : Ret ((if src = r then crashM else do
+        let rh ← re
+        let rt ← re
+        let (oh, th) ← softCutM axs sur k rh h
+        let (ot, tt) ← softCutM axs sur k rt t
+        pure (Pole.mov src r :: Pole.cel src ::
+          (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)) :
+          CM Map (List Pole × List (Nat × Nat × Need))) g
+        fun r g' => g.re ≤ g'.re ∧ ∀ t ∈ r.2, CutT g'.re t := by
+      rw [if_neg ht]
+      refine Ret.bind (ret_re g) fun rh g1 e1 => ?_
+      obtain ⟨rfl, rfl⟩ := e1
+      refine Ret.bind (ret_re _) fun rt g2 e2 => ?_
+      obtain ⟨rfl, rfl⟩ := e2
+      refine Ret.bind (ihh _ _ (topNe_of_le hnh (Nat.le_refl _)) ho.1 (hnh.mono (by simp; omega)) (by simp; omega))
+        fun x g3 h3 => ?_
+      obtain ⟨oh, th⟩ := x
+      simp only at h3
+      refine Ret.bind (iht _ _ (topNe_of_le hnt (by simp)) ho.2.1 (hnt.mono (by omega)) (by simp only; omega))
+        fun y g4 h4 => ?_
+      obtain ⟨ot, tt⟩ := y
+      exact Ret.pure ⟨by omega, fun t' ht' => by
+        rcases List.mem_append.mp ht' with ht' | ht'
+        · exact (h3.2 t' ht').mono h4.1
+        · exact h4.2 t' ht'⟩
+    simp only [softCutM]
+    split
+    · exact Ret.pure ⟨Nat.le_refl _, fun t ht' => by cases ht'⟩
+    · rename_i q eq
+      split
+      · rename_i e
+        obtain ⟨b, eb⟩ := sureAt_some q sur k (softAxis_at hax _ _ eq) hk
+        rw [e] at eb; cases eb
+      · exact Ret.pure ⟨Nat.le_refl _, fun t' ht' => by
+          simp only [List.mem_singleton] at ht'; subst ht'; exact ⟨hs, hn, ho⟩⟩
+      · exact go
+    · exact go
+
+/-- The loop of `+soft-emit` over `req` answers, its tries with `CutT`. -/
+theorem softCutsM_ret {axs : List (Nat × Nat)} {sur : NeedOrd} {k : Sock} (hk : k ≠ Sock.void) (hax : AxPos axs) :
+    ∀ (req : List (Nat × Need)) (acc : List Pole × List (Nat × Nat × Need)) (g : Gen Map),
+      (∀ p ∈ req, p.1 < g.re ∧ NB g.re p.2 ∧ TopNe p.1 p.2 ∧ OrdAlloc (needToOrd p.2)) →
+      (∀ t ∈ acc.2, CutT g.re t) →
+      Ret (softCutsM axs sur k req acc : CM Map _) g fun r g' => ∀ t ∈ r.2, CutT g'.re t
+  | [], acc, g, _, ha => Ret.pure ha
+  | (src, ned) :: rest, acc, g, hr, ha => by
+    simp only [softCutsM]
+    have h0 := hr (src, ned) (List.mem_cons_self ..)
+    refine Ret.bind (softCutM_ret hk hax ned src g h0.2.2.1 h0.2.2.2 h0.2.1 h0.1) fun x g1 h1 => ?_
+    obtain ⟨o, t⟩ := x
+    exact softCutsM_ret hk hax rest _ g1
+      (fun p hp => have h := hr p (List.mem_cons_of_mem _ hp); ⟨Nat.lt_of_lt_of_le h.1 h1.1, h.2.1.mono h1.1, h.2.2⟩)
+      (fun t' ht' => by
+        rcases List.mem_append.mp ht' with ht' | ht'
+        · exact h1.2 t' ht'
+        · exact (ha t' ht').mono h1.1)
+
+/-- **The facts of `req` that `CutOK` reads** (track W22): the source of each requirement is not the
+top register of its need (`?<  =(src r)` of `+soft-cut`), and its need is one `+need-ord-alloc-regs`
+takes (the tries are its parts).  EXECUTED (`checks/Ska/DoneFinCheck.lean`, `reqSummary`): where
+`+soft-done` starts, at the 443 requirements of the 163 soft entries of the 501 `%done` runs, both
+hold, and no source is a register of its need at all. -/
+def ReqCut (c : SoftCall) : Prop := ∀ p ∈ c.req, TopNe p.1 p.2 ∧ OrdAlloc (needToOrd p.2)
+
+/-- **`CutOK` from the sock and `ReqCut`** (track W22). -/
+theorem cutOK_of {c : SoftCall} (hv : c.b.less ≠ Sock.void) (hr : ReqCut c) : CutOK (Map := Map) c := by
+  intro g hg
+  obtain ⟨r, g', e, ht⟩ := softCutsM_ret (Map := Map) hv
+    (axPos_softAxes c.ned 1 [] (by decide) fun _ _ e => by cases e) c.req ([], []) g
+    (fun p hp => ⟨(hg p hp).1, (hg p hp).2, hr p hp⟩) (fun t ht => by cases ht)
+  refine ⟨r, g', e, fun t htp => ?_⟩
+  unfold softTriesP at htp
+  obtain ⟨⟨q, r', ned⟩, hm, e'⟩ := List.mem_filterMap.mp htp
+  have C := ht _ hm
+  cases ned with
+  | none => cases e'
+  | this _ => cases e'
+  | pair h t => cases e'; exact ⟨C.2.2, C.1, C.2.1⟩
+  | both rn h t => cases e'; exact ⟨C.2.2, C.1, fun x hx => C.2.1 x (Or.inr hx)⟩
+
+#check @softCutM_ret
+#check @softCutsM_ret
+#check @ReqCut
+#check @cutOK_of
+#print axioms cutOK_of
+
 /-- **What `+soft-emit` asks of one entry `(o, s)` at the state `g` where it starts** (its asserts,
 and that the walk of `+soft-free` starts at a block; executed at the 163 entries of the 501 `%done`
 runs after the run and where `+soft-done` starts, `checks/Ska/DoneFinCheck.lean`). -/
@@ -625,12 +856,33 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
 #check @softEnt_fin
 #print axioms softEnt_fin
 
+/-- **`plain` hops to `out` where `+soft-done` starts** (track W22, the field C3 asks for `SoftDoneDP`,
+EXECUTED by `checks/Ska/DownParSoftCheck.lean`): at every soft call of kind `%call` or `%mean`, the
+block `plain` ends in a `%hop` to `out` passing nothing (`SoftEntP.plain`, kept by the run and the
+frame of `+need-ord-alloc-regs` and `+coerce-lazy`). -/
+theorem softPlain_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
+    ∀ o s, HoonMap.get g3.soft o = some s → s.kin = 0 ∨ s.kin = 2 →
+      ∃ b, HoonMap.get g3.g.blocks s.plain = some b ∧ b.fin = Termin.hop ⟨[], s.out⟩ := by
+  intro o s hs hk
+  obtain ⟨-, b, t, eb, -, fb, rfl⟩ := ((softEnt_fin hpre hC h1 h2 hcov h3).2.1 o s hs).plain hk
+  exact ⟨b, eb, fb⟩
+
+#check @softPlain_fin
+#print axioms softPlain_fin
+
 /-- **What the answer of `+soft-done` still asks at an entry** (track W20): the fields of
 `SoftEmitOK` that `SoftEntG` does not give, but the needs of `req` below `re` (a theorem at the
 finish, `Compiler.reqNB_fin`) and (track W21) the source registers of `req` below `re` (a theorem
-at the finish, `softSrc_fin`): the body of `last` is empty, the sock is not void, `CutOK`. -/
+at the finish, `softSrc_fin`): the body of `last` is empty, `CutOK`.  Track W22: the sock is not void
+is `SoftEntP.less` (from `SoftCases`), and `CutOK` follows from it and `ReqCut` (`cutOK_of`). -/
 def SoftRest (g : Gen Map) (c : SoftCall) : Prop :=
-  (∀ b, HoonMap.get g.blocks c.last = some b → b.body = []) ∧ c.b.less ≠ Sock.void ∧ CutOK (Map := Map) c
+  (∀ b, HoonMap.get g.blocks c.last = some b → b.body = []) ∧ ReqCut c
 
 /-- **`SoftEmitOK` from `SoftEntG`, `SoftRest` and the sources and needs of `req` below `re`**
 (track W20; track W21: the sources apart from `SoftRest`). -/
@@ -640,9 +892,9 @@ theorem softEmitOK_of {g : Gen Map} {k : Nat} {c : SoftCall} (hd : g.drop = fals
   obtain ⟨-, bl, tl, el, pl, fl, al⟩ := E.last
   refine ⟨hd, E.key, ⟨E.lt _ (Or.inl rfl), bh, th, eh, ph, fh, ah⟩,
     ⟨E.lt _ (Or.inr (Or.inl rfl)), bl, tl, el, pl, R.1 bl el, fl, al⟩, E.kin, E.out, fun e => ?_, fun e => ?_,
-    R.2.1, fun p hp => ⟨hs p hp, hn p hp⟩, R.2.2⟩
-  · obtain ⟨-, b, t, eb, pb, fb, ab⟩ := E.plain e
-    exact ⟨E.lt _ (Or.inr (Or.inr (Or.inl rfl))), b, t, eb, pb, fb, ab⟩
+    E.less, fun p hp => ⟨hs p hp, hn p hp⟩, cutOK_of E.less R.2⟩
+  · obtain ⟨-, b, t, eb, pb, fb, rfl⟩ := E.plain (Or.inr e)
+    exact ⟨E.lt _ (Or.inr (Or.inr (Or.inl rfl))), b, _, eb, pb, fb, rfl⟩
   · obtain ⟨a, body, ha, n1, -, b, t, eb, pb, fb, -⟩ := E.epil e
     exact ⟨a, body, ha, E.lt a (Or.inr (Or.inr (Or.inr ⟨body, ha⟩))), n1, (E.aux a body ha).1,
       (E.aux a body ha).2, b, t, eb, pb, fb⟩

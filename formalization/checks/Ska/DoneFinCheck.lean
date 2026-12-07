@@ -303,4 +303,30 @@ def emitSummary (at3 : Bool) : List Nat × Nat :=
 #guard emitSummary false == ((List.range 11).map fun _ => 0, 0)
 #guard emitSummary true == ((List.range 11).map fun _ => 0, 0)
 
+/-! ## The facts of `req` that `CutOK` reads (track W22, `Comp.ReqCut`)
+
+`Comp.cutOK_of` (`Ska/RunTotalEmit.lean`) proves `CutOK` of an entry from its sock (not void) and
+`ReqCut`: at every requirement `(src, ned)`, `src` is not the top register of `ned` (`TopNe`) and
+`+need-ord-alloc-regs` takes `ned` (`OrdAlloc (needToOrd ned)`).  Executed at every requirement of
+every entry, with the stronger fact that `src` is no register of `ned` at all.  Result: nothing fails,
+at the 138 requirements after the run and at the 443 where `+soft-done` starts. -/
+
+/-- `TopNe src ned` -/
+def topNeB (src : Nat) : Need → Bool
+  | Need.this r => src != r
+  | Need.both r _ _ => src != r
+  | _ => true
+
+/-- per requirement of the entry: [`TopNe`, `OrdAlloc`, `src` no register of `ned`] -/
+def reqB (s : SoftCall) : List (List Bool) :=
+  s.req.map fun p => [topNeB p.1 p.2, ordAllocB (needToOrd p.2), !(regsB p.2).contains p.1]
+
+/-- the requirements, and per fact the requirements where it fails -/
+def reqSummary (at3 : Bool) : Nat × List Nat :=
+  let es := entsAll (fun st => ((TreapMap.rap st.soft).map fun e => reqB e.2).flatten) at3
+  (es.length, (List.range 3).map fun i => (es.filter fun l => !(l.getD i false)).length)
+
+#guard reqSummary false == (138, [0, 0, 0])
+#guard reqSummary true == (443, [0, 0, 0])
+
 end Formalization.SkaModel.SccLoop.DoneFinCheck

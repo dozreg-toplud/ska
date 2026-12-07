@@ -122,9 +122,10 @@ code entries of its callees and traps), a need of the outside environment at eve
 that is not a member (`CalleeNeedTotal`), and the outside needs in the author's normal form (at the
 table: `envTab_need_alloc`).  `RunPre` is `runPre_of_hint` (`hintOkM_of_noAx0`, `hintBells_sub`,
 `hintKeyBells_sub`, `codePure_of`); the needs of the traps (`SoftCases`) are the members' entries or
-the outside needs. -/
+the outside needs.  Track W22: the socks of the callees and traps are not void (`SoftCases`), by
+`CodeAna`'s last conjunct at their code entries. -/
 theorem doneRun_pre {r : RealCfg} {CODE COLE : Noun} {order : List Noun} {kids : Noun → List Noun}
-    {s : St Noun NeedOrd} {nm : Nomm} (hef : EnvFrom r.env CODE COLE)
+    {s : St Noun NeedOrd} {nm : Nomm} (hana : CodeAna CODE) (hef : EnvFrom r.env CODE COLE)
     (henv : ∀ c n, r.env.need c = some n → OrdAlloc n) (hs : EntInv (fun _ p => OrdAlloc p) s)
     (hn : NoAx0 nm) (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
     (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, r.env.need c = some nb) :
@@ -152,20 +153,27 @@ theorem doneRun_pre {r : RealCfg} {CODE COLE : Noun} {order : List Noun} {kids :
         show (r.env.cod c).isSome = true
         rw [e]; rfl)
       (fun c hc => hN c (Or.inl (hintBells_sub nm c (hintKeyBells_sub nm c hc))))
-  exact ⟨hpre, fun c hc => hN c (Or.inr hc)⟩
+  refine ⟨hpre, fun c hc => hN c (Or.inr hc), fun c hc => ?_⟩
+  obtain ⟨v, hv⟩ := hcode c hc
+  unfold Compiler.codeOf at hv
+  split at hv
+  · rename_i V hg
+    obtain ⟨-, -, -, -, hl⟩ := hana c V hg
+    exact hl
+  · cases hv
 
 open Comp in
 /-- **THE `%done` RUN OF A MEMBER ANSWERS** (track W12): `runLCS2_done_some` at `doneRun_pre`
 (track W16: the context facts `RunPre`, `SoftCases` split off, `memFinS2_of` reads them too). -/
 theorem doneRun_some {r : RealCfg} {CODE COLE : Noun} {order : List Noun} {kids : Noun → List Noun}
-    {s : St Noun NeedOrd} {nm : Nomm} (hef : EnvFrom r.env CODE COLE)
+    {s : St Noun NeedOrd} {nm : Nomm} (hana : CodeAna CODE) (hef : EnvFrom r.env CODE COLE)
     (henv : ∀ c n, r.env.need c = some n → OrdAlloc n) (hs : EntInv (fun _ p => OrdAlloc p) s)
     (hn : NoAx0 nm) (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
     (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, r.env.need c = some nb) :
     ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
       runLCS2 (envDoneS2 r (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm (CGoalL.done : CGoalL CSet) []
         (GenSf.ofGen gen0) = some (nex, g1) :=
-  have h := doneRun_pre (order := order) (kids := kids) hef henv hs hn hcode hneed
+  have h := doneRun_pre (order := order) (kids := kids) hana hef henv hs hn hcode hneed
   runLCS2_done_some h.1 h.2
 
 open Comp in
@@ -178,7 +186,7 @@ What is asked is `Compiler.DoneItems` at the answer (`+soft-done`'s `SoftDoneIte
 the run's entry is `Comp.runLCS2_done_noInto`;
 track W20: `CovNode` is `Compiler.covNode_of_run`, through `Compiler.memFinS2_of_items`). -/
 theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {order : List Noun}
-    {kids : Noun → List Noun} {st0 : St Noun NeedOrd} (hef : EnvFrom r.env CODE COLE)
+    {kids : Noun → List Noun} {st0 : St Noun NeedOrd} (hana : CodeAna CODE) (hef : EnvFrom r.env CODE COLE)
     (henv : ∀ c n, r.env.need c = some n → OrdAlloc n)
     (hcls : ∀ b ∈ r.scc, NoAx0 (r.info b).nm ∧
       (∀ c, c ∈ callBells (r.info b).nm ∨ c ∈ trapBells (r.info b).nm → ∃ v, Compiler.codeOf CODE c = some v) ∧
@@ -197,7 +205,7 @@ theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {or
   rw [hn] at hn0 hcode hneed
   have hS := entInv_finalSt (entKeep_alloc { r with laze := lazeReal xs } (sfSnd CODE) order kids) hs
   obtain ⟨hpre, hT⟩ := doneRun_pre (r := { r with laze := lazeReal xs }) (order := order) (kids := kids)
-    hef henv hS hn0 hcode hneed
+    hana hef henv hS hn0 hcode hneed
   exact Compiler.memFinS2_of_items e hpre hT hS (h s hs b hb nm cape DATA FOL hbe hn hc hd nex g1 e)
 
 open Comp in
@@ -409,7 +417,7 @@ theorem nestOwn_of_m2 {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} 
         rw [hsnd] at hr
         have hs := entInv_finalSt (entKeep_alloc { r with laze := lazeReal xs } (snP st.long) order kids) hfs
         obtain ⟨nex, g1, e⟩ := doneRun_some (r := { r with laze := lazeReal xs }) (order := order) (kids := kids)
-          (hre ▸ hef) (fun c n h => halloc c n (hre ▸ h)) hs hn hcode (fun c hc hm => hre ▸ hnd c hc hm)
+          hana (hre ▸ hef) (fun c n h => halloc c n (hre ▸ h)) hs hn hcode (fun c hc hm => hre ▸ hnd c hc hm)
         exact memDoneStat_of_states hgate hana hsnd hrs hre hef hring hhot hsof hbe hinl hinfo hn hcode hl'
           (fun c hc _ => hsu c hc) hnd ⟨nex, g1, e, hr nex g1 e⟩
       sweepMust := fun TOP _ s b ML CACHE hb hd hR =>
