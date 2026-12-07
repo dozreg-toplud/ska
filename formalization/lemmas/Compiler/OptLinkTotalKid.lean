@@ -235,6 +235,28 @@ theorem rub_bad {bl bl' : Map Blob} {ch : Bool} (h : removeUselessBranching bl =
   obtain ⟨e1, he1, hb1'⟩ := ((rub_blocks h) o).2 b1 hb1
   exact allDefs_iff.mpr ⟨o, _, hb1', (ssk_rub_defs he1) ▸ hm⟩
 
+/-- **A bad block after `+remove-empty-middle` is a bad block before, or one of its jumps reaches a bad bypassed
+block** (track O50c).  `rub_bad` has no second case: `rewriteHop` substitutes the arguments of a bypassed block `m`
+whose parameters only it reads, so a register that `m` passes on (not its parameter) is read by `G` after.  Then
+`m` is reached from a jump of `G` by a chain of bypassable blocks (`SskChain`), and it is bad before. -/
+theorem mid_bad {fuel : Nat} {bl bl' : Map Blob} {ch : Bool} (h : removeEmptyMiddle fuel bl = some (ch, bl'))
+    {n G : Nat} (hR : Reach bl' G) (hB : BadAt n bl' G) :
+    Reach bl G ∧ (BadAt n bl G ∨ ∃ bG j l m, HoonMap.get bl G = some bG ∧ j ∈ getJmps bG.fin ∧
+      SskChain bl j.there l m ∧ BadAt n bl m) := by
+  have hM := mid_blocks h
+  refine ⟨ssk_mid_reach hM hR, ?_⟩
+  obtain ⟨b', i, r, hb', hr, h1, h2⟩ := hB
+  obtain ⟨b, f', hb0, hf, rfl⟩ := hM.back hb'
+  have hd : r ∉ allDefs bl := fun hd => h1 (by
+    obtain ⟨o, b1, hb1, hm⟩ := allDefs_iff.mp hd
+    obtain ⟨f1, -, hb1'⟩ := (hM o).2 b1 hb1
+    exact allDefs_iff.mpr ⟨o, _, hb1', hm⟩)
+  rcases hr with hr | ⟨hi, hrf⟩
+  · exact Or.inl ⟨b, i, r, hb0, Or.inl hr, hd, h2⟩
+  · rcases (ssk_mfin hf).2 r hrf with hrf | ⟨j, hj, l, m, bm, hc, hbm, hbe, hrm, -⟩
+    · exact Or.inl ⟨b, i, r, hb0, Or.inr ⟨hi, hrf⟩, hd, h2⟩
+    · exact Or.inr ⟨b, j, l, m, hb0, hj, hc, bm, 0, r, hbm, Or.inr ⟨by rw [hbe]; rfl, hrm⟩, hd, h2⟩
+
 /-- **`+remove-useless-branching` on a `RubSafe` map keeps `RobustKids`** (track O50b: it is a `KSim` at `id`
 there, `Opt.rub_ksim`, `Opt.kidAtR_rub`). -/
 theorem rubKeeps_robust {N : Nat} {bl bl' : Map Blob} {ch : Bool} (hJ : TotInv bl) (hS : RubSafe bl)
@@ -277,6 +299,7 @@ theorem rawLevelOneReads_of_pass {pick : List Nat → Nat} (hpick : ∀ l : List
 #check @readsKept_of_kidAtR
 #check @rawLevelOneReads_of_pass
 #check @rub_bad
+#check @mid_bad
 #check @rubKeeps_robust
 #check @MidKeeps
 #check @passKeeps_robust
