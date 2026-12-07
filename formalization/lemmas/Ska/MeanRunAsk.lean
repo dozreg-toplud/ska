@@ -21,7 +21,14 @@ it, and `MI.tie` at an ask that makes a `%mean` entry's `req` non-empty is `Mean
 * At an ask the root of a `%mean` entry's need is in the asked need (`SureRoot` at the node: a pure path,
   no looks, so `+sure-require-look` keeps it, `SureOK.old`), not as the source (the source is fresh), or
   in the old `req`, or defined; the source is a key of `cond` (`proxy`).
-* **`kcsMW_kernGate`**, **`mw_kernS`** (`+kern` keeps `MI` and `OS` at the stack it walks).
+* **`kcsMW_kernGate`**, **`mw_kernS`** (`+kern` keeps `MI` and `OS` at the stack it walks), **`mo_kerf`**,
+  **`mo_lazyShut`** (the fields `kerf`, `lazyShut` of `kuStepsGS_DMO`), **`kcsMW_collapseGate`**,
+  **`mo_collapse`** (`collapse`: at the collapse's label the source is the collapsed register, a register of
+  the asked need, so that label must hold no soft entry, `hT`).
+* NOT here: `+mede`.  Its loop asks PARTS of a node's need, one after another, and defines the other parts
+  by `imm` at the node; after an ask of the left part, a `%mean` root in the right part is neither asked nor
+  defined yet, so `MI.tie` fails BETWEEN two steps of one node's loop and holds again at its end.  The walk's
+  invariant there needs a pending clause (the root in the part still to come), not `MW`.
 -/
 
 set_option linter.unusedSectionVars false
