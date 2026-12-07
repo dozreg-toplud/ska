@@ -151,7 +151,7 @@ theorem di_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
       · exact absurd hq (by simp [Sure.bunt, flattenNeed])
       · have hw' : TW (entries laz) z q := by rw [entries_parts]; exact hw
         exact tw_treeEs.mpr (Or.inr hw')
-  refine D.subEl (fun e' he' z q hw => ?_) (fun e' he' laz' th' hg => ?_)
+  refine D.subEl (fun e' he' z q hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
   · rcases List.mem_cons.mp he' with rfl | he'
     · refine ⟨_, List.mem_cons_self .., ?_⟩
       rw [elEs_nextF] at hw ⊢
