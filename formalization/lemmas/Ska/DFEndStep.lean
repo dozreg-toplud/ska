@@ -32,7 +32,13 @@ first or defines below `re`, every original of `cond` below `re`.
   in front and more pseudo-definitions, both ways.
 * `keysTo_grow`: the pseudo-definitions of an old register grow by fresh keys only.
 * `SoftSese.grow`: the structural facts of a soft entry across new blocks that jump out of its region.
-* **`dfG_neutral`**: `DFG` after a neutral step, from (N1)-(N5) and `DFSide`.
+* **`dfG_neutral`**: `DFG` after a neutral step, from (N1)-(N5) and `DFSide`; track O51f: over a new stack
+  with the same targets whose trees are the old ones, fresh unkeyed registers, or defined by the ops in front
+  (`htg`, `W1`, `W2`; (N4) at the new trees: `DFNeu`'s `V'`).
+* Track O51f: **`dfG_emitTop`** (a fresh block at `bo` that the new top targets: no definition, jumps to the
+  old top's targets, its end reads only fresh registers the new trees kill at `bo`; `dfG_hop` is its
+  instance), **`dfG_simpleNext`** (`%done`, `%pick` by `dfG_emitTop`), **`dfG_fromL`** (a law),
+  **`dfG_softBond`** (vacuous: the soft entry is keyed at the top's target).
 -/
 
 set_option linter.unusedSectionVars false
