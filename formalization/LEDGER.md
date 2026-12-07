@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- MEMBER 8 CLOSED; `DirFragDone` AT 2 OF 84 (track B14, 2026-12-08, continuation of B13,
+  `reports-2026-12-08/track-B14.md`; ee59895e).  The direct call and the `%7` chain at flat goals, the parked one
+  included (`nextG7_dirN`, `nextG7_n7`, `nextG7_tailAnn`; `nextGC0_dirN`, `closed0_n7`, `nextGC0_tailAnn` their
+  instances); `FrontsS.frontsG`, `FrontS.toSG`, `RunG7`; `parkHalf` over `p`'s kind (pure or hinted); `NextAnn.halfC`.
+  Statements: `RunOKLS.toGen` takes the fronts at the goal's labels (old form `frontsG_nil`); `callLBN_run` and the
+  generated `callLBN_runF` drop an unused premise (one patch to `tools/gen/loksm.py`); `runOKGen_consG0`'s `Hps` is
+  `RunG7`; `entries_dirN_any`, `entries_tailCalls` at lazy goals.  `rawNaryD_dirFrag` asks `DirFragDone` (members 7,
+  12; C) and `DirFragLabs` (49; C).  TESTED: member 7's nomm side at 83 of 84 with three more `NextAnn` cases, its
+  block `+past` of a result with entries; at all 49 `DirFragLabs` members the jump is above every entry label.
+  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG` THROUGH `+copy`, `+copy-all`, `+split`; A LAZY'S LABELS NEVER REPEAT (track O51g, 2026-12-08, continuation
   of O51f, `reports-2026-12-08/track-O51g.md`; 1afc9aff .. 67b7f55b).  EXECUTED (`scratch-2026-12-07/track-o51/g0.lean`):
   no fork or bond list of a node repeats a label, `first` and `second`, at 0 of 6,986 `+copy` calls (501 registered
