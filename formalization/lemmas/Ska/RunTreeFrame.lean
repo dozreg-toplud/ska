@@ -25,6 +25,8 @@ lemmas of `DownParTreeLeap.lean` are their instances at `Q := regsIn M` (`allE_r
   the two needs, the union of the looks), `JoinsOf La Lb Lc` (every entry of `Lc` is one of `La` or of `Lb`,
   or at its label a join of one of each), **`joins_copyLazyL`** (mutual with `joins_mergeForks`,
   `joins_mergeBonds`), **`allE_joins`** (a clause kept by a merge, from a join law at the joined pairs).
+* Track W28p: **`allE_fromL`** (mutual with `allE_fromForks`, `allE_fromBonds`): `+from` per entry, from a
+  node law of `+from-sure`; `DI`'s `tw_fromL` (`DownParTreeLeaf.lean`) is its instance at `regsIn`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -184,6 +186,63 @@ theorem allE_leap {Q : Nat → Sure S → Prop} (hQ : ∀ p s, LeapKeeps p s Q) 
     (by simp only [fEs, List.flatMap_cons, List.flatMap_nil, List.append_nil]; exact allE_treeEs.mpr ⟨hb, hA.2⟩)
   simp only [fEs, List.flatMap_cons, AllE.append]
   exact ⟨AllE.cons.mpr ⟨by rw [hs]; exact hA.1, he⟩, hb'⟩
+
+/-! ## `+from` (track W28p) -/
+
+mutual
+/-- **`+from` keeps a per-entry clause** (track W28p): `+from-sure` at every node, the labels kept; every
+entry of the new tree (rooted at `t`) meets `Q'` where the old tree's meet `Q` and one node takes `Q` to
+`Q'`.  `DI`'s `tw_fromL` is its instance at `regsIn`, `MI`'s at `MeanSureAt`. -/
+theorem allE_fromL {Q Q' : Nat → Sure S → Prop} (axe : Nat)
+    (hQ : ∀ o s s', fromSure axe s = some s' → Q o s → Q' o s') :
+    ∀ (l l' : Lazy S) (t : Nat), fromL axe l = some l' → AllE Q ((t, l) :: entries l) → AllE Q' ((t, l') :: entries l')
+  | mk s f b, l', t, h, hA => by
+    unfold fromL at h
+    rw [AllE.cons] at hA
+    split at h
+    · obtain ⟨s', hs, rfl⟩ := Option.map_eq_some_iff.mp h
+      rw [entries_ofSure]
+      exact AllE.cons.mpr ⟨hQ _ _ _ hs hA.1, fun e he => absurd he List.not_mem_nil⟩
+    · obtain ⟨s', hs, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨f', hf, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨b', hb, rfl⟩ := Option.map_eq_some_iff.mp h
+      obtain ⟨h0, hE⟩ := hA
+      simp only [entries] at hE ⊢
+      obtain ⟨hB, hF⟩ := AllE.append.mp hE
+      exact AllE.cons.mpr ⟨hQ _ _ _ hs h0,
+        AllE.append.mpr ⟨allE_fromBonds axe hQ b b' hb hB, allE_fromForks axe hQ f f' hf hF⟩⟩
+
+theorem allE_fromForks {Q Q' : Nat → Sure S → Prop} (axe : Nat)
+    (hQ : ∀ o s s', fromSure axe s = some s' → Q o s → Q' o s') :
+    ∀ (f f' : List (ForkE S)), fromForks axe f = some f' → AllE Q (forkEntries f) → AllE Q' (forkEntries f')
+  | [], f', h, hA => by
+    simp only [fromForks, Option.some.injEq] at h
+    subst h; exact fun e he => by simp [forkEntries] at he
+  | ((oy, y), (on, n)) :: rest, f', h, hA => by
+    simp only [fromForks] at h
+    obtain ⟨y', hy, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨n', hn, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨r', hr, rfl⟩ := Option.map_eq_some_iff.mp h
+    simp only [forkEntries] at hA ⊢
+    obtain ⟨hA1, hR⟩ := AllE.append.mp hA
+    obtain ⟨hY, hN⟩ := AllE.append.mp hA1
+    exact AllE.append.mpr ⟨AllE.append.mpr ⟨allE_fromL axe hQ y y' oy hy hY, allE_fromL axe hQ n n' on hn hN⟩,
+      allE_fromForks axe hQ rest r' hr hR⟩
+
+theorem allE_fromBonds {Q Q' : Nat → Sure S → Prop} (axe : Nat)
+    (hQ : ∀ o s s', fromSure axe s = some s' → Q o s → Q' o s') :
+    ∀ (b b' : List (Nat × Lazy S)), fromBonds axe b = some b' → AllE Q (bondEntries b) → AllE Q' (bondEntries b')
+  | [], b', h, hA => by
+    simp only [fromBonds, Option.some.injEq] at h
+    subst h; exact fun e he => by simp [bondEntries] at he
+  | (o, l) :: rest, b', h, hA => by
+    simp only [fromBonds] at h
+    obtain ⟨l', hl, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨r', hr, rfl⟩ := Option.map_eq_some_iff.mp h
+    simp only [bondEntries] at hA ⊢
+    obtain ⟨hL, hR⟩ := AllE.append.mp hA
+    exact AllE.append.mpr ⟨allE_fromL axe hQ l l' o hl hL, allE_fromBonds axe hQ rest r' hr hR⟩
+end
 
 /-! ## The walk of `split-loop` over a clause that reads the state (track W28m) -/
 
@@ -562,6 +621,9 @@ end Join
 #check @allE_leapBonds
 #check @allE_leapLoop
 #check @allE_leap
+#check @allE_fromL
+#check @allE_fromForks
+#check @allE_fromBonds
 #check @Walk2
 #check @AllE.mono
 #check @WalkKeeps

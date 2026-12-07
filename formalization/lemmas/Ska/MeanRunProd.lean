@@ -1,5 +1,5 @@
 import lemmas.Ska.RunFamProd
-import lemmas.Ska.MeanRunOS
+import lemmas.Ska.MeanRunStep
 
 /-!
 # `MI` with `DI` as one family (track W28n)
@@ -50,25 +50,18 @@ theorem gFam_DMO {Γ : Type} : GFam (S := S) (Γ := Γ) (DMO (Map := Map)) :=
 
 /-- **The steps of `DI` with `MI` and `OS`** (track W28o; was W28n's `kuStepsGS_DIMI`, whose premise `hCopy` is
 now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field through `keepI_and` (and
-`keepI_then` where one of the two is open).  Proved: every field but the premises.  Open, in the relative form
-(the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `into`, `leaf`, `fork`, `forkSure`,
-`sect`, `hopJoin`, `collapse`, `lazyShut`, `kerf`, `softBond`, `meanBond`, `mede`; `MI` alone `tail`; `OS` alone
-(given `DI` and `MI` after) `split`, and the law `leap`. -/
+`keepI_then` where one of the two is open).  Proved: every field but the premises.  Track W28p: `tail` has no
+premise (`mo_tail`); `into` and `leaf` are reduced to ONE state fact each at the triple before the step
+(`hintoQ`: W28m's `IntoQuiet`, no entry of the goal's tree at a live `%mean` key; `hfromQ`: no QUIET one, at a
+`%0` from axis 2 on), through `mo_into`, `mo_leaf`.  Open, in the relative form (the triple before the step,
+`DI` after it): JOINT (`MI` and `OS` after) `fork`, `forkSure`, `sect`, `hopJoin`, `collapse`, `lazyShut`,
+`kerf`, `softBond`, `meanBond`, `mede`; `OS` alone (given `DI` and `MI` after) `split`, and the law `leap`. -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
-    (htail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
-      (Gs : List (GEl S Γ)) (ri : List Nat), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
-      KeepI GenSf.g (DMO ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ TailR sur rs ri s.g) ri
-        (liftS (emit b : CM Map Nat)) noD (fun _ => [])
-        (fun o => ThenI DI (MI (Map := Map)) ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)))
-    (hinto : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (intoL nex axe))
-        noD (fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs)))
-    (hleaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
-      (γ : Γ) (Gs : List (GEl S Γ)), ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) →
-      GoalJ NoA goal →
-      KeepI GenSf.g (DMO ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal) (liftS (runLC env sup nm goal region))
-        noD (fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs)))
+    (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
+      LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
+    (hfromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+      2 ≤ ax → DMO ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there))
     (hfork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
       KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (forkL nex rc))
         noD (fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS)
@@ -126,14 +119,15 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   copy first second R γ Gs hj := keepI_and (Kd.copy first second R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_copy first second R γ Gs hj s x s' e i.2.1
       (os_hCopy first [second] R γ Gs s i.2.2), os_copy first second R γ Gs hj s x s' e i.2.1 i.2.2⟩)
-  tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj) (keepI_then
-    (htail b sur rs G R γ Gs ri hb hj) fun s o s' _ e i _ _ => os_tail b sur rs G R γ Gs s o s' e i.2.1 i.2.2)
+  tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj)
+    fun s o s' _ e i _ _ => mo_tail b sur rs G R γ Gs s o s' e i.2.1 i.2.2
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (mo_same Gs)).toKUStepsI
   forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_forl hn p e i.2.1 gx, os_forl e i.2.1 i.2.2⟩)
   split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj) (keepI_then
     (keepI_ofGXl fun s x s' p e i gx _ => mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1) (hsplitO nex R γ Gs hj))
-  into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj) (hinto nex axe R γ Gs hj)
+  into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj)
+    fun s x s' p e i _ _ => mo_into nex axe R γ Gs hj s x s' e i.2.1 i.2.2 (hintoQ nex axe R γ Gs s hj p i)
   simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_simpleNext goal R γ Gs hg s x s' p e i.2.1 gx
       ⟨W.1, os_simpleNext i.2.2 W.2⟩)
@@ -146,7 +140,8 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   copyAll nex bys R γ Gs hj := keepI_and (Kd.copyAll nex bys R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => mo_copyAll R γ Gs bys nex s x s' hj e i.2.1 i.2.2)
   leaf env sup nm goal region R γ Gs hn hg := keepI_and (Kd.leaf env sup nm goal region R γ Gs hn hg)
-    (hleaf env sup nm goal region R γ Gs hn hg)
+    (keepI_ofGXl fun s x s' p e i gx _ => mo_leaf env sup nm goal region R γ Gs hn hg s x s' p e i.2.1 i.2.2 gx
+      fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i))
   hop b laz th R γ Gs hb hj hf := keepI_and (Kd.hop b laz th R γ Gs hb hj hf)
     fun s o s' _ e i _ _ => ⟨mi_hop b laz th R γ Gs hb hj hf s o s' e i.2.1, os_hop b laz th R γ Gs s o s' e i.2.1 i.2.2⟩
   fork nex rc R γ Gs := keepI_and (Kd.fork nex rc R γ Gs) (hfork nex rc R γ Gs)

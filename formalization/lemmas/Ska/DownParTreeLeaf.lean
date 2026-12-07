@@ -112,60 +112,23 @@ theorem flat_fromSure {axe : Nat} {s s' : Sure S} (h : fromSure axe s = some s')
   · cases h
     exact (mem_flatten _ _).mpr (nmem_fromPath _ axe q ((mem_flatten _ _).mp hq))
 
-mutual
 /-- **`+from` per label**: every register of the new tree (rooted at `t`) is one of the old tree's at the
-same label (`+from-sure` wraps the needs, the forks and bonds keep their labels). -/
+same label (`+from-sure` wraps the needs, the forks and bonds keep their labels).  Track W28p: an instance
+of `allE_fromL` (`RunTreeFrame.lean`) at `regsIn`, as its turns `tw_fromForks`, `tw_fromBonds`. -/
 theorem tw_fromL (axe : Nat) : ∀ (l l' : Lazy S) (t : Nat), fromL axe l = some l' →
-    ∀ z q, TW (treeEs l' t) z q → TW (treeEs l t) z q
-  | mk s f b, l', t, h, z, q, hw => by
-    unfold fromL at h
-    split at h
-    · obtain ⟨s', hs, rfl⟩ := Option.map_eq_some_iff.mp h
-      rcases tw_treeEs.mp hw with ⟨hz, hq⟩ | hw
-      · exact tw_treeEs.mpr (Or.inl ⟨hz, flat_fromSure hs hq⟩)
-      · rw [entries_ofSure] at hw; exact absurd hw tw_nil
-    · obtain ⟨s', hs, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨f', hf, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨b', hb, rfl⟩ := Option.map_eq_some_iff.mp h
-      rcases tw_treeEs.mp hw with ⟨hz, hq⟩ | hw
-      · exact tw_treeEs.mpr (Or.inl ⟨hz, flat_fromSure hs hq⟩)
-      · refine tw_treeEs.mpr (Or.inr ?_)
-        simp only [entries] at hw ⊢
-        rcases tw_append.mp hw with hw | hw
-        · exact tw_append.mpr (Or.inl (tw_fromBonds axe b b' hb z q hw))
-        · exact tw_append.mpr (Or.inr (tw_fromForks axe f f' hf z q hw))
+    ∀ z q, TW (treeEs l' t) z q → TW (treeEs l t) z q := fun l l' t h =>
+  allE_regsIn.mp (allE_fromL axe (fun _ _ _ hs hR q hq => hR q (flat_fromSure hs hq)) l l' t h
+    (allE_regsIn.mpr fun _ _ hw => hw))
 
 theorem tw_fromForks (axe : Nat) : ∀ (f f' : List (ForkE S)), fromForks axe f = some f' →
-    ∀ z q, TW (forkEntries f') z q → TW (forkEntries f) z q
-  | [], f', h, z, q, hw => by
-    simp only [fromForks, Option.some.injEq] at h
-    subst h; exact hw
-  | ((oy, y), (on, n)) :: rest, f', h, z, q, hw => by
-    simp only [fromForks] at h
-    obtain ⟨y', hy, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨n', hn, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨r', hr, rfl⟩ := Option.map_eq_some_iff.mp h
-    simp only [forkEntries] at hw ⊢
-    rcases tw_append.mp hw with hw | hw
-    · rcases tw_append.mp hw with hw | hw
-      · exact tw_append.mpr (Or.inl (tw_append.mpr (Or.inl (tw_fromL axe y y' oy hy z q hw))))
-      · exact tw_append.mpr (Or.inl (tw_append.mpr (Or.inr (tw_fromL axe n n' on hn z q hw))))
-    · exact tw_append.mpr (Or.inr (tw_fromForks axe rest r' hr z q hw))
+    ∀ z q, TW (forkEntries f') z q → TW (forkEntries f) z q := fun f f' h =>
+  allE_regsIn.mp (allE_fromForks axe (fun _ _ _ hs hR q hq => hR q (flat_fromSure hs hq)) f f' h
+    (allE_regsIn.mpr fun _ _ hw => hw))
 
 theorem tw_fromBonds (axe : Nat) : ∀ (b b' : List (Nat × Lazy S)), fromBonds axe b = some b' →
-    ∀ z q, TW (bondEntries b') z q → TW (bondEntries b) z q
-  | [], b', h, z, q, hw => by
-    simp only [fromBonds, Option.some.injEq] at h
-    subst h; exact hw
-  | (o, l) :: rest, b', h, z, q, hw => by
-    simp only [fromBonds] at h
-    obtain ⟨l', hl, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨r', hr, rfl⟩ := Option.map_eq_some_iff.mp h
-    simp only [bondEntries] at hw ⊢
-    rcases tw_append.mp hw with hw | hw
-    · exact tw_append.mpr (Or.inl (tw_fromL axe l l' o hl z q hw))
-    · exact tw_append.mpr (Or.inr (tw_fromBonds axe rest r' hr z q hw))
-end
+    ∀ z q, TW (bondEntries b') z q → TW (bondEntries b) z q := fun b b' h =>
+  allE_regsIn.mp (allE_fromBonds axe (fun _ _ _ hs hR q hq => hR q (flat_fromSure hs hq)) b b' h
+    (allE_regsIn.mpr fun _ _ hw => hw))
 
 /-- **`+from` at `DI`** (a law): the goal's tree replaced by its `+from`, within it per label. -/
 theorem di_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}

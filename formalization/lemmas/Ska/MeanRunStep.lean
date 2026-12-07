@@ -1,0 +1,315 @@
+import lemmas.Ska.MeanRunOS
+import lemmas.Ska.DownParTreeLeaf
+
+/-!
+# `MI` and `OS` at a new top, at the leaves and at `+into` (track W28p)
+
+Fields of `kuStepsGS_DMO` (`MeanRunProd.lean`) at `MI` and `OS` together:
+* **`mi_freshTop`**, **`os_freshTop`**: a new top whose goal's tree and new riders have no entry, at the
+  fresh label `bo`, the old riders moved there (the tail of a call, `+bomb`, `%1` at `%done`); W28o's
+  `os_tail` is `os_freshTop`'s instance.  **`mo_tail`** (`htail`: no premise now), **`mo_bomb`**,
+  **`mo_pickOne`**.
+* `+from` (`%0` at an axis from 2 on): `+from-sure` puts the look `axe` into a node with no need, so a quiet
+  entry at a live `%mean` key stops being one; elsewhere it keeps the root at a pure path
+  (`fromSure_mean`).  The fact it needs is ONE premise, `LiveOnly (¬ Quiet ·)` of the goal's tree (no quiet
+  entry at a live key).  **`mo_fromL`** (`allE_fromL` of `RunTreeFrame.lean` twice: the tree clause, and
+  for `OS` the label of a non-quiet old entry), **`mo_leaf`** (`hleaf` from that premise).
+* `+into` (W28m's finding: the recipient gets the look `axe` at EVERY node): **`mo_into`** from
+  `LiveOnly (fun _ => False)` of the goal's tree (W28m's `IntoQuiet`: no entry at a live key), through
+  `allE_walkLoop` at a label clause.
+`LiveOnly P s L`: every entry of `L` is at a label with no live key (`NotLive`) or meets `P`.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- **Every entry of `L` is at a label with no live `%mean` key, or meets `P`** (track W28p): the fact `+from`
+(`P = ¬ Quiet`) and `+into` (`P = False`, W28m's `IntoQuiet`) ask of the goal's tree. -/
+def LiveOnly (P : Sure S → Prop) (s : GenSf Map) (L : List (Nat × Lazy S)) : Prop :=
+  ∀ p ∈ L, NotLive s p.1 ∨ P p.2.sure
+
+/-! ## A new top at the fresh label -/
+
+/-- **`MI` at a new top at the fresh `bo`**: its tree and the new riders have no entry, the old riders move
+there (their entries are old); any step that keeps what `MI` reads. -/
+theorem mi_freshTop {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
+    {g' : Comp.Gen Map} (D : MI ((G, R, γ) :: Gs) s) (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo)
+    {laz : Lazy S} {N : List (Lazy S)} (hN : ∀ t ∈ laz :: N, entries t = []) :
+    MI ((CGoalL.next laz (jmp0 s.g.bo), N ++ R, γ) :: Gs) ⟨g', s.soft⟩ := by
+  refine D.frame hk hl hbo fun e1 he1 p hp => ?_
+  rcases List.mem_cons.mp he1 with rfl | he1
+  · rw [elEs_nextF, fEs] at hp
+    obtain ⟨l, hl', hpl⟩ := List.mem_flatMap.mp hp
+    rw [treeEs, List.mem_cons] at hpl
+    rcases hpl with rfl | hpe
+    · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
+    · rcases List.mem_cons.mp hl' with rfl | hl'
+      · rw [hN _ (List.mem_cons_self ..)] at hpe; cases hpe
+      rcases List.mem_append.mp hl' with hl' | hl'
+      · rw [hN _ (List.mem_cons_of_mem _ hl')] at hpe; cases hpe
+      · exact Or.inl ⟨_, List.mem_cons_self .., by
+          unfold elEs; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨l, hl', List.mem_append_right _ hpe⟩)⟩
+  · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
+
+/-- **`OS` at a new top whose tree and new riders have no entry** (track W28p, was W28o's `os_tail`, its
+instance): the old goal's tree is dropped, the op definitions kept. -/
+theorem os_freshTop {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s s' : GenSf Map}
+    {laz : Lazy S} {N : List (Lazy S)} {th : Jmp} (O : OS ((G, R, γ) :: Gs) s) (hk : TieKeep s.g s'.g)
+    (hs : s'.soft = s.soft) (hN : ∀ t ∈ laz :: N, entries t = []) : OS ((CGoalL.next laz th, N ++ R, γ) :: Gs) s' := by
+  rw [os_cons] at O ⊢
+  rw [elTrees_next, ← List.cons_append, List.append_assoc]
+  refine copyOneSide_append (fun t ht => notLive_nil (hN t ht)) (copyOneSide_grow (copyOneSide_sublist O ?_) hs hk.ops)
+  simp only [elTrees, List.append_assoc]; exact List.sublist_append_right _ _
+
+/-- **`htail` at `MI` and `OS`**: a block, then a goal at it whose tree and new riders are sure needs. -/
+theorem mo_tail {Γ : Type} (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S))
+    (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (o : Nat) (s' : GenSf Map) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
+    (D : MI ((G, R, γ) :: Gs) s) (O : OS ((G, R, γ) :: Gs) s) :
+    MI ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
+      OS ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  obtain ⟨T, L, B⟩ := tieKeep_emit_lab e' D.lab
+  obtain ⟨rfl, -⟩ := emit_lab e'
+  have hN : ∀ t ∈ ofSure (sur s.g.bo) :: (rs s.g.bo).map ofSure, entries t = [] := fun t ht => by
+    rcases List.mem_cons.mp ht with rfl | ht
+    · exact entries_ofSure _
+    · obtain ⟨y, -, rfl⟩ := List.mem_map.mp ht; exact entries_ofSure _
+  exact ⟨mi_freshTop D T L B hN, os_freshTop O T rfl hN⟩
+
+/-- **`+bomb` at `MI` and `OS`**, at any goal: the bunt tree at the fresh `%bom` block, the riders moved there. -/
+theorem mo_bomb {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (e : liftS (bombL miss : CM Map (NextL S)) s = some (x, s'))
+    (D : MI ((G, R, γ) :: Gs) s) (O : OS ((G, R, γ) :: Gs) s) :
+    MI ((x.goal, R, γ) :: Gs) s' ∧ OS ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have e0 := e'
+  simp only [bombL] at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  obtain ⟨T, L, B⟩ := tieKeep_emit_lab e1 D.lab
+  obtain ⟨rfl, -⟩ := emit_lab e1
+  have hN : ∀ t ∈ [ofSure (Sure.bunt : Sure S)], entries t = [] := fun t ht => by
+    rw [List.mem_singleton] at ht; rw [ht]; exact entries_ofSure _
+  exact ⟨mi_freshTop (N := []) D T L B hN, os_freshTop (N := []) O T rfl hN⟩
+
+/-- **`%1` at a `%pick` goal that names a branch, at `MI` and `OS`**: the bunt tree, the riders at that branch. -/
+theorem mo_pickOne {Γ : Type} {y n t : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
+    (ht : t = y ∨ t = n) (D : MI ((CGoalL.pick y n, R, γ) :: Gs) s) (O : OS ((CGoalL.pick y n, R, γ) :: Gs) s) :
+    MI ((CGoalL.next (ofSure Sure.bunt) t, R, γ) :: Gs) s ∧ OS ((CGoalL.next (ofSure Sure.bunt) t, R, γ) :: Gs) s := by
+  refine ⟨D.subEl fun e' he' p hp => ?_, ?_⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · rw [elEs_nextF, fEs] at hp
+      obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact Or.inr (treeEs_bunt hpl)
+      · refine Or.inl ⟨_, List.mem_cons_self .., ?_⟩
+        unfold elEs
+        refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨l, hl, ?_⟩)
+        rw [treeEs, List.mem_cons] at hpl
+        unfold riderEs
+        rcases hpl with rfl | hpe
+        · rcases ht with rfl | rfl <;> simp [gTgts]
+        · exact List.mem_append_right _ hpe
+    · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hp⟩
+  · rw [os_cons] at O ⊢
+    exact copyOneSide_append (A := [ofSure Sure.bunt]) (fun t ht => by
+      rw [List.mem_singleton] at ht; rw [ht]; exact notLive_nil (entries_ofSure _)) O
+
+/-! ## `+from` -/
+
+theorem toList_setRun_nil {f : Nat → Nat} {lok : S} (h : HoonSet.toList lok = []) :
+    HoonSet.toList (setRun f lok) = [] := by
+  unfold setRun; rw [h]; exact toList_empty
+
+/-- **One node of `+from`** keeps the tree clause where its label has no live key or its sure need is not
+quiet (a root at a pure path stays at one, `proot_fromPath`; no look is added). -/
+theorem fromSure_mean {s : GenSf Map} {axe k : Nat} {s0 s1 : Sure S} (hs : fromSure axe s0 = some s1)
+    (hM : MeanSureAt s.g s.soft k s0) (hN : NotLive s k ∨ ¬ Quiet s0) : MeanSureAt s.g s.soft k s1 := by
+  intro c hc hkin hh r hr
+  rcases hN with hN | hN
+  · exact Or.inr (hN c hc hkin hh r hr).symm
+  rcases hM c hc hkin hh r hr with ⟨hn | hp, hl⟩ | h
+  · exact absurd ⟨hn, hl⟩ hN
+  · left
+    unfold fromSure at hs
+    split at hs
+    · cases hs
+    rw [if_neg hp.ne_none] at hs
+    cases hs
+    exact ⟨Or.inr (proot_fromPath hp axe), toList_setRun_nil hl⟩
+  · exact Or.inr h
+
+/-- **`+from` at `MI` and `OS`** (at one state) where no quiet entry of the goal's tree is at a live key. -/
+theorem mo_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} {s : GenSf Map} (h : fromL axe laz = some laz') (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) (hq : LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there)) :
+    MI ((CGoalL.next laz' th, R, γ) :: Gs) s ∧ OS ((CGoalL.next laz' th, R, γ) :: Gs) s := by
+  have Dold : ∀ p ∈ treeEs laz th.there, MeanSureAt s.g s.soft p.1 p.2.sure := fun p hp =>
+    D.tree _ (List.mem_cons_self ..) p (by rw [elEs_nextF, fEs, List.flatMap_cons]; exact List.mem_append_left _ hp)
+  have A := allE_fromL axe (Q := fun k s0 => MeanSureAt s.g s.soft k s0 ∧ (NotLive s k ∨ ¬ Quiet s0))
+    (Q' := MeanSureAt s.g s.soft) (fun _ _ _ hs hQ => fromSure_mean hs hQ.1 hQ.2) laz laz' th.there h
+    (fun p hp => ⟨Dold p hp, hq p hp⟩)
+  refine ⟨D.top fun p hp => ?_, ?_⟩
+  · rw [elEs_nextF, fEs, List.flatMap_cons] at hp
+    rcases List.mem_append.mp hp with hp | hp
+    · exact A p hp
+    · exact D.tree _ (List.mem_cons_self ..) p (by
+        rw [elEs_nextF, fEs, List.flatMap_cons]; exact List.mem_append_right _ hp)
+  · rw [os_cons, elTrees_next] at O ⊢
+    have B := allE_fromL axe (Q := fun k _ => NotLive s k ∨ ∃ l0 ∈ entries laz, l0.1 = k ∧ ¬ Quiet l0.2.sure)
+      (Q' := fun k _ => NotLive s k ∨ ∃ l0 ∈ entries laz, l0.1 = k ∧ ¬ Quiet l0.2.sure) (fun _ _ _ _ h => h)
+      laz laz' s.g.bo h (AllE.cons.mpr ⟨Or.inl (D.notLive_fresh (Nat.le_refl _)), fun p hp =>
+        (hq p (List.mem_cons_of_mem _ hp)).imp_right fun hn => ⟨p, hp, rfl, hn⟩⟩)
+    exact copyOneSide_replace (A := []) O fun l hl =>
+      ((AllE.cons.mp B).2 l hl).elim (fun h => Or.inr (Or.inr h)) fun ⟨l0, h0, e0, q0⟩ =>
+        Or.inl ⟨l0, h0, e0, fun q => absurd q q0⟩
+
+/-- **`hleaf` at `MI` and `OS`** (`di_leaf`'s cases): `+bomb` (`mo_bomb`), `+simple-next` and `+from`
+(`mo_fromL`, from the premise at a `%next` goal: no quiet entry of its tree at a live key), `%1` at `%done`
+(a fresh top), at `%pick` (`mo_pickOne`). -/
+theorem mo_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th)
+    (hg : GoalJ NoA goal) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (hL : LG goal s.g)
+    (e : liftS (runLC env sup nm goal region) s = some (x, s')) (D : MI ((goal, R, γ) :: Gs) s)
+    (O : OS ((goal, R, γ) :: Gs) s) (hx : GXl s.g.re (sarG goal))
+    (hq : ∀ ax laz th, nm = Nomm.n0 ax → 2 ≤ ax → goal = CGoalL.next laz th →
+      LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there)) :
+    MI ((x.goal, R, γ) :: Gs) s' ∧ OS ((x.goal, R, γ) :: Gs) s' := by
+  rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
+  · by_cases h0 : ax = 0
+    · subst h0
+      simp only [runLC, ↓reduceIte] at e
+      exact mo_bomb _ goal R γ Gs s x s' e D O
+    obtain ⟨g', e', rfl⟩ := liftS_some e
+    simp only [runLC, if_neg h0] at e'
+    obtain ⟨nex, g1, e1, e2⟩ := bind_some e'
+    obtain ⟨D1, W⟩ := mi_simpleNext goal R γ Gs hg s nex ⟨g1, s.soft⟩ hL (by simp [liftS, e1]) D hx
+    have O1 := os_simpleNext O W
+    by_cases h1 : ax = 1
+    · rw [if_pos h1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+      obtain ⟨rfl, rfl⟩ := e2
+      exact ⟨D1, O1⟩
+    · rw [if_neg h1] at e2
+      cases hf : fromL ax nex.laz with
+      | none => simp only [hf] at e2; cases e2
+      | some laz =>
+        simp only [hf, pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+        obtain ⟨rfl, rfl⟩ := e2
+        refine mo_fromL hf D1 O1 fun p hp => ?_
+        rcases W.2.2 with hgx | ⟨hE, hth⟩
+        · exact (hq ax nex.laz nex.th rfl (by omega) hgx p hp).imp_left fun h => h.mono W.1 W.2.1
+        · rw [treeEs, hE, hth, List.mem_singleton] at hp
+          subst hp
+          exact Or.inl ((D.notLive_fresh (Nat.le_refl _)).mono W.1 W.2.1)
+  · cases goal with
+    | next laz th => exact absurd rfl (hk laz th)
+    | done =>
+      obtain ⟨g', e', rfl⟩ := liftS_some e
+      have hnc := nc_runLC_n1 (Map := Map) env sup k (CGoalL.done : CGoalL S) region hk
+      have T := hnc.tg s.g x g' D.lab e'
+      have F := hnc.fnj s.g x g' D.lab e'
+      have e0 := e'
+      simp only [runLC] at e0
+      obtain ⟨r, g1, e1, e0⟩ := bind_some e0
+      rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1
+      obtain ⟨rfl, rfl⟩ := e1
+      obtain ⟨o, g2, e2, e0⟩ := bind_some e0
+      rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e2
+      obtain ⟨rfl, rfl⟩ := e2
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+      obtain ⟨rfl, rfl⟩ := e0
+      have hN : ∀ t ∈ [ofSure (Sure.bunt : Sure S)], entries t = [] := fun t ht => by
+        rw [List.mem_singleton] at ht; rw [ht]; exact entries_ofSure _
+      exact ⟨mi_freshTop (N := []) D T F.2.1 F.1 hN, os_freshTop (N := []) O T rfl hN⟩
+    | pick y n =>
+      by_cases hk0 : k = A 0
+      · obtain ⟨g', e', rfl⟩ := liftS_some e
+        simp only [runLC, if_pos hk0, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+        obtain ⟨rfl, rfl⟩ := e'
+        exact mo_pickOne (Or.inl rfl) D O
+      by_cases hk1 : k = A 1
+      · obtain ⟨g', e', rfl⟩ := liftS_some e
+        simp only [runLC, if_neg hk0, if_pos hk1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+        obtain ⟨rfl, rfl⟩ := e'
+        exact mo_pickOne (Or.inr rfl) D O
+      · simp only [runLC, if_neg hk0, if_neg hk1] at e
+        exact mo_bomb _ _ R γ Gs s x s' e D O
+
+/-! ## `+into` -/
+
+/-- **`hinto` at `MI` and `OS`** where no entry of the goal's tree is at a live key (W28m's `IntoQuiet`): the
+two halves' entries are at the old entries' labels (`allE_walkLoop` at a label clause), their roots and the
+riders' at the fresh hop. -/
+theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : NoA nex.th) (s : GenSf Map) (x : Lazy S × Lazy S × Nat) (s' : GenSf Map)
+    (e : liftS (intoL nex axe) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s)
+    (hq : LiveOnly (fun _ => False) s (entries nex.laz)) :
+    MI ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' ∧
+      OS ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have F := (nc_intoL nex axe hn).fnj s.g x g' D.lab e'
+  have T := (nc_intoL nex axe hn).tg s.g x g' D.lab e'
+  have e0 := e'
+  unfold intoL at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨⟨dd, rr⟩, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  obtain ⟨rfl, -⟩ := emit_lab e1
+  have hK : WalkKeeps (Map := Map) (intoSure (S := S) axe) (fun _ _ => True) (fun _ k _ => NotLive s k) :=
+    ⟨fun _ => trivial, fun _ _ => trivial, fun _ _ _ h => h, fun _ _ _ _ _ _ _ h => ⟨trivial, h, h⟩⟩
+  obtain ⟨-, A⟩ := allE_walkLoop (walk2_into axe) hK nex.laz s.g.bo g1 g2 (dd, rr) e2
+    (AllE.cons.mpr ⟨D.notLive_fresh (Nat.le_refl _), fun p hp => (hq p hp).resolve_right id⟩)
+  have hd : ∀ p ∈ entries dd, NotLive s p.1 := fun p hp => A p (List.mem_append_left _ (List.mem_cons_of_mem _ hp))
+  have hr : ∀ p ∈ entries rr, NotLive s p.1 := fun p hp => A p (List.mem_append_right _ (List.mem_cons_of_mem _ hp))
+  refine ⟨D.frame T F.2.1 F.1 fun e1 he1 p hp => ?_, ?_⟩
+  · rcases List.mem_cons.mp he1 with rfl | he1
+    · rw [elEs_nextF, fEs] at hp
+      obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
+      rw [treeEs, List.mem_cons] at hpl
+      rcases hpl with rfl | hpe
+      · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
+      · rcases List.mem_cons.mp hl with rfl | hl
+        · exact Or.inr (Or.inr (notLive_mean (hr p hpe) T _))
+        rcases List.mem_cons.mp hl with rfl | hl
+        · exact Or.inr (Or.inr (notLive_mean (hd p hpe) T _))
+        · exact Or.inl ⟨_, List.mem_cons_self .., by
+            rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl, elEs_nextF, fEs]
+            exact List.mem_flatMap.mpr ⟨l, List.mem_cons_of_mem _ hl, List.mem_cons_of_mem _ hpe⟩⟩
+    · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
+  · rw [os_cons] at O ⊢
+    rw [elTrees_next]
+    show CopyOneSide _ ([rr, dd] ++ (R ++ Gs.flatMap elTrees))
+    refine copyOneSide_append (fun t ht l hl => ?_) (copyOneSide_grow (copyOneSide_sublist O ?_) rfl T.ops)
+    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
+      rcases ht with rfl | rfl
+      · exact (hr l hl).mono T rfl
+      · exact (hd l hl).mono T rfl
+    · simp only [NextL.goal, elTrees, gLaz, List.singleton_append, List.cons_append]
+      exact List.sublist_cons_self _ _
+
+#check @LiveOnly
+#check @mi_freshTop
+#check @os_freshTop
+#check @mo_tail
+#check @mo_bomb
+#check @mo_pickOne
+#check @toList_setRun_nil
+#check @fromSure_mean
+#check @mo_fromL
+#check @mo_leaf
+#check @mo_into
+
+end Raw
+end SkaModel
+end Formalization

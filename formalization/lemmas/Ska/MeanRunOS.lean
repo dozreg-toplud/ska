@@ -19,7 +19,7 @@ W28n's `CopyOneSide` (no two trees non-quiet at a live `%mean` key whose root no
 * **`mo_same`**: the steps that keep the stack, with `MI` (a neutral step keeps every op definition only
   from `MI`'s `LabLt`: `TieGrow`);
 * **`os_copy`**, **`mo_copyAll`**, **`os_hCopy`** (`CopyOneSide` of a merge's trees from `OS`: W28n's `hCopy`);
-  `os_hop`, `os_drop`, `os_tail`, `os_pastFork`, `os_forl` (the stack's lazies kept, a tree dropped or made
+  `os_hop`, `os_drop`, `os_pastFork`, `os_forl` (W28o's `os_tail` is `os_freshTop` of `MeanRunStep.lean` since W28p) (the stack's lazies kept, a tree dropped or made
   bunt, or a rider whose entries are old or bunt).
 -/
 
@@ -243,22 +243,6 @@ theorem os_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : 
     rw [List.mem_singleton] at ht; rw [ht]; exact notLive_nil (entries_ofSure _))
     (copyOneSide_sublist O (List.sublist_cons_self _ _))
 
-/-- **`htail` at `OS`**: a block, then a goal at it whose tree and new riders are sure needs (no entry); the
-old goal's tree is dropped. -/
-theorem os_tail {Γ : Type} (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S))
-    (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (o : Nat) (s' : GenSf Map) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
-    (D : MI ((G, R, γ) :: Gs) s) (O : OS ((G, R, γ) :: Gs) s) :
-    OS ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' := by
-  obtain ⟨g', e', rfl⟩ := liftS_some e
-  rw [os_cons] at O ⊢
-  rw [elTrees_next, ← List.cons_append, List.append_assoc]
-  refine copyOneSide_append (fun t ht => notLive_nil ?_) (copyOneSide_grow (copyOneSide_sublist O ?_) rfl
-    (tieKeep_emit_lab e' D.lab).1.ops)
-  · rcases List.mem_cons.mp ht with rfl | ht
-    · exact entries_ofSure _
-    · obtain ⟨y, -, rfl⟩ := List.mem_map.mp ht; exact entries_ofSure _
-  · simp only [elTrees, List.append_assoc]; exact List.sublist_append_right _ _
-
 /-- **`hpastFork` at `OS`**: the first rider's entries become old or bunt ones (`pastFork_entries`). -/
 theorem os_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S))
     (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S) (s' : GenSf Map)
@@ -334,7 +318,6 @@ theorem os_simpleNext {Γ : Type} {goal : CGoalL S} {x : NextL S} {R : List (Laz
 #check @mo_copyAll
 #check @os_hop
 #check @os_drop
-#check @os_tail
 #check @os_pastFork
 #check @os_forl
 #check @os_wrapKeep
