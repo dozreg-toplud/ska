@@ -865,6 +865,82 @@ theorem sureRequireLook_ret {sur : Sure S} (hl : LokOK sur) (g : Gen Map) :
   obtain ⟨k, hk⟩ := L.gen
   exact ⟨ned, g', e, ⟨k, hk, by have := L.le; rw [hk] at this; exact this⟩, L.mem⟩
 
+/-- A need that is a `%pair` or a `%both` (what a look at an axis above `1` makes, track W24). -/
+def PairB : Need → Prop
+  | Need.pair _ _ => True
+  | Need.both _ _ _ => True
+  | _ => False
+
+/-- A step keeps "every answer is `PairB`", and makes it at an axis other than `1`. -/
+theorem lookStep_pairB {acc : CM Map Need} {axe : Nat} (h : axe ≠ 1 ∨ ∀ g n g', acc g = some (n, g') → PairB n)
+    {g : Gen Map} {n : Need} {g' : Gen Map} (e : (acc >>= lookStep axe) g = some (n, g')) : PairB n := by
+  rw [bind_apply] at e
+  cases e0 : acc g with
+  | none => rw [e0] at e; cases e
+  | some p =>
+    obtain ⟨n0, g0⟩ := p
+    rw [e0] at e
+    change (if axe = 1 then (pure n0 : CM Map Need) else
+      if axe = 0 then fun _ => Option.none else lookPath n0 axe) g0 = some (n, g') at e
+    by_cases h1 : axe = 1
+    · rw [if_pos h1] at e
+      rcases h with h | h
+      · exact absurd h1 h
+      · exact (Prod.mk.inj (Option.some.inj e)).1 ▸ h g n0 g0 e0
+    · rw [if_neg h1] at e
+      by_cases h0 : axe = 0
+      · rw [if_pos h0] at e; cases e
+      · rw [if_neg h0] at e
+        rcases (lookPath_spec axe (by omega) n0 n g0 g' e).shape (by omega) with ⟨p, q, rfl⟩ | ⟨r, p, q, rfl⟩
+        · trivial
+        · trivial
+
+/-- The fold keeps "every answer is `PairB`". -/
+theorem foldLook_pairB : ∀ (l : List Nat) (acc : CM Map Need), (∀ g n g', acc g = some (n, g') → PairB n) →
+    ∀ g n g', (l.foldl (fun acc axe => acc >>= lookStep axe) acc) g = some (n, g') → PairB n
+  | [], _, h => h
+  | a :: l, acc, h => foldLook_pairB l (acc >>= lookStep a) fun _ _ _ e => lookStep_pairB (Or.inr h) e
+
+/-- **Where the fold answers no `PairB`, every axis it looked at is `1`.** -/
+theorem foldLook_ones : ∀ (l : List Nat) (acc : CM Map Need) (g : Gen Map) (n : Need) (g' : Gen Map),
+    (l.foldl (fun acc axe => acc >>= lookStep axe) acc) g = some (n, g') → ¬ PairB n → ∀ a ∈ l, a = 1
+  | [], _, _, _, _, _, _ => fun _ h => by cases h
+  | a :: l, acc, g, n, g', e, hn => by
+    intro b hb
+    rcases List.mem_cons.mp hb with rfl | hb
+    · by_cases h1 : b = 1
+      · exact h1
+      · exact absurd (foldLook_pairB l _ (fun _ _ _ e' => lookStep_pairB (Or.inl h1) e') g n g' e) hn
+    · exact foldLook_ones l _ g n g' e hn b hb
+
+/-- The fold over axes that are all `1` answers its start. -/
+theorem foldLook_one_eq : ∀ (l : List Nat), (∀ a ∈ l, a = 1) → ∀ (ned : Need),
+    l.foldl (fun acc axe => acc >>= lookStep axe) (pure ned : CM Map Need) = pure ned
+  | [], _, _ => rfl
+  | a :: l, h, ned => by
+    have ha : a = 1 := h a List.mem_cons_self
+    subst ha
+    have e : ((pure ned : CM Map Need) >>= lookStep 1) = pure ned := by
+      rw [pure_bind]; simp [lookStep]
+    rw [List.foldl_cons, e]
+    exact foldLook_one_eq l (fun b hb => h b (List.mem_cons_of_mem _ hb)) ned
+
+/-- **The root of `+collapse-lazy-atom` looks at nothing** (track W24, W23's notes 7.2): where the
+first `+sure-require-look` of a sure need answers a need that is no `%pair` and no `%both` (the
+branches `%this` and `%none`), every look of the sure need is axis `1`, so `+sure-require-look`
+of any need with the same looks answers that need and leaves the state. -/
+theorem sureRequireLook_root {ned0 : Need} {lok : S} {g g' : Gen Map} {ned : Need}
+    (e : (sureRequireLook (⟨ned0, lok⟩ : Sure S) : CM Map Need) g = some (ned, g')) (hn : ¬ PairB ned)
+    (n : Need) : (sureRequireLook (⟨n, lok⟩ : Sure S) : CM Map Need) = pure n := by
+  rw [sureRequireLook_eq] at e ⊢
+  exact foldLook_one_eq _ (foldLook_ones _ _ g ned g' e hn) n
+
+#check @lookStep_pairB
+#check @foldLook_pairB
+#check @foldLook_ones
+#check @foldLook_one_eq
+#check @sureRequireLook_root
+
 /-! ## `+kern-need` -/
 
 /-- The case `%both` of `+kern-need` returns, from the totality of its two halves. -/
