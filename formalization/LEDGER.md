@@ -1879,6 +1879,47 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG`'s HOP PREMISE EXECUTED; SEVEN TREE STEPS (track O51e, 2026-12-07, continuation of O51d,
+  `reports-2026-12-07/track-O51e.md`; f214cf75 .. 0ff8b6e0).  EXECUTED (scratch `h1.lean`, `h2.lean` on O51c's runner):
+  the top's target is an entry at 1348 / 1348 hops and 21298 / 21298 sub-run starts with a `%next` goal; but "every
+  element's target is an entry" fails at 15936 element occurrences (the pending `+fork` element, `%pick` elements,
+  kid results) and `GFam.perm` reorders the stack, so it stays the premise `hent` (asked of C9k as a pre of the
+  tree-step fields).  `dfG_hop` over any new forest with the same registers per label (O51d's `hown` derived);
+  `dfG_hopTag`, `dfG_lazyBound`, `dfG_pastIf`, `dfG_past` (with `DFSide`, `hent`); `dfG_pastFork`, `dfG_leap` (both
+  ways, `tw_leap_back`).  `full17_linked` byte-identical.
+- `DFG` THROUGH NEUTRAL STEPS, THE HOP AND THE DROP (track O51d, 2026-12-07, continuation of O51c,
+  `reports-2026-12-07/track-O51d.md`; fdbf189e .. 33643061).  New `Ska/DFEndStep.lean`: `dfG_neutral` (`DFG` survives a
+  neutral step from `DFNeu`, O51c's (N1)-(N5), and `DFSide`, state facts mostly from `DI` by `dfSide_of_DI`; three
+  open: soft labels below `bo`, virtual block registers below `re`, `cond` originals below `re`); `liveK_neu_fwd` /
+  `_back` (liveness across ops put in front, both ways), `keysTo_grow`, `SoftSese.grow`; `dfG_hop` (with an open,
+  unexecuted premise: the top's target an entry no other element targets); `dfG_drop`.  FINDING: `sameS.new` is FALSE
+  at `DFG` (`not_dfSt_softNew`: right after `+soft-new` alone the head equals `last`): the call path's `+soft-new`
+  and `+soft-bond` must be one step (as `meanBondS`); asked of C9k with (N1)-(N5) on `NC` and the hop body
+  restriction.  `full17_linked` byte-identical.
+- `MidKey`'s LEVEL STEP FROM THREE STATED CASES (track O50h, 2026-12-07, continuation of O50g,
+  `reports-2026-12-07/track-O50h.md`; d36544f1 .. 8428e212).  New `Ska/OptKidMidStep.lean`: `Opt.midKey_ExU_open`
+  (the key step over both unions from three open cases per level: (a) the kid transport at a DIRECT / COPY kid,
+  (b) at a bypassable kid, (c) `MidTestSide`); the hop blocks (`kidAt_hop_back`, `chain_kept`); every other way a
+  lift's first step can fail ruled out (`kidAt_edge_back`); an unreached block has an ORPHAN above it
+  (`exU_of_noKept`); `OnlyPred` and an ORPHAN carry over the pass (`mid_lastEdge`, `mid_onlyPred`, `mid_orphan`,
+  `mid_kid_orphan`).  FINDING: `mid_src`'s `meet` case has a real gap (a kept predecessor's knowledge on its own
+  test's edge into the join; `Src` has no form for it): `Src` is refined (O50i, executed first).
+  `full17_linked` byte-identical.
+- `ParkHalf`'s STRUCTURAL HALF (track B12, 2026-12-07, continuation of B11, `reports-2026-12-07/track-B12.md`;
+  053e428a .. 7f1a7d98).  `ConsHow`, `consJq`, `ConsGAt` take a flag `pk` for the parked half (`[bunt ~ [g0.bo+1 hs]]`
+  behind the tagged `[hop g0.bo]`); `HalfOK.er` allows the goal's sure registers at a non-goal label; every structural
+  lemma at either `pk` (the cons's frame, `halvesApart_split`; shared facts in `consHow_*`); `consSemPre_of` at the
+  parked half; `runOKGen_consG0` with `Hps` and B11's `consFill_park`; `consGAt_of_run` for a hinted second part;
+  `lazyBound_tagCS` moved to `CompSixNxTag`.  All in place, old statements their instances.  `ParkHalf` itself: the
+  assembly left (B13).  `full17_linked` byte-identical.
+- `ParkHalf`'s SEMANTIC HALF (track B11, 2026-12-07, continuation of B10, `reports-2026-12-07/track-B11.md`;
+  49ff2b7b .. b928708d).  Generalized in place (every caller the old instance): `cs_goal_cons` lets the split read
+  a half `Hs` other than `p`'s goal (where `p`'s value does not fit it, the code crashes at the parking block after
+  `q` ran, which is what `+mink` gives); `ConsSemPre` over the split's half `hs` (`sH`, `hks`, `viewP`; `agP` from
+  `viewP`); `ConsFill` (the step from `q`'s jump to the split's block) taken by `semG_consG`, `semGW_consG`,
+  `semCoreG_consG` (`consFill_refl` with no parking); `consFill_entA`, `consFill_park` (`EntView`, `AgreeGA.view`,
+  `entA_front_view` factored out of `agreeGA_seven`).  `ParkHalf` itself still asked (its structural half).
+  `full17_linked` byte-identical.
 - THE TOP AT `F := finT`; `LinkedLeft` LOSES THREE MODEL FIELDS (track T8, 2026-12-07, the USER's decision ("fine i
   guess"), `reports-2026-12-07/track-T8.md`; 55784437 .. ead18d1b).  NEW TOP (`Glue/Linked17Fin.lean`, moved there
   because `Glue/LeftModel.lean` imports `Linked17`): `Glue.full17_linked {FM FN} (hD : DireParts ArP) (hO : OptRing
