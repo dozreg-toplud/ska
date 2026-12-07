@@ -649,23 +649,29 @@ def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : 
   | some (b, np) => ∀ nd first g', coerceSoftM b (ring b) np ned o g = some ((nd, first), g') →
       NoDefLive (unpM g') first
 
-/-- **The facts `+coerce-soft` needs where it starts** (track O49h; EXECUTED,
+/-- **The facts where `+coerce-soft` starts that the run does not give yet** (track O49i; OPEN; EXECUTED,
 `checks/Ska/DefFirstRunSoftCheck.lean` [26], 0 failures at the 501 registered compiles, at `pes = ~`
-too: they are facts of the state): at the input need `ned`, the entry `e` and the state `g`, the entry
-is a label below `bo`; the need's registers are distinct, below `re`, undefined and fixed by
-`unproxy`; `unproxy` fixes every register from `re` on; the defined registers are below `re`; labels
-and jumps are below `bo`; the registers live at `e` are below `re`.  `dfPes_of`
-(`Ska/DefFirstRunPes.lean`) gives `DFPes` from them and `NoDefLive` at `e`. -/
-structure PesStart (ned : Need) (e : Nat) (g : Comp.Gen Map) : Prop where
-  ent : e < g.bo
+too: they are facts of the state): at the input need `ned` and the state `g`, the need's registers
+are distinct, below `re`, undefined and fixed by `unproxy`; the defined registers are below `re`;
+labels and jumps are below `bo` (`LabLt`, `JmpLt`: open library-wide as run facts). -/
+structure PesOpen (ned : Need) (g : Comp.Gen Map) : Prop where
   dist : Distinct ned
   nedLt : ∀ y, NMem ned y → y < g.re
   nedUndef : ∀ y, NMem ned y → ¬ Defd (unpM g) y
   nedUnp : ∀ y, NMem ned y → unproxy g.cond y = y
-  unpRe : ∀ y, g.re ≤ y → unproxy g.cond y = y
   defLt : ∀ y, Defd (unpM g) y → y < g.re
   labLt : LabLt g
   jmpLt : JmpLt g
+
+/-- **The facts `+coerce-soft` needs where it starts** (track O49h; EXECUTED,
+`checks/Ska/DefFirstRunSoftCheck.lean` [26]): `PesOpen`, and the entry `e` is a label below `bo`;
+`unproxy` fixes every register from `re` on; the registers live at `e` are below `re`.  These three
+are theorems at `g4` (track O49i, `pesStart_of`, `DefFirstRunPes.lean`: from `+soft-done`'s invariant
+at its end and the immediates read nothing).  `dfPes_of` gives `DFPes` from `PesStart` and
+`NoDefLive` at `e`. -/
+structure PesStart (ned : Need) (e : Nat) (g : Comp.Gen Map) : Prop extends PesOpen ned g where
+  ent : e < g.bo
+  unpRe : ∀ y, g.re ≤ y → unproxy g.cond y = y
   liveLt : ∀ y, Live (unpM g) e y → y < g.re
 
 /-- **The invariant of `+soft-done`** at the entry `e` with the calls `cs` still to emit (track O49f):
@@ -673,7 +679,7 @@ not dropping; `unproxy` keeps the fresh registers and the req registers of `cs`;
 at `e` in the virtual form of `cs` (`Post`, `vOpsL`) is below `re`, undefined, and no req register of
 `cs`; (track O49g) the calls are keyed, and each still to emit has its structural facts (`SoftSese`,
 on the raw blocks), which the entries with tries need.  At the start it is the stage's premise
-(`coerce_live`, over `softCalls`); at `[]` it is `NoDefLive` (`softDone_noDefLive`,
+(`coerce_live`, over `softCalls`); at `[]` it is `NoDefLive` (`softDone_inv`, `SoftInv.noDefLive_nil`,
 `DefFirstRunSoft.lean`). -/
 structure SoftInv (e : Nat) (cs : List (Nat × SoftCall)) (g : Comp.Gen Map) : Prop where
   drop : g.drop = false
@@ -697,9 +703,11 @@ entry, `nedF` the input need), on the blocks read modulo `unproxy`:
   `+soft-done`, `checks/Ska/DefFirstRunCheck.lean` [22], 0 failures at the 501 registered compiles,
   68 of which have entries with tries ([23]); at the start it is [19] (track O49g: with the
   structural facts `SoftSese` of the entries still to do, [25] at the start, part of [22] after);
-* `pes` (restated by track O49h): the facts `+coerce-soft` needs where it starts (`PesStart`, at `g4`,
-  EXECUTED [26]); `dfPes_of` (`DefFirstRunPes.lean`) gives from them that `+coerce-soft` keeps
-  `NoDefLive` (`DFPes`; nothing at `~`).
+* `pes` (restated by track O49h, narrowed by track O49i): the facts `+coerce-soft` needs where it
+  starts that the run does not give yet (`PesOpen`, at `g4`, EXECUTED [26]); `pesStart_of` adds the
+  entry below `bo`, `unproxy` above `re` and the live registers below `re` (`PesStart`), and
+  `dfPes_of` (`DefFirstRunPes.lean`) gives from them that `+coerce-soft` keeps `NoDefLive` (`DFPes`;
+  nothing at `~`).
 `+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is
 the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c). -/
 structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
@@ -719,7 +727,7 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     Comp.softDone softEmit tapS g3 = some g3' →
     addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) g3' = some (u', g4) →
-    PesStart (bake nedF).1 nex.th.there g4
+    PesOpen (bake nedF).1 g4
 
 end Fin
 
@@ -742,6 +750,7 @@ end Fin
 #check @LFrame.trans
 #check @DFStages
 #check @PesStart
+#check @PesOpen
 #check @SoftInv
 #check @SoftReg
 #check @SoftSese

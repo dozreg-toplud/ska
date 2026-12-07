@@ -252,12 +252,34 @@ theorem dfPes_of (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) 
       exact P.jmpLt x b1 j1 hb1 hj1
     exact hND y (by have := P.liveLt y hl; omega) (N y hl) hn
 
+/-- **Three facts of `PesStart` from the run** (track O49i): at the end of `+soft-done` its invariant
+holds with no call left (`softDone_inv`); the baked immediates in front of the entry read nothing.
+So the entry has a block (below `bo` by `PesOpen.labLt`), `unproxy` fixes every register from `re`
+on, and a register live at the entry was live there before the immediates, so below `re`. -/
+theorem pesStart_of {ned : Need} {e : Nat} {g3 g4 : Comp.Gen Map} {A : List Pole} {u : Unit}
+    (I : SoftInv e [] g3) (h : addOps e A g3 = some (u, g4)) (hA : ∀ op ∈ A, aliasReads op = [])
+    (P : PesOpen ned g4) : PesStart ned e g4 := by
+  obtain ⟨b, hb, rfl⟩ := addOps_spec h I.drop
+  have ent : e < g3.bo := P.labLt e _ (by rw [HoonMap.get_put, if_pos rfl])
+  refine ⟨P, ent, fun y hy => I.unp y (Or.inl hy), fun y hl => ?_⟩
+  have hP := prep_mapVals (prep_put (A := A) hb) (unproxy g3.cond)
+  have hl' : Live (mapVals (renBlob (unproxy g3.cond)) (HoonMap.put g3.blocks e (pre A b))) e y := hl
+  rcases live_prep hP (K := fun _ _ => False) (fun _ _ h => h.elim) hl' with h' | ⟨k, h'⟩
+  · exact (I.live_nil h'.live).1
+  · exfalso
+    try simp only at h'
+    split at h'
+    · obtain ⟨x, -, hx⟩ := opsRF_ren_back _ h'
+      exact not_opsRF_of_reads A hA x hx
+    · simp [OpsRF] at h'
+
 end Pes
 
 #check @live_frame_in
 #check @finIn_jumpOpR
 #check @finRegs_jumpOpR
 #check @dfPes_of
+#check @pesStart_of
 
 end Raw
 end SkaModel

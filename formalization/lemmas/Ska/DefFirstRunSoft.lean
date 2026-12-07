@@ -20,7 +20,7 @@ registers.  This file has those facts for `+soft-cut` itself (O49d 7.1's three f
 Track O49f: `SCut` over a source and a need predicate, the loop over `req` (**`softCutsM_scut`**), the
 ops of an entry without tries (**`softMoves_noTry`**); the step of `+soft-done` at such an entry keeps
 `SoftInv` (**`softInv_noTry`**), the loop (**`softInv_softDoneL`**) and the stage
-(**`softDone_noDefLive`**) given the step at the entries with tries (`DFStages.softTry`); toward the
+(**`softDone_inv`**) given the step at the entries with tries (`DFStages.softTry`); toward the
 tries `+soft-free`'s soundness (**`softFreeF_sound`**), toward `pes` the walk's need
 (**`coerceSoftW_nd`**) and `+soft-cons`'s ops (**`softConsM_regs`**).
 -/
@@ -662,26 +662,34 @@ theorem SoftInv.congr {e : Nat} {cs cs' : List (Nat × SoftCall)} {g : Comp.Gen 
     obtain ⟨a, b, c⟩ := I.live bl0 h0 r (live_post_vOpsL (fun c => (hm' c).symm) hbl h0 hl)
     exact ⟨a, b, fun c' hc => c c' ((hm' c').mpr hc)⟩, fun c hc => I.sese c ((hm c).mpr hc)⟩
 
-/-- **`+soft-done` from the invariant at the soft map** (track O49f), given the step of each entry
-with tries (`DFStages.softTry`) and a `tapS` that lists exactly the entries (`+tap:by`,
-`TreapMap.mem_tap`): no defined register is live at `e` after it. -/
-theorem softDone_noDefLive {tapS : Map SoftCall → List (Nat × SoftCall)}
+/-- **What the invariant gives at its end**: with no call left, a register live at the entry is below
+`re` and undefined. -/
+theorem SoftInv.live_nil {e : Nat} {g : Comp.Gen Map} (I : SoftInv e [] g) {r : Nat} (hl : Live (unpM g) e r) :
+    r < g.re ∧ ¬ Defd (unpM g) r := by
+  have hv : vOpsL (unproxy g.cond) [] = fun _ => [] := funext (vOpsL_nil _)
+  obtain ⟨a, b, -⟩ := I.live (unpM g) (by simp only [List.map_nil]; rw [hv]; exact post_nil _) r hl
+  exact ⟨a, b⟩
+
+theorem SoftInv.noDefLive_nil {e : Nat} {g : Comp.Gen Map} (I : SoftInv e [] g) : NoDefLive (unpM g) e :=
+  fun _ hl => (I.live_nil hl).2
+
+/-- **`+soft-done` from the invariant at the soft map** (track O49f; track O49i: the invariant at its
+end, whose `SoftInv.noDefLive_nil` is `NoDefLive`), given the step of each entry with tries
+(`DFStages.softTry`) and a `tapS` that lists exactly the entries (`+tap:by`, `TreapMap.mem_tap`). -/
+theorem softDone_inv {tapS : Map SoftCall → List (Nat × SoftCall)}
     (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v) {e : Nat} {g3 : GenSf Map}
     {g3' : Comp.Gen Map} (hs : softDone softEmit tapS g3 = some g3') (I : SoftInv e (softCalls g3.soft) g3.g)
     (hTry : ∀ pre o s rest (g g' : Comp.Gen Map) (x : Unit), tapS g3.soft = pre ++ (o, s) :: rest →
       (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) →
       (softEmit o s : CM Map Unit) g = some (x, g') → SoftTries s g →
       SoftInv e ((o, s) :: rest) g → SoftInv e rest g') :
-    NoDefLive (unpM g3') e := by
+    SoftInv e [] g3' := by
   unfold softDone at hs
   rw [if_neg (by rw [I.drop]; exact Bool.false_ne_true)] at hs
   obtain ⟨⟨x, g'⟩, h, rfl⟩ := Option.map_eq_some_iff.mp hs
   have hm : ∀ c, c ∈ softCalls g3.soft ↔ c ∈ tapS g3.soft := fun ⟨k, c⟩ => by
     rw [mem_softCalls, hT]
-  have I' := softInv_softDoneL _ _ _ _ hTry (I.congr hm) h
-  intro r hl
-  have hv : vOpsL (unproxy g'.cond) [] = fun _ => [] := funext (vOpsL_nil _)
-  exact (I'.live (unpM g') (by simp only [List.map_nil]; rw [hv]; exact post_nil _) r hl).2.1
+  exact softInv_softDoneL _ _ _ _ hTry (I.congr hm) h
 
 /-! ## `+soft-free` is sound (toward the entries with tries) -/
 
@@ -980,7 +988,9 @@ end Done
 #check @softInv_noTry
 #check @softInv_softDoneL
 #check @SoftInv.congr
-#check @softDone_noDefLive
+#check @softDone_inv
+#check @SoftInv.live_nil
+#check @SoftInv.noDefLive_nil
 #check @FreeSet
 #check @softFreeF_sound
 #check @softFree_sound

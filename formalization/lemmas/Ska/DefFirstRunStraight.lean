@@ -28,7 +28,7 @@ for the unproxied register.  Here both paths are ONE renaming `G ∘ unproxy con
   pessimized need, `DFPes`), and `jmpPos_of_rawSt` (no jump to `0` from `RawSt`).
 * **`defFirst_finishLFCS2_of`** (moved here from `DefFirstRun.lean`): `DefFirst` of the n-ary soft
   straight from `DFRunEnd`, `DFStages` (now `softTry`, `pes`; the stage `coerce` is
-  `dfStages_coerce`, track O49c; `+soft-done` is `softDone_noDefLive` but at its entries with tries,
+  `dfStages_coerce`, track O49c; `+soft-done` is `softDone_inv` but at its entries with tries,
   track O49f, given a `tapS` that lists exactly the entries) and `RunLFSt`;
   **`defFirst_finishLFCS2_treap`**: on treaps `RunLFSt` is a theorem.
 -/
@@ -598,11 +598,11 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
   have C := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
-  have D := softDone_noDefLive hT h4 C (fun pre o s rest g g' x hl hp he ht =>
+  have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht =>
     H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht)
-  have N := noDefLive_unpM_addOps h5 (imms_reads _) D
+  have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
   exact defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
-    (dfPes_of env.ring pes (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5) N)
+    (dfPes_of env.ring pes (pesStart_of D h5 (imms_reads _) (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)) N)
 
 /-- **On treaps** (`+tap:by` as `tapS`): `RunLFSt` is a theorem (`runLFSt_treap`, track O18). -/
 theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
