@@ -218,7 +218,7 @@ theorem dfPes_of (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) 
   have fresh : ∀ y, g.re ≤ y → y < gw.re → ¬ Defd (unpM g4) y := fun y h1 h2 =>
     hND y h2 (fun hd => by have := P.defLt y hd; omega)
       (fun a _ hm => by have := P.nedLt y ((hreq a ‹_›).2.2 y hm); omega)
-  rcases FL (unpM g4) hbl y hy with ⟨a, ha, rfl⟩ | hf | ⟨ho, hn⟩
+  rcases FL (unpM g4) (Live (unpM g4)) (liveInv_live _) hbl y hy with ⟨a, ha, rfl⟩ | hf | ⟨ho, hn⟩
   · exact fresh _ (hreq a ha).1 (hreq a ha).2.1
   · -- the fail block: no successor, reads registers of the walk's need
     have hF : HoonMap.get (unpM g4) fail = some blkF := by

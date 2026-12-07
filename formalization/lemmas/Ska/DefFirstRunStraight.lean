@@ -1,4 +1,5 @@
 import lemmas.Ska.DefFirstRunPes
+import lemmas.Ska.DefFirstRunRegion
 import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.StInvStraight
 import lemmas.Ska.CompUnproxyEntry
@@ -326,9 +327,6 @@ theorem chase_regs (br : Bool) :
         · cases hf
       · cases hf; exact Or.inl hr
     · cases hf; exact Or.inl hr
-
-theorem finRegs_renFin (u : Nat → Nat) (t : Termin) : finRegs (renFin u t) = (finRegs t).map u := by
-  cases t <;> simp [renFin, finRegs, jmpRegs_ren]
 
 /-- **The registers of a chased end** renamed by `G ∘ u`: images of the end's own, or of registers
 live at one of its targets (renamed by `u`). -/
