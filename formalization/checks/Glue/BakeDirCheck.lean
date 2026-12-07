@@ -611,4 +611,15 @@ def parks (env : CallEnv) (nm : Nomm) : Bool := runShape env nm != runShape (unh
 #guard ((memberEnvs.filter fun (e, nm) => !tailOnly nm && parks e nm).length,
   (memberEnvs.filter fun (e, nm) => tailOnly nm && parks e nm).length) = (12, 0)
 
+/-- The nomm side of `TailCalls` (`Glue/DirFrag.lean`, track B7): pure, `[7 p q]` with `p` pure, the
+direct call `[2 p [1 k] b]` with `p` pure and the callee not pure. -/
+def tailCallsB (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && tailCallsB env q)
+  | Nomm.n2 p (Nomm.n1 _) (some (bl, Option.none)) => p.pure && !env.pure bl
+  | nm => nm.pure
+
+-- `DirFragLabs` is proved on `TailCalls` without `%6` (no entry): 35 of the 84 members; asked at 49
+#guard ((memberEnvs.filter fun (e, nm) => tailCallsB e nm && sixCount nm == 0).length,
+  (memberEnvs.filter fun (e, nm) => !(tailCallsB e nm && sixCount nm == 0)).length) = (35, 49)
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
