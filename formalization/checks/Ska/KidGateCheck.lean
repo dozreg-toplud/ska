@@ -337,7 +337,7 @@ def l18 : List Nat := [107, 129, 220, 340, 362, 381, 387, 531, 608, 647, 707, 89
 -- (50, l18), (5, [332, 591]), (446, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (0, []), (5, [549, 954]),
 -- (0, [])])` (this guard and the four below on all 1,076: the full sweeps `tools/sweeps/KidGateCheck.lean`, re-run
 -- 2026-12-07: same); here the slice `dataG` (every 20th straight and the named ones, without `954`)
-#guard tally 8 (dataG.map fun c => (c.idx, summary c.nargs (unmug c.blks))) ==
+#guard tally 8 (KidGateCheck.dataG.map fun c => (c.idx, summary c.nargs (unmug c.blks))) ==
   (89, [(55, l20), (0, []), (50, l18), (5, [332, 591]), (138, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727]), (0, []), (4, [549]), (0, [])])
 
 -- the blocks `kidGate` judges are the fold-dead blocks of `RawInvRegFold` (the data as it is)
@@ -373,7 +373,7 @@ def l18 : List Nat := [107, 129, 220, 340, 362, 381, 387, 531, 608, 647, 707, 89
 -- test), 399 moves and other ops, ALL gated; every tested register is a fork conditional or its join
 -- copy (within 12 joins): `(1076, [(446, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (399, [96, 100, 116,
 -- 141, 154, 165, 242, 332, 397, 470, 502, 549, 550, 591, 727, 747, 867, 954, 984]), (0, []), (0, [])])`; here `dataG`
-#guard tally 4 (dataG.map fun c => (c.idx, readSum (unmug c.blks))) ==
+#guard tally 4 (KidGateCheck.dataG.map fun c => (c.idx, readSum (unmug c.blks))) ==
   (89, [(138, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727]), (75, [96, 100, 116, 141, 154, 165, 242, 332, 397, 470, 502, 549, 550, 591, 727, 747, 867, 984]), (0, []), (0, [])])
 
 -- `forkGate` on all 1,076 raw straights (the full sweep); here `dataGs`
