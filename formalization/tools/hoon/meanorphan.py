@@ -466,73 +466,108 @@ def static_reach(g):
     return seen
 
 
-def feasible(g, target, cap=2000000):
-    """is there a path from block 0 to `target` on which the tests of brn / brz agree (a register
-    keeps its value: SSA; values followed through mov, imm and jump arguments)?"""
-    # state: (block, env: tuple of (reg, val)), facts: tuple of (val, fact) ; val = canonical id
-    from collections import deque
-    start = (0, (), ())
+def canon(g):
+    """a register's value as a static name: through `mov`, and through a block parameter whose
+    every incoming argument has the same name (SSA: one definition, so one value per run)"""
+    src = {}
+    for o, (par, ops, fin) in g.items():
+        for tag, x in ops:
+            if tag == 'mov':
+                src[x[1]] = ('mov', x[0])
+    inc = {}
+    for o, (par, ops, fin) in g.items():
+        for args, there in jumps(fin):
+            if there in g:
+                for p, a in zip(g[there][0], lst(args)):
+                    inc.setdefault(p, []).append(None if a == 0 else a[1])
+    memo = {}
+
+    def c(r, depth=0):
+        if r in memo:
+            return memo[r]
+        memo[r] = r
+        v = r
+        if depth < 200:
+            if r in src:
+                v = c(src[r][1], depth + 1)
+            elif r in inc and None not in inc[r]:
+                cs = {c(a, depth + 1) for a in inc[r]}
+                if len(cs) == 1:
+                    v = cs.pop()
+        memo[r] = v
+        return v
+    return c
+
+
+def feasible(g, target, cap=300000):
+    """is there a path from block 0 to `target` on which the tests of brn / brz agree?  A test
+    is of a register's value: its static name (+canon), and for a tested block parameter whose
+    incoming arguments differ, the argument of the jump the path took (SSA, acyclic: bound once
+    per path; `none` is a value of its own that no test decides).  State: (block, facts, the
+    bindings of those parameters)"""
+    c = canon(g)
+    tested = set()
+    for o, (par, ops, fin) in g.items():
+        if fin[0] in ('brn', 'brz'):
+            tested.add(c(fin[1][0]))
+    amb = {p for o, (par, ops, fin) in g.items() for p in par if c(p) == p and p in tested}
     seen = set()
-    todo = [start]
-    n = 0
+    todo = [(0, frozenset(), frozenset())]
     while todo:
         st = todo.pop()
         if st in seen:
             continue
         seen.add(st)
-        n += 1
-        if n > cap:
+        if len(seen) > cap:
             return None
-        o, env, facts = st
+        o, facts, env = st
         if o == target:
             return True
         if o not in g:
             continue
-        env = dict(env); facts = dict(facts)
-        par, ops, fin = g[o]
+        envd = dict(env)
+
         def val(r):
-            return env.get(r, ('r', r))
-        for tag, x in ops:
-            if tag == 'mov':
-                env[x[1]] = val(x[0])
-            elif tag == 'imm':
-                v = x[0]
-                env[x[1]] = ('k', v if isinstance(v, int) else repr(v))
-        tag, r = fin
+            k = c(r)
+            return envd.get(k, k)
+
         def go(j, extra):
             args, there = j
-            e2 = dict(env)
+            e2 = envd
             if there in g:
                 ps = g[there][0]
+                upd = {}
                 for p, a in zip(ps, lst(args)):
-                    e2[p] = ('u', there, p) if a == 0 else val(a[1])
-            f2 = dict(facts)
+                    if p in amb:
+                        upd[p] = ('none', there, p) if a == 0 else val(a[1])
+                if upd:
+                    e2 = {**envd, **upd}
+            fz = dict(facts)
             for k, fact in extra:
-                kv = k
-                if kv[0] == 'k':  # a constant: decided
-                    c = kv[1]
-                    if fact == 'nz' and c == 0: return
-                    if fact in (0, 1) and c != fact: return
-                    continue
-                old = f2.get(kv)
-                if old is not None:
-                    if fact == 'nz':
-                        if old == 0: return
-                        continue
-                    if old == 'nz':
-                        if fact == 0: return
-                        f2[kv] = fact; continue
-                    if old != fact: return
-                    continue
-                f2[kv] = fact
-            todo.append((there, tuple(sorted(e2.items(), key=repr)), tuple(sorted(f2.items(), key=repr))))
+                old = fz.get(k)
+                if old is None:
+                    fz[k] = fact
+                elif old == fact:
+                    pass
+                elif fact == 'nz' and old == 1:
+                    pass
+                elif fact == 1 and old == 'nz':
+                    fz[k] = 1
+                else:
+                    return
+            todo.append((there, frozenset(fz.items()), frozenset(e2.items())))
+        tag, r = g[o][2]
         if tag in ('brn', 'brz'):
             v = val(r[0])
-            go(r[1][0], [(v, 0)])
-            go(r[1][1], [(v, 1 if tag == 'brn' else 'nz')])
-        else:
-            for j in jumps(fin):
-                go(j, [])
+            if isinstance(v, tuple) and v[0] == 'none':
+                # a test of an undefined register: either way (conservative)
+                go(r[1][0], []); go(r[1][1], [])
+            else:
+                go(r[1][0], [(v, 0)])
+                go(r[1][1], [(v, 1 if tag == 'brn' else 'nz')])
+            continue
+        for jj in jumps(g[o][2]):
+            go(jj, [])
     return False
 
 
