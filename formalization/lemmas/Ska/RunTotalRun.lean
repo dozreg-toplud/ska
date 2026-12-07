@@ -316,7 +316,7 @@ theorem setTag_frOff {o : Nat} {region : List Nat} {g g' : Gen Map} {u : Unit}
   split
   · exact FrOff.of_eq rfl
   · refine ⟨Nat.le_refl _, fun _ h => h, fun x b hx _ ht eb => ⟨fun h' => ht ?_, b, [], eb, rfl, rfl, rfl⟩,
-      Nat.le_refl _, fun _ h => h⟩
+      Nat.le_refl _, fun _ h => h, ReachK.of_below (Nat.le_refl _) fun _ _ => rfl⟩
     unfold HasT at h' ⊢
     simp only [HoonMap.get_put] at h'
     split at h'
@@ -342,7 +342,8 @@ theorem setTag_ret (o : Nat) (region : List Nat) (g : Gen Map) :
         (fun _ h => Or.inl h) (ht) (fun o' h => ?_) (fun _ _ h => h)
         (fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h))
         (fun _ h => gx_sub rfl (fun _ _ h => h) (fun _ h => h) h) (fun _ h => h)
-        (fun a0 => (u.arg a0).step (Nat.le_refl _) (fun _ b e => Or.inl ⟨b, e, rfl⟩) (CondUp.of_eq rfl)),
+        (fun a0 => (u.arg a0).step (Nat.le_refl _) (fun _ b e => Or.inl ⟨b, e, rfl⟩) (CondUp.of_eq rfl))
+        (ReachK.of_below (Nat.le_refl _) fun _ _ => rfl),
         rfl, rfl, fun _ => ?_, rfl, ht⟩
     · unfold HasT at h ⊢
       simp only [HoonMap.get_put] at h

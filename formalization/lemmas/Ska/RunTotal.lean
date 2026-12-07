@@ -119,6 +119,70 @@ def Into (g : Gen Map) (x : Nat) : Prop :=
 def NoInto (g : Gen Map) (x : Nat) : Prop :=
   ∀ k b, HoonMap.get g.blocks k = some b → ∀ j ∈ finTs b.fin, j.there ≠ x
 
+/-- **`z` is reached from `x` through blocks made since `L`** (track W28c): a path of jumps whose
+every block passed is at a label from `L` on and below the label counter.  At `L = 0` it is the
+reach of the blocks below the counter (C4's `hl` is its instance, `RSince.rfrom`). -/
+inductive RSince (g : Gen Map) (L : Nat) : Nat → Nat → Prop
+  | refl (x : Nat) : RSince g L x x
+  | step {x z : Nat} {b : Blob} {j : Jmp} : L ≤ x → x < g.bo → HoonMap.get g.blocks x = some b →
+      j ∈ finJumps b.fin → RSince g L j.there z → RSince g L x z
+
+theorem RSince.trans {g : Gen Map} {L x y z : Nat} (h : RSince g L x y) (h' : RSince g L y z) : RSince g L x z := by
+  induction h with
+  | refl => exact h'
+  | step hL hx hb hj _ ih => exact RSince.step hL hx hb hj (ih h')
+
+/-- A smaller bound has more paths. -/
+theorem RSince.mono {g : Gen Map} {L L' x z : Nat} (hL : L' ≤ L) (h : RSince g L x z) : RSince g L' x z := by
+  induction h with
+  | refl => exact RSince.refl _
+  | step hl hx hb hj _ ih => exact RSince.step (Nat.le_trans hL hl) hx hb hj ih
+
+/-- One hop. -/
+theorem RSince.hop {g : Gen Map} {L x z : Nat} {b : Blob} {j : Jmp} (hL : L ≤ x) (hx : x < g.bo)
+    (hb : HoonMap.get g.blocks x = some b) (hf : b.fin = Termin.hop j) (h : RSince g L j.there z) : RSince g L x z :=
+  RSince.step hL hx hb (by rw [hf]; simp [finJumps]) h
+
+/-- **Paths kept by an edge map**: when every jump of a block passed from `L` on is reached in `g'` from
+`L'` on, so is every path. -/
+theorem RSince.lift {g g' : Gen Map} {L L' : Nat}
+    (h : ∀ x b, L ≤ x → x < g.bo → HoonMap.get g.blocks x = some b → ∀ j ∈ finJumps b.fin, RSince g' L' x j.there)
+    {x z : Nat} (hp : RSince g L x z) : RSince g' L' x z := by
+  induction hp with
+  | refl => exact RSince.refl _
+  | step hL hx hb hj _ ih => exact (h _ _ hL hx hb _ hj).trans ih
+
+/-- **Old reach is kept** (track W28c; `UpP.reach`, `FrOff.reach`): every path through blocks made
+since any `L` stays one. -/
+def ReachK (g g' : Gen Map) : Prop := ∀ L x z, RSince g L x z → RSince g' L x z
+
+theorem ReachK.refl (g : Gen Map) : ReachK g g := fun _ _ _ h => h
+
+theorem ReachK.trans {a b c : Gen Map} (h1 : ReachK a b) (h2 : ReachK b c) : ReachK a c :=
+  fun L x z h => h2 L x z (h1 L x z h)
+
+/-- **A step that keeps the targets of every block below the old counter** keeps reach. -/
+theorem ReachK.of_tgt {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
+    (h : ∀ x b, x < g.bo → HoonMap.get g.blocks x = some b →
+      ∃ b', HoonMap.get g'.blocks x = some b' ∧ ∀ j ∈ finJumps b.fin, ∃ j' ∈ finJumps b'.fin, j'.there = j.there) :
+    ReachK g g' := fun L _ _ hp => RSince.lift (fun x b hL hx hb j hj => by
+  obtain ⟨b', e', hj'⟩ := h x b hx hb
+  obtain ⟨j', m', t'⟩ := hj' j hj
+  exact t' ▸ RSince.step hL (Nat.lt_of_lt_of_le hx hbo) e' m' (RSince.refl _)) hp
+
+/-- A step that keeps the end of every block below the old counter keeps reach. -/
+theorem ReachK.of_fin {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
+    (h : ∀ x b, x < g.bo → HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧ b'.fin = b.fin) :
+    ReachK g g' :=
+  ReachK.of_tgt hbo fun x b hx hb => by
+    obtain ⟨b', e', f'⟩ := h x b hx hb
+    exact ⟨b', e', fun j hj => ⟨j, by rw [f']; exact hj, rfl⟩⟩
+
+/-- A step that keeps every block below the old counter keeps reach. -/
+theorem ReachK.of_below {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
+    (h : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) : ReachK g g' :=
+  ReachK.of_fin hbo fun x b hx hb => ⟨b, by rw [h x hx]; exact hb, rfl⟩
+
 /-- **The body frame of a step off a set `E` of labels** (track W26, W21 route (a); moved here from `RunTotalBody.lean` by track W27b): the label
 counter grows, and an untagged block below the old label counter, off `E`, stays untagged and keeps
 its body.  `FrOff` (the frame of `OkUp`) gives the rest of the block (parameters, end). -/
@@ -442,10 +506,12 @@ structure FrOff (E : Nat → Prop) (g g' : Gen Map) : Prop where
   re : g.re ≤ g'.re
   /-- (track W27) a label some block leads to stays one (`UpP.into`). -/
   into : ∀ x, Into g x → Into g' x
+  /-- (track W28c) old reach is kept (`UpP.reach`). -/
+  reach : ReachK g g'
 
 /-- (track W27c) A frame off a set is one off a bigger set. -/
 theorem FrOff.mono {E E' : Nat → Prop} {g g' : Gen Map} (h : FrOff E g g') (hE : ∀ x, E x → E' x) : FrOff E' g g' :=
-  ⟨h.bo, h.blocks, fun x b hx => h.frm x b fun h' => hx (hE x h'), h.re, h.into⟩
+  ⟨h.bo, h.blocks, fun x b hx => h.frm x b fun h' => hx (hE x h'), h.re, h.into, h.reach⟩
 
 /-- **A state with a `Gen` part** (track W10): what `Post` / `RunT` read of the state of a run.
 `Gen Map` is its own (`Comp.Gen`), `GenSf Map` (the soft run's) has `.g`.  `ok A` (track L1) is
@@ -950,6 +1016,9 @@ structure UpP (P : Gen Map → Prop) (g g' : Gen Map) : Prop where
   into : ∀ x, Into g x → Into g' x
   /-- (track W28) every jump argument and every source of `cond` stays below `re` (`ArgC`). -/
   arg : ArgC g → ArgC g'
+  /-- (track W28c) old reach is kept (`ReachK`): a block below the old counter keeps the targets of
+  its end, or (`+insert-hop`) reaches them through blocks made since it. -/
+  reach : ReachK g g'
 
 /-- **The state grows and keeps the complete graph** (`P` is `GX`); with `NoG`, the steps inside
 `+fork`, where a made label has no block yet. -/
@@ -961,11 +1030,12 @@ variable {P : Gen Map → Prop}
 theorem Up.refl (g : Gen Map) : Up g g P :=
   ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun _ h => h, fun _ h => Or.inl h, fun _ h => Or.inl h,
     fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h, fun h => h, fun _ h => h,
-    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩, fun _ h => h, fun h => h⟩
+    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩, fun _ h => h, fun h => h, ReachK.refl g⟩
 
 /-- A step with another condition, kept under `BG`. -/
 theorem Up.cond {Q : Gen Map → Prop} {g g' : Gen Map} (u : Up g g' P) (h : BG g → Q g → Q g') : Up g g' Q :=
-  ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h, u.frm, u.into, u.arg⟩
+  ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h, u.frm, u.into, u.arg,
+    u.reach⟩
 
 /-- A step with no condition. -/
 theorem Up.weak {g g' : Gen Map} (u : Up g g' P) : Up g g' NoG := u.cond fun _ _ => trivial
@@ -989,7 +1059,7 @@ theorem Up.untag {g g' : Gen Map} (u : Up g g' P) {o : Nat} (ho : o < g.bo) (hb 
 /-- **Every growth has the frame off any set** (track W20). -/
 theorem UpP.frOff {g g' : Gen Map} (u : UpP P g g') {E : Nat → Prop} : FrOff E g g' :=
   ⟨u.bo, u.blocks, fun x b _ hx ht e => ⟨Up.untag u hx (by unfold HasB; rw [e]; rfl) ht, u.frm x b hx ht e⟩, u.re,
-    u.into⟩
+    u.into, u.reach⟩
 
 /-- A step that changes nothing has the frame. -/
 theorem FrOff.of_eq {g g' : Gen Map} (h : g' = g) {E : Nat → Prop} : FrOff E g g' := by
@@ -1038,7 +1108,7 @@ theorem Up.trans {a b c : Gen Map} (h1 : Up a b P) (h2 : Up b c P) : Up a c P :=
       obtain ⟨b2, ops2, e2, p2, f2, n2⟩ :=
         h2.frm x b1 (Nat.lt_of_lt_of_le hx h1.bo) (h1.untag hx (by unfold HasB; rw [e]; rfl) ht) e1
       exact ⟨b2, ops2 ++ ops1, e2, p2.trans p1, f2.trans f1, by rw [n2, n1, List.append_assoc]⟩,
-    fun x h => h2.into x (h1.into x h), fun h => h2.arg (h1.arg h)⟩
+    fun x h => h2.into x (h1.into x h), fun h => h2.arg (h1.arg h), h1.reach.trans h2.reach⟩
 
 theorem Up.below {g g' : Gen Map} (u : Up g g' P) (h : Below g) : Below g' := fun o ho => by
   rcases ho with ho | ho
@@ -1056,7 +1126,7 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
     (hbk : ∀ o, o < k → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) (hbn : ∀ o, HasB g' o → HasB g o ∨ o < g'.bo)
     (ht : ∀ o, HasT g o → HasT g' o) (htk : ∀ o, HasT g' o → HasT g o ∨ (k ≤ o ∧ o < g'.bo))
     (hnh : ∀ o, o < g.bo → NotHop g.blocks o → NotHop g'.blocks o) (hg : BG g → BG g') (hx : BG g → P g → P g')
-    (hin : ∀ x, Into g x → Into g' x) (harg : ArgC g0 → ArgC g') :
+    (hin : ∀ x, Into g x → Into g' x) (harg : ArgC g0 → ArgC g') (hrk : ReachK g g') :
     Up g0 g' P :=
   ⟨hd.trans u.drop, Nat.le_trans u.re hre, Nat.le_trans u.bo hbo, fun o h => hb o (u.blocks o h),
     fun o h => ht o (u.tags o h),
@@ -1087,7 +1157,7 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
     fun x b hx ht e => by
       obtain ⟨b1, ops, e1, rest⟩ := u.frm x b hx ht e
       exact ⟨b1, ops, by rw [hbk x (Nat.lt_of_lt_of_le hx hk)]; exact e1, rest⟩,
-    fun x h => hin x (u.into x h), harg⟩
+    fun x h => hin x (u.into x h), harg, u.reach.trans hrk⟩
 
 /-- **A step that keeps the tags and, of every block that is there, the parameters and the end**
 (ops put in front of a body), and makes no block.  The condition is kept when it is kept by a step
@@ -1142,7 +1212,10 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
       obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp (hn y (by unfold HasB; rw [e']; rfl))
       obtain ⟨b'', e'', -, f, -⟩ := hs y b e
       rw [e'] at e''; cases e''
-      exact ⟨b, e, f⟩)) hcd⟩
+      exact ⟨b, e, f⟩)) hcd,
+    ReachK.of_fin hbo fun x b _ e => by
+      obtain ⟨b', e', -, f', -⟩ := hs x b e
+      exact ⟨b', e', f'⟩⟩
 
 /-- **What a re-pointed old block reaches**: in a later state, a passed block that was there hops
 to a label that reaches no label made since that has no block (the chain stays among the old labels
@@ -1493,6 +1566,8 @@ theorem emit_ret (b : Blob) {g : Gen Map} (hd : g.drop = false) (hb : BlkN g b) 
         split at e'
         · cases e'; exact Or.inr fun j hj r hr => (hb.2 j (finJumps_finTs hj)).2.2 r hr
         · exact Or.inl ⟨b', e', rfl⟩) (CondUp.of_eq rfl))
+      (ReachK.of_below (by simp only [Gen.emitted]; omega) fun x hx => by
+        simp only [Gen.emitted, Bool.false_eq_true, if_false]; exact hne x (Nat.ne_of_lt hx))
     · unfold HasB at h ⊢
       simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put]
       split
