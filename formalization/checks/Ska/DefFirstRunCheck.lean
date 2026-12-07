@@ -224,6 +224,17 @@ def srcRd (sf : TM SoftCall) (bl : TM Blob) : TM Blob :=
     | some b => HoonMap.put m c.head { b with body := b.body ++ c.req.map fun p => Pole.cel p.1 }
     | Option.none => m) bl
 
+/-- (track O49e) the VIRTUAL blocks of `+soft-emit` (`Raw.vOpsL`): each head, after its body, reads
+the req sources of its soft calls (a `%cel` of each), then defines the registers of their req needs
+(an `%imm` each), as the ops of `+soft-cut` will; no kill at the head -/
+def virtRd (sf : TM SoftCall) (bl : TM Blob) : TM Blob :=
+  let add (f : SoftCall → List Pole) (bl : TM Blob) : TM Blob :=
+    (TreapMap.tap sf).foldl (fun m (_, c) => match HoonMap.get m c.head with
+      | some b => HoonMap.put m c.head { b with body := b.body ++ f c }
+      | Option.none => m) bl
+  add (fun c => c.req.flatMap fun p => (flattenNeed p.2).map fun y => Pole.imm (A 0) y)
+    (add (fun c => c.req.map fun p => Pole.cel p.1) bl)
+
 /-- The stages of `finishLFCS2` at `pes = ~`: after the run and after `+need-ord-alloc-regs` the
 forms (A), (N) with the result's tree; after `+coerce-lazy`, `+soft-done`, the immediates (N) at the
 entry; `DefFirst` of the straight. -/
@@ -266,7 +277,16 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             (gLiveO (softK g1.soft) (unpL { g1.g with blocks := srcRd g1.soft g1.g.blocks }) nex.goal).any
               fun l => minus l (orphans g1 l1 nex) == 0,
             -- [18] no soft call asks (its failures: the records whose soft map has a req, the cover of [16])
-            (TreapMap.tap g3.soft).all fun (_, c) => c.req.isEmpty]
+            (TreapMap.tap g3.soft).all fun (_, c) => c.req.isEmpty,
+            -- track O49e: [19] [16] and [20] [17] in the virtual form (`virtRd`, no soft kills), [19]
+            -- also `< re`; [21] `unproxy` keeps every req register at the run's end
+            (liveArr (mkBlk (unpL { g3.g with blocks := virtRd g3.soft g3.g.blocks }))).any
+              fun L => (L.getD e 0 &&& (D3 ||| R3)) == 0 && L.getD e 0 >>> g3.g.re == 0,
+            (gLiveO (fun _ => 0) (unpL { g1.g with blocks := virtRd g1.soft g1.g.blocks }) nex.goal).any
+              fun l => minus l (orphans g1 l1 nex) == 0,
+            let R1 := (TreapMap.tap g1.soft).foldl (fun m (_, c) =>
+              m ||| maskOf (c.req.flatMap fun (p : Nat × Need) => flattenNeed p.2)) 0
+            (TreapMap.tap g1.g.cond).all (fun (k, c) => c.1 == k || (R1 >>> k) &&& 1 == 0)]
 
 /-- per set: records, finishes that return, and per stage the records that fail -/
 def tallyF : List (Nat × Nat × List Nat) :=
@@ -274,7 +294,7 @@ def tallyF : List (Nat × Nat × List Nat) :=
     let xs := rs.filterMap fun g => match decode g.d with
       | Option.none => Option.none
       | some d => stages (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
-    (rs.length, xs.length, (List.range 19).map fun k => (xs.filter fun x => !(x.getD k false)).length)
+    (rs.length, xs.length, (List.range 22).map fun k => (xs.filter fun x => !(x.getD k false)).length)
 
 def tmOf (l : List (Nat × Blob)) : TM Blob := l.foldl (fun m p => HoonMap.put m p.1 p.2) HoonMap.empty
 def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Termin.hop ⟨[some 5], 1⟩⟩)]
@@ -296,9 +316,12 @@ def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Term
 -- a soft key comes from its head), [15] `ent`
 -- (track O49d) [16] [4] and [17] [0] with each soft head reading its req sources after its body
 -- (`srcRd`), [18] no soft call has a req at `+soft-done` (fails: the records it covers)
-#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35]),
-  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76]),
-  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18]),
-  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10])]
+-- (track O49e) [19] [16] and [20] [17] in the virtual form (`virtRd`: each head reads its sources
+-- and defines its req needs after its body, no soft kills; [19] also below `re`), [21] `unproxy`
+-- keeps every req register of the run's end
+#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0]),
+  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0]),
+  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0]),
+  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck

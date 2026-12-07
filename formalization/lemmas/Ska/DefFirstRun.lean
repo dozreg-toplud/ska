@@ -324,6 +324,200 @@ theorem lframe_softBond {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {
     simp only [HoonMap.get_put, HoonMap.get_del, if_neg hko, if_neg ek, hs3]
     exact hk
 
+/-! ## The virtual blocks of `+soft-emit` (track O49e)
+
+`+soft-emit` puts the ops of `+soft-cut` AFTER the body of each soft call's head (the immediates of
+`+crash-need` are there): they read the req sources first and define the registers of the req needs.
+The run and the finish are stated on the blocks with those ops made VIRTUAL at every head (`Post`,
+`vOpsL`): a `%cel` of each source, then an `%imm` of each req register, renamed as the blocks are
+read (`unproxy`).  Then `+soft-emit` of an entry without tries is a simulation (`liveK_sim`): its ops
+read first only sources and define the req registers (and fresh ones), as the virtual ops do. -/
+
+/-- The block `b` with the ops `A` after its body. -/
+def post (A : List Pole) (b : Blob) : Blob := ⟨b.par, b.body ++ A, b.fin⟩
+
+/-- `bl'` is `bl` with the ops `T k` after the body of the block at every `k`. -/
+def Post (T : Nat → List Pole) (bl bl' : Map Blob) : Prop :=
+  ∀ k, HoonMap.get bl' k = (HoonMap.get bl k).map (post (T k))
+
+/-- **Such blocks exist** (built over the keys). -/
+theorem post_exists [HoonMapKeys Map] (T : Nat → List Pole) (bl : Map Blob) : ∃ bl', Post T bl bl' := by
+  have key : ∀ ks : List Nat, ∃ m : Map Blob, ∀ k,
+      HoonMap.get m k = if k ∈ ks then (HoonMap.get bl k).map (post (T k)) else Option.none := by
+    intro ks
+    induction ks with
+    | nil => exact ⟨HoonMap.empty, fun k => by simp [HoonMap.get_empty]⟩
+    | cons k0 ks ih =>
+      obtain ⟨m, hm⟩ := ih
+      cases h0 : HoonMap.get bl k0 with
+      | none =>
+        refine ⟨m, fun k => ?_⟩
+        rw [hm]; by_cases e : k = k0
+        · subst e; simp [h0]
+        · simp [e]
+      | some b =>
+        refine ⟨HoonMap.put m k0 (post (T k0) b), fun k => ?_⟩
+        rw [HoonMap.get_put, hm]; by_cases e : k = k0
+        · subst e; simp [h0]
+        · simp [e]
+  obtain ⟨m, hm⟩ := key (HoonMapKeys.keys bl)
+  refine ⟨m, fun k => ?_⟩
+  rw [hm]
+  by_cases e : k ∈ HoonMapKeys.keys bl
+  · rw [if_pos e]
+  · rw [if_neg e]
+    have : HoonMap.get bl k = Option.none := by
+      cases h : HoonMap.get bl k with
+      | none => rfl
+      | some _ => exact absurd ((HoonMapKeys.mem_keys bl k).mpr (by simp [h])) e
+    rw [this]; rfl
+
+/-- The virtual reads of soft calls, through `u`: a `%cel` of each req source. -/
+def vCels (u : Nat → Nat) (cs : List SoftCall) : List Pole := cs.flatMap fun c => c.req.map fun p => Pole.cel (u p.1)
+
+/-- The virtual definitions of soft calls, through `u`: an `%imm` of each register of each req need. -/
+def vImms (u : Nat → Nat) (cs : List SoftCall) : List Pole :=
+  cs.flatMap fun c => c.req.flatMap fun p => (flattenNeed p.2).map fun y => Pole.imm (A 0) (u y)
+
+/-- **The virtual ops at the label `k`** of a list of soft calls: those whose head is `k` read their
+sources, then define their req registers (sets: the order of the calls does not matter). -/
+def vOpsL (u : Nat → Nat) (cs : List SoftCall) (k : Nat) : List Pole :=
+  vCels u (cs.filter (·.head = k)) ++ vImms u (cs.filter (·.head = k))
+
+/-- The soft calls of a soft map, in the order of its keys. -/
+def softCalls [HoonMapKeys Map] (sf : Map SoftCall) : List SoftCall := (HoonMapKeys.keys sf).filterMap (HoonMap.get sf)
+
+theorem mem_softCalls [HoonMapKeys Map] {sf : Map SoftCall} {c : SoftCall} :
+    c ∈ softCalls sf ↔ ∃ x, HoonMap.get sf x = some c := by
+  unfold softCalls
+  rw [List.mem_filterMap]
+  constructor
+  · rintro ⟨x, -, h⟩; exact ⟨x, h⟩
+  · rintro ⟨x, h⟩; exact ⟨x, (HoonMapKeys.mem_keys sf x).mpr (by simp [h]), h⟩
+
+/-- Ops in front and ops after a body commute. -/
+theorem pre_post (A T : List Pole) (b : Blob) : pre A (post T b) = post T (pre A b) := by
+  cases b; simp [pre, post]
+
+/-- Ops that define nothing read first what they read. -/
+theorem opsRF_nodef : ∀ (A : List Pole), (∀ op ∈ A, aliasDst op = Option.none) →
+    ∀ r, OpsRF A r ↔ ∃ op ∈ A, r ∈ aliasReads op
+  | [], _, r => by simp [OpsRF]
+  | op :: A, h, r => by
+    have ih := opsRF_nodef A (fun o ho => h o (List.mem_cons_of_mem _ ho)) r
+    simp only [OpsRF, h op List.mem_cons_self, ih, List.mem_cons]
+    constructor
+    · rintro (e | ⟨-, o, ho, e⟩)
+      · exact ⟨op, Or.inl rfl, e⟩
+      · exact ⟨o, Or.inr ho, e⟩
+    · rintro ⟨o, rfl | ho, e⟩
+      · exact Or.inl e
+      · exact Or.inr ⟨by simp, o, ho, e⟩
+
+theorem defsOf_nodef : ∀ (A : List Pole), (∀ op ∈ A, aliasDst op = Option.none) → defsOf A = []
+  | [], _ => rfl
+  | op :: A, h => by
+    rw [defsOf_cons, h op List.mem_cons_self, defsOf_nodef A (fun o ho => h o (List.mem_cons_of_mem _ ho))]; rfl
+
+theorem vCels_nodef (u : Nat → Nat) (cs : List SoftCall) : ∀ op ∈ vCels u cs, aliasDst op = Option.none := by
+  intro op h
+  obtain ⟨c, -, h⟩ := List.mem_flatMap.mp h
+  obtain ⟨p, -, rfl⟩ := List.mem_map.mp h
+  rfl
+
+theorem opsRF_vCels {u : Nat → Nat} {cs : List SoftCall} {r : Nat} :
+    OpsRF (vCels u cs) r ↔ ∃ c ∈ cs, ∃ p ∈ c.req, r = u p.1 := by
+  rw [opsRF_nodef _ (vCels_nodef u cs)]
+  constructor
+  · rintro ⟨op, h, e⟩
+    obtain ⟨c, hc, h⟩ := List.mem_flatMap.mp h
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp h
+    exact ⟨c, hc, p, hp, by simpa [aliasReads, aliasDst, Opt.poleRegs] using e⟩
+  · rintro ⟨c, hc, p, hp, rfl⟩
+    exact ⟨_, List.mem_flatMap.mpr ⟨c, hc, List.mem_map.mpr ⟨p, hp, rfl⟩⟩, by simp [aliasReads, aliasDst, Opt.poleRegs]⟩
+
+theorem mem_defsOf_vImms {u : Nat → Nat} {cs : List SoftCall} {r : Nat} :
+    r ∈ defsOf (vImms u cs) ↔ ∃ c ∈ cs, ∃ p ∈ c.req, ∃ y ∈ flattenNeed p.2, r = u y := by
+  unfold defsOf vImms
+  simp only [List.mem_filterMap, List.mem_flatMap, List.mem_map]
+  constructor
+  · rintro ⟨op, ⟨c, hc, p, hp, y, hy, rfl⟩, e⟩
+    exact ⟨c, hc, p, hp, y, hy, by simpa [aliasDst] using e.symm⟩
+  · rintro ⟨c, hc, p, hp, y, hy, rfl⟩
+    exact ⟨_, ⟨c, hc, p, hp, y, hy, rfl⟩, rfl⟩
+
+theorem not_opsRF_vImms (u : Nat → Nat) (cs : List SoftCall) (r : Nat) : ¬ OpsRF (vImms u cs) r :=
+  opsRF_reads (fun _ => False) _ (fun op hop z hz => by
+    obtain ⟨c, -, hop⟩ := List.mem_flatMap.mp hop
+    obtain ⟨p, -, hop⟩ := List.mem_flatMap.mp hop
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hop
+    simp [aliasReads, aliasDst, Opt.poleRegs] at hz) r
+
+/-- **The virtual ops read first exactly the sources of the calls at `k`.** -/
+theorem opsRF_vOpsL {u : Nat → Nat} {cs : List SoftCall} {k r : Nat} :
+    OpsRF (vOpsL u cs k) r ↔ ∃ c ∈ cs, c.head = k ∧ ∃ p ∈ c.req, r = u p.1 := by
+  unfold vOpsL
+  rw [opsRF_append, defsOf_nodef _ (vCels_nodef _ _), opsRF_vCels]
+  simp only [List.mem_filter, decide_eq_true_eq, List.not_mem_nil, not_false_eq_true, true_and,
+    not_opsRF_vImms, or_false]
+  constructor
+  · rintro ⟨c, ⟨hc, e⟩, h⟩; exact ⟨c, hc, e, h⟩
+  · rintro ⟨c, hc, e, h⟩; exact ⟨c, ⟨hc, e⟩, h⟩
+
+/-- **The virtual ops define exactly the req registers of the calls at `k`.** -/
+theorem mem_defsOf_vOpsL {u : Nat → Nat} {cs : List SoftCall} {k r : Nat} :
+    r ∈ defsOf (vOpsL u cs k) ↔ ∃ c ∈ cs, c.head = k ∧ ∃ p ∈ c.req, ∃ y ∈ flattenNeed p.2, r = u y := by
+  unfold vOpsL
+  rw [defsOf_append, defsOf_nodef _ (vCels_nodef _ _), List.nil_append, mem_defsOf_vImms]
+  simp only [List.mem_filter, decide_eq_true_eq]
+  constructor
+  · rintro ⟨c, ⟨hc, e⟩, h⟩; exact ⟨c, hc, e, h⟩
+  · rintro ⟨c, hc, e, h⟩; exact ⟨c, ⟨hc, e⟩, h⟩
+
+/-- **Liveness in other blocks** (track O49e; O49c's `liveK_move` is the instance at `bl1 = bl2`,
+`X = False`): each block of `bl2` is one of `bl1` with the same parameters and end, whose body reads
+first what `bl2`'s does (or a register of `X`) and defines no more but what it reads first; a kill of
+`K1` is one of `K2` or of `M`, and a block of `bl2` that jumps to a label defines (or kills in `K2`)
+what `M` kills there.  Then a register live in `bl2` with `K2` at a label where `M` does not kill it
+is live in `bl1` with `K1`, or in `X`. -/
+theorem liveK_sim {bl1 bl2 : Map Blob} {K1 K2 M : Nat → Nat → Prop} {X : Nat → Prop}
+    (hb : ∀ k b2, HoonMap.get bl2 k = some b2 → ∃ b1, HoonMap.get bl1 k = some b1 ∧ b1.par = b2.par ∧
+      b1.fin = b2.fin ∧ (∀ r, OpsRF b2.body r → OpsRF b1.body r ∨ X r) ∧
+      ∀ r, r ∈ defsOf b1.body → r ∈ defsOf b2.body ∨ OpsRF b1.body r)
+    (hK : ∀ x y, K1 x y → K2 x y ∨ M x y)
+    (hM : ∀ k b j y, HoonMap.get bl2 k = some b → j ∈ getJmps b.fin → M j.there y → y ∈ blockDefs b ∨ K2 k y)
+    {k r : Nat} (h : LiveK bl2 K2 k r) : ¬ M k r → LiveK bl1 K1 k r ∨ X r := by
+  induction h with
+  | @here k b2 r hb2 hr hk =>
+    intro hm
+    obtain ⟨b1, h1, ep, ef, rf, df⟩ := hb k b2 hb2
+    obtain ⟨hp, hr⟩ := hr
+    have hp1 : r ∉ b1.par := by rw [ep]; exact hp
+    have hk1 : ¬ K1 k r := fun h => (hK k r h).elim hk hm
+    rcases hr with hr | ⟨hd, hf⟩
+    · rcases rf r hr with hr | hx
+      · exact Or.inl (LiveK.here h1 ⟨hp1, Or.inl hr⟩ hk1)
+      · exact Or.inr hx
+    · by_cases d : r ∈ defsOf b1.body
+      · rcases df r d with d | d
+        · exact absurd d hd
+        · exact Or.inl (LiveK.here h1 ⟨hp1, Or.inl d⟩ hk1)
+      · exact Or.inl (LiveK.here h1 ⟨hp1, Or.inr ⟨d, by rw [ef]; exact hf⟩⟩ hk1)
+  | @next k b2 j r hb2 hj _ hd hk ih =>
+    intro hm
+    obtain ⟨b1, h1, ep, ef, -, df⟩ := hb k b2 hb2
+    have hp1 : r ∉ b1.par := fun e => hd (mem_blockDefs.mpr (Or.inl (by rw [← ep]; exact e)))
+    have hk1 : ¬ K1 k r := fun h => (hK k r h).elim hk hm
+    by_cases d : r ∈ defsOf b1.body
+    · rcases df r d with d | d
+      · exact absurd (mem_blockDefs.mpr (Or.inr d)) hd
+      · exact Or.inl (LiveK.here h1 ⟨hp1, Or.inl d⟩ hk1)
+    rcases ih (fun h => (hM k b2 j r hb2 hj h).elim hd hk) with h | hx
+    · refine Or.inl (LiveK.next h1 (by rw [ef]; exact hj) h ?_ hk1)
+      rw [mem_blockDefs]
+      exact fun e => e.elim hp1 d
+    · exact Or.inr hx
+
 /-- **The kills at a run's answer**: each entry of its tree (the root at its target) first defines
 its sure need (`lazK`), each soft call's head its req needs (`softV`). -/
 def RunK (nex : NextL S) (sf : Map SoftCall) (x r : Nat) : Prop :=
@@ -338,21 +532,24 @@ chose the other branch (`checks/Ska/DefFirstRunCheck.lean`). -/
 def Orphan (s : GenSf Map) (nex : NextL S) (r : Nat) : Prop :=
   r < s.g.re ∧ ¬ Defd (unpM s.g) r ∧ ∀ x, ¬ RunK nex s.soft x r
 
-/-- **What the run's end owes the finish** (OPEN; the orphan form EXECUTED), at the top run's answer
+/-- **What the run's end owes the finish** (OPEN; every field EXECUTED), at the top run's answer
 `nex` and state `g1`:
-* `orphan`: every register live at the answer's target, each entry of its tree defining its sure
-  need first and each soft head its req needs (`RunK`), in the blocks read modulo `unproxy`, is an
-  orphan (`checks/Ska/DefFirstRunCheck.lean`, (LCO) at every sub-run);
+* `orphan` (track O49e: in the VIRTUAL form, `checks/Ska/DefFirstRunCheck.lean` [20]): in the blocks
+  read modulo `unproxy` with each soft head's virtual ops after its body (`Post`, `vOpsL`: it reads
+  its req sources, then defines its req registers), every register live at the answer's target, each
+  entry of its tree defining its sure need first (`lazK`), is an orphan (O49d's soft-kill form, which
+  says nothing of the sources, was [17]; the relational form at every sub-run is (LCO));
 * (track O49c, the state facts the stage `coerce` reads, `Ska/DefFirstRunCoerce.lean`) `defLt`: the
   registers with a definition (modulo `unproxy`) are below `re`; `unp`: `unproxy` keeps the fresh
-  registers and those of the tree's needs (no key of `cond`: the `ncond` / `econd` of the plain
-  runs' posts); `into`: every jump into a key of the soft map comes from the key's head
-  (`+soft-bond` makes `head -> key -> last`, `+insert-hop` re-points the key's own block only);
-  `ent`: the run's entry is no key of the soft map. -/
+  registers, those of the tree's needs (no key of `cond`: the `ncond` / `econd` of the plain runs'
+  posts) and (track O49e, [21]) those of the req needs; `into`: every jump into a key of the soft map
+  comes from the key's head (`+soft-bond` makes `head -> key -> last`, `+insert-hop` re-points the
+  key's own block only); `ent`: the run's entry is no key of the soft map. -/
 structure DFCoEnd (nex : NextL S) (g1 : GenSf Map) : Prop where
-  orphan : ∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r
+  orphan : ∀ bl, Post (vOpsL (unproxy g1.g.cond) (softCalls g1.soft)) (unpM g1.g) bl →
+    ∀ r, LiveK bl (lazK nex.th.there nex.laz) nex.th.there r → Orphan g1 nex r
   defLt : ∀ y, Defd (unpM g1.g) y → y < g1.g.re
-  unp : ∀ y, (g1.g.re ≤ y ∨ ∃ x, lazK nex.th.there nex.laz x y) → unproxy g1.g.cond y = y
+  unp : ∀ y, (g1.g.re ≤ y ∨ ∃ x, RunK nex g1.soft x y) → unproxy g1.g.cond y = y
   into : ∀ k b (j : Jmp) c, HoonMap.get (unpM g1.g) k = some b → j ∈ getJmps b.fin →
     HoonMap.get g1.soft j.there = some c → k = c.head
   ent : HoonMap.get g1.soft nex.th.there = Option.none
@@ -377,8 +574,10 @@ def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : 
 /-- **The stage facts of the finish** (OPEN; `softDone` EXECUTED at the 501 registered compiles,
 `checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry, `nedF`
 the input need), on the blocks read modulo `unproxy`:
-* `softDone`: from "after `+coerce-lazy` every register live at `e` with the soft kills is undefined
-  and no req register", after `+soft-done` no defined register is live at `e`;
+* `softDone`: from "after `+coerce-lazy` every register live at `e` in the virtual form (`Post`,
+  `vOpsL`: each soft head reads its req sources and defines its req registers after its body) is
+  below `re`, undefined and no req register" (track O49e; EXECUTED, [19]), after `+soft-done` no
+  defined register is live at `e`;
 * `pes`: at a pessimized need, `+coerce-soft` keeps it (`DFPes`; nothing at `~`).
 `+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is
 the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c). -/
@@ -390,8 +589,8 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     softDone softEmit tapS g3 = some g3' →
-    (∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
-      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x) →
+    (∀ bl, Post (vOpsL (unproxy g3.g.cond) (softCalls g3.soft)) (unpM g3.g) bl →
+      ∀ r, Live bl nex.th.there r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x) →
     NoDefLive (unpM g3') nex.th.there
   pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
@@ -424,6 +623,24 @@ end Fin
 #check @needOrdAllocRegs_blocks
 #check @defFirst_of_noDefLive
 #check @DFPes
+#check @post
+#check @Post
+#check @post_exists
+#check @vCels
+#check @vImms
+#check @vOpsL
+#check @softCalls
+#check @opsRF_nodef
+#check @defsOf_nodef
+#check @vCels_nodef
+#check @opsRF_vCels
+#check @mem_defsOf_vImms
+#check @not_opsRF_vImms
+#check @opsRF_vOpsL
+#check @mem_defsOf_vOpsL
+#check @liveK_sim
+#check @mem_softCalls
+#check @pre_post
 
 end Raw
 end SkaModel
