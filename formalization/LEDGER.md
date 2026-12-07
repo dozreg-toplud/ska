@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `ReadsLoop` IS FALSE UNDER `TotInv` AND THE RAW `KidPass`: `witMeetTwin` (track O43, 2026-12-07,
+  `reports-2026-12-07/track-O43.md`; 37cea98f, f81a40d1, 25aadb18).  An 11-block map
+  (`checks/Ska/KidMeetTwinWitness.lean`, `#guard`, seconds): its bad block is a kid only at level 2
+  raw; `+remove-useless-branching` collapses a re-test into a hop to the side it had decided against,
+  the meet at the join then has two kept edges, no block is a kid after any later pass, and the model's
+  `+alias` keeps the bad block.  So no per-pass form that `TotInv` and the raw `KidPass` imply gives
+  `ReadsLoop`: `PassKeepsKid` is false for O40's kept-edge form too, and `optTotal_of_kidPass` rests on
+  a false hypothesis (marked; `full17_linked` does not read it).  Survey of the ten hand witnesses:
+  every one with level-1 kids raw keeps `ReadsIn` after `+alias`; on the corpus level 1 holds raw and
+  after every pass.  `Compiler.RawLevelOneReads` (OPEN): level-1 kids raw at every bad block give
+  `ReadsLoop`.  Whether the generator can emit the shape is settled by execution next (O44), not asked.
 - DPV: `+sect` WHOLE, `pes` A BELL, THE RENAMING FROM `KeyDefFree` (track C3, 2026-12-07,
   `reports-2026-12-07/track-C3.md`; 56bdd050, fe77c46d, 4729c430, d3cbc042, d984d871).
   `downParV_sect` (`+sect` whole keeps DPV given `SectCondOK`); `sectCondOK_of_site` (`SectCondOK`
