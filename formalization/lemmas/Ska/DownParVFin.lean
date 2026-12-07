@@ -21,8 +21,10 @@ The n-ary soft finish (`finishLFCS2`) runs `runLCS2`, then `+need-ord-alloc-regs
 * `UnproxyArgPar`: **the named premise** (the renaming fact of `+to-straight`, track O41's):
   `unproxy` takes no argument of a jump and a parameter of a block, distinct, to one register.
 * **`toStraightF_downPar`**: `+to-straight` keeps `DownPar` (both paths) given `RawSt` and
-  `UnproxyArgPar`; **`finPes_none_downPar`**; **`downPar_finishLFCS2`**: `DownPar` of the straight at
-  `pes = ~` from `RunEndDPV`, `SoftDoneDP` and `UnproxyArgPar`.
+  `UnproxyArgPar`; **`finPes_none_downPar`**.
+* `ArgNoKey` (executed), **`unproxyArgPar_of`** (track C3): `UnproxyArgPar` from O41's `KeyDefFree`
+  and `ArgNoKey`; **`downPar_finishLFCS2`**: `DownPar` of the straight at `pes = ~` from `RunEndDPV`,
+  `SoftDoneDP`, `KeyDefFree` and `ArgNoKey` at the state handed to `finPes`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -556,9 +558,25 @@ theorem finPes_none_downPar {ring : Bell → Option Noun} {ned : Need} {o : Nat}
     (hU : UnproxyArgPar g.cond g.blocks) : DownPar c.blocks :=
   toStraightF_downPar h hR hp hU
 
+/-- No argument of a jump is a key of `cond` (a proxy).  EXECUTED at the state handed to `finPes`
+(`checks/Ska/DownParSoftCheck.lean`: 0 failures on the 483 registered compiles; the stronger "every
+argument is defined in the blocks" FAILS there: an argument may be a register of the entry's need). -/
+def ArgNoKey (cond : Map (Nat × List Nat)) (bl : Map Blob) : Prop :=
+  ∀ y b j r, HoonMap.get bl y = some b → j ∈ getJmps b.fin → some r ∈ j.args → HoonMap.get cond r = Option.none
+
+/-- **`UnproxyArgPar` from O41's `KeyDefFree`** (no defined register is a key of `cond`, written out
+here: `TotInvUnproxy.lean` is not merged into this branch yet) and `ArgNoKey`: `unproxy` keeps both
+the argument and the parameter. -/
+theorem unproxyArgPar_of {cond : Map (Nat × List Nat)} {bl : Map Blob}
+    (hK : ∀ y, Defd bl y → HoonMap.get cond y = Option.none) (hA : ArgNoKey cond bl) :
+    UnproxyArgPar cond bl := by
+  intro y b j r z bz p hb hj hr hbz hp e
+  rwa [unproxy_none (hA y b j r hb hj hr), unproxy_none (hK p ⟨(z, Option.none), bz, hbz, hp⟩)] at e
+
 /-- **`DownPar` of the n-ary soft straight at `pes = ~`** from `DPV` at the end of the run
 (`RunEndDPV`), what `+soft-done` owes (`SoftDoneDP`), `SoftDoneSt` (a theorem on treaps) and the
-renaming fact at the state handed to `finPes` (`UnproxyArgPar`, track O41's). -/
+renaming facts at the state handed to `finPes`: O41's `KeyDefFree` (written out) and `ArgNoKey`
+(executed), which give `UnproxyArgPar` (`unproxyArgPar_of`). -/
 theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
@@ -566,11 +584,13 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     (hS : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
     (hE : RunEndDPV (S := S) (Map := Map) env snd nm)
     (hD : SoftDoneDP (S := S) (Map := Map) env snd tapS nm ord less)
-    (hU : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → UnproxyArgPar g4.cond g4.blocks) :
+    (hK : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 →
+      ∀ y, Defd g4.blocks y → HoonMap.get g4.cond y = Option.none)
+    (hA : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
     DownPar c.blocks := by
   obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
   obtain ⟨dp, R⟩ := downPar_finState hS hE hD hF
-  exact finPes_none_downPar hp R.rawSt dp (hU g4 hF)
+  exact finPes_none_downPar hp R.rawSt dp (unproxyArgPar_of (hK g4 hF) (hA g4 hF))
 
 #check @downParV_needOrdAllocRegs
 #check @downParV_coerceLazyLS
@@ -587,6 +607,8 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #check @UnproxyArgPar
 #check @toStraightF_downPar
 #check @finPes_none_downPar
+#check @ArgNoKey
+#check @unproxyArgPar_of
 #check @downPar_finishLFCS2
 #print axioms toStraightF_downPar
 #print axioms downPar_finishLFCS2
