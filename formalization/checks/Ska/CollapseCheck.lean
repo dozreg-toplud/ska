@@ -39,28 +39,28 @@ def inFragK (ks : List Key) (k : Key) : Bool :=
 -- the keys, and the members of loop SCCs
 #guard cnt (fun _ _ => true) = 241
 #guard cnt (fun _ k => loopK k) = 113
--- the nomm alone: `simFrag false` of the inlined nomm (track M8, with `%6` under `%next`: 225, 100,
--- 60 before; track M7, with `%mean`: 223, 98 before; track M6, with the dropped hints: 221, 96, 59
--- before)
-#guard cnt (fun _ k => simFrag false k.inl) = 234
-#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 109
-#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 62
+-- the nomm alone: `simFrag false` of the inlined nomm (track L7, with the kept hints: 234, 109, 62
+-- before; track M8, with `%6` under `%next`: 225, 100, 60 before; track M7, with `%mean`: 223, 98
+-- before; track M6, with the dropped hints: 221, 96, 59 before)
+#guard cnt (fun _ k => simFrag false k.inl) = 241
+#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 113
+#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 64
 -- with the hypotheses at the final views (track M6: the two soft tests agree at every direct call
 -- of every key, so the hypotheses cost nothing; with both tests false, tracks M4, M5: 87, 49, 35,
 -- 14, 26; before `%mean`, track M7: 223, 98, 60, 38, 60; before `%6` under `%next`, track M8: 225,
--- 100, 60, 40, 62)
-#guard cnt inFragK = 234
-#guard cnt (fun ks k => loopK k && inFragK ks k) = 109
-#guard cnt (fun ks k => k.scc.length > 1 && inFragK ks k) = 62
-#guard cnt (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 47
-#guard (tabs.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 69
+-- 100, 60, 40, 62; before the kept hints, track L7: 234, 109, 62, 47, 69)
+#guard cnt inFragK = 241
+#guard cnt (fun ks k => loopK k && inFragK ks k) = 113
+#guard cnt (fun ks k => k.scc.length > 1 && inFragK ks k) = 64
+#guard cnt (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 49
+#guard (tabs.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 72
 -- the hypotheses alone
 #guard cnt (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 241
 -- `CodPure` alone (track M5: proved at the table, `codPure_key` with `calleeOf_inl`; since track M8
 -- not asked, `MeanOK.pure` gives it): every direct call of every inlined nomm has a code entry
 #guard cnt (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 241
 #guard cnt (fun ks k => callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 241
-#guard cnt (fun ks k => loopK k && simFrag false k.inl && callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 109
+#guard cnt (fun ks k => loopK k && simFrag false k.inl && callsAllB (sofAgreeB (xC ks) (envF ks k)) none k.inl) = 113
 -- `MeanOK` (track M7, the hypothesis of `%mean`; at the table it holds by definition, `meanOK_tab`):
 -- its `pure`, EXECUTED at the bell of every `%mean` of every key (7 keys have one)
 #guard cnt (fun _ k => (trapBells k.inl).length > 0) = 7
@@ -75,9 +75,9 @@ def noSoftK (ks : List Key) (k : Key) : Bool :=
 
 -- a soft call somewhere at 152 keys
 #guard cnt noSoftK = 89
--- outside `simFrag false`: 7 keys (16 before track M8, 18 before track M7, 20 before track M6), all
--- with a hint (a kept dynamic hint: `CollapseRegCheck.lean`)
-#guard cnt (fun _ k => !simFrag false k.inl) = 7
-#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 7
+-- outside `simFrag false`: no key (since track L7, which put the kept hints in; 7 before, all with a
+-- kept dynamic hint, 16 before track M8, 18 before track M7, 20 before track M6)
+#guard cnt (fun _ k => !simFrag false k.inl) = 0
+#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 0
 
 end Formalization.SkaModel.SccLoop.TabCheck

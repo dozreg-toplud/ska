@@ -1344,7 +1344,9 @@ HYPOTHESIS `TrapCalls` (until track M8 also `CodPure`, by `calleeOf_inl`, `codPu
 `FlagsLoob`: `CallsOK` no longer asks it, so `FlagsLoob` is no longer a premise).  NAMED HYPOTHESES left:
 `hfr` (every member's nomm is in `simFrag false`: since track M6 the dropped hints `%fast` are in it,
 which takes the registered corpus from 51 to 78 of 105 keys; since track M7 `%mean` too, with
-`MeanOK`, which holds here by definition: `meanOK_tab`); `hso` (at the views the sweeps left
+`MeanOK`, which holds here by definition: `meanOK_tab`; since track L7 the kept hints too, so `hfr`
+says only that no member's nomm has a memo-keyed direct call: true at every key of both corpora,
+and the shape equation is EXECUTED on 48 nomms with one, `checks/Glue/LeftModelShapeCheck.lean`); `hso` (at the views the sweeps left
 the two soft tests AGREE at every direct call: `SofAgreeAt`, since track M6, which proves the soft
 call; tracks M4, M5 asked both tests false); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/

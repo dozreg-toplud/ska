@@ -25,7 +25,11 @@ under the hint's goal, then, unless `+safe-nomm` of the clue, `+past` by the clu
 `[%next none]`, `+copy`: `pair_steps` with its first run under any goal), and (track M7) `%mean`
 (`+past-if`, the body, `+lazy-bound` against the identifier of the bond, `lazyBoundS_rel`; the trap
 under the need of its arm, behind a soft bond where `+sound` drops it: `+soft-new` at `prol`,
-`softBond_up`, its middle hop paired AT ONCE with the identifier `+run-shape` puts in `sofs`)
+`softBond_up`, its middle hop paired AT ONCE with the identifier `+run-shape` puts in `sofs`), and
+(track L7) the hints `+run` keeps: a static `%11` with `+hint-static` (`+past-if`, the body under
+`%next`, `+lazy-bound` against the identifier of the bond, as the first half of `%mean`) and a dynamic
+`%11` with `+hint-dynamic` (the same, then the clue under one register, `SimAt.this`, and `+copy`);
+so only a memo-keyed direct call is outside the fragment
 (ONE induction on the nomm, every goal and `sup`), under `CallsOK`: at every direct call the NAMED
 HYPOTHESIS `SofAgreeAt` (the two soft tests agree; track M6: a soft call is in the fragment, its
 middle block paired with the identifier of `+run-shape` after the run of the formula, `RUp`); and
@@ -1964,8 +1968,9 @@ theorem six_next {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {x : SccLoop.
 /-- **The nomms the simulation is proved for.**  `nxt` says whether the goal may be `[%next laz]`
 (until track M7 a `%6` was in the fragment only where its goal was `%done` or `%pick`; since track
 M8 it is in it under every goal, `six_next`, and no clause reads `nxt` any more).  A `%11` is in it
-where `+run` drops the hint (track M6): its body keeps the hint's goal.  A `%mean` is in it (track
-M7): its body and its trap run under `%next`. -/
+where `+run` drops the hint (track M6): its body keeps the hint's goal; where `+run` keeps it
+(track L7), its body runs under `%next`.  A `%mean` is in it (track M7): its body and its trap run
+under `%next`.  So since track L7 only a memo-keyed direct call is outside. -/
 def simFrag : Bool → Nomm → Bool
   | _, Nomm.cons p q => simFrag true p && simFrag true q
   | _, Nomm.n0 _ => true
@@ -1979,8 +1984,8 @@ def simFrag : Bool → Nomm → Bool
   | _, Nomm.n2 p q Option.none => simFrag true p && simFrag true q
   | _, Nomm.n2 p q (some (_, Option.none)) => simFrag true p && simFrag true q
   | _, Nomm.n12 p q => simFrag true p && simFrag true q
-  | nxt, Nomm.n11s t q _ => !hintStatic t && simFrag nxt q
-  | nxt, Nomm.n11d t h q _ => !hintDynamic t && simFrag true h && simFrag nxt q
+  | nxt, Nomm.n11s t q _ => simFrag (nxt || hintStatic t) q
+  | nxt, Nomm.n11d t h q _ => simFrag true h && simFrag (nxt || hintDynamic t) q
   | _, Nomm.mean p _ q _ _ => simFrag true p && simFrag true q
   | _, _ => false
 
@@ -2482,34 +2487,101 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨ρ2, le2, i2', r2⟩ := pair_tail ihv ihq q (LzRel.mono le1.le _ _ rd) r1 i1 (StUp.refl _) hr3 hs2
     exact ⟨ρ2, (RUp.of_up (StUp.gen (g' := g2) (Nat.le_trans b1 b2))).trans (le1.trans le2), i2', r2⟩
   | Nomm.n11s t q body, nxt, hf, sup, hc => by
-    simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihq := sim_run env snd x hm q nxt hf.2 sup hc
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
-    simp only [runLCS2, hf.1, Bool.not_false, if_true] at hr
-    simp only [runShape, hf.1, Bool.not_false, if_true] at hs
-    exact ihq gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+    cases ht : hintStatic t with
+    | false =>
+      simp only [simFrag, ht, Bool.or_false] at hf
+      have ihq := sim_run env snd x hm q nxt hf sup hc
+      simp only [runLCS2, ht, Bool.not_false, if_true] at hr
+      simp only [runShape, ht, Bool.not_false, if_true] at hs
+      exact ihq gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+    | true =>
+      -- the kept static hint (track L7): `+past-if`, the body under `%next`, `+lazy-bound` against
+      -- the identifier of the bond (the first half of `%mean`)
+      simp only [simFrag, ht, Bool.or_true] at hf
+      have ihq := sim_run env snd x hm q true hf sup hc
+      simp only [runLCS2, ht, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+      simp only [runShape, ht, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hs
+      obtain ⟨gol, st1, f1, hs⟩ := st_bind hs
+      obtain ⟨lf, st2, f2, hs⟩ := st_bind hs
+      obtain ⟨i, st3, f3, hs⟩ := st_bind hs
+      simp only [idS, Option.some.injEq, Prod.mk.injEq] at f3
+      obtain ⟨rfl, rfl⟩ := f3
+      cases st_pure hs
+      obtain ⟨nx, s2, e2, hr⟩ := st_bind hr
+      obtain ⟨nx2, s3, e3, hr⟩ := st_bind hr
+      obtain ⟨epil, s4, e4, hr⟩ := st_bind hr
+      obtain ⟨nf1, s5, e5, hr⟩ := st_bind hr
+      obtain ⟨nf2, s6, e6, hr⟩ := st_bind hr
+      obtain ⟨prol, s7, e7, hr⟩ := st_bind hr
+      cases st_pure hr
+      obtain ⟨rn, u2⟩ := simpleNextS_rel hg e2
+      obtain ⟨ρ1, R3, I3, r3⟩ := pastIfS_rel (hm.sound q) rn (hi.up u2) e3 f1
+      have u4 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e4
+      obtain ⟨ρ2, R5, I5, r5⟩ := ihq (CGoalL.next nx2.laz (jmp0 epil)) (GoalS.next gol) region _ _ _ _ _ _ _
+        (goOK_true _) r3 (I3.up u4) e5 f2
+      obtain ⟨R6, I6, r6, -⟩ := lazyBoundS_rel r5 I5 e6
+      have u7 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e7
+      exact ⟨_, ((RUp.of_up u2).trans (R3.trans ((RUp.of_up u4).trans (R5.trans R6)))).trans (RUp.of_up u7),
+        I6.up u7, r6⟩
   | Nomm.n11d t h q body, nxt, hf, sup, hc => by
-    simp only [simFrag, Bool.and_eq_true, Bool.not_eq_true'] at hf
     simp only [CallsOK, CallsAll] at hc
-    have ihh := sim_run env snd x hm h true hf.1.2 sup hc.1
-    have ihq := sim_run env snd x hm q nxt hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
-    simp only [runLCS2, hf.1.1, Bool.not_false, if_true] at hr
-    simp only [runShape, hf.1.1, Bool.not_false, if_true] at hs
-    obtain ⟨nexF, s1, e1, hr1⟩ := st_bind hr
-    obtain ⟨lf, st1, f1, hs1⟩ := st_bind hs
-    rcases Bool.eq_false_or_eq_true (safeNomm h) with hh | hh
-    · rw [if_pos hh] at hr1 hs1
-      cases st_pure hr1
-      cases st_pure hs1
-      exact ihq gL gS region s _ st _ ρ _ _ hgo hg hi e1 f1
-    · rw [if_neg (by rw [hh]; exact Bool.false_ne_true)] at hr1 hs1
-      obtain ⟨nex2', s2, e2, hr2⟩ := st_bind hr1
-      obtain ⟨nex1, s3, e3, hr3⟩ := st_bind hr2
-      obtain ⟨l2', st2, f2, hs2⟩ := st_bind hs1
-      obtain ⟨l1, st3, f3, hs3⟩ := st_bind hs2
-      exact pair_steps ihq ihh hgo hg lzRel_none hi e1 e2 e3 hr3 f1 f2 f3 hs3
+    cases ht : hintDynamic t with
+    | false =>
+      simp only [simFrag, ht, Bool.or_false, Bool.and_eq_true] at hf
+      have ihh := sim_run env snd x hm h true hf.1 sup hc.1
+      have ihq := sim_run env snd x hm q nxt hf.2 sup hc.2
+      simp only [runLCS2, ht, Bool.not_false, if_true] at hr
+      simp only [runShape, ht, Bool.not_false, if_true] at hs
+      obtain ⟨nexF, s1, e1, hr1⟩ := st_bind hr
+      obtain ⟨lf, st1, f1, hs1⟩ := st_bind hs
+      rcases Bool.eq_false_or_eq_true (safeNomm h) with hh | hh
+      · rw [if_pos hh] at hr1 hs1
+        cases st_pure hr1
+        cases st_pure hs1
+        exact ihq gL gS region s _ st _ ρ _ _ hgo hg hi e1 f1
+      · rw [if_neg (by rw [hh]; exact Bool.false_ne_true)] at hr1 hs1
+        obtain ⟨nex2', s2, e2, hr2⟩ := st_bind hr1
+        obtain ⟨nex1, s3, e3, hr3⟩ := st_bind hr2
+        obtain ⟨l2', st2, f2, hs2⟩ := st_bind hs1
+        obtain ⟨l1, st3, f3, hs3⟩ := st_bind hs2
+        exact pair_steps ihq ihh hgo hg lzRel_none hi e1 e2 e3 hr3 f1 f2 f3 hs3
+    | true =>
+      -- the kept dynamic hint (track L7): as the kept static hint, then the clue under one register
+      -- (`[%next this]`, `SimAt.this`) and `+copy`
+      simp only [simFrag, ht, Bool.or_true, Bool.and_eq_true] at hf
+      have ihh := sim_run env snd x hm h true hf.1 sup hc.1
+      have ihq := sim_run env snd x hm q true hf.2 sup hc.2
+      simp only [runLCS2, ht, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+      simp only [runShape, ht, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hs
+      obtain ⟨gol, st1, f1, hs⟩ := st_bind hs
+      obtain ⟨lf, st2, f2, hs⟩ := st_bind hs
+      obtain ⟨i, st3, f3, hs⟩ := st_bind hs
+      simp only [idS, Option.some.injEq, Prod.mk.injEq] at f3
+      obtain ⟨rfl, rfl⟩ := f3
+      obtain ⟨lt, st4, f4, hs⟩ := st_bind hs
+      obtain ⟨nx, s2, e2, hr⟩ := st_bind hr
+      obtain ⟨nx2, s3, e3, hr⟩ := st_bind hr
+      obtain ⟨toke, s4, e4, hr⟩ := st_bind hr
+      obtain ⟨epil, s4', e4', hr⟩ := st_bind hr
+      obtain ⟨nf1, s5, e5, hr⟩ := st_bind hr
+      obtain ⟨nf2, s6, e6, hr⟩ := st_bind hr
+      obtain ⟨prol, s7, e7, hr⟩ := st_bind hr
+      obtain ⟨nt, s8, e8, hr⟩ := st_bind hr
+      obtain ⟨rn, u2⟩ := simpleNextS_rel hg e2
+      obtain ⟨ρ1, R3, I3, r3⟩ := pastIfS_rel (hm.sound q) rn (hi.up u2) e3 f1
+      have u4 := (BoUpS.liftS boUp_re).le _ _ _ e4
+      have u4' := (BoUpS.liftS (boUp_emit _)).le _ _ _ e4'
+      obtain ⟨ρ2, R5, I5, r5⟩ := ihq (CGoalL.next nx2.laz (jmp0 epil)) (GoalS.next gol) region _ _ _ _ _ _ _
+        (goOK_true _) r3 (I3.up (u4.trans u4')) e5 f2
+      obtain ⟨R6, I6, r6, -⟩ := lazyBoundS_rel r5 I5 e6
+      have u7 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e7
+      obtain ⟨ρ4, R8, I8, r8⟩ := SimAt.this ihh I6 u7 e8 f4
+      obtain ⟨u9, I9, r9⟩ := copyS_rel I8 r8 (LzRel.mono (fun o i h => R8.le _ _ h) _ _ r6) hr hs
+      exact ⟨ρ4, (((RUp.of_up u2).trans (R3.trans ((RUp.of_up (u4.trans u4')).trans (R5.trans R6)))).trans R8).trans
+        (RUp.of_up u9), I9, r9⟩
   | Nomm.n12 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK, CallsAll] at hc
