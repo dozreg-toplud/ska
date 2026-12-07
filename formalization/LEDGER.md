@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFRunEnd`'s STATE PART ON THE GOAL STACK; THE ORPHAN FORM MODULO `unproxy` IS NO RUN INVARIANT (track O51,
+  2026-12-07, `reports-2026-12-07/track-O51.md`; 387cb753 .. d975a5da).  New `Ska/DFEnd.lean`: `DFSt`
+  (`DFCoEnd`'s five state facts over the goal stack), its seven laws `gFam_DFSt`, `dfSt_gen0`, `dfCoEnd_of`
+  (`DFCoEnd` from the orphan form plus `DFSt` at the answer's stack).  EXECUTED (`checks/Ska/DFEndCheck.lean`,
+  23 s, a wrapper over `runG`): `DFSt` and the RAW orphan form hold before and after every sub-run (501
+  compiles, 396 witnesses); the orphan form MODULO `unproxy` fails mid-run at 11 of 501 (a register live at a
+  `%6` branch's target through a proxy that `+sect` reroutes only after both branches ran; smallest 517 nodes),
+  never at the run's end.  Decision (coordinator): the raw form at the stack's entries plus one bridge to
+  `unproxy` at the end (O51b).  `full17_linked` byte-identical.
 - THE DIRECT CALL IN THE NEW TOWER; `DirFragLabs` PROVED AT 35 MEMBERS (track B7, 2026-12-07, continuation of B6,
   `reports-2026-12-07/track-B7.md`; b96d6d96 .. e7fa17dc).  `nextGC0_dirN`, `tagCA_dirN`, `nextGC0_dirN0` (the
   direct call `[2 p q b]` in `NextGC0` at entry-free goals, from `callLBN_runF` through `RunOKLS.toGen`),
