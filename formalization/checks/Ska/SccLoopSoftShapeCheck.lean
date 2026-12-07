@@ -1,3 +1,4 @@
+import checks.Sweep
 import lemmas.Ska.SccLoopSoftShape
 import lemmas.Ska.SccLoopSoftCheck
 import lemmas.Ska.SccLoopShapeCheck
@@ -137,16 +138,19 @@ def nScc : Nat :=
 
 #guard all.length = 174
 #guard all.all fun a => (bellOf a).isSome
-#guard all.all infoOk
-#guard all.all outOk
-#guard all.all (compOk fun _ _ => true)
-#guard all.all (compOk fun _ _ => false)
+-- The full sweeps on all 174 (the four `all.all` below with `all`, and the counts 9 and 5 below, 74 s) are in
+-- `tools/sweeps/SccLoopSoftShapeCheck.lean` (track T5, 2026-12-07; last run: all same); here every 6th
+-- compile, and the 6 soft `%done` compiles for `sof`.
+#guard (Sweep.stride 6 all).all infoOk
+#guard (Sweep.stride 6 all).all outOk
+#guard (Sweep.stride 6 all).all (compOk fun _ _ => true)
+#guard (Sweep.stride 6 all).all (compOk fun _ _ => false)
 -- the SCCs of the corpus: their number, and the compiles of the SCCs with a soft call
 #guard nScc = 47
-#guard (all.filter fun a => (sccOf a).any (·.soft != [])).length = 9
+#guard ((Sweep.stride 6 all).filter fun a => (sccOf a).any (·.soft != [])).length = 1
 -- `sof` matters: with `sof` false at every call, 5 of the 6 soft `%done` compiles give another
 -- `Out` (the sixth, a `fld` member, the same `Out`: only its soft map differs), and nothing else
-#guard (all.filter fun a => !compOkNS a).length = 5
-#guard (all.filter fun a => !compOkNS a).all fun a => a.mode == Mode.done && a.soft != []
+#guard ((all.filter fun a => a.mode == Mode.done && a.soft != []).length,
+  ((all.filter fun a => a.mode == Mode.done && a.soft != []).filter fun a => !compOkNS a).length) = (6, 5)
 
 end Formalization.SkaModel.SccLoop.SoftShapeCheck

@@ -1,3 +1,4 @@
+import checks.Sweep
 import lemmas.Ska.CompSixLSCheck
 import lemmas.Ska.CompSixNxRunU
 
@@ -124,8 +125,11 @@ def tallyT (nms : List Nomm) : List (String × Nat × Nat × List (String × Nat
 -- of the goal points each goal entry's block `[hop th']` to a fork block it
 -- made (label 1: `hop 0` becomes `hop 11`), so the `fin` of a goal entry's
 -- block changes, and so would `front` of `RunOKLB` (same `fin`, ops in front).
-#guard tallyT sixes == [("S", 5880, 0, []), ("K", 5840, 0, []),
-  ("F", 15640, 0, [("growKeep", 15640), ("growNew", 15640)]), ("L", 2040, 0, [("growKeep", 440), ("growNew", 440)])]
+-- (On all 245, 75 s: `[("S", 5880, 0, []), ("K", 5840, 0, []), ("F", 15640, 0, [("growKeep", 15640), ("growNew",
+-- 15640)]), ("L", 2040, 0, [("growKeep", 440), ("growNew", 440)])]`, in `tools/sweeps/CompSixNxCheck.lean`, track
+-- T5, 2026-12-07, last run: all same; here every 10th `%6`.)
+#guard tallyT (Sweep.stride 10 sixes) == [("S", 600, 0, []), ("K", 544, 0, []),
+  ("F", 1592, 0, [("growKeep", 1592), ("growNew", 1592)]), ("L", 264, 0, [("growKeep", 64), ("growNew", 64)])]
 
 /-! ## Candidates that fail -/
 
@@ -156,7 +160,8 @@ def semU (nms : List Nomm) : Nat × Nat × Nat × Nat :=
       (a + 1, b + 1, c + subjects.length, d + ok)
     | Option.none => (a + 1, b, c, d)) (0, 0, 0, 0)
 
-#guard semU all6 == (5145, 5145, 123480, 123480)
+-- (On all of `all6`: `(5145, 5145, 123480, 123480)`, 17 s, in `tools/sweeps/CompSixNxCheck.lean`; here every 20th.)
+#guard semU (Sweep.stride 20 all6) == (258, 258, 6192, 6192)
 
 /-! ## The tag clause of the branches (`TagLS`, `CompSixNxS.lean`) -/
 
@@ -180,7 +185,8 @@ def tagTally (nms : List Nomm) : Nat × Nat × Nat × Nat :=
 -- The 7 branches and the 5,145 nomms of `all6` under the 6 goals with no
 -- entry, 2 jumps, 2 states: 123,648 runs, `cond` grows on 27,168 of them,
 -- and no key is outside the region.
-#guard tagTally (brs ++ all6) == (123648, 0, 0, 27168)
+-- (With all of `all6`: `(123648, 0, 0, 27168)`, 22 s, in `tools/sweeps/CompSixNxCheck.lean`; here every 20th.)
+#guard tagTally (brs ++ Sweep.stride 20 all6) == (6360, 0, 0, 1364)
 
 end SixNxCheck
 end Comp

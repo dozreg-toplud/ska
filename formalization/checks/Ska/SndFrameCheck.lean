@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.SoftAgreeCheck
 
 /-! # `SndFrame` (LEDGER 10.2 rows 9 and 10), EXECUTED on the models (track X1, 2026-12-04)
@@ -82,16 +83,19 @@ def allSteps : List (List Key × List Key) := seqs.flatMap steps
 #guard (allSteps.map fun s => s.1.length).sum = 778
 #guard (allSteps.map fun s => (s.1.filter fun k => !k.nm.noHint).length).sum = 60
 -- THE CHECK, row 10 (`SndFrame.nary`): the same straight (code 0) or no answer on both sides (code 10)
-#guard tally (allSteps.flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (sndT s.1))) = [(0, 7156), (10, 3736)]
+-- (The four tallies on all 121 steps, 125 s: `[(0, 7156), (10, 3736)]`, `[(0, 413), (10, 7)]`, and with `+sound`
+-- false `[(0, 6584), (5, 572), (10, 3736)]`, `[(0, 42), (5, 357), (10, 7), (12, 14)]`, are in
+-- `tools/sweeps/SndFrameCheck.lean`, track T5, 2026-12-07, last run: all same; here every 8th step.)
+#guard tally ((Sweep.stride 8 allSteps).flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (sndT s.1))) = [(0, 904), (10, 552)]
 -- THE CHECK, row 9 (`SndFrame.mono`), at the hinted old keys
-#guard tally (allSteps.flatMap fun s => (s.1.filter fun k => !k.nm.noHint).flatMap (monoKey s.1 s.2 (sndT s.1))) =
-  [(0, 413), (10, 7)]
+#guard tally ((Sweep.stride 8 allSteps).flatMap fun s => (s.1.filter fun k => !k.nm.noHint).flatMap (monoKey s.1 s.2 (sndT s.1))) =
+  [(0, 70), (10, 7)]
 
 /-! ## Liveness: `+sound` constant false on the old side -/
 
-#guard tally (allSteps.flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (fun _ _ => false))) =
-  [(0, 6584), (5, 572), (10, 3736)]
-#guard tally (allSteps.flatMap fun s => (s.1.filter fun k => !k.nm.noHint).flatMap (monoKey s.1 s.2 (fun _ _ => false))) =
-  [(0, 42), (5, 357), (10, 7), (12, 14)]
+#guard tally ((Sweep.stride 8 allSteps).flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (fun _ _ => false))) =
+  [(0, 818), (5, 86), (10, 552)]
+#guard tally ((Sweep.stride 8 allSteps).flatMap fun s => (s.1.filter fun k => !k.nm.noHint).flatMap (monoKey s.1 s.2 (fun _ _ => false))) =
+  [(0, 14), (5, 49), (10, 7), (12, 7)]
 
 end Formalization.SkaModel.SccLoop.SndFrameCheck

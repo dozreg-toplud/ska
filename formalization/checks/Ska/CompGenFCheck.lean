@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.CompGenCheck
 import lemmas.Ska.CompGen
 
@@ -225,8 +226,11 @@ entry (so `FrontRG`'s premise is `EntA` of the result's needs at `a`, not
 the block unproxied). -/
 #guard repRuns GenCheck.runP sixes (flatGoals LSXCheck.jumps statesH) == 12060
 #guard repResRuns GenCheck.runP sixes (flatGoals LSXCheck.jumps statesH) == 270
-#guard tallyF GenCheck.runP sixes (flatGoals LSXCheck.jumps statesH) SixCheck.subjects false ==
-  (472500, 0, 288540, 209100, 0, 0, 263808)
+-- (Full: `tallyF GenCheck.runP sixes (flatGoals LSXCheck.jumps statesH) SixCheck.subjects false ==
+-- (472500, 0, 288540, 209100, 0, 0, 263808)`, 72 s, in `tools/sweeps/CompGenFCheck.lean` (track T5,
+-- 2026-12-07; last run: all same); here every 20th `%6`.)
+#guard tallyF GenCheck.runP (Sweep.stride 20 sixes) (flatGoals LSXCheck.jumps statesH) SixCheck.subjects false ==
+  (24660, 0, 15270, 9513, 0, 0, 12702)
 
 /-! famB: `all6` (a `%6` in every position) under the 30 flat goals, one jump,
 one state: the 41,330 runs that re-point an entry, 8 subjects.  K2 never
@@ -234,8 +238,12 @@ fails; K1 fails on 2,526 of the 167,816 re-pointed entries, so a phase-F
 run may read its goal's sure registers in a re-pointed entry's path
 (`x = true`; first witness `[[6 [2 [0 3] [0 2]] [0 2] [0 3]] [4 [2 [0 3] [0 2]]]]`
 under the goal `[[v0 ~] v1]` with a bond at `1`). -/
-#guard repRuns GenCheck.runP all6 (flatGoals [jmp0 1] [genAtH 4 4]) == 41330
-#guard tallyF GenCheck.runP all6 (flatGoals [jmp0 1] [genAtH 4 4]) subs8 true == (204094, 0, 168408, 167816, 2526, 0, 167816)
+-- (Full: `repRuns GenCheck.runP all6 (flatGoals [jmp0 1] [genAtH 4 4]) == 41330` and `tallyF GenCheck.runP all6
+-- (flatGoals [jmp0 1] [genAtH 4 4]) subs8 true == (204094, 0, 168408, 167816, 2526, 0, 167816)`, 105 s, in
+-- `tools/sweeps/CompGenFCheck.lean`; here every 50th nomm of `all6`: K1 still fails, on 57 entries.)
+#guard repRuns GenCheck.runP (Sweep.stride 50 all6) (flatGoals [jmp0 1] [genAtH 4 4]) == 783
+#guard tallyF GenCheck.runP (Sweep.stride 50 all6) (flatGoals [jmp0 1] [genAtH 4 4]) subs8 true ==
+  (4176, 0, 3449, 3427, 57, 0, 3427)
 
 end GenFCheck
 end Comp

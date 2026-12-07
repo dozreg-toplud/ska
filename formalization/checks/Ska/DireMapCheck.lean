@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.TotInvGenCheck
 import checks.Ska.DoneFinCheck
 import checks.Ska.SoftAgreeCheck
@@ -133,10 +134,14 @@ open Formalization.SkaModel.SccLoop
 -- defOnceR, readsLoop]`.  NOTHING FAILS.
 -- `+compile-unary`, the no-ring whole-subject finish: the registered tables, then `tabdump.py`'s
 #guard (let u := unaryOf tabsR; (u.1, u.2.1, tallyF u.2.2)) == (105, 105, 105, [0, 0, 0, 0, 0, 0, 0, 0], 2264, 105)
-#guard (let u := unaryOf tabsT; (u.1, u.2.1, tallyF u.2.2)) == (241, 241, 241, [0, 0, 0, 0, 0, 0, 0, 0], 6199, 240)
+-- (on all of `tabsT`, with the ring model below, 52 s: `(241, 241, 241, [0, 0, 0, 0, 0, 0, 0, 0], 6199, 240)` and
+-- `(223, 223, 223, [0, 0, 0, 0, 0, 0, 0, 0], 5058, 222)`, in `tools/sweeps/DireMapCheck.lean`, track T5,
+-- 2026-12-07, last run: all same; here every 8th table, both models in one guard: `tabsT` is decoded once)
+#guard (let t := Formalization.Sweep.stride 8 tabsT; let u := unaryOf t; let v := ringOf t;
+  ((u.1, u.2.1, tallyF u.2.2), (v.1, v.2.1, tallyF v.2.2))) ==
+  ((32, 32, 32, [0, 0, 0, 0, 0, 0, 0, 0], 1056, 32), (27, 27, 27, [0, 0, 0, 0, 0, 0, 0, 0], 567, 27))
 -- the ring model at the hint-free keys
 #guard (let u := ringOf tabsR; (u.1, u.2.1, tallyF u.2.2)) == (52, 52, 52, [0, 0, 0, 0, 0, 0, 0, 0], 876, 52)
-#guard (let u := ringOf tabsT; (u.1, u.2.1, tallyF u.2.2)) == (223, 223, 223, [0, 0, 0, 0, 0, 0, 0, 0], 5058, 222)
 -- `+compile-scc`'s members at the 501 `%done` runs: `(records, runs reaching the finish, plain finishes
 -- answering, pessimized finishes tried, answering)`, then the plain straights, then the pessimized ones
 #guard (let n := narySet HintRegCheck.regs HintRegCheck.envG HintRegCheck.snd; (n.1, tallyF n.2.1, tallyF n.2.2)) ==

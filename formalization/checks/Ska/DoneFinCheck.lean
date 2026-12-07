@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.SccLoopHintSoftCheck
 import checks.Ska.SureNormCheck
 
@@ -80,9 +81,12 @@ def pesN (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (
         let new := needToOrd (bakeNeed nedF (Sock.mk d.cape d.data)).1
         ((prevs d).filter fun p => msgOrdKept new p d.cape != new).length
 
-#guard HintRegCheck.regs.all fun g => doneFin (HintRegCheck.envG g) HintRegCheck.snd g.d == all6
-#guard HintSoftCheck.regs.all fun g => doneFin (HintSoftCheck.envG g) HintSoftCheck.snd g.d == all6
-#guard HintSoftCheck.regsM.all fun g => doneFin (HintSoftCheck.envM g) HintSoftCheck.sndM g.d == all6
+-- The full sweeps of the first three sets (21 s), and of `entSummary`, `emitSummary`, `reqSummary` below
+-- (45 s), are in `tools/sweeps/DoneFinCheck.lean` (track T5, 2026-12-07; last run: all same).  Kept here:
+-- every 8th record of each set (`Sweep.stride 8`).
+#guard (Sweep.stride 8 HintRegCheck.regs).all fun g => doneFin (HintRegCheck.envG g) HintRegCheck.snd g.d == all6
+#guard (Sweep.stride 8 HintSoftCheck.regs).all fun g => doneFin (HintSoftCheck.envG g) HintSoftCheck.snd g.d == all6
+#guard (Sweep.stride 8 HintSoftCheck.regsM).all fun g => doneFin (HintSoftCheck.envM g) HintSoftCheck.sndM g.d == all6
 #guard HintSoftCheck.regsO.all fun g => doneFin (HintSoftCheck.envO g) HintSoftCheck.sndO g.d == all6
 
 -- the records counted (257, 171, 55, 18) and the pessimized finishes run
@@ -223,17 +227,19 @@ def entsRec (F : GenSf (TreapMap mugF) → List (List Bool)) (at3 : Bool) (env :
         | Option.none => []
         | some (_, g3) => F g3
 
-/-- the facts `F` at the 501 runs -/
-def entsAll (F : GenSf (TreapMap mugF) → List (List Bool)) (at3 : Bool) : List (List Bool) :=
-  (HintRegCheck.regs.map fun g => entsRec F at3 (HintRegCheck.envG g) HintRegCheck.snd g.d).flatten ++
-  (HintSoftCheck.regs.map fun g => entsRec F at3 (HintSoftCheck.envG g) HintSoftCheck.snd g.d).flatten ++
-  (HintSoftCheck.regsM.map fun g => entsRec F at3 (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).flatten ++
-  (HintSoftCheck.regsO.map fun g => entsRec F at3 (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).flatten
+/-- the facts `F` at the 501 runs (`sl`: the records of each set taken, all by default; the guards below
+keep `Sweep.stride 8`) -/
+def entsAll (F : GenSf (TreapMap mugF) → List (List Bool)) (at3 : Bool)
+    (sl : List HintRegData.RegRec → List HintRegData.RegRec := id) : List (List Bool) :=
+  ((sl HintRegCheck.regs).map fun g => entsRec F at3 (HintRegCheck.envG g) HintRegCheck.snd g.d).flatten ++
+  ((sl HintSoftCheck.regs).map fun g => entsRec F at3 (HintSoftCheck.envG g) HintSoftCheck.snd g.d).flatten ++
+  ((sl HintSoftCheck.regsM).map fun g => entsRec F at3 (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).flatten ++
+  ((sl HintSoftCheck.regsO).map fun g => entsRec F at3 (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).flatten
 
 /-- [entries, with `req ≠ ~`, with tries, of kin 0, 1, 2], then per fact [0..8]: the entries where it FAILS, among all
 entries, and among those with `req ≠ ~` (and, for [1], with tries) -/
-def entSummary (at3 : Bool) : List Nat × List (Nat × Nat) :=
-  let es := entsAll entsAt at3
+def entSummary (at3 : Bool) (sl : List HintRegData.RegRec → List HintRegData.RegRec := id) : List Nat × List (Nat × Nat) :=
+  let es := entsAll entsAt at3 sl
   let rq := es.filter (·.getD 9 false)
   let tr := es.filter (·.getD 10 false)
   ([es.length, rq.length, tr.length, (es.filter (·.getD 11 false)).length, (es.filter (·.getD 12 false)).length,
@@ -243,9 +249,9 @@ def entSummary (at3 : Bool) : List Nat × List (Nat × Nat) :=
       ((if i = 1 then tr else rq).filter fun l => !(l.getD i false)).length))
 
 -- after the run: 163 entries (127 with `req ≠ ~`, 74 with tries; kin 0, 1, 2: 65, 89, 9); nothing fails
-#guard entSummary false == ([163, 127, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
+#guard entSummary false (Sweep.stride 8) == ([28, 22, 19, 14, 13, 1], (List.range 9).map fun _ => (0, 0))
 -- where `+soft-done` starts: 163 entries (161 with `req ≠ ~`: `+coerce-lazy` asks more); nothing fails
-#guard entSummary true == ([163, 161, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
+#guard entSummary true (Sweep.stride 8) == ([28, 27, 19, 14, 13, 1], (List.range 9).map fun _ => (0, 0))
 
 /-! ## The fields of `Comp.SoftEmitOK` and `Comp.SoftDisj` (track W17, aim 3)
 
@@ -295,13 +301,13 @@ def disjB (st : GenSf (TreapMap mugF)) : Bool :=
   es.all fun p => es.all fun q => p.1 == q.1 || (labsB p.2).all fun x => !(labsB q.2).contains x
 
 /-- per field of `SoftEmitOK`, the entries where it fails; then the records where `SoftDisj` fails -/
-def emitSummary (at3 : Bool) : List Nat × Nat :=
-  let es := entsAll (fun st => (TreapMap.rap st.soft).map fun e => emitB st.g e.1 e.2) at3
+def emitSummary (at3 : Bool) (sl : List HintRegData.RegRec → List HintRegData.RegRec := id) : List Nat × Nat :=
+  let es := entsAll (fun st => (TreapMap.rap st.soft).map fun e => emitB st.g e.1 e.2) at3 sl
   ((List.range 11).map fun i => (es.filter fun l => !(l.getD i false)).length,
-   ((entsAll (fun st => [[disjB st]]) at3).filter fun l => !(l.getD 0 false)).length)
+   ((entsAll (fun st => [[disjB st]]) at3 sl).filter fun l => !(l.getD 0 false)).length)
 
-#guard emitSummary false == ((List.range 11).map fun _ => 0, 0)
-#guard emitSummary true == ((List.range 11).map fun _ => 0, 0)
+#guard emitSummary false (Sweep.stride 8) == ((List.range 11).map fun _ => 0, 0)
+#guard emitSummary true (Sweep.stride 8) == ((List.range 11).map fun _ => 0, 0)
 
 /-! ## The facts of `req` that `CutOK` reads (track W22, `Comp.ReqCut`)
 
@@ -322,11 +328,11 @@ def reqB (s : SoftCall) : List (List Bool) :=
   s.req.map fun p => [topNeB p.1 p.2, ordAllocB (needToOrd p.2), !(regsB p.2).contains p.1]
 
 /-- the requirements, and per fact the requirements where it fails -/
-def reqSummary (at3 : Bool) : Nat × List Nat :=
-  let es := entsAll (fun st => ((TreapMap.rap st.soft).map fun e => reqB e.2).flatten) at3
+def reqSummary (at3 : Bool) (sl : List HintRegData.RegRec → List HintRegData.RegRec := id) : Nat × List Nat :=
+  let es := entsAll (fun st => ((TreapMap.rap st.soft).map fun e => reqB e.2).flatten) at3 sl
   (es.length, (List.range 3).map fun i => (es.filter fun l => !(l.getD i false)).length)
 
-#guard reqSummary false == (138, [0, 0, 0])
-#guard reqSummary true == (443, [0, 0, 0])
+#guard reqSummary false (Sweep.stride 8) == (23, [0, 0, 0])
+#guard reqSummary true (Sweep.stride 8) == (73, [0, 0, 0])
 
 end Formalization.SkaModel.SccLoop.DoneFinCheck
