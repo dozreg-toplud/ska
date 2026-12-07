@@ -115,7 +115,29 @@ theorem softConsM_ops (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (
         · have := d2 y hy; dsimp only; omega
         · exact ⟨by omega, Nat.lt_succ_self _⟩
 
+/-- **A register an op of `A` mentions** (track O49h) is read first by `A` or defined by `A`: the
+`BlobIn` of a block whose ops are `softConsM_ops`'s. -/
+theorem opsRF_or_defsOf : ∀ (A : List Pole) {op : Pole} {y : Nat}, op ∈ A → y ∈ Comp.poleRegs op →
+    OpsRF A y ∨ y ∈ defsOf A
+  | [], _, _, h, _ => absurd h List.not_mem_nil
+  | a :: A, op, y, h, hy => by
+    by_cases ed : aliasDst a = some y
+    · exact Or.inr (mem_defsOf.mpr ⟨a, List.mem_cons_self, ed⟩)
+    rcases List.mem_cons.mp h with rfl | h
+    · have e0 : Comp.poleRegs op = Opt.poleRegs op := by cases op <;> rfl
+      rw [e0] at hy
+      refine Or.inl (Or.inl ?_)
+      unfold aliasReads
+      cases hd : aliasDst op with
+      | none => exact hy
+      | some d => exact (List.mem_erase_of_ne fun e => ed (by rw [e]; exact hd)).mpr hy
+    · rcases opsRF_or_defsOf A h hy with r | d
+      · exact Or.inl (Or.inr ⟨ed, r⟩)
+      · obtain ⟨op', h', e'⟩ := mem_defsOf.mp d
+        exact Or.inr (mem_defsOf.mpr ⟨op', List.mem_cons_of_mem _ h', e'⟩)
+
 #check @NRoot
+#check @opsRF_or_defsOf
 #check @nmem_of_nroot
 #check @mem_of_lookup
 #check @softConsM_ops

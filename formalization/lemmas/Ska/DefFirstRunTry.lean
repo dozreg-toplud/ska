@@ -24,8 +24,8 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 /-- `+emit` with `drop` off (`emit_eq` of `DownParVSoft.lean`, by fields). -/
 theorem emit_put {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (hd : g.drop = false)
     (h : (emit b : CM Map Nat) g = some (o, g')) :
-    o = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ g'.blocks = HoonMap.put g.blocks g.bo b := by
-  obtain ⟨rfl, rfl⟩ := emit_eq h hd; exact ⟨rfl, rfl, rfl, rfl⟩
+    o = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ g'.blocks = HoonMap.put g.blocks g.bo b ∧ g'.cond = g.cond := by
+  obtain ⟨rfl, rfl⟩ := emit_eq h hd; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem emit_re {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (hd : g.drop = false)
     (h : (emit b : CM Map Nat) g = some (o, g')) : g'.re = g.re := by
@@ -58,15 +58,15 @@ theorem live_hop {bl : Map Blob} {x r nx y : Nat} {A : List Pole}
 
 /-- `re` keeps the blocks, `bo` and `drop`. -/
 theorem re_keep {g g' : Comp.Gen Map} {r : Nat} (h : (re : CM Map Nat) g = some (r, g')) :
-    g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop := by
-  cases h; exact ⟨rfl, rfl, rfl⟩
+    g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop ∧ g'.cond = g.cond := by
+  cases h; exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- **The blocks of `monoTryLoop fail n r o`**: the blocks below the start's `bo` kept, and in any
 map `bl` that has the blocks the loop emitted, a register live at the label it returns is `r`, or
 live at `fail`, or live at `o` and no register of `n`. -/
 theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen Map) (x : Nat),
     g.drop = false → (monoTryLoop fail n r o : CM Map Nat) g = some (x, g') →
-    (∀ k, (k < g.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧
+    g'.cond = g.cond ∧ (∀ k, (k < g.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧
     g'.drop = g.drop ∧ (g.re ≤ g'.re ∧ ∀ k b, g.bo ≤ k → k < g'.bo → HoonMap.get g'.blocks k = some b →
       BlobIn (fun y => y = r ∨ NMem n y ∨ g.re ≤ y) b ∧ ∀ y ∈ blockDefs b, NMem n y ∨ g.re ≤ y) ∧
     ∀ bl : Map Blob, (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = HoonMap.get g'.blocks k) →
@@ -77,7 +77,7 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     intro r o g g' x _ h
     simp only [monoTryLoop, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨fun _ _ => rfl, Nat.le_refl _, rfl, ⟨Nat.le_refl _, fun k b h1 h2 => absurd h2 (by omega)⟩,
+    exact ⟨rfl, fun _ _ => rfl, Nat.le_refl _, rfl, ⟨Nat.le_refl _, fun k b h1 h2 => absurd h2 (by omega)⟩,
       fun _ _ y hy => Or.inr (Or.inr ⟨hy, id⟩)⟩
   | this rn =>
     intro r o g g' x hd h
@@ -85,8 +85,8 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     split at h
     · cases h
     have er := emit_re hd h
-    obtain ⟨rfl, e1, e3, e5⟩ := emit_put hd h
-    refine ⟨fun k hk => by rw [e5, HoonMap.get_put, if_neg (by omega)], by omega, e3,
+    obtain ⟨rfl, e1, e3, e5, c5⟩ := emit_put hd h
+    refine ⟨c5, fun k hk => by rw [e5, HoonMap.get_put, if_neg (by omega)], by omega, e3,
       ⟨by omega, fun k b h1 h2 hb => ?_⟩, fun bl hbl y hy => ?_⟩
     · have ek : k = g.bo := by omega
       subst ek
@@ -115,8 +115,8 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     obtain ⟨ot, g3, h3, hs⟩ := bind_some hs
     obtain ⟨oh, g4, h4, hs⟩ := bind_some hs
     obtain ⟨os, g5, h5, hs⟩ := bind_some hs
-    obtain ⟨b1, bo1, d1⟩ := re_keep h1
-    obtain ⟨b2, bo2, d2⟩ := re_keep h2
+    obtain ⟨b1, bo1, d1, c1⟩ := re_keep h1
+    obtain ⟨b2, bo2, d2, c2⟩ := re_keep h2
     have r1 : rt = g.re ∧ g1.re = g.re + 1 := by
       rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1
       obtain ⟨e1, e2⟩ := h1; subst e2; exact ⟨e1.symm, rfl⟩
@@ -124,16 +124,16 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
       rw [re_apply] at h2; simp only [Option.some.injEq, Prod.mk.injEq] at h2
       obtain ⟨e1, e2⟩ := h2; subst e2; exact ⟨e1.symm, rfl⟩
     have d2' : g2.drop = false := by rw [d2, d1]; exact hd
-    obtain ⟨T1, T2, T3, ⟨TN1, TN2⟩, TL⟩ := iht rt o g2 g3 ot d2' h3
-    obtain ⟨H1, H2, H3, ⟨HN1, HN2⟩, HL⟩ := ihh rh ot g3 g4 oh (by rw [T3]; exact d2') h4
+    obtain ⟨Tc, T1, T2, T3, ⟨TN1, TN2⟩, TL⟩ := iht rt o g2 g3 ot d2' h3
+    obtain ⟨Hc, H1, H2, H3, ⟨HN1, HN2⟩, HL⟩ := ihh rh ot g3 g4 oh (by rw [T3]; exact d2') h4
     have d4 : g4.drop = false := by rw [H3, T3]; exact d2'
     have er5 := emit_re d4 h5
-    obtain ⟨rfl, e51, e53, e55⟩ := emit_put d4 h5
+    obtain ⟨rfl, e51, e53, e55, c55⟩ := emit_put d4 h5
     have er6 := emit_re (by rw [e53]; exact d4) hs
-    obtain ⟨rfl, e61, e63, e65⟩ := emit_put (by rw [e53]; exact d4) hs
+    obtain ⟨rfl, e61, e63, e65, c65⟩ := emit_put (by rw [e53]; exact d4) hs
     have k4 : ∀ k, (k < g4.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g4.blocks k := fun k hk => by
       rw [e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_neg (by omega)]
-    refine ⟨fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], ⟨by omega, fun k b k1 k2 hb => ?_⟩,
+    refine ⟨by rw [c65, c55, Hc, Tc, c2, c1], fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], ⟨by omega, fun k b k1 k2 hb => ?_⟩,
       fun bl hbl y hy => ?_⟩
     · rw [k4 k (by omega), H1 k (by omega), T1 k (by omega), b2, b1]
     · by_cases c5 : k = g5.bo
@@ -211,8 +211,8 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     split at hs
     · cases hs
     obtain ⟨os, g5, h5, hs⟩ := bind_some hs
-    obtain ⟨b1, bo1, d1⟩ := re_keep h1
-    obtain ⟨b2, bo2, d2⟩ := re_keep h2
+    obtain ⟨b1, bo1, d1, c1⟩ := re_keep h1
+    obtain ⟨b2, bo2, d2, c2⟩ := re_keep h2
     have r1 : rt = g.re ∧ g1.re = g.re + 1 := by
       rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1
       obtain ⟨e1, e2⟩ := h1; subst e2; exact ⟨e1.symm, rfl⟩
@@ -220,16 +220,16 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
       rw [re_apply] at h2; simp only [Option.some.injEq, Prod.mk.injEq] at h2
       obtain ⟨e1, e2⟩ := h2; subst e2; exact ⟨e1.symm, rfl⟩
     have d2' : g2.drop = false := by rw [d2, d1]; exact hd
-    obtain ⟨T1, T2, T3, ⟨TN1, TN2⟩, TL⟩ := iht rt o g2 g3 ot d2' h3
-    obtain ⟨H1, H2, H3, ⟨HN1, HN2⟩, HL⟩ := ihh rh ot g3 g4 oh (by rw [T3]; exact d2') h4
+    obtain ⟨Tc, T1, T2, T3, ⟨TN1, TN2⟩, TL⟩ := iht rt o g2 g3 ot d2' h3
+    obtain ⟨Hc, H1, H2, H3, ⟨HN1, HN2⟩, HL⟩ := ihh rh ot g3 g4 oh (by rw [T3]; exact d2') h4
     have d4 : g4.drop = false := by rw [H3, T3]; exact d2'
     have er5 := emit_re d4 h5
-    obtain ⟨rfl, e51, e53, e55⟩ := emit_put d4 h5
+    obtain ⟨rfl, e51, e53, e55, c55⟩ := emit_put d4 h5
     have er6 := emit_re (by rw [e53]; exact d4) hs
-    obtain ⟨rfl, e61, e63, e65⟩ := emit_put (by rw [e53]; exact d4) hs
+    obtain ⟨rfl, e61, e63, e65, c65⟩ := emit_put (by rw [e53]; exact d4) hs
     have k4 : ∀ k, (k < g4.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g4.blocks k := fun k hk => by
       rw [e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_neg (by omega)]
-    refine ⟨fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], ⟨by omega, fun k b k1 k2 hb => ?_⟩,
+    refine ⟨by rw [c65, c55, Hc, Tc, c2, c1], fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], ⟨by omega, fun k b k1 k2 hb => ?_⟩,
       fun bl hbl y hy => ?_⟩
     · rw [k4 k (by omega), H1 k (by omega), T1 k (by omega), b2, b1]
     · by_cases c5 : k = g5.bo
@@ -307,7 +307,7 @@ the blocks emitted, a register live at the chain's last label is a tried registe
 theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat) : ∀ (l : List α) (o : Nat)
     (g g' : Comp.Gen Map) (x : Nat), g.drop = false →
     (l.foldlM (fun nxt a => monoTryCall (Nd a) nxt (R a) fail) o : CM Map Nat) g = some (x, g') →
-    (∀ k, (k < g.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧
+    g'.cond = g.cond ∧ (∀ k, (k < g.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧
     g'.drop = g.drop ∧ (g.re ≤ g'.re ∧ ∀ k b, g.bo ≤ k → k < g'.bo → HoonMap.get g'.blocks k = some b →
       BlobIn (fun y => (∃ a ∈ l, y = R a ∨ NMem (Nd a) y) ∨ g.re ≤ y) b ∧
       ∀ y ∈ blockDefs b, (∃ a ∈ l, NMem (Nd a) y) ∨ g.re ≤ y) ∧
@@ -319,15 +319,15 @@ theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat
     intro o g g' x _ h
     simp only [List.foldlM_nil, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨fun _ _ => rfl, Nat.le_refl _, rfl, ⟨Nat.le_refl _, fun k b h1 h2 => absurd h2 (by omega)⟩,
+    exact ⟨rfl, fun _ _ => rfl, Nat.le_refl _, rfl, ⟨Nat.le_refl _, fun k b h1 h2 => absurd h2 (by omega)⟩,
       fun _ _ y hy => Or.inr (Or.inr ⟨hy, nofun⟩)⟩
   | cons a rest ih =>
     intro o g g' x hd h
     simp only [List.foldlM_cons] at h
     obtain ⟨o1, g1, h1, h⟩ := bind_some h
-    obtain ⟨A1, A2, A3, ⟨AN1, AN2⟩, AL⟩ := tryLoop_live fail (Nd a) (R a) o g g1 o1 hd h1
-    obtain ⟨B1, B2, B3, ⟨BN1, BN2⟩, BL⟩ := ih o1 g1 g' x (by rw [A3]; exact hd) h
-    refine ⟨fun k hk => by rw [B1 k (by omega), A1 k (by omega)], by omega, by rw [B3, A3],
+    obtain ⟨Ac, A1, A2, A3, ⟨AN1, AN2⟩, AL⟩ := tryLoop_live fail (Nd a) (R a) o g g1 o1 hd h1
+    obtain ⟨Bc, B1, B2, B3, ⟨BN1, BN2⟩, BL⟩ := ih o1 g1 g' x (by rw [A3]; exact hd) h
+    refine ⟨by rw [Bc, Ac], fun k hk => by rw [B1 k (by omega), A1 k (by omega)], by omega, by rw [B3, A3],
       ⟨by omega, fun k b k1 k2 hb => ?_⟩, fun bl hbl y hy => ?_⟩
     · by_cases c : g1.bo ≤ k
       · obtain ⟨Bi, Bd⟩ := BN2 k b c k2 hb
