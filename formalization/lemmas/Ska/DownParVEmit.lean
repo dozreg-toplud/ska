@@ -17,6 +17,20 @@ four paths: no tries, the flag path, the free path, `%mean`), then through `+sof
   registers are a sublist of another's).  `softTries_mem` is the membership instance (the tries'
   registers are registers of `req`); O45's `softCutsM_nd` (`TotInvSoftDone.lean`) is the `NdLt`
   instance.
+* `noCyc_back`, `rfrom_hopB`, `rfrom_noJ`, **`rfrom_liftTo`** (a path whose end the changed label
+  does not reach survives the change), **`rfrom_add`** (a state that only adds blocks has the old
+  paths), `rfrom_sameFin`, `okAt_ge`, `emit_facts`, `emir_facts`.
+* **`ds_tryFold`**: the fold of `+mono-try-call` over the tries (the free path) keeps `DS`.
+* `FailR` (what `fail` reaches: new labels with nothing, or labels `last` reaches that reach neither
+  `last` nor `head`), `failR_of`, **`ds_softFlagR`** (C5's `ds_softFlag` from `FailR`); `PlainR`,
+  `plainR_of` (`out` reaches none of `head`, `last`, `plain`, from `NoCyc` and `hl`).
+* `MeanRub`, `EmitPre` (the premises that are not run facts; EXECUTED by
+  `checks/Ska/DownParDistCheck.lean` and `DownParEmitCheck.lean`); **`ds_softEmit`**: one
+  `+soft-emit` keeps `DS`, on its four paths.
+* **`ds_softDoneL`**: the loop of `+soft-done` keeps `DS` (with `RG` and `SoftEnt`, as `rg_softDoneL`).
+* `SoftEntEnd` (`softEnt_fin`'s clause; `softEntEnd_of` from `RunPre`, `SoftCases`, `CovNode`),
+  `SoftDonePre` (`ArgLt` where `+soft-done` starts and `EmitPre` at each entry); **`softDoneDP_of`**:
+  `SoftDoneDP` from them; `softDoneDP_treap`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -1010,6 +1024,17 @@ theorem softDoneDP_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
 #check @SoftDonePre
 #check @softDoneDP_of
 #print axioms softDoneDP_of
+
+/-- **`SoftDoneDP` on treaps** (`+tap:by` as `tapS`): `softDoneDP_of` with its two facts of `tapS`
+(`TreapMap.mem_tap`, `tap_keys_nodup`). -/
+theorem softDoneDP_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hE : SoftEntEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
+    (hP : SoftDonePre (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less) :
+    SoftDoneDP (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less :=
+  softDoneDP_of (fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => tap_keys_nodup m) hE hP
+
+#check @softDoneDP_treap
+#print axioms softDoneDP_treap
 
 end Raw
 end SkaModel
