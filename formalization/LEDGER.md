@@ -1879,6 +1879,14 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- NEEDNEW A THEOREM; `callee` TO SOFTANS AND `RefOptFacts` (track L5, 2026-12-07, continuation of L4,
+  `reports-2026-12-07/track-L5-left.md`; 2b36abd0 .. d5fbe030).  `needNew_tab` (`Glue/LeftModel.lean`): at any code
+  table with `CodeClosed`, `InfoCalls`, `TrapCalls`, `FlagsLoob`, `CodeAna`, `NoAx0` of its entries, the reference's
+  need at a non-pessimized bell is the table's (`refS_need`, `tabNeed_nn`, `tabEv`, `needNew_of`: `ordT` is the
+  shape of the same run); no L1 needed.  `tabDone_sureOf`.  `callee_tab`: `callee` from SOFTANS (totality,
+  executed; REFANS by `refS_some_of_softR`) and `RefOptFacts` (the four `NaryFacts` facts at the reference's finish;
+  OPTTOT by `optTotal_refS`).  `EvNeed` generalized (configuration and entry invariant).  `full17_linked`
+  byte-identical.
 - `DFRunEnd`'s END FACTS FROM `DFG` ALONE (track O51c, 2026-12-07, continuation of O51b,
   `reports-2026-12-07/track-O51c.md`; c65d9edd .. 4bc1bd10).  `DFOrph` restated in an AUGMENTED raw form (a
   pseudo-definition of every proxy key after each definition of its original: `augBlob`, `keysTo`; at every
