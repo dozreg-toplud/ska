@@ -1879,6 +1879,23 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE AUTHOR'S `+coerce-lazy` PATCH, LINKED (track L2, 2026-12-07, `reports-2026-12-07/track-L2.md`;
+  Hoon `52f25204`, pill sha256 `583bb2ed...`, then 714afe7e, c0362186, e5a46853, 9bcbc29a and the
+  forward merge ff573286 onto 9ac2e813).  `sure-loop` of `+coerce-lazy` carries `up` (the nearest `%both`'s register and the
+  axis below it): a part the collapse left out is read from that whole register (`kern-need` of the
+  target at the axis, `soft-ask` at a soft block), and a cell need against a `%this` / `%both`
+  target goes the same way; only paths that crashed before change (W14's `[2 bld [1 fol]]`).  The
+  unpatched desk rebuilds the old pill byte for byte; `covrun` prints `%same` twice; the hint dumps
+  regenerate byte-identical.  Model: `sureLoop` / `sureLoopS` take `up`, new `sureNone` /
+  `sureNoneS`; links re-proved (`cz_loop`, `czS_loop`, `cz_down`, `cz_nut`; nouns from
+  `tools/gen/coercelazy.py`, manifest row `coercelazy`).  `CovOrd fb u` generalizes the cover
+  (`CovOrd false false` the old one, kept by `+coerce-soft`); `CovNode` is now `CovOrd true false`,
+  WEAKER, so `coerceFin_ret`, `finishLFCS2_of` and `memFinS2_of` ask less under the same text.
+  EXECUTED: the new `CovNode` at all 2250 nodes and at W14's witness (`FinCoverCheck`); NOT proved.
+  In the forward merge `raw_sureLoop` / `raw_sureLoopP` take an outer need `N` and `up` (new
+  `sureR_kern`, `raw_sureNone`, `sureRP_kern`, `raw_sureNoneP`, `qs_sureNoneS`; `SureR` unchanged).
+  `noTry` is stricter; `SndFrameCheck`: 18 comparisons where neither side answered now give the
+  same straight.  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `+soft-done` ANSWERS FROM TWO FACTS OF THE SOFT ENTRIES (track W17, 2026-12-07,
   `reports-2026-12-07/track-W17.md`; a8824024, 248f466e, 5a5bf0a5).  EXECUTED
   (`checks/Ska/DoneFinCheck.lean`): every assert of `+soft-emit` holds at all 163 soft entries
