@@ -1879,6 +1879,37 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- OLD REACH DOES NOT GROW: THE SIMULATION `SimR` (track W28d, 2026-12-07, continuation of W28c,
+  `reports-2026-12-07/track-W28d.md`; 0a343f9d .. 5a61dcbe).  `Ska/RunTotalReach.lean`: `SimR N g g'`
+  (each label of `g'` mapped to one of `g`: the identity on old labels off `N`, every jump of `g'`
+  matched by a path of `g`), `SimR.old_reach` (a path of `g'` between two old labels is one of `g`),
+  `simR_frame` (every step but `+insert-hop`), `simR_insert` (`+insert-hop` closing a fork entry's
+  chain), `trans`, `congr`, `grow`, `hcl`, the fork primitives as runs, `sr_forkNeed`.  FINDING: no
+  per-step field works (`+insert-hop` alone makes new reach between old labels).  OPEN (W28e): the
+  whole-`+fork` theorem, the `UpP` field, `SoftEmitAsk` (a), `MeanRub`.  `full17_linked` byte-identical.
+- THE `%mean` ORPHAN IS HARMLESS (track T4, 2026-12-07, TEST ONLY, `reports-2026-12-07/track-T4.md`;
+  e98c19f1, 0d12e3d0).  The user asked whether O49's orphan is a bug in the `%mean` handling.  It comes
+  from `+fork-need` / `+fork-sure` (6010-6028), which emit both kids' hops before either branch is
+  compiled; the yes branch `[0 0]` is compiled by `+bomb` (3915, 6608), which drops its lazy need, so
+  its kid's register has no definition; `+fork`'s dispatch `brz` (6164-6166) tests a proxy of the `%6`'s
+  own `brn` register, so the kid is reached only with the value that crashed.  Not specific to `%mean`
+  (a `ream` compile with no hint shows it).  `tools/hoon/meanorphan.py`: over 1,518 straights, 233 have
+  an orphan before `+optimize` (388 hops: 275 with no static path, 113 with contradicting tests, 0
+  feasible); after `+optimize` none (`+alias` folds the second test, 8812-8826).  If raw code should have
+  none: pass `~` in the kid hops of a `+bomb`ed branch (4220-4227), the author's call.  No Lean file.
+- `DefFirst` AT THE FINISH FROM A RUN INVARIANT AND THREE STAGES (track O49, 2026-12-07,
+  `reports-2026-12-07/track-O49.md`; e7db0fa7 .. e21732bc).  TEST FIRST (`checks/Ska/DefFirstRunCheck.lean`,
+  the full sweep in about 70 s): at every sub-run of `runLCS2` and every finish stage of the 501
+  registered compiles, "no defined register live at the goal's target" holds but does not compose;
+  track D's `LiveC` modulo `unproxy` fails at 14 / 70 / 20 / 8 records (a soft callee register read by
+  the plain block, defined by `+soft-emit` at the head after the run); with the soft kills 2 `%mean`
+  failures remain, ORPHANS (a register nothing defines, passed on a path an earlier test makes
+  infeasible: block `7` hops to `10` with `r2`; harmless for `DefFirst`); (LCO) = with orphans allowed:
+  0 failures.  `Ska/DefFirstRun.lean`: `defFirst_finishLFCS2_of` (`DefFirst c.blocks` from `DFRunEnd`
+  and `DFStages`), `noDefLive_prep`, `noDefLive_addOps`, `noDefLive_unpM_addOps`,
+  `needOrdAllocRegs_blocks`, the frame `LFrame`, `LF`, `LF.bind'`, `lf_softAsk`, `lf_liftS`.  OPEN:
+  `DFRunEnd` (needs G1b's goal-indexed run with a ghost set), `DFStages.straight`, `.coerce`,
+  `.softDone` (O49b).  `full17_linked` byte-identical.
 - THE RUN CALCULUS WITH A POST-INVARIANT AND A GOAL STACK (track G1, 2026-12-07,
   `reports-2026-12-07/track-G1.md`; de9e2fee, de787687).  `kurT` / `KeepI` take a post-invariant `J`
   (default `I`); `kur_bind` composes it (13 binds name `J₁`); `kurR` is an abbrev of `kurRG π I Gs rp`
