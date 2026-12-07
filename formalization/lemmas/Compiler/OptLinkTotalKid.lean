@@ -79,7 +79,12 @@ asked: the driver keeps `TopoInvR` across these two passes only when nothing cha
 the old form (track O38: `+remove-useless-branching` broke it on `witCopyTwin`, a map with every clause
 of `TotInv`, `checks/Ska/KidRubWitness.lean`).  Track O40: `KidAt`'s kids now dominate over the KEPT
 edges (`Opt.KeptDom`), and the form is executed true after every pass of every round on all 1,076 raw
-straights and on `witCopyTwin` (`checks/Ska/KidKeptCheck.lean`).  OPEN. -/
+straights and on `witCopyTwin` (`checks/Ska/KidKeptCheck.lean`).  FALSE again (track O43):
+`witMeetTwin` (`checks/Ska/KidMeetTwinWitness.lean`, every clause of `TotInv`, the form raw at level `2`)
+loses it at `+remove-useless-branching`: a decided test whose sides are twins becomes a hop into the side
+it decided against, which is a join, and the join's meet then has two kept edges.  The model's `+alias`
+keeps the bad block on the loop's output there, so no per-pass form that the raw `KidPass` gives can hold
+(`RawLevelOneReads` states what the raw side has to give instead). -/
 def PassKeepsKid (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
   ∀ (n : Nat) (bl bl' : Map Blob) (ch : Bool), TotInv bl → KidPass n bl →
     (removeUselessBranching bl = some (ch, bl') ∨ removeEmptyMiddle fuel bl = some (ch, bl')) → KidPass n bl'
@@ -114,7 +119,22 @@ theorem kidLoop_of_pass {P : Passes Map} {N : Nat}
   exact kidGate_of_pass
     (structLoop_kidPass (hD fuel) (hP fuel) fuel bl topo _ r hJ ((hD fuel).topo _ _ hJ ht) hK h)
 
+/-- **What the raw side has to give instead** (track O43; OPEN, a hypothesis of nothing): the structural
+loop and the walk of `+alias` keep no bad block of a raw map each of whose bad blocks has a kid of LEVEL `1`
+(`DeadN bl true 1`: nothing excluded, so `KeptDom` is `Dom`, `OnlyPred` the one predecessor, `Src` over
+every edge, and no ORPHAN).  The raw `KidPass` (any level) does not give `ReadsLoop`: `witMeetTwin`
+(`checks/Ska/KidMeetTwinWitness.lean`) needs level `2` raw and `+alias` keeps its bad block.  Executed: the
+five hand witnesses with level `1` raw (`witHop`, `witRub`, `witGuard`, `witOpen`, `witOne`) keep `ReadsIn`,
+and level `1` holds raw and after every pass on all 1,076 straights (`corpusK`,
+`checks/Ska/KidKeptCheck.lean`).  Level `1` is not kept pass by pass (`witOpen`, `witOne` need level `2`
+from the first `+remove-useless-branching` on), so a proof carries the raw level-`1` kids through the loop
+rather than a per-pass form. -/
+def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
+  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → DeadN bl true 1 B) →
+    ReadsLoop pick N bl
+
 #check @PassKeepsKid
+#check @RawLevelOneReads
 #check @structLoop_kidPass
 #check @kidLoop_of_pass
 #check @readsKept_of_kidGate
