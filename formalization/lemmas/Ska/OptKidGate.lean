@@ -16,7 +16,7 @@ over the block map:
   only (`all = false`: only the sides where `+alias` refines, not the second side of a `%brz`);
 * **`Behind bl q s v`** (the PATH form of X17's `behind`): some `L` dominating `q` has one reachable
   predecessor `X`, whose end has `L` on its refining side `s = v`;
-* **`Src bl dead q s v`** (track O29): `+alias` knows `s = v` at `q`: `Behind`, or a copy `%mov u s`
+* **`Src bl ex q s v`** (track O29): `+alias` knows `s = v` at `q`: `Behind`, or a copy `%mov u s`
   at a block dominating `q` that knows `u = v`, or the MEET at a join dominating `q` whose edge
   sources, but the `dead` ones, know `s = v`;
 * **`KidDirect`**, **`KidCopy`**, **`DeadN`**, **`KidGate n bl`**: every reachable block that reads a
@@ -57,9 +57,11 @@ set_option linter.unusedSimpArgs false
 /-- **`L` dominates `q`**: every path of blocks from `0` to `q` passes `L`. -/
 def Dom (bl : Map Blob) (L q : Nat) : Prop := ∀ p, BPath bl (q :: p) → L ∈ q :: p
 
-/-- **`X` is the only reachable predecessor of `L`.** -/
-def OnlyPred (bl : Map Blob) (L X : Nat) : Prop :=
-  ∀ p b j, Reach bl p → HoonMap.get bl p = some b → j ∈ getJmps b.fin → j.there = L → p = X
+/-- **`X` is the only reachable predecessor of `L` whose edge into `L` is not excluded** (`ex p L`:
+the walk of `+alias` has taken the edge out of `L`'s `rev.gen` by `L`'s turn, `ExGone`; track O33: R1
+refines at the one KEPT predecessor, `witOne`).  X17's form is `ex` empty. -/
+def OnlyPred (bl : Map Blob) (ex : Nat → Nat → Prop) (L X : Nat) : Prop :=
+  ∀ p b j, Reach bl p → HoonMap.get bl p = some b → j ∈ getJmps b.fin → j.there = L → ¬ ex p L → p = X
 
 /-- **The end `f` tests `s` and has `L` on its side `s = v` only** (the other target is another
 block).  `all = false` admits only the sides where `+alias` refines (8443-8466): both sides of a
@@ -72,8 +74,8 @@ def TestSide (all : Bool) (s v L : Nat) : Termin → Prop
 
 /-- **`q` lies behind the side `s = v`** (X17's `behind`, as a path fact): some `L` that dominates `q`
 has one reachable predecessor `X`, whose end has `L` on its refining side `s = v`. -/
-def Behind (bl : Map Blob) (q s v : Nat) : Prop :=
-  ∃ L X bX, Dom bl L q ∧ OnlyPred bl L X ∧ Reach bl X ∧ HoonMap.get bl X = some bX ∧
+def Behind (bl : Map Blob) (ex : Nat → Nat → Prop) (q s v : Nat) : Prop :=
+  ∃ L X bX, Dom bl L q ∧ OnlyPred bl ex L X ∧ Reach bl X ∧ HoonMap.get bl X = some bX ∧
     TestSide false s v L bX.fin
 
 /-- **`+alias` knows `s = v` at `q`** (track O29; X17's `behind` closed under the structural loop):
@@ -83,20 +85,20 @@ predecessor into it and its parameter becomes such a copy, `witHop`); or the MEE
 that dominates `q`: every block with an edge into `J` that is not `dead` knows `s = v`, and one (`E0`)
 does (R2: `join-info` keeps an equal `has-imm`; a dead block has no edge kept;
 `+remove-empty-middle` makes the test's join take its edges from the kids' tests, `witOpen`). -/
-inductive Src (bl : Map Blob) (dead : Nat → Prop) : Nat → Nat → Nat → Prop
-  | behind {q s v : Nat} : Behind bl q s v → Src bl dead q s v
+inductive Src (bl : Map Blob) (ex : Nat → Nat → Prop) : Nat → Nat → Nat → Prop
+  | behind {q s v : Nat} : Behind bl ex q s v → Src bl ex q s v
   | mov {q s v D u : Nat} {bD : Blob} : Reach bl D → Dom bl D q → HoonMap.get bl D = some bD →
-      Pole.mov u s ∈ bD.body → Src bl dead D u v → Src bl dead q s v
+      Pole.mov u s ∈ bD.body → Src bl ex D u v → Src bl ex q s v
   | meet {q s v J E0 : Nat} {bE0 : Blob} {j0 : Jmp} : J ≠ 0 → Dom bl J q → Reach bl E0 →
-      HoonMap.get bl E0 = some bE0 → j0 ∈ getJmps bE0.fin → j0.there = J → Src bl dead E0 s v →
-      (∀ E bE j, Reach bl E → HoonMap.get bl E = some bE → j ∈ getJmps bE.fin → j.there = J → ¬ dead E →
-        Src bl dead E s v) → Src bl dead q s v
+      HoonMap.get bl E0 = some bE0 → j0 ∈ getJmps bE0.fin → j0.there = J → Src bl ex E0 s v →
+      (∀ E bE j, Reach bl E → HoonMap.get bl E = some bE → j ∈ getJmps bE.fin → j.there = J → ¬ ex E J →
+        Src bl ex E s v) → Src bl ex q s v
 
 /-- **DIRECT**: `B` has one reachable predecessor `q`, whose end tests `s` with `B` on its side
 `s = 1 - v` only, and `q` knows `s = v` (`Src`, track O29; X17's form: `Behind`). -/
-def KidDirect (bl : Map Blob) (dead : Nat → Prop) (B : Nat) : Prop :=
-  ∃ q bq s v, Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl B q ∧ TestSide true s (1 - v) B bq.fin ∧
-    Src bl dead q s v
+def KidDirect (bl : Map Blob) (ex : Nat → Nat → Prop) (B : Nat) : Prop :=
+  ∃ q bq s v, Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl ex B q ∧ TestSide true s (1 - v) B bq.fin ∧
+    Src bl ex q s v
 
 /-- An edge into `J` from the reachable block `E`, passing `a` at the parameter position `k` (`~` for
 a missing argument too, as X17's `insAt`). -/
@@ -106,9 +108,9 @@ def EdgeIn (bl : Map Blob) (J k E : Nat) (a : Option Nat) : Prop :=
 /-- **The GUARD at `q`** of the `~` edges `sig` into `J`: `q` lies behind the side `c = w` of a test of
 one register `c` at a block `X` that `J` dominates, while every block of `sig` knows `c = 1 - w`
 (`Src`). -/
-def Guard (bl : Map Blob) (dead : Nat → Prop) (q J : Nat) (sig : Nat → Prop) : Prop :=
-  ∃ L X bX c w, Dom bl L q ∧ OnlyPred bl L X ∧ Reach bl X ∧ Dom bl J X ∧ HoonMap.get bl X = some bX ∧
-    TestSide true c w L bX.fin ∧ ∀ E, sig E → Src bl dead E c (1 - w)
+def Guard (bl : Map Blob) (ex : Nat → Nat → Prop) (q J : Nat) (sig : Nat → Prop) : Prop :=
+  ∃ L X bX c w, Dom bl L q ∧ OnlyPred bl ex L X ∧ Reach bl X ∧ Dom bl J X ∧ HoonMap.get bl X = some bX ∧
+    TestSide true c w L bX.fin ∧ ∀ E, sig E → Src bl ex E c (1 - w)
 
 /-- **COPY**: as DIRECT at `q`, but `s` is the parameter `k` of a join `J` (not the entry `0`) that
 dominates `q`: every edge into `J` that passes a register `u` there leaves a block that knows `u = v`
@@ -116,18 +118,31 @@ dominates `q`: every edge into `J` that passes a register `u` there leaves a blo
 it dominate `q`, so `B` too, `kg_dom_only`; `KidGate` asks it at the bad block, which the kid
 dominates, track O27).  (`J ≠ 0`: the entry has no edge in, so the edge clauses would say nothing,
 and `+alias` gives its parameters no facts.) -/
-def KidCopy (bl : Map Blob) (dead : Nat → Prop) (B G : Nat) : Prop :=
-  ∃ q bq s v J bJ k, J ≠ 0 ∧ Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl B q ∧
+def KidCopy (bl : Map Blob) (ex : Nat → Nat → Prop) (B G : Nat) : Prop :=
+  ∃ q bq s v J bJ k, J ≠ 0 ∧ Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl ex B q ∧
     TestSide true s (1 - v) B bq.fin ∧ Dom bl J q ∧ HoonMap.get bl J = some bJ ∧ bJ.par[k]? = some s ∧
-    (∀ E u, EdgeIn bl J k E (some u) → Src bl dead E u v) ∧
-    ((∀ E, ¬ EdgeIn bl J k E none) ∨ Guard bl dead G J (fun E => EdgeIn bl J k E none))
+    (∀ E u, EdgeIn bl J k E (some u) → ¬ ex E J → Src bl ex E u v) ∧
+    ((∀ E, EdgeIn bl J k E none → ex E J) ∨ Guard bl ex G J (fun E => EdgeIn bl J k E none ∧ ¬ ex E J))
 
 /-- **`G` is dominated by a kid** (DIRECT, or COPY guarded at `G`), whose `Src` facts may skip the
 blocks of level `k` (track O29): level `0` is nothing, level `k + 1` the kids whose `Src` meets skip
 the blocks of level `k`.  X17's and O27's forms are level `1` (`Behind`, no meet). -/
+def KidAt (bl : Map Blob) (ex : Nat → Nat → Prop) (G : Nat) : Prop :=
+  ∃ K, Dom bl K G ∧ (KidDirect bl ex K ∨ KidCopy bl ex K G)
+
+/-- **The edges excluded at level `k`** (track O33, executed as `exAt` in `checks/Ska/KidPassCheck.lean`):
+level `0` none; at level `k + 1` the edges out of a block dominated by a kid that reads the edges of
+level `k` (it is dropped, `deadN_dropped`), and the edges on the side `d` of a test of `r` whose
+source knows `r = 1 - d` over the edges of level `k` (`+alias` folds that test away from them, R4).
+Every one leaves `rev.gen` before its target's turn (`exN_gone`). -/
+def ExN (bl : Map Blob) : Nat → Nat → Nat → Prop
+  | 0, _, _ => False
+  | k + 1, P, Y => KidAt bl (ExN bl k) P ∨ ∃ bP r d, Reach bl P ∧ HoonMap.get bl P = some bP ∧
+      TestSide true r d Y bP.fin ∧ Src bl (ExN bl k) P r (1 - d)
+
 def DeadN (bl : Map Blob) : Nat → Nat → Prop
   | 0, _ => False
-  | k + 1, G => ∃ K, Dom bl K G ∧ (KidDirect bl (DeadN bl k) K ∨ KidCopy bl (DeadN bl k) K G)
+  | k + 1, G => KidAt bl (ExN bl k) G
 
 /-- **`B` reads a register that is not defined and not below `n`.** -/
 def BadAt (n : Nat) (bl : Map Blob) (B : Nat) : Prop :=
@@ -146,6 +161,14 @@ dominates the bad block), `+remove-hops` makes a join parameter a `%mov` (`witHo
 block (`witMid`, `checks/Ska/KidSrcCheck.lean`), so a raw hypothesis needs X17's form. -/
 def KidGate (n : Nat) (bl : Map Blob) : Prop :=
   ∀ B, Reach bl B → BadAt n bl B → ∃ k, DeadN bl k B
+
+/-- **The excluded edges have left `rev.gen` by their target's turn** (track O33): at the turn of `Y`
+in the walk of `+alias`, no `P` with `ex P Y` is listed in `Y`'s `rev.gen`.  `OnlyPred`, the meet of
+`Src` and COPY's edges read only the other edges, the ones the walk sees (`exN_gone` for `ExN`). -/
+def ExGone (pick : List Nat → Nat) (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat))
+    (ex : Nat → Nat → Prop) : Prop :=
+  ∀ P Y pre l g, topo = pre ++ Y :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → ex P Y →
+    P ∉ g.rev Y
 
 /-! ## `has-imm` through one block -/
 
@@ -736,13 +759,14 @@ theorem kg_dom_pred {bl : Map Blob} {L o p : Nat} {b : Blob} {j : Jmp} (hL : Dom
   · exact h
 
 /-- **A dominator of the one predecessor dominates the block** (X17's guard at `q` is one at `B`). -/
-theorem kg_dom_only {bl : Map Blob} {L q B : Nat} (hL : Dom bl L q) (hOnly : OnlyPred bl B q) (hB0 : B ≠ 0) :
+theorem kg_dom_only {bl : Map Blob} {L q B : Nat} (hL : Dom bl L q) (hOnly : OnlyPred bl (fun _ _ => False) B q)
+    (hB0 : B ≠ 0) :
     Dom bl L B := by
   intro p hp
   cases hp with
   | start => exact absurd rfl hB0
   | step hp' hb hj =>
-    have e := hOnly _ _ _ (ssk_bpath_reach hp' _ List.mem_cons_self) hb hj rfl
+    have e := hOnly _ _ _ (ssk_bpath_reach hp' _ List.mem_cons_self) hb hj rfl id
     subst e
     exact List.mem_cons_of_mem _ (hL _ hp')
 
@@ -1194,10 +1218,11 @@ theorem xref_step {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {Br : 
 
 /-- **DIRECT's source at `L`**: with `XRef`, the step at `L` gives what `kinv_step` asks. -/
 theorem kinv_src_ref {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {Br : Map Blob → Prop}
-    (hD : DInvS bl Br) {L X s v : Nat} {bX : Blob} (hLX : OnlyPred bl L X) (hRX : Reach bl X)
+    (hD : DInvS bl Br) {ex : Nat → Nat → Prop} {L X s v : Nat} {bX : Blob} (hLX : OnlyPred bl ex L X)
+    (hRX : Reach bl X)
     (hbX : HoonMap.get bl X = some bX) (hside : TestSide false s v L bX.fin) {pre l : List Nat} {g g' : AGen Map}
     (ht : TopoOK bl (pre ++ L :: l)) (hI : SInv bl (pre ++ L :: l) pre g) (hK : KInv bl L s v pre g)
-    (hX : XRef L X s v pre g) (h : aliasBlock pick nargs bl g L = some g') :
+    (hX : XRef L X s v pre g) (hnex : ∀ p ∈ g.rev L, ¬ ex p L) (h : aliasBlock pick nargs bl g L = some g') :
     DefW bl (pre ++ [L]) (g'.old s) ∧ ∀ i b j, g'.info L = some i → HoonMap.get bl L = some b →
       j ∈ getJmps b.fin → immAt i (g'.old s) = some (some (Noun.atom v)) := by
   have hS : AliasSSAB bl := hD.2.1
@@ -1223,7 +1248,7 @@ theorem kinv_src_ref {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {Br
     have hrX : g.rev L = [X] := kg_single hne (hI.rev.nodup L) (fun p hp => by
       obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound L p hp
       have hpp := awr_pre ht hpT hbp hjp hep
-      exact hLX p bp jp (hI.rev.reach L p hp hpp) hbp hjp hep)
+      exact hLX p bp jp (hI.rev.reach L p hp hpp) hbp hjp hep (hnex p hp))
     rw [hrX] at hinfo
     obtain ⟨pbX, jx, hnX, hjx, hex⟩ := hI.live L X (by rw [hrX]; exact List.mem_singleton.mpr rfl) hXp
     obtain ⟨-, -, hiX, -⟩ := hK.kept X (Or.inr (by rw [hnX]; rfl))
@@ -1300,12 +1325,12 @@ theorem kg_drop_below {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠
 
 /-- **The kid is dropped** when its one predecessor `q` has no new end that jumps to it. -/
 theorem kg_kid_cut {bl : Map Blob} {pre l : List Nat} {B q : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ B :: l))
-    (hI : SInv bl (pre ++ B :: l) pre g) (hOnly : OnlyPred bl B q)
-    (hcut : ∀ pb, HoonMap.get g.new q = some pb → ∀ j ∈ getJmps pb.fin, j.there ≠ B) : g.rev B = [] := by
+    (hI : SInv bl (pre ++ B :: l) pre g) {ex : Nat → Nat → Prop} (hOnly : OnlyPred bl ex B q)
+    (hnex : ∀ p ∈ g.rev B, ¬ ex p B) (hcut : ∀ pb, HoonMap.get g.new q = some pb → ∀ j ∈ getJmps pb.fin, j.there ≠ B) : g.rev B = [] := by
   refine List.eq_nil_iff_forall_not_mem.mpr fun p hp => ?_
   obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound B p hp
   have hpp := awr_pre ht hpT hbp hjp hep
-  have e := hOnly p bp jp (hI.rev.reach B p hp hpp) hbp hjp hep
+  have e := hOnly p bp jp (hI.rev.reach B p hp hpp) hbp hjp hep (hnex p hp)
   subst e
   obtain ⟨pb, j, hpb, hj, he⟩ := hI.live B p hp hpp
   exact hcut pb hpb j hj he
@@ -1424,10 +1449,9 @@ of the walk.  `Behind`: `L` the side (R1, `xref_step`); `%mov u' u` at `D`: `L =
 (`kinv_meet`; a listed predecessor of `J` is kept, so not dead). -/
 theorem kinv_src {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
     {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
-    (hT : TopoInvR bl topo rev) {dead : Nat → Prop}
-    (hdead : ∀ G, dead G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0)
-    {E u v : Nat} (hB : Src bl dead E u v) (hRE : Reach bl E)
+    (hT : TopoInvR bl topo rev) {ex : Nat → Nat → Prop}
+    (hex : ExGone pick nargs bl topo rev ex)
+    {E u v : Nat} (hB : Src bl ex E u v) (hRE : Reach bl E)
     (hjE : ∃ bE j, HoonMap.get bl E = some bE ∧ j ∈ getJmps bE.fin)
     (hrd : ∃ o b i j, Reach bl o ∧ HoonMap.get bl o = some b ∧ ReadAt b i u ∧ j ∈ getJmps b.fin) :
     ∃ L, Dom bl L E ∧
@@ -1446,12 +1470,12 @@ theorem kinv_src {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     refine ⟨L, hdom, hstab, fun pre l g hto hw => (kg_walk hpick hD hT
       (fun pre g => KInv bl L u v pre g ∧ XRef L X u v pre g)
       ⟨kinv_init rev, fun _ _ h => absurd h List.not_mem_nil⟩ ?_ pre l g hto hw).1⟩
-    intro pre o l g g' hto _ hI hKX h
+    intro pre o l g g' hto hw hI hKX h
     have ht : TopoOK bl (pre ++ o :: l) := hto ▸ hT.1.1
     refine ⟨kinv_step hD ht hI hKX.1 h (hstab pre o l hto) (fun e => ?_),
       xref_step hD hRX hbX hside ht hI hKX.1 hKX.2 h⟩
     subst o
-    exact kinv_src_ref hD hLX hRX hbX hside ht hI hKX.1 hKX.2 h
+    exact kinv_src_ref hD hLX hRX hbX hside ht hI hKX.1 hKX.2 (fun p hp hx => hex p L pre l g hto hw hx hp) h
   | @mov E s v D u bD hRD hDq hbD hmov hsD ih =>
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmov
     have hjD : ∃ jD, jD ∈ getJmps bD.fin := by
@@ -1533,15 +1557,7 @@ theorem kinv_src {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     have hpp := awr_pre htJ hpT hbp hjp hep
     have hRp := hIJ.rev.reach J p hp hpp
     obtain ⟨pb, -, hpb, -, -⟩ := hIJ.live J p hp hpp
-    have hnd : ¬ dead p := fun hdp => by
-      obtain ⟨a, mid, hpre⟩ := List.append_of_mem hpp
-      have hw1 := hwJ
-      rw [hpre, awa_walk_append] at hw1
-      obtain ⟨gp, hwp, -⟩ := Option.bind_eq_some_iff.mp hw1
-      have htop : topo = a ++ p :: (mid ++ J :: l) := by rw [htoJ, hpre]; simp
-      obtain ⟨hr, h0⟩ := hdead p hdp hRp a _ gp htop hwp
-      rw [kg_drop_below hpick hD hT htop hwp hr h0 htoJ hwJ hpp hRp (fun π _ => List.mem_cons_self)] at hpb
-      cases hpb
+    have hnd : ¬ ex p J := fun hx => hex p J preJ l gJ htoJ hwJ hx hp
     obtain ⟨Lp, hdp, -, hKp⟩ := ih p bp jp hRp hbp hjp hep hnd hRp ⟨bp, jp, hbp, hjp⟩ hrd
     exact ⟨Lp, hdp, hKp⟩
 
@@ -1552,21 +1568,20 @@ for a `pick` that picks a member, the walk reaches a DIRECT kid `B` with an empt
 `B ≠ 0`, so `aliasBlock` drops it (`KeptBy` fails at `B`). -/
 theorem kidDirect_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
     {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
-    (hT : TopoInvR bl topo rev) {dead : Nat → Prop}
-    (hdead : ∀ G, dead G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0)
-    {B : Nat} (hK : KidDirect bl dead B) {pre l : List Nat} {g : AGen Map}
+    (hT : TopoInvR bl topo rev) {ex : Nat → Nat → Prop}
+    (hex : ExGone pick nargs bl topo rev ex)
+    {B : Nat} (hK : KidDirect bl ex B) {pre l : List Nat} {g : AGen Map}
     (hto : topo = pre ++ B :: l) (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
     g.rev B = [] ∧ B ≠ 0 := by
   obtain ⟨q, bq, s, v, hRq, hbq, hOnly, hcut, hB⟩ := hK
   have ht : TopoOK bl (pre ++ B :: l) := hto ▸ hT.1.1
   have hI := kg_sinv hpick hD hT hto hw
   obtain ⟨⟨jq, hjq, heq⟩, hsq⟩ := kg_side_jmp hcut
-  obtain ⟨L, hdom, -, hKw⟩ := kinv_src hpick hD hT hdead hB hRq ⟨bq, jq, hbq, hjq⟩
+  obtain ⟨L, hdom, -, hKw⟩ := kinv_src hpick hD hT hex hB hRq ⟨bq, jq, hbq, hjq⟩
     ⟨q, bq, bq.body.length, jq, hRq, hbq, Or.inr ⟨rfl, hsq⟩, hjq⟩
   have hKI := hKw pre (B :: l) g hto hw
   have hq : q ∈ pre := awr_pre ht (ht.2.2.2.1 q hRq) hbq hjq heq
-  refine ⟨kg_kid_cut ht hI hOnly fun pb hpb => ?_, kg_ne_zero ht hq⟩
+  refine ⟨kg_kid_cut ht hI hOnly (fun p hp hx => hex p B pre l g hto hw hx hp) fun pb hpb => ?_, kg_ne_zero ht hq⟩
   obtain ⟨-, -, hiq, -⟩ := hKI.kept q (Or.inr (by rw [hpb]; rfl))
   obtain ⟨i, hiq⟩ := Option.isSome_iff_exists.mp hiq
   exact ((hKI.below q i bq jq hq hdom hiq hbq hjq).2 pb hpb).2.1 B hcut
@@ -1582,10 +1597,9 @@ guard's test at `X`, which is folded away from its side `L` (R4); `L` is then dr
 the kid `B` is dropped, in (b) the guard's side `L`; both dominate `G` (`kg_dropped_below`). -/
 theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
     {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
-    (hT : TopoInvR bl topo rev) {dead : Nat → Prop}
-    (hdead : ∀ G, dead G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0)
-    {B G : Nat} (hK : KidCopy bl dead B G) (hdG : Dom bl B G) (hRG : Reach bl G)
+    (hT : TopoInvR bl topo rev) {ex : Nat → Nat → Prop}
+    (hex : ExGone pick nargs bl topo rev ex)
+    {B G : Nat} (hK : KidCopy bl ex B G) (hdG : Dom bl B G) (hRG : Reach bl G)
     {preG lG : List Nat} {gG : AGen Map} (htoG : topo = preG ++ G :: lG)
     (hwG : aliasWalk pick nargs bl preG (aliasInit rev) = some gG) :
     gG.rev G = [] ∧ G ≠ 0 := by
@@ -1619,6 +1633,7 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
     obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hIJ.rev.sound J p hp
     have hpp := awr_pre htJ hpT hbp hjp hep
     exact ⟨hpp, hIJ.rev.reach J p hp hpp, bp, jp, hbp, hjp, hep⟩
+  have hnexJ : ∀ p ∈ gJ.rev J, ¬ ex p J := fun p hp hx => hex p J preJ _ gJ htoJ hwJ hx hp
   -- at the turn of `J`, the state is `gJ`
   have hatJ : ∀ {pre' o l'} {g1 : AGen Map}, topo = pre' ++ o :: l' → o = J →
       aliasWalk pick nargs bl pre' (aliasInit rev) = some g1 → pre' = preJ ∧ g1 = gJ := by
@@ -1631,7 +1646,7 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
   suffices hc : (∀ pb, HoonMap.get g.new q = some pb → ∀ j ∈ getJmps pb.fin, j.there ≠ B) ∨
       ∃ D, DroppedAt pick nargs bl topo rev D ∧ Dom bl D G by
     obtain ⟨D, hDr, hd⟩ : ∃ D, DroppedAt pick nargs bl topo rev D ∧ Dom bl D G :=
-      hc.elim (fun hc => ⟨B, ⟨pre, l, g, hto, hw, kg_kid_cut ht hI hOnly hc, kg_ne_zero ht hq⟩, hdG⟩) id
+      hc.elim (fun hc => ⟨B, ⟨pre, l, g, hto, hw, kg_kid_cut ht hI hOnly (fun p hp hx => hex p B pre l g hto hw hx hp) hc, kg_ne_zero ht hq⟩, hdG⟩) id
     exact kg_dropped_below hpick hD hT hDr htoG hwG hRG hd
   have hdropq : ∀ {L preL rest} {gL : AGen Map}, topo = preL ++ L :: rest →
       aliasWalk pick nargs bl preL (aliasInit rev) = some gL → gL.rev L = [] → L ≠ 0 → Dom bl L q →
@@ -1684,7 +1699,7 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
             have hfu' : u ∈ finRegs bp.fin := by
               rw [ht1]; simp only [finRegs, jmpRegs]
               exact List.mem_filterMap.mpr ⟨some u, List.mem_of_getElem? ha, rfl⟩
-            obtain ⟨Lp, hdp, -, hKp⟩ := kinv_src hpick hD hT hdead (hval p u hE) hRp ⟨bp, t, hbp, htj⟩
+            obtain ⟨Lp, hdp, -, hKp⟩ := kinv_src hpick hD hT hex (hval p u hE (hnexJ p hp)) hRp ⟨bp, t, hbp, htj⟩
               ⟨p, bp, bp.body.length, t, hRp, hbp, Or.inr ⟨rfl, hfu'⟩, htj⟩
             have hb1 := (hKp preJ _ gJ htoJ hwJ).below p ip bp t hpp hdp hip hbp htj
             have h3 := (hb1.2 pb hpb).2.2 t _ k ht1 ht2 ha
@@ -1748,7 +1763,7 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
       | some u => exact absurd ⟨p, hp, u, bp, jp, hRp, hbp, hjp, hep, e⟩ hA
     obtain ⟨p0, hp0⟩ := List.exists_mem_of_ne_nil _ hrJ
     obtain ⟨Lg, Xg, bXg, c, w, hdLg, hLX, hRX, hdJX, hbX, hTg, hgE⟩ :=
-      hsig.resolve_left fun h => h p0 (hsigp p0 hp0)
+      hsig.resolve_left fun h => hnexJ p0 hp0 (h p0 (hsigp p0 hp0))
     have hw1 : w ≤ 1 := kg_side_le hTg
     obtain ⟨⟨jX, hjX, heX⟩, hcX⟩ := kg_side_jmp hTg
     have hrdc : ∃ o b i j, Reach bl o ∧ HoonMap.get bl o = some b ∧ ReadAt b i c ∧ j ∈ getJmps b.fin :=
@@ -1758,7 +1773,7 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
         ∀ pre l g, topo = pre ++ l → aliasWalk pick nargs bl pre (aliasInit rev) = some g →
           KInv bl Lp c (1 - w) pre g := fun p hp => by
       obtain ⟨-, hRp, bp, jp, hbp, hjp, -⟩ := hlisted p hp
-      exact kinv_src hpick hD hT hdead (hgE p (hsigp p hp)) hRp ⟨bp, jp, hbp, hjp⟩ hrdc
+      exact kinv_src hpick hD hT hex (hgE p ⟨hsigp p hp, hnexJ p hp⟩) hRp ⟨bp, jp, hbp, hjp⟩ hrdc
     obtain ⟨L0, hd0, hst0, hK0⟩ := hsrcp p0 hp0
     obtain ⟨-, hRp0, bp0, jp0, hbp0, hjp0, hep0⟩ := hlisted p0 hp0
     have hKc := (kinv_meet hpick hD hT hJ0 hRp0 hbp0 hjp0 hep0 hd0 hst0 hK0
@@ -1776,7 +1791,7 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
     have hrL : gL.rev Lg = [] := List.eq_nil_iff_forall_not_mem.mpr fun p hp => by
       obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hIL.rev.sound Lg p hp
       have hpp := awr_pre htL hpT hbp hjp hep
-      have e := hLX p bp jp (hIL.rev.reach Lg p hp hpp) hbp hjp hep
+      have e := hLX p bp jp (hIL.rev.reach Lg p hp hpp) hbp hjp hep (fun hx => hex p Lg preL restL gL htoL hwL hx hp)
       subst e
       obtain ⟨pb, j, hpb, hj, he⟩ := hIL.live Lg p hp hpp
       have hKL := hKc preL _ gL htoL hwL
@@ -1792,38 +1807,98 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
 (`kidDirect_dropped`), then `kg_dropped_below`; COPY: `kidCopy_dropped`. -/
 theorem kid_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
     {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
-    (hT : TopoInvR bl topo rev) {dead : Nat → Prop}
-    (hdead : ∀ G, dead G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0)
-    {K G : Nat} (hK : KidDirect bl dead K ∨ KidCopy bl dead K G) (hd : Dom bl K G)
+    (hT : TopoInvR bl topo rev) {ex : Nat → Nat → Prop}
+    (hex : ExGone pick nargs bl topo rev ex)
+    {K G : Nat} (hK : KidDirect bl ex K ∨ KidCopy bl ex K G) (hd : Dom bl K G)
     (hRG : Reach bl G) {pre l : List Nat} {g : AGen Map} (hto : topo = pre ++ G :: l)
     (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) : g.rev G = [] ∧ G ≠ 0 := by
   rcases hK with hK | hK
   · obtain ⟨preK, lK, gK, htoK, hwK⟩ := kg_turn hT.1.1 hto hw hRG hd
-    obtain ⟨hr, h0⟩ := kidDirect_dropped hpick hD hT hdead hK htoK hwK
+    obtain ⟨hr, h0⟩ := kidDirect_dropped hpick hD hT hex hK htoK hwK
     exact kg_dropped_below hpick hD hT ⟨preK, lK, gK, htoK, hwK, hr, h0⟩ hto hw hRG hd
-  · exact kidCopy_dropped hpick hD hT hdead hK hd hRG hto hw
+  · exact kidCopy_dropped hpick hD hT hex hK hd hRG hto hw
 
-/-- **A block of level `k` is dropped** (track O29, `DeadN`): at its turn its `rev.gen` is empty and
-it is not `0`.  Induction on the level: the kids of level `k + 1` skip only blocks of level `k`
-(`kid_dropped`, its `dead` the level below). -/
+/-- **A block dropped at its turn is listed in no later `rev.gen`** (a listed block has a new block,
+`SInv.live`; below a dropped block none has, `kg_drop_below`). -/
+theorem kg_drop_gone {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) {P : Nat}
+    (hdrop : Reach bl P → ∀ pre l g, topo = pre ++ P :: l →
+      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev P = [] ∧ P ≠ 0)
+    {Y : Nat} {pre l : List Nat} {g : AGen Map} (hto : topo = pre ++ Y :: l)
+    (hw : aliasWalk pick nargs bl pre (aliasInit rev) = some g) : P ∉ g.rev Y := by
+  intro hp
+  have ht : TopoOK bl (pre ++ Y :: l) := hto ▸ hT.1.1
+  have hI := kg_sinv hpick hD hT hto hw
+  obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound Y P hp
+  have hpp := awr_pre ht hpT hbp hjp hep
+  have hRp := hI.rev.reach Y P hp hpp
+  obtain ⟨pb, -, hpb, -, -⟩ := hI.live Y P hp hpp
+  obtain ⟨a, mid, hpre⟩ := List.append_of_mem hpp
+  have hw1 := hw
+  rw [hpre, awa_walk_append] at hw1
+  obtain ⟨gp, hwp, -⟩ := Option.bind_eq_some_iff.mp hw1
+  have htop : topo = a ++ P :: (mid ++ Y :: l) := by rw [hto, hpre]; simp
+  obtain ⟨hr, h0⟩ := hdrop hRp a _ gp htop hwp
+  rw [kg_drop_below hpick hD hT htop hwp hr h0 hto hw hpp hRp (fun π _ => List.mem_cons_self)] at hpb
+  cases hpb
+
+/-- **The edges of level `k` leave `rev.gen`, and the blocks of level `k` are dropped** (track O33):
+induction on the level.  A kid of level `k + 1` reads the edges of level `k`, which are gone
+(`kid_dropped`), so the blocks it dominates are dropped, and their edges leave `rev.gen`
+(`kg_drop_gone`); an edge on the side `d` of a test of `r` whose source knows `r = 1 - d` over the
+edges of level `k` (`kinv_src`) is not a jump of the source's new end (`KInv`'s folded test, R4), and
+a listed source has one (`SInv.live`). -/
+theorem exN_gone {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
+    (hT : TopoInvR bl topo rev) (k : Nat) :
+    ExGone pick nargs bl topo rev (ExN bl k) ∧
+    ∀ G, DeadN bl k G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
+      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0 := by
+  induction k with
+  | zero => exact ⟨fun _ _ _ _ _ _ _ h => h.elim, fun _ h => h.elim⟩
+  | succ k ih =>
+    have hdrop : ∀ G, DeadN bl (k + 1) G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
+        aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0 := by
+      intro G h hRG pre l g hto hw
+      obtain ⟨K, hd, hK⟩ := h
+      exact kid_dropped hpick hD hT ih.1 hK hd hRG hto hw
+    refine ⟨fun P Y pre l g hto hw hx hp => ?_, hdrop⟩
+    have ht : TopoOK bl (pre ++ Y :: l) := hto ▸ hT.1.1
+    have hI := kg_sinv hpick hD hT hto hw
+    obtain ⟨hpT, bp, jp, hbp, hjp, hep⟩ := hI.rev.sound Y P hp
+    have hpp := awr_pre ht hpT hbp hjp hep
+    rcases hx with hK | ⟨bP, r, d, hRP, hbP, hside, hsrc⟩
+    · exact kg_drop_gone hpick hD hT (fun hR => hdrop P hK hR) hto hw hp
+    · obtain ⟨⟨jY, hjY, heY⟩, hrP⟩ := kg_side_jmp hside
+      have hd1 : d ≤ 1 := kg_side_le hside
+      obtain ⟨L, hdom, -, hKw⟩ := kinv_src hpick hD hT ih.1 hsrc hRP ⟨bP, jY, hbP, hjY⟩
+        ⟨P, bP, bP.body.length, jY, hRP, hbP, Or.inr ⟨rfl, hrP⟩, hjY⟩
+      have hKI := hKw pre (Y :: l) g hto hw
+      obtain ⟨pb, j, hpb, hj, he⟩ := hI.live Y P hp hpp
+      obtain ⟨-, -, hiP, -⟩ := hKI.kept P (Or.inr (by rw [hpb]; rfl))
+      obtain ⟨i, hiP⟩ := Option.isSome_iff_exists.mp hiP
+      have hside' : TestSide true r (1 - (1 - d)) Y bP.fin := by rwa [show 1 - (1 - d) = d by omega]
+      exact ((hKI.below P i bP jY hpp hdom hiP hbP hjY).2 pb hpb).2.1 Y hside' j hj he
+
+/-- **A block of level `k` is dropped** (track O29, `DeadN`; track O33: the kids read the edges of the
+level below, `exN_gone`): at its turn its `rev.gen` is empty and it is not `0`. -/
 theorem deadN_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
     {bl : Map Blob} {Br : Map Blob → Prop} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)}
     (hT : TopoInvR bl topo rev) (k : Nat) :
     ∀ G, DeadN bl k G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0 := by
-  induction k with
-  | zero => intro G h; unfold DeadN at h; exact h.elim
-  | succ k ih =>
-    intro G h hRG pre l g hto hw
-    unfold DeadN at h
-    obtain ⟨K, hd, hK⟩ := h
-    exact kid_dropped hpick hD hT ih hK hd hRG hto hw
+      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0 :=
+  (exN_gone hpick hD hT k).2
 
 #check @kidDirect_dropped
 #check @kidCopy_dropped
 #check @kid_dropped
 #check @deadN_dropped
+#check @exN_gone
+#check @kg_drop_gone
+#check @ExGone
+#check @ExN
+#check @KidAt
 #check @kinv_src
 #check @kinv_meet
 #check @kg_mov_later
