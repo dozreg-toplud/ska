@@ -928,11 +928,15 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
   /-- N10 (2026-12-04): asked at a key `b` of the code table with no `nary.cache` entry (the
   premises are in `SccFinal`): the pairs at which a `[%dire b |]` poke runs `+compile-scc`. -/
   fin : SccFinal ArP F fun st => I17 st ∧ X st.long
+  /-- Track L3 (2026-12-07): the environment is compared with the table's where the final pass reads
+  it (`Comp.FinOn`: the test `sof` only at the arguments the soft run passes, `SofOn` at `sofArgs ~ nm`;
+  the rest as `EnvOn` asks; the ring at `b` when pessimized, the clause that stood beside).  It was
+  `EnvOn` against `envOf .. (T.sof ..)`, `sof` at every argument: with `FinRest.sofIs` and
+  `loop.fdata` unsatisfiable on the corpus (`checks/Glue/LeftModelSofCheck.lean`). -/
   fix : ∀ (st : PSt) b env nm ord pes, I17 st → X st.long → F st b env nm ord pes →
     inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
-    (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
-      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm ∧
+    Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
+      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm b pes ∧
     ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
   agree : ∀ (st : PSt) b x s, X st.long → I17 st → T.pes st.long st.hot b = none →
     refR (DOf T) st.long st.jets st.hot b false = some x →
@@ -999,14 +1003,25 @@ theorem unaryEnvIsR_DOf (hX : ∀ st b, UnaryRun ArP st b → X st.long) (hT : F
     (if Compiler.Reach st.long.code b c then (Compiler.codeOf (codeNoun flagsOf st.long.code) c).getD false else false)
   rw [if_pos hr]
 
-/-- **Track I's `DFix` at `DOf T`, a THEOREM** from the callee-wise field `fix`: the soft model
-at `DOf T`'s pieces is the soft model at the final pass's data (`Comp.finishLFCS2_congr`,
-`reach_inl`, `envAt_envD`). -/
-theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st ∧ X st.long := by
+/-- **`DFix (DOf T) F I` from the statement of the field `fix` at a state predicate `I` of `PGood6`
+states** (track K60; moved here from `Glue/Linked17.lean` by track L3, so that `dFix_DOf` is its
+instance): the soft model at `DOf T`'s pieces is the soft model at the final pass's data
+(`Comp.FinOn.finish`, `reach_inl`, `envAt_envD`).  Track L3: `fix` compares the environment where the
+final pass reads it (`Comp.FinOn`), so `envD` and `env` are compared so too. -/
+theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, I st → PGood6 OptTotal st)
+    (hfix : ∀ (st : PSt) b env nm ord pes, I st → F st b env nm ord pes →
+      inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
+      Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
+        (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm b pes ∧
+      ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c) : DFix (DOf T) F I := by
   intro st b env nm ord pes cape data hi hf hl
-  obtain ⟨hinl, hord, hpes, hring, henv, hmean⟩ := hT.fix st b env nm ord pes hi.1 hi.2 hf
-  have g4 := hi.1.2.good8.good7.good6.good5.good4
-  have hC : Comp.EnvOn false (envD T st.long st.jets st.hot b) env nm := ⟨fun c hc =>
+  obtain ⟨hinl, hord, hpes, ⟨henv0, hsof, hring⟩, hmean⟩ := hfix st b env nm ord pes hi hf
+  have g4 := (hg st hi).good5.good4
+  have henv : Comp.EnvOn false { env with sof := T.sof st.long st.hot b } (envOf (codeNoun flagsOf st.long.code)
+      (coleP st.jets) (T.need st.long st.hot) (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm :=
+    henv0.sofSelf (T.sof st.long st.hot b)
+  have hC : Comp.EnvOn false (envD T st.long st.jets st.hot b) { env with sof := T.sof st.long st.hot b } nm :=
+    ⟨fun c hc =>
     ((henv.1 c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
       (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm, fun c hc =>
     ((envAt_envD T (mono := true) (key := none) (hmean c (Comp.meanBells_sub_trap _ _ hc)) rfl
@@ -1018,12 +1033,14 @@ theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st �
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
       ((T.pes st.long st.hot b).map fun np => (b, np))) = _
   rw [hinl, Option.bind_some, hord, hpes, hl]
-  refine Comp.finishLFCS2_congr TreapMap.tap hC (Comp.SndOn.refl (snP st.long) _) ord cape _ _ fun x hx => ?_
-  cases pes with
-  | none => cases hx
-  | some np =>
-    obtain rfl : (b, np) = x := Option.some.inj hx
-    exact (hring (Option.some_ne_none np)).symm
+  exact Comp.FinOn.finish (env := envD T st.long st.jets st.hot b) (env' := env)
+    ⟨hC, fun a ha nd => (hsof a ha nd).symm, fun h => (hring h).symm⟩ (snP st.long) TreapMap.tap ord cape _
+
+/-- **Track I's `DFix` at `DOf T`, a THEOREM** from the callee-wise field `fix`: `dFix_of_fix` at
+`I := fun st => I17 st ∧ X st.long`. -/
+theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st ∧ X st.long :=
+  dFix_of_fix (fun st hi => hi.1.2.good8.good7.good6) fun st b env nm ord pes hi hf =>
+    hT.fix st b env nm ord pes hi.1 hi.2 hf
 
 /-- **The pill's `+compile-scc` crashes at a bell that is no key** (P's `cscG_noKey` read
 through `compileSccP`). -/

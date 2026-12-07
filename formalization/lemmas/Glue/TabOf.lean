@@ -321,10 +321,12 @@ theorem inScc_self {T : FinMap Bell (VarEntry FinMap)} {b b' : Bell} (h : InScc 
 
 open Classical in
 /-- **The members of one SCC have the same source**: the same configuration at every environment,
-the same `done`, the same bells below. -/
+the same `done`, the same bells below; so (track L4) the same list `sccL` and the same environment
+`envSofT` of the final pass. -/
 theorem tabSrc_scc (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') :
     (tabSrc L).cfg b' = (tabSrc L).cfg b ∧ (tabSrc L).done b' = (tabSrc L).done b ∧
-      (tabSrc L).fuel b' = (tabSrc L).fuel b ∧ (tabSrc L).below b' = (tabSrc L).below b := by
+      (tabSrc L).fuel b' = (tabSrc L).fuel b ∧ (tabSrc L).below b' = (tabSrc L).below b ∧
+      sccL L b' = sccL L b ∧ envSofT L b' = envSofT L b := by
   have hs : sccL L b' = sccL L b := by unfold sccL; rw [sccSet_eq h]
   have hk : kidsT L b' = kidsT L b := by
     funext k
@@ -356,11 +358,8 @@ theorem tabSrc_scc (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') :
     rw [hr]
   have hf1 : fuel1 L b' = fuel1 L b := by funext env; unfold fuel1 env1; rw [hc, hd, hso]
   have ht : tabCfg L b' = tabCfg L b := by funext env; unfold tabCfg; rw [hs, hc, hd, hf1, hso]
-  refine ⟨ht, hd, ?_, ?_⟩
-  · funext env
-    show loopFuel (tabCfg L b' env) (doneT L b') = loopFuel (tabCfg L b env) (doneT L b)
-    rw [ht, hd]
-  · funext c
+  have hb : (tabSrc L).below b' = (tabSrc L).below b := by
+    funext c
     show decide (Compiler.Reach L.code b' c ∧ ¬ Compiler.Reach L.code c b') =
       decide (Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b)
     have : (Compiler.Reach L.code b' c ∧ ¬ Compiler.Reach L.code c b') ↔
@@ -368,10 +367,20 @@ theorem tabSrc_scc (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') :
       ⟨fun x => ⟨h.2.1.trans x.1, fun y => x.2 (y.trans h.2.1)⟩,
        fun x => ⟨h.2.2.trans x.1, fun y => x.2 (y.trans h.2.2)⟩⟩
     simp only [this]
+  have he : tabEnv L b' = tabEnv L b := by
+    show envBelow (tabSrc L) b' (tabAt (tabSrc L) (rkT L)) = envBelow (tabSrc L) b (tabAt (tabSrc L) (rkT L))
+    unfold envBelow
+    rw [hb]
+  refine ⟨ht, hd, ?_, hb, hs, ?_⟩
+  · funext env
+    show loopFuel (tabCfg L b' env) (doneT L b') = loopFuel (tabCfg L b env) (doneT L b)
+    rw [ht, hd]
+  · unfold envSofT
+    rw [hs, hso, hc, hd, he, hf1]
 
 /-- **The members of one SCC have the same state.** -/
 theorem tabAt_scc (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') : tabSt L b' = tabSt L b := by
-  obtain ⟨h1, h2, h3, h4⟩ := tabSrc_scc L h
+  obtain ⟨h1, h2, h3, h4, -⟩ := tabSrc_scc L h
   unfold tabSt
   rw [tabAt_eq (tabSrc L) (tabSrc_rk L) b', tabAt_eq (tabSrc L) (tabSrc_rk L) b]
   have he : envBelow (tabSrc L) b' (tabAt (tabSrc L) (rkT L)) =
