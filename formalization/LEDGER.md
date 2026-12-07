@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftDoneDP` A THEOREM FROM NAMED PREMISES (track C6, 2026-12-07, `reports-2026-12-07/track-C6.md`;
+  1145551b .. 6eb5e71b).  `Ska/DownParVEmit.lean`: `ds_softEmit` (one `+soft-emit` keeps `DS` on its
+  four paths: no tries, flag, free, `%mean`), `ds_softDoneL` (the loop, carrying `RG` and `SoftEnt`),
+  `softDoneDP_of` / `softDoneDP_treap` (from `SoftEntEnd`, a theorem by `softEntEnd_of` through W22's
+  `softEnt_fin`, and `SoftDonePre`: `ArgLt` where `+soft-done` starts, `head ≠ last`, `hl`, `MeanRub`
+  at each entry); `softCutM_sub` / `softCutsM_sub` / `softTriesP_sub` over any predicate of needs
+  closed under sub-needs (`softCutsM_nd` to become its `NdLt` instance).  `checks/Ska/DownParDistCheck.lean`:
+  `head ≠ last` and `ArgLt` at all 145 calls with a `req`, `rub < re` and never old at all 62 calls
+  with tries (no `%mean` call has tries on the corpus: `MeanRub` vacuous there).  `full17_linked`
+  byte-identical.
 - THE REQ POTENTIAL IN `kurT`; `DefUniq` AT THE `FinState` FROM `SoftDoneCnt` (track O46, 2026-12-07,
   `reports-2026-12-07/track-O46.md`; 36677f54, d3d590b1).  `bakeNeed_regs` (the baked registers are a
   sublist of the need's), `BakeRegs` (a premise on `bake`, proved at the glue's instance:
