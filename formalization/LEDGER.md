@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- OLD REACH DOES NOT GROW OVER THE WHOLE `+fork`; THE GROWTH FIELD `OldF` (track W28e, 2026-12-07,
+  continuation of W28d, `reports-2026-12-07/track-W28e.md`; 784c764a .. 4780d603).  `Ska/RunTotalReach.lean`:
+  the mutual `sr_forkLoop` / `sr_forkForks` / `sr_forkBonds`, `sr_forkL`, `forkL_oldReach`.  The field
+  `UpP.old` / `FrOff.old : OldF g g'` (from an old label whose region from `L` has no hole, the region
+  stays hole-free and reaches no old label it did not), gated on the index `(∃ g0, P g0) → BG g → ..`;
+  the four fork-entry lemmas run at a new index `NoF`, `forkL_ret` (statement unchanged) gets the field
+  from `sr_forkL` and `oldF_of_simR`; `UpP.frOff`, `UpP.fr`, `Up.weak` take the index witness as an
+  auto-parameter (no change at their ~110 call sites).  FINDING: W28d's per-step `∃ N, SimR N g g'` fails
+  at `sixNextSimpleT` (`+fork-sure` lifted alone writes the kids, old labels for that step); `OldF` lets
+  a write at a hole go free and composes by `trans`.  OPEN (W28f): the per-entry and per-pair
+  `SoftHeads` fields, `SoftEmitAsk` (a), `MeanRub`.  `full17_linked` byte-identical.
 - `DefFirst` THROUGH `+to-straight`; THE STEP FRAMES (track O49b, 2026-12-07, continuation of O49,
   `reports-2026-12-07/track-O49b.md`; 8d78d342 .. cae75d0f).  O49's `SoftK` dropped: the forms are over C8's
   `softV` (`lf_softAsk` through `softV_mem`; generalize, do not copy).  New `Ska/DefFirstRunStraight.lean`:
