@@ -10,8 +10,8 @@ run of `runLCS2` both are theorems (`normRun_s2`, `l2i_allN_s2`), so:
 * **`covNode_of_run`**: `CovNode` at every node of the `%done` run's lazy need, at every `ord` of
   the collapse and every answer of `+need-ord-alloc-regs`, with no hypothesis;
 * **`memFinS2_of_items`** (track W20; was `doneItems_of_run`): `MemFinS2` from `DoneItems` (the
-  open items of `memFinS2_of` but `CovNode`: no block leads to the run's entry, `+soft-done`'s
-  `SoftDoneItems`).
+  open item of `memFinS2_of`: `+soft-done`'s `SoftDoneItems`; track W21: no block leads to the
+  run's entry is `Comp.runLCS2_done_noInto`).
 -/
 
 set_option linter.unusedVariables false
@@ -82,7 +82,7 @@ theorem memFinS2_of_items {r : SccLoop.RealCfg} {snd : Nomm → NeedOrd → Bool
     (hT : SoftCases (envDoneS2 r snd order kids st) nm)
     (hml : SccLoop.EntInv (fun _ p => OrdAlloc p) st) (hd : DoneItems cape nex g1) :
     MemFinS2 r snd order kids st b cape DATA FOL nm nex g1 :=
-  memFinS2_of hrunL hpre hT hml hd.1 (fun _ hcol _ _ h2 => covNode_of_run hrunL hcol h2) hd.2
+  memFinS2_of hrunL hpre hT hml (fun _ hcol _ _ h2 => covNode_of_run hrunL hcol h2) hd
 
 #check @covNode_of_run
 #check @walkP_entries
