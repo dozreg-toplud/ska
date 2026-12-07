@@ -45,7 +45,11 @@ end of the run (`defLt`, `unp`, `into`, `ent`, which the proof of the stage `coe
 failures.  Track O49d: `+soft-emit` reads each req SOURCE at its soft call's head, which the soft-kill
 forms do not see; with each head reading its sources after its body (`srcRd`), the form after
 `+coerce-lazy` [16] and the orphan form at the run's end [17]: 0 failures, at the 139 records
-(35 / 76 / 18 / 10) whose soft map has a req where `+soft-done` starts [18]. -/
+(35 / 76 / 18 / 10) whose soft map has a req where `+soft-done` starts [18].  Track O49g: the
+structural facts `Raw.SoftSese` of every soft entry (the head hops to the key; the entry is outside the
+region from the key to `last`; jumps into the region or `last` come from the region or the head; jumps
+into `plain` come from `last`): 0 failures at the run's end [24], where `+soft-done` starts [25], and
+after every entry (in `invB`, [22]). -/
 
 namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 
@@ -235,21 +239,51 @@ def virtRd (cs : List SoftCall) (bl : TM Blob) : TM Blob :=
   add (fun c => c.req.flatMap fun p => (flattenNeed p.2).map fun y => Pole.imm (A 0) y)
     (add (fun c => c.req.map fun p => Pole.cel p.1) bl)
 
+
+/-- (track O49g) the labels reached from `o` before `las` (`Raw.SoftReg`), by jumps -/
+def regL (bl : TM Blob) (las : Nat) : Nat → List Nat → List Nat → List Nat
+  | 0, _, seen => seen
+  | _, [], seen => seen
+  | n + 1, i :: todo, seen =>
+    if i = las ∨ i ∈ seen then regL bl las n todo seen else
+    match HoonMap.get bl i with
+    | some b => regL bl las n ((Opt.getJmps b.fin).map (·.there) ++ todo) (i :: seen)
+    | Option.none => regL bl las n todo (i :: seen)
+
+/-- (track O49g) the structural facts of `Raw.SoftInv` at each remaining entry `(o, c)` (`Raw.SoftSese`):
+the head hops to the key; the run's entry `e` is not in the region from the key before `last`, nor
+`last` nor `plain`; every jump into the region or into `last` comes from the region or is the head's
+into the key; every jump into `plain` comes from `last` -/
+def sB (e : Nat) (cs : List (Nat × SoftCall)) (bl : TM Blob) : Bool :=
+  let L := TreapMap.tap bl
+  let F := 4 * L.length + 4
+  cs.all fun (o, c) =>
+    let R := regL bl c.last F [o] []
+    (match HoonMap.get bl c.head with
+      | some b => match b.fin with
+        | Termin.hop j => j.there == o
+        | _ => false
+      | Option.none => false) &&
+    !(R.contains e) && e != c.last && e != c.plain &&
+    L.all fun (k, b) => (Opt.getJmps b.fin).all fun j =>
+      (!(R.contains j.there || j.there == c.last) || R.contains k || (k == c.head && j.there == o)) &&
+      (j.there != c.plain || k == c.last)
+
 /-- (track O49f) the live part of `Raw.SoftInv` at a state with the calls `cs` still to emit: every
 register live at `e` in the virtual blocks of `cs` is below `re`, undefined (modulo `unproxy`), and no
-req register of `cs` -/
-def invB (e : Nat) (cs : List SoftCall) (g : Comp.Gen TM) : Bool :=
+req register of `cs`; (track O49g) the structural part, `sB` -/
+def invB (e : Nat) (cs : List (Nat × SoftCall)) (g : Comp.Gen TM) : Bool :=
   let D := allDefsM (mkBlk (TreapMap.tap (unpM g)))
-  let R := cs.foldl (fun m c => m ||| maskOf (c.req.flatMap fun (p : Nat × Need) => flattenNeed p.2)) 0
-  (liveArr (mkBlk (unpL { g with blocks := virtRd cs g.blocks }))).any
-    fun L => (L.getD e 0 &&& (D ||| R)) == 0 && L.getD e 0 >>> g.re == 0
+  let R := cs.foldl (fun m (_, c) => m ||| maskOf (c.req.flatMap fun (p : Nat × Need) => flattenNeed p.2)) 0
+  (liveArr (mkBlk (unpL { g with blocks := virtRd (cs.map Prod.snd) g.blocks }))).any
+    (fun L => (L.getD e 0 &&& (D ||| R)) == 0 && L.getD e 0 >>> g.re == 0) && sB e cs g.blocks
 
 /-- (track O49f) `+soft-done` entry by entry: `invB` after every entry (`Raw.DFStages.softTry` at the
 entries with tries, `Raw.softInv_noTry` at the others) -/
 def stepsB (e : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Bool
   | [], _ => true
   | (o, s) :: rest, g => match (softEmit o s : CM TM Unit) g with
-    | some (_, g') => invB e (rest.map Prod.snd) g' && stepsB e rest g'
+    | some (_, g') => invB e rest g' && stepsB e rest g'
     | Option.none => false
 
 /-- (track O49f) `Raw.SoftTries`: the entry's loop over `req` gives a cell need -/
@@ -314,7 +348,11 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             -- track O49f: [22] `Raw.SoftInv` after every entry of `+soft-done`; [23] no entry has
             -- tries (its failures: the records with tries, the cover of [22] at `DFStages.softTry`)
             stepsB e (TreapMap.tap g3.soft) g3.g,
-            (TreapMap.tap g3.soft).all fun (_, c) => !triesB c g3.g]
+            (TreapMap.tap g3.soft).all fun (_, c) => !triesB c g3.g,
+            -- track O49g: [24] the structural facts (`sB`, `Raw.DFCoEnd.sese`) at the run's end, [25]
+            -- where `+soft-done` starts (after every entry they are in [22])
+            sB e (TreapMap.tap g1.soft) g1.g.blocks,
+            sB e (TreapMap.tap g3.soft) g3.g.blocks]
 
 /-- per set: records, finishes that return, and per stage the records that fail -/
 def tallyF : List (Nat × Nat × List Nat) :=
@@ -322,7 +360,7 @@ def tallyF : List (Nat × Nat × List Nat) :=
     let xs := rs.filterMap fun g => match decode g.d with
       | Option.none => Option.none
       | some d => stages (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
-    (rs.length, xs.length, (List.range 24).map fun k => (xs.filter fun x => !(x.getD k false)).length)
+    (rs.length, xs.length, (List.range 26).map fun k => (xs.filter fun x => !(x.getD k false)).length)
 
 def tmOf (l : List (Nat × Blob)) : TM Blob := l.foldl (fun m p => HoonMap.put m p.1 p.2) HoonMap.empty
 def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Termin.hop ⟨[some 5], 1⟩⟩)]
@@ -349,9 +387,11 @@ def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Term
 -- keeps every req register of the run's end
 -- (track O49f) [22] `Raw.SoftInv` after every entry of `+soft-done` (`stepsB`), [23] no entry has
 -- tries (fails: the records with tries)
-#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 14]),
-  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 42]),
-  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 6]),
-  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 6])]
+-- (track O49g) [24] the structural facts `Raw.SoftSese` (`sB`) of every soft entry at the run's end
+-- (`Raw.DFCoEnd.sese`), [25] where `+soft-done` starts; after every entry they are part of [22]
+#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 14, 0, 0]),
+  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 42, 0, 0]),
+  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 6, 0, 0]),
+  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 6, 0, 0])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck
