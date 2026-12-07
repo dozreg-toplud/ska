@@ -25,8 +25,8 @@ The per-straight theorems:
   (`optTotal_ring`) carries the class of the no-ring straight to it;
 * **`optTotal_finForm`**: a straight of the n-ary soft finish at the final data `F` (`FinForm`, the
   right disjunct of `SccFinal.nary`), at both values of `pes`: `optTotal_finishLFCS2_treap` with
-  `bakeRegs_bakeNeed`; open: `NaryFacts` (`SoftCntSt`, `DefFirst`, `DownPar`, `DefOnceR` at a
-  pessimized need, `ReadsLoop`).
+  `bakeRegs_bakeNeed`; open: `NaryFacts` (`SoftCntSt`, `DefFirst`, `DownPar`, `ReadsLoop`; `DefOnceR`
+  at a pessimized need is a theorem since K1b).
 
 The assembly **`direParts_of`**: from the two links (`UnaryLink`: the gate's straight is a
 `UnaryForm` at data `UD`, `mono` is kept and every `nary` pair is old or a `FinForm`; `NaryLink`:
@@ -112,23 +112,22 @@ def FinForm (F : FinData) (st : PSt) (b : Bell) (s : Straight (TreapMap mugF)) :
 /-- **The open facts of the n-ary soft finish at the final data** (the premises of
 `optTotal_finishLFCS2_treap` that are not theorems; `BakeRegs` is `bakeRegs_bakeNeed`), at the states
 of the pairs `W`: `SoftCntSt` (EXECUTED, `checks/Ska/SoftCntCheck.lean`), `DefFirst`, `DownPar`,
-`DefOnceR` at a pessimized need, `ReadsLoop` (EXECUTED at `pes = ~`: `TotInvGenCheck.lean`; at both:
-`DireMapCheck.lean`). -/
+`ReadsLoop` (EXECUTED at `pes = ~`: `TotInvGenCheck.lean`; at both: `DireMapCheck.lean`).  `DefOnceR`
+at a pessimized need is a theorem since K1b (`optTotal_finishLFCS2_treap` no longer asks it). -/
 def NaryFacts (F : FinData) (W : PSt → Bell → Prop) : Prop :=
   ∀ (st : PSt) b0 b env nm ord (pes : Option NeedOrd) cape data (s : Straight (TreapMap mugF)), W st b0 →
     F st b env nm ord pes → b.less = Sock.mk cape data →
     Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
       (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b, np)) = some s →
     Raw.SoftCntSt (S := CSet) (Map := TreapMap mugF) env (snP st.long) nm ord cape ∧ Opt.DefFirst s.blocks ∧
-      Opt.DownPar s.blocks ∧ (pes ≠ none → Opt.DefOnceR s.blocks) ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks
+      Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks
 
 /-- **`OptTotal` of a straight of the n-ary soft finish** (`optTotal_finishLFCS2_treap`). -/
 theorem optTotal_finForm {F : FinData} {W : PSt → Bell → Prop} (hN : NaryFacts F W) {st : PSt} {b0 b : Bell}
     {s : Straight (TreapMap mugF)} (hw : W st b0) (h : FinForm F st b s) : OptTotal s := by
   obtain ⟨env, nm, ord, pes, cape, data, hF, hl, hs⟩ := h
-  obtain ⟨hC, hD, hW, hO, hR⟩ := hN st b0 b env nm ord pes cape data s hw hF hl hs
-  exact Compiler.optTotal_finishLFCS2_treap hs hC (Comp.bakeRegs_bakeNeed _) hD hW
-    (fun hp => hO fun e => hp (by rw [e]; rfl)) hR
+  obtain ⟨hC, hD, hW, hR⟩ := hN st b0 b env nm ord pes cape data s hw hF hl hs
+  exact Compiler.optTotal_finishLFCS2_treap hs hC (Comp.bakeRegs_bakeNeed _) hD hW hR
 
 /-! ## The assembly -/
 
