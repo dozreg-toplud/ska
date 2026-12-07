@@ -39,10 +39,11 @@ def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
     KidCopy bl ex false B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
-/-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
+/-- **COPY kids are dropped** (`Opt.kidCopy_dropped`, through `Opt.kid_dropped`: a dominator dominates over
+the kept edges, `Opt.dom_kept`). -/
 theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) : CopyDropped Map pick :=
-  fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd hR hto hw =>
-    kidCopy_dropped hpick (dInvR_dInvS hJ) hT hex hc hd hR hto hw
+  fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd _ hto hw =>
+    kid_dropped hpick (dInvR_dInvS hJ) hT hex (Or.inr (Or.inl hc)) (dom_kept hd) hto hw
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
 defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
@@ -74,10 +75,11 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 /-- **What `+remove-useless-branching` and `+remove-empty-middle` owe O33's pass form** (track O36,
 executed after every pass of every round on all 1,076 raw straights, `corpusG 2` in
 `checks/Ska/KidSigCheck.lean`; `+remove-hops` keeps it, PROVED: `Opt.kidGate_hops`).  Only `TotInv` is
-asked: the driver keeps `TopoInvR` across these two passes only when nothing changed.  FALSE in general
-(track O38): `+remove-useless-branching` breaks `KidPass` on `witCopyTwin`, a map with every clause of
-`TotInv` (`checks/Ska/KidRubWitness.lean`), so the theorems below that assume it are vacuous until the
-pass form is repaired. -/
+asked: the driver keeps `TopoInvR` across these two passes only when nothing changed.  It was FALSE for
+the old form (track O38: `+remove-useless-branching` broke it on `witCopyTwin`, a map with every clause
+of `TotInv`, `checks/Ska/KidRubWitness.lean`).  Track O40: `KidAt`'s kids now dominate over the KEPT
+edges (`Opt.KeptDom`), and the form is executed true after every pass of every round on all 1,076 raw
+straights and on `witCopyTwin` (`checks/Ska/KidKeptCheck.lean`).  OPEN. -/
 def PassKeepsKid (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
   ∀ (n : Nat) (bl bl' : Map Blob) (ch : Bool), TotInv bl → KidPass n bl →
     (removeUselessBranching bl = some (ch, bl') ∨ removeEmptyMiddle fuel bl = some (ch, bl')) → KidPass n bl'

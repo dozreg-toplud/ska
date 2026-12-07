@@ -128,29 +128,31 @@ theorem kr_side_reg {all all' : Bool} {s s' a b L L' : Nat} {f : Termin} (h1 : T
 
 /-- **The key step** (see the header): `X` knows `s = v`, the twin `O` on the side `s = v` of `X`'s test
 has a kid of level `ko`; then a kid of some level dominates `X`, or `O` is a COPY kid whose edge from
-`X` is kept (OPEN). -/
+`X` is kept (OPEN).  Track O40: the kids dominate over the kept edges (`KeptDom`); an excluded edge
+`X → O` makes `X` a kid or decides it against `O` (`kid_contra`). -/
 theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {bX : Blob}
     (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX) (hTo : TestSide true s v O bX.fin)
     (hsX : Src bl (ExN bl true k) true X s v) (hK : KidAt bl (ExN bl true ko) true O) :
-    (∃ k', KidAt bl (ExN bl true k') true X) ∨ ∃ K, Dom bl K O ∧ KidCopy bl (ExN bl true ko) true K O := by
+    (∃ k', KidAt bl (ExN bl true k') true X) ∨
+      ∃ K, KeptDom bl (ExN bl true ko) K O ∧ KidCopy bl (ExN bl true ko) true K O := by
   obtain ⟨⟨j, hj, hjO⟩, -⟩ := kg_side_jmp hTo
   have hv := kr_src_le hsX
+  have hexc : ExN bl true ko X O → ∃ k', KidAt bl (ExN bl true k') true X := by
+    intro hx
+    cases ko with
+    | zero => exact hx.elim
+    | succ k0 =>
+      rcases hx with h | ⟨bP, r, d, -, hb, hT, hs⟩
+      · exact ⟨k0, h⟩
+      · rw [hbX] at hb; cases hb
+        have e1 := kr_side_reg hT hTo
+        have e2 := kc_side_eq hT hTo
+        subst e1; subst e2
+        exact kid_contra hS hA hRX (by omega) hsX hs
   obtain ⟨K, hKO, hk⟩ := hK
   by_cases hKe : K = O
   · subst hKe
-    have hexc : ExN bl true ko X K → ∃ k', KidAt bl (ExN bl true k') true X := by
-      intro hx
-      cases ko with
-      | zero => exact hx.elim
-      | succ k0 =>
-        rcases hx with h | ⟨bP, r, d, -, hb, hT, hs⟩
-        · exact ⟨k0, h⟩
-        · rw [hbX] at hb; cases hb
-          have e1 := kr_side_reg hT hTo
-          have e2 := kc_side_eq hT hTo
-          subst e1; subst e2
-          exact kid_contra hS hA hRX (by omega) hsX hs
-    rcases hk with hD | hC | ⟨-, hall⟩
+    rcases hk with hD | hC | ⟨-, -, hall⟩
     · obtain ⟨q, bq, c, w, hRq, hbq, hOq, hTq, hsq⟩ := hD
       by_cases hx : ExN bl true ko X K
       · exact Or.inl (hexc hx)
@@ -166,10 +168,12 @@ theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {
         exact Or.inl (kid_contra hS hA hRX (by omega) hsX hsq)
     · by_cases hx : ExN bl true ko X K
       · exact Or.inl (hexc hx)
-      · exact Or.inr ⟨K, kc_dom_refl, hC⟩
+      · exact Or.inr ⟨K, keptDom_refl, hC⟩
     · exact Or.inl (hexc (hall X bX j hRX hbX hj hjO))
   · -- `K` dominates `X`; a COPY kid's guard side moves up unless it is `O` itself (OPEN)
-    have hKX := kg_dom_pred hKO hKe hbX hj hjO
+    by_cases hx : ExN bl true ko X O
+    · exact Or.inl (hexc hx)
+    have hKX := keptDom_pred hKO hKe hbX hj hjO hx
     rcases hk with hD | hC | hOr
     · exact Or.inl ⟨ko, K, hKX, Or.inl hD⟩
     · obtain ⟨q, bq, c, w, J, bJ, m, hJ0, hRq, hbq, hOq, hTq, hJq, hbJ, hm, hval, hsig⟩ := hC
@@ -180,7 +184,7 @@ theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {
         · exact Or.inr ⟨K, hKO, q, bq, c, w, J, bJ, m, hJ0, hRq, hbq, hOq, hTq, hJq, hbJ, hm, hval,
             Or.inr ⟨L, X', bX', c', w', hL, hrest⟩⟩
         · exact Or.inl ⟨ko, K, hKX, Or.inr (Or.inl ⟨q, bq, c, w, J, bJ, m, hJ0, hRq, hbq, hOq, hTq, hJq, hbJ,
-            hm, hval, Or.inr ⟨L, X', bX', c', w', kg_dom_pred hL hLO hbX hj hjO, hrest⟩⟩)⟩
+            hm, hval, Or.inr ⟨L, X', bX', c', w', keptDom_pred hL hLO hbX hj hjO hx, hrest⟩⟩)⟩
     · exact Or.inl ⟨ko, K, hKX, Or.inr (Or.inr hOr)⟩
 
 end

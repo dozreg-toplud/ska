@@ -142,8 +142,9 @@ theorem optTotal_of_kidGate {ρ : Nat → Nat}
 pass form `KidPass` of the raw straight (X17's rule with the one-knower `~` clause; executed after every
 pass on all 1,076 raw straights) in place of `KidLoop`, given `PassKeepsKid` (what
 `+remove-useless-branching` and `+remove-empty-middle` owe; `+remove-hops` is proved,
-`Opt.kidGate_hops`).  `PassKeepsKid` is FALSE (track O38, `checks/Ska/KidRubWitness.lean`): this
-theorem waits for a repaired pass form. -/
+`Opt.kidGate_hops`).  `PassKeepsKid` was FALSE for the old form (track O38,
+`checks/Ska/KidRubWitness.lean`); with the kids dominating over the KEPT edges (track O40, `Opt.KeptDom`)
+it is executed true on all 1,076 straights and on `witCopyTwin` (`checks/Ska/KidKeptCheck.lean`), OPEN. -/
 theorem optTotal_of_kidPass (hP : ∀ fuel, PassKeepsKid (TreapMap mugF) fuel) {ρ : Nat → Nat}
     {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
     (hK : Opt.KidPass s.nargs s.blocks) : OptTotal s :=

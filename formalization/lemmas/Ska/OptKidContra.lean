@@ -255,20 +255,38 @@ theorem kc_exN_le {one : Bool} {k k' : Nat} (hk : k ≤ k') {P Y : Nat} (h : ExN
   | refl => exact h
   | step _ ih => exact exN_succ _ _ _ ih
 
+/-- **One level for all** (track O40): at the finitely many reachable edges the levels meet
+(`redge_fin`), so a kid over the union of the levels is a kid of one level (`kidAt_sup`; the transport
+through a pass can aim at the union). -/
+theorem exN_sup {one : Bool} : ∃ K, ∀ P Y, REdge bl P Y → ∀ k, ExN bl one k P Y → ExN bl one K P Y := by
+  obtain ⟨K, hK⟩ := redge_fin (bl := bl) (φ := fun k P Y => (∃ k', ExN bl one k' P Y) → ExN bl one k P Y)
+    (fun k k' P Y hle h1 h2 => kc_exN_le hle (h1 h2)) fun P Y _ => by
+      by_cases h : ∃ k', ExN bl one k' P Y
+      · obtain ⟨k', hk'⟩ := h
+        exact ⟨k', fun _ => hk'⟩
+      · exact ⟨0, fun h' => absurd h' h⟩
+  exact ⟨K, fun P Y hE k hk => hK P Y hE ⟨k, hk⟩⟩
+
+theorem kidAt_sup {one : Bool} {G : Nat} (h : KidAt bl (fun P Y => ∃ k, ExN bl one k P Y) one G) :
+    ∃ k, KidAt bl (ExN bl one k) one G := by
+  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one)
+  exact ⟨K, kidAt_mono (fun P Y hE hx => let ⟨k, hk⟩ := hx; hK P Y hE k hk) (fun h => h) h⟩
+
+
 /-- A DIRECT kid: `L`'s one kept predecessor `X` has `L` on its side `s = a` and knows `s = b`. -/
 theorem kc_direct {k q L X a b s : Nat} {bX : Blob} (hLq : Dom bl L q)
     (hO : OnlyPred bl (ExN bl true k) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
     (hT : TestSide false s a L bX.fin) (hab : a + b = 1) (hs : Src bl (ExN bl true k) true X s b) :
     ∃ k', KidAt bl (ExN bl true k') true q := by
-  refine ⟨k, L, hLq, Or.inl ⟨X, bX, s, b, hRX, hbX, hO, ?_, hs⟩⟩
+  refine ⟨k, L, dom_kept hLq, Or.inl ⟨X, bX, s, b, hRX, hbX, hO, ?_, hs⟩⟩
   rw [show 1 - b = a by omega]; exact kc_side_true hT
 
 /-- An ORPHAN join: its one kept predecessor `E` lies below a kid. -/
-theorem kc_orphan {k k' q J E : Nat} (hJ0 : J ≠ 0) (hJq : Dom bl J q)
+theorem kc_orphan {k k' q J E : Nat} (hRq : Reach bl q) (hJ0 : J ≠ 0) (hJq : Dom bl J q)
     (hu : ∀ p bp j, Reach bl p → HoonMap.get bl p = some bp → j ∈ getJmps bp.fin → j.there = J →
       ¬ ExN bl true k p J → p = E)
     (hE : KidAt bl (ExN bl true k') true E) : ∃ k'', KidAt bl (ExN bl true k'') true q := by
-  refine ⟨max k (k' + 1), J, hJq, Or.inr (Or.inr ⟨hJ0, fun p bp j hR hb hj he => ?_⟩)⟩
+  refine ⟨max k (k' + 1), J, dom_kept hJq, Or.inr (Or.inr ⟨hJ0, kg_dom_reach hJq hRq, fun p bp j hR hb hj he => ?_⟩)⟩
   by_cases hx : ExN bl true k p J
   · exact kc_exN_le (Nat.le_max_left _ _) hx
   · have := hu p bp j hR hb hj he hx
@@ -276,13 +294,13 @@ theorem kc_orphan {k k' q J E : Nat} (hJ0 : J ≠ 0) (hJq : Dom bl J q)
     exact kc_exN_le (Nat.le_max_right _ _) (Or.inl hE)
 
 /-- A join has a kept reachable edge in, or is an ORPHAN. -/
-theorem kc_kept_or {k q J : Nat} (hJ0 : J ≠ 0) (hJq : Dom bl J q) :
+theorem kc_kept_or {k q J : Nat} (hRq : Reach bl q) (hJ0 : J ≠ 0) (hJq : Dom bl J q) :
     (∃ p bp j, Reach bl p ∧ HoonMap.get bl p = some bp ∧ j ∈ getJmps bp.fin ∧ j.there = J ∧
       ¬ ExN bl true k p J) ∨ ∃ k', KidAt bl (ExN bl true k') true q := by
   by_cases h : ∃ p bp j, Reach bl p ∧ HoonMap.get bl p = some bp ∧ j ∈ getJmps bp.fin ∧ j.there = J ∧
       ¬ ExN bl true k p J
   · exact Or.inl h
-  · exact Or.inr ⟨k, J, hJq, Or.inr (Or.inr ⟨hJ0, fun p bp j hR hb hj he =>
+  · exact Or.inr ⟨k, J, dom_kept hJq, Or.inr (Or.inr ⟨hJ0, kg_dom_reach hJq hRq, fun p bp j hR hb hj he =>
       Classical.byContradiction fun hn => h ⟨p, bp, j, hR, hb, hj, he, hn⟩⟩)⟩
 
 theorem kc_dom_refl {L : Nat} : Dom bl L L := fun _ _ => List.mem_cons_self
@@ -313,7 +331,7 @@ theorem kc_BB (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
   have s2 : Src bl (ExN bl true k) true L2 s b := Src.behind ⟨L2, X2, bX2, kc_dom_refl, hO2, hR2, hb2, hT2⟩
   by_cases hL : L1 = L2
   · subst hL
-    rcases kc_kept_or (k := k) (kc_ne_zero hρ hR1 hb1 hj1 he1) hL1 with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
+    rcases kc_kept_or (k := k) hRq (kc_ne_zero hρ hR1 hb1 hj1 he1) hL1 with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
     · have e1 := hO1 p bp j hRp hbp hjp hep hn
       have e2 := hO2 p bp j hRp hbp hjp hep hn
       subst e1; cases e2
@@ -357,7 +375,7 @@ theorem kc_BJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
     have h2 := kc_dom_rank hρ hJq hRq; omega
   by_cases hEq : L1 = J
   · subst hEq
-    rcases kc_kept_or (k := k) hJ0 hL1 with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
+    rcases kc_kept_or (k := k) hRq hJ0 hL1 with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
     · have e1 := hO1 p bp j hRp hbp hjp hep hn
       have e2 := hu p bp j hRp hbp hjp hep hn
       subst e1; subst e2
@@ -366,7 +384,7 @@ theorem kc_BJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
   · by_cases hle : ρ J ≤ ρ L1
     · have hd := kg_dom_pred (kc_dom_chain hρ hRq hL1 hJq hle) hEq hbE0 hj0 he0
       obtain ⟨k', hk⟩ := ih E0 hRE0 (by omega) s a b hab (src_dom s1 hd) hs0
-      exact kc_orphan hJ0 hJq hu hk
+      exact kc_orphan hRq hJ0 hJq hu hk
     · have hd := kg_dom_pred (kc_dom_chain hρ hRq hJq hL1 (by omega)) (Ne.symm hEq) hb1 hj1 he1
       exact kc_direct hL1 hO1 hR1 hb1 hT1 hab (src_dom hsJ hd)
 
@@ -386,7 +404,7 @@ theorem kc_MJ (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b �
   by_cases hle : ρ J ≤ ρ D ∧ D ≠ J
   · have hd := kg_dom_pred (kc_dom_chain hρ hRq hDq hJq hle.1) hle.2 hbE0 hj0 he0
     obtain ⟨k', hk⟩ := ih E0 hRE0 (by omega) s a b hab (src_dom hsD hd) hs0
-    exact kc_orphan hJ0 hJq hu hk
+    exact kc_orphan hRq hJ0 hJq hu hk
   · obtain ⟨bD, u, hbD, hmv⟩ := hm
     obtain ⟨i, -, hl⟩ := kc_mov_live hRD hbD hmv
     have h3 : ρ E0 ≤ ρ D := kc_def_rank hS hρ hl hs0 rfl hRE0
@@ -418,20 +436,20 @@ theorem kc_JJ (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fi
     have h2 := kc_dom_rank hρ hJ2q hRq; omega
   by_cases hEq : J1 = J2
   · subst hEq
-    rcases kc_kept_or (k := k) hJ1 hJ1q with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
+    rcases kc_kept_or (k := k) hRq hJ1 hJ1q with ⟨p, bp, j, hRp, hbp, hjp, hep, hn⟩ | h
     · have e1 := hu1 p bp j hRp hbp hjp hep hn
       have e2 := hu2 p bp j hRp hbp hjp hep hn
       subst e1; subst e2
       obtain ⟨k', hk⟩ := ih p hRp (by omega) s a b hab hs1 hs2
-      exact kc_orphan hJ1 hJ1q hu1 hk
+      exact kc_orphan hRq hJ1 hJ1q hu1 hk
     · exact h
   · by_cases hle : ρ J2 ≤ ρ J1
     · have hd := kg_dom_pred (kc_dom_chain hρ hRq hJ1q hJ2q hle) hEq hbE2 hj2 he2
       obtain ⟨k', hk⟩ := ih E2 hRE2 (by omega) s a b hab (src_dom hsJ1 hd) hs2
-      exact kc_orphan hJ2 hJ2q hu2 hk
+      exact kc_orphan hRq hJ2 hJ2q hu2 hk
     · have hd := kg_dom_pred (kc_dom_chain hρ hRq hJ2q hJ1q (by omega)) (Ne.symm hEq) hbE1 hj1 he1
       obtain ⟨k', hk⟩ := ih E1 hRE1 (by omega) s a b hab hs1 (src_dom hsJ2 hd)
-      exact kc_orphan hJ1 hJ1q hu1 hk
+      exact kc_orphan hRq hJ1 hJ1q hu1 hk
 
 /-- **One induction step**: on the first fact (two copies are one copy: go on to its source register),
 the other cases by the lemmas above. -/
@@ -469,7 +487,7 @@ theorem kc_step (hS : AliasSSAB bl) (hρ : ∀ o b j, HoonMap.get bl o = some b 
       rw [hi1] at hi2; cases hi2
       have hrD : r ≤ ρ D := Nat.le_trans hr (kc_dom_rank hρ hDq hRq)
       obtain ⟨k', hk⟩ := ihD b hab hRD hrD hsD2
-      exact ⟨k', kidAt_dom hk hDq⟩
+      exact ⟨k', kidAt_dom hk (dom_kept hDq)⟩
     | meet hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hall hu =>
       exact kc_MJ hS hρ ih hr hRq hab hRD hDq ⟨bD, u, hbD, hm⟩ hsD' hJ0 hJq hRE0 hbE0 hj0 he0 hs0 (hu rfl)
   | @meet q s a J E0 bE0 j0 hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hall hu _ _ =>
@@ -506,8 +524,8 @@ theorem kid_contra {bl : Map Blob} (hS : AliasSSAB bl) (hA : Acyclic bl) {k1 k2 
     (hRq : Reach bl q) (hab : a + b = 1) (h1 : Src bl (ExN bl true k1) true q s a)
     (h2 : Src bl (ExN bl true k2) true q s b) : ∃ k', KidAt bl (ExN bl true k') true q := by
   obtain ⟨ρ, hρ⟩ := hA
-  have m1 := src_mono (fun P Y h => kc_exN_le (Nat.le_max_left k1 k2) h) (fun h => h) h1
-  have m2 := src_mono (fun P Y h => kc_exN_le (Nat.le_max_right k1 k2) h) (fun h => h) h2
+  have m1 := src_mono (fun P Y _ h => kc_exN_le (Nat.le_max_left k1 k2) h) (fun h => h) h1
+  have m2 := src_mono (fun P Y _ h => kc_exN_le (Nat.le_max_right k1 k2) h) (fun h => h) h2
   exact kc_contra_n hS hρ _ _ q hRq (Nat.lt_succ_self _) s a b hab m1 m2
 
 #check @kid_contra
@@ -515,6 +533,8 @@ theorem kid_contra {bl : Map Blob} (hS : AliasSSAB bl) (hA : Acyclic bl) {k1 k2 
 #check @kc_def_dom
 #check @kc_def_rank
 #check @kc_exN_le
+#check @exN_sup
+#check @kidAt_sup
 #print axioms kid_contra
 
 end Opt
