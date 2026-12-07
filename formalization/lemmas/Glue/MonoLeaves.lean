@@ -173,10 +173,11 @@ theorem UnaryEnd.cls {FM GM : MonoClassH} (h : UnaryEnd (ClassUD FM))
 
 /-- **`TotFacts` of a whole-subject straight of the class** (`unaryFacts_of` at the class's data). -/
 theorem totFacts_class {FM : MonoClassH} (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd (ClassUD FM)) (hR : NoRingRead FM) {snd : SndT} {env : Comp.CallEnv} {N : Needs} {bl : Bell}
     {nm : Nomm} {c : Straight (TreapMap mugF)} (hf : FM snd env N bl nm)
     (hs : Comp.finishLUCH (S := CSet) env snd nm = some c) : TotFacts c :=
-  unaryFacts_of hM hU emptySt bl env snd nm c ⟨N, bl, hf⟩ (by rw [← hR snd env N bl nm hf]; exact hs)
+  unaryFacts_of hM hDI hU emptySt bl env snd nm c ⟨N, bl, hf⟩ (by rw [← hR snd env N bl nm hf]; exact hs)
 
 /-- **`TotInv` of a whole-subject straight from `TotFacts`** (`StInv` by `finishLUCH_stInv`, `Acyclic`
 from it, `NoLti` by `finishLUCH_noLti`, `PassOK` from `DownPar`). -/
@@ -189,26 +190,30 @@ theorem totInv_finishLUCH {env : Comp.CallEnv} {snd : SndT} {nm : Nomm} {c : Str
 /-- **The totality leaf of a class at `finishLUCH`** from `UnaryEnd` at the class, `MidKeeps` and
 `NoRingRead` (`optTotal_finishLUCH`, i.e. `optTotal_of_inv`). -/
 theorem optTotalMonoH_of_end {FM : MonoClassH} (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd (ClassUD FM)) (hR : NoRingRead FM) : ∀ snd, OptTotalMonoH CSet snd (FM snd) :=
-  fun _ _ _ _ _ _ hf hs => optTotal_finishLUCH hs (totFacts_class hM hU hR hf hs)
+  fun _ _ _ _ _ _ hf hs => optTotal_finishLUCH hs (totFacts_class hM hDI hU hR hf hs)
 
 /-- **The totality leaf of a hint-free class at `finishLUCM`** (`finishLUCH_eq`). -/
 theorem optTotalMono_of_end {F : MonoClass} (hn : ∀ env N bl nm, F env N bl nm → nm.noHint = true)
-    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)) (hU : UnaryEnd (ClassUD fun _ => F))
+    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF)) (hU : UnaryEnd (ClassUD fun _ => F))
     (hR : NoRingRead fun _ => F) : OptTotalMono CSet F :=
-  fun env N bl nm c hf hs => optTotalMonoH_of_end hM hU hR (fun _ _ => false) env N bl nm c hf
+  fun env N bl nm c hf hs => optTotalMonoH_of_end hM hDI hU hR (fun _ _ => false) env N bl nm c hf
     (by rw [Comp.finishLUCH_eq env _ (hn env N bl nm hf)]; exact hs)
 
 /-- **`totalPlainM`**: no premise on the rings (`PlainN` has no direct call). -/
 theorem totalPlainM_of (lib : Lib) (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd (ClassUD fun _ => PlainCallsM CSet lib)) : OptTotalMono CSet (PlainCallsM CSet lib) :=
-  optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm (Raw.plainN_plainD nm hf.2)) hM hU
+  optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm (Raw.plainN_plainD nm hf.2)) hM hDI hU
     (noRingRead_plainCallsM lib)
 
 /-- **`totalPlainDM`** (the class is asked at no-ring environments, `noRingRead_plainCallsDM`). -/
 theorem totalPlainDM_of (lib : Lib) (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd (ClassUD fun _ => PlainCallsDM CSet lib)) : OptTotalMono CSet (PlainCallsDM CSet lib) :=
-  optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm hf.2.1) hM hU (noRingRead_plainCallsDM lib)
+  optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm hf.2.1) hM hDI hU (noRingRead_plainCallsDM lib)
 
 /-! ## `OptIn` and the entry -/
 
@@ -236,29 +241,32 @@ theorem finishLUR_nargs1 {R : Nomm → Comp.CGoalL CSet → List Nat → Comp.CM
 
 /-- **`OptIn` of the class** from `TotFacts` (`TotInv`) and the bracket of `EntryFacts`. -/
 theorem optInMonoH_of_end {FM : MonoClassH} (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd (ClassUD FM)) (hR : NoRingRead FM) (hE : MonoEntry FM) :
     ∀ snd, OptInMonoH CSet (TreapMap mugF) snd (FM snd) :=
   fun snd env N bl nm _ hf hs => Opt.optIn_iff.mpr
-    (Opt.DInvR.br (totInv_finishLUCH hs (totFacts_class hM hU hR hf hs)) (hE snd env N bl nm _ hf hs).trimBr)
+    (Opt.DInvR.br (totInv_finishLUCH hs (totFacts_class hM hDI hU hR hf hs)) (hE snd env N bl nm _ hf hs).trimBr)
 
 /-- **The entry of the class** (`entryOK_ofK`) from `DefFirst` of `TotFacts` and `EntryFacts`. -/
 theorem entryMonoH_of_end (lib : Lib) {FM : MonoClassH} (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd (ClassUD FM)) (hR : NoRingRead FM) (hE : MonoEntry FM) :
     ∀ snd, EntryMonoH CSet (TreapMap mugF) lib snd (FM snd) := by
   intro snd env N bl nm s hf hs x _ σ O gul st t
   have E := hE snd env N bl nm s hf hs
   obtain ⟨K, hK⟩ := E.celAnn
-  exact entryOK_ofK (totFacts_class hM hU hR hf hs).defFirst E.readsIn E.noPoison hK
+  exact entryOK_ofK (totFacts_class hM hDI hU hR hf hs).defFirst E.readsIn E.noPoison hK
     (by rw [finishLUR_nargs1 (R := Comp.runLCH env snd true Option.none) hs]; simp) lib O gul st t
 
 /-- **`HintLeaves` of a class** (J's hinted class, C's `Frag0B`): its three model facts from
 `UnaryEnd`, `MidKeeps`, `NoRingRead` and `MonoEntry`. -/
 theorem hintLeaves_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
-    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)) (hU : UnaryEnd (ClassUD fun snd => HC snd lib))
+    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF)) (hU : UnaryEnd (ClassUD fun snd => HC snd lib))
     (hR : NoRingRead fun snd => HC snd lib) (hE : MonoEntry fun snd => HC snd lib) : HintLeaves CSet lib HC where
-  optIn := optInMonoH_of_end hM hU hR hE
-  entry := entryMonoH_of_end lib hM hU hR hE
-  total := optTotalMonoH_of_end hM hU hR
+  optIn := optInMonoH_of_end hM hDI hU hR hE
+  entry := entryMonoH_of_end lib hM hDI hU hR hE
+  total := optTotalMonoH_of_end hM hDI hU hR
 
 /-! ## The class leaves of `FM15` -/
 
@@ -268,22 +276,23 @@ theorem hintLeaves_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
 (`StraightA`), and the n-ary `totalPlainN`.  `kdm` is `Raw.kdmMonoSpec`. -/
 theorem classLeaves15_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
     (hRaw : ∀ snd, RawMonoH CSet (TreapMap mugF) lib snd (HC snd lib))
-    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)) (hU : UnaryEnd (ClassUD (FM15 CSet lib HC)))
+    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
+    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF)) (hU : UnaryEnd (ClassUD (FM15 CSet lib HC)))
     (hRH : NoRingRead fun snd => HC snd lib)
     (hE : MonoEntry fun snd => orM Frag0B (HC snd lib)) (hG : GuardMonoC CSet (TreapMap mugF) NoSixM)
     (hN : OptTotalNary CSet (PlainCallsN CSet lib)) :
     ClassLeavesH CSet lib (FM15 CSet lib HC) (FN15 CSet lib) :=
   classLeaves15_of hRaw
-    { totalPlainM := totalPlainM_of lib hM (hU.cls fun _ _ _ _ nm hf =>
+    { totalPlainM := totalPlainM_of lib hM hDI (hU.cls fun _ _ _ _ nm hf =>
         Or.inl ⟨Or.inr (Or.inl hf), plainD_noHint nm (Raw.plainN_plainD nm hf.2)⟩)
       totalPlainN := hN
       kdm := Raw.kdmMonoSpec
       guard := hG
-      totalPlainDM := totalPlainDM_of lib hM (hU.cls fun _ _ _ _ nm hf =>
+      totalPlainDM := totalPlainDM_of lib hM hDI (hU.cls fun _ _ _ _ nm hf =>
         Or.inl ⟨Or.inr (Or.inr hf), plainD_noHint nm hf.2.1⟩)
-      hint := hintLeaves_of_end hM (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inr hf)) hRH
+      hint := hintLeaves_of_end hM hDI (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inr hf)) hRH
         (fun snd env N bl nm c hf hs => hE snd env N bl nm c (Or.inr hf) hs)
-      frag0 := hintLeaves_of_end hM (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inl hf)) noRingRead_frag0B
+      frag0 := hintLeaves_of_end hM hDI (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inl hf)) noRingRead_frag0B
         (fun snd env N bl nm c hf hs => hE snd env N bl nm c (Or.inl hf) hs) }
 
 end Glue
