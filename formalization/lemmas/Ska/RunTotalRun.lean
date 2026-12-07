@@ -514,72 +514,169 @@ theorem needOrdAllocRegs_ret : ∀ (ord : NeedOrd) (g : Gen Map), OrdAlloc ord �
     · exact Nat.lt_of_lt_of_le (h1.2.1 x hx) l2
     · exact h2.2.1 x hx
 
-/-- **`+mono-try-call` returns** when the register it takes apart is not in the need and the
-need is below the counter (its asserts `?< =(r rn)`); its block is there. Its answer is its `o`
-with the state kept, or a block no block leads to (the last block it emits; track W15's
-`monoTryLoop_into`, folded in here). -/
-theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen Map), g.drop = false → HasB g o →
-    HasB g fail → ¬ NMem ned r → NB g.re ned →
-    Ret (monoTryLoop fail ned r o : CM Map Nat) g fun o' g' =>
-      Up g g' ∧ g'.drop = false ∧ HasB g' o' ∧ ((o' = o ∧ g' = g) ∨ (BG g → NoInto g' o')) := by
-  intro ned
-  induction ned with
-  | none => intro r o g hd hb _ _ _; unfold monoTryLoop; exact Ret.pure ⟨Up.refl g, hd, hb, Or.inl ⟨rfl, rfl⟩⟩
-  | this rn =>
-    intro r o g hd hb _ hn _
+/-! ## The frame: fresh blocks, and writes only at `W` -/
+
+/-- **`g'` adds only fresh blocks and writes only at labels in `W`**: the counters do not fall, the
+mode stays, a block that is there stays there, and a block below the old label counter off `W` is
+the same. -/
+structure ExtW (W : Nat → Prop) (g g' : Gen Map) : Prop where
+  re : g.re ≤ g'.re
+  bo : g.bo ≤ g'.bo
+  drop : g'.drop = g.drop
+  has : ∀ x, HasB g x → HasB g' x
+  old : ∀ x, x < g.bo → ¬ W x → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
+
+namespace ExtW
+variable {W W' : Nat → Prop}
+
+theorem refl (g : Gen Map) : ExtW W g g :=
+  ⟨Nat.le_refl _, Nat.le_refl _, rfl, fun _ h => h, fun _ _ _ => rfl⟩
+
+theorem trans {a b c : Gen Map} (h1 : ExtW W a b) (h2 : ExtW W b c) : ExtW W a c :=
+  ⟨Nat.le_trans h1.re h2.re, Nat.le_trans h1.bo h2.bo, h2.drop.trans h1.drop, fun x h => h2.has x (h1.has x h),
+   fun x hx hw => (h2.old x (Nat.lt_of_lt_of_le hx h1.bo) hw).trans (h1.old x hx hw)⟩
+
+theorem mono {g g' : Gen Map} (h : ExtW W g g') (hW : ∀ x, W x → W' x) : ExtW W' g g' :=
+  ⟨h.re, h.bo, h.drop, h.has, fun x hx hw => h.old x hx (fun w => hw (hW x w))⟩
+
+theorem onlyRe {g g' : Gen Map} (h : OnlyRe g g') : ExtW W g g' := by
+  obtain ⟨k, rfl, l⟩ := h
+  exact ⟨l, Nat.le_refl _, rfl, fun _ h => h, fun _ _ _ => rfl⟩
+
+theorem emitted (g : Gen Map) (b : Blob) : ExtW W g (g.emitted b) := by
+  refine ⟨Nat.le_refl _, Nat.le_succ _, rfl, fun x h => ?_, fun x hx _ => ?_⟩
+  · unfold HasB at h ⊢
+    simp only [Gen.emitted]
+    split
+    · exact h
+    · rw [HoonMap.get_put]; split
+      · rfl
+      · exact h
+  · simp only [Gen.emitted]
+    split
+    · rfl
+    · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]
+
+end ExtW
+
+/-- The state after `+emir a b`. -/
+theorem emir_apply (a : Nat) (b : Blob) (g : Gen Map) :
+    (emir a b : CM Map Unit) g = some ((), if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := rfl
+
+theorem extW_emir (a : Nat) (b : Blob) (g : Gen Map) :
+    ExtW (· = a) g (if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := by
+  split
+  · exact ExtW.refl g
+  · refine ⟨Nat.le_refl _, Nat.le_refl _, rfl, fun x h => ?_, fun x _ hw => ?_⟩
+    · unfold HasB at h ⊢
+      simp only [HoonMap.get_put]; split
+      · rfl
+      · exact h
+    · simp only [HoonMap.get_put, if_neg hw]
+
+theorem ret_emit (b : Blob) (g : Gen Map) {W : Nat → Prop} :
+    Ret (emit b : CM Map Nat) g fun o g' => o = g.bo ∧ g' = g.emitted b ∧ ExtW W g g' :=
+  ⟨_, _, emit_apply b g, rfl, rfl, ExtW.emitted g b⟩
+
+theorem ret_reW (g : Gen Map) {W : Nat → Prop} :
+    Ret (re : CM Map Nat) g fun r g' => r = g.re ∧ g'.re = g.re + 1 ∧ ExtW W g g' :=
+  ⟨_, _, rfl, rfl, rfl, ExtW.onlyRe (OnlyRe.succ g)⟩
+
+/-- The register `r` is not the register at the top of `ned` (what `+mono-try-call` asserts). -/
+def TopNe (r : Nat) : Need → Prop
+  | Need.this rn => r ≠ rn
+  | Need.both rn _ _ => r ≠ rn
+  | _ => True
+
+theorem topNe_of_le {r n : Nat} {ned : Need} (hb : NB n ned) (hr : n ≤ r) : TopNe r ned := by
+  cases ned with
+  | this rn => exact fun e => by have := hb rn rfl; omega
+  | both rn h t => exact fun e => by have := hb rn (Or.inl rfl); omega
+  | none => trivial
+  | pair h t => trivial
+
+theorem topNe_of_ge {r n : Nat} {ned : Need} (hb : ∀ x, NMem ned x → n ≤ x) (hr : r < n) : TopNe r ned := by
+  cases ned with
+  | this rn => exact fun e => by have := hb rn rfl; omega
+  | both rn h t => exact fun e => by have := hb rn (Or.inl rfl); omega
+  | none => trivial
+  | pair h t => trivial
+
+theorem topNe_of_not_mem {r : Nat} {ned : Need} (h : ¬ NMem ned r) : TopNe r ned := by
+  cases ned with
+  | this rn => exact fun e => h (by simp [NMem, e])
+  | both rn hh t => exact fun e => h (by simp [NMem, e])
+  | none => trivial
+  | pair hh t => trivial
+
+/-- **`+mono-try-call`'s loop returns** where the registers of the need are made and the noun's
+register is not at its top (its asserts `?< =(r rn)`; below, the registers are fresh): it adds only
+fresh blocks (`ExtW`, any `W`); where its block `o` and `fail` are there, it grows the state (`Up`),
+and its answer is `o` with the state kept, or a block no block leads to (the last block it emits;
+track W15's `monoTryLoop_into`, folded in; track W19: W17's `monoTryLoop_ext` folded in, the
+premise `¬ NMem ned r` weakened to `TopNe r ned`). -/
+theorem monoTryLoop_ret (fail : Nat) {W : Nat → Prop} : ∀ (ned : Need) (r o : Nat) (g : Gen Map), NB g.re ned →
+    TopNe r ned → Ret (monoTryLoop fail ned r o : CM Map Nat) g fun o' g' => ExtW W g g' ∧
+      (g.drop = false → HasB g o → HasB g fail →
+        Up g g' ∧ g'.drop = false ∧ HasB g' o' ∧ ((o' = o ∧ g' = g) ∨ (BG g → NoInto g' o')))
+  | Need.none, r, o, g, _, _ => by
     unfold monoTryLoop
-    rw [if_neg (fun e => hn (by simp [NMem, e]))]
-    refine (emit_ret _ hd (blkN_hop rfl hb)).mono fun o' g' h => ?_
-    obtain ⟨rfl, u, b, -, -, -, e1, e2⟩ := h
+    exact Ret.pure ⟨ExtW.refl g, fun hd hb _ => ⟨Up.refl g, hd, hb, Or.inl ⟨rfl, rfl⟩⟩⟩
+  | Need.this rn, r, o, g, _, ht => by
+    unfold monoTryLoop
+    rw [if_neg ht]
+    refine ((ret_emit _ g (W := W)).spec fun _ _ e => e).mono fun o' g' h => ⟨h.1.2.2, fun hd hb _ => ?_⟩
+    obtain ⟨rfl, u, b, -, -, -, e1, e2⟩ := (emit_ret _ hd (blkN_hop rfl hb)).at h.2
     exact ⟨u, u.drop.trans hd, b, Or.inr fun hbg => noInto_emitted hbg (blkN_hop rfl hb) e1 e2⟩
-  | pair h t ihh iht =>
-    intro r o g hd hb hfl hn hnb
+  | Need.pair h t, r, o, g, hnb, _ => by
     unfold monoTryLoop
-    refine Ret.bind (ret_re' g) fun rt g1 h1 => ?_
-    obtain ⟨rfl, u1, r1, d1⟩ := h1
-    refine Ret.bind (ret_re' g1) fun rh g2 h2 => ?_
-    obtain ⟨rfl, u2, r2, d2⟩ := h2
-    have dd2 : g2.drop = false := d2.trans (d1.trans hd)
-    refine Ret.bind (iht g.re o g2 dd2 ((u1.trans u2).blocks _ hb) ((u1.trans u2).blocks _ hfl)
-      (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr hm))) (fun x hx => by have := hnb x (Or.inr hx); omega))
-      fun ot g3 h3 => ?_
-    obtain ⟨u3, d3, b3, -⟩ := h3
-    refine Ret.bind (ihh g1.re ot g3 d3 b3 (((u1.trans u2).trans u3).blocks _ hfl)
-      (fun hm => by have := hnb _ (Or.inl hm); omega)
-      (fun x hx => by have := hnb x (Or.inl hx); have := u3.re; omega)) fun oh g4 h4 => ?_
-    obtain ⟨u4, d4, b4, -⟩ := h4
-    refine Ret.bind (emit_ret _ d4 (blkN_hop rfl b4)) fun os g5 h5 => ?_
-    obtain ⟨rfl, u5, b5, -⟩ := h5
-    have U5 := (((u1.trans u2).trans u3).trans u4).trans u5
+    refine Ret.bind (ret_re g) fun rt g1 h1 => ?_
+    obtain ⟨rfl, rfl⟩ := h1
+    refine Ret.bind (ret_re _) fun rh g2 h2 => ?_
+    obtain ⟨rfl, rfl⟩ := h2
+    have o2 := (OnlyRe.succ g).trans (OnlyRe.succ _)
+    refine Ret.bind (monoTryLoop_ret fail (W := W) t _ o _ (NB.mono (fun y hy => hnb y (Or.inr hy)) o2.le)
+      (topNe_of_le (fun y hy => hnb y (Or.inr hy)) (Nat.le_refl _))) fun ot g3 h3 => ?_
+    refine Ret.bind (monoTryLoop_ret fail (W := W) h _ ot g3
+      (NB.mono (fun y hy => hnb y (Or.inl hy)) (Nat.le_trans o2.le h3.1.re))
+      (topNe_of_le (fun y hy => hnb y (Or.inl hy)) (Nat.le_succ _))) fun oh g4 h4 => ?_
+    refine Ret.bind ((ret_emit _ g4 (W := W)).spec fun _ _ e => e) fun os g5 h5 => ?_
+    refine ((ret_emit _ g5 (W := W)).spec fun _ _ e => e).mono fun o' g' h6 =>
+      ⟨((((ExtW.onlyRe o2).trans h3.1).trans h4.1).trans h5.1.2.2).trans h6.1.2.2, fun hd hb hfl => ?_⟩
+    have u2 := o2.up
+    obtain ⟨u3, d3, b3, -⟩ := h3.2 (u2.drop.trans hd) (u2.blocks _ hb) (u2.blocks _ hfl)
+    obtain ⟨u4, d4, b4, -⟩ := h4.2 d3 b3 ((u2.trans u3).blocks _ hfl)
+    obtain ⟨rfl, u5, b5, -⟩ := (emit_ret _ d4 (blkN_hop rfl b4)).at h5.2
+    have U5 := ((u2.trans u3).trans u4).trans u5
     have hN : BlkN g5 ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ :=
       blkN_two rfl rfl rfl b5 rfl (U5.blocks _ hfl)
-    refine (emit_ret _ (u5.drop.trans d4) hN).mono fun o' g' h => ?_
-    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := h
+    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := (emit_ret _ (u5.drop.trans d4) hN).at h6.2
     exact ⟨U5.trans u6, u6.drop.trans (u5.drop.trans d4), b6, Or.inr fun hbg => noInto_emitted (U5.gr hbg) hN e1 e2⟩
-  | both rn h t ihh iht =>
-    intro r o g hd hb hfl hn hnb
+  | Need.both rn h t, r, o, g, hnb, ht => by
     unfold monoTryLoop
-    refine Ret.bind (ret_re' g) fun rt g1 h1 => ?_
-    obtain ⟨rfl, u1, r1, d1⟩ := h1
-    refine Ret.bind (ret_re' g1) fun rh g2 h2 => ?_
-    obtain ⟨rfl, u2, r2, d2⟩ := h2
-    have dd2 : g2.drop = false := d2.trans (d1.trans hd)
-    refine Ret.bind (iht g.re o g2 dd2 ((u1.trans u2).blocks _ hb) ((u1.trans u2).blocks _ hfl)
-      (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr (Or.inr hm))))
-      (fun x hx => by have := hnb x (Or.inr (Or.inr hx)); omega)) fun ot g3 h3 => ?_
-    obtain ⟨u3, d3, b3, -⟩ := h3
-    refine Ret.bind (ihh g1.re ot g3 d3 b3 (((u1.trans u2).trans u3).blocks _ hfl)
-      (fun hm => by have := hnb _ (Or.inr (Or.inl hm)); omega)
-      (fun x hx => by have := hnb x (Or.inr (Or.inl hx)); have := u3.re; omega)) fun oh g4 h4 => ?_
-    obtain ⟨u4, d4, b4, -⟩ := h4
-    rw [if_neg (fun e => hn (by simp [NMem, e]))]
-    refine Ret.bind (emit_ret _ d4 (blkN_hop rfl b4)) fun os g5 h5 => ?_
-    obtain ⟨rfl, u5, b5, -⟩ := h5
-    have U5 := (((u1.trans u2).trans u3).trans u4).trans u5
+    refine Ret.bind (ret_re g) fun rt g1 h1 => ?_
+    obtain ⟨rfl, rfl⟩ := h1
+    refine Ret.bind (ret_re _) fun rh g2 h2 => ?_
+    obtain ⟨rfl, rfl⟩ := h2
+    have o2 := (OnlyRe.succ g).trans (OnlyRe.succ _)
+    refine Ret.bind (monoTryLoop_ret fail (W := W) t _ o _
+      (NB.mono (fun y hy => hnb y (Or.inr (Or.inr hy))) o2.le)
+      (topNe_of_le (fun y hy => hnb y (Or.inr (Or.inr hy))) (Nat.le_refl _))) fun ot g3 h3 => ?_
+    refine Ret.bind (monoTryLoop_ret fail (W := W) h _ ot g3
+      (NB.mono (fun y hy => hnb y (Or.inr (Or.inl hy))) (Nat.le_trans o2.le h3.1.re))
+      (topNe_of_le (fun y hy => hnb y (Or.inr (Or.inl hy))) (Nat.le_succ _))) fun oh g4 h4 => ?_
+    rw [if_neg ht]
+    refine Ret.bind ((ret_emit _ g4 (W := W)).spec fun _ _ e => e) fun os g5 h5 => ?_
+    refine ((ret_emit _ g5 (W := W)).spec fun _ _ e => e).mono fun o' g' h6 =>
+      ⟨((((ExtW.onlyRe o2).trans h3.1).trans h4.1).trans h5.1.2.2).trans h6.1.2.2, fun hd hb hfl => ?_⟩
+    have u2 := o2.up
+    obtain ⟨u3, d3, b3, -⟩ := h3.2 (u2.drop.trans hd) (u2.blocks _ hb) (u2.blocks _ hfl)
+    obtain ⟨u4, d4, b4, -⟩ := h4.2 d3 b3 ((u2.trans u3).blocks _ hfl)
+    obtain ⟨rfl, u5, b5, -⟩ := (emit_ret _ d4 (blkN_hop rfl b4)).at h5.2
+    have U5 := ((u2.trans u3).trans u4).trans u5
     have hN : BlkN g5 ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ :=
       blkN_two rfl rfl rfl b5 rfl (U5.blocks _ hfl)
-    refine (emit_ret _ (u5.drop.trans d4) hN).mono fun o' g' h => ?_
-    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := h
+    obtain ⟨rfl, u6, b6, -, -, -, e1, e2⟩ := (emit_ret _ (u5.drop.trans d4) hN).at h6.2
     exact ⟨U5.trans u6, u6.drop.trans (u5.drop.trans d4), b6, Or.inr fun hbg => noInto_emitted (U5.gr hbg) hN e1 e2⟩
 
 end Comp

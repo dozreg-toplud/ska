@@ -93,6 +93,14 @@ theorem spec {α : Type} {m : StateT σ Option α} {g : σ} {Q P : α → σ →
 theorem of_some {α : Type} {m : StateT σ Option α} {g g' : σ} {x : α} {Q : α → σ → Prop}
     (e : m g = some (x, g')) (h : Q x g') : Ret m g Q := ⟨x, g', e, h⟩
 
+/-- The fact of a totality at the one answer. -/
+theorem «at» {α : Type} {m : StateT σ Option α} {g g' : σ} {x : α} {Q : α → σ → Prop} (h : Ret m g Q)
+    (e : m g = some (x, g')) : Q x g' := by
+  obtain ⟨y, g1, e1, q⟩ := h
+  rw [e] at e1
+  cases e1
+  exact q
+
 end Ret
 
 /-- Block `o` is there. -/
@@ -509,7 +517,11 @@ at one that had no block (`tnew`); below the old label counter, a tagged block w
 that ends in a `%hop` stays so (`hop`: `+insert-hop` re-points it), and an untagged block that
 hops keeps hopping to the same block (`same`).  A block that does not end in a `%hop` stays so
 (`nh`), and a passed block that was there keeps its target or hops to a block that does not end
-in a `%hop` (`byp`).  The block graph `BG` is kept (`gr`), and under it the condition `P` (`gx`). -/
+in a `%hop` (`byp`).  The block graph `BG` is kept (`gr`), and under it the condition `P` (`gx`).
+Track W19: an untagged block below the old label counter keeps its parameters and its end, and its
+body only gains ops in front (`frm`: the frame of old blocks; `+add-ops` puts ops in front, and the
+only other writes are at tagged blocks, at labels with no block, and the thread of `+sect`, which
+writes blocks its own `%6` made and is composed from the `%6`'s start). -/
 structure UpP (P : Gen Map → Prop) (g g' : Gen Map) : Prop where
   drop : g'.drop = g.drop
   re : g.re ≤ g'.re
@@ -524,6 +536,8 @@ structure UpP (P : Gen Map → Prop) (g g' : Gen Map) : Prop where
   byp : ∀ x y, x < g.bo → HasB g x → Byp g'.blocks x y → Byp g.blocks x y ∨ (y < g'.bo ∧ NotHop g'.blocks y)
   gr : BG g → BG g'
   gx : BG g → P g → P g'
+  frm : ∀ x b, x < g.bo → ¬ HasT g x → HoonMap.get g.blocks x = some b →
+    ∃ b' ops, HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin ∧ b'.body = ops ++ b.body
 
 /-- **The state grows and keeps the complete graph** (`P` is `GX`); with `NoG`, the steps inside
 `+fork`, where a made label has no block yet. -/
@@ -534,11 +548,12 @@ variable {P : Gen Map → Prop}
 
 theorem Up.refl (g : Gen Map) : Up g g P :=
   ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun _ h => h, fun _ h => Or.inl h, fun _ h => Or.inl h,
-    fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h, fun h => h, fun _ h => h⟩
+    fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h, fun h => h, fun _ h => h,
+    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩⟩
 
 /-- A step with another condition, kept under `BG`. -/
 theorem Up.cond {Q : Gen Map → Prop} {g g' : Gen Map} (u : Up g g' P) (h : BG g → Q g → Q g') : Up g g' Q :=
-  ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h⟩
+  ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h, u.frm⟩
 
 /-- A step with no condition. -/
 theorem Up.weak {g g' : Gen Map} (u : Up g g' P) : Up g g' NoG := u.cond fun _ _ => trivial
@@ -587,7 +602,12 @@ theorem Up.trans {a b c : Gen Map} (h1 : Up a b P) (h2 : Up b c P) : Up a c P :=
         · exact Or.inl h'
         · exact Or.inr ⟨Nat.lt_of_lt_of_le h'.1 h2.bo, h2.nh y h'.1 h'.2⟩
       · exact Or.inr h,
-    fun h => h2.gr (h1.gr h), fun h p => h2.gx (h1.gr h) (h1.gx h p)⟩
+    fun h => h2.gr (h1.gr h), fun h p => h2.gx (h1.gr h) (h1.gx h p),
+    fun x b hx ht e => by
+      obtain ⟨b1, ops1, e1, p1, f1, n1⟩ := h1.frm x b hx ht e
+      obtain ⟨b2, ops2, e2, p2, f2, n2⟩ :=
+        h2.frm x b1 (Nat.lt_of_lt_of_le hx h1.bo) (h1.untag hx (by unfold HasB; rw [e]; rfl) ht) e1
+      exact ⟨b2, ops2 ++ ops1, e2, p2.trans p1, f2.trans f1, by rw [n2, n1, List.append_assoc]⟩⟩
 
 theorem Up.below {g g' : Gen Map} (u : Up g g' P) (h : Below g) : Below g' := fun o ho => by
   rcases ho with ho | ho
@@ -631,7 +651,10 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
       rcases u.byp x y hx' hb' (byp_congr (hbk x (Nat.lt_of_lt_of_le hx' hk)) hy) with h | h
       · exact Or.inl h
       · exact Or.inr ⟨Nat.lt_of_lt_of_le h.1 hbo, hnh y h.1 h.2⟩,
-    fun h => hg (u.gr h), fun h p => hx (u.gr h) (u.gx h p)⟩
+    fun h => hg (u.gr h), fun h p => hx (u.gr h) (u.gx h p),
+    fun x b hx ht e => by
+      obtain ⟨b1, ops, e1, rest⟩ := u.frm x b hx ht e
+      exact ⟨b1, ops, by rw [hbk x (Nat.lt_of_lt_of_le hx hk)]; exact e1, rest⟩⟩
 
 /-- **A step that keeps the tags and, of every block that is there, the parameters and the end**
 (ops put in front of a body), and makes no block.  The condition is kept when it is kept by a step
@@ -639,7 +662,7 @@ that adds no passed hop and keeps every block. -/
 theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) (hbo : g.bo ≤ g'.bo)
     (ht : g'.tags = g.tags)
     (hs : ∀ o b, HoonMap.get g.blocks o = some b →
-      ∃ b', HoonMap.get g'.blocks o = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin ∧ (b'.body = [] → b.body = []))
+      ∃ b', HoonMap.get g'.blocks o = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin ∧ ∃ ops, b'.body = ops ++ b.body)
     (hn : ∀ o, HasB g' o → HasB g o)
     (hx : (∀ x y, Byp g'.blocks x y → Byp g.blocks x y) → (∀ o, HasB g o → HasB g' o) → P g → P g') : Up g g' P := by
   have hbl : ∀ o, HasB g o → HasB g' o := fun o h => by
@@ -648,12 +671,13 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
     unfold HasB; rw [e']; rfl
   have hby : ∀ x y, Byp g'.blocks x y → Byp g.blocks x y := fun x y hy => by
     obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp (hn x hy.hasB)
-    obtain ⟨b', e', p', f', n'⟩ := hs x b e
+    obtain ⟨b', e', p', f', ops, n'⟩ := hs x b e
     obtain ⟨j, ej, hj⟩ := hy
     rw [ej] at e'
     cases e'
     rcases b with ⟨par, body, fin⟩
-    exact ⟨j, by rw [e, show par = [] from p'.symm, show fin = Termin.hop j from f'.symm, show body = [] from n' rfl], hj⟩
+    exact ⟨j, by rw [e, show par = [] from p'.symm, show fin = Termin.hop j from f'.symm,
+      show body = [] from (List.append_eq_nil_iff.mp n'.symm).2], hj⟩
   exact ⟨hd, hre, hbo, hbl,
     fun o h => by unfold HasT at h ⊢; rw [ht]; exact h,
     fun o h => Or.inl (hn o h),
@@ -673,7 +697,10 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
     fun x y _ _ hy => Or.inl (hby x y hy),
     fun h => h.body hbo (fun o b e => by
       obtain ⟨b', e', p', f', -⟩ := hs o b e
-      exact ⟨b', e', p', f'⟩) hn, fun _ p => hx hby hbl p⟩
+      exact ⟨b', e', p', f'⟩) hn, fun _ p => hx hby hbl p,
+    fun x b _ _ e => by
+      obtain ⟨b', e', p', f', ops, n'⟩ := hs x b e
+      exact ⟨b', ops, e', p', f', n'⟩⟩
 
 /-- **What a re-pointed old block reaches**: in a later state, a passed block that was there hops
 to a label that reaches no label made since that has no block (the chain stays among the old labels
@@ -705,7 +732,7 @@ end UpGen
 /-- A step that keeps the blocks, the tags and the label counter. -/
 theorem Up.of_eq {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) (hbo : g'.bo = g.bo)
     (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags) : Up g g' :=
-  Up.body hd hre (Nat.le_of_eq hbo.symm) ht (fun o b h => ⟨b, by rw [hb]; exact h, rfl, rfl, fun x => x⟩)
+  Up.body hd hre (Nat.le_of_eq hbo.symm) ht (fun o b h => ⟨b, by rw [hb]; exact h, rfl, rfl, [], rfl⟩)
     (fun o h => by unfold HasB at h ⊢; rw [hb] at h; exact h) (gx_sub hbo)
 
 /-- **Only `re` grew.** -/
@@ -844,8 +871,8 @@ theorem addOps_ret {g : Gen Map} {o : Nat} (hb : HasB g o) (ops : List Pole) :
         subst ho
         rw [e] at h
         cases h
-        exact ⟨_, rfl, rfl, rfl, fun x => (List.append_eq_nil_iff.mp x).2⟩
-      · exact ⟨b', h, rfl, rfl, fun x => x⟩
+        exact ⟨_, rfl, rfl, rfl, ops, rfl⟩
+      · exact ⟨b', h, rfl, rfl, [], rfl⟩
     · unfold HasB at h ⊢
       simp only [HoonMap.get_put] at h
       split at h
