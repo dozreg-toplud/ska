@@ -1879,6 +1879,22 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RawLevelOneReads` WAS FALSE; RESTATED WITH `RubLoop`; THE ROBUST KIDS THROUGH `+remove-hops` (track O50,
+  2026-12-07, `reports-2026-12-07/track-O50.md`; 837ccd66 .. d1f804f5).  FINDING: O48b's `RawLevelOneReads`
+  is false in both forms (`checks/Ska/KidHopTwinWitness.lean`): `witMeetTwin` (with twins, the hypothesis
+  through `kidAtR_of_deadN`) and the new `witHopTwin` (twin-free: `witMeetTwin` with each twin one hop
+  down; `+remove-hops` makes it `witMeetTwin`); both have `TotInv` and the model's `+alias` keeps the bad
+  block on the loop's output: a test decided toward its second side has equal sides (or gets them when
+  hops merge), and `+remove-useless-branching` (`rubTwo`) hops it to its first, dead, side.  RESTATED:
+  `RawLevelOneReads` also asks `RubLoop` (`RubSafe` at every map handed to that pass; EXECUTED: the 9
+  hand witnesses where `aliasReads` holds, not the 2 above; vacuous on the corpus, 2,184 maps, no twin
+  test).  PROVED: `KSim.src`'s `param` case (`hpar`, `Src.mov` at merged joins), `KSim.noBack`
+  (`kh_ksim`), `KSim.keptLift`, `KSim.deadHop`, `KSim.kidAtR`, `Opt.kidAtR_hops` (`+remove-hops` keeps the
+  robust kids), `readsKept_of_kidAtR` (`readsKept_of_kidGate` its instance), `structLoop_inv`,
+  `PassKeeps` (`structLoop_kidPass`, `PassKeepsKid` instances), `rawLevelOneReads_of_pass`,
+  `readsLoop_of_robust`.  EXECUTED: the robust form with twins at every pass of the corpus (7,628 maps,
+  0 failures).  OPEN (O50b): `+remove-useless-branching` on a `RubSafe` map and `+remove-empty-middle`
+  keep the robust kids.  `full17_linked` byte-identical.
 - OLD REACH DOES NOT GROW OVER THE WHOLE `+fork`; THE GROWTH FIELD `OldF` (track W28e, 2026-12-07,
   continuation of W28d, `reports-2026-12-07/track-W28e.md`; 784c764a .. 4780d603).  `Ska/RunTotalReach.lean`:
   the mutual `sr_forkLoop` / `sr_forkForks` / `sr_forkBonds`, `sr_forkL`, `forkL_oldReach`.  The field
