@@ -56,6 +56,12 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
   the reference's straight; there `+optimize` keeps the need, `optimizeP_need`), NEEDNEW (M: where the
   final pass does not pessimize, the reference's need is the table's).  The pessimized case is proved
   (`tabNeed_of_pes`: the table's need at a pessimized bell is the pessimized need, `EvNeed`).
+* **NEEDNEW a theorem** (`needNew_tab`, track L5) at a code table with the invariants of a reached
+  state: the reference's need at a non-pessimized bell is `+bake-need-ord` of the table's shape `ordT`
+  (`refS_need`), the table's need there is `need-new` of its own `%done` compile at `envFinT`
+  (`tabNeed_nn`), and the two agree where `+sure-of` of that run answers (`needNew_of`), which it does
+  (`tabDone_sureOf`).  REFANS is SOFTANS (`refS_some_of_softR`); OPTTOT is `optTotal_refS` from the
+  named premise `RefOptFacts`; `callee_tab` is the field from SOFTANS and `RefOptFacts`.
 -/
 
 set_option linter.unusedSectionVars false
