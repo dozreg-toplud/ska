@@ -87,11 +87,14 @@ structure SoftEntG (g : Gen Map) (k : Nat) (c : SoftCall) : Prop extends SoftEnt
   head : UntHop g c.head fun t => t.args = []
   last : UntHop g c.last fun t => t.args = []
   aux : ∀ a body, c.aux = some (a, body) → a ≠ c.head ∧ a ≠ c.last
+  /-- (track W26) the head and `last` are two labels (C6's `EmitPre.ne`, EXECUTED by
+  `checks/Ska/DownParDistCheck.lean`): two hops `+soft-bond` emits. -/
+  ne : c.head ≠ c.last
 
 /-- `SoftEntG` reads no `req` (`+soft-ask` adds to it). -/
 theorem SoftEntG.withReq {g : Gen Map} {k : Nat} {c : SoftCall} (h : SoftEntG g k c) (r : List (Nat × Need)) :
     SoftEntG g k { c with req := r } :=
-  ⟨⟨h.kin, h.out, h.lt, h.plain, h.epil, h.less⟩, h.key, h.head, h.last, h.aux⟩
+  ⟨⟨h.kin, h.out, h.lt, h.plain, h.epil, h.less⟩, h.key, h.head, h.last, h.aux, h.ne⟩
 
 theorem SoftEntG.hasHead {g : Gen Map} {k : Nat} {c : SoftCall} (h : SoftEntG g k c) : HasB g c.head :=
   h.head.hasB
@@ -114,7 +117,8 @@ theorem SoftEntG.up {g g' : Gen Map} {k : Nat} {c : SoftCall} {E : Nat → Prop}
     key := f.blocks _ h.key
     head := h.head.up (h.lt _ (Or.inl rfl)) (hE _ (Or.inl rfl)) f
     last := h.last.up (h.lt _ (Or.inr (Or.inl rfl))) (hE _ (Or.inr (Or.inl rfl))) f
-    aux := h.aux }
+    aux := h.aux
+    ne := h.ne }
 
 /-- **No label is shared by entries at two keys** (track W20; `SoftDisj` of `+soft-done`): every
 soft label is a fresh `+emit`. -/
@@ -642,7 +646,8 @@ theorem softBond_ret {π : Nat → Nat} {nex : NextL S} {region : List Nat} {s :
     have U1 : UntHop s4.g s.g.bo fun t => t.args = [] :=
       (((untHop_emit hf t1 e1 hn.args).up (by omega) id u2.fr).up (by omega) id u3.fr).up (by omega) (by omega) F4
     refine softHeads_put (fun x hx => Nat.lt_of_lt_of_le (hA x hx) u.bo) (fun k c' e' => ?_)
-      ⟨⟨⟨P'.kin, P'.out, fun x hx => ?_, P'.plain, P'.epil, P'.less⟩, lab.1, U3, U1, fun a body ha => ?_⟩,
+      ⟨⟨⟨P'.kin, P'.out, fun x hx => ?_, P'.plain, P'.epil, P'.less⟩, lab.1, U3, U1, fun a body ha => ?_,
+        fun h => by change s2.g.bo = s.g.bo at h; omega⟩,
         fun x hx hx' => ?_⟩ (softDisjM_put (softDisjM_del (by rw [so4, so3, so2, so1]; exact hok.3) _)
           fun k c'' e'' hk x hx hx' => ?_)
         (fun k c' e' p hp => by
