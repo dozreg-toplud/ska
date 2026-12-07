@@ -111,7 +111,7 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
     AB s'.g :=
-  (kurs_run kuSteps kuStepsS kuStepsIS_ab env snd nm sup goal region s x s' hl h).2.2.2.2 A (gxd_of_gxl (gx_sarG hx))
+  (kurs_run dAx_noD kuSteps kuStepsS kuStepsIS_ab env snd nm sup goal region s x s' hl h).2.2.2.2 A (gxd_of_gxl (gx_sarG hx))
 
 #check @trip_ab_of_bt
 #check @trip_ab_forkL

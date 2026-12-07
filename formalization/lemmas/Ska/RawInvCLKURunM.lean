@@ -225,7 +225,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
           (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
   | Nomm.n0 ax, _, sup, goal, region => by
     unfold runLCM
-    refine kur_ite _ (kur_bombL _ _) (kur_bind (kur_simpleNextL dAx_noD _) fun nex => kur_ite _
+    refine kur_ite _ (kur_bombL dAx_noD _ _) (kur_bind (kur_simpleNextL dAx_noD _) fun nex => kur_ite _
       (kur_pure (fun g h => h) (fun y => Nat.le_refl _)) ?_)
     cases hf : Lazy.fromL ax nex.laz with
     | none => exact kur_fail
@@ -242,7 +242,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
       rw [kur_sarR_bunt]; exact kur_cnt0 _ y
     | pick z o =>
       refine kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_)
-        (kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_) (kur_bombL _ _))
+        (kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_) (kur_bombL dAx_noD _ _))
       · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
       · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
     | next laz th =>

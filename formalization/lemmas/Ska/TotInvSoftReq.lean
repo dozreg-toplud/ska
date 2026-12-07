@@ -1,4 +1,5 @@
 import lemmas.Ska.TotInvSoftDone
+import lemmas.Ska.RawInvCLKUDefs
 
 /-!
 # The req fact through every run of `runLCS2` (track O32)
@@ -87,9 +88,21 @@ theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
 /-- **`SoftReqEnd` is a theorem**: from the empty soft map, `kurs_run` at `kuStepsIS_req`. -/
 theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     SoftReqEnd (S := S) (Map := Map) env snd nm := fun nex g1 h =>
-  (kurs_run kuSteps kuStepsS kuStepsIS_req env snd nm Option.none CGoalL.done [] _ nex g1 trivial h).2.2.2.2
+  (kurs_run dAx_noD kuSteps kuStepsS kuStepsIS_req env snd nm Option.none CGoalL.done [] _ nex g1 trivial h).2.2.2.2
     (fun k e he => by simp only [GenSf.ofGen, HoonMap.get_empty] at he; cases he) (gxd_of_gxl (gxl_nil _))
 
+/-- **`DefUniq` at the end of every run of `runLCS2`** from `gen0` with the goal `%done` (track O37):
+`kurs_run` at the measure `defD` (`dAx_defD`) and `du_of_kurT` from `gxd_gen0`; every definition is
+below `re`, and the result's tree is undefined.  The premises are the run's local steps at `defD`
+(`KUSteps defD`, `KUStepsS defD`; track D's leaves, at `SarSt`, are the next step). -/
+theorem du_runLCS2 [MapKeys Map] (St : KUSteps S Map defD) (Ss : KUStepsS S Map defD) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
+    (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
+    DefUniq g1.g.blocks ∧ (∀ y, Defd g1.g.blocks y → y < g1.g.re) ∧ ∀ y ∈ sarR nex.laz, ¬ Defd g1.g.blocks y :=
+  du_of_kurT (kurs_run dAx_defD St Ss kuStepsIS_true env snd nm Option.none CGoalL.done []) trivial h gxd_gen0
+
+#check @du_runLCS2
+#print axioms du_runLCS2
 #check @softReqLt_up
 #check @keepI_req
 #check @rb_sect

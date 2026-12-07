@@ -27,6 +27,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## `+kern-need` -/
 
+omit [MapKeys Map] in
 /-- What a run of `+kern-need` from `acc` does: ops `A` in front of `acc`,
 no trace op, only `re` grows, and the ops define the registers `l` and fresh
 ones. -/
@@ -48,6 +49,7 @@ theorem sckf_ifc {c : Prop} [Decidable c] (p : Pole) (x : Nat) (hp : aliasDst p 
   · rw [defsOf_cons, hp, Option.toList_some, List.count_append]; omega
   · omega
 
+omit [MapKeys Map] in
 theorem sckf_both {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)} {lh lt : List Nat}
     (Kh : ∀ x acc g g' ops, kh x acc g = some (ops, g') → sckfK (Map := Map) lh acc ops g g')
     (Kt : ∀ x acc g g' ops, kt x acc g = some (ops, g') → sckfK (Map := Map) lt acc ops g g')
@@ -120,6 +122,7 @@ theorem sckf_both {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)}
     have := c4 y
     omega
 
+omit [MapKeys Map] in
 /-- **The loop of `+kern-need`**: its ops define the need's registers (with
 repetitions) and fresh ones, with no hypothesis. -/
 theorem sckf_loop : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp.Gen Map) (ops : List Pole),
