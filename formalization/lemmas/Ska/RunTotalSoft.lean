@@ -1061,7 +1061,7 @@ theorem runLCS2_done_noInto {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {n
     NoInto g1.g nex.th.there := by
   obtain ⟨-, -, -, -, -, he⟩ := (runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
     CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)).at e
-  exact (he bg_gen0).2 fun k b hk => by
+  exact he.2 bg_gen0 fun k b hk => by
     simp [hasGen_genSf, GenSf.ofGen, gen0, HoonMap.get_empty] at hk
 
 #check @liftRet_liftS

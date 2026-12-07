@@ -110,9 +110,9 @@ theorem GOK.upw {P : Gen Map → Prop} {π π' : Nat → Nat} {g g' : Gen Map} {
 
 /-! ## The run's entry (track W21)
 
-A run returns a label `x` (`nex.th.there`).  Under `BG` at the start, either `x` is new and no
-block leads to it at the end, or `x` is an old label, one of the goal's targets (`GoalT`), and the
-run leads into it nowhere new.  `EntNI T g x g'` says both at once (`T`: the old labels the run
+A run returns a label `x` (`nex.th.there`).  Either `x` is new, or `x` is an old label, one of the
+goal's targets (`GoalT`); under `BG` at the start, no block leads to a new `x` at the end, and the
+run leads into an old one nowhere new (track W24: the first half is not under `BG`).  `EntNI T g x g'` says both at once (`T`: the old labels the run
 may return); `NewE g x g'`: `x` is new and nothing leads to it.  From the empty state with the
 goal `%done` (no target) this is `NoInto` of the run's entry. -/
 
@@ -122,10 +122,11 @@ def GoalT : CGoalL S → Nat → Prop
   | CGoalL.pick z o, x => x = z.there ∨ x = o.there
   | CGoalL.done, _ => False
 
-/-- **A run's entry `x` from `g` to `g'`** (track W21): under `BG g`, an old `x` is in `T`, and no
-block leads to `x` at the end if none did at the start (none does to a new label: `noInto_ge`). -/
+/-- **A run's entry `x` from `g` to `g'`** (track W21): an old `x` is in `T` (track W24: not under
+`BG`), and under `BG g` no block leads to `x` at the end if none did at the start (none does to a
+new label: `noInto_ge`). -/
 def EntNI (T : Nat → Prop) (g : Gen Map) (x : Nat) (g' : Gen Map) : Prop :=
-  BG g → (x < g.bo → T x) ∧ (NoInto g x → NoInto g' x)
+  (x < g.bo → T x) ∧ (BG g → NoInto g x → NoInto g' x)
 
 /-- **`x` is new, and under `BG` at the start no block leads to it at the end** (track W21). -/
 def NewE (g : Gen Map) (x : Nat) (g' : Gen Map) : Prop := g.bo ≤ x ∧ (BG g → NoInto g' x)
@@ -144,7 +145,7 @@ theorem noInto_quiet {g g' : Gen Map} (h : Quiet g g') {x : Nat} (hn : NoInto g 
       omega
 
 theorem NewE.ent {T : Nat → Prop} {g g' : Gen Map} {x : Nat} (h : NewE g x g') : EntNI T g x g' :=
-  fun hb => ⟨fun hx => absurd h.1 (Nat.not_le.mpr hx), fun _ => h.2 hb⟩
+  ⟨fun hx => absurd h.1 (Nat.not_le.mpr hx), fun hb _ => h.2 hb⟩
 
 /-- A fresh label after a step that grew the state is fresh from before it. -/
 theorem NewE.pre {P : Gen Map → Prop} {g g1 g' : Gen Map} {x : Nat} (u : Up g g1 P) (h : NewE g1 x g') :
@@ -161,17 +162,19 @@ theorem newE_emitted {g g' : Gen Map} {b : Blob} (hb : BlkN g b) (e1 : HoonMap.g
 /-- **The entry across a step and a run from its end**: an old label the run returns is one of
 `T1`, and at each of them the step has `EntNI T`. -/
 theorem EntNI.pre {P : Gen Map → Prop} {T T1 : Nat → Prop} {g g1 g' : Gen Map} {x : Nat} (u : Up g g1 P)
-    (hT : ∀ y, T1 y → EntNI T g y g1) (h : EntNI T1 g1 x g') : EntNI T g x g' := fun hb => by
-  have hb1 := u.gr hb
-  by_cases hx : x < g1.bo
-  · obtain ⟨a, b⟩ := hT x ((h hb1).1 hx) hb
-    exact ⟨a, fun n => (h hb1).2 (b n)⟩
-  · exact ⟨fun h' => absurd (Nat.lt_of_lt_of_le h' u.bo) hx,
-      fun _ => (h hb1).2 (noInto_ge hb1 (Nat.not_lt.mp hx))⟩
+    (hT : ∀ y, T1 y → EntNI T g y g1) (h : EntNI T1 g1 x g') : EntNI T g x g' := by
+  refine ⟨fun hx0 => ?_, fun hb n => ?_⟩
+  · by_cases hx : x < g1.bo
+    · exact (hT x (h.1 hx)).1 hx0
+    · exact absurd (Nat.lt_of_lt_of_le hx0 u.bo) hx
+  · have hb1 := u.gr hb
+    by_cases hx : x < g1.bo
+    · exact h.2 hb1 ((hT x (h.1 hx)).2 hb n)
+    · exact h.2 hb1 (noInto_ge hb1 (Nat.not_lt.mp hx))
 
 /-- A step that returns an old label of `T` or a new one, and leaves the blocks. -/
 theorem EntNI.same {T : Nat → Prop} {g g' : Gen Map} {x : Nat} (hb : g'.blocks = g.blocks) (hT : x < g.bo → T x) :
-    EntNI T g x g' := fun _ => ⟨hT, fun n k b' hk => n k b' (by rw [← hb]; exact hk)⟩
+    EntNI T g x g' := ⟨hT, fun _ n k b' hk => n k b' (by rw [← hb]; exact hk)⟩
 
 /-- **What a run returns**: a later world, in `%run` mode, a good `next`, and an `ok` state
 (track L1: `HasGen.ok`, `True` at `Gen`).  Track W21: its entry, `EntNI` off the old labels `T`
