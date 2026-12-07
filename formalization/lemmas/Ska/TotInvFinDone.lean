@@ -52,8 +52,8 @@ theorem du_bakedImm [MapKeys Map] {bake : Need → Need × List (Nat × Noun)} (
 /-! ## `DefUniq` at the `FinState` -/
 
 /-- **`+soft-done` counts the req potential out** at the state the finish hands it (track O46): from the
-potential of `reqPot` and the input need's registers at most one, to that of the input need's
-registers: `softEmit`'s count from its entry's req registers to none (`softCutsM`, `softConsM`,
+potential of `reqPot` and any registers `R` at most one, to that of `R` (track K1: at every `R`, so that
+`KeyDefFree` rides along on the keys of `cond`, `keyDefFree_finState`): `softEmit`'s count from its entry's req registers to none (`softCutsM`, `softConsM`,
 `softFlag`, `softEmitMean`, `softFreeF`).  Track O47: `softDoneCnt_of` (`Ska/RawInvSoftEmit.lean`)
 proves it from `SoftCntSt` and `tapS` listing the map's entries once. -/
 def SoftDoneCnt [MapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
@@ -63,7 +63,7 @@ def SoftDoneCnt [MapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
     coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some ((), g3) →
     softDone softEmit tapS g3 = some g3' →
-    GXD defD g3.g (reqPot g3.soft ++ flattenNeed nedFinal) → GXD defD g3' (flattenNeed nedFinal)
+    ∀ R : List Nat, GXD defD g3.g (reqPot g3.soft ++ R) → GXD defD g3' R
 
 /-- **`DefUniq` at the `FinState`** from the count of `+soft-done` and `BakeRegs` of the `bake`. -/
 theorem du_finState [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
@@ -72,7 +72,8 @@ theorem du_finState [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     (hS : SoftDoneCnt (S := S) env snd tapS nm ord less) (hB : BakeRegs bake)
     (hF : FinState (S := S) env snd tapS nm ord less bake g4) : DefUniq g4.blocks := by
   obtain ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩ := hF
-  exact du_bakedImm hB (hS nex g1 nedFinal g2 g3 g3' h1 h2 h3 h4 (du_coerced env snd nm ord less h1 h2 h3)) h5
+  exact du_bakedImm hB (hS nex g1 nedFinal g2 g3 g3' h1 h2 h3 h4 _ (du_coerced (dFam_blind fun _ _ => rfl)
+    (fun _ => dAx_defD) (fun _ => kuSteps_defD) (K := fun _ => false) gxd_gen0 env snd nm ord less h1 h2 h3)) h5
 
 #check @defsOf_immL
 #check @DAx.bakedImm

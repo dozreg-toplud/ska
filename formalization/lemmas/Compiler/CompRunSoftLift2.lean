@@ -133,13 +133,13 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
   | Nomm.mean _ _ _ _ _, h, _, _, _, _, _ => by simp [SoftFree] at h
 
 mutual
-theorem lazyAll_of {P : Nat → Sure CSet → Prop} (h : ∀ o s, P o s) : ∀ (o : Nat) (l : Lazy CSet), LazyAll P o l
+theorem lazyAll_of {S : Type} [HoonSet S] {P : Nat → Sure S → Prop} (h : ∀ o s, P o s) : ∀ (o : Nat) (l : Lazy S), LazyAll P o l
   | o, Lazy.mk s fk bd => by unfold LazyAll; exact ⟨h o s, forksAll_of h fk, bondsAll_of h bd⟩
-theorem forksAll_of {P : Nat → Sure CSet → Prop} (h : ∀ o s, P o s) :
-    ∀ (fk : List ((Nat × Lazy CSet) × (Nat × Lazy CSet))), ForksAll P fk
+theorem forksAll_of {S : Type} [HoonSet S] {P : Nat → Sure S → Prop} (h : ∀ o s, P o s) :
+    ∀ (fk : List ((Nat × Lazy S) × (Nat × Lazy S))), ForksAll P fk
   | [] => by unfold ForksAll; trivial
   | ((oy, y), (on, n)) :: rest => by unfold ForksAll; exact ⟨lazyAll_of h oy y, lazyAll_of h on n, forksAll_of h rest⟩
-theorem bondsAll_of {P : Nat → Sure CSet → Prop} (h : ∀ o s, P o s) : ∀ (bd : List (Nat × Lazy CSet)), BondsAll P bd
+theorem bondsAll_of {S : Type} [HoonSet S] {P : Nat → Sure S → Prop} (h : ∀ o s, P o s) : ∀ (bd : List (Nat × Lazy S)), BondsAll P bd
   | [] => by unfold BondsAll; trivial
   | (o, l) :: rest => by unfold BondsAll; exact ⟨lazyAll_of h o l, bondsAll_of h rest⟩
 end

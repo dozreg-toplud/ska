@@ -392,8 +392,9 @@ at `defD` (`dAx_defD`, the count behind `DefUniq`): its registers are counted as
 block defines is counted out of `ri`), which `noD` allows too. -/
 
 theorem dAx_defD : DAx (Map := Map) defD :=
-  ⟨fun h hb => kurD_same h hb, fun _ _ _ _ hc => kurD_emir hc, fun _ _ _ _ hc => kurD_addOps hc,
-    fun a o1 o2 ri => kurD_insertHop a o1 o2 ri, fun rid o0 o1 cB cW => kurD_sectThread rid o0 o1 cB cW⟩
+  ⟨fun h hb _ => kurD_same h hb, fun _ _ _ _ hc => kurD_emir hc, fun _ _ _ _ hc => kurD_addOps hc,
+    fun a o1 o2 ri => kurD_insertHop a o1 o2 ri, fun rid o0 o1 cB cW _ => kurD_sectThread rid o0 o1 cB cW,
+    fun r o ri => kurD_same (kur_ku (ku_proxy ri r o) fun _ _ _ _ _ _ => trivial) (proxy_blocks r o)⟩
 
 #check @DAx
 #check @dAx_noD
