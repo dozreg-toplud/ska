@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE DIRECT CALL IN THE NEW TOWER; `DirFragLabs` PROVED AT 35 MEMBERS (track B7, 2026-12-07, continuation of B6,
+  `reports-2026-12-07/track-B7.md`; b96d6d96 .. e7fa17dc).  `nextGC0_dirN`, `tagCA_dirN`, `nextGC0_dirN0` (the
+  direct call `[2 p q b]` in `NextGC0` at entry-free goals, from `callLBN_runF` through `RunOKLS.toGen`),
+  `nextGC0_tailAnn`; `TailCalls`, `entries_tailCalls`: `DirFragLabs` asked only outside `TailCalls` without `%6`
+  (proved at 35 of the 84, asked at 49).  EXECUTED: all 102 direct calls of the members read `[0 a]`; at all 12
+  off-tail members `+past` parks the other half of a cons or the recipient of a `%10` (none of the 72).
+  `full17_linked` byte-identical.
+- THE KIND-1 TRY STEP ON BOTH BRANCHES OF `+soft-free` (track O49k, 2026-12-07, continuation of O49j,
+  `reports-2026-12-07/track-O49k.md`; f6d842e5 .. 68b58cf7).  New `Ska/DefFirstRunFlag.lean`: the flag chain
+  (`softTry_live`, `softFlagLoop_live`), `softFreeF_agree`, the shared `softClaim_of`, `softInv_of_step`;
+  `softInv_k1` covers both walks; `SoftK1` is "kind 1 with tries".  EXECUTED [33]-[36] (kind 0's facts: `last`
+  hops to `plain`, `plain` is the re-emitted call, no later head there).  FINDING: in the 501 registered compiles
+  no entry takes the flag branch, and no `%mean` entry has tries.  `DFStages.softTry` left at kinds 0 and 2.
+  `full17_linked` byte-identical.
 - `RunEndDPV` ASSEMBLED: ONLY `+sect` IS LEFT (track C9h, 2026-12-07, continuation of C9g,
   `reports-2026-12-07/track-C9h.md`; 7076c776 .. af416296).  New `Ska/DownParVRunAt.lean`: `runEndDPV_at` gives
   `RunEndDPV` from `kuStepsGS_of` with every step theorem and law plugged in (C10 / C10b's tree steps,
