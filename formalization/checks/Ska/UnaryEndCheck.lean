@@ -11,7 +11,9 @@ four fields, as Bools on that state:
 * `cnt`: the count over `keyDK` (`GXD (keyDK fun _ => false) g []`), EXACT: at every register defined
   (a parameter or an op's destination, `RawStRunCheck.defsAll`) or a key of `cond`, the definitions,
   the key mark and "at or above `re`" add up to at most one;
-* `downPar`: `RawStRunCheck.downParAllB` (all blocks of the state);
+* `downPar`: `RawStRunCheck.downParAllB` (all blocks of the state); since track U3 the theorem
+  `Raw.downPar_luFin` from the open steps at `DI` (`Raw.UnaryDIOpen`), one of which, `MonoKeep`, is
+  executed below (`gateM`);
 * `argNoKey`: no argument of a jump a key of `cond`, EXACT;
 * `noDefLive`: the twin of `NoDefLive (unpM g) o`: `RawInvRegCheck.defFirstB` on the blocks renamed by
   `unproxy` with the entry `o` moved to `0` (`TotInvGenCheck.entryAt0`).

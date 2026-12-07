@@ -79,7 +79,9 @@ theorem cnt_luFin [MapKeys Map] {env : CallEnv} (hr : ∀ b, env.ring b = Option
 /-- **The open facts of the state the whole-subject finish hands to `+to-straight`** (named premise;
 the soft finish has them through `+soft-done`): `DownPar`, no argument of a jump a key of `cond`, and no
 register with a definition live at the entry `o` modulo `unproxy`.  The count over `keyDK` was its
-field `cnt` until track U2 (now the theorem `cnt_luFin`, at no ring). -/
+field `cnt` until track U2 (now the theorem `cnt_luFin`, at no ring).  Track U3: `downPar` is the theorem
+`downPar_luFin` (`Ska/UnaryRunDI.lean`, no ring) from the open steps at `DI` (`UnaryDIOpen`), not yet
+plugged in (`Raw.AskGrow` is defined by both `DownParVRunCoerce` and `DefFirstRunCoerce`). -/
 structure LUEnd [MapKeys Map] (g : Comp.Gen Map) (o : Nat) : Prop where
   downPar : Opt.DownPar g.blocks
   argNoKey : ArgNoKey g.cond g.blocks
