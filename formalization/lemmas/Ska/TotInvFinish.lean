@@ -4,6 +4,7 @@ import lemmas.Ska.NoLtiStraight
 import lemmas.Ska.TotInvSoftReq
 import lemmas.Ska.CoerceOKOf
 import lemmas.Ska.TotInvDefStraight
+import lemmas.Ska.TotInvFinDone
 
 /-!
 # `TotInv` of the n-ary soft straight at the finish (tracks O19, O30)
@@ -99,16 +100,18 @@ theorem defOnceR_finPes_none {ring : Bell → Option Noun} {ned : Need} {o : Nat
     (h : finPes ring Option.none ned o g = some c) : Opt.DefOnceR c.blocks :=
   defOnceR_of_defUniq (toStraightF_defUniq hU (unproxyInj_of hK) h)
 
-/-- **`DefOnceR` of the n-ary soft straight at no pessimization** from `DefUniq` and the proxy fact on
-the definitions at the state handed to `finPes`. -/
-theorem defOnceR_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+/-- **`DefOnceR` of the n-ary soft straight at no pessimization** from the count of `+soft-done`
+(`SoftDoneCnt`; track O46: `DefUniq` at the state handed to `finPes` is `du_finState`, the baked
+immediates by `BakeRegs` of the `bake`, `bakeRegs_bakeNeed` at the instance) and the proxy fact on the
+definitions at that state. -/
+theorem defOnceR_finishLFCS2 [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
-    (hU : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → DefUniq g4.blocks)
+    (hS : SoftDoneCnt (S := S) env snd tapS nm ord less) (hB : BakeRegs bake)
     (hK : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → KeyDefFree g4.cond g4.blocks)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake Option.none = some c) : Opt.DefOnceR c.blocks := by
   obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
-  exact defOnceR_finPes_none (hU g4 hF) (hK g4 hF) hp
+  exact defOnceR_finPes_none (du_finState hS hB hF) (hK g4 hF) hp
 
 #check @keyFree_of_keyDefFree
 #check @defOnceR_finPes_none

@@ -113,13 +113,15 @@ theorem gxd_of_count {D : Comp.Gen Map → Nat → Nat} {g g' : Comp.Gen Map} {r
 
 /-- The count at `noD` from the count of the registers. -/
 theorem cnt_noD {g g' : Comp.Gen Map} {ri ro : List Nat} {f : Nat → Nat} (h : ∀ y, ro.count y ≤ ri.count y + f y) :
-    ∀ y, noD g' y + ro.count y ≤ noD g y + ri.count y + f y := fun y => by
-  have := h y; rw [noD_apply, noD_apply]; omega
+    ∀ y, noD g' y + ([] : List Nat).count y + ro.count y ≤ noD g y + ([] : List Nat).count y + ri.count y + f y :=
+  fun y => by
+  have := h y; rw [noD_apply, noD_apply, List.count_nil]; omega
 
 /-- The count of the registers from the count at `noD`. -/
 theorem cnt_ofNoD {g g' : Comp.Gen Map} {ri ro : List Nat} {f : Nat → Nat}
-    (h : ∀ y, noD g' y + ro.count y ≤ noD g y + ri.count y + f y) : ∀ y, ro.count y ≤ ri.count y + f y := fun y => by
-  have := h y; rw [noD_apply, noD_apply] at this; omega
+    (h : ∀ y, noD g' y + ([] : List Nat).count y + ro.count y ≤ noD g y + ([] : List Nat).count y + ri.count y + f y) :
+    ∀ y, ro.count y ≤ ri.count y + f y := fun y => by
+  have := h y; rw [noD_apply, noD_apply, List.count_nil] at this; omega
 
 /-- **A step with the count, a post-condition and a state invariant**, over any `StateT σ Option`
 whose state projects to a `Gen` by `π` (as `Trip`): from a state meeting `P`, a run of `m` grows `re`
@@ -130,49 +132,63 @@ potential of `ri` is at most one at the start (`GXD`; at `noD`: the registers `r
 of the blocks; track O32: `I` reads the whole state, the soft map included, for the req fact).  The
 runs of `CM` are the instance `π = id`; the soft run (`CMS`) is `π = (·.g)` (`RawInvCLKURunS.lean`). -/
 def kurT {σ α : Type} (π : σ → Comp.Gen Map) (I : σ → Prop) (P : σ → Prop) (ri : List Nat)
-    (m : StateT σ Option α) (Q : α → σ → Prop) (ro : α → List Nat) (D : Comp.Gen Map → Nat → Nat := noD) :
-    Prop :=
+    (m : StateT σ Option α) (Q : α → σ → Prop) (ro : α → List Nat) (D : Comp.Gen Map → Nat → Nat := noD)
+    (X : σ → List Nat := fun _ => []) : Prop :=
   ∀ (s : σ) x s', P s → m s = some (x, s') → (π s).re ≤ (π s').re ∧ (π s).bo ≤ (π s').bo ∧
-    (∀ y, D (π s') y + (ro x).count y ≤ D (π s) y + ri.count y + fr (π s).re (π s').re y) ∧ Q x s' ∧
-    (I s → GXD D (π s) ri → I s')
+    (∀ y, D (π s') y + (X s').count y + (ro x).count y ≤ D (π s) y + (X s).count y + ri.count y +
+      fr (π s).re (π s').re y) ∧ Q x s' ∧
+    (I s → GXD D (π s) (X s ++ ri) → I s')
 
 /-- **`I` is kept** by a run of `m` from `P`, the potential of `ri` at most one (at `noD`: the
 registers `ri` distinct and below `re`): the last clause of `kurT` alone. -/
 def KeepI {σ α : Type} (π : σ → Comp.Gen Map) (I : σ → Prop) (P : σ → Prop) (ri : List Nat)
-    (m : StateT σ Option α) (D : Comp.Gen Map → Nat → Nat := noD) : Prop :=
-  ∀ (s : σ) x s', P s → m s = some (x, s') → I s → GXD D (π s) ri → I s'
+    (m : StateT σ Option α) (D : Comp.Gen Map → Nat → Nat := noD) (X : σ → List Nat := fun _ => []) : Prop :=
+  ∀ (s : σ) x s', P s → m s = some (x, s') → I s → GXD D (π s) (X s ++ ri) → I s'
 
 section Gen
-variable {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat}
+variable {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
+
+/-- **The count with the potential `X` keeps the potential at most one** (track O46). -/
+theorem gxd_of_countX {g g' : Comp.Gen Map} {Xs Xs' ri ro : List Nat} (h : GXD D g (Xs ++ ri))
+    (hr : g.re ≤ g'.re) (hc : ∀ y, D g' y + Xs'.count y + ro.count y ≤ D g y + Xs.count y + ri.count y + fr g.re g'.re y) :
+    GXD D g' (Xs' ++ ro) :=
+  gxd_of_count h hr fun y => by have := hc y; simp only [List.count_append]; omega
+
+theorem gxd_right {g : Comp.Gen Map} {Xs ri : List Nat} (h : GXD D g (Xs ++ ri)) : GXD D g ri :=
+  gxd_sub h fun y => by simp only [List.count_append]; omega
+
+theorem gxd_appSub {g : Comp.Gen Map} {Xs ri ri' : List Nat} (h : GXD D g (Xs ++ ri'))
+    (hc : ∀ y, ri.count y ≤ ri'.count y) : GXD D g (Xs ++ ri) :=
+  gxd_sub h fun y => by have := hc y; simp only [List.count_append]; omega
 
 theorem keepI_true {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} :
-    KeepI π (fun _ => True) P ri m D := fun _ _ _ _ _ _ _ => trivial
+    KeepI π (fun _ => True) P ri m D X := fun _ _ _ _ _ _ _ => trivial
 
 /-- `KeepI` from no register (the most) to any pre and registers. -/
 theorem keepI_nil {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
-    (h : KeepI π I (fun _ => True) [] m D) : KeepI π I P ri m D :=
-  fun s x s' _ e i gx => h s x s' trivial e i (gxd_sub gx fun y => by simp)
+    (h : KeepI π I (fun _ => True) [] m D X) : KeepI π I P ri m D X :=
+  fun s x s' _ e i gx => h s x s' trivial e i (gxd_appSub gx fun y => by simp)
 
 /-- **`KeepI` at `noD` from the registers distinct and below `re`.** -/
 theorem keepI_ofGXl {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
-    (h : ∀ (s : σ) x s', P s → m s = some (x, s') → I s → GXl (π s).re ri → I s') : KeepI π I P ri m :=
-  fun s x s' p e i gx => h s x s' p e i (gxl_of_gxd gx)
+    (h : ∀ (s : σ) x s', P s → m s = some (x, s') → I s → GXl (π s).re ri → I s') : KeepI π I P ri m noD X :=
+  fun s x s' p e i gx => h s x s' p e i (gxl_of_gxd (gxd_right gx))
 
 theorem kur_keepI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} (h : kurT π I P ri m Q ro D) : KeepI π I P ri m D :=
+    {ro : α → List Nat} (h : kurT π I P ri m Q ro D X) : KeepI π I P ri m D X :=
   fun s x s' p e => (h s x s' p e).2.2.2.2
 
 /-- **The count with `I` from the count alone and `KeepI`.** -/
 theorem kur_addI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} (h : kurT π (fun _ => True) P ri m Q ro D) (hi : KeepI π I P ri m D) :
-    kurT π I P ri m Q ro D :=
+    {ro : α → List Nat} (h : kurT π (fun _ => True) P ri m Q ro D X) (hi : KeepI π I P ri m D X) :
+    kurT π I P ri m Q ro D X :=
   fun s x s' p e => by
     obtain ⟨l, b, c, q, -⟩ := h s x s' p e
     exact ⟨l, b, c, q, hi s x s' p e⟩
 
 /-- **The count alone** (`I` forgotten). -/
 theorem kur_dropI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} (h : kurT π I P ri m Q ro D) : kurT π (fun _ => True) P ri m Q ro D :=
+    {ro : α → List Nat} (h : kurT π I P ri m Q ro D X) : kurT π (fun _ => True) P ri m Q ro D X :=
   fun s x s' p e => by
     obtain ⟨l, b, c, q, -⟩ := h s x s' p e
     exact ⟨l, b, c, q, fun _ _ => trivial⟩
@@ -180,58 +196,58 @@ theorem kur_dropI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
 /-- **A count with the post-condition of another triple of the same step** (at any measures; track
 O37): the count of one proof, the post-condition of another. -/
 theorem kur_qOf {α : Type} {P : σ → Prop} {ri ri' : List Nat} {m : StateT σ Option α} {Q Q' : α → σ → Prop}
-    {ro ro' : α → List Nat} {D' : Comp.Gen Map → Nat → Nat} (h : kurT π I P ri m Q' ro D)
-    (hq : kurT π (fun _ => True) P ri' m Q ro' D') : kurT π I P ri m Q ro D :=
+    {ro ro' : α → List Nat} {D' : Comp.Gen Map → Nat → Nat} {X' : σ → List Nat} (h : kurT π I P ri m Q' ro D X)
+    (hq : kurT π (fun _ => True) P ri' m Q ro' D' X') : kurT π I P ri m Q ro D X :=
   fun s x s' p e => let ⟨l, b, c, _, i⟩ := h s x s' p e; ⟨l, b, c, (hq s x s' p e).2.2.2.1, i⟩
 
 theorem kur_bind {α β : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
     {R : α → σ → Prop} {r1 : α → List Nat} {f : α → StateT σ Option β} {Q : β → σ → Prop}
-    {ro : β → List Nat} (hm : kurT π I P ri m R r1 D) (hf : ∀ a, kurT π I (R a) (r1 a) (f a) Q ro D) :
-    kurT π I P ri (m >>= f) Q ro D := by
+    {ro : β → List Nat} (hm : kurT π I P ri m R r1 D X) (hf : ∀ a, kurT π I (R a) (r1 a) (f a) Q ro D X) :
+    kurT π I P ri (m >>= f) Q ro D X := by
   intro g x g' p h
   simp only [bind, StateT.bind] at h
   obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨l1, b1, c1, q1, i1⟩ := hm g a g1 p h1
   obtain ⟨l2, b2, c2, q2, i2⟩ := hf a g1 x g' q1 h2
   refine ⟨Nat.le_trans l1 l2, Nat.le_trans b1 b2, fun y => ?_, q2,
-    fun i x1 => i2 (i1 i x1) (gxd_of_count x1 l1 c1)⟩
+    fun i x1 => i2 (i1 i x1) (gxd_of_countX x1 l1 c1)⟩
   have := c1 y; have := c2 y; have := fr_add l1 l2 y
   omega
 
 theorem kur_pure {α : Type} {P : σ → Prop} {ri : List Nat} {Q : α → σ → Prop}
     {ro : α → List Nat} {a : α} (hq : ∀ g, P g → Q a g) (hc : ∀ y, (ro a).count y ≤ ri.count y) :
-    kurT π I P ri (pure a : StateT σ Option α) Q ro D := by
+    kurT π I P ri (pure a : StateT σ Option α) Q ro D X := by
   intro g x g' p e
   cases e
   exact ⟨Nat.le_refl _, Nat.le_refl _, fun y => by have := hc y; omega, hq g p, fun i _ => i⟩
 
 theorem kur_conseq {α : Type} {P P' : σ → Prop} {ri ri' : List Nat} {m : StateT σ Option α}
-    {Q Q' : α → σ → Prop} {ro ro' : α → List Nat} (h : kurT π I P ri m Q ro D) (hp : ∀ g, P' g → P g)
+    {Q Q' : α → σ → Prop} {ro ro' : α → List Nat} (h : kurT π I P ri m Q ro D X) (hp : ∀ g, P' g → P g)
     (hq : ∀ x g, Q x g → Q' x g) (hi : ∀ y, ri.count y ≤ ri'.count y) (ho : ∀ x y, (ro' x).count y ≤ (ro x).count y) :
-    kurT π I P' ri' m Q' ro' D := by
+    kurT π I P' ri' m Q' ro' D X := by
   intro g x g' p e
   obtain ⟨l, b, c, q, i⟩ := h g x g' (hp g p) e
   exact ⟨l, b, fun y => by have := c y; have := hi y; have := ho x y; omega, hq x g' q,
-    fun a x1 => i a (gxd_sub x1 hi)⟩
+    fun a x1 => i a (gxd_appSub x1 hi)⟩
 
 /-- **A frame**: the registers `extra` on both sides, and a fact `F` that every growth of `re` and
 `bo` keeps.  `kur_frame` (`F` read on `bo` alone) is the instance most callers use. -/
 theorem kur_frameG {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} (h : kurT π I P ri m Q ro D) (extra : List Nat) {F : σ → Prop}
+    {ro : α → List Nat} (h : kurT π I P ri m Q ro D X) (extra : List Nat) {F : σ → Prop}
     (hF : ∀ g g', (π g).re ≤ (π g').re → (π g).bo ≤ (π g').bo → F g → F g') :
-    kurT π I (fun g => P g ∧ F g) (ri ++ extra) m (fun x g => Q x g ∧ F g) (fun x => ro x ++ extra) D := by
+    kurT π I (fun g => P g ∧ F g) (ri ++ extra) m (fun x g => Q x g ∧ F g) (fun x => ro x ++ extra) D X := by
   intro g x g' p e
   obtain ⟨l, b, c, q, i⟩ := h g x g' p.1 e
-  refine ⟨l, b, fun y => ?_, ⟨q, hF g g' l b p.2⟩, fun a x1 => i a (gxd_sub x1 fun y => ?_)⟩
+  refine ⟨l, b, fun y => ?_, ⟨q, hF g g' l b p.2⟩, fun a x1 => i a (gxd_appSub x1 fun y => ?_)⟩
   · have := c y
     simp only [List.count_append]
     omega
   · simp only [List.count_append]; omega
 
 theorem kur_frame {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} (h : kurT π I P ri m Q ro D) (extra : List Nat) {F : σ → Prop}
+    {ro : α → List Nat} (h : kurT π I P ri m Q ro D X) (extra : List Nat) {F : σ → Prop}
     (hF : ∀ g g', (π g).bo ≤ (π g').bo → F g → F g') :
-    kurT π I (fun g => P g ∧ F g) (ri ++ extra) m (fun x g => Q x g ∧ F g) (fun x => ro x ++ extra) D :=
+    kurT π I (fun g => P g ∧ F g) (ri ++ extra) m (fun x g => Q x g ∧ F g) (fun x => ro x ++ extra) D X :=
   kur_frameG h extra fun g g' _ k => hF g g' k
 
 /-- **The registers of a step that outputs none, as a precondition** (track O32): `GXl` of `ri` at the
@@ -240,27 +256,27 @@ theorem kur_toPre {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     (h : kurT π I P ri m Q (fun _ => [])) : kurT π I (fun s => P s ∧ GXl (π s).re ri) [] m Q (fun _ => []) :=
   fun g x g' p e => by
     obtain ⟨l, b, -, q, i⟩ := h g x g' p.1 e
-    exact ⟨l, b, cnt_noD fun y => Nat.zero_le _, q, fun a _ => i a (gxd_of_gxl p.2)⟩
+    exact ⟨l, b, fun y => by simp, q, fun a _ => i a (gxd_of_gxl p.2)⟩
 
 theorem kur_fail {α : Type} {P : σ → Prop} {ri : List Nat} {Q : α → σ → Prop}
-    {ro : α → List Nat} : kurT π I P ri (fun _ => Option.none : StateT σ Option α) Q ro D :=
+    {ro : α → List Nat} : kurT π I P ri (fun _ => Option.none : StateT σ Option α) Q ro D X :=
   fun _ _ _ _ e => by cases e
 
 theorem kur_ite {α : Type} {P : σ → Prop} {ri : List Nat} {Q : α → σ → Prop}
-    {ro : α → List Nat} (c : Prop) [Decidable c] {a b : StateT σ Option α} (ha : kurT π I P ri a Q ro D)
-    (hb : kurT π I P ri b Q ro D) : kurT π I P ri (if c then a else b) Q ro D := by
+    {ro : α → List Nat} (c : Prop) [Decidable c] {a b : StateT σ Option α} (ha : kurT π I P ri a Q ro D X)
+    (hb : kurT π I P ri b Q ro D X) : kurT π I P ri (if c then a else b) Q ro D X := by
   split
   · exact ha
   · exact hb
 /-- **A fact of the product alone rides into the post-condition** (track O42). -/
 theorem kur_postE {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} {E : α → Prop} (h : kurT π I P ri m Q ro D)
-    (he : ∀ s x s', P s → m s = some (x, s') → E x) : kurT π I P ri m (fun x s => Q x s ∧ E x) ro D :=
+    {ro : α → List Nat} {E : α → Prop} (h : kurT π I P ri m Q ro D X)
+    (he : ∀ s x s', P s → m s = some (x, s') → E x) : kurT π I P ri m (fun x s => Q x s ∧ E x) ro D X :=
   fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, ⟨q, he s x s' p e⟩, i⟩
 
 /-- **A fact that does not read the state, as a precondition** (track O42). -/
 theorem kur_preA {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} {A : Prop} (h : A → kurT π I P ri m Q ro D) : kurT π I (fun s => P s ∧ A) ri m Q ro D :=
+    {ro : α → List Nat} {A : Prop} (h : A → kurT π I P ri m Q ro D X) : kurT π I (fun s => P s ∧ A) ri m Q ro D X :=
   fun s x s' p e => h p.2 s x s' p.1 e
 
 /-- **The count alone of a step that outputs no register** holds from any registers (at `noD`). -/
@@ -268,7 +284,7 @@ theorem kur_nilOut {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ 
     (h : kurT π (fun _ => True) P ri m Q (fun _ => [])) (ri' : List Nat) :
     kurT π (fun _ => True) P ri' m Q (fun _ => []) := fun g x g' p e => by
   obtain ⟨l, b, -, q, -⟩ := h g x g' p e
-  exact ⟨l, b, cnt_noD fun y => Nat.zero_le _, q, fun _ _ => trivial⟩
+  exact ⟨l, b, fun y => by simp, q, fun _ _ => trivial⟩
 
 end Gen
 
@@ -300,11 +316,11 @@ theorem kur_rbN {α : Type} {m : CM Map α} (h : RB (Map := Map) m) :
 its pre and post read on the projection, at every invariant `I`.  `kuLift_id` (`CM` itself);
 `kuLift_liftS` (`RawInvCLKURunS.lean`). -/
 def KULift {σ : Type} (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α)
-    (D : Comp.Gen Map → Nat → Nat := noD) : Prop :=
+    (D : Comp.Gen Map → Nat → Nat := noD) (X : σ → List Nat := fun _ => []) : Prop :=
   ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}
     {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat},
     kurT id (fun _ => True) P ri m Q ro D →
-      kurT π (fun _ => True) (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro D
+      kurT π (fun _ => True) (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro D X
 
 theorem kuLift_id {D : Comp.Gen Map → Nat → Nat} : KULift (Map := Map) id (fun m => m) D := fun h => h
 
@@ -312,11 +328,11 @@ theorem kuLift_id {D : Comp.Gen Map → Nat → Nat} : KULift (Map := Map) id (f
 whose measure of the state does not shrink has the count at `noD` (for `I` trivial: the `I` clause
 of `noD` reads `GXl`, not the potential over `D`). -/
 theorem kur_noD_of {σ α : Type} {π : σ → Comp.Gen Map} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
-    {Q : α → σ → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
-    (h : kurT π (fun _ => True) P ri m Q ro D) (hg : ∀ s x s', P s → m s = some (x, s') → ∀ y, D (π s) y ≤ D (π s') y) :
-    kurT π (fun _ => True) P ri m Q ro := fun s x s' p e => by
+    {Q : α → σ → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
+    (h : kurT π (fun _ => True) P ri m Q ro D X) (hg : ∀ s x s', P s → m s = some (x, s') → ∀ y, D (π s) y ≤ D (π s') y) :
+    kurT π (fun _ => True) P ri m Q ro noD X := fun s x s' p e => by
   obtain ⟨l, b, c, q, -⟩ := h s x s' p e
-  exact ⟨l, b, cnt_noD fun y => by have := c y; have := hg s x s' p e y; omega, q, fun _ _ => trivial⟩
+  exact ⟨l, b, fun y => by have := c y; have := hg s x s' p e y; simp only [noD_apply]; omega, q, fun _ _ => trivial⟩
 
 /-- The jumps of a goal (track O42). -/
 def goalJmps : CGoalL S → List Jmp
@@ -345,9 +361,9 @@ theorem runJ_true {σ : Type} (rp : CGoalL S → List Nat → StateT σ Option (
 `Jx` (track O42: the soft run's `I` is kept from goals whose jumps pass nothing; `True` by default). -/
 abbrev kurR {σ : Type} (π : σ → Comp.Gen Map) (I : σ → Prop)
     (rp : CGoalL S → List Nat → StateT σ Option (NextL S)) (D : Comp.Gen Map → Nat → Nat := noD)
-    (Jx : Jmp → Prop := fun _ => True) : Prop :=
+    (Jx : Jmp → Prop := fun _ => True) (X : σ → List Nat := fun _ => []) : Prop :=
   ∀ (goal : CGoalL S) region, GoalJ Jx goal → kurT (Map := Map) π I (fun s => LG goal (π s)) (sarG goal)
-    (rp goal region) (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D
+    (rp goal region) (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D X
 
 theorem kur_ofR {rp : CGoalL S → List Nat → CM Map (NextL S)} (h : KURun (Map := Map) rp) :
     kurR (Map := Map) id (fun _ => True) rp :=
@@ -401,8 +417,10 @@ theorem rb_ofKur {α : Type} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Ge
 
 /-- `KeepI` at `noD` holds at every measure (the potential at most one gives `GXl`). -/
 theorem keepI_ofNoD {σ α : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
-    {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat} (h : KeepI π I P ri m) : KeepI π I P ri m D :=
-  fun s x s' p e i gx => h s x s' p e i (gxd_of_gxl (gxl_of_gxd gx))
+    {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat} {X X' : σ → List Nat} (h : KeepI π I P ri m noD X')
+    (hx : ∀ s y, (X' s).count y ≤ (X s).count y := by intros; simp) : KeepI π I P ri m D X :=
+  fun s x s' p e i gx => h s x s' p e i (gxd_of_gxl (gxl_of_gxd (gxd_sub gx fun y => by
+    have := hx s y; simp only [List.count_append]; omega)))
 
 /-! ### The threading of `+sect` grows `re` and `bo` (moved here from `RawInvCLKUStepsS` by track O39,
 for `DAx.sectThread`) -/
@@ -474,8 +492,7 @@ theorem dAx_noD : DAx (Map := Map) noD where
     refine ⟨by split <;> exact Nat.le_refl _, by split <;> exact Nat.le_refl _, fun y => ?_, trivial,
       fun _ _ => trivial⟩
     have := hc y
-    show noD _ y + ro.count y ≤ noD _ y + ri.count y + _
-    rw [noD_apply, noD_apply]
+    simp only [noD_apply, List.count_nil]
     omega
   addOps := fun o A ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_addOps ri o A)
     fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
@@ -492,8 +509,7 @@ theorem dAx_noD : DAx (Map := Map) noD where
           · cases e; exact ⟨rfl, Nat.le_refl _⟩
         · cases e
     refine ⟨Nat.le_of_eq hg.1.symm, hg.2, fun y => ?_, trivial, fun _ _ => trivial⟩
-    show noD _ y + ri.count y ≤ noD _ y + ri.count y + _
-    rw [noD_apply, noD_apply]; omega
+    simp only [noD_apply, List.count_nil]; omega
   sectThread := fun rid o0end o1end cB cW => kur_rbN (rb_sectThread rid o0end o1end cB cW)
 
 /-- **`+re`** at every measure: the fresh register is counted by `fr`. -/
@@ -703,18 +719,18 @@ theorem pastL_jx {Jx : Jmp → Prop} (hj0 : ∀ o, Jx (jmp0 o)) {cod : Bell → 
 section Bin
 variable {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} {I : σ → Prop}
 
-theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop} (Kb : KUBinI S Map π lf I Jx)
-    (hl : KULift π lf D) (St : KUSteps S Map D) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool) (nex : NextL S)
+theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} (Kb : KUBinI S Map π lf I Jx)
+    (hl : KULift π lf D X) (St : KUSteps S Map D) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool) (nex : NextL S)
     (nom : Nomm) (region : List Nat) (hj : Jx nex.th) :
     kurT π I (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastL cod nex nom region))
-      (fun x s => LL x.laz (π s) ∧ Jx x.th) (fun x => sarR x.laz) D :=
+      (fun x s => LL x.laz (π s) ∧ Jx x.th) (fun x => sarR x.laz) D X :=
   kur_addI (hl (kur_postE (kur_pastL St cod nex nom region) fun _ _ _ _ e => pastL_jx hj0 hj e))
     (keepI_ofNoD (Kb.past cod nex nom region hj))
 
-theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop} (Kb : KUBinI S Map π lf I Jx)
-    (hl : KULift π lf D) (St : KUSteps S Map D) (first : NextL S) (second : Lazy S) (hj : Jx first.th) :
+theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} (Kb : KUBinI S Map π lf I Jx)
+    (hl : KULift π lf D X) (St : KUSteps S Map D) (first : NextL S) (second : Lazy S) (hj : Jx first.th) :
     kurT π I (fun s => LL first.laz (π s) ∧ LL second (π s)) (sarR first.laz ++ sarR second) (lf (copyL first second))
-      (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D :=
+      (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D X :=
   kur_addI (hl (kur_copyL St first second)) (keepI_ofNoD (Kb.copy first second hj))
 
 end Bin
@@ -726,14 +742,14 @@ theorem kur_emitN (ri : List Nat) (b : Blob) :
 
 /-- **A block, then a sub-run for an `ofSure` goal at it**, over a lift `lf`. -/
 theorem kur_tail {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
+    {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} (hl : KULift π lf D X) {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {Jx : Jmp → Prop}
-    (h : kurR (Map := Map) π I rp D Jx) (hj0 : ∀ o, Jx (jmp0 o)) (b : Blob) {ro : List Nat}
+    (h : kurR (Map := Map) π I rp D Jx X) (hj0 : ∀ o, Jx (jmp0 o)) (b : Blob) {ro : List Nat}
     (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
     (s : Nat → Sure S) (region : List Nat)
     (hc : ∀ o y, (flattenNeed (s o).ned).count y ≤ ro.count y) (he : KeepI π I (fun _ => True) [] (lf (emit b : CM Map Nat))) :
     kurT (Map := Map) π I P ri (do let o ← lf (emit b); rp (CGoalL.next (ofSure (s o)) (jmp0 o)) region)
-      (fun nex g => LG nex.goal (π g)) (fun nex => sarR nex.laz) D := by
+      (fun nex g => LG nex.goal (π g)) (fun nex => sarR nex.laz) D X := by
   refine kur_bind (kur_conseq (kur_addI (hl hE) (keepI_ofNoD (keepI_nil he))) (fun _ _ => trivial)
     (fun _ _ h => h) (fun _ => Nat.le_refl _)
     (fun _ _ => Nat.le_refl _)) fun o => ?_
@@ -744,16 +760,16 @@ theorem kur_tail {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, C
 /-- **The tail of the binary cases**: run `q` for `lq`, `+past`, run `p`
 for `lp`, `+copy`; over a lift `lf`. -/
 theorem kur_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) (St : KUSteps S Map D) {I : σ → Prop} {Jx : Jmp → Prop}
+    {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} (hl : KULift π lf D X) (St : KUSteps S Map D) {I : σ → Prop} {Jx : Jmp → Prop}
     (Kb : KUBinI S Map π lf I Jx) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (p : Nomm) (hp : kurR (Map := Map) π I rp D Jx) (hq : kurR (Map := Map) π I rq D Jx) (hpa : RunJ Jx rp)
+    (p : Nomm) (hp : kurR (Map := Map) π I rp D Jx X) (hq : kurR (Map := Map) π I rq D Jx X) (hpa : RunJ Jx rp)
     (hqa : RunJ Jx rq) (lq lp : Lazy S) (th : Jmp) (hth : Jx th) (region : List Nat) :
     kurT (Map := Map) π I (fun g => LL lq (π g) ∧ LL lp (π g)) (sarR lq ++ sarR lp) (do
       let nex2 ← rq (CGoalL.next lq th) region
       let nex2 ← lf (pastL cod nex2 p region)
       let nex1 ← rp (CGoalL.next lp nex2.th) region
-      lf (copyL nex1 nex2.laz)) (fun nex g => LG nex.goal (π g)) (fun nex => sarR nex.laz) D := by
+      lf (copyL nex1 nex2.laz)) (fun nex g => LG nex.goal (π g)) (fun nex => sarR nex.laz) D X := by
   have up : ∀ (l : Lazy S) (g g' : σ), (π g).bo ≤ (π g').bo → LL l (π g) → LL l (π g') :=
     fun l g g' k h => kur_ll_up _ _ k h
   refine kur_bind (kur_frame (kur_postE (hq (CGoalL.next lq th) region (goalJ_next hth))

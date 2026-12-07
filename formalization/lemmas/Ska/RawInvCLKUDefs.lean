@@ -135,11 +135,19 @@ theorem du_of_gxd {g : Comp.Gen Map} {l : List Nat} (h : GXD defD g l) :
 /-- **`DefUniq` after a run with the count at `defD`** from the potential at most one before: every
 definition below `re` and the result's registers undefined too (with `gxd_gen0` at the start). -/
 theorem du_of_kurT {σ α : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
-    {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} (h : kurT π I P ri m Q ro defD)
-    {s : σ} {x : α} {s' : σ} (p : P s) (e : m s = some (x, s')) (hg : GXD defD (π s) ri) :
-    DefUniq (π s').blocks ∧ (∀ y, Defd (π s').blocks y → y < (π s').re) ∧ ∀ y ∈ ro x, ¬ Defd (π s').blocks y := by
+    {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} {X : σ → List Nat} (h : kurT π I P ri m Q ro defD X)
+    {s : σ} {x : α} {s' : σ} (p : P s) (e : m s = some (x, s')) (hg : GXD defD (π s) (X s ++ ri)) :
+    DefUniq (π s').blocks ∧ (∀ y, Defd (π s').blocks y → y < (π s').re) ∧
+      ∀ y ∈ X s' ++ ro x, ¬ Defd (π s').blocks y := by
   obtain ⟨l, -, c, -, -⟩ := h s x s' p e
-  exact du_of_gxd (gxd_of_count hg l c)
+  exact du_of_gxd (gxd_of_countX hg l c)
+
+/-- **The potential at most one after a run with the count** (any measure; track O46). -/
+theorem gxd_of_kurT {σ α : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
+    {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
+    (h : kurT π I P ri m Q ro D X) {s : σ} {x : α} {s' : σ} (p : P s) (e : m s = some (x, s'))
+    (hg : GXD D (π s) (X s ++ ri)) : GXD D (π s') (X s' ++ ro x) :=
+  let ⟨l, _, c, _⟩ := h s x s' p e; gxd_of_countX hg l c
 
 /-- **The start of a run**: no block, no tree. -/
 theorem gxd_gen0 : GXD defD (gen0 : Comp.Gen Map) [] := fun y => by
