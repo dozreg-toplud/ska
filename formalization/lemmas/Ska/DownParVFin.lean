@@ -23,8 +23,7 @@ The n-ary soft finish (`finishLFCS2`) runs `runLCS2`, then `+need-ord-alloc-regs
 * **`toStraightF_downPar`**: `+to-straight` keeps `DownPar` (both paths) given `RawSt` and
   `UnproxyArgPar`; **`finPes_none_downPar`**.
 * `ArgNoKey` (executed), **`unproxyArgPar_of`** (track C3): `UnproxyArgPar` from O41's `KeyDefFree`
-  and `ArgNoKey`; **`downPar_finishLFCS2`**: `DownPar` of the straight at `pes = ~` from `RunEndDPV`,
-  `SoftDoneDP`, `KeyDefFree` and `ArgNoKey` at the state handed to `finPes`.
+  and `ArgNoKey`.  `downPar_finishLFCS2` (at both values of `pes`) is in `DownParVPes.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -573,25 +572,6 @@ theorem unproxyArgPar_of {cond : Map (Nat × List Nat)} {bl : Map Blob}
   intro y b j r z bz p hb hj hr hbz hp e
   rwa [unproxy_none (hA y b j r hb hj hr), unproxy_none (hK p ⟨(z, Option.none), bz, hbz, hp⟩)] at e
 
-/-- **`DownPar` of the n-ary soft straight at `pes = ~`** from `DPV` at the end of the run
-(`RunEndDPV`), what `+soft-done` owes (`SoftDoneDP`), `SoftDoneSt` (a theorem on treaps) and the
-renaming facts at the state handed to `finPes`: O41's `KeyDefFree` (written out) and `ArgNoKey`
-(executed), which give `UnproxyArgPar` (`unproxyArgPar_of`). -/
-theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
-    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake Option.none = some c)
-    (hS : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
-    (hE : RunEndDPV (S := S) (Map := Map) env snd nm)
-    (hD : SoftDoneDP (S := S) (Map := Map) env snd tapS nm ord less)
-    (hK : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 →
-      ∀ y, Defd g4.blocks y → HoonMap.get g4.cond y = Option.none)
-    (hA : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
-    DownPar c.blocks := by
-  obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
-  obtain ⟨dp, R⟩ := downPar_finState hS hE hD hF
-  exact finPes_none_downPar hp R.rawSt dp (unproxyArgPar_of (hK g4 hF) (hA g4 hF))
-
 #check @downParV_needOrdAllocRegs
 #check @downParV_coerceLazyLS
 #check @downParV_addOps
@@ -609,9 +589,7 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #check @finPes_none_downPar
 #check @ArgNoKey
 #check @unproxyArgPar_of
-#check @downPar_finishLFCS2
 #print axioms toStraightF_downPar
-#print axioms downPar_finishLFCS2
 
 end Raw
 end SkaModel
