@@ -2,6 +2,7 @@ import checks.Glue.BakeTabCheck
 import checks.Ska.BakeDoneCheck
 import checks.Ska.OptRingCheck
 import lemmas.Ska.RawInvCheck
+import lemmas.Glue.DirFrag
 
 /-! # The n-ary class with direct calls on real code, EXECUTED (track B2, 2026-12-07, TEST FIRST)
 
@@ -181,6 +182,116 @@ def drows : List (Bool × Nat) :=
 #guard (drows.length, (drows.filter (·.1)).length) = (501, 483)
 #guard counts [0, 106, 111, 107, 110, 17, 13, 12] (drows.map (·.2)) = [16, 254, 78, 72, 62, 13, 3, 3]
 #guard ((drows.filter fun r => r.1 && r.2 == 0)).length = 3
+
+
+/-! ## `DirFrag` (track B3): direct calls, `%6`, `%10`, the formula read through `+mink`
+
+`Glue/DirFrag.lean`: `DirFrag env .. bake nm := PureBut (DirCall env) nm ∧ shapeOK nm ∧ nothing baked`, a
+property of the nomm and the env only (the formula is read through the annotation, as `Frag0B`).  `dfc`
+decides it (the first failure, `0` none): a hint `41` (`%11` static), `42` (`%11` dynamic), `43`
+`%mean`, `44` `%12`, `45` an indirect call; at a direct call `30` `q` not `[1 k]`, `31` a key, then
+`20 +` the code of `envBad` (`1` no need, `2` a ring, `3` `sof` at `made = p`, `4` pure, `5` `cod`);
+`50` `shapeOK`'s `[7 p q]` clause.  Results:
+
+* at the 87 keys `DirFrag` holds at 84 (the 7 `FragX` keys and 77 of the 80 with a direct call); 2
+  have a soft call (`sof`), 1 a `[7 p q]` with `p` not of `consShape` and a `%6` in `q`; so `inFrag`
+  at `bakeN SockB (FN15 ∪ DirFrag)` holds at 84 of 87;
+* `SplitsLess` (not asked by `DirFrag`) fails at 35 of the 84 (structurally: the callee's need asks a
+  cell where its sock knows nothing), and at those the products of `p` split by the callee's need on
+  every subject that the straight's own need splits (34; the 35th has none among its ten subjects);
+  with `SplitsLess` asked the class would reach 49;
+* at the 501 `%done` compiles: 164 in it; the others stop at a dynamic hint (198), a `%mean` (76), a
+  soft call (41) or a ring (22). -/
+
+/-- The callee premises of `DirCall` as a test (`sof` at `made = p`, as `dirBad`). -/
+def envBad (env : CallEnv) (p q : Nomm) (bl : Bell) : Nat :=
+  match env.need bl with
+  | some bNed =>
+    if !(env.ring bl).isNone then 2 else
+    if env.sof p p q bl bNed then 3 else
+    if env.pure bl then 4 else
+    if env.cod bl != some false then 5 else 0
+  | none => 1
+
+/-- **`DirFrag` as a test** (without the bake): the first failure. -/
+def dfc (env : CallEnv) : Nomm → Except Nat Unit
+  | Nomm.n0 _ | Nomm.n1 _ => .ok ()
+  | Nomm.cons p q | Nomm.n5 p q => do dfc env p; dfc env q
+  | Nomm.n3 p | Nomm.n4 p => dfc env p
+  | Nomm.n6 c a b => do dfc env c; dfc env a; dfc env b
+  | Nomm.n7 p q => do dfc env p; dfc env q; if consShape p || noSix q then .ok () else .error 50
+  | Nomm.n10 _ v q => do dfc env v; dfc env q
+  | Nomm.n11s _ _ _ => .error 41
+  | Nomm.n11d _ _ _ _ => .error 42
+  | Nomm.mean _ _ _ _ _ => .error 43
+  | Nomm.n12 _ _ => .error 44
+  | Nomm.n2 _ _ Option.none => .error 45
+  | Nomm.n2 p q (some (bl, k)) => do
+      dfc env p
+      match q with
+      | Nomm.n1 _ => pure ()
+      | _ => .error 30
+      if k.isSome then .error 31 else pure ()
+      let e := envBad env p q bl
+      if e == 0 then pure () else .error (20 + e)
+
+def codeU (r : Except Nat Unit) : Nat := match r with | .ok _ => 0 | .error e => e
+
+/-- `SplitsLess` at every direct call, structurally (`splitsB`). -/
+def splitsAll (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n10 _ p q => splitsAll env p && splitsAll env q
+  | Nomm.n3 p | Nomm.n4 p => splitsAll env p
+  | Nomm.n6 c a b => splitsAll env c && splitsAll env a && splitsAll env b
+  | Nomm.n2 p _ (some (bl, _)) => splitsAll env p && match env.need bl, bl.less with
+    | some bNed, Sock.mk c d => splitsB bNed c d
+    | _, _ => false
+  | _ => true
+
+/-- Do the products of `p` split by the callee's need at every direct call where `SplitsLess` fails
+structurally, on the subjects `xs` (mapped through `Img` at every `[7 p q]`, the nomm's own formula)?
+`0` yes, `1` some product does not split, `2` a call with no product at all. -/
+def splitsOn (env : CallEnv) : List Noun → Nomm → Nat
+  | xs, Nomm.cons p q | xs, Nomm.n5 p q | xs, Nomm.n10 _ p q => max (splitsOn env xs p) (splitsOn env xs q)
+  | xs, Nomm.n3 p | xs, Nomm.n4 p => splitsOn env xs p
+  | xs, Nomm.n6 c a b => max (splitsOn env xs c) (max (splitsOn env xs a) (splitsOn env xs b))
+  | xs, Nomm.n7 p q => max (splitsOn env xs p) (splitsOn env (img xs (folOf p)) q)
+  | xs, Nomm.n2 p _ (some (bl, _)) =>
+      let r := splitsOn env xs p
+      match env.need bl, bl.less with
+      | some bNed, Sock.mk c d =>
+        if splitsB bNed c d then r else
+        let ys := img xs (folOf p)
+        max r (if ys.isEmpty then 2 else if ys.all fun y => (split bNed y).isSome then 0 else 1)
+      | _, _ => r
+  | _, _ => 0
+
+/-- Per answering key: (`DirFrag`'s code, `SplitsLess` structurally, the split of the products on
+the subjects the straight's need splits). -/
+def drow3 (ks : List Key) (k : Key) : Option (Nat × Bool × Nat) :=
+  let env := envK ks false k.bell
+  match refK env k, k.bell.less with
+  | some s, Sock.mk cape data =>
+    some (codeU (dfc env k.inl), splitsAll env k.inl,
+      splitsOn env ((subjects cape data k.ord).filter fun x => (split s.need x).isSome) k.inl)
+  | _, _ => none
+
+def drows3 : List (Nat × Bool × Nat) := (keys.map fun (_, ks) => ks.filterMap (drow3 ks)).flatten
+
+-- `DirFrag` at 84 of the 87 keys (the 7 `FragX` keys among them), 2 a soft call, 1 `shapeOK`
+#guard (drows3.length, counts [0, 23, 50] (drows3.map (·.1))) = (87, [84, 2, 1])
+#guard (krows.zip drows3).all fun (r, d) => r.dir || d.1 == 0
+-- `SplitsLess` fails at 35 of the 84; there the products split on the accepted subjects (34, one has none)
+#guard counts [0, 1, 2] ((drows3.filter fun d => d.1 == 0 && !d.2.1).map (·.2.2)) = [34, 0, 1]
+
+-- the 501 `%done` compiles: 164 in `DirFrag`; the rest stop at a dynamic hint, a `%mean`, a soft call, a ring
+def dones3 : List Nat :=
+  let f := fun (env : DoneRec → Dec → CallEnv) (r : DoneRec) => (decode r).map fun d => codeU (dfc (env r d) d.nm)
+  HintRegCheck.regs.filterMap (fun g => f (HintRegCheck.envG g) g.d) ++
+  HintSoftCheck.regs.filterMap (fun g => f (HintSoftCheck.envG g) g.d) ++
+  HintSoftCheck.regsM.filterMap (fun g => f (HintSoftCheck.envM g) g.d) ++
+  HintSoftCheck.regsO.filterMap (fun g => f (HintSoftCheck.envO g) g.d)
+
+#guard (dones3.length, counts [0, 42, 43, 23, 22] dones3) = (501, [164, 198, 76, 41, 22])
 
 
 /-! ## The table fact is false on real code
