@@ -29,9 +29,9 @@ every sub-run of `runLCS2` and every stage of the finish, 501 registered compile
 Proved here: **`noDefLive_prep`** (ops in front of one block that read nothing first keep
 `NoDefLive` there), `noDefLive_prep_at`, **`noDefLive_addOps`** and **`noDefLive_unpM_addOps`**
 (`+add-ops` of ops that read nothing, raw and modulo `unproxy`: the baked immediates, `imms_reads`),
-`needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`, and **`defFirst_finishLFCS2_of`**: `DefFirst`
-of the straight from `DFRunEnd` and the stage facts `DFStages` (`+coerce-lazy`, `+soft-done`,
-`+to-straight`: open, each executed).
+`needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`; the run's end `DFRunEnd` and the stage facts
+`DFStages` (`+coerce-lazy`, `+soft-done`, `+coerce-soft` at a pessimized need: open, executed);
+`DefFirstRunStraight.lean` has `+to-straight` and **`defFirst_finishLFCS2_of`**.
 
 The frame of a soft step for (LCO) (the `FB` pattern of W27b): **`LFrame s s'`** (with any outer
 kills and each state's soft kills, modulo `unproxy`, liveness at every label only shrinks), `LF m`
@@ -227,14 +227,24 @@ def DFRunEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Pro
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     ∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r
 
-/-- **The stage facts of the finish** (OPEN; each EXECUTED at the 501 registered compiles,
-`checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry, `nedF`
-the input need), on the blocks read modulo `unproxy`:
+/-- **What `+coerce-soft` owes at a pessimized need** (open): it keeps "no defined register live",
+from the entry `o` to the first try `first`.  At `~` there is nothing to owe. -/
+def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : Need) (o : Nat)
+    (g : Comp.Gen Map) : Prop :=
+  match pes with
+  | Option.none => True
+  | some (b, np) => ∀ nd first g', coerceSoftM b (ring b) np ned o g = some ((nd, first), g') →
+      NoDefLive (unpM g') first
+
+/-- **The stage facts of the finish** (OPEN; `coerce` and `softDone` EXECUTED at the 501 registered
+compiles, `checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry,
+`nedF` the input need), on the blocks read modulo `unproxy`:
 * `coerce`: from the run's end, after `+coerce-lazy` every register live at `e` with the soft kills
   is undefined and no req register (the tree's needs became ops in front of their entries, or req
   needs of a soft call at its head);
 * `softDone`: from that, after `+soft-done` no defined register is live at `e`;
-* `straight`: `+to-straight` (`finPes`) carries `NoDefLive` at `e` to `DefFirst`. -/
+* `pes`: at a pessimized need, `+coerce-soft` keeps it (`DFPes`; nothing at `~`).
+`+to-straight` itself is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b). -/
 structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
     (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) : Prop where
@@ -253,30 +263,13 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     (∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
       ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x) →
     NoDefLive (unpM g3') nex.th.there
-  straight : ∀ (nex : NextL S) (g4 : Comp.Gen Map) nedF (c : Straight Map),
-    NoDefLive (unpM g4) nex.th.there →
-    finPes env.ring pes (bake nedF).1 nex.th.there g4 = some c → DefFirst c.blocks
-
-/-- **`DefFirst` of the n-ary soft straight from the run's end and the stage facts**: the run,
-`+coerce-lazy`, `+soft-done`, the baked immediates (`noDefLive_unpM_addOps`), `+to-straight`. -/
-theorem defFirst_finishLFCS2_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
-    (hR : DFRunEnd (S := S) (Map := Map) env snd nm) (H : DFStages (S := S) env snd tapS nm ord less bake pes)
-    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : DefFirst c.blocks := by
-  unfold finishLFCS2 at h
-  obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
-  dsimp only at h
-  by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  rw [if_neg ha] at h
-  obtain ⟨⟨nedF, g2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨u, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
-  have C := H.coerce nex g1 nedF g2 u g3 h1 h2 h3 (hR nex g1 h1)
-  have D := H.softDone nex g1 nedF g2 u g3 g3' h1 h2 h3 h4 C
-  exact H.straight nex g4 nedF c (noDefLive_unpM_addOps h5 (imms_reads _) D) h
+  pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
+    runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
+    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
+    coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    Comp.softDone softEmit tapS g3 = some g3' →
+    addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) g3' = some (u', g4) →
+    NoDefLive (unpM g4) nex.th.there → DFPes env.ring pes (bake nedF).1 nex.th.there g4
 
 end Fin
 
@@ -293,7 +286,7 @@ end Fin
 #check @DFStages
 #check @needOrdAllocRegs_blocks
 #check @defFirst_of_noDefLive
-#check @defFirst_finishLFCS2_of
+#check @DFPes
 
 end Raw
 end SkaModel
