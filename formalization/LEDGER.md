@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RUN CALCULUS WITH A POST-INVARIANT AND A GOAL STACK (track G1, 2026-12-07,
+  `reports-2026-12-07/track-G1.md`; de9e2fee, de787687).  `kurT` / `KeepI` take a post-invariant `J`
+  (default `I`); `kur_bind` composes it (13 binds name `J₁`); `kurR` is an abbrev of `kurRG π I Gs rp`
+  (a run from `I (goal :: Gs)` to `I (x.goal :: Gs)`) at a constant family and `[]` (its 39 uses
+  unchanged); `GFam` (`perm`), `KUStepsGS` (8 step fields over the stack), `KUStepsIS.toG`;
+  `kurs_sixNextFork` runs over the stack (branch 1 over branch 0's goal, branch 0 over branch 1's
+  result).  `Ska/RawInvCLKUStack.lean`: `NonEmptyG`, `kurs_sixNextFork_nonEmpty`, `kuStepsGS_of` (a
+  consumer's checklist).  OPEN (G1b): `kurs_run` over the stack (about 15 case lemmas), `+sect`'s
+  relational post, the pending-tree design (riders chosen).  `full17_linked` byte-identical.
+- THE PARAMETER RULE: A `~` ARGUMENT AGREES WITH EVERY FACT (tracks O48 and O48b, 2026-12-07,
+  `reports-2026-12-07/track-O48.md`; b38f25b5 .. 042903b2; O48 was stopped by the user and continued as
+  O48b).  `+param-info` skips an edge passing `~`, so `+alias` decides a join parameter's test from the
+  other edges (O44's four real straights).  EXECUTED: `checks/Ska/KidParCheck.lean` (481 s) and
+  `KidParRobust.lean` (seconds): the four straights, `wits10` raw and per pass (exactly where
+  `aliasReads` holds), the corpus at every pass (7,628 maps, 535 bad pairs), O44's 400 smallest, a
+  fresh search with calls (20,000 formulas, 115 straights): no failure.  STATED: `Src` gets a flag
+  `pz` and `Src.param`, through `KidDirect`, `KidCopy`, `Knows`, `Guard`, `KidAt`; `KidAtR` (a kid with
+  the rule, or no kept path, in every world excluding the value edges of any set of join parameters,
+  the robust form); `kinv_param`, `kidAtR_dropped`, `kidAtR_mono`, `kidAtR_sup`, `kidAtR_of_deadN`.
+  `RawLevelOneReads`'s raw hypothesis is now `KidAtR` (weaker; name kept).  OPEN (O50): its
+  preservation through the loop's passes.  `full17_linked` byte-identical.
 - `hl` WHERE `+soft-done` STARTS; `downPar_finishLFCS2` WIRED ON TREAPS (track W28c, 2026-12-07,
   continuation of W28b, `reports-2026-12-07/track-W28c.md`; 69f9844e).  "Old reach is kept" is the field
   `UpP.reach` / `FrOff.reach` (`Comp.ReachK` over `Comp.RSince`: reach through blocks made since a
