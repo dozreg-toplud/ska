@@ -1879,6 +1879,14 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+sect` KEEPS `DI` FROM NAMED RUN FACTS; `DownPar` ASKS ONE PREMISE (track C9i, 2026-12-07, continuation of C9h,
+  `reports-2026-12-07/track-C9i.md`; 85fddcc0 .. d3fe3d9a).  New `Ska/DownParVRunSect.lean`: `di_sect` (`+sect`
+  keeps `DI` given `SectFacts` where `+sect` starts; from `di_hopJoin`, the two quiet tags, `di_sectThread`,
+  `tw_sectPick`); `DISectF` replaces `DISect` in `runEndDPV_at` (`diSect_of`); `hrst`, `hck` THEOREMS at the cond
+  ghost `CondCk` (`diRst_cond`, `ckAny_cond`); `runEndDPV_cond` gives `RunEndDPV` from `DISectF` alone.  Calculus:
+  `Ck` sees the element's goal, the `sect` field reads the two ends from the branch goals' jumps.
+  `downPar_finishLFCS2_treap` asks, for `DownPar`, ONE premise `DISectF CondCk` (it needs the branch runs'
+  `Keep` / `Fr`: C9j from `runOK_runLCS2`).  `full17_linked` byte-identical.
 - `LinkedLeft`'s MODEL FACTS MAPPED; `oneF` A THEOREM AT `finT` (track L1, 2026-12-07, `reports-2026-12-07/track-L1.md`;
   1b43bee3 .. 6824209b).  New `Glue/LeftModel.lean`: `oneFData_finT` (`oneF` at a state with `jets-hot = ~` and a
   closed code table, both given where it is asked); `fix_finT` (`fix` from L1 alone; L1's open part `hsh`, the
