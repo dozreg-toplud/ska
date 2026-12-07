@@ -42,7 +42,10 @@ form after `+coerce-lazy` (live with the soft kills: undefined and no req regist
 straight: 0 failures; nothing live with the tree's and the soft kills fails at the 2 orphans, with
 the tree's kills only at 14 / 70 / 20 / 8.  Track O49c: the four state facts of `Raw.DFCoEnd` at the
 end of the run (`defLt`, `unp`, `into`, `ent`, which the proof of the stage `coerce` reads): 0
-failures. -/
+failures.  Track O49d: `+soft-emit` reads each req SOURCE at its soft call's head, which the soft-kill
+forms do not see; with each head reading its sources after its body (`srcRd`), the form after
+`+coerce-lazy` [16] and the orphan form at the run's end [17]: 0 failures, at the 139 records
+(35 / 76 / 18 / 10) whose soft map has a req where `+soft-done` starts [18]. -/
 
 namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 
@@ -214,6 +217,13 @@ def fails : List (Nat × List Nat) :=
     let xs := rs.map fun g => runsAt (env g) snd g.d
     (rs.length, (List.range tests.length).map fun i => (xs.filter fun l => !(l.getD i false)).length)
 
+/-- (track O49d) the blocks with each soft call's head reading its req sources after its body (a
+`%cel` of each: a read, no definition), as `+soft-emit` will read them there -/
+def srcRd (sf : TM SoftCall) (bl : TM Blob) : TM Blob :=
+  (TreapMap.tap sf).foldl (fun m (_, c) => match HoonMap.get m c.head with
+    | some b => HoonMap.put m c.head { b with body := b.body ++ c.req.map fun p => Pole.cel p.1 }
+    | Option.none => m) bl
+
 /-- The stages of `finishLFCS2` at `pes = ~`: after the run and after `+need-ord-alloc-regs` the
 forms (A), (N) with the result's tree; after `+coerce-lazy`, `+soft-done`, the immediates (N) at the
 entry; `DefFirst` of the straight. -/
@@ -249,7 +259,14 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             l1.all (fun (k, b) => (Opt.getJmps b.fin).all fun j => match HoonMap.get g1.soft j.there with
               | some c => k == c.head
               | Option.none => true),
-            (HoonMap.get g1.soft e).isNone]
+            (HoonMap.get g1.soft e).isNone,
+            -- track O49d: [16] [4] and [17] [0] with the req sources read at the heads
+            (liveArrK (mkBlk (unpL { g3.g with blocks := srcRd g3.soft g3.g.blocks })) K3).any
+              fun L => (L.getD e 0 &&& (D3 ||| R3)) == 0,
+            (gLiveO (softK g1.soft) (unpL { g1.g with blocks := srcRd g1.soft g1.g.blocks }) nex.goal).any
+              fun l => minus l (orphans g1 l1 nex) == 0,
+            -- [18] no soft call asks (its failures: the records whose soft map has a req, the cover of [16])
+            (TreapMap.tap g3.soft).all fun (_, c) => c.req.isEmpty]
 
 /-- per set: records, finishes that return, and per stage the records that fail -/
 def tallyF : List (Nat × Nat × List Nat) :=
@@ -257,7 +274,7 @@ def tallyF : List (Nat × Nat × List Nat) :=
     let xs := rs.filterMap fun g => match decode g.d with
       | Option.none => Option.none
       | some d => stages (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
-    (rs.length, xs.length, (List.range 16).map fun k => (xs.filter fun x => !(x.getD k false)).length)
+    (rs.length, xs.length, (List.range 19).map fun k => (xs.filter fun x => !(x.getD k false)).length)
 
 def tmOf (l : List (Nat × Blob)) : TM Blob := l.foldl (fun m p => HoonMap.put m p.1 p.2) HoonMap.empty
 def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Termin.hop ⟨[some 5], 1⟩⟩)]
@@ -277,8 +294,11 @@ def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Term
 -- (track O49c) the state facts of `Raw.DFCoEnd` at the run's end: [12] `defLt`, [13] `unp` (every key
 -- of `cond` maps to itself or is below `re` and of no node of the tree), [14] `into` (every jump into
 -- a soft key comes from its head), [15] `ent`
-#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])]
+-- (track O49d) [16] [4] and [17] [0] with each soft head reading its req sources after its body
+-- (`srcRd`), [18] no soft call has a req at `+soft-done` (fails: the records it covers)
+#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35]),
+  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76]),
+  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18]),
+  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck
