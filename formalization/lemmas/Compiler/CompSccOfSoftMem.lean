@@ -200,7 +200,8 @@ the source registers of `req` below `re` are `Comp.softSrc_fin`; track W22: the 
 `Comp.SoftEntP.less`, and `CutOK` follows from it and `Comp.ReqCut`, `Comp.cutOK_of`; track W23: the
 needs of `req` `OrdAlloc`, `ReqCut`'s second half, are `reqOA_fin`: what is left is `last`'s empty body
 and `Comp.ReqTop`, each source not the top register of its need; track W25: `ReqTop` is a theorem,
-`Comp.softTop_fin`, and `Comp.SoftRest` is `last`'s empty body alone). -/
+`Comp.softTop_fin`, and `Comp.SoftRest` is `last`'s empty body alone; track W27c: a theorem of the
+run, `Comp.softRest_of_run`, so `DoneItems` is `doneItems_of_run`). -/
 def SoftDoneItems (g3 : GenSf (TreapMap mugF)) : Prop :=
   ∀ k s, HoonMap.get g3.soft k = some s → Comp.SoftRest g3.g s
 
@@ -268,6 +269,20 @@ def DoneItems (cape : Cape) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) : Pr
       SoftDoneItems g3)
 
 #check @DoneItems
+
+/-- **`DoneItems` is a THEOREM of the `%done` run** (track W27c): `+soft-done`'s `SoftDoneItems` is
+`Comp.softRest_of_run` (every entry's `last` has an empty body, `Comp.SoftEntG.lastNil`, kept by the
+body frame of every step, `Comp.OkUp`).  So the hypothesis `DoneItems` of `memFinS2_of_items` and of
+its callers can be discharged from the run's `RunPre` and `SoftCases`. -/
+theorem doneItems_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape}
+    {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
+    (hpre : RunPre env snd true Option.none nm) (hT : SoftCases env nm)
+    (hrunL : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1)) :
+    DoneItems cape nex g1 :=
+  fun _ _ _ _ h2 _ _ h3 => Comp.softRest_of_run hpre hT hrunL h2 h3
+
+#check @doneItems_of_run
+#print axioms doneItems_of_run
 
 end Compiler
 end Formalization

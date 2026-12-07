@@ -1803,6 +1803,8 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/RunTotal.lean` | SINCE W27b (2026-12-07): `FrB` and its frame and primitives (moved from `RunTotalBody.lean`, names kept, before `FrOff`), `frB_onlyRe` (after `OnlyRe`), `frB_sureRequireLook`; NEW **`FB E m`** (every run of `m` has the body frame off `E`) with `FB.mono`, `pure'`, `fail`, **`bindF`** (a step off labels of `E` or made by the first), `bind'`, `ite'`, `re'`, `oo'`, `emit'`, `proxy'`, `addOps'`, `emir'`, `setTag'`, `get'`, `liftO'`, `idM'`, `freshId'`, `crash`, `of_eq`, `onlyRe`, `sureRequireLook'`, **`ooF`**, **`emitF`** (`+oo` / `+emit`, then a step off its label), `copyTag'`, `insertHop'`, `jabBlock'` (a gate that keeps the body), `foldlM'`, the tactic `fbb`, `fb_kernBoth`, `fb_kernLoop`. |
 | `Ska/RunTotalSix.lean` | SINCE W27: `into_put`, `into_put_same`, `into_put_hole` (one block written keeps `Into`); `Up.put` takes `Into` of its step, `Up.putSince` that the new block leads where the old one did (`+sect` writes parameters and arguments only); `sectThread_ret` gives `Into` from its start; `+insert-hop`'s `o2` leads where `a` did. |
 | `Ska/RunTotalSoft.lean` | SINCE W27: `SoftEntG.into` (some block leads to `last`: the tagged key's hop, made at `+soft-bond`, kept by `FrOff.into`). |
+| `Ska/RunTotal.lean`, `Ska/RunTotalBody.lean`, `Ska/RunTotalRun.lean`, `Ska/RunTotalCases.lean`, `Ska/RunTotalSix.lean`, `Ska/RunTotalSoft.lean` | SINCE W27c (2026-12-07): **`OkUp m s s'`** names the lifted step `m` and asks the body frame `FrB (fun x => E x ∨ HasT (gen s) x)` of the run from `s` to `s'`; `OkUp.up`, `OkUp.grow`, `LiftRet.ok` take `FB (fun x => A x ∨ HasT (gen s) x) m` (one more argument; `FrOff.mono`); the tactic **`fbany`** (`RunTotalBody.lean`: `FB` off any set of the steps that write no body).  `CrashRet`, `medeLoop_ret`, `kernTail_ret` ask the written block in `Δ` or tagged; `collapseGate_ret` asks `hw` at the walk's root; `medeL_ret` asks the entries tagged and walks off its emitted block (`OkUp.grow`); `ShutRet`, `kernS_ret`, `lazyShutS_ret` ask `Δ o` (`kerfRet_S`, `finRet_S`, `sixForkT` grow `ok` at the emit); **`frB_copyAll`** (`RunTotalCases.lean`: `copyAll` writes no untagged old block where `copyAll_ret` runs); `post_liftS` asks `FB` of the run, **`fb_runLCHR_leaf`** (`%0`, and `%1` off `%next`, write no body). |
+| `Ska/RunTotalSoft.lean`, `Ska/RunTotalSrc.lean`, `Ska/RunTotalEmit.lean`, `Compiler/CompSccOfSoftMem.lean` | SINCE W27c (c): **`SoftEntG.lastNil`** (`last`'s body is empty; `+soft-bond` emits it so); `SoftEntG.up` and `SoftHeads.up` take a body frame `FrB B` with no entry's `last` in `B` (`liftRet_liftS`: `OkUp`'s frame, `FrB.tagged`; `crashNeedS`'s head write: `frB_addOps`, `SoftEntG.ne`, `SoftDisjM`; `+soft-bond`, `meanS`'s prologue: **`FrB.of_off`**); **`frB_fin`** (`RunTotalSrc.lean`, cut out of `emptyBody_fin`: the finish's body frame off the run's entry), used by `softEnt_fin`; `softRest_of_run` has no hypothesis `hB`; **`Compiler.doneItems_of_run`**: `DoneItems` from `RunPre` and `SoftCases` of the `%done` run. |
 | `Ska/RunTotalEmit.lean` | SINCE W27: `softRest_of_run` asks ONE run fact, `last`'s empty body at the run's end: `last` is not the run's entry is `SoftEntG.into` against `runLCS2_done_noInto`. |
 | `Ska/RunTotalSoft.lean` | SINCE W24: `SoftHeads.key_lt` (under `Below` every key of `soft.gen` is below the label counter), `SoftHeads.isSoft_ge` (a label not made yet is no soft block); `runLCS2_done_noInto` reads the new `EntNI`. |
 | `Ska/RunTotal.lean` | SINCE W24: `PairB`, `lookStep_pairB`, `foldLook_pairB`, `foldLook_ones`, `foldLook_one_eq`, **`sureRequireLook_root`** (where the first `+sure-require-look` answers no `%pair` / `%both`, every look is `1` and `+sure-require-look` of any need with those looks answers it). |
@@ -10931,6 +10933,22 @@ import only its theorems.  So:
     `+collapse-lazy-atom`) take it into `Δ` (`OkUp.upE`, W20's `t.grow`); the collapse root at the
     goal's target asks nothing (`collapseGate_ret`'s `hq`, `sureRequireLook_root`), else the `NoInto`
     disjunct covers it; `crashNeedS` writes at a soft head (soft code).  Then (c) `last.body = []`.
+    TRACK W27c (2026-12-07): (b) the switch is DONE: `OkUp m s s'` names the lifted step and asks the
+    body frame `FrB (E ∨ HasT s)` of the run from `s` to `s'`; `OkUp.up` / `OkUp.grow` /
+    `LiftRet.ok` take `FB (A ∨ HasT s) m` of the step (ONE more argument per site; the tactic `fbany`
+    for the steps that write no body), entries are tagged under `LOK`, and the writes at a block the
+    arm made before go into the `ok` set by `OkUp.grow` (`+mede`'s and `+kerf`'s block, `+lazy-shut`'s
+    test block: `ShutRet`, `kernS_ret`, `lazyShutS_ret` ask `Δ o`; `CrashRet`, `medeLoop_ret`,
+    `kernTail_ret` ask `Δ o ∨ HasT o`; `collapseGate_ret` asks it at the walk's root, where the
+    `%this` / `%none` root at the goal's target writes nothing); `copyAll` has its frame at the run
+    (`frB_copyAll`), `post_liftS` asks `FB` (`fb_runLCHR_leaf`).  `NoInto` is not needed in `OkUp`.
+    (c) is DONE: `SoftEntG.lastNil` (`last`'s body is empty; made at `+soft-bond`, kept by
+    `SoftEntG.up` / `SoftHeads.up` along the body frame: `liftRet_liftS` from `OkUp`'s `FrB`, the soft
+    head write of `crashNeedS` off every `last` by `SoftEntG.ne` and `SoftDisjM`, the finish by
+    `frB_fin`), so `softRest_of_run` asks nothing and `Compiler.DoneItems` is a THEOREM
+    (`Compiler.doneItems_of_run`, from `RunPre` and `SoftCases`).  `MemFinS2` asks no model item.
+    LEFT (not this track): discharge `Glue.doneRunTotal_of_items`'s `h` and T1's `DoneItemsRun`
+    (`Glue/OneAnsTab.lean`) by `doneItems_of_run`.
     TRACK T1 (2026-12-07): `ans` (M2.4, `OneAnsT`) is a THEOREM from state facts and ONE named
     premise, `DoneItemsRun` (`Glue/OneAnsTab.lean`: W26's `SoftRest` through `Compiler.DoneItems`,
     closed: at every `%done` run from the empty state with `RunPre` and `SoftCases`).  The three
