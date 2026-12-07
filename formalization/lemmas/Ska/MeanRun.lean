@@ -822,12 +822,11 @@ theorem tieKeep_emit_lab {b : Blob} {g g' : Comp.Gen Map} {o : Nat} (e : (emit b
   obtain ⟨-, rfl⟩ := emit_lab e
   exact ⟨tieGrow_emit b g _ _ L e, labLt_emitted b L, Nat.le_succ _⟩
 
-/-- **`hforl` of `kuStepsGS_of` at `MI`**: `+forl` emits three blocks and keeps the stack. -/
-theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
-    (hn : NoA th) {s : GenSf Map} {x : Nat × Nat} {s' : GenSf Map} (ho : ForlAt o th s.g)
-    (e : liftS (Comp.forl r o : CM Map (Nat × Nat)) s = some (x, s')) (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
-    (gx : GXl s.g.re [r]) : MI ((CGoalL.next laz th, R, γ) :: Gs) s' := by
-  obtain ⟨g', e', rfl⟩ := liftS_some e
+/-- **`+forl` emits three blocks**: what they keep (`TieKeep`), `LabLt`, `bo` up (track W28o: shared by
+`mi_forl` and `os_forl`). -/
+theorem forl_keep {r o : Nat} {g : Comp.Gen Map} {x : Nat × Nat} {g' : Comp.Gen Map}
+    (e' : (Comp.forl r o : CM Map (Nat × Nat)) g = some (x, g')) (L : LabLt g) :
+    TieKeep g g' ∧ LabLt g' ∧ g.bo ≤ g'.bo := by
   unfold Comp.forl at e'
   obtain ⟨r0, g1, e1, e'⟩ := bind_some e'
   obtain ⟨r1, g2, e2, e'⟩ := bind_some e'
@@ -839,12 +838,20 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
   rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
   obtain ⟨-, rfl⟩ := e1
   obtain ⟨-, rfl⟩ := e2
-  obtain ⟨k3, l3, b3⟩ := tieKeep_emit_lab e3 (fun k b hb => D.lab k b hb)
+  obtain ⟨k3, l3, b3⟩ := tieKeep_emit_lab e3 (fun k b hb => L k b hb)
   obtain ⟨k4, l4, b4⟩ := tieKeep_emit_lab e4 l3
   obtain ⟨k5, l5, b5⟩ := tieKeep_emit_lab e5 l4
-  have k0 : TieKeep s.g { s.g with re := s.g.re + 1 + 1 } := ⟨fun _ h => h, fun _ h => h⟩
-  exact D.frame (k0.trans (k3.trans (k4.trans k5))) l5 (Nat.le_trans b3 (Nat.le_trans b4 b5))
-    fun e1 he1 p hp => Or.inl ⟨e1, he1, hp⟩
+  have k0 : TieKeep g { g with re := g.re + 1 + 1 } := ⟨fun _ h => h, fun _ h => h⟩
+  exact ⟨k0.trans (k3.trans (k4.trans k5)), l5, Nat.le_trans b3 (Nat.le_trans b4 b5)⟩
+
+/-- **`hforl` of `kuStepsGS_of` at `MI`**: `+forl` emits three blocks and keeps the stack. -/
+theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    (hn : NoA th) {s : GenSf Map} {x : Nat × Nat} {s' : GenSf Map} (ho : ForlAt o th s.g)
+    (e : liftS (Comp.forl r o : CM Map (Nat × Nat)) s = some (x, s')) (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (gx : GXl s.g.re [r]) : MI ((CGoalL.next laz th, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  obtain ⟨k, l, b⟩ := forl_keep e' D.lab
+  exact D.frame k l b fun e1 he1 p hp => Or.inl ⟨e1, he1, hp⟩
 
 #check @must_state
 #check @opDefd_front
@@ -861,6 +868,7 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #print axioms mi_simpleNext
 #check @labLt_emitted
 #check @tieKeep_emit_lab
+#check @forl_keep
 #check @mi_forl
 #print axioms mi_forl
 #check @mi_pastFork
