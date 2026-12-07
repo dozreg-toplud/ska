@@ -109,12 +109,16 @@ structure SoftEntG (g : Gen Map) (k : Nat) (c : SoftCall) : Prop extends SoftEnt
   lastNil : ∀ b, HoonMap.get g.blocks c.last = some b → b.body = []
   /-- (track W28b) `plain` is not the head: `+soft-bond` makes the head a fresh hop. -/
   pne : c.plain ≠ c.head
+  /-- (track W28c) the head reaches `last` through blocks made since `last` (C4's `hl`, EXECUTED by
+  `checks/Ska/DownParEmitCheck.lean`): `+soft-bond` makes `head -> key -> last`, and every step keeps
+  old reach (`FrOff.reach`; `+insert-hop` re-points the key through the blocks of its `+fork`). -/
+  hl : RSince g c.last c.head c.last
 
 /-- `SoftEntG` reads no `req` (`+soft-ask` adds to it). -/
 theorem SoftEntG.withReq {g : Gen Map} {k : Nat} {c : SoftCall} (h : SoftEntG g k c) (r : List (Nat × Need)) :
     SoftEntG g k { c with req := r } :=
   ⟨⟨h.kin, h.out, h.lt, h.plain, h.epil, h.less, h.call⟩, h.key, h.head, h.last, h.aux, h.ne, h.into, h.lastNil,
-    h.pne⟩
+    h.pne, h.hl⟩
 
 theorem SoftEntG.hasHead {g : Gen Map} {k : Nat} {c : SoftCall} (h : SoftEntG g k c) : HasB g c.head :=
   h.head.hasB
@@ -146,7 +150,8 @@ theorem SoftEntG.up {g g' : Gen Map} {k : Nat} {c : SoftCall} {E B : Nat → Pro
     ne := h.ne
     into := f.into _ h.into
     lastNil := body_up fb hB (h.lt _ (Or.inr (Or.inl rfl))) h.last.1 h.last.hasB h.lastNil
-    pne := h.pne }
+    pne := h.pne
+    hl := f.reach _ _ _ h.hl }
 
 /-- **No label is shared by entries at two keys** (track W20; `SoftDisj` of `+soft-done`): every
 soft label is a fresh `+emit`. -/
@@ -701,7 +706,11 @@ theorem softBond_ret {π : Nat → Nat} {nex : NextL S} {region : List Nat} {s :
           change HoonMap.get s4.g.blocks s.g.bo = some b at eb
           rw [e4, ne3 _ (by omega), ne2 _ (by omega), e1] at eb; cases eb; rfl,
         fun h => by
-          have := P.lt _ (Or.inr (Or.inr (Or.inl rfl))); change c.plain = s2.g.bo at h; omega⟩,
+          have := P.lt _ (Or.inr (Or.inr (Or.inl rfl))); change c.plain = s2.g.bo at h; omega,
+        show RSince s4.g s.g.bo s2.g.bo s.g.bo from
+          RSince.hop (b := ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩) (by omega) (by omega) (by rw [e4]; exact e3) rfl
+            (RSince.hop (x := s1.g.bo) (b := ⟨[], [], Termin.hop (jmp0 s.g.bo)⟩) (by omega) (by omega) eo rfl
+              (RSince.refl _))⟩,
         fun x hx hx' => ?_⟩ (softDisjM_put (softDisjM_del (by rw [so4, so3, so2, so1]; exact hok.3) _)
           fun k c'' e'' hk x hx hx' => ?_)
         (fun k c' e' p hp => by

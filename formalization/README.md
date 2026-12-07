@@ -1813,6 +1813,11 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/SoftDonePreOf.lean` | Track W28 (2026-12-07): `getJmps_eq_finJumps`, `ArgC.argLt`, `argC_gen0`, `argLt_quiet`, **`argLt_softDone`**: C6's `ArgLt` where `+soft-done` starts, from `RunPre` and `SoftCases` (the first conjunct of `SoftDonePre`; the run's `UpW` from the empty state, then the two quiet steps). |
 | `Ska/SoftDonePreOf.lean` | SINCE W28b (2026-12-07): `argLt_of_up`, **`argLt_forkStart`** (`ArgLt` where `+fork` starts, at the state after the `%6`'s `+re`, with `rc` below `re`, from `ArgC` at a state the run grew from; C8's premise (iv) is its first conjunct); **`softDonePre_of`** (`SoftDonePre` from `RunPre`, `SoftCases`, `CovNode`, the two facts of `tapS`' membership, and per entry, where its `+soft-emit` starts, `hl` and `MeanRub`: `ArgLt` and `head ≠ last` discharged). |
 | `Ska/RunTotalSoft.lean` | SINCE W28b (2026-12-07): `SoftEntP.call` (at kin 0 the block `plain` holds the `call-op` into `pro`; `softNew_ret` asks it, `callLS_ret` gives it from the emitted call block, kept by `FrOff`), `SoftEntG.pne` (`plain` is not the head, from `+soft-bond`). |
+| `Ska/SoftDonePreOf.lean` | SINCE W28c (2026-12-07): `RSince.rfrom`, **`softHl_fin`** (`hl` where `+soft-done` starts, from `SoftEntG.hl`), `rsince_keep`, `softDoneL_keep` (K1's `wo_softEmit` over the loop), **`hl_softDoneL`** (`hl` where each `+soft-emit` starts, when the earlier entries' labels are off the path), `SoftEmitAsk` (what `SoftDonePre` still asks), `softDonePre_of` now asks `SoftEmitAsk`. |
+| `Ska/DownParFinOf.lean` | Track W28c (2026-12-07): **`downPar_finishLFCS2_treap`**: C7's `downPar_finishLFCS2` on treaps with `SoftEntEnd`, `SoftDonePre` (`softDonePre_of`) and `KeyDefFree` (`keyDefFree_finState_treap`, `softCntSt_of`) given; asks `RunEndDPV`, `SoftEmitAsk`, `ArgNoKey`, and `KeyDefFree` kept by `+coerce-soft` at `pes ≠ ~`. |
+| `Ska/RunTotal.lean` | SINCE W28c (2026-12-07): `RSince` (reach through blocks made since `L`), `RSince.trans` / `mono` / `hop` / `lift`, `ReachK` (old reach kept), `ReachK.of_tgt` / `of_fin` / `of_below`; the fields `FrOff.reach`, `UpP.reach` (`Up.step` asks the step's `ReachK`). |
+| `Ska/RunTotalSix.lean` | SINCE W28c (2026-12-07): `reachK_put`, `reachK_put_hole`, `reachK_put_same`; `Up.put` asks `ReachK`, `Up.putSince` the targets by `finJumps`; `insertHop_ret` asks `a < o2` and `RSince g (a + 1) o1 o2`; `forkNeed_ret` / `forkSure_ret` say the join hops to `o`, `forkLoop_ret` that each kid reaches `o` (`RSince g' o0 o0 o`); `sectThread_ret` gives `ReachK`. |
+| `Ska/RunTotalSoft.lean` | SINCE W28c (2026-12-07): `SoftEntG.hl` (the head reaches `last` through blocks made since `last`; made at `+soft-bond`, kept by `FrOff.reach`). |
 | `Ska/SoftCntStOf.lean` | Track W28b (2026-12-07): **`softCntSt_of`**: O47's `SoftCntSt` is a theorem under `RunPre`, `SoftCases`, `CovNode` (`src`: `softTop_fin`; `plain`: `SoftEntG.pne`, `SoftEntP.call`, `aliasDst_callOpR`, at the state `+soft-done` starts by `softEnt_fin`). |
 | `Compiler/CompCovNode.lean`, `Glue/LeavesOfM2.lean`, `Glue/OneAnsTab.lean`, `Glue/SccFinalTab.lean`, `Glue/Linked17.lean` | SINCE W28 (2026-12-07): `memFinS2_of_items` has no `hd` (`doneItems_of_run`); `doneRunTotal_of_items` has no `h`; T1's `DoneItemsRun` is gone and `oneAnsT_tab` / `finRestAns` have no `hW`; `FinRest` has no field `ans` (`leaves_of_rest` reads `finRestAns`); `LoopLeft` has no field `run` (`nestOwn_of_m2` proves `DoneRunTotal` by `doneRunTotal_of_items`; `nestOwn_tab`, `nestLoopLeaves_tab` have no `hrun`); `LinkedLeft` has no field `naryReturns` (`finTabOK_of_left`: `naryReturns_of_rest`).  `full17_linked`'s statement text is unchanged; the record `LinkedLeft` is narrower. |
 | `Ska/RunTotalEmit.lean` | SINCE W27: `softRest_of_run` asks ONE run fact, `last`'s empty body at the run's end: `last` is not the run's entry is `SoftEntG.into` against `runLCS2_done_noInto`. |
@@ -11010,6 +11015,17 @@ import only its theorems.  So:
     tagged and `+insert-hop` re-points it through `+fork`'s test and kids to the moved old body, so a
     run fact "old reach is kept" is needed, then the earlier entries' `+soft-emit`s must miss the path)
     and `MeanRub` (where `softConsM`'s `rub` comes from).
+    TRACK W28c (2026-12-07): `hl` where `+soft-done` starts is a THEOREM (`Raw.softHl_fin`): old
+    reach is the field `UpP.reach` / `FrOff.reach` (`Comp.ReachK`: every path through blocks made
+    since any `L`, `Comp.RSince`, stays one; `+insert-hop a o1 o2` asks `o1` to reach `o2` through
+    blocks made after `a`, given at its three sites by the `%brz`, the kid and the join, `forkLoop_ret`
+    now says each kid reaches the join's target), and `SoftEntG.hl : RSince g c.last c.head c.last`
+    (made at `+soft-bond`).  Along `+soft-done`'s loop `hl` is kept (`hl_softDoneL`, K1's
+    `wo_softEmit`) when the earlier entries' labels are off the head's path where `+soft-done` starts:
+    `SoftDonePre` asks only `SoftEmitAsk` (that fact, per entry, at ONE state, and `MeanRub`).
+    `Raw.downPar_finishLFCS2_treap` (`Ska/DownParFinOf.lean`): `DownPar` at the finish on treaps asks
+    `RunEndDPV`, `SoftEmitAsk`, `ArgNoKey` at the finish's state, and at `pes ≠ ~` that `+coerce-soft`
+    keeps `KeyDefFree` (`KeyDefFree` itself by `keyDefFree_finState_treap` with `softCntSt_of`).
     TRACK T2 (2026-12-07): `hD : DireParts ArP` MAPPED to three model finishes (report
     `track-T2.md`, section 3) and ASSEMBLED, `direParts_of` (`Glue/DireMap.lean`, not wired): the
     whole-subject finish `finishLUCH env.noRing` (`+compile-unary`, both kinds of nomm, through
@@ -11018,7 +11034,7 @@ import only its theorems.  So:
     two LINKS (`UnaryLink`, `NaryLink`: theorems at the top only through `hD` itself, K's record
     `gateRest8All_of_rest`, `unaryNest_of_leaves`, `sccRet_finW`), the FACTS (`UnaryFacts`: five
     clauses of the whole-subject straight, none proved; `NaryFacts`: `SoftCntSt`, `DefFirst`,
-    `DownPar`, `DefOnceR` at a pessimized need, `ReadsLoop`), and `HotKeeps` (`UnaryKeeps` at
+    `DownPar`, `ReadsLoop`; `DefOnceR` at a pessimized need is a theorem since K1b), and `HotKeeps` (`UnaryKeeps` at
     `jets-hot` not `~`: no gate record, no model, NOT EXECUTED).  EXECUTED (`checks/Ska/DireMapCheck.lean`):
     the facts hold at 346 whole-subject, 275 ring-model, 501 plain and 909 pessimized n-ary straights.
     (f) TRACK M2 (2026-12-01).  THE CHECK IS WIDER.  (1) Across pokes (`tabdump.py --seq`, dumps
