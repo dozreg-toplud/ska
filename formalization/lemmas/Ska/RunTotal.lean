@@ -475,14 +475,14 @@ def AddL (A : Nat → Prop) (lo hi : Nat) (x : Nat) : Prop := A x ∨ (lo ≤ x 
 
 /-- **`ok` passes from `s` to `s'` along the step `m`** off any set `A` along a frame off a part `E`
 of `A` (track L1; track W20: the frame, off `E`, in place of the blocks), and off the labels the step
-made too (a lift makes no label the invariant reads).  Track W27b: and along the BODY frame of `m`
-off `E`, the labels tagged at `s` and those no block leads to at `s` (`FB`, partial correctness of
-the step): a soft `last` is untagged, off `A`, and some block leads to it (`SoftEntG.into`), so the
-soft run keeps its empty body.  `NoInto` is there for `+collapse-lazy-atom`, which may write at the
-goal's target (its root `there`): a soft head, never a `last`. -/
+made too (a lift makes no label the invariant reads).  Track W27b / W27c: and along the BODY frame
+`FrB` of the run of `m` from `s` to `s'`, off `E` and the labels tagged at `s` (from the step's `FB`,
+partial correctness, at `OkUp.up` / `OkUp.grow`; or from the run itself, `frB_copyAll`): a soft
+`last` is untagged and off `A`, so the soft run keeps its empty body. -/
 def OkUp {σ : Type} [HasGen σ Map] {α : Type} (m : CM Map α) (s s' : σ) : Prop :=
   ∀ {A E : Nat → Prop}, HasGen.ok A s → (∀ x, E x → A x) → FrOff E (HasGen.gen s) (HasGen.gen s') →
-    FB (fun x => E x ∨ HasT (HasGen.gen s) x ∨ NoInto (HasGen.gen s) x) m →
+    (∀ x, m (HasGen.gen s) = some (x, HasGen.gen s') →
+      FrB (fun x => E x ∨ HasT (HasGen.gen s) x) (HasGen.gen s) (HasGen.gen s')) →
     HasGen.ok (AddL A (HasGen.gen s).bo (HasGen.gen s').bo) s'
 
 /-- `OkUp` along a frame off nothing, off the labels the step made (track W27c: the step writes
@@ -491,7 +491,7 @@ theorem OkUp.grow {σ : Type} [HasGen σ Map] {α : Type} {m : CM Map α} {s s' 
     (k : HasGen.ok A s) (f : FrOff (fun _ => False) (HasGen.gen s) (HasGen.gen s'))
     (fb : FB (fun x => A x ∨ HasT (HasGen.gen s) x) m) :
     HasGen.ok (AddL A (HasGen.gen s).bo (HasGen.gen s').bo) s' :=
-  t k (fun _ h => h) (f.mono fun _ h => h.elim) (fb.mono fun _ h => h.elim Or.inl fun h => Or.inr (Or.inl h))
+  t k (fun _ h => h) (f.mono fun _ h => h.elim) fun x e => fb _ x _ e
 
 /-- Two growths of the set by labels made one after the other. -/
 theorem ok_addL_trans {σ : Type} [HasGen σ Map] {s : σ} {A : Nat → Prop} {a b c : Nat} (hab : a ≤ b)

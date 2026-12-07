@@ -705,14 +705,14 @@ theorem n6G_ret (hl : LiftRet lf) {fin : NextL S → Lazy S → StateT σ Option
     setTag_frOff (E := fun x => (gen g2).bo ≤ x ∧ x < (gen g4).bo) e ⟨Nat.le_refl _, by omega⟩)) fun _ g5 h5 => ?_
   obtain ⟨⟨⟨u5', r5, bo5, t5, e5, -⟩, F5⟩, s5⟩ := h5
   have k5 : ok (AddL Δ (gen g2).bo (gen g4).bo) g5 := ok_mono (s5 k4 (fun _ h => Or.inr h) F5
-    (FB.setTag' _ (Or.inl ⟨Nat.le_refl _, by omega⟩))) fun _ h => Or.inl h
+    fun x e => FB.setTag' _ (Or.inl ⟨Nat.le_refl _, by omega⟩) _ x _ e) fun _ h => Or.inl h
   have u25 : Up (gen g2) (gen g5) := u5' (gen g2) (u3.trans u4) (Nat.le_refl _) (by omega)
   have d5 := u25.drop.trans d2
   refine Ret.bind (hl ((setTag_ret (gen g3).bo region (gen g5)).spec fun _ _ e =>
     setTag_frOff (E := fun x => (gen g2).bo ≤ x ∧ x < (gen g4).bo) e ⟨by omega, by omega⟩)) fun _ g6 h6' => ?_
   obtain ⟨⟨⟨u6', r6, bo6, t6, e6, m6⟩, F6⟩, s6⟩ := h6'
   have k6 : ok Δ g6 := ok_mono (s6 k5 (fun _ h => Or.inr h) F6
-    (FB.setTag' _ (Or.inl ⟨by omega, by omega⟩))) fun _ h => Or.inl (Or.inl h)
+    fun x e => FB.setTag' _ (Or.inl ⟨by omega, by omega⟩) _ x _ e) fun _ h => Or.inl (Or.inl h)
   have u26 : Up (gen g2) (gen g6) := u6' (gen g2) u25 (by omega) (by omega)
   have d6 := u26.drop.trans d2
   rw [if_neg (not_not_intro n0.args), if_neg (not_not_intro n1.args)]
@@ -1126,6 +1126,27 @@ theorem copyAll_ret : ∀ (bys : List (Lazy S)) {π : Nat → Nat} {g : Gen Map}
     rcases h.2.2.2 with ⟨rfl, rfl⟩ | h'
     · exact h1.2.2.2
     · exact h'.pre h1.1
+
+/-- (track W27c) **`copyAll` writes no untagged old block** where it starts from a good need and
+good needs to copy (`copyAll_ret`): each `+copy` writes at its fresh block and at the entries of the
+need it copies into, tagged (`LOK`).  The body frame of the step for `OkUp` at the run (no `FB`:
+the entries of the needs between are known along the run only). -/
+theorem frB_copyAll : ∀ (bys : List (Lazy S)) {π : Nat → Nat} {g : Gen Map} {nex nex' : NextL S} {g' : Gen Map},
+    (copyAll nex bys : CM Map (NextL S)) g = some (nex', g') → g.drop = false → NOK π g nex →
+    (∀ b ∈ bys, LOK π g b) → FrB (fun _ => False) g g'
+  | [], π, g, nex, nex', g', e, _, _, _ => by
+    unfold copyAll at e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact FrB.refl _ _
+  | b :: rest, π, g, nex, nex', g', e, hd, hn, hb => by
+    unfold copyAll at e
+    obtain ⟨nex1, g1, e1, e2⟩ := bind_some e
+    have h1 := (copyN_ret hd hn (hb b List.mem_cons_self)).at e1
+    have f1 : FrB (fun _ => False) g g1 := FrB.tagged
+      ((fb_copyL (E := fun x => False ∨ HasT g x) fun e he => Or.inr ((lok_nodes hn.laz).2 e he).2) g nex1 g1 e1)
+    exact f1.trans (frB_copyAll rest e2 h1.2.1 h1.2.2.1 fun b' hb' => (hb b' (List.mem_cons_of_mem _ hb')).up h1.1)
+      fun _ h _ => h
 
 /-- **Phase L**: `+leap` returns on a well-formed need, what it returns is well-formed (the rest
 and each part's need), and a second `+leap` of the rest finds nothing (`leap_twice`: the fuel). -/
