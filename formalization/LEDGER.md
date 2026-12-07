@@ -1879,6 +1879,30 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- DPV THROUGH `+insert-hop`; `CondSite` AND `SoftDoneDP`'S STEP FACTS EXECUTED (track C4, 2026-12-07,
+  `reports-2026-12-07/track-C4.md`; d831650b, df79ead9).  `Ska/DownParVHop.lean`: `downParV_agree` (any
+  step that re-ends old blocks keeps DPV), `downParV_hopSplice`, `downParV_insertHop` from the region
+  facts `F1`..`F4` (audited from the Hoon, 6065 ff.; EXECUTED at every `+insert-hop`, 0 / 9 / 5 calls,
+  with C2's form of the third and DPV before and after).  `checks/Ska/DownParCondCheck.lean` (a copy
+  of `runW` with a hook before `sect`): `CondSite`, `SectCondOK`, and the stronger "each threaded
+  definition sits in a block the branch made" at every `+sect` of the 483 registered compiles; the
+  run clause behind it (`runCondB`) at every sub-run, 0 failures (for the O-track's calculus; the
+  frame step through branch 0 not proved).  `checks/Ska/DownParEmitCheck.lean`: `downParV_agree`'s
+  `hA` / `hB`, the changed labels among `head` / `last` / `plain` / `epil`, and the reach facts at all
+  145 `+soft-done` calls with a `req`.  Open: `SoftDoneDP`, `F1`..`F4` from `+fork`'s run, `CondSite`,
+  `RunEndDPV`.  No statement changed; `full17_linked` byte-identical.
+- `CutOK` A THEOREM, THE SOCK AND `plain` / `out` FIELDS OF THE RUN (track W22, 2026-12-07,
+  `reports-2026-12-07/track-W22.md`; 4e7ab1eb, c23d4ad7, 2674b010).  `SoftEntP.plain` at kin 0 and 2
+  is a hop to `out` passing nothing (`Comp.softPlain_fin`, the form track C names for `SoftDoneDP`);
+  `SoftEntP.less : c.b.less ≠ Sock.void` from a new conjunct of `SoftCases` (every callee and trap
+  bell has a non-void sock), which `Glue.doneRun_pre` proves from `CodeAna`'s last conjunct at the code
+  entries it already takes (`%mean` bells are in `trapBells`; the analysis model `res` not needed);
+  `Comp.cutOK_of` (`softCutM_ret`, `softCutsM_ret`, `sureAt_some`, `softAxis_at`).  `SoftRest` now asks
+  `last.body = []` and `Comp.ReqCut` (each requirement's source is not its need's top register, its
+  need `OrdAlloc`): EXECUTED, 443 requirements where `+soft-done` starts, 0 failing
+  (`checks/Ska/DoneFinCheck.lean`, `reqSummary`).  `doneRun_pre` / `doneRun_some` /
+  `doneRunTotal_of_items` take `CodeAna CODE` (`nestOwn_of_m2` passes its own).  `full17_linked`
+  byte-identical.
 - THE NEUTRAL CLASS `NC` AND THE JUMP CLASS `Jx` (track O42, 2026-12-07,
   `reports-2026-12-07/track-O42.md`; 600fe02d).  `NC` (`npj : NPJ`: new blocks have no parameter and
   their jumps pass nothing; `NC.np`) with every neutral step of the run proved in it once (the bind /
