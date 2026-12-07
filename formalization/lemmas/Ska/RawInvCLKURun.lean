@@ -176,6 +176,13 @@ theorem kur_dropI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     obtain ⟨l, b, c, q, -⟩ := h s x s' p e
     exact ⟨l, b, c, q, fun _ _ => trivial⟩
 
+/-- **A count with the post-condition of another triple of the same step** (at any measures; track
+O37): the count of one proof, the post-condition of another. -/
+theorem kur_qOf {α : Type} {P : σ → Prop} {ri ri' : List Nat} {m : StateT σ Option α} {Q Q' : α → σ → Prop}
+    {ro ro' : α → List Nat} {D' : Comp.Gen Map → Nat → Nat} (h : kurT π I P ri m Q' ro D)
+    (hq : kurT π (fun _ => True) P ri' m Q ro' D') : kurT π I P ri m Q ro D :=
+  fun s x s' p e => let ⟨l, b, c, _, i⟩ := h s x s' p e; ⟨l, b, c, (hq s x s' p e).2.2.2.1, i⟩
+
 theorem kur_bind {α β : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
     {R : α → σ → Prop} {r1 : α → List Nat} {f : α → StateT σ Option β} {Q : β → σ → Prop}
     {ro : β → List Nat} (hm : kurT π I P ri m R r1 D) (hf : ∀ a, kurT π I (R a) (r1 a) (f a) Q ro D) :
@@ -393,6 +400,25 @@ theorem DAx.emit0 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
     kurT id (fun _ => True) (fun _ => True) ri (Comp.emit b : CM Map Nat) (fun _ _ => True) (fun _ => ri) D :=
   Dx.emit b ri ri fun y => by rw [hb]; simp
 
+/-- **A step that keeps the blocks and grows `re` and `bo`**, from no register to none, at every
+measure (track O37). -/
+theorem DAx.rb {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {α : Type} {m : CM Map α}
+    (hr : RB (Map := Map) m) (hb : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) :
+    kurT id (fun _ => True) (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D :=
+  Dx.same (kur_rbN hr) hb
+
+theorem setTag_blocks (o : Nat) (region : List Nat) :
+    ∀ (g : Comp.Gen Map) x g', setTag o region g = some (x, g') → g'.blocks = g.blocks := by
+  intro g x g' e
+  unfold setTag at e
+  cases e
+  split <;> rfl
+
+/-- **`+set-tag`** at every measure (it keeps the blocks). -/
+theorem DAx.setTag {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) (region : List Nat) :
+    kurT id (fun _ => True) (fun _ => True) [] (Comp.setTag o region : CM Map Unit) (fun _ _ => True) (fun _ => []) D :=
+  Dx.rb (rb_setTag o region) (setTag_blocks o region)
+
 /-! ## Small facts -/
 
 theorem kur_ll_up {l : Lazy S} : ∀ g g' : Comp.Gen Map, g.bo ≤ g'.bo → LL l g → LL l g' :=
@@ -430,10 +456,13 @@ theorem kur_simpleNextL {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map
     refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
     rw [kur_sarR_this]; simp [sarG]
 
-theorem kur_bombL {P : Comp.Gen Map → Prop} (ri : List Nat) (miss : Option Nat) :
-    kurT (Map := Map) id (fun _ => True) P ri (bombL miss : CM Map (NextL S)) (fun nex g => LG nex.goal g) (fun nex => sarR nex.laz) := by
+theorem kur_bombL {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {P : Comp.Gen Map → Prop} (ri : List Nat)
+    (miss : Option Nat) :
+    kurT (Map := Map) id (fun _ => True) P ri (bombL miss : CM Map (NextL S)) (fun nex g => LG nex.goal g)
+      (fun nex => sarR nex.laz) D := by
   unfold bombL
-  refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_emit ri _) fun _ _ _ _ _ _ => trivial) fun o => ?_
+  refine kur_bind (kur_conseq (Dx.emit0 _ rfl ri) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+    (fun _ _ => Nat.le_refl _)) fun o => ?_
   refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
   rw [kur_sarR_bunt]; exact kur_cnt0 ri y
 
@@ -553,6 +582,44 @@ theorem kur_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM
       simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
   exact Kb.copyK hl St nex1 nex2'.laz
 
+/-- **The case `%0` of the plain run** at every measure (track O37). -/
+theorem kur_runN0 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (env : CallEnv) (sup : Option Nomm) (ax : Nat)
+    (goal : CGoalL S) (region : List Nat) :
+    kurT (Map := Map) id (fun _ => True) (fun g => LG goal g) (sarG goal) (runLC (S := S) env sup (Nomm.n0 ax) goal region)
+      (fun x g => LG x.goal g) (fun x => sarR x.laz) D := by
+  unfold runLC
+  refine kur_ite _ (kur_bombL Dx _ _) (kur_bind (kur_simpleNextL Dx _) fun nex => kur_ite _
+    (kur_pure (fun g h => h) (fun y => Nat.le_refl _)) ?_)
+  cases hf : Lazy.fromL ax nex.laz with
+  | none => exact kur_fail
+  | some laz =>
+    refine kur_pure (fun g h => lab_fromL (Q := fun n => n < g.bo) hf h.1 h.2) fun y => ?_
+    rw [sar_fromL hf]; exact Nat.le_refl _
+
+/-- **The case `%1` of the plain run** at every measure (track O37): `%done` defines its fresh register. -/
+theorem kur_runN1 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
+    (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat) :
+    kurT (Map := Map) id (fun _ => True) (fun g => LG goal g) (sarG goal) (runLC (S := S) env sup (Nomm.n1 k) goal region)
+      (fun x g => LG x.goal g) (fun x => sarR x.laz) D := by
+  unfold runLC
+  cases goal with
+  | done =>
+    refine kur_bind (kur_conseq (Dx.re' _) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+      (fun _ _ => Nat.le_refl _)) fun r => ?_
+    refine kur_bind (Dx.emit _ _ [] fun y => by simp [blockDefs, aliasDst, sarG]) fun o => ?_
+    refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
+    rw [kur_sarR_bunt]; exact kur_cnt0 _ y
+  | pick z o =>
+    refine kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_)
+      (kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_) (kur_bombL Dx _ _))
+    · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
+    · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
+  | next laz th =>
+    refine kur_bind (kur_conseq (St.mede th k laz) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+      (fun _ _ => Nat.le_refl _)) fun o => ?_
+    refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
+    rw [kur_sarR_bunt]; exact Nat.le_refl _
+
 /-- **The indirect call.** -/
 theorem kur_callL (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
     (p q : Nomm) (sup : Option Nomm) (hp : kurR (Map := Map) id (fun _ => True) rp) (hq : kurR (Map := Map) id (fun _ => True) rq) (goal : CGoalL S)
@@ -603,33 +670,8 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
           kur_ll_up) fun nexh => ?_
         exact kur_conseq (kur_bin kuLift_id St kuBinI_true env.cod p ihp ihq tel nexh.laz nexh.th region) (fun g h => ⟨h.2, h.1⟩)
           (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
-  | Nomm.n0 ax, _, sup, goal, region => by
-    unfold runLC
-    refine kur_ite _ (kur_bombL _ _) (kur_bind (kur_simpleNextL dAx_noD _) fun nex => kur_ite _
-      (kur_pure (fun g h => h) (fun y => Nat.le_refl _)) ?_)
-    cases hf : Lazy.fromL ax nex.laz with
-    | none => exact kur_fail
-    | some laz =>
-      refine kur_pure (fun g h => lab_fromL (Q := fun n => n < g.bo) hf h.1 h.2) fun y => ?_
-      rw [sar_fromL hf]; exact Nat.le_refl _
-  | Nomm.n1 k, _, sup, goal, region => by
-    unfold runLC
-    cases goal with
-    | done =>
-      refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun r => ?_
-      refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_emit _ _) fun _ _ _ _ _ _ => trivial) fun o => ?_
-      refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
-      rw [kur_sarR_bunt]; exact kur_cnt0 _ y
-    | pick z o =>
-      refine kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_)
-        (kur_ite _ (kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_) (kur_bombL _ _))
-      · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
-      · rw [kur_sarR_bunt]; exact kur_cnt0 _ y
-    | next laz th =>
-      refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.mede th k laz)) (fun _ y => kur_cnt0 _ y)
-        fun _ _ _ _ _ _ => trivial) fun o => ?_
-      refine kur_pure (fun g _ => lg_ofSure _ _ _) fun y => ?_
-      rw [kur_sarR_bunt]; exact Nat.le_refl _
+  | Nomm.n0 ax, _, sup, goal, region => kur_runN0 dAx_noD env sup ax goal region
+  | Nomm.n1 k, _, sup, goal, region => kur_runN1 dAx_noD St env sup k goal region
   | Nomm.n3 p, h, sup, goal, region => by
     have ih := kur_run env St p h sup
     unfold runLC
@@ -754,6 +796,15 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #print axioms DAx.re'
 #print axioms kur_tail
 #print axioms kur_bin
+
+#check @kur_qOf
+#check @DAx.rb
+#check @setTag_blocks
+#check @DAx.setTag
+#check @kur_bombL
+#check @kur_runN0
+#check @kur_runN1
+#print axioms kur_runN1
 
 end Raw
 end SkaModel
