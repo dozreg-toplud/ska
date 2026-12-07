@@ -14,7 +14,8 @@ namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 -- per set: records, finishes, and per stage the records that fail:
 -- (track O49f) [22] `Raw.SoftInv` after every entry of `+soft-done` (`stepsB`), [23] no entry has
 -- tries (fails: the records with tries)
--- (track O49g) [24] the structural facts `Raw.SoftSese` (`sB`) of every soft entry at the run's end
+-- (track O49g) [24] the structural facts `Raw.SoftSese` (`sB`; track O49j: with the head not `last` and
+-- not in the region) of every soft entry at the run's end
 -- (`Raw.DFCoEnd.sese`), [25] where `+soft-done` starts; after every entry they are part of [22];
 -- [26] the start facts of `+coerce-soft` at the input need `(bake nedF).1` and `g4`, `Raw.PesStart`
 -- (the entry below `bo`; its registers
