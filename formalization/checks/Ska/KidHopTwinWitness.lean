@@ -59,6 +59,37 @@ def witHopTwin : List (Nat × Blob) :=
 #guard (levelsK false mkOne 2 3 2 witMeetTwin).map (·.2.1) == [2]
 #guard levelsR 3 4 2 witMeetTwin == [(11, false, false)]
 
+/-- **`Compiler.RubSafe`, executed** at a map (levels `0 .. kmax - 1` with twins, mode `one`, `ctxsK false`; the
+last level's kept edges): every reachable test that `+remove-useless-branching` turns into a hop to its
+first side `z` (no arguments, two targets with equal blobs) keeps its edge to `z`, or keeps no edge. -/
+def rubSafeB (kmax : Nat) (l : List (Nat × Blob)) : Bool :=
+  let c := mkCtx l
+  let R := reach c.a
+  match (ctxsK false mkOne 2 kmax l).getLast? with
+  | none => true
+  | some (ck, _) =>
+    (blocks c.a).all fun (P, b) =>
+      let zo : Option (Jmp × Jmp) := match b.fin with
+        | Termin.brn _ z o => some (z, o) | Termin.brz _ z o => some (z, o)
+        | Termin.clq _ z o => some (z, o) | Termin.eqq _ _ z o => some (z, o) | _ => none
+      match zo with
+      | some (z, o) =>
+        !(R.getD P false && z.args.isEmpty && o.args.isEmpty && z.there != o.there &&
+          getB c.a z.there == getB c.a o.there) ||
+        (ck.pr.getD z.there []).contains P || !(ck.pr.getD o.there []).contains P
+      | none => true
+
+/-- `RubLoop`, executed: `rubSafeB` at every map of the trace that `+remove-useless-branching` gets. -/
+def rubLoopB (l : List (Nat × Blob)) : Bool :=
+  (trace l).all fun (p : String × List (Nat × Blob)) => p.1 != "hops" || rubSafeB 3 p.2
+
+-- `RubLoop` holds on every hand witness where `aliasReads` holds, and fails on `witMeetTwin`, `witHopTwin`
+#guard (wits10 ++ [(witHopTwin, 2)]).all fun (p : List (Nat × Blob) × Nat) => !aliasReads p.2 p.1 || rubLoopB p.1
+#guard !rubLoopB witMeetTwin && !rubLoopB witHopTwin
+#guard (wits10 ++ [(witHopTwin, 2)]).map (fun (p : List (Nat × Blob) × Nat) => (rubLoopB p.1, aliasReads p.2 p.1)) ==
+  [(true, true), (true, true), (true, true), (true, true), (true, false), (true, false), (true, true), (true, false),
+   (true, true), (false, false), (false, false)]
+
 end KidHopTwinWitness
 end SkaModel
 end Formalization
