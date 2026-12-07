@@ -621,22 +621,33 @@ def SoftReqEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : P
   ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
     SoftReqLt g1.g g1.soft
 
-/-- **The state `finishLFCS2` hands to `finPes`**: after the run, `+need-ord-alloc-regs`,
-`+coerce-lazy`, `+soft-done` and the baked immediates. -/
-def FinState (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
-    (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) (g4 : Comp.Gen Map) : Prop :=
-  ∃ (nex : NextL S) (g1 : GenSf Map) (nedFinal : Need) (g2 : Comp.Gen Map) (g3 : GenSf Map) (g3' : Comp.Gen Map),
-    runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
+/-- **The stages of the finish** up to the state `g4` handed to `finPes`, with their states and the
+need `nedFinal` (track K1b: so that a fact of `g4` may name `(bake nedFinal).1`, the need `finPes`
+reads). -/
+abbrev FinStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
+    (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) (nex : NextL S)
+    (g1 : GenSf Map) (nedFinal : Need) (g2 : Comp.Gen Map) (g3 : GenSf Map) (g3' g4 : Comp.Gen Map) : Prop :=
+  runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) ∧
     coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some ((), g3) ∧
     softDone softEmit tapS g3 = some g3' ∧
     (addOps nex.th.there ((bake nedFinal).2.map fun (r, v) => Pole.imm v r) : CM Map Unit) g3' = some ((), g4)
 
-/-- **`finishLFCS2` ends in `finPes` at a `FinState`.** -/
+/-- **The state `finishLFCS2` hands to `finPes`**: after the run, `+need-ord-alloc-regs`,
+`+coerce-lazy`, `+soft-done` and the baked immediates. -/
+def FinState (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
+    (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) (g4 : Comp.Gen Map) : Prop :=
+  ∃ (nex : NextL S) (g1 : GenSf Map) (nedFinal : Need) (g2 : Comp.Gen Map) (g3 : GenSf Map) (g3' : Comp.Gen Map),
+    FinStages env snd tapS nm ord less bake nex g1 nedFinal g2 g3 g3' g4
+
+/-- **`finishLFCS2` ends in `finPes` at the residual need of its stages** (track K1b: the stages and
+the need `(bake nedFinal).1` named; `FinState` of the last state is `⟨nex, g1, nedFinal, g2, g3, g3', hs⟩`). -/
 theorem finState_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
     {nm : Nomm} {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
     {c : Straight Map} (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) :
-    ∃ g4 ned o, FinState (S := S) env snd tapS nm ord less bake g4 ∧ finPes env.ring pes ned o g4 = some c := by
+    ∃ (nex : NextL S) (g1 : GenSf Map) (nedFinal : Need) (g2 : Comp.Gen Map) (g3 : GenSf Map) (g3' g4 : Comp.Gen Map),
+      FinStages env snd tapS nm ord less bake nex g1 nedFinal g2 g3 g3' g4 ∧
+      finPes env.ring pes (bake nedFinal).1 nex.th.there g4 = some c := by
   unfold finishLFCS2 at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
   dsimp only at h
@@ -647,7 +658,7 @@ theorem finState_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Ma
   obtain ⟨⟨u, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
-  exact ⟨g4, _, _, ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩, h⟩
+  exact ⟨nex, g1, nedFinal, g2, g3, g3', g4, ⟨h1, h2, h3, h4, h5⟩, h⟩
 
 /-- **The proxy fact at `g`**: no parameter is a key of `cond` (`+to-straight` renames a parameter
 through `unproxy`). -/

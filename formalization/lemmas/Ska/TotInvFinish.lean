@@ -30,8 +30,11 @@ track O30, `ParNodup` (`Raw.parNodup_finishLFCS2`, below) from three facts of th
 
 * `DefFirst`: HOLDS at every registered compile since track L1's `+soft-emit` (the head's body first:
   failures 6 -> 0 soft, 1 -> 0 mean, `checks/Ska/TotInvGenCheck.lean`); open as a theorem;
-* `DownPar`, `DefOnceR`: hold on every state of the run and on the straight at the 483 registered
-  compiles (`TotInvGenCheck`, `RawStRunCheck` modes `256` / `512`); open as theorems (README Gaps).
+* `DownPar`: holds on every state of the run and on the straight at the 483 registered compiles
+  (`TotInvGenCheck`, `RawStRunCheck` modes `256` / `512`); open as a theorem (README Gaps).
+
+`DefOnceR` is a theorem at every `pes` (tracks O41, O46, O47, K1, K1b: `defOnceR_finishLFCS2_treap`;
+at a pessimized need `+coerce-soft` is counted, `kd_coerceSoftM`, and `defOnceR_finPes`).
 
 * **`Raw.ab_finState`**, **`Raw.parNodup_finishLFCS2`** (moved here from `TotInvSoftDone.lean` by
   track O39, so they can use `coerceOK_holds` and `softReqEnd_of`: `CoerceOKOf` imports
@@ -82,7 +85,8 @@ theorem parNodup_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2)
     (hK : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → KeyFree g4)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : Opt.ParNodup c.blocks := by
-  obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
+  obtain ⟨nex, g1, nedFinal, g2, g3, g3', g4, hs, hp⟩ := finState_of h
+  have hF : FinState (S := S) env snd tapS nm ord less bake g4 := ⟨nex, g1, nedFinal, g2, g3, g3', hs⟩
   exact parNodup_finPes (ab_finState hT hF) (hK g4 hF) hp
 
 #check @ab_finState
@@ -136,16 +140,19 @@ theorem gxd_keyDK_of_keyList [MapKeys Map] {g g' : Comp.Gen Map} {l : List Nat} 
   simp only [keyDK, List.count_append] at h1 ⊢
   omega
 
-/-- **`KeyDefFree` at the `FinState`** (track K1): `GXD keyDK` through the run, `+need-ord-alloc-regs`
-and `+coerce-lazy` (`du_coerced` at the family `keyDK`), `+soft-done` (it keeps `cond`,
-`kc_softEmit`; its count at `defD` with the keys of `cond` listed, `SoftDoneCnt`), the baked
-immediates (`DAx.bakedImm` at `keyDK`). -/
-theorem keyDefFree_finState [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+/-- **The potential over `keyDK` at the state handed to `finPes`, of the residual need's registers**
+(track K1; track K1b: of `(bake nedFinal).1`, the need `finPes` reads, before: of none): `GXD keyDK`
+through the run, `+need-ord-alloc-regs` and `+coerce-lazy` (`du_coerced` at the family `keyDK`),
+`+soft-done` (it keeps `cond`, `kc_softEmit`; its count at `defD` with the keys of `cond` listed,
+`SoftDoneCnt`), the baked immediates (`DAx.bakedImm` at `keyDK`, to the residual need). -/
+theorem gxd_finStages [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    {bake : Need → Need × List (Nat × Noun)} {g4 : Comp.Gen Map}
+    {bake : Need → Need × List (Nat × Noun)} {nex : NextL S} {g1 : GenSf Map} {nedFinal : Need}
+    {g2 : Comp.Gen Map} {g3 : GenSf Map} {g3' g4 : Comp.Gen Map}
     (hS : SoftDoneCnt (S := S) env snd tapS nm ord less) (hB : BakeRegs bake)
-    (hF : FinState (S := S) env snd tapS nm ord less bake g4) : KeyDefFree g4.cond g4.blocks := by
-  obtain ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩ := hF
+    (hs : FinStages env snd tapS nm ord less bake nex g1 nedFinal g2 g3 g3' g4) :
+    GXD (keyDK fun _ => false) g4 (flattenNeed (bake nedFinal).1) := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hs
   have G3 : GXD (keyDK fun _ => false) g3.g (reqPot g3.soft ++ flattenNeed nedFinal) :=
     du_coerced dFam_keyDK dAx_keyDK kuSteps_keyDK gxd_keyDK_gen0 env snd nm ord less h1 h2 h3
   have hk : ∀ y, (HoonMap.get g3.g.cond y).isSome = true → y < g3.g.re := fun y hy => by
@@ -156,9 +163,17 @@ theorem keyDefFree_finState [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOr
   have G3' := hS nex g1 nedFinal g2 g3 g3' h1 h2 h3 h4 _ (by
     have := gxd_defD_keyList G3; rwa [List.append_assoc] at this)
   have G3k := gxd_keyDK_of_keyList (Comp.kc_softDone softEmit (fun o s => kc_softEmit o s) tapS g3 g3' h4) hk G3'
-  have G4 := gxd_of_kurT ((dAx_keyDK (Map := Map) fun _ => false).bakedImm hB nedFinal nex.th.there) (X := fun _ => [])
-    trivial h5 (by simpa using G3k)
-  exact (keyDefFree_of_gxd G4).1
+  simpa using gxd_of_kurT ((dAx_keyDK (Map := Map) fun _ => false).bakedImm hB nedFinal nex.th.there)
+    (X := fun _ => []) trivial h5 (by simpa using G3k)
+
+/-- **`KeyDefFree` at the `FinState`** (track K1): from `gxd_finStages`. -/
+theorem keyDefFree_finState [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {g4 : Comp.Gen Map}
+    (hS : SoftDoneCnt (S := S) env snd tapS nm ord less) (hB : BakeRegs bake)
+    (hF : FinState (S := S) env snd tapS nm ord less bake g4) : KeyDefFree g4.cond g4.blocks := by
+  obtain ⟨nex, g1, nedFinal, g2, g3, g3', hs⟩ := hF
+  exact (keyDefFree_of_gxd (gxd_finStages hS hB hs)).1
 
 /-- **`DefOnceR` of the straight `finPes` returns at no pessimization**: `+to-straight` keeps
 `DefUniq` (`toStraightF_defUniq`) given the renaming fact, which the proxy fact on the definitions
@@ -168,28 +183,148 @@ theorem defOnceR_finPes_none {ring : Bell → Option Noun} {ned : Need} {o : Nat
     (h : finPes ring Option.none ned o g = some c) : Opt.DefOnceR c.blocks :=
   defOnceR_of_defUniq (toStraightF_defUniq hU (unproxyInj_of hK) h)
 
-/-- **`DefOnceR` of the n-ary soft straight at no pessimization** from the count of `+soft-done`
-(`SoftDoneCnt`, track O47: `softDoneCnt_of` from `tapS` listing the map's entries once and the
-named per-entry facts `SoftCntSt` where `+soft-done` starts; track O46: `DefUniq` at the state
-handed to `finPes` is `du_finState`, the baked immediates by `BakeRegs` of the `bake`,
-`bakeRegs_bakeNeed` at the instance) and the proxy fact on the definitions at that state. -/
+/-! ## `+coerce-soft` at a measure (track K1b) -/
+
+section CoerceSoft
+variable {D : Comp.Gen Map → Nat → Nat}
+
+theorem flattenNeed_both (r : Nat) (a b : Need) : flattenNeed (Need.both r a b) = [r] ++ (flattenNeed a ++ flattenNeed b) :=
+  rfl
+
+/-- **The walk of `+coerce-soft` at a measure**: from the registers of the need and of `req` to those
+of the need it returns and of its `req`; it only takes fresh registers (`+re`). -/
+theorem kd_coerceSoftW [MapKeys Map] (Dx : DAx (Map := Map) D) : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)),
+    KD D (flattenNeed ned ++ reqFlat req) (coerceSoftW np ned req : CM Map (Need × List (Nat × Need)))
+      (fun x => flattenNeed x.1 ++ reqFlat x.2)
+  | NeedOrd.none, ned, req => by
+    unfold coerceSoftW
+    exact kur_ite _ (kur_pure (fun _ _ => trivial) fun y => by
+      simp only [flattenNeed, List.count_append, List.count_nil]; omega) kur_fail
+  | NeedOrd.this, ned, req => by
+    unfold coerceSoftW
+    cases ned with
+    | this r => exact kur_pure (fun _ _ => trivial) fun y => Nat.le_refl _
+    | none =>
+      exact kur_bind (Dx.re' _) fun r => kur_pure (fun _ _ => trivial) fun y => by
+        simp only [flattenNeed, List.count_append, List.count_nil]; omega
+    | pair h t =>
+      exact kur_bind (Dx.re' _) fun r => kur_pure (fun _ _ => trivial) fun y => by
+        simp only [flattenNeed, reqFlat, List.flatMap_cons, List.count_append]; omega
+    | both r0 h t =>
+      exact kur_bind (Dx.re' _) fun r => kur_pure (fun _ _ => trivial) fun y => by
+        simp only [flattenNeed_both, flattenNeed, reqFlat, List.flatMap_cons, List.count_append]; omega
+  | NeedOrd.pair p q, ned, req => by
+    have go : ∀ h t, (∀ y, (flattenNeed h ++ flattenNeed t ++ reqFlat req).count y ≤
+          (flattenNeed ned ++ reqFlat req).count y) →
+        KD D (flattenNeed ned ++ reqFlat req) ((do
+          let (hed, req1) ← coerceSoftW p h req
+          let (tel, req2) ← coerceSoftW q t req1
+          if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.pair hed tel, req2)) :
+            CM Map (Need × List (Nat × Need))) (fun x => flattenNeed x.1 ++ reqFlat x.2) := fun h t hc => by
+      refine kur_bind (kd_frame (kd_coerceSoftW Dx p h req) (flattenNeed t) fun y => by
+        have := hc y; simp only [List.count_append] at this ⊢; omega) fun ⟨hed, req1⟩ => ?_
+      refine kur_bind (kd_frame (kd_coerceSoftW Dx q t req1) (flattenNeed hed) fun y => by
+        simp only [List.count_append]; omega) fun ⟨tel, req2⟩ => ?_
+      exact kur_ite _ kur_fail (kur_pure (fun _ _ => trivial) fun y => by
+        simp only [flattenNeed, List.count_append]; omega)
+    unfold coerceSoftW
+    cases ned <;> first
+      | exact go _ _ fun y => by simp only [flattenNeed, List.count_append, List.count_nil]; omega
+      | exact kur_fail
+  | NeedOrd.both p q, ned, req => by
+    have go : ∀ (ri : List Nat) r h t, (∀ y, ([r] ++ (flattenNeed h ++ flattenNeed t) ++ reqFlat req).count y ≤
+          ri.count y) →
+        KD D ri ((do
+          let (hed, req1) ← coerceSoftW p h req
+          let (tel, req2) ← coerceSoftW q t req1
+          if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.both r hed tel, req2)) :
+            CM Map (Need × List (Nat × Need))) (fun x => flattenNeed x.1 ++ reqFlat x.2) := fun ri r h t hc => by
+      refine kur_bind (kd_frame (kd_coerceSoftW Dx p h req) ([r] ++ flattenNeed t) fun y => by
+        have := hc y; simp only [List.count_append] at this ⊢; omega) fun ⟨hed, req1⟩ => ?_
+      refine kur_bind (kd_frame (kd_coerceSoftW Dx q t req1) ([r] ++ flattenNeed hed) fun y => by
+        simp only [List.count_append]; omega) fun ⟨tel, req2⟩ => ?_
+      exact kur_ite _ kur_fail (kur_pure (fun _ _ => trivial) fun y => by
+        simp only [flattenNeed_both, List.count_append]; omega)
+    unfold coerceSoftW
+    cases ned with
+    | none =>
+      exact kur_bind (Dx.re' _) fun r => go _ r _ _ fun y => by
+        simp only [flattenNeed, List.count_append, List.count_nil]; omega
+    | this r =>
+      exact go _ r _ _ fun y => by
+        simp only [flattenNeed, List.count_append, List.count_nil]; omega
+    | pair h t =>
+      exact kur_bind (Dx.re' _) fun r => go _ r _ _ fun y => by
+        simp only [flattenNeed, List.count_append]; omega
+    | both r h t =>
+      exact go _ r _ _ fun y => by
+        simp only [flattenNeed_both, List.count_append]; omega
+
+/-- **`+coerce-soft` at a measure** (O41 3.3): from the registers of the need to those of the need it
+returns.  The walk keeps a register of the need or moves it into `req`; the fail block defines
+`+soft-cons`'s fresh registers; each `+mono-try-call` of `req` defines its need's registers
+(`kd_monoTryLoop`: the `mov`, the fresh `hed`/`tal`). -/
+theorem kd_coerceSoftM [MapKeys Map] (Dx : DAx (Map := Map) D) (b : Bell) (rin : Option Noun) (np : NeedOrd)
+    (ned : Need) (o : Nat) :
+    KD D (flattenNeed ned) (coerceSoftM b rin np ned o : CM Map (Need × Nat)) (fun x => flattenNeed x.1) := by
+  unfold coerceSoftM
+  refine kur_bind (kd_out (kd_coerceSoftW Dx np ned []) (fun y => by simp [reqFlat])
+    fun _ _ => Nat.le_refl _) fun ⟨nd, req⟩ => ?_
+  refine kur_bind (kd_frame (Dx.rb rb_get (fun g x g' e => by cases e; rfl) KC.get') (flattenNeed nd ++ reqFlat req)
+    fun y => by simp) fun g => ?_
+  refine kur_ite _ (kur_pure (fun _ _ => trivial) fun y => by simp only [List.count_append]; omega) ?_
+  refine kur_bind (kd_frame (kd_softConsM Dx [] nd 1 b.less) (flattenNeed nd ++ reqFlat req) fun y => by
+    simp) fun ⟨kon, rub⟩ => ?_
+  refine kur_bind (Dx.emit _ _ (flattenNeed nd ++ reqFlat req) fun y => by
+    rw [show blockDefs ⟨[], kon, jumpOpR b rin (some rub) []⟩ = defsOf kon from rfl]
+    simp only [List.count_append]; omega) fun fail => ?_
+  refine kur_bind (kd_frame (kd_tryFold (fun p : Nat × Need => p.2) _ (fun nxt p => by
+      obtain ⟨r, n⟩ := p; exact kd_monoTryLoop Dx _ _ _ _) req o) (flattenNeed nd) fun y => by
+    simp only [reqFlat, List.count_append]; omega) fun first => ?_
+  exact kur_pure (fun _ _ => trivial) fun y => by simp
+
+end CoerceSoft
+
+/-- **`DefOnceR` of the straight `finPes` returns, at every `pes`** (track K1b), from the potential over
+`keyDK` of the need it reads: at a pessimized need `+coerce-soft` counts it to the need it returns
+(`kd_coerceSoftM` at `keyDK`), so `DefUniq` and `KeyDefFree` hold after it, and `+to-straight` keeps
+`DefUniq` (`defOnceR_finPes_none` at the state `+coerce-soft` returns). -/
+theorem defOnceR_finPes [MapKeys Map] {ring : Bell → Option Noun} {pes : Option (Bell × NeedOrd)} {ned : Need}
+    {o : Nat} {g : Comp.Gen Map} {c : Straight Map} (hG : GXD (keyDK fun _ => false) g (flattenNeed ned))
+    (h : finPes ring pes ned o g = some c) : Opt.DefOnceR c.blocks := by
+  have du : ∀ {g : Comp.Gen Map} {l : List Nat}, GXD (keyDK fun _ => false) g l → DefUniq g.blocks := fun {g l} G =>
+    (du_of_gxd (gxd_sub (ro := l) (gxd_defD_keyList G) fun y => by simp only [List.count_append]; omega)).1
+  cases pes with
+  | none => exact defOnceR_finPes_none (du hG) (keyDefFree_of_gxd hG).1 h
+  | some bp =>
+    obtain ⟨b, np⟩ := bp
+    unfold finPes at h
+    obtain ⟨⟨⟨nd, first⟩, g'⟩, e, h⟩ := Option.bind_eq_some_iff.mp h
+    have G := gxd_of_kurT (kd_coerceSoftM (dAx_keyDK fun _ => false) b (ring b) np ned o) (X := fun _ => [])
+      trivial e (by simpa using hG)
+    exact defOnceR_finPes_none (ring := ring) (g := g') (du G) (keyDefFree_of_gxd G).1 h
+
+/-- **`DefOnceR` of the n-ary soft straight, at every `pes`** (track K1b; before, at no pessimization)
+from the count of `+soft-done` (`SoftDoneCnt`, track O47: `softDoneCnt_of` from `tapS` listing the
+map's entries once and the named per-entry facts `SoftCntSt` where `+soft-done` starts) and
+`BakeRegs` of the `bake` (`bakeRegs_bakeNeed` at the instance): the potential over `keyDK` of the
+residual need at the state handed to `finPes` (`gxd_finStages`), then `defOnceR_finPes`. -/
 theorem defOnceR_finishLFCS2 [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
+    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
     (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less) (hB : BakeRegs bake)
-    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake Option.none = some c) : Opt.DefOnceR c.blocks := by
-  obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
-  exact defOnceR_finPes_none (du_finState (softDoneCnt_of hT hN hC) hB hF)
-    (keyDefFree_finState (softDoneCnt_of hT hN hC) hB hF) hp
+    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : Opt.DefOnceR c.blocks := by
+  obtain ⟨nex, g1, nedFinal, g2, g3, g3', g4, hs, hp⟩ := finState_of h
+  exact defOnceR_finPes (gxd_finStages (softDoneCnt_of hT hN hC) hB hs) hp
 
 /-- **`defOnceR_finishLFCS2` at the glue's instance** (the treaps, `TreapMap.tap`): `tapS` is a
 theorem there (`mem_tap`, `tap_keys_nodup`), so the soft count rests on `SoftCntSt` only. -/
 theorem defOnceR_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
-    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)}
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
     {c : Straight (Compiler.TreapMap Hoon.mugF)}
     (hC : SoftCntSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less) (hB : BakeRegs bake)
-    (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c) :
+    (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake pes = some c) :
     Opt.DefOnceR c.blocks :=
   defOnceR_finishLFCS2 (fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => tap_keys_nodup m)
     hC hB h
@@ -210,8 +345,14 @@ theorem keyDefFree_finState_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
 #check @keyList
 #check @gxd_defD_keyList
 #check @gxd_keyDK_of_keyList
+#check @gxd_finStages
 #check @keyDefFree_finState
 #check @keyDefFree_finState_treap
+#check @flattenNeed_both
+#check @kd_coerceSoftW
+#check @kd_coerceSoftM
+#check @defOnceR_finPes
+#print axioms defOnceR_finPes
 #print axioms keyDefFree_finState_treap
 #print axioms defOnceR_finishLFCS2
 #print axioms defOnceR_finishLFCS2_treap
@@ -227,25 +368,21 @@ variable {S : Type} [Comp.HoonSet S]
 
 /-- **`TotInv` of the n-ary soft straight on treaps**: `Acyclic` (from `StInv`), `NoLti`, `ParNodup`
 (from `KeyFree` and the theorems `CoerceOK` and `SoftReqEnd`) and `PassOK` (from `DownPar`) are theorems;
-`DefFirst`, `DownPar` are asked, `DefOnceR` only at a pessimized need.  Track K1: `KeyFree` at every
-`FinState` is a theorem from the named premise `SoftCntSt` (O47's) and `BakeRegs` of the `bake`
-(`keyDefFree_finState_treap`), and so is `DefOnceR` at no pessimization (`defOnceR_finishLFCS2_treap`). -/
+`DefFirst`, `DownPar` are asked.  Track K1: `KeyFree` at every `FinState` is a theorem from the named
+premise `SoftCntSt` (O47's) and `BakeRegs` of the `bake` (`keyDefFree_finState_treap`), and so is
+`DefOnceR` at no pessimization; track K1b: and at every `pes` (`defOnceR_finishLFCS2_treap`). -/
 theorem totInv_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
     {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
     {c : Straight (TreapMap mugF)}
     (h : finishLFCS2 (S := S) env snd TreapMap.tap nm ord less bake pes = some c)
     (hC : Raw.SoftCntSt (S := S) (Map := TreapMap mugF) env snd nm ord less) (hB : BakeRegs bake)
-    (hD : Opt.DefFirst c.blocks) (hW : Opt.DownPar c.blocks)
-    (hO : pes ≠ Option.none → Opt.DefOnceR c.blocks) : Opt.TotInv c.blocks := by
+    (hD : Opt.DefFirst c.blocks) (hW : Opt.DownPar c.blocks) : Opt.TotInv c.blocks := by
   obtain ⟨ρ, hI⟩ := Raw.stInv_finishLFCS2_treap h
   have hK : ∀ g4 : Gen (TreapMap mugF), Raw.FinState (S := S) env snd TreapMap.tap nm ord less bake g4 → Raw.KeyFree g4 :=
     fun g4 hF => Raw.keyFree_of_keyDefFree (Raw.keyDefFree_finState_treap hC hB g4 hF)
   have hP := Raw.parNodup_finishLFCS2 (fun m x hx => (TreapMap.mem_tap m x.1 x.2).1 hx) hK h
-  have hO' : Opt.DefOnceR c.blocks := by
-    cases pes with
-    | none => exact Raw.defOnceR_finishLFCS2_treap hC hB h
-    | some b => exact hO (fun e => by cases e)
-  exact Opt.totInv_iff.mpr ⟨hP, Opt.downPar_passOK hW, hI.acyclic, hW, hD, finishLFCS2_noLti h, hO'⟩
+  exact Opt.totInv_iff.mpr ⟨hP, Opt.downPar_passOK hW, hI.acyclic, hW, hD, finishLFCS2_noLti h,
+    Raw.defOnceR_finishLFCS2_treap hC hB h⟩
 
 /-- **`OptTotal` of the n-ary soft straight on treaps** (`optTotal_of_inv` at
 `stInv_finishLFCS2_treap` and `totInv_finishLFCS2_treap`). -/
@@ -254,11 +391,10 @@ theorem optTotal_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → B
     {c : Straight (TreapMap mugF)}
     (h : finishLFCS2 (S := S) env snd TreapMap.tap nm ord less bake pes = some c)
     (hC : Raw.SoftCntSt (S := S) (Map := TreapMap mugF) env snd nm ord less) (hB : BakeRegs bake)
-    (hD : Opt.DefFirst c.blocks) (hW : Opt.DownPar c.blocks)
-    (hO : pes ≠ Option.none → Opt.DefOnceR c.blocks) (hR : ReadsLoop (Ana.pickR FinMap) c.nargs c.blocks) :
+    (hD : Opt.DefFirst c.blocks) (hW : Opt.DownPar c.blocks) (hR : ReadsLoop (Ana.pickR FinMap) c.nargs c.blocks) :
     OptTotal c := by
   obtain ⟨ρ, hI⟩ := Raw.stInv_finishLFCS2_treap h
-  exact optTotal_of_inv hI (totInv_finishLFCS2_treap h hC hB hD hW hO) hR
+  exact optTotal_of_inv hI (totInv_finishLFCS2_treap h hC hB hD hW) hR
 
 #check @totInv_finishLFCS2_treap
 #check @optTotal_finishLFCS2_treap
