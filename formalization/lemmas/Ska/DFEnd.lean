@@ -322,6 +322,18 @@ theorem defd_unpM_back {g : Comp.Gen Map} {r : Nat} (h : Defd (unpM g) r) :
 theorem vOpsL_ren (u : Nat → Nat) (cs : List SoftCall) (k : Nat) : (vOpsL id cs k).map (renPole u) = vOpsL u cs k := by
   simp only [vOpsL, vCels, vImms, List.map_append, List.map_flatMap, List.map_map, Function.comp_def, renPole, id]
 
+/-- The virtual blocks modulo `unproxy` are the raw virtual blocks renamed (track O51c, shared by the two
+end bridges). -/
+theorem post_unpM_ren {g : Comp.Gen Map} {cs : List SoftCall} {bl bl0 : Map Blob}
+    (hp : Post (vOpsL (unproxy g.cond) cs) (unpM g) bl) (hp0 : Post (vOpsL id cs) g.blocks bl0) :
+    ∀ k, HoonMap.get bl k = (HoonMap.get bl0 k).map (renBlob (unproxy g.cond)) := fun k => by
+  rw [hp k, hp0 k, unpM, get_mapVals]
+  cases HoonMap.get g.blocks k with
+  | none => rfl
+  | some b =>
+    simp only [Option.map_some, post, renBlob, List.map_append, Option.some.injEq]
+    rw [vOpsL_ren]
+
 /-- **The end bridge** (track O51b): the orphan form modulo `unproxy` (`DFCoEnd.orphan`) from the RAW
 form at the run's entry (`hraw`, what `DFOrph` gives at the answer, `dfOrph_end`), no proper key of
 `cond` defined as they are (`hkey`, `DefFirstRunCheck` [38], 0 failures), `unproxy` keeping the tree's
@@ -341,13 +353,7 @@ theorem dfOrphan_unproxy [MapKeys Map] {nex : NextL S} {g1 : GenSf Map}
       ∀ r, LiveK bl (lazK nex.th.there nex.laz) nex.th.there r → Orphan g1 nex r := by
   intro bl hp r hl
   obtain ⟨bl0, hp0⟩ := post_exists (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks
-  have hg : ∀ k, HoonMap.get bl k = (HoonMap.get bl0 k).map (renBlob (unproxy g1.g.cond)) := fun k => by
-    rw [hp k, hp0 k, unpM, get_mapVals]
-    cases HoonMap.get g1.g.blocks k with
-    | none => rfl
-    | some b =>
-      simp only [Option.map_some, post, renBlob, List.map_append, Option.some.injEq]
-      rw [vOpsL_ren]
+  have hg := post_unpM_ren hp hp0
   obtain ⟨y, rfl, hy⟩ := liveK_ren_back hg (fun x y hk => by rw [hunp y ⟨x, Or.inl hk⟩]; exact hk) hl
   by_cases hu : unproxy g1.g.cond y = y
   · rw [hu]
@@ -389,6 +395,155 @@ theorem dfCoEnd_of_DFG [MapKeys Map] {Γ : Type} {nex : NextL S} {g1 : GenSf Map
   dfCoEnd_of (dfOrphan_unproxy (dfOrph_end h.orph hρ) hkey
     (fun y ⟨x, hx⟩ => h.unp y (Or.inr ⟨x, hx.imp_left (mem_elsV_answer nex γ x y).mpr⟩)) horig) h.toDFSt
 
+/-! ## The augmented raw form: the orphan form from pseudo-definitions of the keys (track O51c)
+
+`horig` (and with it `hraw` and `hkey`) follows from ONE raw form at the run's entry: in the raw virtual
+blocks with, after every definition of `w`, a pseudo-definition of every register `ks w` (the proxy keys
+with `w`'s original, `keysTo`), every live register's ORIGINAL is an orphan (`dfOrphan_aug`).  Liveness
+there remembers which key a path reads; a renamed path is the image of one (`liveK_aug`), for every
+choice of pseudo-definitions that only defines registers with the original of the definition (`hks`).
+EXECUTED as a run form (scratch `track-o51c/a1.lean`, `a2.lean`, the stack-aware runner): at the
+stack's entries before and after every sub-run, it FAILS at 11 of 501 and 24 of 396, every failure at the
+start of a `%6`'s branch 0 (a key branch 1 made, read past the join, whose original branch 1 defines);
+with the keys a pending `+sect` will thread (made since its branch 1 started, tag without its `rid`)
+also pseudo-defined at its join (the pending element's target, as `+sect` does), 0 of 501, 0 of 396. -/
+
+/-- A pseudo-definition of `z`: an op that defines `z` and reads nothing. -/
+def pdef (z : Nat) : Pole := Pole.imm (A 0) z
+
+theorem aliasDst_pdef (z : Nat) : aliasDst (pdef z) = some z := rfl
+
+theorem filterMap_pdefs (zs : List Nat) : (zs.map pdef).filterMap aliasDst = zs := by
+  simp [List.filterMap_map, Function.comp_def, aliasDst_pdef]
+
+/-- The ops `A` with, after each op that defines `w`, a pseudo-definition of every register of `ks w`. -/
+def augOps (ks : Nat → List Nat) (A : List Pole) : List Pole :=
+  A.flatMap fun op => op :: ((aliasDst op).toList.flatMap ks).map pdef
+
+theorem augOps_cons (ks : Nat → List Nat) (op : Pole) (A : List Pole) :
+    augOps ks (op :: A) = op :: (((aliasDst op).toList.flatMap ks).map pdef ++ augOps ks A) := by
+  simp [augOps]
+
+/-- **The block `b` with pseudo-definitions** (track O51c): every register of `ks w` defined right after
+each definition of `w` (those of the parameters at the body's start). -/
+def augBlob (ks : Nat → List Nat) (b : Blob) : Blob :=
+  ⟨b.par, (b.par.flatMap ks).map pdef ++ augOps ks b.body, b.fin⟩
+
+/-- The proxy keys (and every register) with the original of `w`: the pseudo-definitions of the form. -/
+def keysTo (cond : Map (Nat × List Nat)) (w : Nat) : List Nat :=
+  (HoonMapKeys.keys cond).filter fun z => unproxy cond z == unproxy cond w
+
+theorem keysTo_sound (cond : Map (Nat × List Nat)) :
+    ∀ w z, z ∈ keysTo cond w → unproxy cond z = unproxy cond w :=
+  fun _ _ h => beq_iff_eq.mp (List.mem_filter.mp h).2
+
+theorem opsRF_pdefs {A : List Pole} {y : Nat} : ∀ (zs : List Nat), y ∉ zs → OpsRF A y → OpsRF (zs.map pdef ++ A) y
+  | [], _, h => h
+  | z :: zs, hy, h => Or.inr ⟨fun e => hy (by rw [aliasDst_pdef, Option.some.injEq] at e; subst e; exact List.mem_cons_self ..),
+      opsRF_pdefs zs (fun hm => hy (List.mem_cons_of_mem _ hm)) h⟩
+
+variable {u : Nat → Nat} {ks : Nat → List Nat}
+
+/-- A register defined by the augmented ops has the original of one the ops define. -/
+theorem mem_defsOf_augOps (hks : ∀ w z, z ∈ ks w → u z = u w) {A : List Pole} {y : Nat}
+    (h : y ∈ defsOf (augOps ks A)) : ∃ w ∈ defsOf A, u y = u w := by
+  obtain ⟨op, hop, hd⟩ := List.mem_filterMap.mp h
+  obtain ⟨o, ho, hm⟩ := List.mem_flatMap.mp hop
+  rcases List.mem_cons.mp hm with rfl | hm
+  · exact ⟨y, List.mem_filterMap.mpr ⟨op, ho, hd⟩, rfl⟩
+  · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hm
+    rw [aliasDst_pdef, Option.some.injEq] at hd; subst hd
+    obtain ⟨w, hw, hzw⟩ := List.mem_flatMap.mp hz
+    exact ⟨w, List.mem_filterMap.mpr ⟨o, ho, by simpa using hw⟩, hks w _ hzw⟩
+
+/-- A register defined by the augmented block has the original of one the block defines. -/
+theorem mem_blockDefs_aug (hks : ∀ w z, z ∈ ks w → u z = u w) {b : Blob} {y : Nat}
+    (h : y ∈ blockDefs (augBlob ks b)) : ∃ w ∈ blockDefs b, u y = u w := by
+  have h' : y ∈ b.par ∨ y ∈ b.par.flatMap ks ∨ y ∈ (augOps ks b.body).filterMap aliasDst := by
+    simpa only [blockDefs, augBlob, List.filterMap_append, List.mem_append, filterMap_pdefs] using h
+  rcases h' with h | h | h
+  · exact ⟨y, List.mem_append_left _ h, rfl⟩
+  · obtain ⟨w, hw, hz⟩ := List.mem_flatMap.mp h
+    exact ⟨w, List.mem_append_left _ hw, hks w y hz⟩
+  · obtain ⟨w, hw, hz⟩ := mem_defsOf_augOps hks h
+    exact ⟨w, List.mem_append_right _ hw, hz⟩
+
+/-- A register read first by renamed ops is the original of one read first by the augmented ops. -/
+theorem opsRF_aug (hks : ∀ w z, z ∈ ks w → u z = u w) :
+    ∀ (A : List Pole) {r : Nat}, OpsRF (A.map (renPole u)) r → ∃ y, u y = r ∧ OpsRF (augOps ks A) y
+  | [], _, h => h.elim
+  | op :: A, r, h => by
+    rw [List.map_cons] at h
+    rw [augOps_cons]
+    rcases h with h | ⟨hd, h⟩
+    · rw [mem_aliasReads, srcs_ren] at h
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
+      exact ⟨x, rfl, Or.inl (mem_aliasReads.mpr hx)⟩
+    · obtain ⟨y, rfl, hy⟩ := opsRF_aug hks A h
+      refine ⟨y, rfl, Or.inr ⟨fun e => hd (by rw [dst_ren, e]; rfl), opsRF_pdefs _ (fun hm => ?_) hy⟩⟩
+      obtain ⟨w, hw, hyw⟩ := List.mem_flatMap.mp hm
+      have hw' : aliasDst op = some w := by simpa using hw
+      exact hd (by rw [dst_ren, hw', hks w y hyw]; rfl)
+
+/-- A register read first by a renamed block is the original of one read first by the augmented block. -/
+theorem blockRF_aug (hks : ∀ w z, z ∈ ks w → u z = u w) {b : Blob} {r : Nat} (h : BlockRF (renBlob u b) r) :
+    ∃ y, u y = r ∧ BlockRF (augBlob ks b) y := by
+  obtain ⟨hp, h | ⟨hd, hf⟩⟩ := h
+  · have hpar : ∀ y, u y = r → y ∉ b.par ∧ y ∉ b.par.flatMap ks := fun y hy =>
+      ⟨fun hm => hp (hy ▸ List.mem_map_of_mem hm), fun hm => by
+        obtain ⟨w, hw, hz⟩ := List.mem_flatMap.mp hm
+        exact hp (by rw [← hy, hks w y hz]; exact List.mem_map_of_mem hw)⟩
+    obtain ⟨y, rfl, hy⟩ := opsRF_aug hks b.body h
+    exact ⟨y, rfl, (hpar y rfl).1, Or.inl (opsRF_pdefs _ (hpar y rfl).2 hy)⟩
+  · simp only [renBlob, finRegs_renFin, List.mem_map] at hf hp
+    obtain ⟨y, hy, rfl⟩ := hf
+    refine ⟨y, rfl, fun hm => hp ⟨y, hm, rfl⟩, Or.inr ⟨fun hm => ?_, hy⟩⟩
+    simp only [augBlob, defsOf, List.filterMap_append, List.mem_append, filterMap_pdefs] at hm
+    rcases hm with hm | hm
+    · obtain ⟨w, hw, hz⟩ := List.mem_flatMap.mp hm
+      exact hp ⟨w, hw, (hks w y hz).symm⟩
+    · obtain ⟨w, hw, hz⟩ := mem_defsOf_augOps hks hm
+      exact hd (by rw [renBlob, defsOf_ren, hz]; exact List.mem_map_of_mem hw)
+
+/-- **Liveness modulo a renaming from the augmented blocks** (track O51c): a register live in the renamed
+blocks is the original of one live in the augmented blocks, the kills read at the original. -/
+theorem liveK_aug (hks : ∀ w z, z ∈ ks w → u z = u w) {bl bl' : Map Blob}
+    (hg : ∀ k, HoonMap.get bl' k = (HoonMap.get bl k).map (renBlob u)) {K : Nat → Nat → Prop} {k r : Nat}
+    (h : LiveK bl' K k r) : ∃ y, u y = r ∧ LiveK (mapVals (augBlob ks) bl) (fun x z => K x (u z)) k y := by
+  induction h with
+  | here hb hr hk =>
+    rw [hg] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    obtain ⟨y, rfl, hy⟩ := blockRF_aug hks hr
+    exact ⟨y, rfl, LiveK.here (b := augBlob ks b0) (by rw [get_mapVals, hb0]; rfl) hy hk⟩
+  | next hb hj _ hd hk ih =>
+    rw [hg] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    obtain ⟨y, rfl, hy⟩ := ih
+    simp only [renBlob, getJmps_renFin, List.mem_map] at hj
+    obtain ⟨j0, hj0, rfl⟩ := hj
+    refine ⟨y, rfl, LiveK.next (b := augBlob ks b0) (by rw [get_mapVals, hb0]; rfl) hj0 hy (fun hm => hd ?_) hk⟩
+    obtain ⟨w, hw, hyw⟩ := mem_blockDefs_aug hks hm
+    rw [blockDefs_renBlob, hyw]; exact List.mem_map_of_mem hw
+
+/-- **The end bridge from the augmented raw form** (track O51c): `DFCoEnd.orphan` from the raw virtual
+blocks with sound pseudo-definitions (`hks`; `keysTo` is one), where every register live at the run's
+entry, the kills read at its original, has an orphan original.  It needs neither `hkey` nor `unproxy`
+keeping the trees; `horig` of `dfCoEnd_of_DFG` is its instance.  Its run form (the family's orphan part
+with the keys of the pending `+sect`s pseudo-defined at their joins) is EXECUTED, 0 failures (section
+note above); it reads the pending `+sect`'s branch-start state (a ghost), as `DISect` does. -/
+theorem dfOrphan_aug [MapKeys Map] {nex : NextL S} {g1 : GenSf Map}
+    (hks : ∀ w z, z ∈ ks w → unproxy g1.g.cond z = unproxy g1.g.cond w)
+    (haug : ∀ bl, Post (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks bl →
+      ∀ z, LiveK (mapVals (augBlob ks) bl) (fun x y => lazK nex.th.there nex.laz x (unproxy g1.g.cond y))
+        nex.th.there z → Orphan g1 nex (unproxy g1.g.cond z)) :
+    ∀ bl, Post (vOpsL (unproxy g1.g.cond) ((softCalls g1.soft).map Prod.snd)) (unpM g1.g) bl →
+      ∀ r, LiveK bl (lazK nex.th.there nex.laz) nex.th.there r → Orphan g1 nex r := by
+  intro bl hp r hl
+  obtain ⟨bl0, hp0⟩ := post_exists (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks
+  obtain ⟨y, rfl, hy⟩ := liveK_aug hks (post_unpM_ren hp hp0) hl
+  exact haug bl0 hp0 y hy
+
 #check @DFSt
 #check @DFSt.sub
 #check @DFSt.subEl
@@ -424,6 +579,20 @@ theorem dfCoEnd_of_DFG [MapKeys Map] {Γ : Type} {nex : NextL S} {g1 : GenSf Map
 #print axioms dfG_gen0
 #print axioms dfOrphan_unproxy
 #print axioms dfCoEnd_of_DFG
+#check @post_unpM_ren
+#check @pdef
+#check @augOps
+#check @augBlob
+#check @keysTo
+#check @keysTo_sound
+#check @opsRF_pdefs
+#check @mem_defsOf_augOps
+#check @mem_blockDefs_aug
+#check @opsRF_aug
+#check @blockRF_aug
+#check @liveK_aug
+#check @dfOrphan_aug
+#print axioms dfOrphan_aug
 
 end Raw
 end SkaModel
