@@ -75,6 +75,8 @@ theorem hasB_put {g : Gen Map} {o o' : Nat} {b' : Blob} (h : HasB g o') :
 does not end in a `%hop` was, the new one does not; a new passed block there hops as the old one or
 to a block that does not end in a `%hop`. -/
 theorem Up.put {P : Gen Map → Prop} {g : Gen Map} {o : Nat} {b' : Blob} (lo : o < g.bo)
+    (hfr : ¬ HasT g o → ∀ b, HoonMap.get g.blocks o = some b →
+      b'.par = b.par ∧ b'.fin = b.fin ∧ ∃ ops, b'.body = ops ++ b.body)
     (hh : HasT g o → HopB g o → b'.par = [] ∧ ∃ t, b'.fin = Termin.hop t)
     (hs : ¬ HasT g o → ∀ t, HopTo g o t → ∃ j, b'.fin = Termin.hop j ∧ j.there = t)
     (hnh : NotHop g.blocks o → ∀ t, b'.fin ≠ Termin.hop t)
@@ -84,7 +86,8 @@ theorem Up.put {P : Gen Map → Prop} {g : Gen Map} {o : Nat} {b' : Blob} (lo : 
     (hx : BG g → P g → P { g with blocks := HoonMap.put g.blocks o b' }) :
     Up g { g with blocks := HoonMap.put g.blocks o b' } P := by
   refine ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun o' h => hasB_put h, fun _ h => h, fun o' h => ?_, fun _ h => Or.inl h,
-    fun o' _ ht hb => ?_, fun o' _ ht t hb => ?_, fun o' _ h => ?_, fun x y _ hb hy => ?_, hg, hx⟩
+    fun o' _ ht hb => ?_, fun o' _ ht t hb => ?_, fun o' _ h => ?_, fun x y _ hb hy => ?_, hg, hx,
+    fun x b _ ht e => ?_⟩
   · unfold HasB at h ⊢
     simp only [HoonMap.get_put] at h
     split at h
@@ -110,6 +113,11 @@ theorem Up.put {P : Gen Map → Prop} {g : Gen Map} {o : Nat} {b' : Blob} (lo : 
     · subst e
       exact hby hb y hy
     · exact Or.inl (byp_congr (by simp only [HoonMap.get_put, if_neg e]) hy)
+  · by_cases ex : x = o
+    · subst ex
+      obtain ⟨p, f, ops, n⟩ := hfr ht b e
+      exact ⟨b', ops, by simp only [HoonMap.get_put, if_true], p, f, n⟩
+    · exact ⟨b, [], by simp only [HoonMap.get_put, if_neg ex]; exact e, rfl, rfl, rfl⟩
 
 /-- **One block written at a label made since `g0`** (track W19: the thread of `+sect` writes only
 the blocks its own `%6` made, so it is composed from the `%6`'s start): the growth from `g0` goes on
@@ -159,7 +167,7 @@ theorem OnlyRe.same {g g' : Gen Map} (h : OnlyRe g g') :
 
 theorem oo_ret (g : Gen Map) : Ret (oo : CM Map Nat) g fun o g' =>
     o = g.bo ∧ Up g g' NoG ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re ∧ g'.blocks = g.blocks ∧ g'.tags = g.tags :=
-  ⟨_, _, rfl, rfl, Up.body rfl (Nat.le_refl _) (Nat.le_succ _) rfl (fun o b h => ⟨b, h, rfl, rfl, fun x => x⟩)
+  ⟨_, _, rfl, rfl, Up.body rfl (Nat.le_refl _) (Nat.le_succ _) rfl (fun o b h => ⟨b, h, rfl, rfl, [], rfl⟩)
     (fun _ h => h) (fun _ _ _ => trivial), rfl, rfl, rfl, rfl⟩
 
 theorem idM_ret (g : Gen Map) : Ret (idM : CM Map Nat) g fun _ g' =>
@@ -176,7 +184,8 @@ theorem emir_ret (o : Nat) (b : Blob) {g : Gen Map} (hd : g.drop = false) (hn : 
       Up g g' NoG ∧ g'.bo = g.bo ∧ g'.re = g.re ∧ g'.tags = g.tags ∧ HoonMap.get g'.blocks o = some b ∧
         ∀ o', o' ≠ o → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o' := by
   refine ⟨(), { g with blocks := HoonMap.put g.blocks o b }, by simp [emir, hd],
-    Up.put lo (fun _ h => absurd h.hasB hn) (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
+    Up.put lo (fun _ c ec => absurd (show HasB g o by unfold HasB; rw [ec]; rfl) hn) (fun _ h => absurd h.hasB hn)
+      (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
       (fun h => absurd h hn) (fun h => h.put_hole hn lo h1 (hb h)) (fun _ _ => trivial),
     rfl, rfl, rfl, by simp only [HoonMap.get_put, if_true], fun o' h => by simp only [HoonMap.get_put, if_neg h]⟩
 
@@ -191,7 +200,8 @@ theorem copyTag_ret {g : Gen Map} (hd : g.drop = false) {frm a b : Nat} (hf : Ha
     by simp [copyTag, hd, er], ?_, rfl, rfl, rfl, ?_, ?_, ?_⟩
   · refine ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun o h => ?_, fun _ h => Or.inl h, fun o h => ?_,
       fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h,
-      fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h), fun _ _ => trivial⟩
+      fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h), fun _ _ => trivial,
+      fun _ c _ _ e => ⟨c, [], e, rfl, rfl, rfl⟩⟩
     · unfold HasT at h ⊢
       simp only [HoonMap.get_put]
       split
@@ -239,7 +249,8 @@ theorem insertHop_ret {g : Gen Map} (hd : g.drop = false) {a o1 o2 : Nat} (ha : 
     exact nf t hfin
   have n12 : o1 ≠ o2 := fun e' => hn (e' ▸ h1.hasB)
   have u1 : Up g { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ } NoG :=
-    Up.put l2 (fun _ h => absurd h.hasB hn) (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
+    Up.put l2 (fun _ c ec => absurd (show HasB g o2 by unfold HasB; rw [ec]; rfl) hn) (fun _ h => absurd h.hasB hn)
+      (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
       (fun h => absurd h hn) (fun h => h.put_hole hn l2 p2 (h.blk a b e).2.2) (fun _ _ => trivial)
   have nh1 : NotHop (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩) o1 :=
     notHop_congr (by simp only [HoonMap.get_put, if_neg n1a, if_neg n12]) h1
@@ -248,7 +259,7 @@ theorem insertHop_ret {g : Gen Map} (hd : g.drop = false) {a o1 o2 : Nat} (ha : 
     (byp_tgt (par := b.par) (body := []) (j := ⟨[], o1⟩) hy (by simp only [HoonMap.get_put, if_true])).symm
   have u2 : Up { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ }
       { g with blocks := HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩ } NoG :=
-    Up.put (g := { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ }) la
+    Up.put (g := { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ }) la (fun h => absurd hta h)
       (fun _ _ => ⟨hp, _, rfl⟩) (fun h => absurd hta h)
       (fun h => by
         obtain ⟨b0, e0, nf⟩ := h
