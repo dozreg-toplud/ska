@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MonoKeep` AT `DI` A THEOREM; THE UNARY `+sect` REDUCED OVER THE RUN KIND (track U5, 2026-12-08, continuation of
+  U4, `reports-2026-12-08/track-U5.md`; 476e1704 .. db867faf).  New `Ska/UnaryRunMono.lean`: `Raw.monoKeep_DI`
+  (`UnaryDIOpen` loses `mono`).  `runOK_liftS`, `runOKK_runKH` (`runOK_runLCH` lifted into the soft run);
+  `sixJoin_of_hist`, `sectFacts_of_hist`, `diSectF_of`, `diSectCond_of`, `DISectCond`, `RunCondAt`, `BodyKeepAt`,
+  `DISectCount` take the run kind `Rk` with `hR : RunOKK Rk` (autoParam at the n-ary run; every n-ary statement the
+  same term).  FINDING: `ArgNoKey` cannot be a field of the count (jump arguments are usually defined, `+fork-need`'s
+  sides pass registers the branch tree still holds: counted twice; a capped term breaks `DAx.emir`; the real
+  invariant excludes the keys remembered for `+sect`, which `kurRG` cannot index): it stays `LUEnd.argNoKey`.
+  `UnaryDIOpen` asks `DISoftAt` (OPEN, shared), `RunCondAt runKH`, `BodyKeepAt runKH` (OPEN, not executed on unary
+  runs), `DISectCount CondCk runKH` (OPEN).  Axioms [propext, Classical.choice, Quot.sound].
 - `hK`'S MONO GUARD A THEOREM (track H3, 2026-12-08, continuation of H2, `reports-2026-12-08/track-H3.md`;
   c2146ecc .. 1289a1ed).  The frame `KS` / `KSB` takes the state invariant as a parameter (class `SDInv`; G's frame
   the `SDS` instance); `ks_runLCM` covers `PlainD` with direct calls (`ks_runLC` its instance); `SDWK` (`SDW` +
