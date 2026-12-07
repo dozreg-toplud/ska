@@ -58,26 +58,6 @@ abbrev ShapeH (snd : Nomm → NeedOrd → Bool) (env : CallEnv) (Ap : Sure S →
 
 /-! ## The steps -/
 
-/-- **`+lazy-bound`'s block** is tagged with the region, and nothing else
-changes but the blocks. -/
-theorem lazyBound_tagCS (th : Jmp) (region : List Nat) {g : Gen Map} (hd : g.drop = false) :
-    TagCS region g ((g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region) ∧
-      TagOK region ((g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region) g.bo := by
-  have d1 : (g.emitted ⟨[], [], Termin.hop th⟩).drop = false := hd
-  have et : (g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region =
-      { (g.emitted ⟨[], [], Termin.hop th⟩) with
-        tags := HoonMap.put (g.emitted ⟨[], [], Termin.hop th⟩).tags g.bo region } := by
-    simp only [Gen.tagged, d1, Bool.false_eq_true, ↓reduceIte]
-  rw [et]
-  refine ⟨(TagCS.of_eqs (R := region) (g := g) (g' := g.emitted ⟨[], [], Termin.hop th⟩) rfl rfl rfl).trans
-    ⟨fun x t ex => ?_, CondTag.refl _, rfl⟩, fun t ex => ?_⟩
-  · simp only [HoonMap.get_put] at ex
-    split at ex
-    · cases ex; exact Or.inr (sfx_refl region)
-    · exact Or.inl ex
-  · simp only [HoonMap.get_put, if_true] at ex
-    cases ex; exact sfx_refl region
-
 theorem kt_needOrdAllocRegsH : ∀ (ord : NeedOrd), KT (needOrdAllocRegs ord : CM Map Need)
   | NeedOrd.none => by unfold needOrdAllocRegs; kt
   | NeedOrd.this => by unfold needOrdAllocRegs; kt

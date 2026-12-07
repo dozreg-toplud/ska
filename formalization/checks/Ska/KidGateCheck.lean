@@ -1,6 +1,7 @@
 import checks.Ska.RawInvRegGated
 import checks.Ska.OptGatedWitness
 import checks.Ska.TotInvGenCheck
+import checks.Sweep
 
 /-! # How `+alias` drops the blocks that use a register defined nowhere (track X17, TEST ONLY)
 
@@ -300,6 +301,25 @@ def compTally (f : Nat → List (Nat × Blob) → List Nat) (rs : List Formaliza
     (Raw.TotInvGenCheck.strOf rs env snd i).map fun (l, n) => (i, f n l)
   (xs.length, xs.filter fun r => r.2.any (· != 0))
 
+/-! ## The slices the trimmed guards of the `Kid*` files keep (track O50g, README Gaps 36)
+
+The full sweeps over the 1,076 raw straights live in `tools/sweeps/<Name>.lean` (one per guard file); the guard
+files evaluate the same expressions on these slices. -/
+
+/-- Every 20th raw straight (`Formalization.Sweep.stride`). -/
+def data20 : List Case := Formalization.Sweep.stride 20 data
+
+/-- The straights the values of this file's guards name (`l20`, the (A) and (B1) columns, the reads), but `954`
+(3 s for `summary`, 42 s for the structural loop). -/
+def gateNamed : List Nat := [96, 100, 107, 116, 129, 141, 154, 165, 220, 242, 268, 332, 340, 362, 381, 387, 397, 470,
+  502, 531, 549, 550, 591, 608, 647, 698, 707, 727, 747, 867, 890, 902, 914, 955, 984, 992, 1017, 1043]
+
+/-- Every 20th raw straight and the named ones (89). -/
+def dataG : List Case := (data.zipIdx.filter fun (c, i) => i % 20 == 0 || gateNamed.contains c.idx).map (·.1)
+
+/-- `dataG` without `549`, where the model's structural loop alone takes 6 s (88). -/
+def dataGs : List Case := dataG.filter fun c => c.idx != 549
+
 end KidGateCheck
 end SkaModel
 end Formalization
@@ -313,21 +333,26 @@ def l18 : List Nat := [107, 129, 220, 340, 362, 381, 387, 531, 608, 647, 707, 89
 
 -- THE CHECK on the 1,076 raw straights (immediates put back).  Columns of `summary`: blocks that read
 -- a register defined nowhere, `kidGate` fails, DIRECT, COPY, (A) tests of a may-`~` register,
--- `gatedTest` fails, (B1) parameters with two `~` edges, (B2) fails
-#guard tally 8 (data.map fun c => (c.idx, summary c.nargs (unmug c.blks))) ==
-  (1076, [(55, l20), (0, []), (50, l18), (5, [332, 591]), (446, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (0, []), (5, [549, 954]), (0, [])])
+-- `gatedTest` fails, (B1) parameters with two `~` edges, (B2) fails.  On all 1,076: `(1076, [(55, l20), (0, []),
+-- (50, l18), (5, [332, 591]), (446, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (0, []), (5, [549, 954]),
+-- (0, [])])` (this guard and the four below on all 1,076: the full sweeps `tools/sweeps/KidGateCheck.lean`, re-run
+-- 2026-12-07: same); here the slice `dataG` (every 20th straight and the named ones, without `954`)
+#guard tally 8 (KidGateCheck.dataG.map fun c => (c.idx, summary c.nargs (unmug c.blks))) ==
+  (89, [(55, l20), (0, []), (50, l18), (5, [332, 591]), (138, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727]), (0, []), (4, [549]), (0, [])])
 
 -- the blocks `kidGate` judges are the fold-dead blocks of `RawInvRegFold` (the data as it is)
 #guard (fails 12).all fun c => (kidGate c.nargs c.blks).map (·.1) == foldDead false c.blks
 
 -- after the model's structural loop (the input of the first `+alias`): `kidGate` on all 1,076, the
 -- same 55 blocks and verdicts; `gatedTest` fails at 256 tests in 6 straights, none with a register
--- defined nowhere
-#guard tally 8 (data.map fun c => (c.idx, match structOut (unmug c.blks) with
+-- defined nowhere: `(1076, [(55, l20), (0, []), (50, l18), (5, [332, 591]), (378, [141, 154, 165, 268, 332, 470, 549,
+-- 591, 698, 727, 954]), (256, [154, 165, 470, 549, 727, 954]), (50, [154, 165, 470, 549, 591, 727, 954]), (0, [])])`;
+-- here the slice `dataGs` (`dataG` without `549`)
+#guard tally 8 (dataGs.map fun c => (c.idx, match structOut (unmug c.blks) with
   | some l' => summary c.nargs l'
   | none => [1, 1, 1, 1, 1, 1, 1, 1])) ==
-  (1076, [(55, l20), (0, []), (50, l18), (5, [332, 591]), (378, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]),
-    (256, [154, 165, 470, 549, 727, 954]), (50, [154, 165, 470, 549, 591, 727, 954]), (0, [])])
+  (88, [(55, l20), (0, []), (50, l18), (5, [332, 591]), (62, [141, 154, 165, 268, 332, 470, 591, 698, 727]),
+    (30, [154, 165, 470, 727]), (28, [154, 165, 470, 591, 727]), (0, [])])
 
 -- O20's witnesses, raw and after the loop: `kidGate` fails at the bad block, (A) and `gatedTest` fail
 -- at the test of the parameter; (B1) fails on `witTwo` only; (B2) holds on both
@@ -346,18 +371,20 @@ def l18 : List Nat := [107, 129, 220, 340, 362, 381, 387, 531, 608, 647, 707, 89
 
 -- THE READS of may-`~` registers (the corrected sentence), raw: 446 tests (all `%brz`, the fork's
 -- test), 399 moves and other ops, ALL gated; every tested register is a fork conditional or its join
--- copy (within 12 joins)
-#guard tally 4 (data.map fun c => (c.idx, readSum (unmug c.blks))) ==
-  (1076, [(446, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (399, [96, 100, 116, 141, 154, 165, 242, 332, 397, 470, 502, 549, 550, 591, 727, 747, 867, 954, 984]), (0, []), (0, [])])
+-- copy (within 12 joins): `(1076, [(446, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (399, [96, 100, 116,
+-- 141, 154, 165, 242, 332, 397, 470, 502, 549, 550, 591, 727, 747, 867, 954, 984]), (0, []), (0, [])])`; here `dataG`
+#guard tally 4 (KidGateCheck.dataG.map fun c => (c.idx, readSum (unmug c.blks))) ==
+  (89, [(138, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727]), (75, [96, 100, 116, 141, 154, 165, 242, 332, 397, 470, 502, 549, 550, 591, 727, 747, 867, 984]), (0, []), (0, [])])
 
--- `forkGate` on all 1,076 raw straights
-#guard (data.filter fun c => !forkGate c.nargs (unmug c.blks)).isEmpty
+-- `forkGate` on all 1,076 raw straights (the full sweep); here `dataGs`
+#guard (dataGs.filter fun c => !forkGate c.nargs (unmug c.blks)).isEmpty
 
--- after the structural loop: 295 reads not gated, in 6 straights with no register defined nowhere
-#guard tally 4 (data.map fun c => (c.idx, match structOut (unmug c.blks) with
+-- after the structural loop: 295 reads not gated, in 6 straights with no register defined nowhere (on all 1,076:
+-- `(1076, [(378, ..), (399, ..), (295, [154, 165, 470, 549, 727, 954]), (0, [])])`, the full sweep); here `dataGs`
+#guard tally 4 (dataGs.map fun c => (c.idx, match structOut (unmug c.blks) with
   | some l' => readSum l'
   | none => [1, 1, 1, 1])) ==
-  (1076, [(378, [141, 154, 165, 268, 332, 470, 549, 591, 698, 727, 954]), (399, [96, 100, 116, 141, 154, 165, 242, 332, 397, 470, 502, 549, 550, 591, 727, 747, 867, 954, 984]), (295, [154, 165, 470, 549, 727, 954]), (0, [])])
+  (88, [(62, [141, 154, 165, 268, 332, 470, 591, 698, 727]), (53, [96, 100, 116, 141, 154, 165, 242, 332, 397, 470, 502, 550, 591, 727, 747, 867, 984]), (48, [154, 165, 470, 727]), (0, [])])
 
 -- the witnesses, raw and after the loop: the one read (the test of the parameter) is not gated
 #guard ([OptGatedWitness.witTwo, OptGatedWitness.witMix] : List (List (Nat × Blob))).map

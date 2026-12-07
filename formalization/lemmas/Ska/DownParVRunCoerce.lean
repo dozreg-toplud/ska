@@ -8,7 +8,7 @@ import lemmas.Ska.DownParVEmit
 `CoerceSoftV` (`DownParVRunEnd.lean`) is what `+coerce-lazy` does to the soft map's virtual parameters
 (`softV`) where `+soft-done` starts.  Here it is a THEOREM from one run fact:
 
-* `AskGrow P sf0 sf`: `sf` is `sf0` with req needs put in front of its entries (same keys, same
+* `AskGrowV P sf0 sf`: `sf` is `sf0` with req needs put in front of its entries (same keys, same
   heads), each new need's registers meeting `P` at the entry's key.  `+soft-ask` at a label `o` with a
   need meeting `P o` keeps it (`kcs_softAsk_grow`).
 * `kcs_ask_coerceLazyS`: one node of `+coerce-lazy` at the label `o` asks parts of its target only
@@ -34,16 +34,16 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- **The soft map grew by `+soft-ask` only**: every entry of `sf` is an entry of `sf0` at the same key
 with the same head, and its req needs not in `sf0`'s have their registers meeting `P` at the key. -/
-def AskGrow (P : Nat → Nat → Prop) (sf0 sf : Map SoftCall) : Prop :=
+def AskGrowV (P : Nat → Nat → Prop) (sf0 sf : Map SoftCall) : Prop :=
   ∀ k c, HoonMap.get sf k = some c → ∃ c0, HoonMap.get sf0 k = some c0 ∧ c.head = c0.head ∧
     ∀ q ∈ c.req, q ∈ c0.req ∨ ∀ p, NMem q.2 p → P k p
 
-theorem AskGrow.refl (P : Nat → Nat → Prop) (sf : Map SoftCall) : AskGrow P sf sf :=
+theorem AskGrowV.refl (P : Nat → Nat → Prop) (sf : Map SoftCall) : AskGrowV P sf sf :=
   fun _ c h => ⟨c, h, rfl, fun _ hq => Or.inl hq⟩
 
 /-- The walk's invariant: `re` at least `R`, the soft map grown from `sf0` at `P`. -/
 def AskAt (R : Nat) (P : Nat → Nat → Prop) (sf0 : Map SoftCall) (s : GenSf Map) : Prop :=
-  R ≤ s.g.re ∧ AskGrow P sf0 s.soft
+  R ≤ s.g.re ∧ AskGrowV P sf0 s.soft
 
 /-- **`+soft-ask` at `o`** with a need whose registers meet `P o` keeps `AskAt`. -/
 theorem kcs_softAsk_grow {R : Nat} {P : Nat → Nat → Prop} {sf0 : Map SoftCall} {o src : Nat} {N : Need}
@@ -108,13 +108,13 @@ entered at `th`, every new req need of an entry has its registers in the sure ne
 tree entered at the entry's key, or fresh. -/
 theorem askGrow_coerceLazyLS {nedF : Need} {less : Cape} {th : Nat} {laz : Lazy S} {s s' : GenSf Map} {u : Unit}
     (h : coerceLazyLS nedF less th laz s = some (u, s')) :
-    s.g.re ≤ s'.g.re ∧ AskGrow (fun k p => TW (treeEs laz th) k p ∨ s.g.re ≤ p) s.soft s'.soft :=
+    s.g.re ≤ s'.g.re ∧ AskGrowV (fun k p => TW (treeEs laz th) k p ∨ s.g.re ≤ p) s.soft s'.soft :=
   (kcsB_coerceLazyLS (I := AskAt (Map := Map) s.g.re (fun k p => TW (treeEs laz th) k p ∨ s.g.re ≤ p) s.soft)
     (Q := fun o sur => ∀ p, NMem sur.ned p → TW (treeEs laz th) o p ∨ s.g.re ≤ p)
     (fun o sur hs => kcs_ask_coerceLazyS (fun _ _ h => Or.inr h) nedF o sur less hs) th laz
     (fun p hp => Or.inl ⟨(th, laz), List.mem_cons_self, rfl, (mem_flatten _ _).mpr hp⟩)
     (fun e he p hp => Or.inl ⟨e, List.mem_cons_of_mem _ he, rfl, (mem_flatten _ _).mpr hp⟩)).keep
-    s u s' h ⟨Nat.le_refl _, AskGrow.refl _ _⟩
+    s u s' h ⟨Nat.le_refl _, AskGrowV.refl _ _⟩
 
 /-- **The run fact under `CoerceSoftV`**: at the end of the run from `gen0` at `%done`, the head of
 every soft entry reaches its key (`+soft-new` makes the head the key, `+soft-bond` a fresh hop into
@@ -149,21 +149,21 @@ theorem coerceSoftV_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
     · exact Or.inl (Nat.le_trans hre hfr)
 
 /-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end. -/
-theorem runSoftKeyR_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) (env : CallEnv)
+theorem runSoftKeyR_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunSoftKeyR (S := S) (Map := Map) env snd nm :=
   fun _ _ h k c hc => (di_runEnd Kd γ env snd nm h).key k c hc
 
 /-- **`RunEndDPV` from the steps at `DI`** (a bundle `KUStepsGS` at `DI`, whose fields `kuStepsGS_of`
 lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`). -/
-theorem runEndDPV_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) {env : CallEnv}
+theorem runEndDPV_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_ofEnd (fun _ _ h => di_runEnd Kd γ env snd nm h)
     (coerceSoftV_of (fun _ _ h => (di_runEnd Kd γ env snd nm h).rg.lab) (runSoftKeyR_of Kd γ env snd nm))
 
-#check @AskGrow
+#check @AskGrowV
 #check @AskAt
 #check @kcs_softAsk_grow
 #check @kcs_ask_coerceLazyS

@@ -483,10 +483,29 @@ theorem notGT_fresh {goal : CGoalL S} {l : Lazy S} {th : Jmp} {g : Comp.Gen Map}
   · obtain ⟨e, he, j, hj⟩ := TE.jin te hJ
     exact absurd (hE e he) (Nat.not_le.mpr hj)
 
+/-- **What the fork step and the two branch runs leave for `+sect`** (track C9j), at the state `g6` it
+starts from: the two ends `g.bo`, `g.bo + 1` are old; the end `g.bo` hops to a label below the start `g4`
+of branch 1's run; wherever it hops (the join), that label is new from `g.bo + 2` on, neither branch
+result's target, and only the two ends jump to it; the branch runs from `g4` and `g5` meet their posts. -/
+structure SixJoin (g g4 g5 g6 : Comp.Gen Map) (l0 l1 : Lazy S) (nex0 nex1 : NextL S) (sm sm1 sm2 : Map SoftCall) :
+    Prop where
+  lt : g.bo + 1 < g6.bo
+  hop : ∃ b0 t0, HoonMap.get g6.blocks g.bo = some b0 ∧ b0.fin = Termin.hop t0 ∧ t0.there < g4.bo
+  join : ∀ b0 t0, HoonMap.get g6.blocks g.bo = some b0 → b0.fin = Termin.hop t0 →
+    g.bo + 2 ≤ t0.there ∧ t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
+    JIn t0.there (fun k _ => k = g.bo ∨ k = g.bo + 1) g6.blocks
+  rg4 : RG g4
+  post1 : RunPost (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 g5 nex1 sm sm1
+  post0 : RunPost (CGoalL.next l0 (jmp0 g.bo)) g5 g6 nex0 sm1 sm2
+  /-- Track C9k: the branch pres (for the run facts of the branch runs, `RunCondAt`). -/
+  pre1 : RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 sm
+  pre0 : RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 sm1
+  ent0 : ∀ y ∈ Labs (entries l0), y < g4.bo
+
 /-- **The two branch runs and `+sect`** (the run induction's hypothesis for each branch), from
 the state `g3` after the fork step: the branch goals hop from `g.bo` (yes) and `g.bo + 1` (no),
 which hop to the join `barg` and are the only labels that do; their entries are new labels from
-`g.bo + 2` on. -/
+`g.bo + 2` on.  Track C9j: also what the branches leave for `+sect` (`SixJoin`). -/
 theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb : List Nat}
     {cB cW : Map (Nat × List Nat)} {g gm g3 g4 g5 g6 g7 : Comp.Gen Map} {nex0 nex1 : NextL S}
     {x : Lazy S × Nat × Nat}
@@ -500,7 +519,7 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
       RunPost (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 g5 nex1 sm sm1)
     (H0 : RG g5 → RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 sm1 → RunPost (CGoalL.next l0 (jmp0 g.bo)) g5 g6 nex0 sm1 sm2)
     (e7 : (sect nex0 nex1 g.bo (g.bo + 1) rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
-    SixPost goal g g7 x sm sm2 := by
+    SixPost goal g g7 x sm sm2 ∧ SixJoin g g4 g5 g6 l0 l1 nex0 nex1 sm sm1 sm2 := by
   have hl3 : barg < g3.bo := J3.hi
   have b1 := h.rk.1
   -- `+id`
@@ -569,14 +588,19 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
   obtain ⟨x0, n0⟩ := nx g5 g6 l0 g.bo nex0 _ _ F05 P0 (Nat.le_refl _) (by omega) (by omega) (fun y hy => (E0 y hy).2.2) PJ5
   obtain ⟨x1, n1⟩ := nx g4 g5 l1 (g.bo + 1) nex1 _ _ F04 P1 (by omega) (by omega) (by omega) (fun y hy => (E1 y hy).2.2) PJ4
   -- `+sect`
-  have hJ : ∀ b0 t0, HoonMap.get g6.blocks g.bo = some b0 → b0.fin = Termin.hop t0 →
-      g.bo ≤ t0.there ∧ t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
+  have hJ2 : ∀ b0 t0, HoonMap.get g6.blocks g.bo = some b0 → b0.fin = Termin.hop t0 →
+      g.bo + 2 ≤ t0.there ∧ t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
       JIn t0.there (fun k _ => k = g.bo ∨ k = g.bo + 1) g6.blocks := by
     intro b0 t0 hb0 hf0
     obtain ⟨c, hc, -, hfc⟩ := B0₆
     rw [hb0] at hc; cases hc
     rw [hfc] at hf0; cases hf0
-    exact ⟨by show g.bo ≤ barg; omega, fun e => n0 e.symm, fun e => n1 e.symm, PJ6⟩
+    exact ⟨by show g.bo + 2 ≤ barg; omega, fun e => n0 e.symm, fun e => n1 e.symm, PJ6⟩
+  have hJ := fun b0 t0 hb0 hf0 => (hJ2 b0 t0 hb0 hf0).imp_left fun h2 => Nat.le_trans (Nat.le_add_right g.bo 2) h2
+  have SJ : SixJoin g g4 g5 g6 l0 l1 nex0 nex1 sm sm1 sm2 :=
+    ⟨by omega, by obtain ⟨c, hc, -, hfc⟩ := B0₆; exact ⟨c, _, hc, hfc, by show barg < g4.bo; omega⟩, hJ2, R4, P1, P0, pre1, pre0,
+      fun y hy => Nat.lt_of_lt_of_le (E0 y hy).2.1 b34⟩
+  refine (fun (H : SixPost goal g g7 x sm sm2) => ⟨H, SJ⟩) ?_
   obtain ⟨R7, F7, bo7, hx, -, -, E0₇, E1₇, S7, S7'⟩ := rg_sect (gs := g) P0.rg F06 (by omega) P0.jf (P1.jf.fr P0.fr)
     x0 x1 (Nat.le_refl _) (by omega) (by omega) (by omega) h.lab hJ e7
   subst hx
@@ -631,7 +655,8 @@ theorem rg_sixSimple {laz : Lazy S} {th : Jmp} {rid : Nat} {rb : List Nat} {cB c
     (H0 : RG g5 → RunPre (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 sm1 →
       RunPost (CGoalL.next (ofSure s01.1) (jmp0 o0)) g5 g6 nex0 sm1 sm2)
     (e7 : (sect nex0 nex1 o0 o1 rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
-    SixPost (CGoalL.next laz th) g g7 x sm sm2 := by
+    SixPost (CGoalL.next laz th) g g7 x sm sm2 ∧ o0 = g.bo ∧ o1 = g.bo + 1 ∧
+      SixJoin g g4 g5 g6 (ofSure s01.1) (ofSure s01.2) nex0 nex1 sm sm1 sm2 := by
   obtain ⟨R1, F1, rfl, bo1, bl1, d1⟩ := rg_oo (T := fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) h e1
   obtain ⟨R2, F2, rfl, bo2, bl2, d2⟩ := rg_oo (T := fun t => GTg g (CGoalL.next laz th) t ∨ g.bo ≤ t) R1 e2
   rw [bo1] at e3 H1 e7
@@ -654,8 +679,9 @@ theorem rg_sixSimple {laz : Lazy S} {th : Jmp} {rid : Nat} {rb : List Nat} {cB c
     F12.trans (F3.mono fun t ht => ht.elim (fun e => Or.inl (Or.inl e)) (fun e => Or.inr (by omega)))
   have K3 : Keep (GEnt (CGoalL.next laz th)) g g3 := fun y hy _ =>
     SameAt.of_eq (by rw [eq3 y (by omega) (by omega) (by omega), bl2, bl1])
-  exact rg_sixBranches h R3 F03 K3 J3 (by omega) (fun y hy => absurd hy (labs_ofSure _ y))
+  have P := rg_sixBranches h R3 F03 K3 J3 (by omega) (fun y hy => absurd hy (labs_ofSure _ y))
     (fun y hy => absurd hy (labs_ofSure _ y)) e4 hp.soft hp.sep H1 H0 e7
+  exact ⟨P.1, rfl, bo1, P.2⟩
 
 /-- **`%6`, the forking branch, up to `+sect`** (`sixNextFork`, `sixNextForkC`, `sixNextForkCS`):
 `+re`, `+fork`, `+id`, the no and yes runs, `+sect`. -/
@@ -671,7 +697,8 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
     (H0 : RG g5 → RunPre (CGoalL.next p.1.laz p.1.th) g5 sm1 →
       RunPost (CGoalL.next p.1.laz p.1.th) g5 g6 nex0 sm1 sm2)
     (e7 : (sect nex0 nex1 p.1.th.there p.2.th.there rb cB cW : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g7)) :
-    SixPost (CGoalL.next laz th) g g7 x sm sm2 := by
+    SixPost (CGoalL.next laz th) g g7 x sm sm2 ∧ p.1.th = jmp0 g.bo ∧ p.2.th = jmp0 (g.bo + 1) ∧
+      SixJoin g g4 g5 g6 p.1.laz p.2.laz nex0 nex1 sm sm1 sm2 := by
   simp only [re, Option.some.injEq, Prod.mk.injEq] at e0
   obtain ⟨-, rfl⟩ := e0
   have h' : RG { g with re := g.re + 1 } := ⟨h.drop, h.rk, h.lab, h.ar, h.two⟩
@@ -684,9 +711,11 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
   have P := rg_sixBranches (goal := CGoalL.next laz th) (g := { g with re := g.re + 1 }) h' R3 (F3.mono fun t ht => Or.inl ht) K J hb
     (fun y hy => by have := ent y (Or.inl hy); exact ⟨by omega, this.2, this.1⟩)
     (fun y hy => by have := ent y (Or.inr hy); exact ⟨by omega, this.2, this.1⟩) e4 (hp.soft.congr rfl rfl) hp.sep H1 H0 e7
-  exact ⟨P.rg, ⟨P.fr.bo, P.fr.drop, P.fr.par, P.fr.put, P.fr.pred⟩, P.keep, P.yes, P.nuh, P.yl, P.nl, P.ent,
-    P.soft, P.grow, P.sep⟩
+  exact ⟨⟨P.1.rg, ⟨P.1.fr.bo, P.1.fr.drop, P.1.fr.par, P.1.fr.put, P.1.fr.pred⟩, P.1.keep, P.1.yes, P.1.nuh, P.1.yl,
+    P.1.nl, P.1.ent, P.1.soft, P.1.grow, P.1.sep⟩, p1, p2,
+    ⟨P.2.lt, P.2.hop, P.2.join, P.2.rg4, P.2.post1, P.2.post0, P.2.pre1, P.2.pre0, P.2.ent0⟩⟩
 
+#check @SixJoin
 #check @rg_sixSimple
 #check @rg_sixFork
 #check @post_copyL

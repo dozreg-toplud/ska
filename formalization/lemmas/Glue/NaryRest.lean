@@ -7,7 +7,7 @@ import lemmas.Glue.Answers17
 The field `naryReturns` of `LinkedLeft` (`Glue/Linked17.lean`) asks `NaryReturns ArP (refS (DOf
 tabOf)) (TabReach ArP)`: where the reference has an n-ary form at an `Rd17` pair and `nary.cache`
 has no entry, the pill's `+compile-scc` returns on the SCC `+scc-of` gave, and its map holds the
-bell.  It is ASSEMBLY from the field `rest` (`RestAll F (UnaryRun ArP)`) and the hypothesis `hD`
+bell.  It is ASSEMBLY from the field `rest` (`RestAll (FinRest F) (UnaryRun ArP)`) and the hypothesis `hD`
 of the top (track T1, report section 3.2), in five steps:
 
 1. `mid_of_rd`: after `+scc-of` at an `Rd14` pair the SCC is the key's (`q.1 = sccSet ..`) and the
@@ -133,7 +133,7 @@ theorem compileScc_of_ret {F : FinData} {st0 st : PSt} {SC : FinMap Bell (FinMap
 `agree0_of_run` its two state facts; `sccRet_of_left` gives the gate's return, `compileScc_of_ret`
 decodes it. -/
 theorem naryReturns_of_rest {F : FinData} {W : LongB FinMap → Prop} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hFr : FrameGood ArP tabOf) (hP : RestAll F (UnaryRun ArP)) : NaryReturns ArP (refS (DOf tabOf)) W := by
+    (hFr : FrameGood ArP tabOf) (hP : RestAll (FinRest F) (UnaryRun ArP)) : NaryReturns ArP (refS (DOf tabOf)) W := by
   intro st b s q _ hrd _ hr hq _
   obtain ⟨e, he⟩ := key_of_refS hr
   obtain ⟨hq1, hg6⟩ := mid_of_rd route17 hrd.1 he hq

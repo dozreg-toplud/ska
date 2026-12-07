@@ -218,7 +218,7 @@ theorem post_sixForkC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → List
   obtain ⟨o, g9, e9, e⟩ := bind_some e
   obtain ⟨lz2, g10, e10, e⟩ := bind_some e
   obtain ⟨nexC, g11, e11, e⟩ := bind_some e
-  have P := rg_sixFork h pre e0 e1 e4 (fun R P => hr _ _ _ _ _ e5 R P) (fun R P => hq _ _ _ _ _ e6 R P) e7
+  have P := (rg_sixFork h pre e0 e1 e4 (fun R P => hr _ _ _ _ _ e5 R P) (fun R P => hq _ _ _ _ _ e6 R P) e7).1
   obtain ⟨O7, Jy, Jn, Lx⟩ := P.o pre
   exact o_sixForkTail h O7 Jy Jn (Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')) e9
     ((qm_lazyShut _ _).q _ _ _ e10) (fun _ => rfl) (lazyShut_lab e10) (fun R P => hp _ _ _ _ _ e11 R P) e
@@ -246,7 +246,7 @@ theorem post_sixSimpleC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → Li
   obtain ⟨hpf, hg8⟩ := liftO_eq e8
   rw [hg8] at e
   obtain ⟨nexC, g8, e11, e⟩ := bind_some e
-  have P := rg_sixSimple h pre e1 e2 e3 e4 (fun R P => hr _ _ _ _ _ e5 R P) (fun R P => hq _ _ _ _ _ e6 R P) e7
+  have P := (rg_sixSimple h pre e1 e2 e3 e4 (fun R P => hr _ _ _ _ _ e5 R P) (fun R P => hq _ _ _ _ _ e6 R P) e7).1
   obtain ⟨O7, Jy, Jn, Lx⟩ := P.o pre
   have L1 := Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')
   obtain ⟨PC, F8, G8⟩ := O7.sub h (fun R P => hp _ _ _ _ _ e11 R P) ⟨Jy, Jn⟩
@@ -330,7 +330,7 @@ theorem post_sixForkCS {cod : Bell → Option Bool} {rp rq rr : CGoalL S → Lis
     (runPost_congr (getCond_eq (liftS_run ec1).1) (hr.at e5 (by
       rw [(liftS_run ec1).2, (liftS_run e4).2, (liftS_run e1).2, (liftS_run e0).2])))
     (runPost_congr (getCond_eq (liftS_run ec2).1) (hq.at e6 (liftS_run ec2).2)) (liftS_run e7).1
-  obtain ⟨O7, Jy, Jn, Lx⟩ := P.o pre
+  obtain ⟨O7, Jy, Jn, Lx⟩ := P.1.o pre
   rw [(liftS_run e).2]
   exact o_sixForkTail h O7 Jy Jn (Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')) l9
     ((qs_lazyShutS _ _).q _ _ _ e10) (fun k => by
@@ -362,7 +362,7 @@ theorem post_sixSimpleCS {cod : Bell → Option Bool} {rp rq rr : CGoalL S → L
     (runPost_congr (getCond_eq (liftS_run ec1).1) (hr.at e5 (by
       rw [(liftS_run ec1).2, (liftS_run e4).2, (liftS_run e3).2, (liftS_run e2).2, (liftS_run e1).2])))
     (runPost_congr (getCond_eq (liftS_run ec2).1) (hq.at e6 (liftS_run ec2).2)) (liftS_run e7).1
-  obtain ⟨O7, Jy, Jn, Lx⟩ := P.o pre
+  obtain ⟨O7, Jy, Jn, Lx⟩ := P.1.o pre
   have L1 := Lx.sub (labs_sub fun hq' => pastFork_lab hpf hq')
   obtain ⟨PC, F8, G8⟩ := O7.sub h (runPost_congr hg8 (hp.at e11 (by rw [(liftS_run e8).2, (liftS_run e7).2])))
     ⟨Jy, Jn⟩

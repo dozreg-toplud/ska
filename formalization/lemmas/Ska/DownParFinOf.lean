@@ -11,8 +11,9 @@ C7's `downPar_finishLFCS2` (`Ska/DownParVEmit.lean`) at the glue's instance (the
 with the premises that are theorems given: the two facts of `tapS` (`TreapMap.mem_tap`,
 `tap_keys_nodup`), `SoftEntEnd` (`softEntEnd_of`), `SoftDonePre` (`softDonePre_of`, which asks
 `SoftEmitAsk`), and O41's `KeyDefFree` where `+to-straight` is handed (K1's `keyDefFree_finState_treap`,
-its `SoftCntSt` by `softCntSt_of`, W28b).  Left: `RunEndDPV`'s open steps at `DI` (`runEndDPV_at`, track C9h:
-`DISect`, `DIRst`, `hck`), `SoftEmitAsk` (track W28g: `MeanRub`'s `OkAt` half,
+its `SoftCntSt` by `softCntSt_of`, W28b).  Left: `RunEndDPV`'s open step at `DI` (`runEndDPV_cond`, tracks C9h, C9i, C9j:
+`DISectF`, now from `DISoftAt`, the soft clause where a `%6` arm forks, and `DISectCond`, the cond fact of `+sect`;
+track C9k: `DISectCond` from `DISoftAt`, `RunCondAt` and `BodyKeepAt` (run facts, EXECUTED) and `DISectCount`, the count), `SoftEmitAsk` (track W28g: `MeanRub`'s `OkAt` half,
 `MeanRubOk`, alone), `ArgNoKey` (EXECUTED), and
 at a pessimized need (`pes ≠ ~`) that `+coerce-soft` keeps `KeyDefFree` (`PesSt`; at `pes = ~` it is
 `fun _ _ _ _ h => h`).
@@ -31,8 +32,10 @@ variable {S : Type} [HoonSet S]
 
 /-- **`DownPar` of the n-ary soft straight on treaps** (track W28c): `downPar_finishLFCS2` with
 `SoftEntEnd`, `SoftDonePre` and `KeyDefFree` from the run (`RunPre`, `SoftCases`, `CovNode`, the
-`bake`'s `BakeRegs`).  It asks `RunEndDPV` only through its open steps at `DI` (track C9h,
-`runEndDPV_at`: `DISect`, `DIRst`, `hck` at a ghost type `Γ`), `SoftEmitAsk` (`MeanRubOk` per entry), `ArgNoKey` at the finish's state, and that
+`bake`'s `BakeRegs`).  It asks `RunEndDPV` only through its open step at `DI` (tracks C9h, C9i, C9j,
+`runEndDPV_cond`: `DISectF` by `diSectF_of` from `DISoftAt` and `DISectCond` at the cond ghost `CondCk`; track
+C9k: `DISectCond` by `diSectCond_of` from `DISoftAt`, the run facts `RunCondAt`, `BodyKeepAt` (EXECUTED) and the
+count `DISectCount`), `SoftEmitAsk` (`MeanRubOk` per entry), `ArgNoKey` at the finish's state, and that
 `+coerce-soft` at a bell keeps `KeyDefFree` at the need `finPes` reads: a theorem since K2
 (`keyDefFree_pesSt_treap`; the premise `hKp` is gone). -/
 theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
@@ -45,15 +48,16 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         (GenSf.ofGen gen0) = some (nex, g1) →
       (needOrdAllocRegs ord : CM (Compiler.TreapMap Hoon.mugF) Need) g1.g = some (nedFinal, g2) →
       Nodes (fun _ s => CovNode (Compiler.TreapMap Hoon.mugF) nedFinal less s) 0 nex.laz)
-    {Γ : Type} {Ck : Γ → Compiler.TreapMap Hoon.mugF (Nat × List Nat) → Prop} (γ : Γ)
-    (hsect : DISect (S := S) Ck) (hrst : DIRst (S := S) Ck) (hck : ∀ (c : Compiler.TreapMap Hoon.mugF (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' c)
+    (hsoft : DISoftAt (S := S) (Map := Compiler.TreapMap Hoon.mugF))
+    (hrc : RunCondAt (S := S) (Map := Compiler.TreapMap Hoon.mugF)) (hbk : BodyKeepAt (S := S) (Map := Compiler.TreapMap Hoon.mugF))
+    (hcnt : DISectCount (S := S) (Map := Compiler.TreapMap Hoon.mugF) (CondCk (S := S)))
     (hE : SoftEmitAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
     (hB : BakeRegs bake)
     (hA : ∀ g4 : Comp.Gen (Compiler.TreapMap Hoon.mugF), FinState (S := S) env snd Compiler.TreapMap.tap nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
     DownPar c.blocks :=
   have hT : ∀ m x, x ∈ Compiler.TreapMap.tap m → HoonMap.get m x.1 = some x.2 :=
     fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx
-  downPar_finishLFCS2 h hT (fun m => tap_keys_nodup m) (runEndDPV_at γ hsect hrst hck) (softEntEnd_of hpre hC hcov)
+  downPar_finishLFCS2 h hT (fun m => tap_keys_nodup m) (runEndDPV_cond gen0 (diSectF_of hsoft (diSectCond_of hsoft hrc hbk hcnt))) (softEntEnd_of hpre hC hcov)
     (softDonePre_of hpre hC hcov hT (fun m => tap_keys_nodup m) hE)
     (keyDefFree_pesSt_treap (softCntSt_of hpre hC hcov) hB) hA
 

@@ -267,18 +267,28 @@ theorem kc_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : KC (medeL th som laz :
   exact KC.bind' (kc_walkLazy (fun o sur => KC.bind' (kc_sureRequireLook _) fun _ => kc_medeLoop _ _ _) _ _)
     fun _ => KC.pure' _
 
-/-- **A soft step at the empty soft map counts its `CM` twin** (`SimS`; track K1). -/
-theorem kur_ofSimS {α : Type} {m : CMS Map α} {n : CM Map α} {ri : List Nat} {ro : α → List Nat}
-    {D : Comp.Gen Map → Nat → Nat}
-    (h : kurT GenSf.g (fun _ => True) (fun _ => True) ri m (fun _ _ => True) ro D (softX (Map := Map) fun _ => []))
-    (hs : SimS m n) : kurT id (fun _ => True) (fun _ => True) ri n (fun _ _ => True) ro D := by
-  intro g x g' _ e
-  have e' : m (GenSf.ofGen g) = some (x, GenSf.ofGen g') := by rw [hs g, e]; rfl
-  obtain ⟨l, b, c, -, -⟩ := h _ _ _ trivial e'
-  refine ⟨l, b, fun y => ?_, trivial, fun _ _ => trivial⟩
-  have := c y
-  simp only [GenSf.ofGen, softX, List.count_nil, id] at this ⊢
-  omega
+omit [MapKeys Map] in
+/-- **A soft step at the empty soft map counts its `CM` twin** (`SimS`; track K1).  Track C9k: over any pre `P`
+and post `Q` read on the `Gen` part and at `le` (only where the `CM` step answers), as U2's `kurT_ofSimS`
+(`Ska/UnaryRunSteps.lean`), which is now this lemma.  Track U4 (U3's generalization of `kurT_ofSimS`): with the
+soft invariant `I` / `J`, read at the empty soft map. -/
+theorem kur_ofSimS {α : Type} {m : CMS Map α} {n : CM Map α} {le : Bool} {I : GenSf Map → Prop} {P : Comp.Gen Map → Prop}
+    {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
+    {J : α → GenSf Map → Prop}
+    (h : kurT GenSf.g I (fun s => P s.g) ri m (fun x s => Q x s.g) ro D (softX (Map := Map) fun _ => []) J)
+    (hs : SimS m n le) :
+    kurT id (fun g => I (GenSf.ofGen g)) P ri n Q ro D (fun _ => []) (fun x g => J x (GenSf.ofGen g)) := by
+  intro g x g' p e
+  have e' : m (GenSf.ofGen g) = some (x, GenSf.ofGen g') := by
+    cases le
+    · rw [hs g, e]; rfl
+    · exact hs g (x, g') e
+  obtain ⟨l, b, c, q, i⟩ := h _ _ _ p e'
+  refine ⟨l, b, fun y => ?_, q, fun hi gx => i hi ?_⟩
+  · have := c y
+    simp only [GenSf.ofGen, softX, List.count_nil, id] at this ⊢
+    omega
+  · simpa [GenSf.ofGen, softX] using gx
 
 /-- **`+kerf` at every measure** (its soft twin `kurs_kernS` at the empty soft map, `kernS_sim`). -/
 theorem kur_kerfD {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S) :
@@ -286,7 +296,7 @@ theorem kur_kerfD {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
       (fun _ => []) D := by
   unfold kerf
   refine kur_bind (Dx.emit0 _ rfl (sarR nex.laz)) fun o => ?_
-  refine kur_bind (kur_ofSimS (kurs_kernS (kuStepsIS_true (S := S) (Map := Map)) Dx (P := fun _ => True) o nex.laz)
+  refine kur_bind (kur_ofSimS (P := fun _ => True) (Q := fun _ _ => True) (kurs_kernS (kuStepsIS_true (S := S) (Map := Map)) Dx (P := fun _ => True) o nex.laz)
     (kernS_sim o nex.laz)) fun r => ?_
   exact kur_pure (fun _ _ => trivial) fun y => by simp
 
@@ -295,7 +305,7 @@ soft map, `collapseLazyAtomLS_lifts`). -/
 theorem kur_collapseD {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S) :
     kurT id (fun _ => True) (fun _ => True) (sarR nex.laz) (collapseLazyAtomL nex : CM Map (Option (Nat × Nat)))
       (fun _ _ => True) (fun _ => []) D :=
-  kur_conseq (kur_ofSimS (kurs_collapseLazyAtomLSD softPot_nil Dx nex) fun g =>
+  kur_conseq (kur_ofSimS (le := false) (P := fun _ => True) (Q := fun _ _ => True) (kurs_collapseLazyAtomLSD softPot_nil Dx nex) fun g =>
       collapseLazyAtomLS_lifts HoonMap.empty nex
         (fun r o => Compiler.lazyAll_of (fun o' _ => Or.inl (HoonMap.get_empty _)) o _) g)
     (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ y => by simp)

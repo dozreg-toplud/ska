@@ -329,15 +329,17 @@ theorem renA_prox {bl : Map Blob} {cond : Map (Nat × List Nat)} {K : Nat → Na
 /-! ## `StraightA` -/
 
 /-- **The proxy facts at the end** (named hypothesis): the state the top
-`+kerf` leaves on a nomm with no `%6` meets `ProxOK`. -/
+`+kerf` leaves after the run `R` on a nomm of `C` meets `ProxOK` (G's leaf:
+`R = runLCM env true ~`, `C = NoSixC`). -/
 def ProxEnd (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
-    (env : CallEnv) : Prop :=
-  ∀ nm, NoSixC nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat),
-    runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → ProxOK g2.blocks g2.cond
 
-/-- **`StraightA` from the proxy facts at the end.** -/
-theorem straightA_of {env : CallEnv} (hP : ProxEnd S Map env) : StraightA S Map env := by
+/-- **`StraightA` from the proxy facts at the end**, at any run and class. -/
+theorem straightA_of {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (hP : ProxEnd S Map R C) : StraightA S Map R C := by
   intro nm hn nex g1 g2 o sub c K h1 h2 hI hfo h
   have P := hP nm hn nex g1 g2 o sub h1 h2
   rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at h
@@ -351,14 +353,16 @@ theorem straightA_of {env : CallEnv} (hP : ProxEnd S Map env) : StraightA S Map 
 
 /-- **`GuardMonoC` on code with calls and no `%6`** from `KIMid` (track D)
 and the proxy facts at the end `ProxEnd`. -/
-theorem guardMonoC_noSixP (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd S Map env) :
+theorem guardMonoC_noSixP (hD : ∀ env, KIMid S Map env)
+    (hP : ∀ env, ProxEnd S Map (runLCM env true Option.none) NoSixC) :
     GuardMonoC S Map NoSixM :=
   guardMonoC_noSix hD fun env => straightA_of (hP env)
 
 /-- **`EntryMono` on code with calls and no `%6`** from track D's two leaves,
 `KIMid` and `ProxEnd`. -/
 theorem entryMono_noSixP (lib : Lib) (hO : OptInMono S Map NoSixM) (hR : ReadsInMono S Map NoSixM)
-    (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd S Map env) : EntryMono S Map lib NoSixM :=
+    (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd S Map (runLCM env true Option.none) NoSixC) :
+    EntryMono S Map lib NoSixM :=
   entryMono_of lib hO hR (guardMonoC_noSixP hD hP)
 
 end Glue

@@ -274,7 +274,12 @@ OPEN, executed on both witnesses, `wits10`, O50c's relay search and the corpus a
 (`checks/Ska/KidMidRelayCheck.lean`, `scratch-2026-12-07/track-o50e/CP.lean`).  Track O50f: the key step of its
 simulation (`Opt.MidKey`: a kept after-edge into a block without a kid has a kept lift before) is executed over the
 union of the levels (0 misses on the one-relay variants and the corpus middle steps), and the path side is proved
-from it (`Opt.mid_keptLift`, `Opt.mid_keptDom`, `lemmas/Ska/OptKidMid.lean`). -/
+from it (`Opt.mid_keptLift`, `Opt.mid_keptDom`, `lemmas/Ska/OptKidMid.lean`).  Track O50g: the key step in its WORLD
+form (`ExS` of the union before at `SS`, of the union after at `S'`, a kid after at `S'` with the parameter rule) is
+executed with 0 misses (`scratch-2026-12-07/track-o50g/W.lean`); the frame of its level induction is proved
+(`Opt.midKey_zero`, `Opt.midKey_union`).  Track O50h: the step reduced to its open cases (`Opt.midKey_ExU_open`,
+`lemmas/Ska/OptKidMidStep.lean`): the kid transport at a DIRECT, COPY or bypassable kid, and `Opt.MidTestSide` (a
+decided side, a COPY guard on a relay); the hop blocks and the ORPHAN that is not bypassable are proved. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 

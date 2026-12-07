@@ -166,15 +166,17 @@ def witMid : List (Nat × Blob) :=
 #guard (after witMid).map (·.1) == [0, 1, 2, 4, 6, 7, 8, 9]
 #guard (levelV 1 2 (after witMid), levelV 3 2 (after witMid), aliasReads 2 witMid) == ([(9, 0)], [(9, 0)], false)
 
-/-- Over the 1,076 raw straights and their outputs of the structural loop: `(bad blocks, the indices
-where level 1 fails at one)`. -/
-def corpus (raw : Bool) : Nat × List Nat :=
-  let rs := data.map fun c => (c.idx, if raw then levelV 1 c.nargs (unmug c.blks) else
+/-- Over the raw straights `xs` (all 1,076 by default) and their outputs of the structural loop: `(bad blocks,
+the indices where level 1 fails at one)`. -/
+def corpus (raw : Bool) (xs : List Case := data) : Nat × List Nat :=
+  let rs := xs.map fun c => (c.idx, if raw then levelV 1 c.nargs (unmug c.blks) else
     match structOut (unmug c.blks) with | some l' => levelV 1 c.nargs l' | none => [(0, 0)])
   ((rs.map fun r => r.2.length).foldl (· + ·) 0, (rs.filter fun r => r.2.any (·.2 == 0)).map (·.1))
 
-#guard corpus true == (55, [])
-#guard corpus false == (55, [])
+-- on all 1,076, raw and after the loop: `(55, [])` both times (the full sweeps: `tools/sweeps/KidSrcCheck.lean`,
+-- re-run 2026-12-07: same); here the slice `data20`
+#guard corpus true data20 == (6, [])
+#guard corpus false data20 == (6, [])
 
 end KidSrcCheck
 end SkaModel

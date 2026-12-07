@@ -3,6 +3,8 @@ import lemmas.Ska.DownParVRunCoerce
 import lemmas.Ska.DownParTreeJoin
 import lemmas.Ska.DownParTreeLeap
 import lemmas.Ska.DownParTreeLeaf
+import lemmas.Ska.DownParVRunSect
+import lemmas.Ska.DownParVCond
 
 /-!
 # `RunEndDPV` assembled from the steps at `DI` (track C9h)
@@ -15,13 +17,16 @@ C10 and C10b (`di_past`, `di_copy`, `di_split`, `di_into`, `di_simpleNext`, `di_
 `di_copyAll`, `di_leaf`, `di_pastFork`, `di_hopJoin`); the soft asks `di_kerf`, `di_lazyShut`, `di_mede`
 (track C9g) and `di_collapse` (here).  What is open is asked by name:
 
-* `DISect Ck`: `+sect` keeps `DI` (`hsect`), at a ghost type `Γ` whose ghosts record conds (`Ck`);
+* `DISectF Ck` (track C9i; was `DISect`, `+sect` keeps `DI`): at every `+sect`, the run facts it reads
+  (`SectFacts`); `DISect` is then a theorem (`diSect_of`, by `di_sect`);
 * `DIRst Ck` and `hck`: a ghost may record the cond where a `%6` branch starts, and some ghost records each
-  cond (`hrst`, `hck`).
+  cond (`hrst`, `hck`); THEOREMS at the ghost of a state and a goal recording the state's cond
+  (`diRst_cond`, `ckAny_cond`, track C9i).
 
 * **`di_collapse`** (`hcollapse`, with the field's pre `LL`): `+collapse-head` at `DI` (`di_collapseHead`,
   `di_emitBomb`), then the walk at its label with `kcsDIW_collapseGate`;
-* **`runEndDPV_at`**: `RunEndDPV` from those three.
+* **`runEndDPV_at`**: `RunEndDPV` from those three; **`runEndDPV_cond`**: from `DISectF` alone, at the cond
+  ghost.
 -/
 
 set_option linter.unusedSectionVars false
@@ -152,26 +157,182 @@ theorem di_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
   exact W.1
 
 /-- **`hsect` at `DI`** (open, track C9 7.4): `+sect` keeps `DI`, reading the conds its branch ghosts
-recorded (`Ck`). -/
-def DISect {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
-  ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
-    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s', Ck γ1 cb → Ck γ0 cw →
-    liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some (x, s') →
+recorded (`Ck`).  Track C9j: with `DI` at the arm's start `s0` and the arm's run since (`SixHist`); track U4:
+its branch runs are runs of `Rk` (default `runLCS2`). -/
+def DISect {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) (Rk : SixRunK S Map := runLCS2) : Prop :=
+  ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
     DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
     DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
 
+/-- **What `hsect` asks of the run at `DI`** (open, track C9i): at every `+sect` whose branch ghosts
+recorded its two conds, the facts `SectFacts` at the state it starts from.  Track C9j: with `DI` at the arm's
+start `s0` and the arm's run since (`SixHist`); track U4: at the run kind `Rk`. -/
+def DISectF {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) (Rk : SixRunK S Map := runLCS2) : Prop :=
+  ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
+    DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
+    SectFacts s ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) Gs
+      nex0 nex1 th0.there th1.there rb cb cw
+
+/-- **The soft clause where a `%6` arm forks** (open, track C9j): at the start `s0` of every `%6` arm on a
+`%next` goal at `DI`, the soft clause of `RunPre` that `DI` does not carry (`SoftAt`: `SoftI`, the tree's labels
+at least `1` and no `plain` / `last`).  NOT a consequence of `DI` (which reads no `plain` / `last` block): it holds
+along the run (`RunPost.soft`, `OSt.soft` at every step of `runOK_runLCS2`'s cases) and is to be carried by the
+calculus as an invariant beside `DI` (report C9j, section 7). -/
+def DISoftAt : Prop :=
+  ∀ {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s0 : GenSf Map),
+    DI ((CGoalL.next laz th, R, γ) :: Gs) s0 → LL laz s0.g → SoftAt laz s0
+
+/-- **The cond fact of `+sect`** (open, track C9j: the clause (b) of `SectFacts`, what is left of `DISectF`): at
+every `+sect`, where the end `th0` hops to the join, `SectCondOK` at the stack's virtual parameters. -/
+def DISectCond {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
+  ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
+    DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
+    ∀ rid b0 t0, rb.head? = some rid → HoonMap.get s.g.blocks th0.there = some b0 → b0.fin = Termin.hop t0 →
+      SectCondOK s.g (fun z => softV s.soft z ++
+        elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z)
+        rid t0.there cb cw
+
+/-- **`DISectF` from the soft clause and the cond fact** (track C9j): `sectFacts_of_hist`. -/
+theorem diSectF_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (hs : DISoftAt (S := S) (Map := Map))
+    (hc : DISectCond (S := S) (Map := Map) Ck) : DISectF (S := S) (Map := Map) Ck :=
+  fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
+    sectFacts_of_hist d0 (hs laz th R γ Gs s0 d0 hh.2.1) hh e
+      (hc laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D)
+
+/-! ## `DISectCond` from run facts of the branch runs and a count (track C9k)
+
+C8's `condSite_of_runs` gives `CondSite` from the run clause (`RunCond`) of both branch runs, the body frame
+(`BodyKeep`) of branch 0's, and the posts `sixJoin_of_hist` hands over (`SixJoin`, now with the branch pres and
+branch 0's entries below branch 1's start); `sectCondOK_of_site` turns it into the cond fact given the
+definitions unique over the stack's virtual parameters (`GXD defD`). -/
+
+/-- **The run clause of a sub-run** (open as a run fact; EXECUTED as C4's `runCondB` at every sub-run of the
+registered corpus, `checks/Ska/DownParCondCheck.lean` bits `256` / `512`): every `runLCS2` run for a `%next`
+goal in a region `rid :: _`, from `RG` and `RunPre`. -/
+def RunCondAt : Prop :=
+  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
+    (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
+    runLCS2 (S := S) env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
+    RunPre (CGoalL.next laz th) s.g s.soft → RunCond s.g s'.g laz th rid
+
+/-- **The body frame of a sub-run** (open as a run fact; EXECUTED, bit `1024` of
+`checks/Ska/DownParCondCheck.lean`, track C8): every `runLCS2` run for a `%next` goal, from `RG` and `RunPre`. -/
+def BodyKeepAt : Prop :=
+  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
+    (rb : List Nat) (s s' : GenSf Map) (nex : NextL S),
+    runLCS2 (S := S) env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
+    RunPre (CGoalL.next laz th) s.g s.soft → BodyKeep (fun x => x ∈ Labs (entries laz)) s.g s'.g
+
+/-- **The count at `+sect`** (OPEN, track C9k; what `sectCondOK_of_site` asks beyond `CondSite`): at every `+sect`
+as in `DISectCond`, where the end `th0` hops to the join, at a state that does not drop, a list `l` holding
+every virtual parameter of the stack, a register at two labels twice, over which the definitions are unique
+(`GXD defD`); at a state that drops (where `RunCond` says nothing), the cond fact itself. -/
+def DISectCount [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
+  ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
+    DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
+    ∀ rid b0 t0, rb.head? = some rid → HoonMap.get s.g.blocks th0.there = some b0 → b0.fin = Termin.hop t0 →
+      (s.g.drop = false → ∃ l : List Nat, GXD defD s.g l ∧
+        (∀ z r, r ∈ softV s.soft z ++
+          elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z → r ∈ l) ∧
+        (∀ z z' r, r ∈ softV s.soft z ++
+            elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z →
+          r ∈ softV s.soft z' ++
+            elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z' →
+          z = z' ∨ 2 ≤ l.count r)) ∧
+      (s.g.drop = true → SectCondOK s.g (fun z => softV s.soft z ++
+        elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z)
+        rid t0.there cb cw)
+
+/-- **`DISectCond` from the soft clause, the two run facts and the count** (track C9k): `RunPre` at the arm's
+start (`runPre_of_softAt`), the branch runs and `SixJoin` (`sixJoin_of_hist`), `CondSite` (`condSite_of_runs`:
+the run clause of both branch runs, branch 0's body frame, branch 1's start above branch 0's entries, its
+target and the join), the cond fact (`sectCondOK_of_site`). -/
+theorem diSectCond_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    (hs : DISoftAt (S := S) (Map := Map)) (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
+    (hn : DISectCount (S := S) (Map := Map) Ck) : DISectCond (S := S) (Map := Map) Ck := by
+  intro laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf
+  obtain ⟨hD, hS⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf
+  cases hd : s.g.drop
+  · obtain ⟨l, hG, hVl, hVu⟩ := hD hd
+    refine sectCondOK_of_site hG hVl hVu ?_
+    have pre := runPre_of_softAt d0 (hs laz th R γ Gs s0 d0 hh.2.1) hh.1 hh.2.1
+    obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, J⟩ := sixJoin_of_hist hh e d0.rg pre
+    have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
+    have C1 := hrc env snd sup r l1 _ rb rid s3 s4 nex1 hr e4 J.rg4 P1
+    have C0 := hrc env snd sup q l0 _ rb rid s4 s nex0 hr e6 J.post1.rg J.pre0
+    have B0 := hbk env snd sup q l0 _ rb s4 s nex0 e6 J.post1.rg J.pre0
+    obtain ⟨b0', t0', hb', hf', ht'⟩ := J.hop
+    have hb2 : HoonMap.get s.g.blocks s0.g.bo = some b0 := hb
+    rw [hb2] at hb'
+    cases hb'
+    rw [hf] at hf'
+    cases hf'
+    have hf1 : s0.g.bo + 1 < s3.g.bo := J.pre1.fit.1.2.1
+    exact condSite_of_runs C1 C0 J.rg4 J.post1.rg hd J.post1.keep J.post0.fr J.post0.keep B0 J.post1.fr.bo
+      J.ent0 (by show s0.g.bo < s3.g.bo; omega) ht' ⟨b0, t0.args, hb, by rw [hf]⟩
+  · exact hS hd
+
+/-- **`hsect` at `DI` from the run facts** (track C9i): `di_sect`. -/
+theorem diSect_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
+    (h : DISectF (S := S) (Map := Map) Ck Rk) : DISect (S := S) (Map := Map) Ck Rk :=
+  fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
+    di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
+      (h laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D) e D
+
 /-- **`hrst` at `DI`** (open with `DISect`): the top ghost may be replaced by one that records the
 state's cond. -/
-def DIRst {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
+def DIRst {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
   ∀ (g : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), DI ((g, R, γ) :: Gs) s →
-    ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' s.g.cond
+    ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' g s.g.cond
+
+/-- **The cond ghost** (track C9i, C9 7.4): a ghost is a state and a goal, and it records the element's
+goal and its state's cond. -/
+def CondCk (γ : Comp.Gen Map × CGoalL S) (g : CGoalL S) (c : Map (Nat × List Nat)) : Prop := γ.1.cond = c ∧ γ.2 = g
+
+/-- **`hrst` at the cond ghost** (track C9i): `DI` reads no ghost (`DI.sub`), so the top ghost may be the
+state and the goal. -/
+theorem diRst_cond : DIRst (S := S) (Map := Map) (CondCk (S := S)) := fun g R γ Gs s D =>
+  ⟨(s.g, g), D.sub (fun z r h => by
+      obtain ⟨e, he, hw⟩ := mem_elsV.mp h
+      rcases List.mem_cons.mp he with rfl | he
+      · exact mem_elsV.mpr ⟨_, List.mem_cons_self .., hw⟩
+      · exact mem_elsV.mpr ⟨e, List.mem_cons_of_mem _ he, hw⟩)
+    (fun e he laz th hg => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact D.fit _ (List.mem_cons_self ..) laz th hg
+      · exact D.fit e (List.mem_cons_of_mem _ he) laz th hg)
+    (fun e he => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact D.el (g, R, γ) (List.mem_cons_self ..)
+      · exact D.el e (List.mem_cons_of_mem _ he)), rfl, rfl⟩
+
+/-- **`hck` at the cond ghost** (track C9i): a state with the cond. -/
+theorem ckAny_cond (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Comp.Gen Map × CGoalL S) :
+    ∃ γ' : Comp.Gen Map × CGoalL S, CondCk γ' g c :=
+  ⟨({ γ.1 with cond := c }, g), rfl, rfl⟩
 
 /-- **`RunEndDPV` assembled** (track C9h): `runEndDPV_of` at `kuStepsGS_of` with every premise that is a
-theorem plugged in; it asks only the open ones, `DISect`, `DIRst` and `hck`, at a ghost type
-`Γ` with an element `γ`. -/
-theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (γ : Γ)
-    (hsect : DISect (S := S) Ck) (hrst : DIRst (S := S) Ck)
-    (hck : ∀ (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' c) {env : CallEnv}
+theorem plugged in; it asks only the open ones, `DISectF` (track C9i: was `DISect`), `DIRst` and `hck`, at a
+ghost type `Γ` with an element `γ`. -/
+theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
+    (hsect : DISectF (S := S) Ck) (hrst : DIRst (S := S) Ck)
+    (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_of (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
@@ -181,7 +342,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (�
     di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
     di_hop di_fork
     (fun laz th R γ Gs hth _ s x s' e D gx => di_forkSure laz th R γ Gs hth s x s' e D gx)
-    hsect di_hopJoin di_pastFork
+    (diSect_of hsect) di_hopJoin di_pastFork
     (fun o laz l0 R γ Gs s x s' hll e D _ => di_lazyShut o laz l0 R γ Gs s x s' hll e D)
     (fun nex R γ Gs hth s x s' hll e D _ => di_kerf nex R γ Gs hth s x s' hll e D)
     (fun nex region R γ Gs hn s x s' e D _ => di_softBond nex region R γ Gs hn s x s' e D)
@@ -191,14 +352,37 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (�
     (fun laz th R γ Gs s _ D => di_drop laz th R γ Gs s D)
     hrst hck) γ
 
+/-- **`RunEndDPV` from the run facts of `+sect` alone** (track C9i): `runEndDPV_at` at the cond ghost, whose
+`hrst` and `hck` are theorems (`diRst_cond`, `ckAny_cond`).  `γ0` is any state: the ghost of the run's start. -/
+theorem runEndDPV_cond (γ0 : Comp.Gen Map) (hsect : DISectF (S := S) (Map := Map) (CondCk (S := S))) {env : CallEnv}
+    {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
+    RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
+  runEndDPV_at (γ0, CGoalL.done) hsect diRst_cond ckAny_cond
+
 #check @di_emitBomb
 #check @di_collapseHead
 #check @di_collapse
 #check @DISect
 #check @DIRst
 #check @runEndDPV_at
+#check @DISectF
+#check @diSect_of
+#check @DISoftAt
+#check @DISectCond
+#check @diSectF_of
+#print axioms diSectF_of
+#check @CondCk
+#check @diRst_cond
+#check @ckAny_cond
+#check @runEndDPV_cond
 #print axioms di_collapse
 #print axioms runEndDPV_at
+#print axioms runEndDPV_cond
+#check @RunCondAt
+#check @BodyKeepAt
+#check @DISectCount
+#check @diSectCond_of
+#print axioms diSectCond_of
 
 end Raw
 end SkaModel
