@@ -10915,6 +10915,17 @@ import only its theorems.  So:
     `RunTotalSix`, `RunTotalRun` and proved at `GenSf` in `RunTotalSoft` (`liftRet_liftS`), so the
     premise `FrB E` and its about 110 sites land in one commit.  No `Gen`-only frame does it: the
     soft head gets ops (`crashNeedS`) while a block leads to it, so "led to, so kept" is false there.
+    TRACK W27b (2026-12-07): step (a) of the switch is DONE, additive: `FrB` sits in `RunTotal.lean`
+    beside `FrOff`, and `Comp.FB E m` (every run of `m` has the body frame off `E`) is proved of the
+    need steps, the four lazy walks and the arms (`fb_copyL`, `fb_splitL`, `fb_intoL`, `fb_forkL`,
+    `fb_kern`, `fb_kerf`, `fb_medeL`, `fb_collapseGate`, `fb_sect`, ...; `Ska/RunTotalBody.lean`).
+    LEFT: (b) the switch, started on branch `dozreg/formalization-ska-e-wip` (does not build):
+    `OkUp m s s'` takes the lifted step `m` and asks `FB (E ∨ HasT s ∨ NoInto s) m` (ONE more argument
+    per site; a soft `last` is untagged, off `A`, and led to, `SoftEntG.into`); the writes at a block
+    the arm made before (`+mede`'s and `+kerf`'s `o`, `+lazy-shut`'s test block, the `%bom` root of
+    `+collapse-lazy-atom`) take it into `Δ` (`OkUp.upE`, W20's `t.grow`); the collapse root at the
+    goal's target asks nothing (`collapseGate_ret`'s `hq`, `sureRequireLook_root`), else the `NoInto`
+    disjunct covers it; `crashNeedS` writes at a soft head (soft code).  Then (c) `last.body = []`.
     (f) TRACK M2 (2026-12-01).  THE CHECK IS WIDER.  (1) Across pokes (`tabdump.py --seq`, dumps
     `tools/hoon/tabseq1.txt`, `tabseq2.txt`): 31 runs of up to 6 pokes on ONE state, 164 pokes (the
     commands of `stable.hoon` as real `+poke`s, `%fast` and `[%jets ~]` among them; the contexts of
