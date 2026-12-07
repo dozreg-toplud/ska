@@ -250,12 +250,142 @@ theorem di_softBond {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (L
   exact di_softBondAt nex R γ Gs hn s g4 c hc (by rw [T4.1, R3.2.2.1, R2.2.2.1, R1.2.2.1]; rfl)
     (by rw [T4.2.1]; rfl) (by rw [T4.2.2.1]; rfl) (rg_qm (T := fun _ => True) (QM.setTag' _ _) R3.1 e4').1 D
 
+/-- **A retargeted top element** (`+hop`: the goal's tree and its riders' roots at a new target `t'`): a
+register of its trees at `z` is one of the old element's at `z`, or (at `t'`) one at the old target. -/
+theorem tw_retarget {Γ : Type} (laz : Lazy S) (t t' : Jmp) (R : List (Lazy S)) (γ : Γ) (z r : Nat)
+    (hw : TW (elEs ((CGoalL.next laz t', R, γ) : GEl S Γ)) z r) :
+    TW (elEs ((CGoalL.next laz t, R, γ) : GEl S Γ)) z r ∨
+      (z = t'.there ∧ TW (elEs ((CGoalL.next laz t, R, γ) : GEl S Γ)) t.there r) := by
+  obtain ⟨p, hp, rfl, hr⟩ := hw
+  simp only [elEs, gTree_next, treeEs, List.mem_append, List.mem_cons, List.mem_flatMap] at hp
+  rcases hp with (rfl | hp) | ⟨r', hr', hp⟩
+  · exact Or.inr ⟨rfl, ⟨(t.there, laz), by simp [elEs, gTree_next, treeEs], rfl, hr⟩⟩
+  · exact Or.inl ⟨p, by simp [elEs, gTree_next, treeEs, hp], rfl, hr⟩
+  · simp only [riderEs, gTgts, List.map_cons, List.map_nil, List.mem_append, List.mem_singleton] at hp
+    rcases hp with rfl | hp
+    · exact Or.inr ⟨rfl, ⟨(t.there, r'), by
+        simp only [elEs, gTree_next, List.mem_append, List.mem_flatMap]
+        exact Or.inr ⟨r', hr', by simp [riderEs, gTgts]⟩, rfl, hr⟩⟩
+    · exact Or.inl ⟨p, by
+        simp only [elEs, gTree_next, List.mem_append, List.mem_flatMap]
+        exact Or.inr ⟨r', hr', by simp [riderEs, gTgts, hp]⟩, rfl, hr⟩
+
+/-- **`hhop` of `kuStepsGS_of` at `DI`** (a tree step): a block with no parameter hopping to the top
+goal's target, passing nothing, becomes the target; the top's trees move to it, one hop above. -/
+theorem di_hop {Γ : Type} (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hp : b.par = []) (hn : ∀ j ∈ getJmps b.fin, NoA j) (hf : b.fin = Termin.hop th) (s : GenSf Map) (o : Nat)
+    (s' : GenSf Map) (e : liftS (emit b : CM Map Nat) s = some (o, s')) (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    DI ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e'
+  obtain ⟨rfl, rfl⟩ := e'
+  have hlab := D.rg.lab
+  have hj0 : JFit s.g th := D.fit _ (List.mem_cons_self ..) laz th rfl
+  have hJ : JmpLt s.g := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
+  have R1 := rg_emitS (T := fun _ => True) (b := b) D.rg
+    (fun j hj => by rw [hf] at hj; simp only [finJumps, List.mem_singleton] at hj; subst hj; exact hj0)
+    (fun _ _ => trivial) (fun h2 => by rw [hf] at h2; simp [Compiler.twoWay] at h2)
+  have hth : th.args = [] := hn th (by rw [hf]; simp [getJmps])
+  have hold : ∀ x, x < s.g.bo → HoonMap.get (s.g.emitted b).blocks x = HoonMap.get s.g.blocks x := fun x hx => by
+    rw [R1.2.2.1, HoonMap.get_put, if_neg (by omega)]
+  have g0 : HoonMap.get (s.g.emitted b).blocks s.g.bo = some b := by rw [R1.2.2.1, HoonMap.get_put, if_pos rfl]
+  have hget : ∀ x c, HoonMap.get (s.g.emitted b).blocks x = some c → (x < s.g.bo ∧ HoonMap.get s.g.blocks x = some c) ∨
+      c = b := by
+    intro x c hc
+    rw [R1.2.2.1, HoonMap.get_put] at hc
+    split at hc
+    · cases hc; exact Or.inr rfl
+    · exact Or.inl ⟨hlab x c hc, hc⟩
+  have pth : RFrom (s.g.emitted b).blocks s.g.bo th.there := RFrom.one (j := th) g0 (by rw [hf]; simp [getJmps])
+  have lre : ∀ q, q < s.g.re → q < (s.g.emitted b).re := fun q h => h
+  have rp : RPres s.g.blocks (s.g.emitted b).blocks := rpres_of fun x c hc => ⟨c, by rw [hold x (hlab x c hc)]; exact hc, rfl⟩
+  have hcl : ∀ z q, q ∈ softV s.soft z ∨ q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) z →
+      (z = s.g.bo ∧ q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) th.there) ∨
+      (q ∈ softV s.soft z ∨ q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) z) := by
+    intro z q hq
+    rcases hq with hq | hq
+    · exact Or.inr (Or.inl hq)
+    · obtain ⟨el, hel, hw⟩ := mem_elsV.mp hq
+      rcases List.mem_cons.mp hel with rfl | hel
+      · rcases tw_retarget laz th (jmp0 s.g.bo) R γ z q hw with hw1 | ⟨hz, hw2⟩
+        · exact Or.inr (Or.inr (mem_elsV.mpr ⟨_, List.mem_cons_self .., hw1⟩))
+        · exact Or.inl ⟨hz, mem_elsV.mpr ⟨_, List.mem_cons_self .., hw2⟩⟩
+      · exact Or.inr (Or.inr (mem_elsV.mpr ⟨el, List.mem_cons_of_mem _ hel, hw⟩))
+  have dv0 : DownParV (s.g.emitted b).blocks (fun z => softV s.soft z ++ elsV ((CGoalL.next laz th, R, γ) :: Gs) z) :=
+    downParV_fresh D.dpv hlab hJ hold fun y c j hc hy hj => by
+      rcases hget y c hc with ⟨hy', -⟩ | rfl
+      · omega
+      · exact safeV_nil fun r hr => by rw [hn j hj] at hr; cases hr
+  exact {
+    dpv := dv0.up fun z q hz hq => by
+      rcases hcl z q (List.mem_append.mp hq) with ⟨rfl, hq'⟩ | hq'
+      · exact ⟨_, pth, List.mem_append_right _ hq'⟩
+      · exact ⟨z, RFrom.refl _, List.mem_append.mpr hq'⟩
+    rg := R1.1
+    ab := ab_iff.mpr ⟨fun k c hc => by
+        rcases hget k c hc with ⟨-, hc'⟩ | rfl
+        · exact (ab_iff.mp D.ab).1 k c hc'
+        · rw [hp]; exact List.nodup_nil,
+      fun k c hc q hq => by
+        rcases hget k c hc with ⟨-, hc'⟩ | rfl
+        · exact lre _ ((ab_iff.mp D.ab).2 k c hc' q hq)
+        · rw [hp] at hq; cases hq⟩
+    arg := fun y c j r hc hj hr => by
+      rcases hget y c hc with ⟨-, hc'⟩ | rfl
+      · exact lre _ (D.arg y c j r hc' hj hr)
+      · rw [hn j hj] at hr; cases hr
+    vlt := fun z q hq => by
+      rcases hcl z q hq with ⟨-, hq'⟩ | hq'
+      · exact lre _ (D.vlt _ q (Or.inr hq'))
+      · exact lre _ (D.vlt z q hq')
+    vbo := fun z q hz0 => by
+      have hz : s.g.bo + 1 ≤ z := hz0
+      refine ⟨fun hq => ?_, fun hq => ?_⟩
+      · rcases hcl z q (Or.inl hq) with ⟨rfl, -⟩ | hq'
+        · omega
+        · exact absurd hq' (not_or.mpr (D.vbo z q (by omega)))
+      · rcases hcl z q (Or.inr hq) with ⟨rfl, -⟩ | hq'
+        · omega
+        · exact absurd hq' (not_or.mpr (D.vbo z q (by omega)))
+    fit := fun el hel laz' th' hg => by
+      rcases List.mem_cons.mp hel with rfl | hel
+      · injection hg with hg1 hg2
+        subst hg2
+        exact jfit_of_get R1.1 g0 (by rw [hp]; rfl)
+      · obtain ⟨j1, j2, j3, j4⟩ := D.fit el (List.mem_cons_of_mem _ hel) laz' th' hg
+        exact ⟨j1, by show th'.there < s.g.bo + 1; omega, fun c hc => j3 c (by rw [← hold _ j2]; exact hc),
+          fun hc => j4 (by rw [← hold _ j2]; exact hc)⟩
+    key := D.key.pres rp }
+
+/-- **`hdrop` of `kuStepsGS_of` at `DI`** (a law): the top's tree replaced by the bunt tree (no register),
+its riders kept at the same target. -/
+theorem di_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+    (hne : noneEquivalentL laz = true) (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    DI ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s := by
+  refine D.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_)
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · refine ⟨_, List.mem_cons_self .., ?_⟩
+      obtain ⟨x, hx, h1, h2⟩ := hw
+      simp only [elEs, gTree_next, List.mem_append] at hx
+      rcases hx with hx | hx
+      · exact absurd ⟨x, hx, h1, h2⟩ tw_bunt_nil
+      · exact ⟨x, by simp only [elEs, gTree_next, List.mem_append]; exact Or.inr hx, h1, h2⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', hw⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · cases hg; exact ⟨_, List.mem_cons_self .., _, rfl⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', laz', hg⟩
+
 #check @rfrom_noInto
 #check @not_reached_noInto
 #check @tw_softBondTop
 #check @setTag_eq
 #check @di_softBondAt
 #check @di_softBond
+#check @tw_retarget
+#check @di_hop
+#print axioms di_hop
+#check @di_drop
+#print axioms di_drop
 #print axioms di_softBond
 
 end Raw
