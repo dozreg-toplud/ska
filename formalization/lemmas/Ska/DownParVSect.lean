@@ -15,6 +15,9 @@ parameter of a label below the join (`SectCondOK`, read off `cond`).
   passed to, keeps `DPV` when every old argument is below `R`.
 * `sp_foldlM`: the folds of `sectStep` (the accumulator of `+sect`).
 * **`downParV_sectThread`**: `DPV` through `sectThread` from `SectCondOK`.
+* **`downParV_sect`** (track C3): `+sect` whole keeps `DPV` from `SectCondOK` at the state it starts
+  from: the two blocks where the branches begin pass nothing (`+sect` crashes otherwise), `set-tag`
+  is quiet, and the new blocks are at fresh labels the join's target does not reach.
 -/
 
 set_option linter.unusedSectionVars false
@@ -246,9 +249,116 @@ theorem downParV_sectThread [HoonMapKeys Map] {g g' : Comp.Gen Map} {V : Nat →
   · subst et
     exact hco k r tag hk ht
 
+/-! ## `+sect` whole -/
+
+variable {S : Type} [HoonSet S]
+
+/-- The checks that end `+sect`: they pass only when both branch results' jumps pass nothing. -/
+theorem ifs_some {α : Type} {a b : List (Option Nat)} {v : α} {s : Comp.Gen Map} {r : α × Comp.Gen Map}
+    (h : ((if a ≠ [] then fun _ => Option.none else if b ≠ [] then fun _ => Option.none else pure v : CM Map α) s = some r)) :
+    a = [] ∧ b = [] ∧ r.2 = s := by
+  by_cases ha : a = []
+  · by_cases hb : b = []
+    · rw [if_neg (by simpa using ha), if_neg (by simpa using hb)] at h
+      cases st_pure h; exact ⟨ha, hb, rfl⟩
+    · rw [if_neg (by simpa using ha), if_pos hb] at h; cases h
+  · rw [if_pos ha] at h; cases h
+
+/-- **`+sect` keeps `DPV`**: the two blocks where the branches begin hop to the branches' starts
+passing nothing (`+sect` crashes otherwise), `set-tag` is quiet, and the threading keeps `DPV` from
+the cond fact (`SectCondOK`) at the state `+sect` starts from. -/
+theorem downParV_sect [HoonMapKeys Map] {nex0 nex1 : NextL S} {o0end o1end : Nat} {rb : List Nat}
+    {cb cw : Map (Nat × List Nat)} {g g' : Comp.Gen Map} {x : Lazy S × Nat × Nat} {V : Nat → List Nat}
+    (hd : DownParV g.blocks V) (hl : LabLt g) (hj : JmpLt g) (ha : ArgLt g.blocks g.re)
+    (ho0 : o0end < g.bo) (ho1 : o1end < g.bo)
+    (hc : ∀ rid b0 t0, rb.head? = some rid → HoonMap.get g.blocks o0end = some b0 → b0.fin = Termin.hop t0 →
+      SectCondOK g V rid t0.there cb cw ∧ o0end ≠ t0.there ∧ o1end ≠ t0.there ∧ o0end ≠ o1end)
+    (h : sect nex0 nex1 o0end o1end rb cb cw g = some (x, g')) : DownParV g'.blocks V := by
+  cases rb with
+  | nil => cases h
+  | cons rid rest =>
+  unfold sect at h
+  obtain ⟨o0b, g1, h1, h⟩ := st_bind h
+  rw [emit_apply] at h1; cases h1
+  obtain ⟨o1b, g2, h2, h⟩ := st_bind h
+  rw [emit_apply] at h2; cases h2
+  obtain ⟨u1, g3, h3, h⟩ := st_bind h
+  rw [setTag_apply] at h3; cases h3
+  obtain ⟨u2, g4, h4, h⟩ := st_bind h
+  rw [setTag_apply] at h4; cases h4
+  obtain ⟨g5, G, h5, h⟩ := st_bind h
+  injection h5 with h5
+  injection h5 with _h5a hG
+  rw [show g5 = G from _h5a.symm.trans hG] at h
+  simp only at h
+  have hGd : G.drop = g.drop := by simp [← hG, Gen.emitted]
+  have Gre : G.re = g.re := by simp [← hG, Gen.emitted]
+  have Gcond : G.cond = g.cond := by simp only [← hG, tagged_cond, Gen.emitted]
+  -- the checks after the threading
+  have e01 : nex0.th.args = [] ∧ nex1.th.args = [] := by
+    split at h
+    · exact ⟨(ifs_some h).1, (ifs_some h).2.1⟩
+    · obtain ⟨u3, g6, -, h⟩ := st_bind h
+      exact ⟨(ifs_some h).1, (ifs_some h).2.1⟩
+  obtain ⟨e0, e1⟩ := e01
+  cases hdr : g.drop with
+  | true =>
+    rw [hGd, hdr, if_pos rfl] at h
+    have e2 := (ifs_some h).2.2; simp only at e2; rw [e2]
+    have : G.blocks = g.blocks := by simp [← hG, Gen.emitted, hdr]
+    rw [this]; exact hd
+  | false =>
+  rw [hGd, hdr] at h
+  simp only [Bool.false_eq_true, if_false] at h
+  obtain ⟨u3, g6, h6, h⟩ := st_bind h
+  have e2 := (ifs_some h).2.2; simp only at e2; rw [e2]
+  have GB : G.blocks = HoonMap.put (HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop nex0.th⟩) (g.bo + 1)
+      ⟨[], [], Termin.hop nex1.th⟩ := by simp [← hG, Gen.emitted, hdr]
+  have Gget : ∀ k, k < g.bo → HoonMap.get G.blocks k = HoonMap.get g.blocks k := fun k hk => by
+    rw [GB, HoonMap.get_put, HoonMap.get_put, if_neg (by omega), if_neg (by omega)]
+  have Gnew : ∀ k b, HoonMap.get G.blocks k = some b → g.bo ≤ k → ∀ j ∈ getJmps b.fin, j.args = [] := by
+    intro k b hk hk' j hj
+    rw [GB, HoonMap.get_put, HoonMap.get_put] at hk
+    split at hk
+    · cases hk; simp [getJmps] at hj; subst hj; exact e1
+    split at hk
+    · cases hk; simp [getJmps] at hj; subst hj; exact e0
+    · have := hl k b hk; omega
+  have GlabLt : ∀ k b, HoonMap.get g.blocks k = some b → k < g.bo := hl
+  have dG : DownParV G.blocks V :=
+    downParV_fresh hd GlabLt (fun k b j hb hj' => hj k b j hb hj') Gget
+      fun y b' j hb' hy hj' => safeV_nil fun r hr => by rw [Gnew y b' hb' hy j hj'] at hr; cases hr
+  have sG : ∀ x, x < g.bo → SameAt x g.blocks G.blocks := fun x hx => sameAt_of_get (Gget x hx)
+  have hnG : ∀ y b j, HoonMap.get g.blocks y = some b → j ∈ getJmps b.fin → SameAt j.there g.blocks G.blocks :=
+    fun y b j hb hj' => sG _ (hj y b j hb hj')
+  -- the threading
+  · refine downParV_sectThread dG ?_ (fun b0 t0 hb0 hf0 => ?_) h6
+    · intro y b j r hb hj' hr
+      by_cases hy : y < g.bo
+      · rw [Gget y hy] at hb; rw [Gre]; exact ha y b j r hb hj' hr
+      · rw [Gnew y b hb (Nat.le_of_not_lt hy) j hj'] at hr; cases hr
+    · rw [Gget _ ho0] at hb0
+      have ht : t0.there < g.bo := hj _ _ t0 hb0 (by simp [getJmps, hf0])
+      obtain ⟨hco, n0, n1, n01⟩ := hc rid b0 t0 rfl hb0 hf0
+      refine ⟨fun k df tag hk ht' => ?_, n0, n1, n01⟩
+      rw [Gcond] at hk
+      obtain ⟨l, s⟩ := hco k df tag hk ht'
+      refine ⟨Gre ▸ l, fun z hz => ?_⟩
+      obtain ⟨hz0, hsz⟩ := rfrom_sameAt hnG _ _ hz (sG _ ht)
+      obtain ⟨s1, s2⟩ := s z hz0
+      refine ⟨s1, fun bz hbz => ?_⟩
+      cases hbz0 : HoonMap.get g.blocks z with
+      | none => rw [hsz.2 hbz0] at hbz; cases hbz
+      | some bz0 =>
+        obtain ⟨bz1, hbz1, hp1, -⟩ := hsz.1 bz0 hbz0
+        rw [hbz] at hbz1; cases hbz1
+        rw [hp1]; exact s2 bz0 hbz0
+
 #check @downParV_rethread
 #check @sp_foldlM
 #check @downParV_sectThread
+#check @ifs_some
+#check @downParV_sect
 
 end Raw
 end SkaModel
