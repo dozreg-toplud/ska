@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE TOP AT `F := finT`; `LinkedLeft` LOSES THREE MODEL FIELDS (track T8, 2026-12-07, the USER's decision ("fine i
+  guess"), `reports-2026-12-07/track-T8.md`; 55784437 .. ead18d1b).  NEW TOP (`Glue/Linked17Fin.lean`, moved there
+  because `Glue/LeftModel.lean` imports `Linked17`): `Glue.full17_linked {FM FN} (hD : DireParts ArP) (hO : OptRing
+  ArP) (hK : ClassLeavesH CSet libP FM FN) (hL : LinkedLeft FM FN) : Ska.Full`: no `F` parameter.  `LinkedLeft`
+  dropped `oneF`, `loop.envIs`, `loop.fdata` (theorems at `finT`: `finRest_finT`, `restAll_finT` from
+  `oneFData_finT`, `loopEnvIs_pill`, `fdata_finT_pill`); `rest` is `RestAll (fun st _ => SofChoice st) (UnaryRun
+  ArP)`, `finRest` asks `∃ sof, SofChoice st COLE sof`, `fix` at `finT`; `inFrag`, `callee` and the three contracts
+  word for word.  `RestAll` takes its record as a parameter (the lemmas keep `RestAll (FinRest F) W` at any `F`).
+  Axioms [propext, Classical.choice, Quot.sound].
 - NEEDNEW A THEOREM; `callee` TO SOFTANS AND `RefOptFacts` (track L5, 2026-12-07, continuation of L4,
   `reports-2026-12-07/track-L5-left.md`; 2b36abd0 .. d5fbe030).  `needNew_tab` (`Glue/LeftModel.lean`): at any code
   table with `CodeClosed`, `InfoCalls`, `TrapCalls`, `FlagsLoob`, `CodeAna`, `NoAx0` of its entries, the reference's
