@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hK`'S MONO GUARD A THEOREM (track H3, 2026-12-08, continuation of H2, `reports-2026-12-08/track-H3.md`;
+  c2146ecc .. 1289a1ed).  The frame `KS` / `KSB` takes the state invariant as a parameter (class `SDInv`; G's frame
+  the `SDS` instance); `ks_runLCM` covers `PlainD` with direct calls (`ks_runLC` its instance); `SDWK` (`SDW` +
+  `CondBelow`): `sdwk_monoTryLoop`, `ks_monoBlocks`, `sdwEndC_plainD`, `nskEndC_plainD`, **`guardMonoC_plainDM`**
+  (no hypothesis; `Glue/SplitDefW.lean`); `classLeaves15_of_end` loses `hG`.  `guardH_of`, `monoEntry_of` ask
+  `TopKerfA` only at members with a hint or a `%6` and `NskEndC` only off `PlainD` (the rest by `runLCH_eq`).
+  EXECUTED (`checks/Glue/MonoLeavesGuardCheck.lean`, 24 s): `TopKerfA` (an annotation with `InvA` and `FL`) at all
+  346 keys (71 hinted, 141 with a `%6`), three witnesses that the check is not vacuous.  `MonoEntry` asks `TopKerfA`
+  and `NskEndC` at the hinted run (S, EXECUTED), `TrimBr`, `ReadsIn` (C/M, EXECUTED).  Mechanical `I := SDS` in
+  `Glue/GuardNaryPlain.lean`, `Glue/PlainX.lean`.  Axioms [propext, Classical.choice, Quot.sound].
 - `hforkK`, `hsectK` THEOREMS; `hent` ONLY AT `%next` TOPS (track C9l, 2026-12-08, continuation of C9k,
   `reports-2026-12-08/track-C9l.md`; a3cf4084 .. 2b6aa847).  New `Ska/TieKeepFork.lean`: `forkL_tie`, `sect_tie`
   (`forkSureO_tie`'s pattern; `TKS` beside `TieGrow`, whose `bind'` needs `FreshNJ` that `+sect`'s block edits
