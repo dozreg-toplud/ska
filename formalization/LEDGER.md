@@ -1879,6 +1879,67 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE REGION OF `+soft-emit` PROVED; `pes` NARROWED TO `PesOpen` (track O49i, 2026-12-07, continuation of O49h,
+  `reports-2026-12-07/track-O49i.md`; 1543537a .. be9ba5ac).  New `Ska/DefFirstRunRegion.lean`:
+  `softRegion_free` proves the region fact [27] from `softFree_sound` and `SoftGaps` (the three gaps,
+  EXECUTED as [29], 0 failures at 74 entries).  `tryFold_live` over any relation with `Live`'s inversion
+  (`LiveInv`); `LiveD`, `liveInv_depth` (liveness with path length).  `pesStart_of` proves six of
+  `PesStart`'s ten facts (via `softDone_inv`, which returns the invariant at the end); `DFStages.pes` asks
+  `PesOpen` (the need undefined, `defLt`, `LabLt`, `JmpLt`; EXECUTED [26]).  `defFirst_finishLFCS2_of` /
+  `_treap` take `BakeRegs bake` (a theorem at the real `+bake-need`; no caller yet).  Guards 50 / 49 / 55 s.
+  At the merge: `softConsM_reg` made an instance of `softConsM_ops` (the `NRoot` clash gone).
+  `full17_linked` byte-identical.
+DefFirst at `finishLFCS2` still needs: `DFRunEnd` (RUN INVARIANT, EXECUTED, OPEN), `DFStages.softTry` (LEMMA,
+EXECUTED, OPEN; its region part proved), `PesOpen` at `g4` (RUN FACTS, EXECUTED, OPEN).
+- THE MAP OF THE OTHER FOUR HYPOTHESES OF THE TOP; `inFrag` FALSE AT `FN15` ON REAL CODE (track T7, 2026-12-07,
+  `reports-2026-12-07/track-T7.md`; 70141155 .. c047ad78).  `hO : OptRing`: used once (`softR_moves`, the
+  pessimized soft forms), where `sameO_of_total` needs only `NoLti` (theorem) and `OptTotal` of those forms
+  (T2's `NaryFacts` at `pes ≠ ~`); the rest (the pill's `+optimize` outside `OptTotal`) EXECUTED, no route.
+  `hK : ClassLeavesH` with `LinkedLeft.inFrag`: at `FM15` / `FN15` the raw contracts and `kdm` are theorems;
+  EXECUTED (`checks/Glue/InFragBakeCheck.lean`, 2.5 s): every part of `FN15` asks nothing baked, and at 69 of
+  the 87 keys where the no-ring reference answers (33 of 73 one-poke tables) `bakeNeed` bakes a register
+  (smallest `hm2`, nomm `[1 [1717658988 [98 [111 0]]]]`): LEDGER 9 M5, now executed.  Not a compiler bug:
+  the model's n-ary class is too narrow; no class pair of the library meets `hK` and `inFrag` on real code.
+  `hA : CalleeNeedsAlloc`: EXECUTED, mostly proved; new `finishLFCS2_need_alloc` (`checks/Ska/
+  FinNeedAllocCheck.lean`, 1,410 straights, nothing fails).  `LinkedLeft`: `optPill` a theorem,
+  `optPill_of_inFrag` (`Glue/LeftMap.lean`); `oneF`, `loop.envIs`, `loop.fdata`, `fix`, `callee` MODEL FACTS
+  (executed in consequence); the three soft contracts EXECUTED (`softrun.py`).  Nothing wired;
+  `full17_linked` byte-identical.
+- `+soft-free`'s REGION EXECUTED; `pes` FROM THE START STATE (track O49h, 2026-12-07, continuation of O49g,
+  `reports-2026-12-07/track-O49h.md`; eb340e3e .. bf1c0e69).  `DefFirstRunCheck` split: a runner and three
+  guard files (`DefFirstRunFormCheck` 50 s, `DefFirstRunEndCheck` 48 s, `DefFirstRunSoftCheck` 54 s; was 130 s;
+  every guard value kept).  EXECUTED [27]: at every `+soft-done` entry with tries whose `+soft-free` holds, no
+  try register is live at the key before `last`, counting the blocks' ends, the later entries' virtual ops and
+  `unproxy`: 0 failures at all 74 such entries (every record with tries); two mutations fail at every entry.
+  So the gap between `+soft-free`'s raw-body check and the region holds on the corpus: no compiler question.
+  New `Ska/DefFirstRunPes.lean`: `dfPes_of` (`DFPes` from `PesStart` at `g4`, the seven facts of the state
+  where `+coerce-soft` starts, EXECUTED [26], 0 failures), `live_frame_in`; `opsRF_or_defsOf`.  `emit_put`,
+  `re_keep`, `tryLoop_live`, `tryFold_live` also give `g'.cond = g.cond`.  At `pes = ~` the field asks
+  `PesStart` (was `True`): facts independent of `pes`, executed there too.  `full17_linked` byte-identical.
+DefFirst at `finishLFCS2` still needs: `DFRunEnd` (RUN INVARIANT, EXECUTED, OPEN), `DFStages.softTry` (LEMMA,
+OPEN; its region fact EXECUTED), `PesStart` at `g4` (STATE FACTS, EXECUTED, OPEN).
+- `MeanTieAsk`'s GOAL-STACK FAMILY `MI` (track W28k, 2026-12-07, continuation of W28j,
+  `reports-2026-12-07/track-W28k.md`; eb1654ff .. 8d369e28).  `Ska/CompLook.lean`: `LookOK.old`, `SureOK.old`
+  (`+sure-require-look` keeps the need's old registers; new fields of the spec).  New `Ska/MeanRun.lean`, the
+  second consumer of the run calculus: `TieKeep`, `TieGrow` (op definitions and `cond` keys only grow),
+  `MeanTie.mono`; the step lemmas for `emit`, `addOps`, `proxy`, `oo`, `insertHop`; the family `MI` with
+  `MI.frame` and `gFam_MI` (the seven laws); `mi_neutral`, `mi_new`, `mi_same` (at `NCR ∧ TieGrow`);
+  `mi_hop`, `mi_drop`.  The laws forced two exemptions in the tree clause: entries with a bunt sure, and
+  `%mean` entries whose head is still their key.  FINDINGS for the calculus: `NCR` does not give "`OpDefd`
+  only grows" (`FreshNJ` keeps an old block's parameters and end, not its body, nothing of `cond`): `NC`
+  needs a `TieGrow` field; `softBond` needs the `%mean` prologue's `c.ned = subNed` (a composite field or a
+  premise of `KUStepsGS.softBond`).  `full17_linked` byte-identical; `downPar_finishLFCS2_treap` unchanged.
+- `htail` A THEOREM AT `DI` (track C9e, 2026-12-07, continuation of C9d, `reports-2026-12-07/track-C9e.md`;
+  612c6c5a .. 638a5493).  FINDING: C9d's one-premise fix was not enough; the field was also false through the
+  block's jumps (`RG` after the emit needs `JFit` of each jump: `%pick` targets, fresh `doneBlocks` / `+forl`
+  labels, the kerf hop) and through the riders of a `%done` top (in no `elsV`).  `DI` gets the ADDITIVE field
+  `el : ∀ e ∈ Gs, ElOK s.g e` (a `%pick` goal's jumps fit, a `%done` goal has no rider), proved by every
+  construction; `DI.sub` / `DI.subEl` take one more premise.  Calculus: `KUBinI.tail` read at the counted `ri`
+  with the precondition `TailJ ∧ TailR` (all 20 call sites give it); `kurs_rb` keeps its post, `forlK` posts
+  `LabNil`, `kurs_callArg`, `kurs_keyBlockS`, `kurs_kerfBlockS` carry "below `re`", `needOrdAllocRegs_lt`.
+  `di_tail` proved.  `full17_linked` byte-identical.
+`RunEndDPV` needs the bundle at `DI`.  OPEN: the tree steps (C10), `hforkSure` (calculus), the soft asks
+`hcollapse`, `hkerf`, `hlazyShut`, `hmede`, the ghost `hsect`.
 - THE STRUCTURE OF `+soft-done`'s ENTRIES; ONE RECURSION OVER `+soft-cons` (track O49g, 2026-12-07,
   continuation of O49f, `reports-2026-12-07/track-O49g.md`; e60a3fd5 .. 3ccc2fb2).  New
   `Ska/SoftConsOps.lean`: `softConsM_ops`, one recursion over `+soft-cons` with no bound; `softConsM_regs` is
