@@ -38,24 +38,33 @@ def keptDl (c : Ctx) : Array (List Nat) × Array Bool :=
     (Array.replicate n false, Array.replicate n full)
   ((List.range n).toArray.map fun q => (List.range n).filter fun L => (d.getD q full).testBit L, rk)
 
-/-- `nextCtx` with the dead blocks of the level dominated over its kept edges. -/
-def nextCtxK (mk : Ctx → Nat → Bool) (gm : Nat) (c ck : Ctx) (kn : Nat → Nat → Nat → Bool) :
+/-- The test ending `P` has two sides whose blobs are equal (what `+remove-useless-branching` collapses
+into a `%hop`, possibly to the side the test had decided against: `witMeetTwin`; track O44). -/
+def twinAt (a : Blk) (P : Nat) : Bool := match getB a P with
+  | some bP => match (sides bP.fin).map (·.2.1) with
+    | [y, z] => decide (getB a y = getB a z)
+    | _ => false
+  | none => false
+
+/-- `nextCtx` with the dead blocks of the level dominated over its kept edges.  With `tw` (track O44) a
+decided test whose two sides are equal blobs (`twinAt`) excludes no edge. -/
+def nextCtxK (tw : Bool) (mk : Ctx → Nat → Bool) (gm : Nat) (c ck : Ctx) (kn : Nat → Nat → Nat → Bool) :
     Ctx × (Nat → Nat → Nat → Bool) :=
   let dk := (keptDl ck).1
   let dead : Array Bool := (List.range c.a.size).toArray.map fun G =>
     (dk.getD G []).any fun K => kidG kn ck gm K G != 0
-  let ex := fun P Y => dead.getD P false || match getB c.a P with
+  let ex := fun P Y => dead.getD P false || (!(tw && twinAt c.a P) && match getB c.a P with
     | some bP => match (sides bP.fin).filter (·.2.1 == Y) with
       | [(r, _, d, _)] => kn P r (1 - d)
       | _ => false
-    | none => false
+    | none => false)
   let ck' := liveCtx c ex
   let t' := mkTab mk ck'
   (ck', knT t' mk ck')
 
 /-- `levelsG` over the kept dominators: per bad block `(B, level, verdict, reached by a kept path at
 that level)`. -/
-def levelsK (mk : Ctx → Nat → Bool) (gm kmax n : Nat) (l : List (Nat × Blob)) : List (Nat × Nat × Nat × Bool) :=
+def levelsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax n : Nat) (l : List (Nat × Blob)) : List (Nat × Nat × Nat × Bool) :=
   let c := mkCtx l
   let bad := badBlocks n c.a (reach c.a)
   if bad.isEmpty then [] else
@@ -66,23 +75,23 @@ def levelsK (mk : Ctx → Nat → Bool) (gm kmax n : Nat) (l : List (Nat × Blob
     let res' := res.map fun (B, lv, vd, r) => if vd != 0 then (B, lv, vd, r) else
       let v := ((dk.getD B []).map fun K => kidG kn ck gm K B).foldl max 0
       (B, if v == 0 then 0 else k + 1, v, rk.getD B false)
-    if k + 1 < kmax && !res'.all (·.2.2.1 != 0) then let (ck', kn') := nextCtxK mk gm c ck kn; (res', ck', kn')
+    if k + 1 < kmax && !res'.all (·.2.2.1 != 0) then let (ck', kn') := nextCtxK tw mk gm c ck kn; (res', ck', kn')
     else (res', ck, kn)
   let t0 := mkTab mk c
   ((List.range kmax).foldl step (bad.map (·, 0, 0, true), c, knT t0 mk c)).1
 
 /-- Per pass: `(holds, highest level, every verdict at a block a kept path reaches)`. -/
-def perPassK (mk : Ctx → Nat → Bool) (gm n : Nat) (l : List (Nat × Blob)) : List (Bool × Nat × Bool) :=
-  (trace l).map fun (_, l') => let r := levelsK mk gm 3 n l'
+def perPassK (tw : Bool) (mk : Ctx → Nat → Bool) (gm n : Nat) (l : List (Nat × Blob)) : List (Bool × Nat × Bool) :=
+  (trace l).map fun (_, l') => let r := levelsK tw mk gm 3 n l'
     (r.all (·.2.2.1 != 0), r.foldl (fun m x => max m x.2.1) 0, r.all (·.2.2.2))
 
 /-- `corpusG` on `levelsK`: `(straights, maps, pairs, highest level, failures, verdicts at a block no
 kept path reaches)`. -/
-def corpusK (gm : Nat) (idxs : List Nat) :
+def corpusK (tw : Bool) (gm : Nat) (idxs : List Nat) :
     Nat × Nat × Nat × Nat × List (Nat × Nat × List Nat) × List (Nat × Nat × Nat) :=
   (data.filter fun c => idxs.isEmpty || idxs.contains c.idx).foldl (fun (ns, nst, nb, ml, fs, vs) c =>
     let tr := trace (unmug c.blks)
-    let rs := tr.zipIdx.map fun ((_, l'), i) => (i, levelsK mkOne gm 3 c.nargs l')
+    let rs := tr.zipIdx.map fun ((_, l'), i) => (i, levelsK tw mkOne gm 3 c.nargs l')
     (ns + 1, nst + tr.length, nb + (rs.map fun r => r.2.length).foldl (· + ·) 0,
      rs.foldl (fun m r => r.2.foldl (fun m x => max m x.2.1) m) ml,
      fs ++ rs.filterMap (fun r => if r.2.all (·.2.2.1 != 0) then none else
@@ -94,29 +103,29 @@ def kidsOf (gm : Nat) (ck : Ctx) (kn : Nat → Nat → Nat → Bool) (B : Nat) :
   ((keptDl ck).1.getD B []).filterMap fun K => let v := kidG kn ck gm K B; if v == 0 then none else some (K, v)
 
 /-- The contexts and knowledge of levels `0 .. kmax - 1` (`nextCtxK` iterated). -/
-def ctxsK (mk : Ctx → Nat → Bool) (gm kmax : Nat) (l : List (Nat × Blob)) :
+def ctxsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax : Nat) (l : List (Nat × Blob)) :
     List (Ctx × (Nat → Nat → Nat → Bool)) :=
   let c := mkCtx l
   ((List.range kmax).foldl (fun (acc : List _ × Ctx × _) _ =>
     let (out, ck, kn) := acc
-    let (ck', kn') := nextCtxK mk gm c ck kn
+    let (ck', kn') := nextCtxK tw mk gm c ck kn
     (out ++ [(ck, kn)], ck', kn')) ([], c, knT (mkTab mk c) mk c)).1
 
 -- `witCopyTwin` (track O38): the kids of `13` per level, raw, after `+remove-hops`, after
 -- `+remove-useless-branching`: there the COPY kid `7` dominates `13` over the kept edges of level `1`
 #guard ((trace witCopyTwin).take 3).map (fun (_, l') =>
-    (ctxsK mkOne 2 2 l').map fun (ck, kn) => kidsOf 2 ck kn 13) ==
+    (ctxsK false mkOne 2 2 l').map fun (ck, kn) => kidsOf 2 ck kn 13) ==
   [[[], [(7, 2), (13, 1)]], [[], [(7, 2), (13, 1)]], [[], [(7, 2)]]]
 -- so the form holds after every pass of `witCopyTwin` (O33's `perPassG` fails after the first
 -- `+remove-useless-branching`, `checks/Ska/KidRubWitness.lean`)
-#guard perPassK mkOne 2 2 witCopyTwin == List.replicate 10 (true, 2, true)
+#guard perPassK false mkOne 2 2 witCopyTwin == List.replicate 10 (true, 2, true)
 -- on the eight witnesses it is O33's form (verdicts and levels), and no verdict is vacuous
 #guard wits8.all fun (l, n) =>
-  (perPassK mkOne 2 n l).map (fun x => (x.1, x.2.1)) == perPassG mkOne 2 n l && (perPassK mkOne 2 n l).all (·.2.2)
+  (perPassK false mkOne 2 n l).map (fun x => (x.1, x.2.1)) == perPassG mkOne 2 n l && (perPassK false mkOne 2 n l).all (·.2.2)
 -- **THE CORPUS, per pass**: it holds after every pass of every round on all 1,076 raw straights (7,628
 -- maps, 535 (bad block, map) pairs, level `1` suffices), and every bad block is reached by a kept path
 -- (no verdict rests on a vacuous domination)
-#guard corpusK 2 [] == (1076, 7628, 535, 1, [], [])
+#guard corpusK false 2 [] == (1076, 7628, 535, 1, [], [])
 
 end KidKeptCheck
 end SkaModel

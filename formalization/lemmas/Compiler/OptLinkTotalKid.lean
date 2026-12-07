@@ -128,7 +128,10 @@ five hand witnesses with level `1` raw (`witHop`, `witRub`, `witGuard`, `witOpen
 and level `1` holds raw and after every pass on all 1,076 straights (`corpusK`,
 `checks/Ska/KidKeptCheck.lean`).  Level `1` is not kept pass by pass (`witOpen`, `witOne` need level `2`
 from the first `+remove-useless-branching` on), so a proof carries the raw level-`1` kids through the loop
-rather than a per-pass form. -/
+rather than a per-pass form.  Track O44: its HYPOTHESIS is false on real code, so it cannot be the raw side of
+`ReadsLoop` alone: four raw straights of the real compiler (`checks/Ska/KidSearchCheck.lean`, `TotInv`
+holds) have a bad block with no kid at any level up to `8`, and `+alias` still drops it.  A per-pass form it
+gives, executed: `checks/Ska/KidTwinFreeCheck.lean` (no level excludes an edge out of a twin test). -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → DeadN bl true 1 B) →
     ReadsLoop pick N bl
