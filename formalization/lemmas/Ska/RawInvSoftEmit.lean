@@ -278,15 +278,19 @@ theorem kd_softFlagLoop (Dx : DAx (Map := Map) D) (f0 : Nat) :
     exact kur_pure (fun _ _ => trivial) fun y => by simp
   | _ :: _, [], _ => by unfold softFlagLoop; exact kur_fail
 
-theorem kd_tryFold (F : Nat → Nat × Nat × Need → CM Map Nat)
-    (hF : ∀ nxt p, KD D (flattenNeed p.2.2) (F nxt p) (fun _ => [])) :
-    ∀ (tries : List (Nat × Nat × Need)) (nxt : Nat), KD D (topRegs tries) (tries.foldlM F nxt : CM Map Nat) (fun _ => [])
+/-- **A fold of leaves**, each from the registers of its need `N p` to none (track K1b: over any list
+with a need, `N`; `+soft-emit`'s tries at `N := (·.2.2)` (`topRegs`), `+coerce-soft`'s req at
+`N := (·.2)` (`reqFlat`)). -/
+theorem kd_tryFold {ν : Type} (N : ν → Need) (F : Nat → ν → CM Map Nat)
+    (hF : ∀ nxt p, KD D (flattenNeed (N p)) (F nxt p) (fun _ => [])) :
+    ∀ (tries : List ν) (nxt : Nat),
+      KD D (tries.flatMap fun t => flattenNeed (N t)) (tries.foldlM F nxt : CM Map Nat) (fun _ => [])
   | [], nxt => by rw [List.foldlM_nil]; exact kur_pure (fun _ _ => trivial) fun y => by simp
   | p :: rest, nxt => by
     rw [List.foldlM_cons]
-    refine kur_bind (kd_frame (hF nxt p) (topRegs rest) fun y => by
-      simp only [topRegs, List.flatMap_cons, List.count_append]; omega) fun y => ?_
-    exact kd_out (kd_tryFold F hF rest y) (fun y => by simp) fun _ _ => Nat.le_refl _
+    refine kur_bind (kd_frame (hF nxt p) (rest.flatMap fun t => flattenNeed (N t)) fun y => by
+      simp only [List.flatMap_cons, List.count_append]; omega) fun y => ?_
+    exact kd_out (kd_tryFold N F hF rest y) (fun y => by simp) fun _ _ => Nat.le_refl _
 
 theorem kd_reN (Dx : DAx (Map := Map) D) : ∀ n : Nat, KD D [] (reN n : CM Map (List Nat)) (fun l => l)
   | 0 => by unfold reN; exact kur_pure (fun _ _ => trivial) fun y => by simp
@@ -780,8 +784,8 @@ theorem gxd_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} {
           exact gxd_softFlag e8 H6.1 H6.2 G6
         · obtain ⟨first, g8, e8, c9⟩ := bind_some c7
           obtain ⟨u3, g9, e9, c10⟩ := bind_some c9
-          have G8 := gxdK (kd_tryFold _ (fun nxt p => by obtain ⟨q, r, n⟩ := p; exact kd_monoTryLoop dAx_defD _ _ _ _)
-            _ _) e8 (defsOf (opsC ++ softMoves topsC) ++ R) (gxd_sub G6 fun y => by simp only [List.count_append]; omega)
+          have G8 := gxdK (kd_tryFold (fun t : Nat × Nat × Need => t.2.2) _ (fun nxt p => by obtain ⟨q, r, n⟩ := p; exact kd_monoTryLoop dAx_defD _ _ _ _)
+            _ _) e8 (defsOf (opsC ++ softMoves topsC) ++ R) (gxd_sub G6 fun y => by simp only [topRegs, List.count_append]; omega)
           have H8 := hk_wo (wo_tryFold (W := fun _ => False) _ (fun nxt p => by
             obtain ⟨q, r, n⟩ := p; exact wo_monoTryLoop _ _ _ _) _ _) e8 id H6
           have G9 := gxd_emirR (L := defsOf (opsC ++ softMoves topsC)) (R := R) e9 (fun y => by

@@ -8,8 +8,9 @@ import lemmas.Ska.BakeNeed
 The last steps of `FinState` past `du_coerced` (`TotInvFinCoerce.lean`): `+soft-done` and the baked
 immediates.
 
-* **`DAx.bakedImm`**: `+add-ops` of the immediates `(bake n).2` counts the need's registers out, when
-  `bake` meets `BakeRegs` (each baked register is a register of the need, at most as often;
+* **`DAx.bakedImm`**: `+add-ops` of the immediates `(bake n).2` counts the need's registers out but
+  those of the residual need `(bake n).1`, when `bake` meets `BakeRegs` (each baked register and each
+  register of the residual is a register of the need, at most as often in all;
   `bakeRegs_bakeNeed`, `BakeNeed.lean`: `+bake-need` meets it at every sock).
 * **`du_bakedImm`**: `DefUniq` after the immediates from the potential of the need's registers.
 * **`SoftDoneCnt`**: `+soft-done` counts the req potential out at the state the finish hands it
@@ -34,13 +35,14 @@ theorem defsOf_immL : ∀ l : List (Nat × Noun), defsOf (l.map fun (r, v) => Po
   | (r, v) :: l => by
     simp only [List.map_cons, defsOf, List.filterMap_cons, aliasDst]; exact congrArg _ (defsOf_immL l)
 
-/-- **The baked immediates at a measure**: `+add-ops` of `(bake n).2` from the need's registers to none,
-when `bake` meets `BakeRegs`. -/
+/-- **The baked immediates at a measure**: `+add-ops` of `(bake n).2` from the need's registers to
+those of the residual need `(bake n).1` (track K1b; before, to none), when `bake` meets `BakeRegs`. -/
 theorem DAx.bakedImm {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {bake : Need → Need × List (Nat × Noun)} (hB : BakeRegs bake) (n : Need) (o : Nat) :
     kurT id (fun _ => True) (fun _ => True) (flattenNeed n)
-      (Comp.addOps o ((bake n).2.map fun (r, v) => Pole.imm v r) : CM Map Unit) (fun _ _ => True) (fun _ => []) D :=
-  Dx.addOps o _ _ [] fun y => by rw [defsOf_immL]; have := hB n y; simp only [List.count_nil]; omega
+      (Comp.addOps o ((bake n).2.map fun (r, v) => Pole.imm v r) : CM Map Unit) (fun _ _ => True)
+      (fun _ => flattenNeed (bake n).1) D :=
+  Dx.addOps o _ _ _ fun y => by rw [defsOf_immL]; exact hB n y
 
 /-- **`DefUniq` after the baked immediates** from the potential of the need's registers at most one. -/
 theorem du_bakedImm [MapKeys Map] {bake : Need → Need × List (Nat × Noun)} (hB : BakeRegs bake) {n : Need} {o : Nat}
