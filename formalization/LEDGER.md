@@ -1879,6 +1879,54 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ONE `+sure-loop` FOR ALL; `softDone` / `DFCoEnd` IN THE VIRTUAL FORM; `+soft-cut`'s FACTS (track O49e, 2026-12-07,
+  continuation of O49d, `reports-2026-12-07/track-O49e.md`; 1bd396a2 .. 76f76521).  `raw_sureLoop` / `raw_sureNone`
+  (at `SI`) are `raw_sureLoopP` / `raw_sureNoneP` at `Xstd` through `sureLoopG_spec` (statements unchanged; the
+  generic loop moved into `RawInvKern.lean`; the third induction and four `SI` copies gone, net -239 lines).
+  The virtual form (`Post`, `vOpsL`: each soft head reads its req sources, then defines its req registers,
+  after its body, with no soft kills) for `DFStages.softDone`'s premise and `DFCoEnd.orphan`; `DFCoEnd.unp`
+  covers the req registers; `DefFirstRunCheck` stages 19-21: 0 failures; `coerce_live`, `dfStages_coerce`
+  re-proved; `AskGrow` takes the asks' sources; `liveK_sim` replaces `liveK_move`.  New
+  `Ska/DefFirstRunSoft.lean`: `softCutM_scut` (O49d's three facts about `+soft-cut`).  OPEN (O49f):
+  `softDone` (the induction, the tries), `pes`, `DFRunEnd`.  `full17_linked` byte-identical.
+- `CoerceSoftV` A THEOREM; `hfork` FILLED; `NC` CARRIES `FreshNJ` (track C9b, 2026-12-07, continuation of C9,
+  `reports-2026-12-07/track-C9b.md`; 2c680fa8 .. 6e62fde8).  `CoerceSoftV` EXECUTED first
+  (`checks/Ska/CoerceSoftVCheck.lean`, 6 s; 21 / 58 / 17 entries get new req needs), then proved
+  (`coerceSoftV_of`); FINDING: C9's statement is unprovable from the model (`+sure-require-look` may put a
+  fresh register into a req need; the corpus never does): restated with a fresh-register disjunct,
+  `DownParV.of_lt` drops those registers through `DI`'s `ArgLt`.  `runEndDPV_of` moved to
+  `Ska/DownParVRunCoerce.lean`; it now asks `RunSoftKeyR` (every soft entry's head reaches its key at
+  the run's end; EXECUTED at the 483 compiles) and the bundle.  `di_fork` fills `hfork` (`ArgLt` after
+  `+fork` from `fs_forkL`); the calculus's `NC` carries `fnj : FreshNJ` (moved to `Ska/FreshNJ.lean`);
+  `di_neutral`, `di_new`.  Shared `Ska/RunTotalSrc.lean` generalized (`kcsB_coerceLazyLS` at any invariant
+  over a labelled node predicate, `kcsP_sureLoopS` asks `hask` at the node's label).  OPEN (C9c): `hsame`
+  (calculus context), `hforkSure`, the tree steps, `hjoin`, `+sect`.  `full17_linked` byte-identical.
+- `MidKeeps` FALSE AS STATED: A COPY DECISION IS NO EXCLUSION (track O50d, 2026-12-07, continuation of O50c,
+  under the stop rule, `reports-2026-12-07/track-O50d.md`; cd85f12e, e5ecd462).  `witCopyRelay` (8 blocks,
+  executed: `midCls 2 = 4`, and argued by hand against the Prop): `ExN`'s decided clause reads `Src` at
+  `pz = false`, and a COPY decision (a join parameter fed known registers) is no `Src`, so the edge it
+  decides is never excluded; a relay on that side is a COPY kid before `+remove-empty-middle`, the pass
+  sends the test straight to the bad block, and after it nothing is excluded.  `witCopyRelayLoop`: the
+  same shape as a raw straight with `TotInv`, the raw robust kids and `RubLoop`: the form holds raw,
+  after `+remove-hops` and `+remove-useless-branching`, and is lost at the first middle step.  On both the
+  model's `+alias` DROPS the bad block: `ReadsLoop` stands, the kid form misses a kind of decision.  The
+  stop rule fired, no premise added; the user: "Proof decisions are on you"; the coordinator's decision:
+  refine with `Src.copy` (O50e), and if the refined form breaks, keep `ReadsLoop` as a named premise (a
+  top change, the user's).  Guards: 7 in `checks/Ska/KidMidRelayCheck.lean`; docstrings of `MidKeeps`,
+  `readsLoop_of_robust`.  `full17_linked` byte-identical.
+- `UnaryFacts` MAPPED AND ASSEMBLED (track U1, 2026-12-07, `reports-2026-12-07/track-U1.md`; 07062378 ..
+  028a9eb5).  `finishLUCH` is `toStraightF` = `finPes _ ~`, so every END lemma of the soft finish applies as
+  is and no RUN lemma (over `runLCS2`) does.  `Raw.totParts_finishLUCH` (`Ska/TotInvUnary.lean`):
+  `ParNodup` (new `parNodup_of_gxd`), `DefOnceR` modulo ONE count `GXD (keyDK _) g []` (which also gives
+  `DefUniq`, `KeyDefFree`); `DownPar` modulo the count, `DownPar` and `ArgNoKey` of the state (`RawSt` a
+  theorem, `runLUSt`); `DefFirst` modulo `NoDefLive (unpM g) o`; `ReadsLoop` an instance of
+  `readsLoop_of_robust`.  `Glue.totFacts_finishLUCH`, `Glue.UnaryEnd`, `Glue.unaryFacts_of`
+  (`Glue/UnaryFactsOf.lean`): `UnaryFacts` from `UnaryEnd` (`Raw.LUEnd`'s four facts at the state `runLCH`
+  plus `+kerf` hands to `+to-straight`, EXECUTED at 346 states: `checks/Ska/UnaryEndCheck.lean`, 5 s, not
+  vacuous; the robust kids and `RubLoop`, executed) and the global `MidKeeps` (`NaryFacts`' premise too).
+  FIRST BLOCKER: no run lemma reaches `runLCH` (`kurs_run` lacks `callL` / `callDM`, `meanH`,
+  `sixNextLC`, `finM` at a measure; the calculus files: after C9b).  Not wired into `direParts_of`.
+  `full17_linked` byte-identical.
 - ONE `+sure-loop` LEMMA; THE TRY CHAINS' LIVENESS (track O49d, 2026-12-07, continuation of O49c,
   `reports-2026-12-07/track-O49d.md`; 22f5cc6f .. daf8411a).  `sureLoopG` (`Ska/RawInvCoerceP.lean`:
   `+sure-loop` over any state with the leaf and the move as parameters, `SureLoopOK`, `sureLoopG_spec`):
