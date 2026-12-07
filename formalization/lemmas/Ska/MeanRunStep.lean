@@ -1,5 +1,6 @@
 import lemmas.Ska.MeanRunOS
 import lemmas.Ska.DownParTreeLeaf
+import lemmas.Ska.DownParVRunFork
 
 /-!
 # `MI` and `OS` at a new top, at the leaves and at `+into` (track W28p)
@@ -298,6 +299,93 @@ theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ 
     · simp only [NextL.goal, elTrees, gLaz, List.singleton_append, List.cons_append]
       exact List.sublist_cons_self _ _
 
+/-! ## `+fork` and `+fork-sure` -/
+
+/-- **The three elements `+fork` and `+fork-sure` push, at `MI` and `OS`**: two kids whose roots and entries
+are at labels from the old `bo` on (no live key there, `MI.klt`), with no rider, and the bunt goal at the old
+target carrying the riders; any step that keeps what `MI` reads.  (W28o's worry, that `OS` needs the two
+kids one-sided at live keys, does not arise: every kid entry is at a fresh label, `rg_forkL`.) -/
+theorem mo_forkTop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} {g' : Comp.Gen Map} (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo)
+    {a b : NextL S} (ha : s.g.bo ≤ a.th.there) (hb : s.g.bo ≤ b.th.there)
+    (hea : ∀ p ∈ entries a.laz, s.g.bo ≤ p.1) (heb : ∀ p ∈ entries b.laz, s.g.bo ≤ p.1) :
+    MI ((a.goal, [], γ) :: (b.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) ⟨g', s.soft⟩ ∧
+      OS ((a.goal, [], γ) :: (b.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) ⟨g', s.soft⟩ := by
+  have kid : ∀ c : NextL S, s.g.bo ≤ c.th.there → (∀ p ∈ entries c.laz, s.g.bo ≤ p.1) → ∀ p ∈ elEs ((c.goal, [], γ) : GEl S Γ),
+      MeanSureAt g' s.soft p.1 p.2.sure := fun c hc he p hp => by
+    have hp' : p ∈ treeEs c.laz c.th.there := by simpa [elEs, NextL.goal, gTree] using hp
+    rw [treeEs, List.mem_cons] at hp'
+    rcases hp' with rfl | hpe
+    · exact D.fresh hc _
+    · exact D.fresh (he p hpe) _
+  refine ⟨D.frame hk hl hbo fun e1 he1 p hp => ?_, ?_⟩
+  · simp only [List.mem_cons] at he1
+    rcases he1 with rfl | rfl | rfl | he1
+    · exact Or.inr (Or.inr (kid a ha hea p hp))
+    · exact Or.inr (Or.inr (kid b hb heb p hp))
+    · rw [elEs_nextF, fEs] at hp
+      obtain ⟨l, hl', hpl⟩ := List.mem_flatMap.mp hp
+      rcases List.mem_cons.mp hl' with rfl | hl'
+      · exact Or.inr (Or.inl (treeEs_bunt hpl))
+      · exact Or.inl ⟨_, List.mem_cons_self .., by
+          rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l, List.mem_cons_of_mem _ hl', hpl⟩⟩
+    · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
+  · have nl : ∀ k, s.g.bo ≤ k → NotLive (⟨g', s.soft⟩ : GenSf Map) k := fun k h c hc _ hh =>
+      absurd (D.klt k c hc hh) (Nat.not_lt.mpr h)
+    unfold OS at O ⊢
+    show CopyOneSide _ ([a.laz, b.laz, ofSure Sure.bunt] ++ (R ++ Gs.flatMap elTrees))
+    refine copyOneSide_append (fun t ht l hl => ?_) (copyOneSide_grow (copyOneSide_sublist O ?_) rfl hk.ops)
+    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
+      rcases ht with rfl | rfl | rfl
+      · exact nl _ (hea l hl)
+      · exact nl _ (heb l hl)
+      · rw [entries_ofSure] at hl; cases hl
+    · rw [List.flatMap_cons, elTrees_next]; exact List.sublist_cons_self _ _
+
+/-- **`hfork` at `MI` and `OS`** where `+fork` keeps what `MI` reads (`TieKeep`: a fact of the state step
+alone, not of the trees): `rg_forkL` (from `DI`) puts the kids at `bo`, `bo + 1` and their entries from
+`bo + 2` on, and gives `RG` (so `LabLt`) and `bo` up after the step. -/
+theorem mo_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
+    (e : liftS (forkL nex rc) s = some (x, s')) (Di : DI ((nex.goal, R, γ) :: Gs) s)
+    (D : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s) (hT : TieKeep s.g s'.g) :
+    MI ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s' ∧
+      OS ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  obtain ⟨RG', Fr', h1, h2, -, -, -, hlab⟩ := rg_forkL nex rc Di.rg (Di.fit _ (List.mem_cons_self ..) nex.laz nex.th rfl)
+    (fun y hy => by obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy; exact hL.2 p hp) e'
+  exact mo_forkTop D O hT RG'.lab Fr'.bo (by rw [h1]; exact Nat.le_refl _) (by rw [h2]; exact Nat.le_succ _)
+    (fun p hp => by have := hlab p.1 (Or.inl (List.mem_map.mpr ⟨p, hp, rfl⟩)); omega)
+    (fun p hp => by have := hlab p.1 (Or.inr (List.mem_map.mpr ⟨p, hp, rfl⟩)); omega)
+
+/-- **`hforkSure` at `MI` and `OS`** where `+fork-sure` (with its two `oo`) keeps what `MI` reads, `LabLt` and
+`bo` up (a fact of the state step alone): the kids are sure needs at `bo`, `bo + 1`. -/
+theorem mo_forkSure {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
+    (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
+    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hK : TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo) :
+    MI ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+        (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' ∧
+      OS ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+        (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' := by
+  unfold forkSureO at e
+  obtain ⟨o0, s1, e1, e⟩ := stateT_bind_some e
+  obtain ⟨o1, s2, e2, e⟩ := stateT_bind_some e
+  obtain ⟨p, s3, e3, e⟩ := stateT_bind_some e
+  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+  obtain ⟨g2, e2', rfl⟩ := liftS_some e2
+  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+  simp only [oo, Option.some.injEq, Prod.mk.injEq] at e1' e2'
+  obtain ⟨rfl, rfl⟩ := e1'
+  obtain ⟨rfl, rfl⟩ := e2'
+  exact mo_forkTop (a := ⟨ofSure p.1, jmp0 s.g.bo⟩) (b := ⟨ofSure p.2, jmp0 (s.g.bo + 1)⟩) D O hK.1 hK.2.1 hK.2.2
+    (Nat.le_refl _) (Nat.le_succ _) (fun q hq => by rw [entries_ofSure] at hq; cases hq)
+    (fun q hq => by rw [entries_ofSure] at hq; cases hq)
+
 #check @LiveOnly
 #check @mi_freshTop
 #check @os_freshTop
@@ -309,6 +397,9 @@ theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ 
 #check @mo_fromL
 #check @mo_leaf
 #check @mo_into
+#check @mo_forkTop
+#check @mo_fork
+#check @mo_forkSure
 
 end Raw
 end SkaModel

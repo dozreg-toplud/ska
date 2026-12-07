@@ -53,25 +53,24 @@ now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field 
 `keepI_then` where one of the two is open).  Proved: every field but the premises.  Track W28p: `tail` has no
 premise (`mo_tail`); `into` and `leaf` are reduced to ONE state fact each at the triple before the step
 (`hintoQ`: W28m's `IntoQuiet`, no entry of the goal's tree at a live `%mean` key; `hfromQ`: no QUIET one, at a
-`%0` from axis 2 on), through `mo_into`, `mo_leaf`.  Open, in the relative form (the triple before the step,
-`DI` after it): JOINT (`MI` and `OS` after) `fork`, `forkSure`, `sect`, `hopJoin`, `collapse`, `lazyShut`,
-`kerf`, `softBond`, `meanBond`, `mede`; `OS` alone (given `DI` and `MI` after) `split`, and the law `leap`. -/
+`%0` from axis 2 on), through `mo_into`, `mo_leaf`; `fork` and `forkSure` to ONE fact each of the state step
+alone, no tree read (`hforkK`: `+fork` keeps what `MI` reads, `TieKeep`; `hforkSureK`: the same with `LabLt`
+and `bo` up for `forkSureO`, the `NC` facts C9k is asked for), through `mo_fork`, `mo_forkSure`.  Open, in the
+relative form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `sect`, `hopJoin`,
+`collapse`, `lazyShut`, `kerf`, `softBond`, `meanBond`, `mede`; `OS` alone (given `DI` and `MI` after) `split`,
+and the law `leap`. -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
       LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
     (hfromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
       2 ≤ ax → DMO ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there))
-    (hfork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (forkL nex rc))
-        noD (fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS)
-          ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs)))
-    (hforkSure : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
-      noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
-      KeepI GenSf.g (DMO ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (flattenNeed laz.sure.ned)
-        (forkSureO (fun m => liftS m) laz.sure th.there) noD (fun _ => [])
-        (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) ::
-          (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs)))
+    (hforkK : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+      (x : NextL S × NextL S) (s' : GenSf Map), LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s →
+      liftS (forkL nex rc) s = some (x, s') → TieKeep s.g s'.g)
+    (hforkSureK : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+      (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map), NoA th → DMO ((CGoalL.next laz th, R, γ) :: Gs) s →
+      forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s') → TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo)
     (hsect : ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), Ck γ1 cb → Ck γ0 cw →
       KeepI GenSf.g (DMO ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
@@ -144,8 +143,10 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
       fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i))
   hop b laz th R γ Gs hb hj hf := keepI_and (Kd.hop b laz th R γ Gs hb hj hf)
     fun s o s' _ e i _ _ => ⟨mi_hop b laz th R γ Gs hb hj hf s o s' e i.2.1, os_hop b laz th R γ Gs s o s' e i.2.1 i.2.2⟩
-  fork nex rc R γ Gs := keepI_and (Kd.fork nex rc R γ Gs) (hfork nex rc R γ Gs)
-  forkSure laz th R γ Gs hth hn := keepI_and (Kd.forkSure laz th R γ Gs hth hn) (hforkSure laz th R γ Gs hth hn)
+  fork nex rc R γ Gs := keepI_and (Kd.fork nex rc R γ Gs)
+    fun s x s' p e i _ _ => mo_fork nex rc R γ Gs s x s' p e i.1 i.2.1 i.2.2 (hforkK nex rc R γ Gs s x s' p i e)
+  forkSure laz th R γ Gs hth hn := keepI_and (Kd.forkSure laz th R γ Gs hth hn)
+    fun s x s' _ e i _ _ => mo_forkSure laz th R γ Gs s x s' e i.2.1 i.2.2 (hforkSureK laz th R γ Gs s x s' hth i e)
   sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs c1 c0 := keepI_and (Kd.sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs c1 c0)
     (hsect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs c1 c0)
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i :=
