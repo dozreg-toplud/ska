@@ -27,10 +27,12 @@ call's HEAD.  So the kill of a register of the entry's need moves from the key `
 * **`coerceLazyLS_flat`**: the soft walk is `walkL` of the node step over the root and the entries
   (the soft form of `Comp.coerceLazyL_flat`); **`coR_coerceLazyLS`**: the walk, by `walkL_prepI`
   (`RawInvFinishX.lean`, track D's `coerceList_prepI` generalized over the state monad).
-* `liveK_move`: a kill moved to the only block that jumps into its label.
 * **`coerce_live`** and **`dfStages_coerce`**: the stage `coerce` (formerly a field of `DFStages`)
   from `DFCoEnd` (`DefFirstRun.lean`: the orphan form of the run's end and four state facts, OPEN,
-  what `DFRunEnd` now asks).
+  what `DFRunEnd` now asks).  Track O49e: both in the VIRTUAL form (`Post`, `vOpsL`: each soft head
+  reads its req sources and defines its req registers after its body), with the sources of the
+  stage's asks recorded (`AskGrow`'s `Ns`: input registers) and the kill moved to the head by
+  `liveK_sim` (which replaces O49c's `liveK_move`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -50,23 +52,24 @@ def Ask (m : Map SoftCall) (k y : Nat) : Prop :=
   ∃ c, HoonMap.get m k = some c ∧ ∃ q ∈ c.req, y ∈ flattenNeed q.2
 
 /-- **`m'` is `m` grown by asks**: the same entries with the same heads, each `req` grown by needs
-whose registers meet `Q` at the key. -/
-def AskGrow (Q : Nat → Nat → Prop) (m m' : Map SoftCall) : Prop :=
+whose registers meet `Q` at the key, from sources meeting `Ns` (track O49e: the sources, which
+`+soft-emit` reads at the heads). -/
+def AskGrow (Ns : Nat → Prop) (Q : Nat → Nat → Prop) (m m' : Map SoftCall) : Prop :=
   (∀ k c, HoonMap.get m k = some c → ∃ c', HoonMap.get m' k = some c' ∧ ∀ q ∈ c.req, q ∈ c'.req) ∧
   ∀ k c', HoonMap.get m' k = some c' → ∃ c, HoonMap.get m k = some c ∧ c'.head = c.head ∧
-    ∀ q ∈ c'.req, q ∈ c.req ∨ ∀ y ∈ flattenNeed q.2, Q k y
+    ∀ q ∈ c'.req, q ∈ c.req ∨ (Ns q.1 ∧ ∀ y ∈ flattenNeed q.2, Q k y)
 
-theorem AskGrow.refl (Q : Nat → Nat → Prop) (m : Map SoftCall) : AskGrow Q m m :=
+theorem AskGrow.refl (Ns : Nat → Prop) (Q : Nat → Nat → Prop) (m : Map SoftCall) : AskGrow Ns Q m m :=
   ⟨fun _ c h => ⟨c, h, fun _ hq => hq⟩, fun _ c h => ⟨c, h, rfl, fun _ hq => Or.inl hq⟩⟩
 
-theorem AskGrow.mono {Q Q' : Nat → Nat → Prop} (hQ : ∀ k y, Q k y → Q' k y) {m m' : Map SoftCall}
-    (h : AskGrow Q m m') : AskGrow Q' m m' :=
+theorem AskGrow.mono {Ns Ns' : Nat → Prop} {Q Q' : Nat → Nat → Prop} (hN : ∀ y, Ns y → Ns' y)
+    (hQ : ∀ k y, Q k y → Q' k y) {m m' : Map SoftCall} (h : AskGrow Ns Q m m') : AskGrow Ns' Q' m m' :=
   ⟨h.1, fun k c' hc' => by
     obtain ⟨c, hc, eh, hr⟩ := h.2 k c' hc'
-    exact ⟨c, hc, eh, fun q hq => (hr q hq).imp id fun hy y hy' => hQ k y (hy y hy')⟩⟩
+    exact ⟨c, hc, eh, fun q hq => (hr q hq).imp id fun hy => ⟨hN _ hy.1, fun y hy' => hQ k y (hy.2 y hy')⟩⟩⟩
 
-theorem AskGrow.trans {Q : Nat → Nat → Prop} {m1 m2 m3 : Map SoftCall} (a : AskGrow Q m1 m2)
-    (b : AskGrow Q m2 m3) : AskGrow Q m1 m3 :=
+theorem AskGrow.trans {Ns : Nat → Prop} {Q : Nat → Nat → Prop} {m1 m2 m3 : Map SoftCall} (a : AskGrow Ns Q m1 m2)
+    (b : AskGrow Ns Q m2 m3) : AskGrow Ns Q m1 m3 :=
   ⟨fun k c hc => by
     obtain ⟨c2, h2, r2⟩ := a.1 k c hc
     obtain ⟨c3, h3, r3⟩ := b.1 k c2 h2
@@ -79,7 +82,7 @@ theorem AskGrow.trans {Q : Nat → Nat → Prop} {m1 m2 m3 : Map SoftCall} (a : 
     · exact r1 q hq
     · exact Or.inr hq⟩
 
-theorem Ask.grow {Q : Nat → Nat → Prop} {m m' : Map SoftCall} (h : AskGrow Q m m') {k y : Nat}
+theorem Ask.grow {Ns : Nat → Prop} {Q : Nat → Nat → Prop} {m m' : Map SoftCall} (h : AskGrow Ns Q m m') {k y : Nat}
     (ha : Ask m k y) : Ask m' k y := by
   obtain ⟨c, hc, q, hq, hy⟩ := ha
   obtain ⟨c', hc', hr⟩ := h.1 k c hc
@@ -88,7 +91,7 @@ theorem Ask.grow {Q : Nat → Nat → Prop} {m m' : Map SoftCall} (h : AskGrow Q
 /-- **`+soft-ask`** (not dropping) records `[r T]` at `o`: every register of `T` is asked there. -/
 theorem softAsk_grow {o r : Nat} {T : Need} {s s' : GenSf Map} {u : Unit} (hd : s.g.drop = false)
     (h : (softAsk o r T : CMS Map Unit) s = some (u, s')) :
-    s'.g = s.g ∧ AskGrow (fun k y => k = o ∧ NMem T y) s.soft s'.soft ∧ ∀ y, NMem T y → Ask s'.soft o y := by
+    s'.g = s.g ∧ AskGrow (· = r) (fun k y => k = o ∧ NMem T y) s.soft s'.soft ∧ ∀ y, NMem T y → Ask s'.soft o y := by
   unfold softAsk at h
   rw [if_neg (by simp [hd])] at h
   obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp h
@@ -106,7 +109,7 @@ theorem softAsk_grow {o r : Nat} {T : Need} {s s' : GenSf Map} {u : Unit} (hd : 
       subst h'
       refine ⟨c, hc, rfl, fun q hq => ?_⟩
       rcases List.mem_cons.mp hq with rfl | hq
-      · exact Or.inr fun y hy => ⟨rfl, (mem_flatten T y).mp hy⟩
+      · exact Or.inr ⟨rfl, fun y hy => ⟨rfl, (mem_flatten T y).mp hy⟩⟩
       · exact Or.inl hq
     · simp only [HoonMap.get_put, if_neg e] at h'
       exact ⟨c', h', rfl, fun q hq => Or.inl hq⟩
@@ -114,18 +117,19 @@ theorem softAsk_grow {o r : Nat} {T : Need} {s s' : GenSf Map} {u : Unit} (hd : 
 /-! ## What a stretch of `+coerce-lazy` does -/
 
 /-- **What a stretch of `+coerce-lazy` does** from `s` to `s'`: `cond` and `drop` kept, `re` grown,
-the soft map grown by asks of registers meeting `D` at the key or fresh from `R`, and ops `P k` in
+the soft map grown by asks of registers meeting `D` at the key or fresh from `R` (from sources meeting
+`N`, track O49e), and ops `P k` in
 front of the blocks that read first only registers meeting `N`, define every register `C` asks for
 at `k` unless it is asked there, and define only registers meeting `D` at `k` or fresh from `R`. -/
 def CoR (N : Nat → Prop) (C D : Nat → Nat → Prop) (R : Nat) (s s' : GenSf Map) : Prop :=
   s'.g.cond = s.g.cond ∧ s'.g.drop = s.g.drop ∧ s.g.re ≤ s'.g.re ∧
-  AskGrow (fun k y => D k y ∨ R ≤ y) s.soft s'.soft ∧
+  AskGrow N (fun k y => D k y ∨ R ≤ y) s.soft s'.soft ∧
   ∃ P, Prep P s.g.blocks s'.g.blocks ∧ (∀ k y, OpsRF (P k) y → N y) ∧
     (∀ k y, C k y → y ∈ defsOf (P k) ∨ Ask s'.soft k y) ∧ (∀ k y, y ∈ defsOf (P k) → D k y ∨ R ≤ y)
 
 theorem CoR.refl (N : Nat → Prop) (D : Nat → Nat → Prop) (R : Nat) (s : GenSf Map) :
     CoR N (fun _ _ => False) D R s s :=
-  ⟨rfl, rfl, Nat.le_refl _, AskGrow.refl _ _, fun _ => [], prep_nil _, fun _ _ h => h.elim,
+  ⟨rfl, rfl, Nat.le_refl _, AskGrow.refl _ _ _, fun _ => [], prep_nil _, fun _ _ h => h.elim,
     fun _ _ h => h.elim, fun _ _ h => by simp [defsOf] at h⟩
 
 theorem CoR.mono {N N' : Nat → Prop} {C C' D D' : Nat → Nat → Prop} {R R' : Nat} {s s' : GenSf Map}
@@ -134,7 +138,7 @@ theorem CoR.mono {N N' : Nat → Prop} {C C' D D' : Nat → Nat → Prop} {R R' 
   obtain ⟨c, d, l, a, P, pP, rP, cP, dP⟩ := h
   have hD' : ∀ k y, D k y ∨ R ≤ y → D' k y ∨ R' ≤ y := fun k y h =>
     h.elim (hD k y) fun h => Or.inr (Nat.le_trans hR h)
-  exact ⟨c, d, l, a.mono hD', P, pP, fun k y h => hN y (rP k y h), fun k y h => cP k y (hC k y h),
+  exact ⟨c, d, l, a.mono hN hD', P, pP, fun k y h => hN y (rP k y h), fun k y h => cP k y (hC k y h),
     fun k y h => hD' k y (dP k y h)⟩
 
 theorem CoR.trans {N : Nat → Prop} {C1 C2 D : Nat → Nat → Prop} {R : Nat} {s1 s2 s3 : GenSf Map}
@@ -200,7 +204,8 @@ theorem coR_leaf {N : Nat → Prop} {T : Need} {r o : Nat} {s s' : GenSf Map} {u
   simp only [withSoft] at hs
   split at hs
   · obtain ⟨eg, ag, ak⟩ := softAsk_grow hd hs
-    refine ⟨by rw [eg], by rw [eg], by rw [eg]; exact Nat.le_refl _, ag.mono fun k y h => Or.inl h,
+    refine ⟨by rw [eg], by rw [eg], by rw [eg]; exact Nat.le_refl _,
+      ag.mono (fun y e => by rw [e]; exact hrN) fun k y h => Or.inl h,
       fun _ => [], by rw [eg]; exact prep_nil _, fun _ _ h => h.elim, fun k y h => Or.inr ?_,
       fun _ _ h => by simp [defsOf] at h⟩
     obtain ⟨rfl, hy⟩ := h
@@ -214,7 +219,7 @@ theorem coR_leaf {N : Nat → Prop} {T : Need} {r o : Nat} {s s' : GenSf Map} {u
     have hd1 : g1.drop = s.g.drop := by rw [K.gen]
     have b1 : g1.blocks = s.g.blocks := by rw [K.gen]
     obtain ⟨b, hb, e3⟩ := addOps_spec h2 (hd1.trans hd)
-    refine ⟨by rw [e3]; exact hc1, by rw [e3]; exact hd1, by rw [e3]; exact K.le, by rw [e2]; exact AskGrow.refl _ _,
+    refine ⟨by rw [e3]; exact hc1, by rw [e3]; exact hd1, by rw [e3]; exact K.le, by rw [e2]; exact AskGrow.refl _ _ _,
       fun k => if k = o then ops else [], ?_, fun k y h => ?_, fun k y h => ?_, fun k y h => ?_⟩
     · rw [e3]
       show Prep _ s.g.blocks (HoonMap.put g1.blocks o (pre ops b))
@@ -239,7 +244,7 @@ theorem coR_mov {N : Nat → Prop} {r d o : Nat} {s s' : GenSf Map} {u : Unit} (
     CoR N (fun k y => k = o ∧ NMem (Need.this d) y) (fun k y => k = o ∧ NMem (Need.this d) y) s.g.re s s' := by
   obtain ⟨e1, e2⟩ := liftS_run hs
   obtain ⟨b, hb, e3⟩ := addOps_spec e1 hd
-  refine ⟨by rw [e3], by rw [e3], by rw [e3]; exact Nat.le_refl _, by rw [e2]; exact AskGrow.refl _ _,
+  refine ⟨by rw [e3], by rw [e3], by rw [e3]; exact Nat.le_refl _, by rw [e2]; exact AskGrow.refl _ _ _,
     fun k => if k = o then [Pole.mov r d] else [], by rw [e3]; exact prep_put hb, fun k y h => ?_,
     fun k y h => ?_, fun k y h => ?_⟩
   · dsimp only at h
@@ -442,22 +447,6 @@ theorem coR_coerceLazyLS {ned : Need} {less : Cape} {o : Nat} {laz : Lazy S} {R1
 
 end Walk
 
-/-! ## A kill moved into the only block that jumps there -/
-
-/-- **A kill moved to the predecessors**: when every kill of `K` is a kill of `K'` or one of `M`, and
-every block that jumps to a label kills there (in `K'`) what `M` kills at the label, a register live
-with `K'` at a label where `M` does not kill it is live with `K`. -/
-theorem liveK_move {bl : Map Blob} {K K' M : Nat → Nat → Prop} (hK : ∀ x y, K x y → K' x y ∨ M x y)
-    (hM : ∀ k b j y, HoonMap.get bl k = some b → j ∈ getJmps b.fin → M j.there y → K' k y)
-    {k r : Nat} (h : LiveK bl K' k r) : ¬ M k r → LiveK bl K k r := by
-  induction h with
-  | here hb hr hk =>
-    intro hm
-    exact LiveK.here hb hr fun h => (hK _ _ h).elim hk hm
-  | next hb hj _ hd hk ih =>
-    intro hm
-    exact LiveK.next hb hj (ih fun h => hk (hM _ _ _ _ hb hj h)) hd fun h => (hK _ _ h).elim hk hm
-
 /-! ## The stage -/
 
 section Stage
@@ -480,25 +469,28 @@ theorem gxl_entries {R : Nat} {o : Nat} {laz : Lazy S} (h : GXL R laz) :
     unfold regsL
     exact List.mem_flatMap.mpr ⟨e, he, (mem_flatten _ y).mpr hy⟩
 
-/-- **The stage `coerce`** from the run's end: after `+need-ord-alloc-regs` and the soft
-`+coerce-lazy`, every register live at the entry with the soft kills, in the blocks read modulo
-`unproxy`, has no definition and is no req register.  A register the ops of `+coerce-lazy` read
-first is an input register (fresh, so neither); any other is live at the run's end with the tree's
-kills (each entry's need is defined by its ops, or asked at its soft key, whose head is the only
-block that jumps there: `liveK_move`) and so an orphan, which no op of the stage defines or asks. -/
+/-- **The stage `coerce`** from the run's end, in the virtual form (track O49e): after
+`+need-ord-alloc-regs` and the soft `+coerce-lazy`, every register live at the entry in the blocks read
+modulo `unproxy` with each soft head's virtual ops (`Post`, `vOpsL`) is below `re`, has no definition
+and is no req register.  A register the ops of `+coerce-lazy` read first, or a source of one of its
+asks, is an input register (fresh, so neither); any other is live in the run's end's virtual blocks
+with the tree's kills (each entry's need is defined by its ops, or asked at its soft key, whose head
+is the only block that jumps there and defines it virtually: `liveK_sim`) and so an orphan, which no
+op of the stage defines or asks. -/
 theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Map} {nedF : Need}
     {g2 : Comp.Gen Map} {u : Unit} {g3 : GenSf Map}
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3))
     (hd : g1.g.drop = false) (hx : GXL g1.g.re nex.laz) (hsq : SoftReqLt g1.g g1.soft) (E : DFCoEnd nex g1) :
-    ∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
-      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
+    ∀ bl, Post (vOpsL (unproxy g3.g.cond) (softCalls g3.soft)) (unpM g3.g) bl →
+      ∀ r, Live bl nex.th.there r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
   obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1.g g2 nedF h2
   subst e2
   have l2' : g1.g.re ≤ k2 := l2
   have hl := gxl_entries (o := nex.th.there) hx
-  obtain ⟨ec, -, -, AG, P, pP, rP, cP, dP⟩ := coR_coerceLazyLS (s := ⟨{ g1.g with re := k2 }, g1.soft⟩)
+  obtain ⟨ec, -, l3, AG, P, pP, rP, cP, dP⟩ := coR_coerceLazyLS (s := ⟨{ g1.g with re := k2 }, g1.soft⟩)
     (R1 := g1.g.re) hd l2 (fun y hy => mF y hy) hl h3
+  have l3' : k2 ≤ g3.g.re := l3
   -- the renamed prologues
   have hu : unpM g3.g = mapVals (renBlob (unproxy g1.g.cond)) g3.g.blocks := by
     unfold unpM; rw [ec]
@@ -507,7 +499,7 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
   have tree : ∀ k y, EntK ((nex.th.there, nex.laz) :: entries nex.laz) k y → y < g1.g.re ∧
       unproxy g1.g.cond y = y := fun k y h => by
     obtain ⟨e, he, ek, hy⟩ := h
-    exact ⟨(hl e he).2 y hy, E.unp y (Or.inr ⟨k, e, he, ek, hy⟩)⟩
+    exact ⟨(hl e he).2 y hy, E.unp y (Or.inr ⟨k, Or.inl ⟨e, he, ek, hy⟩⟩)⟩
   -- what the stage defines (modulo `unproxy`) and asks
   have defs3 : ∀ y, Defd (unpM g3.g) y → Defd (unpM g1.g) y ∨
       ∃ k, EntK ((nex.th.there, nex.laz) :: entries nex.laz) k y ∨ k2 ≤ y := fun y d => by
@@ -527,39 +519,14 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
     obtain ⟨c1, hc1, eh, hr⟩ := AG.2 k c hc
     rcases hr q hq with hq1 | hq1
     · exact Or.inl (softV_mem.mpr ⟨k, c1, hc1, eh ▸ hz, q, hq1, hyq⟩)
-    · exact Or.inr ⟨k, hq1 y hyq⟩
+    · exact Or.inr ⟨k, hq1.2 y hyq⟩
   have softLt : ∀ y z, y ∈ softV g1.soft z → y < g1.g.re := fun y z hy => by
     obtain ⟨k, c, hc, -, q, hq, hyq⟩ := softV_mem.mp hy
     exact (hsq k c hc q hq).2 y hyq
-  intro r hl3
-  rcases liveK_prepK pU (K := fun x y => y ∈ softV g3.soft x)
-      (K' := fun x y => y ∈ defsOf ((P x).map (renPole (unproxy g1.g.cond)))) (fun _ _ h => h) hl3 with
-    h | ⟨k, hk⟩
-  · -- live at the run's end: an orphan
-    have hmv : LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r := by
-      refine liveK_move (M := fun x y => ∃ c, HoonMap.get g1.soft x = some c ∧ y ∈ softV g3.soft c.head)
-        (fun x y hk => ?_) (fun k b j y hb hj hm => ?_) h (fun ⟨c, hc, _⟩ => by rw [E.ent] at hc; cases hc)
-      · rcases hk with hk | hk
-        · rcases cP x y hk with hd' | ha
-          · left; right
-            rw [defsOf_ren, ← (tree x y hk).2]
-            exact List.mem_map.mpr ⟨y, hd', rfl⟩
-          · obtain ⟨c3, hc3, q, hq, hyq⟩ := ha
-            obtain ⟨c1, hc1, eh, -⟩ := AG.2 x c3 hc3
-            right
-            exact ⟨c1, hc1, softV_mem.mpr ⟨x, c3, hc3, eh, q, hq, hyq⟩⟩
-        · left; left
-          obtain ⟨k, c1, hc1, hz, q, hq, hyq⟩ := softV_mem.mp hk
-          obtain ⟨c3, hc3, hr⟩ := AG.1 k c1 hc1
-          obtain ⟨c1', hc1', eh, -⟩ := AG.2 k c3 hc3
-          rw [hc1] at hc1'; cases hc1'
-          exact softV_mem.mpr ⟨k, c3, hc3, eh.trans hz, q, hr q hq, hyq⟩
-      · obtain ⟨c, hc, hy⟩ := hm
-        left
-        rw [E.into k b j c hb hj hc]
-        exact hy
-    obtain ⟨hlt, hnd, hnk⟩ := E.orphan r hmv
-    refine ⟨fun d => ?_, fun z hz => ?_⟩
+  -- an orphan of the run's end, an input register: neither defined nor asked after the stage
+  have orph : ∀ r, Orphan g1 nex r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
+    rintro r ⟨hlt, hnd, hnk⟩
+    refine ⟨by omega, fun d => ?_, fun z hz => ?_⟩
     · rcases defs3 r d with d | ⟨k, d | d⟩
       · exact hnd d
       · exact hnk k (Or.inl d)
@@ -568,12 +535,13 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
       · exact hnk z (Or.inr d)
       · exact hnk k (Or.inl d)
       · omega
-  · -- read first by the stage's ops: an input register
-    obtain ⟨x, rfl, hx'⟩ := opsRF_ren_back _ hk
-    have hxF := mF x (rP k x hx')
+  have inp : ∀ x, NMem nedF x → unproxy g1.g.cond x < g3.g.re ∧ ¬ Defd (unpM g3.g) (unproxy g1.g.cond x) ∧
+      ∀ z, unproxy g1.g.cond x ∉ softV g3.soft z := by
+    intro x hx
+    have hxF := mF x hx
     have hx2 : x < k2 := hxF.2
     rw [E.unp x (Or.inl hxF.1)]
-    refine ⟨fun d => ?_, fun z hz => ?_⟩
+    refine ⟨by omega, fun d => ?_, fun z hz => ?_⟩
     · rcases defs3 x d with d | ⟨k, d | d⟩
       · have := E.defLt x d; omega
       · have := (tree k x d).1; omega
@@ -582,6 +550,63 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
       · have := softLt x z d; omega
       · have := (tree k x d).1; omega
       · omega
+  intro bl3 hP3 r hl3
+  rw [ec] at hP3
+  obtain ⟨bl1', hP1'⟩ := post_exists (vOpsL (unproxy g1.g.cond) (softCalls g3.soft)) (unpM g1.g)
+  obtain ⟨bl1, hP1⟩ := post_exists (vOpsL (unproxy g1.g.cond) (softCalls g1.soft)) (unpM g1.g)
+  have pre13 : Prep (fun k => (P k).map (renPole (unproxy g1.g.cond))) bl1' bl3 := fun k => by
+    rw [hP3 k, pU k, hP1' k]
+    cases HoonMap.get (unpM g1.g) k <;> simp only [Option.map_none, Option.map_some, pre_post]
+  rcases liveK_prepK pre13 (K := fun _ _ => False)
+      (K' := fun x y => y ∈ defsOf ((P x).map (renPole (unproxy g1.g.cond)))) (fun _ _ h => h)
+      (liveK_of_live hl3) with h | ⟨k, hk⟩
+  · -- before the stage, with the stage's virtual ops: the run's end's virtual blocks, or a source
+    refine (liveK_sim (bl1 := bl1) (K1 := lazK nex.th.there nex.laz)
+      (X := fun r => ∃ x, NMem nedF x ∧ r = unproxy g1.g.cond x)
+      (M := fun x y => ∃ c, HoonMap.get g3.soft x = some c ∧ ∃ q ∈ c.req, ∃ y' ∈ flattenNeed q.2,
+        y = unproxy g1.g.cond y') (fun k b2 hb2 => ?_) (fun x y hk => ?_) (fun k b j y hb hj hm => ?_) h
+      (fun ⟨c, hc, _⟩ => ?_)).elim (fun h => orph r (E.orphan bl1 hP1 r h)) fun ⟨x, hx, e⟩ => e ▸ inp x hx
+    · rw [hP1'] at hb2
+      obtain ⟨b0, h0, rfl⟩ := Option.map_eq_some_iff.mp hb2
+      refine ⟨post (vOpsL (unproxy g1.g.cond) (softCalls g1.soft) k) b0, by rw [hP1, h0]; rfl, rfl, rfl,
+        fun y hy => ?_, fun y hy => ?_⟩
+      · rcases opsRF_append.mp hy with hy | ⟨hn, hy⟩
+        · exact Or.inl (opsRF_append.mpr (Or.inl hy))
+        · obtain ⟨c, hc, hk, q, hq, rfl⟩ := opsRF_vOpsL.mp hy
+          obtain ⟨x, hx⟩ := mem_softCalls.mp hc
+          obtain ⟨c1, hc1, eh, hr⟩ := AG.2 x c hx
+          rcases hr q hq with hq1 | hq1
+          · exact Or.inl (opsRF_append.mpr (Or.inr ⟨hn, opsRF_vOpsL.mpr
+              ⟨c1, mem_softCalls.mpr ⟨x, hc1⟩, eh ▸ hk, q, hq1, rfl⟩⟩))
+          · exact Or.inr ⟨q.1, hq1.1, rfl⟩
+      · simp only [post, defsOf_append, List.mem_append] at hy ⊢
+        refine hy.elim (fun hy => Or.inl (Or.inl hy)) fun hy => Or.inl (Or.inr ?_)
+        obtain ⟨c1, hc1, hk, q, hq, y', hy', rfl⟩ := mem_defsOf_vOpsL.mp hy
+        obtain ⟨x, hx⟩ := mem_softCalls.mp hc1
+        obtain ⟨c3, hc3, hr⟩ := AG.1 x c1 hx
+        obtain ⟨c1', hc1', eh, -⟩ := AG.2 x c3 hc3
+        rw [hx] at hc1'; cases hc1'
+        exact mem_defsOf_vOpsL.mpr ⟨c3, mem_softCalls.mpr ⟨x, hc3⟩, eh.trans hk, q, hr q hq, y', hy', rfl⟩
+    · rcases cP x y hk with hd' | ⟨c3, hc3, q, hq, hyq⟩
+      · left; right
+        rw [defsOf_ren, ← (tree x y hk).2]
+        exact List.mem_map.mpr ⟨y, hd', rfl⟩
+      · exact Or.inr ⟨c3, hc3, q, hq, y, hyq, (tree x y hk).2.symm⟩
+    · obtain ⟨c3, hc3, q, hq, y', hy', rfl⟩ := hm
+      rw [hP1'] at hb
+      obtain ⟨b0, h0, rfl⟩ := Option.map_eq_some_iff.mp hb
+      obtain ⟨c1, hc1, eh, -⟩ := AG.2 _ c3 hc3
+      have ek := E.into k b0 j c1 h0 hj hc1
+      left
+      rw [mem_blockDefs]
+      right
+      simp only [post, defsOf_append, List.mem_append]
+      exact Or.inr (mem_defsOf_vOpsL.mpr ⟨c3, mem_softCalls.mpr ⟨_, hc3⟩, eh.trans ek.symm, q, hq, y', hy', rfl⟩)
+    · obtain ⟨c1, hc1, -, -⟩ := AG.2 _ c hc
+      rw [E.ent] at hc1; cases hc1
+  · -- read first by the stage's ops: an input register
+    obtain ⟨x, rfl, hx'⟩ := opsRF_ren_back _ hk
+    exact inp x (rP k x hx')
 
 /-- **The stage `coerce` of `DFStages` is a theorem** given the run's end `DFCoEnd`: `drop`, `GXL` of
 the tree and the req fact at the run's end are theorems (`runOK_runLCS2`, `gx_runLCS2`,
@@ -591,8 +616,8 @@ theorem dfStages_coerce {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1))
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3)) (E : DFCoEnd nex g1) :
-    ∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
-      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
+    ∀ bl, Post (vOpsL (unproxy g3.g.cond) (softCalls g3.soft)) (unpM g3.g) bl →
+      ∀ r, Live bl nex.th.there r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   have G1 := (gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
@@ -627,7 +652,6 @@ end Stage
 #check @coerceLazyLS_flat
 #check @EntK
 #check @coR_coerceLazyLS
-#check @liveK_move
 #check @gxl_entries
 #check @coerce_live
 #check @dfStages_coerce
