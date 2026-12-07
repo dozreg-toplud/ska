@@ -1879,6 +1879,24 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SHAPE EQUATION FOR EVERY NOMM; L1 ASKS TWO PREMISES (track L7, 2026-12-07, continuation of L6,
+  `reports-2026-12-07/track-L7-left.md`; d6ca655b .. 72304766).  EXECUTED first (`checks/Glue/LeftModelShapeCheck.lean`,
+  2.5 s): `runLCS2` against `runShape` on 631 nomms, the same collapse at every one (48 memo-keyed calls, 25 kept
+  static, 33 kept dynamic hints; neither corpus had executed these).  PROVED: `sim_run` takes the kept hints and the
+  memo-keyed direct call (`memo_call`, `keyBlock_up`), so `simFrag_true` (every nomm in the fragment);
+  `collapseAgree_frag`, `compRealS2_shape_frag`, `finalStillT_frag` lose `hf` / `hfr`.  L1 (`finalStillT_frag`) asks
+  `hso` (M, `SofAgreeAt` at the sweeps' views; EXECUTED at both corpora's final views) and `hans` (T, both compiles
+  answer; pieces exist, `needOrdAllocRegs` on the collapse and `th.args = []` lack a lemma).  `runPre_of_env`,
+  `envOn_finT` shared under `doneRun_pre` / `refRun_pre` and `tabOf_fix` / `envOn_envD`.  Guards `CollapseCheck`,
+  `CollapseRegCheck`: counts updated (every key now in the fragment).  Axioms [propext, Classical.choice, Quot.sound].
+- RUNAGREE, SOFTANS, `RefOptFacts`: L1 IS THE ONE MODEL FACT UNDER `fix` AND `callee` (track L6, 2026-12-07,
+  continuation of L5, `reports-2026-12-07/track-L6-left.md`; 0362b06f .. d6557a52).  `Glue/LeftModel.lean`:
+  `runAgree_tab` (under L1 at `c`, the reference's run at `envD` and the table's at `envFinT` give the same `NextL`),
+  `softAns_tab` (SOFTANS under L1: `refCol_ordT`, `doneRun_col`, `tabPes_kept`), `tabNeed_key`, `refOptFacts_of`
+  (`RefOptFacts` from `hD`'s `NaryFacts finT W` at a `W` state); `callee_tab` at `jets-hot = ~` asks L1 at the keys `b`
+  reaches and a `UnaryRun` state with the field's `long`, `jets`.  `EvNeed` records the join with the previous entry;
+  `tabNn_ord` split out.  Two mirrors to fold (L7): `refRun_pre` / `doneRun_pre`, `envOn_envD` / `tabOf_fix`.
+  `full17_linked` byte-identical.
 - `DFG`: `simpleNext`, `softBond`, THE `%0` LEAF'S `+from`; SHARED `dfG_emitTop` (track O51f, 2026-12-07,
   continuation of O51e, `reports-2026-12-07/track-O51f.md`; 8d88b7e9 .. 9be477ba).  `Ska/DFEndStep.lean`:
   `dfG_emitTop` (a fresh block the new top targets; `dfG_hop` its instance), `dfSide_emitTop`, `dfG_neutral` over a
