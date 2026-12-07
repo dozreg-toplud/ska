@@ -37,7 +37,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-- **`hcollapse` at `DI`** (open, track C9g section 3): `+collapse-lazy-atom` keeps `DI` on the top goal. -/
 def DICollapse (Γ : Type) : Prop :=
   ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-    collapseLazyAtomLS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) →
+    LL nex.laz s.g → collapseLazyAtomLS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) →
     DI ((nex.goal, R, γ) :: Gs) s'
 
 /-- **`hsect` at `DI`** (open, track C9 7.4): `+sect` keeps `DI`, reading the conds its branch ghosts
@@ -66,7 +66,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (�
   runEndDPV_of (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
     di_same
     (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
-    (fun nex R γ Gs s x s' e D gx => hcollapse nex R γ Gs s x s' e D gx)
+    (fun nex R γ Gs s x s' hll e D gx => hcollapse nex R γ Gs s x s' hll e D gx)
     di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
     di_hop di_fork
     (fun laz th R γ Gs hth _ s x s' e D gx => di_forkSure laz th R γ Gs hth s x s' e D gx)
