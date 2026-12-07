@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- L1 IS A THEOREM; `LinkedLeft` LOSES `fix` (a NARROWING of the top) (track L8, 2026-12-08, continuation of L7,
+  `reports-2026-12-08/track-L8-left.md`; 51d2c513 .. 7bd440d3; integrated on T8's top by the coordinator, e6992588).
+  `Glue/LeftModel.lean`: `finalStillT_tab` (L1 at every SCC through the loop from the code table's invariants
+  alone): `hans` = `tabAns` (the two steps L7 missed are `Compiler.allocRegs_s2`, `Comp.runLCS2_done_args`;
+  `memDoneMS2_some`, `tabMem_pre`; `%must` by `sweepRunTotal_of_cls`), `hso` = `tabSof` (`run1_sure`: the first run of
+  `cfgSof` leaves the sweeps' sure needs; `sofAgree_tab`, memo-keyed calls too).  `fixOK_finT : FixOK finT`
+  (`FixOK`, the field's text word for word, in `Glue/Linked17.lean`), plugged into `finTabOK_of_left`; the field
+  `fix` of `LinkedLeft` dropped (`Glue/Linked17Fin.lean`).  `callee_tab` loses `hL1` and asks only `RefOptFacts`,
+  whose source `refOptFacts_of` needs `NaryFacts finT W` (what `hD` is built from, not what it gives): `callee`
+  stays.  `doneRun_sureOf` at any environment.  Axioms [propext, Classical.choice, Quot.sound].
 - MEMBER 8 CLOSED; `DirFragDone` AT 2 OF 84 (track B14, 2026-12-08, continuation of B13,
   `reports-2026-12-08/track-B14.md`; ee59895e).  The direct call and the `%7` chain at flat goals, the parked one
   included (`nextG7_dirN`, `nextG7_n7`, `nextG7_tailAnn`; `nextGC0_dirN`, `closed0_n7`, `nextGC0_tailAnn` their
