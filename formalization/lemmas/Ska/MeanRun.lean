@@ -451,6 +451,104 @@ theorem mi_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
   rw [elEs_nextF, ← List.cons_append, fEs, List.flatMap_append, AllE.append]
   exact ⟨A, T.2⟩
 
+/-! ## A wrapped root: `+lazy-bound`, `+past-if`, `+past` (track W28l) -/
+
+/-- **A wrapped root at `MI`** (`di_nextStep`'s counterpart for `+lazy-bound`, `+past-if`, `+past`): an `NC`
+step to a new `%next` top at the fresh hop `o` (`bo` before the step) whose tree has `wrapEs`'s shape;
+the riders move to `o`.  Every new entry is old or at `o`, where no moved entry is keyed (`klt`). -/
+theorem mi_wrap {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {α : Type}
+    {m : CM Map α} (hm : NC m) {s : GenSf Map} {x : α} {g' : Comp.Gen Map} (e : m s.g = some (x, g'))
+    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) {o : Nat} (ho : o = s.g.bo)
+    (hw : ∀ y ∈ treeEs laz' o, (y.1 = o ∧ (y.2.sure = laz.sure ∨ y.2.sure = Sure.bunt)) ∨ y ∈ entries laz) :
+    MI ((CGoalL.next laz' (jmp0 o), R, γ) :: Gs) ⟨g', s.soft⟩ := by
+  have F := hm.fnj s.g x g' D.lab e
+  have old : ∀ l ∈ laz :: R, ∀ y ∈ entries l, ∃ e ∈ (CGoalL.next laz th, R, γ) :: Gs, y ∈ elEs e := fun l hl y hy =>
+    ⟨_, List.mem_cons_self .., by rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l, hl, List.mem_cons_of_mem _ hy⟩⟩
+  refine D.frame (hm.tg s.g x g' D.lab e) F.2.1 F.1 fun e1 he1 p hp => ?_
+  rcases List.mem_cons.mp he1 with rfl | he1
+  · rw [elEs_nextF, fEs] at hp
+    obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
+    rcases List.mem_cons.mp hl with rfl | hl
+    · rcases hw p hpl with ⟨h1, -⟩ | h2
+      · exact Or.inr (Or.inr (by rw [h1, ho]; exact Nat.le_refl _))
+      · exact Or.inl (old _ (List.mem_cons_self ..) p h2)
+    · rw [treeEs, List.mem_cons] at hpl
+      rcases hpl with rfl | hpe
+      · exact Or.inr (Or.inr (by rw [ho]; exact Nat.le_refl _))
+      · exact Or.inl (old l (List.mem_cons_of_mem _ hl) p hpe)
+  · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
+
+/-- **`hlazyBound` of `kuStepsGS_of` at `MI`** (`mi_wrap`, the shape `wrapEs` as at `DI`). -/
+theorem mi_lazyBound {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
+    (e : liftS (Comp.lazyBound nex region) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
+    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have e0 := e'
+  unfold Comp.lazyBound at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+  have ho : o = s.g.bo := by rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e1; exact e1.1.symm
+  split at e0
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_lazyBound nex region hn) e' D ho
+      (wrapEs rfl fun y hy => by simpa [bondEntries, forkEntries] using hy)
+  · rename_i hne; exact absurd hn hne
+
+/-- **`hpastIf` of `kuStepsGS_of` at `MI`**: the goal kept, or `mi_wrap` at `pastIf_wrapEs`. -/
+theorem mi_pastIf {Γ : Type} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (hL : LL nex.laz s.g) (e : liftS (pastIfL snd nex nom region) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
+    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have e0 := e'
+  unfold pastIfL at e0
+  split at e0
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact D
+  · obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+    obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+    have ho : o = s.g.bo := by rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e1; exact e1.1.symm
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_pastIfL snd nex nom region hn) e' D ho (pastIf_wrapEs nex.laz o)
+
+/-- **`hpast` of `kuStepsGS_of` at `MI`**: the goal kept, or `mi_wrap` at `past_wrapEs`. -/
+theorem mi_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (hL : LL nex.laz s.g) (e : liftS (pastL cod nex nom region) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
+    (hx : GXl s.g.re (sarR nex.laz)) : MI ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have e0 := e'
+  unfold pastL at e0
+  split at e0
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact D
+  · cases hh : hinted cod nom with
+    | none => simp [hh] at e0
+    | some b =>
+    cases b with
+    | false =>
+      simp only [hh, pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+      obtain ⟨rfl, rfl⟩ := e0
+      exact D
+    | true =>
+      simp only [hh] at e0
+      obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+      obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+      have ho : o = s.g.bo := by rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e1; exact e1.1.symm
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+      obtain ⟨rfl, rfl⟩ := e0
+      exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_pastL cod nex nom region hn) e' D ho (past_wrapEs nex.laz o)
+
+#check @mi_wrap
+#check @mi_lazyBound
+#check @mi_pastIf
+#check @mi_past
+#print axioms mi_past
 #check @PRoot
 #check @PRoot.nmem
 #check @proot_fromPath
