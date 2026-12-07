@@ -437,6 +437,13 @@ theorem rfrom_lift {g : Comp.Gen Map} {bl' : Map Blob} {a : Nat} (hj : JmpLt g)
     have hxa : x ≠ a := fun e => hn (e ▸ RFrom.refl _)
     exact RFrom.step (by rw [hag x hx hxa]; exact hb) hj' (ih (hj _ _ _ hb hj') fun h' => hn (RFrom.step hb hj' h'))
 
+/-- A path between two labels starts with a jump. -/
+theorem rfrom_inv {bl : Map Blob} {x z : Nat} (h : RFrom bl x z) (hne : x ≠ z) :
+    ∃ b j, HoonMap.get bl x = some b ∧ j ∈ getJmps b.fin ∧ RFrom bl j.there z := by
+  cases h with
+  | refl => exact absurd rfl hne
+  | step hb hj hr => exact ⟨_, _, hb, hj, hr⟩
+
 theorem re_eq {g g' : Comp.Gen Map} {r : Nat} (e : (re : CM Map Nat) g = some (r, g')) :
     r = g.re ∧ g' = { g with re := g.re + 1 } := by
   simp only [re, Option.some.injEq, Prod.mk.injEq] at e; exact ⟨e.1.symm, e.2.symm⟩
@@ -614,6 +621,157 @@ theorem ds_softFlagLoop {V : Nat → List Nat} {hd f0 : Nat} :
       · exact Or.inr ⟨by omega, a2⟩
 
 #check @ds_softFlagLoop
+
+theorem reN_eq : ∀ (n : Nat) (g : Comp.Gen Map),
+    (reN n : CM Map (List Nat)) g = some (List.range' g.re n, { g with re := g.re + n })
+  | 0, g => by simp only [reN, pure_apply, List.range'_zero, Nat.add_zero]
+  | n + 1, g => by
+    simp only [reN, bind_apply, re_apply, Option.bind_some]
+    rw [reN_eq n]
+    simp only [Option.bind_some, pure_apply, List.range'_succ, Option.some.injEq, Prod.mk.injEq, true_and]
+    congr 1; omega
+
+/-- **`flag` keeps the state fact**: the tries' blocks (`ds_softFlagLoop`), then `head` re-ended to
+set the first flag and go to the first try, then `last` to test the flag (on to its old exit, or to
+`fail`).  `head` reaches `last` (C4's executed `hl`), and `fail` reaches neither `head` nor `last`,
+only labels below `last` or with no parameter. -/
+theorem ds_softFlag {V : Nat → List Nat} {s : SoftCall} {ops : List Pole} {tries : List (Nat × Nat × Need)}
+    {ht lt : Jmp} {fail : Nat} {g g' : Comp.Gen Map} {f : Nat} (h : DS V g)
+    (e : (softFlag s ops tries ht lt fail : CM Map Nat) g = some (f, g'))
+    (hVn : ∀ z, g.bo ≤ z → V z = []) {hb : Blob} (hhb : HoonMap.get g.blocks s.head = some hb)
+    (hbf : hb.fin = Termin.hop ht) {lb : Blob} (hlb : HoonMap.get g.blocks s.last = some lb)
+    (hlf : lb.fin = Termin.hop lt) (hla : lt.args = []) (hne : s.head ≠ s.last)
+    (hl : RFrom g.blocks s.head s.last) (htr : ∀ t ∈ tries, ∀ p ∈ flattenNeed t.2.2, p ∈ V s.head)
+    (hf : fail < g.bo) (hFh : ¬ RFrom g.blocks fail s.head) (hFl : ¬ RFrom g.blocks fail s.last)
+    (hF : ∀ z, RFrom g.blocks fail z → RFrom g.blocks s.last z ∨
+      (V z = [] ∧ ∀ bz, HoonMap.get g.blocks z = some bz → bz.par = [])) : DS V g' := by
+  unfold softFlag at e
+  obtain ⟨f0, g1, e1, e⟩ := bind_some e
+  obtain ⟨fla, g2, e2, e⟩ := bind_some e
+  obtain ⟨⟨first, f'⟩, g3, e3, e⟩ := bind_some e
+  obtain ⟨u4, g4, e4, e⟩ := bind_some e
+  obtain ⟨u5, g5, e5, e6⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e6
+  obtain ⟨rfl, rfl⟩ := e6
+  have E2 : g2.blocks = g.blocks ∧ g2.bo = g.bo ∧ f0 = g.re ∧ fla = List.range' (g.re + 1) tries.length ∧
+      g2.re = g.re + 1 + tries.length := by
+    obtain ⟨rfl, rfl⟩ := re_eq e1
+    rw [reN_eq] at e2
+    simp only [Option.some.injEq, Prod.mk.injEq] at e2
+    obtain ⟨rfl, rfl⟩ := e2
+    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  obtain ⟨E2b, E2o, rfl, rfl, E2r⟩ := E2
+  have D2 : DS V g2 := (h.orm ORM.re' e1).orm (orm_reN _) e2
+  have hhL : g.re ≤ g2.re := by omega
+  have hht : ht.there < g.bo := h.jl _ _ _ hhb (by rw [hbf]; exact List.mem_singleton_self _)
+  have hjh : ht ∈ getJmps hb.fin := by rw [hbf]; exact List.mem_singleton_self _
+  have hjl : lt ∈ getJmps lb.fin := by rw [hlf]; exact List.mem_singleton_self _
+  have hH : s.head < g.bo := h.lab _ _ hhb
+  have hL : s.last < g.bo := h.lab _ _ hlb
+  obtain ⟨D3, S3, x3⟩ := ds_softFlagLoop (hd := s.head) tries.reverse (List.range' (g.re + 1) tries.length).reverse
+    ht.there g2.re D2 e3 (fun z hz => hVn z (by omega))
+    (fun t ht' => htr t (List.mem_reverse.mp ht')) (fun p hp => h.vlt s.head p hp)
+    (List.pairwise_reverse.mpr (by simpa using List.pairwise_lt_range' (s := g.re + 1) (n := tries.length)))
+    (fun q hq => by
+      rw [List.mem_reverse, List.mem_range'_1] at hq
+      exact ⟨by omega, by omega, by omega⟩)
+    (by omega) (by omega)
+    (fun q hq _ z _ => ⟨fun hm => by have := h.vlt z q hm; omega,
+      fun bz hbz hm => by rw [E2b] at hbz; have := h.par z bz hbz q hm; omega⟩)
+  have b3 := S3.bo
+  -- `g3` agrees with `g` below `g.bo`
+  have o3 : ∀ x, x < g.bo → HoonMap.get g3.blocks x = HoonMap.get g.blocks x := fun x hx => by
+    rw [S3.old x (by omega), E2b]
+  have J3 : JmpLt g := h.jl
+  have below : ∀ x z, (x = ht.there ∨ g.bo ≤ x) → RFrom g3.blocks x z → g.bo ≤ z ∨ RFrom g.blocks ht.there z := by
+    intro x z hx hz
+    have hx' : x = ht.there ∨ g2.bo ≤ x := by rw [E2o]; exact hx
+    rcases hx' with rfl | hx'
+    · exact Or.inr (rfrom_oldLt (a := g.bo) J3 (fun y hy _ => o3 y hy) _ _ hz hht
+        fun h' => Nat.lt_irrefl _ (rfrom_lt J3 h' hht))
+    · rcases rfrom_conf S3.conf hz hx' with h1 | ⟨_, rfl, h1⟩
+      · exact Or.inl (by omega)
+      · exact Or.inr (rfrom_oldLt (a := g.bo) J3 (fun y hy _ => o3 y hy) _ _ h1 hht
+          fun h' => Nat.lt_irrefl _ (rfrom_lt J3 h' hht))
+  have noHead : ∀ x, (x = ht.there ∨ g.bo ≤ x) → ¬ RFrom g3.blocks x s.head := fun x hx hr => by
+    rcases below x _ hx hr with h1 | h1
+    · omega
+    · exact h.nc _ _ _ hhb hjh h1
+  have hfirst : first = ht.there ∨ g.bo ≤ first := by
+    rcases x3 with h1 | ⟨h1, -⟩
+    · exact Or.inl h1
+    · exact Or.inr (by omega)
+  have hj1 : ∀ J ∈ getJmps (Termin.hop (jmp0 first)), J = jmp0 first := fun J hJ => by
+    simp only [getJmps, List.mem_singleton] at hJ; exact hJ
+  have hfb : first < g3.bo := by
+    rcases x3 with h2 | ⟨-, h2⟩
+    · have h2' : first = ht.there := h2; omega
+    · exact h2
+  have D4 := D3.emir (Q := fun p => g.re ≤ p) e4 (by omega) rfl
+    (fun J hJ => by rw [hj1 J hJ]; exact hfb)
+    (fun J hJ r hr => by rw [hj1 J hJ] at hr; simp [jmp0] at hr)
+    (fun J hJ => by rw [hj1 J hJ]; exact noHead _ hfirst)
+    (fun J hJ r hr => by rw [hj1 J hJ] at hr; simp [jmp0] at hr)
+    (fun J hJ z hz => by
+      rw [hj1 J hJ] at hz
+      rcases below _ z hfirst hz with h1 | h1
+      · refine Or.inr ⟨hVn z h1, fun bz hbz p hp => ?_⟩
+        rcases (S3.new z bz (by omega) hbz).1 p hp with h2 | h2
+        · exact Or.inl h2
+        · exact Or.inr (Nat.le_of_lt h2)
+      · exact Or.inl (RFrom.step (by rw [o3 _ hH]; exact hhb) hjh
+          (rfrom_lift (a := g.bo) J3 (fun y hy _ => o3 y hy) _ _ h1 hht
+            fun h' => Nat.lt_irrefl _ (rfrom_lt J3 h' hht))))
+    (fun y by' j r hy hj hr hr' => by
+      by_cases hyl : y < g.bo
+      · rw [o3 y hyl] at hy; have := h.arg y by' j r hy hj hr'; omega
+      · rcases (S3.new y by' (by omega) hy).2 j hj with ⟨h1, -⟩ | h1
+        · exact absurd hr (noHead _ (Or.inr (by omega)))
+        · exact absurd hr (noHead _ (Or.inl h1)))
+  obtain ⟨E4b, E4o, -⟩ := emir_eq D3.drop e4
+  have o4 : ∀ x, x < g.bo → x ≠ s.head → HoonMap.get g4.blocks x = HoonMap.get g.blocks x := fun x hx hxh => by
+    rw [E4b, HoonMap.get_put, if_neg hxh, o3 x hx]
+  have g4l : HoonMap.get g4.blocks s.last = some lb := by rw [o4 _ hL (Ne.symm hne)]; exact hlb
+  have nLH : ¬ RFrom g.blocks s.last s.head := fun hr => by
+    obtain ⟨b', j', hb', hj', h1⟩ := rfrom_inv hl hne
+    rw [hhb] at hb'; cases hb'
+    rw [hbf] at hj'; simp only [getJmps, List.mem_singleton] at hj'; subst hj'
+    exact h.nc _ _ _ hhb hjh (h1.trans hr)
+  have hj2 : ∀ J ∈ getJmps (Termin.brz f' lt (jmp0 fail)), J = lt ∨ J = jmp0 fail := fun J hJ => by
+    simp only [getJmps, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hJ; exact hJ
+  have fold : ∀ z, RFrom g4.blocks fail z → RFrom g.blocks fail z :=
+    fun z hz => rfrom_oldLt (a := s.head) J3 o4 _ _ hz hf hFh
+  exact D4.emir (Q := fun _ => False) e5 (by rw [E4o]; omega) rfl
+    (fun J hJ => by
+      rw [E4o]
+      rcases hj2 J hJ with rfl | rfl
+      · have := J3 _ _ _ hlb hjl; omega
+      · simp only [jmp0]; omega)
+    (fun J hJ r hr => by
+      rcases hj2 J hJ with rfl | rfl
+      · rw [hla] at hr; cases hr
+      · simp [jmp0] at hr)
+    (fun J hJ => by
+      rcases hj2 J hJ with rfl | rfl
+      · exact D4.nc _ _ _ g4l hjl
+      · exact fun hr => hFl (fold _ hr))
+    (fun J hJ r hr => by
+      rcases hj2 J hJ with rfl | rfl
+      · rw [hla] at hr; cases hr
+      · simp [jmp0] at hr)
+    (fun J hJ z hz => by
+      rcases hj2 J hJ with rfl | rfl
+      · exact Or.inl (RFrom.step g4l hjl hz)
+      · have r1 := fold z hz
+        rcases hF z r1 with h1 | ⟨hv, hp⟩
+        · exact Or.inl (rfrom_lift (a := s.head) J3 o4 _ _ h1 hL nLH)
+        · refine Or.inr ⟨hv, fun bz hbz p hm => ?_⟩
+          have hzh : z ≠ s.head := fun e => hFh (e ▸ r1)
+          rw [o4 z (rfrom_lt J3 r1 hf) hzh, ] at hbz
+          rw [hp bz hbz] at hm; exact absurd hm List.not_mem_nil)
+    (fun _ _ _ _ _ _ _ _ h => h)
+
+#check @ds_softFlag
 
 end Raw
 end SkaModel
