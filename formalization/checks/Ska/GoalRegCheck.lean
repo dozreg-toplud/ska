@@ -26,6 +26,11 @@ hinted returns a new label.  Why (a) needs (F2): `+past` makes `[%next [*sure ~ 
 a bond entry AT the goal's own target `o`; in the cons case (`hed` with `+past` at `q`, then `p`
 at `[nexh.laz, nex2.th]`) and in `%10` (`nexR.laz` with `nexDon.th`) that entry meets the label
 the run of the hinted formula returned, which is `o` itself if the run returns its target.
+(F2) is NOT a fact of the model in general: at `n11d tag h q` with `tag` not dynamic and
+`safeNomm h` the run returns the run of `q`, while `hinted` counts `h` (`h := mean (n1 _) b (n1 _)
+body k` is safe and hinted; `q := n0 1` returns its target).  The corpus has no such shape.  What
+holds there in general is weaker: `+past` / `+lazy-bound` put a `*sure` (`[%none ~]`) at the root
+of the lazy need they return, so an entry at `th.there` comes with a root that asks nothing.
 
 Result: NOTHING FAILS, at the 501 records (`fails` below, per test). -/
 
