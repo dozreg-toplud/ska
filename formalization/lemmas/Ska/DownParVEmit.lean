@@ -1051,8 +1051,8 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     (hE : RunEndDPV (S := S) (Map := Map) env snd nm ord less)
     (hG : SoftEntEnd (S := S) (Map := Map) env snd nm ord less)
     (hP : SoftDonePre (S := S) (Map := Map) env snd tapS nm ord less)
-    (hK : ∀ g4 ned o, FinState (S := S) env snd tapS nm ord less bake g4 →
-      PesSt env.ring pes ned o g4 fun g' => ∀ y, Defd g'.blocks y → HoonMap.get g'.cond y = Option.none)
+    (hK : ∀ nex g1 nedFinal g2 g3 g3' g4, FinStages (S := S) env snd tapS nm ord less bake nex g1 nedFinal g2 g3 g3' g4 →
+      PesSt env.ring pes (bake nedFinal).1 nex.th.there g4 fun g' => ∀ y, Defd g'.blocks y → HoonMap.get g'.cond y = Option.none)
     (hA : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
     DownPar c.blocks := by
   have hS := softDoneSt_of_end (S := S) (nm := nm) (ord := ord) (less := less) (env := env) (snd := snd) hT hN
@@ -1072,7 +1072,7 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
   have hR := runLFSt_of_softDone (bake := bake) (pes := pes) hS nex g1 nedFinal g2 u g3 g3' u' g4 h1 h2 h3 h4 h5
   have hj : JmpLt g4 := fun k b j hb hj => R.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
   refine finPes_downPar h hR dp R.lab hj ?_
-  have hK4 := hK g4 (bake nedFinal).1 nex.th.there hF
+  have hK4 := hK nex g1 nedFinal g2 g3 g3' g4 ⟨h1, h2, h3, h4, h5⟩
   rcases pes with _ | ⟨b, np⟩
   · exact unproxyArgPar_of hK4 (hA g4 hF)
   · intro x g' e

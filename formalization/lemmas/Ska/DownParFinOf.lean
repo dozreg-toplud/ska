@@ -1,6 +1,7 @@
 import lemmas.Ska.SoftDonePreOf
 import lemmas.Ska.SoftCntStOf
 import lemmas.Ska.TotInvFinish
+import lemmas.Ska.TotInvPesKey
 
 /-!
 # `DownPar` of the n-ary soft straight on treaps, from the run (track W28c)
@@ -29,7 +30,8 @@ variable {S : Type} [HoonSet S]
 /-- **`DownPar` of the n-ary soft straight on treaps** (track W28c): `downPar_finishLFCS2` with
 `SoftEntEnd`, `SoftDonePre` and `KeyDefFree` from the run (`RunPre`, `SoftCases`, `CovNode`, the
 `bake`'s `BakeRegs`).  It asks `RunEndDPV`, `SoftEmitAsk` (`MeanRubOk` per entry), `ArgNoKey` at the finish's state, and that
-`+coerce-soft` at a bell keeps `KeyDefFree` (`hKp`, the identity at `pes = ~`). -/
+`+coerce-soft` at a bell keeps `KeyDefFree` at the need `finPes` reads: a theorem since K2
+(`keyDefFree_pesSt_treap`; the premise `hKp` is gone). -/
 theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
     {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
     {c : Straight (Compiler.TreapMap Hoon.mugF)}
@@ -43,16 +45,13 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     (hD : RunEndDPV (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
     (hE : SoftEmitAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less)
     (hB : BakeRegs bake)
-    (hKp : ∀ (g4 : Comp.Gen (Compiler.TreapMap Hoon.mugF)) ned o, FinState (S := S) env snd Compiler.TreapMap.tap nm ord less bake g4 →
-      KeyDefFree g4.cond g4.blocks →
-      PesSt env.ring pes ned o g4 fun g' => ∀ y, Defd g'.blocks y → HoonMap.get g'.cond y = Option.none)
     (hA : ∀ g4 : Comp.Gen (Compiler.TreapMap Hoon.mugF), FinState (S := S) env snd Compiler.TreapMap.tap nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
     DownPar c.blocks :=
   have hT : ∀ m x, x ∈ Compiler.TreapMap.tap m → HoonMap.get m x.1 = some x.2 :=
     fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx
   downPar_finishLFCS2 h hT (fun m => tap_keys_nodup m) hD (softEntEnd_of hpre hC hcov)
     (softDonePre_of hpre hC hcov hT (fun m => tap_keys_nodup m) hE)
-    (fun g4 ned o hF => hKp g4 ned o hF (keyDefFree_finState_treap (softCntSt_of hpre hC hcov) hB g4 hF)) hA
+    (keyDefFree_pesSt_treap (softCntSt_of hpre hC hcov) hB) hA
 
 #check @downPar_finishLFCS2_treap
 #print axioms downPar_finishLFCS2_treap
