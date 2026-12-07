@@ -1439,11 +1439,13 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   have labY' : Lab (HasGen.gen g') yes := by rw [e2]; exact labY
   have labN' : Lab (HasGen.gen g') nuh := by rw [e2]; exact labN
   refine Ret.bind (hlf (emit_ret _ d6' (blkN_two rfl rfl rfl labY'.1 rfl labN'.1))) fun o g7 h7 => ?_
-  obtain ⟨⟨rfl, u7, b7, r7, -⟩, s7⟩ := h7
-  have q7 := OkUp.up s7 q' u7.frOff (by fbany)
+  obtain ⟨⟨rfl, u7, b7, r7, bo7, -⟩, s7⟩ := h7
+  -- (track W27c) `+lazy-shut` writes into the test block it is given: `ok` off it
+  have q7 := s7.grow q' u7.frOff (by fbany)
   have d7 := u7.drop.trans d6'
-  refine Ret.bind (hshut π6 _ lazy g7 d7 b7 (Lz.up u7) q7) fun lz' g8 h8 => ?_
+  refine Ret.bind (hshut π6 _ lazy g7 d7 b7 (Lz.up u7) q7 (Or.inr ⟨Nat.le_refl _, by omega⟩)) fun lz' g8 h8 => ?_
   obtain ⟨u8, d8, l8, q8⟩ := h8
+  replace q8 := HasGen.ok_mono q8 fun _ => Or.inl
   have W8 : UpW (HasGen.gen g) π (HasGen.gen g8) π6 := W6'.trans (UpW.of_up (u7.trans u8) π6)
   have e2re : (HasGen.gen g').re = (HasGen.gen g6).re := by rw [e2]
   exact (runCopyT hlf (Lp := ofSure ⟨Need.this (HasGen.gen g).re, HoonSet.empty⟩) (th := jmp0 (HasGen.gen g').bo) hp d8
@@ -1455,7 +1457,7 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
 
 /-- **`+lazy-shut` of `CM` at the invariant.** -/
 theorem shutRet_M : ShutRet (σ := Gen Map) (lazyShut (S := S) (Map := Map)) :=
-  fun π o laz g hd hb hn _ => (lazyShut_ret hd hb hn).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2, trivial⟩
+  fun π o laz g hd hb hn _ _ => (lazyShut_ret hd hb hn).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2, trivial⟩
 
 /-- **The case `%6` under `%next` from its three phases**, over a lift: phase K is `+kerf`, then
 phase S at one register; the fuel `3` is enough by `LeapOK` (track W11: `CM` and `CMS`). -/

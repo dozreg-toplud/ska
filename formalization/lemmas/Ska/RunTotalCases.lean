@@ -1236,7 +1236,7 @@ def WsRet (ws : ((Nat → Bool) → StateT σ Option (NextL S)) → StateT σ Op
 /-- **`+lazy-shut` at the invariant**, in the monad. -/
 def ShutRet [HasGen σ Map] (shut : Nat → Lazy S → StateT σ Option (Lazy S)) : Prop :=
   ∀ {Δ : Nat → Prop} (π : Nat → Nat) (o : Nat) (laz : Lazy S) (g : σ), (HasGen.gen g).drop = false → HasB (HasGen.gen g) o →
-    LOK π (HasGen.gen g) laz → HasGen.ok Δ g → Ret (shut o laz) g fun l g' => Up (HasGen.gen g) (HasGen.gen g') ∧
+    LOK π (HasGen.gen g) laz → HasGen.ok Δ g → Δ o → Ret (shut o laz) g fun l g' => Up (HasGen.gen g) (HasGen.gen g') ∧
       (HasGen.gen g').drop = false ∧ LOK π (HasGen.gen g') l ∧ HasGen.ok Δ g'
 
 /-- On a fork-free goal the case takes phase S (the `sixNextL_ofSure` of `sixNextLT`). -/
