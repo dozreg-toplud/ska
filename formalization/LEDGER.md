@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DefFirst` THROUGH THE SOFT `+coerce-lazy` (track O49c, 2026-12-07, continuation of O49b,
+  `reports-2026-12-07/track-O49c.md`; 8db2061b, cea3d218).  `walkL_prepI` (`Ska/RawInvFinishX.lean`) walks
+  a lazy tree's entries in any state monad with the step facts as parameters: track D's
+  `coerceList_prepI` / `coerceLazyL_prepI` keep their statements as its `CM` instance, the soft walk over
+  `CMS` is the other.  New `Ska/DefFirstRunCoerce.lean`: `CoR` (`refl`, `trans`, `mono`, `seq`),
+  `coR_sureLoopS`, `coR_coerceLazyS`, `coerceLazyLS_flat`, `coR_coerceLazyLS`, `liveK_move` (a soft key's
+  kill moves to its head, its only predecessor), `coerce_live`, `dfStages_coerce`.  `DFRunEnd` is now
+  `DFCoEnd` after the top run: the orphan form plus four state facts (`defLt`, `unp`, `into`, `ent`),
+  EXECUTED (`DefFirstRunCheck` stages 12-15, 0 failures at the 501 compiles).  Not generalized: track
+  D's `CoI` (rests on `SIP`); flagged as a possible copy: `coR_sureLoopS` after `raw_sureLoopP` (O49d
+  aim 0).  OPEN: `DFStages.softDone`, `.pes` (O49d), `DFRunEnd` (after G1d).  `full17_linked`
+  byte-identical.
 - `kurs_run` OVER THE GOAL STACK (track G1c, 2026-12-07, continuation of G1b, `reports-2026-12-07/track-G1c.md`;
   a995e38a, ff343d34).  `fork`, `forkSure`, `sect` split off `KUStepsI` into `KUForkI` (instances
   `kuForkI_ab`, `kuForkI_req` appended to `TotInvGenRun.lean`, `TotInvSoftReq.lean`); `KUStepsG` /
