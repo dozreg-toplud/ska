@@ -576,21 +576,30 @@ def SixFork (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1
     forkSureO (fun m => liftS m) laz.sure th.there s0 = some (((o0, o1), sp), s2) ∧
     l0 = ofSure sp.1 ∧ l1 = ofSure sp.2 ∧ th0 = jmp0 o0 ∧ th1 = jmp0 o1
 
+/-- **The run of a `%6` arm's branches** (track U4): `runLCS2` on the soft (n-ary) side, the whole-subject run
+lifted into the soft run on the unary side (`Ska/UnaryRunSteps.lean`, `runKH`). -/
+abbrev SixRunK (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] : Type :=
+  CallEnv → (Nomm → NeedOrd → Bool) → Option Nomm → Nomm → CGoalL S → List Nat → CMS Map (NextL S)
+
 /-- **The `%6` arm's run up to `+sect`** (track C9j), from the arm's start `s0` to `s`: `th` passes nothing and
 the tree's labels are below `bo` (`LL`); the fork step (`SixFork`); `+id` (the head of `rb`); the cond read `cb`;
-branch 1's run (`runLCS2` at a term `r`) from its goal; the cond read `cw`; branch 0's run (at `q`). -/
+branch 1's run (`runLCS2` at a term `r`) from its goal; the cond read `cw`; branch 0's run (at `q`).  Track U4:
+the branch runs are runs of `Rk` (default `runLCS2`). -/
 def SixHist (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
-    (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map) : Prop :=
+    (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map) (Rk : SixRunK S Map := runLCS2) : Prop :=
   NoA th ∧ LL laz s0.g ∧ ∃ (s2 s3 s4 : GenSf Map) (rid : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (sup : Option Nomm) (q r : Nomm),
     SixFork laz th s0 l0 l1 th0 th1 s2 ∧ liftS (idM : CM Map Nat) s2 = some (rid, s3) ∧ rb.head? = some rid ∧
-    s3.g.cond = cb ∧ runLCS2 (S := S) env snd sup r (CGoalL.next l1 th1) rb s3 = some (nex1, s4) ∧ s4.g.cond = cw ∧
-    runLCS2 (S := S) env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s)
+    s3.g.cond = cb ∧ Rk env snd sup r (CGoalL.next l1 th1) rb s3 = some (nex1, s4) ∧ s4.g.cond = cw ∧
+    Rk env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s)
 
-/-- **The branch runs of `%6` are `runLCS2` runs** (track C9j), of one environment. -/
-def SixRuns (rq rr : CGoalL S → List Nat → CMS Map (NextL S)) : Prop :=
+/-- **The branch runs of `%6` are `runLCS2` runs** (track C9j), of one environment.  Track U4: runs of `Rk`
+(default `runLCS2`). -/
+def SixRuns (rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q r : Nomm),
-    rq = runLCS2 (S := S) env snd sup q ∧ rr = runLCS2 (S := S) env snd sup r
+    rq = Rk env snd sup q ∧ rr = Rk env snd sup r
+
+variable {Rk : SixRunK S Map}
 
 /-- **The steps of the run over a goal stack** (track G1; G1b: stack elements with riders, `GEl`;
 G1c: every step of the whole run).  `I` is indexed by the stack (`kurRG`), the running goal on top with
@@ -693,7 +702,8 @@ block), `+lazy-shut` of the first rider (G1b); and two laws: `+leap`'s split of 
 rest stays, the `bys` ride on it) and a tree with no need dropped (`drop`, the call's drop path). -/
 structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
     (I : List (GEl S Γ) → GenSf Map → Prop) (Rq : Map SoftCall → List Nat := fun _ => [])
-    (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop := fun _ _ _ => True) (Hr : Prop := False) : Prop
+    (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop := fun _ _ _ => True) (Hr : Prop := False)
+    (Rk : SixRunK S Map := runLCS2) : Prop
     extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck where
   sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCR m) False
   /-- Track C9c: `+collapse-lazy-atom` on the top goal's tree (its gates ask parts of the tree's sure needs
@@ -730,7 +740,7 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
     Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → I ((CGoalL.next laz th, R, γ) :: Gs) s0 →
     KeepI GenSf.g (I ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
-      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s) []
+      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk) []
       (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) noD (fun _ => [])
       (fun t => I ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))
   leap : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
@@ -1509,7 +1519,7 @@ theorem kur_pastFork {D : Comp.Gen Map → Nat → Nat} (Ss : KUStepsS S Map D) 
 /-- **The tail of `%6` for `%pick`** (`finS`): `+copy`, or a hop, `+lazy-shut` and `+copy`.  Track G1c:
 over the goal stack, the test's result on top and the fork tree its first rider. -/
 theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D)
-    {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr) (nexCond : NextL S) (lazy : Lazy S)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (nexCond : NextL S) (lazy : Lazy S)
     (hj : NoA nexCond.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nexCond.goal, lazy :: R, γ) :: Gs)) (fun s => LL nexCond.laz s.g ∧ LL lazy s.g)
       (sarR nexCond.laz ++ sarR lazy) (finS (Map := Map) nexCond lazy)
@@ -1540,11 +1550,11 @@ tree-less goal at `th` below them; branch 1 runs over `g0` (`perm`), branch 0 ov
 `kurs_sixNext`'s call at `fun _ => I` (`KUStepsIS.toG`, `kurRG_const`, `gFam_const`, `R = Gs = []`). -/
 theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
-    (hrun : Hr → SixRuns rq rr) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th) (R : List (Lazy S)) (γ : Γ)
+    (hrun : Hr → SixRuns rq rr Rk) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz) (sixNextForkCS cod rp rq rr p laz th region)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
@@ -1644,11 +1654,11 @@ over the goal stack, as `kurs_sixNextFork`: the kids on top, `+sect` puts the `%
 on top with the fork tree riding on it, `+past` of the rider, the test, `finS`. -/
 theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
-    (hrun : Hr → SixRuns rq rr) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th) (hne : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) (R : List (Lazy S)) (γ : Γ)
+    (hrun : Hr → SixRuns rq rr Rk) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th) (hne : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz) (sixNextSimpleCS cod rp rq rr p laz th region)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
@@ -1751,14 +1761,14 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
 goal's tree through `+kerf`, or `+fork` and `+sect`, or `+fork-sure` and `+sect`. -/
 theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool)
     (snd : Nomm → NeedOrd → Bool) {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq))
     (hpa : RunJ NoA rp) (p q r : Nomm) :
     ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat), NoA th →
-    ∀ (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), (hrun : Hr → SixRuns rq rr := by intro h; exact h.elim) →
+    ∀ (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), (hrun : Hr → SixRuns rq rr Rk := by intro h; exact h.elim) →
     kurT GenSf.g (IG ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
       (sixNextLCS cod snd rp rq rr p q r fuel laz th region)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs))

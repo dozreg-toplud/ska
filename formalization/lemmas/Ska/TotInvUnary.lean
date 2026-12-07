@@ -2,7 +2,7 @@ import lemmas.Ska.DownParVEmit
 import lemmas.Ska.DefFirstRunStraight
 import lemmas.Ska.TotInvFinish
 import lemmas.Ska.RawStRunLCH
-import lemmas.Ska.UnaryRun
+import lemmas.Ska.UnaryRunDI
 
 /-!
 # The clauses of `TotInv` at the whole-subject finish from the end of its run (track U1, 2026-12-07)
@@ -18,9 +18,11 @@ no pessimized need.  So the four run-level clauses are INSTANCES of the soft fin
   `luFin_of` (every straight of `finishLUCH` comes from one), `rawSt_luFin` (`RawSt`, THEOREM: `runLUSt`);
 * **`cnt_luFin`** (track U2, THEOREM at no ring): the count `GXD (keyDK _) g []` there, from
   `keyDK_runLCH` (`kur_runH`, the second instance of the run calculus) and `+kerf` (`kur_kerfD`);
-* **`LUEnd g o`** (OPEN; the soft finish's counterparts in brackets): `DownPar` [`RunEndDPV`, executed],
-  `ArgNoKey` [executed at the `FinState`], no defined register live at `o` modulo `unproxy`
-  [`DFRunEnd`, O49].
+* **`downPar_luFin`** (track U3, `Ska/UnaryRunDI.lean`, THEOREM at no ring from the open steps at `DI`,
+  `UnaryDIOpen`: the run facts of `+sect` at the whole-subject run's history, OPEN, and `MonoKeep`, executed):
+  `DownPar` there (plugged in by track U4);
+* **`LUEnd g o`** (OPEN; the soft finish's counterparts in brackets): `ArgNoKey` [executed at the
+  `FinState`], no defined register live at `o` modulo `unproxy` [`DFRunEnd`, O49].
 
 The count alone gives THREE facts: `ParNodup` of the blocks (`parNodup_of_gxd`: `defD` counts every
 parameter), `DefUniq` (`du_of_gxd`) and `KeyDefFree` (`keyDefFree_of_gxd`).  Then:
@@ -28,7 +30,8 @@ parameter), `DefUniq` (`du_of_gxd`) and `KeyDefFree` (`keyDefFree_of_gxd`).  The
 * `parNodup_toStraightF_gxd` (`finPes_none_parNodup`), `defOnceR_toStraightF_gxd`
   (`defOnceR_finPes_none`), `downPar_toStraightF_gxd` (`toStraightF_downPar`, `unproxyArgPar_of`),
   `defFirst_toStraightF_raw` (`defFirst_finPes` at `~`);
-* **`totParts_finishLUCH`**: the four clauses of the straight from `LUEnd` at every `LUFin`.
+* **`totParts_finishLUCH`**: the four clauses of the straight from `LUEnd` at every `LUFin` and
+  `UnaryDIOpen`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -77,11 +80,11 @@ theorem cnt_luFin [MapKeys Map] {env : CallEnv} (hr : ∀ b, env.ring b = Option
   exact gxd_sub G fun y => by simp
 
 /-- **The open facts of the state the whole-subject finish hands to `+to-straight`** (named premise;
-the soft finish has them through `+soft-done`): `DownPar`, no argument of a jump a key of `cond`, and no
-register with a definition live at the entry `o` modulo `unproxy`.  The count over `keyDK` was its
-field `cnt` until track U2 (now the theorem `cnt_luFin`, at no ring). -/
+the soft finish has them through `+soft-done`): no argument of a jump a key of `cond`, and no register
+with a definition live at the entry `o` modulo `unproxy`.  The count over `keyDK` was its field `cnt`
+until track U2 (now the theorem `cnt_luFin`, at no ring), `DownPar` its field `downPar` until track U4
+(now `downPar_luFin`, track U3, from the open steps at `DI`, `UnaryDIOpen`). -/
 structure LUEnd [MapKeys Map] (g : Comp.Gen Map) (o : Nat) : Prop where
-  downPar : Opt.DownPar g.blocks
   argNoKey : ArgNoKey g.cond g.blocks
   noDefLive : NoDefLive (unpM g) o
 
@@ -144,17 +147,21 @@ theorem parNodup_defOnceR_finishLUCH [MapKeys Map] {env : CallEnv} (hr : ∀ b, 
 
 /-- **The four run-level clauses of `TotInv` at the whole-subject finish** (`ParNodup`, `DownPar`,
 `DefFirst`, `DefOnceR`) from `LUEnd` at the state it hands to `+to-straight` (`RawSt` there is
-`rawSt_luFin`, the count `cnt_luFin`; no ring). -/
+`rawSt_luFin`, the count `cnt_luFin`; no ring) and (track U3, plugged in by U4) the open steps at `DI`
+(`UnaryDIOpen`), which give `DownPar` there (`downPar_luFin`). -/
 theorem totParts_finishLUCH [MapKeys Map] {env : CallEnv} (hr : ∀ b, env.ring b = Option.none)
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
-    {c : Straight Map} (h : finishLUCH (S := S) env snd nm = some c)
+    {c : Straight Map} (h : finishLUCH (S := S) env snd nm = some c) (hO : UnaryDIOpen S Map)
     (hE : ∀ o sub (g : Comp.Gen Map), LUFin (S := S) env snd nm o sub g → LUEnd g o) :
     Opt.ParNodup c.blocks ∧ Opt.DownPar c.blocks ∧ Opt.DefFirst c.blocks ∧ Opt.DefOnceR c.blocks := by
   obtain ⟨o, sub, g, hF, hs⟩ := luFin_of h
   have E := hE o sub g hF
   have R := rawSt_luFin hF
   have G := cnt_luFin hr hF
-  exact ⟨parNodup_toStraightF_gxd G hs, downPar_toStraightF_gxd G R E.downPar E.argNoKey hs,
+  have D : Opt.DownPar g.blocks := by
+    obtain ⟨nex, g1, h1, h2⟩ := hF
+    exact downPar_luFin hO hr h1 h2
+  exact ⟨parNodup_toStraightF_gxd G hs, downPar_toStraightF_gxd G R D E.argNoKey hs,
     defFirst_toStraightF_raw E.noDefLive R hs, defOnceR_toStraightF_gxd G hs⟩
 
 #check @LUFin

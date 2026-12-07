@@ -157,24 +157,25 @@ theorem di_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
   exact W.1
 
 /-- **`hsect` at `DI`** (open, track C9 7.4): `+sect` keeps `DI`, reading the conds its branch ghosts
-recorded (`Ck`).  Track C9j: with `DI` at the arm's start `s0` and the arm's run since (`SixHist`). -/
-def DISect {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
+recorded (`Ck`).  Track C9j: with `DI` at the arm's start `s0` and the arm's run since (`SixHist`); track U4:
+its branch runs are runs of `Rk` (default `runLCS2`). -/
+def DISect {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
     Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
-    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
     liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
     DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
     DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
 
 /-- **What `hsect` asks of the run at `DI`** (open, track C9i): at every `+sect` whose branch ghosts
 recorded its two conds, the facts `SectFacts` at the state it starts from.  Track C9j: with `DI` at the arm's
-start `s0` and the arm's run since (`SixHist`). -/
-def DISectF {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
+start `s0` and the arm's run since (`SixHist`); track U4: at the run kind `Rk`. -/
+def DISectF {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
     Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
-    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
     liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
     DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
     SectFacts s ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) Gs
@@ -288,8 +289,8 @@ theorem diSectCond_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
   · exact hS hd
 
 /-- **`hsect` at `DI` from the run facts** (track C9i): `di_sect`. -/
-theorem diSect_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (h : DISectF (S := S) (Map := Map) Ck) :
-    DISect (S := S) (Map := Map) Ck :=
+theorem diSect_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
+    (h : DISectF (S := S) (Map := Map) Ck Rk) : DISect (S := S) (Map := Map) Ck Rk :=
   fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
     di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
       (h laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D) e D
