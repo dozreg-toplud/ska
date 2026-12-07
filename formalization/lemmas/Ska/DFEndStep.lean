@@ -1746,6 +1746,35 @@ theorem dfG_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : Li
 #check @dfG_fromL
 #print axioms dfG_fromL
 
+/-! ## `+soft-bond` alone never starts from `DFG` (track O51f) -/
+
+/-- **`hsoftBond` of `kuStepsGS_of` at `DFG` holds vacuously** (track O51f): `+soft-bond` moves the soft
+entry keyed at the top's target `nex.th.there`, and `DFSt.ent` says no target of the stack is a soft key, so
+the step fails at every state of `DFG`.  In the run the entry is made there by `+soft-new` just before
+(O51d: `DFSt` is false right after `+soft-new`, `not_dfSt_softNew`): the pair is one step at `DFG`
+(`meanBond`'s `meanBondS`; the call path's pair is O51d's calculus ask). -/
+theorem dfG_softBond {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : Comp.softBond nex region s = some (x, s')) (D : DFG ((nex.goal, R, γ) :: Gs) s) :
+    DFG ((x.goal, R, γ) :: Gs) s' := by
+  exfalso
+  have hn : HoonMap.get s.soft nex.th.there = Option.none :=
+    D.ent _ (List.mem_cons_self ..) nex.th.there (List.mem_singleton_self _)
+  unfold Comp.softBond at e
+  obtain ⟨l, s1, e1, e⟩ := stateT_bind_some e
+  obtain ⟨g1, -, rfl⟩ := liftS_some e1
+  obtain ⟨o, s2, e2, e⟩ := stateT_bind_some e
+  obtain ⟨g2, -, rfl⟩ := liftS_some e2
+  obtain ⟨h, s3, e3, e⟩ := stateT_bind_some e
+  obtain ⟨g3, -, rfl⟩ := liftS_some e3
+  obtain ⟨u, s4, e4, e⟩ := stateT_bind_some e
+  obtain ⟨g4, -, rfl⟩ := liftS_some e4
+  obtain ⟨c, hc, -⟩ := Option.map_eq_some_iff.mp e
+  exact absurd (hc.symm.trans hn) (by simp)
+
+#check @dfG_softBond
+#print axioms dfG_softBond
+
 end Raw
 end SkaModel
 end Formalization
