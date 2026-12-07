@@ -1879,6 +1879,24 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- DPV: `+sect` WHOLE, `pes` A BELL, THE RENAMING FROM `KeyDefFree` (track C3, 2026-12-07,
+  `reports-2026-12-07/track-C3.md`; 56bdd050, fe77c46d, 4729c430, d3cbc042, d984d871).
+  `downParV_sect` (`+sect` whole keeps DPV given `SectCondOK`); `sectCondOK_of_site` (`SectCondOK`
+  from `GXD defD` and `CondSite`, open: `kur_sect` holds for any `cond`, so the count cannot place a
+  threaded definition); `pes` a bell PROVED (`FreshNJ`, `freshNJ_coerceSoftM`, `finPes_downPar`), so
+  `downPar_finishLFCS2` covers any `pes`; `unproxyArgPar_of` (`UnproxyArgPar` from O41's `KeyDefFree`
+  and `ArgNoKey`); `RunEndDPV` and `SoftDoneDP` restated where `+soft-done` starts with the soft map's
+  virtual parameters (`softV`: C2's `SoftDoneDP` input was too weak).  EXECUTED
+  (`checks/Ska/DownParSoftCheck.lean`): `plain` hops EXACTLY to `out` at all 68 soft calls of kind
+  `%call` / `%mean` (also audited from the Hoon), `KeyDefFree` and `ArgNoKey` at all 483; `ArgDefd`
+  fails (66 / 74 / 20).  `full17_linked` byte-identical.
+- `NoInto` OF THE RUN'S ENTRY AND `req`'S SOURCES ARE THEOREMS (track W21, 2026-12-07,
+  `reports-2026-12-07/track-W21.md`; ef82ea74, c2359f54, a4ffe277).  `Comp.runLCS2_done_noInto`
+  (`Post` carries `EntNI` for the result's target in every case; `memFinS2_of` loses `hent`,
+  `DoneItems` its NoInto conjunct); `Comp.softSrc_fin` (a new field `src` of `SoftHeads` / `SoftPend`
+  in the run, `kcsSrc_coerceLazyLS` after it; `Ska/RunTotalSrc.lean`).  `FrOff` gains `re`;
+  `CrashRet` asks its register below the counter.  `MemFinS2` asks ONE item: `SoftRest` (`last.body =
+  []`, the sock, `CutOK`).  `full17_linked` byte-identical.
 - `KidAt` OVER KEPT EDGES: THE PASS FORM HOLDS ON THE CORPUS AND `witCopyTwin` (track O40, 2026-12-07,
   `reports-2026-12-07/track-O40.md`; 782476e7, 329f39fe, 9975936b, 0b854320).  EXECUTED first
   (`checks/Ska/KidKeptCheck.lean`, 257 s): with exact kept-edge dominators the pass form holds after
