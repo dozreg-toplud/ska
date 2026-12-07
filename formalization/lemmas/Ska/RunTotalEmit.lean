@@ -625,20 +625,21 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
 #print axioms softEnt_fin
 
 /-- **What the answer of `+soft-done` still asks at an entry** (track W20): the fields of
-`SoftEmitOK` that `SoftEntG` does not give: the body of `last` is empty, the sock is not void, the
-registers of `req`, `CutOK`. -/
+`SoftEmitOK` that `SoftEntG` does not give, but the needs of `req` below `re` (a theorem at the
+finish, `Compiler.reqNB_fin`): the body of `last` is empty, the sock is not void, the source
+registers of `req` are below `re`, `CutOK`. -/
 def SoftRest (g : Gen Map) (c : SoftCall) : Prop :=
   (∀ b, HoonMap.get g.blocks c.last = some b → b.body = []) ∧ c.b.less ≠ Sock.void ∧
-    (∀ p ∈ c.req, p.1 < g.re ∧ NB g.re p.2) ∧ CutOK (Map := Map) c
+    (∀ p ∈ c.req, p.1 < g.re) ∧ CutOK (Map := Map) c
 
-/-- **`SoftEmitOK` from `SoftEntG` and `SoftRest`** (track W20). -/
+/-- **`SoftEmitOK` from `SoftEntG`, `SoftRest` and the needs of `req` below `re`** (track W20). -/
 theorem softEmitOK_of {g : Gen Map} {k : Nat} {c : SoftCall} (hd : g.drop = false) (E : SoftEntG g k c)
-    (R : SoftRest g c) : SoftEmitOK g k c := by
+    (R : SoftRest g c) (hn : ∀ p ∈ c.req, NB g.re p.2) : SoftEmitOK g k c := by
   obtain ⟨-, bh, th, eh, ph, fh, ah⟩ := E.head
   obtain ⟨-, bl, tl, el, pl, fl, al⟩ := E.last
   refine ⟨hd, E.key, ⟨E.lt _ (Or.inl rfl), bh, th, eh, ph, fh, ah⟩,
     ⟨E.lt _ (Or.inr (Or.inl rfl)), bl, tl, el, pl, R.1 bl el, fl, al⟩, E.kin, E.out, fun e => ?_, fun e => ?_,
-    R.2.1, R.2.2.1, R.2.2.2⟩
+    R.2.1, fun p hp => ⟨R.2.2.1 p hp, hn p hp⟩, R.2.2.2⟩
   · obtain ⟨-, b, t, eb, pb, fb, ab⟩ := E.plain e
     exact ⟨E.lt _ (Or.inr (Or.inr (Or.inl rfl))), b, t, eb, pb, fb, ab⟩
   · obtain ⟨a, body, ha, n1, -, b, t, eb, pb, fb, -⟩ := E.epil e
@@ -657,10 +658,12 @@ theorem softDone_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
-    (hR : ∀ k s, HoonMap.get g3.soft k = some s → SoftRest g3.g s) :
+    (hR : ∀ k s, HoonMap.get g3.soft k = some s → SoftRest g3.g s)
+    (hn : ∀ k s, HoonMap.get g3.soft k = some s → ∀ p ∈ s.req, NB g3.g.re p.2) :
     ∃ g3', softDone softEmit tapS g3 = some g3' := by
   obtain ⟨d3, E, D⟩ := softEnt_fin hpre hC h1 h2 hcov h3
-  exact softDone_fin hT hN hpre hC h1 h2 hcov h3 (fun k s hs => softEmitOK_of d3 (E k s hs) (hR k s hs)) D
+  exact softDone_fin hT hN hpre hC h1 h2 hcov h3
+    (fun k s hs => softEmitOK_of d3 (E k s hs) (hR k s hs) (hn k s hs)) D
 
 #check @SoftRest
 #check @softEmitOK_of

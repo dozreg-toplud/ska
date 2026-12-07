@@ -1,4 +1,5 @@
 import lemmas.Ska.TotInvSoftDone
+import lemmas.Ska.TotInvSoftReq
 import lemmas.Compiler.CompSccLoopSoftFinGate
 import lemmas.Ska.RawInvCLKUCopy
 
@@ -182,11 +183,8 @@ theorem re_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : C
 /-- The req fact at a bound of `re`. -/
 def ReqAt (R : Nat) (s : GenSf Map) : Prop := R ≤ s.g.re ∧ SoftReqLt s.g s.soft
 
-theorem softReqLt_up {g g' : Comp.Gen Map} {sm : Map SoftCall} (h : SoftReqLt g sm) (hr : g.re ≤ g'.re) :
-    SoftReqLt g' sm := fun k e he p hp => ndLt_mono (h k e he p hp) hr
-
 theorem kcs_liftS_req (R : Nat) {α : Type} (m : CM Map α) (hm : RB (Map := Map) m) : KCS (ReqAt (Map := Map) R) (liftS m) :=
-  kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, softReqLt_up h2.2 h1⟩) m hm
+  kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, softReqLt_up h1 h2.2⟩) m hm
 
 /-- **`+soft-ask` keeps the req fact** when the need it records has distinct registers below the
 bound. -/
@@ -233,7 +231,7 @@ theorem req_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : 
     rcases L.mem y ((mem_flatten _ _).mp hy) with hy | hy
     · exact Nat.lt_of_lt_of_le (hlo y hy) L.le
     · exact hy.2
-  have hs2 : ReqAt (Map := Map) g2.re ⟨g2, s1.soft⟩ := ⟨Nat.le_refl _, softReqLt_up hs.2 L.le⟩
+  have hs2 : ReqAt (Map := Map) g2.re ⟨g2, s1.soft⟩ := ⟨Nat.le_refl _, softReqLt_up L.le hs.2⟩
   have k := (kcsT_sureLoopS (I := ReqAt (Map := Map) g2.re) (T := NdLt g2.re) (fun m hm => kcs_liftS_req g2.re m hm)
     (fun o src N hN' => kcs_softAsk_req g2.re o src N hN')
     (fun N hN' a b hab => by
