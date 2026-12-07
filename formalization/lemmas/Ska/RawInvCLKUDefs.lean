@@ -13,11 +13,15 @@ the result's tree undefined (`du_of_gxd`): the run invariant of `checks/Ska/RawS
 `1024` and `512` (track O30; the author's rule of 2026-12-07: a register allocated from `+re` is
 either satisfied at once or put into the need to be satisfied later).
 
-* `defD`; `defSite_two` (two places that define one register count twice); **`du_of_gxd`**.
+* `defD`; `defSite_two` (two places that define one register count twice); **`du_of_gxd`**;
+  **`du_of_kurT`** (after a run with the count at `defD`), `gxd_gen0` (the start).
 * `SCR` (`RawInvCLSARunBase.lean`, the count of single assignment) is the instance of `kurT` at `id`,
   `SarSt` before and after, and `defD`, for a step that grows `bo` (`kurD_ofSCR`, `scr_ofKurD`).
 * The leaves at `defD`: `kurD_same` (a step that keeps the blocks has the count of its registers),
-  `kurD_re`, `kurD_emit` and `kurD_addOps` (the definitions they make are counted out of `ri`).
+  `kurD_emit` and `kurD_addOps` (the definitions they make are counted out of `ri`).
+* `DAx D`: those three primitives at a measure `D`; `dAx_noD`, `dAx_defD`.  A leaf of the run proved
+  from `DAx` holds at both (the next step of `DefUniq` through every run: the leaves of `KUSteps`,
+  `KUStepsS` and the soft steps over `DAx`, and `kurs_run` at `D`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -127,6 +131,15 @@ theorem du_of_gxd {g : Comp.Gen Map} {l : List Nat} (h : GXD defD g l) :
     simp only [defD] at this
     omega
 
+/-- **`DefUniq` after a run with the count at `defD`** from the potential at most one before: every
+definition below `re` and the result's registers undefined too (with `gxd_gen0` at the start). -/
+theorem du_of_kurT {σ α : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
+    {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} (h : kurT π I P ri m Q ro defD)
+    {s : σ} {x : α} {s' : σ} (p : P s) (e : m s = some (x, s')) (hg : GXD defD (π s) ri) :
+    DefUniq (π s').blocks ∧ (∀ y, Defd (π s').blocks y → y < (π s').re) ∧ ∀ y ∈ ro x, ¬ Defd (π s').blocks y := by
+  obtain ⟨l, -, c, -, -⟩ := h s x s' p e
+  exact du_of_gxd (gxd_of_count hg l c)
+
 /-- **The start of a run**: no block, no tree. -/
 theorem gxd_gen0 : GXD defD (gen0 : Comp.Gen Map) [] := fun y => by
   simp only [defD, sarDc_gen0, List.count_nil]
@@ -159,11 +172,6 @@ theorem kurD_same {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : C
   have := cnt_ofNoD c y
   show sarDc g'.blocks y + _ ≤ sarDc g.blocks y + _ + _
   rw [hb g x g' e]; omega
-
-theorem kurD_re (ri : List Nat) :
-    kurT id (fun _ => True) (fun _ => True) ri (re : CM Map Nat) (fun _ _ => True) (fun r => ri ++ [r]) defD :=
-  kurD_same (kur_ku (ku_re ri) fun _ _ _ _ _ _ => trivial) fun g x g' e => by
-    rw [re_apply] at e; cases e; rfl
 
 /-- **`+emit`**: the block's definitions are counted out of `ri`. -/
 theorem kurD_emit {b : Blob} {ri ro : List Nat} (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) :
@@ -209,16 +217,51 @@ theorem kurD_addOps {o : Nat} {A : List Pole} {ri ro : List Nat}
 #check @defD
 #check @defSite_two
 #check @du_of_gxd
+#check @du_of_kurT
 #check @gxd_gen0
 #check @kurD_ofSCR
 #check @scr_ofKurD
 #check @kurD_same
-#check @kurD_re
 #check @kurD_emit
 #check @kurD_addOps
 #print axioms du_of_gxd
+#print axioms du_of_kurT
 #print axioms kurD_emit
 #print axioms kurD_addOps
+
+/-! ## The measures that move as the definitions do
+
+A leaf of the run proved once from `DAx D` holds at `noD` (the count of the registers, `dAx_noD`) and
+at `defD` (`dAx_defD`, the count behind `DefUniq`): its registers are counted as `defD` asks (what a
+block defines is counted out of `ri`), which `noD` allows too. -/
+
+/-- **The primitives of `CM` at the measure `D`**: a step that keeps the blocks keeps its count, and
+`+emit` and `+add-ops` count the definitions they make out of `ri`. -/
+structure DAx (D : Comp.Gen Map → Nat → Nat) : Prop where
+  same : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
+    {ro : α → List Nat}, kurT id (fun _ => True) P ri m Q ro → (∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) →
+      kurT id (fun _ => True) P ri m Q ro D
+  emit : ∀ (b : Blob) (ri ro : List Nat), (∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) →
+    kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D
+  addOps : ∀ (o : Nat) (A : List Pole) (ri ro : List Nat), (∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) →
+    kurT id (fun _ => True) (fun _ => True) ri (addOps o A : CM Map Unit) (fun _ _ => True) (fun _ => ro) D
+
+theorem dAx_noD : DAx (Map := Map) noD where
+  same := fun h _ => h
+  emit := fun b ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_emit ri b)
+    fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+    fun _ y => by have := hc y; omega
+  addOps := fun o A ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_addOps ri o A)
+    fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+    fun _ y => by have := hc y; omega
+
+theorem dAx_defD : DAx (Map := Map) defD :=
+  ⟨fun h hb => kurD_same h hb, fun _ _ _ hc => kurD_emit hc, fun _ _ _ _ hc => kurD_addOps hc⟩
+
+#check @DAx
+#check @dAx_noD
+#check @dAx_defD
+#print axioms dAx_defD
 
 end Raw
 end SkaModel
