@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE REQ POTENTIAL IN `kurT`; `DefUniq` AT THE `FinState` FROM `SoftDoneCnt` (track O46, 2026-12-07,
+  `reports-2026-12-07/track-O46.md`; 36677f54, d3d590b1).  `bakeNeed_regs` (the baked registers are a
+  sublist of the need's), `BakeRegs` (a premise on `bake`, proved at the glue's instance:
+  `bakeRegs_bakeNeed`), `DAx.bakedImm`, `du_bakedImm`.  Form B of the potential: `kurT` / `KeepI` /
+  `KULift` / `kurR` take `X` (default none); the soft chain runs at `softX Rq` with `SoftPot Rq` in
+  `KUStepsIS`; `Ska/RawInvSoftPot.lean` (`mapPot`, `reqPot`, `softPot_req`).  `du_coerced` ends at
+  `GXD defD g3.g (reqPot g3.soft ++ flattenNeed nedFinal)`; `du_finState` gives `DefUniq` at the
+  `FinState` from `SoftDoneCnt` (open: `+soft-done`'s count) and `BakeRegs`;
+  `defOnceR_finishLFCS2` takes those in place of `hU`.  FINDING: in `+soft-emit`'s `kin = 0` branch
+  the merge block (`mov merged pro`) is emitted before `emir plain` rewrites the call block that still
+  defines `pro` (Hoon order, not a bug): the merge and the `emir` count as one step.  `full17_linked`
+  byte-identical.
 - THE GOAL FACTS OF `ReqTop` EXECUTED; `(a)` IS NO INVARIANT, `(a-w)` IS (track W24, 2026-12-07,
   `reports-2026-12-07/track-W24.md`; e3022c12 .. 32024993).  `checks/Ska/GoalRegCheck.lean` (a copy of
   `runLCS2` with a test at the start and end of every case, 501 records, nothing fails): (a) no fork or
