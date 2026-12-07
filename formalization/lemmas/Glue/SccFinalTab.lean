@@ -1,6 +1,7 @@
 import lemmas.Glue.LeavesOfM2
 import lemmas.Glue.PokeOtherFast
 import lemmas.Glue.Instance17
+import lemmas.Glue.OneAnsTab
 
 /-!
 # `SccFinal` (the field `fin` of `FinTabOK`) from the leaves of the table (track K57, 2026-12-05)
@@ -169,9 +170,6 @@ structure FinRest (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit))
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- CHOICE of the gate's `sof` (`sofIsTest_envOf`; `rfl` at `sofTest`). -/
   sofIs : ∀ ms p q c nb, SofIsTest (envTab st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb
-  /-- TOTALITY (M2.4, the leaf `TableLeaves.ans`): the model's compile of a one-bell callee answers
-  at the table's environment, with the table's need and sure need. -/
-  ans : ∀ b, InSc sc b → doneT st.long b = true → OneAnsT st.long COLE (A 0) b
   /-- MODEL FACT (`OneFData`): `F` admits the table's one-bell compile. -/
   oneF : ∀ b, InSc sc b → doneT st.long b = true → OneFData F st st.long COLE b
   /-- TOTALITY and MODEL FACTS of a loop (`LoopLeft`, track K56: `run` totality; `envIs`, `fdata`
@@ -200,7 +198,8 @@ structure FinLeft (F : FinData) (st : PSt) (sc : FinMap Bell (FinMap Bell Unit))
 for `+compile-unary` too; track K59: over the kind `MO0`, was at the kind of `RNest`, and from
 `FinRest`, was from `FinLeft`, whose state facts it did not read; so it gives the field `table` of
 `GateLeaves` too, at the kind `Noun`): at a state whose `sccs.cache` is `sc` and is `PGood6`, the
-leaves `oneOut` and `loop` are `tableLeaves_of_m2`, `ans` is the field, and every bell of `sc` is in
+leaves `oneOut` and `loop` are `tableLeaves_of_m2`, `ans` is `finRestAns` (track W28; it was the
+field `FinRest.ans`), and every bell of `sc` is in
 the class `OneCls` (`oneCls_of_states`). -/
 theorem leaves_of_rest {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {μ : Type} [NestKind μ] (MO0 : μ)
@@ -219,7 +218,7 @@ theorem leaves_of_rest {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell U
     rw [hg5.sccsIs b' S hS'] at hself
     exact (sccSet_get.1 hself).1
   obtain ⟨lib, hib⟩ := hg5.invB
-  exact ⟨{ ans := fun b' hb' hd _ => lf.ans b' hb' hd, oneOut := hT.1, loop := hT.2 }, fun b' hb' =>
+  exact ⟨{ ans := fun b' hb' hd _ => finRestAns hg6 hh h190 b' hb' hd, oneOut := hT.1, loop := hT.2 }, fun b' hb' =>
     oneCls_of_states hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
       (invB_noAx0 hib) (hkey b' hb')⟩
 

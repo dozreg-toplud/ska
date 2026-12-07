@@ -40,6 +40,8 @@ reference's run answers, the soft run answers the same with an empty `soft.gen`)
 
 Track W28 (2026-12-07): the field `naryReturns` of `LinkedLeft` is gone: `hT.naryReturns` is
 `naryReturns_of_rest` (track T1b, `Glue/NaryRest.lean`) from `hD` and the field `rest`.
+The field `ans` of `FinRest` (asked in `rest` and `finRest`) is gone: `leaves_of_rest` reads
+`finRestAns` (track T1, `Glue/OneAnsTab.lean`), whose W26 item is `Compiler.doneItems_of_run`.
 
 `full17_top`, `FinTabOK`, `Glue/Top17.lean` are unchanged.
 -/
@@ -81,7 +83,7 @@ Kinds (track K56, section 1): TOTALITY (a model answers, or the pill returns at 
 fact of the Lean models alone), CONTRACT (of the emitted code), CHOICE (of the prover).  No field
 says that a function of the compiler returns a model's value. -/
 structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop where
-  /-- CHOICE (`sof`, `FinRest.sofIs`), TOTALITY (`FinRest.answers`, `ans`, and `inl`, `run`, `may`,
+  /-- CHOICE (`sof`, `FinRest.sofIs`), TOTALITY (`FinRest.answers`, and `inl`, `run`, `may`,
   `must` of `loop`) and MODEL FACTS (`FinRest.oneF`, `envIs` and `fdata` of `loop`, the
   leaf `callees`) at every `UnaryRun` pair (`RestAll`, track K59): what the links `env` and `cache`
   and the reach of the two state facts `inl0`, `agree0` take. -/
