@@ -39,7 +39,7 @@ theorem finishLFC_contractR (lib : Lib) {env : CallEnv} {P : Noun → Prop} {fR 
     {c : Straight Map} (h : finishLFC (S := S) env nommR ord less bake = some c) :
     ∀ s, P s → CapeAxes less s → ∀ args, SkaModel.split c.need s = some args →
       ContractFwd lib N s (nommRFOf fR) args c ∧ ContractBwd lib N s (nommRFOf fR) args c :=
-  finishLFC_contractGBN lib N (fun hr =>
+  finishLFC_contractGBN lib N (d := false) (fun hr =>
     ⟨(sixDN_nommR lib env Hcall (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1,
       (sixDN_nommR lib env Hcall (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).2.2⟩) hbake h
 

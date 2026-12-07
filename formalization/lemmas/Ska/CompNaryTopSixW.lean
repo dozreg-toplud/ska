@@ -195,9 +195,9 @@ theorem finishLFC_contractGBW (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f
   rw [coerceLazyL_walkB, ← hth, hW _ (fun o g => coerceLazy_bunt (needOrdAllocRegs_notThis hord h2) less o g),
     ← coerceLazyL_walkB] at h3
   rw [← hth] at h4 hts
-  have T : TopSB gE nex :=
+  have T : TopSG gE nex :=
     { ext := R.ext
-      grow := R.grow
+      grow := R.grow.toR
       cfr := R.cfr
       lo := R.lo
       hi := R.hi
@@ -215,23 +215,24 @@ theorem finishLFC_contractGBW (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f
         · exact a.elim
         · exact a, ((R.eregs e he).2 r hr).2⟩⟩
       labs := R.labs
-      nodup := R.nodup
+      labDisj := labDisj_of_nodup R.nodup
       ncond := R.ncond
       econd := R.econd }
   have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.done : CGoal S) tm r → r = Tone.two tm := fun hb => by
     rcases hb with e | ⟨_, _, hp⟩
     · exact e
     · exact hp.elim
-  have F := finishTopF_genB lib T R.ent hnent (fwdPhi lib N P f)
+  have F := finishTopF_genB lib T R.nodup R.ent hnent (fwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν n tm r hs hN hS hF hm hI htr => by
       obtain ⟨ton, st', -, -, he, hrel⟩ :=
-        R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag hned regs hh hn
+        R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm (fun st' => ag st' t) hned regs hh hn
       exact ⟨ton, st', he, hrel⟩)
     (fun σ O st t gul s hfs Inv ν n tm r hs _ _ _ hm _ htr =>
       ⟨Tone.two t, st, rfl, by rw [bad ((R.nec s hs hfs).1 gul n tm r hm)]; exact ToneRel.two htr⟩) h2 h3 h4 hts
-  have B := finishTopF_genB lib T R.ent hnent (bwdPhi lib N P f)
+  have B := finishTopF_genB lib T R.nodup R.ent hnent (bwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν tm hs hN hS hB hI htr ton st'' hx => by
-      obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag hned regs hh hn _ hx
+      obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs (fun st' => ag st' t) hned
+        regs hh hn _ hx
       obtain ⟨ton', st', -, -, he, hrel⟩ := G
       rw [he] at hx
       cases hx

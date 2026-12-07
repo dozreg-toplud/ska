@@ -3,9 +3,8 @@
 
 `six_doneGBN` is the text of `six_doneGB` (CompSixLSDone.lean) with the
 conclusion `SixDN` (`SixD` and the jump at no entry) and one more bullet at
-the end; `finishLFC_contractGBN` is the text of `finishLFC_contractGB`
-(CompNaryTop.lean) from `RunOKGB` and the jump at no entry in place of
-`DoneOK`.  The rest (the tree of `nommR`) is written here.
+the end (`finishLFC_contractGBN`, once its second copied text, is written
+once over both towers in CompNaryTop.lean since track B5).  The rest (the tree of `nommR`) is written here.
 Run from formalization/: python3 tools/gen/sixr.py
 """
 import re, sys
@@ -44,16 +43,8 @@ six += '''
     · have := lb e h; omega
 '''
 
-top = grab('lemmas/Ska/CompNaryTop.lean', 'finishLFC_contractGB')
-top = rep(top, 'theorem finishLFC_contractGB ', 'theorem finishLFC_contractGBN ')
-top = rep(top, '      some (nex, gE) → DoneOK lib N P f gen0 gE nex)',
-          '      some (nex, gE) → RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex ∧\n        nex.th.there ∉ (entries nex.laz).map Prod.fst)')
-top = rep(top, '  have R := D.run\n', '  have R := D.1\n')
-top = rep(top, 'D.nent', 'D.2', 2)
-top = re.sub(r'^/--.*?-/', '/-- **`finishLFC_contractGB` from `RunOKGB` and the jump at no entry**, the\ntwo fields of `DoneOK` it reads (a `%6` meets no `DoneOK`: its result is\nnot flat).  The text of `finishLFC_contractGB`. -/', top, count=1, flags=re.S)
-
 head = open('tools/gen/sixr_head.lean').read()
 tail = open('tools/gen/sixr_tail.lean').read()
-out = head + six + '\n' + top + '\n' + tail
+out = head + six + '\n' + tail
 open('lemmas/Ska/CompSixLSR.lean', 'w').write(out)
 print('ok', len(out))

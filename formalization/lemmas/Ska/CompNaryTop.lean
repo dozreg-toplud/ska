@@ -1,6 +1,7 @@
 import lemmas.Ska.CompUnproxyTop
 import lemmas.Ska.CompLBDone
 import lemmas.Ska.CompFourTop
+import lemmas.Ska.CompGenTop
 
 /-!
 # The n-ary top with calls
@@ -48,14 +49,14 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 `+coerce-lazy` and `+to-straight` in place of `+kerf`): what `hsem` says of
 the run's jump, the code entered with the split of a subject with the cape's
 axes does. -/
-theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1 nex)
-    (hent : Entry g1 (CGoal.done : CGoal S) nex.th)
+theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 nex)
+    (hnd0 : ((entries nex.laz).map Prod.fst).Nodup) (hent : Entry g1 (CGoal.done : CGoal S) nex.th)
     (hnent : nex.th.there ∉ (entries nex.laz).map Prod.fst)
     (Φ : (σ : Type) → Oracle σ → σ → Trace → Noun → Noun → Option (Tone × σ) → Prop)
     (hsem : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s : Noun),
-      (∀ st' : σ, AgreeUB lib O c gul st' t cf ned gen0 g1 nex.laz s s) → (∀ r, NMem ned r → g1.re ≤ r) →
-      ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s →
+      (∀ (st' : σ) (t' : Trace), AgreeUB lib O c gul st' t' cf ned gen0 g1 nex.laz s s) →
+      (∀ r, NMem ned r → g1.re ≤ r) → ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s →
       Φ σ O st t gul s (goJ lib O c gul st regs t nex.th))
     (hnec : ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s : Noun),
       ¬ FitsS nex.laz.sure s → Φ σ O st t gul s (some (Tone.two t, st)))
@@ -94,7 +95,7 @@ theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1
     · exact ⟨b.body, b.fin, by rw [hb, ← hp]⟩
     · exact e.elim
   have regs1 : ∀ r, NMem nex.laz.sure.ned r → r < g1.re := fun r hr => (R.regs r hr).2
-  have hnd : (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup := List.nodup_cons.mpr ⟨hnent, R.nodup⟩
+  have hnd : (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup := List.nodup_cons.mpr ⟨hnent, hnd0⟩
   -- `+coerce-lazy`
   obtain ⟨bo8, dr8, re8, oth8, Froot, Fents⟩ := coerceLazyL_spec h3 d1 dist5 (fun r hr => (mem5 r hr).2)
     ⟨R.dist, fun r hr => Nat.lt_of_lt_of_le (regs1 r hr) l5,
@@ -134,8 +135,8 @@ theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1
       HoonMap.get g4.blocks o = HoonMap.get g1.blocks o := fun o h1 h2 =>
     (F4.other o h1).trans (oth8 o h1 h2)
   -- every block goes down
-  have D1 : DownRk (upRk g1.blocks) g1.blocks := downRk_gen0 R.grow
-  have D4 : DownRk (upRk g1.blocks) g4.blocks := downRk_of_fins D1 fun k b' hk => by
+  obtain ⟨ρ, D1⟩ := R.grow.downRk_gen0
+  have D4 : DownRk ρ g4.blocks := downRk_of_fins D1 fun k b' hk => by
     by_cases e1 : k = nex.th.there
     · subst e1; rw [hB4] at hk; cases hk; exact ⟨_, hB, rfl⟩
     by_cases e2 : k ∈ (entries nex.laz).map Prod.fst
@@ -150,7 +151,7 @@ theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1
     simp [c1, HoonMap.get_put]
   have hag : ∀ k, k ≠ nex.th.there → HoonMap.get c1.blocks k = (HoonMap.get g4.blocks k).map (unproxyBlob g1.cond) :=
     fun k hk => by simp [c1, HoonMap.get_put, hk, get_mapVals]
-  have Dc : DownRk (upRk g1.blocks) c1.blocks := by
+  have Dc : DownRk ρ c1.blocks := by
     intro k b hk
     by_cases e : k = nex.th.there
     · subst e; rw [hc1o] at hk; cases hk; exact downRk_unproxy _ (D1 _ _ hB)
@@ -169,14 +170,14 @@ theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1
   have hj : nex.th = jmp0 nex.th.there := by
     have ha := R.args
     rcases hth : nex.th with ⟨args', there⟩; rw [hth] at ha; simp only at ha; subst ha; rfl
-  have ag : ∀ st' : σ, AgreeUB lib O c1 gul st' t g1.cond nedF gen0 g1 nex.laz s s := fun st' => by
+  have ag : ∀ (st' : σ) (t' : Trace), AgreeUB lib O c1 gul st' t' g1.cond nedF gen0 g1 nex.laz s s := fun st' t' => by
     refine ⟨fun o _ _ hnl => ?_, fun e he => ?_⟩
     · by_cases e : o = nex.th.there
       · subst e; rw [hc1o, hB]; rfl
       · rw [hag o e, oth4 o e hnl]
     · obtain ⟨A, Be, th, h1', h4', uA, sA⟩ := hents e he
       have ne : e.1 ≠ nex.th.there := fun eq => hnent (eq ▸ List.mem_map_of_mem he)
-      refine ⟨A, Be, th, h1', ?_, (sA lib σ O c1 gul st' t s hP).mono l5⟩
+      refine ⟨A, Be, th, h1', ?_, (sA lib σ O c1 gul st' t' s hP).mono l5⟩
       rw [hag _ ne, h4']
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, uA, renFin]
   have dj : ∀ x, NMem nedF x → ¬ NMem nex.laz.sure.ned x := fun x hx hl => by
@@ -191,21 +192,119 @@ theorem finishTopF_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1
     simpa only [unproxyBlob, renBlob, List.map_nil] using this
   · rw [SoC fo]; exact hnec σ O st t gul s fo
 
-/-- **The n-ary contract from `DoneOK` under `%done`** (`finishLUC_contractGB`
-for `finishLFC`): the n-ary code of a nomm whose run for `%done` from `gen0`
-meets `DoneOK` at the needs `N` meets both halves of the contract for `N` on
-every subject of `P` with the cape's axes, entered with its split. -/
-theorem finishLFC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (N : Needs)
+/-! ## The run fact over the two towers -/
+
+/-- **`AgreeUB` with distinct labels is `AgreeGA`** (`EntA.ofBlock` at each entry). -/
+theorem AgreeUB.toGA {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
+    {cond : Map (Nat × List Nat)} {ned : Need} {g0 g1 : Gen Map} {laz : Lazy S} {s0 s : Noun}
+    (h : AgreeUB lib O c gul st t cond ned g0 g1 laz s0 s) (hnd : ((entries laz).map Prod.fst).Nodup) :
+    AgreeGA lib O c gul st t cond ned g0 g1 laz s0 s := by
+  refine ⟨h.1, fun o ho _ => ?_⟩
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
+  obtain ⟨A, B, th, h1, h2, h3⟩ := h.2 e he
+  refine ⟨B, th, h1, ?_⟩
+  rw [suresAt_single hnd he]
+  exact EntA.ofBlock h2 h3.toL
+
+/-- **The run fact the n-ary top reads, over the two towers**: `RunOKGB` (`d = false`, the old
+tower), or `RunOKGD` (`d = true`, the class under `%done` of `frag0_all`) with the result's labels
+apart (`RunOKGD` asks only `LabDisj`; `+coerce-lazy`'s spec reads distinct labels). -/
+def RunOKGF (d : Bool) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map)
+    (nex : NextL S) : Prop :=
+  match d with
+  | false => RunOKGB (Map := Map) lib N P f goal g0 g1 nex
+  | true => RunOKGD (Map := Map) lib N P f goal g0 g1 nex ∧ ((entries nex.laz).map Prod.fst).Nodup
+
+section RunOKGF
+variable {d : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gE : Gen Map} {nex : NextL S}
+
+/-- **The top's frame of a run from `gen0` under `%done`**, in either tower. -/
+theorem RunOKGF.top (R : RunOKGF (Map := Map) d lib N P f (CGoal.done : CGoal S) gen0 gE nex) :
+    TopSG gE nex ∧ ((entries nex.laz).map Prod.fst).Nodup ∧ Entry gE (CGoal.done : CGoal S) nex.th ∧
+      ∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f (CGoal.done : CGoal S) s := by
+  have args : ∀ (ent : Entry gE (CGoal.done : CGoal S) nex.th), nex.th.args = [] := fun ent => by
+    rcases ent with ⟨b, _, _, ha⟩ | e
+    · exact ha
+    · exact e.elim
+  have regs : ∀ r, GMem (CGoal.done : CGoal S) r ∨ ((gen0 : Gen Map).re ≤ r ∧ r < gE.re) →
+      (gen0 : Gen Map).re ≤ r ∧ r < gE.re := fun r h => h.elim (fun e => e.elim) id
+  have eregs : ∀ r, (GMem (CGoal.done : CGoal S) r ∨ (gen0 : Gen Map).re ≤ r) ∧ r < gE.re →
+      (gen0 : Gen Map).re ≤ r ∧ r < gE.re := fun r h => ⟨h.1.elim (fun e => e.elim) id, h.2⟩
+  cases d with
+  | false =>
+    have R : RunOKGB (Map := Map) lib N P f (CGoal.done : CGoal S) gen0 gE nex := R
+    exact ⟨⟨R.ext, R.grow.toR, R.cfr, R.lo, R.hi, args R.ent, fun r hr => regs r (R.regs r hr), R.dist,
+      fun e he => ⟨(R.eregs e he).1, fun r hr => eregs r ((R.eregs e he).2 r hr)⟩, R.labs,
+      labDisj_of_nodup R.nodup, R.ncond, R.econd⟩, R.nodup, R.ent, R.nec⟩
+  | true =>
+    obtain ⟨R, hnd⟩ := R
+    exact ⟨⟨R.ext, R.grow, R.cfr, R.lo, R.hi, args R.ent, fun r hr => regs r (R.regs r hr), R.dist,
+      fun e he => ⟨(R.eregs e he).1, fun r hr => eregs r ((R.eregs e he).2 r hr)⟩, R.labs,
+      R.labDisj, R.ncond, R.econd⟩, hnd, R.ent, R.nec⟩
+
+/-- **The forward `sem` the top reads**, in either tower: with the program agreeing at every state
+and trace (`AgreeUB`) and the fills reading registers at or above the run's. -/
+theorem RunOKGF.semU {goal : CGoal S} {g0 : Gen Map} (R : RunOKGF (Map := Map) d lib N P f goal g0 gE nex) :
+    ∀ (cf : Map (Nat × List Nat)), (∀ k, k < gE.re → HoonMap.get cf k = HoonMap.get gE.cond k) →
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat)
+      (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
+    ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
+    minkF lib gul n tm s f = some r →
+    (∀ (st' : σ) (t' : Trace), AgreeUB lib O c gul st' t' cf ned g0 gE nex.laz s0 s) →
+    (∀ x, NMem ned x → gE.re ≤ x) → ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
+    GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r := by
+  intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+  cases d with
+  | false =>
+    have R : RunOKGB (Map := Map) lib N P f goal g0 gE nex := R
+    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => ag st' t) hned regs hh hn
+  | true =>
+    obtain ⟨R, hnd⟩ := R
+    exact goalSemCM_monoK (fun z hz => Or.inl hz) goal r (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s
+      r hI htr hs hm (fun st' t' => (ag st' t').toGA hnd) (nedOK_of_ge hned) regs hh hn)
+
+/-- **The backward `sem` the top reads**, in either tower. -/
+theorem RunOKGF.semBU {goal : CGoal S} {g0 : Gen Map} (R : RunOKGF (Map := Map) d lib N P f goal g0 gE nex) :
+    ∀ (cf : Map (Nat × List Nat)), (∀ k, k < gE.re → HoonMap.get cf k = HoonMap.get gE.cond k) →
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+      (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
+    ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
+    (∀ (st' : σ) (t' : Trace), AgreeUB lib O c gul st' t' cf ned g0 gE nex.laz s0 s) →
+    (∀ x, NMem ned x → gE.re ≤ x) → ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
+    ∀ res, goJ lib O c gul st regs t nex.th = some res →
+    ∃ r, Mink lib gul tm s f r ∧
+      GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r := by
+  intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+  cases d with
+  | false =>
+    have R : RunOKGB (Map := Map) lib N P f goal g0 gE nex := R
+    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => ag st' t) hned regs hh hn res hres
+  | true =>
+    obtain ⟨R, hnd⟩ := R
+    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
+      (fun st' t' => (ag st' t').toGA hnd) (nedOK_of_ge hned) regs hh hn res hres
+    exact ⟨r, hm, goalSemCM_monoK (fun z hz => Or.inl hz) goal r G⟩
+
+end RunOKGF
+
+/-- **The n-ary contract from the run under `%done`, in either tower** (`RunOKGF d`, the jump at no
+entry): the n-ary code of a nomm whose run for `%done` from `gen0` meets it at the needs `N` meets
+both halves of the contract for `N` on every subject of `P` with the cape's axes, entered with its
+split.  `d = false` is the old tower's (`finishLFC_contractGB` from `DoneOK`, the `%6` tops of
+`CompSixLSR.lean`), `d = true` the class under `%done` (`DoneGS`) with the labels apart. -/
+theorem finishLFC_contractGBN (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (N : Needs)
+    {d : Bool}
     (hR : ∀ {nex : NextL S} {gE : Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) =
-      some (nex, gE) → DoneOK lib N P f gen0 gE nex)
+      some (nex, gE) → RunOKGF (Map := Map) d lib N P f (CGoal.done : CGoal S) gen0 gE nex ∧
+        nex.th.there ∉ (entries nex.laz).map Prod.fst)
     {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
     {c : Straight Map} (h : finishLFC (S := S) env nm ord less bake = some c) :
     ∀ s, P s → CapeAxes less s → ∀ args, SkaModel.split c.need s = some args →
       ContractFwd lib N s f args c ∧ ContractBwd lib N s f args c := by
   unfold finishLFC at h
   obtain ⟨⟨nex, gE⟩, hr, h⟩ := Option.bind_eq_some_iff.mp h
-  have D := hR hr
-  have R := D.run
+  obtain ⟨R, hnent⟩ := hR hr
+  obtain ⟨T, hnd, hent, hnec⟩ := R.top
   simp only at h
   split at h
   · cases h
@@ -213,50 +312,27 @@ theorem finishLFC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f 
   simp only [hbake, List.map_nil] at h
   obtain ⟨⟨u3, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u4, g4⟩, h4, hts⟩ := Option.bind_eq_some_iff.mp h
-  have T : TopSB gE nex :=
-    { ext := R.ext
-      grow := R.grow
-      cfr := R.cfr
-      lo := R.lo
-      hi := R.hi
-      args := by
-        rcases R.ent with ⟨b, _, _, ha⟩ | e
-        · exact ha
-        · exact e.elim
-      regs := fun r hr => by
-        rcases R.regs r hr with e | e
-        · exact e.elim
-        · exact e
-      dist := R.dist
-      eregs := fun e he => ⟨(R.eregs e he).1, fun r hr => ⟨by
-        rcases ((R.eregs e he).2 r hr).1 with a | a
-        · exact a.elim
-        · exact a, ((R.eregs e he).2 r hr).2⟩⟩
-      labs := R.labs
-      nodup := R.nodup
-      ncond := R.ncond
-      econd := R.econd }
   have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.done : CGoal S) tm r → r = Tone.two tm := fun hb => by
     rcases hb with e | ⟨_, _, hp⟩
     · exact e
     · exact hp.elim
-  have F := finishTopF_genB lib T R.ent D.nent (fwdPhi lib N P f)
+  have F := finishTopF_genB lib T hnd hent hnent (fwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν n tm r hs hN hS hF hm hI htr => by
       obtain ⟨ton, st', -, -, he, hrel⟩ :=
-        R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag hned regs hh hn
+        R.semU cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag hned regs hh hn
       exact ⟨ton, st', he, hrel⟩)
     (fun σ O st t gul s hfs Inv ν n tm r hs _ _ _ hm _ htr =>
-      ⟨Tone.two t, st, rfl, by rw [bad ((R.nec s hs hfs).1 gul n tm r hm)]; exact ToneRel.two htr⟩) h2 h3 h4 hts
-  have B := finishTopF_genB lib T R.ent D.nent (bwdPhi lib N P f)
+      ⟨Tone.two t, st, rfl, by rw [bad ((hnec s hs hfs).1 gul n tm r hm)]; exact ToneRel.two htr⟩) h2 h3 h4 hts
+  have B := finishTopF_genB lib T hnd hent hnent (bwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν tm hs hN hS hB hI htr ton st'' hx => by
-      obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag hned regs hh hn _ hx
+      obtain ⟨r, hm, G⟩ := R.semBU cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag hned regs hh hn _ hx
       obtain ⟨ton', st', -, -, he, hrel⟩ := G
       rw [he] at hx
       cases hx
       exact ⟨r, hm, hrel⟩)
     (fun σ O st t gul s hfs Inv ν tm hs _ _ _ _ htr ton st' hx => by
       cases hx
-      obtain ⟨r, hm, hb⟩ := (R.nec s hs hfs).2 gul tm
+      obtain ⟨r, hm, hb⟩ := (hnec s hs hfs).2 gul tm
       rw [bad hb] at hm
       exact ⟨_, hm, ToneRel.two htr⟩) h2 h3 h4 hts
   intro s hs hca args hsp
@@ -264,6 +340,20 @@ theorem finishLFC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f 
     fun σ Inv ν O gul ti tm hN hS hB st ton st' hI htr hx => ?_⟩
   · exact F σ O st s args ti gul hca hsp Inv ν n tm r hs hN hS hF hm hI htr
   · exact B σ O st s args ti gul hca hsp Inv ν tm hs hN hS hB hI htr ton st' hx
+
+/-- **The n-ary contract from `DoneOK` under `%done`** (`finishLUC_contractGB`
+for `finishLFC`): the n-ary code of a nomm whose run for `%done` from `gen0`
+meets `DoneOK` at the needs `N` meets both halves of the contract for `N` on
+every subject of `P` with the cape's axes, entered with its split
+(`finishLFC_contractGBN` at `d = false`). -/
+theorem finishLFC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (N : Needs)
+    (hR : ∀ {nex : NextL S} {gE : Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) =
+      some (nex, gE) → DoneOK lib N P f gen0 gE nex)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c : Straight Map} (h : finishLFC (S := S) env nm ord less bake = some c) :
+    ∀ s, P s → CapeAxes less s → ∀ args, SkaModel.split c.need s = some args →
+      ContractFwd lib N s f args c ∧ ContractBwd lib N s f args c :=
+  finishLFC_contractGBN lib N (d := false) (fun hr => ⟨(hR hr).run, (hR hr).nent⟩) hbake h
 
 /-- **The n-ary contract of a bell** from `DoneOK` of its run on the bell's
 subjects, when nothing is baked and the bell's cape has no `[| |]`. -/
