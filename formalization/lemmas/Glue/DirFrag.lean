@@ -277,7 +277,14 @@ without `%6` in place of `p` of `consShape`); the 12 others call off the tail (i
 the `p` of a `%7`).  Track B7: at all 12 the `+past` in front of a call parks the need of the other
 half of a cons or of the recipient of a `%10` (a direct call to a callee that is not pure is hinted;
 `BakeDirCheck`, section `The 12 off-tail members park`), and the new tower has no cons or `%10` with
-a parked half; the `%7` chains that hold the calls are in `NextGC0` (`nextGC0_tailAnn`). -/
+a parked half; the `%7` chains that hold the calls are in `NextGC0` (`nextGC0_tailAnn`).  Track B8: the
+22 `+past` sites of the 12 by kind (`BakeDirCheck`, `parkSites`: a cons's head half parked over a
+hinted tail 4, a cons's tail result over a hinted head 6, a `%10`'s recipient half over a hinted `v`
+11, its new part's result over a hinted recipient 1); a parked result without entries is in the new
+tower (`runOKGen_park`, `nextGC0_pastL`, `Ska/CompGenPark.lean`); the cons and `%10` around it are
+not: `runOKGen_consG0` reads its parts' runs as `ConsGAt.rq` / `rp` (`runLC` of the two nomms at
+fixed goals, so a part cannot be "`q`, then `+past`", nor run behind a parking block) and asks
+`MinkEq` of both parts (`semCoreG_consG`), which a calling part has not. -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
