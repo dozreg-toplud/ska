@@ -1987,93 +1987,19 @@ theorem kidCopy_dropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l �
   rw [hbJ] at hb; cases hb
   rw [if_neg hrJ] at hinfo
   by_cases hA : ∃ p ∈ gJ.rev J, ∃ u, EdgeIn bl J k p (some u)
-  · -- (a) the parameter rule
-    have hKs : ∀ pre' l' g', topo = pre' ++ l' → aliasWalk pick nargs bl pre' (aliasInit rev) = some g' →
-        KInv bl J s v pre' g' :=
-      kg_walk hpick hD hT (KInv bl J s v) (kinv_init rev) (fun pre' o l' g1 g1' hto' hw' hS1 hK1 h => by
-        have ht' : TopoOK bl (pre' ++ o :: l') := hto' ▸ hT.1.1
-        refine kinv_step hD ht' hS1 hK1 h (fun _ hRo b hb => hnodst o b hRo hb) (fun e => ?_)
-        obtain ⟨e1, e2⟩ := hatJ hto' e hw'
-        subst pre' g1 o
-        rw [hstepJ] at h
-        have e2 := Option.some.inj h
-        subst g1'
-        have hIJ' := sst_step hpick hD htJ hIJ hstepJ
-        have hos : gJ'.old s = s := Classical.byContradiction fun hne => by
-          obtain ⟨o', -, hRo', b', hb', hm⟩ := hIJ'.oldw s hne
-          exact hnodst o' b' hRo' hb' hm
-        have hvalp : ∀ p ∈ gJ.rev J, ∀ pb j' u', HoonMap.get gJ.new p = some pb → j' ∈ getJmps pb.fin →
-            j'.there = J → j'.args[k]? = some (some u') →
-            ∃ x, aliasIn gJ (p, j'.args.drop k) = some (some x) ∧ x.hasImm = some (Noun.atom v) := by
-          intro p hp pb j' u' hpb hj' he' hk'
-          obtain ⟨hpp, hRp, -⟩ := hlisted p hp
-          obtain ⟨bp, hbp, hh⟩ := hK1.hops p pb hpb
-          obtain ⟨-, -, hip, -⟩ := hK1.kept p (Or.inr (by rw [hpb]; rfl))
-          obtain ⟨ip, hip⟩ := Option.isSome_iff_exists.mp hip
-          rcases hh with ⟨-, h2⟩ | ⟨t, f, ht1, ht2⟩
-          · rw [h2 j' hj'] at hk'; simp at hk'
-          · rw [ht2] at hj'
-            simp only [getJmps, List.mem_singleton] at hj'
-            subst j'
-            have hk2 := hk'
-            simp only [List.getElem?_map] at hk2
-            obtain ⟨a, ha, hau⟩ := Option.map_eq_some_iff.mp hk2
-            obtain ⟨u, rfl, hfu⟩ := Option.map_eq_some_iff.mp hau
-            have htj : t ∈ getJmps bp.fin := by rw [ht1]; simp [getJmps]
-            have hE : EdgeIn bl J k p (some u) := ⟨bp, t, hRp, hbp, htj, he', by rw [ha]; rfl⟩
-            have hfu' : u ∈ finRegs bp.fin := by
-              rw [ht1]; simp only [finRegs, jmpRegs]
-              exact List.mem_filterMap.mpr ⟨some u, List.mem_of_getElem? ha, rfl⟩
-            obtain ⟨Lp, hdp, -, hKp⟩ := kinv_src hpick hD hT hex hpl (hval p u hE (hnexJ p hp)) hRp ⟨bp, t, hbp, htj⟩
-              ⟨p, bp, bp.body.length, t, hRp, hbp, Or.inr ⟨rfl, hfu'⟩, htj⟩
-            have hb1 := (hKp preJ _ gJ htoJ hwJ).below p ip bp t hpp hdp hip hbp htj
-            have h3 := (hb1.2 pb hpb).2.2 t _ k ht1 ht2 ha
-            rw [hk'] at h3
-            simp only [Option.some.injEq] at h3
-            subst h3
-            obtain ⟨x, hx, hxv⟩ := Option.map_eq_some_iff.mp hb1.1
-            refine ⟨x, ?_, hxv⟩
-            obtain ⟨hlt, hget⟩ := List.getElem?_eq_some_iff.mp hk'
-            rw [List.drop_eq_getElem_cons hlt, hget]
-            simp [aliasIn, hip, hx]
-        have hall : ∀ e ∈ edges, ∀ x, aliasIn gJ (e.1, e.2.drop k) = some (some x) →
-            x.hasImm = some (Noun.atom v) := by
-          intro e he x hx
-          obtain ⟨p, hp, pb, j', hpb, hj', he', rfl⟩ := kg_edges_mem hed he
-          have hk' : ∃ u', j'.args[k]? = some (some u') := by
-            cases hd : j'.args.drop k with
-            | nil => rw [hd] at hx; simp [aliasIn] at hx
-            | cons a rest =>
-              have h0 := congrArg (fun l => l[0]?) hd
-              simp only [List.getElem?_drop, Nat.add_zero, List.getElem?_cons_zero] at h0
-              rw [hd] at hx
-              cases a with
-              | none => simp [aliasIn] at hx
-              | some u' => exact ⟨u', h0⟩
-          obtain ⟨u', hk'⟩ := hk'
-          obtain ⟨x', hx', hxv⟩ := hvalp p hp pb j' u' hpb hj' he' hk'
-          rw [hx] at hx'; cases hx'; exact hxv
-        have hex : ∃ e ∈ edges, ∃ x, aliasIn gJ (e.1, e.2.drop k) = some (some x) := by
-          obtain ⟨p, hp, u, bE, j0, -, hbE, hj0, he0, hj0k⟩ := hA
-          obtain ⟨hpp, -, -⟩ := hlisted p hp
-          obtain ⟨pb, j', hpb, hj', he'⟩ := hIJ.live J p hp hpp
-          obtain ⟨bp, hbp, hh⟩ := hK1.hops p pb hpb
-          rw [hbE] at hbp; cases hbp
-          rcases hh with ⟨h1, -⟩ | ⟨t, f, ht1, ht2⟩
-          · rw [h1 j0 hj0] at hj0k; simp at hj0k
-          · rw [ht1] at hj0; simp only [getJmps, List.mem_singleton] at hj0
-            subst j0
-            have hj'' := hj'
-            rw [ht2] at hj''; simp only [getJmps, List.mem_singleton] at hj''
-            have ha : t.args[k]? = some (some u) := by
-              revert hj0k; rcases t.args[k]? with _ | _ | a <;> simp
-            obtain ⟨x, hx, -⟩ := hvalp p hp pb j' (f u) hpb hj' he' (by rw [hj'']; simp [List.getElem?_map, ha])
-            exact ⟨_, kg_edges_of hed hp hpb hj' he', x, hx⟩
-        refine ⟨by rw [hos]; exact Or.inr ⟨(J, none), awi_par_live hRJ hbJ hsJ,
-          List.mem_append_right _ (List.mem_singleton.mpr rfl)⟩, fun i b' j hi hb' hj => ?_⟩
-        rw [hio] at hi; cases hi
-        rw [hos, kg_body_imm bJ.body _ rb.1 rb.2 (by rw [hrb]) _ (hnodst J bJ hRJ hbJ)]
-        exact kg_pars_imm bJ.par edges info loc0 k s hl (hD.1.1.1.1 J bJ hbJ) hk hall hex)
+  · -- (a) the parameter rule (`kinv_param`)
+    have hKs := kinv_param hpick hD hT hJ0 hRJ hbJ hk hnodst
+      (fun preJ' l' gJ' htoJ' hwJ' _ => by
+        obtain ⟨rfl, rfl⟩ := hatJ htoJ' rfl hwJ'
+        exact hA)
+      (fun preJ' l' gJ' htoJ' hwJ' p hp u hE => by
+        have hnd : ¬ ex p J := fun hx => hex p J preJ' l' gJ' htoJ' hwJ' hx hp
+        obtain ⟨bE, t, hRp, hbE, ht, het, hta⟩ := hE
+        have hfu : u ∈ finRegs bE.fin :=
+          jmp_finRegs ht (List.mem_of_getElem? (Option.join_eq_some_iff.mp hta))
+        obtain ⟨Lp, hdp, -, hKp⟩ := kinv_src hpick hD hT hex hpl (hval p u ⟨bE, t, hRp, hbE, ht, het, hta⟩ hnd)
+          hRp ⟨bE, t, hbE, ht⟩ ⟨p, bE, bE.body.length, t, hRp, hbE, Or.inr ⟨rfl, hfu⟩, ht⟩
+        exact ⟨Lp, hdp, hKp⟩)
     refine Or.inl fun pb hpb j hj he => ?_
     have hKq := hKs pre (B :: l) g hto hw
     obtain ⟨-, -, hiq, -⟩ := hKq.kept q (Or.inr (by rw [hpb]; rfl))
