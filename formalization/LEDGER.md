@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+soft-done` BUT AT ITS ENTRIES WITH TRIES (track O49f, 2026-12-07, continuation of O49e,
+  `reports-2026-12-07/track-O49f.md`; 559e23f3 .. d555fbe2).  `SoftInv e cs g` (`Ska/DefFirstRun.lean`) is
+  the invariant of `+soft-done` in the virtual form over the calls still to do.  PROVED: the step at an entry
+  without tries (`softInv_noTry`, from `softCutsM_scut`, `softMoves_noTry`, `live_sim`; `SCut` over
+  predicates), the loop (`softInv_softDoneL`) and the stage (`softDone_noDefLive`); `coerce_live` /
+  `dfStages_coerce` conclude `SoftInv`.  `DFStages.softDone` REMOVED, replaced by the NARROWER
+  `DFStages.softTry` (the step at an entry WITH tries keeps `SoftInv`; EXECUTED, `DefFirstRunCheck` [22]:
+  0 failures at 501 compiles, 68 records with tries).  Toward the tries: `softFreeF_sound`; toward `pes`:
+  `coerceSoftW_nd`, `softConsM_regs`.  `defFirst_finishLFCS2_of` takes `tapS` listing exactly the entries
+  (the treap form gives it: `TreapMap.mem_tap`, statement unchanged).  `full17_linked` byte-identical.
+DefFirst at `finishLFCS2` still needs: `DFRunEnd` (RUN INVARIANT, EXECUTED, OPEN), `DFStages.softTry`
+(LEMMA, EXECUTED, OPEN, narrower than `softDone`), `DFStages.pes` (LEMMA, OPEN).
 - A FORK OF A SOFT BOND GIVES A JOIN THE NEED'S REGISTERS; `+soft-done`'s HALF OF `MeanRubOk` PROVED (track W28i,
   2026-12-07, continuation of W28h, `reports-2026-12-07/track-W28i.md`; 4290040c).  FINDING (EXECUTED,
   `checks/Ska/MeanForkCheck.lean`, 14 s): when `+sound` holds of both branches of a `%6` for a soft bond's need,
