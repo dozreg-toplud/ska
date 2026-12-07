@@ -1065,7 +1065,7 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
     | next laz th =>
       exact kurs_sixNext Fm (Dx K) (St K) Ss Fg Kg env.cod snd (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup))
         (fun K' => kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K' q sup)) (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K r sup))
-        (runJ_runLCS2 env snd p sup) p q r 3 laz th region hgj.th R γ Gs
+        (runJ_runLCS2 env snd p sup) ⟨env, snd, sup, q, r, rfl, rfl⟩ p q r 3 laz th region hgj.th R γ Gs
     | pick z o =>
       rw [runLCS2_eq_n6G env snd sup region p q r _ (fun _ _ h => by cases h)]
       exact kur_n6G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (Ss K) env.cod
@@ -1156,7 +1156,8 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
     have i2 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => rb_oo g x g' e) s1 o1 s2 trivial e2 i1
       (gxd_of_gxl (by simp [GXl]))
     exact Kf.forkSure laz.sure th.there o0 o1 s2 p s3 trivial e3 i2 (gxd_of_gxl (by rw [ro e2, ro e1]; exact gl))
-  sect nex0 nex1 _ _ th0 th1 rb cb cw _ _ _ _ _ _ _ _ := Kf.sect nex0 nex1 th0.there th1.there rb cb cw
+  sect _ _ nex0 nex1 _ _ th0 th1 rb cb cw _ _ _ _ _ _ _ _ _ := fun s x s' _ e i gx =>
+    Kf.sect nex0 nex1 th0.there th1.there rb cb cw s x s' trivial e i gx
   hopJoin b0 b _ _ _ _ _ _ _ _ _ _ hb0 hj0 _ hb hj _ s y s1 n s' e0 e i :=
     Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb hj) (fun g x g' _ e => rb_emit b g x g' e) s1 n s' trivial e
       (Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb0 hj0) (fun g x g' _ e => rb_emit b0 g x g' e) s y s1 trivial e0 i
