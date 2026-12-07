@@ -309,6 +309,13 @@ theorem kh_ksim (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (hA
     rw [e] at h1
     have := hk_reach_rank hρ hRP
     omega
+  noBack := by
+    intro P bP j hRP hbP hj e
+    obtain ⟨ρ, hρ⟩ := hA
+    have h1 := hρ P bP j hbP hj
+    have h2 := hk_mem_rank hρ (khd_spec hB hT ⟨ρ, hρ⟩ hRP).2.1
+    rw [e] at h2
+    omega
 
 /-- **A bad block after holds a bad block before** (the register is defined by no block before:
 `DefFirst` puts a definition before on the path, which the merge keeps). -/

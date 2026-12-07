@@ -2,6 +2,7 @@ import lemmas.Compiler.OptLinkTotalFold
 import lemmas.Ska.OptKidGate
 import lemmas.Ska.OptKidHops
 import lemmas.Ska.OptKidPar
+import lemmas.Ska.OptKidParHops
 
 /-!
 # `ReadsLoop` from `KidGate` (track O23)
