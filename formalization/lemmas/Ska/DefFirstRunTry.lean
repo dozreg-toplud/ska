@@ -78,9 +78,10 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     g'.cond = g.cond ∧ (∀ k, (k < g.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧
     g'.drop = g.drop ∧ (g.re ≤ g'.re ∧ ∀ k b, g.bo ≤ k → k < g'.bo → HoonMap.get g'.blocks k = some b →
       BlobIn (fun y => y = r ∨ NMem n y ∨ g.re ≤ y) b ∧ ∀ y ∈ blockDefs b, NMem n y ∨ g.re ≤ y) ∧
-    ∀ (bl : Map Blob) (Lv : Nat → Nat → Prop), LiveInv bl Lv →
-      (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = HoonMap.get g'.blocks k) →
-      ∀ y, Lv x y → y = r ∨ Lv fail y ∨ (Lv o y ∧ ¬ NMem n y) := by
+    ∀ (u : Nat → Nat) (bl : Map Blob) (Lv : Nat → Nat → Prop), LiveInv bl Lv →
+      (∀ y, (NMem n y ∨ g.re ≤ y) → u y = y) →
+      (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = (HoonMap.get g'.blocks k).map (renBlob u)) →
+      ∀ y, Lv x y → y = u r ∨ Lv fail y ∨ (Lv o y ∧ ¬ NMem n y) := by
   intro n
   induction n with
   | none =>
@@ -88,7 +89,7 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     simp only [monoTryLoop, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨rfl, fun _ _ => rfl, Nat.le_refl _, rfl, ⟨Nat.le_refl _, fun k b h1 h2 => absurd h2 (by omega)⟩,
-      fun _ _ _ _ y hy => Or.inr (Or.inr ⟨hy, id⟩)⟩
+      fun _ _ _ _ _ _ y hy => Or.inr (Or.inr ⟨hy, id⟩)⟩
   | this rn =>
     intro r o g g' x hd h
     simp only [monoTryLoop] at h
@@ -97,7 +98,7 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     have er := emit_re hd h
     obtain ⟨rfl, e1, e3, e5, c5⟩ := emit_put hd h
     refine ⟨c5, fun k hk => by rw [e5, HoonMap.get_put, if_neg (by omega)], by omega, e3,
-      ⟨by omega, fun k b h1 h2 hb => ?_⟩, fun bl Lv hL hbl y hy => ?_⟩
+      ⟨by omega, fun k b h1 h2 hb => ?_⟩, fun u bl Lv hL hu hbl y hy => ?_⟩
     · have ek : k = g.bo := by omega
       subst ek
       rw [e5, HoonMap.get_put, if_pos rfl] at hb
@@ -110,8 +111,9 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
         rcases hz with rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl)
       · simp [blockDefs, aliasDst] at hy
         exact Or.inl hy
-    have hb : HoonMap.get bl g.bo = some ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩ := by
+    have hb : HoonMap.get bl g.bo = some ⟨[], [Pole.mov (u r) rn], Termin.hop (jmp0 o)⟩ := by
       rw [hbl _ (Nat.le_refl _) (by omega), e5, HoonMap.get_put, if_pos rfl]
+      simp [renBlob, renPole, renFin, renJmp, jmp0, hu rn (Or.inl (by simp [NMem]))]
     rcases live_hop hL hb (fun op hop z hz => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hop; subst hop; exact reads_mov.mp hz) hy with
       e | ⟨hl, hd'⟩
@@ -144,7 +146,7 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     have k4 : ∀ k, (k < g4.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g4.blocks k := fun k hk => by
       rw [e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_neg (by omega)]
     refine ⟨by rw [c65, c55, Hc, Tc, c2, c1], fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], ⟨by omega, fun k b k1 k2 hb => ?_⟩,
-      fun bl Lv hL hbl y hy => ?_⟩
+      fun u bl Lv hL hu hbl y hy => ?_⟩
     · rw [k4 k (by omega), H1 k (by omega), T1 k (by omega), b2, b1]
     · by_cases c5 : k = g5.bo
       · subst c5
@@ -186,13 +188,17 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
         · rcases Bd y hy with e | e
           · exact Or.inl (Or.inr e)
           · right; omega
-    have hx : HoonMap.get bl g5.bo = some ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ := by
+    have uh : u rh = rh := hu rh (Or.inr (by omega))
+    have ut : u rt = rt := hu rt (Or.inr (by omega))
+    have hx : HoonMap.get bl g5.bo = some ⟨[], [], Termin.clq (u r) (jmp0 g4.bo) (jmp0 fail)⟩ := by
       rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_pos rfl]
-    have hos : HoonMap.get bl g4.bo = some ⟨[], [Pole.hed r rh, Pole.tal r rt], Termin.hop (jmp0 oh)⟩ := by
+      simp [renBlob, renFin, renJmp, jmp0]
+    have hos : HoonMap.get bl g4.bo = some ⟨[], [Pole.hed (u r) rh, Pole.tal (u r) rt], Termin.hop (jmp0 oh)⟩ := by
       rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_pos rfl]
-    have FH : ∀ k, g3.bo ≤ k → k < g4.bo → HoonMap.get bl k = HoonMap.get g4.blocks k := fun k _ b =>
+      simp [renBlob, renPole, renFin, renJmp, jmp0, uh, ut]
+    have FH : ∀ k, g3.bo ≤ k → k < g4.bo → HoonMap.get bl k = (HoonMap.get g4.blocks k).map (renBlob u) := fun k _ b =>
       by rw [hbl k (by omega) (by omega), k4 k (Or.inl b)]
-    have FT : ∀ k, g2.bo ≤ k → k < g3.bo → HoonMap.get bl k = HoonMap.get g3.blocks k := fun k _ b =>
+    have FT : ∀ k, g2.bo ≤ k → k < g3.bo → HoonMap.get bl k = (HoonMap.get g3.blocks k).map (renBlob u) := fun k _ b =>
       by rw [hbl k (by omega) (by omega), k4 k (by omega), H1 k (Or.inl b)]
     rcases live_clq hL hx hy with e | hl | hl
     · exact Or.inl e
@@ -203,11 +209,13 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
         · exact reads_tal.mp hz) hl with e | ⟨hl, hd'⟩
       · exact Or.inl e
       · have hdy : y ≠ rh ∧ y ≠ rt := by simpa [defsOf, aliasDst] using hd'
-        rcases HL bl Lv hL FH y hl with e | hf | ⟨hl, nh⟩
-        · exact absurd e hdy.1
+        rcases HL u bl Lv hL (fun y hy => hu y (hy.imp (fun m => by simp only [NMem]; first | exact Or.inl m | exact Or.inr m | exact Or.inr (Or.inl m) | exact Or.inr (Or.inr m)) (fun h => by omega)))
+          FH y hl with e | hf | ⟨hl, nh⟩
+        · exact absurd (e.trans uh) hdy.1
         · exact Or.inr (Or.inl hf)
-        rcases TL bl Lv hL FT y hl with e | hf | ⟨hl, nt⟩
-        · exact absurd e hdy.2
+        rcases TL u bl Lv hL (fun y hy => hu y (hy.imp (fun m => by simp only [NMem]; first | exact Or.inl m | exact Or.inr m | exact Or.inr (Or.inl m) | exact Or.inr (Or.inr m)) (fun h => by omega)))
+          FT y hl with e | hf | ⟨hl, nt⟩
+        · exact absurd (e.trans ut) hdy.2
         · exact Or.inr (Or.inl hf)
         · exact Or.inr (Or.inr ⟨hl, fun e => e.elim nh nt⟩)
     · exact Or.inr (Or.inl hl)
@@ -240,7 +248,7 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
     have k4 : ∀ k, (k < g4.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g4.blocks k := fun k hk => by
       rw [e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_neg (by omega)]
     refine ⟨by rw [c65, c55, Hc, Tc, c2, c1], fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], ⟨by omega, fun k b k1 k2 hb => ?_⟩,
-      fun bl Lv hL hbl y hy => ?_⟩
+      fun u bl Lv hL hu hbl y hy => ?_⟩
     · rw [k4 k (by omega), H1 k (by omega), T1 k (by omega), b2, b1]
     · by_cases c5 : k = g5.bo
       · subst c5
@@ -282,14 +290,18 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
         · rcases Bd y hy with e | e
           · exact Or.inl (Or.inr (Or.inr e))
           · right; omega
-    have hx : HoonMap.get bl g5.bo = some ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ := by
+    have uh : u rh = rh := hu rh (Or.inr (by omega))
+    have ut : u rt = rt := hu rt (Or.inr (by omega))
+    have hx : HoonMap.get bl g5.bo = some ⟨[], [], Termin.clq (u r) (jmp0 g4.bo) (jmp0 fail)⟩ := by
       rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_pos rfl]
+      simp [renBlob, renFin, renJmp, jmp0]
     have hos : HoonMap.get bl g4.bo =
-        some ⟨[], [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn], Termin.hop (jmp0 oh)⟩ := by
+        some ⟨[], [Pole.hed (u r) rh, Pole.tal (u r) rt, Pole.mov (u r) rn], Termin.hop (jmp0 oh)⟩ := by
       rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_pos rfl]
-    have FH : ∀ k, g3.bo ≤ k → k < g4.bo → HoonMap.get bl k = HoonMap.get g4.blocks k := fun k _ b =>
+      simp [renBlob, renPole, renFin, renJmp, jmp0, uh, ut, hu rn (Or.inl (by simp [NMem]))]
+    have FH : ∀ k, g3.bo ≤ k → k < g4.bo → HoonMap.get bl k = (HoonMap.get g4.blocks k).map (renBlob u) := fun k _ b =>
       by rw [hbl k (by omega) (by omega), k4 k (Or.inl b)]
-    have FT : ∀ k, g2.bo ≤ k → k < g3.bo → HoonMap.get bl k = HoonMap.get g3.blocks k := fun k _ b =>
+    have FT : ∀ k, g2.bo ≤ k → k < g3.bo → HoonMap.get bl k = (HoonMap.get g3.blocks k).map (renBlob u) := fun k _ b =>
       by rw [hbl k (by omega) (by omega), k4 k (by omega), H1 k (Or.inl b)]
     rcases live_clq hL hx hy with e | hl | hl
     · exact Or.inl e
@@ -301,11 +313,13 @@ theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen 
         · exact reads_mov.mp hz) hl with e | ⟨hl, hd'⟩
       · exact Or.inl e
       · have hdy : y ≠ rh ∧ y ≠ rt ∧ y ≠ rn := by simpa [defsOf, aliasDst] using hd'
-        rcases HL bl Lv hL FH y hl with e | hf | ⟨hl, nh⟩
-        · exact absurd e hdy.1
+        rcases HL u bl Lv hL (fun y hy => hu y (hy.imp (fun m => by simp only [NMem]; first | exact Or.inl m | exact Or.inr m | exact Or.inr (Or.inl m) | exact Or.inr (Or.inr m)) (fun h => by omega)))
+          FH y hl with e | hf | ⟨hl, nh⟩
+        · exact absurd (e.trans uh) hdy.1
         · exact Or.inr (Or.inl hf)
-        rcases TL bl Lv hL FT y hl with e | hf | ⟨hl, nt⟩
-        · exact absurd e hdy.2.1
+        rcases TL u bl Lv hL (fun y hy => hu y (hy.imp (fun m => by simp only [NMem]; first | exact Or.inl m | exact Or.inr m | exact Or.inr (Or.inl m) | exact Or.inr (Or.inr m)) (fun h => by omega)))
+          FT y hl with e | hf | ⟨hl, nt⟩
+        · exact absurd (e.trans ut) hdy.2.1
         · exact Or.inr (Or.inl hf)
         · exact Or.inr (Or.inr ⟨hl, fun e => e.elim hdy.2.2 fun e => e.elim nh nt⟩)
     · exact Or.inr (Or.inl hl)
@@ -321,9 +335,10 @@ theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat
     g'.drop = g.drop ∧ (g.re ≤ g'.re ∧ ∀ k b, g.bo ≤ k → k < g'.bo → HoonMap.get g'.blocks k = some b →
       BlobIn (fun y => (∃ a ∈ l, y = R a ∨ NMem (Nd a) y) ∨ g.re ≤ y) b ∧
       ∀ y ∈ blockDefs b, (∃ a ∈ l, NMem (Nd a) y) ∨ g.re ≤ y) ∧
-    ∀ (bl : Map Blob) (Lv : Nat → Nat → Prop), LiveInv bl Lv →
-      (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = HoonMap.get g'.blocks k) →
-      ∀ y, Lv x y → (∃ a ∈ l, y = R a) ∨ Lv fail y ∨ (Lv o y ∧ ∀ a ∈ l, ¬ NMem (Nd a) y) := by
+    ∀ (u : Nat → Nat) (bl : Map Blob) (Lv : Nat → Nat → Prop), LiveInv bl Lv →
+      (∀ y, ((∃ a ∈ l, NMem (Nd a) y) ∨ g.re ≤ y) → u y = y) →
+      (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = (HoonMap.get g'.blocks k).map (renBlob u)) →
+      ∀ y, Lv x y → (∃ a ∈ l, y = u (R a)) ∨ Lv fail y ∨ (Lv o y ∧ ∀ a ∈ l, ¬ NMem (Nd a) y) := by
   intro l
   induction l with
   | nil =>
@@ -331,7 +346,7 @@ theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat
     simp only [List.foldlM_nil, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨rfl, fun _ _ => rfl, Nat.le_refl _, rfl, ⟨Nat.le_refl _, fun k b h1 h2 => absurd h2 (by omega)⟩,
-      fun _ _ _ _ y hy => Or.inr (Or.inr ⟨hy, nofun⟩)⟩
+      fun _ _ _ _ _ _ y hy => Or.inr (Or.inr ⟨hy, nofun⟩)⟩
   | cons a rest ih =>
     intro o g g' x hd h
     simp only [List.foldlM_cons] at h
@@ -339,7 +354,7 @@ theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat
     obtain ⟨Ac, A1, A2, A3, ⟨AN1, AN2⟩, AL⟩ := tryLoop_live fail (Nd a) (R a) o g g1 o1 hd h1
     obtain ⟨Bc, B1, B2, B3, ⟨BN1, BN2⟩, BL⟩ := ih o1 g1 g' x (by rw [A3]; exact hd) h
     refine ⟨by rw [Bc, Ac], fun k hk => by rw [B1 k (by omega), A1 k (by omega)], by omega, by rw [B3, A3],
-      ⟨by omega, fun k b k1 k2 hb => ?_⟩, fun bl Lv hL hbl y hy => ?_⟩
+      ⟨by omega, fun k b k1 k2 hb => ?_⟩, fun u bl Lv hL hu hbl y hy => ?_⟩
     · by_cases c : g1.bo ≤ k
       · obtain ⟨Bi, Bd⟩ := BN2 k b c k2 hb
         refine ⟨Bi.mono fun y e => ?_, fun y hy => ?_⟩
@@ -359,10 +374,12 @@ theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat
         · rcases Bd y hy with e | e
           · exact Or.inl ⟨a, List.mem_cons_self, e⟩
           · exact Or.inr e
-    rcases BL bl Lv hL (fun k a b => hbl k (by omega) b) y hy with ⟨a', ha', e⟩ | hf | ⟨hl, hn⟩
+    rcases BL u bl Lv hL (fun y hy => hu y (hy.imp (fun ⟨a', ha', e⟩ => ⟨a', List.mem_cons_of_mem _ ha', e⟩)
+        (fun h => by omega))) (fun k a b => hbl k (by omega) b) y hy with ⟨a', ha', e⟩ | hf | ⟨hl, hn⟩
     · exact Or.inl ⟨a', List.mem_cons_of_mem _ ha', e⟩
     · exact Or.inr (Or.inl hf)
-    rcases AL bl Lv hL (fun k a b => by rw [hbl k a (by omega), B1 k (Or.inl b)]) y hl with e | hf | ⟨hl, hn1⟩
+    rcases AL u bl Lv hL (fun y hy => hu y (hy.imp (fun h => ⟨a, List.mem_cons_self, h⟩) id))
+      (fun k a b => by rw [hbl k a (by omega), B1 k (Or.inl b)]) y hl with e | hf | ⟨hl, hn1⟩
     · exact Or.inl ⟨a, List.mem_cons_self, e⟩
     · exact Or.inr (Or.inl hf)
     · refine Or.inr (Or.inr ⟨hl, fun a' ha' => ?_⟩)
