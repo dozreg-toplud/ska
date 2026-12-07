@@ -1,0 +1,416 @@
+import lemmas.Ska.DownParVPes
+import lemmas.Ska.DownParVHop
+import lemmas.Ska.RunTotalDone
+
+/-!
+# `DPV` through `+soft-emit`: the steps (track C5)
+
+`+soft-emit` (`softEmit`) runs on one state: it allocates registers (`re`), adds blocks at fresh labels
+(`emit`) and re-ends a few existing ones (`emir` at `head`, `last`, `plain`, the epilogue).  `DS V g`
+is the state fact kept along: `DPV` with the virtual parameters `V`, no jump back to its own block
+(`NoCyc`), labels and jump targets below `bo`, parameters and jump arguments below `re`.
+
+* `NoCyc`, `noCyc_of_rank`: no jump reaches its own block (from a rank).
+* `DS`; **`DS.onlyRe`**: a step that only allocates registers; **`DS.emit`**: a new block whose jumps
+  are safe in the old blocks; **`DS.emir`**: a re-ended block with no parameter whose new exits reach
+  no new parameter but those reached from it already, the virtual parameters of its label, and a set
+  `Q` of registers no jump into it passes.
+* `Conf`, **`rfrom_conf`**: a region of labels `[L, U)` whose jumps go down inside it or to exits `X`.
+* `Seg`: a run that only adds blocks (`Seg.trans`, `Seg.emit`, `Seg.onlyRe`).
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-! ## No jump back to its own block -/
+
+/-- **No jump reaches its own block.** -/
+def NoCyc (bl : Map Blob) : Prop :=
+  ∀ x b j, HoonMap.get bl x = some b → j ∈ getJmps b.fin → ¬ RFrom bl j.there x
+
+theorem rfrom_rank {bl : Map Blob} {ρ : Nat → Nat} (hρ : DownRk ρ bl) {x z : Nat} (h : RFrom bl x z) : ρ z ≤ ρ x := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | step hb hj _ ih =>
+    exact Nat.le_trans ih (Nat.le_of_lt ((hρ _ _ hb).2 _ (by rw [← getJmps_eq]; exact hj)).2)
+
+theorem noCyc_of_rank {bl : Map Blob} {ρ : Nat → Nat} (hρ : DownRk ρ bl) : NoCyc bl := fun x b j hb hj h =>
+  Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (rfrom_rank hρ h) ((hρ _ _ hb).2 _ (by rw [← getJmps_eq]; exact hj)).2)
+
+/-- A path that never passes a label `a` whose block changed is an old path. -/
+theorem rfrom_avoid {bl bl' : Map Blob} {a : Nat} (hag : ∀ x, x ≠ a → HoonMap.get bl' x = HoonMap.get bl x) :
+    ∀ t z, RFrom bl' t z → ¬ RFrom bl t a → RFrom bl t z := by
+  intro t z h
+  induction h with
+  | refl => exact fun _ => RFrom.refl _
+  | @step x z b j hb hj _ ih =>
+    intro hn
+    have hx : x ≠ a := fun e => hn (e ▸ RFrom.refl _)
+    rw [hag x hx] at hb
+    exact RFrom.step hb hj (ih fun h' => hn (RFrom.step hb hj h'))
+
+/-- Paths from below `B` stay below `B` when every jump target is. -/
+theorem rfrom_lt {g : Comp.Gen Map} (hj : JmpLt g) {x z : Nat} (h : RFrom g.blocks x z) (hx : x < g.bo) : z < g.bo := by
+  induction h with
+  | refl => exact hx
+  | step hb hj' _ ih => exact ih (hj _ _ _ hb hj')
+
+/-! ## The state fact -/
+
+/-- **The state fact `+soft-emit` keeps**, at the virtual parameters `V`. -/
+structure DS (V : Nat → List Nat) (g : Comp.Gen Map) : Prop where
+  dpv : DownParV g.blocks V
+  nc : NoCyc g.blocks
+  lab : LabLt g
+  jl : JmpLt g
+  par : ∀ k b, HoonMap.get g.blocks k = some b → ∀ r ∈ b.par, r < g.re
+  arg : ArgLt g.blocks g.re
+  vlt : ∀ z, ∀ p ∈ V z, p < g.re
+  drop : g.drop = false
+
+theorem DS.onlyRe {V : Nat → List Nat} {g g' : Comp.Gen Map} (h : DS V g) (o : OnlyRe g g') : DS V g' := by
+  obtain ⟨k, rfl, hk⟩ := o
+  exact ⟨h.dpv, h.nc, h.lab, h.jl, fun k' b hb r hr => Nat.lt_of_lt_of_le (h.par k' b hb r hr) hk,
+    fun y b j r hb hj hr => Nat.lt_of_lt_of_le (h.arg y b j r hb hj hr) hk,
+    fun z p hp => Nat.lt_of_lt_of_le (h.vlt z p hp) hk, h.drop⟩
+
+theorem DS.orm {V : Nat → List Nat} {α : Type} {m : CM Map α} {g g' : Comp.Gen Map} {x : α} (h : DS V g)
+    (hm : ORM m) (e : m g = some (x, g')) : DS V g' := h.onlyRe (hm.q _ _ _ e)
+
+theorem emit_eq {g g' : Comp.Gen Map} {b : Blob} {n : Nat} (e : (Comp.emit b : CM Map Nat) g = some (n, g'))
+    (hd : g.drop = false) :
+    n = g.bo ∧ g' = { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } := by
+  rw [emit_apply] at e
+  simp only [Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  exact ⟨rfl, by simp only [Gen.emitted, hd, Bool.false_eq_true, if_false]⟩
+
+/-- **A new block keeps the state fact** when its jumps are safe in the old blocks. -/
+theorem DS.emit {V : Nat → List Nat} {g g' : Comp.Gen Map} {b : Blob} {n : Nat} (h : DS V g)
+    (e : (Comp.emit b : CM Map Nat) g = some (n, g'))
+    (hjb : ∀ J ∈ getJmps b.fin, J.there < g.bo) (hp : ∀ r ∈ b.par, r < g.re)
+    (ha : ∀ J ∈ getJmps b.fin, ∀ r, some r ∈ J.args → r < g.re)
+    (hs : ∀ J ∈ getJmps b.fin, SafeV g.blocks V J) : DS V g' := by
+  obtain ⟨rfl, rfl⟩ := emit_eq e h.drop
+  have hag : ∀ x, x ≠ g.bo → HoonMap.get (HoonMap.put g.blocks g.bo b) x = HoonMap.get g.blocks x :=
+    fun x hx => by rw [HoonMap.get_put, if_neg hx]
+  -- paths from a label below `bo` are old and stay below it
+  have old : ∀ t z, t < g.bo → RFrom (HoonMap.put g.blocks g.bo b) t z → RFrom g.blocks t z ∧ z ≠ g.bo := by
+    intro t z ht hr
+    have hn : ¬ RFrom g.blocks t g.bo := fun h' => Nat.lt_irrefl _ (rfrom_lt h.jl h' ht)
+    have r1 := rfrom_avoid hag t z hr hn
+    exact ⟨r1, fun e => hn (e ▸ r1)⟩
+  have safe : ∀ J, J.there < g.bo → SafeV g.blocks V J → SafeV (HoonMap.put g.blocks g.bo b) V J :=
+    fun J hJ hS r hr z hz => by
+      obtain ⟨r1, r2⟩ := old _ _ hJ hz
+      refine ⟨(hS r hr z r1).1, fun bz hbz => ?_⟩
+      rw [hag z r2] at hbz; exact (hS r hr z r1).2 bz hbz
+  refine ⟨fun y b' j hb' hj => ?_, fun x b' j hb' hj hr => ?_, fun k b' hb' => ?_, fun k b' j hb' hj => ?_,
+    fun k b' hb' r hr => ?_, fun y b' j r hb' hj hr => ?_, h.vlt, h.drop⟩
+  · by_cases hy : y = g.bo
+    · subst hy; rw [HoonMap.get_put, if_pos rfl] at hb'; cases hb'
+      exact safe j (hjb j hj) (hs j hj)
+    · rw [hag y hy] at hb'; exact safe j (h.jl _ _ _ hb' hj) (h.dpv y b' j hb' hj)
+  · by_cases hx : x = g.bo
+    · subst hx; rw [HoonMap.get_put, if_pos rfl] at hb'; cases hb'
+      exact (old _ _ (hjb j hj) hr).2 rfl
+    · rw [hag x hx] at hb'
+      exact h.nc x b' j hb' hj (old _ _ (h.jl _ _ _ hb' hj) hr).1
+  · show k < g.bo + 1
+    by_cases hk : k = g.bo
+    · omega
+    · rw [hag k hk] at hb'; exact Nat.lt_succ_of_lt (h.lab k b' hb')
+  · show j.there < g.bo + 1
+    by_cases hk : k = g.bo
+    · subst hk; rw [HoonMap.get_put, if_pos rfl] at hb'; cases hb'; exact Nat.lt_succ_of_lt (hjb j hj)
+    · rw [hag k hk] at hb'; exact Nat.lt_succ_of_lt (h.jl _ _ _ hb' hj)
+  · by_cases hk : k = g.bo
+    · subst hk; rw [HoonMap.get_put, if_pos rfl] at hb'; cases hb'; exact hp r hr
+    · rw [hag k hk] at hb'; exact h.par k b' hb' r hr
+  · by_cases hk : y = g.bo
+    · subst hk; rw [HoonMap.get_put, if_pos rfl] at hb'; cases hb'; exact ha j hj r hr
+    · rw [hag y hk] at hb'; exact h.arg y b' j r hb' hj hr
+
+#check @DS.emit
+
+/-- **A re-ended block keeps the state fact.**  The block `b'` put at `a` has no parameter and its
+exits do not reach `a`.  Every register a new jump passes is safe at `a` and below the new exits; and
+every label below the new exits is reached from `a` already, or has no virtual parameter and only
+parameters among `a`'s virtual ones and a set `Q` that no jump into `a` passes. -/
+theorem DS.emir {V : Nat → List Nat} {g g' : Comp.Gen Map} {a : Nat} {b' : Blob} {u : Unit} {Q : Nat → Prop}
+    (h : DS V g) (e : (Comp.emir a b' : CM Map Unit) g = some (u, g')) (ha : a < g.bo) (hp : b'.par = [])
+    (hjb : ∀ J ∈ getJmps b'.fin, J.there < g.bo)
+    (har : ∀ J ∈ getJmps b'.fin, ∀ r, some r ∈ J.args → r < g.re)
+    (hnc : ∀ J ∈ getJmps b'.fin, ¬ RFrom g.blocks J.there a)
+    (hA : ∀ J ∈ getJmps b'.fin, ∀ r, some r ∈ J.args → r ∉ V a ∧
+      ∀ J' ∈ getJmps b'.fin, ∀ z, RFrom g.blocks J'.there z → OkAt g.blocks V r z)
+    (hC : ∀ J ∈ getJmps b'.fin, ∀ z, RFrom g.blocks J.there z → RFrom g.blocks a z ∨
+      (V z = [] ∧ ∀ bz, HoonMap.get g.blocks z = some bz → ∀ p ∈ bz.par, p ∈ V a ∨ Q p))
+    (hL : ∀ y by' j r, HoonMap.get g.blocks y = some by' → j ∈ getJmps by'.fin → RFrom g.blocks j.there a →
+      some r ∈ j.args → ¬ Q r) : DS V g' := by
+  simp only [Comp.emir, h.drop, Bool.false_eq_true, if_false, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨-, rfl⟩ := e
+  have hag : ∀ x, x ≠ a → HoonMap.get (HoonMap.put g.blocks a b') x = HoonMap.get g.blocks x :=
+    fun x hx => by rw [HoonMap.get_put, if_neg hx]
+  have ga : HoonMap.get (HoonMap.put g.blocks a b') a = some b' := by rw [HoonMap.get_put, if_pos rfl]
+  -- below a new exit: old paths, away from `a`
+  have ex : ∀ J ∈ getJmps b'.fin, ∀ z, RFrom (HoonMap.put g.blocks a b') J.there z →
+      RFrom g.blocks J.there z ∧ z ≠ a := fun J hJ z hz => by
+    have r1 := rfrom_avoid hag _ _ hz (hnc J hJ)
+    exact ⟨r1, fun e => hnc J hJ (e ▸ r1)⟩
+  have okp : ∀ r z, z ≠ a → OkAt g.blocks V r z → OkAt (HoonMap.put g.blocks a b') V r z :=
+    fun r z hz ok => ⟨ok.1, fun bz hbz => by rw [hag z hz] at hbz; exact ok.2 bz hbz⟩
+  refine ⟨downParV_agree (E := (· = a)) h.dpv hag (fun y b2 j hy hb2 hj r hr z hz => ?_)
+    (fun y by' j r w z hy hb hj hr hw h1 h2 => ?_), fun x b2 j hb2 hj hr => ?_, fun k b2 hb2 => ?_,
+    fun k b2 j hb2 hj => ?_, fun k b2 hb2 r hr => ?_, fun y b2 j r hb2 hj hr => ?_, h.vlt, by simp only [h.drop]⟩
+  · subst hy; rw [ga] at hb2; cases hb2
+    obtain ⟨r1, r2⟩ := ex j hj z hz
+    exact okp r z r2 ((hA j hj r hr).2 j hj z r1)
+  · subst hw
+    cases h2 with
+    | refl => exact ⟨(h.dpv y by' j hb hj r hr _ h1).1, fun bz hbz => by rw [ga] at hbz; cases hbz; rw [hp]; exact List.not_mem_nil⟩
+    | step hb2 hj2 h3 =>
+      rw [ga] at hb2; cases hb2
+      obtain ⟨r1, r2⟩ := ex _ hj2 z h3
+      refine okp r z r2 ?_
+      rcases hC _ hj2 z r1 with h4 | ⟨hv, hpz⟩
+      · exact h.dpv y by' j hb hj r hr z (h1.trans h4)
+      · refine ⟨by rw [hv]; exact List.not_mem_nil, fun bz hbz hm => ?_⟩
+        rcases hpz bz hbz r hm with h5 | h5
+        · exact (h.dpv y by' j hb hj r hr _ h1).1 h5
+        · exact hL y by' j r hb hj h1 hr h5
+  · by_cases hx : x = a
+    · subst hx; rw [ga] at hb2; cases hb2
+      exact hnc j hj (rfrom_avoid hag _ _ hr (hnc j hj))
+    · rw [hag x hx] at hb2
+      rcases rfrom_agree (E := (· = a)) hag _ _ hr with h1 | ⟨w, rfl, h1, h2⟩
+      · exact h.nc x b2 j hb2 hj h1
+      · cases h2 with
+        | refl => exact hx rfl
+        | step hb3 hj3 h3 =>
+          rw [ga] at hb3; cases hb3
+          obtain ⟨r1, -⟩ := ex _ hj3 x h3
+          exact hnc _ hj3 (r1.trans (RFrom.step hb2 hj h1))
+  · by_cases hk : k = a
+    · subst hk; exact ha
+    · rw [hag k hk] at hb2; exact h.lab k b2 hb2
+  · by_cases hk : k = a
+    · subst hk; rw [ga] at hb2; cases hb2; exact hjb j hj
+    · rw [hag k hk] at hb2; exact h.jl _ _ _ hb2 hj
+  · by_cases hk : k = a
+    · subst hk; rw [ga] at hb2; cases hb2; rw [hp] at hr; cases hr
+    · rw [hag k hk] at hb2; exact h.par k b2 hb2 r hr
+  · by_cases hk : y = a
+    · subst hk; rw [ga] at hb2; cases hb2; exact har j hj r hr
+    · rw [hag y hk] at hb2; exact h.arg y b2 j r hb2 hj hr
+
+#check @DS.emir
+
+/-! ## Regions that only add blocks -/
+
+/-- **A region of labels from `L` whose jumps go down inside it or to an exit in `X`.** -/
+def Conf (bl : Map Blob) (L : Nat) (X : Nat → Prop) : Prop :=
+  ∀ k b, L ≤ k → HoonMap.get bl k = some b → ∀ J ∈ getJmps b.fin, (L ≤ J.there ∧ J.there < k) ∨ X J.there
+
+/-- **Below a label of the region**: a label of the region, or below an exit. -/
+theorem rfrom_conf {bl : Map Blob} {L : Nat} {X : Nat → Prop} (hc : Conf bl L X) {x z : Nat}
+    (h : RFrom bl x z) (hx : L ≤ x) : L ≤ z ∨ ∃ e, X e ∧ RFrom bl e z := by
+  induction h with
+  | refl => exact Or.inl hx
+  | @step x z b j hb hj hr ih =>
+    rcases hc x b hx hb j hj with ⟨h1, -⟩ | h1
+    · exact ih h1
+    · exact Or.inr ⟨_, h1, hr⟩
+
+/-- **A run that only adds blocks** from `g` to `g'`: the blocks below `g.bo` kept, each new block with
+its parameters in `P` and its jumps down to an earlier new label or into `X`. -/
+structure Seg (X P : Nat → Prop) (g g' : Comp.Gen Map) : Prop where
+  bo : g.bo ≤ g'.bo
+  re : g.re ≤ g'.re
+  old : ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k
+  new : ∀ k b, g.bo ≤ k → HoonMap.get g'.blocks k = some b → (∀ p ∈ b.par, P p) ∧
+    ∀ J ∈ getJmps b.fin, (g.bo ≤ J.there ∧ J.there < k) ∨ X J.there
+
+theorem Seg.conf {X P : Nat → Prop} {g g' : Comp.Gen Map} (h : Seg X P g g') : Conf g'.blocks g.bo X :=
+  fun k b hk hb => (h.new k b hk hb).2
+
+theorem Seg.onlyRe (X P : Nat → Prop) {g g' : Comp.Gen Map} (hl : LabLt g) (o : OnlyRe g g') : Seg X P g g' := by
+  obtain ⟨k, rfl, hk⟩ := o
+  exact ⟨Nat.le_refl _, hk, fun _ _ => rfl, fun k' b hk' hb => absurd (hl k' b hb) (Nat.not_lt.mpr hk')⟩
+
+theorem Seg.orm (X P : Nat → Prop) {α : Type} {m : CM Map α} {g g' : Comp.Gen Map} {x : α} (hl : LabLt g)
+    (hm : ORM m) (e : m g = some (x, g')) : Seg X P g g' := Seg.onlyRe X P hl (hm.q _ _ _ e)
+
+theorem Seg.emit {X P : Nat → Prop} {g g' : Comp.Gen Map} {b : Blob} {n : Nat} (hl : LabLt g) (hd : g.drop = false)
+    (e : (Comp.emit b : CM Map Nat) g = some (n, g')) (hp : ∀ p ∈ b.par, P p) (hx : ∀ J ∈ getJmps b.fin, X J.there) :
+    Seg X P g g' := by
+  obtain ⟨rfl, rfl⟩ := emit_eq e hd
+  refine ⟨Nat.le_succ _, Nat.le_refl _, fun k hk => by
+    show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _; rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)],
+    fun k b' hk hb' => ?_⟩
+  change HoonMap.get (HoonMap.put g.blocks g.bo b) k = some b' at hb'
+  rw [HoonMap.get_put] at hb'
+  split at hb'
+  · cases hb'; exact ⟨hp, fun J hJ => Or.inr (hx J hJ)⟩
+  · exact absurd (hl k b' hb') (Nat.not_lt.mpr hk)
+
+theorem Seg.trans {X1 X2 P : Nat → Prop} {g1 g2 g3 : Comp.Gen Map} (h1 : Seg X1 P g1 g2) (h2 : Seg X2 P g2 g3)
+    (hx : ∀ t, X2 t → (g1.bo ≤ t ∧ t < g2.bo) ∨ X1 t) : Seg X1 P g1 g3 where
+  bo := Nat.le_trans h1.bo h2.bo
+  re := Nat.le_trans h1.re h2.re
+  old := fun k hk => (h2.old k (Nat.lt_of_lt_of_le hk h1.bo)).trans (h1.old k hk)
+  new := fun k b hk hb => by
+    by_cases hk2 : g2.bo ≤ k
+    · obtain ⟨p, j⟩ := h2.new k b hk2 hb
+      refine ⟨p, fun J hJ => ?_⟩
+      rcases j J hJ with ⟨a1, a2⟩ | a
+      · exact Or.inl ⟨Nat.le_trans h1.bo a1, a2⟩
+      · rcases hx _ a with ⟨a1, a2⟩ | a'
+        · exact Or.inl ⟨a1, Nat.lt_of_lt_of_le a2 hk2⟩
+        · exact Or.inr a'
+    · rw [h2.old k (Nat.lt_of_not_le hk2)] at hb
+      exact h1.new k b hk hb
+
+theorem Seg.mono {X X' P P' : Nat → Prop} {g g' : Comp.Gen Map} (h : Seg X P g g') (hx : ∀ t, X t → X' t)
+    (hp : ∀ p, P p → P' p) : Seg X' P' g g' :=
+  ⟨h.bo, h.re, h.old, fun k b hk hb => ⟨fun p hp' => hp p ((h.new k b hk hb).1 p hp'),
+    fun J hJ => ((h.new k b hk hb).2 J hJ).imp_right (hx _)⟩⟩
+
+/-- A new block whose jumps pass nothing and go below `bo` keeps the state fact. -/
+theorem DS.emit0 {V : Nat → List Nat} {g g' : Comp.Gen Map} {b : Blob} {n : Nat} (h : DS V g)
+    (e : (Comp.emit b : CM Map Nat) g = some (n, g')) (hp : b.par = [])
+    (hjb : ∀ J ∈ getJmps b.fin, J.there < g.bo ∧ J.args = []) : DS V g' :=
+  h.emit e (fun J hJ => (hjb J hJ).1) (by rw [hp]; exact fun r hr => absurd hr List.not_mem_nil)
+    (fun J hJ r hr => by rw [(hjb J hJ).2] at hr; exact absurd hr List.not_mem_nil)
+    (fun J hJ => safeV_nil fun r hr => by rw [(hjb J hJ).2] at hr; exact List.not_mem_nil hr)
+
+theorem emit_bo {g g' : Comp.Gen Map} {b : Blob} {n : Nat} (hd : g.drop = false)
+    (e : (Comp.emit b : CM Map Nat) g = some (n, g')) : n = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re ∧ g'.drop = false := by
+  obtain ⟨rfl, rfl⟩ := emit_eq e hd; exact ⟨rfl, rfl, rfl, hd⟩
+
+/-! ## `+mono-try-call` -/
+
+/-- The last two blocks of a step of `+mono-try-call`: the fetch, then the cell test. -/
+theorem ds_monoTwo {V : Nat → List Nat} {fail r oh : Nat} {body : List Pole} {g g' : Comp.Gen Map} {x : Nat}
+    (h : DS V g) (e : ((do
+      let os ← Comp.emit ⟨[], body, Termin.hop (jmp0 oh)⟩
+      Comp.emit ⟨[], [], Termin.clq r (jmp0 os) (jmp0 fail)⟩) : CM Map Nat) g = some (x, g'))
+    (hoh : oh < g.bo) (hf : fail < g.bo) :
+    DS V g' ∧ Seg (fun t => t = oh ∨ t = fail) (fun _ => False) g g' ∧ g.bo ≤ x ∧ x < g'.bo := by
+  obtain ⟨os, g5, e5, e6⟩ := bind_some e
+  obtain ⟨rfl, b5, -, d5⟩ := emit_bo h.drop e5
+  obtain ⟨rfl, b6, -, -⟩ := emit_bo d5 e6
+  have D5 := h.emit0 e5 rfl fun J hJ => by
+    simp only [getJmps, List.mem_singleton] at hJ; subst hJ; exact ⟨hoh, rfl⟩
+  have j6 : ∀ J ∈ getJmps (Termin.clq r (jmp0 g.bo) (jmp0 fail)), J.there = g.bo ∧ J.args = [] ∨
+      J.there = fail ∧ J.args = [] := fun J hJ => by
+    simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hJ
+    rcases hJ with rfl | rfl
+    · exact Or.inl ⟨rfl, rfl⟩
+    · exact Or.inr ⟨rfl, rfl⟩
+  refine ⟨D5.emit0 e6 rfl fun J hJ => ?_, ?_, by omega, by omega⟩
+  · rcases j6 J hJ with ⟨a, b⟩ | ⟨a, b⟩ <;> exact ⟨by omega, b⟩
+  · refine (Seg.emit (X := fun t => t = oh ∨ t = fail) h.lab h.drop e5 (fun p hp => absurd hp List.not_mem_nil)
+      fun J hJ => ?_).trans (Seg.emit (X := fun t => t = g.bo ∨ t = fail) D5.lab D5.drop e6
+      (fun p hp => absurd hp List.not_mem_nil) fun J hJ => ?_) fun t ht => ?_
+    · simp only [getJmps, List.mem_singleton] at hJ; subst hJ; exact Or.inl rfl
+    · rcases j6 J hJ with ⟨a, -⟩ | ⟨a, -⟩
+      · exact Or.inl a
+      · exact Or.inr a
+    · rcases ht with rfl | rfl
+      · exact Or.inl ⟨Nat.le_refl _, by omega⟩
+      · exact Or.inr (Or.inr rfl)
+
+/-- The common part of the two cell cases of `+mono-try-call`'s loop. -/
+theorem ds_monoStep {V : Nat → List Nat} (fail : Nat) (hn tn : Need) (r o : Nat) {g g1 g2 g3 g4 g' : Comp.Gen Map}
+    {rt rh ot oh x : Nat} (h : DS V g) (e1 : (re : CM Map Nat) g = some (rt, g1)) (e2 : (re : CM Map Nat) g1 = some (rh, g2))
+    (e3 : (monoTryLoop fail tn rt o : CM Map Nat) g2 = some (ot, g3))
+    (e4 : (monoTryLoop fail hn rh ot : CM Map Nat) g3 = some (oh, g4)) (ho : o < g.bo) (hf : fail < g.bo)
+    (IT : ∀ (r o : Nat) {g g' : Comp.Gen Map} {x : Nat}, DS V g → (monoTryLoop fail tn r o : CM Map Nat) g = some (x, g') →
+      o < g.bo → fail < g.bo →
+      DS V g' ∧ Seg (fun t => t = o ∨ t = fail) (fun _ => False) g g' ∧ (x = o ∨ (g.bo ≤ x ∧ x < g'.bo)))
+    (IH : ∀ (r o : Nat) {g g' : Comp.Gen Map} {x : Nat}, DS V g → (monoTryLoop fail hn r o : CM Map Nat) g = some (x, g') →
+      o < g.bo → fail < g.bo →
+      DS V g' ∧ Seg (fun t => t = o ∨ t = fail) (fun _ => False) g g' ∧ (x = o ∨ (g.bo ≤ x ∧ x < g'.bo)))
+    (tail : DS V g4 → oh < g4.bo → fail < g4.bo →
+      DS V g' ∧ Seg (fun t => t = oh ∨ t = fail) (fun _ => False) g4 g' ∧ g4.bo ≤ x ∧ x < g'.bo) :
+    DS V g' ∧ Seg (fun t => t = o ∨ t = fail) (fun _ => False) g g' ∧ (x = o ∨ (g.bo ≤ x ∧ x < g'.bo)) := by
+  have D2 := (h.orm ORM.re' e1).orm ORM.re' e2
+  have S2 : Seg (fun t => t = o ∨ t = fail) (fun _ => False) g g2 :=
+    (Seg.orm _ _ h.lab ORM.re' e1).trans (Seg.orm _ _ (h.orm ORM.re' e1).lab ORM.re' e2) fun t ht => Or.inr ht
+  have b2' : g2.bo = g.bo := by
+    obtain ⟨k1, rfl, -⟩ := ORM.re'.q _ _ _ e1; obtain ⟨k2, rfl, -⟩ := ORM.re'.q _ _ _ e2; rfl
+  obtain ⟨D3, S3, x3⟩ := IT rt o D2 e3 (by omega) (by omega)
+  have b3 := S3.bo
+  have hot : ot < g3.bo := by rcases x3 with rfl | ⟨-, x3⟩ <;> omega
+  obtain ⟨D4, S4, x4⟩ := IH rh ot D3 e4 hot (by omega)
+  have b4 := S4.bo
+  have hoh : oh < g4.bo := by rcases x4 with rfl | ⟨-, x4⟩ <;> omega
+  obtain ⟨D6, S6, x6, x6'⟩ := tail D4 hoh (by omega)
+  have b6 := S6.bo
+  refine ⟨D6, ((S2.trans S3 fun t ht => Or.inr ht).trans S4 fun t ht => ?_).trans S6 fun t ht => ?_,
+    Or.inr ⟨by omega, x6'⟩⟩
+  · rcases ht with rfl | rfl
+    · rcases x3 with rfl | ⟨a1, a2⟩
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inl ⟨by omega, a2⟩
+    · exact Or.inr (Or.inr rfl)
+  · rcases ht with rfl | rfl
+    · rcases x4 with rfl | ⟨a1, a2⟩
+      · rcases x3 with rfl | ⟨a1, a2⟩
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inl ⟨by omega, by omega⟩
+      · exact Or.inl ⟨by omega, a2⟩
+    · exact Or.inr (Or.inr rfl)
+
+/-- **`+mono-try-call`'s loop keeps the state fact and only adds blocks** with no parameter, whose
+jumps pass nothing and leave only to `o` or `fail`; it answers `o` or a new label. -/
+theorem ds_monoTryLoop {V : Nat → List Nat} (fail : Nat) : ∀ (ned : Need) (r o : Nat) {g g' : Comp.Gen Map}
+    {x : Nat}, DS V g → (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g') → o < g.bo → fail < g.bo →
+    DS V g' ∧ Seg (fun t => t = o ∨ t = fail) (fun _ => False) g g' ∧ (x = o ∨ (g.bo ≤ x ∧ x < g'.bo))
+  | Need.none, r, o, g, g', x, h, e, ho, hf => by
+    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨h, Seg.onlyRe _ _ h.lab (OnlyRe.refl _), Or.inl rfl⟩
+  | Need.this rn, r, o, g, g', x, h, e, ho, hf => by
+    simp only [monoTryLoop] at e
+    split at e
+    · cases e
+    obtain ⟨rfl, b1, -, -⟩ := emit_bo h.drop e
+    refine ⟨h.emit0 e rfl fun J hJ => ?_, Seg.emit h.lab h.drop e (fun p hp => absurd hp List.not_mem_nil)
+      fun J hJ => ?_, Or.inr ⟨Nat.le_refl _, by omega⟩⟩
+    all_goals simp only [getJmps, List.mem_singleton] at hJ; subst hJ
+    · exact ⟨ho, rfl⟩
+    · exact Or.inl rfl
+  | Need.pair hn tn, r, o, g, g', x, h, e, ho, hf => by
+    simp only [monoTryLoop] at e
+    obtain ⟨rt, g1, e1, e⟩ := bind_some e
+    obtain ⟨rh, g2, e2, e⟩ := bind_some e
+    obtain ⟨ot, g3, e3, e⟩ := bind_some e
+    obtain ⟨oh, g4, e4, e⟩ := bind_some e
+    exact ds_monoStep fail hn tn r o h e1 e2 e3 e4 ho hf (ds_monoTryLoop fail tn) (ds_monoTryLoop fail hn)
+      fun D4 hoh hf4 => ds_monoTwo D4 e hoh hf4
+  | Need.both rn hn tn, r, o, g, g', x, h, e, ho, hf => by
+    simp only [monoTryLoop] at e
+    obtain ⟨rt, g1, e1, e⟩ := bind_some e
+    obtain ⟨rh, g2, e2, e⟩ := bind_some e
+    obtain ⟨ot, g3, e3, e⟩ := bind_some e
+    obtain ⟨oh, g4, e4, e⟩ := bind_some e
+    split at e
+    · cases e
+    exact ds_monoStep fail hn tn r o h e1 e2 e3 e4 ho hf (ds_monoTryLoop fail tn) (ds_monoTryLoop fail hn)
+      fun D4 hoh hf4 => ds_monoTwo D4 e hoh hf4
+
+#check @ds_monoTryLoop
+
+end Raw
+end SkaModel
+end Formalization
