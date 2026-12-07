@@ -25,13 +25,20 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
 * **KIDS** (`kidsL_kidsOf`): the `kids` the pill's `+compile-scc-in` computes are the table's `kidsT`
   at every member, as lists (`csi_kids`, `tapList_set_ext`); executed first by
   `checks/Glue/LeftModelKidsCheck.lean`.
-* **`loop.envIs` from one leaf** (`loopEnvIs_of`, `loopEnvIs_pill` at the pill's `kids`): the gate's
-  loop at `rTab` agrees with the table's (`CfgAgree`, `compileSccIn_congr`) in `kids`, order, rings and
-  the sweeps (the calls of the members are members or below `b`: `below_of_member`), so `tabOf_agree`
-  gives the field.  The NAMED LEAF is DONEAGREE (`hdone`): the `%done` compile at `envTab` with no
-  ring and the gate's `sof` is the one at `envSofT`.  What it needs is that the two tests `sof` agree
-  where the run reads them (the gate's `sofTest` on the whole table against the table's `sofMask` on
-  what `b` reaches); `EnvOn` compares `sof` at all arguments, where they differ.
+* **`loop.envIs` at `finT` a THEOREM** (`loopEnvIs_of`, `loopEnvIs_pill` at the pill's `kids`; track
+  L2): the gate's loop at `rTab` has the table's configuration (`cfgAgree_rTab`: `kids`, order, rings,
+  the sweeps, the calls of the members being members or below `b`, `below_of_member`, and the `%done`
+  compile), so `tabOf_agree` gives the field, from the gate's choice of `sof` (`FinRest.sofIs`) and the
+  invariants of the code table alone.
+* **DONEAGREE** (`doneAgree`, track L2): the `%done` compile at `envTab` with no ring and the gate's
+  `sof` is the one at `envSofT`: the soft run compares `sof` only at the arguments it reads
+  (`runLCS2_congr_sof`, `Ska/CompEnvCongr.lean`), and there the gate's unmasked test is the table's
+  masked one (`tabOf_sof`, `sofT_eq`: the member's calls are reached from `b`).
+* **FINDINGS on `loop.fdata`** (track L2): at `F := finT` the field asks the gate's environment EQUAL
+  to the table's `envFinT`, whose need outside the SCC is the table below `b` only (`finT_gate_need`);
+  and at ANY `F`, `fix` (which compares `sof` at every argument) with `sofIs` at the environment
+  `FDataOK` hands `F` pins the masked test to the unmasked one at every made-form (`fix_gate_sof`),
+  which fails where a made-form calls a bell `b` does not reach.
 
 Nothing here edits `Glue/Linked17.lean`.
 -/
@@ -436,6 +443,56 @@ theorem loopEnvIs_pill {L : LongB FinMap} {COLE CODE JETS NR CR : Noun}
       (kidsL (kidsOf (FinMap.setNoun (sccSet L.code b)) (C CODE (C JETS (callsNoun L))) (A 0) (C NR CR))) St.empty :=
   loopEnvIs_of hC hI hT hd _ (fun _ hk => kidsL_kidsOf L b CODE JETS (A 0) (C NR CR) hk) hsof
 
+/-! ## `loop.fdata` at `F := finT`: a finding -/
+
+open Classical in
+/-- **FINDING (track L2): `loop.fdata` at `F := finT` asks what fails on a table with a key outside
+the SCC of `b` and not below it.**  `finT` asks the environment EQUAL to the table's `envFinT` (with
+the rings of `call.cole`), whose need outside the SCC is the table BELOW `b` only (`tabEnv`, `none`
+elsewhere); `FDataOK` hands `F` the gate's environment (`envDoneS2` at `rTab`: `envView` of `envTab`),
+whose need outside the SCC is the table at EVERY bell.  So where `finT` admits a view environment of
+the gate, no bell outside the SCC and not below `b` has a table need.  (The `sof` of the two differs
+as well: the gate's, pinned by `FinRest.sofIs` to the unmasked `sofTest`, against the masked
+`sofT`; `doneAgree` needs them equal only where the run reads them.) -/
+theorem finT_gate_need {st : PSt} {COLE : Noun} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {b : Bell}
+    {vn vs : Noun → NeedOrd} {nm : Nomm} {ord : NeedOrd} {pes : Option NeedOrd} {c : Bell}
+    (hF : finT st b (envView (envTab st.long COLE (A 0) sof) (sccL st.long b) vn vs) nm ord pes)
+    (hm : c.toNoun ∉ sccL st.long b) (hb : (tabSrc st.long).below b c = false) :
+    tabOf.need st.long (A 0) c = Option.none := by
+  obtain ⟨e, he, henv, -⟩ := hF
+  have h1 := congrArg (fun E : Comp.CallEnv => E.need c) henv
+  unfold envFinT at he
+  obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.1 he
+  have h2 : (envSofT st.long b).need c = Option.none := by
+    show (if (tabSrc st.long).below b c then _ else Option.none) = Option.none
+    simp [hb]
+  have h3 : (if c.toNoun ∈ sccL st.long b then some (vn c.toNoun) else (envTab st.long COLE (A 0) sof).need c) =
+      (if c.toNoun ∈ sccL st.long b then some (v.1 c.toNoun) else (envSofT st.long b).need c) := h1
+  rw [if_neg hm, if_neg hm, h2] at h3
+  exact h3
+
+open Comp in
+/-- **FINDING (track L2): with the gate's choice `sofIs`, the field `fix` at an environment whose
+test is the gate's (the one `FDataOK` hands `F`, at any `F`) pins the table's masked test to the
+unmasked one at every made-form** of a call with no key of the nomm: `fix` compares `sof` at EVERY
+argument (`EnvOn`, `EnvAt.nary`), `sofIs` pins the gate's `sof` to `sofTest` on the whole table at
+every made-form.  The two tests differ at a made-form that calls a bell `b` does not reach (the
+mask hides its nomm and flag: `sofTest .. madeW ..` in `checks/Ska/TabModelCheck.lean`), so there
+`fix`, `sofIs` and `loop.fdata` cannot hold together. -/
+theorem fix_gate_sof {L : LongB FinMap} {COLE COLE' h : Noun} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    {b c : Bell} {env : CallEnv} {nm : Nomm}
+    (hsof : ∀ ms p q c nb, SofIsTest (envTab L COLE (A 0) sof) (codeNoun flagsOf L.code) ms p q c nb)
+    (henv : env.sof = sof)
+    (hfix : EnvOn false env
+      (envOf (codeNoun flagsOf L.code) COLE' (tabOf.need L h) (tabOf.sure L h) (tabOf.sof L h b)) nm)
+    (hc : (c, Option.none) ∈ callInfos nm) (ms : Option Nomm) (p q : Nomm) (nd : NeedOrd) :
+    sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code)) (tabOf.sure L (A 0)) (made p ms) p q c nd =
+      tabOf.sof L h b (made p ms) p q c nd := by
+  have e1 : sof (made p ms) p q c nd = sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code))
+      (tabOf.sure L (A 0)) (made p ms) p q c nd := hsof ms p q c nd
+  rw [← e1, ← henv]
+  exact ((hfix.1 _ hc).nary rfl rfl).2 _ p q nd
+
 end Glue
 end SkaModel
 end Formalization
@@ -449,6 +506,10 @@ end Formalization
 #check @Formalization.SkaModel.Glue.doneAgree
 #check @Formalization.SkaModel.Glue.cfgAgree_rTab
 #print axioms Formalization.SkaModel.Glue.doneAgree
+#check @Formalization.SkaModel.Glue.finT_gate_need
+#print axioms Formalization.SkaModel.Glue.finT_gate_need
+#check @Formalization.SkaModel.Glue.fix_gate_sof
+#print axioms Formalization.SkaModel.Glue.fix_gate_sof
 #print axioms Formalization.SkaModel.Glue.loopEnvIs_pill
 #print axioms Formalization.SkaModel.Glue.kidsL_kidsOf
 #check @Formalization.SkaModel.Glue.compRealS2_noRing
