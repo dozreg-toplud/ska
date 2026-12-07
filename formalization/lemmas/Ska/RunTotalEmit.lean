@@ -1,0 +1,695 @@
+import lemmas.Ska.RunTotalDone
+
+/-!
+# `+soft-emit` answers (track W17)
+
+`+soft-done` (`softDone softEmit`) answers where `softEmit` answers at every entry of the soft map in
+turn.  Here its asserts are read as facts of ONE entry at the state where its `softEmit` starts
+(`EmitOK`, executed at the 163 entries of the 501 `%done` runs, `checks/Ska/DoneFinCheck.lean`):
+
+* the head block is `[~ * %hop ~ *]`, the block `last` is `[~ ~ %hop ~ *]`, `kin ≤ 2`, the `out` of a
+  call is a block, at `%mean` the epilogue `aux` and the block `plain` have the shapes of their
+  asserts, the bell's sock is not `%void` (`+soft-cons`), the registers of `req` are made, and the
+  cuts of `req` answer with tries whose needs `+need-ord-alloc-regs` takes (`CutOK`, a fact of the
+  entry's data at every state where the registers of `req` are made);
+* **`softEmit_ret`**: `softEmit` answers at such an entry, from a state whose every successor block is
+  there (`Closed`, for `+soft-free`), writing only fresh blocks and the entry's own labels (`ExtW`);
+* **`softDoneL_ret`**: over a list of entries with pairwise disjoint labels (`SoftDisj`), from a
+  state with `RG` and the graph facts (`GI`), `+soft-done` answers (the entries' facts pass from one
+  entry to the next by the frame `ExtW`, `Closed` comes back at each entry from `bg_gx_of`).
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace Formalization
+namespace SkaModel
+namespace Comp
+
+open Nock Lazy Raw
+
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-! ## The frame: fresh blocks, and writes only at `W` -/
+
+/-- **`g'` adds only fresh blocks and writes only at labels in `W`**: the counters do not fall, the
+mode stays, a block that is there stays there, and a block below the old label counter off `W` is
+the same. -/
+structure ExtW (W : Nat → Prop) (g g' : Gen Map) : Prop where
+  re : g.re ≤ g'.re
+  bo : g.bo ≤ g'.bo
+  drop : g'.drop = g.drop
+  has : ∀ x, HasB g x → HasB g' x
+  old : ∀ x, x < g.bo → ¬ W x → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
+
+namespace ExtW
+variable {W W' : Nat → Prop}
+
+theorem refl (g : Gen Map) : ExtW W g g :=
+  ⟨Nat.le_refl _, Nat.le_refl _, rfl, fun _ h => h, fun _ _ _ => rfl⟩
+
+theorem trans {a b c : Gen Map} (h1 : ExtW W a b) (h2 : ExtW W b c) : ExtW W a c :=
+  ⟨Nat.le_trans h1.re h2.re, Nat.le_trans h1.bo h2.bo, h2.drop.trans h1.drop, fun x h => h2.has x (h1.has x h),
+   fun x hx hw => (h2.old x (Nat.lt_of_lt_of_le hx h1.bo) hw).trans (h1.old x hx hw)⟩
+
+theorem mono {g g' : Gen Map} (h : ExtW W g g') (hW : ∀ x, W x → W' x) : ExtW W' g g' :=
+  ⟨h.re, h.bo, h.drop, h.has, fun x hx hw => h.old x hx (fun w => hw (hW x w))⟩
+
+theorem onlyRe {g g' : Gen Map} (h : OnlyRe g g') : ExtW W g g' := by
+  obtain ⟨k, rfl, l⟩ := h
+  exact ⟨l, Nat.le_refl _, rfl, fun _ h => h, fun _ _ _ => rfl⟩
+
+theorem emitted (g : Gen Map) (b : Blob) : ExtW W g (g.emitted b) := by
+  refine ⟨Nat.le_refl _, Nat.le_succ _, rfl, fun x h => ?_, fun x hx _ => ?_⟩
+  · unfold HasB at h ⊢
+    simp only [Gen.emitted]
+    split
+    · exact h
+    · rw [HoonMap.get_put]; split
+      · rfl
+      · exact h
+  · simp only [Gen.emitted]
+    split
+    · rfl
+    · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]
+
+end ExtW
+
+/-- The state after `+emir a b`. -/
+theorem emir_apply (a : Nat) (b : Blob) (g : Gen Map) :
+    (emir a b : CM Map Unit) g = some ((), if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := rfl
+
+theorem extW_emir (a : Nat) (b : Blob) (g : Gen Map) :
+    ExtW (· = a) g (if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := by
+  split
+  · exact ExtW.refl g
+  · refine ⟨Nat.le_refl _, Nat.le_refl _, rfl, fun x h => ?_, fun x _ hw => ?_⟩
+    · unfold HasB at h ⊢
+      simp only [HoonMap.get_put]; split
+      · rfl
+      · exact h
+    · simp only [HoonMap.get_put, if_neg hw]
+
+theorem ret_emit (b : Blob) (g : Gen Map) {W : Nat → Prop} :
+    Ret (emit b : CM Map Nat) g fun o g' => o = g.bo ∧ g' = g.emitted b ∧ ExtW W g g' :=
+  ⟨_, _, emit_apply b g, rfl, rfl, ExtW.emitted g b⟩
+
+theorem ret_reW (g : Gen Map) {W : Nat → Prop} :
+    Ret (re : CM Map Nat) g fun r g' => r = g.re ∧ g'.re = g.re + 1 ∧ ExtW W g g' :=
+  ⟨_, _, rfl, rfl, rfl, ExtW.onlyRe (OnlyRe.succ g)⟩
+
+/-- `n` fresh registers, the counter up by `n`. -/
+theorem reN_ret : ∀ (n : Nat) (g : Gen Map),
+    Ret (reN n : CM Map (List Nat)) g fun l g' => l.length = n ∧ OnlyRe g g' ∧ g'.re = g.re + n
+  | 0, g => by unfold reN; exact Ret.pure ⟨rfl, OnlyRe.refl g, rfl⟩
+  | n + 1, g => by
+    unfold reN
+    refine Ret.bind (ret_re g) fun r g1 h1 => ?_
+    obtain ⟨rfl, rfl⟩ := h1
+    refine Ret.bind (reN_ret n _) fun l g2 h2 => ?_
+    exact Ret.pure ⟨by simp [h2.1], (OnlyRe.succ g).trans h2.2.1, by rw [h2.2.2]; simp; omega⟩
+
+/-! ## `+soft-free` answers on a closed graph -/
+
+/-- **Every successor `+soft-free` follows from a block is a block.** -/
+def Closed (g : Gen Map) : Prop := ∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ finNext b.fin, HasB g x
+
+theorem finNext_jump {f : Termin} {x : Nat} (h : x ∈ finNext f) : ∃ j ∈ finJumps f, j.there = x := by
+  cases f <;> simp only [finNext, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at h <;>
+    first
+    | exact ⟨_, by simp [finJumps], h.symm⟩
+    | (rcases h with h | h <;> exact ⟨_, by simp [finJumps], h.symm⟩)
+
+/-- The block graph and the complete graph close the graph. -/
+theorem closed_of {g : Gen Map} (hb : BG g) (hx : GX g) : Closed g := fun k b hk x hn => by
+  obtain ⟨j, hj, rfl⟩ := finNext_jump hn
+  obtain ⟨l1, l2, -⟩ := (hb.blk k b hk).2.2.2 j (finJumps_sub_finTs hj)
+  exact hx.1 _ l1 l2
+
+/-- `+emit` keeps a closed graph where the block's successors are blocks or the new label. -/
+theorem Closed.emitted {g : Gen Map} (h : Closed g) (hd : g.drop = false) {b : Blob}
+    (hb : ∀ x ∈ finNext b.fin, HasB g x ∨ x = g.bo) : Closed (g.emitted b) := by
+  have eg : ∀ k, HoonMap.get (g.emitted b).blocks k = if k = g.bo then some b else HoonMap.get g.blocks k :=
+    fun k => by simp only [Gen.emitted, hd, Bool.false_eq_true, if_false, HoonMap.get_put]
+  have hh : ∀ x, HasB g x ∨ x = g.bo → HasB (g.emitted b) x := fun x hx => by
+    unfold HasB; rw [eg]
+    rcases hx with hx | rfl
+    · split
+      · rfl
+      · exact hx
+    · rw [if_pos rfl]; rfl
+  intro k b' hk x hn
+  rw [eg] at hk
+  split at hk
+  · cases hk; exact hh x (hb x hn)
+  · exact hh x (Or.inl (h k b' hk x hn))
+
+/-- `+emir` keeps a closed graph where the block's successors are blocks or its label. -/
+theorem Closed.emir {g : Gen Map} (h : Closed g) (hd : g.drop = false) {a : Nat} {b : Blob}
+    (hb : ∀ x ∈ finNext b.fin, HasB g x ∨ x = a) :
+    Closed (if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := by
+  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)]
+  have hh : ∀ x, HasB g x ∨ x = a → HasB ({ g with blocks := HoonMap.put g.blocks a b } : Gen Map) x :=
+    fun x hx => by
+      unfold HasB; simp only [HoonMap.get_put]
+      rcases hx with hx | rfl
+      · split
+        · rfl
+        · exact hx
+      · rw [if_pos rfl]; rfl
+  intro k b' hk x hn
+  simp only [HoonMap.get_put] at hk
+  split at hk
+  · cases hk; exact hh x (hb x hn)
+  · exact hh x (Or.inl (h k b' hk x hn))
+
+theorem ret_emir (a : Nat) (b : Blob) (g : Gen Map) :
+    Ret (emir a b : CM Map Unit) g fun _ g' => ExtW (· = a) g g' ∧
+      (g.drop = false → HoonMap.get g'.blocks a = some b) ∧
+      (Closed g → g.drop = false → (∀ x ∈ finNext b.fin, HasB g x ∨ x = a) → Closed g') :=
+  ⟨_, _, emir_apply a b g, extW_emir a b g, fun hd => by simp [hd, HoonMap.get_put], fun C hd hb => C.emir hd hb⟩
+
+/-- **`+soft-free` answers** on a closed graph from blocks that are there, with fuel above the
+potential. -/
+theorem softFreeF_isSome (bs : Map Blob) (las : Nat) (dfn : List Nat)
+    (hc : ∀ k b, HoonMap.get bs k = some b → ∀ x ∈ finNext b.fin, (HoonMap.get bs x).isSome = true) :
+    ∀ (F : Nat) (todo seen : List Nat), (∀ i ∈ todo, (HoonMap.get bs i).isSome = true) →
+      softPot bs todo seen < F → (softFreeF bs las dfn F todo seen).isSome = true := by
+  intro F
+  induction F with
+  | zero => intro todo seen _ h; omega
+  | succ n ih =>
+    intro todo seen ht hp
+    cases todo with
+    | nil => simp [softFreeF]
+    | cons i rest =>
+      unfold softFreeF
+      by_cases hk : i = las ∨ i ∈ seen
+      · rw [if_pos hk]
+        exact ih rest seen (fun j hj => ht j (List.mem_cons_of_mem _ hj))
+          (by simp only [softPot, List.length_cons] at hp ⊢; omega)
+      · rw [if_neg hk]
+        obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (ht i List.mem_cons_self)
+        simp only [hb]
+        split
+        · rfl
+        · split
+          · rfl
+          · exact ih _ _ (fun j hj => by
+              rcases List.mem_append.mp hj with hj | hj
+              · exact hc i b hb j hj
+              · exact ht j (List.mem_cons_of_mem _ hj))
+              (by have := softPot_step bs i rest seen b hb (fun e => hk (Or.inr e)); omega)
+
+/-! ## `+mono-try-call`, `+soft-try`, `flag` answer -/
+
+/-- The register `r` is not the register at the top of `ned` (what `+mono-try-call` asserts). -/
+def TopNe (r : Nat) : Need → Prop
+  | Need.this rn => r ≠ rn
+  | Need.both rn _ _ => r ≠ rn
+  | _ => True
+
+theorem topNe_of_le {r n : Nat} {ned : Need} (hb : NB n ned) (hr : n ≤ r) : TopNe r ned := by
+  cases ned with
+  | this rn => exact fun e => by have := hb rn rfl; omega
+  | both rn h t => exact fun e => by have := hb rn (Or.inl rfl); omega
+  | none => trivial
+  | pair h t => trivial
+
+theorem topNe_of_ge {r n : Nat} {ned : Need} (hb : ∀ x, NMem ned x → n ≤ x) (hr : r < n) : TopNe r ned := by
+  cases ned with
+  | this rn => exact fun e => by have := hb rn rfl; omega
+  | both rn h t => exact fun e => by have := hb rn (Or.inl rfl); omega
+  | none => trivial
+  | pair h t => trivial
+
+/-- **`+mono-try-call`'s loop answers** where the registers of the need are made and the noun's
+register is not at its top (below, the registers are fresh). -/
+theorem monoTryLoop_ext (fail : Nat) {W : Nat → Prop} : ∀ (ned : Need) (r x : Nat) (g : Gen Map), NB g.re ned →
+    TopNe r ned → Ret (monoTryLoop fail ned r x : CM Map Nat) g fun _ g' => ExtW W g g'
+  | Need.none, r, x, g, _, _ => by unfold monoTryLoop; exact Ret.pure (ExtW.refl g)
+  | Need.this rn, r, x, g, _, ht => by
+    unfold monoTryLoop
+    rw [if_neg ht]
+    exact (ret_emit _ g).mono fun _ _ h => h.2.2
+  | Need.pair h t, r, x, g, hb, _ => by
+    unfold monoTryLoop
+    refine Ret.bind (ret_reW g (W := W)) fun rt g1 h1 => ?_
+    obtain ⟨rfl, r1, x1⟩ := h1
+    refine Ret.bind (ret_reW g1 (W := W)) fun rh g2 h2 => ?_
+    obtain ⟨rfl, r2, x2⟩ := h2
+    refine Ret.bind (monoTryLoop_ext fail (W := W) t _ _ g2 (NB.mono (fun y hy => hb y (Or.inr hy)) (by omega))
+      (topNe_of_le (fun y hy => hb y (Or.inr hy)) (Nat.le_refl _))) fun ot g3 x3 => ?_
+    refine Ret.bind (monoTryLoop_ext fail (W := W) h _ _ g3
+      (NB.mono (fun y hy => hb y (Or.inl hy)) (by have := x3.re; omega))
+      (topNe_of_le (fun y hy => hb y (Or.inl hy)) (by omega))) fun oh g4 x4 => ?_
+    refine Ret.bind (ret_emit _ g4 (W := W)) fun os g5 h5 => ?_
+    exact (ret_emit _ g5 (W := W)).mono fun _ _ h6 =>
+      (((((x1.trans x2).trans x3).trans x4).trans h5.2.2).trans h6.2.2)
+  | Need.both rn h t, r, x, g, hb, ht => by
+    unfold monoTryLoop
+    refine Ret.bind (ret_reW g (W := W)) fun rt g1 h1 => ?_
+    obtain ⟨rfl, r1, x1⟩ := h1
+    refine Ret.bind (ret_reW g1 (W := W)) fun rh g2 h2 => ?_
+    obtain ⟨rfl, r2, x2⟩ := h2
+    refine Ret.bind (monoTryLoop_ext fail (W := W) t _ _ g2 (NB.mono (fun y hy => hb y (Or.inr (Or.inr hy))) (by omega))
+      (topNe_of_le (fun y hy => hb y (Or.inr (Or.inr hy))) (Nat.le_refl _))) fun ot g3 x3 => ?_
+    refine Ret.bind (monoTryLoop_ext fail (W := W) h _ _ g3
+      (NB.mono (fun y hy => hb y (Or.inr (Or.inl hy))) (by have := x3.re; omega))
+      (topNe_of_le (fun y hy => hb y (Or.inr (Or.inl hy))) (by omega))) fun oh g4 x4 => ?_
+    rw [if_neg ht]
+    refine Ret.bind (ret_emit _ g4 (W := W)) fun os g5 h5 => ?_
+    exact (ret_emit _ g5 (W := W)).mono fun _ _ h6 =>
+      (((((x1.trans x2).trans x3).trans x4).trans h5.2.2).trans h6.2.2)
+
+/-- **`+soft-try` answers** on a need `+need-ord-alloc-regs` takes, from a register that is made. -/
+theorem softTry_ret {W : Nat → Prop} {src : Nat} {ned : Need} {pre f nxt : Nat} {g : Gen Map}
+    (ho : OrdAlloc (needToOrd ned)) (hs : src < g.re) :
+    Ret (softTry src ned pre f nxt : CM Map Nat) g fun _ g' => ExtW W g g' := by
+  unfold softTry
+  refine Ret.bind (ret_emit _ g (W := W)) fun merge g1 h1 => ?_
+  obtain ⟨-, rfl, x1⟩ := h1
+  refine Ret.bind (Ret.spec (needOrdAllocRegs_ret _ _ ho) fun x g' e => (needOrdAllocRegs_ge _ _ _ _ e).2)
+    fun tem g2 h2 => ?_
+  obtain ⟨⟨o2, nb2, -⟩, ge2⟩ := h2
+  refine Ret.bind (ret_emit _ g2 (W := W)) fun good g3 h3 => ?_
+  obtain ⟨-, rfl, x3⟩ := h3
+  refine Ret.bind (ret_reW _ (W := W)) fun zr g4 h4 => ?_
+  obtain ⟨rfl, r4, x4⟩ := h4
+  refine Ret.bind (ret_reW _ (W := W)) fun one g5 h5 => ?_
+  obtain ⟨rfl, r5, x5⟩ := h5
+  refine Ret.bind (ret_emit _ g5 (W := W)) fun bad g6 h6 => ?_
+  obtain ⟨-, rfl, x6⟩ := h6
+  have X := (((x3.trans x4).trans x5).trans x6)
+  refine (monoTryLoop_ext bad (W := W) tem src good _ (NB.mono nb2 X.re)
+    (topNe_of_ge (fun y hy => (ge2 y hy).1) (Nat.lt_of_lt_of_le hs x1.re))).mono fun _ g7 x7 => ?_
+  exact ((x1.trans (ExtW.onlyRe o2)).trans X).trans x7
+
+/-- The facts of the tries that `flag` and `+mono-try-call` read: the need is one
+`+need-ord-alloc-regs` takes, the noun's register is made, and so are the need's. -/
+def TryOK (re : Nat) (t : Nat × Nat × Need) : Prop := OrdAlloc (needToOrd t.2.2) ∧ t.2.1 < re ∧ NB re t.2.2
+
+theorem TryOK.mono {r r' : Nat} {t : Nat × Nat × Need} (h : TryOK r t) (hr : r ≤ r') : TryOK r' t :=
+  ⟨h.1, Nat.lt_of_lt_of_le h.2.1 hr, h.2.2.mono hr⟩
+
+theorem softFlagLoop_ret (f0 : Nat) {W : Nat → Prop} :
+    ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat) (g : Gen Map),
+      tops.length ≤ fla.length → (∀ t ∈ tops, TryOK g.re t) →
+      Ret (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat)) g fun _ g' => ExtW W g g'
+  | [], _, _, g, _, _ => by unfold softFlagLoop; exact Ret.pure (ExtW.refl g)
+  | (q, r, ned) :: tops, fl :: fla, nxt, g, hl, ht => by
+    unfold softFlagLoop
+    dsimp only
+    have h0 := ht _ List.mem_cons_self
+    refine Ret.bind (softTry_ret (W := W) h0.1 h0.2.1) fun n g1 x1 => ?_
+    refine Ret.bind (softFlagLoop_ret f0 (W := W) tops fla n g1 (by simp at hl; omega)
+      (fun t hm => (ht t (List.mem_cons_of_mem _ hm)).mono x1.re)) fun p g2 x2 => ?_
+    obtain ⟨fir, _⟩ := p
+    exact Ret.pure (x1.trans x2)
+  | _ :: _, [], _, _, hl, _ => by simp at hl
+
+/-- **`flag` answers** on tries with their facts: fresh blocks, and the head and `last` written. -/
+theorem softFlag_ret {s : SoftCall} {ops : List Pole} {tries : List (Nat × Nat × Need)} {ht lt : Jmp}
+    {fail : Nat} {g : Gen Map} (hT : ∀ t ∈ tries, TryOK g.re t) :
+    Ret (softFlag s ops tries ht lt fail : CM Map Nat) g fun _ g' =>
+      ExtW (fun x => x = s.head ∨ x = s.last) g g' := by
+  unfold softFlag
+  refine Ret.bind (ret_reW g (W := fun x => x = s.head ∨ x = s.last)) fun f0 g1 h1 => ?_
+  obtain ⟨-, -, x1⟩ := h1
+  refine Ret.bind (reN_ret tries.length g1) fun fla g2 h2 => ?_
+  obtain ⟨hl, o2, -⟩ := h2
+  refine Ret.bind (softFlagLoop_ret f0 (W := fun x => x = s.head ∨ x = s.last) tries.reverse fla.reverse _ g2
+    (by simp [hl]) (fun t hm => (hT t (List.mem_reverse.mp hm)).mono (x1.trans (ExtW.onlyRe o2)).re))
+    fun p g3 x3 => ?_
+  obtain ⟨first, f⟩ := p
+  refine Ret.bind (ret_emir _ _ g3) fun _ g4 h4 => ?_
+  refine Ret.bind (ret_emir _ _ g4) fun _ g5 h5 => ?_
+  exact Ret.pure ((((x1.trans (ExtW.onlyRe o2)).trans x3).trans (h4.1.mono fun x h => Or.inl h)).trans
+    (h5.1.mono fun x h => Or.inr h))
+
+theorem tryFold_ret {W : Nat → Prop} (F : Nat → Nat × Nat × Need → CM Map Nat)
+    (hF : ∀ nxt t (g : Gen Map), TryOK g.re t → TopNe t.2.1 t.2.2 → Ret (F nxt t) g fun _ g' => ExtW W g g') :
+    ∀ (tries : List (Nat × Nat × Need)) (nxt : Nat) (g : Gen Map), (∀ t ∈ tries, TryOK g.re t ∧ TopNe t.2.1 t.2.2) →
+      Ret (tries.foldlM F nxt : CM Map Nat) g fun _ g' => ExtW W g g'
+  | [], nxt, g, _ => by rw [List.foldlM_nil]; exact Ret.pure (ExtW.refl g)
+  | t :: rest, nxt, g, h => by
+    rw [List.foldlM_cons]
+    have h0 := h _ List.mem_cons_self
+    refine Ret.bind (hF nxt t g h0.1 h0.2) fun y g1 x1 => ?_
+    exact (tryFold_ret F hF rest y g1 fun t' ht => ⟨(h t' (List.mem_cons_of_mem _ ht)).1.mono x1.re,
+      (h t' (List.mem_cons_of_mem _ ht)).2⟩).mono fun _ _ x2 => x1.trans x2
+
+/-- The tries of `+soft-emit` hold no `%this` / `%both` at their top (`softTriesP` makes a `%both` a
+`%pair`): `+mono-try-call` asserts nothing at their top. -/
+theorem softTriesP_top {tops : List (Nat × Nat × Need)} {t : Nat × Nat × Need} (h : t ∈ softTriesP tops)
+    (r : Nat) : TopNe r t.2.2 := by
+  unfold softTriesP at h
+  obtain ⟨⟨q, r', ned⟩, -, e⟩ := List.mem_filterMap.mp h
+  cases ned <;> simp at e <;> subst e <;> simp [TopNe]
+
+/-! ## The facts of one entry, and `+soft-emit` answers -/
+
+/-- **The cuts of an entry answer** (a fact of its data): at every state where the registers of
+`req` are made, `softCutsM` over `req` answers (`?<  =(src r)`, the sock at an axis), and its tries
+have their facts (`TryOK`). -/
+def CutOK (s : SoftCall) : Prop :=
+  ∀ g : Gen Map, (∀ p ∈ s.req, p.1 < g.re ∧ NB g.re p.2) →
+    ∃ r g', (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) : CM Map _) g = some (r, g') ∧
+      ∀ t ∈ softTriesP r.2, TryOK g'.re t
+
+/-- **What `+soft-emit` asks of one entry `(o, s)` at the state `g` where it starts** (its asserts,
+and that the walk of `+soft-free` starts at a block; executed at the 163 entries of the 501 `%done`
+runs after the run and where `+soft-done` starts, `checks/Ska/DoneFinCheck.lean`). -/
+structure EmitOK (g : Gen Map) (o : Nat) (s : SoftCall) : Prop where
+  drop : g.drop = false
+  key : HasB g o
+  head : s.head < g.bo ∧ ∃ b t, HoonMap.get g.blocks s.head = some b ∧ b.par = [] ∧ b.fin = Termin.hop t ∧
+    t.args = []
+  last : s.last < g.bo ∧ ∃ b t, HoonMap.get g.blocks s.last = some b ∧ b.par = [] ∧ b.body = [] ∧
+    b.fin = Termin.hop t ∧ t.args = []
+  kin : s.kin ≤ 2
+  out : s.kin = 0 → HasB g s.out
+  plain : s.kin = 2 → s.plain < g.bo ∧ ∃ b t, HoonMap.get g.blocks s.plain = some b ∧ b.par = [] ∧
+    b.fin = Termin.hop t ∧ t.args = []
+  epil : s.kin = 2 → ∃ a body, s.aux = some (a, body) ∧ a < g.bo ∧ a ≠ s.plain ∧ a ≠ s.head ∧ a ≠ s.last ∧
+    ∃ b t, HoonMap.get g.blocks a = some b ∧ b.par = [] ∧ b.fin = Termin.hop t
+  less : s.b.less ≠ Sock.void
+  req : ∀ p ∈ s.req, p.1 < g.re ∧ NB g.re p.2
+  cut : CutOK (Map := Map) s
+
+theorem hopOf_some {o : Nat} {bd : Bool} {g : Gen Map} {b : Blob} {t : Jmp} (hb : HoonMap.get g.blocks o = some b)
+    (hp : b.par = []) (hbd : bd = true ∨ b.body = []) (hf : b.fin = Termin.hop t) (ha : t.args = []) :
+    (hopOf o bd : CM Map (Blob × Jmp)) g = some ((b, t), g) := by
+  simp only [hopOf]
+  rw [hb, Option.bind_some, if_pos ⟨hp, hbd⟩, hf]
+  simp [ha]
+
+theorem blobAt_ret {o : Nat} {g : Gen Map} {b : Blob} (hb : HoonMap.get g.blocks o = some b) :
+    Ret (blobAt o : CM Map Blob) g fun x g' => x = b ∧ g = g' :=
+  ⟨b, g, by simp [blobAt, hb], rfl, rfl⟩
+
+theorem hasB_emitted_self {g : Gen Map} (hd : g.drop = false) (b : Blob) : HasB (g.emitted b) g.bo := by
+  unfold HasB; simp [Gen.emitted, hd, HoonMap.get_put]
+
+theorem Closed.re {g : Gen Map} (h : Closed g) (k : Nat) : Closed { g with re := k } := h
+
+theorem Closed.onlyRe {g g' : Gen Map} (h : Closed g) (o : OnlyRe g g') : Closed g' := by
+  obtain ⟨k, rfl, -⟩ := o; exact h
+
+/-- **The `%mean` branch of `+soft-emit` answers** at an epilogue and a block `plain` of the
+shapes of their asserts, with a `flag` that answers writing apart from the epilogue. -/
+theorem softEmitMean_ret {aux : Option (Nat × Noun)} {out plain : Nat} {flag : Nat → CM Map Nat}
+    {kon : List Pole} {rub : Nat} {W V : Nat → Prop} {g : Gen Map} {a : Nat} {body : Noun}
+    (hax : aux = some (a, body)) (hpW : W plain) (haW : W a) (hVW : ∀ x, V x → W x) (hVa : ¬ V a)
+    (hpl : plain < g.bo)
+    (hpb : ∃ b t, HoonMap.get g.blocks plain = some b ∧ b.par = [] ∧ b.fin = Termin.hop t ∧ t.args = [])
+    (hal : a < g.bo) (hap : a ≠ plain)
+    (hab : ∃ b t, HoonMap.get g.blocks a = some b ∧ b.par = [] ∧ b.fin = Termin.hop t)
+    (hflag : ∀ f (g' : Gen Map), g.re ≤ g'.re → Ret (flag f) g' fun _ g'' => ExtW V g' g'') :
+    Ret (softEmitMean aux out plain flag kon rub : CM Map Unit) g fun _ g' => ExtW W g g' := by
+  subst hax
+  unfold softEmitMean
+  dsimp only
+  refine Ret.bind (ret_reW g (W := fun _ => False)) fun rum g1 h1 => ?_
+  obtain ⟨-, -, x1⟩ := h1
+  refine Ret.bind (ret_emit _ g1 (W := fun _ => False)) fun join g2 h2 => ?_
+  obtain ⟨-, -, x2⟩ := h2
+  refine Ret.bind (ret_emit _ g2 (W := fun _ => False)) fun fail g3 h3 => ?_
+  obtain ⟨-, -, x3⟩ := h3
+  have X3 := (x1.trans x2).trans x3
+  obtain ⟨pb, pt, ep, pp, pf, pa⟩ := hpb
+  refine Ret.bind (blobAt_ret ((X3.old plain hpl id).trans ep)) fun pla g4 h4 => ?_
+  obtain ⟨rfl, rfl⟩ := h4
+  rw [if_neg (by simp [pp, pf, hopJmp, pa])]
+  refine Ret.bind (ret_emir plain _ g3) fun _ g5 h5 => ?_
+  obtain ⟨x5, -⟩ := h5
+  refine Ret.bind (hflag fail g5 (Nat.le_trans X3.re x5.re)) fun f g6 x6 => ?_
+  obtain ⟨eb, et, ea, ep', ef⟩ := hab
+  have ea6 : HoonMap.get g6.blocks a = some eb := by
+    rw [x6.old a (Nat.lt_of_lt_of_le hal (Nat.le_trans X3.bo x5.bo)) hVa, x5.old a (Nat.lt_of_lt_of_le hal X3.bo) hap,
+      X3.old a hal id, ea]
+  refine Ret.bind (blobAt_ret ea6) fun epi g7 h7 => ?_
+  obtain ⟨rfl, rfl⟩ := h7
+  rw [if_neg (by simp [ep', ef, hopJmp])]
+  refine Ret.bind (ret_emit _ g6 (W := fun _ => False)) fun epa g8 h8 => ?_
+  obtain ⟨-, -, x8⟩ := h8
+  refine Ret.bind (ret_emit _ g8 (W := fun _ => False)) fun epb g9 h9 => ?_
+  obtain ⟨-, -, x9⟩ := h9
+  refine (ret_emir a _ g9).mono fun _ g10 h10 => ?_
+  exact ((((X3.mono fun _ h => h.elim).trans (x5.mono fun x h => by subst h; exact hpW)).trans
+    (x6.mono hVW)).trans ((x8.trans x9).mono fun _ h => h.elim)).trans (h10.1.mono fun x h => by subst h; exact haW)
+
+/-- **`+soft-emit` answers** at an entry with its facts, from a closed graph; it writes only fresh
+blocks and the entry's own labels. -/
+theorem softEmit_ret {g : Gen Map} {o : Nat} {s : SoftCall} (E : EmitOK g o s) (C : Closed g) :
+    Ret (softEmit o s : CM Map Unit) g fun _ g' => ExtW (SoftLab s) g g' := by
+  unfold softEmit
+  by_cases hq : s.req = []
+  · rw [if_pos hq]; exact Ret.pure (ExtW.refl g)
+  rw [if_neg hq]
+  obtain ⟨⟨opsC, topsC⟩, g1, e1, hT⟩ := E.cut g E.req
+  have o1 : OnlyRe g g1 := (orm_softCutsM _ _ _ _ _).q _ _ _ e1
+  have s1 := OnlyRe.same o1
+  refine Ret.bind (Q := fun p g' => p = (opsC, topsC) ∧ g1 = g') ⟨_, _, e1, rfl, rfl⟩ fun p g1' h1 => ?_
+  obtain ⟨rfl, rfl⟩ := h1
+  dsimp only
+  obtain ⟨-, hb, ht, ehb, hpb, hfb, hab⟩ := E.head
+  refine Ret.bind (Q := fun p g' => p = (hb, ht) ∧ g1 = g')
+    ⟨_, _, hopOf_some (by rw [s1.2.1]; exact ehb) hpb (Or.inl rfl) hfb hab, rfl, rfl⟩ fun p g2 h2 => ?_
+  obtain ⟨rfl, rfl⟩ := h2
+  dsimp only
+  by_cases htr : softTriesP topsC = []
+  · rw [if_pos htr]
+    exact (ret_emir _ _ g1).mono fun _ _ h => (ExtW.onlyRe o1).trans (h.1.mono fun x h => Or.inl h)
+  rw [if_neg htr]
+  obtain ⟨-, lb, lt, elb, lpb, lbb, lfb, lab⟩ := E.last
+  refine Ret.bind (Q := fun p g' => p = (lb, lt) ∧ g1 = g')
+    ⟨_, _, hopOf_some (by rw [s1.2.1]; exact elb) lpb (Or.inr lbb) lfb lab, rfl, rfl⟩ fun p g2 h2 => ?_
+  obtain ⟨rfl, rfl⟩ := h2
+  dsimp only
+  refine Ret.bind (softConsM_ret _ _ _ _ g1 E.less) fun kr g2 o2 => ?_
+  obtain ⟨kon, rub⟩ := kr
+  dsimp only
+  have O2 := o1.trans o2
+  have s2 := OnlyRe.same O2
+  have hT2 : ∀ t ∈ softTriesP topsC, TryOK g2.re t := fun t h => (hT t h).mono o2.le
+  by_cases hk2 : s.kin = 2
+  · rw [if_pos hk2]
+    obtain ⟨a, body, hax, hal, hap, hah, hall, eb, et, ea, ep, ef⟩ := E.epil hk2
+    obtain ⟨hpl, pb, pt, epb, ppb, pfb, pab⟩ := E.plain hk2
+    refine (softEmitMean_ret (W := SoftLab s) (V := fun x => x = s.head ∨ x = s.last) hax
+      (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr ⟨body, hax⟩)))
+      (fun x h => h.elim Or.inl fun h => Or.inr (Or.inl h)) (fun h => h.elim hah hall)
+      (by rw [s2.1]; exact hpl) ⟨pb, pt, by rw [s2.2.1]; exact epb, ppb, pfb, pab⟩
+      (by rw [s2.1]; exact hal) hap ⟨eb, et, by rw [s2.2.1]; exact ea, ep, ef⟩
+      (fun f g' hre => softFlag_ret fun t h => (hT2 t h).mono hre)).mono fun _ g' X => (ExtW.onlyRe O2).trans X
+  rw [if_neg hk2]
+  have hd2 : g2.drop = false := s2.2.2.2.trans E.drop
+  have C2 : Closed g2 := C.onlyRe O2
+  have hout : s.kin = 0 → HasB g2 s.out := fun k => by unfold HasB; rw [s2.2.1]; exact E.out k
+  refine Ret.bind (Q := fun pes g3 => ExtW (SoftLab s) g2 g3 ∧ HasB g3 pes ∧ Closed g3 ∧ g3.drop = false) ?pes
+    fun pes g3 h3 => ?_
+  case pes =>
+    by_cases hk1 : s.kin = 1
+    · rw [if_pos hk1]
+      have hn : finNext (jumpOpR s.b s.rin (some rub) []) = [] := by unfold jumpOpR; split <;> rfl
+      refine (ret_emit _ g2 (W := SoftLab s)).mono fun pes g3 h => ?_
+      obtain ⟨rfl, rfl, x⟩ := h
+      exact ⟨x, hasB_emitted_self hd2 _, C2.emitted hd2 (fun x hx => by rw [hn] at hx; cases hx), hd2⟩
+    rw [if_neg hk1]
+    by_cases hk0 : s.kin = 0
+    · rw [if_pos hk0]
+      refine Ret.bind (ret_re g2) fun proOpt g4 h4 => ?_
+      refine Ret.bind (ret_re g4) fun proPes g5 h5 => ?_
+      refine Ret.bind (ret_re g5) fun merged g6 h6 => ?_
+      have O6 : OnlyRe g2 g6 := by
+        obtain ⟨-, rfl⟩ := h4; obtain ⟨-, rfl⟩ := h5; obtain ⟨-, rfl⟩ := h6
+        exact (OnlyRe.succ _).trans ((OnlyRe.succ _).trans (OnlyRe.succ _))
+      have C6 := C2.onlyRe O6
+      have d6 : g6.drop = false := (OnlyRe.same O6).2.2.2.trans hd2
+      have ho6 : HasB g6 s.out := by unfold HasB; rw [(OnlyRe.same O6).2.1]; exact hout hk0
+      refine Ret.bind (ret_emit _ g6 (W := SoftLab s)) fun merge g7 h7 => ?_
+      obtain ⟨rfl, rfl, x7⟩ := h7
+      have C7 := C6.emitted (b := ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩) d6
+        (fun x hx => Or.inl (by simp only [finNext, jmp0, List.mem_singleton] at hx; rw [hx]; exact ho6))
+      have hm7 := hasB_emitted_self d6 ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
+      have hd2 := d6
+      refine Ret.bind (ret_emir _ _ _) fun _ g8 h8 => ?_
+      obtain ⟨x8, -, c8⟩ := h8
+      have C8 := c8 C7 hd2 (fun x hx => Or.inl (by simp only [finNext, List.mem_singleton] at hx; rw [hx]; exact hm7))
+      have d8 : g8.drop = false := x8.drop.trans hd2
+      refine (ret_emit _ g8 (W := SoftLab s)).mono fun pes g9 h9 => ?_
+      obtain ⟨rfl, rfl, x9⟩ := h9
+      refine ⟨((ExtW.onlyRe O6).trans x7).trans ((x8.mono fun x h => by subst h; exact Or.inr (Or.inr (Or.inl rfl))).trans x9),
+        hasB_emitted_self d8 _, C8.emitted d8 (fun x hx => Or.inl (by
+          simp only [finNext, List.mem_singleton] at hx; rw [hx]; exact x8.has _ hm7)), d8⟩
+    · rw [if_neg hk0]
+      exact absurd E.kin (by omega)
+  obtain ⟨x3, hp3, C3, d3⟩ := h3
+  refine Ret.bind (ret_emit _ g3 (W := SoftLab s)) fun fail g4 h4 => ?_
+  obtain ⟨rfl, rfl, x4⟩ := h4
+  have C4 := C3.emitted (b := ⟨[], kon, Termin.hop (jmp0 pes)⟩) d3 (fun x hx => Or.inl (by
+    simp only [finNext, jmp0, List.mem_singleton] at hx; rw [hx]; exact hp3))
+  have X4 := ((ExtW.onlyRe O2).trans x3).trans x4
+  have key4 : HasB (g3.emitted ⟨[], kon, Termin.hop (jmp0 pes)⟩) o := X4.has _ E.key
+  refine Ret.bind (ret_get _) fun gg g5 h5 => ?_
+  obtain ⟨rfl, rfl⟩ := h5
+  have hs := softFreeF_isSome _ s.last ((softTriesP topsC).map fun x => flattenNeed x.2.2).flatten C4 _ [o] []
+    (fun i hi => by simp only [List.mem_singleton] at hi; subst hi; exact key4) (softPot_start _ _)
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hs
+  have hT4 : ∀ t ∈ softTriesP topsC, TryOK (g3.emitted ⟨[], kon, Termin.hop (jmp0 pes)⟩).re t :=
+    fun t h => (hT2 t h).mono (x3.trans x4).re
+  simp only [hv]
+  cases v
+  · exact Ret.bind (softFlag_ret hT4) fun _ g6 x6 =>
+      Ret.pure (X4.trans (x6.mono fun x h => h.elim Or.inl fun h => Or.inr (Or.inl h)))
+  · refine Ret.bind (tryFold_ret (W := fun _ => False) _ (fun nxt t g h1 h2 => by
+      obtain ⟨q, r, n⟩ := t
+      exact monoTryLoop_ext _ n r nxt g h1.2.2 h2) _ _ _ fun t h => ⟨hT4 t h, softTriesP_top h _⟩)
+      fun first g6 x6 => ?_
+    refine Ret.bind (ret_emir _ _ g6) fun _ g7 h7 => ?_
+    refine (ret_emir _ _ g7).mono fun _ g8 h8 => ?_
+    exact ((X4.trans (x6.mono fun _ h => h.elim)).trans (h7.1.mono fun x h => Or.inl h)).trans
+      (h8.1.mono fun x h => Or.inr (Or.inl h))
+
+/-! ## `+soft-done` answers -/
+
+/-- **The labels of two entries are apart** (no label `+soft-emit` writes for one is a label of the
+other). -/
+def SoftDisj (p q : Nat × SoftCall) : Prop := ∀ x, SoftLab p.2 x → ¬ SoftLab q.2 x
+
+/-- **An entry keeps its facts** over a step that writes only fresh blocks and apart from its labels. -/
+theorem EmitOK.ext {g g' : Gen Map} {o : Nat} {s : SoftCall} {W : Nat → Prop} (E : EmitOK g o s)
+    (X : ExtW W g g') (hW : ∀ x, SoftLab s x → ¬ W x) : EmitOK g' o s where
+  drop := X.drop.trans E.drop
+  key := X.has _ E.key
+  head := by
+    obtain ⟨l, b, t, e, p, f, a⟩ := E.head
+    exact ⟨Nat.lt_of_lt_of_le l X.bo, b, t, (X.old _ l (hW _ (Or.inl rfl))).trans e, p, f, a⟩
+  last := by
+    obtain ⟨l, b, t, e, p, bb, f, a⟩ := E.last
+    exact ⟨Nat.lt_of_lt_of_le l X.bo, b, t, (X.old _ l (hW _ (Or.inr (Or.inl rfl)))).trans e, p, bb, f, a⟩
+  kin := E.kin
+  out := fun k => X.has _ (E.out k)
+  plain := fun k => by
+    obtain ⟨l, b, t, e, p, f, a⟩ := E.plain k
+    exact ⟨Nat.lt_of_lt_of_le l X.bo, b, t, (X.old _ l (hW _ (Or.inr (Or.inr (Or.inl rfl))))).trans e, p, f, a⟩
+  epil := fun k => by
+    obtain ⟨a, body, hx, l, h1, h2, h3, b, t, e, p, f⟩ := E.epil k
+    exact ⟨a, body, hx, Nat.lt_of_lt_of_le l X.bo, h1, h2, h3, b, t,
+      (X.old _ l (hW _ (Or.inr (Or.inr (Or.inr ⟨body, hx⟩))))).trans e, p, f⟩
+  less := E.less
+  req := fun p hp => ⟨Nat.lt_of_lt_of_le (E.req p hp).1 X.re, (E.req p hp).2.mono X.re⟩
+  cut := E.cut
+
+/-- **`+soft-done` over a list answers** from a state with `RG` and the graph facts, where every
+entry has its needs (`SoftEnt`) and its facts (`EmitOK`) and the labels of the entries are apart. -/
+theorem softDoneL_ret : ∀ (l : List (Nat × SoftCall)) (g : Gen Map), RG g → GI 0 g →
+    (∀ p ∈ l, SoftEnt g p.2 ∧ EmitOK g p.1 p.2) → l.Pairwise SoftDisj →
+    Ret (softDoneL softEmit l : CM Map Unit) g fun _ _ => True
+  | [], g, _, _, _, _ => by unfold softDoneL; exact Ret.pure trivial
+  | (x, s) :: rest, g, R, G, hE, hP => by
+    unfold softDoneL
+    obtain ⟨B, X⟩ := bg_gx_of R G
+    obtain ⟨u1, g1, e1, X1⟩ := softEmit_ret (hE _ List.mem_cons_self).2 (closed_of B X)
+    obtain ⟨R1, -, K1⟩ := rg_softEmit R (hE _ List.mem_cons_self).1 e1
+    have G1 := (gm_softEmit (o := 0) x s).gi _ _ _ e1 G
+    have hP' := List.pairwise_cons.mp hP
+    refine Ret.bind (Q := fun _ g' => g1 = g') ⟨u1, g1, e1, rfl⟩ fun _ g1' h1 => ?_
+    subst h1
+    exact softDoneL_ret rest g1 R1 G1 (fun p hp => ⟨(hE p (List.mem_cons_of_mem _ hp)).1.keep R
+      (fun y hlt hy => K1 y hlt (fun hl => hP'.1 p hp y hl (by
+        rcases hy with rfl | rfl
+        · exact Or.inr (Or.inr (Or.inl rfl))
+        · exact Or.inr (Or.inl rfl)))) X1.bo,
+      (hE p (List.mem_cons_of_mem _ hp)).2.ext X1 (fun y hy hl => hP'.1 p hp y hl hy)⟩) hP'.2
+
+/-- **`+soft-done` answers** on a state with `RG`, the graph facts and the soft clause, where every
+entry of the soft map has its facts and the labels of different entries are apart, for a `tapS` that
+lists the entries of the map, each key once. -/
+theorem softDone_some {tapS : Map SoftCall → List (Nat × SoftCall)}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    {g3 : GenSf Map} (R : RG g3.g) (G : GI 0 g3.g) (H : SoftMapOK g3.g g3.soft)
+    (hE : ∀ k s, HoonMap.get g3.soft k = some s → EmitOK g3.g k s)
+    (hD : ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
+      SoftDisj (k, s) (k', s')) :
+    ∃ g3', softDone softEmit tapS g3 = some g3' := by
+  unfold softDone
+  rw [if_neg (by rw [R.drop]; exact Bool.false_ne_true)]
+  have h1 : (tapS g3.soft).Pairwise (fun a b => a.1 ≠ b.1) := List.pairwise_map.mp (hN _)
+  obtain ⟨u, g', e, -⟩ := softDoneL_ret (tapS g3.soft) g3.g R G
+    (fun p hp => ⟨H.1 p.1 p.2 (hT _ p hp), hE p.1 p.2 (hT _ p hp)⟩)
+    (h1.imp_of_mem fun ha hb hne => hD _ _ _ _ (hT _ _ ha) (hT _ _ hb) hne)
+  exact ⟨g', by rw [e]; rfl⟩
+
+#check @SoftDisj
+#check @EmitOK.ext
+#check @softDoneL_ret
+#check @softDone_some
+#print axioms softEmit_ret
+#print axioms softDone_some
+
+#check @CutOK
+#check @EmitOK
+#check @softEmitMean_ret
+#check @softEmit_ret
+
+#check @ExtW
+#check @Closed
+#check @closed_of
+#check @softFreeF_isSome
+#check @monoTryLoop_ext
+#check @softTry_ret
+#check @TryOK
+#check @softFlag_ret
+
+variable {S : Type} [HoonSet S]
+
+/-- **`+soft-done` answers at the finish** (the state after the `%done` run, `+need-ord-alloc-regs`
+and `+coerce-lazy`, with the collapse's `CovNode` that `+coerce-lazy` reads) where every entry of its
+soft map has its facts (`EmitOK`) and the labels of different entries are apart (`SoftDisj`): `RG` and
+the soft clause as in `softDoneFin_fin`, the graphs `BG` / `GX` as in `finishLFCS2_of` (the run keeps
+them from the empty state, the registers and `+coerce-lazy` too).  This is the item `hsd` of
+`Compiler.memFinS2_of` from the entries' facts. -/
+theorem softDone_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {tapS : Map SoftCall → List (Nat × SoftCall)}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
+    (hE : ∀ k s, HoonMap.get g3.soft k = some s → EmitOK g3.g k s)
+    (hD : ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
+      SoftDisj (k, s) (k', s')) :
+    ∃ g3', softDone softEmit tapS g3 = some g3' := by
+  have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  have q2 := (kdl_qm_needOrd ord).q _ _ _ h2
+  obtain ⟨R2, -⟩ := rg_quiet (T := fun _ => True) P.rg q2
+  have H2 : SoftMapOK (⟨g2, g1.soft⟩ : GenSf Map).g (⟨g2, g1.soft⟩ : GenSf Map).soft := P.soft.ok.quiet P.rg q2
+  have q3 := (qs_coerceLazyLS nedF less _ _).q _ _ _ h3
+  obtain ⟨R3, -⟩ := rg_quiet (T := fun _ => True) R2 q3
+  obtain ⟨u', g3x, e3, u23⟩ := coerceFin_ret hpre hC h1 h2 less hcov
+  rw [h3] at e3
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
+  obtain ⟨x, g1', e, π', w, -, -, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC (fun o => o)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+  rw [h1] at e
+  cases e
+  have B1 : BG g1.g := w.1.gr bg_gen0
+  have X1 : GX g1.g := w.1.gx bg_gen0 gx_gen0
+  obtain ⟨o12, -⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
+  have u13 := (OnlyRe.up o12).trans u23
+  have B3 := u13.gr B1
+  exact softDone_some hT hN R3 (gi_of R3.drop B3 (u13.gx B1 X1)
+    (fun k b hk j hj => Nat.ne_of_gt ((B3.blk k b hk).2.2.2 j hj).1)) (SoftMapOK.coerce h3 R2 H2) hE hD
+
+#check @softDone_fin
+#print axioms softDone_fin
+
+end Comp
+end SkaModel
+end Formalization

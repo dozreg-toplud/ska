@@ -205,34 +205,35 @@ def entFacts (g : Comp.Gen (TreapMap mugF)) (o : Nat) (s : SoftCall) : List Bool
 def entsAt (st : GenSf (TreapMap mugF)) : List (List Bool) :=
   (TreapMap.rap st.soft).map fun e => entFacts st.g e.1 e.2
 
-/-- the entry facts after the `%done` run (`at3 = false`) or where `+soft-done` starts (`true`) -/
-def entsRec (at3 : Bool) (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) :
-    List (List Bool) :=
+/-- the facts `F` of the soft state after the `%done` run (`at3 = false`) or where `+soft-done` starts
+(`true`) -/
+def entsRec (F : GenSf (TreapMap mugF) → List (List Bool)) (at3 : Bool) (env : DoneRec → Dec → CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : List (List Bool) :=
   match decode r with
   | Option.none => []
   | some d =>
     match runLCS2 (S := LS) (Map := TreapMap mugF) (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
     | Option.none => []
     | some (nex, g1) =>
-      if !at3 then entsAt g1 else
+      if !at3 then F g1 else
       match (shapeColT nex.laz d.cape).bind fun ord => needOrdAllocRegs ord g1.g with
       | Option.none => []
       | some (nedF, g2) =>
         match coerceLazyLS (S := LS) (Map := TreapMap mugF) nedF d.cape nex.th.there nex.laz ⟨g2, g1.soft⟩ with
         | Option.none => []
-        | some (_, g3) => entsAt g3
+        | some (_, g3) => F g3
 
-/-- the entries of the 501 runs -/
-def entsAll (at3 : Bool) : List (List Bool) :=
-  (HintRegCheck.regs.map fun g => entsRec at3 (HintRegCheck.envG g) HintRegCheck.snd g.d).flatten ++
-  (HintSoftCheck.regs.map fun g => entsRec at3 (HintSoftCheck.envG g) HintSoftCheck.snd g.d).flatten ++
-  (HintSoftCheck.regsM.map fun g => entsRec at3 (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).flatten ++
-  (HintSoftCheck.regsO.map fun g => entsRec at3 (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).flatten
+/-- the facts `F` at the 501 runs -/
+def entsAll (F : GenSf (TreapMap mugF) → List (List Bool)) (at3 : Bool) : List (List Bool) :=
+  (HintRegCheck.regs.map fun g => entsRec F at3 (HintRegCheck.envG g) HintRegCheck.snd g.d).flatten ++
+  (HintSoftCheck.regs.map fun g => entsRec F at3 (HintSoftCheck.envG g) HintSoftCheck.snd g.d).flatten ++
+  (HintSoftCheck.regsM.map fun g => entsRec F at3 (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).flatten ++
+  (HintSoftCheck.regsO.map fun g => entsRec F at3 (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).flatten
 
 /-- [entries, with `req ≠ ~`, with tries, of kin 0, 1, 2], then per fact [0..8]: the entries where it FAILS, among all
 entries, and among those with `req ≠ ~` (and, for [1], with tries) -/
 def entSummary (at3 : Bool) : List Nat × List (Nat × Nat) :=
-  let es := entsAll at3
+  let es := entsAll entsAt at3
   let rq := es.filter (·.getD 9 false)
   let tr := es.filter (·.getD 10 false)
   ([es.length, rq.length, tr.length, (es.filter (·.getD 11 false)).length, (es.filter (·.getD 12 false)).length,
@@ -245,5 +246,61 @@ def entSummary (at3 : Bool) : List Nat × List (Nat × Nat) :=
 #guard entSummary false == ([163, 127, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
 -- where `+soft-done` starts: 163 entries (161 with `req ≠ ~`: `+coerce-lazy` asks more); nothing fails
 #guard entSummary true == ([163, 161, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
+
+/-! ## The fields of `Comp.EmitOK` and `Comp.SoftDisj` (track W17, aim 3)
+
+`Comp.softDone_some` (`Ska/RunTotalEmit.lean`) proves that `+soft-done` answers from `EmitOK` at every
+entry and `SoftDisj` between the entries.  Executed field by field (`emitB`, in the order of the
+structure: drop, key, head, last, kin, out, plain, epil with `a ∉ {plain, head, last}`, less, req,
+and of `cut` its tries at the state itself), and `SoftDisj` at every pair of different entries of a
+record (`disjB`).  Result: nothing fails, after the run and where `+soft-done` starts. -/
+
+/-- the registers of a need -/
+def regsB : Need → List Nat
+  | Need.none => []
+  | Need.this r => [r]
+  | Need.pair h t => regsB h ++ regsB t
+  | Need.both r h t => r :: (regsB h ++ regsB t)
+
+/-- the labels `+soft-emit` writes for an entry (`SoftLab`) -/
+def labsB (s : SoftCall) : List Nat :=
+  [s.head, s.last, s.plain] ++ (match s.aux with | some (a, _) => [a] | Option.none => [])
+
+/-- the fields of `EmitOK` at the entry `(o, s)` at `g` -/
+def emitB (g : Comp.Gen (TreapMap mugF)) (o : Nat) (s : SoftCall) : List Bool :=
+  let blk := fun x => HoonMap.get g.blocks x
+  let hopNoArg := fun (b : Blob) => match b.fin with | Termin.hop t => t.args.isEmpty | _ => false
+  let isHop := fun (b : Blob) => match b.fin with | Termin.hop _ => true | _ => false
+  [!g.drop,
+   (blk o).isSome,
+   decide (s.head < g.bo) && (blk s.head).any (fun b => b.par.isEmpty && hopNoArg b),
+   decide (s.last < g.bo) && (blk s.last).any (fun b => b.par.isEmpty && b.body.isEmpty && hopNoArg b),
+   decide (s.kin ≤ 2),
+   s.kin != 0 || (blk s.out).isSome,
+   s.kin != 2 || (decide (s.plain < g.bo) && (blk s.plain).any (fun b => b.par.isEmpty && hopNoArg b)),
+   s.kin != 2 || (match s.aux with
+     | some (a, _) => decide (a < g.bo) && a != s.plain && a != s.head && a != s.last &&
+         (blk a).any (fun b => b.par.isEmpty && isHop b)
+     | Option.none => false),
+   (match s.b.less with | Sock.void => false | _ => true),
+   s.req.all (fun p => decide (p.1 < g.re) && (regsB p.2).all (· < g.re)),
+   match softCutsM (Map := TreapMap mugF) (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) g with
+   | some ((_, topsC), g') => (softTriesP topsC).all fun t =>
+       ordAllocB (needToOrd t.2.2) && decide (t.2.1 < g'.re) && (regsB t.2.2).all (· < g'.re)
+   | Option.none => false]
+
+/-- `SoftDisj` at every pair of different entries -/
+def disjB (st : GenSf (TreapMap mugF)) : Bool :=
+  let es := TreapMap.rap st.soft
+  es.all fun p => es.all fun q => p.1 == q.1 || (labsB p.2).all fun x => !(labsB q.2).contains x
+
+/-- per field of `EmitOK`, the entries where it fails; then the records where `SoftDisj` fails -/
+def emitSummary (at3 : Bool) : List Nat × Nat :=
+  let es := entsAll (fun st => (TreapMap.rap st.soft).map fun e => emitB st.g e.1 e.2) at3
+  ((List.range 11).map fun i => (es.filter fun l => !(l.getD i false)).length,
+   ((entsAll (fun st => [[disjB st]]) at3).filter fun l => !(l.getD 0 false)).length)
+
+#guard emitSummary false == ((List.range 11).map fun _ => 0, 0)
+#guard emitSummary true == ((List.range 11).map fun _ => 0, 0)
 
 end Formalization.SkaModel.SccLoop.DoneFinCheck
