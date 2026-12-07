@@ -1,4 +1,5 @@
 import lemmas.Ska.UnaryRunMono
+import lemmas.Ska.RawStRunLCH
 
 /-!
 # `DownPar` of the whole-subject straight from the steps at `DI` (track U3, 2026-12-07)
@@ -20,8 +21,13 @@ every `+sect` of the whole-subject run), at the cond ghost (`CondCk`: `DIRst` an
   `runEndDPV_at`) at the run kind `runKH`; it asks only `DISect` there, `DIRst` and a ghost for each `cond`.
 * **`di_luFin`**: `DI` at the `LUFin` state (stated by its run and `+kerf`; the kerned register's tree at
   `+kerf`'s hop), from a bundle at `DI` and `MonoKeep` at `DI`.
-* **`downPar_luFin`**: `DownPar` of the `LUFin` state from `UnaryDIOpen`: `DISectF` at `runKH` (OPEN);
-  `MonoKeep` at `DI` is the theorem `monoKeep_DI` (`UnaryRunMono.lean`, track U5).
+* **`downPar_luFin`**: `DownPar` of the `LUFin` state from `UnaryDIOpen`; `MonoKeep` at `DI` is the theorem
+  `monoKeep_DI` (`UnaryRunMono.lean`, track U5).
+
+Track U5: `DISectF` at `runKH` is reduced as on the n-ary side (`diSectF_of`, `diSectCond_of`, now over the run
+kind `Rk`), from `RunOK` of the branch runs (`runOKK_runKH`: `runOK_runLCH` lifted, `runOK_liftS`), so
+`UnaryDIOpen` asks the n-ary side's premises: `DISoftAt` (the SAME premise) and `RunCondAt`, `BodyKeepAt`,
+`DISectCount` at `runKH`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -76,26 +82,59 @@ theorem di_luFin {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) →
   have hj : NoA nex.th := runJ_runLCH env hr snd true nm Option.none CGoalL.done [] gen0 nex g1 goalJ_done h1
   exact (kur_kerfReg Kd dAx_noD (P := LG nex.goal) nex hj (fun _ h => h) [] γ [] g1 (o, sub) g hq h2).2.2.2.2 D1 G
 
+/-- **A lifted `CM` run meets its post at every soft map** (track U5) from its `RunOK` at the empty one: the
+soft map rides along (`SoftI.keep`: the run keeps every block off the goal's entries, which no `plain` / `last`
+is), and the result's entries are new or the goal's, so no `plain` / `last`. -/
+theorem runOK_liftS {r : CGoalL S → List Nat → CM Map (NextL S)} (h : RunOK id (fun _ => softNil) r) :
+    RunOK (fun s : GenSf Map => s.g) (fun s => s.soft) (fun goal region => liftS (r goal region)) := by
+  intro goal region s nex s' e R pre
+  obtain ⟨e', hs⟩ := liftS_run e
+  have P := h goal region s.g nex s'.g e' R
+    ⟨pre.fit, pre.args, pre.ent, softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  show RunPost goal s.g s'.g nex s.soft s'.soft
+  rw [hs]
+  exact { P with
+    soft := pre.soft.keep R P.keep P.fr.bo pre.sep
+    grow := fun x hx => Or.inl hx
+    sep := fun x hx hp => by
+      rcases (P.ent x hx).2.2 with h1 | h1
+      · exact absurd (pre.soft.pl hp) (Nat.not_lt.mpr h1)
+      · exact pre.sep x hp h1 }
+
+/-- **The whole-subject run's `%6` branch runs meet their post** (track U5): `runOK_runLCH` lifted. -/
+theorem runOKK_runKH : RunOKK (S := S) (Map := Map) runKH :=
+  fun env snd sup q => runOK_liftS (runOK_runLCH env snd true q sup)
+
 /-- **What `DownPar` of the whole-subject straight asks** (track U3; track U4: at the cond ghost `CondCk`,
-whose `DIRst` and `hck` are theorems, `diRst_cond`, `ckAny_cond`): `sect`, the run facts of `+sect` at the
-whole-subject run's history (`DISectF` at `runKH`: OPEN; the n-ary side's `DISectF` is reduced to `runLCS2`
-facts, which do not apply here).  Its field `mono` (the call blocks of `mono` `&` keep `DI`) is the theorem
-`monoKeep_DI` since track U5. -/
-structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop where
-  sect : DISectF (S := S) (Map := Map) (CondCk (S := S)) runKH
+whose `DIRst` and `hck` are theorems, `diRst_cond`, `ckAny_cond`).  Track U5: its field `mono` (the call blocks
+of `mono` `&` keep `DI`) is the theorem `monoKeep_DI`, and its field `sect` (`DISectF` at `runKH`) is reduced as
+on the n-ary side (`diSectF_of`, `diSectCond_of` at `runOKK_runKH`) to the n-ary side's premises:
+* `soft`: the soft clause where a `%6` arm forks (`DISoftAt`, the SAME premise as the n-ary side's; OPEN);
+* `rc`, `bk`: the run clause and the body frame of the branch runs (`RunCondAt`, `BodyKeepAt` at `runKH`; OPEN,
+  executed on the n-ary side's sub-runs only);
+* `cnt`: the count at `+sect` (`DISectCount` at `runKH`; OPEN, not executed). -/
+structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
+    Prop where
+  soft : DISoftAt (S := S) (Map := Map)
+  rc : RunCondAt (S := S) (Map := Map) runKH
+  bk : BodyKeepAt (S := S) (Map := Map) runKH
+  cnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)) runKH
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
 steps at `DI` (`UnaryDIOpen`). -/
-theorem downPar_luFin (hO : UnaryDIOpen S Map) {env : CallEnv} (hr : ∀ b, env.ring b = Option.none)
+theorem downPar_luFin [MapKeys Map] (hO : UnaryDIOpen S Map) {env : CallEnv} (hr : ∀ b, env.ring b = Option.none)
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map} {o sub : Nat} {g : Comp.Gen Map}
     (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) : Opt.DownPar g.blocks :=
-  downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of hO.sect) diRst_cond ckAny_cond) (gen0, CGoalL.done)
+  downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of (diSectF_of hO.soft
+    (diSectCond_of hO.soft hO.rc hO.bk hO.cnt runOKK_runKH) runOKK_runKH)) diRst_cond ckAny_cond) (gen0, CGoalL.done)
     monoKeep_DI hr h1 h2).dpv
 
 #check @kuStepsGS_DI
 #check @di_luFin
 #check @UnaryDIOpen
+#check @runOK_liftS
+#check @runOKK_runKH
 #check @downPar_luFin
 #print axioms downPar_luFin
 
