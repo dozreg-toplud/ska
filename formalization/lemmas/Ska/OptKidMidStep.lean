@@ -16,6 +16,13 @@ every level, and `midKey_zero` is level `0`.  This file is the STEP from level `
   before, or it is dead after and its edge is excluded after).  At a test block it is the residual `MidTestFirst`.
 * **The induction** (`midKey_levels`, `midKey_ExU`): `MidKey` over the union before from the kid transport and the
   test residual at each level, both given `MidKey` at that level.
+* **The test residual at its two cases** (`kidAt_edge_back`, `MidTestSide`, `midTestFirst_of_side`): a lift's first
+  step fails at a block without a kid only at a decided side or at a COPY kid guarded on a relay.
+* **No kept path, a kid** (`exU_of_noKept`, acyclic): the union excludes every edge out of a reachable block that no
+  kept path reaches (an ORPHAN above it), so a kept after-edge out of a reachable block has a kept lift
+  (`mid_lastEdge`), and an ORPHAN that is not bypassable goes over (`mid_orphan`, `mid_kid_orphan`).
+* **The top** (`midKey_ExU_open`): `MidKey` over the unions before and after from the OPEN cases at each level: the
+  kid transport at a DIRECT, COPY or bypassable kid (it needs the `Src` transport), and `MidTestSide`.
 -/
 
 namespace Formalization
@@ -438,6 +445,40 @@ theorem midKey_ExU_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp =
     MidKey bl bl' (ExU bl one cp) ex' dead :=
   midKey_ExU hM hdE hKT fun k hk => midTestFirst_of_side hM hcp (hKT k hk) (hS k hk)
 
+/-! ### The top of this track: `MidKey` over the unions from the open cases -/
+
+/-- **The kid transport from its open cases** (track O50h): at a level `ex`, given the key step there, a block a
+kept path reaches after with a kid before has a kid after over the union, when the open cases hold: a DIRECT or
+COPY kid, or any kid that is bypassable (`hopen`).  The ORPHAN that is not bypassable is proved (`mid_kid_orphan`). -/
+theorem mid_kid_of_open (hM : MidBlocks fuel bl bl') {ex : Nat → Nat → Prop} {one cp : Bool} (ha : Acyclic bl')
+    (hkey : MidKey bl bl' ex (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp))
+    (hopen : ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp) (G :: π)) → KeptDom bl ex K G →
+      (KidDirect bl ex one false cp K ∨ KidCopy bl ex one false cp K G ∨ SskByp bl K) →
+      KidAt bl' (ExU bl' one cp) one false cp G)
+    {G : Nat} (hG : ∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp) (G :: π)) (h : KidAt bl ex one false cp G) :
+    KidAt bl' (ExU bl' one cp) one false cp G := by
+  obtain ⟨K, hKG, hk | hk | hk⟩ := h
+  · exact hopen G K hG hKG (Or.inl hk)
+  · exact hopen G K hG hKG (Or.inr (Or.inl hk))
+  · by_cases hb : SskByp bl K
+    · exact hopen G K hG hKG (Or.inr (Or.inr hb))
+    · exact mid_kid_orphan hM ha hkey hKG hk hb hG
+
+/-- **`MidKey` over the unions before and after, `dead` a kid after** (track O50h; COPY decisions on, acyclic
+after), from the OPEN cases at each level `k`, given the key step there: the kid transport at a DIRECT or COPY kid
+or a bypassable one (`hopen`), and the test residual's two cases (`MidTestSide`: a decided side, a COPY guard on a
+relay). -/
+theorem midKey_ExU_open (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp = true) (ha : Acyclic bl')
+    (hopen : ∀ k, MidKey bl bl' (ExN bl one cp k) (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp) →
+      ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp) (G :: π)) → KeptDom bl (ExN bl one cp k) K G →
+        (KidDirect bl (ExN bl one cp k) one false cp K ∨ KidCopy bl (ExN bl one cp k) one false cp K G ∨
+          SskByp bl K) → KidAt bl' (ExU bl' one cp) one false cp G)
+    (hS : ∀ k, MidKey bl bl' (ExN bl one cp k) (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp) →
+      MidTestSide bl bl' one cp k (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp)) :
+    MidKey bl bl' (ExU bl one cp) (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp) :=
+  midKey_ExU_side hM hcp (fun _ _ h => exU_kid h)
+    (fun k hk G hG h => mid_kid_of_open hM ha hk (hopen k hk) hG h) hS
+
 end mid
 
 #check @keptDom_back
@@ -463,6 +504,8 @@ end mid
 #check @mid_onlyPred
 #check @mid_orphan
 #check @mid_kid_orphan
+#check @mid_kid_of_open
+#check @midKey_ExU_open
 
 end Opt
 end SkaModel
