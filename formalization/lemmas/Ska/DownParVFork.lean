@@ -170,10 +170,11 @@ structure KW (B lo hi : Nat) (es : List (Nat × Lazy S)) : Prop where
   one : ∀ z z' r, TW es z r → TW es z' r → z = z'
   lab : ∀ z r, TW es z r → B ≤ z
 
-theorem KW.sub {B lo hi : Nat} {es es' : List (Nat × Lazy S)} (h : KW B lo hi es') (hs : ∀ e ∈ es, e ∈ es') :
-    KW B lo hi es :=
-  ⟨h.le, fun z r hw => h.rng z r (hw.mono hs), fun z z' r hw hw' => h.one z z' r (hw.mono hs) (hw'.mono hs),
-    fun z r hw => h.lab z r (hw.mono hs)⟩
+/-- Fewer kids' registers (`TW.mono` for fewer entries). -/
+theorem KW.sub {B lo hi : Nat} {es es' : List (Nat × Lazy S)} (h : KW B lo hi es')
+    (hs : ∀ z r, TW es z r → TW es' z r) : KW B lo hi es :=
+  ⟨h.le, fun z r hw => h.rng z r (hs z r hw), fun z z' r hw hw' => h.one z z' r (hs z r hw) (hs z' r hw'),
+    fun z r hw => h.lab z r (hs z r hw)⟩
 
 theorem KW.nil {B lo hi : Nat} {es : List (Nat × Lazy S)} (hl : lo ≤ hi) (hs : ∀ e, e ∉ es) : KW B lo hi es :=
   ⟨hl, fun _ _ ⟨e, he, _⟩ => absurd he (hs e), fun _ _ _ ⟨e, he, _⟩ => absurd he (hs e),
@@ -407,6 +408,74 @@ structure FLPost (V : Nat → List Nat) (R B : Nat) (W : Nat → Nat → Prop) (
   k1 : ∃ a, EndAt g'.blocks o1 [] (Termin.hop ⟨a, g.bo⟩) ∧ ∀ r, some r ∈ a → R ≤ r
   bj : EndAt g'.blocks g.bo (flattenNeed l.sure.ned) (Termin.hop (jmp0 o))
 
+/-- **`+fork-sure` keeps `FS`, its two kids' registers joining `W`** (fresh, each at one label: `KW`):
+from `RG`, `FS`, `o0`, `o1` reserved (`FPre`) at labels from `B` on, `V` and the sure need below `R`.
+The kids hop to the join passing the two new needs, the only jumps that pass a register from `R` on. -/
+theorem fs_forkSure {V : Nat → List Nat} {R B : Nat} {W : Nat → Nat → Prop} {sur : Sure S} {o o0 o1 : Nat}
+    {g g' : Comp.Gen Map} {p : Sure S × Sure S} (hVR : ∀ z q, q ∈ V z → q < R) (h : RG g) (hf : FS V R W g)
+    (P : FPre o o0 o1 g) (hB0 : B ≤ o0) (hB1 : B ≤ o1) (hroot : ∀ q ∈ flattenNeed sur.ned, q < R)
+    (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) :
+    FS V R (fun z r => W z r ∨ TW [(o0, ofSure p.1), (o1, ofSure p.2)] z r) g' ∧
+      KW B g.re g'.re [(o0, ofSure p.1), (o1, ofSure p.2)] := by
+  have hd := h.drop
+  have ol : o < g.bo := P.jo.2.1
+  have pb0 := P.b0
+  have pb1 := P.b1
+  obtain ⟨-, -, -, -, -, gets⟩ := rg_forkSure h P e
+  unfold forkSure at e
+  obtain ⟨⟨n0, n1⟩, gn, en, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨rn, g0e, g1e, gbe, fre, fdis⟩ := forkNeed_post hd (by omega) (by omega) P.ne en
+  have Ds := downParV_forkNeed hf.dpv h.lab (fun k b j hb hj => h.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj))
+    (fun k b hb q hq => Nat.lt_of_lt_of_le (hf.pl k b hb q hq) hf.re) (fun z q hq => Nat.lt_of_lt_of_le (hVR z q hq) hf.re)
+    (fun q hq => Nat.lt_of_lt_of_le (hroot q hq) hf.re) ol P.b0 P.b1 P.ne0 P.ne1 P.n0 P.n1
+    (fun k b j hb hj ex => P.i0 k b hb j (by rw [← getJmps_eq]; exact hj) ex)
+    (fun k b j hb hj ex => P.i1 k b hb j (by rw [← getJmps_eq]; exact hj) ex) en
+  refine ⟨⟨Ds, fun k b hb q hq => ?_, Nat.le_trans hf.re rn, fun y b j r hb hj hr hRr => ?_⟩, ?_⟩
+  · by_cases k0 : k = o0
+    · subst k0; rw [g0e] at hb; cases hb; cases hq
+    by_cases k1 : k = o1
+    · subst k1; rw [g1e] at hb; cases hb; cases hq
+    by_cases kb : k = g.bo
+    · subst kb; rw [gbe] at hb; cases hb; exact hroot q hq
+    · rw [gets k k0 k1 kb] at hb; exact hf.pl k b hb q hq
+  · by_cases k0 : y = o0
+    · rw [k0, g0e] at hb; cases hb
+      simp only [getJmps, List.mem_singleton] at hj; subst hj
+      obtain ⟨x, hx, ex⟩ := List.mem_map.mp hr
+      have := Option.some.inj ex; subst this
+      exact Or.inr ⟨_, List.mem_cons_self .., k0.symm, hx⟩
+    by_cases k1 : y = o1
+    · rw [k1, g1e] at hb; cases hb
+      simp only [getJmps, List.mem_singleton] at hj; subst hj
+      obtain ⟨x, hx, ex⟩ := List.mem_map.mp hr
+      have := Option.some.inj ex; subst this
+      exact Or.inr ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), k1.symm, hx⟩
+    by_cases kb : y = g.bo
+    · rw [kb, gbe] at hb; cases hb
+      simp only [getJmps, List.mem_singleton] at hj; subst hj; simp [jmp0] at hr
+    · rw [gets y k0 k1 kb] at hb; exact Or.inl (hf.kj y b j r hb hj hr hRr)
+  · refine ⟨rn, fun z r hz => ?_, fun z z' r hz hz' => ?_, fun z r hz => ?_⟩
+    · obtain ⟨e, he, rfl, hr⟩ := hz
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl
+      · exact fre r (Or.inl hr)
+      · exact fre r (Or.inr hr)
+    · obtain ⟨e, he, rfl, hr⟩ := hz
+      obtain ⟨e', he', rfl, hr'⟩ := hz'
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at he he'
+      rcases he with rfl | rfl <;> rcases he' with rfl | rfl
+      · rfl
+      · exact absurd hr' (fdis r hr)
+      · exact absurd hr (fdis r hr')
+      · rfl
+    · obtain ⟨e, he, rfl, hr⟩ := hz
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl
+      · exact hB0
+      · exact hB1
+
 section Fork
 variable (rc : Nat)
 
@@ -431,47 +500,15 @@ theorem fs_forkLoop {V : Nat → List Nat} {R B : Nat} (hVR : ∀ z p, p ∈ V z
     rw [forkLoop] at e
     obtain ⟨⟨s0, s1⟩, gs, es, e⟩ := bind_some e
     obtain ⟨Rs, -, -, bos, -, gets⟩ := rg_forkSure h P es
+    have FSs := fs_forkSure hVR h hf P hB0 hB1' hroot es
     unfold forkSure at es
     obtain ⟨⟨n0, n1⟩, gn, en, es⟩ := bind_some es
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at es
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := es
     obtain ⟨rn, g0e, g1e, gbe, fre, fdis⟩ := forkNeed_post hd (by omega) (by omega) P.ne en
-    have Ds := downParV_forkNeed hf.dpv h.lab (fun k b j hb hj => h.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj))
-      (fun k b hb q hq => Nat.lt_of_lt_of_le (hf.pl k b hb q hq) hf.re) (fun z q hq => Nat.lt_of_lt_of_le (hVR z q hq) hf.re)
-      (fun q hq => Nat.lt_of_lt_of_le (hroot q hq) hf.re) ol P.b0 P.b1 P.ne0 P.ne1 P.n0 P.n1
-      (fun k b j hb hj ex => P.i0 k b hb j (by rw [← getJmps_eq]; exact hj) ex)
-      (fun k b j hb hj ex => P.i1 k b hb j (by rw [← getJmps_eq]; exact hj) ex) en
-    have Fs : FS V R (fun z r => W z r ∨ (z = o0 ∧ r ∈ flattenNeed n0) ∨ (z = o1 ∧ r ∈ flattenNeed n1)) gn := by
-      refine ⟨Ds, fun k b hb q hq => ?_, Nat.le_trans hf.re rn, fun y b j r hb hj hr hRr => ?_⟩
-      · by_cases k0 : k = o0
-        · subst k0; rw [g0e] at hb; cases hb; cases hq
-        by_cases k1 : k = o1
-        · subst k1; rw [g1e] at hb; cases hb; cases hq
-        by_cases kb : k = g.bo
-        · subst kb; rw [gbe] at hb; cases hb; exact hroot q hq
-        · rw [gets k k0 k1 kb] at hb; exact hf.pl k b hb q hq
-      · by_cases k0 : y = o0
-        · rw [k0, g0e] at hb; cases hb
-          simp only [getJmps, List.mem_singleton] at hj; subst hj
-          obtain ⟨x, hx, ex⟩ := List.mem_map.mp hr
-          have := Option.some.inj ex; subst this
-          exact Or.inr (Or.inl ⟨k0, hx⟩)
-        by_cases k1 : y = o1
-        · rw [k1, g1e] at hb; cases hb
-          simp only [getJmps, List.mem_singleton] at hj; subst hj
-          obtain ⟨x, hx, ex⟩ := List.mem_map.mp hr
-          have := Option.some.inj ex; subst this
-          exact Or.inr (Or.inr ⟨k1, hx⟩)
-        by_cases kb : y = g.bo
-        · rw [kb, gbe] at hb; cases hb
-          simp only [getJmps, List.mem_singleton] at hj; subst hj; simp [jmp0] at hr
-        · rw [gets y k0 k1 kb] at hb; exact Or.inl (hf.kj y b j r hb hj hr hRr)
-    have hWB1 : ∀ z r, (W z r ∨ (z = o0 ∧ r ∈ flattenNeed n0) ∨ (z = o1 ∧ r ∈ flattenNeed n1)) → B ≤ z := by
-      intro z r hz
-      rcases hz with hz | ⟨rfl, -⟩ | ⟨rfl, -⟩
-      · exact hWB z r hz
-      · exact hB0
-      · exact hB1'
+    have Fs := FSs.1
+    have hWB1 : ∀ z r, (W z r ∨ TW [(o0, ofSure ⟨n0, sur.lok⟩), (o1, ofSure ⟨n1, sur.lok⟩)] z r) → B ≤ z :=
+      fun z r hz => Or.elim hz (hWB z r) (FSs.2.lab z r)
     dsimp only at e
     obtain ⟨⟨f0, f1⟩, g2, e2, e⟩ := bind_some e
     dsimp only at e
@@ -512,26 +549,13 @@ theorem fs_forkLoop {V : Nat → List Nat} {R B : Nat} (hVR : ∀ z p, p ∈ V z
       · exact Or.inl (Or.inr h)
       · exact Or.inr (Or.inr (Or.inr h))
       · exact Or.inr (Or.inl (Or.inr h))
-    have K0 : KW B g.re gn.re [(o0, mk ⟨n0, sur.lok⟩ f0 b0), (o1, mk ⟨n1, sur.lok⟩ f1 b1)] := by
-      refine ⟨rn, fun z r hz => ?_, fun z z' r hz hz' => ?_, fun z r hz => ?_⟩
-      · obtain ⟨e, he, rfl, hr⟩ := hz
+    have K0 : KW B g.re gn.re [(o0, mk ⟨n0, sur.lok⟩ f0 b0), (o1, mk ⟨n1, sur.lok⟩ f1 b1)] :=
+      FSs.2.sub fun z r hz => by
+        obtain ⟨e, he, rfl, hr⟩ := hz
         simp only [List.mem_cons, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl
-        · exact fre r (Or.inl hr)
-        · exact fre r (Or.inr hr)
-      · obtain ⟨e, he, rfl, hr⟩ := hz
-        obtain ⟨e', he', rfl, hr'⟩ := hz'
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at he he'
-        rcases he with rfl | rfl <;> rcases he' with rfl | rfl
-        · rfl
-        · exact absurd hr' (fdis r hr)
-        · exact absurd hr (fdis r hr')
-        · rfl
-      · obtain ⟨e, he, rfl, hr⟩ := hz
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl
-        · exact hB0
-        · exact hB1'
+        · exact ⟨_, List.mem_cons_self .., rfl, hr⟩
+        · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), rfl, hr⟩
     have K23 : KW B gn.re g3.re ((forkEntries f0 ++ forkEntries f1) ++ (bondEntries b0 ++ bondEntries b1)) :=
       F2f.2.join F3f.2 (Nat.le_refl _) fun e he => List.mem_append.mp he
     have hmemF : ∀ e, e ∈ forkEntries f0 ++ forkEntries f1 →
@@ -546,10 +570,13 @@ theorem fs_forkLoop {V : Nat → List Nat} {R B : Nat} (hVR : ∀ z p, p ∈ V z
       ⟨_, EndAt.same ⟨_, g0e, rfl, rfl⟩ (K o0 (by omega) hB0), hfr n0 fun x hx => (fre x (Or.inl hx)).1⟩,
       ⟨_, EndAt.same ⟨_, g1e, rfl, rfl⟩ (K o1 (by omega) hB1'), hfr n1 fun x hx => (fre x (Or.inr hx)).1⟩,
       EndAt.same ⟨_, gbe, rfl, rfl⟩ (K g.bo (by omega) (by omega))⟩
-    rcases hz with ((hz | ⟨rfl, hz⟩ | ⟨rfl, hz⟩) | hz) | hz
+    rcases hz with ((hz | hz) | hz) | hz
     · exact Or.inl hz
-    · exact Or.inr ⟨_, List.mem_append_left _ (List.mem_cons_self ..), rfl, hz⟩
-    · exact Or.inr ⟨_, List.mem_append_right _ (List.mem_cons_self ..), rfl, hz⟩
+    · obtain ⟨e, he, rfl, hr⟩ := hz
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl
+      · exact Or.inr ⟨_, List.mem_append_left _ (List.mem_cons_self ..), rfl, hr⟩
+      · exact Or.inr ⟨_, List.mem_append_right _ (List.mem_cons_self ..), rfl, hr⟩
     · exact Or.inr (hz.mono hmemF)
     · exact Or.inr (hz.mono hmemB)
 
@@ -1055,6 +1082,23 @@ theorem downParV_forkL {V : Nat → List Nat} (nex : NextL S) (rc : Nat) {g g' :
     (fun z z' r hz hz' => K.one z z' r (Or.resolve_left hz id) (Or.resolve_left hz' id))
     fun z r hm => Or.imp_right Or.inr (hV z r hm)
 
+/-- **`+fork-sure` keeps `DPV`, and its two kids' needs join it** (the `forkSure` field; the same `W`
+extension as `downParV_forkL`): at a state with `RG`, every parameter, argument (`ArgLt`) and virtual
+parameter below `re`, `o0`, `o1` reserved (`FPre`), the sure need below `re`, `DPV` holds after
+`+fork-sure` at every `V'` whose registers at `z` are `V z`'s or the new need's at the kid `z`. -/
+theorem downParV_forkSureW {V : Nat → List Nat} {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map}
+    {p : Sure S × Sure S} (h : RG g) (hd : DownParV g.blocks V) (hp : ParLt g) (hA : ArgLt g.blocks g.re)
+    (hVR : ∀ z q, q ∈ V z → q < g.re) (P : FPre o o0 o1 g) (hroot : ∀ q ∈ flattenNeed sur.ned, q < g.re)
+    (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) {V' : Nat → List Nat}
+    (hV : ∀ z r, r ∈ V' z → r ∈ V z ∨ TW [(o0, ofSure p.1), (o1, ofSure p.2)] z r) : DownParV g'.blocks V' := by
+  obtain ⟨F, K⟩ := fs_forkSure (W := fun _ _ => False) (B := 0) hVR h
+    ⟨hd, hp, Nat.le_refl _, fun y b j r hb hj hr hR => absurd (hA y b j r hb hj hr) (by omega)⟩ P
+    (Nat.zero_le _) (Nat.zero_le _) hroot e
+  obtain ⟨-, ⟨ρ, hρ⟩, -⟩ := (rg_forkSure h P e).1.rk
+  exact F.dpvW (noCyc_of_rank hρ) (fun z r hz => Or.elim hz False.elim fun hz => (K.rng z r hz).1)
+    (fun z z' r hz hz' => K.one z z' r (Or.resolve_left hz id) (Or.resolve_left hz' id))
+    fun z r hm => Or.imp_right Or.inr (hV z r hm)
+
 /-! ## The goal-stack form of the `+fork` field (track C8, section 7 of its report)
 
 `RunEndDPV` needs `DPV` along the run with the virtual parameters of every tree still to be met: the
@@ -1109,6 +1153,9 @@ theorem downParV_forkStack {Vs : Nat → List Nat} {Gs : List (CGoalL S)} (nex :
   · exact Or.inr (hw.mono fun e he => List.mem_append_right _ he)
   · exact Or.inl (List.mem_append_right _ (mem_stackV.mpr ⟨G, List.mem_cons_of_mem _ hG, hw⟩))
 
+#check @fs_forkSure
+#check @downParV_forkSureW
+#print axioms downParV_forkSureW
 #check @gTree
 #check @stackV
 #check @mem_stackV
