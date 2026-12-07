@@ -59,10 +59,12 @@ alone, no tree read (`hforkK`: `+fork` keeps what `MI` reads, `TieKeep`; `forkSu
 no premise (`mo_hopJoin`); `sect` is reduced to the same state fact (`hsectK`, `mo_sect`).  Track W28q:
 `split` and `leap` were reduced to the within-tree clause `OneSideIn` of the goal's tree (`hsplitW`, `hleapW`);
 track W28r: `OS` carries it (`AllOneSide`), so `split` and `leap` have no premise (`os_split`, `os_leap`).  Open, in the relative
-form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `collapse`, `lazyShut`,
-`softBond`, `meanBond`, `mede`.  Track W28s: `kerf` has no premise of its own (`mo_kerf`: `+kern`'s asks keep
-`MI` and `OS` through the node clause `MQ`); it reads ONE state fact, `hbond` (every `%mean` entry is past its
-`+soft-bond`, `Bonded`; EXECUTED by scratch `w28s/BondTest.lean` before and after every sub-run). -/
+form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `collapse`, `softBond`,
+`meanBond`, `mede`.  Track W28s: `kerf` and `lazyShut` have no step premise (`mo_kerf`, `mo_lazyShut`:
+`+kern`'s asks keep `MI` and `OS` through the node clause `MQ`); they read the state fact `hbond` (every
+`%mean` entry is past its `+soft-bond`, `Bonded`; EXECUTED by scratch `w28s/BondTest.lean` before and after
+every sub-run), and `lazyShut` also `hshutT` (no `%mean` entry at the kern's label: at both call sites it is
+the label emitted just before, where `MI.noMeanAt` gives it; the field does not say so). -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
@@ -79,10 +81,8 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
     (hcollapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
       KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex)
         noD (softX fun _ => []) (fun _ => ThenI DI (AndI (MI (Map := Map)) OS) ((nex.goal, R, γ) :: Gs)))
-    (hlazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-      KeepI GenSf.g (DMO ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
-        (lazyShutS (Map := Map) o laz) noD (softX fun _ => [])
-        (fun l => ThenI DI (AndI (MI (Map := Map)) OS) ((CGoalL.next l0 (jmp0 o), l :: R, γ) :: Gs)))
+    (hshutT : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+      DMO ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s → ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2)
     (hbond : ∀ (Gs : List (GEl S Γ)) (s : GenSf Map), DMO Gs s → ∀ k, Bonded s.soft k)
     (hsoftBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
       KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz)
@@ -146,7 +146,9 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
   ckAny := Kd.ckAny
   sameS Gs := KUStepsIS.and (Kd.sameS Gs) (mo_same Gs)
   collapse nex R γ Gs := keepI_and (Kd.collapse nex R γ Gs) (hcollapse nex R γ Gs)
-  lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs) (hlazyShut o laz l0 R γ Gs)
+  lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs)
+    (keepI_ofGXl fun s x s' _ e i _ _ => mo_lazyShut o laz l0 R γ Gs s x s' e i.1 i.2.1 i.2.2 (hbond _ s i)
+      (hshutT o laz l0 R γ Gs s i))
   kerf nex R γ Gs hj := keepI_and (Kd.kerf nex R γ Gs hj)
     (keepI_ofGXl fun s x s' _ e i _ _ => mo_kerf nex R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 :=

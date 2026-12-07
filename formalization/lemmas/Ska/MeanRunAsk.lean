@@ -338,6 +338,58 @@ theorem mo_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : 
 #check @proxy_src
 #check @kcsMW_kernGate
 
+/-- **`hlazyShut` at `MI` and `OS`** (track W28s): the first rider, read at the goal's target `o`, kerned there
+(`mw_kernS`: each node an entry of the rider, its tree clause from `MI.tree`, its registers below `re` from
+`DI`); the kerned rider's one entry is at `o`.  Needs every `%mean` entry bonded and no `%mean` entry at `o`
+(at both call sites `o` is the label emitted just before, so this is `MI.noMeanAt` there). -/
+theorem mo_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : Lazy S) (s' : GenSf Map) (e : lazyShutS o laz s = some (x, s'))
+    (D : DI ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s) (M : MI ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s)
+    (O : OS ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s) (hB : ∀ k, Bonded s.soft k)
+    (ho : ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2) :
+    MI ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' ∧ OS ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' := by
+  unfold lazyShutS withSoft at e
+  dsimp only at e
+  split at e
+  · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨M, O⟩
+  rw [bindS_apply] at e
+  obtain ⟨⟨r, s2⟩, e2, e4⟩ := Option.bind_eq_some_iff.mp e
+  clear e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e4
+  obtain ⟨rfl, rfl⟩ := e4
+  have hsub : ∀ y ∈ treeEs laz o, y ∈ elEs ((CGoalL.next l0 (jmp0 o), laz :: R, γ) : GEl S Γ) := fun y hy => by
+    simp only [elEs, List.flatMap_cons, List.mem_append]
+    exact Or.inr (Or.inl (by simpa [riderEs, gTgts, treeEs, jmp0] using hy))
+  have NT := nodes_all (nodes_tree D (List.mem_cons_self ..) hsub)
+  have hn : Nodes (MQ o s.g.re s.g s.soft) o laz := nodes_of fun y hy =>
+    ⟨hB y.1, M.tree _ (List.mem_cons_self ..) y (hsub y hy), fun p hp => (NT y hy p hp).1,
+      fun h => by rw [h]; exact ho⟩
+  obtain ⟨-, M2, O2, SM, -, -⟩ := mw_kernS e2 M O hn
+  have hno2 : ∀ c, HoonMap.get s2.soft o = some c → c.kin ≠ 2 := fun c hc => by
+    obtain ⟨c0, h0, ek, -⟩ := SM _ c hc
+    rw [ek]; exact ho c0 h0
+  refine ⟨M2.frame (TieKeep.refl _) M2.lab (Nat.le_refl _) fun e' he' p hp => ?_, ?_⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · simp only [elEs_next, List.flatMap_cons, List.mem_append] at hp
+      rcases hp with hp | hp | hp
+      · exact Or.inl ⟨_, List.mem_cons_self .., by
+          simp only [elEs_next, List.flatMap_cons, List.mem_append]; exact Or.inl hp⟩
+      · simp only [treeEs, entries_ofSure, List.mem_singleton] at hp
+        subst hp
+        exact Or.inr (Or.inr fun c hc hkin => absurd hkin (hno2 c hc))
+      · exact Or.inl ⟨_, List.mem_cons_self .., by
+          simp only [elEs_next, List.flatMap_cons, List.mem_append]; exact Or.inr (Or.inr hp)⟩
+    · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hp⟩
+  · rw [os_cons, elTrees_next] at O2 ⊢
+    simp only [List.cons_append] at O2 ⊢
+    exact allOneSide_replace (A := [l0]) (t := laz) (B := R ++ Gs.flatMap elTrees) O2
+      (fun l hl => by rw [entries_ofSure] at hl; cases hl)
+      (by rw [entries_ofSure]; exact fun _ _ _ _ _ _ _ _ _ => List.Pairwise.nil)
+
+#check @mo_lazyShut
+
 end Raw
 end SkaModel
 end Formalization
