@@ -412,6 +412,58 @@ theorem keyDefFree_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm
     KeyDefFree g1.g.cond g1.g.blocks ∧ ∀ y ∈ sarR nex.laz, HoonMap.get g1.g.cond y = Option.none :=
   keyDefFree_of_gxd (keyDK_runLCS2 env snd nm h)
 
+/-! ## `+soft-emit` keeps `cond` (for `+soft-done` at `keyDK`) -/
+
+theorem kc_hopOf (o : Nat) (bd : Bool) : KC (hopOf o bd : CM Map (Blob × Jmp)) :=
+  ⟨fun g x g' e => by obtain ⟨b, t⟩ := x; rw [(hopOf_eq e).1]⟩
+
+theorem kc_blobAt (o : Nat) : KC (blobAt o : CM Map Blob) := ⟨fun g x g' e => by rw [(blobAt_eq e).1]⟩
+
+theorem kc_softTry (src : Nat) (ned : Need) (pre f nxt : Nat) : KC (softTry src ned pre f nxt : CM Map Nat) := by
+  unfold softTry
+  exact KC.bind' (KC.emit' _) fun _ => KC.bind' (kc_needOrdAllocRegs _) fun _ => KC.bind' (KC.emit' _) fun _ =>
+    KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => (nrk_monoTryCall _ _ _ _).kc
+
+theorem kc_softFlagLoop (f0 : Nat) : ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat),
+    KC (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat))
+  | [], fla, nxt => by unfold softFlagLoop; exact KC.pure' _
+  | (_, r, ned) :: tops, fl :: fla, nxt => by
+    unfold softFlagLoop
+    exact KC.bind' (kc_softTry _ _ _ _ _) fun n => KC.bind' (kc_softFlagLoop f0 tops fla n) fun _ => KC.pure' _
+  | _ :: _, [], _ => by unfold softFlagLoop; exact KC.crash
+
+theorem kc_softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp) (fail : Nat) :
+    KC (softFlag s ops tries ht lt fail : CM Map Nat) := by
+  unfold softFlag
+  exact KC.bind' KC.re' fun _ => KC.bind' (nrk_reN _).kc fun _ => KC.bind' (kc_softFlagLoop _ _ _ _) fun _ =>
+    KC.bind' (KC.emir' _ _) fun _ => KC.bind' (KC.emir' _ _) fun _ => KC.pure' _
+
+theorem kc_softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat) (kon : List Pole)
+    (rub : Nat) (hf : ∀ fail, KC (flag fail)) : KC (softEmitMean aux out plain flag kon rub) := by
+  unfold softEmitMean
+  split
+  · exact KC.crash
+  · refine KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => KC.bind' (KC.emit' _) fun _ =>
+      KC.bind' (kc_blobAt _) fun _ => KC.ite' _ KC.crash ?_
+    exact KC.bind' (KC.emir' _ _) fun _ => KC.bind' (hf _) fun _ => KC.bind' (kc_blobAt _) fun _ =>
+      KC.ite' _ KC.crash (KC.bind' (KC.emit' _) fun _ => KC.bind' (KC.emit' _) fun _ => KC.emir' _ _)
+
+/-- **`+soft-emit` keeps `cond`** (track K1): it writes blocks only. -/
+theorem kc_softEmit (o : Nat) (s : SoftCall) : KC (softEmit (Map := Map) o s : CM Map Unit) := by
+  unfold softEmit
+  refine KC.ite' _ (KC.pure' _) (KC.bind' (nrk_softCutsM _ _ _ _ _).kc fun _ => ?_)
+  refine KC.bind' (kc_hopOf _ _) fun _ => KC.ite' _ (KC.emir' _ _) ?_
+  refine KC.bind' (kc_hopOf _ _) fun _ => KC.bind' (nrk_softConsM _ _ _ _).kc fun _ => ?_
+  refine KC.ite' _ (kc_softEmitMean _ _ _ _ _ _ fun _ => kc_softFlag _ _ _ _ _ _) ?_
+  refine KC.bind' (KC.ite' _ (KC.emit' _) (KC.ite' _ (KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ =>
+    KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => KC.bind' (KC.emir' _ _) fun _ => KC.emit' _) KC.crash))
+    fun _ => KC.bind' (KC.emit' _) fun _ => KC.bind' KC.get' fun _ => ?_
+  split
+  · exact KC.crash
+  · exact KC.bind' (kc_softFlag _ _ _ _ _ _) fun _ => KC.pure' _
+  · exact KC.bind' (NRK.foldlM' (fun _ _ => nrk_monoTryCall _ _ _ _) _ _).kc fun _ =>
+      KC.bind' (KC.emir' _ _) fun _ => KC.emir' _ _
+
 #check @keyI
 #check @keyDK
 #check @dFam_keyDK
@@ -424,6 +476,7 @@ theorem keyDefFree_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm
 #check @keyDK_runLCS2
 #check @keyDefFree_runLCS2
 #print axioms keyDefFree_runLCS2
+#check @kc_softEmit
 
 end Raw
 end SkaModel

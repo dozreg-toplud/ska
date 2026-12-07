@@ -857,7 +857,7 @@ theorem softDoneCnt_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
     (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less) :
     SoftDoneCnt (S := S) env snd tapS nm ord less := by
-  intro nex g1 nedFinal g2 g3 g3' h1 h2 h3 h4 hg
+  intro nex g1 nedFinal g2 g3 g3' h1 h2 h3 h4 R hg
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   have q2 := (kdl_qm_needOrd ord).q _ _ _ h2
