@@ -818,14 +818,14 @@ theorem branchesT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
       let x ← lf (sect nex0 nex1 o0 o1 (rid :: region) condBefore condBetween)
       K x : StateT σ Option β) g Q := by
   refine Ret.bind (hlf (getCond_ret (HasGen.gen g))) fun cB ga e => ?_
-  have qa : HasGen.ok Δ ga := OkUp.up e.2 hok (FrOff.of_eq e.1)
+  have qa : HasGen.ok Δ ga := OkUp.up e.2 hok (FrOff.of_eq e.1) (by fbany)
   have e : HasGen.gen ga = HasGen.gen g := e.1
   refine Ret.bind (hr π (CGoalL.next l1 (jmp0 o1)) (rid :: region) ga (by rw [e]; exact hd) (by rw [e]; exact hf)
     (show NOK π (HasGen.gen ga) ⟨_, _⟩ by rw [e]; exact ⟨rfl, h1.hasB, L1, ntat_untag L1 nu1⟩) qa) fun nex1 g1 p1 => ?_
   obtain ⟨π1, w1, d1, n1, q1, -⟩ := p1
   rw [e] at w1
   refine Ret.bind (hlf (getCond_ret (HasGen.gen g1))) fun cW gb e' => ?_
-  have qb : HasGen.ok Δ gb := OkUp.up e'.2 q1 (FrOff.of_eq e'.1)
+  have qb : HasGen.ok Δ gb := OkUp.up e'.2 q1 (FrOff.of_eq e'.1) (by fbany)
   have e' : HasGen.gen gb = HasGen.gen g1 := e'.1
   refine Ret.bind (hq π1 (CGoalL.next l0 (jmp0 o0)) (rid :: region) gb (by rw [e']; exact d1)
     (by rw [e']; exact w1.1.below hf)
@@ -848,7 +848,7 @@ theorem branchesT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
     rcases h with rfl | rfl | rfl
     · exact hE.1
     · exact hE.2.1
-    · exact hE.2.2) hb3) fun _ => Or.inl)
+    · exact hE.2.2) hb3 fun x e => fb_sect _ x _ e) fun _ => Or.inl)
 
 /-- **Phase S of `%6` under `%next`**: `+fork-sure`, the branches, `+sect`, the test under
 `%pick`.  Over a lift and the tail `fin` (track W11: `CM` and `CMS`). -/
@@ -863,10 +863,10 @@ theorem sixSimpleT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
   refine Ret.bind (hlf (oo_ret (HasGen.gen g))) fun o0 g1 h1 => ?_
   obtain ⟨⟨rfl, u1, bo1, r1, bl1, t1⟩, s1⟩ := h1
   -- `ok` off the labels the `%6` makes before its branches (track W20)
-  have q1 := s1.grow hok u1.frOff
+  have q1 := s1.grow hok u1.frOff (by fbany)
   refine Ret.bind (hlf (oo_ret (HasGen.gen g1))) fun o1 g2 h2 => ?_
   obtain ⟨⟨rfl, u2, bo2, r2, bl2, t2⟩, s2⟩ := h2
-  have q2 := ok_addL_trans u1.bo (s2.grow q1 u2.frOff)
+  have q2 := ok_addL_trans u1.bo (s2.grow q1 u2.frOff (by fbany))
   have u02 := u1.trans u2
   have d2 : (HasGen.gen g2).drop = false := u02.drop.trans hd
   have nb : ∀ o, (HasGen.gen g).bo ≤ o → ¬ HasB (HasGen.gen g2) o ∧ ¬ HasT (HasGen.gen g2) o := fun o ho =>
@@ -879,10 +879,11 @@ theorem sixSimpleT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
     fun x g3 h3 => ?_
   obtain ⟨s0, s1⟩ := x
   obtain ⟨⟨u3, d3, k0, k1, t3, bo3, hb0, hb1, ht0, ht1, hbt, fr3, hE3⟩, s3⟩ := h3
-  have q3 := ok_addL_trans u02.bo (s3.grow q2 u3.frOff)
+  have q3 := ok_addL_trans u02.bo (s3.grow q2 u3.frOff
+    (fb_forkSure _ (Or.inl (Or.inr ⟨Nat.le_refl _, by omega⟩)) (Or.inl (Or.inr ⟨by omega, by omega⟩))))
   refine Ret.bind (hlf (idM_ret (HasGen.gen g3))) fun rid g4 h4 => ?_
   obtain ⟨⟨u4, bo4, r4, bl4, t4⟩, s4⟩ := h4
-  have q4 := ok_addL_trans (Nat.le_trans u02.bo u3.bo) (s4.grow q3 u4.frOff)
+  have q4 := ok_addL_trans (Nat.le_trans u02.bo u3.bo) (s4.grow q3 u4.frOff (by fbany))
   -- the two labels of `+oo` and the join have their blocks: the graph is complete again
   have u04 : Up (HasGen.gen g) (HasGen.gen g4) := ((u02.trans u3).trans u4.weak).cond fun hbg hx => by
     have bl2' : (HasGen.gen g2).blocks = (HasGen.gen g).blocks := bl2.trans bl1
@@ -1405,15 +1406,15 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   unfold sixNextForkT
   refine Ret.bind (hlf (ret_re' (HasGen.gen g))) fun rCond ga ha => ?_
   obtain ⟨⟨rfl, ua, ra, da⟩, sa⟩ := ha
-  have qa := OkUp.up sa hok ua.frOff
+  have qa := OkUp.up sa hok ua.frOff (by fbany)
   have fa := ua.below hf
   refine Ret.bind (hlf (forkL_ret (π := π) (da.trans hd) fa (hn.up ua) (HasGen.gen g).re)) fun x g4 h4 => ?_
   obtain ⟨⟨π1, l0, l1, o0, o1, t, rfl, w4, d4, L0, L1, j0, j1, bt, nt, nu0, nu1, k0, k1, kt, n01, n0t, n1t, m0, m1,
     mt⟩, s4⟩ := h4
-  have q4 := s4.grow qa w4.1.frOff
+  have q4 := s4.grow qa w4.1.frOff (fb_forkL fun e he => Or.inr ((lok_nodes (hn.up ua).laz).2 e he).2)
   refine Ret.bind (hlf (idM_ret (HasGen.gen g4))) fun rid g5 h5 => ?_
   obtain ⟨⟨u5, bo5, r5, bl5, t5⟩, s5⟩ := h5
-  have q5 := ok_addL_trans w4.1.bo (s5.grow q4 u5.frOff)
+  have q5 := ok_addL_trans w4.1.bo (s5.grow q4 u5.frOff (by fbany))
   have W5 : UpW (HasGen.gen g) π (HasGen.gen g5) π1 := (UpW.of_up ua π).trans (w4.trans (UpW.of_up u5 π1))
   have nt5 : ∀ {o}, ¬ HasT (HasGen.gen g4) o → ¬ HasT (HasGen.gen g5) o := fun h h' => h ((hasT_congr t5 _).mp h')
   have hop5 : ∀ {o t}, HopTo (HasGen.gen g4) o t → HopTo (HasGen.gen g5) o t :=
@@ -1431,18 +1432,20 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   refine Ret.bind (hlf (liftO_ret elz (HasGen.gen g6))) fun lazy g' e => ?_
   obtain ⟨⟨rfl, e2⟩, s'⟩ := e
   have e2 : HasGen.gen g' = HasGen.gen g6 := e2
-  have q' : HasGen.ok Δ g' := OkUp.up s' (HasGen.ok_mono q6 fun _ => Or.inl) (FrOff.of_eq e2)
+  have q' : HasGen.ok Δ g' := OkUp.up s' (HasGen.ok_mono q6 fun _ => Or.inl) (FrOff.of_eq e2) (by fbany)
   have Lz : LOK π6 (HasGen.gen g') lazy := by rw [e2]; exact pastFork_wf LL elz
   have d6' : (HasGen.gen g').drop = false := by rw [e2]; exact d6
   have W6' : UpW (HasGen.gen g) π (HasGen.gen g') π6 := by rw [e2]; exact W6
   have labY' : Lab (HasGen.gen g') yes := by rw [e2]; exact labY
   have labN' : Lab (HasGen.gen g') nuh := by rw [e2]; exact labN
   refine Ret.bind (hlf (emit_ret _ d6' (blkN_two rfl rfl rfl labY'.1 rfl labN'.1))) fun o g7 h7 => ?_
-  obtain ⟨⟨rfl, u7, b7, r7, -⟩, s7⟩ := h7
-  have q7 := OkUp.up s7 q' u7.frOff
+  obtain ⟨⟨rfl, u7, b7, r7, bo7, -⟩, s7⟩ := h7
+  -- (track W27c) `+lazy-shut` writes into the test block it is given: `ok` off it
+  have q7 := s7.grow q' u7.frOff (by fbany)
   have d7 := u7.drop.trans d6'
-  refine Ret.bind (hshut π6 _ lazy g7 d7 b7 (Lz.up u7) q7) fun lz' g8 h8 => ?_
+  refine Ret.bind (hshut π6 _ lazy g7 d7 b7 (Lz.up u7) q7 (Or.inr ⟨Nat.le_refl _, by omega⟩)) fun lz' g8 h8 => ?_
   obtain ⟨u8, d8, l8, q8⟩ := h8
+  replace q8 := HasGen.ok_mono q8 fun _ => Or.inl
   have W8 : UpW (HasGen.gen g) π (HasGen.gen g8) π6 := W6'.trans (UpW.of_up (u7.trans u8) π6)
   have e2re : (HasGen.gen g').re = (HasGen.gen g6).re := by rw [e2]
   exact (runCopyT hlf (Lp := ofSure ⟨Need.this (HasGen.gen g).re, HoonSet.empty⟩) (th := jmp0 (HasGen.gen g').bo) hp d8
@@ -1454,7 +1457,7 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
 
 /-- **`+lazy-shut` of `CM` at the invariant.** -/
 theorem shutRet_M : ShutRet (σ := Gen Map) (lazyShut (S := S) (Map := Map)) :=
-  fun π o laz g hd hb hn _ => (lazyShut_ret hd hb hn).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2, trivial⟩
+  fun π o laz g hd hb hn _ _ => (lazyShut_ret hd hb hn).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2, trivial⟩
 
 /-- **The case `%6` under `%next` from its three phases**, over a lift: phase K is `+kerf`, then
 phase S at one register; the fuel `3` is enough by `LeapOK` (track W11: `CM` and `CMS`). -/
@@ -1506,7 +1509,10 @@ theorem sixT_of {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α →
     refine Ret.bind (base 0 π rest th region g hd hf ⟨hn.args, hn.th, wr, leap_ntat hL hn.laz el hn.nt⟩ hok e2) fun nex g1 h1 => ?_
     obtain ⟨π1, w1, d1, n1, q1, e1⟩ := h1
     refine (hlf (copyAll_ret bys d1 n1 (fun b hb => LOK.upw (wb b hb) w1))).mono
-      fun nex' g' h => ⟨π1, w1.trans (UpW.of_up h.1.1 π1), h.1.2.1, h.1.2.2.1, OkUp.up h.2 q1 h.1.1.frOff, ?_⟩
+      fun nex' g' h => ⟨π1, w1.trans (UpW.of_up h.1.1 π1), h.1.2.1, h.1.2.2.1,
+        -- (track W27c) the body frame of `copyAll` at its run (`frB_copyAll`)
+        HasGen.ok_mono (h.2 q1 (fun _ (h : False) => h.elim) h.1.1.frOff fun _ e => (frB_copyAll bys e d1 n1
+          fun b hb => LOK.upw (wb b hb) w1).mono fun _ h => h.elim) fun _ => Or.inl, ?_⟩
     rcases h.1.2.2.2 with ⟨rfl, e⟩ | h'
     · rw [e]; exact e1
     · exact (h'.pre w1.1).ent

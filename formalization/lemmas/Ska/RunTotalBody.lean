@@ -31,9 +31,10 @@ Here, as partial correctness (`FB`, no precondition; the written labels are in t
   `fb_bombL`, `fb_forl`, `fb_doneBlocks`, `fb_getCond`, `fb_sectThread` (it changes parameters and
   ends only), `fb_sect`.
 
-What is left of route (a) (README Gaps): the frame as a second premise of `OkUp` (same set `E` as
-`FrOff`), each site taking it from these lemmas by `Ret.spec` (entries are tagged under `LOK`:
-`FrB.tagged`; labels the step makes: `FrB.fresh`), and `last.body = []` in `SoftEntG`.
+Track W27c: `OkUp` asks the body frame of the run (off its set and the labels tagged at the start),
+and every site passes the `FB` of its step (`OkUp.up` / `OkUp.grow` / `LiftRet.ok`; `fbany` for the
+steps that write no body); entries are tagged under `LOK`, and writes at a block the arm made before
+go into the `ok` set (`OkUp.grow`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -584,6 +585,13 @@ end Arms
 #print axioms fb_sect
 #print axioms fb_copyL
 
+
+/-- (track W27c) `FB` off any set of a step that writes no body: the primitives (`fbb`) and the
+arms above that write none (the argument a site of `OkUp.up` / `OkUp.grow` / `LiftRet.ok` passes). -/
+macro "fbany" : tactic => `(tactic| first
+  | exact fb_simpleNextL _ | exact fb_pastL _ _ _ _ | exact fb_pastIfL _ _ _ _ | exact fb_lazyBound _ _
+  | exact fb_bombL _ | exact fb_forl _ _ | exact fb_doneBlocks | exact fb_getCond | exact fb_needOrdAllocRegs _
+  | exact FB.sureRequireLook' _ | exact fb_sect | fbb)
 
 #check @FrB.trans
 #check @FrB.tagged
