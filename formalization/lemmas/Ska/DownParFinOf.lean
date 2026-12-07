@@ -50,7 +50,7 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   have hT : ∀ m x, x ∈ Compiler.TreapMap.tap m → HoonMap.get m x.1 = some x.2 :=
     fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx
   downPar_finishLFCS2 h hT (fun m => tap_keys_nodup m) hD (softEntEnd_of hpre hC hcov)
-    (softDonePre_of hpre hC hcov hT hE)
+    (softDonePre_of hpre hC hcov hT (fun m => tap_keys_nodup m) hE)
     (fun g4 ned o hF => hKp g4 ned o hF (keyDefFree_finState_treap (softCntSt_of hpre hC hcov) hB g4 hF)) hA
 
 #check @downPar_finishLFCS2_treap
