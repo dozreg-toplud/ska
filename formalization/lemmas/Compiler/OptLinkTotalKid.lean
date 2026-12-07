@@ -264,7 +264,12 @@ theorem rubKeeps_robust {N : Nat} {bl bl' : Map Blob} {ch : Bool} (hJ : TotInv b
   kidAtR_rub hJ h hS (fun _ hR hB => rub_bad h hR hB) hK
 
 /-- **What `+remove-empty-middle` owes an invariant `Q`** of the maps with `TotInv` (track O50b: the half of
-`PassKeeps` that is still open for `RobustKids`). -/
+`PassKeeps` that is still open for `RobustKids`).  Track O50d: FALSE for `RobustKids 2` (`witCopyRelay`,
+`checks/Ska/KidMidRelayCheck.lean`, executed and argued by hand): `ExN`'s decided clause reads `Src` at
+`pz = false`, so a test decided by COPY keeps its edge; the pass bypasses the relay below such a COPY kid (dead,
+its hop excluded), and the new kept edge gives the bad block a second kept predecessor.  The same shape as a raw
+straight with `RubLoop` loses the form at its first middle step (`witCopyRelayLoop`); `+alias` drops the bad block
+in both. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
