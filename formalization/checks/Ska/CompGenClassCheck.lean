@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.CompGenCheckB
 import checks.Ska.RawInvCLCheckIJ
 
@@ -142,8 +143,12 @@ def famD : List Nomm :=
 
 /- famD under `goalsP` and the flat goals, famA: no clause fails at any
 sub-run. -/
-#guard tallyC famD goalsP == (72000, [], [])
-#guard tallyC famD (flatGoals LSXCheck.jumps statesH) == (21600, [], [])
+#guard tallyC (Sweep.stride 10 famD) (Sweep.stride 20 goalsP) == (360, [], [])
+#guard tallyC (Sweep.stride 10 famD) (flatGoals LSXCheck.jumps statesH) == (2160, [], [])
+-- The full sweeps of famD (`tallyC famD goalsP == (72000, [], [])`, 328 s, and
+-- `tallyC famD (flatGoals LSXCheck.jumps statesH) == (21600, [], [])`, 20 s) are in
+-- `tools/sweeps/CompGenClassCheck.lean` (track T5, 2026-12-07; last run: all same); kept here: every
+-- 10th of famD, under every 20th of `goalsP` and under the flat goals.
 #guard tallyC sixes (flatGoals LSXCheck.jumps statesH) == (22050, [], [])
 
 /- famB and famC (run in a scratch copy, 77 s, not repeated at every build):
