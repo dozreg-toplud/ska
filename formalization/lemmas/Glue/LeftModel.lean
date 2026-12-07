@@ -3,6 +3,8 @@ import lemmas.Compiler.CompSccLoopKids
 import lemmas.Compiler.CompSccLoopClose
 import lemmas.Compiler.CompSccOfMissEnc
 import lemmas.Ska.TotInvFinish
+import lemmas.Ska.SoftCntStOf
+import lemmas.Glue.DireMap
 
 /-!
 # `LinkedLeft`'s model facts at `F := finT` (track L1, 2026-12-07)
@@ -1620,6 +1622,37 @@ theorem tabNeed_key (L : LongB FinMap) (h : Noun) {c : Bell} {nd : NeedOrd} (hn 
     cases hml
 
 open Classical Comp in
+/-- **The collapse of the reference's `%done` run at `envD` is the table's shape `ordT`** (track L6,
+under L1 at `c`): RUNAGREE (`runAgree_tab`: the table's own run returns the same `NextL`) and the
+collapse answers (`doneRun_col` at `refRun_pre`). -/
+theorem refCol_ordT {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+    (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
+    (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) {c : Bell} (hk : ∃ e, FinMap.get L.code c = some e)
+    (hL1 : doneT L c = false → FinalStillT L c) {cape : Cape} {data : Noun} (hl : c.less = Sock.mk cape data)
+    {nm : Nomm} (hinl : inlOf L (fun _ => false) c = some nm) {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
+    (h1 : runLCS2 (S := CSet) (Map := TreapMap mugF) (envD tabOf L j (A 0) c) (snP L) Option.none nm CGoalL.done []
+      (GenSf.ofGen gen0) = some (nex, g1)) :
+    shapeColT nex.laz cape = some (ordT L c) := by
+  obtain ⟨nm0, hnm0⟩ := inlSt_some hC hI hk
+  obtain rfl : nm0 = nm := Option.some.inj ((inlSt_inlOf hC hk hnm0).symm.trans hinl)
+  obtain ⟨hpre, hTc⟩ := refRun_pre (j := j) hC hI hT hFL hana hax hk hnm0
+  obtain ⟨e, g0, he, h0⟩ := runAgree_tab (j := j) hC hI hT hk hL1 hinl h1
+  obtain ⟨ord, hcol⟩ := doneRun_col hpre hTc h1 cape
+  rw [hcol]
+  congr 1
+  unfold ordT
+  rw [he, Option.bind_some]
+  split
+  · rename_i cape' data' hl'
+    rw [hl] at hl'
+    cases hl'
+    rw [hinl, Option.bind_some, h0, Option.bind_some, hcol]
+    rfl
+  · rename_i hl'
+    rw [hl] at hl'
+    cases hl'
+
+open Classical Comp in
 /-- **SOFTANS IS A THEOREM under L1 at `c`** (track L6, TOTALITY): at a key `c` of a code table with
 the invariants of a reached state, with `jets-hot = ~`, the soft reference answers.  `finishLFCS2_of`
 at the reference's own `%done` run at `envD` (`refRun_pre`: its `RunPre` and `SoftCases`; the run
@@ -1646,21 +1679,7 @@ theorem softAns_tab {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI :
     exact hinl
   obtain ⟨hpre, hTc⟩ := refRun_pre (j := j) hC hI hT hFL hana hax hk hnm
   obtain ⟨nex, g1, h1⟩ := runLCS2_done_some (S := CSet) (Map := TreapMap mugF) hpre hTc
-  obtain ⟨e, g0, he, h0⟩ := runAgree_tab (j := j) hC hI hT hk hL1 hinl h1
-  obtain ⟨ord, hcol⟩ := doneRun_col hpre hTc h1 cape
-  have hord : ordT L c = ord := by
-    unfold ordT
-    rw [he, Option.bind_some]
-    split
-    · rename_i cape' data' hl'
-      rw [hl] at hl'
-      cases hl'
-      rw [hinl, Option.bind_some, h0, Option.bind_some, hcol]
-      rfl
-    · rename_i hl'
-      rw [hl] at hl'
-      cases hl'
-  subst hord
+  have hcol := refCol_ordT hC hI hT hFL hana hax hk hL1 hl hinl h1
   obtain ⟨nedF, g2, h2⟩ := allocRegs_s2 h1 hcol g1.g
   have hcov := covNode_of_run h1 hcol h2
   have hent := Comp.runLCS2_done_noInto hpre hTc h1
@@ -1730,6 +1749,41 @@ theorem callee_tab {long : LongB FinMap} {jets : Noun} {b : Bell} {m : Bool}
       exact refS_some_of_softR hs)
     (fun c s hr hs => optTotal_refS hs (hN c s hr hs))
     (fun c nd s _ hn hp hs => needNew_tab hC hI hT hFL hana hax c nd s hn hp hs)
+
+open Classical Comp in
+/-- **`RefOptFacts` from `hD`'s `NaryFacts` at the final data `finT`** (track L6, the cache link under
+L1 at `c`): at a state `st` of `W` with `jets-hot = ~`, the reference's straight at `c` IS a straight of
+the final pass at the data `finT` (`FinOn.finish` at `envOn_envD`: the finish at `envD` is the finish
+at `envFinT c` with the rings of `call.cole`), so `NaryFacts finT W` gives `DefFirst`, `DownPar` and
+`ReadsLoop` of it; `SoftCntSt` at `envD` is `softCntSt_of` (`CovNode` by `covNode_of_run` at
+`refCol_ordT`).  What `hD` does not give in the field `callee`'s context: a state of `W` whose
+`long`, `jets` are the field's (the field is stated at `long`, `jets`, not at a state). -/
+theorem refOptFacts_of {W : PSt → Bell → Prop} (hNF : NaryFacts finT W) {st : PSt} {b0 : Bell} (hw : W st b0)
+    (hh : st.hot = A 0) (hC : CodeClosed st.long.code) (hI : InfoCalls st.long.code) (hT : TrapCalls st.long.code)
+    (hFL : FlagsLoob flagsOf st.long.code) (hana : CodeAna (codeNoun flagsOf st.long.code))
+    (hax : ∀ b e, FinMap.get st.long.code b = some e → NoAx0 e.nomm) {c : Bell}
+    (hk : ∃ e, FinMap.get st.long.code c = some e) (hL1 : doneT st.long c = false → FinalStillT st.long c)
+    (s : Straight (TreapMap mugF)) : RefOptFacts st.long st.jets (A 0) c s := by
+  intro cape data nm hl hinlP hs
+  have hinl : inlOf st.long (fun _ => false) c = some nm := by
+    have h' : inlOf st.long (hotP st.jets (A 0)) c = some nm := hinlP
+    rw [hotP_empty] at h'
+    exact h'
+  obtain ⟨nm0, hnm0⟩ := inlSt_some hC hI hk
+  obtain rfl : nm = nm0 := Option.some.inj (hinl.symm.trans (inlSt_inlOf hC hk hnm0))
+  obtain ⟨hpre, hTc⟩ := refRun_pre (j := st.jets) hC hI hT hFL hana hax hk hnm0
+  obtain ⟨e, he, hE⟩ := envOn_envD (j := st.jets) hC hI hT hk hL1 hinl
+  have H := FinOn.of_envOn (b := c) (pes := tabOf.pes st.long (A 0) c) hE (fun _ => rfl)
+  have hs' := (H.finish (S := CSet) (Map := TreapMap mugF) (snP st.long) TreapMap.tap (ordT st.long c) cape
+    (fun n => bakeNeed n (Sock.mk cape data))).symm.trans hs
+  have hF : finT st c { e with ring := ringOf (coleP st.jets) } nm (ordT st.long c) (tabOf.pes st.long (A 0) c) :=
+    ⟨e, he, rfl, by rw [hh]; exact hinlP, rfl, by rw [hh]⟩
+  obtain ⟨-, hD, hW, hR⟩ := hNF st b0 c _ nm _ _ cape data s hw hF hl hs'
+  exact ⟨Raw.softCntSt_of hpre hTc fun nex g1 nedF g2 h1 h2 =>
+    covNode_of_run h1 (refCol_ordT hC hI hT hFL hana hax hk hL1 hl hinl h1) h2, hD, hW, hR⟩
+
+#check @refCol_ordT
+#check @refOptFacts_of
 
 #check @tabNn_ord
 #check @tabPes_kept
@@ -1806,3 +1860,4 @@ end Formalization
 #print axioms Formalization.SkaModel.Glue.runAgree_tab
 #print axioms Formalization.SkaModel.Glue.softAns_tab
 #print axioms Formalization.SkaModel.Glue.tabNeed_key
+#print axioms Formalization.SkaModel.Glue.refOptFacts_of
