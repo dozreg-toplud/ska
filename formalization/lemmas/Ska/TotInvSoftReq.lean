@@ -88,7 +88,7 @@ theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
 theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     SoftReqEnd (S := S) (Map := Map) env snd nm := fun nex g1 h =>
   (kurs_run kuSteps kuStepsS kuStepsIS_req env snd nm Option.none CGoalL.done [] _ nex g1 trivial h).2.2.2.2
-    (fun k e he => by simp only [GenSf.ofGen, HoonMap.get_empty] at he; cases he) (gxl_nil _)
+    (fun k e he => by simp only [GenSf.ofGen, HoonMap.get_empty] at he; cases he) (gxd_of_gxl (gxl_nil _))
 
 #check @softReqLt_up
 #check @keepI_req

@@ -93,12 +93,12 @@ theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) 
   neutral := fun hb h => keepI_liftS (kur_keepI (neutral_ab hb h))
   forl := fun r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
-      rw [List.mem_singleton.mp hy]; exact gx.2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
+      rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
       ((kuSteps (S := S)).forl r o g x g' e).1
   fork := fun nex rc => keepI_liftS (P := fun g => LL nex.laz g) fun g x g' hl e A gx =>
-    ((trip_ab_forkL nex rc).run g x g' A ⟨gx, hl⟩ e).1
+    ((trip_ab_forkL nex rc).run g x g' A ⟨gxl_of_gxd gx, hl⟩ e).1
   forkSure := fun sur o o0 o1 => keepI_liftS (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e A gx =>
-    ab_of_le ((bt_forkSure (pbr_nil g.re) fun _ => gx).run g x g' A trivial e).1
+    ab_of_le ((bt_forkSure (pbr_nil g.re) fun _ => gxl_of_gxd gx).run g x g' A trivial e).1
       (kus_forkSure sur o o0 o1 g x g' e).1
   sect := fun nex0 nex1 o0 o1 rb cb cw => keepI_liftS (P := fun _ => True) fun g x g' _ e A _ =>
     ((trip_ab_sect nex0 nex1 o0 o1 rb cb cw).run g x g' A trivial e).1
@@ -113,7 +113,7 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
     AB s'.g :=
-  (kurs_run kuSteps kuStepsS kuStepsIS_ab env snd nm sup goal region s x s' hl h).2.2.2.2 A (gx_sarG hx)
+  (kurs_run kuSteps kuStepsS kuStepsIS_ab env snd nm sup goal region s x s' hl h).2.2.2.2 A (gxd_of_gxl (gx_sarG hx))
 
 #check @trip_ab_of_bt
 #check @trip_ab_forkL

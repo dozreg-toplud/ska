@@ -40,7 +40,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 abbrev RBS (I : GenSf Map → Prop) {α : Type} (m : CMS Map α) : Prop :=
   kurT (Map := Map) GenSf.g I (fun _ => True) [] m (fun _ _ => True) (fun _ => [])
 
-theorem kuLift_liftS : KULift (Map := Map) GenSf.g (fun m => liftS m) := by
+theorem kuLift_liftS {D : Comp.Gen Map → Nat → Nat} : KULift (Map := Map) GenSf.g (fun m => liftS m) D := by
   intro α P ri m Q ro h s x s' p e
   exact h s.g x s'.g p (liftS_run e).1
 
@@ -77,13 +77,15 @@ theorem kurs_same {α : Type} {P : GenSf Map → Prop} {ri : List Nat} {Q : α �
     {ro : α → List Nat} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s'.g = s.g)
     (hq : ∀ s x s', P s → m s = some (x, s') → Q x s')
     (hc : ∀ s x s', m s = some (x, s') → ∀ y, (ro x).count y ≤ ri.count y)
-    (hi : KeepI GenSf.g I P ri m) :
-    kurT GenSf.g I P ri m Q ro := by
+    {D : Comp.Gen Map → Nat → Nat} (hi : KeepI GenSf.g I P ri m D) :
+    kurT GenSf.g I P ri m Q ro D := by
   intro s x s' p e
   have hg := h s x s' e
   refine ⟨by rw [hg]; exact Nat.le_refl _, by rw [hg]; exact Nat.le_refl _, fun y => ?_, hq s x s' p e,
     hi s x s' p e⟩
-  have := hc s x s' e y; omega
+  have := hc s x s' e y
+  show D s'.g y + _ ≤ D s.g y + _ + fr s.g.re s'.g.re y
+  rw [hg]; omega
 
 /-- A step that leaves the state as it is. -/
 theorem rbs_same {α : Type} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s' = s) : RBS I m :=
@@ -171,7 +173,7 @@ theorem kurs_rb {α : Type} {P : σ → Prop} {ri : List Nat} {ro : α → List 
     kurT π J P ri m (fun _ _ => True) ro := by
   intro s x s' p e
   obtain ⟨l, b, -, -, i⟩ := h s x s' trivial e
-  exact ⟨l, b, fun y => by have := hc x y; omega, trivial, fun a _ => i a (gxl_nil _)⟩
+  exact ⟨l, b, cnt_noD fun y => by have := hc x y; omega, trivial, fun a _ => i a (gxd_of_gxl (gxl_nil _))⟩
 
 /-- A lifted step with a state-free count (over any lift). -/
 theorem kurs_ku {α : Type} (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) {P : σ → Prop} {ri : List Nat}
@@ -199,7 +201,7 @@ theorem kurs_softAsk (Ki : KUStepsIS S Map I) (o src : Nat) (ned : Need) :
     split at e
     · cases e; exact i
     · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
-      cases e; exact Ki.ask s o src ned c hc i gx
+      cases e; exact Ki.ask s o src ned c hc i (gxl_of_gxd gx)
 
 theorem rbs_softNew (Ki : KUStepsIS S Map I) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
     (pro out : Nat) (aux : Option (Nat × Noun)) : RBS I (softNew o kin b rin ned sur pro out aux : CMS Map Unit) :=
@@ -612,7 +614,7 @@ theorem kurs_rbF {σ α : Type} {π : σ → Comp.Gen Map} {J : σ → Prop} {F 
     kurT π J F ri m (fun _ s => F s) (fun _ => ri) := by
   intro s x s' p e
   obtain ⟨l, b, -, -, i⟩ := h s x s' trivial e
-  exact ⟨l, b, fun y => Nat.le_add_right _ _, hF s s' b p, fun a _ => i a (gxl_nil _)⟩
+  exact ⟨l, b, cnt_noD fun y => Nat.le_add_right _ _, hF s s' b p, fun a _ => i a (gxd_of_gxl (gxl_nil _))⟩
 
 /-- **A lifted step with a count keeps every `BoMono` fact** (over any lift). -/
 theorem kurs_kuF {σ α : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
@@ -665,7 +667,8 @@ theorem kur_pastFork (Ss : KUStepsS S Map) (cod : Bell → Option Bool) (laz : L
   simp only [Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
   obtain ⟨hc, hL⟩ := Ss.pastFork cod laz l nom hl
-  exact ⟨Nat.le_refl _, Nat.le_refl _, fun y => Nat.le_trans (hc y) (Nat.le_add_right _ _), hL _ p, fun _ _ => trivial⟩
+  exact ⟨Nat.le_refl _, Nat.le_refl _, cnt_noD fun y => Nat.le_trans (hc y) (Nat.le_add_right _ _), hL _ p,
+    fun _ _ => trivial⟩
 
 /-- **The tail of `%6` for `%pick`** (`finS`): `+copy`, or a hop, `+lazy-shut` and `+copy`. -/
 theorem kurs_finS (St : KUSteps S Map) (Ki : KUStepsIS S Map I) (nexCond : NextL S) (lazy : Lazy S) :
@@ -749,7 +752,7 @@ theorem kurs_sixNextSimple (St : KUSteps S Map) (Ss : KUStepsS S Map) (Ki : KUSt
       (ku_mono (Ss.forkSure laz.sure th.there o0 o1) (count_sure_le laz) (fun _ _ => Nat.le_refl _))
       fun _ _ _ _ _ _ => trivial) s x s' trivial e
     exact ⟨l, b, c, boMono_ll laz s s' b p, fun i x1 =>
-      Ki.forkSure laz.sure th.there o0 o1 s x s' trivial e i (gxl_sub x1 (count_sure_le laz))⟩
+      Ki.forkSure laz.sure th.there o0 o1 s x s' trivial e i (gxd_sub x1 (count_sure_le laz))⟩
   refine kur_bind FS fun ss => ?_
   rcases ss with ⟨s0, s1⟩
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (np_qm QM.idM') rb_idM) _) fun rid => ?_

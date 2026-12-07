@@ -76,7 +76,7 @@ theorem kur_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nom
     obtain ⟨_, g2, e2, e⟩ := bind_some e
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
     rcases nex with ⟨⟨s, f, b⟩, th⟩
-    refine ⟨l, k, fun y => ?_, ⟨labUniq_pastIf p.1 p.2, hq⟩, fun _ _ => trivial⟩
+    refine ⟨l, k, cnt_noD fun y => ?_, ⟨labUniq_pastIf p.1 p.2, hq⟩, fun _ _ => trivial⟩
     show (sarR (mk Sure.bunt f ((g.bo, mk s [] []) :: b))).count y ≤ _
     rw [sarR_pastIf]; exact Nat.le_add_right _ _
 
@@ -154,7 +154,7 @@ theorem kurs_rbRe {σ α : Type} {π : σ → Comp.Gen Map} {J : σ → Prop} {F
     kurT π J F ri m (fun _ s => F s) (fun _ => ri) := by
   intro s x s' p e
   obtain ⟨l, b, -, -, i⟩ := h s x s' trivial e
-  exact ⟨l, b, fun y => Nat.le_add_right _ _, hF s s' l p, fun a _ => i a (gxl_nil _)⟩
+  exact ⟨l, b, cnt_noD fun y => Nat.le_add_right _ _, hF s s' l p, fun a _ => i a (gxd_of_gxl (gxl_nil _))⟩
 
 /-- **The register of `+collapse-lazy-atom`** (soft run) is a register of the tree or fresh: counted
 from the tree (so `+forl` gets its join's parameter distinct and below `re` from `GX`). -/
@@ -163,7 +163,7 @@ theorem kurs_collapseLazyAtomLS (Ss : KUStepsS S Map) (Ki : KUStepsIS S Map I) (
       (fun x => x.elim [] fun p => [p.1]) := by
   intro s0 x s1 _ e0
   obtain ⟨l0, b0, -, -, i0⟩ := kurs_collapseLazyAtomLS0 Ki nex s0 x s1 trivial e0
-  refine ⟨l0, b0, fun y => ?_, trivial, fun a gx => i0 a gx⟩
+  refine ⟨l0, b0, cnt_noD fun y => ?_, trivial, fun a gx => i0 a gx⟩
   have M : ∀ (R0 : Nat), kurT GenSf.g (fun _ => True) (fun s => R0 ≤ s.g.re) [] (collapseLazyAtomLS (Map := Map) nex)
       (fun x s => ∀ r t, x = some (r, t) → r ∈ sarR nex.laz ∨ (R0 ≤ r ∧ r < s.g.re)) (fun _ => []) := by
     intro R0

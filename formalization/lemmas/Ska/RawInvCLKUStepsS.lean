@@ -461,7 +461,8 @@ theorem kur_forkL (nex : NextL S) :
   obtain ⟨l3, k3, c3, n0, n1, F0, F1⟩ := fk_loop rc nex.laz _ _ _ 0 g2 g3 _ (Nat.zero_le _) e3
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, fun y => ?_, ⟨ll_of_FE n0 F0, ll_of_FE n1 F1⟩, fun _ _ => trivial⟩
+  refine ⟨show g.re ≤ g3.re by omega, show g.bo ≤ g3.bo by omega, cnt_noD fun y => ?_, ⟨ll_of_FE n0 F0, ll_of_FE n1 F1⟩,
+    fun _ _ => trivial⟩
   have h3 : (sarR l0 ++ sarR l1).count y ≤ fr g2.re g3.re y := c3 y
   have : fr g2.re g3.re y = fr g.re g3.re y := by rw [r2, r1]
   show (sarR l0 ++ sarR l1).count y ≤ (sarR nex.laz).count y + fr g.re g3.re y
@@ -573,7 +574,7 @@ theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
   obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps kuStepsS kuStepsIS_true env snd nm sup goal region s x s' hl h
   have G := gx_sarG hx
-  exact ⟨gx_of_count G.1 G.2 le c, lg⟩
+  exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩
 
 #check @rb_emir
 #check @kus_forkNeedGo
