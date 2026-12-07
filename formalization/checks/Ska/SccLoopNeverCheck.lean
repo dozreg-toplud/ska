@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.SccLoopShapeRegCheck
 import checks.Ska.SccLoopHintCallCheck
 import checks.Ska.SccLoopShapeNeverData
@@ -73,7 +74,9 @@ def firstAt (recs : List ShapeRec) (is : List Nat) : List (Option (String × Boo
 #guard firstAt ShapeNeverData.recs [1, 7, 13, 25] =
   [some ("ha1", true, true), some ("ha2", true, true), some ("mt1", true, true), some ("kb3", true, true)]
 #guard HintNeverData.regs.length = 66
-#guard doneOk HintNeverData.regs HintNeverData.codes
+-- (all 66, 36 s: `doneOk HintNeverData.regs HintNeverData.codes`, in `tools/sweeps/SccLoopNeverCheck.lean`, track
+-- T5, 2026-12-07, last run: true; here every 4th record)
+#guard doneOk (Sweep.stride 4 HintNeverData.regs) HintNeverData.codes
 
 /-! ## `hot`: 24 sweep compiles (18 with the hot callee among the outside callees), 14 `%done` compiles, green -/
 #guard allOk ShapeHotData.recs ShapeHotData.codes
@@ -85,7 +88,10 @@ def firstAt (recs : List ShapeRec) (is : List Nat) : List (Option (String × Boo
 
 /-! ## `mean`: 75 sweep compiles, green; at the views' environment the model's run is `none` at 18 (a trap's
 bell in no view, as on the other sets) -/
-#guard allOk ShapeMeanData.recs ShapeMeanData.codes
+-- (all 75, 518 s: `allOk ShapeMeanData.recs ShapeMeanData.codes`, in `tools/sweeps/SccLoopNeverCheck.lean`, track
+-- T5, 2026-12-07, last run: true, record by record: the records from 33 on take 1 to 33 s each; here every 4th
+-- of the first 33, each under a second)
+#guard allOk (Sweep.stride 4 (ShapeMeanData.recs.take 33)) ShapeMeanData.codes
 #guard pins ShapeMeanData.recs ShapeMeanData.codes = [75, 50, 23, 0, 0, 18]
 
 end Formalization.SkaModel.SccLoop.NeverCheck
