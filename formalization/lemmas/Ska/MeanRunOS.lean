@@ -128,6 +128,17 @@ theorem copyOneSide_replace {s : GenSf Map} {A B : List (Lazy S)} {t t' : Lazy S
 
 theorem quiet_bunt : Quiet (Sure.bunt : Sure S) := ⟨rfl, toList_empty⟩
 
+/-- **The within-tree clause** (track W28q): at every live `%mean` key `k` (as in `CopyOneSide`), no two
+entries of `E` are non-quiet at `k`.  `OS` relates DIFFERENT trees only; `+split` and `+leap` cut one tree
+into two, so they read this clause of the tree they cut.  EXECUTED (scratch `w28q/OSRun8L.lean`, mode 8:
+over the entries of ALL the trees of the stack, flattened, before and after every sub-run, at every
+`+copy` / `+copy-all` and at every `+leap`'s input): `MeanForkCheck`'s 396 witnesses (`sndS`, `sndN`) and
+the registered corpus (483 compiles): nothing fails; 320 of the 396 runs have a non-quiet entry at a live
+key (mode 12), so the clause is not vacuous there (the corpus has none). -/
+def OneSideIn (s : GenSf Map) (E : List (Nat × Lazy S)) : Prop :=
+  ∀ k c, HoonMap.get s.soft k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r → ¬ OpDefd s.g.blocks r →
+    r ∉ reqRegsC c → E.Pairwise fun l m => l.1 = k → m.1 = k → Quiet l.2.sure ∨ Quiet m.2.sure
+
 /-! ## The laws -/
 
 /-- **`OS` meets the seven laws** (`GFam`): it reads the trees of the stack as one list. -/
@@ -309,6 +320,7 @@ theorem os_simpleNext {Γ : Type} {goal : CGoalL S} {x : NextL S} {R : List (Laz
 #check @pairwise_replace
 #check @copyOneSide_replace
 #check @quiet_bunt
+#check @OneSideIn
 #check @gFam_OS
 #check @os_blind
 #check @os_gen0

@@ -56,9 +56,11 @@ premise (`mo_tail`); `into` and `leaf` are reduced to ONE state fact each at the
 `%0` from axis 2 on), through `mo_into`, `mo_leaf`; `fork` and `forkSure` to ONE fact each of the state step
 alone, no tree read (`hforkK`: `+fork` keeps what `MI` reads, `TieKeep`; `hforkSureK`: the same with `LabLt`
 and `bo` up for `forkSureO`, the `NC` facts C9k is asked for), through `mo_fork`, `mo_forkSure`; `hopJoin` has
-no premise (`mo_hopJoin`); `sect` is reduced to the same state fact (`hsectK`, `mo_sect`).  Open, in the
-relative form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `collapse`, `lazyShut`,
-`kerf`, `softBond`, `meanBond`, `mede`; `OS` alone (given `DI` and `MI` after) `split`, and the law `leap`. -/
+no premise (`mo_hopJoin`); `sect` is reduced to the same state fact (`hsectK`, `mo_sect`).  Track W28q:
+`split` is reduced to ONE fact of the goal's tree at the state before the step (`hsplitW`: the within-tree
+clause `OneSideIn`, EXECUTED), through `os_split`.  Open, in the relative form (the triple before the step,
+`DI` after it): JOINT (`MI` and `OS` after) `collapse`, `lazyShut`, `kerf`, `softBond`, `meanBond`, `mede`; `OS`
+alone the law `leap` (`hleapO`). -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
@@ -98,9 +100,8 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (hmede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
       KeepI GenSf.g (DMO ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz) (medeLS (Map := Map) th som laz)
         noD (softX fun _ => []) (fun o => ThenI DI (AndI (MI (Map := Map)) OS) ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs)))
-    (hsplitO : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (splitL nex)) noD
-        (fun _ => []) (fun x => ThenI (AndI DI (MI (Map := Map))) OS ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs)))
+    (hsplitW : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
+      LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s → OneSideIn s (entries nex.laz))
     (hleapO : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map), leap laz q r = some (some (rest, bys)) →
       DMO ((CGoalL.next laz th, R, γ) :: Gs) s → OS ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s) :
@@ -116,8 +117,9 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (mo_same Gs)).toKUStepsI
   forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_forl hn p e i.2.1 gx, os_forl e i.2.1 i.2.2⟩)
-  split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj) (keepI_then
-    (keepI_ofGXl fun s x s' p e i gx _ => mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1) (hsplitO nex R γ Gs hj))
+  split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj)
+    (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1,
+      os_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1 i.2.2 (hsplitW nex R γ Gs s hj p i)⟩)
   into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj)
     fun s x s' p e i _ _ => mo_into nex axe R γ Gs hj s x s' e i.2.1 i.2.2 (hintoQ nex axe R γ Gs s hj p i)
   simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg)

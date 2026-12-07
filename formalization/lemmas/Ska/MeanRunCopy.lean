@@ -27,9 +27,6 @@ open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **A sure need with no need and no looks** (`isBuntS` of `MeanRunCheck`). -/
-def Quiet (sur : Sure S) : Prop := sur.ned = Need.none ∧ HoonSet.toList sur.lok = []
-
 theorem toList_uni_nil {a b : S} (ha : HoonSet.toList a = []) (hb : HoonSet.toList b = []) :
     HoonSet.toList (HoonSet.uni a b) = [] :=
   List.eq_nil_iff_forall_not_mem.mpr fun y hy => by
