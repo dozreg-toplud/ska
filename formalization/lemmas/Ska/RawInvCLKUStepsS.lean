@@ -619,7 +619,8 @@ theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s'))
     (hg : GoalNoArgs goal := by trivial) :
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) kuStepsIS_true env snd (fun _ => false) nm sup goal region
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _)
+    (KUStepsIS.toG kuStepsIS_true kuForkI_true) env snd (fun _ => false) nm sup [] [] goal region
     (goalJ_noA_iff.mpr hg) s x s' hl h
   have G := gx_sarG hx
   exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩

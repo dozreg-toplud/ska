@@ -406,17 +406,20 @@ theorem kurRG_const {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {rp
 stack is not read, so a case of the run may put the goal it runs next on top (`%6`: branch 1 runs over
 branch 0's goal, then branch 0 over branch 1's result).  `swap` and `shelve`: the trees at the top
 goal's target are read as one collection, the goal's tree and the riders alike (`kur_bin`: the tail's
-result becomes a rider and the head's tree the goal; `%6`: the shut tree rides on the test).  A
-constant family meets them (`gFam_const`). -/
+result becomes a rider and the head's tree the goal; `%6`: the shut tree rides on the test).  `dup0`
+(track G1c): a goal with no tree is pushed again with no rider (`%6` on `%pick` / `%done` runs both
+branches from it).  A constant family meets them (`gFam_const`). -/
 structure GFam {σ : Type} (I : List (GEl S) → σ → Prop) : Prop where
   perm : ∀ {Gs Gs' : List (GEl S)} (s : σ), Gs.Perm Gs' → I Gs s → I Gs' s
   swap : ∀ {a b : Lazy S} {th : Jmp} {R : List (Lazy S)} {Gs : List (GEl S)} (s : σ),
     I ((CGoalL.next a th, b :: R) :: Gs) s → I ((CGoalL.next b th, a :: R) :: Gs) s
   shelve : ∀ {a : Lazy S} {th : Jmp} {R : List (Lazy S)} {Gs : List (GEl S)} (s : σ),
     I ((CGoalL.next a th, R) :: Gs) s → I ((CGoalL.next (ofSure Sure.bunt) th, a :: R) :: Gs) s
+  dup0 : ∀ {G : CGoalL S} {R : List (Lazy S)} {Gs : List (GEl S)} (s : σ), (∀ laz th, G ≠ CGoalL.next laz th) →
+    I ((G, R) :: Gs) s → I ((G, []) :: (G, R) :: Gs) s
 
 theorem gFam_const {σ : Type} (I : σ → Prop) : GFam (S := S) (fun _ => I) :=
-  ⟨fun _ _ h => h, fun _ h => h, fun _ h => h⟩
+  ⟨fun _ _ h => h, fun _ h => h, fun _ h => h, fun _ _ h => h⟩
 
 theorem kur_ofR {rp : CGoalL S → List Nat → CM Map (NextL S)} (h : KURun (Map := Map) rp) :
     kurR (Map := Map) id (fun _ => True) rp :=
@@ -868,6 +871,17 @@ theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {J
       (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D X (fun x => I ((x.goal, R) :: Gs)) :=
   kur_addI (hl (kur_copyL St first second)) (keepI_ofNoD (Kb.copy first second R Gs hj))
 
+/-- A block then a goal at it on top (`tail`), with the count of the block (track G1c). -/
+theorem KUBinI.tailK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} (Kb : KUBinI S Map π lf I Jx)
+    (hl : KULift π lf D X) {P : σ → Prop} {ri ro : List Nat} {b : Blob}
+    (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
+    (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (Gs : List (GEl S))
+    (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, Jx j) :
+    kurT π (I ((G, R) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => ro) D X
+      (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R) :: Gs)) :=
+  kur_conseq (kur_addI (hl hE) (keepI_ofNoD (keepI_nil (Kb.tail b sur rs G R Gs hb hj)))) (fun _ _ => trivial)
+    (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
+
 end Bin
 
 /-- **`+emit`** with the count of the registers (`noD`): the registers pass through. -/
@@ -1191,6 +1205,7 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @KUBinI.copyK
 #check @kur_tail
 #check @kur_bin
+#check @KUBinI.tailK
 
 -- track G1
 #check @kurT

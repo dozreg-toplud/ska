@@ -108,13 +108,15 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
 
 /-! ## The direct call -/
 
-/-- The run of the formula from a `bunt` goal, or its skip (over a projection). -/
-theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat}
+/-- The run of the formula from a `bunt` goal, or its skip (over a projection).  Track G1c: over the
+goal stack (`kurRG`; a constant family through `kurRG_const`). -/
+theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {I : List (GEl S) → σ → Prop}
+    {R : List (Lazy S)} {Gs : List (GEl S)} {D : Comp.Gen Map → Nat → Nat}
     {rq : CGoalL S → List Nat → StateT σ Option (NextL S)} {Jx : Jmp → Prop}
-    (hq : kurR (Map := Map) π I rq D Jx Xq) (hqa : RunJ Jx rq) (q : Nomm) (th : Jmp) (hth : Jx th) (region : List Nat) :
-    kurT (Map := Map) π I (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
+    (hq : kurRG (Map := Map) π I R Gs rq D Jx Xq) (hqa : RunJ Jx rq) (q : Nomm) (th : Jmp) (hth : Jx th) (region : List Nat) :
+    kurT (Map := Map) π (I ((CGoalL.next (ofSure Sure.bunt) th, R) :: Gs)) (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
       else rq (CGoalL.next (ofSure Sure.bunt) th) region : StateT σ Option (NextL S))
-      (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) D Xq := by
+      (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) D Xq (fun x => I ((x.goal, R) :: Gs)) := by
   refine kur_ite _ (kur_pure (fun g _ => ⟨lg_ofSure _ _ _, hth⟩) fun y => ?_) ?_
   · show (sarR (ofSure (Sure.bunt : Sure S))).count y ≤ _
     rw [kur_sarR_bunt]; simp
@@ -137,7 +139,7 @@ theorem kum_callDM (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
       fun subNed => ?_
     refine kur_bind (kum_monoBlocks St b key' subNed _) fun a => ?_
     rcases a with ⟨subPes, callBlock⟩
-    exact kur_conseq (kum_bin (R := []) kuLift_id St (gFam_const _) kuBinI_true (fun _ => trivial) env.cod p (fun R' => kurRG_const hp R' []) (runJ_true _) (ofSure (lazyReg subPes)) (kum_fol hq (runJ_true _) q (jmp0 callBlock) trivial region) region) (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h)
+    exact kur_conseq (kum_bin (R := []) kuLift_id St (gFam_const _) kuBinI_true (fun _ => trivial) env.cod p (fun R' => kurRG_const hp R' []) (runJ_true _) (ofSure (lazyReg subPes)) (kum_fol (kurRG_const hq [] []) (runJ_true _) q (jmp0 callBlock) trivial region) region) (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h)
       (fun y => by rw [kur_sarR_reg]; simp) (fun _ _ => Nat.le_refl _)
   unfold callDM
   split
@@ -145,7 +147,7 @@ theorem kum_callDM (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     split
     next hc =>
       dsimp only
-      exact kur_conseq (kum_bin (R := []) kuLift_id St (gFam_const _) kuBinI_true (fun _ => trivial) env.cod p (fun R' => kurRG_const hp R' []) (runJ_true _) (ofSure Sure.bunt) (kum_fol hq (runJ_true _) q th trivial region) region)
+      exact kur_conseq (kum_bin (R := []) kuLift_id St (gFam_const _) kuBinI_true (fun _ => trivial) env.cod p (fun R' => kurRG_const hp R' []) (runJ_true _) (ofSure Sure.bunt) (kum_fol (kurRG_const hq [] []) (runJ_true _) q th trivial region) region)
         (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h) (fun y => by rw [kur_sarR_bunt]; simp)
         (fun _ _ => Nat.le_refl _)
     next hc =>

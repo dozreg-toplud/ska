@@ -93,6 +93,13 @@ theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) 
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
       (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
+  ask := fun _ _ _ _ _ _ A _ => A
+  new := fun _ _ _ _ A => A
+  move := fun _ _ _ _ _ _ _ A => A
+  pot := softPot_nil
+
+/-- **`+fork`, `+fork-sure` and `+sect` keep `AB`** (split off `kuStepsIS_ab` by track G1c, `KUForkI`). -/
+theorem kuForkI_ab {S : Type} [HoonSet S] : KUForkI S Map GenSf.g (fun m => liftS m) (fun s => AB s.g) where
   fork := fun nex rc => keepI_liftS (P := fun g => LL nex.laz g) fun g x g' hl e A gx =>
     ((trip_ab_forkL nex rc).run g x g' A ⟨gxl_of_gxd gx, hl⟩ e).1
   forkSure := fun sur o o0 o1 => keepI_liftS (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e A gx =>
@@ -100,10 +107,6 @@ theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) 
       (kus_forkSure sur o o0 o1 g x g' e).1
   sect := fun nex0 nex1 o0 o1 rb cb cw => keepI_liftS (P := fun _ => True) fun g x g' _ e A _ =>
     ((trip_ab_sect nex0 nex1 o0 o1 rb cb cw).run g x g' A trivial e).1
-  ask := fun _ _ _ _ _ _ A _ => A
-  new := fun _ _ _ _ A => A
-  move := fun _ _ _ _ _ _ _ A => A
-  pot := softPot_nil
 
 /-- **`ParNodup` and `ParLt` through every run of `runLCS2`** (`AB`, `ab_iff`): from a goal whose
 tree's registers are distinct and below `re` (`GX`, kept by `gx_runLCS2`) and `LG`; no hypothesis
@@ -112,7 +115,8 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s'))
     (hg : GoalNoArgs goal := by trivial) : AB s'.g :=
-  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) kuStepsIS_ab env snd (fun _ => false) nm sup goal region (goalJ_noA_iff.mpr hg) s x s' hl h).2.2.2.2
+  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _) (KUStepsIS.toG kuStepsIS_ab kuForkI_ab) env snd (fun _ => false) nm sup [] [] goal region
+    (goalJ_noA_iff.mpr hg) s x s' hl h).2.2.2.2
     A (gxd_of_gxl (gx_sarG hx))
 
 #check @trip_ab_of_bt
@@ -120,6 +124,7 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
 #check @trip_ab_sect
 #check @neutral_ab
 #check @kuStepsIS_ab
+#check @kuForkI_ab
 #check @ab_runLCS2
 #print axioms trip_ab_forkL
 #print axioms trip_ab_sect
