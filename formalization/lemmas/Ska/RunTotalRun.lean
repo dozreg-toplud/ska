@@ -510,7 +510,7 @@ theorem medeN_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
     (hk : HasGen.ok Δ g) :
     Ret (medeLT lf walk cr nex.th som nex.laz) g fun o g' =>
       Up (HasGen.gen g) (HasGen.gen g') ∧ (HasGen.gen g').drop = false ∧ HasB (HasGen.gen g') o ∧ HasGen.ok Δ g' := by
-  refine (medeL_ret hl hw hc nex.th som hd (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1)
+  refine (medeL_ret hl hw hc nex.th som hd (lok_nodes hn.laz).1
     (fun e he => ((lok_nodes hn.laz).2 e he).1) hn.args hn.th hk).mono fun o g' h => ?_
   obtain ⟨rfl, d, u, b, k⟩ := h
   exact ⟨u, d, b, k⟩
@@ -526,9 +526,8 @@ theorem collapseN_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map 
       Up (HasGen.gen g) (HasGen.gen g') ∧ (HasGen.gen g').drop = false ∧
         (∀ r o, a = some (r, o) → HasB (HasGen.gen g') o) ∧ (noneEquivalentL nex.laz = false → a ≠ Option.none) ∧
         HasGen.ok Δ g' := by
-  refine (collapse_ret hl hw hc hd hn.args (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1)
-    (lok_nodes hn.laz).1.1.2 hn.th
-    (lok_nodes hn.laz).2 hk).mono fun _ g' h => ⟨h.2.1, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
+  refine (collapse_ret hl hw hc hd hn.args (lok_nodes hn.laz).1 hn.th
+    (lok_nodes hn.laz).2 hn.nt hk).mono fun _ g' h => ⟨h.2.1, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
 /-- **`+lazy-shut` at the invariant**: the need itself, or one register after `+kern`. -/
 theorem lazyShut_ret {o : Nat} {laz : Lazy S} (hd : g.drop = false) (hb : HasB g o) (hn : LOK π g laz) :

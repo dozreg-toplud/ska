@@ -429,7 +429,7 @@ theorem liftS_soft {α : Type} {m : CM Map α} {s : GenSf Map} {Q : α → Gen M
 (`+soft-ask`), its `%imm` of an atom in the head block of the entry (track L1: there by
 `SoftHeads`), elsewhere it is `crashNeed`. -/
 theorem crashNeedS_ret : CrashRet (σ := GenSf Map) (crashNeedS (Map := Map)) := by
-  intro Δ o atom ned s hb hp hok
+  intro Δ o atom ned s hb hp hn hok
   cases atom with
   | inr p =>
     unfold crashNeedS
@@ -437,8 +437,8 @@ theorem crashNeedS_ret : CrashRet (σ := GenSf Map) (crashNeedS (Map := Map)) :=
     split
     · rename_i hso
       exact (softAsk_ret hso).mono fun _ s' e => ⟨by show Up s.g s'.g; rw [e.1]; exact Up.refl _,
-        e.2 _ hok (hp p rfl)⟩
-    · exact (liftRet_liftS.ok (crashNeed_ret (Δ := fun _ => False) o (Sum.inr p) ned s.g hb hp trivial) hok
+        e.2 _ hok (hp p rfl).1⟩
+    · exact (liftRet_liftS.ok (crashNeed_ret (Δ := Δ) o (Sum.inr p) ned s.g hb hp hn trivial) hok
         fun _ _ q => q.1.frOff).mono
         fun _ _ h => ⟨h.1.1, h.2⟩
   | inl n =>

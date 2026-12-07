@@ -1201,10 +1201,13 @@ theorem walkRet_lazy : WalkRet (S := S) (walkLazy (Map := Map)) := fun hf => wal
 
 /-- **A `+crash-need` that returns** where the block is there, from an `ok` state, keeping `ok`
 (track L1: the soft branch adds to the entry's `head`; track W21: a register it reads is below the
-counter, the source the soft branch asks for). -/
+counter, the source the soft branch asks for).  Track W25: the register is no register of the need
+unless the block is in `Δ` (the fresh `%bom` of `+collapse-lazy-atom`), and at an atom the need's
+registers are below the counter: the soft branch asks from a source off the need (`ReqTop`). -/
 def CrashRet [HasGen σ Map] (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit) : Prop :=
   ∀ {Δ : Nat → Prop} (o : Nat) (atom : Sum Nat Nat) (ned : Need) (g : σ), HasB (HasGen.gen g) o →
-    (∀ p, atom = Sum.inr p → p < (HasGen.gen g).re) → HasGen.ok Δ g →
+    (∀ p, atom = Sum.inr p → p < (HasGen.gen g).re ∧ (¬ NMem ned p ∨ Δ o)) →
+    (∀ n, atom = Sum.inl n → ∀ x, NMem ned x → x < (HasGen.gen g).re) → HasGen.ok Δ g →
     Ret (cr o atom ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') ∧ HasGen.ok Δ g'
 
 /-- The loop of `+mede` (`medeLoop`, `medeLoopS`) over a lift and a crash step. -/
@@ -1429,7 +1432,7 @@ theorem kerf_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false)
 
 /-- `+crash-need` returns where the block is there. -/
 theorem crashNeed_ret : CrashRet (σ := Gen Map) (crashNeed (Map := Map)) := by
-  intro Δ o atom ned g hb _ _
+  intro Δ o atom ned g hb _ _ _
   simp only [hasGen_gen] at hb ⊢
   unfold crashNeed
   cases atom with
@@ -1447,31 +1450,34 @@ variable {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT
 /-- The loop of `+mede` returns where the block is there, from an `ok` state (over a lift and a
 crash step). -/
 theorem medeLoop_ret (hl : LiftRet lf) (hc : CrashRet cr) (o : Nat) :
-    ∀ (ned : Need) (som : Noun) (g : σ), HasB (HasGen.gen g) o → HasGen.ok Δ g →
+    ∀ (ned : Need) (som : Noun) (g : σ), HasB (HasGen.gen g) o → (∀ x, NMem ned x → x < (HasGen.gen g).re) → HasGen.ok Δ g →
     Ret (medeLoopT lf cr o som ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') ∧ HasGen.ok Δ g' := by
   intro ned
   induction ned with
-  | none => intro som g _ hk; unfold medeLoopT; exact Ret.pure ⟨Up.refl _, hk⟩
+  | none => intro som g _ _ hk; unfold medeLoopT; exact Ret.pure ⟨Up.refl _, hk⟩
   | this r =>
-    intro som g hb hk; unfold medeLoopT
+    intro som g hb _ hk; unfold medeLoopT
     exact (hl.ok (addOps_ret hb _) hk fun _ _ h => h.1.frOff).mono fun _ _ h => ⟨h.1.1, h.2⟩
   | pair p q ihp ihq =>
-    intro som g hb hk
+    intro som g hb hr hk
     cases som with
-    | atom n => unfold medeLoopT; exact hc _ _ _ g hb (fun _ h => by cases h) hk
+    | atom n => unfold medeLoopT; exact hc _ _ _ g hb (fun _ h => by cases h) (fun _ _ => hr) hk
     | cell a b =>
       unfold medeLoopT
-      refine Ret.bind (ihp a g hb hk) fun _ g1 u1 => ?_
-      exact (ihq b g1 (u1.1.blocks _ hb) u1.2).mono fun _ _ u2 => ⟨u1.1.trans u2.1, u2.2⟩
+      refine Ret.bind (ihp a g hb (fun x hx => hr x (Or.inl hx)) hk) fun _ g1 u1 => ?_
+      exact (ihq b g1 (u1.1.blocks _ hb) (fun x hx => Nat.lt_of_lt_of_le (hr x (Or.inr hx)) u1.1.re) u1.2).mono
+        fun _ _ u2 => ⟨u1.1.trans u2.1, u2.2⟩
   | both r h t ihh iht =>
-    intro som g hb hk
+    intro som g hb hr hk
     cases som with
-    | atom n => unfold medeLoopT; exact hc _ _ _ g hb (fun _ h => by cases h) hk
+    | atom n => unfold medeLoopT; exact hc _ _ _ g hb (fun _ h => by cases h) (fun _ _ => hr) hk
     | cell a b =>
       unfold medeLoopT
       refine Ret.bind (hl.ok (addOps_ret hb _) hk fun _ _ h => h.1.frOff) fun _ g1 u1 => ?_
-      refine Ret.bind (ihh a g1 (u1.1.1.blocks _ hb) u1.2) fun _ g2 u2 => ?_
-      exact (iht b g2 (u2.1.blocks _ (u1.1.1.blocks _ hb)) u2.2).mono fun _ _ u3 =>
+      refine Ret.bind (ihh a g1 (u1.1.1.blocks _ hb) (fun x hx => Nat.lt_of_lt_of_le (hr x (Or.inr (Or.inl hx))) u1.1.1.re)
+        u1.2) fun _ g2 u2 => ?_
+      exact (iht b g2 (u2.1.blocks _ (u1.1.1.blocks _ hb))
+        (fun x hx => Nat.lt_of_lt_of_le (hr x (Or.inr (Or.inr hx))) (Nat.le_trans u1.1.1.re u2.1.re)) u2.2).mono fun _ _ u3 =>
         ⟨(u1.1.1.trans u2.1).trans u3.1, u3.2⟩
 
 /-- **`+mede` returns** from a state in `%run` mode when no sure need of the lazy need looks at
@@ -1479,8 +1485,8 @@ axis `0` and every entry's block is there.  Its block is the label counter.  Ove
 and a crash step (track W11: `CM` and `CMS`). -/
 theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th : Jmp) (som : Noun) {laz : Lazy S}
     {g : σ} (hd : (HasGen.gen g).drop = false)
-    (hn : Nodes (fun _ s => LokOK s) 0 laz) (hb : ∀ e ∈ entries laz, HasB (HasGen.gen g) e.1) (ha : th.args = [])
-    (hth : HasB (HasGen.gen g) th.there) (hok : HasGen.ok Δ g) :
+    (hn : Nodes (fun _ s => LokOK s ∧ ∀ x, NMem s.ned x → x < (HasGen.gen g).re) 0 laz) (hb : ∀ e ∈ entries laz, HasB (HasGen.gen g) e.1)
+    (ha : th.args = []) (hth : HasB (HasGen.gen g) th.there) (hok : HasGen.ok Δ g) :
     Ret (medeLT lf walk cr th som laz) g fun o g' => o = (HasGen.gen g).bo ∧ (HasGen.gen g').drop = false ∧
       Up (HasGen.gen g) (HasGen.gen g') ∧ HasB (HasGen.gen g') (HasGen.gen g).bo ∧ HasGen.ok Δ g' := by
   unfold medeLT
@@ -1492,13 +1498,17 @@ theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th :
   rw [e.1, e.2]
   simp only [d1, Bool.false_eq_true, if_false]
   refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g1) (HasGen.gen g') ∧ HasGen.ok Δ g')
-    (P := fun oL s => LokOK s ∧ HasB (HasGen.gen g1) oL)
-    (fun oL s g' hp hi => ?_) (HasGen.gen g).bo laz g1 ⟨⟨hn.1, b1⟩, fun e he => ⟨hn.2 e he, u1.blocks _ (hb e he)⟩⟩
+    (P := fun oL s => LokOK s ∧ (∀ x, NMem s.ned x → x < (HasGen.gen g1).re) ∧ HasB (HasGen.gen g1) oL)
+    (fun oL s g' hp hi => ?_) (HasGen.gen g).bo laz g1
+    ⟨⟨hn.1.1, fun x hx => Nat.lt_of_lt_of_le (hn.1.2 x hx) u1.re, b1⟩,
+      fun e he => ⟨(hn.2 e he).1, fun x hx => Nat.lt_of_lt_of_le ((hn.2 e he).2 x hx) u1.re, u1.blocks _ (hb e he)⟩⟩
     ⟨d1, Up.refl _, k1⟩) fun _ g2 h2 => ?_
   · refine Ret.bind (hl.ok (sureRequireLook_ret hp.1 (HasGen.gen g')) hi.2.2 fun _ _ h => h.1.up.frOff)
       fun ned g3 h3 => ?_
     have u3 : Up (HasGen.gen g1) (HasGen.gen g3) := hi.2.1.trans h3.1.1.up
-    refine (medeLoop_ret hl hc oL ned som g3 (u3.blocks _ hp.2) h3.2).mono fun _ g4 u4 => ?_
+    have nb3 : ∀ x, NMem ned x → x < (HasGen.gen g3).re := fun x hx => (h3.1.2 x hx).elim
+      (fun h => Nat.lt_of_lt_of_le (hp.2.1 x h) (Nat.le_trans hi.2.1.re h3.1.1.le)) fun h => h.2
+    refine (medeLoop_ret hl hc oL ned som g3 (u3.blocks _ hp.2.2) nb3 h3.2).mono fun _ g4 u4 => ?_
     exact ⟨u4.1.drop.trans (h3.1.1.up.drop.trans hi.1), u3.trans u4.1, u4.2⟩
   · exact Ret.pure ⟨rfl, h2.1, u1.trans h2.2.1, h2.2.1.blocks _ b1, h2.2.2⟩
 
@@ -1508,23 +1518,36 @@ theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th :
 `0`, where the block is there and (unless it is the walk's own block) has a tag.  Over a lift
 and a crash step (track W11). -/
 theorem collapseGate_ret (hl : LiftRet lf) (hc : CrashRet cr) {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S}
-    (hlo : LokOK sur) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz) (hr : r < g0.re) {g : σ}
+    (hlo : LokOK sur) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz) (hr : r < g0.re) (hsr : ∀ x, NMem sur.ned x → x < g0.re)
+    (hq : oLaz = o → ¬ NMem sur.ned r ∨ Δ o ∨ (sureRequireLook sur : CM Map Need) = pure (Need.this r)) {g : σ}
     (hi : (HasGen.gen g).drop = false ∧ Up g0 (HasGen.gen g) ∧ HasGen.ok Δ g) :
     Ret (collapseGateT lf cr r o oLaz sur) g fun _ g' =>
       (HasGen.gen g').drop = false ∧ Up g0 (HasGen.gen g') ∧ HasGen.ok Δ g' := by
   obtain ⟨hd, hu, hk⟩ := hi
   unfold collapseGateT
-  refine Ret.bind (hl.ok (sureRequireLook_ret hlo (HasGen.gen g)) hk fun _ _ h => h.1.up.frOff) fun ned g1 h1 => ?_
-  have u1 : Up g0 (HasGen.gen g1) := hu.trans h1.1.1.up
-  have d1 : (HasGen.gen g1).drop = false := h1.1.1.up.drop.trans hd
-  have k1 := h1.2
+  refine Ret.bind (hl.ok ((sureRequireLook_ret hlo (HasGen.gen g)).spec fun _ _ e => e) hk
+    fun _ _ h => h.1.1.up.frOff) fun ned g1 h1 => ?_
+  obtain ⟨⟨⟨o1, hm⟩, e1⟩, k1⟩ := h1
+  have u1 : Up g0 (HasGen.gen g1) := hu.trans o1.up
+  have d1 : (HasGen.gen g1).drop = false := o1.up.drop.trans hd
+  -- (track W25) the source is off the need: a proxy is fresh, `r` is old and off the sure need
+  have nb1 : ∀ x, NMem ned x → x < (HasGen.gen g1).re := fun x hx => (hm x hx).elim
+    (fun h => Nat.lt_of_lt_of_le (hsr x h) (Nat.le_trans hu.re o1.le)) fun h => h.2
   have src : Ret (if oLaz = o then Pure.pure r else proxy r oLaz : CM Map Nat) (HasGen.gen g1) fun s g2 =>
-      g2.drop = false ∧ Up g0 g2 ∧ Up (HasGen.gen g1) g2 ∧ s < g2.re := by
+      g2.drop = false ∧ Up g0 g2 ∧ Up (HasGen.gen g1) g2 ∧ s < g2.re ∧
+        ((oLaz = o ∧ s = r) ∨ ¬ NMem ned s) := by
     by_cases ho : oLaz = o
-    · rw [if_pos ho]; exact Ret.pure ⟨d1, u1, Up.refl _, Nat.lt_of_lt_of_le hr u1.re⟩
+    · rw [if_pos ho]; exact Ret.pure ⟨d1, u1, Up.refl _, Nat.lt_of_lt_of_le hr u1.re, Or.inl ⟨ho, rfl⟩⟩
     · rw [if_neg ho]
       exact (proxy_ret (u1.tags _ (ht ho)) r).mono fun p g2 h => ⟨h.2.1.drop.trans d1, u1.trans h.2.1, h.2.1,
-        by rw [h.1, h.2.2]; exact Nat.lt_succ_self _⟩
+        by rw [h.1, h.2.2]; exact Nat.lt_succ_self _, Or.inr fun hx => by have := nb1 p hx; omega⟩
+  -- the root of `+collapse-lazy-atom` in its branches `%this` / `%none` asks nothing
+  by_cases h3 : oLaz = o ∧ (sureRequireLook sur : CM Map Need) = pure (Need.this r)
+  · have : ned = Need.this r := by rw [h3.2] at e1; exact (congrArg Prod.fst (Option.some.inj e1)).symm
+    subst this
+    show Ret (if r = r then _ else _) g1 _
+    rw [if_pos rfl]
+    exact Ret.pure ⟨d1, u1, k1⟩
   split
   · exact Ret.pure ⟨d1, u1, k1⟩
   · split
@@ -1534,7 +1557,15 @@ theorem collapseGate_ret (hl : LiftRet lf) (hc : CrashRet cr) {g0 : Gen Map} {r 
       exact (addOps_ret (h2.2.1.blocks _ hb) _).mono fun _ g3 h3 =>
         ⟨h3.1.drop.trans h2.1, h2.2.1.trans h3.1, h2.2.2.1.trans h3.1⟩
   · refine Ret.bind (hl.ok src k1 fun _ _ h => h.2.2.1.frOff) fun s g2 h2 => ?_
-    exact (hc _ _ _ g2 (h2.1.2.1.blocks _ hb) (fun p e => by cases e; exact h2.1.2.2.2) h2.2).mono fun _ g3 h3 =>
+    have off : ¬ NMem ned s ∨ Δ oLaz := by
+      rcases h2.1.2.2.2.2 with ⟨ho, rfl⟩ | hs
+      · rcases hq ho with h | h | h
+        · exact Or.inl fun hx => (hm s hx).elim h fun h' => by have := hu.re; omega
+        · exact Or.inr (ho ▸ h)
+        · exact absurd ⟨ho, h⟩ h3
+      · exact Or.inl hs
+    exact (hc _ _ _ g2 (h2.1.2.1.blocks _ hb) (fun p e => by cases e; exact ⟨h2.1.2.2.2.1, off⟩)
+      (fun _ e => by cases e) h2.2).mono fun _ g3 h3 =>
       ⟨h3.1.drop.trans h2.1.1, h2.1.2.1.trans h3.1, h3.2⟩
 
 /-- **`+collapse-lazy-atom` returns** from a state in `%run` mode when the jump passes no
@@ -1543,9 +1574,10 @@ entry's block is there and has a tag; it answers where the need is not none-equi
 lift, a walk and a crash step (track W11). -/
 theorem collapse_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) {nex : NextL S} {g : σ}
     (hd : (HasGen.gen g).drop = false) (ha : nex.th.args = [])
-    (hn : Nodes (fun _ s => LokOK s) 0 nex.laz) (hr : ∀ x, NMem nex.laz.sure.ned x → x < (HasGen.gen g).re)
+    (hn : Nodes (fun _ s => LokOK s ∧ ∀ x, NMem s.ned x → x < (HasGen.gen g).re) 0 nex.laz)
     (hth : HasB (HasGen.gen g) nex.th.there)
-    (hb : ∀ e ∈ entries nex.laz, HasB (HasGen.gen g) e.1 ∧ HasT (HasGen.gen g) e.1) (hok : HasGen.ok Δ g) :
+    (hb : ∀ e ∈ entries nex.laz, HasB (HasGen.gen g) e.1 ∧ HasT (HasGen.gen g) e.1)
+    (nt : (∃ e ∈ entries nex.laz, e.1 = nex.th.there) → nex.laz.sure.ned = Need.none) (hok : HasGen.ok Δ g) :
     Ret (collapseLT lf walk cr nex) g fun a g' =>
       (HasGen.gen g').drop = false ∧ Up (HasGen.gen g) (HasGen.gen g') ∧
         (∀ r o, a = some (r, o) → HasB (HasGen.gen g') o) ∧ (noneEquivalentL nex.laz = false → a ≠ Option.none) ∧
@@ -1555,62 +1587,84 @@ theorem collapse_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) {n
   split
   · rename_i hne
     exact Ret.pure ⟨hd, Up.refl _, fun _ _ e => (by cases e), (fun h => by rw [h] at hne; cases hne), hok⟩
-  · refine Ret.bind (hl.ok (sureRequireLook_ret hn.1 (HasGen.gen g)) hok fun _ _ h => h.1.up.frOff)
-      fun ned g1 h1 => ?_
-    have u1 : Up (HasGen.gen g) (HasGen.gen g1) := h1.1.1.up
+  · refine Ret.bind (hl.ok ((sureRequireLook_ret hn.1.1 (HasGen.gen g)).spec fun _ _ e => e) hok
+      fun _ _ h => h.1.1.up.frOff) fun ned g1 h1 => ?_
+    obtain ⟨⟨⟨o1, hm1⟩, e1⟩, k1⟩ := h1
+    have u1 : Up (HasGen.gen g) (HasGen.gen g1) := o1.up
     have d1 : (HasGen.gen g1).drop = false := u1.drop.trans hd
-    have k1 := h1.2
+    -- (track W25) where the walk asks at `there` with `r`: the root asks nothing (`%this`, `%none`:
+    -- `sureRequireLook_root`), `r` is fresh or the root's need is not `[%none ~]` (then no entry is
+    -- at `there`, `NOK.nt`), or `there` is the fresh `%bom` (`^`, `%both`)
+    let PK : Nat × Nat → Gen Map → Prop := fun p g2 =>
+      (p.2 = nex.th.there ∧ (sureRequireLook (⟨Need.this p.1, nex.laz.sure.lok⟩ : Sure S) : CM Map Need) =
+          pure (Need.this p.1) ∧ ((HasGen.gen g).re ≤ p.1 ∨ nex.laz.sure.ned ≠ Need.none)) ∨
+        ((HasGen.gen g1).bo ≤ p.2 ∧ p.2 < g2.bo)
+    have root : ¬ PairB ned → ∀ n, (sureRequireLook (⟨n, nex.laz.sure.lok⟩ : Sure S) : CM Map Need) = pure n :=
+      fun hp n => sureRequireLook_root e1 hp n
     refine Ret.bind (Q := fun (p : Nat × Nat) g2 => (HasGen.gen g2).drop = false ∧ Up (HasGen.gen g) (HasGen.gen g2) ∧
-      HasB (HasGen.gen g2) p.2 ∧ p.1 < (HasGen.gen g2).re ∧ HasGen.ok Δ g2)
-      ((hl.ok (Q := fun (p : Nat × Nat) g2 => g2.drop = false ∧ Up (HasGen.gen g) g2 ∧ HasB g2 p.2 ∧
-        Up (HasGen.gen g1) g2 ∧ p.1 < g2.re) ?pick k1 fun _ _ h => h.2.2.2.1.frOff).mono
-        fun _ _ h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2.2, h.2⟩)
+      HasB (HasGen.gen g2) p.2 ∧ p.1 < (HasGen.gen g2).re ∧ PK p (HasGen.gen g2) ∧
+      HasGen.ok (AddL Δ (HasGen.gen g1).bo (HasGen.gen g2).bo) g2)
+      ((hl (Q := fun (p : Nat × Nat) g2 => g2.drop = false ∧ Up (HasGen.gen g) g2 ∧ HasB g2 p.2 ∧
+        Up (HasGen.gen g1) g2 ∧ p.1 < g2.re ∧ PK p g2) ?pick).mono
+        fun _ _ h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2.2.1, h.1.2.2.2.2.2, OkUp.grow h.2 k1 h.1.2.2.2.1.frOff⟩)
       fun p g2 h2 => ?rest
     case pick =>
       split
       · rename_i _ r'
-        have lr : r' < (HasGen.gen g1).re := by
-          rcases h1.1.2 r' rfl with h | h
-          · exact Nat.lt_of_lt_of_le (hr r' h) u1.re
-          · exact h.2
-        exact Ret.pure ⟨d1, u1, u1.blocks _ hth, Up.refl _, lr⟩
+        have lr : r' < (HasGen.gen g1).re ∧ ((HasGen.gen g).re ≤ r' ∨ nex.laz.sure.ned ≠ Need.none) := by
+          rcases hm1 r' rfl with h | h
+          · exact ⟨Nat.lt_of_lt_of_le (hn.1.2 r' h) u1.re, Or.inr fun e => by rw [e] at h; exact h⟩
+          · exact ⟨h.2, Or.inl h.1⟩
+        exact Ret.pure ⟨d1, u1, u1.blocks _ hth, Up.refl _, lr.1, Or.inl ⟨rfl, root (fun h => h) _, lr.2⟩⟩
       · refine Ret.bind (ret_re (HasGen.gen g1)) fun r g2 e => ?_
         rw [e.1, e.2]
         exact Ret.pure ⟨d1, u1.trans (OnlyRe.succ _).up, u1.blocks _ hth, (OnlyRe.succ _).up,
-          Nat.lt_succ_self _⟩
+          Nat.lt_succ_self _, Or.inl ⟨rfl, root (fun h => h) _, Or.inl (u1.re)⟩⟩
       · refine Ret.bind (ret_re (HasGen.gen g1)) fun r g2 e => ?_
         rw [e.1, e.2]
         refine Ret.bind (emit_ret _ (g := { (HasGen.gen g1) with re := (HasGen.gen g1).re + 1 }) d1 (blkN_nil rfl rfl))
           fun o g3 h3 => ?_
-        obtain ⟨rfl, u3, b3, -⟩ := h3
+        obtain ⟨rfl, u3, b3, -, bo3, -⟩ := h3
         exact Ret.pure ⟨u3.drop.trans d1, (u1.trans (OnlyRe.succ _).up).trans u3, b3,
-          (OnlyRe.succ _).up.trans u3, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) u3.re⟩
+          (OnlyRe.succ _).up.trans u3, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) u3.re,
+          Or.inr ⟨Nat.le_refl _, by rw [bo3]; exact Nat.lt_succ_self _⟩⟩
       · rename_i _ r' _ _
         have lr : r' < (HasGen.gen g1).re := by
-          rcases h1.1.2 r' (Or.inl rfl) with h | h
-          · exact Nat.lt_of_lt_of_le (hr r' h) u1.re
+          rcases hm1 r' (Or.inl rfl) with h | h
+          · exact Nat.lt_of_lt_of_le (hn.1.2 r' h) u1.re
           · exact h.2
         refine Ret.bind (emit_ret _ d1 (blkN_nil rfl rfl)) fun o g3 h3 => ?_
-        obtain ⟨rfl, u3, b3, -⟩ := h3
-        exact Ret.pure ⟨u3.drop.trans d1, u1.trans u3, b3, u3, Nat.lt_of_lt_of_le lr u3.re⟩
+        obtain ⟨rfl, u3, b3, -, bo3, -⟩ := h3
+        exact Ret.pure ⟨u3.drop.trans d1, u1.trans u3, b3, u3, Nat.lt_of_lt_of_le lr u3.re,
+          Or.inr ⟨Nat.le_refl _, by rw [bo3]; exact Nat.lt_succ_self _⟩⟩
     obtain ⟨r, there⟩ := p
-    obtain ⟨d2, u2, b2, r2, k2⟩ := h2
+    obtain ⟨d2, u2, b2, r2, pk, k2⟩ := h2
     refine Ret.bind (m := (get : StateT σ Option σ)) (Q := fun x g2' => x = g2 ∧ g2' = g2) ⟨g2, g2, rfl, rfl, rfl⟩
       fun x g2' e => ?_
     rw [e.1, e.2]
     simp only [d2, Bool.false_eq_true, if_false]
     have he : entries (mk (⟨Need.this r, nex.laz.sure.lok⟩ : Sure S) nex.laz.fork nex.laz.bond) = entries nex.laz := by
       cases nex.laz; rfl
+    let Δ' := AddL Δ (HasGen.gen g1).bo (HasGen.gen g2).bo
+    have hbom : (HasGen.gen g1).bo ≤ there ∧ there < (HasGen.gen g2).bo → Δ' there := Or.inr
     refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g2) (HasGen.gen g') ∧
-      HasGen.ok Δ g')
-      (P := fun oL s => LokOK s ∧ HasB (HasGen.gen g2) oL ∧ (oL ≠ there → HasT (HasGen.gen g2) oL))
-      (fun oL s g' hp hi => collapseGate_ret hl hc hp.1 hp.2.1 hp.2.2 r2 hi) there _ g2
-      ⟨⟨hn.1, b2, fun h => absurd rfl h⟩, fun e hm => by
+      HasGen.ok Δ' g')
+      (P := fun oL s => (LokOK s ∧ ∀ x, NMem s.ned x → x < (HasGen.gen g2).re) ∧ HasB (HasGen.gen g2) oL ∧
+        (oL ≠ there → HasT (HasGen.gen g2) oL) ∧
+        (oL = there → ¬ NMem s.ned r ∨ Δ' there ∨ (sureRequireLook s : CM Map Need) = pure (Need.this r)))
+      (fun oL s g' hp hi => collapseGate_ret hl hc hp.1.1 hp.2.1 hp.2.2.1 r2 hp.1.2 hp.2.2.2 hi) there _ g2
+      ⟨⟨⟨hn.1.1, fun x hx => by rw [show x = r from hx]; exact r2⟩, b2, fun h => absurd rfl h, fun _ => pk.elim (fun h => Or.inr (Or.inr h.2.1))
+        fun h => Or.inr (Or.inl (hbom h))⟩, fun e hm => by
         rw [he] at hm
-        exact ⟨hn.2 e hm, u2.blocks _ (hb e hm).1, fun _ => u2.tags _ (hb e hm).2⟩⟩
+        refine ⟨⟨(hn.2 e hm).1, fun x hx => Nat.lt_of_lt_of_le ((hn.2 e hm).2 x hx) u2.re⟩, u2.blocks _ (hb e hm).1, fun _ => u2.tags _ (hb e hm).2,
+          fun heq => ?_⟩
+        rcases pk with ⟨ht, -, hr | hr⟩ | h
+        · exact Or.inl fun hx => by have := (hn.2 e hm).2 r hx; omega
+        · exact absurd (nt ⟨e, hm, heq.trans ht⟩) hr
+        · exact Or.inr (Or.inl (hbom h))⟩
       ⟨d2, Up.refl _, k2⟩) fun _ g3 h3 => ?_
     exact Ret.pure ⟨h3.1, u2.trans h3.2.1, fun _ _ e => by cases e; exact h3.2.1.blocks _ b2, (fun _ h => by cases h),
-      h3.2.2⟩
+      HasGen.ok_mono h3.2.2 fun _ h => Or.inl h⟩
 
 end TextsRet
 
