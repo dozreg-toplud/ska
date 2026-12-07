@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ONE RECURSION OVER `+soft-cut`; `MeanRubOk` FROM TWO GLOBAL FACTS (track W28h, 2026-12-07, continuation of W28g,
+  `reports-2026-12-07/track-W28h.md`; 7f03e55d .. 4f6ce43d).  New `Ska/SoftCutTops.lean`: `softCutM_tops` /
+  `softCutsM_tops` (each top is the source with the whole need, or a register the cut took with a part of the
+  need): `softCutM_nd`, `softCutsM_nd`, `softCutM_reg`, `softCutsM_reg` are its instances, statements
+  unchanged (C6's `softCutM_sub` can be one too).  New `Ska/MeanSafeOf.lean`: `meanRubOk_of` (`MeanRubOk`
+  from `MeanSafe`: no register of the need and no `req` source is a real or virtual parameter below `out`),
+  `meanSafe_of` (`MeanSafe` from `MeanParFree`, `MeanReqFree` and `out` not reaching the head).  FIRST TEST of
+  the `%mean` path with an old `rub` (`checks/Ska/MeanRubCheck.lean`, 76 s: 849 formulas x 3 final needs x 2
+  `+sound`s, 2,234 + 514 `%mean` calls with tries, 1,736 + 468 with an old `rub`): nothing fails.  OPEN
+  (W28i): the two facts as run facts; a risk to test first (a fork of a soft bond making a need register a
+  join parameter).  `full17_linked` byte-identical.
 - ONE `+sure-loop` FOR ALL; `softDone` / `DFCoEnd` IN THE VIRTUAL FORM; `+soft-cut`'s FACTS (track O49e, 2026-12-07,
   continuation of O49d, `reports-2026-12-07/track-O49e.md`; 1bd396a2 .. 76f76521).  `raw_sureLoop` / `raw_sureNone`
   (at `SI`) are `raw_sureLoopP` / `raw_sureNoneP` at `Xstd` through `sureLoopG_spec` (statements unchanged; the
