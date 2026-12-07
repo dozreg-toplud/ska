@@ -345,15 +345,17 @@ theorem SoftSese.grow {bo : Nat} {bl bl' : Map Blob} {e o : Nat} {c : SoftCall} 
 /-! ## The neutral step -/
 
 /-- **The facts of the state that `DFG`'s steps read and `DFG` does not carry** (track O51d): `LabLt` and
-`JmpLt` (`RG`), the stack's targets below `bo` (`DI.fit`, `DI.el`), the trees' and req registers below
-`re` (`DI.vlt`): `dfSide_of_DI`.  OPEN state facts: the soft labels (key, `last`, `plain`) below `bo`
+`JmpLt` and no drop (`RG`), the stack's targets below `bo` (`DI.fit`, `DI.el`), the trees' and req
+registers below `re` and at labels below `bo` (`DI.vlt`, `DI.vbo`): `dfSide_of_DI`.  OPEN state facts: the soft labels (key, `last`, `plain`) below `bo`
 (`soft`); every register a virtual block reads first or defines below `re` (`ment`); every original of
 `cond` below `re` (`cond`). -/
 structure DFSide {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
+  drop : s.g.drop = false
   lab : LabLt s.g
   jmp : JmpLt s.g
   tgt : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, t < s.g.bo
   vlt : ∀ z q, q ∈ softV s.soft z ∨ q ∈ elsV Gs z → q < s.g.re
+  vbo : ∀ z q, s.g.bo ≤ z → q ∉ softV s.soft z ∧ q ∉ elsV Gs z
   soft : ∀ o c, HoonMap.get s.soft o = some c → o < s.g.bo ∧ c.last < s.g.bo ∧ c.plain < s.g.bo
   ment : ∀ x b z, HoonMap.get s.g.blocks x = some b →
     BlockRF (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) b) z ∨
@@ -367,6 +369,7 @@ theorem dfSide_of_DI {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI 
       BlockRF (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) b) z ∨
         z ∈ blockDefs (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) b) → z < s.g.re)
     (hcond : ∀ r w l, HoonMap.get s.g.cond r = some (w, l) → w < s.g.re) : DFSide Gs s where
+  drop := D.rg.drop
   lab := D.rg.lab
   jmp := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
   tgt := fun e he t ht => by
@@ -383,6 +386,7 @@ theorem dfSide_of_DI {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI 
       · exact hn.2.1
     | done => simp [gTgts] at ht
   vlt := D.vlt
+  vbo := D.vbo
   soft := hsoft
   ment := hment
   cond := hcond
@@ -578,6 +582,297 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf 
 #check @defd_unpM_of
 #check @dfG_neutral
 #print axioms dfG_neutral
+
+/-! ## `+soft-new` alone (track O51d: a finding) -/
+
+/-- **No structural facts for an entry whose head is its `last`** (`SoftSese.hd`). -/
+theorem not_softSese_headLast {bl : Map Blob} {e o : Nat} {c : SoftCall} (h : c.head = c.last) : ¬ SoftSese bl e o c :=
+  fun hs => hs.hd.1 h
+
+/-- **`DFSt` is FALSE right after `+soft-new`** while the stack has a target (track O51d): the new entry's
+head, `last` and `plain` are all its key, so `SoftSese.hd` fails.  `DFG` cannot meet `KUStepsIS.new`
+(`sameS`) alone; in the run `+soft-new` is always followed by its `+soft-bond` (the call path of
+`SccLoopSoft.lean` and `meanBondS`), which gives the entry three distinct labels. -/
+theorem not_dfSt_softNew {Γ : Type} {Gs : List (GEl S Γ)} {e : GEl S Γ} (he : e ∈ Gs) {t : Nat} (ht : t ∈ gTgts e.1)
+    (g : Comp.Gen Map) (sf : Map SoftCall) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+    (pro out : Nat) (aux : Option (Nat × Noun)) :
+    ¬ DFSt Gs ⟨g, HoonMap.put sf o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩⟩ :=
+  fun h => not_softSese_headLast rfl (h.sese e he t ht o _ (by rw [HoonMap.get_put, if_pos rfl]))
+
+/-! ## The hop step: the top's tree moved to a fresh hop to its target -/
+
+/-- **Fewer kills of `r` along the paths from `k`**: `r` stays live. -/
+theorem LiveK.mono_on {bl : Map Blob} {K K' : Nat → Nat → Prop} {k r : Nat} (h : LiveK bl K' k r)
+    (hK : ∀ x, RFrom bl k x → K x r → K' x r) : LiveK bl K k r := by
+  induction h with
+  | here hb hr hk => exact LiveK.here hb hr fun e => hk (hK _ (RFrom.refl _) e)
+  | next hb hj _ hd hk ih =>
+    exact LiveK.next hb hj (ih fun x hx e => hK x (RFrom.step hb hj hx) e) hd fun e => hk (hK _ (RFrom.refl _) e)
+
+/-- Paths depend on the blocks' ends only. -/
+theorem rFrom_of_fin {bl bl' : Map Blob} (hf : ∀ k, (HoonMap.get bl' k).map Blob.fin = (HoonMap.get bl k).map Blob.fin)
+    {x y : Nat} (h : RFrom bl x y) : RFrom bl' x y := by
+  induction h with
+  | refl => exact RFrom.refl _
+  | @step x z b j hb hj _ ih =>
+    have e := hf x
+    rw [hb] at e
+    obtain ⟨b', hb', ef⟩ := Option.map_eq_some_iff.mp e
+    exact RFrom.step hb' (by rw [ef]; exact hj) ih
+
+/-- Augmented virtual blocks have the blocks' ends. -/
+theorem fin_augPost {bl bl' : Map Blob} {T : Nat → List Pole} {ks : Nat → List Nat} (hp : Post T bl bl') (k : Nat) :
+    (HoonMap.get (mapVals (augBlob ks) bl') k).map Blob.fin = (HoonMap.get bl k).map Blob.fin := by
+  rw [get_mapVals, hp k]; cases HoonMap.get bl k <;> rfl
+
+/-- Ops with no register: no first read, no definition, also augmented. -/
+theorem augOps_quiet {ks : Nat → List Nat} {z : Nat} : ∀ {A : List Pole},
+    (∀ op ∈ A, aliasDst op = Option.none ∧ aliasReads op = []) → ¬ OpsRF (augOps ks A) z ∧ z ∉ defsOf (augOps ks A)
+  | [], _ => ⟨fun h => h, by simp [augOps, defsOf]⟩
+  | op :: A, h => by
+    obtain ⟨h1, h2⟩ := h op (List.mem_cons_self ..)
+    obtain ⟨i1, i2⟩ := augOps_quiet (A := A) fun o ho => h o (List.mem_cons_of_mem _ ho)
+    rw [augOps_cons, h1]
+    simp only [Option.toList_none, List.flatMap_nil, List.map_nil, List.nil_append]
+    refine ⟨fun hr => ?_, ?_⟩
+    · rcases hr with hr | ⟨-, hr⟩
+      · rw [h2] at hr; cases hr
+      · exact i1 hr
+    · rw [defsOf_cons, h1]; simpa using i2
+
+/-- **`+emit` of a hop block to the top's target keeps `DFG`** with the tree moved to the new label
+(track O51d; `kuStepsGS_of`'s `hhop`): a neutral step (`dfG_neutral`, no op in front, the new block hops
+to the top's target) and the top's forest moved from the target `th` to the new label `o`, which hops
+to `th`.  A register live at `o` is live at `th` with the old kills (the block at `o` has no register;
+`o` kills the moved roots); a register live at another entry is live there with the old kills (no path
+from it meets `th`).  Premises beyond `DFSide`: the hop block's body has no register (`hbd`: the hint
+ops of `%11`; the field `hop` admits any body), and (OPEN, `hent`, `hown`) the top's target is an entry
+of the stack that no other element targets. -/
+theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {s' : GenSf Map}
+    (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = [])
+    (hth : NoA th) (hf : b.fin = Termin.hop th) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
+    (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there)
+    (hown : ∀ e ∈ Gs, th.there ∉ gTgts e.1) :
+    DFG ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s' := by
+  unfold liftS at e
+  obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
+  cases h'
+  obtain ⟨rfl, rfl⟩ := emit_eq e' St.drop
+  have hth' : th.args = [] := hth
+  have hjb : th ∈ getJmps b.fin := by rw [hf]; exact List.mem_singleton_self _
+  have hdb : ∀ z, z ∉ blockDefs b := fun z hm => by
+    rcases mem_blockDefs.mp hm with hm | hm
+    · rw [hp] at hm; cases hm
+    · obtain ⟨op, hop, hd⟩ := mem_defsOf.mp hm
+      rw [(hbd op hop).1] at hd; cases hd
+  -- the neutral part, at the old stack
+  have N : DFNeu (elsV ((CGoalL.next laz th, R, γ) :: Gs))
+      (fun t => ∃ e ∈ ((CGoalL.next laz th, R, γ) :: Gs), t ∈ gTgts e.1) (fun _ => []) s.g
+      { s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } := {
+    bo := Nat.le_succ _
+    re := Nat.le_refl _
+    body := fun k hk => by
+      show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) k = _
+      rw [get_put_ne (Nat.ne_of_lt hk)]; cases HoonMap.get s.g.blocks k <;> simp [pre]
+    newDef := fun k b' hk hb' d hd => by
+      rcases get_put_cases hb' with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
+      · exact absurd hd (hdb d)
+      · exact absurd (St.lab k b' hb0) (Nat.not_lt.mpr hk)
+    frontDef := fun k d hd => by simp [defsOf] at hd
+    key := fun r h => absurd rfl h
+    read := fun k z h => (h : False).elim
+    jmp := fun k b' hk hb' j hj => by
+      rcases get_put_cases hb' with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
+      · rw [hf] at hj
+        simp only [getJmps_hop, List.mem_singleton] at hj; subst hj
+        exact Or.inr ⟨_, List.mem_cons_self .., by simp [gTgts]⟩
+      · exact absurd (St.lab k b' hb0) (Nat.not_lt.mpr hk) }
+  have D1 := dfG_neutral D St N
+  -- the trees: moved from `th` to `o`
+  have V1 : ∀ x q, q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x → x ≠ s.g.bo →
+      q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x := fun x q hq hx => by
+    rcases mem_elsV_cons.mp hq with hq | hq
+    · rw [elEs_nextF] at hq
+      rcases tw_fEs_move (t := th.there) hq with hq | ⟨rfl, -⟩
+      · exact mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq))
+      · exact absurd rfl hx
+    · exact mem_elsV_cons.mpr (Or.inr hq)
+  have V2 : ∀ q, q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) s.g.bo →
+      q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) th.there := fun q hq => by
+    rcases mem_elsV_cons.mp hq with hq | hq
+    · rw [elEs_nextF] at hq
+      rcases tw_fEs_move (t := th.there) hq with hq | ⟨-, hq⟩
+      · exact absurd (mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq))) (St.vbo _ q (Nat.le_refl _)).2
+      · exact mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq))
+    · exact absurd (mem_elsV_cons.mpr (Or.inr hq)) (St.vbo _ q (Nat.le_refl _)).2
+  have V3 : ∀ x q, q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x →
+      q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x ∨
+        (x = th.there ∧ q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) s.g.bo) := fun x q hq => by
+    rcases mem_elsV_cons.mp hq with hq | hq
+    · rw [elEs_nextF] at hq
+      rcases tw_fEs_move (t := s.g.bo) hq with hq1 | ⟨rfl, hq2⟩
+      · exact Or.inl (mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq1)))
+      · exact Or.inr ⟨rfl, mem_elsV_cons.mpr (Or.inl (by rw [elEs_nextF]; exact hq2))⟩
+    · exact Or.inl (mem_elsV_cons.mpr (Or.inr hq))
+  have V4 : ∀ x q, q ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x →
+      ∃ x', q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x' := fun x q hq => by
+    by_cases hx : x = s.g.bo
+    · subst hx; exact ⟨_, V2 q hq⟩
+    · exact ⟨x, V1 x q hq hx⟩
+  -- the blocks: one new block at `o`
+  have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks (HoonMap.put s.g.blocks s.g.bo b) := fun k hk =>
+    sameAt_of_get (get_put_ne (Nat.ne_of_lt hk))
+  have hrb : ∀ x y, RFrom (HoonMap.put s.g.blocks s.g.bo b) x y → x < s.g.bo → RFrom s.g.blocks x y ∧ y < s.g.bo :=
+    fun x y h hx => by
+      have := rfrom_sameAt (fun y b j hb hj => hs _ (St.jmp y b j hb hj)) x y h (hs x hx)
+      exact ⟨this.1, rfrom_lt St.jmp this.1 hx⟩
+  have hentg : GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz th, R, γ) :: Gs) th.there :=
+    fun e he t' ht' b' j hb' hj hr => by
+      have ht'0 : t' < s.g.bo := St.tgt e he t' ht'
+      rw [get_put_ne (Nat.ne_of_lt ht'0)] at hb'
+      exact hent e he t' ht' b' j hb' hj (hrb _ _ hr (St.jmp t' b' j hb' hj)).1
+  have hsub : ∀ t, GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) t →
+      GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz th, R, γ) :: Gs) t :=
+    fun t h e he t' ht' b' j hb' hj hr => by
+      rcases List.mem_cons.mp he with rfl | he
+      · simp only [gTgts, List.mem_singleton] at ht'; subst ht'
+        exact h _ (List.mem_cons_self ..) s.g.bo (by simp [gTgts, jmp0]) b th get_put_self hjb (RFrom.step hb' hj hr)
+      · exact h e (List.mem_cons_of_mem _ he) t' ht' b' j hb' hj hr
+  have hnr : ∀ e ∈ ((CGoalL.next laz th, R, γ) :: Gs), ∀ t' ∈ gTgts e.1, t' ≠ th.there →
+      ¬ RFrom (HoonMap.put s.g.blocks s.g.bo b) t' th.there := fun e he t' ht' hne hr => by
+    obtain ⟨b', j, hb', hj, hr'⟩ := rfrom_inv hr hne
+    exact hentg e he t' ht' b' j hb' hj hr'
+  refine ⟨⟨D1.defLt, ?_, D1.into, ?_, ?_⟩, ?_⟩
+  · -- unp
+    intro y hy
+    rcases hy with hy | ⟨z, hz | hz⟩
+    · exact D1.unp y (Or.inl hy)
+    · obtain ⟨x', hx'⟩ := V4 z y hz
+      exact D1.unp y (Or.inr ⟨x', Or.inl hx'⟩)
+    · exact D1.unp y (Or.inr ⟨z, Or.inr hz⟩)
+  · -- ent
+    intro e he t ht
+    rcases List.mem_cons.mp he with rfl | he
+    · simp only [gTgts, List.mem_singleton] at ht; subst ht
+      cases hc : HoonMap.get s.soft (jmp0 s.g.bo).there with
+      | none => rfl
+      | some c => exact absurd (St.soft _ c hc).1 (Nat.lt_irrefl _)
+    · exact D1.ent e (List.mem_cons_of_mem _ he) t ht
+  · -- sese
+    intro e he t ht p c hc
+    rcases List.mem_cons.mp he with rfl | he
+    · simp only [gTgts, List.mem_singleton] at ht; subst ht
+      obtain ⟨hp0, hla, hpl⟩ := St.soft p c hc
+      have h0 := D1.sese _ (List.mem_cons_self ..) th.there (by simp [gTgts]) p c hc
+      refine ⟨h0.head, h0.hd, ⟨fun r => ?_, ?_, ?_⟩, h0.into, h0.plain⟩
+      · have r' := (softReg_sameAt hs St.lab St.jmp hp0).mp r
+        exact absurd (softReg_lt St.jmp hp0 r') (Nat.lt_irrefl _)
+      · show s.g.bo ≠ c.last; omega
+      · show s.g.bo ≠ c.plain; omega
+    · exact D1.sese e (List.mem_cons_of_mem _ he) t ht p c hc
+  · -- orph
+    intro bl' hp' e he t ht hen z hl
+    change Post (vOpsL id ((softCalls s.soft).map Prod.snd)) (HoonMap.put s.g.blocks s.g.bo b) bl' at hp'
+    change LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
+      (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x) t z at hl
+    have hT : vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo = [] := by
+      have hfl : ((softCalls s.soft).map Prod.snd).filter (fun c => decide (c.head = s.g.bo)) = [] :=
+        List.filter_eq_nil_iff.mpr fun c hc => by
+          obtain ⟨⟨k, c'⟩, hm, rfl⟩ := List.mem_map.mp hc
+          obtain ⟨b0, j0, hb0, -, -⟩ := (D.sese _ (List.mem_cons_self ..) th.there (by simp [gTgts]) k c'
+            (mem_softCalls.mp hm)).head
+          have := St.lab _ _ hb0
+          simp only [decide_eq_true_eq]; omega
+      simp only [vOpsL, hfl, vCels, vImms, List.flatMap_nil, List.append_nil]
+    have hBo : HoonMap.get (mapVals (augBlob (keysTo s.g.cond)) bl') s.g.bo =
+        some (augBlob (keysTo s.g.cond) (post [] b)) := by
+      rw [get_mapVals, hp' s.g.bo, get_put_self, hT]; rfl
+    have hquiet : ¬ BlockRF (augBlob (keysTo s.g.cond) (post [] b)) z ∧
+        z ∉ blockDefs (augBlob (keysTo s.g.cond) (post [] b)) := by
+      have hq : ∀ op ∈ (post [] b).body, aliasDst op = Option.none ∧ aliasReads op = [] := by
+        simp only [post, List.append_nil]; exact hbd
+      obtain ⟨i1, i2⟩ := augOps_quiet (ks := keysTo s.g.cond) (z := z) hq
+      have hpar : (post [] b).par = [] := hp
+      refine ⟨fun ⟨_, h⟩ => ?_, fun hm => ?_⟩
+      · rcases h with h | ⟨-, h⟩
+        · simp only [augBlob, hpar, List.flatMap_nil, List.map_nil, List.nil_append] at h; exact i1 h
+        · simp only [augBlob, post, hf, finRegs, jmpRegs, hth'] at h; simp at h
+      · rcases mem_blockDefs_aug_iff.mp hm with h | h | h
+        · rw [hpar] at h; cases h
+        · rw [hpar] at h; simp at h
+        · exact i2 h
+    have hBlt : ∀ x y, RFrom (mapVals (augBlob (keysTo s.g.cond)) bl') x y → x < s.g.bo → y < s.g.bo :=
+      fun x y h hx => (hrb x y (rFrom_of_fin (fun k => (fin_augPost hp' k).symm) h) hx).2
+    have fin1 : ∀ (h1 : unproxy s.g.cond z < s.g.re ∧
+        ¬ Defd (unpM { s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }) (unproxy s.g.cond z) ∧
+        ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next laz th, R, γ) :: Gs) x ∧ unproxy s.g.cond z ∉ softV s.soft x),
+        ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x ∧
+          unproxy s.g.cond z ∉ softV s.soft x := fun h1 x =>
+      ⟨fun hm => by obtain ⟨x', hx'⟩ := V4 x _ hm; exact (h1.2.2 x').1 hx', (h1.2.2 x).2⟩
+    have side : ∀ e2 ∈ ((CGoalL.next laz th, R, γ) :: Gs), ∀ t2 ∈ gTgts e2.1,
+        ¬ GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz th, R, γ) :: Gs) t2 →
+        LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
+          (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x) t2 z → t2 ≠ th.there →
+        (∃ e3 ∈ ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs), t2 ∈ gTgts e3.1) ∧
+        ¬ GEntry (HoonMap.put s.g.blocks s.g.bo b) ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) t2 ∧
+        LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
+          (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) x) t2 z :=
+      fun e2 he2 t2 ht2 hn2 hl2 hne2 => by
+        rcases List.mem_cons.mp he2 with rfl | he2
+        · simp only [gTgts, List.mem_singleton] at ht2; exact absurd ht2 hne2
+        · have ht20 : t2 < s.g.bo := St.tgt e2 (List.mem_cons_of_mem _ he2) t2 ht2
+          refine ⟨⟨e2, List.mem_cons_of_mem _ he2, ht2⟩, fun hg => hn2 (hsub t2 hg), hl2.mono_on fun x hx hk => ?_⟩
+          by_cases hxo : x = s.g.bo
+          · exact absurd (hBlt t2 x hx ht20) (by rw [hxo]; exact Nat.lt_irrefl _)
+          · exact V1 x _ hk hxo
+    rcases List.mem_cons.mp he with rfl | he
+    · -- the new entry `o`
+      simp only [gTgts, List.mem_singleton, jmp0] at ht
+      have hl0 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
+          (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x) th.there z := by
+        cases hl with
+        | here hb hr hk =>
+          rw [ht] at hb; rw [hBo] at hb; cases hb; exact absurd hr hquiet.1
+        | next hb hj hl' hd hk =>
+          rw [ht] at hb; rw [hBo] at hb; cases hb
+          simp only [augBlob, post, hf, getJmps_hop, List.mem_singleton] at hj; subst hj
+          refine hl'.mono_on fun x _ hk0 => ?_
+          rcases V3 x _ hk0 with h | ⟨rfl, h⟩
+          · exact h
+          · exact absurd h (by rw [ht] at hk; exact hk)
+      rcases D1.orph bl' hp' _ (List.mem_cons_self ..) th.there (by simp [gTgts]) hentg z hl0 with
+        h1 | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
+      · exact Or.inl ⟨h1.1, h1.2.1, fin1 h1⟩
+      · have hne2 : t2 ≠ th.there := fun h => by subst h; exact hn2 hentg
+        obtain ⟨⟨e3, he3, ht3⟩, hn3, hl3⟩ := side e2 he2 t2 ht2 hn2 hl2 hne2
+        exact Or.inr ⟨hne, e3, he3, t2, ht3, hn3, by rw [ht]; exact RFrom.step get_put_self hjb hr2, hl3⟩
+    · -- an entry of the rest
+      have htne : t ≠ th.there := fun h => hown e he (h ▸ ht)
+      have hl0 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
+          (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x) t z :=
+        hl.mono_on fun x hx hk0 => by
+          rcases V3 x _ hk0 with h | ⟨rfl, -⟩
+          · exact h
+          · exact absurd (rFrom_of_fin (fun k => (fin_augPost hp' k).symm) hx)
+              (hnr e (List.mem_cons_of_mem _ he) t ht htne)
+      rcases D1.orph bl' hp' e (List.mem_cons_of_mem _ he) t ht (hsub t hen) z hl0 with
+        h1 | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
+      · exact Or.inl ⟨h1.1, h1.2.1, fin1 h1⟩
+      · have hne2 : t2 ≠ th.there := fun h => by
+          subst h; exact hnr e (List.mem_cons_of_mem _ he) t ht htne hr2
+        obtain ⟨⟨e3, he3, ht3⟩, hn3, hl3⟩ := side e2 he2 t2 ht2 hn2 hl2 hne2
+        exact Or.inr ⟨hne, e3, he3, t2, ht3, hn3, hr2, hl3⟩
+
+#check @not_softSese_headLast
+#check @not_dfSt_softNew
+#check @LiveK.mono_on
+#check @rFrom_of_fin
+#check @fin_augPost
+#check @augOps_quiet
+#check @dfG_hop
+#print axioms dfG_hop
 
 #check @aliasReads_pdef
 #check @not_opsRF_pdefs
