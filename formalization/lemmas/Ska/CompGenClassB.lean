@@ -33,13 +33,28 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **The cons of two call-free parts under `%next`, taken apart.** -/
-theorem runLC_consG_apart (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : p.pure = true)
+/-- **The second part of a cons, then `+past` of the first** (the cons's code
+between the split and the first part, B9): the second part's result is
+parked when the first part is hinted, and kept when it is pure
+(`runPast_pure`). -/
+def runPast (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (goal : CGoalL S) (region : List Nat) :
+    CM Map (NextL S) :=
+  runLC env sup q goal region >>= fun n => pastL env.cod n p region
+
+theorem runPast_pure (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hp : p.pure = true) (q : Nomm) :
+    (runPast env sup p q : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup q := by
+  funext goal region
+  simp only [runPast, pastL_pure _ _ hp, bind_pure]
+
+/-- **The cons with a call-free second part under `%next`, taken apart**: the
+split, the second part then `+past` of the first (`runPast`), the first part,
+the copy.  (The first part may call: B9.) -/
+theorem runLC_consG_apart (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     (hq : q.pure = true) {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (h : runLC env sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ (hed tel : Lazy S) (o : Nat) (gS g2 g3 : Gen Map) (nq np : NextL S),
       splitL ⟨L, th⟩ g0 = some ((hed, tel, o), gS) ∧
-      runLC env sup q (CGoalL.next tel (jmp0 o)) region gS = some (nq, g2) ∧
+      runPast env sup p q (CGoalL.next tel (jmp0 o)) region gS = some (nq, g2) ∧
       runLC env sup p (CGoalL.next hed nq.th) region g2 = some (np, g3) ∧
       copyL np nq.laz g3 = some (nex, g1) := by
   have e : (runLC env sup (Nomm.cons p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
@@ -58,11 +73,9 @@ theorem runLC_consG_apart (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp :
   obtain ⟨rfl, rfl⟩ := hph
   obtain ⟨nq, g2, h3, h⟩ := bind_some h
   obtain ⟨nq', g2', hp2, h⟩ := bind_some h
-  rw [pastL_pure _ _ hp, pure_apply] at hp2
-  simp only [Option.some.injEq, Prod.mk.injEq] at hp2
-  obtain ⟨rfl, rfl⟩ := hp2
   obtain ⟨np, g3, h4, hcp⟩ := bind_some h
-  exact ⟨hed, tel, o, gS, g2, g3, nq, np, hs, h3, h4, hcp⟩
+  exact ⟨hed, tel, o, gS, g2', g3, nq', np, hs, by simp only [runPast, bind_apply, h3, Option.bind_some]; exact hp2,
+    h4, hcp⟩
 
 /-- **The split of the cons's goal**: `+split` from `g0` (its hop block at
 `g0.bo`, its per-label spec `SplitOKD`) to `gS`. -/
@@ -151,8 +164,10 @@ def consJq : ConsWay → Jmp → Nat → Jmp
 /-- **The run of the general cons, every state named**: `gS` (after the
 split, whose block is `g0.bo`, or `g0` when the halves are given: `ConsHow`),
 `g2` (after `q`), `g3` (after `p`), `g1`; the halves `hed`, `tel`; the parts'
-results `nq`, `np`. -/
-structure ConsGAt (spl : ConsWay) (L : Lazy S) (th : Jmp) (p q : Nomm) (env : CallEnv) (sup : Option Nomm)
+results `nq`, `np`.  The parts' runs are parameters (B9): `runLC` of the two
+nomms, or (`runPast`) the second part followed by `+past` of the first,
+which parks its result when the first part is hinted. -/
+structure ConsGAt (spl : ConsWay) (L : Lazy S) (th : Jmp) (runp runq : CGoalL S → List Nat → CM Map (NextL S))
     (region : List Nat) (g0 g1 : Gen Map) (nex : NextL S) (hed tel : Lazy S) (gS g2 g3 : Gen Map) (nq np : NextL S) :
     Prop where
   how : ConsHow spl L th g0 hed tel gS
@@ -164,25 +179,25 @@ structure ConsGAt (spl : ConsWay) (L : Lazy S) (th : Jmp) (p q : Nomm) (env : Ca
   lut : Raw.LabUniq tel
   labH : ∀ e ∈ entries hed, e.1 ∈ (entries L).map Prod.fst
   labT : ∀ e ∈ entries tel, e.1 ∈ (entries L).map Prod.fst
-  rq : runLC env sup q (CGoalL.next tel (consJq spl th g0.bo)) region gS = some (nq, g2)
-  rp : runLC env sup p (CGoalL.next hed nq.th) region g2 = some (np, g3)
+  rq : runq (CGoalL.next tel (consJq spl th g0.bo)) region gS = some (nq, g2)
+  rp : runp (CGoalL.next hed nq.th) region g2 = some (np, g3)
   cp : copyL np nq.laz g3 = some (nex, g1)
   hc : copyLazyL g3.bo np.laz nq.laz (g3.emitted ⟨[], [], Termin.hop np.th⟩) = some (nex.laz, g1)
   eth : nex.th = jmp0 g3.bo
 
 /-- The split of a cons taken apart by `+split`. -/
-theorem ConsGAt.split {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm}
+theorem ConsGAt.split {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map}
-    {nq np : NextL S} (C : ConsGAt ConsWay.split L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np) :
+    {nq np : NextL S} (C : ConsGAt ConsWay.split L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) :
     ConsSplitAt L th g0 hed tel gS := C.how
 
-theorem consGAt_of_run (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : p.pure = true)
+theorem consGAt_of_run (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     (hq : q.pure = true) {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (G : PremG (Map := Map) L th g0)
     (h : runLC env sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ (hed tel : Lazy S) (gS g2 g3 : Gen Map) (nq np : NextL S),
-      ConsGAt ConsWay.split L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np := by
-  obtain ⟨hed, tel, o, gS, g2, g3, nq, np, hs, h3, h4, hcp⟩ := runLC_consG_apart env sup hp hq h
+      ConsGAt ConsWay.split L th (runLC env sup p) (runPast env sup p q) region g0 g1 nex hed tel gS g2 g3 nq np := by
+  obtain ⟨hed, tel, o, gS, g2, g3, nq, np, hs, h3, h4, hcp⟩ := runLC_consG_apart env sup hq h
   obtain ⟨rfl, eo, WS⟩ := splitL_okD hs G.drop (fun e he => by
     obtain ⟨_, hlt, B, th', hb'⟩ := G.goal.lab e he
     exact ⟨hlt, B, _, hb'⟩)
@@ -202,13 +217,13 @@ theorem consGAt_of_run (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : p.
 /-- **The pair of `[5 p q]` (and `[2 p q]`) as a cons with given halves**:
 `q` under `%next (lazy-from-reg a+1) th`, `p` under `%next (lazy-from-reg a)
 nq.th`, `+copy`, from a state whose goal `[this a this a+1]` has no block. -/
-theorem consGAt_given {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat} {u hu tu : Sure S}
+theorem consGAt_given {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat} {u hu tu : Sure S}
     (gh : GivenHalves u hu tu)
     {th : Jmp} {g0 g1 g2 g3 : Gen Map} {nex nq np : NextL S} (d0 : g0.drop = false)
-    (h3 : runLC env sup q (CGoalL.next (ofSure tu) th) region g0 = some (nq, g2))
-    (h4 : runLC env sup p (CGoalL.next (ofSure hu) nq.th) region g2 = some (np, g3))
+    (h3 : runq (CGoalL.next (ofSure tu) th) region g0 = some (nq, g2))
+    (h4 : runp (CGoalL.next (ofSure hu) nq.th) region g2 = some (np, g3))
     (hcp : copyL np nq.laz g3 = some (nex, g1)) :
-    ConsGAt ConsWay.given (ofSure u) th p q env sup region g0 g1 nex (ofSure hu) (ofSure tu) g0 g2 g3 nq np := by
+    ConsGAt ConsWay.given (ofSure u) th runp runq region g0 g1 nex (ofSure hu) (ofSure tu) g0 g2 g3 nq np := by
   obtain ⟨eth, hc⟩ := copyL_apart hcp
   have e0 : ∀ r : Sure S, entries (ofSure r) = [] := fun r => entries_ofSure _
   exact ⟨⟨rfl, u, hu, tu, gh, rfl, rfl, rfl⟩, d0, Nat.le_refl _, rfl, GrowU.refl g0, Raw.labUniq_ofSure _,
@@ -217,9 +232,9 @@ theorem consGAt_given {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region :
 
 /-- **The copy's per-label spec** (track D's `copyLazyL_okL`), once the
 copy's start has `drop` off and both results are `LabUniq`. -/
-theorem ConsGAt.copyOK {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm}
+theorem ConsGAt.copyOK {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map}
-    {nq np : NextL S} (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    {nq np : NextL S} (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (d3 : g3.drop = false) (lup : Raw.LabUniq np.laz) (luq : Raw.LabUniq nq.laz) :
     CopyOKL (g3.emitted ⟨[], [], Termin.hop np.th⟩) g1 ((g3.bo, np.laz) :: entries np.laz)
       ((g3.bo, nq.laz) :: entries nq.laz) ((g3.bo, nex.laz) :: entries nex.laz) :=
@@ -575,17 +590,17 @@ theorem cb_halfOK {L h : Lazy S} {th : Jmp} {g0 : Gen Map} {hi : Nat} (G : PremG
     · exact Or.inr h
 
 section Halves
-variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
   {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
 
 /-- **The given halves**: `gS = g0`, the goal `[this a this a+1]`, the
 halves its registers, no entries. -/
-theorem ConsGAt.given (C : ConsGAt ConsWay.given L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np) :
+theorem ConsGAt.given (C : ConsGAt ConsWay.given L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) :
     gS = g0 ∧ ∃ u hu tu, GivenHalves u hu tu ∧ L = ofSure u ∧ hed = ofSure hu ∧ tel = ofSure tu := C.how
 
 /-- **The halves of `+into`**: a sure goal, sure halves, the run of `+into`. -/
 theorem ConsGAt.edit {a : Nat}
-    (C : ConsGAt (ConsWay.edit a) L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np) :
+    (C : ConsGAt (ConsWay.edit a) L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) :
     ∃ u hu tu, L = ofSure u ∧ hed = ofSure hu ∧ tel = ofSure tu ∧ into ⟨u, th⟩ a g0 = some ((tu, hu, g0.bo), gS) :=
   C.how
 
@@ -612,7 +627,7 @@ theorem cb_into {u hu tu : Sure S} {a : Nat} (hi : into ⟨u, th⟩ a g0 = some 
       fun e he => absurd he (nE _ e)⟩,
     fun r hr ht => Ddr r ht hr⟩
 
-theorem ConsGAt.halfH (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.halfH (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : HalfOK L g0.re gS.re hed := by
   cases spl with
   | split => exact cb_halfOK G C.labH fun k H hH => cb_pieceH C.split.sp hH
@@ -624,7 +639,7 @@ theorem ConsGAt.halfH (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
     exact ⟨gh.okH.1, fun r hr => Or.inl (gh.subH hr), gh.okH.2, fun e he => by simp [entries_ofSure] at he,
       fun e he => by simp [entries_ofSure] at he, fun e he => by simp [entries_ofSure] at he⟩
 
-theorem ConsGAt.halfT (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.halfT (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : HalfOK L g0.re gS.re tel := by
   cases spl with
   | split => exact cb_halfOK G C.labT fun k H hH => cb_pieceT C.split.sp hH
@@ -637,7 +652,7 @@ theorem ConsGAt.halfT (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
       fun e he => by simp [entries_ofSure] at he, fun e he => by simp [entries_ofSure] at he⟩
 
 /-- The halves at one label are pairwise apart (`SplitOKD.apartAt` at the goal). -/
-theorem ConsGAt.apartAt (C : ConsGAt ConsWay.split L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.apartAt (C : ConsGAt ConsWay.split L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (k : Nat) :
     (atL ((g0.bo, hed) :: entries hed) k ++ atL ((g0.bo, tel) :: entries tel) k).Pairwise
       fun L L' => ∀ r, NMem L.ned r → ¬ NMem L'.ned r := by
@@ -649,7 +664,7 @@ theorem ConsGAt.apartAt (C : ConsGAt ConsWay.split L th p q env sup region g0 g1
     · exact G.goal.eregs e he
 
 /-- **A fresh register of the split occurs once** over both halves, every label. -/
-theorem ConsGAt.fresh1 (C : ConsGAt ConsWay.split L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.fresh1 (C : ConsGAt ConsWay.split L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) {r : Nat} (hr : g0.re ≤ r) :
     (flattenNeed hed.sure.ned).count r + (Raw.regsL (entries hed)).count r +
       ((flattenNeed tel.sure.ned).count r + (Raw.regsL (entries tel)).count r) ≤ 1 := by
@@ -668,7 +683,7 @@ theorem ConsGAt.fresh1 (C : ConsGAt ConsWay.split L th p q env sup region g0 g1 
 theorem cb_count_pos {l : List Nat} {r : Nat} (h : r ∈ l) : 1 ≤ l.count r := List.count_pos_iff.mpr h
 
 /-- **The split's halves are apart as the copy reads them.** -/
-theorem halvesApart_split (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem halvesApart_split (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : HalvesApart hed tel gS.re := by
   cases spl with
   | edit a =>
@@ -807,24 +822,24 @@ theorem cb_premHalf {L h : Lazy S} {th j : Jmp} {g0 g : Gen Map} {hi : Nat} (G :
   exact ⟨h1, by omega, B', th', hb'⟩
 
 section Halves2
-variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
   {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
 
-theorem ConsGAt.labDisjH (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.labDisjH (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : LabDisj hed := by
   cases spl with
   | split => exact cb_labDisj_of_atL fun k => ((List.pairwise_append.mp (C.apartAt G k)).1).sublist (cb_atL_sub _ _ k)
   | given => obtain ⟨-, u, hu, tu, -, -, rfl, -⟩ := C.given; simp [LabDisj, entries_ofSure]
   | edit a => obtain ⟨u, hu, tu, -, rfl, -, -⟩ := C.edit; simp [LabDisj, entries_ofSure]
 
-theorem ConsGAt.labDisjT (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.labDisjT (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : LabDisj tel := by
   cases spl with
   | split => exact cb_labDisj_of_atL fun k => ((List.pairwise_append.mp (C.apartAt G k)).2.1).sublist (cb_atL_sub _ _ k)
   | given => obtain ⟨-, u, hu, tu, -, -, -, rfl⟩ := C.given; simp [LabDisj, entries_ofSure]
   | edit a => obtain ⟨u, hu, tu, -, -, rfl, -⟩ := C.edit; simp [LabDisj, entries_ofSure]
 
-theorem ConsGAt.sureApartH (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.sureApartH (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : SureApart hed := by
   cases spl with
   | given => obtain ⟨-, u, hu, tu, -, -, rfl, -⟩ := C.given; intro e he; simp [entries_ofSure] at he
@@ -843,7 +858,7 @@ theorem ConsGAt.sureApartH (C : ConsGAt spl L th p q env sup region g0 g1 nex he
         · omega
       · omega
 
-theorem ConsGAt.sureApartT (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.sureApartT (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : SureApart tel := by
   cases spl with
   | given => obtain ⟨-, u, hu, tu, -, -, -, rfl⟩ := C.given; intro e he; simp [entries_ofSure] at he
@@ -862,12 +877,12 @@ theorem ConsGAt.sureApartT (C : ConsGAt spl L th p q env sup region g0 g1 nex he
         · omega
       · omega
 
-theorem ConsGAt.condBelowS (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.condBelowS (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : CondBelow gS :=
   CondFresh.below ⟨C.reS, fun k => Or.inl (by rw [C.condS])⟩ G.cb
 
 /-- **`q`'s jump is below `gS.bo`, with no arguments.** -/
-theorem ConsGAt.jq (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.jq (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) :
     (1 ≤ (consJq spl th g0.bo).there ∧ (consJq spl th g0.bo).there < gS.bo) ∧ (consJq spl th g0.bo).args = [] := by
   cases spl with
@@ -879,7 +894,7 @@ theorem ConsGAt.jq (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS
     exact ⟨⟨G.bo, by simp only [consJq, jmp0]; omega⟩, rfl⟩
 
 /-- `+split`'s blocks are at least the goal's. -/
-theorem ConsGAt.boLe (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np) : g0.bo ≤ gS.bo := by
+theorem ConsGAt.boLe (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) : g0.bo ≤ gS.bo := by
   cases spl with
   | split => have := C.split.boS; omega
   | given => obtain ⟨rfl, -⟩ := C.given; exact Nat.le_refl _
@@ -889,13 +904,13 @@ theorem ConsGAt.boLe (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel 
     omega
 
 /-- **`q`'s goal meets the class's premises.** -/
-theorem premG_tel (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem premG_tel (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : PremG (Map := Map) tel (consJq spl th g0.bo) gS :=
   cb_premHalf G (C.halfT G) C.labT C.lut (C.labDisjT G) (C.sureApartT G) C.growS.toR C.reS (Nat.le_refl _)
     (C.jq G).1 (C.jq G).2 (fun r _ => by rw [C.condS]) C.dS (C.condBelowS G)
 
 /-- **`p`'s goal meets the class's premises**, given `q`'s frame and growth. -/
-theorem premG_hed (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem premG_hed (C : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) {Qq : Wit}
     (F : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowR gS g2) :
     PremG (Map := Map) hed nq.th g2 := by
@@ -916,10 +931,10 @@ under `%next tu (jmp0 g0.bo)`, the edited noun `p` (the nomm's `q`) under
 `%next hu nq.th`, `+copy`. -/
 theorem consGAt_edit {u hu tu : Sure S} {a : Nat} (G : PremG (Map := Map) (ofSure u) th g0)
     (hi : into ⟨u, th⟩ a g0 = some ((tu, hu, g0.bo), gS))
-    (h3 : runLC env sup q (CGoalL.next (ofSure tu) (jmp0 g0.bo)) region gS = some (nq, g2))
-    (h4 : runLC env sup p (CGoalL.next (ofSure hu) nq.th) region g2 = some (np, g3))
+    (h3 : runq (CGoalL.next (ofSure tu) (jmp0 g0.bo)) region gS = some (nq, g2))
+    (h4 : runp (CGoalL.next (ofSure hu) nq.th) region g2 = some (np, g3))
     (hcp : copyL np nq.laz g3 = some (nex, g1)) :
-    ConsGAt (ConsWay.edit a) (ofSure u) th p q env sup region g0 g1 nex (ofSure hu) (ofSure tu) gS g2 g3 nq np := by
+    ConsGAt (ConsWay.edit a) (ofSure u) th runp runq region g0 g1 nex (ofSure hu) (ofSure tu) gS g2 g3 nq np := by
   obtain ⟨eth, hc⟩ := copyL_apart hcp
   obtain ⟨-, E, hcond, GU, -, -, -⟩ := cb_into hi G
   have e0 : ∀ r : Sure S, entries (ofSure r) = [] := fun r => entries_ofSure _

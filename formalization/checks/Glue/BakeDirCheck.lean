@@ -664,4 +664,19 @@ def offSites : List (List Nat) := (memberEnvs.filter fun (_, nm) => !tailOnly nm
 -- members 11 and 12 park only at kind 21 (a hinted head, a pure tail), member 10 only at kind 11
 #guard (offSites.filter fun l => l.all (· == 21)).length = 2 ∧ (offSites.filter fun l => l.all (· == 11)).length = 1
 
+/-! ## ConsPark (track B9)
+
+`DirFragDone` is no longer asked at `ConsPark` (`doneGS_consPark`): a cons whose head is in
+`TailAnn` without `%6`, calls at an axis and is hinted (so `+past` parks the tail's result), over a
+pure tail of `shapeOK` without `%6` (the nomm side, `consParkB`).  EXECUTED: 1 of the 84 members
+(member 11), one of the 12 off-tail members. -/
+
+def consParkB (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => tailAnnB p && sixCount p == 0 && Glue.callsAt0 p && hinted env.cod p == some true &&
+      q.pure && shapeOK q && sixCount q == 0
+  | _ => false
+
+#guard ((memberEnvs.filter fun (e, nm) => consParkB e nm).length,
+  (memberEnvs.filter fun (e, nm) => consParkB e nm && tailOnly nm).length) = (1, 0)
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck

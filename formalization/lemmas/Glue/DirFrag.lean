@@ -1,6 +1,7 @@
 import lemmas.Glue.BakeClass
 import lemmas.Ska.CompNaryTopSixR
 import lemmas.Ska.CompNaryTopDone
+import lemmas.Ska.CompGenPark
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -268,6 +269,30 @@ theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
     exact doneGS_tailN (S := S) (Map := Map) lib hring hned hsof (hcn _ _ hned) hnec (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).1
       Q.safe hfit Q.ret Q.mink goal
 
+/-- **The members that call in the head of a cons over a call-free tail** (track B9, kind 21 of
+`BakeDirCheck`'s `parkSites`): `[p q]` with `p` in `TailAnn` without `%6`, its calls at an axis, and
+hinted (so `+past` parks `q`'s result, `runPast`), `q` pure of `shapeOK` without `%6`.  EXECUTED
+(`BakeDirCheck`, section `ConsPark`): 1 of the 84 members (member 11), none of the 72 of `TailAnn`. -/
+inductive ConsPark (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
+  | mk {P a1 a2 b p q} : TailAnn lib code env P (C a1 a2) p → sixCount p = 0 → callsAt0 p = true →
+      hinted env.cod p = some true → Annot lib code P b q → q.pure = true → Comp.shapeOK q = true →
+      sixCount q = 0 → ConsPark lib code env P (C (C a1 a2) b) (Nomm.cons p q)
+
+/-- **`ConsPark` is in the class under `%done`** (`DoneGS`, the new tower): the cons at an entry-free
+goal with the tail's result parked (`nextGC0_consPark`: the head by `nextGC0_tailAnn`, the tail by
+`frag0_all`, its results entry-free by `entries_pure_any`), then `doneGS_of_nextGC0`. -/
+theorem doneGS_consPark {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
+    {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : ConsPark lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
+  obtain ⟨hT, h6, h0, hh, hA, hqp, hs, hq6⟩ := h
+  refine doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩) ?_
+  refine nextGC0_consPark lib N env (minkCC_cons lib P ⟨_, _, rfl⟩ _) hh hqp (minkEq_annot hok hqp hA)
+    (fun {sup region g0 g1 L th nex} hL hr => ?_) (nextGC0_tailAnn hok hcn hT h6 h0)
+    (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hqp hs)).1
+  have e := eq_ofSure_of_entries hL
+  rw [e] at hr
+  exact entries_pure_any (goal := CGoal.next L.sure th) env hqp (noSix_of_sixCount _ hq6) hr
+
 /-- **The run fact of `DirFrag` outside `TailAnn`** (NAMED PREMISE, kind C, NOT PROVED; on `TailAnn`
 it is `doneGS_tailAnn`): every annotated member of the class without a `TailAnn` derivation is in the
 class under `%done` (`DoneGS`).  EXECUTED through the contract (`BakeDirCheck`, section `DirFrag`:
@@ -284,12 +309,17 @@ hinted tail 4, a cons's tail result over a hinted head 6, a `%10`'s recipient ha
 tower (`runOKGen_park`, `nextGC0_pastL`, `Ska/CompGenPark.lean`); the cons and `%10` around it are
 not: `runOKGen_consG0` reads its parts' runs as `ConsGAt.rq` / `rp` (`runLC` of the two nomms at
 fixed goals, so a part cannot be "`q`, then `+past`", nor run behind a parking block) and asks
-`MinkEq` of both parts (`semCoreG_consG`), which a calling part has not. -/
+`MinkEq` of both parts (`semCoreG_consG`), which a calling part has not.  Track B9: both generalized
+(the parts' runs are `ConsGAt`'s parameters, `runPast`; a part's `+mink` pure only where the other's
+need can fail), and the premise is no longer asked at `ConsPark` (member 11, `doneGS_consPark`): it is
+asked at 11 of the 84 members, where a half is parked behind a block (members 1 to 10) or a pure `%7`
+head not of `consShape` runs at the parked cons's result (member 12). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
     CodeOK lib code → Annot lib code P f nm → PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
-    CalleeNeeds env N → ¬ TailAnn lib code env P f nm → DoneGS S Map lib N env P f nm false
+    CalleeNeeds env N → ¬ TailAnn lib code env P f nm → ¬ ConsPark lib code env P f nm →
+    DoneGS S Map lib N env P f nm false
 
 /-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
 `%done` from `gen0` of a member has its jump and its entries' labels pairwise distinct (what
@@ -318,7 +348,9 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
   have D : DoneGS S Map lib N env (SkaModel.Fits bl.less) bl.fol nm false := by
     by_cases ht : TailAnn lib code env (SkaModel.Fits bl.less) bl.fol nm
     · exact doneGS_tailAnn hok hc ht
-    · exact H code env N _ _ nm hok hA hf.1 hf.2.1 hc ht
+    · by_cases hk : ConsPark lib code env (SkaModel.Fits bl.less) bl.fol nm
+      · exact doneGS_consPark hok hc hk
+      · exact H code env N _ _ nm hok hA hf.1 hf.2.1 hc ht hk
   have R := (D CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1
   have hnd : (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup := by
     by_cases hT : TailCalls env nm ∧ sixCount nm = 0
@@ -335,6 +367,8 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
 #check @callsAt0
 #check @nextGC0_tailAnn
 #check @DirFragDone
+#check @ConsPark
+#check @doneGS_consPark
 #check @DirFragLabs
 #check @rawNaryD_dirFrag
 #check @qDirect_of_annot
@@ -348,6 +382,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
 #print axioms qDirect_of_annot
 #print axioms pureBut_none
 #print axioms nextGC0_tailAnn
+#print axioms doneGS_consPark
 
 end Glue
 end SkaModel
