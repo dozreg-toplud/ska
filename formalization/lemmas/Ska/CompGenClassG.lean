@@ -426,6 +426,12 @@ structure ConsSemPre (lib : Lib) (K : Noun → Noun → Option Noun) (L : Lazy S
       NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned → (∀ x, NMem dp x → g2.re ≤ x ∧ x < g3.re) →
       (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
       ∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf (Need.pair ned dp) gS g2 nq.laz (C s0 wp) s
+  viewP : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
+      NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+      (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+    ∀ o, g0.bo ≤ o → o < g3.bo → o ∉ (entries nq.laz).map Prod.fst →
+    ∀ (st' : σ) (t' : Trace), EntView lib O c gul st' t' cf ned g3 np.laz o s0 s
   re0 : g0.re ≤ gS.re
   c3 : ∀ k, k < g3.re → HoonMap.get g1.cond k = HoonMap.get g3.cond k
   c2 : ∀ k, k < g2.re → HoonMap.get g1.cond k = HoonMap.get g2.cond k
@@ -530,29 +536,28 @@ theorem consFill_entA (lib : Lib) {Qp : Wit} {hed : Lazy S} {hs : Sure S} {o : N
 first part's half `hs` at `o` (the first part's goal `[bunt ~ [o hs]]`, the
 block `o = [hop jo]` emitted before the second part, which jumps to `o`), the
 first part's front at `o` (`FrontsG`, not re-pointed) under the code's view
-of `o` as the first part's result `np` sees it (`V`: the whole's entry at `o`
-when the first part keeps it, else `o`'s block) makes `ConsFill`
-(`entA_front_view`, `consFill_entA`). -/
-theorem consFill_park (lib : Lib) {Qp : Wit} {hs : Sure S} {o : Nat} {jo : Jmp} (hjo : jo.args = [])
-    {L : Lazy S} {g0 g2 g3 g1 : Gen Map} {np nex : NextL S}
+of `o` as the first part's result `np` sees it (`ConsSemPre.viewP`: the
+whole's entry at `o` when the first part keeps it, else `o`'s block, at a
+label that is not `q`'s) makes `ConsFill` (`entA_front_view`,
+`consFill_entA`). -/
+theorem consFill_park {o : Nat} (hjo : jo.args = [])
+    (X : ConsSemPre (Map := Map) lib K L th jo (mk Sure.bunt [] [(o, ofSure hs)]) hs tel g0 gS g2 g3 g1 nq np nex)
     (Sp : FrontsG (Map := Map) Qp false g2 g3 (mk Sure.bunt [] [(o, ofSure hs)]) np) (NR : ¬ RepointG g2 g3 o)
     (hb : HoonMap.get g2.blocks o = some ⟨[], [], Termin.hop jo⟩)
-    (hc3 : ∀ k, k < g3.re → HoonMap.get g1.cond k = HoonMap.get g3.cond k) (re3 : g3.re ≤ g1.re)
-    (hnP : ∀ ned, NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
-      NedOK g2.re g3.re (SuOf np.laz) (GoalReg (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S)) ned)
-    (V : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
-      ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
-        NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
-        (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
-      ∀ (st' : σ) (t' : Trace), EntView lib O c gul st' t' cf ned g3 np.laz o s0 s) :
+    (l0 : g0.bo ≤ o) (l3 : o < g3.bo) (hq : o ∉ (entries nq.laz).map Prod.fst)
+    (hgh : ∀ x, x < g0.re → GoalReg (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) x → GoalReg L x) :
     ConsFill (Map := Map) lib Qp (mk Sure.bunt [] [(o, ofSure hs)]) hs (jmp0 o) jo L g0 g2 g1 nex := by
-  refine consFill_entA lib (fun cf hcf c ned σ O gul s0 s hned ag st' t x dp wp hq => ?_)
+  have re1 := X.re3; have re2 := X.re2; have reS := X.reS; have re0 := X.re0
+  refine consFill_entA lib (fun cf hcf c ned σ O gul s0 s hned ag st' t x dp wp hq' => ?_)
   have eE : entries (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) = [(o, ofSure hs)] := by
     simp [entries, bondEntries, forkEntries, entries_ofSure]
   have ho : o ∈ (entries (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S)).map Prod.fst := by simp [eE]
+  have hnP : NedOK g2.re g3.re (SuOf np.laz) (GoalReg (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S)) ned :=
+    fun z hz => (hned.two hz).elim (fun h => Or.inl (by omega))
+      (fun h => Or.inr (Or.inr ⟨by omega, fun hg => h.2 (hgh z h.1 hg)⟩))
   rcases Sp o ho with ⟨F, hF, FP⟩ | ⟨hr, _⟩
-  · have E := entA_front_view hF (FP cf (cs_hc hcf re3 hc3)) hb (V cf hcf c ned σ O gul s0 s hned ag st' t)
-      (hnP ned hned) hq
+  · have E := entA_front_view hF (FP cf (cs_hc hcf re1 X.c3)) hb
+      (X.viewP cf hcf c ned σ O gul s0 s hned ag o l0 l3 hq st' t) hnP hq'
     have e1 : suresAt (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) o = [hs] := by
       unfold suresAt; rw [eE]; simp [ofSure, sure_mk]
     rw [e1, show gsE false (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) = Need.none from rfl, List.map_nil,

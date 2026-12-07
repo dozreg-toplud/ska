@@ -332,8 +332,54 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       HoonMap.get g1.blocks o = HoonMap.get g3.blocks o := fun o h3 h4 h5 => by
     rw [PPC.get, ci_emitted_ne _ _ h3, pcz o h3 h4 h5]
     cases HoonMap.get g3.blocks o <;> simp [preBody]
+  -- the code's view of a label of `p`'s result that is not `q`'s (B11: `agP`, and the parked half's block)
+  have viewP : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+      ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
+        NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+        (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+      ∀ o, g0.bo ≤ o → o < g3.bo → o ∉ (entries nq.laz).map Prod.fst →
+      ∀ (st' : σ) (t' : Trace), EntView lib O c gul st' t' cf ned g3 np.laz o s0 s := by
+    intro cf hcf c ned σ O gul s0 s hned ag o l0 le3 hq st' t'
+    obtain ⟨ag1, ag2⟩ := ag st' t'
+    refine ⟨fun ho => ?_, fun h3 => ?_⟩
+    · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
+      have ne3 : g3.bo ≠ e.1 := by omega
+      obtain ⟨-, B3, j3, blk3⟩ := Fp.labs e he
+      have hb1 : HoonMap.get g1.blocks e.1 = some ⟨[], PC e.1 ++ B3, Termin.hop j3⟩ := by
+        rw [PPC.get, ci_emitted_ne _ _ (Ne.symm ne3), blk3]; rfl
+      have fixPC := fixO cf hcf _ (regsPC e.1)
+      have C1 := AC e.1 (CP e.1).1 (CP e.1).2
+      rw [ci_atL_ne np.laz _ ne3, ci_atL_ne nq.laz _ ne3, ci_atL_ne nex.laz _ ne3, cj_atL_nil hq] at C1
+      obtain ⟨Cfit, Creg, -, -, Crun⟩ := C1
+      have hk : ∀ x, (NMem ned x ∨ x < g3.re) → (NMem ned x ∨ x < g1.re) ∧ ¬ (g3.re ≤ x ∧ x < g1.re) :=
+        fun x hx => by
+          rcases hx with h | h
+          · exact ⟨Or.inl h, by rcases hned.two h with h' | h' <;> omega⟩
+          · exact ⟨Or.inr (by omega), by omega⟩
+      by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
+      · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm l0
+        rw [hb1] at hg1
+        simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg1
+        obtain ⟨rfl, rfl⟩ := hg1
+        refine ⟨B3, j3, blk3, ?_⟩
+        rw [List.map_append, fixPC] at hE
+        refine hE.front (fun A hfill => ?_) (fun R h => h)
+        have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) hfill (fun R h => h) hk (Cfit s)
+          (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
+        rw [List.append_nil] at this
+        exact this
+      · refine ⟨B3, j3, blk3, EntA.ofBlock (A := PC e.1) ?_ ?_⟩
+        · rw [ag1 e.1 (by omega) (by omega) hm, hb1]
+          simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, fixPC, renFin]
+        · have h0 : FillSemL (Map := Map) lib O c gul st' t' ned g1.re (atL (entries nex.laz) e.1) [] s0 s := by
+            rw [cj_atL_nil hm]; exact ci2_fill_nil
+          have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) h0 (fun R h => h) hk (Cfit s)
+            (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
+          rw [List.append_nil, List.nil_append] at this
+          exact this
+    · rw [ag1 o l0 (by omega) (nexAt o h3 hq), offP o (by omega) h3 hq]
   refine
-    { copy := ?_, split := ?_, sfit := ?_, snone := root.2.2, cfit := ?_, agP := ?_, agQ := ?_, re0 := r0,
+    { copy := ?_, split := ?_, sfit := ?_, snone := root.2.2, cfit := ?_, agP := ?_, agQ := ?_, viewP := viewP, re0 := r0,
       c3 := fun k _ => by rw [cd1], c2 := fun k hk => ?_, reS := r1, re2 := r2, re3 := re1,
       qk := fun x hx => ?_, hk := fun x hx => ⟨HA.hlo.1 x hx, fun m => HA.ss x hx m⟩,
       sH := fun _ h => h, hks := fun x hx => ⟨(CA.halfH G).sr x hx, fun m => HA.ss x hx m⟩,
@@ -365,47 +411,13 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
     exact this
   · -- `p`'s agreement
     intro cf hcf c ned σ O gul s0 s hned ag st' t'
-    obtain ⟨ag1, ag2⟩ := ag st' t'
     refine ⟨fun o h1 h2 h3 => ?_, fun o ho h1 => ?_⟩
     · have hq : o ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm o h with h | h <;> omega
-      rw [ag1 o (by omega) (by omega) (nexAt o h3 hq), offP o (by omega) h3 hq]
+      exact (viewP cf hcf c ned σ O gul s0 s hned ag o (by omega) (by omega) hq st' t').2 h3
     · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
       have le3 : e.1 < g3.bo := by rcases lp e he with h | h <;> omega
       have hq : e.1 ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm _ h with h | h <;> omega
-      have ne3 : g3.bo ≠ e.1 := by omega
-      obtain ⟨-, B3, j3, blk3⟩ := Fp.labs e he
-      have hb1 : HoonMap.get g1.blocks e.1 = some ⟨[], PC e.1 ++ B3, Termin.hop j3⟩ := by
-        rw [PPC.get, ci_emitted_ne _ _ (Ne.symm ne3), blk3]; rfl
-      have fixPC := fixO cf hcf _ (regsPC e.1)
-      have C1 := AC e.1 (CP e.1).1 (CP e.1).2
-      rw [ci_atL_ne np.laz _ ne3, ci_atL_ne nq.laz _ ne3, ci_atL_ne nex.laz _ ne3, cj_atL_nil hq] at C1
-      obtain ⟨Cfit, Creg, -, -, Crun⟩ := C1
-      have hk : ∀ x, (NMem ned x ∨ x < g3.re) → (NMem ned x ∨ x < g1.re) ∧ ¬ (g3.re ≤ x ∧ x < g1.re) :=
-        fun x hx => by
-          rcases hx with h | h
-          · exact ⟨Or.inl h, by rcases hned.two h with h' | h' <;> omega⟩
-          · exact ⟨Or.inr (by omega), by omega⟩
-      by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
-      · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm (by omega)
-        rw [hb1] at hg1
-        simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg1
-        obtain ⟨rfl, rfl⟩ := hg1
-        refine ⟨B3, j3, blk3, ?_⟩
-        rw [List.map_append, fixPC] at hE
-        refine hE.front (fun A hfill => ?_) (fun R h => h)
-        have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) hfill (fun R h => h) hk (Cfit s)
-          (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
-        rw [List.append_nil] at this
-        exact this
-      · refine ⟨B3, j3, blk3, EntA.ofBlock (A := PC e.1) ?_ ?_⟩
-        · rw [ag1 e.1 (by omega) (by omega) hm, hb1]
-          simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, fixPC, renFin]
-        · have h0 : FillSemL (Map := Map) lib O c gul st' t' ned g1.re (atL (entries nex.laz) e.1) [] s0 s := by
-            rw [cj_atL_nil hm]; exact ci2_fill_nil
-          have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) h0 (fun R h => h) hk (Cfit s)
-            (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
-          rw [List.append_nil, List.nil_append] at this
-          exact this
+      exact (viewP cf hcf c ned σ O gul s0 s hned ag e.1 (by omega) le3 hq st' t').1 ho
   · -- `q`'s agreement
     intro cf hcf c ned σ O gul s0 s dp wp hned hdp ag st' t'
     obtain ⟨ag1, ag2⟩ := ag st' t'
