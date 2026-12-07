@@ -78,6 +78,12 @@ a COPY kid can dominate a bad block only over the kept edges (`witCopyTwin`, tra
 def KeptDom (bl : Map Blob) (ex : Nat → Nat → Prop) (L q : Nat) : Prop :=
   ∀ p, BPath bl (q :: p) → KeptPath ex (q :: p) → L ∈ q :: p
 
+/-- **A reachable edge `P → Y`** (track O40: every clause of `KidAt` reads the excluded edges only at
+reachable edges, so the `_mono` lemmas ask the inclusion only there, and finitely many levels meet,
+`redge_fin`). -/
+def REdge (bl : Map Blob) (P Y : Nat) : Prop :=
+  ∃ bP j, Reach bl P ∧ HoonMap.get bl P = some bP ∧ j ∈ getJmps bP.fin ∧ j.there = Y
+
 /-- **`X` is the only reachable predecessor of `L` whose edge into `L` is not excluded** (`ex p L`:
 the walk of `+alias` has taken the edge out of `L`'s `rev.gen` by `L`'s turn, `ExGone`; track O33: R1
 refines at the one KEPT predecessor, `witOne`).  X17's form is `ex` empty. -/
@@ -823,13 +829,13 @@ theorem keptPath_tail {ex : Nat → Nat → Prop} : ∀ {Y : Nat} {l : List Nat}
   | _, [], _ => trivial
   | _, _ :: _, h => (keptPath_cons.mp h).2
 
-/-- More excluded edges, fewer kept paths. -/
-theorem keptPath_mono {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, ex P Y → ex' P Y) :
-    ∀ {l : List Nat}, KeptPath ex' l → KeptPath ex l
-  | [], _ => trivial
-  | [_], _ => trivial
-  | _ :: _ :: _, h => keptPath_cons.mpr ⟨fun hx => (keptPath_cons.mp h).1 (hex _ _ hx),
-      keptPath_mono hex (keptPath_cons.mp h).2⟩
+/-- More excluded edges (at reachable edges), fewer kept paths of blocks. -/
+theorem keptPath_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y) :
+    ∀ {l : List Nat}, BPath bl l → KeptPath ex' l → KeptPath ex l
+  | _, BPath.start, _ => trivial
+  | _, @BPath.step _ _ _ p o b j hp hb hj, h => keptPath_cons.mpr
+      ⟨fun hx => (keptPath_cons.mp h).1 (hex _ _ ⟨b, j, ssk_bpath_reach hp _ List.mem_cons_self, hb, hj, rfl⟩ hx),
+       keptPath_mono hex hp (keptPath_cons.mp h).2⟩
 
 /-- A path of blocks keeps the edges `ex` if each of its edges that `ex1` keeps `ex` keeps. -/
 theorem keptPath_of_edges {bl : Map Blob} {ex ex1 : Nat → Nat → Prop} :
@@ -857,9 +863,9 @@ theorem dom_kept {bl : Map Blob} {ex : Nat → Nat → Prop} {L q : Nat} (h : Do
 theorem keptDom_refl {bl : Map Blob} {ex : Nat → Nat → Prop} {q : Nat} : KeptDom bl ex q q :=
   fun _ _ _ => List.mem_cons_self
 
-theorem keptDom_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, ex P Y → ex' P Y) {L q : Nat}
-    (h : KeptDom bl ex L q) : KeptDom bl ex' L q :=
-  fun p hp hk => h p hp (keptPath_mono hex hk)
+theorem keptDom_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y)
+    {L q : Nat} (h : KeptDom bl ex L q) : KeptDom bl ex' L q :=
+  fun p hp hk => h p hp (keptPath_mono hex hp hk)
 
 /-- **Kept domination is transitive** (a kept path through `D` passes `L`). -/
 theorem keptDom_trans {bl : Map Blob} {ex : Nat → Nat → Prop} {L D E : Nat} (h1 : KeptDom bl ex L D)
@@ -2128,27 +2134,32 @@ Every clause is antitone in the excluded edges `ex` (more edges excluded, less t
 (`true`, the pass form, asks more: one kept edge at a meet, one knower at a guard).  So the pass form
 `KidGate true` gives `KidGate false`, the form the walk side reads (`kidGate_mono`). -/
 
-theorem onlyPred_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, ex P Y → ex' P Y) {L X : Nat}
-    (h : OnlyPred bl ex L X) : OnlyPred bl ex' L X :=
-  fun p b j hR hb hj he hn => h p b j hR hb hj he fun h' => hn (hex _ _ h')
+theorem edgeIn_redge {bl : Map Blob} {J k E : Nat} {a : Option Nat} (h : EdgeIn bl J k E a) : REdge bl E J := by
+  obtain ⟨bE, j, hR, hb, hj, he, -⟩ := h
+  exact ⟨bE, j, hR, hb, hj, he⟩
 
-theorem behind_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, ex P Y → ex' P Y) {q s v : Nat}
+theorem onlyPred_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y) {L X : Nat}
+    (h : OnlyPred bl ex L X) : OnlyPred bl ex' L X :=
+  fun p b j hR hb hj he hn => h p b j hR hb hj he fun h' => hn (hex _ _ ⟨b, j, hR, hb, hj, he⟩ h')
+
+theorem behind_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y) {q s v : Nat}
     (h : Behind bl ex q s v) : Behind bl ex' q s v := by
   obtain ⟨L, X, bX, hd, hO, hr⟩ := h
   exact ⟨L, X, bX, hd, onlyPred_mono hex hO, hr⟩
 
 /-- **`Src` is antitone** in the excluded edges and in the meet mode. -/
-theorem src_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, ex P Y → ex' P Y)
+theorem src_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y)
     (hm : one' = true → one = true) {q s v : Nat} (h : Src bl ex one q s v) : Src bl ex' one' q s v := by
   induction h with
   | behind hB => exact Src.behind (behind_mono hex hB)
   | mov hR hDq hbD hmv _ ih => exact Src.mov hR hDq hbD hmv ih
   | meet hJ0 hJq hRE0 hbE0 hj0 he0 _ _ h1 ih0 ih =>
     exact Src.meet hJ0 hJq hRE0 hbE0 hj0 he0 ih0
-      (fun E bE j hR hb hj he hn => ih E bE j hR hb hj he fun h' => hn (hex _ _ h'))
-      (fun ho E bE j hR hb hj he hn => h1 (hm ho) E bE j hR hb hj he fun h' => hn (hex _ _ h'))
+      (fun E bE j hR hb hj he hn => ih E bE j hR hb hj he fun h' => hn (hex _ _ ⟨bE, j, hR, hb, hj, he⟩ h'))
+      (fun ho E bE j hR hb hj he hn => h1 (hm ho) E bE j hR hb hj he fun h' =>
+        hn (hex _ _ ⟨bE, j, hR, hb, hj, he⟩ h'))
 
-theorem knows_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, ex P Y → ex' P Y)
+theorem knows_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y)
     (hm : one' = true → one = true) {sig sig' : Nat → Prop} (hsig : ∀ E, sig' E → sig E) {c v : Nat}
     (h : Knows bl ex one sig c v) : Knows bl ex' one' sig' c v := by
   cases one with
@@ -2160,27 +2171,27 @@ theorem knows_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : B
     obtain ⟨D, hD, hs⟩ := h
     exact knows_of_knower (fun E hE => hD E (hsig E hE)) (src_mono hex hm hs)
 
-theorem guard_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, ex P Y → ex' P Y)
+theorem guard_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y)
     (hm : one' = true → one = true) {q J : Nat} {sig sig' : Nat → Prop} (hsig : ∀ E, sig' E → sig E)
     (h : Guard bl ex one q J sig) : Guard bl ex' one' q J sig' := by
   obtain ⟨L, X, bX, c, w, hL, hO, hR, hJ, hb, hT, hk⟩ := h
   exact ⟨L, X, bX, c, w, keptDom_mono hex hL, onlyPred_mono hex hO, hR, hJ, hb, hT, knows_mono hex hm hsig hk⟩
 
 /-- **A kid stays a kid** with more edges excluded and in a weaker mode. -/
-theorem kidAt_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, ex P Y → ex' P Y)
+theorem kidAt_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' : Bool} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y)
     (hm : one' = true → one = true) {G : Nat} (h : KidAt bl ex one G) : KidAt bl ex' one' G := by
   obtain ⟨K, hd, hK | hK | ⟨hK0, hRK, hKe⟩⟩ := h
   · obtain ⟨q, bq, s, v, hR, hb, hO, hT, hs⟩ := hK
     exact ⟨K, keptDom_mono hex hd, Or.inl ⟨q, bq, s, v, hR, hb, onlyPred_mono hex hO, hT, src_mono hex hm hs⟩⟩
   rotate_left
   · exact ⟨K, keptDom_mono hex hd,
-      Or.inr (Or.inr ⟨hK0, hRK, fun p b j hR hb hj he => hex _ _ (hKe p b j hR hb hj he)⟩)⟩
+      Or.inr (Or.inr ⟨hK0, hRK, fun p b j hR hb hj he => hex _ _ ⟨b, j, hR, hb, hj, he⟩ (hKe p b j hR hb hj he)⟩)⟩
   · obtain ⟨q, bq, s, v, J, bJ, k, hJ0, hR, hb, hO, hT, hdJ, hbJ, hk, hval, hsig⟩ := hK
     refine ⟨K, keptDom_mono hex hd, Or.inr (Or.inl ⟨q, bq, s, v, J, bJ, k, hJ0, hR, hb, onlyPred_mono hex hO, hT, hdJ, hbJ, hk,
-      fun E u hE hn => src_mono hex hm (hval E u hE fun h' => hn (hex _ _ h')), ?_⟩)⟩
+      fun E u hE hn => src_mono hex hm (hval E u hE fun h' => hn (hex _ _ (edgeIn_redge hE) h')), ?_⟩)⟩
     rcases hsig with h0 | hg
-    · exact Or.inl fun E hE => hex _ _ (h0 E hE)
-    · exact Or.inr (guard_mono hex hm (fun E hE => ⟨hE.1, fun h' => hE.2 (hex _ _ h')⟩) hg)
+    · exact Or.inl fun E hE => hex _ _ (edgeIn_redge hE) (h0 E hE)
+    · exact Or.inr (guard_mono hex hm (fun E hE => ⟨hE.1, fun h' => hE.2 (hex _ _ (edgeIn_redge hE.1) h')⟩) hg)
 
 /-- **The levels of the pass form are levels of `KidGate`'s** (the excluded edges grow). -/
 theorem exN_mono {bl : Map Blob} {one one' : Bool} (hm : one' = true → one = true) :
@@ -2188,18 +2199,62 @@ theorem exN_mono {bl : Map Blob} {one one' : Bool} (hm : one' = true → one = t
   | 0, _, _, h => h.elim
   | k + 1, P, Y, h => by
     rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩
-    · exact Or.inl (kidAt_mono (exN_mono hm k) hm h)
-    · exact Or.inr ⟨bP, r, d, hR, hb, hT, src_mono (exN_mono hm k) hm hs⟩
+    · exact Or.inl (kidAt_mono (fun P Y _ => exN_mono hm k P Y) hm h)
+    · exact Or.inr ⟨bP, r, d, hR, hb, hT, src_mono (fun P Y _ => exN_mono hm k P Y) hm hs⟩
 
 theorem deadN_mono {bl : Map Blob} {one one' : Bool} (hm : one' = true → one = true) :
     ∀ k G, DeadN bl one k G → DeadN bl one' k G
   | 0, _, h => h.elim
-  | k + 1, _, h => kidAt_mono (exN_mono hm k) hm h
+  | k + 1, _, h => kidAt_mono (fun P Y _ => exN_mono hm k P Y) hm h
 
 /-- **`KidGate` is antitone in the mode.** -/
 theorem kidGate_mono {one one' : Bool} (hm : one' = true → one = true) {n : Nat} {bl : Map Blob}
     (h : KidGate one n bl) : KidGate one' n bl :=
   fun B hR hB => (h B hR hB).imp fun k => deadN_mono hm k B
+
+/-- **Finitely many reachable edges** (track O40): a property that grows with `k` and holds of every
+reachable edge at some `k` holds of all of them at one `k` (the edges leave the keys, along finitely many
+jumps). -/
+theorem redge_fin {bl : Map Blob} {φ : Nat → Nat → Nat → Prop}
+    (hφ : ∀ k k' P Y, k ≤ k' → φ k P Y → φ k' P Y) (h : ∀ P Y, REdge bl P Y → ∃ k, φ k P Y) :
+    ∃ K, ∀ P Y, REdge bl P Y → φ K P Y := by
+  have hout : ∀ P, ∃ K, ∀ Y, REdge bl P Y → φ K P Y := by
+    intro P
+    by_cases hR : Reach bl P
+    · cases hb : HoonMap.get bl P with
+      | none => exact ⟨0, fun Y ⟨bP, j, _, hb', _⟩ => by rw [hb] at hb'; cases hb'⟩
+      | some bP =>
+        have hj : ∀ js : List Jmp, (∀ j ∈ js, j ∈ getJmps bP.fin) → ∃ K, ∀ j ∈ js, φ K P j.there := by
+          intro js
+          induction js with
+          | nil => exact fun _ => ⟨0, fun _ h => absurd h List.not_mem_nil⟩
+          | cons j js ihj =>
+            intro hjs
+            obtain ⟨K1, h1⟩ := ihj fun j' h' => hjs j' (List.mem_cons_of_mem _ h')
+            obtain ⟨k, hk⟩ := h P j.there ⟨bP, j, hR, hb, hjs j List.mem_cons_self, rfl⟩
+            refine ⟨max K1 k, fun j' h' => ?_⟩
+            rcases List.mem_cons.mp h' with rfl | h'
+            · exact hφ _ _ _ _ (Nat.le_max_right _ _) hk
+            · exact hφ _ _ _ _ (Nat.le_max_left _ _) (h1 j' h')
+        obtain ⟨K, hK⟩ := hj (getJmps bP.fin) fun _ h => h
+        exact ⟨K, fun Y ⟨bP', j, _, hb', hj', he⟩ => by
+          rw [hb] at hb'; cases hb'; exact he ▸ hK j hj'⟩
+    · exact ⟨0, fun Y ⟨_, _, hR', _⟩ => absurd hR' hR⟩
+  have key : ∀ l : List Nat, ∃ K, ∀ P ∈ l, ∀ Y, REdge bl P Y → φ K P Y := by
+    intro l
+    induction l with
+    | nil => exact ⟨0, fun _ h => absurd h List.not_mem_nil⟩
+    | cons P l ih =>
+      obtain ⟨K, hK⟩ := ih
+      obtain ⟨K', hK'⟩ := hout P
+      refine ⟨max K K', fun P' hP' Y hE => ?_⟩
+      rcases List.mem_cons.mp hP' with rfl | hP'
+      · exact hφ _ _ _ _ (Nat.le_max_right _ _) (hK' Y hE)
+      · exact hφ _ _ _ _ (Nat.le_max_left _ _) (hK P' hP' Y hE)
+  obtain ⟨K, hK⟩ := key (MapKeys.keys bl)
+  refine ⟨K, fun P Y hE => hK P ?_ Y hE⟩
+  obtain ⟨bP, -, -, hb, -⟩ := hE
+  exact (MapKeys.mem_keys bl P).mpr (by rw [hb]; rfl)
 
 /-- **O33's pass form** (track O36; `levelsG mkOne 2` in `checks/Ska/KidSigCheck.lean`, EXECUTED after
 every pass on all 1,076 raw straights): every bad block is dominated by a DIRECT or COPY kid of some level
@@ -2260,6 +2315,8 @@ theorem kidGate_of_pass {n : Nat} {bl : Map Blob} (h : KidPass n bl) : KidGate f
 #check @kg_dropped_below
 #check @kidCopy_dropped
 #check @kid_dropped
+#check @REdge
+#check @redge_fin
 
 end Opt
 end SkaModel

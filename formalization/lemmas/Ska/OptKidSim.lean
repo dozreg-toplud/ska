@@ -69,8 +69,8 @@ theorem exN_succ {bl : Map Blob} {one : Bool} : ∀ k P Y, ExN bl one k P Y → 
   | 0, _, _, h => h.elim
   | k + 1, P, Y, h => by
     rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩
-    · exact Or.inl (kidAt_mono (exN_succ k) (fun h => h) h)
-    · exact Or.inr ⟨bP, r, d, hR, hb, hT, src_mono (exN_succ k) (fun h => h) hs⟩
+    · exact Or.inl (kidAt_mono (fun P Y _ => exN_succ k P Y) (fun h => h) h)
+    · exact Or.inr ⟨bP, r, d, hR, hb, hT, src_mono (fun P Y _ => exN_succ k P Y) (fun h => h) hs⟩
 
 /-- An excluded edge out of a block that ends in a hop leaves a block of the level below (a hop is no
 test). -/
@@ -348,7 +348,7 @@ theorem KSim.levels (S : KSim bl bl' hd) {one : Bool} : ∀ k,
         exact Or.inr ⟨b', r, d, S.reach P hR, hb', by rw [hf]; exact hT, S.src ihE hs hR⟩
     refine ⟨hE, fun G hRG h => S.kidAt hE ?_ ?_ h hRG⟩
     · intro P bP j hRP hbP hf hx G' hd'
-      exact kidAt_mono (exN_succ k) (fun h => h) (kidAt_dom (ihK P hRP (kg_dead_hop hx hbP hf)) (dom_kept hd'))
+      exact kidAt_mono (fun P Y _ => exN_succ k P Y) (fun h => h) (kidAt_dom (ihK P hRP (kg_dead_hop hx hbP hf)) (dom_kept hd'))
     · intro P bP j hRP hbP hf hx G' Y' hd'
       exact Or.inl (kidAt_dom (ihK P hRP (kg_dead_hop hx hbP hf)) (dom_kept hd'))
 

@@ -255,6 +255,24 @@ theorem kc_exN_le {one : Bool} {k k' : Nat} (hk : k ≤ k') {P Y : Nat} (h : ExN
   | refl => exact h
   | step _ ih => exact exN_succ _ _ _ ih
 
+/-- **One level for all** (track O40): at the finitely many reachable edges the levels meet
+(`redge_fin`), so a kid over the union of the levels is a kid of one level (`kidAt_sup`; the transport
+through a pass can aim at the union). -/
+theorem exN_sup {one : Bool} : ∃ K, ∀ P Y, REdge bl P Y → ∀ k, ExN bl one k P Y → ExN bl one K P Y := by
+  obtain ⟨K, hK⟩ := redge_fin (bl := bl) (φ := fun k P Y => (∃ k', ExN bl one k' P Y) → ExN bl one k P Y)
+    (fun k k' P Y hle h1 h2 => kc_exN_le hle (h1 h2)) fun P Y _ => by
+      by_cases h : ∃ k', ExN bl one k' P Y
+      · obtain ⟨k', hk'⟩ := h
+        exact ⟨k', fun _ => hk'⟩
+      · exact ⟨0, fun h' => absurd h' h⟩
+  exact ⟨K, fun P Y hE k hk => hK P Y hE ⟨k, hk⟩⟩
+
+theorem kidAt_sup {one : Bool} {G : Nat} (h : KidAt bl (fun P Y => ∃ k, ExN bl one k P Y) one G) :
+    ∃ k, KidAt bl (ExN bl one k) one G := by
+  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one)
+  exact ⟨K, kidAt_mono (fun P Y hE hx => let ⟨k, hk⟩ := hx; hK P Y hE k hk) (fun h => h) h⟩
+
+
 /-- A DIRECT kid: `L`'s one kept predecessor `X` has `L` on its side `s = a` and knows `s = b`. -/
 theorem kc_direct {k q L X a b s : Nat} {bX : Blob} (hLq : Dom bl L q)
     (hO : OnlyPred bl (ExN bl true k) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
@@ -506,8 +524,8 @@ theorem kid_contra {bl : Map Blob} (hS : AliasSSAB bl) (hA : Acyclic bl) {k1 k2 
     (hRq : Reach bl q) (hab : a + b = 1) (h1 : Src bl (ExN bl true k1) true q s a)
     (h2 : Src bl (ExN bl true k2) true q s b) : ∃ k', KidAt bl (ExN bl true k') true q := by
   obtain ⟨ρ, hρ⟩ := hA
-  have m1 := src_mono (fun P Y h => kc_exN_le (Nat.le_max_left k1 k2) h) (fun h => h) h1
-  have m2 := src_mono (fun P Y h => kc_exN_le (Nat.le_max_right k1 k2) h) (fun h => h) h2
+  have m1 := src_mono (fun P Y _ h => kc_exN_le (Nat.le_max_left k1 k2) h) (fun h => h) h1
+  have m2 := src_mono (fun P Y _ h => kc_exN_le (Nat.le_max_right k1 k2) h) (fun h => h) h2
   exact kc_contra_n hS hρ _ _ q hRq (Nat.lt_succ_self _) s a b hab m1 m2
 
 #check @kid_contra
@@ -515,6 +533,8 @@ theorem kid_contra {bl : Map Blob} (hS : AliasSSAB bl) (hA : Acyclic bl) {k1 k2 
 #check @kc_def_dom
 #check @kc_def_rank
 #check @kc_exN_le
+#check @exN_sup
+#check @kidAt_sup
 #print axioms kid_contra
 
 end Opt
