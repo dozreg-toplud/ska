@@ -39,6 +39,20 @@ theorem sameAt_back {x : Nat} {bl bl' : Map Blob} (hs : SameAt x bl bl') {b : Bl
     rw [hb] at hb'; cases hb'
     exact ⟨b0, rfl, hp, hf⟩
 
+/-- `JFit` is kept where `bo` grows and every label below the old `bo` keeps its block (track C9e). -/
+theorem jfit_sameAt {g g' : Comp.Gen Map} {j : Jmp} (h : JFit g j) (hbo : g.bo ≤ g'.bo)
+    (hs : ∀ x, x < g.bo → SameAt x g.blocks g'.blocks) : JFit g' j := by
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  refine ⟨h1, Nat.lt_of_lt_of_le h2 hbo, fun b hb => ?_, fun hb => ?_⟩
+  · obtain ⟨b0, hb0, hp, -⟩ := sameAt_back (hs _ h2) hb
+    rw [hp]; exact h3 b0 hb0
+  · refine h4 ?_
+    cases e0 : HoonMap.get g.blocks j.there with
+    | none => rfl
+    | some b0 =>
+      obtain ⟨b', hb', -⟩ := (hs _ h2).1 b0 e0
+      rw [hb] at hb'; cases hb'
+
 /-- **A neutral step keeps `DI`** at any stack, given `RG` after it (see the module note: `NC` does
 not keep `RG`). -/
 theorem di_neutral {Γ : Type} {Gs : List (GEl S Γ)} {α : Type} {m : CM Map α} (hm : NC m) {s : GenSf Map} {x : α}
@@ -59,18 +73,9 @@ theorem di_neutral {Γ : Type} {Gs : List (GEl S Γ)} {α : Type} {m : CM Map α
       · rw [hn k b hb (Nat.not_lt.mp hk) j hjm] at hr; cases hr
     vlt := fun z q hq => Nat.lt_of_lt_of_le (D.vlt z q hq) hre
     vbo := fun z q hz => D.vbo z q (Nat.le_trans hbo hz)
-    fit := fun el hel laz th hg => by
-      obtain ⟨h1, h2, h3, h4⟩ := D.fit el hel laz th hg
-      refine ⟨h1, Nat.lt_of_lt_of_le h2 hbo, fun b hb => ?_, fun hb => ?_⟩
-      · obtain ⟨b0, hb0, hp, -⟩ := sameAt_back (hs _ h2) hb
-        rw [hp]; exact h3 b0 hb0
-      · refine h4 ?_
-        cases e0 : HoonMap.get s.g.blocks th.there with
-        | none => rfl
-        | some b0 =>
-          obtain ⟨b', hb', -⟩ := (hs _ h2).1 b0 e0
-          rw [hb] at hb'; cases hb'
-    key := D.key.pres (rpres_sameAt fun k b hb => hs k (hl k b hb)) }
+    fit := fun el hel laz th hg => jfit_sameAt (D.fit el hel laz th hg) hbo hs
+    key := D.key.pres (rpres_sameAt fun k b hb => hs k (hl k b hb))
+    el := fun e he => (D.el e he).fit fun _ h => jfit_sameAt h hbo hs }
 
 /-- **`+soft-new` keeps `DI`**: an entry with no `req` adds no virtual parameter (and the one it may
 replace loses its own). -/
@@ -93,6 +98,7 @@ theorem di_new {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {c :
     vlt := fun z q hq => D.vlt z q (hq.imp_left (hv z q))
     vbo := fun z q hz => ⟨fun h => (D.vbo z q hz).1 (hv z q h), (D.vbo z q hz).2⟩
     fit := D.fit
+    el := D.el
     key := fun k c' hk => by
       simp only [HoonMap.get_put] at hk
       split at hk
@@ -163,12 +169,14 @@ theorem di_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
     vlt := fun z q hq => Nat.lt_of_lt_of_le (D.vlt z q hq) (by show s.g.re ≤ s.g.re + 2; omega)
     vbo := fun z q hz => D.vbo z q (by have : s.g.bo + 3 ≤ z := hz; omega)
     fit := fun el hel laz' th' hg => (D.fit el hel laz' th' hg).fr hfr
+    el := fun e he => (D.el e he).fit fun _ h => h.fr hfr
     key := D.key.pres (rpres_of fun k b hb => ⟨b, by
       have := hl k b hb
       simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put]
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]; exact hb, rfl⟩) }
 
 #check @sameAt_back
+#check @jfit_sameAt
 #check @di_neutral
 #check @di_new
 #check @di_same
