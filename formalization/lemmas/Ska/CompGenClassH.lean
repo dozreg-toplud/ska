@@ -43,7 +43,7 @@ def ConsSemPreOf (lib : Lib) : Prop :=
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowR g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
-    ConsSemPre (Map := Map) lib spl.K L th (consJq spl th g0.bo) hed tel g0 gS g2 g3 g1 nq np nex
+    ConsSemPre (Map := Map) lib spl.K L th (consJq spl th g0.bo) hed hed.sure tel g0 gS g2 g3 g1 nq np nex
 
 /-- **The cons's state-level fronts from the parts'.** -/
 def FrontsSGConsOf : Prop :=
@@ -125,7 +125,7 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
     (CopyOKL.runAt CO) CP LD
   have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
   obtain ⟨sem, semB, nec⟩ := semCoreG_consG M (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1) Rq Rp (CA.halfH G).goalReg
-    (CA.halfT G).goalReg X
+    (CA.halfT G).goalReg X (consFill_refl _ _ _ _ _ _ _ _ _)
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp
   refine ⟨consWit consK Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
   intro a ha

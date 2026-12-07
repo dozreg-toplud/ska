@@ -336,6 +336,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
     { copy := ?_, split := ?_, sfit := ?_, snone := root.2.2, cfit := ?_, agP := ?_, agQ := ?_, re0 := r0,
       c3 := fun k _ => by rw [cd1], c2 := fun k hk => ?_, reS := r1, re2 := r2, re3 := re1,
       qk := fun x hx => ?_, hk := fun x hx => ⟨HA.hlo.1 x hx, fun m => HA.ss x hx m⟩,
+      sH := fun _ h => h, hks := fun x hx => ⟨(CA.halfH G).sr x hx, fun m => HA.ss x hx m⟩,
       tlo := fun x hx => HA.tlo.1 x hx, llo := fun x hx => by have := G.goal.sregs x hx; omega,
       lt1 := fun x hx => ?_, orig := fun x hx0 hx => ?_ }
   · -- the copy's root block

@@ -117,6 +117,7 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {spl : ConsWay} {P : Noun → Pr
     (CopyOKL.runAt CO) CP LD
   have X := consSemPre_of lib CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
   obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp (CA.halfH G).goalReg (CA.halfT G).goalReg X
+    (consFill_refl _ _ _ _ _ _ _ _ _)
   refine ⟨consWit spl.K Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, RG,
     S1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
   intro a ha

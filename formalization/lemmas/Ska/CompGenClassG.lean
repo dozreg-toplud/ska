@@ -306,16 +306,16 @@ does not fit (`Mp`), the second part's where the first's half can fail
 nothing (parked), and a calling second part a first half that asks
 nothing. -/
 theorem nec_consG {lib : Lib} {P : Noun → Prop} {K : Noun → Noun → Option Noun} {f fp fq : Noun} {p q : Nomm}
-    (M : MinkCC lib P K f fp fq) {Msure Psure Qsure Lsure Hsure Tsure : Sure S}
+    (M : MinkCC lib P K f fp fq) {Msure Psure Qsure Lsure Hsure Hs Tsure : Sure S}
     (Mp : MinkEq lib (fun s => P s ∧ ¬ FitsS Qsure s) fp p)
     (Mq : MinkEq lib (fun s => P s ∧ ∃ x, ¬ FitsS Hsure x) fq q) {th jp jq : Jmp}
     (Np : ∀ s, P s → ¬ FitsS Psure s → NecC lib fp (CGoal.next Hsure jp) s)
     (Nq : ∀ s, P s → ¬ FitsS Qsure s → NecC lib fq (CGoal.next Tsure jq) s)
-    (Cfit : ∀ z, FitsS Msure z ↔ FitsS Psure z ∧ FitsS Qsure z)
-    (Sfit : ∀ x y z, K x y = some z → (FitsS Lsure z ↔ FitsS Hsure x ∧ FitsS Tsure y)) :
+    (Cfit : ∀ z, FitsS Msure z ↔ FitsS Psure z ∧ FitsS Qsure z) (hsH : ∀ x, FitsS Hs x → FitsS Hsure x)
+    (Sfit : ∀ x y z, K x y = some z → (FitsS Lsure z ↔ FitsS Hs x ∧ FitsS Tsure y)) :
     ∀ s, P s → ¬ FitsS Msure s → NecC lib f (CGoal.next Lsure th) s := by
   intro s hs hnf
-  have prod : ∀ tm x y, (¬ FitsS Hsure x ∨ ¬ FitsS Tsure y) →
+  have prod : ∀ tm x y, (¬ FitsS Hs x ∨ ¬ FitsS Tsure y) →
       BadC (CGoal.next Lsure th) tm (toneOf tm (K x y)) := fun tm x y h => by
     cases hk : K x y with
     | none => exact Or.inl rfl
@@ -373,7 +373,7 @@ theorem nec_consG {lib : Lib} {P : Noun → Prop} {K : Noun → Noun → Option 
           · cases hq : pureEval q s with
             | none => rw [hq] at e; simp only [toneOf] at e; subst e; exact Or.inl rfl
             | some y => rw [hq] at e; simp only [toneOf] at e; exact absurd e (hn y)
-          · exact prod tm _ y (Or.inl nx)
+          · exact prod tm _ y (Or.inl fun h => nx (hsH _ h))
     · obtain ⟨rh, mh, B⟩ := N.2 gul tm
       have MB := M.bwd hs mh
       rcases B with rfl | ⟨x, rfl, nx⟩
@@ -385,7 +385,7 @@ theorem nec_consG {lib : Lib} {P : Noun → Prop} {K : Noun → Noun → Option 
           exact ⟨_, B2.1 (fun _ e => by cases e), Or.inl rfl⟩
         | some y =>
           rw [hq] at B2; simp only [toneOf] at B2
-          exact ⟨_, B2.2 y _ rfl rfl, prod tm x y (Or.inl nx)⟩
+          exact ⟨_, B2.2 y _ rfl rfl, prod tm x y (Or.inl fun h => nx (hsH _ h))⟩
 
 /-- **What the assembly of the cons's sure part reads**, besides the parts'
 `RunOKGen`: the copy's root block (from the merged sure need it fills both
@@ -393,7 +393,8 @@ parts' sure needs and hops to `np.th`), the split's root block (it builds
 `L.sure` from the halves and hops to `th`), the parts' agreement from the
 whole's (`q`'s at the input need `pair ned dp`, so `p`'s witness survives
 `q`), and where the registers lie. -/
-structure ConsSemPre (lib : Lib) (K : Noun → Noun → Option Noun) (L : Lazy S) (th jq : Jmp) (hed tel : Lazy S) (g0 gS g2 g3 g1 : Gen Map)
+structure ConsSemPre (lib : Lib) (K : Noun → Noun → Option Noun) (L : Lazy S) (th jq : Jmp) (hed : Lazy S) (hs : Sure S)
+    (tel : Lazy S) (g0 gS g2 g3 g1 : Gen Map)
     (nq np nex : NextL S) : Prop where
   copy : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries nex.laz).map Prod.fst →
@@ -407,11 +408,13 @@ structure ConsSemPre (lib : Lib) (K : Noun → Noun → Option Noun) (L : Lazy S
     ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries nex.laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf)) →
     ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st' : σ) (t : Trace) (R : Map (Option Noun)) (x y z : Noun),
-      K x y = some z → HoldsN hed.sure.ned R x → HoldsN tel.sure.ned R y →
+      K x y = some z → HoldsN hs.ned R x → HoldsN tel.sure.ned R y →
       ∃ R', goJ lib O c gul st' R t jq = goJ lib O c gul st' R' t th ∧ HoldsN L.sure.ned R' z ∧
         ∀ z, ¬ NMem L.sure.ned z → (z < g0.re ∨ gS.re ≤ z) → SkaModel.read z R' = SkaModel.read z R
-  sfit : ∀ x y z, K x y = some z → (FitsS L.sure z ↔ FitsS hed.sure x ∧ FitsS tel.sure y)
-  snone : ∀ x y, K x y = none → ¬ FitsS hed.sure x
+  sfit : ∀ x y z, K x y = some z → (FitsS L.sure z ↔ FitsS hs x ∧ FitsS tel.sure y)
+  snone : ∀ x y, K x y = none → ¬ FitsS hs x
+  sH : ∀ x, FitsS hs x → FitsS hed.sure x
+  hks : ∀ x, NMem hs.ned x → (NMem L.sure.ned x ∨ (g0.re ≤ x ∧ x < gS.re)) ∧ ¬ NMem tel.sure.ned x
   cfit : ∀ z, FitsS nex.laz.sure z ↔ FitsS np.laz.sure z ∧ FitsS nq.laz.sure z
   agP : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul : Noun) (s0 s : Noun),
@@ -441,7 +444,7 @@ structure ConsSemPre (lib : Lib) (K : Noun → Noun → Option Noun) (L : Lazy S
 
 section Asm
 variable {lib : Lib} {N : Needs} {P : Noun → Prop} {K : Noun → Noun → Option Noun} {f fp fq : Noun} {nm p q : Nomm}
-  {L hed tel : Lazy S} {th jq : Jmp}
+  {L hed tel : Lazy S} {hs : Sure S} {th jq jo : Jmp}
   {g0 gS g2 g3 g1 : Gen Map} {nq np nex : NextL S} {Qp Qq : Wit}
 
 theorem cs_hc {cf : Map (Nat × List Nat)} {g : Gen Map} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
@@ -451,7 +454,7 @@ theorem cs_hc {cf : Map (Nat × List Nat)} {g : Gen Map} (hcf : ∀ k, k < g1.re
 
 /-- A register of `ned` is in none of the parts' sure needs.  (The cons
 does not yet let a fill read its sure registers: `NedOK.two`.) -/
-theorem cs_ned (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g1 nq np nex) {ned : Need}
+theorem cs_ned (X : ConsSemPre (Map := Map) lib K L th jq hed hs tel g0 gS g2 g3 g1 nq np nex) {ned : Need}
     (hned : NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned) (x : Nat) (hx : NMem ned x)
     (m : NMem np.laz.sure.ned x ∨ NMem nq.laz.sure.ned x ∨ NMem hed.sure.ned x ∨ NMem tel.sure.ned x) : False := by
   rcases hned.two hx with h | h
@@ -459,7 +462,7 @@ theorem cs_ned (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g1
   · exact h.2 (Or.inl (X.orig x h.1 m))
 
 /-- The registers the whole keeps are kept by every step. -/
-theorem cs_keep (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g1 nq np nex) {ned : Need}
+theorem cs_keep (X : ConsSemPre (Map := Map) lib K L th jq hed hs tel g0 gS g2 g3 g1 nq np nex) {ned : Need}
     (hned : NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned) (x : Nat)
     (hx : KeepN g0.re (SuOf nex.laz) (fun x => NMem L.sure.ned x) ned x) :
     ¬ NMem np.laz.sure.ned x ∧ ¬ NMem nq.laz.sure.ned x ∧ ¬ NMem hed.sure.ned x ∧ ¬ NMem tel.sure.ned x := by
@@ -472,6 +475,30 @@ theorem cs_keep (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g
   exact ⟨fun m => h (Or.inl m), fun m => h (Or.inr (Or.inl m)), fun m => h (Or.inr (Or.inr (Or.inl m))),
     fun m => h (Or.inr (Or.inr (Or.inr m)))⟩
 
+/-- **The step from the second part's jump `jq` to the split's block `jo`**
+(B11): it fills the split's half `hs` with the first part's value from `ned`,
+the first part's witness `dp` and the agreement of the whole's entries, using
+registers from `g2.re` on that are not `ned`'s or `dp`'s, or crashes where the
+value does not fit `hs`.  Without parking it is nothing (`consFill_refl`:
+`jo = jq`, `hs = hed.sure`); when `+past` parks the first part's half behind a
+block, it is that block, filled by the first part's front. -/
+def ConsFill (lib : Lib) (Qp : Wit) (hed : Lazy S) (hs : Sure S) (jq jo : Jmp) (L : Lazy S) (g0 g2 g1 : Gen Map)
+    (nex : NextL S) : Prop :=
+  ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
+      NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+      (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+    ∀ (st' : σ) (t : Trace) (R : Map (Option Noun)) (x : Noun) (dp : Need) (wp : Noun), Qp s x dp wp →
+      HoldsN ned R s0 → HoldsN dp R wp → FitsS hed.sure x → HoldsN hed.sure.ned R x →
+      (FitsS hs x → ∃ R', goJ lib O c gul st' R t jq = goJ lib O c gul st' R' t jo ∧ HoldsN hs.ned R' x ∧
+        ∀ z, (z < g2.re ∨ NMem ned z ∨ NMem dp z) → ¬ NMem hs.ned z → SkaModel.read z R' = SkaModel.read z R) ∧
+      (¬ FitsS hs x → goJ lib O c gul st' R t jq = some (Tone.two t, st'))
+
+/-- **No step between the second part and the split's block** (no parking). -/
+theorem consFill_refl (lib : Lib) (Qp : Wit) (hed : Lazy S) (jq : Jmp) (L : Lazy S) (g0 g2 g1 : Gen Map)
+    (nex : NextL S) : ConsFill (Map := Map) lib Qp hed hed.sure jq jq L g0 g2 g1 nex :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ _ R _ _ _ _ _ _ fx hH => ⟨fun _ => ⟨R, rfl, hH, fun _ _ _ => rfl⟩, fun nf => absurd fx nf⟩
+
 /-- **`SemG` of the general cons** (B9: at the parts' tones, `cs_goal_cons`;
 the second part pure only where the first's half can fail, `Mq`). -/
 theorem semG_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s ∧ ∃ x, ¬ FitsS hed.sure x) fq q)
@@ -479,7 +506,8 @@ theorem semG_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s �
     (dp3 : ∀ s v d w r, Qp s v d w → NMem d r → g2.re ≤ r ∧ r < g3.re)
     (dq2 : ∀ s v d w r, Qq s v d w → NMem d r → gS.re ≤ r ∧ r < g2.re)
     (hgh : ∀ x, x < g0.re → GoalReg hed x → GoalReg L x) (hgt : ∀ x, x < g0.re → GoalReg tel x → GoalReg L x)
-    (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
+    (X : ConsSemPre (Map := Map) lib K L th jo hed hs tel g0 gS g2 g3 g1 nq np nex)
+    (F : ConsFill (Map := Map) lib Qp hed hs jq jo L g0 g2 g1 nex) :
     SemG lib N P f L th (consWit K Qp Qq) g0 g1 nex := by
   intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
   obtain ⟨n', hn', rh, eh, H⟩ := M.fwd hs hm
@@ -505,10 +533,19 @@ theorem semG_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s �
     rw [consT_unique (fun a b ha hb => Option.some.inj (ha.symm.trans hb)) H CT]
     exact HG
   refine cs_goal_cons (lo0 := g0.re) (loS := gS.re) (lo2 := g2.re) hj hQ1 hn1
-    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ (fun _ h => h) X.sfit X.snone
-    (fun st' R x y _ _ _ fx hH hT _ _ _ _ => ⟨fun z hk _ =>
-        let ⟨R', e, hL, k⟩ := Srun σ O gul st' t R x y z hk hH hT; ⟨R', e, hL, fun z h1 h2 _ => k z h1 h2⟩,
-      fun nf => absurd fx nf⟩)
+    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ X.sH X.sfit X.snone
+    (fun st' R x y dp wp hq fx hH hT hn' hd hI' hle' => by
+      have Fl := F cf hcf c ned σ O gul s0 s hned ag st' t R x dp wp hq hn' hd fx hH
+      refine ⟨fun z hk fh => ?_, fun nf => ⟨Tone.two t, st', hI', Needs.le_refl _, Fl.2 nf,
+        ToneRel.two (htr.imp fun _ _ => FrameRel.mono hle')⟩⟩
+      obtain ⟨R1, e1, hS1, k1⟩ := Fl.1 fh
+      have hT1 : HoldsN tel.sure.ned R1 y := HoldsN.agree _ (fun w hw => k1 w
+        (Or.inl (by have := X.tlo w hw; omega)) (fun m => (X.hks w m).2 hw)) hT
+      obtain ⟨R', e2, hL, k2⟩ := Srun σ O gul st' t R1 x y z hk hS1 hT1
+      refine ⟨R', e1.trans e2, hL, fun w h1 h2 h3 => (k2 w h1 h2).trans (k1 w h3 (fun m => ?_))⟩
+      rcases (X.hks w m).1 with h | ⟨l1, l2⟩
+      · exact h1 h
+      · omega)
     X.qk X.hk (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inl m))))
     (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inr m))))
     (fun v d w z hq hz => ⟨fun m => by have := X.tlo z m; have := (dp3 s v d w z hq hz).1; omega,
@@ -545,7 +582,8 @@ theorem semGW_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s 
     (dp3 : ∀ s v d w r, Qp s v d w → NMem d r → g2.re ≤ r ∧ r < g3.re)
     (dq2 : ∀ s v d w r, Qq s v d w → NMem d r → gS.re ≤ r ∧ r < g2.re)
     (hgh : ∀ x, x < g0.re → GoalReg hed x → GoalReg L x) (hgt : ∀ x, x < g0.re → GoalReg tel x → GoalReg L x)
-    (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
+    (X : ConsSemPre (Map := Map) lib K L th jo hed hs tel g0 gS g2 g3 g1 nq np nex)
+    (F : ConsFill (Map := Map) lib Qp hed hs jq jo L g0 g2 g1 nex) :
     SemGW lib N P f L th (consWit K Qp Qq) g0 g1 nex := by
   intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
   have re1 := X.re3; have re2 := X.re2; have reS := X.reS; have re0 := X.re0
@@ -569,10 +607,19 @@ theorem semGW_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s 
     obtain ⟨r', CT, HG⟩ := CG
     exact ⟨r', M.bwdT hs mh CT, HG⟩
   refine cs_goal_cons (lo0 := g0.re) (loS := gS.re) (lo2 := g2.re) hj hQ1 hn1
-    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ (fun _ h => h) X.sfit X.snone
-    (fun st' R x y _ _ _ fx hH hT _ _ _ _ => ⟨fun z hk _ =>
-        let ⟨R', e, hL, k⟩ := Srun σ O gul st' t R x y z hk hH hT; ⟨R', e, hL, fun z h1 h2 _ => k z h1 h2⟩,
-      fun nf => absurd fx nf⟩)
+    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ X.sH X.sfit X.snone
+    (fun st' R x y dp wp hq fx hH hT hn' hd hI' hle' => by
+      have Fl := F cf hcf c ned σ O gul s0 s hned ag st' t R x dp wp hq hn' hd fx hH
+      refine ⟨fun z hk fh => ?_, fun nf => ⟨Tone.two t, st', hI', Needs.le_refl _, Fl.2 nf,
+        ToneRel.two (htr.imp fun _ _ => FrameRel.mono hle')⟩⟩
+      obtain ⟨R1, e1, hS1, k1⟩ := Fl.1 fh
+      have hT1 : HoldsN tel.sure.ned R1 y := HoldsN.agree _ (fun w hw => k1 w
+        (Or.inl (by have := X.tlo w hw; omega)) (fun m => (X.hks w m).2 hw)) hT
+      obtain ⟨R', e2, hL, k2⟩ := Srun σ O gul st' t R1 x y z hk hS1 hT1
+      refine ⟨R', e1.trans e2, hL, fun w h1 h2 h3 => (k2 w h1 h2).trans (k1 w h3 (fun m => ?_))⟩
+      rcases (X.hks w m).1 with h | ⟨l1, l2⟩
+      · exact h1 h
+      · omega)
     X.qk X.hk (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inl m))))
     (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inr m))))
     (fun v d w z hq hz => ⟨fun m => by have := X.tlo z m; have := (dp3 s v d w z hq hz).1; omega,
@@ -608,13 +655,14 @@ theorem semCoreG_consG (M : MinkCC lib P K f fp fq)
     {xq xp : Bool} (Rq : RunOKGen (Map := Map) lib N P fq tel jq Qq xq gS g2 nq)
     (Rp : RunOKGen (Map := Map) lib N P fp hed nq.th Qp xp g2 g3 np)
     (hgh : ∀ x, x < g0.re → GoalReg hed x → GoalReg L x) (hgt : ∀ x, x < g0.re → GoalReg tel x → GoalReg L x)
-    (X : ConsSemPre (Map := Map) lib K L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
+    (X : ConsSemPre (Map := Map) lib K L th jo hed hs tel g0 gS g2 g3 g1 nq np nex)
+    (F : ConsFill (Map := Map) lib Qp hed hs jq jo L g0 g2 g1 nex) :
     SemG lib N P f L th (consWit K Qp Qq) g0 g1 nex ∧
     SemGW lib N P f L th (consWit K Qp Qq) g0 g1 nex ∧
     ∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f (CGoal.next L.sure th) s :=
-  ⟨semG_consG M Mq Rp.sem Rq.sem Rp.dreg Rq.dreg hgh hgt X,
-   semGW_consG M Mq Rp.semB Rq.semB Rp.dreg Rq.dreg hgh hgt X,
-   nec_consG M Mp Mq Rp.nec Rq.nec X.cfit X.sfit⟩
+  ⟨semG_consG M Mq Rp.sem Rq.sem Rp.dreg Rq.dreg hgh hgt X F,
+   semGW_consG M Mq Rp.semB Rq.semB Rp.dreg Rq.dreg hgh hgt X F,
+   nec_consG M Mp Mq Rp.nec Rq.nec X.cfit X.sH X.sfit⟩
 
 /-- **`MinkEq` on fewer subjects.** -/
 theorem MinkEq.sub {lib : Lib} {P P' : Noun → Prop} {f : Noun} {nm : Nomm} (h : MinkEq lib P f nm)
