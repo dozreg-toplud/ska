@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DownPar` FROM DPV, MOST STEPS (track C2, 2026-12-07, `reports-2026-12-07/track-C2.md`; ebea919a,
+  3bc54e58, 482df406, 50e2b8d9, 11f1feff, 98185ce1, 3b26527c).  DPV: no jump passes a register that a
+  block reachable from its target defines or will define (a parameter, an op's destination, a
+  register of the sure need of a goal-tree node entered there, or of a req need of a soft call whose
+  head it is); EXECUTED, 0 failures, at every sub-run of `runLCS2` before and after (483 compiles,
+  `RawStRunCheck` mode 16384) and at the six finish stages (`checks/Ska/DownParRunCheck.lean`); the
+  age form is FALSE (`+sect` threads a branch register into a younger join parameter).  Settled from
+  the Hoon by the coordinator, the author told for information.  `DownParV bl V` (`Ska/DownParV.lean`,
+  `Opt.DownPar` its instance at no virtual parameter) and `downParV_grow`; DPV through `QM` steps,
+  `+forl`, `+fork-need` (`DownParVSteps.lean`), `+sect`'s threading through `cond` given `SectCondOK`
+  (`DownParVSect.lean`), the quiet finish stages; `toStraightF_downPar` (both paths of `+to-straight`,
+  given `UnproxyArgPar`); `downPar_finishLFCS2` at `pes = ~` from `SoftDoneSt` (a theorem on treaps),
+  `RunEndDPV`, `SoftDoneDP`, `UnproxyArgPar`.  `RunEndDPV` needs `KUStepsI.neutral` over `NPJ` (new
+  blocks pass nothing) and `JmpLt` in the state clause.  `full17_linked` byte-identical.
 - `SoftDisj`, THE SOFT SHAPES AND `req`'S NEEDS ARE THEOREMS; `CovNode` WIRED (track W20,
   2026-12-07, `reports-2026-12-07/track-W20.md`; 5f66c1db, e9499ebf, 9a304468, 00105515, 555bcc63,
   1b6a4189, c889e330).  `ok` is taken off a set of labels (`HasGen.ok Δ`) and passed along the frame
