@@ -1,3 +1,4 @@
+import checks.Sweep
 import lemmas.Ska.RawInvCheckCX
 import lemmas.Ska.Opt
 
@@ -163,27 +164,32 @@ def staticB (o : Option (Straight FM)) : Bool := match o with
 /-- Every run returned an `endOf`: no failure of `EntryOK`, nothing stuck. -/
 def allEnd (l : List Nat) : Bool := l.getD 0 0 == l.getD 1 0
 
-#guard statsN (oraE 0) (enumX.map mono) == [183600, 183600, 0, 0, 0, 0, 0, 0]
-#guard statsN (oraE 0) (enumX.map naryX) == [183600, 183600, 0, 0, 0, 0, 0, 0]
+-- The full sweeps on all 4,080 / 3,960 nomms (106 s: `statsN (oraE 0) (enumX.map mono)` and `.. naryX`
+-- `== [183600, 183600, 0, 0, 0, 0, 0, 0]`, the four oracles on `enumCX` `== [178200, 178200, 0, ..]`, the
+-- static facts, `countB hasSplitB .. == 8064`, `countB gapB .. == 1824`, no `~` passed `== 0`) are in
+-- `tools/sweeps/EntryCheck.lean` (track T5, 2026-12-07; last run: all same); here every 10th nomm.
+#guard ((Sweep.stride 10 enumX).length, (Sweep.stride 10 enumCX).length) == (408, 396)
+#guard statsN (oraE 0) ((Sweep.stride 10 enumX).map mono) == [18360, 18360, 0, 0, 0, 0, 0, 0]
+#guard statsN (oraE 0) ((Sweep.stride 10 enumX).map naryX) == [18360, 18360, 0, 0, 0, 0, 0, 0]
 #guard ords.all fun o => allEnd (statsN (oraE 0) ((enumX.take 1000).map (naryO o Cape.no)))
 #guard ords.all fun o => allEnd (statsN (oraE 0) ((enumX.take 1000).map (naryO o (Cape.cell Cape.no Cape.no))))
-#guard (List.range 4).all fun k => statsN (oraE k) (enumCX.map (finishLUC (S := LS) (Map := FM) envR)) ==
-  [178200, 178200, 0, 0, 0, 0, 0, 0]
-#guard (List.range 4).all fun k => statsN (oraE k) (enumCX.map naryC) == [178200, 178200, 0, 0, 0, 0, 0, 0]
+#guard (List.range 4).all fun k => statsN (oraE k) ((Sweep.stride 10 enumCX).map (finishLUC (S := LS) (Map := FM) envR)) ==
+  [17820, 17820, 0, 0, 0, 0, 0, 0]
+#guard (List.range 4).all fun k => statsN (oraE k) ((Sweep.stride 10 enumCX).map naryC) == [17820, 17820, 0, 0, 0, 0, 0, 0]
 
 /-! The two static facts, on both final passes, the raw run blocks of
 `enumX`, and `enumCX`; not vacuous. -/
-#guard (enumX.map mono ++ enumX.map naryX).all staticB
+#guard ((Sweep.stride 10 enumX).map mono ++ (Sweep.stride 10 enumX).map naryX).all staticB
 #guard enumX.all fun nm => ((runX nm).map fun (_, g) => celGuardB ⟨NeedOrd.this, 0, g.blocks⟩) == some true
-#guard (enumCX.map (finishLUC (S := LS) (Map := FM) envR) ++ enumCX.map naryC).all staticB
+#guard ((Sweep.stride 10 enumCX).map (finishLUC (S := LS) (Map := FM) envR) ++ (Sweep.stride 10 enumCX).map naryC).all staticB
 def countB (P : Straight FM → Bool) (l : List (Option (Straight FM))) : Nat :=
   (l.filter fun o => match o with | some c => P c | Option.none => false).length
 
 def argsB' (c : Straight FM) : Bool :=
   (blocksOf c.blocks).any fun (_, b) => (getJmps b.fin).any fun j => !j.args.isEmpty
 
-#guard countB hasSplitB (enumX.map mono ++ enumX.map naryX) == 8064
-#guard countB gapB (enumX.map mono ++ enumX.map naryX) == 1824
+#guard countB hasSplitB ((Sweep.stride 10 enumX).map mono ++ (Sweep.stride 10 enumX).map naryX) == 800
+#guard countB gapB ((Sweep.stride 10 enumX).map mono ++ (Sweep.stride 10 enumX).map naryX) == 180
 #guard countB argsB' (enumX.map naryX) == 3360
 
 /-- No block at all passes `~`, and every block meets the guard: the form a
@@ -200,7 +206,7 @@ def runBlocksB (r : Option (NextL LS × Comp.Gen FM)) : Bool := match r with
 #guard (sixes ++ enumX).all fun nm =>
   runBlocksB (runL nm (CGoal.toL (CGoal.next (lazyReg 0) (jmp0 1) : CGoal LS)) [] gY) &&
   runBlocksB (runL nm (CGoal.toL (CGoal.pick (jmp0 1) (jmp0 2) : CGoal LS)) [] gP)
-#guard countB (fun c => !allNoneFreeB c.blocks) (enumX.map mono ++ enumX.map naryX) == 0
+#guard countB (fun c => !allNoneFreeB c.blocks) ((Sweep.stride 10 enumX).map mono ++ (Sweep.stride 10 enumX).map naryX) == 0
 #guard enumCX.all fun nm => runBlocksB (runC nm)
 
 end EntryCheck
