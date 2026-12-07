@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hA : CalleeNeedsAlloc` A THEOREM FROM THE TOP's OTHER HYPOTHESES (track T7b, 2026-12-07, continuation of T7,
+  `reports-2026-12-07/track-T7b.md`; d49757f2).  New `Glue/NeedsAllocOf.lean`: `calleeNeedsAlloc_of hD
+  spRestReach17 hL.rest : CalleeNeedsAlloc (UnaryRun ArP)`, no premise of its own.  The need a record gives a
+  read callee is fixed by the pill (`recNeed_eq`); every record shares `NM` and `CA` (`+compile-scc-in` is one
+  Nock run); a member's callee need is read once (`needRead_unique`); an outside callee with an entry has the
+  entry's need (`agree`), one without by the table's compile of the miss (`calleeCompiled_heights0DS`,
+  `cccMiss_unique`); the record `gateRestAt_of_leaves` builds is at `envTab`, whose needs are `OrdAlloc`
+  (`envTab_need_alloc`).  NOT WIRED: dropping `hA` from `full17_linked` is one line (an `example` with that
+  wiring typechecks, `scratch-2026-12-07/track-t7/t7b/Rewire.lean`); asked the user.  `full17_linked`
+  byte-identical.
 - THE KIND-1 STEP OF `+soft-done` WITH TRIES (track O49j, 2026-12-07, continuation of O49i,
   `reports-2026-12-07/track-O49j.md`; 57868dbe .. 24802c36).  New `Ska/DefFirstRunK1.lean`: `softInv_k1` (at an
   entry `SoftK1`: kind 1, tries, `+soft-free` true before the entry, the step keeps `SoftInv`, given
