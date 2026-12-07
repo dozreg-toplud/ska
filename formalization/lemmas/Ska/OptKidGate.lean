@@ -2431,6 +2431,7 @@ theorem kidGate_of_pass {n : Nat} {bl : Map Blob} (h : KidPass n bl) : KidGate f
 #check @Knows
 #check @KidOrphan
 #check @knows_of_knower
+#check @Src.copy
 #check @src_mono
 #check @knows_mono
 #check @guard_mono
