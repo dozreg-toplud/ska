@@ -5,7 +5,7 @@ import lemmas.Ska.RunTotalDone
 
 `+soft-done` (`softDone softEmit`) answers where `softEmit` answers at every entry of the soft map in
 turn.  Here its asserts are read as facts of ONE entry at the state where its `softEmit` starts
-(`EmitOK`, executed at the 163 entries of the 501 `%done` runs, `checks/Ska/DoneFinCheck.lean`):
+(`SoftEmitOK`, executed at the 163 entries of the 501 `%done` runs, `checks/Ska/DoneFinCheck.lean`):
 
 * the head block is `[~ * %hop ~ *]`, the block `last` is `[~ ~ %hop ~ *]`, `kin ≤ 2`, the `out` of a
   call is a block, at `%mean` the epilogue `aux` and the block `plain` have the shapes of their
@@ -13,10 +13,10 @@ turn.  Here its asserts are read as facts of ONE entry at the state where its `s
   cuts of `req` answer with tries whose needs `+need-ord-alloc-regs` takes (`CutOK`, a fact of the
   entry's data at every state where the registers of `req` are made);
 * **`softEmit_ret`**: `softEmit` answers at such an entry, from a state whose every successor block is
-  there (`Closed`, for `+soft-free`), writing only fresh blocks and the entry's own labels (`ExtW`);
+  there (`NextClosed`, for `+soft-free`), writing only fresh blocks and the entry's own labels (`ExtW`);
 * **`softDoneL_ret`**: over a list of entries with pairwise disjoint labels (`SoftDisj`), from a
   state with `RG` and the graph facts (`GI`), `+soft-done` answers (the entries' facts pass from one
-  entry to the next by the frame `ExtW`, `Closed` comes back at each entry from `bg_gx_of`).
+  entry to the next by the frame `ExtW`, `NextClosed` comes back at each entry from `bg_gx_of`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -113,7 +113,7 @@ theorem reN_ret : ∀ (n : Nat) (g : Gen Map),
 /-! ## `+soft-free` answers on a closed graph -/
 
 /-- **Every successor `+soft-free` follows from a block is a block.** -/
-def Closed (g : Gen Map) : Prop := ∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ finNext b.fin, HasB g x
+def NextClosed (g : Gen Map) : Prop := ∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ finNext b.fin, HasB g x
 
 theorem finNext_jump {f : Termin} {x : Nat} (h : x ∈ finNext f) : ∃ j ∈ finJumps f, j.there = x := by
   cases f <;> simp only [finNext, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at h <;>
@@ -122,14 +122,14 @@ theorem finNext_jump {f : Termin} {x : Nat} (h : x ∈ finNext f) : ∃ j ∈ fi
     | (rcases h with h | h <;> exact ⟨_, by simp [finJumps], h.symm⟩)
 
 /-- The block graph and the complete graph close the graph. -/
-theorem closed_of {g : Gen Map} (hb : BG g) (hx : GX g) : Closed g := fun k b hk x hn => by
+theorem nextClosed_of {g : Gen Map} (hb : BG g) (hx : GX g) : NextClosed g := fun k b hk x hn => by
   obtain ⟨j, hj, rfl⟩ := finNext_jump hn
   obtain ⟨l1, l2, -⟩ := (hb.blk k b hk).2.2.2 j (finJumps_sub_finTs hj)
   exact hx.1 _ l1 l2
 
 /-- `+emit` keeps a closed graph where the block's successors are blocks or the new label. -/
-theorem Closed.emitted {g : Gen Map} (h : Closed g) (hd : g.drop = false) {b : Blob}
-    (hb : ∀ x ∈ finNext b.fin, HasB g x ∨ x = g.bo) : Closed (g.emitted b) := by
+theorem NextClosed.emitted {g : Gen Map} (h : NextClosed g) (hd : g.drop = false) {b : Blob}
+    (hb : ∀ x ∈ finNext b.fin, HasB g x ∨ x = g.bo) : NextClosed (g.emitted b) := by
   have eg : ∀ k, HoonMap.get (g.emitted b).blocks k = if k = g.bo then some b else HoonMap.get g.blocks k :=
     fun k => by simp only [Gen.emitted, hd, Bool.false_eq_true, if_false, HoonMap.get_put]
   have hh : ∀ x, HasB g x ∨ x = g.bo → HasB (g.emitted b) x := fun x hx => by
@@ -146,9 +146,9 @@ theorem Closed.emitted {g : Gen Map} (h : Closed g) (hd : g.drop = false) {b : B
   · exact hh x (Or.inl (h k b' hk x hn))
 
 /-- `+emir` keeps a closed graph where the block's successors are blocks or its label. -/
-theorem Closed.emir {g : Gen Map} (h : Closed g) (hd : g.drop = false) {a : Nat} {b : Blob}
+theorem NextClosed.emir {g : Gen Map} (h : NextClosed g) (hd : g.drop = false) {a : Nat} {b : Blob}
     (hb : ∀ x ∈ finNext b.fin, HasB g x ∨ x = a) :
-    Closed (if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := by
+    NextClosed (if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := by
   rw [if_neg (by rw [hd]; exact Bool.false_ne_true)]
   have hh : ∀ x, HasB g x ∨ x = a → HasB ({ g with blocks := HoonMap.put g.blocks a b } : Gen Map) x :=
     fun x hx => by
@@ -167,7 +167,7 @@ theorem Closed.emir {g : Gen Map} (h : Closed g) (hd : g.drop = false) {a : Nat}
 theorem ret_emir (a : Nat) (b : Blob) (g : Gen Map) :
     Ret (emir a b : CM Map Unit) g fun _ g' => ExtW (· = a) g g' ∧
       (g.drop = false → HoonMap.get g'.blocks a = some b) ∧
-      (Closed g → g.drop = false → (∀ x ∈ finNext b.fin, HasB g x ∨ x = a) → Closed g') :=
+      (NextClosed g → g.drop = false → (∀ x ∈ finNext b.fin, HasB g x ∨ x = a) → NextClosed g') :=
   ⟨_, _, emir_apply a b g, extW_emir a b g, fun hd => by simp [hd, HoonMap.get_put], fun C hd hb => C.emir hd hb⟩
 
 /-- **`+soft-free` answers** on a closed graph from blocks that are there, with fuel above the
@@ -361,7 +361,7 @@ def CutOK (s : SoftCall) : Prop :=
 /-- **What `+soft-emit` asks of one entry `(o, s)` at the state `g` where it starts** (its asserts,
 and that the walk of `+soft-free` starts at a block; executed at the 163 entries of the 501 `%done`
 runs after the run and where `+soft-done` starts, `checks/Ska/DoneFinCheck.lean`). -/
-structure EmitOK (g : Gen Map) (o : Nat) (s : SoftCall) : Prop where
+structure SoftEmitOK (g : Gen Map) (o : Nat) (s : SoftCall) : Prop where
   drop : g.drop = false
   key : HasB g o
   head : s.head < g.bo ∧ ∃ b t, HoonMap.get g.blocks s.head = some b ∧ b.par = [] ∧ b.fin = Termin.hop t ∧
@@ -392,9 +392,9 @@ theorem blobAt_ret {o : Nat} {g : Gen Map} {b : Blob} (hb : HoonMap.get g.blocks
 theorem hasB_emitted_self {g : Gen Map} (hd : g.drop = false) (b : Blob) : HasB (g.emitted b) g.bo := by
   unfold HasB; simp [Gen.emitted, hd, HoonMap.get_put]
 
-theorem Closed.re {g : Gen Map} (h : Closed g) (k : Nat) : Closed { g with re := k } := h
+theorem NextClosed.re {g : Gen Map} (h : NextClosed g) (k : Nat) : NextClosed { g with re := k } := h
 
-theorem Closed.onlyRe {g g' : Gen Map} (h : Closed g) (o : OnlyRe g g') : Closed g' := by
+theorem NextClosed.onlyRe {g g' : Gen Map} (h : NextClosed g) (o : OnlyRe g g') : NextClosed g' := by
   obtain ⟨k, rfl, -⟩ := o; exact h
 
 /-- **The `%mean` branch of `+soft-emit` answers** at an epilogue and a block `plain` of the
@@ -442,7 +442,7 @@ theorem softEmitMean_ret {aux : Option (Nat × Noun)} {out plain : Nat} {flag : 
 
 /-- **`+soft-emit` answers** at an entry with its facts, from a closed graph; it writes only fresh
 blocks and the entry's own labels. -/
-theorem softEmit_ret {g : Gen Map} {o : Nat} {s : SoftCall} (E : EmitOK g o s) (C : Closed g) :
+theorem softEmit_ret {g : Gen Map} {o : Nat} {s : SoftCall} (E : SoftEmitOK g o s) (C : NextClosed g) :
     Ret (softEmit o s : CM Map Unit) g fun _ g' => ExtW (SoftLab s) g g' := by
   unfold softEmit
   by_cases hq : s.req = []
@@ -486,9 +486,9 @@ theorem softEmit_ret {g : Gen Map} {o : Nat} {s : SoftCall} (E : EmitOK g o s) (
       (fun f g' hre => softFlag_ret fun t h => (hT2 t h).mono hre)).mono fun _ g' X => (ExtW.onlyRe O2).trans X
   rw [if_neg hk2]
   have hd2 : g2.drop = false := s2.2.2.2.trans E.drop
-  have C2 : Closed g2 := C.onlyRe O2
+  have C2 : NextClosed g2 := C.onlyRe O2
   have hout : s.kin = 0 → HasB g2 s.out := fun k => by unfold HasB; rw [s2.2.1]; exact E.out k
-  refine Ret.bind (Q := fun pes g3 => ExtW (SoftLab s) g2 g3 ∧ HasB g3 pes ∧ Closed g3 ∧ g3.drop = false) ?pes
+  refine Ret.bind (Q := fun pes g3 => ExtW (SoftLab s) g2 g3 ∧ HasB g3 pes ∧ NextClosed g3 ∧ g3.drop = false) ?pes
     fun pes g3 h3 => ?_
   case pes =>
     by_cases hk1 : s.kin = 1
@@ -560,8 +560,8 @@ other). -/
 def SoftDisj (p q : Nat × SoftCall) : Prop := ∀ x, SoftLab p.2 x → ¬ SoftLab q.2 x
 
 /-- **An entry keeps its facts** over a step that writes only fresh blocks and apart from its labels. -/
-theorem EmitOK.ext {g g' : Gen Map} {o : Nat} {s : SoftCall} {W : Nat → Prop} (E : EmitOK g o s)
-    (X : ExtW W g g') (hW : ∀ x, SoftLab s x → ¬ W x) : EmitOK g' o s where
+theorem SoftEmitOK.ext {g g' : Gen Map} {o : Nat} {s : SoftCall} {W : Nat → Prop} (E : SoftEmitOK g o s)
+    (X : ExtW W g g') (hW : ∀ x, SoftLab s x → ¬ W x) : SoftEmitOK g' o s where
   drop := X.drop.trans E.drop
   key := X.has _ E.key
   head := by
@@ -584,15 +584,15 @@ theorem EmitOK.ext {g g' : Gen Map} {o : Nat} {s : SoftCall} {W : Nat → Prop} 
   cut := E.cut
 
 /-- **`+soft-done` over a list answers** from a state with `RG` and the graph facts, where every
-entry has its needs (`SoftEnt`) and its facts (`EmitOK`) and the labels of the entries are apart. -/
+entry has its needs (`SoftEnt`) and its facts (`SoftEmitOK`) and the labels of the entries are apart. -/
 theorem softDoneL_ret : ∀ (l : List (Nat × SoftCall)) (g : Gen Map), RG g → GI 0 g →
-    (∀ p ∈ l, SoftEnt g p.2 ∧ EmitOK g p.1 p.2) → l.Pairwise SoftDisj →
+    (∀ p ∈ l, SoftEnt g p.2 ∧ SoftEmitOK g p.1 p.2) → l.Pairwise SoftDisj →
     Ret (softDoneL softEmit l : CM Map Unit) g fun _ _ => True
   | [], g, _, _, _, _ => by unfold softDoneL; exact Ret.pure trivial
   | (x, s) :: rest, g, R, G, hE, hP => by
     unfold softDoneL
     obtain ⟨B, X⟩ := bg_gx_of R G
-    obtain ⟨u1, g1, e1, X1⟩ := softEmit_ret (hE _ List.mem_cons_self).2 (closed_of B X)
+    obtain ⟨u1, g1, e1, X1⟩ := softEmit_ret (hE _ List.mem_cons_self).2 (nextClosed_of B X)
     obtain ⟨R1, -, K1⟩ := rg_softEmit R (hE _ List.mem_cons_self).1 e1
     have G1 := (gm_softEmit (o := 0) x s).gi _ _ _ e1 G
     have hP' := List.pairwise_cons.mp hP
@@ -611,7 +611,7 @@ lists the entries of the map, each key once. -/
 theorem softDone_some {tapS : Map SoftCall → List (Nat × SoftCall)}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
     {g3 : GenSf Map} (R : RG g3.g) (G : GI 0 g3.g) (H : SoftMapOK g3.g g3.soft)
-    (hE : ∀ k s, HoonMap.get g3.soft k = some s → EmitOK g3.g k s)
+    (hE : ∀ k s, HoonMap.get g3.soft k = some s → SoftEmitOK g3.g k s)
     (hD : ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
       SoftDisj (k, s) (k', s')) :
     ∃ g3', softDone softEmit tapS g3 = some g3' := by
@@ -624,20 +624,20 @@ theorem softDone_some {tapS : Map SoftCall → List (Nat × SoftCall)}
   exact ⟨g', by rw [e]; rfl⟩
 
 #check @SoftDisj
-#check @EmitOK.ext
+#check @SoftEmitOK.ext
 #check @softDoneL_ret
 #check @softDone_some
 #print axioms softEmit_ret
 #print axioms softDone_some
 
 #check @CutOK
-#check @EmitOK
+#check @SoftEmitOK
 #check @softEmitMean_ret
 #check @softEmit_ret
 
 #check @ExtW
-#check @Closed
-#check @closed_of
+#check @NextClosed
+#check @nextClosed_of
 #check @softFreeF_isSome
 #check @monoTryLoop_ext
 #check @softTry_ret
@@ -648,7 +648,7 @@ variable {S : Type} [HoonSet S]
 
 /-- **`+soft-done` answers at the finish** (the state after the `%done` run, `+need-ord-alloc-regs`
 and `+coerce-lazy`, with the collapse's `CovNode` that `+coerce-lazy` reads) where every entry of its
-soft map has its facts (`EmitOK`) and the labels of different entries are apart (`SoftDisj`): `RG` and
+soft map has its facts (`SoftEmitOK`) and the labels of different entries are apart (`SoftDisj`): `RG` and
 the soft clause as in `softDoneFin_fin`, the graphs `BG` / `GX` as in `finishLFCS2_of` (the run keeps
 them from the empty state, the registers and `+coerce-lazy` too).  This is the item `hsd` of
 `Compiler.memFinS2_of` from the entries' facts. -/
@@ -661,7 +661,7 @@ theorem softDone_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nom
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
-    (hE : ∀ k s, HoonMap.get g3.soft k = some s → EmitOK g3.g k s)
+    (hE : ∀ k s, HoonMap.get g3.soft k = some s → SoftEmitOK g3.g k s)
     (hD : ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
       SoftDisj (k, s) (k', s')) :
     ∃ g3', softDone softEmit tapS g3 = some g3' := by

@@ -247,9 +247,9 @@ def entSummary (at3 : Bool) : List Nat × List (Nat × Nat) :=
 -- where `+soft-done` starts: 163 entries (161 with `req ≠ ~`: `+coerce-lazy` asks more); nothing fails
 #guard entSummary true == ([163, 161, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
 
-/-! ## The fields of `Comp.EmitOK` and `Comp.SoftDisj` (track W17, aim 3)
+/-! ## The fields of `Comp.SoftEmitOK` and `Comp.SoftDisj` (track W17, aim 3)
 
-`Comp.softDone_some` (`Ska/RunTotalEmit.lean`) proves that `+soft-done` answers from `EmitOK` at every
+`Comp.softDone_some` (`Ska/RunTotalEmit.lean`) proves that `+soft-done` answers from `SoftEmitOK` at every
 entry and `SoftDisj` between the entries.  Executed field by field (`emitB`, in the order of the
 structure: drop, key, head, last, kin, out, plain, epil with `a ∉ {plain, head, last}`, less, req,
 and of `cut` its tries at the state itself), and `SoftDisj` at every pair of different entries of a
@@ -266,7 +266,7 @@ def regsB : Need → List Nat
 def labsB (s : SoftCall) : List Nat :=
   [s.head, s.last, s.plain] ++ (match s.aux with | some (a, _) => [a] | Option.none => [])
 
-/-- the fields of `EmitOK` at the entry `(o, s)` at `g` -/
+/-- the fields of `SoftEmitOK` at the entry `(o, s)` at `g` -/
 def emitB (g : Comp.Gen (TreapMap mugF)) (o : Nat) (s : SoftCall) : List Bool :=
   let blk := fun x => HoonMap.get g.blocks x
   let hopNoArg := fun (b : Blob) => match b.fin with | Termin.hop t => t.args.isEmpty | _ => false
@@ -294,7 +294,7 @@ def disjB (st : GenSf (TreapMap mugF)) : Bool :=
   let es := TreapMap.rap st.soft
   es.all fun p => es.all fun q => p.1 == q.1 || (labsB p.2).all fun x => !(labsB q.2).contains x
 
-/-- per field of `EmitOK`, the entries where it fails; then the records where `SoftDisj` fails -/
+/-- per field of `SoftEmitOK`, the entries where it fails; then the records where `SoftDisj` fails -/
 def emitSummary (at3 : Bool) : List Nat × Nat :=
   let es := entsAll (fun st => (TreapMap.rap st.soft).map fun e => emitB st.g e.1 e.2) at3
   ((List.range 11).map fun i => (es.filter fun l => !(l.getD i false)).length,
