@@ -1879,6 +1879,23 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- A FORK OF A SOFT BOND GIVES A JOIN THE NEED'S REGISTERS; `+soft-done`'s HALF OF `MeanRubOk` PROVED (track W28i,
+  2026-12-07, continuation of W28h, `reports-2026-12-07/track-W28i.md`; 4290040c).  FINDING (EXECUTED,
+  `checks/Ska/MeanForkCheck.lean`, 14 s): when `+sound` holds of both branches of a `%6` for a soft bond's need,
+  `+fork` forks the bond and `+fork-need`'s join takes the registers of the need as parameters; after a split
+  by a cons in the trap the entry keeps a `req` (180 / 108 entries, `sndS` / `sndN`).  So `MeanParFree` over
+  every register of the need is FALSE as a global fact.  `MeanBad` is NARROWED to the need's root (`NRoot`)
+  and the sources of `req`, all that `rub` can be (`softConsM_reg` now answers `NRoot`), never a parameter
+  on the witnesses.  O30's walk GENERALIZED over a parameter clause (`ABQ C`, `abqT_of`, `SubC`;
+  `ab_softDone` unchanged, its `True` instance; `abT_of` kept as a two-line instance for C9c's caller).
+  New: `abReq_softStart` (`Ska/TotInvFinish.lean`), `meanParFree_softDoneL`, `meanRubOk_softDone`
+  (`Ska/MeanSafeOf.lean`): `SoftEmitAsk` is now `MeanParFree` and `MeanReqFree` of the ONE state where
+  `+soft-done` starts, per `%mean` entry with a `req`.  OPEN (W28j): those two as run facts.
+  `full17_linked` byte-identical.
+`downPar_finishLFCS2_treap` (`Ska/DownParFinOf.lean`) now asks: `RunEndDPV` (C-track dataflow, OPEN, C9d's),
+`SoftEmitAsk` (C-track dataflow, OPEN, narrower: the two facts above; EXECUTED, nothing fails), `ArgNoKey`
+(EXECUTED), and the run premises `RunPre`, `SoftCases`, `CovNode`, `BakeRegs`.  (`hKp` was wired away by the
+coordinator, 36bafbb1.)
 - `hsame` AND `hforl` THEOREMS AT `DI`; THE STACK-LEVEL FIELDS (track C9c, 2026-12-07, continuation of C9b,
   `reports-2026-12-07/track-C9c.md`; e5dec762).  FINDING: C9b's "one premise per field" works for `neutral`
   only.  `KUStepsI` takes a class `C` (default `NC`) and a flag `Sk`; the goal-stack `same` is at `NCR = NC ∧
