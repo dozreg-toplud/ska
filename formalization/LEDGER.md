@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE GOAL FACTS OF `ReqTop` EXECUTED; `(a)` IS NO INVARIANT, `(a-w)` IS (track W24, 2026-12-07,
+  `reports-2026-12-07/track-W24.md`; e3022c12 .. 32024993).  `checks/Ska/GoalRegCheck.lean` (a copy of
+  `runLCS2` with a test at the start and end of every case, 501 records, nothing fails): (a) no fork or
+  bond entry of a goal's lazy need at `th.there`; (b) registers distinct across the whole lazy need;
+  (K) no goal target is a soft key; (F1) a run returns a new label or a target of its goal; (F2) a
+  hinted run returns a new label.  (a) is broken by construction in `+past` / `+lazy-bound` (a bond
+  entry at their own target, Hoon 5724 / 5777) and holds only through (F2), which is FALSE in the
+  model (`n11d` with a non-dynamic tag and a safe hinted `h` returns the run of `q`; not on the corpus).
+  The general invariant (a-w): an entry at `th.there` only under a root `[%none ~]` (the author told
+  for information).  Proved: `Comp.sureRequireLook_root`, `SoftHeads.key_lt`, `SoftHeads.isSoft_ge`;
+  `EntNI`'s (F1) out of `BG`.  `full17_linked` byte-identical.
 - `+soft-emit`'S `flag` PATH KEEPS DPV (track C5, 2026-12-07, `reports-2026-12-07/track-C5.md`;
   07af7d5c .. 7cab1ba2).  `Ska/DownParVSoft.lean`: the state fact `DS` (`DPV`, no jump reaches its own
   block, labels and registers below `bo` / `re`), its steps `DS.emit` (a new block), `DS.emir` (a
