@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+soft-emit`'S `flag` PATH KEEPS DPV (track C5, 2026-12-07, `reports-2026-12-07/track-C5.md`;
+  07af7d5c .. 7cab1ba2).  `Ska/DownParVSoft.lean`: the state fact `DS` (`DPV`, no jump reaches its own
+  block, labels and registers below `bo` / `re`), its steps `DS.emit` (a new block), `DS.emir` (a
+  re-ended block, over C4's `downParV_agree`), `DS.emirKeep`; region lemmas `Seg` / `Conf`,
+  `rfrom_oldLt` / `rfrom_lift`; `ds_monoTryLoop`, `ds_softTry`, `ds_softFlagLoop`, `ds_softFlag` (from
+  `hl`, `head ≠ last` and `fail`'s region facts).  Left for `SoftDoneDP`: the tries' needs under the req
+  needs, `ds_softEmit` over the four paths, the loop over `softDoneL`; premises to execute first:
+  `head ≠ last`, `%mean`'s `rub` safe below `out`.  No statement changed; `full17_linked`
+  byte-identical.
 - `ReqCut`'S `OrdAlloc` HALF A THEOREM (track W23, 2026-12-07, `reports-2026-12-07/track-W23.md`;
   5aa693c8, 0d7dfdbf, e6600460).  `Compiler/CompRunAllReqOA.lean`: `oa_sureRequireLook`
   (`+sure-require-look` keeps `OrdAlloc`), `kcsOA_runLCS2` (the soft run keeps `SoftAll ReqOA` from a
