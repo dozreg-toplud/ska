@@ -237,33 +237,38 @@ def SoftAt (laz : Lazy S) (s0 : GenSf Map) : Prop :=
   SoftI s0.g s0.soft ∧ ∀ x ∈ Labs (entries laz), 1 ≤ x ∧ ¬ PL s0.soft x
 
 /-- **What the fork step and the branch runs leave for `+sect`, from the arm's run** (track C9j): `rg_sixFork` /
-`rg_sixSimple` at the run's equations (`SixHist`), the branch posts by `runOK_runLCS2`. -/
+`rg_sixSimple` at the run's equations (`SixHist`), the branch posts by `runOK_runLCS2`.  Track C9k: also the
+branch runs' states and equations (for run facts of the branch runs, `diSectCond_of`). -/
 theorem sixJoin_of_hist {laz : Lazy S} {th : Jmp} {s0 s s' : GenSf Map} {l0 l1 : Lazy S} {th0 th1 : Jmp}
     {nex0 nex1 : NextL S} {rb : List Nat} {cb cw : Map (Nat × List Nat)} {x : Lazy S × Nat × Nat}
     (H : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s)
     (e : liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s'))
     (h : RG s0.g) (pre : RunPre (CGoalL.next laz th) s0.g s0.soft) :
     th0 = jmp0 s0.g.bo ∧ th1 = jmp0 (s0.g.bo + 1) ∧
-      ∃ (g4 g5 : Comp.Gen Map) (sm1 : Map SoftCall), SixJoin s0.g g4 g5 s.g l0 l1 nex0 nex1 s0.soft sm1 s.soft := by
-  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, -, e4, -, e6⟩ := H
+      ∃ (s3 s4 : GenSf Map) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q r : Nomm),
+        s3.soft = s0.soft ∧ s3.g.cond = cb ∧ s4.g.cond = cw ∧
+        runLCS2 (S := S) env snd sup r (CGoalL.next l1 th1) rb s3 = some (nex1, s4) ∧
+        runLCS2 (S := S) env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s) ∧
+        SixJoin s0.g s3.g s4.g s.g l0 l1 nex0 nex1 s0.soft s4.soft s.soft := by
+  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, c3, e4, c4, e6⟩ := H
   have H0 := (runOK_runLCS2 (S := S) (Map := Map) env snd q sup).at e6 rfl
   rcases hf with ⟨rc, s1, e0, e1⟩ | ⟨o0, o1, sp, ef, rfl, rfl, rfl, rfl⟩
-  · have H1 := (runOK_runLCS2 (S := S) (Map := Map) env snd r sup).at e4
-      (by rw [(liftS_run e2).2, (liftS_run e1).2, (liftS_run e0).2])
+  · have hs3 : s3.soft = s0.soft := by rw [(liftS_run e2).2, (liftS_run e1).2, (liftS_run e0).2]
+    have H1 := (runOK_runLCS2 (S := S) (Map := Map) env snd r sup).at e4 hs3
     obtain ⟨-, p1, p2, J⟩ := rg_sixFork h pre (liftS_run e0).1 (liftS_run e1).1 (liftS_run e2).1 H1 H0 (liftS_run e).1
-    exact ⟨p1, p2, _, _, _, J⟩
+    exact ⟨p1, p2, s3, s4, env, snd, sup, q, r, hs3, c3, c4, e4, e6, J⟩
   · unfold forkSureO at ef
     obtain ⟨a0, t1, f1, ef⟩ := sbind_some ef
     obtain ⟨a1, t2, f2, ef⟩ := sbind_some ef
     obtain ⟨sp', t3, f3, ef⟩ := sbind_some ef
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at ef
     obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩ := ef
-    have H1 := (runOK_runLCS2 (S := S) (Map := Map) env snd r sup).at e4
-      (by rw [(liftS_run e2).2, (liftS_run f3).2, (liftS_run f2).2, (liftS_run f1).2])
+    have hs3 : s3.soft = s0.soft := by rw [(liftS_run e2).2, (liftS_run f3).2, (liftS_run f2).2, (liftS_run f1).2]
+    have H1 := (runOK_runLCS2 (S := S) (Map := Map) env snd r sup).at e4 hs3
     obtain ⟨-, h0, h1, J⟩ := rg_sixSimple h pre (liftS_run f1).1 (liftS_run f2).1 (liftS_run f3).1 (liftS_run e2).1
       H1 H0 (liftS_run e).1
     subst h0 h1
-    exact ⟨rfl, rfl, _, _, _, J⟩
+    exact ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, c3, c4, e4, e6, J⟩
 
 /-- Every target of a stack at `DI` is below `bo` (track C9j). -/
 theorem di_tgtsLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI Gs s) :
@@ -282,6 +287,19 @@ theorem di_tgtsLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI Gs 
     · exact hn.2.1
   | done => simp [gTgts] at ht
 
+/-- **`RunPre` at a `%6` arm's start** (track C9k, out of `sectFacts_of_hist`): from `DI`, the soft clause there
+(`SoftAt`), the goal's jump passing nothing and its tree's labels below `bo`. -/
+theorem runPre_of_softAt {Γ : Type} {laz : Lazy S} {th : Jmp} {s0 : GenSf Map} {R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} (D0 : DI ((CGoalL.next laz th, R, γ) :: Gs) s0) (hs : SoftAt laz s0) (hth : NoA th)
+    (hll : LL laz s0.g) : RunPre (CGoalL.next laz th) s0.g s0.soft :=
+  ⟨⟨D0.fit _ (List.mem_cons_self ..) laz th rfl, Or.inl rfl⟩, fun _ _ h => by cases h; exact hth,
+    fun y hy => by
+      have hy' : y ∈ Labs (entries laz) := hy
+      refine ⟨(hs.2 y hy').1, ?_⟩
+      obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy'
+      exact hll.2 z hz, hs.1,
+    fun y hp hy => (hs.2 y hy).2 hp⟩
+
 /-- **`SectFacts` from the arm's run** (track C9j), all but the cond fact (`hc`): at `DI` and the soft clause at
 the arm's start `s0` (`RunPre` there), the arm's run since (`SixHist`) gives the ends `s0.bo`, `s0.bo + 1` and
 the join's facts (`sixJoin_of_hist`); no goal below the branches targets the join, as every target at `s0` is
@@ -295,15 +313,8 @@ theorem sectFacts_of_hist {Γ : Type} {laz : Lazy S} {th : Jmp} {s0 s s' : GenSf
     (hc : ∀ rid b0 t0, rb.head? = some rid → HoonMap.get s.g.blocks th0.there = some b0 → b0.fin = Termin.hop t0 →
       SectCondOK s.g (fun z => softV s.soft z ++ elsV Gs0 z) rid t0.there cb cw) :
     SectFacts s Gs0 Gs nex0 nex1 th0.there th1.there rb cb cw := by
-  have pre : RunPre (CGoalL.next laz th) s0.g s0.soft :=
-    ⟨⟨D0.fit _ (List.mem_cons_self ..) laz th rfl, Or.inl rfl⟩, fun _ _ h => by cases h; exact H.1,
-      fun y hy => by
-        have hy' : y ∈ Labs (entries laz) := hy
-        refine ⟨(hs.2 y hy').1, ?_⟩
-        obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy'
-        exact H.2.1.2 z hz, hs.1,
-      fun y hp hy => (hs.2 y hy).2 hp⟩
-  obtain ⟨rfl, rfl, g4, g5, sm1, J⟩ := sixJoin_of_hist H e D0.rg pre
+  have pre := runPre_of_softAt D0 hs H.1 H.2.1
+  obtain ⟨rfl, rfl, _, _, _, _, _, _, _, _, _, _, _, _, J⟩ := sixJoin_of_hist H e D0.rg pre
   have T := di_tgtsLt D0
   have hl := J.lt
   unfold SectFacts
@@ -325,6 +336,7 @@ theorem sectFacts_of_hist {Γ : Type} {laz : Lazy S} {th : Jmp} {s0 s s' : GenSf
 #check @SoftAt
 #check @sixJoin_of_hist
 #check @di_tgtsLt
+#check @runPre_of_softAt
 #check @sectFacts_of_hist
 #print axioms sectFacts_of_hist
 

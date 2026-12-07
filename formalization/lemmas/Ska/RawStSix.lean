@@ -497,6 +497,10 @@ structure SixJoin (g g4 g5 g6 : Comp.Gen Map) (l0 l1 : Lazy S) (nex0 nex1 : Next
   rg4 : RG g4
   post1 : RunPost (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 g5 nex1 sm sm1
   post0 : RunPost (CGoalL.next l0 (jmp0 g.bo)) g5 g6 nex0 sm1 sm2
+  /-- Track C9k: the branch pres (for the run facts of the branch runs, `RunCondAt`). -/
+  pre1 : RunPre (CGoalL.next l1 (jmp0 (g.bo + 1))) g4 sm
+  pre0 : RunPre (CGoalL.next l0 (jmp0 g.bo)) g5 sm1
+  ent0 : ∀ y ∈ Labs (entries l0), y < g4.bo
 
 /-- **The two branch runs and `+sect`** (the run induction's hypothesis for each branch), from
 the state `g3` after the fork step: the branch goals hop from `g.bo` (yes) and `g.bo + 1` (no),
@@ -594,7 +598,8 @@ theorem rg_sixBranches {goal : CGoalL S} {l0 l1 : Lazy S} {o barg rid : Nat} {rb
     exact ⟨by show g.bo + 2 ≤ barg; omega, fun e => n0 e.symm, fun e => n1 e.symm, PJ6⟩
   have hJ := fun b0 t0 hb0 hf0 => (hJ2 b0 t0 hb0 hf0).imp_left fun h2 => Nat.le_trans (Nat.le_add_right g.bo 2) h2
   have SJ : SixJoin g g4 g5 g6 l0 l1 nex0 nex1 sm sm1 sm2 :=
-    ⟨by omega, by obtain ⟨c, hc, -, hfc⟩ := B0₆; exact ⟨c, _, hc, hfc, by show barg < g4.bo; omega⟩, hJ2, R4, P1, P0⟩
+    ⟨by omega, by obtain ⟨c, hc, -, hfc⟩ := B0₆; exact ⟨c, _, hc, hfc, by show barg < g4.bo; omega⟩, hJ2, R4, P1, P0, pre1, pre0,
+      fun y hy => Nat.lt_of_lt_of_le (E0 y hy).2.1 b34⟩
   refine (fun (H : SixPost goal g g7 x sm sm2) => ⟨H, SJ⟩) ?_
   obtain ⟨R7, F7, bo7, hx, -, -, E0₇, E1₇, S7, S7'⟩ := rg_sect (gs := g) P0.rg F06 (by omega) P0.jf (P1.jf.fr P0.fr)
     x0 x1 (Nat.le_refl _) (by omega) (by omega) (by omega) h.lab hJ e7
@@ -708,7 +713,7 @@ theorem rg_sixFork {laz : Lazy S} {th : Jmp} {rc rid : Nat} {rb : List Nat} {cB 
     (fun y hy => by have := ent y (Or.inr hy); exact ⟨by omega, this.2, this.1⟩) e4 (hp.soft.congr rfl rfl) hp.sep H1 H0 e7
   exact ⟨⟨P.1.rg, ⟨P.1.fr.bo, P.1.fr.drop, P.1.fr.par, P.1.fr.put, P.1.fr.pred⟩, P.1.keep, P.1.yes, P.1.nuh, P.1.yl,
     P.1.nl, P.1.ent, P.1.soft, P.1.grow, P.1.sep⟩, p1, p2,
-    ⟨P.2.lt, P.2.hop, P.2.join, P.2.rg4, P.2.post1, P.2.post0⟩⟩
+    ⟨P.2.lt, P.2.hop, P.2.join, P.2.rg4, P.2.post1, P.2.post0, P.2.pre1, P.2.pre0, P.2.ent0⟩⟩
 
 #check @SixJoin
 #check @rg_sixSimple
