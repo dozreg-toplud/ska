@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFragRun` FALSE AS B3 STATED IT; THE DIRECT-CALL RUN LEMMAS ASK `CalleeNec` (track B4, 2026-12-07,
+  continuation of B3, `reports-2026-12-07/track-B4.md`; e4ca5669).  FINDING (hand witness, guarded in
+  `BakeDirCheck`, section "DirFrag's callee"): `env.sof` is a model parameter, so `sof = false` says nothing
+  about the callee; with the callee `[1 0]` at the need `[this this]` and the caller `[2 [0 3] [1 [1 0]]]`,
+  on `[0 5]` the code crashes and `+mink` gives `0`.  So the direct-call run lemmas (`jmpN_run`, `callN_run`,
+  `tailN_done(F)`, `callLBN_run(F)`, `lokS_directN(F)`, `jNewLS_directN`, `doneE_tailN`,
+  `finishLFC_contractTailN`) ask `CalleeNec` (a callee crashes on every subject its need does not split) in
+  place of `SplitsLess` (`SplitsLess.nec`: the old premise gives it; `necC_tail`, `CalleeNec.mono`);
+  `loksm.py` patched, `CompNaryTopDN` regenerated; `DirCall` asks `CalleeNec` on the callee's sock (the
+  class is `DirFrag lib`).  EXECUTED at the 84 members: 160 nouns the callee's need does not split, the
+  callee crashes on all.  `DirFragRun` still OPEN (the two run towers: `frag0_all` gives `RunOKGD`, the
+  direct-call lemmas are in `RunOKGB`).  `full17_linked` byte-identical.
+- TEN TREE STEPS OF `RunEndDPV` AT `DI` (track C10, 2026-12-07, `reports-2026-12-07/track-C10.md`; to 464ffa01).
+  New `Ska/DownParTree.lean`, `DownParTreeSplit`, `DownParTreeLeap`, `DownParTreeLeaf`: `di_past`, `di_copy`,
+  `di_split`, `di_into`, `di_pastIf`, `di_lazyBound`, `di_copyAll`, `di_pastFork`, `di_leap`, `di_simpleNext`;
+  shared: `di_nextStep` (six steps through it), `DI.retree`, the per-label relation `ESub`, `esub_node` (the
+  split, into and leap walks), `di_halves`.  FINDINGS: at the old `DI`, `hsimpleNext`, `hleaf`, `hjoin` were
+  false (a rider of `%done` had no root label; C9e's `ElOK` fixes it).  `hjoin` is FALSE as stated (the third
+  element's riders move to `y` and `n`, nothing ties them to the riders' old target): it needs a run fact
+  (C10b executes it first).  `hleaf` provable, not done.  `full17_linked` byte-identical.
+`RunEndDPV` needs the bundle at `DI`.  OPEN: `hleaf`, `hjoin` (C10b), the soft asks, `hsect` (C9g).
 - THE CALCULUS FOR BOTH CONSUMERS: `TieGrow` IN `NC`, `hforkSure`, THE `%mean` PROLOGUE, ONE RUNNER (track C9f,
   2026-12-07, continuation of C9e, `reports-2026-12-07/track-C9f.md`; 6a23275a .. 6427f524).  `NC` gets the field
   `tg : TieGrow m` (`TieKeep` / `TieGrow` moved to new `Ska/TieGrow.lean`; `tieGrow_ofSim` covers every loop at
