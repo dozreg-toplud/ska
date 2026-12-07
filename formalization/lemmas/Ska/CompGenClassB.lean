@@ -1042,11 +1042,11 @@ theorem ConsGAt.condBelowS (C : ConsGAt pk spl L th runp runq region g0 g1 nex h
     (G : PremG (Map := Map) L th g0) : CondBelow gS :=
   CondFresh.below ⟨C.reS, fun k => Or.inl (by rw [C.condS])⟩ G.cb
 
-/-- **`p`'s half's labels** (B12): the goal's, or the parking block's (in
-`[g0.bo, gS.bo)`). -/
+/-- **`p`'s half's labels** (B12): the goal's, or the parking block's
+`g0.bo + 1` (below `gS.bo`). -/
 theorem ConsGAt.labS (C : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) :
-    ∀ e ∈ entries hed, (e.1 ∈ (entries L).map Prod.fst ∧ e.1 < g0.bo) ∨ (g0.bo ≤ e.1 ∧ e.1 < gS.bo) := by
+    ∀ e ∈ entries hed, (e.1 ∈ (entries L).map Prod.fst ∧ e.1 < g0.bo) ∨ (e.1 = g0.bo + 1 ∧ g0.bo + 1 < gS.bo) := by
   cases pk with
   | false =>
     intro e he
@@ -1057,7 +1057,53 @@ theorem ConsGAt.labS (C : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel
     obtain ⟨-, -, hs, rfl, -, -, -, bS, -⟩ := C.parkS G
     intro e he
     rw [entries_park, List.mem_singleton] at he; subst he
-    exact Or.inr ⟨by simp, by simp only; omega⟩
+    exact Or.inr ⟨rfl, by omega⟩
+
+/-- **The split's half that `p`'s value fills** (B12): `p`'s goal's sure
+part, or the half parked in its one entry. -/
+def parkedHalf : Bool → Lazy S → Sure S
+  | false, hed => hed.sure
+  | true, hed => match hed.bond with
+    | [(_, l)] => l.sure
+    | _ => Sure.bunt
+
+/-- **The halves before the parking** (B12): at `pk = false` the cons's own;
+at `pk` the split's (or `+into`'s) first half `ofSure hs` at `gP`, whose
+registers and blocks up to `g0.bo` are `gS`'s. -/
+theorem ConsGAt.under (C : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) :
+    ∃ (hed0 : Lazy S) (gS0 : Gen Map), ConsHow false spl L th region g0 hed0 tel gS0 ∧
+      hed0.sure = parkedHalf pk hed ∧ (∀ e ∈ entries hed0, e.1 ∈ (entries L).map Prod.fst) ∧ gS0.re = gS.re ∧
+      (∀ o, o < g0.bo + 1 → HoonMap.get gS.blocks o = HoonMap.get gS0.blocks o) ∧
+      (spl ≠ ConsWay.given → g0.bo + 1 ≤ gS.bo) := by
+  cases pk with
+  | false =>
+    refine ⟨hed, gS, C.how, rfl, fun e he => (C.labH e he).resolve_right Bool.false_ne_true, rfl,
+      fun _ _ => rfl, fun hg => ?_⟩
+    have := consHow_bo C.how hg
+    omega
+  | true =>
+    obtain ⟨-, hg, hs, gP, h, rfl, rfl⟩ := C.how.park
+    have := consHow_bo h hg
+    have eT : ∀ e, e ∉ entries (ofSure hs : Lazy S) := fun e he => by rw [entries_ofSure] at he; cases he
+    refine ⟨ofSure hs, gP, h, rfl, fun e he => absurd he (eT e), by simp [emitted_re], fun o ho => ?_,
+      fun _ => (by simp only [tagged_bo, emitted_bo]; omega)⟩
+    have hne : o ≠ gP.bo := by omega
+    rw [tagged_blocks]
+    unfold Gen.emitted
+    cases gP.drop <;> simp [HoonMap.get_put, hne]
+
+/-- **The parked half against `p`'s goal** (B12): `p`'s goal asks no more of
+the value than the split's half, and the split's half's registers are the
+goal's or fresh, apart from `q`'s half. -/
+theorem ConsGAt.parkedHalf_ok (C : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) :
+    (∀ x, FitsS (parkedHalf pk hed) x → FitsS hed.sure x) ∧
+    ∀ x, NMem (parkedHalf pk hed).ned x → (NMem L.sure.ned x ∨ (g0.re ≤ x ∧ x < gS.re)) ∧ ¬ NMem tel.sure.ned x := by
+  cases pk with
+  | false => exact ⟨fun _ h => h, fun x hx => ⟨(C.halfH G).sr x hx, fun m => (halvesApart_split C G).ss x hx m⟩⟩
+  | true =>
+    obtain ⟨-, -, hs, rfl, HH, -, ap, -⟩ := C.parkS G
+    exact ⟨fun _ _ => fitsS_bunt _, fun x hx => ⟨HH.sr x hx, ap x hx⟩⟩
 
 /-- **`q`'s jump is below `gS.bo`, with no arguments.** -/
 theorem ConsGAt.jq (C : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)

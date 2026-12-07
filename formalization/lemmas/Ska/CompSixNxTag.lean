@@ -864,6 +864,26 @@ theorem fourSixIndBr_contract (lib : Lib) (env : CallEnv) {c : Straight Map}
 #guard SixCheck.sem [Nomm.n4 (Nomm.n6 (Nomm.n3 (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 6) (Nomm.n0 7) Option.none)
   (Nomm.n0 3))] == (1, 1, 24, 24)
 
+/-- **`+lazy-bound`'s block** (moved here from `CompHintSixRegS2`, B12) is tagged with the region, and nothing else
+changes but the blocks. -/
+theorem lazyBound_tagCS (th : Jmp) (region : List Nat) {g : Gen Map} (hd : g.drop = false) :
+    TagCS region g ((g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region) ∧
+      TagOK region ((g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region) g.bo := by
+  have d1 : (g.emitted ⟨[], [], Termin.hop th⟩).drop = false := hd
+  have et : (g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region =
+      { (g.emitted ⟨[], [], Termin.hop th⟩) with
+        tags := HoonMap.put (g.emitted ⟨[], [], Termin.hop th⟩).tags g.bo region } := by
+    simp only [Gen.tagged, d1, Bool.false_eq_true, ↓reduceIte]
+  rw [et]
+  refine ⟨(TagCS.of_eqs (R := region) (g := g) (g' := g.emitted ⟨[], [], Termin.hop th⟩) rfl rfl rfl).trans
+    ⟨fun x t ex => ?_, CondTag.refl _, rfl⟩, fun t ex => ?_⟩
+  · simp only [HoonMap.get_put] at ex
+    split at ex
+    · cases ex; exact Or.inr (sfx_refl region)
+    · exact Or.inl ex
+  · simp only [HoonMap.get_put, if_true] at ex
+    cases ex; exact sfx_refl region
+
 end Comp
 end SkaModel
 end Formalization

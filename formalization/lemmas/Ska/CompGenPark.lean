@@ -276,7 +276,7 @@ theorem nextGC0_consPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → P
   have rq := CA.rq
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
-  exact runOKGen_consG0 lib N (spl := ConsWay.split) (p := p) M (nextGC0_run Hp sup)
+  exact runOKGen_consG0 lib N (spl := ConsWay.split) (p := p) M (nextGC0_run Hp sup) (fun h => absurd h Bool.false_ne_true)
     (runGC0_runPast lib N env (b := true) hh Hq hq sup)
     CA G hL (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mq.sub fun _ h => h.1)
 
@@ -298,7 +298,7 @@ theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pr
   have rq := h3
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
-  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) (p := q) M (nextGC0_run Hq sup)
+  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) (p := q) M (nextGC0_run Hq sup) (fun h => absurd h Bool.false_ne_true)
     (runGC0_runPast lib N env (b := true) hh Hv hv sup) (consGAt_edit G hi h3 h4 hcp) G hL
     (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mv.sub fun _ h => h.1)
 

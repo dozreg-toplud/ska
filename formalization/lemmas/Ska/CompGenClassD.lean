@@ -238,7 +238,7 @@ theorem frameG_consG (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed te
       rw [← h1]
       rcases hedL e1 he1 with h | h
       · exact Or.inl h.1
-      · exact Or.inr ⟨h.1, by omega⟩
+      · exact Or.inr ⟨by omega, by omega⟩
     · exact Or.inr ⟨by omega, h.2⟩
   have Qnq : ∀ e ∈ entries nq.laz, (e.1 ∈ (entries L).map Prod.fst ∨ (g0.bo ≤ e.1 ∧ e.1 < g3.bo)) ∧
       ∃ B j, HoonMap.get g3.blocks e.1 = some ⟨[], B, Termin.hop j⟩ := fun e he => by
