@@ -155,10 +155,19 @@ the product `K` of the parts' values; where `K` has no value the first
 part's value does not fit its half (`Snone`).  Where the first part's value
 does not fit its half the code crashes, so `RT` must have a tone that is a
 crash or a product there (`hNF`: the second part does not call there, or
-the half asks nothing). -/
+the half asks nothing).
+
+B11: the split's block may read a half `Hs` other than the first part's goal
+`Hsure` (`hsH`: `Hs` fits less): when the first part's half is parked
+behind a block `jo` that the second part jumps to (`+past`, `pastL_hinted`),
+`Hsure` is `bunt` and the parked block fills `Hs` after the second part ran,
+from `ned`, the first part's witness `dp` and its value (`Srun`, given them),
+or crashes where the value does not fit `Hs`; the fill may use registers from
+`lo2` on that are not `ned`'s or `dp`'s.  Without parking `Hs = Hsure` and
+`Srun` is the split's block alone. -/
 theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {je jp jq jo th : Jmp}
     {K : Noun → Noun → Option Noun} {RT : Tone → Prop} {rh : Tone}
-    {s s0 : Noun} {ned : Need} {Lsure Hsure Tsure Qsure : Sure S}
+    {s s0 : Noun} {ned : Need} {Lsure Hsure Hs Tsure Qsure : Sure S}
     {Qp Qq : Wit} {lo0 loS lo2 : Nat} {KK : Nat → Prop}
     (hj : goJ lib O c gul st regs t je = goJ lib O c gul st regs1 t jp)
     (hQ1 : HoldsS Qsure regs1 s) (hn1 : HoldsN ned regs1 s0)
@@ -171,17 +180,23 @@ theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {
       ∃ rt, RT rt ∧ GoalSemCMD lib O c gul Inv ν (fun x => (x < loS ∨ NMem (Need.pair ned dp) x) ∧
         ¬ NMem Tsure.ned x) st1 regs2 t tm jq Tsure jo (Qq s) rt)
     (hNF : ∀ x, rh = Tone.zero x → ¬ FitsS Hsure x → ∃ rt, RT rt ∧ (rt = Tone.two tm ∨ ∃ y, rt = Tone.zero y))
-    (Sfit : ∀ x y z, K x y = some z → (FitsS Lsure z ↔ FitsS Hsure x ∧ FitsS Tsure y))
-    (Snone : ∀ x y, K x y = none → ¬ FitsS Hsure x)
-    (Srun : ∀ (st' : σ) (R : Map (Option Noun)) (x y z : Noun), K x y = some z → HoldsN Hsure.ned R x →
-      HoldsN Tsure.ned R y →
-      ∃ R', goJ lib O c gul st' R t jo = goJ lib O c gul st' R' t th ∧ HoldsN Lsure.ned R' z ∧
-        ∀ z, ¬ NMem Lsure.ned z → (z < lo0 ∨ loS ≤ z) → SkaModel.read z R' = SkaModel.read z R)
+    (hsH : ∀ x, FitsS Hs x → FitsS Hsure x)
+    (Sfit : ∀ x y z, K x y = some z → (FitsS Lsure z ↔ FitsS Hs x ∧ FitsS Tsure y))
+    (Snone : ∀ x y, K x y = none → ¬ FitsS Hs x)
+    (Srun : ∀ (st' : σ) (R : Map (Option Noun)) (x y : Noun) (dp : Need) (wp : Noun), Qp s x dp wp →
+      FitsS Hsure x → HoldsN Hsure.ned R x → HoldsN Tsure.ned R y → HoldsN ned R s0 → HoldsN dp R wp →
+      Inv st' → ν st ≤ ν st' →
+      (∀ z, K x y = some z → FitsS Hs x →
+        ∃ R', goJ lib O c gul st' R t jo = goJ lib O c gul st' R' t th ∧ HoldsN Lsure.ned R' z ∧
+          ∀ z, ¬ NMem Lsure.ned z → (z < lo0 ∨ loS ≤ z) → (z < lo2 ∨ NMem ned z ∨ NMem dp z) →
+            SkaModel.read z R' = SkaModel.read z R) ∧
+      (¬ FitsS Hs x → ReturnsC lib O c gul Inv ν st' R t jo (Tone.two tm)))
     (hQK : ∀ x, NMem Qsure.ned x → x < lo2 ∧ ¬ NMem Hsure.ned x)
     (hHK : ∀ x, NMem Hsure.ned x → x < loS ∧ ¬ NMem Tsure.ned x)
     (hNH : ∀ x, NMem ned x → ¬ NMem Hsure.ned x)
+    (hNT : ∀ x, NMem ned x → ¬ NMem Tsure.ned x)
     (hdp : ∀ v d w x, Qp s v d w → NMem d x → ¬ NMem Tsure.ned x ∧ ¬ NMem Lsure.ned x ∧ loS ≤ x)
-    (hdq : ∀ v d w x, Qq s v d w → NMem d x → ¬ NMem Lsure.ned x ∧ loS ≤ x)
+    (hdq : ∀ v d w x, Qq s v d w → NMem d x → ¬ NMem Lsure.ned x ∧ loS ≤ x ∧ x < lo2)
     (hK : ∀ x, KK x → ((x < lo2 ∨ NMem ned x) ∧ ¬ NMem Hsure.ned x) ∧ (x < loS ∨ NMem ned x) ∧
       ¬ NMem Tsure.ned x ∧ ¬ NMem Lsure.ned x ∧ (x < lo0 ∨ loS ≤ x)) :
     ∃ r, ConsT tm K RT rh r ∧
@@ -202,7 +217,7 @@ theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {
       fun y fx R1 => by
         cases hk : K x y with
         | none => exact R1
-        | some z => exact ⟨fun fL => absurd ((Sfit x y z hk).mp fL).1 fx, fun _ => R1⟩
+        | some z => exact ⟨fun fL => absurd (hsH x ((Sfit x y z hk).mp fL).1) fx, fun _ => R1⟩
     by_cases fx : FitsS Hsure x
     · obtain ⟨st1, regs2, dp, wp, hI1, hle1, hq1, hH2, hD2, hk2, hj2⟩ := HP'.1 fx
       have hQ2 : HoldsS Qsure regs2 s :=
@@ -220,26 +235,46 @@ theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {
         refine ⟨_, Or.inr ⟨x, rfl, _, hrt, Or.inr ⟨y, rfl, rfl⟩⟩, ?_⟩
         have HQ'' : GoalSemCMD lib O c gul Inv ν (fun x => (x < loS ∨ NMem (Need.pair ned dp) x) ∧
             ¬ NMem Tsure.ned x) st1 regs2 t tm jq Tsure jo (Qq s) (Tone.zero y) := HQ'
+        -- after the second part: the registers the split's block reads
+        have after : FitsS Tsure y → ∃ (st2 : σ) (regs3 : Map (Option Noun)) (dq : Need) (wq : Noun),
+            Inv st2 ∧ ν st1 ≤ ν st2 ∧ Qq s y dq wq ∧ HoldsN Tsure.ned regs3 y ∧ HoldsN dq regs3 wq ∧
+            (∀ x, ((x < loS ∨ NMem (Need.pair ned dp) x) ∧ ¬ NMem Tsure.ned x) →
+              SkaModel.read x regs3 = SkaModel.read x regs2) ∧
+            goJ lib O c gul st1 regs2 t jq = goJ lib O c gul st2 regs3 t jo ∧
+            HoldsN Hsure.ned regs3 x ∧ HoldsN dp regs3 wp ∧ HoldsN ned regs3 s0 := fun fy => by
+          obtain ⟨st2, regs3, dq, wq, hI2, hle2, hq2, hT3, hD3, hk3, hj3⟩ := HQ''.1 fy
+          exact ⟨st2, regs3, dq, wq, hI2, hle2, hq2, hT3, hD3, hk3, hj3,
+            HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inl (hHK z hz).1, (hHK z hz).2⟩) hH2,
+            HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inr (Or.inr hz), (hdp _ _ _ z hq1 hz).1⟩) hD2,
+            HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inr (Or.inl hz), hNT z hz⟩) hn2⟩
+        -- where the split's half does not fit: the parked block crashes after the second part
+        have bad : ¬ FitsS Hs x → ReturnsC lib O c gul Inv ν st regs t je (Tone.two tm) := fun nh => by
+          by_cases fy : FitsS Tsure y
+          · obtain ⟨st2, regs3, dq, wq, hI2, hle2, hq2, hT3, hD3, hk3, hj3, hH3, hDp3, hn3⟩ := after fy
+            exact cs_returns_move
+              ((Srun st2 regs3 x y dp wp hq1 fx hH3 hT3 hn3 hDp3 hI2 (Needs.le_trans hle1 hle2)).2 nh)
+              (Needs.le_trans hle1 hle2) (hj.trans (hj2.trans hj3))
+          · exact cs_returns_move (HQ''.2 fy) hle1 (hj.trans hj2)
         cases hk : K x y with
-        | none => exact absurd fx (Snone x y hk)
+        | none => exact bad (Snone x y hk)
         | some z =>
           refine ⟨fun fL => ?_, fun nfL => ?_⟩
-          · have fy := ((Sfit x y z hk).mp fL).2
-            obtain ⟨st2, regs3, dq, wq, hI2, hle2, hq2, hT3, hD3, hk3, hj3⟩ := HQ''.1 fy
-            have hH3 : HoldsN Hsure.ned regs3 x :=
-              HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inl (hHK z hz).1, (hHK z hz).2⟩) hH2
-            have hDp3 : HoldsN dp regs3 wp :=
-              HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inr (Or.inr hz), (hdp _ _ _ z hq1 hz).1⟩) hD2
-            obtain ⟨R4, e4, hL4, k4⟩ := Srun st2 regs3 x y z hk hH3 hT3
+          · obtain ⟨fh, fy⟩ := (Sfit x y z hk).mp fL
+            obtain ⟨st2, regs3, dq, wq, hI2, hle2, hq2, hT3, hD3, hk3, hj3, hH3, hDp3, hn3⟩ := after fy
+            obtain ⟨R4, e4, hL4, k4⟩ :=
+              (Srun st2 regs3 x y dp wp hq1 fx hH3 hT3 hn3 hDp3 hI2 (Needs.le_trans hle1 hle2)).1 z hk fh
             refine ⟨st2, R4, Need.pair dp dq, C wp wq, hI2, Needs.le_trans hle1 hle2,
               ⟨x, y, dp, wp, dq, wq, hq1, hq2, hk, rfl, rfl⟩, hL4,
-              ⟨HoldsN.agree _ (fun z hz => k4 z (hdp _ _ _ z hq1 hz).2.1 (Or.inr (hdp _ _ _ z hq1 hz).2.2)) hDp3,
-               HoldsN.agree _ (fun z hz => k4 z (hdq _ _ _ z hq2 hz).1 (Or.inr (hdq _ _ _ z hq2 hz).2)) hD3⟩, fun z hz => ?_, ?_⟩
+              ⟨HoldsN.agree _ (fun z hz => k4 z (hdp _ _ _ z hq1 hz).2.1 (Or.inr (hdp _ _ _ z hq1 hz).2.2)
+                  (Or.inr (Or.inr hz))) hDp3,
+               HoldsN.agree _ (fun z hz => k4 z (hdq _ _ _ z hq2 hz).1 (Or.inr (hdq _ _ _ z hq2 hz).2.1)
+                  (Or.inl (hdq _ _ _ z hq2 hz).2.2)) hD3⟩, fun z hz => ?_, ?_⟩
             · obtain ⟨h1, h2, h3, h4, h5⟩ := hK z hz
-              rw [k4 z h4 h5, hk3 z ⟨h2.imp id Or.inl, h3⟩, hk2 z h1, hk1 z hz]
+              rw [k4 z h4 h5 (h1.1.imp id Or.inl), hk3 z ⟨h2.imp id Or.inl, h3⟩, hk2 z h1, hk1 z hz]
             · rw [hj, hj2, hj3, e4]
-          · have nfy : ¬ FitsS Tsure y := fun fy => nfL ((Sfit x y z hk).mpr ⟨fx, fy⟩)
-            exact cs_returns_move (HQ''.2 nfy) hle1 (hj.trans hj2)
+          · by_cases fy : FitsS Tsure y
+            · exact bad (fun fh => nfL ((Sfit x y z hk).mpr ⟨fh, fy⟩))
+            · exact cs_returns_move (HQ''.2 fy) hle1 (hj.trans hj2)
     · have R1 := cs_returns_move (HP'.2 fx) (Needs.le_refl _) hj
       obtain ⟨rt, hrt, e⟩ := hNF x rfl fx
       rcases e with rfl | ⟨y, rfl⟩
@@ -470,13 +505,17 @@ theorem semG_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s �
     rw [consT_unique (fun a b ha hb => Option.some.inj (ha.symm.trans hb)) H CT]
     exact HG
   refine cs_goal_cons (lo0 := g0.re) (loS := gS.re) (lo2 := g2.re) hj hQ1 hn1
-    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ X.sfit X.snone
-    (fun st' => Srun σ O gul st' t) X.qk X.hk (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inl m))))
+    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ (fun _ h => h) X.sfit X.snone
+    (fun st' R x y _ _ _ fx hH hT _ _ _ _ => ⟨fun z hk _ =>
+        let ⟨R', e, hL, k⟩ := Srun σ O gul st' t R x y z hk hH hT; ⟨R', e, hL, fun z h1 h2 _ => k z h1 h2⟩,
+      fun nf => absurd fx nf⟩)
+    X.qk X.hk (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inl m))))
+    (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inr m))))
     (fun v d w z hq hz => ⟨fun m => by have := X.tlo z m; have := (dp3 s v d w z hq hz).1; omega,
       fun m => by have := X.llo z m; have := (dp3 s v d w z hq hz).1; omega,
       by have := (dp3 s v d w z hq hz).1; omega⟩)
     (fun v d w z hq hz => ⟨fun m => by have := X.llo z m; have := (dq2 s v d w z hq hz).1; omega,
-      (dq2 s v d w z hq hz).1⟩) ?_
+      (dq2 s v d w z hq hz).1, (dq2 s v d w z hq hz).2⟩) ?_
   · intro x st1 regs2 dp wp hx hI1 hle1 hq1 hQ2 hN2 hj2
     rcases H with ⟨hne, _⟩ | ⟨x', ex', rt, et, _⟩
     · exact absurd hx (hne x)
@@ -530,13 +569,17 @@ theorem semGW_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s 
     obtain ⟨r', CT, HG⟩ := CG
     exact ⟨r', M.bwdT hs mh CT, HG⟩
   refine cs_goal_cons (lo0 := g0.re) (loS := gS.re) (lo2 := g2.re) hj hQ1 hn1
-    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ X.sfit X.snone
-    (fun st' => Srun σ O gul st' t) X.qk X.hk (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inl m))))
+    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ ?_ (fun _ h => h) X.sfit X.snone
+    (fun st' R x y _ _ _ fx hH hT _ _ _ _ => ⟨fun z hk _ =>
+        let ⟨R', e, hL, k⟩ := Srun σ O gul st' t R x y z hk hH hT; ⟨R', e, hL, fun z h1 h2 _ => k z h1 h2⟩,
+      fun nf => absurd fx nf⟩)
+    X.qk X.hk (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inl m))))
+    (fun z hz m => cs_ned X hned z hz (Or.inr (Or.inr (Or.inr m))))
     (fun v d w z hq hz => ⟨fun m => by have := X.tlo z m; have := (dp3 s v d w z hq hz).1; omega,
       fun m => by have := X.llo z m; have := (dp3 s v d w z hq hz).1; omega,
       by have := (dp3 s v d w z hq hz).1; omega⟩)
     (fun v d w z hq hz => ⟨fun m => by have := X.llo z m; have := (dq2 s v d w z hq hz).1; omega,
-      (dq2 s v d w z hq hz).1⟩) ?_
+      (dq2 s v d w z hq hz).1, (dq2 s v d w z hq hz).2⟩) ?_
   · intro x st1 regs2 dp wp hx hI1 hle1 hq1 hQ2 hN2 hj2
     obtain ⟨rt, mt, HQ⟩ := Sq cf (cs_hc hcf (by omega) X.c2) c (Need.pair ned dp) σ Inv ν O gul hN hS hB st1 t tm
       (C s0 wp) s hI1 (htr.imp fun _ _ => FrameRel.mono hle1) hs
