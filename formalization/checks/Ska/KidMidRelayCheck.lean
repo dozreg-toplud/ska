@@ -6,7 +6,7 @@ import checks.Ska.KidUndTwinWitness
 with twins (`levelsR 3 4 n l false`) keeps the robust form through ONE `+remove-empty-middle`, applied directly
 (`midStepB`; `midKeepsB` of `checks/Ska/KidUndTwinWitness.lean` checks the middle steps of a trace only).
 Track O50c's search for a witness found none (`scratch-2026-12-07/track-o50c/S1.lean`): the hand witnesses with
-relays inserted on up to two edges (4,955 variants and the middle steps of their traces), random maps with empty
+relays inserted on up to two edges (5,351 variants and the middle steps of their traces), random maps with empty
 blocks, joins and `~` / `99` arguments (250,000), relays on random robust maps (7,130), the corpus at every middle
 step (`C2.lean`: 55 inputs with a bad block, 13 changed, all kept).  A relay (`insert`) is one empty block on an
 edge (mode `1`), two (`2`), one with its own parameters (`3`, a hop with arguments), or one to the OTHER side's

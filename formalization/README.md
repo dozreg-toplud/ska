@@ -5112,7 +5112,7 @@ import only its theorems.  So:
    *O50c (2026-12-07):* no witness against `MidKeeps (RobustKids N)`: ONE pass applied directly to maps with
    `TotInv` and the robust form (`checks/Ska/KidMidRelayCheck.lean`, `scratch-2026-12-07/track-o50c/S1.lean`): the
    hand witnesses with relays (empty blocks, with or without parameters, or to the other side of a test) on up to
-   two edges, 4,955 maps and the middle steps of their traces; 250,000 random maps with empty blocks, joins and
+   two edges, 5,351 maps (and 472 with side merges) and the middle steps of their traces; 250,000 random maps with empty blocks, joins and
    `~` / undefined arguments; 7,130 relay mutations of random robust maps; the corpus at every middle step
    (`C2.lean`: 2,184 steps, 55 with a bad block, 13 changed, all kept).  NOT proved.  The first brick:
    `Compiler.mid_bad` (a bad block after is bad before, or a jump of it reaches a bad bypassed block:
