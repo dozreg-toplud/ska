@@ -6,11 +6,13 @@
   o44search.py --lean TSV        Lean data (`import checks.Ska.KidMeetTwinWitness`), one `#eval` per
                                  straight (smallest first): the model's level-1 kid at every raw bad
                                  block, and where it fails, its `+alias` after the structural loop
-  o44search.py --lean48 TSV      (track O48) Lean data (`import checks.Ska.KidParCheck`) and a `main`
-                                 (`lake env lean --run`), one line per straight (smallest first): the
-                                 parameter-rule form raw (`levelsK .. true`), `aliasReads` where it fails,
-                                 and (at most 60 blocks: the model's `+alias` is slow on big maps) the raw
-                                 map's covered bad blocks that the model's `+alias` keeps (`soundK`)"""
+  o44search.py --lean48 TSV      (track O48, O48b) Lean data (`import checks.Ska.KidParRobust`) and a
+                                 `main` (`lake env lean --run`), three passes over the straights (smallest
+                                 first, seconds since the start on each line): P the plain parameter rule
+                                 raw at the last level (`aliasReads` where it fails, `sigJoins`); R the
+                                 ROBUST form (`coverR .. 4`) and the bad blocks it misses; K at most 60
+                                 blocks (the model's `+alias` is slow on big maps), the covered bad
+                                 blocks the model's `+alias` keeps (`soundK`)"""
 import re
 import sys
 
@@ -62,7 +64,7 @@ def lean(path, o48=False):
     rows.sort(key=lambda r: len(r[3]))
     w = sys.stdout.write
     w('import checks.Ska.%s\n\nnamespace Formalization.SkaModel.O44Search\n\n'
-      % ('KidParCheck' if o48 else 'KidMeetTwinWitness'))
+      % ('KidParRobust' if o48 else 'KidMeetTwinWitness'))
     w('open Nock Compiler Opt RawInvRegCheck RawInvRegFold RawInvRegGated KidGateCheck KidLoopWitness KidSrcCheck\n'
       '  KidPassCheck KidSigCheck KidRubWitness KidKeptCheck KidMeetTwinWitness OptRingCheck\n\n')
     step, names = 32, []
@@ -74,15 +76,36 @@ def lean(path, o48=False):
         w(']\n\n')
     w('def its : List (Nat × String) := ' + (' ++ '.join(names) or '[]') + '\n\n')
     if o48:
-        w('''open KidParCheck in
+        w('''open KidParCheck KidParRobust in
 def main : IO Unit := do
+  let t0 ← IO.monoMsNow
+  -- pass 1: the plain parameter rule (and `aliasReads` where it fails)
   for (p, i) in its.zipIdx do
     let l := unmug (blocksOf p.2)
-    let f := (levelsK true mkOne 2 3 p.1 l true).all (·.2.2.1 != 0)
+    let c0 := mkCtx l
+    let bad := badBlocks p.1 c0.a (reach c0.a)
+    let (f, sg) := if bad.isEmpty then (true, 0) else match lastCtx 3 l with
+      | some ck => (bad.all fun B => verdict false c0 ck B || verdict true c0 ck B, (sigJoins ck).length)
+      | none => (false, 0)
     let a := if f then "-" else toString (aliasReads p.1 l)
-    let k := if l.length ≤ 60 then toString ((soundK p.1 [l]).map (·.2)) else "-"
-    IO.println s!"{i} {l.length} form {f} alias {a} kept {k}"
+    IO.println s!"[{((← IO.monoMsNow) - t0) / 1000}] P {i} {l.length} bad {bad.length} sig {sg} form {f} alias {a}"
     (← IO.getStdout).flush
+  -- pass 2: the robust form
+  for (p, i) in its.zipIdx do
+    let l := unmug (blocksOf p.2)
+    let c0 := mkCtx l
+    let bad := badBlocks p.1 c0.a (reach c0.a)
+    let fails := if bad.isEmpty then [] else match lastCtx 3 l with
+      | some ck => bad.filter fun B => !coverR c0 4 ck B
+      | none => [999999]
+    IO.println s!"[{((← IO.monoMsNow) - t0) / 1000}] R {i} {l.length} robust {fails.isEmpty} {fails}"
+    (← IO.getStdout).flush
+  -- pass 3: at most 60 blocks, the covered bad blocks the model's `+alias` keeps
+  for (p, i) in its.zipIdx do
+    let l := unmug (blocksOf p.2)
+    if l.length ≤ 60 then
+      IO.println s!"[{((← IO.monoMsNow) - t0) / 1000}] K {i} {l.length} kept {(soundK p.1 [l]).map (·.2)}"
+      (← IO.getStdout).flush
 
 end Formalization.SkaModel.O44Search
 

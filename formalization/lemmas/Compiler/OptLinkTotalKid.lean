@@ -1,6 +1,7 @@
 import lemmas.Compiler.OptLinkTotalFold
 import lemmas.Ska.OptKidGate
 import lemmas.Ska.OptKidHops
+import lemmas.Ska.OptKidPar
 
 /-!
 # `ReadsLoop` from `KidGate` (track O23)
@@ -36,14 +37,14 @@ def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
   ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (ex : Nat → Nat → Prop) (B G : Nat)
     (pre l : List Nat) (g : AGen Map), TotInv bl → TopoInvR bl topo rev →
     ExGone pick nargs bl topo rev ex →
-    KidCopy bl ex false B G → Dom bl B G → Reach bl G →
+    KidCopy bl ex false false B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
 /-- **COPY kids are dropped** (`Opt.kidCopy_dropped`, through `Opt.kid_dropped`: a dominator dominates over
 the kept edges, `Opt.dom_kept`). -/
 theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) : CopyDropped Map pick :=
   fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd _ hto hw =>
-    kid_dropped hpick (dInvR_dInvS hJ) hT hex (Or.inr (Or.inl hc)) (dom_kept hd) hto hw
+    kid_dropped hpick (dInvR_dInvS hJ) hT hex (fun h => absurd h Bool.false_ne_true) (Or.inr (Or.inl hc)) (dom_kept hd) hto hw
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
 defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
@@ -131,9 +132,15 @@ from the first `+remove-useless-branching` on), so a proof carries the raw level
 rather than a per-pass form.  Track O44: its HYPOTHESIS is false on real code, so it cannot be the raw side of
 `ReadsLoop` alone: four raw straights of the real compiler (`checks/Ska/KidSearchCheck.lean`, `TotInv`
 holds) have a bad block with no kid at any level up to `8`, and `+alias` still drops it.  A per-pass form it
-gives, executed: `checks/Ska/KidTwinFreeCheck.lean` (no level excludes an edge out of a twin test). -/
+gives, executed: `checks/Ska/KidTwinFreeCheck.lean` (no level excludes an edge out of a twin test).
+Track O48b (the name is historical): the hypothesis is now the ROBUST parameter-rule kid at level `3`
+(`Opt.KidAtR bl (ExN bl true 2) true`, `lemmas/Ska/OptKidPar.lean`), which the old one gives
+(`kidAtR_of_kidAt`, `kidAtR_mono`) and which holds raw on real code: on the four straights, `wits10` where
+`aliasReads` holds, the corpus at every pass, and two searches of the real compiler
+(`checks/Ska/KidParCheck.lean`, `checks/Ska/KidParRobust.lean`); one level of it the walk drops
+(`Opt.kidAtR_dropped`). -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → DeadN bl true 1 B) →
+  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true 2) true B) →
     ReadsLoop pick N bl
 
 #check @PassKeepsKid

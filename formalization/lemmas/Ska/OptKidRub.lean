@@ -110,13 +110,14 @@ theorem kr_bad_twin {n Z O : Nat} (e : HoonMap.get bl Z = HoonMap.get bl O) (h :
   exact ⟨b, i, r, by rw [← e]; exact hb, hr, h1, h2⟩
 
 /-- A fact `s = v` holds of `v ≤ 1`. -/
-theorem kr_src_le {ex : Nat → Nat → Prop} {one : Bool} {q s v : Nat} (h : Src bl ex one q s v) : v ≤ 1 := by
+theorem kr_src_le {ex : Nat → Nat → Prop} {one : Bool} {q s v : Nat} (h : Src bl ex one false q s v) : v ≤ 1 := by
   induction h with
   | behind hB =>
     obtain ⟨L, X, bX, hdom, hO, hR, hb, hT⟩ := hB
     exact kg_side_le hT
   | mov _ _ _ _ _ ih => exact ih
   | meet _ _ _ _ _ _ _ _ _ ih _ => exact ih
+  | param hp => cases hp
 
 /-- Two sides of one end test one register. -/
 theorem kr_side_reg {all all' : Bool} {s s' a b L L' : Nat} {f : Termin} (h1 : TestSide all s a L f)
@@ -132,12 +133,12 @@ has a kid of level `ko`; then a kid of some level dominates `X`, or `O` is a COP
 `X → O` makes `X` a kid or decides it against `O` (`kid_contra`). -/
 theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {bX : Blob}
     (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX) (hTo : TestSide true s v O bX.fin)
-    (hsX : Src bl (ExN bl true k) true X s v) (hK : KidAt bl (ExN bl true ko) true O) :
-    (∃ k', KidAt bl (ExN bl true k') true X) ∨
-      ∃ K, KeptDom bl (ExN bl true ko) K O ∧ KidCopy bl (ExN bl true ko) true K O := by
+    (hsX : Src bl (ExN bl true k) true false X s v) (hK : KidAt bl (ExN bl true ko) true false O) :
+    (∃ k', KidAt bl (ExN bl true k') true false X) ∨
+      ∃ K, KeptDom bl (ExN bl true ko) K O ∧ KidCopy bl (ExN bl true ko) true false K O := by
   obtain ⟨⟨j, hj, hjO⟩, -⟩ := kg_side_jmp hTo
   have hv := kr_src_le hsX
-  have hexc : ExN bl true ko X O → ∃ k', KidAt bl (ExN bl true k') true X := by
+  have hexc : ExN bl true ko X O → ∃ k', KidAt bl (ExN bl true k') true false X := by
     intro hx
     cases ko with
     | zero => exact hx.elim
