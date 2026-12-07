@@ -1879,6 +1879,62 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `HotKeeps` OUT: `DireParts.unaryKeeps` ASKED ONLY AT `hot = A 0` (track T3b, 2026-12-07,
+  `reports-2026-12-07/track-T3b.md`; 7397163d, 93584dc3).  A NARROWING of the top's `hD` (the text of
+  `full17_linked` unchanged): `unaryKeeps : UnaryKeeps Ar OptTotal (fun st b => UnaryRun Ar st b ∧
+  st.hot = A 0) KeyScc` (was at every `UnaryRun Ar` pair).  Threaded: `DireParts.at` at `W ∧ hot = A 0`;
+  `cmp_good`, `direPokeAt` from their own `hh`; `fullPokeAt` by `hg.hot` (the mid state keeps `hot`; K's
+  `pokeModel_fullGood6K` instantiated at `W ∧ hot`); `fullStep9` passes `hU`; `unaryAtR_of`
+  (`Glue/Assemble16.lean`) generalized to `UnaryRun ∧ (hz = true → hot = A 0)` (the old statement at
+  `hz = false`), `unaryAtS_of` at `UnaryRun ∧ hot = A 0`.  `direParts_of` asks `UnaryLink`, `NaryLink`,
+  `UnaryFacts`, `NaryFacts` only; `HotKeeps` and its two lemmas kept as the statement of what a `%jets`
+  poke would add.  `full17_linked`'s statement word for word.
+- `+compile-unary` WITH HOT JETS; `HotKeeps` IS `PGood9.hot` (track T3, 2026-12-07,
+  `reports-2026-12-07/track-T3.md`; 2df63a08, df3faf59).  TEST FIRST (`tools/hoon/hotunary.hoon`): after a
+  `%jets` poke the real compiler makes 2,710 whole-subject compiles at `jets-hot ≠ ~`, 627 through a hot
+  ring (each differing from the `jets-hot = ~` compile and equal to a fresh compile at the state's
+  `jets-hot`); `%dire` at 1,356 keys in two modes, no crash, `+optimize` returns on all 5,428 cache
+  straights; `checks/Ska/HotUnaryCheck.lean` (30 s): the seven `TotInv` clauses and the `ReadsLoop` twin
+  on the 946 straights of at most 10,000 characters (362 whole-subject, 584 n-ary).  The Hoon difference:
+  `+callee-need` (4635) answers `need.u.j` at a hot callee; in the n-ary pass `b-sur` (3998, 4493) is
+  `[%none ~]` and `+inlined` (3345) does not inline a hot callee; the existing models take it through
+  their environment (`CallEnv.need`, `ShapeX.jet`, `inlinedM`'s `hot`), so no `hotP` copy.  BUT no pair
+  the top reaches is such a run: `PokeReach` admits no `%jets` poke (`unaryRun_hot`, `hotKeeps_of_reach`,
+  `hotKeeps_of_good9`): `HotKeeps` asks only `PGood9.hot`, which the top has only through `hD` (T3b
+  narrows `DireParts.unaryKeeps` to `hot = A 0`).  `full17_linked` byte-identical.
+- `SoftEmitAsk` (a) BUT THE `%mean` EPILOGUES (track W28f, 2026-12-07, continuation of W28e,
+  `reports-2026-12-07/track-W28f.md`; f173928d, f8139125).  `SoftEntG.hl` stated at `c.last + 1`;
+  `SoftEntG.hf : HF g (c.last+1) c.head`; `SoftHeads` / `SoftPend` carry `BG` and the per-pair
+  `SoftRegApart` (no entry's region reaches another entry's head, `last` or `plain`), made at `+soft-new`
+  (from `NoInto`) and `+soft-bond`, kept through `FrOff.old` (new field `FrOff.gr`); `softEnt_fin` gives
+  it where `+soft-done` starts and `softDonePre_of` (now also asking `tapS`'s keys once) discharges (a)
+  except at the epilogues of earlier `%mean` entries (the soft run's invariant does not know which entries
+  existed before the `%mean` sub-run).  OPEN (W28g): `BG ∧ GX` where every run starts, three per-entry
+  fields, the epilogue pairs; `MeanRub`.  `full17_linked` byte-identical.
+- THE PER-GOAL GHOST IN THE RUN CALCULUS (track G1d, 2026-12-07, continuation of G1c,
+  `reports-2026-12-07/track-G1d.md`; 0108d48f .. 830ed64a).  `kur_postI`, `kur_exI`; every stack element
+  carries a ghost (`GEl S Γ`: goal, riders, ghost); `kurs_run : ∀ K nm sup R γ Gs, kurRG GenSf.g IG R γ Gs
+  (runLCS2 ..)`; every sub-run is taken in a frame (`kurRG_frame`: `enter` picks its ghost at the state
+  where it starts, `leave` gives the caller's back; all 28 recursive calls of `kurs_run` go through it);
+  `%6`'s branch runs start from a fresh ghost (`reset`, `kur_reset`: added to G1c's design so that
+  `sect` / `join`'s `γ0 γ1` are exactly `condSite_of_runs`'s `s0 s1`); `GFam` has 7 laws (`enter`,
+  `leave`, `reset` new).  Every present statement is the instance at `Γ := Unit` (`kurR` at `γ = ()`; 6
+  external callers pass `[] () []`).  Consumers: C9 (`RunEndDPV`), O49e (`DFRunEnd`).  `full17_linked`
+  byte-identical.
+- `RubLoop` WAS NOT ENOUGH; `RubSafe` RESTATED; THE ROBUST KIDS THROUGH `+remove-useless-branching` (track
+  O50b, 2026-12-07, continuation of O50, `reports-2026-12-07/track-O50b.md`; 9a722206 .. 9e126b6e).
+  FINDING: O50's `RawLevelOneReads` with its `RubLoop` is false again (`checks/Ska/KidUndTwinWitness.lean`,
+  `witUnd`: `TotInv`, a raw level-2 kid, O50's `RubSafe` at every map; its twin test is decided at no
+  level but its second side is also reached from another block; the pass merges the twins' knowledge and
+  the model's `+alias` keeps the bad block).  `RubSafe` RESTATED (name kept): the pass drops no jump of a
+  reachable block (EXECUTED on the corpus: it changes 151 reachable tests, all with the same target on
+  both sides; fails on most hand witnesses: a premise about real code; told to the user in one line,
+  with the warning that this invariant has needed one more exclusion at each round).  PROVED:
+  `Compiler.rubKeeps_robust` (on a `RubSafe` map the pass is a `KSim` at `id`: `Opt.rub_ksim`,
+  `Opt.kidAtR_rub`); `KSim`'s crossing clause weaker (`FinSim`: jumps and test sides kept);
+  `rawLevelOneReads_of_pass` / `readsLoop_of_robust` ask only `∀ fuel N, MidKeeps _ fuel (RobustKids N)`
+  (`passKeeps_robust`).  OPEN (O50c, with a stop rule): `+remove-empty-middle` (`MidKeeps`).
+  `full17_linked` byte-identical.
 - `DefFirst` THROUGH THE SOFT `+coerce-lazy` (track O49c, 2026-12-07, continuation of O49b,
   `reports-2026-12-07/track-O49c.md`; 8db2061b, cea3d218).  `walkL_prepI` (`Ska/RawInvFinishX.lean`) walks
   a lazy tree's entries in any state monad with the step facts as parameters: track D's
