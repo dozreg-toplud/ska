@@ -505,9 +505,10 @@ with the labels is duplicate-free at all 84 (the results have up to 8 entries). 
 `TailAnn` (`doneGS_tailAnn`); `tailAnnB` is its nomm side (pure, `[7 p q]` with `p` pure of
 `consShape`, `[6 c a b]` with `c` pure, the direct call with `p` pure). -/
 
-/-- The nomm side of `TailAnn`. -/
+/-- The nomm side of `TailAnn` (track B6: at a `%7`, `p` of `consShape` or `q` without `%6`, also not in
+the subject of a call of `q`: `sixCount`; B5's had `consShape` only and held at 18). -/
 def tailAnnB : Nomm → Bool
-  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && consShape p && tailAnnB q)
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || sixCount q == 0) && tailAnnB q)
   | Nomm.n6 c a b => c.pure && tailAnnB a && tailAnnB b
   | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
   | nm => nm.pure
@@ -532,17 +533,43 @@ def labRows : List (Bool × Bool × Nat) := memberEnvs.map fun (e, nm) => labRow
 -- `DirFragLabs` at the 84 members: all return, all apart; 8 entries at most
 #guard (labRows.length, (labRows.filter (·.1)).length, (labRows.filter (·.2.1)).length,
   (labRows.map (·.2.2)).foldl max 0) = (84, 84, 84, 8)
--- `TailAnn`'s nomm side at the members, and how many of those `tailOnly` counts
-/-- `tailAnnB` with the other half of `shapeOK`'s `%7` clause: `p` pure, `q` without `%6`. -/
-def tailAnnB6 : Nomm → Bool
-  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || noSix q) && tailAnnB6 q)
-  | Nomm.n6 c a b => c.pure && tailAnnB6 a && tailAnnB6 b
-  | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
-  | nm => nm.pure
+-- `TailAnn`'s nomm side at 72 of the 84 members: every member that calls only at the tail
+-- (`tailOnly`); B5's (`consShape` only at a `%7`) held at 18, `noSix q` (stopping at a call) at 72 too
+#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter fun nm => tailOnly nm != tailAnnB nm).length)
+  = (72, 0)
 
--- `TailAnn`'s nomm side at 18 of the 84 members; with `q` without `%6` in place of `p` of
--- `consShape` at a `%7`, 72: the 54 others have a `[7 p q]` whose `p` is not of `consShape`
-#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter tailAnnB6).length,
-  (memberNomms.filter fun nm => tailOnly nm && !tailAnnB nm).length) = (18, 72, 54)
+/-! ## `DirFragLabs` beyond the members (track B6): small nomms of the class
+
+`DirFragLabs` is asked of EVERY nomm of the class, so it is tested here on the call-free part of
+`DirFrag` (pure, `shapeOK`) beyond the 84 members: every nomm built from `[0 2]`, `[0 3]`, `[0 6]`,
+`[1 0]` by a cons or a `%6` (`lv1`), then a `%7`, a cons or a `%6` of two of those (`lv2`), then a `%7`
+or a cons of one of `lv2` with a `%6` whose branches are cells (`lv3`: a cons-shaped `p` splits the
+forked need of `q`, and `+copy` merges the forks at the same label, `mergeForks`).  Under `%done`
+from `gen0` (at the first member's env): all run, the jump and the entries' labels are apart at all.
+-/
+
+/-- 0 no run, 1 the jump and the labels apart, 2 a label repeats, 3 the jump among the labels; and the
+number of entries. -/
+def labCode (env : CallEnv) (nm : Nomm) : Nat × Nat :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, _) =>
+    let ls := (entries nex.laz).map Prod.fst
+    (if ls.eraseDups.length != ls.length then 2 else if ls.contains nex.th.there then 3 else 1, ls.length)
+  | none => (0, 0)
+
+def lv0 : List Nomm := [Nomm.n0 2, Nomm.n0 3, Nomm.n0 6, Nomm.n1 (A 0)]
+def lv1 : List Nomm := lv0 ++ (lv0.flatMap fun a => lv0.flatMap fun b => [Nomm.cons a b, Nomm.n6 (Nomm.n0 2) a b])
+def lv2 : List Nomm := (lv1.flatMap fun a => lv1.flatMap fun b =>
+  [Nomm.n7 a b, Nomm.cons a b, Nomm.n6 (Nomm.n0 3) a b]).filter fun nm => nm.pure && shapeOK nm
+def forks : List Nomm := [Nomm.n6 (Nomm.n0 2) (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (Nomm.cons (Nomm.n0 3) (Nomm.n0 2)),
+  Nomm.n6 (Nomm.n0 2) (Nomm.n0 6) (Nomm.n0 3)]
+def lv3 : List Nomm := (lv2.flatMap fun a => forks.flatMap fun b => [Nomm.n7 a b, Nomm.cons a b, Nomm.n7 b a]).filter
+  fun nm => nm.pure && shapeOK nm
+
+def labCodes : List (Nat × Nat) := (memberEnvs.take 1).flatMap fun (e, _) => (lv2 ++ lv3).map (labCode e)
+
+-- 14,096 nomms of the class: all run, the jump and the labels apart at all; up to 8 entries
+#guard ((lv2 ++ lv3).length, counts [0, 1, 2, 3] (labCodes.map (·.1)), (labCodes.map (·.2)).foldl max 0) =
+  (14096, [0, 14096, 0, 0], 8)
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck

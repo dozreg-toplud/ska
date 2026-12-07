@@ -165,8 +165,43 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
   · exact Resp.lu (0, Lazy.mk s1 f1 b1) List.mem_cons_self
   · exact Resp.lu e (List.mem_cons_of_mem _ (by rw [← ee]; exact he))
 
+/-- **No `%6` anywhere (`sixCount`, which reads the parts of a call too) is no `%6` at the top**
+(`noSix`, which stops at a call). -/
+theorem noSix_of_sixCount : ∀ (nm : Nomm), sixCount nm = 0 → noSix nm = true
+  | Nomm.cons p q, h | Nomm.n5 p q, h | Nomm.n7 p q, h | Nomm.n10 _ p q, h => by
+    simp only [sixCount, Nat.add_eq_zero_iff] at h
+    simp only [noSix, noSix_of_sixCount p h.1, noSix_of_sixCount q h.2, Bool.and_self]
+  | Nomm.n3 p, h | Nomm.n4 p, h => by simp only [sixCount] at h; simp only [noSix, noSix_of_sixCount p h]
+  | Nomm.n6 _ _ _, h => by simp [sixCount] at h
+  | Nomm.n0 _, _ | Nomm.n1 _, _ | Nomm.n2 _ _ _, _ | Nomm.n11s _ _ _, _ | Nomm.n11d _ _ _ _, _ | Nomm.n12 _ _, _
+  | Nomm.mean _ _ _ _ _, _ => by simp [noSix]
+
+/-- **The direct call `[2 p q b]` (no key, `q` skipped, `p` call-free without `%6`, the callee not
+pure) returns a need without entries at every goal**: past the drop test (`callL_direct`; the callee is
+not pure, so nothing is dropped) `p` runs under `%next` and `+copy` joins its need, without entries
+(`entries_pure_any`), with the bunt (`entries_copyL`).  What `cm2_done_n7`'s `hE` asks of a `q` that
+calls at the tail. -/
+theorem entries_dirN_any (env : CallEnv) {p q : Nomm} {b : Bell} (hp : p.pure = true) (h6 : noSix p = true)
+    (hpb : env.pure b = false) (hq : safeFolFol q = true) {sup : Option Nomm} {goal : CGoal S}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : runLC env sup (Nomm.n2 p q (some (b, Option.none))) goal.toL region g0 = some (nex, g1)) :
+    entries nex.laz = [] := by
+  simp only [runLC] at h
+  obtain ⟨bNed, -, h⟩ := callL_direct (fun laz th _ => by simp [hpb]) h
+  simp only [callPathL, hq, if_true] at h
+  obtain ⟨sub, gA, -, h⟩ := bind_some h
+  obtain ⟨o, gB, -, h⟩ := bind_some h
+  simp only [pure_apply, bind_apply, Option.bind_some] at h
+  rw [pastL_bunt] at h
+  simp only [pure_apply, Option.bind_some] at h
+  obtain ⟨⟨nexS, g5⟩, hp', hc⟩ := Option.bind_eq_some_iff.mp h
+  exact entries_copyL hc (entries_pure_any env hp h6 (goal := CGoal.next ⟨sub, HoonSet.empty⟩ (jmp0 o)) hp')
+    (entries_ofSure _)
+
 #check @RunOKGD.copyBunt
 #check @doneGS_tailN
+#check @entries_dirN_any
+#check @noSix_of_sixCount
 
 end Comp
 end SkaModel

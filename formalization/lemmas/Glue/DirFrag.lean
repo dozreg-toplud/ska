@@ -140,11 +140,13 @@ theorem qDirect_of_annot {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK
   exact (M s hs gul tm _).mpr (by simp [toneOf, pureEval])
 
 /-- **The members whose direct calls are all at the tail**, with their annotation: a pure nomm of
-`shapeOK` (`Frag0`), `[7 p q]` with `p` pure of `consShape`, `[6 c a b]` with `c` pure, and the direct
-call `[2 p [1 k] bl]` of `DirCall` with `p` pure. -/
+`shapeOK` (`Frag0`), `[7 p q]` with `p` pure and `shapeOK`'s clause (`p` of `consShape`, or `q`
+without `%6`, here also in the subject of its call: `sixCount`), `[6 c a b]` with `c` pure, and the direct call `[2 p [1 k] bl]` of `DirCall` with `p`
+pure. -/
 inductive TailAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | pure {P f nm} : Annot lib code P f nm → nm.pure = true → Comp.shapeOK nm = true → TailAnn lib code env P f nm
-  | n7 {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true → Comp.consShape p = true →
+  | n7 {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
+      (Comp.consShape p = true ∨ sixCount q = 0) →
       TailAnn lib code env (Img lib P b) c q → TailAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
   | n6 {P b c d p q r} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
       TailAnn lib code env P c q → TailAnn lib code env P d r →
@@ -156,19 +158,48 @@ inductive TailAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
       DirCall lib env p (Nomm.n1 k) bl →
       TailAnn lib code env P (n3 (A 2) b c) (Nomm.n2 p (Nomm.n1 k) (some (bl, Option.none)))
 
+/-- **A member of `TailAnn` without `%6` (`sixCount`: also in a call's subject, which runs under
+`%next`) returns a need without entries at every goal**: the pure parts by `entries_pure_any`, the call
+by `entries_dirN_any` (`DirCall`: the callee is not pure, `q` is `[1 k]`), `[7 p q]` with `q`'s need
+entry-free, so `p` runs under a fork-free `%next`. -/
+theorem entries_tailAnn {lib : Lib} {code : Bell → Option Nomm} {env : CallEnv} {P : Noun → Prop} {f : Noun}
+    {nm : Nomm} (h : TailAnn lib code env P f nm) (h6 : sixCount nm = 0) :
+    ∀ {sup : Option Nomm} {goal : CGoal S} {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : Comp.NextL S},
+      runLC env sup nm goal.toL region g0 = some (nex, g1) → entries nex.laz = [] := by
+  induction h with
+  | pure _ hp _ => exact fun hr => entries_pure_any env hp (noSix_of_sixCount _ h6) hr
+  | @n7 _ _ _ p _ _ hp _ _ _ ihq =>
+    intro sup goal region g0 g2 nex hr
+    simp only [sixCount, Nat.add_eq_zero_iff] at h6
+    rw [runLC_n7] at hr
+    obtain ⟨nx, g1, h1, h2⟩ := bind_some hr
+    have ex := eq_ofSure_of_entries (ihq h6.2 h1)
+    have h2' : runLC env sup p (CGoal.toL (CGoal.next nx.laz.sure nx.th)) region g1 = some (nex, g2) := by
+      simp only [CGoal.toL]; rw [← ex]; exact h2
+    exact entries_pure_any env hp (noSix_of_sixCount _ h6.1) h2'
+  | n6 => simp [sixCount] at h6
+  | call _ hp _ _ _ _ _ hd =>
+    simp only [sixCount, Nat.add_eq_zero_iff] at h6
+    exact fun hr => entries_dirN_any env hp (noSix_of_sixCount _ h6.1) hd.2.2.1 rfl hr
+
 /-- **`TailAnn` is in the class under `%done`** (`DoneGS`, the new tower): `frag0_all` at the pure
-parts, `cm2_done_n7` (`p` in `NextGCS`, `consShape`), `cm2_done_n6`, and `doneGS_tailN` at the call. -/
+parts, `cm2_done_n7` (`p` in `NextGCS` when of `consShape`, else in `NextGC0` with `q`'s need
+entry-free, `entries_tailAnn`), `cm2_done_n6`, and `doneGS_tailN` at the call. -/
 theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
     {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : TailAnn lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
   induction h with
   | pure hA hp hs => exact doneGS_frag0 (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hp hs)
-  | n7 hb hp hs hc _ ihq =>
+  | n7 hb hp hs hc hq ihq =>
     have hF := frag0_of_annot hok hb hp hs
     intro _ _ _ _ _ goal
-    exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
-      (NextGCS.to7 (nextGCS_shape (S := S) (Map := Map) lib N env hF hc) (tagCA_shape env hc)) (fun _ => trivial) ihq
-      goal
+    rcases hc with hc | hc
+    · exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
+        (NextGCS.to7 (nextGCS_shape (S := S) (Map := Map) lib N env hF hc) (tagCA_shape env hc)) (fun _ => trivial)
+        ihq goal
+    · exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
+        (NextGC0.to7 (frag0_all (S := S) (Map := Map) lib N env hF).1) (fun hr => entries_tailAnn hq hc hr) ihq
+        goal
   | n6 hb hp hs _ _ iha ihb =>
     intro _ _ _ _ _ goal
     exact cm2_done_n6 (S := S) (Map := Map) lib N env (minkC6_six lib _ _ _ _) (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).2.2
@@ -183,9 +214,10 @@ theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
 /-- **The run fact of `DirFrag` outside `TailAnn`** (NAMED PREMISE, kind C, NOT PROVED; on `TailAnn`
 it is `doneGS_tailAnn`): every annotated member of the class without a `TailAnn` derivation is in the
 class under `%done` (`DoneGS`).  EXECUTED through the contract (`BakeDirCheck`, section `DirFrag`:
-520 runs agree at the 84 members).  `TailAnn`'s nomm side holds at 18 of the 84 (`BakeDirCheck`,
-`tailAnnB`); 54 more call only at the tail but have a `[7 p q]` with `p` not of `consShape` (`q`
-without `%6`, `tailAnnB6`); 12 call off the tail. -/
+520 runs agree at the 84 members).  `TailAnn`'s nomm side holds at 72 of the 84 (`BakeDirCheck`,
+`tailAnnB`: exactly the members that call only at the tail, since track B6's `[7 p q]` with `q`
+without `%6` in place of `p` of `consShape`); the 12 others call off the tail (in a cons, a `%10`, or
+the `p` of a `%7`). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
@@ -195,7 +227,11 @@ def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
 /-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
 `%done` from `gen0` of a member has its jump and its entries' labels pairwise distinct (what
 `+coerce-lazy`'s spec reads; `RunOKGD` asks only `LabDisj`).  EXECUTED at the 84 members
-(`BakeDirCheck`, section `DirFrag's labels`): 84 of 84. -/
+(`BakeDirCheck`, section `DirFrag's labels`): 84 of 84; and (track B6) on 14,096 small nomms of the
+class beyond them (section `DirFragLabs beyond the members`: `%6` forks split by a cons-shaped `p`,
+merged again by `+copy` at their label): all apart.  A proof needs a label clause across the whole tree
+of entries, kept by `splitL` / `fromL` (sub-trees), `%6` (fresh labels) and `copyLazyL` (`mergeForks`:
+the two trees agree where they share a label). -/
 def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
@@ -218,6 +254,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
 
 #check @TailAnn
 #check @doneGS_tailAnn
+#check @entries_tailAnn
 #check @DirFragDone
 #check @DirFragLabs
 #check @rawNaryD_dirFrag
