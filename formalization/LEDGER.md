@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG` THROUGH `+copy`, `+copy-all`, `+split`; A LAZY'S LABELS NEVER REPEAT (track O51g, 2026-12-08, continuation
+  of O51f, `reports-2026-12-08/track-O51g.md`; 1afc9aff .. 67b7f55b).  EXECUTED (`scratch-2026-12-07/track-o51/g0.lean`):
+  no fork or bond list of a node repeats a label, `first` and `second`, at 0 of 6,986 `+copy` calls (501 registered
+  compiles, 396 `MeanForkCheck` witnesses); it is already a theorem (`LabUniq`, `labSteps`, given to `hcopy` /
+  `hcopyAll` as `LL`).  `Ska/DFEndStep.lean`: `dfGS_copy`, `dfGS_copyAll`, `dfGS_split` (`DFG`, `DFSide`, the new
+  target an entry; premise `dfG_hop`'s `hent` only); shared `dfGS_merge` (a `MergeR` walk keeps `DFG` and `DFSide`
+  through `dfG_neutral`), `mr_walkLoop` (`Walk2` walks of `NodeMR` nodes are `MergeR`), `dfSide_walk`, `dfSide_hop`,
+  `hopV`, `gEntry_of_jmpBelow`, `gEntry_hopPrep`.  `DFNeu.frontDef` asks `unproxy g'.cond d = d` (weaker).  Open:
+  `into` (`intoLoop` writes a fresh intermediate register read later: `MergeR` too strong), `mede`, `kerf`, and
+  O51f's list.  Axioms [propext, Classical.choice, Quot.sound].
 - `hK`'S MONO GUARD ON ONE LEAF; `KeyUndefC` A THEOREM (track H2, 2026-12-08, continuation of H1,
   `reports-2026-12-08/track-H2.md`; 6549a4c6 .. 81dc3f1e).  `StraightA`, `ProxEnd`, `KeyUndefC`, `NskEndC`,
   `straightA_of`, `proxEndC_of` take the run `R` and the class `C` (old statements their instances at `runLCM env true
