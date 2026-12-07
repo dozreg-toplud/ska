@@ -1,4 +1,4 @@
-import lemmas.Ska.DefFirstRunCoerce
+import lemmas.Ska.DefFirstRunSoft
 import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.StInvStraight
 import lemmas.Ska.CompUnproxyEntry
@@ -26,8 +26,9 @@ for the unproxied register.  Here both paths are ONE renaming `G ∘ unproxy con
 * **`defFirst_toStraightF`**, **`defFirst_finPes`** (with `+coerce-soft`'s step as a premise at a
   pessimized need, `DFPes`), and `jmpPos_of_rawSt` (no jump to `0` from `RawSt`).
 * **`defFirst_finishLFCS2_of`** (moved here from `DefFirstRun.lean`): `DefFirst` of the n-ary soft
-  straight from `DFRunEnd`, `DFStages` (now `softDone`, `pes`; the stage `coerce` is
-  `dfStages_coerce`, track O49c) and `RunLFSt`;
+  straight from `DFRunEnd`, `DFStages` (now `softTry`, `pes`; the stage `coerce` is
+  `dfStages_coerce`, track O49c; `+soft-done` is `softDone_noDefLive` but at its entries with tries,
+  track O49f, given a `tapS` that lists exactly the entries) and `RunLFSt`;
   **`defFirst_finishLFCS2_treap`**: on treaps `RunLFSt` is a theorem.
 -/
 
@@ -586,6 +587,7 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
     (hR : DFRunEnd (S := S) (Map := Map) env snd nm) (H : DFStages (S := S) env snd tapS nm ord less bake pes)
     (hS : RunLFSt (S := S) (Map := Map) env snd tapS nm ord less bake pes)
+    (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : DefFirst c.blocks := by
   unfold finishLFCS2 at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -598,7 +600,8 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
   have C := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
-  have D := H.softDone nex g1 nedF g2 u g3 g3' h1 h2 h3 h4 C
+  have D := softDone_noDefLive hT h4 C (fun pre o s rest g g' x hl hp he ht =>
+    H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D
   exact defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
     (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5 N)
@@ -610,7 +613,7 @@ theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → B
     (hR : DFRunEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
     (H : DFStages (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less bake pes)
     (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake pes = some c) : DefFirst c.blocks :=
-  defFirst_finishLFCS2_of hR H runLFSt_treap h
+  defFirst_finishLFCS2_of hR H runLFSt_treap (fun m k v => Compiler.TreapMap.mem_tap m k v) h
 
 end Finish
 

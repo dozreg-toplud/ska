@@ -571,27 +571,45 @@ def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : 
   | some (b, np) => ∀ nd first g', coerceSoftM b (ring b) np ned o g = some ((nd, first), g') →
       NoDefLive (unpM g') first
 
-/-- **The stage facts of the finish** (OPEN; `softDone` EXECUTED at the 501 registered compiles,
-`checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry, `nedF`
-the input need), on the blocks read modulo `unproxy`:
-* `softDone`: from "after `+coerce-lazy` every register live at `e` in the virtual form (`Post`,
-  `vOpsL`: each soft head reads its req sources and defines its req registers after its body) is
-  below `re`, undefined and no req register" (track O49e; EXECUTED, [19]), after `+soft-done` no
-  defined register is live at `e`;
+/-- **The invariant of `+soft-done`** at the entry `e` with the calls `cs` still to emit (track O49f):
+not dropping; `unproxy` keeps the fresh registers and the req registers of `cs`; every register live
+at `e` in the virtual form of `cs` (`Post`, `vOpsL`) is below `re`, undefined, and no req register of
+`cs`.  At the start it is the stage's premise (`coerce_live`, over `softCalls`); at `[]` it is
+`NoDefLive` (`softDone_noDefLive`, `DefFirstRunSoft.lean`). -/
+structure SoftInv (e : Nat) (cs : List SoftCall) (g : Comp.Gen Map) : Prop where
+  drop : g.drop = false
+  unp : ∀ y, (g.re ≤ y ∨ ∃ c ∈ cs, ∃ p ∈ c.req, y ∈ flattenNeed p.2) → unproxy g.cond y = y
+  live : ∀ bl, Post (vOpsL (unproxy g.cond) cs) (unpM g) bl → ∀ r, Live bl e r →
+    r < g.re ∧ ¬ Defd (unpM g) r ∧ ∀ c ∈ cs, ∀ p ∈ c.req, r ∉ flattenNeed p.2
+
+/-- **An entry with tries** at `g`: its loop over `req` gives a `tops` entry with a cell need. -/
+def SoftTries (s : SoftCall) (g : Comp.Gen Map) : Prop :=
+  ∃ ops tops g1, (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
+    CM Map (List Pole × List (Nat × Nat × Need))) g = some ((ops, tops), g1) ∧ softTriesP tops ≠ []
+
+/-- **The stage facts of the finish** (OPEN), along the states of `finishLFCS2` (`e` the run's
+entry, `nedF` the input need), on the blocks read modulo `unproxy`:
+* `softTry` (track O49f; it was `softDone`, the whole stage, whose entries without tries are now a
+  theorem, `softInv_noTry`, and whose loop is `softInv_softDoneL`, `DefFirstRunSoft.lean`): an entry
+  of `+soft-done` WITH tries (`SoftTries`), at a state the loop over `tapS` reaches from the stage's
+  start, keeps `SoftInv` (the virtual form of the entries still to do: each soft head reads its req
+  sources and defines its req registers after its body).  EXECUTED: `SoftInv` after every entry of
+  `+soft-done`, `checks/Ska/DefFirstRunCheck.lean` [22], 0 failures at the 501 registered compiles,
+  68 of which have entries with tries ([23]); at the start it is [19];
 * `pes`: at a pessimized need, `+coerce-soft` keeps it (`DFPes`; nothing at `~`).
 `+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is
 the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c). -/
 structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
     (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) : Prop where
-  softDone : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3',
+  softTry : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 pre o s rest g g' (x : Unit),
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
-    softDone softEmit tapS g3 = some g3' →
-    (∀ bl, Post (vOpsL (unproxy g3.g.cond) (softCalls g3.soft)) (unpM g3.g) bl →
-      ∀ r, Live bl nex.th.there r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x) →
-    NoDefLive (unpM g3') nex.th.there
+    tapS g3.soft = pre ++ (o, s) :: rest →
+    (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) →
+    (softEmit o s : CM Map Unit) g = some (x, g') → SoftTries s g →
+    SoftInv nex.th.there (s :: rest.map Prod.snd) g → SoftInv nex.th.there (rest.map Prod.snd) g'
   pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
@@ -620,6 +638,8 @@ end Fin
 #check @lframe_softBond
 #check @LFrame.trans
 #check @DFStages
+#check @SoftInv
+#check @SoftTries
 #check @needOrdAllocRegs_blocks
 #check @defFirst_of_noDefLive
 #check @DFPes

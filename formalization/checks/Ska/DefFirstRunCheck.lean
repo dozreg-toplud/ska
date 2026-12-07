@@ -227,13 +227,37 @@ def srcRd (sf : TM SoftCall) (bl : TM Blob) : TM Blob :=
 /-- (track O49e) the VIRTUAL blocks of `+soft-emit` (`Raw.vOpsL`): each head, after its body, reads
 the req sources of its soft calls (a `%cel` of each), then defines the registers of their req needs
 (an `%imm` each), as the ops of `+soft-cut` will; no kill at the head -/
-def virtRd (sf : TM SoftCall) (bl : TM Blob) : TM Blob :=
+def virtRd (cs : List SoftCall) (bl : TM Blob) : TM Blob :=
   let add (f : SoftCall → List Pole) (bl : TM Blob) : TM Blob :=
-    (TreapMap.tap sf).foldl (fun m (_, c) => match HoonMap.get m c.head with
+    cs.foldl (fun m c => match HoonMap.get m c.head with
       | some b => HoonMap.put m c.head { b with body := b.body ++ f c }
       | Option.none => m) bl
   add (fun c => c.req.flatMap fun p => (flattenNeed p.2).map fun y => Pole.imm (A 0) y)
     (add (fun c => c.req.map fun p => Pole.cel p.1) bl)
+
+/-- (track O49f) the live part of `Raw.SoftInv` at a state with the calls `cs` still to emit: every
+register live at `e` in the virtual blocks of `cs` is below `re`, undefined (modulo `unproxy`), and no
+req register of `cs` -/
+def invB (e : Nat) (cs : List SoftCall) (g : Comp.Gen TM) : Bool :=
+  let D := allDefsM (mkBlk (TreapMap.tap (unpM g)))
+  let R := cs.foldl (fun m c => m ||| maskOf (c.req.flatMap fun (p : Nat × Need) => flattenNeed p.2)) 0
+  (liveArr (mkBlk (unpL { g with blocks := virtRd cs g.blocks }))).any
+    fun L => (L.getD e 0 &&& (D ||| R)) == 0 && L.getD e 0 >>> g.re == 0
+
+/-- (track O49f) `+soft-done` entry by entry: `invB` after every entry (`Raw.DFStages.softTry` at the
+entries with tries, `Raw.softInv_noTry` at the others) -/
+def stepsB (e : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Bool
+  | [], _ => true
+  | (o, s) :: rest, g => match (softEmit o s : CM TM Unit) g with
+    | some (_, g') => invB e (rest.map Prod.snd) g' && stepsB e rest g'
+    | Option.none => false
+
+/-- (track O49f) `Raw.SoftTries`: the entry's loop over `req` gives a cell need -/
+def triesB (s : SoftCall) (g : Comp.Gen TM) : Bool :=
+  match (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
+      CM TM (List Pole × List (Nat × Nat × Need))) g with
+  | some ((_, tops), _) => !s.req.isEmpty && !(softTriesP tops).isEmpty
+  | Option.none => false
 
 /-- The stages of `finishLFCS2` at `pes = ~`: after the run and after `+need-ord-alloc-regs` the
 forms (A), (N) with the result's tree; after `+coerce-lazy`, `+soft-done`, the immediates (N) at the
@@ -280,13 +304,17 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             (TreapMap.tap g3.soft).all fun (_, c) => c.req.isEmpty,
             -- track O49e: [19] [16] and [20] [17] in the virtual form (`virtRd`, no soft kills), [19]
             -- also `< re`; [21] `unproxy` keeps every req register at the run's end
-            (liveArr (mkBlk (unpL { g3.g with blocks := virtRd g3.soft g3.g.blocks }))).any
+            (liveArr (mkBlk (unpL { g3.g with blocks := virtRd ((TreapMap.tap g3.soft).map Prod.snd) g3.g.blocks }))).any
               fun L => (L.getD e 0 &&& (D3 ||| R3)) == 0 && L.getD e 0 >>> g3.g.re == 0,
-            (gLiveO (fun _ => 0) (unpL { g1.g with blocks := virtRd g1.soft g1.g.blocks }) nex.goal).any
+            (gLiveO (fun _ => 0) (unpL { g1.g with blocks := virtRd ((TreapMap.tap g1.soft).map Prod.snd) g1.g.blocks }) nex.goal).any
               fun l => minus l (orphans g1 l1 nex) == 0,
             let R1 := (TreapMap.tap g1.soft).foldl (fun m (_, c) =>
               m ||| maskOf (c.req.flatMap fun (p : Nat × Need) => flattenNeed p.2)) 0
-            (TreapMap.tap g1.g.cond).all (fun (k, c) => c.1 == k || (R1 >>> k) &&& 1 == 0)]
+            (TreapMap.tap g1.g.cond).all (fun (k, c) => c.1 == k || (R1 >>> k) &&& 1 == 0),
+            -- track O49f: [22] `Raw.SoftInv` after every entry of `+soft-done`; [23] no entry has
+            -- tries (its failures: the records with tries, the cover of [22] at `DFStages.softTry`)
+            stepsB e (TreapMap.tap g3.soft) g3.g,
+            (TreapMap.tap g3.soft).all fun (_, c) => !triesB c g3.g]
 
 /-- per set: records, finishes that return, and per stage the records that fail -/
 def tallyF : List (Nat × Nat × List Nat) :=
@@ -294,7 +322,7 @@ def tallyF : List (Nat × Nat × List Nat) :=
     let xs := rs.filterMap fun g => match decode g.d with
       | Option.none => Option.none
       | some d => stages (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
-    (rs.length, xs.length, (List.range 22).map fun k => (xs.filter fun x => !(x.getD k false)).length)
+    (rs.length, xs.length, (List.range 24).map fun k => (xs.filter fun x => !(x.getD k false)).length)
 
 def tmOf (l : List (Nat × Blob)) : TM Blob := l.foldl (fun m p => HoonMap.put m p.1 p.2) HoonMap.empty
 def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Termin.hop ⟨[some 5], 1⟩⟩)]
@@ -319,9 +347,11 @@ def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Term
 -- (track O49e) [19] [16] and [20] [17] in the virtual form (`virtRd`: each head reads its sources
 -- and defines its req needs after its body, no soft kills; [19] also below `re`), [21] `unproxy`
 -- keeps every req register of the run's end
-#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0]),
-  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0]),
-  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0]),
-  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0])]
+-- (track O49f) [22] `Raw.SoftInv` after every entry of `+soft-done` (`stepsB`), [23] no entry has
+-- tries (fails: the records with tries)
+#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 14]),
+  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 42]),
+  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 6]),
+  (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 6])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck
