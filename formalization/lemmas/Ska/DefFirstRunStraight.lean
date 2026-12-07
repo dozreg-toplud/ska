@@ -585,7 +585,7 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
     (hR : DFRunEnd (S := S) (Map := Map) env snd nm) (H : DFStages (S := S) env snd tapS nm ord less bake pes)
     (hS : RunLFSt (S := S) (Map := Map) env snd tapS nm ord less bake pes)
-    (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v)
+    (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v) (hB : BakeRegs bake)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : DefFirst c.blocks := by
   unfold finishLFCS2 at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -594,15 +594,28 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   · rw [if_pos ha] at h; cases h
   rw [if_neg ha] at h
   obtain ⟨⟨nedF, g2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨-, -, dF, mF⟩ := needOrdAllocRegs_spec ord g1.g g2 nedF h2
   obtain ⟨⟨u, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
-  have C := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
+  obtain ⟨C, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
   have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht =>
     H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
-  exact defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
-    (dfPes_of env.ring pes (pesStart_of D h5 (imms_reads _) (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)) N)
+  refine defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
+    (dfPes_of env.ring pes (pesStart_of D h5 (imms_reads _) (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
+      (bake_need hB dF).1 (fun y hy => ?_) (fun y hy => ?_)) N)
+  · -- the need's registers: fresh at `g2`, below `re` from then on
+    have := (mF y ((bake_need hB dF).2 y hy)).2
+    have : g3.g.re ≤ g3'.re := softDone_re h4
+    obtain ⟨b, -, rfl⟩ := addOps_spec h5 D.drop
+    show y < g3'.re
+    omega
+  · -- `cond` is the run's end's, which fixes the fresh registers
+    obtain ⟨b, -, rfl⟩ := addOps_spec h5 D.drop
+    show unproxy g3'.cond y = y
+    rw [kc_softDone softEmit (fun o s => kc_softEmit o s) tapS g3 g3' h4, eC]
+    exact (hR nex g1 h1).unp y (Or.inl (mF y ((bake_need hB dF).2 y hy)).1)
 
 /-- **On treaps** (`+tap:by` as `tapS`): `RunLFSt` is a theorem (`runLFSt_treap`, track O18). -/
 theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
@@ -610,8 +623,9 @@ theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → B
     {c : Straight (Compiler.TreapMap Hoon.mugF)}
     (hR : DFRunEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
     (H : DFStages (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less bake pes)
+    (hB : BakeRegs bake)
     (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake pes = some c) : DefFirst c.blocks :=
-  defFirst_finishLFCS2_of hR H runLFSt_treap (fun m k v => Compiler.TreapMap.mem_tap m k v) h
+  defFirst_finishLFCS2_of hR H runLFSt_treap (fun m k v => Compiler.TreapMap.mem_tap m k v) hB h
 
 end Finish
 

@@ -652,24 +652,25 @@ def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : 
 /-- **The facts where `+coerce-soft` starts that the run does not give yet** (track O49i; OPEN; EXECUTED,
 `checks/Ska/DefFirstRunSoftCheck.lean` [26], 0 failures at the 501 registered compiles, at `pes = ~`
 too: they are facts of the state): at the input need `ned` and the state `g`, the need's registers
-are distinct, below `re`, undefined and fixed by `unproxy`; the defined registers are below `re`;
-labels and jumps are below `bo` (`LabLt`, `JmpLt`: open library-wide as run facts). -/
+are undefined; the defined registers are below `re`; labels and jumps are below `bo` (`LabLt`,
+`JmpLt`: open library-wide as run facts). -/
 structure PesOpen (ned : Need) (g : Comp.Gen Map) : Prop where
-  dist : Distinct ned
-  nedLt : ∀ y, NMem ned y → y < g.re
   nedUndef : ∀ y, NMem ned y → ¬ Defd (unpM g) y
-  nedUnp : ∀ y, NMem ned y → unproxy g.cond y = y
   defLt : ∀ y, Defd (unpM g) y → y < g.re
   labLt : LabLt g
   jmpLt : JmpLt g
 
 /-- **The facts `+coerce-soft` needs where it starts** (track O49h; EXECUTED,
-`checks/Ska/DefFirstRunSoftCheck.lean` [26]): `PesOpen`, and the entry `e` is a label below `bo`;
-`unproxy` fixes every register from `re` on; the registers live at `e` are below `re`.  These three
-are theorems at `g4` (track O49i, `pesStart_of`, `DefFirstRunPes.lean`: from `+soft-done`'s invariant
-at its end and the immediates read nothing).  `dfPes_of` gives `DFPes` from `PesStart` and
-`NoDefLive` at `e`. -/
+`checks/Ska/DefFirstRunSoftCheck.lean` [26]): `PesOpen`; the need's registers are distinct, below
+`re` and fixed by `unproxy`; the entry `e` is a label below `bo`; `unproxy` fixes every register from
+`re` on; the registers live at `e` are below `re`.  All but `PesOpen` are theorems at `g4` (track O49i,
+`pesStart_of`, `DefFirstRunPes.lean`: from `+soft-done`'s invariant at its end, the immediates read
+nothing, and in `defFirst_finishLFCS2_of` the fresh input need, `BakeRegs`, `cond` kept and `re`
+grown).  `dfPes_of` gives `DFPes` from `PesStart` and `NoDefLive` at `e`. -/
 structure PesStart (ned : Need) (e : Nat) (g : Comp.Gen Map) : Prop extends PesOpen ned g where
+  dist : Distinct ned
+  nedLt : ∀ y, NMem ned y → y < g.re
+  nedUnp : ∀ y, NMem ned y → unproxy g.cond y = y
   ent : e < g.bo
   unpRe : ∀ y, g.re ≤ y → unproxy g.cond y = y
   liveLt : ∀ y, Live (unpM g) e y → y < g.re
@@ -704,8 +705,8 @@ entry, `nedF` the input need), on the blocks read modulo `unproxy`:
   68 of which have entries with tries ([23]); at the start it is [19] (track O49g: with the
   structural facts `SoftSese` of the entries still to do, [25] at the start, part of [22] after);
 * `pes` (restated by track O49h, narrowed by track O49i): the facts `+coerce-soft` needs where it
-  starts that the run does not give yet (`PesOpen`, at `g4`, EXECUTED [26]); `pesStart_of` adds the
-  entry below `bo`, `unproxy` above `re` and the live registers below `re` (`PesStart`), and
+  starts that the run does not give yet (`PesOpen`, at `g4`, EXECUTED [26]: the need undefined, the
+  definitions below `re`, `LabLt`, `JmpLt`); `pesStart_of` adds the rest of `PesStart`, and
   `dfPes_of` (`DefFirstRunPes.lean`) gives from them that `+coerce-soft` keeps `NoDefLive` (`DFPes`;
   nothing at `~`).
 `+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is

@@ -4,7 +4,7 @@ import checks.Ska.DefFirstRunCheck
 ONLY; split by track O49h)
 
 One of the three guard files of `DefFirstRunCheck.lean` (the runner).  Here: at every sub-run the
-test (LCS); at the finish the stages [11] to [21]. -/
+test (LCS); at the finish the stages [11] to [21], and (track O49i) [29]. -/
 
 namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 
@@ -20,8 +20,10 @@ namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 -- (track O49e) [19] [16] and [20] [17] in the virtual form (`virtRd`: each head reads its sources
 -- and defines its req needs after its body, no soft kills; [19] also below `re`), [21] `unproxy`
 -- keeps every req register of the run's end
-#guard tallyF (List.range' 11 11) == [(257, 257, [0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0]),
-  (171, 171, [0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0]), (55, 55, [0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0]),
-  (18, 18, [0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0])]
+-- (track O49i) [29] the three gaps of the region of `+soft-emit` (`gapsW`, `Raw.SoftGaps`) at every
+-- entry with tries and `+soft-free` (the entries of [27])
+#guard tallyF (List.range' 11 11 ++ [29]) == [(257, 257, [0, 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0]),
+  (171, 171, [0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0]), (55, 55, [0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0]),
+  (18, 18, [0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck
