@@ -1,4 +1,7 @@
 import lemmas.Glue.Linked17
+import lemmas.Compiler.CompSccLoopKids
+import lemmas.Compiler.CompSccLoopClose
+import lemmas.Compiler.CompSccOfMissEnc
 
 /-!
 # `LinkedLeft`'s model facts at `F := finT` (track L1, 2026-12-07)
@@ -185,10 +188,76 @@ theorem fix_finT
   exact tabOf_fix st b hs (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩) (hL1 st b hr hX hbk)
     env nm ord pes hF g4.good3.good2.closed g4.info (trapCalls_of_sites g4.sites)
 
+/-! ## KIDS: the pill's `kids` are the table's -/
+
+open Classical in
+/-- **KIDS (the leaf of `loop.envIs`, `loop.fdata`): the `kids` the pill's `+compile-scc-in`
+computes are the table's `kidsT` at every member**, as lists.  `csi_kids` gives the members of the
+pill's set at `m` (the members `m` calls in `calls.long-ska`), the encodings `callsNoun`,
+`sccSet` give the model's (`kidSet`), and two set nouns with the same members have the same
+`+tap:in` (`tapList_set_ext`).  So the configuration the gate's loop runs (the order `dfsOrder kids`
+too) is the table's.  Executed first: `checks/Glue/LeftModelKidsCheck.lean`. -/
+theorem kidsL_kidsOf (L : LongB FinMap) (b : Bell) (CODE JETS JH CA0 : Noun) {k : Noun} (hk : k ∈ sccL L b) :
+    kidsL (kidsOf (FinMap.setNoun (sccSet L.code b)) (C CODE (C JETS (callsNoun L))) JH CA0) k = kidsT L b k := by
+  have hcalls := callsOK_callsNoun L
+  obtain ⟨KIDS, hn, -, hsp⟩ := csi_kids (FinMap.setNoun (sccSet L.code b)) CODE JETS (callsNoun L) JH CA0
+    (FinMap.isSet_setNoun _) hcalls.1 (fun k v h => by
+      obtain ⟨b', e, -, -, rfl⟩ := (FinMap.get_toNoun _ L.code k v).1 h
+      exact FinMap.isSet_setNoun _)
+  have hK : kidsOf (FinMap.setNoun (sccSet L.code b)) (C CODE (C JETS (callsNoun L))) JH CA0 = KIDS := by
+    unfold kidsOf; rw [hn]; rfl
+  rw [hK]
+  obtain ⟨m, rfl⟩ := sccL_bell hk
+  have hm : Has (FinMap.setNoun (sccSet L.code b)) m.toNoun := (mem_tapList_set (FinMap.isSet_setNoun _) _).1 hk
+  obtain ⟨S, hg, hS, hmem⟩ := hsp _ hm
+  rw [kidsL_of hg]
+  show tapList S = (match bellN m.toNoun with | some m => tapList (FinMap.setNoun (kidSet L b m)) | none => [])
+  rw [bellN_toNoun]
+  refine tapList_set_ext hS (FinMap.isSet_setNoun _) fun c => ?_
+  rw [hmem c]
+  constructor
+  · rintro ⟨hc, v, hG, hv⟩
+    obtain ⟨d, hd, rfl⟩ := (FinMap.has_setNoun _ _).1 hc
+    obtain ⟨m', e, he, hme, rfl⟩ := (FinMap.get_toNoun _ L.code _ v).1 hG
+    obtain rfl : m = m' := TKey.enc_inj _ _ hme
+    obtain ⟨d', hd', hde⟩ := (FinMap.has_setNoun _ _).1 hv
+    obtain rfl : d = d' := TKey.enc_inj _ _ hde
+    refine (FinMap.has_setNoun _ _).2 ⟨d, ?_, rfl⟩
+    have hcp : callsP L m d = true := by
+      show (match FinMap.get L.code m with | some e => (FinMap.get e.calls d).isSome | none => false) = true
+      rw [show FinMap.get L.code m = some e from he]
+      show (e.calls.1 d).isSome = true
+      rw [hd']; rfl
+    show (if InScc L.code b d ∧ callsP L m d = true then some () else none) = some ()
+    rw [if_pos ⟨sccSet_get.1 hd, hcp⟩]
+  · intro hc
+    obtain ⟨d, hd, rfl⟩ := (FinMap.has_setNoun _ _).1 hc
+    have hd2 : InScc L.code b d ∧ callsP L m d = true := by
+      by_cases hn : InScc L.code b d ∧ callsP L m d = true
+      · exact hn
+      · have : (kidSet L b m).1 d = none := by
+          show (if InScc L.code b d ∧ callsP L m d = true then some () else none) = none
+          rw [if_neg hn]
+        rw [this] at hd; cases hd
+    refine ⟨(FinMap.has_setNoun _ _).2 ⟨d, sccSet_get.2 hd2.1, rfl⟩, ?_⟩
+    have hcp := hd2.2
+    cases he : FinMap.get L.code m with
+    | none => simp [callsP, he] at hcp
+    | some e =>
+      have hcx : e.calls.1 d = some () := by
+        have h1 : (FinMap.get e.calls d).isSome = true := by simpa [callsP, he] using hcp
+        cases hx : FinMap.get e.calls d with
+        | none => rw [hx] at h1; cases h1
+        | some u => cases u; exact hx
+      exact ⟨FinMap.setNoun e.calls, (FinMap.get_toNoun _ _ _ _).2 ⟨m, e, he, rfl, rfl⟩,
+        (FinMap.has_setNoun _ _).2 ⟨d, hcx, rfl⟩⟩
+
 end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.kidsL_kidsOf
+#print axioms Formalization.SkaModel.Glue.kidsL_kidsOf
 #check @Formalization.SkaModel.Glue.compRealS2_noRing
 #check @Formalization.SkaModel.Glue.cfgRealSS2_noRing
 #check @Formalization.SkaModel.Glue.runLCS2_noRing_nex
