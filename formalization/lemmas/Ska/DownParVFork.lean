@@ -277,15 +277,25 @@ theorem RPres.refl (bl : Map Blob) : RPres bl bl := fun _ _ h => h
 
 theorem RPres.trans {a b c : Map Blob} (h1 : RPres a b) (h2 : RPres b c) : RPres a c := fun x z h => h2 x z (h1 x z h)
 
-/-- **Blocks that keep their ends** keep every path. -/
-theorem rpres_of {bl bl' : Map Blob}
-    (h : ∀ x b, HoonMap.get bl x = some b → ∃ b', HoonMap.get bl' x = some b' ∧ b'.fin = b.fin) : RPres bl bl' := by
+/-- **Blocks that keep their jump targets** keep every path (track C9i: `+sect`'s threading changes the
+arguments of two hops). -/
+theorem rpres_ofThere {bl bl' : Map Blob}
+    (h : ∀ x b, HoonMap.get bl x = some b → ∃ b', HoonMap.get bl' x = some b' ∧
+      ∀ j ∈ getJmps b.fin, ∃ j' ∈ getJmps b'.fin, j'.there = j.there) : RPres bl bl' := by
   intro x z hr
   induction hr with
   | refl => exact RFrom.refl _
   | step hb hj _ ih =>
-    obtain ⟨b', hb', hf⟩ := h _ _ hb
-    exact RFrom.step hb' (by rw [hf]; exact hj) ih
+    obtain ⟨b', hb', hj'⟩ := h _ _ hb
+    obtain ⟨j', hj1, e⟩ := hj' _ hj
+    exact RFrom.step hb' hj1 (e ▸ ih)
+
+/-- **Blocks that keep their ends** keep every path. -/
+theorem rpres_of {bl bl' : Map Blob}
+    (h : ∀ x b, HoonMap.get bl x = some b → ∃ b', HoonMap.get bl' x = some b' ∧ b'.fin = b.fin) : RPres bl bl' :=
+  rpres_ofThere fun x b hb => by
+    obtain ⟨b', hb', hf⟩ := h x b hb
+    exact ⟨b', hb', fun j hj => ⟨j, by rw [hf]; exact hj, rfl⟩⟩
 
 /-- Every label keeps its block's end (`SameAt` at the labels that have a block). -/
 theorem rpres_sameAt {bl bl' : Map Blob} (h : ∀ x b, HoonMap.get bl x = some b → SameAt x bl bl') : RPres bl bl' :=

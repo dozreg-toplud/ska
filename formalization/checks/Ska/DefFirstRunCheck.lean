@@ -363,23 +363,25 @@ def gapsW : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Nat)
     | some (_, g') => (gapsW rest g').map fun (a, b) => (a + here.1, b + here.2)
     | Option.none => Option.none
 
-/-- (track O49j) THE FACTS OF THE PROVED CASE of `+soft-emit` (`Raw.SoftK1Facts` but `sese`, which is in
-[22]), entry by entry of `+soft-done`: at every entry of kind 1 with tries whose `+soft-free` holds
-before the entry (`Raw.SoftK1`): labels, jumps and the run's entry `e` below `bo`; no later entry has
-its head at `last`; the tops' sources modulo `unproxy` are no try register; the registers `+soft-cons` mentions and its answer, modulo `unproxy`, are no try register;
-every register of the call's need modulo `unproxy` is live at `last` in the virtual form (`virtRd`) of
-the entry and those after it.  The pair (such entries, the ones that fail); `none` if an entry crashes -/
-def k1W (e : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Nat)
-  | [], _ => some (0, 0)
+/-- (track O49j; track O49k: both branches of `+soft-free`) THE FACTS OF THE PROVED CASE of `+soft-emit`
+(`Raw.SoftK1Facts` but `sese`, which is in [22]), entry by entry of `+soft-done`: at every entry of kind 1
+with tries (`Raw.SoftK1`): labels, jumps and the run's entry `e` below `bo`; no later entry has its head
+at `last`; every register of the call's need modulo `unproxy` is live at `last` in the virtual form
+(`virtRd`) of the entry and those after it; and when `+soft-free` holds before the entry, the tops'
+sources modulo `unproxy` are no try register, nor the registers `+soft-cons` mentions and its answer.
+The triple (such entries, the ones that fail, the ones whose `+soft-free` fails); `none` if an entry
+crashes -/
+def k1W (e : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Nat × Nat)
+  | [], _ => some (0, 0, 0)
   | (o, s) :: rest, g =>
-    let here : Nat × Nat :=
+    let here : Nat × Nat × Nat :=
       match (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
           CM TM (List Pole × List (Nat × Nat × Need))) g with
       | some ((_, tops), g1) =>
         let tries := softTriesP tops
         let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten
-        if s.req.isEmpty || tries.isEmpty || s.kin != 1 then (0, 0) else
-        if softFreeF g.blocks s.last dfn (softFuel g.blocks) [o] [] != some true then (0, 0) else
+        if s.req.isEmpty || tries.isEmpty || s.kin != 1 then (0, 0, 0) else
+        let w := softFreeF g.blocks s.last dfn (softFuel g.blocks) [o] [] == some true
         let u := unproxy g.cond
         let lab := decide (e < g.bo) && (TreapMap.tap g.blocks).all fun (k, b) => decide (k < g.bo) &&
           (Opt.getJmps b.fin).all fun j => decide (j.there < g.bo)
@@ -391,10 +393,49 @@ def k1W (e : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Na
           | Option.none => false
         let ned := (liveArr (mkBlk (unpL { g with blocks := virtRd (s :: rest.map Prod.snd) g.blocks }))).any
           fun L => (flattenNeed s.ned).all fun y => (L.getD s.last 0 >>> u y) &&& 1 == 1
-        (1, if lab && hds && src && kon && ned then 0 else 1)
-      | Option.none => (0, 0)
+        (1, if lab && hds && ned && (!w || (src && kon)) then 0 else 1, if w then 0 else 1)
+      | Option.none => (0, 0, 0)
     match (softEmit o s : CM TM Unit) g with
-    | some (_, g') => (k1W e rest g').map fun (a, b) => (a + here.1, b + here.2)
+    | some (_, g') => (k1W e rest g').map fun (a, b, c) => (a + here.1, b + here.2.1, c + here.2.2)
+    | Option.none => Option.none
+
+/-- (track O49k) THE FACTS KIND 0 NEEDS (toward the step of `+soft-emit` at `%call`, which re-emits
+`plain`), entry by entry of `+soft-done`: at every entry of kind 0 with tries, before it: `last` hops
+to `plain` with no argument; `plain` is the call `+soft-emit` re-emits, into `pro`, hopping to `out`
+with no argument (as `+soft-new`'s caller made it, line 4049); no later entry has its head at `last` or
+at `plain`.  The triple (such entries, the ones that fail, the ones whose `+soft-free` fails); `none` if
+an entry crashes -/
+def k0W : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Nat × Nat)
+  | [], _ => some (0, 0, 0)
+  | (o, s) :: rest, g =>
+    let here : Nat × Nat × Nat :=
+      match (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
+          CM TM (List Pole × List (Nat × Nat × Need))) g with
+      | some ((_, tops), _) =>
+        let tries := softTriesP tops
+        let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten
+        if s.req.isEmpty || tries.isEmpty || s.kin != 0 then (0, 0, 0) else
+        let w := softFreeF g.blocks s.last dfn (softFuel g.blocks) [o] [] == some true
+        let lst := match HoonMap.get g.blocks s.last with
+          | some b => decide (b.fin = Termin.hop (jmp0 s.plain))
+          | Option.none => false
+        let pla := decide (HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none
+          (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩)
+        let hds := rest.all fun (_, c) => c.head != s.last && c.head != s.plain
+        (1, if lst && pla && hds then 0 else 1, if w then 0 else 1)
+      | Option.none => (0, 0, 0)
+    match (softEmit o s : CM TM Unit) g with
+    | some (_, g') => (k0W rest g').map fun (a, b, c) => (a + here.1, b + here.2.1, c + here.2.2)
+    | Option.none => Option.none
+
+/-- (track O49k) the entries of kind `k` with tries, entry by entry of `+soft-done` (`none` if one
+crashes) -/
+def kindW (k : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Option Nat
+  | [], _ => some 0
+  | (o, s) :: rest, g =>
+    let here : Nat := if s.kin == k && triesB s g then 1 else 0
+    match (softEmit o s : CM TM Unit) g with
+    | some (_, g') => (kindW k rest g').map (· + here)
     | Option.none => Option.none
 
 /-- The stages of `finishLFCS2` at `pes = ~`: after the run and after `+need-ord-alloc-regs` the
@@ -417,8 +458,9 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
           let D3 := allDefsM (mkBlk (TreapMap.tap (unpM g3.g)))
           let rw : Thunk (Option (Nat × Nat)) := Thunk.mk fun _ => regionW (TreapMap.tap g3.soft) g3.g
           let gw : Thunk (Option (Nat × Nat)) := Thunk.mk fun _ => gapsW (TreapMap.tap g3.soft) g3.g
-          let kw : Thunk (Option (Nat × Nat)) := Thunk.mk fun _ => k1W e (TreapMap.tap g3.soft) g3.g
-          some [fun _ => (gLiveO (softK g1.soft) l1 nex.goal).any fun l => minus l (orphans g1 l1 nex) == 0,
+          let kw : Thunk (Option (Nat × Nat × Nat)) := Thunk.mk fun _ => k1W e (TreapMap.tap g3.soft) g3.g
+          let k0 : Thunk (Option (Nat × Nat × Nat)) := Thunk.mk fun _ => k0W (TreapMap.tap g3.soft) g3.g
+          some (List.append [fun _ => (gLiveO (softK g1.soft) l1 nex.goal).any fun l => minus l (orphans g1 l1 nex) == 0,
             fun _ => gLiveO (softK g1.soft) l1 nex.goal == some 0,
             fun _ => gLive l1 nex.goal == some 0,
             fun _ => formB 2 g1.g.blocks nex.goal,
@@ -480,9 +522,30 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             -- track O49i: [29] the three gaps of the region at the same entries (`gapsW`, `Raw.SoftGaps`)
             fun _ => (gw.get).any (·.2 == 0),
             -- track O49j: [30] the facts of the proved case (`k1W`, `Raw.SoftK1Facts`), [31] no such
-            -- entry (its failures: the records [30] covers)
-            fun _ => (kw.get).any (·.2 == 0),
+            -- entry (its failures: the records [30] covers); track O49k: [32] no such entry whose
+            -- `+soft-free` fails (its failures: the records with a flag entry of kind 1)
+            fun _ => (kw.get).any (·.2.1 == 0),
             fun _ => (kw.get).any (·.1 == 0)]
+            -- (a list literal of 33 or more elements elaborates otherwise: append the later stages)
+            [fun _ => (kw.get).any (·.2.2 == 0),
+            -- track O49k: [33] the facts kind 0 needs (`k0W`), [34] no entry of kind 0 with tries, [35]
+            -- no such entry whose `+soft-free` fails, [36] no entry of kind 2 (`%mean`) with tries
+            fun _ => (k0.get).any (·.2.1 == 0),
+            fun _ => (k0.get).any (·.1 == 0),
+            fun _ => (k0.get).any (·.2.2 == 0),
+            fun _ => kindW 2 (TreapMap.tap g3.soft) g3.g == some 0,
+            -- track O51b: [37] O51 7.2's END BRIDGE from the raw orphan form to `unproxy` (FALSE, see
+            -- `DefFirstRunBridgeCheck.lean`): every proper key of
+            -- `cond` raw-live at the run's entry (the virtual blocks as they are, the tree's kills) has
+            -- an original (`unproxy`) that is an orphan modulo `unproxy`; [38] no proper key of `cond` is
+            -- defined in the blocks as they are (so a register undefined raw and fixed by `unproxy` is
+            -- undefined modulo `unproxy`)
+            fun _ => let u := unproxy g1.g.cond
+            (gLiveO (fun _ => 0) (TreapMap.tap (virtRd ((TreapMap.tap g1.soft).map Prod.snd) g1.g.blocks))
+              nex.goal).any fun m => (TreapMap.tap g1.g.cond).all fun (k, _) =>
+                u k == k || (m >>> k) &&& 1 == 0 || (orphans g1 l1 nex >>> u k) &&& 1 == 1,
+            fun _ => let D := allDefsM (mkBlk (TreapMap.tap g1.g.blocks))
+            (TreapMap.tap g1.g.cond).all fun (k, _) => unproxy g1.g.cond k == k || (D >>> k) &&& 1 == 0])
 
 /-- the stages (thunks) of every record of a set whose finish returns -/
 def finsOf (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) :

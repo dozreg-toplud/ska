@@ -27,7 +27,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- **The cons's state-level fronts from the parts'.** -/
 theorem frontsSG_consG : FrontsSGConsOf S Map := by
-  intro L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq FSq Fp Gp Np Rp FSp
+  intro L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq FSq Fp Gp Np Rp FSp
   have Pq := premG_tel CA G
   have Pp := premG_hed CA G Fq Gq
   have d3 : g3.drop = false := Fp.drop.trans (Fq.drop.trans CA.dS)

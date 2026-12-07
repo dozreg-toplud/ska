@@ -396,15 +396,20 @@ structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
       SCC CODE (C JETS CALLS) JH b ML CACHE
   /-- MODEL FACT: `F` admits the data of a member's `%done` compile at the state the model's final
   pass has reached (`FinS2 D` is the smallest such `F`, `finS2_of`), and the bell is a key of
-  `code`. -/
+  `code`.  Track L3 (2026-12-07, a NARROWING): `F` admits it at an environment `env'` that agrees with
+  the pass's where the final pass reads it (`Comp.FinOn`: `sof` at the arguments the soft run passes,
+  the needs where `EnvOn` reads them), no longer at the pass's environment itself (which no `F` that
+  is the table's can admit: `finT_gate_need`, `fix_gate_sof` in `Glue/LeftModel.lean`); the entry
+  written is the same (`Comp.FinOn.finish`). -/
   fdata : ∀ (n : Nat) (sw : St Noun NeedOrd) (pre post : List Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm)
     (ord : NeedOrd) (pes : Option NeedOrd),
     sweepsOf (cfgRealSS2 r xs (snP st.long) order kids) n st0 = some sw →
     r.scc = pre ++ C (C cape.toNoun DATA) FOL :: post →
     FinAt { r with laze := lazeReal xs } (snP st.long) order kids
       (pre.foldl (doneStep r xs (snP st.long) order kids) sw) (C (C cape.toNoun DATA) FOL) cape DATA nm ord pes →
-    F st ⟨Sock.mk cape DATA, FOL⟩ (envDoneS2 { r with laze := lazeReal xs } (snP st.long) order kids
-        (pre.foldl (doneStep r xs (snP st.long) order kids) sw)) nm ord pes ∧
+    (∃ env', F st ⟨Sock.mk cape DATA, FOL⟩ env' nm ord pes ∧
+      Comp.FinOn (envDoneS2 { r with laze := lazeReal xs } (snP st.long) order kids
+        (pre.foldl (doneStep r xs (snP st.long) order kids) sw)) env' nm ⟨Sock.mk cape DATA, FOL⟩ pes) ∧
       (realOf st.long.code ⟨Sock.mk cape DATA, FOL⟩).isSome
 
 /-- **The hypotheses of the loop gate `csi_gate_ranked_soft2T` at a sample, each a named leaf**:
@@ -479,8 +484,9 @@ theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : 
   obtain ⟨-, hent⟩ := soft2_entries (scc := r.scc) hLR hout hJ
   refine ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, fun k v h1 => ?_, hNR, hNU, hsome, hout, rk, hs⟩
   obtain ⟨pre, post, hsplit, cape, DATA, FOL, nm, ord, pes, sv, rfl, hat, hfin, rfl⟩ := hent k v h1
-  obtain ⟨hF, hr⟩ := h.fdata _ sw pre post cape DATA FOL nm ord pes hsw hsplit hat
-  exact ⟨⟨Sock.mk cape DATA, FOL⟩, _, nm, ord, pes, cape, DATA, sv, rfl, rfl, hF, rfl, hr, hfin⟩
+  obtain ⟨⟨env', hF, hE⟩, hr⟩ := h.fdata _ sw pre post cape DATA FOL nm ord pes hsw hsplit hat
+  exact ⟨⟨Sock.mk cape DATA, FOL⟩, env', nm, ord, pes, cape, DATA, sv, rfl, rfl, hF, rfl, hr,
+    (Comp.FinOn.finish (S := CSet) (Map := TreapMap mugF) hE (snP st.long) TreapMap.tap ord cape _).symm.trans hfin⟩
 
 /-- **`AgreeIP` after the gate's `+uni:by`** (track I22; the PILL HALF of the leaf `agree` of the
 gate record, cut out of the proof of K's `calleeCompiled_scc`, which has it inline for its own

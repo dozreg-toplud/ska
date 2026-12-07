@@ -602,7 +602,7 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨C, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
   have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht I => by
     obtain ⟨T1, T2⟩ := H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht I
-    by_cases hk : SoftK1 o s g
+    by_cases hk : SoftK1 s g
     · exact softInv_k1 I he hk (T2 hk)
     · exact T1 hk)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil

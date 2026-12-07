@@ -52,13 +52,13 @@ theorem cd_front_pref {g g' : Gen Map} {b : Blob} {P : Nat → List Pole} (PP : 
   rfl
 
 section Frame
-variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
   {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
   {Qq Qp : Wit}
 
 /-- **`+split` keeps every block off the goal's labels** (none when the
 halves are given). -/
-theorem ConsGAt.keepS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.keepS (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (o : Nat) (ho : o < g0.bo) (hno : o ∉ (entries L).map Prod.fst) :
     HoonMap.get gS.blocks o = HoonMap.get g0.blocks o := by
   cases spl with
@@ -77,7 +77,7 @@ theorem ConsGAt.keepS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed te
     cases HoonMap.get g0.blocks o <;> simp [preBody]
 
 /-- **`+split` puts ops in front of each goal label's block.** -/
-theorem ConsGAt.frontS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem ConsGAt.frontS (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (e : Nat × Lazy S) (he : e ∈ entries L) : ∃ F, FrontBlk g0 gS e.1 F := by
   cases spl with
   | given => obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
@@ -88,7 +88,7 @@ theorem ConsGAt.frontS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed t
     exact ⟨_, cd_front_pref PPS (by omega : e.1 ≠ g0.bo)⟩
 
 /-- `p`'s sure registers: `L`'s or fresh, no key of `cond`. -/
-theorem cd_np_sure (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem cd_np_sure (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {y : Nat} (hy : NMem np.laz.sure.ned y) :
     (NMem L.sure.ned y ∨ (g0.re ≤ y ∧ y < g3.re)) ∧ HoonMap.get g3.cond y = Option.none := by
@@ -103,7 +103,7 @@ theorem cd_np_sure (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel g
   · exact Or.inr ⟨by omega, h.2⟩
 
 /-- `q`'s sure registers: `L`'s or fresh below `g2.re`, no key of `cond` at `g3`. -/
-theorem cd_nq_sure (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem cd_nq_sure (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {y : Nat} (hy : NMem nq.laz.sure.ned y) :
     (NMem L.sure.ned y ∨ (g0.re ≤ y ∧ y < g2.re)) ∧ HoonMap.get g3.cond y = Option.none := by
@@ -126,7 +126,7 @@ theorem cd_nq_sure (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel g
 
 /-- The registers of an entry of `p`'s result: an entry of `L`'s, `L`'s sure
 ones, or fresh; no key of `cond`. -/
-theorem cd_np_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem cd_np_ent (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {e : Nat × Lazy S} (he : e ∈ entries np.laz) {y : Nat}
     (hy : NMem e.2.sure.ned y) :
@@ -146,7 +146,7 @@ theorem cd_np_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS
   · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
 
 /-- The registers of an entry of `q`'s result. -/
-theorem cd_nq_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem cd_nq_ent (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {e : Nat × Lazy S} (he : e ∈ entries nq.laz) {y : Nat}
     (hy : NMem e.2.sure.ned y) :
@@ -175,7 +175,7 @@ theorem cd_nq_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS
 
 /-- **The frame of the general cons**: from the parts' frames, growth and
 no re-pointing, and the copy's per-label spec at its inputs. -/
-theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem frameG_consG (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0)
     (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowR gS g2)
     (Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a)
