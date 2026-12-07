@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE KIND-1 STEP OF `+soft-done` WITH TRIES (track O49j, 2026-12-07, continuation of O49i,
+  `reports-2026-12-07/track-O49j.md`; 57868dbe .. 24802c36).  New `Ska/DefFirstRunK1.lean`: `softInv_k1` (at an
+  entry `SoftK1`: kind 1, tries, `+soft-free` true before the entry, the step keeps `SoftInv`, given
+  `SoftK1Facts`, EXECUTED: stage [30] of the new guard `checks/Ska/DefFirstRunK1Check.lean`, 9 s, 0 failures
+  over 29 entries).  `DFStages.softTry` at `SoftK1` asks `SoftK1Facts` in place of the step.  `SoftSese.hd`
+  (the head is not `last` and not in the region); `softRegion_free` at every label of the region;
+  `tryLoop_live` / `tryFold_live` over a renaming `u` (FINDING: `unproxy` moves some tries' sources, in all 6
+  `SoftK1` entries of the fourth set); `softMoves_noTry` became `softMoves_cut` (tries allowed).
+  `full17_linked` byte-identical.
+DefFirst at `finishLFCS2` still needs: `DFRunEnd` (RUN INVARIANT, EXECUTED, OPEN), `DFStages.softTry` at the
+flag branch and kinds 0 and 2 (LEMMA, EXECUTED, OPEN), `SoftK1Facts` and `PesOpen` (RUN FACTS, EXECUTED, OPEN).
 - `DirFragRun` FALSE AS B3 STATED IT; THE DIRECT-CALL RUN LEMMAS ASK `CalleeNec` (track B4, 2026-12-07,
   continuation of B3, `reports-2026-12-07/track-B4.md`; e4ca5669).  FINDING (hand witness, guarded in
   `BakeDirCheck`, section "DirFrag's callee"): `env.sof` is a model parameter, so `sof = false` says nothing
