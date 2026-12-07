@@ -2,6 +2,11 @@ import lemmas.Ska.DefFirstRunSoft
 import lemmas.Ska.DownParVPes
 import lemmas.Ska.RawInvCLIJ
 import lemmas.Ska.RunTotalFin
+import lemmas.Ska.RunTotalDone
+import lemmas.Ska.RawInvCLKUKey
+import lemmas.Compiler.CompSccLoopSoftFinGate
+import lemmas.Ska.BakeNeed
+import lemmas.Compiler.CompRunGoalL
 
 /-!
 # `+coerce-soft` keeps "no defined register live" (track O49h)
@@ -218,7 +223,7 @@ theorem dfPes_of (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) 
   have fresh : ∀ y, g.re ≤ y → y < gw.re → ¬ Defd (unpM g4) y := fun y h1 h2 =>
     hND y h2 (fun hd => by have := P.defLt y hd; omega)
       (fun a _ hm => by have := P.nedLt y ((hreq a ‹_›).2.2 y hm); omega)
-  rcases FL (unpM g4) hbl y hy with ⟨a, ha, rfl⟩ | hf | ⟨ho, hn⟩
+  rcases FL (unpM g4) (Live (unpM g4)) (liveInv_live _) hbl y hy with ⟨a, ha, rfl⟩ | hf | ⟨ho, hn⟩
   · exact fresh _ (hreq a ha).1 (hreq a ha).2.1
   · -- the fail block: no successor, reads registers of the walk's need
     have hF : HoonMap.get (unpM g4) fail = some blkF := by
@@ -252,12 +257,65 @@ theorem dfPes_of (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) 
       exact P.jmpLt x b1 j1 hb1 hj1
     exact hND y (by have := P.liveLt y hl; omega) (N y hl) hn
 
+/-- **`PesStart` from `PesOpen` and the need's facts** (track O49i): at the end of `+soft-done` its
+invariant holds with no call left (`softDone_inv`); the baked immediates in front of the entry read
+nothing.  So the entry has a block (below `bo` by `PesOpen.labLt`), `unproxy` fixes every register
+from `re` on, and a register live at the entry was live there before the immediates, so below `re`.
+(`defFirst_finishLFCS2_of` gives the need's facts from the fresh input need and `BakeRegs`.) -/
+theorem pesStart_of {ned : Need} {e : Nat} {g3 g4 : Comp.Gen Map} {A : List Pole} {u : Unit}
+    (I : SoftInv e [] g3) (h : addOps e A g3 = some (u, g4)) (hA : ∀ op ∈ A, aliasReads op = [])
+    (P : PesOpen ned g4) (hd : Distinct ned) (hlt : ∀ y, NMem ned y → y < g4.re)
+    (hu : ∀ y, NMem ned y → unproxy g4.cond y = y) : PesStart ned e g4 := by
+  obtain ⟨b, hb, rfl⟩ := addOps_spec h I.drop
+  have ent : e < g3.bo := P.labLt e _ (by rw [HoonMap.get_put, if_pos rfl])
+  refine ⟨P, hd, hlt, hu, ent, fun y hy => I.unp y (Or.inl hy), fun y hl => ?_⟩
+  have hP := prep_mapVals (prep_put (A := A) hb) (unproxy g3.cond)
+  have hl' : Live (mapVals (renBlob (unproxy g3.cond)) (HoonMap.put g3.blocks e (pre A b))) e y := hl
+  rcases live_prep hP (K := fun _ _ => False) (fun _ _ h => h.elim) hl' with h' | ⟨k, h'⟩
+  · exact (I.live_nil h'.live).1
+  · exfalso
+    try simp only at h'
+    split at h'
+    · obtain ⟨x, -, hx⟩ := opsRF_ren_back _ h'
+      exact not_opsRF_of_reads A hA x hx
+    · simp [OpsRF] at h'
+
+/-- **`+soft-done`'s loop raises `re` and keeps `GI`** (`gm_softEmit` at each entry). -/
+theorem gm_softDoneL (o : Nat) : ∀ l : List (Nat × SoftCall), GM o (softDoneL softEmit l : CM Map Unit)
+  | [] => by simp only [softDoneL]; exact GM.pure' ()
+  | (x, s) :: rest => by simp only [softDoneL]; exact GM.bind' (gm_softEmit x s) fun _ => gm_softDoneL o rest
+
+/-- `+soft-done` raises `re`. -/
+theorem softDone_re {tapS : Map SoftCall → List (Nat × SoftCall)} {g3 : GenSf Map} {g3' : Comp.Gen Map}
+    (hs : softDone softEmit tapS g3 = some g3') : g3.g.re ≤ g3'.re := by
+  unfold softDone at hs
+  split at hs
+  · simp only [Option.some.injEq] at hs; subst hs; exact Nat.le_refl _
+  · obtain ⟨⟨x, g'⟩, h, rfl⟩ := Option.map_eq_some_iff.mp hs
+    exact (gm_softDoneL 0 _).re _ _ _ h
+
+/-- **The baked need of a distinct need** (`BakeRegs`): distinct, with registers of the need. -/
+theorem bake_need {bake : Need → Need × List (Nat × Noun)} (hB : BakeRegs bake) {n : Need} (hd : Distinct n) :
+    Distinct (bake n).1 ∧ ∀ y, NMem (bake n).1 y → NMem n y := by
+  have hn := (Formalization.Compiler.distinct_iff_nodup n).mp hd
+  refine ⟨(Formalization.Compiler.distinct_iff_nodup _).mpr (List.nodup_iff_count.mpr fun y => ?_), fun y hy => ?_⟩
+  · have := hB n y
+    have := List.nodup_iff_count.mp hn y
+    omega
+  · have h1 := List.count_pos_iff.mpr ((mem_flatten _ y).mpr hy)
+    have := hB n y
+    exact (mem_flatten _ y).mp (List.count_pos_iff.mp (by omega))
+
 end Pes
 
 #check @live_frame_in
 #check @finIn_jumpOpR
 #check @finRegs_jumpOpR
 #check @dfPes_of
+#check @pesStart_of
+#check @gm_softDoneL
+#check @softDone_re
+#check @bake_need
 
 end Raw
 end SkaModel

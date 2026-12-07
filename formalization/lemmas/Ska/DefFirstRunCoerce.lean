@@ -476,7 +476,7 @@ modulo `unproxy` with each soft head's virtual ops (`Post`, `vOpsL`) is below `r
 and is no req register (track O49f: stated as `SoftInv` over `softCalls`, with the two state facts
 `+soft-done` reads: not dropping, and `unproxy` keeps the fresh and the req registers, from
 `DFCoEnd.unp`; track O49g: keyed, with the structural facts `SoftSese` from `DFCoEnd.sese`, kept by
-the asks and the prologues).  A register the ops of `+coerce-lazy` read first, or a source of one of its
+the asks and the prologues; track O49i: also `cond` kept and `re` grown, for `PesStart`).  A register the ops of `+coerce-lazy` read first, or a source of one of its
 asks, is an input register (fresh, so neither); any other is live in the run's end's virtual blocks
 with the tree's kills (each entry's need is defined by its ops, or asked at its soft key, whose head
 is the only block that jumps there and defines it virtually: `liveK_sim`) and so an orphan, which no
@@ -486,7 +486,7 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3))
     (hd : g1.g.drop = false) (hx : GXL g1.g.re nex.laz) (hsq : SoftReqLt g1.g g1.soft) (E : DFCoEnd nex g1) :
-    SoftInv nex.th.there (softCalls g3.soft) g3.g := by
+    SoftInv nex.th.there (softCalls g3.soft) g3.g ∧ g3.g.cond = g1.g.cond ∧ g2.re ≤ g3.g.re := by
   obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1.g g2 nedF h2
   subst e2
   have l2' : g1.g.re ≤ k2 := l2
@@ -567,7 +567,7 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
     have e2 : c.last = c1.last := by have := congrArg SoftCall.last eh; exact this
     have e3 : c.plain = c1.plain := by have := congrArg SoftCall.plain eh; exact this
     exact SoftSese.transfer (c := c1) (c' := c) hfin e1 e2 e3 (E.sese o c1 hc1)
-  refine ⟨by rw [edr]; exact hd, fun y hy => ?_, fun bl3 hP3 r hl3 => ?_, sese⟩
+  refine ⟨⟨by rw [edr]; exact hd, fun y hy => ?_, fun bl3 hP3 r hl3 => ?_, sese⟩, ec, l3'⟩
   · show unproxy g3.g.cond y = y
     rw [ec]
     rcases hy with hy | ⟨c, hc, p, hp, hy⟩
@@ -649,7 +649,7 @@ theorem dfStages_coerce {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1))
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3)) (E : DFCoEnd nex g1) :
-    SoftInv nex.th.there (softCalls g3.soft) g3.g := by
+    SoftInv nex.th.there (softCalls g3.soft) g3.g ∧ g3.g.cond = g1.g.cond ∧ g2.re ≤ g3.g.re := by
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   have G1 := (gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
