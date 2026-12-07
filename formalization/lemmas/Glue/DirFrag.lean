@@ -227,7 +227,11 @@ def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
 /-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
 `%done` from `gen0` of a member has its jump and its entries' labels pairwise distinct (what
 `+coerce-lazy`'s spec reads; `RunOKGD` asks only `LabDisj`).  EXECUTED at the 84 members
-(`BakeDirCheck`, section `DirFrag's labels`): 84 of 84. -/
+(`BakeDirCheck`, section `DirFrag's labels`): 84 of 84; and (track B6) on 14,096 small nomms of the
+class beyond them (section `DirFragLabs beyond the members`: `%6` forks split by a cons-shaped `p`,
+merged again by `+copy` at their label): all apart.  A proof needs a label clause across the whole tree
+of entries, kept by `splitL` / `fromL` (sub-trees), `%6` (fresh labels) and `copyLazyL` (`mergeForks`:
+the two trees agree where they share a label). -/
 def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →

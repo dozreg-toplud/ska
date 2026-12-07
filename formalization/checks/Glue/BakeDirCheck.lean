@@ -538,4 +538,38 @@ def labRows : List (Bool × Bool × Nat) := memberEnvs.map fun (e, nm) => labRow
 #guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter fun nm => tailOnly nm != tailAnnB nm).length)
   = (72, 0)
 
+/-! ## `DirFragLabs` beyond the members (track B6): small nomms of the class
+
+`DirFragLabs` is asked of EVERY nomm of the class, so it is tested here on the call-free part of
+`DirFrag` (pure, `shapeOK`) beyond the 84 members: every nomm built from `[0 2]`, `[0 3]`, `[0 6]`,
+`[1 0]` by a cons or a `%6` (`lv1`), then a `%7`, a cons or a `%6` of two of those (`lv2`), then a `%7`
+or a cons of one of `lv2` with a `%6` whose branches are cells (`lv3`: a cons-shaped `p` splits the
+forked need of `q`, and `+copy` merges the forks at the same label, `mergeForks`).  Under `%done`
+from `gen0` (at the first member's env): all run, the jump and the entries' labels are apart at all.
+-/
+
+/-- 0 no run, 1 the jump and the labels apart, 2 a label repeats, 3 the jump among the labels; and the
+number of entries. -/
+def labCode (env : CallEnv) (nm : Nomm) : Nat × Nat :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, _) =>
+    let ls := (entries nex.laz).map Prod.fst
+    (if ls.eraseDups.length != ls.length then 2 else if ls.contains nex.th.there then 3 else 1, ls.length)
+  | none => (0, 0)
+
+def lv0 : List Nomm := [Nomm.n0 2, Nomm.n0 3, Nomm.n0 6, Nomm.n1 (A 0)]
+def lv1 : List Nomm := lv0 ++ (lv0.flatMap fun a => lv0.flatMap fun b => [Nomm.cons a b, Nomm.n6 (Nomm.n0 2) a b])
+def lv2 : List Nomm := (lv1.flatMap fun a => lv1.flatMap fun b =>
+  [Nomm.n7 a b, Nomm.cons a b, Nomm.n6 (Nomm.n0 3) a b]).filter fun nm => nm.pure && shapeOK nm
+def forks : List Nomm := [Nomm.n6 (Nomm.n0 2) (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (Nomm.cons (Nomm.n0 3) (Nomm.n0 2)),
+  Nomm.n6 (Nomm.n0 2) (Nomm.n0 6) (Nomm.n0 3)]
+def lv3 : List Nomm := (lv2.flatMap fun a => forks.flatMap fun b => [Nomm.n7 a b, Nomm.cons a b, Nomm.n7 b a]).filter
+  fun nm => nm.pure && shapeOK nm
+
+def labCodes : List (Nat × Nat) := (memberEnvs.take 1).flatMap fun (e, _) => (lv2 ++ lv3).map (labCode e)
+
+-- 14,096 nomms of the class: all run, the jump and the labels apart at all; up to 8 entries
+#guard ((lv2 ++ lv3).length, counts [0, 1, 2, 3] (labCodes.map (·.1)), (labCodes.map (·.2)).foldl max 0) =
+  (14096, [0, 14096, 0, 0], 8)
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
