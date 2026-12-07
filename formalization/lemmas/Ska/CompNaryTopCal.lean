@@ -166,7 +166,9 @@ theorem runLC_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {b
   exact ⟨sub, gA, out, pro, g2, nexS, g5, ha, hk, hp, hc⟩
 
 /-- **The n-ary direct call `[2 p q b]` under a flat lazy goal** (the `%cal`
-form), from a state as `LOKS.run` asks: `RunOKLS` with the witness `kernWit
+form), from a state as `LOKS.run` asks (but for the goal's jump at none of
+its labels, which the run does not read: dropped by track B14, for the goal
+of a parked half, whose jump may be its label): `RunOKLS` with the witness `kernWit
 re` of `+kerf`, the jump a new block at none of the result's entries, the
 result flat with clean entries.  `p` meets `LOKS false`, `q` is skipped and
 returns the callee's formula (and nothing else) on the subjects, the
@@ -187,7 +189,7 @@ theorem callLBN_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     (hpure : (env.pure b && noneEquivalentL L) = false)
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
     (hcl0 : Clear g0) (hcb : CondBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo) (hta : th.args = [])
-    (ht : th.there ∉ (entries L).map Prod.fst) (hsd : Distinct L.sure.ned)
+    (hsd : Distinct L.sure.ned)
     (hsl : ∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩)
     (hnd : ((entries L).map Prod.fst).Nodup)
@@ -281,7 +283,7 @@ theorem lokS_directN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
   · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
     have hc6 : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
     obtain ⟨A, B, C', D, E⟩ := callLBN_run lib env hring hned hsof hNf hnec Sp hc6 hq hAp hq1 hq2 hp' b0 d0 hu hcl0
-      hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
+      hcb h1 h2 hta hsd hsl hlab hnd hed hfl hcs hce hr
     exact ⟨A, B, Or.inr C', D, E⟩
 
 end Comp

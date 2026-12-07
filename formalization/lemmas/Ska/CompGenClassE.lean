@@ -130,6 +130,58 @@ theorem FrontSG.toLG {Q : Wit} {E : Need} {lo0 lo : Nat} {Ls' : List (Sure S)} {
         Classical.byContradiction fun ne => fs fun L' hL' => Classical.byContradiction fun nf' => ne ⟨L', hL', nf'⟩
       exact Crashes.append_left ((hf R hR0).2 this)
 
+/-- **`FrontS` at one goal entry is `FrontSG` at its singleton** (track B14): the result's need at
+the label (`Ls' = [L']`), or none (`Ls' = []`, where `FrontS` is from a need that every state holds,
+`bunt`). -/
+theorem FrontS.toSG {Q : Wit} {E : Need} {lo0 lo : Nat} {L' : Sure S} {F : List Pole} {L : Sure S}
+    {Ls' : List (Sure S)} (h : FrontS (Map := Map) Q E lo0 lo L' F L) (hs : ∀ M ∈ Ls', M = L')
+    (hh : L' ∈ Ls' ∨ ∀ (R : Map (Option Noun)) (s : Noun), HoldsS L' R s) :
+    FrontSG (Map := Map) Q E lo0 lo Ls' F [L] := by
+  refine ⟨fun M hM r hr => ?_, fun s v d w hq r hr M hM => ?_, fun s v d w hq fit M hM => ?_,
+    fun lib σ O c gul st t R s v d w hq hLs hd hE => ?_⟩
+  · obtain rfl := hs M hM
+    obtain ⟨h1, h2⟩ := h.loc r hr
+    exact ⟨h1, fun h0 => ⟨L, List.mem_singleton_self _, h2 h0⟩⟩
+  · obtain rfl := hs M hM; exact h.dis s v d w hq r hr
+  · obtain rfl := hs M hM; exact h.fit s v d w hq (fit L (List.mem_singleton_self _))
+  · have hL' : HoldsS L' R s := hh.elim (fun m => hLs L' m) (fun k => k R s)
+    obtain ⟨h1, h2⟩ := h.run lib σ O c gul st t R s v d w hq hL' hd hE
+    refine ⟨fun fit => ?_, fun ⟨M, hM, nf⟩ => ?_⟩
+    · obtain ⟨R', r, hR', k⟩ := h1 (fit L (List.mem_singleton_self _))
+      exact ⟨R', r, fun M hM => by rw [List.mem_singleton.mp hM]; exact hR',
+        fun x hx hn => k x hx (hn L (List.mem_singleton_self _))⟩
+    · rw [List.mem_singleton.mp hM] at nf; exact h2 nf
+
+/-- **The state-level fronts of `RunOKLS` give `FrontsG`** (track B14), at a goal and a result whose
+labels are apart: at a goal label the front fills the goal's one need there (`suresAt_single`) from
+the result's need at the label or from nothing (`FrontS.toSG`), then `FrontSG.toLG` (no sure
+register: `SuOf`).  What `RunOKLS.toGen` asks at a goal with entries. -/
+theorem FrontsS.frontsG {Q : Wit} {x : Bool} {g0 g1 : Gen Map} {L : Lazy S} {nex : NextL S}
+    (h : FrontsS (Map := Map) Q x g0 g1 L nex) (hl : g0.re ≤ g1.re)
+    (hnd : ((entries L).map Prod.fst).Nodup) (hnx : ((entries nex.laz).map Prod.fst).Nodup)
+    (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
+    (hLE : ∀ e ∈ entries nex.laz, e.1 ∈ (entries L).map Prod.fst → ∀ r, NMem (gsE x L) r → ¬ NMem e.2.sure.ned r)
+    (hd : ∀ s v d w r, Q s v d w → NMem d r → g0.re ≤ r ∧ r < g1.re) :
+    FrontsG (Map := Map) Q x g0 g1 L nex := by
+  intro a ha
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+  obtain ⟨F, hb, hf⟩ := h e he
+  have hE := gsE_lt (x := x) hL
+  refine Or.inl ⟨F, hb, fun cf hcf => ?_⟩
+  rw [suresAt_single hnd he]
+  have hGo : ∀ M ∈ [e.2.sure], ∀ r, NMem M.ned r → GoalReg L r := fun M hM r hr => by
+    rw [List.mem_singleton.mp hM] at hr; exact Or.inr ⟨e, he, hr⟩
+  rcases hf cf hcf with ⟨L', hm, fs⟩ | ⟨hn, fs⟩
+  · have e1 : suresAt nex.laz e.1 = [L'.sure] := suresAt_single hnx hm
+    rw [e1]
+    exact (fs.toSG (Ls' := [L'.sure]) (fun M hM => List.mem_singleton.mp hM)
+      (Or.inl (List.mem_singleton_self _))).toLG hl
+      (fun r hr => ⟨hE r hr, fun M hM => by rw [List.mem_singleton.mp hM]; exact hLE _ hm ha r hr⟩) hd hGo
+      (fun _ h => False.elim h)
+  · rw [suresAt_nil hn]
+    exact (fs.toSG (Ls' := []) (fun M hM => by cases hM) (Or.inr fun R s => holdsS_bunt R s)).toLG hl
+      (fun r hr => ⟨hE r hr, fun M hM => by cases hM⟩) hd hGo (fun _ h => False.elim h)
+
 /-- **The fronts of the two parts of the cons at one goal label compose**
 (`frontS_pair` in conjunctions).  At run time the block holds the copy's ops
 `Pc` (filling `p`'s result needs `Lp` and `q`'s `Lq` at the label from the

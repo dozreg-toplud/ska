@@ -84,17 +84,13 @@ parked by `+past`), and a part may call: its `+mink` is asked to be its
 pure value only where the other part's need can fail (`Mp`, `Mq`).  B12:
 with the first part's half parked behind the second (`pk`), the first part
 runs at its goal `[bunt ~ [g0.bo+1 hs]]` (`Hps`: `NextGCS`'s clause with
-`NextGC0`'s tags), and the parking block is the step from the second part's
+`NextGC0`'s tags; since B14 `RunG7` at flat goals, which that goal is), and the
+parking block is the step from the second part's
 jump to the split's block (`consFill_park`). -/
 theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun}
     {p q : Nomm} (M : MinkCC lib P spl.K f fp fq) {runp runq : CGoalL S → List Nat → CM Map (NextL S)}
     (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp)
-    (Hps : pk = true → ∀ {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
-      PremG (Map := Map) L th g0 → (∀ e ∈ entries L, TagOK region g0 e.1) →
-      runp (CGoalL.next L th) region g0 = some (nex, g1) →
-      ∃ Q : Wit, RunOKGen lib N P fp L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
-        (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
-        TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1)
+    (Hps : pk = true → RunG7 (S := S) (Map := Map) (fun L => Flat L) lib N P fp runp)
     (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
     {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
@@ -139,10 +135,11 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
       obtain ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩ := Hp Pp eH CA.rp
       exact ⟨Qp, Rp, Gp, by rw [eH]; simp, Resp, Tp, Ep⟩
     | true =>
-      refine Hps rfl Pp (fun e he => ?_) CA.rp
       obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
-      rw [entries_park, List.mem_singleton] at he; subst he
-      exact (S1.2 rfl).cs Tq
+      refine Hps rfl Pp (flat_mk fun e he => ?_) (fun e he => ?_) CA.rp
+      · rw [List.mem_singleton.mp he]; simp [ofSure, sure_mk]
+      · rw [entries_park, List.mem_singleton] at he; subst he
+        exact (S1.2 rfl).cs Tq
   obtain ⟨Qp, Rp, Gp, Np, Resp, Tp, Ep⟩ := HP
   obtain ⟨Sc, Ec⟩ := copyL_tagC CA.cp Ep (fun e hm => (Eq e hm).cs Tp)
   have d3 : g3.drop = false := Rp.drop.trans (Rq.drop.trans CA.dS)
@@ -306,17 +303,20 @@ theorem closed0_n10 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
   exact runOKGen_consG0 lib N (spl := ConsWay.edit a) M (nextGC0_run Hq sup) (fun h => absurd h Bool.false_ne_true) (nextGC0_run Hv sup)
     CA G hL (Mq.sub fun _ h => h.1) (Mv.sub fun _ h => h.1)
 
-/-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextG7`
-at `q`'s result. -/
-theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib N env := by
-  intro P f fb fc p q E M Hp hE Hq sup region g0 g2 L th nex H hL h
+/-- **`[7 p q]` in `NextG7`** (track B14; `closed0_n7` is its instance at the entry-free goals): `q`
+in `NextG7` at the goals `E`, `p` in `NextG7` at `q`'s results there (`E'`, `hE`), composed by
+`runOKGen_sevenGF`; no goal entry is re-pointed (`ca_not_repoint`). -/
+theorem nextG7_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fb fc : Noun} {p q : Nomm}
+    {E E' : Lazy S → Prop} (M : MinkC7 lib P f fb fc) (Hp : NextG7 (S := S) (Map := Map) E' lib N env P fb p)
+    (hE : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+      E L → runLC env sup q (CGoalL.next L th) region g0 = some (nex, g1) → E' nex.laz)
+    (Hq : NextG7 (S := S) (Map := Map) E lib N env (Img lib P fb) fc q) :
+    NextG7 (S := S) (Map := Map) E lib N env P f (Nomm.n7 p q) := by
+  intro sup region g0 g2 L th nex H hEL hT h
   rw [runLC_n7] at h
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
-  obtain ⟨Qq, Rq, guq, Resq, Tq, Eq⟩ := Hq H hL h1
+  obtain ⟨Qq, Rq, guq, -, Resq, Tq, Eq⟩ := Hq H hEL hT h1
   simp only [NextL.goal] at h2
-  have e1 : E nx.laz := hE (goal := CGoal.next L.sure th) (by
-    have e := eq_ofSure_of_entries hL
-    simp only [CGoal.toL]; rw [← e]; exact h1)
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
     · exact ha
@@ -326,12 +326,13 @@ theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib
     { goal := Rq.toFrameG.goalOut H.goal, nc := Rq.ncond, ec := Rq.econd, lu := Resq.lu, cl := Resq.cl,
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
       up := guq.up H.up, clr := H.clr.growR guq, cb := Rq.cfr.below H.cb }
-  obtain ⟨Qp, Rp, gup, nrp, Resp, Tp⟩ := Hp Hp' e1 Eq h2
+  obtain ⟨Qp, Rp, gup, nrp, Resp, Tp⟩ := Hp Hp' (hE hEL h1) Eq h2
   have hre1 := Rq.re
   have hre2 := Rp.re
   have hbo1 := Rq.bo
   refine ⟨sevenWit Qp Qq, runOKGen_sevenGF M Rq Rp gup nrp H.goal.sregs (fun e he => (H.goal.lab e he).2.1),
-    guq.trans gup, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, ?_⟩, Tq.trans Tp.1, Tp.2⟩
+    guq.trans gup, ca_not_repoint H.goal H.up (guq.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, ?_⟩,
+    Tq.trans Tp.1, Tp.2⟩
   intro e he r hr
   rcases Resp.eat e he r hr with ⟨e0, he0, hl0, hm0⟩ | hs | hf
   · rcases Resq.eat e0 he0 r hm0 with ⟨e1, he1, hl1, hm1⟩ | hs1 | hf1
@@ -342,6 +343,18 @@ theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib
     · exact Or.inr (Or.inl hs1)
     · exact Or.inr (Or.inr ⟨hf1.1, by omega⟩)
   · exact Or.inr (Or.inr ⟨by omega, hf.2⟩)
+
+/-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextG7`
+at `q`'s result (`nextG7_n7` at the entry-free goals). -/
+theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib N env := by
+  intro P f fb fc p q E M Hp hE Hq
+  exact NextG7.to0 (nextG7_n7 (E := fun L => entries L = []) lib N env M Hp
+    (fun {sup region g0 g1 L th nex} hL hr => hE (sup := sup) (goal := CGoal.next L.sure th) (region := region)
+      (g0 := g0) (g1 := g1) (nex := nex) (by simp only [CGoal.toL]; rw [← eq_ofSure_of_entries hL]; exact hr))
+    (NextGC0.to7 Hq))
+
+#check @nextG7_n7
+#check @closed0_n7
 
 end Comp
 end SkaModel

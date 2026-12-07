@@ -941,7 +941,7 @@ theorem nextGC0_leaf (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
   have e0 : entries nex.laz = [] := entries_pure_any env hp h6 (goal := CGoal.next L.sure th) hr'
   have nE : ∀ e, e ∉ entries nex.laz := fun e he => by rw [e0] at he; cases he
   have T := tagCS_leaf env hp h6 (CGoal.next L.sure th) ⟨fun r hr => H.goal.sregs r hr, jmpIn_nil H.ta⟩ H.drop hr'
-  exact ⟨Q, R.toGen hL (fun e he => absurd he (nE e)) (fun _ h => h.off), R.grow.toR,
+  exact ⟨Q, R.toGen (frontsG_nil hL) (fun e he => absurd he (nE e)) (fun _ h => h.off), R.grow.toR,
     ⟨by rw [eq_ofSure_of_entries e0]; exact Raw.labUniq_ofSure _, E.clean hL H.cl hr, fun e he => absurd he (nE e),
       fun e he => absurd he (nE e), fun e he => absurd he (nE e)⟩, T.1, fun e he => absurd he (nE e)⟩
 

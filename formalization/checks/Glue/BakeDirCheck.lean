@@ -752,17 +752,24 @@ def siteRows : List (Nat × Nat × Option (Bool × Bool × Nat × Nat)) :=
 The nomm side of `NextAnn` and `HalfAnn` (`Glue/DirFrag.lean`): `rawNaryD_dirFrag` proves `DoneGS` on
 `HalfAnn` through `ParkHalf` (a cons or `%10` with a parked half over a part of `consShape`; a premise
 until track B13, now the theorem `parkHalf`), and `DirFragDone` is asked only outside it.  EXECUTED: 81 of the 84 members (the 72 of
-`TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9, 10); asked at 3 (members 7, 8, 12). -/
+`TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9, 10); asked at 3 (members 7, 8, 12).  Track B14
+(`NextAnn.halfC`, `callChainB`): a parked half whose two parts are hinted call chains (`TailAnn`
+without `%6`, calls at an axis) puts member 8 in: 82 of the 84, asked at members 7 and 12. -/
 
 def pOK (p : Nomm) : Bool := p.pure && shapeOK p && consShape p
+
+/-- a chain that calls only at its tail, without `%6`, its calls at an axis -/
+def callChainB (nm : Nomm) : Bool := tailAnnB nm && sixCount nm == 0 && Glue.callsAt0 nm
 
 def nextAnnB (env : CallEnv) : Nomm → Bool
   | Nomm.cons p q =>
     (tailAnnB (Nomm.cons p q) && sixCount (Nomm.cons p q) == 0 && Glue.callsAt0 (Nomm.cons p q)) ||
-    consParkB env (Nomm.cons p q) || (hinted env.cod q == some true && pOK p && nextAnnB env q)
+    consParkB env (Nomm.cons p q) || (hinted env.cod q == some true && pOK p && nextAnnB env q) ||
+    (hinted env.cod q == some true && hinted env.cod p == some true && callChainB p && callChainB q)
   | Nomm.n10 a v r =>
     (tailAnnB (Nomm.n10 a v r) && sixCount (Nomm.n10 a v r) == 0 && Glue.callsAt0 (Nomm.n10 a v r)) ||
     (a != 0 && hinted env.cod v == some true && pOK r && nextAnnB env v) ||
+    (a != 0 && hinted env.cod v == some true && hinted env.cod r == some true && callChainB r && callChainB v) ||
     (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnB env r)
   | nm => tailAnnB nm && sixCount nm == 0 && Glue.callsAt0 nm
 
@@ -773,9 +780,9 @@ def halfAnnB (env : CallEnv) : Nomm → Bool
   | Nomm.cons p q => tailAnnB (Nomm.cons p q) || nextAnnB env (Nomm.cons p q)
   | nm => tailAnnB nm
 
--- 81 of the 84 members; of the 12 off-tail ones all but members 7, 8 and 12
+-- 82 of the 84 members; of the 12 off-tail ones all but members 7 and 12
 #guard ((memberEnvs.filter fun (e, nm) => halfAnnB e nm).length,
   (memberEnvs.filter fun (_, nm) => !tailOnly nm).map fun (e, nm) => halfAnnB e nm) =
-  (81, [true, true, true, true, true, true, false, false, true, true, true, false])
+  (82, [true, true, true, true, true, true, false, true, true, true, true, false])
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck
