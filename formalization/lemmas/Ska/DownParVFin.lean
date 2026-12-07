@@ -11,8 +11,9 @@ The n-ary soft finish (`finishLFCS2`) runs `runLCS2`, then `+need-ord-alloc-regs
 `finPes`: `+to-straight` (`toStraightF`), after `+coerce-soft` at a pessimized need.
 
 * `downParV_needOrdAllocRegs`, `downParV_coerceLazyLS`, `downParV_addOps`: the quiet stages keep `DPV`.
-* `RunEndDPV` (open: `DPV` at the end of the run), `SoftDoneDP` (open: what `+soft-done` owes);
-  **`downPar_finState`**: `DownPar` (and `RG`) of the state `finPes` is handed.
+* `softV`; `RunEndDPV` (open: `DPV` with `softV` where `+soft-done` starts; track C3 restated it
+  there), `SoftDoneDP` (open: what `+soft-done` owes, from that `DPV`); **`downPar_finState`**:
+  `DownPar` (and `RG`) of the state `finPes` is handed.
 * `OutN`, **`downPar_outN`**: an output whose blocks are kept blocks of the raw ones (the entry moved
   to `0`), parameters and jump arguments named by a relation `N` that never names an argument and a
   parameter alike unless they are one register, jumps chased, has `DownPar` when the raw blocks do.
@@ -21,8 +22,9 @@ The n-ary soft finish (`finishLFCS2`) runs `runLCS2`, then `+need-ord-alloc-regs
 * `UnproxyArgPar`: **the named premise** (the renaming fact of `+to-straight`, track O41's):
   `unproxy` takes no argument of a jump and a parameter of a block, distinct, to one register.
 * **`toStraightF_downPar`**: `+to-straight` keeps `DownPar` (both paths) given `RawSt` and
-  `UnproxyArgPar`; **`finPes_none_downPar`**; **`downPar_finishLFCS2`**: `DownPar` of the straight at
-  `pes = ~` from `RunEndDPV`, `SoftDoneDP` and `UnproxyArgPar`.
+  `UnproxyArgPar`; **`finPes_none_downPar`**.
+* `ArgNoKey` (executed), **`unproxyArgPar_of`** (track C3): `UnproxyArgPar` from O41's `KeyDefFree`
+  and `ArgNoKey`.  `downPar_finishLFCS2` (at both values of `pes`) is in `DownParVPes.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -54,27 +56,43 @@ theorem downParV_coerceLazyLS (ned : Need) (less : Cape) (o : Nat) (l : Lazy S) 
     (hl : LabLt s.g) : DownParV s'.g.blocks V :=
   downParV_quiet hd ((qs_coerceLazyLS ned less o l).q s u s' h) hl fun _ _ h => h
 
-/-- **`DPV` at the end of the run** (open: the run-level assembly, report of track C2). -/
-def RunEndDPV (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
-  ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
-    ∃ V, DownParV g1.g.blocks V
+/-- **The virtual parameters of the soft map**: at a label `z`, the registers of the req needs of
+every soft call whose head is `z` (the merges of `+soft-try` will take them as parameters below it). -/
+def softV (sf : Map SoftCall) (z : Nat) : List Nat :=
+  (HoonMapKeys.keys sf).flatMap fun k => match HoonMap.get sf k with
+    | some c => if c.head = z then c.req.flatMap fun (_, n) => flattenNeed n else []
+    | Option.none => []
 
-/-- **What `+soft-done` owes for `DownPar`** (open, report of track C2): from the state after the run,
-`+need-ord-alloc-regs` and `+coerce-lazy`, `+soft-done` keeps `DownPar`. -/
+/-- **`DPV` where `+soft-done` starts** (open: the run-level assembly, then the quiet stages, then
+`+coerce-lazy`, which meets the result's tree: its needs become ops, or req needs of a soft call, whose
+head is above the bond entry the need was at).  Track C3: the virtual parameters are the soft map's
+(`softV`), as `checks/Ska/DownParRunCheck.lean` executes it at stage 2 (C2's form, "some `V` at the
+end of the run", lost them, and `+soft-done` needs them). -/
+def RunEndDPV (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
+  ∀ nex g1 nedFinal g2 u g3,
+    runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    DownParV g3.g.blocks (softV g3.soft)
+
+/-- **What `+soft-done` owes for `DownPar`** (open): from `DPV` with the soft map's virtual
+parameters where it starts, `+soft-done` ends with `DownPar`.  Track C3: the input was `DownPar`
+(no virtual parameter), too weak: `+soft-try`'s merges take the req needs' registers as parameters
+below the head, which only `softV` keeps off the old jumps. -/
 def SoftDoneDP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
     (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
   ∀ nex g1 nedFinal g2 u g3 g3',
     runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
     coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
-    softDone softEmit tapS g3 = some g3' → DownPar g3.g.blocks → DownPar g3'.blocks
+    softDone softEmit tapS g3 = some g3' → DownParV g3.g.blocks (softV g3.soft) → DownPar g3'.blocks
 
-/-- **`DownPar` of the state handed to `finPes`**, and `RG` of it: `DPV` at the end of the run, the
-quiet stages, `+soft-done` (`SoftDoneDP`; `RG` after it from `SoftDoneSt`, a theorem on treaps). -/
+/-- **`DownPar` of the state handed to `finPes`**, and `RG` of it: `DPV` where `+soft-done` starts,
+`+soft-done` (`SoftDoneDP`; `RG` after it from `SoftDoneSt`, a theorem on treaps), the immediates. -/
 theorem downPar_finState {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
     {nm : Nomm} {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {g4 : Comp.Gen Map}
     (hS : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
-    (hE : RunEndDPV (S := S) (Map := Map) env snd nm)
+    (hE : RunEndDPV (S := S) (Map := Map) env snd nm ord less)
     (hD : SoftDoneDP (S := S) (Map := Map) env snd tapS nm ord less)
     (hF : FinState (S := S) env snd tapS nm ord less bake g4) : DownPar g4.blocks ∧ RG g4 := by
   obtain ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩ := hF
@@ -83,9 +101,7 @@ theorem downPar_finState {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS
   obtain ⟨R2, -, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
   obtain ⟨R3, -⟩ := rg_quiet (T := fun _ => True) R2 ((qs_coerceLazyLS nedFinal less _ _).q _ _ _ h3)
   obtain ⟨R3', -⟩ := hS nex g1 nedFinal g2 () g3 g3' h1 h2 h3 h4 R3
-  obtain ⟨V, d1⟩ := hE nex g1 h1
-  have d3 := downParV_coerceLazyLS _ _ _ _ h3 (downParV_needOrdAllocRegs ord h2 d1 P.rg.lab) R2.lab
-  have d3' := hD nex g1 nedFinal g2 () g3 g3' h1 h2 h3 h4 (downPar_of_downParV d3)
+  have d3' := hD nex g1 nedFinal g2 () g3 g3' h1 h2 h3 h4 (hE nex g1 nedFinal g2 () g3 h1 h2 h3)
   exact ⟨downPar_of_downParV (downParV_addOps _ _ h5 (downParV_nil_iff.mpr d3') R3'.lab),
     (rg_qm (T := fun _ => True) (QM.addOps' _ _) R3' h5).1⟩
 
@@ -556,25 +572,25 @@ theorem finPes_none_downPar {ring : Bell → Option Noun} {ned : Need} {o : Nat}
     (hU : UnproxyArgPar g.cond g.blocks) : DownPar c.blocks :=
   toStraightF_downPar h hR hp hU
 
-/-- **`DownPar` of the n-ary soft straight at `pes = ~`** from `DPV` at the end of the run
-(`RunEndDPV`), what `+soft-done` owes (`SoftDoneDP`), `SoftDoneSt` (a theorem on treaps) and the
-renaming fact at the state handed to `finPes` (`UnproxyArgPar`, track O41's). -/
-theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
-    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake Option.none = some c)
-    (hS : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
-    (hE : RunEndDPV (S := S) (Map := Map) env snd nm)
-    (hD : SoftDoneDP (S := S) (Map := Map) env snd tapS nm ord less)
-    (hU : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → UnproxyArgPar g4.cond g4.blocks) :
-    DownPar c.blocks := by
-  obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
-  obtain ⟨dp, R⟩ := downPar_finState hS hE hD hF
-  exact finPes_none_downPar hp R.rawSt dp (hU g4 hF)
+/-- No argument of a jump is a key of `cond` (a proxy).  EXECUTED at the state handed to `finPes`
+(`checks/Ska/DownParSoftCheck.lean`: 0 failures on the 483 registered compiles; the stronger "every
+argument is defined in the blocks" FAILS there: an argument may be a register of the entry's need). -/
+def ArgNoKey (cond : Map (Nat × List Nat)) (bl : Map Blob) : Prop :=
+  ∀ y b j r, HoonMap.get bl y = some b → j ∈ getJmps b.fin → some r ∈ j.args → HoonMap.get cond r = Option.none
+
+/-- **`UnproxyArgPar` from O41's `KeyDefFree`** (no defined register is a key of `cond`, written out
+here: `TotInvUnproxy.lean` is not merged into this branch yet) and `ArgNoKey`: `unproxy` keeps both
+the argument and the parameter. -/
+theorem unproxyArgPar_of {cond : Map (Nat × List Nat)} {bl : Map Blob}
+    (hK : ∀ y, Defd bl y → HoonMap.get cond y = Option.none) (hA : ArgNoKey cond bl) :
+    UnproxyArgPar cond bl := by
+  intro y b j r z bz p hb hj hr hbz hp e
+  rwa [unproxy_none (hA y b j r hb hj hr), unproxy_none (hK p ⟨(z, Option.none), bz, hbz, hp⟩)] at e
 
 #check @downParV_needOrdAllocRegs
 #check @downParV_coerceLazyLS
 #check @downParV_addOps
+#check @softV
 #check @RunEndDPV
 #check @SoftDoneDP
 #check @downPar_finState
@@ -587,9 +603,9 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #check @UnproxyArgPar
 #check @toStraightF_downPar
 #check @finPes_none_downPar
-#check @downPar_finishLFCS2
+#check @ArgNoKey
+#check @unproxyArgPar_of
 #print axioms toStraightF_downPar
-#print axioms downPar_finishLFCS2
 
 end Raw
 end SkaModel
