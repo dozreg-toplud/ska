@@ -586,11 +586,14 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     KeepI π (I ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs)) (fun _ => True) []
       (lf (sect nex0 nex1 o0 o1 rb cb cw)) noD (fun _ => [])
       (fun t => I ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))
-  join : ∀ (b : Blob) (l0 l1 : Lazy S) (y : Nat) (th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 →
-    KeepI π (I ((CGoalL.next l0 (jmp0 y), [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs)) (fun _ => True) []
-      (lf (emit b : CM Map Nat)) noD (fun _ => [])
-      (fun n => I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs))
+  /-- Track C9g (C10b 7.1, option (b)): branch 0's hop and the join of `%6` on a goal with no register as ONE
+  step (the join alone is false at `DI`: its hop may make a label reached that branch 0's tree reads). -/
+  hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
+    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : σ) y s1 n s',
+    lf (emit b0 : CM Map Nat) s = some (y, s1) → lf (emit b : CM Map Nat) s1 = some (n, s') →
+    I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
+    I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
   pastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)),
     KeepI π (I ((G, laz :: R, γ) :: Gs)) (fun _ => True) [] (lf (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD
@@ -625,11 +628,12 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   collapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex) noD
       (softX Rq) (fun _ => I ((nex.goal, R, γ) :: Gs))
-  lazyShut : ∀ (o : Nat) (laz : Lazy S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-    KeepI GenSf.g (I ((G, laz :: R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz) (lazyShutS (Map := Map) o laz) noD
-      (softX Rq) (fun l => I ((G, l :: R, γ) :: Gs))
+  /-- Track C9g: the rider rides on a goal whose target is `+kern`'s label `o` (its root is read at `o`). -/
+  lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
+    KeepI GenSf.g (I ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
+      (lazyShutS (Map := Map) o laz) noD (softX Rq) (fun l => I ((CGoalL.next l0 (jmp0 o), l :: R, γ) :: Gs))
   kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (kerfS (Map := Map) nex) noD (softX Rq)
+    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (kerfS (Map := Map) nex) noD (softX Rq)
       (fun x => I ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs))
   softBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (softBond (Map := Map) nex region) noD
@@ -1424,7 +1428,7 @@ theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map 
     (kur_addI (rbs_liftS kuLift_liftS (kuStepsI_true (S := S)) ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl []))
       (keepI_ofNoD (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs rfl (by nc_jmps) rfl))) _) fun o => ?_
   refine kur_bind (kur_conseq (kur_frame (kur_addI (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy)
-    (keepI_ofNoD (Kg.lazyShut o lazy (CGoalL.next nexCond.laz (jmp0 o)) R γ Gs))) (sarR nexCond.laz)
+    (keepI_ofNoD (Kg.lazyShut o lazy nexCond.laz R γ Gs))) (sarR nexCond.laz)
     (F := fun s => LL nexCond.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
     (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun lazy' => ?_
   exact kur_conseq (Kg.toKUBinI.copyK kuLift_liftS St (⟨nexCond.laz, jmp0 o⟩ : NextL S) lazy' rfl R γ Gs)
@@ -1506,7 +1510,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (fun _ h => ⟨⟨fun j hj => Or.inl hj, tailR_ri fun _ q hq => by simpa [tailRegs, flattenNeed] using hq⟩, h⟩) (fun _ _ h => h.2) (fun y => by simp only [List.count_append]; omega)
     (fun _ y => by simp only [List.count_append]; omega)) fun o => ?_
   refine kur_bind (kur_conseq (kur_frame (kur_addI (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy1)
-    (keepI_ofNoD (Kg.lazyShut o lazy1 (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) R γ Gs)))
+    (keepI_ofNoD (Kg.lazyShut o lazy1 (ofSure ⟨Need.this rCond, HoonSet.empty⟩) R γ Gs)))
     [rCond] (F := fun _ => True)
     (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1) (fun _ => Nat.le_refl _)
     (fun _ _ => Nat.le_refl _)) fun lazy2 => ?_
@@ -1659,8 +1663,8 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
         (fun s h => ⟨⟨h.1.1, h.2⟩, h.1.2⟩) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
     · split
       · refine kurs_withSoft fun sf => kur_ite _ ?_ (kurs_sixNextFork Fm Dx St Ss Fg Kg cod hp hq hr hpa p laz th region R γ Gs)
-        refine kur_bind (kur_conseq (kur_addI (kurs_kerfS (kuStepsIS_true (Kg.sameS []).pot) Dx (P := fun _ => True) ⟨laz, th⟩ hth)
-          (keepI_ofNoD (Kg.kerf ⟨laz, th⟩ R γ Gs hth))) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+        refine kur_bind (kur_conseq (kur_addI (kurs_kerfS (kuStepsIS_true (Kg.sameS []).pot) Dx (P := fun s => LL laz s.g) ⟨laz, th⟩ hth)
+          (keepI_ofNoD (Kg.kerf ⟨laz, th⟩ R γ Gs hth))) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
           (fun _ _ => Nat.le_refl _)) fun x => ?_
         rcases x with ⟨out, pro⟩
         exact kur_conseq (kurs_sixNext Fm Dx St Ss Fg Kg cod snd hp hq hr hpa p q r fuel _ (jmp0 out) region rfl R γ Gs)

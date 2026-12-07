@@ -512,9 +512,9 @@ theorem di_tail {Γ : Type} (b : Blob) (sur : Nat → Sure S) (rs : Nat → List
       exact k ((D.el e0 he0).fit fun _ h => jfit_hold h (Nat.le_succ _) hold) }
 
 /-- **`hdrop` of `kuStepsGS_of` at `DI`** (a law): the top's tree replaced by the bunt tree (no register),
-its riders kept at the same target. -/
+its riders kept at the same target (track C9g: at any tree, `+mede`'s end too; `hdrop`'s premise is not needed). -/
 theorem di_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
-    (hne : noneEquivalentL laz = true) (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) :
     DI ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s := by
   refine D.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
   · rcases List.mem_cons.mp he' with rfl | he'
