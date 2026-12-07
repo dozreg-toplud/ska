@@ -11,7 +11,7 @@ of the 73 one-poke tables (`TabModelData`, the compiler's final data, as `SoftAg
 
 * the table's shape `ord` is a fixed point of `+bake-need-ord` under the bell's sock at ALL 241 keys
   (`bakeNeedOrd ord less = ord`), so the reference's final pass (`needOrdAllocRegs ord`, then
-  `bakeNeed · less`) bakes NOTHING at the need it compiles (`Glue.bakeGo_fix`): at all 87 keys where the
+  `bakeNeed · less`) bakes NOTHING at the need it compiles (`Comp.bakeGo_fix`): at all 87 keys where the
   reference answers its straight is the one of the empty bake (`refK0`, compared block for block by
   `SoftAgreeCheck.cmp`);
 * T7's test still bakes at 69 of them (the universal premise of `FN15` is what fails, not the code);

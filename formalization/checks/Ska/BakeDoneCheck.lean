@@ -8,7 +8,7 @@ At the 501 `%done` runs of `DoneFinCheck` (the dumps of `sccreal.py`), the compi
 (dumped; `+shape-collapse` of the run's lazy need, NOT baked) is baked by `bakeNeed` under the bell's
 sock.  The residual's shape is the dumped `need-new` at all 501 (the model of `+bake-need` is the
 compiler's); a register is baked at 3, exactly the 3 where the dumped shape is not a fixed point of
-`+bake-need-ord` (`Glue.bakeGo_fix`).  All 3 have a direct call (outside the n-ary parts of `FN15`).
+`+bake-need-ord` (`Comp.bakeGo_fix`).  All 3 have a direct call (outside the n-ary parts of `FN15`).
 
 At those 3, the soft finish `finishLFCS2` at the bake `bakeNeed · less` (as `FinNeedAllocCheck`: at
 `pes = ~` and at every pessimized need) answers, and its run on 10 subjects of the bell (`BakeRun`; the
