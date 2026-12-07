@@ -372,15 +372,22 @@ def RunJ {σ : Type} (Jx : Jmp → Prop) (rp : CGoalL S → List Nat → StateT 
 theorem runJ_true {σ : Type} (rp : CGoalL S → List Nat → StateT σ Option (NextL S)) : RunJ (fun _ => True) rp :=
   fun _ _ _ _ _ _ _ => trivial
 
-/-- **A run over a goal stack** (track G1): the invariant `I` is indexed by the stack of goals, the
-running goal on top and the pending goals `Gs` below (the trees a sub-run must leave alone).  A run of
-`rp` from `goal` starts at `I (goal :: Gs)` and ends at `I (x.goal :: Gs)`.  `kurR` is the instance at a
-constant family and the empty stack. -/
-abbrev kurRG {σ : Type} (π : σ → Comp.Gen Map) (I : List (CGoalL S) → σ → Prop) (Gs : List (CGoalL S))
+/-- **A stack element** (track G1b): a goal and its RIDERS, the trees merged at the target of the
+goal's run's result (`+copy`).  A tree that waits for a run whose result is not known yet (the shut tree
+of `%6` under the test's run, the head of a cell under the tail's run in `kur_bin`) rides on that run's
+goal, so no target is invented for it: a consumer reads a rider at the targets of the goal it rides on. -/
+abbrev GEl (S : Type) [HoonSet S] := CGoalL S × List (Lazy S)
+
+/-- **A run over a goal stack** (track G1; track G1b: with riders): the invariant `I` is indexed by the
+stack of elements (`GEl`), the running goal on top with its riders `R`, the pending elements `Gs` below
+(the trees a sub-run must leave alone).  A run of `rp` from `goal` starts at `I ((goal, R) :: Gs)` and
+ends at `I ((x.goal, R) :: Gs)`.  `kurR` is the instance at a constant family, no rider and the empty
+stack. -/
+abbrev kurRG {σ : Type} (π : σ → Comp.Gen Map) (I : List (GEl S) → σ → Prop) (R : List (Lazy S)) (Gs : List (GEl S))
     (rp : CGoalL S → List Nat → StateT σ Option (NextL S)) (D : Comp.Gen Map → Nat → Nat := noD)
     (Jx : Jmp → Prop := fun _ => True) (X : σ → List Nat := fun _ => []) : Prop :=
-  ∀ (goal : CGoalL S) region, GoalJ Jx goal → kurT (Map := Map) π (I (goal :: Gs)) (fun s => LG goal (π s)) (sarG goal)
-    (rp goal region) (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D X (fun x => I (x.goal :: Gs))
+  ∀ (goal : CGoalL S) region, GoalJ Jx goal → kurT (Map := Map) π (I ((goal, R) :: Gs)) (fun s => LG goal (π s)) (sarG goal)
+    (rp goal region) (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D X (fun x => I ((x.goal, R) :: Gs))
 
 /-- `KURun` as a triple, over a projection, with an invariant `I`, from every goal whose jumps meet
 `Jx` (track O42: the soft run's `I` is kept from goals whose jumps pass nothing; `True` by default).
@@ -388,20 +395,28 @@ Track G1: the instance of `kurRG` at the constant family `fun _ => I`. -/
 abbrev kurR {σ : Type} (π : σ → Comp.Gen Map) (I : σ → Prop)
     (rp : CGoalL S → List Nat → StateT σ Option (NextL S)) (D : Comp.Gen Map → Nat → Nat := noD)
     (Jx : Jmp → Prop := fun _ => True) (X : σ → List Nat := fun _ => []) : Prop :=
-  kurRG π (fun _ => I) [] rp D Jx X
+  kurRG π (fun _ => I) [] [] rp D Jx X
 
-/-- **A run at a constant family is a run over every stack** (track G1). -/
+/-- **A run at a constant family is a run over every stack** (track G1), with any riders (G1b). -/
 theorem kurRG_const {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop} {X : σ → List Nat} (h : kurR π I rp D Jx X) (Gs : List (CGoalL S)) :
-    kurRG π (fun _ => I) Gs rp D Jx X := h
+    {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop} {X : σ → List Nat} (h : kurR π I rp D Jx X) (R : List (Lazy S))
+    (Gs : List (GEl S)) : kurRG π (fun _ => I) R Gs rp D Jx X := h
 
-/-- **The laws of a goal-indexed invariant** (track G1): it does not read the order of the stack, so a
-case of the run may put the goal it runs next on top (`%6`: branch 1 runs over branch 0's goal, then
-branch 0 over branch 1's result).  A constant family meets them (`gFam_const`). -/
-structure GFam {σ : Type} (I : List (CGoalL S) → σ → Prop) : Prop where
-  perm : ∀ {Gs Gs' : List (CGoalL S)} (s : σ), Gs.Perm Gs' → I Gs s → I Gs' s
+/-- **The laws of a goal-indexed invariant** (track G1; G1b: the riders).  `perm`: the order of the
+stack is not read, so a case of the run may put the goal it runs next on top (`%6`: branch 1 runs over
+branch 0's goal, then branch 0 over branch 1's result).  `swap` and `shelve`: the trees at the top
+goal's target are read as one collection, the goal's tree and the riders alike (`kur_bin`: the tail's
+result becomes a rider and the head's tree the goal; `%6`: the shut tree rides on the test).  A
+constant family meets them (`gFam_const`). -/
+structure GFam {σ : Type} (I : List (GEl S) → σ → Prop) : Prop where
+  perm : ∀ {Gs Gs' : List (GEl S)} (s : σ), Gs.Perm Gs' → I Gs s → I Gs' s
+  swap : ∀ {a b : Lazy S} {th : Jmp} {R : List (Lazy S)} {Gs : List (GEl S)} (s : σ),
+    I ((CGoalL.next a th, b :: R) :: Gs) s → I ((CGoalL.next b th, a :: R) :: Gs) s
+  shelve : ∀ {a : Lazy S} {th : Jmp} {R : List (Lazy S)} {Gs : List (GEl S)} (s : σ),
+    I ((CGoalL.next a th, R) :: Gs) s → I ((CGoalL.next (ofSure Sure.bunt) th, a :: R) :: Gs) s
 
-theorem gFam_const {σ : Type} (I : σ → Prop) : GFam (S := S) (fun _ => I) := ⟨fun _ _ h => h⟩
+theorem gFam_const {σ : Type} (I : σ → Prop) : GFam (S := S) (fun _ => I) :=
+  ⟨fun _ _ h => h, fun _ h => h, fun _ h => h⟩
 
 theorem kur_ofR {rp : CGoalL S → List Nat → CM Map (NextL S)} (h : KURun (Map := Map) rp) :
     kurR (Map := Map) id (fun _ => True) rp :=
