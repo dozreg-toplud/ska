@@ -34,13 +34,16 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
   `sof` is the one at `envSofT`: the soft run compares `sof` only at the arguments it reads
   (`runLCS2_congr_sof`, `Ska/CompEnvCongr.lean`), and there the gate's unmasked test is the table's
   masked one (`tabOf_sof`, `sofT_eq`: the member's calls are reached from `b`).
-* **FINDINGS on `loop.fdata`** (track L2): at `F := finT` the field asks the gate's environment EQUAL
+* **FINDINGS on `loop.fdata`** (track L2): at `F := finT` the field asked the gate's environment EQUAL
   to the table's `envFinT`, whose need outside the SCC is the table below `b` only (`finT_gate_need`);
-  and at ANY `F`, `fix` (which compares `sof` at every argument) with `sofIs` at the environment
-  `FDataOK` hands `F` pins the masked test to the unmasked one at every made-form (`fix_gate_sof`),
-  which fails where a made-form calls a bell `b` does not reach.
-
-Nothing here edits `Glue/Linked17.lean`.
+  and at ANY `F`, `fix` (which compared `sof` at every argument) with `sofIs` at the environment
+  `FDataOK` handed `F` pins the masked test to the unmasked one at every made-form (`fix_gate_sof`),
+  which fails where a made-form calls a bell `b` does not reach.  WITNESS (track L3):
+  `checks/Glue/LeftModelSofCheck.lean`, at 106 of the 113 loop members with a no-key call on the 73
+  tables of `TabModelCheck` (first: case `dec`).  So track L3 restated both fields with
+  `Comp.FinOn` (`Ska/CompEnvCongr.lean`: the environments compared where the final pass reads them;
+  `fix` against the table's environment, `loop.fdata` at an `env'` that `F` admits against the
+  gate's), each weaker than before; `fix_finT` is the new `fix` at `finT`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -192,9 +195,8 @@ theorem fix_finT
     ∀ (st : PSt) b env nm ord pes, RunOr17 st → TabReach ArP st.long → finT st b env nm ord pes →
       inlP st.long st.jets st.hot b = some nm ∧ tabOf.ord st.long st.hot b = ord ∧
       tabOf.pes st.long st.hot b = pes ∧
-      (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-      Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
-        (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm ∧
+      Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
+        (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm b pes ∧
       ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c := by
   intro st b env nm ord pes hr hX hF
   have g4 := (runOr17_good hr).good5.good4
@@ -202,8 +204,9 @@ theorem fix_finT
     obtain ⟨-, -, -, hinl, -, -⟩ := hF
     exact inlOf_key hinl
   obtain ⟨s, hs⟩ := tabSt_some st.long b
-  exact tabOf_fix st b hs (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩) (hL1 st b hr hX hbk)
-    env nm ord pes hF g4.good3.good2.closed g4.info (trapCalls_of_sites g4.sites)
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := tabOf_fix st b hs (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩)
+    (hL1 st b hr hX hbk) env nm ord pes hF g4.good3.good2.closed g4.info (trapCalls_of_sites g4.sites)
+  exact ⟨h1, h2, h3, Comp.FinOn.of_envOn h5 h4, h6⟩
 
 /-! ## KIDS: the pill's `kids` are the table's -/
 
@@ -443,11 +446,12 @@ theorem loopEnvIs_pill {L : LongB FinMap} {COLE CODE JETS NR CR : Noun}
       (kidsL (kidsOf (FinMap.setNoun (sccSet L.code b)) (C CODE (C JETS (callsNoun L))) (A 0) (C NR CR))) St.empty :=
   loopEnvIs_of hC hI hT hd _ (fun _ hk => kidsL_kidsOf L b CODE JETS (A 0) (C NR CR) hk) hsof
 
-/-! ## `loop.fdata` at `F := finT`: a finding -/
+/-! ## `loop.fdata` at `F := finT`: a finding (on the field as it stood until track L3) -/
 
 open Classical in
-/-- **FINDING (track L2): `loop.fdata` at `F := finT` asks what fails on a table with a key outside
-the SCC of `b` and not below it.**  `finT` asks the environment EQUAL to the table's `envFinT` (with
+/-- **FINDING (track L2): `loop.fdata` at `F := finT` asked what fails on a table with a key outside
+the SCC of `b` and not below it** (the field as it stood until track L3, which asks `F` at an
+environment that agrees with the gate's where the final pass reads it, `Comp.FinOn`).  `finT` asks the environment EQUAL to the table's `envFinT` (with
 the rings of `call.cole`), whose need outside the SCC is the table BELOW `b` only (`tabEnv`, `none`
 elsewhere); `FDataOK` hands `F` the gate's environment (`envDoneS2` at `rTab`: `envView` of `envTab`),
 whose need outside the SCC is the table at EVERY bell.  So where `finT` admits a view environment of
@@ -472,13 +476,14 @@ theorem finT_gate_need {st : PSt} {COLE : Noun} {sof : Nomm → Nomm → Nomm �
   exact h3
 
 open Comp in
-/-- **FINDING (track L2): with the gate's choice `sofIs`, the field `fix` at an environment whose
-test is the gate's (the one `FDataOK` hands `F`, at any `F`) pins the table's masked test to the
-unmasked one at every made-form** of a call with no key of the nomm: `fix` compares `sof` at EVERY
-argument (`EnvOn`, `EnvAt.nary`), `sofIs` pins the gate's `sof` to `sofTest` on the whole table at
-every made-form.  The two tests differ at a made-form that calls a bell `b` does not reach (the
-mask hides its nomm and flag: `sofTest .. madeW ..` in `checks/Ska/TabModelCheck.lean`), so there
-`fix`, `sofIs` and `loop.fdata` cannot hold together. -/
+/-- **FINDING (track L2): with the gate's choice `sofIs`, the field `fix` AS IT STOOD UNTIL TRACK L3
+(`hfix`), at an environment whose test is the gate's (the one `FDataOK` handed `F`, at any `F`), pins
+the table's masked test to the unmasked one at every made-form** of a call with no key of the nomm:
+it compared `sof` at EVERY argument (`EnvOn`, `EnvAt.nary`), `sofIs` pins the gate's `sof` to
+`sofTest` on the whole table at every made-form.  The two tests differ at a made-form that calls a
+bell `b` does not reach: WITNESS on the corpus, `checks/Glue/LeftModelSofCheck.lean` (track L3; case
+`dec`: `+hinted` of the made-form reads the purity of the unreached key).  So `fix`, `sofIs` and
+`loop.fdata` could not hold together; track L3 restated `fix` and `loop.fdata` with `Comp.FinOn`. -/
 theorem fix_gate_sof {L : LongB FinMap} {COLE COLE' h : Noun} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
     {b c : Bell} {env : CallEnv} {nm : Nomm}
     (hsof : ∀ ms p q c nb, SofIsTest (envTab L COLE (A 0) sof) (codeNoun flagsOf L.code) ms p q c nb)

@@ -324,9 +324,12 @@ theorem SofOn.of_envOn {env env' : CallEnv} {nm : Nomm} (h : EnvOn false env env
     SofOn env.sof env'.sof sup nm :=
   fun a ha nd => ((h.1 _ (sofArgs_call nm sup a ha).1).nary rfl rfl).2 _ _ _ nd
 
-/-- `EnvOn` with the test `sof` of the second environment replaced by the first's. -/
-theorem EnvOn.sofSelf {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) :
-    EnvOn mono env { env' with sof := env.sof } nm :=
+/-- `EnvOn` with the tests `sof` of both environments replaced by one test `s` (track L3: a
+parameter; at `s := env.sof` the second's test is replaced by the first's, `EnvOn mono env
+{ env' with sof := env.sof } nm`). -/
+theorem EnvOn.sofSelf {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm)
+    (s : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) :
+    EnvOn mono { env with sof := s } { env' with sof := s } nm :=
   ⟨fun i hi => ⟨(h.1 i hi).need, (h.1 i hi).pure, (h.1 i hi).ring, (h.1 i hi).cod,
     fun hm hk => ⟨((h.1 i hi).nary hm hk).1, fun _ _ _ _ => rfl⟩⟩, h.2.1, h.2.2⟩
 
@@ -700,7 +703,7 @@ theorem runLCS2_congr_sof [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nom
 theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm → NeedOrd → Bool) :
     ∀ (nm : Nomm), EnvOn false env env' nm → SndOn snd snd' nm → ∀ (sup : Option Nomm),
       (runLCS2 env snd sup nm : CGoalL S → List Nat → CMS Map (NextL S)) = runLCS2 env' snd' sup nm :=
-  fun nm h hs sup => runLCS2_congr_sof snd snd' nm h.sofSelf hs sup (SofOn.of_envOn h sup)
+  fun nm h hs sup => runLCS2_congr_sof snd snd' nm (h.sofSelf env.sof) hs sup (SofOn.of_envOn h sup)
 
 /-! ## The finishers -/
 
@@ -746,15 +749,45 @@ theorem finishLFCR_congr {env env' : CallEnv} {nm : Nomm} (h : EnvOnC false env 
   unfold finishLFCR runLCR
   rw [runLCMR_congr false nm h, finPes_ring_congr pes hp]
 
-/-- **The final pass with soft calls**, the same, in the environment and in `+sound`. -/
+/-- **The final pass with soft calls**, the same, in the environment and in `+sound`; since track
+L3 with `sof` compared only where the run reads it (`runLCS2_congr_sof` at `sup := ~`): the
+environments agree but for `sof` as `EnvOn` asks (`h`), and their tests at `sofArgs ~ nm` (`hf`).
+Under `EnvOn false env env' nm` the two are `h.sofSelf env.sof` and `SofOn.of_envOn h ~`. -/
 theorem finishLFCS2_congr {env env' : CallEnv} {snd snd' : Nomm → NeedOrd → Bool} (tapS : Map SoftCall → List (Nat × SoftCall))
-    {nm : Nomm} (h : EnvOn false env env' nm) (hs : SndOn snd snd' nm) (ord : NeedOrd) (less : Cape)
+    {nm : Nomm} (h : EnvOn false env { env' with sof := env.sof } nm) (hf : SofOn env.sof env'.sof Option.none nm)
+    (hs : SndOn snd snd' nm) (ord : NeedOrd) (less : Cape)
     (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) (hp : ∀ x ∈ pes, env.ring x.1 = env'.ring x.1) :
     finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes =
       finishLFCS2 (S := S) env' snd' tapS nm ord less bake pes := by
   unfold finishLFCS2
-  rw [runLCS2_congr snd snd' nm h hs, finPes_ring_congr pes hp]
+  rw [runLCS2_congr_sof snd snd' nm h hs Option.none hf, finPes_ring_congr pes hp]
+
+/-- **Two environments agree where the final pass on `nm` reads them** (track L3, the agreement the
+fields `fix` and `loop.fdata` of `LinkedLeft` ask): as `EnvOn false` asks but for the test `sof`
+(`env`'s own test on both sides), the tests at the arguments the soft run passes (`SofOn` at
+`sofArgs ~ nm`), and the ring at the bell `b` when the finish is pessimized (`finPes`). -/
+def FinOn (env env' : CallEnv) (nm : Nomm) (b : Bell) (pes : Option NeedOrd) : Prop :=
+  EnvOn false env { env' with sof := env.sof } nm ∧ SofOn env.sof env'.sof Option.none nm ∧
+    (pes ≠ Option.none → env.ring b = env'.ring b)
+
+/-- `EnvOn false` and the rings at the bell give `FinOn`. -/
+theorem FinOn.of_envOn {env env' : CallEnv} {nm : Nomm} {b : Bell} {pes : Option NeedOrd}
+    (h : EnvOn false env env' nm) (hr : pes ≠ Option.none → env.ring b = env'.ring b) : FinOn env env' nm b pes :=
+  ⟨h.sofSelf env.sof, SofOn.of_envOn h Option.none, hr⟩
+
+/-- **The final pass is the same at two environments that agree where it reads them.** -/
+theorem FinOn.finish {env env' : CallEnv} {nm : Nomm} {b : Bell} {pes : Option NeedOrd} (h : FinOn env env' nm b pes)
+    (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall)) (ord : NeedOrd) (less : Cape)
+    (bake : Need → Need × List (Nat × Noun)) :
+    finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake (pes.map fun np => (b, np)) =
+      finishLFCS2 (S := S) env' snd tapS nm ord less bake (pes.map fun np => (b, np)) := by
+  refine finishLFCS2_congr tapS h.1 h.2.1 (SndOn.refl snd nm) ord less bake _ fun x hx => ?_
+  cases pes with
+  | none => cases hx
+  | some np =>
+    obtain rfl : (b, np) = x := Option.some.inj hx
+    exact h.2.2 (Option.some_ne_none np)
 
 end Comp
 end SkaModel

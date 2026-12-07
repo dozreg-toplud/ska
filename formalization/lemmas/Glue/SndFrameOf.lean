@@ -154,7 +154,7 @@ theorem sndFrame17 : SndFrame ArP inlP where
       obtain ⟨nb', h⟩ := annot_callBells (hok c0 e.nomm hr) c (callBells_of_infos hc0)
       rw [h]; rfl
     exact Comp.finishLFCS2_congr TreapMap.tap ⟨fun i _ => Comp.EnvAt.refl _ _ _ _, fun _ _ => rfl, fun _ _ _ => rfl⟩
-      (sndOn_poke hi hp hnm) ord cape bake pes fun _ _ => rfl
+      (fun _ _ _ => rfl) (sndOn_poke hi hp hnm) ord cape bake pes fun _ _ => rfl
 
 end Glue
 end SkaModel
