@@ -1879,6 +1879,21 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunSoftKeyR` A THEOREM: `+fork` KEEPS EVERY PATH; `hsoftBond`, `hhop`, `hdrop` AT `DI` (track C9d, 2026-12-07,
+  continuation of C9c, `reports-2026-12-07/track-C9d.md`; 16654306 .. fa89372b).  `DI` gets the key clause
+  `SoftKey` (every soft entry's head reaches its key, `RFrom`), kept by every step because every step keeps
+  every path (`RPres`); for `+fork` that is `rpres_pendHop` (`+insert-hop` at a pending entry), the new
+  field `FLPost.rp` and `fs_forkL`'s last conjunct, with NO run fact.  So `RunSoftKeyR` is the theorem
+  `runSoftKeyR_of` and `runEndDPV_of` loses `hk`.  New `Ska/DownParVRunSoft.lean`: `di_softBond`
+  (`hsoftBond` whole), `di_hop` (`hhop` whole), `di_drop` (`hdrop` whole).  EXECUTED
+  (`checks/Ska/SoftKeyRunCheck.lean`, about 1 min, 483 compiles): the key clause, the weaker form, and that
+  no soft head is an entry label of a tree at `%6`: nothing fails, not vacuous.  FINDING: `htail` is FALSE
+  at `DI` as stated (`KUBinI.tail` takes any `sur` / `rs`); every call site passes `lazyReg r` with `r`
+  from `re`, so the fix is one premise (C9e).  `full17_linked` byte-identical.
+`RunEndDPV` now needs only the bundle `KUStepsGS` at `DI`.  OPEN: the tree steps `hpast`, `hcopy`, `hsplit`,
+`hinto`, `hsimpleNext`, `hpastIf`, `hlazyBound`, `hcopyAll`, `hleaf`, `hpastFork`, `hleap`, `hjoin` (per-step
+`DI` lemmas); `htail` and `hforkSure` (calculus changes); the soft asks `hcollapse`, `hkerf`, `hlazyShut`,
+`hmede`; the ghost `hsect`.
 - `+soft-done` BUT AT ITS ENTRIES WITH TRIES (track O49f, 2026-12-07, continuation of O49e,
   `reports-2026-12-07/track-O49f.md`; 559e23f3 .. d555fbe2).  `SoftInv e cs g` (`Ska/DefFirstRun.lean`) is
   the invariant of `+soft-done` in the virtual form over the calls still to do.  PROVED: the step at an entry
