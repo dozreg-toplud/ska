@@ -534,7 +534,22 @@ theorem di_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : 
 #check @tw_softBondTop
 #check @setTag_eq
 #check @di_softBondAt
+/-- **`hmeanBond` of `kuStepsGS_of` at `DI`** (track C9f): `%mean`'s prologue, `+soft-new` (`di_new`: no `req`,
+its head its key) then `+soft-bond` of the argument at the prologue's hop (`di_softBond`). -/
+theorem di_meanBond {Γ : Type} (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun))
+    (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s'))
+    (D : DI ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs) s) :
+    DI ((x.goal, R, γ) :: Gs) s' := by
+  unfold meanBondS at e
+  obtain ⟨u, s1, e1, e⟩ := stateT_bind_some e
+  simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e1
+  obtain ⟨-, rfl⟩ := e1
+  exact di_softBond _ region R γ Gs rfl _ x s' e (di_new rfl rfl D)
+
 #check @di_softBond
+#check @di_meanBond
+#print axioms di_meanBond
 #check @tw_retarget
 #check @di_hop
 #print axioms di_hop

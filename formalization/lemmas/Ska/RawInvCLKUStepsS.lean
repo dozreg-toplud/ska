@@ -124,7 +124,7 @@ theorem kur_sect {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (n
       fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, Nat.lt_of_lt_of_le h.2.1 k, F01 g g' k h.2.2⟩
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.ofQM QM.get')
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.ofQM QM.get' TieGrow.get')
       (Dx.rb rb_get (fun g x g' e => by cases e; rfl) KC.get')) _) fun g => ?_
     dsimp only
     refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (Dx.sectThread _ _ _ _ _ hk) _) fun _ => ?_)

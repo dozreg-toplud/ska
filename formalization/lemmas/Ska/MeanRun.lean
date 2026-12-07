@@ -9,12 +9,9 @@ W28j's `MeanTie` and `SrcOut` (`MeanSafeOf.lean`) are facts of the state where `
 every sub-run.  This file states them as a goal-stack invariant (`MI`, a second consumer of the
 calculus of `RawInvCLKUStack.lean` beside `DI`).
 
-* `TieKeep g g'` (op definitions and keys of `cond` grow; `MeanTie.mono`) and `TieGrow m` (a step
-  meets it from a state whose blocks are below `bo`, `LabLt`, as `FreshNJ`): `TieGrow.ofSame`,
-  `.pure'`, `.bind'`, `tieGrow_oo`, `tieGrow_proxy`, **`tieGrow_emit`**, **`tieGrow_addOps`** (the ops
-  move up by the prepended ones), **`tieKeep_insertHop`** (`+insert-hop` moves the body to a label with
-  no block).  `NCR` does not give it: `FreshNJ` keeps the parameters and the end of an old block, not
-  its body, and nothing of `cond`.
+* `MeanTie.mono` along `TieKeep` (op definitions and keys of `cond` grow); `TieKeep` and `TieGrow` live in
+  `TieGrow.lean` (moved there by track C9f: `NC` carries `TieGrow`, `NC.tg`), **`tieKeep_insertHop`**
+  (`+insert-hop` moves the body to a label with no block).
 * `MeanTreeAt`: the tree clause at one entry `(k, l)`: for a `%mean` entry `c` at `k` whose head is
   not `k` (after its `+soft-bond`), the sure need of `l` is bunt or has the root of `c.ned`, or the
   root is in `reqRegsC c` or `OpDefd` (`MeanRunCheck` mode 1024, with the bunt tree and the entries
@@ -24,9 +21,9 @@ calculus of `RawInvCLKUStack.lean` beside `DI`).
   **`MI.frame`** (the frame of every field: `TieKeep`, `bo` grows, each new entry old, bunt or at a
   fresh label), `MI.subEl`, **`gFam_MI`** (the seven laws), `mi_gen0`, **`mi_neutral`** (an `NC` step
   that is `TieGrow`), **`mi_new`** (`+soft-new`: no `req`, its head its key), **`mi_same`** (`hsame`
-  of `kuStepsGS_of` at the class `NCR ∧ TieGrow`), and two fields: **`mi_hop`**, **`mi_drop`**.
+  of `kuStepsGS_of` at the class `NCR`), and two fields: **`mi_hop`**, **`mi_drop`**.
 
-Not here (report W28k, section 7): `NC` carrying `TieGrow` (C9e), the other fields of
+Not here (report W28k, section 7): the other fields of
 `kuStepsGS_of`, and the finish (`+coerce-lazy` from `g2`, then `MeanTieAsk`).
 -/
 
@@ -43,92 +40,16 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## What `MeanTie` reads of the state grows -/
 
-/-- **What `MeanTie` reads of the state grows** (track W28k): every op definition stays one (at
-another label or index), every key of `cond` stays a key. -/
-structure TieKeep (g g' : Comp.Gen Map) : Prop where
-  ops : ∀ r, OpDefd g.blocks r → OpDefd g'.blocks r
-  cond : ∀ r, (HoonMap.get g.cond r).isSome = true → (HoonMap.get g'.cond r).isSome = true
-
-theorem TieKeep.refl (g : Comp.Gen Map) : TieKeep g g := ⟨fun _ h => h, fun _ h => h⟩
-
-theorem TieKeep.trans {g0 g1 g2 : Comp.Gen Map} (a : TieKeep g0 g1) (b : TieKeep g1 g2) : TieKeep g0 g2 :=
-  ⟨fun r h => b.ops r (a.ops r h), fun r h => b.cond r (a.cond r h)⟩
-
 /-- **`MeanTie` grows with the state** (at any final need). -/
 theorem MeanTie.mono {fin : List Nat} {g g' : Comp.Gen Map} {c : SoftCall} (k : TieKeep g g') (h : MeanTie fin g c) :
     MeanTie fin g' c :=
   ⟨fun r hr => (h.1 r hr).imp_right (k.ops r), fun p hp => (h.2 p hp).imp (k.ops _) (Or.imp_left (k.cond _))⟩
-
-/-- **A step that keeps what `MeanTie` reads** (track W28k), from a state whose blocks are below `bo`
-(`LabLt`, as `FreshNJ`). -/
-def TieGrow {α : Type} (m : CM Map α) : Prop :=
-  ∀ g x g', LabLt g → m g = some (x, g') → TieKeep g g'
-
-theorem TieGrow.ofSame {α : Type} {m : CM Map α}
-    (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks ∧ g'.cond = g.cond) : TieGrow m :=
-  fun g x g' _ e => by
-    obtain ⟨h1, h2⟩ := h g x g' e
-    exact ⟨fun r hr => by rw [h1]; exact hr, fun r hr => by rw [h2]; exact hr⟩
-
-theorem TieGrow.pure' {α : Type} (a : α) : TieGrow (pure a : CM Map α) :=
-  TieGrow.ofSame fun g x g' e => by cases e; exact ⟨rfl, rfl⟩
-
-theorem TieGrow.bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : TieGrow m) (hl : FreshNJ m)
-    (hf : ∀ a, TieGrow (f a)) : TieGrow (m >>= f) := by
-  intro g x g' L e
-  simp only [bind, StateT.bind] at e
-  obtain ⟨⟨a, g1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
-  exact (hm g a g1 L e1).trans (hf a g1 x g' (hl g a g1 L e1).2.1 e2)
-
-theorem tieGrow_oo : TieGrow (oo : CM Map Nat) := TieGrow.ofSame fun g x g' e => by cases e; exact ⟨rfl, rfl⟩
-
-/-- **`+proxy` keeps what `MeanTie` reads**: a new key of `cond`. -/
-theorem tieGrow_proxy (r o : Nat) : TieGrow (proxy r o : CM Map Nat) := by
-  intro g x g' _ e
-  unfold proxy at e
-  simp only at e
-  split at e
-  · cases e; exact ⟨fun _ h => h, fun _ h => h⟩
-  · obtain ⟨tag, -, e'⟩ := Option.map_eq_some_iff.mp e
-    cases e'
-    refine ⟨fun _ h => h, fun y hy => ?_⟩
-    simp only [HoonMap.get_put]
-    split
-    · rfl
-    · exact hy
 
 /-- An op definition is at a block, so below `bo`. -/
 theorem opDefd_lt {g : Comp.Gen Map} {r : Nat} (L : LabLt g) (h : OpDefd g.blocks r) :
     ∃ o i, o < g.bo ∧ DefSite g.blocks r (o, some i) := by
   obtain ⟨o, i, b, op, hb, hi, hd⟩ := h
   exact ⟨o, i, L o b hb, b, op, hb, hi, hd⟩
-
-/-- **`+emit` keeps what `MeanTie` reads**: it writes at `bo`, where no block is. -/
-theorem tieGrow_emit (b : Blob) : TieGrow (emit b : CM Map Nat) := by
-  intro g x g' L e
-  refine ⟨fun r hr => ?_, fun r hr => ?_⟩
-  · obtain ⟨o, i, ho, b0, op, hb, hi, hd⟩ := opDefd_lt L hr
-    exact ⟨o, i, b0, op, by rw [emit_get e ho]; exact hb, hi, hd⟩
-  · obtain ⟨-, rfl⟩ := emit_lab e
-    exact hr
-
-/-- **`+add-ops` keeps what `MeanTie` reads**: the ops of its block move up by the prepended ones. -/
-theorem tieGrow_addOps (o : Nat) (A : List Pole) : TieGrow (addOps o A : CM Map Unit) := by
-  intro g x g' _ e
-  unfold addOps at e
-  split at e
-  · cases e; exact TieKeep.refl g
-  · obtain ⟨b0, hb0, e'⟩ := Option.map_eq_some_iff.mp e
-    cases e'
-    refine ⟨fun r hr => ?_, fun _ h => h⟩
-    obtain ⟨k, i, b, op, hb, hi, hd⟩ := hr
-    by_cases hk : k = o
-    · subst hk
-      rw [hb0] at hb; cases hb
-      refine ⟨k, A.length + i, { b0 with body := A ++ b0.body }, op, by simp [HoonMap.get_put], ?_, hd⟩
-      rw [List.getElem?_append_right (by omega)]
-      simpa using hi
-    · exact ⟨k, i, b, op, by simp [HoonMap.get_put, hk, hb], hi, hd⟩
 
 /-- **`+insert-hop` keeps what `MeanTie` reads** when its new label has no block: the body of `a`
 moves to `o2`. -/
@@ -296,16 +217,16 @@ theorem mi_new {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {c :
     · rename_i e1; cases hk; exact fun hh' => absurd (hh.trans e1.symm) hh'
     · exact D.klt k c' hk
 
-/-- **`hsame` of `kuStepsGS_of` at `MI`**, at the class `NCR ∧ TieGrow` (the class of the goal-stack run
-is `NCR`: `kuStepsGS_of` takes this bundle once `NC` carries `TieGrow`, `KUStepsIS.weak`) and flag
-`False` (`+forl`, `+soft-ask` and the move of `+soft-bond` are asked at the stack-level fields). -/
+/-- **`hsame` of `kuStepsGS_of` at `MI`**, at the class `NCR` of the goal-stack run (`NC` carries `TieGrow`
+since track C9f, `NC.tg`) and flag `False` (`+forl`, `+soft-ask` and the move of `+soft-bond` are asked at
+the stack-level fields). -/
 theorem mi_same {Γ : Type} (Gs : List (GEl S Γ)) :
-    KUStepsIS S Map (MI (Map := Map) Gs) (fun _ => []) (fun _ m => NCR m ∧ TieGrow m) False where
+    KUStepsIS S Map (MI (Map := Map) Gs) (fun _ => []) (fun _ m => NCR m) False where
   neutral := fun hm hr s x s' p e D _ => by
     unfold liftS at e
     obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
     cases h'
-    exact mi_neutral hm.1.1.fnj hm.2 e' D
+    exact mi_neutral hm.1.fnj hm.1.tg e' D
   forl := False.elim
   ask := False.elim
   new := fun _ _ _ hc hh D => mi_new hc hh D
@@ -350,19 +271,8 @@ theorem mi_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : 
       · exact Or.inl ⟨_, List.mem_cons_self .., by rw [elEs_next]; exact List.mem_append_right _ hp⟩
     · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
 
-#check @TieKeep
-#check @TieKeep.refl
-#check @TieKeep.trans
 #check @MeanTie.mono
-#check @TieGrow
-#check @TieGrow.ofSame
-#check @TieGrow.pure'
-#check @TieGrow.bind'
-#check @tieGrow_oo
-#check @tieGrow_proxy
 #check @opDefd_lt
-#check @tieGrow_emit
-#check @tieGrow_addOps
 #check @tieKeep_insertHop
 #check @MeanTreeAt
 #check @MI
