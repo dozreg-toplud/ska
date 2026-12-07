@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `LinkedLeft` LOSES THREE TOTALITY FIELDS; `ArgLt` WHERE `+soft-done` STARTS (track W28, 2026-12-07,
+  `reports-2026-12-07/track-W28.md`; 669b08e1 .. 4bc88d1b).  The user approved the rewiring
+  ("sure").  (1) `DoneItems` wired up: `Compiler.memFinS2_of_items` loses `hd`,
+  `Glue.doneRunTotal_of_items` loses `h`, `oneAnsT_tab` / `finRestAns` lose `hW` (T1's `DoneItemsRun`
+  is `Compiler.doneItems_of_run`).  (1b) `Glue/Linked17.lean`, one green commit per field:
+  `LinkedLeft.naryReturns` goes (`finTabOK_of_left` fills it by T1b's `naryReturns_of_rest hD
+  spRestReach17 hFG hL.rest`); `FinRest.ans` goes (`leaves_of_rest` reads T1's `finRestAns`);
+  `LoopLeft.run` (`DoneRunTotal`) goes (`nestOwn_of_m2` proves it by `doneRunTotal_of_items`).  The
+  text of `full17_linked` is unchanged; `LinkedLeft` is narrower.  (2) `Comp.ArgC` (jump arguments
+  and `cond` sources below `re`; `ArgLt` alone is no step invariant: `+sect`'s thread passes `cond`'s
+  sources) as the field `UpP.arg`; `Raw.argLt_softDone` (`Ska/SoftDonePreOf.lean`).  OPEN (W28b):
+  `EmitPre` (`hl`, `MeanRub`), `SoftCntSt`, `ArgLt` where `+fork` starts as a stated theorem.
 - `DoneItems` A THEOREM OF THE `%done` RUN: `MemFinS2` ASKS NO MODEL ITEM (track W27c, 2026-12-07,
   continuation of W27b, `reports-2026-12-07/track-W27c.md`; e08a8059, a021efcc).  (b) THE SWITCH:
   `OkUp m s s'` names the lifted step and asks the body frame `FrB (E ∨ HasT s)` of the run;
