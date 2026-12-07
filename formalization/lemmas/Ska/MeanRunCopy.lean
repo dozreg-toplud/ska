@@ -101,8 +101,8 @@ root and the riders' roots are at the fresh hop `bo`, its other entries are old 
 `meanSureAt_join`). -/
 theorem mi_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hn : NoA first.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (e : liftS (copyL first second) s = some (x, s'))
-    (D : MI ((first.goal, second :: R, γ) :: Gs) s) (hC : CopyOneSide s [first.laz, second]) :
-    MI ((x.goal, R, γ) :: Gs) s' := by
+    (D : MI ((first.goal, second :: R, γ) :: Gs) s) (hC : CopyOneSide s [first.laz, second])
+    (hU : LabUniq first.laz ∧ LabUniq second) : MI ((x.goal, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have T := (nc_copyL first second hn).tg s.g x g' D.lab e'
   have F := (nc_copyL first second hn).fnj s.g x g' D.lab e'
@@ -134,7 +134,7 @@ theorem mi_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
   rcases List.mem_cons.mp hpl with rfl | hpe
   · exact hfr _
   rcases List.mem_cons.mp hl with rfl | hl
-  · refine allE_joins (joins_copyLazyL s.g.bo first.laz second _ _ _ hc)
+  · refine allE_joins (joins_copyLazyL s.g.bo first.laz second _ _ _ hU.1 hU.2 hc)
       (hside _ (List.mem_cons_self ..)) (hside _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
       (fun k l1 m1 s0 h1 h2 hj => ?_) p (List.mem_cons_of_mem _ hpe)
     by_cases hk : k = s.g.bo
@@ -162,7 +162,8 @@ at a live key is one of the two trees' or a join of one of each, quiet when both
 theorem copyOneSide_copy {Γ : Type} {first : NextL S} {second : Lazy S} {rest R : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} (hn : NoA first.th) {s : GenSf Map} {x : NextL S} {s' : GenSf Map}
     (e : liftS (copyL first second) s = some (x, s')) (D : MI ((first.goal, second :: R, γ) :: Gs) s)
-    (hC : CopyOneSide s (first.laz :: second :: rest)) : CopyOneSide s' (x.laz :: rest) := by
+    (hC : CopyOneSide s (first.laz :: second :: rest)) (hU : LabUniq first.laz ∧ LabUniq second) :
+    CopyOneSide s' (x.laz :: rest) := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have T := (nc_copyL first second hn).tg s.g x g' D.lab e'
   have e2 := e'
@@ -175,7 +176,7 @@ theorem copyOneSide_copy {Γ : Type} {first : NextL S} {second : Lazy S} {rest R
   rw [emit_apply] at ho
   simp only [Option.some.injEq, Prod.mk.injEq] at ho
   obtain ⟨rfl, rfl⟩ := ho
-  have J := joins_copyLazyL s.g.bo first.laz second _ _ _ hc
+  have J := joins_copyLazyL s.g.bo first.laz second _ _ _ hU.1 hU.2 hc
   intro k c hc' hkin hh r hr hnd hnq
   have P := hC k c hc' hkin hh r hr (fun h => hnd (T.ops r h)) hnq
   have hk : k ≠ s.g.bo := fun h => absurd (D.klt k c hc' hh) (by rw [h]; exact Nat.lt_irrefl _)
@@ -201,6 +202,11 @@ theorem copyOneSide_copy {Γ : Type} {first : NextL S} {second : Lazy S} {rest R
       · exact Or.inr q
     · exact Or.inr q
 
+/-- **A merge of two `LabUniq` trees is `LabUniq`** (`lab_copyL`). -/
+theorem labUniq_copyL {first : NextL S} {second : Lazy S} {g g' : Comp.Gen Map} {nex : NextL S}
+    (h : copyL first second g = some (nex, g')) (h1 : LabUniq first.laz) (h2 : LabUniq second) : LabUniq nex.laz :=
+  (lab_copyL (Q := fun _ => True) h h1 h2 (fun _ _ => trivial) (fun _ _ => trivial)).1
+
 theorem liftS_of_some {α : Type} {m : CM Map α} {s : GenSf Map} {a : α} {g' : Comp.Gen Map} (h : m s.g = some (a, g')) :
     liftS m s = some (a, ⟨g', s.soft⟩) := by
   unfold liftS; rw [h]; rfl
@@ -210,13 +216,13 @@ each, `copyOneSide_copy` between). -/
 theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     ∀ (bys : List (Lazy S)) (nex : NextL S) (s : GenSf Map) (x : NextL S) (s' : GenSf Map), NoA nex.th →
     liftS (copyAll nex bys) s = some (x, s') → MI ((nex.goal, bys ++ R, γ) :: Gs) s → CopyOneSide s (nex.laz :: bys) →
-    MI ((x.goal, R, γ) :: Gs) s'
-  | [], nex, s, x, s', hn, e, D, _ => by
+    (LabUniq nex.laz ∧ ∀ b ∈ bys, LabUniq b) → MI ((x.goal, R, γ) :: Gs) s'
+  | [], nex, s, x, s', hn, e, D, _, _ => by
     obtain ⟨g', e', rfl⟩ := liftS_some e
     simp only [copyAll, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
     obtain ⟨rfl, rfl⟩ := e'
     exact D
-  | b :: rest, nex, s, x, s', hn, e, D, hC => by
+  | b :: rest, nex, s, x, s', hn, e, D, hC, hU => by
     obtain ⟨g', e', rfl⟩ := liftS_some e
     rw [copyAll] at e'
     obtain ⟨nex1, g1, e1, e2⟩ := bind_some e'
@@ -227,8 +233,9 @@ theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S �
         subst hb'
         exact (List.pairwise_cons.mp (hC k c hc hk hh r hr hnd hnq)).1 _ (List.mem_cons_self ..),
         List.pairwise_singleton _ _⟩
-    have D1 := mi_copy nex b (rest ++ R) γ Gs hn s nex1 _ l1 D hC2
-    have C1 := copyOneSide_copy (rest := rest) hn l1 D hC
+    have hU2 : LabUniq nex.laz ∧ LabUniq b := ⟨hU.1, hU.2 b (List.mem_cons_self ..)⟩
+    have D1 := mi_copy nex b (rest ++ R) γ Gs hn s nex1 _ l1 D hC2 hU2
+    have C1 := copyOneSide_copy (rest := rest) hn l1 D hC hU2
     have hn1 : NoA nex1.th := by
       unfold copyL at e1
       obtain ⟨o, g3, -, e1⟩ := bind_some e1
@@ -237,6 +244,7 @@ theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S �
       obtain ⟨rfl, -⟩ := e1
       exact noA_jmp0 o
     exact mi_copyAll R γ Gs rest nex1 ⟨g1, s.soft⟩ x ⟨g', s.soft⟩ hn1 (liftS_of_some e2) D1 C1
+      ⟨labUniq_copyL e1 hU2.1 hU2.2, fun b' hb' => hU.2 b' (List.mem_cons_of_mem _ hb')⟩
 
 #check @Quiet
 #check @toList_uni_nil
@@ -245,6 +253,7 @@ theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S �
 #check @meanSureAt_join
 #check @CopyOneSide
 #check @NotLive
+#check @labUniq_copyL
 #check @notLive_mean
 #check @NotLive.mono
 #check @MI.notLive_fresh

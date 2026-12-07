@@ -1,6 +1,7 @@
 import lemmas.Ska.DownParTree
 import lemmas.Ska.RunTotalLeap
 import lemmas.Ska.RawInvCLCopyMerge
+import lemmas.Ska.CompGenConsC
 
 /-!
 # The trees of a goal stack, one entry at a time: the frame every consumer of the run calculus shares (track W28l)
@@ -682,12 +683,184 @@ theorem allE_joins {Q : Nat → Sure S → Prop} {La Lb Lc : List (Nat × Lazy S
   | Or.inr (Or.inl h2) => hb e h2
   | Or.inr (Or.inr ⟨l, m, h1, h2, h3⟩) => hj e.1 l m e.2.sure h1 h2 h3
 
+/-! ## Entries inserted into a list (track W28r) -/
+
+/-- **Entries inserted into a list** (track W28r): `E'` is `E` and some entries meeting `P`, up to order. -/
+def Ins (P : Nat × Lazy S → Prop) (E E' : List (Nat × Lazy S)) : Prop :=
+  ∃ B : List (Nat × Lazy S), (∀ y ∈ B, P y) ∧ E'.Perm (B ++ E)
+
+theorem Ins.refl (P : Nat × Lazy S → Prop) (E : List (Nat × Lazy S)) : Ins P E E :=
+  ⟨[], fun _ h => absurd h List.not_mem_nil, List.Perm.refl _⟩
+
+theorem Ins.mem {P : Nat × Lazy S → Prop} {E E' : List (Nat × Lazy S)} (h : Ins P E E') : ∀ y ∈ E', y ∈ E ∨ P y :=
+  fun y hy => let ⟨B, hB, hp⟩ := h
+    (List.mem_append.mp (hp.mem_iff.mp hy)).elim (fun h => Or.inr (hB y h)) Or.inl
+
+theorem Ins.append {P : Nat × Lazy S → Prop} {E1 E1' E2 E2' : List (Nat × Lazy S)} (h1 : Ins P E1 E1')
+    (h2 : Ins P E2 E2') : Ins P (E1 ++ E2) (E1' ++ E2') := by
+  obtain ⟨B1, b1, p1⟩ := h1
+  obtain ⟨B2, b2, p2⟩ := h2
+  refine ⟨B1 ++ B2, fun y hy => (List.mem_append.mp hy).elim (b1 y) (b2 y), (p1.append p2).trans ?_⟩
+  simp only [List.append_assoc]
+  refine List.Perm.append_left B1 ?_
+  rw [← List.append_assoc, ← List.append_assoc]
+  exact List.Perm.append_right E2 List.perm_append_comm
+
+theorem Ins.cons_ins {P : Nat × Lazy S → Prop} {E E' : List (Nat × Lazy S)} {x : Nat × Lazy S} (hx : P x)
+    (h : Ins P E E') : Ins P E (x :: E') :=
+  let ⟨B, b, p⟩ := h
+  ⟨x :: B, fun y hy => (List.mem_cons.mp hy).elim (fun h => h ▸ hx) (b y), p.cons x⟩
+
+theorem Ins.perm {P : Nat × Lazy S → Prop} {E E' E'' : List (Nat × Lazy S)} (h : Ins P E E') (hp : E''.Perm E') :
+    Ins P E E'' :=
+  let ⟨B, b, p⟩ := h; ⟨B, b, hp.trans p⟩
+
+/-! ## The positional trace of `+copy`'s merge (track W28r) -/
+
+/-- **One entry of a merged tree with its sources** (track W28r): the entry, the first tree's entry it comes
+from, and the second's. -/
+structure JNode (α : Type) where
+  e : Nat × Lazy α
+  a : Option (Nat × Lazy α)
+  b : Option (Nat × Lazy α)
+
+/-- **The node law of a merge**: one source taken whole, or a join of one of each at the entry's label. -/
+def JNode.Ok (t : JNode S) : Prop :=
+  (t.a = some t.e ∧ t.b = none) ∨ (t.a = none ∧ t.b = some t.e) ∨
+    ∃ x y, t.a = some x ∧ t.b = some y ∧ x.1 = t.e.1 ∧ y.1 = t.e.1 ∧ JoinSure (Map := Map) x.2.sure y.2.sure t.e.2.sure
+
+/-- **The positional trace of a merge** (track W28r): one node per entry of `Lc`, in order, each meeting the
+node law; the first tree's sources, in node order, are `La` up to order, the second's `Lb` (so each source
+entry is used ONCE).  `+copy-lazy` of two `LabUniq` trees is its instance (`trace_copyLazyL`); `JoinsOf` is its
+membership reading (`JTrace.joins`), a pair clause its positional one (`JTrace.pairwise`). -/
+def JTrace (La Lb Lc : List (Nat × Lazy S)) : Prop :=
+  ∃ T : List (JNode S), T.map JNode.e = Lc ∧ (∀ t ∈ T, JNode.Ok (Map := Map) t) ∧
+    (T.filterMap JNode.a).Perm La ∧ (T.filterMap JNode.b).Perm Lb
+
+theorem JTrace.nil : JTrace (Map := Map) ([] : List (Nat × Lazy S)) [] [] :=
+  ⟨[], rfl, fun _ h => absurd h List.not_mem_nil, List.Perm.refl _, List.Perm.refl _⟩
+
+theorem JTrace.append {La1 Lb1 Lc1 La2 Lb2 Lc2 : List (Nat × Lazy S)} (h1 : JTrace (Map := Map) La1 Lb1 Lc1)
+    (h2 : JTrace (Map := Map) La2 Lb2 Lc2) : JTrace (Map := Map) (La1 ++ La2) (Lb1 ++ Lb2) (Lc1 ++ Lc2) := by
+  obtain ⟨T1, m1, o1, a1, b1⟩ := h1
+  obtain ⟨T2, m2, o2, a2, b2⟩ := h2
+  refine ⟨T1 ++ T2, by rw [List.map_append, m1, m2], fun t ht => (List.mem_append.mp ht).elim (o1 t) (o2 t), ?_, ?_⟩
+  · rw [List.filterMap_append]; exact a1.append a2
+  · rw [List.filterMap_append]; exact b1.append b2
+
+theorem JTrace.perm {La Lb Lc La' Lb' : List (Nat × Lazy S)} (h : JTrace (Map := Map) La Lb Lc) (ha : La.Perm La')
+    (hb : Lb.Perm Lb') : JTrace (Map := Map) La' Lb' Lc :=
+  let ⟨T, m, o, a, b⟩ := h; ⟨T, m, o, a.trans ha, b.trans hb⟩
+
+/-- Entries of the first tree taken whole. -/
+theorem JTrace.left (L : List (Nat × Lazy S)) : JTrace (Map := Map) L [] L := by
+  refine ⟨L.map fun x => ⟨x, some x, none⟩, by simp [List.map_map, Function.comp_def], fun t ht => ?_, ?_, ?_⟩
+  · obtain ⟨x, -, rfl⟩ := List.mem_map.mp ht; exact Or.inl ⟨rfl, rfl⟩
+  · simp [List.filterMap_map, Function.comp_def]
+  · simp [List.filterMap_map, Function.comp_def]
+
+/-- Entries of the second tree taken whole. -/
+theorem JTrace.right (L : List (Nat × Lazy S)) : JTrace (Map := Map) [] L L := by
+  refine ⟨L.map fun x => ⟨x, none, some x⟩, by simp [List.map_map, Function.comp_def], fun t ht => ?_, ?_, ?_⟩
+  · obtain ⟨x, -, rfl⟩ := List.mem_map.mp ht; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+  · simp [List.filterMap_map, Function.comp_def]
+  · simp [List.filterMap_map, Function.comp_def]
+
+/-- One more node, the join of one entry of each. -/
+theorem JTrace.join {x y e : Nat × Lazy S} {La Lb Lc : List (Nat × Lazy S)} (hx : x.1 = e.1) (hy : y.1 = e.1)
+    (hj : JoinSure (Map := Map) x.2.sure y.2.sure e.2.sure) (h : JTrace (Map := Map) La Lb Lc) :
+    JTrace (Map := Map) (x :: La) (y :: Lb) (e :: Lc) := by
+  obtain ⟨T, m, o, a, b⟩ := h
+  refine ⟨⟨e, some x, some y⟩ :: T, by rw [List.map_cons, m], fun t ht => ?_, ?_, ?_⟩
+  · rcases List.mem_cons.mp ht with rfl | ht
+    · exact Or.inr (Or.inr ⟨x, y, rfl, rfl, hx, hy, hj⟩)
+    · exact o t ht
+  · simp only [List.filterMap_cons]; exact a.cons x
+  · simp only [List.filterMap_cons]; exact b.cons y
+
+/-- **The membership reading of a merge's trace.** -/
+theorem JTrace.joins {La Lb Lc : List (Nat × Lazy S)} (h : JTrace (Map := Map) La Lb Lc) : JoinsOf (Map := Map) La Lb Lc := by
+  obtain ⟨T, m, o, a, b⟩ := h
+  intro e he
+  rw [← m] at he
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp he
+  have ma : ∀ x, t.a = some x → x ∈ La := fun x hx => a.mem_iff.mp (List.mem_filterMap.mpr ⟨t, ht, hx⟩)
+  have mb : ∀ y, t.b = some y → y ∈ Lb := fun y hy => b.mem_iff.mp (List.mem_filterMap.mpr ⟨t, ht, hy⟩)
+  rcases o t ht with ⟨h1, -⟩ | ⟨-, h2⟩ | ⟨x, y, h1, h2, hx, hy, hj⟩
+  · exact Or.inl (ma _ h1)
+  · exact Or.inr (Or.inl (mb _ h2))
+  · refine Or.inr (Or.inr ⟨x.2, y.2, ?_, ?_, hj⟩)
+    · have e1 : (t.e.1, x.2) = x := by rw [← hx]
+      rw [e1]; exact ma x h1
+    · have e1 : (t.e.1, y.2) = y := by rw [← hy]
+      rw [e1]; exact mb y h2
+
+/-- **A merge keeps a pair clause positionally** (track W28r): at a label `k`, no two entries of the merged
+list both fail `Q`, where no two entries of `La` do, no two of `Lb`, no entry of `La` with one of `Lb`, and a
+join of two sure needs that meet `Q` meets it.  Each source entry is used once, so two merged entries that fail
+`Q` have two distinct failing sources. -/
+theorem JTrace.pairwise {Q : Sure S → Prop} (hq : ∀ s1 s2 s, JoinSure (Map := Map) s1 s2 s → Q s1 → Q s2 → Q s)
+    {k : Nat} {La Lb Lc : List (Nat × Lazy S)} (h : JTrace (Map := Map) La Lb Lc)
+    (ha : La.Pairwise fun l m => l.1 = k → m.1 = k → Q l.2.sure ∨ Q m.2.sure)
+    (hb : Lb.Pairwise fun l m => l.1 = k → m.1 = k → Q l.2.sure ∨ Q m.2.sure)
+    (hab : ∀ l ∈ La, ∀ m ∈ Lb, l.1 = k → m.1 = k → Q l.2.sure ∨ Q m.2.sure) :
+    Lc.Pairwise fun l m => l.1 = k → m.1 = k → Q l.2.sure ∨ Q m.2.sure := by
+  obtain ⟨T, rfl, o, a, b⟩ := h
+  have symm : ∀ {l m : Nat × Lazy S}, (l.1 = k → m.1 = k → Q l.2.sure ∨ Q m.2.sure) →
+      m.1 = k → l.1 = k → Q m.2.sure ∨ Q l.2.sure := fun h h1 h2 => (h h2 h1).symm
+  have PA := List.pairwise_filterMap.mp (ha.perm a.symm symm)
+  have PB := List.pairwise_filterMap.mp (hb.perm b.symm symm)
+  have ma : ∀ t ∈ T, ∀ x, t.a = some x → x ∈ La := fun t ht x hx => a.mem_iff.mp (List.mem_filterMap.mpr ⟨t, ht, hx⟩)
+  have mb : ∀ t ∈ T, ∀ y, t.b = some y → y ∈ Lb := fun t ht y hy => b.mem_iff.mp (List.mem_filterMap.mpr ⟨t, ht, hy⟩)
+  have src : ∀ t ∈ T, ¬ Q t.e.2.sure → ∃ x, (t.a = some x ∨ t.b = some x) ∧ x.1 = t.e.1 ∧ ¬ Q x.2.sure := by
+    intro t ht hn
+    rcases o t ht with ⟨h1, -⟩ | ⟨-, h2⟩ | ⟨x, y, h1, h2, hx, hy, hj⟩
+    · exact ⟨t.e, Or.inl h1, rfl, hn⟩
+    · exact ⟨t.e, Or.inr h2, rfl, hn⟩
+    · by_cases qx : Q x.2.sure
+      · by_cases qy : Q y.2.sure
+        · exact absurd (hq _ _ _ hj qx qy) hn
+        · exact ⟨y, Or.inr h2, hy, qy⟩
+      · exact ⟨x, Or.inl h1, hx, qx⟩
+  rw [List.pairwise_map]
+  refine (PA.and PB).imp_of_mem fun {t u} ht hu P ht1 hu1 => ?_
+  by_cases qt : Q t.e.2.sure
+  · exact Or.inl qt
+  by_cases qu : Q u.e.2.sure
+  · exact Or.inr qu
+  exfalso
+  obtain ⟨x, hx, ex, nx⟩ := src t ht qt
+  obtain ⟨y, hy, ey, ny⟩ := src u hu qu
+  have kx : x.1 = k := ex.trans ht1
+  have ky : y.1 = k := ey.trans hu1
+  rcases hx with hx | hx <;> rcases hy with hy | hy
+  · exact (P.1 x hx y hy kx ky).elim nx ny
+  · exact (hab x (ma t ht x hx) y (mb u hu y hy) kx ky).elim nx ny
+  · exact (hab y (ma u hu y hy) x (mb t ht x hx) ky kx).elim ny nx
+  · exact (P.2 x hx y hy kx ky).elim nx ny
+
+/-- The first child trees of a node's forks and bonds are `LabUniq` where the node is. -/
+theorem labUniq_forks {l : Lazy S} (h : LabUniq l) : ∀ v ∈ l.fork, LabUniq v.1.2 ∧ LabUniq v.2.2 := fun v hv => by
+  have hs := fe_sub hv
+  rw [fe_single] at hs
+  have he : ∀ e ∈ forkEntries l.fork, e ∈ entries l := fun e he => by
+    rw [entries_parts]; exact List.mem_append_right _ he
+  exact ⟨labUniq_of h fun e he' => he e (hs e (List.mem_append_left _ he')),
+    labUniq_of h fun e he' => he e (hs e (List.mem_append_right _ he'))⟩
+
+theorem labUniq_bonds {l : Lazy S} (h : LabUniq l) : ∀ v ∈ l.bond, LabUniq v.2 := fun v hv => by
+  have hs := be_sub hv
+  rw [be_single] at hs
+  exact labUniq_of h fun e he' => by rw [entries_parts]; exact List.mem_append_left _ (hs e he')
+
 mutual
-/-- **`+copy-lazy` per label**: every entry of the merged tree (rooted at `t`) is one of the two trees' or a
-join of one of each at its label. -/
-theorem joins_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c : Lazy S),
-    copyLazyL t a b g = some (c, g') → JoinsOf (Map := Map) ((t, a) :: entries a) ((t, b) :: entries b) ((t, c) :: entries c)
-  | mk s1 f1 b1, second, g, g', c, h => by
+/-- **`+copy-lazy`, positionally** (track W28r): the merge of two `LabUniq` trees (rooted at `t`) has a trace
+whose sources are the two trees' entries, each used once (the forks or bonds of the second that the first
+names are merged once each, the others kept: `Comp.match_perm`). -/
+theorem trace_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c : Lazy S), LabUniq a → LabUniq b →
+    copyLazyL t a b g = some (c, g') →
+    JTrace (Map := Map) ((t, a) :: entries a) ((t, b) :: entries b) ((t, c) :: entries c)
+  | mk s1 f1 b1, second, g, g', c, ua, ub, h => by
     rw [copyLazyL] at h
     obtain ⟨⟨ned, ops⟩, g1, h1, h⟩ := bind_some h
     obtain ⟨u, g2, h2, h⟩ := bind_some h
@@ -695,93 +868,92 @@ theorem joins_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c 
     obtain ⟨bond, g4, h4, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    have heb := entries_parts second
-    have JF : JoinsOf (Map := Map) (forkEntries f1) (forkEntries second.fork) (forkEntries fork) := by
+    obtain ⟨nb1, nf1⟩ := ua (0, mk s1 f1 b1) (List.mem_cons_self ..)
+    obtain ⟨nb2, nf2⟩ := ub (0, second) (List.mem_cons_self ..)
+    have JF : JTrace (Map := Map) (forkEntries f1) (forkEntries second.fork) (forkEntries fork) := by
       by_cases c1 : second.fork.isEmpty = true
       · rw [if_pos c1] at h3
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
         obtain ⟨rfl, rfl⟩ := h3
-        exact JoinsOf.left fun _ h => h
+        rw [List.isEmpty_iff.mp c1]
+        exact JTrace.left _
       rw [if_neg c1] at h3
       by_cases c2 : f1.isEmpty = true
       · rw [if_pos c2] at h3
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
         obtain ⟨rfl, rfl⟩ := h3
-        exact JoinsOf.right fun _ h => h
+        rw [List.isEmpty_iff.mp c2]
+        exact JTrace.right _
       rw [if_neg c2] at h3
       obtain ⟨merged, g3', hm, h3⟩ := bind_some h3
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
       obtain ⟨rfl, rfl⟩ := h3
-      rw [fe_append]
-      refine JoinsOf.append (joins_mergeForks _ (forkEntries second.fork) f1 g2 g3' merged hm fun k v hk => ?_)
-        (JoinsOf.right fun e he => ?_)
+      rw [Raw.fe_append]
+      have P := Comp.match_perm (S := S) (Map := Map) (fun e : ForkE S => e.1.1) nf1 nf2
+      refine ((trace_mergeForks _ f1 g2 g3' merged hm (fun k v hk => ?_) (labUniq_forks ua)).append
+        (JTrace.right _)).perm (List.Perm.of_eq (List.append_nil _)) ?_
       · obtain ⟨hv, hkv⟩ := gm_index_get _ hk
-        exact ⟨hkv, fe_sub hv⟩
-      · obtain ⟨v, hv, he'⟩ := fe_split he
-        exact fe_sub (List.mem_filter.mp hv).1 e he'
-    have JB : JoinsOf (Map := Map) (bondEntries b1) (bondEntries second.bond) (bondEntries bond) := by
+        exact ⟨hkv, labUniq_forks ub v hv⟩
+      · rw [← Raw.fe_append]; exact Raw.fe_perm P
+    have JB : JTrace (Map := Map) (bondEntries b1) (bondEntries second.bond) (bondEntries bond) := by
       by_cases c1 : second.bond.isEmpty = true
       · rw [if_pos c1] at h4
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
         obtain ⟨rfl, rfl⟩ := h4
-        exact JoinsOf.left fun _ h => h
+        rw [List.isEmpty_iff.mp c1]
+        exact JTrace.left _
       rw [if_neg c1] at h4
       by_cases c2 : b1.isEmpty = true
       · rw [if_pos c2] at h4
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
         obtain ⟨rfl, rfl⟩ := h4
-        exact JoinsOf.right fun _ h => h
+        rw [List.isEmpty_iff.mp c2]
+        exact JTrace.right _
       rw [if_neg c2] at h4
       obtain ⟨merged, g4', hm, h4⟩ := bind_some h4
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
       obtain ⟨rfl, rfl⟩ := h4
-      rw [be_append]
-      refine JoinsOf.append (joins_mergeBonds _ (bondEntries second.bond) b1 g3 g4' merged hm fun k v hk => ?_)
-        (JoinsOf.right fun e he => ?_)
+      rw [Raw.be_append]
+      have P := Comp.match_perm (S := S) (Map := Map) (fun e : Nat × Lazy S => e.1) nb1 nb2
+      refine ((trace_mergeBonds _ b1 g3 g4' merged hm (fun k v hk => ?_) (labUniq_bonds ua)).append
+        (JTrace.right _)).perm (List.Perm.of_eq (List.append_nil _)) ?_
       · obtain ⟨hv, hkv⟩ := gm_index_get _ hk
-        exact ⟨hkv, be_sub hv⟩
-      · obtain ⟨v, hv, he'⟩ := be_split he
-        exact be_sub (List.mem_filter.mp hv).1 e he'
-    have ha : ∀ x ∈ bondEntries b1 ++ forkEntries f1, x ∈ (t, mk s1 f1 b1) :: entries (mk s1 f1 b1) :=
-      fun x hx => List.mem_cons_of_mem _ hx
-    have hb : ∀ x ∈ bondEntries second.bond ++ forkEntries second.fork, x ∈ (t, second) :: entries second :=
-      fun x hx => List.mem_cons_of_mem _ (by rw [heb]; exact hx)
-    intro e he
-    rcases List.mem_cons.mp he with rfl | he
-    · exact Or.inr (Or.inr ⟨mk s1 f1 b1, second, List.mem_cons_self .., List.mem_cons_self .., g, g1, ops, h1, rfl⟩)
-    rcases List.mem_append.mp he with he | he
-    · exact (JB.mono (fun x hx => ha x (List.mem_append_left _ hx)) (fun x hx => hb x (List.mem_append_left _ hx))
-        fun _ h => h) e he
-    · exact (JF.mono (fun x hx => ha x (List.mem_append_right _ hx)) (fun x hx => hb x (List.mem_append_right _ hx))
-        fun _ h => h) e he
+        exact ⟨hkv, labUniq_bonds ub v hv⟩
+      · rw [← Raw.be_append]; exact Raw.be_perm P
+    rw [entries_parts second]
+    exact JTrace.join rfl rfl ⟨g, g1, ops, h1, rfl⟩ (JB.append JF)
 
-/-- The forks of the merge (`Lb` holds every fork the index gives, keyed at its yes label). -/
-theorem joins_mergeForks (idx : Map (ForkE S)) (Lb : List (Nat × Lazy S)) :
+/-- The forks of the merge, positionally: the second's sources are the forks the index gives, in order. -/
+theorem trace_mergeForks (idx : Map (ForkE S)) :
     ∀ (fs : List (ForkE S)) (g g' : Comp.Gen Map) (fs' : List (ForkE S)), mergeForks idx fs g = some (fs', g') →
-    (∀ k v, HoonMap.get idx k = some v → v.1.1 = k ∧ ∀ e ∈ forkEntries [v], e ∈ Lb) →
-    JoinsOf (Map := Map) (forkEntries fs) Lb (forkEntries fs')
-  | [], g, g', fs', h, _ => by
+    (∀ k v, HoonMap.get idx k = some v → v.1.1 = k ∧ LabUniq v.1.2 ∧ LabUniq v.2.2) →
+    (∀ v ∈ fs, LabUniq v.1.2 ∧ LabUniq v.2.2) →
+    JTrace (Map := Map) (forkEntries fs) (forkEntries (fs.filterMap fun e => HoonMap.get idx e.1.1)) (forkEntries fs')
+  | [], g, g', fs', h, _, _ => by
     rw [mergeForks] at h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact fun e he => by simp [forkEntries] at he
-  | ((oy, y), (on, n)) :: rest, g, g', fs', h, hidx => by
+    exact JTrace.nil
+  | ((oy, y), (on, n)) :: rest, g, g', fs', h, hidx, hu => by
     rw [mergeForks] at h
     obtain ⟨e, g1, h1, h⟩ := bind_some h
     obtain ⟨r, g2, h2, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     have hcons : ∀ (w : ForkE S) (ws : List (ForkE S)), forkEntries (w :: ws) = forkEntries [w] ++ forkEntries ws :=
-      fun w ws => fe_append [w] ws
-    have R := joins_mergeForks idx Lb rest g1 g2 r h2 hidx
-    have E : JoinsOf (Map := Map) (forkEntries [((oy, y), (on, n))]) Lb (forkEntries [e]) := by
+      fun w ws => Raw.fe_append [w] ws
+    have R := trace_mergeForks idx rest g1 g2 r h2 hidx fun v hv => hu v (List.mem_cons_of_mem _ hv)
+    obtain ⟨uy, un⟩ := hu _ (List.mem_cons_self ..)
+    have E : JTrace (Map := Map) (forkEntries [((oy, y), (on, n))])
+        (forkEntries ([((oy, y), (on, n))].filterMap fun e => HoonMap.get idx e.1.1)) (forkEntries [e]) := by
       rcases hk : HoonMap.get idx oy with _ | ⟨⟨z, my⟩, ⟨mon, mn⟩⟩
       · rw [hk] at h1
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
         obtain ⟨rfl, rfl⟩ := h1
-        exact JoinsOf.left fun _ h => h
+        simp only [List.filterMap_cons, List.filterMap_nil, hk]
+        exact JTrace.left _
       · rw [hk] at h1
-        obtain ⟨hz, hsub⟩ := hidx oy _ hk
+        obtain ⟨hz, uy2, un2⟩ := hidx oy _ hk
         dsimp only at hz
         subst hz
         dsimp only at h1
@@ -792,55 +964,69 @@ theorem joins_mergeForks (idx : Map (ForkE S)) (Lb : List (Nat × Lazy S)) :
           obtain ⟨n', g6, hn, h1⟩ := bind_some h1
           simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
           obtain ⟨rfl, rfl⟩ := h1
-          simp only [fe_single] at hsub ⊢
-          exact (joins_copyLazyL z y my g g5 y' hy).mono (fun x hx => List.mem_append_left _ hx)
-            (fun x hx => hsub x (List.mem_append_left _ hx)) (fun _ h => h) |>.append
-            ((joins_copyLazyL on n mn g5 g6 n' hn).mono (fun x hx => List.mem_append_right _ hx)
-              (fun x hx => hsub x (List.mem_append_right _ hx)) (fun _ h => h))
+          simp only [List.filterMap_cons, List.filterMap_nil, hk, fe_single]
+          exact (trace_copyLazyL z y my g g5 y' uy uy2 hy).append (trace_copyLazyL on n mn g5 g6 n' un un2 hn)
         · rw [if_neg ce] at h1; cases h1
-    rw [hcons ((oy, y), (on, n)) rest, hcons e r]
-    exact (E.mono (fun x hx => List.mem_append_left _ hx) (fun _ h => h) (fun _ h => h)).append
-      (R.mono (fun x hx => List.mem_append_right _ hx) (fun _ h => h) (fun _ h => h))
+    have hb : forkEntries ((((oy, y), (on, n)) :: rest).filterMap fun e => HoonMap.get idx e.1.1) =
+        forkEntries ([((oy, y), (on, n))].filterMap fun e => HoonMap.get idx e.1.1) ++
+          forkEntries (rest.filterMap fun e => HoonMap.get idx e.1.1) := by
+      rw [← Raw.fe_append, ← List.filterMap_append]; rfl
+    rw [hcons ((oy, y), (on, n)) rest, hcons e r, hb]
+    exact E.append R
 
-/-- The bonds of the merge (`Lb` holds every bond the index gives, keyed at its label). -/
-theorem joins_mergeBonds (idx : Map (Nat × Lazy S)) (Lb : List (Nat × Lazy S)) :
+/-- The bonds of the merge, positionally: the second's sources are the bonds the index gives, in order. -/
+theorem trace_mergeBonds (idx : Map (Nat × Lazy S)) :
     ∀ (bs : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (bs' : List (Nat × Lazy S)), mergeBonds idx bs g = some (bs', g') →
-    (∀ k v, HoonMap.get idx k = some v → v.1 = k ∧ ∀ e ∈ bondEntries [v], e ∈ Lb) →
-    JoinsOf (Map := Map) (bondEntries bs) Lb (bondEntries bs')
-  | [], g, g', bs', h, _ => by
+    (∀ k v, HoonMap.get idx k = some v → v.1 = k ∧ LabUniq v.2) → (∀ v ∈ bs, LabUniq v.2) →
+    JTrace (Map := Map) (bondEntries bs) (bondEntries (bs.filterMap fun e => HoonMap.get idx e.1)) (bondEntries bs')
+  | [], g, g', bs', h, _, _ => by
     rw [mergeBonds] at h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact fun e he => by simp [bondEntries] at he
-  | (ob, l) :: rest, g, g', bs', h, hidx => by
+    exact JTrace.nil
+  | (ob, l) :: rest, g, g', bs', h, hidx, hu => by
     rw [mergeBonds] at h
     obtain ⟨e, g1, h1, h⟩ := bind_some h
     obtain ⟨r, g2, h2, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     have hcons : ∀ (w : Nat × Lazy S) (ws : List (Nat × Lazy S)), bondEntries (w :: ws) = bondEntries [w] ++ bondEntries ws :=
-      fun w ws => be_append [w] ws
-    have R := joins_mergeBonds idx Lb rest g1 g2 r h2 hidx
-    have E : JoinsOf (Map := Map) (bondEntries [(ob, l)]) Lb (bondEntries [e]) := by
+      fun w ws => Raw.be_append [w] ws
+    have R := trace_mergeBonds idx rest g1 g2 r h2 hidx fun v hv => hu v (List.mem_cons_of_mem _ hv)
+    have ul := hu _ (List.mem_cons_self ..)
+    have E : JTrace (Map := Map) (bondEntries [(ob, l)])
+        (bondEntries ([(ob, l)].filterMap fun e => HoonMap.get idx e.1)) (bondEntries [e]) := by
       rcases hk : HoonMap.get idx ob with _ | ⟨z, m⟩
       · rw [hk] at h1
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
         obtain ⟨rfl, rfl⟩ := h1
-        exact JoinsOf.left fun _ h => h
+        simp only [List.filterMap_cons, List.filterMap_nil, hk]
+        exact JTrace.left _
       · rw [hk] at h1
-        obtain ⟨hz, hsub⟩ := hidx ob _ hk
+        obtain ⟨hz, um⟩ := hidx ob _ hk
         dsimp only at hz
         subst hz
         dsimp only at h1
         obtain ⟨l', g5, hl, h1⟩ := bind_some h1
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
         obtain ⟨rfl, rfl⟩ := h1
-        simp only [be_single] at hsub ⊢
-        exact (joins_copyLazyL z l m g g5 l' hl).mono (fun _ h => h) hsub (fun _ h => h)
-    rw [hcons (ob, l) rest, hcons e r]
-    exact (E.mono (fun x hx => List.mem_append_left _ hx) (fun _ h => h) (fun _ h => h)).append
-      (R.mono (fun x hx => List.mem_append_right _ hx) (fun _ h => h) (fun _ h => h))
+        simp only [List.filterMap_cons, List.filterMap_nil, hk, be_single]
+        exact trace_copyLazyL z l m g g5 l' ul um hl
+    have hb : bondEntries (((ob, l) :: rest).filterMap fun e => HoonMap.get idx e.1) =
+        bondEntries ([(ob, l)].filterMap fun e => HoonMap.get idx e.1) ++
+          bondEntries (rest.filterMap fun e => HoonMap.get idx e.1) := by
+      rw [← Raw.be_append, ← List.filterMap_append]; rfl
+    rw [hcons (ob, l) rest, hcons e r, hb]
+    exact E.append R
 end
+
+/-- **`+copy-lazy` per label** (track W28n; since W28r the membership reading of `trace_copyLazyL`, so the two
+trees are `LabUniq`): every entry of the merged tree (rooted at `t`) is one of the two trees' or a join of one
+of each at its label. -/
+theorem joins_copyLazyL (t : Nat) (a b : Lazy S) (g g' : Comp.Gen Map) (c : Lazy S) (ua : LabUniq a) (ub : LabUniq b)
+    (h : copyLazyL t a b g = some (c, g')) :
+    JoinsOf (Map := Map) ((t, a) :: entries a) ((t, b) :: entries b) ((t, c) :: entries c) :=
+  (trace_copyLazyL t a b g g' c ua ub h).joins
 end Join
 
 #check @AllE
@@ -901,8 +1087,28 @@ end Join
 #check @JoinsOf.mono
 #check @allE_joins
 #check @joins_copyLazyL
-#check @joins_mergeForks
-#check @joins_mergeBonds
+#check @Ins
+#check @Ins.refl
+#check @Ins.mem
+#check @Ins.append
+#check @Ins.cons_ins
+#check @Ins.perm
+#check @JNode
+#check @JNode.Ok
+#check @JTrace
+#check @JTrace.nil
+#check @JTrace.append
+#check @JTrace.perm
+#check @JTrace.left
+#check @JTrace.right
+#check @JTrace.join
+#check @JTrace.joins
+#check @JTrace.pairwise
+#check @labUniq_forks
+#check @labUniq_bonds
+#check @trace_copyLazyL
+#check @trace_mergeForks
+#check @trace_mergeBonds
 
 end Raw
 end SkaModel

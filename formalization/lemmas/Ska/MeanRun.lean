@@ -498,12 +498,23 @@ theorem mi_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
 /-! ## A wrapped root: `+lazy-bound`, `+past-if`, `+past` (track W28l) -/
 
 /-- **What a step that wraps the top's tree keeps** (track W28o, for the cross-tree clause `OS`): every op
-definition, the soft map, and every entry of the new tree is old or at the fresh `bo`. -/
+definition, the soft map, and the new tree's entries are the old ones and some at the fresh `bo`, up to order
+(track W28r: positional, `Ins`, so that the within-tree clause is kept). -/
 def WrapKeep (s s' : GenSf Map) (laz laz' : Lazy S) : Prop :=
-  TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ ∀ y ∈ entries laz', y ∈ entries laz ∨ y.1 = s.g.bo
+  TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ Ins (fun y => y.1 = s.g.bo) (entries laz) (entries laz')
 
 theorem WrapKeep.refl (s : GenSf Map) (laz : Lazy S) : WrapKeep s s laz laz :=
-  ⟨TieKeep.refl _, rfl, fun _ hy => Or.inl hy⟩
+  ⟨TieKeep.refl _, rfl, Ins.refl _ _⟩
+
+/-- **The entries of a wrapped root, positionally** (track W28r; `wrapEs`'s shape): a bond at `o` beside forks
+and bonds whose entries with the bond's are the old ones up to order. -/
+theorem ins_wrap {laz Y : Lazy S} {o : Nat} {F : List (ForkE S)} {B : List (Nat × Lazy S)}
+    (h : (entries Y ++ bondEntries B ++ forkEntries F).Perm (entries laz)) :
+    Ins (fun y => y.1 = o) (entries laz) (entries (mk Sure.bunt F ((o, Y) :: B))) := by
+  have hE : entries (mk (Sure.bunt : Sure S) F ((o, Y) :: B)) = (o, Y) :: (entries Y ++ bondEntries B ++ forkEntries F) := by
+    rw [entries_parts]; simp [bondEntries]
+  rw [hE]
+  exact ⟨[(o, Y)], fun y hy => by rw [List.mem_singleton.mp hy], h.cons _⟩
 
 /-- **A wrapped root at `MI`** (`di_nextStep`'s counterpart for `+lazy-bound`, `+past-if`, `+past`): an `NC`
 step to a new `%next` top at the fresh hop `o` (`bo` before the step) whose tree has `wrapEs`'s shape;
@@ -511,13 +522,13 @@ the riders move to `o`.  Every new entry is old or at `o`, where no moved entry 
 theorem mi_wrap {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {α : Type}
     {m : CM Map α} (hm : NC m) {s : GenSf Map} {x : α} {g' : Comp.Gen Map} (e : m s.g = some (x, g'))
     (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) {o : Nat} (ho : o = s.g.bo)
-    (hw : ∀ y ∈ treeEs laz' o, (y.1 = o ∧ (y.2.sure = laz.sure ∨ y.2.sure = Sure.bunt)) ∨ y ∈ entries laz) :
+    (hw : ∀ y ∈ treeEs laz' o, (y.1 = o ∧ (y.2.sure = laz.sure ∨ y.2.sure = Sure.bunt)) ∨ y ∈ entries laz)
+    (hp : Ins (fun y => y.1 = o) (entries laz) (entries laz')) :
     MI ((CGoalL.next laz' (jmp0 o), R, γ) :: Gs) ⟨g', s.soft⟩ ∧ WrapKeep s ⟨g', s.soft⟩ laz laz' := by
   have F := hm.fnj s.g x g' D.lab e
   have old : ∀ l ∈ laz :: R, ∀ y ∈ entries l, ∃ e ∈ (CGoalL.next laz th, R, γ) :: Gs, y ∈ elEs e := fun l hl y hy =>
     ⟨_, List.mem_cons_self .., by rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l, hl, List.mem_cons_of_mem _ hy⟩⟩
-  refine ⟨?_, hm.tg s.g x g' D.lab e, rfl, fun y hy =>
-    (hw y (by rw [treeEs]; exact List.mem_cons_of_mem _ hy)).symm.imp_right fun h => h.1.trans ho⟩
+  refine ⟨?_, hm.tg s.g x g' D.lab e, rfl, by rw [← ho]; exact hp⟩
   refine D.frame (hm.tg s.g x g' D.lab e) F.2.1 F.1 fun e1 he1 p hp => ?_
   rcases List.mem_cons.mp he1 with rfl | he1
   · rw [elEs_nextF, fEs] at hp
@@ -548,6 +559,7 @@ theorem mi_lazyBound {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (
     obtain ⟨rfl, rfl⟩ := e0
     exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_lazyBound nex region hn) e' D ho
       (wrapEs rfl fun y hy => by simpa [bondEntries, forkEntries] using hy)
+      (ins_wrap (F := []) (B := []) (List.Perm.of_eq (by simp [bondEntries, forkEntries])))
   · rename_i hne; exact absurd hn hne
 
 /-- **`hpastIf` of `kuStepsGS_of` at `MI`**: the goal kept, or `mi_wrap` at `pastIf_wrapEs`. -/
@@ -568,6 +580,7 @@ theorem mi_pastIf {Γ : Type} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) 
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
     obtain ⟨rfl, rfl⟩ := e0
     exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_pastIfL snd nex nom region hn) e' D ho (pastIf_wrapEs nex.laz o)
+      (ins_wrap (List.Perm.of_eq (by rw [entries_parts nex.laz]; simp [entries, bondEntries, forkEntries])))
 
 /-- **`hpast` of `kuStepsGS_of` at `MI`**: the goal kept, or `mi_wrap` at `past_wrapEs`. -/
 theorem mi_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
@@ -597,6 +610,7 @@ theorem mi_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : 
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
       obtain ⟨rfl, rfl⟩ := e0
       exact mi_wrap (laz := nex.laz) (th := nex.th) (nc_pastL cod nex nom region hn) e' D ho (past_wrapEs nex.laz o)
+        (ins_wrap (by rw [entries_parts nex.laz]; simpa [entries, bondEntries, forkEntries] using List.perm_append_comm))
 
 /-! ## `+past-fork` (track W28l; a law: the state is kept) -/
 
@@ -957,6 +971,7 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #print axioms mi_pastFork
 #check @WrapKeep
 #check @WrapKeep.refl
+#check @ins_wrap
 #check @mi_wrap
 #check @mi_lazyBound
 #check @mi_pastIf

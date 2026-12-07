@@ -67,7 +67,7 @@ theorem os_freshTop {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs
     (hs : s'.soft = s.soft) (hN : ∀ t ∈ laz :: N, entries t = []) : OS ((CGoalL.next laz th, N ++ R, γ) :: Gs) s' := by
   rw [os_cons] at O ⊢
   rw [elTrees_next, ← List.cons_append, List.append_assoc]
-  refine copyOneSide_append (fun t ht => notLive_nil (hN t ht)) (copyOneSide_grow (copyOneSide_sublist O ?_) hs hk.ops)
+  refine allOneSide_append (fun t ht => notLive_nil (hN t ht)) (allOneSide_grow (allOneSide_sublist O ?_) hs hk.ops)
   simp only [elTrees, List.append_assoc]; exact List.sublist_append_right _ _
 
 /-- **`htail` at `MI` and `OS`**: a block, then a goal at it whose tree and new riders are sure needs. -/
@@ -122,7 +122,7 @@ theorem mo_pickOne {Γ : Type} {y n t : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs :
         · exact List.mem_append_right _ hpe
     · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hp⟩
   · rw [os_cons] at O ⊢
-    exact copyOneSide_append (A := [ofSure Sure.bunt]) (fun t ht => by
+    exact allOneSide_append (A := [ofSure Sure.bunt]) (fun t ht => by
       rw [List.mem_singleton] at ht; rw [ht]; exact notLive_nil (entries_ofSure _)) O
 
 /-! ## `+from` -/
@@ -149,6 +149,26 @@ theorem fromSure_mean {s : GenSf Map} {axe k : Nat} {s0 s1 : Sure S} (hs : fromS
     exact ⟨Or.inr (proot_fromPath hp axe), toList_setRun_nil hl⟩
   · exact Or.inr h
 
+theorem fromEnt_fst {axe : Nat} {a b : List (Nat × Lazy S)} (h : FromEnt axe a b) : b.map Prod.fst = a.map Prod.fst := by
+  induction h with
+  | nil => rfl
+  | cons _ _ ih => simp [ih]
+
+/-- **`+from` keeps the within-tree clause** (track W28r) where no quiet entry is at a live key: there at most one
+entry is at each live key, and `+from` keeps the labels in place (`fromL_ent`). -/
+theorem oneSideIn_fromL {s : GenSf Map} {axe : Nat} {laz laz' : Lazy S} (h : fromL axe laz = some laz')
+    (hW : OneSideIn s (entries laz)) (hq : ∀ p ∈ entries laz, NotLive s p.1 ∨ ¬ Quiet p.2.sure) :
+    OneSideIn s (entries laz') := by
+  have hf := fromEnt_fst (fromL_ent axe laz laz' h)
+  intro k c hc hkin hh r hr hnd hnq
+  have nl : ¬ NotLive s k := fun hn => (hn c hc hkin hh r hr).elim hnd hnq
+  have P0 : (entries laz).Pairwise (fun l m => l.1 = k → m.1 = k → False) :=
+    (hW k c hc hkin hh r hr hnd hnq).imp_of_mem fun {l m} hl hm hp h1 h2 =>
+      (hp h1 h2).elim ((hq l hl).resolve_left (by rw [h1]; exact nl)) ((hq m hm).resolve_left (by rw [h2]; exact nl))
+  have P1 : ((entries laz).map Prod.fst).Pairwise (fun a b => a = k → b = k → False) := List.pairwise_map.mpr P0
+  rw [← hf] at P1
+  exact (List.pairwise_map.mp P1).imp fun h h1 h2 => (h h1 h2).elim
+
 /-- **`+from` at `MI` and `OS`** (at one state) where no quiet entry of the goal's tree is at a live key. -/
 theorem mo_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} {s : GenSf Map} (h : fromL axe laz = some laz') (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
@@ -170,9 +190,11 @@ theorem mo_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : Lis
       (Q' := fun k _ => NotLive s k ∨ ∃ l0 ∈ entries laz, l0.1 = k ∧ ¬ Quiet l0.2.sure) (fun _ _ _ _ h => h)
       laz laz' s.g.bo h (AllE.cons.mpr ⟨Or.inl (D.notLive_fresh (Nat.le_refl _)), fun p hp =>
         (hq p (List.mem_cons_of_mem _ hp)).imp_right fun hn => ⟨p, hp, rfl, hn⟩⟩)
-    exact copyOneSide_replace (A := []) O fun l hl =>
+    exact allOneSide_replace (A := []) O (fun l hl =>
       ((AllE.cons.mp B).2 l hl).elim (fun h => Or.inr (Or.inr h)) fun ⟨l0, h0, e0, q0⟩ =>
-        Or.inl ⟨l0, h0, e0, fun q => absurd q q0⟩
+        Or.inl ⟨l0, h0, e0, fun q => absurd q q0⟩)
+      (oneSideIn_fromL h (O.2 laz (List.mem_append_left _ (List.mem_cons_self ..)))
+        fun p hp => hq p (List.mem_cons_of_mem _ hp))
 
 /-- **`hleaf` at `MI` and `OS`** (`di_leaf`'s cases): `+bomb` (`mo_bomb`), `+simple-next` and `+from`
 (`mo_fromL`, from the premise at a `%next` goal: no quiet entry of its tree at a live key), `%1` at `%done`
@@ -290,8 +312,8 @@ theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ 
     · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
   · rw [os_cons] at O ⊢
     rw [elTrees_next]
-    show CopyOneSide _ ([rr, dd] ++ (R ++ Gs.flatMap elTrees))
-    refine copyOneSide_append (fun t ht l hl => ?_) (copyOneSide_grow (copyOneSide_sublist O ?_) rfl T.ops)
+    show AllOneSide _ ([rr, dd] ++ (R ++ Gs.flatMap elTrees))
+    refine allOneSide_append (fun t ht l hl => ?_) (allOneSide_grow (allOneSide_sublist O ?_) rfl T.ops)
     · simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
       rcases ht with rfl | rfl
       · exact (hr l hl).mono T rfl
@@ -334,8 +356,8 @@ theorem mo_forkTop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ
   · have nl : ∀ k, s.g.bo ≤ k → NotLive (⟨g', s.soft⟩ : GenSf Map) k := fun k h c hc _ hh =>
       absurd (D.klt k c hc hh) (Nat.not_lt.mpr h)
     unfold OS at O ⊢
-    show CopyOneSide _ ([a.laz, b.laz, ofSure Sure.bunt] ++ (R ++ Gs.flatMap elTrees))
-    refine copyOneSide_append (fun t ht l hl => ?_) (copyOneSide_grow (copyOneSide_sublist O ?_) rfl hk.ops)
+    show AllOneSide _ ([a.laz, b.laz, ofSure Sure.bunt] ++ (R ++ Gs.flatMap elTrees))
+    refine allOneSide_append (fun t ht l hl => ?_) (allOneSide_grow (allOneSide_sublist O ?_) rfl hk.ops)
     · simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
       rcases ht with rfl | rfl | rfl
       · exact nl _ (hea l hl)
@@ -453,18 +475,37 @@ theorem mo_joinTop {Γ : Type} {l0 l1 : Lazy S} {th0 th1 : Jmp} {G : CGoalL S} {
           unfold elEs; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_append_right _ hpe⟩)⟩
     · exact Or.inl ⟨e1, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he1)), hp⟩
   · unfold OS at O ⊢
-    have O1 : CopyOneSide s (l0 :: l1 :: (R ++ Gs.flatMap elTrees)) := copyOneSide_sublist O (by
+    have O1 : AllOneSide s (l0 :: l1 :: (R ++ Gs.flatMap elTrees)) := allOneSide_sublist O (by
       simp only [List.flatMap_cons, elTrees, gLaz, List.append_assoc, List.nil_append, List.cons_append,
         List.singleton_append, List.append_nil]
       exact ((List.sublist_append_right (gLaz G) _).cons_cons l1).cons_cons l0)
-    have M := copyOneSide_merge (t := mk Sure.bunt [((y, l0), (n, l1))] []) O1 fun l hl => by
+    have M := copyOneSide_merge (t := mk Sure.bunt [((y, l0), (n, l1))] []) O1.1 fun l hl => by
       rcases hent l hl with rfl | h | rfl | h
       · exact Or.inr (Or.inr (D.notLive_fresh hy))
       · exact Or.inl h
       · exact Or.inr (Or.inr (D.notLive_fresh hn))
       · exact Or.inr (Or.inl h)
-    show CopyOneSide _ (mk Sure.bunt [((y, l0), (n, l1))] [] :: (R ++ Gs.flatMap elTrees))
-    exact copyOneSide_grow M rfl hk.ops
+    have hE : entries (mk (Sure.bunt : Sure S) [((y, l0), (n, l1))] []) =
+        ((y, l0) :: entries l0) ++ ((n, l1) :: entries l1) := by
+      simp [entries, bondEntries, forkEntries]
+    have W : OneSideIn s (entries (mk (Sure.bunt : Sure S) [((y, l0), (n, l1))] [])) := by
+      rw [hE]
+      intro k c hc hkin hh r hr hnd hnq
+      have nk : ∀ {j}, s.g.bo ≤ j → j ≠ k := fun hj e =>
+        ((D.notLive_fresh hj) c (by rw [e]; exact hc) hkin (by rw [e]; exact hh) r hr).elim hnd hnq
+      have P := (List.pairwise_cons.mp (O1.1 k c hc hkin hh r hr hnd hnq)).1 l1 (List.mem_cons_self ..)
+      refine List.pairwise_append.mpr ⟨oneSideIn_cons (D.notLive_fresh hy) (O1.2 l0 (List.mem_cons_self ..))
+        k c hc hkin hh r hr hnd hnq, oneSideIn_cons (D.notLive_fresh hn)
+          (O1.2 l1 (List.mem_cons_of_mem _ (List.mem_cons_self ..))) k c hc hkin hh r hr hnd hnq,
+        fun a ha b hb hak hbk => ?_⟩
+      rcases List.mem_cons.mp ha with rfl | ha
+      · exact absurd hak (nk hy)
+      rcases List.mem_cons.mp hb with rfl | hb
+      · exact absurd hbk (nk hn)
+      exact P a ha b hb hak hbk
+    show AllOneSide _ (mk Sure.bunt [((y, l0), (n, l1))] [] :: (R ++ Gs.flatMap elTrees))
+    exact allOneSide_grow ⟨M, fun t ht => (List.mem_cons.mp ht).elim (fun h => h ▸ W)
+      fun ht => O1.2 t (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ht))⟩ rfl hk.ops
 
 /-- **The hop join of `%6` at `MI` and `OS`** (`hhopJoin`, no premise): two hop blocks at `bo` and `bo + 1`. -/
 theorem mo_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ)
@@ -534,8 +575,7 @@ Two nodes are two entries of the goal's tree, apart by the within-tree clause `h
 theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th)
     (s : GenSf Map) (x : Lazy S × Lazy S × Nat) (s' : GenSf Map) (hd : s.g.drop = false)
     (e : liftS (splitL nex) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
-    (O : OS ((nex.goal, R, γ) :: Gs) s) (hW : OneSideIn s (entries nex.laz)) :
-    OS ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs) s' := by
+    (O : OS ((nex.goal, R, γ) :: Gs) s) : OS ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have T := (nc_splitL nex hn).tg s.g x g' D.lab e'
   obtain ⟨g1, hbo, e2, hin⟩ := mi_splitIn hn hd e' D
@@ -544,10 +584,10 @@ theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs :
   subst hbo
   obtain ⟨-, W⟩ := trace_walkLoop walk2_split (walkKeeps_split s.soft) nex.laz s.g.bo g1 g' (hh, tt) e2 hin
   dsimp only at W
-  have hO : CopyOneSide s (nex.laz :: (R ++ Gs.flatMap elTrees)) := by
+  have hO : AllOneSide s (nex.laz :: (R ++ Gs.flatMap elTrees)) := by
     rw [os_cons] at O; simpa [elTrees, gLaz, show nex.goal = CGoalL.next nex.laz nex.th from rfl] using O
   rw [os_cons]
-  show CopyOneSide ⟨g', s.soft⟩ (hh :: tt :: (R ++ Gs.flatMap elTrees))
+  show AllOneSide ⟨g', s.soft⟩ (hh :: tt :: (R ++ Gs.flatMap elTrees))
   have KS := walkKeeps_split (S := S) (Map := Map) s.soft
   have hdom : ∀ u : WNode S, u.Ran splitSure SplitK (SplitQ s.soft) g1 g' → Quiet u.src → Quiet u.sh ∧ Quiet u.st :=
     fun u ⟨_, _, _, q, en, _⟩ => splitSure_quiet q.1 en
@@ -563,9 +603,16 @@ theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs :
       · exact absurd ((k2.1 L2).1.ops r h2) hnd
     · exact absurd hs hnq
     · exact absurd ((k2.1 L2).1.ops r ((Kn.1 q.2.1).1.ops r hs)) hnd
-  exact (copyOneSide_cut (s := s) (s' := ⟨g', s.soft⟩) rfl T.ops W hO hW fun k c hc hkin hhk r hr hnd hnq =>
+  have K := copyOneSide_cut (s := s) (s' := ⟨g', s.soft⟩) rfl T.ops W hO.1 (hO.2 _ (List.mem_cons_self ..))
+    fun k c hc hkin hhk r hr hnd hnq =>
     ⟨fun h => absurd (D.klt k c hc hhk) (by rw [h]; exact Nat.lt_irrefl _),
-     fun u hu _ hl => ⟨hdom u hu, hnode k c hc hkin hhk r hr hnd hnq u hu hl⟩⟩).1
+     fun u hu _ hl => ⟨hdom u hu, hnode k c hc hkin hhk r hr hnd hnq u hu hl⟩⟩
+  exact ⟨K.1, fun t ht => by
+    rcases List.mem_cons.mp ht with rfl | ht
+    · exact K.2.1
+    rcases List.mem_cons.mp ht with rfl | ht
+    · exact K.2.2
+    · exact oneSideIn_grow (hO.2 t (List.mem_cons_of_mem _ ht)) rfl T.ops⟩
 
 /-- **`+leap`'s loop at `OS`** (track W28q): each cut of `+lazy-leap` (`copyOneSide_cut` at `trace_lazyLeap`;
 per node at a live key one part is quiet, `sureRoot_lzS`, and a quiet node makes quiet parts, `lzS_quiet`)
@@ -576,21 +623,22 @@ theorem os_leapLoop {s : GenSf Map} (hk : ∀ k c, HoonMap.get s.soft k = some c
     ∀ (pas : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S)) (rest : Lazy S) (bys' : List (Lazy S)),
       leapLoop sur pas lab bys = some (some (rest, bys')) → OneSideIn s (entries lab) →
       AllE (MeanSureAt s.g s.soft) (entries lab) → CopyOneSide s (lab :: (bys ++ Rest)) →
-      CopyOneSide s (rest :: (bys' ++ Rest))
-  | [], lab, bys, rest, bys', h, hW, hM, hC => by
+      (∀ t ∈ bys, OneSideIn s (entries t)) →
+      CopyOneSide s (rest :: (bys' ++ Rest)) ∧ OneSideIn s (entries rest) ∧ ∀ t ∈ bys', OneSideIn s (entries t)
+  | [], lab, bys, rest, bys', h, hW, hM, hC, hB => by
     simp only [leapLoop] at h
     split at h
     · cases h
     · simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact copyOneSide_replace (A := []) hC fun l hl =>
-        Or.inl ⟨l, by rw [entries_parts] at hl ⊢; exact hl, rfl, id⟩
-  | (pa, sa) :: ps, lab, bys, rest, bys', h, hW, hM, hC => by
+      exact ⟨copyOneSide_replace (A := []) hC fun l hl =>
+        Or.inl ⟨l, by rw [entries_parts] at hl ⊢; exact hl, rfl, id⟩, by rw [entries_parts] at hW ⊢; exact hW, hB⟩
+  | (pa, sa) :: ps, lab, bys, rest, bys', h, hW, hM, hC, hB => by
     simp only [leapLoop] at h
     obtain ⟨⟨b, r⟩, hbr, h⟩ := Option.bind_eq_some_iff.mp h
     try dsimp only at h
     split at h
-    · exact os_leapLoop hk sur Rest ps lab bys rest bys' h hW hM hC
+    · exact os_leapLoop hk sur Rest ps lab bys rest bys' h hW hM hC hB
     · have fresh : ∀ sur' : Sure S, MeanSureAt s.g s.soft s.g.bo sur' := fun _ c hc _ hh =>
         absurd (hk _ c hc hh) (Nat.lt_irrefl _)
       have E := AllE.append.mp (allE_lazyLeap leapKeeps_mean lab b r s.g.bo hbr (AllE.cons.mpr ⟨fresh _, hM⟩))
@@ -603,13 +651,14 @@ theorem os_leapLoop {s : GenSf Map} (hk : ∀ k c, HoonMap.get s.soft k = some c
             · exact absurd hs hnd⟩⟩
       exact os_leapLoop hk sur Rest ps r (b :: bys) rest bys' h K.2.2
         (fun e he => E.2 e (List.mem_cons_of_mem _ he)) (copyOneSide_perm K.1 (List.Perm.swap r b _))
+        fun t ht => (List.mem_cons.mp ht).elim (fun h => h ▸ K.2.1) (hB t)
 
 /-- **`hleap` at `OS`** (track W28q; was the premise `hleapO`): the rest and the parts, from the goal's tree by
 `+leap`'s loop (`os_leapLoop`), where its entries are apart within the tree (`hW`). -/
 theorem os_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S))
     (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (h : leap laz q r = some (some (rest, bys)))
-    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s)
-    (hW : OneSideIn s (entries laz)) : OS ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    OS ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
   unfold leap at h
   split at h
   · cases h
@@ -618,12 +667,24 @@ theorem os_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
   have hM : AllE (MeanSureAt s.g s.soft) (entries laz) := fun p hp => D.tree _ (List.mem_cons_self ..) p (by
     rw [elEs_nextF, fEs, List.flatMap_cons]; exact List.mem_append_left _ (List.mem_cons_of_mem _ hp))
   have ent : entries (mk Sure.bunt laz.fork laz.bond) = entries laz := by rw [entries_parts laz]; rfl
+  have hW := O.2 laz (List.mem_append_left _ (List.mem_cons_self ..))
   have hC : CopyOneSide s (mk Sure.bunt laz.fork laz.bond :: ([] ++ (R ++ Gs.flatMap elTrees))) :=
-    copyOneSide_replace (A := []) O fun l hl => Or.inl ⟨l, ent ▸ hl, rfl, id⟩
-  have := os_leapLoop D.klt laz.sure (R ++ Gs.flatMap elTrees) pas _ [] rest bys h (ent ▸ hW) (ent ▸ hM) hC
-  simpa [List.append_assoc] using this
+    copyOneSide_replace (A := []) O.1 fun l hl => Or.inl ⟨l, ent ▸ hl, rfl, id⟩
+  have L := os_leapLoop D.klt laz.sure (R ++ Gs.flatMap elTrees) pas _ [] rest bys h (ent ▸ hW) (ent ▸ hM) hC
+    fun _ h => absurd h List.not_mem_nil
+  have A : AllOneSide s (rest :: (bys ++ (R ++ Gs.flatMap elTrees))) := ⟨L.1, fun t ht => by
+    rcases List.mem_cons.mp ht with rfl | ht
+    · exact L.2.1
+    rcases List.mem_append.mp ht with ht | ht
+    · exact L.2.2 t ht
+    rcases List.mem_append.mp ht with ht | ht
+    · exact O.2 t (List.mem_append_left _ (List.mem_cons_of_mem _ ht))
+    · exact O.2 t (List.mem_append_right _ ht)⟩
+  simpa [List.append_assoc] using A
 
 #check @LiveOnly
+#check @fromEnt_fst
+#check @oneSideIn_fromL
 #check @os_split
 #check @os_leapLoop
 #check @os_leap
