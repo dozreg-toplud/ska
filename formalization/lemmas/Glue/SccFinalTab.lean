@@ -25,6 +25,9 @@ out of `sccRet_finW`), `leaves_of_rest` (`TableLeaves` at a kind from `FinRest`,
 unchanged, every pair of `nary.cache` old or a `FinW`; the gate by `sccRet_finW`, the mono run by
 `unaryCache_of_parts` at the kind of `RNest`), **`unaryWrites_of_left`** (the link `UnaryWrites` is a
 THEOREM from `FinLeft` and the leaf `callees` at the `UnaryRun` pairs) and `cache_of_left`.
+
+Track T1b (2026-12-07): `sccRet_of_left` (the gate's return from `FinLeft` at a member, cut out of
+`sccFinal_of_m2`, which reads it; `naryReturns_of_rest`, `Glue/NaryRest.lean`, reads it too).
 -/
 
 set_option linter.unusedVariables false
@@ -220,12 +223,36 @@ theorem leaves_of_rest {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell U
     oneCls_of_states hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
       (invB_noAx0 hib) (hkey b' hb')⟩
 
+/-- **THE GATE'S RETURN FROM `FinLeft` AT A MEMBER** (track T1b: the middle of `sccFinal_of_m2`, cut
+out for `naryReturns_of_rest` too): at a state `st` whose `sccs.cache` replaced by `sc` is `PGood6`
+with `jets-hot = ~`, at a bell `b` with an `sc` entry and the state's `call.cole`: `leaves_of_rest`
+at the kind of `RNest` gives `TableLeaves` and the class `OneCls` of every bell of `sc` (so the
+kind's leaf outside the class is asked at no bell), and `sccRet_finW` gives `SccRet` of
+`+compile-scc-in` on the SCC of `b` at the cache with `sccs := sc`. -/
+theorem sccRet_of_left {F : FinData} {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {b : Bell} {COLE : Noun}
+    {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    (hg6 : PGood6 OptTotal { st with cache := { st.cache with sccs := sc } }) (hh : st.hot = A 0)
+    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (hin : InSc sc b)
+    (lf : FinLeft F st sc COLE sof) :
+    SccRet (Compiler.RKD (sccsNoun sc)
+      (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun))
+      (Compiler.inlSt st.long.code) (fun _ => False))
+      (envTab st.long COLE (A 0) sof) { st with cache := { st.cache with sccs := sc } } (sccSet st.long.code b)
+      { st.cache with sccs := sc } := by
+  obtain ⟨lv, hcls⟩ := leaves_of_rest
+    (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) hg6 hh h190
+    lf.toFinRest
+  exact sccRet_finW (st0 := st) (st := { st with cache := { st.cache with sccs := sc } }) (b := b) sof rfl
+    hg6 hh (flagsLoob_good _ hg6) h190 hin lf.inl0 lf.agree0 lv
+    (fun b' hb' hd _ => lf.oneF b' hb' hd)
+    (fun _ _ _ b' hb' _ hc => absurd (hcls b' hb') hc)
+
 /-- **`SccFinal` FROM THE TABLE'S LEAVES AND THE TOTALITY STATEMENTS** (track K57, aim 1; a theorem
 BESIDE the top): at the states of `I` (`PGood6 OptTotal`, `jets-hot = ~`), from `FinLeft` at every
 pair where `SccFinal` is asked (a key with no `nary.cache` entry, the `sccs` that `+scc-of`
 returned).  The state after `+scc-of` is `PGood6` and its key has an entry (`dire_mid`); the leaves
 `oneOut` and `loop` of `TableLeaves` at the kind of `RNest` are `tableLeaves_of_m2`; the gate's
-three cases are `sccRet_finW`, and `sccGate_of_ret` turns the return into `SccGate`.  `FlagsLoob`
+three cases are `sccRet_finW` (through `sccRet_of_left`, T1b), and `sccGate_of_ret` turns the return into `SccGate`.  `FlagsLoob`
 is `flagsLoob_good`, `call.cole` is read off the state (`gateCole_of_good`), the kind's leaf
 outside the class `OneCls` is asked at no bell (`oneCls_of_states`). -/
 theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (hS : Ar.sccOf = sccOfP)
@@ -239,7 +266,6 @@ theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) 
     obtain ⟨hq1, hg6'⟩ := dire_mid hS hg6 he hq
     obtain ⟨-, -, -, -, -, ca, -, -, -, h190⟩ := gateCole_of_good hg6
     obtain ⟨sof, lf⟩ := hleft st b e q hi he hn hq ca h190
-    have hFL := flagsLoob_good st hg6
     have hb : FinMap.get q.2 b = some q.1 := by
       have hq' := hq
       rw [hS] at hq'
@@ -249,15 +275,8 @@ theorem sccFinal_of_m2 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) 
         subst hq'
         exact e'
       | none => exact (sccOfP_miss e' hq').1
-    obtain ⟨lv, hcls⟩ := leaves_of_rest
-      (nestKindOf F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)) hg6' hh h190
-      lf.toFinRest
-    have hret := sccRet_finW (st0 := st) (st := { st with cache := { st.cache with sccs := q.2 } }) (b := b) sof rfl
-      hg6' hh hFL h190 ⟨q.1, hb⟩ lf.inl0 lf.agree0 lv
-      (fun b' hb' hd _ => lf.oneF b' hb' hd)
-      (fun _ _ _ b' hb' _ hc => absurd (hcls b' hb') hc)
     rw [hq1]
-    exact sccGate_of_ret hret
+    exact sccGate_of_ret (sccRet_of_left hg6' hh h190 ⟨q.1, hb⟩ lf)
 
 /-- **THE FIELD `fin` OF `FinTabOK`** (`SccFinal ArP F fun st => I17 st ∧ X st.long`, word for word)
 from `FinLeft` at every pair where it is asked: `sccFinal_of_m2` at the arms `ArP` (read-backs of the
