@@ -31,8 +31,9 @@ The per-straight theorems:
 The assembly **`direParts_of`**: from the two links (`UnaryLink`: the gate's straight is a
 `UnaryForm` at data `UD`, `mono` is kept and every `nary` pair is old or a `FinForm`; `NaryLink`:
 the same of `+compile-scc`, and its map's entry at the key is a pair of its `nary.cache`), the two
-families of facts (`UnaryFacts UD`, `NaryFacts F`) and `HotKeeps` (`UnaryKeeps` at the pairs with
-`jets-hot` not `~`, where no gate record and no model is: every link is at `jets-hot = ~`).
+families of facts (`UnaryFacts UD`, `NaryFacts F`).  Until track T3b (2026-12-07) also `HotKeeps`
+(`UnaryKeeps` at the pairs with `jets-hot` not `~`, where no gate record and no link is): since then
+`DireParts.unaryKeeps` is asked at `UnaryRun ∧ hot = A 0` only, the pairs the links cover.
 -/
 
 set_option linter.unusedSectionVars false
@@ -159,29 +160,59 @@ def NaryLink (F : FinData) : Prop :=
     (∀ s, FinMap.get r.1 b = some s → FinMap.get r.2.nary b = some s) ∧
     ∀ b' s, FinMap.get r.2.nary b' = some s → FinMap.get st.cache.nary b' = some s ∨ FinForm F st b' s
 
-/-- **`UnaryKeeps` where `jets-hot` is not `~`** (named premise, NOT EXECUTED: every gate record,
-every link and every model of `+compile-unary` is at `jets-hot = ~`, and so are the corpus runs). -/
+/-- **`UnaryKeeps` where `jets-hot` is not `~`** (was a named premise of `direParts_of` until track
+T3b, 2026-12-07, which asks `DireParts.unaryKeeps` at `hot = A 0` only; kept as the statement of
+what a `%jets` poke would add).  EMPTY at the pairs the statement reaches (track T3): `PokeReach` admits no `%jets` poke (`Ska.Issued`), the pill starts from the bunt,
+and `%full`, `%dire`, `%fast` only read `jets-hot`, so every `UnaryRun` pair has `jets-hot = ~`
+(`hotKeeps_of_reach`, `hotKeeps_of_good9`).  On the real compiler, after a `%jets` poke, the straights
+satisfy the eight facts (`checks/Ska/HotUnaryCheck.lean`); no gate record and no link is at
+`jets-hot` not `~` (the models are: `CallEnv.need`, `ShapeX.jet`, `inlinedM`'s `hot`). -/
 def HotKeeps : Prop :=
   ∀ (st : PSt) b sc r, UnaryRun ArP st b → KeyScc st b sc → PGood OptTotal st → st.hot ≠ A 0 →
     ArP.compileUnary b sc st.long st.jets st.hot st.cache = some r → OptTotal r.1.1 ∧ CacheIn OptTotal r.2
 
+/-- **A `UnaryRun` pair has the `jets-hot` of a reached state** (T3): its state is a reached state,
+or the mid state of a `%full` from one (`midSt` keeps `hot`), with `sccs.cache` changed. -/
+theorem unaryRun_hot {Ar : ArmsP} {st : PSt} {b : Bell} (h : UnaryRun Ar st b) :
+    ∃ st0 : PSt, PokeReach (enc flagsOf st0) ∧ st.hot = st0.hot := by
+  obtain ⟨st1, q, h1, -, rfl⟩ := h
+  rcases h1 with hr | ⟨st0, s, f, r, hr, -, rfl, -⟩
+  · exact ⟨st1, hr, rfl⟩
+  · exact ⟨st0, hr, rfl⟩
+
+/-- **`HotKeeps` is empty where every reached state has `jets-hot = ~`** (T3): a `UnaryRun` pair with
+`jets-hot` not `~` would have a reached state with it (`unaryRun_hot`). -/
+theorem hotKeeps_of_reach (h : ∀ st : PSt, PokeReach (enc flagsOf st) → st.hot = A 0) : HotKeeps := by
+  intro st b sc r hw _ _ hh _
+  obtain ⟨st0, hr, e⟩ := unaryRun_hot hw
+  exact absurd (e.trans (h st0 hr)) hh
+
+/-- **`HotKeeps` from `PGood9` at the reached states** (T3; `PGood9` has `hot = A 0`,
+`Compiler.reach_hotEmpty`).  That is a conclusion of the top's reach induction, which consumes `hD`
+itself (`reach9_of`), so this does not discharge `HotKeeps` at the top: the class of
+`DireParts.unaryKeeps` would have to be `UnaryRun ∧ hot = A 0` (report `track-T3.md`, section 7;
+so it is since T3b, and `direParts_of` no longer asks `HotKeeps`). -/
+theorem hotKeeps_of_good9 {Cls : Straight (TreapMap mugF) → Prop}
+    (h : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) : HotKeeps :=
+  hotKeeps_of_reach (Compiler.reach_hotEmpty Cls h)
+
 /-- **`DireParts ArP` ASSEMBLED**: `unaryKeeps` from `UnaryLink` (`optTotal_unaryForm` at
 `UnaryFacts`; the cache: `mono` kept and old `nary` pairs by `PGood.inCls`, new ones by
-`optTotal_finForm` at `NaryFacts`) and `HotKeeps`; `leaves.naryCls` from `NaryLink` (old pairs by
-`PGood6`'s `inCls`, new ones by `optTotal_finForm`). -/
+`optTotal_finForm` at `NaryFacts`); `leaves.naryCls` from `NaryLink` (old pairs by
+`PGood6`'s `inCls`, new ones by `optTotal_finForm`).  Track T3b (2026-12-07): `DireParts.unaryKeeps`
+is asked at `UnaryRun ∧ hot = A 0` only, which is where `UnaryLink` answers, so the premise
+`HotKeeps` is gone (it was the rest, `jets-hot` not `~`, empty at the statement's reach). -/
 theorem direParts_of {UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd → Bool) → Nomm → Prop} {F : FinData}
-    (hUL : UnaryLink UD F) (hNL : NaryLink F) (hUF : UnaryFacts UD) (hNF : NaryFacts F (UnaryRun ArP))
-    (hH : HotKeeps) : DireParts ArP where
+    (hUL : UnaryLink UD F) (hNL : NaryLink F) (hUF : UnaryFacts UD) (hNF : NaryFacts F (UnaryRun ArP)) :
+    DireParts ArP where
   unaryKeeps := by
     intro st b sc r hw hs hg hu
-    by_cases hh : st.hot = A 0
-    · obtain ⟨⟨env, snd, nm, hd, hf⟩, hm, hn⟩ := hUL st b sc r hw hs hg hh hu
-      refine ⟨optTotal_unaryForm (fun s h => hUF _ _ _ _ _ _ hd h) hf,
-        fun b' s h => hg.inCls.1 b' s (hm b' s h), fun b' s h => ?_⟩
-      rcases hn b' s h with h1 | h1
-      · exact hg.inCls.2 b' s h1
-      · exact optTotal_finForm hNF hw h1
-    · exact hH st b sc r hw hs hg hh hu
+    obtain ⟨⟨env, snd, nm, hd, hf⟩, hm, hn⟩ := hUL st b sc r hw.1 hs hg hw.2 hu
+    refine ⟨optTotal_unaryForm (fun s h => hUF _ _ _ _ _ _ hd h) hf,
+      fun b' s h => hg.inCls.1 b' s (hm b' s h), fun b' s h => ?_⟩
+    rcases hn b' s h with h1 | h1
+    · exact hg.inCls.2 b' s h1
+    · exact optTotal_finForm hNF hw.1 h1
   leaves := ⟨fun st b e r hw hg hh he hc => by
     obtain ⟨hret, hn⟩ := hNL st b e r hw hg hh he hc
     have hcl : ∀ b' s, FinMap.get r.2.nary b' = some s → OptTotal s := fun b' s h => by
@@ -218,6 +249,12 @@ open Formalization SkaModel Glue in
 #check @Glue.NaryLink
 open Formalization SkaModel Glue in
 #check @Glue.HotKeeps
+open Formalization SkaModel Glue in
+#check @Glue.unaryRun_hot
+open Formalization SkaModel Glue in
+#check @Glue.hotKeeps_of_reach
+open Formalization SkaModel Glue in
+#check @Glue.hotKeeps_of_good9
 open Formalization SkaModel Glue in
 #check @Glue.direParts_of
 open Formalization SkaModel Glue in

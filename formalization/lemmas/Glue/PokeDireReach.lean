@@ -388,7 +388,7 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
     (hUA : Ar.compileUnary = compileUnaryP flagsOf) (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
     (hWI : ∀ st b, W st b → Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hU : UnaryKeeps Ar Cls W KeyScc)
+    (hU : UnaryKeeps Ar Cls (fun st b => W st b ∧ st.hot = A 0) KeyScc)
     (hX : DireLeaves Ar Cls W) {st : PSt} {b : Bell} {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st)
     (hh : st.hot = A 0)
     (he : FinMap.get st.long.code b = some e) (m : Bool)
@@ -411,7 +411,7 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
       obtain ⟨h1, h2, h3, h4⟩ := naryMiss_of_gate hCA hGR hWI hX hw hg hh he hr
       exact ⟨h1 s hs, h2, h3, h4⟩
   · simp only [if_true] at hp
-    obtain ⟨c1, c2⟩ := compiledMono_good hU st g2.good b _ p hp hw ⟨⟨e, he⟩, rfl⟩
+    obtain ⟨c1, c2⟩ := compiledMono_good hU st g2.good b _ p hp ⟨hw, hh⟩ ⟨⟨e, he⟩, rfl⟩
     unfold compiledMono at hp
     split at hp
     · cases hp
@@ -533,12 +533,13 @@ P's `FlagsLoob`, D's `UnaryKeeps`, `DireLeaves` (until track D1 also K's `UnaryR
 three asked at a class `W` of pairs that holds the state after `+scc-of b` at `b` (`hw`; track
 I24: until then the class was `UnaryRun Ar` and the state reached, which is the instance
 `hw := fun q hq => ⟨st, q, Or.inl hr, hq, rfl⟩`: N7, 2026-12-04.  A class that also holds a fact
-of the reached state, as `InlEnt` in `reachInl_of`, asks the record at fewer pairs). -/
+of the reached state, as `InlEnt` in `reachInl_of`, asks the record at fewer pairs).  Track T3b:
+`UnaryKeeps` at the pairs of `W` with `jets-hot = ~` only (`hh`). -/
 theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {W : PSt → Bell → Prop} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal W) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hWI : ∀ st b, W st b → Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hU : UnaryKeeps Ar OptTotal W KeyScc)
+    (hU : UnaryKeeps Ar OptTotal (fun st b => W st b ∧ st.hot = A 0) KeyScc)
     (hX : DireLeaves Ar OptTotal W) {st : PSt} (hg : PGood7 OptTotal st)
     (hh : st.hot = A 0) {b : Bell}
     {e : VarEntry FinMap} (he : FinMap.get st.long.code b = some e) (hb : Bell.ofNoun? b.toNoun = some b)
@@ -792,17 +793,21 @@ or the state of a `%full` after `+ska-poke` from one, after `+scc-of`).  THEOREM
 structure DireParts (Ar : ArmsP) : Prop where
   /-- D: `+compile-unary` gives a straight of the class and keeps the class of both caches.
   Asked at a key of the code table and its SCC (`KeyScc`; N10, 2026-12-04: until then at every
-  set `sc`, where no poke runs the gate). -/
-  unaryKeeps : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc
+  set `sc`, where no poke runs the gate).  And at the pairs with `jets-hot = ~` only (track T3b,
+  2026-12-07: until then at every `UnaryRun` pair; the named premise `HotKeeps` of `direParts_of`
+  was the rest, and `PokeReach` admits no `%jets` poke, so a reached state has `hot = A 0`,
+  `PGood9.hot`, and every consumer has it at hand). -/
+  unaryKeeps : UnaryKeeps Ar OptTotal (fun st b => UnaryRun Ar st b ∧ st.hot = A 0) KeyScc
   /-- D: the miss of `+compile-scc` at a key's SCC: the class of its straights.  (Track D1,
   2026-12-05: the fields `restKeys` and `leaves.naryKeys` are gone, LEDGER 10.2 rows 4 and 6.) -/
   leaves : DireLeaves Ar OptTotal (UnaryRun Ar)
 
 /-- **The record at a smaller class** (track I24): each field of `DireParts` is asked where its
-class holds, so it holds at any class of `UnaryRun` pairs. -/
+class holds, so it holds at any class of `UnaryRun` pairs; `unaryKeeps` at its pairs with
+`jets-hot = ~` (T3b). -/
 theorem DireParts.at {Ar : ArmsP} (h : DireParts Ar) {W : PSt → Bell → Prop} (hWU : ∀ st b, W st b → UnaryRun Ar st b) :
-    UnaryKeeps Ar OptTotal W KeyScc ∧ DireLeaves Ar OptTotal W :=
-  ⟨fun st b sc r hw => h.unaryKeeps st b sc r (hWU st b hw),
+    UnaryKeeps Ar OptTotal (fun st b => W st b ∧ st.hot = A 0) KeyScc ∧ DireLeaves Ar OptTotal W :=
+  ⟨fun st b sc r hw => h.unaryKeeps st b sc r ⟨hWU st b hw.1, hw.2⟩,
     ⟨fun st b e r hw => h.leaves.naryCls st b e r (hWU st b hw)⟩⟩
 
 /-- **A `%dire` at a reached `PGood9` state, at any bell**: the pill's poke is the model's, and
@@ -908,11 +913,13 @@ record `GateRest8All` at the `UnaryRun` pairs; the mid state is `PGood6` with `j
 `+jet-root` and `+optimize` are the route's (`sccLink_of`, `jetRootLinkG_of`,
 `optLinkOn_optimizeP` on D's `UnaryKeeps` at the mid state, a `UnaryRun` state).  Track I24: the
 record and `UnaryKeeps` are asked at a class `W` that holds the mid state after `+scc-of`, at the
-root (`hw`; at `W := UnaryRun Ar` it is `⟨midSt st r, q, Or.inr ⟨st, s, f, r, hr, e1, rfl, rfl⟩, e3, rfl⟩`). -/
+root (`hw`; at `W := UnaryRun Ar` it is `⟨midSt st r, q, Or.inr ⟨st, s, f, r, hr, e1, rfl, rfl⟩, e3, rfl⟩`).
+Track T3b: `UnaryKeeps` at the pairs of `W` with `jets-hot = ~` only (the mid state has the
+state's `hot`, `hg.hot`). -/
 theorem fullPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {W : PSt → Bell → Prop} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal W) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hU : UnaryKeeps Ar OptTotal W KeyScc) (hS : SpRestReach Ar)
+    (hU : UnaryKeeps Ar OptTotal (fun st b => W st b ∧ st.hot = A 0) KeyScc) (hS : SpRestReach Ar)
     {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st) (s f : Noun)
     (hw : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
       Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
@@ -922,14 +929,15 @@ theorem fullPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
   have hK := skaKeeps_of_armP Ar hR.skaPoke jetsOfGood_P
   have h6 := hg.good8.good7.good6
   refine pokeModel_fullGood6K flagsOf Ar OptTotal env hR.he hR.threshold hR.softSpot hR.registerFast hR.skaPoke
-    hR.sccOf hR.jetRoot (sccLink_of flagsOf hR.sccOf sccImage) (optLinkOn_optimizeP hR.optimize) hK hU
+    hR.sccOf hR.jetRoot (sccLink_of flagsOf hR.sccOf sccImage) (optLinkOn_optimizeP hR.optimize) hK
+    (W := fun st b => W st b ∧ st.hot = A 0) hU
     (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
     (fun s a L j h => by
       rw [hR.skaPoke]; exact anaArmP_atom env jet fold frozen _ bf regOfP jetsOfP newOfP s a L j h)
     st h6 s f
     (fun f₁ f₂ r1 r2 r3 r4 jRest key _ hj hk =>
       hS env st s f₁ f₂ r1 r2 r3 r4 jRest key hR.he hR.threshold hR.softSpot hR.registerFast hr hg hj hk)
-    (fun r q eb e1 e3 heb => ?_) hw
+    (fun r q eb e1 e3 heb => ?_) (fun r q e1 e3 => ⟨hw r q e1 e3, hg.hot⟩)
   have hm := good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
     st s f h6 r e1 q e3
   exact (cmpLinkAt_true flagsOf Ar _ r.1 _).1
@@ -963,7 +971,7 @@ theorem fullStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
     have hK := skaKeeps_of_armP Ar hR.skaPoke jetsOfGood_P
     have h6 := good6_full_stepK (W := fun st b => W st b ∧ st.hot = A 0) hR.skaPoke hR.sccOf hK
-      (fun st b sc r hw => hU st b sc r hw.1) (sccOfKeeps_of hR.sccOf)
+      hU (sccOfKeeps_of hR.sccOf)
       (unaryCacheKeeps_of_gate8 hR.compileUnary hGR hFL hWI)
       (sccOfIsK_of hR.sccOf) (unarySccsIs_of_gate8 hR.compileUnary hGR hFL)
       tarjanExists jetsOfCole6_P st s f q.1 q.2 hg.good8.good7.good6 e

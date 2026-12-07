@@ -200,11 +200,13 @@ forms are `refDHR`'s (`refR`, and the soft reference `refS` of `gap17`).  At a h
 gate's straight and the reference form are `RingSameN`; statement (R) (`sameO_of_total`, track O3,
 2026-12-05; until then the optimizer leaf `OptRing`) carries that through `+optimize` from the
 class of the GATE'S straight (`hT`, the leaf `DireParts.unaryKeeps`) and `Comp.finishLUCH_noLti`
-of the reference form. -/
+of the reference form.  `hT` is asked where `UnaryAtR` gives `jets-hot = ~` (at `hz = true`; track
+T3b, 2026-12-07: until then at every `UnaryRun` pair, which is the instance `hz = false`). -/
 theorem unaryAtR_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool}
     {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     (hm : ∀ long jets hot b, ref long jets hot b true = refDHR CSet D snP long jets hot b true)
-    (hop : Ar.optimize = optimizeP) (hT : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc)
+    (hop : Ar.optimize = optimizeP)
+    (hT : UnaryKeeps Ar OptTotal (fun st b => UnaryRun Ar st b ∧ (hz = true → st.hot = A 0)) KeyScc)
     (hK : UnaryOutD Ar D hz) (hC : UnaryCacheOKR Ar ref hz) : UnaryAtR Ar ref hz := by
   intro st b e r hg hz' hrun he hu
   refine ⟨?_, hC st b e r hg hz' hrun he hu⟩
@@ -217,7 +219,7 @@ theorem unaryAtR_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     exact ⟨r.1.1, h1 hh, sameO_refl Ar _⟩
   · rw [if_neg hh]
     obtain ⟨s', hs, hu1, hu2, hl⟩ := h2 (by simpa using hh)
-    have ht := (hT st b _ r hrun ⟨⟨e, he⟩, rfl⟩ hg.good5.good4.good3.good2.good hu).1
+    have ht := (hT st b _ r ⟨hrun, hz'⟩ ⟨⟨e, he⟩, rfl⟩ hg.good5.good4.good3.good2.good hu).1
     have nl : NoLti s'.blocks := noLti_of_opt (Comp.finishLUCH_noLti hl)
     exact ⟨s', hl, ringSameN_symm (sameO_of_total hop hu2 hu1 (ringSameN_symm hs) (noLti_ringSame hs.1 nl) ht)⟩
 
