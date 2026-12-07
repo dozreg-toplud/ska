@@ -1879,6 +1879,14 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- WHERE THE OFF-TAIL MEMBERS PARK; A PARKED RUN STAYS IN THE NEW TOWER (track B8, 2026-12-07, continuation of B7,
+  `reports-2026-12-07/track-B8.md`; 07a065cd .. ebbf9c68).  EXECUTED (`BakeDirCheck`, section `parkSites`): the 12
+  off-tail members park at 22 `+past` sites (a cons's head over a hinted tail 4, a cons's tail over a hinted head
+  6, a `%10`'s recipient over a hinted `v` 11, a `%10`'s `v` over a hinted recipient 1), the 72 at none.  New
+  `Ska/CompGenPark.lean`: `runOKGen_park`, `nextGC0_pastL` (a run's result parked by `+past` stays in `NextGC0`:
+  the fit case through the fill at the new block; where the subject does not fit, the code crashes and the run's
+  `nec` says `+mink` fails too).  Blocked by `ConsGAt` and `semCoreG_consG` (shared files; generalizing them
+  granted for B9).  `full17_linked` byte-identical.
 - `MI`'s SPLIT AND TWO MORE FIELDS; ONE SPLIT WALK; THE COPY GATE (track W28m, 2026-12-07, continuation of W28l,
   `reports-2026-12-07/track-W28m.md`; da283a1d .. 64e78fe9).  `mi_simpleNext`, `mi_forl` (THEOREMS), `mi_split`
   (given no drop: `MI` does not carry `drop = false`, `DI` does).  The walk of `split-loop` once in
