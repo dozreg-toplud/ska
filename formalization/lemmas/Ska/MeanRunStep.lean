@@ -525,14 +525,12 @@ theorem mo_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) 
   exact mo_joinTop (l0 := nex0.laz) (th0 := nex0.th) (l1 := nex1.laz) (th1 := nex1.th) D O hK.1 hK.2.1 hK.2.2
     (Nat.le_refl _) B1
 
-/-! ## `+split` at `OS` (track W28q) -/
+/-! ## `+split` and `+leap` at `OS` (track W28q) -/
 
-/-- **`hsplit` at `OS`, from a state with no drop** (track W28q): the two halves are trees of the stack
-apart where the goal's tree is.  By the walk's trace (`trace_walkLoop` at `walkKeeps_split`) every entry of
-a half is that half of one node of the tree, at its label: two nodes are two entries of the tree, apart
-by the within-tree clause `hW`; one node's halves are apart by `splitSure_root` (one is quiet, or `con`
-defines the root, so the key is no longer live); a quiet node gives quiet halves (`splitSure_quiet`), so a
-half is apart from a rider wherever its node was. -/
+/-- **`hsplit` at `OS`, from a state with no drop** (track W28q): `copyOneSide_cut` at the walk's trace
+(`trace_walkLoop` at `walkKeeps_split`); per node at a live key one half is quiet (`splitSure_root`; or `con`
+defines the root, and the key is no longer live) and a quiet node makes quiet halves (`splitSure_quiet`).
+Two nodes are two entries of the goal's tree, apart by the within-tree clause `hW`. -/
 theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th)
     (s : GenSf Map) (x : Lazy S × Lazy S × Nat) (s' : GenSf Map) (hd : s.g.drop = false)
     (e : liftS (splitL nex) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s)
@@ -550,17 +548,13 @@ theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs :
     rw [os_cons] at O; simpa [elTrees, gLaz, show nex.goal = CGoalL.next nex.laz nex.th from rfl] using O
   rw [os_cons]
   show CopyOneSide ⟨g', s.soft⟩ (hh :: tt :: (R ++ Gs.flatMap elTrees))
-  intro k c hc hkin hhk r hr hnd hnq
-  have hnd0 : ¬ OpDefd s.g.blocks r := fun h => hnd (T.ops r h)
-  have P := hO k c hc hkin hhk r hr hnd0 hnq
-  have Wn := hW k c hc hkin hhk r hr hnd0 hnq
-  have hk : k ≠ s.g.bo := fun h => absurd (D.klt k c hc hhk) (by rw [h]; exact Nat.lt_irrefl _)
   have KS := walkKeeps_split (S := S) (Map := Map) s.soft
-  -- the two laws of one node of the trace
-  have hq : ∀ t : WNode S, t.Ran splitSure SplitK (SplitQ s.soft) g1 g' → Quiet t.src → Quiet t.sh ∧ Quiet t.st :=
-    fun t ⟨u1, u2, _, q, en, _⟩ => splitSure_quiet q.1 en
-  have hnode : ∀ t : WNode S, t.Ran splitSure SplitK (SplitQ s.soft) g1 g' → t.lab = k → Quiet t.sh ∨ Quiet t.st := by
-    intro t ⟨u1, u2, _, q, en, k2⟩ hl
+  have hdom : ∀ u : WNode S, u.Ran splitSure SplitK (SplitQ s.soft) g1 g' → Quiet u.src → Quiet u.sh ∧ Quiet u.st :=
+    fun u ⟨_, _, _, q, en, _⟩ => splitSure_quiet q.1 en
+  have hnode : ∀ k c, HoonMap.get s.soft k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r →
+      ¬ OpDefd g'.blocks r → r ∉ reqRegsC c → ∀ u : WNode S, u.Ran splitSure SplitK (SplitQ s.soft) g1 g' →
+      u.lab = k → Quiet u.sh ∨ Quiet u.st := by
+    intro k c hc hkin hhk r hr hnd hnq u ⟨u1, u2, _, q, en, k2⟩ hl
     have Kn := (KS.node _ _ _ _ _ _ en q).1
     have L2 := (Kn.1 q.2.1).2
     rcases q.2.2 c (by rw [hl]; exact hc) hkin (by rw [hl]; exact hhk) r hr with hs | hs | hs
@@ -569,43 +563,70 @@ theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs :
       · exact absurd ((k2.1 L2).1.ops r h2) hnd
     · exact absurd hs hnq
     · exact absurd ((k2.1 L2).1.ops r ((Kn.1 q.2.1).1.ops r hs)) hnd
-  have hL : (((s.g.bo, nex.laz) :: entries nex.laz).map fun e => (e.1, e.2.sure)).Pairwise
-      fun (a b : Nat × Sure S) => a.1 = k → b.1 = k → Quiet a.2 ∨ Quiet b.2 := by
-    rw [List.pairwise_map, List.pairwise_cons]
-    exact ⟨fun _ _ h => absurd h.symm hk, Wn⟩
-  have X := W.cross (fun (a b : Nat × Sure S) => a.1 = k → b.1 = k → Quiet a.2 ∨ Quiet b.2)
-    (fun h hb ha => (h ha hb).symm) hL (fun t ht h _ => hnode t ht h)
-    (fun t ht b hb => ⟨fun h1 h2 => (hb h1 h2).imp_left fun q => (hq t ht q).1,
-      fun h1 h2 => (hb h1 h2).imp_left fun q => (hq t ht q).2⟩)
-  have Y := W.source (fun _ src sh => Quiet src → Quiet sh) fun t ht =>
-    ⟨fun q => (hq t ht q).1, fun q => (hq t ht q).2⟩
-  -- a half's entry at `k` has its node at an entry of the goal's tree
-  have src : ∀ l ∈ entries hh ++ entries tt, l.1 = k → ∃ l0 ∈ entries nex.laz, l0.1 = k ∧
-      (Quiet l0.2.sure → Quiet l.2.sure) := by
-    intro l hl hlk
-    obtain ⟨l0, h0, e0, q0⟩ := Y l (by
-      rcases List.mem_append.mp hl with hl | hl
-      · exact List.mem_append_left _ (List.mem_cons_of_mem _ hl)
-      · exact List.mem_append_right _ (List.mem_cons_of_mem _ hl))
-    rcases List.mem_cons.mp h0 with rfl | h0
-    · exact absurd (e0.trans hlk).symm hk
-    · exact ⟨l0, h0, e0.trans hlk, q0⟩
-  obtain ⟨P1, P2⟩ := List.pairwise_cons.mp P
-  have side : ∀ a ∈ [hh, tt], ∀ b ∈ R ++ Gs.flatMap elTrees, ∀ l ∈ entries a, ∀ m ∈ entries b, l.1 = k → m.1 = k →
-      Quiet l.2.sure ∨ Quiet m.2.sure := by
-    intro a ha b hb l hl m hm hlk hmk
-    obtain ⟨l0, h0, e0, q0⟩ := src l (by
-      rcases List.mem_cons.mp ha with rfl | ha
-      · exact List.mem_append_left _ hl
-      · rw [List.mem_singleton] at ha; subst ha; exact List.mem_append_right _ hl) hlk
-    exact (P1 b hb l0 h0 m hm e0 hmk).imp_left q0
-  refine List.pairwise_cons.mpr ⟨fun b hb => ?_, List.pairwise_cons.mpr ⟨fun b hb => side tt (by simp) b hb, P2⟩⟩
-  rcases List.mem_cons.mp hb with rfl | hb
-  · exact fun l hl m hm hlk hmk => X l (List.mem_cons_of_mem _ hl) m (List.mem_cons_of_mem _ hm) hlk hmk
-  · exact side hh (by simp) b hb
+  exact (copyOneSide_cut (s := s) (s' := ⟨g', s.soft⟩) rfl T.ops W hO hW fun k c hc hkin hhk r hr hnd hnq =>
+    ⟨fun h => absurd (D.klt k c hc hhk) (by rw [h]; exact Nat.lt_irrefl _),
+     fun u hu _ hl => ⟨hdom u hu, hnode k c hc hkin hhk r hr hnd hnq u hu hl⟩⟩).1
+
+/-- **`+leap`'s loop at `OS`** (track W28q): each cut of `+lazy-leap` (`copyOneSide_cut` at `trace_lazyLeap`;
+per node at a live key one part is quiet, `sureRoot_lzS`, and a quiet node makes quiet parts, `lzS_quiet`)
+keeps the within-tree clause of the label tree it cuts next and makes the part a tree apart from the others;
+the rest is the last label tree with the root's sure need. -/
+theorem os_leapLoop {s : GenSf Map} (hk : ∀ k c, HoonMap.get s.soft k = some c → c.head ≠ k → k < s.g.bo)
+    (sur : Sure S) (Rest : List (Lazy S)) :
+    ∀ (pas : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S)) (rest : Lazy S) (bys' : List (Lazy S)),
+      leapLoop sur pas lab bys = some (some (rest, bys')) → OneSideIn s (entries lab) →
+      AllE (MeanSureAt s.g s.soft) (entries lab) → CopyOneSide s (lab :: (bys ++ Rest)) →
+      CopyOneSide s (rest :: (bys' ++ Rest))
+  | [], lab, bys, rest, bys', h, hW, hM, hC => by
+    simp only [leapLoop] at h
+    split at h
+    · cases h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact copyOneSide_replace (A := []) hC fun l hl =>
+        Or.inl ⟨l, by rw [entries_parts] at hl ⊢; exact hl, rfl, id⟩
+  | (pa, sa) :: ps, lab, bys, rest, bys', h, hW, hM, hC => by
+    simp only [leapLoop] at h
+    obtain ⟨⟨b, r⟩, hbr, h⟩ := Option.bind_eq_some_iff.mp h
+    try dsimp only at h
+    split at h
+    · exact os_leapLoop hk sur Rest ps lab bys rest bys' h hW hM hC
+    · have fresh : ∀ sur' : Sure S, MeanSureAt s.g s.soft s.g.bo sur' := fun _ c hc _ hh =>
+        absurd (hk _ c hc hh) (Nat.lt_irrefl _)
+      have E := AllE.append.mp (allE_lazyLeap leapKeeps_mean lab b r s.g.bo hbr (AllE.cons.mpr ⟨fresh _, hM⟩))
+      have K := copyOneSide_cut (s := s) (s' := s) rfl (fun _ d => d) (trace_lazyLeap pa sa lab b r s.g.bo hbr) hC hW
+        fun k c hc hkin hhk r0 hr hnd hnq => ⟨fun e => absurd (hk k c hc hhk) (by rw [e]; exact Nat.lt_irrefl _),
+          fun u ⟨cut, hcu, hsu⟩ hm hl => ⟨lzS_quiet hcu hsu, by
+            rcases allE_labSure hM hm c (by rw [hl]; exact hc) hkin (by rw [hl]; exact hhk) r0 hr with hs | hs | hs
+            · exact (sureRoot_lzS hcu hsu hs).2.2
+            · exact absurd hs hnq
+            · exact absurd hs hnd⟩⟩
+      exact os_leapLoop hk sur Rest ps r (b :: bys) rest bys' h K.2.2
+        (fun e he => E.2 e (List.mem_cons_of_mem _ he)) (copyOneSide_perm K.1 (List.Perm.swap r b _))
+
+/-- **`hleap` at `OS`** (track W28q; was the premise `hleapO`): the rest and the parts, from the goal's tree by
+`+leap`'s loop (`os_leapLoop`), where its entries are apart within the tree (`hW`). -/
+theorem os_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S))
+    (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (h : leap laz q r = some (some (rest, bys)))
+    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hW : OneSideIn s (entries laz)) : OS ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+  unfold leap at h
+  split at h
+  · cases h
+  obtain ⟨pas, -, h⟩ := Option.bind_eq_some_iff.mp h
+  rw [os_cons, elTrees_next] at O ⊢
+  have hM : AllE (MeanSureAt s.g s.soft) (entries laz) := fun p hp => D.tree _ (List.mem_cons_self ..) p (by
+    rw [elEs_nextF, fEs, List.flatMap_cons]; exact List.mem_append_left _ (List.mem_cons_of_mem _ hp))
+  have ent : entries (mk Sure.bunt laz.fork laz.bond) = entries laz := by rw [entries_parts laz]; rfl
+  have hC : CopyOneSide s (mk Sure.bunt laz.fork laz.bond :: ([] ++ (R ++ Gs.flatMap elTrees))) :=
+    copyOneSide_replace (A := []) O fun l hl => Or.inl ⟨l, ent ▸ hl, rfl, id⟩
+  have := os_leapLoop D.klt laz.sure (R ++ Gs.flatMap elTrees) pas _ [] rest bys h (ent ▸ hW) (ent ▸ hM) hC
+  simpa [List.append_assoc] using this
 
 #check @LiveOnly
 #check @os_split
+#check @os_leapLoop
+#check @os_leap
 #check @mi_freshTop
 #check @os_freshTop
 #check @mo_tail

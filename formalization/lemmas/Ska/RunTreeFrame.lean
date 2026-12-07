@@ -85,6 +85,183 @@ theorem allE_regsIn {L M : List (Nat × Lazy S)} : AllE (regsIn M) L ↔ ∀ z q
   · rintro h z q ⟨e, he, rfl, hq⟩; exact h e he q hq
   · intro h e he q hq; exact h e.1 q ⟨e, he, rfl, hq⟩
 
+/-! ## The trace of a cut of a tree (track W28q) -/
+
+/-- **One node of a walk, as its trace records it** (track W28q): the label, the sure need read there and
+the two halves made of it. -/
+structure WNode (α : Type) where
+  lab : Nat
+  src : Sure α
+  sh : Sure α
+  st : Sure α
+
+/-- An entry's label and sure need. -/
+def labSure (e : Nat × Lazy S) : Nat × Sure S := (e.1, e.2.sure)
+
+/-- **The trace of a cut of a tree into two halves** (track W28q): over the entries `L`, making the halves'
+entries `Lh`, `Lt`, one node per entry of `L`, IN ORDER, each meeting the node predicate `N`; each half's
+entries are, in order, a part of the nodes' halves (a pruned node has none).  `split-loop` (`trace_walkLoop`,
+at `WNode.Ran`) and `+lazy-leap` (`trace_lazyLeap`, at `LeapNode`) are its instances. -/
+def WTrace (N : WNode S → Prop) (L Lh Lt : List (Nat × Lazy S)) : Prop :=
+  ∃ T : List (WNode S), T.map (fun t => (t.lab, t.src)) = L.map labSure ∧ (∀ t ∈ T, N t) ∧
+    (Lh.map labSure).Sublist (T.map fun t => (t.lab, t.sh)) ∧ (Lt.map labSure).Sublist (T.map fun t => (t.lab, t.st))
+
+section WTraceL
+variable {N : WNode S → Prop}
+
+theorem WTrace.nil : WTrace N [] [] [] :=
+  ⟨[], rfl, fun _ h => absurd h List.not_mem_nil, List.Sublist.slnil, List.Sublist.slnil⟩
+
+theorem WTrace.append {L1 Lh1 Lt1 L2 Lh2 Lt2 : List (Nat × Lazy S)}
+    (h1 : WTrace N L1 Lh1 Lt1) (h2 : WTrace N L2 Lh2 Lt2) : WTrace N (L1 ++ L2) (Lh1 ++ Lh2) (Lt1 ++ Lt2) := by
+  obtain ⟨T1, m1, r1, a1, b1⟩ := h1
+  obtain ⟨T2, m2, r2, a2, b2⟩ := h2
+  refine ⟨T1 ++ T2, by rw [List.map_append, List.map_append, m1, m2], fun t ht => ?_, ?_, ?_⟩
+  · exact (List.mem_append.mp ht).elim (r1 t) (r2 t)
+  · rw [List.map_append, List.map_append]; exact a1.append a2
+  · rw [List.map_append, List.map_append]; exact b1.append b2
+
+theorem WTrace.cons {L Lh Lt : List (Nat × Lazy S)} {t : WNode S} {l lh lt : Lazy S}
+    (hr : N t) (hl : l.sure = t.src) (hh : lh.sure = t.sh) (ht : lt.sure = t.st) (h : WTrace N L Lh Lt) :
+    WTrace N ((t.lab, l) :: L) ((t.lab, lh) :: Lh) ((t.lab, lt) :: Lt) := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  refine ⟨t :: T, by simp [m, labSure, hl], fun u hu => ?_, ?_, ?_⟩
+  · rcases List.mem_cons.mp hu with rfl | hu
+    · exact hr
+    · exact r u hu
+  · simp only [List.map_cons, labSure, hh]; exact a.cons₂ _
+  · simp only [List.map_cons, labSure, ht]; exact b.cons₂ _
+
+/-- Fewer entries of the halves (in order). -/
+theorem WTrace.sub {L Lh Lt Lh' Lt' : List (Nat × Lazy S)} (h : WTrace N L Lh Lt)
+    (hh : Lh'.Sublist Lh) (ht : Lt'.Sublist Lt) : WTrace N L Lh' Lt' := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  exact ⟨T, m, r, (hh.map _).trans a, (ht.map _).trans b⟩
+
+/-- A weaker node predicate. -/
+theorem WTrace.mono {N' : WNode S → Prop} {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt)
+    (hN : ∀ t, N t → N' t) : WTrace N' L Lh Lt := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  exact ⟨T, m, fun t ht => hN t (r t ht), a, b⟩
+
+/-- **Every entry of a half is that half of a node of the trace**, whose source is an entry of `L`. -/
+theorem WTrace.mem {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt) :
+    (∀ e ∈ Lh, ∃ t : WNode S, N t ∧ (t.lab, t.src) ∈ L.map labSure ∧ t.lab = e.1 ∧ t.sh = e.2.sure) ∧
+    (∀ e ∈ Lt, ∃ t : WNode S, N t ∧ (t.lab, t.src) ∈ L.map labSure ∧ t.lab = e.1 ∧ t.st = e.2.sure) := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  refine ⟨fun e he => ?_, fun e he => ?_⟩
+  · obtain ⟨t, ht, he'⟩ := List.mem_map.mp (a.subset (List.mem_map_of_mem he))
+    simp only [labSure, Prod.mk.injEq] at he'
+    exact ⟨t, r t ht, m ▸ List.mem_map_of_mem ht, he'.1, he'.2⟩
+  · obtain ⟨t, ht, he'⟩ := List.mem_map.mp (b.subset (List.mem_map_of_mem he))
+    simp only [labSure, Prod.mk.injEq] at he'
+    exact ⟨t, r t ht, m ▸ List.mem_map_of_mem ht, he'.1, he'.2⟩
+
+/-- **The node predicate with the source**: each node's source is an entry of `L`. -/
+theorem WTrace.withSrc {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt) :
+    WTrace (fun t => N t ∧ (t.lab, t.src) ∈ L.map labSure) L Lh Lt := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  exact ⟨T, m, fun t ht => ⟨r t ht, m ▸ List.mem_map_of_mem ht⟩, a, b⟩
+
+/-- **A per-entry clause from the trace**: what one node makes of its source holds at every entry of the
+halves. -/
+theorem WTrace.allE {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt) {Q : Nat → Sure S → Prop}
+    (hN : ∀ t : WNode S, N t → (t.lab, t.src) ∈ L.map labSure → Q t.lab t.sh ∧ Q t.lab t.st) : AllE Q (Lh ++ Lt) := by
+  refine AllE.append.mpr ⟨fun e he => ?_, fun e he => ?_⟩
+  · obtain ⟨t, n, hm, hl, hs⟩ := h.mem.1 e he
+    rw [← hl, ← hs]; exact (hN t n hm).1
+  · obtain ⟨t, n, hm, hl, hs⟩ := h.mem.2 e he
+    rw [← hl, ← hs]; exact (hN t n hm).2
+
+/-- **Every entry of a half has a source**: an entry of `L` at its label of which it is a half. -/
+theorem WTrace.source {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt)
+    (P : Nat → Sure S → Sure S → Prop) (hP : ∀ t : WNode S, N t → P t.lab t.src t.sh ∧ P t.lab t.src t.st) :
+    ∀ e ∈ Lh ++ Lt, ∃ l ∈ L, l.1 = e.1 ∧ P e.1 l.2.sure e.2.sure := by
+  have src : ∀ t : WNode S, (t.lab, t.src) ∈ L.map labSure → ∃ l ∈ L, l.1 = t.lab ∧ l.2.sure = t.src := fun t ht => by
+    obtain ⟨l, hl, he⟩ := List.mem_map.mp ht
+    simp only [labSure, Prod.mk.injEq] at he
+    exact ⟨l, hl, he.1, he.2⟩
+  intro e he
+  rcases List.mem_append.mp he with he | he
+  · obtain ⟨t, n, hm, hl, hs⟩ := h.mem.1 e he
+    obtain ⟨l, hl', h1, h2⟩ := src t hm
+    exact ⟨l, hl', h1.trans hl, by rw [← hl, h2, ← hs]; exact (hP t n).1⟩
+  · obtain ⟨t, n, hm, hl, hs⟩ := h.mem.2 e he
+    obtain ⟨l, hl', h1, h2⟩ := src t hm
+    exact ⟨l, hl', h1.trans hl, by rw [← hl, h2, ← hs]; exact (hP t n).2⟩
+
+/-- Two different members of a pairwise list, for a symmetric relation. -/
+theorem pairwise_of_ne {α : Type} {R : α → α → Prop} (hs : ∀ {x y}, R x y → R y x) :
+    ∀ {l : List α}, l.Pairwise R → ∀ {a b : α}, a ∈ l → b ∈ l → a ≠ b → R a b
+  | [], _, _, _, ha, _, _ => absurd ha List.not_mem_nil
+  | c :: l, P, a, b, ha, hb, hne => by
+    rw [List.pairwise_cons] at P
+    rcases List.mem_cons.mp ha with h1 | h1 <;> rcases List.mem_cons.mp hb with h2 | h2
+    · exact absurd (h1.trans h2.symm) hne
+    · rw [h1]; exact P.1 b h2
+    · rw [h2]; exact hs (P.1 a h1)
+    · exact pairwise_of_ne hs P.2 h1 h2 hne
+
+/-- **The two halves are apart where their sources are** (track W28q, for `OS` at `+split` and `+leap`):
+a symmetric clause `C` between the nodes' sources, pairwise along `L` (two nodes are two entries), carried
+to the halves by a node law (a node's own two halves meet `C`) and a law per half (a half meets what its
+source meets). -/
+theorem WTrace.cross {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt)
+    (C : Nat × Sure S → Nat × Sure S → Prop) (hs : ∀ {a b}, C a b → C b a) (hL : (L.map labSure).Pairwise C)
+    (hn : ∀ t : WNode S, N t → C (t.lab, t.sh) (t.lab, t.st))
+    (hh : ∀ t : WNode S, N t → ∀ b, C (t.lab, t.src) b → C (t.lab, t.sh) b ∧ C (t.lab, t.st) b) :
+    ∀ l ∈ Lh, ∀ m ∈ Lt, C (labSure l) (labSure m) := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  rw [← m, List.pairwise_map] at hL
+  intro l hl m' hm
+  obtain ⟨t1, h1, e1⟩ := List.mem_map.mp (a.subset (List.mem_map_of_mem hl))
+  obtain ⟨t2, h2, e2⟩ := List.mem_map.mp (b.subset (List.mem_map_of_mem hm))
+  rw [← e1, ← e2]
+  by_cases e12 : t1 = t2
+  · subst e12; exact hn t1 (r t1 h1)
+  · have c12 := pairwise_of_ne hs hL h1 h2 e12
+    exact (hh t2 (r t2 h2) _ (hs ((hh t1 (r t1 h1) _ c12).1))).2 |> hs
+
+/-- **Each half is apart within itself where the tree is** (track W28q, for `+leap`'s next cut): a
+symmetric clause between the sources, pairwise along `L`, carried to each half's entries by the law per
+half. -/
+theorem WTrace.within {L Lh Lt : List (Nat × Lazy S)} (h : WTrace N L Lh Lt)
+    (C : Nat × Sure S → Nat × Sure S → Prop) (hs : ∀ {a b}, C a b → C b a) (hL : (L.map labSure).Pairwise C)
+    (hh : ∀ t : WNode S, N t → ∀ b, C (t.lab, t.src) b → C (t.lab, t.sh) b ∧ C (t.lab, t.st) b) :
+    (Lh.map labSure).Pairwise C ∧ (Lt.map labSure).Pairwise C := by
+  obtain ⟨T, m, r, a, b⟩ := h
+  rw [← m, List.pairwise_map] at hL
+  refine ⟨List.Pairwise.sublist a ?_, List.Pairwise.sublist b ?_⟩ <;> rw [List.pairwise_map] <;>
+    refine hL.imp_of_mem fun {t u} ht hu c => ?_
+  · exact hs ((hh u (r u hu) _ (hs ((hh t (r t ht) _ c).1))).1)
+  · exact hs ((hh u (r u hu) _ (hs ((hh t (r t ht) _ c).2))).2)
+
+end WTraceL
+
+theorem bondEntries_filter_sublist (p : Nat × Lazy S → Bool) :
+    ∀ b : List (Nat × Lazy S), (bondEntries (b.filter p)).Sublist (bondEntries b)
+  | [] => List.Sublist.slnil
+  | (o, l) :: rest => by
+    rw [List.filter_cons]
+    split
+    · simp only [bondEntries]; exact (bondEntries_filter_sublist p rest).append_left _
+    · simp only [bondEntries]; exact (bondEntries_filter_sublist p rest).trans (List.sublist_append_right _ _)
+
+theorem forkEntries_filter_sublist (p : ForkE S → Bool) :
+    ∀ f : List (ForkE S), (forkEntries (f.filter p)).Sublist (forkEntries f)
+  | [] => List.Sublist.slnil
+  | ((oy, y), (on, n)) :: rest => by
+    rw [List.filter_cons]
+    split
+    · simp only [forkEntries]; exact (forkEntries_filter_sublist p rest).append_left _
+    · simp only [forkEntries]; exact (forkEntries_filter_sublist p rest).trans (List.sublist_append_right _ _)
+
+/-- **The entries of a pruned tree are, in order, a part of the tree's** (`entries_prune_sub` in order). -/
+theorem entries_prune_sublist (s : Sure S) (f : List (ForkE S)) (b : List (Nat × Lazy S)) :
+    (entries (lazyPrune (mk s f b))).Sublist (bondEntries b ++ forkEntries f) := by
+  simp only [lazyPrune, sure_mk, fork_mk, bond_mk, entries]
+  exact (bondEntries_filter_sublist _ b).append (forkEntries_filter_sublist _ f)
+
 /-! ## `+lazy-leap` and `+leap` over any clause -/
 
 /-- **One node of `+lazy-leap` keeps `Q`**: both parts of a cut sure need meet `Q` at the node's label. -/
@@ -97,53 +274,68 @@ theorem AllE.prune {Q : Nat → Sure S → Prop} {sur : Sure S} {f : List (ForkE
     (h : AllE Q (bondEntries b ++ forkEntries f)) : AllE Q (entries (lazyPrune (mk sur f b))) :=
   fun e he => h e (by have := entries_prune_sub _ e he; rwa [entries_parts] at this)
 
+/-- **One node of `+lazy-leap`** at the axes `p`, `s` (track W28q: the node predicate of its trace). -/
+def LeapNode (p s : Nat) (t : WNode S) : Prop :=
+  ∃ cut, needCut p t.src.ned = some cut ∧ lzS p s t.src cut = some (t.sh, t.st)
+
 mutual
-/-- **`+lazy-leap` keeps a per-entry clause** that one node keeps: every entry of the two results (rooted
-at `t`) meets `Q` when the tree's entries do. -/
-theorem allE_lazyLeap {p s : Nat} {Q : Nat → Sure S → Prop} (hQ : LeapKeeps p s Q) :
-    ∀ (l b r : Lazy S) (t : Nat), lazyLeap p s l = some (b, r) → AllE Q ((t, l) :: entries l) →
-      AllE Q (((t, b) :: entries b) ++ ((t, r) :: entries r))
-  | mk sur fk bd, b, r, t, h, hA => by
+/-- **The trace of `+lazy-leap`** (track W28q, the shared part of `allE_lazyLeap`): one node per entry of
+the tree (rooted at `t`), each a cut of its sure need. -/
+theorem trace_lazyLeap (p s : Nat) : ∀ (l b r : Lazy S) (t : Nat), lazyLeap p s l = some (b, r) →
+    WTrace (LeapNode p s) ((t, l) :: entries l) ((t, b) :: entries b) ((t, r) :: entries r)
+  | mk sur fk bd, b, r, t, h => by
     obtain ⟨cut, sb, sr, fs, bs, hc, hs, hf, hb, rfl, rfl⟩ := lazyLeap_some h
-    rw [AllE.cons, entries_parts, AllE.append] at hA
-    obtain ⟨h0, hB, hF⟩ := hA
-    obtain ⟨hb1, hb2⟩ := AllE.append.mp (allE_leapBonds hQ bd bs hb hB)
-    obtain ⟨hf1, hf2⟩ := AllE.append.mp (allE_leapForks hQ fk fs hf hF)
-    obtain ⟨q1, q2⟩ := hQ t sur cut sb sr hc hs h0
-    exact AllE.append.mpr ⟨AllE.cons.mpr ⟨q1, AllE.prune (AllE.append.mpr ⟨hb1, hf1⟩)⟩,
-      AllE.cons.mpr ⟨q2, AllE.prune (AllE.append.mpr ⟨hb2, hf2⟩)⟩⟩
+    have BF := (trace_leapBonds p s bd bs hb).append (trace_leapForks p s fk fs hf)
+    have C := WTrace.cons (t := WNode.mk t sur sb sr) (l := mk sur fk bd)
+      (lh := lazyPrune (mk sb (fs.map Prod.fst) (bs.map Prod.fst)))
+      (lt := lazyPrune (mk sr (fs.map Prod.snd) (bs.map Prod.snd))) ⟨cut, hc, hs⟩ rfl rfl rfl BF
+    rw [entries_parts]
+    exact C.sub ((entries_prune_sublist _ _ _).cons₂ _) ((entries_prune_sublist _ _ _).cons₂ _)
 
-theorem allE_leapForks {p s : Nat} {Q : Nat → Sure S → Prop} (hQ : LeapKeeps p s Q) :
-    ∀ (fk : List (ForkE S)) (fs : List (ForkE S × ForkE S)), leapForks p s fk = some fs → AllE Q (forkEntries fk) →
-      AllE Q (forkEntries (fs.map Prod.fst) ++ forkEntries (fs.map Prod.snd))
-  | [], fs, h, _ => by
-    rw [leapForks_nil h]
-    intro e he; simp [forkEntries] at he
-  | ((oy, y), (on, n)) :: rest, fs, h, hA => by
+theorem trace_leapForks (p s : Nat) : ∀ (fk : List (ForkE S)) (fs : List (ForkE S × ForkE S)),
+    leapForks p s fk = some fs →
+    WTrace (LeapNode p s) (forkEntries fk) (forkEntries (fs.map Prod.fst)) (forkEntries (fs.map Prod.snd))
+  | [], fs, h => by rw [leapForks_nil h]; exact WTrace.nil
+  | ((oy, y), (on, n)) :: rest, fs, h => by
     obtain ⟨yb, yr, nb, nr, rs, hy, hn, hr, rfl⟩ := leapForks_cons h
-    simp only [forkEntries, AllE.append] at hA
-    obtain ⟨⟨hY, hN⟩, hR⟩ := hA
-    have IY := AllE.append.mp (allE_lazyLeap hQ y yb yr oy hy hY)
-    have IN := AllE.append.mp (allE_lazyLeap hQ n nb nr on hn hN)
-    have IR := AllE.append.mp (allE_leapForks hQ rest rs hr hR)
-    simp only [List.map_cons, forkEntries, AllE.append]
-    exact ⟨⟨⟨IY.1, IN.1⟩, IR.1⟩, ⟨⟨IY.2, IN.2⟩, IR.2⟩⟩
+    simp only [List.map_cons, forkEntries]
+    exact ((trace_lazyLeap p s y yb yr oy hy).append (trace_lazyLeap p s n nb nr on hn)).append
+      (trace_leapForks p s rest rs hr)
 
-theorem allE_leapBonds {p s : Nat} {Q : Nat → Sure S → Prop} (hQ : LeapKeeps p s Q) :
-    ∀ (bd : List (Nat × Lazy S)) (bs : List ((Nat × Lazy S) × (Nat × Lazy S))), leapBonds p s bd = some bs →
-      AllE Q (bondEntries bd) → AllE Q (bondEntries (bs.map Prod.fst) ++ bondEntries (bs.map Prod.snd))
-  | [], bs, h, _ => by
-    rw [leapBonds_nil h]
-    intro e he; simp [bondEntries] at he
-  | (o, l) :: rest, bs, h, hA => by
+theorem trace_leapBonds (p s : Nat) : ∀ (bd : List (Nat × Lazy S)) (bs : List ((Nat × Lazy S) × (Nat × Lazy S))),
+    leapBonds p s bd = some bs →
+    WTrace (LeapNode p s) (bondEntries bd) (bondEntries (bs.map Prod.fst)) (bondEntries (bs.map Prod.snd))
+  | [], bs, h => by rw [leapBonds_nil h]; exact WTrace.nil
+  | (o, l) :: rest, bs, h => by
     obtain ⟨lb, lr, rs, hl, hr, rfl⟩ := leapBonds_cons h
-    simp only [bondEntries, AllE.append] at hA
-    obtain ⟨hL, hR⟩ := hA
-    have IL := AllE.append.mp (allE_lazyLeap hQ l lb lr o hl hL)
-    have IR := AllE.append.mp (allE_leapBonds hQ rest rs hr hR)
-    simp only [List.map_cons, bondEntries, AllE.append]
-    exact ⟨⟨IL.1, IR.1⟩, ⟨IL.2, IR.2⟩⟩
+    simp only [List.map_cons, bondEntries]
+    exact (trace_lazyLeap p s l lb lr o hl).append (trace_leapBonds p s rest rs hr)
 end
+
+/-- What a clause at the entries says at a node of the trace (its source is one of them). -/
+theorem allE_labSure {Q : Nat → Sure S → Prop} {L : List (Nat × Lazy S)} (h : AllE Q L) {o : Nat} {sur : Sure S}
+    (hm : (o, sur) ∈ L.map labSure) : Q o sur := by
+  obtain ⟨l, hl, he⟩ := List.mem_map.mp hm
+  simp only [labSure, Prod.mk.injEq] at he
+  rw [← he.1, ← he.2]; exact h l hl
+
+/-- **`+lazy-leap` keeps a per-entry clause** that one node keeps: every entry of the two results (rooted
+at `t`) meets `Q` when the tree's entries do.  (Track W28q: the instance of `trace_lazyLeap`, statement
+unchanged.) -/
+theorem allE_lazyLeap {p s : Nat} {Q : Nat → Sure S → Prop} (hQ : LeapKeeps p s Q)
+    (l b r : Lazy S) (t : Nat) (h : lazyLeap p s l = some (b, r)) (hA : AllE Q ((t, l) :: entries l)) :
+    AllE Q (((t, b) :: entries b) ++ ((t, r) :: entries r)) :=
+  (trace_lazyLeap p s l b r t h).allE fun u ⟨cut, hc, hs⟩ hm => hQ u.lab u.src cut u.sh u.st hc hs (allE_labSure hA hm)
+
+theorem allE_leapForks {p s : Nat} {Q : Nat → Sure S → Prop} (hQ : LeapKeeps p s Q)
+    (fk : List (ForkE S)) (fs : List (ForkE S × ForkE S)) (h : leapForks p s fk = some fs) (hA : AllE Q (forkEntries fk)) :
+    AllE Q (forkEntries (fs.map Prod.fst) ++ forkEntries (fs.map Prod.snd)) :=
+  (trace_leapForks p s fk fs h).allE fun u ⟨cut, hc, hs⟩ hm => hQ u.lab u.src cut u.sh u.st hc hs (allE_labSure hA hm)
+
+theorem allE_leapBonds {p s : Nat} {Q : Nat → Sure S → Prop} (hQ : LeapKeeps p s Q)
+    (bd : List (Nat × Lazy S)) (bs : List ((Nat × Lazy S) × (Nat × Lazy S))) (h : leapBonds p s bd = some bs)
+    (hA : AllE Q (bondEntries bd)) : AllE Q (bondEntries (bs.map Prod.fst) ++ bondEntries (bs.map Prod.snd)) :=
+  (trace_leapBonds p s bd bs h).allE fun u ⟨cut, hc, hs⟩ hm => hQ u.lab u.src cut u.sh u.st hc hs (allE_labSure hA hm)
 
 /-- **The loop of `+leap` keeps `Q`**: the rest keeps the sure need it is given, its entries and the parts
 (rooted at `t`) meet `Q` when the label tree and the parts found so far do. -/
@@ -307,137 +499,20 @@ variable {node : Sure S → Nat → CM Map (Sure S × Sure S)} {loop : Lazy S �
   {bonds : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))}
   {K : Comp.Gen Map → Comp.Gen Map → Prop} {Q : Comp.Gen Map → Nat → Sure S → Prop}
 
-/-- **One node of a walk, as its trace records it** (track W28q): the label, the sure need read there and
-the two halves made of it. -/
-structure WNode (α : Type) where
-  lab : Nat
-  src : Sure α
-  sh : Sure α
-  st : Sure α
 
-/-- **The node of a trace ran between `g` and `g'`**: from a state the walk reached from `g` (`K`), at the
-clause `Q` there, the node step made the halves, and the walk went on to `g'` (`K`). -/
+/-- **The node of a trace ran between `g` and `g'`** (a walk's node predicate): from a state the walk
+reached from `g` (`K`), at the clause `Q` there, the node step made the halves, and the walk went on to `g'`
+(`K`). -/
 def WNode.Ran (node : Sure S → Nat → CM Map (Sure S × Sure S)) (K : Comp.Gen Map → Comp.Gen Map → Prop)
     (Q : Comp.Gen Map → Nat → Sure S → Prop) (g g' : Comp.Gen Map) (t : WNode S) : Prop :=
   ∃ g1 g2, K g g1 ∧ Q g1 t.lab t.src ∧ node t.src t.lab g1 = some ((t.sh, t.st), g2) ∧ K g2 g'
 
-/-- **The trace of a walk** from `g` to `g'` over the entries `L`, making the halves' entries `Lh`, `Lt`
-(track W28q): one node per entry of `L`, IN ORDER (so two nodes are two entries of `L`), each run between
-the two states; every entry of a half is that half of one of them, at its label. -/
-def WTrace (node : Sure S → Nat → CM Map (Sure S × Sure S)) (K : Comp.Gen Map → Comp.Gen Map → Prop)
-    (Q : Comp.Gen Map → Nat → Sure S → Prop) (g g' : Comp.Gen Map) (L Lh Lt : List (Nat × Lazy S)) : Prop :=
-  ∃ T : List (WNode S), T.map (fun t => (t.lab, t.src)) = L.map (fun e => (e.1, e.2.sure)) ∧
-    (∀ t ∈ T, t.Ran node K Q g g') ∧ (∀ e ∈ Lh, ∃ t ∈ T, t.lab = e.1 ∧ t.sh = e.2.sure) ∧
-    (∀ e ∈ Lt, ∃ t ∈ T, t.lab = e.1 ∧ t.st = e.2.sure)
-
-theorem WTrace.nil (g g' : Comp.Gen Map) : WTrace node K Q g g' [] [] [] :=
-  ⟨[], rfl, fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil,
-    fun _ h => absurd h List.not_mem_nil⟩
-
-theorem WTrace.append {g g' : Comp.Gen Map} {L1 Lh1 Lt1 L2 Lh2 Lt2 : List (Nat × Lazy S)}
-    (h1 : WTrace node K Q g g' L1 Lh1 Lt1) (h2 : WTrace node K Q g g' L2 Lh2 Lt2) :
-    WTrace node K Q g g' (L1 ++ L2) (Lh1 ++ Lh2) (Lt1 ++ Lt2) := by
-  obtain ⟨T1, m1, r1, a1, b1⟩ := h1
-  obtain ⟨T2, m2, r2, a2, b2⟩ := h2
-  refine ⟨T1 ++ T2, by rw [List.map_append, List.map_append, m1, m2], fun t ht => ?_, fun e he => ?_, fun e he => ?_⟩
-  · exact (List.mem_append.mp ht).elim (r1 t) (r2 t)
-  · rcases List.mem_append.mp he with he | he
-    · obtain ⟨t, ht, h⟩ := a1 e he; exact ⟨t, List.mem_append_left _ ht, h⟩
-    · obtain ⟨t, ht, h⟩ := a2 e he; exact ⟨t, List.mem_append_right _ ht, h⟩
-  · rcases List.mem_append.mp he with he | he
-    · obtain ⟨t, ht, h⟩ := b1 e he; exact ⟨t, List.mem_append_left _ ht, h⟩
-    · obtain ⟨t, ht, h⟩ := b2 e he; exact ⟨t, List.mem_append_right _ ht, h⟩
-
-theorem WTrace.cons {g g' : Comp.Gen Map} {L Lh Lt : List (Nat × Lazy S)} {t : WNode S} {l lh lt : Lazy S}
-    (hr : t.Ran node K Q g g') (hl : l.sure = t.src) (hh : lh.sure = t.sh) (ht : lt.sure = t.st)
-    (h : WTrace node K Q g g' L Lh Lt) :
-    WTrace node K Q g g' ((t.lab, l) :: L) ((t.lab, lh) :: Lh) ((t.lab, lt) :: Lt) := by
-  have h0 : WTrace node K Q g g' [(t.lab, l)] [(t.lab, lh)] [(t.lab, lt)] :=
-    ⟨[t], by simp [hl], fun u hu => by rw [List.mem_singleton] at hu; rw [hu]; exact hr,
-      fun e he => by rw [List.mem_singleton] at he; subst he; exact ⟨t, List.mem_singleton_self _, rfl, hh.symm⟩,
-      fun e he => by rw [List.mem_singleton] at he; subst he; exact ⟨t, List.mem_singleton_self _, rfl, ht.symm⟩⟩
-  exact h0.append h
-
-/-- Fewer entries of the halves. -/
-theorem WTrace.sub {g g' : Comp.Gen Map} {L Lh Lt Lh' Lt' : List (Nat × Lazy S)} (h : WTrace node K Q g g' L Lh Lt)
-    (hh : ∀ e ∈ Lh', e ∈ Lh) (ht : ∀ e ∈ Lt', e ∈ Lt) : WTrace node K Q g g' L Lh' Lt' := by
-  obtain ⟨T, m, r, a, b⟩ := h
-  exact ⟨T, m, r, fun e he => a e (hh e he), fun e he => b e (ht e he)⟩
-
-/-- A wider pair of states. -/
-theorem WTrace.widen (hK : WalkKeeps node K Q) {g0 g g' g1 : Comp.Gen Map}
-    {L Lh Lt : List (Nat × Lazy S)} (h : WTrace node K Q g g' L Lh Lt) (ka : K g0 g) (kb : K g' g1) :
-    WTrace node K Q g0 g1 L Lh Lt := by
-  obtain ⟨T, m, r, a, b⟩ := h
-  refine ⟨T, m, fun t ht => ?_, a, b⟩
-  obtain ⟨u1, u2, k1, q, e, k2⟩ := r t ht
+/-- **A node run between wider states.** -/
+theorem WNode.Ran.widen {node : Sure S → Nat → CM Map (Sure S × Sure S)} {K : Comp.Gen Map → Comp.Gen Map → Prop}
+    {Q : Comp.Gen Map → Nat → Sure S → Prop} (hK : WalkKeeps node K Q) {g0 g g' g1 : Comp.Gen Map} {t : WNode S}
+    (h : t.Ran node K Q g g') (ka : K g0 g) (kb : K g' g1) : t.Ran node K Q g0 g1 := by
+  obtain ⟨u1, u2, k1, q, e, k2⟩ := h
   exact ⟨u1, u2, hK.trans ka k1, q, e, hK.trans k2 kb⟩
-
-/-- **A per-entry clause from the trace** (`allE_walkLoop`'s step): what one node keeps holds at every
-entry of the halves. -/
-theorem WTrace.allE (hK : WalkKeeps node K Q) {g g' : Comp.Gen Map} {L Lh Lt : List (Nat × Lazy S)}
-    (h : WTrace node K Q g g' L Lh Lt) : AllE (Q g') (Lh ++ Lt) := by
-  obtain ⟨T, -, r, a, b⟩ := h
-  refine AllE.append.mpr ⟨fun e he => ?_, fun e he => ?_⟩
-  · obtain ⟨t, ht, hl, hs⟩ := a e he
-    obtain ⟨u1, u2, -, q, en, k2⟩ := r t ht
-    rw [← hl, ← hs]; exact hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.1
-  · obtain ⟨t, ht, hl, hs⟩ := b e he
-    obtain ⟨u1, u2, -, q, en, k2⟩ := r t ht
-    rw [← hl, ← hs]; exact hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.2
-
-/-- **Every entry of a half has a source**: an entry of `L` at its label of which it is a half, by a node
-that ran. -/
-theorem WTrace.source {g g' : Comp.Gen Map} {L Lh Lt : List (Nat × Lazy S)} (h : WTrace node K Q g g' L Lh Lt)
-    (P : Nat → Sure S → Sure S → Prop) (hP : ∀ t : WNode S, t.Ran node K Q g g' → P t.lab t.src t.sh ∧ P t.lab t.src t.st) :
-    ∀ e ∈ Lh ++ Lt, ∃ l ∈ L, l.1 = e.1 ∧ P e.1 l.2.sure e.2.sure := by
-  obtain ⟨T, m, r, a, b⟩ := h
-  have src : ∀ t ∈ T, ∃ l ∈ L, l.1 = t.lab ∧ l.2.sure = t.src := fun t ht => by
-    have : (t.lab, t.src) ∈ L.map (fun e => (e.1, e.2.sure)) := m ▸ List.mem_map_of_mem ht
-    obtain ⟨l, hl, he⟩ := List.mem_map.mp this
-    simp only [Prod.mk.injEq] at he
-    exact ⟨l, hl, he.1, he.2⟩
-  intro e he
-  rcases List.mem_append.mp he with he | he
-  · obtain ⟨t, ht, hl, hs⟩ := a e he
-    obtain ⟨l, hl', h1, h2⟩ := src t ht
-    exact ⟨l, hl', h1.trans hl, by rw [← hl, h2, ← hs]; exact (hP t (r t ht)).1⟩
-  · obtain ⟨t, ht, hl, hs⟩ := b e he
-    obtain ⟨l, hl', h1, h2⟩ := src t ht
-    exact ⟨l, hl', h1.trans hl, by rw [← hl, h2, ← hs]; exact (hP t (r t ht)).2⟩
-
-/-- Two different members of a pairwise list, for a symmetric relation. -/
-theorem pairwise_of_ne {α : Type} {R : α → α → Prop} (hs : ∀ {x y}, R x y → R y x) :
-    ∀ {l : List α}, l.Pairwise R → ∀ {a b : α}, a ∈ l → b ∈ l → a ≠ b → R a b
-  | [], _, _, _, ha, _, _ => absurd ha List.not_mem_nil
-  | c :: l, P, a, b, ha, hb, hne => by
-    rw [List.pairwise_cons] at P
-    rcases List.mem_cons.mp ha with h1 | h1 <;> rcases List.mem_cons.mp hb with h2 | h2
-    · exact absurd (h1.trans h2.symm) hne
-    · rw [h1]; exact P.1 b h2
-    · rw [h2]; exact hs (P.1 a h1)
-    · exact pairwise_of_ne hs P.2 h1 h2 hne
-
-/-- **The two halves are apart where their sources are** (track W28q, for `OS` at `+split`): a symmetric
-clause `C` between the nodes' sources, pairwise along `L` (two nodes are two entries), carried to the
-halves by a node law (a node's own two halves meet `C`) and a law per half (a half meets what its source
-meets). -/
-theorem WTrace.cross {g g' : Comp.Gen Map} {L Lh Lt : List (Nat × Lazy S)} (h : WTrace node K Q g g' L Lh Lt)
-    (C : Nat × Sure S → Nat × Sure S → Prop) (hs : ∀ {a b}, C a b → C b a)
-    (hL : (L.map fun e => (e.1, e.2.sure)).Pairwise C)
-    (hn : ∀ t : WNode S, t.Ran node K Q g g' → C (t.lab, t.sh) (t.lab, t.st))
-    (hh : ∀ t : WNode S, t.Ran node K Q g g' → ∀ b, C (t.lab, t.src) b → C (t.lab, t.sh) b ∧ C (t.lab, t.st) b) :
-    ∀ l ∈ Lh, ∀ m ∈ Lt, C (l.1, l.2.sure) (m.1, m.2.sure) := by
-  obtain ⟨T, m, r, a, b⟩ := h
-  rw [← m, List.pairwise_map] at hL
-  intro l hl m' hm
-  obtain ⟨t1, h1, l1, s1⟩ := a l hl
-  obtain ⟨t2, h2, l2, s2⟩ := b m' hm
-  rw [← l1, ← s1, ← l2, ← s2]
-  by_cases e12 : t1 = t2
-  · subst e12; exact hn t1 (r t1 h1)
-  · have c12 := pairwise_of_ne hs hL h1 h2 e12
-    exact (hh t2 (r t2 h2) _ (hs ((hh t1 (r t1 h1) _ c12).1))).2 |> hs
 
 mutual
 /-- **The trace of the walk** (`split-loop` of `+split` and of `+into`; track W28q, the shared part of
@@ -446,7 +521,7 @@ clause `Q`. -/
 theorem trace_walkLoop (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K Q) :
     ∀ (l : Lazy S) (o : Nat) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S),
     loop l o g = some (x, g') → AllE (Q g) ((o, l) :: entries l) →
-    K g g' ∧ WTrace node K Q g g' ((o, l) :: entries l) ((o, x.1) :: entries x.1) ((o, x.2) :: entries x.2)
+    K g g' ∧ WTrace (WNode.Ran node K Q g g') ((o, l) :: entries l) ((o, x.1) :: entries x.1) ((o, x.2) :: entries x.2)
   | mk s f b, o, g, g', x, h, hA => by
     rw [W.eqLoop] at h
     obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
@@ -464,7 +539,7 @@ theorem trace_walkLoop (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K 
       obtain ⟨rfl, rfl⟩ := hfb
       refine ⟨k1, ?_⟩
       rw [entries_ofSure, entries_ofSure]
-      exact WTrace.cons (t := WNode.mk o s sh st) (root (hK.refl _)) rfl rfl rfl (WTrace.nil _ _)
+      exact WTrace.cons (t := WNode.mk o s sh st) (root (hK.refl _)) rfl rfl rfl WTrace.nil
     · obtain ⟨⟨fh, ft⟩, g2, h2, h⟩ := bind_some h
       dsimp only at h
       obtain ⟨⟨bh, bt⟩, g3, h3, h⟩ := bind_some h
@@ -475,28 +550,21 @@ theorem trace_walkLoop (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K 
       obtain ⟨k3, B⟩ := trace_walkBonds W hK b g2 g3 _ h3 (hB.mono fun o s => hK.mono (hK.trans k1 k2) o s)
       have k23 := hK.trans k2 k3
       refine ⟨hK.trans k1 k23, ?_⟩
-      have BF := (B.widen hK (hK.trans k1 k2) (hK.refl _)).append (F.widen hK k1 k3)
+      have BF := (B.mono fun t h => h.widen hK (hK.trans k1 k2) (hK.refl _)).append (F.mono fun t h => h.widen hK k1 k3)
       have C := WTrace.cons (t := WNode.mk o s sh st) (l := mk s f b) (lh := lazyPrune (mk sh fh bh))
         (lt := lazyPrune (mk st ft bt)) (root k23) rfl rfl rfl BF
       rw [entries_parts]
-      exact C.sub (fun e he => by
-          rcases List.mem_cons.mp he with rfl | he
-          · exact List.mem_cons_self ..
-          · have := entries_prune_sub _ e he; rw [entries_parts] at this; exact List.mem_cons_of_mem _ this)
-        (fun e he => by
-          rcases List.mem_cons.mp he with rfl | he
-          · exact List.mem_cons_self ..
-          · have := entries_prune_sub _ e he; rw [entries_parts] at this; exact List.mem_cons_of_mem _ this)
+      exact C.sub ((entries_prune_sublist _ _ _).cons₂ _) ((entries_prune_sublist _ _ _).cons₂ _)
 
 theorem trace_walkForks (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K Q) :
     ∀ (f : List (ForkE S)) (g g' : Comp.Gen Map) (x : List (ForkE S) × List (ForkE S)),
     forks f g = some (x, g') → AllE (Q g) (forkEntries f) →
-    K g g' ∧ WTrace node K Q g g' (forkEntries f) (forkEntries x.1) (forkEntries x.2)
+    K g g' ∧ WTrace (WNode.Ran node K Q g g') (forkEntries f) (forkEntries x.1) (forkEntries x.2)
   | [], g, g', x, h, _ => by
     rw [W.eqForks0] at h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨hK.refl _, WTrace.nil g g⟩
+    exact ⟨hK.refl _, WTrace.nil⟩
   | ((oy, y), (on, n)) :: rest, g, g', x, h, hA => by
     rw [W.eqForks1] at h
     obtain ⟨⟨yh, yt⟩, g1, h1, h⟩ := bind_some h
@@ -516,18 +584,18 @@ theorem trace_walkForks (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K
     refine ⟨hK.trans k1 k23, ?_⟩
     dsimp only at Y N Rr ⊢
     simp only [forkEntries]
-    exact ((Y.widen hK (hK.refl _) k23).append (N.widen hK k1 k3)).append
-      (Rr.widen hK (hK.trans k1 k2) (hK.refl _))
+    exact ((Y.mono fun t h => h.widen hK (hK.refl _) k23).append (N.mono fun t h => h.widen hK k1 k3)).append
+      (Rr.mono fun t h => h.widen hK (hK.trans k1 k2) (hK.refl _))
 
 theorem trace_walkBonds (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K Q) :
     ∀ (b : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (x : List (Nat × Lazy S) × List (Nat × Lazy S)),
     bonds b g = some (x, g') → AllE (Q g) (bondEntries b) →
-    K g g' ∧ WTrace node K Q g g' (bondEntries b) (bondEntries x.1) (bondEntries x.2)
+    K g g' ∧ WTrace (WNode.Ran node K Q g g') (bondEntries b) (bondEntries x.1) (bondEntries x.2)
   | [], g, g', x, h, _ => by
     rw [W.eqBonds0] at h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨hK.refl _, WTrace.nil g g⟩
+    exact ⟨hK.refl _, WTrace.nil⟩
   | (o, l) :: rest, g, g', x, h, hA => by
     rw [W.eqBonds1] at h
     obtain ⟨⟨lh, lt⟩, g1, h1, h⟩ := bind_some h
@@ -543,7 +611,7 @@ theorem trace_walkBonds (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K
     refine ⟨hK.trans k1 k2, ?_⟩
     dsimp only at Lt Rr ⊢
     simp only [bondEntries]
-    exact (Lt.widen hK (hK.refl _) k2).append (Rr.widen hK k1 (hK.refl _))
+    exact (Lt.mono fun t h => h.widen hK (hK.refl _) k2).append (Rr.mono fun t h => h.widen hK k1 (hK.refl _))
 end
 
 /-- **The walk keeps a per-entry clause** (`split-loop` of `+split` and of `+into`): every entry of the two
@@ -554,21 +622,24 @@ theorem allE_walkLoop (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K Q
     (h : loop l o g = some (x, g')) (hA : AllE (Q g) ((o, l) :: entries l)) :
     K g g' ∧ AllE (Q g') (((o, x.1) :: entries x.1) ++ ((o, x.2) :: entries x.2)) :=
   have T := trace_walkLoop W hK l o g g' x h hA
-  ⟨T.1, T.2.allE hK⟩
+  ⟨T.1, T.2.allE fun t ⟨_, _, _, q, en, k2⟩ _ =>
+    ⟨hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.1, hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.2⟩⟩
 
 theorem allE_walkForks (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K Q)
     (f : List (ForkE S)) (g g' : Comp.Gen Map) (x : List (ForkE S) × List (ForkE S))
     (h : forks f g = some (x, g')) (hA : AllE (Q g) (forkEntries f)) :
     K g g' ∧ AllE (Q g') (forkEntries x.1 ++ forkEntries x.2) :=
   have T := trace_walkForks W hK f g g' x h hA
-  ⟨T.1, T.2.allE hK⟩
+  ⟨T.1, T.2.allE fun t ⟨_, _, _, q, en, k2⟩ _ =>
+    ⟨hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.1, hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.2⟩⟩
 
 theorem allE_walkBonds (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K Q)
     (b : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (x : List (Nat × Lazy S) × List (Nat × Lazy S))
     (h : bonds b g = some (x, g')) (hA : AllE (Q g) (bondEntries b)) :
     K g g' ∧ AllE (Q g') (bondEntries x.1 ++ bondEntries x.2) :=
   have T := trace_walkBonds W hK b g g' x h hA
-  ⟨T.1, T.2.allE hK⟩
+  ⟨T.1, T.2.allE fun t ⟨_, _, _, q, en, k2⟩ _ =>
+    ⟨hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.1, hK.mono k2 _ _ (hK.node _ _ _ _ _ _ en q).2.2⟩⟩
 end WalkE
 
 /-! ## The merge of `+copy`, per label (track W28n) -/
@@ -780,7 +851,20 @@ end Join
 #check @WTrace.append
 #check @WTrace.cons
 #check @WTrace.sub
-#check @WTrace.widen
+#check @WTrace.mono
+#check @WTrace.withSrc
+#check @WTrace.mem
+#check @WTrace.within
+#check @WNode.Ran.widen
+#check @labSure
+#check @bondEntries_filter_sublist
+#check @forkEntries_filter_sublist
+#check @entries_prune_sublist
+#check @LeapNode
+#check @trace_lazyLeap
+#check @trace_leapForks
+#check @trace_leapBonds
+#check @allE_labSure
 #check @WTrace.allE
 #check @WTrace.source
 #check @pairwise_of_ne

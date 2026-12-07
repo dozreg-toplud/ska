@@ -139,6 +139,82 @@ def OneSideIn (s : GenSf Map) (E : List (Nat × Lazy S)) : Prop :=
   ∀ k c, HoonMap.get s.soft k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r → ¬ OpDefd s.g.blocks r →
     r ∉ reqRegsC c → E.Pairwise fun l m => l.1 = k → m.1 = k → Quiet l.2.sure ∨ Quiet m.2.sure
 
+/-- **A tree cut into two halves at `OS`** (track W28q, the shared part of `+split` and of `+leap`'s cuts):
+by the cut's trace, at every key live after the cut the two halves are apart from each other and from the
+other trees, and each is apart within itself, where the tree was apart from the others (`hC`) and within
+itself (`hW`).  Asked per node at a live key `k` (`hn`): a quiet source makes quiet halves, and one of the
+halves is quiet; and the root's label `t0` is not `k`.  The state may grow (`+split` defines ops). -/
+theorem copyOneSide_cut {s s' : GenSf Map} {N : WNode S → Prop} {t0 : Nat} {a h t : Lazy S} {L : List (Lazy S)}
+    (hs : s'.soft = s.soft) (ho : ∀ r, OpDefd s.g.blocks r → OpDefd s'.g.blocks r)
+    (W : WTrace N ((t0, a) :: entries a) ((t0, h) :: entries h) ((t0, t) :: entries t))
+    (hC : CopyOneSide s (a :: L)) (hW : OneSideIn s (entries a))
+    (hn : ∀ k c, HoonMap.get s.soft k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r →
+      ¬ OpDefd s'.g.blocks r → r ∉ reqRegsC c → k ≠ t0 ∧ ∀ u : WNode S, N u →
+      (u.lab, u.src) ∈ (entries a).map labSure → u.lab = k →
+      (Quiet u.src → Quiet u.sh ∧ Quiet u.st) ∧ (Quiet u.sh ∨ Quiet u.st)) :
+    CopyOneSide s' (h :: t :: L) ∧ OneSideIn s' (entries h) ∧ OneSideIn s' (entries t) := by
+  have key : ∀ k c, HoonMap.get s'.soft k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r →
+      ¬ OpDefd s'.g.blocks r → r ∉ reqRegsC c →
+      (h :: t :: L).Pairwise (fun x y => ∀ l ∈ entries x, ∀ m ∈ entries y, l.1 = k → m.1 = k →
+        Quiet l.2.sure ∨ Quiet m.2.sure) ∧
+      (entries h).Pairwise (fun l m => l.1 = k → m.1 = k → Quiet l.2.sure ∨ Quiet m.2.sure) ∧
+      (entries t).Pairwise (fun l m => l.1 = k → m.1 = k → Quiet l.2.sure ∨ Quiet m.2.sure) := by
+    intro k c hc hkin hhk r hr hnd hnq
+    rw [hs] at hc
+    have hnd0 : ¬ OpDefd s.g.blocks r := fun d => hnd (ho r d)
+    have P := hC k c hc hkin hhk r hr hnd0 hnq
+    have Wn := hW k c hc hkin hhk r hr hnd0 hnq
+    obtain ⟨hk, hu⟩ := hn k c hc hkin hhk r hr hnd hnq
+    let C : Nat × Sure S → Nat × Sure S → Prop := fun x y => x.1 = k → y.1 = k → Quiet x.2 ∨ Quiet y.2
+    have hsC : ∀ {x y}, C x y → C y x := fun hxy h1 h2 => (hxy h2 h1).symm
+    have W' := W.withSrc
+    have memA : ∀ u : WNode S, (u.lab, u.src) ∈ ((t0, a) :: entries a).map labSure → u.lab = k →
+        (u.lab, u.src) ∈ (entries a).map labSure := by
+      intro u hm hl
+      rw [List.map_cons, List.mem_cons] at hm
+      rcases hm with hm | hm
+      · simp only [labSure, Prod.mk.injEq] at hm; exact absurd (hl.symm.trans hm.1) hk
+      · exact hm
+    have hL : (((t0, a) :: entries a).map labSure).Pairwise C := by
+      rw [List.pairwise_map, List.pairwise_cons]
+      exact ⟨fun _ _ e => absurd e (Ne.symm hk), Wn⟩
+    have hh : ∀ u : WNode S, (N u ∧ (u.lab, u.src) ∈ ((t0, a) :: entries a).map labSure) →
+        ∀ b, C (u.lab, u.src) b → C (u.lab, u.sh) b ∧ C (u.lab, u.st) b :=
+      fun u ⟨nu, hm⟩ b hb => ⟨fun h1 h2 => (hb h1 h2).imp_left fun q => ((hu u nu (memA u hm h1) h1).1 q).1,
+        fun h1 h2 => (hb h1 h2).imp_left fun q => ((hu u nu (memA u hm h1) h1).1 q).2⟩
+    have X := W'.cross C hsC hL (fun u ⟨nu, hm⟩ h1 _ => (hu u nu (memA u hm h1) h1).2) hh
+    have Y := W'.within C hsC hL hh
+    have Z := W'.source (fun lab src sh => lab = k → Quiet src → Quiet sh) fun u ⟨nu, hm⟩ =>
+      ⟨fun hl q => ((hu u nu (memA u hm hl) hl).1 q).1, fun hl q => ((hu u nu (memA u hm hl) hl).1 q).2⟩
+    have src : ∀ x ∈ [h, t], ∀ l ∈ entries x, l.1 = k → ∃ l0 ∈ entries a, l0.1 = k ∧
+        (Quiet l0.2.sure → Quiet l.2.sure) := by
+      intro x hx l hl hlk
+      obtain ⟨l0, h0, e0, q0⟩ := Z l (by
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact List.mem_append_left _ (List.mem_cons_of_mem _ hl)
+        · rw [List.mem_singleton] at hx; subst hx; exact List.mem_append_right _ (List.mem_cons_of_mem _ hl))
+      rcases List.mem_cons.mp h0 with rfl | h0
+      · exact absurd (e0.trans hlk) (Ne.symm hk)
+      · exact ⟨l0, h0, e0.trans hlk, q0 hlk⟩
+    obtain ⟨P1, P2⟩ := List.pairwise_cons.mp P
+    have side : ∀ x ∈ [h, t], ∀ b ∈ L, ∀ l ∈ entries x, ∀ m ∈ entries b, l.1 = k → m.1 = k →
+        Quiet l.2.sure ∨ Quiet m.2.sure := by
+      intro x hx b hb l hl m hm hlk hmk
+      obtain ⟨l0, h0, e0, q0⟩ := src x hx l hl hlk
+      exact (P1 b hb l0 h0 m hm e0 hmk).imp_left q0
+    refine ⟨List.pairwise_cons.mpr ⟨fun b hb => ?_, List.pairwise_cons.mpr ⟨fun b hb => side t (by simp) b hb, P2⟩⟩,
+      ?_, ?_⟩
+    · rcases List.mem_cons.mp hb with rfl | hb
+      · exact fun l hl m hm => X l (List.mem_cons_of_mem _ hl) m (List.mem_cons_of_mem _ hm)
+      · exact side h (by simp) b hb
+    · have Y1 := (List.pairwise_cons.mp Y.1).2
+      rw [List.pairwise_map] at Y1; exact Y1
+    · have Y2 := (List.pairwise_cons.mp Y.2).2
+      rw [List.pairwise_map] at Y2; exact Y2
+  exact ⟨fun k c hc hkin hhk r hr hnd hnq => (key k c hc hkin hhk r hr hnd hnq).1,
+    fun k c hc hkin hhk r hr hnd hnq => (key k c hc hkin hhk r hr hnd hnq).2.1,
+    fun k c hc hkin hhk r hr hnd hnq => (key k c hc hkin hhk r hr hnd hnq).2.2⟩
+
 /-! ## The laws -/
 
 /-- **`OS` meets the seven laws** (`GFam`): it reads the trees of the stack as one list. -/
@@ -321,6 +397,7 @@ theorem os_simpleNext {Γ : Type} {goal : CGoalL S} {x : NextL S} {R : List (Laz
 #check @copyOneSide_replace
 #check @quiet_bunt
 #check @OneSideIn
+#check @copyOneSide_cut
 #check @gFam_OS
 #check @os_blind
 #check @os_gen0

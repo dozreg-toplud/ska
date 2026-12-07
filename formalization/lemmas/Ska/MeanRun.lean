@@ -187,13 +187,14 @@ theorem leapLok_nil {p s : Nat} {lok : S} (h : HoonSet.toList lok = []) :
 
 /-- **One node of `+lazy-leap` keeps `SureRoot`**: both parts of the cut. -/
 theorem sureRoot_lzS {p s r : Nat} {sur sb sr : Sure S} {cut : Option (Need × Need)} (hc : needCut p sur.ned = some cut)
-    (hs : lzS p s sur cut = some (sb, sr)) (h : SureRoot sur r) : SureRoot sb r ∧ SureRoot sr r := by
+    (hs : lzS p s sur cut = some (sb, sr)) (h : SureRoot sur r) :
+    SureRoot sb r ∧ SureRoot sr r ∧ (Quiet sb ∨ Quiet sr) := by
   have hl : HoonSet.toList sur.lok = [] := h.2
   cases cut with
   | none =>
     simp only [lzS, Option.some.injEq, Prod.mk.injEq] at hs
     obtain ⟨rfl, rfl⟩ := hs
-    exact ⟨sureRoot_bunt r, h⟩
+    exact ⟨sureRoot_bunt r, h, Or.inl ⟨rfl, toList_empty⟩⟩
   | some dr =>
     obtain ⟨don, rec⟩ := dr
     simp only [lzS, leapLok_nil hl, Option.bind_some] at hs
@@ -217,16 +218,40 @@ theorem sureRoot_lzS {p s r : Nat} {sur sb sr : Sure S} {cut : Option (Need × N
     rcases hcases with ⟨rfl, rfl⟩ | ⟨hd, rfl⟩ | ⟨rfl, hr⟩
     · simp only [needFrom, if_pos] at ef
       cases ef
-      exact ⟨sureRoot_bunt r, sureRoot_bunt r⟩
+      exact ⟨sureRoot_bunt r, sureRoot_bunt r, Or.inl ⟨rfl, toList_empty⟩⟩
     · unfold needFrom at ef
       rw [if_neg hd.ne_none] at ef
       split at ef
       · cases ef
       · cases ef
-        exact ⟨⟨Or.inr (proot_fromPath hd s), toList_empty⟩, sureRoot_bunt r⟩
+        exact ⟨⟨Or.inr (proot_fromPath hd s), toList_empty⟩, sureRoot_bunt r, Or.inr ⟨rfl, toList_empty⟩⟩
     · simp only [needFrom, if_pos] at ef
       cases ef
-      exact ⟨sureRoot_bunt r, ⟨Or.inr hr, toList_empty⟩⟩
+      exact ⟨sureRoot_bunt r, ⟨Or.inr hr, toList_empty⟩, Or.inl ⟨rfl, toList_empty⟩⟩
+
+/-- **A quiet node of `+lazy-leap` makes quiet parts** (track W28q, for `OS`). -/
+theorem lzS_quiet {p s : Nat} {sur sb sr : Sure S} {cut : Option (Need × Need)} (hc : needCut p sur.ned = some cut)
+    (hs : lzS p s sur cut = some (sb, sr)) (h : Quiet sur) : Quiet sb ∧ Quiet sr := by
+  have hl : HoonSet.toList sur.lok = [] := h.2
+  cases cut with
+  | none =>
+    simp only [lzS, Option.some.injEq, Prod.mk.injEq] at hs
+    obtain ⟨rfl, rfl⟩ := hs
+    exact ⟨⟨rfl, toList_empty⟩, h⟩
+  | some dr =>
+    obtain ⟨don, rec⟩ := dr
+    simp only [lzS, leapLok_nil hl, Option.bind_some] at hs
+    obtain ⟨nf, ef, hs⟩ := Option.map_eq_some_iff.mp hs
+    simp only [Prod.mk.injEq] at hs
+    obtain ⟨rfl, rfl⟩ := hs
+    have hn : don = Need.none ∧ rec = Need.none := by
+      rw [h.1] at hc
+      simp only [needCut] at hc
+      split at hc <;> simp only [Option.some.injEq, Prod.mk.injEq] at hc <;> exact ⟨hc.1.symm, hc.2.symm⟩
+    obtain ⟨rfl, rfl⟩ := hn
+    simp only [needFrom, if_pos] at ef
+    cases ef
+    exact ⟨⟨rfl, toList_empty⟩, ⟨rfl, toList_empty⟩⟩
 
 /-- **The tree clause at one label and sure need** (tracks W28k, W28l; `MeanRunCheck`'s mode 8192): for a
 `%mean` entry `c` keyed at `k` whose head is not `k` (after its `+soft-bond`), the root of `c.ned` is kept
@@ -245,7 +270,7 @@ theorem leapKeeps_mean {p s : Nat} {g : Comp.Gen Map} {sf : Map SoftCall} : Leap
   constructor <;> intro c hc' hk hh r hr <;> rcases hQ c hc' hk hh r hr with h | h
   · exact Or.inl (sureRoot_lzS hc hs h).1
   · exact Or.inr h
-  · exact Or.inl (sureRoot_lzS hc hs h).2
+  · exact Or.inl (sureRoot_lzS hc hs h).2.1
   · exact Or.inr h
 
 /-- **The `%mean` run invariant over a goal stack** (track W28k): W28j's state part (`MeanTie []` at every
@@ -943,6 +968,7 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #check @needCut_proot
 #check @SureRoot
 #check @sureRoot_lzS
+#check @lzS_quiet
 #check @MeanSureAt
 #check @leapKeeps_mean
 #check @MI.top
