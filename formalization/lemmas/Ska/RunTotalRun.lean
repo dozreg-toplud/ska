@@ -341,7 +341,9 @@ theorem setTag_ret (o : Nat) (region : List Nat) (g : Gen Map) :
       fun g0 u h0 h1 => Up.step u (k := o) h0 rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ h => h) (fun _ _ => rfl)
         (fun _ h => Or.inl h) (ht) (fun o' h => ?_) (fun _ _ h => h)
         (fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h))
-        (fun _ h => gx_sub rfl (fun _ _ h => h) (fun _ h => h) h) (fun _ h => h), rfl, rfl, fun _ => ?_, rfl, ht⟩
+        (fun _ h => gx_sub rfl (fun _ _ h => h) (fun _ h => h) h) (fun _ h => h)
+        (fun a0 => (u.arg a0).step (Nat.le_refl _) (fun _ b e => Or.inl ⟨b, e, rfl⟩) (CondUp.of_eq rfl)),
+        rfl, rfl, fun _ => ?_, rfl, ht⟩
     · unfold HasT at h ⊢
       simp only [HoonMap.get_put] at h
       split at h
@@ -638,18 +640,20 @@ theorem forl_ret (r o : Nat) {g : Gen Map} (hd : g.drop = false) (ho : HasB g o)
     Ret (forl r o : CM Map (Nat × Nat)) g fun x g' => Up g g' ∧ g'.drop = false ∧ HasB g' x.1 ∧ HasB g' x.2 := by
   unfold forl
   refine Ret.bind (ret_re' g) fun r0 g1 h1 => ?_
-  obtain ⟨-, u1, -, d1⟩ := h1
+  obtain ⟨rfl, u1, q1, d1⟩ := h1
   refine Ret.bind (ret_re' g1) fun r1 g2 h2 => ?_
-  obtain ⟨-, u2, -, d2⟩ := h2
+  obtain ⟨rfl, u2, q2, d2⟩ := h2
   have dd2 : g2.drop = false := d2.trans (d1.trans hd)
   refine Ret.bind (emit_ret _ dd2 (blkN_hop rfl ((u1.trans u2).blocks _ ho))) fun barg g3 h3 => ?_
-  obtain ⟨rfl, u3, -, -, bo3, -, e3, -⟩ := h3
+  obtain ⟨rfl, u3, -, q3, bo3, -, e3, -⟩ := h3
   have d3 := u3.drop.trans dd2
-  refine Ret.bind (emit_ret _ d3 (blkN_hopP e3 (List.cons_ne_nil _ _))) fun if0 g4 h4 => ?_
-  obtain ⟨rfl, u4, b4, -, -, -, -, ne4⟩ := h4
+  refine Ret.bind (emit_ret _ d3 (blkN_hopP e3 (List.cons_ne_nil _ _) fun x hx => by
+    simp only [List.mem_singleton, Option.some.injEq] at hx; omega)) fun if0 g4 h4 => ?_
+  obtain ⟨rfl, u4, b4, q4, -, -, -, ne4⟩ := h4
   have e4 : HoonMap.get g4.blocks g2.bo = some ⟨[r], [], Termin.hop (jmp0 o)⟩ := by
     rw [ne4 _ (by omega)]; exact e3
-  refine Ret.bind (emit_ret _ (u4.drop.trans d3) (blkN_hopP e4 (List.cons_ne_nil _ _))) fun if1 g5 h5 => ?_
+  refine Ret.bind (emit_ret _ (u4.drop.trans d3) (blkN_hopP e4 (List.cons_ne_nil _ _) fun x hx => by
+    simp only [List.mem_singleton, Option.some.injEq] at hx; omega)) fun if1 g5 h5 => ?_
   exact Ret.pure ⟨(((u1.trans u2).trans u3).trans u4).trans h5.2.1, h5.2.1.drop.trans (u4.drop.trans d3),
     h5.2.1.blocks _ b4, h5.2.2.1⟩
 

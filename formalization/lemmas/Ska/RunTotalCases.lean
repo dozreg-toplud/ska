@@ -265,11 +265,13 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
     obtain ⟨⟨rfl, u7, r7, d7⟩, bl7⟩ := h7
     have dd7 : g7.drop = false := d7.trans (d6.trans dd5)
     rw [← bl6, ← bl7] at e5
-    refine Ret.bind (emit_ret _ dd7 (blkN_hopP e5 (List.cons_ne_nil _ _))) fun opt g8 h8 => ?_
+    refine Ret.bind (emit_ret _ dd7 (blkN_hopP e5 (List.cons_ne_nil _ _) fun x hx => by
+      simp only [List.mem_singleton, Option.some.injEq] at hx; omega)) fun opt g8 h8 => ?_
     obtain ⟨rfl, u8, b8, r8, -, -, -, ne8⟩ := h8
     have e8 := e5
     rw [← ne8 g4.bo (by have := u6.bo; have := u7.bo; omega)] at e8
-    refine Ret.bind (emit_ret _ (u8.drop.trans dd7) (blkN_hopP e8 (List.cons_ne_nil _ _))) fun pes g9 h9 => ?_
+    refine Ret.bind (emit_ret _ (u8.drop.trans dd7) (blkN_hopP e8 (List.cons_ne_nil _ _) fun x hx => by
+      simp only [List.mem_singleton, Option.some.injEq] at hx; omega)) fun pes g9 h9 => ?_
     obtain ⟨rfl, u9, b9, r9, -⟩ := h9
     have le2 : g.re ≤ g2.re := Nat.le_trans u1.re u2.re
     unfold monoTryCall
