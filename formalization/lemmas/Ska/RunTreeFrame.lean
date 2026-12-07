@@ -1,5 +1,6 @@
 import lemmas.Ska.DownParTree
 import lemmas.Ska.RunTotalLeap
+import lemmas.Ska.RawInvCLCopyMerge
 
 /-!
 # The trees of a goal stack, one entry at a time: the frame every consumer of the run calculus shares (track W28l)
@@ -20,6 +21,10 @@ lemmas of `DownParTreeLeap.lean` are their instances at `Q := regsIn M` (`allE_r
   keeps a clause `Q g` that may READ THE STATE, moved along a preorder `K`), **`allE_walkLoop`** (mutual
   with `allE_walkForks`, `allE_walkBonds`): the walk of `+split` / `+into` once; `DI`'s `tw_walkLoop` is its
   instance at `RegsFresh` (`DownParTreeSplit.lean`), `MI`'s split at `MeanSureAt` (`MeanRun.lean`).
+* Track W28n, the merge of `+copy` per label: `JoinSure` (one node of `+copy-lazy`: `+copy-need-make-ops` of
+  the two needs, the union of the looks), `JoinsOf La Lb Lc` (every entry of `Lc` is one of `La` or of `Lb`,
+  or at its label a join of one of each), **`joins_copyLazyL`** (mutual with `joins_mergeForks`,
+  `joins_mergeBonds`), **`allE_joins`** (a clause kept by a merge, from a join law at the joined pairs).
 -/
 
 set_option linter.unusedSectionVars false
@@ -340,6 +345,207 @@ theorem allE_walkBonds (W : Walk2 node loop forks bonds) (hK : WalkKeeps node K 
 end
 end WalkE
 
+/-! ## The merge of `+copy`, per label (track W28n) -/
+
+section Join
+variable [HoonMapKeys Map]
+
+/-- **A join of two sure needs** (one node of `+copy-lazy`): the need `+copy-need-make-ops` makes of theirs
+from some state, the union of their looks. -/
+def JoinSure (s1 s2 s : Sure S) : Prop :=
+  ∃ (g g1 : Comp.Gen Map) (ops : List Pole), copyNeed s1.ned s2.ned [] g = some ((s.ned, ops), g1) ∧
+    s.lok = HoonSet.uni s1.lok s2.lok
+
+/-- **The joins of a merge**: every entry of `Lc` is one of `La` or of `Lb`, or at its label a join of one
+of each. -/
+def JoinsOf (La Lb Lc : List (Nat × Lazy S)) : Prop :=
+  ∀ e ∈ Lc, e ∈ La ∨ e ∈ Lb ∨ ∃ l m, (e.1, l) ∈ La ∧ (e.1, m) ∈ Lb ∧ JoinSure (Map := Map) l.sure m.sure e.2.sure
+
+theorem JoinsOf.mono {La Lb Lc La' Lb' Lc' : List (Nat × Lazy S)} (h : JoinsOf (Map := Map) La Lb Lc)
+    (ha : ∀ e ∈ La, e ∈ La') (hb : ∀ e ∈ Lb, e ∈ Lb') (hc : ∀ e ∈ Lc', e ∈ Lc) : JoinsOf (Map := Map) La' Lb' Lc' :=
+  fun e he => (h e (hc e he)).imp (ha e) (Or.imp (hb e) fun ⟨l, m, h1, h2, h3⟩ => ⟨l, m, ha _ h1, hb _ h2, h3⟩)
+
+theorem JoinsOf.append {La Lb L1 L2 : List (Nat × Lazy S)} (h1 : JoinsOf (Map := Map) La Lb L1)
+    (h2 : JoinsOf (Map := Map) La Lb L2) : JoinsOf (Map := Map) La Lb (L1 ++ L2) :=
+  fun e he => (List.mem_append.mp he).elim (h1 e) (h2 e)
+
+theorem JoinsOf.left {La Lb Lc : List (Nat × Lazy S)} (h : ∀ e ∈ Lc, e ∈ La) : JoinsOf (Map := Map) La Lb Lc :=
+  fun e he => Or.inl (h e he)
+
+theorem JoinsOf.right {La Lb Lc : List (Nat × Lazy S)} (h : ∀ e ∈ Lc, e ∈ Lb) : JoinsOf (Map := Map) La Lb Lc :=
+  fun e he => Or.inr (Or.inl (h e he))
+
+/-- **A clause kept by a merge**: at every entry of `Lc`, from the clause at `La` and `Lb` and a join law at
+each joined pair (which may read the pair's places in `La` and `Lb`). -/
+theorem allE_joins {Q : Nat → Sure S → Prop} {La Lb Lc : List (Nat × Lazy S)} (h : JoinsOf (Map := Map) La Lb Lc)
+    (ha : AllE Q La) (hb : AllE Q Lb)
+    (hj : ∀ k l m s, (k, l) ∈ La → (k, m) ∈ Lb → JoinSure (Map := Map) l.sure m.sure s → Q k s) : AllE Q Lc :=
+  fun e he => match h e he with
+  | Or.inl h1 => ha e h1
+  | Or.inr (Or.inl h2) => hb e h2
+  | Or.inr (Or.inr ⟨l, m, h1, h2, h3⟩) => hj e.1 l m e.2.sure h1 h2 h3
+
+mutual
+/-- **`+copy-lazy` per label**: every entry of the merged tree (rooted at `t`) is one of the two trees' or a
+join of one of each at its label. -/
+theorem joins_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c : Lazy S),
+    copyLazyL t a b g = some (c, g') → JoinsOf (Map := Map) ((t, a) :: entries a) ((t, b) :: entries b) ((t, c) :: entries c)
+  | mk s1 f1 b1, second, g, g', c, h => by
+    rw [copyLazyL] at h
+    obtain ⟨⟨ned, ops⟩, g1, h1, h⟩ := bind_some h
+    obtain ⟨u, g2, h2, h⟩ := bind_some h
+    obtain ⟨fork, g3, h3, h⟩ := bind_some h
+    obtain ⟨bond, g4, h4, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have heb := entries_parts second
+    have JF : JoinsOf (Map := Map) (forkEntries f1) (forkEntries second.fork) (forkEntries fork) := by
+      by_cases c1 : second.fork.isEmpty = true
+      · rw [if_pos c1] at h3
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
+        obtain ⟨rfl, rfl⟩ := h3
+        exact JoinsOf.left fun _ h => h
+      rw [if_neg c1] at h3
+      by_cases c2 : f1.isEmpty = true
+      · rw [if_pos c2] at h3
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
+        obtain ⟨rfl, rfl⟩ := h3
+        exact JoinsOf.right fun _ h => h
+      rw [if_neg c2] at h3
+      obtain ⟨merged, g3', hm, h3⟩ := bind_some h3
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
+      obtain ⟨rfl, rfl⟩ := h3
+      rw [fe_append]
+      refine JoinsOf.append (joins_mergeForks _ (forkEntries second.fork) f1 g2 g3' merged hm fun k v hk => ?_)
+        (JoinsOf.right fun e he => ?_)
+      · obtain ⟨hv, hkv⟩ := gm_index_get _ hk
+        exact ⟨hkv, fe_sub hv⟩
+      · obtain ⟨v, hv, he'⟩ := fe_split he
+        exact fe_sub (List.mem_filter.mp hv).1 e he'
+    have JB : JoinsOf (Map := Map) (bondEntries b1) (bondEntries second.bond) (bondEntries bond) := by
+      by_cases c1 : second.bond.isEmpty = true
+      · rw [if_pos c1] at h4
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
+        obtain ⟨rfl, rfl⟩ := h4
+        exact JoinsOf.left fun _ h => h
+      rw [if_neg c1] at h4
+      by_cases c2 : b1.isEmpty = true
+      · rw [if_pos c2] at h4
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
+        obtain ⟨rfl, rfl⟩ := h4
+        exact JoinsOf.right fun _ h => h
+      rw [if_neg c2] at h4
+      obtain ⟨merged, g4', hm, h4⟩ := bind_some h4
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
+      obtain ⟨rfl, rfl⟩ := h4
+      rw [be_append]
+      refine JoinsOf.append (joins_mergeBonds _ (bondEntries second.bond) b1 g3 g4' merged hm fun k v hk => ?_)
+        (JoinsOf.right fun e he => ?_)
+      · obtain ⟨hv, hkv⟩ := gm_index_get _ hk
+        exact ⟨hkv, be_sub hv⟩
+      · obtain ⟨v, hv, he'⟩ := be_split he
+        exact be_sub (List.mem_filter.mp hv).1 e he'
+    have ha : ∀ x ∈ bondEntries b1 ++ forkEntries f1, x ∈ (t, mk s1 f1 b1) :: entries (mk s1 f1 b1) :=
+      fun x hx => List.mem_cons_of_mem _ hx
+    have hb : ∀ x ∈ bondEntries second.bond ++ forkEntries second.fork, x ∈ (t, second) :: entries second :=
+      fun x hx => List.mem_cons_of_mem _ (by rw [heb]; exact hx)
+    intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · exact Or.inr (Or.inr ⟨mk s1 f1 b1, second, List.mem_cons_self .., List.mem_cons_self .., g, g1, ops, h1, rfl⟩)
+    rcases List.mem_append.mp he with he | he
+    · exact (JB.mono (fun x hx => ha x (List.mem_append_left _ hx)) (fun x hx => hb x (List.mem_append_left _ hx))
+        fun _ h => h) e he
+    · exact (JF.mono (fun x hx => ha x (List.mem_append_right _ hx)) (fun x hx => hb x (List.mem_append_right _ hx))
+        fun _ h => h) e he
+
+/-- The forks of the merge (`Lb` holds every fork the index gives, keyed at its yes label). -/
+theorem joins_mergeForks (idx : Map (ForkE S)) (Lb : List (Nat × Lazy S)) :
+    ∀ (fs : List (ForkE S)) (g g' : Comp.Gen Map) (fs' : List (ForkE S)), mergeForks idx fs g = some (fs', g') →
+    (∀ k v, HoonMap.get idx k = some v → v.1.1 = k ∧ ∀ e ∈ forkEntries [v], e ∈ Lb) →
+    JoinsOf (Map := Map) (forkEntries fs) Lb (forkEntries fs')
+  | [], g, g', fs', h, _ => by
+    rw [mergeForks] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact fun e he => by simp [forkEntries] at he
+  | ((oy, y), (on, n)) :: rest, g, g', fs', h, hidx => by
+    rw [mergeForks] at h
+    obtain ⟨e, g1, h1, h⟩ := bind_some h
+    obtain ⟨r, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have hcons : ∀ (w : ForkE S) (ws : List (ForkE S)), forkEntries (w :: ws) = forkEntries [w] ++ forkEntries ws :=
+      fun w ws => fe_append [w] ws
+    have R := joins_mergeForks idx Lb rest g1 g2 r h2 hidx
+    have E : JoinsOf (Map := Map) (forkEntries [((oy, y), (on, n))]) Lb (forkEntries [e]) := by
+      rcases hk : HoonMap.get idx oy with _ | ⟨⟨z, my⟩, ⟨mon, mn⟩⟩
+      · rw [hk] at h1
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        exact JoinsOf.left fun _ h => h
+      · rw [hk] at h1
+        obtain ⟨hz, hsub⟩ := hidx oy _ hk
+        dsimp only at hz
+        subst hz
+        dsimp only at h1
+        by_cases ce : on = mon
+        · rw [if_pos ce] at h1
+          subst ce
+          obtain ⟨y', g5, hy, h1⟩ := bind_some h1
+          obtain ⟨n', g6, hn, h1⟩ := bind_some h1
+          simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+          obtain ⟨rfl, rfl⟩ := h1
+          simp only [fe_single] at hsub ⊢
+          exact (joins_copyLazyL z y my g g5 y' hy).mono (fun x hx => List.mem_append_left _ hx)
+            (fun x hx => hsub x (List.mem_append_left _ hx)) (fun _ h => h) |>.append
+            ((joins_copyLazyL on n mn g5 g6 n' hn).mono (fun x hx => List.mem_append_right _ hx)
+              (fun x hx => hsub x (List.mem_append_right _ hx)) (fun _ h => h))
+        · rw [if_neg ce] at h1; cases h1
+    rw [hcons ((oy, y), (on, n)) rest, hcons e r]
+    exact (E.mono (fun x hx => List.mem_append_left _ hx) (fun _ h => h) (fun _ h => h)).append
+      (R.mono (fun x hx => List.mem_append_right _ hx) (fun _ h => h) (fun _ h => h))
+
+/-- The bonds of the merge (`Lb` holds every bond the index gives, keyed at its label). -/
+theorem joins_mergeBonds (idx : Map (Nat × Lazy S)) (Lb : List (Nat × Lazy S)) :
+    ∀ (bs : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (bs' : List (Nat × Lazy S)), mergeBonds idx bs g = some (bs', g') →
+    (∀ k v, HoonMap.get idx k = some v → v.1 = k ∧ ∀ e ∈ bondEntries [v], e ∈ Lb) →
+    JoinsOf (Map := Map) (bondEntries bs) Lb (bondEntries bs')
+  | [], g, g', bs', h, _ => by
+    rw [mergeBonds] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact fun e he => by simp [bondEntries] at he
+  | (ob, l) :: rest, g, g', bs', h, hidx => by
+    rw [mergeBonds] at h
+    obtain ⟨e, g1, h1, h⟩ := bind_some h
+    obtain ⟨r, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have hcons : ∀ (w : Nat × Lazy S) (ws : List (Nat × Lazy S)), bondEntries (w :: ws) = bondEntries [w] ++ bondEntries ws :=
+      fun w ws => be_append [w] ws
+    have R := joins_mergeBonds idx Lb rest g1 g2 r h2 hidx
+    have E : JoinsOf (Map := Map) (bondEntries [(ob, l)]) Lb (bondEntries [e]) := by
+      rcases hk : HoonMap.get idx ob with _ | ⟨z, m⟩
+      · rw [hk] at h1
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        exact JoinsOf.left fun _ h => h
+      · rw [hk] at h1
+        obtain ⟨hz, hsub⟩ := hidx ob _ hk
+        dsimp only at hz
+        subst hz
+        dsimp only at h1
+        obtain ⟨l', g5, hl, h1⟩ := bind_some h1
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        simp only [be_single] at hsub ⊢
+        exact (joins_copyLazyL z l m g g5 l' hl).mono (fun _ h => h) hsub (fun _ h => h)
+    rw [hcons (ob, l) rest, hcons e r]
+    exact (E.mono (fun x hx => List.mem_append_left _ hx) (fun _ h => h) (fun _ h => h)).append
+      (R.mono (fun x hx => List.mem_append_right _ hx) (fun _ h => h) (fun _ h => h))
+end
+end Join
+
 #check @AllE
 #check @AllE.append
 #check @AllE.cons
@@ -362,6 +568,13 @@ end WalkE
 #check @allE_walkLoop
 #check @allE_walkForks
 #check @allE_walkBonds
+#check @JoinSure
+#check @JoinsOf
+#check @JoinsOf.mono
+#check @allE_joins
+#check @joins_copyLazyL
+#check @joins_mergeForks
+#check @joins_mergeBonds
 
 end Raw
 end SkaModel

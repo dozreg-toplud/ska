@@ -1,5 +1,5 @@
 import lemmas.Ska.RunFamProd
-import lemmas.Ska.MeanRun
+import lemmas.Ska.MeanRunCopy
 
 /-!
 # `MI` with `DI` as one family (track W28n)
@@ -9,8 +9,11 @@ The coordinator's decision (report W28m, 7.1): `MI` runs WITH `DI`, as the produ
 **`kuStepsGS_DIMI`**: `KUStepsGS` of the product from `DI`'s bundle (`Kd`, open: C-track's `RunEndDPV`)
 and `MI`'s fields, each through `keepI_and`.  The fields of `MI` proved (W28k-W28n): `past`, `same`/`sameS`,
 `forl`, **`split`** (`mi_split` at `DI`'s `drop = false`), `simpleNext`, `pastIf`, `lazyBound`, `hop`,
-`pastFork`, `rst`/`ckAny`, `leap`, `drop`.  The others are premises of `kuStepsGS_DIMI`, each in the
-relative form (the product before the step, `DI` after it, to `MI` after it).
+`pastFork`, `rst`/`ckAny`, `leap`, `drop`; **`copy`** from ONE named fact, `CopyOneSide` of the goal's tree
+and the first rider wherever the product holds at a `+copy` (`hCopy`, `mi_copy`; executed, not a consequence of
+the product, and false at some abstract states of it: it must become a clause of the run, report W28n).  The
+others are premises of `kuStepsGS_DIMI`, each in the relative form (the product before the step, `DI` after
+it, to `MI` after it).
 -/
 
 set_option linter.unusedSectionVars false
@@ -41,10 +44,8 @@ the open ones are premises in the relative form (`AndI DI MI` before the step, `
 after it: `ThenI`). -/
 theorem kuStepsGS_DIMI {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
-    (hcopy : ∀ (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA first.th →
-      KeepI GenSf.g (AndI DI MI ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz s.g ∧ LL second s.g)
-        (sarR first.laz ++ sarR second) (liftS (copyL first second)) noD (fun _ => [])
-        (fun x => ThenI DI (MI (Map := Map)) ((x.goal, R, γ) :: Gs)))
+    (hCopy : ∀ (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+      NoA first.th → AndI DI MI ((first.goal, second :: R, γ) :: Gs) s → CopyOneSide s [first.laz, second])
     (htail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (ri : List Nat), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
       KeepI GenSf.g (AndI DI MI ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ TailR sur rs ri s.g) ri
@@ -109,7 +110,8 @@ theorem kuStepsGS_DIMI {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     KUStepsGS S Map (AndI (DI (Γ := Γ) (Map := Map)) MI) (fun _ => []) Ck where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => mi_past cod nex nom region R γ Gs hj s x s' p e i.2 gx)
-  copy first second R γ Gs hj := keepI_and (Kd.copy first second R γ Gs hj) (hcopy first second R γ Gs hj)
+  copy first second R γ Gs hj := keepI_and (Kd.copy first second R γ Gs hj)
+    (keepI_ofGXl fun s x s' p e i gx _ => mi_copy first second R γ Gs hj s x s' e i.2 (hCopy first second R γ Gs s hj i))
   tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj) (htail b sur rs G R γ Gs ri hb hj)
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (mi_same Gs)).toKUStepsI
   forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)

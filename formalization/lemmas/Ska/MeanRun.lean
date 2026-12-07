@@ -166,13 +166,16 @@ theorem needCut_proot {n : Need} {r : Nat} (h : PRoot n r) : ∀ {p : Nat} {cut 
       · exact Or.inr (Or.inl ⟨d, by simp [consNeed], hd⟩)
       · exact Or.inr (Or.inr (by simp [consNeed, hq.ne_none]))
 
-/-- **The sure need at an entry keeps the root of a `%mean` entry** (track W28l): bunt, or the root at a
-pure path of its need with no looks. -/
+/-- **The sure need at an entry keeps the root of a `%mean` entry** (track W28l): no need, or the root at a
+pure path of its need; no looks (track W28n: "no need and no looks" for "bunt", so that the join of two such
+at `+copy`, `⟨none, uni ∅ ∅⟩`, is one). -/
 def SureRoot (sur : Sure S) (r : Nat) : Prop :=
-  sur = Sure.bunt ∨ (PRoot sur.ned r ∧ HoonSet.toList sur.lok = [])
+  (sur.ned = Need.none ∨ PRoot sur.ned r) ∧ HoonSet.toList sur.lok = []
 
 theorem toList_empty : HoonSet.toList (HoonSet.empty : S) = [] :=
   List.eq_nil_iff_forall_not_mem.mpr HoonSet.mem_empty
+
+theorem sureRoot_bunt (r : Nat) : SureRoot (Sure.bunt : Sure S) r := ⟨Or.inl rfl, toList_empty⟩
 
 theorem leapLok_nil {p s : Nat} {lok : S} (h : HoonSet.toList lok = []) :
     leapLok p s lok = some (HoonSet.empty, HoonSet.empty) := by
@@ -181,15 +184,12 @@ theorem leapLok_nil {p s : Nat} {lok : S} (h : HoonSet.toList lok = []) :
 /-- **One node of `+lazy-leap` keeps `SureRoot`**: both parts of the cut. -/
 theorem sureRoot_lzS {p s r : Nat} {sur sb sr : Sure S} {cut : Option (Need × Need)} (hc : needCut p sur.ned = some cut)
     (hs : lzS p s sur cut = some (sb, sr)) (h : SureRoot sur r) : SureRoot sb r ∧ SureRoot sr r := by
-  have hl : HoonSet.toList sur.lok = [] := by
-    rcases h with rfl | h
-    · exact toList_empty
-    · exact h.2
+  have hl : HoonSet.toList sur.lok = [] := h.2
   cases cut with
   | none =>
     simp only [lzS, Option.some.injEq, Prod.mk.injEq] at hs
     obtain ⟨rfl, rfl⟩ := hs
-    exact ⟨Or.inl rfl, h⟩
+    exact ⟨sureRoot_bunt r, h⟩
   | some dr =>
     obtain ⟨don, rec⟩ := dr
     simp only [lzS, leapLok_nil hl, Option.bind_some] at hs
@@ -198,30 +198,31 @@ theorem sureRoot_lzS {p s r : Nat} {sur sb sr : Sure S} {cut : Option (Need × N
     obtain ⟨rfl, rfl⟩ := hs
     have hcases : (don = Need.none ∧ rec = Need.none) ∨ (PRoot don r ∧ rec = Need.none) ∨
         (don = Need.none ∧ PRoot rec r) := by
-      rcases h with rfl | h
-      · simp only [Sure.bunt, needCut] at hc
+      rcases h with ⟨hn | hp, -⟩
+      · rw [hn] at hc
+        simp only [needCut] at hc
         split at hc <;> simp only [Option.some.injEq, Prod.mk.injEq] at hc <;> exact Or.inl ⟨hc.1.symm, hc.2.symm⟩
-      · rcases needCut_proot h.1 hc with h1 | ⟨d, h1, h2⟩ | h1
+      · rcases needCut_proot hp hc with h1 | ⟨d, h1, h2⟩ | h1
         · cases h1
         · simp only [Option.some.injEq, Prod.mk.injEq] at h1
           obtain ⟨rfl, rfl⟩ := h1
           exact Or.inr (Or.inl ⟨h2, rfl⟩)
         · simp only [Option.some.injEq, Prod.mk.injEq] at h1
           obtain ⟨rfl, rfl⟩ := h1
-          exact Or.inr (Or.inr ⟨rfl, h.1⟩)
+          exact Or.inr (Or.inr ⟨rfl, hp⟩)
     rcases hcases with ⟨rfl, rfl⟩ | ⟨hd, rfl⟩ | ⟨rfl, hr⟩
     · simp only [needFrom, if_pos] at ef
       cases ef
-      exact ⟨Or.inl rfl, Or.inl rfl⟩
+      exact ⟨sureRoot_bunt r, sureRoot_bunt r⟩
     · unfold needFrom at ef
       rw [if_neg hd.ne_none] at ef
       split at ef
       · cases ef
       · cases ef
-        exact ⟨Or.inr ⟨proot_fromPath hd s, toList_empty⟩, Or.inl rfl⟩
+        exact ⟨⟨Or.inr (proot_fromPath hd s), toList_empty⟩, sureRoot_bunt r⟩
     · simp only [needFrom, if_pos] at ef
       cases ef
-      exact ⟨Or.inl rfl, Or.inr ⟨hr, toList_empty⟩⟩
+      exact ⟨sureRoot_bunt r, ⟨Or.inr hr, toList_empty⟩⟩
 
 /-- **The tree clause at one label and sure need** (tracks W28k, W28l; `MeanRunCheck`'s mode 8192): for a
 `%mean` entry `c` keyed at `k` whose head is not `k` (after its `+soft-bond`), the root of `c.ned` is kept
@@ -267,7 +268,7 @@ theorem MI.frame {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')}
   tree e' he' p hp c hc hkin hh r hr := by
     rcases hv e' he' p hp with ⟨e, he, hp'⟩ | hb | hf
     · exact (h.tree e he p hp' c hc hkin hh r hr).imp_right (Or.imp_right (hk.ops r))
-    · exact Or.inl (Or.inl hb)
+    · exact Or.inl (by rw [hb]; exact sureRoot_bunt r)
     · exact absurd (h.klt _ c hc hh) (Nat.not_lt.mpr hf)
   lab := hl
   klt k c hc hh := Nat.lt_of_lt_of_le (h.klt k c hc hh) hbo
@@ -453,7 +454,7 @@ theorem mi_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
   have T : AllE (MeanSureAt s.g s.soft) (fEs (laz :: R) th.there) := by
     rw [← elEs_nextF laz th R γ]; exact fun p hp => D.tree _ (List.mem_cons_self ..) p hp
   rw [fEs, List.flatMap_cons, AllE.append] at T
-  have A := allE_leap (fun _ _ => leapKeeps_mean) (fun c _ _ _ r _ => Or.inl (Or.inl rfl)) h T.1
+  have A := allE_leap (fun _ _ => leapKeeps_mean) (fun c _ _ _ r _ => Or.inl (sureRoot_bunt r)) h T.1
   refine MI.top D ?_
   rw [elEs_nextF, ← List.cons_append, fEs, List.flatMap_append, AllE.append]
   exact ⟨A, T.2⟩
@@ -581,7 +582,7 @@ theorem mi_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom
       rw [hs]; exact h
     · rcases he p hp with h | h
       · exact hold p (List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ h)))
-      · exact fun c _ _ _ r _ => Or.inl (Or.inl h)
+      · exact fun c _ _ _ r _ => Or.inl (by rw [h]; exact sureRoot_bunt r)
   · exact hold p (List.mem_append_right _ (List.mem_append_right _ hp))
 
 /-! ## `+split` (track W28m: the walk of `RunTreeFrame.lean` at `MeanSureAt`) -/
@@ -662,15 +663,15 @@ theorem splitSure_root {s : Sure S} {o r : Nat} {g g' : Comp.Gen Map} {sh st : S
   simp only [Prod.mk.injEq] at e2
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e2
   obtain ⟨-, hdef, hpair, hnone⟩ := splitNeed_state hd e1
-  rcases h with h | ⟨hp, hl⟩
-  · simp only [Sure.bunt, Sure.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    rw [splitLok_nil toList_empty, Option.some.injEq, Prod.mk.injEq] at hlk
+  obtain ⟨hn | hp, hl⟩ := h
+  · dsimp only at hn hl
+    subst hn
+    rw [splitLok_nil hl, Option.some.injEq, Prod.mk.injEq] at hlk
     obtain ⟨rfl, rfl⟩ := hlk
     obtain ⟨hx, -⟩ := hnone rfl
     simp only [Prod.mk.injEq] at hx
     obtain ⟨rfl, rfl⟩ := hx
-    exact Or.inl ⟨Or.inl rfl, Or.inl rfl⟩
+    exact Or.inl ⟨sureRoot_bunt r, sureRoot_bunt r⟩
   · rw [splitLok_nil hl, Option.some.injEq, Prod.mk.injEq] at hlk
     obtain ⟨rfl, rfl⟩ := hlk
     cases hp with
@@ -680,12 +681,12 @@ theorem splitSure_root {s : Sure S} {o r : Nat} {g g' : Comp.Gen Map} {sh st : S
       obtain ⟨hx, -⟩ := hpair _ _ rfl
       simp only [Prod.mk.injEq] at hx
       obtain ⟨rfl, rfl⟩ := hx
-      exact Or.inl ⟨Or.inr ⟨hp', toList_empty⟩, Or.inl rfl⟩
+      exact Or.inl ⟨⟨Or.inr hp', toList_empty⟩, sureRoot_bunt r⟩
     | tl hq' =>
       obtain ⟨hx, -⟩ := hpair _ _ rfl
       simp only [Prod.mk.injEq] at hx
       obtain ⟨rfl, rfl⟩ := hx
-      exact Or.inl ⟨Or.inl rfl, Or.inr ⟨hq', toList_empty⟩⟩
+      exact Or.inl ⟨sureRoot_bunt r, ⟨Or.inr hq', toList_empty⟩⟩
 
 /-- **The walk's preorder at `MI`**: from a state with its blocks below `bo`, what `MeanTie` reads grows and
 the blocks stay below `bo`; the drop flag is kept. -/
