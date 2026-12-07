@@ -1,13 +1,17 @@
 import lemmas.Ska.DownParTreeSplit
 
 /-!
-# `+simple-next` at `DI` (track C10, after C9e's `ElOK`)
+# `+simple-next` and the leaves at `DI` (tracks C10, C10b; after C9e's `ElOK`)
 
 `kuStepsGS_of`'s `hsimpleNext`: a `%next` goal is kept; `%done` (no rider: `ElOK`) becomes a `%next`
 goal at a fresh `%don` block, its one register fresh; `%pick` becomes a `%next` goal at a fresh `%brn`
 block, its register fresh and its riders moved from the two targets to the block, which jumps to both.
 
 * **`di_simpleNext`** (`hsimpleNext`).
+* (track C10b) `+from` per label: `flat_fromSure`, **`tw_fromL`** (mutual with `tw_fromForks`,
+  `tw_fromBonds`), **`di_fromL`** (a law, `DI.nextLaw`); the leaves: **`di_bomb`** (the riders at the
+  fresh `%bom` label, which no jump reaches), **`di_pickOne`** (`%1` naming a branch of a `%pick`),
+  **`di_leaf`** (`hleaf`).
 -/
 
 set_option linter.unusedSectionVars false
