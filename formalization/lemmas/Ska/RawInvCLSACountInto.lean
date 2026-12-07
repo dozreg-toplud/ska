@@ -31,6 +31,7 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+  {St : Comp.Gen Map → Prop} [SCSt (Map := Map) St]
 
 /-! ## Helpers -/
 
@@ -38,7 +39,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 def scitT (tack : List (Bool × Need)) : List Nat := tack.flatMap fun e => flattenNeed e.2
 
 theorem scit_frame {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} (X : List Nat)
-    (h : SCR (Map := Map) ri m ro) : SCR (Map := Map) (ri ++ X) m (fun x => ro x ++ X) := by
+    (h : SCR (Map := Map) (St := St) ri m ro) : SCR (Map := Map) (St := St) (ri ++ X) m (fun x => ro x ++ X) := by
   intro g x g' s e
   obtain ⟨s1, l1, c1⟩ := h g x g' s e
   exact ⟨s1, l1, fun y => by have := c1 y; simp only [List.count_append]; omega⟩
@@ -79,7 +80,7 @@ theorem scit_defs_cons (a b d : Nat) (ops : List Pole) : defsOf (Pole.con a b d 
 
 /-! ## `+must` and the loop of `+into-need` -/
 
-theorem scit_must (ned : Need) : SCR (Map := Map) (flattenNeed ned) (must ned) (fun x => flattenNeed x.2) := by
+theorem scit_must (ned : Need) : SCR (Map := Map) (St := St) (flattenNeed ned) (must ned) (fun x => flattenNeed x.2) := by
   cases ned with
   | none =>
     exact sc_bind (sc_re _) fun r => sc_pure fun y => by simp only [scit_fn, scit_ft, List.nil_append]; exact Nat.le_refl _
@@ -92,7 +93,7 @@ theorem scit_must (ned : Need) : SCR (Map := Map) (flattenNeed ned) (must ned) (
 /-- **The loop of `+into-need`** with its potential. -/
 theorem scit_loop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
     (∀ op ∈ ops, trOp op = false) →
-    SCR (Map := Map) (flattenNeed ned ++ scitT tack ++ defsOf ops) (intoLoop o axe ned tack ops)
+    SCR (Map := Map) (St := St) (flattenNeed ned ++ scitT tack ++ defsOf ops) (intoLoop o axe ned tack ops)
       (fun x => flattenNeed x.1 ++ flattenNeed x.2) := by
   intro axe
   induction axe using Nat.strongRecOn with
@@ -145,7 +146,7 @@ theorem scit_loop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool ×
         List.count_append] <;> omega
 
 theorem scit_need (axe : Nat) (ned : Need) (o : Nat) :
-    SCR (Map := Map) (flattenNeed ned) (intoNeed axe ned o) (fun x => flattenNeed x.1 ++ flattenNeed x.2) := by
+    SCR (Map := Map) (St := St) (flattenNeed ned) (intoNeed axe ned o) (fun x => flattenNeed x.1 ++ flattenNeed x.2) := by
   unfold intoNeed
   split
   · exact sc_fail
@@ -155,7 +156,7 @@ theorem scit_need (axe : Nat) (ned : Need) (o : Nat) :
         (fun y => by simp [scitT, defsOf]) (fun _ _ => Nat.le_refl _)
 
 theorem scit_sure (axe : Nat) (s : Sure S) (o : Nat) :
-    SCR (Map := Map) (flattenNeed s.ned) (intoSure axe s o)
+    SCR (Map := Map) (St := St) (flattenNeed s.ned) (intoSure axe s o)
       (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) := by
   intro g x g' st e
   unfold intoSure at e
@@ -194,7 +195,7 @@ theorem scit_sarR_mk (s : Sure S) (f : List (ForkE S)) (b : List (Nat × Lazy S)
 mutual
 /-- **The count of `intoLoopL`.** -/
 theorem scit_loopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat),
-    SCR (Map := Map) (sarR l) (intoLoopL axe l o) (fun x => sarR x.1 ++ sarR x.2)
+    SCR (Map := Map) (St := St) (sarR l) (intoLoopL axe l o) (fun x => sarR x.1 ++ sarR x.2)
   | mk s f b, o => by
     rw [intoLoopL, scit_sarR_mk]
     refine sc_bind (scit_frame _ (scit_sure axe s o)) fun p => ?_
@@ -223,7 +224,7 @@ theorem scit_loopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat),
 
 /-- Its count over the forks. -/
 theorem scit_forks (axe : Nat) : ∀ (f : List (ForkE S)),
-    SCR (Map := Map) (regsL (forkEntries f)) (intoForks axe f)
+    SCR (Map := Map) (St := St) (regsL (forkEntries f)) (intoForks axe f)
       (fun q => regsL (forkEntries q.1) ++ regsL (forkEntries q.2))
   | [] => by
     rw [intoForks]
@@ -256,7 +257,7 @@ theorem scit_forks (axe : Nat) : ∀ (f : List (ForkE S)),
 
 /-- Its count over the bonds. -/
 theorem scit_bonds (axe : Nat) : ∀ (b : List (Nat × Lazy S)),
-    SCR (Map := Map) (regsL (bondEntries b)) (intoBonds axe b)
+    SCR (Map := Map) (St := St) (regsL (bondEntries b)) (intoBonds axe b)
       (fun q => regsL (bondEntries q.1) ++ regsL (bondEntries q.2))
   | [] => by
     rw [intoBonds]
@@ -281,20 +282,14 @@ theorem scit_bonds (axe : Nat) : ∀ (b : List (Nat × Lazy S)),
 end
 
 /-- **The field `into` of `SarStepsW`.** -/
-theorem scit_into : ∀ (nex : NextL S) (axe : Nat), nex.th.args = [] →
-    SCR (Map := Map) (sarR nex.laz) (intoL nex axe) (fun x => sarR x.1 ++ sarR x.2.1) := by
-  intro nex axe ha
+theorem scit_into : ∀ (nex : NextL S) (axe : Nat), KeepSt St (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) →
+    SCR (Map := Map) (St := St) (sarR nex.laz) (intoL nex axe) (fun x => sarR x.1 ++ sarR x.2.1) := by
+  intro nex axe hE
   unfold intoL
-  refine sc_bind (r1 := fun _ => sarR nex.laz)
-    (sc_emit (fun op h => absurd h List.not_mem_nil) (fun j hj a hm => ?_) (fun z => ?_)) fun o => ?_
-  · simp only [getJmps, List.mem_singleton] at hj
-    subst hj
-    rw [ha] at hm
-    exact absurd hm List.not_mem_nil
-  · simp [blockDefs]
-  · refine sc_bind (r1 := fun p => sarR p.1 ++ sarR p.2) (scit_loopL axe nex.laz o) fun p => ?_
-    obtain ⟨d, r⟩ := p
-    exact sc_pure fun z => Nat.le_refl _
+  refine sc_bind (r1 := fun _ => sarR nex.laz) (sc_emitK hE (fun z => by simp [blockDefs])) fun o => ?_
+  refine sc_bind (r1 := fun p => sarR p.1 ++ sarR p.2) (scit_loopL axe nex.laz o) fun p => ?_
+  obtain ⟨d, r⟩ := p
+  exact sc_pure fun z => Nat.le_refl _
 
 end Raw
 end SkaModel

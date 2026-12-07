@@ -358,7 +358,7 @@ structure SarStepsW (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [
   kerf : ∀ (nex : NextL S), nex.th.args = [] → SCR (Map := Map) (sarR nex.laz) (kerf nex) (fun x => [x.2])
 
 theorem sarSteps_of (W : SarStepsW S Map) : SarSteps S Map :=
-  ⟨W.split, W.into, W.copy, sar_mede, W.collapse, W.kerf, sar_fromL_field⟩
+  ⟨W.split, W.into, W.copy, fun th k laz ha => sar_mede th k laz (sarSt_emitHop ha), W.collapse, W.kerf, sar_fromL_field⟩
 
 /-- **`TopSAR` on `PlainN`** from the five open walk counts. -/
 theorem topSAR_plainW (W : SarStepsW S Map) {env : CallEnv} {nm : Nomm} (hp : PlainN nm) : TopSAR S Map env nm :=

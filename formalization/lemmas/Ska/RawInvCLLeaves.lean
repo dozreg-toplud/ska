@@ -34,7 +34,10 @@ open Nock Opt Comp Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
 
 /-- **The five definition counts**: every field of `SarStepsW` proved. -/
-theorem sarStepsW : SarStepsW S Map := ⟨scsp_split, scit_into, sccp_copy, sccl_collapse, sckf_kerf⟩
+theorem sarStepsW : SarStepsW S Map :=
+  ⟨fun nex ha => scsp_split nex (sarSt_emitHop ha), fun nex axe ha => scit_into nex axe (sarSt_emitHop ha),
+    fun first second ha => sccp_copy first second (sarSt_emitHop ha),
+    sccl_collapse, fun nex ha => sckf_kerf nex (sarSt_emitHop ha)⟩
 
 /-- **Single assignment of the raw blocks after the top run** on `PlainN`. -/
 theorem topSAR_plain {env : CallEnv} {nm : Nomm} (hp : PlainN nm) : TopSAR S Map env nm :=

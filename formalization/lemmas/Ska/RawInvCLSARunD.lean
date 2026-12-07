@@ -47,7 +47,9 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- **The walks' counts, all proved.** -/
 theorem ksd_steps : SarSteps S Map :=
-  sarSteps_of ⟨scsp_split, scit_into, sccp_copy, sccl_collapse, sckf_kerf⟩
+  sarSteps_of ⟨fun nex ha => scsp_split nex (sarSt_emitHop ha), fun nex axe ha => scit_into nex axe (sarSt_emitHop ha),
+    fun first second ha => sccp_copy first second (sarSt_emitHop ha), sccl_collapse,
+    fun nex ha => sckf_kerf nex (sarSt_emitHop ha)⟩
 
 /-! ## `+need-ord-alloc-regs` -/
 
