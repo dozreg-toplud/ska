@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hK`'S MONO GUARD ON ONE LEAF; `KeyUndefC` A THEOREM (track H2, 2026-12-08, continuation of H1,
+  `reports-2026-12-08/track-H2.md`; 6549a4c6 .. 81dc3f1e).  `StraightA`, `ProxEnd`, `KeyUndefC`, `NskEndC`,
+  `straightA_of`, `proxEndC_of` take the run `R` and the class `C` (old statements their instances at `runLCM env true
+  ~`, `NoSixC`); new `TopKerfA`, `guard_finishLUR`, `straightA_keys`, `topKerfA_lcm`.  New `Glue/MonoLeavesGuard.lean`:
+  `keyUndefC_plainD` (D's `kdm_topU`), `keyUndefC_lch` (U2's `cnt_luFin`), `guardMonoC_plainDM`, `nskEndC_plainD`
+  (from G's `SDWEndC`), `guardH_of`, `monoEntry_of`.  `ClassLeaves15.guard` asked on `PlainDM` in place of `NoSixM`
+  (narrower; the only class it is read at).  EXECUTED (`checks/Glue/MonoLeavesGuardCheck.lean`, 4.2 s; 7 direct calls,
+  7,920 `enumDX` nomms, 346 keys): `SDW`, no key split, no key defined, no `~` jump argument, everywhere.  Open:
+  `NskEndC` on `PlainD` (S, EXECUTED), `TopKerfA` at the hinted run (S), `ReadsIn` / `TrimBr` there (EXECUTED by H1).
+  Axioms [propext, Classical.choice, Quot.sound].
 - `Src` NEEDS NO NEW FORM; THE PLAIN `mid_src` FAILS ONLY IN THE JOINED SHAPE (track O50i, 2026-12-07, continuation
   of O50h, `reports-2026-12-07/track-O50i.md`; b01bf6a6 .. 423f48ce).  At `RobustKids`' meet mode (`one = true`)
   O50h's meet gap is already `Src.behind` at the join after the pass; an edge-knowledge form at a meet of two or more
