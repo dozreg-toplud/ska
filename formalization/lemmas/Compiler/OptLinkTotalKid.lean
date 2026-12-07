@@ -30,19 +30,18 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
 /-- **What COPY owes** (DIRECT is `Opt.kidDirect_dropped`): the walk of `+alias` reaches a block `G`
 that a COPY kid `B` guarded at `G` dominates with an empty `rev.gen` (its `Src` meets skipping blocks
-of `dead`, which the walk drops, track O29).  PROVED: `copyDropped`. -/
+of the edges `ex` excluded, which have left `rev.gen` (`ExGone`, track O33)).  PROVED: `copyDropped`. -/
 def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (dead : Nat → Prop) (B G : Nat)
+  ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (ex : Nat → Nat → Prop) (B G : Nat)
     (pre l : List Nat) (g : AGen Map), TotInv bl → TopoInvR bl topo rev →
-    (∀ G, dead G → Reach bl G → ∀ pre l g, topo = pre ++ G :: l →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0) →
-    KidCopy bl dead B G → Dom bl B G → Reach bl G →
+    ExGone pick nargs bl topo rev ex →
+    KidCopy bl ex B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
 /-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
 theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) : CopyDropped Map pick :=
-  fun _ _ _ _ _ _ _ _ _ _ hJ hT hdead hc hd hR hto hw =>
-    kidCopy_dropped hpick (dInvR_dInvS hJ) hT hdead hc hd hR hto hw
+  fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd hR hto hw =>
+    kidCopy_dropped hpick (dInvR_dInvS hJ) hT hex hc hd hR hto hw
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
 defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
@@ -81,6 +80,10 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 #print axioms Opt.kidCopy_dropped
 #print axioms Opt.kid_dropped
 #print axioms Opt.deadN_dropped
+#print axioms Opt.exN_gone
+#print axioms Opt.kg_drop_gone
+#print axioms Opt.src_dom
+#print axioms Opt.guard_of_knower
 #print axioms Opt.kinv_src
 #print axioms copyDropped
 #print axioms readsKept_of_kidGate

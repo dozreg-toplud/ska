@@ -57,63 +57,75 @@ def behindL (c : Ctx) (q r v : Nat) : Bool :=
       | none => false
     | _ => false
 
-/-- **`Src` at every block** for one `(s, v)`, given the `dead` blocks (fuel: the chain of copies). -/
-def knowArr (c : Ctx) (dead : Array Bool) : Nat → Nat → Nat → Array Bool
+/-- The joins where `Src` admits a meet (track O31): every join (`meetAny`, the form of track O29), or
+only those whose edges all carry arguments (`argsIn`, `Opt.ArgsIn`). -/
+def meetAny (_ : Ctx) (_ : Nat) : Bool := true
+
+def argsIn (c : Ctx) (J : Nat) : Bool :=
+  (c.pr.getD J []).all fun E => match getB c.a E with
+    | some bE => (getJmps bE.fin).all fun j => j.there != J || !j.args.isEmpty
+    | none => true
+
+/-- **`Src` at every block** for one `(s, v)`, given the `dead` blocks and the joins `mk` admits for a
+meet (fuel: the chain of copies). -/
+def knowArr (mk : Ctx → Nat → Bool) (c : Ctx) (dead : Array Bool) : Nat → Nat → Nat → Array Bool
   | 0, _, _ => Array.replicate c.a.size false
   | f + 1, s, v =>
     let movs := (blocks c.a).filterMap fun (D, b) =>
       (b.body.findSome? fun op => match op with
         | Pole.mov u s' => if s' == s then some u else none
-        | _ => none).map fun u => (D, knowArr c dead f u v)
+        | _ => none).map fun u => (D, knowArr mk c dead f u v)
     c.order.foldl (fun k q =>
       let ds := c.dl.getD q []
       let b := behindL c q s v ||
         movs.any (fun (D, ar) => ds.contains D && ar.getD D false) ||
-        ds.any (fun J => J != 0 && let ps := c.pr.getD J []
+        ds.any (fun J => J != 0 && mk c J && let ps := c.pr.getD J []
           ps.any (fun E => k.getD E false) && ps.all (fun E => k.getD E false || dead.getD E false))
       k.setIfInBounds q b) (Array.replicate c.a.size false)
 
-def knowAt (c : Ctx) (dead : Array Bool) (q s v : Nat) : Bool := (knowArr c dead (c.a.size + 1) s v).getD q false
+def knowAt (mk : Ctx → Nat → Bool) (c : Ctx) (dead : Array Bool) (q s v : Nat) : Bool :=
+  (knowArr mk c dead (c.a.size + 1) s v).getD q false
 
 /-- The guard at `G` of the `~` edges `sig` into `J`. -/
-def guardV (c : Ctx) (dead : Array Bool) (G J : Nat) (sig : List Nat) : Bool :=
+def guardV (mk : Ctx → Nat → Bool) (c : Ctx) (dead : Array Bool) (G J : Nat) (sig : List Nat) : Bool :=
   (c.dl.getD G []).any fun L => match c.pr.getD L [] with
     | [X] => (c.dl.getD X []).contains J && match getB c.a X with
-      | some bX => (sides bX.fin).any fun (cr, L', u', _) => L' == L && sig.all fun E => knowAt c dead E cr (1 - u')
+      | some bX => (sides bX.fin).any fun (cr, L', u', _) => L' == L && sig.all fun E => knowAt mk c dead E cr (1 - u')
       | none => false
     | _ => false
 
-/-- **The verdict at a kid `K`** (COPY guarded at `G`): `1` DIRECT, `2` COPY, `0` neither. -/
-def kidV (c : Ctx) (dead : Array Bool) (K G : Nat) : Nat :=
+/-- **The verdict at a kid `K`** (COPY guarded at `G`): `1` DIRECT, `2` COPY, `0` neither (COPY with at
+most `sm` `~` edges into the join, track O31). -/
+def kidV (mk : Ctx → Nat → Bool) (c : Ctx) (dead : Array Bool) (K G : Nat) (sm : Nat := 1000000) : Nat :=
   match c.pr.getD K [] with
   | [q] => match getB c.a q with
     | none => 0
     | some bq => match (sides bq.fin).filter (·.2.1 == K) with
       | [(s, _, dv, _)] =>
         let v := 1 - dv
-        if knowAt c dead q s v then 1
+        if knowAt mk c dead q s v then 1
         else if (c.dl.getD q []).any (fun J => J != 0 &&
             match splitIns c.a c.pr J s with
             | none => false
-            | some (vals, sig) => vals.all (fun (E, u) => knowAt c dead E u v) &&
-                (sig.isEmpty || guardV c dead G J sig)) then 2
+            | some (vals, sig) => sig.length ≤ sm && vals.all (fun (E, u) => knowAt mk c dead E u v) &&
+                (sig.isEmpty || guardV mk c dead G J sig)) then 2
         else 0
       | _ => 0
   | _ => 0
 
 /-- The blocks of level `k` (`DeadN`). -/
-def deadArr (c : Ctx) : Nat → Array Bool
+def deadArr (mk : Ctx → Nat → Bool) (c : Ctx) : Nat → Array Bool
   | 0 => Array.replicate c.a.size false
-  | k + 1 => let dk := deadArr c k
-    (List.range c.a.size).toArray.map fun G => (c.dl.getD G []).any fun K => kidV c dk K G != 0
+  | k + 1 => let dk := deadArr mk c k
+    (List.range c.a.size).toArray.map fun G => (c.dl.getD G []).any fun K => kidV mk c dk K G != 0
 
 /-- At level `k ≥ 1`: `(bad block, best verdict of a kid dominating it)`. -/
-def levelV (k n : Nat) (l : List (Nat × Blob)) : List (Nat × Nat) :=
+def levelV (k n : Nat) (l : List (Nat × Blob)) (mk : Ctx → Nat → Bool := meetAny) : List (Nat × Nat) :=
   let c := mkCtx l
   let bad := badBlocks n c.a (reach c.a)
   if bad.isEmpty then [] else
-  let dk := deadArr c (k - 1)
-  bad.map fun B => (B, ((c.dl.getD B []).map fun K => kidV c dk K B).foldl max 0)
+  let dk := deadArr mk c (k - 1)
+  bad.map fun B => (B, ((c.dl.getD B []).map fun K => kidV mk c dk K B).foldl max 0)
 
 /-- **The OPEN case**: the twins `33`, `34` of the test of the join parameter `5` at `32` are COPY kids
 with opposite `v` (value edge `15`, behind `1 = 0` and `1 = 1`; `~` edge `10`, guard `32`, the side
