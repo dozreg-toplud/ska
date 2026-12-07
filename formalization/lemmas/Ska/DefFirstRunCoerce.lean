@@ -17,7 +17,8 @@ input need apart for the entry's sure need (`sure-loop`).  At a plain block it p
 requirement `[src ned]` of the soft call (`+soft-ask`), which `+soft-emit` turns into ops at the
 call's HEAD.  So the kill of a register of the entry's need moves from the key `o` to the head.
 
-* `Ask`, `AskGrow`: a register asked at a key; the soft map grown by asks (heads kept).
+* `Ask`, `AskGrow`: a register asked at a key; the soft map grown by asks (all but `req` kept, track
+  O49g; was: heads kept).
 * **`CoR`**: what a stretch of `+coerce-lazy` does (ops in front of blocks that read first only input
   registers and define each register the stretch must cover unless it is asked there, and only the
   registers it may define or fresh ones; the soft map grown by asks of such registers), `CoR.refl`,
@@ -56,7 +57,7 @@ whose registers meet `Q` at the key, from sources meeting `Ns` (track O49e: the 
 `+soft-emit` reads at the heads). -/
 def AskGrow (Ns : Nat → Prop) (Q : Nat → Nat → Prop) (m m' : Map SoftCall) : Prop :=
   (∀ k c, HoonMap.get m k = some c → ∃ c', HoonMap.get m' k = some c' ∧ ∀ q ∈ c.req, q ∈ c'.req) ∧
-  ∀ k c', HoonMap.get m' k = some c' → ∃ c, HoonMap.get m k = some c ∧ c'.head = c.head ∧
+  ∀ k c', HoonMap.get m' k = some c' → ∃ c, HoonMap.get m k = some c ∧ c' = { c with req := c'.req } ∧
     ∀ q ∈ c'.req, q ∈ c.req ∨ (Ns q.1 ∧ ∀ y ∈ flattenNeed q.2, Q k y)
 
 theorem AskGrow.refl (Ns : Nat → Prop) (Q : Nat → Nat → Prop) (m : Map SoftCall) : AskGrow Ns Q m m :=
@@ -77,7 +78,7 @@ theorem AskGrow.trans {Ns : Nat → Prop} {Q : Nat → Nat → Prop} {m1 m2 m3 :
    fun k c3 h3 => by
     obtain ⟨c2, h2, e2, r2⟩ := b.2 k c3 h3
     obtain ⟨c1, h1, e1, r1⟩ := a.2 k c2 h2
-    refine ⟨c1, h1, e2.trans e1, fun q hq => ?_⟩
+    refine ⟨c1, h1, e2.trans (by rw [e1]), fun q hq => ?_⟩
     rcases r2 q hq with hq | hq
     · exact r1 q hq
     · exact Or.inr hq⟩
@@ -474,7 +475,8 @@ theorem gxl_entries {R : Nat} {o : Nat} {laz : Lazy S} (h : GXL R laz) :
 modulo `unproxy` with each soft head's virtual ops (`Post`, `vOpsL`) is below `re`, has no definition
 and is no req register (track O49f: stated as `SoftInv` over `softCalls`, with the two state facts
 `+soft-done` reads: not dropping, and `unproxy` keeps the fresh and the req registers, from
-`DFCoEnd.unp`).  A register the ops of `+coerce-lazy` read first, or a source of one of its
+`DFCoEnd.unp`; track O49g: keyed, with the structural facts `SoftSese` from `DFCoEnd.sese`, kept by
+the asks and the prologues).  A register the ops of `+coerce-lazy` read first, or a source of one of its
 asks, is an input register (fresh, so neither); any other is live in the run's end's virtual blocks
 with the tree's kills (each entry's need is defined by its ops, or asked at its soft key, whose head
 is the only block that jumps there and defines it virtually: `liveK_sim`) and so an orphan, which no
@@ -517,7 +519,8 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
   have asks3 : ∀ y z, y ∈ softV g3.soft z → y ∈ softV g1.soft z ∨
       ∃ k, EntK ((nex.th.there, nex.laz) :: entries nex.laz) k y ∨ k2 ≤ y := fun y z hy => by
     obtain ⟨k, c, hc, hz, q, hq, hyq⟩ := softV_mem.mp hy
-    obtain ⟨c1, hc1, eh, hr⟩ := AG.2 k c hc
+    obtain ⟨c1, hc1, eh0, hr⟩ := AG.2 k c hc
+    have eh : c.head = c1.head := by have := congrArg SoftCall.head eh0; exact this
     rcases hr q hq with hq1 | hq1
     · exact Or.inl (softV_mem.mpr ⟨k, c1, hc1, eh ▸ hz, q, hq1, hyq⟩)
     · exact Or.inr ⟨k, hq1.2 y hyq⟩
@@ -551,23 +554,36 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
       · have := softLt x z d; omega
       · have := (tree k x d).1; omega
       · omega
-  refine ⟨by rw [edr]; exact hd, fun y hy => ?_, fun bl3 hP3 r hl3 => ?_⟩
+  -- (track O49g) the structural facts: the asks keep all but `req`, the prologues keep the ends
+  have sese : ∀ c ∈ softCalls g3.soft, SoftSese g3.g.blocks nex.th.there c.1 c.2 := by
+    rintro ⟨o, c⟩ hc
+    obtain ⟨c1, hc1, eh, -⟩ := AG.2 o c (mem_softCalls.mp hc)
+    have hfin : ∀ k, (HoonMap.get g3.g.blocks k).map Blob.fin = (HoonMap.get g1.g.blocks k).map Blob.fin :=
+      fun k => by
+        rw [pP k]
+        show Option.map Blob.fin (Option.map (pre (P k)) (HoonMap.get g1.g.blocks k)) = _
+        cases HoonMap.get g1.g.blocks k <;> rfl
+    have e1 : c.head = c1.head := by have := congrArg SoftCall.head eh; exact this
+    have e2 : c.last = c1.last := by have := congrArg SoftCall.last eh; exact this
+    have e3 : c.plain = c1.plain := by have := congrArg SoftCall.plain eh; exact this
+    exact SoftSese.transfer (c := c1) (c' := c) hfin e1 e2 e3 (E.sese o c1 hc1)
+  refine ⟨by rw [edr]; exact hd, fun y hy => ?_, fun bl3 hP3 r hl3 => ?_, sese⟩
   · show unproxy g3.g.cond y = y
     rw [ec]
     rcases hy with hy | ⟨c, hc, p, hp, hy⟩
     · exact E.unp y (Or.inl (by omega))
-    · obtain ⟨x, hx⟩ := mem_softCalls.mp hc
+    · obtain ⟨x, hx⟩ := mem_softCalls_map.mp hc
       rcases asks3 y c.head (softV_mem.mpr ⟨x, c, hx, rfl, p, hp, hy⟩) with d | ⟨k, d | d⟩
       · exact E.unp y (Or.inr ⟨c.head, Or.inr d⟩)
       · exact (tree k y d).2
       · exact E.unp y (Or.inl (by omega))
   suffices H : r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x from
     ⟨H.1, H.2.1, fun c hc p hp hr => by
-      obtain ⟨x, hx⟩ := mem_softCalls.mp hc
+      obtain ⟨x, hx⟩ := mem_softCalls_map.mp hc
       exact H.2.2 c.head (softV_mem.mpr ⟨x, c, hx, rfl, p, hp, hr⟩)⟩
   rw [ec] at hP3
-  obtain ⟨bl1', hP1'⟩ := post_exists (vOpsL (unproxy g1.g.cond) (softCalls g3.soft)) (unpM g1.g)
-  obtain ⟨bl1, hP1⟩ := post_exists (vOpsL (unproxy g1.g.cond) (softCalls g1.soft)) (unpM g1.g)
+  obtain ⟨bl1', hP1'⟩ := post_exists (vOpsL (unproxy g1.g.cond) ((softCalls g3.soft).map Prod.snd)) (unpM g1.g)
+  obtain ⟨bl1, hP1⟩ := post_exists (vOpsL (unproxy g1.g.cond) ((softCalls g1.soft).map Prod.snd)) (unpM g1.g)
   have pre13 : Prep (fun k => (P k).map (renPole (unproxy g1.g.cond))) bl1' bl3 := fun k => by
     rw [hP3 k, pU k, hP1' k]
     cases HoonMap.get (unpM g1.g) k <;> simp only [Option.map_none, Option.map_some, pre_post]
@@ -582,25 +598,27 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
       (fun ⟨c, hc, _⟩ => ?_)).elim (fun h => orph r (E.orphan bl1 hP1 r h)) fun ⟨x, hx, e⟩ => e ▸ inp x hx
     · rw [hP1'] at hb2
       obtain ⟨b0, h0, rfl⟩ := Option.map_eq_some_iff.mp hb2
-      refine ⟨post (vOpsL (unproxy g1.g.cond) (softCalls g1.soft) k) b0, by rw [hP1, h0]; rfl, rfl, rfl,
+      refine ⟨post (vOpsL (unproxy g1.g.cond) ((softCalls g1.soft).map Prod.snd) k) b0, by rw [hP1, h0]; rfl, rfl, rfl,
         fun y hy => ?_, fun y hy => ?_⟩
       · rcases opsRF_append.mp hy with hy | ⟨hn, hy⟩
         · exact Or.inl (opsRF_append.mpr (Or.inl hy))
         · obtain ⟨c, hc, hk, q, hq, rfl⟩ := opsRF_vOpsL.mp hy
-          obtain ⟨x, hx⟩ := mem_softCalls.mp hc
-          obtain ⟨c1, hc1, eh, hr⟩ := AG.2 x c hx
+          obtain ⟨x, hx⟩ := mem_softCalls_map.mp hc
+          obtain ⟨c1, hc1, eh0, hr⟩ := AG.2 x c hx
+          have eh : c.head = c1.head := by have := congrArg SoftCall.head eh0; exact this
           rcases hr q hq with hq1 | hq1
           · exact Or.inl (opsRF_append.mpr (Or.inr ⟨hn, opsRF_vOpsL.mpr
-              ⟨c1, mem_softCalls.mpr ⟨x, hc1⟩, eh ▸ hk, q, hq1, rfl⟩⟩))
+              ⟨c1, mem_softCalls_map.mpr ⟨x, hc1⟩, eh ▸ hk, q, hq1, rfl⟩⟩))
           · exact Or.inr ⟨q.1, hq1.1, rfl⟩
       · simp only [post, defsOf_append, List.mem_append] at hy ⊢
         refine hy.elim (fun hy => Or.inl (Or.inl hy)) fun hy => Or.inl (Or.inr ?_)
         obtain ⟨c1, hc1, hk, q, hq, y', hy', rfl⟩ := mem_defsOf_vOpsL.mp hy
-        obtain ⟨x, hx⟩ := mem_softCalls.mp hc1
+        obtain ⟨x, hx⟩ := mem_softCalls_map.mp hc1
         obtain ⟨c3, hc3, hr⟩ := AG.1 x c1 hx
-        obtain ⟨c1', hc1', eh, -⟩ := AG.2 x c3 hc3
+        obtain ⟨c1', hc1', eh0, -⟩ := AG.2 x c3 hc3
+        have eh : c3.head = c1'.head := by have := congrArg SoftCall.head eh0; exact this
         rw [hx] at hc1'; cases hc1'
-        exact mem_defsOf_vOpsL.mpr ⟨c3, mem_softCalls.mpr ⟨x, hc3⟩, eh.trans hk, q, hr q hq, y', hy', rfl⟩
+        exact mem_defsOf_vOpsL.mpr ⟨c3, mem_softCalls_map.mpr ⟨x, hc3⟩, eh.trans hk, q, hr q hq, y', hy', rfl⟩
     · rcases cP x y hk with hd' | ⟨c3, hc3, q, hq, hyq⟩
       · left; right
         rw [defsOf_ren, ← (tree x y hk).2]
@@ -609,13 +627,14 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
     · obtain ⟨c3, hc3, q, hq, y', hy', rfl⟩ := hm
       rw [hP1'] at hb
       obtain ⟨b0, h0, rfl⟩ := Option.map_eq_some_iff.mp hb
-      obtain ⟨c1, hc1, eh, -⟩ := AG.2 _ c3 hc3
+      obtain ⟨c1, hc1, eh0, -⟩ := AG.2 _ c3 hc3
+      have eh : c3.head = c1.head := by have := congrArg SoftCall.head eh0; exact this
       have ek := E.into k b0 j c1 h0 hj hc1
       left
       rw [mem_blockDefs]
       right
       simp only [post, defsOf_append, List.mem_append]
-      exact Or.inr (mem_defsOf_vOpsL.mpr ⟨c3, mem_softCalls.mpr ⟨_, hc3⟩, eh.trans ek.symm, q, hq, y', hy', rfl⟩)
+      exact Or.inr (mem_defsOf_vOpsL.mpr ⟨c3, mem_softCalls_map.mpr ⟨_, hc3⟩, eh.trans ek.symm, q, hq, y', hy', rfl⟩)
     · obtain ⟨c1, hc1, -, -⟩ := AG.2 _ c hc
       rw [E.ent] at hc1; cases hc1
   · -- read first by the stage's ops: an input register
