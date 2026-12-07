@@ -44,6 +44,7 @@ theorem gFam_nonEmpty : GFam (S := S) (NonEmptyG (Map := Map)) :=
    fun _ _ => List.cons_ne_nil _ _, fun _ _ => List.cons_ne_nil _ _⟩
 
 theorem kuStepsGS_nonEmpty : KUStepsGS S Map (NonEmptyG (Map := Map)) where
+  past _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   neutral _ _ _ _ _ _ _ := fun _ _ _ _ _ i _ => i
   fork _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   sect _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
@@ -75,11 +76,14 @@ one run of the step, from a state where `DI` holds at the stack before and the s
 are distinct and below `re` (`GXl`: the potential at `noD`), to `DI` at the stack after.  C8's fillers:
 `fork` from `downParV_forkStack`, `sect` from `downParV_sect` and `DownParV.up`, `copy` / `pastFork` /
 `lazyShut` from `DownParV.mono` / `.up` with `mem_stackV`, `neutral` from `downParV_qm` /
-`downParV_fresh`, `tail` from `.mono` and a fresh label. -/
+`downParV_fresh`, `tail` from `.mono` and a fresh label, `past` from `.up` (a fresh hop or the same tree). -/
 theorem kuStepsGS_of {DI : List (GEl S) → GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
     (hneutral : ∀ (Gs : List (GEl S)) {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}, NC m →
       (∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo) →
       ∀ (s : GenSf Map) x s', P s.g → liftS m s = some (x, s') → DI Gs s → GXl s.g.re ri → DI Gs s')
+    (hpast : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S))
+      (Gs : List (GEl S)), NoA nex.th → ∀ (s : GenSf Map) x s', LL nex.laz s.g → liftS (pastL cod nex nom region) s = some (x, s') →
+      DI ((nex.goal, R) :: Gs) s → GXl s.g.re (sarR nex.laz) → DI ((x.goal, R) :: Gs) s')
     (hfork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (Gs : List (GEl S)) (s : GenSf Map) x s', LL nex.laz s.g →
       liftS (forkL nex rc) s = some (x, s') → DI ((nex.goal, R) :: Gs) s → GXl s.g.re (sarR nex.laz) →
       DI ((x.1.goal, []) :: (x.2.goal, []) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R) :: Gs) s')
@@ -101,6 +105,7 @@ theorem kuStepsGS_of {DI : List (GEl S) → GenSf Map → Prop} {Rq : Map SoftCa
       LL laz s.g → lazyShutS o laz s = some (x, s') → DI ((G, laz :: R) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR laz) →
       DI ((G, x :: R) :: Gs) s')
     (hpot : SoftPot Rq) : KUStepsGS S Map DI Rq where
+  past cod nex nom region R Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R Gs hj s x s' p e i gx
   neutral Gs _ _ _ _ hb hr := keepI_ofGXl fun s x s' p e i gx => hneutral Gs hb hr s x s' p e i gx
   fork nex rc R Gs := keepI_ofGXl fun s x s' p e i gx => hfork nex rc R Gs s x s' p e i gx
   sect nex0 nex1 o0 o1 rb cb cw th R Gs := fun s x s' _ e i _ => hsect nex0 nex1 o0 o1 rb cb cw th R Gs s x s' e i

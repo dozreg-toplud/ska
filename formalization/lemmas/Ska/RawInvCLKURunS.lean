@@ -341,9 +341,11 @@ goal's riders on a tree-less goal at its target below them (`fork`); `+sect` put
 place of the two branch results (`sect`); `+past` of a fork (`pastFork`) replaces the top's tree; a
 block, then the goal of the sub-run at it on top, the old top's riders and fresh sure trees riding on it
 (`tail`); `+copy` merges the first rider into the result on top (`copy`); `+lazy-shut` replaces the first
-rider (`KUStepsGS.lazyShut`).  `KUStepsIS.toG` gives the instance at a constant family. -/
+rider (`KUStepsGS.lazyShut`); `+past` on the top, `tail` and `copy` are `KUBinI`'s fields.
+`KUStepsIS.toG` gives the instance at a constant family. -/
 structure KUStepsG (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
-    (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S) → σ → Prop) : Prop where
+    (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S) → σ → Prop) : Prop
+    extends KUBinI S Map π lf I NoA where
   neutral : ∀ (Gs : List (GEl S)) {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}, NC m →
     (∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo) → KeepI π (I Gs) (fun s => P (π s)) ri (lf m)
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (Gs : List (GEl S)),
@@ -356,13 +358,6 @@ structure KUStepsG (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [H
   pastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (th : Jmp) (R : List (Lazy S)) (Gs : List (GEl S)),
     KeepI π (I ((CGoalL.next laz th, R) :: Gs)) (fun _ => True) [] (lf (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD
       (fun _ => []) (fun l => I ((CGoalL.next l th, R) :: Gs))
-  tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (Gs : List (GEl S)),
-    b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
-    KeepI π (I ((G, R) :: Gs)) (fun _ => True) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
-      (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R) :: Gs))
-  copy : ∀ (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (Gs : List (GEl S)), NoA first.th →
-    KeepI π (I ((first.goal, second :: R) :: Gs)) (fun s => LL first.laz (π s) ∧ LL second (π s))
-      (sarR first.laz ++ sarR second) (lf (copyL first second)) noD (fun _ => []) (fun x => I ((x.goal, R) :: Gs))
 
 /-- **The soft run's steps over a goal stack** (track G1): `KUStepsG` lifted by `liftS`, `+lazy-shut`
 of the first rider (G1b), and the potential of the soft map. -/
@@ -391,12 +386,13 @@ theorem KUStepsI.lift (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat �
     (h : kurT id (fun _ => True) P ri m Q ro D) : kurT π J (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro D Xq :=
   kur_addI (hl h) (keepI_ofNoD (Ki.neutral hb (kur_rbP h)))
 
-/-- The fields `KUBinI` of the shared tails, from `neutral`, at jumps that pass nothing. -/
+/-- The fields `KUBinI` of the shared tails, from `neutral`, at jumps that pass nothing (track G1b: at
+the constant family). -/
 theorem KUStepsI.bin (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) :
-    KUBinI S Map π lf J NoA :=
-  ⟨fun cod nex nom region hj => Ki.neutral (nc_pastL cod nex nom region hj) (kur_rbP (kur_pastL St cod nex nom region)),
-    fun first second hj => Ki.neutral (nc_copyL first second hj) (kur_rbP (kur_copyL St first second)),
-    fun b hb hj => Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e⟩
+    KUBinI S Map π lf (fun _ => J) NoA :=
+  ⟨fun cod nex nom region _ _ hj => Ki.neutral (nc_pastL cod nex nom region hj) (kur_rbP (kur_pastL St cod nex nom region)),
+    fun first second _ _ hj => Ki.neutral (nc_copyL first second hj) (kur_rbP (kur_copyL St first second)),
+    fun b _ _ _ _ _ hb hj => Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e⟩
 
 /-- **A lifted step that grows `re` and `bo` and makes no parameter** (over any lift; `RBS` at `liftS`). -/
 theorem rbs_liftS {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (Ki : KUStepsI S Map π lf J) {m : CM Map α} (hb : NC m)
@@ -1142,13 +1138,12 @@ theorem kurs_finS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
 `fun _ => I` is a field of `KUStepsIS` (the tree steps are neutral) or `kurs_lazyShutS`. -/
 theorem KUStepsIS.toG (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) :
     KUStepsGS S Map (fun _ => I) Rq where
+  toKUBinI := Ki.bin St
   neutral _ := Ki.neutral
   fork nex rc _ _ := Ki.fork nex rc
   sect nex0 nex1 o0 o1 rb cb cw _ _ _ := Ki.sect nex0 nex1 o0 o1 rb cb cw
   pastFork cod laz nom _ _ _ := Ki.neutral (P := fun _ => True) (ri := []) (NC.liftO' (pastFork cod laz nom))
     fun g x g' _ e => rb_liftO _ g x g' e
-  tail b _ _ _ _ _ hb hj := Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e
-  copy first second _ _ hj := Ki.neutral (nc_copyL first second hj) (kur_rbP (kur_copyL St first second))
   lazyShut o laz _ _ _ := kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)
   pot := Ki.pot
 
