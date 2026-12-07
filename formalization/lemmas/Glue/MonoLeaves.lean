@@ -26,8 +26,9 @@ Here every one but `guard` is REDUCED to the facts the gate's own straights ask 
   finish at `env`.  **`NoRingRead`** says they are one; it is a THEOREM where every direct callee has no
   ring (**`finishLUCH_noRing_of`**, by `Comp.finishLUCH_congr`): on `PlainCallsM` (no direct call),
   `Frag0B` (no call), `FragXM`, J's hinted classes (`HintTab`, `HintTabW`: `TabOK.ring`), and at a
-  no-ring environment (`NoRingM`).  It is OPEN on `PlainCallsDM` at an environment with rings; the top
-  reads its class at no-ring environments only (`inFragOnH_noRing`: `inFrag` is at `noRingD`);
+  no-ring environment (`NoRingM`).  D's class with direct calls `PlainCallsDM` is asked at no-ring
+  environments since this track (restated in `Glue/Assemble15.lean`): the top reads its class at
+  no-ring environments only (`inFragOnH_noRing`: `inFrag` is at `noRingD`);
 * `OptIn` is `TotInv` (from the same facts, `totInv_finishLUCH`) and the bracket of the trace hints
   `∃ K, TrimBr`; the entry (`entryOK_ofK`) is `DefFirst` (from the same facts), `ReadsIn`, `NoPoison`
   and `CelAnn`: these four raw facts of the straight are the named premise **`MonoEntry`**
@@ -35,7 +36,7 @@ Here every one but `guard` is REDUCED to the facts the gate's own straights ask 
   (`checks/Glue/MonoLeavesCheck.lean`).
 
 **`classLeaves15_of_end`**: `ClassLeavesH` at `FM15`, `FN15` from `UnaryEnd` at `FM15`, `MidKeeps`,
-`NoRingRead` at `PlainCallsDM` and at the hinted class, `MonoEntry` at `Frag0B` and the hinted class,
+`NoRingRead` at the hinted class (a theorem at J's two), `MonoEntry` at `Frag0B` and the hinted class,
 the guard, and the n-ary `totalPlainN` (the B line's).
 -/
 
@@ -137,12 +138,13 @@ theorem noRingRead_hintClsB (lib : Lib) : NoRingRead fun snd => HintClsB snd lib
 theorem noRingRead_hintClsBX (lib : Lib) : NoRingRead fun snd => HintClsBX snd lib :=
   noRingRead_of fun _ _ _ _ _ hf b hb => (hf.2.1 b hb).1
 
-/-- **An environment with no ring.** -/
-def NoRingM : MonoClass := fun env _ _ _ => ∀ b, env.ring b = Option.none
-
-/-- `NoRingRead` of any class at the environments with no ring. -/
+/-- `NoRingRead` of any class at the environments with no ring (`NoRingM`, `Glue/Assemble15.lean`). -/
 theorem noRingRead_noRingM (FM : MonoClassH) : NoRingRead fun snd => andM (FM snd) NoRingM :=
   noRingRead_of fun _ _ _ _ _ hf b _ => hf.2 b
+
+/-- D's class with direct calls is asked at no-ring environments (`PlainCallsDM`). -/
+theorem noRingRead_plainCallsDM (lib : Lib) : NoRingRead fun _ => PlainCallsDM CSet lib :=
+  noRingRead_of fun _ _ _ _ _ hf b _ => hf.2.2 b
 
 /-- **The top reads its mono class at no-ring environments only**: `LinkedLeft.inFrag` is
 `InFragOnH` at `noRingD`, so it holds at the class met with `NoRingM`. -/
@@ -203,11 +205,10 @@ theorem totalPlainM_of (lib : Lib) (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fu
   optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm (Raw.plainN_plainD nm hf.2)) hM hU
     (noRingRead_plainCallsM lib)
 
-/-- **`totalPlainDM`**: `NoRingRead` stays (OPEN at an environment with rings). -/
+/-- **`totalPlainDM`** (the class is asked at no-ring environments, `noRingRead_plainCallsDM`). -/
 theorem totalPlainDM_of (lib : Lib) (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
-    (hU : UnaryEnd (ClassUD fun _ => PlainCallsDM CSet lib)) (hR : NoRingRead fun _ => PlainCallsDM CSet lib) :
-    OptTotalMono CSet (PlainCallsDM CSet lib) :=
-  optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm hf.2) hM hU hR
+    (hU : UnaryEnd (ClassUD fun _ => PlainCallsDM CSet lib)) : OptTotalMono CSet (PlainCallsDM CSet lib) :=
+  optTotalMono_of_end (fun _ _ _ nm hf => plainD_noHint nm hf.2.1) hM hU (noRingRead_plainCallsDM lib)
 
 /-! ## `OptIn` and the entry -/
 
@@ -262,13 +263,13 @@ theorem hintLeaves_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
 /-! ## The class leaves of `FM15` -/
 
 /-- **`ClassLeavesH` at `FM15`, `FN15` from the end of the whole-subject run**: `UnaryEnd` at
-`FM15` (`Raw.LUEnd` and the straight's kids), the global `MidKeeps`, `NoRingRead` at `PlainCallsDM`
-and at the hinted class (a THEOREM at `HintClsB`, `HintClsBX`), `MonoEntry` at `Frag0B` and the hinted
-class, the guard (`StraightA`), and the n-ary `totalPlainN`.  `kdm` is `Raw.kdmMonoSpec`. -/
+`FM15` (`Raw.LUEnd` and the straight's kids), the global `MidKeeps`, `NoRingRead` at the hinted class
+(a THEOREM at `HintClsB`, `HintClsBX`), `MonoEntry` at `Frag0B` and the hinted class, the guard
+(`StraightA`), and the n-ary `totalPlainN`.  `kdm` is `Raw.kdmMonoSpec`. -/
 theorem classLeaves15_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
     (hRaw : ∀ snd, RawMonoH CSet (TreapMap mugF) lib snd (HC snd lib))
     (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)) (hU : UnaryEnd (ClassUD (FM15 CSet lib HC)))
-    (hRD : NoRingRead fun _ => PlainCallsDM CSet lib) (hRH : NoRingRead fun snd => HC snd lib)
+    (hRH : NoRingRead fun snd => HC snd lib)
     (hE : MonoEntry fun snd => orM Frag0B (HC snd lib)) (hG : GuardMonoC CSet (TreapMap mugF) NoSixM)
     (hN : OptTotalNary CSet (PlainCallsN CSet lib)) :
     ClassLeavesH CSet lib (FM15 CSet lib HC) (FN15 CSet lib) :=
@@ -279,7 +280,7 @@ theorem classLeaves15_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
       kdm := Raw.kdmMonoSpec
       guard := hG
       totalPlainDM := totalPlainDM_of lib hM (hU.cls fun _ _ _ _ nm hf =>
-        Or.inl ⟨Or.inr (Or.inr hf), plainD_noHint nm hf.2⟩) hRD
+        Or.inl ⟨Or.inr (Or.inr hf), plainD_noHint nm hf.2.1⟩)
       hint := hintLeaves_of_end hM (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inr hf)) hRH
         (fun snd env N bl nm c hf hs => hE snd env N bl nm c (Or.inr hf) hs)
       frag0 := hintLeaves_of_end hM (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inl hf)) noRingRead_frag0B
@@ -303,6 +304,8 @@ open Formalization SkaModel Glue in
 #check @Glue.noRingRead_hintClsBX
 open Formalization SkaModel Glue in
 #check @Glue.inFragOnH_noRing
+open Formalization SkaModel Glue in
+#check @Glue.noRingRead_plainCallsDM
 open Formalization SkaModel Glue in
 #check @Glue.ClassUD
 open Formalization SkaModel Glue in
