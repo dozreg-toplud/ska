@@ -1055,6 +1055,66 @@ theorem downParV_forkL {V : Nat → List Nat} (nex : NextL S) (rc : Nat) {g g' :
     (fun z z' r hz hz' => K.one z z' r (Or.resolve_left hz id) (Or.resolve_left hz' id))
     fun z r hm => Or.imp_right Or.inr (hV z r hm)
 
+/-! ## The goal-stack form of the `+fork` field (track C8, section 7 of its report)
+
+`RunEndDPV` needs `DPV` along the run with the virtual parameters of every tree still to be met: the
+goal's, and the pending ones (at `%6`, the other branch's result tree while one branch runs).  So the
+run invariant is indexed by a stack of goals `Gs` (`stackV`: each goal's tree, `virtTree` of
+`checks/Ska/DownParV.lean`), and `+fork` replaces the goal on top by its two result goals. -/
+
+/-- **The tree of a goal** with its target (`goalT` of `checks/Ska/DownParV.lean`): a `%next` goal's,
+none for `%pick` and `%done`. -/
+def gTree : CGoalL S → List (Nat × Lazy S)
+  | CGoalL.next laz th => treeEs laz th.there
+  | _ => []
+
+/-- **The virtual parameters of a stack of goals**: at `z`, the registers at `z` of each goal's tree. -/
+def stackV (Gs : List (CGoalL S)) (z : Nat) : List Nat :=
+  Gs.flatMap fun G => (gTree G).flatMap fun e => if e.1 = z then flattenNeed e.2.sure.ned else []
+
+theorem mem_stackV {Gs : List (CGoalL S)} {z r : Nat} : r ∈ stackV Gs z ↔ ∃ G ∈ Gs, TW (gTree G) z r := by
+  simp only [stackV, List.mem_flatMap, TW]
+  constructor
+  · rintro ⟨G, hG, e, he, hr⟩
+    by_cases hz : e.1 = z
+    · rw [if_pos hz] at hr; exact ⟨G, hG, e, he, hz, hr⟩
+    · rw [if_neg hz] at hr; cases hr
+  · rintro ⟨G, hG, e, he, hz, hr⟩
+    exact ⟨G, hG, e, he, by rw [if_pos hz]; exact hr⟩
+
+/-- **The `+fork` field of the goal-stack invariant**: `DPV` with `Vs` (the soft map's virtual
+parameters, say) and the stack `next laz th :: Gs` before `+fork`, and with the stack of its two result
+goals on `Gs` after; the side facts are `downParV_forkL`'s (`ArgLt` the named premise (iv)). -/
+theorem downParV_forkStack {Vs : Nat → List Nat} {Gs : List (CGoalL S)} (nex : NextL S) (rc : Nat)
+    {g g' : Comp.Gen Map} {p : NextL S × NextL S} (h : RG g) (hp : ParLt g) (hA : ArgLt g.blocks g.re)
+    (hd : DownParV g.blocks (fun z => Vs z ++ stackV (CGoalL.next nex.laz nex.th :: Gs) z))
+    (hVR : ∀ z q, q ∈ Vs z ∨ q ∈ stackV (CGoalL.next nex.laz nex.th :: Gs) z → q < g.re)
+    (hVB : ∀ z, g.bo ≤ z → Vs z = [] ∧ stackV (CGoalL.next nex.laz nex.th :: Gs) z = [])
+    (hj : JFit g nex.th) (hE : ∀ e, e ∈ Labs (entries nex.laz) → e < g.bo)
+    (e : (forkL nex rc : CM Map (NextL S × NextL S)) g = some (p, g')) :
+    DownParV g'.blocks
+      (fun z => Vs z ++ stackV (CGoalL.next p.1.laz p.1.th :: CGoalL.next p.2.laz p.2.th :: Gs) z) := by
+  have top : ∀ x q, TW (treeEs nex.laz nex.th.there) x q → q ∈ Vs x ++ stackV (CGoalL.next nex.laz nex.th :: Gs) x :=
+    fun x q hw => List.mem_append_right _ (mem_stackV.mpr ⟨_, List.mem_cons_self .., hw⟩)
+  refine downParV_forkL nex rc h hd hp hA (fun z q hq => hVR z q (List.mem_append.mp hq))
+    (fun z hz => by obtain ⟨a, b⟩ := hVB z hz; simp [a, b]) hj hE
+    (fun q hq => hVR _ q (List.mem_append.mp (top nex.th.there q ⟨_, List.mem_cons_self .., rfl, hq⟩)))
+    (fun x hx q hq => top x.1 q ⟨x, List.mem_cons_of_mem _ hx, rfl, hq⟩) e fun z r hm => ?_
+  rcases List.mem_append.mp hm with hm | hm
+  · exact Or.inl (List.mem_append_left _ hm)
+  obtain ⟨G, hG, hw⟩ := mem_stackV.mp hm
+  simp only [List.mem_cons] at hG
+  rcases hG with rfl | rfl | hG
+  · exact Or.inr (hw.mono fun e he => List.mem_append_left _ he)
+  · exact Or.inr (hw.mono fun e he => List.mem_append_right _ he)
+  · exact Or.inl (List.mem_append_right _ (mem_stackV.mpr ⟨G, List.mem_cons_of_mem _ hG, hw⟩))
+
+#check @gTree
+#check @stackV
+#check @mem_stackV
+#check @downParV_forkStack
+#print axioms downParV_forkStack
+
 #check @rfrom_jreach
 #check @FS
 #check @FS.same
