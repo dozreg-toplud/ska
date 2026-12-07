@@ -60,25 +60,35 @@ def nextCtxK (tw : Bool) (mk : Ctx → Nat → Bool) (gm : Nat) (c ck : Ctx) (kn
     | none => false)
   let ck' := liveCtx c ex
   let t' := mkTab mk ck'
-  (ck', knT t' mk ck')
+  (ck', knT t' mk ck' false)
 
 /-- `levelsG` over the kept dominators: per bad block `(B, level, verdict, reached by a kept path at
-that level)`. -/
-def levelsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax n : Nat) (l : List (Nat × Blob)) : List (Nat × Nat × Nat × Bool) :=
+that level)`.  With `pz` (track O48) the verdict is taken at the LAST level only (`kmax`), with the
+parameter rule (`knowM`'s `pv`: a `~` argument agrees with every fact) in the knowledge of that level's
+context, while the levels' excluded edges come from the old knowledge; a block no kept path reaches
+(verdict `3`) and an ORPHAN kid (`4`, every reachable edge into it excluded) count.  The parameter rule's
+"some kept edge passes a register" is not antitone in the excluded edges, so a first level's verdict
+does not stand: `witTwoSig` holds at level `1` through the edge `16 → 30`, which a later level excludes. -/
+def levelsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax n : Nat) (l : List (Nat × Blob)) (pz : Bool := false) :
+    List (Nat × Nat × Nat × Bool) :=
   let c := mkCtx l
   let bad := badBlocks n c.a (reach c.a)
   if bad.isEmpty then [] else
+  let R := reach c.a
   let step (st : List (Nat × Nat × Nat × Bool) × Ctx × (Nat → Nat → Nat → Bool)) (k : Nat) :=
     let (res, ck, kn) := st
-    if res.all (·.2.2.1 != 0) then st else
+    if !pz && res.all (·.2.2.1 != 0) then st else
     let (dk, rk) := keptDl ck
-    let res' := res.map fun (B, lv, vd, r) => if vd != 0 then (B, lv, vd, r) else
-      let v := ((dk.getD B []).map fun K => kidG kn ck gm K B).foldl max 0
+    let last := k + 1 == kmax
+    let kv := if pz && last then knT (mkTab mk ck true) mk ck true else kn
+    let res' := res.map fun (B, lv, vd, r) => if (!pz && vd != 0) || (pz && !last) then (B, lv, vd, r) else
+      let v := if pz && !rk.getD B false then 3 else ((dk.getD B []).map fun K =>
+        if pz && K != 0 && R.getD K false && (ck.pr.getD K []).isEmpty then 4 else kidG kv ck gm K B).foldl max 0
       (B, if v == 0 then 0 else k + 1, v, rk.getD B false)
-    if k + 1 < kmax && !res'.all (·.2.2.1 != 0) then let (ck', kn') := nextCtxK tw mk gm c ck kn; (res', ck', kn')
+    if k + 1 < kmax && (pz || !res'.all (·.2.2.1 != 0)) then let (ck', kn') := nextCtxK tw mk gm c ck kn; (res', ck', kn')
     else (res', ck, kn)
   let t0 := mkTab mk c
-  ((List.range kmax).foldl step (bad.map (·, 0, 0, true), c, knT t0 mk c)).1
+  ((List.range kmax).foldl step (bad.map (·, 0, 0, true), c, knT t0 mk c false)).1
 
 /-- Per pass: `(holds, highest level, every verdict at a block a kept path reaches)`. -/
 def perPassK (tw : Bool) (mk : Ctx → Nat → Bool) (gm n : Nat) (l : List (Nat × Blob)) : List (Bool × Nat × Bool) :=
@@ -86,12 +96,12 @@ def perPassK (tw : Bool) (mk : Ctx → Nat → Bool) (gm n : Nat) (l : List (Nat
     (r.all (·.2.2.1 != 0), r.foldl (fun m x => max m x.2.1) 0, r.all (·.2.2.2))
 
 /-- `corpusG` on `levelsK`: `(straights, maps, pairs, highest level, failures, verdicts at a block no
-kept path reaches)`. -/
-def corpusK (tw : Bool) (gm : Nat) (idxs : List Nat) :
+kept path reaches)`.  `pz`: `levelsK`'s (track O48). -/
+def corpusK (tw : Bool) (gm : Nat) (idxs : List Nat) (pz : Bool := false) :
     Nat × Nat × Nat × Nat × List (Nat × Nat × List Nat) × List (Nat × Nat × Nat) :=
   (data.filter fun c => idxs.isEmpty || idxs.contains c.idx).foldl (fun (ns, nst, nb, ml, fs, vs) c =>
     let tr := trace (unmug c.blks)
-    let rs := tr.zipIdx.map fun ((_, l'), i) => (i, levelsK tw mkOne gm 3 c.nargs l')
+    let rs := tr.zipIdx.map fun ((_, l'), i) => (i, levelsK tw mkOne gm 3 c.nargs l' pz)
     (ns + 1, nst + tr.length, nb + (rs.map fun r => r.2.length).foldl (· + ·) 0,
      rs.foldl (fun m r => r.2.foldl (fun m x => max m x.2.1) m) ml,
      fs ++ rs.filterMap (fun r => if r.2.all (·.2.2.1 != 0) then none else
@@ -109,7 +119,7 @@ def ctxsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax : Nat) (l : List (Nat
   ((List.range kmax).foldl (fun (acc : List _ × Ctx × _) _ =>
     let (out, ck, kn) := acc
     let (ck', kn') := nextCtxK tw mk gm c ck kn
-    (out ++ [(ck, kn)], ck', kn')) ([], c, knT (mkTab mk c) mk c)).1
+    (out ++ [(ck, kn)], ck', kn')) ([], c, knT (mkTab mk c) mk c false)).1
 
 -- `witCopyTwin` (track O38): the kids of `13` per level, raw, after `+remove-hops`, after
 -- `+remove-useless-branching`: there the COPY kid `7` dominates `13` over the kept edges of level `1`
