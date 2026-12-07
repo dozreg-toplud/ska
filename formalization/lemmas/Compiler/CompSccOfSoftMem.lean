@@ -199,7 +199,8 @@ entries is the run's, `Comp.softEnt_fin`; the needs of `req` below `re` are `req
 the source registers of `req` below `re` are `Comp.softSrc_fin`; track W22: the sock is
 `Comp.SoftEntP.less`, and `CutOK` follows from it and `Comp.ReqCut`, `Comp.cutOK_of`; track W23: the
 needs of `req` `OrdAlloc`, `ReqCut`'s second half, are `reqOA_fin`: what is left is `last`'s empty body
-and `Comp.ReqTop`, each source not the top register of its need). -/
+and `Comp.ReqTop`, each source not the top register of its need; track W25: `ReqTop` is a theorem,
+`Comp.softTop_fin`, and `Comp.SoftRest` is `last`'s empty body alone). -/
 def SoftDoneItems (g3 : GenSf (TreapMap mugF)) : Prop :=
   ∀ k s, HoonMap.get g3.soft k = some s → Comp.SoftRest g3.g s
 
