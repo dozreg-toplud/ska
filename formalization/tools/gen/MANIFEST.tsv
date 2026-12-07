@@ -168,3 +168,4 @@ shapeneverdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regneversha
 hinthotdata	python3 tools/hoon/sccreal.py --lean tools/hoon/reghothintdump.txt --hint --reg --ns HintHotData > checks/Ska/SccLoopHintHotData.lean	checks/Ska/SccLoopHintHotData.lean	
 shapehotdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/reghotshapedump.txt --hint --rep --ns ShapeHotData > checks/Ska/SccLoopShapeHotData.lean	checks/Ska/SccLoopShapeHotData.lean	
 shapemeandata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regmeanshapedump.txt --hint --rep --ns ShapeMeanData > checks/Ska/SccLoopShapeMeanData.lean	checks/Ska/SccLoopShapeMeanData.lean	
+hotunarydata	python3 tools/hoon/hotunary.py --lean tools/hoon/hotunary.txt > checks/Ska/HotUnaryData.lean	checks/Ska/HotUnaryData.lean	

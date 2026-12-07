@@ -159,11 +159,39 @@ def NaryLink (F : FinData) : Prop :=
     (∀ s, FinMap.get r.1 b = some s → FinMap.get r.2.nary b = some s) ∧
     ∀ b' s, FinMap.get r.2.nary b' = some s → FinMap.get st.cache.nary b' = some s ∨ FinForm F st b' s
 
-/-- **`UnaryKeeps` where `jets-hot` is not `~`** (named premise, NOT EXECUTED: every gate record,
-every link and every model of `+compile-unary` is at `jets-hot = ~`, and so are the corpus runs). -/
+/-- **`UnaryKeeps` where `jets-hot` is not `~`** (named premise).  EMPTY at the pairs the statement
+reaches (track T3): `PokeReach` admits no `%jets` poke (`Ska.Issued`), the pill starts from the bunt,
+and `%full`, `%dire`, `%fast` only read `jets-hot`, so every `UnaryRun` pair has `jets-hot = ~`
+(`hotKeeps_of_reach`, `hotKeeps_of_good9`).  On the real compiler, after a `%jets` poke, the straights
+satisfy the eight facts (`checks/Ska/HotUnaryCheck.lean`); no gate record and no link is at
+`jets-hot` not `~` (the models are: `CallEnv.need`, `ShapeX.jet`, `inlinedM`'s `hot`). -/
 def HotKeeps : Prop :=
   ∀ (st : PSt) b sc r, UnaryRun ArP st b → KeyScc st b sc → PGood OptTotal st → st.hot ≠ A 0 →
     ArP.compileUnary b sc st.long st.jets st.hot st.cache = some r → OptTotal r.1.1 ∧ CacheIn OptTotal r.2
+
+/-- **A `UnaryRun` pair has the `jets-hot` of a reached state** (T3): its state is a reached state,
+or the mid state of a `%full` from one (`midSt` keeps `hot`), with `sccs.cache` changed. -/
+theorem unaryRun_hot {Ar : ArmsP} {st : PSt} {b : Bell} (h : UnaryRun Ar st b) :
+    ∃ st0 : PSt, PokeReach (enc flagsOf st0) ∧ st.hot = st0.hot := by
+  obtain ⟨st1, q, h1, -, rfl⟩ := h
+  rcases h1 with hr | ⟨st0, s, f, r, hr, -, rfl, -⟩
+  · exact ⟨st1, hr, rfl⟩
+  · exact ⟨st0, hr, rfl⟩
+
+/-- **`HotKeeps` is empty where every reached state has `jets-hot = ~`** (T3): a `UnaryRun` pair with
+`jets-hot` not `~` would have a reached state with it (`unaryRun_hot`). -/
+theorem hotKeeps_of_reach (h : ∀ st : PSt, PokeReach (enc flagsOf st) → st.hot = A 0) : HotKeeps := by
+  intro st b sc r hw _ _ hh _
+  obtain ⟨st0, hr, e⟩ := unaryRun_hot hw
+  exact absurd (e.trans (h st0 hr)) hh
+
+/-- **`HotKeeps` from `PGood9` at the reached states** (T3; `PGood9` has `hot = A 0`,
+`Compiler.reach_hotEmpty`).  That is a conclusion of the top's reach induction, which consumes `hD`
+itself (`reach9_of`), so this does not discharge `HotKeeps` at the top: the class of
+`DireParts.unaryKeeps` would have to be `UnaryRun ∧ hot = A 0` (report `track-T3.md`, section 7). -/
+theorem hotKeeps_of_good9 {Cls : Straight (TreapMap mugF) → Prop}
+    (h : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) : HotKeeps :=
+  hotKeeps_of_reach (Compiler.reach_hotEmpty Cls h)
 
 /-- **`DireParts ArP` ASSEMBLED**: `unaryKeeps` from `UnaryLink` (`optTotal_unaryForm` at
 `UnaryFacts`; the cache: `mono` kept and old `nary` pairs by `PGood.inCls`, new ones by
@@ -218,6 +246,12 @@ open Formalization SkaModel Glue in
 #check @Glue.NaryLink
 open Formalization SkaModel Glue in
 #check @Glue.HotKeeps
+open Formalization SkaModel Glue in
+#check @Glue.unaryRun_hot
+open Formalization SkaModel Glue in
+#check @Glue.hotKeeps_of_reach
+open Formalization SkaModel Glue in
+#check @Glue.hotKeeps_of_good9
 open Formalization SkaModel Glue in
 #check @Glue.direParts_of
 open Formalization SkaModel Glue in
