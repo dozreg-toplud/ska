@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftDoneCnt` FROM `SoftCntSt`; `DefOnceR` AT `pes = ~` ON NAMED PREMISES (track O47, 2026-12-07,
+  `reports-2026-12-07/track-O47.md`; 723da986, 6bb624e0).  `Ska/RawInvSoftEmit.lean`: `gxd_softEmit`
+  on every path of `+soft-emit` (no tries, `%tail`, `%call` with `pes` and the merge, the free path,
+  `flag`, `%mean`), with the kin-0 merge and `emir plain` as ONE step (`gxd_merge`, exact by
+  `sar_dc_put`) and the `%mean` epilogue as another (`gxd_epil`); `gxd_softDoneL` by induction (frame:
+  `wo_softEmit`, `rg_softEmit`, `SoftApart`); `tapPot_le`; `softDoneCnt_of`, `softDoneCnt_treap`
+  (`tapS` nodup was already W16's `tap_keys_nodup`).  `defOnceR_finishLFCS2` takes `hT`, `hN` and `hC :
+  SoftCntSt` in place of `SoftDoneCnt`; new `defOnceR_finishLFCS2_treap`.  `SoftCntSt` is a NAMED
+  premise (per entry where `+soft-done` starts: `¬ NMem ned src`, and at kin 0 `plain ≠ head` with the
+  plain block defining `pro`), EXECUTED in `checks/Ska/SoftCntCheck.lean` (163 entries, 161 with req,
+  65 of kin 0, none fails).  OPEN: the two fields in the soft run's per-entry invariant (W-track),
+  `KeyDefFree`, `DefOnceR` at `pes ≠ ~`.  `full17_linked` byte-identical.
 - THE BODY FRAME `FrB`; `SoftRest` FROM TWO RUN FACTS (track W26, 2026-12-07,
   `reports-2026-12-07/track-W26.md`; 6e0748d7 .. 3963d19b).  `Ska/RunTotalBody.lean`: `FrB E g g'` (off
   `E` an untagged old block stays untagged and keeps its body), its algebra, one lemma per primitive
