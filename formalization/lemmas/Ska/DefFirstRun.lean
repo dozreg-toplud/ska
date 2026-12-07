@@ -2,6 +2,7 @@ import lemmas.Ska.RawInvLiveK
 import lemmas.Ska.RawInvCLSpec
 import lemmas.Ska.TotInvSoftDone
 import lemmas.Ska.CompMede
+import lemmas.Ska.DownParVEmit
 
 /-!
 # `DefFirst` at `finishLFCS2` as a run invariant (track O49)
@@ -17,8 +18,8 @@ every sub-run of `runLCS2` and every stage of the finish, 501 registered compile
 * track D's relational `LiveC` (the kills of the trees' entries, blocks read modulo `unproxy`)
   FAILS in the soft run (14 / 70 / 20 / 8 records): the soft calls' callee registers are read by the
   call's plain block and defined by `+soft-emit` at the head, after the run;
-* with the soft kills (`SoftK`: each soft head first defines its req needs, the virtual parameters
-  of `DPV`) it fails at 2 `%mean` compiles only: there a join's branch passes a register that
+* with the soft kills (C8's `softV`, the virtual parameters of `DPV`: each soft head first defines
+  its req needs) it fails at 2 `%mean` compiles only: there a join's branch passes a register that
   nothing defines, statically reached through a second test of a register whose first test chose
   the other branch;
 * with that register counted (`Orphan`: below `re`, undefined, no register of a kill) the relational
@@ -28,9 +29,9 @@ every sub-run of `runLCS2` and every stage of the finish, 501 registered compile
 Proved here: **`noDefLive_prep`** (ops in front of one block that read nothing first keep
 `NoDefLive` there), `noDefLive_prep_at`, **`noDefLive_addOps`** and **`noDefLive_unpM_addOps`**
 (`+add-ops` of ops that read nothing, raw and modulo `unproxy`: the baked immediates, `imms_reads`),
-`needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`, and **`defFirst_finishLFCS2_of`**: `DefFirst`
-of the straight from `DFRunEnd` and the stage facts `DFStages` (`+coerce-lazy`, `+soft-done`,
-`+to-straight`: open, each executed).
+`needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`; the run's end `DFRunEnd` and the stage facts
+`DFStages` (`+coerce-lazy`, `+soft-done`, `+coerce-soft` at a pessimized need: open, executed);
+`DefFirstRunStraight.lean` has `+to-straight` and **`defFirst_finishLFCS2_of`**.
 
 The frame of a soft step for (LCO) (the `FB` pattern of W27b): **`LFrame s s'`** (with any outer
 kills and each state's soft kills, modulo `unproxy`, liveness at every label only shrinks), `LF m`
@@ -142,31 +143,56 @@ theorem noDefLive_unpM_addOps {g g' : Comp.Gen Map} {o : Nat} {A : List Pole} {u
     cases h
     exact hN
 
-/-- **The soft kills**: the head of each soft call first defines the registers of its req needs
-(`+soft-emit` puts its moves there; the relation form of `softV`, `DownParVFin.lean`, the virtual
-parameters of `DPV`). -/
-def SoftK (sf : Map SoftCall) (x r : Nat) : Prop :=
-  ∃ k c, HoonMap.get sf k = some c ∧ c.head = x ∧ ∃ p ∈ c.req, r ∈ flattenNeed p.2
-
 /-! ## The liveness frame of a soft step (the `FB` pattern) -/
 
-/-- **The liveness frame**: with any outer kills `K` and each state's soft kills, in the blocks read
-modulo `unproxy`, a register live at a label after the step was live there before. -/
+/-- **The liveness frame**: at a state whose jumps all go below `bo` (`JmpLt`, kept), `bo` only grows
+and, with any outer kills `K` and each state's soft kills (the head of each soft call first defines
+the registers of its req needs: C8's virtual parameters `softV`, which `+soft-emit` moves in there;
+`softV_mem` is the relation form), in the blocks read modulo `unproxy`, a register live at an OLD
+label (below `bo`) after the step was live there before.  (Track O49b: the old labels and `JmpLt`
+are the parameter that lets `+emit` at a fresh label in.) -/
 def LFrame (s s' : GenSf Map) : Prop :=
-  ∀ (K : Nat → Nat → Prop) k r, LiveK (unpM s'.g) (fun x y => K x y ∨ SoftK s'.soft x y) k r →
-    LiveK (unpM s.g) (fun x y => K x y ∨ SoftK s.soft x y) k r
+  JmpLt s.g → JmpLt s'.g ∧ s.g.bo ≤ s'.g.bo ∧ ∀ (K : Nat → Nat → Prop) k r, k < s.g.bo →
+    LiveK (unpM s'.g) (fun x y => K x y ∨ y ∈ softV s'.soft x) k r →
+    LiveK (unpM s.g) (fun x y => K x y ∨ y ∈ softV s.soft x) k r
 
-theorem LFrame.refl (s : GenSf Map) : LFrame s s := fun _ _ _ h => h
+theorem LFrame.refl (s : GenSf Map) : LFrame s s := fun h => ⟨h, Nat.le_refl _, fun _ _ _ _ h => h⟩
 
-theorem LFrame.trans {s0 s1 s2 : GenSf Map} (a : LFrame s0 s1) (b : LFrame s1 s2) : LFrame s0 s2 :=
-  fun K k r h => a K k r (b K k r h)
+theorem LFrame.trans {s0 s1 s2 : GenSf Map} (a : LFrame s0 s1) (b : LFrame s1 s2) : LFrame s0 s2 := fun h0 => by
+  obtain ⟨h1, l1, f1⟩ := a h0
+  obtain ⟨h2, l2, f2⟩ := b h1
+  exact ⟨h2, Nat.le_trans l1 l2, fun K k r hk h => f1 K k r hk (f2 K k r (Nat.lt_of_lt_of_le hk l1) h)⟩
 
-/-- Same blocks and `cond`, soft kills that only grow: the frame. -/
+/-- **The frame from the old labels**: `JmpLt` kept, `bo` growing, every old label read the same
+modulo `unproxy`, soft kills that only grow. -/
+theorem lframe_of_same {s s' : GenSf Map} (hJ : JmpLt s.g → JmpLt s'.g) (hbo : s.g.bo ≤ s'.g.bo)
+    (hb : JmpLt s.g → ∀ k, k < s.g.bo → HoonMap.get (unpM s'.g) k = HoonMap.get (unpM s.g) k)
+    (hk : ∀ x y, y ∈ softV s.soft x → y ∈ softV s'.soft x) : LFrame s s' := fun h0 => by
+  refine ⟨hJ h0, hbo, fun K k r hk0 hl => ?_⟩
+  have kill : ∀ x y, ¬ (K x y ∨ y ∈ softV s'.soft x) → ¬ (K x y ∨ y ∈ softV s.soft x) :=
+    fun x y h h' => h (h'.imp id (hk x y))
+  revert hk0
+  induction hl with
+  | @here k b r hb' hr hn =>
+    intro hk0
+    exact LiveK.here (by rw [← hb h0 _ hk0]; exact hb') hr (kill _ _ hn)
+  | @next k b j r hb' hj _ hd hn ih =>
+    intro hk0
+    have hb2 : HoonMap.get (unpM s.g) k = some b := by rw [← hb h0 _ hk0]; exact hb'
+    have hlt : j.there < s.g.bo := by
+      have hb3 := hb2
+      rw [unpM, get_mapVals, Option.map_eq_some_iff] at hb3
+      obtain ⟨b0, hb0, rfl⟩ := hb3
+      simp only [renBlob, getJmps_renFin, List.mem_map] at hj
+      obtain ⟨j0, hj0, rfl⟩ := hj
+      exact h0 k b0 j0 hb0 hj0
+    exact LiveK.next hb2 hj (ih hlt) hd (kill _ _ hn)
+
+/-- Same blocks and `cond`, `bo` growing, soft kills that only grow: the frame. -/
 theorem LFrame.of_grow {s s' : GenSf Map} (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond)
-    (hk : ∀ x y, SoftK s.soft x y → SoftK s'.soft x y) : LFrame s s' := fun K k r h => by
-  have e : unpM s'.g = unpM s.g := by simp only [unpM, hb, hc]
-  rw [e] at h
-  exact LiveK.mono (fun x y hxy => hxy.elim Or.inl fun h' => Or.inr (hk x y h')) h
+    (hbo : s.g.bo ≤ s'.g.bo) (hk : ∀ x y, y ∈ softV s.soft x → y ∈ softV s'.soft x) : LFrame s s' :=
+  lframe_of_same (fun h k b j hk hj => Nat.lt_of_lt_of_le (h k b j (hb ▸ hk) hj) hbo) hbo
+    (fun _ _ _ => by simp only [unpM, hb, hc]) hk
 
 /-- **Every run of `m` has the liveness frame.** -/
 def LF {α : Type} (m : CMS Map α) : Prop := ∀ s x s', m s = some (x, s') → LFrame s s'
@@ -188,9 +214,10 @@ theorem lf_softAsk (o src : Nat) (ned : Need) : LF (softAsk o src ned : CMS Map 
   rw [if_neg hd] at h
   obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp h
   cases e
-  refine LFrame.of_grow rfl rfl fun x y hy => ?_
-  obtain ⟨k, c0, hk, hh, p, hp, hm⟩ := hy
-  show SoftK (HoonMap.put s.soft o { c with req := (src, ned) :: c.req }) x y
+  refine LFrame.of_grow rfl rfl (Nat.le_refl _) fun x y hy => ?_
+  obtain ⟨k, c0, hk, hh, p, hp, hm⟩ := softV_mem.mp hy
+  show y ∈ softV (HoonMap.put s.soft o { c with req := (src, ned) :: c.req }) x
+  refine softV_mem.mpr ?_
   by_cases e : k = o
   · subst e
     rw [hc] at hk; cases hk
@@ -199,17 +226,102 @@ theorem lf_softAsk (o src : Nat) (ned : Need) : LF (softAsk o src ned : CMS Map 
 
 /-- **A step of `Gen` that keeps the blocks and `cond` has the frame** (`liftS`: the soft map kept). -/
 theorem lf_liftS {α : Type} {m : CM Map α}
-    (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks ∧ g'.cond = g.cond) : LF (liftS m) :=
+    (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks ∧ g'.cond = g.cond ∧ g.bo ≤ g'.bo) : LF (liftS m) :=
   fun s x s' e => by
     obtain ⟨⟨y, g'⟩, h1, e'⟩ := Option.map_eq_some_iff.mp e
     cases e'
-    obtain ⟨hb, hc⟩ := h s.g y g' h1
-    exact LFrame.of_grow hb hc fun _ _ h => h
+    obtain ⟨hb, hc, hbo⟩ := h s.g y g' h1
+    exact LFrame.of_grow hb hc hbo fun _ _ h => h
+
+/-- **`+emit` at a fresh label has the frame** when the new block jumps below the new `bo`: the old
+labels keep their blocks (`emit_apply`). -/
+theorem lframe_emit {s s' : GenSf Map} {b : Blob} {o : Nat} (e : (liftS (emit b) : CMS Map Nat) s = some (o, s'))
+    (hb : ∀ j ∈ getJmps b.fin, j.there ≤ s.g.bo) : o = s.g.bo ∧ s'.g.bo = s.g.bo + 1 ∧ s'.soft = s.soft ∧
+      LFrame s s' := by
+  obtain ⟨⟨y, g'⟩, h1, e'⟩ := Option.map_eq_some_iff.mp e
+  cases e'
+  rw [emit_apply] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  obtain ⟨rfl, rfl⟩ := h1
+  have get : ∀ k, HoonMap.get (s.g.emitted b).blocks k = if k = s.g.bo ∧ s.g.drop = false then some b
+      else HoonMap.get s.g.blocks k := fun k => by
+    unfold Gen.emitted
+    cases hd : s.g.drop <;> by_cases hk : k = s.g.bo <;> simp [HoonMap.get_put, hk]
+  refine ⟨rfl, rfl, rfl, lframe_of_same (fun h k b' j hk hj => ?_) (Nat.le_succ _) (fun _ k hk => ?_) fun _ _ h => h⟩
+  · rw [get] at hk
+    show j.there < s.g.bo + 1
+    split at hk
+    · cases hk; exact Nat.lt_succ_of_le (hb j hj)
+    · exact Nat.lt_succ_of_lt (h k b' j hk hj)
+  · simp only [unpM, get_mapVals, get, emitted_cond]
+    rw [if_neg fun h => Nat.lt_irrefl _ (h.1 ▸ hk)]
+
+/-- **`+proxy` has the frame** when every register of every block is below `re`: its fresh key is
+read nowhere, so the blocks read modulo `unproxy` are the same. -/
+theorem lf_proxy (r o : Nat) {s s' : GenSf Map} {p : Nat} (e : (liftS (proxy r o) : CMS Map Nat) s = some (p, s'))
+    (hB : ∀ k b, HoonMap.get s.g.blocks k = some b → BlobIn (· < s.g.re) b) : LFrame s s' := by
+  obtain ⟨⟨y, g'⟩, h1, e'⟩ := Option.map_eq_some_iff.mp e
+  cases e'
+  unfold proxy at h1
+  simp only at h1
+  split at h1
+  · cases h1; exact LFrame.of_grow rfl rfl (Nat.le_refl _) fun _ _ h => h
+  · obtain ⟨tag, -, e1⟩ := Option.map_eq_some_iff.mp h1
+    cases e1
+    refine lframe_of_same (fun h => h) (Nat.le_refl _) (fun _ k _ => ?_) fun _ _ h => h
+    simp only [unpM, get_mapVals]
+    cases hk : HoonMap.get s.g.blocks k with
+    | none => rfl
+    | some b =>
+      simp only [Option.map_some, Option.some.injEq]
+      refine (renBlob_congr (P := (· < s.g.re)) (fun x hx => ?_) (hB k b hk))
+      have : x ≠ s.g.re := Nat.ne_of_lt hx
+      simp only [unproxy, HoonMap.get_put, if_neg this]
+
+/-- **`+soft-bond` has the frame** when the goal's target is an old label, the entry it moves has no
+req need yet (`+soft-new` made it with `req = []`), and every key of the soft map is an old label:
+its three hop blocks are at fresh labels (`lframe_emit`), `+set-tag` keeps the blocks, and the move
+of the entry to its middle block takes no kill from an old head. -/
+theorem lframe_softBond {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
+    (e : softBond nex region s = some (x, s')) (hth : nex.th.there < s.g.bo)
+    (hreq : ∀ c, HoonMap.get s.soft nex.th.there = some c → c.req = [])
+    (hkeys : ∀ k c, HoonMap.get s.soft k = some c → k < s.g.bo) : LFrame s s' := by
+  unfold softBond at e
+  simp only [bind, StateT.bind] at e
+  obtain ⟨⟨l, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨⟨o, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨⟨h, s3⟩, e3, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨⟨u, s4⟩, e4, e⟩ := Option.bind_eq_some_iff.mp e
+  dsimp only at e1 e2 e3 e4 e
+  obtain ⟨rfl, bo1, sf1, F1⟩ := lframe_emit e1 (by simp [getJmps]; omega)
+  obtain ⟨rfl, bo2, sf2, F2⟩ := lframe_emit e2 (by simp [getJmps, jmp0]; omega)
+  obtain ⟨rfl, bo3, sf3, F3⟩ := lframe_emit e3 (by simp [getJmps, jmp0]; omega)
+  obtain ⟨⟨u', g4⟩, h4, e4'⟩ := Option.map_eq_some_iff.mp e4
+  cases e4'
+  have G4 : g4.blocks = s3.g.blocks ∧ g4.cond = s3.g.cond ∧ g4.bo = s3.g.bo := by
+    unfold setTag at h4
+    simp only [Option.some.injEq, Prod.mk.injEq] at h4
+    obtain ⟨-, rfl⟩ := h4
+    split <;> exact ⟨rfl, rfl, rfl⟩
+  have F4 : LFrame s3 ⟨g4, s3.soft⟩ := LFrame.of_grow G4.1 G4.2.1 (Nat.le_of_eq G4.2.2.symm) fun _ _ h => h
+  obtain ⟨c, hc, e5⟩ := Option.map_eq_some_iff.mp e
+  cases e5
+  have hs3 : s3.soft = s.soft := by rw [sf3, sf2, sf1]
+  refine F1.trans (F2.trans (F3.trans (F4.trans (LFrame.of_grow rfl rfl (Nat.le_refl _) fun z y hy => ?_))))
+  obtain ⟨k, c0, hk, hh, q, hq, hm⟩ := softV_mem.mp hy
+  simp only at hk
+  rw [hs3] at hk hc
+  refine softV_mem.mpr ⟨k, c0, ?_, hh, q, hq, hm⟩
+  by_cases ek : k = nex.th.there
+  · subst ek; rw [hc] at hk; cases hk; rw [hreq _ hc] at hq; cases hq
+  · have hko : k ≠ s1.g.bo := fun e' => by have := hkeys k c0 hk; omega
+    simp only [HoonMap.get_put, HoonMap.get_del, if_neg hko, if_neg ek, hs3]
+    exact hk
 
 /-- **The kills at a run's answer**: each entry of its tree (the root at its target) first defines
-its sure need (`lazK`), each soft call's head its req needs (`SoftK`). -/
+its sure need (`lazK`), each soft call's head its req needs (`softV`). -/
 def RunK (nex : NextL S) (sf : Map SoftCall) (x r : Nat) : Prop :=
-  lazK nex.th.there nex.laz x r ∨ SoftK sf x r
+  lazK nex.th.there nex.laz x r ∨ r ∈ softV sf x
 
 /-- **An orphan** of the state `s` at the answer `nex`: a register below `re` with no definition
 (in the blocks read modulo `unproxy`) and no kill (of no node of the answer's tree, of no req need).
@@ -229,14 +341,24 @@ def DFRunEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Pro
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     ∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r
 
-/-- **The stage facts of the finish** (OPEN; each EXECUTED at the 501 registered compiles,
-`checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry, `nedF`
-the input need), on the blocks read modulo `unproxy`:
+/-- **What `+coerce-soft` owes at a pessimized need** (open): it keeps "no defined register live",
+from the entry `o` to the first try `first`.  At `~` there is nothing to owe. -/
+def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : Need) (o : Nat)
+    (g : Comp.Gen Map) : Prop :=
+  match pes with
+  | Option.none => True
+  | some (b, np) => ∀ nd first g', coerceSoftM b (ring b) np ned o g = some ((nd, first), g') →
+      NoDefLive (unpM g') first
+
+/-- **The stage facts of the finish** (OPEN; `coerce` and `softDone` EXECUTED at the 501 registered
+compiles, `checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry,
+`nedF` the input need), on the blocks read modulo `unproxy`:
 * `coerce`: from the run's end, after `+coerce-lazy` every register live at `e` with the soft kills
   is undefined and no req register (the tree's needs became ops in front of their entries, or req
   needs of a soft call at its head);
 * `softDone`: from that, after `+soft-done` no defined register is live at `e`;
-* `straight`: `+to-straight` (`finPes`) carries `NoDefLive` at `e` to `DefFirst`. -/
+* `pes`: at a pessimized need, `+coerce-soft` keeps it (`DFPes`; nothing at `~`).
+`+to-straight` itself is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b). -/
 structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
     (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) : Prop where
@@ -245,38 +367,23 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     (∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r) →
-    ∀ r, LiveK (unpM g3.g) (SoftK g3.soft) nex.th.there r → ¬ Defd (unpM g3.g) r ∧ ∀ x, ¬ SoftK g3.soft x r
+    ∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
+      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x
   softDone : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3',
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     softDone softEmit tapS g3 = some g3' →
-    (∀ r, LiveK (unpM g3.g) (SoftK g3.soft) nex.th.there r → ¬ Defd (unpM g3.g) r ∧ ∀ x, ¬ SoftK g3.soft x r) →
+    (∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
+      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x) →
     NoDefLive (unpM g3') nex.th.there
-  straight : ∀ (nex : NextL S) (g4 : Comp.Gen Map) nedF (c : Straight Map),
-    NoDefLive (unpM g4) nex.th.there →
-    finPes env.ring pes (bake nedF).1 nex.th.there g4 = some c → DefFirst c.blocks
-
-/-- **`DefFirst` of the n-ary soft straight from the run's end and the stage facts**: the run,
-`+coerce-lazy`, `+soft-done`, the baked immediates (`noDefLive_unpM_addOps`), `+to-straight`. -/
-theorem defFirst_finishLFCS2_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
-    (hR : DFRunEnd (S := S) (Map := Map) env snd nm) (H : DFStages (S := S) env snd tapS nm ord less bake pes)
-    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : DefFirst c.blocks := by
-  unfold finishLFCS2 at h
-  obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
-  dsimp only at h
-  by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  rw [if_neg ha] at h
-  obtain ⟨⟨nedF, g2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨u, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
-  have C := H.coerce nex g1 nedF g2 u g3 h1 h2 h3 (hR nex g1 h1)
-  have D := H.softDone nex g1 nedF g2 u g3 g3' h1 h2 h3 h4 C
-  exact H.straight nex g4 nedF c (noDefLive_unpM_addOps h5 (imms_reads _) D) h
+  pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
+    runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
+    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
+    coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    Comp.softDone softEmit tapS g3 = some g3' →
+    addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) g3' = some (u', g4) →
+    NoDefLive (unpM g4) nex.th.there → DFPes env.ring pes (bake nedF).1 nex.th.there g4
 
 end Fin
 
@@ -290,10 +397,15 @@ end Fin
 #check @LF.bind'
 #check @lf_softAsk
 #check @lf_liftS
+#check @lframe_of_same
+#check @lframe_emit
+#check @lf_proxy
+#check @lframe_softBond
+#check @LFrame.trans
 #check @DFStages
 #check @needOrdAllocRegs_blocks
 #check @defFirst_of_noDefLive
-#check @defFirst_finishLFCS2_of
+#check @DFPes
 
 end Raw
 end SkaModel
