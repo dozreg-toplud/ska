@@ -384,25 +384,34 @@ theorem frB_coerceLazyLS {nedF : Need} {less : Cape} {there : Nat} {laz : Lazy S
   FrB.tagged ((kcsB_coerceLazyLS (F := fun x => x = there ∨ HasT s.g x) (g0 := s.g) there laz (Or.inl rfl)
     fun e he => Or.inr (ht e he)).keep _ _ _ h (FrB.refl _ _))
 
+/-- **The body frame of the finish** (track W27c, cut out of `emptyBody_fin`): from the end of the
+`%done` run to where `+soft-done` starts, off the run's entry: `+need-ord-alloc-regs` grows `re`
+only, and `+coerce-lazy` writes at the entry and at the entries of the run's tree, which are tagged
+(`lok_nodes`). -/
+theorem frB_fin {ord : NeedOrd} {less : Cape} {nex : NextL S} {π : Nat → Nat} {g1 : GenSf Map} {nedF : Need}
+    {g2 : Gen Map} {u : Unit} {g3 : GenSf Map} (hn : NOK π g1.g nex)
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
+    FrB (· = nex.th.there) g1.g g3.g := by
+  obtain ⟨o12, -⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
+  have F1 : FrB (· = nex.th.there) g1.g g2 := frB_onlyRe o12
+  obtain ⟨k, e12, -⟩ := o12
+  have ht : ∀ e ∈ entries nex.laz, HasT g2 e.1 := fun e he => by
+    rw [e12]; exact ((lok_nodes hn.laz).2 e he).2
+  exact F1.trans (frB_coerceLazyLS (s := (⟨g2, g1.soft⟩ : GenSf Map)) ht h3) fun _ h _ => h
+
 /-- **An empty body passes the finish** (track W26, aim 2 after the run): from the end of the `%done`
 run to where `+soft-done` starts, an untagged old block with an empty body, other than the run's entry,
-keeps its empty body: `+need-ord-alloc-regs` grows `re` only, and `+coerce-lazy` writes at the entry
-and at the entries of the run's tree, which are tagged (`lok_nodes`).  At a soft `last` this is
-`SoftRest`, given `last.body = []` at the run's end and `last ≠ there`. -/
+keeps its empty body (`frB_fin`).  At a soft `last` this is `SoftRest`, given `last.body = []` at the
+run's end and `last ≠ there`. -/
 theorem emptyBody_fin {ord : NeedOrd} {less : Cape} {nex : NextL S} {π : Nat → Nat} {g1 : GenSf Map} {nedF : Need}
     {g2 : Gen Map} {u : Unit} {g3 : GenSf Map} (hn : NOK π g1.g nex)
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
     {x : Nat} (hx : x ≠ nex.th.there) (hlt : x < g1.g.bo) (hT : ¬ HasT g1.g x) (hb : HasB g1.g x)
     (h0 : ∀ b, HoonMap.get g1.g.blocks x = some b → b.body = []) :
-    ∀ b, HoonMap.get g3.g.blocks x = some b → b.body = [] := by
-  obtain ⟨o12, -⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
-  have F1 : FrB (· = nex.th.there) g1.g g2 := frB_onlyRe o12
-  obtain ⟨k, e12, -⟩ := o12
-  have ht : ∀ e ∈ entries nex.laz, HasT g2 e.1 := fun e he => by
-    rw [e12]; exact ((lok_nodes hn.laz).2 e he).2
-  have F2 := frB_coerceLazyLS (s := (⟨g2, g1.soft⟩ : GenSf Map)) ht h3
-  exact body_up (F1.trans F2 fun _ h _ => h) hx hlt hT hb h0
+    ∀ b, HoonMap.get g3.g.blocks x = some b → b.body = [] :=
+  body_up (frB_fin hn h2 h3) hx hlt hT hb h0
 
 #check @SoftTop
 #check @TopAt

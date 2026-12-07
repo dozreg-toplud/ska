@@ -833,7 +833,7 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     g3.g.drop = false ∧ (∀ k s, HoonMap.get g3.soft k = some s → SoftEntG g3.g k s) ∧
       ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
         SoftDisj (k, s) (k', s') := by
-  obtain ⟨x, g1', e, π', -, d1, -, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
+  obtain ⟨x, g1', e, π', -, d1, n1, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
     (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
@@ -853,7 +853,9 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
       | some c => rw [hs] at hk; exact ⟨c, rfl, Option.some.inj hk⟩
   refine ⟨u13.drop.trans d1, fun k s' hs' => ?_, fun k s k' s' hs hs' hk x hx hx' => ?_⟩
   · obtain ⟨c, hc, hb⟩ := B k s' hs'
-    exact ((hok.2 k c hc).1.up u13.fr fun _ _ => id).bare hb
+    -- (track W27c) `last` keeps its empty body: it is not the run's entry (`SoftEntG.into`)
+    exact ((hok.2 k c hc).1.up u13.fr (fun _ _ => id) (frB_fin n1 h2 h3)
+      ((hok.2 k c hc).1.into.ne (runLCS2_done_noInto hpre hC h1))).bare hb
   · obtain ⟨c, hc, hb⟩ := B k s hs
     obtain ⟨c', hc', hb'⟩ := B k' s' hs'
     exact hok.3 k c k' c' hc hc' hk x (softLab_bare hb hx) (softLab_bare hb' hx')
@@ -888,13 +890,15 @@ at the finish, `softSrc_fin`): the body of `last` is empty, `CutOK`.  Track W22:
 is `SoftEntP.less` (from `SoftCases`), and `CutOK` follows from it and `ReqCut` (`cutOK_of`).  Track
 W23: of `ReqCut` only its first half `ReqTop`; the needs `OrdAlloc` are a theorem at the finish
 (`Compiler.reqOA_fin`).  Track W25: `ReqTop` is a theorem at the finish (`softTop_fin`, the run's
-`SoftHeads.top`): what is left is the empty body of `last`. -/
+`SoftHeads.top`): what is left is the empty body of `last`.  Track W27c: a theorem too
+(`softRest_of_run`). -/
 def SoftRest (g : Gen Map) (c : SoftCall) : Prop :=
   ∀ b, HoonMap.get g.blocks c.last = some b → b.body = []
 
-/-- **`SoftRest` from one fact of the run** (track W26: from two; track W27: the second is a theorem,
-`last` is not the run's entry, since some block leads to `last`, `SoftEntG.into`, and none to the
-entry, `runLCS2_done_noInto`): `last`'s empty body where the `%done` run ends.  `+need-ord-alloc-regs` and `+coerce-lazy` keep the empty
+/-- **`SoftRest` at the end of the `%done` run** (track W26: from two facts of the run; track W27: the
+second is a theorem, `last` is not the run's entry, since some block leads to `last`, `SoftEntG.into`,
+and none to the entry, `runLCS2_done_noInto`; track W27c: the first too, `last`'s empty body where
+the `%done` run ends is `SoftEntG.lastNil`, kept by the body frame of every step).  `+need-ord-alloc-regs` and `+coerce-lazy` keep the empty
 body (`emptyBody_fin`: `+coerce-lazy` writes at the entry and at the tree's tagged entries only), and
 every entry where `+soft-done` starts is one of the run's but for `req` (`kcs_coerceLazyLS`), so with
 the same `last`, untagged, a block below the counter (`SoftEntG.last`, `SoftEntP.lt`). -/
@@ -903,8 +907,7 @@ theorem softRest_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
     (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
-    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
-    (hB : ∀ k c, HoonMap.get g1.soft k = some c → ∀ b, HoonMap.get g1.g.blocks c.last = some b → b.body = []) :
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
     ∀ k s, HoonMap.get g3.soft k = some s → SoftRest g3.g s := by
   obtain ⟨x, g1', e, π', -, -, n1, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
     (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
@@ -925,7 +928,7 @@ theorem softRest_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     rw [hl] at eb
     exact emptyBody_fin n1 h2 h3 (E.into.ne (runLCS2_done_noInto hpre hC h1)) (E.lt _ (Or.inr (Or.inl rfl))) hT
       (by unfold HasB; rw [e0]; rfl)
-      (hB k c hc) b eb
+      E.lastNil b eb
 
 #check @softRest_of_run
 #print axioms softRest_of_run
