@@ -1879,6 +1879,34 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+soft-done` ANSWERS FROM TWO FACTS OF THE SOFT ENTRIES (track W17, 2026-12-07,
+  `reports-2026-12-07/track-W17.md`; a8824024, 248f466e, 5a5bf0a5).  EXECUTED
+  (`checks/Ska/DoneFinCheck.lean`): every assert of `+soft-emit` holds at all 163 soft entries
+  of the 501 `%done` runs (kin 0/1/2: 65/89/9), after the run and where `+soft-done` starts.
+  PROVED (`Ska/RunTotalEmit.lean`): `softEmit_ret` (`softEmit` answers at an entry with
+  `SoftEmitOK` from a `NextClosed` state, writing only fresh blocks and the entry's labels),
+  `softDone_some` (the whole soft map, under `RG`, `GI 0`, `SoftMapOK`, `SoftDisj`), and
+  `softDone_fin`, which gives exactly the answer premise of `memFinS2_of` at the finish state.
+  Left: `SoftEmitOK` at every entry and `SoftDisj` as run facts (`Up` / `OkUp` keep no `par`,
+  `body` or arguments of old blocks: an exact frame is needed), and `NoInto` of the `%done` run's
+  entry (a "no new jump into an old label" frame through every case of `runLCS2`; `%7`'s second run
+  can return the first run's entry).  `full17_linked` byte-identical; axioms propext /
+  Classical.choice / Quot.sound.
+- `ParNodup` AT `finishLFCS2` FROM THREE NARROWER PREMISES; `AB` THROUGH `+soft-done` (track O30,
+  2026-12-07, `reports-2026-12-07/track-O30.md`; c9f96bae, 393d3c00, c4088342, ec0855bc,
+  446ac813).  `Ska/TotInvSoftDone.lean`: the step calculus `NRK` (no parameter made, `re` grown,
+  `cond` kept) over `softCutM` / `softCutsM` / `softConsM` / `reN` / `monoTryLoop` /
+  `coerceSoftW` / `coerceSoftM` / `addOps`; the triple `Trip id AB KRe`; `abT_softTry` (the merge
+  `out ++ [f]`), `abT_softEmit`, `ab_softDone` (`AB` through `+soft-done` from `ReqLt` of each
+  entry), `ab_finState` (`AB` at the state handed to `finPes`), `parNodup_finPes`,
+  `parNodup_finishLFCS2`.  `totInv_finishLFCS2_treap` / `optTotal_finishLFCS2_treap` lose `hP`
+  and ask instead `CoerceOK` (for L2's `+coerce-lazy`), `SoftReqEnd` (every soft entry's `req`
+  needs have distinct registers below `re`: the merge of `+soft-try` takes them as parameters) and
+  `KeyFree` (no parameter is a key of `cond`, since `+to-straight` renames through `unproxy`); no
+  callers.  The stale "DefFirst FALSE" header of `TotInvFinish.lean` is fixed.  EXECUTED at every
+  sub-run of the 483 (`RawStRunCheck` modes 1024: `DefUniq`'s run invariant, the author's
+  confirmed rule; 2048: the req fact): nothing fails.  `full17_linked` byte-identical; axioms
+  propext / Classical.choice / Quot.sound.
 - `%6` UNDER `%next` IN THE `CollapseAgree` FRAGMENT (track M8, 2026-12-07,
   `reports-2026-12-06/track-M8.md`; 4b6a204b, 85c0a416).  `forkL_rel` (`+fork` against
   `+laze-branch`; three mutual lemmas over non-recursive step lemmas), `six_tail` (the tail from
