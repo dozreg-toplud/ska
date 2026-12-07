@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DefFirst` THROUGH `+to-straight`; THE STEP FRAMES (track O49b, 2026-12-07, continuation of O49,
+  `reports-2026-12-07/track-O49b.md`; 8d78d342 .. cae75d0f).  O49's `SoftK` dropped: the forms are over C8's
+  `softV` (`lf_softAsk` through `softV_mem`; generalize, do not copy).  New `Ska/DefFirstRunStraight.lean`:
+  `toStraightF_keep` (both paths of `+to-straight` are one renaming `G ∘ unproxy cond`, `G` injective:
+  `renReg` on a run, the final map on the map path, `mapBlocks_ren` through the `EndV` combinators),
+  `live_keep`, `defFirst_toStraightF`, `defFirst_finPes`; `defFirst_finishLFCS2_of` takes `RunLFSt` (a
+  theorem on treaps), so `defFirst_finishLFCS2_treap` asks `DFRunEnd` and `DFStages` (`coerce`, `softDone`,
+  `pes`).  `LFrame` over `JmpLt` at old labels with `bo` growing (a parameter, not a copy): `lframe_of_same`,
+  `lframe_emit`, `lf_proxy`, `lframe_softBond`.  OPEN: `DFStages.coerce`, `.softDone`, `.pes` (O49c),
+  `DFRunEnd` (after G1c).  `full17_linked` byte-identical.
 - THE GOAL STACK WITH RIDERS; THE BINARY CASES OVER IT (track G1b, 2026-12-07, continuation of G1,
   `reports-2026-12-07/track-G1b.md`; 03083136 .. 9f92446d).  Stack elements carry RIDERS (`GEl S`: trees
   merged at the target of the run on top; chosen over ignoring pending roots, because C8's `DownParV`
