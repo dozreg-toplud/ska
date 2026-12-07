@@ -12,7 +12,7 @@ parameter of a label below the join (`SectCondOK`, read off `cond`).
 
 * **`downParV_rethread`**: a step that keeps every block's label and jump targets, only adds
   parameters at least `R` and arguments in a set `D` of registers safe below the targets they are
-  passed to, keeps `DPV` when every old argument is below `R`.
+  passed to, keeps `DPV` (and every argument below `R`) when every old argument is below `R`.
 * `sp_foldlM`: the folds of `sectStep` (the accumulator of `+sect`).
 * **`downParV_sectThread`**: `DPV` through `sectThread` from `SectCondOK`.
 * **`downParV_sect`** (track C3): `+sect` whole keeps `DPV` from `SectCondOK` at the state it starts
@@ -48,14 +48,21 @@ theorem rfrom_of_there {bl bl' : Map Blob}
     exact RFrom.step hb0 hj1 (e ▸ ih)
 
 /-- **A step that moves no jump keeps `DPV`** when its new parameters are at least `R`, above every
-old argument, and its new arguments are in `D`, each safe below the target it is passed to. -/
+old argument, and its new arguments are in `D`, each safe below the target it is passed to; every
+argument after is below `R` (track C9i). -/
 theorem downParV_rethread {bl bl' : Map Blob} {V : Nat → List Nat} {R : Nat} {D : Nat → Nat → Prop}
     (hd : DownParV bl V) (ha : ArgLt bl R)
     (hpar : ∀ z bz', HoonMap.get bl' z = some bz' → ∃ bz, HoonMap.get bl z = some bz ∧ ∀ p ∈ bz'.par, p ∈ bz.par ∨ R ≤ p)
     (hj : ∀ y b' j', HoonMap.get bl' y = some b' → j' ∈ getJmps b'.fin → ∃ b j, HoonMap.get bl y = some b ∧
       j ∈ getJmps b.fin ∧ j.there = j'.there ∧ ∀ r, some r ∈ j'.args → some r ∈ j.args ∨ D j'.there r)
     (hD : ∀ t r, D t r → r < R ∧ ∀ z, RFrom bl t z → r ∉ V z ∧ ∀ bz, HoonMap.get bl z = some bz → r ∉ bz.par) :
-    DownParV bl' V := by
+    DownParV bl' V ∧ ArgLt bl' R := by
+  refine ⟨?_, fun y b' j' r hb' hj' hr' => ?_⟩
+  rotate_left
+  · obtain ⟨b, j, hb, hjj, -, harg⟩ := hj y b' j' hb' hj'
+    rcases harg r hr' with h1 | h1
+    · exact ha y b j r hb hjj h1
+    · exact (hD _ r h1).1
   have hr := rfrom_of_there (bl := bl) (bl' := bl') fun y b' hb' => by
     obtain ⟨b, hb, -⟩ := hpar y b' hb'
     refine ⟨b, hb, fun j' hj' => ?_⟩
@@ -172,12 +179,19 @@ theorem jabBlock_some {o : Nat} {f : Blob → Option Blob} {g g' : Comp.Gen Map}
   exact ⟨b, b', hb, hb', rfl⟩
 
 /-- **`+sect`'s threading keeps `DPV`**, from the cond fact at the join (`SectCondOK`), every
-argument below `re`, and the join and the two branch ends distinct. -/
+argument below `re`, and the join and the two branch ends distinct.  Track C9i: and every argument
+below the old `re`, `re` grows, every block keeps its jump targets, and every label
+but the join keeps its parameters (or its lack of a block). -/
 theorem downParV_sectThread [HoonMapKeys Map] {g g' : Comp.Gen Map} {V : Nat → List Nat} {rid o0end o1end : Nat}
     {cb cw : Map (Nat × List Nat)} {u : Unit} (hd : DownParV g.blocks V) (ha : ArgLt g.blocks g.re)
     (hc : ∀ b0 t0, HoonMap.get g.blocks o0end = some b0 → b0.fin = Termin.hop t0 →
       SectCondOK g V rid t0.there cb cw ∧ o0end ≠ t0.there ∧ o1end ≠ t0.there ∧ o0end ≠ o1end)
-    (h : sectThread rid o0end o1end cb cw g = some (u, g')) : DownParV g'.blocks V := by
+    (h : sectThread rid o0end o1end cb cw g = some (u, g')) :
+    DownParV g'.blocks V ∧ ArgLt g'.blocks g.re ∧ g.re ≤ g'.re ∧
+      (∀ x b, HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧
+        ∀ j ∈ getJmps b.fin, ∃ j' ∈ getJmps b'.fin, j'.there = j.there) ∧
+      ∀ b0 t0, HoonMap.get g.blocks o0end = some b0 → b0.fin = Termin.hop t0 → ∀ k, k ≠ t0.there →
+        (HoonMap.get g'.blocks k).map Blob.par = (HoonMap.get g.blocks k).map Blob.par := by
   unfold sectThread at h
   obtain ⟨b0, hb0, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨b1, hb1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -201,7 +215,7 @@ theorem downParV_sectThread [HoonMapKeys Map] {g g' : Comp.Gen Map} {V : Nat →
       ((HoonMap.empty, t0.args, t1.args, bt.par) : SectAcc Map) g :=
     ⟨rfl, Nat.le_refl _, fun p hp => Or.inl hp, fun a ha => Or.inl ha, fun a ha => Or.inl ha⟩
   have s1 := sp_foldlM (D := D) (fun k df tag hk ht => ⟨k, tag, Or.inl hk, ht⟩) _ _ _ _ _ s0 hf1'
-  obtain ⟨e2, -, hp2, ha0, ha1⟩ := sp_foldlM (D := D) (fun k df tag hk ht => ⟨k, tag, Or.inr hk, ht⟩) _ _ _ _ _ s1 hf2'
+  obtain ⟨e2, hre2, hp2, ha0, ha1⟩ := sp_foldlM (D := D) (fun k df tag hk ht => ⟨k, tag, Or.inr hk, ht⟩) _ _ _ _ _ s1 hf2'
   obtain ⟨c, c', hc0, hc', rfl⟩ := jabBlock_some hj1
   rw [e2, hbt] at hc0; cases hc0; cases hc'
   obtain ⟨d, d', hd0, hd', rfl⟩ := jabBlock_some hj2
@@ -212,8 +226,34 @@ theorem downParV_sectThread [HoonMapKeys Map] {g g' : Comp.Gen Map} {V : Nat →
   simp only [lensHop, hf1] at hf'; cases hf'
   dsimp only
   rw [e2]
-  refine downParV_rethread (R := g.re) (D := fun t r => t = t0.there ∧ D r) hd ha (fun z bz' hz => ?_)
-    (fun y b' j' hy hj' => ?_) (fun t r ⟨et, k, tag, hk, ht⟩ => ?_)
+  refine (fun (H : _ ∧ _) => ⟨H.1, H.2, hre2, ?rp, fun b0' t0' hb0' hf0' k hk => ?par⟩)
+    (downParV_rethread (R := g.re) (D := fun t r => t = t0.there ∧ D r) hd ha (fun z bz' hz => ?_)
+    (fun y b' j' hy hj' => ?_) (fun t r ⟨et, k, tag, hk, ht⟩ => ?_))
+  case rp =>
+    intro x b hb
+    rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
+    split
+    · rename_i e; subst e; rw [hb1] at hb; cases hb
+      refine ⟨_, rfl, fun j hj => ?_⟩
+      rw [hf1] at hj; simp only [getJmps, List.mem_singleton] at hj; subst hj
+      exact ⟨_, List.mem_singleton_self _, rfl⟩
+    split
+    · rename_i _ e; subst e; rw [hb0] at hb; cases hb
+      refine ⟨_, rfl, fun j hj => ?_⟩
+      rw [hf0] at hj; simp only [getJmps, List.mem_singleton] at hj; subst hj
+      exact ⟨_, List.mem_singleton_self _, rfl⟩
+    split
+    · rename_i _ _ e; subst e; rw [hbt] at hb; cases hb
+      exact ⟨_, rfl, fun j hj => ⟨j, hj, rfl⟩⟩
+    · exact ⟨b, hb, fun j hj => ⟨j, hj, rfl⟩⟩
+  case par =>
+    rw [hb0] at hb0'; cases hb0'; rw [hf0] at hf0'; cases hf0'
+    rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
+    split
+    · rename_i e; subst e; rw [hb1]; rfl
+    split
+    · rename_i _ e; subst e; rw [hb0]; rfl
+    first | rfl | rw [if_neg hk]
   · rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put] at hz
     split at hz
     · cases hz; exact ⟨b1, by rename_i e; rw [e]; exact hb1, fun p hp => Or.inl hp⟩
@@ -253,14 +293,15 @@ theorem downParV_sectThread [HoonMapKeys Map] {g g' : Comp.Gen Map} {V : Nat →
 
 variable {S : Type} [HoonSet S]
 
-/-- The checks that end `+sect`: they pass only when both branch results' jumps pass nothing. -/
+/-- The checks that end `+sect`: they pass only when both branch results' jumps pass nothing, and then
+return the value (track C9i). -/
 theorem ifs_some {α : Type} {a b : List (Option Nat)} {v : α} {s : Comp.Gen Map} {r : α × Comp.Gen Map}
     (h : ((if a ≠ [] then fun _ => Option.none else if b ≠ [] then fun _ => Option.none else pure v : CM Map α) s = some r)) :
-    a = [] ∧ b = [] ∧ r.2 = s := by
+    a = [] ∧ b = [] ∧ r.2 = s ∧ r.1 = v := by
   by_cases ha : a = []
   · by_cases hb : b = []
     · rw [if_neg (by simpa using ha), if_neg (by simpa using hb)] at h
-      cases st_pure h; exact ⟨ha, hb, rfl⟩
+      cases st_pure h; exact ⟨ha, hb, rfl, rfl⟩
     · rw [if_neg (by simpa using ha), if_pos hb] at h; cases h
   · rw [if_pos ha] at h; cases h
 
@@ -304,14 +345,14 @@ theorem downParV_sect [HoonMapKeys Map] {nex0 nex1 : NextL S} {o0end o1end : Nat
   cases hdr : g.drop with
   | true =>
     rw [hGd, hdr, if_pos rfl] at h
-    have e2 := (ifs_some h).2.2; simp only at e2; rw [e2]
+    have e2 := (ifs_some h).2.2.1; simp only at e2; rw [e2]
     have : G.blocks = g.blocks := by simp [← hG, Gen.emitted, hdr]
     rw [this]; exact hd
   | false =>
   rw [hGd, hdr] at h
   simp only [Bool.false_eq_true, if_false] at h
   obtain ⟨u3, g6, h6, h⟩ := st_bind h
-  have e2 := (ifs_some h).2.2; simp only at e2; rw [e2]
+  have e2 := (ifs_some h).2.2.1; simp only at e2; rw [e2]
   have GB : G.blocks = HoonMap.put (HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop nex0.th⟩) (g.bo + 1)
       ⟨[], [], Termin.hop nex1.th⟩ := by simp [← hG, Gen.emitted, hdr]
   have Gget : ∀ k, k < g.bo → HoonMap.get G.blocks k = HoonMap.get g.blocks k := fun k hk => by
@@ -332,7 +373,7 @@ theorem downParV_sect [HoonMapKeys Map] {nex0 nex1 : NextL S} {o0end o1end : Nat
   have hnG : ∀ y b j, HoonMap.get g.blocks y = some b → j ∈ getJmps b.fin → SameAt j.there g.blocks G.blocks :=
     fun y b j hb hj' => sG _ (hj y b j hb hj')
   -- the threading
-  · refine downParV_sectThread dG ?_ (fun b0 t0 hb0 hf0 => ?_) h6
+  · refine (downParV_sectThread dG ?_ (fun b0 t0 hb0 hf0 => ?_) h6).1
     · intro y b j r hb hj' hr
       by_cases hy : y < g.bo
       · rw [Gget y hy] at hb; rw [Gre]; exact ha y b j r hb hj' hr
