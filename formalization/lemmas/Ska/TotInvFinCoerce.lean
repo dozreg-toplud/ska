@@ -38,7 +38,7 @@ theorem du_coerced [MapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Boo
     GXD defD g3.g (reqPot g3.soft ++ flattenNeed nedFinal) := by
   have Ki : KUStepsIS S Map (fun _ => True) reqPot := kuStepsIS_true softPot_req
   have G1 : GXD defD g1.g (reqPot g1.soft ++ sarR nex.laz) :=
-    gxd_of_kurT (kurs_run dAx_defD kuSteps_defD (kuStepsS dAx_defD) Ki env snd nm Option.none CGoalL.done []
+    gxd_of_kurT (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_defD) (fun _ => kuSteps_defD) (fun _ => kuStepsS dAx_defD) Ki env snd (fun _ => false) nm Option.none CGoalL.done []
       goalJ_done) trivial h1 (by
         show GXD defD gen0 (reqPot (HoonMap.empty : Map SoftCall) ++ [])
         simp only [reqPot, mapPot_empty, List.append_nil]; exact gxd_gen0)

@@ -42,7 +42,7 @@ theorem liftO_blocks {α : Type} (x : Option α) :
 theorem kurs_liftO (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {α : Type} {P : GenSf Map → Prop} (x : Option α) (ri : List Nat) :
     kurT GenSf.g I P ri (liftS (liftO x : CM Map α)) (fun _ _ => True) (fun _ => ri) D (softX Rq) :=
-  kurs_rb (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.liftO' x) (Dx.rb (rb_liftO x) (liftO_blocks x)))
+  kurs_rb (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.liftO' x) (Dx.rb (rb_liftO x) (liftO_blocks x) (KC.liftO' x)))
     fun _ _ => Nat.le_refl _
 
 /-- **`+kern-need` then `+add-ops`, lifted**: the need's registers are defined. -/

@@ -85,10 +85,10 @@ theorem DAx.forkSure {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
       (fun _ _ => True) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D := by
   have G : kurT (Map := Map) id (fun _ => True) (fun _ => True) [] (forkNeedGo sur.ned) (fun _ _ => True)
       (fun x => flattenNeed x.1 ++ flattenNeed x.2) D :=
-    Dx.same (kur_ku (kus_forkNeedGo sur.ned) fun _ _ _ _ _ _ => trivial) fun g x g' e => by
+    Dx.same (kur_ku (kus_forkNeedGo sur.ned) fun _ _ _ _ _ _ => trivial) (fun g x g' e => by
       rcases x with ⟨n0, n1⟩
       obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec sur.ned g g' n0 n1 e
-      rfl
+      rfl) (kc_forkNeedGo sur.ned)
   unfold Comp.forkSure forkNeed
   refine kur_bind (R := fun _ _ => True) (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
     (kur_bind (R := fun _ _ => True) (Q := fun _ _ => True)
@@ -107,9 +107,9 @@ theorem DAx.forkSure {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
 /-! ## `+sect` -/
 
 /-- **`+sect`** (the field `sect` of `KUStepsS`): the two branch results' trees under one fork at the
-two fresh blocks where the branches begin. -/
+two fresh blocks where the branches begin (track K1: the keys of `cw` remembered by `D`). -/
 theorem kur_sect {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex0 nex1 : NextL S) (o0 o1 : Nat)
-    (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
+    (rb : List Nat) (cb cw : Map (Nat × List Nat)) (hk : KeysIn D cw) :
     kurT (Map := Map) id (fun _ => True) (fun g => LL nex0.laz g ∧ LL nex1.laz g) (sarR nex0.laz ++ sarR nex1.laz)
       (sect nex0 nex1 o0 o1 rb cb cw) (fun x g => LL x.1 g) (fun x => sarR x.1) D := by
   unfold sect
@@ -125,9 +125,9 @@ theorem kur_sect {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (n
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.ofQM QM.get')
-      (Dx.rb rb_get fun g x g' e => by cases e; rfl)) _) fun g => ?_
+      (Dx.rb rb_get (fun g x g' e => by cases e; rfl) KC.get')) _) fun g => ?_
     dsimp only
-    refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (Dx.sectThread _ _ _ _ _) _) fun _ => ?_)
+    refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (Dx.sectThread _ _ _ _ _ hk) _) fun _ => ?_)
     all_goals
       refine kur_ite _ kur_fail (kur_ite _ kur_fail ?_)
       refine kur_pure (fun g h => ll_fork1 h.2.1 h.1 h.2.2.1 h.2.2.2) fun y => ?_
@@ -276,6 +276,16 @@ theorem copyTag_blocks (frm : Nat) (tos : List Nat) :
   · obtain ⟨r, -, e⟩ := Option.map_eq_some_iff.mp e
     cases e; rfl
 
+/-- `+copy-tag` keeps `cond` (track K1). -/
+theorem kc_copyTag (frm : Nat) (tos : List Nat) : KC (copyTag frm tos : CM Map Unit) := by
+  constructor
+  intro g x g' e
+  unfold copyTag at e
+  split at e
+  · cases e; rfl
+  · obtain ⟨r, -, e⟩ := Option.map_eq_some_iff.mp e
+    cases e; rfl
+
 section fork
 variable (rc : Nat) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
 include Dx
@@ -363,10 +373,10 @@ theorem fk_forks : ∀ (fk : List (ForkE S)) (b : Nat) (g g' : Comp.Gen Map) (x 
     obtain ⟨l17, k17, c17, nr0, nr1, R0, R1⟩ := fk_forks rest (g.bo + 2) g16 g17 _ (by omega) e17
     have d8 : DLe D g g8 := (((((((kur_dle (Dx.oo []) e1).trans (kur_dle (Dx.oo []) e2)).trans
       (kur_dle (Dx.oo []) e3)).trans (kur_dle (Dx.oo []) e4)).trans (kur_dle (Dx.oo []) e5)).trans
-      (kur_dle (Dx.oo []) e6)).trans (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _)) e7)).trans
-      (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _)) e8)
-    have d16 : DLe D g10 g16 := (((((kur_dle (Dx.same (kur_rbN (rb_proxy _ _)) (proxy_blocks _ _)) e11).trans
-      (kur_dle (Dx.same (kur_rbN (rb_proxy _ _)) (proxy_blocks _ _)) e12)).trans
+      (kur_dle (Dx.oo []) e6)).trans (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e7)).trans
+      (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e8)
+    have d16 : DLe D g10 g16 := (((((kur_dle (Dx.proxy _ _ []) e11).trans
+      (kur_dle (Dx.proxy _ _ []) e12)).trans
       (kur_dle (Dx.emit0 _ (by simp [blockDefs]) []) e13)).trans (kur_dle (Dx.emit0 _ (by simp [blockDefs]) []) e14)).trans
       (kur_dle (Dx.insertHop _ _ _ []) e15)).trans (kur_dle (Dx.insertHop _ _ _ []) e16)
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
@@ -443,8 +453,8 @@ theorem fk_bonds : ∀ (bd : List (Nat × Lazy S)) (b : Nat) (g g' : Comp.Gen Ma
     obtain ⟨⟨r0, r1⟩, g9, e9, e⟩ := bind_some e
     obtain ⟨l9, k9, c9, nr0, nr1, R0, R1⟩ := fk_bonds rest (g.bo + 2) g8 g9 _ (by omega) e9
     have d4 : DLe D g g4 := (((kur_dle (Dx.oo []) e1).trans (kur_dle (Dx.oo []) e2)).trans
-      (kur_dle (Dx.oo []) e3)).trans (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _)) e4)
-    have d8 : DLe D g5 g8 := ((kur_dle (Dx.same (kur_rbN (rb_proxy _ _)) (proxy_blocks _ _)) e6).trans
+      (kur_dle (Dx.oo []) e3)).trans (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e4)
+    have d8 : DLe D g5 g8 := ((kur_dle (Dx.proxy _ _ []) e6).trans
       (kur_dle (Dx.emit0 _ (by simp [blockDefs]) []) e7)).trans (kur_dle (Dx.insertHop _ _ _ []) e8)
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
@@ -609,7 +619,7 @@ theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s'))
     (hg : GoalNoArgs goal := by trivial) :
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_true env snd nm sup goal region
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) kuStepsIS_true env snd (fun _ => false) nm sup goal region
     (goalJ_noA_iff.mpr hg) s x s' hl h
   have G := gx_sarG hx
   exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩

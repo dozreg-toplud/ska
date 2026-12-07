@@ -492,28 +492,19 @@ theorem kurs_addOps (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Na
 theorem srl_blocks (s : Sure S) : ∀ (g : Comp.Gen Map) x g', sureRequireLook s g = some (x, g') → g'.blocks = g.blocks :=
   fun g x g' e => by obtain ⟨k, hk⟩ := (sureRequireLook_spec e).gen; rw [hk]
 
-theorem proxy_blocks (r o : Nat) : ∀ (g : Comp.Gen Map) x g', proxy r o g = some (x, g') → g'.blocks = g.blocks := by
-  intro g x g' e
-  unfold proxy at e
-  dsimp only at e
-  split at e
-  · cases e; rfl
-  · obtain ⟨tag, -, he⟩ := Option.map_eq_some_iff.mp e
-    cases he; rfl
-
 /-- **`+sure-require-look`** at every measure (it keeps the blocks). -/
 theorem DAx.srl {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (s : Sure S) :
     kurT id (fun _ => True) (fun _ => True) (flattenNeed s.ned) (sureRequireLook s) (fun _ _ => True)
       (fun n => flattenNeed n) D :=
-  Dx.same (kur_kuN (ku_sureRequireLook s)) (srl_blocks s)
+  Dx.same (kur_kuN (ku_sureRequireLook s)) (srl_blocks s) (kc_sureRequireLook s)
 
 /-- **A source register**: `r`, or a proxy of it (fresh, and it keeps the blocks), at every measure. -/
 theorem DAx.src {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (c : Prop) [Decidable c] (r o : Nat)
     (L : List Nat) :
-    kurT id (fun _ => True) (fun _ => True) L (if c then pure r else proxy r o : CM Map Nat) (fun _ _ => True)
+    kurT id (fun _ => True) (fun _ => True) L (if c then pure r else Comp.proxy r o : CM Map Nat) (fun _ _ => True)
       (fun _ => L) D :=
   kur_ite _ (kur_pure (fun _ _ => trivial) fun _ => Nat.le_refl _)
-    (kurs_rb (π := id) (Dx.rb (rb_proxy r o) (proxy_blocks r o)) fun _ _ => Nat.le_refl _)
+    (Dx.proxy r o L)
 
 /-! ## The walks -/
 
@@ -604,7 +595,7 @@ structure KUStepsS (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [H
     (fun x g => LL x.1.laz g ∧ LL x.2.laz g) (fun x => sarR x.1.laz ++ sarR x.2.laz) D
   forkSure : ∀ (sur : Sure S) (o o0 o1 : Nat), kurT (Map := Map) id (fun _ => True) (fun _ => True)
     (flattenNeed sur.ned) (forkSure sur o o0 o1) (fun _ _ => True) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D
-  sect : ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)),
+  sect : ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)), KeysIn D cw →
     kurT (Map := Map) id (fun _ => True) (fun g => LL nex0.laz g ∧ LL nex1.laz g) (sarR nex0.laz ++ sarR nex1.laz)
       (sect nex0 nex1 o0 o1 rb cb cw) (fun x g => LL x.1 g) (fun x => sarR x.1) D
   pastFork : ∀ (cod : Bell → Option Bool) (laz l : Lazy S) (nom : Nomm), pastFork cod laz nom = some l →
@@ -752,7 +743,7 @@ theorem kurs_collapseRootS (hR : SoftPot Rq) {D : Comp.Gen Map → Nat → Nat} 
   have Ki : KUStepsIS S Map (fun _ => True) Rq := kuStepsIS_true hR
   have L : kurT id (fun _ => True) (fun _ => True) [r] (sureRequireLook (⟨Need.this r, lok⟩ : Sure S) : CM Map Need)
       (fun _ _ => True) (fun n => (flattenNeed n).filter (· != r) ++ [r]) D := by
-    refine Dx.same (fun g x g' _ e => ?_) (srl_blocks _)
+    refine Dx.same (fun g x g' _ e => ?_) (srl_blocks _) (kc_sureRequireLook _)
     obtain ⟨l, b, c⟩ := ku_sureRequireLook (Map := Map) (⟨Need.this r, lok⟩ : Sure S) g x g' e
     refine ⟨l, b, cnt_noD fun y => ?_, trivial, fun _ _ => trivial⟩
     have := c y
@@ -843,7 +834,7 @@ track D); it keeps the blocks (track O37). -/
 theorem kur_kernNeed {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (src : Nat) (ned : Need) :
     kurT id (fun _ => True) (fun _ => True) (flattenNeed ned) (kernNeed src ned : CM Map (List Pole)) (fun _ _ => True)
       (fun ops => defsOf ops) D := by
-  refine Dx.same (fun g x g' _ e => ?_) (fun g x g' e => ?_)
+  refine Dx.same (fun g x g' _ e => ?_) (fun g x g' e => ?_) (kc_kernLoop src ned [])
   · obtain ⟨A, eA, e1, l1, -, c1⟩ := sckf_loop ned src [] g g' x e
     rw [List.append_nil] at eA; subst eA
     exact ⟨l1, Nat.le_of_eq (congrArg Comp.Gen.bo e1).symm, cnt_noD c1, trivial, fun _ _ => trivial⟩
@@ -866,7 +857,7 @@ theorem kurs_kernS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat
   refine kur_bind (kurs_ku kuLift_liftS Ki.toKUStepsI ((nc_sureRequireLook _)) (Dx.srl sur))
     fun ned => kur_ite _ (kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y) ?_
   refine kur_bind (kur_ite _ (kur_pure (ro := fun _ => flattenNeed ned) (fun _ _ => trivial) fun y => Nat.le_refl _)
-    (kurs_rb (rbs_liftS kuLift_liftS Ki.toKUStepsI ((NC.proxy' _ _)) (Dx.rb (rb_proxy _ _) (proxy_blocks _ _)))
+    (kurs_rb (rbs_liftS kuLift_liftS Ki.toKUStepsI ((NC.proxy' _ _)) (Dx.proxy _ _ []))
       fun _ _ => Nat.le_refl _))
     fun src => kurs_withSoft fun sf => ?_
   exact kur_ite _ (kurs_softAsk Ki _ _ _) (kur_bind (kurs_ku kuLift_liftS Ki.toKUStepsI ((nc_kernLoop _ _ _))
@@ -1030,6 +1021,21 @@ theorem getCond_blocks : ∀ (g : Comp.Gen Map) x g', (getCond : CM Map (Map (Na
     g'.blocks = g.blocks :=
   fun _ _ _ e => by cases e; rfl
 
+/-- `+id` and the read of `cond` keep `cond` (track K1). -/
+theorem kc_idM : KC (idM : CM Map Nat) := ⟨fun _ _ _ e => by cases e; rfl⟩
+
+theorem kc_getCond : KC (getCond : CM Map (Map (Nat × List Nat))) := ⟨fun _ _ _ e => by cases e; rfl⟩
+
+/-- **The read of `cond` returns the state's `cond`** (track K1: the snapshot `kur_bindRem` asks). -/
+theorem kur_getCondEq {I F : GenSf Map → Prop} {ri : List Nat} {D : Comp.Gen Map → Nat → Nat} {X : GenSf Map → List Nat}
+    (h : kurT GenSf.g I F ri (liftS (getCond : CM Map (Map (Nat × List Nat)))) (fun _ s => F s) (fun _ => ri) D X) :
+    kurT GenSf.g I F ri (liftS (getCond : CM Map (Map (Nat × List Nat)))) (fun c s => F s ∧ s.g.cond = c)
+      (fun _ => ri) D X := fun s x s' p e => by
+  obtain ⟨l, b, c, q, i⟩ := h s x s' p e
+  refine ⟨l, b, c, ⟨q, ?_⟩, i⟩
+  simp only [liftS, getCond, Option.map_some] at e
+  cases e; rfl
+
 theorem rb_liftO {α : Type} (x : Option α) : RB (Map := Map) (liftO x : CM Map α) := fun g a g' e => by
   unfold liftO at e
   obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e
@@ -1088,35 +1094,36 @@ theorem kurs_finS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
 /-- **`+fork` then `+sect`** (`sixNextForkCS`): the goal's tree forked on the test's fresh register,
 each branch run on its half, the halves' results under one fork, `+past`, `+lazy-shut`, the test
 run for `rCond`, `+copy`. -/
-theorem kurs_sixNextFork {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
-    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp D NoA (softX Rq))
-    (hq : kurR (Map := Map) GenSf.g I rq D NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr D NoA (softX Rq)) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
+theorem kurs_sixNextFork {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
+    (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
+    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp (Df K) NoA (softX Rq))
+    (hq : ∀ K, kurR (Map := Map) GenSf.g I rq (Df K) NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
     (region : List Nat) :
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (sixNextForkCS cod rp rq rr p laz th region)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) := by
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq) := by
   unfold sixNextForkCS
   refine kur_bind (kurs_kuF kuLift_liftS Ki.toKUStepsI (boMono_ll laz) (NC.re') (Dx.re' (sarR laz))) fun rCond => ?_
-  refine kur_bindE (kur_conseq (kur_frame (kur_addI (kuLift_liftS (Ss.fork ⟨laz, th⟩ rCond)) (keepI_ofNoD (Ki.fork ⟨laz, th⟩ rCond))) [rCond]
+  refine kur_bindE (kur_conseq (kur_frame (kur_addI (kuLift_liftS ((Ss K).fork ⟨laz, th⟩ rCond)) (keepI_ofNoD (Ki.fork ⟨laz, th⟩ rCond))) [rCond]
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1)
     (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) (Ends.liftS (forkL_noA _ _)) fun gg hgg => ?_
   rcases gg with ⟨g0, g1⟩
   have F01 : BoMono (Map := Map) GenSf.g fun s => LL g0.laz s.g ∧ LL g1.laz s.g :=
     fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩
-  refine kur_bind (kurs_rbF F01 (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.idM') (Dx.rb rb_idM idM_blocks)) _) fun rid => ?_
-  refine kur_bind (kurs_rbF F01 (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cb => ?_
+  refine kur_bind (kurs_rbF F01 (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.idM') (Dx.rb rb_idM idM_blocks kc_idM)) _) fun rid => ?_
+  refine kur_bind (kurs_rbF F01 (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _) fun cb => ?_
   refine kur_bind (kur_conseq (kur_frame (hr (CGoalL.next g1.laz g1.th) (rid :: region) (goalJ_next hgg.2)) (sarR g0.laz ++ [rCond])
     (F := fun s => LL g0.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
     (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
-  refine kur_bind (kurs_rbF (fun s s' k h => ⟨boMono_lg _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
-    (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cw => ?_
-  refine kur_bind (kur_conseq (kur_frame (hq (CGoalL.next g0.laz g0.th) (rid :: region) (goalJ_next hgg.1)) (sarR nex1.laz ++ [rCond])
-    (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
-    (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex0 => ?_
-  refine kur_bind (kur_conseq (kur_frame (kur_addI (kuLift_liftS (Ss.sect nex0 nex1 g0.th.there g1.th.there (rid :: region)
-    cb cw)) (keepI_ofNoD (keepI_nil (Ki.sect _ _ _ _ _ _ _)))) [rCond] (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨⟨h.1, h.2⟩, trivial⟩)
+  refine kur_bind (kur_getCondEq (kurs_rbF (fun s s' k h => ⟨boMono_lg _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
+    (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _)) fun cw => ?_
+  refine kur_bindRem Fm (kur_conseq (kur_frame (hq (remK K cw) (CGoalL.next g0.laz g0.th) (rid :: region) (goalJ_next hgg.1)) (sarR nex1.laz ++ [rCond])
+    (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.1.2, h.1.1⟩) (fun _ _ h => h)
+    (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) (fun nex0 =>
+    kur_conseq (kur_frame (kur_addI (kuLift_liftS ((Ss (remK K cw)).sect nex0 nex1 g0.th.there g1.th.there (rid :: region)
+    cb cw (Fm.keys K cw))) (keepI_ofNoD (keepI_nil (Ki.sect _ _ _ _ _ _ _)))) [rCond] (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨⟨h.1, h.2⟩, trivial⟩)
     (fun _ _ h => h.1) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun t => ?_
   rcases t with ⟨lazy, yes, nuh⟩
-  refine kur_bind (kur_conseq (kur_frame (Ki.lift kuLift_liftS ((NC.liftO' _)) (kur_pastFork Ss cod lazy p)) [rCond]
+  refine kur_bind (kur_conseq (kur_frame (Ki.lift kuLift_liftS ((NC.liftO' _)) (kur_pastFork (Ss K) cod lazy p)) [rCond]
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1)
     (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun lazy1 => ?_
   refine kur_bind (kurs_rbF (boMono_ll lazy1) (rbs_liftS kuLift_liftS Ki.toKUStepsI ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl [])) _) fun o => ?_
@@ -1137,39 +1144,40 @@ theorem oo_blocks : ∀ (g : Comp.Gen Map) x g', (oo : CM Map Nat) g = some (x, 
 
 /-- **`+fork-sure` then `+sect`** (`sixNextSimpleCS`): the sure need forked, each branch run on its
 half, the halves' results under one fork, `+past`, the test run for `%pick`, the tail `finS`. -/
-theorem kurs_sixNextSimple {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
-    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp D NoA (softX Rq))
-    (hq : kurR (Map := Map) GenSf.g I rq D NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr D NoA (softX Rq)) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
+theorem kurs_sixNextSimple {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
+    (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
+    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp (Df K) NoA (softX Rq))
+    (hq : ∀ K, kurR (Map := Map) GenSf.g I rq (Df K) NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
     (region : List Nat) :
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (sixNextSimpleCS cod rp rq rr p laz th region)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) := by
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq) := by
   unfold sixNextSimpleCS
-  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks)) _) fun o0 => ?_
-  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks)) _) fun o1 => ?_
+  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks KC.oo')) _) fun o0 => ?_
+  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks KC.oo')) _) fun o1 => ?_
   have FS : kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (liftS (forkSure laz.sure th.there o0 o1))
-      (fun _ s => LL laz s.g) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D (softX Rq) := by
+      (fun _ s => LL laz s.g) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) (Df K) (softX Rq) := by
     intro s x s' p e
-    obtain ⟨l, b, c, -, -⟩ := kuLift_liftS (kur_conseq (Ss.forkSure laz.sure th.there o0 o1) (fun _ h => h)
+    obtain ⟨l, b, c, -, -⟩ := kuLift_liftS (kur_conseq ((Ss K).forkSure laz.sure th.there o0 o1) (fun _ h => h)
       (fun _ _ h => h) (count_sure_le laz) (fun _ _ => Nat.le_refl _)) s x s' trivial e
     exact ⟨l, b, c, boMono_ll laz s s' b p, fun i x1 =>
       Ki.forkSure laz.sure th.there o0 o1 s x s' trivial e i
         (by have := gxd_of_gxl (gxl_of_gxd (gxd_sub (gxd_right x1) (count_sure_le laz))); exact this)⟩
   refine kur_bind FS fun ss => ?_
   rcases ss with ⟨s0, s1⟩
-  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.idM') (Dx.rb rb_idM idM_blocks)) _) fun rid => ?_
-  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cb => ?_
+  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.idM') (Dx.rb rb_idM idM_blocks kc_idM)) _) fun rid => ?_
+  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _) fun cb => ?_
   refine kur_bind (kur_conseq (kur_frame (hr (CGoalL.next (ofSure s1) (jmp0 o1)) (rid :: region) (goalJ_next rfl)) (flattenNeed s0.ned)
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ _ => ⟨lg_ofSure _ _ _, trivial⟩) (fun _ _ h => h.1)
     (fun y => by rw [sarG_next, sarR_ofSure]; dsimp only; simp only [List.count_append]; omega)
     (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
-  refine kur_bind (kurs_rbF (boMono_lg _) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks)) _) fun cw => ?_
-  refine kur_bind (kur_conseq (kur_frame (hq (CGoalL.next (ofSure s0) (jmp0 o0)) (rid :: region) (goalJ_next rfl)) (sarR nex1.laz)
-    (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨lg_ofSure _ _ _, h⟩) (fun _ _ h => h)
+  refine kur_bind (kur_getCondEq (kurs_rbF (boMono_lg _) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _)) fun cw => ?_
+  refine kur_bindRem Fm (kur_conseq (kur_frame (hq (remK K cw) (CGoalL.next (ofSure s0) (jmp0 o0)) (rid :: region) (goalJ_next rfl)) (sarR nex1.laz)
+    (F := fun s => LL nex1.laz s.g) (boMono_ll _)) (fun _ h => ⟨lg_ofSure _ _ _, h.1⟩) (fun _ _ h => h)
     (fun y => by rw [sarG_next, sarR_ofSure]; simp only [List.count_append]; omega)
-    (fun _ _ => Nat.le_refl _)) fun nex0 => ?_
-  refine kur_bind (kur_addI (kuLift_liftS (Ss.sect nex0 nex1 o0 o1 (rid :: region) cb cw)) (keepI_ofNoD (keepI_nil (Ki.sect _ _ _ _ _ _ _)))) fun t => ?_
+    (fun _ _ => Nat.le_refl _)) (fun nex0 =>
+    kur_addI (kuLift_liftS ((Ss (remK K cw)).sect nex0 nex1 o0 o1 (rid :: region) cb cw (Fm.keys K cw))) (keepI_ofNoD (keepI_nil (Ki.sect _ _ _ _ _ _ _)))) fun t => ?_
   rcases t with ⟨lazy, yes, nuh⟩
-  refine kur_bind (Ki.lift kuLift_liftS ((NC.liftO' _)) (kur_pastFork Ss cod lazy p)) fun lazy1 => ?_
+  refine kur_bind (Ki.lift kuLift_liftS ((NC.liftO' _)) (kur_pastFork (Ss K) cod lazy p)) fun lazy1 => ?_
   refine kur_bindE (kur_conseq (kur_frame (hp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region goalJ_pick0) (sarR lazy1)
     (F := fun s => LL lazy1 s.g) (boMono_ll _)) (fun _ h => ⟨trivial, h⟩) (fun _ _ h => h)
     (fun y => by simp [sarG]) (fun _ _ => Nat.le_refl _)) (hpa.ends region goalJ_pick0) fun nexCond hc => ?_
@@ -1204,20 +1212,21 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
 
 /-- **The case `%6` for a goal `%next`** (`sixNextLCS`, by its fuel): `+leap` and `+copy`, or the
 goal's tree through `+kerf`, or `+fork` and `+sect`, or `+fork-sure` and `+sect`. -/
-theorem kurs_sixNext {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
+theorem kurs_sixNext {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
+    (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
     (snd : Nomm → NeedOrd → Bool) {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
-    (hp : kurR (Map := Map) GenSf.g I rp D NoA (softX Rq)) (hq : kurR (Map := Map) GenSf.g I rq D NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr D NoA (softX Rq))
+    (hp : kurR (Map := Map) GenSf.g I rp (Df K) NoA (softX Rq)) (hq : ∀ K, kurR (Map := Map) GenSf.g I rq (Df K) NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr (Df K) NoA (softX Rq))
     (hpa : RunJ NoA rp) (p q r : Nomm) : ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat), NoA th →
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (sixNextLCS cod snd rp rq rr p q r fuel laz th region)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq)
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq)
   | 0, laz, th, region, _ => by unfold sixNextLCS; exact kur_fail
   | fuel + 1, laz, th, region, hth => by
     unfold sixNextLCS
     split
     · exact kur_fail
     · rename_i rest bys hl
-      obtain ⟨hc, hll⟩ := Ss.leap laz rest q r bys hl
-      refine kur_bind (kur_conseq (kur_frame (kur_postE (kurs_sixNext Dx St Ss Ki cod snd hp hq hr hpa p q r fuel rest th
+      obtain ⟨hc, hll⟩ := (Ss K).leap laz rest q r bys hl
+      refine kur_bind (kur_conseq (kur_frame (kur_postE (kurs_sixNext Fm Dx St Ss Ki cod snd hp hq hr hpa p q r fuel rest th
         region hth) fun s x s' _ e => sixNextLCS_ends cod snd rp rq rr p q r fuel rest th region s x s' e)
         (bys.flatMap sarR) (F := fun s => ∀ b ∈ bys, LL b s.g)
         (fun s s' k h b hb => kur_ll_up _ _ k (h b hb))) (fun s h => hll _ h) (fun _ _ h => h)
@@ -1225,13 +1234,13 @@ theorem kurs_sixNext {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
       exact kur_conseq (kur_preA fun hj => Ki.lift kuLift_liftS (nc_copyAll bys nex hj) (kur_copyAll St bys nex))
         (fun s h => ⟨⟨h.1.1, h.2⟩, h.1.2⟩) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
     · split
-      · refine kurs_withSoft fun sf => kur_ite _ ?_ (kurs_sixNextFork Dx St Ss Ki cod hp hq hr hpa p laz th region)
+      · refine kurs_withSoft fun sf => kur_ite _ ?_ (kurs_sixNextFork Fm Dx St Ss Ki cod hp hq hr hpa p laz th region)
         refine kur_bind (kurs_kerfS Ki Dx (P := fun s => LL laz s.g) ⟨laz, th⟩ hth) fun x => ?_
         rcases x with ⟨out, pro⟩
-        exact kur_conseq (kurs_sixNext Dx St Ss Ki cod snd hp hq hr hpa p q r fuel _ (jmp0 out) region rfl)
+        exact kur_conseq (kurs_sixNext Fm Dx St Ss Ki cod snd hp hq hr hpa p q r fuel _ (jmp0 out) region rfl)
           (fun _ _ => ll_ofSure _ _) (fun _ _ h => h) (fun y => by rw [sarR_ofSure]; simp [flattenNeed])
           (fun _ _ => Nat.le_refl _)
-      · exact kurs_sixNextSimple Dx St Ss Ki cod hp hq hr hpa p laz th region
+      · exact kurs_sixNextSimple Fm Dx St Ss Ki cod hp hq hr hpa p laz th region
 
 #check @kuLift_liftS
 #check @kurs_walkLazyS

@@ -465,27 +465,94 @@ theorem rb_sectThread (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)) :
   exact (rb_bind (rb_foldlM_sectStep _ _ _ _ _) fun acc => rb_bind (rb_foldlM_sectStep _ _ _ _ _) fun acc =>
     rb_bind (rb_jabBlock _ _) fun _ => rb_bind (rb_jabBlock _ _) fun _ => rb_jabBlock _ _) _ _ _ e
 
+theorem proxy_blocks (r o : Nat) : ∀ (g : Comp.Gen Map) x g', proxy r o g = some (x, g') → g'.blocks = g.blocks := by
+  intro g x g' e
+  unfold proxy at e
+  dsimp only at e
+  split at e
+  · cases e; rfl
+  · obtain ⟨tag, -, he⟩ := Option.map_eq_some_iff.mp e
+    cases he; rfl
+
+/-- **The keys of `c` are remembered by the measure `D`** (track K1): a `put` into `cond` at a key
+of `c` does not raise `D`.  A measure that does not read `cond` remembers every map (`keysIn_blind`). -/
+def KeysIn (D : Comp.Gen Map → Nat → Nat) (c : Map (Nat × List Nat)) : Prop :=
+  ∀ (g : Comp.Gen Map) (k : Nat) (v : Nat × List Nat) (y : Nat), (HoonMap.get c k).isSome = true →
+    D { g with cond := HoonMap.put g.cond k v } y ≤ D g y
+
+theorem keysIn_blind {D : Comp.Gen Map → Nat → Nat} (hD : ∀ (g : Comp.Gen Map) c, D { g with cond := c } = D g)
+    (c : Map (Nat × List Nat)) : KeysIn D c := fun g k v y _ => by rw [hD]; exact Nat.le_refl _
+
+/-- **The remembered keys and the keys of `c`** (track K1). -/
+def remK (K : Nat → Bool) (c : Map (Nat × List Nat)) : Nat → Bool := fun y => K y || (HoonMap.get c y).isSome
+
+/-- **A family of measures over the remembered keys** (track K1): `Df K` remembers the keys `K`.  At a
+state the keys of its own `cond` need no remembering (`snap`), remembering more raises the measure
+(`mono`), and `Df (remK K c)` remembers the keys of `c` (`keys`).  A measure that does not read `cond`
+is a constant family (`dFam_blind`). -/
+structure DFam (Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat) : Prop where
+  snap : ∀ (K : Nat → Bool) (g : Comp.Gen Map) (y : Nat), Df (remK K g.cond) g y ≤ Df K g y
+  mono : ∀ (K : Nat → Bool) (c : Map (Nat × List Nat)) (g : Comp.Gen Map) (y : Nat), Df K g y ≤ Df (remK K c) g y
+  keys : ∀ (K : Nat → Bool) (c : Map (Nat × List Nat)), KeysIn (Df (remK K c)) c
+
+theorem dFam_blind {D : Comp.Gen Map → Nat → Nat} (hD : ∀ (g : Comp.Gen Map) c, D { g with cond := c } = D g) :
+    DFam (Map := Map) fun _ => D :=
+  ⟨fun _ _ _ => Nat.le_refl _, fun _ _ _ _ => Nat.le_refl _, fun _ c => keysIn_blind hD c⟩
+
+/-- **A run from a state whose `cond` is `c`, counted at the member that remembers `c`, counts at
+`Df K`** (track K1): at the start the two members agree (`snap`), at the end `Df K` is below (`mono`). -/
+theorem kur_remK {σ α : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
+    {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} {X : σ → List Nat}
+    {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool} {c : Map (Nat × List Nat)}
+    (h : kurT π I (fun s => P s ∧ (π s).cond = c) ri m Q ro (Df (remK K c)) X) :
+    kurT π I (fun s => P s ∧ (π s).cond = c) ri m Q ro (Df K) X := by
+  intro s x s' p e
+  obtain ⟨l, b, cn, q, i⟩ := h s x s' p e
+  have hs : ∀ y, Df (remK K c) (π s) y ≤ Df K (π s) y := fun y => by rw [← p.2]; exact Fm.snap K (π s) y
+  refine ⟨l, b, fun y => ?_, q, fun a gx => i a fun y => ?_⟩
+  · have := cn y; have := hs y; have := Fm.mono K c (π s') y; omega
+  · have := gx y; have := hs y; omega
+
+/-- **Two steps counted at the member that remembers `c`, then the rest at `Df K`** (track K1: the run
+of `%6`'s first branch and `+sect`, from the snapshot `c` of `cond`). -/
+theorem kur_bindRem {σ α β γ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {P : σ → Prop} {ri : List Nat}
+    {m : StateT σ Option α} {R : α → σ → Prop} {r1 : α → List Nat} {f : α → StateT σ Option β}
+    {Q2 : β → σ → Prop} {r2 : β → List Nat} {g : β → StateT σ Option γ} {Q : γ → σ → Prop} {ro : γ → List Nat}
+    {X : σ → List Nat} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
+    {c : Map (Nat × List Nat)}
+    (hm : kurT π I (fun s => P s ∧ (π s).cond = c) ri m R r1 (Df (remK K c)) X)
+    (hf : ∀ a, kurT π I (R a) (r1 a) (f a) Q2 r2 (Df (remK K c)) X)
+    (hg : ∀ b, kurT π I (Q2 b) (r2 b) (g b) Q ro (Df K) X) :
+    kurT π I (fun s => P s ∧ (π s).cond = c) ri (m >>= fun a => f a >>= g) Q ro (Df K) X := by
+  have := kur_bind (kur_remK Fm (kur_bind hm hf)) hg
+  rwa [bind_assoc] at this
+
 /-- **The primitives of `CM` at the measure `D`**: a step that keeps the blocks keeps its count, and
 `+emir` (put a block at a label: track O39, for `+fork-need`'s hop blocks; `+emit` is `+oo` then
 `+emir`, `DAx.emit`) and `+add-ops` count the definitions they make out of `ri` (track O34);
 `+insert-hop` moves a body and adds no definition, and the threading of `+sect` defines fresh
-registers only (track O39, for `+fork` and `+sect`). -/
+registers only (track O39, for `+fork` and `+sect`).  Track K1, for the measures that read `cond`
+(`keyDK`, `RawInvCLKUKey.lean`): `same` asks that `cond` be kept too (`KC`), `+proxy` (a fresh key)
+is the field `proxy`, and the threading of `+sect` asks that the keys of the map `cW` it threads be
+remembered by `D` (`KeysIn`; every measure that does not read `cond` remembers every map). -/
 structure DAx (D : Comp.Gen Map → Nat → Nat) : Prop where
   same : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
     {ro : α → List Nat}, kurT id (fun _ => True) P ri m Q ro → (∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) →
-      kurT id (fun _ => True) P ri m Q ro D
+      KC m → kurT id (fun _ => True) P ri m Q ro D
   emir : ∀ (o : Nat) (b : Blob) (ri ro : List Nat), (∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) →
     kurT id (fun _ => True) (fun _ => True) ri (emir o b : CM Map Unit) (fun _ _ => True) (fun _ => ro) D
   addOps : ∀ (o : Nat) (A : List Pole) (ri ro : List Nat), (∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) →
     kurT id (fun _ => True) (fun _ => True) ri (addOps o A : CM Map Unit) (fun _ _ => True) (fun _ => ro) D
   insertHop : ∀ (a o1 o2 : Nat) (ri : List Nat),
     kurT id (fun _ => True) (fun _ => True) ri (insertHop a o1 o2 : CM Map Unit) (fun _ _ => True) (fun _ => ri) D
-  sectThread : ∀ (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)),
+  sectThread : ∀ (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)), KeysIn D cW →
     kurT id (fun _ => True) (fun _ => True) [] (sectThread rid o0end o1end cB cW : CM Map Unit) (fun _ _ => True)
       (fun _ => []) D
+  proxy : ∀ (r o : Nat) (ri : List Nat),
+    kurT id (fun _ => True) (fun _ => True) ri (Comp.proxy r o : CM Map Nat) (fun _ _ => True) (fun _ => ri) D
 
 theorem dAx_noD : DAx (Map := Map) noD where
-  same := fun h _ => h
+  same := fun h _ _ => h
   emir := fun o b ri ro hc g x g' _ e => by
     unfold emir at e
     cases e
@@ -510,13 +577,14 @@ theorem dAx_noD : DAx (Map := Map) noD where
         · cases e
     refine ⟨Nat.le_of_eq hg.1.symm, hg.2, fun y => ?_, trivial, fun _ _ => trivial⟩
     simp only [noD_apply, List.count_nil]; omega
-  sectThread := fun rid o0end o1end cB cW => kur_rbN (rb_sectThread rid o0end o1end cB cW)
+  sectThread := fun rid o0end o1end cB cW _ => kur_rbN (rb_sectThread rid o0end o1end cB cW)
+  proxy := fun r o ri => kur_ku (ku_proxy ri r o) fun _ _ _ _ _ _ => trivial
 
 /-- **`+re`** at every measure: the fresh register is counted by `fr`. -/
 theorem DAx.re' {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri : List Nat) :
     kurT id (fun _ => True) (fun _ => True) ri (re : CM Map Nat) (fun _ _ => True) (fun r => ri ++ [r]) D :=
-  Dx.same (kur_ku (ku_re ri) fun _ _ _ _ _ _ => trivial) fun g x g' e => by
-    rw [re_apply] at e; cases e; rfl
+  Dx.same (kur_ku (ku_re ri) fun _ _ _ _ _ _ => trivial) (fun g x g' e => by
+    rw [re_apply] at e; cases e; rfl) KC.re'
 
 /-- **`+oo`** at every measure (it keeps the blocks). -/
 theorem DAx.oo {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri : List Nat) :
@@ -524,7 +592,7 @@ theorem DAx.oo {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri 
   Dx.same (fun g x g' _ e => by
     cases e
     exact ⟨Nat.le_refl _, Nat.le_succ _, cnt_noD fun y => by simp [fr], trivial, fun _ _ => trivial⟩)
-    fun g x g' e => by cases e; rfl
+    (fun g x g' e => by cases e; rfl) KC.oo'
 
 /-- **`+emit`** at every measure: `+oo`, then `+emir` at the fresh label. -/
 theorem DAx.emit {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (b : Blob) (ri ro : List Nat)
@@ -541,9 +609,9 @@ theorem DAx.emit0 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
 /-- **A step that keeps the blocks and grows `re` and `bo`**, from no register to none, at every
 measure (track O37). -/
 theorem DAx.rb {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {α : Type} {m : CM Map α}
-    (hr : RB (Map := Map) m) (hb : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) :
+    (hr : RB (Map := Map) m) (hb : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) (hc : KC m) :
     kurT id (fun _ => True) (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D :=
-  Dx.same (kur_rbN hr) hb
+  Dx.same (kur_rbN hr) hb hc
 
 theorem setTag_blocks (o : Nat) (region : List Nat) :
     ∀ (g : Comp.Gen Map) x g', setTag o region g = some (x, g') → g'.blocks = g.blocks := by
@@ -555,7 +623,7 @@ theorem setTag_blocks (o : Nat) (region : List Nat) :
 /-- **`+set-tag`** at every measure (it keeps the blocks). -/
 theorem DAx.setTag {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) (region : List Nat) :
     kurT id (fun _ => True) (fun _ => True) [] (Comp.setTag o region : CM Map Unit) (fun _ _ => True) (fun _ => []) D :=
-  Dx.rb (rb_setTag o region) (setTag_blocks o region)
+  Dx.rb (rb_setTag o region) (setTag_blocks o region) (KC.setTag' o region)
 
 /-! ## Local steps at every measure (track O37) -/
 
