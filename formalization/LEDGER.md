@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `rawNaryD_dirFrag` ON THE NEW TOWER; ONE FINISH OVER BOTH TOWERS (track B5, 2026-12-07, continuation of B4,
+  `reports-2026-12-07/track-B5.md`; 3034c14a .. 5254b362).  `RunOKGD → RunOKGB` does NOT hold, even at `gen0`
+  (`GrowR` is not `GrowU`).  So ONE finish over both towers: `RunOKGF d`, `finishLFC_contractGBN {d}` (the
+  generated copy in `CompSixLSR.lean` dropped, `sixr.py` patched; `finishLFC_contractGB` its `d = false`
+  instance); `finishTopF_genB` takes `TopSG` and distinct labels (weaker premises).  New
+  `Ska/CompNaryTopDone.lean`: `RunOKGD.copyBunt`, `doneGS_tailN`; in `Glue/DirFrag.lean`: `TailAnn`,
+  `doneGS_tailAnn`.  `DirFragRun` replaced by `DirFragDone` (C; proved on `TailAnn`, 18 of the 84 members;
+  54 call only at the tail through a `[7 p q]` with `p` not of `consShape`, 12 off the tail) and `DirFragLabs`
+  (C; the run's jump and entry labels distinct, EXECUTED 84/84).  `full17_linked` byte-identical.
 - ELEVEN OF TWELVE TREE STEPS AT `DI`; `hjoin` WANTS ONE FUSED STEP (track C10b, 2026-12-07, continuation of C10,
   `reports-2026-12-07/track-C10b.md`; c956481e .. 6cf87beb).  `di_leaf` (`hleaf`: `di_bomb`, `di_simpleNext` then
   `di_fromL` on the new walk `tw_fromL`, `%don` at `%done`, `di_pickOne`).  New `Ska/DownParTreeJoin.lean`:
