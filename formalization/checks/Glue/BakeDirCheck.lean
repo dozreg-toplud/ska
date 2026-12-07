@@ -679,4 +679,72 @@ def consParkB (env : CallEnv) : Nomm → Bool
 #guard ((memberEnvs.filter fun (e, nm) => consParkB e nm).length,
   (memberEnvs.filter fun (e, nm) => consParkB e nm && tailOnly nm).length) = (1, 0)
 
+/-! ## The parked half (track B10, TEST FIRST)
+
+The 15 sites where `+past` parks the HALF of a goal (B8's kinds 11, 12, 31, 32: a cons whose tail is
+hinted, a `%10` whose new part `v` is hinted), at members 1 to 10.  `runLC_consG_apart` and
+`runLC_ten_apart` now take any part apart (`nh`: the half after `+past`, B10).  Each site is run here
+alone at the representative goal `[this r]` (the goal of a cons under `%done`; the real goal at the
+site is entry-free, B8): the split (or `+into`) at its block `o`, then `+past` of the half behind
+the hinted part, the hinted part at `nh`, the other part `p` at the parked half, the copy.
+EXECUTED: at all 15 the half is parked (`nh = [bunt ~ [o+1 hed]]`, the parking block `o+1 = [hop o]`
+right after the split's or `+into`'s, so it is NOT in the hinted part's range); `p` is `[1 k]` at 10,
+`[0 1]` at 2, of `consShape` at 1, a call at 2 (kind 12, the head calls too); `p` FILLS the parked
+entry (`+mede` or the call's `+kerf` add one op to block `o+1`, the entry is gone from `p`'s result)
+exactly where `p` is `[1 k]` or a call, and KEEPS it (no op, the entry passes to `p`'s result and
+the copy's) exactly where `p` is `[0 1]` or of `consShape`.  So the generalized cons (B9 7.1) takes
+the parked half as part of the split (`gS` after the parking block, `q`'s jump `jmp0 (o+1)`), and the
+semantics of block `o+1` is `p`'s front there (`FrontsSG` at `o+1`) or, when `p` keeps it, the
+whole's entry (`AgreeGA`, `runOKGen_park`'s pattern). -/
+
+/-- The parked-half sites of a nomm: (kind 11 a cons, 31 a `%10`; `p` the part at the parked half,
+`q` the hinted one, the axis). -/
+def halfSites (env : CallEnv) : Nomm → List (Nat × Nomm × Nomm × Nat)
+  | Nomm.cons p q =>
+    (if hinted env.cod q == some true then [(11, p, q, 0)] else []) ++ halfSites env p ++ halfSites env q
+  | Nomm.n10 a v q =>
+    (if hinted env.cod v == some true then [(31, q, v, a)] else []) ++ halfSites env v ++ halfSites env q
+  | Nomm.n7 p q | Nomm.n5 p q => halfSites env p ++ halfSites env q
+  | Nomm.n6 c a b => halfSites env c ++ halfSites env a ++ halfSites env b
+  | Nomm.n3 p | Nomm.n4 p => halfSites env p
+  | Nomm.n2 p q _ => halfSites env p ++ halfSites env q
+  | _ => []
+
+/-- `p`'s kind: 1 `[1 k]`, 2 `[0 1]`, 3 pure of `consShape`, 4 other (here a call). -/
+def pKind : Nomm → Nat
+  | Nomm.n1 _ => 1
+  | Nomm.n0 1 => 2
+  | nm => if nm.pure && consShape nm then 3 else 4
+
+/-- The site at `[this r]`: (the half parked behind `o+1`, `p`'s result keeps `o+1`, the whole's
+entries, the ops of block `o+1`). -/
+def siteRun (env : CallEnv) (kd : Nat) (p q : Nomm) (a : Nat) : CM FM (Bool × Bool × Nat × Nat) := do
+  let r ← re
+  let od ← emit ⟨[], [], Termin.don r⟩
+  let L : Lazy LS := Lazy.ofSure (lazyReg r)
+  let th := jmp0 od
+  let (hed, tel, o) ← (if kd = 11 then splitL ⟨L, th⟩ else intoL ⟨L, th⟩ a)
+  let nh ← pastL env.cod ⟨hed, jmp0 o⟩ q []
+  let nq ← runLC env Option.none q (CGoalL.next tel nh.th) []
+  let nq ← pastL env.cod nq p []
+  let np ← runLC env Option.none p (CGoalL.next nh.laz nq.th) []
+  let nex ← copyL np nq.laz
+  let g ← get
+  let ops := match HoonMap.get g.blocks (o + 1) with | some b => b.body.length | Option.none => 999
+  pure (nh.th == jmp0 (o + 1) && nh.laz.bond.map Prod.fst == [o + 1] && nh.laz.sure.ned == Need.none,
+    (entries np.laz).any (·.1 == o + 1), (entries nex.laz).length, ops)
+
+def siteRows : List (Nat × Nat × Option (Bool × Bool × Nat × Nat)) :=
+  ((memberEnvs.filter fun (_, nm) => !tailOnly nm).flatMap fun (e, nm) =>
+    (halfSites e nm).map fun (kd, p, q, a) => (kd, pKind p, ((siteRun e kd p q a) (gen0 : Comp.Gen FM)).map (·.1)))
+
+-- 15 sites (4 cons, 11 `%10`); `p` is `[1 k]` at 10, `[0 1]` at 2, `consShape` at 1, a call at 2
+#guard (siteRows.length, counts [11, 31] (siteRows.map (·.1)), counts [1, 2, 3, 4] (siteRows.map (·.2.1))) =
+  (15, [4, 11], [10, 2, 1, 2])
+-- all run and park behind `o+1`; `p` keeps the entry iff it is `[0 1]` or of `consShape`, and adds one
+-- op to block `o+1` iff it does not
+#guard siteRows.all fun (_, k, r) => match r with
+  | some (pk, keep, _, ops) => pk && keep == (k == 2 || k == 3) && ops == (if keep then 0 else 1)
+  | Option.none => false
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck

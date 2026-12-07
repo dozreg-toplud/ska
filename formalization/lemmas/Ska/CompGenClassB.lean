@@ -46,16 +46,27 @@ theorem runPast_pure (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hp : p.pure
   funext goal region
   simp only [runPast, pastL_pure _ _ hp, bind_pure]
 
-/-- **The cons with a call-free second part under `%next`, taken apart**: the
-split, the second part then `+past` of the first (`runPast`), the first part,
-the copy.  (The first part may call: B9.) -/
+/-- **`+past` behind a pure nomm changes nothing.** -/
+theorem pastL_pure_eq (cod : Bell → Option Bool) {nex nex' : NextL S} {nom : Nomm} (h : nom.pure = true)
+    {region : List Nat} {g g' : Gen Map} (hp : pastL cod nex nom region g = some (nex', g')) :
+    nex' = nex ∧ g' = g := by
+  rw [pastL_pure _ _ h, pure_apply] at hp
+  simp only [Option.some.injEq, Prod.mk.injEq] at hp
+  exact ⟨hp.1.symm, hp.2.symm⟩
+
+/-- **The cons under `%next`, taken apart**: the split, `+past` of the
+first part's half behind the second part (`nh`: the half unchanged, or parked
+behind a new block when the second part is hinted, `pastL_hinted`; B10), the
+second part then `+past` of the first (`runPast`), the first part at the
+half `nh`, the copy.  (Either part may call: B9, B10.) -/
 theorem runLC_consG_apart (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    (hq : q.pure = true) {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (h : runLC env sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
-    ∃ (hed tel : Lazy S) (o : Nat) (gS g2 g3 : Gen Map) (nq np : NextL S),
+    ∃ (hed tel : Lazy S) (o : Nat) (gS gH g2 g3 : Gen Map) (nh nq np : NextL S),
       splitL ⟨L, th⟩ g0 = some ((hed, tel, o), gS) ∧
-      runPast env sup p q (CGoalL.next tel (jmp0 o)) region gS = some (nq, g2) ∧
-      runLC env sup p (CGoalL.next hed nq.th) region g2 = some (np, g3) ∧
+      pastL env.cod ⟨hed, jmp0 o⟩ q region gS = some (nh, gH) ∧
+      runPast env sup p q (CGoalL.next tel nh.th) region gH = some (nq, g2) ∧
+      runLC env sup p (CGoalL.next nh.laz nq.th) region g2 = some (np, g3) ∧
       copyL np nq.laz g3 = some (nex, g1) := by
   have e : (runLC env sup (Nomm.cons p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
         let (hed, tel, o) ← splitL ⟨L, th⟩
@@ -68,14 +79,11 @@ theorem runLC_consG_apart (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
   obtain ⟨⟨hed, tel, o⟩, gS, hs, h⟩ := bind_some h
   simp only at h
   obtain ⟨nexh, gb, hph, h⟩ := bind_some h
-  rw [pastL_pure _ _ hq, pure_apply] at hph
-  simp only [Option.some.injEq, Prod.mk.injEq] at hph
-  obtain ⟨rfl, rfl⟩ := hph
   obtain ⟨nq, g2, h3, h⟩ := bind_some h
   obtain ⟨nq', g2', hp2, h⟩ := bind_some h
   obtain ⟨np, g3, h4, hcp⟩ := bind_some h
-  exact ⟨hed, tel, o, gS, g2', g3, nq', np, hs, by simp only [runPast, bind_apply, h3, Option.bind_some]; exact hp2,
-    h4, hcp⟩
+  exact ⟨hed, tel, o, gS, gb, g2', g3, nexh, nq', np, hs, hph,
+    by simp only [runPast, bind_apply, h3, Option.bind_some]; exact hp2, h4, hcp⟩
 
 /-- **The split of the cons's goal**: `+split` from `g0` (its hop block at
 `g0.bo`, its per-label spec `SplitOKD`) to `gS`. -/
@@ -197,7 +205,9 @@ theorem consGAt_of_run (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     (h : runLC env sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ (hed tel : Lazy S) (gS g2 g3 : Gen Map) (nq np : NextL S),
       ConsGAt ConsWay.split L th (runLC env sup p) (runPast env sup p q) region g0 g1 nex hed tel gS g2 g3 nq np := by
-  obtain ⟨hed, tel, o, gS, g2, g3, nq, np, hs, h3, h4, hcp⟩ := runLC_consG_apart env sup hq h
+  obtain ⟨hed, tel, o, gS, gH, g2, g3, nh, nq, np, hs, hph, h3, h4, hcp⟩ := runLC_consG_apart env sup h
+  obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hq hph
+  subst nh; subst gH
   obtain ⟨rfl, eo, WS⟩ := splitL_okD hs G.drop (fun e he => by
     obtain ⟨_, hlt, B, th', hb'⟩ := G.goal.lab e he
     exact ⟨hlt, B, _, hb'⟩)

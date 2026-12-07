@@ -297,7 +297,9 @@ theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pr
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
   intro sup region g0 g1 L th nex G hL h
   obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
-  obtain ⟨hu, tu, gS, g2, g3, nq, np, hi, h3, h4, hcp⟩ := runLC_ten_apart env sup hvp h
+  obtain ⟨hu, tu, gS, gH, g2, g3, nh, nq, np, hi, hph, h3, h4, hcp⟩ := runLC_ten_apart env sup h
+  obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hvp hph
+  subst nh; subst gH
   have rq := h3
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
