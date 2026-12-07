@@ -74,7 +74,7 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {spl : ConsWay} {P : Noun → Pr
     (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp) (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
     {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
-    (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
+    (CA : ConsGAt false spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
     (hL : entries L = []) (Mp : MinkEq lib (fun s => P s ∧ ¬ FitsS nq.laz.sure s) fp p)
     (Mq : MinkEq lib (fun s => P s ∧ ∃ x, ¬ FitsS hed.sure x) fq q) :
     ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
@@ -89,7 +89,7 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {spl : ConsWay} {P : Noun → Pr
     cases e : entries hed with
     | nil => rfl
     | cons x xs =>
-      have := CA.labH x (by rw [e]; exact List.mem_cons_self ..)
+      have := (CA.labH x (by rw [e]; exact List.mem_cons_self ..)).resolve_right Bool.false_ne_true
       rw [hL] at this; cases this
   have S1 : TagCS region g0 gS := by
     cases spl with

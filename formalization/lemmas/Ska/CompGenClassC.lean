@@ -68,8 +68,9 @@ theorem cc_orig_root {L : Lazy S} {th : Jmp} {Q : Wit} {g0 g1 : Gen Map} {nex : 
 theorem cc_orig_up {L h : Lazy S} {lo hi a b c k r : Nat} (H : HalfOK L lo hi h) (hp : OrigAt h a b k r)
     (ha : lo ≤ a) (hb : b ≤ c) (hc : hi ≤ c) : OrigAt L lo c k r := by
   rcases hp with ⟨e0, he0, ek, hm⟩ | hs | ⟨f1, f2⟩
-  · rcases H.er e0 he0 r hm with ⟨e1, he1, e1k, h1⟩ | ⟨f1, f2⟩
+  · rcases H.er e0 he0 r hm with ⟨e1, he1, e1k, h1⟩ | ⟨h1, -⟩ | ⟨f1, f2⟩
     · exact Or.inl ⟨e1, he1, e1k.trans ek, h1⟩
+    · exact Or.inr (Or.inl h1)
     · exact Or.inr (Or.inr ⟨f1, by omega⟩)
   · rcases H.sr r hs with h1 | ⟨f1, f2⟩
     · exact Or.inr (Or.inl h1)

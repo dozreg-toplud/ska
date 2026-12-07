@@ -30,11 +30,6 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- The entries of a parked sure need. -/
-theorem entries_park (u : Sure S) (o : Nat) :
-    entries (mk Sure.bunt [] [(o, ofSure u)] : Lazy S) = [(o, ofSure u)] := by
-  simp [entries, bondEntries, forkEntries, entries_ofSure]
-
 /-- **A run's sure result, parked behind a new block, at an entry-free goal** (the new tower): the
 conclusion of `NextGC0` for the run gives it for the result `[bunt ~ [o u]]` from the state with
 the block `o = [hop j]` emitted and tagged (`+past` over a hinted nomm, `pastL_hinted`). -/

@@ -116,7 +116,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
   have lp : ∀ e ∈ entries np.laz, e.1 < g0.bo ∨ (g2.bo ≤ e.1 ∧ e.1 < g3.bo) := fun e he => by
     rcases (Fp.labs e he).1 with h | h
     · obtain ⟨e1, he1, h1⟩ := List.mem_map.mp h
-      exact Or.inl (by rw [← h1]; exact ltLm _ (CA.labH e1 he1))
+      exact Or.inl (by rw [← h1]; exact ltLm _ ((CA.labH e1 he1).resolve_right Bool.false_ne_true))
     · exact Or.inr h
   have lq : ∀ e ∈ entries nq.laz, e.1 < g0.bo ∨ (gS.bo ≤ e.1 ∧ e.1 < g2.bo) := fun e he => by
     rcases (Fq.labs e he).1 with h | h
@@ -128,7 +128,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
   have lqm : ∀ o ∈ (entries nq.laz).map Prod.fst, o < g0.bo ∨ (gS.bo ≤ o ∧ o < g2.bo) := fun o ho => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact lq e he
   have lhm : ∀ o ∈ (entries hed).map Prod.fst, o < g0.bo := fun o ho => by
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact ltLm _ (CA.labH e he)
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact ltLm _ ((CA.labH e he).resolve_right Bool.false_ne_true)
   have ltm : ∀ o ∈ (entries tel).map Prod.fst, o < g0.bo := fun o ho => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact ltLm _ (CA.labT e he)
   obtain ⟨-, QN⟩ := Raw.lab_copyL
@@ -217,7 +217,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
         HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf)) →
       ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st' : σ) (t : Trace) (R : Map (Option Noun)) (x y z : Noun),
         spl.K x y = some z → HoldsN hed.sure.ned R x → HoldsN tel.sure.ned R y →
-        ∃ R', goJ lib O c gul st' R t (consJq spl th g0.bo) = goJ lib O c gul st' R' t th ∧
+        ∃ R', goJ lib O c gul st' R t (consJq false spl th g0.bo) = goJ lib O c gul st' R' t th ∧
           HoldsN L.sure.ned R' z ∧
           ∀ z, ¬ NMem L.sure.ned z → (z < g0.re ∨ gS.re ≤ z) → SkaModel.read z R' = SkaModel.read z R) ∧
       (∀ x y z, spl.K x y = some z → (FitsS L.sure z ↔ FitsS hed.sure x ∧ FitsS tel.sure y)) ∧
