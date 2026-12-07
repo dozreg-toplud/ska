@@ -4,6 +4,8 @@ import lemmas.Glue.SndFrameOf
 import lemmas.Glue.TabFrame
 import lemmas.Glue.SoftAgree
 import lemmas.Glue.NaryRest
+import lemmas.Glue.OptRingUse
+import lemmas.Glue.NeedsAllocOf
 
 /-!
 # The top with its links discharged (track K60, 2026-12-05)
@@ -110,11 +112,6 @@ structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop whe
   reference compiles is in the classes `FM`, `FN`. -/
   inFrag : InFragOnH CSet ArP libP (noRingD (DOf tabOf)) snP (refN ArP (refS (DOf tabOf))) FM FN
     fun long jets hot => TrOf (Rd17 ArP) long jets hot ∧ TabReach ArP long
-  /-- TOTALITY (`FinTabOK.optPill`, word for word): the pill's `+optimize` returns on the forms of
-  the reference (`ArP.optimize` is the pill's gate read back, so this says that it returns, not what). -/
-  optPill : ∀ long jets hot b m s, TabReach ArP long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
-    ref0 (DOf tabOf) long jets hot b m = some s →
-    nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun
   /-- MODEL FACT (`FinTabOK.callee`, word for word): the needs the table gives are those of the
   reference's n-ary forms (the fixed-point equation). -/
   callee : ∀ long jets hot b m, TabReach ArP long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
@@ -171,6 +168,20 @@ theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, 
     obtain rfl : (b, np) = x := Option.some.inj hx
     exact (hring (Option.some_ne_none np)).symm
 
+/-- **`FinTabOK.optPill` is a THEOREM from the field `inFrag` and `hK`'s totality fields** (track T7;
+the field `optPill` of `LinkedLeft` is gone since 2026-12-07): on every form of the no-ring reference at a reached table the pill's
+`+optimize` returns the noun of `ArP.optimize` of it. -/
+theorem optPill_of_inFrag {FM : MonoClassH} {FN : NaryClass} (hK : ClassLeavesH CSet libP FM FN)
+    (hF : InFragOnH CSet ArP libP (noRingD (DOf tabOf)) snP (refN ArP (refS (DOf tabOf))) FM FN
+      fun long jets hot => TrOf (Rd17 ArP) long jets hot ∧ TabReach ArP long) :
+    ∀ long jets hot b m s, TabReach ArP long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
+      ref0 (DOf tabOf) long jets hot b m = some s →
+      nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun := by
+  intro long jets hot b m s hX hI ht hs
+  have hT := (refTotal_on (refSideMOnH_refDH hF) hK.totalMono hK.totalNary) long jets hot b m s hI ⟨ht, hX⟩ hs
+  rw [← optP_eq]
+  exact optP_optimizeP (optAnswers_of_total hT.2)
+
 /-- **`FinTabOK` AT THE TABLE MODEL, FROM WHAT IS LEFT** (track K60): the hypothesis `hT` of
 `full17_top` at `T := tabOf`, from `LinkedLeft` and the hypothesis `hD` of the top.
 * `env`: `gateLeavesAll_of_rest` (the leaves, `agree0` discharged) and `gateRestAt_of_leaves` at the
@@ -190,7 +201,8 @@ theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, 
   `RingBlindD` the theorem `ringBlind_DOf`, and `hO` (the top's).
 The other seven: the fields.  `hS` is `spRestReach17`. -/
 theorem finTabOK_of_left {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : DireParts ArP)
-    (hO : OptRing ArP) (hL : LinkedLeft F FM FN) : FinTabOK tabOf F FM FN (TabReach ArP) :=
+    (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN) (hL : LinkedLeft F FM FN) :
+    FinTabOK tabOf F FM FN (TabReach ArP) :=
   have hFG : FrameGood ArP tabOf := frameGood17
   have hFr : FramePoke ArP tabOf (TabReach ArP) := framePoke_of_good hD spRestReach17 hFG hL.rest
   have hSD : StableDR ArP (DOf tabOf) := stableDR_of_frame route17
@@ -211,7 +223,7 @@ theorem finTabOK_of_left {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : 
     agree := fun st b x s hX hi => softAgree_all ArP (DOf tabOf) I17 st b x s hi
     naryReturns := naryReturns_of_rest hD spRestReach17 hFG hL.rest
     inFrag := hL.inFrag
-    optPill := hL.optPill
+    optPill := optPill_of_inFrag hK hL.inFrag
     callee := hL.callee
     frame := hFr
     softContract := hL.softContract
@@ -233,14 +245,14 @@ FACT fields `restKeys`, `leaves.naryKeys` are theorems since track D1 step B, me
 `hO` MODEL FACT on `OptTotal` inputs (outside them a
 statement about two returns of the pill's `+optimize`, kind not decided, K56 1.2);
 `hK` CONTRACT (`rawMono`, `rawNary`, `entryMono`, `entryNary`), MODEL FACT (`optInMono`,
-`optInNary`), TOTALITY (`totalMono`, `totalNary`); `hA` STATE FACT (the needs of the record's
-environment satisfy `OrdAlloc`).  `hL`: the record `LinkedLeft`, every field with its kind. -/
+`optInNary`), TOTALITY (`totalMono`, `totalNary`).  The former `hA : CalleeNeedsAlloc` (STATE FACT) is the
+theorem `calleeNeedsAlloc_of hD spRestReach17 hL.rest` since 2026-12-07 (track T7b).  `hL`: the record `LinkedLeft`, every field with its kind. -/
 theorem full17_linked (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hD : DireParts ArP)
     (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN)
-    (hA : CalleeNeedsAlloc (UnaryRun ArP))
     (hL : LinkedLeft F FM FN) : Ska.Full :=
-  full17_top tabOf F hD hO sndFrame17 hK hA (finTabOK_of_left hD hO hL)
+  full17_top tabOf F hD hO sndFrame17 hK (calleeNeedsAlloc_of hD spRestReach17 hL.rest)
+    (finTabOK_of_left hD hO hK hL)
 
 end Glue
 end SkaModel
@@ -268,3 +280,5 @@ open Formalization SkaModel Glue in
 #print axioms Glue.full17_top
 open Formalization SkaModel Glue in
 #check @Glue.full17_top
+open Formalization SkaModel Glue in
+#print axioms Glue.optPill_of_inFrag
