@@ -35,7 +35,7 @@ def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
   ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (ex : Nat → Nat → Prop) (B G : Nat)
     (pre l : List Nat) (g : AGen Map), TotInv bl → TopoInvR bl topo rev →
     ExGone pick nargs bl topo rev ex →
-    KidCopy bl ex B G → Dom bl B G → Reach bl G →
+    KidCopy bl ex false B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
 /-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
@@ -47,7 +47,7 @@ theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [
 defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
 (`Opt.deadN_dropped`). -/
 theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
-    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate N bl) : ReadsKept pick N (topo, rev, bl) := by
+    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false N bl) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
   obtain ⟨pre, l, g, hto, hw, hnk⟩ := hk
@@ -58,7 +58,7 @@ theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 /-- **`KidGate` on every output of the structural loop** of `+optimize-once` run on `bl`. -/
 def KidLoop (N : Nat) (bl : Map Blob) : Prop :=
   ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
-    KidGate N r.2.2
+    KidGate false N r.2.2
 
 /-- **`KidLoop` gives `ReadsLoop`.** -/
 theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
@@ -88,6 +88,9 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 #print axioms copyDropped
 #print axioms readsKept_of_kidGate
 #print axioms readsLoop_of_kidGate
+#print axioms Opt.src_mono
+#print axioms Opt.kidGate_mono
+#print axioms Opt.kidGate_of_pass
 
 end Compiler
 end Formalization
