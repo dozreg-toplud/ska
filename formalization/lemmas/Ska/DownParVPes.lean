@@ -192,8 +192,8 @@ theorem argNoKey_freshNJ {α : Type} {m : CM Map α} (hm : FreshNJ m) (hc : KC m
 
 variable {S : Type} [HoonSet S]
 
-/-- **`DownPar` of the n-ary soft straight, at both values of `pes`**, from `DPV` at the end of the
-run (`RunEndDPV`), what `+soft-done` owes (`SoftDoneDP`), `SoftDoneSt` (a theorem on treaps), and the
+/-- **`DownPar` of the n-ary soft straight, at both values of `pes`**, from `DPV` with the soft map's
+virtual parameters where `+soft-done` starts (`RunEndDPV`), what `+soft-done` owes (`SoftDoneDP`), `SoftDoneSt` (a theorem on treaps), and the
 renaming facts: O41's `KeyDefFree` (written out) at the state `+to-straight` is handed (after
 `+coerce-soft` at a bell), and `ArgNoKey` (executed) at the state handed to `finPes`. -/
 theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
@@ -201,7 +201,7 @@ theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c)
     (hS : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
-    (hE : RunEndDPV (S := S) (Map := Map) env snd nm)
+    (hE : RunEndDPV (S := S) (Map := Map) env snd nm ord less)
     (hD : SoftDoneDP (S := S) (Map := Map) env snd tapS nm ord less)
     (hK : ∀ g4 ned o, FinState (S := S) env snd tapS nm ord less bake g4 →
       PesSt env.ring pes ned o g4 fun g' => ∀ y, Defd g'.blocks y → HoonMap.get g'.cond y = Option.none)
