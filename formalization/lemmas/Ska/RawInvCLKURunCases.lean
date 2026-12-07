@@ -1121,7 +1121,23 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
     · exact Ki.neutral (nc_runLC_n1 env sup k goal region hk) (kur_rbP (kur_runN1 dAx_noD kuSteps env sup k goal region))
   hop b _ _ _ _ _ hb hj _ := Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e
   fork nex rc _ _ _ := Kf.fork nex rc
-  forkSure laz th o0 o1 _ _ _ _ := Kf.forkSure laz.sure th.there o0 o1
+  forkSure laz th _ _ _ _ _ := fun s x s' _ e i gx => by
+    unfold forkSureO at e
+    obtain ⟨o0, s1, e1, e⟩ := stateT_bind_some e
+    obtain ⟨o1, s2, e2, e⟩ := stateT_bind_some e
+    obtain ⟨p, s3, e3, e⟩ := stateT_bind_some e
+    simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e
+    have ro : ∀ {s s' : GenSf Map} {o : Nat}, liftS (oo : CM Map Nat) s = some (o, s') → s'.g.re = s.g.re := fun e => by
+      unfold liftS at e
+      obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
+      cases h'; cases e'; rfl
+    have gl := gxl_of_gxd gx
+    have i1 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => rb_oo g x g' e) s o0 s1 trivial e1 i
+      (gxd_of_gxl (by simp [GXl]))
+    have i2 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => rb_oo g x g' e) s1 o1 s2 trivial e2 i1
+      (gxd_of_gxl (by simp [GXl]))
+    exact Kf.forkSure laz.sure th.there o0 o1 s2 p s3 trivial e3 i2 (gxd_of_gxl (by rw [ro e2, ro e1]; exact gl))
   sect nex0 nex1 o0 o1 rb cb cw _ _ _ _ _ _ _ _ := Kf.sect nex0 nex1 o0 o1 rb cb cw
   join b _ _ _ _ _ _ _ _ _ _ hb hj _ := Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e
   pastFork cod laz nom _ _ _ _ := Ki.neutral (P := fun _ => True) (ri := []) (NC.liftO' (pastFork cod laz nom))

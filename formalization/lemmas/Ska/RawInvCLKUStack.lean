@@ -67,7 +67,7 @@ theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (
   leaf _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   hop _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   fork _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  forkSure _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
+  forkSure _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   sect _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   join _ _ _ _ _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   pastFork _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
@@ -156,11 +156,11 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hfork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s', LL nex.laz s.g →
       liftS (forkL nex rc) s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) →
       DI ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s')
-    (hforkSure : ∀ (laz : Lazy S) (th : Jmp) (o0 o1 : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
+    (hforkSure : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
       noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true → ∀ (s : GenSf Map) x s',
-      liftS (forkSure laz.sure th.there o0 o1 : CM Map (Sure S × Sure S)) s = some (x, s') →
+      forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s') →
       DI ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re (flattenNeed laz.sure.ned) →
-      DI ((CGoalL.next (ofSure x.1) (jmp0 o0), [], γ) :: (CGoalL.next (ofSure x.2) (jmp0 o1), [], γ) ::
+      DI ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s')
     (hsect : ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s', Ck γ1 cb → Ck γ0 cw →
@@ -214,7 +214,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     keepI_ofGXl fun s x s' p e i gx => hleaf env sup nm goal region R γ Gs hn hg s x s' p e i gx
   hop b laz th R γ Gs hb hj hf := fun s x s' _ e i _ => hhop b laz th R γ Gs hb hj hf s x s' e i
   fork nex rc R γ Gs := keepI_ofGXl fun s x s' p e i gx => hfork nex rc R γ Gs s x s' p e i gx
-  forkSure laz th o0 o1 R γ Gs hn := keepI_ofGXl fun s x s' _ e i gx => hforkSure laz th o0 o1 R γ Gs hn s x s' e i gx
+  forkSure laz th R γ Gs hth hn := keepI_ofGXl fun s x s' _ e i gx => hforkSure laz th R γ Gs hth hn s x s' e i gx
   sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs c1 c0 := fun s x s' _ e i _ =>
     hsect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 e i
   join b l0 l1 y th1 G γ0 γ1 R γ Gs hb hj hf := fun s x s' _ e i _ => hjoin b l0 l1 y th1 G γ0 γ1 R γ Gs hb hj hf s x s' e i
