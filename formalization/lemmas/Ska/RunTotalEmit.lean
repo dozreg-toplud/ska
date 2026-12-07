@@ -598,8 +598,8 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     have hb : softBare s' = softBare c := Option.some.inj hk
     have ek : s'.kin = c.kin := by have h := congrArg (fun x : SoftCall => x.kin) hb; exact h
     have eo : s'.out = c.out := by have h := congrArg (fun x : SoftCall => x.out) hb; exact h
-    have E := (hok k c hs).up u13.blocks
-    exact ⟨E.2.1, by rw [ek]; exact E.2.2.1, fun h0 => by rw [eo]; exact E.2.2.2 (by rw [← ek]; exact h0)⟩
+    have E := (hok.2 k c hs).1.up u13.fr
+    exact ⟨E.2.1, by rw [ek]; exact E.2.2.1, fun h0 => by rw [eo]; exact E.2.2.2.1 (by rw [← ek]; exact h0)⟩
 
 #check @softEnt_fin
 #print axioms softEnt_fin
