@@ -94,12 +94,63 @@ theorem dirFrag_of_frag0B {env : CallEnv} {N : Needs} {bl : Bell} {cape : Cape} 
     (h : Frag0B env N bl nm) (hb : ∀ ned, bake ned = (ned, [])) : DirFrag env N bl cape bake nm :=
   ⟨((pureBut_none nm).mpr h.1).mono (fun _ _ _ e => e.elim), h.2, hb⟩
 
+/-! ## The raw contract (C): from ONE named premise, the run fact
+
+The n-ary top `Comp.finishLFC_bellContractGBN` (`Ska/CompNaryTopSixR.lean`) gives the bell contract of
+`finishLFC` from `RunOKGB` of the run under `%done` from `gen0`, with the jump at no entry.  `DirFragRun`
+asks exactly that of every annotated member (any subjects `P`, any formula `f` that annotates the nomm,
+as `Frag0`'s results are stated).  Its proof is the generalization of `frag0_all` (`DoneGS`, the
+`RunOKGD` family) to the n-ary results (`RunOKGB`) with the direct call (`tailN_doneF`,
+`callLBN_runF` without `SplitsLess`); `qDirect_of_annot` is the direct call's `q` from the annotation. -/
+
+/-- **The run fact of `DirFrag`** (NAMED PREMISE, kind C, NOT PROVED): every run under `%done` from
+`gen0` of an annotated member of the class meets `RunOKGB` for its formula on its subjects, with the
+jump at no entry.  EXECUTED through the contract it gives (`BakeDirCheck`, section `DirFrag`). -/
+def DirFragRun (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
+    (lib : Lib) : Prop :=
+  ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
+    CodeOK lib code → Annot lib code P f nm → PureBut (DirCall env) nm → Comp.shapeOK nm = true →
+    CalleeNeeds env N →
+    ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) =
+      some (nex, gE) → RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex ∧
+        nex.th.there ∉ (entries nex.laz).map Prod.fst
+
+variable {S : Type} [Comp.HoonSet S] {Map : Type → Type} [HoonMap Map] [Comp.HoonMapKeys Map]
+
+/-- **The raw n-ary contract on `DirFrag`** from the run fact (`finishLFC_bellContractGBN`). -/
+theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragRun S Map lib) : RawNaryD S Map lib DirFrag := by
+  intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
+  exact finishLFC_bellContractGBN N (fun hr => H code env N _ _ nm hok hA hf.1 hf.2.1 hc hr) hbl hn hf.2.2 h
+
+/-- **The `q` of a direct call of `DirFrag` from the annotation**: `[1 k]` annotated at `c`, whose
+products are the callee's formula (`Annot.direct`), meets `QDirect` (what `tailN_doneF` and
+`callLBN_runF` ask). -/
+theorem qDirect_of_annot {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {P : Noun → Prop}
+    {c k : Noun} {bl : Bell} (hq : Annot lib code P c (Nomm.n1 k))
+    (hret : ∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) : QDirect lib P (Nomm.n1 k) c bl := by
+  have M := minkEq_annot hok rfl hq
+  have e : ∀ {s : Noun} {gul : Noun} {tm : Trace} {r : Tone}, P s → Mink lib gul tm s c r → r = Tone.zero bl.fol :=
+    fun {s gul tm r} hs hm => by
+      have h1 := (M s hs gul tm r).mp hm
+      have h2 := hret s gul k hs ((M s hs gul [] _).mpr (by simp [toneOf, pureEval]))
+      rw [h1, ← h2]; simp [toneOf, pureEval]
+  refine ⟨rfl, rfl, fun hs hm => e hs ⟨_, hm⟩, fun {s gul tm} hs => ?_⟩
+  have h2 := hret s gul k hs ((M s hs gul [] _).mpr (by simp [toneOf, pureEval]))
+  rw [← h2]
+  exact (M s hs gul tm _).mpr (by simp [toneOf, pureEval])
+
+#check @DirFragRun
+#check @rawNaryD_dirFrag
+#check @qDirect_of_annot
 #check @PureBut
 #check @pureBut_none
 #check @PureBut.mono
 #check @DirCall
 #check @DirFrag
 #check @dirFrag_of_frag0B
+#print axioms rawNaryD_dirFrag
+#print axioms qDirect_of_annot
+#print axioms pureBut_none
 
 end Glue
 end SkaModel

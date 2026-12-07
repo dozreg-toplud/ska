@@ -201,7 +201,10 @@ decides it (the first failure, `0` none): a hint `41` (`%11` static), `42` (`%11
   every subject that the straight's own need splits (34; the 35th has none among its ten subjects);
   with `SplitsLess` asked the class would reach 49;
 * at the 501 `%done` compiles: 164 in it; the others stop at a dynamic hint (198), a `%mean` (76), a
-  soft call (41) or a ring (22). -/
+  soft call (41) or a ring (22);
+* the raw contract `rawNaryD_dirFrag` rests on the named premise `DirFragRun`; the contract it gives
+  agrees at the 84 members on 520 runs (none disagrees or is one-sided); the shape of the 84 for its
+  proof: 72 call only at the tail (`tailOnly`), none in a `%6` test, 47 have a `%6`, 66 a `%10`. -/
 
 /-- The callee premises of `DirCall` as a test (`sof` at `made = p`, as `dirBad`). -/
 def envBad (env : CallEnv) (p q : Nomm) (bl : Bell) : Nat :=
@@ -282,6 +285,50 @@ def drows3 : List (Nat × Bool × Nat) := (keys.map fun (_, ks) => ks.filterMap 
 #guard (krows.zip drows3).all fun (r, d) => r.dir || d.1 == 0
 -- `SplitsLess` fails at 35 of the 84; there the products split on the accepted subjects (34, one has none)
 #guard counts [0, 1, 2] ((drows3.filter fun d => d.1 == 0 && !d.2.1).map (·.2.2)) = [34, 0, 1]
+
+/-- The direct calls of a nomm. -/
+def ncalls : Nomm → Nat
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n10 _ p q => ncalls p + ncalls q
+  | Nomm.n3 p | Nomm.n4 p => ncalls p
+  | Nomm.n6 c a b => ncalls c + ncalls a + ncalls b
+  | Nomm.n2 p q i => ncalls p + ncalls q + (if i.isSome then 1 else 0)
+  | _ => 0
+
+/-- Direct calls only at the tail: the `q` of a `%7` chain, the branches of a `%6` at the tail. -/
+def tailOnly : Nomm → Bool
+  | Nomm.n7 p q => ncalls p == 0 && tailOnly q
+  | Nomm.n6 c a b => ncalls c == 0 && tailOnly a && tailOnly b
+  | Nomm.n2 p _ (some _) => ncalls p == 0
+  | nm => ncalls nm == 0
+
+/-- A direct call inside the test of a `%6`. -/
+def callInTest : Nomm → Bool
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n10 _ p q | Nomm.n2 p q _ => callInTest p || callInTest q
+  | Nomm.n3 p | Nomm.n4 p => callInTest p
+  | Nomm.n6 c a b => ncalls c != 0 || callInTest a || callInTest b
+  | _ => false
+
+def hasTen : Nomm → Bool
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n2 p q _ => hasTen p || hasTen q
+  | Nomm.n10 _ _ _ => true
+  | Nomm.n3 p | Nomm.n4 p => hasTen p
+  | Nomm.n6 c a b => hasTen c || hasTen a || hasTen b
+  | _ => false
+
+/-- The members among the answering keys (`krows` and `drows3` are in the same order). -/
+def members : List KRow := ((krows.zip drows3).filter fun (_, d) => d.1 == 0).map (·.1)
+def memberNomms : List Nomm := ((keys.map fun (_, ks) => ks.filterMap fun k =>
+  match refK (envK ks false k.bell) k with
+  | some _ => some k.inl
+  | none => none).flatten.zip drows3).filterMap fun (nm, d) => if d.1 == 0 then some nm else none
+
+-- the shape of the 84 members (for the run fact's proof): 72 call only at the tail, none in a `%6`
+-- test; 47 have a `%6`, 66 a `%10`
+#guard (memberNomms.length, (memberNomms.filter tailOnly).length, (memberNomms.filter callInTest).length,
+  (memberNomms.filter fun nm => !noSix nm).length, (memberNomms.filter hasTen).length) = (84, 72, 0, 47, 66)
+-- the contract (`DirFragRun`'s consequence) at the 84 members, 10 subjects each: 520 agree, none
+-- disagrees or answers on one side only (135 oracle gaps, 185 `split` refusals)
+#guard BakeRun.tally (members.map (·.runs)).flatten = [520, 0, 0, 0, 0, 135, 185]
 
 -- the 501 `%done` compiles: 164 in `DirFrag`; the rest stop at a dynamic hint, a `%mean`, a soft call, a ring
 def dones3 : List Nat :=
