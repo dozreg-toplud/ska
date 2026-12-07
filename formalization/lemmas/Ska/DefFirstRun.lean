@@ -31,6 +31,11 @@ Proved here: **`noDefLive_prep`** (ops in front of one block that read nothing f
 `needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`, and **`defFirst_finishLFCS2_of`**: `DefFirst`
 of the straight from `DFRunEnd` and the stage facts `DFStages` (`+coerce-lazy`, `+soft-done`,
 `+to-straight`: open, each executed).
+
+The frame of a soft step for (LCO) (the `FB` pattern of W27b): **`LFrame s s'`** (with any outer
+kills and each state's soft kills, modulo `unproxy`, liveness at every label only shrinks), `LF m`
+(every run of `m` has it), `LF.pure'`, `LF.bind'`, `LFrame.of_grow`, **`lf_softAsk`** (`+soft-ask`
+grows a head's kills), **`lf_liftS`** (a `Gen` step that keeps the blocks and `cond`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -143,6 +148,64 @@ parameters of `DPV`). -/
 def SoftK (sf : Map SoftCall) (x r : Nat) : Prop :=
   ∃ k c, HoonMap.get sf k = some c ∧ c.head = x ∧ ∃ p ∈ c.req, r ∈ flattenNeed p.2
 
+/-! ## The liveness frame of a soft step (the `FB` pattern) -/
+
+/-- **The liveness frame**: with any outer kills `K` and each state's soft kills, in the blocks read
+modulo `unproxy`, a register live at a label after the step was live there before. -/
+def LFrame (s s' : GenSf Map) : Prop :=
+  ∀ (K : Nat → Nat → Prop) k r, LiveK (unpM s'.g) (fun x y => K x y ∨ SoftK s'.soft x y) k r →
+    LiveK (unpM s.g) (fun x y => K x y ∨ SoftK s.soft x y) k r
+
+theorem LFrame.refl (s : GenSf Map) : LFrame s s := fun _ _ _ h => h
+
+theorem LFrame.trans {s0 s1 s2 : GenSf Map} (a : LFrame s0 s1) (b : LFrame s1 s2) : LFrame s0 s2 :=
+  fun K k r h => a K k r (b K k r h)
+
+/-- Same blocks and `cond`, soft kills that only grow: the frame. -/
+theorem LFrame.of_grow {s s' : GenSf Map} (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond)
+    (hk : ∀ x y, SoftK s.soft x y → SoftK s'.soft x y) : LFrame s s' := fun K k r h => by
+  have e : unpM s'.g = unpM s.g := by simp only [unpM, hb, hc]
+  rw [e] at h
+  exact LiveK.mono (fun x y hxy => hxy.elim Or.inl fun h' => Or.inr (hk x y h')) h
+
+/-- **Every run of `m` has the liveness frame.** -/
+def LF {α : Type} (m : CMS Map α) : Prop := ∀ s x s', m s = some (x, s') → LFrame s s'
+
+theorem LF.pure' {α : Type} (a : α) : LF (pure a : CMS Map α) := fun s x s' e => by
+  cases e; exact LFrame.refl s
+
+theorem LF.bind' {α β : Type} {m : CMS Map α} {f : α → CMS Map β} (hm : LF m) (hf : ∀ a, LF (f a)) :
+    LF (m >>= f) := fun s x s' h => by
+  simp only [bind, StateT.bind] at h
+  obtain ⟨⟨a, s1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+  exact (hm s a s1 h1).trans (hf a s1 x s' h2)
+
+/-- **`+soft-ask` has the frame**: it adds a req need at an entry, so its head's kills grow. -/
+theorem lf_softAsk (o src : Nat) (ned : Need) : LF (softAsk o src ned : CMS Map Unit) := fun s x s' h => by
+  unfold softAsk at h
+  by_cases hd : s.g.drop = true
+  · rw [if_pos hd] at h; cases h; exact LFrame.refl s
+  rw [if_neg hd] at h
+  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp h
+  cases e
+  refine LFrame.of_grow rfl rfl fun x y hy => ?_
+  obtain ⟨k, c0, hk, hh, p, hp, hm⟩ := hy
+  show SoftK (HoonMap.put s.soft o { c with req := (src, ned) :: c.req }) x y
+  by_cases e : k = o
+  · subst e
+    rw [hc] at hk; cases hk
+    exact ⟨k, { c with req := (src, ned) :: c.req }, by simp [HoonMap.get_put], hh, p, List.mem_cons_of_mem _ hp, hm⟩
+  · exact ⟨k, c0, by simp [HoonMap.get_put, e]; exact hk, hh, p, hp, hm⟩
+
+/-- **A step of `Gen` that keeps the blocks and `cond` has the frame** (`liftS`: the soft map kept). -/
+theorem lf_liftS {α : Type} {m : CM Map α}
+    (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks ∧ g'.cond = g.cond) : LF (liftS m) :=
+  fun s x s' e => by
+    obtain ⟨⟨y, g'⟩, h1, e'⟩ := Option.map_eq_some_iff.mp e
+    cases e'
+    obtain ⟨hb, hc⟩ := h s.g y g' h1
+    exact LFrame.of_grow hb hc fun _ _ h => h
+
 /-- **The kills at a run's answer**: each entry of its tree (the root at its target) first defines
 its sure need (`lazK`), each soft call's head its req needs (`SoftK`). -/
 def RunK (nex : NextL S) (sf : Map SoftCall) (x r : Nat) : Prop :=
@@ -223,6 +286,10 @@ end Fin
 #check @noDefLive_prep
 #check @noDefLive_unpM_addOps
 #check @DFRunEnd
+#check @LFrame.of_grow
+#check @LF.bind'
+#check @lf_softAsk
+#check @lf_liftS
 #check @DFStages
 #check @needOrdAllocRegs_blocks
 #check @defFirst_of_noDefLive
