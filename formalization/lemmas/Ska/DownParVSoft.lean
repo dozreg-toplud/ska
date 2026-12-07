@@ -543,6 +543,78 @@ theorem ds_softTry {V : Nat → List Nat} {P : Nat → Prop} {src : Nat} {ned : 
 
 #check @ds_softTry
 
+/-- **The loop of `flag`**: each try's merge takes the flag of its try (above `f0`, falling along the
+list), its good side passes the flag below it (`pre`), which no merge already made takes. -/
+theorem ds_softFlagLoop {V : Nat → List Nat} {hd f0 : Nat} :
+    ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt cur : Nat) {g g' : Comp.Gen Map} {x : Nat × Nat},
+    DS V g → (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat)) g = some (x, g') →
+    (∀ z, g.bo ≤ z → V z = []) → (∀ t ∈ tops, ∀ p ∈ flattenNeed t.2.2, p ∈ V hd) → (∀ p ∈ V hd, p < f0) →
+    fla.Pairwise (· > ·) → (∀ q ∈ fla, f0 < q ∧ q < g.re ∧ q < cur) → f0 < g.re → nxt < g.bo →
+    (∀ q, f0 ≤ q → q < cur → ∀ z, RFrom g.blocks nxt z → OkAt g.blocks V q z) →
+    DS V g' ∧ Seg (· = nxt) (fun p => p ∈ V hd ∨ f0 < p) g g' ∧ (x.1 = nxt ∨ (g.bo ≤ x.1 ∧ x.1 < g'.bo))
+  | [], fla, nxt, cur, g, g', x, h, e, _, _, _, _, _, _, _, _ => by
+    simp only [softFlagLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨h, Seg.onlyRe _ _ h.lab (OnlyRe.refl _), Or.inl rfl⟩
+  | _ :: _, [], nxt, cur, g, g', x, h, e, _, _, _, _, _, _, _, _ => by
+    simp only [softFlagLoop, crashM] at e; cases e
+  | (q0, r, ned) :: tops, fl :: fla, nxt, cur, g, g', x, h, e, hVn, htr, hvh, hpw, hfl, hf0, hnxt, hok => by
+    simp only [softFlagLoop] at e
+    obtain ⟨n, g1, e1, e⟩ := bind_some e
+    obtain ⟨⟨fir, f'⟩, g2, e2, e3⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e3
+    obtain ⟨rfl, rfl⟩ := e3
+    obtain ⟨hfl0, hflr, hflc⟩ := hfl fl List.mem_cons_self
+    have hpw' := List.pairwise_cons.mp hpw
+    have hvn : ∀ p ∈ flattenNeed ned, p ∈ V hd := htr _ List.mem_cons_self
+    suffices key : ∀ pre, f0 ≤ pre → pre < fl → (softTry r ned pre fl nxt : CM Map Nat) g = some (n, g1) →
+        DS V g2 ∧ Seg (· = nxt) (fun p => p ∈ V hd ∨ f0 < p) g g2 ∧ ((fir, fl).1 = nxt ∨ (g.bo ≤ (fir, fl).1 ∧ (fir, fl).1 < g2.bo)) by
+      cases fla with
+      | nil => exact key f0 (Nat.le_refl _) hfl0 e1
+      | cons p _ =>
+        exact key p (Nat.le_of_lt (hfl p (List.mem_cons_of_mem _ List.mem_cons_self)).1) (hpw'.1 p List.mem_cons_self) e1
+    intro pre hpre1 hpre2 e1
+    have hpre : f0 ≤ pre ∧ pre < fl := ⟨hpre1, hpre2⟩
+    obtain ⟨D1, S1, n1, n2⟩ := ds_softTry (P := fun p => p ∈ V hd ∨ p = fl) h e1 hVn hnxt
+      (fun p hp => by
+        rcases List.mem_append.mp hp with hp | hp
+        · exact Or.inl (hvn p hp)
+        · exact Or.inr (List.mem_singleton.mp hp))
+      (fun p hp => by
+        rcases List.mem_append.mp hp with hp | hp
+        · exact Nat.lt_trans (hvh p (hvn p hp)) hf0
+        · rw [List.mem_singleton.mp hp]; exact hflr)
+      (by omega)
+      (fun hm => by
+        rcases List.mem_append.mp hm with hm | hm
+        · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hvh _ (hvn _ hm)) hpre.1)
+        · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hpre.2 (Nat.le_of_eq (List.mem_singleton.mp hm).symm)))
+      (hok _ hpre.1 (by omega))
+    have b1 := S1.bo
+    obtain ⟨D2, S2, x2⟩ := ds_softFlagLoop tops fla n fl D1 e2 (fun z hz => hVn z (by omega))
+      (fun t ht => htr t (List.mem_cons_of_mem _ ht)) hvh hpw'.2
+      (fun q hq => ⟨(hfl q (List.mem_cons_of_mem _ hq)).1,
+        Nat.lt_of_lt_of_le (hfl q (List.mem_cons_of_mem _ hq)).2.1 S1.re, hpw'.1 q hq⟩)
+      (Nat.lt_of_lt_of_le hf0 S1.re) n2
+      (fun q hq hqc z hz => by
+        rcases rfrom_conf S1.conf hz n1 with hzl | ⟨_, rfl, hz'⟩
+        · refine ⟨by rw [hVn z hzl]; exact List.not_mem_nil, fun bz hbz hm => ?_⟩
+          rcases (S1.new z bz hzl hbz).1 q hm with hm' | rfl
+          · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hvh q hm') hq)
+          · exact Nat.lt_irrefl _ hqc
+        · have r1 := rfrom_oldLt (a := g.bo) h.jl (fun x hx _ => S1.old x hx) _ _ hz' hnxt
+            fun h' => Nat.lt_irrefl _ (rfrom_lt h.jl h' hnxt)
+          have ok := hok q hq (by omega) z r1
+          exact ⟨ok.1, fun bz hbz => by rw [S1.old z (rfrom_lt h.jl r1 hnxt)] at hbz; exact ok.2 bz hbz⟩)
+    have b2 := S2.bo
+    refine ⟨D2, (S1.mono (fun t ht => ht) fun p hp => hp.imp_right fun e => e ▸ hfl0).trans S2 fun t ht => ?_, ?_⟩
+    · subst ht; exact Or.inl ⟨n1, n2⟩
+    · rcases x2 with h2 | ⟨a1, a2⟩
+      · exact Or.inr ⟨h2 ▸ n1, by simp only at h2 ⊢; omega⟩
+      · exact Or.inr ⟨by omega, a2⟩
+
+#check @ds_softFlagLoop
+
 end Raw
 end SkaModel
 end Formalization
