@@ -244,12 +244,6 @@ theorem forlAt_quiet {o : Nat} {th : Jmp} {g g' : Comp.Gen Map} (h : ForlAt o th
   · obtain ⟨b', h1, h2, -⟩ := q.1.keep o b ho hb
     exact Or.inr (Or.inr ⟨b', h1, by rw [h2, hp]⟩)
 
-theorem stateT_bind_some {σ α β : Type} {m : StateT σ Option α} {f : α → StateT σ Option β} {s : σ} {r : β × σ}
-    (h : (m >>= f) s = some r) : ∃ a s1, m s = some (a, s1) ∧ f a s1 = some r := by
-  simp only [bind, StateT.bind] at h
-  obtain ⟨⟨a, s1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ⟨a, s1, h1, h2⟩
-
 /-- `+collapse-head` returns the goal's target, or a label below `bo` that holds a block with no parameter
 (unless the state drops). -/
 theorem collapseHead_forlAt {ned : Need} {there : Nat} {th : Jmp} (ht : there = th.there) {g g' : Comp.Gen Map}
