@@ -256,12 +256,19 @@ structure MI {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   /-- An entry whose head is not its key (moved by `+soft-bond` to an emitted label) is below `bo`. -/
   klt : ∀ k c, HoonMap.get s.soft k = some c → c.head ≠ k → k < s.g.bo
 
+/-- **No live `%mean` key from `bo` on** (`MI.klt`): the tree clause holds there of any sure need.  (Moved
+here from `MeanRunCopy.lean` by track W28p: `MI.frame` takes it.) -/
+theorem MI.fresh {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : MI Gs s) {g' : Comp.Gen Map} {k : Nat}
+    (hk : s.g.bo ≤ k) (sur : Sure S) : MeanSureAt g' s.soft k sur :=
+  fun c hc _ hh => absurd (D.klt k c hc hh) (Nat.not_lt.mpr hk)
+
 /-- **`MI` after a step of the state and the stack** (the frame of every field): what `MeanTie` reads
-grows (`TieKeep`), `bo` grows, and every entry of the new stack is an entry of the old one, bunt, or at
-a label from the old `bo` on (no moved entry is keyed there). -/
+grows (`TieKeep`), `bo` grows, and every entry of the new stack is an entry of the old one, bunt, or meets
+the tree clause at the new state by itself (track W28p, was "at a label from the old `bo` on": that is the
+instance `MI.fresh`; a label no live key is at, `notLive_mean`, is another). -/
 theorem MI.frame {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} {g' : Comp.Gen Map}
     (h : MI Gs s) (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo)
-    (hv : ∀ e' ∈ Gs', ∀ p ∈ elEs e', (∃ e ∈ Gs, p ∈ elEs e) ∨ p.2.sure = Sure.bunt ∨ s.g.bo ≤ p.1) :
+    (hv : ∀ e' ∈ Gs', ∀ p ∈ elEs e', (∃ e ∈ Gs, p ∈ elEs e) ∨ p.2.sure = Sure.bunt ∨ MeanSureAt g' s.soft p.1 p.2.sure) :
     MI Gs' ⟨g', s.soft⟩ where
   tie o c hc hq hr := (h.tie o c hc hq hr).mono hk
   out := h.out
@@ -269,7 +276,7 @@ theorem MI.frame {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')}
     rcases hv e' he' p hp with ⟨e, he, hp'⟩ | hb | hf
     · exact (h.tree e he p hp' c hc hkin hh r hr).imp_right (Or.imp_right (hk.ops r))
     · exact Or.inl (by rw [hb]; exact sureRoot_bunt r)
-    · exact absurd (h.klt _ c hc hh) (Nat.not_lt.mpr hf)
+    · exact hf c hc hkin hh r hr
   lab := hl
   klt k c hc hh := Nat.lt_of_lt_of_le (h.klt k c hc hh) hbo
 
@@ -423,10 +430,10 @@ theorem mi_hop {Γ : Type} (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy 
   · rw [elEs_next] at hp
     simp only [List.mem_append, treeEs, List.mem_cons, List.mem_flatMap] at hp
     rcases hp with (rfl | hp) | ⟨r, hr, rfl | hp⟩
-    · exact Or.inr (Or.inr (Nat.le_refl _))
+    · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
     · exact Or.inl ⟨_, List.mem_cons_self .., by
         rw [elEs_next]; exact List.mem_append_left _ (List.mem_cons_of_mem _ hp)⟩
-    · exact Or.inr (Or.inr (Nat.le_refl _))
+    · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
     · exact Or.inl ⟨_, List.mem_cons_self .., by
         rw [elEs_next]; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_cons_of_mem _ hp⟩)⟩
   · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
@@ -488,11 +495,11 @@ theorem mi_wrap {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {
     obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
     rcases List.mem_cons.mp hl with rfl | hl
     · rcases hw p hpl with ⟨h1, -⟩ | h2
-      · exact Or.inr (Or.inr (by rw [h1, ho]; exact Nat.le_refl _))
+      · exact Or.inr (Or.inr (D.fresh (by rw [h1, ho]; exact Nat.le_refl _) _))
       · exact Or.inl (old _ (List.mem_cons_self ..) p h2)
     · rw [treeEs, List.mem_cons] at hpl
       rcases hpl with rfl | hpe
-      · exact Or.inr (Or.inr (by rw [ho]; exact Nat.le_refl _))
+      · exact Or.inr (Or.inr (D.fresh (by rw [ho]; exact Nat.le_refl _) _))
       · exact Or.inl (old l (List.mem_cons_of_mem _ hl) p hpe)
   · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
 
@@ -782,7 +789,7 @@ theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
     (hg : GoalJ NoA goal) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (hL : LG goal s.g)
     (e : liftS (simpleNextL goal) s = some (x, s')) (D : MI ((goal, R, γ) :: Gs) s)
     (hx : GXl s.g.re (sarG goal)) : MI ((x.goal, R, γ) :: Gs) s' ∧
-      (TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ (goal = x.goal ∨ entries x.laz = [])) := by
+      (TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ (goal = x.goal ∨ entries x.laz = [] ∧ x.th = jmp0 s.g.bo)) := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have F := (nc_simpleNextL goal hg).fnj s.g x g' D.lab e'
   have T := (nc_simpleNextL goal hg).tg s.g x g' D.lab e'
@@ -800,7 +807,8 @@ theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
       rw [simpleNextL_pick, Option.some.injEq, Prod.mk.injEq] at e'
       obtain ⟨rfl, -⟩ := e'
       exact Or.inr ⟨rfl, rfl, rfl⟩
-  refine ⟨?_, T, rfl, hx0.imp (fun h => h) fun h => by rw [entries_parts, h.2.1, h.2.2]; simp [bondEntries, forkEntries]⟩
+  refine ⟨?_, T, rfl, hx0.imp (fun h => h) fun h =>
+    ⟨by rw [entries_parts, h.2.1, h.2.2]; simp [bondEntries, forkEntries], h.1⟩⟩
   refine D.frame T F.2.1 F.1 fun e1 he1 p hp => ?_
   rcases List.mem_cons.mp he1 with rfl | he1
   · rcases hx0 with h0 | ⟨hth, hf, hb⟩
@@ -808,7 +816,7 @@ theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
     · rw [show x.goal = CGoalL.next x.laz x.th from rfl, elEs_nextF, fEs, hth] at hp
       obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
       rcases List.mem_cons.mp hpl with rfl | hpe
-      · exact Or.inr (Or.inr (Nat.le_refl _))
+      · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
       · rcases List.mem_cons.mp hl with rfl | hl
         · rw [entries_parts, hf, hb] at hpe; simp [bondEntries, forkEntries] at hpe
         · exact Or.inl ⟨_, List.mem_cons_self .., by
@@ -908,6 +916,7 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #check @tieKeep_insertHop
 #check @MeanTreeAt
 #check @MI
+#check @MI.fresh
 #check @MI.frame
 #check @MI.subEl
 #check @mi_hop

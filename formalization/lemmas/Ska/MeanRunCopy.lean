@@ -78,9 +78,25 @@ def CopyOneSide (s : GenSf Map) (Ls : List (Lazy S)) : Prop :=
     r ∉ reqRegsC c → Ls.Pairwise fun a b => ∀ l ∈ entries a, ∀ m ∈ entries b, l.1 = k → m.1 = k →
       Quiet l.2.sure ∨ Quiet m.2.sure
 
-/-- **No live `%mean` key from `bo` on** (`MI.klt`): the tree clause holds there of any sure need. -/
-theorem MI.fresh {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : MI Gs s) {g' : Comp.Gen Map} {k : Nat}
-    (hk : s.g.bo ≤ k) (sur : Sure S) : MeanSureAt g' s.soft k sur :=
+/-- **No live `%mean` key at the label `k`** (track W28p): every `%mean` entry keyed at `k` after its
+`+soft-bond` has each root of its need defined by an op or in its own `req`.  Neither the tree clause nor
+`CopyOneSide` reads an entry at such a label. -/
+def NotLive (s : GenSf Map) (k : Nat) : Prop :=
+  ∀ c, HoonMap.get s.soft k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r →
+    OpDefd s.g.blocks r ∨ r ∈ reqRegsC c
+
+/-- **The tree clause at a label no live key is at**, after a step that keeps the op definitions. -/
+theorem notLive_mean {s : GenSf Map} {g' : Comp.Gen Map} {k : Nat} (h : NotLive s k) (hk : TieKeep s.g g')
+    (sur : Sure S) : MeanSureAt g' s.soft k sur :=
+  fun c hc hkin hh r hr => Or.inr ((h c hc hkin hh r hr).elim (fun d => Or.inr (hk.ops r d)) Or.inl)
+
+theorem NotLive.mono {s s' : GenSf Map} {k : Nat} (h : NotLive s k) (hk : TieKeep s.g s'.g) (hs : s'.soft = s.soft) :
+    NotLive s' k :=
+  fun c hc hkin hh r hr => (h c (by rw [← hs]; exact hc) hkin hh r hr).imp_left (hk.ops r)
+
+/-- **No live key from `bo` on** (`MI.klt`). -/
+theorem MI.notLive_fresh {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : MI Gs s) {k : Nat} (hk : s.g.bo ≤ k) :
+    NotLive s k :=
   fun c hc _ hh => absurd (D.klt k c hc hh) (Nat.not_lt.mpr hk)
 
 /-- **`hcopy` at `MI`** where `CopyOneSide` holds of the goal's tree and the first rider: the merged tree's
@@ -231,7 +247,10 @@ theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S �
 #check @copyNeed_none_right
 #check @meanSureAt_join
 #check @CopyOneSide
-#check @MI.fresh
+#check @NotLive
+#check @notLive_mean
+#check @NotLive.mono
+#check @MI.notLive_fresh
 #check @mi_copy
 #check @quiet_join
 #check @copyOneSide_copy
