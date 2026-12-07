@@ -593,8 +593,9 @@ entry, `nedF` the input need), on the blocks read modulo `unproxy`:
   theorem, `softInv_noTry`, and whose loop is `softInv_softDoneL`, `DefFirstRunSoft.lean`): an entry
   of `+soft-done` WITH tries (`SoftTries`), at a state the loop over `tapS` reaches from the stage's
   start, keeps `SoftInv` (the virtual form of the entries still to do: each soft head reads its req
-  sources and defines its req registers after its body).  NOT EXECUTED as a step (the stage's
-  premise, `SoftInv` at the start, is EXECUTED, `checks/Ska/DefFirstRunCheck.lean` [19]);
+  sources and defines its req registers after its body).  EXECUTED: `SoftInv` after every entry of
+  `+soft-done`, `checks/Ska/DefFirstRunCheck.lean` [22], 0 failures at the 501 registered compiles,
+  68 of which have entries with tries ([23]); at the start it is [19];
 * `pes`: at a pessimized need, `+coerce-soft` keeps it (`DFPes`; nothing at `~`).
 `+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is
 the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c). -/
