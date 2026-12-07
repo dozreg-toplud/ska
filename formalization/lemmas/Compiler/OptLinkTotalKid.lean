@@ -72,9 +72,12 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
   exact readsKept_of_kidGate hpick Jl tRl (hK fuel topo r ht h)
 
 /-- **What `+remove-useless-branching` and `+remove-empty-middle` owe O33's pass form** (track O36,
-OPEN: executed after every pass of every round on all 1,076 raw straights, `corpusG 2` in
+executed after every pass of every round on all 1,076 raw straights, `corpusG 2` in
 `checks/Ska/KidSigCheck.lean`; `+remove-hops` keeps it, PROVED: `Opt.kidGate_hops`).  Only `TotInv` is
-asked: the driver keeps `TopoInvR` across these two passes only when nothing changed. -/
+asked: the driver keeps `TopoInvR` across these two passes only when nothing changed.  FALSE in general
+(track O38): `+remove-useless-branching` breaks `KidPass` on `witCopyTwin`, a map with every clause of
+`TotInv` (`checks/Ska/KidRubWitness.lean`), so the theorems below that assume it are vacuous until the
+pass form is repaired. -/
 def PassKeepsKid (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
   ∀ (n : Nat) (bl bl' : Map Blob) (ch : Bool), TotInv bl → KidPass n bl →
     (removeUselessBranching bl = some (ch, bl') ∨ removeEmptyMiddle fuel bl = some (ch, bl')) → KidPass n bl'

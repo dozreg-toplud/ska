@@ -25,6 +25,7 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+  {St : Comp.Gen Map → Prop} [SCSt (Map := Map) St]
 
 /-! ## `+from` -/
 
@@ -84,8 +85,8 @@ theorem regsL_fork_cons (oy on : Nat) (y n : Lazy S) (rest : List (ForkE S)) :
 
 section Walk
 
-theorem sc_frame {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} (h : SCR (Map := Map) ri m ro)
-    (L : List Nat) : SCR (Map := Map) (ri ++ L) m (fun x => ro x ++ L) := by
+theorem sc_frame {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} (h : SCR (Map := Map) (St := St) ri m ro)
+    (L : List Nat) : SCR (Map := Map) (St := St) (ri ++ L) m (fun x => ro x ++ L) := by
   intro g x g' hs e
   obtain ⟨s1, l1, c1⟩ := h g x g' hs e
   exact ⟨s1, l1, fun y => by have := c1 y; simp only [List.count_append]; omega⟩
@@ -94,8 +95,8 @@ variable {f : Nat → Sure S → CM Map Unit}
 
 mutual
 /-- **A walk consumes the tree** when each gate consumes its entry's need. -/
-theorem sc_walkLazy (hf : ∀ o s, SCR (Map := Map) (flattenNeed s.ned) (f o s) (fun _ => [])) :
-    ∀ (o : Nat) (l : Lazy S), SCR (Map := Map) (sarR l) (walkLazy f o l) (fun _ => [])
+theorem sc_walkLazy (hf : ∀ o s, SCR (Map := Map) (St := St) (flattenNeed s.ned) (f o s) (fun _ => [])) :
+    ∀ (o : Nat) (l : Lazy S), SCR (Map := Map) (St := St) (sarR l) (walkLazy f o l) (fun _ => [])
   | o, mk s fk bd => by
     rw [walkLazy, sarR_mk]
     refine sc_bind (sc_frame (hf o s) (regsL (bondEntries bd) ++ regsL (forkEntries fk))) fun _ => ?_
@@ -105,9 +106,9 @@ theorem sc_walkLazy (hf : ∀ o s, SCR (Map := Map) (flattenNeed s.ned) (f o s) 
       (fun y => by simp only [List.count_append, List.count_nil]; omega) (fun _ _ => Nat.le_refl _))
       fun _ => sc_walkBonds hf bd
 
-theorem sc_walkForks (hf : ∀ o s, SCR (Map := Map) (flattenNeed s.ned) (f o s) (fun _ => [])) :
+theorem sc_walkForks (hf : ∀ o s, SCR (Map := Map) (St := St) (flattenNeed s.ned) (f o s) (fun _ => [])) :
     ∀ (fk : List (ForkE S)) {L : List Nat},
-      SCR (Map := Map) (regsL (forkEntries fk) ++ L) (walkForks f fk) (fun _ => L)
+      SCR (Map := Map) (St := St) (regsL (forkEntries fk) ++ L) (walkForks f fk) (fun _ => L)
   | [], L => by
     rw [walkForks]
     exact sc_pure fun y => by simp [forkEntries, regsL_nil]
@@ -123,8 +124,8 @@ theorem sc_walkForks (hf : ∀ o s, SCR (Map := Map) (flattenNeed s.ned) (f o s)
       (fun z => Nat.le_refl _) (fun _ z => by simp only [List.count_append, List.count_nil]; omega))
       fun _ => sc_walkForks hf rest
 
-theorem sc_walkBonds (hf : ∀ o s, SCR (Map := Map) (flattenNeed s.ned) (f o s) (fun _ => [])) :
-    ∀ (bd : List (Nat × Lazy S)), SCR (Map := Map) (regsL (bondEntries bd)) (walkBonds f bd) (fun _ => [])
+theorem sc_walkBonds (hf : ∀ o s, SCR (Map := Map) (St := St) (flattenNeed s.ned) (f o s) (fun _ => [])) :
+    ∀ (bd : List (Nat × Lazy S)), SCR (Map := Map) (St := St) (regsL (bondEntries bd)) (walkBonds f bd) (fun _ => [])
   | [] => by
     rw [walkBonds]
     exact sc_pure fun y => by simp
@@ -140,7 +141,7 @@ end Walk
 
 /-! ## `+mede` -/
 
-theorem sc_get (ri : List Nat) : SCR (Map := Map) ri (get : CM Map (Comp.Gen Map)) (fun _ => ri) := by
+theorem sc_get (ri : List Nat) : SCR (Map := Map) (St := St) ri (get : CM Map (Comp.Gen Map)) (fun _ => ri) := by
   intro g x g' hs e
   rw [get_apply] at e
   cases e
@@ -168,7 +169,7 @@ theorem sar_wrapN (o : Option Nat) (x : Need) (y : Nat) :
     | both a h t => simp [wrapN, flattenNeed, List.count_cons, List.count_append]
 
 theorem sc_lookPath : ∀ (axe : Nat) (ned : Need),
-    SCR (Map := Map) (flattenNeed ned) (lookPath ned axe) (fun n => flattenNeed n) := by
+    SCR (Map := Map) (St := St) (flattenNeed ned) (lookPath ned axe) (fun n => flattenNeed n) := by
   intro axe
   induction axe using Nat.strongRecOn with
   | _ axe ih =>
@@ -201,8 +202,8 @@ theorem sc_lookPath : ∀ (axe : Nat) (ned : Need),
         omega
 
 theorem sc_lookFold : ∀ (L : List Nat) (acc : CM Map Need) (ri : List Nat),
-    SCR (Map := Map) ri acc (fun n => flattenNeed n) →
-    SCR (Map := Map) ri (L.foldl (fun acc axe => do
+    SCR (Map := Map) (St := St) ri acc (fun n => flattenNeed n) →
+    SCR (Map := Map) (St := St) ri (L.foldl (fun acc axe => do
       let ned ← acc
       if axe = 1 then pure ned else
       if axe = 0 then fun _ => Option.none else
@@ -212,7 +213,7 @@ theorem sc_lookFold : ∀ (L : List Nat) (acc : CM Map Need) (ri : List Nat),
       sc_ite _ (sc_pure fun _ => Nat.le_refl _) (sc_ite _ sc_fail (sc_lookPath a ned)))
 
 theorem sc_sureRequireLook (s : Sure S) :
-    SCR (Map := Map) (flattenNeed s.ned) (sureRequireLook s) (fun n => flattenNeed n) := by
+    SCR (Map := Map) (St := St) (flattenNeed s.ned) (sureRequireLook s) (fun n => flattenNeed n) := by
   unfold sureRequireLook
   exact sc_lookFold _ _ _ (sc_pure fun _ => Nat.le_refl _)
 
@@ -222,7 +223,7 @@ theorem sar_fm_imm (v : Noun) (l : List Nat) : (l.map fun x => Pole.imm v x).fil
   | cons a l ih => exact congrArg (List.cons a) ih
 
 theorem sc_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
-    SCR (Map := Map) (flattenNeed ned) (crashNeed o atom ned) (fun _ => []) := by
+    SCR (Map := Map) (St := St) (flattenNeed ned) (crashNeed o atom ned) (fun _ => []) := by
   cases atom with
   | inr p =>
     simp only [crashNeed]
@@ -245,7 +246,7 @@ theorem sc_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
     omega
 
 theorem sc_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need),
-    SCR (Map := Map) (flattenNeed ned) (medeLoop o som ned) (fun _ => [])
+    SCR (Map := Map) (St := St) (flattenNeed ned) (medeLoop o som ned) (fun _ => [])
   | _, Need.none => by rw [medeLoop]; exact sc_pure fun _ => by simp
   | som, Need.this r => by
     rw [medeLoop]; exact sc_addOps (by simp [trOp]) fun y => by simp [defsOf, aliasDst, flattenNeed]
@@ -264,10 +265,10 @@ theorem sc_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need),
       (ro' := fun _ => flattenNeed t) (fun _ => Nat.le_refl _) (fun _ _ => by simp)) fun _ => sc_medeLoop o b t
 
 /-- **The field `mede`.** -/
-theorem sar_mede (th : Jmp) (k : Noun) (laz : Lazy S) (ha : th.args = []) :
-    SCR (Map := Map) (sarR laz) (medeL th k laz) (fun _ => []) := by
+theorem sar_mede (th : Jmp) (k : Noun) (laz : Lazy S) (hE : KeepSt St (emit ⟨[], [], Termin.hop th⟩ : CM Map Nat)) :
+    SCR (Map := Map) (St := St) (sarR laz) (medeL th k laz) (fun _ => []) := by
   unfold medeL
-  refine sc_bind (sc_emit (ro := sarR laz) (by simp) (by simp [getJmps, ha]) fun y => by simp [blockDefs])
+  refine sc_bind (sc_emitK (ro := sarR laz) hE fun y => by simp [blockDefs])
     fun o => ?_
   refine sc_bind (sc_get _) fun g => ?_
   refine sc_ite _ (sc_pure fun _ => by simp) ?_

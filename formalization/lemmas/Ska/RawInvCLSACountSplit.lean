@@ -29,17 +29,18 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+  {St : Comp.Gen Map → Prop} [SCSt (Map := Map) St]
 
 /-- A count with a frame list `X` on both sides. -/
-theorem scsp_fr {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} (h : SCR (Map := Map) ri m ro)
+theorem scsp_fr {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} (h : SCR (Map := Map) (St := St) ri m ro)
     (X : List Nat) {ri' : List Nat} {ro' : α → List Nat} (hi : ∀ y, ri.count y + X.count y ≤ ri'.count y)
-    (ho : ∀ x y, (ro' x).count y ≤ (ro x).count y + X.count y) : SCR (Map := Map) ri' m ro' := by
+    (ho : ∀ x y, (ro' x).count y ≤ (ro x).count y + X.count y) : SCR (Map := Map) (St := St) ri' m ro' := by
   intro g x g' s e
   obtain ⟨s1, l1, c1⟩ := h g x g' s e
   exact ⟨s1, l1, fun y => by have := c1 y; have := hi y; have := ho x y; omega⟩
 
 /-- **`+must`**: the need's registers, and one fresh register for a `pair` or a `none`. -/
-theorem scsp_must (ned : Need) : SCR (Map := Map) (flattenNeed ned) (must ned) (fun x => flattenNeed x.2) := by
+theorem scsp_must (ned : Need) : SCR (Map := Map) (St := St) (flattenNeed ned) (must ned) (fun x => flattenNeed x.2) := by
   cases ned with
   | both r h t => exact sc_pure fun _ => Nat.le_refl _
   | this r => exact sc_pure fun _ => Nat.le_refl _
@@ -56,7 +57,7 @@ theorem scsp_must (ned : Need) : SCR (Map := Map) (flattenNeed ned) (must ned) (
 
 /-- **`+split-need`**: `con h t r` defines the entry's register `r` once. -/
 theorem scsp_need (ned : Need) (o : Nat) :
-    SCR (Map := Map) (flattenNeed ned) (splitNeed ned o) (fun x => flattenNeed x.1 ++ flattenNeed x.2) := by
+    SCR (Map := Map) (St := St) (flattenNeed ned) (splitNeed ned o) (fun x => flattenNeed x.1 ++ flattenNeed x.2) := by
   cases ned with
   | pair p q => exact sc_pure fun _ => Nat.le_refl _
   | none => exact sc_pure fun _ => by simp [flattenNeed]
@@ -83,7 +84,7 @@ theorem scsp_need (ned : Need) (o : Nat) :
 
 /-- **`+split-sure`**: the count of `+split-need`. -/
 theorem scsp_sure (sur : Sure S) (o : Nat) :
-    SCR (Map := Map) (flattenNeed sur.ned) (splitSure sur o) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) := by
+    SCR (Map := Map) (St := St) (flattenNeed sur.ned) (splitSure sur o) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) := by
   intro g x g' s e
   unfold splitSure at e
   obtain ⟨⟨lh, lt⟩, -, e⟩ := Option.bind_eq_some_iff.mp e
@@ -124,7 +125,7 @@ theorem scsp_prune (s : Sure S) (f : List (ForkE S)) (b : List (Nat × Lazy S)) 
 mutual
 /-- **The count of `split-loop`.** -/
 theorem scspLoop : ∀ (l : Lazy S) (o : Nat),
-    SCR (Map := Map) (sarR l) (splitLoop l o) (fun x => sarR x.1 ++ sarR x.2)
+    SCR (Map := Map) (St := St) (sarR l) (splitLoop l o) (fun x => sarR x.1 ++ sarR x.2)
   | mk s f b, o => by
     rw [splitLoop, scsp_sarR_mk]
     refine sc_bind (scsp_fr (scsp_sure s o) (regsL (bondEntries b) ++ regsL (forkEntries f))
@@ -155,7 +156,7 @@ theorem scspLoop : ∀ (l : Lazy S) (o : Nat),
 
 /-- Its count over the forks. -/
 theorem scspForks : ∀ (f : List (ForkE S)),
-    SCR (Map := Map) (regsL (forkEntries f)) (splitForks f)
+    SCR (Map := Map) (St := St) (regsL (forkEntries f)) (splitForks f)
       (fun x => regsL (forkEntries x.1) ++ regsL (forkEntries x.2))
   | [] => by
     rw [splitForks]
@@ -185,7 +186,7 @@ theorem scspForks : ∀ (f : List (ForkE S)),
 
 /-- Its count over the bonds. -/
 theorem scspBonds : ∀ (b : List (Nat × Lazy S)),
-    SCR (Map := Map) (regsL (bondEntries b)) (splitBonds b)
+    SCR (Map := Map) (St := St) (regsL (bondEntries b)) (splitBonds b)
       (fun x => regsL (bondEntries x.1) ++ regsL (bondEntries x.2))
   | [] => by
     rw [splitBonds]
@@ -209,11 +210,11 @@ theorem scspBonds : ∀ (b : List (Nat × Lazy S)),
 end
 
 /-- **The field `split` of `SarStepsW`.** -/
-theorem scsp_split : ∀ (nex : NextL S), nex.th.args = [] →
-    SCR (Map := Map) (sarR nex.laz) (splitL nex) (fun x => sarR x.1 ++ sarR x.2.1) := by
-  intro nex ha
+theorem scsp_split : ∀ (nex : NextL S), KeepSt St (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) →
+    SCR (Map := Map) (St := St) (sarR nex.laz) (splitL nex) (fun x => sarR x.1 ++ sarR x.2.1) := by
+  intro nex hE
   unfold splitL
-  refine sc_bind (sc_emit (ro := sarR nex.laz) (by simp) (by simp [getJmps, ha]) (fun y => by simp [blockDefs]))
+  refine sc_bind (sc_emitK (ro := sarR nex.laz) hE (fun y => by simp [blockDefs]))
     fun o => ?_
   refine sc_bind (scspLoop nex.laz o) fun p => ?_
   obtain ⟨h, t⟩ := p

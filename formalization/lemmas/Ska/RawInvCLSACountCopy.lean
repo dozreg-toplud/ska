@@ -3,7 +3,7 @@ import lemmas.Ska.RawInvCLSARunBase
 /-!
 # Single assignment with calls: the count of `+copy`
 
-README Gaps 14 (b), track D.  The field `copy` of `SarStepsW`
+README Gaps 14 (b), track D.  The field `copy` of `StepsW`
 (`RawInvCLSARun.lean`), with the definitions of the whole map counted (the
 `IL` count `CR` of `RawInvCLCopyIL.lean` bounds them by membership only).
 
@@ -29,6 +29,7 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+  {St : Comp.Gen Map → Prop} [SCSt (Map := Map) St]
 
 /-! ## The moves of `+copy-need-make-ops` -/
 
@@ -129,17 +130,17 @@ theorem sccp_tr : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x : 
 
 /-- **The count of a merge** of the entries `La` into `Lc`, the definitions
 of the whole map counted. -/
-structure sccpR (La Lc : List (Nat × Lazy S)) (g g' : Comp.Gen Map) : Prop where
-  st : SarSt g'
+structure sccpR (St : Comp.Gen Map → Prop) (La Lc : List (Nat × Lazy S)) (g g' : Comp.Gen Map) : Prop where
+  st : St g'
   le : g.re ≤ g'.re
   cnt : ∀ y, sarDc g'.blocks y + List.count y (regsL Lc) ≤
     sarDc g.blocks y + List.count y (regsL La) + fr g.re g'.re y
 
-theorem sccpR.keep (L : List (Nat × Lazy S)) (g : Comp.Gen Map) (hs : SarSt g) : sccpR L L g g :=
+theorem sccpR.keep (L : List (Nat × Lazy S)) (g : Comp.Gen Map) (hs : St g) : sccpR St L L g g :=
   ⟨hs, Nat.le_refl _, fun _ => Nat.le_add_right _ _⟩
 
-theorem sccpR.seq {La1 Lc1 La2 Lc2 : List (Nat × Lazy S)} {g g1 g2 : Comp.Gen Map} (h1 : sccpR La1 Lc1 g g1)
-    (h2 : sccpR La2 Lc2 g1 g2) : sccpR (La1 ++ La2) (Lc1 ++ Lc2) g g2 := by
+theorem sccpR.seq {La1 Lc1 La2 Lc2 : List (Nat × Lazy S)} {g g1 g2 : Comp.Gen Map} (h1 : sccpR St La1 Lc1 g g1)
+    (h2 : sccpR St La2 Lc2 g1 g2) : sccpR St (La1 ++ La2) (Lc1 ++ Lc2) g g2 := by
   refine ⟨h2.st, Nat.le_trans h1.le h2.le, fun y => ?_⟩
   have a1 := h1.cnt y
   have a2 := h2.cnt y
@@ -147,9 +148,9 @@ theorem sccpR.seq {La1 Lc1 La2 Lc2 : List (Nat × Lazy S)} {g g1 g2 : Comp.Gen M
   simp only [regsL_append, List.count_append]
   omega
 
-theorem sccpR.congr {La Lc La' Lc' : List (Nat × Lazy S)} {g g' : Comp.Gen Map} (h : sccpR La Lc g g')
+theorem sccpR.congr {La Lc La' Lc' : List (Nat × Lazy S)} {g g' : Comp.Gen Map} (h : sccpR St La Lc g g')
     (ha : ∀ y, List.count y (regsL La) ≤ List.count y (regsL La'))
-    (hc : ∀ y, List.count y (regsL Lc') ≤ List.count y (regsL Lc)) : sccpR La' Lc' g g' := by
+    (hc : ∀ y, List.count y (regsL Lc') ≤ List.count y (regsL Lc)) : sccpR St La' Lc' g g' := by
   refine ⟨h.st, h.le, fun y => ?_⟩
   have := h.cnt y
   have := ha y
@@ -157,17 +158,17 @@ theorem sccpR.congr {La Lc La' Lc' : List (Nat × Lazy S)} {g g' : Comp.Gen Map}
   omega
 
 theorem sccp_root {t : Nat} {a b c : Lazy S} {ned : Need} {ops : List Pole} {g g1 g2 : Comp.Gen Map}
-    (hc : c.sure.ned = ned) (h1 : copyNeed a.sure.ned b.sure.ned [] g = some ((ned, ops), g1)) (hs : SarSt g)
-    (h2 : addOps t ops g1 = some ((), g2)) : sccpR [(t, a), (t, b)] [(t, c)] g g2 := by
+    (hc : c.sure.ned = ned) (h1 : copyNeed a.sure.ned b.sure.ned [] g = some ((ned, ops), g1)) (hs : St g)
+    (h2 : addOps t ops g1 = some ((), g2)) : sccpR St [(t, a), (t, b)] [(t, c)] g g2 := by
   obtain ⟨A, -, C⟩ := copyNeed_spec _ _ _ _ _ _ h1
   obtain ⟨new, enew, -, cn⟩ := cn_count _ _ _ _ _ _ h1
   have ht := sccp_tr _ _ _ _ _ _ h1 (fun _ h => absurd h List.not_mem_nil)
   dsimp only at enew cn ht
   rw [List.append_nil] at enew
   subst enew
-  have s1 : SarSt g1 := by rw [C.gen]; exact ⟨hs.drop, hs.lab, hs.tr, hs.args⟩
+  have s1 : St g1 := by rw [C.gen]; exact SCSt.reg _ _ hs
   have hb : g1.blocks = g.blocks := by rw [C.gen]
-  obtain ⟨s2, l2, c2⟩ := sc_addOps (Map := Map) (o := t) (ri := defsOf ops) (ro := []) ht (fun y => by simp)
+  obtain ⟨s2, l2, c2⟩ := sc_addOps (Map := Map) (St := St) (o := t) (ri := defsOf ops) (ro := []) ht (fun y => by simp)
     g1 () g2 s1 h2
   refine ⟨s2, Nat.le_trans C.le l2, fun y => ?_⟩
   have a2 := c2 y
@@ -182,8 +183,8 @@ theorem sccp_root {t : Nat} {a b c : Lazy S} {ned : Need} {ops : List Pole} {g g
 mutual
 /-- **The count of the merge of two `LabUniq` trees at `t`.** -/
 theorem sccp_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c : Lazy S),
-    copyLazyL t a b g = some (c, g') → SarSt g → LabUniq a → LabUniq b →
-    sccpR (((t, a) :: entries a) ++ ((t, b) :: entries b)) ((t, c) :: entries c) g g'
+    copyLazyL t a b g = some (c, g') → St g → LabUniq a → LabUniq b →
+    sccpR St (((t, a) :: entries a) ++ ((t, b) :: entries b)) ((t, c) :: entries c) g g'
   | mk s1 f1 b1, second, g, g', c, h, hs, hUa, hU => by
     rw [copyLazyL] at h
     obtain ⟨⟨ned, ops⟩, g1, h1, h⟩ := bind_some h
@@ -198,9 +199,9 @@ theorem sccp_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c :
     have hUa0 := hUa (0, mk s1 f1 b1) List.mem_cons_self
     have R1 := sccp_root (t := t) (c := mk ⟨ned, HoonSet.uni s1.lok second.sure.lok⟩ fork bond)
       (a := mk s1 f1 b1) rfl h1 hs (by cases u; exact h2)
-    have hs2 : SarSt g2 := R1.st
+    have hs2 : St g2 := R1.st
     -- the forks
-    have R2 : sccpR (forkEntries f1 ++ forkEntries second.fork) (forkEntries fork) g2 g3 := by
+    have R2 : sccpR St (forkEntries f1 ++ forkEntries second.fork) (forkEntries fork) g2 g3 := by
       by_cases c1 : second.fork.isEmpty = true
       · rw [if_pos c1] at h3
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
@@ -240,9 +241,9 @@ theorem sccp_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c :
         simp only [regsL_append, List.count_append] at this ⊢
         omega
       · rw [fe_append]; exact Nat.le_refl _
-    have hs3 : SarSt g3 := R2.st
+    have hs3 : St g3 := R2.st
     -- the bonds
-    have R3 : sccpR (bondEntries b1 ++ bondEntries second.bond) (bondEntries bond) g3 g4 := by
+    have R3 : sccpR St (bondEntries b1 ++ bondEntries second.bond) (bondEntries bond) g3 g4 := by
       by_cases c1 : second.bond.isEmpty = true
       · rw [if_pos c1] at h4
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
@@ -287,9 +288,9 @@ theorem sccp_copyLazyL (t : Nat) : ∀ (a b : Lazy S) (g g' : Comp.Gen Map) (c :
 /-- The forks of the merge, counted. -/
 theorem sccp_mergeForks (idx : Map (ForkE S)) :
     ∀ (l : List (ForkE S)) (g g' : Comp.Gen Map) (l' : List (ForkE S)),
-    mergeForks idx l g = some (l', g') → SarSt g → (∀ v ∈ l, LabUniq v.1.2 ∧ LabUniq v.2.2) →
+    mergeForks idx l g = some (l', g') → St g → (∀ v ∈ l, LabUniq v.1.2 ∧ LabUniq v.2.2) →
     (∀ k v, HoonMap.get idx k = some v → LabUniq v.1.2 ∧ LabUniq v.2.2 ∧ v.1.1 = k) →
-    sccpR (forkEntries l ++ forkEntries (l.filterMap fun fe => HoonMap.get idx fe.1.1)) (forkEntries l') g g'
+    sccpR St (forkEntries l ++ forkEntries (l.filterMap fun fe => HoonMap.get idx fe.1.1)) (forkEntries l') g g'
   | [], g, g', l', h, hs, _, _ => by
     rw [mergeForks] at h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
@@ -305,7 +306,7 @@ theorem sccp_mergeForks (idx : Map (ForkE S)) :
       fun w ws => fe_append [w] ws
     have hU1 := hUl _ List.mem_cons_self
     have hUr : ∀ v ∈ rest, LabUniq v.1.2 ∧ LabUniq v.2.2 := fun v hv => hUl v (List.mem_cons_of_mem _ hv)
-    have E : sccpR (forkEntries [((oy, y), (on, n))] ++ forkEntries (HoonMap.get idx oy).toList)
+    have E : sccpR St (forkEntries [((oy, y), (on, n))] ++ forkEntries (HoonMap.get idx oy).toList)
         (forkEntries [e]) g g1 := by
       rcases hk : HoonMap.get idx oy with _ | ⟨⟨z, my⟩, ⟨mon, mn⟩⟩
       · rw [hk] at h1
@@ -344,9 +345,9 @@ theorem sccp_mergeForks (idx : Map (ForkE S)) :
 /-- The bonds of the merge, counted. -/
 theorem sccp_mergeBonds (idx : Map (Nat × Lazy S)) :
     ∀ (l : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (l' : List (Nat × Lazy S)),
-    mergeBonds idx l g = some (l', g') → SarSt g → (∀ v ∈ l, LabUniq v.2) →
+    mergeBonds idx l g = some (l', g') → St g → (∀ v ∈ l, LabUniq v.2) →
     (∀ k v, HoonMap.get idx k = some v → LabUniq v.2 ∧ v.1 = k) →
-    sccpR (bondEntries l ++ bondEntries (l.filterMap fun e => HoonMap.get idx e.1)) (bondEntries l') g g'
+    sccpR St (bondEntries l ++ bondEntries (l.filterMap fun e => HoonMap.get idx e.1)) (bondEntries l') g g'
   | [], g, g', l', h, hs, _, _ => by
     rw [mergeBonds] at h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
@@ -362,7 +363,7 @@ theorem sccp_mergeBonds (idx : Map (Nat × Lazy S)) :
       fun w ws => be_append [w] ws
     have hU1 := hUl _ List.mem_cons_self
     have hUr : ∀ v ∈ rest, LabUniq v.2 := fun v hv => hUl v (List.mem_cons_of_mem _ hv)
-    have E : sccpR (bondEntries [(ob, lb)] ++ bondEntries (HoonMap.get idx ob).toList) (bondEntries [e]) g g1 := by
+    have E : sccpR St (bondEntries [(ob, lb)] ++ bondEntries (HoonMap.get idx ob).toList) (bondEntries [e]) g g1 := by
       rcases hk : HoonMap.get idx ob with _ | ⟨z, m⟩
       · rw [hk] at h1
         simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
@@ -394,12 +395,12 @@ end
 /-! ## The field -/
 
 /-- **The field `copy`.** -/
-theorem sccp_copy : ∀ (first : NextL S) (second : Lazy S), first.th.args = [] → LabUniq first.laz →
-    LabUniq second → SCR (Map := Map) (sarR first.laz ++ sarR second) (copyL first second) (fun x => sarR x.laz) := by
-  intro first second ha hU1 hU2
+theorem sccp_copy : ∀ (first : NextL S) (second : Lazy S), KeepSt St (emit ⟨[], [], Termin.hop first.th⟩ : CM Map Nat) →
+    LabUniq first.laz → LabUniq second →
+      SCR (Map := Map) (St := St) (sarR first.laz ++ sarR second) (copyL first second) (fun x => sarR x.laz) := by
+  intro first second hE hU1 hU2
   unfold copyL
-  refine sc_bind (sc_emit (ro := sarR first.laz ++ sarR second) (by simp) (by simp [getJmps, ha])
-    fun y => by simp [blockDefs]) fun o => ?_
+  refine sc_bind (sc_emitK (ro := sarR first.laz ++ sarR second) hE fun y => by simp [blockDefs]) fun o => ?_
   refine sc_bind (r1 := fun l => sarR l) ?_ fun l => sc_pure fun _ => Nat.le_refl _
   intro g c g' hs h
   have R := sccp_copyLazyL o first.laz second g g' c h hs hU1 hU2

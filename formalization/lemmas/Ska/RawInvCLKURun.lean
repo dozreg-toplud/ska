@@ -369,31 +369,117 @@ theorem keepI_ofNoD {σ α : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} 
     {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat} (h : KeepI π I P ri m) : KeepI π I P ri m D :=
   fun s x s' p e i gx => h s x s' p e i (gxd_of_gxl (gxl_of_gxd gx))
 
+/-! ### The threading of `+sect` grows `re` and `bo` (moved here from `RawInvCLKUStepsS` by track O39,
+for `DAx.sectThread`) -/
+
+theorem rb_sectStep (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc : SectAcc Map) (k : Nat) :
+    RB (Map := Map) (sectStep rid yes made acc k) := fun g x g' e => by
+  unfold sectStep at e
+  dsimp only at e
+  split at e
+  · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+  · split at e
+    · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+    · split at e
+      · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+      · cases e; exact ⟨Nat.le_succ _, Nat.le_refl _⟩
+
+theorem rb_foldlM_sectStep (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) :
+    ∀ (ks : List Nat) (acc : SectAcc Map), RB (Map := Map) (ks.foldlM (sectStep rid yes made) acc)
+  | [], acc => by simp only [List.foldlM]; exact rb_pure _
+  | k :: ks, acc => by
+    simp only [List.foldlM]
+    exact rb_bind (rb_sectStep rid yes made acc k) fun a => rb_foldlM_sectStep rid yes made ks a
+
+theorem rb_jabBlock (o : Nat) (f : Blob → Option Blob) : RB (Map := Map) (jabBlock o f) := fun g x g' e => by
+  unfold jabBlock at e
+  obtain ⟨b, -, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b', -, e⟩ := Option.map_eq_some_iff.mp e
+  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+
+/-- **The threading of `+sect`**: its join parameters come from `re`, `bo` is kept. -/
+theorem rb_sectThread (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)) :
+    RB (Map := Map) (sectThread rid o0end o1end cB cW) := fun g x g' e => by
+  unfold sectThread at e
+  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
+  split at e
+  rotate_left
+  · cases e
+  split at e
+  · cases e
+  obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
+  exact (rb_bind (rb_foldlM_sectStep _ _ _ _ _) fun acc => rb_bind (rb_foldlM_sectStep _ _ _ _ _) fun acc =>
+    rb_bind (rb_jabBlock _ _) fun _ => rb_bind (rb_jabBlock _ _) fun _ => rb_jabBlock _ _) _ _ _ e
+
 /-- **The primitives of `CM` at the measure `D`**: a step that keeps the blocks keeps its count, and
-`+emit` and `+add-ops` count the definitions they make out of `ri` (track O34). -/
+`+emir` (put a block at a label: track O39, for `+fork-need`'s hop blocks; `+emit` is `+oo` then
+`+emir`, `DAx.emit`) and `+add-ops` count the definitions they make out of `ri` (track O34);
+`+insert-hop` moves a body and adds no definition, and the threading of `+sect` defines fresh
+registers only (track O39, for `+fork` and `+sect`). -/
 structure DAx (D : Comp.Gen Map → Nat → Nat) : Prop where
   same : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
     {ro : α → List Nat}, kurT id (fun _ => True) P ri m Q ro → (∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) →
       kurT id (fun _ => True) P ri m Q ro D
-  emit : ∀ (b : Blob) (ri ro : List Nat), (∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) →
-    kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D
+  emir : ∀ (o : Nat) (b : Blob) (ri ro : List Nat), (∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) →
+    kurT id (fun _ => True) (fun _ => True) ri (emir o b : CM Map Unit) (fun _ _ => True) (fun _ => ro) D
   addOps : ∀ (o : Nat) (A : List Pole) (ri ro : List Nat), (∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) →
     kurT id (fun _ => True) (fun _ => True) ri (addOps o A : CM Map Unit) (fun _ _ => True) (fun _ => ro) D
+  insertHop : ∀ (a o1 o2 : Nat) (ri : List Nat),
+    kurT id (fun _ => True) (fun _ => True) ri (insertHop a o1 o2 : CM Map Unit) (fun _ _ => True) (fun _ => ri) D
+  sectThread : ∀ (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)),
+    kurT id (fun _ => True) (fun _ => True) [] (sectThread rid o0end o1end cB cW : CM Map Unit) (fun _ _ => True)
+      (fun _ => []) D
 
 theorem dAx_noD : DAx (Map := Map) noD where
   same := fun h _ => h
-  emit := fun b ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_emit ri b)
-    fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
-    fun _ y => by have := hc y; omega
+  emir := fun o b ri ro hc g x g' _ e => by
+    unfold emir at e
+    cases e
+    refine ⟨by split <;> exact Nat.le_refl _, by split <;> exact Nat.le_refl _, fun y => ?_, trivial,
+      fun _ _ => trivial⟩
+    have := hc y
+    show noD _ y + ro.count y ≤ noD _ y + ri.count y + _
+    rw [noD_apply, noD_apply]
+    omega
   addOps := fun o A ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_addOps ri o A)
     fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
     fun _ y => by have := hc y; omega
+  insertHop := fun a o1 o2 ri g x g' _ e => by
+    have hg : g'.re = g.re ∧ g.bo ≤ g'.bo := by
+      unfold insertHop at e
+      split at e
+      · cases e; exact ⟨rfl, Nat.le_refl _⟩
+      · obtain ⟨b, -, e⟩ := Option.bind_eq_some_iff.mp e
+        split at e
+        · split at e
+          · cases e
+          · cases e; exact ⟨rfl, Nat.le_refl _⟩
+        · cases e
+    refine ⟨Nat.le_of_eq hg.1.symm, hg.2, fun y => ?_, trivial, fun _ _ => trivial⟩
+    show noD _ y + ri.count y ≤ noD _ y + ri.count y + _
+    rw [noD_apply, noD_apply]; omega
+  sectThread := fun rid o0end o1end cB cW => kur_rbN (rb_sectThread rid o0end o1end cB cW)
 
 /-- **`+re`** at every measure: the fresh register is counted by `fr`. -/
 theorem DAx.re' {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri : List Nat) :
     kurT id (fun _ => True) (fun _ => True) ri (re : CM Map Nat) (fun _ _ => True) (fun r => ri ++ [r]) D :=
   Dx.same (kur_ku (ku_re ri) fun _ _ _ _ _ _ => trivial) fun g x g' e => by
     rw [re_apply] at e; cases e; rfl
+
+/-- **`+oo`** at every measure (it keeps the blocks). -/
+theorem DAx.oo {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri : List Nat) :
+    kurT id (fun _ => True) (fun _ => True) ri (oo : CM Map Nat) (fun _ _ => True) (fun _ => ri) D :=
+  Dx.same (fun g x g' _ e => by
+    cases e
+    exact ⟨Nat.le_refl _, Nat.le_succ _, cnt_noD fun y => by simp [fr], trivial, fun _ _ => trivial⟩)
+    fun g x g' e => by cases e; rfl
+
+/-- **`+emit`** at every measure: `+oo`, then `+emir` at the fresh label. -/
+theorem DAx.emit {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (b : Blob) (ri ro : List Nat)
+    (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) :
+    kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D :=
+  kur_bind (Dx.oo ri) fun o => kur_bind (Dx.emir o b ri ro hc) fun _ => kur_pure (fun _ _ => trivial) fun _ => Nat.le_refl _
 
 /-- **`+emit` of a block that defines nothing** passes the registers through, at every measure. -/
 theorem DAx.emit0 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (b : Blob) (hb : blockDefs b = [])
