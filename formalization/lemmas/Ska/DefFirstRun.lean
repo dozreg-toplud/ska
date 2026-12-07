@@ -103,12 +103,16 @@ theorem noDefLive_addOps {g g' : Comp.Gen Map} {o : Nat} {A : List Pole} {u : Un
     cases h
     exact hN
 
-/-- Ops that read nothing read nothing first. -/
-theorem not_opsRF_of_reads : ∀ (A : List Pole), (∀ op ∈ A, aliasReads op = []) → ∀ r, ¬ OpsRF A r
-  | [], _, _ => id
-  | op :: A, h, r => by
-    simp only [OpsRF, h op List.mem_cons_self, List.not_mem_nil, false_or, not_and]
-    exact fun _ => not_opsRF_of_reads A (fun q hq => h q (List.mem_cons_of_mem _ hq)) r
+/-- Ops whose reads all meet `P` read first only registers meeting `P` (track O49d). -/
+theorem opsRF_reads (P : Nat → Prop) : ∀ (A : List Pole), (∀ op ∈ A, ∀ z ∈ aliasReads op, P z) →
+    ∀ y, OpsRF A y → P y
+  | [], _, _, h => h.elim
+  | op :: A, hA, y, h => h.elim (hA op List.mem_cons_self y)
+      fun h => opsRF_reads P A (fun op' h' => hA op' (List.mem_cons_of_mem _ h')) y h.2
+
+/-- Ops that read nothing read nothing first (`opsRF_reads` at `False`). -/
+theorem not_opsRF_of_reads (A : List Pole) (h : ∀ op ∈ A, aliasReads op = []) (r : Nat) : ¬ OpsRF A r :=
+  opsRF_reads (fun _ => False) A (fun op hop z hz => by rw [h op hop] at hz; simp at hz) r
 
 /-- The baked immediates of the finish read nothing. -/
 theorem imms_reads (l : List (Nat × Noun)) : ∀ op ∈ (l.map fun (r, v) => Pole.imm v r), aliasReads op = [] :=
@@ -400,6 +404,7 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
 end Fin
 
 #check @noDefLive_prep_at
+#check @opsRF_reads
 #check @noDefLive_addOps
 #check @imms_reads
 #check @noDefLive_prep

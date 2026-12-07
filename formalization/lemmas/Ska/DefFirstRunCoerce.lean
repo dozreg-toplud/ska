@@ -261,132 +261,66 @@ theorem coR_none (N : Nat → Prop) (o : Nat) (s : GenSf Map) :
     CoR N (fun k y => k = o ∧ NMem Need.none y) (fun k y => k = o ∧ NMem Need.none y) s.g.re s s :=
   (CoR.refl N _ _ s).mono (fun _ h => h) (fun _ _ h => h.2.elim) (fun _ _ h => Or.inl h) (Nat.le_refl _)
 
-/-- **`sure-loop` on a `%none` of the input need.** -/
+/-- **The soft `+sure-loop` meets `SureLoopOK`** (`I`: not dropping; `Q`: `CoR` at `o` into the
+target), so `sureLoopG_spec` (`RawInvCoerceP.lean`, with the plain instance `raw_sureLoopP`) gives
+`coR_sureLoopS`. -/
+theorem sureLoopOK_soft (N : Nat → Prop) (o : Nat) :
+    SureLoopOK (fun s : GenSf Map => s.g.re)
+      (fun r T => withSoft fun sf => if sf o then softAsk o r T else
+        liftS (do let ops ← kernNeed r T; addOps o ops))
+      (fun r d => liftS (addOps o [Pole.mov r d])) N (fun _ s => s.g.drop = false)
+      (fun t s s' => CoR N (fun k y => k = o ∧ NMem t y) (fun k y => k = o ∧ NMem t y) s.g.re s s') where
+  sub := fun _ _ _ h _ => h
+  same := fun _ _ _ _ q ht => q.mono (fun _ h => h) (fun _ y h => ⟨h.1, (ht y).mpr h.2⟩)
+    (fun _ y h => Or.inl ⟨h.1, (ht y).mp h.2⟩) (Nat.le_refl _)
+  le := fun _ _ _ _ q => q.2.2.1
+  nil := fun _ s _ ht => (CoR.refl N _ _ s).mono (fun _ h => h) (fun _ _ h => (ht _ h.2).elim)
+    (fun _ _ h => Or.inl h) (Nat.le_refl _)
+  leaf := fun _ _ _ _ _ hd dT nT hr hrT hrN hs => coR_leaf hd dT nT hr hrT hrN hs
+  mov := fun _ _ _ _ _ hd _ _ rN hs => coR_mov hd rN hs
+  seq := fun A B T _ _ _ a b hA hB hT => CoR.seq (A := NMem A) (B := NMem B) (T := NMem T) a b hA hB hT
+  next := fun _ _ _ _ hd _ q _ _ => q.2.1.trans hd
+
+theorem sureNoneS_eqG (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
+    (sureNoneS o up tgt : CMS Map Unit) = sureNoneG (fun r T => withSoft fun sf => if sf o then softAsk o r T else
+      liftS (do let ops ← kernNeed r T; addOps o ops)) up tgt := by
+  unfold sureNoneS sureNoneG; rcases up with _ | ⟨r, a⟩ <;> rfl
+
+/-- **The soft `+sure-loop` is `sureLoopG`** of the soft leaf and of the move at `o`. -/
+theorem sureLoopS_eqG (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need),
+    (sureLoopS o up ned tgt : CMS Map Unit) =
+      sureLoopG (fun r T => withSoft fun sf => if sf o then softAsk o r T else
+        liftS (do let ops ← kernNeed r T; addOps o ops)) (fun r d => liftS (addOps o [Pole.mov r d])) up ned tgt := by
+  intro up ned
+  induction ned generalizing up with
+  | none => intro tgt; simp only [sureLoopS, sureLoopG]; exact sureNoneS_eqG o up tgt
+  | this r => intro tgt; simp only [sureLoopS, sureLoopG]
+  | pair p q ihp ihq =>
+    intro tgt; cases tgt <;> simp only [sureLoopS, sureLoopG, ihp, ihq, sureNoneS_eqG]
+  | both r h t ihh iht =>
+    intro tgt; cases tgt <;> simp only [sureLoopS, sureLoopG, ihh, iht] <;> rfl
+
+/-- **`sure-loop` on a `%none` of the input need** (`sureNoneG_spec` at `sureLoopOK_soft`). -/
 theorem coR_sureNoneS {N : Nat → Prop} {o : Nat} (up : Option (Nat × Nat)) (tgt : Need) {s s' : GenSf Map}
     {u : Unit} (hd : s.g.drop = false) (dt : Distinct tgt) (nt : NB s.g.re tgt)
     (hu : ∀ r a, up = some (r, a) → N r ∧ r < s.g.re ∧ ¬ NMem tgt r)
     (hs : (sureNoneS o up tgt : CMS Map Unit) s = some (u, s')) :
     CoR N (fun k y => k = o ∧ NMem tgt y) (fun k y => k = o ∧ NMem tgt y) s.g.re s s' := by
-  unfold sureNoneS at hs
-  by_cases e : tgt = Need.none
-  · rw [if_pos e] at hs
-    simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
-    obtain ⟨-, rfl⟩ := hs
-    subst e
-    exact coR_none N o s
-  rw [if_neg e] at hs
-  match up, hu, hs with
-  | Option.none, _, hs => exact absurd hs liftS_crashM_none
-  | some (r, a), hu, hs =>
-    obtain ⟨hrN, hr, hrt⟩ := hu r a rfl
-    exact (coR_leaf hd (distinct_fromPath tgt dt a) (fun y hy => nt y (nmem_fromPath tgt a y hy)) hr
-      (fun e => hrt (nmem_fromPath tgt a r e)) hrN hs).mono (fun _ h => h)
-      (fun k y h => ⟨h.1, nmem_fromPath_of tgt a y h.2⟩) (fun k y h => Or.inl ⟨h.1, nmem_fromPath tgt a y h.2⟩)
-      (Nat.le_refl _)
+  rw [sureNoneS_eqG] at hs
+  exact sureNoneG_spec (sureLoopOK_soft N o) up tgt hd dt nt hu hs
 
 /-- **`sure-loop` with the soft flag** from `ned`, `.up` = `up`, into `tgt`: plain at a block that is
-no soft key (track D's `raw_sureLoopP` without `SIP`), with `+soft-ask` at the leaves of a soft one. -/
+no soft key, with `+soft-ask` at the leaves of a soft one.  `sureLoopG_spec` at `sureLoopOK_soft`
+(track O49d; the plain instance is track D's `raw_sureLoopP`). -/
 theorem coR_sureLoopS {N : Nat → Prop} {o : Nat} : ∀ (up : Option (Nat × Nat)) (ned tgt : Need)
     (s s' : GenSf Map) (u : Unit), s.g.drop = false → Distinct tgt → NB s.g.re tgt → NB s.g.re ned →
     (∀ y, NMem ned y → ¬ NMem tgt y) → (∀ y, NMem ned y → N y) →
     (∀ r a, up = some (r, a) → N r ∧ r < s.g.re ∧ ¬ NMem tgt r) →
     (sureLoopS o up ned tgt : CMS Map Unit) s = some (u, s') →
     CoR N (fun k y => k = o ∧ NMem tgt y) (fun k y => k = o ∧ NMem tgt y) s.g.re s s' := by
-  intro up ned
-  induction ned generalizing up with
-  | none =>
-    intro tgt s s' u hd dt nt _ _ _ hu hs
-    simp only [sureLoopS] at hs
-    exact coR_sureNoneS up tgt hd dt nt hu hs
-  | this r =>
-    intro tgt s s' u hd dt nt nn ap sN _ hs
-    simp only [sureLoopS] at hs
-    exact coR_leaf hd dt nt (nn r rfl) (fun e => ap r rfl e) (sN r rfl) hs
-  | pair p q ihp ihq =>
-    intro tgt s s' u hd dt nt nn ap sN hu hs
-    have hu' : ∀ i r a, upDown up i = some (r, a) → N r ∧ r < s.g.re ∧ ¬ NMem tgt r := fun i r a e => by
-      obtain ⟨a', e'⟩ := upDown_reg e; exact hu r a' e'
-    cases tgt with
-    | none =>
-      simp only [sureLoopS, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
-      obtain ⟨-, rfl⟩ := hs
-      exact coR_none N o s
-    | pair tp tq =>
-      simp only [sureLoopS] at hs
-      obtain ⟨u1, s1, h1, hs⟩ := cms_bind_some hs
-      obtain ⟨dp, dq, apq⟩ := dt
-      have R1 := ihp (upDown up 2) tp s s1 u1 hd dp (fun y hy => nt y (Or.inl hy)) (fun y hy => nn y (Or.inl hy))
-        (fun y hy e => ap y (Or.inl hy) (Or.inl e)) (fun y hy => sN y (Or.inl hy))
-        (fun r a e => let ⟨a1, a2, a3⟩ := hu' 2 r a e; ⟨a1, a2, fun h => a3 (Or.inl h)⟩) h1
-      have l1 := R1.2.2.1
-      have R2 := ihq (upDown up 3) tq s1 s' u (R1.2.1.trans hd) dq
-        (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
-        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr hy)) l1) (fun y hy e => ap y (Or.inr hy) (Or.inr e))
-        (fun y hy => sN y (Or.inr hy))
-        (fun r a e => let ⟨a1, a2, a3⟩ := hu' 3 r a e; ⟨a1, Nat.lt_of_lt_of_le a2 l1, fun h => a3 (Or.inr h)⟩) hs
-      exact R1.seq R2 (fun _ => Or.inl) (fun _ => Or.inr) (fun _ h => h)
-    | this d =>
-      simp only [sureLoopS] at hs
-      exact coR_sureNoneS up _ hd dt nt hu hs
-    | both d th tt =>
-      simp only [sureLoopS] at hs
-      exact coR_sureNoneS up _ hd dt nt hu hs
-  | both r hh tt ihh iht =>
-    intro tgt s s' u hd dt nt nn ap sN _ hs
-    have hr := nn r (Or.inl rfl)
-    have rN := sN r (Or.inl rfl)
-    cases tgt with
-    | none =>
-      simp only [sureLoopS, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
-      obtain ⟨-, rfl⟩ := hs
-      exact coR_none N o s
-    | this d =>
-      simp only [sureLoopS] at hs
-      by_cases e : r = d
-      · rw [if_pos e] at hs; exact absurd hs liftS_crashM_none
-      rw [if_neg e] at hs
-      exact coR_mov hd rN hs
-    | pair tp tq =>
-      simp only [sureLoopS] at hs
-      obtain ⟨u1, s1, h1, hs⟩ := cms_bind_some hs
-      obtain ⟨dp, dq, apq⟩ := dt
-      have R1 := ihh (some (r, 2)) tp s s1 u1 hd dp (fun y hy => nt y (Or.inl hy))
-        (fun y hy => nn y (Or.inr (Or.inl hy))) (fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inl e))
-        (fun y hy => sN y (Or.inr (Or.inl hy)))
-        (fun r' a e => by cases e; exact ⟨rN, hr, fun h => ap r (Or.inl rfl) (Or.inl h)⟩) h1
-      have l1 := R1.2.2.1
-      have R2 := iht (some (r, 3)) tq s1 s' u (R1.2.1.trans hd) dq
-        (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
-        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr (Or.inr hy))) l1)
-        (fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e)) (fun y hy => sN y (Or.inr (Or.inr hy)))
-        (fun r' a e => by cases e; exact ⟨rN, by omega, fun h => ap r (Or.inl rfl) (Or.inr h)⟩) hs
-      exact R1.seq R2 (fun _ => Or.inl) (fun _ => Or.inr) (fun _ h => h)
-    | both d th tt' =>
-      simp only [sureLoopS] at hs
-      by_cases e : r = d
-      · rw [if_pos e] at hs; exact absurd hs liftS_crashM_none
-      rw [if_neg e] at hs
-      obtain ⟨u0, s0, h0, hs⟩ := cms_bind_some hs
-      obtain ⟨dth, dtt, aptt, ndh, ndt⟩ := dt
-      have R0 := coR_mov (N := N) hd rN h0
-      have l0 := R0.2.2.1
-      obtain ⟨u1, s1, h1, hs⟩ := cms_bind_some hs
-      have d0 : s0.g.drop = false := R0.2.1.trans hd
-      have R1 := ihh (some (r, 2)) th s0 s1 u1 d0 dth
-        (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr (Or.inl hy))) l0)
-        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr (Or.inl hy))) l0)
-        (fun y hy e' => ap y (Or.inr (Or.inl hy)) (Or.inr (Or.inl e')))
-        (fun y hy => sN y (Or.inr (Or.inl hy)))
-        (fun r' a e => by cases e; exact ⟨rN, by omega, fun h => ap r (Or.inl rfl) (Or.inr (Or.inl h))⟩) h1
-      have l1 := R1.2.2.1
-      have R2 := iht (some (r, 3)) tt' s1 s' u (R1.2.1.trans d0) dtt
-        (fun y hy => by have := nt y (Or.inr (Or.inr hy)); omega)
-        (fun y hy => by have := nn y (Or.inr (Or.inr hy)); omega)
-        (fun y hy e' => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e')))
-        (fun y hy => sN y (Or.inr (Or.inr hy)))
-        (fun r' a e => by cases e; exact ⟨rN, by omega, fun h => ap r (Or.inl rfl) (Or.inr (Or.inr h))⟩) hs
-      exact R0.seq (R1.seq R2 (T := fun y => NMem th y ∨ NMem tt' y) (fun _ => Or.inl) (fun _ => Or.inr)
-        (fun _ h => h)) (fun _ h => Or.inl h) (fun _ h => Or.inr h) (fun _ h => h)
+  intro up ned tgt s s' u hd dt nt nn ap sN hu hs
+  rw [sureLoopS_eqG] at hs
+  exact sureLoopG_spec (sureLoopOK_soft N o) up ned tgt s s' u hd dt nt nn ap sN hu hs
 
 /-- **`+coerce-lazy` at one entry with the soft flag**: ops in front of `o` that read first only
 input registers and define every register of the sure need not asked at `o`, and only those or
@@ -666,6 +600,9 @@ theorem dfStages_coerce {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
 
 end Stage
 
+#check @sureLoopOK_soft
+#check @sureNoneS_eqG
+#check @sureLoopS_eqG
 #check @Ask
 #check @AskGrow
 #check @AskGrow.refl

@@ -1,0 +1,228 @@
+import lemmas.Ska.DefFirstRunCoerce
+
+/-!
+# `DefFirst` at the finish: the blocks of `+mono-try-call` (track O49d)
+
+README Gaps (track O49).  The tries of `+coerce-soft` (`coerceSoftM`, the stage `pes`) and of
+`+soft-emit` (the stage `softDone`, the try path) are chains of `monoTryLoop` blocks: at each part a
+`%clq` of the register to `fail` or to a block that takes it apart (`%hed`, `%tal`, the move into a
+`%both`'s register) and goes on to the parts, the last part to `o`.  `tryLoop_live`: in any later map
+that keeps these blocks, a register live at the chain's first block is the register tried, or live
+at `fail`, or live at `o` and no register of the need (every path to `o` defines all of them).
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp
+
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- `+emit` with `drop` off (`emit_eq` of `DownParVSoft.lean`, by fields). -/
+theorem emit_put {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (hd : g.drop = false)
+    (h : (emit b : CM Map Nat) g = some (o, g')) :
+    o = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ g'.blocks = HoonMap.put g.blocks g.bo b := by
+  obtain ⟨rfl, rfl⟩ := emit_eq h hd; exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The block a try emits last: `%clq` of `r` to `os` or to `fail`. -/
+theorem live_clq {bl : Map Blob} {x r os fail y : Nat}
+    (hb : HoonMap.get bl x = some ⟨[], [], Termin.clq r (jmp0 os) (jmp0 fail)⟩) (h : Live bl x y) :
+    y = r ∨ Live bl os y ∨ Live bl fail y := by
+  rcases live_iff.mp h with ⟨b, hb', hr | ⟨j, hj, hl, -⟩⟩ <;> rw [hb] at hb' <;> cases hb'
+  · rcases hr.2 with h | ⟨-, h⟩
+    · exact h.elim
+    · exact Or.inl (by simpa [finRegs, jmpRegs, jmp0] using h)
+  · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+    rcases hj with rfl | rfl
+    · exact Or.inr (Or.inl hl)
+    · exact Or.inr (Or.inr hl)
+
+/-- A block of ops reading only `r`, hopping to `nx` with no argument. -/
+theorem live_hop {bl : Map Blob} {x r nx y : Nat} {A : List Pole}
+    (hb : HoonMap.get bl x = some ⟨[], A, Termin.hop (jmp0 nx)⟩) (hA : ∀ op ∈ A, ∀ z, z ∈ aliasReads op → z = r)
+    (h : Live bl x y) : y = r ∨ (Live bl nx y ∧ y ∉ defsOf A) := by
+  rcases live_iff.mp h with ⟨b, hb', hr | ⟨j, hj, hl, hd⟩⟩ <;> rw [hb] at hb' <;> cases hb'
+  · rcases hr.2 with h | ⟨-, h⟩
+    · exact Or.inl (opsRF_reads (· = r) A hA y h)
+    · simp [finRegs, jmpRegs, jmp0] at h
+  · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+    subst hj
+    exact Or.inr ⟨hl, fun e => hd (by simp only [blockDefs, List.nil_append]; exact e)⟩
+
+/-- `re` keeps the blocks, `bo` and `drop`. -/
+theorem re_keep {g g' : Comp.Gen Map} {r : Nat} (h : (re : CM Map Nat) g = some (r, g')) :
+    g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop := by
+  cases h; exact ⟨rfl, rfl, rfl⟩
+
+/-- **The blocks of `monoTryLoop fail n r o`**: the blocks below the start's `bo` kept, and in any
+map `bl` that has the blocks the loop emitted, a register live at the label it returns is `r`, or
+live at `fail`, or live at `o` and no register of `n`. -/
+theorem tryLoop_live (fail : Nat) : ∀ (n : Need) (r o : Nat) (g g' : Comp.Gen Map) (x : Nat),
+    g.drop = false → (monoTryLoop fail n r o : CM Map Nat) g = some (x, g') →
+    (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧ g'.drop = g.drop ∧
+    ∀ bl : Map Blob, (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = HoonMap.get g'.blocks k) →
+      ∀ y, Live bl x y → y = r ∨ Live bl fail y ∨ (Live bl o y ∧ ¬ NMem n y) := by
+  intro n
+  induction n with
+  | none =>
+    intro r o g g' x _ h
+    simp only [monoTryLoop, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun _ _ => rfl, Nat.le_refl _, rfl, fun _ _ y hy => Or.inr (Or.inr ⟨hy, id⟩)⟩
+  | this rn =>
+    intro r o g g' x hd h
+    simp only [monoTryLoop] at h
+    split at h
+    · cases h
+    obtain ⟨rfl, e1, e3, e5⟩ := emit_put hd h
+    refine ⟨fun k hk => by rw [e5, HoonMap.get_put, if_neg (by omega)], by omega, e3, fun bl hbl y hy => ?_⟩
+    have hb : HoonMap.get bl g.bo = some ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩ := by
+      rw [hbl _ (Nat.le_refl _) (by omega), e5, HoonMap.get_put, if_pos rfl]
+    rcases live_hop hb (fun op hop z hz => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hop; subst hop; exact reads_mov.mp hz) hy with
+      e | ⟨hl, hd'⟩
+    · exact Or.inl e
+    · exact Or.inr (Or.inr ⟨hl, fun e => hd' (by simp only [NMem] at e; simp [defsOf_mov, e])⟩)
+  | pair h t ihh iht =>
+    intro r o g g' x hd hs
+    simp only [monoTryLoop] at hs
+    obtain ⟨rt, g1, h1, hs⟩ := bind_some hs
+    obtain ⟨rh, g2, h2, hs⟩ := bind_some hs
+    obtain ⟨ot, g3, h3, hs⟩ := bind_some hs
+    obtain ⟨oh, g4, h4, hs⟩ := bind_some hs
+    obtain ⟨os, g5, h5, hs⟩ := bind_some hs
+    obtain ⟨b1, bo1, d1⟩ := re_keep h1
+    obtain ⟨b2, bo2, d2⟩ := re_keep h2
+    have d2' : g2.drop = false := by rw [d2, d1]; exact hd
+    obtain ⟨T1, T2, T3, TL⟩ := iht rt o g2 g3 ot d2' h3
+    obtain ⟨H1, H2, H3, HL⟩ := ihh rh ot g3 g4 oh (by rw [T3]; exact d2') h4
+    have d4 : g4.drop = false := by rw [H3, T3]; exact d2'
+    obtain ⟨rfl, e51, e53, e55⟩ := emit_put d4 h5
+    obtain ⟨rfl, e61, e63, e65⟩ := emit_put (by rw [e53]; exact d4) hs
+    have k4 : ∀ k, k < g4.bo → HoonMap.get g'.blocks k = HoonMap.get g4.blocks k := fun k hk => by
+      rw [e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_neg (by omega)]
+    refine ⟨fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], fun bl hbl y hy => ?_⟩
+    · rw [k4 k (by omega), H1 k (by omega), T1 k (by omega), b2, b1]
+    have hx : HoonMap.get bl g5.bo = some ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ := by
+      rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_pos rfl]
+    have hos : HoonMap.get bl g4.bo = some ⟨[], [Pole.hed r rh, Pole.tal r rt], Termin.hop (jmp0 oh)⟩ := by
+      rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_pos rfl]
+    have FH : ∀ k, g3.bo ≤ k → k < g4.bo → HoonMap.get bl k = HoonMap.get g4.blocks k := fun k _ b =>
+      by rw [hbl k (by omega) (by omega), k4 k b]
+    have FT : ∀ k, g2.bo ≤ k → k < g3.bo → HoonMap.get bl k = HoonMap.get g3.blocks k := fun k _ b =>
+      by rw [hbl k (by omega) (by omega), k4 k (by omega), H1 k b]
+    rcases live_clq hx hy with e | hl | hl
+    · exact Or.inl e
+    · rcases live_hop hos (fun op hop z hz => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
+        rcases hop with rfl | rfl
+        · exact reads_hed.mp hz
+        · exact reads_tal.mp hz) hl with e | ⟨hl, hd'⟩
+      · exact Or.inl e
+      · have hdy : y ≠ rh ∧ y ≠ rt := by simpa [defsOf, aliasDst] using hd'
+        rcases HL bl FH y hl with e | hf | ⟨hl, nh⟩
+        · exact absurd e hdy.1
+        · exact Or.inr (Or.inl hf)
+        rcases TL bl FT y hl with e | hf | ⟨hl, nt⟩
+        · exact absurd e hdy.2
+        · exact Or.inr (Or.inl hf)
+        · exact Or.inr (Or.inr ⟨hl, fun e => e.elim nh nt⟩)
+    · exact Or.inr (Or.inl hl)
+  | both rn h t ihh iht =>
+    intro r o g g' x hd hs
+    simp only [monoTryLoop] at hs
+    obtain ⟨rt, g1, h1, hs⟩ := bind_some hs
+    obtain ⟨rh, g2, h2, hs⟩ := bind_some hs
+    obtain ⟨ot, g3, h3, hs⟩ := bind_some hs
+    obtain ⟨oh, g4, h4, hs⟩ := bind_some hs
+    split at hs
+    · cases hs
+    obtain ⟨os, g5, h5, hs⟩ := bind_some hs
+    obtain ⟨b1, bo1, d1⟩ := re_keep h1
+    obtain ⟨b2, bo2, d2⟩ := re_keep h2
+    have d2' : g2.drop = false := by rw [d2, d1]; exact hd
+    obtain ⟨T1, T2, T3, TL⟩ := iht rt o g2 g3 ot d2' h3
+    obtain ⟨H1, H2, H3, HL⟩ := ihh rh ot g3 g4 oh (by rw [T3]; exact d2') h4
+    have d4 : g4.drop = false := by rw [H3, T3]; exact d2'
+    obtain ⟨rfl, e51, e53, e55⟩ := emit_put d4 h5
+    obtain ⟨rfl, e61, e63, e65⟩ := emit_put (by rw [e53]; exact d4) hs
+    have k4 : ∀ k, k < g4.bo → HoonMap.get g'.blocks k = HoonMap.get g4.blocks k := fun k hk => by
+      rw [e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_neg (by omega)]
+    refine ⟨fun k hk => ?_, by omega, by rw [e63, e53, H3, T3, d2, d1], fun bl hbl y hy => ?_⟩
+    · rw [k4 k (by omega), H1 k (by omega), T1 k (by omega), b2, b1]
+    have hx : HoonMap.get bl g5.bo = some ⟨[], [], Termin.clq r (jmp0 g4.bo) (jmp0 fail)⟩ := by
+      rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_pos rfl]
+    have hos : HoonMap.get bl g4.bo =
+        some ⟨[], [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn], Termin.hop (jmp0 oh)⟩ := by
+      rw [hbl _ (by omega) (by omega), e65, HoonMap.get_put, if_neg (by omega), e55, HoonMap.get_put, if_pos rfl]
+    have FH : ∀ k, g3.bo ≤ k → k < g4.bo → HoonMap.get bl k = HoonMap.get g4.blocks k := fun k _ b =>
+      by rw [hbl k (by omega) (by omega), k4 k b]
+    have FT : ∀ k, g2.bo ≤ k → k < g3.bo → HoonMap.get bl k = HoonMap.get g3.blocks k := fun k _ b =>
+      by rw [hbl k (by omega) (by omega), k4 k (by omega), H1 k b]
+    rcases live_clq hx hy with e | hl | hl
+    · exact Or.inl e
+    · rcases live_hop hos (fun op hop z hz => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
+        rcases hop with rfl | rfl | rfl
+        · exact reads_hed.mp hz
+        · exact reads_tal.mp hz
+        · exact reads_mov.mp hz) hl with e | ⟨hl, hd'⟩
+      · exact Or.inl e
+      · have hdy : y ≠ rh ∧ y ≠ rt ∧ y ≠ rn := by simpa [defsOf, aliasDst] using hd'
+        rcases HL bl FH y hl with e | hf | ⟨hl, nh⟩
+        · exact absurd e hdy.1
+        · exact Or.inr (Or.inl hf)
+        rcases TL bl FT y hl with e | hf | ⟨hl, nt⟩
+        · exact absurd e hdy.2.1
+        · exact Or.inr (Or.inl hf)
+        · exact Or.inr (Or.inr ⟨hl, fun e => e.elim hdy.2.2 fun e => e.elim nh nt⟩)
+    · exact Or.inr (Or.inl hl)
+
+/-- **A chain of tries** (`+coerce-soft`'s over `req`, `+soft-emit`'s over `tries`): each element `a`
+tried in `R a` for `Nd a`, the first one going on to `o`, all failing to `fail`.  In any map that has
+the blocks emitted, a register live at the chain's last label is a tried register, or live at
+`fail`, or live at `o` and of no tried need. -/
+theorem tryFold_live {α : Type} (R : α → Nat) (Nd : α → Need) (fail : Nat) : ∀ (l : List α) (o : Nat)
+    (g g' : Comp.Gen Map) (x : Nat), g.drop = false →
+    (l.foldlM (fun nxt a => monoTryCall (Nd a) nxt (R a) fail) o : CM Map Nat) g = some (x, g') →
+    (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧ g.bo ≤ g'.bo ∧ g'.drop = g.drop ∧
+    ∀ bl : Map Blob, (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get bl k = HoonMap.get g'.blocks k) →
+      ∀ y, Live bl x y → (∃ a ∈ l, y = R a) ∨ Live bl fail y ∨ (Live bl o y ∧ ∀ a ∈ l, ¬ NMem (Nd a) y) := by
+  intro l
+  induction l with
+  | nil =>
+    intro o g g' x _ h
+    simp only [List.foldlM_nil, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun _ _ => rfl, Nat.le_refl _, rfl, fun _ _ y hy => Or.inr (Or.inr ⟨hy, nofun⟩)⟩
+  | cons a rest ih =>
+    intro o g g' x hd h
+    simp only [List.foldlM_cons] at h
+    obtain ⟨o1, g1, h1, h⟩ := bind_some h
+    obtain ⟨A1, A2, A3, AL⟩ := tryLoop_live fail (Nd a) (R a) o g g1 o1 hd h1
+    obtain ⟨B1, B2, B3, BL⟩ := ih o1 g1 g' x (by rw [A3]; exact hd) h
+    refine ⟨fun k hk => by rw [B1 k (by omega), A1 k hk], by omega, by rw [B3, A3], fun bl hbl y hy => ?_⟩
+    rcases BL bl (fun k a b => hbl k (by omega) b) y hy with ⟨a', ha', e⟩ | hf | ⟨hl, hn⟩
+    · exact Or.inl ⟨a', List.mem_cons_of_mem _ ha', e⟩
+    · exact Or.inr (Or.inl hf)
+    rcases AL bl (fun k a b => by rw [hbl k a (by omega), B1 k b]) y hl with e | hf | ⟨hl, hn1⟩
+    · exact Or.inl ⟨a, List.mem_cons_self, e⟩
+    · exact Or.inr (Or.inl hf)
+    · refine Or.inr (Or.inr ⟨hl, fun a' ha' => ?_⟩)
+      rcases List.mem_cons.mp ha' with rfl | ha'
+      · exact hn1
+      · exact hn a' ha'
+
+#check @emit_put
+#check @live_clq
+#check @live_hop
+#check @re_keep
+#check @tryLoop_live
+#check @tryFold_live
+
+end Raw
+end SkaModel
+end Formalization
