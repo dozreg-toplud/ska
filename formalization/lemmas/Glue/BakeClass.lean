@@ -14,10 +14,10 @@ the table's shape is at all 241 keys of the corpus (`checks/Glue/BakeTabCheck.le
 * `bakeGo_fix`, `bakeNeed_fix`: `+bake-need` is the identity at a need whose shape `+bake-need-ord`
   keeps.
 * `finishLFC_bake_congr`: the n-ary final pass reads its bake at the shape `ord` only.
-* `bakeN B C`: the n-ary class `C` (read at the empty bake) with every bake that `B` admits.
+* `bakeN B G`: the n-ary class `G` (read at the empty bake) with every bake that `B` admits.
   `FN15` is the instance at the empty bake (`bakeN_emptyB_iff`); `FN16 = bakeN SockB (FN15 ..)`
   admits the reference's bake too.
-* `classLeavesH_bakeN`: the class facts of `C` give those of `bakeN B C` at every shape where the
+* `classLeavesH_bakeN`: the class facts of `G` give those of `bakeN B G` at every shape where the
   bake is the identity (`BakeFix`); where it bakes, the named premise `BakedLeaves` (EXECUTED: the
   compiler's own final pass bakes at 3 of 501 `%done` compiles, `checks/Ska/BakeDoneCheck.lean`, and
   the contract with the immediates agrees there; the reference never bakes on the corpus).
