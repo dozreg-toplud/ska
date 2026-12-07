@@ -273,19 +273,28 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]
 
+/-- **`NextG7`'s clauses for any run under `%next`** (track B14), at the goals `E`
+allows: `NextG7` of a nomm is `RunG7` of its `runLC` at every `sup`; the first part of
+a cons whose half is parked behind the second part runs in `RunG7` at flat goals
+(`runOKGen_consG0`'s `Hps`). -/
+abbrev RunG7 (E : Lazy S → Prop) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun)
+    (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+  ∀ {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+    PremG (Map := Map) L th g0 → E L → (∀ e ∈ entries L, TagOK region g0 e.1) →
+    run (CGoalL.next L th) region g0 = some (nex, g1) →
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
+      (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+      TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+
 /-- **What `[7 p q]` asks of `p`**, at the goals `E` allows (`q`'s
 results): the run meets `RunOKGen`, grows as `GrowU`, re-points no goal
-entry, meets `ResG`, and the tag clause from the goal's entries' tags.  At
+entry, meets `ResG`, and the tag clause from the goal's entries' tags
+(`RunG7` of `runLC env sup nm` at every `sup`).  At
 every goal it is `NextGCS` with `TagCA` (`NextGCS.to7`); at the entry-free
 goals it is `NextGC0` (`NextGC0.to7`, `CompGenClassS.lean`). -/
 abbrev NextG7 (E : Lazy S → Prop) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
     Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
-    PremG (Map := Map) L th g0 → E L → (∀ e ∈ entries L, TagOK region g0 e.1) →
-    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
-      (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
-      TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+  ∀ {sup : Option Nomm}, RunG7 (S := S) (Map := Map) E lib N P f (runLC env sup nm)
 
 theorem NextGCS.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : NextGCS (S := S) (Map := Map) lib N env P f nm) (ht : TagCA (S := S) (Map := Map) env nm) :

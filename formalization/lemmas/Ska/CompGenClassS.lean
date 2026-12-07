@@ -65,6 +65,24 @@ theorem NextGC0.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} 
     let ⟨Q, R, g, r, T, E⟩ := h H hL hr
     ⟨Q, R, g, fun a ha => absurd ha (by simp [hL]), r, T, E⟩
 
+/-- `NextG7` at fewer goals (track B14). -/
+theorem NextG7.mono {E E' : Lazy S → Prop} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun}
+    {nm : Nomm} (h : NextG7 (S := S) (Map := Map) E lib N env P f nm) (hE : ∀ L, E' L → E L) :
+    NextG7 (S := S) (Map := Map) E' lib N env P f nm :=
+  fun H hL hT hr => h H (hE _ hL) hT hr
+
+/-- **`NextG7` at the entry-free goals is `NextGC0`** (the converse of `NextGC0.to7`; track B14). -/
+theorem NextG7.to0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : NextG7 (S := S) (Map := Map) (fun L => entries L = []) lib N env P f nm) :
+    NextGC0 (S := S) (Map := Map) lib N env P f nm :=
+  fun H hL hr =>
+    let ⟨Q, R, g, _, r, T, E⟩ := h H hL (fun e he => absurd he (by simp [hL])) hr
+    ⟨Q, R, g, r, T, E⟩
+
+/-- An entry-free goal is flat. -/
+theorem flat_of_entries {L : Lazy S} (hL : entries L = []) : Flat L := by
+  rw [eq_ofSure_of_entries hL]; exact flat_ofSure _
+
 theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = true := by
   induction h with
   | n0 _ => rfl

@@ -329,7 +329,9 @@ TPATCHES = {  # (old, new, count) on the source text, before the renames
          '(hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)\n'
          '    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)\n'
          '    (hpure : env.pure b = false)', 1),
-        ('callLBM_runM lib env hring hned hNf hNt Sp', 'callLBN_runF lib env hring hned hsof hNf hnec Sp', 1)],
+        ('callLBM_runM lib env hring hned hNf hNt Sp', 'callLBN_runF lib env hring hned hsof hNf hnec Sp', 1),
+        ('b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr).2.2.1',
+         'b0 d0 hu hcl hcb h1 h2 hta hsd hsl hlab hnd hed hfl hcs hce hr).2.2.1', 1)],
     'lokSM_callTreeD': [
         ('with the copies for `runLCM env true`,\nthe leaves by `LOKS.toM`, the direct call', "with track C's constructors (`runLC env`),\nthe leaves as they are, the direct call", 1),
         ('@direct P b1 fb fq p q bl bNed ndT hp hring hned hNf hNt hpure', '@direct P b1 fb fq p q bl bNed hp hring hned hNf hsn hpure', 1),

@@ -495,18 +495,24 @@ theorem keepN_to_cut {lo0 lo : Nat} {laz : Lazy S} {Go Gs : Nat → Prop} {ned :
 
 /-! ## The old tower feeds the new relation -/
 
-/-- **`RunOKLS` is `RunOKGen`** at a goal without entries (`hL`: the old
-fronts ask every register of `ned` after the run) and a result without
+/-- **The fronts at a goal without entries hold vacuously.** -/
+theorem frontsG_nil {Q : Wit} {x : Bool} {g0 g1 : Gen Map} {L : Lazy S} {nex : NextL S} (hL : entries L = []) :
+    FrontsG (Map := Map) Q x g0 g1 L nex := fun a ha => absurd ha (by simp [hL])
+
+/-- **`RunOKLS` is `RunOKGen`** given the fronts at the goal's labels in the
+new form (`hF`; vacuous at a goal without entries, `frontsG_nil`, where the old
+fronts ask every register of `ned` after the run; at a flat goal from the
+state-level fronts `FrontsS`, `FrontsS.frontsG`, track B14) and a result without
 fresh entries (`hfr`: there `AgreeGA` is `AgreeLB`, which the old `sem`
 reads) and whose sure registers no fill reads (`hsu`: the old tower does not
 say that a run keeps the registers of its own sure need; a result without
 sure registers meets it by `SuOf.mem`).  The old `sem` asks every
 register of `ned` after the run, so it is taken at the cut `Need.ge g1.re
 ned`: the registers of `ned` below the run's start are kept as old ones
-are.  Since C18 the only callers are the leaves `[1 k]` and `[0 0]`. -/
+are.  Callers: the leaves `[1 k]` and `[0 0]` (C18) and the direct call (B7, B14). -/
 theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
     {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
-    (hL : entries L = []) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo)
+    (hF : FrontsG (Map := Map) Q x g0 g1 L nex) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo)
     (hsu : ∀ r, SuOf nex.laz r → False) :
     RunOKGen lib N P f L th Q x g0 g1 nex := by
   have hnd := R.nodup
@@ -528,9 +534,7 @@ theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L 
            hi := R.hi, ent := R.ent, regs := R.regs, dist := R.dist, eregs := R.eregs, labs := R.labs,
            labDisj := labDisj_of_nodup hnd, dreg := R.dreg, ncond := R.ncond, econd := R.econd,
            fronts := fun e he => Or.inl (let ⟨F, hb, _⟩ := R.front e he; ⟨F, hb⟩),
-           nec := R.nec, front := ?_, sem := ?_, semB := ?_ }
-  · intro a ha
-    rw [hL] at ha; cases ha
+           nec := R.nec, front := hF, sem := ?_, semB := ?_ }
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     exact GoalSemCMD.mono (hk hned) (fun _ _ _ h => h)
       (R.sem cf hcf c (Need.ge g1.re ned) σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
