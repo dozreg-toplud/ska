@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MI`'s SPLIT AND TWO MORE FIELDS; ONE SPLIT WALK; THE COPY GATE (track W28m, 2026-12-07, continuation of W28l,
+  `reports-2026-12-07/track-W28m.md`; da283a1d .. 64e78fe9).  `mi_simpleNext`, `mi_forl` (THEOREMS), `mi_split`
+  (given no drop: `MI` does not carry `drop = false`, `DI` does).  The walk of `split-loop` once in
+  `Ska/RunTreeFrame.lean` (`WalkKeeps`, `allE_walkLoop`, a per-entry clause that may read the final state);
+  `DI`'s `tw_walkLoop`, `tw_walkForks`, `tw_walkBonds` its instances (statements unchanged).  `RawStRunCheck`:
+  `runGates` with a copy gate `cp` (`runG` its no-gate instance).  EXECUTED (`MeanRunCheck.cpB`, 51 s): at a
+  `%mean` key whose root is live, a `+copy` never joins two non-bunt entries (396 witness runs, 483 compiles;
+  one-sided joins on 32 runs).  FINDINGS: no per-entry clause survives a join in the abstract (`CopyOneSide`
+  needed); `+into-sure` adds a look to every node of the rest tree, so `MI`'s `into` is false in the abstract
+  (`IntoQuiet` needed; real code never hits it).  Decision (coordinator): `MI` runs with `DI` as ONE family
+  (a generic product), and the two premises are derived from it where possible (W28n).  `full17_linked`
+  byte-identical.
 - `DFRunEnd`'s STATE PART ON THE GOAL STACK; THE ORPHAN FORM MODULO `unproxy` IS NO RUN INVARIANT (track O51,
   2026-12-07, `reports-2026-12-07/track-O51.md`; 387cb753 .. d975a5da).  New `Ska/DFEnd.lean`: `DFSt`
   (`DFCoEnd`'s five state facts over the goal stack), its seven laws `gFam_DFSt`, `dfSt_gen0`, `dfCoEnd_of`
