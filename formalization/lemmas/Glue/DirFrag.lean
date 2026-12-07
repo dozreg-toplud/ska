@@ -183,7 +183,9 @@ theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
 /-- **The run fact of `DirFrag` outside `TailAnn`** (NAMED PREMISE, kind C, NOT PROVED; on `TailAnn`
 it is `doneGS_tailAnn`): every annotated member of the class without a `TailAnn` derivation is in the
 class under `%done` (`DoneGS`).  EXECUTED through the contract (`BakeDirCheck`, section `DirFrag`:
-520 runs agree at the 84 members); 12 of the 84 have a direct call off the tail (`tailOnly`). -/
+520 runs agree at the 84 members).  `TailAnn`'s nomm side holds at 18 of the 84 (`BakeDirCheck`,
+`tailAnnB`); 54 more call only at the tail but have a `[7 p q]` with `p` not of `consShape` (`q`
+without `%6`, `tailAnnB6`); 12 call off the tail. -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),

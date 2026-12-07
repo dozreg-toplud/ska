@@ -533,6 +533,16 @@ def labRows : List (Bool × Bool × Nat) := memberEnvs.map fun (e, nm) => labRow
 #guard (labRows.length, (labRows.filter (·.1)).length, (labRows.filter (·.2.1)).length,
   (labRows.map (·.2.2)).foldl max 0) = (84, 84, 84, 8)
 -- `TailAnn`'s nomm side at the members, and how many of those `tailOnly` counts
-#eval ((memberNomms.filter tailAnnB).length, (memberNomms.filter fun nm => tailOnly nm && !tailAnnB nm).length)
+/-- `tailAnnB` with the other half of `shapeOK`'s `%7` clause: `p` pure, `q` without `%6`. -/
+def tailAnnB6 : Nomm → Bool
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || noSix q) && tailAnnB6 q)
+  | Nomm.n6 c a b => c.pure && tailAnnB6 a && tailAnnB6 b
+  | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
+  | nm => nm.pure
+
+-- `TailAnn`'s nomm side at 18 of the 84 members; with `q` without `%6` in place of `p` of
+-- `consShape` at a `%7`, 72: the 54 others have a `[7 p q]` whose `p` is not of `consShape`
+#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter tailAnnB6).length,
+  (memberNomms.filter fun nm => tailOnly nm && !tailAnnB nm).length) = (18, 72, 54)
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck

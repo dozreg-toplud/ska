@@ -11567,6 +11567,9 @@ import only its theorems.  So:
     replaced by `DirFragDone` (C, NOT PROVED: `DoneGS` of the members outside `TailAnn`; on `TailAnn`
     it is `doneGS_tailAnn`, proved) and `DirFragLabs` (C, NOT PROVED: the jump and the entries' labels
     apart, which `+coerce-lazy`'s spec reads and `RunOKGD` does not give; EXECUTED at the 84 members,
-    `BakeDirCheck` section `DirFrag's labels`).  Open: `DirFragDone` off the tail (a call in a cons, a
-    `%10`, the `p` of a `%7`, or a `[7 p q]` with `p` not of `consShape`), `DirFragLabs` (a nodup
+    `BakeDirCheck` section `DirFrag's labels`).  `TailAnn`'s nomm side holds at 18 of the 84 members;
+    54 more call only at the tail through a `[7 p q]` with `p` not of `consShape` (`q` without `%6`);
+    12 call off the tail.  Open: `DirFragDone` on those 66 (first the 54: `cm2_done_n7` with `p` in
+    `NextGC0` asks `q`'s results entry-free at every goal, so the direct call's run under `%next` and
+    `%pick` is needed, or that premise weakened to the goals `SixGoal` admits), `DirFragLabs` (a nodup
     invariant in `DoneGS`), and `OptInNary`, `EntryNary`, `OptTotalNary` of `DirFrag`.
