@@ -53,9 +53,11 @@ theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (
   past _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   copy _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   tail _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  same _ := ⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ => fun _ _ _ _ _ i _ => i⟩
-  sameS _ := ⟨⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ => fun _ _ _ _ _ i _ => i⟩, fun _ _ _ _ _ _ i _ => i,
-    fun _ _ _ _ i => i, fun _ _ _ _ _ _ _ i => i, softPot_nil⟩
+  same _ := ⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩
+  sameS _ := ⟨⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩, fun _ _ _ _ _ _ _ i _ => i,
+    fun _ _ _ _ _ i => i, fun _ _ _ _ _ _ _ _ i => i, softPot_nil⟩
+  forl _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
+  collapse _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   split _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   into _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   simpleNext _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
@@ -101,12 +103,20 @@ before and the step's input registers are distinct and below `re` (`GXl`: the po
 soft steps also `Rq` of the soft map), to `DI` at the stack after; the steps that keep the stack are a
 state-invariant bundle `KUStepsIS` at every stack (`hsame`); `leap` and `drop` are laws of `DI`.  Track C9:
 `+sect` reads the `cond` its branch ghosts recorded (`Ck γ1 cb`, `Ck γ0 cw`), which `hrst` lets a ghost
-record where a `%6` branch starts (`hck`: some ghost records each `cond`).  The
+record where a `%6` branch starts (`hck`: some ghost records each `cond`).  Track C9c: `hsame` is at the
+class `NCR` (the neutral steps keep `RG`) with the flag `False`; `+forl` (`hforl`, at a label `ForlAt`) and
+`+collapse-lazy-atom` (`hcollapse`) are asked on the top goal.  The
 report of track G1c (section 7) lists, per field, what C8 (`RunEndDPV`) and O49 (`DefFirst`) fill it
 with. -/
 theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
     {Ck : Γ → Map (Nat × List Nat) → Prop}
-    (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq)
+    (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq (fun _ m => NCR m) False)
+    (hforl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
+      ∀ (s : GenSf Map) x s', ForlAt o th s.g → liftS (Comp.forl r o) s = some (x, s') →
+      DI ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] → DI ((CGoalL.next laz th, R, γ) :: Gs) s')
+    (hcollapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+      collapseLazyAtomLS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR nex.laz) →
+      DI ((nex.goal, R, γ) :: Gs) s')
     (hpast : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)), NoA nex.th → ∀ (s : GenSf Map) x s', LL nex.laz s.g → liftS (pastL cod nex nom region) s = some (x, s') →
       DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) → DI ((x.goal, R, γ) :: Gs) s')
@@ -190,6 +200,8 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   tail b sur rs G R γ Gs hb hj := fun s x s' _ e i _ => htail b sur rs G R γ Gs hb hj s x s' e i
   same Gs := (hsame Gs).toKUStepsI
   sameS := hsame
+  forl r o laz th R γ Gs hn := keepI_ofGXl fun s x s' p e i gx => hforl r o laz th R γ Gs hn s x s' p e i gx
+  collapse nex R γ Gs := fun s x s' _ e i gx => hcollapse nex R γ Gs s x s' e i (gxl_of_gxd gx)
   split nex R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hsplit nex R γ Gs hj s x s' p e i gx
   into nex axe R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hinto nex axe R γ Gs hj s x s' p e i gx
   simpleNext goal R γ Gs hg := keepI_ofGXl fun s x s' p e i gx => hsimpleNext goal R γ Gs hg s x s' p e i gx
