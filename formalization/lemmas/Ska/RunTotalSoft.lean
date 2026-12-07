@@ -354,7 +354,7 @@ end
 end WalkS
 
 /-- **`kernS` returns** (as `kern_ret`): at a soft block the gate asks (`+soft-ask`), elsewhere it
-is `+kern`'s. -/
+is `+kern`'s.  Track W27c: its block is in `Δ` (the ops go into it). -/
 theorem kernS_ret {o : Nat} {laz : Lazy S} {g : GenSf Map} (hd : g.g.drop = false)
     (hn : Nodes (fun oL s => LokOK s ∧ (∀ x, NMem s.ned x → x < g.g.re) ∧ HasB g.g oL ∧ (oL ≠ o → HasT g.g oL)) o laz)
     (hok : SoftHeads Δ g) (hΔ : Δ o) :

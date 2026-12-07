@@ -1688,7 +1688,8 @@ theorem collapseLazyAtomL_eqT :
 /-! ## `+kern`, `+kerf` -/
 
 /-- **The tail of the gate of `+kern`** (`+kern-need`, then its ops into the block), over a lift
-that returns (track W10: the gate of `+kern` and of the soft `kernS` share it). -/
+that returns (track W10: the gate of `+kern` and of the soft `kernS` share it).  Track W27b: the
+block is in `Δ` or tagged (its body grows). -/
 theorem kernTail_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl' : LiftRet lf)
     {g0 : Gen Map} {r oLaz s : Nat} {ned : Need} (hb : HasB g0 oLaz) {g2 : σ} (hs : ¬ NMem ned s)
     (s2 : s < (HasGen.gen g2).re) (b2 : ∀ x, NMem ned x → x < (HasGen.gen g2).re)
@@ -1874,8 +1875,9 @@ theorem medeLoop_ret (hl : LiftRet lf) (hc : CrashRet cr) (o : Nat) :
         ⟨(u1.1.1.trans u2.1).trans u3.1, u3.2⟩
 
 /-- **`+mede` returns** from a state in `%run` mode when no sure need of the lazy need looks at
-axis `0` and every entry's block is there.  Its block is the label counter.  Over a lift, a walk
-and a crash step (track W11: `CM` and `CMS`). -/
+axis `0` and every entry's block is there (track W27c: and has a tag).  Its block is the label
+counter.  Over a lift, a walk and a crash step (track W11: `CM` and `CMS`).  Track W27c: the walk
+runs off the block it emits, into which the loop writes. -/
 theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th : Jmp) (som : Noun) {laz : Lazy S}
     {g : σ} (hd : (HasGen.gen g).drop = false)
     (hn : Nodes (fun _ s => LokOK s ∧ ∀ x, NMem s.ned x → x < (HasGen.gen g).re) 0 laz)
@@ -1919,7 +1921,8 @@ theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th :
 
 /-- **The gate of `+collapse-lazy-atom` returns** at a node whose sure need looks at no axis
 `0`, where the block is there and (unless it is the walk's own block) has a tag.  Over a lift
-and a crash step (track W11). -/
+and a crash step (track W11).  Track W27c: at the walk's own block it writes only where that block
+is in `Δ` or tagged (`hw`; the collapse root at the goal's target asks nothing). -/
 theorem collapseGate_ret (hl : LiftRet lf) (hc : CrashRet cr) {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S}
     (hlo : LokOK sur) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz) (hr : r < g0.re) (hsr : ∀ x, NMem sur.ned x → x < g0.re)
     (hq : oLaz = o → ¬ NMem sur.ned r ∨ Δ o ∨ (sureRequireLook sur : CM Map Need) = pure (Need.this r))

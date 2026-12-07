@@ -1233,7 +1233,8 @@ def WsRet (ws : ((Nat → Bool) → StateT σ Option (NextL S)) → StateT σ Op
   ∀ (k : (Nat → Bool) → StateT σ Option (NextL S)) (s : σ) (Q : NextL S → σ → Prop), (∀ sf, Ret (k sf) s Q) →
     Ret (ws k) s Q
 
-/-- **`+lazy-shut` at the invariant**, in the monad. -/
+/-- **`+lazy-shut` at the invariant**, in the monad (track W27c: its block is in `Δ`; `+kern` writes
+into it). -/
 def ShutRet [HasGen σ Map] (shut : Nat → Lazy S → StateT σ Option (Lazy S)) : Prop :=
   ∀ {Δ : Nat → Prop} (π : Nat → Nat) (o : Nat) (laz : Lazy S) (g : σ), (HasGen.gen g).drop = false → HasB (HasGen.gen g) o →
     LOK π (HasGen.gen g) laz → HasGen.ok Δ g → Δ o → Ret (shut o laz) g fun l g' => Up (HasGen.gen g) (HasGen.gen g') ∧

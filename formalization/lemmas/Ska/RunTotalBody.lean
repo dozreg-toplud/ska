@@ -31,9 +31,10 @@ Here, as partial correctness (`FB`, no precondition; the written labels are in t
   `fb_bombL`, `fb_forl`, `fb_doneBlocks`, `fb_getCond`, `fb_sectThread` (it changes parameters and
   ends only), `fb_sect`.
 
-What is left of route (a) (README Gaps): the frame as a second premise of `OkUp` (same set `E` as
-`FrOff`), each site taking it from these lemmas by `Ret.spec` (entries are tagged under `LOK`:
-`FrB.tagged`; labels the step makes: `FrB.fresh`), and `last.body = []` in `SoftEntG`.
+Track W27c: `OkUp` asks the body frame of the run (off its set and the labels tagged at the start),
+and every site passes the `FB` of its step (`OkUp.up` / `OkUp.grow` / `LiftRet.ok`; `fbany` for the
+steps that write no body); entries are tagged under `LOK`, and writes at a block the arm made before
+go into the `ok` set (`OkUp.grow`).
 -/
 
 set_option linter.unusedSectionVars false
