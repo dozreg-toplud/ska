@@ -1,0 +1,251 @@
+import checks.Glue.BakeTabCheck
+import checks.Ska.BakeDoneCheck
+import checks.Ska.OptRingCheck
+import lemmas.Ska.RawInvCheck
+
+/-! # The n-ary class with direct calls on real code, EXECUTED (track B2, 2026-12-07, TEST FIRST)
+
+B1 (`BakeTabCheck`) found `inFrag` at `FN16` (`Glue/BakeClass.lean`) true at 7 of the 87 keys where
+the no-ring reference answers, the other 80 having a DIRECT CALL.  The n-ary class with direct calls
+that has its raw contract is `CallTreeDNB` (`Glue/MonoCalls.lean`: `CallTreeDN` of
+`Ska/CompNaryTopDN.lean` at the bell's formula and the bell's subjects, nothing baked).  Here
+`CallTreeDN` is decided (`ctdn`: the index, or the first failure) on the same keys at the same `envK`,
+on 10 subjects of the bell (`BakeRun.fillC`, `fillN`; the subject sets of `[7 p q]` are the products
+of `p` on them), with every premise of its `direct` constructor tested (`dirBad`; `sof` at `m = p`):
+
+* at the BELL'S FORMULA (what `CallTreeDNB` asks) NONE of the 80 is in the class: `CallTreeDN` pairs
+  the nomm with the formula constructor by constructor, and the formula has a `%8` where the nomm has
+  `%7`/cons (31) or a `%6` (49, no `%6` constructor);
+* even at the nomm's OWN formula (`folOf`) only 8 of the 80 are in it: 49 stop at a `%6`, 20 at a
+  `%10` (neither is a constructor of `CallTreeDN`), 3 at `SplitsLess` (the callee's need asks a cell
+  the sock does not know);
+* so `inFrag` at `bakeN SockB (FN15 ∪ CallTreeDNB)` holds at the same 7 keys as at `FN16`;
+* the raw n-ary contract with the direct-call oracle (`BakeRun`) at the 80: 489 runs agree, none
+  disagrees or answers on one side only (139 oracle gaps, 172 `split` refusals): the CODE is right,
+  the CLASS does not reach it;
+* the other model facts at the reference's straights, at all 87 (the 80 included): `OptIn` (the eight
+  checked fields, `Raw.checkOut`) 87/87, and the model's `+optimize` (`OptRingCheck.run`) returns at
+  87/87.
+
+At the 501 `%done` compiles (own formula, their env): 16 in `CallTreeDN`, 3 of them with a direct
+call (483 have one); the others stop at `%6` (254), a hint (78), a `%mean` (72), `%10` (62),
+`SplitsLess` (13), `sof` (3), a ring (3).  The smallest class the 80 keys need: direct calls, `%6` and
+`%10`, at ANY formula that annotates the nomm (as `Frag0` reads its formula through `+mink`).
+
+The last sections: the TABLE FACT of B1 7.2 is false at 3 real final compiles (`bakeRecs`), and at
+their 6 baked finishes `OptIn` and the model's `+optimize` hold (`fins`). -/
+
+namespace Formalization.SkaModel.SccLoop.BakeDirCheck
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop
+open Formalization.SkaModel.SccLoop.RealCheck Formalization.SkaModel.SccLoop.SoftCheck
+open Formalization.SkaModel.SccLoop.SoftFinCheck Formalization.SkaModel.SccLoop.TabCheck
+open Formalization.SkaModel.SccLoop.TabData Formalization.SkaModel.SccLoop.SoftAgreeCheck
+open Formalization.SkaModel.BakeRun Formalization.SkaModel.SccLoop.BakeTabCheck
+open Formalization.SkaModel.SccLoop.RealData Formalization.SkaModel.SccLoop.DoneFinCheck
+
+/-- `FitsCape` as a test. -/
+def fitsCB : Cape → Noun → Noun → Bool
+  | Cape.yes, d, n => n == d
+  | Cape.no, _, _ => true
+  | Cape.cell h t, d, n => (h.isNo && t.isNo) || match d, n with
+    | Noun.cell dh dt, Noun.cell nh nt => fitsCB h dh nh && fitsCB t dt nt
+    | _, _ => false
+
+def fitsB : Sock → Noun → Bool
+  | Sock.void, _ => false
+  | Sock.mk c d, n => fitsCB c d n
+
+/-- `SplitsLess` structurally: the need asks a cell only where the sock knows one. -/
+def splitsB : NeedOrd → Cape → Noun → Bool
+  | NeedOrd.none, _, _ => true
+  | NeedOrd.this, _, _ => true
+  | NeedOrd.pair p q, Cape.yes, Noun.cell dh dt => splitsB p Cape.yes dh && splitsB q Cape.yes dt
+  | NeedOrd.both p q, Cape.yes, Noun.cell dh dt => splitsB p Cape.yes dh && splitsB q Cape.yes dt
+  | NeedOrd.pair p q, Cape.cell h t, Noun.cell dh dt => !(h.isNo && t.isNo) && splitsB p h dh && splitsB q t dt
+  | NeedOrd.both p q, Cape.cell h t, Noun.cell dh dt => !(h.isNo && t.isNo) && splitsB p h dh && splitsB q t dt
+  | _, _, _ => false
+
+/-- The products of `f` on the subjects (`Img`). -/
+def img (xs : List Noun) (f : Noun) : List Noun :=
+  xs.filterMap fun x => match minkF libT (A 0) fuel [] x f with | some (Tone.zero y) => some y | _ => none
+
+/-- `QDirect.ret`/`.mink` on the subjects: `fq` returns the callee's formula. -/
+def retB (xs : List Noun) (fq fol : Noun) : Bool :=
+  xs.all fun x => match minkF libT (A 0) fuel [] x fq with | some (Tone.zero y) => y == fol | _ => false
+
+/-- The first premise of `CallTreeDN.direct` that fails (`0`: none): 1 no need, 2 a ring, 3 `sof`,
+4 pure, 5 `cod`, 6 `safeFolFol`/`%6` in `q`, 7 `SplitsLess`, 8 `fq`, 9 a product of `p` outside the
+callee's sock. -/
+def dirBad (env : CallEnv) (xs : List Noun) (fb fq : Noun) (p q : Nomm) (bl : Bell) : Nat :=
+  match env.need bl with
+  | some bNed =>
+    if !(env.ring bl).isNone then 2 else
+    if env.sof p p q bl bNed then 3 else
+    if env.pure bl then 4 else
+    if env.cod bl != some false then 5 else
+    if !(safeFolFol q && sixCount q == 0) then 6 else
+    if !(match bl.less with | Sock.mk c d => splitsB bNed c d | _ => false) then 7 else
+    if !retB xs fq bl.fol then 8 else
+    if !(img xs fb).all (fitsB bl.less) then 9 else 0
+  | none => 1
+
+/-- **`CallTreeDN` as a test**: its index, or the first failure (`10 +` a code of `dirBad`, `98` the
+`p` of a `%7` of index `false`, `100 + op` the formula's opcode where no constructor pairs it with the
+nomm, `99` else). -/
+def ctdn (env : CallEnv) : List Noun → Noun → Nomm → Except Nat Bool
+  | _, f, Nomm.n0 a => if f == C (A 0) (A a) then .ok true else .error 99
+  | _, f, Nomm.n1 k => if f == C (A 1) k then .ok true else .error 99
+  | xs, Noun.cell (Noun.cell a1 a2) b, Nomm.cons p q => do
+      let b1 ← ctdn env xs (C a1 a2) p; let b2 ← ctdn env xs b q; pure (b2 && (b1 || !q.pure))
+  | xs, Noun.cell (Noun.atom 2) (Noun.cell b c), Nomm.n2 p q Option.none => do
+      let _ ← ctdn env xs b p; let _ ← ctdn env xs c q; pure true
+  | xs, Noun.cell (Noun.atom 7) (Noun.cell b c), Nomm.n7 p q => do
+      let b1 ← ctdn env xs b p; if b1 then ctdn env (img xs b) c q else .error 98
+  | xs, Noun.cell (Noun.atom 4) b, Nomm.n4 p => do let _ ← ctdn env xs b p; pure false
+  | xs, Noun.cell (Noun.atom 3) b, Nomm.n3 p => do let _ ← ctdn env xs b p; pure false
+  | xs, Noun.cell (Noun.atom 5) (Noun.cell b c), Nomm.n5 p q => do
+      let _ ← ctdn env xs b p; let _ ← ctdn env xs c q; pure false
+  | xs, Noun.cell (Noun.atom 2) (Noun.cell fb fq), Nomm.n2 p q (some (bl, Option.none)) => do
+      let _ ← ctdn env xs fb p
+      let e := dirBad env xs fb fq p q bl
+      if e == 0 then pure true else .error (10 + e)
+  | _, Noun.cell (Noun.atom o) _, _ => .error (100 + o)
+  | _, _, _ => .error 99
+
+def code (r : Except Nat Bool) : Nat := match r with | .ok _ => 0 | .error e => e
+
+/-- Has a direct call (`%2` with a bell). -/
+def hasCall : Nomm → Bool
+  | Nomm.n2 p q i => i.isSome || hasCall p || hasCall q
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n12 p q | Nomm.n10 _ p q | Nomm.n11d _ p q _ =>
+    hasCall p || hasCall q
+  | Nomm.n3 p | Nomm.n4 p | Nomm.n11s _ p _ => hasCall p
+  | Nomm.n6 c a b => hasCall c || hasCall a || hasCall b
+  | Nomm.mean p _ q _ _ => hasCall p || hasCall q
+  | Nomm.n0 _ | Nomm.n1 _ => false
+
+/-- The 10 subjects of a sock (`BakeRun.runAll`'s). -/
+def subjects (cape : Cape) (data : Noun) (ord : NeedOrd) : List Noun :=
+  fills.map (fillC cape data) ++ fills.map (fillN ord cape data)
+
+/-- The count of each code of `cs` in `l`. -/
+def counts (cs l : List Nat) : List Nat := cs.map fun c => (l.filter (· == c)).length
+
+structure KRow where
+  dir : Bool
+  atBell : Nat
+  atOwn : Nat
+  optIn : Bool
+  opt : Bool
+  runs : List Nat
+
+/-- Per key where the no-ring reference answers. -/
+def krow (ks : List Key) (k : Key) : Option KRow :=
+  let env := envK ks false k.bell
+  match refK env k, k.bell.less with
+  | some s, Sock.mk cape data =>
+    let xs := subjects cape data k.ord
+    some ⟨hasCall k.inl, code (ctdn env xs k.bell.fol k.inl), code (ctdn env xs (folOf k.inl) k.inl),
+      Raw.checkOut s.blocks, (OptRingCheck.run s.nargs (Raw.blocksOf s.blocks)).isSome,
+      runAll env.need k.bell.fol cape data s⟩
+  | _, _ => none
+
+def krows : List KRow := (keys.map fun (_, ks) => ks.filterMap (krow ks)).flatten
+def dirs : List KRow := krows.filter (·.dir)
+
+-- 87 keys answer, 80 with a direct call; the other 7 are the `FragX` ones of `BakeTabCheck`
+#guard (krows.length, dirs.length) = (87, 80)
+#guard (krows.filter fun r => !r.dir).all fun r => r.atBell == 0
+-- at the bell's formula none of the 80 is in `CallTreeDN`: a `%8` (31) or a `%6` (49) of the formula
+#guard counts [0, 108, 106] (dirs.map (·.atBell)) = [0, 31, 49]
+-- at the nomm's own formula: 8 in, 49 stop at `%6`, 20 at `%10`, 3 at `SplitsLess`
+#guard counts [0, 106, 110, 17] (dirs.map (·.atOwn)) = [8, 49, 20, 3]
+-- `OptIn` and the model's `+optimize` at the reference's straights: all 87
+#guard ((krows.filter (·.optIn)).length, (krows.filter (·.opt)).length) = (87, 87)
+-- the contract at the 80 (10 subjects each): 489 agree, none disagrees, none one-sided
+#guard BakeRun.tally (dirs.map (·.runs)).flatten = [489, 0, 0, 0, 0, 139, 172]
+
+/-- Per `%done` record: (a direct call, the code of `CallTreeDN` at its own formula). -/
+def drow (env : DoneRec → Dec → CallEnv) (r : DoneRec) : Option (Bool × Nat) :=
+  (decode r).map fun d => (hasCall d.nm, code (ctdn (env r d) (subjects d.cape d.data d.ord) (folOf d.nm) d.nm))
+
+def drows : List (Bool × Nat) :=
+  HintRegCheck.regs.filterMap (fun g => drow (HintRegCheck.envG g) g.d) ++
+  HintSoftCheck.regs.filterMap (fun g => drow (HintSoftCheck.envG g) g.d) ++
+  HintSoftCheck.regsM.filterMap (fun g => drow (HintSoftCheck.envM g) g.d) ++
+  HintSoftCheck.regsO.filterMap (fun g => drow (HintSoftCheck.envO g) g.d)
+
+-- 501 compiles, 483 with a direct call; 16 in `CallTreeDN` (3 with a direct call); the rest stop at
+-- `%6`, a hint (`%11`), a `%mean` (its formula a `%7`), `%10`, `SplitsLess`, `sof`, a ring
+#guard (drows.length, (drows.filter (·.1)).length) = (501, 483)
+#guard counts [0, 106, 111, 107, 110, 17, 13, 12] (drows.map (·.2)) = [16, 254, 78, 72, 62, 13, 3, 3]
+#guard ((drows.filter fun r => r.1 && r.2 == 0)).length = 3
+
+
+/-! ## The table fact is false on real code
+
+The route of B1 7.2 (a `BakeFix` premise on the n-ary fields, fed by the TABLE FACT
+`bakeNeedOrd (T.ord L h b) b.less = T.ord L h b`) needs the table's shape to be a `+bake-need-ord`
+fixed point at every bell.  It is at the 241 keys of the one-poke tables (`BakeTabCheck.fixK`), but
+NOT at the 3 `%done` compiles of the registered corpus whose `ned-final` bakes (`BakeDoneCheck`): each
+is the ONLY `%done` compile of its bell in its case (so the final one, whose `+shape-collapse` is the
+table's `ord`), in the cases `sum`, `k21`, `k39`, all at the same bell. -/
+
+/-- Per `%done` record whose `ned-final` bakes: its case, its bell, whether its shape is a
+`+bake-need-ord` fixed point, the number of `%done` records of its case and bell in its set, and how
+many come after it. -/
+def bakeRecs : List (String × Nat × Bool × Nat × Nat) :=
+  [HintRegCheck.regs.map (·.d), HintSoftCheck.regs.map (·.d), HintSoftCheck.regsM.map (·.d),
+    HintSoftCheck.regsO.map (·.d)].flatMap fun l => l.zipIdx.filterMap fun (r, i) =>
+    (decode r).bind fun d =>
+      let k := Sock.mk d.cape d.data
+      if (bakeNeed d.nedF k).2.isEmpty then none else
+      some (r.cs, r.b, bakeNeedOrd d.ord k == d.ord, (l.filter fun (x : DoneRec) => x.cs == r.cs && x.b == r.b).length,
+        ((l.drop (i + 1)).filter fun (x : DoneRec) => x.cs == r.cs && x.b == r.b).length)
+
+#guard bakeRecs = [("sum", 1330062456, false, 1, 0), ("k21", 1330062456, false, 1, 0),
+  ("k39", 1330062456, false, 1, 0)]
+
+
+/-! ## `BakedLeaves` where the compiler bakes
+
+So the n-ary facts of baked code (`BakedLeaves` of `Glue/BakeClass.lean`) are reached on real code.
+At the 3 compiles above, the finishes with the bake (plain and pessimized, `finishLFCS2` as in
+`BakeDoneCheck`, 6 straights, one `imm` op each): `OptIn` (the eight fields, `Raw.checkOut`) holds and
+the model's `+optimize` returns at 6 of 6 (the contract: 60 runs of 60, `BakeDoneCheck`). -/
+
+/-- The finishes (plain and pessimized, as `BakeDoneCheck.runsRec`) of a record whose `ned-final`
+bakes, on the map `FM`. -/
+def finsRec (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) :
+    Option (List (Option (Straight FM))) :=
+  (decode r).bind fun d =>
+    let k := Sock.mk d.cape d.data
+    if (bakeNeed d.nedF k).2.isEmpty then none else
+    let e := env r d
+    some <| match runLCS2 (S := LS) (Map := FM) e snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => []
+    | some (nex, g1) =>
+      match (shapeColT nex.laz d.cape).bind fun ord => (needOrdAllocRegs ord g1.g).map fun x => (ord, x) with
+      | Option.none => []
+      | some (ord, nedF, _) =>
+        let new := needToOrd (bakeNeed nedF k).1
+        let b : Bell := ⟨k, Noun.atom 0⟩
+        (Option.none :: (prevs d).filterMap fun p =>
+            let np := msgOrdKept new p d.cape
+            if np == new then Option.none else some (some (b, np))).map fun pes =>
+          finishLFCS2 (S := LS) (Map := FM) e snd tapFM d.nm ord d.cape (fun n => bakeNeed n k) pes
+
+def fins : List (Option (Straight FM)) :=
+  (HintRegCheck.regs.filterMap (fun g => finsRec (HintRegCheck.envG g) HintRegCheck.snd g.d) ++
+  HintSoftCheck.regs.filterMap (fun g => finsRec (HintSoftCheck.envG g) HintSoftCheck.snd g.d) ++
+  HintSoftCheck.regsM.filterMap (fun g => finsRec (HintSoftCheck.envM g) HintSoftCheck.sndM g.d) ++
+  HintSoftCheck.regsO.filterMap (fun g => finsRec (HintSoftCheck.envO g) HintSoftCheck.sndO g.d)).flatten
+
+def imms (s : Straight FM) : Nat := (Raw.blocksOf s.blocks).foldl (fun n (_, b) => n + (b.body.filter fun
+  | Pole.imm _ _ => true | _ => false).length) 0
+
+#guard fins.map (fun o => o.map fun s => (Raw.checkOut s.blocks,
+    (OptRingCheck.run s.nargs (Raw.blocksOf s.blocks)).isSome, imms s)) = List.replicate 6 (some (true, true, 1))
+
+end Formalization.SkaModel.SccLoop.BakeDirCheck
