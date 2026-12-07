@@ -81,32 +81,35 @@ of a part that is not `[%none ~]`.  `SoftSrc` is the case `A := (· < R)`, `T :=
 the needs in the author's normal form (`Compiler.ReqOA`) the case `A := True`, `T := OrdAlloc`. -/
 
 section Sure
-variable {P : Map SoftCall → Prop} (o : Nat) {A : Nat → Prop} {T : Need → Prop}
-  (hask : ∀ o src N, A src → T N → KCS (fun s : GenSf Map => P s.soft) (softAsk o src N : CMS Map Unit))
+variable {I : GenSf Map → Prop} (o : Nat) {A : Nat → Prop} {T : Need → Prop}
+  (hlift : ∀ {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → KCS I (liftS m))
+  (hask : ∀ o src N, A src → T N → KCS I (softAsk o src N : CMS Map Unit))
   (hsub : ∀ N, T N → ∀ a b, (N = Need.pair a b ∨ ∃ r, N = Need.both r a b) → T a ∧ T b)
   (hpath : ∀ N a, T N → N ≠ Need.none → T (fromPath N a))
-include hask hsub hpath
+include hlift hask hsub hpath
 
 theorem kcsP_sureNoneS (up : Option (Nat × Nat)) (tgt : Need) (hu : ∀ r a, up = some (r, a) → A r) (ht : T tgt) :
-    KCS (fun s : GenSf Map => P s.soft) (sureNoneS o up tgt : CMS Map Unit) := by
+    KCS I (sureNoneS o up tgt : CMS Map Unit) := by
   unfold sureNoneS
   split
   · exact KCS.pure' _
   · rename_i hne
     match up, hu with
-    | Option.none, _ => exact kcs_liftS_soft _
+    | Option.none, _ => exact hlift _ Raw.kum_crashM
     | some (r, a), hu =>
-      exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hu r a rfl) (hpath _ _ ht hne)) (kcs_liftS_soft _)
+      exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hu r a rfl) (hpath _ _ ht hne))
+        (hlift _ (Raw.rb_bind (Raw.kuc_kernLoop _ _ _) fun _ => Raw.rb_addOps _ _))
 
 /-- **`sure-loop` asks from a register of its input need or of `.up`, for a part of its target.** -/
 theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r a, up = some (r, a) → A r) →
-    (∀ x, NMem ned x → A x) → T tgt → KCS (fun s : GenSf Map => P s.soft) (sureLoopS o up ned tgt : CMS Map Unit)
+    (∀ x, NMem ned x → A x) → T tgt → KCS I (sureLoopS o up ned tgt : CMS Map Unit)
   | up, Need.none, tgt, hu, _, ht => by
     unfold sureLoopS
-    exact kcsP_sureNoneS o hask hsub hpath up tgt hu ht
+    exact kcsP_sureNoneS o hlift hask hsub hpath up tgt hu ht
   | _, Need.this r, tgt, _, hn, ht => by
     unfold sureLoopS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hn r rfl) ht) (kcs_liftS_soft _)
+    exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hn r rfl) ht)
+      (hlift _ (Raw.rb_bind (Raw.kuc_kernLoop _ _ _) fun _ => Raw.rb_addOps _ _))
   | up, Need.pair p q, tgt, hu, hn, ht => by
     have hu' : ∀ i r a, upDown up i = some (r, a) → A r := fun i r a e => by
       obtain ⟨a', e'⟩ := upDown_reg e; exact hu r a' e'
@@ -117,8 +120,8 @@ theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r
       exact KCS.bind' (kcsP_sureLoopS _ p tp (hu' 2) (fun x hx => hn x (Or.inl hx)) h2.1) fun _ =>
         kcsP_sureLoopS _ q tq (hu' 3) (fun x hx => hn x (Or.inr hx)) h2.2
     | none => exact KCS.pure' _
-    | this _ => exact kcsP_sureNoneS o hask hsub hpath up _ hu ht
-    | both _ _ _ => exact kcsP_sureNoneS o hask hsub hpath up _ hu ht
+    | this _ => exact kcsP_sureNoneS o hlift hask hsub hpath up _ hu ht
+    | both _ _ _ => exact kcsP_sureNoneS o hlift hask hsub hpath up _ hu ht
   | _, Need.both r h t, tgt, _, hn, ht => by
     have hr : ∀ (i r' a : Nat), (some (r, i) : Option (Nat × Nat)) = some (r', a) → A r' := fun i r' a e => by
       cases e; exact hn r (Or.inl rfl)
@@ -130,10 +133,10 @@ theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r
         kcsP_sureLoopS _ t tq (hr 3) (fun x hx => hn x (Or.inr (Or.inr hx))) h2.2
     | both d th tt =>
       have h2 := hsub _ ht th tt (Or.inr ⟨d, rfl⟩)
-      exact KCS.ite' _ (kcs_liftS_soft _) (KCS.bind' (kcs_liftS_soft _) fun _ =>
+      exact KCS.ite' _ (hlift _ Raw.kum_crashM) (KCS.bind' (hlift _ (Raw.rb_addOps _ _)) fun _ =>
         KCS.bind' (kcsP_sureLoopS _ h th (hr 2) (fun x hx => hn x (Or.inr (Or.inl hx))) h2.1) fun _ =>
           kcsP_sureLoopS _ t tt (hr 3) (fun x hx => hn x (Or.inr (Or.inr hx))) h2.2)
-    | this _ => exact KCS.ite' _ (kcs_liftS_soft _) (kcs_liftS_soft _)
+    | this _ => exact KCS.ite' _ (hlift _ Raw.kum_crashM) (hlift _ (Raw.rb_addOps _ _))
     | none => exact KCS.pure' _
 
 /-- **`+coerce-lazy` keeps an invariant of the soft map** that `+soft-ask` keeps at a source meeting
@@ -143,12 +146,12 @@ theorem kcsP_coerceLazyLS {ned : Need} (less : Cape) (hn : ∀ x, NMem ned x →
     (hQ : ∀ (s : Sure S) (lok : S) (g : Gen Map) (tgt : Need) (g' : Gen Map), Q s →
       (sureRequireLook (⟨s.ned, lok⟩ : Sure S) : CM Map Need) g = some (tgt, g') → T tgt)
     (l : Lazy S) (hl : Glue.LzS Q l) :
-    KCS (fun s : GenSf Map => P s.soft) (coerceLazyLS ned less o l : CMS Map Unit) :=
+    KCS I (coerceLazyLS ned less o l : CMS Map Unit) :=
   Raw.kcsQ_coerceLazyLS (Q := Q) (fun o s hs => by
     unfold coerceLazyS
-    exact KCS.bind' (kcs_liftS_soft _) fun lok => kcs_bindR T (kcs_liftS_soft _)
+    exact KCS.bind' (hlift _ (Raw.rb_coerceLok _ _ _)) fun lok => kcs_bindR T (hlift _ (Raw.kuc_sure _))
       (fun st tgt st' e => hQ s lok _ tgt _ hs (Raw.liftS_run e).1) fun tgt ht =>
-      kcsP_sureLoopS o hask hsub hpath Option.none ned tgt (fun _ _ e => by cases e) hn ht) o l hl
+      kcsP_sureLoopS o hlift hask hsub hpath Option.none ned tgt (fun _ _ e => by cases e) hn ht) o l hl
 
 end Sure
 
@@ -156,7 +159,7 @@ end Sure
 are below `R` (`kcsP_coerceLazyLS` at `A := (· < R)`, `T := True`). -/
 theorem kcsSrc_coerceLazyLS {R : Nat} {ned : Need} (less : Cape) (hn : ∀ x, NMem ned x → x < R) (o : Nat)
     (l : Lazy S) : KCS (fun s : GenSf Map => SoftSrc R s.soft) (coerceLazyLS ned less o l : CMS Map Unit) :=
-  kcsP_coerceLazyLS (T := fun _ => True) o (fun _ _ _ hs _ => kcs_softAsk_src hs) (fun _ _ _ _ _ => ⟨trivial, trivial⟩)
+  kcsP_coerceLazyLS (T := fun _ => True) o (fun m _ => kcs_liftS_soft m) (fun _ _ _ hs _ => kcs_softAsk_src hs) (fun _ _ _ _ _ => ⟨trivial, trivial⟩)
     (fun _ _ _ _ => trivial) less hn (Q := fun _ => True) (fun _ _ _ _ _ _ _ => trivial) l (Raw.lzS_true l)
 
 /-- **The source registers of `req` are below `re` where `+soft-done` starts** (track W21): the
@@ -179,6 +182,108 @@ theorem softSrc_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     (A.mono hk)
   exact B.mono (Raw.coerceOK_holds.re _ _ _ _ _ _ _ h3)
 
+/-! ## Every source off its need at the finish (track W25)
+
+`+sure-loop` at the finish asks from a register of the fresh need of `+need-ord-alloc-regs` (in
+`[L, H)`, `L` the counter after the run, `H` after the allocation) for a part of the node's need after
+`+sure-require-look`, whose registers are the node's (below `L`) or fresh (at least `H`): the walk
+`kcsP_sureLoopS` at the invariant `TopAt H` (`re` at least `H`, and the run's `SoftHeads.top`). -/
+
+/-- Every requirement's source is not a register of its need. -/
+def SoftTop (m : Map SoftCall) : Prop := ∀ k c, HoonMap.get m k = some c → ∀ p ∈ c.req, ¬ NMem p.2 p.1
+
+/-- `SoftTop` at a lower bound `H` of `re`. -/
+def TopAt (H : Nat) (s : GenSf Map) : Prop := H ≤ s.g.re ∧ SoftTop s.soft
+
+/-- `+soft-ask` keeps `SoftTop` from a source off its need. -/
+theorem kcs_softAsk_top {H o src : Nat} {N : Need} (h : ¬ NMem N src) :
+    KCS (TopAt (Map := Map) H) (softAsk o src N : CMS Map Unit) := by
+  constructor
+  intro s x s' e hI
+  unfold softAsk at e
+  split at e
+  · cases e; exact hI
+  · obtain ⟨c, ec, e⟩ := Option.map_eq_some_iff.mp e
+    cases e
+    refine ⟨hI.1, fun k c' e' p hp => ?_⟩
+    simp only [HoonMap.get_put] at e'
+    split at e'
+    · cases e'
+      rcases List.mem_cons.mp hp with rfl | hp
+      · exact h
+      · exact hI.2 _ c ec p hp
+    · exact hI.2 k c' e' p hp
+
+/-- **`SoftTop` is kept at a node** whose sure need has its registers below `L`, from an input need
+whose registers are in `[L, H)`, at `re` at least `H`. -/
+theorem top_coerceLazyS {L H : Nat} {ned : Need} (hn : ∀ x, NMem ned x → L ≤ x ∧ x < H) (o : Nat) (laz : Sure S)
+    (less : Cape) (hl : Glue.DN L laz) :
+    KCS (TopAt (Map := Map) H) (coerceLazyS ned o laz less : CMS Map Unit) := by
+  constructor
+  intro s x s' h hs
+  unfold coerceLazyS at h
+  simp only [bind, StateT.bind] at h
+  obtain ⟨⟨lok, s1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨tgt, s2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
+  have e1 : s1 = s := by
+    unfold liftS at h1
+    obtain ⟨⟨a, g1⟩, h1', e⟩ := Option.map_eq_some_iff.mp h1
+    obtain ⟨l, -, e'⟩ := Option.map_eq_some_iff.mp h1'
+    cases e'; cases e; rfl
+  subst e1
+  unfold liftS at h2
+  obtain ⟨⟨t, g2⟩, h2', e2⟩ := Option.map_eq_some_iff.mp h2
+  cases e2
+  have L' := sureRequireLook_spec h2'
+  have ht : ∀ y, NMem t y → y < L ∨ H ≤ y := fun y hy =>
+    (L'.mem y hy).imp (fun h => hl.2 y h) fun h => Nat.le_trans hs.1 h.1
+  have hlift : ∀ {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → KCS (TopAt (Map := Map) H) (liftS m) :=
+    fun m hm => Raw.kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, h2.2⟩) m hm
+  exact (kcsP_sureLoopS (I := TopAt (Map := Map) H) (A := fun x => L ≤ x ∧ x < H)
+    (T := fun N => ∀ y, NMem N y → y < L ∨ H ≤ y) o hlift
+    (fun o src N hA hT => kcs_softAsk_top fun hm => by
+      have := hA.1; have := hA.2; rcases hT src hm with h | h <;> omega)
+    (fun N hN a b hab => by
+      rcases hab with rfl | ⟨r, rfl⟩
+      · exact ⟨fun y hy => hN y (Or.inl hy), fun y hy => hN y (Or.inr hy)⟩
+      · exact ⟨fun y hy => hN y (Or.inr (Or.inl hy)), fun y hy => hN y (Or.inr (Or.inr hy))⟩)
+    (fun N a hN _ y hy => hN y (nmem_fromPath N a y hy)) Option.none ned t (fun _ _ e => by cases e) hn ht).keep
+    _ x s' h ⟨Nat.le_trans hs.1 L'.le, hs.2⟩
+
+/-- **`+coerce-lazy` keeps `SoftTop`** on a tree whose sure needs have their registers below `L`, from
+an input need whose registers are in `[L, H)`, at `re` at least `H`. -/
+theorem top_coerceLazyLS {L H : Nat} {ned : Need} (less : Cape) (hn : ∀ x, NMem ned x → L ≤ x ∧ x < H) (o : Nat)
+    (l : Lazy S) (hl : Glue.LzS (Glue.DN L) l) :
+    KCS (TopAt (Map := Map) H) (coerceLazyLS ned less o l : CMS Map Unit) :=
+  Raw.kcsQ_coerceLazyLS (Q := Glue.DN L) (fun o s hs => top_coerceLazyS hn o s less hs) o l hl
+
+/-- **Every requirement's source is off its need where `+soft-done` starts** (track W25): the run's
+invariant (`SoftHeads.top`), `+need-ord-alloc-regs` (fresh registers in `[g1.re, g2.re)`) and
+`+coerce-lazy` (`top_coerceLazyLS`; the run's tree has its registers below `g1.re`, `Raw.gx_runLCS2`). -/
+theorem softTop_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
+    SoftTop g3.soft := by
+  obtain ⟨x, g1', e, -, -, -, -, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+  rw [h1] at e
+  cases e
+  have G1 := (Raw.gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
+  have hge := (needOrdAllocRegs_ge ord g1.g nedF g2 h2).2
+  exact ((top_coerceLazyLS less hge nex.th.there nex.laz
+    (Raw.lzS_dn_of_gxl (show Raw.GXL g1.g.re nex.laz from ⟨G1.1, G1.2⟩))).keep _ u g3 h3
+    ⟨Nat.le_refl _, fun k c ec => (hok.top k c ec).2⟩).2
+
+#check @SoftTop
+#check @TopAt
+#check @kcs_softAsk_top
+#check @top_coerceLazyS
+#check @top_coerceLazyLS
+#check @softTop_fin
+#print axioms softTop_fin
 #check @kcs_liftS_soft
 #check @kcs_softAsk_src
 #check @kcs_bindR

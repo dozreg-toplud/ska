@@ -687,8 +687,9 @@ theorem reqOA_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} 
   have A : SoftAll ReqOA g1 := (kcsOA_runLCS2 env snd nm Option.none CGoalL.done [] trivial).keep _ _ _ h1
     (softAll_ofGen _ _)
   have hc : LAll CleanS nex.laz := cln_allS2 env snd nm Option.none CGoalL.done [] _ _ nex h1 trivial
-  have K := kcsP_coerceLazyLS (P := fun (m : TreapMap mugF SoftCall) => ∀ o c, HoonMap.get m o = some c → ReqOA c) (A := fun _ => True)
-    (T := fun N => OrdAlloc (needToOrd N)) nex.th.there (fun o src N _ hN => kcsOA_ask o src hN)
+  have K := kcsP_coerceLazyLS (I := SoftAll (Map := TreapMap mugF) ReqOA) (A := fun _ => True)
+    (T := fun N => OrdAlloc (needToOrd N)) nex.th.there (fun m _ => Compiler.kcs_liftS_soft _ m)
+    (fun o src N _ hN => kcsOA_ask o src hN)
     (fun N hN a b e => by
       rcases e with rfl | ⟨r, rfl⟩
       · exact ⟨hN.1, hN.2.1⟩

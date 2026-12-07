@@ -887,20 +887,22 @@ finish, `Compiler.reqNB_fin`) and (track W21) the source registers of `req` belo
 at the finish, `softSrc_fin`): the body of `last` is empty, `CutOK`.  Track W22: the sock is not void
 is `SoftEntP.less` (from `SoftCases`), and `CutOK` follows from it and `ReqCut` (`cutOK_of`).  Track
 W23: of `ReqCut` only its first half `ReqTop`; the needs `OrdAlloc` are a theorem at the finish
-(`Compiler.reqOA_fin`). -/
+(`Compiler.reqOA_fin`).  Track W25: `ReqTop` is a theorem at the finish (`softTop_fin`, the run's
+`SoftHeads.top`): what is left is the empty body of `last`. -/
 def SoftRest (g : Gen Map) (c : SoftCall) : Prop :=
-  (∀ b, HoonMap.get g.blocks c.last = some b → b.body = []) ∧ ReqTop c
+  ∀ b, HoonMap.get g.blocks c.last = some b → b.body = []
 
 /-- **`SoftEmitOK` from `SoftEntG`, `SoftRest` and the sources and needs of `req` below `re`**
-(track W20; track W21: the sources apart from `SoftRest`; track W23: the needs `OrdAlloc` apart). -/
+(track W20; track W21: the sources apart from `SoftRest`; track W23: the needs `OrdAlloc` apart; track
+W25: each source off its need apart). -/
 theorem softEmitOK_of {g : Gen Map} {k : Nat} {c : SoftCall} (hd : g.drop = false) (E : SoftEntG g k c)
     (R : SoftRest g c) (hs : ∀ p ∈ c.req, p.1 < g.re) (hn : ∀ p ∈ c.req, NB g.re p.2)
-    (ha : ∀ p ∈ c.req, OrdAlloc (needToOrd p.2)) : SoftEmitOK g k c := by
+    (ha : ∀ p ∈ c.req, OrdAlloc (needToOrd p.2)) (ht : ∀ p ∈ c.req, ¬ NMem p.2 p.1) : SoftEmitOK g k c := by
   obtain ⟨-, bh, th, eh, ph, fh, ah⟩ := E.head
   obtain ⟨-, bl, tl, el, pl, fl, al⟩ := E.last
   refine ⟨hd, E.key, ⟨E.lt _ (Or.inl rfl), bh, th, eh, ph, fh, ah⟩,
-    ⟨E.lt _ (Or.inr (Or.inl rfl)), bl, tl, el, pl, R.1 bl el, fl, al⟩, E.kin, E.out, fun e => ?_, fun e => ?_,
-    E.less, fun p hp => ⟨hs p hp, hn p hp⟩, cutOK_of E.less fun p hp => ⟨R.2 p hp, ha p hp⟩⟩
+    ⟨E.lt _ (Or.inr (Or.inl rfl)), bl, tl, el, pl, R bl el, fl, al⟩, E.kin, E.out, fun e => ?_, fun e => ?_,
+    E.less, fun p hp => ⟨hs p hp, hn p hp⟩, cutOK_of E.less fun p hp => ⟨topNe_of_not_mem (ht p hp), ha p hp⟩⟩
   · obtain ⟨-, b, t, eb, pb, fb, rfl⟩ := E.plain (Or.inr e)
     exact ⟨E.lt _ (Or.inr (Or.inr (Or.inl rfl))), b, _, eb, pb, fb, rfl⟩
   · obtain ⟨a, body, ha, n1, -, b, t, eb, pb, fb, -⟩ := E.epil e
@@ -909,8 +911,8 @@ theorem softEmitOK_of {g : Gen Map} {k : Nat} {c : SoftCall} (hd : g.drop = fals
 
 /-- **`+soft-done` answers at the finish from `SoftRest` at every entry** (track W20):
 `softDone_fin`, its `SoftEmitOK` from `softEnt_fin` and `SoftRest` (track W21: and the sources of
-`req` below `re`, `softSrc_fin`), `SoftDisj` from `softEnt_fin` (the run's invariant
-`SoftHeads.disj`: every soft label is a fresh `+emit`). -/
+`req` below `re`, `softSrc_fin`; track W25: each source off its need, `softTop_fin`), `SoftDisj` from
+`softEnt_fin` (the run's invariant `SoftHeads.disj`: every soft label is a fresh `+emit`). -/
 theorem softDone_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     {tapS : Map SoftCall → List (Nat × SoftCall)}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
@@ -926,7 +928,8 @@ theorem softDone_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     ∃ g3', softDone softEmit tapS g3 = some g3' := by
   obtain ⟨d3, E, D⟩ := softEnt_fin hpre hC h1 h2 hcov h3
   exact softDone_fin hT hN hpre hC h1 h2 hcov h3
-    (fun k s hs => softEmitOK_of d3 (E k s hs) (hR k s hs) (softSrc_fin hpre hC h1 h2 h3 k s hs) (hn k s hs) (ha k s hs)) D
+    (fun k s hs => softEmitOK_of d3 (E k s hs) (hR k s hs) (softSrc_fin hpre hC h1 h2 h3 k s hs) (hn k s hs) (ha k s hs)
+      (softTop_fin hpre hC h1 h2 h3 k s hs)) D
 
 #check @ReqTop
 #check @SoftRest
