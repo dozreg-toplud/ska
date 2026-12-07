@@ -572,4 +572,43 @@ def labCodes : List (Nat × Nat) := (memberEnvs.take 1).flatMap fun (e, _) => (l
 #guard ((lv2 ++ lv3).length, counts [0, 1, 2, 3] (labCodes.map (·.1)), (labCodes.map (·.2)).foldl max 0) =
   (14096, [0, 14096, 0, 0], 8)
 
+/-! ## The 12 off-tail members park (track B7)
+
+`DirFragDone` is asked at the 12 members that call off the tail.  Every direct call of the 84 has the
+subject `[0 a]`, and the 12 call in a `%7` chain that is the new part of a `%10` or a half of a cons.
+A direct call to a callee that is not pure is hinted (`hinted`: `cod b` is `some false`, negated), so
+the `+past` in front of it parks the need of the other half (a cons) or of the recipient (`%10`) when
+that need asks something.  EXECUTED: with the calls unhinted (`cod` saying every callee is pure, so
+`+past` never parks over a call) the run under `%done` from `gen0` differs (fewer blocks: no parking
+block) at all 12, and at none of the 72 that call only at the tail.  So `DirFragDone` at the 12 needs
+a cons and a `%10` with a parked half in the new tower (`NextGC0` / `DoneGS`), which neither tower has
+for `%10`; the calls themselves run at entry-free goals there (`nextGC0_dirN`). -/
+
+/-- The subjects of the direct calls of a nomm. -/
+def callPs : Nomm → List Nomm
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n10 _ p q => callPs p ++ callPs q
+  | Nomm.n3 p | Nomm.n4 p => callPs p
+  | Nomm.n6 c a b => callPs c ++ callPs a ++ callPs b
+  | Nomm.n2 p q (some _) => p :: (callPs p ++ callPs q)
+  | Nomm.n2 p q Option.none => callPs p ++ callPs q
+  | _ => []
+
+/-- The run's blocks and entries under `%done` from `gen0`. -/
+def runShape (env : CallEnv) (nm : Nomm) : Option (Nat × Nat) :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, g) => some (g.bo, (entries nex.laz).length)
+  | none => none
+
+/-- The calls unhinted: `cod` says every callee is pure. -/
+def unh (env : CallEnv) : CallEnv := { env with cod := fun _ => some true }
+
+def parks (env : CallEnv) (nm : Nomm) : Bool := runShape env nm != runShape (unh env) nm
+
+-- every direct call of the 84 members has the subject `[0 a]`, `a ≥ 1` (102 calls)
+#guard ((memberNomms.flatMap callPs).length, (memberNomms.flatMap callPs).all fun p =>
+  match p with | Nomm.n0 a => a != 0 | _ => false) = (102, true)
+-- `+past` parks over a call at all 12 off-tail members, at none of the 72 tail-only ones
+#guard ((memberEnvs.filter fun (e, nm) => !tailOnly nm && parks e nm).length,
+  (memberEnvs.filter fun (e, nm) => tailOnly nm && parks e nm).length) = (12, 0)
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck

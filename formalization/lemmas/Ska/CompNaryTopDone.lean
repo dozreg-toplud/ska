@@ -1,6 +1,7 @@
 import lemmas.Ska.CompNaryTopDirect
 import lemmas.Ska.CompGenFour0
 import lemmas.Ska.CompHintSixRegS2
+import lemmas.Ska.CompNaryTopDN
 
 /-!
 # The direct tail call in the class under `%done` (the new tower)
@@ -198,10 +199,90 @@ theorem entries_dirN_any (env : CallEnv) {p q : Nomm} {b : Bell} (hp : p.pure = 
   exact entries_copyL hc (entries_pure_any env hp h6 (goal := CGoal.next ⟨sub, HoonSet.empty⟩ (jmp0 o)) hp')
     (entries_ofSure _)
 
+/-! ## The direct call under `%next` in the new tower (track B7)
+
+A direct call off the tail (in a cons, a `%10`, the `p` of a `%7`) runs under `%next`, through
+`callBlockL`'s `+kerf` and `%cal` block (`runLC_cal`).  At an entry-free goal (where it runs in the
+members: the `don` of `+into`, a half of a split) the old tower's run (`callLBN_runF`, `RunOKLS`)
+is the new tower's (`RunOKLS.toGen`): its result has no entry (`entries_dirN_any`), and `SuOf` is
+empty. -/
+
+/-- **The tag clause of the direct call under `%next`** (`TagCA`), from `p`'s: the callee's
+registers, `+kerf`, the `%cal` block, `p`, `+copy` into the need that asks nothing. -/
+theorem tagCA_dirN {env : CallEnv} {p q : Nomm} {b : Bell} {bNed : NeedOrd}
+    (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hsof : ∀ m, env.sof m p q b bNed = false)
+    (hq : safeFolFol q = true) (hpure : env.pure b = false) (Tp : TagCA (S := S) (Map := Map) env p) :
+    TagCA (S := S) (Map := Map) env (Nomm.n2 p q (some (b, Option.none))) := by
+  intro sup L th region g0 g1 nex d0 he hr
+  have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
+  obtain ⟨sub, gA, out, pro, g2, nexS, g5, ha, hk, hp, hc⟩ := runLC_cal hring hned (hsof _) hq hp' hr
+  have S1 : TagCS region g0 gA :=
+    TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (kd_needOrdAllocRegsH bNed) ha
+  have S2 := kerf_tagCS hk (fun e hm => (he e hm).cs S1)
+  have S3 : TagCS region g2 (g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) pro], Termin.hop (jmp0 out)⟩) :=
+    TagCS.of_eqs (by simp [Gen.emitted]) (by simp [Gen.emitted]) (by simp [Gen.emitted])
+  have d3 := S3.drop.trans (S2.drop.trans (S1.drop.trans d0))
+  obtain ⟨S4, Ep⟩ := Tp d3 (noEntries_ofSure _) hp
+  obtain ⟨S5, Ec⟩ := copyL_tagC hc Ep (noEntries_ofSure _)
+  exact ⟨S1.trans (S2.trans (S3.trans (S4.trans S5))), Ec⟩
+
+/-- **The direct call `[2 p q b]` at entry-free goals** (`NextGC0`, the new tower): `p` meets
+`LOKSF` and `TagCA` and is call-free without `%6`, `q` is skipped and returns the callee's formula,
+the products of `p` fit the bell, the need read is `N b false`, the call is not soft, the callee is
+not pure (never dropped) and crashes at once on a noun that fits the bell and does not split by its
+need (`CalleeNec`).  The premises of `callLBN_runF`; the run is `RunOKLS.toGen` of its. -/
+theorem nextGC0_dirN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed) (hpure : env.pure b = false)
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Tp : TagCA (S := S) (Map := Map) env p)
+    (hpp : p.pure = true) (h6 : noSix p = true) (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
+    NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) := by
+  intro sup region g0 g1 L th nex G hL h
+  have eL := eq_ofSure_of_entries hL
+  have nL : ∀ {α : Prop} e, e ∈ entries L → α := fun e he => by rw [hL] at he; cases he
+  have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
+  have hc6 : sixCount p ≤ 255 := by rw [sixCount_pure_noSix p hpp h6]; omega
+  obtain ⟨⟨Q, R⟩, -, -, -, -⟩ := callLBN_runF lib env hring hned hsof hNf hnec Sp hc6 hq hAp hq1 hq2 hp' G.bo
+    G.drop G.up G.clr G.cb G.goal.jmp.1 G.goal.jmp.2 G.ta (by rw [hL]; simp) G.goal.dist
+    (fun x hx => ⟨G.goal.sregs x hx, G.nc x hx⟩) (fun e he => nL e he) (by rw [hL]; simp) (fun e he => nL e he)
+    (by rw [eL]; exact flat_ofSure _) G.cl (fun e he => nL e he) h
+  have E : entries nex.laz = [] := entries_dirN_any env hpp h6 hpure hq (sup := sup)
+    (goal := CGoal.next L.sure th) (by simp only [CGoal.toL]; rw [← eL]; exact h)
+  have nE : ∀ {α : Prop} e, e ∈ entries nex.laz → α := fun e he => by rw [E] at he; cases he
+  have Cl := (lokS_directNF lib env hring hned hsof hNf hnec hpure Sp hq hAp hq1 hq2).clean G.cl h
+  obtain ⟨T, Te⟩ := tagCA_dirN hring hned hsof hq hpure Tp G.drop (fun e he => nL e he) h
+  exact ⟨Q, R.toGen hL (fun e he => nE e he) (fun r hr => hr), R.grow.toR,
+    ⟨by rw [eq_ofSure_of_entries E]; exact Raw.labUniq_ofSure _, Cl, fun e he => nE e he, fun e he => nE e he,
+      fun e he => nE e he⟩, T, Te⟩
+
+/-- **The direct call `[2 [0 a] q b]` at entry-free goals** (`nextGC0_dirN` at `p = [0 a]`, the
+subject of every direct call of the 84 members): `LOKSF` by `lokS_n0`, `TagCA` by
+`tagCA_callTreeA`. -/
+theorem nextGC0_dirN0 (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {a : Nat} {q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed : NeedOrd} (ha : 1 ≤ a) (M : MinkEq lib P fb (Nomm.n0 a))
+    (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hsof : ∀ m, env.sof m (Nomm.n0 a) q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed) (hpure : env.pure b = false) (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
+    NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 2) fb fq) (Nomm.n2 (Nomm.n0 a) q (some (b, Option.none))) :=
+  nextGC0_dirN lib env hring hned hsof hNf hnec hpure (lokS_n0 (S := S) (Map := Map) (N := N) lib env ha M).toF
+    (tagCA_callTreeA env (CallTreeA.n0 a)) rfl rfl hq hAp hq1 hq2
+
 #check @RunOKGD.copyBunt
 #check @doneGS_tailN
 #check @entries_dirN_any
 #check @noSix_of_sixCount
+#check @tagCA_dirN
+#check @nextGC0_dirN
+#check @nextGC0_dirN0
 
 end Comp
 end SkaModel

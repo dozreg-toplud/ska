@@ -182,6 +182,45 @@ theorem entries_tailAnn {lib : Lib} {code : Bell → Option Nomm} {env : CallEnv
     simp only [sixCount, Nat.add_eq_zero_iff] at h6
     exact fun hr => entries_dirN_any env hp (noSix_of_sixCount _ h6.1) hd.2.2.1 rfl hr
 
+/-- **The direct calls of a `TailAnn` member read the subject at an axis**: every direct call
+`[2 p q b]` on its tail has `p = [0 a]`, `a ≥ 1` (the `p` of a `%7` and a `%6` test are call-free).
+EXECUTED: every one of the 102 direct calls of the 84 members (`BakeDirCheck`, section `The 12
+off-tail members park`). -/
+def callsAt0 : Nomm → Bool
+  | Nomm.n7 _ q => callsAt0 q
+  | Nomm.n6 _ a b => callsAt0 a && callsAt0 b
+  | Nomm.n2 (Nomm.n0 a) _ (some _) => a != 0
+  | Nomm.n2 _ _ (some _) => false
+  | _ => true
+
+/-- **A member of `TailAnn` without `%6` whose calls read the subject at an axis is in the class
+at entry-free goals** (`NextGC0`, the new tower; the `%next` counterpart of `doneGS_tailAnn`): the
+pure parts by `frag0_all`, `[7 p q]` by `closed0_n7` (`p` in `NextGC0` at `q`'s entry-free results,
+`entries_tailAnn`), the call by `nextGC0_dirN0`.  What runs under a parked `%10` or half of a cons
+in the 12 off-tail members (the `%7` chains that end in their off-tail calls). -/
+theorem nextGC0_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
+    {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : TailAnn lib code env P f nm) (h6 : sixCount nm = 0) (h0 : callsAt0 nm = true) :
+    NextGC0 (S := S) (Map := Map) lib N env P f nm := by
+  induction h with
+  | pure hA hp hs => exact (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hp hs)).1
+  | n7 hb hp hs _ hq ihq =>
+    simp only [sixCount, Nat.add_eq_zero_iff] at h6
+    exact closed0_n7 lib N env (minkC7_seven lib _ _ _)
+      (NextGC0.to7 (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).1)
+      (fun hr => entries_tailAnn hq h6.2 hr) (ihq h6.2 h0)
+  | n6 => simp [sixCount] at h6
+  | @call P b c p k bl nb hb hp hs hc hcode hfit hret hd =>
+    obtain ⟨-, hring, hpure, -, bNed, hned, hsof, hnec⟩ := hd
+    have Q := qDirect_of_annot hok hc hret
+    cases p with
+    | n0 a =>
+      have ha : 1 ≤ a := by simp only [callsAt0, bne_iff_ne, ne_eq] at h0; omega
+      intro _ _ _ _ _ _ _ G hL hr
+      exact nextGC0_dirN0 (S := S) (Map := Map) lib env ha (minkEq_annot hok rfl hb) hring hned hsof
+        (hcn _ _ hned) hnec hpure Q.safe hfit Q.ret Q.mink G hL hr
+    | _ => simp [callsAt0] at h0
+
 /-- **`TailAnn` is in the class under `%done`** (`DoneGS`, the new tower): `frag0_all` at the pure
 parts, `cm2_done_n7` (`p` in `NextGCS` when of `consShape`, else in `NextGC0` with `q`'s need
 entry-free, `entries_tailAnn`), `cm2_done_n6`, and `doneGS_tailN` at the call. -/
@@ -217,7 +256,10 @@ class under `%done` (`DoneGS`).  EXECUTED through the contract (`BakeDirCheck`, 
 520 runs agree at the 84 members).  `TailAnn`'s nomm side holds at 72 of the 84 (`BakeDirCheck`,
 `tailAnnB`: exactly the members that call only at the tail, since track B6's `[7 p q]` with `q`
 without `%6` in place of `p` of `consShape`); the 12 others call off the tail (in a cons, a `%10`, or
-the `p` of a `%7`). -/
+the `p` of a `%7`).  Track B7: at all 12 the `+past` in front of a call parks the need of the other
+half of a cons or of the recipient of a `%10` (a direct call to a callee that is not pure is hinted;
+`BakeDirCheck`, section `The 12 off-tail members park`), and the new tower has no cons or `%10` with
+a parked half; the `%7` chains that hold the calls are in `NextGC0` (`nextGC0_tailAnn`). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
@@ -255,6 +297,8 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
 #check @TailAnn
 #check @doneGS_tailAnn
 #check @entries_tailAnn
+#check @callsAt0
+#check @nextGC0_tailAnn
 #check @DirFragDone
 #check @DirFragLabs
 #check @rawNaryD_dirFrag
@@ -268,6 +312,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
 #print axioms rawNaryD_dirFrag
 #print axioms qDirect_of_annot
 #print axioms pureBut_none
+#print axioms nextGC0_tailAnn
 
 end Glue
 end SkaModel
