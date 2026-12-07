@@ -1879,6 +1879,62 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- W28 LINE INTEGRATED; `OS` CARRIES `OneSideIn` (track W28r, 2026-12-07, continuation of W28q,
+  `reports-2026-12-07/track-W28r.md`; f869f47b .. fc668a9b).  Aim 0: merged c90b0ae2 and C9k (4458d467), no
+  conflict; `kuStepsGS_DMO` at C9i's goal-aware `Ck` and C9j's `{Hr}`, `sect` at the new field; `hforkSureK`
+  replaced by C9k's `forkSureO_tie`; `hcollapse`'s pre `LL`.  Aim 1: `OS` is `AllOneSide` (`OneSideIn` within each
+  tree), every `OS` step re-proved; `hsplitW`, `hleapW` dropped.  `+copy`'s merge has a positional trace (`JTrace`,
+  `trace_copyLazyL`): `oneSideIn_copy`; `joins_copyLazyL` asks `LabUniq` of both trees (NEEDED: duplicate sibling
+  labels break the within-tree clause; the `copy` step's `LL` pre gives it); wraps and `+past-fork` positional
+  (`Ins`, `WrapKeep`, `pastFork_ins`); `oneSideIn_fromL`, `mo_joinTop`.  Open: `hintoQ`, `hfromQ` (EXECUTED),
+  `hforkK`, `hsectK`, the six soft steps, `MeanTieAsk`, the finish.  Axioms [propext, Classical.choice, Quot.sound].
+- `OS`'s `split` AND `leap`; THE WITHIN-TREE CLAUSE EXECUTED (track W28q, 2026-12-07, continuation of W28p,
+  `reports-2026-12-07/track-W28q.md`; 46992393 .. 1edd0a0b).  EXECUTED (scratch `OSRun8L.lean`, `OSRun8G.lean`): over
+  the entries of all trees of the stack, before and after every sub-run, at every `+copy` / `+copy-all` and every
+  `+leap` input: 0 failures at 396 x 2 witness runs and 483 compiles (even "at most one entry of any kind at a live
+  key"; 320 of the 396 runs have a non-quiet entry at a live key); `hintoQ`, `hfromQ` executed by gates at every `%10`
+  and every `%0` from axis 2: 0 failures.  `os_split`, `os_leap` from ONE fact of the goal's tree `OneSideIn`.
+  `WTrace` (a cut of a tree) in `RunTreeFrame.lean`: `trace_walkLoop`, `trace_lazyLeap`, the old `allE_walk*` /
+  `allE_lazyLeap*` its instances; `copyOneSide_cut`.  `full17_linked` byte-identical.
+- `MI` / `OS`: `tail`, `hopJoin` THEOREMS; `fork`, `forkSure`, `sect` TO STATE FACTS (track W28p, 2026-12-07,
+  continuation of W28o, `reports-2026-12-07/track-W28p.md`; be68f4aa .. 66c50a0a).  New `Ska/MeanRunStep.lean`:
+  `mo_tail`, `mo_hopJoin` (no premise); `into` asks `hintoQ` (W28m's `IntoQuiet`), `leaf` asks `hfromQ` (one fact of
+  the goal's tree each); `fork`, `forkSure`, `sect` ask only `TieKeep` of the state step (`hforkK`, `hforkSureK`,
+  `hsectK`; the `NC` facts C9k adds).  FINDING: `OS` at `+fork` needs no one-sidedness (every kid entry is at a fresh
+  label).  Generalized: `NotLive`, `MI.frame`, `copyOneSide_append` / `_replace`, `allE_fromL` (C10's `tw_fromL` and
+  siblings its instances), `os_tail` an instance of `os_freshTop`.  `full17_linked` byte-identical.
+- THE CROSS-TREE FAMILY `OS` HOLDS; `hCopy` A THEOREM (track W28o, 2026-12-07, continuation of W28n,
+  `reports-2026-12-07/track-W28o.md`; a35a93bc .. bb24102b).  EXECUTED (scratch stack-aware runner): `OS` over the
+  whole stack before and after every sub-run and at every `+copy` / `+copy-all`: 0 failures at 396 witness runs and
+  483 compiles (208 runs fail without the root guard).  `OS` covers all trees of the stack at once (per element,
+  `+sect` and `join` cannot be proved), and the product is `DMO = AndI DI (AndI MI OS)` (`MI`'s copy reads `OS`,
+  `OS`'s steps read `MI`'s `LabLt`, `klt`; `keepI_then`).  New `Ska/MeanRunOS.lean`: `gFam_OS`, `os_blind`,
+  `mo_same`, `os_hCopy` (W28n's `hCopy` a theorem), eleven `OS` steps; `kuStepsGS_DMO` replaces `kuStepsGS_DIMI`.
+  `full17_linked` byte-identical.
+- THE GENERIC PRODUCT OF TWO FAMILIES; `DI ∧ MI`; `copy` FROM ONE PREMISE (track W28n, 2026-12-07, continuation of
+  W28m, `reports-2026-12-07/track-W28n.md`; to d9c327d7).  New `Ska/RunFamProd.lean`: `gFam_and` (laws by
+  conjunction), `keepI_and` (a field of the product from a field of each; the second may read the first).  New
+  `Ska/MeanRunProd.lean`: `gFam_DIMI`, `kuStepsGS_DIMI`; `hsplit` closed (`mi_split` at `D.rg.drop`).  New
+  `Ska/MeanRunCopy.lean`: the join law, `mi_copy`, `mi_copyAll` from ONE premise `hCopy` (`CopyOneSide`); the
+  merge of `+copy` once per label (`joins_copyLazyL`, `allE_joins`, `RunTreeFrame.lean`).  `SureRoot` weakened to
+  "no need or root at a pure path, no looks" (a join of two bunt sides is not bunt; matches the 8192 check).
+  FINDING: neither `CopyOneSide` nor `IntoQuiet` follows from `DI ∧ MI` (no clause relates two trees of one stack
+  element).  Decision (coordinator): a third family `OS` (W28o, execute first).  `full17_linked` byte-identical.
+- U LINE INTEGRATED; `DownPar` PLUGGED; THE RUN KIND `SixRunK` (track U4, 2026-12-08, continuation of U3,
+  `reports-2026-12-07/track-U4.md`; ec378c1a .. 21937a46).  Aim 0: merged c90b0ae2 and C9k (4458d467) without
+  conflicts.  FINDING: C9j/C9k's `+sect` premises read the `%6` branch's run as a `runLCS2` run (`SixHist` at
+  `Hr = True`); the unary branch runs are `runLCH` lifted.  CALCULUS: `SixHist`, `SixRuns`, `KUStepsGS`,
+  `kuStepsGS_of`, `DISect`, `DISectF`, `diSect_of` take a run kind `Rk : SixRunK S Map := runLCS2` (every n-ary
+  statement the same term); the unary instance is `runKH`; with the cond ghost `CondCk` the old `DIRst` and `hck`
+  are theorems.  `kur_ofSimS` has U3's invariants (`kurT_ofSimS` gone); `AskGrow` -> `AskGrowV`; U3's patch
+  applied.  `UnaryEnd` asks per data `ArgNoKey`, `NoDefLive` (OPEN, EXECUTED), the kids and `RubLoop` (EXECUTED);
+  `unaryFacts_of` asks `MidKeeps` and `UnaryDIOpen` (`DISectF CondCk runKH`: OPEN; `MonoKeep` at `DI`: EXECUTED).
+  Axioms [propext, Classical.choice, Quot.sound].
+- `kur_runH` OVER A FAMILY'S GOAL STACK; `DownPar` OF THE WHOLE-SUBJECT STATE FROM `DI` (track U3, 2026-12-07,
+  continuation of U2, `reports-2026-12-07/track-U3.md`; 94b8ad75 .. f6f062fe, landed with U4).  `MonoKeep` EXECUTED
+  (`checks/Ska/UnaryEndCheck.lean`, 346 runs); `Ska/UnaryRunDI.lean`: `kuStepsGS_DI`, `di_luFin`, `UnaryDIOpen`,
+  `downPar_luFin` (`DownPar` modulo `UnaryDIOpen`: the `+sect` facts and `MonoKeep` at `DI`).
+  Axioms [propext, Classical.choice, Quot.sound].
 - THE SHAPE EQUATION FOR EVERY NOMM; L1 ASKS TWO PREMISES (track L7, 2026-12-07, continuation of L6,
   `reports-2026-12-07/track-L7-left.md`; d6ca655b .. 72304766).  EXECUTED first (`checks/Glue/LeftModelShapeCheck.lean`,
   2.5 s): `runLCS2` against `runShape` on 631 nomms, the same collapse at every one (48 memo-keyed calls, 25 kept
