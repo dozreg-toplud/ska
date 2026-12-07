@@ -12,8 +12,8 @@ import lemmas.Ska.RawInvCLRunLD
 (`RawInvCLKU*`): its shared cases are the texts `consG`, `n3G`, ... at the identity lift, whose count
 lemmas (`kur_consG`, ...) are generic.  Its own steps are read here, at every measure `D` (`DAx`):
 
-* **`kurT_ofSimS`**: a count of a soft step at the constant invariant, its pre and post read on the
-  `Gen` part, is the count of every `CM` step it simulates (`SimS`, from the empty soft map).  So the
+* **`kur_ofSimS`** (`RawInvCLKUKey.lean`; U2's `kurT_ofSimS`, there since track U4): a count of a soft step,
+  its pre, post and invariant read on the `Gen` part, is the count of every `CM` step it simulates (`SimS`, from the empty soft map).  So the
   soft run's lemmas count the `CM` steps they simulate: `+kerf` with its register out (`kur_kerfReg`,
   from `kurs_kerfS`), `+collapse-lazy-atom` with its `+forl` label (`kur_collapseForl`, from
   `KUStepsGS.collapseK`), the `%6` tail `finM` (`kur_finM`, from `kurs_finS`; `finS_sim`).
@@ -36,31 +36,9 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## Soft counts read on `CM` -/
 
-/-- **A count of the soft run read on `CM`** through a simulation from the empty soft map (`SimS`; at
-`le` only where the `CM` step answers): pre and post read on the `Gen` part, no soft potential, and
-(track U3) the soft invariant `I` / `J` read at the empty soft map.  `kur_ofSimS` is the instance at
-`P`, `Q`, `I` true and `le` false. -/
-theorem kurT_ofSimS {α : Type} {m : CMS Map α} {n : CM Map α} {le : Bool} {I : GenSf Map → Prop} {P : Comp.Gen Map → Prop}
-    {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
-    {J : α → GenSf Map → Prop}
-    (h : kurT GenSf.g I (fun s => P s.g) ri m (fun x s => Q x s.g) ro D (softX (Map := Map) fun _ => []) J)
-    (hs : SimS m n le) :
-    kurT id (fun g => I (GenSf.ofGen g)) P ri n Q ro D (fun _ => []) (fun x g => J x (GenSf.ofGen g)) := by
-  intro g x g' p e
-  have e' : m (GenSf.ofGen g) = some (x, GenSf.ofGen g') := by
-    cases le
-    · rw [hs g, e]; rfl
-    · exact hs g (x, g') e
-  obtain ⟨l, b, c, q, i⟩ := h _ _ _ p e'
-  refine ⟨l, b, fun y => ?_, q, fun hi gx => i hi ?_⟩
-  · have := c y
-    simp only [GenSf.ofGen, softX, List.count_nil, id] at this ⊢
-    omega
-  · simpa [GenSf.ofGen, softX] using gx
-
 /-! ## The invariant through the simulation (track U3)
 
-A soft lemma at a stack family `IG` reads on `CM` at `IG` at the empty soft map (`kurT_ofSimS`).  The
+A soft lemma at a stack family `IG` reads on `CM` at `IG` at the empty soft map (`kur_ofSimS`).  The
 soft lemmas with sub-runs (`kurs_callLS`, `kurs_sixNext`, `kurs_meanS`) ask the sub-runs at EVERY soft
 state, where a lifted `CM` run knows `IG` only at the empty soft map; they are taken at
 `SoftNE s ∨ IG Gs s` (`KUStepsGS.or`, `GFam.or`, `kurRG_liftS`): a non-empty soft map stays non-empty
@@ -102,13 +80,54 @@ theorem keepI_or {σ α : Type} {π : σ → Comp.Gen Map} {A I P : σ → Prop}
     (hi : KeepI π I P ri m D X J) : KeepI π (fun s => A s ∨ I s) P ri m D X (fun x s => JA x s ∨ J x s) :=
   fun s x s' p e h gx => h.imp (fun a => ha s x s' p e a gx) (fun i => hi s x s' p e i gx)
 
+/-- **The unary run kind** (track U4): `+compile-unary`'s run `runLCH env snd &` lifted into the soft run, the
+branch runs of its `%6` arms (`SixHist`, `SixRuns` at `runKH`). -/
+abbrev runKH : SixRunK S Map := fun env snd sup q goal region => liftS (runLCH (S := S) (Map := Map) env snd true sup q goal region)
+
+/-- **The soft map at `+sect` of a whole-subject `%6` arm is the arm's start's** (track U4): every step of the
+arm's run is lifted (`SixHist` at `runKH`). -/
+theorem soft_sixHistH {laz : Lazy S} {th : Jmp} {s0 : GenSf Map} {l0 l1 : Lazy S} {th0 th1 : Jmp} {nex0 nex1 : NextL S}
+    {rb : List Nat} {cb cw : Map (Nat × List Nat)} {s : GenSf Map}
+    (H : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH) : s.soft = s0.soft := by
+  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, -, e4, -, e6⟩ := H
+  have h2 : s2.soft = s0.soft := by
+    rcases hf with ⟨rc, s1, e0, e1⟩ | ⟨o0, o1, sp, ef, -⟩
+    · rw [(liftS_run e1).2, (liftS_run e0).2]
+    · unfold forkSureO at ef
+      obtain ⟨a0, t1, f1, ef⟩ := sbind_some ef
+      obtain ⟨a1, t2, f2, ef⟩ := sbind_some ef
+      obtain ⟨sp', t3, f3, ef⟩ := sbind_some ef
+      simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at ef
+      obtain ⟨-, rfl⟩ := ef
+      rw [(liftS_run f3).2, (liftS_run f2).2, (liftS_run f1).2]
+  rw [(liftS_run (m := runLCH env snd true sup q (CGoalL.next l0 th0) rb) e6).2,
+    (liftS_run (m := runLCH env snd true sup r (CGoalL.next l1 th1) rb) e4).2, (liftS_run e2).2, h2]
+
+/-- `SoftNE` from the arm's start to `+sect` (track U4: `KUStepsGS.or`'s `hA` at `True`, `runKH`). -/
+theorem softNE_sixHistH (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
+    (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map)
+    (H : True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH) (h : SoftNE s0) : SoftNE s := by
+  unfold SoftNE; rw [soft_sixHistH (H trivial)]; exact h
+
 section Or
 variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
-  {Ck : Γ → Map (Nat × List Nat) → Prop}
+  {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop} {Rk : SixRunK S Map}
 
-/-- **The steps at `A ∨ IG`**: `A` a state invariant the steps keep (a constant family), `IG` a family. -/
+/-- **A bundle that reads no history** (`Hr = False`) is one at every `Hr` and run kind `Rk` (track U4: the
+pre of `+sect` is not used). -/
+theorem KUStepsGS.toHr {I : List (GEl S Γ) → GenSf Map → Prop} (Kg : KUStepsGS S Map I Rq Ck) :
+    KUStepsGS S Map I Rq Ck Hr Rk :=
+  { Kg with sect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 i0 s x s' _ e i gx =>
+      Kg.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 i0 s x s' (fun h => h.elim) e i gx }
+
+/-- **The steps at `A ∨ IG`**: `A` a state invariant the steps keep (a constant family), `IG` a family.  Track U4:
+`+sect` reads `IG` at the arm's start `s0`, so `A` must go from `s0` to `+sect` along the arm's run (`hA`). -/
 theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (fun _ => A) Rq)
-    (Kg : KUStepsGS S Map IG Rq Ck) : KUStepsGS S Map (fun Gs s => A s ∨ IG Gs s) Rq Ck where
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk)
+    (hA : ∀ (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
+      (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map),
+      (Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk) → A s0 → A s) :
+    KUStepsGS S Map (fun Gs s => A s ∨ IG Gs s) Rq Ck Hr Rk where
   past cod nex nom region R γ Gs hj := keepI_or (Ka.past cod nex nom region R γ Gs hj) (Kg.past cod nex nom region R γ Gs hj)
   copy first second R γ Gs hj := keepI_or (Ka.copy first second R γ Gs hj) (Kg.copy first second R γ Gs hj)
   tail b sur rs G R γ Gs ri hb hj := keepI_or (Ka.tail b sur rs G R γ Gs ri hb hj) (Kg.tail b sur rs G R γ Gs ri hb hj)
@@ -126,14 +145,19 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   hop b laz th R γ Gs hb hj hf := keepI_or (Ka.hop b laz th R γ Gs hb hj hf) (Kg.hop b laz th R γ Gs hb hj hf)
   fork nex rc R γ Gs := keepI_or (Ka.fork nex rc R γ Gs) (Kg.fork nex rc R γ Gs)
   forkSure laz th R γ Gs hth hn := keepI_or (Ka.forkSure laz th R γ Gs hth hn) (Kg.forkSure laz th R γ Gs hth hn)
-  sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs h1 h0 :=
-    keepI_or (Ka.sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs trivial trivial)
-      (Kg.sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs h1 h0)
+  sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 i0 := fun s x s' p e i gx => by
+    have ha : A s → A s' := fun a =>
+      Ka.sect laz s nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs trivial trivial a s x s' (fun h => h.elim) e a gx
+    rcases i0 with a0 | g0
+    · exact Or.inl (ha (hA laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s p a0))
+    · rcases i with a | g
+      · exact Or.inl (ha a)
+      · exact Or.inr (Kg.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 g0 s x s' p e g gx)
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e i :=
     i.imp (Ka.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e)
       (Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e)
   pastFork cod laz nom G R γ Gs := keepI_or (Ka.pastFork cod laz nom G R γ Gs) (Kg.pastFork cod laz nom G R γ Gs)
-  rst {_ _ γ _} s h := h.elim (fun a => (Kg.ckAny _ γ).imp fun _ c => ⟨Or.inl a, c⟩)
+  rst {g _ γ _} s h := h.elim (fun a => (Kg.ckAny g _ γ).imp fun _ c => ⟨Or.inl a, c⟩)
     (fun i => (Kg.rst s i).imp fun _ h => ⟨Or.inr h.1, h.2⟩)
   ckAny := Kg.ckAny
   sameS Gs :=
@@ -204,8 +228,6 @@ theorem KUStepsG.ofLiftS (Kg : KUStepsG S Map GenSf.g (fun m => liftS m) IG Ck) 
   fork nex rc R γ Gs := keepI_ofLiftS (Kg.fork nex rc R γ Gs)
   forkSure laz th R γ Gs hth hn :=
     keepI_ofSimS (P := fun _ => True) (Kg.forkSure laz th R γ Gs hth hn) (forkSureO_sim laz.sure th.there)
-  sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs h1 h0 :=
-    keepI_ofLiftS (P := fun _ => True) (Kg.sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs h1 h0)
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf g y g1 n g' e0 e i :=
     Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf (GenSf.ofGen g) y (GenSf.ofGen g1) n
       (GenSf.ofGen g') (by rw [liftS_ofGen, e0]; rfl) (by rw [liftS_ofGen, e]; rfl) i
@@ -236,26 +258,27 @@ theorem kur_ofOr {α : Type} {I : Comp.Gen Map → Prop} {P : Comp.Gen Map → P
   kur_postI (kur_preI h fun _ _ i => Or.inr i) fun _ _ _ h => h.resolve_left fun h => h rfl
 
 section Steps
-variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → Map (Nat × List Nat) → Prop}
+variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+  {Hr : Prop} {Rk : SixRunK S Map}
 
 /-- **`+kerf` at every measure, its register out** (`KUStepsGS.kerfK` through `kerfS_sim`; track U3: at a
 stack family, read at the empty soft map). -/
-theorem kur_kerfReg (Kg : KUStepsGS S Map IG (fun _ => []) Ck) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kur_kerfReg (Kg : KUStepsGS S Map IG (fun _ => []) Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {P : Comp.Gen Map → Prop} (nex : NextL S) (hj : NoA nex.th) (hP : ∀ g, P g → LL nex.laz g) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) :
     kurT id (fun g => IG ((nex.goal, R, γ) :: Gs) (GenSf.ofGen g)) P (sarR nex.laz) (kerf nex : CM Map (Nat × Nat))
       (fun _ _ => True) (fun x => [x.2]) D (fun _ => [])
       (fun x g => IG ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) (GenSf.ofGen g)) :=
-  kurT_ofSimS (Kg.kerfK Dx (P := fun s => P s.g) nex hj R γ Gs fun _ h => hP _ h) (kerfS_sim (le := false) nex)
+  kur_ofSimS (Kg.kerfK Dx (P := fun s => P s.g) nex hj R γ Gs fun _ h => hP _ h) (kerfS_sim (le := false) nex)
 
 /-- **`+collapse-lazy-atom` at every measure, with the label `+forl` joins at** (`KUStepsGS.collapseK`
 through `collapseLazyAtomLS_lifts`; track U3: at a stack family). -/
-theorem kur_collapseForl (Kg : KUStepsGS S Map IG (fun _ => []) Ck) {D : Comp.Gen Map → Nat → Nat}
+theorem kur_collapseForl (Kg : KUStepsGS S Map IG (fun _ => []) Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT id (fun g => IG ((nex.goal, R, γ) :: Gs) (GenSf.ofGen g)) (fun g => LL nex.laz g) (sarR nex.laz)
       (collapseLazyAtomL nex : CM Map (Option (Nat × Nat)))
       (fun x g => ∀ p, x = some p → ForlAt p.2 nex.th g) (fun x => x.elim [] fun p => [p.1]) D :=
-  kurT_ofSimS (le := false) (Kg.collapseK Dx nex R γ Gs) fun g =>
+  kur_ofSimS (le := false) (Kg.collapseK Dx nex R γ Gs) fun g =>
     collapseLazyAtomLS_lifts HoonMap.empty nex
       (fun r o => Compiler.lazyAll_of (fun o' _ => Or.inl (HoonMap.get_empty _)) o _) g
 
@@ -268,13 +291,13 @@ theorem finS_sim {le : Bool} (nexCond : NextL S) (lazy : Lazy S) :
 
 /-- **The `%6` tail `finM` at every measure** (`kurs_finS` through `finS_sim`; track U3: at a stack
 family). -/
-theorem kur_finM (Kg : KUStepsGS S Map IG (fun _ => []) Ck) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kur_finM (Kg : KUStepsGS S Map IG (fun _ => []) Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (St : KUSteps S Map D) (nexCond : NextL S) (lazy : Lazy S) (hj : NoA nexCond.th) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) :
     kurT id (fun g => IG ((nexCond.goal, lazy :: R, γ) :: Gs) (GenSf.ofGen g)) (fun g => LL nexCond.laz g ∧ LL lazy g)
       (sarR nexCond.laz ++ sarR lazy) (finM nexCond lazy : CM Map (NextL S)) (fun x g => LG x.goal g) (fun x => sarR x.laz) D
       (fun _ => []) (fun x g => IG ((x.goal, R, γ) :: Gs) (GenSf.ofGen g)) :=
-  kurT_ofSimS (kurs_finS Dx St Kg nexCond lazy hj R γ Gs) (finS_sim (le := false) nexCond lazy)
+  kur_ofSimS (kurs_finS Dx St Kg nexCond lazy hj R γ Gs) (finS_sim (le := false) nexCond lazy)
 
 end Steps
 
@@ -386,7 +409,7 @@ theorem monoKeep_true {Γ : Type} : MonoKeep (S := S) (Map := Map) (Γ := Γ) (f
 registers, the call blocks (`kur_monoBlocksD`; track U3: `MonoKeep` for the family), the formula's run or
 its skip, `+past`, the subject's run toward `sub-pes`, `+copy`; track U3: over the goal stack of a family
 `IG` (the argument's tree rides on the formula's run, `shelve`, as in `kurs_callArg`). -/
-theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Prop} {Ck : Γ → Map (Nat × List Nat) → Prop}
+theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (Fg : GFam IG) (Kg : KUStepsG S Map id (fun m => m) IG Ck) (Mk : MonoKeep IG) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
@@ -411,7 +434,6 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
     (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h) (fun y => by rw [kur_sarR_reg]; simp)
     (fun _ _ => Nat.le_refl _)
 
-#check @kurT_ofSimS
 #check @kgTrue
 #check @kur_kerfReg
 #check @kur_collapseForl
@@ -424,6 +446,10 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #check @kuStepsIS_ne
 #check @kuForkI_ne
 #check @keepI_or
+#check @runKH
+#check @soft_sixHistH
+#check @softNE_sixHistH
+#check @KUStepsGS.toHr
 #check @KUStepsGS.or
 #check @GFam.or
 #check @keepI_ofSimS

@@ -29,7 +29,7 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {I : GenSf Map → Prop}
-  {Rq : Map SoftCall → List Nat} {Hr : Prop}
+  {Rq : Map SoftCall → List Nat} {Hr : Prop} {Rk : SixRunK S Map}
 
 /-! ## `+past-if` and `+lazy-bound` -/
 
@@ -199,7 +199,7 @@ theorem kurs_collapseLazyAtomLS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map �
 /-- **`+collapse-lazy-atom` on the top goal** (track C9c: the stack-level field `collapse`), with its
 count and the label `+forl` joins at (`ForlAt`). -/
 theorem KUStepsGS.collapseK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S)
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex)
       (fun x s => ∀ p, x = some p → ForlAt p.2 nex.th s.g) (fun x => x.elim [] fun p => [p.1]) D (softX Rq) := by
@@ -759,7 +759,7 @@ variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → 
 
 /-- `+kerf` of the soft run on the top goal, with its count (track G1c): the kerned register's goal at
 the kerf's hop on top. -/
-theorem KUStepsGS.kerfK (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem KUStepsGS.kerfK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {P : GenSf Map → Prop} (nex : NextL S) (hj : NoA nex.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hP : ∀ s, P s → LL nex.laz s.g) :
     kurT GenSf.g (IG ((nex.goal, R, γ) :: Gs)) P (sarR nex.laz) (kerfS (Map := Map) nex) (fun _ _ => True) (fun x => [x.2]) D
@@ -769,14 +769,14 @@ theorem KUStepsGS.kerfK (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map →
     (fun _ _ => Nat.le_refl _)
 
 /-- `+soft-bond` of the top goal's tree, with its count (track G1c). -/
-theorem KUStepsGS.softBondK (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem KUStepsGS.softBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (nex : NextL S) (region : List Nat) (hj : NoA nex.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (Comp.softBond (Map := Map) nex region)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) :=
   kur_addI (kurs_softBond (kuStepsIS_true (Kg.sameS []).pot) Dx nex region hj) (keepI_ofNoD (Kg.softBond nex region R γ Gs hj))
 
 /-- `%mean`'s prologue bond of the top goal's tree, with its count (track C9f). -/
-theorem KUStepsGS.meanBondK (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem KUStepsGS.meanBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat) (R : List (Lazy S))
     (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
@@ -792,7 +792,7 @@ formula's run, `+past`, the subject's run, `+copy`.  Track G1c: over the goal st
 puts the argument's goal on top (`hcb`), `+soft-bond` replaces it, the argument's tree rides on the
 formula's run (`shelve`), `kum_bin`. -/
 theorem kurs_callArg {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Fg : GFam IG)
-    (Kg : KUStepsGS S Map IG Rq Ck Hr) (cod : Bell → Option Bool) {rp rq : CGoalL S → List Nat → CMS Map (NextL S)}
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool) {rp rq : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp D NoA (softX Rq))
     (hq : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq D NoA (softX Rq)) (hpa : RunJ NoA rp)
     (hqa : RunJ NoA rq) (p q : Nomm) (bNed : NeedOrd)
@@ -835,7 +835,7 @@ theorem kurs_callArg {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
 /-- **A call's block from the goal** (`+simple-next`, `+kerf`, then the call's block): the goal's tree
 is counted in and consumed.  Track G1c: over the goal stack, the block's step `k` from the kerned
 register's goal on top. -/
-theorem kurs_kerfBlockS (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_kerfBlockS (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (goal : CGoalL S) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) {β : Type} (k : Nat × Nat → CMS Map β)
     {J : β → GenSf Map → Prop} {F : GenSf Map → Prop} (hF : ∀ s s' : GenSf Map, s.g.re ≤ s'.g.re → s.g.bo ≤ s'.g.bo → F s → F s')
     (hk : ∀ x, kurT GenSf.g (IG ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs)) F
@@ -849,7 +849,7 @@ theorem kurs_kerfBlockS (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map →
       (fun _ h => h.2) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
 
 /-- The memo-keyed call's block (track G1c: over the goal stack; the block puts the goal of `sur` on top). -/
-theorem kurs_keyBlockS (Kg : KUStepsGS S Map IG Rq Ck Hr) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (b : Bell)
+theorem kurs_keyBlockS (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (b : Bell)
     (k : Noun) (subV : List Nat) (goal : CGoalL S) (hgj : GoalJ NoA goal) (sur : Sure S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((goal, R, γ) :: Gs)) (fun s => LG goal s.g ∧ ∀ q ∈ flattenNeed sur.ned, q < s.g.re) (sarG goal)
@@ -873,7 +873,7 @@ with no key (its block from the goal, `+soft-new`), the memo-keyed call (`keyBlo
 the goal stack; on the drop path the goal's tree, which needs nothing, is dropped (`drop`) and rides as
 `bunt` on the formula's run (`shelve`). -/
 theorem kurs_callLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Fg : GFam IG)
-    (Kg : KUStepsGS S Map IG Rq Ck Hr) (env : CallEnv) {rp rq : CGoalL S → List Nat → CMS Map (NextL S)}
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (env : CallEnv) {rp rq : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp D NoA (softX Rq))
     (hq : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq D NoA (softX Rq)) (hpa : RunJ NoA rp)
     (hqa : RunJ NoA rq) (p q : Nomm)
@@ -948,7 +948,7 @@ blocks around the formula's run (`+past-if`, `+lazy-bound`), the argument (with 
 goal stack: the hint's first hop retargets the top's tree; at the prologue the formula's tree rides
 (`shelve`) on the argument's goal (`tail`), `+soft-bond` replaces it, the trap runs, `+copy`. -/
 theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Fg : GFam IG)
-    (Kg : KUStepsGS S Map IG Rq Ck Hr) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (region : List Nat)
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (region : List Nat)
     {rp rq : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp D NoA (softX Rq))
     (hq : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq D NoA (softX Rq)) (hpa : RunJ NoA rp) (hqa : RunJ NoA rq) (p : Nomm)
     (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (goal : CGoalL S) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ)

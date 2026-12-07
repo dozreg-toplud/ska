@@ -110,8 +110,10 @@ whose target is the end `+sect` joins.  Track C9c: `hsame` is at the
 class `NCR` (the neutral steps keep `RG`) with the flag `False`; `+forl` (`hforl`, at a label `ForlAt`) and
 `+collapse-lazy-atom` (`hcollapse`) are asked on the top goal.  The
 report of track G1c (section 7) lists, per field, what C8 (`RunEndDPV`) and O49 (`DefFirst`) fill it
-with. -/
+with.  Track U4: at any run kind `Rk` of the `%6` branches (`SixHist`; `runLCS2` on the n-ary side, the
+whole-subject run on the unary side). -/
 theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
+    {Rk : SixRunK S Map}
     {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq (fun _ m => NCR m) False)
     (hforl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
@@ -168,7 +170,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hsect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
       (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
       Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
-      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s →
+      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
       liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
       DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
       DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s')
@@ -205,7 +207,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       DI ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
     (hrst : ∀ (g : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), DI ((g, R, γ) :: Gs) s →
       ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' g s.g.cond)
-    (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) : KUStepsGS S Map DI Rq Ck True where
+    (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) : KUStepsGS S Map DI Rq Ck True Rk where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
   tail b sur rs G R γ Gs ri hb hj := keepI_ofGXl fun s x s' p e i gx =>
