@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `NaryReturns` A THEOREM FROM `rest` AND `hD` (track T1b, 2026-12-07, continuation of T1,
+  `reports-2026-12-07/track-T1b.md`; 7581c8e9 .. 4eae5a1d).  `Glue/NaryRest.lean`:
+  `naryReturns_of_rest hD hS hFr hP` (the premises of its siblings `fin_of_rest`, `agree0_of_run`),
+  `mid_of_rd` (the `UnaryRun` pair of an `Rd17` pair), `key_of_refS` (the key at `refS .. b` in either
+  mode), `compileScc_of_ret` (the decode); `sccRet_of_left` cut out of `sccFinal_of_m2` once
+  (`Glue/SccFinalTab.lean`, statements byte-identical), both read it.  No premise of its own: its
+  totality is `rest`'s (`ans`, `loop.run`).  Not rewired: replacing `LinkedLeft.naryReturns` takes
+  three edits in `Glue/Linked17.lean` and only drops a field (checked on a scratch copy).  `refS_key`
+  and the `key` block of `answers17` are instances of `key_of_refS` / `mid_of_rd`, not yet folded.
+  `full17_linked` byte-identical.
 - FACT (2) OF `SoftRest` A THEOREM: NO `last` IS THE RUN'S ENTRY (track W27, 2026-12-07,
   `reports-2026-12-07/track-W27.md`; cd8969ca, 12925072).  `Comp.Into g x` (some block below the label
   counter leads to `x`) is kept by every step: a field `into` of `UpP` and `FrOff`, the frames of
