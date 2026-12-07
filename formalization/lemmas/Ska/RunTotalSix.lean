@@ -1069,7 +1069,7 @@ hop to the untagged block `tgt`.  Over a lift (track W11).  Track W19: the three
 `%6`'s start `G0` (`W0` the growth up to here), and the growth is given from `G0`. -/
 theorem branchesT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hlf : LiftRet lf)
     {rq rr : CGoalL S → List Nat → StateT σ Option (NextL S)} (hq : RunT rq) (hr : RunT rr) {π π0 : Nat → Nat}
-    {G0 : Gen Map} {g : σ} (W0 : UpW G0 π0 (HasGen.gen g) π) (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) {l0 l1 : Lazy S} {o0 o1 tgt : Nat}
+    {G0 : Gen Map} {g : σ} (W0 : UpW G0 π0 (HasGen.gen g) π) (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) (hx : BGX (HasGen.gen g)) {l0 l1 : Lazy S} {o0 o1 tgt : Nat}
     (L0 : LOK π (HasGen.gen g) l0) (L1 : LOK π (HasGen.gen g) l1) (h0 : HopTo (HasGen.gen g) o0 tgt)
     (h1 : HopTo (HasGen.gen g) o1 tgt) (ht : HasB (HasGen.gen g) tgt) (nt : ¬ HasT (HasGen.gen g) tgt)
     (nu0 : ¬ HasT (HasGen.gen g) o0) (nu1 : ¬ HasT (HasGen.gen g) o1) (k0 : o0 < (HasGen.gen g).bo)
@@ -1092,7 +1092,7 @@ theorem branchesT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   refine Ret.bind (hlf (getCond_ret (HasGen.gen g))) fun cB ga e => ?_
   have qa : HasGen.ok Δ ga := OkUp.up e.2 hok (FrOff.of_eq e.1.1) (by fbany)
   have e : HasGen.gen ga = HasGen.gen g := e.1.1
-  refine Ret.bind (hr π (CGoalL.next l1 (jmp0 o1)) (rid :: region) ga (by rw [e]; exact hd) (by rw [e]; exact hf)
+  refine Ret.bind (hr π (CGoalL.next l1 (jmp0 o1)) (rid :: region) ga (by rw [e]; exact hd) (by rw [e]; exact hf) (by rw [e]; exact hx)
     (show NOK π (HasGen.gen ga) ⟨_, _⟩ by rw [e]; exact ⟨rfl, h1.hasB, L1, ntat_untag L1 nu1⟩) qa) fun nex1 g1 p1 => ?_
   obtain ⟨π1, w1, d1, n1, q1, -⟩ := p1
   rw [e] at w1
@@ -1101,7 +1101,7 @@ theorem branchesT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   have eW : cW = (HasGen.gen g1).cond := e'.1.2
   have e' : HasGen.gen gb = HasGen.gen g1 := e'.1.1
   refine Ret.bind (hq π1 (CGoalL.next l0 (jmp0 o0)) (rid :: region) gb (by rw [e']; exact d1)
-    (by rw [e']; exact w1.1.below hf)
+    (by rw [e']; exact w1.1.below hf) (by rw [e']; exact w1.1.bgx hx)
     (show NOK π1 (HasGen.gen gb) ⟨_, _⟩ by rw [e']; exact ⟨rfl, w1.1.blocks _ h0.hasB, L0.upw w1, ntat_untag L0 nu0⟩) qb)
     fun nex0 g2 p2 => ?_
   obtain ⟨π2, w2, d2, n0, q2, -⟩ := p2
@@ -1130,7 +1130,7 @@ theorem sixSimpleT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
     {fin : NextL S → Lazy S → StateT σ Option (NextL S)} (hfin : FinRet fin) {cod : Bell → Option Bool}
     {rp rq rr : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunT rp) (hq : RunT rq) (hr : RunT rr)
     {p : Nomm} (hhp : (hinted cod p).isSome = true) {π : Nat → Nat} {laz : Lazy S} {th : Jmp} {region : List Nat}
-    {g : σ} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) (hn : NOK π (HasGen.gen g) ⟨laz, th⟩)
+    {g : σ} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) (hx : BGX (HasGen.gen g)) (hn : NOK π (HasGen.gen g) ⟨laz, th⟩)
     (hne : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) (hok : HasGen.ok Δ g) {T : Nat → Prop} :
     Ret (sixNextSimpleT lf fin cod rp rq rr p laz th region) g (Post Δ π T g) := by
   unfold sixNextSimpleT
@@ -1177,14 +1177,14 @@ theorem sixSimpleT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
     unfold HasT at h; rw [t4, t3] at h; exact (nb o ho).2 h
   have hop4 : ∀ {o t}, HopTo (HasGen.gen g3) o t → HopTo (HasGen.gen g4) o t :=
     fun ⟨b, e, r⟩ => ⟨b, by rw [bl4]; exact e, r⟩
-  refine branchesT hlf (π := π) hq hr (UpW.of_up u04 π) (u4.drop.trans d3) (u04.below hf)
+  refine branchesT hlf (π := π) hq hr (UpW.of_up u04 π) (u4.drop.trans d3) (u04.below hf) (u04.bgx hx)
     (lok_ofSure (k0.mono (by omega)))
     (lok_ofSure (k1.mono (by omega))) (hop4 ht0) (hop4 ht1) (u4.blocks _ hbt) (nt4 _ (by omega))
     (nt4 _ (Nat.le_refl _)) (nt4 _ (by omega)) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
     (by omega) (by omega) (by omega)
     rid region (fun yes nuh m0 m1 π5 g5 W d5 labY labN hπ M0 M1 q5 => ?_) q4
     ⟨Or.inr ⟨by omega, by omega⟩, Or.inr ⟨by omega, by omega⟩, Or.inr ⟨by omega, by omega⟩⟩
-  exact (sixTailT hlf hfin hp hhp d5 (W.1.below hf) labY labN hπ M0 M1 (HasGen.ok_mono q5 fun _ => Or.inl)).mono
+  exact (sixTailT hlf hfin hp hhp d5 (W.1.below hf) (W.1.bgx hx) labY labN hπ M0 M1 (HasGen.ok_mono q5 fun _ => Or.inl)).mono
     fun nex g' h => Post.trans0 W h
 
 theorem hasB_congr {g g' : Gen Map} {o : Nat} (h : HoonMap.get g'.blocks o = HoonMap.get g.blocks o) :
@@ -1732,7 +1732,7 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
     {shut : Nat → Lazy S → StateT σ Option (Lazy S)} (hshut : ShutRet shut) {cod : Bell → Option Bool}
     {rp rq rr : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunT rp) (hq : RunT rq) (hr : RunT rr)
     {p : Nomm} (hhp : (hinted cod p).isSome = true) {π : Nat → Nat} {laz : Lazy S} {th : Jmp} {region : List Nat}
-    {g : σ} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) (hn : NOK π (HasGen.gen g) ⟨laz, th⟩)
+    {g : σ} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) (hx : BGX (HasGen.gen g)) (hn : NOK π (HasGen.gen g) ⟨laz, th⟩)
     (hne : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false) (hok : HasGen.ok Δ g) {T : Nat → Prop} :
     Ret (sixNextForkT lf shut cod rp rq rr p laz th region) g (Post Δ π T g) := by
   unfold sixNextForkT
@@ -1752,7 +1752,7 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   have nt5 : ∀ {o}, ¬ HasT (HasGen.gen g4) o → ¬ HasT (HasGen.gen g5) o := fun h h' => h ((hasT_congr t5 _).mp h')
   have hop5 : ∀ {o t}, HopTo (HasGen.gen g4) o t → HopTo (HasGen.gen g5) o t :=
     fun ⟨b, e, r⟩ => ⟨b, by rw [bl5]; exact e, r⟩
-  refine branchesT hlf (π := π1) hq hr (w4.trans (UpW.of_up u5 π1)) (u5.drop.trans d4) (W5.1.below hf) (LOK.up L0 u5) (LOK.up L1 u5) (hop5 j0)
+  refine branchesT hlf (π := π1) hq hr (w4.trans (UpW.of_up u5 π1)) (u5.drop.trans d4) (W5.1.below hf) (W5.1.bgx hx) (LOK.up L0 u5) (LOK.up L1 u5) (hop5 j0)
     (hop5 j1) (u5.blocks _ bt) (nt5 nt) (nt5 nu0) (nt5 nu1) (by omega) (by omega) (by omega) n01 n0t n1t
     m0 m1 mt rid region (fun yes nuh m0 m1 π6 g6 w6 d6 labY labN hπ M0 M1 q6 => ?_) q5
     ⟨Or.inr ⟨by omega, by omega⟩, Or.inr ⟨by omega, by omega⟩, Or.inr ⟨by omega, by omega⟩⟩
@@ -1782,7 +1782,7 @@ theorem sixForkT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   have W8 : UpW (HasGen.gen g) π (HasGen.gen g8) π6 := W6'.trans (UpW.of_up (u7.trans u8) π6)
   have e2re : (HasGen.gen g').re = (HasGen.gen g6).re := by rw [e2]
   exact (runCopyT hlf (Lp := ofSure ⟨Need.this (HasGen.gen g).re, HoonSet.empty⟩) (th := jmp0 (HasGen.gen g').bo) hp d8
-    (W8.1.below hf)
+    (W8.1.below hf) (W8.1.bgx hx)
     ⟨rfl, u8.blocks _ b7, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y),
       nb_this (by have := w4.1.re; have := u5.re; have := w6.1.re; have := u7.re; have := u8.re; omega)⟩,
       ntat_ofSure _ _⟩
@@ -1802,13 +1802,13 @@ theorem sixT_of {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α →
     {rp rq rr : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunT rp) (hq : RunT rq) (hr : RunT rr)
     {p q r : Nomm} (hhp : (hinted cod p).isSome = true) (hL : LeapOK S q r) {T : Nat → Prop} :
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : σ), (HasGen.gen g).drop = false →
-      Below (HasGen.gen g) → NOK π (HasGen.gen g) ⟨laz, th⟩ → HasGen.ok Δ g →
+      Below (HasGen.gen g) → BGX (HasGen.gen g) → NOK π (HasGen.gen g) ⟨laz, th⟩ → HasGen.ok Δ g →
       Ret (sixNextLT lf ws uns kf shut fin cod rp rq rr p q r 3 laz th region) g (Post Δ π T g) := by
   have base : ∀ (k : Nat) (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : σ),
-      (HasGen.gen g).drop = false → Below (HasGen.gen g) → NOK π (HasGen.gen g) ⟨laz, th⟩ → HasGen.ok Δ g →
+      (HasGen.gen g).drop = false → Below (HasGen.gen g) → BGX (HasGen.gen g) → NOK π (HasGen.gen g) ⟨laz, th⟩ → HasGen.ok Δ g →
       leap laz q r = some Option.none →
       Ret (sixNextLT lf ws uns kf shut fin cod rp rq rr p q r (k + 2) laz th region) g (Post Δ π T g) := by
-    intro k π laz th region g hd hf hn hok hleap
+    intro k π laz th region g hd hf hx hn hok hleap
     unfold sixNextLT
     simp only [hleap]
     split
@@ -1823,23 +1823,23 @@ theorem sixT_of {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α →
         have hs' : HoonSet.small (HoonSet.empty : S) = true :=
           (HoonSet.small_iff _).mpr (fun x hx => absurd hx (HoonSet.mem_empty x))
         exact (sixSimpleT hlf hfin hp hq hr hhp (laz := ofSure ⟨Need.this pro, HoonSet.empty⟩) (th := jmp0 out) d1
-          (u1.below hf) ⟨rfl, b1, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y), nb_this lt1⟩,
+          (u1.below hf) (u1.bgx hx) ⟨rfl, b1, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y), nb_this lt1⟩,
             ntat_ofSure _ _⟩
           (by simp [noneEquivalentL, ofSure, Sure.bunt, noneForks, noneBonds, hs']) q1).mono
           fun nex g' h => Post.trans0 (UpW.of_up u1 π) h
-      · exact sixForkT hlf hshut hp hq hr hhp hd hf hn c1' hok
+      · exact sixForkT hlf hshut hp hq hr hhp hd hf hx hn c1' hok
     · rename_i c1
-      exact sixSimpleT hlf hfin hp hq hr hhp hd hf hn (by simpa using c1) hok
-  intro π laz th region g hd hf hn hok
+      exact sixSimpleT hlf hfin hp hq hr hhp hd hf hx hn (by simpa using c1) hok
+  intro π laz th region g hd hf hx hn hok
   obtain ⟨res, el, hres⟩ := hL (HasGen.gen g).re (Lab (HasGen.gen g)) π laz hn.laz
   cases res with
-  | none => exact base 1 π laz th region g hd hf hn hok el
+  | none => exact base 1 π laz th region g hd hf hx hn hok el
   | some x =>
     obtain ⟨rest, bys⟩ := x
     obtain ⟨wr, wb, e2⟩ := hres rest bys rfl
     unfold sixNextLT
     simp only [el]
-    refine Ret.bind (base 0 π rest th region g hd hf ⟨hn.args, hn.th, wr, leap_ntat hL hn.laz el hn.nt⟩ hok e2) fun nex g1 h1 => ?_
+    refine Ret.bind (base 0 π rest th region g hd hf hx ⟨hn.args, hn.th, wr, leap_ntat hL hn.laz el hn.nt⟩ hok e2) fun nex g1 h1 => ?_
     obtain ⟨π1, w1, d1, n1, q1, e1⟩ := h1
     refine (hlf (copyAll_ret bys d1 n1 (fun b hb => LOK.upw (wb b hb) w1))).mono
       fun nex' g' h => ⟨π1, w1.trans (UpW.of_up h.1.1 π1), h.1.2.1, h.1.2.2.1,
@@ -1853,23 +1853,14 @@ theorem sixT_of {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α →
 /-- **The case `%6` under `%next` returns** at every `env`, `snd`, `mono` (`SixT`: phases L, K, S
 and F), the instance of `sixT_of` at `CM`. -/
 theorem sixT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : SixT S Map env snd mono := by
-  intro sup p q r hpre hp hq hr Δ π laz th region g hd hf hn
+  intro sup p q r hpre hp hq hr Δ π laz th region g hd hf hx hn
   have hpre' := hpre
   rw [RunPre] at hpre'
   rw [sixNextLC_eqT]
   exact sixT_of liftRet_id wsRet_M kerfRet_M shutRet_M finRet_M hp hq hr (hinted_some p sup hpre'.1)
-    (leapOK_runPre sup p q r hpre) π laz th region g hd hf hn trivial
+    (leapOK_runPre sup p q r hpre) π laz th region g hd hf hx hn trivial
 
 /-! ## `+to-straight` after the top run -/
-
-theorem bg_gen0 : BG (gen0 : Gen Map) :=
-  ⟨by simp [gen0], fun o b e => by simp [gen0, HoonMap.get_empty] at e⟩
-
-theorem gx_gen0 : GX (gen0 : Gen Map) :=
-  ⟨fun o o1 lo => by simp [gen0] at lo; omega,
-    fun x => Acc.intro x fun y hy => by
-      obtain ⟨j, ej, -⟩ := hy
-      simp [gen0, HoonMap.get_empty] at ej⟩
 
 /-- **What `+to-straight` asks of a state at the entry `o`** (track W15): the block graph `BG`, every
 jump's block is there, the chains of passed blocks end, the entry's block is there, and no block leads

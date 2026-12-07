@@ -210,7 +210,7 @@ theorem softSrc_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
     SoftSrc g3.g.re g3.soft := by
   obtain ⟨x, g1', e, -, -, -, -, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
-    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   obtain ⟨⟨k, rfl, hk⟩, hge⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
@@ -305,7 +305,7 @@ theorem softTop_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
     SoftTop g3.soft := by
   obtain ⟨x, g1', e, -, -, -, -, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
-    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have G1 := (Raw.gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1

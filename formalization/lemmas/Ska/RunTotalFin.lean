@@ -454,7 +454,7 @@ theorem coerceFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     (less : Cape) (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz) :
     ∃ u g3, coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3) ∧ Up g2 g3.g := by
   obtain ⟨x, g1', e, π', -, -, hn, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [hr] at e
   cases e
   obtain ⟨hnod, hent⟩ := lok_nodes hn.laz
@@ -489,7 +489,7 @@ theorem addOpsFin_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
     ∃ g4, (addOps nex.th.there ops : CM Map Unit) g3' = some ((), g4) ∧ HasB g3' nex.th.there ∧ Up g3' g4 ∧
       g4.re = g3'.re := by
   obtain ⟨x, g1', e, π', -, -, hn, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have P := Raw.runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 Raw.rg_gen0
@@ -1069,7 +1069,7 @@ theorem finishLFCS2_of [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
   obtain ⟨g4, e4, hb3, u4, r4⟩ := addOpsFin_ret hpre hT hS h1 h2 e3 e3' ((bake nedF).2.map fun (r, v) => Pole.imm v r)
   -- the graphs: the run keeps them from the empty state, the registers and `+coerce-lazy` too
   obtain ⟨x, g1', e, π', w, -, -, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have B1 : BG g1.g := w.1.gr bg_gen0

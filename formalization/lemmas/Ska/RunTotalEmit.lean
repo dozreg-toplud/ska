@@ -786,7 +786,7 @@ theorem softDone_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nom
   rw [h3] at e3
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
   obtain ⟨x, g1', e, π', w, -, -, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC (fun o => o)
-    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have B1 : BG g1.g := w.1.gr bg_gen0
@@ -834,7 +834,7 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
       (∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
         SoftDisj (k, s) (k', s')) ∧ SoftRegApart (fun _ => False) g3.g g3.soft := by
   obtain ⟨x, g1', e, π', -, d1, n1, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
-    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   obtain ⟨o12, -⟩ := needOrdAllocRegs_ge ord g1.g nedF g2 h2
@@ -918,7 +918,7 @@ theorem softRest_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
     ∀ k s, HoonMap.get g3.soft k = some s → SoftRest g3.g s := by
   obtain ⟨x, g1', e, π', -, -, n1, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
-    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)
   rw [h1] at e
   cases e
   have A := (kcs_coerceLazyLS (keptI_softAs g1.soft) nedF less nex.th.there nex.laz).keep _ u g3 h3 (fun k => rfl)

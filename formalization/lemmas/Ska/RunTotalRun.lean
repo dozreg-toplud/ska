@@ -298,10 +298,12 @@ theorem Post.trans0 {σ : Type} [HasGen σ Map] {π π1 : Nat → Nat} {T : Nat 
 /-- **Every run of `R` returns**, from a state in `%run` mode with no tag at a label not made yet,
 a good goal and an `ok` state (track L1), with a `Post` (track W10: over any state with a `Gen`
 part, `HasGen`).  Track W20: `ok` off a set `Δ` (below the label counter), and so at the end.
-Track W21: an old label it returns is one of the goal's targets (`GoalT`). -/
+Track W21: an old label it returns is one of the goal's targets (`GoalT`).  Track W28g: from the
+complete block graph (`BGX`; the `%mean` epilogue's apartness reads it at the hint's sub-run). -/
 def RunT {σ : Type} [HasGen σ Map] (R : CGoalL S → List Nat → StateT σ Option (NextL S)) : Prop :=
   ∀ {Δ : Nat → Prop} (π : Nat → Nat) (goal : CGoalL S) (region : List Nat) (g : σ), (HasGen.gen g).drop = false →
-    Below (HasGen.gen g) → GOK π (HasGen.gen g) goal → HasGen.ok Δ g → Ret (R goal region) g (Post Δ π (GoalT goal) g)
+    Below (HasGen.gen g) → BGX (HasGen.gen g) → GOK π (HasGen.gen g) goal → HasGen.ok Δ g →
+      Ret (R goal region) g (Post Δ π (GoalT goal) g)
 
 /-! ## The arms at the invariant -/
 
@@ -585,10 +587,10 @@ variable {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT
 `lf` of `CM` that returns, `LiftRet`; `CM` itself is `liftRet_id`). -/
 theorem runCopyT (hl : LiftRet lf) {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunT rp)
     {π : Nat → Nat} {g : σ} {region : List Nat} {Lp Lb : Lazy S} {th : Jmp} (hd : (HasGen.gen g).drop = false)
-    (hf : Below (HasGen.gen g)) (np : NOK π (HasGen.gen g) ⟨Lp, th⟩) (nb : LOK π (HasGen.gen g) Lb)
-    (hk : HasGen.ok Δ g) {T : Nat → Prop} :
+    (hf : Below (HasGen.gen g)) (hx : BGX (HasGen.gen g)) (np : NOK π (HasGen.gen g) ⟨Lp, th⟩)
+    (nb : LOK π (HasGen.gen g) Lb) (hk : HasGen.ok Δ g) {T : Nat → Prop} :
     Ret (rp (CGoalL.next Lp th) region >>= fun nexA => lf (copyL nexA Lb)) g (Post Δ π T g) := by
-  refine Ret.bind (hp π (CGoalL.next Lp th) region g hd hf np hk) fun nexA g3 h3 => ?_
+  refine Ret.bind (hp π (CGoalL.next Lp th) region g hd hf hx np hk) fun nexA g3 h3 => ?_
   obtain ⟨π2, w3, d3, n3, k3, -⟩ := h3
   refine (hl.ok (copyN_ret d3 n3 (nb.upw w3)) k3 (fun _ _ h => h.1.frOff)
     (fb_copyL fun e he => Or.inr ((lok_nodes n3.laz).2 e he).2)).mono fun nex g4 h4 => ?_
@@ -600,7 +602,8 @@ is the second's across the first's run. -/
 theorem tailT (hl : LiftRet lf) {cod : Bell → Option Bool} {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
     {p : Nomm} (hp : RunT rp) (hh : (hinted cod p).isSome = true) {π : Nat → Nat} {g : σ}
     {region : List Nat} {mq : StateT σ Option (NextL S)} {Lp : Lazy S} (hd : (HasGen.gen g).drop = false)
-    (hf : Below (HasGen.gen g)) {T' : Nat → Prop} (hq : Ret mq g (Post Δ π T' g)) (np : LOK π (HasGen.gen g) Lp)
+    (hf : Below (HasGen.gen g)) (hx : BGX (HasGen.gen g)) {T' : Nat → Prop} (hq : Ret mq g (Post Δ π T' g))
+    (np : LOK π (HasGen.gen g) Lp)
     (nt : ∀ x, T' x → NTat Lp x) {T : Nat → Prop} : Ret (tailM lf cod rp p region mq Lp) g (Post Δ π T g) := by
   unfold tailM
   refine Ret.bind hq fun nexB g1 h1 => ?_
@@ -614,7 +617,8 @@ theorem tailT (hl : LiftRet lf) {cod : Bell → Option Bool} {rp : CGoalL S → 
     by_cases hx : nexB.th.there < (HasGen.gen g).bo
     · exact (nt _ (e1.1 hx)).retarget eb (t2.imp id fun h => Nat.le_trans w1.1.bo h)
     · exact ntat_eb eb (t2.elim (fun h => by rw [h]; exact Nat.not_lt.mp hx) fun h => Nat.le_trans w1.1.bo h)
-  exact (runCopyT hl (Lp := Lp) (th := nexB'.th) hp d2 (w2.1.below hf) ⟨n2.args, n2.th, np.upw w2, nt2⟩ n2.laz k2).mono
+  exact (runCopyT hl (Lp := Lp) (th := nexB'.th) hp d2 (w2.1.below hf) (w2.1.bgx hx) ⟨n2.args, n2.th, np.upw w2, nt2⟩
+    n2.laz k2).mono
     fun nex g' h => Post.trans0 w2 h
 
 end Frames
@@ -627,13 +631,13 @@ theorem ret_re' (g : Gen Map) :
 /-- A block, then a run into it for one register. -/
 theorem emitRunT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl : LiftRet lf)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : RunT rp) {π : Nat → Nat} {g : σ}
-    {region : List Nat} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) {r : Nat}
+    {region : List Nat} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) (hx : BGX (HasGen.gen g)) {r : Nat}
     (hr : r < (HasGen.gen g).re) (b : Blob) (hb : BlkN (HasGen.gen g) b) (hk : HasGen.ok Δ g) {T : Nat → Prop} :
     Ret (lf (emit b) >>= fun o => rp (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) g (Post Δ π T g) := by
   refine Ret.bind (hl.ok (emit_ret b hd hb) hk (fun _ _ h => h.2.1.frOff) (FB.emit' _)) fun o g1 h1 => ?_
   obtain ⟨⟨rfl, u1, b1, r1, -, -, e1, n1⟩, k1⟩ := h1
   exact (hp π (CGoalL.next (ofSure (lazyReg r)) (jmp0 (HasGen.gen g).bo)) region g1 (u1.drop.trans hd) (u1.below hf)
-    (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, lok_ofSure (sok_reg (by omega)), ntat_ofSure _ _⟩) k1).mono
+    (u1.bgx hx) (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, lok_ofSure (sok_reg (by omega)), ntat_ofSure _ _⟩) k1).mono
     fun nex g' h => Post.trans (UpW.of_up u1 π) (fun y hy => by
       subst hy; exact (newE_emitted hb e1 n1).ent) h
 
@@ -678,7 +682,7 @@ theorem doneBlocks_ret {g : Gen Map} (hd : g.drop = false) :
 theorem hintFrameT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl : LiftRet lf)
     {rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hq : RunT rq) {π : Nat → Nat} {g : σ}
     {region : List Nat} {nex : NextL S} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g))
-    (hn : NOK π (HasGen.gen g) nex) (eops pops : List Pole) {K : NextL S → Nat → StateT σ Option (NextL S)}
+    (hx : BGX (HasGen.gen g)) (hn : NOK π (HasGen.gen g) nex) (eops pops : List Pole) {K : NextL S → Nat → StateT σ Option (NextL S)}
     (hK : ∀ (π' : Nat → Nat) (g' : σ) (nexFol : NextL S) (prol : Nat), UpW (HasGen.gen g) π (HasGen.gen g') π' →
       (HasGen.gen g').drop = false → NOK π' (HasGen.gen g') nexFol → nexFol.laz.sure.ned = Need.none →
       HasB (HasGen.gen g') prol → HasGen.ok (fun x => Δ x ∨ x = (HasGen.gen g).bo) g' →
@@ -693,7 +697,7 @@ theorem hintFrameT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
   have k1 : HasGen.ok (fun x => Δ x ∨ x = (HasGen.gen g).bo) g1 := HasGen.ok_mono (t1.grow hk u1.frOff (FB.emit' _))
     fun x h => h.elim Or.inl fun e => Or.inr ⟨Nat.le_of_eq e.symm, by have := (u1.below hf) _ (Or.inl b1); omega⟩
   have d1 := u1.drop.trans hd
-  refine Ret.bind (hq π (CGoalL.next nex.laz (jmp0 (HasGen.gen g).bo)) region g1 d1 (u1.below hf)
+  refine Ret.bind (hq π (CGoalL.next nex.laz (jmp0 (HasGen.gen g).bo)) region g1 d1 (u1.below hf) (u1.bgx hx)
     (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, hn.laz.up u1, ntat_eb (eb_lwf hn.laz) (Nat.le_refl _)⟩) k1)
     fun nexFol1 g2 h2 => ?_
   obtain ⟨π1, w2, d2, n2, k2, -⟩ := h2
