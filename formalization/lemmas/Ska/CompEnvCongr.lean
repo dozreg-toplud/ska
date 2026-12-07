@@ -204,6 +204,135 @@ theorem EnvOn.noRing {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn m
     EnvOn mono env.noRing env'.noRing nm :=
   ⟨h.1.noRing, h.2.1, h.2.2⟩
 
+/-- **The arguments at which the soft run reads `sof`** (`callLS`), on `nm` under `sup`: at a
+direct call `[%2 p q [~ c ~]]` with no memo key, `(made p sup, p, q, c)`.  `%7` runs its second
+part under its first (`sup := some p`); every other case passes `sup` on. -/
+def sofArgs : Option Nomm → Nomm → List (Nomm × Nomm × Nomm × Bell)
+  | sup, Nomm.cons p q => sofArgs sup p ++ sofArgs sup q
+  | sup, Nomm.n2 p q info =>
+    (match info with | some (c, Option.none) => [(made p sup, p, q, c)] | _ => []) ++ sofArgs sup p ++ sofArgs sup q
+  | sup, Nomm.n3 p => sofArgs sup p
+  | sup, Nomm.n4 p => sofArgs sup p
+  | sup, Nomm.n5 p q => sofArgs sup p ++ sofArgs sup q
+  | sup, Nomm.n6 p q r => sofArgs sup p ++ sofArgs sup q ++ sofArgs sup r
+  | sup, Nomm.n7 p q => sofArgs sup p ++ sofArgs (some p) q
+  | sup, Nomm.n10 _ v q => sofArgs sup v ++ sofArgs sup q
+  | sup, Nomm.n11s _ q _ => sofArgs sup q
+  | sup, Nomm.n11d _ h q _ => sofArgs sup h ++ sofArgs sup q
+  | sup, Nomm.n12 p q => sofArgs sup p ++ sofArgs sup q
+  | sup, Nomm.mean p _ q _ _ => sofArgs sup p ++ sofArgs sup q
+  | _, _ => []
+
+/-- **Two tests `sof` agree where the soft run on `nm` under `sup` reads them** (`sofArgs`), at
+every need. -/
+def SofOn (sof sof' : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm) : Prop :=
+  ∀ a ∈ sofArgs sup nm, ∀ nd, sof a.1 a.2.1 a.2.2.1 a.2.2.2 nd = sof' a.1 a.2.1 a.2.2.1 a.2.2.2 nd
+
+/-- An argument of `sofArgs` is a direct call of the nomm with no key, on `(made p ms)`. -/
+theorem sofArgs_call : ∀ (nm : Nomm) (sup : Option Nomm) (a : Nomm × Nomm × Nomm × Bell), a ∈ sofArgs sup nm →
+    (a.2.2.2, Option.none) ∈ callInfos nm ∧ ∃ ms, a.1 = made a.2.1 ms := by
+  intro nm
+  induction nm with
+  | n2 p q info ihp ihq =>
+    intro sup a ha
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with (ha | ha) | ha
+    · rcases info with _ | ⟨c, _ | k⟩ <;> simp at ha
+      subst ha
+      exact ⟨by simp [callInfos], sup, rfl⟩
+    · obtain ⟨h1, h2⟩ := ihp sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+    · obtain ⟨h1, h2⟩ := ihq sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+  | n7 p q ihp ihq =>
+    intro sup a ha
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with ha | ha
+    · obtain ⟨h1, h2⟩ := ihp sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+    · obtain ⟨h1, h2⟩ := ihq _ a ha; exact ⟨by simp [callInfos, h1], h2⟩
+  | n0 _ | n1 _ => intro sup a ha; simp [sofArgs] at ha
+  | n3 p ihp | n4 p ihp | n11s _ p _ ihp =>
+    intro sup a ha
+    simp only [sofArgs] at ha
+    obtain ⟨h1, h2⟩ := ihp sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+  | cons p q ihp ihq | n5 p q ihp ihq | n10 _ p q ihp ihq | n11d _ p q _ ihp ihq | n12 p q ihp ihq
+      | mean p _ q _ _ ihp ihq =>
+    intro sup a ha
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with ha | ha
+    · obtain ⟨h1, h2⟩ := ihp sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+    · obtain ⟨h1, h2⟩ := ihq sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+  | n6 p q r ihp ihq ihr =>
+    intro sup a ha
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with (ha | ha) | ha
+    · obtain ⟨h1, h2⟩ := ihp sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+    · obtain ⟨h1, h2⟩ := ihq sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+    · obtain ⟨h1, h2⟩ := ihr sup a ha; exact ⟨by simp [callInfos, h1], h2⟩
+
+/-- **The nomms of an argument of `sofArgs` call where the nomm or `sup` calls**: a property of
+the bells that holds at the direct calls of `nm` and of `sup` holds at those of `made p sup`, `p`
+and `q`. -/
+theorem sofArgs_bells (R : Bell → Prop) : ∀ (nm : Nomm) (sup : Option Nomm), (∀ c ∈ callBells nm, R c) →
+    (∀ s, sup = some s → ∀ c ∈ callBells s, R c) → ∀ a ∈ sofArgs sup nm,
+      (∀ c ∈ callBells a.1, R c) ∧ (∀ c ∈ callBells a.2.1, R c) ∧ (∀ c ∈ callBells a.2.2.1, R c) := by
+  intro nm
+  induction nm with
+  | n2 p q info ihp ihq =>
+    intro sup hn hs a ha
+    have hp : ∀ c ∈ callBells p, R c := fun c hc => hn c (by simp [callBells, hc])
+    have hq : ∀ c ∈ callBells q, R c := fun c hc => hn c (by simp [callBells, hc])
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with (ha | ha) | ha
+    · rcases info with _ | ⟨c, _ | k⟩ <;> simp at ha
+      subst ha
+      refine ⟨?_, hp, hq⟩
+      unfold made
+      split
+      · exact hs _ rfl
+      · exact hp
+    · exact ihp sup hp hs a ha
+    · exact ihq sup hq hs a ha
+  | n7 p q ihp ihq =>
+    intro sup hn hs a ha
+    have hp : ∀ c ∈ callBells p, R c := fun c hc => hn c (by simp [callBells, hc])
+    have hq : ∀ c ∈ callBells q, R c := fun c hc => hn c (by simp [callBells, hc])
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with ha | ha
+    · exact ihp sup hp hs a ha
+    · exact ihq _ hq (fun s e => by cases e; exact hp) a ha
+  | n0 _ | n1 _ => intro sup _ _ a ha; simp [sofArgs] at ha
+  | n3 p ihp | n4 p ihp | n11s _ p _ ihp =>
+    intro sup hn hs a ha
+    simp only [sofArgs] at ha
+    exact ihp sup (fun c hc => hn c (by simp [callBells, hc])) hs a ha
+  | cons p q ihp ihq | n5 p q ihp ihq | n10 _ p q ihp ihq | n11d _ p q _ ihp ihq | n12 p q ihp ihq
+      | mean p _ q _ _ ihp ihq =>
+    intro sup hn hs a ha
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with ha | ha
+    · exact ihp sup (fun c hc => hn c (by simp [callBells, hc])) hs a ha
+    · exact ihq sup (fun c hc => hn c (by simp [callBells, hc])) hs a ha
+  | n6 p q r ihp ihq ihr =>
+    intro sup hn hs a ha
+    simp only [sofArgs, List.mem_append] at ha
+    rcases ha with (ha | ha) | ha
+    · exact ihp sup (fun c hc => hn c (by simp [callBells, hc])) hs a ha
+    · exact ihq sup (fun c hc => hn c (by simp [callBells, hc])) hs a ha
+    · exact ihr sup (fun c hc => hn c (by simp [callBells, hc])) hs a ha
+
+/-- `EnvOn` at `mono` `|` gives `SofOn` (it compares `sof` at every argument of a call with no key). -/
+theorem SofOn.of_envOn {env env' : CallEnv} {nm : Nomm} (h : EnvOn false env env' nm) (sup : Option Nomm) :
+    SofOn env.sof env'.sof sup nm :=
+  fun a ha nd => ((h.1 _ (sofArgs_call nm sup a ha).1).nary rfl rfl).2 _ _ _ nd
+
+/-- `EnvOn` with the tests `sof` of both environments replaced by one test `s` (track L3: a
+parameter; at `s := env.sof` the second's test is replaced by the first's, `EnvOn mono env
+{ env' with sof := env.sof } nm`). -/
+theorem EnvOn.sofSelf {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm)
+    (s : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) :
+    EnvOn mono { env with sof := s } { env' with sof := s } nm :=
+  ⟨fun i hi => ⟨(h.1 i hi).need, (h.1 i hi).pure, (h.1 i hi).ring, (h.1 i hi).cod,
+    fun hm hk => ⟨((h.1 i hi).nary hm hk).1, fun _ _ _ _ => rfl⟩⟩, h.2.1, h.2.2⟩
+
 /-- **`+hinted` reads the code table at the direct callees.** -/
 theorem hinted_congr {cod cod' : Bell → Option Bool} :
     ∀ nm : Nomm, (∀ i ∈ callInfos nm, cod i.1 = cod' i.1) → hinted cod nm = hinted cod' nm := by
@@ -305,6 +434,19 @@ theorem callLS_congr {env env' : CallEnv} {p q : Nomm} {info : Option (Bell × O
       simp only [callLS, pastL, hp, hn, hpu, hr, hs, hsu]
     · simp only [callLS, pastL, hp, hn, hpu, hr]
 
+/-- **The soft call reads `sof` at its call only**: at `(made p sup) p q c` when `info` is
+`[~ c ~]` (no memo key), nowhere else. -/
+theorem callLS_sof {env : CallEnv} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {p q : Nomm}
+    {info : Option (Bell × Option Noun)} {sup : Option Nomm}
+    (hf : ∀ c, info = some (c, Option.none) → ∀ nd, sof (made p sup) p q c nd = env.sof (made p sup) p q c nd)
+    (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (goal : CGoalL S) (region : List Nat) :
+    (callLS { env with sof := sof } rp rq p q info sup goal region : CMS Map (NextL S)) =
+      callLS env rp rq p q info sup goal region := by
+  rcases info with _ | ⟨c, _ | k⟩
+  · rfl
+  · simp only [callLS, hf c rfl]
+  · rfl
+
 /-- The same for the call of the hinted run with no ring (`callLM`: `callL`, or `callDM` at
 `mono` `&`; a ring with no key gives no run, so the rings are read too). -/
 theorem callLM_congr {env env' : CallEnv} {mono : Bool} {p q : Nomm} {info : Option (Bell × Option Noun)}
@@ -344,6 +486,11 @@ local macro "subc% " h:term : term =>
 local macro "subs% " hs:term : term =>
   `(SndOn.sub $hs fun i hi => by simp [callInfos, hi])
 
+/-- `SofOn` of a part from that of the nomm (the part run under the same `sup`, or `%7`'s second
+part under `some p`). -/
+local macro "sofs% " hf:term : term =>
+  `(fun a ha => $hf a (by simp [sofArgs, ha]))
+
 /-- `+sound` of a part `p`: the two agree there. -/
 local macro "snd% " hs:term:max p:term:max : term =>
   `(SndOn.eq (m := $p) $hs fun i hi => by simp [callInfos, hi])
@@ -358,6 +505,11 @@ local macro "env_case" : tactic =>
 (`runLCHR`, `runLCS2`) the hypothesis `SndOn` comes after `EnvOn`. -/
 local macro "env1 " ihp:ident p:ident : tactic => `(tactic| (
   first
+  | (intro h hs sup hf
+     have ep := $ihp (sub% h) (subs% hs) sup (sofs% hf)
+     have sp := snd% hs $p
+     have cp := EnvOnC.hinted (nm := $p) (subc% h)
+     funext goal region; env_case)
   | (intro h hs sup
      have ep := $ihp (sub% h) (subs% hs)
      have sp := snd% hs $p
@@ -371,6 +523,11 @@ local macro "env1 " ihp:ident p:ident : tactic => `(tactic| (
 /-- A case with two parts. -/
 local macro "env2 " ihp:ident ihq:ident p:ident q:ident : tactic => `(tactic| (
   first
+  | (intro h hs sup hf
+     have ep := $ihp (sub% h) (subs% hs) sup (sofs% hf); have eq := $ihq (sub% h) (subs% hs) sup (sofs% hf)
+     have sp := snd% hs $p; have sq := snd% hs $q
+     have cp := EnvOnC.hinted (nm := $p) (subc% h); have cq := EnvOnC.hinted (nm := $q) (subc% h)
+     funext goal region; env_case)
   | (intro h hs sup
      have ep := $ihp (sub% h) (subs% hs); have eq := $ihq (sub% h) (subs% hs)
      have sp := snd% hs $p; have sq := snd% hs $q
@@ -486,11 +643,14 @@ theorem runLCH_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm →
     funext goal region; env_case
   | _ => intro _ _ sup; funext goal region; simp only [runLCH] <;> rfl
 
-/-- **THE CONGRUENCE of the soft run** (`mono` `|`), under `EnvOn` and `SndOn`: since track I8
-`runLCS2` has the hint cases of `+run`, so it reads the purity at the traps of the constant
-`%mean`s too; it reads `+sound` at parts of the nomm (track V1). -/
-theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm → NeedOrd → Bool) :
-    ∀ (nm : Nomm), EnvOn false env env' nm → SndOn snd snd' nm → ∀ (sup : Option Nomm),
+/-- **THE CONGRUENCE of the soft run, with `sof` compared where the run reads it** (track L2): two
+environments that agree but for `sof` as `EnvOn` asks (`EnvOn false env { env' with sof := env.sof }`)
+and whose tests `sof` agree at the arguments the run passes (`SofOn`, at `(made p sup) p q c` of every
+call with no key) give the same run.  `runLCS2_congr` (`EnvOn`, `sof` at every argument) is its
+instance. -/
+theorem runLCS2_congr_sof [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm → NeedOrd → Bool) :
+    ∀ (nm : Nomm), EnvOn false env { env' with sof := env.sof } nm → SndOn snd snd' nm → ∀ (sup : Option Nomm),
+      SofOn env.sof env'.sof sup nm →
       (runLCS2 env snd sup nm : CGoalL S → List Nat → CMS Map (NextL S)) = runLCS2 env' snd' sup nm := by
   intro nm
   induction nm with
@@ -498,36 +658,52 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm �
   | n3 p ihp => env1 ihp p
   | n4 p ihp => env1 ihp p
   | n5 p q ihp ihq => env2 ihp ihq p q
-  | n7 p q ihp ihq => env2 ihp ihq p q
+  | n7 p q ihp ihq =>
+    intro h hs sup hf
+    have ep := ihp (sub% h) (subs% hs) sup (sofs% hf); have eq := ihq (sub% h) (subs% hs) (some p) (sofs% hf)
+    funext goal region; env_case
   | n10 a v q ihv ihq => env2 ihv ihq v q
   | n11s tag q body ihq => env1 ihq q
   | n11d tag hn q body ihh ihq => env2 ihh ihq hn q
   | n12 p q ihp ihq => env2 ihp ihq p q
   | n6 p q r ihp ihq ihr =>
-    intro h hs sup
-    have ep := ihp (sub% h) (subs% hs); have eq := ihq (sub% h) (subs% hs); have er := ihr (sub% h) (subs% hs)
+    intro h hs sup hf
+    have ep := ihp (sub% h) (subs% hs) sup (sofs% hf); have eq := ihq (sub% h) (subs% hs) sup (sofs% hf)
+    have er := ihr (sub% h) (subs% hs) sup (sofs% hf)
     have cp := EnvOnC.hinted (nm := p) (subc% h)
     have hu : unsoundQR snd q r = unsoundQR snd' q r := funext fun n => by
       simp only [unsoundQR, snd% hs q, snd% hs r]
     have s6 := fun rp rq rr => sixNextLCS_congr (S := S) (Map := Map) cp rp rq rr q r hu
     funext goal region; env_case
   | n2 p q info ihp ihq =>
-    intro h hs sup
-    have ep := ihp (sub% h) (subs% hs); have eq := ihq (sub% h) (subs% hs)
+    intro h hs sup hf
+    have ep := ihp (sub% h) (subs% hs) sup (sofs% hf); have eq := ihq (sub% h) (subs% hs) sup (sofs% hf)
     funext goal region
     simp only [runLCS2, ep, eq]
-    exact callLS_congr (fun b k e => h.1 (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
+    rw [callLS_congr (fun b k e => h.1 (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup
+      goal region]
+    exact callLS_sof (fun c e nd => hf (made p sup, p, q, c) (by subst e; simp [sofArgs]) nd) _ _ goal region
   | mean p b q body k ihp ihq =>
-    intro h hs sup
-    have ep := ihp (sub% h) (subs% hs); have eq := ihq (sub% h) (subs% hs)
+    intro h hs sup hf
+    have ep := ihp (sub% h) (subs% hs) sup (sofs% hf); have eq := ihq (sub% h) (subs% hs) sup (sofs% hf)
     have sp := snd% hs p; have sq := snd% hs q
     have mk : meanKonst env b k = meanKonst env' b k := by
       rcases k with _ | n
       · rfl
-      · simp only [meanKonst, h.2.1 b (by simp [meanBells])]
+      · have hp : env.pure b = env'.pure b := h.2.1 b (by simp [meanBells])
+        simp only [meanKonst, hp]
     have nb : env.need b = env'.need b := h.2.2 rfl b (by simp [trapBells])
     funext goal region; env_case
-  | _ => intro _ _ sup; funext goal region; simp only [runLCS2, runLC] <;> rfl
+  | _ => intro _ _ sup _; funext goal region; simp only [runLCS2, runLC] <;> rfl
+
+/-- **THE CONGRUENCE of the soft run** (`mono` `|`), under `EnvOn` and `SndOn`: since track I8
+`runLCS2` has the hint cases of `+run`, so it reads the purity at the traps of the constant
+`%mean`s too; it reads `+sound` at parts of the nomm (track V1).  The instance of
+`runLCS2_congr_sof` where `sof` agrees at every argument. -/
+theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm → NeedOrd → Bool) :
+    ∀ (nm : Nomm), EnvOn false env env' nm → SndOn snd snd' nm → ∀ (sup : Option Nomm),
+      (runLCS2 env snd sup nm : CGoalL S → List Nat → CMS Map (NextL S)) = runLCS2 env' snd' sup nm :=
+  fun nm h hs sup => runLCS2_congr_sof snd snd' nm (h.sofSelf env.sof) hs sup (SofOn.of_envOn h sup)
 
 /-! ## The finishers -/
 
@@ -573,15 +749,45 @@ theorem finishLFCR_congr {env env' : CallEnv} {nm : Nomm} (h : EnvOnC false env 
   unfold finishLFCR runLCR
   rw [runLCMR_congr false nm h, finPes_ring_congr pes hp]
 
-/-- **The final pass with soft calls**, the same, in the environment and in `+sound`. -/
+/-- **The final pass with soft calls**, the same, in the environment and in `+sound`; since track
+L3 with `sof` compared only where the run reads it (`runLCS2_congr_sof` at `sup := ~`): the
+environments agree but for `sof` as `EnvOn` asks (`h`), and their tests at `sofArgs ~ nm` (`hf`).
+Under `EnvOn false env env' nm` the two are `h.sofSelf env.sof` and `SofOn.of_envOn h ~`. -/
 theorem finishLFCS2_congr {env env' : CallEnv} {snd snd' : Nomm → NeedOrd → Bool} (tapS : Map SoftCall → List (Nat × SoftCall))
-    {nm : Nomm} (h : EnvOn false env env' nm) (hs : SndOn snd snd' nm) (ord : NeedOrd) (less : Cape)
+    {nm : Nomm} (h : EnvOn false env { env' with sof := env.sof } nm) (hf : SofOn env.sof env'.sof Option.none nm)
+    (hs : SndOn snd snd' nm) (ord : NeedOrd) (less : Cape)
     (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) (hp : ∀ x ∈ pes, env.ring x.1 = env'.ring x.1) :
     finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes =
       finishLFCS2 (S := S) env' snd' tapS nm ord less bake pes := by
   unfold finishLFCS2
-  rw [runLCS2_congr snd snd' nm h hs, finPes_ring_congr pes hp]
+  rw [runLCS2_congr_sof snd snd' nm h hs Option.none hf, finPes_ring_congr pes hp]
+
+/-- **Two environments agree where the final pass on `nm` reads them** (track L3, the agreement the
+fields `fix` and `loop.fdata` of `LinkedLeft` ask): as `EnvOn false` asks but for the test `sof`
+(`env`'s own test on both sides), the tests at the arguments the soft run passes (`SofOn` at
+`sofArgs ~ nm`), and the ring at the bell `b` when the finish is pessimized (`finPes`). -/
+def FinOn (env env' : CallEnv) (nm : Nomm) (b : Bell) (pes : Option NeedOrd) : Prop :=
+  EnvOn false env { env' with sof := env.sof } nm ∧ SofOn env.sof env'.sof Option.none nm ∧
+    (pes ≠ Option.none → env.ring b = env'.ring b)
+
+/-- `EnvOn false` and the rings at the bell give `FinOn`. -/
+theorem FinOn.of_envOn {env env' : CallEnv} {nm : Nomm} {b : Bell} {pes : Option NeedOrd}
+    (h : EnvOn false env env' nm) (hr : pes ≠ Option.none → env.ring b = env'.ring b) : FinOn env env' nm b pes :=
+  ⟨h.sofSelf env.sof, SofOn.of_envOn h Option.none, hr⟩
+
+/-- **The final pass is the same at two environments that agree where it reads them.** -/
+theorem FinOn.finish {env env' : CallEnv} {nm : Nomm} {b : Bell} {pes : Option NeedOrd} (h : FinOn env env' nm b pes)
+    (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall)) (ord : NeedOrd) (less : Cape)
+    (bake : Need → Need × List (Nat × Noun)) :
+    finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake (pes.map fun np => (b, np)) =
+      finishLFCS2 (S := S) env' snd tapS nm ord less bake (pes.map fun np => (b, np)) := by
+  refine finishLFCS2_congr tapS h.1 h.2.1 (SndOn.refl snd nm) ord less bake _ fun x hx => ?_
+  cases pes with
+  | none => cases hx
+  | some np =>
+    obtain rfl : (b, np) = x := Option.some.inj hx
+    exact h.2.2 (Option.some_ne_none np)
 
 end Comp
 end SkaModel

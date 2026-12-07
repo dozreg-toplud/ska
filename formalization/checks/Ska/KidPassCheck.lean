@@ -264,17 +264,19 @@ def diag591 : List (Nat × List (List Nat) × Nat × Nat) :=
 #guard diag591 == [(0, [[1117]], 2, 2), (1, [[1117]], 2, 2), (2, [[1117]], 2, 2), (3, [[1141, 1139]], 0, 2),
   (4, [[1141, 1139]], 0, 2), (5, [[1141, 1139]], 0, 2), (6, [[1141, 1139]], 0, 2)]
 
-/-- Over the 1,076 raw straights: `(straights, block maps, (bad block, map) pairs, highest level,
-failures (index, map))`. -/
-def corpus : Nat × Nat × Nat × Nat × List (Nat × Nat) :=
-  data.foldl (fun (ns, nst, nb, ml, fs) c =>
+/-- Over the raw straights `xs` (all 1,076 by default): `(straights, block maps, (bad block, map) pairs, highest
+level, failures (index, map))`. -/
+def corpus (xs : List Case := data) : Nat × Nat × Nat × Nat × List (Nat × Nat) :=
+  xs.foldl (fun (ns, nst, nb, ml, fs) c =>
     let tr := trace (unmug c.blks)
     let rs := tr.zipIdx.map fun ((_, l'), i) => (i, levels argsIn 3 c.nargs l')
     (ns + 1, nst + tr.length, nb + (rs.map fun r => r.2.length).foldl (· + ·) 0,
      rs.foldl (fun m r => r.2.foldl (fun m x => max m x.2.1) m) ml,
      fs ++ (rs.filterMap fun r => if r.2.all (·.2.2 != 0) then none else some (c.idx, r.1)))) (0, 0, 0, 0, [])
 
-#guard corpus == (1076, 7628, 535, 1, [])
+-- on all 1,076: `(1076, 7628, 535, 1, [])` (the full sweep: `tools/sweeps/KidPassCheck.lean`, re-run 2026-12-07:
+-- same); here the slice `data20`
+#guard KidPassCheck.corpus data20 == (54, 384, 60, 1, [])
 
 end KidPassCheck
 end SkaModel

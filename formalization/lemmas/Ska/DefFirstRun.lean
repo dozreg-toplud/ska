@@ -712,18 +712,16 @@ structure SoftGaps (bs : Map Blob) (u : Nat → Nat) (cs : List SoftCall) (o las
 def softDfn (tops : List (Nat × Nat × Need)) : List Nat :=
   ((softTriesP tops).map fun (_, _, n) => flattenNeed n).flatten
 
-/-- **The case of `+soft-emit` that is a theorem** (track O49j, `softInv_k1`, `DefFirstRunK1.lean`): an
-entry of kind 1 (`%jsp` / `%jsf` at `pes`) with tries whose `+soft-free` holds before the entry (the
-tries go after `last`). -/
-def SoftK1 (o : Nat) (s : SoftCall) (g : Comp.Gen Map) : Prop :=
-  s.kin = 1 ∧ ∃ opsC topsC g1, (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
-    CM Map (List Pole × List (Nat × Nat × Need))) g = some ((opsC, topsC), g1) ∧ softTriesP topsC ≠ [] ∧
-    softFreeF g.blocks s.last (softDfn topsC) (softFuel g.blocks) [o] [] = some true
+/-- **The case of `+soft-emit` that is a theorem** (track O49j, `softInv_k1`, `DefFirstRunK1.lean`; track
+O49k: both branches of `+soft-free`, the tries after `last` or before the key with a flag): an entry of
+kind 1 (`%jsp` / `%jsf` at `pes`) with tries. -/
+def SoftK1 (s : SoftCall) (g : Comp.Gen Map) : Prop := s.kin = 1 ∧ SoftTries s g
 
 /-- **What the case `SoftK1` asks** (track O49j; OPEN; EXECUTED, `checks/Ska/DefFirstRunK1Check.lean`
 [30], 0 failures; `sese` is part of [22]), before the entry (`g`, `u` its `unproxy`) and after it (`g'`):
 `lab` `jmp` labels and jumps below `bo`, `ent` the run's entry too; `heads` no later entry has its head at
-`last`; `gaps`: at the cut, the three gaps of the region (`SoftGaps`, [29]), the tops' sources modulo
+`last`; `gaps`: at the cut, when `+soft-free` holds before the entry (track O49k; the flag branch
+needs none of it), the three gaps of the region (`SoftGaps`, [29]), the tops' sources modulo
 `u` are no try register, and what `+soft-cons` reads and its answer, modulo `u`, are no try register
 (`u` does not keep every try's source: it moves some in six entries of the fourth set); `ned` every register of the call's need modulo `u` is live at
 `last` in the virtual form of the entry and those after it; `sese` the structural facts of the
@@ -735,6 +733,7 @@ structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall))
   heads : ∀ c ∈ rest, c.2.head ≠ s.last
   gaps : ∀ opsC topsC g1, (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
     CM Map (List Pole × List (Nat × Nat × Need))) g = some ((opsC, topsC), g1) →
+    softFreeF g.blocks s.last (softDfn topsC) (softFuel g.blocks) [o] [] = some true →
     SoftGaps g.blocks (unproxy g.cond) (rest.map Prod.snd) o s.last (softDfn topsC) ∧
     (∀ t ∈ topsC, unproxy g.cond t.2.1 ∉ softDfn topsC) ∧
     ∀ kon rub g2, (softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) s.ned 1 s.b.less :
@@ -774,7 +773,7 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) →
     (softEmit o s : CM Map Unit) g = some (x, g') → SoftTries s g →
     SoftInv nex.th.there ((o, s) :: rest) g →
-    (¬ SoftK1 o s g → SoftInv nex.th.there rest g') ∧ (SoftK1 o s g → SoftK1Facts nex.th.there o s rest g g')
+    (¬ SoftK1 s g → SoftInv nex.th.there rest g') ∧ (SoftK1 s g → SoftK1Facts nex.th.there o s rest g g')
   pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →

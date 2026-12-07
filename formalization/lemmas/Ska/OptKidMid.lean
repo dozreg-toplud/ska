@@ -160,6 +160,51 @@ theorem mid_test {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some 
       · exact Or.inl ⟨rfl, Or.inr ⟨hall, rfl, rfl, e⟩⟩
   | _ => simp [TestSide] at hT
 
+/-! ### The level induction of `MidKey` (track O50g): its frame
+
+`MidKey` over the union of the levels before follows from `MidKey` at every level (the levels stabilize,
+`exN_sup`), and at level `0` it holds (no edge is excluded; every jump after has a lift, `ssk_mfin`).  OPEN: the
+step from the levels `≤ k` to `k + 1`, mutual with the kid transport (O50c 7.3-7.6). -/
+
+/-- No edge excluded: every list of blocks is kept. -/
+theorem keptPath_of_none {ex : Nat → Nat → Prop} (h : ∀ P Y, ¬ ex P Y) : ∀ L, KeptPath ex L
+  | Y :: P :: p => keptPath_cons.mpr ⟨h P Y, keptPath_of_none h (P :: p)⟩
+  | [_] => trivial
+  | [] => trivial
+
+/-- `keptPath_mono` for a SEGMENT of a path from `0`: the inclusion is asked at the reachable edges only. -/
+theorem keptPath_seg_mono {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, REdge bl P Y → ex P Y → ex' P Y) :
+    ∀ (A : List Nat) (Y : Nat) {Q : List Nat}, BPath bl (Y :: (A ++ Q)) → KeptPath ex' (Y :: A) → KeptPath ex (Y :: A)
+  | [], _, _, _, _ => trivial
+  | a :: A, _, _, hB, h => by
+    cases hB with
+    | step hp hb hj =>
+      exact keptPath_cons.mpr ⟨fun hx => (keptPath_cons.mp h).1
+        (hex _ _ ⟨_, _, ssk_bpath_reach hp _ List.mem_cons_self, hb, hj, rfl⟩ hx),
+        keptPath_seg_mono hex A a hp (keptPath_cons.mp h).2⟩
+
+/-- **The key step at level `0`**: nothing is excluded before, and every jump after has a lift (`ssk_mfin`). -/
+theorem midKey_zero (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop} :
+    MidKey bl bl' (ExN bl one cp 0) ex' dead := by
+  intro P b' j' _ hb hj _ _
+  obtain ⟨b, f', hb0, hf, rfl⟩ := hM.back hb
+  obtain ⟨j, hj0, l, hl⟩ := (ssk_mfin hf).1 _ hj
+  exact ⟨b, j, l, hb0, hj0, hl, keptPath_of_none (fun _ _ h => h.elim) _⟩
+
+/-- **The key step over the union of the levels before** from the key step at every level (the levels stabilize,
+`exN_sup`; the lift's edges are reachable, `awi_reach_bpath`, `ssk_chain_bpath`). -/
+theorem midKey_union (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop}
+    (h : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead) : MidKey bl bl' (ExU bl one cp) ex' dead := by
+  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp)
+  intro P b' j' hπ hb hj hn hd
+  obtain ⟨bP, j, l, hbP, hjP, hl, hkl⟩ := h K P b' j' hπ hb hj hn hd
+  obtain ⟨π, hπ', -⟩ := hπ
+  obtain ⟨q, hq⟩ := awi_reach_bpath (ssk_mid_reach hM (ssk_bpath_reach hπ' P List.mem_cons_self))
+  have hB : BPath bl (j'.there :: ((l ++ [P]) ++ q)) := by
+    simpa using ssk_chain_bpath hl _ (BPath.step hq hbP hjP)
+  exact ⟨bP, j, l, hbP, hjP, hl,
+    keptPath_seg_mono (fun x y hR hx => let ⟨k, hk⟩ := hx; hK x y hR k hk) (l ++ [P]) j'.there hB hkl⟩
+
 end mid
 
 #check @ExU
@@ -172,6 +217,10 @@ end mid
 #check @mid_key_false
 #check @mid_dom
 #check @mid_test
+#check @keptPath_of_none
+#check @keptPath_seg_mono
+#check @midKey_zero
+#check @midKey_union
 
 end Opt
 end SkaModel

@@ -505,9 +505,10 @@ with the labels is duplicate-free at all 84 (the results have up to 8 entries). 
 `TailAnn` (`doneGS_tailAnn`); `tailAnnB` is its nomm side (pure, `[7 p q]` with `p` pure of
 `consShape`, `[6 c a b]` with `c` pure, the direct call with `p` pure). -/
 
-/-- The nomm side of `TailAnn`. -/
+/-- The nomm side of `TailAnn` (track B6: at a `%7`, `p` of `consShape` or `q` without `%6`, also not in
+the subject of a call of `q`: `sixCount`; B5's had `consShape` only and held at 18). -/
 def tailAnnB : Nomm → Bool
-  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && consShape p && tailAnnB q)
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || sixCount q == 0) && tailAnnB q)
   | Nomm.n6 c a b => c.pure && tailAnnB a && tailAnnB b
   | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
   | nm => nm.pure
@@ -532,17 +533,249 @@ def labRows : List (Bool × Bool × Nat) := memberEnvs.map fun (e, nm) => labRow
 -- `DirFragLabs` at the 84 members: all return, all apart; 8 entries at most
 #guard (labRows.length, (labRows.filter (·.1)).length, (labRows.filter (·.2.1)).length,
   (labRows.map (·.2.2)).foldl max 0) = (84, 84, 84, 8)
--- `TailAnn`'s nomm side at the members, and how many of those `tailOnly` counts
-/-- `tailAnnB` with the other half of `shapeOK`'s `%7` clause: `p` pure, `q` without `%6`. -/
-def tailAnnB6 : Nomm → Bool
-  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || noSix q) && tailAnnB6 q)
-  | Nomm.n6 c a b => c.pure && tailAnnB6 a && tailAnnB6 b
-  | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
+-- `TailAnn`'s nomm side at 72 of the 84 members: every member that calls only at the tail
+-- (`tailOnly`); B5's (`consShape` only at a `%7`) held at 18, `noSix q` (stopping at a call) at 72 too
+#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter fun nm => tailOnly nm != tailAnnB nm).length)
+  = (72, 0)
+
+/-! ## `DirFragLabs` beyond the members (track B6): small nomms of the class
+
+`DirFragLabs` is asked of EVERY nomm of the class, so it is tested here on the call-free part of
+`DirFrag` (pure, `shapeOK`) beyond the 84 members: every nomm built from `[0 2]`, `[0 3]`, `[0 6]`,
+`[1 0]` by a cons or a `%6` (`lv1`), then a `%7`, a cons or a `%6` of two of those (`lv2`), then a `%7`
+or a cons of one of `lv2` with a `%6` whose branches are cells (`lv3`: a cons-shaped `p` splits the
+forked need of `q`, and `+copy` merges the forks at the same label, `mergeForks`).  Under `%done`
+from `gen0` (at the first member's env): all run, the jump and the entries' labels are apart at all.
+-/
+
+/-- 0 no run, 1 the jump and the labels apart, 2 a label repeats, 3 the jump among the labels; and the
+number of entries. -/
+def labCode (env : CallEnv) (nm : Nomm) : Nat × Nat :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, _) =>
+    let ls := (entries nex.laz).map Prod.fst
+    (if ls.eraseDups.length != ls.length then 2 else if ls.contains nex.th.there then 3 else 1, ls.length)
+  | none => (0, 0)
+
+def lv0 : List Nomm := [Nomm.n0 2, Nomm.n0 3, Nomm.n0 6, Nomm.n1 (A 0)]
+def lv1 : List Nomm := lv0 ++ (lv0.flatMap fun a => lv0.flatMap fun b => [Nomm.cons a b, Nomm.n6 (Nomm.n0 2) a b])
+def lv2 : List Nomm := (lv1.flatMap fun a => lv1.flatMap fun b =>
+  [Nomm.n7 a b, Nomm.cons a b, Nomm.n6 (Nomm.n0 3) a b]).filter fun nm => nm.pure && shapeOK nm
+def forks : List Nomm := [Nomm.n6 (Nomm.n0 2) (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (Nomm.cons (Nomm.n0 3) (Nomm.n0 2)),
+  Nomm.n6 (Nomm.n0 2) (Nomm.n0 6) (Nomm.n0 3)]
+def lv3 : List Nomm := (lv2.flatMap fun a => forks.flatMap fun b => [Nomm.n7 a b, Nomm.cons a b, Nomm.n7 b a]).filter
+  fun nm => nm.pure && shapeOK nm
+
+def labCodes : List (Nat × Nat) := (memberEnvs.take 1).flatMap fun (e, _) => (lv2 ++ lv3).map (labCode e)
+
+-- 14,096 nomms of the class: all run, the jump and the labels apart at all; up to 8 entries
+#guard ((lv2 ++ lv3).length, counts [0, 1, 2, 3] (labCodes.map (·.1)), (labCodes.map (·.2)).foldl max 0) =
+  (14096, [0, 14096, 0, 0], 8)
+
+/-! ## The 12 off-tail members park (track B7)
+
+`DirFragDone` is asked at the 12 members that call off the tail.  Every direct call of the 84 has the
+subject `[0 a]`, and the 12 call in a `%7` chain that is the new part of a `%10` or a half of a cons.
+A direct call to a callee that is not pure is hinted (`hinted`: `cod b` is `some false`, negated), so
+the `+past` in front of it parks the need of the other half (a cons) or of the recipient (`%10`) when
+that need asks something.  EXECUTED: with the calls unhinted (`cod` saying every callee is pure, so
+`+past` never parks over a call) the run under `%done` from `gen0` differs (fewer blocks: no parking
+block) at all 12, and at none of the 72 that call only at the tail.  So `DirFragDone` at the 12 needs
+a cons and a `%10` with a parked half in the new tower (`NextGC0` / `DoneGS`), which neither tower has
+for `%10`; the calls themselves run at entry-free goals there (`nextGC0_dirN`). -/
+
+/-- The subjects of the direct calls of a nomm. -/
+def callPs : Nomm → List Nomm
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n10 _ p q => callPs p ++ callPs q
+  | Nomm.n3 p | Nomm.n4 p => callPs p
+  | Nomm.n6 c a b => callPs c ++ callPs a ++ callPs b
+  | Nomm.n2 p q (some _) => p :: (callPs p ++ callPs q)
+  | Nomm.n2 p q Option.none => callPs p ++ callPs q
+  | _ => []
+
+/-- The run's blocks and entries under `%done` from `gen0`. -/
+def runShape (env : CallEnv) (nm : Nomm) : Option (Nat × Nat) :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, g) => some (g.bo, (entries nex.laz).length)
+  | none => none
+
+/-- The calls unhinted: `cod` says every callee is pure. -/
+def unh (env : CallEnv) : CallEnv := { env with cod := fun _ => some true }
+
+def parks (env : CallEnv) (nm : Nomm) : Bool := runShape env nm != runShape (unh env) nm
+
+-- every direct call of the 84 members has the subject `[0 a]`, `a ≥ 1` (102 calls)
+#guard ((memberNomms.flatMap callPs).length, (memberNomms.flatMap callPs).all fun p =>
+  match p with | Nomm.n0 a => a != 0 | _ => false) = (102, true)
+-- `+past` parks over a call at all 12 off-tail members, at none of the 72 tail-only ones
+#guard ((memberEnvs.filter fun (e, nm) => !tailOnly nm && parks e nm).length,
+  (memberEnvs.filter fun (e, nm) => tailOnly nm && parks e nm).length) = (12, 0)
+
+/-- The nomm side of `TailCalls` (`Glue/DirFrag.lean`, track B7): pure, `[7 p q]` with `p` pure, the
+direct call `[2 p [1 k] b]` with `p` pure and the callee not pure. -/
+def tailCallsB (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && tailCallsB env q)
+  | Nomm.n2 p (Nomm.n1 _) (some (bl, Option.none)) => p.pure && !env.pure bl
   | nm => nm.pure
 
--- `TailAnn`'s nomm side at 18 of the 84 members; with `q` without `%6` in place of `p` of
--- `consShape` at a `%7`, 72: the 54 others have a `[7 p q]` whose `p` is not of `consShape`
-#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter tailAnnB6).length,
-  (memberNomms.filter fun nm => tailOnly nm && !tailAnnB nm).length) = (18, 72, 54)
+-- `DirFragLabs` is proved on `TailCalls` without `%6` (no entry): 35 of the 84 members; asked at 49
+#guard ((memberEnvs.filter fun (e, nm) => tailCallsB e nm && sixCount nm == 0).length,
+  (memberEnvs.filter fun (e, nm) => !(tailCallsB e nm && sixCount nm == 0)).length) = (35, 49)
+
+/-! ## Where the 12 park, by kind (track B8)
+
+The `+past` sites of the 12 off-tail members, read off the nomm (`parkSites`, a code `10 k + j` per
+cons or `%10` with a hinted part, `hinted env.cod _ = some true`).  `k = 1`: a cons whose tail is
+hinted, so `+past` parks the head's half of the goal and the head runs at a goal with that one entry
+(`j = 1`: the head is pure of `consShape`, `2`: it calls).  `k = 2`: a cons whose head is hinted, so
+`+past` parks the tail's result (`j = 1`: the tail is pure without `%6`, its result has no entry;
+`2`: it calls, `TailCalls` without `%6`; `3`: other).  `k = 3`: a `%10` whose new part `v` is
+hinted, so `+past` parks the recipient's half of the goal (`j = 1`: the recipient is `[1 k]`, `2`:
+`[0 1]`, `3`: other).  `k = 4`: a `%10` whose recipient is hinted, so `+past` parks the new part's
+result (`j = 1`: `v` pure without `%6`).  EXECUTED: 22 sites, `[11, 12, 21, 22, 23, 31, 32, 41]` counted
+`[2, 2, 4, 1, 1, 9, 2, 1]`; every cons and `%10` site runs at an entry-free goal (the members' shapes,
+B7's skeletons).  Members 11 and 12 park only at kind 21, member 10 only at kind 11. -/
+
+/-- The parking sites of a nomm, coded as above. -/
+def parkSites (env : CallEnv) : Nomm → List Nat
+  | Nomm.cons p q =>
+    let h := fun nm => hinted env.cod nm == some true
+    (if h q then [if p.pure && consShape p then 11 else if h p then 12 else 13] else []) ++
+    (if h p then [if q.pure && sixCount q == 0 then 21
+      else if tailCallsB env q && sixCount q == 0 then 22 else 23] else []) ++
+    parkSites env p ++ parkSites env q
+  | Nomm.n10 _ v q =>
+    let h := fun nm => hinted env.cod nm == some true
+    (if h v then [match q with | Nomm.n1 _ => 31 | Nomm.n0 1 => 32 | _ => 33] else []) ++
+    (if h q then [if v.pure && sixCount v == 0 then 41 else 42] else []) ++
+    parkSites env v ++ parkSites env q
+  | Nomm.n7 p q | Nomm.n5 p q => parkSites env p ++ parkSites env q
+  | Nomm.n6 c a b => parkSites env c ++ parkSites env a ++ parkSites env b
+  | Nomm.n3 p | Nomm.n4 p => parkSites env p
+  | Nomm.n2 p q _ => parkSites env p ++ parkSites env q
+  | _ => []
+
+def offSites : List (List Nat) := (memberEnvs.filter fun (_, nm) => !tailOnly nm).map fun (e, nm) => parkSites e nm
+
+-- 22 sites at the 12, none at the 72; by kind
+#guard ((offSites.map List.length).foldl (· + ·) 0,
+  ((memberEnvs.filter fun (_, nm) => tailOnly nm).map fun (e, nm) => (parkSites e nm).length).foldl (· + ·) 0,
+  counts [11, 12, 21, 22, 23, 31, 32, 41] offSites.flatten) = (22, 0, [2, 2, 4, 1, 1, 9, 2, 1])
+-- members 11 and 12 park only at kind 21 (a hinted head, a pure tail), member 10 only at kind 11
+#guard (offSites.filter fun l => l.all (· == 21)).length = 2 ∧ (offSites.filter fun l => l.all (· == 11)).length = 1
+
+/-! ## ConsPark (track B9)
+
+`DirFragDone` is no longer asked at `ConsPark` (`doneGS_consPark`): a cons whose head is in
+`TailAnn` without `%6`, calls at an axis and is hinted (so `+past` parks the tail's result), over a
+pure tail of `shapeOK` without `%6` (the nomm side, `consParkB`).  EXECUTED: 1 of the 84 members
+(member 11), one of the 12 off-tail members. -/
+
+def consParkB (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => tailAnnB p && sixCount p == 0 && Glue.callsAt0 p && hinted env.cod p == some true &&
+      q.pure && shapeOK q && sixCount q == 0
+  | _ => false
+
+#guard ((memberEnvs.filter fun (e, nm) => consParkB e nm).length,
+  (memberEnvs.filter fun (e, nm) => consParkB e nm && tailOnly nm).length) = (1, 0)
+
+/-! ## The parked half (track B10, TEST FIRST)
+
+The 15 sites where `+past` parks the HALF of a goal (B8's kinds 11, 12, 31, 32: a cons whose tail is
+hinted, a `%10` whose new part `v` is hinted), at members 1 to 10.  `runLC_consG_apart` and
+`runLC_ten_apart` now take any part apart (`nh`: the half after `+past`, B10).  Each site is run here
+alone at the representative goal `[this r]` (the goal of a cons under `%done`; the real goal at the
+site is entry-free, B8): the split (or `+into`) at its block `o`, then `+past` of the half behind
+the hinted part, the hinted part at `nh`, the other part `p` at the parked half, the copy.
+EXECUTED: at all 15 the half is parked (`nh = [bunt ~ [o+1 hed]]`, the parking block `o+1 = [hop o]`
+right after the split's or `+into`'s, so it is NOT in the hinted part's range); `p` is `[1 k]` at 10,
+`[0 1]` at 2, of `consShape` at 1, a call at 2 (kind 12, the head calls too); `p` FILLS the parked
+entry (`+mede` or the call's `+kerf` add one op to block `o+1`, the entry is gone from `p`'s result)
+exactly where `p` is `[1 k]` or a call, and KEEPS it (no op, the entry passes to `p`'s result and
+the copy's) exactly where `p` is `[0 1]` or of `consShape`.  So the generalized cons (B9 7.1) takes
+the parked half as part of the split (`gS` after the parking block, `q`'s jump `jmp0 (o+1)`), and the
+semantics of block `o+1` is `p`'s front there (`FrontsSG` at `o+1`) or, when `p` keeps it, the
+whole's entry (`AgreeGA`, `runOKGen_park`'s pattern). -/
+
+/-- The parked-half sites of a nomm: (kind 11 a cons, 31 a `%10`; `p` the part at the parked half,
+`q` the hinted one, the axis). -/
+def halfSites (env : CallEnv) : Nomm → List (Nat × Nomm × Nomm × Nat)
+  | Nomm.cons p q =>
+    (if hinted env.cod q == some true then [(11, p, q, 0)] else []) ++ halfSites env p ++ halfSites env q
+  | Nomm.n10 a v q =>
+    (if hinted env.cod v == some true then [(31, q, v, a)] else []) ++ halfSites env v ++ halfSites env q
+  | Nomm.n7 p q | Nomm.n5 p q => halfSites env p ++ halfSites env q
+  | Nomm.n6 c a b => halfSites env c ++ halfSites env a ++ halfSites env b
+  | Nomm.n3 p | Nomm.n4 p => halfSites env p
+  | Nomm.n2 p q _ => halfSites env p ++ halfSites env q
+  | _ => []
+
+/-- `p`'s kind: 1 `[1 k]`, 2 `[0 1]`, 3 pure of `consShape`, 4 other (here a call). -/
+def pKind : Nomm → Nat
+  | Nomm.n1 _ => 1
+  | Nomm.n0 1 => 2
+  | nm => if nm.pure && consShape nm then 3 else 4
+
+/-- The site at `[this r]`: (the half parked behind `o+1`, `p`'s result keeps `o+1`, the whole's
+entries, the ops of block `o+1`). -/
+def siteRun (env : CallEnv) (kd : Nat) (p q : Nomm) (a : Nat) : CM FM (Bool × Bool × Nat × Nat) := do
+  let r ← re
+  let od ← emit ⟨[], [], Termin.don r⟩
+  let L : Lazy LS := Lazy.ofSure (lazyReg r)
+  let th := jmp0 od
+  let (hed, tel, o) ← (if kd = 11 then splitL ⟨L, th⟩ else intoL ⟨L, th⟩ a)
+  let nh ← pastL env.cod ⟨hed, jmp0 o⟩ q []
+  let nq ← runLC env Option.none q (CGoalL.next tel nh.th) []
+  let nq ← pastL env.cod nq p []
+  let np ← runLC env Option.none p (CGoalL.next nh.laz nq.th) []
+  let nex ← copyL np nq.laz
+  let g ← get
+  let ops := match HoonMap.get g.blocks (o + 1) with | some b => b.body.length | Option.none => 999
+  pure (nh.th == jmp0 (o + 1) && nh.laz.bond.map Prod.fst == [o + 1] && nh.laz.sure.ned == Need.none,
+    (entries np.laz).any (·.1 == o + 1), (entries nex.laz).length, ops)
+
+def siteRows : List (Nat × Nat × Option (Bool × Bool × Nat × Nat)) :=
+  ((memberEnvs.filter fun (_, nm) => !tailOnly nm).flatMap fun (e, nm) =>
+    (halfSites e nm).map fun (kd, p, q, a) => (kd, pKind p, ((siteRun e kd p q a) (gen0 : Comp.Gen FM)).map (·.1)))
+
+-- 15 sites (4 cons, 11 `%10`); `p` is `[1 k]` at 10, `[0 1]` at 2, `consShape` at 1, a call at 2
+#guard (siteRows.length, counts [11, 31] (siteRows.map (·.1)), counts [1, 2, 3, 4] (siteRows.map (·.2.1))) =
+  (15, [4, 11], [10, 2, 1, 2])
+-- all run and park behind `o+1`; `p` keeps the entry iff it is `[0 1]` or of `consShape`, and adds one
+-- op to block `o+1` iff it does not
+#guard siteRows.all fun (_, k, r) => match r with
+  | some (pk, keep, _, ops) => pk && keep == (k == 2 || k == 3) && ops == (if keep then 0 else 1)
+  | Option.none => false
+
+/-! ## `HalfAnn` (track B10)
+
+The nomm side of `NextAnn` and `HalfAnn` (`Glue/DirFrag.lean`): `rawNaryD_dirFrag` proves `DoneGS` on
+`HalfAnn` given the class premise `ParkHalf` (a cons or `%10` with a parked half over a part of
+`consShape`), and `DirFragDone` is asked only outside it.  EXECUTED: 81 of the 84 members (the 72 of
+`TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9, 10); asked at 3 (members 7, 8, 12). -/
+
+def pOK (p : Nomm) : Bool := p.pure && shapeOK p && consShape p
+
+def nextAnnB (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q =>
+    (tailAnnB (Nomm.cons p q) && sixCount (Nomm.cons p q) == 0 && Glue.callsAt0 (Nomm.cons p q)) ||
+    consParkB env (Nomm.cons p q) || (hinted env.cod q == some true && pOK p && nextAnnB env q)
+  | Nomm.n10 a v r =>
+    (tailAnnB (Nomm.n10 a v r) && sixCount (Nomm.n10 a v r) == 0 && Glue.callsAt0 (Nomm.n10 a v r)) ||
+    (a != 0 && hinted env.cod v == some true && pOK r && nextAnnB env v) ||
+    (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnB env r)
+  | nm => tailAnnB nm && sixCount nm == 0 && Glue.callsAt0 nm
+
+def halfAnnB (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => tailAnnB (Nomm.n7 p q) || (pOK p && halfAnnB env q) ||
+      (nextAnnB env p && tailAnnB q && sixCount q == 0)
+  | Nomm.n6 c a b => tailAnnB (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnB env a && halfAnnB env b)
+  | Nomm.cons p q => tailAnnB (Nomm.cons p q) || nextAnnB env (Nomm.cons p q)
+  | nm => tailAnnB nm
+
+-- 81 of the 84 members; of the 12 off-tail ones all but members 7, 8 and 12
+#guard ((memberEnvs.filter fun (e, nm) => halfAnnB e nm).length,
+  (memberEnvs.filter fun (_, nm) => !tailOnly nm).map fun (e, nm) => halfAnnB e nm) =
+  (81, [true, true, true, true, true, true, false, false, true, true, true, false])
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck

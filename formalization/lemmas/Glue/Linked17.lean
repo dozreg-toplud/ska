@@ -21,9 +21,8 @@ new about the compiler:
   state of a `UnaryRun` pair);
 * `LinkedLeft F FM FN`: ONE record of what is left of `hT` at `T := tabOf`, every field with
   its kind (totality / model fact / contract / choice; kinds as in track K56's table);
-* `dFix_of_fix`: `DFix (DOf T) F I` from the statement of the field `fix` at a state predicate `I`
-  of `PGood6` states (the proof of `dFix_DOf`, `Glue/Instance17.lean`, which is its instance at
-  `I17`; that file is not this track's to edit);
+* `dFix_of_fix` (in `Glue/Instance17.lean` since track L3): `DFix (DOf T) F I` from the statement
+  of the field `fix` at a state predicate `I` of `PGood6` states (`dFix_DOf` is its instance at `I17`);
 * `finTabOK_of_left`: `FinTabOK tabOf F FM FN (TabReach ArP)` from the record and `hD`;
 * **`full17_linked`**: `Ska.Full` from four other hypotheses of the top and the record (the fifth,
   `hQ : SndFrame ArP inlP`, is the theorem `sndFrame17` since track V1, `Glue/SndFrameOf.lean`).
@@ -100,13 +99,17 @@ structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop whe
     ArP.sccOf b st.long st.cache.sccs = some q →
     ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinRest F st q.2 COLE sof
   /-- MODEL FACT (`FinTabOK.fix`, at `RunOr17` in the place of `I17`): the final pass's data `F` is
-  the table's. -/
+  the table's, where the final pass reads it.  Track L3 (2026-12-07, a NARROWING): `Comp.FinOn`, so
+  the test `sof` is compared with the table's only at the arguments the soft run passes (`SofOn` at
+  `sofArgs ~ nm`), the rest of the environment as `EnvOn` asks, the ring at `b` when pessimized (the
+  clause that stood beside).  It compared `sof` at every argument (`EnvOn` against
+  `envOf .. (tabOf.sof ..)`), which with `FinRest.sofIs` and `loop.fdata` fails on the corpus
+  (`fix_gate_sof`; witness `checks/Glue/LeftModelSofCheck.lean`). -/
   fix : ∀ (st : PSt) b env nm ord pes, RunOr17 st → TabReach ArP st.long → F st b env nm ord pes →
     inlP st.long st.jets st.hot b = some nm ∧ tabOf.ord st.long st.hot b = ord ∧
     tabOf.pes st.long st.hot b = pes ∧
-    (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
-      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm ∧
+    Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
+      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm b pes ∧
     ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
   /-- MODEL FACT (`FinTabOK.inFrag`, word for word; it serves the contracts): every nomm the no-ring
   reference compiles is in the classes `FM`, `FN`. -/
@@ -134,39 +137,6 @@ structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop whe
     inlP long jets hot b = some nm → nm.noHint = false →
     softR (DOf tabOf) long jets hot b false = some s →
     BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s)
-
-/-- **`DFix (DOf T) F I` from the statement of the field `fix` at a state predicate `I` of `PGood6`
-states** (track K60).  It is the proof of `dFix_DOf` (`Glue/Instance17.lean`), which is its instance
-at `I := fun st => I17 st ∧ X st.long` and should become so (that file is read-only for this track;
-the proof reads the field `fix` and `PGood4` of the state only). -/
-theorem dFix_of_fix {T : FinTab} {F : FinData} {I : PSt → Prop} (hg : ∀ st, I st → PGood6 OptTotal st)
-    (hfix : ∀ (st : PSt) b env nm ord pes, I st → F st b env nm ord pes →
-      inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
-      (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-      Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
-        (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm ∧
-      ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c) : DFix (DOf T) F I := by
-  intro st b env nm ord pes cape data hi hf hl
-  obtain ⟨hinl, hord, hpes, hring, henv, hmean⟩ := hfix st b env nm ord pes hi hf
-  have g4 := (hg st hi).good5.good4
-  have hC : Comp.EnvOn false (envD T st.long st.jets st.hot b) env nm := ⟨fun c hc =>
-    ((henv.1 c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
-      (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm, fun c hc =>
-    ((envAt_envD T (mono := true) (key := none) (hmean c (Comp.meanBells_sub_trap _ _ hc)) rfl
-      (fun h => absurd h (by simp))).pure).symm.trans (henv.2.1 c hc).symm, fun _ c hc =>
-    ((henv.2.2 rfl c hc).trans
-      (envAt_envD T (mono := true) (key := none) (hmean c hc) rfl (fun h => absurd h (by simp))).need).symm⟩
-  show ((inlP st.long st.jets st.hot b).bind fun nm' =>
-    Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
-      (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
-      ((T.pes st.long st.hot b).map fun np => (b, np))) = _
-  rw [hinl, Option.bind_some, hord, hpes, hl]
-  refine Comp.finishLFCS2_congr TreapMap.tap hC (Comp.SndOn.refl (snP st.long) _) ord cape _ _ fun x hx => ?_
-  cases pes with
-  | none => cases hx
-  | some np =>
-    obtain rfl : (b, np) = x := Option.some.inj hx
-    exact (hring (Option.some_ne_none np)).symm
 
 /-- **`FinTabOK.optPill` is a THEOREM from the field `inFrag` and `hK`'s totality fields** (track T7;
 the field `optPill` of `LinkedLeft` is gone since 2026-12-07): on every form of the no-ring reference at a reached table the pill's
