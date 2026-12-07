@@ -10,7 +10,7 @@ by kind (report `track-U1.md`, section 3):
 
 * `ParNodup`, `DefOnceR`: from the COUNT over `keyDK` at the state `+to-straight` is handed
   (`Raw.parNodup_toStraightF_gxd`, `Raw.defOnceR_toStraightF_gxd`: instances of `finPes_none_parNodup`,
-  `defOnceR_finPes_none`);
+  `defOnceR_finPes_none`); the count is a THEOREM at no ring since track U2 (`Raw.cnt_luFin`);
 * `DownPar`: from the count, `RawSt` (a theorem, `runLUSt`), `DownPar` and `ArgNoKey` of that state
   (`toStraightF_downPar`);
 * `DefFirst`: from `RawSt` and "no defined register live at the entry" there (`defFirst_finPes` at `~`);
@@ -37,18 +37,19 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 /-- **`TotFacts` of the whole-subject straight** (any `env`, `snd`) from `LUEnd` at the state its
 finish hands to `+to-straight` (`Raw.totParts_finishLUCH`) and `ReadsLoop` given `TotInv` (whose
 `StInv`, `Acyclic`, `NoLti`, `PassOK` are theorems, as in `optTotal_finishLUCH`). -/
-theorem totFacts_finishLUCH {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+theorem totFacts_finishLUCH {env : Comp.CallEnv} (hr : ∀ b, env.ring b = Option.none) {snd : Nomm → NeedOrd → Bool}
+    {nm : Nomm}
     {c : Straight (TreapMap mugF)} (h : Comp.finishLUCH (S := CSet) env snd nm = some c)
     (hE : ∀ o sub (g : Comp.Gen (TreapMap mugF)), Raw.LUFin (S := CSet) env snd nm o sub g → Raw.LUEnd g o)
     (hR : Opt.TotInv c.blocks → ReadsLoop (Ana.pickR FinMap) c.nargs c.blocks) : TotFacts c := by
-  obtain ⟨hP, hD, hF, hO⟩ := Raw.totParts_finishLUCH h hE
+  obtain ⟨hP, hD, hF, hO⟩ := Raw.totParts_finishLUCH hr h hE
   obtain ⟨ρ, hI⟩ := Raw.finishLUCH_stInv h (Raw.runLUSt env snd nm)
   exact ⟨hP, hD, hF, hO, hR (Opt.totInv_iff.mpr ⟨hP, Opt.downPar_passOK hD, hI.acyclic, hD, hF,
     Comp.finishLUCH_noLti h, hO⟩)⟩
 
 /-- **What `UnaryFacts UD` asks, by kind** (named premise): at every data of `UD`, `LUEnd` at the
-state the no-ring whole-subject finish hands to `+to-straight` (OPEN: the count over `keyDK`, `DownPar`,
-`ArgNoKey`, no defined register live at the entry), and the raw robust kids and `RubLoop` of its
+state the no-ring whole-subject finish hands to `+to-straight` (OPEN: `DownPar`, `ArgNoKey`, no defined
+register live at the entry; the count over `keyDK` is the theorem `Raw.cnt_luFin` since track U2), and the raw robust kids and `RubLoop` of its
 straight (EXECUTED on the corpus maps, tracks O48b, O50b). -/
 def UnaryEnd (UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd → Bool) → Nomm → Prop) : Prop :=
   ∀ st b env snd nm, UD st b env snd nm →
@@ -64,7 +65,7 @@ theorem unaryFacts_of {UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd 
   intro st b env snd nm s hd h
   obtain ⟨hE, hK⟩ := hU st b env snd nm hd
   obtain ⟨hk, hr⟩ := hK s h
-  exact totFacts_finishLUCH h hE fun hJ => readsLoop_of_robust hM hJ hk hr
+  exact totFacts_finishLUCH (env := env.noRing) (fun _ => rfl) h hE fun hJ => readsLoop_of_robust hM hJ hk hr
 
 #check @totFacts_finishLUCH
 #check @UnaryEnd
