@@ -12,8 +12,9 @@ immediates.
   `bake` meets `BakeRegs` (each baked register is a register of the need, at most as often;
   `bakeRegs_bakeNeed`, `BakeNeed.lean`: `+bake-need` meets it at every sock).
 * **`du_bakedImm`**: `DefUniq` after the immediates from the potential of the need's registers.
-* **`SoftDoneCnt`**: `+soft-done` counts the req potential out at the state the finish hands it (the
-  open step: `softEmit`'s count from an entry's req registers to none).
+* **`SoftDoneCnt`**: `+soft-done` counts the req potential out at the state the finish hands it
+  (`softEmit`'s count from an entry's req registers to none; a theorem from the named per-entry facts
+  `SoftCntSt`: `softDoneCnt_of`, `Ska/RawInvSoftEmit.lean`, track O47).
 * **`du_finState`**: `DefUniq` at the `FinState` from `SoftDoneCnt` and `BakeRegs`: `du_coerced`
   (`TotInvFinCoerce.lean`), then `SoftDoneCnt`, then `du_bakedImm`.
 -/
@@ -52,8 +53,9 @@ theorem du_bakedImm [MapKeys Map] {bake : Need → Need × List (Nat × Noun)} (
 
 /-- **`+soft-done` counts the req potential out** at the state the finish hands it (track O46): from the
 potential of `reqPot` and the input need's registers at most one, to that of the input need's
-registers.  The open step of `DefUniq` at the `FinState`: `softEmit`'s count from its entry's req
-registers to none (`softCutsM`, `softConsM`, `softFlag`, `softEmitMean`, `softFreeF`). -/
+registers: `softEmit`'s count from its entry's req registers to none (`softCutsM`, `softConsM`,
+`softFlag`, `softEmitMean`, `softFreeF`).  Track O47: `softDoneCnt_of` (`Ska/RawInvSoftEmit.lean`)
+proves it from `SoftCntSt` and `tapS` listing the map's entries once. -/
 def SoftDoneCnt [MapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (tapS : Map SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
   ∀ (nex : NextL S) (g1 : GenSf Map) (nedFinal : Need) (g2 : Comp.Gen Map) (g3 : GenSf Map) (g3' : Comp.Gen Map),
