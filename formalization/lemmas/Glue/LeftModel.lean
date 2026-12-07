@@ -894,23 +894,94 @@ theorem fdata_finT_of {st : PSt} {COLE : Noun} {sof : Nomm → Nomm → Nomm →
     rw [he, Option.bind_some, hio, Option.bind_some, hg0, Option.bind_some, hcol]
     rfl
 
+/-! ## The `%done` run of a member of the table's SCC has its context (track L8) -/
+
+/-- The data of the loop of the table on the SCC of `b` (`cfgT` is `cfgRealSS2` of it). -/
+noncomputable abbrev rT (L : LongB FinMap) (b : Bell) : RealCfg := ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩
+
+open Classical in
+/-- **A member of the table's SCC is a non-void key whose `MemInfo` is the nomm of `+inlined`.** -/
+theorem tabMem_tie {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+    (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code)) {b : Bell} {k : Noun}
+    (hk : k ∈ sccL L b) : ∃ (m : Bell) (nm : Nomm) (cape : Cape) (data fol : Noun), m.toNoun = k ∧
+      m = ⟨Sock.mk cape data, fol⟩ ∧ (∃ e, FinMap.get L.code m = some e) ∧ Compiler.inlSt L.code k = some nm ∧
+      infoT L k = ⟨nm, cape, data, 0⟩ := by
+  obtain ⟨m, rfl⟩ := sccL_bell hk
+  have hmk : ∃ e, FinMap.get L.code m = some e := (mem_sccL.1 hk).1
+  obtain ⟨nm0, hnm0⟩ := inlSt_some hC hI hmk
+  have hv := less_of_codeOf hana (codeOf_key hFL hmk).choose_spec
+  have hinl := inlSt_inlOf hC hmk hnm0
+  obtain ⟨less, fol⟩ := m
+  cases less with
+  | void => exact absurd rfl hv
+  | mk cape data =>
+    refine ⟨_, nm0, cape, data, fol, rfl, rfl, hmk, hnm0, ?_⟩
+    unfold infoT
+    rw [bellN_toNoun]
+    simp only []
+    rw [hinl]
+    rfl
+
+open Comp in
+/-- **The needs of `envSofT` are the table's below `b`**, so in the author's normal form. -/
+theorem envSofT_alloc (L : LongB FinMap) (b : Bell) :
+    ∀ d n, (envSofT L b).need d = some n → OrdAlloc n := by
+  intro d n hd
+  have hd' : (if (tabSrc L).below b d then tabOf.need L (A 0) d else Option.none) = some n := hd
+  split at hd'
+  · exact tabOf_need_inv entKeep_alloc L (A 0) d n hd'
+  · cases hd'
+
+open Classical Comp in
+/-- **A callee or trap of a member that is not a member has a need in `envSofT`** (it is below `b`,
+`below_of_member`, where `envSofT` is the table, `tabNeed_inl`): `CalleeNeedTotal`. -/
+theorem envSofT_needTotal {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code)) (b : Bell) :
+    CalleeNeedTotal (envSofT L b) (rT L b) := by
+  intro k hk d hd hm
+  obtain ⟨m, nm, cape, data, fol, rfl, -, hmk, hnm, hinfo⟩ := tabMem_tie hC hI hFL hana hk
+  have hd' : (∃ key, (d, key) ∈ Comp.callInfos (infoT L m.toNoun).nm) ∨ d ∈ Comp.trapBells (infoT L m.toNoun).nm :=
+    hd.imp (callBells_infos _ d) id
+  have hbel := below_of_member hC hI hT hk hd' hm
+  show ∃ nb, (if (tabSrc L).below b d then tabOf.need L (A 0) d else Option.none) = some nb
+  rw [if_pos hbel]
+  rw [hinfo] at hd'
+  exact tabNeed_inl hC hI hT hmk hnm d hd'
+
+open Classical Comp in
+/-- **The `%done` run of a member of the table's SCC has its context** (`RunPre`, `SoftCases`) at the
+view environment of every state whose entries are in the author's normal form: `doneRun_pre` at
+`rT L b` (`CodeAna`, `envOf_from`, the table's needs below `b`, `NoAx0` of the nomm of `+inlined`,
+the code entries and table needs of its callees). -/
+theorem tabMem_pre {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
+    (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) {b : Bell} {k : Noun} (hk : k ∈ sccL L b)
+    (order : List Noun) (kids : Noun → List Noun) {s : St Noun NeedOrd} (hs : EntInv (fun _ p => OrdAlloc p) s) :
+    RunPre (envDoneS2 (rT L b) (snP L) order kids s) (snP L) true Option.none (infoT L k).nm ∧
+      SoftCases (envDoneS2 (rT L b) (snP L) order kids s) (infoT L k).nm := by
+  obtain ⟨m, nm, cape, data, fol, rfl, -, hmk, hnm, hinfo⟩ := tabMem_tie hC hI hFL hana hk
+  have hbase := envOf_from (codeNoun flagsOf L.code) (A 0) (fun _ => Option.none) (fun _ => NeedOrd.none)
+    (fun _ _ _ _ _ => false)
+  have hN : ∀ c, c ∈ callBells (infoT L m.toNoun).nm ∨ c ∈ trapBells (infoT L m.toNoun).nm →
+      c.toNoun ∉ sccL L b → ∃ nb, (envSofT L b).need c = some nb := envSofT_needTotal hC hI hT hFL hana b m.toNoun hk
+  rw [hinfo] at hN ⊢
+  exact doneRun_pre (r := rT L b) hana ⟨hbase.cod, hbase.pure, hbase.ring⟩ (envSofT_alloc L b) hs
+    (Compiler.inlSt_noAx0 hax hnm) (codeOf_inl_tab hC hI hT hFL hmk hnm) hN
+
 open Comp in
 /-- **`+sure-of` of the `%done` run's root answers** (track L4; the premise `hsur` of `fdata_finT_of`,
-TOTALITY): the run returns with `Post` (`runLCS2_ret` at `doneRun_pre`, as `doneRun_some`), whose
-`NOK` has no look at `0` in the root's `lok` (`SOK`, `LokOK`), so `+sure-of` answers at every cape
-(`sureOf_some`). -/
-theorem doneRun_sureOf {r : RealCfg} {CODE COLE : Noun} {order : List Noun} {kids : Noun → List Noun}
-    {s : St Noun NeedOrd} {nm : Nomm} (hana : CodeAna CODE) (hef : EnvFrom r.env CODE COLE)
-    (henv : ∀ c n, r.env.need c = some n → OrdAlloc n) (hs : EntInv (fun _ p => OrdAlloc p) s)
-    (hn : NoAx0 nm) (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
-    (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, r.env.need c = some nb)
-    {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
-    (hrun : runLCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r (sfSnd CODE) order kids s) (sfSnd CODE)
-      Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) (cape : Cape) :
+TOTALITY): the run returns with `Post` (`runLCS2_ret`), whose `NOK` has no look at `0` in the root's
+`lok` (`SOK`, `LokOK`), so `+sure-of` answers at every cape (`sureOf_some`).  Track L8: at every
+environment where the run has its context (`RunPre`, `SoftCases`), as `doneRun_col`; until then at
+`envDoneS2` from the premises of `doneRun_pre`, which its callers now apply. -/
+theorem doneRun_sureOf {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hpre : RunPre env snd true Option.none nm) (hT : SoftCases env nm) {nex : NextL CSet}
+    {g1 : GenSf (TreapMap mugF)}
+    (hrun : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)
+      = some (nex, g1)) (cape : Cape) :
     ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur := by
-  have h := doneRun_pre (order := order) (kids := kids) hana hef henv hs hn hcode hneed
   obtain ⟨nex', g1', e, π', -, -, hnok, -⟩ := runLCS2_ret (S := CSet) (Map := TreapMap mugF) _ _ nm Option.none
-    h.1 h.2 (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial
+    hpre hT (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial
     (softHeads_ofGen gen0)
   rw [hrun] at e
   obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj e)
@@ -949,10 +1020,16 @@ theorem fdata_finT_pill {st : PSt} {COLE : Noun} {sof : Nomm → Nomm → Nomm �
   obtain ⟨e, he⟩ := (mem_sccL.1 hm).1
   obtain ⟨nm0, hnm0⟩ := inlSt_some hC hI ⟨e, he⟩
   obtain rfl : nm0 = nm := Option.some.inj ((inlSt_inlOf hC ⟨e, he⟩ hnm0).symm.trans hinl)
-  exact doneRun_sureOf (codeAna_of_good hg5) (envOf_from _ _ _ _ _) (envTab_need_alloc _ _ _ _)
+  obtain ⟨hpre, hTc⟩ := doneRun_pre (r := { rTab st.long COLE sof b with laze := lazeReal (xT st.long) })
+    (order := dfsOrder (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
+        (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) (A 0) (C NR CR))) (sccL st.long b))
+    (kids := kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
+        (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) (A 0) (C NR CR)))
+    (codeAna_of_good hg5) (envOf_from _ _ _ _ _) (envTab_need_alloc _ _ _ _)
     (entInv_finalSt (entKeep_alloc _ _ _ _) hs) (Compiler.inlSt_noAx0 hax hnm0)
     (codeOf_inl_tab hC hI hT hFL ⟨e, he⟩ hnm0)
-    (fun c hc _ => tabNeed_inl (h := A 0) hC hI hT ⟨e, he⟩ hnm0 c (hc.imp (callBells_infos _ c) id)) hrun cape
+    (fun c hc _ => tabNeed_inl (h := A 0) hC hI hT ⟨e, he⟩ hnm0 c (hc.imp (callBells_infos _ c) id))
+  exact doneRun_sureOf hpre hTc hrun cape
 
 /-! ## `callee` at `T := tabOf` (track L4) -/
 
@@ -1211,9 +1288,9 @@ open Classical Comp in
 `%done` run at a key answers, at a code table with the invariants of a reached state (those
 `fdata_finT_pill` reads off `PGood6`).  `doneRun_sureOf` at the table's configuration
 `⟨sccL, infoT, envSofT, ..⟩`: the run's environment is the view environment of a state with
-`OrdAlloc` entries (`tabEv`), `envSofT` has the code noun's `pure` and `cod` and no ring, its needs
-are the table's below `c` (`OrdAlloc`, `tabOf_need_inv`), and every callee or trap of the inlined nomm
-outside the SCC is below `c` (`below_of_member`) with a table need (`tabNeed_inl`). -/
+`OrdAlloc` entries (`tabEv`), where the run has its context (`tabMem_pre`, track L8, cut out of this
+proof: `envSofT` has the code noun's `pure` and `cod` and no ring, its needs are the table's below `c`,
+and every callee or trap of the inlined nomm outside the SCC is below `c` with a table need). -/
 theorem tabDone_sureOf {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
     (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) {c : Bell} {env : CallEnv} {nm : Nomm}
@@ -1234,30 +1311,12 @@ theorem tabDone_sureOf {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCal
   rw [inlSt_inlOf hC hk hnm0] at hinl
   have e0 := Option.some.inj hinl
   subst e0
-  have hinfo : (infoT L c.toNoun).nm = nm0 := by
-    unfold infoT
-    rw [bellN_toNoun]
-    obtain ⟨less, fol⟩ := c
-    cases hl
-    simp only []
-    rw [inlSt_inlOf hC hk hnm0]
-    rfl
   have hmem : c.toNoun ∈ sccL L c := mem_sccL.2 ⟨hk, Compiler.Reach.refl c, Compiler.Reach.refl c⟩
-  have hbase := envOf_from (codeNoun flagsOf L.code) (A 0) (fun _ => Option.none) (fun _ => NeedOrd.none)
-    (fun _ _ _ _ _ => false)
-  refine doneRun_sureOf (r := ⟨sccL L c, infoT L, envSofT L c, lazeReal (xT L)⟩)
-    (order := dfsOrder (kidsT L c) (sccL L c)) (kids := kidsT L c) hana ⟨hbase.cod, hbase.pure, hbase.ring⟩ ?_ hI'
-    (Compiler.inlSt_noAx0 hax hnm0) (codeOf_inl_tab hC hI hT hFL hk hnm0) ?_ hrun cape
-  · intro d n hd
-    have hd' : (if (tabSrc L).below c d then tabOf.need L (A 0) d else Option.none) = some n := hd
-    split at hd'
-    · exact tabOf_need_inv entKeep_alloc L (A 0) d n hd'
-    · cases hd'
-  · intro d hd hm
-    have hbel := below_of_member hC hI hT hmem (c := d) (by rw [hinfo]; exact hd.imp (callBells_infos _ d) id) hm
-    show ∃ nb, (if (tabSrc L).below c d then tabOf.need L (A 0) d else Option.none) = some nb
-    rw [if_pos hbel]
-    exact tabNeed_inl hC hI hT hk hnm0 d (hd.imp (callBells_infos _ d) id)
+  obtain ⟨m1, nm1, cape1, data1, fol1, hm1, hm2, hm3, hnm1, hinfo⟩ := tabMem_tie hC hI hFL hana hmem
+  obtain rfl : nm1 = nm0 := Option.some.inj (hnm1.symm.trans hnm0)
+  obtain ⟨hpre, hTc⟩ := tabMem_pre hC hI hT hFL hana hax hmem (dfsOrder (kidsT L c) (sccL L c)) (kidsT L c) hI'
+  rw [hinfo] at hpre hTc
+  exact doneRun_sureOf hpre hTc hrun cape
 
 open Classical Comp in
 /-- **NEEDNEW IS A THEOREM at a code table with the invariants of a reached state** (track L5): the
@@ -1777,6 +1836,275 @@ theorem refOptFacts_of {W : PSt → Bell → Prop} (hNF : NaryFacts finT W) {st 
   exact ⟨Raw.softCntSt_of hpre hTc fun nex g1 nedF g2 h1 h2 =>
     covNode_of_run h1 (refCol_ordT hC hI hT hFL hana hax hk hL1 hl hinl h1) h2, hD, hW, hR⟩
 
+/-! ## L1 AT THE TABLE (track L8): `hans` and `hso` are theorems, so `FinalStillT` is
+
+`finalStillT_frag` (track L7) asked two premises on the table's environment at the views of the state
+the sweeps leave.  `hans` (TOTALITY, `tabAns`): the `%done` compile of a member answers
+(`memDoneMS2_some` at `tabMem_pre`), and so does its `%must` compile (`+run-shape` by
+`sweepRunTotal_of_cls` at trivial heights, the collapse by `NeedNormal`).  `hso` (MODEL FACT,
+`tabSof`): at every direct call the table's masked test is the test on the whole table
+(`sofT_eq`), `+run-shape`'s sure need of a member is what the first run of `cfgSof` left
+(`run1_sure`: both runs sweep alike), and `+sound-far`, `+need-soft`, `+hinted` answer.  So L1 holds
+at every SCC that goes through the loop of a code table with the invariants of a reached state
+(`finalStillT_tab`). -/
+
+open Comp in
+/-- **The `%done` compile of a member answers wherever its run has its context** (TOTALITY):
+`runLCS2_done_some`, the collapse `doneRun_col`, `+need-ord-alloc-regs` on it (`allocRegs_s2`), no
+argument (`runLCS2_done_args`), `+sure-of` (`doneRun_sureOf`). -/
+theorem memDoneMS2_some {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m : MemInfo}
+    (hpre : RunPre env snd true Option.none m.nm) (hT : SoftCases env m.nm) :
+    ∃ od, memDoneMS2 env snd m = some od := by
+  obtain ⟨nex, g1, hrun⟩ := runLCS2_done_some (S := CSet) (Map := TreapMap mugF) hpre hT
+  obtain ⟨ord, hcol⟩ := doneRun_col hpre hT hrun m.cape
+  obtain ⟨sur, hsur⟩ := doneRun_sureOf hpre hT hrun m.cape
+  obtain ⟨nedF, g2, hal⟩ := Compiler.allocRegs_s2 hrun hcol g1.g
+  obtain ⟨nm, cape, data, fuel⟩ := m
+  exact ⟨_, memDoneMS2_eqP _ _ nm cape data fuel nex g1 hrun (runLCS2_done_args hrun) ord hcol nedF g2 hal sur hsur⟩
+
+/-- **The state the sweeps leave keeps every `EntKeep` invariant** (from no entry). -/
+theorem entInv_sweepsOf {B N : Type} [DecidableEq B] [DecidableEq N] {c : Cfg B N} {inv : B → N → Prop} (h : EntKeep c inv)
+    {n : Nat} {st0 sl : St B N} (h0 : EntInv inv st0) (hs : sweepsOf c n st0 = some sl) : EntInv inv sl := by
+  unfold sweepsOf at hs
+  exact h.loop _ n (fun _ _ hp => by simp at hp) hs
+
+open Classical Comp in
+/-- **`hans` OF L1 IS A THEOREM** (TOTALITY): at the views of every state the sweeps leave, the
+`%done` compile (`memDoneMS2_some` at `tabMem_pre`) and the `%must` compile (`lazeReal_some`: the
+model's `+run-shape` answers, `sweepRunTotal_of_cls` at the trivial heights, and the callee needs are
+normal, `needNormal_envSw`) of every member answer. -/
+theorem tabAns {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
+    (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) (b : Bell) :
+    ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      ∃ od om, memDoneMS2 (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg L b (tabEnv L b)) sl)) (snP L) (infoT L k) = some od ∧
+        sweepM ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ Mode.must
+          (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+            (viewS (tabCfg L b (tabEnv L b)) sl)) (infoT L k) = some om := by
+  intro n sl hsw k hk
+  have hs : EntInv (fun _ p => OrdAlloc p) sl :=
+    entInv_sweepsOf (entKeep_alloc (rT L b) (snP L) (dfsOrder (kidsT L b) (sccL L b)) (kidsT L b))
+      (fun _ _ hp => by cases hp) hsw
+  obtain ⟨hpre, hTc⟩ := tabMem_pre hC hI hT hFL hana hax hk (dfsOrder (kidsT L b) (sccL L b)) (kidsT L b) hs
+  obtain ⟨od, hod⟩ := memDoneMS2_some hpre hTc
+  refine ⟨od, ?_⟩
+  have hbase := envOf_from (codeNoun flagsOf L.code) (A 0) (fun _ => Option.none) (fun _ => NeedOrd.none)
+    (fun _ _ _ _ _ => false)
+  have hsT := sweepRunTotal_of_cls (r := rT L b) (xs := xT L) (order := dfsOrder (kidsT L b) (sccL L b))
+    (kids := kidsT L b) (inl := Compiler.inlSt L.code) (ht := fun _ => 0) (D := fun _ => True) (h := 1)
+    (P := fun _ => False) (Pf := fun _ => False)
+    hana rfl ⟨hbase.cod, hbase.pure, hbase.ring⟩ (nommOf_codeNoun flagsOf L.code).symm (fun _ => rfl) (above_empty _ _)
+    (fun k hk => by
+      obtain ⟨m, nm, cape, data, fol, rfl, rfl, hmk, hnm, hinfo⟩ := tabMem_tie hC hI hFL hana hk
+      exact ⟨nm, cape, data, fol, 0, rfl, hnm, hinfo, Compiler.inlSt_noAx0 hax hnm,
+        codeOf_inl_tab hC hI hT hFL hmk hnm⟩)
+    (fun k _ => (shapeOKQT_hintAll _ _ _ _).2 (hintAll_of_bells _ _ (fun c _ => Or.inr ⟨trivial, Nat.zero_lt_one⟩)
+      (fun c _ => Or.inr ⟨trivial, Nat.zero_lt_one⟩)))
+    (envSofT_needTotal hC hI hT hFL hana b) (fun _ => NeedOrd.none) (fun _ => True)
+  have hN := needNormal_envSw (r := rT L b) (xs := xT L) (order := dfsOrder (kidsT L b) (sccL L b))
+    (kids := kidsT L b) (top := fun _ => NeedOrd.none)
+    (fun c n h => canon_of_ordAlloc (envSofT_alloc L b c n h)) (fun k p h => canon_of_ordAlloc (hs k p h))
+    (fun _ => trivial)
+  have hl := lazeReal_some (mode := Mode.must) (m := infoT L k) (hsT sl trivial k hk) (fun _ => Or.inl hN)
+  obtain ⟨p, hp⟩ := Option.isSome_iff_exists.1 hl
+  exact ⟨_, hod, by unfold sweepM; exact congrArg (Option.map _) hp⟩
+
+/-! ## `hso` (aim 2) -/
+
+open Comp in
+/-- A nomm whose direct callees all have a flag is `PureKnown` (so `+hinted` answers on it). -/
+theorem pureKnown_of_bells (pu : Bell → Option Bool) :
+    ∀ n : Nomm, (∀ c ∈ callBells n, pu c ≠ Option.none) → PureKnown pu n
+  | Nomm.n0 _, _ => trivial
+  | Nomm.n1 _, _ => trivial
+  | Nomm.n12 _ _, _ => trivial
+  | Nomm.mean _ _ _ _ _, _ => trivial
+  | Nomm.n3 p, h => pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc]))
+  | Nomm.n4 p, h => pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc]))
+  | Nomm.n11s _ q _, h => pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))
+  | Nomm.cons p q, h => ⟨pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))⟩
+  | Nomm.n5 p q, h => ⟨pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))⟩
+  | Nomm.n7 p q, h => ⟨pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))⟩
+  | Nomm.n10 _ p q, h => ⟨pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))⟩
+  | Nomm.n11d _ p q _, h => ⟨pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))⟩
+  | Nomm.n6 p q r, h => ⟨pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu r (fun c hc => h c (by simp [callBells, hc]))⟩
+  | Nomm.n2 _ _ Option.none, _ => trivial
+  | Nomm.n2 p q (some (b, _)), h => ⟨h b (by simp [callBells]),
+      pureKnown_of_bells pu p (fun c hc => h c (by simp [callBells, hc])),
+      pureKnown_of_bells pu q (fun c hc => h c (by simp [callBells, hc]))⟩
+
+open Comp in
+/-- **`CallsAll` from `HintAll`**: the two visit the same direct calls with the same `sup`. -/
+theorem callsAll_of_hintAll {P : Option Nomm → Nomm → Nomm → Bell → Prop} {M : Bell → Option Noun → Prop} :
+    ∀ (n : Nomm) (ms : Option Nomm), HintAll (fun ms p q c _ => P ms p q c) M ms n → CallsAll P ms n
+  | Nomm.n0 _, _, _ => trivial
+  | Nomm.n1 _, _, _ => trivial
+  | Nomm.n3 p, ms, h => callsAll_of_hintAll p ms h
+  | Nomm.n4 p, ms, h => callsAll_of_hintAll p ms h
+  | Nomm.n11s _ q _, ms, h => callsAll_of_hintAll q ms h
+  | Nomm.cons p q, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2⟩
+  | Nomm.n5 p q, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2⟩
+  | Nomm.n12 p q, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2⟩
+  | Nomm.n10 _ p q, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2⟩
+  | Nomm.n11d _ p q _, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2⟩
+  | Nomm.n7 p q, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q (some p) h.2⟩
+  | Nomm.n6 p q r, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2.1,
+      callsAll_of_hintAll r ms h.2.2⟩
+  | Nomm.mean p _ q _ _, ms, h => ⟨callsAll_of_hintAll p ms h.2.1, callsAll_of_hintAll q ms h.2.2⟩
+  | Nomm.n2 p q Option.none, ms, h => ⟨callsAll_of_hintAll p ms h.1, callsAll_of_hintAll q ms h.2⟩
+  | Nomm.n2 p q (some (b, _)), ms, h => ⟨callsAll_of_hintAll p ms h.2.1, callsAll_of_hintAll q ms h.2.2, h.1⟩
+
+/-- **The first run of the SCC of `b` leaves the sure needs of the state the sweeps leave** (an SCC
+that goes through the loop): the two runs of `cfgSof` sweep alike (`cfgT_sweeps`,
+`compileSccIn_sure_congr`), and the final pass with `keep` puts back the sure needs (`final_sure`). -/
+theorem run1_sure (L : LongB FinMap) (b : Bell) (hd : doneT L b = false) {n : Nat} {sl : St Noun NeedOrd}
+    (hsw : sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl) :
+    ∃ s1, run1 L b = some s1 ∧ ∀ k, s1.sure k = sl.sure k := by
+  have hsw' : sweepsOf (cfgT L b (envSofT L b)) n St.empty = some sl := hsw
+  have hc2 : compileSccIn (cfgT L b (envSofT L b)) false n St.empty =
+      some (final (cfgT L b (envSofT L b)) true sl) := by
+    rw [compileSccIn_sweeps, hsw']; rfl
+  obtain ⟨⟨s1, h1⟩, hall⟩ := compileSccIn_sure_congr
+    (cfgT_sweeps L b (tabEnv L b) (sofT L b (tabEnv L b).sure)
+      (sofT L b (sureIn (sccL L b) (tabEnv L b) (run1 L b))))
+    (by simp) (by simp) (scc_sub_order L b _) hc2
+  have h1' : run1 L b = some s1 := by
+    show compileSccIn (cfgT L b (env1 L b (tabEnv L b))) (doneT L b)
+      (loopFuel (cfgT L b (env1 L b (tabEnv L b))) (doneT L b)) St.empty = some s1
+    rw [hd]
+    exact loopFuel_spec h1
+  have hent := sweepsOf_entries (cfgT L b (envSofT L b)) hsw' (scc_sub_order L b _)
+  refine ⟨s1, h1', fun k => ?_⟩
+  rw [hall _ s1 h1 k]
+  exact final_sure _ sl (fun x hx => (hent x hx).2) k
+
+open Classical Comp in
+/-- **The two soft tests agree at one direct call of a member** (`SofAgreeAt`, at the views of the
+state the sweeps leave): the table's masked test is the test on the whole table where the call's
+bells are reached (`sofT_eq`); `+run-shape`'s sure need of the callee is the table's (at a member,
+`run1_sure`; below, both are `tabEnv`'s); `+sound-far` answers (`soundFar_some`, the code is closed,
+`sfClosed_of_bells`), and so do `+need-soft` (the callee is a key, so its sock is not void) and
+`+hinted` (`pureKnown_of_bells`). -/
+theorem sofAgree_tab {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+    (hana : CodeAna (codeNoun flagsOf L.code)) {b : Bell} (hd : doneT L b = false) {n : Nat}
+    {sl : St Noun NeedOrd} (hsw : sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl)
+    {ms : Option Nomm} {p q : Nomm} {c : Bell}
+    (hR : ∀ x, x ∈ callBells (made p ms) ∨ x ∈ callBells p ∨ x ∈ callBells q ∨ x = c →
+      reachB L b x = true ∧ ∃ v, Compiler.codeOf (codeNoun flagsOf L.code) x = some v)
+    (hn : NoAx0 (made p ms)) :
+    SofAgreeAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      (viewS (tabCfg L b (tabEnv L b)) sl)) ms p q c := by
+  intro bNed _
+  have hbase := envOf_from (codeNoun flagsOf L.code) (A 0) (fun _ => Option.none) (fun _ => NeedOrd.none)
+    (fun _ _ _ _ _ => false)
+  obtain ⟨s1, h1, hs1⟩ := run1_sure L b hd hsw
+  have hsure : (if c.toNoun ∈ sccL L b then (sl.sure c.toNoun).getD NeedOrd.none else (envSofT L b).sure c) =
+      sureIn (sccL L b) (tabEnv L b) (run1 L b) c := by
+    unfold sureIn
+    rw [h1]
+    split
+    · rw [Option.bind_some, hs1]
+    · rfl
+  have hsf : ∀ x ∈ callBells (made p ms), ∃ V, getF mugF x.toNoun (codeNoun flagsOf L.code) = some (C (A 0) V) := by
+    intro x hx
+    obtain ⟨v, hv⟩ := (hR x (Or.inl hx)).2
+    obtain ⟨⟨V, hg, -⟩, -⟩ := codePure_of hbase hv
+    exact ⟨V, hg⟩
+  obtain ⟨s, hs⟩ := soundFar_some _ 3 (made p ms) (sfClosed_of_bells hana _ hn hsf) bNed
+  have hpk : ∀ r : Nomm, (∀ x ∈ callBells r, x ∈ callBells p ∨ x ∈ callBells q) →
+      ∃ v, hinted (Compiler.codeOf (codeNoun flagsOf L.code)) r = some v := fun r hr =>
+    Option.ne_none_iff_exists'.1 (hinted_total _ r (pureKnown_of_bells _ r fun x hx => by
+      obtain ⟨v, hv⟩ := (hR x (Or.inr ((hr x hx).elim Or.inl (fun h => Or.inr (Or.inl h))))).2
+      rw [hv]; exact Option.some_ne_none _))
+  obtain ⟨vp, hvp⟩ := hpk p (fun x hx => Or.inl hx)
+  obtain ⟨vq, hvq⟩ := hpk q (fun x hx => Or.inr hx)
+  obtain ⟨vc, hvc⟩ := (hR c (Or.inr (Or.inr (Or.inr rfl)))).2
+  obtain ⟨ns, hns⟩ := needSoft_some bNed (sureIn (sccL L b) (tabEnv L b) (run1 L b) c) c.less
+    (less_of_codeOf hana hvc)
+  have hrc : ∀ x ∈ callBells (made p ms), reachB L b x = true := fun x hx => (hR x (Or.inl hx)).1
+  rw [show (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      (viewS (tabCfg L b (tabEnv L b)) sl)).sof = sofT L b (sureIn (sccL L b) (tabEnv L b) (run1 L b)) from rfl,
+    sofT_eq L b _ (reachB_closed hC hI b) hrc (fun x hx => (hR x (Or.inr (Or.inl hx))).1)
+      (fun x hx => (hR x (Or.inr (Or.inr (Or.inl hx)))).1) (hR c (Or.inr (Or.inr (Or.inr rfl)))).1]
+  have hpu : (SccLoop.shapeEnvOf (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      (viewS (tabCfg L b (tabEnv L b)) sl))).pure = Compiler.codeOf (codeNoun flagsOf L.code) :=
+    funext hbase.cod
+  have hco : (SccLoop.shapeEnvOf (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      (viewS (tabCfg L b (tabEnv L b)) sl))).cod = Compiler.nommOf (codeNoun flagsOf L.code) :=
+    (nommOf_codeNoun flagsOf L.code).symm
+  have hsu : (if (SccLoop.shapeEnvOf (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      (viewS (tabCfg L b (tabEnv L b)) sl))).jet c then NeedOrd.none
+      else (SccLoop.shapeEnvOf (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+        (viewS (tabCfg L b (tabEnv L b)) sl))).sure c) = sureIn (sccL L b) (tabEnv L b) (run1 L b) c := hsure
+  unfold softTest soundS sofTest
+  rw [hsu, hco, hpu, hs, hvp, hvq, hns]
+  show _ = some (!((soundFar (Compiler.nommOf (codeNoun flagsOf L.code)) 3 (made p ms) bNed).getD false) && _)
+  rw [hs]
+  cases s <;> cases ns <;> cases vp <;> cases vq <;> rfl
+
+open Classical Comp in
+/-- **`hso` OF L1 IS A THEOREM** (an SCC that goes through the loop): at the views of every state the
+sweeps leave, the two soft tests agree at every direct call of every member (`sofAgree_tab`); the
+call's bells are callees of the member (`calleeOf_inl`), so reached from `b` and keys of the code
+table (`codeOf_inl_tab`), and the subject formula `made` has no axis `0` (`hintAll_noAx0`). -/
+theorem tabSof {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
+    (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) (b : Bell) (hd : doneT L b = false) :
+    ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      Comp.CallsAll (Comp.SofAgreeAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+        (viewS (tabCfg L b (tabEnv L b)) sl))) Option.none (infoT L k).nm := by
+  intro n sl hsw k hk
+  obtain ⟨m, nm, cape, data, fol, rfl, -, hmk, hnm, hinfo⟩ := tabMem_tie hC hI hFL hana hk
+  rw [hinfo]
+  have hbm : Compiler.Reach L.code b m := (mem_sccL.1 hk).2.1
+  have hinl := inlSt_inlOf hC hmk hnm
+  have hR : ∀ x ∈ callBells nm, reachB L b x = true ∧ ∃ v, Compiler.codeOf (codeNoun flagsOf L.code) x = some v :=
+    fun x hx => ⟨decide_eq_true (hbm.trans (calleeOf_reach
+      (calleeOf_inl hC hI hT hinl (Or.inl (callBells_infos nm x hx))).1)),
+      codeOf_inl_tab hC hI hT hFL hmk hnm x (Or.inl hx)⟩
+  have hA := hintAll_noAx0 nm Option.none (Compiler.inlSt_noAx0 hax hnm) (fun s e => by cases e)
+  have hE := hintAll_bells (R := fun x => x ∈ callBells nm)
+    (Q' := fun ms p q c _ => SofAgreeAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+      (viewS (tabCfg L b (tabEnv L b)) sl)) ms p q c)
+    (fun ms p q c k hm hp hq hc hn => sofAgree_tab hC hI hana hd hsw (fun x hx => by
+      rcases hx with hx | hx | hx | rfl
+      · exact hR x (hm x hx)
+      · exact hR x (hp x hx)
+      · exact hR x (hq x hx)
+      · exact hR x hc) hn)
+    nm Option.none (fun s e => by cases e) (fun x hx => hx) hA
+  exact callsAll_of_hintAll nm Option.none hE
+
+open Classical Comp in
+/-- **L1 AT THE TABLE IS A THEOREM** (every SCC that goes through the loop), from the invariants of
+the code table alone: `finalStillT_frag` with `hso` (`tabSof`) and `hans` (`tabAns`). -/
+theorem finalStillT_tab {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
+    (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) (b : Bell) (hd : doneT L b = false) :
+    FinalStillT L b :=
+  finalStillT_frag L b hC hI hT (tabSof hC hI hT hFL hana hax b hd) (tabAns hC hI hT hFL hana hax b)
+
+/-- **`FixOK` AT `F := finT` IS A THEOREM** (track L8; until then the field `fix` of `LinkedLeft`):
+`fix_finT` with L1 at every key of a `RunOr17` state whose SCC goes through the loop
+(`finalStillT_tab`), the invariants of the code table read off `PGood6` as `fdata_finT_pill` reads
+them. -/
+theorem fixOK_finT : FixOK finT :=
+  fix_finT fun st b hr _ _ hd => by
+    have hg6 := runOr17_good hr
+    have hg5 := hg6.good5
+    obtain ⟨lib, hib⟩ := hg5.invB
+    exact finalStillT_tab hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
+      (flagsLoob_good st hg6) (codeAna_of_good hg5) (invB_noAx0 hib) b hd
+
+
 #check @refCol_ordT
 #check @refOptFacts_of
 
@@ -1785,6 +2113,13 @@ theorem refOptFacts_of {W : PSt → Bell → Prop} (hNF : NaryFacts finT W) {st 
 #check @tabNeed_key
 #check @softAns_tab
 #check @callee_tab
+#check @tabMem_pre
+#check @memDoneMS2_some
+#check @tabAns
+#check @run1_sure
+#check @sofAgree_tab
+#check @tabSof
+#check @finalStillT_tab
 
 end Glue
 end SkaModel
@@ -1856,3 +2191,13 @@ end Formalization
 #print axioms Formalization.SkaModel.Glue.softAns_tab
 #print axioms Formalization.SkaModel.Glue.tabNeed_key
 #print axioms Formalization.SkaModel.Glue.refOptFacts_of
+#check @Formalization.SkaModel.Glue.finalStillT_tab
+#print axioms Formalization.SkaModel.Glue.tabMem_pre
+#print axioms Formalization.SkaModel.Glue.doneRun_sureOf
+#print axioms Formalization.SkaModel.Glue.memDoneMS2_some
+#print axioms Formalization.SkaModel.Glue.tabAns
+#print axioms Formalization.SkaModel.Glue.run1_sure
+#print axioms Formalization.SkaModel.Glue.sofAgree_tab
+#print axioms Formalization.SkaModel.Glue.tabSof
+#print axioms Formalization.SkaModel.Glue.finalStillT_tab
+#print axioms Formalization.SkaModel.Glue.fixOK_finT

@@ -23,8 +23,9 @@ new about the compiler:
   its kind (totality / model fact / contract / choice; kinds as in track K56's table);
 * `dFix_of_fix` (in `Glue/Instance17.lean` since track L3): `DFix (DOf T) F I` from the statement
   of the field `fix` at a state predicate `I` of `PGood6` states (`dFix_DOf` is its instance at `I17`);
-* `finTabOK_of_left`: `FinTabOK tabOf F FM FN (TabReach ArP)` from the record and `hD`;
-* **`full17_linked`**: `Ska.Full` from four other hypotheses of the top and the record (the fifth,
+* `finTabOK_of_left`: `FinTabOK tabOf F FM FN (TabReach ArP)` from the record, `hD` and `FixOK F`;
+* the top **`full17_linked`** (in `Glue/Linked17Fin.lean` since track L8, which proves `FixOK` at
+  `F := finT`): `Ska.Full` from four other hypotheses of the top and the record (the fifth,
   `hQ : SndFrame ArP inlP`, is the theorem `sndFrame17` since track V1, `Glue/SndFrameOf.lean`).
 
 Track V2 (2026-12-06): the field `frame` of `LinkedLeft` (`FinTabOK.frame`) is gone: `hT.frame` is
@@ -45,6 +46,11 @@ The field `ans` of `FinRest` (asked in `rest` and `finRest`) is gone: `leaves_of
 `finRestAns` (track T1, `Glue/OneAnsTab.lean`), whose W26 item is `Compiler.doneItems_of_run`.
 The field `run` of `LoopLeft` (`DoneRunTotal`, asked in `FinRest.loop`) is gone: `nestOwn_of_m2`
 proves it by `doneRunTotal_of_items` (no item left) from its own facts.
+
+Track L8 (2026-12-08): the field `fix` of `LinkedLeft` is gone (`FixOK`, a premise of
+`finTabOK_of_left`): at the intended data `F := finT` it is the theorem `fixOK_finT`
+(`Glue/LeftModel.lean`, L1 at the table, `finalStillT_tab`), which imports this file; so the top
+`full17_linked`, at `F := finT`, moved to `Glue/Linked17Fin.lean`.
 
 `full17_top`, `FinTabOK`, `Glue/Top17.lean` are unchanged.
 -/
@@ -75,12 +81,31 @@ theorem runOr17_good {st : PSt} (h : RunOr17 st) : PGood6 OptTotal st := by
   · exact h.2.good8.good7.good6
   · exact h
 
+/-- **The field `fix` of `LinkedLeft` until track L8** (MODEL FACT, `FinTabOK.fix`, at `RunOr17` in
+the place of `I17`): the final pass's data `F` is the table's, where the final pass reads it.  Track L3 (2026-12-07, a NARROWING): `Comp.FinOn`, so
+the test `sof` is compared with the table's only at the arguments the soft run passes (`SofOn` at
+`sofArgs ~ nm`), the rest of the environment as `EnvOn` asks, the ring at `b` when pessimized (the
+clause that stood beside).  It compared `sof` at every argument (`EnvOn` against
+`envOf .. (tabOf.sof ..)`), which with `FinRest.sofIs` and `loop.fdata` fails on the corpus
+(`fix_gate_sof`; witness `checks/Glue/LeftModelSofCheck.lean`).
+Track L8 (2026-12-08, a NARROWING of the top): no longer a field: at the intended data `F := finT` it is
+the theorem `fixOK_finT` (`Glue/LeftModel.lean`: `fix_finT` with L1 from the invariants of the code
+table, `finalStillT_tab`), and `finTabOK_of_left` takes it as `hfix`. -/
+def FixOK (F : FinData) : Prop :=
+  ∀ (st : PSt) b env nm ord pes, RunOr17 st → TabReach ArP st.long → F st b env nm ord pes →
+    inlP st.long st.jets st.hot b = some nm ∧ tabOf.ord st.long st.hot b = ord ∧
+    tabOf.pes st.long st.hot b = pes ∧
+    Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
+      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm b pes ∧
+    ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
+
 /-- **WHAT IS LEFT OF `hT : FinTabOK T F FM FN (TabReach ArP)` AT `T := tabOf`** (track K60), in
 one record.  The fields `env`, `fin`, `cache` (links) and `means` (a state fact) of `FinTabOK` are
-NOT here: they are theorems from `rest`, `finRest`, `fix` and the hypothesis `hD` of the
+NOT here: they are theorems from `rest`, `finRest`, `FixOK` and the hypothesis `hD` of the
 top (`finTabOK_of_left`); nor is `frame`, a theorem since track V2 (`frameGood17`), nor `agree`, a
-theorem since track V4 (`softAgree_all`).  The other eight fields of `FinTabOK` stand word for word at
-`T := tabOf`, `X := TabReach ArP`, except `fix`, asked at `RunOr17` (more states);
+theorem since track V4 (`softAgree_all`), nor `fix` since track L8 (`FixOK`, asked at `RunOr17`, more
+states; at `F := finT` the theorem `fixOK_finT`).  The other fields of `FinTabOK` stand word for word at
+`T := tabOf`, `X := TabReach ArP`;
 nor are `softStable`, `softJets`, theorems since track V3 (`softR_poke_moves`, `softR_jets_moves`).
 Kinds (track K56, section 1): TOTALITY (a model answers, or the pill returns at all), MODEL FACT (a
 fact of the Lean models alone), CONTRACT (of the emitted code), CHOICE (of the prover).  No field
@@ -98,19 +123,6 @@ structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop whe
     FinMap.get st.long.code b = some e → Treap.get st.cache.nary b = none →
     ArP.sccOf b st.long st.cache.sccs = some q →
     ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, FinRest F st q.2 COLE sof
-  /-- MODEL FACT (`FinTabOK.fix`, at `RunOr17` in the place of `I17`): the final pass's data `F` is
-  the table's, where the final pass reads it.  Track L3 (2026-12-07, a NARROWING): `Comp.FinOn`, so
-  the test `sof` is compared with the table's only at the arguments the soft run passes (`SofOn` at
-  `sofArgs ~ nm`), the rest of the environment as `EnvOn` asks, the ring at `b` when pessimized (the
-  clause that stood beside).  It compared `sof` at every argument (`EnvOn` against
-  `envOf .. (tabOf.sof ..)`), which with `FinRest.sofIs` and `loop.fdata` fails on the corpus
-  (`fix_gate_sof`; witness `checks/Glue/LeftModelSofCheck.lean`). -/
-  fix : ∀ (st : PSt) b env nm ord pes, RunOr17 st → TabReach ArP st.long → F st b env nm ord pes →
-    inlP st.long st.jets st.hot b = some nm ∧ tabOf.ord st.long st.hot b = ord ∧
-    tabOf.pes st.long st.hot b = pes ∧
-    Comp.FinOn env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
-      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm b pes ∧
-    ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
   /-- MODEL FACT (`FinTabOK.inFrag`, word for word; it serves the contracts): every nomm the no-ring
   reference compiles is in the classes `FM`, `FN`. -/
   inFrag : InFragOnH CSet ArP libP (noRingD (DOf tabOf)) snP (refN ArP (refS (DOf tabOf))) FM FN
@@ -159,10 +171,10 @@ theorem optPill_of_inFrag {FM : MonoClassH} {FN : NaryClass} (hK : ClassLeavesH 
   so its second conjunct is `jets-hot = ~`.
 * `means`: `meanCalls_of_good` (a state fact of `PGood6`).
 * `cache`: `cache_of_rest` at `J := fun st => RunOr17 st ∧ TabReach ArP st.long`, with `DFix` by
-  `dFix_of_fix` on the field `fix` and `SoftAgree` the theorem `softAgree_all` (track V4); a `UnaryRun` pair is in `J` by
+  `dFix_of_fix` on `hfix` (`FixOK F`; the field `fix` until track L8) and `SoftAgree` the theorem `softAgree_all` (track V4); a `UnaryRun` pair is in `J` by
   the right disjunct of `RunOr17`.
 * `fin`: `fin_of_rest`.
-* `fix`: the field at the left disjunct of `RunOr17`; `agree`: `softAgree_all` at `I17` (track V4).
+* `fix`: `hfix` at the left disjunct of `RunOr17`; `agree`: `softAgree_all` at `I17` (track V4).
 * `frame` (track V2): `framePoke_of_good` at the theorem `frameGood17`, LAST (the reach of the
   clause reads the frame at good states only, `FrameGood`, so there is no cycle).
 * `softStable`, `softJets` (track V3): `softR_poke_moves` and `softR_jets_moves` at the right
@@ -171,7 +183,7 @@ theorem optPill_of_inFrag {FM : MonoClassH} {FN : NaryClass} (hK : ClassLeavesH 
   `RingBlindD` the theorem `ringBlind_DOf`, and `hO` (the top's).
 The other seven: the fields.  `hS` is `spRestReach17`. -/
 theorem finTabOK_of_left {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : DireParts ArP)
-    (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN) (hL : LinkedLeft F FM FN) :
+    (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN) (hL : LinkedLeft F FM FN) (hfix : FixOK F) :
     FinTabOK tabOf F FM FN (TabReach ArP) :=
   have hFG : FrameGood ArP tabOf := frameGood17
   have hFr : FramePoke ArP tabOf (TabReach ArP) := framePoke_of_good hD spRestReach17 hFG hL.rest
@@ -185,11 +197,11 @@ theorem finTabOK_of_left {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : 
     means := fun st b _ hg _ => meanCalls_of_good hg
     cache := cache_of_rest (J := fun st => RunOr17 st ∧ TabReach ArP st.long)
       (dFix_of_fix (fun st hi => runOr17_good hi.1) fun st b env nm ord pes hi hf =>
-        hL.fix st b env nm ord pes hi.1 hi.2 hf)
+        hfix st b env nm ord pes hi.1 hi.2 hf)
       (softAgree_all ArP _ _)
       (fun st b hX hg hh hw => ⟨Or.inr ⟨b, hw, hg, hh⟩, hX⟩) hD spRestReach17 hFG hL.rest
     fin := fin_of_rest hD spRestReach17 hFG hL.rest hL.finRest
-    fix := fun st b env nm ord pes hi hX hf => hL.fix st b env nm ord pes (Or.inl hi) hX hf
+    fix := fun st b env nm ord pes hi hX hf => hfix st b env nm ord pes (Or.inl hi) hX hf
     agree := fun st b x s hX hi => softAgree_all ArP (DOf tabOf) I17 st b x s hi
     naryReturns := naryReturns_of_rest hD spRestReach17 hFG hL.rest
     inFrag := hL.inFrag
@@ -203,26 +215,6 @@ theorem finTabOK_of_left {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : 
       (Or.inr (show tabOf.pes st.long st.hot b ≠ none by rw [hpe]; exact Option.some_ne_none np)) hs
     softJets := fun st rs p r b np x _ hi _ hpe hs => softR_jets_moves (ringBlind_DOf tabOf) hO hi.1.2 st.jets r.1
       (Or.inr (show tabOf.pes st.long (A 0) b ≠ none by rw [hpe]; exact Option.some_ne_none np)) hs }
-
-/-- **`Ska.Full` WITH THE LINKS OF `hT` DISCHARGED** (track K60; BESIDE the top, which is
-unchanged): `full17_top` at the table model `T := tabOf`, its hypothesis `hT` built by
-`finTabOK_of_left`, its hypothesis `hQ : SndFrame ArP inlP` the theorem `sndFrame17` (track V1:
-`+sound` of the grown table is the old one at every nomm whose calls are old bells, and the
-finishers read it at parts of their nomm only).  The four other hypotheses of the top pass through
-unchanged (kinds by track K56, section 1): `hD` TOTALITY (`unaryKeeps`, `leaves.naryCls`: the model's optimizer answers on
-the straights the gates return; its link part is the theorem `optTotal_of_inv`; its two STATE
-FACT fields `restKeys`, `leaves.naryKeys` are theorems since track D1 step B, merged 2026-12-05);
-`hO` MODEL FACT on `OptTotal` inputs (outside them a
-statement about two returns of the pill's `+optimize`, kind not decided, K56 1.2);
-`hK` CONTRACT (`rawMono`, `rawNary`, `entryMono`, `entryNary`), MODEL FACT (`optInMono`,
-`optInNary`), TOTALITY (`totalMono`, `totalNary`).  The former `hA : CalleeNeedsAlloc` (STATE FACT) is the
-theorem `calleeNeedsAlloc_of hD spRestReach17 hL.rest` since 2026-12-07 (track T7b).  `hL`: the record `LinkedLeft`, every field with its kind. -/
-theorem full17_linked (F : FinData) {FM : MonoClassH} {FN : NaryClass}
-    (hD : DireParts ArP)
-    (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN)
-    (hL : LinkedLeft F FM FN) : Ska.Full :=
-  full17_top tabOf F hD hO sndFrame17 hK (calleeNeedsAlloc_of hD spRestReach17 hL.rest)
-    (finTabOK_of_left hD hO hK hL)
 
 end Glue
 end SkaModel
@@ -239,13 +231,11 @@ open Formalization SkaModel Glue in
 open Formalization SkaModel Glue in
 #check @Glue.finTabOK_of_left
 open Formalization SkaModel Glue in
-#check @Glue.full17_linked
+#check @Glue.FixOK
 open Formalization SkaModel Glue in
 #print axioms Glue.dFix_of_fix
 open Formalization SkaModel Glue in
 #print axioms Glue.finTabOK_of_left
-open Formalization SkaModel Glue in
-#print axioms Glue.full17_linked
 open Formalization SkaModel Glue in
 #print axioms Glue.full17_top
 open Formalization SkaModel Glue in
