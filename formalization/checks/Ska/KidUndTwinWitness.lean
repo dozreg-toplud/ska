@@ -78,6 +78,20 @@ def rubJumpsLoopB (l : List (Nat × Blob)) : Bool :=
    (false, false, false), (false, true, true), (false, false, false), (false, true, true), (false, true, false),
    (false, true, false), (false, true, false)]
 
+/-- **`Compiler.MidKeeps` for `RobustKids`, executed** on a trace: every `+remove-empty-middle` step from a map with
+`TotInv` (its twelve clauses) and the robust form with twins gives the robust form. -/
+def midKeepsB (n : Nat) (l : List (Nat × Blob)) : Bool :=
+  let t := trace l
+  (List.range (t.length - 1)).all fun i =>
+    match t[i]?, t[i+1]? with
+    | some (_, a), some (p, b) =>
+      p != "mid" || !((clauses n a).take 12).all id || !(levelsR 3 4 n a false).all (·.2.2) ||
+        (levelsR 3 4 n b false).all (·.2.2)
+    | _, _ => true
+
+-- every middle step of every hand witness keeps the robust form (`MidKeeps`, OPEN as a theorem)
+#guard (wits10 ++ [(witHopTwin, 2), (witUnd, 2)]).all fun (p : List (Nat × Blob) × Nat) => midKeepsB p.2 p.1
+
 end KidUndTwinWitness
 end SkaModel
 end Formalization
