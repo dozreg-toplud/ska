@@ -533,7 +533,19 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             fun _ => (k0.get).any (·.2.1 == 0),
             fun _ => (k0.get).any (·.1 == 0),
             fun _ => (k0.get).any (·.2.2 == 0),
-            fun _ => kindW 2 (TreapMap.tap g3.soft) g3.g == some 0])
+            fun _ => kindW 2 (TreapMap.tap g3.soft) g3.g == some 0,
+            -- track O51b: [37] O51 7.2's END BRIDGE from the raw orphan form to `unproxy` (FALSE, see
+            -- `DefFirstRunBridgeCheck.lean`): every proper key of
+            -- `cond` raw-live at the run's entry (the virtual blocks as they are, the tree's kills) has
+            -- an original (`unproxy`) that is an orphan modulo `unproxy`; [38] no proper key of `cond` is
+            -- defined in the blocks as they are (so a register undefined raw and fixed by `unproxy` is
+            -- undefined modulo `unproxy`)
+            fun _ => let u := unproxy g1.g.cond
+            (gLiveO (fun _ => 0) (TreapMap.tap (virtRd ((TreapMap.tap g1.soft).map Prod.snd) g1.g.blocks))
+              nex.goal).any fun m => (TreapMap.tap g1.g.cond).all fun (k, _) =>
+                u k == k || (m >>> k) &&& 1 == 0 || (orphans g1 l1 nex >>> u k) &&& 1 == 1,
+            fun _ => let D := allDefsM (mkBlk (TreapMap.tap g1.g.blocks))
+            (TreapMap.tap g1.g.cond).all fun (k, _) => unproxy g1.g.cond k == k || (D >>> k) &&& 1 == 0])
 
 /-- the stages (thunks) of every record of a set whose finish returns -/
 def finsOf (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) :

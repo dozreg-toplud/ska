@@ -296,7 +296,8 @@ theorem sweepRunTotal_of_cls {env : Comp.CallEnv} {CODE COLE : Noun} {inl : Noun
 
 /-- **The field `fdata` of `LoopOwn`, named** (NOT M2, not looked at by track K55): the `F` the
 prover picks admits the data of a member's `%done` compile at the states of the final pass
-(`FinS2 D` is the smallest such `F`), and the bell is a key of `code`. -/
+(`FinS2 D` is the smallest such `F`), and the bell is a key of `code`.  Track L3: at an environment
+that agrees with the pass's where the final pass reads it (`Comp.FinOn`). -/
 def FDataOK (F : FinData) (st : PSt) (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
     (st0 : St Noun NeedOrd) : Prop :=
   ∀ (n : Nat) (sw : St Noun NeedOrd) (pre post : List Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm)
@@ -305,8 +306,9 @@ def FDataOK (F : FinData) (st : PSt) (r : RealCfg) (xs : ShapeX) (order : List N
     r.scc = pre ++ C (C cape.toNoun DATA) FOL :: post →
     FinAt { r with laze := lazeReal xs } (snP st.long) order kids
       (pre.foldl (doneStep r xs (snP st.long) order kids) sw) (C (C cape.toNoun DATA) FOL) cape DATA nm ord pes →
-    F st ⟨Sock.mk cape DATA, FOL⟩ (envDoneS2 { r with laze := lazeReal xs } (snP st.long) order kids
-        (pre.foldl (doneStep r xs (snP st.long) order kids) sw)) nm ord pes ∧
+    (∃ env', F st ⟨Sock.mk cape DATA, FOL⟩ env' nm ord pes ∧
+      Comp.FinOn (envDoneS2 { r with laze := lazeReal xs } (snP st.long) order kids
+        (pre.foldl (doneStep r xs (snP st.long) order kids) sw)) env' nm ⟨Sock.mk cape DATA, FOL⟩ pes) ∧
       (realOf st.long.code ⟨Sock.mk cape DATA, FOL⟩).isSome
 
 /-! ## The leaves -/
