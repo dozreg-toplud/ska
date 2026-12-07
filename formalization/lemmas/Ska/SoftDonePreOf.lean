@@ -165,93 +165,10 @@ sources of `req`, `softSrc_fin`, and the need's registers, `SoftEntP.nb`, are be
 theorem softCutM_reg (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
     ∀ (src : Nat) (ned : Need) (g : Comp.Gen Map) (x : List Pole × List (Nat × Nat × Need)) (g' : Comp.Gen Map),
       (softCutM axs sur k src ned : CM Map _) g = some (x, g') →
-        g.re ≤ g'.re ∧ ∀ t ∈ x.2, t.2.1 = src ∨ (g.re ≤ t.2.1 ∧ t.2.1 < g'.re)
-  | _, Need.none, g, x, g', e => by
-    unfold softCutM at e
-    simp only [pure_apply] at e; cases e
-    exact ⟨Nat.le_refl _, fun t ht => absurd ht List.not_mem_nil⟩
-  | src, Need.this r, g, x, g', e => by
-    unfold softCutM at e
-    rcases hl : axs.lookup r with _ | q
-    · simp only [hl] at e
-      split at e
-      · cases e
-      · simp only [pure_apply] at e; cases e
-        exact ⟨Nat.le_refl _, fun t ht => absurd ht List.not_mem_nil⟩
-    · simp only [hl] at e
-      simp only [pure_apply] at e; cases e
-      exact ⟨Nat.le_refl _, fun t ht => Or.inl (by rw [List.mem_singleton.mp ht])⟩
-  | src, Need.pair a b, g, x, g', e => by
-    have go : ∀ g x g', ((do
-        let rh ← re
-        let rt ← re
-        let (oh, th) ← softCutM axs sur k rh a
-        let (ot, tt) ← softCutM axs sur k rt b
-        pure (Pole.cel src :: (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)) :
-          CM Map (List Pole × List (Nat × Nat × Need))) g = some (x, g') →
-          g.re ≤ g'.re ∧ ∀ t ∈ x.2, t.2.1 = src ∨ (g.re ≤ t.2.1 ∧ t.2.1 < g'.re) := by
-      intro g x g' e
-      obtain ⟨rh, g1, e1, e⟩ := bind_some e
-      obtain ⟨rt, g2, e2, e⟩ := bind_some e
-      obtain ⟨⟨oh, th⟩, g3, e3, e⟩ := bind_some e
-      obtain ⟨⟨ot, tt⟩, g4, e4, e⟩ := bind_some e
-      simp only [pure_apply] at e; cases e
-      obtain ⟨rfl, rfl⟩ := re_eq e1
-      obtain ⟨rfl, rfl⟩ := re_eq e2
-      obtain ⟨m3, t3⟩ := softCutM_reg axs sur k _ a _ _ _ e3
-      obtain ⟨m4, t4⟩ := softCutM_reg axs sur k _ b _ _ _ e4
-      simp only at m3 t3 m4 t4 ⊢
-      refine ⟨by omega, fun t ht => Or.inr ?_⟩
-      rcases List.mem_append.mp ht with ht | ht
-      · rcases t3 t ht with h | h <;> omega
-      · rcases t4 t ht with h | h <;> omega
-    unfold softCutM at e
-    split at e
-    · simp only [pure_apply] at e; cases e
-      exact ⟨Nat.le_refl _, fun t ht => absurd ht List.not_mem_nil⟩
-    · split at e
-      · cases e
-      · simp only [pure_apply] at e; cases e
-        exact ⟨Nat.le_refl _, fun t ht => Or.inl (by rw [List.mem_singleton.mp ht])⟩
-      · exact go g x g' e
-    · exact go g x g' e
-  | src, Need.both r a b, g, x, g', e => by
-    have go : ∀ g x g', ((if src = r then crashM else do
-        let rh ← re
-        let rt ← re
-        let (oh, th) ← softCutM axs sur k rh a
-        let (ot, tt) ← softCutM axs sur k rt b
-        pure (Pole.mov src r :: Pole.cel src ::
-          (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)) :
-          CM Map (List Pole × List (Nat × Nat × Need))) g = some (x, g') →
-          g.re ≤ g'.re ∧ ∀ t ∈ x.2, t.2.1 = src ∨ (g.re ≤ t.2.1 ∧ t.2.1 < g'.re) := by
-      intro g x g' e
-      split at e
-      · cases e
-      obtain ⟨rh, g1, e1, e⟩ := bind_some e
-      obtain ⟨rt, g2, e2, e⟩ := bind_some e
-      obtain ⟨⟨oh, th⟩, g3, e3, e⟩ := bind_some e
-      obtain ⟨⟨ot, tt⟩, g4, e4, e⟩ := bind_some e
-      simp only [pure_apply] at e; cases e
-      obtain ⟨rfl, rfl⟩ := re_eq e1
-      obtain ⟨rfl, rfl⟩ := re_eq e2
-      obtain ⟨m3, t3⟩ := softCutM_reg axs sur k _ a _ _ _ e3
-      obtain ⟨m4, t4⟩ := softCutM_reg axs sur k _ b _ _ _ e4
-      simp only at m3 t3 m4 t4 ⊢
-      refine ⟨by omega, fun t ht => Or.inr ?_⟩
-      rcases List.mem_append.mp ht with ht | ht
-      · rcases t3 t ht with h | h <;> omega
-      · rcases t4 t ht with h | h <;> omega
-    unfold softCutM at e
-    rcases hs : softAxis axs (Need.both r a b) with _ | _ | q
-    · simp only [hs] at e; simp only [pure_apply] at e; cases e
-      exact ⟨Nat.le_refl _, fun t ht => absurd ht List.not_mem_nil⟩
-    · simp only [hs] at e; exact go g x g' e
-    · rcases hq : sureAt q sur k with _ | _ | _
-      · simp only [hs, hq] at e; cases e
-      · simp only [hs, hq] at e; simp only [pure_apply] at e; cases e
-        exact ⟨Nat.le_refl _, fun t ht => Or.inl (by rw [List.mem_singleton.mp ht])⟩
-      · simp only [hs, hq] at e; exact go g x g' e
+        g.re ≤ g'.re ∧ ∀ t ∈ x.2, t.2.1 = src ∨ (g.re ≤ t.2.1 ∧ t.2.1 < g'.re) :=
+  fun src ned g x g' e => by
+    obtain ⟨m, h⟩ := softCutM_tops axs sur k src ned g x g' e
+    exact ⟨m, fun t ht => (h t ht).imp And.left fun h => ⟨h.1, h.2.1⟩⟩
 
 /-- **A top of the loop over `req`** is one of the accumulator, or passes a source of `req` or a
 register the loop took (track W28g). -/
@@ -259,25 +176,14 @@ theorem softCutsM_reg (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
     ∀ (req : List (Nat × Need)) (acc : List Pole × List (Nat × Nat × Need)) (g : Comp.Gen Map)
       (x : List Pole × List (Nat × Nat × Need)) (g' : Comp.Gen Map),
       (softCutsM axs sur k req acc : CM Map _) g = some (x, g') → g.re ≤ g'.re ∧
-        ∀ t ∈ x.2, t ∈ acc.2 ∨ (∃ p ∈ req, t.2.1 = p.1) ∨ (g.re ≤ t.2.1 ∧ t.2.1 < g'.re)
-  | [], acc, g, x, g', e => by
-    unfold softCutsM at e
-    simp only [pure_apply] at e; cases e
-    exact ⟨Nat.le_refl _, fun t ht => Or.inl ht⟩
-  | (src, ned) :: rest, acc, g, x, g', e => by
-    unfold softCutsM at e
-    obtain ⟨⟨o, tp⟩, g1, e1, e⟩ := bind_some e
-    obtain ⟨m1, t1⟩ := softCutM_reg axs sur k src ned g (o, tp) g1 e1
-    obtain ⟨m2, t2⟩ := softCutsM_reg axs sur k rest _ g1 x g' e
-    refine ⟨Nat.le_trans m1 m2, fun t ht => ?_⟩
-    rcases t2 t ht with h | ⟨p, hp, h⟩ | h
-    · rcases List.mem_append.mp h with h | h
-      · rcases t1 t h with h | h
-        · exact Or.inr (Or.inl ⟨_, List.mem_cons_self, h⟩)
-        · exact Or.inr (Or.inr ⟨h.1, by omega⟩)
-      · exact Or.inl h
-    · exact Or.inr (Or.inl ⟨p, List.mem_cons_of_mem _ hp, h⟩)
-    · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
+        ∀ t ∈ x.2, t ∈ acc.2 ∨ (∃ p ∈ req, t.2.1 = p.1) ∨ (g.re ≤ t.2.1 ∧ t.2.1 < g'.re) :=
+  fun req acc g x g' e => by
+    obtain ⟨m, h⟩ := softCutsM_tops axs sur k req acc g x g' e
+    refine ⟨m, fun t ht => ?_⟩
+    rcases h t ht with h | ⟨p, hp, h | h⟩
+    · exact Or.inl h
+    · exact Or.inr (Or.inl ⟨p, hp, h.1⟩)
+    · exact Or.inr (Or.inr ⟨h.1, h.2.1⟩)
 
 /-- **The register `+soft-cons` answers** (track W28g): the one `tom` has at the axis, else the
 need's root register, else one it took. -/
