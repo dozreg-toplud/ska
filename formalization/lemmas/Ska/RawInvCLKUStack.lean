@@ -89,12 +89,12 @@ theorem kurs_sixNextFork_nonEmpty {Γ : Type} {Df : (Nat → Bool) → Comp.Gen 
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g (NonEmptyG (Γ := Γ)) R γ Gs rp (Df K) NoA (softX fun _ => []))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g (NonEmptyG (Γ := Γ)) R γ Gs rq (Df K) NoA (softX fun _ => []))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g (NonEmptyG (Γ := Γ)) R γ Gs rr (Df K) NoA (softX fun _ => [])) (hpa : RunJ NoA rp)
-    (hrun : SixRuns rq rr) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th) (R : List (Lazy S)) (γ : Γ)
+    (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) :
     kurT GenSf.g (NonEmptyG ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
       (sixNextForkCS cod rp rq rr p laz th region) (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K)
       (softX fun _ => []) (fun x => NonEmptyG ((x.goal, R, γ) :: Gs)) :=
-  kurs_sixNextFork Fm Dx St Ss gFam_nonEmpty kuStepsGS_nonEmpty cod hp hq hr hpa hrun p laz th region hth R γ Gs
+  kurs_sixNextFork Fm Dx St Ss gFam_nonEmpty kuStepsGS_nonEmpty cod hp hq hr hpa False.elim p laz th region hth R γ Gs
 
 /-! ## The fields at C8's signature `DI Gs s` -/
 
@@ -205,7 +205,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       DI ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
     (hrst : ∀ (g : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), DI ((g, R, γ) :: Gs) s →
       ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' g s.g.cond)
-    (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) : KUStepsGS S Map DI Rq Ck where
+    (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) : KUStepsGS S Map DI Rq Ck True where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
   tail b sur rs G R γ Gs ri hb hj := keepI_ofGXl fun s x s' p e i gx =>
@@ -226,7 +226,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   fork nex rc R γ Gs := keepI_ofGXl fun s x s' p e i gx => hfork nex rc R γ Gs s x s' p e i gx
   forkSure laz th R γ Gs hth hn := keepI_ofGXl fun s x s' _ e i gx => hforkSure laz th R γ Gs hth hn s x s' e i gx
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 d0 := fun s x s' p e i _ =>
-    hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 p e i
+    hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 (p trivial) e i
   hopJoin := hhopJoin
   pastFork cod laz nom G R γ Gs := fun s x s' _ e i _ => hpastFork cod laz nom G R γ Gs s x s' e i
   lazyShut o laz G R γ Gs := fun s x s' p e i gx => hlazyShut o laz G R γ Gs s x s' p e i (gxl_of_gxd gx)
