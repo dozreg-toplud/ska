@@ -117,14 +117,14 @@ theorem kur_sect {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (n
   · exact kur_fail
   · have F01 : BoMono (Map := Map) id fun g => LL nex0.laz g ∧ LL nex1.laz g :=
       fun g g' k h => ⟨boMono_ll _ g g' k h.1, boMono_ll _ g g' k h.2⟩
-    refine kur_bind (kur_emitF Dx kuLift_id (kuStepsI_true (S := S)) F01 _ _ rfl) fun o0b => ?_
-    refine kur_bind (kur_emitF Dx kuLift_id (kuStepsI_true (S := S)) (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
-      (fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, F01 g g' k h.2⟩) _ _ rfl) fun o1b => ?_
+    refine kur_bind (kur_emitF Dx kuLift_id F01 _ _ rfl keepI_true) fun o0b => ?_
+    refine kur_bind (kur_emitF Dx kuLift_id (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
+      (fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, F01 g g' k h.2⟩) _ _ rfl keepI_true) fun o1b => ?_
     have F3 : BoMono (Map := Map) id fun g => o1b < g.bo ∧ (o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g)) :=
       fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, Nat.lt_of_lt_of_le h.2.1 k, F01 g g' k h.2.2⟩
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (Dx.setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (Dx.setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm QM.get')
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.ofQM QM.get')
       (Dx.rb rb_get fun g x g' e => by cases e; rfl)) _) fun g => ?_
     dsimp only
     refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (Dx.sectThread _ _ _ _ _) _) fun _ => ?_)
@@ -606,9 +606,11 @@ hypothesis): the registers of the result's whole lazy tree are distinct and belo
 goal's are, by `gx_of_count` from `kurs_run` at `kuStepsIS_true`. -/
 theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
-    (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
+    (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s'))
+    (hg : GoalNoArgs goal := by trivial) :
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_true env snd nm sup goal region (goalJ_true _) s x s' hl h
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_true env snd nm sup goal region
+    (goalJ_noA_iff.mpr hg) s x s' hl h
   have G := gx_sarG hx
   exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩
 

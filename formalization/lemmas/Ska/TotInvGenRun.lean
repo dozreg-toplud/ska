@@ -88,7 +88,7 @@ join has the parameter `[r]`, distinct and below `re` by `GXl`; `+fork` from `GX
 (`trip_ab_forkL`); `+fork-sure`'s join has the sure need's registers, distinct and below `re` by
 `GXl`; `+sect` (`trip_ab_sect`); the writes of the soft map keep the `Gen` part. -/
 theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) where
-  neutral := fun hb h => keepI_liftS (neutral_ab hb h)
+  neutral := fun hb h => keepI_liftS (neutral_ab hb.np h)
   forl := fun r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
@@ -109,9 +109,10 @@ tree's registers are distinct and below `re` (`GX`, kept by `gx_runLCS2`) and `L
 (since `+crash-need` of track L1). -/
 theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
-    (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
-    AB s'.g :=
-  (kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_ab env snd nm sup goal region (goalJ_true _) s x s' hl h).2.2.2.2 A (gxd_of_gxl (gx_sarG hx))
+    (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s'))
+    (hg : GoalNoArgs goal := by trivial) : AB s'.g :=
+  (kurs_run dAx_noD kuSteps (kuStepsS dAx_noD) kuStepsIS_ab env snd nm sup goal region (goalJ_noA_iff.mpr hg) s x s' hl h).2.2.2.2
+    A (gxd_of_gxl (gx_sarG hx))
 
 #check @trip_ab_of_bt
 #check @trip_ab_forkL
