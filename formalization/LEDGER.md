@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ELEVEN OF TWELVE TREE STEPS AT `DI`; `hjoin` WANTS ONE FUSED STEP (track C10b, 2026-12-07, continuation of C10,
+  `reports-2026-12-07/track-C10b.md`; c956481e .. 6cf87beb).  `di_leaf` (`hleaf`: `di_bomb`, `di_simpleNext` then
+  `di_fromL` on the new walk `tw_fromL`, `%don` at `%done`, `di_pickOne`).  New `Ska/DownParTreeJoin.lean`:
+  `di_join` (`hjoin` given `¬ Reached s'.g.blocks y`) and `di_hopJoin` (branch 0's hop and the join as ONE step,
+  as `kur_n6G` runs them: no run fact).  The calculus change (C9g): one premise of `di_hopJoin`'s form in place of
+  `Kg.hop … nex0` then `Kg.join` in `kur_n6G`.  Generalized: `Walk2` / `tw_walkLoop` (one walk for `+split` and
+  `+into`, six theorems replaced), `DI.nextLaw` (`di_leap`, `di_fromL` its instances), `DI.retree` over a stack
+  prefix.  `full17_linked` byte-identical.
+`RunEndDPV` needs the bundle at `DI`.  OPEN: `hjoin` (one fused calculus field, C9g), the soft asks, `hsect` (C9g).
 - `hA : CalleeNeedsAlloc` A THEOREM FROM THE TOP's OTHER HYPOTHESES (track T7b, 2026-12-07, continuation of T7,
   `reports-2026-12-07/track-T7b.md`; d49757f2).  New `Glue/NeedsAllocOf.lean`: `calleeNeedsAlloc_of hD
   spRestReach17 hL.rest : CalleeNeedsAlloc (UnaryRun ArP)`, no premise of its own.  The need a record gives a
