@@ -62,19 +62,43 @@ theorem nextGC0_run {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} 
     RunGC0 (S := S) (Map := Map) lib N P f (runLC env sup nm) :=
   fun G hL hr => H G hL hr
 
+/-- `+split`, `+into` or given halves of an entry-free goal set only tags. -/
+theorem consHow_tagC {spl : ConsWay} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 gS : Gen Map}
+    {hed tel : Lazy S} (h : ConsHow false spl L th region g0 hed tel gS) (hL : entries L = []) :
+    TagCS region g0 gS := by
+  cases spl with
+  | split =>
+    exact (splitL_tagC (R := region) (show ConsSplitAt L th g0 hed tel gS from h).hs
+      (fun e he => absurd he (by simp [hL]))).1
+  | given => obtain ⟨rfl, -⟩ := h; exact TagCS.refl _ _
+  | edit a =>
+    obtain ⟨u, hu, tu, -, -, -, hi⟩ := h
+    exact TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
+
 /-- **A cons taken apart at an entry-free goal, its parts in the class**:
 the halves split (the cons), given (the pair of `[5 p q]`) or made by
 `+into` (`%10`), the parts' runs in `RunGC0` at the halves, the copy
 (`resG_copy`, `frameG_consG`, `consSemPre_of`, `semCoreG_consG`).  B9: the
 parts' runs are any computations (`ConsGAt`'s `runp`, `runq`: a part may be
 parked by `+past`), and a part may call: its `+mink` is asked to be its
-pure value only where the other part's need can fail (`Mp`, `Mq`). -/
-theorem runOKGen_consG0 (lib : Lib) (N : Needs) {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun}
+pure value only where the other part's need can fail (`Mp`, `Mq`).  B12:
+with the first part's half parked behind the second (`pk`), the first part
+runs at its goal `[bunt ~ [g0.bo+1 hs]]` (`Hps`: `NextGCS`'s clause with
+`NextGC0`'s tags), and the parking block is the step from the second part's
+jump to the split's block (`consFill_park`). -/
+theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun}
     {p q : Nomm} (M : MinkCC lib P spl.K f fp fq) {runp runq : CGoalL S → List Nat → CM Map (NextL S)}
-    (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp) (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
+    (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp)
+    (Hps : pk = true → ∀ {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+      PremG (Map := Map) L th g0 → (∀ e ∈ entries L, TagOK region g0 e.1) →
+      runp (CGoalL.next L th) region g0 = some (nex, g1) →
+      ∃ Q : Wit, RunOKGen lib N P fp L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
+        (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+        TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1)
+    (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
     {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
-    (CA : ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
+    (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
     (hL : entries L = []) (Mp : MinkEq lib (fun s => P s ∧ ¬ FitsS nq.laz.sure s) fp p)
     (Mq : MinkEq lib (fun s => P s ∧ ∃ x, ¬ FitsS hed.sure x) fq q) :
     ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
@@ -85,26 +109,42 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {spl : ConsWay} {P : Noun → Pr
     | cons x xs =>
       have := CA.labT x (by rw [e]; exact List.mem_cons_self ..)
       rw [hL] at this; cases this
-  have eH : entries hed = [] := by
-    cases e : entries hed with
-    | nil => rfl
-    | cons x xs =>
-      have := CA.labH x (by rw [e]; exact List.mem_cons_self ..)
-      rw [hL] at this; cases this
-  have S1 : TagCS region g0 gS := by
-    cases spl with
-    | split => exact (splitL_tagC (R := region) CA.split.hs (fun e he => absurd he (by simp [hL]))).1
-    | given => obtain ⟨rfl, -⟩ := CA.given; exact TagCS.refl _ _
-    | edit a =>
-      obtain ⟨u, hu, tu, -, -, -, hi⟩ := CA.edit
-      exact TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
+  -- the split, and the parking block (tagged with the region)
+  have S1 : TagCS region g0 gS ∧ (pk = true → TagOK region gS (g0.bo + 1)) := by
+    cases pk with
+    | false => exact ⟨consHow_tagC CA.how hL, fun h => absurd h Bool.false_ne_true⟩
+    | true =>
+      have dS := CA.dS
+      obtain ⟨-, hg, hs, gP, h, -, rfl⟩ := CA.how.park
+      have e1 : g0.bo + 1 = gP.bo := (consHow_bo h hg).symm
+      simp only [tagged_drop, emitted_drop] at dS
+      obtain ⟨T2, T2o⟩ := lazyBound_tagCS (jmp0 g0.bo) region dS
+      rw [e1]
+      exact ⟨(consHow_tagC h hL).trans T2, fun _ => T2o⟩
   have Pq := premG_tel CA G
   obtain ⟨Qq, Rq, Gq, Resq, Tq, Eq⟩ := Hq Pq eT CA.rq
   have Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a := by rw [eT]; simp
   have Pp := premG_hed CA G Rq.toFrameG Gq
-  obtain ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩ := Hp Pp eH CA.rp
+  have HP : ∃ Qp : Wit, RunOKGen lib N P fp hed nq.th Qp false g2 g3 np ∧ GrowR g2 g3 ∧
+      (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) ∧ ResG (Map := Map) hed g2 g3 np.laz ∧
+      TagCS region g2 g3 ∧ ∀ e ∈ entries np.laz, TagOK region g3 e.1 := by
+    cases pk with
+    | false =>
+      have eH : entries hed = [] := by
+        cases e : entries hed with
+        | nil => rfl
+        | cons x xs =>
+          have := (CA.labH x (by rw [e]; exact List.mem_cons_self ..)).resolve_right Bool.false_ne_true
+          rw [hL] at this; cases this
+      obtain ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩ := Hp Pp eH CA.rp
+      exact ⟨Qp, Rp, Gp, by rw [eH]; simp, Resp, Tp, Ep⟩
+    | true =>
+      refine Hps rfl Pp (fun e he => ?_) CA.rp
+      obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
+      rw [entries_park, List.mem_singleton] at he; subst he
+      exact (S1.2 rfl).cs Tq
+  obtain ⟨Qp, Rp, Gp, Np, Resp, Tp, Ep⟩ := HP
   obtain ⟨Sc, Ec⟩ := copyL_tagC CA.cp Ep (fun e hm => (Eq e hm).cs Tp)
-  have Np : ∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a := by rw [eH]; simp
   have d3 : g3.drop = false := Rp.drop.trans (Rq.drop.trans CA.dS)
   have CO := CA.copyOK d3 Resp.lu Resq.lu
   have HA := halvesApart_split CA G
@@ -116,19 +156,45 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {spl : ConsWay} {P : Noun → Pr
   obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
   have X := consSemPre_of lib CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
-  obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp (CA.halfH G).goalReg (CA.halfT G).goalReg X
+  -- the step from `q`'s jump to the split's block: nothing, or the parking block
+  have F : ConsFill (Map := Map) lib Qp hed (parkedHalf pk hed) (consJq pk spl th g0.bo) (consJq false spl th g0.bo)
+      L g0 g2 g1 nex := by
+    cases pk with
+    | false => exact consFill_refl _ _ _ _ _ _ _ _ _
+    | true =>
+      obtain ⟨-, hg, -⟩ := CA.how.park
+      obtain ⟨-, eT', hs, rfl, -, -, -, bS, hb⟩ := CA.parkS G
+      have ejo : consJq false spl th g0.bo = jmp0 g0.bo := by
+        cases spl with
+        | given => exact absurd rfl hg
+        | split => rfl
+        | edit a => rfl
+      have bq := Rq.bo
+      have bp := Rp.bo
+      have hb2 : HoonMap.get g2.blocks (g0.bo + 1) = some ⟨[], [], Termin.hop (consJq false spl th g0.bo)⟩ := by
+        rw [Rq.keep (g0.bo + 1) (by omega) (by rw [eT']; simp), hb, ejo]
+      have hq : g0.bo + 1 ∉ (entries nq.laz).map Prod.fst := fun h => by
+        obtain ⟨e, he, e1⟩ := List.mem_map.mp h
+        rcases (Rq.labs e he).1 with h | h
+        · rw [eT'] at h; simp at h
+        · omega
+      exact consFill_park (by rw [ejo]; rfl)
+        (X : ConsSemPre (Map := Map) lib spl.K L th (consJq false spl th g0.bo)
+          (Lazy.mk Sure.bunt [] [(g0.bo + 1, ofSure hs)]) hs tel g0 gS g2 g3 g1 nq np nex)
+        Rp.front (Np _ (by rw [entries_park]; simp)) hb2 (by omega) (by omega) hq (CA.halfH G).goalReg
+  obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp (CA.halfH G).goalReg (CA.halfT G).goalReg X F
   refine ⟨consWit spl.K Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, RG,
-    S1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
+    S1.1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
   intro a ha
   rw [hL] at ha; simp at ha
 
 /-- **The cons at entry-free goals, no premise.** -/
 theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map lib N env := by
   intro P f fp fq p q M hpp hqp Mp Mq Hp Hq sup region g0 g1 L th nex G hL h
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ :=
-    consGAt_of_run env sup hqp G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
   rw [runPast_pure env sup hpp] at CA
-  exact runOKGen_consG0 lib N (spl := ConsWay.split) M (nextGC0_run Hp sup) (nextGC0_run Hq sup) CA G hL
+  exact runOKGen_consG0 lib N (spl := ConsWay.split) M (nextGC0_run Hp sup) (fun h => absurd h Bool.false_ne_true) (nextGC0_run Hq sup) CA G hL
     (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1)
 
 /-- **A pair with given halves at its sure goal, no premise** (`GivenHalves`:
@@ -152,7 +218,7 @@ theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fp
   rw [pastL_pure _ _ hpp, pure_apply] at k5
   simp only [Option.some.injEq, Prod.mk.injEq] at k5
   obtain ⟨rfl, rfl⟩ := k5
-  exact runOKGen_consG0 lib N (spl := ConsWay.given) M (nextGC0_run Hp sup) (nextGC0_run Hq sup)
+  exact runOKGen_consG0 lib N (spl := ConsWay.given) M (nextGC0_run Hp sup) (fun h => absurd h Bool.false_ne_true) (nextGC0_run Hq sup)
     (consGAt_given gh G.drop k4 k6 k7) G (entries_ofSure _) (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1)
 
 /-- **`[10 [a v] q]` under `%next` of a sure goal, taken apart**: `+into`,
@@ -208,7 +274,7 @@ theorem closed0_n10 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
   obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hvp hph
   subst nh; subst gH
   rw [runPast_pure env sup hqp] at h3
-  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) M (nextGC0_run Hq sup) (nextGC0_run Hv sup)
+  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) M (nextGC0_run Hq sup) (fun h => absurd h Bool.false_ne_true) (nextGC0_run Hv sup)
     (consGAt_edit G hi h3 h4 hcp) G hL (Mq.sub fun _ h => h.1) (Mv.sub fun _ h => h.1)
 
 /-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextG7`

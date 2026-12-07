@@ -80,7 +80,8 @@ theorem ci2_atL_eq (l : Lazy S) (o : Nat) : suresAt l o = atL (entries l) o := r
 
 /-- **`ConsSemPre` of the general cons** from the parts' class facts. -/
 theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
-  intro spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq Fp Gp Np Rp
+  intro pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq Fp Gp Np Rp
+  obtain ⟨hed0, gS0, W, eH0, lab0, eR0, eB0, bSg⟩ := CA.under
   have Pq := premG_tel CA G
   have Pp := premG_hed CA G Fq Gq
   have d3 : g3.drop = false := Fp.drop.trans (Fq.drop.trans CA.dS)
@@ -113,22 +114,28 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
   -- the labels
   have ltLm : ∀ o ∈ (entries L).map Prod.fst, o < g0.bo := fun o ho => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact (G.goal.lab e he).2.1
-  have lp : ∀ e ∈ entries np.laz, e.1 < g0.bo ∨ (g2.bo ≤ e.1 ∧ e.1 < g3.bo) := fun e he => by
+  have lp : ∀ e ∈ entries np.laz,
+      e.1 < g0.bo ∨ (e.1 = g0.bo + 1 ∧ g0.bo + 1 < gS.bo) ∨ (g2.bo ≤ e.1 ∧ e.1 < g3.bo) := fun e he => by
     rcases (Fp.labs e he).1 with h | h
     · obtain ⟨e1, he1, h1⟩ := List.mem_map.mp h
-      exact Or.inl (by rw [← h1]; exact ltLm _ (CA.labH e1 he1))
-    · exact Or.inr h
+      rw [← h1]
+      rcases CA.labS G e1 he1 with h | h
+      · exact Or.inl h.2
+      · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr h)
   have lq : ∀ e ∈ entries nq.laz, e.1 < g0.bo ∨ (gS.bo ≤ e.1 ∧ e.1 < g2.bo) := fun e he => by
     rcases (Fq.labs e he).1 with h | h
     · obtain ⟨e1, he1, h1⟩ := List.mem_map.mp h
       exact Or.inl (by rw [← h1]; exact ltLm _ (CA.labT e1 he1))
     · exact Or.inr h
-  have lpm : ∀ o ∈ (entries np.laz).map Prod.fst, o < g0.bo ∨ (g2.bo ≤ o ∧ o < g3.bo) := fun o ho => by
+  have lpm : ∀ o ∈ (entries np.laz).map Prod.fst,
+      o < g0.bo ∨ (o = g0.bo + 1 ∧ g0.bo + 1 < gS.bo) ∨ (g2.bo ≤ o ∧ o < g3.bo) := fun o ho => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact lp e he
   have lqm : ∀ o ∈ (entries nq.laz).map Prod.fst, o < g0.bo ∨ (gS.bo ≤ o ∧ o < g2.bo) := fun o ho => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact lq e he
-  have lhm : ∀ o ∈ (entries hed).map Prod.fst, o < g0.bo := fun o ho => by
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact ltLm _ (CA.labH e he)
+  have lhm : ∀ o ∈ (entries hed).map Prod.fst, o < g0.bo ∨ (o = g0.bo + 1 ∧ g0.bo + 1 < gS.bo) := fun o ho => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
+    exact (CA.labS G e he).imp (fun h => h.2) id
   have ltm : ∀ o ∈ (entries tel).map Prod.fst, o < g0.bo := fun o ho => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho; exact ltLm _ (CA.labT e he)
   obtain ⟨-, QN⟩ := Raw.lab_copyL
@@ -190,7 +197,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       (fun x hx => unproxy_none (by rw [hcf x hx.1]; exact hx.2)) hA
   -- the copy's root
   have lt3p : ∀ o ∈ (entries np.laz).map Prod.fst, o < g3.bo := fun o ho => by
-    rcases lpm o ho with h | h <;> omega
+    rcases lpm o ho with h | h | h <;> omega
   have lt3q : ∀ o ∈ (entries nq.laz).map Prod.fst, o < g3.bo := fun o ho => by
     rcases lqm o ho with h | h <;> omega
   have n3p : g3.bo ∉ (entries np.laz).map Prod.fst := fun h => by have := lt3p _ h; omega
@@ -216,15 +223,17 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries nex.laz).map Prod.fst →
         HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf)) →
       ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st' : σ) (t : Trace) (R : Map (Option Noun)) (x y z : Noun),
-        spl.K x y = some z → HoldsN hed.sure.ned R x → HoldsN tel.sure.ned R y →
-        ∃ R', goJ lib O c gul st' R t (consJq spl th g0.bo) = goJ lib O c gul st' R' t th ∧
+        spl.K x y = some z → HoldsN (parkedHalf pk hed).ned R x → HoldsN tel.sure.ned R y →
+        ∃ R', goJ lib O c gul st' R t (consJq false spl th g0.bo) = goJ lib O c gul st' R' t th ∧
           HoldsN L.sure.ned R' z ∧
           ∀ z, ¬ NMem L.sure.ned z → (z < g0.re ∨ gS.re ≤ z) → SkaModel.read z R' = SkaModel.read z R) ∧
-      (∀ x y z, spl.K x y = some z → (FitsS L.sure z ↔ FitsS hed.sure x ∧ FitsS tel.sure y)) ∧
-      ∀ x y, spl.K x y = none → ¬ FitsS hed.sure x := by
+      (∀ x y z, spl.K x y = some z → (FitsS L.sure z ↔ FitsS (parkedHalf pk hed) x ∧ FitsS tel.sure y)) ∧
+      ∀ x y, spl.K x y = none → ¬ FitsS (parkedHalf pk hed) x := by
+    rw [← eH0]
+    have n0hh : g0.bo ∉ (entries hed).map Prod.fst := fun h => by rcases lhm _ h with h | h <;> omega
     cases spl with
     | given =>
-      obtain ⟨rfl, u, hu, tu, gh, rfl, rfl, rfl⟩ := CA.given
+      obtain ⟨rfl, u, hu, tu, gh, rfl, rfl, rfl⟩ := W
       refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_,
         fun x y hk => by simp [ConsWay.K, consK] at hk⟩
       · obtain rfl : C x y = z := Option.some.inj hk
@@ -233,58 +242,62 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
         exact ⟨fun _ => (gh.fits x y).2, fun _ => (gh.fits x y).1⟩
     | edit a =>
       -- the block of `+into` at `g0.bo`: both parts and the copy keep it, unproxying fixes it
-      obtain ⟨u, hu, tu, rfl, rfl, rfl, hi⟩ := CA.edit
+      obtain ⟨u, hu, tu, rfl, rfl, rfl, hi⟩ := W
+      have bS0 := bSg (fun e => by cases e)
       obtain ⟨-, -, E, bS1, -, -, Fe, SP⟩ := into_okK hi
       have dist : Distinct u.ned := by simpa only [ofSure, sure_mk] using G.goal.dist
       have sreg : ∀ y, NMem u.ned y → y < g0.re := fun y hy =>
         G.goal.sregs y (by simpa only [ofSure, sure_mk] using hy)
       obtain ⟨-, -, -, F, B⟩ := SP dist sreg
-      have n0p : g0.bo ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h <;> omega
+      have n0p : g0.bo ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h | h <;> omega
       have n0q : g0.bo ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm _ h with h | h <;> omega
       have n0x : g0.bo ∉ (entries nex.laz).map Prod.fst := nexAt _ n0p n0q
       have pc0 : PC g0.bo = [] := pcz g0.bo (by omega) n0p n0q
-      have b10 : HoonMap.get g1.blocks g0.bo = HoonMap.get gS.blocks g0.bo := by
-        rw [PPC.get, ci_emitted_ne _ _ (by omega : g0.bo ≠ g3.bo), Fp.keep g0.bo (by omega) (by simp [entries_ofSure]),
-          Fq.keep g0.bo (by omega) (by simp [entries_ofSure]), pc0]
-        cases HoonMap.get gS.blocks g0.bo <;> simp [preBody]
+      have b10 : HoonMap.get g1.blocks g0.bo = HoonMap.get gS0.blocks g0.bo := by
+        rw [PPC.get, ci_emitted_ne _ _ (by omega : g0.bo ≠ g3.bo), Fp.keep g0.bo (by omega) n0hh,
+          Fq.keep g0.bo (by omega) (by simp [entries_ofSure]), pc0, eB0 g0.bo (by omega)]
+        cases HoonMap.get gS0.blocks g0.bo <;> simp [preBody]
       have KA := (keepsA_into (P := fun r => HoonMap.get g0.cond r = Option.none) G.drop
         ⟨fun r hr => G.nc r (by simpa only [ofSure, sure_mk] using hr), jmpIn_nil G.ta⟩
         (fun r hr => condBelow_none G.cb hr) hi).1
       have KB := (keeps_into G.drop ⟨fun r hr => sreg r hr, jmpIn_nil G.ta⟩ hi).1
       have fix := fix_of_keeps (g0 := g0) (gs := g0) rfl KA KB
       refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_, fun x y hk hf => ?_⟩
-      · have hc0 : HoonMap.get c.blocks g0.bo = HoonMap.get gS.blocks g0.bo := by
+      · have hc0 : HoonMap.get c.blocks g0.bo = HoonMap.get gS0.blocks g0.bo := by
           rw [hc g0.bo (Nat.le_refl _) (by omega) n0x, b10]
-          exact fix cf (fun k hk => by rw [hcf k (by omega), c01 k hk]) g0.bo (Nat.le_refl _) (by omega)
+          exact fix cf (fun k hk => by rw [hcf k (by omega), c01 k (by omega)]) g0.bo (Nat.le_refl _) (by omega)
         obtain ⟨R', hl, k, ej⟩ := B G.drop c (fun o h0 h1 => by
           have e : o = g0.bo := by omega
           rw [e]; exact hc0) lib σ O st' t R y x z gul hk hy hx
-        exact ⟨R', ej, hl, fun w hw hlt => k w (Or.inl ⟨hw, hlt⟩)⟩
+        exact ⟨R', ej, hl, fun w hw hlt => k w (Or.inl ⟨hw, by rw [eR0]; exact hlt⟩)⟩
       · have := F y x z hk
         exact ⟨fun h => ⟨(this.mp h).2, (this.mp h).1⟩, fun h => this.mpr ⟨h.2, h.1⟩⟩
       · have := Fe y x hf
         rw [show edit? a y x = Option.none from hk] at this
         cases this
     | split =>
-      have bS1 := CA.split.boS
+      have WS : ConsSplitAt L th g0 hed0 tel gS0 := W
+      have bS0 := bSg (fun e => by cases e)
+      have bS1 := WS.boS
       -- the split's root
       obtain ⟨hdj, hreg0⟩ := ci_es G.goal
-      obtain ⟨PS, PPS, -, SA⟩ := SplitOKL.runAt CA.split.sp.toL hdj hreg0
-      have n0h : g0.bo ∉ (entries hed).map Prod.fst := fun h => by have := lhm _ h; omega
+      obtain ⟨PS, PPS, -, SA⟩ := SplitOKL.runAt WS.sp.toL hdj hreg0
+      have n0h : g0.bo ∉ (entries hed0).map Prod.fst := fun h => by
+        obtain ⟨e, he, e1⟩ := List.mem_map.mp h; have := ltLm _ (lab0 e he); omega
       have n0t : g0.bo ∉ (entries tel).map Prod.fst := fun h => by have := ltm _ h; omega
       have n0L : g0.bo ∉ (entries L).map Prod.fst := fun h => by have := ltLm _ h; omega
-      have n0p : g0.bo ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h <;> omega
+      have n0p : g0.bo ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h | h <;> omega
       have n0q : g0.bo ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm _ h with h | h <;> omega
       have n0x : g0.bo ∉ (entries nex.laz).map Prod.fst := nexAt _ n0p n0q
       have aE : atL ((g0.bo, L) :: entries L) g0.bo = [L.sure] := by rw [ci_atL_self, cj_atL_nil n0L]
-      have aH : atL ((g0.bo, hed) :: entries hed) g0.bo = [hed.sure] := by rw [ci_atL_self, cj_atL_nil n0h]
+      have aH : atL ((g0.bo, hed0) :: entries hed0) g0.bo = [hed0.sure] := by rw [ci_atL_self, cj_atL_nil n0h]
       have aTs : atL ((g0.bo, tel) :: entries tel) g0.bo = [tel.sure] := by rw [ci_atL_self, cj_atL_nil n0t]
       have S0 := SA g0.bo
       rw [aE, aH, aTs] at S0
       obtain ⟨Sfit, -, -, Srun⟩ := S0
-      have P00 := CA.split.sp
+      have P00 := WS.sp
       obtain ⟨P0, PP0, -, A0⟩ := P00
-      have eP : PS g0.bo = P0 g0.bo := ch_pref_uniq PPS PP0 CA.split.eo
+      have eP : PS g0.bo = P0 g0.bo := ch_pref_uniq PPS PP0 WS.eo
       have regsS : RegsIn (fun x => x < g1.re ∧ HoonMap.get g1.cond x = Option.none) (PS g0.bo) := by
         rw [eP]
         obtain ⟨ps, eps, pE, -, -, sP, -⟩ := A0 g0.bo
@@ -296,12 +309,12 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
           (fun r hr => by rw [hp1] at hr; exact G.nc r hr) (fun r hr => condBelow_none G.cb hr)
         have rb := (sP pp hp).rb (fun r hr => by rw [hp1] at hr; exact G.goal.sregs r hr)
         intro qq hq x hx
-        have hx' : x < gS.re := rb qq hq x hx
+        have hx' : x < gS.re := by have := rb qq hq x hx; omega
         exact ⟨by omega, by rw [c01 x hx']; exact ra qq hq x hx⟩
       have pc0 : PC g0.bo = [] := pcz g0.bo (by omega) n0p n0q
       have b10 : HoonMap.get g1.blocks g0.bo = some ⟨[], PS g0.bo ++ [], Termin.hop th⟩ := by
-        rw [PPC.get, ci_emitted_ne _ _ (by omega : g0.bo ≠ g3.bo), Fp.keep g0.bo (by omega) n0h,
-          Fq.keep g0.bo (by omega) n0t, PPS.get, CA.split.eo, pc0]
+        rw [PPC.get, ci_emitted_ne _ _ (by omega : g0.bo ≠ g3.bo), Fp.keep g0.bo (by omega) n0hh,
+          Fq.keep g0.bo (by omega) n0t, eB0 g0.bo (by omega), PPS.get, WS.eo, pc0]
         simp [preBody]
       refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_,
         fun x y hk => by simp [ConsWay.K, consK] at hk⟩
@@ -332,10 +345,57 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       HoonMap.get g1.blocks o = HoonMap.get g3.blocks o := fun o h3 h4 h5 => by
     rw [PPC.get, ci_emitted_ne _ _ h3, pcz o h3 h4 h5]
     cases HoonMap.get g3.blocks o <;> simp [preBody]
+  -- the code's view of a label of `p`'s result that is not `q`'s (B11: `agP`, and the parked half's block)
+  have viewP : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+      ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
+        NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+        (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+      ∀ o, g0.bo ≤ o → o < g3.bo → o ∉ (entries nq.laz).map Prod.fst →
+      ∀ (st' : σ) (t' : Trace), EntView lib O c gul st' t' cf ned g3 np.laz o s0 s := by
+    intro cf hcf c ned σ O gul s0 s hned ag o l0 le3 hq st' t'
+    obtain ⟨ag1, ag2⟩ := ag st' t'
+    refine ⟨fun ho => ?_, fun h3 => ?_⟩
+    · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
+      have ne3 : g3.bo ≠ e.1 := by omega
+      obtain ⟨-, B3, j3, blk3⟩ := Fp.labs e he
+      have hb1 : HoonMap.get g1.blocks e.1 = some ⟨[], PC e.1 ++ B3, Termin.hop j3⟩ := by
+        rw [PPC.get, ci_emitted_ne _ _ (Ne.symm ne3), blk3]; rfl
+      have fixPC := fixO cf hcf _ (regsPC e.1)
+      have C1 := AC e.1 (CP e.1).1 (CP e.1).2
+      rw [ci_atL_ne np.laz _ ne3, ci_atL_ne nq.laz _ ne3, ci_atL_ne nex.laz _ ne3, cj_atL_nil hq] at C1
+      obtain ⟨Cfit, Creg, -, -, Crun⟩ := C1
+      have hk : ∀ x, (NMem ned x ∨ x < g3.re) → (NMem ned x ∨ x < g1.re) ∧ ¬ (g3.re ≤ x ∧ x < g1.re) :=
+        fun x hx => by
+          rcases hx with h | h
+          · exact ⟨Or.inl h, by rcases hned.two h with h' | h' <;> omega⟩
+          · exact ⟨Or.inr (by omega), by omega⟩
+      by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
+      · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm l0
+        rw [hb1] at hg1
+        simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg1
+        obtain ⟨rfl, rfl⟩ := hg1
+        refine ⟨B3, j3, blk3, ?_⟩
+        rw [List.map_append, fixPC] at hE
+        refine hE.front (fun A hfill => ?_) (fun R h => h)
+        have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) hfill (fun R h => h) hk (Cfit s)
+          (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
+        rw [List.append_nil] at this
+        exact this
+      · refine ⟨B3, j3, blk3, EntA.ofBlock (A := PC e.1) ?_ ?_⟩
+        · rw [ag1 e.1 (by omega) (by omega) hm, hb1]
+          simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, fixPC, renFin]
+        · have h0 : FillSemL (Map := Map) lib O c gul st' t' ned g1.re (atL (entries nex.laz) e.1) [] s0 s := by
+            rw [cj_atL_nil hm]; exact ci2_fill_nil
+          have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) h0 (fun R h => h) hk (Cfit s)
+            (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
+          rw [List.append_nil, List.nil_append] at this
+          exact this
+    · rw [ag1 o l0 (by omega) (nexAt o h3 hq), offP o (by omega) h3 hq]
   refine
-    { copy := ?_, split := ?_, sfit := ?_, snone := root.2.2, cfit := ?_, agP := ?_, agQ := ?_, re0 := r0,
+    { copy := ?_, split := ?_, sfit := ?_, snone := root.2.2, cfit := ?_, agP := ?_, agQ := ?_, viewP := viewP, re0 := r0,
       c3 := fun k _ => by rw [cd1], c2 := fun k hk => ?_, reS := r1, re2 := r2, re3 := re1,
       qk := fun x hx => ?_, hk := fun x hx => ⟨HA.hlo.1 x hx, fun m => HA.ss x hx m⟩,
+      sH := (CA.parkedHalf_ok G).1, hks := (CA.parkedHalf_ok G).2,
       tlo := fun x hx => HA.tlo.1 x hx, llo := fun x hx => by have := G.goal.sregs x hx; omega,
       lt1 := fun x hx => ?_, orig := fun x hx0 hx => ?_ }
   · -- the copy's root block
@@ -364,58 +424,24 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
     exact this
   · -- `p`'s agreement
     intro cf hcf c ned σ O gul s0 s hned ag st' t'
-    obtain ⟨ag1, ag2⟩ := ag st' t'
     refine ⟨fun o h1 h2 h3 => ?_, fun o ho h1 => ?_⟩
     · have hq : o ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm o h with h | h <;> omega
-      rw [ag1 o (by omega) (by omega) (nexAt o h3 hq), offP o (by omega) h3 hq]
+      exact (viewP cf hcf c ned σ O gul s0 s hned ag o (by omega) (by omega) hq st' t').2 h3
     · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
-      have le3 : e.1 < g3.bo := by rcases lp e he with h | h <;> omega
+      have le3 : e.1 < g3.bo := by rcases lp e he with h | h | h <;> omega
       have hq : e.1 ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm _ h with h | h <;> omega
-      have ne3 : g3.bo ≠ e.1 := by omega
-      obtain ⟨-, B3, j3, blk3⟩ := Fp.labs e he
-      have hb1 : HoonMap.get g1.blocks e.1 = some ⟨[], PC e.1 ++ B3, Termin.hop j3⟩ := by
-        rw [PPC.get, ci_emitted_ne _ _ (Ne.symm ne3), blk3]; rfl
-      have fixPC := fixO cf hcf _ (regsPC e.1)
-      have C1 := AC e.1 (CP e.1).1 (CP e.1).2
-      rw [ci_atL_ne np.laz _ ne3, ci_atL_ne nq.laz _ ne3, ci_atL_ne nex.laz _ ne3, cj_atL_nil hq] at C1
-      obtain ⟨Cfit, Creg, -, -, Crun⟩ := C1
-      have hk : ∀ x, (NMem ned x ∨ x < g3.re) → (NMem ned x ∨ x < g1.re) ∧ ¬ (g3.re ≤ x ∧ x < g1.re) :=
-        fun x hx => by
-          rcases hx with h | h
-          · exact ⟨Or.inl h, by rcases hned.two h with h' | h' <;> omega⟩
-          · exact ⟨Or.inr (by omega), by omega⟩
-      by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
-      · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm (by omega)
-        rw [hb1] at hg1
-        simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg1
-        obtain ⟨rfl, rfl⟩ := hg1
-        refine ⟨B3, j3, blk3, ?_⟩
-        rw [List.map_append, fixPC] at hE
-        refine hE.front (fun A hfill => ?_) (fun R h => h)
-        have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) hfill (fun R h => h) hk (Cfit s)
-          (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
-        rw [List.append_nil] at this
-        exact this
-      · refine ⟨B3, j3, blk3, EntA.ofBlock (A := PC e.1) ?_ ?_⟩
-        · rw [ag1 e.1 (by omega) (by omega) hm, hb1]
-          simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, fixPC, renFin]
-        · have h0 : FillSemL (Map := Map) lib O c gul st' t' ned g1.re (atL (entries nex.laz) e.1) [] s0 s := by
-            rw [cj_atL_nil hm]; exact ci2_fill_nil
-          have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) h0 (fun R h => h) hk (Cfit s)
-            (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
-          rw [List.append_nil, List.nil_append] at this
-          exact this
+      exact (viewP cf hcf c ned σ O gul s0 s hned ag e.1 (by omega) le3 hq st' t').1 ho
   · -- `q`'s agreement
     intro cf hcf c ned σ O gul s0 s dp wp hned hdp ag st' t'
     obtain ⟨ag1, ag2⟩ := ag st' t'
     refine ⟨fun o h1 h2 h3 => ?_, fun o ho h1 => ?_⟩
-    · have hp : o ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm o h with h | h <;> omega
-      have hh : o ∉ (entries hed).map Prod.fst := fun h => by have := lhm o h; omega
+    · have hp : o ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm o h with h | h | h <;> omega
+      have hh : o ∉ (entries hed).map Prod.fst := fun h => by rcases lhm o h with h | h <;> omega
       rw [ag1 o (by omega) (by omega) (nexAt o hp h3), offQ o h2 hh (by omega) hp h3]
     · obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
       have le2 : e.1 < g2.bo := by rcases lq e he with h | h <;> omega
-      have hp : e.1 ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h <;> omega
-      have hh : e.1 ∉ (entries hed).map Prod.fst := fun h => by have := lhm _ h; omega
+      have hp : e.1 ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h | h <;> omega
+      have hh : e.1 ∉ (entries hed).map Prod.fst := fun h => by rcases lhm _ h with h | h <;> omega
       have ne3 : g3.bo ≠ e.1 := by omega
       obtain ⟨-, B2, j2, blk2⟩ := Fq.labs e he
       have hb1 : HoonMap.get g1.blocks e.1 = some ⟨[], PC e.1 ++ B2, Termin.hop j2⟩ := by

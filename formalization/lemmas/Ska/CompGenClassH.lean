@@ -34,22 +34,25 @@ section Ifaces
 variable (S Map)
 
 /-- **The plumbing of the cons's sure part**: `ConsSemPre` of the cons taken
-apart, from the parts' class facts. -/
+apart, from the parts' class facts.  B12: with the first part's half parked
+(`pk`), the split's jump is still `+split`'s block and its half the parked
+one (`parkedHalf`). -/
 def ConsSemPreOf (lib : Lib) : Prop :=
-  ∀ {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
+  ∀ {pk : Bool} {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
-    ConsGAt spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
-    FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq → GrowR gS g2 →
+    ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
+    FrameG (Map := Map) tel (consJq pk spl th g0.bo) Qq gS g2 nq → GrowR gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowR g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
-    ConsSemPre (Map := Map) lib spl.K L th (consJq spl th g0.bo) hed tel g0 gS g2 g3 g1 nq np nex
+    ConsSemPre (Map := Map) lib spl.K L th (consJq false spl th g0.bo) hed (parkedHalf pk hed) tel g0 gS g2 g3 g1
+      nq np nex
 
 /-- **The cons's state-level fronts from the parts'.** -/
 def FrontsSGConsOf : Prop :=
   ∀ {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
-    ConsGAt ConsWay.split L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
+    ConsGAt false ConsWay.split L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
     FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq → GrowR gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrontsSG (Map := Map) Qq gS g2 tel nq →
@@ -107,7 +110,8 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
     (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
     NextGCS (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
   intro sup region g0 g1 L th nex G h
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hqp G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
   rw [runPast_pure env sup hpp] at CA
   have Pq := premG_tel CA G
   obtain ⟨Qq, Rq, Gq, Nq, Resq, FSq⟩ := Hq Pq CA.rq
@@ -125,7 +129,7 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
     (CopyOKL.runAt CO) CP LD
   have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
   obtain ⟨sem, semB, nec⟩ := semCoreG_consG M (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1) Rq Rp (CA.halfH G).goalReg
-    (CA.halfT G).goalReg X
+    (CA.halfT G).goalReg X (consFill_refl _ _ _ _ _ _ _ _ _)
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp
   refine ⟨consWit consK Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
   intro a ha

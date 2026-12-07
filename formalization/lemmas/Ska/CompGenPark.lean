@@ -30,11 +30,6 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- The entries of a parked sure need. -/
-theorem entries_park (u : Sure S) (o : Nat) :
-    entries (mk Sure.bunt [] [(o, ofSure u)] : Lazy S) = [(o, ofSure u)] := by
-  simp [entries, bondEntries, forkEntries, entries_ofSure]
-
 /-- **A run's sure result, parked behind a new block, at an entry-free goal** (the new tower): the
 conclusion of `NextGC0` for the run gives it for the result `[bunt ~ [o u]]` from the state with
 the block `o = [hop j]` emitted and tagged (`+past` over a hinted nomm, `pastL_hinted`). -/
@@ -277,11 +272,12 @@ theorem nextGC0_consPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → P
     (Hp : NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) :
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
   intro sup region g0 g1 L th nex G hL h
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hqp G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
   have rq := CA.rq
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
-  exact runOKGen_consG0 lib N (spl := ConsWay.split) (p := p) M (nextGC0_run Hp sup)
+  exact runOKGen_consG0 lib N (spl := ConsWay.split) (p := p) M (nextGC0_run Hp sup) (fun h => absurd h Bool.false_ne_true)
     (runGC0_runPast lib N env (b := true) hh Hq hq sup)
     CA G hL (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mq.sub fun _ h => h.1)
 
@@ -303,7 +299,7 @@ theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pr
   have rq := h3
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
-  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) (p := q) M (nextGC0_run Hq sup)
+  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) (p := q) M (nextGC0_run Hq sup) (fun h => absurd h Bool.false_ne_true)
     (runGC0_runPast lib N env (b := true) hh Hv hv sup) (consGAt_edit G hi h3 h4 hcp) G hL
     (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mv.sub fun _ h => h.1)
 
