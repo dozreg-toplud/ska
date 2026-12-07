@@ -194,6 +194,9 @@ theorem di_softBondAt {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) 
       · obtain ⟨j1, j2, j3, j4⟩ := D.fit el (List.mem_cons_of_mem _ hel) laz th hg
         exact ⟨j1, by show th.there < g'.bo; omega, fun b hb => j3 b (by rw [← hold _ j2]; exact hb),
           fun hb => j4 (by rw [← hold _ j2]; exact hb)⟩
+    el := fun e he => by
+      obtain ⟨e0, he0, k⟩ := elOK_top (e0 := (nex.goal, R, γ)) (elOK_next g' _ _ R γ) e he
+      exact k ((D.el e0 he0).fit fun _ h => jfit_hold h (by rw [hbo]; omega) hold)
     key := fun k c' hk => by
       rw [HoonMap.get_put] at hk
       split at hk
@@ -355,14 +358,17 @@ theorem di_hop {Γ : Type} (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy 
       · obtain ⟨j1, j2, j3, j4⟩ := D.fit el (List.mem_cons_of_mem _ hel) laz' th' hg
         exact ⟨j1, by show th'.there < s.g.bo + 1; omega, fun c hc => j3 c (by rw [← hold _ j2]; exact hc),
           fun hc => j4 (by rw [← hold _ j2]; exact hc)⟩
-    key := D.key.pres rp }
+    key := D.key.pres rp
+    el := fun e he => by
+      obtain ⟨e0, he0, k⟩ := elOK_top (e0 := (CGoalL.next laz th, R, γ)) (elOK_next (s.g.emitted b) laz (jmp0 s.g.bo) R γ) e he
+      exact k ((D.el e0 he0).fit fun _ h => jfit_hold h (Nat.le_succ _) hold) }
 
 /-- **`hdrop` of `kuStepsGS_of` at `DI`** (a law): the top's tree replaced by the bunt tree (no register),
 its riders kept at the same target. -/
 theorem di_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
     (hne : noneEquivalentL laz = true) (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) :
     DI ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s := by
-  refine D.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_)
+  refine D.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
   · rcases List.mem_cons.mp he' with rfl | he'
     · refine ⟨_, List.mem_cons_self .., ?_⟩
       obtain ⟨x, hx, h1, h2⟩ := hw

@@ -168,7 +168,14 @@ theorem di_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ :
         rw [h2]; exact hfit0 _ (by omega) hbo J.b1
       · injection hg with hg1 hg2; subst hg2; exact hj.fr hfr
       · exact (D.fit e (List.mem_cons_of_mem _ he) laz th hg).fr hfr
-    key := D.key.pres RP }
+    key := D.key.pres RP
+    el := fun e he => by
+      simp only [List.mem_cons] at he
+      rcases he with rfl | rfl | rfl | he
+      · exact elOK_next _ _ _ _ _
+      · exact elOK_next _ _ _ _ _
+      · exact elOK_next _ _ _ _ _
+      · exact (D.el e (List.mem_cons_of_mem _ he)).fit fun _ h => h.fr hfr }
 
 #check @elsV_fork
 #check @di_fork
