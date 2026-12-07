@@ -29,9 +29,11 @@ every sub-run of `runLCS2` and every stage of the finish, 501 registered compile
 Proved here: **`noDefLive_prep`** (ops in front of one block that read nothing first keep
 `NoDefLive` there), `noDefLive_prep_at`, **`noDefLive_addOps`** and **`noDefLive_unpM_addOps`**
 (`+add-ops` of ops that read nothing, raw and modulo `unproxy`: the baked immediates, `imms_reads`),
-`needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`; the run's end `DFRunEnd` and the stage facts
-`DFStages` (`+coerce-lazy`, `+soft-done`, `+coerce-soft` at a pessimized need: open, executed);
-`DefFirstRunStraight.lean` has `+to-straight` and **`defFirst_finishLFCS2_of`**.
+`needOrdAllocRegs_blocks`, `defFirst_of_noDefLive`; the run's end `DFRunEnd` (`DFCoEnd` after the top
+run: the orphan form and, since track O49c, four state facts) and the stage facts `DFStages`
+(`+soft-done`, `+coerce-soft` at a pessimized need: open, executed); `DefFirstRunCoerce.lean` has the
+soft `+coerce-lazy` (`dfStages_coerce`, track O49c), `DefFirstRunStraight.lean` `+to-straight` and
+**`defFirst_finishLFCS2_of`**.
 
 The frame of a soft step for (LCO) (the `FB` pattern of W27b): **`LFrame s s'`** (with any outer
 kills and each state's soft kills, modulo `unproxy`, liveness at every label only shrinks), `LF m`
@@ -332,14 +334,32 @@ chose the other branch (`checks/Ska/DefFirstRunCheck.lean`). -/
 def Orphan (s : GenSf Map) (nex : NextL S) (r : Nat) : Prop :=
   r < s.g.re ∧ ¬ Defd (unpM s.g) r ∧ ∀ x, ¬ RunK nex s.soft x r
 
-/-- **The run's end (the run's own induction, OPEN; EXECUTED)**: after the top run, every register
-live at its entry, each entry of its tree defining its sure need first and each soft head its req
-needs (`RunK`), in the blocks read modulo `unproxy`, is an orphan.  At every sub-run its relational
-form holds (`checks/Ska/DefFirstRunCheck.lean`, (LCO)). -/
+/-- **What the run's end owes the finish** (OPEN; the orphan form EXECUTED), at the top run's answer
+`nex` and state `g1`:
+* `orphan`: every register live at the answer's target, each entry of its tree defining its sure
+  need first and each soft head its req needs (`RunK`), in the blocks read modulo `unproxy`, is an
+  orphan (`checks/Ska/DefFirstRunCheck.lean`, (LCO) at every sub-run);
+* (track O49c, the state facts the stage `coerce` reads, `Ska/DefFirstRunCoerce.lean`) `defLt`: the
+  registers with a definition (modulo `unproxy`) are below `re`; `unp`: `unproxy` keeps the fresh
+  registers and those of the tree's needs (no key of `cond`: the `ncond` / `econd` of the plain
+  runs' posts); `into`: every jump into a key of the soft map comes from the key's head
+  (`+soft-bond` makes `head -> key -> last`, `+insert-hop` re-points the key's own block only);
+  `ent`: the run's entry is no key of the soft map. -/
+structure DFCoEnd (nex : NextL S) (g1 : GenSf Map) : Prop where
+  orphan : ∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r
+  defLt : ∀ y, Defd (unpM g1.g) y → y < g1.g.re
+  unp : ∀ y, (g1.g.re ≤ y ∨ ∃ x, lazK nex.th.there nex.laz x y) → unproxy g1.g.cond y = y
+  into : ∀ k b (j : Jmp) c, HoonMap.get (unpM g1.g) k = some b → j ∈ getJmps b.fin →
+    HoonMap.get g1.soft j.there = some c → k = c.head
+  ent : HoonMap.get g1.soft nex.th.there = Option.none
+
+/-- **The run's end (the run's own induction, OPEN)**: `DFCoEnd` after the top run (its orphan form
+EXECUTED: after the top run every live register is an orphan; at every sub-run its relational form
+holds, `checks/Ska/DefFirstRunCheck.lean`, (LCO)). -/
 def DFRunEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   ∀ (nex : NextL S) (g1 : GenSf Map),
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
-    ∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r
+    DFCoEnd nex g1
 
 /-- **What `+coerce-soft` owes at a pessimized need** (open): it keeps "no defined register live",
 from the entry `o` to the first try `first`.  At `~` there is nothing to owe. -/
@@ -350,25 +370,17 @@ def DFPes (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : 
   | some (b, np) => ∀ nd first g', coerceSoftM b (ring b) np ned o g = some ((nd, first), g') →
       NoDefLive (unpM g') first
 
-/-- **The stage facts of the finish** (OPEN; `coerce` and `softDone` EXECUTED at the 501 registered
-compiles, `checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry,
-`nedF` the input need), on the blocks read modulo `unproxy`:
-* `coerce`: from the run's end, after `+coerce-lazy` every register live at `e` with the soft kills
-  is undefined and no req register (the tree's needs became ops in front of their entries, or req
-  needs of a soft call at its head);
-* `softDone`: from that, after `+soft-done` no defined register is live at `e`;
+/-- **The stage facts of the finish** (OPEN; `softDone` EXECUTED at the 501 registered compiles,
+`checks/Ska/DefFirstRunCheck.lean`), along the states of `finishLFCS2` (`e` the run's entry, `nedF`
+the input need), on the blocks read modulo `unproxy`:
+* `softDone`: from "after `+coerce-lazy` every register live at `e` with the soft kills is undefined
+  and no req register", after `+soft-done` no defined register is live at `e`;
 * `pes`: at a pessimized need, `+coerce-soft` keeps it (`DFPes`; nothing at `~`).
-`+to-straight` itself is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b). -/
+`+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is
+the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c). -/
 structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
     (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) : Prop where
-  coerce : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3,
-    runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
-    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
-    coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
-    (∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r) →
-    ∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
-      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x
   softDone : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3',
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
@@ -393,6 +405,7 @@ end Fin
 #check @noDefLive_prep
 #check @noDefLive_unpM_addOps
 #check @DFRunEnd
+#check @DFCoEnd
 #check @LFrame.of_grow
 #check @LF.bind'
 #check @lf_softAsk

@@ -40,7 +40,9 @@ At the finish (`tallyF`, guarded): the orphan form at the end of the run, (N) af
 form after `+coerce-lazy` (live with the soft kills: undefined and no req register), (N) modulo
 `unproxy` after `+soft-done` and after the immediates, (N) raw after each, `DefFirst` of the
 straight: 0 failures; nothing live with the tree's and the soft kills fails at the 2 orphans, with
-the tree's kills only at 14 / 70 / 20 / 8. -/
+the tree's kills only at 14 / 70 / 20 / 8.  Track O49c: the four state facts of `Raw.DFCoEnd` at the
+end of the run (`defLt`, `unp`, `into`, `ent`, which the proof of the stage `coerce` reads): 0
+failures. -/
 
 namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 
@@ -240,7 +242,14 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             nB g3.g.blocks e, nB g3'.blocks e, nB g4.blocks e,
             match finPes env.ring Option.none bak.1 e g4 with
             | some s => let a := mkBlk (TreapMap.tap s.blocks); (Formalization.SkaModel.RawInvRegCheck.defFirstB a (reach a)).getD false
-            | Option.none => false]
+            | Option.none => false,
+            -- track O49c: the state facts of `Raw.DFCoEnd` at the run's end
+            allDefsM (mkBlk l1) >>> g1.g.re == 0,
+            (TreapMap.tap g1.g.cond).all (fun (k, c) => c.1 == k || (decide (k < g1.g.re) && (treeM nex.laz >>> k) &&& 1 == 0)),
+            l1.all (fun (k, b) => (Opt.getJmps b.fin).all fun j => match HoonMap.get g1.soft j.there with
+              | some c => k == c.head
+              | Option.none => true),
+            (HoonMap.get g1.soft e).isNone]
 
 /-- per set: records, finishes that return, and per stage the records that fail -/
 def tallyF : List (Nat × Nat × List Nat) :=
@@ -248,7 +257,7 @@ def tallyF : List (Nat × Nat × List Nat) :=
     let xs := rs.filterMap fun g => match decode g.d with
       | Option.none => Option.none
       | some d => stages (env g g.d d) snd d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
-    (rs.length, xs.length, (List.range 12).map fun k => (xs.filter fun x => !(x.getD k false)).length)
+    (rs.length, xs.length, (List.range 16).map fun k => (xs.filter fun x => !(x.getD k false)).length)
 
 def tmOf (l : List (Nat × Blob)) : TM Blob := l.foldl (fun m p => HoonMap.put m p.1 p.2) HoonMap.empty
 def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Termin.hop ⟨[some 5], 1⟩⟩)]
@@ -264,8 +273,12 @@ def ex1 : TM Blob := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, ⟨[], [], Term
 -- the run, [1] nothing live with the tree's and soft kills, [2] with the tree's kills only, [3] (N)
 -- after the run, [4] after `+coerce-lazy`: live with the soft kills undefined and no req register,
 -- [5] `unpL` is `Raw.unpM`, [6] (N) modulo `unproxy` after `+soft-done`, [7] after the immediates,
--- [8 .. 10] (N) raw after `+coerce-lazy`, `+soft-done`, the immediates, [11] `DefFirst` of the straight
-#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0]), (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0]), (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0])]
+-- [8 .. 10] (N) raw after `+coerce-lazy`, `+soft-done`, the immediates, [11] `DefFirst` of the straight;
+-- (track O49c) the state facts of `Raw.DFCoEnd` at the run's end: [12] `defLt`, [13] `unp` (every key
+-- of `cond` maps to itself or is below `re` and of no node of the tree), [14] `into` (every jump into
+-- a soft key comes from its head), [15] `ent`
+#guard tallyF == [(257, 257, [0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  (171, 171, [0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  (55, 55, [0, 2, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), (18, 18, [0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])]
 
 end Formalization.SkaModel.Raw.DefFirstRunCheck
