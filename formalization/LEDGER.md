@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `ReqCut`'S `OrdAlloc` HALF A THEOREM (track W23, 2026-12-07, `reports-2026-12-07/track-W23.md`;
+  5aa693c8, 0d7dfdbf, e6600460).  `Compiler/CompRunAllReqOA.lean`: `oa_sureRequireLook`
+  (`+sure-require-look` keeps `OrdAlloc`), `kcsOA_runLCS2` (the soft run keeps `SoftAll ReqOA` from a
+  clean goal, 14 cases), `reqOA_fin` (the needs of `req` are `OrdAlloc` where `+soft-done` starts);
+  one walk of `sure-loop` over a predicate of (source, need) (`kcsP_sureLoopS`, `kcsP_sureNoneS`,
+  `kcsP_coerceLazyLS`; W21's `SoftSrc` walk is its instance).  `SoftRest` now asks `last.body = []` and
+  `ReqTop` (the source is not its need's top register; EXECUTED as part of `ReqCut`, 443 / 0).
+  Blocker of `ReqTop`: `+collapse-lazy-atom` passes its own register at nodes labelled `there` (a fresh
+  `%bom` block in the `^` / `%both` branches; a fork or bond entry at `there` in the `%this` branch:
+  sent to execution).  `memFinS2_of` keeps its statement; `full17_linked` byte-identical.
+- `KUStepsI.neutral` OVER `NC`; `+coerce-lazy` AS A SOFT `kurT`; `DefUniq` UP TO `+soft-done` (track O45,
+  2026-12-07, `reports-2026-12-07/track-O45.md`; f75ecdce, 3970d3f2, ae5b0eb7).  O42's switch done:
+  `KUStepsI.neutral` takes `NC m`, `kurs_run` is `kurR .. D NoA` (from any goal with `GoalJ NoA goal`,
+  `goalJ_done` at `%done`; its parts' `RunJ NoA` by `runJ_runLCS2`), `KUStepsI.bin` at `NoA`, the case
+  lemmas take `GoalJ NoA goal` / `RunJ NoA`; `kur_bindE`.  `Ska/RawInvCLKUFin.lean`: `kurs_coerceLazyLS`
+  (from `sarR` to nothing, at every `DAx` measure and `KUStepsIS`), `kurs_sureLoopS`,
+  `kurs_coerceLazyS`.  `Ska/TotInvFinCoerce.lean`: `du_coerced` (after the run,
+  `+need-ord-alloc-regs` and `+coerce-lazy`: `DefUniq`, definitions below `re`, `nedFinal`'s registers
+  undefined).  Open for `DefOnceR` at the `FinState`: the req registers in the potential (form B:
+  `GXD` over `X s ++ ri`) through `+soft-done`, and the baked immediates (`bake`'s registers among
+  `nedFinal`'s).  `KeyFree` by `keyDK`: not started.  `full17_linked` byte-identical.
 - DPV THROUGH `+insert-hop`; `CondSite` AND `SoftDoneDP`'S STEP FACTS EXECUTED (track C4, 2026-12-07,
   `reports-2026-12-07/track-C4.md`; d831650b, df79ead9).  `Ska/DownParVHop.lean`: `downParV_agree` (any
   step that re-ends old blocks keeps DPV), `downParV_hopSplice`, `downParV_insertHop` from the region
