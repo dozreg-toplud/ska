@@ -50,6 +50,7 @@ theorem di_gen0 {Γ : Type} (γ : Γ) :
     simp [elEs, gTree] at hx⟩
   fit := fun e he laz th hg => by
     simp only [List.mem_singleton] at he; subst he; cases hg
+  key := fun k c hc => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hc
 
 /-- **`DI` at the end of the run** from `gen0` with the goal `%done`: `kurs_run` at `DI` (`gFam_DI`)
 from a bundle of the steps (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck`

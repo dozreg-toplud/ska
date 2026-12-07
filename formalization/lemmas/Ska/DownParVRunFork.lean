@@ -115,7 +115,7 @@ theorem di_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ :
   have top : ∀ z q, TW (treeEs nex.laz nex.th.there) z q →
       q ∈ softV s.soft z ++ elsV ((nex.goal, R, γ) :: Gs) z := fun z q hw =>
     List.mem_append_right _ (mem_elsV.mpr ⟨_, List.mem_cons_self .., TW.mono (fun y hy => List.mem_append_left _ hy) hw⟩)
-  obtain ⟨F, K⟩ := fs_forkL (W := fun _ _ => False) (R := s.g.re) (B := s.g.bo)
+  obtain ⟨F, K, RP⟩ := fs_forkL (W := fun _ _ => False) (R := s.g.re) (B := s.g.bo)
     (fun z q hq => D.vlt z q (List.mem_append.mp hq))
     (fun z hz => List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
       (List.mem_append.mp hq).elim (D.vbo z q hz).1 (D.vbo z q hz).2) D.rg.rk.1 nex rc D.rg
@@ -167,7 +167,8 @@ theorem di_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ :
       · simp only [NextL.goal] at hg; injection hg with hg1 hg2; subst hg2
         rw [h2]; exact hfit0 _ (by omega) hbo J.b1
       · injection hg with hg1 hg2; subst hg2; exact hj.fr hfr
-      · exact (D.fit e (List.mem_cons_of_mem _ he) laz th hg).fr hfr }
+      · exact (D.fit e (List.mem_cons_of_mem _ he) laz th hg).fr hfr
+    key := D.key.pres RP }
 
 #check @elsV_fork
 #check @di_fork
