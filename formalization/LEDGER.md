@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ONE `+sure-loop` LEMMA; THE TRY CHAINS' LIVENESS (track O49d, 2026-12-07, continuation of O49c,
+  `reports-2026-12-07/track-O49d.md`; 22f5cc6f .. daf8411a).  `sureLoopG` (`Ska/RawInvCoerceP.lean`:
+  `+sure-loop` over any state with the leaf and the move as parameters, `SureLoopOK`, `sureLoopG_spec`):
+  track D's `raw_sureLoopP` / `raw_sureNoneP` and O49c's `coR_sureLoopS` / `coR_sureNoneS` are its
+  instances, statements unchanged (the third copy `raw_sureLoop` in `RawInvKern.lean`: O49e).  New
+  `Ska/DefFirstRunTry.lean`: `tryLoop_live`, `tryFold_live` (a register live at a try chain is tried, live
+  at `fail`, or live at `o` and of no tried need); `opsRF_reads` generalizes `not_opsRF_of_reads`.
+  FINDING: `+soft-emit` reads every req source at its soft head, so the `softDone` premise is too weak;
+  the SOURCE-READ form holds (`DefFirstRunCheck` stages 16-18, 0 failures, 139 of 501 compiles with a
+  req): `DFCoEnd.orphan` and `softDone`'s premise take it (O49e).  OPEN: `softDone`, `pes`, `DFRunEnd`.
+  `full17_linked` byte-identical.
+- `MidKeeps` SEARCHED, NO WITNESS; `mid_bad` (track O50c, 2026-12-07, continuation of O50b, under the
+  coordinator's STOP RULE, `reports-2026-12-07/track-O50c.md`; 4eef84dc .. 4ceac301).  ONE
+  `+remove-empty-middle` run directly on maps with `TotInv` and the robust form: hand witnesses with
+  relays on up to two edges (5,351 maps, 472 with side merges), 250,000 random maps, 7,130 relay
+  mutations of random maps meeting the premise, the corpus at every middle step (2,184 steps, 55 with a
+  bad block, 13 changed, 13 kept): nothing lost; the stop rule did NOT fire.  PROVED: `Compiler.mid_bad`
+  (a bad block after the pass is bad before, or a jump of it reaches a bad bypassed block: `rewriteHop`
+  moves a read up).  `checks/Ska/KidMidRelayCheck.lean` (12 s: `witRelayPar`, `witReadUp`, the 112
+  one-relay variants of the three twin witnesses).  OPEN (O50d): `MidKeeps` (`KSim`'s block-to-block map
+  cannot describe redirected edges).  `full17_linked` byte-identical.
 - `SoftEmitAsk` (a) DISCHARGED; `MeanRub`'s `rub < re` HALF (track W28g, 2026-12-07, continuation of W28f,
   `reports-2026-12-07/track-W28g.md`; b01a84d7 .. dfef0547).  `RunT` and `SixT` take `BGX` (`BG ∧ GX`) where
   a run starts (`Up.bgx`, `HF.of_bgx`, `bgx_gen0`; `bg_gen0` / `gx_gen0` moved into `RunTotalCases.lean`;
