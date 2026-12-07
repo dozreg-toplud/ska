@@ -1879,6 +1879,26 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `LinkedLeft`'s MODEL FACTS MAPPED; `oneF` A THEOREM AT `finT` (track L1, 2026-12-07, `reports-2026-12-07/track-L1.md`;
+  1b43bee3 .. 6824209b).  New `Glue/LeftModel.lean`: `oneFData_finT` (`oneF` at a state with `jets-hot = ~` and a
+  closed code table, both given where it is asked); `fix_finT` (`fix` from L1 alone; L1's open part `hsh`, the
+  shape assert, executed); `loopEnvIs_pill` (`loop.envIs` from one leaf DONEAGREE; L3 for the loop
+  `cfgRealSS2_noRing`, `runLCS2_noRing_nex`; KIDS `kidsL_kidsOf`, executed first by the new guard
+  `checks/Glue/LeftModelKidsCheck.lean` on 241 keys; the sweeps congruence by `below_of_member`).  DONEAGREE is a
+  mismatch between two Lean models (the gate's `sof` on the whole table, the table's masked `sof`), not a Hoon
+  one: it needs a `runLCS2` congruence at the read arguments (L2).  `loop.fdata` asks DONEAGREE and VIEWS;
+  `callee` asks L1, DONEAGREE and SOFTANS (executed).  Nothing wired; `full17_linked` byte-identical.
+- THE WHOLE-SUBJECT RUN IN THE CALCULUS; ITS COUNT A THEOREM (track U2, 2026-12-07, continuation of U1,
+  `reports-2026-12-07/track-U2.md`; 1e1d51fe .. 8b1873b9).  New `Ska/UnaryRun.lean`, `Ska/UnaryRunSteps.lean`:
+  `Raw.kur_runH`, the induction of `runLCH env snd true` with no ring over a measure family, the shared cases by
+  `kur_consG` .. `kur_n12G` at the identity lift, the run's own steps through the simulation bridge
+  `kurT_ofSimS` from the soft lemmas (`%2` as `callL`, `%6` under `%next`, `finM`, `+kerf`,
+  `+collapse-lazy-atom`, `%mean` at a constant), `kur_callPathDM` direct.  `LUEnd.cnt` is the theorem
+  `Raw.cnt_luFin` (`keyDK_runLCH`, `kur_kerfD`): `ParNodup ∧ DefOnceR` of every no-ring whole-subject straight
+  with NO premise (`parNodup_defOnceR_finishLUCH`).  `LUEnd` lost `cnt`; `totParts_finishLUCH` takes `hr`
+  (`unaryFacts_of` unchanged).  `full17_linked` byte-identical.
+`UnaryEnd` asks: `LUEnd`'s `downPar`, `argNoKey`, `noDefLive` (OPEN, EXECUTED at 346 states), the robust kids
+and `RubLoop` (EXECUTED); globally `MidKeeps` (O50g).
 - WHERE THE OFF-TAIL MEMBERS PARK; A PARKED RUN STAYS IN THE NEW TOWER (track B8, 2026-12-07, continuation of B7,
   `reports-2026-12-07/track-B8.md`; 07a065cd .. ebbf9c68).  EXECUTED (`BakeDirCheck`, section `parkSites`): the 12
   off-tail members park at 22 `+past` sites (a cons's head over a hinted tail 4, a cons's tail over a hinted head
