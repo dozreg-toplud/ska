@@ -2,6 +2,7 @@ import lemmas.Ska.RawInvLiveK
 import lemmas.Ska.RawInvCLSpec
 import lemmas.Ska.TotInvSoftDone
 import lemmas.Ska.CompMede
+import lemmas.Ska.DownParVEmit
 
 /-!
 # `DefFirst` at `finishLFCS2` as a run invariant (track O49)
@@ -17,8 +18,8 @@ every sub-run of `runLCS2` and every stage of the finish, 501 registered compile
 * track D's relational `LiveC` (the kills of the trees' entries, blocks read modulo `unproxy`)
   FAILS in the soft run (14 / 70 / 20 / 8 records): the soft calls' callee registers are read by the
   call's plain block and defined by `+soft-emit` at the head, after the run;
-* with the soft kills (`SoftK`: each soft head first defines its req needs, the virtual parameters
-  of `DPV`) it fails at 2 `%mean` compiles only: there a join's branch passes a register that
+* with the soft kills (C8's `softV`, the virtual parameters of `DPV`: each soft head first defines
+  its req needs) it fails at 2 `%mean` compiles only: there a join's branch passes a register that
   nothing defines, statically reached through a second test of a register whose first test chose
   the other branch;
 * with that register counted (`Orphan`: below `re`, undefined, no register of a kill) the relational
@@ -142,19 +143,15 @@ theorem noDefLive_unpM_addOps {g g' : Comp.Gen Map} {o : Nat} {A : List Pole} {u
     cases h
     exact hN
 
-/-- **The soft kills**: the head of each soft call first defines the registers of its req needs
-(`+soft-emit` puts its moves there; the relation form of `softV`, `DownParVFin.lean`, the virtual
-parameters of `DPV`). -/
-def SoftK (sf : Map SoftCall) (x r : Nat) : Prop :=
-  ∃ k c, HoonMap.get sf k = some c ∧ c.head = x ∧ ∃ p ∈ c.req, r ∈ flattenNeed p.2
-
 /-! ## The liveness frame of a soft step (the `FB` pattern) -/
 
-/-- **The liveness frame**: with any outer kills `K` and each state's soft kills, in the blocks read
-modulo `unproxy`, a register live at a label after the step was live there before. -/
+/-- **The liveness frame**: with any outer kills `K` and each state's soft kills (the head of each
+soft call first defines the registers of its req needs: C8's virtual parameters `softV`, which
+`+soft-emit` moves in there; `softV_mem` is the relation form), in the blocks read modulo `unproxy`,
+a register live at a label after the step was live there before. -/
 def LFrame (s s' : GenSf Map) : Prop :=
-  ∀ (K : Nat → Nat → Prop) k r, LiveK (unpM s'.g) (fun x y => K x y ∨ SoftK s'.soft x y) k r →
-    LiveK (unpM s.g) (fun x y => K x y ∨ SoftK s.soft x y) k r
+  ∀ (K : Nat → Nat → Prop) k r, LiveK (unpM s'.g) (fun x y => K x y ∨ y ∈ softV s'.soft x) k r →
+    LiveK (unpM s.g) (fun x y => K x y ∨ y ∈ softV s.soft x) k r
 
 theorem LFrame.refl (s : GenSf Map) : LFrame s s := fun _ _ _ h => h
 
@@ -163,7 +160,7 @@ theorem LFrame.trans {s0 s1 s2 : GenSf Map} (a : LFrame s0 s1) (b : LFrame s1 s2
 
 /-- Same blocks and `cond`, soft kills that only grow: the frame. -/
 theorem LFrame.of_grow {s s' : GenSf Map} (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond)
-    (hk : ∀ x y, SoftK s.soft x y → SoftK s'.soft x y) : LFrame s s' := fun K k r h => by
+    (hk : ∀ x y, y ∈ softV s.soft x → y ∈ softV s'.soft x) : LFrame s s' := fun K k r h => by
   have e : unpM s'.g = unpM s.g := by simp only [unpM, hb, hc]
   rw [e] at h
   exact LiveK.mono (fun x y hxy => hxy.elim Or.inl fun h' => Or.inr (hk x y h')) h
@@ -189,8 +186,9 @@ theorem lf_softAsk (o src : Nat) (ned : Need) : LF (softAsk o src ned : CMS Map 
   obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp h
   cases e
   refine LFrame.of_grow rfl rfl fun x y hy => ?_
-  obtain ⟨k, c0, hk, hh, p, hp, hm⟩ := hy
-  show SoftK (HoonMap.put s.soft o { c with req := (src, ned) :: c.req }) x y
+  obtain ⟨k, c0, hk, hh, p, hp, hm⟩ := softV_mem.mp hy
+  show y ∈ softV (HoonMap.put s.soft o { c with req := (src, ned) :: c.req }) x
+  refine softV_mem.mpr ?_
   by_cases e : k = o
   · subst e
     rw [hc] at hk; cases hk
@@ -207,9 +205,9 @@ theorem lf_liftS {α : Type} {m : CM Map α}
     exact LFrame.of_grow hb hc fun _ _ h => h
 
 /-- **The kills at a run's answer**: each entry of its tree (the root at its target) first defines
-its sure need (`lazK`), each soft call's head its req needs (`SoftK`). -/
+its sure need (`lazK`), each soft call's head its req needs (`softV`). -/
 def RunK (nex : NextL S) (sf : Map SoftCall) (x r : Nat) : Prop :=
-  lazK nex.th.there nex.laz x r ∨ SoftK sf x r
+  lazK nex.th.there nex.laz x r ∨ r ∈ softV sf x
 
 /-- **An orphan** of the state `s` at the answer `nex`: a register below `re` with no definition
 (in the blocks read modulo `unproxy`) and no kill (of no node of the answer's tree, of no req need).
@@ -245,13 +243,15 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     (∀ r, LiveK (unpM g1.g) (RunK nex g1.soft) nex.th.there r → Orphan g1 nex r) →
-    ∀ r, LiveK (unpM g3.g) (SoftK g3.soft) nex.th.there r → ¬ Defd (unpM g3.g) r ∧ ∀ x, ¬ SoftK g3.soft x r
+    ∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
+      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x
   softDone : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3',
     runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
     (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
     coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     softDone softEmit tapS g3 = some g3' →
-    (∀ r, LiveK (unpM g3.g) (SoftK g3.soft) nex.th.there r → ¬ Defd (unpM g3.g) r ∧ ∀ x, ¬ SoftK g3.soft x r) →
+    (∀ r, LiveK (unpM g3.g) (fun x y => y ∈ softV g3.soft x) nex.th.there r →
+      ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x) →
     NoDefLive (unpM g3') nex.th.there
   straight : ∀ (nex : NextL S) (g4 : Comp.Gen Map) nedF (c : Straight Map),
     NoDefLive (unpM g4) nex.th.there →
