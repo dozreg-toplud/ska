@@ -1,6 +1,9 @@
 import lemmas.Ska.DownParVSoft
 import lemmas.Ska.RawStSoftEmit
 import lemmas.Ska.CoerceOKOf
+import lemmas.Ska.TotInvSoftReq
+import lemmas.Ska.TotInvGenRun
+import lemmas.Ska.RunTotalEmit
 
 /-!
 # `DPV` through `+soft-done` (track C6)
@@ -845,6 +848,168 @@ theorem ds_softEmit {V : Nat → List Nat} {g g' : Comp.Gen Map} {o : Nat} {s : 
         (fun _ _ _ _ _ _ _ _ h => h)
 
 #check @ds_softEmit
+
+#print axioms ds_softEmit
+
+/-! ## `+soft-done` -/
+
+/-- **`+soft-done` over a list keeps `DS`** (with `RG` and each later entry's `SoftEnt`, as
+`rg_softDoneL`): at every entry, the premises of `ds_softEmit`; `EmitPre` at the state where the
+entry's `+soft-emit` starts. -/
+theorem ds_softDoneL {V : Nat → List Nat} {B : Nat} (hVn : ∀ z, B ≤ z → V z = []) :
+    ∀ (l : List (Nat × SoftCall)) {g g' : Comp.Gen Map} {u : Unit}, DS V g → RG g → B ≤ g.bo →
+    (∀ p ∈ l, SoftEnt g p.2) → l.Pairwise SoftApart →
+    (∀ p ∈ l, ∀ q ∈ p.2.req, ∀ y ∈ flattenNeed q.2, y ∈ V p.2.head) →
+    (∀ p ∈ l, p.2.kin = 2 → ∀ a body, p.2.aux = some (a, body) → a ≠ p.2.head ∧ a ≠ p.2.last ∧ a ≠ p.2.plain) →
+    (∀ pre o s rest g1, l = pre ++ (o, s) :: rest → (softDoneL softEmit pre : CM Map Unit) g = some ((), g1) →
+      EmitPre V g1 s) →
+    (softDoneL softEmit l : CM Map Unit) g = some (u, g') → DS V g'
+  | [], g, g', u, D, R, hB, _, _, _, _, _, e => by
+    simp only [softDoneL, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e; exact D
+  | (o, s) :: rest, g, g', u, D, R, hB, hE, hP, hq, hx, hpre, e => by
+    simp only [softDoneL] at e
+    obtain ⟨u1, g1, e1, e2⟩ := bind_some e
+    have P0 := hpre [] o s rest g rfl rfl
+    have D1 := ds_softEmit D (hE _ List.mem_cons_self) P0 (fun z hz => hVn z (Nat.le_trans hB hz))
+      (hq _ List.mem_cons_self) (hx _ List.mem_cons_self) e1
+    obtain ⟨R1, F1, K1⟩ := rg_softEmit R (hE _ List.mem_cons_self) e1
+    have hP' := List.pairwise_cons.mp hP
+    exact ds_softDoneL hVn rest D1 R1 (Nat.le_trans hB F1.bo)
+      (fun p hp => (hE p (List.mem_cons_of_mem _ hp)).keep R
+        (fun x hlt hx => K1 x hlt (fun hl => by
+          rcases hx with rfl | rfl
+          · exact (hP'.1 p hp _ hl).1 rfl
+          · exact (hP'.1 p hp _ hl).2 rfl)) F1.bo) hP'.2
+      (fun p hp => hq p (List.mem_cons_of_mem _ hp)) (fun p hp => hx p (List.mem_cons_of_mem _ hp))
+      (fun pre o' s' rest' g2 hl e' => hpre ((o, s) :: pre) o' s' rest' g2 (by rw [hl]; rfl) (by
+        show ((softEmit o s : CM Map Unit) >>= fun _ => softDoneL softEmit pre) g = _
+        rw [bind_apply, e1]; exact e'))
+      e2
+
+/-- A virtual parameter of the soft map: a register of a req need of an entry whose head is the label. -/
+theorem softV_mem {sf : Map SoftCall} {z p : Nat} :
+    p ∈ softV sf z ↔ ∃ k c, HoonMap.get sf k = some c ∧ c.head = z ∧ ∃ q ∈ c.req, p ∈ flattenNeed q.2 := by
+  unfold softV
+  constructor
+  · intro h
+    obtain ⟨k, -, hk⟩ := List.mem_flatMap.mp h
+    split at hk
+    · rename_i c hc
+      split at hk
+      · rename_i hz
+        obtain ⟨q, hq, hp⟩ := List.mem_flatMap.mp hk
+        exact ⟨k, c, hc, hz, q, hq, hp⟩
+      · exact absurd hk List.not_mem_nil
+    · exact absurd hk List.not_mem_nil
+  · rintro ⟨k, c, hc, hz, q, hq, hp⟩
+    refine List.mem_flatMap.mpr ⟨k, (HoonMapKeys.mem_keys sf k).2 (by simp [hc]), ?_⟩
+    rw [hc]; simp only [hz, if_true]
+    exact List.mem_flatMap.mpr ⟨q, hq, hp⟩
+
+variable {S : Type} [HoonSet S]
+
+/-- **`SoftEntG` at every entry where `+soft-done` starts** (the second clause of `softEnt_fin`, a
+theorem under `RunPre`, `SoftCases` and `CovNode`: `softEntEnd_of`). -/
+def SoftEntEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
+  ∀ nex g1 nedFinal g2 u g3,
+    runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    ∀ k s, HoonMap.get g3.soft k = some s → SoftEntG g3.g k s
+
+theorem softEntEnd_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : Comp.RunPre env snd true Option.none nm) (hC : Comp.SoftCases env nm)
+    (hcov : ∀ nex g1 nedFinal g2,
+      runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+      (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+      Nodes (fun _ s => CovNode Map nedFinal less s) 0 nex.laz) :
+    SoftEntEnd (S := S) (Map := Map) env snd nm ord less := fun nex g1 nedFinal g2 u g3 h1 h2 h3 =>
+  (Comp.softEnt_fin hpre hC h1 h2 (hcov nex g1 nedFinal g2 h1 h2) h3).2.1
+
+/-- **What `+soft-done`'s steps ask that is not proved from the run** (named premises, at the state
+where `+soft-done` starts): every jump argument below `re` (`ArgLt`, EXECUTED at the first call with a
+`req` by `checks/Ska/DownParDistCheck.lean`), and at each entry of `tapS`, at the state its
+`+soft-emit` starts, `EmitPre` (`head ≠ last` and `MeanRub` EXECUTED by `DownParDistCheck`, `head`
+reaches `last` by `DownParEmitCheck`). -/
+def SoftDonePre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
+    (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
+  ∀ nex g1 nedFinal g2 u g3,
+    runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    ArgLt g3.g.blocks g3.g.re ∧
+    ∀ pre o s rest g, tapS g3.soft = pre ++ (o, s) :: rest →
+      (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) → EmitPre (softV g3.soft) g s
+
+/-- **`SoftDoneDP` from its named premises** (C5 3.3): where `+soft-done` starts, `DS` at the soft
+map's virtual parameters (`DPV` given; `NoCyc`, labels, jump targets from `RG`; parameters from `AB`;
+the req registers below `re` from `softReqEnd_of` and `CoerceOK.req`; `ArgLt` a premise), each
+entry's `SoftEnt` and `SoftApart` (`softList_of_map`), the virtual parameters only at heads below
+`bo` (`SoftEntEnd`); then `ds_softDoneL`, and `DPV` gives `DownPar`. -/
+theorem softDoneDP_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
+    {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hE : SoftEntEnd (S := S) (Map := Map) env snd nm ord less)
+    (hP : SoftDonePre (S := S) (Map := Map) env snd tapS nm ord less) :
+    SoftDoneDP (S := S) (Map := Map) env snd tapS nm ord less := by
+  intro nex g1 nedFinal g2 u g3 g3' h1 h2 h3 h4 hd
+  have Pr := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  obtain ⟨R2, -, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) Pr.rg h2
+  obtain ⟨R3, -⟩ := rg_quiet (T := fun _ => True) R2 ((qs_coerceLazyLS nedFinal less _ _).q _ _ _ h3)
+  have q2 := (kdl_qm_needOrd ord).q _ _ _ h2
+  have H2 : SoftMapOK (⟨g2, g1.soft⟩ : GenSf Map).g (⟨g2, g1.soft⟩ : GenSf Map).soft := Pr.soft.ok.quiet Pr.rg q2
+  obtain ⟨hEl, hPl⟩ := softList_of_map hT (hN _) (SoftMapOK.coerce h3 R2 H2)
+  -- parameters below `re` (`AB`) and the req registers below `re`, as `ab_finState`
+  have hC : CoerceOK S Map := coerceOK_holds
+  have hR : SoftReqEnd (S := S) (Map := Map) env snd nm := softReqEnd_of env snd nm
+  have A0 : AB (GenSf.ofGen (gen0 : Comp.Gen Map)).g := fun k b hb => by
+    simp only [GenSf.ofGen, gen0, HoonMap.get_empty] at hb; cases hb
+  have A1 := ab_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial A0 h1
+  have G1 := (gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
+  have A2 : AB g2 := ((abT_of (P := fun _ => True) (nrk_needOrdAllocRegs ord) fun _ _ _ _ _ => trivial).run
+    g1.g _ g2 A1 trivial h2).1
+  have r2 := ((nrk_needOrdAllocRegs ord).rb g1.g _ g2 h2).1
+  have A3 : AB g3.g := ab_of_le ((hC.np nedFinal less nex.th.there nex.laz (PBR g2.re) (pbr_nil _)).run
+    ⟨g2, g1.soft⟩ _ _ A2 trivial h3).1 (hC.re _ _ _ _ _ _ _ h3)
+  have G2 : GXL g2.re nex.laz := ⟨G1.1, fun y hy => Nat.lt_of_lt_of_le (G1.2 y hy) r2⟩
+  have R1 : SoftReqLt g2 g1.soft := fun k e he p hp => ndLt_mono (hR nex g1 h1 k e he p hp) r2
+  have RQ := hC.req _ _ _ _ _ _ _ h3 G2 R1
+  obtain ⟨hA, hEP⟩ := hP nex g1 nedFinal g2 u g3 h1 h2 h3
+  have hG := hE nex g1 nedFinal g2 u g3 h1 h2 h3
+  obtain ⟨-, ⟨ρ, hρ⟩, hjr⟩ := R3.rk
+  have D3 : DS (softV g3.soft) g3.g :=
+    ⟨hd, noCyc_of_rank hρ, R3.lab, fun k b j hb hj => hjr k b hb j (by rw [← getJmps_eq]; exact hj),
+      (ab_iff.mp A3).2, hA, fun z p hp => by
+        obtain ⟨k, c, hc, -, q, hq, hp⟩ := softV_mem.mp hp
+        exact (RQ k c hc q hq).2 p hp, R3.drop⟩
+  have hVn : ∀ z, g3.g.bo ≤ z → softV g3.soft z = [] := fun z hz => by
+    rcases hv : softV g3.soft z with _ | ⟨p, _⟩
+    · rfl
+    · obtain ⟨k, c, hc, hcz, -⟩ := softV_mem.mp (hv ▸ List.mem_cons_self : p ∈ softV g3.soft z)
+      have := (hG k c hc).lt c.head (Or.inl rfl)
+      omega
+  unfold softDone at h4
+  rw [if_neg (by rw [R3.drop]; exact Bool.false_ne_true)] at h4
+  obtain ⟨⟨u', g'⟩, e, rfl⟩ := Option.map_eq_some_iff.mp h4
+  have D' := ds_softDoneL hVn _ D3 R3 (Nat.le_refl _) hEl hPl
+    (fun p hp q hq y hy => softV_mem.mpr ⟨p.1, p.2, hT _ p hp, rfl, q, hq, hy⟩)
+    (fun p hp hk a body ha => by
+      have G := hG p.1 p.2 (hT _ p hp)
+      obtain ⟨a', body', ha', hap, -⟩ := G.epil hk
+      rw [ha] at ha'; cases ha'
+      exact ⟨(G.aux a body ha).1, (G.aux a body ha).2, hap⟩)
+    hEP e
+  exact downPar_of_downParV D'.dpv
+
+#check @ds_softDoneL
+#check @softV_mem
+#check @SoftEntEnd
+#check @softEntEnd_of
+#check @SoftDonePre
+#check @softDoneDP_of
+#print axioms softDoneDP_of
 
 end Raw
 end SkaModel
