@@ -213,6 +213,60 @@ theorem kcsMW_kernGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ r) 
           fun hd _ _ _ => Or.inr (hck hd)
       · exact (hK g1.re).keep _ x s' e3 I2⟩
 
+/-- **`+collapse-lazy-atom`'s gate** (track W28s): at the walk's top label `o` (whose source is the collapsed
+register `r`, a register of the asked need) no soft entry at all, so no ask; elsewhere the node clause, and
+the source a proxy (fresh, a key of `cond`). -/
+theorem kcsMW_collapseGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ R)
+    (hq : (oL = o → HoonMap.get sf0 oL = Option.none) ∧ (oL ≠ o → MQ o R0 g0 sf0 oL sur)) :
+    KCS (MW Gs R g0 sf0) (collapseGateS r o oL sur : CMS Map Unit) :=
+  ⟨fun s x s' e0 hI => by
+    unfold collapseGateS at e0
+    rw [bindS_apply] at e0
+    obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e0
+    clear e0
+    have I1 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (nc_sureRequireLook sur)
+      (rb_sureRequireLook sur)).keep s ned s1 e1 hI
+    obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+    have L := sureRequireLook_spec e1'
+    have hlt : ∀ p, NMem ned p → oL ≠ o → p < g1.re := fun p hp ho => by
+      rcases L.mem p hp with h | h
+      · exact Nat.lt_of_lt_of_le ((hq.2 ho).2.2.1 p h) (Nat.le_trans h0 (Nat.le_trans hI.2.2.2.2 L.le))
+      · exact h.2
+    -- the asking branch, at a need that is not none
+    have hC : ned ≠ Need.none → ∀ {x : Unit} {s' : GenSf Map},
+        (do let src ← liftS (if oL = o then pure r else proxy r oL : CM Map Nat)
+            crashNeedS oL (Sum.inr src) ned : CMS Map Unit) ⟨g1, s.soft⟩ = some (x, s') → MW Gs R g0 sf0 s' := by
+      intro hne x s' e
+      rw [bindS_apply] at e
+      obtain ⟨⟨src, s2⟩, e2, e3⟩ := Option.bind_eq_some_iff.mp e
+      have I2 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (NC.ite' _ (NC.pure' _) (NC.proxy' _ _))
+        (rb_ite _ (rb_pure _) (rb_proxy _ _))).keep _ src s2 e2 I1
+      obtain ⟨g2, e2', rfl⟩ := liftS_some e2
+      unfold crashNeedS withSoft at e3
+      dsimp only at e3
+      split at e3
+      · rename_i hs
+        by_cases ho : oL = o
+        · exfalso
+          obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hs
+          obtain ⟨c0, h0', -⟩ := hI.2.2.1 oL c hc
+          rw [hq.1 ho] at h0'; cases h0'
+        · rw [if_neg ho] at e2'
+          obtain ⟨rfl, hck⟩ := proxy_src e2'
+          exact mw_softAsk I2 e3 (fun hm => Nat.lt_irrefl _ (hlt _ ((mem_flatten _ _).mp hm) ho))
+            (hroot_of (hq.2 ho) L hne fun p hp => hlt p hp ho) fun hd _ _ _ => Or.inr (hck hd)
+      · exact (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (by unfold crashNeed; exact NC.addOps' _ _)
+          (by unfold crashNeed; exact rb_addOps _ _)).keep _ x s' e3 I2
+    cases ned with
+    | none =>
+      simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨-, rfl⟩ := e; exact I1
+    | this r' =>
+      exact (KCS.ite' _ (KCS.pure' _) (kcsMW_lift (NC.bind' (NC.ite' _ (NC.pure' _) (NC.proxy' _ _)) fun _ => NC.addOps' _ _)
+        (rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun _ => rb_addOps _ _))).keep _ x s' e I1
+    | pair p q => exact hC (by simp) e
+    | both r' p q => exact hC (by simp) e⟩
+
 end W
 
 /-- `Nodes` as a clause at every entry of `treeEs`. -/
@@ -388,7 +442,88 @@ theorem mo_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) 
       (fun l hl => by rw [entries_ofSure] at hl; cases hl)
       (by rw [entries_ofSure]; exact fun _ _ _ _ _ _ _ _ _ => List.Pairwise.nil)
 
+/-- **`hcollapse` at `MI` and `OS`** (track W28s): the stack is kept; the walk over the top's tree with the
+collapsed register at the collapse's label (`kcsMW_collapseGate`): its entries are the top's, the root's label
+holds no soft entry (`hT`: the goal's target or the fresh `bo` that `+collapse-head` emits). -/
+theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : Option (Nat × Nat)) (s' : GenSf Map) (e : collapseLazyAtomLS nex s = some (x, s'))
+    (D : DI ((nex.goal, R, γ) :: Gs) s) (M : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s)
+    (hB : ∀ k, Bonded s.soft k) (hT : ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none) :
+    MI ((nex.goal, R, γ) :: Gs) s' ∧ OS ((nex.goal, R, γ) :: Gs) s' := by
+  unfold collapseLazyAtomLS at e
+  by_cases ha : nex.th.args ≠ []
+  · rw [if_pos ha] at e; simp at e
+  rw [if_neg ha] at e
+  by_cases hne : noneEquivalentL nex.laz = true
+  · rw [if_pos hne] at e
+    simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨M, O⟩
+  rw [if_neg hne, bindS_apply] at e
+  have I0 : MW ((nex.goal, R, γ) :: Gs) s.g.re s.g s.soft s := ⟨M, O, .refl _, .refl _, Nat.le_refl _⟩
+  obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  have I1 := (kcsMW_lift (nc_sureRequireLook _) (rb_sureRequireLook _)).keep _ _ _ e1 I0
+  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+  rw [bindS_apply] at e
+  obtain ⟨⟨⟨r, there⟩, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  have I2 := (kcsMW_lift (nc_collapseHead _ _) (rb_collapseHead _ _)).keep _ _ _ e2 I1
+  obtain ⟨g2, e2', rfl⟩ := liftS_some e2
+  have hbo1 : s.g.bo = g1.bo := by obtain ⟨k, rfl⟩ := (sureRequireLook_spec e1').gen; rfl
+  have hthere : there = nex.th.there ∨ g1.bo ≤ there := by
+    cases ned with
+    | this r' =>
+      simp only [collapseHead, pure_apply, Option.some.injEq, Prod.mk.injEq] at e2'
+      exact Or.inl e2'.1.2.symm
+    | none =>
+      simp only [collapseHead] at e2'
+      obtain ⟨r1, g1', e4, e5⟩ := bind_some e2'
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e5
+      exact Or.inl e5.1.2.symm
+    | pair a b =>
+      simp only [collapseHead] at e2'
+      obtain ⟨r1, g1', e4, e5⟩ := bind_some e2'
+      obtain ⟨rfl, rfl⟩ := re_eq e4
+      obtain ⟨o, g2', e6, e7⟩ := bind_some e5
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e7
+      obtain ⟨⟨-, rfl⟩, -⟩ := e7
+      exact Or.inr (Nat.le_of_eq (emit_lab e6).1.symm)
+    | both r' a b =>
+      simp only [collapseHead] at e2'
+      obtain ⟨o, g2', e6, e7⟩ := bind_some e2'
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e7
+      obtain ⟨⟨-, rfl⟩, -⟩ := e7
+      exact Or.inr (Nat.le_of_eq (emit_lab e6).1.symm)
+  dsimp only at e
+  rw [bindS_apply, getS_apply] at e
+  dsimp only [Option.bind] at e
+  split at e
+  · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨I2.1, I2.2.1⟩
+  rw [bindS_apply] at e
+  obtain ⟨⟨u, s3⟩, e3, e4⟩ := Option.bind_eq_some_iff.mp e
+  clear e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e4
+  obtain ⟨rfl, rfl⟩ := e4
+  have hsub : ∀ y ∈ treeEs nex.laz nex.th.there, y ∈ elEs ((nex.goal, R, γ) : GEl S Γ) := fun y hy => by
+    simp only [elEs, NextL.goal, gTree_next, List.mem_append]; exact Or.inl hy
+  have NT := nodes_all (nodes_tree D (List.mem_cons_self ..) hsub)
+  have hT0 : HoonMap.get s.soft there = Option.none := hT there (hthere.imp_right fun h => by rw [hbo1]; exact h)
+  have W := (kcsN_walkLazyS (I := MW ((nex.goal, R, γ) :: Gs) s.g.re s.g s.soft)
+    (Q := fun oL sur => (oL = there → HoonMap.get s.soft oL = Option.none) ∧
+      (oL ≠ there → MQ there s.g.re s.g s.soft oL sur))
+    (fun oL sur hq => kcsMW_collapseGate r there oL sur (Nat.le_refl _) hq) there
+    (mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond)
+    ⟨⟨fun _ => hT0, fun h => absurd rfl h⟩, fun y hy => by
+      rw [entries_mkSure] at hy
+      have hy' : y ∈ treeEs nex.laz nex.th.there := List.mem_cons_of_mem _ hy
+      exact ⟨fun h => by rw [h]; exact hT0, fun hne => ⟨hB y.1, M.tree _ (List.mem_cons_self ..) y (hsub y hy'),
+        fun p hp => (NT y hy' p hp).1, fun h => absurd h hne⟩⟩⟩).keep _ _ _ e3 I2
+  exact ⟨W.1, W.2.1⟩
+
 #check @mo_lazyShut
+#check @kcsMW_collapseGate
+#check @mo_collapse
 
 end Raw
 end SkaModel
