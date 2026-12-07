@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunEndDPV` FROM THE GOAL-STACK CALCULUS (track C9, 2026-12-07, `reports-2026-12-07/track-C9.md`;
+  a96eb357 .. e7b49de2).  `runEndDPV_of` (new `Ska/DownParVRunEnd.lean`): `RunEndDPV` from a `KUStepsGS`
+  bundle at `DI` (`Ska/DownParVRun.lean`: `DPV` at `softV` plus the stack's trees with riders) and
+  `CoerceSoftV`; the 7 `GFam` laws proved (`gFam_DI`), the `DPV` part of `hfork` (`di_fork_dpv`,
+  `Ska/DownParVRunFork.lean`); every other field and `CoerceSoftV` OPEN.  FINDING, fixed in the calculus:
+  `+sect`'s field took the `cond` snapshots `cb` / `cw` untied to the ghosts, so no invariant reading
+  `cond` could fill it: `KUStepsG` gets a relation `Ck` (default `True`) with laws `rst`, `ckAny`, `sect`
+  takes `Ck γ1 cb` and `Ck γ0 cw`, both `%6` branches start through the generalized `kur_reset`, `cb` read
+  by `kur_getCondEq`; `kuStepsGS_of` at any `Ck`, every old statement at `Ck = True`.
+  `downPar_finishLFCS2_treap`'s `hD` is `runEndDPV_of Kd γ hco`.  `full17_linked` byte-identical.
 - `hKp` A THEOREM AT THE NEED `finPes` READS; `ArgNoKey` EXECUTED WITH ITS RUN INVARIANT (track K2, 2026-12-07,
   `reports-2026-12-07/track-K2.md`; 74d41d1b, f0f794a7).  New `Ska/TotInvPesKey.lean`:
   `Raw.keyDefFree_pesSt_treap` (`+coerce-soft` keeps `KeyDefFree` at `(bake nedFinal).1` of `FinStages`, from
