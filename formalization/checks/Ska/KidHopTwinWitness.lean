@@ -59,9 +59,11 @@ def witHopTwin : List (Nat × Blob) :=
 #guard (levelsK false mkOne 2 3 2 witMeetTwin).map (·.2.1) == [2]
 #guard levelsR 3 4 2 witMeetTwin == [(11, false, false)]
 
-/-- **`Compiler.RubSafe`, executed** at a map (levels `0 .. kmax - 1` with twins, mode `one`, `ctxsK false`; the
-last level's kept edges): every reachable test that `+remove-useless-branching` turns into a hop to its
-first side `z` (no arguments, two targets with equal blobs) keeps its edge to `z`, or keeps no edge. -/
+/-- **`Compiler.RubSafe`'s first form (track O50), executed** at a map (levels `0 .. kmax - 1` with twins, mode
+`one`, `ctxsK false`; the last level's kept edges): every reachable test that `+remove-useless-branching` turns
+into a hop to its first side `z` (no arguments, two targets with equal blobs) keeps its edge to `z`, or keeps no
+edge.  Track O50b: not enough (`witUnd`, `checks/Ska/KidUndTwinWitness.lean`); the form now is `rubJumpsB`
+there. -/
 def rubSafeB (kmax : Nat) (l : List (Nat × Blob)) : Bool :=
   let c := mkCtx l
   let R := reach c.a

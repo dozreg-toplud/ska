@@ -56,7 +56,7 @@ theorem KSim.kidAtR (S : KSim bl bl' hd) {one : Bool} (k : Nat) {G : Nat} (hRG :
     · exact Or.inl (hE P Y hRP hx)
     · subst he
       rcases S.edge P bP j hRP hbP hj with ⟨-, b', hb', hf⟩ | ⟨hh, -⟩
-      · exact hS.2 (hd P) u ⟨b', j, S.reach P hRP, hb', by rw [hf]; exact hj, rfl, ha⟩
+      · exact hS.2 (hd P) u ⟨b', j, S.reach P hRP, hb', hf.1 j hj, rfl, ha⟩
       · exact absurd hS (hSS P bP j i hRP hbP hj hh)
   have hdK : ∀ P bP j, Reach bl P → HoonMap.get bl P = some bP → bP.fin = Termin.hop j →
       hd j.there = hd P → ExS bl (ExN bl one k) SS P j.there → ∀ G', Dom bl' (hd P) G' →

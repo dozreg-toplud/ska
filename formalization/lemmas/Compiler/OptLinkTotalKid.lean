@@ -3,6 +3,7 @@ import lemmas.Ska.OptKidGate
 import lemmas.Ska.OptKidHops
 import lemmas.Ska.OptKidPar
 import lemmas.Ska.OptKidParHops
+import lemmas.Ska.OptKidParRub
 
 /-!
 # `ReadsLoop` from `KidGate` (track O23)
@@ -164,14 +165,19 @@ theorem kidLoop_of_pass {P : Passes Map} {N : Nat}
   exact kidGate_of_pass
     (structLoop_kidPass (hD fuel) (hP fuel) fuel bl topo _ r hJ ((hD fuel).topo _ _ hJ ht) hK h)
 
-/-- **`+remove-useless-branching` hops into no side a level excludes alone** (track O50): a reachable test whose
-two sides are equal blobs, which the pass turns into a hop to its FIRST side `Z` (`rubFin`), has its edge to
-`Z` excluded at a level only when every edge out of it is (the test is dead there).  `witMeetTwin` and
-`witHopTwin` (`checks/Ska/KidHopTwinWitness.lean`) break it: the test is decided toward its second side, and
-the hop to the first makes a dead edge live. -/
+/-- **`+remove-useless-branching` drops no jump of a reachable block** (track O50b): no reachable test has two
+argument-free sides that are DIFFERENT blocks with equal blobs (a test with one target on both sides becomes a hop
+to it, which keeps its one jump).  Then the pass keeps the robust kids (`rubKeeps_robust`).  EXECUTED on the corpus:
+2,184 maps handed to the pass, no such test (`track-o50/R50.lean`); the pass changes 151 reachable tests there,
+all with one target (`track-o50b/R50b.lean`).  Track O50's first form (a twin test that the pass turns into a hop
+to its first side has that edge excluded at a level only with all its edges) was not enough: `witUnd`
+(`checks/Ska/KidUndTwinWitness.lean`) has `TotInv`, raw robust kids, that form at every map the loop hands to the
+pass (its twin test is decided at no level), and the model's `+alias` keeps its bad block on the loop's output.
+It is the first form's witnesses' shape without a decision: the twins' own tests use the knowledge of the twin
+test's sides, which the pass merges away.  `witMeetTwin` and `witHopTwin` fail this form too. -/
 def RubSafe (bl : Map Blob) : Prop :=
-  ∀ P bP Z e k, Reach bl P → HoonMap.get bl P = some bP → rubFin bl bP.fin = some (e, Termin.hop ⟨[], Z⟩) →
-    bP.fin ≠ Termin.hop ⟨[], Z⟩ → ExN bl true k P Z → ∀ j ∈ getJmps bP.fin, ExN bl true k P j.there
+  ∀ P bP e, Reach bl P → HoonMap.get bl P = some bP → rubFin bl bP.fin = some e →
+    ∀ j ∈ getJmps bP.fin, j ∈ getJmps e.2
 
 /-- **`RubSafe` at every map the structural loop hands to `+remove-useless-branching`** (track O50). -/
 def RubLoop (bl : Map Blob) : Prop :=
@@ -204,7 +210,11 @@ same way.  In both a test decided toward its second side has (or gets) equal sid
 `+remove-useless-branching` hops to the first.  So the Prop now also asks `RubLoop` (`RubSafe` at every map
 the loop hands to that pass), executed: it holds on the corpus (no twin test reaches the pass at all) and on
 every hand witness where `aliasReads` holds, and fails on the two above.  `rawLevelOneReads_of_pass` reduces
-it to `+remove-useless-branching` (on `RubSafe` maps) and `+remove-empty-middle` keeping `RobustKids`. -/
+it to `+remove-useless-branching` (on `RubSafe` maps) and `+remove-empty-middle` keeping `RobustKids`.
+Track O50b: FALSE again with that `RubSafe` (`witUnd`, `checks/Ska/KidUndTwinWitness.lean`: an UNDECIDED twin
+test, see `RubSafe`); `RubSafe` now asks that the pass drop no jump of a reachable block (executed on the corpus),
+and `+remove-useless-branching` keeps `RobustKids` there (PROVED, `rubKeeps_robust`), so
+`rawLevelOneReads_of_pass` asks `+remove-empty-middle` alone (`MidKeeps`). -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true 2) true B) →
     RubLoop bl → ReadsLoop pick N bl
@@ -214,17 +224,47 @@ def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : L
 def RobustKids (N : Nat) (bl : Map Blob) : Prop :=
   ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl true k) true B
 
-/-- **`RawLevelOneReads` from two per-pass facts** (track O50): `+remove-useless-branching` on a `RubSafe` map
-and `+remove-empty-middle` keep `RobustKids` (OPEN); `+remove-hops` keeps it (`Opt.kidAtR_hops`), and on the
-loop's output it gives `ReadsKept` (`readsKept_of_kidAtR`). -/
+/-- **A bad block after `+remove-useless-branching` is a bad block before** (a read after is a read before,
+`ssk_rub_read`; the definitions only grow, `ssk_rub_defs`). -/
+theorem rub_bad {bl bl' : Map Blob} {ch : Bool} (h : removeUselessBranching bl = some (ch, bl')) {n B : Nat}
+    (hR : Reach bl' B) (hB : BadAt n bl' B) : Reach bl B ∧ BadAt n bl B := by
+  obtain ⟨b', i, r, hb, hr, h1, h2⟩ := hB
+  obtain ⟨b, e, hb0, he, rfl⟩ := (rub_blocks h).back hb
+  refine ⟨reach_sub (rub_sub h) hR, b, _, r, hb0, ssk_rub_read he hr, fun hd => h1 ?_, h2⟩
+  obtain ⟨o, b1, hb1, hm⟩ := allDefs_iff.mp hd
+  obtain ⟨e1, he1, hb1'⟩ := ((rub_blocks h) o).2 b1 hb1
+  exact allDefs_iff.mpr ⟨o, _, hb1', (ssk_rub_defs he1) ▸ hm⟩
+
+/-- **`+remove-useless-branching` on a `RubSafe` map keeps `RobustKids`** (track O50b: it is a `KSim` at `id`
+there, `Opt.rub_ksim`, `Opt.kidAtR_rub`). -/
+theorem rubKeeps_robust {N : Nat} {bl bl' : Map Blob} {ch : Bool} (hJ : TotInv bl) (hS : RubSafe bl)
+    (h : removeUselessBranching bl = some (ch, bl')) (hK : RobustKids N bl) : RobustKids N bl' :=
+  kidAtR_rub hJ h hS (fun _ hR hB => rub_bad h hR hB) hK
+
+/-- **What `+remove-empty-middle` owes an invariant `Q`** of the maps with `TotInv` (track O50b: the half of
+`PassKeeps` that is still open for `RobustKids`). -/
+def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
+  ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
+
+/-- **`PassKeeps` for `RobustKids` from `+remove-empty-middle` alone** (track O50b). -/
+theorem passKeeps_robust {fuel N : Nat} (hM : MidKeeps Map fuel (RobustKids N)) :
+    PassKeeps Map fuel (RobustKids N) RubSafe := by
+  intro bl bl' ch hJ hK h
+  rcases h with ⟨hS, h⟩ | h
+  · exact rubKeeps_robust hJ hS h hK
+  · exact hM bl bl' ch hJ hK h
+
+/-- **`RawLevelOneReads` from `+remove-empty-middle` keeping `RobustKids`** (track O50; O50b:
+`+remove-useless-branching` on a `RubSafe` map is proved, `rubKeeps_robust`): `+remove-hops` keeps them
+(`Opt.kidAtR_hops`), and on the loop's output they give `ReadsKept` (`readsKept_of_kidAtR`). -/
 theorem rawLevelOneReads_of_pass {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
     {P : Passes Map} (hD : ∀ fuel, DriverHyp fuel P TotInv TopoInvR (fun _ _ => True))
-    (hP : ∀ fuel N, PassKeeps Map fuel (RobustKids N) RubSafe) : RawLevelOneReads Map pick := by
+    (hM : ∀ fuel N, MidKeeps Map fuel (RobustKids N)) : RawLevelOneReads Map pick := by
   intro N bl hJ hK hRub fuel topo r ht h
   have tR0 := (hD fuel).topo _ _ hJ ht
   obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
   exact readsKept_of_kidAtR hpick Jl tRl (structLoop_inv (hD fuel)
-    (fun _ _ _ _ _ hJ hT hQ hh => kidAtR_hops hJ hT.1 hh hQ) (hP fuel N) fuel bl topo _ r hJ tR0
+    (fun _ _ _ _ _ hJ hT hQ hh => kidAtR_hops hJ hT.1 hh hQ) (passKeeps_robust (hM fuel N)) fuel bl topo _ r hJ tR0
     (fun B hR hB => ⟨2, hK B hR hB⟩) (fun m hm => hRub fuel topo m ht hm) h)
 
 #check @PassKeepsKid
@@ -236,6 +276,10 @@ theorem rawLevelOneReads_of_pass {pick : List Nat → Nat} (hpick : ∀ l : List
 #check @structLoop_inv
 #check @readsKept_of_kidAtR
 #check @rawLevelOneReads_of_pass
+#check @rub_bad
+#check @rubKeeps_robust
+#check @MidKeeps
+#check @passKeeps_robust
 #check @RawLevelOneReads
 #check @structLoop_kidPass
 #check @kidLoop_of_pass
@@ -268,6 +312,10 @@ theorem rawLevelOneReads_of_pass {pick : List Nat → Nat} (hpick : ∀ l : List
 #print axioms structLoop_inv
 #print axioms readsKept_of_kidAtR
 #print axioms rawLevelOneReads_of_pass
+#print axioms rubKeeps_robust
+#print axioms passKeeps_robust
+#print axioms Opt.kidAtR_rub
+#print axioms Opt.rub_ksim
 #print axioms Opt.kidAtR_hops
 #print axioms Opt.KSim.kidAtR
 #print axioms Opt.KSim.src
