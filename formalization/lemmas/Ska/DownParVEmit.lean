@@ -1036,6 +1036,52 @@ theorem softDoneDP_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm :
 #check @softDoneDP_treap
 #print axioms softDoneDP_treap
 
+/-- **`DownPar` of the n-ary soft straight, at both values of `pes`** (track C3; track C7: from the
+premises of `softDoneDP_of` and `softDoneSt_of_end` in place of `SoftDoneDP` and `SoftDoneSt`): `DPV`
+with the soft map's virtual parameters where `+soft-done` starts (`RunEndDPV`), the two facts of
+`tapS` (`+tap:by` on treaps: `TreapMap.mem_tap`, `tap_keys_nodup`), `SoftEntEnd` (`softEntEnd_of`),
+`SoftDonePre` (executed), and the renaming facts: O41's `KeyDefFree` (written out) at the state
+`+to-straight` is handed (after `+coerce-soft` at a bell), and `ArgNoKey` (executed) at the state handed
+to `finPes`. -/
+theorem downPar_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
+    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c)
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hE : RunEndDPV (S := S) (Map := Map) env snd nm ord less)
+    (hG : SoftEntEnd (S := S) (Map := Map) env snd nm ord less)
+    (hP : SoftDonePre (S := S) (Map := Map) env snd tapS nm ord less)
+    (hK : ∀ g4 ned o, FinState (S := S) env snd tapS nm ord less bake g4 →
+      PesSt env.ring pes ned o g4 fun g' => ∀ y, Defd g'.blocks y → HoonMap.get g'.cond y = Option.none)
+    (hA : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
+    DownPar c.blocks := by
+  have hS := softDoneSt_of_end (S := S) (nm := nm) (ord := ord) (less := less) (env := env) (snd := snd) hT hN
+  have hD := softDoneDP_of hT hN hG hP
+  unfold finishLFCS2 at h
+  obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
+  dsimp only at h
+  by_cases ha : nex.th.args ≠ []
+  · rw [if_pos ha] at h; cases h
+  rw [if_neg ha] at h
+  obtain ⟨⟨nedFinal, g2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨u, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
+  have hF : FinState (S := S) env snd tapS nm ord less bake g4 := ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩
+  obtain ⟨dp, R⟩ := downPar_finState hS hE hD hF
+  have hR := runLFSt_of_softDone (bake := bake) (pes := pes) hS nex g1 nedFinal g2 u g3 g3' u' g4 h1 h2 h3 h4 h5
+  have hj : JmpLt g4 := fun k b j hb hj => R.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
+  refine finPes_downPar h hR dp R.lab hj ?_
+  have hK4 := hK g4 (bake nedFinal).1 nex.th.there hF
+  rcases pes with _ | ⟨b, np⟩
+  · exact unproxyArgPar_of hK4 (hA g4 hF)
+  · intro x g' e
+    exact unproxyArgPar_of (hK4 x g' e)
+      (argNoKey_freshNJ (freshNJ_coerceSoftM _ _ _ _ _) (nrk_coerceSoftM _ _ _ _ _).kc e R.lab (hA g4 hF))
+
+#check @downPar_finishLFCS2
+#print axioms downPar_finishLFCS2
+
 end Raw
 end SkaModel
 end Formalization
