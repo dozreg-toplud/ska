@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `%6` UNDER `%next` IN THE `CollapseAgree` FRAGMENT (track M8, 2026-12-07,
+  `reports-2026-12-06/track-M8.md`; 4b6a204b, 85c0a416).  `forkL_rel` (`+fork` against
+  `+laze-branch`; three mutual lemmas over non-recursive step lemmas), `six_tail` (the tail from
+  `+past-fork` on, shared by `six_branch` and the simple path; the copy in `six_branch` removed),
+  `six_simple`, `six_fork`, `six_next` (`sixNextLCS` at fuel 3 against `sixShape` at fuel 4, by
+  induction on fuel); `simFrag` accepts `%6` under every goal.  The fragment covers all 105
+  registered keys (78 before) and all 40 loop members; on the one-poke corpus 234 of 241 keys and 109
+  of 113 members, the 7 keys outside each with a kept dynamic hint.  New guard: `simFrag false` holds
+  exactly when `missM` shows no kept hint and no memo key, on both corpora.  `CodPure` removed from
+  `CallsOK` (`MeanOK.pure` gives it at the direct call), so `finalStillT_frag` loses `FlagsLoob`.
+  Still named premises of `finalStillT_frag`: `hso` (`SofAgreeAt` at the table) and `hans`.
+  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `+soft-done` KEEPS THE FINISH'S GRAPHS WHEN IT ANSWERS; `memFinS2_of` ASKS ONLY ITS ANSWER (track
   W16, 2026-12-07, `reports-2026-12-07/track-W16.md`; e5965ef2, 32332c5f).  `memFinS2_of` no longer
   asks `SoftDoneSt` (it is `Raw.softDoneSt_treap`), and in place of `SoftDoneFin` it asks only
