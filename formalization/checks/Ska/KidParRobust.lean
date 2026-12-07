@@ -33,8 +33,8 @@ def sigJoins (c : Ctx) : List (Nat × Nat) :=
 
 /-- `levelsK`'s verdict at the context `ck` (`pz`: with the parameter rule): no kept path reaches `B`, or
 a kept dominator of `B` is an ORPHAN or a kid. -/
-def verdict (pz : Bool) (c0 ck : Ctx) (B : Nat) : Bool :=
-  let kv := knT (mkTab mkOne ck pz) mkOne ck pz
+def verdict (pz : Bool) (c0 ck : Ctx) (B : Nat) (cp : Bool := false) : Bool :=
+  let kv := knT (mkTab mkOne ck pz cp) mkOne ck pz cp
   let (dk, rk) := keptDl ck
   let R := reach c0.a
   !rk.getD B false || (dk.getD B []).any fun K =>
@@ -44,36 +44,39 @@ def verdict (pz : Bool) (c0 ck : Ctx) (B : Nat) : Bool :=
 the old form, or the parameter rule and again, per `sigJoins` parameter, with its value edges excluded too
 (`fuel` deep; at `0` only the old form).  A parameter leaves `sigJoins` once its value edges are excluded,
 so `fuel` is `4 - xs.length` at every key. -/
-partial def coverM (c0 ck0 : Ctx) (fuel : Nat) (xs : List (Nat × Nat)) (B : Nat) :
+partial def coverM (c0 ck0 : Ctx) (fuel : Nat) (xs : List (Nat × Nat)) (B : Nat) (cp : Bool := false) :
     StateM (Std.HashMap (List (Nat × Nat)) Bool) Bool := do
   match (← get)[xs]? with
   | some r => return r
   | none =>
     let ck := liveCtx ck0 fun P Y => xs.any fun (J, k) => (veOf ck0 J k).contains (P, Y)
-    let r ← if verdict false c0 ck B then pure true
+    let r ← if verdict false c0 ck B cp then pure true
       else if fuel == 0 then pure false
-      else if !verdict true c0 ck B then pure false
+      else if !verdict true c0 ck B cp then pure false
       else (sigJoins ck).allM fun jk =>
-        coverM c0 ck0 (fuel - 1) ((jk :: xs).mergeSort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 ≤ b.2)) B
+        coverM c0 ck0 (fuel - 1) ((jk :: xs).mergeSort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 ≤ b.2)) B cp
     modify (·.insert xs r)
     return r
 
 /-- `coverM` from no exclusion. -/
-def coverR (c0 : Ctx) (fuel : Nat) (ck : Ctx) (B : Nat) : Bool := ((coverM c0 ck fuel [] B).run' {}).run
+def coverR (c0 : Ctx) (fuel : Nat) (ck : Ctx) (B : Nat) (cp : Bool := false) : Bool :=
+  ((coverM c0 ck fuel [] B cp).run' {}).run
 
 /-- The last level's context (`levelsK`'s with `pz`: exclusions from the old knowledge).  `tw` (track O50):
-twin-free levels (`true`, O48b's execution) or the levels with twins (`false`, the Prop's `ExN`). -/
-def lastCtx (kmax : Nat) (l : List (Nat × Blob)) (tw : Bool := true) : Option Ctx :=
-  ((ctxsK tw mkOne 2 kmax l).getLast?).map (·.1)
+twin-free levels (`true`, O48b's execution) or the levels with twins (`false`, the Prop's `ExN`).  `cp` (track
+O50e): the levels with COPY decisions (`Opt.Src.copy`, the Prop's `ExN _ _ true`). -/
+def lastCtx (kmax : Nat) (l : List (Nat × Blob)) (tw : Bool := true) (cp : Bool := false) : Option Ctx :=
+  ((ctxsK tw mkOne 2 kmax l cp).getLast?).map (·.1)
 
 /-- Per raw bad block `(B, plain parameter rule, robust)` at the last level `kmax`. -/
-def levelsR (kmax fuel n : Nat) (l : List (Nat × Blob)) (tw : Bool := true) : List (Nat × Bool × Bool) :=
+def levelsR (kmax fuel n : Nat) (l : List (Nat × Blob)) (tw : Bool := true) (cp : Bool := false) :
+    List (Nat × Bool × Bool) :=
   let c0 := mkCtx l
   let bad := badBlocks n c0.a (reach c0.a)
   if bad.isEmpty then [] else
-  match lastCtx kmax l tw with
+  match lastCtx kmax l tw cp with
   | none => []
-  | some ck => bad.map fun B => (B, verdict false c0 ck B || verdict true c0 ck B, coverR c0 fuel ck B)
+  | some ck => bad.map fun B => (B, verdict false c0 ck B cp || verdict true c0 ck B cp, coverR c0 fuel ck B cp)
 
 /-- Where the robust form fails at `B`: the chain of `sigJoins` parameters whose excluded world fails
 (first failing one per depth; `[]` if the parameter rule itself fails). -/

@@ -343,8 +343,8 @@ theorem kh_bad (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (hJ 
 
 /-- **`+remove-hops` keeps `KidGate`, in either mode** (so the pass form, `KidPass`). -/
 theorem kidGate_hops {fuel : Nat} {ch : Bool} (hJ : TotInv bl) (hT : TopoInv bl topo rev)
-    (h : removeHops fuel bl rev topo = some (ch, bl')) {one : Bool} {n : Nat} (hK : KidGate one n bl) :
-    KidGate one n bl' := by
+    (h : removeHops fuel bl rev topo = some (ch, bl')) {one : Bool} {n : Nat} (hK : KidGate one cp n bl) :
+    KidGate one cp n bl' := by
   have hB := hops_blocks hT.1.1 hT.1.2.1 h
   obtain ⟨-, -, hA, -, -, -, -⟩ := totInv_iff.mp hJ
   exact (kh_ksim hB hT hA).kidGate (fun B' hR hb => kh_bad hB hT hJ hR hb) hK

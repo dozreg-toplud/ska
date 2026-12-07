@@ -123,8 +123,8 @@ theorem kidAtR_rub (hJ : TotInv bl) (h : removeUselessBranching bl = some (ch, b
     (hS : ∀ P bP e, Reach bl P → HoonMap.get bl P = some bP → rubFin bl bP.fin = some e →
       ∀ j ∈ getJmps bP.fin, j ∈ getJmps e.2)
     {one : Bool} {n : Nat} (hbad : ∀ B, Reach bl' B → BadAt n bl' B → Reach bl B ∧ BadAt n bl B)
-    (hK : ∀ B, Reach bl B → BadAt n bl B → ∃ k, KidAtR bl (ExN bl one k) one B) :
-    ∀ B, Reach bl' B → BadAt n bl' B → ∃ k, KidAtR bl' (ExN bl' one k) one B := by
+    (hK : ∀ B, Reach bl B → BadAt n bl B → ∃ k, KidAtR bl (ExN bl one cp k) one cp B) :
+    ∀ B, Reach bl' B → BadAt n bl' B → ∃ k, KidAtR bl' (ExN bl' one cp k) one cp B := by
   obtain ⟨-, -, hA, -, -, -, -⟩ := totInv_iff.mp hJ
   intro B hR hb
   obtain ⟨hR0, hb0⟩ := hbad B hR hb
