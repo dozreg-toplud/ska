@@ -150,7 +150,7 @@ theorem nc_runLC_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoal
     (hgj : GoalJ NoA goal) : NC (Map := Map) (runLC env sup (Nomm.n0 ax) goal region) := by
   unfold runLC
   refine NC.ite' _ (nc_bombL _) (NC.bind' (nc_simpleNextL _ hgj) fun nex => NC.ite' _ (NC.pure' _) ?_)
-  split <;> first | exact NC.pure' _ | exact ⟨fun _ _ => BTrip.fail⟩
+  split <;> first | exact NC.pure' _ | exact ⟨fun _ _ => BTrip.fail, fun _ _ _ _ h => by cases h⟩
 
 theorem nc_runLC_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat)
     (hg : ∀ laz th, goal ≠ CGoalL.next laz th) : NC (Map := Map) (runLC env sup (Nomm.n1 k) goal region) := by

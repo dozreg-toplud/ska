@@ -5,6 +5,7 @@ import lemmas.Ska.RawInvCLKUSplit
 import lemmas.Ska.TotInvGen
 import lemmas.Ska.RawInvCLSACountK
 import lemmas.Ska.SoftRunArgs
+import lemmas.Ska.FreshNJ
 
 /-!
 # The count through the soft run `runLCS2` (track O21)
@@ -159,6 +160,9 @@ clause that every neutral step meets (`cond` kept below `re`, for the req fact) 
 field and proved at those lemmas, not at their use sites. -/
 structure NC {α : Type} (m : CM Map α) : Prop where
   npj : NPJ m
+  /-- (track C9b) the old blocks keep their parameters and ends, the new ones pass nothing
+  (`Raw.FreshNJ`): what `DPV` needs of a neutral step (`downParV_freshNJ`). -/
+  fnj : Raw.FreshNJ m
 
 /-- A neutral step makes no parameter. -/
 theorem NC.np {α : Type} {m : CM Map α} (h : NC m) : NP m := fun PB h0 => h.npj PB fun f _ => h0 f
@@ -167,10 +171,10 @@ theorem NC.np {α : Type} {m : CM Map α} (h : NC m) : NP m := fun PB h0 => h.np
 theorem np_h0 {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) :
     ∀ f, (∀ j ∈ getJmps f, (fun _ => True) j) → PB [] f := fun f _ => h0 f
 
-theorem NC.ofQM {α : Type} {m : CM Map α} (h : QM m) : NC m := ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM h)⟩
+theorem NC.ofQM {α : Type} {m : CM Map α} (h : QM m) : NC m := ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM h), Raw.FreshNJ.ofQM h⟩
 
 theorem NC.emit' {b : Blob} (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) : NC (emit (Map := Map) b) :=
-  ⟨fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _ hj)⟩
+  ⟨fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _ hj), Raw.FreshNJ.emit' hj⟩
 
 /-- `+emit` of a block with no parameter and no jump, or a hop to a `jmp0`. -/
 theorem NC.emit0 {b : Blob} (hb : b.par = []) (hj : getJmps b.fin = [] ∨ ∃ o, getJmps b.fin = [jmp0 o]) :
@@ -181,7 +185,7 @@ theorem NC.emit0 {b : Blob} (hb : b.par = []) (hj : getJmps b.fin = [] ∨ ∃ o
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at h; subst h; rfl
 
 theorem NC.bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : NC m) (hf : ∀ a, NC (f a)) : NC (m >>= f) :=
-  ⟨fun PB h0 => BTrip.bind' (hm.npj PB h0) fun a => (hf a).npj PB h0⟩
+  ⟨fun PB h0 => BTrip.bind' (hm.npj PB h0) fun a => (hf a).npj PB h0, Raw.FreshNJ.bind' hm.fnj fun a => (hf a).fnj⟩
 
 /-- A bind whose continuation is neutral at the products the first step returns. -/
 theorem NC.bindE {α β : Type} {m : CM Map α} {f : α → CM Map β} {E : α → Prop} (hm : NC m)
@@ -189,10 +193,11 @@ theorem NC.bindE {α β : Type} {m : CM Map α} {f : α → CM Map β} {E : α �
   ⟨fun PB h0 => ⟨fun g x g' A _ e => by
     simp only [bind, StateT.bind] at e
     obtain ⟨⟨a, g1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
-    exact ((hf a (he g a g1 e1)).npj PB h0).run g1 x g' ((hm.npj PB h0).run g a g1 A trivial e1).1 trivial e2⟩⟩
+    exact ((hf a (he g a g1 e1)).npj PB h0).run g1 x g' ((hm.npj PB h0).run g a g1 A trivial e1).1 trivial e2⟩,
+    Raw.FreshNJ.bindE hm.fnj he fun a h => (hf a h).fnj⟩
 
 theorem NC.ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : NC a) (hb : NC b) : NC (if c then a else b) :=
-  ⟨fun PB h0 => BTrip.ite' c (ha.npj PB h0) (hb.npj PB h0)⟩
+  ⟨fun PB h0 => BTrip.ite' c (ha.npj PB h0) (hb.npj PB h0), Raw.FreshNJ.ite' c ha.fnj hb.fnj⟩
 
 theorem NC.re' : NC (re : CM Map Nat) := NC.ofQM QM.re'
 theorem NC.pure' {α : Type} (a : α) : NC (pure a : CM Map α) := NC.ofQM (QM.pure' a)
@@ -210,18 +215,45 @@ theorem nc_kernLoop (r : Nat) (ned : Need) (ops : List Pole) : NC (kernLoop r ne
 passes nothing. -/
 
 theorem nc_splitL (nex : NextL S) (hj : NoA nex.th) : NC (splitL nex : CM Map (Lazy S × Lazy S × Nat)) :=
-  ⟨fun _ h0 => bt_splitL h0 nex hj⟩
+  ⟨fun _ h0 => bt_splitL h0 nex hj, by
+    unfold splitL; exact Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun o =>
+      Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM (qm_splitLoop _ _)) fun x => by rcases x with ⟨_, _⟩; exact Raw.FreshNJ.pure' _⟩
 theorem nc_intoL (nex : NextL S) (axe : Nat) (hj : NoA nex.th) : NC (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) :=
-  ⟨fun _ h0 => bt_intoL h0 nex axe hj⟩
+  ⟨fun _ h0 => bt_intoL h0 nex axe hj, by
+    unfold intoL; exact Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun o =>
+      Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM (qm_intoLoopL _ _ _)) fun x => by rcases x with ⟨_, _⟩; exact Raw.FreshNJ.pure' _⟩
 theorem nc_copyL (first : NextL S) (second : Lazy S) (hj : NoA first.th) : NC (copyL first second : CM Map (NextL S)) :=
-  ⟨fun _ h0 => bt_copyL h0 first second hj⟩
+  ⟨fun _ h0 => bt_copyL h0 first second hj, by
+    unfold copyL; exact Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun o =>
+      Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM (qm_copyLazyL _ _ _)) fun _ => Raw.FreshNJ.pure' _⟩
 theorem nc_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : NoA nex.th) :
-    NC (pastL cod nex nom region : CM Map (NextL S)) := ⟨fun _ h0 => bt_pastL h0 cod nex nom region hj⟩
+    NC (pastL cod nex nom region : CM Map (NextL S)) := ⟨fun _ h0 => bt_pastL h0 cod nex nom region hj, by
+  unfold pastL
+  split
+  · exact Raw.FreshNJ.pure' _
+  · split
+    · exact fun _ _ _ _ h => by cases h
+    · exact Raw.FreshNJ.pure' _
+    · exact Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun o =>
+        Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM (QM.setTag' _ _)) fun _ => Raw.FreshNJ.pure' _⟩
 theorem nc_lazyBound (nex : NextL S) (region : List Nat) (hj : NoA nex.th) : NC (lazyBound nex region : CM Map (NextL S)) :=
-  ⟨fun _ h0 => bt_lazyBound h0 nex region hj⟩
+  ⟨fun _ h0 => bt_lazyBound h0 nex region hj, by
+    unfold lazyBound; exact Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun o =>
+      Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM (QM.setTag' _ _)) fun _ =>
+        Raw.FreshNJ.ite' _ (Raw.FreshNJ.pure' _) (fun _ _ _ _ h => by cases h)⟩
 theorem nc_simpleNextL (goal : CGoalL S) (hg : GoalJ NoA goal) : NC (simpleNextL goal : CM Map (NextL S)) :=
-  ⟨fun _ h0 => bt_simpleNextL h0 goal hg⟩
-theorem nc_bombL (miss : Option Nat) : NC (bombL miss : CM Map (NextL S)) := ⟨fun _ h0 => bt_bombL h0 miss⟩
+  ⟨fun _ h0 => bt_simpleNextL h0 goal hg, by
+    cases goal with
+    | next laz th => exact Raw.FreshNJ.pure' _
+    | done => exact Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM QM.re') fun _ =>
+        Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun _ => Raw.FreshNJ.pure' _
+    | pick z o =>
+      have hz : NoA z := hg z (by simp [goalJmps])
+      have ho : NoA o := hg o (by simp [goalJmps])
+      exact Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM QM.re') fun _ =>
+        Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun _ => Raw.FreshNJ.pure' _⟩
+theorem nc_bombL (miss : Option Nat) : NC (bombL miss : CM Map (NextL S)) := ⟨fun _ h0 => bt_bombL h0 miss, by
+  unfold bombL; exact Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun _ => Raw.FreshNJ.pure' _⟩
 
 /-! ### Jump facts of products (track O45) -/
 
@@ -252,10 +284,17 @@ theorem goalJ_jmp0 {laz : Lazy S} {o : Nat} : GoalJ NoA (CGoalL.next laz (jmp0 o
 
 theorem goalJ_pick0 {y n : Nat} : GoalJ NoA (CGoalL.pick (S := S) (jmp0 y) (jmp0 n)) := goalJ_pick_iff.mpr ⟨rfl, rfl⟩
 
-theorem nc_doneBlocks : NC (doneBlocks : CM Map (Nat × Nat)) := ⟨fun _ h0 => bt_doneBlocks h0⟩
+theorem nc_doneBlocks : NC (doneBlocks : CM Map (Nat × Nat)) := ⟨fun _ h0 => bt_doneBlocks h0, by
+  unfold doneBlocks
+  exact Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM QM.re') fun _ => Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM QM.re') fun _ =>
+    Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun _ => Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun _ =>
+      Raw.FreshNJ.pure' _⟩
 
 theorem nc_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : NoA nex.th) :
-    NC (pastIfL snd nex nom region : CM Map (NextL S)) := ⟨fun _ h0 => bt_pastIfL h0 snd nex nom region hj⟩
+    NC (pastIfL snd nex nom region : CM Map (NextL S)) := ⟨fun _ h0 => bt_pastIfL h0 snd nex nom region hj, by
+  unfold pastIfL
+  exact Raw.FreshNJ.ite' _ (Raw.FreshNJ.pure' _) (Raw.FreshNJ.bind' (Raw.FreshNJ.emit' (by nc_jmps)) fun o =>
+    Raw.FreshNJ.bind' (Raw.FreshNJ.ofQM (QM.setTag' _ _)) fun _ => Raw.FreshNJ.pure' _)⟩
 
 /-- `+soft-bond` returns a fresh hop. -/
 theorem softBond_noA (nex : NextL S) (region : List Nat) :
@@ -1313,6 +1352,13 @@ theorem rb_oo : RB (Map := Map) (oo : CM Map Nat) := fun g x g' e => by
 theorem oo_blocks : ∀ (g : Comp.Gen Map) x g', (oo : CM Map Nat) g = some (x, g') → g'.blocks = g.blocks :=
   fun _ _ _ e => by cases e; rfl
 
+/-- `oo` takes a label and makes no block (track C9b: `NC`'s frame). -/
+theorem freshNJ_oo : Raw.FreshNJ (oo : CM Map Nat) := fun g x g' hl e => by
+  have hb := oo_blocks g x g' e
+  have hr := rb_oo g x g' e
+  refine ⟨hr.2, fun k b h => Nat.lt_of_lt_of_le (hl k b (hb ▸ h)) hr.2, fun k _ => by rw [hb]; exact SameAt.refl _ _,
+    fun k b h hk => absurd (hl k b (hb ▸ h)) (Nat.not_lt.mpr hk)⟩
+
 /-- **`+fork-sure` then `+sect`** (`sixNextSimpleCS`): the sure need forked, each branch run on its
 half, the halves' results under one fork, `+past`, the test run for `%pick`, the tail `finS`.  Track G1c:
 over the goal stack, as `kurs_sixNextFork`: the kids on top, `+sect` puts the `%pick` goal of its hops
@@ -1328,8 +1374,8 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
     kurT GenSf.g (IG ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz) (sixNextSimpleCS cod rp rq rr p laz th region)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) (Df K) (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold sixNextSimpleCS
-  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks KC.oo')) _) fun o0 => ?_
-  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks KC.oo')) _) fun o1 => ?_
+  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ⟨fun _ _ => bt_oo, freshNJ_oo⟩ (Dx.rb rb_oo oo_blocks KC.oo')) _) fun o0 => ?_
+  refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ⟨fun _ _ => bt_oo, freshNJ_oo⟩ (Dx.rb rb_oo oo_blocks KC.oo')) _) fun o1 => ?_
   let Ph : GEl S Γ := (CGoalL.next (ofSure Sure.bunt) th, R, γ)
   have FS : kurT GenSf.g (IG ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
       (liftS (forkSure laz.sure th.there o0 o1))

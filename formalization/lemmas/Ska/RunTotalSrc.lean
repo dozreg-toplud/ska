@@ -113,7 +113,7 @@ theorem bodyAt_sure {o : Nat} (sur : Sure S) : BodyAt o (sureRequireLook sur : C
 section Sure
 variable {I : GenSf Map → Prop} (o : Nat) {A : Nat → Prop} {T : Need → Prop}
   (hlift : ∀ {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → BodyAt o m → KCS I (liftS m))
-  (hask : ∀ o src N, A src → T N → KCS I (softAsk o src N : CMS Map Unit))
+  (hask : ∀ src N, A src → T N → KCS I (softAsk o src N : CMS Map Unit))
   (hsub : ∀ N, T N → ∀ a b, (N = Need.pair a b ∨ ∃ r, N = Need.both r a b) → T a ∧ T b)
   (hpath : ∀ N a, T N → N ≠ Need.none → T (fromPath N a))
 include hlift hask hsub hpath
@@ -127,7 +127,7 @@ theorem kcsP_sureNoneS (up : Option (Nat × Nat)) (tgt : Need) (hu : ∀ r a, up
     match up, hu with
     | Option.none, _ => exact hlift _ Raw.kum_crashM bodyAt_crashM
     | some (r, a), hu =>
-      exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hu r a rfl) (hpath _ _ ht hne))
+      exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ (hu r a rfl) (hpath _ _ ht hne))
         (hlift _ (Raw.rb_bind (Raw.kuc_kernLoop _ _ _) fun _ => Raw.rb_addOps _ _) bodyAt_kernAdd)
 
 /-- **`sure-loop` asks from a register of its input need or of `.up`, for a part of its target.** -/
@@ -138,7 +138,7 @@ theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r
     exact kcsP_sureNoneS o hlift hask hsub hpath up tgt hu ht
   | _, Need.this r, tgt, _, hn, ht => by
     unfold sureLoopS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hn r rfl) ht)
+    exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ (hn r rfl) ht)
       (hlift _ (Raw.rb_bind (Raw.kuc_kernLoop _ _ _) fun _ => Raw.rb_addOps _ _) bodyAt_kernAdd)
   | up, Need.pair p q, tgt, hu, hn, ht => by
     have hu' : ∀ i r a, upDown up i = some (r, a) → A r := fun i r a e => by
@@ -190,7 +190,7 @@ theorem kcsP_coerceLazyLS {I : GenSf Map → Prop} {A : Nat → Prop} {T : Need 
     exact KCS.bind' (hlift o _ (Raw.rb_coerceLok _ _ _) (bodyAt_lok _ _ _)) fun lok =>
       kcs_bindR T (hlift o _ (Raw.kuc_sure _) (bodyAt_sure _))
       (fun st tgt st' e => hQ s lok _ tgt _ hs (Raw.liftS_run e).1) fun tgt ht =>
-      kcsP_sureLoopS o (hlift o) hask hsub hpath Option.none ned tgt (fun _ _ e => by cases e) hn ht) o l hl
+      kcsP_sureLoopS o (hlift o) (hask o) hsub hpath Option.none ned tgt (fun _ _ e => by cases e) hn ht) o l hl
 
 /-- **`+coerce-lazy` keeps the sources of `req` below `R`** when the registers of its input need
 are below `R` (`kcsP_coerceLazyLS` at `A := (· < R)`, `T := True`). -/
@@ -278,7 +278,7 @@ theorem top_coerceLazyS {L H : Nat} {ned : Need} (hn : ∀ x, NMem ned x → L �
     fun m hm => Raw.kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, h2.2⟩) m hm
   exact (kcsP_sureLoopS (I := TopAt (Map := Map) H) (A := fun x => L ≤ x ∧ x < H)
     (T := fun N => ∀ y, NMem N y → y < L ∨ H ≤ y) o (fun m hm _ => hlift m hm)
-    (fun o src N hA hT => kcs_softAsk_top fun hm => by
+    (fun src N hA hT => kcs_softAsk_top fun hm => by
       have := hA.1; have := hA.2; rcases hT src hm with h | h <;> omega)
     (fun N hN a b hab => by
       rcases hab with rfl | ⟨r, rfl⟩
@@ -339,23 +339,30 @@ theorem kcsB_node {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {o : Nat} (hF :
   unfold coerceLazyS
   exact KCS.bind' (hlift _ (Raw.rb_coerceLok _ _ _) (bodyAt_lok _ _ _)) fun lok =>
     KCS.bind' (hlift _ (Raw.kuc_sure _) (bodyAt_sure _)) fun tgt =>
-    kcsP_sureLoopS (A := fun _ => True) (T := fun _ => True) o hlift hask (fun _ _ _ _ _ => ⟨trivial, trivial⟩)
+    kcsP_sureLoopS (A := fun _ => True) (T := fun _ => True) o hlift (hask o) (fun _ _ _ _ _ => ⟨trivial, trivial⟩)
       (fun _ _ _ _ => trivial) Option.none ned tgt (fun _ _ _ => trivial) (fun _ _ => trivial) trivial
 
+section WalkAt
+variable {I : GenSf Map → Prop} {Q : Nat → Sure S → Prop} {ned : Need} {less : Cape}
+  (hf : ∀ o s, Q o s → KCS I (coerceLazyS ned o s less : CMS Map Unit))
+include hf
+
 mutual
-/-- **`+coerce-lazy` has the frame off a set holding its root and every entry's label.** -/
-theorem kcsB_coerceLazyLS {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {less : Cape} :
-    ∀ (o : Nat) (l : Lazy S), F o → (∀ e ∈ entries l, F e.1) →
-    KCS (fun st : GenSf Map => FrB F g0 st.g) (coerceLazyLS ned less o l : CMS Map Unit)
+/-- **`+coerce-lazy` keeps an invariant its node step keeps at every node meeting `Q` at its label**
+(the root and every entry of the tree).  Track C9b: generalized from the body frame (`F o`, the
+instance in `frB_coerceLazyLS`) to any invariant and any labelled node predicate. -/
+theorem kcsB_coerceLazyLS :
+    ∀ (o : Nat) (l : Lazy S), Q o l.sure → (∀ e ∈ entries l, Q e.1 e.2.sure) →
+    KCS I (coerceLazyLS ned less o l : CMS Map Unit)
   | o, mk s f b, ho, he => by
     unfold coerceLazyLS
-    exact KCS.bind' (kcsB_node ho s less) fun _ => KCS.ite' _ (KCS.pure' _)
+    exact KCS.bind' (hf o s ho) fun _ => KCS.ite' _ (KCS.pure' _)
       (KCS.bind' (kcsB_coerceBondsS b fun e h => he e (by simp only [entries, List.mem_append]; exact Or.inl h))
         fun _ => kcsB_coerceForksS f fun e h => he e (by simp only [entries, List.mem_append]; exact Or.inr h))
 
-theorem kcsB_coerceBondsS {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {less : Cape} :
-    ∀ (b : List (Nat × Lazy S)), (∀ e ∈ bondEntries b, F e.1) →
-    KCS (fun st : GenSf Map => FrB F g0 st.g) (coerceBondsS ned less b : CMS Map Unit)
+theorem kcsB_coerceBondsS :
+    ∀ (b : List (Nat × Lazy S)), (∀ e ∈ bondEntries b, Q e.1 e.2.sure) →
+    KCS I (coerceBondsS ned less b : CMS Map Unit)
   | [], _ => by unfold coerceBondsS; exact KCS.pure' _
   | (o, l) :: rest, h => by
     unfold coerceBondsS
@@ -363,9 +370,9 @@ theorem kcsB_coerceBondsS {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {less :
       fun e he => h e (by simp [bondEntries, he])) fun _ =>
       kcsB_coerceBondsS rest fun e he => h e (by simp [bondEntries, he])
 
-theorem kcsB_coerceForksS {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {less : Cape} :
-    ∀ (f : List (ForkE S)), (∀ e ∈ forkEntries f, F e.1) →
-    KCS (fun st : GenSf Map => FrB F g0 st.g) (coerceForksS ned less f : CMS Map Unit)
+theorem kcsB_coerceForksS :
+    ∀ (f : List (ForkE S)), (∀ e ∈ forkEntries f, Q e.1 e.2.sure) →
+    KCS I (coerceForksS ned less f : CMS Map Unit)
   | [], _ => by unfold coerceForksS; exact KCS.pure' _
   | ((oy, y), (on, n)) :: rest, h => by
     unfold coerceForksS
@@ -376,12 +383,15 @@ theorem kcsB_coerceForksS {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {less :
         kcsB_coerceForksS rest fun e he => h e (by simp [forkEntries, he])
 end
 
+end WalkAt
+
 /-- **`+coerce-lazy` writes no untagged old body but at its root** where every entry of its tree is
 tagged (`FrB.tagged`). -/
 theorem frB_coerceLazyLS {nedF : Need} {less : Cape} {there : Nat} {laz : Lazy S} {s s' : GenSf Map} {u : Unit}
     (ht : ∀ e ∈ entries laz, HasT s.g e.1) (h : coerceLazyLS nedF less there laz s = some (u, s')) :
     FrB (· = there) s.g s'.g :=
-  FrB.tagged ((kcsB_coerceLazyLS (F := fun x => x = there ∨ HasT s.g x) (g0 := s.g) there laz (Or.inl rfl)
+  FrB.tagged ((kcsB_coerceLazyLS (Q := fun x _ => x = there ∨ HasT s.g x)
+    (fun _ x ho => kcsB_node (F := fun x => x = there ∨ HasT s.g x) (g0 := s.g) ho x less) there laz (Or.inl rfl)
     fun e he => Or.inr (ht e he)).keep _ _ _ h (FrB.refl _ _))
 
 /-- **The body frame of the finish** (track W27c, cut out of `emptyBody_fin`): from the end of the
