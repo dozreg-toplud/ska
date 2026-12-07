@@ -241,11 +241,83 @@ theorem nextGC0_pastL (lib : Lib) (N : Needs) {P : Noun → Prop} {f : Noun} {L 
     · exact ⟨R, gu, Res, T, fun e he' => by rw [he] at he'; cases he'⟩
     · exact runOKGen_park lib N G hL R gu Res T
 
+/-- **What `+past` behind a hinted nomm returns asks nothing sure** (B9): the need it was given
+when that asks nothing (no register, looks at the subject whole only), else the parked
+`[bunt ~ ..]`.  So the first part of a cons over a part parked this way never meets a subject that
+the second part's result does not fit. -/
+theorem fitsS_pastL {cod : Bell → Option Bool} {nom : Nomm} (hh : hinted cod nom = some true)
+    {nex nex' : NextL S} {region : List Nat} {g g' : Gen Map} (h : pastL cod nex nom region g = some (nex', g'))
+    (s : Noun) : FitsS nex'.laz.sure s := by
+  rcases pastL_hinted hh h with ⟨rfl, -, hn, hs, -⟩ | ⟨rfl, -⟩
+  · exact ⟨by rw [hn]; trivial, looks_small hs s⟩
+  · exact fitsS_bunt s
+
+/-- **The second part of a cons then `+past` behind a hinted first part, in the class** (B9):
+`q`'s run in `NextGC0` with entry-free results (`hq`), then `nextGC0_pastL`. -/
+theorem runGC0_runPast (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {fq : Noun} {p q : Nomm}
+    {b : Bool} (hh : hinted env.cod p = some b) (H : NextGC0 (S := S) (Map := Map) lib N env P fq q)
+    (hq : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+      entries L = [] → runLC env sup q (CGoalL.next L th) region g0 = some (nex, g1) → entries nex.laz = [])
+    (sup : Option Nomm) : RunGC0 (S := S) (Map := Map) lib N P fq (runPast env sup p q) := by
+  intro region g0 g2 L th nex G hL hr
+  unfold runPast at hr
+  obtain ⟨nq, g1, h1, h2⟩ := bind_some hr
+  obtain ⟨Q, R, gu, Res, T, -⟩ := H G hL h1
+  exact ⟨Q, nextGC0_pastL lib N hh G hL (hq hL h1) R gu Res T h2⟩
+
+/-- **A cons whose head is hinted over a call-free tail, at an entry-free goal** (B9; kind 21 of
+`BakeDirCheck`'s `parkSites`): `+past` parks the tail's result (`runPast`, `runGC0_runPast`), so the
+head may call: its `+mink` is never asked to be pure, since the parked result fits every subject
+(`fitsS_pastL`); the tail's is (`Mq`).  `runOKGen_consG0` at the split. -/
+theorem nextGC0_consPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fp fq : Noun}
+    {p q : Nomm} (M : MinkCC lib P consK f fp fq) (hh : hinted env.cod p = some true) (hqp : q.pure = true)
+    (Mq : MinkEq lib P fq q)
+    (hq : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+      entries L = [] → runLC env sup q (CGoalL.next L th) region g0 = some (nex, g1) → entries nex.laz = [])
+    (Hp : NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) :
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
+  intro sup region g0 g1 L th nex G hL h
+  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hqp G h
+  have rq := CA.rq
+  unfold runPast at rq
+  obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
+  exact runOKGen_consG0 lib N (spl := ConsWay.split) (p := p) M (nextGC0_run Hp sup)
+    (runGC0_runPast lib N env (b := true) hh Hq hq sup)
+    CA G hL (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mq.sub fun _ h => h.1)
+
+/-- **`[10 [a v] q]` with a hinted recipient over a call-free new part, at an entry-free goal** (B9;
+kind 41 of `BakeDirCheck`'s `parkSites`): `+past` parks `v`'s result (`runGC0_runPast`), so the
+recipient `q` may call; `runOKGen_consG0` at `+into` (`consGAt_edit`). -/
+theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fv fq : Noun} {a : Nat}
+    {v q : Nomm} (M : MinkCC lib P (editK a) f fq fv) (hh : hinted env.cod q = some true) (hvp : v.pure = true)
+    (Mv : MinkEq lib P fv v)
+    (hv : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+      entries L = [] → runLC env sup v (CGoalL.next L th) region g0 = some (nex, g1) → entries nex.laz = [])
+    (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) (Hv : NextGC0 (S := S) (Map := Map) lib N env P fv v) :
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
+  intro sup region g0 g1 L th nex G hL h
+  obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
+  obtain ⟨hu, tu, gS, gH, g2, g3, nh, nq, np, hi, hph, h3, h4, hcp⟩ := runLC_ten_apart env sup h
+  obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hvp hph
+  subst nh; subst gH
+  have rq := h3
+  unfold runPast at rq
+  obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
+  exact runOKGen_consG0 lib N (spl := ConsWay.edit a) (p := q) M (nextGC0_run Hq sup)
+    (runGC0_runPast lib N env (b := true) hh Hv hv sup) (consGAt_edit G hi h3 h4 hcp) G hL
+    (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mv.sub fun _ h => h.1)
+
 #check @entries_park
 #check @runOKGen_park
 #check @nextGC0_pastL
+#check @fitsS_pastL
+#check @runGC0_runPast
+#check @nextGC0_consPark
+#check @nextGC0_tenPark
 #print axioms runOKGen_park
 #print axioms nextGC0_pastL
+#print axioms nextGC0_consPark
+#print axioms nextGC0_tenPark
 
 end Comp
 end SkaModel
