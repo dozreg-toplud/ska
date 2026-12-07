@@ -1,5 +1,6 @@
 import lemmas.Glue.BakeClass
 import lemmas.Ska.CompNaryTopSixR
+import lemmas.Ska.CompNaryTopDone
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -91,7 +92,10 @@ pure and is in the code table (`cod`), the call is not soft (`sof`, at every `ma
 crashes at once on a noun that fits its sock and does not split by its need (`CalleeNec`).  What
 `CallTreeDN.direct` asks besides: the products of `p` fitting the callee's sock and `q`'s formula
 returning the callee's formula come from the annotation (`Annot.direct`), `N bl false` from
-`CalleeNeeds`; `SplitsLess` is not asked (`SplitsLess.nec` gives `CalleeNec`; see the header). -/
+`CalleeNeeds`; `SplitsLess` is not asked (`SplitsLess.nec` gives `CalleeNec`; see the header).
+`CalleeNec` on the callee's sock is the fact the compiler rests on at a direct call (author-confirmed
+2026-12-07: the subject is split by a need the callee really needs, so the callee crashes on every
+subject that does not fit it); at real callees it is a premise of membership. -/
 def DirCall (lib : Lib) (env : CallEnv) (p q : Nomm) (bl : Bell) : Prop :=
   (∃ k, q = Nomm.n1 k) ∧ env.ring bl = Option.none ∧ env.pure bl = false ∧ env.cod bl = some false ∧
     ∃ bNed, env.need bl = some bNed ∧ (∀ m, env.sof m p q bl bNed = false) ∧
@@ -107,34 +111,16 @@ theorem dirFrag_of_frag0B {lib : Lib} {env : CallEnv} {N : Needs} {bl : Bell} {c
     (h : Frag0B env N bl nm) (hb : ∀ ned, bake ned = (ned, [])) : DirFrag lib env N bl cape bake nm :=
   ⟨((pureBut_none nm).mpr h.1).mono (fun _ _ _ e => e.elim), h.2, hb⟩
 
-/-! ## The raw contract (C): from ONE named premise, the run fact
+/-! ## The raw contract (C): the new tower (track B5)
 
 The n-ary top `Comp.finishLFC_bellContractGBN` (`Ska/CompNaryTopSixR.lean`) gives the bell contract of
-`finishLFC` from `RunOKGB` of the run under `%done` from `gen0`, with the jump at no entry.  `DirFragRun`
-asks exactly that of every annotated member (any subjects `P`, any formula `f` that annotates the nomm,
-as `Frag0`'s results are stated).  Its proof is the generalization of `frag0_all` (`DoneGS`, the
-`RunOKGD` family) to the n-ary results (`RunOKGB`) with the direct call (`tailN_doneF`,
-`callLBN_runF` with `CalleeNec`); `qDirect_of_annot` is the direct call's `q` from the annotation. -/
-
-/-- **The run fact of `DirFrag`** (NAMED PREMISE, kind C, NOT PROVED): every run under `%done` from
-`gen0` of an annotated member of the class meets `RunOKGB` for its formula on its subjects, with the
-jump at no entry.  EXECUTED through the contract it gives (`BakeDirCheck`, section `DirFrag`).  Since
-B4 the class asks `CalleeNec` of every direct callee; without it this premise was false (header). -/
-def DirFragRun (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
-    (lib : Lib) : Prop :=
-  ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
-    CodeOK lib code → Annot lib code P f nm → PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
-    CalleeNeeds env N →
-    ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) =
-      some (nex, gE) → RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex ∧
-        nex.th.there ∉ (entries nex.laz).map Prod.fst
+`finishLFC` from the run under `%done` from `gen0` in either tower (`RunOKGF d`) with the jump at no
+entry; here at `d = true`: `RunOKGD` (the class under `%done`, `DoneGS`) with the result's labels apart.
+`doneGS_tailAnn` proves `DoneGS` on the members whose direct calls are all at the tail (`TailAnn`:
+`frag0_all` for the pure parts, `doneGS_tailN` for the call); the rest is the named premise
+`DirFragDone`, and the labels the named premise `DirFragLabs`. -/
 
 variable {S : Type} [Comp.HoonSet S] {Map : Type → Type} [HoonMap Map] [Comp.HoonMapKeys Map]
-
-/-- **The raw n-ary contract on `DirFrag`** from the run fact (`finishLFC_bellContractGBN`). -/
-theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragRun S Map lib) : RawNaryD S Map lib (DirFrag lib) := by
-  intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
-  exact finishLFC_bellContractGBN N (fun hr => H code env N _ _ nm hok hA hf.1 hf.2.1 hc hr) hbl hn hf.2.2 h
 
 /-- **The `q` of a direct call of `DirFrag` from the annotation**: `[1 k]` annotated at `c`, whose
 products are the callee's formula (`Annot.direct`), meets `QDirect` (what `tailN_doneF` and
@@ -153,7 +139,85 @@ theorem qDirect_of_annot {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK
   rw [← h2]
   exact (M s hs gul tm _).mpr (by simp [toneOf, pureEval])
 
-#check @DirFragRun
+/-- **The members whose direct calls are all at the tail**, with their annotation: a pure nomm of
+`shapeOK` (`Frag0`), `[7 p q]` with `p` pure of `consShape`, `[6 c a b]` with `c` pure, and the direct
+call `[2 p [1 k] bl]` of `DirCall` with `p` pure. -/
+inductive TailAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
+  | pure {P f nm} : Annot lib code P f nm → nm.pure = true → Comp.shapeOK nm = true → TailAnn lib code env P f nm
+  | n7 {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true → Comp.consShape p = true →
+      TailAnn lib code env (Img lib P b) c q → TailAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
+  | n6 {P b c d p q r} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
+      TailAnn lib code env P c q → TailAnn lib code env P d r →
+      TailAnn lib code env P (n4 (A 6) b c d) (Nomm.n6 p q r)
+  | call {P b c p k bl nb} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
+      Annot lib code P c (Nomm.n1 k) → code bl = some nb →
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → SkaModel.Fits bl.less y) →
+      (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
+      DirCall lib env p (Nomm.n1 k) bl →
+      TailAnn lib code env P (n3 (A 2) b c) (Nomm.n2 p (Nomm.n1 k) (some (bl, Option.none)))
+
+/-- **`TailAnn` is in the class under `%done`** (`DoneGS`, the new tower): `frag0_all` at the pure
+parts, `cm2_done_n7` (`p` in `NextGCS`, `consShape`), `cm2_done_n6`, and `doneGS_tailN` at the call. -/
+theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
+    {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : TailAnn lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
+  induction h with
+  | pure hA hp hs => exact doneGS_frag0 (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hp hs)
+  | n7 hb hp hs hc _ ihq =>
+    have hF := frag0_of_annot hok hb hp hs
+    intro _ _ _ _ _ goal
+    exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
+      (NextGCS.to7 (nextGCS_shape (S := S) (Map := Map) lib N env hF hc) (tagCA_shape env hc)) (fun _ => trivial) ihq
+      goal
+  | n6 hb hp hs _ _ iha ihb =>
+    intro _ _ _ _ _ goal
+    exact cm2_done_n6 (S := S) (Map := Map) lib N env (minkC6_six lib _ _ _ _) (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).2.2
+      iha ihb goal
+  | call hb hp hs hc hcode hfit hret hd =>
+    obtain ⟨-, hring, -, -, bNed, hned, hsof, hnec⟩ := hd
+    have Q := qDirect_of_annot hok hc hret
+    intro _ _ _ _ _ goal
+    exact doneGS_tailN (S := S) (Map := Map) lib hring hned hsof (hcn _ _ hned) hnec (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).1
+      Q.safe hfit Q.ret Q.mink goal
+
+/-- **The run fact of `DirFrag` outside `TailAnn`** (NAMED PREMISE, kind C, NOT PROVED; on `TailAnn`
+it is `doneGS_tailAnn`): every annotated member of the class without a `TailAnn` derivation is in the
+class under `%done` (`DoneGS`).  EXECUTED through the contract (`BakeDirCheck`, section `DirFrag`:
+520 runs agree at the 84 members); 12 of the 84 have a direct call off the tail (`tailOnly`). -/
+def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
+    (lib : Lib) : Prop :=
+  ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
+    CodeOK lib code → Annot lib code P f nm → PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
+    CalleeNeeds env N → ¬ TailAnn lib code env P f nm → DoneGS S Map lib N env P f nm false
+
+/-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
+`%done` from `gen0` of a member has its jump and its entries' labels pairwise distinct (what
+`+coerce-lazy`'s spec reads; `RunOKGD` asks only `LabDisj`).  EXECUTED at the 84 members
+(`BakeDirCheck`, section `DirFrag's labels`): 84 of 84. -/
+def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
+    (lib : Lib) : Prop :=
+  ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
+    ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) []
+      (gen0 : Comp.Gen Map) = some (nex, gE) → (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup
+
+/-- **The raw n-ary contract on `DirFrag`** (`finishLFC_bellContractGBN` at `d = true`): `DoneGS` of
+the member (`doneGS_tailAnn`, else `DirFragDone`) and the labels apart (`DirFragLabs`). -/
+theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLabs S Map lib) :
+    RawNaryD S Map lib (DirFrag lib) := by
+  intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
+  refine finishLFC_bellContractGBN N (d := true) (fun {nex gE} hr => ?_) hbl hn hf.2.2 h
+  have D : DoneGS S Map lib N env (SkaModel.Fits bl.less) bl.fol nm false := by
+    by_cases ht : TailAnn lib code env (SkaModel.Fits bl.less) bl.fol nm
+    · exact doneGS_tailAnn hok hc ht
+    · exact H code env N _ _ nm hok hA hf.1 hf.2.1 hc ht
+  have R := (D CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1
+  have hnd := List.nodup_cons.mp (HL env nm hf.1 hf.2.1 hr)
+  exact ⟨⟨R, hnd.2⟩, hnd.1⟩
+
+#check @TailAnn
+#check @doneGS_tailAnn
+#check @DirFragDone
+#check @DirFragLabs
 #check @rawNaryD_dirFrag
 #check @qDirect_of_annot
 #check @PureBut

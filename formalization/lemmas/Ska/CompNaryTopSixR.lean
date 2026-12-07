@@ -95,11 +95,12 @@ theorem pickDM_of_pickD {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
 
 /-! ## Bell contracts from the tops -/
 
-/-- **The n-ary bell contract from `RunOKGB` and the jump at no entry**
-(`finishLFC_contractGBN` at the bell's subjects). -/
-theorem finishLFC_bellContractGBN {lib : Lib} {env : CallEnv} {bl : Bell} {nm : Nomm} (N : Needs)
+/-- **The n-ary bell contract from the run under `%done` in either tower and the jump at no entry**
+(`finishLFC_contractGBN` at the bell's subjects; `d = false`: `RunOKGB`, `d = true`: `RunOKGD` with
+the labels apart). -/
+theorem finishLFC_bellContractGBN {lib : Lib} {env : CallEnv} {bl : Bell} {nm : Nomm} (N : Needs) {d : Bool}
     (hR : ∀ {nex : NextL S} {gE : Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) =
-      some (nex, gE) → RunOKGB lib N (SkaModel.Fits bl.less) bl.fol (CGoal.done : CGoal S) gen0 gE nex ∧
+      some (nex, gE) → RunOKGF (Map := Map) d lib N (SkaModel.Fits bl.less) bl.fol (CGoal.done : CGoal S) gen0 gE nex ∧
         nex.th.there ∉ (entries nex.laz).map Prod.fst)
     {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
     {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c : Straight Map}
@@ -164,7 +165,7 @@ theorem bellContract_walkLN (lib : Lib) {N : Needs} (hNf : N bellLW false = some
   have H : SixDN (S := S) (Map := Map) lib N envLW (SkaModel.Fits bellLW.less) bellLW.fol nommLW (0 + 0 + 0 + 2) :=
     six_doneGBN (S := S) (Map := Map) lib envLW (P := SkaModel.Fits bellLW.less) (c := Nomm.n3 (Nomm.n0 3))
     rfl (pickD_three3 lib envLW _) (sixD_of_doneE (doneE_yesLW lib hNf)) (sixD_slot3 lib envLW _) (by decide)
-  exact finishLFC_bellContractGBN N (fun hr =>
+  exact finishLFC_bellContractGBN N (d := false) (fun hr =>
     ⟨(H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1,
       (H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).2.2⟩) rfl capeNorm_W (fun _ => rfl) h
 

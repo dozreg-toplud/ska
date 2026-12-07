@@ -115,7 +115,7 @@ theorem bellContract_RN (lib : Lib) {N : Needs} {env : CallEnv} (hring : env.rin
     six_doneGBN (S := S) (Map := Map) lib env (P := SkaModel.Fits bellR.less) (c := Nomm.n3 (Nomm.n0 3))
       rfl (pickD_three3 lib env _) (sixD_of_doneE (doneE_yesR9 lib hring hned hsof hNf (splitsLess_walk bellR_less)))
       (sixD_slot3 lib env _) (by decide)
-  exact finishLFC_bellContractGBN N (fun hr =>
+  exact finishLFC_bellContractGBN N (d := false) (fun hr =>
     ⟨(H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1,
       (H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).2.2⟩) rfl capeNorm_W (fun _ => rfl) h
 

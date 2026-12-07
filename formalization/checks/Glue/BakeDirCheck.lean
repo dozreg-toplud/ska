@@ -202,7 +202,8 @@ decides it (the first failure, `0` none): a hint `41` (`%11` static), `42` (`%11
   with `SplitsLess` asked the class would reach 49;
 * at the 501 `%done` compiles: 164 in it; the others stop at a dynamic hint (198), a `%mean` (76), a
   soft call (41) or a ring (22);
-* the raw contract `rawNaryD_dirFrag` rests on the named premise `DirFragRun`; the contract it gives
+* the raw contract `rawNaryD_dirFrag` rested on the named premise `DirFragRun` (B3; since B5 on
+  `DirFragDone` and `DirFragLabs`, last section); the contract it gives
   agrees at the 84 members on 520 runs (none disagrees or is one-sided); the shape of the 84 for its
   proof: 72 call only at the tail (`tailOnly`), none in a `%6` test, 47 have a `%6`, 66 a `%10`. -/
 
@@ -326,7 +327,7 @@ def memberNomms : List Nomm := ((keys.map fun (_, ks) => ks.filterMap fun k =>
 -- test; 47 have a `%6`, 66 a `%10`
 #guard (memberNomms.length, (memberNomms.filter tailOnly).length, (memberNomms.filter callInTest).length,
   (memberNomms.filter fun nm => !noSix nm).length, (memberNomms.filter hasTen).length) = (84, 72, 0, 47, 66)
--- the contract (`DirFragRun`'s consequence) at the 84 members, 10 subjects each: 520 agree, none
+-- the contract (`rawNaryD_dirFrag`'s consequence) at the 84 members, 10 subjects each: 520 agree, none
 -- disagrees or answers on one side only (135 oracle gaps, 185 `split` refusals)
 #guard BakeRun.tally (members.map (·.runs)).flatten = [520, 0, 0, 0, 0, 135, 185]
 
@@ -492,5 +493,46 @@ def cxRuns (nm : Nomm) (fol : Noun) : Option (List Nat) :=
 #guard (cxRuns cxY cxFolY, cxRuns cxX cxFolX) = (some [3, 3, 0, 0], some [3, 3, 0, 0])
 #guard cxSubs.map (fun x => minkF libT (A 0) fuel [] x cxFolX) =
   [some (Tone.zero (A 0)), some (Tone.zero (A 0)), some (Tone.zero (A 0)), some (Tone.two [])]
+
+
+/-! ## `DirFrag's labels` and `TailAnn` (track B5): the run fact on the new tower
+
+`rawNaryD_dirFrag` (`Glue/DirFrag.lean`) now reads `RunOKGD` of the run under `%done` from `gen0`
+(`DoneGS`, the class of `frag0_all`) with the jump and the entries' labels pairwise distinct
+(`DirFragLabs`, a named premise: `RunOKGD` asks only `LabDisj`, `+coerce-lazy`'s spec reads distinct
+labels).  EXECUTED here at the 84 members, each at its `envK`: the run returns at all 84, and the jump
+with the labels is duplicate-free at all 84 (the results have up to 8 entries).  `DoneGS` is proved on
+`TailAnn` (`doneGS_tailAnn`); `tailAnnB` is its nomm side (pure, `[7 p q]` with `p` pure of
+`consShape`, `[6 c a b]` with `c` pure, the direct call with `p` pure). -/
+
+/-- The nomm side of `TailAnn`. -/
+def tailAnnB : Nomm → Bool
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && consShape p && tailAnnB q)
+  | Nomm.n6 c a b => c.pure && tailAnnB a && tailAnnB b
+  | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
+  | nm => nm.pure
+
+/-- The members with their env. -/
+def memberEnvs : List (CallEnv × Nomm) := ((keys.map fun (_, ks) => ks.filterMap fun k =>
+  let env := envK ks false k.bell
+  match refK env k with
+  | some _ => some (env, k.inl)
+  | none => none).flatten.zip drows3).filterMap fun (x, d) => if d.1 == 0 then some x else none
+
+/-- Per member: the run returns, the jump and the labels apart, the number of entries. -/
+def labRow (env : CallEnv) (nm : Nomm) : Bool × Bool × Nat :=
+  match runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, _) =>
+    let l := nex.th.there :: (entries nex.laz).map Prod.fst
+    (true, l.eraseDups.length == l.length, l.length - 1)
+  | none => (false, false, 0)
+
+def labRows : List (Bool × Bool × Nat) := memberEnvs.map fun (e, nm) => labRow e nm
+
+-- `DirFragLabs` at the 84 members: all return, all apart; 8 entries at most
+#guard (labRows.length, (labRows.filter (·.1)).length, (labRows.filter (·.2.1)).length,
+  (labRows.map (·.2.2)).foldl max 0) = (84, 84, 84, 8)
+-- `TailAnn`'s nomm side at the members, and how many of those `tailOnly` counts
+#eval ((memberNomms.filter tailAnnB).length, (memberNomms.filter fun nm => tailOnly nm && !tailAnnB nm).length)
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck
