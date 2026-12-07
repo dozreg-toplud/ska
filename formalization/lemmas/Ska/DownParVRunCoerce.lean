@@ -118,8 +118,8 @@ theorem askGrow_coerceLazyLS {nedF : Need} {less : Cape} {th : Nat} {laz : Lazy 
 
 /-- **The run fact under `CoerceSoftV`**: at the end of the run from `gen0` at `%done`, the head of
 every soft entry reaches its key (`+soft-new` makes the head the key, `+soft-bond` a fresh hop into
-it).  OPEN as a run fact; EXECUTED by `checks/Ska/CoerceSoftVCheck.lean` (clause 2, every registered
-compile). -/
+it).  A THEOREM from the steps at `DI` (`runSoftKeyR_of`, track C9d); EXECUTED by
+`checks/Ska/CoerceSoftVCheck.lean` (clause 2) and at every sub-run by `checks/Ska/SoftKeyRunCheck.lean`. -/
 def RunSoftKeyR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
     ∀ k c, HoonMap.get g1.soft k = some c → RFrom g1.g.blocks c.head k
@@ -148,14 +148,20 @@ theorem coerceSoftV_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
         exact ⟨b', hb', fun j hj => ⟨j, hf ▸ hj, rfl⟩⟩) (hk nex g1 h1 k c0 hc0)
     · exact Or.inl (Nat.le_trans hre hfr)
 
+/-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end. -/
+theorem runSoftKeyR_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
+    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunSoftKeyR (S := S) (Map := Map) env snd nm :=
+  fun _ _ h k c hc => (di_runEnd Kd γ env snd nm h).key k c hc
+
 /-- **`RunEndDPV` from the steps at `DI`** (a bundle `KUStepsGS` at `DI`, whose fields `kuStepsGS_of`
-lists) and the run fact `RunSoftKeyR`. -/
+lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`). -/
 theorem runEndDPV_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck) (γ : Γ) {env : CallEnv}
-    {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    (hk : RunSoftKeyR (S := S) (Map := Map) env snd nm) : RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
+    {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
+    RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_ofEnd (fun _ _ h => di_runEnd Kd γ env snd nm h)
-    (coerceSoftV_of (fun _ _ h => (di_runEnd Kd γ env snd nm h).rg.lab) hk)
+    (coerceSoftV_of (fun _ _ h => (di_runEnd Kd γ env snd nm h).rg.lab) (runSoftKeyR_of Kd γ env snd nm))
 
 #check @AskGrow
 #check @AskAt
@@ -164,7 +170,9 @@ theorem runEndDPV_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
 #check @askGrow_coerceLazyLS
 #check @RunSoftKeyR
 #check @coerceSoftV_of
+#check @runSoftKeyR_of
 #check @runEndDPV_of
+#print axioms runSoftKeyR_of
 #print axioms runEndDPV_of
 
 end Raw

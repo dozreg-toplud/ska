@@ -82,10 +82,19 @@ theorem tw_sub {es es' : List (Nat × Lazy S)} (h : ∀ x ∈ es', x ∈ es ∨ 
 
 /-! ## The invariant -/
 
+/-- **The key clause of the soft map** (track C9d): the head of every soft entry reaches its key
+(`+soft-new` makes the head the key, `+soft-bond` a fresh hop into it; every step keeps paths, `RPres`,
+`+fork` by `rpres_pendHop`).  EXECUTED at every sub-run by `checks/Ska/SoftKeyRunCheck.lean`. -/
+def SoftKey (bl : Map Blob) (sf : Map SoftCall) : Prop := ∀ k c, HoonMap.get sf k = some c → RFrom bl c.head k
+
+theorem SoftKey.pres {bl bl' : Map Blob} {sf : Map SoftCall} (h : SoftKey bl sf) (hp : RPres bl bl') : SoftKey bl' sf :=
+  fun k c hc => hp _ _ (h k c hc)
+
 /-- **`DPV` over the goal stack** (C8's `DI`, section 7.2 of its report, with riders and ghosts): `DPV`
 with the soft map's virtual parameters and every element's tree, and the side facts its fields read:
 `RG`, `AB` (`ParLt` and `ParNodup`), every jump argument below `re` (`ArgLt`, `+fork`'s premise (iv)), the virtual parameters
-below `re` and none at a label from `bo` on, and `JFit` of every `%next` goal of the stack. -/
+below `re` and none at a label from `bo` on, `JFit` of every `%next` goal of the stack, and (track
+C9d) the key clause `SoftKey`. -/
 structure DI {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   dpv : DownParV s.g.blocks (fun z => softV s.soft z ++ elsV Gs z)
   rg : RG s.g
@@ -94,6 +103,7 @@ structure DI {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   vlt : ∀ z q, q ∈ softV s.soft z ∨ q ∈ elsV Gs z → q < s.g.re
   vbo : ∀ z q, s.g.bo ≤ z → q ∉ softV s.soft z ∧ q ∉ elsV Gs z
   fit : ∀ e ∈ Gs, ∀ laz th, e.1 = CGoalL.next laz th → JFit s.g th
+  key : SoftKey s.g.blocks s.soft
 
 /-- **`DI` at a smaller stack**: the trees of `Gs'` within those of `Gs`, and its `%next` goals fit. -/
 theorem DI.sub {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DI Gs s)
@@ -109,6 +119,7 @@ theorem DI.sub {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {
   vlt z q hq := h.vlt z q (hq.imp_right (hv z q))
   vbo z q hz := ⟨(h.vbo z q hz).1, fun hm => (h.vbo z q hz).2 (hv z q hm)⟩
   fit := hf
+  key := h.key
 
 /-- `DI.sub` element by element: each tree of `Gs'` within a tree of `Gs`. -/
 theorem DI.subEl {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} (h : DI Gs s)
@@ -204,6 +215,8 @@ theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
 #check @gTree_next
 #check @tw_bunt_nil
 #check @tw_sub
+#check @SoftKey
+#check @SoftKey.pres
 #check @DI
 #check @DI.sub
 #check @DI.subEl

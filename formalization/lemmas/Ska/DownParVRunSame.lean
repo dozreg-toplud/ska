@@ -69,12 +69,13 @@ theorem di_neutral {Γ : Type} {Gs : List (GEl S Γ)} {α : Type} {m : CM Map α
         | none => rfl
         | some b0 =>
           obtain ⟨b', hb', -⟩ := (hs _ h2).1 b0 e0
-          rw [hb] at hb'; cases hb' }
+          rw [hb] at hb'; cases hb'
+    key := D.key.pres (rpres_sameAt fun k b hb => hs k (hl k b hb)) }
 
 /-- **`+soft-new` keeps `DI`**: an entry with no `req` adds no virtual parameter (and the one it may
 replace loses its own). -/
 theorem di_new {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {c : SoftCall} (hc : c.req = [])
-    (D : DI Gs s) : DI Gs ⟨s.g, HoonMap.put s.soft o c⟩ := by
+    (hh : c.head = o) (D : DI Gs s) : DI Gs ⟨s.g, HoonMap.put s.soft o c⟩ := by
   have hv : ∀ z q, q ∈ softV (HoonMap.put s.soft o c) z → q ∈ softV s.soft z := fun z q hq => by
     obtain ⟨k, c', hk, hz, p, hp, hq⟩ := softV_mem.mp hq
     simp only [HoonMap.get_put] at hk
@@ -91,7 +92,12 @@ theorem di_new {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {c :
     arg := D.arg
     vlt := fun z q hq => D.vlt z q (hq.imp_left (hv z q))
     vbo := fun z q hz => ⟨fun h => (D.vbo z q hz).1 (hv z q h), (D.vbo z q hz).2⟩
-    fit := D.fit }
+    fit := D.fit
+    key := fun k c' hk => by
+      simp only [HoonMap.get_put] at hk
+      split at hk
+      · cases hk; subst hh; rename_i e; rw [e]; exact RFrom.refl _
+      · exact D.key k c' hk }
 
 /-- **`hsame` of `kuStepsGS_of` at `DI`** (track C9c): the steps that keep the stack, at the goal-stack
 run's class `NCR` (its neutral steps keep `RG`) and flag `False` (`+forl`, `+soft-ask` and the move of
@@ -106,7 +112,7 @@ theorem di_same {Γ : Type} (Gs : List (GEl S Γ)) :
     exact di_neutral hm.1 e' (hr s.g a g' p e').1 D (hm.2 s.g a g' D.rg e')
   forl := False.elim
   ask := False.elim
-  new := fun _ _ _ hc _ D => di_new hc D
+  new := fun _ _ _ hc hh D => di_new hc hh D
   move := False.elim
   pot := softPot_nil
 
@@ -156,7 +162,11 @@ theorem di_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
       · exact Nat.lt_of_lt_of_le (D.arg y b j q hb hjm hq) (by omega)
     vlt := fun z q hq => Nat.lt_of_lt_of_le (D.vlt z q hq) (by show s.g.re ≤ s.g.re + 2; omega)
     vbo := fun z q hz => D.vbo z q (by have : s.g.bo + 3 ≤ z := hz; omega)
-    fit := fun el hel laz' th' hg => (D.fit el hel laz' th' hg).fr hfr }
+    fit := fun el hel laz' th' hg => (D.fit el hel laz' th' hg).fr hfr
+    key := D.key.pres (rpres_of fun k b hb => ⟨b, by
+      have := hl k b hb
+      simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put]
+      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]; exact hb, rfl⟩) }
 
 #check @sameAt_back
 #check @di_neutral
