@@ -84,6 +84,7 @@ theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
       by_cases hc' : k = call
       · rw [if_pos hc'] at he; cases he
       · rw [if_neg hc'] at he; exact i k e he
+  pot := softPot_nil
 
 /-- **`SoftReqEnd` is a theorem**: from the empty soft map, `kurs_run` at `kuStepsIS_req`. -/
 theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
@@ -119,9 +120,10 @@ at `defD` are `kuSteps_defD` and `kuStepsS dAx_defD`. -/
 theorem du_runLCS2 [MapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
-    DefUniq g1.g.blocks ∧ (∀ y, Defd g1.g.blocks y → y < g1.g.re) ∧ ∀ y ∈ sarR nex.laz, ¬ Defd g1.g.blocks y :=
-  du_of_kurT (kurs_run dAx_defD kuSteps_defD (kuStepsS dAx_defD) kuStepsIS_true env snd nm Option.none CGoalL.done [] goalJ_done) trivial h
-    gxd_gen0
+    DefUniq g1.g.blocks ∧ (∀ y, Defd g1.g.blocks y → y < g1.g.re) ∧ ∀ y ∈ sarR nex.laz, ¬ Defd g1.g.blocks y := by
+  obtain ⟨d1, d2, d3⟩ := du_of_kurT (kurs_run dAx_defD kuSteps_defD (kuStepsS dAx_defD) kuStepsIS_true env snd nm
+    Option.none CGoalL.done [] goalJ_done) trivial h (by show GXD defD gen0 ([] ++ []); exact gxd_gen0)
+  exact ⟨d1, d2, fun y hy => d3 y (List.mem_append_right _ hy)⟩
 
 #check @kuSteps_defD
 #check @du_runLCS2

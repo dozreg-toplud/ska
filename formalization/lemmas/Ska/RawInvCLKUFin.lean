@@ -23,11 +23,12 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {I : GenSf Map → Prop}
+  {Rq : Map SoftCall → List Nat}
 
 /-- A lifted crash has every triple. -/
 theorem kurs_crashM {α : Type} {P : GenSf Map → Prop} {ri : List Nat} {Q : α → GenSf Map → Prop}
     {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} :
-    kurT GenSf.g I P ri (liftS (crashM : CM Map α)) Q ro D :=
+    kurT GenSf.g I P ri (liftS (crashM : CM Map α)) Q ro D (softX Rq) :=
   fun _ _ _ _ e => by simp [liftS, crashM] at e
 
 theorem liftO_blocks {α : Type} (x : Option α) :
@@ -38,25 +39,25 @@ theorem liftO_blocks {α : Type} (x : Option α) :
   cases e; rfl
 
 /-- **A lifted `liftO`** keeps the state: its input registers pass through. -/
-theorem kurs_liftO (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_liftO (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {α : Type} {P : GenSf Map → Prop} (x : Option α) (ri : List Nat) :
-    kurT GenSf.g I P ri (liftS (liftO x : CM Map α)) (fun _ _ => True) (fun _ => ri) D :=
+    kurT GenSf.g I P ri (liftS (liftO x : CM Map α)) (fun _ _ => True) (fun _ => ri) D (softX Rq) :=
   kurs_rb (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.liftO' x) (Dx.rb (rb_liftO x) (liftO_blocks x)))
     fun _ _ => Nat.le_refl _
 
 /-- **`+kern-need` then `+add-ops`, lifted**: the need's registers are defined. -/
-theorem kurs_kernAdd (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_kernAdd (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {P : GenSf Map → Prop} (o r : Nat) (n : Need) :
     kurT GenSf.g I P (flattenNeed n) (liftS (do let ops ← kernNeed r n; addOps o ops : CM Map Unit))
-      (fun _ _ => True) (fun _ => []) D :=
+      (fun _ _ => True) (fun _ => []) D (softX Rq) :=
   kurs_ku kuLift_liftS Ki.toKUStepsI (NC.bind' (nc_kernLoop _ _ _) fun _ => NC.addOps' _ _)
     (kur_bind (kur_kernNeed Dx r n) fun ops => Dx.addOps o ops _ [] fun y => by simp)
 
 /-- **The `%none` part of `sure-loop`**: the target's registers are counted in. -/
-theorem kurs_sureNoneS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_sureNoneS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
     kurT GenSf.g I (fun _ => True) (flattenNeed tgt) (sureNoneS o up tgt : CMS Map Unit) (fun _ _ => True)
-      (fun _ => []) D := by
+      (fun _ => []) D (softX Rq) := by
   unfold sureNoneS
   refine kur_ite _ (kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y) ?_
   rcases up with _ | ⟨r, a⟩
@@ -66,10 +67,10 @@ theorem kurs_sureNoneS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Na
 
 /-- **`sure-loop` of `+coerce-lazy`** from the target's registers: every register of the target is
 defined (`+kern-need`, `mov`) or asked of the soft call (`+soft-ask`). -/
-theorem kurs_sureLoopS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) :
+theorem kurs_sureLoopS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) :
     ∀ (up : Option (Nat × Nat)) (ned tgt : Need),
       kurT GenSf.g I (fun _ => True) (flattenNeed tgt) (sureLoopS o up ned tgt : CMS Map Unit) (fun _ _ => True)
-        (fun _ => []) D
+        (fun _ => []) D (softX Rq)
   | up, Need.none, tgt => by
     unfold sureLoopS
     exact kurs_sureNoneS Ki Dx o up tgt
@@ -104,10 +105,10 @@ theorem kurs_sureLoopS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Na
     | none => exact kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y
 
 /-- **One node of `+coerce-lazy`** from its sure need's registers. -/
-theorem kurs_coerceLazyS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_coerceLazyS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (ned : Need) (less : Cape) (o : Nat) (s : Sure S) :
     kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (coerceLazyS ned o s less : CMS Map Unit) (fun _ _ => True)
-      (fun _ => []) D := by
+      (fun _ => []) D (softX Rq) := by
   unfold coerceLazyS
   refine kur_bind (kurs_liftO Ki Dx (coerceLok s.lok less ned) (flattenNeed s.ned)) fun lok => ?_
   refine kur_bind (kurs_ku kuLift_liftS Ki.toKUStepsI (nc_sureRequireLook _) (Dx.srl ⟨s.ned, lok⟩)) fun tgt => ?_
@@ -116,10 +117,10 @@ theorem kurs_coerceLazyS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → 
 mutual
 /-- **`+coerce-lazy` with soft calls** (`coerceLazyLS`, the step of `FinState` after
 `+need-ord-alloc-regs`) from the tree's registers `sarR`: none are counted out. -/
-theorem kurs_coerceLazyLS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_coerceLazyLS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
     kurT GenSf.g I (fun _ => True) (sarR l) (coerceLazyLS ned less o l : CMS Map Unit) (fun _ _ => True)
-      (fun _ => []) D
+      (fun _ => []) D (softX Rq)
   | o, mk s f b => by
     unfold coerceLazyLS
     rw [sarR_mk]
@@ -130,10 +131,10 @@ theorem kurs_coerceLazyLS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat →
     exact kur_bind (kurs_frameC (kurs_coerceBondsS Ki Dx ned less b) (X := regsL (forkEntries f))
       fun y => Nat.le_of_eq (by simp only [List.count_append])) fun _ => kurs_coerceForksS Ki Dx ned less f
 
-theorem kurs_coerceBondsS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_coerceBondsS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (ned : Need) (less : Cape) : ∀ (bd : List (Nat × Lazy S)),
     kurT GenSf.g I (fun _ => True) (regsL (bondEntries bd)) (coerceBondsS ned less bd : CMS Map Unit)
-      (fun _ _ => True) (fun _ => []) D
+      (fun _ _ => True) (fun _ => []) D (softX Rq)
   | [] => by unfold coerceBondsS; exact kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y
   | (o, l) :: rest => by
     unfold coerceBondsS
@@ -141,10 +142,10 @@ theorem kurs_coerceBondsS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat →
     exact kur_bind (kurs_frameC (kurs_coerceLazyLS Ki Dx ned less o l) (X := regsL (bondEntries rest))
       fun z => Nat.le_of_eq (by simp only [List.count_append])) fun _ => kurs_coerceBondsS Ki Dx ned less rest
 
-theorem kurs_coerceForksS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_coerceForksS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (ned : Need) (less : Cape) : ∀ (fk : List (ForkE S)),
     kurT GenSf.g I (fun _ => True) (regsL (forkEntries fk)) (coerceForksS ned less fk : CMS Map Unit)
-      (fun _ _ => True) (fun _ => []) D
+      (fun _ _ => True) (fun _ => []) D (softX Rq)
   | [] => by unfold coerceForksS; exact kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y
   | ((oy, y), (on, n)) :: rest => by
     unfold coerceForksS

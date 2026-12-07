@@ -103,6 +103,7 @@ theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) 
   ask := fun _ _ _ _ _ _ A _ => A
   new := fun _ _ _ _ A => A
   move := fun _ _ _ _ _ _ _ A => A
+  pot := softPot_nil
 
 /-- **`ParNodup` and `ParLt` through every run of `runLCS2`** (`AB`, `ab_iff`): from a goal whose
 tree's registers are distinct and below `re` (`GX`, kept by `gx_runLCS2`) and `LG`; no hypothesis

@@ -136,6 +136,84 @@ theorem so_hed_mk (c : Cape) (d : Noun) : ∃ c' d', So.hed (Sock.mk c d) = Sock
 theorem so_tel_mk (c : Cape) (d : Noun) : ∃ c' d', So.tel (Sock.mk c d) = Sock.mk c' d' := by
   cases c <;> cases d <;> simp [So.tel, Sock.dunno]
 
+/-! ## The baked registers are registers of the need (track O46) -/
+
+/-- **`bakeAll` puts registers of the need on the front of `imm`**: a sublist of the reversed
+`+flatten-need`. -/
+theorem bakeAll_regs : ∀ (n : Need) (k : Sock) (imm : List (Nat × Noun)),
+    ∃ L, L.Sublist (flattenNeed n).reverse ∧ (bakeAll n k imm).map Prod.fst = L ++ imm.map Prod.fst
+  | Need.none, _, imm => ⟨[], List.nil_sublist _, rfl⟩
+  | Need.this r, k, imm => ⟨[r], by simp [flattenNeed], rfl⟩
+  | Need.pair p q, k, imm => by
+    obtain ⟨L1, s1, e1⟩ := bakeAll_regs p (So.hed k) imm
+    obtain ⟨L2, s2, e2⟩ := bakeAll_regs q (So.tel k) (bakeAll p (So.hed k) imm)
+    refine ⟨L2 ++ L1, ?_, ?_⟩
+    · simp only [flattenNeed, List.reverse_append]; exact s2.append s1
+    · simp only [bakeAll, e2, e1, List.append_assoc]
+  | Need.both r h t, k, imm => by
+    obtain ⟨L1, s1, e1⟩ := bakeAll_regs h (So.hed k) ((r, sockData k) :: imm)
+    obtain ⟨L2, s2, e2⟩ := bakeAll_regs t (So.tel k) (bakeAll h (So.hed k) ((r, sockData k) :: imm))
+    refine ⟨L2 ++ L1 ++ [r], ?_, ?_⟩
+    · simp only [flattenNeed, List.reverse_cons, List.reverse_append]
+      exact (s2.append s1).append (List.Sublist.refl _)
+    · simp only [bakeAll, e2, e1, List.map_cons, List.append_assoc, List.singleton_append]
+
+/-- **`+bake-need`'s loop puts registers of the need on the front of `imm`**. -/
+theorem bakeGo_regs : ∀ (n : Need) (k : Sock) (imm : List (Nat × Noun)),
+    ∃ L, L.Sublist (flattenNeed n).reverse ∧ (bakeGo n k imm).2.map Prod.fst = L ++ imm.map Prod.fst
+  | Need.none, _, imm => ⟨[], List.nil_sublist _, rfl⟩
+  | Need.this r, k, imm => by
+    simp only [bakeGo]
+    split
+    · exact ⟨[r], by simp [flattenNeed], rfl⟩
+    · exact ⟨[], List.nil_sublist _, rfl⟩
+  | Need.pair p q, k, imm => by
+    simp only [bakeGo]
+    split
+    · exact bakeAll_regs _ _ _
+    · obtain ⟨L1, s1, e1⟩ := bakeGo_regs p (So.hed k) imm
+      obtain ⟨L2, s2, e2⟩ := bakeGo_regs q (So.tel k) (bakeGo p (So.hed k) imm).2
+      refine ⟨L2 ++ L1, ?_, ?_⟩
+      · simp only [flattenNeed, List.reverse_append]; exact s2.append s1
+      · simp only [e2, e1, List.append_assoc]
+  | Need.both r h t, k, imm => by
+    simp only [bakeGo]
+    split
+    · exact bakeAll_regs _ _ _
+    · obtain ⟨L1, s1, e1⟩ := bakeGo_regs h (So.hed k) imm
+      obtain ⟨L2, s2, e2⟩ := bakeGo_regs t (So.tel k) (bakeGo h (So.hed k) imm).2
+      have hs : (L2 ++ L1).Sublist (flattenNeed (Need.both r h t)).reverse := by
+        simp only [flattenNeed, List.reverse_cons, List.reverse_append]
+        exact ((s2.append s1)).trans (List.sublist_append_left _ _)
+      split
+      · exact ⟨L2 ++ L1, hs, by simp only [e2, e1, List.append_assoc]⟩
+      · exact ⟨L2 ++ L1, hs, by simp only [e2, e1, List.append_assoc]⟩
+
+/-- **The registers `+bake-need` bakes are registers of the need**, a sublist of the reversed
+`+flatten-need` (so distinct when the need's are). -/
+theorem bakeNeed_regs (n : Need) (k : Sock) : ((bakeNeed n k).2.map Prod.fst).Sublist (flattenNeed n).reverse := by
+  obtain ⟨L, s, e⟩ := bakeGo_regs n k []
+  simp only [bakeNeed, e, List.map_nil, List.append_nil]
+  exact s
+
+/-- **The premise on the `bake` of the final pass that the immediates' definitions read** (track O46):
+each baked register is a register of the need, at most as often. -/
+def BakeRegs (bake : Need → Need × List (Nat × Noun)) : Prop :=
+  ∀ n y, ((bake n).2.map Prod.fst).count y ≤ (flattenNeed n).count y
+
+/-- **`+bake-need` meets it**, at every sock. -/
+theorem bakeRegs_bakeNeed (k : Sock) : BakeRegs (fun n => bakeNeed n k) := fun n y => by
+  have := (bakeNeed_regs n k).count_le y
+  rw [List.count_reverse] at this
+  exact this
+
+#check @bakeAll_regs
+#check @bakeGo_regs
+#check @bakeNeed_regs
+#check @BakeRegs
+#check @bakeRegs_bakeNeed
+#print axioms bakeRegs_bakeNeed
+
 end Comp
 end SkaModel
 end Formalization

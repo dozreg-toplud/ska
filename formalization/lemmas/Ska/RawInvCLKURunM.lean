@@ -110,20 +110,20 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
 
 /-- **A producer of an `LG` result, `+past`, run p, `+copy`**, over a lift `lf` (`kuLift_id` for `CM`,
 `kuLift_liftS` for the soft run). -/
-theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) (St : KUSteps S Map D) {I : σ → Prop} {Jx : Jmp → Prop}
+theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (St : KUSteps S Map D) {I : σ → Prop} {Jx : Jmp → Prop}
     (Kb : KUBinI S Map π lf I Jx) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    (p : Nomm) (hp : kurR (Map := Map) π I rp D Jx) (hpa : RunJ Jx rp) {P : σ → Prop} {ri : List Nat}
+    (p : Nomm) (hp : kurR (Map := Map) π I rp D Jx Xq) (hpa : RunJ Jx rp) {P : σ → Prop} {ri : List Nat}
     {m : StateT σ Option (NextL S)}
-    (hm : kurT (Map := Map) π I P ri m (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) D) (lp : Lazy S)
+    (hm : kurT (Map := Map) π I P ri m (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) D Xq) (lp : Lazy S)
     (region : List Nat) :
     kurT (Map := Map) π I (fun g => P g ∧ LL lp (π g)) (ri ++ sarR lp) (do
       let nex2 ← m
       let nex2 ← lf (pastL cod nex2 p region)
       let nex1 ← rp (CGoalL.next lp nex2.th) region
       lf (copyL nex1 nex2.laz) : StateT σ Option (NextL S)) (fun nex g => LG nex.goal (π g))
-      (fun nex => sarR nex.laz) D := by
+      (fun nex => sarR nex.laz) D Xq := by
   have up : ∀ (l : Lazy S) (g g' : σ), (π g).bo ≤ (π g').bo → LL l (π g) → LL l (π g') :=
     fun l g g' k h => kur_ll_up _ _ k h
   refine kur_bind (kur_frame hm (sarR lp) (F := fun g => LL lp (π g)) (up lp)) fun nex2 => ?_
@@ -138,12 +138,12 @@ theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM
     (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
 
 /-- The run of the formula from a `bunt` goal, or its skip (over a projection). -/
-theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat}
+theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat}
     {rq : CGoalL S → List Nat → StateT σ Option (NextL S)} {Jx : Jmp → Prop}
-    (hq : kurR (Map := Map) π I rq D Jx) (hqa : RunJ Jx rq) (q : Nomm) (th : Jmp) (hth : Jx th) (region : List Nat) :
+    (hq : kurR (Map := Map) π I rq D Jx Xq) (hqa : RunJ Jx rq) (q : Nomm) (th : Jmp) (hth : Jx th) (region : List Nat) :
     kurT (Map := Map) π I (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
       else rq (CGoalL.next (ofSure Sure.bunt) th) region : StateT σ Option (NextL S))
-      (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) D := by
+      (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) D Xq := by
   refine kur_ite _ (kur_pure (fun g _ => ⟨lg_ofSure _ _ _, hth⟩) fun y => ?_) ?_
   · show (sarR (ofSure (Sure.bunt : Sure S))).count y ≤ _
     rw [kur_sarR_bunt]; simp

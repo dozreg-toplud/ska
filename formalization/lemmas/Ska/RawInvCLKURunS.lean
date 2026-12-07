@@ -35,43 +35,73 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {I : GenSf Map → Prop}
+  {Rq : Map SoftCall → List Nat}
+
+/-! ## The potential of the soft map (track O46)
+
+`kurT`'s potential `X` (`RawInvCLKURun.lean`) over the soft run is read off the soft map alone:
+`softX Rq`.  `SoftPot Rq`: its laws at the three writes (`+soft-ask` moves the asked need's registers
+from the count into it, `+soft-new` and `+soft-bond` add nothing); the lifted steps of `CM` keep it
+(`kuLift_liftS`).  `softPot_nil`: the default, no potential. -/
+
+/-- **The potential of a soft state**, read off its soft map. -/
+abbrev softX (Rq : Map SoftCall → List Nat) : GenSf Map → List Nat := fun s => Rq s.soft
+
+/-- **The laws of a potential of the soft map** at the writes of the soft run. -/
+structure SoftPot (Rq : Map SoftCall → List Nat) : Prop where
+  ask : ∀ (m : Map SoftCall) (o src : Nat) (ned : Need) (c : SoftCall), HoonMap.get m o = some c → ∀ y,
+    (Rq (HoonMap.put m o { c with req := (src, ned) :: c.req })).count y ≤
+      (Rq m).count y + ((flattenNeed ned).filter (· != src)).count y
+  new : ∀ (m : Map SoftCall) (o : Nat) (c : SoftCall), c.req = [] → ∀ y, (Rq (HoonMap.put m o c)).count y ≤ (Rq m).count y
+  move : ∀ (m : Map SoftCall) (call o h l : Nat) (c : SoftCall), HoonMap.get m call = some c → ∀ y,
+    (Rq (HoonMap.put (HoonMap.del m call) o { c with head := h, last := l })).count y ≤ (Rq m).count y
+
+theorem softPot_nil : SoftPot (Map := Map) (fun _ => []) :=
+  ⟨fun _ _ _ _ _ _ _ => by simp, fun _ _ _ _ _ => by simp, fun _ _ _ _ _ _ _ _ => by simp⟩
 
 /-! ## The calculus over `CMS` -/
 
 /-- **A step of the soft run that grows `re` and `bo`** of its `Gen` part and keeps `I`. -/
-abbrev RBS (I : GenSf Map → Prop) {α : Type} (m : CMS Map α) (D : Comp.Gen Map → Nat → Nat := noD) : Prop :=
-  kurT (Map := Map) GenSf.g I (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D
+abbrev RBS (I : GenSf Map → Prop) {α : Type} (m : CMS Map α) (D : Comp.Gen Map → Nat → Nat := noD)
+    (Rq : Map SoftCall → List Nat := fun _ => []) : Prop :=
+  kurT (Map := Map) GenSf.g I (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D (softX Rq)
 
-theorem kuLift_liftS {D : Comp.Gen Map → Nat → Nat} : KULift (Map := Map) GenSf.g (fun m => liftS m) D := by
+theorem kuLift_liftS {D : Comp.Gen Map → Nat → Nat} : KULift (Map := Map) GenSf.g (fun m => liftS m) D (softX Rq) := by
   intro α P ri m Q ro h s x s' p e
-  exact h s.g x s'.g p (liftS_run e).1
+  obtain ⟨e1, e2⟩ := liftS_run e
+  obtain ⟨l, b, c, q, -⟩ := h s.g x s'.g p e1
+  refine ⟨l, b, fun y => ?_, q, fun _ _ => trivial⟩
+  have := c y
+  simp only [List.count_nil, Nat.add_zero, id] at this
+  simp only [softX, e2]
+  omega
 
 /-- **`I` of the `Gen` part through a lifted step.** -/
 theorem keepI_liftS {α : Type} {J : Comp.Gen Map → Prop} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}
     (h : KeepI id J P ri m) : KeepI GenSf.g (fun s => J s.g) (fun s => P s.g) ri (liftS m) :=
   fun s x s' p e i gx => h s.g x s'.g p (liftS_run e).1 i gx
 
-theorem rbs_bind {α β : Type} {D : Comp.Gen Map → Nat → Nat} {m : CMS Map α} {f : α → CMS Map β} (hm : RBS I m D)
-    (hf : ∀ a, RBS I (f a) D) : RBS I (m >>= f) D :=
+theorem rbs_bind {α β : Type} {D : Comp.Gen Map → Nat → Nat} {m : CMS Map α} {f : α → CMS Map β} (hm : RBS I m D Rq)
+    (hf : ∀ a, RBS I (f a) D Rq) : RBS I (m >>= f) D Rq :=
   kur_bind hm hf
 
-theorem rbs_pure {α : Type} {D : Comp.Gen Map → Nat → Nat} (a : α) : RBS I (pure a : CMS Map α) D :=
+theorem rbs_pure {α : Type} {D : Comp.Gen Map → Nat → Nat} (a : α) : RBS I (pure a : CMS Map α) D Rq :=
   kur_pure (fun _ _ => trivial) fun _ => Nat.le_refl _
 
-theorem rbs_fail {α : Type} {D : Comp.Gen Map → Nat → Nat} : RBS I (fun _ => Option.none : CMS Map α) D := kur_fail
+theorem rbs_fail {α : Type} {D : Comp.Gen Map → Nat → Nat} : RBS I (fun _ => Option.none : CMS Map α) D Rq := kur_fail
 
-theorem rbs_ite {α : Type} {D : Comp.Gen Map → Nat → Nat} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : RBS I a D)
-    (hb : RBS I b D) : RBS I (if c then a else b) D :=
+theorem rbs_ite {α : Type} {D : Comp.Gen Map → Nat → Nat} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : RBS I a D Rq)
+    (hb : RBS I b D Rq) : RBS I (if c then a else b) D Rq :=
   kur_ite c ha hb
 
 /-- `withSoft` reads the state: a triple of every `k f` is one of `withSoft k`. -/
 theorem kurs_withSoft {α : Type} {P : GenSf Map → Prop} {ri : List Nat} {Q : α → GenSf Map → Prop}
-    {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, kurT GenSf.g I P ri (k f) Q ro D) :
-    kurT GenSf.g I P ri (withSoft k) Q ro D :=
+    {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, kurT GenSf.g I P ri (k f) Q ro D (softX Rq)) :
+    kurT GenSf.g I P ri (withSoft k) Q ro D (softX Rq) :=
   fun s x s' p e => h s.isSoft s x s' p e
 
-theorem rbs_withSoft {α : Type} {D : Comp.Gen Map → Nat → Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, RBS I (k f) D) :
-    RBS I (withSoft k) D :=
+theorem rbs_withSoft {α : Type} {D : Comp.Gen Map → Nat → Nat} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, RBS I (k f) D Rq) :
+    RBS I (withSoft k) D Rq :=
   kurs_withSoft h
 
 /-- **A step that leaves the `Gen` part as it is** and keeps `I` (`hi`; track O32: `I` reads the soft
@@ -79,23 +109,24 @@ map too). -/
 theorem kurs_same {α : Type} {P : GenSf Map → Prop} {ri : List Nat} {Q : α → GenSf Map → Prop}
     {ro : α → List Nat} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s'.g = s.g)
     (hq : ∀ s x s', P s → m s = some (x, s') → Q x s')
-    (hc : ∀ s x s', m s = some (x, s') → ∀ y, (ro x).count y ≤ ri.count y)
-    {D : Comp.Gen Map → Nat → Nat} (hi : KeepI GenSf.g I P ri m D) :
-    kurT GenSf.g I P ri m Q ro D := by
+    (hc : ∀ s x s', m s = some (x, s') → ∀ y, (Rq s'.soft).count y + (ro x).count y ≤ (Rq s.soft).count y + ri.count y)
+    {D : Comp.Gen Map → Nat → Nat} (hi : KeepI GenSf.g I P ri m D (softX Rq)) :
+    kurT GenSf.g I P ri m Q ro D (softX Rq) := by
   intro s x s' p e
   have hg := h s x s' e
   refine ⟨by rw [hg]; exact Nat.le_refl _, by rw [hg]; exact Nat.le_refl _, fun y => ?_, hq s x s' p e,
     hi s x s' p e⟩
   have := hc s x s' e y
-  show D s'.g y + _ ≤ D s.g y + _ + fr s.g.re s'.g.re y
+  show D s'.g y + (Rq s'.soft).count y + _ ≤ D s.g y + (Rq s.soft).count y + _ + fr s.g.re s'.g.re y
   rw [hg]; omega
 
 /-- A step that leaves the state as it is. -/
-theorem rbs_same {α : Type} {D : Comp.Gen Map → Nat → Nat} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s' = s) : RBS I m D :=
-  kurs_same (fun s x s' e => by rw [h s x s' e]) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ _ => Nat.le_refl _)
+theorem rbs_same {α : Type} {D : Comp.Gen Map → Nat → Nat} {m : CMS Map α} (h : ∀ s x s', m s = some (x, s') → s' = s) : RBS I m D Rq :=
+  kurs_same (fun s x s' e => by rw [h s x s' e]) (fun _ _ _ _ _ => trivial)
+    (fun s x s' e y => by rw [h s x s' e]; simp)
     fun s x s' _ e i _ => by rw [h s x s' e]; exact i
 
-theorem rbs_get {D : Comp.Gen Map → Nat → Nat} : RBS I (get : CMS Map (GenSf Map)) D :=
+theorem rbs_get {D : Comp.Gen Map → Nat → Nat} : RBS I (get : CMS Map (GenSf Map)) D Rq :=
   rbs_same fun s x s' e => by cases e; rfl
 
 /-- **A step of `CM` that makes no parameter**: it keeps every per-block clause that a block with no
@@ -247,10 +278,10 @@ theorem forkL_noA (nex : NextL S) (rc : Nat) :
     cases e; exact ⟨rfl, rfl⟩
 
 /-- **A bind with a fact of the first step's product** (`Ends`), given to the continuation. -/
-theorem kur_bindE {σ α β : Type} {π : σ → Comp.Gen Map} {J : σ → Prop} {D : Comp.Gen Map → Nat → Nat} {P : σ → Prop}
+theorem kur_bindE {σ α β : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {J : σ → Prop} {D : Comp.Gen Map → Nat → Nat} {P : σ → Prop}
     {ri : List Nat} {m : StateT σ Option α} {R : α → σ → Prop} {r1 : α → List Nat} {f : α → StateT σ Option β}
-    {Q : β → σ → Prop} {ro : β → List Nat} {E : α → Prop} (hm : kurT π J P ri m R r1 D) (he : Ends E m)
-    (hf : ∀ a, E a → kurT π J (R a) (r1 a) (f a) Q ro D) : kurT π J P ri (m >>= f) Q ro D :=
+    {Q : β → σ → Prop} {ro : β → List Nat} {E : α → Prop} (hm : kurT π J P ri m R r1 D Xq) (he : Ends E m)
+    (hf : ∀ a, E a → kurT π J (R a) (r1 a) (f a) Q ro D Xq) : kurT π J P ri (m >>= f) Q ro D Xq :=
   kur_bind (kur_postE hm fun s x s' _ e => he s x s' e) fun a => kur_preA fun h => hf a h
 
 /-- **`re` and `bo` grow** from the pre-condition, in a step with a count at any measure. -/
@@ -286,24 +317,29 @@ the soft map: `+soft-ask` puts a need in front of an entry's `req` (its register
 `+soft-bond` moves an entry.  `kuStepsIS_true`; `kuStepsIS_ab` (`TotInvGenRun.lean`, `AB` of the
 `Gen` part); `kuStepsIS_req` (`TotInvSoftReq.lean`, the req fact). -/
 structure KUStepsIS (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
-    (I : GenSf Map → Prop) : Prop extends KUStepsI S Map GenSf.g (fun m => liftS m) I where
+    (I : GenSf Map → Prop) (Rq : Map SoftCall → List Nat := fun _ => []) : Prop
+    extends KUStepsI S Map GenSf.g (fun m => liftS m) I where
   ask : ∀ (s : GenSf Map) (o src : Nat) (ned : Need) (c : SoftCall), HoonMap.get s.soft o = some c → I s →
     GXl s.g.re (flattenNeed ned) → I ⟨s.g, HoonMap.put s.soft o { c with req := (src, ned) :: c.req }⟩
   new : ∀ (s : GenSf Map) (o : Nat) (c : SoftCall), c.req = [] → I s → I ⟨s.g, HoonMap.put s.soft o c⟩
   move : ∀ (s : GenSf Map) (call o h l : Nat) (c : SoftCall), HoonMap.get s.soft call = some c → I s →
     I ⟨s.g, HoonMap.put (HoonMap.del s.soft call) o { c with head := h, last := l }⟩
+  /-- The potential of the soft map (track O46; none by default). -/
+  pot : SoftPot Rq
 
-theorem kuStepsIS_true : KUStepsIS S Map (fun _ => True) :=
+/-- **The count alone**, at every potential of the soft map (none by default). -/
+theorem kuStepsIS_true (hR : SoftPot Rq := by exact softPot_nil) : KUStepsIS S Map (fun _ => True) Rq :=
   { toKUStepsI := kuStepsI_true, ask := fun _ _ _ _ _ _ _ _ => trivial, new := fun _ _ _ _ _ => trivial,
-    move := fun _ _ _ _ _ _ _ _ => trivial }
+    move := fun _ _ _ _ _ _ _ _ => trivial, pot := hR }
 
 section Lift
 variable {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} {J : σ → Prop}
+  {Xq : σ → List Nat}
 
 /-- **A lifted step that makes no parameter**, with its count and `I`. -/
-theorem KUStepsI.lift (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) {α : Type}
+theorem KUStepsI.lift (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) {α : Type}
     {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {m : CM Map α} (hb : NC m)
-    (h : kurT id (fun _ => True) P ri m Q ro D) : kurT π J (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro D :=
+    (h : kurT id (fun _ => True) P ri m Q ro D) : kurT π J (fun s => P (π s)) ri (lf m) (fun x s => Q x (π s)) ro D Xq :=
   kur_addI (hl h) (keepI_ofNoD (Ki.neutral hb (kur_rbP h)))
 
 /-- The fields `KUBinI` of the shared tails, from `neutral`, at jumps that pass nothing. -/
@@ -314,27 +350,27 @@ theorem KUStepsI.bin (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map → Nat →
     fun b hb hj => Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e⟩
 
 /-- **A lifted step that grows `re` and `bo` and makes no parameter** (over any lift; `RBS` at `liftS`). -/
-theorem rbs_liftS {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) (Ki : KUStepsI S Map π lf J) {m : CM Map α} (hb : NC m)
+theorem rbs_liftS {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (Ki : KUStepsI S Map π lf J) {m : CM Map α} (hb : NC m)
     (h : kurT id (fun _ => True) (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D) :
-    kurT π J (fun _ => True) [] (lf m) (fun _ _ => True) (fun _ => []) D :=
+    kurT π J (fun _ => True) [] (lf m) (fun _ _ => True) (fun _ => []) D Xq :=
   Ki.lift hl hb h
 
 /-- **A step that grows `re` and `bo`** (over any projection) has every triple whose output is
 counted in its input. -/
 theorem kurs_rb {α : Type} {P : σ → Prop} {ri : List Nat} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
-    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D)
+    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D Xq)
     (hc : ∀ x y, (ro x).count y ≤ ri.count y) :
-    kurT π J P ri m (fun _ _ => True) ro D := by
+    kurT π J P ri m (fun _ _ => True) ro D Xq := by
   intro s x s' p e
   obtain ⟨l, b, c, -, i⟩ := h s x s' trivial e
   exact ⟨l, b, fun y => by have c1 := c y; have := hc x y; simp only [List.count_nil] at c1; omega, trivial,
-    fun a gx => i a (gxd_sub gx fun y => by simp)⟩
+    fun a gx => i a (gxd_appSub gx fun y => by simp)⟩
 
 /-- A lifted step with a state-free count (over any lift). -/
-theorem kurs_ku {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) (Ki : KUStepsI S Map π lf J) {P : σ → Prop} {ri : List Nat}
+theorem kurs_ku {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (Ki : KUStepsI S Map π lf J) {P : σ → Prop} {ri : List Nat}
     {ro : α → List Nat} {m : CM Map α} (hb : NC m)
     (h : kurT id (fun _ => True) (fun _ => True) ri m (fun _ _ => True) ro D) :
-    kurT π J P ri (lf m) (fun _ _ => True) ro D :=
+    kurT π J P ri (lf m) (fun _ _ => True) ro D Xq :=
   kur_conseq (Ki.lift hl hb h)
     (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
 
@@ -351,21 +387,31 @@ theorem softAsk_g {o src : Nat} {ned : Need} {s s' : GenSf Map} {x : Unit}
     cases e; rfl
 
 /-- **`+soft-ask`**: the asked need's registers are counted in (track O32). -/
-theorem kurs_softAsk (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (o src : Nat) (ned : Need) :
+theorem kurs_softAsk (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (o src : Nat) (ned : Need) :
     kurT GenSf.g I (fun _ => True) (flattenNeed ned) (softAsk o src ned : CMS Map Unit) (fun _ _ => True)
-      (fun _ => []) D := by
-  refine kurs_same (fun s x s' e => softAsk_g e) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ y => kur_cnt0 _ y)
+      (fun _ => []) D (softX Rq) := by
+  refine kurs_same (fun s x s' e => softAsk_g e) (fun _ _ _ _ _ => trivial) (fun s x s' e y => ?_)
     fun s x s' _ e i gx => ?_
+  · simp only [softAsk] at e
+    split at e
+    · cases e; simp
+    · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
+      cases e; have := Ki.pot.ask s.soft o src ned c hc y; have := (List.filter_sublist (p := (· != src))
+        (l := flattenNeed ned)).count_le y
+      simp only [List.count_nil]; omega
   · simp only [softAsk] at e
     split at e
     · cases e; exact i
     · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
-      cases e; exact Ki.ask s o src ned c hc i (gxl_of_gxd gx)
+      cases e; exact Ki.ask s o src ned c hc i (gxl_of_gxd (gxd_right gx))
 
-theorem rbs_softNew (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (o kin : Nat) (b : Bell) (rin : Option Noun)
+theorem rbs_softNew (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (o kin : Nat) (b : Bell) (rin : Option Noun)
     (ned : Need) (sur : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) :
-    RBS I (softNew o kin b rin ned sur pro out aux : CMS Map Unit) D :=
-  kurs_same (fun s x s' e => by cases e; rfl) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ _ => Nat.le_refl _)
+    RBS I (softNew o kin b rin ned sur pro out aux : CMS Map Unit) D Rq :=
+  kurs_same (fun s x s' e => by cases e; rfl) (fun _ _ _ _ _ => trivial)
+    (fun s x s' e y => by
+      cases e; have := Ki.pot.new s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩ rfl y
+      simp only [List.count_nil]; omega)
     fun s x s' _ e i _ => by cases e; exact Ki.new s o _ rfl i
 
 /-! ## `+sure-require-look` counted -/
@@ -437,10 +483,10 @@ theorem defsOf_imm_cel (v : Noun) (r : Nat) (l : List Nat) :
   simp only [defsOf, List.filterMap_cons, aliasDst] at this ⊢; exact congrArg _ this
 
 /-- **`+add-ops` of the soft run** at a measure: the ops' definitions are counted out of `ri`. -/
-theorem kurs_addOps (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_addOps (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     {P : GenSf Map → Prop} (o : Nat) (A : List Pole) {ri ro : List Nat}
     (hc : ∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) :
-    kurT GenSf.g I P ri (liftS (addOps o A : CM Map Unit)) (fun _ _ => True) (fun _ => ro) D :=
+    kurT GenSf.g I P ri (liftS (addOps o A : CM Map Unit)) (fun _ _ => True) (fun _ => ro) D (softX Rq) :=
   kurs_ku kuLift_liftS Ki.toKUStepsI ((NC.addOps' _ _)) (Dx.addOps o A ri ro hc)
 
 theorem srl_blocks (s : Sure S) : ∀ (g : Comp.Gen Map) x g', sureRequireLook s g = some (x, g') → g'.blocks = g.blocks :=
@@ -474,17 +520,17 @@ theorem DAx.src {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (c 
 /-- **A walk of the tree, each sure need's registers handed to its step** (track O32: the steps that
 ask a soft call need the asked need's registers distinct and below `re`). -/
 theorem kurs_frameC {α : Type} {D : Comp.Gen Map → Nat → Nat} {P : GenSf Map → Prop} {ri X ri' : List Nat} {m : CMS Map α}
-    (h : kurT GenSf.g I P ri m (fun _ _ => True) (fun _ => []) D) (hi : ∀ y, ri.count y + X.count y ≤ ri'.count y) :
-    kurT GenSf.g I P ri' m (fun _ _ => True) (fun _ => X) D :=
+    (h : kurT GenSf.g I P ri m (fun _ _ => True) (fun _ => []) D (softX Rq)) (hi : ∀ y, ri.count y + X.count y ≤ ri'.count y) :
+    kurT GenSf.g I P ri' m (fun _ _ => True) (fun _ => X) D (softX Rq) :=
   kur_conseq (kur_frame h X (F := fun _ => True) fun _ _ _ _ => trivial) (fun _ h => ⟨h, trivial⟩) (fun _ _ _ => trivial)
     (fun y => by have := hi y; simp only [List.count_append]; omega) (fun _ y => by simp)
 
 mutual
 theorem kurs_walkLazyS {f : Nat → Sure S → CMS Map Unit}
     {D : Comp.Gen Map → Nat → Nat}
-    (hf : ∀ o s, kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (f o s) (fun _ _ => True) (fun _ => []) D) :
+    (hf : ∀ o s, kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (f o s) (fun _ _ => True) (fun _ => []) D (softX Rq)) :
     ∀ (o : Nat) (l : Lazy S), kurT GenSf.g I (fun _ => True) (sarR l) (walkLazyS f o l) (fun _ _ => True)
-      (fun _ => []) D
+      (fun _ => []) D (softX Rq)
   | o, mk s fk bd => by
     unfold walkLazyS
     rw [sarR_mk]
@@ -496,9 +542,9 @@ theorem kurs_walkLazyS {f : Nat → Sure S → CMS Map Unit}
 
 theorem kurs_walkForksS {f : Nat → Sure S → CMS Map Unit}
     {D : Comp.Gen Map → Nat → Nat}
-    (hf : ∀ o s, kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (f o s) (fun _ _ => True) (fun _ => []) D) :
+    (hf : ∀ o s, kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (f o s) (fun _ _ => True) (fun _ => []) D (softX Rq)) :
     ∀ (fk : List ((Nat × Lazy S) × (Nat × Lazy S))), kurT GenSf.g I (fun _ => True) (regsL (forkEntries fk))
-      (walkForksS f fk) (fun _ _ => True) (fun _ => []) D
+      (walkForksS f fk) (fun _ _ => True) (fun _ => []) D (softX Rq)
   | [] => by unfold walkForksS; exact kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y
   | ((oy, y), (on, n)) :: rest => by
     unfold walkForksS
@@ -510,9 +556,9 @@ theorem kurs_walkForksS {f : Nat → Sure S → CMS Map Unit}
 
 theorem kurs_walkBondsS {f : Nat → Sure S → CMS Map Unit}
     {D : Comp.Gen Map → Nat → Nat}
-    (hf : ∀ o s, kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (f o s) (fun _ _ => True) (fun _ => []) D) :
+    (hf : ∀ o s, kurT GenSf.g I (fun _ => True) (flattenNeed s.ned) (f o s) (fun _ _ => True) (fun _ => []) D (softX Rq)) :
     ∀ (bd : List (Nat × Lazy S)), kurT GenSf.g I (fun _ => True) (regsL (bondEntries bd))
-      (walkBondsS f bd) (fun _ _ => True) (fun _ => []) D
+      (walkBondsS f bd) (fun _ _ => True) (fun _ => []) D (softX Rq)
   | [] => by unfold walkBondsS; exact kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y
   | (o, l) :: rest => by
     unfold walkBondsS
@@ -527,10 +573,10 @@ end
 register from `re` (an immediate), adds ops to a block (the soft call's head, or the block itself)
 and asks the soft call for the need, whose registers are counted in.  Its count alone is the instance
 at `kuStepsIS_true`. -/
-theorem kurs_crashNeedS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
+theorem kurs_crashNeedS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     (o : Nat) (a : Sum Nat Nat) (n : Need) :
-    kurT GenSf.g I (fun _ => True) (flattenNeed n) (crashNeedS (Map := Map) o a n) (fun _ _ => True) (fun _ => []) D := by
-  have H : ∀ L : List Nat, kurT GenSf.g I (fun _ => True) L (softHead (Map := Map) o) (fun _ _ => True) (fun _ => L) D :=
+    kurT GenSf.g I (fun _ => True) (flattenNeed n) (crashNeedS (Map := Map) o a n) (fun _ _ => True) (fun _ => []) D (softX Rq) := by
+  have H : ∀ L : List Nat, kurT GenSf.g I (fun _ => True) L (softHead (Map := Map) o) (fun _ _ => True) (fun _ => L) D (softX Rq) :=
     fun L => kurs_rb (rbs_same fun s x s' e => by
       unfold softHead at e
       obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
@@ -602,13 +648,13 @@ theorem ku_collapseHead (there : Nat) : ∀ ned : Need,
 /-! ## The soft steps -/
 
 section steps
-variable (Ki : KUStepsIS S Map I)
+variable (Ki : KUStepsIS S Map I Rq)
 include Ki
 
 /-- The loop of `+mede`: the need's registers are counted in (track O32: `+crash-need` asks for a part
 of it). -/
 theorem kurs_medeLoopS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) : ∀ (som : Noun) (ned : Need),
-    kurT GenSf.g I (fun _ => True) (flattenNeed ned) (medeLoopS (Map := Map) o som ned) (fun _ _ => True) (fun _ => []) D
+    kurT GenSf.g I (fun _ => True) (flattenNeed ned) (medeLoopS (Map := Map) o som ned) (fun _ _ => True) (fun _ => []) D (softX Rq)
   | _, Need.none => by simp only [medeLoopS]; exact kur_pure (fun _ _ => trivial) fun y => kur_cnt0 _ y
   | som, Need.this r => by
     simp only [medeLoopS]
@@ -629,7 +675,7 @@ theorem kurs_medeLoopS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map)
 
 /-- **`+mede` of the soft run**: the goal's tree is counted in and consumed. -/
 theorem kurs_medeLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (th : Jmp) (som : Noun) (laz : Lazy S) (hth : NoA th) :
-    kurT GenSf.g I (fun _ => True) (sarR laz) (medeLS (Map := Map) th som laz) (fun _ _ => True) (fun _ => []) D := by
+    kurT GenSf.g I (fun _ => True) (sarR laz) (medeLS (Map := Map) th som laz) (fun _ _ => True) (fun _ => []) D (softX Rq) := by
   unfold medeLS
   refine kur_bind (kurs_rb (ro := fun _ => sarR laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl []))
     fun _ _ => Nat.le_refl _) fun o => ?_
@@ -641,7 +687,7 @@ theorem kurs_medeLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
 
 theorem kurs_collapseGateS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (r o oLaz : Nat) (sur : Sure S) :
     kurT GenSf.g I (fun _ => True) (flattenNeed sur.ned) (collapseGateS (Map := Map) r o oLaz sur) (fun _ _ => True)
-      (fun _ => []) D := by
+      (fun _ => []) D (softX Rq) := by
   unfold collapseGateS
   refine kur_bind (kurs_ku kuLift_liftS Ki.toKUStepsI ((nc_sureRequireLook _)) (Dx.srl sur)) fun ned => ?_
   split
@@ -657,7 +703,7 @@ theorem kurs_collapseGateS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := 
 its sure needs; the root's register is one of the root's sure need or fresh). -/
 theorem kurs_collapseLazyAtomLS0 (nex : NextL S) :
     kurT GenSf.g I (fun _ => True) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex) (fun _ _ => True)
-      (fun _ => []) := by
+      (fun _ => []) noD (softX Rq) := by
   obtain ⟨⟨s, fk, bd⟩, th⟩ := nex
   unfold collapseLazyAtomLS
   dsimp only
@@ -700,10 +746,10 @@ theorem kur_collapseHead {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Ma
 
 /-- **The root gate of the soft `+collapse-lazy-atom`** at a measure (track O37; the count alone):
 `r` passes through, and the rest of the need the gate looks at is fresh (`sccl_root`, track D). -/
-theorem kurs_collapseRootS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (r o : Nat) (lok : S) :
+theorem kurs_collapseRootS (hR : SoftPot Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (r o : Nat) (lok : S) :
     kurT GenSf.g (fun _ => True) (fun _ => True) [r] (collapseGateS (Map := Map) r o o ⟨Need.this r, lok⟩)
-      (fun _ _ => True) (fun _ => [r]) D := by
-  have Ki : KUStepsIS S Map (fun _ => True) := kuStepsIS_true
+      (fun _ _ => True) (fun _ => [r]) D (softX Rq) := by
+  have Ki : KUStepsIS S Map (fun _ => True) Rq := kuStepsIS_true hR
   have L : kurT id (fun _ => True) (fun _ => True) [r] (sureRequireLook (⟨Need.this r, lok⟩ : Sure S) : CM Map Need)
       (fun _ _ => True) (fun n => (flattenNeed n).filter (· != r) ++ [r]) D := by
     refine Dx.same (fun g x g' _ e => ?_) (srl_blocks _)
@@ -739,21 +785,26 @@ theorem kurs_collapseRootS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := 
       (ri := (flattenNeed ned).filter (· != r) ++ [r]) (ro := fun _ => (flattenNeed ned).filter (· != r) ++ [r])
       (Q := fun src _ => src = r) (fun _ _ => rfl) fun _ => Nat.le_refl _)) fun src => ?_
     have C : ∀ p : Nat, kurT GenSf.g (fun _ => True) (fun _ => True) ((flattenNeed ned).filter (· != p) ++ [p])
-        (crashNeedS (Map := Map) o (Sum.inr p) ned) (fun _ _ => True) (fun _ => [p]) D := fun p => by
+        (crashNeedS (Map := Map) o (Sum.inr p) ned) (fun _ _ => True) (fun _ => [p]) D (softX Rq) := fun p => by
       unfold crashNeedS
       refine kurs_withSoft fun sf => kur_ite _ ?_ ?_
-      · exact kurs_same (fun s x s' e => softAsk_g e) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ y => by
-          simp only [List.count_append]; omega) (fun _ _ _ _ _ _ _ => trivial)
+      · refine kurs_same (fun s x s' e => softAsk_g e) (fun _ _ _ _ _ => trivial) (fun s x s' e y => ?_)
+          (fun _ _ _ _ _ _ _ => trivial)
+        simp only [softAsk] at e
+        split at e
+        · cases e; simp only [List.count_append]; omega
+        · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
+          cases e; have := Ki.pot.ask s.soft o p ned c hc y; simp only [List.count_append]; omega
       · exact kurs_addOps Ki Dx _ _ fun y => by rw [defsOf_cel_imm]; simp only [List.count_append]; omega
     exact fun s0 x s1 hs e => by rw [hs] at e; exact C r s0 x s1 trivial e
 
 /-- **The count of the soft `+collapse-lazy-atom`** at a measure (track O37; the count alone): the
 tree is counted in, the root's register is one of the root's sure need or fresh, and it passes the
 root gate (`kurs_collapseRootS`). -/
-theorem kurs_collapseLazyAtomLSD {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S) :
+theorem kurs_collapseLazyAtomLSD (hR : SoftPot Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S) :
     kurT GenSf.g (fun _ => True) (fun _ => True) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex) (fun _ _ => True)
-      (fun x => x.elim [] fun p => [p.1]) D := by
-  have Ki : KUStepsIS S Map (fun _ => True) := kuStepsIS_true
+      (fun x => x.elim [] fun p => [p.1]) D (softX Rq) := by
+  have Ki : KUStepsIS S Map (fun _ => True) Rq := kuStepsIS_true hR
   obtain ⟨⟨s, fk, bd⟩, th⟩ := nex
   unfold collapseLazyAtomLS
   dsimp only
@@ -775,13 +826,13 @@ theorem kurs_collapseLazyAtomLSD {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (M
     kur_pure (fun _ _ => trivial) fun y => Nat.le_refl _
   dsimp only
   unfold walkLazyS
-  refine kur_bind (kur_conseq (kur_frame (kurs_collapseRootS Dx r there s.lok)
+  refine kur_bind (kur_conseq (kur_frame (kurs_collapseRootS hR Dx r there s.lok)
     (regsL (bondEntries bd) ++ regsL (forkEntries fk)) (F := fun _ => True) fun _ _ _ _ => trivial)
     (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun _ => ?_
   refine kur_ite _ (kur_pure (fun _ _ => trivial) fun y => by
     simp only [List.count_cons, List.count_nil, List.count_append]; omega) ?_
   have hf : ∀ oLaz sur, kurT GenSf.g (fun _ => True) (fun _ => True) (flattenNeed sur.ned)
-      (collapseGateS (Map := Map) r there oLaz sur) (fun _ _ => True) (fun _ => []) D :=
+      (collapseGateS (Map := Map) r there oLaz sur) (fun _ _ => True) (fun _ => []) D (softX Rq) :=
     fun oLaz sur => kurs_collapseGateS Ki Dx r there oLaz sur
   refine kur_bind (kurs_frameC (kurs_walkForksS hf fk) (X := [r] ++ regsL (bondEntries bd)) fun y => by
     simp only [List.count_append]; omega) fun _ => ?_
@@ -801,8 +852,8 @@ theorem kur_kernNeed {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
 
 /-- **`+kern` of the soft run**: its register is fresh; the tree is counted in (its sure needs are
 asked of the soft calls). -/
-theorem kurs_kernS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {P : GenSf Map → Prop} (o : Nat) (laz : Lazy S) :
-    kurT GenSf.g I P (sarR laz) (kernS (Map := Map) o laz) (fun _ _ => True) (fun r => [r]) D := by
+theorem kurs_kernS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {P : GenSf Map → Prop} (o : Nat) (laz : Lazy S) :
+    kurT GenSf.g I P (sarR laz) (kernS (Map := Map) o laz) (fun _ _ => True) (fun r => [r]) D (softX Rq) := by
   unfold kernS
   refine kur_bind (kurs_ku kuLift_liftS Ki.toKUStepsI (NC.re') (Dx.re' (sarR laz))) fun r => ?_
   have hc : ∀ y, ([r] : List Nat).count y ≤ (sarR laz ++ [r]).count y := fun y => by
@@ -822,18 +873,18 @@ theorem kurs_kernS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (
     (kur_kernNeed Dx src ned)) fun ops => kurs_addOps Ki Dx _ ops fun y => by simp)
 
 /-- **`+kerf` of the soft run**: its register is fresh; the tree is counted in. -/
-theorem kurs_kerfS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {P : GenSf Map → Prop} (nex : NextL S)
+theorem kurs_kerfS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) {P : GenSf Map → Prop} (nex : NextL S)
     (hj : NoA nex.th) :
-    kurT GenSf.g I P (sarR nex.laz) (kerfS (Map := Map) nex) (fun _ _ => True) (fun x => [x.2]) D := by
+    kurT GenSf.g I P (sarR nex.laz) (kerfS (Map := Map) nex) (fun _ _ => True) (fun x => [x.2]) D (softX Rq) := by
   unfold kerfS
   refine kur_bind (kurs_rb (ro := fun _ => sarR nex.laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl []))
     fun _ _ => Nat.le_refl _) fun o => ?_
   exact kur_bind (kurs_kernS Ki Dx o nex.laz) fun r => kur_pure (fun _ _ => trivial) fun y => by simp
 
 /-- **`+lazy-shut` of the soft run**: the lazy itself, or a fresh register. -/
-theorem kurs_lazyShutS (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) (laz : Lazy S) :
+theorem kurs_lazyShutS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) (laz : Lazy S) :
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (lazyShutS (Map := Map) o laz) (fun x s => LL x s.g)
-      (fun x => sarR x) D := by
+      (fun x => sarR x) D (softX Rq) := by
   unfold lazyShutS
   refine kurs_withSoft fun sf => kur_ite _ (kur_pure (fun _ h => h) fun _ => Nat.le_refl _) ?_
   refine kur_bind (kurs_kernS Ki Dx o laz) fun r => ?_
@@ -847,9 +898,9 @@ theorem kur_emit {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (r
     obtain ⟨rfl, rfl⟩ := emit_lab e
     simp [Gen.emitted]
 
-theorem kurs_emit (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri : List Nat) (b : Blob)
+theorem kurs_emit (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (ri : List Nat) (b : Blob)
     (hb : blockDefs b = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) :
-    kurT GenSf.g I (fun _ => True) ri (liftS (emit (Map := Map) b)) (fun o s => o < s.g.bo) (fun _ => ri) D :=
+    kurT GenSf.g I (fun _ => True) ri (liftS (emit (Map := Map) b)) (fun o s => o < s.g.bo) (fun _ => ri) D (softX Rq) :=
   Ki.lift kuLift_liftS (NC.emit' (List.append_eq_nil_iff.mp hb).1 hj) (kur_emit Dx ri b hb)
 
 /-- A lazy with one bond, at a label below `bo`, to a lazy with `LL` (`+soft-bond`, `+lazy-bound`). -/
@@ -876,10 +927,10 @@ theorem count_sure_le (l : Lazy S) (y : Nat) : (flattenNeed l.sure.ned).count y 
   simp only [sarR, List.count_append]; omega
 
 /-- **`+soft-bond`**: the sure need of the lazy under one new bond. -/
-theorem kurs_softBond (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S) (region : List Nat)
+theorem kurs_softBond (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S) (region : List Nat)
     (hj : NoA nex.th) :
     kurT GenSf.g I (fun _ => True) (sarR nex.laz) (softBond (Map := Map) nex region) (fun x s => LG x.goal s.g)
-      (fun x => sarR x.laz) D := by
+      (fun x => sarR x.laz) D (softX Rq) := by
   unfold softBond
   refine kur_bind (kurs_rb (ro := fun _ => sarR nex.laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl [])) fun _ _ => Nat.le_refl _) fun l => ?_
   refine kur_bind (kurs_emit Ki Dx _ _ rfl (by nc_jmps)) fun o => ?_
@@ -897,10 +948,11 @@ theorem kurs_softBond (Ki : KUStepsIS S Map I) {D : Comp.Gen Map → Nat → Nat
     cases e; rfl
   · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
     cases e; exact ll_bond1 p (ll_ofSure _ _)
-  · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
+  · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
     cases e
-    show (sarR (mk Sure.bunt [] [(o, ofSure nex.laz.sure)])).count y ≤ _
-    rw [sarR_bond1, sarR_ofSure]; exact count_sure_le _ _
+    have := Ki.pot.move s.soft _ o h l c hc y
+    show _ + (sarR (mk Sure.bunt [] [(o, ofSure nex.laz.sure)])).count y ≤ _
+    rw [sarR_bond1, sarR_ofSure]; have := count_sure_le nex.laz y; dsimp only; omega
   · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
     cases e; exact Ki.move s _ o h l c hc i
 
@@ -947,20 +999,20 @@ theorem boMono_lg {σ : Type} {π : σ → Comp.Gen Map} (goal : CGoalL S) : BoM
   fun _ _ k h => kum_lg_up h k
 
 /-- **A step that grows `re` and `bo` keeps every `BoMono` fact and the count** (over any projection). -/
-theorem kurs_rbF {σ α : Type} {π : σ → Comp.Gen Map} {J : σ → Prop} {F : σ → Prop} {D : Comp.Gen Map → Nat → Nat} (hF : BoMono π F)
-    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D) (ri : List Nat) :
-    kurT π J F ri m (fun _ s => F s) (fun _ => ri) D := by
+theorem kurs_rbF {σ α : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {J : σ → Prop} {F : σ → Prop} {D : Comp.Gen Map → Nat → Nat} (hF : BoMono π F)
+    {m : StateT σ Option α} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D Xq) (ri : List Nat) :
+    kurT π J F ri m (fun _ s => F s) (fun _ => ri) D Xq := by
   intro s x s' p e
   obtain ⟨l, b, c, -, i⟩ := h s x s' trivial e
   exact ⟨l, b, fun y => by have c1 := c y; simp only [List.count_nil] at c1; dsimp only; omega, hF s s' b p,
     fun a gx => i a (gxd_sub gx fun y => by simp)⟩
 
 /-- **A lifted step with a count keeps every `BoMono` fact** (over any lift). -/
-theorem kurs_kuF {σ α : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D) {J : σ → Prop} (Ki : KUStepsI S Map π lf J) {F : σ → Prop} (hF : BoMono π F)
+theorem kurs_kuF {σ α : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) {J : σ → Prop} (Ki : KUStepsI S Map π lf J) {F : σ → Prop} (hF : BoMono π F)
     {m : CM Map α} {ri : List Nat} {ro : α → List Nat} (hb : NC m)
     (h : kurT id (fun _ => True) (fun _ => True) ri m (fun _ _ => True) ro D) :
-    kurT π J F ri (lf m) (fun _ s => F s) ro D := by
+    kurT π J F ri (lf m) (fun _ s => F s) ro D Xq := by
   intro s x s' p e
   obtain ⟨l, b, c, -, i⟩ := Ki.lift hl hb h s x s' trivial e
   exact ⟨l, b, c, hF s s' b p, i⟩
@@ -1016,10 +1068,10 @@ theorem kur_pastFork {D : Comp.Gen Map → Nat → Nat} (Ss : KUStepsS S Map D) 
   exact ⟨Nat.le_refl _, Nat.le_refl _, fun y => by have := hc y; dsimp only; omega, hL _ p, fun _ _ => trivial⟩
 
 /-- **The tail of `%6` for `%pick`** (`finS`): `+copy`, or a hop, `+lazy-shut` and `+copy`. -/
-theorem kurs_finS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ki : KUStepsIS S Map I) (nexCond : NextL S) (lazy : Lazy S)
+theorem kurs_finS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ki : KUStepsIS S Map I Rq) (nexCond : NextL S) (lazy : Lazy S)
     (hj : NoA nexCond.th) :
     kurT GenSf.g I (fun s => LL nexCond.laz s.g ∧ LL lazy s.g) (sarR nexCond.laz ++ sarR lazy) (finS (Map := Map) nexCond lazy)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D := by
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) := by
   unfold finS
   refine kurs_withSoft fun sf => kur_ite _ ((Ki.bin St).copyK kuLift_liftS St nexCond lazy hj) ?_
   refine kur_bind (kurs_rbF (fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
@@ -1036,12 +1088,12 @@ theorem kurs_finS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
 /-- **`+fork` then `+sect`** (`sixNextForkCS`): the goal's tree forked on the test's fresh register,
 each branch run on its half, the halves' results under one fork, `+past`, `+lazy-shut`, the test
 run for `rCond`, `+copy`. -/
-theorem kurs_sixNextFork {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I) (cod : Bell → Option Bool)
-    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp D NoA)
-    (hq : kurR (Map := Map) GenSf.g I rq D NoA) (hr : kurR (Map := Map) GenSf.g I rr D NoA) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
+theorem kurs_sixNextFork {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
+    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp D NoA (softX Rq))
+    (hq : kurR (Map := Map) GenSf.g I rq D NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr D NoA (softX Rq)) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
     (region : List Nat) :
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (sixNextForkCS cod rp rq rr p laz th region)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D := by
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) := by
   unfold sixNextForkCS
   refine kur_bind (kurs_kuF kuLift_liftS Ki.toKUStepsI (boMono_ll laz) (NC.re') (Dx.re' (sarR laz))) fun rCond => ?_
   refine kur_bindE (kur_conseq (kur_frame (kur_addI (kuLift_liftS (Ss.fork ⟨laz, th⟩ rCond)) (keepI_ofNoD (Ki.fork ⟨laz, th⟩ rCond))) [rCond]
@@ -1085,23 +1137,23 @@ theorem oo_blocks : ∀ (g : Comp.Gen Map) x g', (oo : CM Map Nat) g = some (x, 
 
 /-- **`+fork-sure` then `+sect`** (`sixNextSimpleCS`): the sure need forked, each branch run on its
 half, the halves' results under one fork, `+past`, the test run for `%pick`, the tail `finS`. -/
-theorem kurs_sixNextSimple {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I) (cod : Bell → Option Bool)
-    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp D NoA)
-    (hq : kurR (Map := Map) GenSf.g I rq D NoA) (hr : kurR (Map := Map) GenSf.g I rr D NoA) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
+theorem kurs_sixNextSimple {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
+    {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : kurR (Map := Map) GenSf.g I rp D NoA (softX Rq))
+    (hq : kurR (Map := Map) GenSf.g I rq D NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr D NoA (softX Rq)) (hpa : RunJ NoA rp) (p : Nomm) (laz : Lazy S) (th : Jmp)
     (region : List Nat) :
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (sixNextSimpleCS cod rp rq rr p laz th region)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D := by
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) := by
   unfold sixNextSimpleCS
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks)) _) fun o0 => ?_
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI ⟨fun _ _ => bt_oo⟩ (Dx.rb rb_oo oo_blocks)) _) fun o1 => ?_
   have FS : kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (liftS (forkSure laz.sure th.there o0 o1))
-      (fun _ s => LL laz s.g) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D := by
+      (fun _ s => LL laz s.g) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D (softX Rq) := by
     intro s x s' p e
     obtain ⟨l, b, c, -, -⟩ := kuLift_liftS (kur_conseq (Ss.forkSure laz.sure th.there o0 o1) (fun _ h => h)
       (fun _ _ h => h) (count_sure_le laz) (fun _ _ => Nat.le_refl _)) s x s' trivial e
     exact ⟨l, b, c, boMono_ll laz s s' b p, fun i x1 =>
       Ki.forkSure laz.sure th.there o0 o1 s x s' trivial e i
-        (gxd_of_gxl (gxl_of_gxd (gxd_sub x1 (count_sure_le laz))))⟩
+        (by have := gxd_of_gxl (gxl_of_gxd (gxd_sub (gxd_right x1) (count_sure_le laz))); exact this)⟩
   refine kur_bind FS fun ss => ?_
   rcases ss with ⟨s0, s1⟩
   refine kur_bind (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS Ki.toKUStepsI (NC.idM') (Dx.rb rb_idM idM_blocks)) _) fun rid => ?_
@@ -1152,12 +1204,12 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
 
 /-- **The case `%6` for a goal `%next`** (`sixNextLCS`, by its fuel): `+leap` and `+copy`, or the
 goal's tree through `+kerf`, or `+fork` and `+sect`, or `+fork-sure` and `+sect`. -/
-theorem kurs_sixNext {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I) (cod : Bell → Option Bool)
+theorem kurs_sixNext {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (Ss : KUStepsS S Map D) (Ki : KUStepsIS S Map I Rq) (cod : Bell → Option Bool)
     (snd : Nomm → NeedOrd → Bool) {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
-    (hp : kurR (Map := Map) GenSf.g I rp D NoA) (hq : kurR (Map := Map) GenSf.g I rq D NoA) (hr : kurR (Map := Map) GenSf.g I rr D NoA)
+    (hp : kurR (Map := Map) GenSf.g I rp D NoA (softX Rq)) (hq : kurR (Map := Map) GenSf.g I rq D NoA (softX Rq)) (hr : kurR (Map := Map) GenSf.g I rr D NoA (softX Rq))
     (hpa : RunJ NoA rp) (p q r : Nomm) : ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat), NoA th →
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (sixNextLCS cod snd rp rq rr p q r fuel laz th region)
-      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D
+      (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq)
   | 0, laz, th, region, _ => by unfold sixNextLCS; exact kur_fail
   | fuel + 1, laz, th, region, hth => by
     unfold sixNextLCS
