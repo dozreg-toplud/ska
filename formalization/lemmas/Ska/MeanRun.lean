@@ -1,5 +1,6 @@
 import lemmas.Ska.MeanSafeOf
 import lemmas.Ska.DownParVRun
+import lemmas.Ska.RunTreeFrame
 
 /-!
 # `MeanTieAsk` as a goal-stack run invariant: the family, its laws and the neutral steps (track W28k)
@@ -12,10 +13,14 @@ calculus of `RawInvCLKUStack.lean` beside `DI`).
 * `MeanTie.mono` along `TieKeep` (op definitions and keys of `cond` grow); `TieKeep` and `TieGrow` live in
   `TieGrow.lean` (moved there by track C9f: `NC` carries `TieGrow`, `NC.tg`), **`tieKeep_insertHop`**
   (`+insert-hop` moves the body to a label with no block).
-* `MeanTreeAt`: the tree clause at one entry `(k, l)`: for a `%mean` entry `c` at `k` whose head is
-  not `k` (after its `+soft-bond`), the sure need of `l` is bunt or has the root of `c.ned`, or the
-  root is in `reqRegsC c` or `OpDefd` (`MeanRunCheck` mode 1024, with the bunt tree and the entries
-  between `+soft-new` and `+soft-bond` exempt).
+* `MeanTreeAt`: the tree clause at one entry `(k, l)` (`MeanSureAt` at `k` and `l.sure`): for a `%mean`
+  entry `c` at `k` whose head is not `k` (after its `+soft-bond`), the sure need of `l` is bunt or has
+  the root of `c.ned` at a PURE PATH with no looks (`SureRoot`, `PRoot`; track W28l, was "a register of
+  the need": a cut of `+leap` may leave such a root in one part and the rest of the need in the other),
+  or the root is in `reqRegsC c` or `OpDefd` (`MeanRunCheck` mode 8192, also at every `%6` before
+  `+leap`; the bunt tree and the entries between `+soft-new` and `+soft-bond` exempt).
+* Track W28l: `needCut_proot`, `sureRoot_lzS` (one node of `+lazy-leap`), `leapKeeps_mean`, `MI.top`,
+  **`mi_leap`** (`hleap`, an instance of `allE_leap` of `RunTreeFrame.lean`).
 * **`MI`**: `MeanTie []` at every `%mean` entry with a `req`, `SrcOut`, the tree clause at every
   entry of every element of the stack, `LabLt`, and the key of every moved entry below `bo`.
   **`MI.frame`** (the frame of every field: `TieKeep`, `bo` grows, each new entry old, bunt or at a
@@ -76,13 +81,160 @@ theorem tieKeep_insertHop {a o1 o2 : Nat} {g g' : Comp.Gen Map} {u : Unit} (h2 :
 
 /-! ## The invariant -/
 
-/-- **The tree clause at one entry** `(k, l)` (track W28k; `MeanRunCheck`'s mode 1024): for a `%mean`
-entry `c` keyed at `k` whose head is not its key (after its `+soft-bond`), the sure need of `l` is bunt
-(no ask is made at it) or has the root of `c.ned`, or the root is in a need of `c.req` (not as the
-source) or an op defines it. -/
-def MeanTreeAt (g : Comp.Gen Map) (sf : Map SoftCall) (p : Nat × Lazy S) : Prop :=
-  ∀ c, HoonMap.get sf p.1 = some c → c.kin = 2 → c.head ≠ p.1 → p.2.sure = Sure.bunt ∨
-    ∀ r, NRoot c.ned r → NMem p.2.sure.ned r ∨ r ∈ reqRegsC c ∨ OpDefd g.blocks r
+/-- **The root at a pure path of a need** (track W28l): `fromPath m a` with `m` rooted at `r` (`this r` or
+`both r _ _`).  A cut of `+leap` leaves it whole in one part and nothing in the other (`needCut_proot`). -/
+inductive PRoot : Need → Nat → Prop
+  | this (r : Nat) : PRoot (Need.this r) r
+  | both (r : Nat) (h t : Need) : PRoot (Need.both r h t) r
+  | hd {p : Need} {r : Nat} : PRoot p r → PRoot (Need.pair p Need.none) r
+  | tl {q : Need} {r : Nat} : PRoot q r → PRoot (Need.pair Need.none q) r
+
+theorem PRoot.nmem {n : Need} {r : Nat} (h : PRoot n r) : NMem n r := by
+  induction h with
+  | this => exact rfl
+  | both => exact Or.inl rfl
+  | hd _ ih => exact Or.inl ih
+  | tl _ ih => exact Or.inr ih
+
+theorem PRoot.ne_none {n : Need} {r : Nat} (h : PRoot n r) : n ≠ Need.none := by
+  cases h <;> exact fun e => by cases e
+
+theorem proot_fromPath {m : Need} {r : Nat} (h : PRoot m r) : ∀ a, PRoot (fromPath m a) r := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    by_cases h1 : a ≤ 1
+    · rw [fromPath, dif_pos h1]; exact h
+    · rw [fromPath_step m (by omega)]
+      split
+      · exact PRoot.hd (ih _ (mas_lt a (by omega)))
+      · exact PRoot.tl (ih _ (mas_lt a (by omega)))
+
+/-- **`+need-cut` of a need with the root at a pure path**: no cut, or the root's part whole and nothing
+left, or nothing taken. -/
+theorem needCut_proot {n : Need} {r : Nat} (h : PRoot n r) : ∀ {p : Nat} {cut : Option (Need × Need)},
+    needCut p n = some cut → cut = Option.none ∨ (∃ don, cut = some (don, Need.none) ∧ PRoot don r) ∨
+      cut = some (Need.none, n) := by
+  induction h with
+  | this x =>
+    intro p cut e
+    simp only [needCut] at e
+    split at e <;> simp only [Option.some.injEq] at e <;> subst e
+    · exact Or.inr (Or.inl ⟨_, rfl, PRoot.this x⟩)
+    · exact Or.inl rfl
+  | both x hh tt =>
+    intro p cut e
+    simp only [needCut] at e
+    split at e <;> simp only [Option.some.injEq] at e <;> subst e
+    · exact Or.inr (Or.inl ⟨_, rfl, PRoot.both x hh tt⟩)
+    · exact Or.inl rfl
+  | @hd q x hq ih =>
+    intro p cut e
+    simp only [needCut] at e
+    split at e
+    · simp only [Option.some.injEq] at e; subst e; exact Or.inr (Or.inl ⟨_, rfl, PRoot.hd hq⟩)
+    split at e
+    · cases e
+    split at e
+    · obtain ⟨k, hk, rfl⟩ := Option.map_eq_some_iff.mp e
+      rcases ih hk with rfl | ⟨d, rfl, hd⟩ | rfl
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl ⟨d, by simp [consNeed], hd⟩)
+      · exact Or.inr (Or.inr (by simp [consNeed, hq.ne_none]))
+    · split at e <;> simp only [Option.map_some, Option.some.injEq] at e <;> subst e <;>
+        exact Or.inr (Or.inr (by simp [consNeed, hq.ne_none]))
+  | @tl q x hq ih =>
+    intro p cut e
+    simp only [needCut] at e
+    split at e
+    · simp only [Option.some.injEq] at e; subst e; exact Or.inr (Or.inl ⟨_, rfl, PRoot.tl hq⟩)
+    split at e
+    · cases e
+    split at e
+    · split at e <;> simp only [Option.map_some, Option.some.injEq] at e <;> subst e <;>
+        exact Or.inr (Or.inr (by simp [consNeed, hq.ne_none]))
+    · obtain ⟨k, hk, rfl⟩ := Option.map_eq_some_iff.mp e
+      rcases ih hk with rfl | ⟨d, rfl, hd⟩ | rfl
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl ⟨d, by simp [consNeed], hd⟩)
+      · exact Or.inr (Or.inr (by simp [consNeed, hq.ne_none]))
+
+/-- **The sure need at an entry keeps the root of a `%mean` entry** (track W28l): bunt, or the root at a
+pure path of its need with no looks. -/
+def SureRoot (sur : Sure S) (r : Nat) : Prop :=
+  sur = Sure.bunt ∨ (PRoot sur.ned r ∧ HoonSet.toList sur.lok = [])
+
+theorem toList_empty : HoonSet.toList (HoonSet.empty : S) = [] :=
+  List.eq_nil_iff_forall_not_mem.mpr HoonSet.mem_empty
+
+theorem leapLok_nil {p s : Nat} {lok : S} (h : HoonSet.toList lok = []) :
+    leapLok p s lok = some (HoonSet.empty, HoonSet.empty) := by
+  unfold leapLok; rw [h]; rfl
+
+/-- **One node of `+lazy-leap` keeps `SureRoot`**: both parts of the cut. -/
+theorem sureRoot_lzS {p s r : Nat} {sur sb sr : Sure S} {cut : Option (Need × Need)} (hc : needCut p sur.ned = some cut)
+    (hs : lzS p s sur cut = some (sb, sr)) (h : SureRoot sur r) : SureRoot sb r ∧ SureRoot sr r := by
+  have hl : HoonSet.toList sur.lok = [] := by
+    rcases h with rfl | h
+    · exact toList_empty
+    · exact h.2
+  cases cut with
+  | none =>
+    simp only [lzS, Option.some.injEq, Prod.mk.injEq] at hs
+    obtain ⟨rfl, rfl⟩ := hs
+    exact ⟨Or.inl rfl, h⟩
+  | some dr =>
+    obtain ⟨don, rec⟩ := dr
+    simp only [lzS, leapLok_nil hl, Option.bind_some] at hs
+    obtain ⟨nf, ef, hs⟩ := Option.map_eq_some_iff.mp hs
+    simp only [Prod.mk.injEq] at hs
+    obtain ⟨rfl, rfl⟩ := hs
+    have hcases : (don = Need.none ∧ rec = Need.none) ∨ (PRoot don r ∧ rec = Need.none) ∨
+        (don = Need.none ∧ PRoot rec r) := by
+      rcases h with rfl | h
+      · simp only [Sure.bunt, needCut] at hc
+        split at hc <;> simp only [Option.some.injEq, Prod.mk.injEq] at hc <;> exact Or.inl ⟨hc.1.symm, hc.2.symm⟩
+      · rcases needCut_proot h.1 hc with h1 | ⟨d, h1, h2⟩ | h1
+        · cases h1
+        · simp only [Option.some.injEq, Prod.mk.injEq] at h1
+          obtain ⟨rfl, rfl⟩ := h1
+          exact Or.inr (Or.inl ⟨h2, rfl⟩)
+        · simp only [Option.some.injEq, Prod.mk.injEq] at h1
+          obtain ⟨rfl, rfl⟩ := h1
+          exact Or.inr (Or.inr ⟨rfl, h.1⟩)
+    rcases hcases with ⟨rfl, rfl⟩ | ⟨hd, rfl⟩ | ⟨rfl, hr⟩
+    · simp only [needFrom, if_pos] at ef
+      cases ef
+      exact ⟨Or.inl rfl, Or.inl rfl⟩
+    · unfold needFrom at ef
+      rw [if_neg hd.ne_none] at ef
+      split at ef
+      · cases ef
+      · cases ef
+        exact ⟨Or.inr ⟨proot_fromPath hd s, toList_empty⟩, Or.inl rfl⟩
+    · simp only [needFrom, if_pos] at ef
+      cases ef
+      exact ⟨Or.inl rfl, Or.inr ⟨hr, toList_empty⟩⟩
+
+/-- **The tree clause at one label and sure need** (tracks W28k, W28l; `MeanRunCheck`'s mode 8192): for a
+`%mean` entry `c` keyed at `k` whose head is not `k` (after its `+soft-bond`), the root of `c.ned` is kept
+by the sure need (`SureRoot`: bunt, or at a pure path with no looks; no ask is made at a bunt sure), or
+is in a need of `c.req` (not as the source) or an op defines it. -/
+def MeanSureAt (g : Comp.Gen Map) (sf : Map SoftCall) (k : Nat) (sur : Sure S) : Prop :=
+  ∀ c, HoonMap.get sf k = some c → c.kin = 2 → c.head ≠ k → ∀ r, NRoot c.ned r →
+    SureRoot sur r ∨ r ∈ reqRegsC c ∨ OpDefd g.blocks r
+
+/-- **The tree clause at one entry** `(k, l)`: `MeanSureAt` at its label and sure need. -/
+def MeanTreeAt (g : Comp.Gen Map) (sf : Map SoftCall) (p : Nat × Lazy S) : Prop := MeanSureAt g sf p.1 p.2.sure
+
+/-- **`+lazy-leap` keeps the tree clause at every node** (`RunTreeFrame.lean`'s `LeapKeeps`). -/
+theorem leapKeeps_mean {p s : Nat} {g : Comp.Gen Map} {sf : Map SoftCall} : LeapKeeps p s (MeanSureAt (S := S) g sf) := by
+  intro o sur cut sb sr hc hs hQ
+  constructor <;> intro c hc' hk hh r hr <;> rcases hQ c hc' hk hh r hr with h | h
+  · exact Or.inl (sureRoot_lzS hc hs h).1
+  · exact Or.inr h
+  · exact Or.inl (sureRoot_lzS hc hs h).2
+  · exact Or.inr h
 
 /-- **The `%mean` run invariant over a goal stack** (track W28k): W28j's state part (`MeanTie []` at every
 `%mean` entry with a `req`, `SrcOut`), the tree clause at every entry of every element of the stack,
@@ -105,10 +257,10 @@ theorem MI.frame {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')}
     MI Gs' ⟨g', s.soft⟩ where
   tie o c hc hq hr := (h.tie o c hc hq hr).mono hk
   out := h.out
-  tree e' he' p hp c hc hkin hh := by
+  tree e' he' p hp c hc hkin hh r hr := by
     rcases hv e' he' p hp with ⟨e, he, hp'⟩ | hb | hf
-    · exact (h.tree e he p hp' c hc hkin hh).imp_right fun f r hr => (f r hr).imp_right (Or.imp_right (hk.ops r))
-    · exact Or.inl hb
+    · exact (h.tree e he p hp' c hc hkin hh r hr).imp_right (Or.imp_right (hk.ops r))
+    · exact Or.inl (Or.inl hb)
     · exact absurd (h.klt _ c hc hh) (Nat.not_lt.mpr hf)
   lab := hl
   klt k c hc hh := Nat.lt_of_lt_of_le (h.klt k c hc hh) hbo
@@ -117,6 +269,18 @@ theorem MI.frame {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')}
 theorem MI.subEl {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : MI Gs s)
     (hv : ∀ e' ∈ Gs', ∀ p ∈ elEs e', (∃ e ∈ Gs, p ∈ elEs e) ∨ p.2.sure = Sure.bunt) : MI Gs' s :=
   h.frame (TieKeep.refl _) h.lab (Nat.le_refl _) fun e' he' p hp => (hv e' he' p hp).imp_right Or.inl
+
+/-- **`MI` at a new top element, at one state**: the tree clause at every entry of its trees. -/
+theorem MI.top {Γ : Type} {e e' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : MI (e :: Gs) s)
+    (h : AllE (MeanSureAt s.g s.soft) (elEs e')) : MI (e' :: Gs) s where
+  tie := D.tie
+  out := D.out
+  tree x hx p hp := by
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact h p hp
+    · exact D.tree x (List.mem_cons_of_mem _ hx) p hp
+  lab := D.lab
+  klt := D.klt
 
 /-- The entries of a `%next` element: the goal's tree and each rider's, at the target. -/
 theorem elEs_next {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) :
@@ -271,6 +435,33 @@ theorem mi_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : 
       · exact Or.inl ⟨_, List.mem_cons_self .., by rw [elEs_next]; exact List.mem_append_right _ hp⟩
     · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
 
+/-! ## `+leap` (track W28l) -/
+
+/-- **`hleap` of `kuStepsGS_of` at `MI`** (a law): the rest and the parts, rooted at the target, meet the
+tree clause where the goal's tree does (`allE_leap` of `RunTreeFrame.lean` at `MeanSureAt`, kept by every
+node: `leapKeeps_mean`); the old riders are kept. -/
+theorem mi_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (h : leap laz q r = some (some (rest, bys)))
+    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) : MI ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+  have T : AllE (MeanSureAt s.g s.soft) (fEs (laz :: R) th.there) := by
+    rw [← elEs_nextF laz th R γ]; exact fun p hp => D.tree _ (List.mem_cons_self ..) p hp
+  rw [fEs, List.flatMap_cons, AllE.append] at T
+  have A := allE_leap (fun _ _ => leapKeeps_mean) (fun c _ _ _ r _ => Or.inl (Or.inl rfl)) h T.1
+  refine MI.top D ?_
+  rw [elEs_nextF, ← List.cons_append, fEs, List.flatMap_append, AllE.append]
+  exact ⟨A, T.2⟩
+
+#check @PRoot
+#check @PRoot.nmem
+#check @proot_fromPath
+#check @needCut_proot
+#check @SureRoot
+#check @sureRoot_lzS
+#check @MeanSureAt
+#check @leapKeeps_mean
+#check @MI.top
+#check @mi_leap
+#print axioms mi_leap
 #check @MeanTie.mono
 #check @opDefd_lt
 #check @tieKeep_insertHop
