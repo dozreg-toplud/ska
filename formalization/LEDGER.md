@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE GOAL STACK WITH RIDERS; THE BINARY CASES OVER IT (track G1b, 2026-12-07, continuation of G1,
+  `reports-2026-12-07/track-G1b.md`; 03083136 .. 9f92446d).  Stack elements carry RIDERS (`GEl S`: trees
+  merged at the target of the run on top; chosen over ignoring pending roots, because C8's `DownParV`
+  reads a pending tree's root and O49's (LCO) reads no pending tree): `kurRG π I R Gs` runs from
+  `I ((goal, R) :: Gs)` to `I ((x.goal, R) :: Gs)`; `GFam` (`perm`, `swap`, `shelve`); `KUBinI` over the
+  stack (`past`, `copy`, `tail`; `emit` renamed `tail`); `kum_bin` moved into `RawInvCLKURun.lean` over
+  the stack, `kur_bin` its instance; `kur_tail` over the stack; every caller green at the constant
+  family.  OPEN (G1c): `kurs_run` itself over the stack (split `fork` / `forkSure` / `sect` off
+  `KUStepsI`), O49's per-goal ghost, `+sect`'s relational post.  `full17_linked` byte-identical.
 - OLD REACH DOES NOT GROW: THE SIMULATION `SimR` (track W28d, 2026-12-07, continuation of W28c,
   `reports-2026-12-07/track-W28d.md`; 0a343f9d .. 5a61dcbe).  `Ska/RunTotalReach.lean`: `SimR N g g'`
   (each label of `g'` mapped to one of `g`: the identity on old labels off `N`, every jump of `g'`
