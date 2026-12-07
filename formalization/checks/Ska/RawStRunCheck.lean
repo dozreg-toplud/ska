@@ -1,6 +1,7 @@
 import checks.Ska.RawStGenCheck
 import lemmas.Ska.RawInvCLSARunBase
 import checks.Ska.RawInvRegCheck
+import checks.Ska.DownParV
 
 /-! # The run invariant of `RawSt` EXECUTED at every sub-run of `runLCS2` (track O6, TEST ONLY)
 
@@ -194,7 +195,7 @@ def dfB (g : Comp.Gen TM) (E : List Nat) : Bool :=
 `8` result after, `16` frame, `32` the result against the goal, `64` the trees' registers, `128`
 the parameters, `256` `DownPar`, `512` one definition per register, `1024` the goal's registers
 undefined, `2048` the req fact, `4096` `DefFirst` from the goal's jumps, `8192` from those and the
-tree's entries; a failing check is `none`. -/
+tree's entries, `16384` `DPV` (track C2, `DownParV.dpvSt`); a failing check is `none`. -/
 def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
   fun goal region s =>
     if mode &&& 1 != 0 && !(stB s.g) then Option.none else
@@ -206,6 +207,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
     if mode &&& 2048 != 0 && !(reqB s) then Option.none else
     if mode &&& 4096 != 0 && !(dfB s.g (entG goal)) then Option.none else
     if mode &&& 8192 != 0 && !(dfB s.g (entGL goal)) then Option.none else
+    if mode &&& 16384 != 0 && !(DownParV.dpvSt (Formalization.Compiler.TreapMap.tap s.g.blocks) (DownParV.goalT goal)
+        (Formalization.Compiler.TreapMap.tap s.soft)) then Option.none else
     match f goal region s with
     | Option.none => Option.none
     | some (nex, s') =>
@@ -221,6 +224,8 @@ def W (mode : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL L
       if mode &&& 2048 != 0 && !(reqB s') then Option.none else
       if mode &&& 4096 != 0 && !(dfB s'.g (entG (CGoalL.next nex.laz nex.th))) then Option.none else
       if mode &&& 8192 != 0 && !(dfB s'.g (entGL (CGoalL.next nex.laz nex.th))) then Option.none else
+      if mode &&& 16384 != 0 && !(DownParV.dpvSt (Formalization.Compiler.TreapMap.tap s'.g.blocks)
+          (some (nex.laz, nex.th.there)) (Formalization.Compiler.TreapMap.tap s'.soft)) then Option.none else
       some (nex, s')
 
 def runW (mode : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -486,5 +491,11 @@ def dbad : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[5], [], Termin.don 
 -- `19 → .. → 6 → 5 → 4 → 3 → 2 → 1`, block 5 defines `r1`, block 1 reads `r0 r1 r2`; from the tree's
 -- entry `4` the path `4 → 3 → 2 → 1` reads `r1` with no definition (scratch `track-o32/dfdiag*.lean`)
 #guard allW 8192 = [(257, 257, 98, [159, 159, 159]), (171, 171, 23, [441, 441, 441]), (55, 55, 27, [141, 141, 913])]
+
+-- track C2: `DPV` (`DownParV.lean`: `DownPar` with the ops' destinations, the sure needs of the goal's
+-- tree at their entries (the root at the target) and the soft calls' req needs at their heads as
+-- parameters too), on ALL blocks, before every sub-run with the goal's tree and after with the
+-- result's: NOTHING fails
+#guard allW 16384 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck
