@@ -182,7 +182,7 @@ unchanged): at every state of the final pass and every member whose nomm is in t
 (`NoAx0`, the code entries and the outside needs of its callees and traps, as `htie` / `hneed` of
 the consumer `loopOwn_of_m2` give them), `MemFinS2` at the run's answer is `Compiler.memFinS2_of`,
 its context facts discharged: `RunPre`, `SoftCases` by `doneRun_pre`, `EntInv` by `entInv_finalSt`.
-What is asked is `Compiler.DoneItems` at the answer (`+soft-done`'s `SoftDoneItems`; track W21:
+Nothing else is asked (track W28: `Compiler.DoneItems` is `Compiler.doneItems_of_run`; track W21:
 the run's entry is `Comp.runLCS2_done_noInto`;
 track W20: `CovNode` is `Compiler.covNode_of_run`, through `Compiler.memFinS2_of_items`). -/
 theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {order : List Noun}
@@ -191,14 +191,7 @@ theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {or
     (hcls : ∀ b ∈ r.scc, NoAx0 (r.info b).nm ∧
       (∀ c, c ∈ callBells (r.info b).nm ∨ c ∈ trapBells (r.info b).nm → ∃ v, Compiler.codeOf CODE c = some v) ∧
       ∀ c, (c ∈ callBells (r.info b).nm ∨ c ∈ trapBells (r.info b).nm) → c.toNoun ∉ r.scc →
-        ∃ nb, r.env.need c = some nb)
-    (h : ∀ s, FinalSt (cfgRealSS2 r xs (sfSnd CODE) order kids) st0 s → ∀ b ∈ r.scc,
-      ∀ (nm : Nomm) (cape : Cape) (DATA FOL : Noun),
-        b = C (C cape.toNoun DATA) FOL → (r.info b).nm = nm → (r.info b).cape = cape → (r.info b).data = DATA →
-        ∀ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
-          runLCS2 (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm
-            (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) →
-          Compiler.DoneItems cape nex g1) :
+        ∃ nb, r.env.need c = some nb) :
     DoneRunTotal r xs (sfSnd CODE) order kids st0 := by
   intro s hs b hb nm cape DATA FOL hbe hn hc hd nex g1 e
   obtain ⟨hn0, hcode, hneed⟩ := hcls b hb
@@ -206,7 +199,7 @@ theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {or
   have hS := entInv_finalSt (entKeep_alloc { r with laze := lazeReal xs } (sfSnd CODE) order kids) hs
   obtain ⟨hpre, hT⟩ := doneRun_pre (r := { r with laze := lazeReal xs }) (order := order) (kids := kids)
     hana hef henv hS hn0 hcode hneed
-  exact Compiler.memFinS2_of_items e hpre hT hS (h s hs b hb nm cape DATA FOL hbe hn hc hd nex g1 e)
+  exact Compiler.memFinS2_of_items e hpre hT hS
 
 open Comp in
 /-- **M2.3: THE MODEL'S `+run-shape` ANSWERS IN A SWEEP.**  Model function: `lazeReal xs mode` on
