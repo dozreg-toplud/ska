@@ -89,17 +89,18 @@ end
 section
 variable {bl bl' : Map Blob} {rev : Map (List Nat)} {topo : List Nat}
 
-/-- **`+remove-hops` keeps the robust kid at every bad block**, at every level and in either mode (a bad
+/-- **`+remove-hops` keeps a robust kid at every bad block**, in either mode, at the level each had (a bad
 block after holds a bad block before, `kh_bad`). -/
 theorem kidAtR_hops {fuel : Nat} {ch : Bool} (hJ : TotInv bl) (hT : TopoInv bl topo rev)
-    (h : removeHops fuel bl rev topo = some (ch, bl')) {one : Bool} {n k : Nat}
-    (hK : ∀ B, Reach bl B → BadAt n bl B → KidAtR bl (ExN bl one k) one B) :
-    ∀ B, Reach bl' B → BadAt n bl' B → KidAtR bl' (ExN bl' one k) one B := by
+    (h : removeHops fuel bl rev topo = some (ch, bl')) {one : Bool} {n : Nat}
+    (hK : ∀ B, Reach bl B → BadAt n bl B → ∃ k, KidAtR bl (ExN bl one k) one B) :
+    ∀ B, Reach bl' B → BadAt n bl' B → ∃ k, KidAtR bl' (ExN bl' one k) one B := by
   have hB := hops_blocks hT.1.1 hT.1.2.1 h
   obtain ⟨-, -, hA, -, -, -, -⟩ := totInv_iff.mp hJ
   intro B' hR hb
   obtain ⟨m, hRm, rfl, hbm⟩ := kh_bad hB hT hJ hR hb
-  exact (kh_ksim hB hT hA).kidAtR k hRm (hK m hRm hbm)
+  obtain ⟨k, hk⟩ := hK m hRm hbm
+  exact ⟨k, (kh_ksim hB hT hA).kidAtR k hRm hk⟩
 
 end
 

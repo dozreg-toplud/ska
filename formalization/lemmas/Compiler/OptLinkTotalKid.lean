@@ -47,17 +47,31 @@ theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [
   fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd _ hto hw =>
     kid_dropped hpick (dInvR_dInvS hJ) hT hex (fun h => absurd h Bool.false_ne_true) (Or.inr (Or.inl hc)) (dom_kept hd) hto hw
 
-/-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
-defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
-(`Opt.deadN_dropped`). -/
-theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
-    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false N bl) : ReadsKept pick N (topo, rev, bl) := by
+/-- **Robust kids at the walk's input give `ReadsKept`** (track O50; in either mode): a kept block reading a
+register that is not defined and not below `N` would have a robust kid of some level, so be dropped
+(`Opt.kidAtR_dropped`, at the levels of mode `false`, whose excluded edges are gone, `Opt.exN_gone`). -/
+theorem readsKept_of_kidAtR {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {one : Bool}
+    {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} (hJ : TotInv bl) (hT : TopoInvR bl topo rev)
+    (hK : ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl one k) one B) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
   obtain ⟨pre, l, g, hto, hw, hnk⟩ := hk
   have hB : BadAt N bl o := ⟨b, i, r, hb, hr, fun h => hbad (Or.inl h), fun h => hbad (Or.inr h)⟩
   obtain ⟨k, hk⟩ := hK o ho hB
-  exact hnk (deadN_dropped hpick (dInvR_dInvS hJ) hT k o hk ho pre l g hto hw)
+  have hD := dInvR_dInvS hJ
+  exact hnk (kidAtR_dropped hpick hD hT (exN_gone hpick hD hT k).1
+    (kidAtR_mono (fun _ _ _ h => exN_mono (fun h => absurd h Bool.false_ne_true) k _ _ h)
+      (fun h => absurd h Bool.false_ne_true) hk) hto hw)
+
+/-- **`KidGate` at the walk's input gives `ReadsKept`** (a kid of level `k + 1` is a robust one at level `k`,
+`Opt.kidAtR_of_deadN`). -/
+theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
+    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false N bl) : ReadsKept pick N (topo, rev, bl) := by
+  refine readsKept_of_kidAtR (one := false) hpick hJ hT fun B hR hB => ?_
+  obtain ⟨k, h⟩ := hK B hR hB
+  cases k with
+  | zero => exact h.elim
+  | succ k => exact ⟨k, kidAtR_of_deadN h (Nat.le_refl k)⟩
 
 /-- **`KidGate` on every output of the structural loop** of `+optimize-once` run on `bl`. -/
 def KidLoop (N : Nat) (bl : Map Blob) : Prop :=
@@ -74,6 +88,23 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
   obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
   exact readsKept_of_kidGate hpick Jl tRl (hK fuel topo r ht h)
 
+/-- **What `+remove-useless-branching` (on a map with `Rb`) and `+remove-empty-middle` owe an invariant `Q`**
+of the maps with `TotInv` (track O50: `PassKeepsKid`'s form made a parameter). -/
+def PassKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q Rb : Map Blob → Prop) : Prop :=
+  ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl →
+    ((Rb bl ∧ removeUselessBranching bl = some (ch, bl')) ∨ removeEmptyMiddle fuel bl = some (ch, bl')) → Q bl'
+
+/-- **The maps the structural loop hands to `+remove-useless-branching`** (track O50), from `bl` at `topo`,
+`rev`: the output of `+remove-hops` in the first round, and in the rounds after (the next round's
+`+bb-topo` included; at a fixed point the next round is the same). -/
+inductive RubIn (fuel : Nat) : Map Blob → List Nat → Map (List Nat) → Map Blob → Prop
+  | here {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {ch : Bool} {m : Map Blob} :
+      removeHops fuel bl rev topo = some (ch, m) → RubIn fuel bl topo rev m
+  | next {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {r1 r2 r3 : Bool × Map Blob} {topo' : List Nat}
+      {m : Map Blob} : removeHops fuel bl rev topo = some r1 → removeUselessBranching r1.2 = some r2 →
+      removeEmptyMiddle fuel r2.2 = some r3 → bbTopo fuel r3.2 = some topo' →
+      RubIn fuel r3.2 topo' (revCfg r3.2 topo') m → RubIn fuel bl topo rev m
+
 /-- **What `+remove-useless-branching` and `+remove-empty-middle` owe O33's pass form** (track O36,
 executed after every pass of every round on all 1,076 raw straights, `corpusG 2` in
 `checks/Ska/KidSigCheck.lean`; `+remove-hops` keeps it, PROVED: `Opt.kidGate_hops`).  Only `TotInv` is
@@ -88,30 +119,42 @@ it decided against, which is a join, and the join's meet then has two kept edges
 keeps the bad block on the loop's output there, so no per-pass form that the raw `KidPass` gives can hold
 (`RawLevelOneReads` states what the raw side has to give instead). -/
 def PassKeepsKid (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
-  ∀ (n : Nat) (bl bl' : Map Blob) (ch : Bool), TotInv bl → KidPass n bl →
-    (removeUselessBranching bl = some (ch, bl') ∨ removeEmptyMiddle fuel bl = some (ch, bl')) → KidPass n bl'
+  ∀ n, PassKeeps Map fuel (KidPass n) (fun _ => True)
 
-/-- **The structural loop keeps the pass form**, given `PassKeepsKid` (`+remove-hops`: `kidGate_hops`). -/
-theorem structLoop_kidPass {P : Passes Map} {fuel N : Nat}
-    (hD : DriverHyp fuel P TotInv TopoInvR (fun _ _ => True)) (hP : PassKeepsKid Map fuel) :
-    ∀ (n : Nat) (bl : Map Blob) topo rev r, TotInv bl → TopoInvR bl topo rev → KidPass N bl →
-      structLoop fuel n bl topo rev = some r → KidPass N r.2.2
-  | 0, _, _, _, _, _, _, _, h => by cases h
-  | n + 1, bl, topo, rev, r, hJ, hT, hK, h => by
+/-- **The structural loop keeps an invariant `Q`** (track O50: `structLoop_kidPass` made general) that
+`+remove-hops` keeps and `+remove-useless-branching` keeps at the maps with `Rb` it gets (`RubIn`). -/
+theorem structLoop_inv {P : Passes Map} {fuel : Nat}
+    (hD : DriverHyp fuel P TotInv TopoInvR (fun _ _ => True)) {Q Rb : Map Blob → Prop}
+    (hH : ∀ bl topo rev ch bl', TotInv bl → TopoInvR bl topo rev → Q bl →
+      removeHops fuel bl rev topo = some (ch, bl') → Q bl')
+    (hP : PassKeeps Map fuel Q Rb) :
+    ∀ (n : Nat) (bl : Map Blob) topo rev r, TotInv bl → TopoInvR bl topo rev → Q bl →
+      (∀ m, RubIn fuel bl topo rev m → Rb m) → structLoop fuel n bl topo rev = some r → Q r.2.2
+  | 0, _, _, _, _, _, _, _, _, h => by cases h
+  | n + 1, bl, topo, rev, r, hJ, hT, hQ, hR, h => by
     simp only [structLoop, Option.bind_eq_some_iff] at h
     obtain ⟨⟨c1, b1⟩, h1, ⟨c2, b2⟩, h2, ⟨c3, b3⟩, h3, h⟩ := h
     obtain ⟨-, j1, -⟩ := hD.hops _ _ _ _ _ hJ hT h1
     obtain ⟨-, j2, -⟩ := hD.rub b1 topo rev _ _ j1 h2
     obtain ⟨-, j3, -⟩ := hD.middle b2 topo rev _ _ j2 h3
-    have k1 : KidPass N b1 := kidGate_hops hJ hT.1 h1 hK
-    have k3 : KidPass N b3 := hP N b2 b3 c3 j2 (hP N b1 b2 c2 j1 k1 (Or.inl h2)) (Or.inr h3)
+    have k1 : Q b1 := hH bl topo rev c1 b1 hJ hT hQ h1
+    have k3 : Q b3 := hP b2 b3 c3 j2 (hP b1 b2 c2 j1 k1 (Or.inl ⟨hR b1 (RubIn.here h1), h2⟩)) (Or.inr h3)
     by_cases hc : (c1 || c2 || c3) = false
     · simp only [hc, Bool.not_false, if_true, Option.some.injEq] at h
       subst h; exact k3
     · simp only [Bool.not_eq_false] at hc
       simp only [hc, Bool.not_true, if_false, Bool.false_eq_true] at h
       obtain ⟨topo', ht, h⟩ := Option.bind_eq_some_iff.mp h
-      exact structLoop_kidPass hD hP n b3 topo' _ r j3 (hD.topo _ _ j3 ht) k3 h
+      exact structLoop_inv hD hH hP n b3 topo' _ r j3 (hD.topo _ _ j3 ht) k3
+        (fun m hm => hR m (RubIn.next h1 h2 h3 ht hm)) h
+
+/-- **The structural loop keeps the pass form**, given `PassKeepsKid` (`+remove-hops`: `kidGate_hops`). -/
+theorem structLoop_kidPass {P : Passes Map} {fuel N : Nat}
+    (hD : DriverHyp fuel P TotInv TopoInvR (fun _ _ => True)) (hP : PassKeepsKid Map fuel) :
+    ∀ (n : Nat) (bl : Map Blob) topo rev r, TotInv bl → TopoInvR bl topo rev → KidPass N bl →
+      structLoop fuel n bl topo rev = some r → KidPass N r.2.2 :=
+  fun n bl topo rev r hJ hT hK h => structLoop_inv hD (fun _ _ _ _ _ hJ hT hK h => kidGate_hops hJ hT.1 h hK)
+    (hP N) n bl topo rev r hJ hT hK (fun _ _ => trivial) h
 
 /-- **`KidLoop` from the RAW straight's pass form** (track O36), given `PassKeepsKid`. -/
 theorem kidLoop_of_pass {P : Passes Map} {N : Nat}
@@ -120,6 +163,19 @@ theorem kidLoop_of_pass {P : Passes Map} {N : Nat}
   intro fuel topo r ht h
   exact kidGate_of_pass
     (structLoop_kidPass (hD fuel) (hP fuel) fuel bl topo _ r hJ ((hD fuel).topo _ _ hJ ht) hK h)
+
+/-- **`+remove-useless-branching` hops into no side a level excludes alone** (track O50): a reachable test whose
+two sides are equal blobs, which the pass turns into a hop to its FIRST side `Z` (`rubFin`), has its edge to
+`Z` excluded at a level only when every edge out of it is (the test is dead there).  `witMeetTwin` and
+`witHopTwin` (`checks/Ska/KidHopTwinWitness.lean`) break it: the test is decided toward its second side, and
+the hop to the first makes a dead edge live. -/
+def RubSafe (bl : Map Blob) : Prop :=
+  ∀ P bP Z e k, Reach bl P → HoonMap.get bl P = some bP → rubFin bl bP.fin = some (e, Termin.hop ⟨[], Z⟩) →
+    bP.fin ≠ Termin.hop ⟨[], Z⟩ → ExN bl true k P Z → ∀ j ∈ getJmps bP.fin, ExN bl true k P j.there
+
+/-- **`RubSafe` at every map the structural loop hands to `+remove-useless-branching`** (track O50). -/
+def RubLoop (bl : Map Blob) : Prop :=
+  ∀ fuel topo m, bbTopo fuel bl = some topo → RubIn fuel bl topo (revCfg bl topo) m → RubSafe m
 
 /-- **What the raw side has to give instead** (track O43; OPEN, a hypothesis of nothing): the structural
 loop and the walk of `+alias` keep no bad block of a raw map each of whose bad blocks has a kid of LEVEL `1`
@@ -139,12 +195,47 @@ Track O48b (the name is historical): the hypothesis is now the ROBUST parameter-
 (`kidAtR_of_kidAt`, `kidAtR_mono`) and which holds raw on real code: on the four straights, `wits10` where
 `aliasReads` holds, the corpus at every pass, and two searches of the real compiler
 (`checks/Ska/KidParCheck.lean`, `checks/Ska/KidParRobust.lean`); one level of it the walk drops
-(`Opt.kidAtR_dropped`). -/
+(`Opt.kidAtR_dropped`).
+Track O50: that form was FALSE (`checks/Ska/KidHopTwinWitness.lean`).  `witMeetTwin` has `TotInv` and a raw
+kid of level `2` (so the hypothesis, `Opt.kidAtR_of_deadN`), and `+alias` keeps its bad block on the loop's
+output; the execution used TWIN-FREE levels, which `witMeetTwin` fails raw, but `witHopTwin` (the same map
+with each twin one hop further down) passes them raw, becomes `witMeetTwin` at `+remove-hops`, and fails the
+same way.  In both a test decided toward its second side has (or gets) equal sides, and
+`+remove-useless-branching` hops to the first.  So the Prop now also asks `RubLoop` (`RubSafe` at every map
+the loop hands to that pass), executed: it holds on the corpus (no twin test reaches the pass at all) and on
+every hand witness where `aliasReads` holds, and fails on the two above.  `rawLevelOneReads_of_pass` reduces
+it to `+remove-useless-branching` (on `RubSafe` maps) and `+remove-empty-middle` keeping `RobustKids`. -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true 2) true B) →
-    ReadsLoop pick N bl
+    RubLoop bl → ReadsLoop pick N bl
+
+/-- **Robust kids at every bad block**, at some level each (track O50; the per-pass form of
+`RawLevelOneReads`, kept by `+remove-hops`: `Opt.kidAtR_hops`). -/
+def RobustKids (N : Nat) (bl : Map Blob) : Prop :=
+  ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl true k) true B
+
+/-- **`RawLevelOneReads` from two per-pass facts** (track O50): `+remove-useless-branching` on a `RubSafe` map
+and `+remove-empty-middle` keep `RobustKids` (OPEN); `+remove-hops` keeps it (`Opt.kidAtR_hops`), and on the
+loop's output it gives `ReadsKept` (`readsKept_of_kidAtR`). -/
+theorem rawLevelOneReads_of_pass {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
+    {P : Passes Map} (hD : ∀ fuel, DriverHyp fuel P TotInv TopoInvR (fun _ _ => True))
+    (hP : ∀ fuel N, PassKeeps Map fuel (RobustKids N) RubSafe) : RawLevelOneReads Map pick := by
+  intro N bl hJ hK hRub fuel topo r ht h
+  have tR0 := (hD fuel).topo _ _ hJ ht
+  obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
+  exact readsKept_of_kidAtR hpick Jl tRl (structLoop_inv (hD fuel)
+    (fun _ _ _ _ _ hJ hT hQ hh => kidAtR_hops hJ hT.1 hh hQ) (hP fuel N) fuel bl topo _ r hJ tR0
+    (fun B hR hB => ⟨2, hK B hR hB⟩) (fun m hm => hRub fuel topo m ht hm) h)
 
 #check @PassKeepsKid
+#check @PassKeeps
+#check @RubIn
+#check @RubSafe
+#check @RubLoop
+#check @RobustKids
+#check @structLoop_inv
+#check @readsKept_of_kidAtR
+#check @rawLevelOneReads_of_pass
 #check @RawLevelOneReads
 #check @structLoop_kidPass
 #check @kidLoop_of_pass
@@ -174,6 +265,12 @@ def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : L
 #print axioms Opt.kidGate_hops
 #print axioms structLoop_kidPass
 #print axioms kidLoop_of_pass
+#print axioms structLoop_inv
+#print axioms readsKept_of_kidAtR
+#print axioms rawLevelOneReads_of_pass
+#print axioms Opt.kidAtR_hops
+#print axioms Opt.KSim.kidAtR
+#print axioms Opt.KSim.src
 
 end Compiler
 end Formalization
