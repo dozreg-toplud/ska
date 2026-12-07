@@ -29,6 +29,8 @@ structure LookOK (ned : Need) (axe : Nat) (g0 g1 : Gen Map) (ned' : Need) : Prop
   dist : Distinct ned → (∀ r, NMem ned r → r < g0.re) → Distinct ned'
   shape : 2 ≤ axe → (∃ p q, ned' = Need.pair p q) ∨ (∃ r p q, ned' = Need.both r p q)
   one : axe = 1 → ned' = ned ∨ (ned = Need.none ∧ ∃ r, ned' = Need.this r)
+  /-- (track W28k) the old registers stay. -/
+  old : ∀ r, NMem ned r → NMem ned' r
 
 theorem lookPath_step (ned : Need) {axe : Nat} (h2 : 2 ≤ axe) :
     lookPath ned axe = (if cap axe = 2 then do
@@ -138,11 +140,12 @@ theorem lookStep_ok {ned hr tr : Need} {axe : Nat} {g0 g1 : Gen Map} (h2 : 2 ≤
     (hm : ∀ r, NMem hr r ∨ NMem tr r → NMem (split3 ned).2.1 r ∨ NMem (split3 ned).2.2 r ∨
       (g0.re ≤ r ∧ r < g1.re))
     (hd : Distinct ned → (∀ r, NMem ned r → r < g0.re) → Distinct hr ∧ Distinct tr ∧
-      (∀ x, NMem hr x → ¬ NMem tr x) ∧ ∀ r, (split3 ned).1 = some r → ¬ NMem hr r ∧ ¬ NMem tr r) :
+      (∀ x, NMem hr x → ¬ NMem tr x) ∧ ∀ r, (split3 ned).1 = some r → ¬ NMem hr r ∧ ¬ NMem tr r)
+    (ho : ∀ r, NMem (split3 ned).2.1 r ∨ NMem (split3 ned).2.2 r → NMem hr r ∨ NMem tr r) :
     LookOK ned axe g0 g1 (wrapN (split3 ned).1 (consNeed hr tr)) := by
   rw [consNeed_pair nz]
   have hp : ∃ p q, Need.pair hr tr = Need.pair p q := ⟨_, _, rfl⟩
-  refine ⟨gen, le, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega)⟩
+  refine ⟨gen, le, ?_, ?_, ?_, ?_, ?_, fun h => absurd h (by omega), ?_⟩
   · intro regs n hn
     rw [wrap_holds _ hp] at hn
     obtain ⟨hr', hn⟩ := hn
@@ -176,6 +179,11 @@ theorem lookStep_ok {ned hr tr : Need} {axe : Nat} {g0 g1 : Gen Map} (h2 : 2 ≤
     cases (split3 ned).1 with
     | none => exact Or.inl ⟨_, _, rfl⟩
     | some r => exact Or.inr ⟨r, hr, tr, by simp [wrapN]⟩
+  · intro r h
+    rw [wrap_mem _ hp]
+    rcases (split3_mem ned r).mp h with h | h
+    · exact Or.inl h
+    · exact Or.inr (ho r h)
 
 theorem lookPath_spec : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned ned' : Need) (g0 g1 : Gen Map),
     lookPath ned axe g0 = some (ned', g1) → LookOK ned axe g0 g1 ned' := by
@@ -196,25 +204,28 @@ theorem lookPath_spec : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned ned' : Need) (g0
               fits := fun n => by simp [Fits, slot?_one],
               mem := fun r hr => by simp only [NMem] at hr; subst hr; right; simp,
               dist := fun _ _ => trivial, shape := fun h => absurd h (by omega),
-              one := fun _ => Or.inr ⟨rfl, _, rfl⟩ }
+              one := fun _ => Or.inr ⟨rfl, _, rfl⟩, old := fun _ h => h.elim }
     | pair p q =>
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact { gen := ⟨g0.re, rfl⟩, le := Nat.le_refl _, holds := fun _ _ h => h,
               fits := fun n => by simp [slot?_one], mem := fun r hr => Or.inl hr,
-              dist := fun h _ => h, shape := fun h => absurd h (by omega), one := fun _ => Or.inl rfl }
+              dist := fun h _ => h, shape := fun h => absurd h (by omega), one := fun _ => Or.inl rfl,
+              old := fun _ h => h }
     | both r p q =>
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact { gen := ⟨g0.re, rfl⟩, le := Nat.le_refl _, holds := fun _ _ h => h,
               fits := fun n => by simp [slot?_one], mem := fun r hr => Or.inl hr,
-              dist := fun h _ => h, shape := fun h => absurd h (by omega), one := fun _ => Or.inl rfl }
+              dist := fun h _ => h, shape := fun h => absurd h (by omega), one := fun _ => Or.inl rfl,
+              old := fun _ h => h }
     | this r =>
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact { gen := ⟨g0.re, rfl⟩, le := Nat.le_refl _, holds := fun _ _ h => h,
               fits := fun n => by simp [slot?_one], mem := fun r hr => Or.inl hr,
-              dist := fun h _ => h, shape := fun h => absurd h (by omega), one := fun _ => Or.inl rfl }
+              dist := fun h _ => h, shape := fun h => absurd h (by omega), one := fun _ => Or.inl rfl,
+              old := fun _ h => h }
   have h2 : 2 ≤ axe := by omega
   have ihm := ih (mas axe) (mas_lt axe h2) (mas_pos axe h2)
   have hnz := lookPath_ne_none (Map := Map) (mas axe) (mas_pos axe h2)
@@ -230,7 +241,7 @@ theorem lookPath_spec : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned ned' : Need) (g0
     refine lookStep_ok h2 L.gen L.le (Or.inl (hnz _ _ _ _ h5)) (fun regs a h => L.holds regs a h)
       (fun _ _ h => h) (fun a b => by
         rw [L.fits, slot?_cap h2]; simp only [hc, if_true]
-        exact ⟨fun ⟨⟨h1, h2⟩, h3⟩ => ⟨⟨h1, h3⟩, h2⟩, fun ⟨⟨h1, h3⟩, h2⟩ => ⟨⟨h1, h2⟩, h3⟩⟩) ?_ ?_
+        exact ⟨fun ⟨⟨h1, h2⟩, h3⟩ => ⟨⟨h1, h3⟩, h2⟩, fun ⟨⟨h1, h3⟩, h2⟩ => ⟨⟨h1, h2⟩, h3⟩⟩) ?_ ?_ ?_
     · intro r hr
       rcases hr with hr | hr
       · rcases L.mem r hr with h | h
@@ -248,6 +259,7 @@ theorem lookPath_spec : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned ned' : Need) (g0
       · rcases L.mem r hx with h | h
         · exact (d4 r e).1 h
         · have := hb r ((m0 r).mpr (Or.inl e)); omega
+    · exact fun r h => h.elim (fun h => Or.inl (L.old r h)) Or.inr
   · rename_i hc
     have hc3 : cap axe = 3 := by rcases cap_cases axe h2 with e | e; exact absurd e hc; exact e
     obtain ⟨x, g, h5, h6⟩ := bind_some h
@@ -257,7 +269,7 @@ theorem lookPath_spec : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned ned' : Need) (g0
     refine lookStep_ok h2 L.gen L.le (Or.inr (hnz _ _ _ _ h5)) (fun _ _ h => h)
       (fun regs a h => L.holds regs a h) (fun a b => by
         rw [L.fits, slot?_cap h2]; simp only [hc3, show (3 : Nat) ≠ 2 by decide, if_false]
-        exact ⟨fun ⟨h1, h2, h3⟩ => ⟨⟨h1, h2⟩, h3⟩, fun ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h2, h3⟩⟩) ?_ ?_
+        exact ⟨fun ⟨h1, h2, h3⟩ => ⟨⟨h1, h2⟩, h3⟩, fun ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h2, h3⟩⟩) ?_ ?_ ?_
     · intro r hr
       rcases hr with hr | hr
       · exact Or.inl hr
@@ -275,6 +287,7 @@ theorem lookPath_spec : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned ned' : Need) (g0
       · rcases L.mem r hx with h | h
         · exact (d4 r e).2 h
         · have := hb r ((m0 r).mpr (Or.inl e)); omega
+    · exact fun r h => h.elim Or.inl fun h => Or.inr (L.old r h)
 
 /-- One step of the fold of `+sure-require-look`. -/
 def lookStep (axe : Nat) (ned : Need) : CM Map Need :=
@@ -309,6 +322,8 @@ structure SureOK (ned0 : Need) (xs : List Nat) (g0 g1 : Gen Map) (ned' : Need) :
   big : (∃ x ∈ xs, 2 ≤ x) → (∃ p q, ned' = Need.pair p q) ∨ (∃ r p q, ned' = Need.both r p q)
   keep : ((∃ p q, ned0 = Need.pair p q) ∨ (∃ r p q, ned0 = Need.both r p q)) →
     (∃ p q, ned' = Need.pair p q) ∨ (∃ r p q, ned' = Need.both r p q)
+  /-- (track W28k) the registers of the sure need stay: `+sure-require-look` only adds. -/
+  old : ∀ r, NMem ned0 r → NMem ned' r
 
 theorem foldLook_spec : ∀ (xs : List Nat) (ned0 ned' : Need) (g0 g1 : Gen Map),
     (xs.foldl (fun acc axe => acc >>= lookStep axe) (pure ned0) : CM Map Need) g0 = some (ned', g1) →
@@ -320,7 +335,7 @@ theorem foldLook_spec : ∀ (xs : List Nat) (ned0 ned' : Need) (g0 g1 : Gen Map)
     simp only [List.foldl_nil, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨⟨g0.re, rfl⟩, Nat.le_refl _, fun _ _ h => h, fun n => (by simp), fun r h => Or.inl h,
-      fun h _ => h, fun _ => rfl, fun h => (by obtain ⟨x, hx, _⟩ := h; simp at hx), fun h => h⟩
+      fun h _ => h, fun _ => rfl, fun h => (by obtain ⟨x, hx, _⟩ := h; simp at hx), fun h => h, fun _ h => h⟩
   | cons x xs ih =>
     intro ned0 ned' g0 g1 h
     rw [List.foldl_cons, foldl_look] at h
@@ -341,7 +356,7 @@ theorem foldLook_spec : ∀ (xs : List Nat) (ned0 ned' : Need) (g0 g1 : Gen Map)
     · obtain ⟨k1, rfl⟩ := L.gen
       obtain ⟨k2, rfl⟩ := I.gen
       refine ⟨⟨k2, rfl⟩, Nat.le_trans L.le I.le, fun regs n h => L.holds regs n (I.holds regs n h), ?_, ?_, ?_,
-        ?_, ?_, ?_⟩
+        ?_, ?_, ?_, fun r h => I.old r (L.old r h)⟩
       · intro n
         rw [I.fits, L.fits]
         simp only [List.mem_cons, forall_eq_or_imp]
@@ -364,7 +379,7 @@ theorem foldLook_spec : ∀ (xs : List Nat) (ned0 ned' : Need) (g0 g1 : Gen Map)
         exact I.keep (L.shape hx2)
       · intro _
         exact I.keep (L.shape hx2)
-    · refine ⟨I.gen, I.le, I.holds, ?_, I.mem, I.dist, ?_, ?_, I.keep⟩
+    · refine ⟨I.gen, I.le, I.holds, ?_, I.mem, I.dist, ?_, ?_, I.keep, I.old⟩
       · intro n
         rw [I.fits]
         simp only [List.mem_cons, forall_eq_or_imp, e1, slot?_one, Option.isSome_some, true_and]
