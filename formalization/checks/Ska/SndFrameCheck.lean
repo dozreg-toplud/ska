@@ -19,10 +19,12 @@ need `[%this ~]`, the test `sof` constant true, `sof` constant false with a need
 shape the compiler's `ord`, the nomm the compiler's `inl.cache` entry.
 
 RESULT: no difference.  `nary`: 10,892 comparisons, both sides answer and give the SAME straight
-at 7,138, neither answers at 3,754.  `mono`: 420 comparisons, the same straight at 413, neither
+at 7,156, neither answers at 3,736 (track L2: before the author's patch of `+coerce-lazy` 7,138 and
+3,754: 18 comparisons where neither side answered now answer on both sides, with the same
+straight; the patched `sure-loop` reads a part from `.up` where it crashed).  `mono`: 420 comparisons, the same straight at 413, neither
 answers at 7.
 
-LIVENESS: with `+sound` constant false on the old side, 572 `nary` comparisons and 371 `mono`
+LIVENESS: with `+sound` constant false on the old side, 572 `nary` comparisons (and 6,584 the same) and 371 `mono`
 comparisons FAIL (the blocks differ, or one side does not answer): the runs do read `+sound`. -/
 
 namespace Formalization.SkaModel.SccLoop.SndFrameCheck
@@ -80,7 +82,7 @@ def allSteps : List (List Key × List Key) := seqs.flatMap steps
 #guard (allSteps.map fun s => s.1.length).sum = 778
 #guard (allSteps.map fun s => (s.1.filter fun k => !k.nm.noHint).length).sum = 60
 -- THE CHECK, row 10 (`SndFrame.nary`): the same straight (code 0) or no answer on both sides (code 10)
-#guard tally (allSteps.flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (sndT s.1))) = [(0, 7138), (10, 3754)]
+#guard tally (allSteps.flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (sndT s.1))) = [(0, 7156), (10, 3736)]
 -- THE CHECK, row 9 (`SndFrame.mono`), at the hinted old keys
 #guard tally (allSteps.flatMap fun s => (s.1.filter fun k => !k.nm.noHint).flatMap (monoKey s.1 s.2 (sndT s.1))) =
   [(0, 413), (10, 7)]
@@ -88,7 +90,7 @@ def allSteps : List (List Key × List Key) := seqs.flatMap steps
 /-! ## Liveness: `+sound` constant false on the old side -/
 
 #guard tally (allSteps.flatMap fun s => s.1.flatMap (naryKey s.1 s.2 (fun _ _ => false))) =
-  [(0, 6566), (5, 572), (10, 3754)]
+  [(0, 6584), (5, 572), (10, 3736)]
 #guard tally (allSteps.flatMap fun s => (s.1.filter fun k => !k.nm.noHint).flatMap (monoKey s.1 s.2 (fun _ _ => false))) =
   [(0, 42), (5, 357), (10, 7), (12, 14)]
 
