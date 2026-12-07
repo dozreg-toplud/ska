@@ -6848,12 +6848,35 @@
           (~(put in acc) axe)
         ==
       ::
+      ::  .up: the nearest whole register above .ned, and the axis of .ned in
+      ::  it.  A split of the collapse may leave out a part that this node
+      ::  needs (+uni-need-ord of a capped %this with a cell is a %both with
+      ::  %none parts): that part is read from the whole register.
+      ::
+      =|  up=(unit [r=@uvre axe=@])
       |-  ^+  gen
       =*  sure-loop  $
+      =/  down
+        |=  a=?(%2 %3)
+        ^+  up
+        ?~  up  ~
+        `[r.u.up (peg axe.u.up a)]
+      ::
       ?-    -.ned
           %none
-        ?>  ?=(%none -.ned-target)
-        gen
+        ?:  ?=(%none -.ned-target)  gen
+        ?>  ?=(^ up)
+        =/  ned-up=need
+          =/  axe  axe.u.up
+          |-  ^-  need
+          ?:  =(1 axe)  ned-target
+          ?-  (cap axe)
+            %2  [$(axe (mas axe)) none+~]
+            %3  [none+~ $(axe (mas axe))]
+          ==
+        ?:  (~(has by soft.gen) o)  (soft-ask o r.u.up ned-up)
+        =^  ops  gen  (kern-need r.u.up ned-up)
+        (add-ops o ops)
       ::
           %this
         ?:  (~(has by soft.gen) o)  (soft-ask o r.ned ned-target)
@@ -6862,9 +6885,11 @@
       ::
           ^
         ?:  ?=(%none -.ned-target)  gen
-        ?@  -.ned-target  !!
-        =.  gen  sure-loop(ned -.ned, ned-target -.ned-target)
-        sure-loop(ned +.ned, ned-target +.ned-target)
+        ::  the target wants this noun whole: only the register above has it
+        ::
+        ?@  -.ned-target  sure-loop(ned none+~)
+        =.  gen  sure-loop(ned -.ned, ned-target -.ned-target, up (down %2))
+        sure-loop(ned +.ned, ned-target +.ned-target, up (down %3))
       ::
           %both
         ?-    -.ned-target
@@ -6874,14 +6899,14 @@
           (add-ops o [%mov r.ned r.ned-target]~)
         ::
             ^
-          =.  gen  sure-loop(ned h.ned, ned-target -.ned-target)
-          sure-loop(ned t.ned, ned-target +.ned-target)
+          =.  gen  sure-loop(ned h.ned, ned-target -.ned-target, up `[r.ned 2])
+          sure-loop(ned t.ned, ned-target +.ned-target, up `[r.ned 3])
         ::
             %both
           ?<  =(r.ned r.ned-target)
           =.  gen  (add-ops o [%mov r.ned r.ned-target]~)
-          =.  gen  sure-loop(ned h.ned, ned-target h.ned-target)
-          sure-loop(ned t.ned, ned-target t.ned-target)
+          =.  gen  sure-loop(ned h.ned, ned-target h.ned-target, up `[r.ned 2])
+          sure-loop(ned t.ned, ned-target t.ned-target, up `[r.ned 3])
         ==
       ==
     ::

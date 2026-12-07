@@ -160,13 +160,24 @@ theorem ain_gate (KC : Noun) (hK : slot? 0x1ffff KC = some layer1) (axe : Nat) (
 
 /-! ## The nouns of `+coerce-lazy` -/
 
+-- BEGIN gen coercelazy
+-- the nouns of the arm, cut at its parts (tools/gen/coercelazy.py)
+
 /-- The gate of the `+rep:in` over `lok`. -/
 def czGate : Noun :=
   (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 95) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 503)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0x5dd4) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 124)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 84) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2))))))))))))))
 
+/-- The battery of the gate `down` of `sure-loop`: `.up` one level down. -/
+def czDown : Noun :=
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 30)))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 0) (A 122)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 251)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))))))))
+
+/-- The trap `ned-up` of `sure-loop`: the target at the axis of `.up` (the loop of `+from-sure`). -/
+def czNut : Noun :=
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 0) (A 126)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))) (C (A 1) (C (A 0x656e6f6e) (A 0)))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))))))))))))))))
+
 /-- The trap `sure-loop`. -/
 def czLoop : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 120)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 12)))) (C (C (A 0) (A 126)) (C (A 0) (A 0))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 120)))) (C (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 250)) (C (C (A 0) (A 249)) (C (A 0) (A 14))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x555df6) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 249)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 506)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))))))))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 120))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 12)))) (C (C (A 0) (A 126)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 0) (A 0)) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 120))) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 121))) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 1)))))))))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 120))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 12)))) (C (C (A 0) (A 126)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 12)))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 242)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 250)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x766f6d)) (C (C (A 0) (A 242)) (C (A 0) (A 13)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 486))) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 487))) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 1)))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 12))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 242)) (C (A 0) (A 26)))) (C (C (A 0) (A 0)) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 250)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x766f6d)) (C (C (A 0) (A 242)) (C (A 0) (A 26)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 486))) (C (A 10) (C (C (A 6) (C (A 0) (A 54))) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 487))) (C (A 10) (C (C (A 6) (C (A 0) (A 55))) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 1) (A 3)) (C (C (A 1) czDown) (C (A 0) (A 1))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 504)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 60)))) (C (C (A 0) (A 510)) (C (A 6) (C (C (A 3) (C (A 0) (A 14))) (C (C (A 8) (C (C (A 8) (C (C (A 0) (A 59)) (C (A 8) (C (C (A 1) czNut) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0xffdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2042))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 2042)) (C (C (A 0) (A 250)) (C (A 0) (A 6))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x555df6) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 250)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 2046) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4090)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))))))))))))))) (C (A 0) (A 0)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 504)))) (C (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1018))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 0x2aabe) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1018)) (C (C (A 0) (A 1017)) (C (A 0) (A 62))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x555df6) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1017)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 1022) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 2042)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))))))))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 504))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 60)))) (C (C (A 0) (A 510)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 60))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 1) (C (A 0x656e6f6e) (A 0)))) (C (A 0) (A 3)))))) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 0) (A 504))) (C (A 10) (C (C (A 14) (C (A 0) (A 60))) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2))))) (C (A 0) (A 2))))))))) (C (A 0) (A 3))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 0) (A 505))) (C (A 10) (C (C (A 14) (C (A 0) (A 61))) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3))))) (C (A 0) (A 2))))))))) (C (A 0) (A 3)))))))))))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 504))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 60)))) (C (C (A 0) (A 510)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 60)))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 1010)) (C (A 0) (A 61)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1018)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x766f6d)) (C (C (A 0) (A 1010)) (C (A 0) (A 61)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 60))) (C (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 0) (A 2022))) (C (A 10) (C (C (A 14) (C (A 0) (A 60))) (C (A 10) (C (C (A 6) (C (C (A 1) (A 0)) (C (C (A 0) (A 1010)) (C (A 1) (A 2))))) (C (A 0) (A 3))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 0) (A 2023))) (C (A 10) (C (C (A 14) (C (A 0) (A 61))) (C (A 10) (C (C (A 6) (C (C (A 1) (A 0)) (C (C (A 0) (A 1010)) (C (A 1) (A 3))))) (C (A 0) (A 3)))))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 60))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 1010)) (C (A 0) (A 122)))) (C (C (A 0) (A 0)) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 8) (C (C (A 9) (C (A 0x2aee) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1018)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x766f6d)) (C (C (A 0) (A 1010)) (C (A 0) (A 122)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 0) (A 2022))) (C (A 10) (C (C (A 14) (C (A 0) (A 246))) (C (A 10) (C (C (A 6) (C (C (A 1) (A 0)) (C (C (A 0) (A 1010)) (C (A 1) (A 2))))) (C (A 0) (A 3))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 124) (C (A 0) (A 2023))) (C (A 10) (C (C (A 14) (C (A 0) (A 247))) (C (A 10) (C (C (A 6) (C (C (A 1) (A 0)) (C (C (A 0) (A 1010)) (C (A 1) (A 3))))) (C (A 0) (A 3)))))))))))))))))))))))))))))))))))))))))))
 
 /-- The `+rep:in` over `lok.sure.laz`. -/
 def czLok : Noun :=
@@ -176,9 +187,9 @@ def czLok : Noun :=
 def czSrl : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1399) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 10) (C (C (A 3) czLok) (C (A 0) (A 108))))))) (C (A 0) (A 2))))))))))
 
-/-- The new `gen`: `czSrl`, then the trap `sure-loop`. -/
+/-- The new `gen`: `czSrl`, then `.up` (`~`) and the trap `sure-loop`. -/
 def czX : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C czSrl (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 1) czLoop) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C czSrl (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) czLoop) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))))
 
 /-- The test `&(?=(~ fork.laz) ?=(~ bond.laz))` and the rolls. -/
 def czTail : Noun :=
@@ -195,6 +206,7 @@ def czHint : Noun :=
 
 /-- The arm `+coerce-lazy`. -/
 def czArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) czBunt) (C (C (A 1) czBody) (C (A 0) (A 1))))) czHint)
+-- END gen coercelazy
 
 /-- `+coerce-lazy` is at door axis `3580` (core axis `5628`). -/
 theorem comp_cz_at : slot? 3580 comp.door = some czArm := by kernel_rfl
@@ -345,32 +357,145 @@ theorem cz_srl {ctx : Noun} (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) (x
 
 /-! ## The trap `sure-loop` -/
 
-/-- The subject of the trap: `[czLoop [tgt [czBody [[ned o REST] core]]]]`. -/
-def czLS (TGT NED : Noun) (o : Nat) (REST CORE : Noun) : Noun :=
-  C czLoop (C TGT (C czBody (C (C NED (C (A o) REST)) CORE)))
+/-- `.up` as a noun: `(unit [r=@uvre axe=@])`. -/
+def upNoun (up : Option (Nat × Nat)) : Noun := unitNoun (fun u => C (A u.1) (A u.2)) up
 
-/-- `sure-loop` on `%none`: `gen` when the target is `%none`, else a crash. -/
-theorem cz_loop_none {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (tgt : Need) (g : Gen (TreapMap mugF)) :
-    nock (czLS tgt.toNoun Need.none.toNoun o REST (compCore g x ctx)) czLoop
-      = (sureLoop o Need.none tgt g).map fun p => genNoun p.2 x := by
-  conv => { lhs; arg 2; unfold czLoop }
-  simp only [czLS, compCore]
-  generalize czBody = BD
-  generalize comp.door = Dr
+/-- The axis of `.up` is not `0` (`sure-loop` makes `2`, `3` and their pegs). -/
+def UpOK (up : Option (Nat × Nat)) : Prop := ∀ r a, up = some (r, a) → 1 ≤ a
+
+theorem upOK_none : UpOK Option.none := nofun
+
+theorem upOK_some (r i : Nat) (hi : 1 ≤ i) : UpOK (some (r, i)) := fun _ _ e => by cases e; exact hi
+
+theorem upOK_down {up : Option (Nat × Nat)} (h : UpOK up) (i : Nat) (hi : 1 ≤ i) : UpOK (upDown up i) := by
+  intro r a e
+  cases up with
+  | none => cases e
+  | some u =>
+    obtain ⟨r0, a0⟩ := u
+    simp only [upDown, Option.map_some, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e
+    exact Hoon.pegF_pos a0 (h r0 a0 rfl) i hi
+
+/-- The subject of the trap: `[czLoop [up [tgt [czBody [[ned o REST] core]]]]]`. -/
+def czLS (UP TGT NED : Noun) (o : Nat) (REST CORE : Noun) : Noun :=
+  C czLoop (C UP (C TGT (C czBody (C (C NED (C (A o) REST)) CORE))))
+
+/-- **The gate `down`** on `2` or `3`: `upDown`. -/
+theorem cz_down {ctx : Noun} (hc : CompIn ctx) (up : Option (Nat × Nat)) (hu : UpOK up) (i : Nat) (hi : 1 ≤ i)
+    (TGT NED : Noun) (o : Nat) (REST G : Noun) :
+    nock (C czDown (C (A i) (czLS (upNoun up) TGT NED o REST (C comp.door (C G ctx))))) czDown
+      = some (upNoun (upDown up i)) := by
+  have hl1 := cf_layer1 hc
+  cases up with
+  | none =>
+    unfold czDown
+    simp [nock_exec, czLS, upNoun, unitNoun, upDown]
+  | some u =>
+    obtain ⟨r, a⟩ := u
+    have hp := peg_gate layer1 cf_arith a (hu r a rfl) i hi
+    unfold czDown
+    simp [nock_exec, czLS, upNoun, unitNoun, upDown, hl1, peg_arm, peg.arm_at, hp]
+
+/-- **The trap `ned-up`**: the target at the axis of `.up`, `fromPath`. -/
+theorem cz_nut {ctx : Noun} (hc : CompIn ctx) (D UP NED : Noun) (o : Nat) (REST G : Noun) (tgt : Need) :
+    ∀ a, 1 ≤ a → nock (C czNut (C (A a) (C D (czLS UP tgt.toNoun NED o REST (C comp.door (C G ctx)))))) czNut
+      = some (fromPath tgt a).toNoun := by
+  have hl1 := cf_layer1 hc
+  have har := cf_arith
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro ha
+    by_cases a1 : a = 1
+    · subst a1
+      conv => { lhs; arg 2; unfold czNut }
+      rw [fromPath.eq_def]
+      simp [nock_exec, czLS]
+    · have h2 : 2 ≤ a := by omega
+      have hcap := cap_gate layer1 har.2.2.2 a h2
+      have hmas := mas_gate layer1 har a h2
+      have hm1 : 1 ≤ masF a := masF_pos a h2
+      have ihm := ih (masF a) (by rw [masF_eq_mas]; exact mas_lt a h2) hm1
+      have hne : ¬ (1 = a) := by omega
+      conv => { lhs; arg 2; unfold czNut }
+      rw [fromPath.eq_def]
+      simp only [czLS] at ihm ⊢
+      rcases capF_cases a h2 with hc2 | hc3
+      · simp [nock_exec, hl1, hne, cap_arm, cap.arm_at, hcap, hc2, mas_arm, mas.arm_at, hmas, ihm,
+          show ¬ a ≤ 1 by omega, ← capF_eq_cap, ← masF_eq_mas, Need.toNoun, Tag.none]
+      · simp [nock_exec, hl1, hne, cap_arm, cap.arm_at, hcap, hc3, mas_arm, mas.arm_at, hmas, ihm,
+          show ¬ a ≤ 1 by omega, ← capF_eq_cap, ← masF_eq_mas, Need.toNoun, Tag.none]
+
+/-- The head of a need that is not `%none` is not the tag `%none`. -/
+theorem need_head_ne (tgt : Need) (e : tgt ≠ Need.none) : ∃ hd tl, tgt.toNoun = C hd tl ∧ hd ≠ A Tag.none := by
   cases tgt with
-  | none => simp [nock_exec, Need.toNoun, Tag.none, sureLoop, pure, StateT.pure]
-  | this r => simp [nock_exec, Need.toNoun, Tag.none, Tag.this, sureLoop, crashM]
-  | both r h t => simp [nock_exec, Need.toNoun, Tag.none, Tag.both, sureLoop, crashM]
+  | none => exact absurd rfl e
+  | this r => exact ⟨_, _, rfl, by simp [Tag.this, Tag.none]⟩
+  | both r h t => exact ⟨_, _, rfl, by simp [Tag.both, Tag.none]⟩
   | pair p q =>
     obtain ⟨u, v, hp⟩ := cd_need_cell p
-    simp [nock_exec, Need.toNoun, Tag.none, hp, sureLoop, crashM]
+    exact ⟨_, _, rfl, by rw [hp]; exact fun h => by cases h⟩
+
+/-- `sure-loop` on `%none`: `gen` on a `%none` target; else, with `o` not in `soft`, the target at
+the axis of `.up` kerned from the register of `.up` (`sureNone`), a crash without `.up`. -/
+theorem cz_loop_none {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.SoftOut o) (REST : Noun)
+    (up : Option (Nat × Nat)) (hu : UpOK up) (tgt : Need) (g : Gen (TreapMap mugF)) :
+    nock (czLS (upNoun up) tgt.toNoun Need.none.toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up Need.none tgt g).map fun p => genNoun p.2 x := by
+  by_cases e : tgt = Need.none
+  · subst e
+    conv => { lhs; arg 2; unfold czLoop }
+    simp only [czLS, compCore]
+    generalize czBody = BD
+    generalize comp.door = Dr
+    simp [nock_exec, Need.toNoun, Tag.none, sureLoop, sureNone, pure, StateT.pure]
+  obtain ⟨hd, tl, et, hne⟩ := need_head_ne tgt e
+  have hne' : ¬ (A Tag.none = hd) := fun h => hne h.symm
+  simp only [Tag.none] at hne hne'
+  cases up with
+  | none =>
+    conv => { lhs; arg 2; unfold czLoop }
+    simp only [czLS, compCore, et]
+    generalize czBody = BD
+    generalize comp.door = Dr
+    simp [nock_exec, Need.toNoun, Tag.none, upNoun, unitNoun, sureLoop, sureNone, e, crashM, hne, hne']
+  | some u =>
+    obtain ⟨r, a⟩ := u
+    have ha := hu r a rfl
+    have hnut := cz_nut hc (C czDown (C (A 3) (czLS (upNoun (some (r, a))) tgt.toNoun Need.none.toNoun o REST
+      (compCore g x ctx)))) (upNoun (some (r, a))) Need.none.toNoun o REST (genNoun g x) tgt a ha
+    have hhas := crn_has x o hs
+    have hkn := comp_kern_need x ctx r (fromPath tgt a) g
+    have hD1 := comp_kn_at
+    have hD2 := comp_add_ops_at
+    conv => { lhs; arg 2; unfold czLoop }
+    simp only [sureLoop, sureNone, e, if_false, bind, StateT.bind]
+    simp only [czLS, compCore, et, upNoun, unitNoun, Need.toNoun, Tag.none] at hnut ⊢
+    cases ek : kernNeed r (fromPath tgt a) g with
+    | none =>
+      rw [ek] at hkn
+      simp only [compCore] at hkn
+      generalize czBody = BD at hnut ⊢
+      generalize comp.door = Dr at hD1 hD2 hkn hnut ⊢
+      simp [nock_exec, Need.toNoun, Tag.none, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas,
+        genNoun_soft, hD1, comp_kn_arm, hkn, hnut, hne, hne']
+    | some p =>
+      obtain ⟨ops, g1⟩ := p
+      rw [ek] at hkn
+      have hao := comp_add_ops x hc g1 o ops
+      simp only [compCore, Option.map_some] at hkn hao
+      generalize czBody = BD at hnut ⊢
+      generalize comp.door = Dr at hD1 hD2 hkn hao hnut ⊢
+      simp [nock_exec, Need.toNoun, Tag.none, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas,
+        genNoun_soft, hD1, comp_kn_arm, hkn, hD2, comp_add_ops_arm, hao, hnut, hne, hne']
 
 /-- `sure-loop` on `%this`, with `o` not in `soft`: `+kern-need`, then
 `+add-ops`. -/
 theorem cz_loop_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.SoftOut o) (REST : Noun)
-    (r : Nat) (tgt : Need) (g : Gen (TreapMap mugF)) :
-    nock (czLS tgt.toNoun (Need.this r).toNoun o REST (compCore g x ctx)) czLoop
-      = (sureLoop o (Need.this r) tgt g).map fun p => genNoun p.2 x := by
+    (up : Option (Nat × Nat)) (r : Nat) (tgt : Need) (g : Gen (TreapMap mugF)) :
+    nock (czLS (upNoun up) tgt.toNoun (Need.this r).toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up (Need.this r) tgt g).map fun p => genNoun p.2 x := by
   have hhas := crn_has x o hs
   have hkn := comp_kern_need x ctx r tgt g
   have hD1 := comp_kn_at
@@ -397,16 +522,19 @@ theorem cz_loop_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs 
 
 /-- The hypothesis of the recursion of `sure-loop` on a need. -/
 def CzLoopAt (ctx : Noun) (x : GenRest) (o : Nat) (REST : Noun) (n : Need) : Prop :=
-  ∀ (tgt : Need) (g : Gen (TreapMap mugF)),
-    nock (czLS tgt.toNoun n.toNoun o REST (compCore g x ctx)) czLoop = (sureLoop o n tgt g).map fun r => genNoun r.2 x
+  ∀ (up : Option (Nat × Nat)) (tgt : Need) (g : Gen (TreapMap mugF)), UpOK up →
+    nock (czLS (upNoun up) tgt.toNoun n.toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up n tgt g).map fun r => genNoun r.2 x
 
-/-- `sure-loop` on a cell: `gen` on a `%none` target, the halves against the
-halves of a cell target, a crash otherwise. -/
-theorem cz_loop_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (p q : Need)
-    (ihp : CzLoopAt ctx x o REST p) (ihq : CzLoopAt ctx x o REST q) (tgt : Need) (g : Gen (TreapMap mugF)) :
-    nock (czLS tgt.toNoun (Need.pair p q).toNoun o REST (compCore g x ctx)) czLoop
-      = (sureLoop o (Need.pair p q) tgt g).map fun r => genNoun r.2 x := by
+/-- `sure-loop` on a cell: `gen` on a `%none` target, the halves (`.up` one level down, the gate
+`down`) against the halves of a cell target, else the loop again on `%none` (`sureNone`). -/
+theorem cz_loop_pair {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.SoftOut o) (REST : Noun)
+    (p q : Need) (ihp : CzLoopAt ctx x o REST p) (ihq : CzLoopAt ctx x o REST q) (up : Option (Nat × Nat))
+    (hu : UpOK up) (tgt : Need) (g : Gen (TreapMap mugF)) :
+    nock (czLS (upNoun up) tgt.toNoun (Need.pair p q).toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up (Need.pair p q) tgt g).map fun r => genNoun r.2 x := by
   obtain ⟨a, b, hp⟩ := cd_need_cell p
+  have hnone := cz_loop_none hc x o hs REST up hu tgt g
   cases tgt with
   | none =>
     conv => { lhs; arg 2; unfold czLoop }
@@ -415,46 +543,53 @@ theorem cz_loop_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (p q : N
     generalize comp.door = Dr
     simp [nock_exec, Need.toNoun, Tag.none, hp, sureLoop, pure, StateT.pure]
   | this r =>
+    simp only [czLS, compCore, Need.toNoun, Tag.none, Tag.this, Tag.both] at hnone
     conv => { lhs; arg 2; unfold czLoop }
     simp only [czLS, compCore]
-    generalize czBody = BD
-    generalize comp.door = Dr
-    simp [nock_exec, Need.toNoun, Tag.none, Tag.this, hp, sureLoop, crashM]
+    rw [show sureLoop o up (Need.pair p q) (Need.this r) = sureLoop o up Need.none (Need.this r) from rfl]
+    generalize czBody = BD at hnone ⊢
+    generalize comp.door = Dr at hnone ⊢
+    simp [nock_exec, Need.toNoun, Tag.none, Tag.this, hp, hnone]
   | both r h t =>
+    simp only [czLS, compCore, Need.toNoun, Tag.none, Tag.this, Tag.both] at hnone
     conv => { lhs; arg 2; unfold czLoop }
     simp only [czLS, compCore]
-    generalize czBody = BD
-    generalize comp.door = Dr
-    simp [nock_exec, Need.toNoun, Tag.none, Tag.both, hp, sureLoop, crashM]
+    rw [show sureLoop o up (Need.pair p q) (Need.both r h t) = sureLoop o up Need.none (Need.both r h t) from rfl]
+    generalize czBody = BD at hnone ⊢
+    generalize comp.door = Dr at hnone ⊢
+    simp [nock_exec, Need.toNoun, Tag.none, Tag.both, hp, hnone]
   | pair tp tq =>
     obtain ⟨a', b', htp⟩ := cd_need_cell tp
-    have h1 := ihp tp g
+    have hd2 := cz_down hc up hu 2 (by decide) (Need.pair tp tq).toNoun (Need.pair p q).toNoun o REST (genNoun g x)
+    have hd3 := cz_down hc up hu 3 (by decide) (Need.pair tp tq).toNoun (Need.pair p q).toNoun o REST (genNoun g x)
+    have h1 := ihp (upDown up 2) tp g (upOK_down hu 2 (by decide))
     simp only [czLS, compCore] at h1
+    simp only [czLS, compCore, Need.toNoun, Tag.none, hp, htp] at hd2 hd3
     rw [hp, htp] at h1
     conv => { lhs; arg 2; unfold czLoop }
     simp only [sureLoop, bind, StateT.bind]
-    cases e1 : sureLoop o p tp g with
+    cases e1 : sureLoop o (upDown up 2) p tp g with
     | none =>
       rw [e1] at h1
       simp only [czLS, compCore]
-      generalize czBody = BD at h1 ⊢
-      generalize comp.door = Dr at h1 ⊢
-      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1]
+      generalize czBody = BD at h1 hd2 hd3 ⊢
+      generalize comp.door = Dr at h1 hd2 hd3 ⊢
+      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1, hd2]
     | some r1 =>
       obtain ⟨u, g1⟩ := r1
       rw [e1] at h1
-      have h2 := ihq tq g1
+      have h2 := ihq (upDown up 3) tq g1 (upOK_down hu 3 (by decide))
       simp only [czLS, compCore] at h2
       simp only [czLS, compCore, Option.map_some] at h1 ⊢
-      generalize czBody = BD at h1 h2 ⊢
-      generalize comp.door = Dr at h1 h2 ⊢
-      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1, h2]
+      generalize czBody = BD at h1 h2 hd2 hd3 ⊢
+      generalize comp.door = Dr at h1 h2 hd2 hd3 ⊢
+      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1, h2, hd2, hd3]
 
 /-- `sure-loop` on `%both` against `%this`: the `%mov`. -/
-theorem cz_loop_both_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) (r : Nat)
-    (h t : Need) (d : Nat) (g : Gen (TreapMap mugF)) :
-    nock (czLS (Need.this d).toNoun (Need.both r h t).toNoun o REST (compCore g x ctx)) czLoop
-      = (sureLoop o (Need.both r h t) (Need.this d) g).map fun p => genNoun p.2 x := by
+theorem cz_loop_both_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun)
+    (up : Option (Nat × Nat)) (r : Nat) (h t : Need) (d : Nat) (g : Gen (TreapMap mugF)) :
+    nock (czLS (upNoun up) (Need.this d).toNoun (Need.both r h t).toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up (Need.both r h t) (Need.this d) g).map fun p => genNoun p.2 x := by
   have hD2 := comp_add_ops_at
   have hao := comp_add_ops x hc g o [Pole.mov r d]
   simp only [listNoun, Pole.toNoun, Tag.mov] at hao
@@ -468,18 +603,19 @@ theorem cz_loop_both_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat)
   · have e' : ¬ (d = r) := fun h => e h.symm
     simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, e, e', hD2, comp_add_ops_arm, hao]
 
-/-- `sure-loop` on `%both` against a cell: the halves. -/
-theorem cz_loop_both_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (r : Nat) (h t : Need)
-    (ihh : CzLoopAt ctx x o REST h) (iht : CzLoopAt ctx x o REST t) (tp tq : Need) (g : Gen (TreapMap mugF)) :
-    nock (czLS (Need.pair tp tq).toNoun (Need.both r h t).toNoun o REST (compCore g x ctx)) czLoop
-      = (sureLoop o (Need.both r h t) (Need.pair tp tq) g).map fun p => genNoun p.2 x := by
+/-- `sure-loop` on `%both` against a cell: the halves, `.up` the `%both`'s register. -/
+theorem cz_loop_both_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (up : Option (Nat × Nat)) (r : Nat)
+    (h t : Need) (ihh : CzLoopAt ctx x o REST h) (iht : CzLoopAt ctx x o REST t) (tp tq : Need)
+    (g : Gen (TreapMap mugF)) :
+    nock (czLS (upNoun up) (Need.pair tp tq).toNoun (Need.both r h t).toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up (Need.both r h t) (Need.pair tp tq) g).map fun p => genNoun p.2 x := by
   obtain ⟨a', b', htp⟩ := cd_need_cell tp
-  have h1 := ihh tp g
-  simp only [czLS, compCore] at h1
+  have h1 := ihh (some (r, 2)) tp g (upOK_some r 2 (by decide))
+  simp only [czLS, compCore, upNoun, unitNoun] at h1
   rw [htp] at h1
   conv => { lhs; arg 2; unfold czLoop }
   simp only [sureLoop, bind, StateT.bind]
-  cases e1 : sureLoop o h tp g with
+  cases e1 : sureLoop o (some (r, 2)) h tp g with
   | none =>
     rw [e1] at h1
     simp only [czLS, compCore]
@@ -489,19 +625,20 @@ theorem cz_loop_both_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (r 
   | some r1 =>
     obtain ⟨u, g1⟩ := r1
     rw [e1] at h1
-    have h2 := iht tq g1
-    simp only [czLS, compCore] at h2
+    have h2 := iht (some (r, 3)) tq g1 (upOK_some r 3 (by decide))
+    simp only [czLS, compCore, upNoun, unitNoun] at h2
     simp only [czLS, compCore, Option.map_some] at h1 ⊢
     generalize czBody = BD at h1 h2 ⊢
     generalize comp.door = Dr at h1 h2 ⊢
     simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, htp, h1, h2]
 
-/-- `sure-loop` on `%both` against `%both`: the `%mov`, then the halves. -/
-theorem cz_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) (r : Nat)
-    (h t : Need) (ihh : CzLoopAt ctx x o REST h) (iht : CzLoopAt ctx x o REST t) (d : Nat) (th tt : Need)
-    (g : Gen (TreapMap mugF)) :
-    nock (czLS (Need.both d th tt).toNoun (Need.both r h t).toNoun o REST (compCore g x ctx)) czLoop
-      = (sureLoop o (Need.both r h t) (Need.both d th tt) g).map fun p => genNoun p.2 x := by
+/-- `sure-loop` on `%both` against `%both`: the `%mov`, then the halves, `.up` the `%both`'s
+register. -/
+theorem cz_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun)
+    (up : Option (Nat × Nat)) (r : Nat) (h t : Need) (ihh : CzLoopAt ctx x o REST h) (iht : CzLoopAt ctx x o REST t)
+    (d : Nat) (th tt : Need) (g : Gen (TreapMap mugF)) :
+    nock (czLS (upNoun up) (Need.both d th tt).toNoun (Need.both r h t).toNoun o REST (compCore g x ctx)) czLoop
+      = (sureLoop o up (Need.both r h t) (Need.both d th tt) g).map fun p => genNoun p.2 x := by
   have hD2 := comp_add_ops_at
   have hao := comp_add_ops x hc g o [Pole.mov r d]
   simp only [listNoun, Pole.toNoun, Tag.mov] at hao
@@ -525,9 +662,9 @@ theorem cz_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat)
     | some r0 =>
       obtain ⟨u0, g0⟩ := r0
       rw [e0] at hao
-      have h1 := ihh th g0
-      simp only [czLS, compCore] at h1
-      cases e1 : sureLoop o h th g0 with
+      have h1 := ihh (some (r, 2)) th g0 (upOK_some r 2 (by decide))
+      simp only [czLS, compCore, upNoun, unitNoun] at h1
+      cases e1 : sureLoop o (some (r, 2)) h th g0 with
       | none =>
         rw [e1] at h1
         simp only [czLS, compCore, Option.map_some] at hao ⊢
@@ -537,8 +674,8 @@ theorem cz_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat)
       | some r1 =>
         obtain ⟨u1, g1⟩ := r1
         rw [e1] at h1
-        have h2 := iht tt g1
-        simp only [czLS, compCore] at h2
+        have h2 := iht (some (r, 3)) tt g1 (upOK_some r 3 (by decide))
+        simp only [czLS, compCore, upNoun, unitNoun] at h2
         simp only [czLS, compCore, Option.map_some] at hao h1 ⊢
         generalize czBody = BD at h1 h2 ⊢
         generalize comp.door = Dr at hD2 hao h1 h2 ⊢
@@ -547,13 +684,14 @@ theorem cz_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat)
 /-- **The trap `sure-loop`** is `sureLoop`, with `o` not in `soft`. -/
 theorem cz_loop {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.SoftOut o) (REST : Noun) :
     ∀ ned : Need, CzLoopAt ctx x o REST ned
-  | Need.none => fun tgt g => cz_loop_none x o REST tgt g
-  | Need.this r => fun tgt g => cz_loop_this hc x o hs REST r tgt g
-  | Need.pair p q => fun tgt g => cz_loop_pair x o REST p q (cz_loop hc x o hs REST p) (cz_loop hc x o hs REST q) tgt g
+  | Need.none => fun up tgt g hu => cz_loop_none hc x o hs REST up hu tgt g
+  | Need.this r => fun up tgt g _ => cz_loop_this hc x o hs REST up r tgt g
+  | Need.pair p q => fun up tgt g hu =>
+      cz_loop_pair hc x o hs REST p q (cz_loop hc x o hs REST p) (cz_loop hc x o hs REST q) up hu tgt g
   | Need.both r h t => by
     have ihh := cz_loop hc x o hs REST h
     have iht := cz_loop hc x o hs REST t
-    intro tgt g
+    intro up tgt g _
     cases tgt with
     | none =>
       conv => { lhs; arg 2; unfold czLoop }
@@ -561,9 +699,9 @@ theorem cz_loop {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.S
       generalize czBody = BD
       generalize comp.door = Dr
       simp [nock_exec, Need.toNoun, Tag.none, Tag.both, sureLoop, pure, StateT.pure]
-    | this d => exact cz_loop_both_this hc x o REST r h t d g
-    | pair tp tq => exact cz_loop_both_pair x o REST r h t ihh iht tp tq g
-    | both d th tt => exact cz_loop_both_both hc x o REST r h t ihh iht d th tt g
+    | this d => exact cz_loop_both_this hc x o REST up r h t d g
+    | pair tp tq => exact cz_loop_both_pair x o REST up r h t ihh iht tp tq g
+    | both d th tt => exact cz_loop_both_both hc x o REST up r h t ihh iht d th tt g
 
 /-! ## The gate -/
 
@@ -602,12 +740,12 @@ theorem cz_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (x : GenRest) (o : 
     | some r =>
       obtain ⟨tgt, g1⟩ := r
       rw [e2] at hsrl
-      have hl := cz_loop hc x o hs (C (lazyNoun s) less.toNoun) ned tgt g1
-      simp only [czLS, compCore] at hl
+      have hl := cz_loop hc x o hs (C (lazyNoun s) less.toNoun) ned Option.none tgt g1 upOK_none
+      simp only [czLS, compCore, upNoun, unitNoun] at hl
       conv => { lhs; arg 2; unfold czBody czX }
       simp only [czOrig, compCore, Option.bind_some, Option.map_some] at hsrl ⊢
       generalize czSrl = SR at hsrl ⊢
-      cases e3 : sureLoop o ned tgt g1 with
+      cases e3 : sureLoop o Option.none ned tgt g1 with
       | none =>
         rw [e3] at hl
         unfold czTail

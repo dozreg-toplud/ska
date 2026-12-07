@@ -171,7 +171,7 @@ theorem memDoneCallS2_congr {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {ord
 /-- **`MemFinS2` from its open items** (track W15): at every `ord` of the collapse and every answer
 of `+need-ord-alloc-regs`, both finishes answer (`Comp.finishLFCS2_of`; the pessimized need's
 facts from `kept_covers`, `kept_alloc`, `ordAlloc_bakeNeedOrd`, `bakeNeed_nb`) from
-* `CovNode` at every node (a model fact of the collapse; FALSE in the current Hoon, guard `W14`),
+* `CovNode` at every node (a model fact of the collapse; holds with the fallback to a `%both`'s register, guard `W14`),
 * `+soft-done`: its answer (track W16: the rest of `SoftDoneFin`, that it keeps the graphs, is
   `Comp.softDoneFin_fin`; its frame `SoftDoneSt` is `Raw.softDoneSt_treap`),
 * no block leads to the `%done` run's entry (`hent`, a model fact of the run; executed at the 501

@@ -16,7 +16,11 @@ Result: NOTHING FAILS.  At the 2250 nodes (1502 with a target that is not `%none
 and `+sure-require-look` answer and the cover `covB` holds; `needToOrd nedF = ord` at every run.
 The climb order `OrdLe` FAILS at 2 nodes, both a `%both` of the allocated need over a `%this` of the
 target (the sure need takes the whole noun where the collapse keeps the noun and its parts): the
-collapse fact `+coerce-lazy` needs is the cover `CovOrd`, not `OrdLe`. -/
+collapse fact `+coerce-lazy` needs is the cover `CovOrd`, not `OrdLe`.  Track L2: `covB` is now
+`covB true false` (`CovNode` since the author's patch of `+coerce-lazy`: a part the collapse leaves
+out under a `%both` is read from the `%both`'s register); the old cover `covB false false` is the
+last fact of `nodeFacts`.  Same result at the 2250 nodes; at W14's witness below the new cover holds
+at every node, the old one fails at one. -/
 
 namespace Formalization.SkaModel.SccLoop.FinCoverCheck
 
@@ -26,17 +30,19 @@ open Formalization.SkaModel.SccLoop.SoftCheck
 open Formalization.Compiler (TreapMap)
 open Formalization.Hoon (mugF)
 
-/-- `CovOrd` as a `Bool`: what `sure-loop` accepts of (source, target) shapes. -/
-def covB : NeedOrd → NeedOrd → Bool
-  | NeedOrd.none, t => t == NeedOrd.none
+/-- `CovOrd fb u` as a `Bool`: what `sure-loop` accepts of (source, target) shapes (`fb`: a part
+may be read from the register of a `%both` above, as since the author's patch of `+coerce-lazy`;
+`u`: such a register is above). -/
+def covB (fb u : Bool) : NeedOrd → NeedOrd → Bool
+  | NeedOrd.none, t => u || t == NeedOrd.none
   | NeedOrd.this, _ => true
   | NeedOrd.pair _ _, NeedOrd.none => true
-  | NeedOrd.pair p q, NeedOrd.pair a b => covB p a && covB q b
-  | NeedOrd.pair _ _, _ => false
+  | NeedOrd.pair p q, NeedOrd.pair a b => covB fb u p a && covB fb u q b
+  | NeedOrd.pair _ _, _ => u
   | NeedOrd.both _ _, NeedOrd.none => true
   | NeedOrd.both _ _, NeedOrd.this => true
-  | NeedOrd.both p q, NeedOrd.pair a b => covB p a && covB q b
-  | NeedOrd.both p q, NeedOrd.both a b => covB p a && covB q b
+  | NeedOrd.both p q, NeedOrd.pair a b => covB fb fb p a && covB fb fb q b
+  | NeedOrd.both p q, NeedOrd.both a b => covB fb fb p a && covB fb fb q b
 
 /-- `OrdLe` as a `Bool`. -/
 def ordLeB : NeedOrd → NeedOrd → Bool
@@ -58,7 +64,8 @@ def lzListB : List (Nat × Lazy LS) → List (Sure LS)
   | (_, i) :: r => lzList i ++ lzListB r
 end
 
-/-- At one node: [coerceLok answers, sure-require-look answers, covB, ordLeB, tgt not none]. -/
+/-- At one node: [coerceLok answers, sure-require-look answers, covB (`CovNode`: `fb` true, no
+register above the root), ordLeB, tgt not none, the old cover `covB false false`]. -/
 def nodeFacts (nedF : Need) (ord : NeedOrd) (cape : Cape) (g : Comp.Gen (TreapMap mugF)) (s : Sure LS) : List Bool :=
   match coerceLok s.lok cape nedF with
   | Option.none => [false]
@@ -66,8 +73,8 @@ def nodeFacts (nedF : Need) (ord : NeedOrd) (cape : Cape) (g : Comp.Gen (TreapMa
     match (sureRequireLook (Map := TreapMap mugF) (⟨s.ned, lok'⟩ : Sure LS)) g with
     | Option.none => [true, false]
     | some (tgt, _) =>
-      [true, true, covB (needToOrd nedF) (needToOrd tgt), ordLeB (needToOrd tgt) ord,
-       needToOrd tgt != NeedOrd.none]
+      [true, true, covB true false (needToOrd nedF) (needToOrd tgt), ordLeB (needToOrd tgt) ord,
+       needToOrd tgt != NeedOrd.none, covB false false (needToOrd nedF) (needToOrd tgt)]
 
 /-- Per record: (nodes, nodes failing a cover fact, nodes failing `OrdLe`, nodes with a target,
 `needToOrd nedF = ord`). -/
@@ -133,7 +140,8 @@ def leFails (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool
    (NeedOrd.pair NeedOrd.none (NeedOrd.pair (NeedOrd.both NeedOrd.this (NeedOrd.pair (NeedOrd.pair NeedOrd.this NeedOrd.none) NeedOrd.none)) NeedOrd.none),
     NeedOrd.pair NeedOrd.none (NeedOrd.pair NeedOrd.this NeedOrd.none))]
 
-/-! ## `CovNode` is FALSE in general (track W14): a lazy need the collapse does not cover
+/-! ## W14's witness: the collapse leaves a part out; the whole register covers it (track L2)
+Before the author's patch of `+coerce-lazy` (track L2) `CovNode` was FALSE here (track W14):
 
 The root needs the whole subject; fork A's yes branch needs `[X1 X2]` (4 and 3 registers), fork C's
 yes branch `[~ Y]` (6 registers), both no branches nothing; the cape is cells down to `[& |]`.
@@ -143,7 +151,9 @@ The fixed point is `%this` at the root (A and C each cap under the parent's `%bo
 whose head `%none` does not cover `X1`: `sure-loop` crashes at fork A's yes node.  The SAME `ord`
 and the SAME crash (`?>  ?=(%none -.ned-target)` with the target `X1`) on the real compiler:
 `formalization-keep/scratch-2026-12-06/track-w14/hoon/covnode3.hoon` (`+ska-poke` of the bell, then
-`+compile-scc-in`: exit 1; instrumented copy `lib-w14.hoon`, output `covnode5.out`). -/
+`+compile-scc-in`: exit 1; instrumented copy `lib-w14.hoon`, output `covnode5.out`).  Since the
+patch `sure-loop` reads `X1` from the register of the root `%both` (its `.up`), so the cover with the
+fallback (`covB true false`, `CovNode`) holds at every node, and the patched compiler compiles it. -/
 namespace W14
 
 def T (r : Nat) : Need := Need.this r
@@ -160,19 +170,23 @@ def lazW : Lazy LS :=
   Lazy.mk ⟨T 0, ⟨[]⟩⟩ [((0, lz (P X1 X2)), (0, lz Need.none)), ((0, lz (P Need.none Y)), (0, lz Need.none))] []
 
 /-- The facts at the nodes (root, A yes, A no, C yes, C no): [`coerceLok`, `+sure-require-look`,
-`covB`]. -/
+`covB true false` (`CovNode` since the author's patch), the old cover `covB false false`]. -/
 def factsW : List (List Bool) :=
   match shapeColT lazW capeW with
   | some ord =>
     match needOrdAllocRegs (Map := TreapMap mugF) ord gen0 with
-    | some (nedF, g2) => (lzList lazW).map fun s => (nodeFacts nedF ord capeW g2 s).take 3
+    | some (nedF, g2) => (lzList lazW).map fun s =>
+        let f := nodeFacts nedF ord capeW g2 s
+        f.take 3 ++ [f.getD 5 false]
     | Option.none => []
   | Option.none => []
 
 -- the collapse is `[%both ~ Y]`, as the compiler's `+shape-collapse` of the real run
 #guard shapeColT lazW capeW = some (NeedOrd.both NeedOrd.none (needToOrd Y))
--- the cover fails at fork A's yes node only
-#guard factsW = [[true, true, true], [true, true, false], [true, true, true], [true, true, true], [true, true, true]]
+-- the new cover (`CovNode`, the whole register of the `%both` above) holds at every node; the old
+-- one (the compiler before the patch crashed) fails at fork A's yes node only
+#guard factsW = [[true, true, true, true], [true, true, true, false], [true, true, true, true],
+  [true, true, true, true], [true, true, true, true]]
 
 end W14
 

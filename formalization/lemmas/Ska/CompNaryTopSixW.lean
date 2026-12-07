@@ -138,7 +138,7 @@ theorem coerceLazy_bunt {ned : Need} (hned : ∀ r, ned ≠ Need.this r) (less :
     sureRequireLook_bunt g]
   simp only [Option.bind_some]
   cases ned with
-  | none => simp [sureLoop, pure_apply]
+  | none => simp [sureLoop, sureNone, pure_apply]
   | this r => exact absurd rfl (hned r)
   | pair p q => simp [sureLoop, pure_apply]
   | both r h t => simp [sureLoop, pure_apply]

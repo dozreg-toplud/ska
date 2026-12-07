@@ -163,7 +163,7 @@ theorem raw_coerce {S : Type} [HoonSet S] {ned : Need} {o : Nat} {laz : Sure S} 
   have b2 : g2.blocks = g.blocks := by rw [e2]
   have keepT : ∀ y, NMem laz.ned y → NMem tgt y := fun y hy => sureRequireLook_keeps ht hy
   have mT : ∀ y, NMem tgt y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g2.re) := L.mem
-  obtain ⟨S3, bo3, l3, A, get3, rf3, cv3, df3⟩ := raw_sureLoop ned tgt g2 g' b u S2 (by rw [b2]; exact hb)
+  obtain ⟨S3, bo3, l3, A, get3, rf3, cv3, df3⟩ := raw_sureLoop ned Option.none ned tgt g2 g' b u S2 (by rw [b2]; exact hb)
     (L.dist dl nl)
     (fun y hy => by rcases mT y hy with e | e
                     · have := nl y e; omega
@@ -177,7 +177,7 @@ theorem raw_coerce {S : Type} [HoonSet S] {ned : Need} {o : Nat} {laz : Sure S} 
       rw [b2] at d
       rcases mT y hy with e | e
       · exact hf y e d
-      · have := h.defd_lt d; omega) hc
+      · have := h.defd_lt d; omega) (fun _ h => h) nofun hc
   refine ⟨S3, by rw [bo3, e2], by omega, A, fun k => by rw [get3, b2], rf3, fun y hy => cv3 y (keepT y hy),
     fun y hy => ?_⟩
   rcases df3 y hy with e | e

@@ -124,32 +124,47 @@ def coerceLok (lok : S) (less : Cape) (ned : Need) : Option S :=
       if axe = 0 then Option.none else
       if axeInNeedL axe ned then some s else some (HoonSet.put s axe)) (some HoonSet.empty)
 
+/-- `down` of `sure-loop`: `.up` one level down, into the head (`a = 2`) or
+the tail (`a = 3`). -/
+def upDown (up : Option (Nat × Nat)) (a : Nat) : Option (Nat × Nat) :=
+  up.map fun u => (u.1, Hoon.pegF u.2 a)
+
+/-- `sure-loop` at a `%none` part of the input need: `gen` on a `%none`
+target, else the target wrapped at the axis of `.up` (`ned-up`, the loop of
+`+from-sure`) is kerned from the register of `.up`. -/
+def sureNone (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : CM Map Unit :=
+  if tgt = Need.none then pure () else
+  match up with
+  | Option.none => crashM
+  | some (r, a) => do let ops ← kernNeed r (fromPath tgt a); addOps o ops
+
 /-- The loop `sure-loop` of `+coerce-lazy`: the input need `ned` against the
-need `tgt` the code wants, ops into block `o`. -/
-def sureLoop (o : Nat) : Need → Need → CM Map Unit
-  | Need.none, tgt => if tgt = Need.none then pure () else crashM
-  | Need.this r, tgt => do let ops ← kernNeed r tgt; addOps o ops
-  | Need.pair p q, tgt =>
+need `tgt` the code wants, ops into block `o`.  `up` is `.up`: the register
+of the nearest `%both` above and the axis of `ned` in it. -/
+def sureLoop (o : Nat) : Option (Nat × Nat) → Need → Need → CM Map Unit
+  | up, Need.none, tgt => sureNone o up tgt
+  | _, Need.this r, tgt => do let ops ← kernNeed r tgt; addOps o ops
+  | up, Need.pair p q, tgt =>
       match tgt with
       | Need.none => pure ()
-      | Need.pair tp tq => do sureLoop o p tp; sureLoop o q tq
-      | _ => crashM
-  | Need.both r h t, tgt =>
+      | Need.pair tp tq => do sureLoop o (upDown up 2) p tp; sureLoop o (upDown up 3) q tq
+      | _ => sureNone o up tgt
+  | _, Need.both r h t, tgt =>
       match tgt with
       | Need.none => pure ()
       | Need.this d => if r = d then crashM else addOps o [Pole.mov r d]
-      | Need.pair tp tq => do sureLoop o h tp; sureLoop o t tq
+      | Need.pair tp tq => do sureLoop o (some (r, 2)) h tp; sureLoop o (some (r, 3)) t tq
       | Need.both d th tt =>
           if r = d then crashM else do
             addOps o [Pole.mov r d]
-            sureLoop o h th
-            sureLoop o t tt
+            sureLoop o (some (r, 2)) h th
+            sureLoop o (some (r, 3)) t tt
 
 /-- `+coerce-lazy` on a fork-free lazy need, with `soft` empty. -/
 def coerceLazy (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) : CM Map Unit := do
   let lok ← (fun g => (coerceLok laz.lok less ned).map fun l => (l, g) : CM Map S)
   let tgt ← sureRequireLook ⟨laz.ned, lok⟩
-  sureLoop o ned tgt
+  sureLoop o Option.none ned tgt
 
 /-! ## `+to-straight` -/
 

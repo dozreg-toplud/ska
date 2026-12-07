@@ -226,8 +226,13 @@ theorem collapseLazyAtomLS_ssim (nex : NextL S) :
     SSim (Map := Map) B rg (collapseLazyAtomLS nex) (collapseLazyAtomLS nex) := by
   unfold collapseLazyAtomLS; cmsim
 
-theorem sureLoopS_ssim (o : Nat) (ned tgt : Need) : SSim (Map := Map) B rg (sureLoopS o ned tgt) (sureLoopS o ned tgt) := by
-  fun_induction sureLoopS (Map := Map) o ned tgt <;> cmsim
+theorem sureNoneS_ssim (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
+    SSim (Map := Map) B rg (sureNoneS o up tgt) (sureNoneS o up tgt) := by
+  unfold sureNoneS; cmsim
+
+theorem sureLoopS_ssim (o : Nat) (up : Option (Nat × Nat)) (ned tgt : Need) :
+    SSim (Map := Map) B rg (sureLoopS o up ned tgt) (sureLoopS o up ned tgt) := by
+  fun_induction sureLoopS (Map := Map) o up ned tgt <;> cmsim
 
 theorem coerceLazyS_ssim (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     SSim (Map := Map) B rg (coerceLazyS ned o laz less) (coerceLazyS ned o laz less) := by

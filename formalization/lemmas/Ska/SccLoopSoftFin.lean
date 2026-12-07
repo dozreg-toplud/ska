@@ -42,32 +42,40 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## `+coerce-lazy` with soft calls -/
 
+/-- `sureNone` with `+soft-ask` in a soft block: the `%none` part of the input need. -/
+def sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : CMS Map Unit :=
+  if tgt = Need.none then pure () else
+  match up with
+  | Option.none => liftS crashM
+  | some (r, a) => withSoft fun sf => if sf o then softAsk o r (fromPath tgt a) else
+      liftS (do let ops ← kernNeed r (fromPath tgt a); addOps o ops)
+
 /-- The loop `sure-loop` of `+coerce-lazy` with `+soft-ask` at a `%this` in a soft block. -/
-def sureLoopS (o : Nat) : Need → Need → CMS Map Unit
-  | Need.none, tgt => if tgt = Need.none then pure () else liftS crashM
-  | Need.this r, tgt => withSoft fun sf => if sf o then softAsk o r tgt else
+def sureLoopS (o : Nat) : Option (Nat × Nat) → Need → Need → CMS Map Unit
+  | up, Need.none, tgt => sureNoneS o up tgt
+  | _, Need.this r, tgt => withSoft fun sf => if sf o then softAsk o r tgt else
       liftS (do let ops ← kernNeed r tgt; addOps o ops)
-  | Need.pair p q, tgt =>
+  | up, Need.pair p q, tgt =>
       match tgt with
       | Need.none => pure ()
-      | Need.pair tp tq => do sureLoopS o p tp; sureLoopS o q tq
-      | _ => liftS crashM
-  | Need.both r h t, tgt =>
+      | Need.pair tp tq => do sureLoopS o (upDown up 2) p tp; sureLoopS o (upDown up 3) q tq
+      | _ => sureNoneS o up tgt
+  | _, Need.both r h t, tgt =>
       match tgt with
       | Need.none => pure ()
       | Need.this d => if r = d then liftS crashM else liftS (addOps o [Pole.mov r d])
-      | Need.pair tp tq => do sureLoopS o h tp; sureLoopS o t tq
+      | Need.pair tp tq => do sureLoopS o (some (r, 2)) h tp; sureLoopS o (some (r, 3)) t tq
       | Need.both d th tt =>
           if r = d then liftS crashM else do
             liftS (addOps o [Pole.mov r d])
-            sureLoopS o h th
-            sureLoopS o t tt
+            sureLoopS o (some (r, 2)) h th
+            sureLoopS o (some (r, 3)) t tt
 
 /-- `+coerce-lazy` on one node, soft calls read. -/
 def coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) : CMS Map Unit := do
   let lok ← liftS (fun g => (coerceLok laz.lok less ned).map fun l => (l, g) : CM Map S)
   let tgt ← liftS (sureRequireLook ⟨laz.ned, lok⟩)
-  sureLoopS o ned tgt
+  sureLoopS o Option.none ned tgt
 
 mutual
 /-- **`+coerce-lazy`** (line 6805) with soft calls: the node, then the bonds, then the forks. -/

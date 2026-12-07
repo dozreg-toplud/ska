@@ -122,35 +122,83 @@ theorem sask_gate {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (st : GenSf (Trea
 
 /-- The hypothesis of the recursion of `sure-loop` on a need, the soft map threaded. -/
 def CzLoopAtS (ctx : Noun) (x : GenRest) (o : Nat) (REST : Noun) (n : Need) : Prop :=
-  ∀ (tgt : Need) (st : GenSf (TreapMap mugF)),
-    nock (czLS tgt.toNoun n.toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o n tgt st).map fun r => genNoun r.2.g (czSx x r.2.soft)
+  ∀ (up : Option (Nat × Nat)) (tgt : Need) (st : GenSf (TreapMap mugF)), UpOK up →
+    nock (czLS (upNoun up) tgt.toNoun n.toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
+      = (sureLoopS o up n tgt st).map fun r => genNoun r.2.g (czSx x r.2.soft)
 
 /-- A step on the `Gen` part only. -/
 theorem czS_lift (x : GenRest) (m : CM (TreapMap mugF) Unit) (st : GenSf (TreapMap mugF)) :
     (liftS m st).map (fun p => genNoun p.2.g (czSx x p.2.soft)) = (m st.g).map fun p => genNoun p.2 (czSx x st.soft) := by
   unfold liftS; cases m st.g <;> rfl
 
-theorem czS_loop_none {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (tgt : Need) (st : GenSf (TreapMap mugF)) :
-    nock (czLS tgt.toNoun Need.none.toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o Need.none tgt st).map fun r => genNoun r.2.g (czSx x r.2.soft) := by
-  rw [cz_loop_none (czSx x st.soft) o REST tgt st.g]
-  by_cases e : tgt = Need.none
-  · subst e; simp [sureLoop, sureLoopS, pure, StateT.pure]
-  · simp only [sureLoop, sureLoopS, e, if_false]
-    rw [czS_lift]
+/-- `o` not a key of the soft map: `SoftOut` of the rest. -/
+theorem czS_softOut (x : GenRest) (st : GenSf (TreapMap mugF)) (o : Nat) (hget : HoonMap.get st.soft o = none) :
+    (czSx x st.soft).SoftOut o := by
+  have hgF := getF_hoonMap Compiler.SoftCall.toNoun st.soft o
+  rw [hget] at hgF
+  unfold GenRest.SoftOut czSx softMapNoun; simpa [unitNoun] using hgF
 
-theorem czS_loop_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) (r : Nat) (tgt : Need)
-    (st : GenSf (TreapMap mugF)) :
-    nock (czLS tgt.toNoun (Need.this r).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o (Need.this r) tgt st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
+/-- `sure-loop` on `%none` with the soft map: in a soft block the target at the axis of `.up` is
+asked (`+soft-ask`) from the register of `.up`. -/
+theorem czS_loop_none {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun)
+    (up : Option (Nat × Nat)) (hu : UpOK up) (tgt : Need) (st : GenSf (TreapMap mugF)) :
+    nock (czLS (upNoun up) tgt.toNoun Need.none.toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
+      = (sureLoopS o up Need.none tgt st).map fun r => genNoun r.2.g (czSx x r.2.soft) := by
+  by_cases e : tgt = Need.none
+  · subst e
+    conv => { lhs; arg 2; unfold czLoop }
+    simp only [czLS, compCore]
+    generalize czBody = BD
+    generalize comp.door = Dr
+    simp [nock_exec, Need.toNoun, Tag.none, sureLoopS, sureNoneS, pure, StateT.pure]
+  obtain ⟨hd, tl, et, hne⟩ := need_head_ne tgt e
+  have hne' : ¬ (A Tag.none = hd) := fun h => hne h.symm
+  simp only [Tag.none] at hne hne'
+  cases up with
+  | none =>
+    conv => { lhs; arg 2; unfold czLoop }
+    simp only [czLS, compCore, et]
+    generalize czBody = BD
+    generalize comp.door = Dr
+    simp [nock_exec, Need.toNoun, Tag.none, upNoun, unitNoun, sureLoopS, sureNoneS, e, liftS, crashM, hne, hne']
+  | some u =>
+    obtain ⟨r, a⟩ := u
+    cases hget : HoonMap.get st.soft o with
+    | none =>
+      rw [cz_loop_none hc (czSx x st.soft) o (czS_softOut x st o hget) REST (some (r, a)) hu tgt st.g]
+      simp only [sureLoop, sureLoopS, sureNone, sureNoneS, e, if_false, withSoft, GenSf.isSoft, hget,
+        Option.isSome_none, Bool.false_eq_true]
+      rw [czS_lift]
+    | some c =>
+      have hgF := getF_hoonMap Compiler.SoftCall.toNoun st.soft o
+      rw [hget] at hgF
+      have ha := hu r a rfl
+      have hhas := has_gate layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (A o) (softMapNoun st.soft) _ hgF
+      have hsk := sask_gate hc x st o r (fromPath tgt a) c hget
+      have hA := sask_at
+      have hnut := cz_nut hc (C czDown (C (A 3) (czLS (upNoun (some (r, a))) tgt.toNoun Need.none.toNoun o REST
+        (compCore st.g (czSx x st.soft) ctx)))) (upNoun (some (r, a))) Need.none.toNoun o REST
+        (genNoun st.g (czSx x st.soft)) tgt a ha
+      simp only [sureLoopS, sureNoneS, e, if_false, withSoft, GenSf.isSoft, hget, Option.isSome_some, if_true]
+      conv => { lhs; arg 2; unfold czLoop }
+      simp only [czLS, compCore, et, upNoun, unitNoun, Need.toNoun, Tag.none] at hsk hnut ⊢
+      simp only [genNoun, czSx] at hnut
+      generalize czBody = BD at hnut ⊢
+      generalize comp.door = Dr at hsk hA hnut ⊢
+      generalize (softAsk o r (fromPath tgt a) st).map (fun p => genNoun p.2.g (czSx x p.2.soft)) = R at hsk
+      simp [nock_exec, Need.toNoun, Tag.none, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas,
+        czSx, genNoun, unitNoun, loob, hA, saskArm, saskBunt, hnut, hne, hne']
+      simp only [czSx] at hsk
+      exact hsk
+
+theorem czS_loop_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun)
+    (up : Option (Nat × Nat)) (r : Nat) (tgt : Need) (st : GenSf (TreapMap mugF)) :
+    nock (czLS (upNoun up) tgt.toNoun (Need.this r).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
+      = (sureLoopS o up (Need.this r) tgt st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
   have hgF := getF_hoonMap Compiler.SoftCall.toNoun st.soft o
   cases hget : HoonMap.get st.soft o with
   | none =>
-    rw [hget] at hgF
-    have hs : (czSx x st.soft).SoftOut o := by
-      unfold GenRest.SoftOut czSx softMapNoun; simpa [unitNoun] using hgF
-    rw [cz_loop_this hc (czSx x st.soft) o hs REST r tgt st.g]
+    rw [cz_loop_this hc (czSx x st.soft) o (czS_softOut x st o hget) REST up r tgt st.g]
     simp only [sureLoopS, withSoft, GenSf.isSoft, hget, Option.isSome_none, Bool.false_eq_true, if_false]
     rw [czS_lift]
     rfl
@@ -170,11 +218,13 @@ theorem czS_loop_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (RE
     simp only [czSx] at hsk
     exact hsk
 
-theorem czS_loop_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (p q : Need)
-    (ihp : CzLoopAtS ctx x o REST p) (ihq : CzLoopAtS ctx x o REST q) (tgt : Need) (st : GenSf (TreapMap mugF)) :
-    nock (czLS tgt.toNoun (Need.pair p q).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o (Need.pair p q) tgt st).map fun r => genNoun r.2.g (czSx x r.2.soft) := by
+theorem czS_loop_pair {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) (p q : Need)
+    (ihp : CzLoopAtS ctx x o REST p) (ihq : CzLoopAtS ctx x o REST q) (up : Option (Nat × Nat)) (hu : UpOK up)
+    (tgt : Need) (st : GenSf (TreapMap mugF)) :
+    nock (czLS (upNoun up) tgt.toNoun (Need.pair p q).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
+      = (sureLoopS o up (Need.pair p q) tgt st).map fun r => genNoun r.2.g (czSx x r.2.soft) := by
   obtain ⟨a, b, hp⟩ := cd_need_cell p
+  have hnone := czS_loop_none hc x o REST up hu tgt st
   cases tgt with
   | none =>
     conv => { lhs; arg 2; unfold czLoop }
@@ -183,61 +233,72 @@ theorem czS_loop_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (p q : 
     generalize comp.door = Dr
     simp [nock_exec, Need.toNoun, Tag.none, hp, sureLoopS, pure, StateT.pure]
   | this r =>
+    simp only [czLS, compCore, Need.toNoun, Tag.none, Tag.this, Tag.both] at hnone
     conv => { lhs; arg 2; unfold czLoop }
     simp only [czLS, compCore]
-    generalize czBody = BD
-    generalize comp.door = Dr
-    simp [nock_exec, Need.toNoun, Tag.none, Tag.this, hp, sureLoopS, liftS, crashM]
+    rw [show sureLoopS o up (Need.pair p q) (Need.this r) = sureLoopS o up Need.none (Need.this r) from rfl]
+    generalize czBody = BD at hnone ⊢
+    generalize comp.door = Dr at hnone ⊢
+    simp [nock_exec, Need.toNoun, Tag.none, Tag.this, hp, hnone]
   | both r h t =>
+    simp only [czLS, compCore, Need.toNoun, Tag.none, Tag.this, Tag.both] at hnone
     conv => { lhs; arg 2; unfold czLoop }
     simp only [czLS, compCore]
-    generalize czBody = BD
-    generalize comp.door = Dr
-    simp [nock_exec, Need.toNoun, Tag.none, Tag.both, hp, sureLoopS, liftS, crashM]
+    rw [show sureLoopS o up (Need.pair p q) (Need.both r h t) = sureLoopS o up Need.none (Need.both r h t) from rfl]
+    generalize czBody = BD at hnone ⊢
+    generalize comp.door = Dr at hnone ⊢
+    simp [nock_exec, Need.toNoun, Tag.none, Tag.both, hp, hnone]
   | pair tp tq =>
     obtain ⟨a', b', htp⟩ := cd_need_cell tp
-    have h1 := ihp tp st
+    have hd2 := cz_down hc up hu 2 (by decide) (Need.pair tp tq).toNoun (Need.pair p q).toNoun o REST
+      (genNoun st.g (czSx x st.soft))
+    have hd3 := cz_down hc up hu 3 (by decide) (Need.pair tp tq).toNoun (Need.pair p q).toNoun o REST
+      (genNoun st.g (czSx x st.soft))
+    have h1 := ihp (upDown up 2) tp st (upOK_down hu 2 (by decide))
     simp only [czLS, compCore] at h1
+    simp only [czLS, compCore, Need.toNoun, Tag.none, hp, htp] at hd2 hd3
     rw [hp, htp] at h1
     conv => { lhs; arg 2; unfold czLoop }
     simp only [sureLoopS, bind, StateT.bind]
-    cases e1 : sureLoopS o p tp st with
+    cases e1 : sureLoopS o (upDown up 2) p tp st with
     | none =>
       rw [e1] at h1
       simp only [czLS, compCore]
-      generalize czBody = BD at h1 ⊢
-      generalize comp.door = Dr at h1 ⊢
-      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1]
+      generalize czBody = BD at h1 hd2 hd3 ⊢
+      generalize comp.door = Dr at h1 hd2 hd3 ⊢
+      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1, hd2]
     | some r1 =>
       obtain ⟨u, st1⟩ := r1
       rw [e1] at h1
-      have h2 := ihq tq st1
+      have h2 := ihq (upDown up 3) tq st1 (upOK_down hu 3 (by decide))
       simp only [czLS, compCore] at h2
       simp only [czLS, compCore, Option.map_some] at h1 ⊢
-      generalize czBody = BD at h1 h2 ⊢
-      generalize comp.door = Dr at h1 h2 ⊢
-      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1, h2]
+      generalize czBody = BD at h1 h2 hd2 hd3 ⊢
+      generalize comp.door = Dr at h1 h2 hd2 hd3 ⊢
+      simp [nock_exec, Need.toNoun, Tag.none, hp, htp, h1, h2, hd2, hd3]
 
-theorem czS_loop_both_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) (r : Nat)
-    (h t : Need) (d : Nat) (st : GenSf (TreapMap mugF)) :
-    nock (czLS (Need.this d).toNoun (Need.both r h t).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o (Need.both r h t) (Need.this d) st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
-  rw [cz_loop_both_this hc (czSx x st.soft) o REST r h t d st.g]
+theorem czS_loop_both_this {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun)
+    (up : Option (Nat × Nat)) (r : Nat) (h t : Need) (d : Nat) (st : GenSf (TreapMap mugF)) :
+    nock (czLS (upNoun up) (Need.this d).toNoun (Need.both r h t).toNoun o REST (compCore st.g (czSx x st.soft) ctx))
+      czLoop = (sureLoopS o up (Need.both r h t) (Need.this d) st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
+  rw [cz_loop_both_this hc (czSx x st.soft) o REST up r h t d st.g]
   by_cases e : r = d
   · simp only [sureLoop, sureLoopS, e, if_true]; rw [czS_lift]
   · simp only [sureLoop, sureLoopS, e, if_false]; rw [czS_lift]
 
-theorem czS_loop_both_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (r : Nat) (h t : Need)
-    (ihh : CzLoopAtS ctx x o REST h) (iht : CzLoopAtS ctx x o REST t) (tp tq : Need) (st : GenSf (TreapMap mugF)) :
-    nock (czLS (Need.pair tp tq).toNoun (Need.both r h t).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o (Need.both r h t) (Need.pair tp tq) st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
+theorem czS_loop_both_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (up : Option (Nat × Nat)) (r : Nat)
+    (h t : Need) (ihh : CzLoopAtS ctx x o REST h) (iht : CzLoopAtS ctx x o REST t) (tp tq : Need)
+    (st : GenSf (TreapMap mugF)) :
+    nock (czLS (upNoun up) (Need.pair tp tq).toNoun (Need.both r h t).toNoun o REST
+      (compCore st.g (czSx x st.soft) ctx)) czLoop
+      = (sureLoopS o up (Need.both r h t) (Need.pair tp tq) st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
   obtain ⟨a', b', htp⟩ := cd_need_cell tp
-  have h1 := ihh tp st
-  simp only [czLS, compCore] at h1
+  have h1 := ihh (some (r, 2)) tp st (upOK_some r 2 (by decide))
+  simp only [czLS, compCore, upNoun, unitNoun] at h1
   rw [htp] at h1
   conv => { lhs; arg 2; unfold czLoop }
   simp only [sureLoopS, bind, StateT.bind]
-  cases e1 : sureLoopS o h tp st with
+  cases e1 : sureLoopS o (some (r, 2)) h tp st with
   | none =>
     rw [e1] at h1
     simp only [czLS, compCore]
@@ -247,18 +308,19 @@ theorem czS_loop_both_pair {ctx : Noun} (x : GenRest) (o : Nat) (REST : Noun) (r
   | some r1 =>
     obtain ⟨u, st1⟩ := r1
     rw [e1] at h1
-    have h2 := iht tq st1
-    simp only [czLS, compCore] at h2
+    have h2 := iht (some (r, 3)) tq st1 (upOK_some r 3 (by decide))
+    simp only [czLS, compCore, upNoun, unitNoun] at h2
     simp only [czLS, compCore, Option.map_some] at h1 ⊢
     generalize czBody = BD at h1 h2 ⊢
     generalize comp.door = Dr at h1 h2 ⊢
     simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, htp, h1, h2]
 
-theorem czS_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) (r : Nat)
-    (h t : Need) (ihh : CzLoopAtS ctx x o REST h) (iht : CzLoopAtS ctx x o REST t) (d : Nat) (th tt : Need)
-    (st : GenSf (TreapMap mugF)) :
-    nock (czLS (Need.both d th tt).toNoun (Need.both r h t).toNoun o REST (compCore st.g (czSx x st.soft) ctx)) czLoop
-      = (sureLoopS o (Need.both r h t) (Need.both d th tt) st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
+theorem czS_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun)
+    (up : Option (Nat × Nat)) (r : Nat) (h t : Need) (ihh : CzLoopAtS ctx x o REST h)
+    (iht : CzLoopAtS ctx x o REST t) (d : Nat) (th tt : Need) (st : GenSf (TreapMap mugF)) :
+    nock (czLS (upNoun up) (Need.both d th tt).toNoun (Need.both r h t).toNoun o REST
+      (compCore st.g (czSx x st.soft) ctx)) czLoop
+      = (sureLoopS o up (Need.both r h t) (Need.both d th tt) st).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
   have hD2 := comp_add_ops_at
   have hao := comp_add_ops (czSx x st.soft) hc st.g o [Pole.mov r d]
   simp only [listNoun, Pole.toNoun, Tag.mov] at hao
@@ -282,9 +344,9 @@ theorem czS_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat
     | some r0 =>
       obtain ⟨u0, g0⟩ := r0
       rw [e0] at hao
-      have h1 := ihh th ⟨g0, st.soft⟩
-      simp only [czLS, compCore] at h1
-      cases e1 : sureLoopS o h th ⟨g0, st.soft⟩ with
+      have h1 := ihh (some (r, 2)) th ⟨g0, st.soft⟩ (upOK_some r 2 (by decide))
+      simp only [czLS, compCore, upNoun, unitNoun] at h1
+      cases e1 : sureLoopS o (some (r, 2)) h th ⟨g0, st.soft⟩ with
       | none =>
         rw [e1] at h1
         simp only [czLS, compCore, Option.map_some] at hao ⊢
@@ -294,8 +356,8 @@ theorem czS_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat
       | some r1 =>
         obtain ⟨u1, st1⟩ := r1
         rw [e1] at h1
-        have h2 := iht tt st1
-        simp only [czLS, compCore] at h2
+        have h2 := iht (some (r, 3)) tt st1 (upOK_some r 3 (by decide))
+        simp only [czLS, compCore, upNoun, unitNoun] at h2
         simp only [czLS, compCore, Option.map_some] at hao h1 ⊢
         generalize czBody = BD at h1 h2 ⊢
         generalize comp.door = Dr at hD2 hao h1 h2 ⊢
@@ -304,14 +366,14 @@ theorem czS_loop_both_both {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat
 /-- **The trap `sure-loop`** is `sureLoopS`, the soft map threaded. -/
 theorem czS_loop {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : Noun) :
     ∀ ned : Need, CzLoopAtS ctx x o REST ned
-  | Need.none => fun tgt st => czS_loop_none x o REST tgt st
-  | Need.this r => fun tgt st => czS_loop_this hc x o REST r tgt st
-  | Need.pair p q => fun tgt st =>
-      czS_loop_pair x o REST p q (czS_loop hc x o REST p) (czS_loop hc x o REST q) tgt st
+  | Need.none => fun up tgt st hu => czS_loop_none hc x o REST up hu tgt st
+  | Need.this r => fun up tgt st _ => czS_loop_this hc x o REST up r tgt st
+  | Need.pair p q => fun up tgt st hu =>
+      czS_loop_pair hc x o REST p q (czS_loop hc x o REST p) (czS_loop hc x o REST q) up hu tgt st
   | Need.both r h t => by
     have ihh := czS_loop hc x o REST h
     have iht := czS_loop hc x o REST t
-    intro tgt st
+    intro up tgt st _
     cases tgt with
     | none =>
       conv => { lhs; arg 2; unfold czLoop }
@@ -319,9 +381,9 @@ theorem czS_loop {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (REST : 
       generalize czBody = BD
       generalize comp.door = Dr
       simp [nock_exec, Need.toNoun, Tag.none, Tag.both, sureLoopS, pure, StateT.pure]
-    | this d => exact czS_loop_both_this hc x o REST r h t d st
-    | pair tp tq => exact czS_loop_both_pair x o REST r h t ihh iht tp tq st
-    | both d th tt => exact czS_loop_both_both hc x o REST r h t ihh iht d th tt st
+    | this d => exact czS_loop_both_this hc x o REST up r h t d st
+    | pair tp tq => exact czS_loop_both_pair x o REST up r h t ihh iht tp tq st
+    | both d th tt => exact czS_loop_both_both hc x o REST up r h t ihh iht d th tt st
 
 /-! ## The root part and the recursion -/
 
@@ -359,12 +421,12 @@ theorem czS_x (h7 : slot? 7 ctx = some compK) (x : GenRest) (o : Nat)
     | some r =>
       obtain ⟨tgt, g1⟩ := r
       rw [e2] at hsrl
-      have hl := czS_loop hc x o (C (C s.toNoun FB) less.toNoun) ned tgt ⟨g1, st.soft⟩
-      simp only [czLS, compCore] at hl
+      have hl := czS_loop hc x o (C (C s.toNoun FB) less.toNoun) ned Option.none tgt ⟨g1, st.soft⟩ upOK_none
+      simp only [czLS, compCore, upNoun, unitNoun] at hl
       unfold czX
       simp only [czOrig, compCore, Option.bind_some, Option.map_some, e2] at hsrl ⊢
       generalize czSrl = SR at hsrl ⊢
-      cases e3 : sureLoopS o ned tgt ⟨g1, st.soft⟩ with
+      cases e3 : sureLoopS o Option.none ned tgt ⟨g1, st.soft⟩ with
       | none =>
         rw [e3] at hl
         generalize czLoop = LP at hl ⊢

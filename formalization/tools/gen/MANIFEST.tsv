@@ -8,6 +8,7 @@ apartsx	python3 tools/gen/apartsx.py	lemmas/Ska/CompLOKSXUnary.lean
 bakeany	python3 tools/gen/bakeany.py	lemmas/Compiler/CompShapeColBake.lean	
 conscall	python3 tools/gen/conscall.py		-=>lemmas/Ska/CompConsCall.lean
 conscallb	python3 tools/gen/conscallb.py		-=>lemmas/Ska/CompConsCallB.lean
+coercelazy	python3 tools/gen/coercelazy.py		-=>lemmas/Compiler/CompCoerceLazy.lean
 crashneed	python3 tools/gen/crashneed.py		-=>lemmas/Compiler/CompMedeLink.lean
 csifix	python3 tools/gen/csifix.py  > lemmas/Compiler/CompSccLoopNouns.lean	lemmas/Compiler/CompSccLoopNouns.lean	
 csiloop	python3 tools/gen/csiloop.py  > lemmas/Compiler/CompSccLoopParts.lean	lemmas/Compiler/CompSccLoopParts.lean	

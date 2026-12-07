@@ -10,11 +10,13 @@ soft call of the soft map has requirements `%none` / `%this` (`ReqTN`).
   (`drop`) or fails.  `se_coerceLazyLS` (mutual with the bonds and the forks), and
   **`hreq_of_empty`**: from a soft map with no keys `hreq` holds (the 59 compiles of the corpus
   without a soft call, whose run ends with the empty map, `runLCS_sim`).
-* **When a requirement is a try**: `+soft-ask` is called by `sureLoopS o ned tgt` at a soft
+* **When a requirement is a try**: `+soft-ask` is called by `sureLoopS o up ned tgt` at a soft
   block `o`, at each `%this r` of the final need `ned`, with the sub-need `tgt` of the target
   (`+sure-require-look` of the block's sure) at the same place; it records `(r, tgt)`.  So a
   requirement is not `%none` / `%this` exactly when the member's final need takes WHOLE (`%this`)
-  a part of the subject that the soft call's target takes APART (a cell or `%both` there).
+  a part of the subject that the soft call's target takes APART (a cell or `%both` there).  At a
+  `%none` part of `ned` that the target needs, under a whole register `.up`, it records the
+  target wrapped at the axis of `.up` (`fromPath`), a cell: a try too.
   `noTry ned tgt` is that test; **`sr_sureLoopS`**: under `noTry`, `sureLoopS` keeps `SoftReq`
   (every soft call's requirements `%none` / `%this`) and the keys. -/
 
@@ -80,33 +82,40 @@ theorem softAsk' (o src : Nat) (ned : Need) : SE (softAsk o src ned : CMS Map Un
 
 end SE
 
-theorem se_sureLoopS (o : Nat) : ∀ (ned tgt : Need), SE (sureLoopS o ned tgt : CMS Map Unit)
-  | Need.none, _ => by
+theorem se_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : SE (sureNoneS o up tgt : CMS Map Unit) := by
+  unfold sureNoneS
+  refine SE.ite' _ (SE.pure' _) ?_
+  split
+  · exact SE.liftS' _
+  · exact SE.withSoft' fun _ => SE.ite' _ (SE.softAsk' _ _ _) (SE.liftS' _)
+
+theorem se_sureLoopS (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), SE (sureLoopS o up ned tgt : CMS Map Unit)
+  | up, Need.none, _ => by
     unfold sureLoopS
-    exact SE.ite' _ (SE.pure' _) (SE.liftS' _)
-  | Need.this _, _ => by
+    exact se_sureNoneS o up _
+  | _, Need.this _, _ => by
     unfold sureLoopS
     exact SE.withSoft' fun _ => SE.ite' _ (SE.softAsk' _ _ _) (SE.liftS' _)
-  | Need.pair p q, tgt => by
+  | up, Need.pair p q, tgt => by
     unfold sureLoopS
     cases tgt
-    · exact SE.bind' (se_sureLoopS o p _) fun _ => se_sureLoopS o q _
-    · exact SE.liftS' _
-    · exact SE.liftS' _
+    · exact SE.bind' (se_sureLoopS o _ p _) fun _ => se_sureLoopS o _ q _
+    · exact se_sureNoneS o up _
+    · exact se_sureNoneS o up _
     · exact SE.pure' _
-  | Need.both _ h t, tgt => by
+  | _, Need.both _ h t, tgt => by
     unfold sureLoopS
     cases tgt
-    · exact SE.bind' (se_sureLoopS o h _) fun _ => se_sureLoopS o t _
+    · exact SE.bind' (se_sureLoopS o _ h _) fun _ => se_sureLoopS o _ t _
     · exact SE.ite' _ (SE.liftS' _) (SE.bind' (SE.liftS' _) fun _ =>
-        SE.bind' (se_sureLoopS o h _) fun _ => se_sureLoopS o t _)
+        SE.bind' (se_sureLoopS o _ h _) fun _ => se_sureLoopS o _ t _)
     · exact SE.ite' _ (SE.liftS' _) (SE.liftS' _)
     · exact SE.pure' _
 
 theorem se_coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     SE (coerceLazyS ned o laz less : CMS Map Unit) := by
   unfold coerceLazyS
-  exact SE.bind' (SE.liftS' _) fun _ => SE.bind' (SE.liftS' _) fun _ => se_sureLoopS _ _ _
+  exact SE.bind' (SE.liftS' _) fun _ => SE.bind' (SE.liftS' _) fun _ => se_sureLoopS _ _ _ _
 
 mutual
 theorem se_coerceLazyLS (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
@@ -134,16 +143,19 @@ end
 
 /-! ## When `+soft-ask` records a try -/
 
-/-- **`sureLoopS o ned tgt` asks only `%none` / `%this`**: at each `%this` of `ned` the aligned
-sub-need of `tgt` is `%none` or `%this` (the places where `sureLoopS` crashes or emits ops are
-not constrained). -/
+/-- **`sureLoopS o up ned tgt` asks only `%none` / `%this`**: at each `%this` of `ned` the aligned
+sub-need of `tgt` is `%none` or `%this`, and no `%none` part of `ned` (nor a cell of `ned` against a
+`%this` / `%both`) meets a target that is not `%none` (there `sure-loop` asks the target wrapped at
+the axis of `.up`, a cell); the places where `sureLoopS` crashes or emits ops are not constrained. -/
 def noTry : Need → Need → Bool
-  | Need.none, _ => true
+  | Need.none, Need.none => true
+  | Need.none, _ => false
   | Need.this _, Need.none => true
   | Need.this _, Need.this _ => true
   | Need.this _, _ => false
   | Need.pair p q, Need.pair tp tq => noTry p tp && noTry q tq
-  | Need.pair _ _, _ => true
+  | Need.pair _ _, Need.none => true
+  | Need.pair _ _, _ => false
   | Need.both _ h t, Need.pair tp tq => noTry h tp && noTry t tq
   | Need.both _ h t, Need.both _ th tt => noTry h th && noTry t tt
   | Need.both _ _ _, _ => true
@@ -220,11 +232,14 @@ theorem softAsk' (o src : Nat) (ned : Need) (hn : ned = Need.none ∨ ∃ d, ned
 end SR
 
 /-- **Under `noTry`, `sureLoopS` keeps `SoftReq` and the keys.** -/
-theorem sr_sureLoopS (o : Nat) : ∀ (ned tgt : Need), noTry ned tgt = true → SR (sureLoopS o ned tgt : CMS Map Unit)
-  | Need.none, _, _ => by
-    unfold sureLoopS
-    exact SR.ite' _ (SR.pure' _) (SR.liftS' _)
-  | Need.this _, tgt, h => by
+theorem sr_sureLoopS (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), noTry ned tgt = true →
+    SR (sureLoopS o up ned tgt : CMS Map Unit)
+  | _, Need.none, tgt, h => by
+    unfold sureLoopS sureNoneS
+    cases tgt with
+    | none => rw [if_pos rfl]; exact SR.pure' _
+    | _ => simp [noTry] at h
+  | _, Need.this _, tgt, h => by
     unfold sureLoopS
     have hn : tgt = Need.none ∨ ∃ d, tgt = Need.this d := by
       cases tgt with
@@ -233,25 +248,25 @@ theorem sr_sureLoopS (o : Nat) : ∀ (ned tgt : Need), noTry ned tgt = true → 
       | pair _ _ => simp [noTry] at h
       | both _ _ _ => simp [noTry] at h
     exact SR.withSoft' fun _ => SR.ite' _ (SR.softAsk' _ _ _ hn) (SR.liftS' _)
-  | Need.pair p q, tgt, h => by
+  | _, Need.pair p q, tgt, h => by
     unfold sureLoopS
     cases tgt with
     | pair tp tq =>
       simp only [noTry, Bool.and_eq_true] at h
-      exact SR.bind' (sr_sureLoopS o p _ h.1) fun _ => sr_sureLoopS o q _ h.2
-    | this _ => exact SR.liftS' _
-    | both _ _ _ => exact SR.liftS' _
+      exact SR.bind' (sr_sureLoopS o _ p _ h.1) fun _ => sr_sureLoopS o _ q _ h.2
+    | this _ => simp [noTry] at h
+    | both _ _ _ => simp [noTry] at h
     | none => exact SR.pure' _
-  | Need.both _ hh t, tgt, h => by
+  | _, Need.both _ hh t, tgt, h => by
     unfold sureLoopS
     cases tgt with
     | pair tp tq =>
       simp only [noTry, Bool.and_eq_true] at h
-      exact SR.bind' (sr_sureLoopS o hh _ h.1) fun _ => sr_sureLoopS o t _ h.2
+      exact SR.bind' (sr_sureLoopS o _ hh _ h.1) fun _ => sr_sureLoopS o _ t _ h.2
     | both _ th tt =>
       simp only [noTry, Bool.and_eq_true] at h
       exact SR.ite' _ (SR.liftS' _) (SR.bind' (SR.liftS' _) fun _ =>
-        SR.bind' (sr_sureLoopS o hh _ h.1) fun _ => sr_sureLoopS o t _ h.2)
+        SR.bind' (sr_sureLoopS o _ hh _ h.1) fun _ => sr_sureLoopS o _ t _ h.2)
     | this _ => exact SR.ite' _ (SR.liftS' _) (SR.liftS' _)
     | none => exact SR.pure' _
 
