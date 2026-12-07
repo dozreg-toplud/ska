@@ -1467,7 +1467,8 @@ theorem doneRun_col {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     (shapeColT_some (i12_some cape _ (l2i_lokOk 0 nex.laz hw)) (l2i_allN_s2 hrun))
 
 open Classical Comp in
-/-- **The reference's `%done` run has its context** (`RunPre`, `SoftCases`) at `envD` (track L6):
+/-- **The reference's `%done` run has its context** (`RunPre`, `SoftCases`) at `envD` (track L6; since
+track L7 an instance of `runPre_of_env`, as `doneRun_pre` is at `envDoneS2`):
 every call and trap of the nomm of `+inlined` is reached from `c` (`calleeOf_inl`), has a code entry
 (`codeOf_inl_tab`) and a table need (`tabNeed_inl`) in the author's normal form (`tabOf_need_inv`), and
 its sock is not void (`CodeAna`, `less_of_codeOf`); the nomm has no axis `0` (`inlSt_noAx0`). -/
@@ -1487,19 +1488,14 @@ theorem refRun_pre {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI : 
     refine ⟨nb, ?_, tabOf_need_inv entKeep_alloc L (A 0) d nb hnb⟩
     show (if Compiler.Reach L.code c d then tabOf.need L (A 0) d else Option.none) = some nb
     rw [if_pos (hr d hd), hnb]
-  have hpre : RunPre (envD tabOf L j (A 0) c) (sfSnd (codeNoun flagsOf L.code)) true Option.none nm :=
-    runPre_of_hint (sfSnd_none _) nm Option.none (hintOkM_of_noAx0 nm (Compiler.inlSt_noAx0 hax hnm))
-      (fun d hd => by
-        have hd' : d ∈ callBells nm ∨ d ∈ trapBells nm := Or.inl (hintBells_sub nm d hd)
-        obtain ⟨v, hv⟩ := hcode d hd'
-        show (if Compiler.Reach L.code c d then Compiler.codeOf (codeNoun flagsOf L.code) d else Option.none).isSome
-          = true
-        rw [if_pos (hr d hd'), hv]
-        rfl)
-      (fun d hd => hN d (Or.inl (hintBells_sub nm d (hintKeyBells_sub nm d hd))))
-  refine ⟨hpre, fun d hd => hN d (Or.inr hd), fun d hd => ?_⟩
-  obtain ⟨v, hv⟩ := hcode d hd
-  exact less_of_codeOf hana hv
+  exact runPre_of_env hana (Compiler.inlSt_noAx0 hax hnm) hcode
+    (fun d hd => by
+      have hd' : d ∈ callBells nm ∨ d ∈ trapBells nm := Or.inl (hintBells_sub nm d hd)
+      obtain ⟨v, hv⟩ := hcode d hd'
+      show (if Compiler.Reach L.code c d then Compiler.codeOf (codeNoun flagsOf L.code) d else Option.none).isSome
+        = true
+      rw [if_pos (hr d hd'), hv]
+      rfl) hN
 
 open Classical Comp in
 /-- **Under L1 the reference's environment `envD` agrees with the table's `%done` environment
@@ -1507,38 +1503,31 @@ open Classical Comp in
 L6, `EnvOn false`): at every call and trap `d` of the nomm, `d` is a callee of `c` (`calleeOf_inl`),
 so reached from `c` (`calleeOf_reach`), where `envD` is the table; and under L1 `envFinT` is the
 table at the callees (`envFinT_at`).  The same agreement as the field `fix`'s (`tabOf_fix`), here
-against the reference's `envD` in the place of the gate's `envOf`. -/
+against the reference's `envD` in the place of the gate's `envOf`: since track L7 both are instances
+of `envOn_finT`. -/
 theorem envOn_envD {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) {c : Bell} (hk : ∃ e, FinMap.get L.code c = some e)
     (hL1 : doneT L c = false → FinalStillT L c) {nm : Nomm} (hinl : inlOf L (fun _ => false) c = some nm) :
     ∃ e, envFinT L c = some e ∧ EnvOn false (envD tabOf L j (A 0) c) { e with ring := ringOf (coleP j) } nm := by
   obtain ⟨s, hs⟩ := tabSt_some L c
   have hb : c.toNoun ∈ sccL L c := mem_sccL.2 ⟨hk, Compiler.Reach.refl c, Compiler.Reach.refl c⟩
-  obtain ⟨e, he, hpu, hco, hat⟩ := envFinT_at L (A 0) c hs hb hL1
-  have hat' : ∀ d key, ((∃ key, (d, key) ∈ callInfos nm) ∨ d ∈ trapBells nm) →
-      EnvAt false (envD tabOf L j (A 0) c) { e with ring := ringOf (coleP j) } d key := by
-    intro d key hd
-    have hc := (calleeOf_inl hC hI hT hinl hd).1
-    have hr := calleeOf_reach hc
-    obtain ⟨hn, hsu, hso⟩ := hat d hc
-    refine ⟨?_, ?_, rfl, ?_, fun _ _ => ⟨?_, fun x p q nd => ?_⟩⟩
-    · show memoNeed key (if Compiler.Reach L.code c d then tabOf.need L (A 0) d else Option.none) =
-        memoNeed key (e.need d)
-      rw [if_pos hr, hn]
-    · show (if Compiler.Reach L.code c d then (Compiler.codeOf (codeNoun flagsOf L.code) d).getD false else false) =
-        e.pure d
-      rw [if_pos hr, hpu]
-      rfl
-    · show (if Compiler.Reach L.code c d then Compiler.codeOf (codeNoun flagsOf L.code) d else Option.none) = e.cod d
-      rw [if_pos hr, hco]
-      rfl
-    · show (if Compiler.Reach L.code c d then tabOf.sure L (A 0) d else NeedOrd.none) = e.sure d
-      rw [if_pos hr, hsu]
-    · show tabOf.sof L (A 0) c x p q d nd = e.sof x p q d nd
-      rw [hso]
-  refine ⟨e, he, fun i hi => hat' i.1 i.2 (Or.inl ⟨i.2, hi⟩),
-    fun d hd => (hat' d Option.none (Or.inr (meanBells_sub_trap nm d hd))).pure, fun _ d hd => ?_⟩
-  exact (hat' d Option.none (Or.inr hd)).need
+  obtain ⟨e, he, hon⟩ := envOn_finT (A 0) hs hb hL1 (fun d hd => (calleeOf_inl hC hI hT hinl hd).1)
+    (ringOf (coleP j)) (envD tabOf L j (A 0) c) (fun d hd => by
+      have hr := calleeOf_reach hd
+      refine ⟨?_, ?_, ?_, ?_, rfl, fun x p q nd => rfl⟩
+      · show (if Compiler.Reach L.code c d then tabOf.need L (A 0) d else Option.none) = tabOf.need L (A 0) d
+        rw [if_pos hr]
+      · show (if Compiler.Reach L.code c d then tabOf.sure L (A 0) d else NeedOrd.none) = tabOf.sure L (A 0) d
+        rw [if_pos hr]
+      · show (if Compiler.Reach L.code c d then (Compiler.codeOf (codeNoun flagsOf L.code) d).getD false else false) =
+          (tabEnv L c).pure d
+        rw [if_pos hr]
+        rfl
+      · show (if Compiler.Reach L.code c d then Compiler.codeOf (codeNoun flagsOf L.code) d else Option.none) =
+          (tabEnv L c).cod d
+        rw [if_pos hr]
+        rfl)
+  exact ⟨e, he, hon.symm⟩
 
 /-- **The table's `%done` environment has no ring** (`tabEnv_ring`). -/
 theorem envFinT_noRing {L : LongB FinMap} {c : Bell} {e : Comp.CallEnv} (he : envFinT L c = some e) : e.noRing = e := by

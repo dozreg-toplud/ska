@@ -19,8 +19,8 @@ crashes) and `+sound` `tsnd` as `MeanOK` asks.
 
 RESULT: all 631 nomms answer on both sides and give the same shape: 525 in `simFrag false` without
 a memo key or a kept hint, 48 with a memo-keyed call, 25 with a kept static hint (and no memo key),
-33 with a kept dynamic hint (and neither).  Track L7 then proved the kept hints (`sim_run`), so
-`simFrag false` is "no memo-keyed call" (`simFrag_iff` below, on these nomms). -/
+33 with a kept dynamic hint (and neither).  Track L7 then proved the kept hints and the memo-keyed
+call (`sim_run`, `memo_call`): every nomm is in `simFrag` (`simFrag_true`). -/
 
 namespace Formalization.SkaModel.Glue.LeftModelShapeCheck
 
@@ -92,7 +92,7 @@ def tal (c : Nat) : List Nat :=
 #guard tal 1 = [48, 0, 0, 48, 0]
 #guard tal 2 = [25, 0, 0, 25, 0]
 #guard tal 3 = [33, 0, 0, 33, 0]
--- `simFrag false` is "no memo-keyed call" (track L7)
-#guard agNomms.all fun n => simFrag false n == !anyN isMemo n
+-- every nomm is in `simFrag false` (track L7, `simFrag_true`)
+#guard agNomms.all fun n => simFrag false n
 
 end Formalization.SkaModel.Glue.LeftModelShapeCheck

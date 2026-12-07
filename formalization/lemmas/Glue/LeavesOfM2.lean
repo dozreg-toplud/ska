@@ -116,6 +116,28 @@ theorem doneRunTotal_of_old {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd 
   exact hf
 
 open Comp in
+/-- **THE CONTEXT OF A `%done` RUN AT ANY ENVIRONMENT** (track L7: the one statement under
+`doneRun_pre` and `refRun_pre`, which differ only in the environment): `RunPre` and `SoftCases` from
+the hinted class of the nomm (`NoAx0`, a code entry at every call and trap, whose sock is not void by
+`CodeAna`), a `cod` of the environment at the hinted bells, and a need of the environment in the
+author's normal form (`OrdAlloc`) at every call and trap. -/
+theorem runPre_of_env {env : CallEnv} {CODE : Noun} {nm : Nomm} (hana : CodeAna CODE) (hn : NoAx0 nm)
+    (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
+    (hcod : ∀ c ∈ hintBells nm, (env.cod c).isSome = true)
+    (hN : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → ∃ nb, env.need c = some nb ∧ OrdAlloc nb) :
+    RunPre env (sfSnd CODE) true Option.none nm ∧ SoftCases env nm := by
+  refine ⟨runPre_of_hint (sfSnd_none _) nm Option.none (hintOkM_of_noAx0 nm hn) hcod
+      (fun c hc => hN c (Or.inl (hintBells_sub nm c (hintKeyBells_sub nm c hc)))),
+    fun c hc => hN c (Or.inr hc), fun c hc => ?_⟩
+  obtain ⟨v, hv⟩ := hcode c hc
+  unfold Compiler.codeOf at hv
+  split at hv
+  · rename_i V hg
+    obtain ⟨-, -, -, -, hl⟩ := hana c V hg
+    exact hl
+  · cases hv
+
+open Comp in
 /-- **THE CONTEXT OF THE `%done` RUN OF A MEMBER** (track W12; split off `doneRun_some` by track
 W16): `RunPre` and `SoftCases` on the `%done` environment `envDoneS2` of a state whose entries of `map-local` are in the author's normal form (`OrdAlloc`; at every state of
 the final pass: `entInv_finalSt`, `entKeep_alloc`), from the hinted class of the nomm (`NoAx0`, the
@@ -146,22 +168,12 @@ theorem doneRun_pre {r : RealCfg} {CODE COLE : Noun} {order : List Noun} {kids :
         rw [e2, e]
     obtain ⟨nb, e⟩ := this
     exact ⟨nb, e, hA c nb e⟩
-  have hpre : RunPre (envDoneS2 r (sfSnd CODE) order kids s) (sfSnd CODE) true Option.none nm :=
-    runPre_of_hint (sfSnd_none _) nm Option.none (hintOkM_of_noAx0 nm hn)
-      (fun c hc => by
-        obtain ⟨v, hv⟩ := hcode c (Or.inl (hintBells_sub nm c hc))
-        have e := (codePure_of hef hv).2
-        show (r.env.cod c).isSome = true
-        rw [e]; rfl)
-      (fun c hc => hN c (Or.inl (hintBells_sub nm c (hintKeyBells_sub nm c hc))))
-  refine ⟨hpre, fun c hc => hN c (Or.inr hc), fun c hc => ?_⟩
-  obtain ⟨v, hv⟩ := hcode c hc
-  unfold Compiler.codeOf at hv
-  split at hv
-  · rename_i V hg
-    obtain ⟨-, -, -, -, hl⟩ := hana c V hg
-    exact hl
-  · cases hv
+  exact runPre_of_env hana hn hcode
+    (fun c hc => by
+      obtain ⟨v, hv⟩ := hcode c (Or.inl (hintBells_sub nm c hc))
+      have e := (codePure_of hef hv).2
+      show (r.env.cod c).isSome = true
+      rw [e]; rfl) hN
 
 open Comp in
 /-- **THE `%done` RUN OF A MEMBER ANSWERS** (track W12): `runLCS2_done_some` at `doneRun_pre`
@@ -753,6 +765,9 @@ theorem tableLeaves_of_m2 {Cls : Straight (TreapMap mugF) → Prop} {st0 st : PS
 #print axioms nestOwn_tab
 #print axioms nestLoopLeaves_tab
 #print axioms tableLeaves_of_m2
+#check @runPre_of_env
+#print axioms runPre_of_env
+#check @doneRun_pre
 
 end Glue
 end SkaModel

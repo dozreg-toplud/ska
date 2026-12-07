@@ -26,8 +26,9 @@ the nomm, over every goal and `sup`).  It is PROVED for the nomms built from con
 `%2` with no known callee, the direct `%2` with key `~` (a soft call included, track M6, where the
 two soft tests agree: `SofAgreeAt`), `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, `%6` under `%done` /
 `%pick`, and the hints `+run` drops (`%fast`, track M6) (`collapseAgree_frag`,
-`Ska/CollapseRun.lean`, tracks M3 to M6) and NOT proved at the direct `%2` with a memo key, `%6`
-under `%next`, the kept hints `%11` and `%mean` (README Gaps 35 (g), (h)). -/
+`Ska/CollapseRun.lean`, tracks M3 to M6); then `%mean` (M7), `%6` under `%next` (M8), and the kept
+hints `%11` and the direct `%2` with a memo key (track L7): so for EVERY nomm, under `CallsOK` and
+`MeanOK` (README Gaps 35 (g) to (l)). -/
 
 namespace Formalization
 namespace SkaModel
@@ -163,8 +164,8 @@ theorem sweepM_nn {r : RealCfg} {x : ShapeX} {env : CallEnv} {m : MemInfo} {o : 
 
 /-- **The inner equation of the shape check**: where the two runs of a member answer,
 `+shape-collapse` of the lazy need of `+run` is `+laze-collapse` of the `laze` of `+run-shape`.
-Proved on a fragment of nomms (`collapseAgree_frag`, `Ska/CollapseRun.lean`), not proved in general
-(executed: `Ska/RunShapeAgree.lean`, the two lazy needs are equal up to registers and identifiers
+PROVED for every nomm under `CallsOK` and `MeanOK` (`collapseAgree_frag`, `Ska/CollapseRun.lean`; on a
+fragment of nomms until track L7) (executed: `Ska/RunShapeAgree.lean`, the two lazy needs are equal up to registers and identifiers
 on 380 hint-free nomms; `Ska/TabModelCheck.lean`, the whole equation at every key). -/
 def CollapseAgree (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (m : MemInfo) : Prop :=
   ∀ nex g1 l st, runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none m.nm CGoalL.done [] (GenSf.ofGen gen0)
