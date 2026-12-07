@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE NEUTRAL CLASS `NC` AND THE JUMP CLASS `Jx` (track O42, 2026-12-07,
+  `reports-2026-12-07/track-O42.md`; 600fe02d).  `NC` (`npj : NPJ`: new blocks have no parameter and
+  their jumps pass nothing; `NC.np`) with every neutral step of the run proved in it once (the bind /
+  ite / re / pure lifts, `sureRequireLook`, `kernLoop`, `split`, `into`, `copy`, `past`, `lazyBound`,
+  `simpleNext`, `bomb`, `copyAll`); the calculus takes a jump class `Jx` (`GoalJ`, `RunJ`, `pastL_jx`;
+  `kurR`, `KUBinI`, `pastK`, `copyK`, `kur_tail`, `kur_bin`, `kum_bin`, `kum_fol`, the TotInvGen
+  emitters take it).  `KUStepsI.neutral` still takes `NP` (the switch: five steps, a WIP).  FINDING:
+  "the req registers are undefined" cannot be an `I` (a neutral `+add-ops` defines its own `ri`;
+  `+soft-ask` drops the asked registers from the count); decided: keep them in the potential.
+  `full17_linked` byte-identical.
 - `ReadsLoop` IS FALSE UNDER `TotInv` AND THE RAW `KidPass`: `witMeetTwin` (track O43, 2026-12-07,
   `reports-2026-12-07/track-O43.md`; 37cea98f, f81a40d1, 25aadb18).  An 11-block map
   (`checks/Ska/KidMeetTwinWitness.lean`, `#guard`, seconds): its bad block is a kid only at level 2
