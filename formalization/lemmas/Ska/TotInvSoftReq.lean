@@ -55,12 +55,6 @@ theorem rb_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map
 theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
   neutral := fun hb h => keepI_req fun g x g' p e => (h g x g' p e).1
   forl := fun r o => keepI_req (P := fun _ => True) fun g x g' _ e => (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
-  fork := fun nex rc => keepI_req (P := fun g => LL nex.laz g) fun g x g' p e =>
-    ((kuStepsS (S := S) dAx_noD).fork nex rc g x g' p e).1
-  forkSure := fun sur o o0 o1 => keepI_req (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e =>
-    (kus_forkSure sur o o0 o1 g x g' e).1
-  sect := fun nex0 nex1 o0 o1 rb cb cw => keepI_req (P := fun _ => True) fun g x g' _ e =>
-    (rb_sect nex0 nex1 o0 o1 rb cb cw g x g' e).1
   ask := fun s o src ned c hc i gx k e he => by
     rw [HoonMap.get_put] at he
     by_cases hk : k = o
@@ -86,10 +80,21 @@ theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
       · rw [if_neg hc'] at he; exact i k e he
   pot := softPot_nil
 
+/-- **`+fork`, `+fork-sure` and `+sect` keep the req fact** (split off `kuStepsIS_req` by track G1c,
+`KUForkI`). -/
+theorem kuForkI_req : KUForkI S Map GenSf.g (fun m => liftS m) (fun s => SoftReqLt s.g s.soft) where
+  fork := fun nex rc => keepI_req (P := fun g => LL nex.laz g) fun g x g' p e =>
+    ((kuStepsS (S := S) dAx_noD).fork nex rc g x g' p e).1
+  forkSure := fun sur o o0 o1 => keepI_req (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e =>
+    (kus_forkSure sur o o0 o1 g x g' e).1
+  sect := fun nex0 nex1 o0 o1 rb cb cw => keepI_req (P := fun _ => True) fun g x g' _ e =>
+    (rb_sect nex0 nex1 o0 o1 rb cb cw g x g' e).1
+
 /-- **`SoftReqEnd` is a theorem**: from the empty soft map, `kurs_run` at `kuStepsIS_req`. -/
 theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     SoftReqEnd (S := S) (Map := Map) env snd nm := fun nex g1 h =>
-  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) kuStepsIS_req env snd (fun _ => false) nm Option.none CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2
+  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _) (KUStepsIS.toG kuStepsIS_req kuForkI_req) env snd (fun _ => false) nm Option.none [] []
+    CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2
     (fun k e he => by simp only [GenSf.ofGen, HoonMap.get_empty] at he; cases he) (gxd_of_gxl (gxl_nil _))
 
 /-- **The run's local steps at `defD`** (track O39): track D's walk counts (`scsp_split`, `scit_into`,
@@ -121,8 +126,8 @@ theorem du_runLCS2 [MapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DefUniq g1.g.blocks ∧ (∀ y, Defd g1.g.blocks y → y < g1.g.re) ∧ ∀ y ∈ sarR nex.laz, ¬ Defd g1.g.blocks y := by
-  obtain ⟨d1, d2, d3⟩ := du_of_kurT (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_defD) (fun _ => kuSteps_defD) (fun _ => kuStepsS dAx_defD) kuStepsIS_true env snd (fun _ => false) nm
-    Option.none CGoalL.done [] goalJ_done) trivial h (by show GXD defD gen0 ([] ++ []); exact gxd_gen0)
+  obtain ⟨d1, d2, d3⟩ := du_of_kurT (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_defD) (fun _ => kuSteps_defD) (fun _ => kuStepsS dAx_defD) (gFam_const _)
+    (KUStepsIS.toG kuStepsIS_true kuForkI_true) env snd (fun _ => false) nm Option.none [] [] CGoalL.done [] goalJ_done) trivial h (by show GXD defD gen0 ([] ++ []); exact gxd_gen0)
   exact ⟨d1, d2, fun y hy => d3 y (List.mem_append_right _ hy)⟩
 
 #check @kuSteps_defD

@@ -402,7 +402,8 @@ theorem keyDK_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : No
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     GXD (keyDK fun _ => false) g1.g (sarR nex.laz) := by
   have G := gxd_of_kurT (kurs_run dFam_keyDK dAx_keyDK kuSteps_keyDK (fun K => kuStepsS (dAx_keyDK K))
-    (kuStepsIS_true (S := S) (Map := Map)) env snd (fun _ => false) nm Option.none CGoalL.done [] goalJ_done) trivial h
+    (gFam_const _) (KUStepsIS.toG (kuStepsIS_true (S := S) (Map := Map)) kuForkI_true) env snd (fun _ => false) nm
+    Option.none [] [] CGoalL.done [] goalJ_done) trivial h
     (by show GXD (keyDK fun _ => false) gen0 ([] ++ []); exact gxd_keyDK_gen0)
   exact gxd_sub G fun y => by simp [softX]
 
