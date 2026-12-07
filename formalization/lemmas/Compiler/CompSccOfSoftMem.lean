@@ -217,7 +217,8 @@ theorem memFinS2_of {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : Lis
 run's answer `(nex, g1)` and the bell's cape: the open items of `memFinS2_of`, each a model fact:
 no block leads to the run's entry (`NoInto`, EXECUTED at the 501 runs of the corpus), the collapse
 covers every node (`CovNode`, L2), `+soft-done` answers (the totality of `softEmit` at the entries
-of the soft map). -/
+of the soft map; track W17: it follows from `Comp.SoftEmitOK` at every entry and `Comp.SoftDisj` between
+entries, `Comp.softDone_fin`, both EXECUTED at the 163 entries). -/
 def DoneItems (cape : Cape) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) : Prop :=
   NoInto g1.g nex.th.there ∧
   (∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
