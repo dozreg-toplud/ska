@@ -109,10 +109,10 @@ theorem guardNaryC_plainX : GuardNaryC S Map PlainNC := by
     (guardedBody_of_noSplit noSplit_nil) hfo3).k K3 g3 () g4 hI3 h03 (XB.refl _ _ _) h4
   have hfo : FL K4 g4.bo nex.th.there := hfo3.up X4
   -- the proxy facts
-  have s1 := ((ks_runLC (S := S) (Map := Map) env nm hp Option.none CGoalL.done []).k _ _ _ sds_gen0 h1).1
+  have s1 := ((ks_runLC (S := S) (Map := Map) (I := SDS) env nm hp Option.none CGoalL.done []).k _ _ _ sds_gen0 h1).1
   have s2 : SDS g2 := by rw [e2]; exact s1
   have s3 := ((ks_coerceLazyL nedF cape nex.th.there nex.laz).k _ _ _ s2 h3).1
-  have s4 := ((KS.addOps' (Map := Map) nex.th.there (sdBody_of_noSplit noSplit_nil)).k _ _ _ s3 h4).1
+  have s4 := ((KS.addOps' (Map := Map) (I := SDS) nex.th.there (sdBody_of_noSplit noSplit_nil)).k _ _ _ s3 h4).1
   have dq : ∀ k b, HoonMap.get g4.blocks k = some b → ∀ q ∈ b.body, ∀ x, aliasDst q = some x →
       Defd g4.blocks x := by
     intro k b hb q hq x hx
@@ -150,7 +150,7 @@ theorem guardMonoC_noSixNX (hK : ∀ env, KeyUndefC S Map (runLCM env true Optio
 /-- **`GuardMonoC` on `NoSixM`** from `KeyUndefC` (D) and the frame target
 `SDWEndC` (G). -/
 theorem guardMonoC_noSixWX (hK : ∀ env, KeyUndefC S Map (runLCM env true Option.none) NoSixC)
-    (hW : ∀ env, SDWEndC S Map env) :
+    (hW : ∀ env, SDWEndC S Map (runLCM env true Option.none) NoSixC) :
     GuardMonoC S Map NoSixM :=
   guardMonoC_noSixNX hK fun env => nskEndC_of (hK env) (hW env)
 

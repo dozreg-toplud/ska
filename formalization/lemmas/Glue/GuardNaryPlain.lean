@@ -214,14 +214,14 @@ theorem kpa_coerceLazyL (R1 R2 : Nat) (ned : Need) (less : Cape) (o : Nat) (l : 
 
 /-! ## `+coerce-lazy` over `KS` -/
 
-theorem ks_sureNone (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : KSB (sureNone o up tgt : CM Map Unit) := by
+theorem ks_sureNone (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : KSB SDS (sureNone o up tgt : CM Map Unit) := by
   unfold sureNone
   refine KS.ite' _ (KS.pure' trivial) ?_
   split
   · exact KS.crash
   · exact KS.bind' (ks_kernNeed _ _) fun ops h => KS.addOps' o h
 
-theorem ks_sureLoop (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), KSB (sureLoop o up ned tgt : CM Map Unit)
+theorem ks_sureLoop (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), KSB SDS (sureLoop o up ned tgt : CM Map Unit)
   | up, Need.none, tgt => by simp only [sureLoop]; exact ks_sureNone o up tgt
   | _, Need.this r, tgt => by
     simp only [sureLoop]; exact KS.bind' (ks_kernNeed r tgt) fun ops h => KS.addOps' o h
@@ -243,18 +243,18 @@ theorem ks_sureLoop (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need),
         KS.bind' (ks_sureLoop o _ h th) fun _ _ => ks_sureLoop o _ t tt)
 
 theorem ks_coerceLazy (ned : Need) (less : Cape) (o : Nat) (sur : Sure S) :
-    KSB (coerceLazy ned o sur less : CM Map Unit) := by
+    KSB SDS (coerceLazy ned o sur less : CM Map Unit) := by
   unfold coerceLazy
   exact KS.bind' (KS.lift' _) fun _ _ => KS.bind' (ks_sureRequireLook _) fun _ _ => ks_sureLoop o Option.none ned _
 
 theorem ks_coerceList (ned : Need) (less : Cape) : ∀ (L : List (Nat × Lazy S)),
-    KSB (coerceList ned less L : CM Map Unit)
+    KSB SDS (coerceList ned less L : CM Map Unit)
   | [] => by rw [coerceList]; exact KS.pure' trivial
   | (o, l) :: rest => by
     rw [coerceList]; exact KS.bind' (ks_coerceLazy ned less o l.sure) fun _ _ => ks_coerceList ned less rest
 
 theorem ks_coerceLazyL (ned : Need) (less : Cape) (o : Nat) (l : Lazy S) :
-    KSB (coerceLazyL ned less o l : CM Map Unit) := by
+    KSB SDS (coerceLazyL ned less o l : CM Map Unit) := by
   rw [coerceLazyL_list]; exact ks_coerceList ned less _
 
 /-! ## No defined register is a key -/
@@ -366,10 +366,10 @@ theorem guardNaryC_plain (hD : ∀ env, KIMid S Map env) : GuardNaryC S Map Plai
     (guardedBody_of_noSplit noSplit_nil) hfo3).k K3 g3 () g4 hI3 h03 (XB.refl _ _ _) h4
   have hfo : FL K4 g4.bo nex.th.there := hfo3.up X4
   -- the proxy facts
-  have s1 := ((ks_runLC (S := S) (Map := Map) env nm hp Option.none CGoalL.done []).k _ _ _ sds_gen0 h1).1
+  have s1 := ((ks_runLC (S := S) (Map := Map) (I := SDS) env nm hp Option.none CGoalL.done []).k _ _ _ sds_gen0 h1).1
   have s2 : SDS g2 := by rw [e2]; exact s1
   have s3 := ((ks_coerceLazyL nedF cape nex.th.there nex.laz).k _ _ _ s2 h3).1
-  have s4 := ((KS.addOps' (Map := Map) nex.th.there (sdBody_of_noSplit noSplit_nil)).k _ _ _ s3 h4).1
+  have s4 := ((KS.addOps' (Map := Map) (I := SDS) nex.th.there (sdBody_of_noSplit noSplit_nil)).k _ _ _ s3 h4).1
   have dq : ∀ k b, HoonMap.get g4.blocks k = some b → ∀ q ∈ b.body, ∀ x, aliasDst q = some x →
       Defd g4.blocks x := by
     intro k b hb q hq x hx

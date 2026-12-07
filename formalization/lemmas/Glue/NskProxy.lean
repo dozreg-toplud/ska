@@ -21,7 +21,9 @@ below `re`.
   is the new key;
 * `sdw_of_sds`: the old frame's invariant is the first disjunct.
 
-Left for `SDWEndC`: the `KS` frame of `Glue/SplitDefBase.lean` and
+`SDWEndC` takes the run and the class as parameters since track H3 and is a
+THEOREM on `PlainD` at `runLCM env true ~` (`sdwEndC_plainD`, `Glue/SplitDefW.lean`,
+by the frame `KS` at the state invariant `SDWK`).  G's plan was: the `KS` frame of `Glue/SplitDefBase.lean` and
 `Glue/SplitDefRun.lean` re-run with `SDW` for `SDS` (every block step: a
 block put with a body meeting `SDW`, `+add-ops` in front, `+re` growing
 `re`, `+proxy` by `sdw_proxy`), then the direct-call arms (`+mono-try-call`:
@@ -60,24 +62,25 @@ theorem nsk_of_sdw {g : Comp.Gen Map} (hW : SDW g)
   · exact hK s ⟨(k, some j), b, q, hb, hq, hd⟩
   · exact hc
 
-/-- **Leaf (track G), the frame target**: after the top run and its `+kerf`
-on a nomm with no `%6`, `SDW` holds. -/
+/-- **Leaf (track G), the frame target**: after the top run `R` and its `+kerf`
+on a nomm of `C`, `SDW` holds (G's leaf: `R = runLCM env true ~`, `C = NoSixC`; the parameters
+since track H3; a THEOREM on `PlainD` at `runLCM env true ~`, `sdwEndC_plainD`). -/
 def SDWEndC (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
-    (env : CallEnv) : Prop :=
-  ∀ nm, NoSixC nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat),
-    runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → SDW g2
 
 /-- **`NskEndC` from `KeyUndefC` (D) and `SDWEndC` (G).** -/
-theorem nskEndC_of {env : CallEnv} (hK : KeyUndefC S Map (runLCM env true Option.none) NoSixC)
-    (hW : SDWEndC S Map env) : NskEndC S Map (runLCM env true Option.none) NoSixC :=
+theorem nskEndC_of {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (hK : KeyUndefC S Map R C) (hW : SDWEndC S Map R C) : NskEndC S Map R C :=
   fun nm hn nex g1 g2 o sub h1 h2 => nsk_of_sdw (hW nm hn nex g1 g2 o sub h1 h2) (hK nm hn nex g1 g2 o sub h1 h2)
 
 /-- **`EntryMono` on `NoSixM`** with the frame target `SDWEndC` in place of
 `NskEndC`. -/
 theorem entryMono_noSixW (lib : Lib) (hO : OptInMono S Map NoSixM) (hR : ReadsInMono S Map NoSixM)
     (hD : ∀ env, KIMid S Map env) (hK : ∀ env, KeyUndefC S Map (runLCM env true Option.none) NoSixC)
-    (hW : ∀ env, SDWEndC S Map env) :
+    (hW : ∀ env, SDWEndC S Map (runLCM env true Option.none) NoSixC) :
     EntryMono S Map lib NoSixM :=
   entryMono_noSixN lib hO hR hD hK fun env => nskEndC_of (hK env) (hW env)
 
