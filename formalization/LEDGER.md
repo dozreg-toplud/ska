@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- STEP (a) OF FACT (1) OF `SoftRest`: THE BODY FRAME OF EVERY STEP (track W27b, 2026-12-07,
+  continuation of W27, `reports-2026-12-07/track-W27b.md`; 56f8b177, 052bc347).  Additive, no
+  statement changed: `FrB` and its primitives moved into `Ska/RunTotal.lean` beside `FrOff` (names
+  kept); `Comp.FB E m` (every run of `m` has the body frame off `E`) with `bindF`, `ooF`, `emitF`,
+  `copyTag'`, `insertHop'`, `jabBlock'`, `foldlM'`, the tactic `fbb`, `fb_kernLoop`;
+  `Ska/RunTotalBody.lean` proves `FB` of the need steps, the four lazy walks (mutual, like
+  `qm_copyLazyL`) and the arms (`fb_copyL`, `fb_splitL`, `fb_intoL`, `fb_forkL`, `fb_kern`, `fb_kerf`,
+  `fb_medeL`, `fb_collapseGate`, `fb_sect`, `fb_pastL`, ...).  LEFT: (b) the switch (`OkUp m s s'`
+  names the lifted step, one more argument per site; started on `dozreg/formalization-ska-e-wip`,
+  does not build) and (c) `last.body = []` in `SoftEntG`.  `full17_linked` byte-identical.
 - `NaryReturns` A THEOREM FROM `rest` AND `hD` (track T1b, 2026-12-07, continuation of T1,
   `reports-2026-12-07/track-T1b.md`; 7581c8e9 .. 4eae5a1d).  `Glue/NaryRest.lean`:
   `naryReturns_of_rest hD hS hFr hP` (the premises of its siblings `fin_of_rest`, `agree0_of_run`),
