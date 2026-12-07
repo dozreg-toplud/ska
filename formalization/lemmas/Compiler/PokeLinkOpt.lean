@@ -159,6 +159,23 @@ theorem optTotal_of_kidPass (hP : ∀ fuel, PassKeepsKid (TreapMap mugF) fuel) {
 #check @optTotal_of_kidPass
 #print axioms optTotal_of_kidPass
 
+/-- **`ReadsLoop` of a straight from its raw robust kids** (track O50; what `Glue.NaryFacts.reads` asks, at the
+straights of `optTotal_finishLFCS2_treap`): `TotInv`, a robust kid of level `3` at every raw bad block
+(EXECUTED, track O48b, with twin-free levels, which the Prop's levels contain), `RubLoop` (EXECUTED, track
+O50), and the two OPEN per-pass facts: `+remove-useless-branching` on a `RubSafe` map and
+`+remove-empty-middle` keep `RobustKids` (`+remove-hops` is proved, `Opt.kidAtR_hops`). -/
+theorem readsLoop_of_robust (hP : ∀ fuel N, PassKeeps (TreapMap mugF) fuel (RobustKids N) RubSafe)
+    {s : Straight (TreapMap mugF)} (hJ : Opt.TotInv s.blocks)
+    (hK : ∀ B, Opt.Reach s.blocks B → Opt.BadAt s.nargs s.blocks B →
+      Opt.KidAtR s.blocks (Opt.ExN s.blocks true 2) true B)
+    (hR : RubLoop s.blocks) : ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks :=
+  rawLevelOneReads_of_pass (fun l hl => Ana.pickR_mem l hl)
+    (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)
+    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hP s.nargs s.blocks hJ hK hR
+
+#check @readsLoop_of_robust
+#print axioms readsLoop_of_robust
+
 /-- O8's statement (`ReadsIn` outside a set `Dead` that owes `FoldSound`) is an instance. -/
 example {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)} {Dead : TreapMap mugF Blob → Nat → Prop}
     (hF : FoldSound (Ana.pickR FinMap) s.nargs Opt.TotInv Dead) (hI : StInv ρ L s.blocks)
