@@ -67,7 +67,7 @@ theorem os_freshTop {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs
     (hs : s'.soft = s.soft) (hN : ∀ t ∈ laz :: N, entries t = []) : OS ((CGoalL.next laz th, N ++ R, γ) :: Gs) s' := by
   rw [os_cons] at O ⊢
   rw [elTrees_next, ← List.cons_append, List.append_assoc]
-  refine allOneSide_append (fun t ht => notLive_nil (hN t ht)) (allOneSide_grow (allOneSide_sublist O ?_) hs hk.ops)
+  refine allOneSide_append (fun t ht => notLive_nil (hN t ht)) (allOneSide_grow (allOneSide_sublist O ?_) (.of_eq hs) hk.ops)
   simp only [elTrees, List.append_assoc]; exact List.sublist_append_right _ _
 
 /-- **`htail` at `MI` and `OS`**: a block, then a goal at it whose tree and new riders are sure needs. -/
@@ -230,10 +230,10 @@ theorem mo_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
         obtain ⟨rfl, rfl⟩ := e2
         refine mo_fromL hf D1 O1 fun p hp => ?_
         rcases W.2.2 with hgx | ⟨hE, hth⟩
-        · exact (hq ax nex.laz nex.th rfl (by omega) hgx p hp).imp_left fun h => h.mono W.1 W.2.1
+        · exact (hq ax nex.laz nex.th rfl (by omega) hgx p hp).imp_left fun h => h.mono W.1 (.of_eq W.2.1)
         · rw [treeEs, hE, hth, List.mem_singleton] at hp
           subst hp
-          exact Or.inl ((D.notLive_fresh (Nat.le_refl _)).mono W.1 W.2.1)
+          exact Or.inl ((D.notLive_fresh (Nat.le_refl _)).mono W.1 (.of_eq W.2.1))
   · cases goal with
     | next laz th => exact absurd rfl (hk laz th)
     | done =>
@@ -313,11 +313,11 @@ theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ 
   · rw [os_cons] at O ⊢
     rw [elTrees_next]
     show AllOneSide _ ([rr, dd] ++ (R ++ Gs.flatMap elTrees))
-    refine allOneSide_append (fun t ht l hl => ?_) (allOneSide_grow (allOneSide_sublist O ?_) rfl T.ops)
+    refine allOneSide_append (fun t ht l hl => ?_) (allOneSide_grow (allOneSide_sublist O ?_) (.refl _) T.ops)
     · simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
       rcases ht with rfl | rfl
-      · exact (hr l hl).mono T rfl
-      · exact (hd l hl).mono T rfl
+      · exact (hr l hl).mono T (.refl _)
+      · exact (hd l hl).mono T (.refl _)
     · simp only [NextL.goal, elTrees, gLaz, List.singleton_append, List.cons_append]
       exact List.sublist_cons_self _ _
 
@@ -357,7 +357,7 @@ theorem mo_forkTop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ
       absurd (D.klt k c hc hh) (Nat.not_lt.mpr h)
     unfold OS at O ⊢
     show AllOneSide _ ([a.laz, b.laz, ofSure Sure.bunt] ++ (R ++ Gs.flatMap elTrees))
-    refine allOneSide_append (fun t ht l hl => ?_) (allOneSide_grow (allOneSide_sublist O ?_) rfl hk.ops)
+    refine allOneSide_append (fun t ht l hl => ?_) (allOneSide_grow (allOneSide_sublist O ?_) (.refl _) hk.ops)
     · simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
       rcases ht with rfl | rfl | rfl
       · exact nl _ (hea l hl)
@@ -505,7 +505,7 @@ theorem mo_joinTop {Γ : Type} {l0 l1 : Lazy S} {th0 th1 : Jmp} {G : CGoalL S} {
       exact P a ha b hb hak hbk
     show AllOneSide _ (mk Sure.bunt [((y, l0), (n, l1))] [] :: (R ++ Gs.flatMap elTrees))
     exact allOneSide_grow ⟨M, fun t ht => (List.mem_cons.mp ht).elim (fun h => h ▸ W)
-      fun ht => O1.2 t (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ht))⟩ rfl hk.ops
+      fun ht => O1.2 t (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ht))⟩ (.refl _) hk.ops
 
 /-- **The hop join of `%6` at `MI` and `OS`** (`hhopJoin`, no premise): two hop blocks at `bo` and `bo + 1`. -/
 theorem mo_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ)
@@ -612,7 +612,7 @@ theorem os_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs :
     · exact K.2.1
     rcases List.mem_cons.mp ht with rfl | ht
     · exact K.2.2
-    · exact oneSideIn_grow (hO.2 t (List.mem_cons_of_mem _ ht)) rfl T.ops⟩
+    · exact oneSideIn_grow (hO.2 t (List.mem_cons_of_mem _ ht)) (.refl _) T.ops⟩
 
 /-- **`+leap`'s loop at `OS`** (track W28q): each cut of `+lazy-leap` (`copyOneSide_cut` at `trace_lazyLeap`;
 per node at a live key one part is quiet, `sureRoot_lzS`, and a quiet node makes quiet parts, `lzS_quiet`)
