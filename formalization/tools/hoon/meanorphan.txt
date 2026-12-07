@@ -1,0 +1,80 @@
+meanorphan.py (track T4, 2026-12-07): orphan hops (a jump argument [~ r], no block defines r, r not an
+argument) in every straight the registered cases compile (+poke %full, caches emptied first), before
+(raw) and after +optimize (opt).  --feas: A no static path from block 0, B a static path on which two
+tests of one value disagree, C feasible.  Straights are counted per case.
+
+== set regsmall
+total nary  straights    81  orphan raw  18  opt   0
+total mono  straights    21  orphan raw   1  opt   0
+orphan hops: A (no static path) 22, B (static path, the tests disagree) 0, C (feasible) 0, ? 0
+== set soft
+total nary  straights    69  orphan raw  32  opt   0
+total mono  straights    19  orphan raw   0  opt   0
+orphan hops: A (no static path) 32, B (static path, the tests disagree) 0, C (feasible) 0, ? 0
+== set mean
+total nary  straights    56  orphan raw  20  opt   0
+total mono  straights     7  orphan raw   0  opt   0
+orphan hops: A (no static path) 20, B (static path, the tests disagree) 2, C (feasible) 0, ? 0
+== set order
+total nary  straights     7  orphan raw   2  opt   0
+total mono  straights     3  orphan raw   0  opt   0
+orphan hops: A (no static path) 2, B (static path, the tests disagree) 0, C (feasible) 0, ? 0
+== set big
+total nary  straights  1249  orphan raw 160  opt   0
+total mono  straights     6  orphan raw   0  opt   0
+orphan hops: A (no static path) 199, B (static path, the tests disagree) 111, C (feasible) 0, ? 0
+
+== B (all orphans with a static path)
+      1 cue 0x16ac6a5d
+      1 cue 0x382ac929
+      1 jam 0x16ac6a5d
+      1 jam 0x382ac929
+      1 m6 0x16ac6a5d
+      1 m6 0x382ac929
+      1 mink 0x16ac6a5d
+      1 mink 0x382ac929
+      3 ream 0x1465308b
+      3 ream 0x15929e44
+      3 ream 0x2d70323c
+      3 ream 0x33db8655
+      3 ream 0x3aa357c0
+      3 ream 0x407d23a7
+      3 ream 0x44119b0
+      3 ream 0x5256ad0c
+      3 ream 0x533b1ce2
+      3 ream 0x55c4dcb7
+      3 ream 0x591aa107
+      3 ream 0x670c1f27
+      3 ream 0x6a07115
+      3 ream 0x72f719a4
+      3 ream 0x7584ad76
+      3 ream 0xa0ca99a
+      3 ream 0xfa15d2b
+      2 ream 0x5a148a71
+      1 ream 0x16ac6a5d
+      1 ream 0x382ac929
+      3 scot 0x1465308b
+      3 scot 0x15929e44
+      3 scot 0x2d70323c
+      3 scot 0x33db8655
+      3 scot 0x407d23a7
+      3 scot 0x44119b0
+      3 scot 0x5256ad0c
+      3 scot 0x533b1ce2
+      3 scot 0x55c4dcb7
+      3 scot 0x591aa107
+      3 scot 0x670c1f27
+      3 scot 0x6a07115
+      3 scot 0x72f719a4
+      3 scot 0x7584ad76
+      3 scot 0xa0ca99a
+      3 scot 0xfa15d2b
+      1 scot 0x16ac6a5d
+      1 scot 0x382ac929
+
+== shapes of the orphan blocks (all sets): count (ops, terminator, predecessors, static reach)
+245 ('empty', 'hop', 'nopred+bommiss', 'dead')
+113 ('empty', 'hop', 'brz', 'reach')
+15 ('empty', 'hop', 'nopred', 'dead')
+12 ('ops', 'hop', 'nopred+bommiss', 'dead')
+3 ('ops', 'hop', 'hop', 'dead')
