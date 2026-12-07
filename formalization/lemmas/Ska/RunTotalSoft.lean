@@ -164,6 +164,24 @@ theorem SoftHeads.mono {Δ Δ' : Nat → Prop} {s : GenSf Map} (h : SoftHeads Δ
     SoftHeads Δ' s :=
   ⟨fun x hx => h.1 x (hs x hx), fun k c e => ⟨(h.2 k c e).1, fun x hx hd => (h.2 k c e).2 x hx (hs x hd)⟩, h.3, h.4⟩
 
+/-- **The keys of `soft.gen` are made labels** (track W24): each has a block (`SoftEntG.key`), and
+under `Below` every block is below the label counter. -/
+theorem SoftHeads.key_lt {Δ : Nat → Prop} {s : GenSf Map} (h : SoftHeads Δ s) (hb : Below s.g) {k : Nat}
+    {c : SoftCall} (e : HoonMap.get s.soft k = some c) : k < s.g.bo :=
+  hb k (Or.inl (h.2 k c e).1.key)
+
+/-- **A label not made yet is no soft block** (track W24: the fresh `%bom` of `+collapse-lazy-atom`'s
+branches `^` / `%both`). -/
+theorem SoftHeads.isSoft_ge {Δ : Nat → Prop} {s : GenSf Map} (h : SoftHeads Δ s) (hb : Below s.g) {o : Nat}
+    (ho : s.g.bo ≤ o) : s.isSoft o = false := by
+  unfold GenSf.isSoft
+  cases e : HoonMap.get s.soft o with
+  | none => rfl
+  | some c => exact absurd (h.key_lt hb e) (by omega)
+
+#check @SoftHeads.key_lt
+#check @SoftHeads.isSoft_ge
+
 /-- The soft run's state has its `Gen` part in `.g` and the invariant `SoftHeads`. -/
 instance instHasGenGenSf : HasGen (GenSf Map) Map := ⟨GenSf.g, SoftHeads, SoftHeads.mono⟩
 
@@ -1043,7 +1061,7 @@ theorem runLCS2_done_noInto {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {n
     NoInto g1.g nex.th.there := by
   obtain ⟨-, -, -, -, -, he⟩ := (runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hT (fun o => o)
     CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)).at e
-  exact (he bg_gen0).2 fun k b hk => by
+  exact he.2 bg_gen0 fun k b hk => by
     simp [hasGen_genSf, GenSf.ofGen, gen0, HoonMap.get_empty] at hk
 
 #check @liftRet_liftS
