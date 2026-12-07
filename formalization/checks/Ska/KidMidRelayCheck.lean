@@ -11,7 +11,17 @@ blocks, joins and `~` / `99` arguments (250,000), relays on random robust maps (
 step (`C2.lean`: 55 inputs with a bad block, 13 changed, all kept).  A relay (`insert`) is one empty block on an
 edge (mode `1`), two (`2`), one with its own parameters (`3`, a hop with arguments), or one to the OTHER side's
 target of a test (`4`: after the pass both sides of the test reach one block).  Below: two hand shapes and the
-one-relay variants of the three twin witnesses. -/
+one-relay variants of the three twin witnesses.
+
+**FALSE (track O50d): `witCopyRelay`** (8 blocks, and `witCopyRelayLoop`, the same shape as a raw straight whose
+first middle step loses the form).  Two tests decide by COPY (a join parameter fed a known register), which `ExN`'s
+decided clause does not record (it reads `Src` at `pz = false`).  Raw, the relay `5` on the side `30 = 1` of `3` is
+a COPY kid, so its hop `5 → 7` is excluded and the bad `7` has one kept predecessor `8`, whose COPY decides away
+from `7`.  The pass makes `3`'s side jump to `7` itself: `3 → 7` is a kept edge at every level (`3` has no `Src` of
+`30`, no block is dead, no edge is excluded), so `7` has two kept predecessors and only `0` dominates it: no kid at
+any level, at the world `∅`.  The model's `+alias` drops `7` before and after (`aliasReads`).  Controls: without the
+relay the premise fails; when `3` decides by a `Src` (its own test), the decided edge is excluded and the form is
+kept. -/
 
 namespace Formalization
 namespace SkaModel
@@ -107,6 +117,50 @@ def witReadUp : List (Nat × Blob) :=
 -- 112 variants: 14 fail the premise, 97 are changed by the pass and keep the form, 1 has no bad block reachable
 #guard (let c := ([witUnd, witHopTwin, witMeetTwin].flatMap relays1).map (midCls 2); (List.range 7).map fun k => c.count k) ==
   [14, 0, 0, 97, 0, 1, 0]
+
+/-- **The witness against `MidKeeps (RobustKids 2)`** (track O50d, header).  `3` and `8` are joins whose parameters
+`30`, `80` are fed register `0` by `1` (behind `0 = 0`) and `2` (behind `0 = 1`); `3` tests `30` with the relay `5`
+on its side `30 = 1`, `8` tests `80` with the bad `7` on its side `80 = 0`; `5` hops to `7`. -/
+def witCopyRelay : List (Nat × Blob) :=
+  [(0, ⟨[], [], brn 0 1 2⟩), (1, ⟨[], [], hop [some 0] 3⟩), (2, ⟨[], [], hop [some 0] 8⟩),
+   (3, ⟨[30], [], brn 30 4 5⟩), (4, ⟨[], [], Termin.don 0⟩), (5, ⟨[], [], hop [] 7⟩),
+   (7, ⟨[], [], Termin.don 99⟩), (8, ⟨[80], [], brn 80 7 4⟩)]
+
+/-- Control: `witCopyRelay` without the relay (`3`'s side goes to `7` before the pass): the premise fails. -/
+def witCopyNoRelay : List (Nat × Blob) :=
+  [(0, ⟨[], [], brn 0 1 2⟩), (1, ⟨[], [], hop [some 0] 3⟩), (2, ⟨[], [], hop [some 0] 8⟩),
+   (3, ⟨[30], [], brn 30 4 7⟩), (4, ⟨[], [], Termin.don 0⟩),
+   (7, ⟨[], [], Termin.don 99⟩), (8, ⟨[80], [], brn 80 7 4⟩)]
+
+/-- Control: the relay's tester `1` decides by its own test of `0` (a `Src`): the decided edge `1 → 5` is excluded,
+and after the pass so is `1 → 7`. -/
+def witSrcRelay : List (Nat × Blob) :=
+  [(0, ⟨[], [], brn 0 1 2⟩), (1, ⟨[], [], brn 0 4 5⟩), (2, ⟨[], [], hop [some 0] 8⟩),
+   (4, ⟨[], [], Termin.don 0⟩), (5, ⟨[], [], hop [] 7⟩),
+   (7, ⟨[], [], Termin.don 99⟩), (8, ⟨[80], [], brn 80 7 4⟩)]
+
+/-- **`witCopyRelay` as a raw straight of the loop**: each join gets two value edges from different blocks behind
+`0`'s side (so `+remove-hops` keeps the joins, and `+remove-useless-branching` the tests). -/
+def witCopyRelayLoop : List (Nat × Blob) :=
+  [(0, ⟨[], [], brn 0 1 2⟩),
+   (1, ⟨[], [], brn 1 10 11⟩), (10, ⟨[], [], hop [some 0] 3⟩), (11, ⟨[], [Pole.mov 0 40], hop [some 0] 3⟩),
+   (2, ⟨[], [], brn 1 20 21⟩), (20, ⟨[], [], hop [some 0] 8⟩), (21, ⟨[], [Pole.mov 0 41], hop [some 0] 8⟩),
+   (3, ⟨[30], [], brn 30 4 5⟩), (4, ⟨[], [], Termin.don 0⟩), (5, ⟨[], [], hop [] 7⟩),
+   (7, ⟨[], [], Termin.don 99⟩), (8, ⟨[80], [], brn 80 7 4⟩)]
+
+-- LOST: `TotInv` and the robust form raw, not after one pass; `+alias` drops `7` before and after
+#guard [witCopyRelay, witCopyRelayLoop].map (midCls 2) == [4, 4]
+#guard [witCopyRelay, witCopyRelayLoop].all (aliasReads 2)
+#guard (midOut witCopyRelay).map (aliasReads 2) == some true
+-- after: `3` jumps to `7` on its side `30 = 1`
+#guard (midOut witCopyRelay).map (fun l => (l.lookup 3).map (·.fin)) == some (some (brn 30 4 7))
+-- controls: no relay, the premise fails; a `Src` decision, kept
+#guard [witCopyNoRelay, witSrcRelay].map (midCls 2) == [0, 3]
+-- the loop: `RubLoop` holds, the form holds raw, after `+remove-hops` and `+remove-useless-branching`, and is lost at
+-- the first `+remove-empty-middle`
+#guard rubLoopB witCopyRelayLoop && !midKeepsB 2 witCopyRelayLoop
+#guard (trace witCopyRelayLoop).map (fun (p, l) => (p, (levelsR 3 4 2 l false).all (·.2.2))) ==
+  [("raw", true), ("hops", true), ("rub", true), ("mid", false), ("hops", false), ("rub", false), ("mid", false)]
 
 end KidMidRelayCheck
 end SkaModel
