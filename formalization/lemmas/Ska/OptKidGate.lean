@@ -2249,6 +2249,17 @@ theorem kidGate_of_pass {n : Nat} {bl : Map Blob} (h : KidPass n bl) : KidGate f
 #check @kidGate_mono
 #check @KidPass
 #check @kidGate_of_pass
+#check @KeptPath
+#check @KeptDom
+#check @keptPath_of_edges
+#check @keptPath_out
+#check @keptDom_trans
+#check @keptDom_pred
+#check @kg_turn_mem
+#check @kg_kept_drop
+#check @kg_dropped_below
+#check @kidCopy_dropped
+#check @kid_dropped
 
 end Opt
 end SkaModel
