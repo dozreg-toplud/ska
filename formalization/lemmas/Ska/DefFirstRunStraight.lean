@@ -1,4 +1,4 @@
-import lemmas.Ska.DefFirstRun
+import lemmas.Ska.DefFirstRunCoerce
 import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.StInvStraight
 import lemmas.Ska.CompUnproxyEntry
@@ -26,7 +26,8 @@ for the unproxied register.  Here both paths are ONE renaming `G ∘ unproxy con
 * **`defFirst_toStraightF`**, **`defFirst_finPes`** (with `+coerce-soft`'s step as a premise at a
   pessimized need, `DFPes`), and `jmpPos_of_rawSt` (no jump to `0` from `RawSt`).
 * **`defFirst_finishLFCS2_of`** (moved here from `DefFirstRun.lean`): `DefFirst` of the n-ary soft
-  straight from `DFRunEnd`, `DFStages` (now `coerce`, `softDone`, `pes`) and `RunLFSt`;
+  straight from `DFRunEnd`, `DFStages` (now `softDone`, `pes`; the stage `coerce` is
+  `dfStages_coerce`, track O49c) and `RunLFSt`;
   **`defFirst_finishLFCS2_treap`**: on treaps `RunLFSt` is a theorem.
 -/
 
@@ -596,7 +597,7 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨⟨u, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨g3', h4, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
-  have C := H.coerce nex g1 nedF g2 u g3 h1 h2 h3 (hR nex g1 h1)
+  have C := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
   have D := H.softDone nex g1 nedF g2 u g3 g3' h1 h2 h3 h4 C
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D
   exact defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)

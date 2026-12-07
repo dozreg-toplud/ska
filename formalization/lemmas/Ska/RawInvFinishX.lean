@@ -40,36 +40,72 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## `+coerce-lazy` with an invariant of the entries still to do -/
 
+/-- **A walk over entries** in any state monad: the node step `f` at each entry, in order
+(`Comp.coerceList` over `CM`, `coerceListS` over `CMS` with soft calls, track O49c). -/
+def walkL {σ : Type} (f : Nat → Comp.Lazy S → StateT σ Option Unit) : List (Nat × Comp.Lazy S) → StateT σ Option Unit
+  | [] => pure ()
+  | (o, l) :: rest => do f o l; walkL f rest
+
+theorem coerceList_walkL (ned : Need) (less : Cape) : ∀ (es : List (Nat × Comp.Lazy S)),
+    (Comp.coerceList ned less es : Comp.CM Map Unit) = walkL (fun o l => Comp.coerceLazy ned o l.sure less) es
+  | [] => rfl
+  | (o, l) :: rest => by simp only [Comp.coerceList, walkL]; rw [coerceList_walkL ned less rest]
+
+/-- **A walk with an invariant of the entries still to do** (track O49c: generalized from track D's
+`coerceList_prepI` over the state monad and the facts of a step, `St`, and of a list of steps, `Mn`;
+the plain walk over `CM` and the soft one over `CMS` are its instances). -/
+theorem walkL_prepI {σ : Type} {f : Nat → Comp.Lazy S → StateT σ Option Unit}
+    {St : σ → σ → Nat → Comp.Lazy S → Prop} {Mn : σ → σ → List (Nat × Comp.Lazy S) → Prop}
+    (mnil : ∀ s, Mn s s [])
+    (mcons : ∀ s1 s2 s3 o l rest, St s1 s2 o l → Mn s2 s3 rest → Mn s1 s3 ((o, l) :: rest))
+    (I : List (Nat × Comp.Lazy S) → σ → Prop)
+    (step : ∀ o (l : Comp.Lazy S) rest s s' u, I ((o, l) :: rest) s → f o l s = some (u, s') → I rest s' ∧ St s s' o l) :
+    ∀ (es : List (Nat × Comp.Lazy S)) (s s' : σ), I es s → walkL f es s = some ((), s') → I [] s' ∧ Mn s s' es
+  | [], s, s', hI, h => by
+    simp only [walkL, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ⟨hI, mnil s⟩
+  | (o, l) :: rest, s, s', hI, h => by
+    simp only [walkL, bind, StateT.bind] at h
+    obtain ⟨⟨u, s1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨I1, St1⟩ := step o l rest s s1 u hI h1
+    obtain ⟨I2, M2⟩ := walkL_prepI mnil mcons I step rest s1 s' I1 h2
+    exact ⟨I2, mcons s s1 s' o l rest St1 M2⟩
+
+theorem coerceMany_nil (ned : Need) (g : Comp.Gen Map) : CoerceMany (S := S) ned g g [] :=
+  ⟨fun _ => [], prep_nil _, fun e he => absurd he (List.not_mem_nil), fun _ _ h => h.elim,
+    fun _ _ h => absurd h (List.not_mem_nil)⟩
+
+theorem coerceMany_cons {ned : Need} {g g1 g' : Comp.Gen Map} {o : Nat} {l : Comp.Lazy S}
+    {rest : List (Nat × Comp.Lazy S)} (hA : CoerceStep ned g g1 o l) (hQ : CoerceMany ned g1 g' rest) :
+    CoerceMany ned g g' ((o, l) :: rest) := by
+  obtain ⟨A, pA, kA, rA, tA⟩ := hA
+  obtain ⟨Q, pQ, kQ, rQ, tQ⟩ := hQ
+  refine ⟨_, prep_trans pA pQ, fun e he r hr => ?_, fun k r hr => ?_, fun k op hop => ?_⟩
+  · rw [defsOf_append, List.mem_append]
+    rcases List.mem_cons.mp he with rfl | he
+    · exact Or.inr (by simp only [if_pos rfl]; exact kA r hr)
+    · exact Or.inl (kQ e he r hr)
+  · rcases opsRF_append.mp hr with h | ⟨-, h⟩
+    · exact rQ k r h
+    · by_cases e : k = o
+      · rw [if_pos e] at h; exact rA r h
+      · rw [if_neg e] at h; exact h.elim
+  · rcases List.mem_append.mp hop with h | h
+    · exact tQ k op h
+    · by_cases e : k = o
+      · rw [if_pos e] at h; exact tA op h
+      · rw [if_neg e] at h; exact absurd h (List.not_mem_nil)
+
+/-- Track D's walk over `CM`: `walkL_prepI` at `CoerceStep` / `CoerceMany`. -/
 theorem coerceList_prepI {ned : Need} {less : Cape} (I : List (Nat × Comp.Lazy S) → Comp.Gen Map → Prop)
     (step : ∀ o (l : Comp.Lazy S) rest g g' u, I ((o, l) :: rest) g →
-      Comp.coerceLazy ned o l.sure less g = some (u, g') → I rest g' ∧ CoerceStep ned g g' o l) :
-    ∀ (es : List (Nat × Comp.Lazy S)) (g g' : Comp.Gen Map), I es g →
-      Comp.coerceList ned less es g = some ((), g') → I [] g' ∧ CoerceMany ned g g' es
-  | [], g, g', hI, h => by
-    simp only [Comp.coerceList, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨_, rfl⟩ := h
-    exact ⟨hI, fun _ => [], prep_nil _, fun e he => absurd he (List.not_mem_nil), fun _ _ h => h.elim,
-      fun _ _ h => absurd h (List.not_mem_nil)⟩
-  | (o, l) :: rest, g, g', hI, h => by
-    simp only [Comp.coerceList] at h
-    obtain ⟨u, g1, h1, h2⟩ := bind_some h
-    obtain ⟨I1, A, pA, kA, rA, tA⟩ := step o l rest g g1 u hI h1
-    obtain ⟨I2, Q, pQ, kQ, rQ, tQ⟩ := coerceList_prepI I step rest g1 g' I1 h2
-    refine ⟨I2, _, prep_trans pA pQ, fun e he r hr => ?_, fun k r hr => ?_, fun k op hop => ?_⟩
-    · rw [defsOf_append, List.mem_append]
-      rcases List.mem_cons.mp he with rfl | he
-      · exact Or.inr (by simp only [if_pos rfl]; exact kA r hr)
-      · exact Or.inl (kQ e he r hr)
-    · rcases opsRF_append.mp hr with h | ⟨-, h⟩
-      · exact rQ k r h
-      · by_cases e : k = o
-        · rw [if_pos e] at h; exact rA r h
-        · rw [if_neg e] at h; exact h.elim
-    · rcases List.mem_append.mp hop with h | h
-      · exact tQ k op h
-      · by_cases e : k = o
-        · rw [if_pos e] at h; exact tA op h
-        · rw [if_neg e] at h; exact absurd h (List.not_mem_nil)
+      Comp.coerceLazy ned o l.sure less g = some (u, g') → I rest g' ∧ CoerceStep ned g g' o l)
+    (es : List (Nat × Comp.Lazy S)) (g g' : Comp.Gen Map) (hI : I es g)
+    (h : Comp.coerceList ned less es g = some ((), g')) : I [] g' ∧ CoerceMany ned g g' es := by
+  rw [coerceList_walkL] at h
+  exact walkL_prepI (St := fun g g' o l => CoerceStep ned g g' o l) (coerceMany_nil ned)
+    (fun _ _ _ _ _ _ a b => coerceMany_cons a b) I step es g g' hI h
 
 theorem coerceLazyL_prepI {ned : Need} {less : Cape} (I : List (Nat × Comp.Lazy S) → Comp.Gen Map → Prop)
     (step : ∀ o (l : Comp.Lazy S) rest g g' u, I ((o, l) :: rest) g →
