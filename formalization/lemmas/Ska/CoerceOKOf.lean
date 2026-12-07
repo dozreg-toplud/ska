@@ -182,9 +182,6 @@ theorem re_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : C
 /-- The req fact at a bound of `re`. -/
 def ReqAt (R : Nat) (s : GenSf Map) : Prop := R ≤ s.g.re ∧ SoftReqLt s.g s.soft
 
-theorem softReqLt_up {g g' : Comp.Gen Map} {sm : Map SoftCall} (h : SoftReqLt g sm) (hr : g.re ≤ g'.re) :
-    SoftReqLt g' sm := fun k e he p hp => ndLt_mono (h k e he p hp) hr
-
 theorem kcs_liftS_req (R : Nat) {α : Type} (m : CM Map α) (hm : RB (Map := Map) m) : KCS (ReqAt (Map := Map) R) (liftS m) :=
   kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, softReqLt_up h2.2 h1⟩) m hm
 

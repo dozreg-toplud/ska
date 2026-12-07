@@ -77,6 +77,33 @@ theorem kus_forkSure (sur : Sure S) (o o0 o1 : Nat) :
   · rcases x with ⟨n0, n1⟩
     exact ku_pure fun y => Nat.le_refl _
 
+/-- **`+fork-sure` at every measure** (the field `forkSure` of `KUStepsS`, track O39): the loop takes
+fresh registers and keeps the blocks; the join block `barg` defines the sure need's registers (its
+parameters, counted out of `ri`); the two hop blocks `+emir` puts at `o0` and `o1` define nothing. -/
+theorem DAx.forkSure {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (sur : Sure S) (o o0 o1 : Nat) :
+    kurT (Map := Map) id (fun _ => True) (fun _ => True) (flattenNeed sur.ned) (Comp.forkSure sur o o0 o1)
+      (fun _ _ => True) (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) D := by
+  have G : kurT (Map := Map) id (fun _ => True) (fun _ => True) [] (forkNeedGo sur.ned) (fun _ _ => True)
+      (fun x => flattenNeed x.1 ++ flattenNeed x.2) D :=
+    Dx.same (kur_ku (kus_forkNeedGo sur.ned) fun _ _ _ _ _ _ => trivial) fun g x g' e => by
+      rcases x with ⟨n0, n1⟩
+      obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec sur.ned g g' n0 n1 e
+      rfl
+  unfold Comp.forkSure forkNeed
+  refine kur_bind (R := fun _ _ => True) (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
+    (kur_bind (R := fun _ _ => True) (Q := fun _ _ => True)
+      (kur_conseq (kur_frame G (flattenNeed sur.ned) (F := fun _ => True) fun _ _ _ _ => trivial)
+      (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) (fun y => by simp)
+      (fun _ y => Nat.le_refl _)) fun x => ?_) fun x => ?_
+  · rcases x with ⟨n0, n1⟩
+    refine kur_bind (Dx.emit _ _ (flattenNeed n0 ++ flattenNeed n1) fun y => by
+      simp only [blockDefs, List.filterMap_nil, List.append_nil, List.count_append]; omega) fun barg => ?_
+    refine kur_bind (Dx.emir _ _ _ (flattenNeed n0 ++ flattenNeed n1) fun y => by simp [blockDefs]) fun _ => ?_
+    refine kur_bind (Dx.emir _ _ _ (flattenNeed n0 ++ flattenNeed n1) fun y => by simp [blockDefs]) fun _ => ?_
+    exact kur_pure (fun _ _ => trivial) fun y => Nat.le_refl _
+  · rcases x with ⟨n0, n1⟩
+    exact kur_pure (fun _ _ => trivial) fun y => Nat.le_refl _
+
 /-! ## `+sect` -/
 
 theorem rb_sectStep (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc : SectAcc Map) (k : Nat) :
@@ -556,12 +583,11 @@ theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
 
 /-! ## `KUStepsS` -/
 
-/-- **`KUStepsS`, every field proved**: `kur_forkL`, `kus_forkSure`, `kur_sect`, `pastFork_count_ll`,
+/-- **`KUStepsS`, every field proved**: `kur_forkL`, `DAx.forkSure`, `kur_sect`, `pastFork_count_ll`,
 `leap_count_ll` (`+crash-need`, a field until track O32, is `kurs_crashNeedS`). -/
 theorem kuStepsS : KUStepsS S Map where
   fork := fun nex rc => kur_forkL rc nex
-  forkSure := fun sur o o0 o1 => kur_ku (P := fun _ => True) (Q := fun _ _ => True)
-    (ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)) fun _ _ _ _ _ _ => trivial
+  forkSure := dAx_noD.forkSure
   sect := kur_sect
   pastFork := pastFork_count_ll
   leap := fun _ _ _ _ _ h => leap_count_ll h
@@ -580,6 +606,7 @@ theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
 #check @rb_emir
 #check @kus_forkNeedGo
 #check @kus_forkSure
+#check @DAx.forkSure
 #check @rb_sectStep
 #check @rb_foldlM_sectStep
 #check @rb_jabBlock

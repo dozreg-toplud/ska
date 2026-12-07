@@ -12,7 +12,7 @@ need whose registers are distinct and below `re` (the field `ask`: the run hands
 registers counted in the goal's tree, `kurs_softAsk`); `+soft-new` puts an entry with no `req`;
 `+soft-bond` moves an entry with its `req`.
 
-* `softReqLt_up`, `keepI_req`, `rb_sect`, **`kuStepsIS_req`**;
+* `keepI_req`, `rb_sect`, **`kuStepsIS_req`**;
 * **`softReqEnd_of`**: `SoftReqEnd` (the run fact `totInv_finishLFCS2_treap` asked) is a theorem
   (`RawStRunCheck` mode 2048 executed it).
 -/
@@ -27,10 +27,6 @@ open Nock Opt Comp Lazy
 
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
 
-theorem softReqLt_up {g g' : Comp.Gen Map} {sm : Map SoftCall} (k : g.re ≤ g'.re) (h : SoftReqLt g sm) :
-    SoftReqLt g' sm :=
-  fun k' e he p hp => ndLt_mono (h k' e he p hp) k
-
 /-- **A lifted step of `CM` that grows `re` keeps the req fact.** -/
 theorem keepI_req {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}
     (h : ∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re) :
@@ -38,7 +34,7 @@ theorem keepI_req {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : C
   fun s x s' p e i _ => by
     obtain ⟨e1, e2⟩ := liftS_run e
     show SoftReqLt s'.g s'.soft
-    rw [e2]; exact softReqLt_up (h s.g x s'.g p e1) i
+    rw [e2]; exact softReqLt_up i (h s.g x s'.g p e1)
 
 theorem rb_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
     RB (Map := Map) (sect nex0 nex1 o0 o1 rb cb cw) := by
@@ -103,7 +99,6 @@ theorem du_runLCS2 [MapKeys Map] (St : KUSteps S Map defD) (Ss : KUStepsS S Map 
 
 #check @du_runLCS2
 #print axioms du_runLCS2
-#check @softReqLt_up
 #check @keepI_req
 #check @rb_sect
 #check @kuStepsIS_req

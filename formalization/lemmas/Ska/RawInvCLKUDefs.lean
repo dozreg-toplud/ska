@@ -18,7 +18,8 @@ either satisfied at once or put into the need to be satisfied later).
 * `SCR` (`RawInvCLSARunBase.lean`, the count of single assignment) is the instance of `kurT` at `id`,
   `SarSt` before and after, and `defD`, for a step that grows `bo` (`kurD_ofSCR`, `scr_ofKurD`).
 * The leaves at `defD`: `kurD_same` (a step that keeps the blocks has the count of its registers),
-  `kurD_emit` and `kurD_addOps` (the definitions they make are counted out of `ri`).
+  `kurD_emir` and `kurD_addOps` (the definitions they make are counted out of `ri`; `+emit` is `+oo`
+  then `+emir`, `DAx.emit`).
 * `DAx D`: those three primitives at a measure `D`; `dAx_noD`, `dAx_defD`.  A leaf of the run proved
   from `DAx` holds at both (the next step of `DefUniq` through every run: the leaves of `KUSteps`,
   `KUStepsS` and the soft steps over `DAx`, and `kurs_run` at `D`).
@@ -173,23 +174,24 @@ theorem kurD_same {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : C
   show sarDc g'.blocks y + _ ≤ sarDc g.blocks y + _ + _
   rw [hb g x g' e]; omega
 
-/-- **`+emit`**: the block's definitions are counted out of `ri`. -/
-theorem kurD_emit {b : Blob} {ri ro : List Nat} (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) :
-    kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) defD := by
+/-- **`+emir`** (put a block at a label): the block's definitions are counted out of `ri`, the old
+block's are freed (`sar_dc_put`). -/
+theorem kurD_emir {o : Nat} {b : Blob} {ri ro : List Nat} (hc : ∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) :
+    kurT id (fun _ => True) (fun _ => True) ri (emir o b : CM Map Unit) (fun _ _ => True) (fun _ => ro) defD := by
   intro g x g' _ e
-  rw [emit_apply] at e
-  simp only [Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  refine ⟨by simp [Gen.emitted], by simp [Gen.emitted], fun y => ?_, trivial, fun _ _ => trivial⟩
-  have := hc y
-  have hf : fr g.re g.re y = 0 := by unfold fr; split <;> omega
-  show sarDc (g.emitted b).blocks y + ro.count y ≤ sarDc g.blocks y + ri.count y + fr g.re g.re y
-  rw [hf]
+  unfold emir at e
+  cases e
+  have hf : ∀ y, fr g.re g.re y = 0 := fun y => by unfold fr; split <;> omega
   cases hd : g.drop
-  · have := sar_dc_put g.blocks g.bo b y
-    simp only [Gen.emitted, hd, Bool.false_eq_true, if_false]
+  · simp only [hd, Bool.false_eq_true, if_false]
+    refine ⟨Nat.le_refl _, Nat.le_refl _, fun y => ?_, trivial, fun _ _ => trivial⟩
+    have := hc y; have := sar_dc_put g.blocks o b y; have := hf y
+    show sarDc (HoonMap.put g.blocks o b) y + ro.count y ≤ sarDc g.blocks y + ri.count y + fr g.re g.re y
     omega
-  · simp only [Gen.emitted, hd, if_true]
+  · simp only [hd, if_true]
+    refine ⟨Nat.le_refl _, Nat.le_refl _, fun y => ?_, trivial, fun _ _ => trivial⟩
+    have := hc y; have := hf y
+    show sarDc g.blocks y + ro.count y ≤ sarDc g.blocks y + ri.count y + fr g.re g.re y
     omega
 
 /-- **`+add-ops`**: the ops' definitions are counted out of `ri`. -/
@@ -222,11 +224,11 @@ theorem kurD_addOps {o : Nat} {A : List Pole} {ri ro : List Nat}
 #check @kurD_ofSCR
 #check @scr_ofKurD
 #check @kurD_same
-#check @kurD_emit
+#check @kurD_emir
 #check @kurD_addOps
 #print axioms du_of_gxd
 #print axioms du_of_kurT
-#print axioms kurD_emit
+#print axioms kurD_emir
 #print axioms kurD_addOps
 
 /-! ## The measures that move as the definitions do
@@ -236,7 +238,7 @@ at `defD` (`dAx_defD`, the count behind `DefUniq`): its registers are counted as
 block defines is counted out of `ri`), which `noD` allows too. -/
 
 theorem dAx_defD : DAx (Map := Map) defD :=
-  ⟨fun h hb => kurD_same h hb, fun _ _ _ hc => kurD_emit hc, fun _ _ _ _ hc => kurD_addOps hc⟩
+  ⟨fun h hb => kurD_same h hb, fun _ _ _ _ hc => kurD_emir hc, fun _ _ _ _ hc => kurD_addOps hc⟩
 
 #check @DAx
 #check @dAx_noD
