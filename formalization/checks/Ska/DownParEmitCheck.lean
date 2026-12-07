@@ -57,16 +57,19 @@ def emitFacts (V : List (Nat × List Nat)) (g g' : Comp.Gen TM) (s : SoftCall) :
    !(ro.getD s.head false) && !(ro.getD s.last false) && !(ro.getD s.plain false),
    dpvA a' va']
 
-/-- `+soft-done`'s loop, the facts of each call with a `req` (with its kind) collected. -/
-def walk (V : List (Nat × List Nat)) : List (Nat × SoftCall) → Comp.Gen TM → List (Nat × List Bool) →
+/-- `+soft-done`'s loop, the facts `F V g g' s` of each call with a `req` (with its kind) collected
+(`F` is `emitFacts` here, `DownParDistCheck.distFacts` there). -/
+def walk (F : List (Nat × List Nat) → Comp.Gen TM → Comp.Gen TM → SoftCall → List Bool)
+    (V : List (Nat × List Nat)) : List (Nat × SoftCall) → Comp.Gen TM → List (Nat × List Bool) →
     Option (List (Nat × List Bool))
   | [], _, acc => some acc
   | (o, s) :: rest, g, acc => match (softEmit o s : CM TM Unit) g with
     | Option.none => Option.none
-    | some (_, g') => walk V rest g' (if s.req.isEmpty then acc else (s.kin, emitFacts V g g' s) :: acc)
+    | some (_, g') => walk F V rest g' (if s.req.isEmpty then acc else (s.kin, F V g g' s) :: acc)
 
 /-- Along `finishLFCS2` at `pes = ~`: the facts of every call, where `+soft-done` does not drop. -/
-def stagesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) :
+def stagesE (F : List (Nat × List Nat) → Comp.Gen TM → Comp.Gen TM → SoftCall → List Bool) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) :
     Option (List (Nat × List Bool)) :=
   (runLCS2 (S := LS) (Map := TM) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
@@ -74,7 +77,7 @@ def stagesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord :
       (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
         if g3.g.drop then some [] else
         let sf := Formalization.Compiler.TreapMap.tap g3.soft
-        walk (virtSoft sf) sf g3.g []
+        walk F (virtSoft sf) sf g3.g []
 
 /-- Per set: records, finishes that return, and per kind (`%call`, `%tail`, `%mean`) the calls with a
 `req` and the calls failing each of the eight facts. -/
@@ -82,7 +85,7 @@ def tallyE (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (sn
     Nat × Nat × List (Nat × List Nat) :=
   let xs := rs.filterMap fun g => match decode g.d with
     | Option.none => Option.none
-    | some d => stagesE (env g g.d d) snd d.nm d.ord d.cape
+    | some d => stagesE emitFacts (env g g.d d) snd d.nm d.ord d.cape
   let cs := xs.flatten
   (rs.length, xs.length, (List.range 3).map fun k =>
     let ck := cs.filter (·.1 == k)
