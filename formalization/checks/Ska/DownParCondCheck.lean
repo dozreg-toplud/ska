@@ -130,7 +130,19 @@ def runCondB (ent : Bool) (s s' : GenSf TM) (goal : CGoalL LS) (region : List Na
     HoonMap.get s.g.cond k == some (df, tag) || tag.any (· == rid) ||
       (defLabs a df).any fun o => s.g.bo ≤ o && o < s'.g.bo && rs.all fun r => !(r.getD o false)
 
-/-- The wrapper of the sub-runs: `256` the run clause at the goal's targets, `512` and its entries. -/
+/-- (track C8) The body frame of a sub-run from `s` to `s'`: every block at an old label (below
+`s.bo`) off the goal's entries keeps its body up to ops put in front (the old body is a suffix of the
+new), so a definition by an op there stays a definition there (`DefSite` up to its index). -/
+def bodyKeepB (s s' : GenSf TM) (goal : CGoalL LS) : Bool :=
+  if s'.g.drop then true else
+  let en := Formalization.SkaModel.Raw.RawStRunCheck.entL goal
+  (Formalization.Compiler.TreapMap.tap s.g.blocks).all fun (o, b) =>
+    !(decide (o < s.g.bo)) || en.contains o || match HoonMap.get s'.g.blocks o with
+      | some b' => b.body.isSuffixOf b'.body
+      | Option.none => false
+
+/-- The wrapper of the sub-runs: `256` the run clause at the goal's targets, `512` and its entries;
+`1024` (track C8) the body frame (`bodyKeepB`). -/
 def Wc (hm : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS → List Nat → CMS TM (NextL LS) :=
   fun goal region s =>
     match f goal region s with
@@ -138,6 +150,7 @@ def Wc (hm : Nat) (f : CGoalL LS → List Nat → CMS TM (NextL LS)) : CGoalL LS
     | some (nex, s') =>
       if hm &&& 256 != 0 && !(runCondB false s s' goal region) then Option.none else
       if hm &&& 512 != 0 && !(runCondB true s s' goal region) then Option.none else
+      if hm &&& 1024 != 0 && !(bodyKeepB s s' goal) then Option.none else
       some (nex, s')
 
 /-! ## `+insert-hop` (aim 3): the region facts at every call -/
@@ -549,6 +562,9 @@ def allC (hm : Nat) : List (Nat × Nat × Nat × List Nat) :=
 -- THE CHECK of aim 1: `CondSite`, `SectCondOK`, the readings, the labels, at every `+sect`; the run
 -- clause at every sub-run: NOTHING FAILS
 #guard allC (1 + 2 + 4 + 8 + 16 + 64 + 128 + 256 + 512) = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+-- (track C8) the body frame at every sub-run: blocks at old labels off the goal's entries keep
+-- their bodies up to ops put in front: NOTHING FAILS
+#guard allC 1024 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 -- THE CHECK of aim 3: the region facts, C2's form, `DPV` before and after, at every `+insert-hop`
 #guard allC (8192 + 16384 + 32768 + 65536 + 131072 + 262144 + 524288 + 1048576) = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 -- the records with a `+insert-hop`, with a jump with arguments reaching `o2`, reaching `a`
