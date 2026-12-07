@@ -457,16 +457,39 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     exact nextGC0_tenPark lib N env (minkCC_ten lib P ha fv fq) hh hvp (minkEq_annot hok hvp hA) ihq
       (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hvp hs)).1
 
+/-- **`[10 [a v] q]`, `a ≠ 0`, both parts of `consShape`** (track B15; member 12 runs one, pure, at the
+result of a `%7` over a parked cons, a goal with entries). -/
+def tenShape : Nomm → Bool
+  | Nomm.n10 a v q => a != 0 && Comp.consShape v && Comp.consShape q
+  | _ => false
+
+/-- **A pure `%10` of `consShape` parts is in the class at every goal** (NAMED PREMISE, kind C, NOT
+PROVED; track B15): `NextG7` at any goal (with entries too), the `%10` twin of `nextGCS_shape`'s cons
+(`closedS_cons_of`) with the tags.  What a proof needs (B13 7.3): `+into` at a lazy goal (`intoL`, the
+walk of `splitLoop` with `+into-sure`) with a per-label spec, the twin of `SplitOKD` / `splitL_okD`
+(better ONE spec over the way, split or into `a`, `SplitP` at `ConsWay.K`), then `ConsHow false
+(edit a)` at a lazy goal (today `L = ofSure u`), `ConsSemPreOf` and `FrontsSGConsOf` at `edit a`, the
+tags of the `%10`'s run (`TagCA`).  EXECUTED: used at member 12 only (`BakeDirCheck`, section
+`HalfAnn`: with it all 84 members are in `HalfAnn`), whose `%10` `[10 [6 [0 7]] [1 k]]` runs at the
+result of `[7 [0 1] [CHAIN [0 12]]]` (a parked tail, so an entry); the contract holds there (the 520
+runs of section `DirFrag`). -/
+def TenShapeG7 (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
+    (lib : Lib) : Prop :=
+  ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm), Frag0 lib P f nm → tenShape nm = true →
+    NextG7 (S := S) (Map := Map) (fun _ => True) lib N env P f nm
+
 /-- **The members with a parked part, under `%done`** (track B10): `TailAnn`; `NextAnn` at a cons
-(`doneGS_of_nextGC0`); `[7 p q]` with `p` pure of `consShape` over the kind, or with `p` of
-`NextAnn` over `q` of `TailAnn` without `%6` (whose results have no entry); `[6 c a b]` with `c`
-pure over the kind.  EXECUTED (`BakeDirCheck`, section `HalfAnn`): 83 of the 84 members (the 72 of
+(`doneGS_of_nextGC0`); `[7 p q]` with `p` pure of `consShape` (B15: or of `tenShape`) over the kind, or
+with `p` of `NextAnn` over `q` of `TailAnn` without `%6` (whose results have no entry); `[6 c a b]` with
+`c` pure over the kind.  EXECUTED (`BakeDirCheck`, section `HalfAnn`): 84 of the 84 members (the 72 of
 `TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9 and 10; B14 member 8 through `NextAnn.halfC`; B15
-member 7 through `halfC` over a `q` of `NextAnn` and `NextAnn.n7c`, `n7x`). -/
+member 7 through `halfC` over a `q` of `NextAnn` and `NextAnn.n7c`, `n7x`, member 12 through `n7c` at a
+`p` of `tenShape`). -/
 inductive HalfAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → HalfAnn lib code env P f nm
   | top {P f p q} : NextAnn lib code env P f (Nomm.cons p q) → HalfAnn lib code env P f (Nomm.cons p q)
-  | n7c {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true → Comp.consShape p = true →
+  | n7c {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
+      (Comp.consShape p || tenShape p) = true →
       HalfAnn lib code env (Img lib P b) c q → HalfAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
   | n7x {P b c p q} : NextAnn lib code env P b p → TailAnn lib code env (Img lib P b) c q → sixCount q = 0 →
       HalfAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
@@ -475,19 +498,23 @@ inductive HalfAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
       HalfAnn lib code env P (n4 (A 6) b c d) (Nomm.n6 p q r)
 
 /-- **`HalfAnn` is in the class under `%done`** (`DoneGS`; the parked half by `parkHalf`): `doneGS_tailAnn`,
-`doneGS_of_nextGC0` at a cons of `NextAnn`, `cm2_done_n7` (`p` in `NextGCS` of `consShape`, or in
-`NextGC0` with `q`'s results entry-free, `entries_tailCalls`), `cm2_done_n6`. -/
-theorem doneGS_halfAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
-    {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
+`doneGS_of_nextGC0` at a cons of `NextAnn`, `cm2_done_n7` (`p` in `NextGCS` of `consShape`, B15: or of
+`tenShape` by the premise `TenShapeG7`, or in `NextGC0` with `q`'s results entry-free,
+`entries_tailCalls`), `cm2_done_n6`. -/
+theorem doneGS_halfAnn {lib : Lib} (HT : TenShapeG7 S Map lib) {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : HalfAnn lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
   induction h with
   | tail hT => exact doneGS_tailAnn hok hcn hT
   | top hA => exact doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩) (nextGC0_nextAnn hok hcn hA)
-  | n7c hb hp hs hc _ ihq =>
+  | @n7c P b c p q hb hp hs hc _ ihq =>
     intro _ _ _ _ _ goal
-    exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
-      (NextGCS.to7 (nextGCS_shape (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs) hc)
-        (tagCA_shape env hc)) (fun _ => trivial) ihq goal
+    have Hp : NextG7 (S := S) (Map := Map) (fun _ => True) lib N env P b p := by
+      rcases Bool.or_eq_true_iff.mp hc with hc | hc
+      · exact NextGCS.to7 (nextGCS_shape (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs) hc)
+          (tagCA_shape env hc)
+      · exact HT env N P b p (frag0_of_annot hok hb hp hs) hc
+    exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _) Hp (fun _ => trivial) ihq goal
   | n7x hA hT h6 =>
     intro _ _ _ _ _ goal
     exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
@@ -528,7 +555,10 @@ result WITH entries (`+past` behind a hinted head of a tail whose `%10` keeps a 
 `runOKGen_park` parks entry-free results only), member 12 runs a pure `%10` at a goal with entries
 (`+into` at a lazy goal: no `NextGCS` lemma for `%10`).  Track B15: `runOKGen_park` parks any result
 (its entries go along, up to order), `halfC` takes any `q` of `NextAnn`, and `NextAnn` has the `%7`s
-`n7c` and `n7x`: member 7 is in `HalfAnn` (83 of 84), so this premise is asked at member 12 only. -/
+`n7c` and `n7x`: member 7 is in `HalfAnn` (83 of 84), so this premise is asked at member 12 only;
+and `HalfAnn.n7c` takes a head of `tenShape` given the named premise `TenShapeG7` (a pure `%10` of
+`consShape` parts in the class at every goal): member 12 is in `HalfAnn` too (84 of 84), so on the 84
+members this premise is asked at none (it stays a premise for the class beyond them). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
@@ -553,15 +583,16 @@ def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
       (gen0 : Comp.Gen Map) = some (nex, gE) → (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup
 
 /-- **The raw n-ary contract on `DirFrag`** (`finishLFC_bellContractGBN` at `d = true`): `DoneGS` of
-the member (`doneGS_tailAnn`, else `DirFragDone`) and the labels apart (`entries_tailCalls` on
-`TailCalls` without `%6`, else `DirFragLabs`). -/
-theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLabs S Map lib) :
-    RawNaryD S Map lib (DirFrag lib) := by
+the member (`doneGS_halfAnn` on `HalfAnn`, given `TenShapeG7` for its `tenShape` heads (track B15),
+else `DirFragDone`) and the labels apart (`entries_tailCalls` on `TailCalls` without `%6`, else
+`DirFragLabs`). -/
+theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG7 S Map lib)
+    (HL : DirFragLabs S Map lib) : RawNaryD S Map lib (DirFrag lib) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
   refine finishLFC_bellContractGBN N (d := true) (fun {nex gE} hr => ?_) hbl hn hf.2.2 h
   have D : DoneGS S Map lib N env (SkaModel.Fits bl.less) bl.fol nm false := by
     by_cases ht : HalfAnn lib code env (SkaModel.Fits bl.less) bl.fol nm
-    · exact doneGS_halfAnn hok hc ht
+    · exact doneGS_halfAnn HT hok hc ht
     · exact H code env N _ _ nm hok hA hf.1 hf.2.1 hc ht
   have R := (D CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1
   have hnd : (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup := by
@@ -591,6 +622,8 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HL : DirFragLa
 #check @nextGC0_nextAnn
 #check @HalfAnn
 #check @doneGS_halfAnn
+#check @tenShape
+#check @TenShapeG7
 #check @DirFragLabs
 #check @rawNaryD_dirFrag
 #check @qDirect_of_annot

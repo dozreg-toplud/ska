@@ -756,7 +756,8 @@ until track B13, now the theorem `parkHalf`), and `DirFragDone` is asked only ou
 (`NextAnn.halfC`, `callChainB`): a parked half whose two parts are hinted call chains (`TailAnn`
 without `%6`, calls at an axis) puts member 8 in: 82 of the 84, asked at members 7 and 12.  Track B15
 (`halfC` over any `q` of `NextAnn`, `NextAnn.n7c`, `NextAnn.n7x`): member 7 in, 83 of the 84, asked at
-member 12. -/
+member 12; with `HalfAnn.n7c` at a head of `tenShape` (`tenShapeB`, given the named premise
+`TenShapeG7`) member 12 is in too: 84 of the 84. -/
 
 def pOK (p : Nomm) : Bool := p.pure && shapeOK p && consShape p
 
@@ -778,16 +779,21 @@ def nextAnnB (env : CallEnv) : Nomm → Bool
     (pOK p && nextAnnB env q) || (nextAnnB env p && callChainB q)
   | nm => tailAnnB nm && sixCount nm == 0 && Glue.callsAt0 nm
 
+/-- the nomm side of `Glue.tenShape` (with `n7c`'s purity and `shapeOK`) -/
+def tenShapeB (nm : Nomm) : Bool := match nm with
+  | Nomm.n10 a v q => a != 0 && consShape v && consShape q
+  | _ => false
+
 def halfAnnB (env : CallEnv) : Nomm → Bool
-  | Nomm.n7 p q => tailAnnB (Nomm.n7 p q) || (pOK p && halfAnnB env q) ||
+  | Nomm.n7 p q => tailAnnB (Nomm.n7 p q) || ((pOK p || (p.pure && shapeOK p && tenShapeB p)) && halfAnnB env q) ||
       (nextAnnB env p && tailAnnB q && sixCount q == 0)
   | Nomm.n6 c a b => tailAnnB (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnB env a && halfAnnB env b)
   | Nomm.cons p q => tailAnnB (Nomm.cons p q) || nextAnnB env (Nomm.cons p q)
   | nm => tailAnnB nm
 
--- 83 of the 84 members; of the 12 off-tail ones all but member 12
+-- 84 of the 84 members (member 12 through a head of `tenShape`)
 #guard ((memberEnvs.filter fun (e, nm) => halfAnnB e nm).length,
   (memberEnvs.filter fun (_, nm) => !tailOnly nm).map fun (e, nm) => halfAnnB e nm) =
-  (83, [true, true, true, true, true, true, true, true, true, true, true, false])
+  (84, [true, true, true, true, true, true, true, true, true, true, true, true])
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck
