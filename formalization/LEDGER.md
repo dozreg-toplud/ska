@@ -1879,6 +1879,43 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `CovNode` AND `CoerceOK` ARE THEOREMS (track C1, 2026-12-07, `reports-2026-12-07/track-C1.md`;
+  591c12bf, cbbef00a, 74155a49, dbdef502, 3fd24c90; three new files).  `Ska/CollapseCover.lean`:
+  `KLe`, the order of what a shape knows; every step of the `+shape-collapse` fold (`uniOrd`,
+  `msgOrd`, `msgFix` at any fix, `sureLook`) only adds knowledge, so `+inter2-orig` knows every node
+  at any fixed point (`Comp.covNode_of_collapse`; a look kept by `coerceLok` is outside the cape, so
+  `ord` has a register above it; the target's normality is free at the run).
+  `Compiler/CompCovNode.lean`: **`covNode_of_run`** (`CovNode` at every node of the `%done` run, no
+  hypothesis) and `doneItems_of_run` (`DoneItems` from its two other items).  `Ska/CoerceOKOf.lean`:
+  **`Raw.coerceOK_holds`** (`np`, `re`, `req` of `+coerce-lazy` with soft calls, over L2's
+  `coerceLazyLS`) and `Raw.kc_coerceLazyLS` (`cond` kept).  The callers (`memFinS2_of`'s users,
+  `totInv_finishLFCS2_treap`) still take them as premises: wired in by W20 and O39.  At the merge
+  C1's copy of `Raw.softAsk_g` gave way to O37's (371d5f97).
+- THE SOFT RUN'S COUNT AT EVERY MEASURE; `DefUniq` AT THE END OF EVERY RUN, GIVEN THE `defD` LEAVES
+  (track O37, 2026-12-07, `reports-2026-12-07/track-O37.md`; 155c6658, ea369905, e96c98e5).
+  `kurs_run` takes `Dx : DAx D`; every case of section G, call and mean, and the defining soft steps
+  (`crashNeedS`, `medeLoop`, `collapseRoot`, `kernNeed`, `kernS`, `kerfS`, `lazyShut`, `softBond`,
+  six-next) hold at `D`, their ops counting the need's registers; `kur_runN0` / `kur_runN1`,
+  `kur_qOf`; `kus_needOrdAllocRegs` a `kurT` at `D`; `DAx.past`, `DAx.forl`, `DAx.doneBlocks`
+  (`sarR_pastL_le`).  **`du_runLCS2`**: `DefUniq` at the end of every run of `runLCS2`, CONDITIONAL on
+  `KUSteps defD` (`split`, `into`, `copy`, `mede`, `collapse`, `kerf` without `SarSt`) and
+  `KUStepsS defD` (`fork`, `forkSure` with a `DAx` field `emir`, `sect`).  Statements generalized by
+  one parameter (old = the instance at `noD`).  `full17_linked` byte-identical.
+- THE PASS FORM AS A MODE OF `KidGate`; `+remove-hops` KEEPS IT (track O36, 2026-12-07,
+  `reports-2026-12-07/track-O36.md`; acbf145b, 6cbe6cc9, 6498c5ec, aab6c3c0, a58c2e28).  `Src`,
+  `Guard`, the kids, `ExN`, `DeadN`, `KidGate` take a mode `one : Bool`: with `true` a meet stands on
+  ONE kept edge and ONE block above every `~` source knows the guard's value (`Opt.Knows`); `Opt.KidPass
+  := KidGate true`, `kidGate_mono` / `kidGate_of_pass` give `KidGate false`, the form the walk reads.
+  `KidAt` gains a third, weaker form `KidOrphan` (every edge into the kid excluded; `kid_dropped`
+  takes it), needed when `+remove-hops` merges a COPY join whose one hop edge leaves a dead block.
+  `KSim` (`Ska/OptKidSim.lean`): a pass given as a map of the reachable blocks carries `KidGate` in
+  either mode, level by level; `Opt.kidGate_hops` (`Ska/OptKidHops.lean`): `+remove-hops` is a `KSim`
+  at the chain head, so it keeps `KidGate` in EITHER mode (it needs neither the one-edge meet nor the
+  one knower: `witMid`, `witSkip`, `witTwoSig` fail at the other two passes).  `kidLoop_of_pass`,
+  `structLoop_kidPass`, `optTotal_of_kidPass` (beside `optTotal_of_kidGate`, asks the raw straight's
+  `KidPass`) given the OPEN `Compiler.PassKeepsKid` (`+remove-useless-branching`,
+  `+remove-empty-middle` keep `KidPass` on `TotInv`; executed on all 1,076 straights by O33's
+  `corpusG 2`).  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `+sect` FROM THE `%6`'S START; THE FRAME OF OLD BLOCKS; FOUR FIELDS OF `SoftEmitOK` FROM THE RUN
   (track W19, 2026-12-07, `reports-2026-12-07/track-W19.md`; ce3c160c, 047050e0, a1e7d3af,
   875c47c4, 7a0e893c).  `Up.putSince` (`Up.step` at `k := g0.bo`): `sectThread_ret`, `sect_ret`,

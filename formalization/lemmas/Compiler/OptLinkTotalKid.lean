@@ -1,5 +1,6 @@
 import lemmas.Compiler.OptLinkTotalFold
 import lemmas.Ska.OptKidGate
+import lemmas.Ska.OptKidHops
 
 /-!
 # `ReadsLoop` from `KidGate` (track O23)
@@ -35,7 +36,7 @@ def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
   ∀ (nargs : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (ex : Nat → Nat → Prop) (B G : Nat)
     (pre l : List Nat) (g : AGen Map), TotInv bl → TopoInvR bl topo rev →
     ExGone pick nargs bl topo rev ex →
-    KidCopy bl ex B G → Dom bl B G → Reach bl G →
+    KidCopy bl ex false B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
 /-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
@@ -47,7 +48,7 @@ theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [
 defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
 (`Opt.deadN_dropped`). -/
 theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
-    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate N bl) : ReadsKept pick N (topo, rev, bl) := by
+    (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false N bl) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
   obtain ⟨pre, l, g, hto, hw, hnk⟩ := hk
@@ -58,7 +59,7 @@ theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 /-- **`KidGate` on every output of the structural loop** of `+optimize-once` run on `bl`. -/
 def KidLoop (N : Nat) (bl : Map Blob) : Prop :=
   ∀ fuel topo r, bbTopo fuel bl = some topo → structLoop fuel fuel bl topo (revCfg bl topo) = some r →
-    KidGate N r.2.2
+    KidGate false N r.2.2
 
 /-- **`KidLoop` gives `ReadsLoop`.** -/
 theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
@@ -70,6 +71,47 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
   obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
   exact readsKept_of_kidGate hpick Jl tRl (hK fuel topo r ht h)
 
+/-- **What `+remove-useless-branching` and `+remove-empty-middle` owe O33's pass form** (track O36,
+OPEN: executed after every pass of every round on all 1,076 raw straights, `corpusG 2` in
+`checks/Ska/KidSigCheck.lean`; `+remove-hops` keeps it, PROVED: `Opt.kidGate_hops`).  Only `TotInv` is
+asked: the driver keeps `TopoInvR` across these two passes only when nothing changed. -/
+def PassKeepsKid (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
+  ∀ (n : Nat) (bl bl' : Map Blob) (ch : Bool), TotInv bl → KidPass n bl →
+    (removeUselessBranching bl = some (ch, bl') ∨ removeEmptyMiddle fuel bl = some (ch, bl')) → KidPass n bl'
+
+/-- **The structural loop keeps the pass form**, given `PassKeepsKid` (`+remove-hops`: `kidGate_hops`). -/
+theorem structLoop_kidPass {P : Passes Map} {fuel N : Nat}
+    (hD : DriverHyp fuel P TotInv TopoInvR (fun _ _ => True)) (hP : PassKeepsKid Map fuel) :
+    ∀ (n : Nat) (bl : Map Blob) topo rev r, TotInv bl → TopoInvR bl topo rev → KidPass N bl →
+      structLoop fuel n bl topo rev = some r → KidPass N r.2.2
+  | 0, _, _, _, _, _, _, _, h => by cases h
+  | n + 1, bl, topo, rev, r, hJ, hT, hK, h => by
+    simp only [structLoop, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨c1, b1⟩, h1, ⟨c2, b2⟩, h2, ⟨c3, b3⟩, h3, h⟩ := h
+    obtain ⟨-, j1, -⟩ := hD.hops _ _ _ _ _ hJ hT h1
+    obtain ⟨-, j2, -⟩ := hD.rub b1 topo rev _ _ j1 h2
+    obtain ⟨-, j3, -⟩ := hD.middle b2 topo rev _ _ j2 h3
+    have k1 : KidPass N b1 := kidGate_hops hJ hT.1 h1 hK
+    have k3 : KidPass N b3 := hP N b2 b3 c3 j2 (hP N b1 b2 c2 j1 k1 (Or.inl h2)) (Or.inr h3)
+    by_cases hc : (c1 || c2 || c3) = false
+    · simp only [hc, Bool.not_false, if_true, Option.some.injEq] at h
+      subst h; exact k3
+    · simp only [Bool.not_eq_false] at hc
+      simp only [hc, Bool.not_true, if_false, Bool.false_eq_true] at h
+      obtain ⟨topo', ht, h⟩ := Option.bind_eq_some_iff.mp h
+      exact structLoop_kidPass hD hP n b3 topo' _ r j3 (hD.topo _ _ j3 ht) k3 h
+
+/-- **`KidLoop` from the RAW straight's pass form** (track O36), given `PassKeepsKid`. -/
+theorem kidLoop_of_pass {P : Passes Map} {N : Nat}
+    (hD : ∀ fuel, DriverHyp fuel P TotInv TopoInvR (fun _ _ => True)) (hP : ∀ fuel, PassKeepsKid Map fuel)
+    {bl : Map Blob} (hJ : TotInv bl) (hK : KidPass N bl) : KidLoop N bl := by
+  intro fuel topo r ht h
+  exact kidGate_of_pass
+    (structLoop_kidPass (hD fuel) (hP fuel) fuel bl topo _ r hJ ((hD fuel).topo _ _ hJ ht) hK h)
+
+#check @PassKeepsKid
+#check @structLoop_kidPass
+#check @kidLoop_of_pass
 #check @readsKept_of_kidGate
 #check @readsLoop_of_kidGate
 #check @CopyDropped
@@ -88,6 +130,14 @@ theorem readsLoop_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat
 #print axioms copyDropped
 #print axioms readsKept_of_kidGate
 #print axioms readsLoop_of_kidGate
+#print axioms Opt.src_mono
+#print axioms Opt.kidGate_mono
+#print axioms Opt.kidGate_of_pass
+#print axioms Opt.KSim.kidGate
+#print axioms Opt.kh_ksim
+#print axioms Opt.kidGate_hops
+#print axioms structLoop_kidPass
+#print axioms kidLoop_of_pass
 
 end Compiler
 end Formalization
