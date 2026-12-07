@@ -50,6 +50,11 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
   PES (`tabPes_gate`: the table's `finPes` is `pesOf` of the same step, `finPes_member`), and the
   totality that `+sure-of` of the `%done` run's root answers (`doneRun_sureOf`: no look at `0`, from
   the run's `Post`).
+* **`callee` at `T := tabOf` from three named leaves** (`callee_of`, track L4): REFANS (T: the
+  reference answers at a reached bell with a table need), OPTTOT (the optimizer's class `OptTotal` at
+  the reference's straight; there `+optimize` keeps the need, `optimizeP_need`), NEEDNEW (M: where the
+  final pass does not pessimize, the reference's need is the table's).  The pessimized case is proved
+  (`tabNeed_of_pes`: the table's need at a pessimized bell is the pessimized need, `EvNeed`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -475,25 +480,101 @@ theorem member_tr (c : Cfg B N) (top : B → N) (a : B) (mode : Mode) (keep : Bo
     ∃ e : SkaModel.SccLoop.Ev B N, (member c top a mode keep st).2.tr = st.tr ++ [e] ∧ e.b = a ∧ e.mode = mode :=
   ⟨_, rfl, rfl, rfl⟩
 
-/-- **Compiles of other members leave the record of `b`**: its views and output (`rd`) and its
-last `%done` event (`finEv`). -/
+/-- **A compile leaves the last `%done` event of a bell it does not compile in `%done`.** -/
+theorem finEv_member_other (c : Cfg B N) (top : B → N) (a : B) (mode : Mode) (keep : Bool) (st : St B N) {b : B}
+    (h : b ≠ a ∨ mode ≠ Mode.done) : finEv (member c top a mode keep st).2 b = finEv st b := by
+  obtain ⟨e, he, heb, hem⟩ := member_tr c top a mode keep st
+  unfold finEv
+  rw [he, List.filter_append]
+  have : ([e].filter fun e => e.b == b && e.mode == Mode.done) = [] := by
+    rcases h with h | h
+    · simp [heb, Ne.symm h]
+    · simp [hem, h]
+  rw [this, List.append_nil]
+
+/-- The same over a list of compiles. -/
+theorem finEv_foldl_member (c : Cfg B N) (top : B → N) (mode : Mode) (keep : Bool) {b : B} :
+    ∀ (l : List B) (st : St B N), (b ∉ l ∨ mode ≠ Mode.done) →
+      finEv (l.foldl (fun st k => (member c top k mode keep st).2) st) b = finEv st b
+  | [], _, _ => rfl
+  | a :: l, st, hb => by
+    simp only [List.foldl_cons]
+    refine (finEv_foldl_member c top mode keep l _ (hb.imp (fun h h' => h (List.mem_cons_of_mem _ h')) id)).trans
+      (finEv_member_other c top a mode keep st (hb.imp (fun h e => h (e ▸ List.mem_cons_self ..)) id))
+
+/-- **Compiles of other members leave the views and output `b`'s compile recorded** (`rd`). -/
 theorem foldl_member_frame (c : Cfg B N) (top : B → N) (mode : Mode) (keep : Bool) {b : B} :
     ∀ (l : List B) (st : St B N), b ∉ l →
-      (l.foldl (fun st k => (member c top k mode keep st).2) st).rd b = st.rd b ∧
-      finEv (l.foldl (fun st k => (member c top k mode keep st).2) st) b = finEv st b
-  | [], _, _ => ⟨rfl, rfl⟩
+      (l.foldl (fun st k => (member c top k mode keep st).2) st).rd b = st.rd b
+  | [], _, _ => rfl
   | a :: l, st, hb => by
     have hab : b ≠ a := by rintro rfl; exact hb (List.mem_cons_self ..)
-    obtain ⟨h1, h2⟩ := foldl_member_frame c top mode keep l (member c top a mode keep st).2
-      (fun h => hb (List.mem_cons_of_mem _ h))
     simp only [List.foldl_cons]
-    refine ⟨h1.trans (member_ml_ne c top a mode keep st hab).2.2, h2.trans ?_⟩
-    obtain ⟨e, he, heb, -⟩ := member_tr c top a mode keep st
-    unfold finEv
-    rw [he, List.filter_append]
-    have : ([e].filter fun e => e.b == b && e.mode == Mode.done) = [] := by
-      simp [heb, Ne.symm hab]
-    rw [this, List.append_nil]
+    exact (foldl_member_frame c top mode keep l _ (fun h => hb (List.mem_cons_of_mem _ h))).trans
+      (member_ml_ne c top a mode keep st hab).2.2
+
+/-- **The sweeps add no `%done` event.** -/
+theorem finEv_sweep (c : Cfg B N) (top : B → N) : ∀ (l : List B) (st : St B N), (∀ k, finEv st k = none) →
+    ∀ k, finEv (l.foldl (sweepStep c top) st) k = none
+  | [], _, h => h
+  | a :: l, st, h => finEv_sweep c top l _ fun k => by
+      unfold sweepStep
+      split
+      · exact (finEv_member_other c top a Mode.must _ st (Or.inr (by decide))).trans (h k)
+      · exact h k
+
+theorem finEv_loop (c : Cfg B N) (top : B → N) : ∀ (n : Nat) (st : St B N) {sw : St B N},
+    (∀ k, finEv st k = none) → loop c top n st = some sw → ∀ k, finEv sw k = none
+  | 0, _, _, _, h => by cases h
+  | n + 1, st, sw, h0, h => by
+    have hs := finEv_sweep c top c.order st h0
+    simp only [loop] at h
+    split at h
+    · refine finEv_loop c top n _ ?_ h
+      exact hs
+    · cases h; exact hs
+
+theorem finEv_sweepsOf (c : Cfg B N) {n : Nat} {st0 sw : St B N} (h0 : ∀ k, finEv st0 k = none)
+    (h : sweepsOf c n st0 = some sw) : ∀ k, finEv sw k = none := by
+  unfold sweepsOf at h
+  refine finEv_loop c _ n _ ?_ h
+  exact fun k => (finEv_foldl_member c (fun _ => c.none) Mode.may false c.order st0
+    (Or.inr (by decide))).trans (h0 k)
+
+/-- **Where a bell has a last `%done` event, its entry is that event's need** (`np`). -/
+def EvNeed (st : St B N) : Prop := ∀ k e, finEv st k = some e → st.ml k = some e.np
+
+theorem evNeed_member (c : Cfg B N) (top : B → N) (a : B) (keep : Bool) (st : St B N) (h : EvNeed st) :
+    EvNeed (member c top a Mode.done keep st).2 := by
+  intro k e hk
+  by_cases hka : k = a
+  · subst hka
+    unfold finEv member at hk
+    unfold member
+    split at hk <;> rename_i heq <;> simp [heq] at hk ⊢ <;> subst hk <;> rfl
+  · rw [finEv_member_other c top a Mode.done keep st (Or.inl hka)] at hk
+    rw [(member_ml_ne c top a Mode.done keep st hka).1]
+    exact h k e hk
+
+theorem evNeed_foldl (c : Cfg B N) (keep : Bool) : ∀ (l : List B) (st : St B N), EvNeed st →
+    EvNeed (l.foldl (fun st b => (member c (fun _ => c.none) b Mode.done keep st).2) st)
+  | [], _, h => h
+  | a :: l, st, h => evNeed_foldl c keep l _ (evNeed_member c _ a keep st h)
+
+/-- **`EvNeed` of the loop's final state**: the sweeps make no `%done` event, the final pass keeps it. -/
+theorem evNeed_compileSccIn (c : Cfg B N) (done : Bool) (n : Nat) {x : St B N}
+    (h : compileSccIn c done n St.empty = some x) : EvNeed x := by
+  have h0 : ∀ k, finEv (St.empty : St B N) k = none := fun k => rfl
+  cases done with
+  | true =>
+    simp only [compileSccIn, if_true, Option.some.injEq] at h
+    subst h
+    exact evNeed_foldl c false c.scc _ fun k e hk => by rw [h0 k] at hk; cases hk
+  | false =>
+    rw [compileSccIn_sweeps, Option.map_eq_some_iff] at h
+    obtain ⟨sw, hsw, rfl⟩ := h
+    have hn := finEv_sweepsOf c h0 hsw
+    exact evNeed_foldl c true c.scc sw fun k e hk => by rw [hn k] at hk; cases hk
 
 /-- **The pessimized need of a member's `%done` compile** (`finPes`, read off its event): none
 without an entry, else the join `msg` of `need-new` with the entry, where it is not `need-new`. -/
@@ -577,7 +658,7 @@ theorem envFinT_gate {L : LongB FinMap} {COLE : Noun} {sof : Nomm → Nomm → N
   rw [hs, he]
   show ((tabSt L b').bind fun x => (x.rd b'.toNoun).map fun r => (r.1, r.2.1)).map _ = _
   rw [tabSt_gate hC hI hT hd kids hkids hsof hsw hsplit, Option.bind_some,
-    (foldl_member_frame (cfgT L b (envSofT L b)) (fun _ => NeedOrd.none) Mode.done true post _ hpost).1, member_rd,
+    foldl_member_frame (cfgT L b (envSofT L b)) (fun _ => NeedOrd.none) Mode.done true post _ hpost, member_rd,
     upd_same]
   rfl
 
@@ -636,7 +717,7 @@ theorem tabPes_gate {L : LongB FinMap} {COLE h : Noun} {sof : Nomm → Nomm → 
   rw [tabSt_gate hC hI hT hd kids hkids hsof hsw hsplit', Option.bind_some]
   show pes = SccLoop.finPes _ (C (C cape.toNoun DATA) FOL)
   unfold SccLoop.finPes
-  rw [(foldl_member_frame (cfgT L b (envSofT L b)) (fun _ => NeedOrd.none) Mode.done true post _ hpost).2]
+  rw [finEv_foldl_member (cfgT L b (envSofT L b)) (fun _ => NeedOrd.none) Mode.done true post _ (Or.inl hpost)]
   have e := finPes_member (cfgT L b (envSofT L b)) (fun _ => NeedOrd.none) (C (C cape.toNoun DATA) FOL) true
     (pre.foldl (doneStep (rTab L COLE sof b) (xT L) (snP L) (dfsOrder kids (sccL L b)) kids) sw)
   unfold SccLoop.finPes at e
@@ -817,6 +898,99 @@ theorem fdata_finT_pill {st : PSt} {COLE : Noun} {sof : Nomm → Nomm → Nomm �
     (codeOf_inl_tab hC hI hT hFL ⟨e, he⟩ hnm0)
     (fun c hc _ => tabNeed_inl (h := A 0) hC hI hT ⟨e, he⟩ hnm0 c (hc.imp (callBells_infos _ c) id)) hrun cape
 
+/-! ## `callee` at `T := tabOf` (track L4) -/
+
+/-- **At a pessimized bell the table's need is the pessimized need** (`EvNeed` of the loop's final
+state: the final pass writes `need-pessimized` into the entry it records in the event). -/
+theorem tabNeed_of_pes (L : LongB FinMap) (h : Noun) {c : Bell} {np : NeedOrd} (hp : tabOf.pes L h c = some np) :
+    tabOf.need L h c = some np := by
+  have hp' : ((tabAt (tabSrc L) (rkT L) c).bind fun x => SccLoop.finPes x c.toNoun) = some np := hp
+  show ((tabAt (tabSrc L) (rkT L) c).bind fun x => x.ml c.toNoun) = some np
+  obtain ⟨x, hx, hf⟩ := Option.bind_eq_some_iff.1 hp'
+  rw [hx, Option.bind_some]
+  unfold SccLoop.finPes at hf
+  obtain ⟨e, he, hf⟩ := Option.bind_eq_some_iff.1 hf
+  rw [tabAt_eq (tabSrc L) (tabSrc_rk L) c] at hx
+  have hnp : e.np = np := by
+    split at hf
+    · exact Option.some.inj hf
+    · cases hf
+  rw [← hnp]
+  exact evNeed_compileSccIn _ _ _ hx _ e he
+
+/-- `+optimize`'s loop keeps the need (every pass changes the blocks only, `withBlocks`). -/
+theorem optLoop_need (fuel : Nat) (P : Opt.Passes (TreapMap mugF)) :
+    ∀ (n : Nat) (s s' : Straight (TreapMap mugF)), Opt.optLoop fuel P n s = some s' → s'.need = s.need
+  | 0, _, _, h => by cases h
+  | n + 1, s, s', h => by
+    unfold Opt.optLoop at h
+    obtain ⟨r, hr, h⟩ := Option.bind_eq_some_iff.1 h
+    have hr2 : r.2.need = s.need := by
+      unfold Opt.optimizeOnce at hr
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+      obtain ⟨_, -, _, -, _, -, _, -, _, -, _, -, _, -, _, -, rfl⟩ := hr
+      rfl
+    split at h
+    · exact (optLoop_need fuel P n _ _ h).trans hr2
+    · cases h; exact hr2
+
+/-- **The pill's `+optimize` keeps the need** on the class `OptTotal` (where it is the model's,
+`optimizeP_ref`). -/
+theorem optimizeP_need {s : Straight (TreapMap mugF)} (h : OptTotal s) : (optimizeP s).need = s.need := by
+  obtain ⟨fuel, sfuel, e⟩ := optimizeP_ref h
+  unfold Opt.optimizeF at e
+  obtain ⟨s', h1, h2⟩ := Option.bind_eq_some_iff.1 e
+  obtain ⟨bl, -, h3⟩ := Option.map_eq_some_iff.1 h2
+  rw [← h3]
+  show s'.need = s.need
+  exact optLoop_need _ _ _ _ _ h1
+
+open Classical Comp in
+/-- **THE FIELD `callee` (at `T := tabOf`) FROM THREE NAMED LEAVES** (track L4): at a bell `c`
+that `b` reaches with a table need `nd`, the reference `refS` answers (REFANS, TOTALITY), its
+straight is in the optimizer's class `OptTotal` (OPTTOT, the optimizer's link; there `+optimize`
+keeps the need, `optimizeP_need`), and where the final pass does not pessimize, the need of the
+reference's straight is the table's (NEEDNEW, MODEL FACT: the reference's `%done` run at `envD`
+against the table's at `envFinT c`, at the callees, with L1).  At a pessimized `c` the need IS
+the table's, proved: the reference is the soft one (`refS`), whose straight has the pessimized
+need (`finishLFCS2_pes_need`), which is the table's need (`tabNeed_of_pes`). -/
+theorem callee_of {long : LongB FinMap} {jets hot : Noun} {b : Bell} {m : Bool}
+    (hans : ∀ c nd, Compiler.Reach long.code b c → tabOf.need long hot c = some nd →
+      ∃ s, refS (DOf tabOf) long jets hot c false = some s)
+    (hopt : ∀ c s, Compiler.Reach long.code b c → refS (DOf tabOf) long jets hot c false = some s → OptTotal s)
+    (hnew : ∀ c nd s, Compiler.Reach long.code b c → tabOf.need long hot c = some nd →
+      tabOf.pes long hot c = Option.none → refS (DOf tabOf) long jets hot c false = some s → s.need = nd) :
+    Comp.CalleeNeeds ((DOf tabOf).env long jets hot b m) (refN ArP (refS (DOf tabOf)) long jets hot) := by
+  intro c nd hcn
+  have hcn' : (if Compiler.Reach long.code b c then tabOf.need long hot c else Option.none) = some nd := hcn
+  by_cases hr : Compiler.Reach long.code b c
+  · rw [if_pos hr] at hcn'
+    obtain ⟨s, hs⟩ := hans c nd hr hcn'
+    show (refS (DOf tabOf) long jets hot c false).map (fun s => (optimizeP s).need) = some nd
+    rw [hs, Option.map_some, optimizeP_need (hopt c s hr hs)]
+    congr 1
+    cases hpe : tabOf.pes long hot c with
+    | none => exact hnew c nd s hr hcn' hpe hs
+    | some np =>
+      have hn := tabNeed_of_pes long hot hpe
+      rw [hcn'] at hn
+      obtain rfl := Option.some.inj hn
+      have hsoft : refS (DOf tabOf) long jets hot c false = softR (DOf tabOf) long jets hot c false := by
+        unfold refS
+        rw [if_pos ⟨rfl, by show tabOf.pes long hot c ≠ Option.none; rw [hpe]; exact Option.some_ne_none _⟩]
+      rw [hsoft] at hs
+      unfold softR at hs
+      simp only [Bool.false_eq_true, if_false] at hs
+      split at hs
+      · obtain ⟨_, -, hs⟩ := Option.bind_eq_some_iff.1 hs
+        obtain ⟨_, -, hs⟩ := Option.bind_eq_some_iff.1 hs
+        have hp : (DOf tabOf).pes long jets hot c = some nd := hpe
+        rw [hp, Option.map_some] at hs
+        exact finishLFCS2_pes_need hs
+      · cases hs
+  · rw [if_neg hr] at hcn'
+    cases hcn'
+
 /-! ## `loop.fdata` at `F := finT`: a finding (on the field as it stood until track L3) -/
 
 open Classical in
@@ -892,6 +1066,12 @@ end Formalization
 #check @Formalization.SkaModel.Glue.foldl_member_frame
 #check @Formalization.SkaModel.Glue.finPes_member
 #check @Formalization.SkaModel.Glue.sccL_nodup
+#check @Formalization.SkaModel.Glue.finEv_foldl_member
+#check @Formalization.SkaModel.Glue.evNeed_compileSccIn
+#check @Formalization.SkaModel.Glue.tabNeed_of_pes
+#check @Formalization.SkaModel.Glue.optimizeP_need
+#check @Formalization.SkaModel.Glue.callee_of
+#print axioms Formalization.SkaModel.Glue.callee_of
 #print axioms Formalization.SkaModel.Glue.envFinT_gate
 #print axioms Formalization.SkaModel.Glue.tabPes_gate
 #print axioms Formalization.SkaModel.Glue.fdata_finT_pill
