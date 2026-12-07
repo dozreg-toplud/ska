@@ -11487,3 +11487,28 @@ import only its theorems.  So:
     (other tracks' files at the time): `checks/Ska/Kid*.lean` (O50c; `KidGateCheck` about 200 s,
     `KidSrcCheck` about 100 s) and `checks/Ska/DefFirstRunCheck.lean` (O49d).  A sweep that grows past a
     minute again belongs in `tools/sweeps/`, with a slice left in the guard file.
+37. **The bake and the n-ary class (LEDGER 9 M5)** (track B1, 2026-12-07, `Glue/BakeClass.lean`,
+    `checks/Ska/BakeRun.lean`, `checks/Glue/BakeTabCheck.lean`, `checks/Ska/BakeDoneCheck.lean`).  T7 found
+    `inFrag` false at `FN15` on real code (69 of the 87 keys where the no-ring reference answers bake a
+    register at SOME need).  EXECUTED here: the bake is not what breaks it.  The table's shape `ord` is a
+    fixed point of `+bake-need-ord` under the bell's sock at all 241 keys, so the reference's final pass
+    (`needOrdAllocRegs ord`, then `bakeNeed · less` at that one need) bakes nothing (`Comp.bakeGo_fix`), and
+    its straight is the empty bake's at 87 of 87 keys; `FN15` fails only because it asks
+    `∀ ned, bake ned = (ned, [])` at EVERY need.  The compiler's own final pass (`ned-final` from
+    `+shape-collapse`, not baked) bakes at 3 of 501 `%done` compiles, all with a direct call, and the
+    contract with the immediates agrees with `+mink` there (60 runs); at the table keys 534 runs agree,
+    none disagrees.  PROVED: `classLeaves16_of`, the class facts of `FM15` and `FN16 := bakeN SockB (FN15 ..)`
+    (the reference's bake admitted), from `ClassLeaves15` and ONE new named premise `BakedLeaves .. SockB
+    (FN15 ..)`: the four n-ary facts where the sock's bake bakes (`¬ BakeFix bake ord`); the contract part
+    EXECUTED at the 3 baking compiles, `optIn` / entry / totality there not executed, the reference never
+    reaches it on the corpus.  `FN15` is the instance of the combinator `bakeN` at the empty bake
+    (`bakeN_emptyB_iff`, `bakedLeaves_emptyB`).  NOT WIRED into the top.  OPEN, in order: (i) `inFrag` at
+    `FN16` still fails at 80 of 87 keys, for a DIRECT CALL (no n-ary part of `FN15` admits one;
+    `CallTreeDNB` has `rawNaryD_callTreeDN` but no `OptIn`, entry or totality); `bakeN SockB G` admits the
+    bake for any class `G` that gets its facts; (ii) `BakedLeaves` disappears if the n-ary fields of
+    `ClassLeavesH` take the premise `BakeFix bake ord` (a parameter of `RawNaryD`, `OptInNary`,
+    `EntryNary`, `OptTotalNary`, `True` for the old statements), supplied at the reference by the table
+    fact `bakeNeedOrd (T.ord L h b) b.less = T.ord L h b` (EXECUTED 241/241; NOT PROVED: the sweep caches
+    `(bake-need-ord collapsed less.b)` and the final pass `need-to-ordered ned.bak` (= `bakeNeedOrd` of
+    its shape, `bakeNeed_ord`), so a proof needs the table's `ord` to be that cache entry and
+    `bakeNeedOrd` to be idempotent, neither proved).
