@@ -1879,6 +1879,45 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE DIRECT-CALL CLASS REAL CODE NEEDS; REAL CODE BAKES AT 3 FINAL COMPILES (track B2, 2026-12-07,
+  continuation of B1, `reports-2026-12-07/track-B2.md`; b02bd476 .. 06b34bf4).  EXECUTED
+  (`checks/Glue/BakeDirCheck.lean`, 16 s): `inFrag` at `bakeN SockB (FN15 ∪ CallTreeDNB)` holds at the same 7
+  of 87 keys as at `FN16`: `CallTreeDNB` matches the nomm against the bell's formula constructor by
+  constructor, and the 80 formulas have `%8` (31) or `%6` (49) where nothing matches (against the nomm's own
+  formula 8 of 80 fit: 49 stop at `%6`, 20 at `%10`).  So the class must take `%6`, `%10`, direct calls with
+  `q = [1 fol]`, and read the formula through `+mink` (as `Frag0`).  At the reference's straights `OptIn`
+  holds 87/87, the model's `+optimize` returns 87/87, the contract with the direct-call oracle agrees on 489
+  runs.  The table fact `bakeNeedOrd (T.ord L h b) b.less = T.ord L h b` is FALSE at 3 real final compiles
+  (`sum`, `k21`, `k39`, bell 1330062456): real code reaches `BakedLeaves` (there `OptIn` 6/6).  No lemma
+  changed; `full17_linked` byte-identical.
+- THE BAKE IS NOT WHAT BREAKS `inFrag`; `FN16 := bakeN SockB FN15` (track B1, 2026-12-07,
+  `reports-2026-12-07/track-B1.md`; 8f136621 .. c2d481f0).  EXECUTED: the table's `ord` is a `+bake-need-ord`
+  fixed point at 241/241 keys (`checks/Glue/BakeTabCheck.lean`, 7 s), so the reference bakes nothing at the
+  shape it compiles, and at the 87 answering keys its straight is the empty bake's (T7's 69 were at the
+  cape's need, not the compiled shape); contracts 534 runs agree, 0 disagree.  The compiler's final pass
+  bakes at 3 of 501 `%done` compiles (`checks/Ska/BakeDoneCheck.lean`, 8 s; all with a direct call of a
+  literal battery), and there the contract with the immediates agrees with `+mink` 60/60.  `inFrag` at the
+  new pair holds at 7 of 87 keys: the other 80 fail for a DIRECT CALL.  The compiler fact the bake rests on
+  (for the author when a proof rests on it): every subject a bell's straight is entered on fits its sock
+  `less` (`+bake-graph`'s meet of what the sites know; a semantic invariant, comment 1696-1703).  PROVED
+  (`Glue/BakeClass.lean`): `bakeGo_fix`, `finishLFC_bake_congr`, the combinator `bakeN B G` (`FN15` its
+  instance at the empty bake), `classLeavesH_bakeN`, `classLeaves16_of` (asks `ClassLeaves15` and
+  `BakedLeaves`, the four n-ary facts where the bake bakes).  Nothing wired; `full17_linked` byte-identical.
+  Next: the n-ary class with direct calls (`CallTreeDNB`), and `BakedLeaves` away by `BakeFix` (B2).
+- THE MIDDLE PASS's KEY STEP EXECUTED; ITS PATH SIDE PROVED (track O50f, 2026-12-07, continuation of O50e,
+  `reports-2026-12-07/track-O50f.md`; f18ccf50 .. b0a08191).  EXECUTED (`scratch-2026-12-07/track-o50f/K2.lean`,
+  over the UNION of the checker's levels, with the extra case "the target has a kid after"): hand variants
+  2,448 middle steps, 3,984 after-edges whose lifts are all excluded before, 0 misses; the registered corpus
+  73 middle steps, 107 edges, 0 misses; the level after never above the level before; the LIMIT not hit.
+  New `Ska/OptKidMid.lean`: from the key step (`Opt.MidKey`, named) a kept path after lifts to one before
+  (`mid_keptLift`); domination carries over for a non-bypassable dominator (`mid_keptDom`, `mid_dom`); a test
+  side moves to its chain end or both meet there (`mid_test`); the union of the levels `ExU` is closed under
+  both level rules.  `kid_contra` at any `cp` (premise `cp = true → ParNodup bl`; `kc_BD`, `kc_DJ` generalized
+  from a copy to any definition, `kc_CC` new).  `KidTwinFreeCheck` green at the new `levelsK` (265 s).
+  `full17_linked` byte-identical.
+`ReadsLoop` still needs: `MidKeeps (RobustKids N)` for `+remove-empty-middle` (PRESERVATION THROUGH ONE PASS,
+OPEN; its key step `MidKey` EXECUTED at plain levels, the world form not yet), the raw robust kids and `RubLoop`
+(EXECUTED).
 - THE REGION OF `+soft-emit` PROVED; `pes` NARROWED TO `PesOpen` (track O49i, 2026-12-07, continuation of O49h,
   `reports-2026-12-07/track-O49i.md`; 1543537a .. be9ba5ac).  New `Ska/DefFirstRunRegion.lean`:
   `softRegion_free` proves the region fact [27] from `softFree_sound` and `SoftGaps` (the three gaps,
