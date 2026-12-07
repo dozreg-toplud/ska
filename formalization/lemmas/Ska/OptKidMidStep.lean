@@ -1,4 +1,5 @@
 import lemmas.Ska.OptKidMid
+import lemmas.Ska.OptKidRub
 
 /-!
 # The step of `MidKey`'s level induction (track O50h)
@@ -74,10 +75,65 @@ theorem kidAt_hop_back {one pz cp : Bool} {Y G : Nat} {bY : Blob} {t : Jmp} (hRY
         · exact Or.inr ⟨L, X, bX, c, w, keptDom_back hL eL hbY hj ht hn, hOX, hRX, hJX, hbX, hTX, hkn⟩
     · exact Or.inr (Or.inr hk)
 
+/-- **A kid at the target `G` of a kept edge out of `P`** (track O50h) is a kid at `P`, or `G` is on a test side of
+`P` and either `P` knows the test's other side (a DIRECT kid at `G`, or a COPY kid at `G` whose `~` edges are
+excluded: `Src.copy`, or its join is an ORPHAN above `P`), or a COPY kid with its guard at `G` (the kid `G` itself, or
+a guard side `G` of `P`'s test). -/
+theorem kidAt_edge_back {one pz cp : Bool} (hcp : cp = true) {P G : Nat} {bP : Blob} {j : Jmp} (hRP : Reach bl P)
+    (hb : HoonMap.get bl P = some bP) (hj : j ∈ getJmps bP.fin) (he : j.there = G) (hn : ¬ ex P G)
+    (h : KidAt bl ex one pz cp G) :
+    KidAt bl ex one pz cp P ∨ (∃ s v, TestSide true s (1 - v) G bP.fin ∧ Src bl ex one pz cp P s v) ∨
+      ((∃ c w, TestSide true c w G bP.fin) ∧ ∃ K, KidCopy bl ex one pz cp K G) := by
+  have hq : ∀ q bq, OnlyPred bl ex G q → HoonMap.get bl q = some bq → q = P ∧ bq = bP := by
+    intro q bq hO hbq
+    have e := onlyPred_kept hO hRP hb hj he hn
+    subst e
+    rw [hb] at hbq; cases hbq
+    exact ⟨rfl, rfl⟩
+  obtain ⟨K, hKG, hk⟩ := h
+  by_cases e : K = G
+  · rcases hk with ⟨q, bq, s, v, -, hbq, hO, hT, hs⟩ | hc | ⟨-, -, hKe⟩
+    · obtain ⟨rfl, rfl⟩ := hq q bq (e ▸ hO) hbq
+      exact Or.inr (Or.inl ⟨s, v, e ▸ hT, hs⟩)
+    · obtain ⟨q, bq, s, v, J, bJ, kk, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hkk, hval, hsig⟩ := hc
+      obtain ⟨rfl, rfl⟩ := hq q bq (e ▸ hO) hbq
+      rcases hsig with h0 | hg
+      · by_cases hv : ∃ E0 u0, EdgeIn bl J kk E0 (some u0) ∧ ¬ ex E0 J
+        · obtain ⟨E0, u0, hE0, hn0⟩ := hv
+          exact Or.inr (Or.inl ⟨s, v, e ▸ hT, Src.copy hcp hJ0 hdJ hbJ hkk h0 hE0 (hval E0 u0 hE0 hn0) hval⟩)
+        · refine Or.inl ⟨J, dom_kept hdJ, Or.inr (Or.inr ⟨hJ0, kg_dom_reach hdJ hRq, ?_⟩)⟩
+          intro p b' j' hRp hbp hj' he'
+          cases ha : (j'.args[kk]?).join with
+          | none => exact h0 p ⟨b', j', hRp, hbp, hj', he', ha⟩
+          | some u => exact Classical.byContradiction fun hn' => hv ⟨p, u, ⟨b', j', hRp, hbp, hj', he', ha⟩, hn'⟩
+      · exact Or.inr (Or.inr ⟨⟨s, 1 - v, e ▸ hT⟩, K, ⟨q, bq, s, v, J, bJ, kk, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hkk,
+          hval, Or.inr hg⟩⟩)
+    · exact absurd (hKe P bP j hRP hb hj (e ▸ he)) (e ▸ hn)
+  · have hKP := keptDom_back hKG e hb hj he hn
+    rcases hk with hk | ⟨q, bq, s, v, J, bJ, kk, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hkk, hval, hsig⟩ | hk
+    · exact Or.inl ⟨K, hKP, Or.inl hk⟩
+    · rcases hsig with h0 | ⟨L, X, bX, c, w, hL, hOX, hRX, hJX, hbX, hTX, hkn⟩
+      · exact Or.inl ⟨K, hKP, Or.inr (Or.inl ⟨q, bq, s, v, J, bJ, kk, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hkk, hval,
+          Or.inl h0⟩)⟩
+      · by_cases eL : L = G
+        · subst eL
+          obtain ⟨rfl, rfl⟩ := hq X bX hOX hbX
+          exact Or.inr (Or.inr ⟨⟨c, w, hTX⟩, K, ⟨q, bq, s, v, J, bJ, kk, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hkk, hval,
+            Or.inr ⟨L, _, _, c, w, hL, hOX, hRX, hJX, hbX, hTX, hkn⟩⟩⟩)
+        · exact Or.inl ⟨K, hKP, Or.inr (Or.inl ⟨q, bq, s, v, J, bJ, kk, hJ0, hRq, hbq, hO, hT, hdJ, hbJ, hkk, hval,
+            Or.inr ⟨L, X, bX, c, w, keptDom_back hL eL hb hj he hn, hOX, hRX, hJX, hbX, hTX, hkn⟩⟩)⟩
+    · exact Or.inl ⟨K, hKP, Or.inr (Or.inr hk)⟩
+
 end back
 
 section chain
 variable {bl : Map Blob} {one cp : Bool} {k : Nat}
+
+/-- An empty chain ends where it starts. -/
+theorem sskChain_nil {x m : Nat} {l : List Nat} (h : SskChain bl x l m) (hl : l = []) : x = m := by
+  cases h with
+  | refl => rfl
+  | step _ _ _ _ _ => simp at hl
 
 /-- **A chain of relays out of a block without a kid at level `k` keeps its edges at level `k + 1`**: an edge out
 of a relay is excluded only by the kid rule (`kg_dead_hop`), and a kid at the next relay moves back
@@ -169,17 +225,88 @@ theorem midKey_ExU (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → N
     MidKey bl bl' (ExU bl one cp) ex' dead :=
   midKey_union hM (midKey_levels hM hdE hKT hT)
 
+/-- **A lift's first step fails only at a decided side or at a COPY guard on a relay** (track O50h): the test
+residual's cases.  `SideBad` at the jump `j` of `P` (chain `l` to the target after): `P` knows the other side of a
+test that has `j.there` on its side `d` (the test rule of level `k + 1`), or `j.there` is a relay (`l ≠ []`) whose
+kid at level `k` is a COPY kid with its guard there, `P`'s edge into it kept at level `k + 1`, on a test side of
+`P` (O50d's `witCopyRelay`). -/
+def SideBad (bl : Map Blob) (one cp : Bool) (k P : Nat) (bP : Blob) (j : Jmp) (l : List Nat) : Prop :=
+  (∃ r d, TestSide true r d j.there bP.fin ∧ Src bl (ExN bl one cp k) one false cp P r (1 - d)) ∨
+  (l ≠ [] ∧ ¬ ExN bl one cp (k + 1) P j.there ∧ KidAt bl (ExN bl one cp k) one false cp j.there ∧
+    (∃ c w, TestSide true c w j.there bP.fin) ∧ ∃ K, KidCopy bl (ExN bl one cp k) one false cp K j.there)
+
+/-- **The test residual, at its two cases** (track O50h): at a block `P` with no kid at level `k`, a kept
+after-edge `P → Y'` (out of a block a kept path reaches after, into a block that is not `dead`) does not have
+`SideBad` at every jump of `P` rewriting to `Y'`. -/
+def MidTestSide (bl bl' : Map Blob) (one cp : Bool) (k : Nat) (ex' : Nat → Nat → Prop) (dead : Nat → Prop) :
+    Prop :=
+  ∀ P bP b' j', (∃ π, BPath bl' (P :: π) ∧ KeptPath ex' (P :: π)) → HoonMap.get bl' P = some b' →
+    j' ∈ getJmps b'.fin → ¬ ex' P j'.there → ¬ dead j'.there → HoonMap.get bl P = some bP →
+    ¬ KidAt bl (ExN bl one cp k) one false cp P →
+    (∀ j l, j ∈ getJmps bP.fin → SskChain bl j.there l j'.there → SideBad bl one cp k P bP j l) → False
+
+/-- **The test residual from its two cases** (track O50h; COPY decisions on): a lift whose first edge is excluded
+at level `k + 1` is decided at `P` (`P` has no kid); one whose first target has a kid at level `k` has a relay
+there (else the target after is `dead`, by the kid transport), and the kid is a COPY kid guarded there
+(`kidAt_edge_back`: a kid above `P` or a decided side otherwise). -/
+theorem midTestFirst_of_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp = true) {k : Nat}
+    {ex' : Nat → Nat → Prop} {dead : Nat → Prop}
+    (hKT : ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+    (hS : MidTestSide bl bl' one cp k ex' dead) : MidTestFirst bl bl' one cp k ex' dead := by
+  intro P b' j' hπ hb hj hn hd hKP _
+  have hRP' : Reach bl' P := by
+    obtain ⟨π, hπ', -⟩ := hπ
+    exact ssk_bpath_reach hπ' P List.mem_cons_self
+  have hRP : Reach bl P := ssk_mid_reach hM hRP'
+  have hRY' : Reach bl' j'.there := Reach.jump hRP' hb hj
+  obtain ⟨bP, f', hbP, hf, rfl⟩ := hM.back hb
+  refine Classical.byContradiction fun hno => hS P bP _ j' hπ hb hj hn hd hbP hKP fun j l hj0 hl => ?_
+  by_cases hx : ExN bl one cp (k + 1) P j.there
+  · rcases hx with hx | ⟨bP', r, d, -, hb', hT, hs⟩
+    · exact absurd hx hKP
+    · rw [hbP] at hb'; cases hb'
+      exact Or.inl ⟨r, d, hT, hs⟩
+  · have hK : KidAt bl (ExN bl one cp k) one false cp j.there :=
+      Classical.byContradiction fun hK => hno ⟨bP, j, l, hbP, hj0, hl, hx, hK⟩
+    cases l with
+    | nil =>
+      have e : j.there = j'.there := sskChain_nil hl rfl
+      exact absurd (hKT _ hRY' (e ▸ hK)) hd
+    | cons y l =>
+      rcases kidAt_edge_back hcp hRP hbP hj0 rfl (fun h => hx (exN_succ k _ _ h)) hK with
+        h | ⟨s, v, hT, hs⟩ | ⟨hT, hc⟩
+      · exact absurd h hKP
+      · have hv := kr_src_le hs
+        exact absurd (Or.inr ⟨bP, s, 1 - v, hRP, hbP, hT, by rw [show 1 - (1 - v) = v by omega]; exact hs⟩) hx
+      · exact Or.inr ⟨List.cons_ne_nil y l, hx, hK, hT, hc⟩
+
+/-- **`MidKey` over the union of the levels before from the kid transport and the test residual's two cases**
+(track O50h; COPY decisions on). -/
+theorem midKey_ExU_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp = true) {ex' : Nat → Nat → Prop}
+    {dead : Nat → Prop} (hdE : ∀ Y Z, dead Y → ex' Y Z)
+    (hKT : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead →
+      ∀ G, Reach bl' G → KidAt bl (ExN bl one cp k) one false cp G → dead G)
+    (hS : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead → MidTestSide bl bl' one cp k ex' dead) :
+    MidKey bl bl' (ExU bl one cp) ex' dead :=
+  midKey_ExU hM hdE hKT fun k hk => midTestFirst_of_side hM hcp (hKT k hk) (hS k hk)
+
 end mid
 
 #check @keptDom_back
 #check @onlyPred_kept
 #check @kidAt_hop_back
+#check @sskChain_nil
 #check @chain_kept
 #check @lift_kept
 #check @MidTestFirst
 #check @midKey_succ
 #check @midKey_levels
 #check @midKey_ExU
+#check @kidAt_edge_back
+#check @SideBad
+#check @MidTestSide
+#check @midTestFirst_of_side
+#check @midKey_ExU_side
 
 end Opt
 end SkaModel
