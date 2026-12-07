@@ -98,12 +98,12 @@ theorem reached_quiet {g g' : Comp.Gen Map} (q : Quiet g g') (hl : LabLt g) {z :
   obtain ⟨b0, hb0, -, hf⟩ := sameAt_back (hs y) hb
   exact ⟨y, b0, j, hb0, by rw [← hf]; exact hj, (rfrom_sameAt (fun _ _ j' _ _ => hs j'.there) _ _ hr (hs _)).1⟩
 
-/-- `ArgLt` across a quiet step. -/
-theorem argLt_quiet {g g' : Comp.Gen Map} {R : Nat} (h : ArgLt g.blocks R) (q : Quiet g g') (hl : LabLt g) :
-    ArgLt g'.blocks R := fun k b j r hb hj hr => by
-  obtain ⟨b0, hb0, -, hf⟩ := sameAt_back (sameAt_of_quiet q hl k) hb
-  rw [hf] at hj
-  exact h k b0 j r hb0 hj hr
+/-- `ArgLt` across a quiet step (track C9h: named `ArgLt.quiet`, as `argLt_quiet` of `Ska/SoftDonePreOf.lean`
+is that file's, at `re`; no `LabLt` needed, by `allB_quiet`). -/
+theorem ArgLt.quiet {g g' : Comp.Gen Map} {R : Nat} (h : ArgLt g.blocks R) (q : Quiet g g') :
+    ArgLt g'.blocks R := fun k b j r hb hj hr =>
+  allB_quiet (PB := fun _ f => ∀ j ∈ getJmps f, ∀ r, some r ∈ j.args → r < R)
+    (fun k b hb j hj r hr => h k b j r hb hj hr) q k b hb j hj r hr
 
 /-- The virtual parameters of the soft map after `+soft-ask` at `o`: the old ones, and the asked need's
 at the entry's head. -/
@@ -180,7 +180,7 @@ variable {Γ : Type} {Gs : List (GEl S Γ)} {R0 R2 : Nat} {g0 : Comp.Gen Map}
 
 theorem DIW.step {s : GenSf Map} {g' : Comp.Gen Map} (h : DIW Gs R0 R2 g0 s) (q : Quiet s.g g') (hre : s.g.re ≤ g'.re) :
     DIW Gs R0 R2 g0 ⟨g', s.soft⟩ :=
-  ⟨h.1.quiet q hre, h.2.1.trans q, Nat.le_trans h.2.2.1 hre, argLt_quiet h.2.2.2.1 q h.1.rg.lab, h.2.2.2.2⟩
+  ⟨h.1.quiet q hre, h.2.1.trans q, Nat.le_trans h.2.2.1 hre, h.2.2.2.1.quiet q, h.2.2.2.2⟩
 
 /-- A lifted quiet step that grows `re` keeps the walk's invariant. -/
 theorem kcsDIW_lift {α : Type} {m : CM Map α} (hq : QM m) (hr : RB (Map := Map) m) :
@@ -332,7 +332,7 @@ end W
 #check @DI.tgtLt
 #check @DI.quiet
 #check @reached_quiet
-#check @argLt_quiet
+#check @ArgLt.quiet
 #check @softV_ask
 #check @AskV
 #check @di_ask

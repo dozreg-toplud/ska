@@ -624,9 +624,10 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
     extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck where
   sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCR m) False
   /-- Track C9c: `+collapse-lazy-atom` on the top goal's tree (its gates ask parts of the tree's sure needs
-  of the soft calls at the tree's labels, which only the stack knows). -/
+  of the soft calls at the tree's labels, which only the stack knows).  Track C9h: pre `LL` (the tree's labels
+  below `bo`, as `kerf`). -/
   collapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex) noD
+    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex) noD
       (softX Rq) (fun _ => I ((nex.goal, R, γ) :: Gs))
   /-- Track C9g: the rider rides on a goal whose target is `+kern`'s label `o` (its root is read at `o`). -/
   lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),

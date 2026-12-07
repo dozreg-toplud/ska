@@ -116,7 +116,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       ∀ (s : GenSf Map) x s', ForlAt o th s.g → liftS (Comp.forl r o) s = some (x, s') →
       DI ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] → DI ((CGoalL.next laz th, R, γ) :: Gs) s')
     (hcollapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-      collapseLazyAtomLS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR nex.laz) →
+      LL nex.laz s.g → collapseLazyAtomLS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR nex.laz) →
       DI ((nex.goal, R, γ) :: Gs) s')
     (hpast : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)), NoA nex.th → ∀ (s : GenSf Map) x s', LL nex.laz s.g → liftS (pastL cod nex nom region) s = some (x, s') →
@@ -209,7 +209,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   same Gs := (hsame Gs).toKUStepsI
   sameS := hsame
   forl r o laz th R γ Gs hn := keepI_ofGXl fun s x s' p e i gx => hforl r o laz th R γ Gs hn s x s' p e i gx
-  collapse nex R γ Gs := fun s x s' _ e i gx => hcollapse nex R γ Gs s x s' e i (gxl_of_gxd gx)
+  collapse nex R γ Gs := fun s x s' p e i gx => hcollapse nex R γ Gs s x s' p e i (gxl_of_gxd gx)
   split nex R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hsplit nex R γ Gs hj s x s' p e i gx
   into nex axe R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hinto nex axe R γ Gs hj s x s' p e i gx
   simpleNext goal R γ Gs hg := keepI_ofGXl fun s x s' p e i gx => hsimpleNext goal R γ Gs hg s x s' p e i gx
