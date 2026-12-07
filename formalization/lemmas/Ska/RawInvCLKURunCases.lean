@@ -198,7 +198,7 @@ theorem kurs_collapseLazyAtomLS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map �
 
 /-- **`+collapse-lazy-atom` on the top goal** (track C9c: the stack-level field `collapse`), with its
 count and the label `+forl` joins at (`ForlAt`). -/
-theorem KUStepsGS.collapseK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → Map (Nat × List Nat) → Prop}
+theorem KUStepsGS.collapseK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (Kg : KUStepsGS S Map IG Rq Ck) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (nex : NextL S)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex)
@@ -330,7 +330,7 @@ theorem kurs_reK {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {
 
 section G
 variable {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} {IG : List (GEl S Γ) → σ → Prop}
-  {Ck : Γ → Map (Nat × List Nat) → Prop}
+  {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
   {D : Comp.Gen Map → Nat → Nat} {Xq : σ → List Nat}
 
 /-- `+simple-next` on the top goal, with its count (track G1c). -/
@@ -755,7 +755,7 @@ theorem rb_simpleNextL (goal : CGoalL S) : RB (Map := Map) (simpleNextL goal) :=
   | pick z o => exact rb_bind rb_re fun _ => rb_bind (rb_emit _) fun _ => rb_pure _
 
 section GS
-variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → Map (Nat × List Nat) → Prop}
+variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
 
 /-- `+kerf` of the soft run on the top goal, with its count (track G1c): the kerned register's goal at
 the kerf's hop on top. -/
@@ -1018,7 +1018,7 @@ ghost chosen at its start by `GFam.enter`, the caller's back at its end by `GFam
 branches start from a fresh ghost (`GFam.reset`), which `+sect` and `join` read. -/
 theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) (Dx : ∀ K, DAx (Map := Map) (Df K))
     (St : ∀ K, KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) {IG : List (GEl S Γ) → GenSf Map → Prop}
-    (Fg : GFam IG) {Ck : Γ → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     ∀ (K : Nat → Bool) (nm : Nomm) (sup : Option Nomm) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
       kurRG (Map := Map) GenSf.g IG R γ Gs (runLCS2 (S := S) env snd sup nm) (Df K) NoA (softX Rq)
   | K, Nomm.cons p q, sup, R, γ, Gs, goal, region, hgj => by
@@ -1156,7 +1156,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
     have i2 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => rb_oo g x g' e) s1 o1 s2 trivial e2 i1
       (gxd_of_gxl (by simp [GXl]))
     exact Kf.forkSure laz.sure th.there o0 o1 s2 p s3 trivial e3 i2 (gxd_of_gxl (by rw [ro e2, ro e1]; exact gl))
-  sect nex0 nex1 o0 o1 rb cb cw _ _ _ _ _ _ _ _ := Kf.sect nex0 nex1 o0 o1 rb cb cw
+  sect nex0 nex1 _ _ th0 th1 rb cb cw _ _ _ _ _ _ _ _ := Kf.sect nex0 nex1 th0.there th1.there rb cb cw
   hopJoin b0 b _ _ _ _ _ _ _ _ _ _ hb0 hj0 _ hb hj _ s y s1 n s' e0 e i :=
     Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb hj) (fun g x g' _ e => rb_emit b g x g' e) s1 n s' trivial e
       (Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb0 hj0) (fun g x g' _ e => rb_emit b0 g x g' e) s y s1 trivial e0 i
@@ -1169,7 +1169,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
   meanBond prol b subNed t aux region _ _ _ := kur_keepI (kurs_meanBondS Ki dAx_noD prol b subNed t aux region)
   mede th som laz _ _ _ hj := kur_keepI (kurs_medeLS Ki dAx_noD th som laz hj)
   rst {_ _ γ _} _ h := ⟨γ, h, trivial⟩
-  ckAny _ γ := ⟨γ, trivial⟩
+  ckAny _ _ γ := ⟨γ, trivial⟩
   leap _ _ _ _ _ _ _ _ _ _ _ i := i
   drop _ _ _ _ _ _ _ i := i
 

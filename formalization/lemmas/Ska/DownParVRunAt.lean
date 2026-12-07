@@ -157,10 +157,11 @@ theorem di_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
 
 /-- **`hsect` at `DI`** (open, track C9 7.4): `+sect` keeps `DI`, reading the conds its branch ghosts
 recorded (`Ck`). -/
-def DISect {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
-  ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
-    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s', Ck γ1 cb → Ck γ0 cw →
-    liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some (x, s') →
+def DISect {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
+  ∀ (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat) (cb cw : Map (Nat × List Nat))
+    (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
     DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
     DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
 
@@ -168,30 +169,31 @@ def DISect {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
 recorded its two conds, the facts `SectFacts` at the state it starts from.  As stated over `DI` alone it is
 not expected to hold (nothing ties the snapshots, the ends or the labels to the run); the ghost clause of the
 branches (report `track-C9i.md`, section 7) is to give it. -/
-def DISectF {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
-  ∀ (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
-    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s', Ck γ1 cb → Ck γ0 cw →
-    liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some (x, s') →
+def DISectF {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
+  ∀ (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat) (cb cw : Map (Nat × List Nat))
+    (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
     DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
     SectFacts s ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) Gs
-      nex0 nex1 o0 o1 rb cb cw
+      nex0 nex1 th0.there th1.there rb cb cw
 
 /-- **`hsect` at `DI` from the run facts** (track C9i): `di_sect`. -/
-theorem diSect_of {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (h : DISectF (S := S) (Map := Map) Ck) :
+theorem diSect_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (h : DISectF (S := S) (Map := Map) Ck) :
     DISect (S := S) (Map := Map) Ck :=
-  fun nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 e D =>
-    di_sect nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs s x s' (h nex0 nex1 o0 o1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 e D)
-      e D
+  fun nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 e D =>
+    di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
+      (h nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 e D) e D
 
 /-- **`hrst` at `DI`** (open with `DISect`): the top ghost may be replaced by one that records the
 state's cond. -/
-def DIRst {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
+def DIRst {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop :=
   ∀ (g : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), DI ((g, R, γ) :: Gs) s →
-    ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' s.g.cond
+    ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' g s.g.cond
 
-/-- **The cond ghost** (track C9i, C9 7.4): a ghost is a state and a goal, and it records its state's
-cond. -/
-def CondCk (γ : Comp.Gen Map × CGoalL S) (c : Map (Nat × List Nat)) : Prop := γ.1.cond = c
+/-- **The cond ghost** (track C9i, C9 7.4): a ghost is a state and a goal, and it records the element's
+goal and its state's cond. -/
+def CondCk (γ : Comp.Gen Map × CGoalL S) (g : CGoalL S) (c : Map (Nat × List Nat)) : Prop := γ.1.cond = c ∧ γ.2 = g
 
 /-- **`hrst` at the cond ghost** (track C9i): `DI` reads no ghost (`DI.sub`), so the top ghost may be the
 state and the goal. -/
@@ -208,18 +210,19 @@ theorem diRst_cond : DIRst (S := S) (Map := Map) (CondCk (S := S)) := fun g R γ
     (fun e he => by
       rcases List.mem_cons.mp he with rfl | he
       · exact D.el (g, R, γ) (List.mem_cons_self ..)
-      · exact D.el e (List.mem_cons_of_mem _ he)), rfl⟩
+      · exact D.el e (List.mem_cons_of_mem _ he)), rfl, rfl⟩
 
 /-- **`hck` at the cond ghost** (track C9i): a state with the cond. -/
-theorem ckAny_cond (c : Map (Nat × List Nat)) (γ : Comp.Gen Map × CGoalL S) : ∃ γ' : Comp.Gen Map × CGoalL S, CondCk γ' c :=
-  ⟨({ γ.1 with cond := c }, γ.2), rfl⟩
+theorem ckAny_cond (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Comp.Gen Map × CGoalL S) :
+    ∃ γ' : Comp.Gen Map × CGoalL S, CondCk γ' g c :=
+  ⟨({ γ.1 with cond := c }, g), rfl, rfl⟩
 
 /-- **`RunEndDPV` assembled** (track C9h): `runEndDPV_of` at `kuStepsGS_of` with every premise that is a
 theorem plugged in; it asks only the open ones, `DISectF` (track C9i: was `DISect`), `DIRst` and `hck`, at a
 ghost type `Γ` with an element `γ`. -/
-theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (γ : Γ)
+theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
     (hsect : DISectF (S := S) Ck) (hrst : DIRst (S := S) Ck)
-    (hck : ∀ (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' c) {env : CallEnv}
+    (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_of (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
