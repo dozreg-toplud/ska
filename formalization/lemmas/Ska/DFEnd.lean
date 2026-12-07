@@ -18,18 +18,20 @@ before and after every sub-run of `runLCS2` at the running goal (`checks/Ska/DFE
 start (`dfSt_gen0`); at the one-element stack of the answer it is the state part of `DFCoEnd`
 (`dfCoEnd_of`).
 
-**The orphan part `DFOrph`** (track O51b, the coordinator's route): the RAW orphan form (virtual ops, no
-`unproxy`) at the ENTRIES of the stack (targets no target of the stack reaches by a non-empty path), with
-every stack tree's kills, the orphan of no stack tree.  EXECUTED at every sub-run with the calculus'
-stack (a scratch stack-aware runner): 0 failures at the 501 registered compiles and the 396 witnesses.
-(Track O51's finding: modulo `unproxy` the form fails mid-run at 11 of 501, and at every target, not
-only the entries, it fails at the pending `th` of `+fork`.)  `DFSt` and `DFOrph` read the stack only
-through `elsV` and the targets (`StackEq`), so both meet the seven laws (`gFam_of_stackEq`); the family
-is `DFG` (`gFam_DFG`, `dfG_gen0`).  At the answer, the bridge `dfOrphan_unproxy` gives `DFCoEnd.orphan`
-from the raw form, no proper key of `cond` defined (`DefFirstRunCheck` [38]) and the form modulo
-`unproxy` at the originals of the proper keys (OPEN); track O51's bridge "a proxy key raw-live at the
-entry has an undefined original" is FALSE ([37], 157 of 501: the original is defined before every read
-of the key).  `dfCoEnd_of_DFG` assembles `DFCoEnd`.  The step fields are OPEN. -/
+**The orphan part `DFOrph`** (tracks O51b, O51c): at the ENTRIES of the stack (targets no target of
+the stack reaches by a non-empty path), in the raw virtual blocks with a pseudo-definition of every proxy
+key after each definition of its original (`augBlob`, `keysTo`), with every stack tree's kills: every
+live register's ORIGINAL is an orphan of no stack tree, or the register is a key live at a target that
+is no entry (a pending `+sect`'s join).  EXECUTED at every sub-run with the calculus' stack (a scratch
+stack-aware runner): 0 failures at the 501 registered compiles and the 396 witnesses.  (Track O51: modulo
+`unproxy` at the running goal the form fails at 11 of 501; O51c: without the pending-join alternative it
+fails at 11 of 501 and 24 of 396, at the start of a `%6`'s branch 0.)  `DFSt` and `DFOrph` read the
+stack only through `elsV` and the targets (`StackEq`), so both meet the seven laws (`gFam_of_stackEq`);
+the family is `DFG` (`gFam_DFG`, `dfG_gen0`).  At the answer, `DFOrph` is the augmented form at the
+entry (`dfOrph_end`), and the bridge `dfOrphan_aug` (liveness modulo `unproxy` is the image of the
+augmented one, `liveK_aug`) gives `DFCoEnd.orphan`: `dfCoEnd_of_DFG` assembles `DFCoEnd` from `DFG` and
+`DownRk` alone.  O51b's bridge `dfOrphan_unproxy` (raw form, `hkey`, `horig`) is superseded.  The step
+fields are OPEN. -/
 
 namespace Formalization
 namespace SkaModel
@@ -207,61 +209,6 @@ theorem dfCoEnd_of {Γ : Type} {nex : NextL S} {g1 : GenSf Map} {γ : Γ}
   ent := h.ent _ (List.mem_singleton_self _) _ (by simp [NextL.goal, gTgts])
   sese o c hc := h.sese _ (List.mem_singleton_self _) _ (by simp [NextL.goal, gTgts]) o c hc
 
-/-! ## The orphan part of `DF` (track O51b) -/
-
-/-- **An entry of the stack** in the blocks `bl`: a label that no target of the stack reaches by a
-non-empty path (the pending `th` that `+fork` leaves is reached from the kids' targets through the
-join, whose parameters define the tree's registers). -/
-def GEntry {Γ : Type} (bl : Map Blob) (Gs : List (GEl S Γ)) (t : Nat) : Prop :=
-  ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, ∀ b (j : Jmp), HoonMap.get bl t' = some b → j ∈ getJmps b.fin → ¬ RFrom bl j.there t
-
-/-- **The orphan part of the family `DF`** (track O51b, the coordinator's route): at every ENTRY of the
-stack, in the virtual blocks AS THEY ARE (`vOpsL id`: no `unproxy`), every register live with the kills
-of every stack tree (`elsV`) is below `re`, undefined, of no stack tree and of no req need.  EXECUTED
-before and after every sub-run of `runLCS2` with the calculus' stack (riders and pending elements: a
-scratch stack-aware runner, track O51b): 0 failures at the 501 registered compiles and at the 396
-witnesses of `MeanForkCheck`; at every target (not only the entries) it fails (39 of 127 sampled
-compiles, the pending `th` of `+fork`).  It reads the stack only through `elsV` and the targets, so it
-meets the seven laws (`gFam_DFOrph`). -/
-def DFOrph {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop :=
-  ∀ bl, Post (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks bl →
-    ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry s.g.blocks Gs t → ∀ r, LiveK bl (fun x y => y ∈ elsV Gs x) t r →
-      r < s.g.re ∧ ¬ Defd s.g.blocks r ∧ ∀ x, r ∉ elsV Gs x ∧ r ∉ softV s.soft x
-
-/-- `DFOrph` at a stack with the same trees and targets. -/
-theorem DFOrph.congr {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map}
-    (h : DFOrph Gs s) (he : StackEq Gs Gs') : DFOrph Gs' s := by
-  intro bl hp e' he' t ht' hent r hl
-  obtain ⟨e, he0, hte⟩ := (he.tg t).mp ⟨e', he', ht'⟩
-  have hent' : GEntry s.g.blocks Gs t := fun e2 he2 t2 ht2 b j hb hj => by
-    obtain ⟨e3, he3, ht3⟩ := (he.tg t2).mpr ⟨e2, he2, ht2⟩
-    exact hent e3 he3 t2 ht3 b j hb hj
-  obtain ⟨h1, h2, h3⟩ := h bl hp e he0 t hte hent' r (hl.mono fun x y hy => (he.tw x y).mpr hy)
-  exact ⟨h1, h2, fun x => ⟨fun hm => (h3 x).1 ((he.tw x r).mp hm), (h3 x).2⟩⟩
-
-/-- **`DFOrph` meets the seven laws** (`gFam_of_stackEq`). -/
-theorem gFam_DFOrph {Γ : Type} : GFam (S := S) (Γ := Γ) (DFOrph (Map := Map)) :=
-  gFam_of_stackEq fun _ he h => h.congr he
-
-/-- **`DFOrph` at the start of the top run**: the goal `%done` has no target. -/
-theorem dfOrph_gen0 {Γ : Type} (γ : Γ) :
-    DFOrph (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) := by
-  intro bl _ e he t ht
-  simp only [List.mem_singleton] at he; subst he; simp [gTgts] at ht
-
-/-- **The family `DF` of `DFRunEnd`** (tracks O51, O51b): the state part `DFSt` and the orphan part
-`DFOrph`.  Its laws: `gFam_DFG`; at the start: `dfG_gen0`; at the end: `dfCoEnd_of_DFG`. -/
-structure DFG {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop extends DFSt Gs s where
-  orph : DFOrph Gs s
-
-theorem gFam_DFG {Γ : Type} : GFam (S := S) (Γ := Γ) (DFG (Map := Map)) :=
-  gFam_of_stackEq fun _ he h =>
-    ⟨h.toDFSt.sub (fun z r hr => (he.tw z r).mp hr) fun e' he' t ht => (he.tg t).mp ⟨e', he', ht⟩, h.orph.congr he⟩
-
-theorem dfG_gen0 {Γ : Type} (γ : Γ) :
-    DFG (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) :=
-  ⟨dfSt_gen0 γ, dfOrph_gen0 γ⟩
-
 /-! ## The end bridge from the raw form to `unproxy` (track O51b) -/
 
 /-- A register read first by a renamed block is the image of one read first by the block. -/
@@ -322,8 +269,20 @@ theorem defd_unpM_back {g : Comp.Gen Map} {r : Nat} (h : Defd (unpM g) r) :
 theorem vOpsL_ren (u : Nat → Nat) (cs : List SoftCall) (k : Nat) : (vOpsL id cs k).map (renPole u) = vOpsL u cs k := by
   simp only [vOpsL, vCels, vImms, List.map_append, List.map_flatMap, List.map_map, Function.comp_def, renPole, id]
 
-/-- **The end bridge** (track O51b): the orphan form modulo `unproxy` (`DFCoEnd.orphan`) from the RAW
-form at the run's entry (`hraw`, what `DFOrph` gives at the answer, `dfOrph_end`), no proper key of
+/-- The virtual blocks modulo `unproxy` are the raw virtual blocks renamed (track O51c, shared by the two
+end bridges). -/
+theorem post_unpM_ren {g : Comp.Gen Map} {cs : List SoftCall} {bl bl0 : Map Blob}
+    (hp : Post (vOpsL (unproxy g.cond) cs) (unpM g) bl) (hp0 : Post (vOpsL id cs) g.blocks bl0) :
+    ∀ k, HoonMap.get bl k = (HoonMap.get bl0 k).map (renBlob (unproxy g.cond)) := fun k => by
+  rw [hp k, hp0 k, unpM, get_mapVals]
+  cases HoonMap.get g.blocks k with
+  | none => rfl
+  | some b =>
+    simp only [Option.map_some, post, renBlob, List.map_append, Option.some.injEq]
+    rw [vOpsL_ren]
+
+/-- **The end bridge** (track O51b; superseded by `dfOrphan_aug`, which `dfCoEnd_of_DFG` uses): the
+orphan form modulo `unproxy` (`DFCoEnd.orphan`) from the RAW form at the run's entry (`hraw`), no proper key of
 `cond` defined as they are (`hkey`, `DefFirstRunCheck` [38], 0 failures), `unproxy` keeping the tree's
 and the req registers (`hunp`, from `DFSt.unp`), and the orphan form modulo `unproxy` at the ORIGINALS
 of the proper keys (`horig`, OPEN; EXECUTED: implied by [20], 0 failures).  The bridge track O51
@@ -341,13 +300,7 @@ theorem dfOrphan_unproxy [MapKeys Map] {nex : NextL S} {g1 : GenSf Map}
       ∀ r, LiveK bl (lazK nex.th.there nex.laz) nex.th.there r → Orphan g1 nex r := by
   intro bl hp r hl
   obtain ⟨bl0, hp0⟩ := post_exists (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks
-  have hg : ∀ k, HoonMap.get bl k = (HoonMap.get bl0 k).map (renBlob (unproxy g1.g.cond)) := fun k => by
-    rw [hp k, hp0 k, unpM, get_mapVals]
-    cases HoonMap.get g1.g.blocks k with
-    | none => rfl
-    | some b =>
-      simp only [Option.map_some, post, renBlob, List.map_append, Option.some.injEq]
-      rw [vOpsL_ren]
+  have hg := post_unpM_ren hp hp0
   obtain ⟨y, rfl, hy⟩ := liveK_ren_back hg (fun x y hk => by rw [hunp y ⟨x, Or.inl hk⟩]; exact hk) hl
   by_cases hu : unproxy g1.g.cond y = y
   · rw [hu]
@@ -359,35 +312,253 @@ theorem dfOrphan_unproxy [MapKeys Map] {nex : NextL S} {g1 : GenSf Map}
     · exact hkey y' hu' hd'
   · exact horig bl hp y hu hl
 
-/-- **`DFOrph` at the answer is the raw form at the run's entry**, when the blocks have no cycle (`DownRk`:
-the entry reaches itself by no non-empty path, so it is an entry of the answer's one-element stack). -/
+/-! ## The augmented raw form: the orphan form from pseudo-definitions of the keys (track O51c)
+
+`horig` (and with it `hraw` and `hkey`) follows from ONE raw form at the run's entry: in the raw virtual
+blocks with, after every definition of `w`, a pseudo-definition of every register `ks w` (the proxy keys
+with `w`'s original, `keysTo`), every live register's ORIGINAL is an orphan (`dfOrphan_aug`).  Liveness
+there remembers which key a path reads; a renamed path is the image of one (`liveK_aug`), for every
+choice of pseudo-definitions that only defines registers with the original of the definition (`hks`).
+Its run form is the orphan part `DFOrph` of the family (EXECUTED, 0 failures). -/
+
+/-- A pseudo-definition of `z`: an op that defines `z` and reads nothing. -/
+def pdef (z : Nat) : Pole := Pole.imm (A 0) z
+
+theorem aliasDst_pdef (z : Nat) : aliasDst (pdef z) = some z := rfl
+
+theorem filterMap_pdefs (zs : List Nat) : (zs.map pdef).filterMap aliasDst = zs := by
+  simp [List.filterMap_map, Function.comp_def, aliasDst_pdef]
+
+/-- The ops `A` with, after each op that defines `w`, a pseudo-definition of every register of `ks w`. -/
+def augOps (ks : Nat → List Nat) (A : List Pole) : List Pole :=
+  A.flatMap fun op => op :: ((aliasDst op).toList.flatMap ks).map pdef
+
+theorem augOps_cons (ks : Nat → List Nat) (op : Pole) (A : List Pole) :
+    augOps ks (op :: A) = op :: (((aliasDst op).toList.flatMap ks).map pdef ++ augOps ks A) := by
+  simp [augOps]
+
+/-- **The block `b` with pseudo-definitions** (track O51c): every register of `ks w` defined right after
+each definition of `w` (those of the parameters at the body's start). -/
+def augBlob (ks : Nat → List Nat) (b : Blob) : Blob :=
+  ⟨b.par, (b.par.flatMap ks).map pdef ++ augOps ks b.body, b.fin⟩
+
+/-- The proxy keys (and every register) with the original of `w`: the pseudo-definitions of the form. -/
+def keysTo (cond : Map (Nat × List Nat)) (w : Nat) : List Nat :=
+  (HoonMapKeys.keys cond).filter fun z => unproxy cond z == unproxy cond w
+
+theorem keysTo_sound (cond : Map (Nat × List Nat)) :
+    ∀ w z, z ∈ keysTo cond w → unproxy cond z = unproxy cond w :=
+  fun _ _ h => beq_iff_eq.mp (List.mem_filter.mp h).2
+
+theorem opsRF_pdefs {A : List Pole} {y : Nat} : ∀ (zs : List Nat), y ∉ zs → OpsRF A y → OpsRF (zs.map pdef ++ A) y
+  | [], _, h => h
+  | z :: zs, hy, h => Or.inr ⟨fun e => hy (by rw [aliasDst_pdef, Option.some.injEq] at e; subst e; exact List.mem_cons_self ..),
+      opsRF_pdefs zs (fun hm => hy (List.mem_cons_of_mem _ hm)) h⟩
+
+variable {u : Nat → Nat} {ks : Nat → List Nat}
+
+/-- A register defined by the augmented ops has the original of one the ops define. -/
+theorem mem_defsOf_augOps (hks : ∀ w z, z ∈ ks w → u z = u w) {A : List Pole} {y : Nat}
+    (h : y ∈ defsOf (augOps ks A)) : ∃ w ∈ defsOf A, u y = u w := by
+  obtain ⟨op, hop, hd⟩ := List.mem_filterMap.mp h
+  obtain ⟨o, ho, hm⟩ := List.mem_flatMap.mp hop
+  rcases List.mem_cons.mp hm with rfl | hm
+  · exact ⟨y, List.mem_filterMap.mpr ⟨op, ho, hd⟩, rfl⟩
+  · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hm
+    rw [aliasDst_pdef, Option.some.injEq] at hd; subst hd
+    obtain ⟨w, hw, hzw⟩ := List.mem_flatMap.mp hz
+    exact ⟨w, List.mem_filterMap.mpr ⟨o, ho, by simpa using hw⟩, hks w _ hzw⟩
+
+/-- A register defined by the augmented block has the original of one the block defines. -/
+theorem mem_blockDefs_aug (hks : ∀ w z, z ∈ ks w → u z = u w) {b : Blob} {y : Nat}
+    (h : y ∈ blockDefs (augBlob ks b)) : ∃ w ∈ blockDefs b, u y = u w := by
+  have h' : y ∈ b.par ∨ y ∈ b.par.flatMap ks ∨ y ∈ (augOps ks b.body).filterMap aliasDst := by
+    simpa only [blockDefs, augBlob, List.filterMap_append, List.mem_append, filterMap_pdefs] using h
+  rcases h' with h | h | h
+  · exact ⟨y, List.mem_append_left _ h, rfl⟩
+  · obtain ⟨w, hw, hz⟩ := List.mem_flatMap.mp h
+    exact ⟨w, List.mem_append_left _ hw, hks w y hz⟩
+  · obtain ⟨w, hw, hz⟩ := mem_defsOf_augOps hks h
+    exact ⟨w, List.mem_append_right _ hw, hz⟩
+
+/-- A register read first by renamed ops is the original of one read first by the augmented ops. -/
+theorem opsRF_aug (hks : ∀ w z, z ∈ ks w → u z = u w) :
+    ∀ (A : List Pole) {r : Nat}, OpsRF (A.map (renPole u)) r → ∃ y, u y = r ∧ OpsRF (augOps ks A) y
+  | [], _, h => h.elim
+  | op :: A, r, h => by
+    rw [List.map_cons] at h
+    rw [augOps_cons]
+    rcases h with h | ⟨hd, h⟩
+    · rw [mem_aliasReads, srcs_ren] at h
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
+      exact ⟨x, rfl, Or.inl (mem_aliasReads.mpr hx)⟩
+    · obtain ⟨y, rfl, hy⟩ := opsRF_aug hks A h
+      refine ⟨y, rfl, Or.inr ⟨fun e => hd (by rw [dst_ren, e]; rfl), opsRF_pdefs _ (fun hm => ?_) hy⟩⟩
+      obtain ⟨w, hw, hyw⟩ := List.mem_flatMap.mp hm
+      have hw' : aliasDst op = some w := by simpa using hw
+      exact hd (by rw [dst_ren, hw', hks w y hyw]; rfl)
+
+/-- A register read first by a renamed block is the original of one read first by the augmented block. -/
+theorem blockRF_aug (hks : ∀ w z, z ∈ ks w → u z = u w) {b : Blob} {r : Nat} (h : BlockRF (renBlob u b) r) :
+    ∃ y, u y = r ∧ BlockRF (augBlob ks b) y := by
+  obtain ⟨hp, h | ⟨hd, hf⟩⟩ := h
+  · have hpar : ∀ y, u y = r → y ∉ b.par ∧ y ∉ b.par.flatMap ks := fun y hy =>
+      ⟨fun hm => hp (hy ▸ List.mem_map_of_mem hm), fun hm => by
+        obtain ⟨w, hw, hz⟩ := List.mem_flatMap.mp hm
+        exact hp (by rw [← hy, hks w y hz]; exact List.mem_map_of_mem hw)⟩
+    obtain ⟨y, rfl, hy⟩ := opsRF_aug hks b.body h
+    exact ⟨y, rfl, (hpar y rfl).1, Or.inl (opsRF_pdefs _ (hpar y rfl).2 hy)⟩
+  · simp only [renBlob, finRegs_renFin, List.mem_map] at hf hp
+    obtain ⟨y, hy, rfl⟩ := hf
+    refine ⟨y, rfl, fun hm => hp ⟨y, hm, rfl⟩, Or.inr ⟨fun hm => ?_, hy⟩⟩
+    simp only [augBlob, defsOf, List.filterMap_append, List.mem_append, filterMap_pdefs] at hm
+    rcases hm with hm | hm
+    · obtain ⟨w, hw, hz⟩ := List.mem_flatMap.mp hm
+      exact hp ⟨w, hw, (hks w y hz).symm⟩
+    · obtain ⟨w, hw, hz⟩ := mem_defsOf_augOps hks hm
+      exact hd (by rw [renBlob, defsOf_ren, hz]; exact List.mem_map_of_mem hw)
+
+/-- **Liveness modulo a renaming from the augmented blocks** (track O51c): a register live in the renamed
+blocks is the original of one live in the augmented blocks, the kills read at the original. -/
+theorem liveK_aug (hks : ∀ w z, z ∈ ks w → u z = u w) {bl bl' : Map Blob}
+    (hg : ∀ k, HoonMap.get bl' k = (HoonMap.get bl k).map (renBlob u)) {K : Nat → Nat → Prop} {k r : Nat}
+    (h : LiveK bl' K k r) : ∃ y, u y = r ∧ LiveK (mapVals (augBlob ks) bl) (fun x z => K x (u z)) k y := by
+  induction h with
+  | here hb hr hk =>
+    rw [hg] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    obtain ⟨y, rfl, hy⟩ := blockRF_aug hks hr
+    exact ⟨y, rfl, LiveK.here (b := augBlob ks b0) (by rw [get_mapVals, hb0]; rfl) hy hk⟩
+  | next hb hj _ hd hk ih =>
+    rw [hg] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    obtain ⟨y, rfl, hy⟩ := ih
+    simp only [renBlob, getJmps_renFin, List.mem_map] at hj
+    obtain ⟨j0, hj0, rfl⟩ := hj
+    refine ⟨y, rfl, LiveK.next (b := augBlob ks b0) (by rw [get_mapVals, hb0]; rfl) hj0 hy (fun hm => hd ?_) hk⟩
+    obtain ⟨w, hw, hyw⟩ := mem_blockDefs_aug hks hm
+    rw [blockDefs_renBlob, hyw]; exact List.mem_map_of_mem hw
+
+/-- **The end bridge from the augmented raw form** (track O51c): `DFCoEnd.orphan` from the raw virtual
+blocks with sound pseudo-definitions (`hks`; `keysTo` is one), where every register live at the run's
+entry, the kills read at its original, has an orphan original.  It needs neither `hkey` nor `unproxy`
+keeping the trees (O51b's `dfOrphan_unproxy` needed both and `horig`, the form at the originals).
+`DFOrph` at the answer gives its premise (`dfOrph_end`). -/
+theorem dfOrphan_aug [MapKeys Map] {nex : NextL S} {g1 : GenSf Map}
+    (hks : ∀ w z, z ∈ ks w → unproxy g1.g.cond z = unproxy g1.g.cond w)
+    (haug : ∀ bl, Post (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks bl →
+      ∀ z, LiveK (mapVals (augBlob ks) bl) (fun x y => lazK nex.th.there nex.laz x (unproxy g1.g.cond y))
+        nex.th.there z → Orphan g1 nex (unproxy g1.g.cond z)) :
+    ∀ bl, Post (vOpsL (unproxy g1.g.cond) ((softCalls g1.soft).map Prod.snd)) (unpM g1.g) bl →
+      ∀ r, LiveK bl (lazK nex.th.there nex.laz) nex.th.there r → Orphan g1 nex r := by
+  intro bl hp r hl
+  obtain ⟨bl0, hp0⟩ := post_exists (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks
+  obtain ⟨y, rfl, hy⟩ := liveK_aug hks (post_unpM_ren hp hp0) hl
+  exact haug bl0 hp0 y hy
+
+/-! ## The orphan part of `DF` (tracks O51b, O51c) -/
+
+/-- **An entry of the stack** in the blocks `bl`: a label that no target of the stack reaches by a
+non-empty path (the pending `th` that `+fork` leaves is reached from the kids' targets through the
+join, whose parameters define the tree's registers). -/
+def GEntry {Γ : Type} (bl : Map Blob) (Gs : List (GEl S Γ)) (t : Nat) : Prop :=
+  ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, ∀ b (j : Jmp), HoonMap.get bl t' = some b → j ∈ getJmps b.fin → ¬ RFrom bl j.there t
+
+/-- **The orphan part of the family `DF`** (tracks O51b, O51c): at every ENTRY of the stack, in the raw
+virtual blocks with the pseudo-definitions of the proxy keys (`augBlob (keysTo cond)`: after every
+definition of `w`, every key with `w`'s original), every register `z` live with the kills of every stack
+tree (read at `z`'s original) has an ORIGINAL below `re`, undefined modulo `unproxy`, of no stack tree and
+of no req need; or `z` is a proxy key live at a target of the stack that is NO entry and that the entry
+reaches (the join of a pending `+sect`, which threads the key there).  EXECUTED before and after every
+sub-run with the calculus' stack (scratch `track-o51c/a4.lean`, the stack-aware runner): 0 failures at
+the 501 registered compiles and the 396 witnesses of `MeanForkCheck`.  Without the second alternative
+it fails at 11 of 501 and 24 of 396, every time at the start of a `%6`'s branch 0 (a key branch 1 made,
+read past the join, whose original branch 1 defines); with the pending keys pseudo-defined at the
+pending join instead (a ghost), 0 and 0.  O51b's RAW form (no pseudo-definitions, the claim at `z`
+itself) also holds (0, 0) but says nothing of the originals.  It reads the stack only through `elsV`
+and the targets, so it meets the seven laws (`gFam_DFOrph`); at the answer it is `DFCoEnd.orphan`
+(`dfOrph_end`, `dfOrphan_aug`). -/
+def DFOrph {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop :=
+  ∀ bl, Post (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks bl →
+    ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry s.g.blocks Gs t →
+      ∀ z, LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) (fun x y => unproxy s.g.cond y ∈ elsV Gs x) t z →
+        (unproxy s.g.cond z < s.g.re ∧ ¬ Defd (unpM s.g) (unproxy s.g.cond z) ∧
+          ∀ x, unproxy s.g.cond z ∉ elsV Gs x ∧ unproxy s.g.cond z ∉ softV s.soft x) ∨
+        (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ Gs, ∃ t' ∈ gTgts e'.1, ¬ GEntry s.g.blocks Gs t' ∧
+          RFrom s.g.blocks t t' ∧
+          LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) (fun x y => unproxy s.g.cond y ∈ elsV Gs x) t' z)
+
+/-- `DFOrph` at a stack with the same trees and targets. -/
+theorem DFOrph.congr {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map}
+    (h : DFOrph Gs s) (he : StackEq Gs Gs') : DFOrph Gs' s := by
+  have hent : ∀ t, GEntry s.g.blocks Gs' t ↔ GEntry s.g.blocks Gs t := fun t =>
+    ⟨fun h e2 he2 t2 ht2 b j hb hj => by
+      obtain ⟨e3, he3, ht3⟩ := (he.tg t2).mpr ⟨e2, he2, ht2⟩
+      exact h e3 he3 t2 ht3 b j hb hj,
+     fun h e2 he2 t2 ht2 b j hb hj => by
+      obtain ⟨e3, he3, ht3⟩ := (he.tg t2).mp ⟨e2, he2, ht2⟩
+      exact h e3 he3 t2 ht3 b j hb hj⟩
+  intro bl hp e' he' t ht' hent' z hl
+  obtain ⟨e, he0, hte⟩ := (he.tg t).mp ⟨e', he', ht'⟩
+  rcases h bl hp e he0 t hte ((hent t).mp hent') z (hl.mono fun x y hy => (he.tw x _).mpr hy) with
+    h1 | ⟨hu, e2, he2, t2, ht2, hn, hr, hl2⟩
+  · exact Or.inl ⟨h1.1, h1.2.1, fun x => ⟨fun hm => (h1.2.2 x).1 ((he.tw x _).mp hm), (h1.2.2 x).2⟩⟩
+  · obtain ⟨e3, he3, ht3⟩ := (he.tg t2).mpr ⟨e2, he2, ht2⟩
+    exact Or.inr ⟨hu, e3, he3, t2, ht3, fun h' => hn ((hent t2).mp h'), hr,
+      hl2.mono fun x y hy => (he.tw x _).mp hy⟩
+
+/-- **`DFOrph` meets the seven laws** (`gFam_of_stackEq`). -/
+theorem gFam_DFOrph {Γ : Type} : GFam (S := S) (Γ := Γ) (DFOrph (Map := Map)) :=
+  gFam_of_stackEq fun _ he h => h.congr he
+
+/-- **`DFOrph` at the start of the top run**: the goal `%done` has no target. -/
+theorem dfOrph_gen0 {Γ : Type} (γ : Γ) :
+    DFOrph (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) := by
+  intro bl _ e he t ht
+  simp only [List.mem_singleton] at he; subst he; simp [gTgts] at ht
+
+/-- **The family `DF` of `DFRunEnd`** (tracks O51, O51b): the state part `DFSt` and the orphan part
+`DFOrph`.  Its laws: `gFam_DFG`; at the start: `dfG_gen0`; at the end: `dfCoEnd_of_DFG`. -/
+structure DFG {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop extends DFSt Gs s where
+  orph : DFOrph Gs s
+
+theorem gFam_DFG {Γ : Type} : GFam (S := S) (Γ := Γ) (DFG (Map := Map)) :=
+  gFam_of_stackEq fun _ he h =>
+    ⟨h.toDFSt.sub (fun z r hr => (he.tw z r).mp hr) fun e' he' t ht => (he.tg t).mp ⟨e', he', ht⟩, h.orph.congr he⟩
+
+theorem dfG_gen0 {Γ : Type} (γ : Γ) :
+    DFG (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) :=
+  ⟨dfSt_gen0 γ, dfOrph_gen0 γ⟩
+
+/-- **`DFOrph` at the answer is the augmented form at the run's entry**, when the blocks have no cycle
+(`DownRk`: the entry reaches itself by no non-empty path, so it is an entry of the answer's one-element
+stack, and the stack has no other target). -/
 theorem dfOrph_end {Γ : Type} {nex : NextL S} {g1 : GenSf Map} {γ : Γ}
     (h : DFOrph [(nex.goal, ([] : List (Lazy S)), γ)] g1) {ρ : Nat → Nat} (hρ : DownRk ρ g1.g.blocks) :
     ∀ bl, Post (vOpsL id ((softCalls g1.soft).map Prod.snd)) g1.g.blocks bl →
-      ∀ r, LiveK bl (lazK nex.th.there nex.laz) nex.th.there r →
-        r < g1.g.re ∧ ¬ Defd g1.g.blocks r ∧ ∀ x, ¬ RunK nex g1.soft x r := by
-  intro bl hp r hl
+      ∀ z, LiveK (mapVals (augBlob (keysTo g1.g.cond)) bl)
+        (fun x y => lazK nex.th.there nex.laz x (unproxy g1.g.cond y)) nex.th.there z →
+        Orphan g1 nex (unproxy g1.g.cond z) := by
+  intro bl hp z hl
   have ht : nex.th.there ∈ gTgts nex.goal := by simp [NextL.goal, gTgts]
   have hent : GEntry g1.g.blocks [(nex.goal, ([] : List (Lazy S)), γ)] nex.th.there := by
     intro e he t' ht' b j hb hj
     simp only [List.mem_singleton] at he; subst he
     simp only [NextL.goal, gTgts, List.mem_singleton] at ht'; subst ht'
     exact noCyc_of_rank hρ _ b j hb hj
-  obtain ⟨h1, h2, h3⟩ := h bl hp _ (List.mem_singleton_self _) _ ht hent r
-    (hl.mono fun x y hy => (mem_elsV_answer nex γ x y).mp hy)
-  exact ⟨h1, h2, fun x hk => hk.elim (fun hk => (h3 x).1 ((mem_elsV_answer nex γ x r).mpr hk)) (h3 x).2⟩
+  rcases h bl hp _ (List.mem_singleton_self _) _ ht hent z
+    (hl.mono fun x y hy => (mem_elsV_answer nex γ x _).mp hy) with ⟨h1, h2, h3⟩ | ⟨-, e2, he2, t2, ht2, hn, -⟩
+  · exact ⟨h1, h2, fun x hk => hk.elim (fun hk => (h3 x).1 ((mem_elsV_answer nex γ x _).mpr hk)) (h3 x).2⟩
+  · simp only [List.mem_singleton] at he2; subst he2
+    simp only [NextL.goal, gTgts, List.mem_singleton] at ht2; subst ht2
+    exact absurd hent hn
 
-/-- **`DFCoEnd` from `DF` at the answer** (track O51b): the state part by `dfCoEnd_of`, the orphan form
-by the bridge `dfOrphan_unproxy` from `DFOrph` (`dfOrph_end`), given no cycle (`hρ`), no proper key
-defined (`hkey`, [38]) and the orphan form at the originals of the proper keys (`horig`, OPEN). -/
+/-- **`DFCoEnd` from `DF` at the answer** (tracks O51b, O51c): the state part by `dfCoEnd_of`, the orphan
+form by the augmented bridge `dfOrphan_aug` from `DFOrph` (`dfOrph_end`), given no cycle (`hρ`). -/
 theorem dfCoEnd_of_DFG [MapKeys Map] {Γ : Type} {nex : NextL S} {g1 : GenSf Map} {γ : Γ}
-    (h : DFG [(nex.goal, ([] : List (Lazy S)), γ)] g1) {ρ : Nat → Nat} (hρ : DownRk ρ g1.g.blocks)
-    (hkey : ∀ y, unproxy g1.g.cond y ≠ y → ¬ Defd g1.g.blocks y)
-    (horig : ∀ bl, Post (vOpsL (unproxy g1.g.cond) ((softCalls g1.soft).map Prod.snd)) (unpM g1.g) bl →
-      ∀ y, unproxy g1.g.cond y ≠ y → LiveK bl (lazK nex.th.there nex.laz) nex.th.there (unproxy g1.g.cond y) →
-        Orphan g1 nex (unproxy g1.g.cond y)) : DFCoEnd nex g1 :=
-  dfCoEnd_of (dfOrphan_unproxy (dfOrph_end h.orph hρ) hkey
-    (fun y ⟨x, hx⟩ => h.unp y (Or.inr ⟨x, hx.imp_left (mem_elsV_answer nex γ x y).mpr⟩)) horig) h.toDFSt
+    (h : DFG [(nex.goal, ([] : List (Lazy S)), γ)] g1) {ρ : Nat → Nat} (hρ : DownRk ρ g1.g.blocks) :
+    DFCoEnd nex g1 :=
+  dfCoEnd_of (dfOrphan_aug (keysTo_sound _) (dfOrph_end h.orph hρ)) h.toDFSt
 
 #check @DFSt
 #check @DFSt.sub
@@ -424,6 +595,20 @@ theorem dfCoEnd_of_DFG [MapKeys Map] {Γ : Type} {nex : NextL S} {g1 : GenSf Map
 #print axioms dfG_gen0
 #print axioms dfOrphan_unproxy
 #print axioms dfCoEnd_of_DFG
+#check @post_unpM_ren
+#check @pdef
+#check @augOps
+#check @augBlob
+#check @keysTo
+#check @keysTo_sound
+#check @opsRF_pdefs
+#check @mem_defsOf_augOps
+#check @mem_blockDefs_aug
+#check @opsRF_aug
+#check @blockRF_aug
+#check @liveK_aug
+#check @dfOrphan_aug
+#print axioms dfOrphan_aug
 
 end Raw
 end SkaModel
