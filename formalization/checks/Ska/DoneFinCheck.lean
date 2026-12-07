@@ -162,4 +162,88 @@ def heads : List (Nat × Nat × Nat × Nat) :=
 
 #guard heads == [(257, 257, 35, 35), (171, 171, 76, 76), (55, 55, 36, 18), (18, 18, 16, 10)]
 
+/-! ## The asserts of `+soft-emit` at each soft entry (track W17, aim 1)
+
+`+soft-done` answers where `softEmit` answers at every entry of the soft map in turn.  Its asserts,
+read as facts of ONE entry `(o, s)` at a state `g` (`entFacts`, in this order): [0] the head block is
+`[~ * %hop ~ *]` (`hopOf s.head true`), [1] the block `last` is `[~ ~ %hop ~ *]` (`hopOf s.last
+false`, read only when there are tries), [2] `kin ≤ 2`, [3] at `%mean` `aux ≠ ~`, [4] at `%mean`
+the block `plain` is `[~ * %hop ~ *]`, [5] at `%mean` the epilogue is `[~ * %hop *]`, [6] the cuts of
+`req` answer (`softCutsM`: `?<  =(src r)`, the sock at an axis), [7] then `+soft-cons` answers,
+[8] `softEmit` itself answers at `g` (alone, at that state).  Executed at the soft map and blocks
+after the `%done` run (`g1`, `at1`) and where `+soft-done` starts (`g3`, after
+`+need-ord-alloc-regs` and `+coerce-lazy`, `at3`), at every entry, with `req = ~` or not, and
+whether the entry has tries.  Result: NOTHING FAILS, at both states, at all 163 entries of the 139
+records with an entry (also at the entries with `req = ~` or no tries, where `softEmit` reads less). -/
+
+/-- the asserts of `+soft-emit` at the entry `(o, s)` at `g`, then [`req ≠ ~`, tries ≠ ~, kin 0, 1, 2] -/
+def entFacts (g : Comp.Gen (TreapMap mugF)) (o : Nat) (s : SoftCall) : List Bool :=
+  let blk := fun x => HoonMap.get g.blocks x
+  let hopNoArg := fun (b : Blob) => match b.fin with | Termin.hop t => t.args.isEmpty | _ => false
+  let isHop := fun (b : Blob) => match b.fin with | Termin.hop _ => true | _ => false
+  let cuts := softCutsM (Map := TreapMap mugF) (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) g
+  let tries := match cuts with
+    | some ((_, topsC), _) => !(softTriesP topsC).isEmpty
+    | Option.none => false
+  [(blk s.head).any (fun b => b.par.isEmpty && hopNoArg b),
+   (blk s.last).any (fun b => b.par.isEmpty && b.body.isEmpty && hopNoArg b),
+   decide (s.kin ≤ 2),
+   s.kin != 2 || s.aux.isSome,
+   s.kin != 2 || (blk s.plain).any (fun b => b.par.isEmpty && hopNoArg b),
+   s.kin != 2 || (match s.aux with
+     | some (a, _) => (blk a).any (fun b => b.par.isEmpty && isHop b)
+     | Option.none => false),
+   cuts.isSome,
+   match cuts with
+   | some ((_, topsC), g') =>
+     ((softConsM (Map := TreapMap mugF) (topsC.map fun (q, r, _) => (q, r)).reverse s.ned 1 s.b.less) g').isSome
+   | Option.none => false,
+   (softEmit (Map := TreapMap mugF) o s g).isSome,
+   !s.req.isEmpty, tries, s.kin == 0, s.kin == 1, s.kin == 2]
+
+/-- the entry facts of every entry of the soft map of `st` -/
+def entsAt (st : GenSf (TreapMap mugF)) : List (List Bool) :=
+  (TreapMap.rap st.soft).map fun e => entFacts st.g e.1 e.2
+
+/-- the entry facts after the `%done` run (`at3 = false`) or where `+soft-done` starts (`true`) -/
+def entsRec (at3 : Bool) (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) :
+    List (List Bool) :=
+  match decode r with
+  | Option.none => []
+  | some d =>
+    match runLCS2 (S := LS) (Map := TreapMap mugF) (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | Option.none => []
+    | some (nex, g1) =>
+      if !at3 then entsAt g1 else
+      match (shapeColT nex.laz d.cape).bind fun ord => needOrdAllocRegs ord g1.g with
+      | Option.none => []
+      | some (nedF, g2) =>
+        match coerceLazyLS (S := LS) (Map := TreapMap mugF) nedF d.cape nex.th.there nex.laz ⟨g2, g1.soft⟩ with
+        | Option.none => []
+        | some (_, g3) => entsAt g3
+
+/-- the entries of the 501 runs -/
+def entsAll (at3 : Bool) : List (List Bool) :=
+  (HintRegCheck.regs.map fun g => entsRec at3 (HintRegCheck.envG g) HintRegCheck.snd g.d).flatten ++
+  (HintSoftCheck.regs.map fun g => entsRec at3 (HintSoftCheck.envG g) HintSoftCheck.snd g.d).flatten ++
+  (HintSoftCheck.regsM.map fun g => entsRec at3 (HintSoftCheck.envM g) HintSoftCheck.sndM g.d).flatten ++
+  (HintSoftCheck.regsO.map fun g => entsRec at3 (HintSoftCheck.envO g) HintSoftCheck.sndO g.d).flatten
+
+/-- [entries, with `req ≠ ~`, with tries, of kin 0, 1, 2], then per fact [0..8]: the entries where it FAILS, among all
+entries, and among those with `req ≠ ~` (and, for [1], with tries) -/
+def entSummary (at3 : Bool) : List Nat × List (Nat × Nat) :=
+  let es := entsAll at3
+  let rq := es.filter (·.getD 9 false)
+  let tr := es.filter (·.getD 10 false)
+  ([es.length, rq.length, tr.length, (es.filter (·.getD 11 false)).length, (es.filter (·.getD 12 false)).length,
+    (es.filter (·.getD 13 false)).length],
+   (List.range 9).map fun i =>
+     ((es.filter fun l => !(l.getD i false)).length,
+      ((if i = 1 then tr else rq).filter fun l => !(l.getD i false)).length))
+
+-- after the run: 163 entries (127 with `req ≠ ~`, 74 with tries; kin 0, 1, 2: 65, 89, 9); nothing fails
+#guard entSummary false == ([163, 127, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
+-- where `+soft-done` starts: 163 entries (161 with `req ≠ ~`: `+coerce-lazy` asks more); nothing fails
+#guard entSummary true == ([163, 161, 74, 65, 89, 9], (List.range 9).map fun _ => (0, 0))
+
 end Formalization.SkaModel.SccLoop.DoneFinCheck
