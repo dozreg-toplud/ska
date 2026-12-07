@@ -10,7 +10,7 @@ pass described by a map `hd` from each reachable block before to the block that 
 kept where the path after keeps them, but merged hops (`lift`, track O40; so domination goes over,
 `KSim.dom`, and so does domination over the kept edges unless the block after has a kid, `KSim.keptDom`);
 every reachable edge `P → Y` before
-either CROSSES (`Y` stays itself, and `hd P` ends as `P` did) or is INTERNAL (`P` ends in a hop to `Y`,
+either CROSSES (`Y` stays itself, and `hd P` keeps the jumps and test sides of `P`, `FinSim`) or is INTERNAL (`P` ends in a hop to `Y`,
 `Y` is merged into `hd P`, and `hd P` holds a `%mov u s` for every argument `u` the hop passes to a
 parameter `s` of `Y`); every reachable edge after is the edge of a block before (`back`); copies and
 parameters of kept joins stay (`mov`, `par`); no edge enters `0`.  This is `+remove-hops`
