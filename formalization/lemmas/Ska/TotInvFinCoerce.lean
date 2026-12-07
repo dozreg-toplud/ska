@@ -44,7 +44,7 @@ theorem du_coerced [MapKeys Map] {Df : (Nat → Bool) → Comp.Gen Map → Nat �
   have Ki : KUStepsIS S Map (fun _ => True) reqPot := kuStepsIS_true softPot_req
   have G1 : GXD (Df K) g1.g (reqPot g1.soft ++ sarR nex.laz) :=
     gxd_of_kurT (kurs_run Fm Dx St (fun K => kuStepsS (Dx K)) (gFam_const _) (KUStepsIS.toG Ki kuForkI_true) env snd K nm
-      Option.none [] [] CGoalL.done [] goalJ_done) trivial h1 (by
+      Option.none [] () [] CGoalL.done [] goalJ_done) trivial h1 (by
         show GXD (Df K) gen0 (reqPot (HoonMap.empty : Map SoftCall) ++ [])
         simp only [reqPot, mapPot_empty, List.append_nil]; exact h0)
   have G2 : GXD (Df K) g2 ([] ++ (flattenNeed nedFinal ++ (reqPot g1.soft ++ sarR nex.laz))) :=

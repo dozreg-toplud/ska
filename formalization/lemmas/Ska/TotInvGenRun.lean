@@ -115,7 +115,7 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s'))
     (hg : GoalNoArgs goal := by trivial) : AB s'.g :=
-  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _) (KUStepsIS.toG kuStepsIS_ab kuForkI_ab) env snd (fun _ => false) nm sup [] [] goal region
+  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _) (KUStepsIS.toG kuStepsIS_ab kuForkI_ab) env snd (fun _ => false) nm sup [] () [] goal region
     (goalJ_noA_iff.mpr hg) s x s' hl h).2.2.2.2
     A (gxd_of_gxl (gx_sarG hx))
 
