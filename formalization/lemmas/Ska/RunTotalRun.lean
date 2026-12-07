@@ -221,7 +221,8 @@ theorem setTag_frOff {o : Nat} {region : List Nat} {g g' : Gen Map} {u : Unit}
   obtain ⟨-, rfl⟩ := e
   split
   · exact FrOff.of_eq rfl
-  · refine ⟨Nat.le_refl _, fun _ h => h, fun x b hx _ ht eb => ⟨fun h' => ht ?_, b, [], eb, rfl, rfl, rfl⟩⟩
+  · refine ⟨Nat.le_refl _, fun _ h => h, fun x b hx _ ht eb => ⟨fun h' => ht ?_, b, [], eb, rfl, rfl, rfl⟩,
+      Nat.le_refl _⟩
     unfold HasT at h' ⊢
     simp only [HoonMap.get_put] at h'
     split at h'
@@ -428,7 +429,8 @@ theorem collapseN_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map 
       Up (HasGen.gen g) (HasGen.gen g') ∧ (HasGen.gen g').drop = false ∧
         (∀ r o, a = some (r, o) → HasB (HasGen.gen g') o) ∧ (noneEquivalentL nex.laz = false → a ≠ Option.none) ∧
         HasGen.ok Δ g' := by
-  refine (collapse_ret hl hw hc hd hn.args (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1) hn.th
+  refine (collapse_ret hl hw hc hd hn.args (nodes_mono (fun _ _ h => h.1) (lok_nodes hn.laz).1)
+    (lok_nodes hn.laz).1.1.2 hn.th
     (lok_nodes hn.laz).2 hk).mono fun _ g' h => ⟨h.2.1, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
 /-- **`+lazy-shut` at the invariant**: the need itself, or one register after `+kern`. -/

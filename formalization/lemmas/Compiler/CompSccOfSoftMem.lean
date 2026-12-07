@@ -193,9 +193,9 @@ theorem reqNB_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} 
 
 /-- **What the answer of `+soft-done` at the finish still asks** (track W20): `Comp.SoftRest` at
 every entry of the soft map where it starts, the fields of `Comp.SoftEmitOK` that the run's invariant
-`Comp.SoftEntG` does not give: `last`'s empty body, the sock, the source registers of `req`,
-`CutOK` (`Comp.SoftDisj` between entries is the run's, `Comp.softEnt_fin`; the needs of `req`
-below `re` are `reqNB_fin`). -/
+`Comp.SoftEntG` does not give: `last`'s empty body, the sock, `CutOK` (`Comp.SoftDisj` between
+entries is the run's, `Comp.softEnt_fin`; the needs of `req` below `re` are `reqNB_fin`; track W21:
+the source registers of `req` below `re` are `Comp.softSrc_fin`). -/
 def SoftDoneItems (g3 : GenSf (TreapMap mugF)) : Prop :=
   ∀ k s, HoonMap.get g3.soft k = some s → Comp.SoftRest g3.g s
 
