@@ -1291,6 +1291,40 @@ theorem reachB_closed {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCall
   have he : FinMap.get L.code c = some e := he'
   exact decide_eq_true ((of_decide_eq_true hr : Compiler.Reach L.code b c).trans (reach_callee (c := (c', k)) hC hI he hi))
 
+/-- **Under L1 an environment that is the table at the callees of `b` agrees with the table's
+`%done` environment `envFinT` where the run of a nomm whose calls and traps are callees of `b` reads
+it** (track L7: the one statement under the field `fix`, `tabOf_fix`, at the gate's `envOf`, and under
+`envOn_envD`, at the reference's `envD`): `EnvOn false` at every call and trap, from `envFinT_at`.
+`R` is the ring both sides give the callees. -/
+theorem envOn_finT {L : LongB FinMap} (h : Noun) {b : Bell} {s : St Noun NeedOrd} (hs : tabSt L b = some s)
+    (hb : b.toNoun ∈ sccL L b) (hL1 : doneT L b = false → FinalStillT L b) {nm : Nomm}
+    (hcal : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) → CalleeOf L b c)
+    (R : Bell → Option Noun) (E : Comp.CallEnv)
+    (hE : ∀ c, CalleeOf L b c → E.need c = tabOf.need L h c ∧ E.sure c = tabOf.sure L h c ∧
+      E.pure c = (tabEnv L b).pure c ∧ E.cod c = (tabEnv L b).cod c ∧ E.ring c = R c ∧
+      ∀ x p q nd, E.sof x p q c nd = tabOf.sof L h b x p q c nd) :
+    ∃ e, envFinT L b = some e ∧ Comp.EnvOn false { e with ring := R } E nm := by
+  obtain ⟨e, he, hpu, hco, hat⟩ := envFinT_at L h b hs hb hL1
+  have hat' : ∀ c key, ((∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) →
+      Comp.EnvAt false { e with ring := R } E c key := by
+    intro c key hc
+    obtain ⟨hn, hsu, hso⟩ := hat c (hcal c hc)
+    obtain ⟨En, Esu, Epu, Eco, Eri, Eso⟩ := hE c (hcal c hc)
+    refine ⟨?_, ?_, Eri.symm, ?_, fun _ _ => ⟨?_, fun x p q nd => ?_⟩⟩
+    · show Comp.memoNeed key (e.need c) = Comp.memoNeed key (E.need c)
+      rw [hn, En]
+    · show e.pure c = E.pure c
+      rw [Epu, hpu]
+    · show e.cod c = E.cod c
+      rw [Eco, hco]
+    · show e.sure c = E.sure c
+      rw [hsu, Esu]
+    · show e.sof x p q c nd = E.sof x p q c nd
+      rw [hso, Eso]
+  exact ⟨e, he, fun i hi => hat' i.1 i.2 (Or.inl ⟨i.2, hi⟩),
+    fun c hc => (hat' c Option.none (Or.inr (Comp.meanBells_sub_trap nm c hc))).pure,
+    fun _ c hc => (hat' c Option.none (Or.inr hc)).need⟩
+
 open Classical in
 /-- **The field `fix` of `FinTabOK` at `tabOf`, with `F` the model's final data `finT`, FROM
 L1**: where the table answers at `b` (a key: it is in its own SCC), the final pass on its SCC
@@ -1309,22 +1343,18 @@ theorem tabOf_fix (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt st.lon
       (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm ∧
     ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c := by
   obtain ⟨e, he, rfl, hinl, rfl, rfl⟩ := hF
-  have hcal : ∀ c k, (c, k) ∈ Comp.callInfos nm → CalleeOf st.long b c := fun c k hc =>
-    (calleeOf_inl hC hI hT hinl (Or.inl ⟨k, hc⟩)).1
   have htrap : ∀ c ∈ Comp.trapBells nm, CalleeOf st.long b c := fun c hc =>
     (calleeOf_inl hC hI hT hinl (Or.inr hc)).1
-  obtain ⟨e', he', hpu, hco, hat⟩ := envFinT_at st.long st.hot b hs hb hL1
-  obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
   have hreach : ∀ c, CalleeOf st.long b c → Compiler.Reach st.long.code b c := by
     intro c hc
     rcases hc with ⟨hc, -⟩ | hc
     · exact (mem_sccL.1 hc).2.1
     · exact (of_decide_eq_true (p := Compiler.Reach st.long.code b c ∧ ¬ Compiler.Reach st.long.code c b) hc).1
-  refine ⟨hinl, rfl, rfl, fun _ => rfl, ⟨fun i hi => ?_, fun c _ => ?_, fun _ c hc => (hat c (htrap c hc)).1⟩,
-    fun c hc => hreach c (htrap c hc)⟩
-  · obtain ⟨hn, hsu, hso⟩ := hat i.1 (hcal i.1 i.2 hi)
-    exact ⟨congrArg (Comp.memoNeed i.2) hn, congrFun hpu i.1, rfl, congrFun hco i.1, fun _ _ => ⟨hsu, hso⟩⟩
-  · exact congrFun hpu c
+  obtain ⟨e', he', hon⟩ := envOn_finT st.hot hs hb hL1 (fun c hc => (calleeOf_inl hC hI hT hinl hc).1)
+    (ringOf (coleP st.jets)) (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
+      (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) (fun c _ => ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ _ _ => rfl⟩)
+  obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
+  exact ⟨hinl, rfl, rfl, fun _ => rfl, hon, fun c hc => hreach c (htrap c hc)⟩
 
 /-- **`MeanOK` at the table** (track M7, the hypothesis of `%mean` in `sim_run`): `+sound` as the run
 reads it is `snP L`, which is `soundS` at `xT L` with a crash read as `|` (`snP_soundS`); the flag
@@ -1336,21 +1366,21 @@ theorem meanOK_tab (L : LongB FinMap) (b : Bell) (vn vs : Noun → NeedOrd) :
     rw [show Compiler.codeOf (codeNoun flagsOf L.code) c = some v from h]
     rfl⟩
 
-/-- **L1 at the table for an SCC whose members are in the fragment** (tracks M4, M5): the final
+/-- **L1 at the table** (tracks M4, M5; every nomm since track L7): the final
 pass on the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `cfgT_kidsOnly` and
 the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+inlined` are PROVED
 (`inl_kids`: `hin`) from the invariants of the code table `CodeClosed`, `InfoCalls` and the NAMED
 HYPOTHESIS `TrapCalls` (until track M8 also `CodPure`, by `calleeOf_inl`, `codPure_key` and
-`FlagsLoob`: `CallsOK` no longer asks it, so `FlagsLoob` is no longer a premise).  NAMED HYPOTHESES left:
+`FlagsLoob`: `CallsOK` no longer asks it, so `FlagsLoob` is no longer a premise).  Until track L7 also
 `hfr` (every member's nomm is in `simFrag false`: since track M6 the dropped hints `%fast` are in it,
-which takes the registered corpus from 51 to 78 of 105 keys; since track M7 `%mean` too, with
-`MeanOK`, which holds here by definition: `meanOK_tab`); `hso` (at the views the sweeps left
+since track M7 `%mean`, with `MeanOK`, which holds here by definition, `meanOK_tab`); track L7 put the
+kept hints and the memo-keyed call in, so every nomm is (`simFrag_true`) and `hfr` is gone.  NAMED
+HYPOTHESES left: `hso` (at the views the sweeps left
 the two soft tests AGREE at every direct call: `SofAgreeAt`, since track M6, which proves the soft
 call; tracks M4, M5 asked both tests false); `hans` (at those views the `%done` compile and
 the `%must` compile of every member answer). -/
 theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
-    (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT L k).nm = true)
     (hso : ∀ n sl, sweepsOf (tabCfg L b (tabEnv L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
       Comp.CallsAll (Comp.SofAgreeAt (xT L) (envView (envSofT L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
         (viewS (tabCfg L b (tabEnv L b)) sl))) Option.none (infoT L k).nm)
@@ -1366,13 +1396,16 @@ theorem finalStillT_frag (L : LongB FinMap) (b : Bell)
   intro n sl h k hk
   obtain ⟨od, om, hd, hm⟩ := hans n sl h k hk
   refine compRealS2_shape_frag ⟨sccL L b, infoT L, envSofT L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
-    (hfr k hk) (Comp.callsOK_of_soft (hso n sl h k hk)) (meanOK_tab L b _ _) hd hm
+    (Comp.callsOK_of_soft (hso n sl h k hk)) (meanOK_tab L b _ _) hd hm
 
 end Glue
 end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Glue.meanOK_tab
+#check @Formalization.SkaModel.Glue.envOn_finT
+#print axioms Formalization.SkaModel.Glue.envOn_finT
+#check @Formalization.SkaModel.Glue.tabOf_fix
 #print axioms Formalization.SkaModel.Glue.meanOK_tab
 #print axioms Formalization.SkaModel.Glue.finalStillT_frag
 #check @Formalization.SkaModel.Glue.tabOf_done

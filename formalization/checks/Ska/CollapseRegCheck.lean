@@ -63,8 +63,9 @@ unlocks 21 keys, the soft call 5 more and 6 with it, and `%6` under `%next` with
 which 11 need nothing else.  (A soft call: `noSoftK` fails, `sof` of `+run` true at a direct call.)
 Both are proved now (track M6): the fragment holds the masks `0`, `4`, `64`, `4 + 64`, 78 keys;
 `%mean` (track M7) and `%6` under `%next` (track M8) are proved too: the fragment is every key
-(`simFrag false` is exactly "no kept hint and no memo key", mask bits 1, 2, 16, on both corpora;
-the 7 one-poke keys outside it have a kept dynamic hint). -/
+(until track L7 `simFrag false` was exactly "no kept hint and no memo key", mask bits 1, 2, 16, on
+both corpora, and the 7 one-poke keys outside it had a kept dynamic hint; track L7 put the kept hints
+in: `simFrag false` is "no memo key", the bit 16 alone, and holds at every key of both corpora). -/
 
 def missM : Bool → Nomm → Nat
   | _, Nomm.cons p q => missM true p ||| missM true q
@@ -103,13 +104,14 @@ def hintTags : Nomm → List (Nat × Bool)
 def softBit (ks : List Key) (k : Key) : Nat := if noSoftK ks k then 0 else 64
 def maskK (ks : List Key) (k : Key) : Nat := missM false k.inl ||| softBit ks k
 
--- `missM` is `0` exactly on the old fragment (51 keys); `simFrag false` is exactly the masks with
--- none of the bits 1, 2, 16 (track M8; the masks `0` and `4` from track M6 to M7), on the registered
--- corpus and on the one-poke corpus, where the 7 keys outside the fragment have a kept dynamic hint
+-- `missM` is `0` exactly on the old fragment (51 keys); `simFrag false` is exactly the masks without
+-- the bit 16, a memo-keyed call (track L7, which put the kept hints in; track M8: none of the bits 1,
+-- 2, 16; the masks `0` and `4` from track M6 to M7), on the registered corpus and on the one-poke
+-- corpus, where the 7 keys with a kept dynamic hint are now in the fragment
 #guard cntR (fun _ k => missM false k.inl == 0) = 51
-#guard cntR (fun _ k => (missM false k.inl &&& 19 == 0) == simFrag false k.inl) = 105
-#guard cnt (fun _ k => (missM false k.inl &&& 19 == 0) == simFrag false k.inl) = 241
-#guard cnt (fun _ k => !simFrag false k.inl && (missM false k.inl &&& 2 != 0)) = 7
+#guard cntR (fun _ k => (missM false k.inl &&& 16 == 0) == simFrag false k.inl) = 105
+#guard cnt (fun _ k => (missM false k.inl &&& 16 == 0) == simFrag false k.inl) = 241
+#guard cnt (fun _ k => simFrag false k.inl && (missM false k.inl &&& 2 != 0)) = 7
 -- the hints: `%fast` (`0x74736166`; dynamic, dropped) at 43 keys, `%mean` at 27, nothing else
 #guard cntR (fun _ k => (hintTags k.inl).all fun t => t == (0x74736166, false) || t == (0, false)) = 105
 #guard cntR (fun _ k => (hintTags k.inl).contains (0x74736166, false)) = 43
