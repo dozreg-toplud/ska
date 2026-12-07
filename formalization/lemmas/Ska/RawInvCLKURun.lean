@@ -464,14 +464,24 @@ theorem kurRG_frame {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S �
     fun _ s _ ⟨_, i⟩ => Fg.leave s i) fun s _ i => Fg.enter s i
 
 /-- **A run from a fresh ghost on top** (track G1d): a triple at every ghost of the top element is a
-triple at its present one when the post does not read it (`GFam.reset`, `kur_exI`; `%6`'s branches). -/
-theorem kur_reset {Γ σ α : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} (Fg : GFam I)
+triple at its present one when the post does not read it (`GFam.reset`; `%6`'s branches).  Track C9:
+the fresh ghost may be tied to the state where it is picked (`hr`, a law such as `GFam.reset` at `Rk :=
+True` or `KUStepsG.rst`), and the triple is asked only at the ghosts `C` that such a tie gives from the
+pre (`hP`: `+sect`'s `cond` snapshot), one of which exists (`hc`, for the count). -/
+theorem kur_reset {Γ σ α : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop}
     {g : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {P : σ → Prop} {ri : List Nat}
     {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
-    {X : σ → List Nat} {J : α → σ → Prop} (h : ∀ γ', kurT π (I ((g, R, γ') :: Gs)) P ri m Q ro D X J) :
-    kurT π (I ((g, R, γ) :: Gs)) P ri m Q ro D X J :=
-  kur_preI (kur_postI (kur_exI (Ig := fun γ' => I ((g, R, γ') :: Gs)) (Jg := fun _ => J) γ h) fun _ _ _ ⟨_, j⟩ => j)
-    fun s _ i => Fg.reset s i
+    {X : σ → List Nat} {J : α → σ → Prop} {Rk : Γ → σ → Prop} {C : Γ → Prop}
+    (hr : ∀ s, I ((g, R, γ) :: Gs) s → ∃ γ', I ((g, R, γ') :: Gs) s ∧ Rk γ' s)
+    (hP : ∀ s γ', P s → Rk γ' s → C γ') (hc : ∃ γ', C γ')
+    (h : ∀ γ', C γ' → kurT π (I ((g, R, γ') :: Gs)) P ri m Q ro D X J) :
+    kurT π (I ((g, R, γ) :: Gs)) P ri m Q ro D X J := by
+  obtain ⟨γc, hγc⟩ := hc
+  intro s x s' p e
+  obtain ⟨l, b, cn, q, -⟩ := h γc hγc s x s' p e
+  refine ⟨l, b, cn, q, fun i gx => ?_⟩
+  obtain ⟨γ', i', rk⟩ := hr s i
+  exact (h γ' (hP s γ' p rk) s x s' p e).2.2.2.2 i' gx
 
 theorem kur_ofR {rp : CGoalL S → List Nat → CM Map (NextL S)} (h : KURun (Map := Map) rp) :
     kurR (Map := Map) id (fun _ => True) rp :=
