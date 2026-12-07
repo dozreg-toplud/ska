@@ -37,15 +37,16 @@ def midOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
   (removeEmptyMiddle (l.length + 10) bl).map fun r => OptRingCheck.norm r.2
 
 /-- `0` the premise fails (no `TotInv`, or the robust form fails raw), `1` the pass fails, `2` it changes nothing,
-`3` the robust form after, `4` LOST, `5` no bad block before, `6` none after. -/
-def midCls (n : Nat) (l : List (Nat × Blob)) : Nat :=
+`3` the robust form after, `4` LOST, `5` no bad block before, `6` none after.  `cp` (track O50e): the levels with
+COPY decisions. -/
+def midCls (n : Nat) (l : List (Nat × Blob)) (cp : Bool := false) : Nat :=
   if !((clauses n l).take 12).all id then 0 else
-  let r := levelsR 3 4 n l false
+  let r := levelsR 3 4 n l false cp
   if r.isEmpty then 5 else if !r.all (·.2.2) then 0 else
   match midOut l with
   | none => 1
   | some l' => if l' == OptRingCheck.norm ⟨l⟩ then 2 else
-    let r' := levelsR 3 4 n l' false
+    let r' := levelsR 3 4 n l' false cp
     if r'.isEmpty then 6 else if r'.all (·.2.2) then 3 else 4
 
 /-- `MidKeeps (RobustKids n)` at `l`, executed. -/
@@ -161,6 +162,32 @@ def witCopyRelayLoop : List (Nat × Blob) :=
 #guard rubLoopB witCopyRelayLoop && !midKeepsB 2 witCopyRelayLoop
 #guard (trace witCopyRelayLoop).map (fun (p, l) => (p, (levelsR 3 4 2 l false).all (·.2.2))) ==
   [("raw", true), ("hops", true), ("rub", true), ("mid", false), ("hops", false), ("rub", false), ("mid", false)]
+
+/-! ## Track O50e: the levels with COPY decisions (`Opt.Src.copy`, `levelsR 3 4 n l false true`)
+
+`Src.copy`: `s` is the parameter `k` of a join `J ≠ 0` that dominates `q`, every edge into `J` passing `~` there is
+excluded, SOME edge into `J` (kept or not) passes a register its source knows `= v`, and every kept one does.  With
+it the levels exclude a test edge decided by COPY: in `witCopyRelay` the edge `3 → 7` after the pass (`3` knows
+`30 = 0`), so `7` keeps the one kept predecessor `8` and is a COPY kid.  Executed on `wits10`, O50c's relay search
+and the corpus (`scratch-2026-12-07/track-o50e/CP.lean`, report O50e). -/
+
+-- O50d's witnesses and the controls: kept (`3`); `witCopyNoRelay` now meets the premise (the pass changes nothing)
+#guard [witCopyRelay, witCopyRelayLoop, witCopyNoRelay, witSrcRelay, witRelayPar, witReadUp].map (midCls 2 · true) ==
+  [3, 3, 2, 3, 3, 3]
+-- the loop of `witCopyRelayLoop`: the form at every map of the trace
+#guard (trace witCopyRelayLoop).all fun (p : String × List (Nat × Blob)) => (levelsR 3 4 2 p.2 false true).all (·.2.2)
+-- after the pass: `7` is covered
+#guard (midOut witCopyRelay).map (fun l => levelsR 3 4 2 l false true) == some [(7, true, true)]
+-- the hand witnesses: the same verdicts as without COPY decisions (raw, twin-free and with twins at every map)
+#guard (wits10 ++ [(witHopTwin, 2), (witUnd, 2)]).all fun (p : List (Nat × Blob) × Nat) =>
+  (levelsR 3 4 p.2 p.1 true true).all (·.2.2) == (levelsR 3 4 p.2 p.1).all (·.2.2) &&
+  ((trace p.1).all fun (q : String × List (Nat × Blob)) => (levelsR 3 4 p.2 q.2 false true).all (·.2.2)) ==
+    ((trace p.1).all fun (q : String × List (Nat × Blob)) => (levelsR 3 4 p.2 q.2 false).all (·.2.2))
+-- every middle step of every hand witness keeps the refined form
+#guard (wits10 ++ [(witHopTwin, 2), (witUnd, 2)]).all fun (p : List (Nat × Blob) × Nat) => midKeepsB p.2 p.1 true
+-- the one-relay variants of seven witnesses: none LOST (without COPY decisions: 55 LOST)
+#guard (let c := ([witUnd, witHopTwin, witMeetTwin, witCopyRelay, witCopyRelayLoop, witRelayPar, witReadUp].flatMap
+    relays1).map (midCls 2 · true); (List.range 7).map fun k => c.count k) == [29, 0, 0, 192, 0, 5, 0]
 
 end KidMidRelayCheck
 end SkaModel

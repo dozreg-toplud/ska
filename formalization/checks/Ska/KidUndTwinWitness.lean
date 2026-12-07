@@ -80,13 +80,13 @@ def rubJumpsLoopB (l : List (Nat × Blob)) : Bool :=
 
 /-- **`Compiler.MidKeeps` for `RobustKids`, executed** on a trace: every `+remove-empty-middle` step from a map with
 `TotInv` (its twelve clauses) and the robust form with twins gives the robust form. -/
-def midKeepsB (n : Nat) (l : List (Nat × Blob)) : Bool :=
+def midKeepsB (n : Nat) (l : List (Nat × Blob)) (cp : Bool := false) : Bool :=
   let t := trace l
   (List.range (t.length - 1)).all fun i =>
     match t[i]?, t[i+1]? with
     | some (_, a), some (p, b) =>
-      p != "mid" || !((clauses n a).take 12).all id || !(levelsR 3 4 n a false).all (·.2.2) ||
-        (levelsR 3 4 n b false).all (·.2.2)
+      p != "mid" || !((clauses n a).take 12).all id || !(levelsR 3 4 n a false cp).all (·.2.2) ||
+        (levelsR 3 4 n b false cp).all (·.2.2)
     | _, _ => true
 
 -- every middle step of every hand witness keeps the robust form (`MidKeeps`, OPEN as a theorem)
