@@ -1815,6 +1815,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/RunTotal.lean` | SINCE W28c (2026-12-07): `RSince` (reach through blocks made since `L`), `RSince.trans` / `mono` / `hop` / `lift`, `ReachK` (old reach kept), `ReachK.of_tgt` / `of_fin` / `of_below`; the fields `FrOff.reach`, `UpP.reach` (`Up.step` asks the step's `ReachK`). |
 | `Ska/RunTotalSix.lean` | SINCE W28c (2026-12-07): `reachK_put`, `reachK_put_hole`, `reachK_put_same`; `Up.put` asks `ReachK`, `Up.putSince` the targets by `finJumps`; `insertHop_ret` asks `a < o2` and `RSince g (a + 1) o1 o2`; `forkNeed_ret` / `forkSure_ret` say the join hops to `o`, `forkLoop_ret` that each kid reaches `o` (`RSince g' o0 o0 o`); `sectThread_ret` gives `ReachK`. |
 | `Ska/RunTotalSoft.lean` | SINCE W28c (2026-12-07): `SoftEntG.hl` (the head reaches `last` through blocks made since `last`; made at `+soft-bond`, kept by `FrOff.reach`). |
+| `Ska/RunTotalReach.lean` | Track W28d (2026-12-07), NEW: old reach does not grow.  `SimR N g g'` (a map of the labels of `g'` into those of `g`, the identity on the old labels off `N`, undefined exactly on `N`, every jump of a simulated label simulated by a path of `g`, `SimE`); `SimE.lift`, **`SimR.old_reach`** (a path of `g'` between old labels off `N` is one of `g`), `trans`, `congr`, `grow`, `hcl`; `simR_frame` (a step that keeps the old blocks off `N`), **`simR_insert`** (`+insert-hop` closing a fork entry's chain: the chain simulates the entry's old target); the primitives of `+fork` as runs (`oo_eq`, `copyTag_same`, `proxy_drop`, `emir_eq`, `emit_eq`, `insertHop_eq`, `forkNeedGo_same`, `TB`, `JTo`) and **`sr_forkNeed`**. |
 | `Ska/SoftCntStOf.lean` | Track W28b (2026-12-07): **`softCntSt_of`**: O47's `SoftCntSt` is a theorem under `RunPre`, `SoftCases`, `CovNode` (`src`: `softTop_fin`; `plain`: `SoftEntG.pne`, `SoftEntP.call`, `aliasDst_callOpR`, at the state `+soft-done` starts by `softEnt_fin`). |
 | `Compiler/CompCovNode.lean`, `Glue/LeavesOfM2.lean`, `Glue/OneAnsTab.lean`, `Glue/SccFinalTab.lean`, `Glue/Linked17.lean` | SINCE W28 (2026-12-07): `memFinS2_of_items` has no `hd` (`doneItems_of_run`); `doneRunTotal_of_items` has no `h`; T1's `DoneItemsRun` is gone and `oneAnsT_tab` / `finRestAns` have no `hW`; `FinRest` has no field `ans` (`leaves_of_rest` reads `finRestAns`); `LoopLeft` has no field `run` (`nestOwn_of_m2` proves `DoneRunTotal` by `doneRunTotal_of_items`; `nestOwn_tab`, `nestLoopLeaves_tab` have no `hrun`); `LinkedLeft` has no field `naryReturns` (`finTabOK_of_left`: `naryReturns_of_rest`).  `full17_linked`'s statement text is unchanged; the record `LinkedLeft` is narrower. |
 | `Ska/RunTotalEmit.lean` | SINCE W27: `softRest_of_run` asks ONE run fact, `last`'s empty body at the run's end: `last` is not the run's entry is `SoftEntG.into` against `runLCS2_done_noInto`. |
@@ -11022,6 +11023,16 @@ import only its theorems.  So:
     `Raw.downPar_finishLFCS2_treap` (`Ska/DownParFinOf.lean`): `DownPar` at the finish on treaps asks
     `RunEndDPV`, `SoftEmitAsk`, `ArgNoKey` at the finish's state, and at `pes ≠ ~` that `+coerce-soft`
     keeps `KeyDefFree` (`KeyDefFree` itself by `keyDefFree_finState_treap` with `softCntSt_of`).
+    TRACK W28d (2026-12-07): the tool for `SoftEmitAsk` (a), OLD REACH DOES NOT GROW, is in
+    `Ska/RunTotalReach.lean`: a simulation `SimR N g g'` (`SimR.old_reach`: a path of `g'` between two
+    old labels off `N` is one of `g`), with `simR_frame` (every step but `+insert-hop`) and
+    `simR_insert` (`+insert-hop` at the end of a fork entry's run, the entry's chain simulating its old
+    target), and `sr_forkNeed`.  OPEN, in order: (1) the mutual `sr_forkLoop` / `sr_forkForks` /
+    `sr_forkBonds` and `sr_forkL` (`SimR` of the whole `+fork` off its fresh labels; recipe in
+    `reports-2026-12-07/track-W28d.md` 7); (2) a field `sim` of `UpP` gated by the index (`(∃ g0, P g0)
+    → BG g → SimR ..`), the steps inside a fork entry on a new index `fun _ => False` so that
+    `+insert-hop` alone is exempt, `Up.cond` at `forkL_ret` given `sr_forkL`; (3) the per-pair field
+    of `SoftHeads`; `MeanRub` not started.
     (f) TRACK M2 (2026-12-01).  THE CHECK IS WIDER.  (1) Across pokes (`tabdump.py --seq`, dumps
     `tools/hoon/tabseq1.txt`, `tabseq2.txt`): 31 runs of up to 6 pokes on ONE state, 164 pokes (the
     commands of `stable.hoon` as real `+poke`s, `%fast` and `[%jets ~]` among them; the contexts of
