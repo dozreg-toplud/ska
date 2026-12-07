@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DoneItems` A THEOREM OF THE `%done` RUN: `MemFinS2` ASKS NO MODEL ITEM (track W27c, 2026-12-07,
+  continuation of W27b, `reports-2026-12-07/track-W27c.md`; e08a8059, a021efcc).  (b) THE SWITCH:
+  `OkUp m s s'` names the lifted step and asks the body frame `FrB (E ∨ HasT s)` of the run;
+  `OkUp.up` / `OkUp.grow` / `LiftRet.ok` take the step's `FB` (one more argument per site, the tactic
+  `fbany`); writes at a block the arm made before go into the `ok` set by `OkUp.grow` (`+mede`,
+  `+kerf`, `+lazy-shut`'s test block; `CrashRet`, `medeLoop_ret`, `kernTail_ret`, `ShutRet`,
+  `kernS_ret`, `lazyShutS_ret`, `collapseGate_ret`); `frB_copyAll`, `fb_runLCHR_leaf`; W27b's `NoInto`
+  disjunct not needed.  (c): `SoftEntG.lastNil` (made at `+soft-bond`, kept by `SoftEntG.up` /
+  `SoftHeads.up` along `FrB`; the soft head write off every `last` by `SoftEntG.ne`, `SoftDisjM`),
+  `FrB.of_off`, `frB_fin` cut out of `emptyBody_fin`; `softRest_of_run` asks nothing;
+  `Compiler.doneItems_of_run` (from `RunPre`, `SoftCases`).  Not wired up: `doneRunTotal_of_items`'s
+  `h`, `memFinS2_of_items`'s `hd`, T1's `DoneItemsRun` all follow from it.  `full17_linked`
+  byte-identical.
 - STEP (a) OF FACT (1) OF `SoftRest`: THE BODY FRAME OF EVERY STEP (track W27b, 2026-12-07,
   continuation of W27, `reports-2026-12-07/track-W27b.md`; 56f8b177, 052bc347).  Additive, no
   statement changed: `FrB` and its primitives moved into `Ska/RunTotal.lean` beside `FrOff` (names
