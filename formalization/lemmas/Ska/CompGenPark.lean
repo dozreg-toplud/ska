@@ -283,7 +283,7 @@ theorem nextGC0_consPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → P
 
 /-- **`[10 [a v] q]` with a hinted recipient over a call-free new part, at an entry-free goal** (B9;
 kind 41 of `BakeDirCheck`'s `parkSites`): `+past` parks `v`'s result (`runGC0_runPast`), so the
-recipient `q` may call; `runOKGen_consG0` at `+into` (`consGAt_edit`). -/
+recipient `q` may call; `runOKGen_consG0` at `+into` (`consGAt_of_ten`). -/
 theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fv fq : Noun} {a : Nat}
     {v q : Nomm} (M : MinkCC lib P (editK a) f fq fv) (hh : hinted env.cod q = some true) (hvp : v.pure = true)
     (Mv : MinkEq lib P fv v)
@@ -293,14 +293,13 @@ theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pr
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
   intro sup region g0 g1 L th nex G hL h
   obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
-  obtain ⟨hu, tu, gS, gH, g2, g3, nh, nq, np, hi, hph, h3, h4, hcp⟩ := runLC_ten_apart env sup h
-  obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hvp hph
-  subst nh; subst gH
-  have rq := h3
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_ten env sup (Or.inl hvp) G h
+  obtain rfl := hpk hvp
+  have rq := CA.rq
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
   exact runOKGen_consG0 lib N (spl := ConsWay.edit a) (p := q) M (nextGC0_run Hq sup) (fun h => absurd h Bool.false_ne_true)
-    (runGC0_runPast lib N env (b := true) hh Hv hv sup) (consGAt_edit G hi h3 h4 hcp) G hL
+    (runGC0_runPast lib N env (b := true) hh Hv hv sup) CA G hL
     (fun s hs => absurd (fitsS_pastL hh hpast s) hs.2) (Mv.sub fun _ h => h.1)
 
 #check @entries_park
