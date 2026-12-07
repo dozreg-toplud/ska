@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `PassKeepsKid` IS FALSE AS STATED; THE KEY STEP OF `+remove-useless-branching` (track O38,
+  2026-12-07, `reports-2026-12-07/track-O38.md`; 81857bc8, a0c3478a, a128ce5a, a9e98383).
+  `Opt.kid_contra` (`Ska/OptKidContra.lean`): on an acyclic map with `AliasSSAB`, a reachable block
+  that knows `s = a` and `s = b` with `a + b = 1` is dominated by a kid (dominators form a chain,
+  `kc_dom_chain`; a copy block sits above every test of `s`, `kc_def_dom` / `kc_def_rank`).
+  `Opt.kr_twin` / `kr_twin_kid` (`Ska/OptKidRub.lean`): a collapsed test's kept side dominates only
+  itself, and the twin's kid gives a kid above the test, except when the twin is a COPY kid guarded at
+  itself.  That exception is a counterexample: `witCopyTwin` (`checks/Ska/KidRubWitness.lean`, 15
+  blocks, `TotInv`, the pass form holds raw) fails right after `+remove-useless-branching` (the COPY
+  kid `7` dominates the bad block only over KEPT edges); `+remove-empty-middle` restores it and
+  `+alias` still drops the bad blocks: the gap is in the Prop.  `optTotal_of_kidPass` rests on the
+  false `PassKeepsKid` (marked; `full17_linked` does not read it).  Repair (next track, decided by the
+  coordinator, executed first): `KidAt`'s `Dom` over the edges the level keeps.
+- `DefUniq` AT THE END OF EVERY RUN WITH NO PREMISE; `CoerceOK` WIRED IN (track O39, 2026-12-07,
+  `reports-2026-12-07/track-O39.md`; cda866ac, 20183db8, 62dd7c70, 4ff21d36, a6cbba85).  `hC` gone
+  from `ab_finState`, `parNodup_finishLFCS2` (both now in `TotInvFinish.lean`),
+  `totInv_finishLFCS2_treap`, `optTotal_finishLFCS2_treap`; one `softReqLt_up` (in
+  `TotInvSoftDone`).  `DAx` gains `emir` (`emit` derived), `insertHop`, `sectThread`, each proved at
+  `defD` (`sar_dc_put`); `kuStepsS Dx` (`KUStepsS` at every measure: `+fork`, `+fork-sure`, `+sect`);
+  `SCR` over a state-clause class `SCSt` (`SarSt`, `True`), Track D's six walk counts generic in it,
+  `kuSteps_defD`; **`du_runLCS2`** without premises.  `ParNodup` now asks only `KeyFree`.
+  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
 - `CovNode` AND `CoerceOK` ARE THEOREMS (track C1, 2026-12-07, `reports-2026-12-07/track-C1.md`;
   591c12bf, cbbef00a, 74155a49, dbdef502, 3fd24c90; three new files).  `Ska/CollapseCover.lean`:
   `KLe`, the order of what a shape knows; every step of the `+shape-collapse` fold (`uniOrd`,
