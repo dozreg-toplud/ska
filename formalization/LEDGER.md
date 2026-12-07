@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RENAMING OF `+to-straight`; `DefOnceR` AT NO PESSIMIZATION FROM THE `FinState` (track O41,
+  2026-12-07, `reports-2026-12-07/track-O41.md`; 2365b360, b6149bfe, f5f55b57, 6e8d487f).
+  `Ska/TotInvUnproxy.lean`: `KeyDefFree cond bl` (no defined register is a key of `cond`),
+  `unproxy_defd`, `UnproxyInj` (`unproxy` injective on the defined registers), `unproxyInj_of`.
+  `Raw.toStraightF_defUniq` (`Ska/TotInvDefStraight.lean`): `+to-straight` keeps `DefUniq` on both
+  paths given `UnproxyInj` (blocks related position by position, `BR V`, `defUniq_of_img`).
+  `defOnceR_finPes_none`, **`defOnceR_finishLFCS2`**: `DefOnceR` of the straight at `pes = none` from
+  `DefUniq` and `KeyDefFree` at the `FinState`; `keyFree_of_keyDefFree`.  NOT closed: `KeyFree` at
+  `keyD` (O39's plan fails at `+sect`: `sectStep` puts at the keys of `condBetween`, a snapshot taken
+  before the other branch, and `kurT` cannot see that those keys stay; the fix, worked out: a family
+  `keyDK K`); `DefUniq` / `KeyDefFree` at the `FinState` (the req registers, blocked by
+  `KUStepsI.neutral` like C2's `RunEndDPV`); `pes = some` (`+coerce-soft`, a fact about `bake`).
+  `full17_linked` byte-identical.
 - `DownPar` FROM DPV, MOST STEPS (track C2, 2026-12-07, `reports-2026-12-07/track-C2.md`; ebea919a,
   3bc54e58, 482df406, 50e2b8d9, 11f1feff, 98185ce1, 3b26527c).  DPV: no jump passes a register that a
   block reachable from its target defines or will define (a parameter, an op's destination, a
