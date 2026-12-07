@@ -24,8 +24,9 @@ Two `+sound`s: `sndT` (nothing sound: every `%6` kerfs a goal with a soft bond, 
 the need); at `sndN` 2547, 2049, 834, 514, 468 (422, 46).  The `rub` clause is NOT vacuous here.
 NOTHING FAILS: `MeanRubOk`, `MeanSafe` (both states), and the global split of `meanSafe_of`
 (`MeanParFree` at both states, `MeanReqFree`, `out` off the head) hold at every `%mean` entry with a
-`req`.  (Not settled here: whether a fork of a soft bond can give a join the need's registers as
-parameters, which `MeanParFree` would forbid and `MeanSafe` allows off `out`'s region.) -/
+`req`.  (Settled by track W28i in `checks/Ska/MeanForkCheck.lean`: a fork of a soft bond CAN give a
+join registers of the need as parameters; W28i's `MeanBad` is the need's root and the sources of
+`req`, which these guards' wider `badRegs` contains.) -/
 
 namespace Formalization
 namespace SkaModel

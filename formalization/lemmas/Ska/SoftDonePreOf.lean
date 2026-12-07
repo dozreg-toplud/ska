@@ -20,11 +20,10 @@ sources of `cond`, fresh registers; `branchesT` reads the sources at the snapsho
   `UpW` from the empty state, `Comp.runLCS2_ret`; `+need-ord-alloc-regs` and `+coerce-lazy` are quiet);
 * `argLt_of_up`, **`argLt_forkStart`** (track W28b): `ArgLt` where `+fork` starts (C8's premise (iv)),
   at the state after the `%6`'s `+re`, from `ArgC` at a state the run grew from (`argC_gen0`);
-* **`softDonePre_of`** (track W28b): `SoftDonePre` with `ArgLt` and `head ≠ last` discharged, from
-  `RunPre`, `SoftCases`, `CovNode`, and, per entry where its `+soft-emit` starts, `hl` and `MeanRub`;
+* `softDonePre_of` (track W28b; since track W28i in `MeanSafeOf.lean`, with `SoftEmitAsk`);
 * (track W28g) `softCutM_reg`, `softCutsM_reg`, `softConsM_reg`: the registers `+soft-cut` and
   `+soft-cons` hand on; **`meanRub_of`**: `MeanRub` from its `OkAt` half `MeanRubOk` where the sources of
-  `req` and the need's registers are below `re`; `SoftEmitAsk` is `MeanRubOk` alone.
+  `req` and the need's registers are below `re`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -185,19 +184,31 @@ theorem softCutsM_reg (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
     · exact Or.inr (Or.inl ⟨p, hp, h.1⟩)
     · exact Or.inr (Or.inr ⟨h.1, h.2.1⟩)
 
+/-- **The root register of a need** (track W28i): of `this r` and `both r _ _`, `r`. -/
+def NRoot : Need → Nat → Prop
+  | Need.this r, x => x = r
+  | Need.both r _ _, x => x = r
+  | _, _ => False
+
+theorem nmem_of_nroot : ∀ {n : Need} {x : Nat}, NRoot n x → NMem n x
+  | Need.this _, _, h => h
+  | Need.both _ _ _, _, h => Or.inl h
+  | Need.none, _, h => h.elim
+  | Need.pair _ _, _, h => h.elim
+
 /-- **The register `+soft-cons` answers** (track W28g): the one `tom` has at the axis, else the
-need's root register, else one it took. -/
+need's root register (track W28i: `NRoot`, was `NMem`), else one it took. -/
 theorem softConsM_reg (tom : List (Nat × Nat)) :
     ∀ (ned : Need) (axe : Nat) (k : Sock) (g : Comp.Gen Map) (x : List Pole × Nat) (g' : Comp.Gen Map),
       (softConsM tom ned axe k : CM Map _) g = some (x, g') → g.re ≤ g'.re ∧
-        (tom.lookup axe = some x.2 ∨ NMem ned x.2 ∨ (g.re ≤ x.2 ∧ x.2 < g'.re))
+        (tom.lookup axe = some x.2 ∨ NRoot ned x.2 ∨ (g.re ≤ x.2 ∧ x.2 < g'.re))
   | ned, axe, k, g, x, g', e => by
     unfold softConsM at e
     rcases hl : tom.lookup axe with _ | r
     · simp only [hl] at e
       cases ned with
       | this r => simp only [pure_apply] at e; cases e; exact ⟨Nat.le_refl _, Or.inr (Or.inl rfl)⟩
-      | both r h t => simp only [pure_apply] at e; cases e; exact ⟨Nat.le_refl _, Or.inr (Or.inl (Or.inl rfl))⟩
+      | both r h t => simp only [pure_apply] at e; cases e; exact ⟨Nat.le_refl _, Or.inr (Or.inl rfl)⟩
       | none =>
         obtain ⟨r, g1, e1, e⟩ := bind_some e
         obtain ⟨rfl, rfl⟩ := re_eq e1
@@ -256,7 +267,7 @@ theorem meanRub_of {V : Nat → List Nat} {g : Comp.Gen Map} {s : SoftCall} (hq 
     · exact absurd h0 List.not_mem_nil
     · have := hq p hp; simp only at hp'; omega
     · simp only at h0; omega
-  · have := hn _ hr; omega
+  · have := hn _ (nmem_of_nroot hr); omega
   · omega
 
 /-- `+soft-done`'s loop over entries raises `re`. -/
@@ -268,58 +279,6 @@ theorem softDoneL_re : ∀ (pre : List (Nat × SoftCall)) {g g' : Comp.Gen Map} 
   | (x, s) :: rest, g, g', u, e => by
     obtain ⟨u1, g1, e1, k1⟩ := bind_some e
     exact Nat.le_trans ((gm_softEmit (o := 0) x s).re _ _ _ e1) (softDoneL_re rest k1)
-
-/-- **What `SoftDonePre` still asks** (track W28c), per entry `s` of `tapS`: `MeanRub`'s `OkAt` half
-(`MeanRubOk`) where its `+soft-emit` starts.  (Track W28g: the other clause, no label the head reaches
-through blocks made after `last` is a label of an earlier entry, is the run's `SoftRegApart`,
-`softEnt_fin`; `MeanRub`'s `rub < re` is a run fact, `meanRub_of`.) -/
-def SoftEmitAsk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
-    (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
-  ∀ nex g1 nedFinal g2 u g3,
-    runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
-    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
-    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
-    ∀ pre o s rest, tapS g3.soft = pre ++ (o, s) :: rest →
-      ∀ g, (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) → MeanRubOk (softV g3.soft) g s
-
-/-- **`SoftDonePre` from the earlier entries' labels off each path and `MeanRub`** (track W28b; track
-W28c: `hl` is a theorem but for one fact of the state where `+soft-done` starts): `ArgLt` where
-`+soft-done` starts is `argLt_softDone`; `head ≠ last` at each entry is `SoftEntG.ne` where `+soft-done`
-starts (`softEnt_fin`; a fact of the labels, which `+soft-emit` does not change); `hl` where each
-`+soft-emit` starts is `hl_softDoneL` from `softHl_fin`.  Left as the named premise `hE`, per entry:
-where `+soft-done` starts, no label its head reaches before `last` through blocks made since `last` is
-a label of an earlier entry of `tapS`, and `MeanRub` where its `+soft-emit` starts. -/
-theorem softDonePre_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
-    (hpre : Comp.RunPre env snd true Option.none nm) (hC : Comp.SoftCases env nm)
-    (hcov : ∀ nex g1 nedFinal g2,
-      runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
-      (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
-      Nodes (fun _ s => CovNode Map nedFinal less s) 0 nex.laz)
-    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
-    (hE : SoftEmitAsk (S := S) (Map := Map) env snd tapS nm ord less) :
-    SoftDonePre (S := S) (Map := Map) env snd tapS nm ord less := by
-  intro nex g1 nedFinal g2 u g3 h1 h2 h3
-  refine ⟨argLt_softDone hpre hC h1 h2 h3, fun pre o s rest g ht hd => ?_⟩
-  have hr := hE nex g1 nedFinal g2 u g3 h1 h2 h3 pre o s rest ht
-  have F := Comp.softEnt_fin hpre hC h1 h2 (hcov nex g1 nedFinal g2 h1 h2) h3
-  have hs : HoonMap.get g3.soft o = some s := hT _ (o, s) (by rw [ht]; exact List.mem_append_right _ List.mem_cons_self)
-  have G := F.2.1 o s hs
-  -- (track W28f) an earlier entry is at another key (`hN`); its labels are off the region
-  -- (`SoftRegApart`; track W28g: the epilogue too)
-  have hne : ∀ p ∈ pre, p.1 ≠ o := fun p hp e => by
-    have n := hN g3.soft
-    rw [ht, List.map_append, List.map_cons] at n
-    exact (List.nodup_append.mp n).2.2 _ (List.mem_map_of_mem hp) _ List.mem_cons_self e
-  have hA' : s.req ≠ [] → ∀ y, RSince g3.g (s.last + 1) s.head y → y ≠ s.last → ∀ p ∈ pre, ¬ SoftLab p.2 y :=
-    fun _ y p _ q hq' hl => F.2.2.2 o s q.1 q.2 hs (hT _ q (by rw [ht]; exact List.mem_append_left _ hq'))
-      (Ne.symm (hne q hq')) id y p hl
-  -- (track W28g) `rub < re`: the sources of `req` (`softSrc_fin`) and the need's registers
-  -- (`SoftEntP.nb`) are below `re` where `+soft-done` starts, and `+soft-emit` raises it
-  have r3 := softDoneL_re pre hd
-  exact ⟨fun _ => G.ne, fun hq => hl_softDoneL G.hl (hA' hq) hd,
-    meanRub_of (fun p hp => Nat.lt_of_lt_of_le (Comp.softSrc_fin hpre hC h1 h2 h3 o s hs p hp) r3)
-      (G.nb.mono r3) (hr g hd)⟩
 
 #check @getJmps_eq_finJumps
 #check @ArgC.argLt
@@ -335,16 +294,15 @@ theorem softDonePre_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd →
 #check @hl_softDoneL
 #check @softCutM_reg
 #check @softCutsM_reg
+#check @NRoot
+#check @nmem_of_nroot
 #check @softConsM_reg
 #check @mem_of_lookup
 #check @MeanRubOk
 #check @meanRub_of
 #check @softDoneL_re
-#check @SoftEmitAsk
-#check @softDonePre_of
 #print axioms argLt_softDone
 #print axioms argLt_forkStart
-#print axioms softDonePre_of
 #print axioms meanRub_of
 #print axioms softHl_fin
 #print axioms hl_softDoneL
