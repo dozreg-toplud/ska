@@ -83,7 +83,6 @@ theorem kgId (Γ : Type) : KUStepsG (Γ := Γ) S Map id (fun m => m) (fun _ _ =>
   hop := by intros; exact keepI_true
   fork := by intros; exact keepI_true
   forkSure := by intros; exact keepI_true
-  sect := by intros; exact keepI_true
   hopJoin := by intros; trivial
   pastFork := by intros; exact keepI_true
   rst {_ _ γ _} _ h := ⟨γ, h, trivial⟩
