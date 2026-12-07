@@ -17,6 +17,11 @@ clause).
 * `KS` kept by `pure`, `bind`, `if`, the steps that leave the blocks alone,
   `+add-ops` of an `SDBody` list, `+emit` of a block whose body meets
   `SDBody`; the tactic `ksb`.
+* Since track H3 the frame takes the state invariant as a parameter: `KS I P m`
+  for any `I` with `SDInv I` (kept by the primitive steps: `+re`, a put of an
+  `SDBody` block, `+add-ops` of an `SDBody` list, `+proxy`, any step that leaves
+  blocks, `cond` and `re` alone).  Track G's frame is `I = SDS` (`sdInv_sds`);
+  the runs with direct calls use `SDWK` (`Glue/SplitDefW.lean`).
 * **`kernLoop_sdx`**, **`kernNeed_sd`**: the output of `+kern-need` meets
   `SDBody` (every split register is the `%mov` destination in front of its
   `%cel`), with no hypothesis on the need.
@@ -121,96 +126,133 @@ theorem sds_put {bl : Map Blob} {o : Nat} {b : Blob} (h : ∀ k x, HoonMap.get b
   · cases hx; exact hb
   · exact h k x hx
 
-/-- **Every run of `m` keeps `SDS` and returns a result in `P`.** -/
-structure KS {α : Type} (P : α → Prop) (m : CM Map α) : Prop where
-  k : ∀ g x g', SDS g → m g = some (x, g') → SDS g' ∧ P x
+/-- **A state invariant of the frame** (track H3: `SDS`, and `SDWK` of `Glue/SplitDefW.lean` for the runs with
+direct calls): kept by the primitive steps.  `frame`: a step that leaves the blocks, `cond` and `re` alone;
+`re`: `+re`; `put`: a block whose body meets `SDBody` put at any label; `front`: `+add-ops` of an `SDBody` list in
+front of a body; `proxy`: `+proxy`. -/
+class SDInv (I : Comp.Gen Map → Prop) : Prop where
+  frame : ∀ g g' : Comp.Gen Map, g'.blocks = g.blocks → g'.cond = g.cond → g'.re = g.re → I g → I g'
+  re : ∀ g : Comp.Gen Map, I g → I { g with re := g.re + 1 }
+  put : ∀ (g : Comp.Gen Map) (o : Nat) (b : Blob), I g → SDBody b.body →
+    I { g with blocks := HoonMap.put g.blocks o b }
+  front : ∀ (g : Comp.Gen Map) (o : Nat) (b : Blob) (ops : List Pole), I g → HoonMap.get g.blocks o = some b →
+    SDBody ops → I { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } }
+  proxy : ∀ (g g' : Comp.Gen Map) (r o p : Nat), proxy r o g = some (p, g') → I g → I g'
 
-/-- A step that keeps `SDS`, whatever it returns. -/
-abbrev KSB {α : Type} (m : CM Map α) : Prop := KS (fun _ : α => True) m
+/-- **Every run of `m` keeps the invariant `I` and returns a result in `P`** (track G's frame at `I = SDS`;
+the parameter `I` since track H3). -/
+structure KS {α : Type} (I : Comp.Gen Map → Prop) (P : α → Prop) (m : CM Map α) : Prop where
+  k : ∀ g x g', I g → m g = some (x, g') → I g' ∧ P x
+
+/-- A step that keeps `I`, whatever it returns. -/
+abbrev KSB {α : Type} (I : Comp.Gen Map → Prop) (m : CM Map α) : Prop := KS I (fun _ : α => True) m
+
+/-- **`SDS` is an invariant of the frame.** -/
+instance sdInv_sds : SDInv (SDS (Map := Map)) where
+  frame g g' hb _ _ h := fun o b hb' => h o b (by rw [← hb]; exact hb')
+  re g h := h
+  put g o b h hb := sds_put h hb
+  front g o b ops h hg hops := sds_put h (sdBody_append hops (h o b hg))
+  proxy g g' r o p e h := by
+    unfold proxy at e
+    simp only at e
+    split at e
+    · cases e; exact h
+    · obtain ⟨tag, _, e⟩ := Option.map_eq_some_iff.mp e
+      cases e; exact h
 
 namespace KS
 
-theorem pure' {α : Type} {P : α → Prop} {a : α} (h : P a) : KS P (pure a : CM Map α) := by
+variable {I : Comp.Gen Map → Prop}
+
+theorem pure' {α : Type} {P : α → Prop} {a : α} (h : P a) : KS I P (pure a : CM Map α) := by
   constructor; intro g x g' hb e; cases e; exact ⟨hb, h⟩
 
 theorem bind' {α β : Type} {P : α → Prop} {Q : β → Prop} {m : CM Map α} {f : α → CM Map β}
-    (hm : KS P m) (hf : ∀ a, P a → KS Q (f a)) : KS Q (m >>= f) := by
+    (hm : KS I P m) (hf : ∀ a, P a → KS I Q (f a)) : KS I Q (m >>= f) := by
   constructor
   intro g x g' hb e
   obtain ⟨a, g1, h1, h2⟩ := bind_some e
   obtain ⟨b1, pa⟩ := hm.k g a g1 hb h1
   exact (hf a pa).k g1 x g' b1 h2
 
-theorem mono {α : Type} {P Q : α → Prop} {m : CM Map α} (h : KS P m) (hpq : ∀ a, P a → Q a) : KS Q m := by
+theorem mono {α : Type} {P Q : α → Prop} {m : CM Map α} (h : KS I P m) (hpq : ∀ a, P a → Q a) : KS I Q m := by
   constructor
   intro g x g' hb e
   obtain ⟨b1, p⟩ := h.k g x g' hb e
   exact ⟨b1, hpq x p⟩
 
-theorem fail {α : Type} {P : α → Prop} : KS P (fun _ => Option.none : CM Map α) := by
+/-- A step in the frame whose every result meets `P`. -/
+theorem and' {α : Type} {P : α → Prop} {m : CM Map α} (h : KSB I m) (hp : ∀ g x g', m g = some (x, g') → P x) :
+    KS I P m :=
+  ⟨fun g x g' hb e => ⟨(h.k g x g' hb e).1, hp g x g' e⟩⟩
+
+theorem fail {α : Type} {P : α → Prop} : KS I P (fun _ => Option.none : CM Map α) := by
   constructor; intro g x g' _ h; cases h
 
-theorem crash {α : Type} {P : α → Prop} : KS P (crashM : CM Map α) := fail
+theorem crash {α : Type} {P : α → Prop} : KS I P (crashM : CM Map α) := fail
 
-theorem ite' {α : Type} {P : α → Prop} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KS P a) (hb : KS P b) :
-    KS P (if c then a else b) := by
+theorem ite' {α : Type} {P : α → Prop} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KS I P a) (hb : KS I P b) :
+    KS I P (if c then a else b) := by
   split
   · exact ha
   · exact hb
 
-/-- A step that leaves the blocks alone. -/
-theorem same {α : Type} {m : CM Map α} (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) : KSB m := by
+variable [SDInv I]
+
+/-- A step that leaves the blocks, `cond` and `re` alone. -/
+theorem same {α : Type} {m : CM Map α}
+    (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks ∧ g'.cond = g.cond ∧ g'.re = g.re) : KSB I m := by
   constructor
   intro g x g' hb e
-  have e1 := h g x g' e
-  exact ⟨fun o b hb' => hb o b (by rw [← e1]; exact hb'), trivial⟩
+  obtain ⟨e1, e2, e3⟩ := h g x g' e
+  exact ⟨SDInv.frame g g' e1 e2 e3 hb, trivial⟩
 
-theorem re' : KSB (re : CM Map Nat) := same fun g x g' h => by rw [re_apply] at h; cases h; rfl
+theorem re' : KSB I (re : CM Map Nat) := by
+  constructor
+  intro g x g' hb e
+  rw [re_apply] at e; cases e
+  exact ⟨SDInv.re g hb, trivial⟩
 
-theorem oo' : KSB (oo : CM Map Nat) := same fun g x g' h => by cases h; rfl
+theorem oo' : KSB I (oo : CM Map Nat) := same fun g x g' h => by cases h; exact ⟨rfl, rfl, rfl⟩
 
-theorem freshId' : KSB (freshId : CM Map Nat) := same fun g x g' h => by cases h; rfl
+theorem freshId' : KSB I (freshId : CM Map Nat) := same fun g x g' h => by cases h; exact ⟨rfl, rfl, rfl⟩
 
-theorem idM' : KSB (idM : CM Map Nat) := same fun g x g' h => by cases h; rfl
+theorem idM' : KSB I (idM : CM Map Nat) := same fun g x g' h => by cases h; exact ⟨rfl, rfl, rfl⟩
 
-theorem get' : KSB (get : CM Map (Comp.Gen Map)) := same fun g x g' h => by rw [get_apply] at h; cases h; rfl
+theorem get' : KSB I (get : CM Map (Comp.Gen Map)) :=
+  same fun g x g' h => by rw [get_apply] at h; cases h; exact ⟨rfl, rfl, rfl⟩
 
-theorem getCond' : KSB (getCond : CM Map (Map (Nat × List Nat))) := same fun g x g' h => by cases h; rfl
+theorem getCond' : KSB I (getCond : CM Map (Map (Nat × List Nat))) := same fun g x g' h => by cases h; exact ⟨rfl, rfl, rfl⟩
 
-theorem setTag' (o : Nat) (region : List Nat) : KSB (setTag o region : CM Map Unit) :=
+theorem setTag' (o : Nat) (region : List Nat) : KSB I (setTag o region : CM Map Unit) :=
   same fun g x g' h => by
     cases h
-    split <;> rfl
+    split <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem copyTag' (frm : Nat) (tos : List Nat) : KSB (copyTag frm tos : CM Map Unit) :=
+theorem copyTag' (frm : Nat) (tos : List Nat) : KSB I (copyTag frm tos : CM Map Unit) :=
   same fun g x g' h => by
     unfold copyTag at h
     split at h
-    · cases h; rfl
+    · cases h; exact ⟨rfl, rfl, rfl⟩
     · obtain ⟨rg, _, e⟩ := Option.map_eq_some_iff.mp h
-      cases e; rfl
+      cases e; exact ⟨rfl, rfl, rfl⟩
 
-theorem proxy' (r o : Nat) : KSB (proxy r o : CM Map Nat) :=
-  same fun g x g' h => by
-    unfold proxy at h
-    simp only at h
-    split at h
-    · cases h; rfl
-    · obtain ⟨tag, _, e⟩ := Option.map_eq_some_iff.mp h
-      cases e; rfl
+theorem proxy' (r o : Nat) : KSB I (proxy r o : CM Map Nat) :=
+  ⟨fun g x g' hb e => ⟨SDInv.proxy g g' r o x e hb, trivial⟩⟩
 
-theorem liftO' {α : Type} (x : Option α) : KSB (liftO x : CM Map α) :=
+theorem liftO' {α : Type} (x : Option α) : KSB I (liftO x : CM Map α) :=
   same fun g a g' h => by
     obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; rfl
+    cases e; exact ⟨rfl, rfl, rfl⟩
 
-theorem lift' {α : Type} (x : Option α) : KSB ((fun g => x.map fun a => (a, g)) : CM Map α) :=
+theorem lift' {α : Type} (x : Option α) : KSB I ((fun g => x.map fun a => (a, g)) : CM Map α) :=
   same fun g a g' h => by
     obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; rfl
+    cases e; exact ⟨rfl, rfl, rfl⟩
 
 /-- **`+add-ops` of an `SDBody` list.** -/
-theorem addOps' (o : Nat) {ops : List Pole} (h : SDBody ops) : KSB (addOps o ops : CM Map Unit) := by
+theorem addOps' (o : Nat) {ops : List Pole} (h : SDBody ops) : KSB I (addOps o ops : CM Map Unit) := by
   constructor
   intro g x g' hb e
   refine ⟨?_, trivial⟩
@@ -219,32 +261,33 @@ theorem addOps' (o : Nat) {ops : List Pole} (h : SDBody ops) : KSB (addOps o ops
   · cases e; exact hb
   · obtain ⟨b, hb0, e⟩ := Option.map_eq_some_iff.mp e
     cases e
-    exact sds_put hb (sdBody_append h (hb o b hb0))
+    exact SDInv.front g o b ops hb hb0 h
 
 /-- **`+add-ops` of a list with no split.** -/
-theorem addOpsN (o : Nat) {ops : List Pole} (h : NoSplit ops) : KSB (addOps o ops : CM Map Unit) :=
+theorem addOpsN (o : Nat) {ops : List Pole} (h : NoSplit ops) : KSB I (addOps o ops : CM Map Unit) :=
   addOps' o (sdBody_of_noSplit h)
 
 /-- **`+emit` of a block whose body meets `SDBody`.** -/
-theorem emit' {b : Blob} (h : SDBody b.body) : KSB (emit b : CM Map Nat) := by
+theorem emit' {b : Blob} (h : SDBody b.body) : KSB I (emit b : CM Map Nat) := by
   constructor
   intro g x g' hb e
   rw [emit_apply] at e
   cases e
   refine ⟨?_, trivial⟩
-  simp only [SDS, Gen.emitted]
+  have h1 : I { g with bo := g.bo + 1 } := SDInv.frame g _ rfl rfl rfl hb
+  simp only [Gen.emitted]
   split
-  · exact hb
-  · exact sds_put hb h
+  · exact h1
+  · exact SDInv.put _ g.bo b h1 h
 
-theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KSB acc → KSB (f acc b)) :
-    ∀ (l : List β) (acc : CM Map α), KSB acc → KSB (l.foldl f acc)
+theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KSB I acc → KSB I (f acc b)) :
+    ∀ (l : List β) (acc : CM Map α), KSB I acc → KSB I (l.foldl f acc)
   | [], _, h => h
   | b :: l, acc, h => foldl' f hf l (f acc b) (hf acc b h)
 
 /-- `get` followed by a step chosen from the state. -/
-theorem getThen {α : Type} {P : α → Prop} {f : Comp.Gen Map → CM Map α} (hf : ∀ g, KS P (f g)) :
-    KS P (get >>= f) :=
+theorem getThen {α : Type} {P : α → Prop} {f : Comp.Gen Map → CM Map α} (hf : ∀ g, KS I P (f g)) :
+    KS I P (get >>= f) :=
   bind' get' fun g _ => hf g
 
 end KS
@@ -330,60 +373,28 @@ theorem kernNeed_sd {tgt : Need} {r : Nat} {g g' : Comp.Gen Map} {ops : List Pol
     (h : kernNeed r tgt g = some (ops, g')) : SDBody ops :=
   sdBody_of_sdx (kernLoop_sdx tgt [] r [] g g' ops h (sdx_nil []))
 
+theorem ks_kernBoth {I : Comp.Gen Map → Prop} [SDInv I] {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)}
+    (hh : ∀ x a, KSB I (kh x a)) (ht : ∀ x a, KSB I (kt x a)) (ops : List Pole) :
+    KSB I (kernBoth r d kh kt ops) := by
+  unfold kernBoth
+  exact KS.bind' KS.re' fun _ _ => KS.bind' (ht _ _) fun _ _ => KS.bind' KS.re' fun _ _ =>
+    KS.bind' (hh _ _) fun _ _ => KS.ite' _ KS.crash (KS.pure' trivial)
+
+theorem ks_kernLoop {I : Comp.Gen Map → Prop} [SDInv I] :
+    ∀ (tgt : Need) (r : Nat) (acc : List Pole), KSB I (kernLoop r tgt acc : CM Map (List Pole))
+  | Need.none, r, acc => by rw [kernLoop]; exact KS.pure' trivial
+  | Need.this d, r, acc => by rw [kernLoop]; exact KS.ite' _ KS.crash (KS.pure' trivial)
+  | Need.pair p q, r, acc => by
+    rw [kernLoop]
+    exact KS.bind' KS.re' fun _ _ => ks_kernBoth (fun x a => ks_kernLoop p x a) (fun x a => ks_kernLoop q x a) acc
+  | Need.both d h t, r, acc => by
+    rw [kernLoop]
+    exact ks_kernBoth (fun x a => ks_kernLoop h x a) (fun x a => ks_kernLoop t x a) acc
+
 /-- `+kern-need` as a `KS` step with its result. -/
-theorem ks_kernNeed (r : Nat) (tgt : Need) : KS (fun ops => SDBody ops) (kernNeed r tgt : CM Map (List Pole)) := by
-  constructor
-  intro g x g' hb e
-  refine ⟨?_, kernNeed_sd e⟩
-  -- `kernNeed` only allocates registers
-  have : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp.Gen Map) (ops : List Pole),
-      kernLoop r tgt acc g = some (ops, g') → g'.blocks = g.blocks := by
-    intro tgt
-    induction tgt with
-    | none =>
-      intro r acc g g' ops h
-      simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.2]
-    | this d =>
-      intro r acc g g' ops h
-      simp only [kernLoop] at h
-      split at h
-      · cases h
-      · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2]
-    | pair p q ihp ihq =>
-      intro r acc g g' ops h
-      simp only [kernLoop, kernBoth] at h
-      obtain ⟨rn, g1, h1, h⟩ := bind_some h
-      rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-      obtain ⟨rt, g2, h2, h⟩ := bind_some h
-      rw [re_apply] at h2; simp only [Option.some.injEq, Prod.mk.injEq] at h2; obtain ⟨rfl, rfl⟩ := h2
-      obtain ⟨o1, g3, h3, h⟩ := bind_some h
-      obtain ⟨rh, g4, h4, h⟩ := bind_some h
-      rw [re_apply] at h4; simp only [Option.some.injEq, Prod.mk.injEq] at h4; obtain ⟨rfl, rfl⟩ := h4
-      obtain ⟨o3, g5, h5, h⟩ := bind_some h
-      have e3 := ihq _ _ _ _ _ h3
-      have e5 := ihp _ _ _ _ _ h5
-      split at h
-      · cases h
-      · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-        rw [← h.2, e5]; exact e3
-    | both d h t ihh iht =>
-      intro r acc g g' ops hk
-      simp only [kernLoop, kernBoth] at hk
-      obtain ⟨rt, g2, h2, hk⟩ := bind_some hk
-      rw [re_apply] at h2; simp only [Option.some.injEq, Prod.mk.injEq] at h2; obtain ⟨rfl, rfl⟩ := h2
-      obtain ⟨o1, g3, h3, hk⟩ := bind_some hk
-      obtain ⟨rh, g4, h4, hk⟩ := bind_some hk
-      rw [re_apply] at h4; simp only [Option.some.injEq, Prod.mk.injEq] at h4; obtain ⟨rfl, rfl⟩ := h4
-      obtain ⟨o3, g5, h5, hk⟩ := bind_some hk
-      have e3 := iht _ _ _ _ _ h3
-      have e5 := ihh _ _ _ _ _ h5
-      split at hk
-      · cases hk
-      · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-        rw [← hk.2, e5]; exact e3
-  have e1 := this tgt r [] g g' x e
-  exact fun o b hb' => hb o b (by rw [← e1]; exact hb')
+theorem ks_kernNeed {I : Comp.Gen Map → Prop} [SDInv I] (r : Nat) (tgt : Need) :
+    KS I (fun ops => SDBody ops) (kernNeed r tgt : CM Map (List Pole)) :=
+  KS.and' (ks_kernLoop tgt r []) fun _ _ _ e => kernNeed_sd e
 
 end Glue
 end SkaModel

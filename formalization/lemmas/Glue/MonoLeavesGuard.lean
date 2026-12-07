@@ -15,14 +15,10 @@ fact take the run `R` and the class `C` as parameters (`StraightA`, `TopKerfA`, 
 `guard_finishLUR` (`Glue/GuardCallsTop.lean`) gives the guard of any finish from `TopKerfA` and
 `StraightA`, `straightA_keys` (`Glue/ProxCalls.lean`) `StraightA` from `KeyUndefC` and `NskEndC`.
 
-* **`keyUndefC_plainD`**: `KeyUndefC` at `runLCM env true ~` on D's `PlainD` is a THEOREM (`IL.cond`
-  of D's `kdm_topU`, from `kdmMonoSpec`), at every environment;
 * **`keyUndefC_lch`**: `KeyUndefC` at the hinted run `runLCH env snd true ~` at an environment with
   no ring is a THEOREM on EVERY nomm (`KeyDefFree` of U2's count `cnt_luFin`);
-* **`guardMonoC_plainDM`**: the guard on `PlainDM` (the only class `ClassLeaves15.guard` is read at,
-  restated there since this track) from `NskEndC` on `PlainD` ALONE (no key is split; EXECUTED,
-  `ProxPlainCheck.tallyD`: 0 of 7 direct calls and 7,920 `enumDX` nomms split a key);
-  `nskEndC_plainD`: that leaf from G's frame target `SDWEndC`;
+* the guard on `PlainDM` (`keyUndefC_plainD`, `nskEndC_plainD`, **`guardMonoC_plainDM`**) is a THEOREM
+  since track H3 and lives in `Glue/SplitDefW.lean` (so that `Glue/MonoLeaves.lean` can use it);
 * **`guardH_of`**: `NoPoison` and `CelAnn` of every whole-subject straight of a class read at no ring
   (`NoRingRead`) from `TopKerfA` and `NskEndC` at the hinted run (`KeyUndefC` is the theorem);
   **`monoEntry_of`**: `MonoEntry` from those two and the bracket and reads part (`TrimBr`, `ReadsIn`).
@@ -42,36 +38,11 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys
 
 /-! ## The keys have no definition -/
 
-/-- **`KeyUndefC` on `PlainD` at `runLCM env true ~`** (any environment): `IL.cond` of the state the top
-`+kerf` leaves (D's `kdm_topU`, a theorem by `kdmMonoSpec`). -/
-theorem keyUndefC_plainD (env : CallEnv) : KeyUndefC S Map (runLCM env true Option.none) PlainD := by
-  intro nm hp nex g1 g2 o sub h1 h2 x hx
-  have T := kdm_topU (S := S) (Map := Map) kdmMonoSpec env hp h1 h2
-  cases e : HoonMap.get g2.cond x with
-  | none => rfl
-  | some v => exact absurd hx (T.il.cond x v e).2.1
-
 /-- **`KeyUndefC` at the hinted run with no ring, on every nomm**: `KeyDefFree` of the count `GXD (keyDK _)`
 at the state `+to-straight` is handed (U2's `cnt_luFin`). -/
 theorem keyUndefC_lch {env : CallEnv} (hr : ∀ b, env.ring b = Option.none) (snd : Nomm → NeedOrd → Bool)
     (C : Nomm → Prop) : KeyUndefC S Map (runLCH env snd true Option.none) C :=
   fun nm _ nex g1 g2 o sub h1 h2 x hx => (keyDefFree_of_gxd (cnt_luFin (S := S) hr ⟨nex, g1, h1, h2⟩)).1 x hx
-
-/-! ## The guard of the class with direct calls -/
-
-/-- **`NskEndC` on `PlainD` from G's frame target `SDWEndC`** (`nsk_of_sdw`, the keys by
-`keyUndefC_plainD`). -/
-theorem nskEndC_plainD {env : CallEnv} (hW : SDWEndC S Map env) :
-    NskEndC S Map (runLCM env true Option.none) PlainD :=
-  fun nm hp nex g1 g2 o sub h1 h2 =>
-    nsk_of_sdw (hW nm (noSix_of_plainD nm hp) nex g1 g2 o sub h1 h2) (keyUndefC_plainD env nm hp nex g1 g2 o sub h1 h2)
-
-/-- **The guard on `PlainDM` from `NskEndC` on `PlainD` alone**: `TopKerfA` (`topKerfA_lcm`, `PlainD` has
-no `%6`), `KeyUndefC` (`keyUndefC_plainD`). -/
-theorem guardMonoC_plainDM (hN : ∀ env, NskEndC S Map (runLCM env true Option.none) PlainD) :
-    GuardMonoC S Map PlainDM :=
-  fun env _ _ _ _ hp hs => guard_finishLUR ((topKerfA_lcm env).sub noSix_of_plainD)
-    (straightA_keys (keyUndefC_plainD env) (hN env)) hp hs
 
 end
 
