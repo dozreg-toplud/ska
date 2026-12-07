@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftEmitAsk` (a) DISCHARGED; `MeanRub`'s `rub < re` HALF (track W28g, 2026-12-07, continuation of W28f,
+  `reports-2026-12-07/track-W28g.md`; b01a84d7 .. dfef0547).  `RunT` and `SixT` take `BGX` (`BG ∧ GX`) where
+  a run starts (`Up.bgx`, `HF.of_bgx`, `bgx_gen0`; `bg_gen0` / `gx_gen0` moved into `RunTotalCases.lean`;
+  `Glue/Answers17.lean`: `bgx_gen0` at its two call sites, mechanical); `SoftEntG` gains `kl`, `hd`, `conf`,
+  `SoftEntP` gains `nb`; `SoftRegApart` over the whole `SoftLab` (the epilogue included, `meanS_ret`), so
+  `softDonePre_of` discharges (a) of `SoftEmitAsk` entirely; `SoftLabN` removed.  `meanRub_of` (`softCutM_reg`,
+  `softCutsM_reg`, `softConsM_reg`, `softDoneL_re`).  OPEN: `MeanRubOk` (the `OkAt` half; vacuous on the
+  corpus: no `%mean` call has tries; needs a per-entry SSA field made in `meanS_ret`).  GENERALIZE debt:
+  `softCutM_reg` repeats `softCutM_nd`'s recursion (`Ska/TotInvSoftDone.lean`).  `full17_linked` byte-identical.
 - `RunEndDPV` FROM THE GOAL-STACK CALCULUS (track C9, 2026-12-07, `reports-2026-12-07/track-C9.md`;
   a96eb357 .. e7b49de2).  `runEndDPV_of` (new `Ska/DownParVRunEnd.lean`): `RunEndDPV` from a `KUStepsGS`
   bundle at `DI` (`Ska/DownParVRun.lean`: `DPV` at `softV` plus the stack's trees with riders) and
