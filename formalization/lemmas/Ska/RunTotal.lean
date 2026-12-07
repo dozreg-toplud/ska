@@ -1261,6 +1261,29 @@ theorem Up.below {g g' : Gen Map} (u : Up g g' P) (h : Below g) : Below g' := fu
     · exact Nat.lt_of_lt_of_le (h o (Or.inr h1)) u.bo
     · exact h1.1
 
+/-- **The complete block graph** (track W28g): `BG` and `GX`, where every run starts (a premise of
+`RunT` and `SixT`): a made label then has a block, so every region from a made label is hole-free
+(`HF`), which the `%mean` epilogue's apartness reads at the hint's sub-run. -/
+def BGX (g : Gen Map) : Prop := BG g ∧ GX g
+
+/-- A growth at `GX` keeps the complete block graph. -/
+theorem Up.bgx {g g' : Gen Map} (u : Up g g') (h : BGX g) : BGX g' := ⟨u.gr h.1, u.gx h.1 h.2⟩
+
+/-- **At the complete block graph every region from a made label is hole-free** (track W28g): a path
+ends at a made label (`BG`), and a made label has a block (`Full`). -/
+theorem HF.of_bgx {g : Gen Map} (h : BGX g) {L x : Nat} (h1 : 1 ≤ x) (hx : x < g.bo) : HF g L x := by
+  have key : ∀ y, RSince g L x y → 1 ≤ y ∧ y < g.bo := fun y p => by
+    induction p with
+    | refl => exact ⟨h1, hx⟩
+    | step _ _ e hj _ ih =>
+      have := (h.1.blk _ _ e).2.2.2 _ (finJumps_finTs hj)
+      exact ih this.1 this.2.1
+  intro y p _
+  obtain ⟨k1, k2⟩ := key y p
+  exact ⟨k2, h.2.1 y k1 k2⟩
+
+#check @HF.of_bgx
+
 /-- **A step that changes blocks and tags only at labels from `k` on** extends any growth from a
 state whose label counter is at most `k` (a new block, a tag on a new block). -/
 theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k) (hd : g'.drop = g.drop)
