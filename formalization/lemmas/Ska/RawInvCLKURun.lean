@@ -737,6 +737,24 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
     KURun (runLC (S := S) (Map := Map) env sup nm) :=
   fun nm h sup => kur_toR (kur_run env St nm h sup)
 
+#check @KUSteps
+#check @rb_ofKur
+#check @keepI_ofNoD
+#check @DAx
+#check @dAx_noD
+#check @DAx.re'
+#check @DAx.emit0
+#check @kur_post
+#check @kur_kuN
+#check @kur_rbN
+#check @kur_emitN
+#check @kur_simpleNextL
+#check @kur_tail
+#check @kur_bin
+#print axioms DAx.re'
+#print axioms kur_tail
+#print axioms kur_bin
+
 end Raw
 end SkaModel
 end Formalization

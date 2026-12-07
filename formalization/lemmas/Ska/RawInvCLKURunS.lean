@@ -862,6 +862,15 @@ theorem kurs_sixNext (St : KUSteps S Map) (Ss : KUStepsS S Map) (Ki : KUStepsIS 
 #print axioms kurs_softBond
 #print axioms kus_needOrdAllocRegs
 
+#check @kur_rbP
+#check @KUStepsS
+#check @KUStepsI.lift
+#check @kurs_rb
+#check @kur_emit
+#check @kur_pastFork
+#print axioms KUStepsI.lift
+#print axioms kurs_rb
+
 end Raw
 end SkaModel
 end Formalization
