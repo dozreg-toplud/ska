@@ -49,8 +49,8 @@ theorem kuSteps : KUSteps S Map :=
     kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ri := ri) (ro := fun _ => []) h (fun _ y => kur_cnt0 _ y)
       fun _ _ _ _ _ _ => trivial
   ⟨fun nex => k (kus_split nex), fun nex axe => k (kus_into nex axe), fun f s a b => k (kuc_copy f s a b),
-    fun cod nex nom region => k (kuc_past cod nex nom region), fun th k laz => r (kus_mede th k laz),
-    fun nex => r (kuc_collapse nex), fun nex => r (kuc_kerf nex), fun r' o => r (kus_forl r' o), r kus_doneBlocks⟩
+    fun cod nex nom region => dAx_noD.past cod nex nom region, fun th k laz => r (kus_mede th k laz),
+    fun nex => r (kuc_collapse nex), fun nex => r (kuc_kerf nex), fun r' o => dAx_noD.forl r' o, dAx_noD.doneBlocks⟩
 
 /-- **Every run on `PlainN` has the state-free count and keeps `LG`.** -/
 theorem kuRun_plain (env : CallEnv) :

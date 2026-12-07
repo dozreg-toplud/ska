@@ -1,4 +1,5 @@
 import lemmas.Ska.RawInvCLKUBase
+import lemmas.Ska.RawInvCLKUCopy
 
 /-!
 # The mid-run count with no state: the induction on `PlainN`
@@ -419,6 +420,49 @@ theorem DAx.setTag {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
     kurT id (fun _ => True) (fun _ => True) [] (Comp.setTag o region : CM Map Unit) (fun _ _ => True) (fun _ => []) D :=
   Dx.rb (rb_setTag o region) (setTag_blocks o region)
 
+/-! ## Local steps at every measure (track O37) -/
+
+/-- **`+forl`** at every measure: the join's parameter `r` and the two fresh registers its blocks
+define are counted out. -/
+theorem DAx.forl {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (r o : Nat) :
+    kurT id (fun _ => True) (fun _ => True) [r] (Comp.forl r o : CM Map (Nat × Nat)) (fun _ _ => True) (fun _ => []) D := by
+  unfold Comp.forl
+  refine kur_bind (Dx.re' _) fun r0 => kur_bind (Dx.re' _) fun r1 => ?_
+  refine kur_bind (Dx.emit _ _ ([r0] ++ [r1]) fun y => by
+    simp [blockDefs]; simp only [List.count_cons, List.count_nil]; omega) fun barg => ?_
+  refine kur_bind (Dx.emit _ _ [r1] fun y => by
+    simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega) fun if0 => ?_
+  refine kur_bind (Dx.emit _ _ [] fun y => by simp [blockDefs, aliasDst]) fun if1 => ?_
+  exact kur_pure (fun _ _ => trivial) fun y => by simp
+
+/-- **`+done-blocks`** at every measure: the two fresh registers its blocks define are counted out. -/
+theorem DAx.doneBlocks {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) :
+    kurT id (fun _ => True) (fun _ => True) [] (Comp.doneBlocks : CM Map (Nat × Nat)) (fun _ _ => True)
+      (fun _ => []) D := by
+  unfold Comp.doneBlocks
+  refine kur_bind (Dx.re' _) fun r0 => kur_bind (Dx.re' _) fun r1 => ?_
+  refine kur_bind (Dx.emit _ _ [r1] fun y => by
+    simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega) fun o0 => ?_
+  refine kur_bind (Dx.emit _ _ [] fun y => by simp [blockDefs, aliasDst]) fun o1 => ?_
+  exact kur_pure (fun _ _ => trivial) fun y => by simp
+
+/-- **`+past`** at every measure: a hop block and its tag (they define nothing), the sure need and the
+forks under one new bond. -/
+theorem DAx.past {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (cod : Bell → Option Bool) (nex : NextL S)
+    (nom : Nomm) (region : List Nat) :
+    kurT id (fun _ => True) (fun _ => True) (sarR nex.laz) (pastL cod nex nom region : CM Map (NextL S))
+      (fun _ _ => True) (fun x => sarR x.laz) D := by
+  unfold pastL
+  refine kur_ite _ (kur_pure (fun _ _ => trivial) fun _ => Nat.le_refl _) ?_
+  split
+  · exact kur_fail
+  · exact kur_pure (fun _ _ => trivial) fun _ => Nat.le_refl _
+  · refine kur_bind (Dx.emit0 _ rfl (sarR nex.laz)) fun o => ?_
+    refine kur_bind (kur_conseq (ri' := sarR nex.laz) (ro' := fun _ => sarR nex.laz)
+      (kur_frame (Dx.setTag o region) (sarR nex.laz) (F := fun _ => True) fun _ _ _ _ => trivial)
+      (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) (fun y => by simp) (fun _ y => by simp)) fun _ => ?_
+    exact kur_pure (fun _ _ => trivial) fun y => sarR_pastL_le o nex.laz y
+
 /-! ## Small facts -/
 
 theorem kur_ll_up {l : Lazy S} : ∀ g g' : Comp.Gen Map, g.bo ≤ g'.bo → LL l g → LL l g' :=
@@ -804,6 +848,9 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @kur_bombL
 #check @kur_runN0
 #check @kur_runN1
+#check @DAx.forl
+#check @DAx.doneBlocks
+#check @DAx.past
 #print axioms kur_runN1
 
 end Raw

@@ -303,6 +303,15 @@ theorem kuc_copy : ∀ (first : NextL S) (second : Lazy S), LabUniq first.laz �
   simp only [List.cons_append, regsL_cons, regsL_append, sarR, List.count_append] at this ⊢
   omega
 
+/-- The tree `+past` makes: the sure need and the forks under one new bond (track O37: one count for
+`kuc_past` and `DAx.past`). -/
+theorem sarR_pastL_le (o : Nat) (laz : Lazy S) (y : Nat) :
+    (sarR (mk Sure.bunt [] ((o, mk laz.sure laz.fork []) :: laz.bond))).count y ≤ (sarR laz).count y := by
+  obtain ⟨s, f, b⟩ := laz
+  simp [sarR, entries, bondEntries, forkEntries, regsL_append, regsL_cons, regsL_nil, List.count_append,
+    Sure.bunt, flattenNeed]
+  omega
+
 /-- **The field `past`**: `+past` keeps the registers of the tree. -/
 theorem kuc_past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
     KUC (Map := Map) (sarR nex.laz) (pastL cod nex nom region) (fun x => sarR x.laz) := by
@@ -311,11 +320,8 @@ theorem kuc_past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (regi
   split
   · exact ku_fail
   · exact ku_pure fun _ => Nat.le_refl _
-  · refine ku_bind (ku_emit (sarR nex.laz) _) fun o => ku_bind (ku_setTag _ _ _) fun _ => ku_pure fun y => ?_
-    obtain ⟨s, f, b⟩ := nex.laz
-    simp [sarR, entries, bondEntries, forkEntries, regsL_append, regsL_cons, regsL_nil, List.count_append,
-      Sure.bunt, flattenNeed]
-    omega
+  · exact ku_bind (ku_emit (sarR nex.laz) _) fun o => ku_bind (ku_setTag _ _ _) fun _ => ku_pure fun y =>
+      sarR_pastL_le o nex.laz y
 
 /-! ## `re` and `bo` of the gates and walks -/
 
@@ -413,6 +419,8 @@ theorem kuc_collapse (nex : NextL S) : RB (Map := Map) (collapseLazyAtomL nex) :
   · obtain ⟨r, there⟩ := p
     exact rb_bind rb_get fun _ => rb_ite _ (rb_pure _)
       (rb_bind (kuc_walkLazy (fun _ _ => kuc_collapseGate _ _ _ _) _ _) fun _ => rb_pure _)
+
+#check @sarR_pastL_le
 
 end Raw
 end SkaModel
