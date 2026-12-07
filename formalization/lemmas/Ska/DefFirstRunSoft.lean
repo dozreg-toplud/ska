@@ -1,4 +1,5 @@
 import lemmas.Ska.DefFirstRunTry
+import lemmas.Ska.SoftConsOps
 
 /-!
 # `DefFirst` at the finish: what `+soft-cut` emits (track O49e)
@@ -929,90 +930,21 @@ theorem coerceSoftW_nd : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Nee
       exact go _ _ _ g (OnlyRe.refl g) dn.1 dn.2.1 dn.2.2.1 (fun r hr => Or.inr (Or.inl hr))
         (fun r hr => Or.inr (Or.inr hr)) (Or.inl ⟨Or.inl rfl, dn.2.2.2.1, dn.2.2.2.2⟩) h
 
-theorem mem_of_lookup {tom : List (Nat × Nat)} {a b : Nat} (h : tom.lookup a = some b) : (a, b) ∈ tom := by
-  obtain ⟨l1, l2, e, -⟩ := List.lookup_eq_some_iff.mp h
-  rw [e]; exact List.mem_append_right _ List.mem_cons_self
-
 /-- **The ops of `+soft-cons`** (toward the fail block of `pes`, track O49f): only `re` moves; with the
 need's registers and `tom`'s below `re`, the ops read first only registers of the need or of `tom`,
-define only fresh registers, and the noun's register is one of those or defined by the ops. -/
-theorem softConsM_regs (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock) (g g' : Comp.Gen Map)
-    (ops : List Pole) (rub : Nat), (∀ y, NMem ned y → y < g.re) → (∀ p ∈ tom, p.2 < g.re) →
-    (softConsM tom ned axe k : CM Map (List Pole × Nat)) g = some ((ops, rub), g') →
+define only fresh registers, and the noun's register is one of those or defined by the ops.  Track O49g:
+an instance of `softConsM_ops` (`Ska/SoftConsOps.lean`), which needs no bound. -/
+theorem softConsM_regs (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Sock) (g g' : Comp.Gen Map)
+    (ops : List Pole) (rub : Nat) (hn : ∀ y, NMem ned y → y < g.re) (ht : ∀ p ∈ tom, p.2 < g.re)
+    (h : (softConsM tom ned axe k : CM Map (List Pole × Nat)) g = some ((ops, rub), g')) :
     g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧ (∀ y, OpsRF ops y → NMem ned y ∨ ∃ p ∈ tom, y = p.2) ∧
-    (∀ y ∈ defsOf ops, g.re ≤ y ∧ y < g'.re) ∧ ((NMem ned rub ∨ ∃ p ∈ tom, rub = p.2) ∨ rub ∈ defsOf ops)
-  | ned, axe, k, g, g', ops, rub, hn, ht, h => by
-    have triv : ∀ r, (NMem ned r ∨ ∃ p ∈ tom, r = p.2) → ((pure ([], r) : CM Map (List Pole × Nat)) g =
-        some ((ops, rub), g')) → g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧
-        (∀ y, OpsRF ops y → NMem ned y ∨ ∃ p ∈ tom, y = p.2) ∧ (∀ y ∈ defsOf ops, g.re ≤ y ∧ y < g'.re) ∧
-        ((NMem ned rub ∨ ∃ p ∈ tom, rub = p.2) ∨ rub ∈ defsOf ops) := fun r hr h => by
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-      exact ⟨by cases g; rfl, Nat.le_refl _, fun _ h => h.elim, fun y hy => by simp [defsOf] at hy, Or.inl hr⟩
-    unfold softConsM at h
-    rcases hl : tom.lookup axe with _ | r <;> simp only [hl] at h
-    rotate_left
-    · exact triv r (Or.inr ⟨(axe, r), mem_of_lookup hl, rfl⟩) h
-    cases ned with
-    | this r => exact triv r (Or.inl rfl) h
-    | both r a b => exact triv r (Or.inl (Or.inl rfl)) h
-    | none =>
-      obtain ⟨r, g1, e1, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at e1
-      obtain ⟨rfl, rfl⟩ := e1
-      cases k with
-      | void => cases h
-      | mk c d =>
-        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-        refine ⟨rfl, Nat.le_succ _, fun y h => ?_, fun y hy => ?_, Or.inr (by simp [defsOf, aliasDst])⟩
-        · simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs] at h
-        · simp [defsOf, aliasDst] at hy; subst hy; exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
-    | pair a b =>
-      obtain ⟨⟨oh, rh⟩, g1, e1, h⟩ := bind_some h
-      obtain ⟨⟨ot, rt⟩, g2, e2, h⟩ := bind_some h
-      obtain ⟨r, g3, e3, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at e3
-      obtain ⟨rfl, rfl⟩ := e3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-      obtain ⟨s1, l1, r1, d1, o1⟩ := softConsM_regs tom a _ _ g g1 oh rh (fun y hy => hn y (Or.inl hy)) ht e1
-      obtain ⟨s2, l2, r2, d2, o2⟩ := softConsM_regs tom b _ _ g1 g2 ot rt
-        (fun y hy => Nat.lt_of_lt_of_le (hn y (Or.inr hy)) l1) (fun p hp => Nat.lt_of_lt_of_le (ht p hp) l1) e2
-      have hdc : defsOf [Pole.con rh rt g2.re] = [g2.re] := rfl
-      refine ⟨by rw [s2, s1], by dsimp only; omega, fun y hy => ?_, fun y hy => ?_, Or.inr (by simp [defsOf_append, hdc])⟩
-      · rcases opsRF_append.mp hy with hy | ⟨n2, hy⟩
-        · rcases opsRF_append.mp hy with hy | ⟨-, hy⟩
-          · exact (r1 y hy).imp_left Or.inl
-          · exact (r2 y hy).imp_left Or.inr
-        · rw [defsOf_append, List.mem_append, not_or] at n2
-          have b1 : rh < g2.re := by
-            rcases o1 with (o | ⟨p, hp, rfl⟩) | o
-            · have := hn rh (Or.inl o); omega
-            · have := ht p hp; omega
-            · have := (d1 rh o).2; omega
-          have b2 : rt < g2.re := by
-            rcases o2 with (o | ⟨p, hp, rfl⟩) | o
-            · have := hn rt (Or.inr o); omega
-            · have := ht p hp; omega
-            · exact (d2 rt o).2
-          have hne1 : rh ≠ g2.re := by omega
-          have hne2 : rt ≠ g2.re := by omega
-          have hy' : y = rh ∨ y = rt := by
-            simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne1, hne2] at hy
-            exact hy
-          rcases hy' with rfl | rfl
-          · rcases o1 with o | o
-            · exact o.imp_left Or.inl
-            · exact absurd o n2.1
-          · rcases o2 with o | o
-            · exact o.imp_left Or.inr
-            · exact absurd o n2.2
-      · simp only [defsOf_append, hdc, List.mem_append, List.mem_singleton] at hy
-        rcases hy with (hy | hy) | rfl
-        · have := d1 y hy; dsimp only; omega
-        · have := d2 y hy; dsimp only; omega
-        · exact ⟨by omega, Nat.lt_succ_self _⟩
+    (∀ y ∈ defsOf ops, g.re ≤ y ∧ y < g'.re) ∧ ((NMem ned rub ∨ ∃ p ∈ tom, rub = p.2) ∨ rub ∈ defsOf ops) := by
+  obtain ⟨s, l, r, d, o⟩ := softConsM_ops tom ned axe k g g' ops rub h
+  refine ⟨s, l, r, d, ?_⟩
+  rcases o with o | o | o
+  · exact Or.inl (Or.inr ⟨_, mem_of_lookup o, rfl⟩)
+  · exact Or.inl (Or.inl (nmem_of_nroot o))
+  · exact Or.inr o
 
 end Done
 
@@ -1045,7 +977,6 @@ end Done
 #check @softFreeF_sound
 #check @softFree_sound
 #check @coerceSoftW_nd
-#check @mem_of_lookup
 #check @softConsM_regs
 
 end Raw
