@@ -1,4 +1,4 @@
-import lemmas.Ska.SoftDonePreOf
+import lemmas.Ska.MeanSafeOf
 import lemmas.Ska.SoftCntStOf
 import lemmas.Ska.TotInvFinish
 
@@ -41,7 +41,7 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       (needOrdAllocRegs ord : CM (Compiler.TreapMap Hoon.mugF) Need) g1.g = some (nedFinal, g2) →
       Nodes (fun _ s => CovNode (Compiler.TreapMap Hoon.mugF) nedFinal less s) 0 nex.laz)
     (hD : RunEndDPV (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
-    (hE : SoftEmitAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less)
+    (hE : SoftEmitAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
     (hB : BakeRegs bake)
     (hKp : ∀ (g4 : Comp.Gen (Compiler.TreapMap Hoon.mugF)) ned o, FinState (S := S) env snd Compiler.TreapMap.tap nm ord less bake g4 →
       KeyDefFree g4.cond g4.blocks →

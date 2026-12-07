@@ -53,16 +53,17 @@ open Nock Opt Comp Lazy
 
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
 
-/-- **`AB` at the state handed to `finPes`**: through the run (`ab_runLCS2`), `+need-ord-alloc-regs`,
-`+coerce-lazy` (`coerceOK_holds`), `+soft-done` (`ab_softDone`, its req fact from `softReqEnd_of`
-and `CoerceOK.req` on the tree that `gx_runLCS2` gives), the baked immediates. -/
-theorem ab_finState {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
-    {nm : Nomm} {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {g4 : Comp.Gen Map}
-    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2)
-    (hF : FinState (S := S) env snd tapS nm ord less bake g4) : AB g4 := by
+/-- **`AB` and the req fact where `+soft-done` starts** (track W28i, the first half of `ab_finState`):
+through the run (`ab_runLCS2`), `+need-ord-alloc-regs`, `+coerce-lazy` (`coerceOK_holds`); the req
+fact from `softReqEnd_of` and `CoerceOK.req` on the tree that `gx_runLCS2` gives. -/
+theorem abReq_softStart {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {nex : NextL S} {g1 : GenSf Map} {nedFinal : Need} {g2 : Comp.Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2))
+    (h3 : coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3)) :
+    AB g3.g ∧ SoftReqLt g3.g g3.soft := by
   have hC : CoerceOK S Map := coerceOK_holds
   have hR : SoftReqEnd (S := S) (Map := Map) env snd nm := softReqEnd_of env snd nm
-  obtain ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩ := hF
   have A0 : AB (GenSf.ofGen (gen0 : Comp.Gen Map)).g := fun k b hb => by
     simp only [GenSf.ofGen, gen0, HoonMap.get_empty] at hb; cases hb
   have A1 := ab_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial A0 h1
@@ -73,7 +74,16 @@ theorem ab_finState {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Ma
     (hC.re _ _ _ _ _ _ _ h3)
   have G2 : GXL g2.re nex.laz := ⟨G1.1, fun y hy => Nat.lt_of_lt_of_le (G1.2 y hy) r2⟩
   have R1 : SoftReqLt g2 g1.soft := fun k e he p hp => ndLt_mono (hR nex g1 h1 k e he p hp) r2
-  have R3 := hC.req _ _ _ _ _ _ _ h3 G2 R1
+  exact ⟨A3, hC.req _ _ _ _ _ _ _ h3 G2 R1⟩
+
+/-- **`AB` at the state handed to `finPes`**: where `+soft-done` starts (`abReq_softStart`), then
+`+soft-done` (`ab_softDone`), the baked immediates. -/
+theorem ab_finState {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
+    {nm : Nomm} {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {g4 : Comp.Gen Map}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2)
+    (hF : FinState (S := S) env snd tapS nm ord less bake g4) : AB g4 := by
+  obtain ⟨nex, g1, nedFinal, g2, g3, g3', h1, h2, h3, h4, h5⟩ := hF
+  obtain ⟨A3, R3⟩ := abReq_softStart h1 h2 h3
   have A3' := ab_softDone (R := g3.g.re) h4 A3 (Nat.le_refl _) fun p hp => R3 p.1 p.2 (hT _ p hp)
   exact ((abT_of (P := fun _ => True) (nrk_addOps _ _) fun _ _ _ _ _ => trivial).run g3' _ g4 A3' trivial h5).1
 
@@ -89,6 +99,7 @@ theorem parNodup_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
   have hF : FinState (S := S) env snd tapS nm ord less bake g4 := ⟨nex, g1, nedFinal, g2, g3, g3', hs⟩
   exact parNodup_finPes (ab_finState hT hF) (hK g4 hF) hp
 
+#check @abReq_softStart
 #check @ab_finState
 #check @parNodup_finishLFCS2
 #print axioms parNodup_finishLFCS2
