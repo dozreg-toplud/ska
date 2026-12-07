@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+fork` ADDS ITS RESULT TREES' VIRTUAL PARAMETERS; `CondSite` FROM THE RUN CLAUSE (track C8, 2026-12-07,
+  `reports-2026-12-07/track-C8.md`; 115c58e1 .. fba2a067).  `FS` gets `kj` (every register from `R` on
+  that a jump passes is a kids' register at that jump's label); C7's mutual induction generalized (its
+  post gives `KW`: the kids' registers fresh, each at one label, from `forkNeedGo_spec`); `FS.dpvW`
+  (with `NoCyc`); `downParV_forkL` takes `ArgLt g.blocks g.re` (named) and gives `DPV` at any `V'`
+  within `V` plus the result trees (C7's statement at `V' = V`); `fs_forkSure`,
+  `downParV_forkSureW`; the goal-stack form `downParV_forkStack` (`gTree`, `stackV`).
+  `condSite_of_runs` (`noReach_old`, `noReach_frame`): `CondSite` at `+sect` from two named run facts,
+  `RunCond` (C4's clause, executed) and `BodyKeep` for branch 0 (EXECUTED: bit 1024 of
+  `checks/Ska/DownParCondCheck.lean`, nothing fails on the 483 compiles).  OPEN: `RunEndDPV` needs the
+  calculus indexed by a STACK of goals (`DI Gs s`, `kurRG` with a relational post; interface in the
+  report's section 7).  `full17_linked` byte-identical.
 - THE RUN CALCULUS OVER A FAMILY OF MEASURES; `KeyDefFree` AT EVERY `FinState` (track K1, 2026-12-07,
   `reports-2026-12-07/track-K1.md`; f07d1e90 .. 07a84af7).  O41 3.1's `keyDK` plan built: `kurs_run`
   takes a family `Df` with `DFam`; in `%6` the first branch and `+sect` count at the member that
