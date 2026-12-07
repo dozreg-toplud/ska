@@ -144,7 +144,7 @@ theorem lokS_walkP (lib : Lib) {N : Needs} (env : CallEnv) (P : Noun → Prop) :
 theorem doneE_yesLW (lib : Lib) {N : Needs} (hNf : N bellLW false = some walkNeed) :
     DoneE (S := S) (Map := Map) lib N envLW (SkaModel.Fits bellLW.less) (n3 (A 2) (C (slot 2) (slot 7)) (slot 2))
       yesLW :=
-  doneE_tailN lib (by simp [envLW]) (by simp [envLW]) (fun _ => rfl) hNf (splitsLess_walk rfl)
+  doneE_tailN lib (by simp [envLW]) (by simp [envLW]) (fun _ => rfl) hNf (splitsLess_walk rfl).nec
     (lokS_walkP lib envLW _) (noEnt_pure envLW rfl rfl) (by decide) rfl (walk_hAp rfl)
     (qDirect_walk (slot_LW lib)).ret (qDirect_walk (slot_LW lib)).mink
 

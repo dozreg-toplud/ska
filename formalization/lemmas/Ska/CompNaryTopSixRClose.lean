@@ -90,7 +90,7 @@ theorem doneE_yesR9 (lib : Lib) {N : Needs} {env : CallEnv} {bNed : NeedOrd}
     (hspl : SplitsLess bellR bNed) :
     DoneE (S := S) (Map := Map) lib N env (SkaModel.Fits bellR.less) yesRF (Nomm.n7 tenR callR) :=
   doneE_sevenC lib (lokSE_tenR lib env _) (noEnt_pure env rfl rfl) (by decide)
-    (doneE_tailN lib hring hned hsof hNf hspl (lokS_slot1 lib env _) (noEnt_pure env rfl rfl) (by decide) rfl
+    (doneE_tailN lib hring hned hsof hNf hspl.nec (lokS_slot1 lib env _) (noEnt_pure env rfl rfl) (by decide) rfl
       hAp_R hq1_R hq2_R)
     (minkC7_nine lib _ 2 tenRF)
 
