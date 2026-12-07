@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RUN CALCULUS OVER A FAMILY OF MEASURES; `KeyDefFree` AT EVERY `FinState` (track K1, 2026-12-07,
+  `reports-2026-12-07/track-K1.md`; f07d1e90 .. 07a84af7).  O41 3.1's `keyDK` plan built: `kurs_run`
+  takes a family `Df` with `DFam`; in `%6` the first branch and `+sect` count at the member that
+  remembers the snapshot `cw` (`kur_bindRem`); the old `kurs_run` is the instance at a constant family
+  (`dFam_blind`, its 5 callers fixed, no copy).  `DAx`: `same` asks `KC` (`cond` kept), a field
+  `proxy`, `sectThread` (and `KUStepsS.sect`) ask `KeysIn`.  `Ska/RawInvCLKUKey.lean`: `keyDK`,
+  `dAx_keyDK`, `kuSteps_keyDK`, `keyDefFree_runLCS2`; `Raw.keyDefFree_finState` (from `SoftDoneCnt`,
+  `BakeRegs`) and `keyDefFree_finState_treap` (from `SoftCntSt`); `du_coerced` at every family.
+  `defOnceR_finishLFCS2(_treap)` and `totInv` / `optTotal_finishLFCS2_treap` lose `hK`.
+  `KeyDefFree` at the `FinState` was already EXECUTED at all 483 compiles (`DownParSoftCheck`).
+  Shared `Compiler/CompRunSoftLift2.lean`: `lazyAll_of`, `forksAll_of`, `bondsAll_of` generalized to
+  any `S` (statements only).  OPEN: `pes = some` (K1b); `downPar_finishLFCS2`'s `KeyDefFree` premise
+  takes `keyDefFree_finState_treap hC hB` (C-track's file).  `full17_linked` byte-identical.
 - `LinkedLeft` LOSES THREE TOTALITY FIELDS; `ArgLt` WHERE `+soft-done` STARTS (track W28, 2026-12-07,
   `reports-2026-12-07/track-W28.md`; 669b08e1 .. 4bc88d1b).  The user approved the rewiring
   ("sure").  (1) `DoneItems` wired up: `Compiler.memFinS2_of_items` loses `hd`,
