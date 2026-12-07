@@ -449,14 +449,18 @@ theorem gFam_const {Γ σ : Type} (I : σ → Prop) : GFam (S := S) (Γ := Γ) (
   ⟨fun _ _ h => h, fun _ h => h, fun _ h => h, fun _ _ h => h, fun {_ _ γ0 _} _ h => ⟨γ0, h⟩, fun _ h => h,
     fun {_ _ γ _} _ h => ⟨γ, h⟩⟩
 
-/-- **A sub-run in a frame** (track G1d): a run at every ghost over the stack with the caller's ghost
-saved in a frame element is a run at the caller's ghost (`GFam.enter`, `kur_exI`, `GFam.leave`). -/
+/-- **A sub-run in a frame** (track G1d): the run at the caller's ghost `γ0` over `Gs` is the run over
+`(%done, [], γ0) :: Gs` (the caller's ghost saved in a frame element) from a ghost chosen at its start
+(`GFam.enter`, `kur_exI`), the frame dropped at its end (`GFam.leave`).  The statement is the run's own
+at every stack; what it adds is the proof: every sub-run of `kurs_run` is taken through it, so a
+consumer's `enter` picks each sub-run's ghost at the state where that run starts. -/
 theorem kurRG_frame {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} (Fg : GFam I)
-    {R : List (Lazy S)} {γ0 : Γ} {Gs : List (GEl S Γ)} {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
-    {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop} {X : σ → List Nat}
-    (h : ∀ γ, kurRG π I R γ ((CGoalL.done, [], γ0) :: Gs) rp D Jx X) : kurRG π I R γ0 Gs rp D Jx X :=
+    {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop}
+    {X : σ → List Nat} (h : ∀ R γ Gs, kurRG π I R γ Gs rp D Jx X) (R : List (Lazy S)) (γ0 : Γ) (Gs : List (GEl S Γ)) :
+    kurRG π I R γ0 Gs rp D Jx X :=
   fun goal region hj => kur_preI (kur_postI (kur_exI (Ig := fun γ => I ((goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs))
-    (Jg := fun γ x => I ((x.goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs)) γ0 fun γ => h γ goal region hj)
+    (Jg := fun γ x => I ((x.goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs)) γ0
+      fun γ => h R γ ((CGoalL.done, [], γ0) :: Gs) goal region hj)
     fun _ s _ ⟨_, i⟩ => Fg.leave s i) fun s _ i => Fg.enter s i
 
 /-- **A run from a fresh ghost on top** (track G1d): a triple at every ghost of the top element is a

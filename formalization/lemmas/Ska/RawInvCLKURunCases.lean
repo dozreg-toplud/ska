@@ -804,7 +804,10 @@ theorem runJ_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nom
 `KUStepsS` and `KUStepsIS`; track O45: `kurR` at the jump class `NoA`, so that `I` is kept by the
 neutral class `NC`).  Track G1c: over the goal stack: `IG` indexed by the stack of goals with riders,
 kept by every step of `KUStepsGS` and the laws `GFam`, from `(goal, R, γ) :: Gs` to `(x.goal, R, γ) :: Gs`;
-the run at a state invariant is the call at `KUStepsIS.toG`, `gFam_const` and `R = Gs = []`. -/
+the run at a state invariant is the call at `KUStepsIS.toG`, `gFam_const` and `R = Gs = []`, `γ = ()`.
+Track G1d: every element carries a ghost `γ : Γ`; every sub-run is taken in a frame (`kurRG_frame`: its
+ghost chosen at its start by `GFam.enter`, the caller's back at its end by `GFam.leave`), and `%6`'s
+branches start from a fresh ghost (`GFam.reset`), which `+sect` and `join` read. -/
 theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) (Dx : ∀ K, DAx (Map := Map) (Df K))
     (St : ∀ K, KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) {IG : List (GEl S Γ) → GenSf Map → Prop}
     (Fg : GFam IG) (Kg : KUStepsGS S Map IG Rq) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
@@ -812,8 +815,8 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
       kurRG (Map := Map) GenSf.g IG R γ Gs (runLCS2 (S := S) env snd sup nm) (Df K) NoA (softX Rq)
   | K, Nomm.cons p q, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_consG]
-    exact kur_consG (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)
-      (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p q goal region
+    exact kur_consG (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup))
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p q goal region
       hgj R γ Gs
   | K, Nomm.n0 ax, sup, R, γ, Gs, goal, region, hgj =>
     kur_addI ((kuStepsI_true (S := S)).lift kuLift_liftS (nc_runLC_n0 env sup ax goal region hgj)
@@ -839,69 +842,69 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
   | K, Nomm.n3 p, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n3G]
     exact kur_n3G (Dx K) kuLift_liftS Kg.toKUStepsG (St K) (fun Gs' => kurs_collapseLazyAtomLS (Kg.sameS Gs') (Dx K))
-      (kurs_run Fm Dx St Ss Fg Kg env snd K p sup) goal region hgj R γ Gs
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)) goal region hgj R γ Gs
   | K, Nomm.n4 p, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n4G]
     exact kur_n4G (Dx K) kuLift_liftS Kg.toKUStepsG (fun Gs' => kurs_collapseLazyAtomLS (Kg.sameS Gs') (Dx K))
-      (kurs_run Fm Dx St Ss Fg Kg env snd K p sup) goal region hgj R γ Gs
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)) goal region hgj R γ Gs
   | K, Nomm.n5 p q, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n5G]
     exact kur_n5G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod (fun Gs' => kurs_collapseLazyAtomLS (Kg.sameS Gs') (Dx K))
-      (kurs_run Fm Dx St Ss Fg Kg env snd K p sup) (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd p sup)
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)) (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd p sup)
       (runJ_runLCS2 env snd q sup) p goal region hgj R γ Gs
   | K, Nomm.n6 p q r, sup, R, γ, Gs, goal, region, hgj => by
     cases goal with
     | next laz th =>
-      exact kurs_sixNext Fm (Dx K) (St K) Ss Fg Kg env.cod snd (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)
-        (fun K' => kurs_run Fm Dx St Ss Fg Kg env snd K' q sup) (kurs_run Fm Dx St Ss Fg Kg env snd K r sup)
+      exact kurs_sixNext Fm (Dx K) (St K) Ss Fg Kg env.cod snd (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup))
+        (fun K' => kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K' q sup)) (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K r sup))
         (runJ_runLCS2 env snd p sup) p q r 3 laz th region hgj.th R γ Gs
     | pick z o =>
       rw [runLCS2_eq_n6G env snd sup region p q r _ (fun _ _ h => by cases h)]
       exact kur_n6G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (Ss K) env.cod
         (fun nexCond lazy R' γ' Gs' hj => kurs_finS (Dx K) (St K) Kg nexCond lazy hj R' γ' Gs')
-        (kurs_run Fm Dx St Ss Fg Kg env snd K p sup) (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)
-        (kurs_run Fm Dx St Ss Fg Kg env snd K r sup) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup)
+        (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)) (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup))
+        (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K r sup)) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup)
         (runJ_runLCS2 env snd r sup) p _ rfl (fun _ _ h => by cases h) region hgj R γ Gs
     | done =>
       rw [runLCS2_eq_n6G env snd sup region p q r _ (fun _ _ h => by cases h)]
       exact kur_n6G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (Ss K) env.cod
         (fun nexCond lazy R' γ' Gs' hj => kurs_finS (Dx K) (St K) Kg nexCond lazy hj R' γ' Gs')
-        (kurs_run Fm Dx St Ss Fg Kg env snd K p sup) (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)
-        (kurs_run Fm Dx St Ss Fg Kg env snd K r sup) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup)
+        (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)) (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup))
+        (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K r sup)) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup)
         (runJ_runLCS2 env snd r sup) p _ rfl (fun _ _ h => by cases h) region hgj R γ Gs
   | K, Nomm.n7 p q, sup, R, γ, Gs, goal, region, hgj =>
-    kur_bindE (kurs_run Fm Dx St Ss Fg Kg env snd K q (some p) R γ Gs goal region hgj)
+    kur_bindE (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q (some p)) R γ Gs goal region hgj)
       ((runJ_runLCS2 env snd q (some p)).ends region hgj)
-      fun nex hn => kur_conseq (kurs_run Fm Dx St Ss Fg Kg env snd K p sup R γ Gs nex.goal region (goalJ_next hn))
+      fun nex hn => kur_conseq (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup) R γ Gs nex.goal region (goalJ_next hn))
         (fun _ h => h) (fun _ _ h => h) (fun y => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
   | K, Nomm.n10 a v q, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n10G]
-    exact kur_n10G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod (kurs_run Fm Dx St Ss Fg Kg env snd K v sup)
-      (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd v sup) (runJ_runLCS2 env snd q sup) a v q goal
+    exact kur_n10G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K v sup))
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd v sup) (runJ_runLCS2 env snd q sup) a v q goal
       region hgj R γ Gs
   | K, Nomm.n2 p q info, sup, R, γ, Gs, goal, region, hgj =>
-    kurs_callLS (Dx K) (St K) Fg Kg env (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)
-      (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p q info sup
+    kurs_callLS (Dx K) (St K) Fg Kg env (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup))
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p q info sup
       goal region hgj R γ Gs
   | K, Nomm.n11s tag q body, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n11sG]
-    exact kur_n11sG (Dx K) kuLift_liftS Kg.toKUStepsG snd (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)
+    exact kur_n11sG (Dx K) kuLift_liftS Kg.toKUStepsG snd (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup))
       (runJ_runLCS2 env snd q sup) tag q body goal region hgj R γ Gs
   | K, Nomm.n11d tag h q body, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n11dG]
-    exact kur_n11dG (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod snd (kurs_run Fm Dx St Ss Fg Kg env snd K h sup)
-      (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd h sup) (runJ_runLCS2 env snd q sup) tag h q body
+    exact kur_n11dG (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod snd (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K h sup))
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd h sup) (runJ_runLCS2 env snd q sup) tag h q body
       goal region hgj R γ Gs
   | K, Nomm.mean p b q body k, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_meanS]
-    exact kurs_meanS (Dx K) (St K) Fg Kg env snd region (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)
-      (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p b q body k
+    exact kurs_meanS (Dx K) (St K) Fg Kg env snd region (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup))
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p b q body k
       goal hgj R γ Gs
   | K, Nomm.n12 p q, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCS2_eq_n12G]
     exact kur_n12G (Dx K) kuLift_liftS Fg Kg.toKUStepsG (St K) env.cod
-      (fun nex R' γ' Gs' hn => Kg.kerfK (Dx K) nex hn R' γ' Gs') (kurs_run Fm Dx St Ss Fg Kg env snd K p sup)
-      (kurs_run Fm Dx St Ss Fg Kg env snd K q sup) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p goal region
+      (fun nex R' γ' Gs' hn => Kg.kerfK (Dx K) nex hn R' γ' Gs') (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K p sup))
+      (kurRG_frame Fg (kurs_run Fm Dx St Ss Fg Kg env snd K q sup)) (runJ_runLCS2 env snd p sup) (runJ_runLCS2 env snd q sup) p goal region
       hgj R γ Gs
 
 /-- **The steps over a stack at a constant family** (track G1; G1c: every field): each field of
