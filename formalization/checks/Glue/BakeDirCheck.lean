@@ -750,8 +750,8 @@ def siteRows : List (Nat × Nat × Option (Bool × Bool × Nat × Nat)) :=
 /-! ## `HalfAnn` (track B10)
 
 The nomm side of `NextAnn` and `HalfAnn` (`Glue/DirFrag.lean`): `rawNaryD_dirFrag` proves `DoneGS` on
-`HalfAnn` given the class premise `ParkHalf` (a cons or `%10` with a parked half over a part of
-`consShape`), and `DirFragDone` is asked only outside it.  EXECUTED: 81 of the 84 members (the 72 of
+`HalfAnn` through `ParkHalf` (a cons or `%10` with a parked half over a part of `consShape`; a premise
+until track B13, now the theorem `parkHalf`), and `DirFragDone` is asked only outside it.  EXECUTED: 81 of the 84 members (the 72 of
 `TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9, 10); asked at 3 (members 7, 8, 12). -/
 
 def pOK (p : Nomm) : Bool := p.pure && shapeOK p && consShape p
