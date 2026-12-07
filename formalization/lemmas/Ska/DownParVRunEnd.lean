@@ -88,14 +88,6 @@ def CoerceSoftV (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (o
     ∀ z r, Reached g3.g.blocks z → r ∈ softV g3.soft z →
       g1.g.re ≤ r ∨ ∃ z', RFrom g3.g.blocks z z' ∧ (r ∈ softV g1.soft z' ∨ TW (treeEs nex.laz nex.th.there) z' r)
 
-/-- **`DPV` needs no virtual parameter that no jump passes**: at the virtual parameters below a bound
-`R` of every jump's arguments (`ArgLt`), `DPV` holds at all of them. -/
-theorem DownParV.of_lt {bl : Map Blob} {V : Nat → List Nat} {R : Nat} (hA : ArgLt bl R)
-    (h : DownParV bl fun z => (V z).filter (· < R)) : DownParV bl V := by
-  intro y b j hb hj r hr z hz
-  obtain ⟨h1, h2⟩ := h y b j hb hj r hr z hz
-  exact ⟨fun hm => h1 (List.mem_filter.mpr ⟨hm, decide_eq_true (hA y b j r hb hj hr)⟩), h2⟩
-
 /-- **`RunEndDPV` from `DI` at the run's end** and `CoerceSoftV`: the result's tree is the stack's only
 tree; `+need-ord-alloc-regs` and `+coerce-lazy` keep `DPV` at those virtual parameters (quiet on the
 blocks), and `CoerceSoftV` moves them to the soft map's (`DownParV.up`). -/

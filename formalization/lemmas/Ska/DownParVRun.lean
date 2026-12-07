@@ -127,6 +127,14 @@ structure DI {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   key : SoftKey s.g.blocks s.soft
   el : ∀ e ∈ Gs, ElOK s.g e
 
+/-- **`DPV` needs no virtual parameter that no jump passes**: at the virtual parameters below a bound
+`R` of every jump's arguments (`ArgLt`), `DPV` holds at all of them. -/
+theorem DownParV.of_lt {bl : Map Blob} {V : Nat → List Nat} {R : Nat} (hA : ArgLt bl R)
+    (h : DownParV bl fun z => (V z).filter (· < R)) : DownParV bl V := by
+  intro y b j hb hj r hr z hz
+  obtain ⟨h1, h2⟩ := h y b j hb hj r hr z hz
+  exact ⟨fun hm => h1 (List.mem_filter.mpr ⟨hm, decide_eq_true (hA y b j r hb hj hr)⟩), h2⟩
+
 /-- **`DI` at a smaller stack**: the trees of `Gs'` within those of `Gs`, its `%next` goals fit, its
 elements `ElOK`. -/
 theorem DI.sub {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DI Gs s)
@@ -145,21 +153,52 @@ theorem DI.sub {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {
   key := h.key
   el := hel
 
+/-- **`DI.sub` element by element, with fresh registers** (track C9g): each tree of `Gs'` within a tree of
+`Gs`, or a register at least a bound `R0` of every jump's arguments (`ArgLt`: no jump passes it), below
+`re`, at a label below `bo` (`+kern`'s register at the kerf's hop); each element `ElOK` if one of `Gs` is. -/
+theorem DI.subFresh {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} {R0 : Nat} (h : DI Gs s)
+    (hA : ArgLt s.g.blocks R0)
+    (hv : ∀ e' ∈ Gs', ∀ z r, TW (elEs e') z r → (∃ e ∈ Gs, TW (elEs e) z r) ∨ (R0 ≤ r ∧ r < s.g.re ∧ z < s.g.bo))
+    (hf : ∀ e' ∈ Gs', ∀ laz th, e'.1 = CGoalL.next laz th → ∃ e ∈ Gs, ∃ laz0, e.1 = CGoalL.next laz0 th)
+    (hel : ∀ e' ∈ Gs', ∃ e ∈ Gs, ElOK s.g e → ElOK s.g e') : DI Gs' s where
+  dpv := DownParV.of_lt hA (h.dpv.up fun z r _ hr => by
+    obtain ⟨hr, hlt⟩ := List.mem_filter.mp hr
+    rcases List.mem_append.mp hr with hr | hr
+    · exact ⟨z, RFrom.refl _, List.mem_append_left _ hr⟩
+    · obtain ⟨e', he', hw⟩ := mem_elsV.mp hr
+      rcases hv e' he' z r hw with ⟨e, he, hw'⟩ | ⟨h0, -⟩
+      · exact ⟨z, RFrom.refl _, List.mem_append_right _ (mem_elsV.mpr ⟨e, he, hw'⟩)⟩
+      · exact absurd (of_decide_eq_true hlt) (Nat.not_lt.mpr h0))
+  rg := h.rg
+  ab := h.ab
+  arg := h.arg
+  vlt z q hq := by
+    rcases hq with hq | hq
+    · exact h.vlt z q (Or.inl hq)
+    · obtain ⟨e', he', hw⟩ := mem_elsV.mp hq
+      rcases hv e' he' z q hw with ⟨e, he, hw'⟩ | ⟨-, hl, -⟩
+      · exact h.vlt z q (Or.inr (mem_elsV.mpr ⟨e, he, hw'⟩))
+      · exact hl
+  vbo z q hz := ⟨(h.vbo z q hz).1, fun hq => by
+    obtain ⟨e', he', hw⟩ := mem_elsV.mp hq
+    rcases hv e' he' z q hw with ⟨e, he, hw'⟩ | ⟨-, -, hl⟩
+    · exact (h.vbo z q hz).2 (mem_elsV.mpr ⟨e, he, hw'⟩)
+    · exact absurd hz (Nat.not_le.mpr hl)⟩
+  fit e' he' laz th hg := by
+    obtain ⟨e, he, laz0, hg'⟩ := hf e' he' laz th hg
+    exact h.fit e he laz0 th hg'
+  key := h.key
+  el e' he' := by
+    obtain ⟨e, he, hk⟩ := hel e' he'
+    exact hk (h.el e he)
+
 /-- `DI.sub` element by element: each tree of `Gs'` within a tree of `Gs`, each element `ElOK` if one of
-`Gs` is. -/
+`Gs` is (`DI.subFresh` with no fresh register). -/
 theorem DI.subEl {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} (h : DI Gs s)
     (hv : ∀ e' ∈ Gs', ∀ z r, TW (elEs e') z r → ∃ e ∈ Gs, TW (elEs e) z r)
     (hf : ∀ e' ∈ Gs', ∀ laz th, e'.1 = CGoalL.next laz th → ∃ e ∈ Gs, ∃ laz0, e.1 = CGoalL.next laz0 th)
     (hel : ∀ e' ∈ Gs', ∃ e ∈ Gs, ElOK s.g e → ElOK s.g e') : DI Gs' s :=
-  h.sub (fun z r hr => by
-      obtain ⟨e', he', hw⟩ := mem_elsV.mp hr
-      exact mem_elsV.mpr (hv e' he' z r hw))
-    (fun e' he' laz th he => by
-      obtain ⟨e, he, laz0, hg⟩ := hf e' he' laz th he
-      exact h.fit e he laz0 th hg)
-    fun e' he' => by
-      obtain ⟨e, he, hk⟩ := hel e' he'
-      exact hk (h.el e he)
+  h.subFresh h.arg (fun e' he' z r hw => Or.inl (hv e' he' z r hw)) hf hel
 
 /-- An element with no tree and no rider (a frame) adds nothing. -/
 theorem elEs_done {Γ : Type} (γ : Γ) : elEs ((CGoalL.done, [], γ) : GEl S Γ) = [] := rfl
