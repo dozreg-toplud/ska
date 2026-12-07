@@ -32,6 +32,9 @@ body k` is safe and hinted; `q := n0 1` returns its target).  The corpus has no 
 holds there in general is weaker: `+past` / `+lazy-bound` put a `*sure` (`[%none ~]`) at the root
 of the lazy need they return, so an entry at `th.there` comes with a root that asks nothing.
 
+Track W25: (a-w), the field `NOK.nt` ("an entry at `th.there` only under a root `[%none ~]`"),
+executed at every goal and every answer of a run.
+
 Result: NOTHING FAILS, at the 501 records (`fails` below, per test). -/
 
 namespace Formalization.SkaModel.SccLoop.GoalRegCheck
@@ -310,6 +313,12 @@ def twoRegs : CGoalL LS → Bool
   | CGoalL.next laz th => ((nodes th.there 0 laz).filter fun e => !(regsB e.2.2.ned).isEmpty).length ≥ 2
   | _ => false
 
+/-- (a-w), the field `NOK.nt` (track W25): an entry at `th.there` only under a root `[%none ~]` -/
+def factNT : CGoalL LS → Bool
+  | CGoalL.next laz th =>
+    !((entries (CGoalL.next laz th)).any fun e => e.1 == th.there) || laz.sure.ned == Need.none
+  | _ => true
+
 def noQ : PostT := fun _ _ _ _ _ _ => true
 def noP : PreT := fun _ _ _ _ => true
 
@@ -321,7 +330,9 @@ registers); [8] not (an entry at depth ≥ 2);
 the end; [11] the returned label is new or a target; [12] (F2) a run of a hinted formula returns a
 new label; [13] not (a soft key at the start of a run); [14] not (a run of a hinted formula);
 [15] not (a run returns an old label); [16] not (a run of a hinted formula on a `%next` goal with
-an entry); [17] not (a soft key at the start of a run whose goal target is ... at a collapse site) -/
+an entry); [17] not (a soft key at the start of a run whose goal target is ... at a collapse site);
+[18] (a-w) at every goal; [19] (a-w) at every answer; [20] not (an answer with an entry);
+[21] not (an answer with an entry at its own target) -/
 def tests : List (PreT × PostT) :=
   [(noP, noQ),
    (fun _ _ g _ => factA g, noQ),
@@ -340,7 +351,11 @@ def tests : List (PreT × PostT) :=
    (fun env n _ _ => !hin env n, noQ),
    (noP, fun _ _ _ st nex _ => decide (st.g.bo ≤ nex.th.there)),
    (fun env n g _ => !(hin env n && !(entries g).isEmpty), noQ),
-   (fun _ n g st => !(collapseAt n g && !(TreapMap.rap st.soft).isEmpty), noQ)]
+   (fun _ n g st => !(collapseAt n g && !(TreapMap.rap st.soft).isEmpty), noQ),
+   (fun _ _ g _ => factNT g, noQ),
+   (noP, fun _ _ _ _ nex _ => factNT (CGoalL.next nex.laz nex.th)),
+   (noP, fun _ _ _ _ nex _ => (entries (CGoalL.next nex.laz nex.th)).isEmpty),
+   (noP, fun _ _ _ _ nex _ => factA (CGoalL.next nex.laz nex.th))]
 
 /-- whether `runG` at each test answers at the record -/
 def runsAt (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : List Bool :=
@@ -361,7 +376,10 @@ def fails : List Nat :=
 -- witnesses: 264 records with an entry, 78 with an entry at a collapse site, 157 with two nodes with
 -- registers but 0 at a collapse site, 125 with an entry at depth 2 or more, 139 with a soft key at
 -- the start of a run, 485 with a run of a hinted formula, 501 with a run that returns an old label,
--- 101 with a hinted run on a goal with an entry, 69 with a collapse site and a soft key
-#guard fails == [0, 0, 0, 0, 264, 78, 157, 0, 125, 0, 0, 0, 0, 139, 485, 501, 101, 69]
+-- 101 with a hinted run on a goal with an entry, 69 with a collapse site and a soft key; (a-w) at
+-- every goal and every answer (track W25), 421 records with an answer with an entry, none with an
+-- answer with an entry at its own target ((a) holds at the answers too: (a-w) is met there vacuously,
+-- its root case comes only from the `+past` / `+lazy-bound` results inside a case)
+#guard fails == [0, 0, 0, 0, 264, 78, 157, 0, 125, 0, 0, 0, 0, 139, 485, 501, 101, 69, 0, 0, 421, 0]
 
 end Formalization.SkaModel.SccLoop.GoalRegCheck

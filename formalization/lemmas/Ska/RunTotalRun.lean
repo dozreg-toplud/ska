@@ -82,14 +82,104 @@ theorem lok_nodes {π : Nat → Nat} {g : Gen Map} {l : Lazy S} (h : LOK π g l)
   obtain ⟨h1, h2⟩ := lwf_nodes l h
   exact ⟨⟨h1, fun e he => (h2 e he).2⟩, fun e he => ⟨(h2 e he).1.1, (h2 e he).1.2.1⟩⟩
 
-/-- **A good `next`**: the jump passes no argument, its block is there, the need is good. -/
+/-- **(a-w)** (track W25): an entry of the lazy need `l` at the label `x` only under a root
+`[%none ~]`.  `+past` and `+lazy-bound` park a need at their own target under `*sure`
+(`[%next [*sure ~ [[o ..] ..]] ~ o]`); no other `next` of a run has an entry at its target. -/
+def NTat (l : Lazy S) (x : Nat) : Prop := (∃ e ∈ entries l, e.1 = x) → l.sure.ned = Need.none
+
+/-- **The entries of `l` are below `b`** (track W25). -/
+def EB (b : Nat) (l : Lazy S) : Prop := ∀ e ∈ entries l, e.1 < b
+
+theorem ntat_ofSure (s : Sure S) (x : Nat) : NTat (ofSure s) x := fun ⟨e, he, _⟩ => by
+  rw [entries_ofSure] at he; cases he
+
+theorem ntat_none {l : Lazy S} (h : l.sure.ned = Need.none) (x : Nat) : NTat l x := fun _ => h
+
+/-- No entry at a label not made yet. -/
+theorem ntat_eb {b x : Nat} {l : Lazy S} (h : EB b l) (hx : b ≤ x) : NTat l x :=
+  fun ⟨e, he, ex⟩ => absurd (ex ▸ h e he) (Nat.not_lt.mpr hx)
+
+/-- The labels of a well-formed need with `Lab` are below the label counter. -/
+theorem eb_lwf {Ps : Sure S → Prop} {π : Nat → Nat} {g : Gen Map} {l : Lazy S} (h : LWf Ps (Lab g) π l) : EB g.bo l :=
+  fun e he => ((lwf_nodes l h).2 e he).1.2.2.1
+
+/-- No entry of a well-formed need with `Lab` at an untagged block (track W25: the branch blocks of
+`+fork`, whose kid labels are made after them). -/
+theorem ntat_untag {Ps : Sure S → Prop} {π : Nat → Nat} {g : Gen Map} {l : Lazy S} (h : LWf Ps (Lab g) π l) {x : Nat}
+    (hx : ¬ HasT g x) : NTat l x :=
+  fun ⟨e, he, ex⟩ => absurd (ex ▸ ((lwf_nodes l h).2 e he).1.2.1) hx
+
+theorem EB.mono {b b' : Nat} {l : Lazy S} (h : EB b l) (hb : b ≤ b') : EB b' l :=
+  fun e he => Nat.lt_of_lt_of_le (h e he) hb
+
+/-- (a-w) at a new target: the old one, or a label not made yet. -/
+theorem NTat.retarget {b x y : Nat} {l : Lazy S} (h : NTat l x) (hl : EB b l) (hy : y = x ∨ b ≤ y) : NTat l y := by
+  rcases hy with rfl | hy
+  · exact h
+  · exact ntat_eb hl hy
+
+section NTatFrom
+variable {Ps : Sure S → Prop} {Pl : Nat → Prop} {π : Nat → Nat} {Q : Nat → Prop}
+
+mutual
+/-- A well-formed need whose entries' labels all meet `Q` is well-formed with `Pl ∧ Q` (track W25). -/
+theorem LWf.entries_and : ∀ l : Lazy S, LWf Ps Pl π l → (∀ e ∈ entries l, Q e.1) →
+    LWf Ps (fun x => Pl x ∧ Q x) π l
+  | mk s f b, h, hq => by
+    rw [LWf] at h ⊢
+    exact ⟨h.1, FWf.entries_and f h.2.1 fun e he => hq e (by simp only [entries, List.mem_append]; exact Or.inr he),
+      BWf.entries_and b h.2.2 fun e he => hq e (by simp only [entries, List.mem_append]; exact Or.inl he)⟩
+
+theorem FWf.entries_and : ∀ f : List (ForkE S), FWf Ps Pl π f → (∀ e ∈ forkEntries f, Q e.1) →
+    FWf Ps (fun x => Pl x ∧ Q x) π f
+  | [], _, _ => by rw [FWf]; trivial
+  | ((oy, y), (on, n)) :: rest, h, hq => by
+    rw [FWf] at h ⊢
+    have m : ∀ e, e ∈ ((oy, y) :: entries y) ++ ((on, n) :: entries n) ++ forkEntries rest → Q e.1 := hq
+    exact ⟨⟨⟨h.1.1, m (oy, y) (by simp)⟩, ⟨h.1.2.1, m (on, n) (by simp)⟩, h.1.2.2⟩,
+      LWf.entries_and y h.2.1 fun e he => m e (by simp [he]),
+      LWf.entries_and n h.2.2.1 fun e he => m e (by simp [he]),
+      FWf.entries_and rest h.2.2.2 fun e he => m e (by simp [he])⟩
+
+theorem BWf.entries_and : ∀ b : List (Nat × Lazy S), BWf Ps Pl π b → (∀ e ∈ bondEntries b, Q e.1) →
+    BWf Ps (fun x => Pl x ∧ Q x) π b
+  | [], _, _ => by rw [BWf]; trivial
+  | (o, l) :: rest, h, hq => by
+    rw [BWf] at h ⊢
+    have m : ∀ e, e ∈ ((o, l) :: entries l) ++ bondEntries rest → Q e.1 := hq
+    exact ⟨⟨h.1, m (o, l) (by simp)⟩, LWf.entries_and l h.2.1 fun e he => m e (by simp [he]),
+      BWf.entries_and rest h.2.2 fun e he => m e (by simp [he])⟩
+end
+
+theorem fromSure_ned_none {axe : Nat} {s s' : Sure S} (e : fromSure axe s = some s') (h : s.ned = Need.none) :
+    s'.ned = Need.none := by
+  unfold fromSure at e
+  repeat' split at e
+  all_goals first | (cases e <;> rfl) | exact absurd h ‹_›
+
+/-- **`+from` keeps (a-w)** (track W25): a root `[%none ~]` stays one, and no entry comes to a
+label where none was. -/
+theorem fromL_ntat {axe k : Nat} (h : 2 ≤ axe) {l l' : Lazy S} (hw : LWf (SOK k) Pl π l) (e : fromL axe l = some l')
+    {x : Nat} (hn : NTat l x) : NTat l' x := by
+  by_cases hx : ∃ e ∈ entries l, e.1 = x
+  · exact ntat_none (fromSure_ned_none (fromL_sure e) (hn hx)) x
+  · obtain ⟨l'', e', w⟩ := fromL_wf (axe := axe) h l (LWf.entries_and (Q := (· ≠ x)) l hw fun e he h => hx ⟨e, he, h⟩)
+    rw [e] at e'
+    cases e'
+    exact fun ⟨e, he, h⟩ => absurd h ((lwf_nodes l' w).2 e he).1.2
+
+end NTatFrom
+
+/-- **A good `next`**: the jump passes no argument, its block is there, the need is good, and
+(track W25) an entry at its target comes only under a root `[%none ~]` (`NTat`). -/
 structure NOK (π : Nat → Nat) (g : Gen Map) (nex : NextL S) : Prop where
   args : nex.th.args = []
   th : HasB g nex.th.there
   laz : LOK π g nex.laz
+  nt : NTat nex.laz nex.th.there
 
 theorem NOK.upw {P : Gen Map → Prop} {π π' : Nat → Nat} {g g' : Gen Map} {nex : NextL S} (h : NOK π g nex)
-    (w : UpW g π g' π' P) : NOK π' g' nex := ⟨h.args, w.1.blocks _ h.th, h.laz.upw w⟩
+    (w : UpW g π g' π' P) : NOK π' g' nex := ⟨h.args, w.1.blocks _ h.th, h.laz.upw w, h.nt⟩
 
 theorem NOK.up {P : Gen Map → Prop} {π : Nat → Nat} {g g' : Gen Map} {nex : NextL S} (h : NOK π g nex)
     (u : Up g g' P) : NOK π g' nex :=
@@ -285,37 +375,40 @@ theorem copyN_ret {a : NextL S} {b : Lazy S} (hd : g.drop = false) (ha : NOK π 
     copyL_newE hd (blkN_hop ha.args ha.th) e).mono fun nex g' h => ?_
   obtain ⟨⟨u, w, e, b'⟩, fr⟩ := h
   exact ⟨u, u.drop.trans hd, ⟨by rw [e]; rfl, by rw [e]; exact b',
-    LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w⟩, fr⟩
+    LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w, ntat_eb (eb_lwf w) fr.1⟩, fr⟩
 
 /-- **`+split` at the invariant.** -/
 theorem splitN_ret {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) :
     Ret (splitL nex : CM Map (Lazy S × Lazy S × Nat)) g fun p g' =>
-      Up g g' ∧ g'.drop = false ∧ LOK π g' p.1 ∧ LOK π g' p.2.1 ∧ HasB g' p.2.2 := by
+      Up g g' ∧ g'.drop = false ∧ LOK π g' p.1 ∧ LOK π g' p.2.1 ∧ HasB g' p.2.2 ∧
+        EB g.bo p.1 ∧ EB g.bo p.2.1 ∧ p.2.2 = g.bo := by
   refine (splitL_ret (Pl := Lab g) hd (fun _ h => h.1) hn.laz hn.args hn.th).mono fun p g' h => ?_
   obtain ⟨u, w1, w2, e, b'⟩ := h
   exact ⟨u, u.drop.trans hd, LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w1,
-    LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w2, by rw [e]; exact b'⟩
+    LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w2, by rw [e]; exact b', eb_lwf w1, eb_lwf w2, e⟩
 
 /-- **`+into` at the invariant**, at an axis that is not `0`. -/
 theorem intoN_ret {axe : Nat} (ha : axe ≠ 0) {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) :
     Ret (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) g fun p g' =>
-      Up g g' ∧ g'.drop = false ∧ LOK π g' p.1 ∧ LOK π g' p.2.1 ∧ HasB g' p.2.2 := by
+      Up g g' ∧ g'.drop = false ∧ LOK π g' p.1 ∧ LOK π g' p.2.1 ∧ HasB g' p.2.2 ∧
+        EB g.bo p.1 ∧ EB g.bo p.2.1 ∧ p.2.2 = g.bo := by
   refine (intoL_ret (Pl := Lab g) ha hd (fun _ h => h.1) hn.laz hn.args hn.th).mono fun p g' h => ?_
   obtain ⟨u, w1, w2, e, b'⟩ := h
   exact ⟨u, u.drop.trans hd, LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w1,
-    LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w2, by rw [e]; exact b'⟩
+    LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w2, by rw [e]; exact b', eb_lwf w1, eb_lwf w2, e⟩
 
 /-- **`+past` at the invariant**, where `+hinted` returns on the formula: the `next` itself, or
-its need parked in a bond behind a new tagged block. -/
+its need parked in a bond behind a new tagged block (track W25: then its target is that block). -/
 theorem pastL_ret {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm} {region : List Nat} (hd : g.drop = false)
     (hn : NOK π g nex) (hh : (hinted cod nom).isSome = true) :
-    Ret (pastL cod nex nom region : CM Map (NextL S)) g fun nex' g' => Up g g' ∧ g'.drop = false ∧ NOK π g' nex' := by
+    Ret (pastL cod nex nom region : CM Map (NextL S)) g fun nex' g' => Up g g' ∧ g'.drop = false ∧ NOK π g' nex' ∧
+      (nex'.th.there = nex.th.there ∨ g.bo ≤ nex'.th.there) := by
   unfold pastL
   split
-  · exact Ret.pure ⟨Up.refl g, hd, hn⟩
+  · exact Ret.pure ⟨Up.refl g, hd, hn, Or.inl rfl⟩
   · split
     · rename_i h; rw [h] at hh; cases hh
-    · exact Ret.pure ⟨Up.refl g, hd, hn⟩
+    · exact Ret.pure ⟨Up.refl g, hd, hn, Or.inl rfl⟩
     · refine Ret.bind (emit_ret _ hd (blkN_hop hn.args hn.th)) fun o g1 h1 => ?_
       obtain ⟨rfl, u1, b1, r1, bo1, -, e1, -⟩ := h1
       refine Ret.bind (setTag_ret g.bo region g1) fun _ g2 h2 => ?_
@@ -323,7 +416,7 @@ theorem pastL_ret {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm} {reg
       have u : Up g g2 := u2 g u1 (Nat.le_refl _) (by omega)
       have lab : Lab g2 g.bo := lab_new e1 bo1 e2 bo2 (t2 (u1.drop.trans hd))
       have hl := (lwf_iff _).mp (hn.laz.up u)
-      refine Ret.pure ⟨u, u.drop.trans hd, rfl, lab.1, ?_⟩
+      refine Ret.pure ⟨u, u.drop.trans hd, ⟨rfl, lab.1, ?_, ntat_none rfl _⟩, Or.inr (Nat.le_refl _)⟩
       show LWf _ _ _ _
       rw [lwf_mk, BWf, lwf_mk]
       exact ⟨sok_bunt _, by rw [FWf]; trivial, lab, ⟨hl.1, hl.2.1, by rw [BWf]; trivial⟩, hl.2.2⟩
@@ -342,14 +435,15 @@ theorem pastIfL_ret {snd : Nomm → NeedOrd → Bool} {nex : NextL S} {nom : Nom
     have u : Up g g2 := u2 g u1 (Nat.le_refl _) (by omega)
     have lab : Lab g2 g.bo := lab_new e1 bo1 e2 bo2 (t2 (u1.drop.trans hd))
     have hl := (lwf_iff _).mp (hn.laz.up u)
-    refine Ret.pure ⟨u, u.drop.trans hd, rfl, lab.1, ?_⟩
+    refine Ret.pure ⟨u, u.drop.trans hd, rfl, lab.1, ?_, ntat_none rfl _⟩
     show LWf _ _ _ _
     rw [lwf_mk, BWf, lwf_mk]
     exact ⟨sok_bunt _, hl.2.1, lab, ⟨hl.1, by rw [FWf]; trivial, by rw [BWf]; trivial⟩, hl.2.2⟩
 
-/-- **`+lazy-bound` at the invariant** (its assert is step 1). -/
+/-- **`+lazy-bound` at the invariant** (its assert is step 1); its root is `*sure` (track W25). -/
 theorem lazyBound_ret {nex : NextL S} {region : List Nat} (hd : g.drop = false) (hn : NOK π g nex) :
-    Ret (lazyBound nex region : CM Map (NextL S)) g fun nex' g' => Up g g' ∧ g'.drop = false ∧ NOK π g' nex' := by
+    Ret (lazyBound nex region : CM Map (NextL S)) g fun nex' g' => Up g g' ∧ g'.drop = false ∧ NOK π g' nex' ∧
+      nex'.laz.sure.ned = Need.none := by
   unfold lazyBound
   refine Ret.bind (emit_ret _ hd (blkN_hop hn.args hn.th)) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, r1, bo1, -, e1, -⟩ := h1
@@ -358,7 +452,7 @@ theorem lazyBound_ret {nex : NextL S} {region : List Nat} (hd : g.drop = false) 
   have u : Up g g2 := u2 g u1 (Nat.le_refl _) (by omega)
   have lab : Lab g2 g.bo := lab_new e1 bo1 e2 bo2 (t2 (u1.drop.trans hd))
   rw [if_pos hn.args]
-  refine Ret.pure ⟨u, u.drop.trans hd, rfl, lab.1, ?_⟩
+  refine Ret.pure ⟨u, u.drop.trans hd, ⟨rfl, lab.1, ?_, ntat_none rfl _⟩, rfl⟩
   show LWf _ _ _ _
   rw [lwf_mk, BWf, BWf]
   exact ⟨sok_bunt _, by rw [FWf]; trivial, lab, hn.laz.up u, trivial⟩
@@ -377,7 +471,7 @@ theorem simpleNextL_ret {goal : CGoalL S} (hd : g.drop = false) (hg : GOK π g g
     have r1 : g1.re = g.re + 1 := by rw [hg1]
     refine Ret.bind (emit_ret _ (u0.drop.trans hd) (blkN_nil rfl rfl)) fun o g2 h2 => ?_
     obtain ⟨rfl, u2, b2, r2, -, -, e2, n2⟩ := h2
-    exact Ret.pure ⟨u0.trans u2, u2.drop.trans (u0.drop.trans hd), ⟨rfl, b2, lok_ofSure (sok_reg (by omega))⟩,
+    exact Ret.pure ⟨u0.trans u2, u2.drop.trans (u0.drop.trans hd), ⟨rfl, b2, lok_ofSure (sok_reg (by omega)), ntat_ofSure _ _⟩,
       ((newE_emitted (blkN_nil rfl rfl) e2 n2).pre u0).ent⟩
   | pick z o =>
     unfold simpleNextL
@@ -389,7 +483,7 @@ theorem simpleNextL_ret {goal : CGoalL S} (hd : g.drop = false) (hg : GOK π g g
       blkN_two rfl rfl hg.1.1 (u0.blocks _ hg.1.2) hg.2.1 (u0.blocks _ hg.2.2)
     refine Ret.bind (emit_ret _ (u0.drop.trans hd) hb) fun o g2 h2 => ?_
     obtain ⟨rfl, u2, b2, r2, -, -, e2, n2⟩ := h2
-    exact Ret.pure ⟨u0.trans u2, u2.drop.trans (u0.drop.trans hd), ⟨rfl, b2, lok_ofSure (sok_reg (by omega))⟩,
+    exact Ret.pure ⟨u0.trans u2, u2.drop.trans (u0.drop.trans hd), ⟨rfl, b2, lok_ofSure (sok_reg (by omega)), ntat_ofSure _ _⟩,
       ((newE_emitted hb e2 n2).pre u0).ent⟩
 
 /-- **`+bomb` at the invariant**; its label is fresh (track W21). -/
@@ -399,7 +493,7 @@ theorem bombL_ret (miss : Option Nat) (hd : g.drop = false) (hm : ∀ x, miss = 
   unfold bombL
   refine Ret.bind (emit_ret _ hd (blkN_bom hm)) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, -, -, -, e1, n1⟩ := h1
-  exact Ret.pure ⟨u1, u1.drop.trans hd, ⟨rfl, b1, lok_ofSure (sok_bunt _)⟩, newE_emitted (blkN_bom hm) e1 n1⟩
+  exact Ret.pure ⟨u1, u1.drop.trans hd, ⟨rfl, b1, lok_ofSure (sok_bunt _), ntat_ofSure _ _⟩, newE_emitted (blkN_bom hm) e1 n1⟩
 
 /-- **`+kerf` at the invariant**: a block that is there and a register below the counter. -/
 theorem kerfN_ret {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) :
@@ -502,14 +596,20 @@ theorem tailT (hl : LiftRet lf) {cod : Bell → Option Bool} {rp : CGoalL S → 
     {p : Nomm} (hp : RunT rp) (hh : (hinted cod p).isSome = true) {π : Nat → Nat} {g : σ}
     {region : List Nat} {mq : StateT σ Option (NextL S)} {Lp : Lazy S} (hd : (HasGen.gen g).drop = false)
     (hf : Below (HasGen.gen g)) {T' : Nat → Prop} (hq : Ret mq g (Post Δ π T' g)) (np : LOK π (HasGen.gen g) Lp)
-    {T : Nat → Prop} : Ret (tailM lf cod rp p region mq Lp) g (Post Δ π T g) := by
+    (nt : ∀ x, T' x → NTat Lp x) {T : Nat → Prop} : Ret (tailM lf cod rp p region mq Lp) g (Post Δ π T g) := by
   unfold tailM
   refine Ret.bind hq fun nexB g1 h1 => ?_
-  obtain ⟨π1, w1, d1, n1, k1, -⟩ := h1
+  obtain ⟨π1, w1, d1, n1, k1, e1⟩ := h1
   refine Ret.bind (hl.ok (pastL_ret d1 n1 hh) k1 fun _ _ h => h.1.frOff) fun nexB' g2 h2 => ?_
-  obtain ⟨⟨u2, d2, n2⟩, k2⟩ := h2
+  obtain ⟨⟨u2, d2, n2, t2⟩, k2⟩ := h2
   have w2 : UpW (HasGen.gen g) π (HasGen.gen g2) π1 := w1.trans (UpW.of_up u2 π1)
-  exact (runCopyT hl (Lp := Lp) (th := nexB'.th) hp d2 (w2.1.below hf) ⟨n2.args, n2.th, np.upw w2⟩ n2.laz k2).mono
+  -- (a-w): the first part's need meets the second's target, an old one of `T'` or a new label
+  have eb := eb_lwf np
+  have nt2 : NTat Lp nexB'.th.there := by
+    by_cases hx : nexB.th.there < (HasGen.gen g).bo
+    · exact (nt _ (e1.1 hx)).retarget eb (t2.imp id fun h => Nat.le_trans w1.1.bo h)
+    · exact ntat_eb eb (t2.elim (fun h => by rw [h]; exact Nat.not_lt.mp hx) fun h => Nat.le_trans w1.1.bo h)
+  exact (runCopyT hl (Lp := Lp) (th := nexB'.th) hp d2 (w2.1.below hf) ⟨n2.args, n2.th, np.upw w2, nt2⟩ n2.laz k2).mono
     fun nex g' h => Post.trans0 w2 h
 
 end Frames
@@ -528,7 +628,7 @@ theorem emitRunT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
   refine Ret.bind (hl.ok (emit_ret b hd hb) hk fun _ _ h => h.2.1.frOff) fun o g1 h1 => ?_
   obtain ⟨⟨rfl, u1, b1, r1, -, -, e1, n1⟩, k1⟩ := h1
   exact (hp π (CGoalL.next (ofSure (lazyReg r)) (jmp0 (HasGen.gen g).bo)) region g1 (u1.drop.trans hd) (u1.below hf)
-    (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, lok_ofSure (sok_reg (by omega))⟩) k1).mono
+    (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, lok_ofSure (sok_reg (by omega)), ntat_ofSure _ _⟩) k1).mono
     fun nex g' h => Post.trans (UpW.of_up u1 π) (fun y hy => by
       subst hy; exact (newE_emitted hb e1 n1).ent) h
 
@@ -573,8 +673,8 @@ theorem hintFrameT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
     {region : List Nat} {nex : NextL S} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g))
     (hn : NOK π (HasGen.gen g) nex) (eops pops : List Pole) {K : NextL S → Nat → StateT σ Option (NextL S)}
     (hK : ∀ (π' : Nat → Nat) (g' : σ) (nexFol : NextL S) (prol : Nat), UpW (HasGen.gen g) π (HasGen.gen g') π' →
-      (HasGen.gen g').drop = false → NOK π' (HasGen.gen g') nexFol → HasB (HasGen.gen g') prol →
-      HasGen.ok (fun x => Δ x ∨ x = (HasGen.gen g).bo) g' →
+      (HasGen.gen g').drop = false → NOK π' (HasGen.gen g') nexFol → nexFol.laz.sure.ned = Need.none →
+      HasB (HasGen.gen g') prol → HasGen.ok (fun x => Δ x ∨ x = (HasGen.gen g).bo) g' →
       Ret (K nexFol prol) g' (Post Δ π' (· = prol) g')) (hk : HasGen.ok Δ g) {T : Nat → Prop} :
     Ret (lf (emit ⟨[], eops, Termin.hop nex.th⟩) >>= fun epil =>
       rq (CGoalL.next nex.laz (jmp0 epil)) region >>= fun nexFol1 =>
@@ -587,10 +687,11 @@ theorem hintFrameT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
     fun x h => h.elim Or.inl fun e => Or.inr ⟨Nat.le_of_eq e.symm, by have := (u1.below hf) _ (Or.inl b1); omega⟩
   have d1 := u1.drop.trans hd
   refine Ret.bind (hq π (CGoalL.next nex.laz (jmp0 (HasGen.gen g).bo)) region g1 d1 (u1.below hf)
-    (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, hn.laz.up u1⟩) k1) fun nexFol1 g2 h2 => ?_
+    (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, hn.laz.up u1, ntat_eb (eb_lwf hn.laz) (Nat.le_refl _)⟩) k1)
+    fun nexFol1 g2 h2 => ?_
   obtain ⟨π1, w2, d2, n2, k2, -⟩ := h2
   refine Ret.bind (hl.ok (lazyBound_ret d2 n2) k2 fun _ _ h => h.1.frOff) fun nexFol2 g3 h3 => ?_
-  obtain ⟨⟨u3, d3, n3⟩, k3⟩ := h3
+  obtain ⟨⟨u3, d3, n3, rt3⟩, k3⟩ := h3
   refine Ret.bind (hl.ok (emit_ret _ d3 (blkN_hop n3.args n3.th)) k3 fun _ _ h => h.2.1.frOff) fun prol g4 h4 => ?_
   obtain ⟨⟨rfl, u4, b4, r4, -, -, e4, ne4⟩, k4⟩ := h4
   have W : UpW (HasGen.gen g) π (HasGen.gen g4) π1 :=
@@ -598,7 +699,7 @@ theorem hintFrameT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
   -- the prologue is fresh from the start (track W21)
   have F : NewE (HasGen.gen g) (HasGen.gen g3).bo (HasGen.gen g4) :=
     (newE_emitted (blkN_hop n3.args n3.th) e4 ne4).pre ((u1.trans w2.1).trans u3)
-  exact (hK π1 g4 nexFol2 (HasGen.gen g3).bo W (u4.drop.trans d3) (n3.up u4) b4 k4).mono fun nex' g' h =>
+  exact (hK π1 g4 nexFol2 (HasGen.gen g3).bo W (u4.drop.trans d3) (n3.up u4) rt3 b4 k4).mono fun nex' g' h =>
     Post.trans W (fun y hy => by subst hy; exact F.ent) h
 
 /-! ## The case `%2` -/

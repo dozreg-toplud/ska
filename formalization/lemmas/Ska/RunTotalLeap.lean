@@ -197,6 +197,47 @@ theorem leapOK_runPre {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : 
   have h' := noAx0_of_runPre _ sup h
   exact leapOK_of h'.2.1 h'.2.2
 
+/-- The rest of `+leap` keeps the root sure need (track W25). -/
+theorem leapLoop_sure (sur : Sure S) : ∀ (ps : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S))
+    {rest : Lazy S} {bys' : List (Lazy S)}, leapLoop sur ps lab bys = some (some (rest, bys')) → rest.sure = sur
+  | [], lab, bys, rest, bys', e => by
+    unfold leapLoop at e
+    split at e
+    · cases e
+    · cases e; rfl
+  | (p, s) :: ps, lab, bys, rest, bys', e => by
+    unfold leapLoop at e
+    cases h : lazyLeap p s lab with
+    | none => rw [h] at e; cases e
+    | some x =>
+      obtain ⟨b, r⟩ := x
+      rw [h, Option.bind_some] at e
+      repeat' split at e
+      all_goals exact leapLoop_sure sur ps _ _ e
+
+theorem leap_sure {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
+    (e : leap laz q r = some (some (rest, bys))) : rest.sure = laz.sure := by
+  unfold leap at e
+  split at e
+  · cases e
+  · cases h : passBoth q r with
+    | none => rw [h] at e; cases e
+    | some pas => rw [h, Option.bind_some] at e; exact leapLoop_sure _ pas _ [] e
+
+/-- **`+leap` keeps (a-w)** (track W25): its rest has the root of the need, and an entry only at a
+label where the need had one. -/
+theorem leap_ntat {q r : Nomm} (hL : LeapOK S q r) {k : Nat} {Pl : Nat → Prop} {π : Nat → Nat} {laz rest : Lazy S}
+    {bys : List (Lazy S)} (hw : LWf (SOK k) Pl π laz) (e : leap laz q r = some (some (rest, bys))) {x : Nat}
+    (hn : NTat laz x) : NTat rest x := by
+  by_cases hx : ∃ e ∈ entries laz, e.1 = x
+  · exact ntat_none (by rw [leap_sure e]; exact hn hx) x
+  · obtain ⟨res, e', hres⟩ := hL k _ π laz (LWf.entries_and (Q := (· ≠ x)) laz hw fun e he h => hx ⟨e, he, h⟩)
+    rw [e] at e'
+    cases e'
+    exact fun ⟨e, he, h⟩ => absurd h ((lwf_nodes rest (hres rest bys rfl).1).2 e he).1.2
+
+#check @leap_ntat
+
 end Comp
 end SkaModel
 end Formalization
