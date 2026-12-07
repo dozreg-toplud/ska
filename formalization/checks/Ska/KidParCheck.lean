@@ -71,11 +71,13 @@ def soundK (n : Nat) (maps : List (List (Nat × Blob))) : List (Bool × List Nat
 #guard wits10.map (fun (l, n) => (soundK n (maps l)).all (·.1)) == wits10.map fun (l, n) => aliasReads n l
 #guard wits10.all fun (l, n) => (soundK n (maps l)).all (·.2.isEmpty)
 -- the first three straights, every map (on the fourth, the model's `+alias` of the raw map does not end
--- in 15 minutes: `AInfo` is a function, and a lookup after nested `join-info`s calls both sides)
-#guard (realNoKid.take 3).all fun p => (soundK p.1 (maps (blks p))).all fun (x : Bool × List Nat) => x.1 && x.2.isEmpty
+-- in 15 minutes: `AInfo` is a function, and a lookup after nested `join-info`s calls both sides); the third takes
+-- 78 s: the three in the full sweep `tools/sweeps/KidParCheck.lean` (re-run 2026-12-07: same), the first two here
+#guard (realNoKid.take 2).all fun p => (soundK p.1 (maps (blks p))).all fun (x : Bool × List Nat) => x.1 && x.2.isEmpty
 -- THE CORPUS (1,076 raw straights, every pass of every round: 7,628 maps, 535 (bad block, map) pairs): the
--- form holds at every one (about 8 minutes)
-#guard let r := corpusK true 2 [] true; (r.1, r.2.1, r.2.2.1, r.2.2.2.2.1) == (1076, 7628, 535, [])
+-- form holds at every one (about 7 minutes: the full sweep `tools/sweeps/KidParCheck.lean`, re-run 2026-12-07:
+-- same); here the slice `data20`
+#guard let r := corpusK true 2 (data20.map (·.idx)) true; (r.1, r.2.1, r.2.2.1, r.2.2.2.2.1) == (54, 384, 60, [])
 
 end KidParCheck
 end SkaModel

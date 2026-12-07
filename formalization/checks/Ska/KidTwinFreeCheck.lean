@@ -41,7 +41,9 @@ open Nock Compiler Opt RawInvRegCheck KidGateCheck KidLoopWitness KidSrcCheck Ki
 #guard (levelsK true mkOne 2 3 2 witMeetTwin).map (·.2.2.1) == [0]
 #guard (levelsK false mkOne 2 3 2 witMeetTwin).map (·.2.2.1) == [1]
 -- the corpus, every pass of every round
-#guard corpusK true 2 [] == (1076, 7628, 535, 1, [], [])
+-- (on all 1,076: `(1076, 7628, 535, 1, [], [])`, the full sweep: `tools/sweeps/KidTwinFreeCheck.lean`, re-run
+-- 2026-12-07: same); here the slice `data20`
+#guard corpusK true 2 (data20.map (·.idx)) == (54, 384, 60, 1, [], [])
 
 end KidTwinFreeCheck
 end SkaModel

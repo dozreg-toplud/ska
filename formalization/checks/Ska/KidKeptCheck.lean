@@ -135,8 +135,9 @@ def ctxsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax : Nat) (l : List (Nat
   (perPassK false mkOne 2 n l).map (fun x => (x.1, x.2.1)) == perPassG mkOne 2 n l && (perPassK false mkOne 2 n l).all (·.2.2)
 -- **THE CORPUS, per pass**: it holds after every pass of every round on all 1,076 raw straights (7,628
 -- maps, 535 (bad block, map) pairs, level `1` suffices), and every bad block is reached by a kept path
--- (no verdict rests on a vacuous domination)
-#guard corpusK false 2 [] == (1076, 7628, 535, 1, [], [])
+-- (no verdict rests on a vacuous domination; the full sweep: `tools/sweeps/KidKeptCheck.lean`, re-run 2026-12-07:
+-- same); here the slice `data20`
+#guard corpusK false 2 (data20.map (·.idx)) == (54, 384, 60, 1, [], [])
 
 end KidKeptCheck
 end SkaModel
