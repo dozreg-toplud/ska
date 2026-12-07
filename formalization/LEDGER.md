@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MI`'s TREE CLAUSE RESTATED; ONE LEAP WALK FOR BOTH CONSUMERS (track W28l, 2026-12-07, continuation of W28k,
+  `reports-2026-12-07/track-W28l.md`; 42f4f26c .. 4af354e2).  EXECUTED (`checks/Ska/MeanRunCheck.lean`, 36 s, the
+  `%6` check through `runG`'s gate): the tree clause before `+leap` at every sub-run and every `%6`, nothing fails
+  (met at the gate in 256 / 304 witness runs).  FINDING: W28k's clause ("the root is a register of the entry's
+  need") is not kept by a `+leap` cut (`pair (this r) (this q)` cut at axis 2 loses `r`), nor by `+split`:
+  restated as `MeanSureAt` (the root at a pure path of the need with no looks: `PRoot`, `SureRoot`), stronger,
+  kept by every cut, met by real code.  New `Ska/RunTreeFrame.lean`: a clause per entry (`AllE`), `+lazy-leap`,
+  its loop and `+leap` walked once for any clause; `DI`'s leap lemmas and `di_leap` its instances (statements
+  unchanged); `wrapEs`, `pastFork_entries` shared by `DI` and `MI`.  PROVED at `MI`: `mi_leap`, `mi_lazyBound`,
+  `mi_pastIf`, `mi_past`, `mi_pastFork`.  `full17_linked` byte-identical.
 - `DirFragDone` AT EVERY TAIL-ONLY MEMBER (track B6, 2026-12-07, continuation of B5, `reports-2026-12-07/track-B6.md`;
   31b0a5df .. 390c2be0).  `TailAnn.n7` asks `p` of `consShape` OR `sixCount q = 0` (still one constructor;
   `sixCount`, not `noSix`, because `noSix` does not look into a call's subject); `entries_tailAnn`,
