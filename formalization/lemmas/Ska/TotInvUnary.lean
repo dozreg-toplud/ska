@@ -19,7 +19,8 @@ no pessimized need.  So the four run-level clauses are INSTANCES of the soft fin
 * **`cnt_luFin`** (track U2, THEOREM at no ring): the count `GXD (keyDK _) g []` there, from
   `keyDK_runLCH` (`kur_runH`, the second instance of the run calculus) and `+kerf` (`kur_kerfD`);
 * **`downPar_luFin`** (track U3, `Ska/UnaryRunDI.lean`, THEOREM at no ring from the open steps at `DI`,
-  `UnaryDIOpen`: the run facts of `+sect` at the whole-subject run's history, OPEN, and `MonoKeep`, executed):
+  `UnaryDIOpen`: the run facts of `+sect` at the whole-subject run's history, OPEN; `MonoKeep` at `DI` is the
+  theorem `monoKeep_DI` since track U5):
   `DownPar` there (plugged in by track U4);
 * **`LUEnd g o`** (OPEN; the soft finish's counterparts in brackets): `ArgNoKey` [executed at the
   `FinState`], no defined register live at `o` modulo `unproxy` [`DFRunEnd`, O49].

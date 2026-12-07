@@ -1,5 +1,4 @@
-import lemmas.Ska.UnaryRun
-import lemmas.Ska.DownParVRunAt
+import lemmas.Ska.UnaryRunMono
 
 /-!
 # `DownPar` of the whole-subject straight from the steps at `DI` (track U3, 2026-12-07)
@@ -21,8 +20,8 @@ every `+sect` of the whole-subject run), at the cond ghost (`CondCk`: `DIRst` an
   `runEndDPV_at`) at the run kind `runKH`; it asks only `DISect` there, `DIRst` and a ghost for each `cond`.
 * **`di_luFin`**: `DI` at the `LUFin` state (stated by its run and `+kerf`; the kerned register's tree at
   `+kerf`'s hop), from a bundle at `DI` and `MonoKeep` at `DI`.
-* **`downPar_luFin`**: `DownPar` of the `LUFin` state from `UnaryDIOpen`: `DISectF` at `runKH` (OPEN) and
-  `MonoKeep` at `DI` (OPEN, EXECUTED by `checks/Ska/UnaryEndCheck.lean`, `gateM`).
+* **`downPar_luFin`**: `DownPar` of the `LUFin` state from `UnaryDIOpen`: `DISectF` at `runKH` (OPEN);
+  `MonoKeep` at `DI` is the theorem `monoKeep_DI` (`UnaryRunMono.lean`, track U5).
 -/
 
 set_option linter.unusedSectionVars false
@@ -80,11 +79,10 @@ theorem di_luFin {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) →
 /-- **What `DownPar` of the whole-subject straight asks** (track U3; track U4: at the cond ghost `CondCk`,
 whose `DIRst` and `hck` are theorems, `diRst_cond`, `ckAny_cond`): `sect`, the run facts of `+sect` at the
 whole-subject run's history (`DISectF` at `runKH`: OPEN; the n-ary side's `DISectF` is reduced to `runLCS2`
-facts, which do not apply here); `mono`: the call blocks of `mono` `&` keep `DI` (OPEN, EXECUTED at the 346
-states' runs by `checks/Ska/UnaryEndCheck.lean`, `gateM`). -/
+facts, which do not apply here).  Its field `mono` (the call blocks of `mono` `&` keep `DI`) is the theorem
+`monoKeep_DI` since track U5. -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop where
   sect : DISectF (S := S) (Map := Map) (CondCk (S := S)) runKH
-  mono : MonoKeep (fun (Gs : List (GEl S (Comp.Gen Map × CGoalL S))) (g : Comp.Gen Map) => DI Gs (GenSf.ofGen g))
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
 steps at `DI` (`UnaryDIOpen`). -/
@@ -92,8 +90,8 @@ theorem downPar_luFin (hO : UnaryDIOpen S Map) {env : CallEnv} (hr : ∀ b, env.
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map} {o sub : Nat} {g : Comp.Gen Map}
     (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) : Opt.DownPar g.blocks :=
-  downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of hO.sect) diRst_cond ckAny_cond) (gen0, CGoalL.done) hO.mono
-    hr h1 h2).dpv
+  downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of hO.sect) diRst_cond ckAny_cond) (gen0, CGoalL.done)
+    monoKeep_DI hr h1 h2).dpv
 
 #check @kuStepsGS_DI
 #check @di_luFin
