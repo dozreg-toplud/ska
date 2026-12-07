@@ -13,14 +13,15 @@ that is a theorem is plugged in: the laws `di_leap`, `di_drop`; `di_same`, `di_f
 `di_forkSure`, `di_softBond`, `di_meanBond`, `di_hop`, `di_tail` (tracks C9 to C9f); the tree steps of tracks
 C10 and C10b (`di_past`, `di_copy`, `di_split`, `di_into`, `di_simpleNext`, `di_pastIf`, `di_lazyBound`,
 `di_copyAll`, `di_leaf`, `di_pastFork`, `di_hopJoin`); the soft asks `di_kerf`, `di_lazyShut`, `di_mede`
-(track C9g).  What is open is asked by name:
+(track C9g) and `di_collapse` (here).  What is open is asked by name:
 
-* `DICollapse`: `+collapse-lazy-atom` keeps `DI` (`hcollapse`);
 * `DISect Ck`: `+sect` keeps `DI` (`hsect`), at a ghost type `Γ` whose ghosts record conds (`Ck`);
 * `DIRst Ck` and `hck`: a ghost may record the cond where a `%6` branch starts, and some ghost records each
   cond (`hrst`, `hck`).
 
-* **`runEndDPV_at`**: `RunEndDPV` from those four.
+* **`di_collapse`** (`hcollapse`, with the field's pre `LL`): `+collapse-head` at `DI` (`di_collapseHead`,
+  `di_emitBomb`), then the walk at its label with `kcsDIW_collapseGate`;
+* **`runEndDPV_at`**: `RunEndDPV` from those three.
 -/
 
 set_option linter.unusedSectionVars false
@@ -34,11 +35,121 @@ open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **`hcollapse` at `DI`** (open, track C9g section 3): `+collapse-lazy-atom` keeps `DI` on the top goal. -/
-def DICollapse (Γ : Type) : Prop :=
-  ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-    LL nex.laz s.g → collapseLazyAtomLS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) →
-    DI ((nex.goal, R, γ) :: Gs) s'
+/-! ## `hcollapse` -/
+
+/-- **A bomb block at `DI`**: `DI` holds after, the new label is below `bo`, `re` is kept, and no jump reaches
+the new label. -/
+theorem di_emitBomb {Γ : Type} {Gs : List (GEl S Γ)} {g g' : Comp.Gen Map} {sf : Map SoftCall} {o : Nat}
+    (D : DI Gs ⟨g, sf⟩) (e : (emit ⟨[], [], Termin.bom Option.none⟩ : CM Map Nat) g = some (o, g')) :
+    DI Gs ⟨g', sf⟩ ∧ o < g'.bo ∧ g.bo ≤ g'.bo ∧ g.re = g'.re ∧ ¬ Reached g'.blocks o := by
+  have e' := e
+  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e'
+  obtain ⟨rfl, rfl⟩ := e'
+  have R1 := rg_emitS (T := fun _ => True) (g := g) (b := ⟨[], [], Termin.bom Option.none⟩) D.rg
+    (fun j hj => by simp [finJumps] at hj) (fun _ _ => trivial) (fun _ j hj => by simp [finJumps] at hj)
+  have hre : g.re = (g.emitted ⟨[], [], Termin.bom Option.none⟩).re := by unfold Comp.Gen.emitted; split <;> rfl
+  exact ⟨di_neutral (NC.emit' rfl (by simp [getJmps])) e (Nat.le_of_eq hre) D R1.1, by rw [R1.2.2.2.1]; omega,
+    by rw [R1.2.2.2.1]; omega, hre, not_reached_emitted D.rg (by simp [getJmps])⟩
+
+/-- **`+collapse-head` at `DI`** (`collapseHead`): from a need whose registers are below `re` and meet
+`AskV` at the goal's target, the register and label it returns: the label below `bo`, the register below
+`re` and meeting `AskV` at the label (the need's, a fresh one, or at a fresh bomb block no jump reaches),
+for some bound `R0'` of the jumps' arguments. -/
+theorem di_collapseHead {Γ : Type} {Gs : List (GEl S Γ)} {g1 g2 : Comp.Gen Map} {sf : Map SoftCall} {ned : Need}
+    {there0 r there : Nat} (D1 : DI Gs ⟨g1, sf⟩) (ht0 : there0 < g1.bo) {R0 : Nat} (hA : ArgLt g1.blocks R0)
+    (h0 : R0 ≤ g1.re) (hned : ∀ p, NMem ned p → p < g1.re ∧ AskV Gs R0 g1.blocks there0 p)
+    (e : collapseHead ned there0 g1 = some ((r, there), g2)) :
+    DI Gs ⟨g2, sf⟩ ∧ there < g2.bo ∧ g1.bo ≤ g2.bo ∧ g1.re ≤ g2.re ∧
+      ∃ R0', ArgLt g2.blocks R0' ∧ R0' ≤ g2.re ∧ r < g2.re ∧ AskV Gs R0' g2.blocks there r := by
+  cases ned with
+  | this r' =>
+    simp only [collapseHead, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+    obtain ⟨hlt, hv⟩ := hned r' rfl
+    exact ⟨D1, ht0, Nat.le_refl _, Nat.le_refl _, R0, hA, h0, hlt, hv⟩
+  | none =>
+    simp only [collapseHead] at e
+    obtain ⟨r1, g1', e1, e⟩ := bind_some e
+    obtain ⟨rfl, rfl⟩ := re_eq e1
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+    exact ⟨D1.quiet (quiet_re _) (Nat.le_succ _), ht0, Nat.le_refl _, Nat.le_succ _, R0, hA.quiet (quiet_re _),
+      Nat.le_trans h0 (Nat.le_succ _), Nat.lt_succ_self _, Or.inr (Or.inl h0)⟩
+  | pair a b =>
+    simp only [collapseHead] at e
+    obtain ⟨r1, g1', e1, e⟩ := bind_some e
+    obtain ⟨rfl, rfl⟩ := re_eq e1
+    obtain ⟨o, g2', e2, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+    have D1' := D1.quiet (quiet_re _) (Nat.le_succ _)
+    obtain ⟨D2, ho, hbo, hre, hnr⟩ := di_emitBomb D1' e2
+    exact ⟨D2, ho, hbo, Nat.le_trans (Nat.le_succ _) (Nat.le_of_eq hre), _, D2.arg, Nat.le_refl _,
+      by rw [← hre]; exact Nat.lt_succ_self _, Or.inr (Or.inr hnr)⟩
+  | both r' a b =>
+    simp only [collapseHead] at e
+    obtain ⟨o, g2', e2, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+    obtain ⟨D2, ho, hbo, hre, hnr⟩ := di_emitBomb D1 e2
+    exact ⟨D2, ho, hbo, Nat.le_of_eq hre, _, D2.arg, Nat.le_refl _,
+      by rw [← hre]; exact (hned r' (Or.inl rfl)).1, Or.inr (Or.inr hnr)⟩
+
+/-- **`hcollapse` of `kuStepsGS_of` at `DI`** (track C9h): the look and `+collapse-head` keep `DI`
+(`D.quiet`, `di_collapseHead`); the walk at the returned label (`kcsN_walkLazyS` with `kcsDIW_collapseGate`)
+meets the root `this r` there (`di_collapseHead`'s `AskV`) and the tree's other nodes at their labels
+(below `bo` by `LL`, the field's pre; their registers the stack's, `nodes_tree`); the stack is kept. -/
+theorem di_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : Option (Nat × Nat)) (s' : GenSf Map) (hll : LL nex.laz s.g)
+    (e : collapseLazyAtomLS nex s = some (x, s')) (D : DI ((nex.goal, R, γ) :: Gs) s) :
+    DI ((nex.goal, R, γ) :: Gs) s' := by
+  unfold collapseLazyAtomLS at e
+  by_cases ha : nex.th.args ≠ []
+  · rw [if_pos ha] at e; simp at e
+  rw [if_neg ha] at e
+  by_cases hne : noneEquivalentL nex.laz = true
+  · rw [if_pos hne] at e
+    simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact D
+  rw [if_neg hne, bindS_apply] at e
+  obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+  have L := sureRequireLook_spec e1'
+  have q1 : Quiet s.g g1 := by obtain ⟨n, rfl⟩ := L.gen; exact quiet_reg _ _
+  have D1 := D.quiet q1 L.le
+  rw [bindS_apply] at e
+  obtain ⟨⟨⟨r, there⟩, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨g2, e2', rfl⟩ := liftS_some e2
+  dsimp only at e
+  have hth : JFit s.g nex.th := D.fit _ (List.mem_cons_self ..) _ _ rfl
+  have NT := nodes_tree D (List.mem_cons_self ..) (t := nex.th.there) (laz := nex.laz)
+    (fun x hx => by simp only [elEs, NextL.goal, gTree_next, List.mem_append]; exact Or.inl hx)
+  obtain ⟨D2, ht2, hbo2, hre2, R0, hA, h0, hr, hv⟩ := di_collapseHead D1
+    (Nat.lt_of_lt_of_le hth.2.1 (Nat.le_of_eq q1.2.symm)) (D.arg.quiet q1) L.le
+    (fun p hp => (L.mem p hp).elim (fun h => ⟨Nat.lt_of_lt_of_le (NT.1 p h).1 L.le, Or.inl (NT.1 p h).2⟩)
+      fun h => ⟨h.2, Or.inr (Or.inl h.1)⟩) e2'
+  rw [bindS_apply, getS_apply] at e
+  dsimp only [Option.bind] at e
+  split at e
+  · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact D2
+  rw [bindS_apply] at e
+  obtain ⟨⟨u, s3⟩, e3, e⟩ := Option.bind_eq_some_iff.mp e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have hbo : s.g.bo ≤ g2.bo := Nat.le_trans (Nat.le_of_eq q1.2.symm) hbo2
+  have W := (kcsN_walkLazyS (I := DIW ((nex.goal, R, γ) :: Gs) R0 g2.re g2)
+    (Q := fun oL sur => oL < g2.bo ∧ ∀ p, NMem sur.ned p → p < g2.re ∧ AskV ((nex.goal, R, γ) :: Gs) R0 g2.blocks oL p)
+    (fun oL sur hq => kcsDIW_collapseGate r there oL sur hq.1 h0 hq.2) there
+    (mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond)
+    ⟨⟨ht2, fun p hp => by cases hp; exact ⟨hr, hv⟩⟩, fun e he => by
+      rw [entries_mkSure] at he
+      exact ⟨Nat.lt_of_lt_of_le (hll.2 e he) hbo, fun p hp =>
+        ⟨Nat.lt_of_lt_of_le (NT.2 e he p hp).1 (Nat.le_trans L.le hre2), Or.inl (NT.2 e he p hp).2⟩⟩⟩).keep
+    _ _ _ e3 ⟨D2, Quiet.refl _, Nat.le_refl _, hA, D2.rg.lab⟩
+  exact W.1
 
 /-- **`hsect` at `DI`** (open, track C9 7.4): `+sect` keeps `DI`, reading the conds its branch ghosts
 recorded (`Ck`). -/
@@ -56,17 +167,17 @@ def DIRst {Γ : Type} (Ck : Γ → Map (Nat × List Nat) → Prop) : Prop :=
     ∃ γ', DI ((g, R, γ') :: Gs) s ∧ Ck γ' s.g.cond
 
 /-- **`RunEndDPV` assembled** (track C9h): `runEndDPV_of` at `kuStepsGS_of` with every premise that is a
-theorem plugged in; it asks only the open ones, `DICollapse`, `DISect`, `DIRst` and `hck`, at a ghost type
+theorem plugged in; it asks only the open ones, `DISect`, `DIRst` and `hck`, at a ghost type
 `Γ` with an element `γ`. -/
 theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (γ : Γ)
-    (hcollapse : DICollapse (S := S) (Map := Map) Γ) (hsect : DISect (S := S) Ck) (hrst : DIRst (S := S) Ck)
+    (hsect : DISect (S := S) Ck) (hrst : DIRst (S := S) Ck)
     (hck : ∀ (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_of (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
     di_same
     (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
-    (fun nex R γ Gs s x s' hll e D gx => hcollapse nex R γ Gs s x s' hll e D gx)
+    (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
     di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
     di_hop di_fork
     (fun laz th R γ Gs hth _ s x s' e D gx => di_forkSure laz th R γ Gs hth s x s' e D gx)
@@ -80,10 +191,13 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop} (�
     (fun laz th R γ Gs s _ D => di_drop laz th R γ Gs s D)
     hrst hck) γ
 
-#check @DICollapse
+#check @di_emitBomb
+#check @di_collapseHead
+#check @di_collapse
 #check @DISect
 #check @DIRst
 #check @runEndDPV_at
+#print axioms di_collapse
 #print axioms runEndDPV_at
 
 end Raw
