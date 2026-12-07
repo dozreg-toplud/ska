@@ -110,7 +110,8 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
     (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
     NextGCS (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
   intro sup region g0 g1 L th nex G h
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hqp G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
   rw [runPast_pure env sup hpp] at CA
   have Pq := premG_tel CA G
   obtain ⟨Qq, Rq, Gq, Nq, Resq, FSq⟩ := Hq Pq CA.rq

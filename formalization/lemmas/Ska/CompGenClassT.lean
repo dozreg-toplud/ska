@@ -191,8 +191,8 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
 /-- **The cons at entry-free goals, no premise.** -/
 theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map lib N env := by
   intro P f fp fq p q M hpp hqp Mp Mq Hp Hq sup region g0 g1 L th nex G hL h
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ :=
-    consGAt_of_run env sup hqp G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
   rw [runPast_pure env sup hpp] at CA
   exact runOKGen_consG0 lib N (spl := ConsWay.split) M (nextGC0_run Hp sup) (fun h => absurd h Bool.false_ne_true) (nextGC0_run Hq sup) CA G hL
     (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1)

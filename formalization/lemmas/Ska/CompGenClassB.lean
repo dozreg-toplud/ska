@@ -217,15 +217,20 @@ theorem ConsGAt.split {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat
     {nq np : NextL S} (C : ConsGAt false ConsWay.split L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) :
     ConsSplitAt L th g0 hed tel gS := C.how
 
+/-- The entries of a parked sure need. -/
+theorem entries_park (u : Sure S) (o : Nat) :
+    entries (mk Sure.bunt [] [(o, ofSure u)] : Lazy S) = [(o, ofSure u)] := by
+  simp [entries, bondEntries, forkEntries, entries_ofSure]
+
 theorem consGAt_of_run (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    (hq : q.pure = true) {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hq : q.pure = true ∨ (hinted env.cod q = some true ∧ entries L = []))
     (G : PremG (Map := Map) L th g0)
     (h : runLC env sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
-    ∃ (hed tel : Lazy S) (gS g2 g3 : Gen Map) (nq np : NextL S),
-      ConsGAt false ConsWay.split L th (runLC env sup p) (runPast env sup p q) region g0 g1 nex hed tel gS g2 g3 nq np := by
+    ∃ (pk : Bool) (hed tel : Lazy S) (gS g2 g3 : Gen Map) (nq np : NextL S),
+      ConsGAt pk ConsWay.split L th (runLC env sup p) (runPast env sup p q) region g0 g1 nex hed tel gS g2 g3 nq np ∧
+      (q.pure = true → pk = false) ∧ (hinted env.cod q = some true → pk = false → ∀ x, FitsS hed.sure x) := by
   obtain ⟨hed, tel, o, gS, gH, g2, g3, nh, nq, np, hs, hph, h3, h4, hcp⟩ := runLC_consG_apart env sup h
-  obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hq hph
-  subst nh; subst gH
   obtain ⟨rfl, eo, WS⟩ := splitL_okD hs G.drop (fun e he => by
     obtain ⟨_, hlt, B, th', hb'⟩ := G.goal.lab e he
     exact ⟨hlt, B, _, hb'⟩)
@@ -237,10 +242,48 @@ theorem consGAt_of_run (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
   obtain ⟨PS, PPS, -, -⟩ := WS0
   have GE : GrowU g0 (g0.emitted ⟨[], [], Termin.hop th⟩) :=
     growU_emit (jumpsBelow_hop G.goal.jmp.1 G.goal.jmp.2) G.up
-  refine ⟨hed, tel, gS, g2, g3, nq, np, ⟨hs, eo, WS, PPS.bo⟩, PPS.drop.trans dE, ?_, ?_, GE.trans PPS.growU,
-    luh, lut, fun e he => Or.inl (qh e he), qt, h3, h4, hcp, hc, eth⟩
-  · have := PPS.re; simp only [emitted_re] at *; omega
-  · rw [PPS.cond]; rfl
+  have dS : gS.drop = false := PPS.drop.trans dE
+  have reS : g0.re ≤ gS.re := by have := PPS.re; simp only [emitted_re] at *; omega
+  have cdS : gS.cond = g0.cond := by rw [PPS.cond]; rfl
+  have GS : GrowU g0 gS := GE.trans PPS.growU
+  have CS : ConsSplitAt L th g0 hed tel gS := ⟨hs, eo, WS, PPS.bo⟩
+  have bS : gS.bo = g0.bo + 1 := PPS.bo
+  rcases hq with hqp | ⟨hh, hL⟩
+  · obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hqp hph
+    subst e1; rw [e2] at h3
+    refine ⟨false, hed, tel, gS, g2, g3, nq, np, ⟨CS, dS, reS, cdS, GS, luh, lut, fun e he => Or.inl (qh e he), qt,
+      h3, h4, hcp, hc, eth⟩, fun _ => rfl, fun hh' => ?_⟩
+    simp [hinted_pure env.cod q hqp] at hh'
+  · rcases pastL_hinted hh hph with ⟨e1, e2, hn, hsm, hf⟩ | ⟨rfl, rfl⟩
+    · subst e1; rw [e2] at h3
+      refine ⟨false, hed, tel, gS, g2, g3, nq, np, ⟨CS, dS, reS, cdS, GS, luh, lut, fun e he => Or.inl (qh e he), qt,
+          h3, h4, hcp, hc, eth⟩, fun hqp => ?_, fun _ _ x => ?_⟩
+      · simp [hinted_pure env.cod q hqp] at hh
+      · exact ⟨by rw [hn]; trivial, looks_small hsm x⟩
+    · have eH : entries hed = [] := by
+        cases e : entries hed with
+        | nil => rfl
+        | cons x xs =>
+          have := qh x (by rw [e]; exact List.mem_cons_self ..)
+          rw [hL] at this; cases this
+      obtain ⟨hs0, rfl⟩ : ∃ hs0, hed = ofSure hs0 := ⟨_, eq_ofSure_of_entries eH⟩
+      have hj : 1 ≤ g0.bo := G.bo
+      refine ⟨true, Lazy.mk Sure.bunt [] [(g0.bo + 1, ofSure hs0)], tel, (gS.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged
+        (g0.bo + 1) region, g2, g3, nq, np, ⟨⟨hL, hs0, gS, CS, rfl, rfl⟩, ?_, ?_, ?_, ?_, ?_, lut, fun e he => Or.inr rfl, qt,
+        ?_, ?_, hcp, hc, eth⟩, fun hqp => ?_, fun _ h => absurd h (by decide)⟩
+      · simp only [tagged_drop, emitted_drop]; exact dS
+      · simp only [tagged_re, emitted_re]; exact reS
+      · rw [tagged_cond, emitted_cond]; exact cdS
+      · rw [← bS]
+        exact GS.trans ((growU_emit (b := ⟨[], [], Termin.hop (jmp0 g0.bo)⟩)
+          (jumpsBelow_hop (by simp only [jmp0]; omega) (by simp only [jmp0]; omega)) (GS.up G.up)).trans
+          (growU_tagged _ _ _))
+      · intro e he
+        rw [List.mem_cons, entries_park, List.mem_singleton] at he
+        rcases he with rfl | rfl <;> simp [ofSure]
+      · rw [bS] at h3; exact h3
+      · rw [bS] at h4; exact h4
+      · simp [hinted_pure env.cod q hqp] at hh
 
 /-- **The pair of `[5 p q]` (and `[2 p q]`) as a cons with given halves**:
 `q` under `%next (lazy-from-reg a+1) th`, `p` under `%next (lazy-from-reg a)
@@ -724,11 +767,6 @@ theorem consHow_apart (h : ConsHow false spl L th region g0 hed tel gS) (G : Pre
   | given =>
     obtain ⟨rfl, u, hu, tu, gh, rfl, rfl, rfl⟩ := h
     exact fun r h1 h2 => gh.apart h1 h2
-
-/-- The entries of a parked sure need. -/
-theorem entries_park (u : Sure S) (o : Nat) :
-    entries (mk Sure.bunt [] [(o, ofSure u)] : Lazy S) = [(o, ofSure u)] := by
-  simp [entries, bondEntries, forkEntries, entries_ofSure]
 
 /-- **The parked halves, read off** (B12): the goal and `q`'s half are
 entry-free, `p`'s half is `[bunt ~ [g0.bo+1 hs]]` with `hs` the split's half

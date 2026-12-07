@@ -272,7 +272,8 @@ theorem nextGC0_consPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → P
     (Hp : NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) :
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
   intro sup region g0 g1 L th nex G hL h
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hqp G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
   have rq := CA.rq
   unfold runPast at rq
   obtain ⟨nq0, g2a, -, hpast⟩ := bind_some rq
