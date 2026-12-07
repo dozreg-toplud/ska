@@ -514,6 +514,58 @@ theorem forkSureO_bind {σ β : Type} (lf : ∀ {α : Type}, CM Map α → State
       (forkSureO lf sur o >>= fun t => f t.1.1 t.1.2 t.2) := by
   simp only [forkSureO, bind_assoc, pure_bind]
 
+/-- **`+fork-sure` changes the blocks only at `o0`, `o1` and the label it takes** (track C9k), keeps `cond`
+and takes one label. -/
+theorem forkSure_frame {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Sure S × Sure S}
+    (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) :
+    g'.bo = g.bo + 1 ∧ g'.cond = g.cond ∧
+      ∀ x, x ≠ o0 → x ≠ o1 → x ≠ g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x := by
+  unfold forkSure at e
+  obtain ⟨⟨n0, n1⟩, gK, hK, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨-, rfl⟩ := e
+  unfold forkNeed at hK
+  obtain ⟨⟨m0, m1⟩, gN, hN, h⟩ := bind_some hK
+  obtain ⟨⟨kk, rfl⟩, -⟩ := forkNeedGo_spec _ _ _ _ _ hN
+  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply] at h
+  cases hd : g.drop <;>
+    simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, if_true, Option.bind_some,
+      Option.some.injEq, Prod.mk.injEq] at h <;> obtain ⟨-, rfl⟩ := h
+  · exact ⟨rfl, rfl, fun x h0 h1 h2 => by simp [HoonMap.get_put, h0, h1, h2]⟩
+  · exact ⟨rfl, rfl, fun _ _ _ _ => rfl⟩
+
+/-- **`forkSureO` keeps what `MeanTie` reads** (track C9k; W28p's `hforkSureK`): from a state whose blocks are
+below `bo` (`LabLt`), the two `oo` take fresh labels and `+fork-sure` puts blocks only there and at the label
+it takes, keeping `cond`: `TieKeep`, `LabLt` after, `bo` up. -/
+theorem forkSureO_tie {sur : Sure S} {o : Nat} {s s' : GenSf Map} {x : (Nat × Nat) × (Sure S × Sure S)}
+    (L : LabLt s.g) (e : forkSureO (fun m => liftS m) sur o s = some (x, s')) :
+    TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo := by
+  unfold forkSureO at e
+  obtain ⟨o0, s1, e1, e⟩ := stateT_bind_some e
+  obtain ⟨o1, s2, e2, e⟩ := stateT_bind_some e
+  obtain ⟨p, s3, e3, e⟩ := stateT_bind_some e
+  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have e1' := (liftS_run e1).1
+  have e2' := (liftS_run e2).1
+  have e3' := (liftS_run e3).1
+  simp only [oo, Option.some.injEq, Prod.mk.injEq] at e1' e2'
+  obtain ⟨rfl, h1⟩ := e1'
+  obtain ⟨rfl, h2⟩ := e2'
+  rw [← h2, ← h1] at e3'
+  obtain ⟨hbo, hc, hk⟩ := forkSure_frame e3'
+  dsimp only at hbo hc hk ⊢
+  have keep : ∀ y, y < s.g.bo → HoonMap.get s3.g.blocks y = HoonMap.get s.g.blocks y :=
+    fun y hy => hk y (by omega) (by omega) (by omega)
+  refine ⟨⟨fun r ⟨o', i, b, op, hb, hi, hd⟩ => ⟨o', i, b, op, ?_, hi, hd⟩, fun r h => by rw [hc]; exact h⟩,
+    fun k b hb => ?_, by omega⟩
+  · rw [keep o' (L o' b hb)]; exact hb
+  · refine Nat.lt_of_not_le fun hk' => ?_
+    have h3 : HoonMap.get s3.g.blocks k = HoonMap.get s.g.blocks k := hk k (by omega) (by omega) (by omega)
+    cases h : HoonMap.get s.g.blocks k with
+    | none => rw [h3, h] at hb; cases hb
+    | some b' => have := L k b' h; omega
+
 /-- **The fork step of a `%6` arm** (track C9j), from the arm's start `s0` (goal `%next laz th`) to `s2`, whose
 branch goals are `%next l0 th0` and `%next l1 th1`: `+re` then `+fork` (`sixNextForkCS`), or the two `oo` then
 `+fork-sure` (`forkSureO`, `sixNextSimpleCS`). -/
@@ -1763,6 +1815,8 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @kurs_sixNextSimple
 #check @kur_copyAll
 #check @kurs_sixNext
+#check @forkSure_frame
+#check @forkSureO_tie
 #check @KUStepsS
 #print axioms kurs_sixNext
 #print axioms kurs_finS
