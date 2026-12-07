@@ -146,11 +146,28 @@ theorem qm_needOrdAllocRegs : ∀ (bNed : NeedOrd), QM (Map := Map) (needOrdAllo
     exact QM.bind' QM.re' fun _ => QM.bind' (qm_needOrdAllocRegs p) fun _ => QM.bind' (qm_needOrdAllocRegs q) fun _ =>
       QM.ite' _ QM.crash (QM.pure' _)
 
+/-- `+need-ord-alloc-regs` keeps what `MeanTie` reads (track C9f): it only allocates registers. -/
+theorem tieGrow_needOrdAllocRegs : ∀ (bNed : NeedOrd), TieGrow (Map := Map) (needOrdAllocRegs bNed)
+  | NeedOrd.none => by unfold needOrdAllocRegs; exact TieGrow.pure' _
+  | NeedOrd.this => by
+    unfold needOrdAllocRegs; exact TieGrow.bind' TieGrow.re' (Raw.FreshNJ.ofQM QM.re') fun _ => TieGrow.pure' _
+  | NeedOrd.pair p q => by
+    unfold needOrdAllocRegs
+    exact TieGrow.bind' (tieGrow_needOrdAllocRegs p) (Raw.FreshNJ.ofQM (qm_needOrdAllocRegs p)) fun _ =>
+      TieGrow.bind' (tieGrow_needOrdAllocRegs q) (Raw.FreshNJ.ofQM (qm_needOrdAllocRegs q)) fun _ =>
+        TieGrow.ite' _ TieGrow.crash (TieGrow.pure' _)
+  | NeedOrd.both p q => by
+    unfold needOrdAllocRegs
+    exact TieGrow.bind' TieGrow.re' (Raw.FreshNJ.ofQM QM.re') fun _ =>
+      TieGrow.bind' (tieGrow_needOrdAllocRegs p) (Raw.FreshNJ.ofQM (qm_needOrdAllocRegs p)) fun _ =>
+        TieGrow.bind' (tieGrow_needOrdAllocRegs q) (Raw.FreshNJ.ofQM (qm_needOrdAllocRegs q)) fun _ =>
+          TieGrow.ite' _ TieGrow.crash (TieGrow.pure' _)
+
 theorem nc_runLC_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL S) (region : List Nat)
     (hgj : GoalJ NoA goal) : NC (Map := Map) (runLC env sup (Nomm.n0 ax) goal region) := by
   unfold runLC
   refine NC.ite' _ (nc_bombL _) (NC.bind' (nc_simpleNextL _ hgj) fun nex => NC.ite' _ (NC.pure' _) ?_)
-  split <;> first | exact NC.pure' _ | exact ⟨fun _ _ => BTrip.fail, fun _ _ _ _ h => by cases h⟩
+  split <;> first | exact NC.pure' _ | exact NC.fail
 
 theorem nc_runLC_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat)
     (hg : ∀ laz th, goal ≠ CGoalL.next laz th) : NC (Map := Map) (runLC env sup (Nomm.n1 k) goal region) := by
@@ -366,7 +383,7 @@ theorem kur_consG (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam 
     fun goal' => kur_preA fun hg' => ?_
   · cases goal with
     | done =>
-      refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun r => ?_
+      refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun r => ?_
       refine kur_bind (Kg.toKUBinI.tailK hl (Dx.emit0 _ rfl _) (fun _ => lazyReg r) (fun _ => []) _ R γ Gs rfl
         (by nc_jmps) fun _ _ => ⟨tailJ_nil rfl, tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
         fun o => ?_
@@ -408,7 +425,7 @@ theorem kur_n3G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUSteps
   cases goal with
   | pick z o =>
     obtain ⟨hz, ho⟩ := goalJ_pick_iff.mp hgj
-    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun r => ?_
+    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun r => ?_
     exact kur_tail hl (hp R γ Gs) noA_jmp0 _ (Dx.emit0 _ rfl _) (fun _ => lazyReg r) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega)
       (keepI_pre (Kg.tail _ (fun _ => lazyReg r) (fun _ => []) _ R γ Gs _ rfl (by nc_jmps)) fun _ _ => ⟨tailJ_goal rfl,
@@ -417,7 +434,7 @@ theorem kur_n3G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUSteps
     refine kur_bind (kurs_rb (ro := fun _ => []) ((Kg.same _).lift hl ⟨nc_doneBlocks, rgk_doneBlocks⟩
       (kur_post (P := fun _ => True) St.doneBlocks fun _ _ _ _ e _ => labNil_doneBlocks e)) fun _ y => kur_cnt0 _ y) fun a => ?_
     rcases a with ⟨o0, o1⟩
-    refine kur_bind (kurs_reK Dx hl (Kg.same _) (NCR.ofQM QM.re') (F := fun g => LabNil o0 g ∧ LabNil o1 g)
+    refine kur_bind (kurs_reK Dx hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (F := fun g => LabNil o0 g ∧ LabNil o1 g)
       (fun _ h => h) _) fun r => ?_
     exact kur_tail hl (hp R γ Gs) noA_jmp0 _ (Dx.emit0 _ rfl _) (fun _ => lazyReg r) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega)
@@ -431,7 +448,7 @@ theorem kur_n3G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUSteps
     · refine kur_bind (kur_conseq (Kg.forlK hl St r o laz th R γ Gs hgj.th) (fun _ h => h _ rfl) (fun _ _ h => h)
         (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun x => ?_
       rcases x with ⟨z, o'⟩
-      refine kur_bind (kurs_reK Dx hl (Kg.same _) (NCR.ofQM QM.re') (F := fun g => LabNil z g ∧ LabNil o' g)
+      refine kur_bind (kurs_reK Dx hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (F := fun g => LabNil z g ∧ LabNil o' g)
         (fun _ h => h) _) fun r' => ?_
       exact kur_tail hl (hp R γ Gs) noA_jmp0 _ (Dx.emit0 _ rfl _) (fun _ => lazyReg r') region (fun _ y => by
         simp only [lazyReg, flattenNeed, List.count_append]; omega)
@@ -451,8 +468,8 @@ theorem kur_n4G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUSteps
   unfold n4G
   cases goal with
   | done =>
-    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun _ => ?_
-    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun arg => ?_
+    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun _ => ?_
+    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun arg => ?_
     exact kur_tail hl (hp R γ Gs) noA_jmp0 _ (Dx.emit _ _ [arg] fun y => by
       simp [blockDefs, aliasDst, sarG]; simp only [List.count_cons, List.count_nil]; omega) (fun _ => lazyReg arg) region
       (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
@@ -460,8 +477,8 @@ theorem kur_n4G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUSteps
         tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
   | pick z o =>
     obtain ⟨hz, ho⟩ := goalJ_pick_iff.mp hgj
-    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun _ => ?_
-    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun arg => ?_
+    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun _ => ?_
+    refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun arg => ?_
     exact kur_tail hl (hp R γ Gs) noA_jmp0 _ (Dx.emit _ _ [arg] fun y => by
       simp [blockDefs, aliasDst, sarG]; simp only [List.count_cons, List.count_nil]; omega) (fun _ => lazyReg arg) region
       (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
@@ -475,10 +492,10 @@ theorem kur_n4G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUSteps
     · cases a with
       | some x => exact kur_pure (fun _ h => h x rfl) (fun y => Nat.le_refl _)
       | none =>
-        refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun r => ?_
+        refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun r => ?_
         exact kur_ite _ (kur_pure (fun _ _ => Or.inl rfl) (fun y => by simp)) kur_fail
     · rcases x with ⟨pro, th'⟩
-      refine kur_bind (kurs_reK Dx hl (Kg.same _) (NCR.ofQM QM.re') (F := fun g => ForlAt th' th g) (fun _ h => h) _)
+      refine kur_bind (kurs_reK Dx hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (F := fun g => ForlAt th' th g) (fun _ h => h) _)
         fun arg => ?_
       exact kur_tail hl (hp R γ Gs) noA_jmp0 _ (Dx.emit _ _ [arg] fun y => by
         simp [blockDefs, aliasDst, sarG]; simp only [List.count_cons, List.count_nil]; omega) (fun _ => lazyReg arg) region
@@ -499,8 +516,8 @@ theorem kur_n5G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam IG
     kurT π (IG ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (n5G lf cod col rp rq p goal region)
       (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D Xq (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold n5G
-  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun rp' => ?_
-  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun rq' => ?_
+  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun rp' => ?_
+  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun rq' => ?_
   have TL : ∀ (G : CGoalL S) (b : Blob) (ri : List Nat) (P : σ → Prop), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
       blockDefs b = [] → (∀ y, ([rq'] ++ [rp']).count y ≤ ri.count y) → (∀ s, P s → TailJ G b (π s)) →
       kurT π (IG ((G, R, γ) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => [rq'] ++ [rp']) D Xq
@@ -590,8 +607,8 @@ theorem kur_n6G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam IG
     (Kg.join _ nex0.laz nex1.laz yes nex1.th goal γ0 γ1 R γ Gs rfl (by nc_jmps) rfl)) fun nuh => ?_
   have F3 : BoMono π fun s => nuh < (π s).bo ∧ (yes < (π s).bo ∧ (LL nex0.laz (π s) ∧ LL nex1.laz (π s))) :=
     fun s s' k h => ⟨Nat.lt_of_lt_of_le h.1 k, Nat.lt_of_lt_of_le h.2.1 k, F01 s s' k h.2.2⟩
-  refine kur_bind (kurs_rbF F3 (rbs_liftS hl (Kg.same _) (NCR.ofQM (QM.setTag' _ _)) (Dx.setTag _ _)) _) fun _ => ?_
-  refine kur_bind (kurs_rbF F3 (rbs_liftS hl (Kg.same _) (NCR.ofQM (QM.setTag' _ _)) (Dx.setTag _ _)) _) fun _ => ?_
+  refine kur_bind (kurs_rbF F3 (rbs_liftS hl (Kg.same _) (NCR.ofQM (QM.setTag' _ _) (TieGrow.setTag' _ _)) (Dx.setTag _ _)) _) fun _ => ?_
+  refine kur_bind (kurs_rbF F3 (rbs_liftS hl (Kg.same _) (NCR.ofQM (QM.setTag' _ _) (TieGrow.setTag' _ _)) (Dx.setTag _ _)) _) fun _ => ?_
   refine kur_ite _ kur_fail (kur_ite _ kur_fail ?_)
   refine kur_bind (kur_conseq (kur_addI ((kuStepsI_true (S := S)).lift hl (NC.liftO' _)
       (kur_pastFork Ss cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p))
@@ -667,7 +684,7 @@ theorem kur_n11dG (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam 
     exact (Kg.toKUBinI.copyK hl St nexToke nexFol'.laz ht R γ Gs)
   · refine kur_bind (Kg.simpleNextK Dx hl goal hgj R γ Gs) fun nex => kur_preA fun hn => ?_
     refine kur_bind (Kg.pastIfK Dx hl snd nex q region hn R γ Gs) fun nex' => kur_preA fun hn' => ?_
-    refine kur_bind (kurs_kuF hl (Kg.same _) (boMono_ll nex'.laz) (NCR.ofQM QM.re') (Dx.re' _)) fun toke => ?_
+    refine kur_bind (kurs_kuF hl (Kg.same _) (boMono_ll nex'.laz) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun toke => ?_
     refine kur_bind (kur_emitF Dx hl (boMono_ll nex'.laz) _ _ rfl (Kg.hop _ nex'.laz nex'.th R γ Gs rfl (by nc_jmps) rfl))
       fun epil => ?_
     refine kur_bindE (kur_conseq (kur_frame (hq R γ Gs (CGoalL.next nex'.laz (jmp0 epil)) region goalJ_jmp0) [toke]
@@ -706,8 +723,8 @@ theorem kur_n12G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Fg : GFam I
   refine kur_bind (kur_conseq (hkf nex R γ Gs hn) (fun _ _ => trivial) (fun _ _ h => h) (fun y => Nat.le_refl _)
     (fun _ _ => Nat.le_refl _)) fun x => ?_
   rcases x with ⟨out, pro⟩
-  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun rPath => ?_
-  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun rRef => ?_
+  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun rPath => ?_
+  refine kur_bind (kurs_ku hl (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun rRef => ?_
   refine kur_bind (Kg.toKUBinI.tailK hl (ro := [rPath] ++ [rRef])
     (Dx.emit _ _ _ fun y => by
       simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega)
@@ -778,7 +795,7 @@ theorem kurs_callArg {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
       liftS (copyL nexSub nexFol.laz)) (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq)
       (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   refine kur_bind (kur_conseq (Q' := fun x s => LG goal s.g ∧ ∀ q ∈ flattenNeed x, q < s.g.re)
-    (kur_frame ((Kg.same _).lift kuLift_liftS (NCR.ofQM (qm_needOrdAllocRegs bNed))
+    (kur_frame ((Kg.same _).lift kuLift_liftS (NCR.ofQM (qm_needOrdAllocRegs bNed) (tieGrow_needOrdAllocRegs bNed))
     (kur_post (P := fun _ => True) (kus_needOrdAllocRegs Dx bNed) fun _ _ _ _ e _ => needOrdAllocRegs_lt bNed e)) (sarG goal)
     (F := fun s => LG goal s.g) (boMono_lg goal)) (fun _ h => ⟨trivial, h⟩) (fun _ _ h => ⟨h.2, h.1⟩)
     (fun y => by simp) (fun _ _ => Nat.le_refl _)) fun subNed => ?_
@@ -851,8 +868,8 @@ theorem kurs_callLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     refine kur_bind (Kg.simpleNextK Dx kuLift_liftS goal hgj R γ Gs) fun nex => kur_preA fun hn => ?_
     refine kur_bind (Kg.kerfK Dx nex hn R γ Gs) fun a => ?_
     rcases a with ⟨out, pro⟩
-    refine kur_bind (kurs_ku kuLift_liftS (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun rSub => ?_
-    refine kur_bind (kurs_ku kuLift_liftS (Kg.same _) (NCR.ofQM QM.re') (Dx.re' _)) fun rFol => ?_
+    refine kur_bind (kurs_ku kuLift_liftS (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun rSub => ?_
+    refine kur_bind (kurs_ku kuLift_liftS (Kg.same _) (NCR.ofQM QM.re' TieGrow.re') (Dx.re' _)) fun rFol => ?_
     refine kur_bind (Kg.toKUBinI.tailK kuLift_liftS (ro := [rSub] ++ [rFol]) (Dx.emit _ _ _ fun y => by
         simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega)
       (fun _ => lazyReg rFol) (fun _ => [lazyReg rSub]) _ R γ Gs rfl (by nc_jmps) fun _ _ => ⟨tailJ_goal rfl,
@@ -925,7 +942,7 @@ theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
   · exact kur_fail
   · rename_i bNed _
     have triv : BoMono (Map := Map) GenSf.g fun _ => True := fun _ _ _ _ => trivial
-    refine kur_bind (kurs_kuF kuLift_liftS (Kg.same _) (boMono_lg goal) (NCR.ofQM (qm_needOrdAllocRegs bNed))
+    refine kur_bind (kurs_kuF kuLift_liftS (Kg.same _) (boMono_lg goal) (NCR.ofQM (qm_needOrdAllocRegs bNed) (tieGrow_needOrdAllocRegs bNed))
       (kur_conseq (kur_frame (kus_needOrdAllocRegs Dx bNed) (sarG goal)
       (F := fun _ => True) fun _ _ _ _ => trivial) (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial)
       (fun y => by simp) (fun _ _ => Nat.le_refl _))) fun subNed => ?_

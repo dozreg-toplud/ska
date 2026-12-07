@@ -261,59 +261,6 @@ theorem kc_walkBonds {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KC (f o
     exact KC.bind' (kc_walkLazy hf o l) fun _ => kc_walkBonds hf rest
 end
 
-mutual
-theorem kc_splitLoop : ∀ (laz : Lazy S) (o : Nat), KC (splitLoop laz o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [splitLoop]
-    refine KC.bind' (kc_splitSure _ _) fun x => ?_
-    obtain ⟨sh, st⟩ := x
-    exact KC.ite' _ (KC.pure' _) (KC.bind' (kc_splitForks f) fun y => KC.bind' (kc_splitBonds b) fun z => KC.pure' _)
-
-theorem kc_splitForks : ∀ (f : List (ForkE S)), KC (splitForks f : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [splitForks]; exact KC.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [splitForks]
-    exact KC.bind' (kc_splitLoop y oy) fun _ => KC.bind' (kc_splitLoop n on) fun _ =>
-      KC.bind' (kc_splitForks rest) fun _ => KC.pure' _
-
-theorem kc_splitBonds : ∀ (b : List (Nat × Lazy S)), KC (splitBonds b : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [splitBonds]; exact KC.pure' _
-  | (o, l) :: rest => by
-    rw [splitBonds]
-    exact KC.bind' (kc_splitLoop l o) fun _ => KC.bind' (kc_splitBonds rest) fun _ => KC.pure' _
-end
-
-mutual
-theorem kc_intoLoopL (axe : Nat) : ∀ (laz : Lazy S) (o : Nat), KC (intoLoopL axe laz o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [intoLoopL]
-    refine KC.bind' (kc_intoSure _ _ _) fun x => ?_
-    obtain ⟨sh, st⟩ := x
-    exact KC.ite' _ (KC.pure' _) (KC.bind' (kc_intoForks axe f) fun y => KC.bind' (kc_intoBonds axe b) fun z => KC.pure' _)
-
-theorem kc_intoForks (axe : Nat) : ∀ (f : List (ForkE S)), KC (intoForks axe f : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [intoForks]; exact KC.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [intoForks]
-    exact KC.bind' (kc_intoLoopL axe y oy) fun _ => KC.bind' (kc_intoLoopL axe n on) fun _ =>
-      KC.bind' (kc_intoForks axe rest) fun _ => KC.pure' _
-
-theorem kc_intoBonds (axe : Nat) : ∀ (b : List (Nat × Lazy S)),
-    KC (intoBonds axe b : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [intoBonds]; exact KC.pure' _
-  | (o, l) :: rest => by
-    rw [intoBonds]
-    exact KC.bind' (kc_intoLoopL axe l o) fun _ => KC.bind' (kc_intoBonds axe rest) fun _ => KC.pure' _
-end
-
-theorem kc_splitL (nex : NextL S) : KC (splitL nex : CM Map (Lazy S × Lazy S × Nat)) := by
-  unfold splitL
-  exact KC.bind' (KC.emit' _) fun _ => KC.bind' (kc_splitLoop _ _) fun _ => KC.pure' _
-
-theorem kc_intoL (nex : NextL S) (axe : Nat) : KC (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) := by
-  unfold intoL
-  exact KC.bind' (KC.emit' _) fun _ => KC.bind' (kc_intoLoopL _ _ _) fun _ => KC.pure' _
-
 theorem kc_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : KC (medeL th som laz : CM Map Nat) := by
   unfold medeL
   refine KC.bind' (KC.emit' _) fun o => KC.bind' KC.get' fun g => KC.ite' _ (KC.pure' _) ?_
