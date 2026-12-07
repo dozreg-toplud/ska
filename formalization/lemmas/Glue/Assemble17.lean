@@ -259,9 +259,11 @@ structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun N
 /-- **`UnaryAtR` at `refS`** from `UnaryLeaves17` (the one place K's gate enters `gap17`). -/
 theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc)
+    (hR : Route14 Ar env jet fold frozen bf)
+    (hT : UnaryKeeps Ar OptTotal (fun st b => UnaryRun Ar st b ∧ st.hot = A 0) KeyScc)
     (hU : UnaryLeaves17 Ar D) : UnaryAtR Ar (refS D) true :=
-  unaryAtR_of refS_true hR.optimize hT (unaryOutD_of_gate hR.compileUnary flagsLoob_good hU.env) hU.cache
+  unaryAtR_of refS_true hR.optimize (fun st b sc r hw => hT st b sc r ⟨hw.1, hw.2 rfl⟩)
+    (unaryOutD_of_gate hR.compileUnary flagsLoob_good hU.env) hU.cache
 
 /-- **The returns leaves of `gap17`** (T, I; G7, 2026-12-01): what "the compile step returns
 where the reference answers" and "the root bell has a whole-subject form" reduce to

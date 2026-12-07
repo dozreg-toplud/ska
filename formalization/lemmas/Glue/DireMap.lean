@@ -203,13 +203,13 @@ theorem direParts_of {UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd �
   unaryKeeps := by
     intro st b sc r hw hs hg hu
     by_cases hh : st.hot = A 0
-    · obtain ⟨⟨env, snd, nm, hd, hf⟩, hm, hn⟩ := hUL st b sc r hw hs hg hh hu
+    · obtain ⟨⟨env, snd, nm, hd, hf⟩, hm, hn⟩ := hUL st b sc r hw.1 hs hg hh hu
       refine ⟨optTotal_unaryForm (fun s h => hUF _ _ _ _ _ _ hd h) hf,
         fun b' s h => hg.inCls.1 b' s (hm b' s h), fun b' s h => ?_⟩
       rcases hn b' s h with h1 | h1
       · exact hg.inCls.2 b' s h1
-      · exact optTotal_finForm hNF hw h1
-    · exact hH st b sc r hw hs hg hh hu
+      · exact optTotal_finForm hNF hw.1 h1
+    · exact hH st b sc r hw.1 hs hg hh hu
   leaves := ⟨fun st b e r hw hg hh he hc => by
     obtain ⟨hret, hn⟩ := hNL st b e r hw hg hh he hc
     have hcl : ∀ b' s, FinMap.get r.2.nary b' = some s → OptTotal s := fun b' s h => by
