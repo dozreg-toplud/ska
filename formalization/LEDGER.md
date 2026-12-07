@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+sect` FROM THE `%6`'S START; THE FRAME OF OLD BLOCKS; FOUR FIELDS OF `SoftEmitOK` FROM THE RUN
+  (track W19, 2026-12-07, `reports-2026-12-07/track-W19.md`; ce3c160c, 047050e0, a1e7d3af,
+  875c47c4, 7a0e893c).  `Up.putSince` (`Up.step` at `k := g0.bo`): `sectThread_ret`, `sect_ret`,
+  `branchesT` take the `%6`'s start and give the growth from it; `forkLoop_ret` / `forkL_ret` make
+  the join since their start.  `UpP.frm`: an untagged old block keeps `par` and `fin`, and its body
+  only gains ops in front; `Up.body` says so; `Up.put` asks the frame at an untagged old label
+  (vacuous at its sites).  W17's `monoTryLoop_ext` folded into `monoTryLoop_ret` (`ExtW`,
+  `ret_emit`, `ret_reW`, `TopNe` moved to `RunTotalRun`).  `SoftHeads` widened to `SoftEntG`;
+  `softEnt_fin` gives `SoftEmitOK`'s `drop`, `key`, `kin`, `out` where `+soft-done` starts.
+  AUDITED from the code (not asked): every `+add-ops` writes a block its arm just emitted, a tagged
+  lazy entry, or the soft head; after the run `+coerce-lazy`'s `sure-loop` also writes at the run's
+  entry.  Left: the shapes (they need a soft-label growth fact in `Post` for `+sect`'s lift), the
+  sock, `req`, `CutOK`, `SoftDisj`, and `NoInto` of the run's entry.  `full17_linked`
+  byte-identical; axioms propext / Classical.choice / Quot.sound.
 - THE RUN'S CALCULUS AT ANY MEASURE (track O35, 2026-12-07, `reports-2026-12-07/track-O35.md`;
   09fa341b, ead8b205, da76b61a, 39f8eec6).  `KUSteps` and `KUStepsS` take a measure `D`; the tails
   `kur_tail`, `kur_bin`, `kum_bin`, the soft run's lift, and the step helpers (`kurs_ku`, `kurs_kuF`,
