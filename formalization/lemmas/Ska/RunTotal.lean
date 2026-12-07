@@ -93,6 +93,14 @@ theorem spec {α : Type} {m : StateT σ Option α} {g : σ} {Q P : α → σ →
 theorem of_some {α : Type} {m : StateT σ Option α} {g g' : σ} {x : α} {Q : α → σ → Prop}
     (e : m g = some (x, g')) (h : Q x g') : Ret m g Q := ⟨x, g', e, h⟩
 
+/-- The fact of a totality at the one answer. -/
+theorem «at» {α : Type} {m : StateT σ Option α} {g g' : σ} {x : α} {Q : α → σ → Prop} (h : Ret m g Q)
+    (e : m g = some (x, g')) : Q x g' := by
+  obtain ⟨y, g1, e1, q⟩ := h
+  rw [e] at e1
+  cases e1
+  exact q
+
 end Ret
 
 /-- Block `o` is there. -/

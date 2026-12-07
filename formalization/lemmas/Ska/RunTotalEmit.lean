@@ -31,74 +31,6 @@ open Nock Lazy Raw
 
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-! ## The frame: fresh blocks, and writes only at `W` -/
-
-/-- **`g'` adds only fresh blocks and writes only at labels in `W`**: the counters do not fall, the
-mode stays, a block that is there stays there, and a block below the old label counter off `W` is
-the same. -/
-structure ExtW (W : Nat → Prop) (g g' : Gen Map) : Prop where
-  re : g.re ≤ g'.re
-  bo : g.bo ≤ g'.bo
-  drop : g'.drop = g.drop
-  has : ∀ x, HasB g x → HasB g' x
-  old : ∀ x, x < g.bo → ¬ W x → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
-
-namespace ExtW
-variable {W W' : Nat → Prop}
-
-theorem refl (g : Gen Map) : ExtW W g g :=
-  ⟨Nat.le_refl _, Nat.le_refl _, rfl, fun _ h => h, fun _ _ _ => rfl⟩
-
-theorem trans {a b c : Gen Map} (h1 : ExtW W a b) (h2 : ExtW W b c) : ExtW W a c :=
-  ⟨Nat.le_trans h1.re h2.re, Nat.le_trans h1.bo h2.bo, h2.drop.trans h1.drop, fun x h => h2.has x (h1.has x h),
-   fun x hx hw => (h2.old x (Nat.lt_of_lt_of_le hx h1.bo) hw).trans (h1.old x hx hw)⟩
-
-theorem mono {g g' : Gen Map} (h : ExtW W g g') (hW : ∀ x, W x → W' x) : ExtW W' g g' :=
-  ⟨h.re, h.bo, h.drop, h.has, fun x hx hw => h.old x hx (fun w => hw (hW x w))⟩
-
-theorem onlyRe {g g' : Gen Map} (h : OnlyRe g g') : ExtW W g g' := by
-  obtain ⟨k, rfl, l⟩ := h
-  exact ⟨l, Nat.le_refl _, rfl, fun _ h => h, fun _ _ _ => rfl⟩
-
-theorem emitted (g : Gen Map) (b : Blob) : ExtW W g (g.emitted b) := by
-  refine ⟨Nat.le_refl _, Nat.le_succ _, rfl, fun x h => ?_, fun x hx _ => ?_⟩
-  · unfold HasB at h ⊢
-    simp only [Gen.emitted]
-    split
-    · exact h
-    · rw [HoonMap.get_put]; split
-      · rfl
-      · exact h
-  · simp only [Gen.emitted]
-    split
-    · rfl
-    · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]
-
-end ExtW
-
-/-- The state after `+emir a b`. -/
-theorem emir_apply (a : Nat) (b : Blob) (g : Gen Map) :
-    (emir a b : CM Map Unit) g = some ((), if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := rfl
-
-theorem extW_emir (a : Nat) (b : Blob) (g : Gen Map) :
-    ExtW (· = a) g (if g.drop then g else { g with blocks := HoonMap.put g.blocks a b }) := by
-  split
-  · exact ExtW.refl g
-  · refine ⟨Nat.le_refl _, Nat.le_refl _, rfl, fun x h => ?_, fun x _ hw => ?_⟩
-    · unfold HasB at h ⊢
-      simp only [HoonMap.get_put]; split
-      · rfl
-      · exact h
-    · simp only [HoonMap.get_put, if_neg hw]
-
-theorem ret_emit (b : Blob) (g : Gen Map) {W : Nat → Prop} :
-    Ret (emit b : CM Map Nat) g fun o g' => o = g.bo ∧ g' = g.emitted b ∧ ExtW W g g' :=
-  ⟨_, _, emit_apply b g, rfl, rfl, ExtW.emitted g b⟩
-
-theorem ret_reW (g : Gen Map) {W : Nat → Prop} :
-    Ret (re : CM Map Nat) g fun r g' => r = g.re ∧ g'.re = g.re + 1 ∧ ExtW W g g' :=
-  ⟨_, _, rfl, rfl, rfl, ExtW.onlyRe (OnlyRe.succ g)⟩
-
 /-- `n` fresh registers, the counter up by `n`. -/
 theorem reN_ret : ∀ (n : Nat) (g : Gen Map),
     Ret (reN n : CM Map (List Nat)) g fun l g' => l.length = n ∧ OnlyRe g g' ∧ g'.re = g.re + n
@@ -204,65 +136,6 @@ theorem softFreeF_isSome (bs : Map Blob) (las : Nat) (dfn : List Nat)
 
 /-! ## `+mono-try-call`, `+soft-try`, `flag` answer -/
 
-/-- The register `r` is not the register at the top of `ned` (what `+mono-try-call` asserts). -/
-def TopNe (r : Nat) : Need → Prop
-  | Need.this rn => r ≠ rn
-  | Need.both rn _ _ => r ≠ rn
-  | _ => True
-
-theorem topNe_of_le {r n : Nat} {ned : Need} (hb : NB n ned) (hr : n ≤ r) : TopNe r ned := by
-  cases ned with
-  | this rn => exact fun e => by have := hb rn rfl; omega
-  | both rn h t => exact fun e => by have := hb rn (Or.inl rfl); omega
-  | none => trivial
-  | pair h t => trivial
-
-theorem topNe_of_ge {r n : Nat} {ned : Need} (hb : ∀ x, NMem ned x → n ≤ x) (hr : r < n) : TopNe r ned := by
-  cases ned with
-  | this rn => exact fun e => by have := hb rn rfl; omega
-  | both rn h t => exact fun e => by have := hb rn (Or.inl rfl); omega
-  | none => trivial
-  | pair h t => trivial
-
-/-- **`+mono-try-call`'s loop answers** where the registers of the need are made and the noun's
-register is not at its top (below, the registers are fresh). -/
-theorem monoTryLoop_ext (fail : Nat) {W : Nat → Prop} : ∀ (ned : Need) (r x : Nat) (g : Gen Map), NB g.re ned →
-    TopNe r ned → Ret (monoTryLoop fail ned r x : CM Map Nat) g fun _ g' => ExtW W g g'
-  | Need.none, r, x, g, _, _ => by unfold monoTryLoop; exact Ret.pure (ExtW.refl g)
-  | Need.this rn, r, x, g, _, ht => by
-    unfold monoTryLoop
-    rw [if_neg ht]
-    exact (ret_emit _ g).mono fun _ _ h => h.2.2
-  | Need.pair h t, r, x, g, hb, _ => by
-    unfold monoTryLoop
-    refine Ret.bind (ret_reW g (W := W)) fun rt g1 h1 => ?_
-    obtain ⟨rfl, r1, x1⟩ := h1
-    refine Ret.bind (ret_reW g1 (W := W)) fun rh g2 h2 => ?_
-    obtain ⟨rfl, r2, x2⟩ := h2
-    refine Ret.bind (monoTryLoop_ext fail (W := W) t _ _ g2 (NB.mono (fun y hy => hb y (Or.inr hy)) (by omega))
-      (topNe_of_le (fun y hy => hb y (Or.inr hy)) (Nat.le_refl _))) fun ot g3 x3 => ?_
-    refine Ret.bind (monoTryLoop_ext fail (W := W) h _ _ g3
-      (NB.mono (fun y hy => hb y (Or.inl hy)) (by have := x3.re; omega))
-      (topNe_of_le (fun y hy => hb y (Or.inl hy)) (by omega))) fun oh g4 x4 => ?_
-    refine Ret.bind (ret_emit _ g4 (W := W)) fun os g5 h5 => ?_
-    exact (ret_emit _ g5 (W := W)).mono fun _ _ h6 =>
-      (((((x1.trans x2).trans x3).trans x4).trans h5.2.2).trans h6.2.2)
-  | Need.both rn h t, r, x, g, hb, ht => by
-    unfold monoTryLoop
-    refine Ret.bind (ret_reW g (W := W)) fun rt g1 h1 => ?_
-    obtain ⟨rfl, r1, x1⟩ := h1
-    refine Ret.bind (ret_reW g1 (W := W)) fun rh g2 h2 => ?_
-    obtain ⟨rfl, r2, x2⟩ := h2
-    refine Ret.bind (monoTryLoop_ext fail (W := W) t _ _ g2 (NB.mono (fun y hy => hb y (Or.inr (Or.inr hy))) (by omega))
-      (topNe_of_le (fun y hy => hb y (Or.inr (Or.inr hy))) (Nat.le_refl _))) fun ot g3 x3 => ?_
-    refine Ret.bind (monoTryLoop_ext fail (W := W) h _ _ g3
-      (NB.mono (fun y hy => hb y (Or.inr (Or.inl hy))) (by have := x3.re; omega))
-      (topNe_of_le (fun y hy => hb y (Or.inr (Or.inl hy))) (by omega))) fun oh g4 x4 => ?_
-    rw [if_neg ht]
-    refine Ret.bind (ret_emit _ g4 (W := W)) fun os g5 h5 => ?_
-    exact (ret_emit _ g5 (W := W)).mono fun _ _ h6 =>
-      (((((x1.trans x2).trans x3).trans x4).trans h5.2.2).trans h6.2.2)
-
 /-- **`+soft-try` answers** on a need `+need-ord-alloc-regs` takes, from a register that is made. -/
 theorem softTry_ret {W : Nat → Prop} {src : Nat} {ned : Need} {pre f nxt : Nat} {g : Gen Map}
     (ho : OrdAlloc (needToOrd ned)) (hs : src < g.re) :
@@ -282,9 +155,9 @@ theorem softTry_ret {W : Nat → Prop} {src : Nat} {ned : Need} {pre f nxt : Nat
   refine Ret.bind (ret_emit _ g5 (W := W)) fun bad g6 h6 => ?_
   obtain ⟨-, rfl, x6⟩ := h6
   have X := (((x3.trans x4).trans x5).trans x6)
-  refine (monoTryLoop_ext bad (W := W) tem src good _ (NB.mono nb2 X.re)
+  refine (monoTryLoop_ret bad (W := W) tem src good _ (NB.mono nb2 X.re)
     (topNe_of_ge (fun y hy => (ge2 y hy).1) (Nat.lt_of_lt_of_le hs x1.re))).mono fun _ g7 x7 => ?_
-  exact ((x1.trans (ExtW.onlyRe o2)).trans X).trans x7
+  exact ((x1.trans (ExtW.onlyRe o2)).trans X).trans x7.1
 
 /-- The facts of the tries that `flag` and `+mono-try-call` read: the need is one
 `+need-ord-alloc-regs` takes, the noun's register is made, and so are the need's. -/
@@ -546,7 +419,8 @@ theorem softEmit_ret {g : Gen Map} {o : Nat} {s : SoftCall} (E : SoftEmitOK g o 
       Ret.pure (X4.trans (x6.mono fun x h => h.elim Or.inl fun h => Or.inr (Or.inl h)))
   · refine Ret.bind (tryFold_ret (W := fun _ => False) _ (fun nxt t g h1 h2 => by
       obtain ⟨q, r, n⟩ := t
-      exact monoTryLoop_ext _ n r nxt g h1.2.2 h2) _ _ _ fun t h => ⟨hT4 t h, softTriesP_top h _⟩)
+      exact (monoTryLoop_ret _ n r nxt g h1.2.2 h2).mono fun _ _ h => h.1) _ _ _
+      fun t h => ⟨hT4 t h, softTriesP_top h _⟩)
       fun first g6 x6 => ?_
     refine Ret.bind (ret_emir _ _ g6) fun _ g7 h7 => ?_
     refine (ret_emir _ _ g7).mono fun _ g8 h8 => ?_
@@ -639,7 +513,6 @@ theorem softDone_some {tapS : Map SoftCall → List (Nat × SoftCall)}
 #check @NextClosed
 #check @nextClosed_of
 #check @softFreeF_isSome
-#check @monoTryLoop_ext
 #check @softTry_ret
 #check @TryOK
 #check @softFlag_ret

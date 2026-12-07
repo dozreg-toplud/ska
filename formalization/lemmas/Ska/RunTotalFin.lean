@@ -889,8 +889,9 @@ theorem monoTryFold_ret (fail lo : Nat) : ∀ (req : List (Nat × Need)) (o : Na
   | (r, n) :: rest, o, g, hd, hb, hf, hlo, he => by
     rw [List.foldlM_cons]
     obtain ⟨h1, h2⟩ := he (r, n) List.mem_cons_self
-    refine Ret.bind (monoTryLoop_ret fail n r o g hd hb hf (fun hm => by have := h2 _ hm; simp only at h1; omega)
-      (fun x hx => by have := h2 x hx; omega)) fun o1 g1 h => ?_
+    refine Ret.bind ((monoTryLoop_ret fail (W := fun _ => False) n r o g (fun x hx => by have := h2 x hx; omega)
+      (topNe_of_not_mem fun hm => by have := h2 _ hm; simp only at h1; omega)).mono fun _ _ h => h.2 hd hb hf)
+      fun o1 g1 h => ?_
     obtain ⟨u1, d1, b1, n1⟩ := h
     refine (monoTryFold_ret fail lo rest o1 g1 d1 b1 (u1.blocks _ hf) (Nat.le_trans hlo u1.re)
       fun e' he' => he e' (List.mem_cons_of_mem _ he')).mono fun _ _ h => ⟨u1.trans h.1, h.2.1, h.2.2.1, ?_⟩
