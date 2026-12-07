@@ -143,7 +143,7 @@ theorem kpa_sureLoop (R1 R2 o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt :
       exact kpa_sureLoop R1 R2 o _ q tq K1 b1 r1 (ho.up X1) (fun y hy => hn y (Or.inr hy)) (hu' 3)
         (by have := X1.2.1; omega) d2 (fun y hy => by have := ht y (Or.inr hy); have := X1.2.1; omega)
   | _, Need.both r h t, tgt, K0, b0, r0, ho, hn, _, hr, dt, ht => by
-    have hu' : ∀ i r' a, some (r, i) = some (r', a) → R1 ≤ r' ∧ r' < R2 := fun i r' a e => by
+    have hu' : ∀ (i r' a : Nat), some (r, i) = some (r', a) → R1 ≤ r' ∧ r' < R2 := fun i r' a e => by
       cases e; exact hn r (Or.inl rfl)
     cases tgt with
     | none => simp only [sureLoop]; exact KPA.pure' fun _ _ _ _ => trivial
