@@ -1968,8 +1968,8 @@ theorem dfSide_walk {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} {g' :
     rw [hc] at h
     exact Nat.lt_of_lt_of_le (St.cond r w l h) hre
 
-/-- **`DFG` and `DFSide` after a merge of ops in front** (track O51g; the second stage of `+copy`,
-`+split`, `+into`): the top `E1` changes into `E'` with the same targets; its trees are `La` (the walked
+/-- **`DFG` and `DFSide` after a merge of ops in front** (track O51g; the second stage of `+copy` and
+`+split`; `+into`'s walk writes and then reads fresh registers, so it needs a weaker relation): the top `E1` changes into `E'` with the same targets; its trees are `La` (the walked
 trees) and `Rest` before, `Lc` (the walk's output) and `Rest` after (`h1`, `h'`); the walk is a `MergeR`
 from `La` to `Lc` (`P k` in front at every label, `cond` kept, writes into `La`'s registers at `k`, reads of
 `Lc`'s at `k`, every `La` register at its label in `Lc` there or written there, every `Lc` register one of
