@@ -317,7 +317,7 @@ theorem setTag_frOff {o : Nat} {region : List Nat} {g g' : Gen Map} {u : Unit}
   · exact FrOff.of_eq rfl
   · refine ⟨Nat.le_refl _, fun _ h => h, fun x b hx _ ht eb => ⟨fun h' => ht ?_, b, [], eb, rfl, rfl, rfl⟩,
       Nat.le_refl _, fun _ h => h, ReachK.of_below (Nat.le_refl _) fun _ _ => rfl,
-      fun _ => OldF.of_below (Nat.le_refl _) fun _ _ => rfl⟩
+      fun _ => OldF.of_below (Nat.le_refl _) fun _ _ => rfl, fun h => ⟨h.1, h.2⟩⟩
     unfold HasT at h' ⊢
     simp only [HoonMap.get_put] at h'
     split at h'

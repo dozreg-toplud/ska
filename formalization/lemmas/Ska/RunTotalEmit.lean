@@ -831,8 +831,8 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
     g3.g.drop = false ∧ (∀ k s, HoonMap.get g3.soft k = some s → SoftEntG g3.g k s) ∧
-      ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
-        SoftDisj (k, s) (k', s') := by
+      (∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
+        SoftDisj (k, s) (k', s')) ∧ SoftRegApart (fun _ => False) g3.g g3.soft := by
   obtain ⟨x, g1', e, π', -, d1, n1, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
     (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [h1] at e
@@ -851,14 +851,22 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
       cases hs : HoonMap.get g1.soft k with
       | none => rw [hs] at hk; cases hk
       | some c => rw [hs] at hk; exact ⟨c, rfl, Option.some.inj hk⟩
-  refine ⟨u13.drop.trans d1, fun k s' hs' => ?_, fun k s k' s' hs hs' hk x hx hx' => ?_⟩
+  refine ⟨u13.drop.trans d1, fun k s' hs' => ?_, fun k s k' s' hs hs' hk x hx hx' => ?_, ?_⟩
   · obtain ⟨c, hc, hb⟩ := B k s' hs'
     -- (track W27c) `last` keeps its empty body: it is not the run's entry (`SoftEntG.into`)
     exact ((hok.2 k c hc).1.up u13.fr (fun _ _ => id) (frB_fin n1 h2 h3)
-      ((hok.2 k c hc).1.into.ne (runLCS2_done_noInto hpre hC h1))).bare hb
+      ((hok.2 k c hc).1.into.ne (runLCS2_done_noInto hpre hC h1)) hok.bg).bare hb
   · obtain ⟨c, hc, hb⟩ := B k s hs
     obtain ⟨c', hc', hb'⟩ := B k' s' hs'
     exact hok.3 k c k' c' hc hc' hk x (softLab_bare hb hx) (softLab_bare hb' hx')
+  · -- (track W28f) the run's `SoftRegApart`, along the frame; the entries keep their labels
+    have R := hok.apart.up u13.fr hok.bg (fun k c e _ => (hok.2 k c e).1.hf) fun k c e => (hok.2 k c e).1.lt
+    intro k s k' s' hs hs' hk hP y p hy
+    obtain ⟨c, hc, hb⟩ := B k s hs
+    obtain ⟨c', hc', hb'⟩ := B k' s' hs'
+    rw [softBare_eq hb] at p
+    rw [softBare_eq hb'] at hy
+    exact R k c k' c' hc hc' hk hP y p hy
 
 #check @softEnt_fin
 #print axioms softEnt_fin
@@ -967,7 +975,7 @@ theorem softDone_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     (hn : ∀ k s, HoonMap.get g3.soft k = some s → ∀ p ∈ s.req, NB g3.g.re p.2)
     (ha : ∀ k s, HoonMap.get g3.soft k = some s → ∀ p ∈ s.req, OrdAlloc (needToOrd p.2)) :
     ∃ g3', softDone softEmit tapS g3 = some g3' := by
-  obtain ⟨d3, E, D⟩ := softEnt_fin hpre hC h1 h2 hcov h3
+  obtain ⟨d3, E, D, -⟩ := softEnt_fin hpre hC h1 h2 hcov h3
   exact softDone_fin hT hN hpre hC h1 h2 hcov h3
     (fun k s hs => softEmitOK_of d3 (E k s hs) (hR k s hs) (softSrc_fin hpre hC h1 h2 h3 k s hs) (hn k s hs) (ha k s hs)
       (softTop_fin hpre hC h1 h2 h3 k s hs)) D
