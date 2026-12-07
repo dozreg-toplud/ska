@@ -747,6 +747,376 @@ theorem covNode_of_kle {nedF : Need} {less : Cape} {s : Sure S}
       rw [← e.1]; exact ⟨hk, hn⟩) g tgt g' hr
   exact covOrd_of_kle _ _ this.2 this.1
 
+/-! ## The collapse knows every node -/
+
+mutual
+/-- Some node of a `need-inter2` has `P` of its sure. -/
+def I2.Ex (P : NeedOrd → Prop) : I2 → Prop
+  | I2.mk s f => P s ∨ I2.ExF P f
+/-- Some node of the forks has it. -/
+def I2.ExF (P : NeedOrd → Prop) : List (I2 × I2) → Prop
+  | [] => False
+  | (y, n) :: r => I2.Ex P y ∨ I2.Ex P n ∨ I2.ExF P r
+end
+
+mutual
+/-- Some node of a `need-inter1` has `Q` of its sure need and looks. -/
+def I1.Ex (Q : NeedOrd → S → Prop) : I1 S → Prop
+  | I1.mk n l f => Q n l ∨ I1.ExF Q f
+/-- Some node of the forks has it. -/
+def I1.ExF (Q : NeedOrd → S → Prop) : List (I1 S × I1 S) → Prop
+  | [] => False
+  | (y, n) :: r => I1.Ex Q y ∨ I1.Ex Q n ∨ I1.ExF Q r
+end
+
+theorem I1.exF_append_l {Q : NeedOrd → S → Prop} : ∀ (a b : List (I1 S × I1 S)), I1.ExF Q a → I1.ExF Q (a ++ b)
+  | [], _, h => by simp [I1.ExF] at h
+  | (y, n) :: r, b, h => by
+    rw [List.cons_append, I1.ExF]; rw [I1.ExF] at h
+    rcases h with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (I1.exF_append_l r b h))
+
+theorem I1.exF_append_r {Q : NeedOrd → S → Prop} : ∀ (a b : List (I1 S × I1 S)), I1.ExF Q b → I1.ExF Q (a ++ b)
+  | [], _, h => h
+  | (y, n) :: r, b, h => by
+    rw [List.cons_append, I1.ExF]
+    exact Or.inr (Or.inr (I1.exF_append_r r b h))
+
+mutual
+theorem I1.ex_and {Q : NeedOrd → S → Prop} {P : NeedOrd → Prop} :
+    ∀ t : I1 S, I1.Ex Q t → I1.AllN P t → I1.Ex (fun n l => Q n l ∧ P n) t
+  | I1.mk n l f, h, ha => by
+    rw [I1.Ex] at h ⊢; rw [I1.AllN] at ha
+    rcases h with h | h
+    · exact Or.inl ⟨h, ha.1⟩
+    · exact Or.inr (I1.exF_and f h ha.2)
+theorem I1.exF_and {Q : NeedOrd → S → Prop} {P : NeedOrd → Prop} :
+    ∀ f : List (I1 S × I1 S), I1.ExF Q f → I1.AllNF P f → I1.ExF (fun n l => Q n l ∧ P n) f
+  | [], h, _ => by simp [I1.ExF] at h
+  | (y, n) :: r, h, ha => by
+    rw [I1.ExF] at h ⊢; rw [I1.AllNF] at ha
+    rcases h with h | h | h
+    · exact Or.inl (I1.ex_and y h ha.1)
+    · exact Or.inr (Or.inl (I1.ex_and n h ha.2.1))
+    · exact Or.inr (Or.inr (I1.exF_and r h ha.2.2))
+end
+
+mutual
+theorem I2.ex_mono {P P' : NeedOrd → Prop} (hP : ∀ z, P z → P' z) : ∀ t : I2, I2.Ex P t → I2.Ex P' t
+  | I2.mk s f, h => by
+    rw [I2.Ex] at h ⊢
+    rcases h with h | h
+    · exact Or.inl (hP s h)
+    · exact Or.inr (I2.exF_mono hP f h)
+theorem I2.exF_mono {P P' : NeedOrd → Prop} (hP : ∀ z, P z → P' z) : ∀ f : List (I2 × I2), I2.ExF P f → I2.ExF P' f
+  | [], h => by simp [I2.ExF] at h
+  | (y, n) :: r, h => by
+    rw [I2.ExF] at h ⊢
+    rcases h with h | h | h
+    · exact Or.inl (I2.ex_mono hP y h)
+    · exact Or.inr (Or.inl (I2.ex_mono hP n h))
+    · exact Or.inr (Or.inr (I2.exF_mono hP r h))
+end
+
+section orig
+variable (less : Cape)
+
+/-- The loop of `+inter2-orig` knows its accumulator. -/
+theorem origLoop_ge (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc o : NeedOrd),
+    origLoop less fs fk ffk acc = some o → KLe acc o
+  | [], _, acc, o, h => by rw [origLoop] at h; cases h; exact kle_refl _
+  | _ :: _, [], _, _, h => by rw [origLoop] at h; cases h
+  | (y, n) :: r, (fy, fn) :: fr, acc, o, h => by
+    rw [origLoop] at h
+    cases ey : orig less y fy with
+    | none => rw [ey] at h; cases h
+    | some oy =>
+      cases en : orig less n fn with
+      | none => rw [ey, en] at h; cases h
+      | some on =>
+        rw [ey, en] at h
+        simp only [Option.bind_some] at h
+        exact kle_trans (kle_uniOrd_l acc _) (origLoop_ge fs r fr _ o h)
+
+variable {P : NeedOrd → Prop} (hP : ∀ x y, P x → KLe x y → P y)
+include hP
+
+mutual
+/-- **`+inter2-orig` knows every node of its first tree**, whatever the fixed point. -/
+theorem orig_ex : ∀ (t f : I2) (o : NeedOrd), orig less t f = some o → I2.Ex P t → P o
+  | I2.mk s fk, I2.mk fs ffk, o, h, ht => by
+    rw [orig] at h
+    rw [I2.Ex] at ht
+    exact origLoop_ex fs fk ffk s o h ht
+theorem origLoop_ex (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc o : NeedOrd),
+    origLoop less fs fk ffk acc = some o → P acc ∨ I2.ExF P fk → P o
+  | [], _, acc, o, h, hx => by
+    rw [origLoop] at h; cases h
+    rcases hx with hx | hx
+    · exact hx
+    · simp [I2.ExF] at hx
+  | _ :: _, [], _, _, h, _ => by rw [origLoop] at h; cases h
+  | (y, n) :: r, (fy, fn) :: fr, acc, o, h, hx => by
+    rw [origLoop] at h
+    cases ey : orig less y fy with
+    | none => rw [ey] at h; cases h
+    | some oy =>
+      cases en : orig less n fn with
+      | none => rw [ey, en] at h; cases h
+      | some on =>
+        rw [ey, en] at h
+        simp only [Option.bind_some] at h
+        refine origLoop_ex fs r fr _ o h ?_
+        rw [I2.ExF] at hx
+        rcases hx with hx | hx | hx | hx
+        · exact Or.inl (hP _ _ hx (kle_uniOrd_l acc _))
+        · exact Or.inl (hP _ _ (hP _ _ (orig_ex y fy oy ey hx) (kle_msgFix fs oy on less).1) (kle_uniOrd_r acc _))
+        · exact Or.inl (hP _ _ (hP _ _ (orig_ex n fn on en hx) (kle_msgFix fs oy on less).2) (kle_uniOrd_r acc _))
+        · exact Or.inr hx
+end
+
+end orig
+
+section i12
+variable (less : Cape) {Q : NeedOrd → S → Prop}
+
+mutual
+/-- **`+inter1-to-inter2` makes the sure of a node `+sure-of` of the node.** -/
+theorem i12_ex : ∀ (t : I1 S) (t' : I2), i12 less t = some t' → I1.Ex Q t →
+    I2.Ex (fun z => ∃ n l, Q n l ∧ sureOfS n l less = some z) t'
+  | I1.mk ned lok fk, t', h, hx => by
+    rw [I1.Ex] at hx
+    rw [i12] at h
+    cases e1 : sureOfS ned lok less with
+    | none => rw [e1] at h; cases h
+    | some z =>
+      cases e2 : i12Forks less fk with
+      | none => rw [e1, e2] at h; cases h
+      | some f =>
+        rw [e1, e2] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        rw [← h, I2.Ex]
+        rcases hx with hx | hx
+        · exact Or.inl ⟨ned, lok, hx, e1⟩
+        · exact Or.inr (i12Forks_ex fk f e2 hx)
+theorem i12Forks_ex : ∀ (fk : List (I1 S × I1 S)) (f : List (I2 × I2)), i12Forks less fk = some f → I1.ExF Q fk →
+    I2.ExF (fun z => ∃ n l, Q n l ∧ sureOfS n l less = some z) f
+  | [], f, h, hx => by simp [I1.ExF] at hx
+  | (y, n) :: r, f, h, hx => by
+    rw [I1.ExF] at hx
+    rw [i12Forks] at h
+    cases ey : i12 less y with
+    | none => rw [ey] at h; cases h
+    | some y' =>
+      cases en : i12 less n with
+      | none => rw [ey, en] at h; cases h
+      | some n' =>
+        cases er : i12Forks less r with
+        | none => rw [ey, en, er] at h; cases h
+        | some r' =>
+          rw [ey, en, er] at h
+          simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+          rw [← h, I2.ExF]
+          rcases hx with hx | hx | hx
+          · exact Or.inl (i12_ex y y' ey hx)
+          · exact Or.inr (Or.inl (i12_ex n n' en hx))
+          · exact Or.inr (Or.inr (i12Forks_ex r r' er hx))
+end
+
+end i12
+
+/-- **`+sure-of` knows its input and every look outside the cape** (as the trap made it, in a
+normal shape). -/
+theorem sureOfS_kle (less : Cape) : ∀ (xs : List Nat) (n z : NeedOrd),
+    xs.foldlM (fun new axe => sureStepS less new axe) n = some z → ordNormal n = true →
+    KLe n z ∧ ∀ axe ∈ xs, axeInLessCape axe less = some false →
+      ∃ Y, ordNormal Y = true ∧ KLe (sureLook axe Y) z
+  | [], n, z, h, hn => by
+    simp only [List.foldlM_nil, pure, Option.some.injEq] at h
+    subst h
+    exact ⟨kle_refl _, fun _ h => absurd h List.not_mem_nil⟩
+  | a :: l, n, z, h, hn => by
+    rw [List.foldlM_cons] at h
+    cases e : sureStepS less n a with
+    | none => rw [e] at h; cases h
+    | some m =>
+      rw [e] at h
+      have hstep : (m = n ∧ axeInLessCape a less ≠ some false) ∨ (axeInLessCape a less = some false ∧ m = sureLook a n) := by
+        unfold sureStepS at e
+        split at e
+        · next h1 =>
+          cases e
+          refine Or.inl ⟨rfl, fun h' => ?_⟩
+          subst h1
+          have h'' : axeInCape 1 less = false := by simpa [axeInLessCape] using h'
+          rw [axeInCape.eq_def] at h''
+          simp at h''
+        · cases e2 : axeInLessCape a less with
+          | none => rw [e2] at e; cases e
+          | some b =>
+            rw [e2] at e
+            simp only [Option.map_some, Option.some.injEq] at e
+            cases b with
+            | true => simp only [if_true] at e; exact Or.inl ⟨e.symm, by simp⟩
+            | false => simp only [Bool.false_eq_true, if_false] at e; exact Or.inr ⟨rfl, e.symm⟩
+      have hm : ordNormal m = true := by
+        rcases hstep with ⟨rfl, -⟩ | ⟨-, rfl⟩
+        · exact hn
+        · exact sureLook_normal a n hn
+      have hnm : KLe n m := by
+        rcases hstep with ⟨rfl, -⟩ | ⟨-, rfl⟩
+        · exact kle_refl _
+        · exact kle_sureLook a n
+      obtain ⟨k1, k2⟩ := sureOfS_kle less l m z h hm
+      refine ⟨kle_trans hnm k1, fun axe hax hc => ?_⟩
+      rcases List.mem_cons.1 hax with rfl | hax
+      · rcases hstep with ⟨-, hne⟩ | ⟨-, rfl⟩
+        · exact absurd hc hne
+        · exact ⟨n, hn, k1⟩
+      · exact k2 axe hax hc
+
+section l2i
+variable {Q : NeedOrd → S → Prop}
+  (hQ : ∀ n l n' l', Q n l → KLe n n' → (∀ x ∈ HoonSet.toList l, x ∈ HoonSet.toList l') → Q n' l')
+include hQ
+
+/-- **The roll over the bonds of `+lazy-to-inter1`**: the node it starts from, the forks it starts
+with and every bond's tree are kept (a bond's root goes into the node). -/
+theorem l2iBonds_ex : ∀ (b : List (Nat × Lazy S)) (ned : NeedOrd) (lok : S) (fk : List (I1 S × I1 S)),
+    Q ned lok ∨ I1.ExF Q fk ∨ (∃ e ∈ b, I1.Ex Q (l2i e.2)) → I1.Ex Q (l2iBonds b ned lok fk)
+  | [], ned, lok, fk, h => by
+    rw [l2iBonds, I1.Ex]
+    rcases h with h | h | ⟨e, he, -⟩
+    · exact Or.inl h
+    · exact Or.inr h
+    · exact absurd he List.not_mem_nil
+  | (o, i) :: r, ned, lok, fk, h => by
+    rw [l2iBonds]
+    apply l2iBonds_ex r
+    cases ei : l2i i with
+    | mk n0 l0 f0 =>
+      simp only [I1.ned, I1.lok, I1.fork]
+      rcases h with h | h | ⟨e, he, hx⟩
+      · exact Or.inl (hQ _ _ _ _ h (kle_uniOrd_r n0 ned) fun x hx => (HoonSet.mem_uni lok l0 x).2 (Or.inl hx))
+      · exact Or.inr (Or.inl (I1.exF_append_r f0 fk h))
+      · rcases List.mem_cons.1 he with rfl | he
+        · rw [ei, I1.Ex] at hx
+          rcases hx with hx | hx
+          · exact Or.inl (hQ _ _ _ _ hx (kle_uniOrd_l n0 ned) fun x hx => (HoonSet.mem_uni lok l0 x).2 (Or.inr hx))
+          · exact Or.inr (Or.inl (I1.exF_append_l f0 fk hx))
+        · exact Or.inr (Or.inr ⟨e, he, hx⟩)
+
+variable {s : Sure S} (hQ0 : Q (needToOrd s.ned) s.lok)
+include hQ0
+
+mutual
+/-- **`+lazy-to-inter1` puts every node of the lazy need under one of its nodes.** -/
+theorem l2i_ex : ∀ laz : Lazy S, (s = laz.sure ∨ ∃ e ∈ entries laz, e.2.sure = s) → I1.Ex Q (l2i laz)
+  | Lazy.mk s0 f b, h => by
+    rw [l2i]
+    apply l2iBonds_ex hQ
+    rcases h with h | ⟨e, he, hs⟩
+    · simp only [Lazy.sure] at h
+      subst h
+      exact Or.inl hQ0
+    · rw [entries, List.mem_append] at he
+      rcases he with he | he
+      · exact Or.inr (Or.inr (l2iB_ex b ⟨e, he, hs⟩))
+      · exact Or.inr (Or.inl (l2iF_ex f ⟨e, he, hs⟩))
+theorem l2iF_ex : ∀ f : List ((Nat × Lazy S) × (Nat × Lazy S)),
+    (∃ e ∈ forkEntries f, e.2.sure = s) → I1.ExF Q (l2iForks f)
+  | [], ⟨e, he, _⟩ => by simp [forkEntries] at he
+  | ((oy, y), (on, n)) :: r, ⟨e, he, hs⟩ => by
+    rw [l2iForks, I1.ExF]
+    rw [forkEntries] at he
+    simp only [List.mem_append, List.mem_cons] at he
+    rcases he with ((rfl | he) | (rfl | he)) | he
+    · exact Or.inl (l2i_ex y (Or.inl hs.symm))
+    · exact Or.inl (l2i_ex y (Or.inr ⟨e, he, hs⟩))
+    · exact Or.inr (Or.inl (l2i_ex n (Or.inl hs.symm)))
+    · exact Or.inr (Or.inl (l2i_ex n (Or.inr ⟨e, he, hs⟩)))
+    · exact Or.inr (Or.inr (l2iF_ex r ⟨e, he, hs⟩))
+theorem l2iB_ex : ∀ b : List (Nat × Lazy S), (∃ e ∈ bondEntries b, e.2.sure = s) → ∃ e ∈ b, I1.Ex Q (l2i e.2)
+  | [], ⟨e, he, _⟩ => by simp [bondEntries] at he
+  | (o, l) :: r, ⟨e, he, hs⟩ => by
+    rw [bondEntries] at he
+    simp only [List.mem_append, List.mem_cons] at he
+    rcases he with (rfl | he) | he
+    · exact ⟨(o, l), List.mem_cons_self, l2i_ex l (Or.inl hs.symm)⟩
+    · exact ⟨(o, l), List.mem_cons_self, l2i_ex l (Or.inr ⟨e, he, hs⟩)⟩
+    · obtain ⟨e', he', hx⟩ := l2iB_ex r ⟨e, he, hs⟩
+      exact ⟨e', List.mem_cons_of_mem _ he', hx⟩
+end
+
+end l2i
+
+/-- **What the collapse knows of a node**: its need, and every look outside the cape as the trap
+of `+sure-of` made it in a normal shape. -/
+def KnowsNode (less : Cape) (s : Sure S) (z : NeedOrd) : Prop :=
+  KLe (needToOrd s.ned) z ∧ ∀ axe ∈ HoonSet.toList s.lok, axeInLessCape axe less = some false →
+    ∃ Y, ordNormal Y = true ∧ KLe (sureLook axe Y) z
+
+theorem knowsNode_up {less : Cape} {s : Sure S} {x y : NeedOrd} (h : KnowsNode less s x) (hxy : KLe x y) :
+    KnowsNode less s y :=
+  ⟨kle_trans h.1 hxy, fun axe hax hc => by
+    obtain ⟨Y, hY, hk⟩ := h.2 axe hax hc
+    exact ⟨Y, hY, kle_trans hk hxy⟩⟩
+
+/-- **`+shape-collapse` knows every node of the lazy need** (its root, every fork's branches and
+every bond, at any depth), from the normality of `+lazy-to-inter1`'s shapes. -/
+theorem knowsNode_shapeColT {laz : Lazy S} {less : Cape} {ord : NeedOrd} (h : shapeColT laz less = some ord)
+    (hI : I1.AllN (fun n => ordNormal n = true) (l2i laz)) {s : Sure S}
+    (hs : s = laz.sure ∨ ∃ e ∈ entries laz, e.2.sure = s) : KnowsNode less s ord := by
+  have h1 : I1.Ex (fun n l => KLe (needToOrd s.ned) n ∧ ∀ x ∈ HoonSet.toList s.lok, x ∈ HoonSet.toList l) (l2i laz) :=
+    l2i_ex (fun n l n' l' hq hk hl => ⟨kle_trans hq.1 hk, fun x hx => hl x (hq.2 x hx)⟩)
+      ⟨kle_refl _, fun x hx => hx⟩ laz hs
+  have h2 := I1.ex_and _ h1 hI
+  rw [shapeColT_eq] at h
+  cases e : i12 less (l2i laz) with
+  | none => rw [e] at h; cases h
+  | some intr =>
+    rw [e] at h
+    simp only [Option.bind_some] at h
+    unfold inter2Collapse at h
+    cases ef : fixLoop less (fixFuel intr) intr with
+    | none => rw [ef] at h; cases h
+    | some fix =>
+      rw [ef] at h
+      simp only [Option.bind_some] at h
+      have h3 := i12_ex less (l2i laz) intr e h2
+      refine orig_ex less (P := KnowsNode less s) (fun x y hx hxy => knowsNode_up hx hxy) intr fix ord h
+        (I2.ex_mono (fun z hz => ?_) intr h3)
+      obtain ⟨n, l, ⟨⟨hk, hl⟩, hn⟩, ez⟩ := hz
+      obtain ⟨k1, k2⟩ := sureOfS_kle less _ n z ez hn
+      exact ⟨kle_trans hk k1, fun axe hax hc => k2 axe (hl axe hax) hc⟩
+
+/-- **`CovNode` at every node, from the collapse** (track C1): where `+shape-collapse` answers `ord`
+and `+need-ord-alloc-regs` allocates `nedF` for it, `+coerce-lazy`'s `sure-loop` is covered at every
+node of the lazy need.  What is asked: the sure needs of the nodes are normal (no
+`[[%none ~] [%none ~]]`), and so are the shapes of `+lazy-to-inter1` (both hold at the `%done` run:
+`Compiler.covNode_of_run`). -/
+theorem covNode_of_collapse {laz : Lazy S} {less : Cape} {ord : NeedOrd} (h : shapeColT laz less = some ord)
+    (hI : I1.AllN (fun n => ordNormal n = true) (l2i laz))
+    (hN : Nodes (fun _ s => ordNormal (needToOrd s.ned) = true) 0 laz)
+    {nedF : Need} {g g2 : Gen Map} (hA : needOrdAllocRegs ord g = some (nedF, g2)) :
+    Nodes (fun _ s => CovNode Map nedF less s) 0 laz := by
+  have ho := needOrdAllocRegs_ord ord g g2 nedF hA
+  have one : ∀ s : Sure S, (s = laz.sure ∨ ∃ e ∈ entries laz, e.2.sure = s) → ordNormal (needToOrd s.ned) = true →
+      CovNode Map nedF less s := by
+    intro s hs hn
+    have k := knowsNode_shapeColT h hI hs
+    rw [← ho] at k
+    exact covNode_of_kle hn k.1 k.2
+  exact ⟨one _ (Or.inl rfl) hN.1, fun e he => one _ (Or.inr ⟨e, he, rfl⟩) (hN.2 e he)⟩
+
+#check @covNode_of_collapse
+#check @knowsNode_shapeColT
+#check @covNode_of_kle
+#check @KLe
+#print axioms covNode_of_collapse
+
 end Comp
 end SkaModel
 end Formalization
