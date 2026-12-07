@@ -158,6 +158,57 @@ theorem di_nextStep {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {o : Nat} {R R' :
     subst hg2
     exact hfit
 
+/-- **A law at a `%next` top** (the state kept, the target kept): the new forest at the target is within
+the old one, per label.  `+leap` (`di_leap`) and `+from` (`di_fromL`) are instances. -/
+theorem DI.nextLaw {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hw : ∀ z q, TW (fEs (laz' :: R') th.there) z q → TW (fEs (laz :: R) th.there) z q) :
+    DI ((CGoalL.next laz' th, R', γ) :: Gs) s := by
+  refine D.subEl (fun e' he' z q hw' => ?_) (fun e' he' laz0 th0 hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · refine ⟨_, List.mem_cons_self .., ?_⟩
+      rw [elEs_nextF] at hw' ⊢
+      exact hw z q hw'
+    · exact ⟨e', List.mem_cons_of_mem _ he', hw'⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · injection hg with hg1 hg2
+      subst hg2
+      exact ⟨_, List.mem_cons_self .., laz, rfl⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', laz0, hg⟩
+
+/-- **A rider's registers are below `re`**: a rider of a goal with a target is read there (`vlt`); a
+`%done` goal has none (`ElOK`). -/
+theorem DI.riderLt {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
+    (D : DI ((G, R, γ) :: Gs) s) {r : Lazy S} (hr : r ∈ R) {q : Nat} (hq : q ∈ flattenNeed r.sure.ned) :
+    q < s.g.re := by
+  have at_t : ∀ t ∈ gTgts G, q < s.g.re := fun t ht =>
+    D.vlt t q (Or.inr (mem_elsV.mpr ⟨_, List.mem_cons_self .., ⟨(t, r),
+      List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_append_left _ (List.mem_map_of_mem ht)⟩), rfl, hq⟩⟩))
+  cases G with
+  | done =>
+    have h0 : R = [] := (D.el _ (List.mem_cons_self ..)).2 rfl
+    subst h0; cases hr
+  | next laz th => exact at_t th.there (by simp [gTgts])
+  | pick y n => exact at_t y.there (by simp [gTgts])
+
+/-- The entries of a rider are in its element's trees, at their labels, whatever the goal. -/
+theorem tw_riderEntries {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {r : Lazy S} (hr : r ∈ R) {z q : Nat}
+    (hw : TW (entries r) z q) : TW (elEs ((G, R, γ) : GEl S Γ)) z q := by
+  obtain ⟨p, hp, h1, h2⟩ := hw
+  exact ⟨p, by simp only [elEs, List.mem_append, List.mem_flatMap, riderEs]; exact Or.inr ⟨r, hr, Or.inr hp⟩, h1, h2⟩
+
+/-- **A fresh label is reached by no jump** when the fresh block's jumps are old: the old blocks jump below
+the old `bo` (`RG`). -/
+theorem not_reached_emitted {g : Comp.Gen Map} {b : Blob} (hrg : RG g) (hj : ∀ j ∈ getJmps b.fin, j.there < g.bo) :
+    ¬ Reached (g.emitted b).blocks g.bo := by
+  have hJ : JmpLt g := fun k c j hc hjc => hrg.rk.2.2 k c hc j (by rw [← getJmps_eq]; exact hjc)
+  refine not_reached_noInto fun y c j hc hjc => ?_
+  have hb : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Comp.Gen.emitted, hrg.drop]
+  rw [hb, HoonMap.get_put] at hc
+  split at hc
+  · cases hc; exact Nat.ne_of_lt (hj j hjc)
+  · exact Nat.ne_of_lt (hJ y c j hc hjc)
+
 /-- `+emit` of a hop, then `+set-tag`: the new label is `bo`, `re` is kept, the label hops to the
 jump's target. -/
 theorem hopTag_path {th : Jmp} {region : List Nat} {g g1 g2 : Comp.Gen Map} {o : Nat} {u : Unit} (hd : g.drop = false)
@@ -377,6 +428,10 @@ theorem di_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom
 #check @tw_treeEs
 #check @tw_fEs_move
 #check @di_nextStep
+#check @DI.nextLaw
+#check @DI.riderLt
+#check @tw_riderEntries
+#check @not_reached_emitted
 #check @hopTag_path
 #check @tw_wrap
 #check @di_lazyBound
