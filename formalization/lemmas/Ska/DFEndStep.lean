@@ -2,6 +2,7 @@ import lemmas.Ska.DFEnd
 import lemmas.Ska.RunTreeFrame
 import lemmas.Ska.DownParTreeLeap
 import lemmas.Ska.DownParTreeLeaf
+import lemmas.Ska.SccLoopSoft2Eq
 
 /-! # The neutral step of the family `DFG` (track O51d)
 
@@ -46,7 +47,10 @@ first or defines below `re`, every original of `cond` below `re`.
 * Track O51h: `WalkR` (`MergeR` with its writes widened to fresh registers and its reads to reads first:
   `+into-need` writes a fresh register that a later op reads), `WalkR.seq`, `WalkR.sub`; `wk_intoRec` (the
   `%con` ops of `+into-need`, no `Distinct`), `nodeWR_intoSure`; **`dfGS_halves`** (hop, then a two-halves
-  walk: `+split` and `+into` are its instances), **`dfGS_into`**.
+  walk: `+split` and `+into` are its instances), **`dfGS_into`**; **`dfGS_hopWalk`** (a fresh hop, then any
+  `WalkR` walk: the frame of `dfGS_copy`, `dfGS_halves`, `dfGS_mede`; `dfGS_merge` asks the OUTPUT's labels
+  below `bo`); `MedeW`, `medeW_loop`, `NodeW1`, `nodeW1_mede`, `wk_walkList`, `wk_walkLazy` (a one-output walk),
+  **`dfGS_mede`** (premise: every node `medeAt`, so the walk is a lift: `medeLS_lifts`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -2065,7 +2069,8 @@ and, over `WalkR` since track O51h, `+into`): the top `E1` changes into `E'` wit
 trees are `La` (the walked trees) and `Rest` before, `Lc` (the walk's output) and `Rest` after (`h1`, `h'`);
 the walk is a `WalkR` from `La` to `Lc` (`P k` in front at every label, `cond` kept, defines `La`'s
 registers at `k` or fresh ones, reads first `Lc`'s at `k`, every `La` register at its label in `Lc` there
-or written there, every `Lc` register one of `La`'s at its label or fresh); `La`'s labels are below `bo`.
+or written there, every `Lc` register one of `La`'s at its label or fresh); `Lc`'s labels are below `bo`
+(track O51h: was `La`'s, from which it follows by `WalkR.ent`).
 `dfG_neutral` over the new stack (`W1` from `WalkR.ent`, `W2` from `WalkR.cov`, (N4) from `WalkR.rd`, (N2)
 from `WalkR.wr` and `DFSt.unp`), and `dfSide_walk`. -/
 theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
@@ -2073,7 +2078,7 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
     (D : DFG (E1 :: Gs) s) (St : DFSide (E1 :: Gs) s) (M : WalkR (fun e => e ∈ La) La Lc P s.g g')
     (h1 : ∀ z q, TW (elEs E1) z q ↔ TW La z q ∨ TW Rest z q)
     (h' : ∀ z q, TW (elEs E') z q ↔ TW Lc z q ∨ TW Rest z q)
-    (hlab : ∀ e ∈ La, e.1 < s.g.bo) (htg0 : gTgts E'.1 = gTgts E1.1) :
+    (hlab : ∀ e ∈ Lc, e.1 < s.g.bo) (htg0 : gTgts E'.1 = gTgts E1.1) :
     DFG (E' :: Gs) ⟨g', s.soft⟩ ∧ DFSide (E' :: Gs) ⟨g', s.soft⟩ := by
   have hV1 : ∀ z q, q ∈ elsV (E1 :: Gs) z ↔ TW La z q ∨ TW Rest z q ∨ q ∈ elsV Gs z := fun z q => by
     rw [mem_elsV_cons, h1, or_assoc]
@@ -2133,8 +2138,7 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
     rw [M.bo] at hz
     rcases (hV' z q).mp hq with h | h
     · obtain ⟨e, he, h1, -⟩ := h
-      obtain ⟨e', he', h2⟩ := (M.ent e he).1
-      have := hlab e' he'
+      have := hlab e he
       omega
     · exact (St.vbo z q hz).2 ((hV1 z q).mpr (Or.inr h))
   have hrd2 : ∀ k z, OpsRF (P k) z ∨ z ∈ defsOf (P k) → z < g'.re := fun k z h => by
@@ -2160,6 +2164,34 @@ theorem gEntry_hopPrep {Γ : Type} {g : Comp.Gen Map} {bl : Map Blob} {th : Jmp}
   · simp only [getJmps, List.mem_singleton] at hjj; subst hjj; exact ht
   · exact hj k b0 j hb1 hjj
 
+/-- **A fresh hop, then a walk of ops in front** (track O51h; the shared frame of `+copy`, `+split`, `+into`,
+`+mede`): `dfG_hop` to the fresh `o` (the goal's tree and the riders `R0` moved there; `nex.th`'s target an
+entry: `hent`), then a `WalkR` from the trees `La` at the hop's state (`h1`) to `Lc`, which with `Rest` are
+the new top's trees (`h'`), its labels below the hop's `bo` (`dfGS_merge`); the fresh `o` is then an entry
+(`gEntry_hopPrep`). -/
+theorem dfGS_hopWalk [MapKeys Map] {Γ : Type} (nex : NextL S) (R0 R' : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) {o : Nat} {g1 g2 : Comp.Gen Map} {u : Lazy S}
+    {La Lc Rest : List (Nat × Lazy S)} {P : Nat → List Pole}
+    (e1 : (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s.g = some (o, g1))
+    (M : WalkR (fun e => e ∈ La) La Lc P g1 g2)
+    (h1 : ∀ z q, TW (elEs ((CGoalL.next nex.laz (jmp0 o), R0, γ) : GEl S Γ)) z q ↔ TW La z q ∨ TW Rest z q)
+    (h' : ∀ z q, TW (elEs ((CGoalL.next u (jmp0 o), R', γ) : GEl S Γ)) z q ↔ TW Lc z q ∨ TW Rest z q)
+    (hlab : ∀ e ∈ Lc, e.1 < g1.bo) (D : DFG ((nex.goal, R0, γ) :: Gs) s)
+    (St : DFSide ((nex.goal, R0, γ) :: Gs) s) (hent : GEntry s.g.blocks ((nex.goal, R0, γ) :: Gs) nex.th.there) :
+    DFG ((CGoalL.next u (jmp0 o), R', γ) :: Gs) ⟨g2, s.soft⟩ ∧
+      DFSide ((CGoalL.next u (jmp0 o), R', γ) :: Gs) ⟨g2, s.soft⟩ ∧
+      GEntry g2.blocks ((CGoalL.next u (jmp0 o), R', γ) :: Gs) o := by
+  have e1' : liftS (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
+    unfold liftS; rw [e1]; rfl
+  have D1 := dfG_hop (laz := nex.laz) (laz' := nex.laz) (R := R0) (R' := R0) rfl
+    (fun _ h => by cases h) hn rfl e1' D St hent (fun _ _ => Iff.rfl)
+  have St1 := dfSide_hop (laz := nex.laz) (laz' := nex.laz) (R := R0) (R' := R0) rfl
+    (fun _ h => by cases h) hn rfl e1' D St (fun _ _ => Iff.rfl)
+  obtain ⟨rfl, rfl⟩ := emit_eq e1 St.drop
+  obtain ⟨hgD, hgS⟩ := dfGS_merge (E1 := ((CGoalL.next nex.laz (jmp0 s.g.bo), R0, γ) : GEl S Γ))
+    (E' := ((CGoalL.next u (jmp0 s.g.bo), R', γ) : GEl S Γ)) (Rest := Rest) D1 St1 M h1 h' hlab rfl
+  exact ⟨hgD, hgS, gEntry_hopPrep St.jmp (St.tgt _ (List.mem_cons_self ..) _ (List.mem_singleton_self _)) M.prep⟩
+
 /-- **`hcopy` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51g):
 `+copy` is `dfG_hop` (the goal's tree and the riders moved to the fresh hop `o`; `first.th`'s target an
 entry: `hent`, as `dfG_hop`) and then the merge `+copy-lazy` at `o` (`mr_copyLazyL`, `dfGS_merge`).  No
@@ -2180,20 +2212,13 @@ theorem dfGS_copy [MapKeys Map] {Γ : Type} (first : NextL S) (second : Lazy S) 
   obtain ⟨laz, g2, e2, e0⟩ := bind_some e0
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
   obtain ⟨rfl, rfl⟩ := e0
-  have e1' : liftS (emit ⟨[], [], Termin.hop first.th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
-    unfold liftS; rw [e1]; rfl
-  have D1 := dfG_hop (laz := first.laz) (laz' := first.laz) (R := second :: R) (R' := second :: R) rfl
-    (fun _ h => by cases h) hn rfl e1' D St hent (fun _ _ => Iff.rfl)
-  have St1 := dfSide_hop (laz := first.laz) (laz' := first.laz) (R := second :: R) (R' := second :: R) rfl
-    (fun _ h => by cases h) hn rfl e1' D St (fun _ _ => Iff.rfl)
   obtain ⟨rfl, rfl⟩ := emit_eq e1 St.drop
   have hd1 : ({ s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop first.th⟩ } :
     Comp.Gen Map).drop = false := St.drop
   obtain ⟨P, M⟩ := mr_copyLazyL (fun e => e ∈ ((s.g.bo, first.laz) :: entries first.laz) ++ ((s.g.bo, second) :: entries second))
     s.g.bo first.laz second _ g2 laz e2 hd1 (fun e he => List.mem_append_left _ he)
     (fun e he => List.mem_append_right _ he) hL.2.1
-  obtain ⟨hgD, hgS⟩ := dfGS_merge (E1 := ((CGoalL.next first.laz (jmp0 s.g.bo), second :: R, γ) : GEl S Γ))
-    (E' := ((CGoalL.next laz (jmp0 s.g.bo), R, γ) : GEl S Γ)) (Rest := fEs R s.g.bo) D1 St1 M.toWalkR
+  exact dfGS_hopWalk first (second :: R) R γ Gs hn s (Rest := fEs R s.g.bo) e1 M.toWalkR
     (fun z q => by
       rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append, tw_append, ← fEs]
       simp only [treeEs, or_assoc]
@@ -2203,12 +2228,13 @@ theorem dfGS_copy [MapKeys Map] {Γ : Type} (first : NextL S) (second : Lazy S) 
       simp only [treeEs]
       exact Iff.rfl)
     (fun e he => by
-      rcases List.mem_append.mp he with he | he <;> rcases List.mem_cons.mp he with rfl | he
+      obtain ⟨⟨e', he', h⟩, -⟩ := M.ent e he
+      rw [← h]
+      rcases List.mem_append.mp he' with he | he <;> rcases List.mem_cons.mp he with rfl | he
       · exact Nat.lt_succ_self _
-      · exact Nat.lt_succ_of_lt (hL.1.2 e he)
+      · exact Nat.lt_succ_of_lt (hL.1.2 _ he)
       · exact Nat.lt_succ_self _
-      · exact Nat.lt_succ_of_lt (hL.2.2 e he)) rfl
-  exact ⟨hgD, hgS, gEntry_hopPrep St.jmp (St.tgt _ (List.mem_cons_self ..) _ (List.mem_singleton_self _)) M.prep⟩
+      · exact Nat.lt_succ_of_lt (hL.2.2 _ he)) D St hent
 
 /-- **`hcopyAll` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51g): `dfGS_copy` of each rider
 in turn (the induction of `di_copyAllAux`); the first copy's target an entry (`hent`), each later one's
@@ -2748,17 +2774,10 @@ theorem dfGS_halves [MapKeys Map] {Γ : Type} {node : Sure S → Nat → CM Map 
     DFG ((CGoalL.next u (jmp0 o), v :: R, γ) :: Gs) ⟨g2, s.soft⟩ ∧
       DFSide ((CGoalL.next u (jmp0 o), v :: R, γ) :: Gs) ⟨g2, s.soft⟩ ∧
       GEntry g2.blocks ((CGoalL.next u (jmp0 o), v :: R, γ) :: Gs) o := by
-  have e1' : liftS (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
-    unfold liftS; rw [e1]; rfl
-  have D1 := dfG_hop (laz := nex.laz) (laz' := nex.laz) (R := R) (R' := R) rfl
-    (fun _ h => by cases h) hn rfl e1' D St hent (fun _ _ => Iff.rfl)
-  have St1 := dfSide_hop (laz := nex.laz) (laz' := nex.laz) (R := R) (R' := R) rfl
-    (fun _ h => by cases h) hn rfl e1' D St (fun _ _ => Iff.rfl)
   obtain ⟨rfl, rfl⟩ := emit_eq e1 St.drop
   obtain ⟨P, M⟩ := wr_walkLoop W hN (fun e => e ∈ (s.g.bo, nex.laz) :: entries nex.laz)
     nex.laz s.g.bo _ g2 _ e2 St.drop (fun e he => he)
-  obtain ⟨hgD, hgS⟩ := dfGS_merge (E1 := ((CGoalL.next nex.laz (jmp0 s.g.bo), R, γ) : GEl S Γ))
-    (E' := ((CGoalL.next u (jmp0 s.g.bo), v :: R, γ) : GEl S Γ)) (Rest := fEs R s.g.bo) D1 St1 M
+  exact dfGS_hopWalk nex R (v :: R) γ Gs hn s (Rest := fEs R s.g.bo) e1 M
     (fun z q => by
       rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
       simp only [treeEs]
@@ -2770,10 +2789,11 @@ theorem dfGS_halves [MapKeys Map] {Γ : Type} {node : Sure S → Nat → CM Map 
       · exact Iff.rfl
       · exact or_left_comm)
     (fun e he => by
-      rcases List.mem_cons.mp he with rfl | he
+      obtain ⟨⟨e', he', h⟩, -⟩ := M.ent e he
+      rw [← h]
+      rcases List.mem_cons.mp he' with rfl | he'
       · exact Nat.lt_succ_self _
-      · exact Nat.lt_succ_of_lt (hL.2 e he)) rfl
-  exact ⟨hgD, hgS, gEntry_hopPrep St.jmp (St.tgt _ (List.mem_cons_self ..) _ (List.mem_singleton_self _)) M.prep⟩
+      · exact Nat.lt_succ_of_lt (hL.2 e' he')) D St hent
 
 /-- **`hsplit` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51g;
 since O51h the instance of `dfGS_halves` at `split-loop`): the head half is the new goal's tree, the tail
@@ -2830,6 +2850,230 @@ theorem dfGS_into [MapKeys Map] {Γ : Type} (nex : NextL S) (axe : Nat) (R : Lis
 #check @dfGS_into
 #print axioms dfGS_split
 #print axioms dfGS_into
+
+/-! ## `+mede` (track O51h) -/
+
+/-- **What `+mede`'s loop does at its block** (track O51h): `MedeS` (`RawInvCLIJ.lean`: ops `A` in front at
+`o` that define every register of the need and read nothing first) with the ops named, and what they
+define: registers of the need or fresh ones (`+crash-need`'s atom register).  `MedeS` hides `A` behind its
+`∃`, so the write fact cannot be added on top of `medeLoop_step`. -/
+def MedeW (o : Nat) (ned : Need) (g g' : Comp.Gen Map) : Prop :=
+  g.re ≤ g'.re ∧ g'.drop = g.drop ∧ ∃ A, Prep (fun k => if k = o then A else []) g.blocks g'.blocks ∧
+    (∀ r, NMem ned r → r ∈ defsOf A) ∧ (∀ y, ¬ OpsRF A y) ∧ ∀ d ∈ defsOf A, NMem ned d ∨ (g.re ≤ d ∧ d < g'.re)
+
+theorem medeW_trans {o : Nat} {n1 n2 n : Need} {a b c : Comp.Gen Map} (h1 : MedeW o n1 a b) (h2 : MedeW o n2 b c)
+    (hn : ∀ r, NMem n r → NMem n1 r ∨ NMem n2 r) (hb : ∀ r, NMem n1 r ∨ NMem n2 r → NMem n r) :
+    MedeW o n a c := by
+  obtain ⟨l1, d1, A, pA, kA, rA, wA⟩ := h1
+  obtain ⟨l2, d2, B, pB, kB, rB, wB⟩ := h2
+  refine ⟨Nat.le_trans l1 l2, d2.trans d1, B ++ A, fun k => ?_, fun r hr => ?_, fun y hy => ?_, fun d hd => ?_⟩
+  · rw [pB k, pA k]
+    by_cases e : k = o
+    · subst e; cases HoonMap.get a.blocks k <;> simp [pre, List.append_assoc]
+    · cases HoonMap.get a.blocks k <;> simp [pre, e]
+  · rw [defsOf_append, List.mem_append]
+    rcases hn r hr with h | h
+    · exact Or.inr (kA r h)
+    · exact Or.inl (kB r h)
+  · rcases opsRF_append.mp hy with h | ⟨-, h⟩
+    · exact rB y h
+    · exact rA y h
+  · rw [defsOf_append] at hd
+    rcases List.mem_append.mp hd with hd | hd
+    · rcases wB d hd with h | h
+      · exact Or.inl (hb d (Or.inr h))
+      · exact Or.inr ⟨Nat.le_trans l1 h.1, h.2⟩
+    · rcases wA d hd with h | h
+      · exact Or.inl (hb d (Or.inl h))
+      · exact Or.inr ⟨h.1, Nat.lt_of_lt_of_le h.2 l2⟩
+
+theorem medeW_imm {o : Nat} {som : Noun} {r : Nat} {ned : Need} {g g' : Comp.Gen Map} (hd : g.drop = false)
+    (hn : ∀ y, NMem ned y ↔ y = r) (h : addOps o [Pole.imm som r] g = some ((), g')) : MedeW o ned g g' := by
+  obtain ⟨⟨-, d1, -, r1, -⟩, -, p⟩ := addOps_step hd h
+  refine ⟨r1, d1, _, p, fun y hy => ?_, fun y hy => ?_, fun y hy => ?_⟩
+  · rw [(hn y).mp hy]; simp [defsOf, aliasDst]
+  · rcases hy with hy | ⟨-, hy⟩
+    · simp [aliasReads, aliasDst, Opt.poleRegs] at hy
+    · exact hy
+  · simp [defsOf, aliasDst] at hy; exact Or.inl ((hn y).mpr hy)
+
+theorem medeW_crash {o n : Nat} {ned : Need} {g g' : Comp.Gen Map} (hd : g.drop = false)
+    (h : crashNeed o (Sum.inl n) ned g = some ((), g')) : MedeW o ned g g' := by
+  simp only [crashNeed] at h
+  obtain ⟨r, g1, h1, h2⟩ := bind_some h
+  rw [re_apply] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  obtain ⟨rfl, rfl⟩ := h1
+  obtain ⟨⟨-, d1, -, r1, -⟩, -, p⟩ := addOps_step (by simpa using hd) h2
+  have r1' : g.re + 1 ≤ g'.re := r1
+  refine ⟨by omega, d1, _, p, fun y hy => ?_, fun y hy => ?_, fun y hy => ?_⟩
+  · simp only [defsOf_cons, aliasDst, Option.toList_some, Option.toList_none, List.nil_append, defsOf_fill]
+    exact List.mem_cons_of_mem _ ((mem_flatten ned y).mpr hy)
+  · rcases hy with hy | ⟨hne, hy⟩
+    · simp [aliasReads, aliasDst, Opt.poleRegs] at hy
+    · rcases hy with hy | ⟨-, hy⟩
+      · rw [reads_cel] at hy; subst hy; exact hne rfl
+      · exact opsRF_fill _ hy
+  · have hy' : y = g.re ∨ y ∈ flattenNeed ned := by
+      simpa [defsOf_cons, aliasDst, defsOf_fill] using hy
+    rcases hy' with rfl | hy
+    · exact Or.inr ⟨Nat.le_refl _, by omega⟩
+    · exact Or.inl ((mem_flatten ned y).mp hy)
+
+/-- **The loop of `+mede`** at `MedeW` (track O51h; `medeLoop_step`'s induction). -/
+theorem medeW_loop {o : Nat} : ∀ (ned : Need) (som : Noun) (g g' : Comp.Gen Map),
+    g.drop = false → medeLoop o som ned g = some ((), g') → MedeW o ned g g'
+  | Need.none, som, g, g', _, h => by
+    have e : g' = g := by cases som <;> simp_all [medeLoop, pure_apply]
+    subst e
+    exact ⟨Nat.le_refl _, rfl, [], prep_same, fun r hr => hr.elim, fun y hy => hy, fun d hd => by simp [defsOf] at hd⟩
+  | Need.this r, som, g, g', hd, h => by
+    unfold medeLoop at h; exact medeW_imm hd (fun y => Iff.rfl) h
+  | Need.pair p q, Noun.atom n, g, g', hd, h => by unfold medeLoop at h; exact medeW_crash hd h
+  | Need.both r p q, Noun.atom n, g, g', hd, h => by unfold medeLoop at h; exact medeW_crash hd h
+  | Need.pair p q, Noun.cell a b, g, g', hd, h => by
+    simp only [medeLoop] at h
+    obtain ⟨u, g1, h1, h2⟩ := bind_some h
+    have s1 := medeW_loop p a g g1 hd h1
+    have s2 := medeW_loop q b g1 g' (s1.2.1.trans hd) h2
+    exact medeW_trans s1 s2 (fun r hr => hr) (fun r hr => hr)
+  | Need.both r p q, Noun.cell a b, g, g', hd, h => by
+    simp only [medeLoop] at h
+    obtain ⟨u, g1, h1, h2⟩ := bind_some h
+    obtain ⟨u', g2, h2, h3⟩ := bind_some h2
+    have s1 : MedeW o (Need.this r) g g1 := medeW_imm hd (fun y => Iff.rfl) h1
+    have s2 := medeW_loop p a g1 g2 (s1.2.1.trans hd) h2
+    have s3 := medeW_loop q b g2 g' (s2.2.1.trans (s1.2.1.trans hd)) h3
+    exact medeW_trans (medeW_trans s1 s2 (n := Need.pair (Need.this r) p) (fun y hy => hy) (fun y hy => hy)) s3
+      (fun y hy => by
+        rcases hy with hy | hy | hy
+        · exact Or.inl (Or.inl hy)
+        · exact Or.inl (Or.inr hy)
+        · exact Or.inr hy)
+      (fun y hy => by
+        rcases hy with (hy | hy) | hy
+        · exact Or.inl hy
+        · exact Or.inr (Or.inl hy)
+        · exact Or.inr (Or.inr hy))
+
+/-- **A node of a one-output walk** (track O51h; `walkLazy`'s gate): from the node's entry `(o, l)` to no
+entry, with ops in front at `o`. -/
+def NodeW1 (f : Nat → Sure S → CM Map Unit) : Prop :=
+  ∀ (Src : Nat × Lazy S → Prop) (o : Nat) (l : Lazy S) (g g' : Comp.Gen Map),
+    f o l.sure g = some ((), g') → g.drop = false → Src (o, l) → ∃ P, WalkR Src [(o, l)] [] P g g'
+
+/-- **`+mede`'s gate is a one-output node** (track O51h): `+sure-require-look` keeps the registers and adds
+fresh ones (`SureOK`), then `medeW_loop`. -/
+theorem nodeW1_mede (som : Noun) :
+    NodeW1 (S := S) (Map := Map) (fun o sur => do let ned ← sureRequireLook sur; medeLoop o som ned) := by
+  intro Src o l g g' h hd hS
+  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
+  have L := sureRequireLook_spec h1
+  obtain ⟨k, rfl⟩ := L.gen
+  have hd1 : ({ g with re := k } : Comp.Gen Map).drop = false := hd
+  obtain ⟨⟨b2, -, -, -, -, -⟩, c2, -⟩ := medeLoop_step ned som _ g' hd1 h2
+  obtain ⟨r2, d2, A, pA, kA, rA, wA⟩ := medeW_loop ned som _ g' hd1 h2
+  have le1 : g.re ≤ k := L.le
+  have r2' : k ≤ g'.re := r2
+  refine ⟨_, ⟨Nat.le_trans le1 r2', c2, b2, d2, pA, fun k' d hd' => ?_, fun k' y hy => ?_, fun e he y hy => ?_,
+    fun e he => absurd he List.not_mem_nil⟩⟩
+  · by_cases hk : k' = o
+    · rw [if_pos hk] at hd'
+      rcases wA d hd' with h | h
+      · rcases L.mem d h with h | h
+        · exact Or.inl ⟨(o, l), hS, hk.symm, h⟩
+        · exact Or.inr ⟨h.1, Nat.lt_of_lt_of_le h.2 r2'⟩
+      · exact Or.inr ⟨Nat.le_trans le1 h.1, h.2⟩
+    · rw [if_neg hk] at hd'; simp [defsOf] at hd'
+  · by_cases hk : k' = o
+    · rw [if_pos hk] at hy; exact absurd hy (rA y)
+    · rw [if_neg hk] at hy; exact hy.elim
+  · rw [List.mem_singleton] at he; subst he
+    exact Or.inl (by rw [if_pos rfl]; exact kA y (L.old y hy))
+
+/-- **A one-output walk over a list of entries** (track O51h): `WalkR.seq` of the nodes. -/
+theorem wk_walkList {f : Nat → Sure S → CM Map Unit} (hN : NodeW1 f) (Src : Nat × Lazy S → Prop) :
+    ∀ (es : List (Nat × Lazy S)) (g g' : Comp.Gen Map), walkList f es g = some ((), g') → g.drop = false →
+      (∀ e ∈ es, Src e) → ∃ P, WalkR Src es [] P g g'
+  | [], g, g', h, _, _ => by
+    simp only [walkList, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨_, rfl⟩ := h
+    exact ⟨_, (MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) g).toWalkR⟩
+  | (o, l) :: rest, g, g', h, hd, hS => by
+    simp only [walkList] at h
+    obtain ⟨u, g1, h1, h2⟩ := bind_some h
+    obtain ⟨P1, M1⟩ := hN Src o l g g1 h1 hd (hS _ List.mem_cons_self)
+    obtain ⟨P2, M2⟩ := wk_walkList hN Src rest g1 g' h2 (M1.drop.trans hd) fun e he => hS e (List.mem_cons_of_mem _ he)
+    exact ⟨_, M1.seq M2⟩
+
+/-- **A one-output walk of a lazy tree** (track O51h): `walkLazy` is `walkList` over the root and
+`wentries` (`walkLazy_flat`), a permutation of the entries. -/
+theorem wk_walkLazy {f : Nat → Sure S → CM Map Unit} (hN : NodeW1 f) (Src : Nat × Lazy S → Prop) (l : Lazy S)
+    (o : Nat) (g g' : Comp.Gen Map) (h : walkLazy f o l g = some ((), g')) (hd : g.drop = false)
+    (hS : ∀ e ∈ (o, l) :: entries l, Src e) : ∃ P, WalkR Src ((o, l) :: entries l) [] P g g' := by
+  have e : (walkLazy f o l : CM Map Unit) = walkList f ((o, l) :: wentries l) := by
+    rw [walkLazy_flat]; rfl
+  rw [e] at h
+  have hm : ∀ e, e ∈ (o, l) :: entries l ↔ e ∈ (o, l) :: wentries l := fun e =>
+    ((wentries_perm l).cons (o, l)).mem_iff.symm
+  obtain ⟨P, M⟩ := wk_walkList hN Src _ g g' h hd fun e he => hS e ((hm e).mpr he)
+  exact ⟨P, M.congr (fun e he => (hm e).mp he) fun _ => Iff.rfl⟩
+
+/-- **`hmede` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51h):
+`+mede` is `dfG_hop` and then a one-output walk (`wk_walkLazy` at `nodeW1_mede`; every register of the
+goal's tree gets a constant in front of its block, the new tree is `Sure.bunt`): `dfGS_hopWalk`.  ONE
+premise beyond `dfG_hop`'s `hent`: `hm`, every node of the goal's tree is `medeAt` (its block is not soft, or
+the constant fits the need there, so `+crash-need` never asks the soft map: `medeLS_lifts`). -/
+theorem dfGS_mede [MapKeys Map] {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (hn : NoA th) (s : GenSf Map) (o : Nat) (s' : GenSf Map)
+    (hm : ∀ o, LazyAll (medeAt s.soft som) o laz) (e : medeLS th som laz s = some (o, s'))
+    (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there) :
+    DFG ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' ∧
+      DFSide ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' ∧
+      GEntry s'.g.blocks ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) o := by
+  have hl := medeLS_lifts s.soft th som laz hm s.g
+  rw [show (⟨s.g, s.soft⟩ : GenSf Map) = s from rfl, e] at hl
+  obtain ⟨⟨o', g'⟩, e', hx⟩ := Option.map_eq_some_iff.mp hl.symm
+  simp only [Option.some.injEq, Prod.mk.injEq] at hx
+  obtain ⟨rfl, rfl⟩ := hx
+  unfold medeL at e'
+  obtain ⟨o1, g1, e1, e0⟩ := bind_some e'
+  obtain ⟨gg, g1', hg, e0⟩ := bind_some e0
+  rw [get_apply] at hg
+  simp only [Option.some.injEq, Prod.mk.injEq] at hg
+  obtain ⟨rfl, rfl⟩ := hg
+  have hd1 : g1.drop = false := by rw [(emit_eq e1 St.drop).2]; exact St.drop
+  simp only [hd1, Bool.false_eq_true, if_false] at e0
+  obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  obtain ⟨P, M⟩ := wk_walkLazy (nodeW1_mede som) (fun e => e ∈ (o1, laz) :: entries laz) laz o1 g1 g2 e2 hd1
+    fun e he => he
+  have hb : ∀ z q, ¬ TW (treeEs (ofSure (Sure.bunt : Sure S)) o1) z q := fun z q h => by
+    obtain ⟨e, he, -, hq⟩ := h
+    simp only [treeEs, entries_ofSure, List.mem_singleton] at he
+    subst he
+    simp [ofSure, Sure.bunt, flattenNeed] at hq
+  exact dfGS_hopWalk ⟨laz, th⟩ R R γ Gs hn s (Rest := fEs R o1) e1 M
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs]
+      exact Iff.rfl)
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      exact ⟨fun h => h.imp (fun h => absurd h (hb z q)) id, fun h => h.imp (fun h => absurd h tw_nil) id⟩)
+    (fun e he => absurd he List.not_mem_nil) D St hent
+
+#check @MedeW
+#check @medeW_loop
+#check @NodeW1
+#check @nodeW1_mede
+#check @wk_walkList
+#check @wk_walkLazy
+#check @dfGS_hopWalk
+#check @dfGS_mede
+#print axioms dfGS_mede
 
 end Raw
 end SkaModel
