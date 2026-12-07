@@ -9,7 +9,8 @@ C7's `downPar_finishLFCS2` (`Ska/DownParVEmit.lean`) at the glue's instance (the
 with the premises that are theorems given: the two facts of `tapS` (`TreapMap.mem_tap`,
 `tap_keys_nodup`), `SoftEntEnd` (`softEntEnd_of`), `SoftDonePre` (`softDonePre_of`, which asks
 `SoftEmitAsk`), and O41's `KeyDefFree` where `+to-straight` is handed (K1's `keyDefFree_finState_treap`,
-its `SoftCntSt` by `softCntSt_of`, W28b).  Left: `RunEndDPV`, `SoftEmitAsk`, `ArgNoKey` (EXECUTED), and
+its `SoftCntSt` by `softCntSt_of`, W28b).  Left: `RunEndDPV`, `SoftEmitAsk` (track W28g: `MeanRub`'s `OkAt` half,
+`MeanRubOk`, alone), `ArgNoKey` (EXECUTED), and
 at a pessimized need (`pes ≠ ~`) that `+coerce-soft` keeps `KeyDefFree` (`PesSt`; at `pes = ~` it is
 `fun _ _ _ _ h => h`).
 -/
@@ -27,7 +28,7 @@ variable {S : Type} [HoonSet S]
 
 /-- **`DownPar` of the n-ary soft straight on treaps** (track W28c): `downPar_finishLFCS2` with
 `SoftEntEnd`, `SoftDonePre` and `KeyDefFree` from the run (`RunPre`, `SoftCases`, `CovNode`, the
-`bake`'s `BakeRegs`).  It asks `RunEndDPV`, `SoftEmitAsk`, `ArgNoKey` at the finish's state, and that
+`bake`'s `BakeRegs`).  It asks `RunEndDPV`, `SoftEmitAsk` (`MeanRubOk` per entry), `ArgNoKey` at the finish's state, and that
 `+coerce-soft` at a bell keeps `KeyDefFree` (`hKp`, the identity at `pes = ~`). -/
 theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
     {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
