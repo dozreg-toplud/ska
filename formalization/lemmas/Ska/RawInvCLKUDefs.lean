@@ -235,26 +235,6 @@ A leaf of the run proved once from `DAx D` holds at `noD` (the count of the regi
 at `defD` (`dAx_defD`, the count behind `DefUniq`): its registers are counted as `defD` asks (what a
 block defines is counted out of `ri`), which `noD` allows too. -/
 
-/-- **The primitives of `CM` at the measure `D`**: a step that keeps the blocks keeps its count, and
-`+emit` and `+add-ops` count the definitions they make out of `ri`. -/
-structure DAx (D : Comp.Gen Map → Nat → Nat) : Prop where
-  same : ∀ {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
-    {ro : α → List Nat}, kurT id (fun _ => True) P ri m Q ro → (∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) →
-      kurT id (fun _ => True) P ri m Q ro D
-  emit : ∀ (b : Blob) (ri ro : List Nat), (∀ y, (blockDefs b).count y + ro.count y ≤ ri.count y) →
-    kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D
-  addOps : ∀ (o : Nat) (A : List Pole) (ri ro : List Nat), (∀ y, (defsOf A).count y + ro.count y ≤ ri.count y) →
-    kurT id (fun _ => True) (fun _ => True) ri (addOps o A : CM Map Unit) (fun _ _ => True) (fun _ => ro) D
-
-theorem dAx_noD : DAx (Map := Map) noD where
-  same := fun h _ => h
-  emit := fun b ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_emit ri b)
-    fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
-    fun _ y => by have := hc y; omega
-  addOps := fun o A ri ro hc => kur_conseq (kur_ku (P := fun _ => True) (Q := fun _ _ => True) (ku_addOps ri o A)
-    fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
-    fun _ y => by have := hc y; omega
-
 theorem dAx_defD : DAx (Map := Map) defD :=
   ⟨fun h hb => kurD_same h hb, fun _ _ _ hc => kurD_emit hc, fun _ _ _ _ hc => kurD_addOps hc⟩
 

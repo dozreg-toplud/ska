@@ -53,7 +53,7 @@ theorem rb_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map
 /-- **The bundle at the req fact.** -/
 theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
   neutral := fun hb h => keepI_req fun g x g' p e => (h g x g' p e).1
-  forl := fun r o => keepI_req (P := fun _ => True) fun g x g' _ e => ((kuSteps (S := S)).forl r o g x g' e).1
+  forl := fun r o => keepI_req (P := fun _ => True) fun g x g' _ e => (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
   fork := fun nex rc => keepI_req (P := fun g => LL nex.laz g) fun g x g' p e =>
     ((kuStepsS (S := S)).fork nex rc g x g' p e).1
   forkSure := fun sur o o0 o1 => keepI_req (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e =>

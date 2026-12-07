@@ -94,7 +94,7 @@ theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) 
   forl := fun r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
-      ((kuSteps (S := S)).forl r o g x g' e).1
+      (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
   fork := fun nex rc => keepI_liftS (P := fun g => LL nex.laz g) fun g x g' hl e A gx =>
     ((trip_ab_forkL nex rc).run g x g' A ⟨gxl_of_gxd gx, hl⟩ e).1
   forkSure := fun sur o o0 o1 => keepI_liftS (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e A gx =>

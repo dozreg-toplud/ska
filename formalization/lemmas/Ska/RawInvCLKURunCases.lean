@@ -117,7 +117,7 @@ theorem KUStepsI.emitK {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Ty
 theorem KUStepsI.forlK {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {J : σ → Prop} (Ki : KUStepsI S Map π lf J) (hl : KULift π lf) (St : KUSteps S Map) (r o : Nat) :
     kurT π J (fun _ => True) [r] (lf (Comp.forl r o)) (fun _ _ => True) (fun _ => []) :=
-  kur_addI (hl (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => []) (St.forl r o)
+  kur_addI (hl (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.forl r o))
     (fun _ y => kur_cnt0 _ y) fun _ _ _ _ _ _ => trivial)) (Ki.forl r o)
 
 theorem qm_needOrdAllocRegs : ∀ (bNed : NeedOrd), QM (Map := Map) (needOrdAllocRegs bNed)
@@ -274,13 +274,13 @@ theorem kur_n3G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) (St : KUSteps 
   cases goal with
   | pick z o =>
     refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun r => ?_
-    exact kur_tail hl hp _ (fun _ => lazyReg r) region (fun _ y => by
+    exact kur_tail hl hp _ (kur_emitN _ _) (fun _ => lazyReg r) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega) (Ki.emitK _ rfl)
   | done =>
-    refine kur_bind (kurs_rb (ro := fun _ => []) (rbs_liftS hl Ki (fun _ h0 => bt_doneBlocks h0) St.doneBlocks) fun _ y => kur_cnt0 _ y) fun a => ?_
+    refine kur_bind (kurs_rb (ro := fun _ => []) (rbs_liftS hl Ki (fun _ h0 => bt_doneBlocks h0) (rb_ofKur St.doneBlocks)) fun _ y => kur_cnt0 _ y) fun a => ?_
     rcases a with ⟨o0, o1⟩
     refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun r => ?_
-    exact kur_tail hl hp _ (fun _ => lazyReg r) region (fun _ y => by
+    exact kur_tail hl hp _ (kur_emitN _ _) (fun _ => lazyReg r) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega) (Ki.emitK _ rfl)
   | next laz th =>
     refine kur_ite _ (hp _ _) (kur_bind (kur_conseq (hc ⟨laz, th⟩) (fun _ _ => trivial) (fun _ _ h => h)
@@ -290,7 +290,7 @@ theorem kur_n3G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) (St : KUSteps 
     · refine kur_bind (Ki.forlK hl St r o) fun x => ?_
       rcases x with ⟨z, o'⟩
       refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun r' => ?_
-      exact kur_tail hl hp _ (fun _ => lazyReg r') region (fun _ y => by
+      exact kur_tail hl hp _ (kur_emitN _ _) (fun _ => lazyReg r') region (fun _ y => by
         simp only [lazyReg, flattenNeed, List.count_append]; omega) (Ki.emitK _ rfl)
 
 theorem kur_n4G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) {col : NextL S → StateT σ Option (Option (Nat × Nat))}
@@ -304,12 +304,12 @@ theorem kur_n4G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) {col : NextL S
   | done =>
     refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun _ => ?_
     refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun arg => ?_
-    exact kur_tail hl hp _ (fun _ => lazyReg arg) region (fun _ y => by
+    exact kur_tail hl hp _ (kur_emitN _ _) (fun _ => lazyReg arg) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega) (Ki.emitK _ rfl)
   | pick z o =>
     refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun _ => ?_
     refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun arg => ?_
-    exact kur_tail hl hp _ (fun _ => lazyReg arg) region (fun _ y => by
+    exact kur_tail hl hp _ (kur_emitN _ _) (fun _ => lazyReg arg) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega) (Ki.emitK _ rfl)
   | next laz th =>
     refine kur_bind (kur_conseq (hc ⟨laz, th⟩) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
@@ -323,7 +323,7 @@ theorem kur_n4G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) {col : NextL S
         exact kur_ite _ (kur_pure (fun _ _ => trivial) (fun y => Nat.le_refl _)) kur_fail
     · rcases x with ⟨pro, th'⟩
       refine kur_bind (kurs_ku hl Ki (np_qm QM.re') (ku_re _)) fun arg => ?_
-      exact kur_tail hl hp _ (fun _ => lazyReg arg) region (fun _ y => by
+      exact kur_tail hl hp _ (kur_emitN _ _) (fun _ => lazyReg arg) region (fun _ y => by
         simp only [lazyReg, flattenNeed, List.count_append]; omega) (Ki.emitK _ rfl)
 
 theorem kur_n5G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) (St : KUSteps S Map) (cod : Bell → Option Bool)
@@ -343,7 +343,7 @@ theorem kur_n5G (hl : KULift π lf) (Ki : KUStepsI S Map π lf J) (St : KUSteps 
     | pick z o => exact kurs_rb (rbs_liftS hl Ki (np_emit rfl) (rb_emit _)) hc'
     | done =>
       refine kur_bind (kurs_rb (ro := fun _ => sarG (CGoalL.done : CGoalL S) ++ [rp'] ++ [rq'])
-        (rbs_liftS hl Ki (fun _ h0 => bt_doneBlocks h0) St.doneBlocks) fun _ _ => Nat.le_refl _) fun a => ?_
+        (rbs_liftS hl Ki (fun _ h0 => bt_doneBlocks h0) (rb_ofKur St.doneBlocks)) fun _ _ => Nat.le_refl _) fun a => ?_
       rcases a with ⟨o0, o1⟩
       exact kurs_rb (rbs_liftS hl Ki (np_emit rfl) (rb_emit _)) hc'
     | next laz th =>
