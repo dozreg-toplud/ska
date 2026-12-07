@@ -505,9 +505,10 @@ with the labels is duplicate-free at all 84 (the results have up to 8 entries). 
 `TailAnn` (`doneGS_tailAnn`); `tailAnnB` is its nomm side (pure, `[7 p q]` with `p` pure of
 `consShape`, `[6 c a b]` with `c` pure, the direct call with `p` pure). -/
 
-/-- The nomm side of `TailAnn`. -/
+/-- The nomm side of `TailAnn` (track B6: at a `%7`, `p` of `consShape` or `q` without `%6`, also not in
+the subject of a call of `q`: `sixCount`; B5's had `consShape` only and held at 18). -/
 def tailAnnB : Nomm → Bool
-  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && consShape p && tailAnnB q)
+  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || sixCount q == 0) && tailAnnB q)
   | Nomm.n6 c a b => c.pure && tailAnnB a && tailAnnB b
   | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
   | nm => nm.pure
@@ -532,17 +533,9 @@ def labRows : List (Bool × Bool × Nat) := memberEnvs.map fun (e, nm) => labRow
 -- `DirFragLabs` at the 84 members: all return, all apart; 8 entries at most
 #guard (labRows.length, (labRows.filter (·.1)).length, (labRows.filter (·.2.1)).length,
   (labRows.map (·.2.2)).foldl max 0) = (84, 84, 84, 8)
--- `TailAnn`'s nomm side at the members, and how many of those `tailOnly` counts
-/-- `tailAnnB` with the other half of `shapeOK`'s `%7` clause: `p` pure, `q` without `%6`. -/
-def tailAnnB6 : Nomm → Bool
-  | Nomm.n7 p q => (p.pure && q.pure) || (p.pure && (consShape p || noSix q) && tailAnnB6 q)
-  | Nomm.n6 c a b => c.pure && tailAnnB6 a && tailAnnB6 b
-  | Nomm.n2 p (Nomm.n1 _) (some (_, Option.none)) => p.pure
-  | nm => nm.pure
-
--- `TailAnn`'s nomm side at 18 of the 84 members; with `q` without `%6` in place of `p` of
--- `consShape` at a `%7`, 72: the 54 others have a `[7 p q]` whose `p` is not of `consShape`
-#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter tailAnnB6).length,
-  (memberNomms.filter fun nm => tailOnly nm && !tailAnnB nm).length) = (18, 72, 54)
+-- `TailAnn`'s nomm side at 72 of the 84 members: every member that calls only at the tail
+-- (`tailOnly`); B5's (`consShape` only at a `%7`) held at 18, `noSix q` (stopping at a call) at 72 too
+#guard ((memberNomms.filter tailAnnB).length, (memberNomms.filter fun nm => tailOnly nm != tailAnnB nm).length)
+  = (72, 0)
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck
