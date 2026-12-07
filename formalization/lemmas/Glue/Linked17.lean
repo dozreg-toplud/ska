@@ -3,6 +3,7 @@ import lemmas.Glue.AgreeReach
 import lemmas.Glue.SndFrameOf
 import lemmas.Glue.TabFrame
 import lemmas.Glue.SoftAgree
+import lemmas.Glue.NaryRest
 
 /-!
 # The top with its links discharged (track K60, 2026-12-05)
@@ -36,6 +37,13 @@ frame, `stableDR_of_frame`), `sndFrame17` (V1), `ringBlind_DOf` and the hypothes
 Track V4 (2026-12-06): the field `agree` of `LinkedLeft` (`SoftAgree`) is gone: it holds at every
 `D` and `I`, the two straights equal (`softAgree_all`, `Glue/SoftAgree.lean`: where the ring
 reference's run answers, the soft run answers the same with an empty `soft.gen`).
+
+Track W28 (2026-12-07): the field `naryReturns` of `LinkedLeft` is gone: `hT.naryReturns` is
+`naryReturns_of_rest` (track T1b, `Glue/NaryRest.lean`) from `hD` and the field `rest`.
+The field `ans` of `FinRest` (asked in `rest` and `finRest`) is gone: `leaves_of_rest` reads
+`finRestAns` (track T1, `Glue/OneAnsTab.lean`), whose W26 item is `Compiler.doneItems_of_run`.
+The field `run` of `LoopLeft` (`DoneRunTotal`, asked in `FinRest.loop`) is gone: `nestOwn_of_m2`
+proves it by `doneRunTotal_of_items` (no item left) from its own facts.
 
 `full17_top`, `FinTabOK`, `Glue/Top17.lean` are unchanged.
 -/
@@ -77,7 +85,7 @@ Kinds (track K56, section 1): TOTALITY (a model answers, or the pill returns at 
 fact of the Lean models alone), CONTRACT (of the emitted code), CHOICE (of the prover).  No field
 says that a function of the compiler returns a model's value. -/
 structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop where
-  /-- CHOICE (`sof`, `FinRest.sofIs`), TOTALITY (`FinRest.answers`, `ans`, and `inl`, `run`, `may`,
+  /-- CHOICE (`sof`, `FinRest.sofIs`), TOTALITY (`FinRest.answers`, and `inl`, `may`,
   `must` of `loop`) and MODEL FACTS (`FinRest.oneF`, `envIs` and `fdata` of `loop`, the
   leaf `callees`) at every `UnaryRun` pair (`RestAll`, track K59): what the links `env` and `cache`
   and the reach of the two state facts `inl0`, `agree0` take. -/
@@ -98,9 +106,6 @@ structure LinkedLeft (F : FinData) (FM : MonoClassH) (FN : NaryClass) : Prop whe
     Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (tabOf.need st.long st.hot)
       (tabOf.sure st.long st.hot) (tabOf.sof st.long st.hot b)) nm ∧
     ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
-  /-- TOTALITY (`FinTabOK.naryReturns`, word for word): where the reference has an n-ary form and
-  `nary.cache` none, `+compile-scc` returns and its map holds the bell. -/
-  naryReturns : NaryReturns ArP (refS (DOf tabOf)) (TabReach ArP)
   /-- MODEL FACT (`FinTabOK.inFrag`, word for word; it serves the contracts): every nomm the no-ring
   reference compiles is in the classes `FM`, `FN`. -/
   inFrag : InFragOnH CSet ArP libP (noRingD (DOf tabOf)) snP (refN ArP (refS (DOf tabOf))) FM FN
@@ -204,7 +209,7 @@ theorem finTabOK_of_left {F : FinData} {FM : MonoClassH} {FN : NaryClass} (hD : 
     fin := fin_of_rest hD spRestReach17 hFG hL.rest hL.finRest
     fix := fun st b env nm ord pes hi hX hf => hL.fix st b env nm ord pes (Or.inl hi) hX hf
     agree := fun st b x s hX hi => softAgree_all ArP (DOf tabOf) I17 st b x s hi
-    naryReturns := hL.naryReturns
+    naryReturns := naryReturns_of_rest hD spRestReach17 hFG hL.rest
     inFrag := hL.inFrag
     optPill := hL.optPill
     callee := hL.callee

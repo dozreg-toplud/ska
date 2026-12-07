@@ -584,7 +584,8 @@ structure BG (g : Gen Map) : Prop where
 is there, or at least to a made label, and has no argument unless that block has parameters. -/
 def BlkN (g : Gen Map) (b : Blob) : Prop :=
   isLti b.fin = false ∧ ∀ j ∈ finTs b.fin, (HasB g j.there ∨ (1 ≤ j.there ∧ j.there < g.bo)) ∧
-    (j.args ≠ [] → ∃ b', HoonMap.get g.blocks j.there = some b' ∧ b'.par ≠ [])
+    (j.args ≠ [] → ∃ b', HoonMap.get g.blocks j.there = some b' ∧ b'.par ≠ []) ∧
+    ∀ r, some r ∈ j.args → r < g.re
 
 theorem blkN_nil {g : Gen Map} {b : Blob} (hl : isLti b.fin = false) (h : finTs b.fin = []) : BlkN g b :=
   ⟨hl, fun j hj => by rw [h] at hj; cases hj⟩
@@ -594,17 +595,18 @@ theorem blkN_hopR {g : Gen Map} {par : List Nat} {body : List Pole} {th : Jmp} (
     (hb : HasB g th.there ∨ (1 ≤ th.there ∧ th.there < g.bo)) : BlkN g ⟨par, body, Termin.hop th⟩ :=
   ⟨rfl, fun j hj => by
     have : j = th := by simpa [finTs, finJumps] using hj
-    subst this; exact ⟨hb, fun hne => absurd ha hne⟩⟩
+    subst this; exact ⟨hb, fun hne => absurd ha hne, fun r hr => by rw [ha] at hr; cases hr⟩⟩
 
 theorem blkN_hop {g : Gen Map} {par : List Nat} {body : List Pole} {th : Jmp} (ha : th.args = [])
     (hb : HasB g th.there) : BlkN g ⟨par, body, Termin.hop th⟩ := blkN_hopR ha (Or.inl hb)
 
-/-- A hop with arguments to a block with parameters. -/
+/-- A hop with arguments to a block with parameters (track W28: the arguments below `re`). -/
 theorem blkN_hopP {g : Gen Map} {par : List Nat} {body : List Pole} {th : Jmp} {b' : Blob}
-    (e : HoonMap.get g.blocks th.there = some b') (hp : b'.par ≠ []) : BlkN g ⟨par, body, Termin.hop th⟩ :=
+    (e : HoonMap.get g.blocks th.there = some b') (hp : b'.par ≠ []) (hr : ∀ r, some r ∈ th.args → r < g.re) :
+    BlkN g ⟨par, body, Termin.hop th⟩ :=
   ⟨rfl, fun j hj => by
     have : j = th := by simpa [finTs, finJumps] using hj
-    subst this; exact ⟨Or.inl (by unfold HasB; rw [e]; rfl), fun _ => ⟨b', e, hp⟩⟩⟩
+    subst this; exact ⟨Or.inl (by unfold HasB; rw [e]; rfl), fun _ => ⟨b', e, hp⟩, hr⟩⟩
 
 /-- `%bom` with a block that is there, or none. -/
 theorem blkN_bom {g : Gen Map} {par : List Nat} {body : List Pole} {miss : Option Nat}
@@ -615,7 +617,7 @@ theorem blkN_bom {g : Gen Map} {par : List Nat} {body : List Pole} {miss : Optio
     refine ⟨rfl, fun j hj => ?_⟩
     have : j = ⟨[], x⟩ := by simpa [finTs] using hj
     subst this
-    exact ⟨Or.inl (hm x rfl), fun hne => absurd rfl hne⟩
+    exact ⟨Or.inl (hm x rfl), fun hne => absurd rfl hne, fun r hr => by cases hr⟩
 
 /-- An end with two jumps with no argument, each to a block that is there or to a made label. -/
 theorem blkN_twoR {g : Gen Map} {par : List Nat} {body : List Pole} {fin : Termin} {z o : Jmp}
@@ -625,9 +627,9 @@ theorem blkN_twoR {g : Gen Map} {par : List Nat} {body : List Pole} {fin : Termi
   ⟨hl, fun j hj => by
     rw [show (⟨par, body, fin⟩ : Blob).fin = fin from rfl, hf] at hj
     rcases List.mem_cons.mp hj with rfl | hj
-    · exact ⟨zb, fun hne => absurd za hne⟩
+    · exact ⟨zb, fun hne => absurd za hne, fun r hr => by rw [za] at hr; cases hr⟩
     · rcases List.mem_cons.mp hj with rfl | hj
-      · exact ⟨ob, fun hne => absurd oa hne⟩
+      · exact ⟨ob, fun hne => absurd oa hne, fun r hr => by rw [oa] at hr; cases hr⟩
       · cases hj⟩
 
 theorem blkN_two {g : Gen Map} {par : List Nat} {body : List Pole} {fin : Termin} {z o : Jmp}
@@ -724,7 +726,7 @@ theorem BG.emit {g : Gen Map} (h : BG g) {b : Blob} (hb : BlkN g b) (hd : g.drop
   · rw [if_pos e] at hb'
     cases hb'
     refine Or.inr ⟨by rw [e]; exact h.bo, by rw [e]; exact Nat.lt_succ_self _, hb.1, fun j hj => ?_⟩
-    obtain ⟨jb, ja⟩ := hb.2 j hj
+    obtain ⟨jb, ja, -⟩ := hb.2 j hj
     have rng : 1 ≤ j.there ∧ j.there < g.bo := by
       rcases jb with jb | jb
       · obtain ⟨b0, e0⟩ := Option.isSome_iff_exists.mp jb
@@ -890,6 +892,33 @@ theorem gx_emit {g : Gen Map} {b : Blob} (hb : BlkN g b) (hd : g.drop = false) (
         omega
       · omega
 
+/-- **Every jump argument and every source of `cond` is below the register counter** (track W28):
+C6's `ArgLt` (`Ska/DownParVSect.lean`) with the sources of the proxies, which the thread of `+sect`
+passes as arguments.  Every step keeps it (`UpP.arg`). -/
+def ArgC (g : Gen Map) : Prop :=
+  (∀ y b j r, HoonMap.get g.blocks y = some b → j ∈ finJumps b.fin → some r ∈ j.args → r < g.re) ∧
+  ∀ k v, HoonMap.get g.cond k = some v → v.1 < g.re
+
+/-- (track W28) Every `cond` entry of `g'` is one of `g` or has its source below `re`. -/
+def CondUp (g g' : Gen Map) : Prop :=
+  ∀ k v, HoonMap.get g'.cond k = some v → HoonMap.get g.cond k = some v ∨ v.1 < g'.re
+
+theorem CondUp.of_eq {g g' : Gen Map} (h : g'.cond = g.cond) : CondUp g g' := fun _ _ e => Or.inl (h ▸ e)
+
+theorem finJumps_finTs {f : Termin} {j : Jmp} (h : j ∈ finJumps f) : j ∈ finTs f := by
+  cases f <;> simp_all [finTs, finJumps]
+
+/-- **`ArgC` across a step** whose blocks keep their ends or have arguments below the new `re`. -/
+theorem ArgC.step {g g' : Gen Map} (h : ArgC g) (hre : g.re ≤ g'.re)
+    (hb : ∀ y b', HoonMap.get g'.blocks y = some b' → (∃ b, HoonMap.get g.blocks y = some b ∧ b'.fin = b.fin) ∨
+      ∀ j ∈ finJumps b'.fin, ∀ r, some r ∈ j.args → r < g'.re)
+    (hc : CondUp g g') : ArgC g' :=
+  ⟨fun y b' j r e hj hr => by
+    rcases hb y b' e with ⟨b, eb, f⟩ | hn
+    · rw [f] at hj; exact Nat.lt_of_lt_of_le (h.1 y b j r eb hj hr) hre
+    · exact hn j hj r hr,
+  fun k v e => (hc k v e).elim (fun e0 => Nat.lt_of_lt_of_le (h.2 k v e0) hre) id⟩
+
 /-- **The state grows**: the mode stays, the counters do not fall, a block that is there stays,
 a tag that is there stays, a new tag or block is at a made label, and a new tag at a new label or
 at one that had no block (`tnew`); below the old label counter, a tagged block with no parameter
@@ -919,6 +948,8 @@ structure UpP (P : Gen Map → Prop) (g g' : Gen Map) : Prop where
     ∃ b' ops, HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin ∧ b'.body = ops ++ b.body
   /-- (track W27) a label some block leads to stays one (`Into`). -/
   into : ∀ x, Into g x → Into g' x
+  /-- (track W28) every jump argument and every source of `cond` stays below `re` (`ArgC`). -/
+  arg : ArgC g → ArgC g'
 
 /-- **The state grows and keeps the complete graph** (`P` is `GX`); with `NoG`, the steps inside
 `+fork`, where a made label has no block yet. -/
@@ -930,11 +961,11 @@ variable {P : Gen Map → Prop}
 theorem Up.refl (g : Gen Map) : Up g g P :=
   ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun _ h => h, fun _ h => Or.inl h, fun _ h => Or.inl h,
     fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h, fun h => h, fun _ h => h,
-    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩, fun _ h => h⟩
+    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩, fun _ h => h, fun h => h⟩
 
 /-- A step with another condition, kept under `BG`. -/
 theorem Up.cond {Q : Gen Map → Prop} {g g' : Gen Map} (u : Up g g' P) (h : BG g → Q g → Q g') : Up g g' Q :=
-  ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h, u.frm, u.into⟩
+  ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h, u.frm, u.into, u.arg⟩
 
 /-- A step with no condition. -/
 theorem Up.weak {g g' : Gen Map} (u : Up g g' P) : Up g g' NoG := u.cond fun _ _ => trivial
@@ -1007,7 +1038,7 @@ theorem Up.trans {a b c : Gen Map} (h1 : Up a b P) (h2 : Up b c P) : Up a c P :=
       obtain ⟨b2, ops2, e2, p2, f2, n2⟩ :=
         h2.frm x b1 (Nat.lt_of_lt_of_le hx h1.bo) (h1.untag hx (by unfold HasB; rw [e]; rfl) ht) e1
       exact ⟨b2, ops2 ++ ops1, e2, p2.trans p1, f2.trans f1, by rw [n2, n1, List.append_assoc]⟩,
-    fun x h => h2.into x (h1.into x h)⟩
+    fun x h => h2.into x (h1.into x h), fun h => h2.arg (h1.arg h)⟩
 
 theorem Up.below {g g' : Gen Map} (u : Up g g' P) (h : Below g) : Below g' := fun o ho => by
   rcases ho with ho | ho
@@ -1025,7 +1056,7 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
     (hbk : ∀ o, o < k → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) (hbn : ∀ o, HasB g' o → HasB g o ∨ o < g'.bo)
     (ht : ∀ o, HasT g o → HasT g' o) (htk : ∀ o, HasT g' o → HasT g o ∨ (k ≤ o ∧ o < g'.bo))
     (hnh : ∀ o, o < g.bo → NotHop g.blocks o → NotHop g'.blocks o) (hg : BG g → BG g') (hx : BG g → P g → P g')
-    (hin : ∀ x, Into g x → Into g' x) :
+    (hin : ∀ x, Into g x → Into g' x) (harg : ArgC g0 → ArgC g') :
     Up g0 g' P :=
   ⟨hd.trans u.drop, Nat.le_trans u.re hre, Nat.le_trans u.bo hbo, fun o h => hb o (u.blocks o h),
     fun o h => ht o (u.tags o h),
@@ -1056,7 +1087,7 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
     fun x b hx ht e => by
       obtain ⟨b1, ops, e1, rest⟩ := u.frm x b hx ht e
       exact ⟨b1, ops, by rw [hbk x (Nat.lt_of_lt_of_le hx hk)]; exact e1, rest⟩,
-    fun x h => hin x (u.into x h)⟩
+    fun x h => hin x (u.into x h), harg⟩
 
 /-- **A step that keeps the tags and, of every block that is there, the parameters and the end**
 (ops put in front of a body), and makes no block.  The condition is kept when it is kept by a step
@@ -1066,7 +1097,8 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
     (hs : ∀ o b, HoonMap.get g.blocks o = some b →
       ∃ b', HoonMap.get g'.blocks o = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin ∧ ∃ ops, b'.body = ops ++ b.body)
     (hn : ∀ o, HasB g' o → HasB g o)
-    (hx : (∀ x y, Byp g'.blocks x y → Byp g.blocks x y) → (∀ o, HasB g o → HasB g' o) → P g → P g') : Up g g' P := by
+    (hx : (∀ x y, Byp g'.blocks x y → Byp g.blocks x y) → (∀ o, HasB g o → HasB g' o) → P g → P g')
+    (hcd : CondUp g g') : Up g g' P := by
   have hbl : ∀ o, HasB g o → HasB g' o := fun o h => by
     obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp h
     obtain ⟨b', e', -⟩ := hs o b e
@@ -1105,7 +1137,12 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
       exact ⟨b', ops, e', p', f', n'⟩,
     fun x ⟨k, b, hk, e, j, hj, hx⟩ => by
       obtain ⟨b', e', -, f', -⟩ := hs k b e
-      exact ⟨k, b', Nat.lt_of_lt_of_le hk hbo, e', j, by rw [f']; exact hj, hx⟩⟩
+      exact ⟨k, b', Nat.lt_of_lt_of_le hk hbo, e', j, by rw [f']; exact hj, hx⟩,
+    fun h => h.step hre (fun y b' e' => Or.inl (by
+      obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp (hn y (by unfold HasB; rw [e']; rfl))
+      obtain ⟨b'', e'', -, f, -⟩ := hs y b e
+      rw [e'] at e''; cases e''
+      exact ⟨b, e, f⟩)) hcd⟩
 
 /-- **What a re-pointed old block reaches**: in a later state, a passed block that was there hops
 to a label that reaches no label made since that has no block (the chain stays among the old labels
@@ -1136,9 +1173,9 @@ end UpGen
 
 /-- A step that keeps the blocks, the tags and the label counter. -/
 theorem Up.of_eq {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) (hbo : g'.bo = g.bo)
-    (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags) : Up g g' :=
+    (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags) (hcd : CondUp g g') : Up g g' :=
   Up.body hd hre (Nat.le_of_eq hbo.symm) ht (fun o b h => ⟨b, by rw [hb]; exact h, rfl, rfl, [], rfl⟩)
-    (fun o h => by unfold HasB at h ⊢; rw [hb] at h; exact h) (gx_sub hbo)
+    (fun o h => by unfold HasB at h ⊢; rw [hb] at h; exact h) (gx_sub hbo) hcd
 
 /-- **Only `re` grew.** -/
 def OnlyRe (g g' : Gen Map) : Prop := ∃ k, g' = { g with re := k } ∧ g.re ≤ k
@@ -1157,7 +1194,7 @@ theorem OnlyRe.le {g g' : Gen Map} (h : OnlyRe g g') : g.re ≤ g'.re := by
 
 theorem OnlyRe.up {g g' : Gen Map} (h : OnlyRe g g') : Up g g' := by
   obtain ⟨k, rfl, l⟩ := h
-  exact Up.of_eq rfl l rfl rfl rfl
+  exact Up.of_eq rfl l rfl rfl rfl (CondUp.of_eq rfl)
 
 /-- Only `re` grew: the body frame off any set (track W26). -/
 theorem frB_onlyRe {E : Nat → Prop} {g g' : Gen Map} (h : OnlyRe g g') : FrB E g g' := by
@@ -1378,7 +1415,8 @@ theorem addOps_ret {g : Gen Map} {o : Nat} (hb : HasB g o) (ops : List Pole) :
   · exact ⟨(), g, by simp [addOps, hd], Up.refl g, rfl⟩
   · obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp hb
     refine ⟨(), { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } }, by simp [addOps, hd, e],
-      Up.body rfl (Nat.le_refl _) (Nat.le_refl _) rfl (fun o' b' h => ?_) (fun o' h => ?_) (gx_sub rfl), rfl⟩
+      Up.body rfl (Nat.le_refl _) (Nat.le_refl _) rfl (fun o' b' h => ?_) (fun o' h => ?_) (gx_sub rfl)
+        (CondUp.of_eq rfl), rfl⟩
     · simp only [HoonMap.get_put]
       split
       · rename_i ho
@@ -1395,14 +1433,18 @@ theorem addOps_ret {g : Gen Map} {o : Nat} (hb : HasB g o) (ops : List Pole) :
 
 /-- **`+proxy` returns** where the lazy block has a tag (`~(got by tags)`); its register is the
 counter. -/
-theorem proxy_ret {g : Gen Map} {o : Nat} (ht : HasT g o) (r : Nat) :
+theorem proxy_ret {g : Gen Map} {o : Nat} (ht : HasT g o) {r : Nat} (hr : r < g.re) :
     Ret (proxy r o : CM Map Nat) g fun p g' => p = g.re ∧ Up g g' ∧ g'.re = g.re + 1 := by
   by_cases hd : g.drop = true
   · exact ⟨g.re, { g with re := g.re + 1 }, by simp [proxy, hd], rfl,
-      Up.of_eq rfl (Nat.le_succ _) rfl rfl rfl, rfl⟩
+      Up.of_eq rfl (Nat.le_succ _) rfl rfl rfl (CondUp.of_eq rfl), rfl⟩
   · obtain ⟨t, e⟩ := Option.isSome_iff_exists.mp ht
-    exact ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) }, by simp [proxy, hd, e], rfl,
-      Up.of_eq rfl (Nat.le_succ _) rfl rfl rfl, rfl⟩
+    refine ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) }, by simp [proxy, hd, e], rfl,
+      Up.of_eq rfl (Nat.le_succ _) rfl rfl rfl fun k v ek => ?_, rfl⟩
+    simp only [HoonMap.get_put] at ek
+    split at ek
+    · cases ek; exact Or.inr (by simp only; omega)
+    · exact Or.inl ek
 
 
 /-- (track W27) A label some block leads to is not one no block leads to. -/
@@ -1446,6 +1488,11 @@ theorem emit_ret (b : Blob) {g : Gen Map} (hd : g.drop = false) (hb : BlkN g b) 
         simp only at hk
         exact ⟨k, b0, by simp only [Gen.emitted]; omega,
           by simp only [Gen.emitted, Bool.false_eq_true, if_false]; rw [hne k (Nat.ne_of_lt hk)]; exact e, j, hj, hx⟩)
+      (fun h => h.step (Nat.le_refl _) (fun y b' e' => by
+        simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put] at e'
+        split at e'
+        · cases e'; exact Or.inr fun j hj r hr => (hb.2 j (finJumps_finTs hj)).2.2 r hr
+        · exact Or.inl ⟨b', e', rfl⟩) (CondUp.of_eq rfl))
     · unfold HasB at h ⊢
       simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put]
       split
@@ -1753,7 +1800,8 @@ theorem kernGate_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map �
         · exact Nat.lt_irrefl _ (hr r h)
         · omega
       · rw [if_neg ho]
-        refine (hl' ((proxy_ret (u1.tags _ (ht ho)) r).spec fun _ _ e => proxy_same e)).mono fun p g2 h => ?_
+        refine (hl' ((proxy_ret (u1.tags _ (ht ho)) (Nat.lt_of_lt_of_le hrg o1.le)).spec fun _ _ e =>
+          proxy_same e)).mono fun p g2 h => ?_
         obtain ⟨⟨⟨rfl, u2, e2⟩, bl2, -⟩, t2⟩ := h
         exact ⟨fun hx => Nat.lt_irrefl _ (hb1 _ hx), by omega, fun x hx => by have := hb1 x hx; omega,
           u2.drop.trans d1, by omega, u1.trans u2, bd1.trans (Bod.of_eq bl2), OkUp.up t2 k1 u2.frOff (FB.proxy' _ _)⟩
@@ -1946,7 +1994,7 @@ theorem collapseGate_ret (hl : LiftRet lf) (hc : CrashRet cr) {g0 : Gen Map} {r 
     by_cases ho : oLaz = o
     · rw [if_pos ho]; exact Ret.pure ⟨d1, u1, Up.refl _, Nat.lt_of_lt_of_le hr u1.re, Or.inl ⟨ho, rfl⟩⟩
     · rw [if_neg ho]
-      exact (proxy_ret (u1.tags _ (ht ho)) r).mono fun p g2 h => ⟨h.2.1.drop.trans d1, u1.trans h.2.1, h.2.1,
+      exact (proxy_ret (u1.tags _ (ht ho)) (Nat.lt_of_lt_of_le hr u1.re)).mono fun p g2 h => ⟨h.2.1.drop.trans d1, u1.trans h.2.1, h.2.1,
         by rw [h.1, h.2.2]; exact Nat.lt_succ_self _, Or.inr fun hx => by have := nb1 p hx; omega⟩
   -- the root of `+collapse-lazy-atom` in its branches `%this` / `%none` asks nothing
   by_cases h3 : oLaz = o ∧ (sureRequireLook sur : CM Map Need) = pure (Need.this r)

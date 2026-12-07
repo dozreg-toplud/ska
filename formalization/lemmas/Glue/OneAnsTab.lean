@@ -19,10 +19,9 @@ NO ring), (3) the finisher `finishLFCS2` answers.  Here:
 * `envFinT_ring`: at a `doneT` bell, `envFinT` with the rings of `COLE` IS the `%done` environment
   `envDoneS2` of a one-member configuration at the empty state, so the members' lemmas apply
   (`doneRun_pre`, `Compiler.memFinS2_of_items`).
-* `DoneItemsRun`: W26's item (`Comp.SoftRest`, `last`'s empty body, through
-  `Compiler.DoneItems`), closed: at every `%done` run from the empty state with `RunPre` and
-  `SoftCases`.  The members' `DoneRunTotal` asks the same (`doneRunTotal_of_items`).
-* **`oneAnsT_tab`**: `OneAnsT` from state facts of the code table and `DoneItemsRun`.  (1) is
+* W26's item (`Comp.SoftRest`, through `Compiler.DoneItems`) is a theorem of the run
+  (`Compiler.doneItems_of_run`, track W27c), so T1's premise `DoneItemsRun` is gone (track W28).
+* **`oneAnsT_tab`**: `OneAnsT` from state facts of the code table.  (1) is
   `Comp.runLCS2_done_some` at `doneRun_pre`; the collapse and `+sure-of` answer by `GInv` of the
   run's result at the class `OneCls` (`oneRun_ginv`); (3) is `Compiler.memFinS2_of_items`.
 * **`finRestAns`**: the field `ans` of `FinRest` at a `PGood6` state with `jets-hot = ~`.
@@ -127,21 +126,6 @@ theorem envFinT_ring (L : LongB FinMap) (h COLE : Noun) {b : Bell} (hd : doneT L
       fun _ => Option.none := tabEnv_ring L b
   rw [← hr]
 
-/-! ## W26's item, closed -/
-
-open Comp in
-/-- **W26's item in closed form** (`Comp.SoftRest`: `last`'s empty body at every entry where
-`+soft-done` starts, as `Compiler.DoneItems` asks it): at every `%done` run from the empty state
-with `RunPre` and `SoftCases`, at every cape.  EXECUTED by W21 (the 163 entries of the corpus).  It
-gives the members' `DoneRunTotal` (`doneRunTotal_of_items`, whose premise `h` is this at
-`envDoneS2`) and `OneAnsT` (`oneAnsT_tab`). -/
-def DoneItemsRun : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (nex : NextL CSet)
-    (g1 : GenSf (TreapMap mugF)), RunPre env snd true Option.none nm → SoftCases env nm →
-    runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) →
-    Compiler.DoneItems cape nex g1
-
-#check @DoneItemsRun
 
 /-! ## `OneAnsT` -/
 
@@ -156,8 +140,8 @@ theorem less_of_codeOf {CODE : Noun} (hana : CodeAna CODE) {c : Bell} {v : Bool}
   · cases hv
 
 open Comp in
-/-- **THE LEAF `ans` (`OneAnsT`, M2.4) IS A THEOREM** from state facts of the code table and W26's
-item `DoneItemsRun`: at a bell of `sccs.cache` alone in its SCC with no self call (`doneT`), the
+/-- **THE LEAF `ans` (`OneAnsT`, M2.4) IS A THEOREM** from state facts of the code table alone
+(track W28: W26's item is `Compiler.doneItems_of_run`): at a bell of `sccs.cache` alone in its SCC with no self call (`doneT`), the
 model's `%done` compile at the table's environment with the rings of `call.cole` answers, with the
 table's sure need, and the finisher answers with the table's need.
 * the run: `runLCS2_done_some` at `doneRun_pre` (the environment is a `%done` one, `envFinT_ring`;
@@ -165,7 +149,7 @@ table's sure need, and the finisher answers with the table's need.
 * `+shape-collapse` and `+sure-of`: `GInv` of the run's result (`oneRun_ginv` at `oneTab_facts`; the
   class `OneCls` is `oneCls_of_states`);
 * the table's need and sure need: the table's compile is the same with no ring (`ringBlindDone`);
-* the finisher: `Compiler.memFinS2_of_items` with `DoneItemsRun`, its need `finishLFCS2_need`. -/
+* the finisher: `Compiler.memFinS2_of_items`, its need `finishLFCS2_need`. -/
 theorem oneAnsT_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {JETS COLE h : Noun}
     (hana : CodeAna (codeNoun flagsOf L.code))
     (hcs : slot? 190 (C JETS (callsNoun L)) = some COLE) (hcm : IsMap mugF COLE)
@@ -173,7 +157,7 @@ theorem oneAnsT_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {JE
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
     (hax : ∀ c e, FinMap.get L.code c = some e → NoAx0 e.nomm)
     (hsi : SccsIs L.code sc) (hcl : SccsClosedM L.code sc)
-    (hW : DoneItemsRun) {b : Bell} (hb : InSc sc b) (hd : doneT L b = true) :
+    {b : Bell} (hb : InSc sc b) (hd : doneT L b = true) :
     OneAnsT L COLE h b := by
   obtain ⟨S, hbs⟩ := hb
   have hd1 : sccL L b = [b.toNoun] := by
@@ -256,7 +240,7 @@ theorem oneAnsT_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {JE
   rw [heq] at hrun'
   rw [heq] at hpre hTc
   have hfin := (Compiler.memFinS2_of_items (b := Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩) (DATA := DATA) (FOL := FOL)
-    hrun' hpre hTc hs0 (hW _ _ nm cape nex g1 hpre hTc hrun') ord hcol nedF g2 hal).1
+    hrun' hpre hTc hs0 ord hcol nedF g2 hal).1
   rw [← heq] at hfin
   refine ⟨cape, DATA, FOL, e, nm, nex, g1, rfl, he, hn, hrun, by rw [hsureT]; exact hsur, fun ord' hcol' => ?_⟩
   rw [hcol] at hcol'
@@ -271,10 +255,10 @@ theorem oneAnsT_tab {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {JE
 `jets-hot = ~`, at its `sccs.cache` `sc` and the state's `call.cole`: `oneAnsT_tab`, the state facts
 read off the invariant (`codeAna_of_good`, `gateSt_good`, `rinOk_cole17`, `invB_noAx0`, ...).  So
 the field, at both classes of pairs where `LinkedLeft` asks `FinRest` (`rest`, `finRest`), asks
-nothing beyond `DoneItemsRun`. -/
+nothing (track W28: `DoneItemsRun` is gone). -/
 theorem finRestAns {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun}
     (hg6 : PGood6 OptTotal { st with cache := { st.cache with sccs := sc } }) (hh : st.hot = A 0)
-    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (hW : DoneItemsRun) :
+    (h190 : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) :
     ∀ b, InSc sc b → doneT st.long b = true → OneAnsT st.long COLE (A 0) b := by
   have hg5 := hg6.good5
   obtain ⟨lib, hib⟩ := hg5.invB
@@ -282,7 +266,7 @@ theorem finRestAns {st : PSt} {sc : FinMap Bell (FinMap Bell Unit)} {COLE : Noun
   intro b hb hd
   exact oneAnsT_tab (codeAna_of_good hg5) h190 hcm (fun c => rinOk_cole17 hg6 h190 c)
     hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
-    (flagsLoob_good _ hg6) (invB_noAx0 hib) hg5.sccsIs hg5.sccsClosed hW hb hd
+    (flagsLoob_good _ hg6) (invB_noAx0 hib) hg5.sccsIs hg5.sccsClosed hb hd
 
 #check @finRestAns
 
