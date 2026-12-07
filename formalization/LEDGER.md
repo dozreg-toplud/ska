@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `+fork` KEEPS DPV; THE FINISH TAKES `SoftEntEnd` AND `SoftDonePre` (track C7, 2026-12-07,
+  `reports-2026-12-07/track-C7.md`; f33dfeb4, 550a8102).  `Ska/DownParVFork.lean`: `F1`..`F4` as facts of
+  `+fork`'s loop (`fs_pendHop`: `+insert-hop` at a pending entry keeps `DPV` and `RG`;
+  `fs_forkLoop` / `fs_forkForks` / `fs_forkBonds`, `fs_forkL`), `downParV_forkL` (`+fork` keeps `DPV`
+  from the state it starts in: `TreeV`, `V` below `re` and empty from `bo`, `ParLt`).
+  `downPar_finishLFCS2` moved to `Ska/DownParVEmit.lean` and asks `hT`, `hN` (the `tapS` facts,
+  theorems on treaps), `SoftEntEnd` (theorem) and `SoftDonePre` (executed; `ArgLt` open) in place of
+  `SoftDoneDP` / `SoftDoneSt`.  `RunEndDPV` not assembled: the tree part of `DPV` depends on the goal,
+  so the run calculus needs a goal-indexed invariant (`I goal s` before, `I x.goal s'` after), and the
+  `+fork` step must add the result trees' virtual parameters (one more loop induction, `ArgLt` as a run
+  fact).  `full17_linked` byte-identical.
 - `witMeetTwin` NOT REALIZED BY SEARCH; THE RAW KID FORM FALSE ON REAL CODE (track O44, 2026-12-07,
   `reports-2026-12-07/track-O44.md`; b5d75667 .. 29a037bf).  `tools/hoon/o44search.{hoon,sh,py}`:
   220,000 random formulas (plain and twin-biased grammars, depth 4 and 5) through the real compiler and
