@@ -1879,6 +1879,46 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE STRUCTURE OF `+soft-done`'s ENTRIES; ONE RECURSION OVER `+soft-cons` (track O49g, 2026-12-07,
+  continuation of O49f, `reports-2026-12-07/track-O49g.md`; e60a3fd5 .. 3ccc2fb2).  New
+  `Ska/SoftConsOps.lean`: `softConsM_ops`, one recursion over `+soft-cons` with no bound; `softConsM_regs` is
+  its instance, statement unchanged (W28i's `softConsM_reg` becomes one at W28k's merge).  `SoftReg`,
+  `SoftSese` (every path from the run's entry to an entry's `last` passes its head; every path to `plain`
+  passes `last`); `SoftInv` over keyed calls with the field `sese`; the run fact `DFCoEnd.sese` (EXECUTED,
+  `DefFirstRunCheck` [24], [25], inside [22]); `coerce_live` establishes it, `softInv_noTry` keeps it.
+  `tryLoop_live` / `tryFold_live` generalized in place (the frame on both sides, every emitted block's
+  registers and definitions).  [26] executes the seven facts `+coerce-soft` needs where it starts.  The try
+  step's first blocker: `+soft-free` checks the RAW bodies only (not the blocks' ends, the other entries'
+  virtual ops, `unproxy`'s renaming), to be EXECUTED first (O49h).  `full17_linked` byte-identical.
+DefFirst at `finishLFCS2` still needs: `DFRunEnd` (RUN INVARIANT, EXECUTED, OPEN), `DFStages.softTry` and
+`DFStages.pes` (LEMMAS, OPEN).
+- THE HEAVY GUARD FILES TRIMMED (track T5, 2026-12-07, `reports-2026-12-07/track-T5.md`; cfe17323 .. 44ebdd2f).
+  The user's request ("Yes do the trimming"): the worst-case `checks` build of the 25 heaviest guard files went
+  from 6,255 s to 401 s (each file alone; the slowest now `DireMapCheck`, 41 s).  Each guard file keeps its hand
+  witnesses and slices of every sweep (`Formalization.Sweep.stride`, new `checks/Sweep.lean`; the named cases;
+  the cheap records), and the slices keep the bites (`allWS 8 8192` keeps the smallest failing sizes 159 / 441
+  / 141; `CompGenFCheck`'s K1 still fails on 57 entries).  The 105 full sweeps moved to `tools/sweeps/<Name>.lean`
+  (`heavy.sh 8G lake env lean --run`, `same` / `DIFF` per sweep, exit 1 on a `DIFF`), re-run once: 0
+  differences.  `DoneFinCheck.entsAll` and `GoalRegCheck.fails` take a slice (default `id`, callers unchanged).
+  Nothing in `lemmas/` or `core/`.  Left: the `Kid*` guards (KidParCheck 486 s .. KidSrcCheck 99 s) and
+  `DefFirstRunCheck` (124 s), owned by running tracks.  `full17_linked` byte-identical.
+- COPY DECISIONS IN THE LEVELS: `Src.copy` (track O50e, 2026-12-07, continuation of O50d,
+  `reports-2026-12-07/track-O50e.md`; fbbf40c2 .. 9a1bc533).  The coordinator's decision after O50d
+  (`MidKeeps` false as stated: `witCopyRelay`): refine, do not drop.  `Opt.Src.copy`, behind its own flag
+  `cp` threaded through `KidDirect`, `KidAt`, `ExN`, `DeadN`, `KidGate`, `KidAtR` (the old forms are
+  `cp = false`), asks at the join: every `~` edge excluded, SOME value edge `E0` whose source knows its
+  register (added beyond O50d 7.1: without it a merged join has no image under `+remove-hops`), every kept
+  value edge known.  EXECUTED FIRST, the LIMIT not hit: `witCopyRelay` and `witCopyRelayLoop` now kept by
+  one middle pass; `wits10` and the twins keep their verdicts; the one-relay variants of seven witnesses
+  0 LOST (55 without the refinement); O50c's search 0 LOST (`E` 2,448 maps, `M` 7,140, `R` 150,000);
+  the corpus: the refined form at all 7,628 maps, all 2,184 middle steps keep it.  PROVED over the refined
+  form: `kinv_src`'s copy case, the `_mono` family (`hc : cp = true → cp' = true`), `KSim.src`'s copy case:
+  `kidAtR_hops`, `kidAtR_rub`, `rubKeeps_robust`, `rawLevelOneReads_of_pass`, `readsLoop_of_robust` hold at
+  `cp = true`.  `RobustKids` and `RawLevelOneReads` at `cp = true` (WEAKER raw hypotheses).  The middle pass's
+  key step needs one more case ("or the target has a kid after"; 4 real cases of 2,960 hand ones, 0 on the
+  corpus).  `full17_linked` byte-identical.
+`ReadsLoop` still needs: `MidKeeps fuel (RobustKids N)` for `+remove-empty-middle` over the refined form
+(PRESERVATION THROUGH ONE PASS, EXECUTED, OPEN, O50f); the raw robust kids and `RubLoop` (EXECUTED).
 - `SoftEmitAsk` FROM A RUN INVARIANT OF THE STATE (track W28j, 2026-12-07, continuation of W28i,
   `reports-2026-12-07/track-W28j.md`; b906f513).  The invariant reads only the state and only grows:
   `MeanTie` (per `%mean` entry with a `req`, the root of its need is in a need of its own `req`, not as the
