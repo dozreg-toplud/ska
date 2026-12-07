@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawStGenCheck
 import lemmas.Ska.RawInvCLSARunBase
 import checks.Ska.RawInvRegCheck
@@ -51,7 +52,8 @@ at every sub-run: NOTHING FAILS.  Each mode alone was also run (scratch): 0 fail
   path defines it, before and after (`defFirstB` from the entries); `allW 4096`: NOTHING FAILS.
 * `8192`: the same with the entries of the goal's tree as entries too: FAILS (98, 23, 27 records).
 `frameB` sees a changed parameter list, a put at a reserved label, a new jump into an old label
-(`fbad1` .. `fbad3`).  About 6 minutes (332 s). -/
+(`fbad1` .. `fbad3`).  The guards run on every 8th record (`allWS`, every 32nd for `63`); the full
+sweeps (430 s) are in `tools/sweeps/RawStRunCheck.lean`. -/
 
 namespace Formalization.SkaModel.Raw.RawStRunCheck
 
@@ -445,6 +447,16 @@ def allW (mode : Nat) : List (Nat × Nat × Nat × List Nat) :=
    tallyW mode Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
      Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
 
+/-- `allW` on every `k`-th record of each set (the slices the guards below keep; `allW` at every mode on all
+483 records, 430 s, is in `tools/sweeps/RawStRunCheck.lean`, track T5, 2026-12-07; last run: all same). -/
+def allWS (k mode : Nat) : List (Nat × Nat × Nat × List Nat) :=
+  [tallyW mode (Sweep.stride k Formalization.SkaModel.SccLoop.HintRegCheck.regs) Formalization.SkaModel.SccLoop.HintRegCheck.envG
+     Formalization.SkaModel.SccLoop.HintRegCheck.snd,
+   tallyW mode (Sweep.stride k Formalization.SkaModel.SccLoop.HintSoftCheck.regs) Formalization.SkaModel.SccLoop.HintSoftCheck.envG
+     Formalization.SkaModel.SccLoop.HintSoftCheck.snd,
+   tallyW mode (Sweep.stride k Formalization.SkaModel.SccLoop.HintSoftCheck.regsM) Formalization.SkaModel.SccLoop.HintSoftCheck.envM
+     Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
+
 def g0t : Comp.Gen TM := { (gen0 : Comp.Gen TM) with bo := 4, blocks := tmOf [(1, ⟨[5], [], Termin.don 5⟩), (2, hb 1 [some 5])] }
 /-- a changed parameter list -/
 def fbad1 : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[], [], Termin.don 5⟩), (2, hb 1 [some 5])] }
@@ -455,14 +467,14 @@ def fbad3 : Comp.Gen TM := { g0t with bo := 5, blocks := tmOf [(1, ⟨[5], [], T
 #guard (frameB CGoalL.done g0t g0t, frameB CGoalL.done g0t fbad1, frameB CGoalL.done g0t fbad2,
   frameB CGoalL.done g0t fbad3, frameB (CGoalL.next (Lazy.mk Sure.bunt [] []) ⟨[some 5], 1⟩) g0t fbad3) = (0, 2, 3, 4, 0)
 
-#guard allW 0 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
-#guard allW 63 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allWS 8 0 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
+#guard allWS 32 63 = [(9, 9, 0, []), (6, 6, 0, []), (2, 2, 0, [])]
 
 -- track O19: the registers of the goal's whole lazy tree distinct and below `re` before every sub-run,
 -- and of the result's tree after (`64`); every block's parameters distinct, below `re`, none a proxy
 -- (`128`), after every sub-run: NOTHING fails
-#guard allW 64 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
-#guard allW 128 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allWS 8 64 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
+#guard allWS 8 128 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 
 -- track O24: the twins see a failure: `g0t` passes `r5` into block 1 whose parameter is `r5` (not
 -- `DownPar`); `dbad` has two blocks with the parameter `r5` (two definition sites)
@@ -470,32 +482,34 @@ def dbad : Comp.Gen TM := { g0t with blocks := tmOf [(1, ⟨[5], [], Termin.don 
 #guard (downParAllB g0t, downParAllB dbad, defOnceAllB g0t, defOnceAllB dbad) = (false, true, true, false)
 -- `DownPar` (`256`) and one definition site per register (`512`) on ALL blocks of the state, before
 -- and after every sub-run: NOTHING fails
-#guard allW 256 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
-#guard allW 512 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allWS 8 256 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
+#guard allWS 8 512 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 
 -- track O30: `duB` sees a defined goal register and a definition at or above `re`
 #guard (duB g0t [], duB g0t [5], duB { g0t with re := 5 } [], duB { g0t with re := 6 } [7]) = (false, false, false, true)
 -- `DefUniq`'s run invariant (`1024`: every defined register below `re`, the goal's tree undefined
 -- before every sub-run, the result's tree undefined after) and the req fact (`2048`, `SoftReqLt`)
 -- before and after every sub-run: NOTHING fails
-#guard allW 1024 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
-#guard allW 2048 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allWS 8 1024 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
+#guard allWS 8 2048 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 
 -- track O32: `dfB` sees block 2 pass `r5`, the parameter of block 1, with no definition on the path
 #guard (dfB g0t [], dfB g0t [1], dfB g0t [2], dfB g0t [2, 1]) = (true, true, false, false)
 -- `DefFirst`'s run invariant (O30 7.2) from the goal's jumps (`4096`), before and after every
 -- sub-run: NOTHING fails
-#guard allW 4096 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allWS 8 4096 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 -- with the entries of the goal's tree as entries too (`8192`, `IN e = ∅` there) it FAILS: the
 -- smallest case (`regsM`, before a sub-run, `re = 6`, tree `[0, 2]`, entries `[19, 4]`): the chain
 -- `19 → .. → 6 → 5 → 4 → 3 → 2 → 1`, block 5 defines `r1`, block 1 reads `r0 r1 r2`; from the tree's
 -- entry `4` the path `4 → 3 → 2 → 1` reads `r1` with no definition (scratch `track-o32/dfdiag*.lean`)
-#guard allW 8192 = [(257, 257, 98, [159, 159, 159]), (171, 171, 23, [441, 441, 441]), (55, 55, 27, [141, 141, 913])]
+-- (on all 483: `allW 8192 = [(257, 257, 98, [159, 159, 159]), (171, 171, 23, [441, 441, 441]), (55, 55, 27,
+-- [141, 141, 913])]`; on every 8th record the smallest failing sizes 159, 441, 141 are kept)
+#guard allWS 8 8192 = [(33, 33, 15, [159, 159, 159]), (22, 22, 4, [441, 1079, 1307]), (7, 7, 4, [141, 913, 2433])]
 
 -- track C2: `DPV` (`DownParV.lean`: `DownPar` with the ops' destinations, the sure needs of the goal's
 -- tree at their entries (the root at the target) and the soft calls' req needs at their heads as
 -- parameters too), on ALL blocks, before every sub-run with the goal's tree and after with the
 -- result's: NOTHING fails
-#guard allW 16384 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allWS 8 16384 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 
 end Formalization.SkaModel.Raw.RawStRunCheck
