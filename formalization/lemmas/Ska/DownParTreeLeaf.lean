@@ -47,7 +47,7 @@ theorem di_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
     simp only [Option.some.injEq, Prod.mk.injEq] at e0
     obtain ⟨rfl, rfl⟩ := e0
     have D1 := di_neutral (nc_simpleNextL _ hg) e' (Nat.le_succ _) D hrg
-    refine DI.retree (R := s.g.re) D1 (argLt_nc (nc_simpleNextL _ hg) e' D.rg.lab D.arg) (fun z q hw => Or.inr ?_)
+    refine DI.retree (Es := [_]) (R := s.g.re) D1 (argLt_nc (nc_simpleNextL _ hg) e' D.rg.lab D.arg) (fun z q hw => Or.inr ?_)
       (fun laz th h => ?_) (elOK_next _ _ _ _ _)
     · simp only [NextL.goal] at hw
       rw [elEs_nextF] at hw
@@ -76,7 +76,7 @@ theorem di_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
     have hpath : ∀ (j : Jmp), j = y → RFrom (({ s.g with re := s.g.re + 1 } : Comp.Gen Map).emitted
         ⟨[], [], Termin.brn s.g.re y n⟩).blocks s.g.bo j.there := fun j hj =>
       RFrom.one (j := j) (emitted_get _ _ D.rg.drop) (by rw [hj]; simp [getJmps])
-    refine DI.retree (R := s.g.re) D1 (argLt_nc (nc_simpleNextL _ hg) e' D.rg.lab D.arg) (fun z q hw => ?_)
+    refine DI.retree (Es := [_]) (R := s.g.re) D1 (argLt_nc (nc_simpleNextL _ hg) e' D.rg.lab D.arg) (fun z q hw => ?_)
       (fun laz th h => ?_) (elOK_next _ _ _ _ _)
     · simp only [NextL.goal] at hw
       rw [elEs_nextF] at hw
@@ -89,8 +89,8 @@ theorem di_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ
           obtain ⟨p, hp, h1, h2⟩ := h'
           exact ⟨p, by simp only [elEs, List.mem_append, List.mem_flatMap]; exact Or.inr ⟨l, hl, hp⟩, h1, h2⟩
         rcases tw_treeEs.mp hwl with ⟨rfl, hq⟩ | ⟨p, hp, h1, h2⟩
-        · exact Or.inl ⟨y.there, hpath y rfl, old _ ⟨(y.there, l), by simp [riderEs, gTgts], rfl, hq⟩⟩
-        · exact Or.inl ⟨z, RFrom.refl _, old _ ⟨p, by simp only [riderEs, List.mem_append]; exact Or.inr hp, h1, h2⟩⟩
+        · exact Or.inl ⟨y.there, hpath y rfl, _, List.mem_singleton_self _, old _ ⟨(y.there, l), by simp [riderEs, gTgts], rfl, hq⟩⟩
+        · exact Or.inl ⟨z, RFrom.refl _, _, List.mem_singleton_self _, old _ ⟨p, by simp only [riderEs, List.mem_append]; exact Or.inr hp, h1, h2⟩⟩
     · injection h with h1 h2; subst h2; exact hfit
 
 /-! ## `+from` -/
@@ -191,7 +191,7 @@ theorem di_bomb {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
   obtain ⟨rfl, rfl⟩ := e0
   have D1 := di_neutral (nc_bombL miss) e' (Nat.le_refl _) D hrg
-  refine DI.retree (R := s.g.re) D1 (argLt_nc (nc_bombL miss) e' D.rg.lab D.arg) (fun z q hw => ?_)
+  refine DI.retree (Es := [_]) (R := s.g.re) D1 (argLt_nc (nc_bombL miss) e' D.rg.lab D.arg) (fun z q hw => ?_)
     (fun laz th h => ?_) (elOK_next _ _ _ _ _)
   · simp only [NextL.goal] at hw
     rw [elEs_nextF] at hw
@@ -199,9 +199,9 @@ theorem di_bomb {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S
     rcases List.mem_cons.mp hl with rfl | hl
     · exact absurd hwl tw_bunt_nil
     · rcases tw_treeEs.mp hwl with ⟨rfl, hq⟩ | hwe
-      · exact Or.inr ⟨Or.inr (not_reached_emitted D.rg (fun j hj => by simp [getJmps] at hj)), D.riderLt hl hq,
+      · exact Or.inr ⟨Or.inr (not_reached_emitted D.rg (fun j hj => by simp [getJmps] at hj)), D.riderLt (List.mem_cons_self ..) hl hq,
           Nat.lt_succ_self _⟩
-      · exact Or.inl ⟨z, RFrom.refl _, tw_riderEntries hl hwe⟩
+      · exact Or.inl ⟨z, RFrom.refl _, _, List.mem_singleton_self _, tw_riderEntries hl hwe⟩
   · injection h with h1 h2; subst h2; exact hfit
 
 /-- **`%1` at a `%pick` goal that names a branch**: the riders stay at that branch's target; the goal's
@@ -210,7 +210,7 @@ theorem di_pickOne {Γ : Type} {y n t : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs :
     (ht : t = y ∨ t = n) (D : DI ((CGoalL.pick y n, R, γ) :: Gs) s) :
     DI ((CGoalL.next (ofSure Sure.bunt) t, R, γ) :: Gs) s := by
   have hyn := (D.el _ (List.mem_cons_self ..)).1 y n rfl
-  refine DI.retree (R := s.g.re) D D.arg (fun z q hw => Or.inl ⟨z, RFrom.refl _, ?_⟩) (fun laz th h => ?_)
+  refine DI.retree (Es := [_]) (R := s.g.re) D D.arg (fun z q hw => Or.inl ⟨z, RFrom.refl _, _, List.mem_singleton_self _, ?_⟩) (fun laz th h => ?_)
     (elOK_next _ _ _ _ _)
   · rw [elEs_nextF] at hw
     obtain ⟨l, hl, hwl⟩ := tw_fEs.mp hw
@@ -281,7 +281,7 @@ theorem di_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
       obtain ⟨rfl, rfl⟩ := e0
       have D1 := di_neutral hnc e' (Nat.le_succ _) D hrg
-      refine DI.retree (R := s.g.re) D1 (argLt_nc hnc e' D.rg.lab D.arg) (fun z q hw => ?_) (fun laz th h => ?_)
+      refine DI.retree (Es := [_]) (R := s.g.re) D1 (argLt_nc hnc e' D.rg.lab D.arg) (fun z q hw => ?_) (fun laz th h => ?_)
         (elOK_next _ _ _ _ _)
       · simp only [NextL.goal] at hw
         rw [elEs_nextF] at hw

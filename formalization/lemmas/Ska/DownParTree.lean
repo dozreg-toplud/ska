@@ -10,7 +10,7 @@ a neutral step (`NC`, `di_neutral`) followed by a change of the top element at t
 new label reaches, or fresh (from the old `re` on: no jump passes it, `ArgLt`, `DownParV.of_lt`).
 
 * `argLt_nc`: after a neutral step every jump argument is below the old `re`.
-* **`DI.retree`**: `DI` at a new top element from `DI` at the old one, at one state.
+* **`DI.retree`**: `DI` at a new top element from `DI` at the prefix of the stack it replaces, at one state.
 * `fEs`, `elEs_nextF` (a `%next` element's trees: the goal's and its riders', all at the target),
   `tw_fEs`, `tw_treeEs`, `tw_fEs_move` (a forest rooted at `o` is the forest rooted at `t`, its roots
   moved to `o`).
@@ -44,12 +44,13 @@ theorem argLt_nc {α : Type} {m : CM Map α} (hm : NC m) {g g' : Comp.Gen Map} {
     exact hA k b0 j r hb0 hjm hr
   · rw [hn k b hb (Nat.not_lt.mp hk) j hjm] at hr; cases hr
 
-/-- **A new top element at one state**: every register of its trees is one of the old top's at a label
-below (a path), or from `R` on (no jump passes it: `ArgLt` at `R`), below `re`, at a label below
-`bo`; its `%next` goal fits. -/
-theorem DI.retree {Γ : Type} {el el' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {R : Nat}
-    (D : DI (el :: Gs) s) (hA : ArgLt s.g.blocks R)
-    (hcl : ∀ z q, TW (elEs el') z q → (∃ z', RFrom s.g.blocks z z' ∧ TW (elEs el) z' q) ∨
+/-- **A new top element at one state**, in place of a prefix `Es` of the stack (one element for most steps,
+three for `join`): every register of its trees is one of a replaced element's at a label below (a path),
+or from `R` on (no jump passes it: `ArgLt` at `R`) or at a label no jump reaches, below `re`, at a label
+below `bo`; its `%next` goal fits. -/
+theorem DI.retree {Γ : Type} {Es : List (GEl S Γ)} {el' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {R : Nat}
+    (D : DI (Es ++ Gs) s) (hA : ArgLt s.g.blocks R)
+    (hcl : ∀ z q, TW (elEs el') z q → (∃ z', RFrom s.g.blocks z z' ∧ ∃ e ∈ Es, TW (elEs e) z' q) ∨
       ((R ≤ q ∨ ¬ Reached s.g.blocks z) ∧ q < s.g.re ∧ z < s.g.bo))
     (hfit : ∀ laz th, el'.1 = CGoalL.next laz th → JFit s.g th) (hel : ElOK s.g el') : DI (el' :: Gs) s where
   dpv := by
@@ -60,11 +61,11 @@ theorem DI.retree {Γ : Type} {el el' : GEl S Γ} {Gs : List (GEl S Γ)} {s : Ge
     · exact ⟨z, RFrom.refl _, List.mem_append_left _ hq⟩
     · obtain ⟨e, he, hw⟩ := mem_elsV.mp hq
       rcases List.mem_cons.mp he with rfl | he
-      · rcases hcl z q hw with ⟨z', hz', hw'⟩ | ⟨h1 | h1, -⟩
-        · exact ⟨z', hz', List.mem_append_right _ (mem_elsV.mpr ⟨_, List.mem_cons_self .., hw'⟩)⟩
+      · rcases hcl z q hw with ⟨z', hz', e0, he0, hw'⟩ | ⟨h1 | h1, -⟩
+        · exact ⟨z', hz', List.mem_append_right _ (mem_elsV.mpr ⟨e0, List.mem_append_left _ he0, hw'⟩)⟩
         · omega
         · exact absurd hz h1
-      · exact ⟨z, RFrom.refl _, List.mem_append_right _ (mem_elsV.mpr ⟨e, List.mem_cons_of_mem _ he, hw⟩)⟩
+      · exact ⟨z, RFrom.refl _, List.mem_append_right _ (mem_elsV.mpr ⟨e, List.mem_append_right _ he, hw⟩)⟩
   rg := D.rg
   ab := D.ab
   arg := D.arg
@@ -73,29 +74,29 @@ theorem DI.retree {Γ : Type} {el el' : GEl S Γ} {Gs : List (GEl S Γ)} {s : Ge
     · exact D.vlt z q (Or.inl hq)
     · obtain ⟨e, he, hw⟩ := mem_elsV.mp hq
       rcases List.mem_cons.mp he with rfl | he
-      · rcases hcl z q hw with ⟨z', -, hw'⟩ | ⟨-, h2, -⟩
-        · exact D.vlt z' q (Or.inr (mem_elsV.mpr ⟨_, List.mem_cons_self .., hw'⟩))
+      · rcases hcl z q hw with ⟨z', -, e0, he0, hw'⟩ | ⟨-, h2, -⟩
+        · exact D.vlt z' q (Or.inr (mem_elsV.mpr ⟨e0, List.mem_append_left _ he0, hw'⟩))
         · exact h2
-      · exact D.vlt z q (Or.inr (mem_elsV.mpr ⟨e, List.mem_cons_of_mem _ he, hw⟩))
+      · exact D.vlt z q (Or.inr (mem_elsV.mpr ⟨e, List.mem_append_right _ he, hw⟩))
   vbo z q hz := by
     refine ⟨(D.vbo z q hz).1, fun hq => ?_⟩
     obtain ⟨e, he, hw⟩ := mem_elsV.mp hq
     rcases List.mem_cons.mp he with rfl | he
-    · rcases hcl z q hw with ⟨z', hz', hw'⟩ | ⟨-, -, h3⟩
+    · rcases hcl z q hw with ⟨z', hz', e0, he0, hw'⟩ | ⟨-, -, h3⟩
       · cases hz' with
-        | refl => exact (D.vbo z q hz).2 (mem_elsV.mpr ⟨_, List.mem_cons_self .., hw'⟩)
+        | refl => exact (D.vbo z q hz).2 (mem_elsV.mpr ⟨e0, List.mem_append_left _ he0, hw'⟩)
         | step hb _ _ => exact absurd (D.rg.lab _ _ hb) (Nat.not_lt.mpr hz)
       · omega
-    · exact (D.vbo z q hz).2 (mem_elsV.mpr ⟨e, List.mem_cons_of_mem _ he, hw⟩)
+    · exact (D.vbo z q hz).2 (mem_elsV.mpr ⟨e, List.mem_append_right _ he, hw⟩)
   fit e he laz th hg := by
     rcases List.mem_cons.mp he with rfl | he
     · exact hfit laz th hg
-    · exact D.fit e (List.mem_cons_of_mem _ he) laz th hg
+    · exact D.fit e (List.mem_append_right _ he) laz th hg
   key := D.key
   el e he := by
     rcases List.mem_cons.mp he with rfl | he
     · exact hel
-    · exact D.el e (List.mem_cons_of_mem _ he)
+    · exact D.el e (List.mem_append_right _ he)
 
 /-! ## The trees of a `%next` element -/
 
@@ -146,13 +147,13 @@ theorem di_nextStep {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {o : Nat} {R R' :
     (hpath : RFrom g'.blocks o th.there) (hfit : JFit g' (jmp0 o)) :
     DI ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) ⟨g', s.soft⟩ := by
   have D1 := di_neutral hm e hre D hrg
-  refine DI.retree (R := s.g.re) D1 (argLt_nc hm e D.rg.lab D.arg) (fun z q hw => ?_) (fun laz0 th0 hg => ?_)
+  refine DI.retree (Es := [_]) (R := s.g.re) D1 (argLt_nc hm e D.rg.lab D.arg) (fun z q hw => ?_) (fun laz0 th0 hg => ?_)
     (elOK_next _ _ _ _ _)
   · rw [elEs_nextF] at hw
     rcases hes z q hw with hw | hf
     · rcases tw_fEs_move (t := th.there) hw with hw1 | ⟨rfl, hw2⟩
-      · exact Or.inl ⟨z, RFrom.refl _, by rw [elEs_nextF]; exact hw1⟩
-      · exact Or.inl ⟨th.there, hpath, by rw [elEs_nextF]; exact hw2⟩
+      · exact Or.inl ⟨z, RFrom.refl _, _, List.mem_singleton_self _, by rw [elEs_nextF]; exact hw1⟩
+      · exact Or.inl ⟨th.there, hpath, _, List.mem_singleton_self _, by rw [elEs_nextF]; exact hw2⟩
     · exact Or.inr ⟨Or.inl hf.1, hf.2⟩
   · injection hg with hg1 hg2
     subst hg2
@@ -176,17 +177,17 @@ theorem DI.nextLaw {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy
       exact ⟨_, List.mem_cons_self .., laz, rfl⟩
     · exact ⟨e', List.mem_cons_of_mem _ he', laz0, hg⟩
 
-/-- **A rider's registers are below `re`**: a rider of a goal with a target is read there (`vlt`); a
-`%done` goal has none (`ElOK`). -/
-theorem DI.riderLt {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
-    (D : DI ((G, R, γ) :: Gs) s) {r : Lazy S} (hr : r ∈ R) {q : Nat} (hq : q ∈ flattenNeed r.sure.ned) :
-    q < s.g.re := by
+/-- **A rider's registers are below `re`**, at any element of the stack: a rider of a goal with a target is
+read there (`vlt`); a `%done` goal has none (`ElOK`). -/
+theorem DI.riderLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI Gs s) {e : GEl S Γ} (he : e ∈ Gs)
+    {r : Lazy S} (hr : r ∈ e.2.1) {q : Nat} (hq : q ∈ flattenNeed r.sure.ned) : q < s.g.re := by
+  obtain ⟨G, R, γ⟩ := e
   have at_t : ∀ t ∈ gTgts G, q < s.g.re := fun t ht =>
-    D.vlt t q (Or.inr (mem_elsV.mpr ⟨_, List.mem_cons_self .., ⟨(t, r),
+    D.vlt t q (Or.inr (mem_elsV.mpr ⟨_, he, ⟨(t, r),
       List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_append_left _ (List.mem_map_of_mem ht)⟩), rfl, hq⟩⟩))
   cases G with
   | done =>
-    have h0 : R = [] := (D.el _ (List.mem_cons_self ..)).2 rfl
+    have h0 : R = [] := (D.el _ he).2 rfl
     subst h0; cases hr
   | next laz th => exact at_t th.there (by simp [gTgts])
   | pick y n => exact at_t y.there (by simp [gTgts])
@@ -197,17 +198,35 @@ theorem tw_riderEntries {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ}
   obtain ⟨p, hp, h1, h2⟩ := hw
   exact ⟨p, by simp only [elEs, List.mem_append, List.mem_flatMap, riderEs]; exact Or.inr ⟨r, hr, Or.inr hp⟩, h1, h2⟩
 
+/-- **Jumps below `B` stay below `B`** after an emit whose block jumps below `B`. -/
+theorem jmpBelow_emitted {g : Comp.Gen Map} {b : Blob} {B : Nat}
+    (hg : ∀ k c j, HoonMap.get g.blocks k = some c → j ∈ getJmps c.fin → j.there < B)
+    (hj : ∀ j ∈ getJmps b.fin, j.there < B) :
+    ∀ k c j, HoonMap.get (g.emitted b).blocks k = some c → j ∈ getJmps c.fin → j.there < B := by
+  intro k c j hc hjc
+  simp only [Comp.Gen.emitted] at hc
+  split at hc
+  · exact hg k c j hc hjc
+  · rw [HoonMap.get_put] at hc
+    split at hc
+    · cases hc; exact hj j hjc
+    · exact hg k c j hc hjc
+
+/-- A label above every jump is reached by none. -/
+theorem not_reached_below {bl : Map Blob} {z : Nat}
+    (h : ∀ k c j, HoonMap.get bl k = some c → j ∈ getJmps c.fin → j.there < z) : ¬ Reached bl z :=
+  not_reached_noInto fun k c j hc hj => Nat.ne_of_lt (h k c j hc hj)
+
+/-- `RG`'s jumps are below `bo`. -/
+theorem jmpBelow_rg {g : Comp.Gen Map} (hrg : RG g) :
+    ∀ k c j, HoonMap.get g.blocks k = some c → j ∈ getJmps c.fin → j.there < g.bo :=
+  fun k c j hc hjc => hrg.rk.2.2 k c hc j (by rw [← getJmps_eq]; exact hjc)
+
 /-- **A fresh label is reached by no jump** when the fresh block's jumps are old: the old blocks jump below
 the old `bo` (`RG`). -/
 theorem not_reached_emitted {g : Comp.Gen Map} {b : Blob} (hrg : RG g) (hj : ∀ j ∈ getJmps b.fin, j.there < g.bo) :
-    ¬ Reached (g.emitted b).blocks g.bo := by
-  have hJ : JmpLt g := fun k c j hc hjc => hrg.rk.2.2 k c hc j (by rw [← getJmps_eq]; exact hjc)
-  refine not_reached_noInto fun y c j hc hjc => ?_
-  have hb : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Comp.Gen.emitted, hrg.drop]
-  rw [hb, HoonMap.get_put] at hc
-  split at hc
-  · cases hc; exact Nat.ne_of_lt (hj j hjc)
-  · exact Nat.ne_of_lt (hJ y c j hc hjc)
+    ¬ Reached (g.emitted b).blocks g.bo :=
+  not_reached_below (jmpBelow_emitted (jmpBelow_rg hrg) hj)
 
 /-- `+emit` of a hop, then `+set-tag`: the new label is `bo`, `re` is kept, the label hops to the
 jump's target. -/
@@ -431,6 +450,9 @@ theorem di_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom
 #check @DI.nextLaw
 #check @DI.riderLt
 #check @tw_riderEntries
+#check @jmpBelow_emitted
+#check @not_reached_below
+#check @jmpBelow_rg
 #check @not_reached_emitted
 #check @hopTag_path
 #check @tw_wrap
