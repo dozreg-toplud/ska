@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE BODY FRAME `FrB`; `SoftRest` FROM TWO RUN FACTS (track W26, 2026-12-07,
+  `reports-2026-12-07/track-W26.md`; 6e0748d7 .. 3963d19b).  `Ska/RunTotalBody.lean`: `FrB E g g'` (off
+  `E` an untagged old block stays untagged and keeps its body), its algebra, one lemma per primitive
+  (`emit`, `re`, `setTag`, `emir`, `proxy`, `addOps`, `sureRequireLook`, a walk).  `SoftEntG.ne` (head
+  and `last` two labels, C6's `EmitPre.ne`, from `+soft-bond`).  `frB_coerceLazyLS` (`+coerce-lazy`
+  writes only at its root and the tree's tagged entries), `emptyBody_fin`; `softRest_of_run`: `SoftRest`
+  from (1) every `last`'s empty body at the run's end and (2) no `last` the run's entry (neither yet a
+  theorem: wiring `FrB` into `OkUp` is about 110 sites and 25 composite `_ret` lemmas).
+  `kcsB_coerceLazyLS` repeats the walk of `Raw.kcsQ_coerceLazyLS` with node labels (to be folded into
+  one when the O-track generalizes `kcsQ`).  `full17_linked` byte-identical.
 - `+fork` KEEPS DPV; THE FINISH TAKES `SoftEntEnd` AND `SoftDonePre` (track C7, 2026-12-07,
   `reports-2026-12-07/track-C7.md`; f33dfeb4, 550a8102).  `Ska/DownParVFork.lean`: `F1`..`F4` as facts of
   `+fork`'s loop (`fs_pendHop`: `+insert-hop` at a pending entry keeps `DPV` and `RG`;
