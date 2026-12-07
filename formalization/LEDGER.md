@@ -1879,6 +1879,63 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFRunEnd`'s END FACTS FROM `DFG` ALONE (track O51c, 2026-12-07, continuation of O51b,
+  `reports-2026-12-07/track-O51c.md`; c65d9edd .. 4bc1bd10).  `DFOrph` restated in an AUGMENTED raw form (a
+  pseudo-definition of every proxy key after each definition of its original: `augBlob`, `keysTo`; at every
+  entry, each live register's original is an orphan of no stack tree, or the register is a key also live at a
+  non-entry target the entry reaches: a pending `+sect`'s join).  `liveK_aug`, `dfOrphan_aug`: `horig` and `[38]`
+  GONE; `dfCoEnd_of_DFG` gives `DFCoEnd` from `DFG` at the answer and `DownRk` alone.  EXECUTED (scratch
+  stack-aware runner): without the pending-join alternative the form fails at 11 of 501 and 24 of 396, with it at
+  none; `DFOrph` before and after `split`, `into`, `past`, `copy`, `simpleNext`, `pastIf`, `lazyBound`, `copyAll`,
+  `leap`: 0 failures (163 with the alternative removed).  The neutral steps need the `NC` facts (N1)-(N5) of its
+  report 7.2 (C9k).  `full17_linked` byte-identical.
+- THE `Kid*` GUARDS TRIMMED; THE WORLD FORM OF THE KEY STEP EXECUTED (track O50g, 2026-12-07, continuation of O50f,
+  `reports-2026-12-07/track-O50g.md`; 8d19f401 .. 0e8d042c).  The 8 slow `Kid*` guard files 2,245 s -> 141 s (each
+  alone; the slowest KidGateCheck 53 s); the full sweeps in `tools/sweeps/Kid*.lean`, re-run once, 16 of 16
+  `same`; four check definitions take the list of straights (default `data`).  EXECUTED (scratch `W.lean`): the
+  world form of the middle pass's key step, 0 misses (hand variants: 2,448 steps, 3,819 worlds, 5,979 after-edges,
+  8 not excluded after, all with a kid at their target; corpus: 73 steps, 1,797 worlds, 5,202 edges, all
+  excluded): the LIMIT not hit.  PROVED: `Opt.midKey_zero` (level 0), `Opt.midKey_union` (the key step at every
+  level gives it over the union).  OPEN: the step from level k to k+1, mutual with the kid transport.
+  `full17_linked` byte-identical.
+- `loop.fdata` A THEOREM AT `finT`; `callee` TO THREE LEAVES (track L4, 2026-12-07, continuation of L3,
+  `reports-2026-12-07/track-L4-left.md`; 4acd00aa .. eec76c9b).  VIEWS is `envFinT_gate`, PES is `tabPes_gate` (on
+  `tabSt_gate` and generic final-pass frame lemmas); `doneRun_sureOf` (`+sure-of` of the `%done` run's root
+  answers, from `runLCS2_ret`'s `Post`); `fdata_finT_pill`: `loop.fdata` a THEOREM wherever `FinRest` is asked.
+  `callee_of` reduces `callee` to REFANS (totality), OPTTOT (the reference's straight in `OptTotal`; on that class
+  `+optimize` keeps the need: `optimizeP_need`), NEEDNEW (model fact: the reference's need is the table's where the
+  final pass does not pessimize); the pessimized case proved (`tabNeed_of_pes`).  `tabSrc_scc` gained two
+  conjuncts.  At `finT`, three of `LinkedLeft`'s five model fields are theorems (`oneF`, `loop.envIs`,
+  `loop.fdata`); dropping them needs the top specialized to `F := finT` (asked of the user).  `full17_linked`
+  byte-identical.
+- `LinkedLeft` WAS UNSATISFIABLE ON REAL TABLES; `fix` AND `loop.fdata` NARROWED (track L3, 2026-12-07, continuation
+  of L2, `reports-2026-12-07/track-L3-left.md`; e1f95e46 .. 5eb43b27; the coordinator's call under the user's
+  narrowing rule).  WITNESS (`checks/Glue/LeftModelSofCheck.lean`, 4 s): on the 73 tables of `TabModelCheck`, at
+  106 of the 113 loop members with a no-key direct call, 376 witnesses where the gate's unmasked `sof` test and
+  the table's masked one differ at a made-form calling a key the member does not reach (first: `dec`, member 2,
+  `[%2 [0 1] [1 0] [~ w ~]]`, `&` against `|`, because `+hinted` reads the purity of `w`).  So the old `fix` with
+  `sofIs` and `loop.fdata` failed on real tables: the top could not have been discharged.  RESTATED with the new
+  `Comp.FinOn env env' nm b pes` (`EnvOn` with `sof` set aside, `SofOn` at the arguments the run reads, the ring
+  at `b` when `pes` is set): `fix` (and `FinTabOK.fix`), and `loop.fdata` through `FDataOK` / `LoopOwn.fdata`; both
+  WEAKER; no other statement of the top changed; `full17_linked` builds green.  Generalized: `finishLFCS2_congr`
+  over `runLCS2_congr_sof`'s hypotheses, `EnvOn.sofSelf` over the test, `finOn_view` (`doneAgree` its instance),
+  `dFix_of_fix` into `Instance17` (`dFix_DOf` its instance).  `loop.fdata` at `finT` is `fdata_finT_of` from VIEWS
+  and PES.
+- `DirFragDone` AT 81 OF 84 MEMBERS GIVEN ONE CLASS LEMMA `ParkHalf` (track B10, 2026-12-07, continuation of B9,
+  `reports-2026-12-07/track-B10.md`; ae213a0a .. 6186cef7).  `runLC_consG_apart`, `runLC_ten_apart` no longer ask
+  the hinted part to be pure (the old statements their pure instances); `pastL_pure_eq`.  `HalfAt`, `ParkHalf`
+  (C, new: a cons or `%10` whose hinted part parks the other part's half is in `NextGC0`, the hinted part in
+  `NextGC0`, the other of `consShape`), `NextAnn` / `nextGC0_nextAnn`, `HalfAnn` / `doneGS_halfAnn`,
+  `ConsPark.nextGC0`: `DirFragDone` asked only at members 7, 8, 12.  EXECUTED (`BakeDirCheck`, "The parked half"):
+  at all 15 sites the parking block follows the split's or `+into`'s block.  `full17_linked` byte-identical.
+- THE CONS MACHINERY OVER THE PARTS' RUNS; MEMBER 11 (track B9, 2026-12-07, continuation of B8,
+  `reports-2026-12-07/track-B9.md`; 3dabef9e .. c05315cb).  Generalized in place (old statements their instances):
+  `ConsGAt` over the parts' runs (`runp`, `runq`; `runPast` = the second part then `+past` of the first,
+  `runPast_pure`); `cs_goal_cons` at the parts' tones (`ConsT`, `MinkCC.bwdT`); `semCoreG_consG`, `nec_consG` ask a
+  part's `MinkEq` only where the other part's need can fail; `runOKGen_consG0` reads its parts through `RunGC0`.
+  New: `nextGC0_consPark` (a hinted head over a call-free tail), `ConsPark`, `doneGS_consPark` (member 11; the
+  guard tested first, 1 of 84), `nextGC0_tenPark` (a `%10` with a hinted recipient and a call-free `v`).
+  `DirFragDone` at 73 of 84 members; `DirFragLabs` at 35.  `full17_linked` byte-identical.
 - A BROKEN BUILD ON THE USER'S BRANCH, FIXED (coordinator, 2026-12-07 late).  C9i's change to the ghost `Ck` (it sees
   the element's goal, `ckAny` takes the goal) broke U2's `Ska/UnaryRun.lean` (`ckAny _ γ`); the C9i merge pipeline's
   build failed and the coordinator read only the tail of its output, so fb46abda .. e75dae8e did not build.  Fix
