@@ -93,7 +93,7 @@ theorem kuForkI_req : KUForkI S Map GenSf.g (fun m => liftS m) (fun s => SoftReq
 /-- **`SoftReqEnd` is a theorem**: from the empty soft map, `kurs_run` at `kuStepsIS_req`. -/
 theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     SoftReqEnd (S := S) (Map := Map) env snd nm := fun nex g1 h =>
-  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _) (KUStepsIS.toG kuStepsIS_req kuForkI_req) env snd (fun _ => false) nm Option.none [] []
+  (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (gFam_const _) (KUStepsIS.toG kuStepsIS_req kuForkI_req) env snd (fun _ => false) nm Option.none [] () []
     CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2
     (fun k e he => by simp only [GenSf.ofGen, HoonMap.get_empty] at he; cases he) (gxd_of_gxl (gxl_nil _))
 
@@ -127,7 +127,7 @@ theorem du_runLCS2 [MapKeys Map] (env : CallEnv)
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DefUniq g1.g.blocks ∧ (∀ y, Defd g1.g.blocks y → y < g1.g.re) ∧ ∀ y ∈ sarR nex.laz, ¬ Defd g1.g.blocks y := by
   obtain ⟨d1, d2, d3⟩ := du_of_kurT (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_defD) (fun _ => kuSteps_defD) (fun _ => kuStepsS dAx_defD) (gFam_const _)
-    (KUStepsIS.toG kuStepsIS_true kuForkI_true) env snd (fun _ => false) nm Option.none [] [] CGoalL.done [] goalJ_done) trivial h (by show GXD defD gen0 ([] ++ []); exact gxd_gen0)
+    (KUStepsIS.toG kuStepsIS_true kuForkI_true) env snd (fun _ => false) nm Option.none [] () [] CGoalL.done [] goalJ_done) trivial h (by show GXD defD gen0 ([] ++ []); exact gxd_gen0)
   exact ⟨d1, d2, fun y hy => d3 y (List.mem_append_right _ hy)⟩
 
 #check @kuSteps_defD
