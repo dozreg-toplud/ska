@@ -1,4 +1,5 @@
 import lemmas.Ska.DefFirstRunTry
+import lemmas.Ska.SoftConsOps
 
 /-!
 # `DefFirst` at the finish: what `+soft-cut` emits (track O49e)
@@ -19,7 +20,7 @@ registers.  This file has those facts for `+soft-cut` itself (O49d 7.1's three f
 Track O49f: `SCut` over a source and a need predicate, the loop over `req` (**`softCutsM_scut`**), the
 ops of an entry without tries (**`softMoves_noTry`**); the step of `+soft-done` at such an entry keeps
 `SoftInv` (**`softInv_noTry`**), the loop (**`softInv_softDoneL`**) and the stage
-(**`softDone_noDefLive`**) given the step at the entries with tries (`DFStages.softTry`); toward the
+(**`softDone_inv`**) given the step at the entries with tries (`DFStages.softTry`); toward the
 tries `+soft-free`'s soundness (**`softFreeF_sound`**), toward `pes` the walk's need
 (**`coerceSoftW_nd`**) and `+soft-cons`'s ops (**`softConsM_regs`**).
 -/
@@ -500,20 +501,20 @@ theorem get_unpM (g : Comp.Gen Map) (k : Nat) :
 and the moves after the head's body; they are a simulation of the head's virtual ops
 (`softMoves_noTry`, `live_sim`), and they define req registers of the entry and fresh registers,
 which `unproxy` keeps. -/
-theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List SoftCall} {g g' : Comp.Gen Map} {x : Unit}
-    (I : SoftInv e (s :: cs) g) (h : (softEmit o s : CM Map Unit) g = some (x, g')) (hT : ¬ SoftTries s g) :
+theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List (Nat × SoftCall)} {g g' : Comp.Gen Map} {x : Unit}
+    (I : SoftInv e ((o, s) :: cs) g) (h : (softEmit o s : CM Map Unit) g = some (x, g')) (hT : ¬ SoftTries s g) :
     SoftInv e cs g' := by
-  have unpT : ∀ y, (g.re ≤ y ∨ ∃ c ∈ cs, ∃ p ∈ c.req, y ∈ flattenNeed p.2) → unproxy g.cond y = y :=
+  have unpT : ∀ y, (g.re ≤ y ∨ ∃ c ∈ (cs.map Prod.snd), ∃ p ∈ c.req, y ∈ flattenNeed p.2) → unproxy g.cond y = y :=
     fun y hy => I.unp y (hy.imp_right fun ⟨c, hc, hp⟩ => ⟨c, List.mem_cons_of_mem _ hc, hp⟩)
   unfold softEmit at h
   split at h
   · rename_i hr
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
-    have hv : ∀ k, vOpsL (unproxy g.cond) (s :: cs) k = vOpsL (unproxy g.cond) cs k := fun k => by
+    have hv : ∀ k, vOpsL (unproxy g.cond) (s :: (cs.map Prod.snd)) k = vOpsL (unproxy g.cond) (cs.map Prod.snd) k := fun k => by
       unfold vOpsL vCels vImms; by_cases hk : s.head = k <;> simp [List.filter_cons, hk, hr]
-    refine ⟨I.drop, unpT, fun bl hbl r hl => ?_⟩
-    obtain ⟨a, b, c⟩ := I.live bl (fun k => by rw [hv]; exact hbl k) r hl
+    refine ⟨I.drop, unpT, fun bl hbl r hl => ?_, fun c hc => I.sese c (List.mem_cons_of_mem _ hc)⟩
+    obtain ⟨a, b, c⟩ := I.live bl (fun k => by simp only [List.map_cons]; rw [hv]; exact hbl k) r hl
     exact ⟨a, b, fun c' hc => c c' (List.mem_cons_of_mem _ hc)⟩
   rename_i hr
   obtain ⟨⟨opsC, topsC⟩, g1, e1, h⟩ := bind_some h
@@ -539,7 +540,7 @@ theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List SoftCall} {g g' : Co
   -- the names
   generalize hA : opsC ++ softMoves topsC = A at N1 N2 N3
   generalize hu : unproxy g.cond = u at unpT I
-  have unpI : ∀ y, (g.re ≤ y ∨ ∃ c ∈ s :: cs, ∃ p ∈ c.req, y ∈ flattenNeed p.2) → u y = y :=
+  have unpI : ∀ y, (g.re ≤ y ∨ ∃ c ∈ s :: (cs.map Prod.snd), ∃ p ∈ c.req, y ∈ flattenNeed p.2) → u y = y :=
     fun y hy => by rw [← hu]; exact I.unp y hy
   have hu' : unproxy g1.cond = u := by rw [hc, hu]
   have gU : ∀ k, HoonMap.get (unpM { g1 with blocks := HoonMap.put g1.blocks s.head ⟨[], hed.body ++ A, hed.fin⟩ }) k =
@@ -551,15 +552,23 @@ theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List SoftCall} {g g' : Co
     · rw [if_pos ek, if_pos ek]; rfl
     · rw [if_neg ek, if_neg ek]
   have gH : HoonMap.get (unpM g) s.head = some (renBlob u hed) := by rw [get_unpM, hh1, hu]; rfl
-  refine ⟨hd1, fun y hy => ?_, fun bl2 hbl2 r hl => ?_⟩
+  -- (track O49g) the head keeps its end: the structural facts stay
+  have hfin : ∀ k, (HoonMap.get (HoonMap.put g1.blocks s.head ⟨[], hed.body ++ A, hed.fin⟩) k).map Blob.fin =
+      (HoonMap.get g.blocks k).map Blob.fin := fun k => by
+    rw [HoonMap.get_put, hbk]
+    by_cases ek : k = s.head
+    · subst ek; rw [if_pos rfl, hh1]; rfl
+    · rw [if_neg ek]
+  refine ⟨hd1, fun y hy => ?_, fun bl2 hbl2 r hl => ?_,
+    fun c hc => (I.sese c (List.mem_cons_of_mem _ hc)).transfer hfin rfl rfl rfl⟩
   · show unproxy g1.cond y = y
     rw [hu']
     exact unpT y (hy.imp_left fun h => Nat.le_trans H.le h)
-  -- the blocks with the virtual ops of `s :: cs`
-  obtain ⟨bl1, hbl1⟩ := post_exists (vOpsL u (s :: cs)) (unpM g)
+  -- the blocks with the virtual ops of `s :: (cs.map Prod.snd)`
+  obtain ⟨bl1, hbl1⟩ := post_exists (vOpsL u (s :: (cs.map Prod.snd))) (unpM g)
   have hbl2' : ∀ k, HoonMap.get bl2 k = (HoonMap.get (unpM { g1 with blocks :=
-      (HoonMap.put g1.blocks s.head ⟨[], hed.body ++ A, hed.fin⟩) }) k).map (post (vOpsL u cs k)) := fun k => by
-    rw [hbl2 k]; show Option.map (post (vOpsL (unproxy g1.cond) cs k)) _ = _; rw [hu']
+      (HoonMap.put g1.blocks s.head ⟨[], hed.body ++ A, hed.fin⟩) }) k).map (post (vOpsL u (cs.map Prod.snd) k)) := fun k => by
+    rw [hbl2 k]; show Option.map (post (vOpsL (unproxy g1.cond) (cs.map Prod.snd) k)) _ = _; rw [hu']
   have L1 : Live bl1 e r := by
     refine live_sim (fun k b2 hk => ?_) hl
     rw [hbl2' k, gU k] at hk
@@ -568,7 +577,7 @@ theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List SoftCall} {g g' : Co
       rw [if_pos rfl] at hk
       simp only [Option.map_some, Option.some.injEq] at hk
       subst hk
-      refine ⟨post (vOpsL u (s :: cs) s.head) (renBlob u hed), by rw [hbl1, gH]; rfl,
+      refine ⟨post (vOpsL u (s :: (cs.map Prod.snd)) s.head) (renBlob u hed), by rw [hbl1, gH]; rfl,
         by simp [post, renBlob, hp], rfl, fun r h => ?_, fun r h => ?_⟩
       · simp only [post, renBlob, List.map_append, List.append_assoc] at h ⊢
         rcases opsRF_append.mp h with h | ⟨n1, h⟩
@@ -593,7 +602,7 @@ theorem softInv_noTry {e o : Nat} {s : SoftCall} {cs : List SoftCall} {g g' : Co
               · exact Or.inr (opsRF_append.mpr (Or.inr ⟨d, opsRF_vOpsL.mpr ⟨c, List.mem_cons_self, ch, q, hq, rfl⟩⟩))
           · exact Or.inl (Or.inr (Or.inr (mem_defsOf_vOpsL.mpr ⟨c, hc, ch, p, hp, y, hy, rfl⟩)))
     · rw [if_neg ek] at hk
-      have hv : vOpsL u (s :: cs) k = vOpsL u cs k := by
+      have hv : vOpsL u (s :: (cs.map Prod.snd)) k = vOpsL u (cs.map Prod.snd) k := by
         unfold vOpsL; simp [List.filter_cons, Ne.symm ek]
       refine ⟨b2, by rw [hbl1, hv]; exact hk, rfl, rfl, fun r h => h, fun r h => Or.inl h⟩
   obtain ⟨lt, nd, nr⟩ := I.live bl1 (by rw [hu]; exact hbl1) r L1
@@ -624,8 +633,8 @@ theorem softInv_softDoneL {e : Nat} : ∀ (l : List (Nat × SoftCall)) (g g' : C
     (∀ pre o s rest (g1 g2 : Comp.Gen Map) (x : Unit), l = pre ++ (o, s) :: rest →
       (softDoneL softEmit pre : CM Map Unit) g = some ((), g1) →
       (softEmit o s : CM Map Unit) g1 = some (x, g2) → SoftTries s g1 →
-      SoftInv e (s :: rest.map Prod.snd) g1 → SoftInv e (rest.map Prod.snd) g2) →
-    SoftInv e (l.map Prod.snd) g → (softDoneL softEmit l : CM Map Unit) g = some (x, g') → SoftInv e [] g'
+      SoftInv e ((o, s) :: rest) g1 → SoftInv e rest g2) →
+    SoftInv e l g → (softDoneL softEmit l : CM Map Unit) g = some (x, g') → SoftInv e [] g'
   | [], g, g', x, _, I, h => by
     simp only [softDoneL, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
@@ -633,7 +642,7 @@ theorem softInv_softDoneL {e : Nat} : ∀ (l : List (Nat × SoftCall)) (g g' : C
   | (o, s) :: rest, g, g', x, hT, I, h => by
     simp only [softDoneL] at h
     obtain ⟨x1, g1, e1, e2⟩ := bind_some h
-    have I1 : SoftInv e (rest.map Prod.snd) g1 := by
+    have I1 : SoftInv e rest g1 := by
       by_cases ht : SoftTries s g
       · exact hT [] o s rest g g1 x1 rfl rfl e1 ht I
       · exact softInv_noTry I e1 ht
@@ -643,36 +652,44 @@ theorem softInv_softDoneL {e : Nat} : ∀ (l : List (Nat × SoftCall)) (g g' : C
     rw [bind_apply, e1]; exact ep
 
 /-- **`SoftInv` depends on the calls as a set.** -/
-theorem SoftInv.congr {e : Nat} {cs cs' : List SoftCall} {g : Comp.Gen Map} (hm : ∀ c, c ∈ cs ↔ c ∈ cs')
+theorem SoftInv.congr {e : Nat} {cs cs' : List (Nat × SoftCall)} {g : Comp.Gen Map} (hm : ∀ c, c ∈ cs ↔ c ∈ cs')
     (I : SoftInv e cs g) : SoftInv e cs' g :=
-  ⟨I.drop, fun y hy => I.unp y (hy.imp_right fun ⟨c, hc, h⟩ => ⟨c, (hm c).mpr hc, h⟩), fun bl hbl r hl => by
-    obtain ⟨bl0, h0⟩ := post_exists (vOpsL (unproxy g.cond) cs) (unpM g)
-    obtain ⟨a, b, c⟩ := I.live bl0 h0 r (live_post_vOpsL (fun c => (hm c).symm) hbl h0 hl)
-    exact ⟨a, b, fun c' hc => c c' ((hm c').mpr hc)⟩⟩
+  have hm' : ∀ c, c ∈ cs.map Prod.snd ↔ c ∈ cs'.map Prod.snd := fun c => by
+    simp only [List.mem_map]
+    exact ⟨fun ⟨a, ha, e⟩ => ⟨a, (hm a).mp ha, e⟩, fun ⟨a, ha, e⟩ => ⟨a, (hm a).mpr ha, e⟩⟩
+  ⟨I.drop, fun y hy => I.unp y (hy.imp_right fun ⟨c, hc, h⟩ => ⟨c, (hm' c).mpr hc, h⟩), fun bl hbl r hl => by
+    obtain ⟨bl0, h0⟩ := post_exists (vOpsL (unproxy g.cond) (cs.map Prod.snd)) (unpM g)
+    obtain ⟨a, b, c⟩ := I.live bl0 h0 r (live_post_vOpsL (fun c => (hm' c).symm) hbl h0 hl)
+    exact ⟨a, b, fun c' hc => c c' ((hm' c').mpr hc)⟩, fun c hc => I.sese c ((hm c).mpr hc)⟩
 
-/-- **`+soft-done` from the invariant at the soft map** (track O49f), given the step of each entry
-with tries (`DFStages.softTry`) and a `tapS` that lists exactly the entries (`+tap:by`,
-`TreapMap.mem_tap`): no defined register is live at `e` after it. -/
-theorem softDone_noDefLive {tapS : Map SoftCall → List (Nat × SoftCall)}
+/-- **What the invariant gives at its end**: with no call left, a register live at the entry is below
+`re` and undefined. -/
+theorem SoftInv.live_nil {e : Nat} {g : Comp.Gen Map} (I : SoftInv e [] g) {r : Nat} (hl : Live (unpM g) e r) :
+    r < g.re ∧ ¬ Defd (unpM g) r := by
+  have hv : vOpsL (unproxy g.cond) [] = fun _ => [] := funext (vOpsL_nil _)
+  obtain ⟨a, b, -⟩ := I.live (unpM g) (by simp only [List.map_nil]; rw [hv]; exact post_nil _) r hl
+  exact ⟨a, b⟩
+
+theorem SoftInv.noDefLive_nil {e : Nat} {g : Comp.Gen Map} (I : SoftInv e [] g) : NoDefLive (unpM g) e :=
+  fun _ hl => (I.live_nil hl).2
+
+/-- **`+soft-done` from the invariant at the soft map** (track O49f; track O49i: the invariant at its
+end, whose `SoftInv.noDefLive_nil` is `NoDefLive`), given the step of each entry with tries
+(`DFStages.softTry`) and a `tapS` that lists exactly the entries (`+tap:by`, `TreapMap.mem_tap`). -/
+theorem softDone_inv {tapS : Map SoftCall → List (Nat × SoftCall)}
     (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v) {e : Nat} {g3 : GenSf Map}
     {g3' : Comp.Gen Map} (hs : softDone softEmit tapS g3 = some g3') (I : SoftInv e (softCalls g3.soft) g3.g)
     (hTry : ∀ pre o s rest (g g' : Comp.Gen Map) (x : Unit), tapS g3.soft = pre ++ (o, s) :: rest →
       (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g) →
       (softEmit o s : CM Map Unit) g = some (x, g') → SoftTries s g →
-      SoftInv e (s :: rest.map Prod.snd) g → SoftInv e (rest.map Prod.snd) g') :
-    NoDefLive (unpM g3') e := by
+      SoftInv e ((o, s) :: rest) g → SoftInv e rest g') :
+    SoftInv e [] g3' := by
   unfold softDone at hs
   rw [if_neg (by rw [I.drop]; exact Bool.false_ne_true)] at hs
   obtain ⟨⟨x, g'⟩, h, rfl⟩ := Option.map_eq_some_iff.mp hs
-  have hm : ∀ c, c ∈ softCalls g3.soft ↔ c ∈ (tapS g3.soft).map Prod.snd := fun c => by
-    rw [mem_softCalls, List.mem_map]
-    constructor
-    · rintro ⟨k, hk⟩; exact ⟨(k, c), (hT _ k c).mpr hk, rfl⟩
-    · rintro ⟨⟨k, c'⟩, hk, rfl⟩; exact ⟨k, (hT _ k c').mp hk⟩
-  have I' := softInv_softDoneL _ _ _ _ hTry (I.congr hm) h
-  intro r hl
-  have hv : vOpsL (unproxy g'.cond) [] = fun _ => [] := funext (vOpsL_nil _)
-  exact (I'.live (unpM g') (by rw [hv]; exact post_nil _) r hl).2.1
+  have hm : ∀ c, c ∈ softCalls g3.soft ↔ c ∈ tapS g3.soft := fun ⟨k, c⟩ => by
+    rw [mem_softCalls, hT]
+  exact softInv_softDoneL _ _ _ _ hTry (I.congr hm) h
 
 /-! ## `+soft-free` is sound (toward the entries with tries) -/
 
@@ -929,90 +946,21 @@ theorem coerceSoftW_nd : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Nee
       exact go _ _ _ g (OnlyRe.refl g) dn.1 dn.2.1 dn.2.2.1 (fun r hr => Or.inr (Or.inl hr))
         (fun r hr => Or.inr (Or.inr hr)) (Or.inl ⟨Or.inl rfl, dn.2.2.2.1, dn.2.2.2.2⟩) h
 
-theorem mem_of_lookup {tom : List (Nat × Nat)} {a b : Nat} (h : tom.lookup a = some b) : (a, b) ∈ tom := by
-  obtain ⟨l1, l2, e, -⟩ := List.lookup_eq_some_iff.mp h
-  rw [e]; exact List.mem_append_right _ List.mem_cons_self
-
 /-- **The ops of `+soft-cons`** (toward the fail block of `pes`, track O49f): only `re` moves; with the
 need's registers and `tom`'s below `re`, the ops read first only registers of the need or of `tom`,
-define only fresh registers, and the noun's register is one of those or defined by the ops. -/
-theorem softConsM_regs (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock) (g g' : Comp.Gen Map)
-    (ops : List Pole) (rub : Nat), (∀ y, NMem ned y → y < g.re) → (∀ p ∈ tom, p.2 < g.re) →
-    (softConsM tom ned axe k : CM Map (List Pole × Nat)) g = some ((ops, rub), g') →
+define only fresh registers, and the noun's register is one of those or defined by the ops.  Track O49g:
+an instance of `softConsM_ops` (`Ska/SoftConsOps.lean`), which needs no bound. -/
+theorem softConsM_regs (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Sock) (g g' : Comp.Gen Map)
+    (ops : List Pole) (rub : Nat) (hn : ∀ y, NMem ned y → y < g.re) (ht : ∀ p ∈ tom, p.2 < g.re)
+    (h : (softConsM tom ned axe k : CM Map (List Pole × Nat)) g = some ((ops, rub), g')) :
     g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧ (∀ y, OpsRF ops y → NMem ned y ∨ ∃ p ∈ tom, y = p.2) ∧
-    (∀ y ∈ defsOf ops, g.re ≤ y ∧ y < g'.re) ∧ ((NMem ned rub ∨ ∃ p ∈ tom, rub = p.2) ∨ rub ∈ defsOf ops)
-  | ned, axe, k, g, g', ops, rub, hn, ht, h => by
-    have triv : ∀ r, (NMem ned r ∨ ∃ p ∈ tom, r = p.2) → ((pure ([], r) : CM Map (List Pole × Nat)) g =
-        some ((ops, rub), g')) → g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧
-        (∀ y, OpsRF ops y → NMem ned y ∨ ∃ p ∈ tom, y = p.2) ∧ (∀ y ∈ defsOf ops, g.re ≤ y ∧ y < g'.re) ∧
-        ((NMem ned rub ∨ ∃ p ∈ tom, rub = p.2) ∨ rub ∈ defsOf ops) := fun r hr h => by
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-      exact ⟨by cases g; rfl, Nat.le_refl _, fun _ h => h.elim, fun y hy => by simp [defsOf] at hy, Or.inl hr⟩
-    unfold softConsM at h
-    rcases hl : tom.lookup axe with _ | r <;> simp only [hl] at h
-    rotate_left
-    · exact triv r (Or.inr ⟨(axe, r), mem_of_lookup hl, rfl⟩) h
-    cases ned with
-    | this r => exact triv r (Or.inl rfl) h
-    | both r a b => exact triv r (Or.inl (Or.inl rfl)) h
-    | none =>
-      obtain ⟨r, g1, e1, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at e1
-      obtain ⟨rfl, rfl⟩ := e1
-      cases k with
-      | void => cases h
-      | mk c d =>
-        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-        refine ⟨rfl, Nat.le_succ _, fun y h => ?_, fun y hy => ?_, Or.inr (by simp [defsOf, aliasDst])⟩
-        · simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs] at h
-        · simp [defsOf, aliasDst] at hy; subst hy; exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
-    | pair a b =>
-      obtain ⟨⟨oh, rh⟩, g1, e1, h⟩ := bind_some h
-      obtain ⟨⟨ot, rt⟩, g2, e2, h⟩ := bind_some h
-      obtain ⟨r, g3, e3, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at e3
-      obtain ⟨rfl, rfl⟩ := e3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-      obtain ⟨s1, l1, r1, d1, o1⟩ := softConsM_regs tom a _ _ g g1 oh rh (fun y hy => hn y (Or.inl hy)) ht e1
-      obtain ⟨s2, l2, r2, d2, o2⟩ := softConsM_regs tom b _ _ g1 g2 ot rt
-        (fun y hy => Nat.lt_of_lt_of_le (hn y (Or.inr hy)) l1) (fun p hp => Nat.lt_of_lt_of_le (ht p hp) l1) e2
-      have hdc : defsOf [Pole.con rh rt g2.re] = [g2.re] := rfl
-      refine ⟨by rw [s2, s1], by dsimp only; omega, fun y hy => ?_, fun y hy => ?_, Or.inr (by simp [defsOf_append, hdc])⟩
-      · rcases opsRF_append.mp hy with hy | ⟨n2, hy⟩
-        · rcases opsRF_append.mp hy with hy | ⟨-, hy⟩
-          · exact (r1 y hy).imp_left Or.inl
-          · exact (r2 y hy).imp_left Or.inr
-        · rw [defsOf_append, List.mem_append, not_or] at n2
-          have b1 : rh < g2.re := by
-            rcases o1 with (o | ⟨p, hp, rfl⟩) | o
-            · have := hn rh (Or.inl o); omega
-            · have := ht p hp; omega
-            · have := (d1 rh o).2; omega
-          have b2 : rt < g2.re := by
-            rcases o2 with (o | ⟨p, hp, rfl⟩) | o
-            · have := hn rt (Or.inr o); omega
-            · have := ht p hp; omega
-            · exact (d2 rt o).2
-          have hne1 : rh ≠ g2.re := by omega
-          have hne2 : rt ≠ g2.re := by omega
-          have hy' : y = rh ∨ y = rt := by
-            simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne1, hne2] at hy
-            exact hy
-          rcases hy' with rfl | rfl
-          · rcases o1 with o | o
-            · exact o.imp_left Or.inl
-            · exact absurd o n2.1
-          · rcases o2 with o | o
-            · exact o.imp_left Or.inr
-            · exact absurd o n2.2
-      · simp only [defsOf_append, hdc, List.mem_append, List.mem_singleton] at hy
-        rcases hy with (hy | hy) | rfl
-        · have := d1 y hy; dsimp only; omega
-        · have := d2 y hy; dsimp only; omega
-        · exact ⟨by omega, Nat.lt_succ_self _⟩
+    (∀ y ∈ defsOf ops, g.re ≤ y ∧ y < g'.re) ∧ ((NMem ned rub ∨ ∃ p ∈ tom, rub = p.2) ∨ rub ∈ defsOf ops) := by
+  obtain ⟨s, l, r, d, o⟩ := softConsM_ops tom ned axe k g g' ops rub h
+  refine ⟨s, l, r, d, ?_⟩
+  rcases o with o | o | o
+  · exact Or.inl (Or.inr ⟨_, mem_of_lookup o, rfl⟩)
+  · exact Or.inl (Or.inl (nmem_of_nroot o))
+  · exact Or.inr o
 
 end Done
 
@@ -1040,12 +988,13 @@ end Done
 #check @softInv_noTry
 #check @softInv_softDoneL
 #check @SoftInv.congr
-#check @softDone_noDefLive
+#check @softDone_inv
+#check @SoftInv.live_nil
+#check @SoftInv.noDefLive_nil
 #check @FreeSet
 #check @softFreeF_sound
 #check @softFree_sound
 #check @coerceSoftW_nd
-#check @mem_of_lookup
 #check @softConsM_regs
 
 end Raw

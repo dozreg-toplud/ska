@@ -90,11 +90,32 @@ def SoftKey (bl : Map Blob) (sf : Map SoftCall) : Prop := ∀ k c, HoonMap.get s
 theorem SoftKey.pres {bl bl' : Map Blob} {sf : Map SoftCall} (h : SoftKey bl sf) (hp : RPres bl bl') : SoftKey bl' sf :=
   fun k c hc => hp _ _ (h k c hc)
 
+/-- **What `DI` asks of an element's goal besides `JFit` of a `%next` goal's jump** (track C9e, for the
+block of `tail`, which jumps to the old top's targets and takes its riders): the jumps of a `%pick` goal
+fit, and a `%done` goal has no rider (no target of `%done` reads a rider's root). -/
+def ElOK {Γ : Type} (g : Comp.Gen Map) (e : GEl S Γ) : Prop :=
+  (∀ y n, e.1 = CGoalL.pick y n → JFit g y ∧ JFit g n) ∧ (e.1 = CGoalL.done → e.2.1 = [])
+
+theorem ElOK.fit {Γ : Type} {g g' : Comp.Gen Map} {e : GEl S Γ} (h : ElOK g e) (hf : ∀ j, JFit g j → JFit g' j) :
+    ElOK g' e :=
+  ⟨fun y n hg => (h.1 y n hg).imp (hf y) (hf n), h.2⟩
+
+/-- `JFit` is kept where `bo` grows and the blocks below the old `bo` are kept (track C9e). -/
+theorem jfit_hold {g g' : Comp.Gen Map} {j : Jmp} (h : JFit g j) (hbo : g.bo ≤ g'.bo)
+    (hold : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) : JFit g' j := by
+  obtain ⟨j1, j2, j3, j4⟩ := h
+  exact ⟨j1, Nat.lt_of_lt_of_le j2 hbo, fun b hb => j3 b (by rw [← hold _ j2]; exact hb),
+    fun hb => j4 (by rw [← hold _ j2]; exact hb)⟩
+
+theorem elOK_next {Γ : Type} (g : Comp.Gen Map) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) :
+    ElOK g ((CGoalL.next laz th, R, γ) : GEl S Γ) :=
+  ⟨fun _ _ h => (by cases h), fun h => (by cases h)⟩
+
 /-- **`DPV` over the goal stack** (C8's `DI`, section 7.2 of its report, with riders and ghosts): `DPV`
 with the soft map's virtual parameters and every element's tree, and the side facts its fields read:
 `RG`, `AB` (`ParLt` and `ParNodup`), every jump argument below `re` (`ArgLt`, `+fork`'s premise (iv)), the virtual parameters
 below `re` and none at a label from `bo` on, `JFit` of every `%next` goal of the stack, and (track
-C9d) the key clause `SoftKey`. -/
+C9d) the key clause `SoftKey`; (track C9e) `ElOK` of every element. -/
 structure DI {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   dpv : DownParV s.g.blocks (fun z => softV s.soft z ++ elsV Gs z)
   rg : RG s.g
@@ -104,11 +125,13 @@ structure DI {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   vbo : ∀ z q, s.g.bo ≤ z → q ∉ softV s.soft z ∧ q ∉ elsV Gs z
   fit : ∀ e ∈ Gs, ∀ laz th, e.1 = CGoalL.next laz th → JFit s.g th
   key : SoftKey s.g.blocks s.soft
+  el : ∀ e ∈ Gs, ElOK s.g e
 
-/-- **`DI` at a smaller stack**: the trees of `Gs'` within those of `Gs`, and its `%next` goals fit. -/
+/-- **`DI` at a smaller stack**: the trees of `Gs'` within those of `Gs`, its `%next` goals fit, its
+elements `ElOK`. -/
 theorem DI.sub {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DI Gs s)
     (hv : ∀ z r, r ∈ elsV Gs' z → r ∈ elsV Gs z)
-    (hf : ∀ e ∈ Gs', ∀ laz th, e.1 = CGoalL.next laz th → JFit s.g th) : DI Gs' s where
+    (hf : ∀ e ∈ Gs', ∀ laz th, e.1 = CGoalL.next laz th → JFit s.g th) (hel : ∀ e ∈ Gs', ElOK s.g e) : DI Gs' s where
   dpv := h.dpv.mono fun z r hr => by
     rcases List.mem_append.mp hr with hr | hr
     · exact List.mem_append_left _ hr
@@ -120,20 +143,33 @@ theorem DI.sub {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {
   vbo z q hz := ⟨(h.vbo z q hz).1, fun hm => (h.vbo z q hz).2 (hv z q hm)⟩
   fit := hf
   key := h.key
+  el := hel
 
-/-- `DI.sub` element by element: each tree of `Gs'` within a tree of `Gs`. -/
+/-- `DI.sub` element by element: each tree of `Gs'` within a tree of `Gs`, each element `ElOK` if one of
+`Gs` is. -/
 theorem DI.subEl {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} (h : DI Gs s)
     (hv : ∀ e' ∈ Gs', ∀ z r, TW (elEs e') z r → ∃ e ∈ Gs, TW (elEs e) z r)
-    (hf : ∀ e' ∈ Gs', ∀ laz th, e'.1 = CGoalL.next laz th → ∃ e ∈ Gs, ∃ laz0, e.1 = CGoalL.next laz0 th) : DI Gs' s :=
+    (hf : ∀ e' ∈ Gs', ∀ laz th, e'.1 = CGoalL.next laz th → ∃ e ∈ Gs, ∃ laz0, e.1 = CGoalL.next laz0 th)
+    (hel : ∀ e' ∈ Gs', ∃ e ∈ Gs, ElOK s.g e → ElOK s.g e') : DI Gs' s :=
   h.sub (fun z r hr => by
       obtain ⟨e', he', hw⟩ := mem_elsV.mp hr
       exact mem_elsV.mpr (hv e' he' z r hw))
-    fun e' he' laz th he => by
+    (fun e' he' laz th he => by
       obtain ⟨e, he, laz0, hg⟩ := hf e' he' laz th he
-      exact h.fit e he laz0 th hg
+      exact h.fit e he laz0 th hg)
+    fun e' he' => by
+      obtain ⟨e, he, hk⟩ := hel e' he'
+      exact hk (h.el e he)
 
 /-- An element with no tree and no rider (a frame) adds nothing. -/
 theorem elEs_done {Γ : Type} (γ : Γ) : elEs ((CGoalL.done, [], γ) : GEl S Γ) = [] := rfl
+
+/-- `DI.subEl`'s `ElOK` premise when only the top element changes, to one that is `ElOK`. -/
+theorem elOK_top {Γ : Type} {g : Comp.Gen Map} {e0 e1 : GEl S Γ} {Gs : List (GEl S Γ)} (h : ElOK g e1) :
+    ∀ e' ∈ e1 :: Gs, ∃ e ∈ e0 :: Gs, ElOK g e → ElOK g e' := fun e' he' => by
+  rcases List.mem_cons.mp he' with rfl | he'
+  · exact ⟨e0, List.mem_cons_self .., fun _ => h⟩
+  · exact ⟨e', List.mem_cons_of_mem _ he', id⟩
 
 /-! ## The laws -/
 
@@ -145,8 +181,9 @@ rider adds nothing (`dup0`); a frame element `(%done, [], γ)` adds nothing, and
 theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
   perm s hp h := by
     refine h.subEl (fun e' he' z r hw => ⟨e', hp.symm.subset he', hw⟩) (fun e' he' laz th hg => ⟨e', hp.symm.subset he', laz, hg⟩)
+      fun e' he' => ⟨e', hp.symm.subset he', id⟩
   swap {a b th R γ Gs} s h := by
-    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_)
+    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
     · rcases List.mem_cons.mp he' with rfl | he'
       · refine ⟨_, List.mem_cons_self .., hw.mono fun x hx => ?_⟩
         simp only [elEs, gTree_next, List.flatMap_cons, riderEs_next, List.mem_append] at hx ⊢
@@ -159,7 +196,7 @@ theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
       · cases hg; exact ⟨_, List.mem_cons_self .., _, rfl⟩
       · exact ⟨e', List.mem_cons_of_mem _ he', laz', hg⟩
   shelve {a th R γ Gs} s h := by
-    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_)
+    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
     · rcases List.mem_cons.mp he' with rfl | he'
       · refine ⟨_, List.mem_cons_self .., ?_⟩
         obtain ⟨x, hx, h1, h2⟩ := hw
@@ -173,7 +210,11 @@ theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
       · cases hg; exact ⟨_, List.mem_cons_self .., _, rfl⟩
       · exact ⟨e', List.mem_cons_of_mem _ he', laz', hg⟩
   dup0 {G R γ Gs} s hG h := by
-    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz th hg => ?_)
+    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz th hg => ?_) fun e' he' => ?_
+    rotate_left 2
+    · rcases List.mem_cons.mp he' with rfl | he'
+      · exact ⟨_, List.mem_cons_self .., fun k => ⟨k.1, fun _ => rfl⟩⟩
+      · exact ⟨e', he', id⟩
     · rcases List.mem_cons.mp he' with rfl | he'
       · obtain ⟨x, hx, -⟩ := hw
         cases G with
@@ -185,7 +226,13 @@ theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
       · exact absurd hg (hG laz th)
       · exact ⟨e', he', laz, hg⟩
   enter {g R γ0 Gs} s h := by
-    refine ⟨γ0, h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz th hg => ?_)⟩
+    refine ⟨γ0, h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz th hg => ?_) fun e' he' => ?_⟩
+    rotate_left 2
+    · simp only [List.mem_cons] at he'
+      rcases he' with rfl | rfl | he'
+      · exact ⟨_, List.mem_cons_self .., id⟩
+      · exact ⟨_, List.mem_cons_self .., fun _ => ⟨fun _ _ h => (by cases h), fun _ => rfl⟩⟩
+      · exact ⟨e', List.mem_cons_of_mem _ he', id⟩
     · simp only [List.mem_cons] at he'
       rcases he' with rfl | rfl | he'
       · exact ⟨_, List.mem_cons_self .., hw⟩
@@ -197,7 +244,11 @@ theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
       · cases hg
       · exact ⟨e', List.mem_cons_of_mem _ he', laz, hg⟩
   leave {x R γ γ0 Gs} s h := by
-    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz th hg => ?_)
+    refine h.subEl (fun e' he' z r hw => ?_) (fun e' he' laz th hg => ?_) fun e' he' => ?_
+    rotate_left 2
+    · rcases List.mem_cons.mp he' with rfl | he'
+      · exact ⟨_, List.mem_cons_self .., id⟩
+      · exact ⟨e', List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he'), id⟩
     · rcases List.mem_cons.mp he' with rfl | he'
       · exact ⟨_, List.mem_cons_self .., hw⟩
       · exact ⟨e', List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he'), hw⟩
@@ -221,6 +272,11 @@ theorem gFam_DI {Γ : Type} : GFam (S := S) (Γ := Γ) (DI (Map := Map)) where
 #check @DI.sub
 #check @DI.subEl
 #check @elEs_done
+#check @ElOK
+#check @ElOK.fit
+#check @jfit_hold
+#check @elOK_next
+#check @elOK_top
 #check @gFam_DI
 #print axioms gFam_DI
 

@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.SccLoopHintSoftCheck
 
 /-! # The lazy need of every `%next` goal of the run: labels and registers (track W24, TEST ONLY)
@@ -364,12 +365,14 @@ def runsAt (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool)
   | some d => tests.map fun (P, Q) =>
       (runG P Q (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).isSome
 
-/-- per test, the records where `runG` does not answer (the first: the plain run) -/
-def fails : List Nat :=
-  let rs := (HintRegCheck.regs.map fun g => runsAt (HintRegCheck.envG g) HintRegCheck.snd g.d) ++
-    (HintSoftCheck.regs.map fun g => runsAt (HintSoftCheck.envG g) HintSoftCheck.snd g.d) ++
-    (HintSoftCheck.regsM.map fun g => runsAt (HintSoftCheck.envM g) HintSoftCheck.sndM g.d) ++
-    (HintSoftCheck.regsO.map fun g => runsAt (HintSoftCheck.envO g) HintSoftCheck.sndO g.d)
+/-- per test, the records where `runG` does not answer (the first: the plain run); `sl`: the records of each
+set taken (all by default; the guard below keeps `Sweep.stride 8`, the full sweep is in
+`tools/sweeps/GoalRegCheck.lean`, track T5, 2026-12-07, last run: all same) -/
+def fails (sl : List HintRegData.RegRec → List HintRegData.RegRec := id) : List Nat :=
+  let rs := ((sl HintRegCheck.regs).map fun g => runsAt (HintRegCheck.envG g) HintRegCheck.snd g.d) ++
+    ((sl HintSoftCheck.regs).map fun g => runsAt (HintSoftCheck.envG g) HintSoftCheck.snd g.d) ++
+    ((sl HintSoftCheck.regsM).map fun g => runsAt (HintSoftCheck.envM g) HintSoftCheck.sndM g.d) ++
+    ((sl HintSoftCheck.regsO).map fun g => runsAt (HintSoftCheck.envO g) HintSoftCheck.sndO g.d)
   (List.range tests.length).map fun i => (rs.filter fun l => !(l.getD i false)).length
 
 -- nothing fails: (a), (b), (b'), (K), the returned label off the keys, new-or-target, (F2); and the
@@ -380,6 +383,7 @@ def fails : List Nat :=
 -- every goal and every answer (track W25), 421 records with an answer with an entry, none with an
 -- answer with an entry at its own target ((a) holds at the answers too: (a-w) is met there vacuously,
 -- its root case comes only from the `+past` / `+lazy-bound` results inside a case)
-#guard fails == [0, 0, 0, 0, 264, 78, 157, 0, 125, 0, 0, 0, 0, 139, 485, 501, 101, 69, 0, 0, 421, 0]
+-- (on all 501: `fails == [0, 0, 0, 0, 264, 78, 157, 0, 125, 0, 0, 0, 0, 139, 485, 501, 101, 69, 0, 0, 421, 0]`)
+#guard fails (Sweep.stride 8) == [0, 0, 0, 0, 40, 16, 21, 0, 16, 0, 0, 0, 0, 23, 63, 65, 11, 16, 0, 0, 55, 0]
 
 end Formalization.SkaModel.SccLoop.GoalRegCheck

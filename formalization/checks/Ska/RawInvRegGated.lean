@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawInvRegFold
 import lemmas.Ska.OptGated
 import lemmas.Hoon.Mug
@@ -85,15 +86,20 @@ open Formalization SkaModel RawInvRegCheck RawInvRegFold RawInvRegGated
 -- THE CHECK on the raw straights (immediates put back): `Gated` holds on all 1,076; 265 may-undefined
 -- registers in 25 straights (none of them the product of a `%mov`: every `%mov` of a may-undefined
 -- register sits where it is defined; with `%mov` a move whatever its block shows, 9 straights fail)
-#guard (let rs := data.map fun c => (c.idx, gatedL c.nargs (unmug c.blks), muL (unmug c.blks))
+-- (The three sweeps below on all 1,076 with `data`, 107 s: `(1076, [], 265, 25)`, the 7, `[]`, are in
+-- `tools/sweeps/RawInvRegGated.lean`, track T5, 2026-12-07, last run: all same; kept here: `dataG`, every 20th
+-- straight and the 7 that fail as they are.)
+def Formalization.SkaModel.RawInvRegGated.dataG : List Case :=
+  (data.zipIdx.filter fun (c, i) => i % 20 == 0 || [96, 116, 165, 550, 591, 867, 984].contains c.idx).map (·.1)
+#guard (let rs := dataG.map fun c => (c.idx, gatedL c.nargs (unmug c.blks), muL (unmug c.blks))
   (rs.length, (rs.filter fun r => !r.2.1).map (·.1), (rs.map (·.2.2)).sum, (rs.filter fun r => r.2.2 != 0).length)) ==
-  (1076, [], 265, 25)
+  (61, [], 26, 9)
 
 -- the same on the data as it is (no fact from an `%imm`): 7 straights fail
-#guard ((data.filter fun c => !gatedL c.nargs c.blks).map (·.idx)) == [96, 116, 165, 550, 591, 867, 984]
+#guard ((dataG.filter fun c => !gatedL c.nargs c.blks).map (·.idx)) == [96, 116, 165, 550, 591, 867, 984]
 
 -- after the model's structural loop (the input of the first `+alias`): `Gated` holds on all 1,076
-#guard ((data.filter fun c => match structOut (unmug c.blks) with
+#guard ((dataG.filter fun c => match structOut (unmug c.blks) with
     | some l' => !gatedL c.nargs l'
     | none => true).map (·.idx)) == []
 

@@ -639,7 +639,8 @@ theorem KUStepsI.bin {Γ : Type} (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map
     KUBinI (Γ := Γ) S Map π lf (fun _ => J) NoA :=
   ⟨fun cod nex nom region _ _ _ hj => Ki.neutral (nc_pastL cod nex nom region hj) (kur_rbP (kur_pastL St cod nex nom region)),
     fun first second _ _ _ hj => Ki.neutral (nc_copyL first second hj) (kur_rbP (kur_copyL St first second)),
-    fun b _ _ _ _ _ _ hb hj => Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e⟩
+    fun b sur rs G _ _ _ ri hb hj => Ki.neutral (P := fun g => TailJ G b g ∧ TailR sur rs ri g) (NC.emit' hb hj)
+      fun g x g' _ e => rb_emit b g x g' e⟩
 
 /-- **A lifted step that grows `re` and `bo` and makes no parameter** (over any lift; `RBS` at `liftS`). -/
 theorem rbs_liftS {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (Ki : KUStepsI S Map π lf J C Sk) {m : CM Map α} (hb : C α m)
@@ -650,12 +651,12 @@ theorem rbs_liftS {α : Type} {D : Comp.Gen Map → Nat → Nat} (hl : KULift π
 /-- **A step that grows `re` and `bo`** (over any projection) has every triple whose output is
 counted in its input. -/
 theorem kurs_rb {α : Type} {P : σ → Prop} {ri : List Nat} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
-    {m : StateT σ Option α} {J' : α → σ → Prop} (h : kurT π J (fun _ => True) [] m (fun _ _ => True) (fun _ => []) D Xq J')
+    {m : StateT σ Option α} {Q : α → σ → Prop} {J' : α → σ → Prop} (h : kurT π J (fun _ => True) [] m Q (fun _ => []) D Xq J')
     (hc : ∀ x y, (ro x).count y ≤ ri.count y) :
-    kurT π J P ri m (fun _ _ => True) ro D Xq J' := by
+    kurT π J P ri m Q ro D Xq J' := by
   intro s x s' p e
-  obtain ⟨l, b, c, -, i⟩ := h s x s' trivial e
-  exact ⟨l, b, fun y => by have c1 := c y; have := hc x y; simp only [List.count_nil] at c1; omega, trivial,
+  obtain ⟨l, b, c, q, i⟩ := h s x s' trivial e
+  exact ⟨l, b, fun y => by have c1 := c y; have := hc x y; simp only [List.count_nil] at c1; omega, q,
     fun a gx => i a (gxd_appSub gx fun y => by simp)⟩
 
 /-- A lifted step with a state-free count (over any lift). -/
@@ -1454,9 +1455,13 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (keepI_ofNoD (keepI_nil (Kg.pastFork cod lazy p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) R γ Gs)))) [rCond]
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1)
     (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun lazy1 => ?_
-  refine kur_bind (kurs_rbF (boMono_ll lazy1) (kur_addI (rbs_liftS kuLift_liftS K0 ((NC.emit' rfl (by nc_jmps)))
-    (Dx.emit0 _ rfl [])) (keepI_ofNoD (Kg.tail _ (fun _ => ⟨Need.this rCond, HoonSet.empty⟩) (fun _ => [])
-      (CGoalL.pick (jmp0 yes) (jmp0 nuh)) (lazy1 :: R) γ Gs rfl (by nc_jmps)))) _) fun o => ?_
+  refine kur_bind (kur_conseq (ro' := fun _ => sarR lazy1 ++ [rCond]) (kur_frame (kur_addI (kur_conseq (K0.lift kuLift_liftS (NC.emit' rfl (by nc_jmps))
+    (Dx.emit0 _ rfl [rCond])) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
+    (keepI_ofNoD (Kg.tail _ (fun _ => ⟨Need.this rCond, HoonSet.empty⟩) (fun _ => [])
+      (CGoalL.pick (jmp0 yes) (jmp0 nuh)) (lazy1 :: R) γ Gs [rCond] rfl (by nc_jmps)))) (sarR lazy1)
+      (F := fun s => LL lazy1 s.g) (boMono_ll lazy1))
+    (fun _ h => ⟨⟨fun j hj => Or.inl hj, tailR_ri fun _ q hq => by simpa [tailRegs, flattenNeed] using hq⟩, h⟩) (fun _ _ h => h.2) (fun y => by simp only [List.count_append]; omega)
+    (fun _ y => by simp only [List.count_append]; omega)) fun o => ?_
   refine kur_bind (kur_conseq (kur_frame (kur_addI (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy1)
     (keepI_ofNoD (Kg.lazyShut o lazy1 (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) R γ Gs)))
     [rCond] (F := fun _ => True)

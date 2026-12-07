@@ -55,7 +55,7 @@ def UnaryEnd (UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd → Bool)
     (∀ o sub (g : Comp.Gen (TreapMap mugF)), Raw.LUFin (S := CSet) env.noRing snd nm o sub g → Raw.LUEnd g o) ∧
     ∀ s : Straight (TreapMap mugF), Comp.finishLUCH (S := CSet) env.noRing snd nm = some s →
       (∀ B, Opt.Reach s.blocks B → Opt.BadAt s.nargs s.blocks B →
-        Opt.KidAtR s.blocks (Opt.ExN s.blocks true 2) true B) ∧ RubLoop s.blocks
+        Opt.KidAtR s.blocks (Opt.ExN s.blocks true true 2) true true B) ∧ RubLoop s.blocks
 
 /-- **`UnaryFacts` from the run's end** (`UnaryEnd`) and the global `MidKeeps` of
 `+remove-empty-middle` (`readsLoop_of_robust`'s open premise, the same as on the n-ary side). -/

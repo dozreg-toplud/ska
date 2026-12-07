@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Glue.EntryCheck
 import lemmas.Ska.CompDirectMCheck
 import lemmas.Ska.OptAliasWitness
@@ -212,15 +213,23 @@ fails, optimized fails `CelAnn`, optimized meets `CelAnn` but not
 /- `enumDX`, whole subject: 0 raw failures; every raw code has a split
 guarded only by the path; 77 codes where `optimizeF 30` returns `none`;
 2,037 optimized codes fail `CelGuardP` and meet `CelAnn`. -/
-#guard tallyKL dxMono == [0, 5806, 0, 77, 0, 2037]
-#guard countB (fun c => pathOnlyB c.blocks) dxMono == 7920
+-- (The full sweeps of this section on all 7,920 / 3,960 nomms, 306 s: `tallyKL dxMono == [0, 5806, 0, 77, 0,
+-- 2037]`, `countB (fun c => pathOnlyB c.blocks) dxMono == 7920`, `tallyKL dxNary == [0, 5921, 0, 0, 0, 1999]`,
+-- `countB (fun c => pathOnlyB c.blocks) dxNary == 0`, `tallyKL cxMono == [0, 3011, 0, 0, 0, 949]`,
+-- `tallyKL (enumCX.map naryC) == [0, 3011, 0, 0, 0, 949]`, are in `tools/sweeps/EntryPathCheck.lean`
+-- (track T5, 2026-12-07; last run: all same); here every 40th of `enumDX` and every 20th of `enumCX`.)
+/-- Every 40th nomm of `enumDX`, `+mono-try-call` and n-ary. -/
+def dxMonoS : List (Option (Straight FM)) := (Sweep.stride 40 enumDX).map (finishLUCM (S := LS) (Map := FM) envD)
+def dxNaryS : List (Option (Straight FM)) :=
+  (Sweep.stride 40 enumDX).map fun nm => finishLFC (S := LS) (Map := FM) envD nm NeedOrd.this Cape.no (fun ned => (ned, []))
+#guard ((Sweep.stride 40 enumDX).length, (Sweep.stride 20 enumCX).length) == (198, 198)
+#guard (tallyKL dxMonoS, countB (fun c => pathOnlyB c.blocks) dxMonoS) == ([0, 146, 0, 1, 0, 51], 198)
 /- `enumDX`, n-ary (`finishLFC envD`: `%cal` / `%jmp`, no `+mono-try-call`):
 the old `CelGuard` holds on every reachable block. -/
-#guard tallyKL dxNary == [0, 5921, 0, 0, 0, 1999]
-#guard countB (fun c => pathOnlyB c.blocks) dxNary == 0
+#guard (tallyKL dxNaryS, countB (fun c => pathOnlyB c.blocks) dxNaryS) == ([0, 142, 0, 0, 0, 56], 0)
 /- `enumCX` (indirect calls only). -/
-#guard tallyKL cxMono == [0, 3011, 0, 0, 0, 949]
-#guard tallyKL (enumCX.map naryC) == [0, 3011, 0, 0, 0, 949]
+#guard tallyKL ((Sweep.stride 20 enumCX).map (finishLUC (S := LS) (Map := FM) envR)) == [0, 146, 0, 0, 0, 52]
+#guard tallyKL ((Sweep.stride 20 enumCX).map naryC) == [0, 146, 0, 0, 0, 52]
 
 /-! ## The optimizer's witness: a `%tal` moved away from its `%cel`
 

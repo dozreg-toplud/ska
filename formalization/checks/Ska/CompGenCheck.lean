@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.CompSixNxCheck
 import lemmas.Ska.CompHintNest
 
@@ -26,6 +27,9 @@ on the real result (no unwrapping), on four families of runs:
 The semantic clause is checked through the interpreter at the top: the code
 of `[7 p q]` (so `p` runs under `q`'s result as goal) agrees with `+mink`
 (`semG`, `semGH`).
+
+The full sweeps (504 s) are in `tools/sweeps/CompGenCheck.lean` (track T5, 2026-12-07; last run: all
+same); slices are kept here.
 -/
 
 namespace Formalization
@@ -256,21 +260,28 @@ def witness (run : Runner) (nms : List Nomm) (gs : List Goal) (cand : String) :
 -- famA: no clause fails; every candidate below fails somewhere.  `c:growU`
 -- and `c:frontA` fail exactly on the F runs and the L runs into F (16,080):
 -- `+fork` re-points the goal entries' blocks.
-#guard tallyG runP sixes (flatGoals LSXCheck.jumps statesH) == (29400, 0, 17640, [],
-  [("c:nodup", 17640), ("c:labEq", 16548), ("c:growU", 16080), ("c:frontA", 16080), ("c:flat", 29400),
-   ("c:tree1", 11112)])
+-- (Full: `tallyG runP sixes (flatGoals LSXCheck.jumps statesH) == (29400, 0, 17640, [], [("c:nodup", 17640),
+-- ("c:labEq", 16548), ("c:growU", 16080), ("c:frontA", 16080), ("c:flat", 29400), ("c:tree1", 11112)])`, 70 s,
+-- in `tools/sweeps/CompGenCheck.lean`; here every 20th `%6`.)
+#guard tallyG runP (Sweep.stride 20 sixes) (flatGoals LSXCheck.jumps statesH) == (1560, 0, 960, [],
+  [("c:nodup", 960), ("c:labEq", 912), ("c:growU", 712), ("c:frontA", 712), ("c:flat", 1560), ("c:tree1", 536)])
 
 -- famH: the hint shapes under the flat goals, and the shapes and 49 `%6`
 -- under the goals the shapes leave (nested bonds, repeated labels).
 #guard tallyG runH HintNest.shapes (flatGoals LSXCheck.jumps statesH) == (2640, 0, 1016, [],
   [("c:nodup", 1016), ("c:askNodup", 1016), ("c:labEq", 1016), ("c:flat", 2004), ("c:tree1", 2004)])
-#guard tallyG runH (HintNest.shapes ++ sixesT) goalsH == (46860, 0, 37858, [],
-  [("c:nodup", 37858), ("c:askNodup", 6390), ("c:labEq", 27256), ("c:growU", 22758), ("c:frontA", 22758),
-   ("c:flat", 43469), ("c:tree1", 36254)])
+-- (Full, under all 660 goals of `goalsH`: (46860, 0, 37858, [], [("c:nodup", 37858), ("c:askNodup", 6390),
+-- ("c:labEq", 27256), ("c:growU", 22758), ("c:frontA", 22758), ("c:flat", 43469), ("c:tree1", 36254)]), 255 s,
+-- in `tools/sweeps/CompGenCheck.lean`; here every 40th goal.)
+#guard tallyG runH (HintNest.shapes ++ sixesT) (Sweep.stride 40 goalsH) == (1207, 0, 930, [],
+  [("c:nodup", 930), ("c:askNodup", 103), ("c:labEq", 623), ("c:growU", 580), ("c:frontA", 580), ("c:flat", 1101),
+   ("c:tree1", 882)])
 
 -- The semantic clause at the top: `[7 p q]`, so `p` runs under `q`'s result.
-#guard semG (sixes ++ brs) gensP == (2520, 60480, 60480)
-#guard semGH (HintNest.shapes ++ sixesT) HintNest.shapes == (1562, 37488, 37488)
+-- (Full: `semG (sixes ++ brs) gensP == (2520, 60480, 60480)`, 22 s, and `semGH (HintNest.shapes ++ sixesT)
+-- HintNest.shapes == (1562, 37488, 37488)`, 9 s, in `tools/sweeps/CompGenCheck.lean`; here every 10th / 4th.)
+#guard semG (Sweep.stride 10 (sixes ++ brs)) gensP == (260, 6240, 6240)
+#guard semGH (Sweep.stride 4 (HintNest.shapes ++ sixesT)) HintNest.shapes == (396, 9504, 9504)
 #guard semGH sixesT gensP == (490, 11760, 11760)
 
 /-! ## Witnesses of the candidates that fail -/
@@ -284,7 +295,11 @@ def wit (x : Option (Nomm × List Nat × List Nat)) : Option (Noun × List Nat �
   some ((Nomm.n7 (HintNest.c (HintNest.bo (HintNest.z 2)) (HintNest.z 3)) (HintNest.bo (HintNest.z 1))).toNoun,
     [1], [10, 5, 1, 8, 5, 1])
 -- ... and without hints: a `%6` result through the `+split` of a cons.
-#guard wit (witness runP all6 (flatGoals [jmp0 1] [genAtH 4 4]) "c:askNodup") ==
+-- (That it is the FIRST in `all6` order: `wit (witness runP all6 (flatGoals [jmp0 1] [genAtH 4 4]) "c:askNodup")`,
+-- 147 s, in `tools/sweeps/CompGenCheck.lean`; here: it is in `all6`, and a witness.)
+#guard all6.any (·.toNoun == (Nomm.n7 (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (Nomm.n6 ind (Nomm.n0 2) (Nomm.n0 2))).toNoun)
+#guard wit (witness runP [Nomm.n7 (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (Nomm.n6 ind (Nomm.n0 2) (Nomm.n0 2))]
+    (flatGoals [jmp0 1] [genAtH 4 4]) "c:askNodup") ==
   some ((Nomm.n7 (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (Nomm.n6 ind (Nomm.n0 2) (Nomm.n0 2))).toNoun, [], [7, 7, 8, 8])
 -- One need per label: the wrapper of `+past-fork` (`bunt` and the need at 7).
 #guard wit (witness runP sixes (flatGoals LSXCheck.jumps statesH) "c:labEq") ==

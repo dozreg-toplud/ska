@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawInvCLCheckIJ
 
 /-!
@@ -216,10 +217,18 @@ def badCopy (M : Nat) (K : List (Nat × List Nat)) (goal : CGoalL LS) (g0 : Comp
 
 /-! ## Every copy of every run of `PlainN` meets the spec -/
 
-#guard (badCopy 0 [] CGoalL.done gen0, badCopy 0 [] goalY gY, badCopy 0 [] goalP gP, badCopy 0 [] goalB gB) ==
-  (0, 0, 0, 0)
-#guard (badCopy 0 [(1, [1])] goalY gY, badCopy 0 [(1, [0])] goalB gB, badCopy 0 [(1, [1]), (2, [0])] goalP gP) ==
-  (0, 0, 0)
+/-- `badCopy` on every `k`-th run of `PlainN`. -/
+def badCopyS (k M : Nat) (K : List (Nat × List Nat)) (goal : CGoalL LS) (g0 : Comp.Gen FM) : Nat :=
+  ((Sweep.stride k plainCX).filter fun nm => !checkCopy M K goal g0 nm).length
+
+-- The full sweeps (`badCopy` on all 2,856 runs: the spec under the four goals and the three goals with
+-- keys, 0 failures; the two mutations below: (2849, 2849, 2847, 2849) and (0, 0, 0, 0); 161 s) are in
+-- `tools/sweeps/RawInvCLCheckCopy.lean` (track T5, 2026-12-07; last run: all same).  Kept here: every
+-- 50th run (58).
+#guard (badCopyS 50 0 [] CGoalL.done gen0, badCopyS 50 0 [] goalY gY, badCopyS 50 0 [] goalP gP,
+  badCopyS 50 0 [] goalB gB) == (0, 0, 0, 0)
+#guard (badCopyS 50 0 [(1, [1])] goalY gY, badCopyS 50 0 [(1, [0])] goalB gB,
+  badCopyS 50 0 [(1, [1]), (2, [0])] goalP gP) == (0, 0, 0)
 
 /-! ## Without `labUniqF` the spec is false: `second` with two bonds at the
 label `1` (needs `5` and `6`), `first` with one there (need `7`); the copy
@@ -248,10 +257,10 @@ live registers at `s2` instead of `first.th.there` still passes (the second
 run's code reads only registers it defines or its goal's need), so the
 check does not tell the two entries apart. -/
 
-#guard (badCopy 1 [] CGoalL.done gen0, badCopy 1 [] goalY gY, badCopy 1 [] goalP gP, badCopy 1 [] goalB gB) ==
-  (2849, 2849, 2847, 2849)
-#guard (badCopy 2 [] CGoalL.done gen0, badCopy 2 [] goalY gY, badCopy 2 [] goalP gP, badCopy 2 [] goalB gB) ==
-  (0, 0, 0, 0)
+#guard (badCopyS 50 1 [] CGoalL.done gen0, badCopyS 50 1 [] goalY gY, badCopyS 50 1 [] goalP gP,
+  badCopyS 50 1 [] goalB gB) == (58, 58, 58, 58)
+#guard (badCopyS 50 2 [] CGoalL.done gen0, badCopyS 50 2 [] goalY gY, badCopyS 50 2 [] goalP gP,
+  badCopyS 50 2 [] goalB gB) == (0, 0, 0, 0)
 
 end Raw
 end SkaModel

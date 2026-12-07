@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Ska.RawStRunCheck
 
 /-! # `CondSite` EXECUTED right before `+sect` (track C4, TEST ONLY)
@@ -555,21 +556,35 @@ def allC (hm : Nat) : List (Nat × Nat × Nat × List Nat) :=
    tallyC hm Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
      Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
 
+/-- `allC` on every `k`-th record of each set (the slices the guards below keep; `allC` at every mode on all
+483 records, 135 s, is in `tools/sweeps/DownParCondCheck.lean`, track T5, 2026-12-07; last run: all same). -/
+def allCS (k hm : Nat) : List (Nat × Nat × Nat × List Nat) :=
+  [tallyC hm (Sweep.stride k Formalization.SkaModel.SccLoop.HintRegCheck.regs) Formalization.SkaModel.SccLoop.HintRegCheck.envG
+     Formalization.SkaModel.SccLoop.HintRegCheck.snd,
+   tallyC hm (Sweep.stride k Formalization.SkaModel.SccLoop.HintSoftCheck.regs) Formalization.SkaModel.SccLoop.HintSoftCheck.envG
+     Formalization.SkaModel.SccLoop.HintSoftCheck.snd,
+   tallyC hm (Sweep.stride k Formalization.SkaModel.SccLoop.HintSoftCheck.regsM) Formalization.SkaModel.SccLoop.HintSoftCheck.envM
+     Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
+
 -- the copy computes what `runLCS2` computes
-#guard allC 0 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allCS 8 0 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 -- `+sect` threads something at 0 / 9 / 2 records (so the checks below say something there)
-#guard allC 32 = [(257, 257, 0, []), (171, 171, 9, [517, 517, 517]), (55, 55, 2, [2289, 2289])]
+-- (on all 483: `allC 32 = [(257, 257, 0, []), (171, 171, 9, [517, 517, 517]), (55, 55, 2, [2289, 2289])]`)
+#guard allCS 8 32 = [(33, 33, 0, []), (22, 22, 3, [517, 549, 1307]), (7, 7, 0, [])]
 -- THE CHECK of aim 1: `CondSite`, `SectCondOK`, the readings, the labels, at every `+sect`; the run
 -- clause at every sub-run: NOTHING FAILS
-#guard allC (1 + 2 + 4 + 8 + 16 + 64 + 128 + 256 + 512) = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allCS 8 (1 + 2 + 4 + 8 + 16 + 64 + 128 + 256 + 512) = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 -- (track C8) the body frame at every sub-run: blocks at old labels off the goal's entries keep
 -- their bodies up to ops put in front: NOTHING FAILS
-#guard allC 1024 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allCS 8 1024 = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 -- THE CHECK of aim 3: the region facts, C2's form, `DPV` before and after, at every `+insert-hop`
-#guard allC (8192 + 16384 + 32768 + 65536 + 131072 + 262144 + 524288 + 1048576) = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
+#guard allCS 8 (8192 + 16384 + 32768 + 65536 + 131072 + 262144 + 524288 + 1048576) = [(33, 33, 0, []), (22, 22, 0, []), (7, 7, 0, [])]
 -- the records with a `+insert-hop`, with a jump with arguments reaching `o2`, reaching `a`
-#guard allC 2097152 = [(257, 257, 0, []), (171, 171, 9, [517, 517, 517]), (55, 55, 5, [2289, 2289, 3681])]
-#guard allC 4194304 = [(257, 257, 0, []), (171, 171, 9, [517, 517, 517]), (55, 55, 5, [2289, 2289, 3681])]
-#guard allC 8388608 = [(257, 257, 0, []), (171, 171, 3, [1307, 1307, 1307]), (55, 55, 3, [3681, 3823, 3823])]
+-- (on all 483: `allC 2097152 = [(257, 257, 0, []), (171, 171, 9, [517, 517, 517]), (55, 55, 5, [2289, 2289, 3681])]`)
+#guard allCS 8 2097152 = [(33, 33, 0, []), (22, 22, 3, [517, 549, 1307]), (7, 7, 0, [])]
+-- (on all 483: `allC 4194304 = [(257, 257, 0, []), (171, 171, 9, [517, 517, 517]), (55, 55, 5, [2289, 2289, 3681])]`)
+#guard allCS 8 4194304 = [(33, 33, 0, []), (22, 22, 3, [517, 549, 1307]), (7, 7, 0, [])]
+-- (on all 483: `allC 8388608 = [(257, 257, 0, []), (171, 171, 3, [1307, 1307, 1307]), (55, 55, 3, [3681, 3823, 3823])]`)
+#guard allCS 8 8388608 = [(33, 33, 0, []), (22, 22, 1, [1307]), (7, 7, 0, [])]
 
 end Formalization.SkaModel.Raw.DownParCondCheck

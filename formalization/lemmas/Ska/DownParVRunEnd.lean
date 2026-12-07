@@ -51,6 +51,9 @@ theorem di_gen0 {Γ : Type} (γ : Γ) :
   fit := fun e he laz th hg => by
     simp only [List.mem_singleton] at he; subst he; cases hg
   key := fun k c hc => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hc
+  el := fun e he => by
+    simp only [List.mem_singleton] at he; subst he
+    exact ⟨fun _ _ h => (by cases h), fun _ => rfl⟩
 
 /-- **`DI` at the end of the run** from `gen0` with the goal `%done`: `kurs_run` at `DI` (`gFam_DI`)
 from a bundle of the steps (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck`
@@ -63,9 +66,11 @@ theorem di_runEnd {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   have D := (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
     gFam_DI Kd env snd (fun _ => false) nm Option.none [] γ [] CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2
     (di_gen0 γ) (gxd_of_gxl (gxl_nil _))
-  D.sub (fun _ _ hr => hr) fun e he laz th hg => by
+  D.sub (fun _ _ hr => hr) (fun e he laz th hg => by
     simp only [List.mem_singleton] at he; subst he
-    exact D.fit _ (List.mem_singleton_self _) laz th hg
+    exact D.fit _ (List.mem_singleton_self _) laz th hg) fun e he => by
+    simp only [List.mem_singleton] at he; subst he
+    exact elOK_next _ _ _ _ _
 
 /-- **`+coerce-lazy` moves the result tree's virtual parameters to the soft map's** (C8 section 7.5;
 a THEOREM from the run fact `RunSoftKeyR`: `coerceSoftV_of`, `Ska/DownParVRunCoerce.lean`; EXECUTED by

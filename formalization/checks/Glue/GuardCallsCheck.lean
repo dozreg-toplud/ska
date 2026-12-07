@@ -1,3 +1,4 @@
+import checks.Sweep
 import checks.Glue.EntryPathCheck
 
 /-!
@@ -63,7 +64,9 @@ def enumDX8 : List Nomm := (enumDX.zipIdx.filter fun (_, i) => i % 8 == 0).map (
 
 #guard tallyS dmNomms == [0, 7, 0, 0, 0]
 #guard enumDX8.length == 990
-#guard tallyS enumDX8 == [0, 990, 0, 0, 0]
+-- The full sweep (`tallyS enumDX8 == [0, 990, 0, 0, 0]`, 136 s) is in `tools/sweeps/GuardCallsCheck.lean`
+-- (track T5, 2026-12-07; last run: all same).  Kept here: every 20th of `enumDX8` (50 nomms).
+#guard tallyS (Sweep.stride 20 enumDX8) == [0, 50, 0, 0, 0]
 
 end GuardCallsCheck
 end Glue

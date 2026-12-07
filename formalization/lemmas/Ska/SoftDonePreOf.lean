@@ -1,5 +1,6 @@
 import lemmas.Ska.DownParVEmit
 import lemmas.Ska.RawInvSoftEmit
+import lemmas.Ska.SoftConsOps
 
 /-!
 # `ArgLt` as a run fact (track W28)
@@ -184,62 +185,17 @@ theorem softCutsM_reg (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
     · exact Or.inr (Or.inl ⟨p, hp, h.1⟩)
     · exact Or.inr (Or.inr ⟨h.1, h.2.1⟩)
 
-/-- **The root register of a need** (track W28i): of `this r` and `both r _ _`, `r`. -/
-def NRoot : Need → Nat → Prop
-  | Need.this r, x => x = r
-  | Need.both r _ _, x => x = r
-  | _, _ => False
-
-theorem nmem_of_nroot : ∀ {n : Need} {x : Nat}, NRoot n x → NMem n x
-  | Need.this _, _, h => h
-  | Need.both _ _ _, _, h => Or.inl h
-  | Need.none, _, h => h.elim
-  | Need.pair _ _, _, h => h.elim
-
 /-- **The register `+soft-cons` answers** (track W28g): the one `tom` has at the axis, else the
-need's root register (track W28i: `NRoot`, was `NMem`), else one it took. -/
+need's root register (track W28i: `NRoot`, was `NMem`), else one it took.  An instance of O49g's
+`softConsM_ops` (`Ska/SoftConsOps.lean`, where `NRoot`, `nmem_of_nroot`, `mem_of_lookup` now live). -/
 theorem softConsM_reg (tom : List (Nat × Nat)) :
     ∀ (ned : Need) (axe : Nat) (k : Sock) (g : Comp.Gen Map) (x : List Pole × Nat) (g' : Comp.Gen Map),
       (softConsM tom ned axe k : CM Map _) g = some (x, g') → g.re ≤ g'.re ∧
         (tom.lookup axe = some x.2 ∨ NRoot ned x.2 ∨ (g.re ≤ x.2 ∧ x.2 < g'.re))
   | ned, axe, k, g, x, g', e => by
-    unfold softConsM at e
-    rcases hl : tom.lookup axe with _ | r
-    · simp only [hl] at e
-      cases ned with
-      | this r => simp only [pure_apply] at e; cases e; exact ⟨Nat.le_refl _, Or.inr (Or.inl rfl)⟩
-      | both r h t => simp only [pure_apply] at e; cases e; exact ⟨Nat.le_refl _, Or.inr (Or.inl rfl)⟩
-      | none =>
-        obtain ⟨r, g1, e1, e⟩ := bind_some e
-        obtain ⟨rfl, rfl⟩ := re_eq e1
-        cases k with
-        | mk _ d =>
-          simp only [pure_apply] at e; cases e
-          exact ⟨by simp, Or.inr (Or.inr ⟨Nat.le_refl _, by simp⟩)⟩
-        | void => cases e
-      | pair h t =>
-        obtain ⟨⟨oh, rh⟩, g1, e1, e⟩ := bind_some e
-        obtain ⟨⟨ot, rt⟩, g2, e2, e⟩ := bind_some e
-        obtain ⟨r, g3, e3, e⟩ := bind_some e
-        simp only [pure_apply] at e; cases e
-        obtain ⟨rfl, rfl⟩ := re_eq e3
-        have m1 := (softConsM_reg tom _ _ _ _ _ _ e1).1
-        have m2 := (softConsM_reg tom _ _ _ _ _ _ e2).1
-        exact ⟨by simp; omega, Or.inr (Or.inr ⟨by omega, by simp⟩)⟩
-    · simp only [hl, pure_apply] at e; cases e; exact ⟨Nat.le_refl _, Or.inl rfl⟩
-
-theorem mem_of_lookup {l : List (Nat × Nat)} {a b : Nat} (h : l.lookup a = some b) : (a, b) ∈ l := by
-  induction l with
-  | nil => simp [List.lookup] at h
-  | cons p rest ih =>
-    obtain ⟨p1, p2⟩ := p
-    by_cases e : a = p1
-    · subst e
-      simp [List.lookup] at h
-      subst h; exact List.mem_cons_self
-    · have hb : (a == p1) = false := by simp [e]
-      simp only [List.lookup, hb] at h
-      exact List.mem_cons_of_mem _ (ih h)
+    obtain ⟨ops, rub⟩ := x
+    obtain ⟨-, l, -, d, o⟩ := softConsM_ops tom ned axe k g g' ops rub e
+    exact ⟨l, o.imp_right (Or.imp_right fun h => d _ h)⟩
 
 /-- **The `OkAt` half of `MeanRub`** (track W28g): at a `%mean` call with tries, the register
 `+soft-cons` answers, when old, is safe below `out`.  Open (C-track dataflow: the register is a
