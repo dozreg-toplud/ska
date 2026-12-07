@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE PESSIMIZED FINISH: `DefOnceR` AT EVERY `pes`; `hO` GONE (track K1b, 2026-12-07, continuation of
+  K1, `reports-2026-12-07/track-K1b.md`; b0ea7d77, 309a7a22).  Test first: `checks/Ska/FinPesCheck.lean`
+  (12 s) executes the facts the proof uses at the 909 pessimized finishes of `DoneFinCheck`: nothing
+  fails.  `kd_coerceSoftW` / `kd_coerceSoftM` count `+coerce-soft` at every `DAx` measure (input need's
+  registers to the returned need's); `gxd_finStages` (`GXD keyDK` of the residual need `(bake
+  nedFinal).1` at the state handed to `finPes`); `defOnceR_finPes`, `defOnceR_finishLFCS2(_treap)` at
+  every `pes`; `optTotal_finishLFCS2_treap` / `totInv_finishLFCS2_treap` lose `hO` (now: `SoftCntSt`,
+  `BakeRegs` (theorem), `DefFirst`, `DownPar`, `ReadsLoop`).  `BakeRegs` stronger (bounds the
+  residual need's registers; still proved for `bakeNeed`); `DAx.bakedImm` counts out to the residual
+  need; `FinState`'s body is `∃` of `abbrev FinStages`; `kd_tryFold` over any list with a need.
+  Design (section 7): `DFam` cannot carry the goal (a measure is an additive count, `DownParV` and
+  `DefFirst` are path facts): a post-invariant `J` in `kurT` and a goal stack in `kurR` / `kurs_run`
+  (`GFam`), taken up by G1.  `full17_linked` byte-identical.
 - `ArgLt` WHERE `+fork` STARTS; `SoftCntSt` A THEOREM (track W28b, 2026-12-07, continuation of W28,
   `reports-2026-12-07/track-W28b.md`; 12b6276f .. 42253bce).  `Raw.argLt_forkStart` (at the state after
   the `%6`'s `+re`, from `ArgC` at a state the run grew from: `argC_gen0`; C8's premise (iv) is its
