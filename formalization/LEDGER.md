@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `KidAt` OVER KEPT EDGES: THE PASS FORM HOLDS ON THE CORPUS AND `witCopyTwin` (track O40, 2026-12-07,
+  `reports-2026-12-07/track-O40.md`; 782476e7, 329f39fe, 9975936b, 0b854320).  EXECUTED first
+  (`checks/Ska/KidKeptCheck.lean`, 257 s): with exact kept-edge dominators the pass form holds after
+  every pass on all 1,076 straights (7,628 maps, 535 bad-block pairs, level 1, no verdict on a block no
+  kept path reaches) and on `witCopyTwin` (kid `7`, COPY); the eight witnesses as O33's.  Then the
+  Prop: `Opt.KeptPath`, `Opt.KeptDom`; `KidAt`'s kid and the COPY guard dominate over the level's
+  kept edges; `KidOrphan` asks `Reach`; `KSim.dom` became the field `lift` (`KSim.dom` a theorem);
+  the `_mono` lemmas ask the inclusion only at reachable edges (`REdge`).  Re-proved `kid_dropped`
+  (`kg_kept_drop`), `kidAt_mono`, `kidAt_dom`, `KSim.kidAt`, `KSim.levels`, `kidGate_hops`,
+  `kr_twin_kid`, `kid_contra`, `copyDropped`; `readsLoop_of_kidGate` closes unchanged.
+  `Opt.kidAt_sup`: a kid over the union of the levels is a kid of one level.  `PassKeepsKid` open (no
+  longer refuted).  `full17_linked` byte-identical.
 - THE RENAMING OF `+to-straight`; `DefOnceR` AT NO PESSIMIZATION FROM THE `FinState` (track O41,
   2026-12-07, `reports-2026-12-07/track-O41.md`; 2365b360, b6149bfe, f5f55b57, 6e8d487f).
   `Ska/TotInvUnproxy.lean`: `KeyDefFree cond bl` (no defined register is a key of `cond`),
