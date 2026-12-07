@@ -64,9 +64,6 @@ theorem FrB.trans (h1 : FrB E g g1) (h2 : FrB E' g1 g') (hE : ∀ x, E' x → x 
     obtain ⟨ht2, b2, e2, bb2⟩ := h2.frm x b1 (fun h => hx (hE x h hlt)) (Nat.lt_of_lt_of_le hlt h1.bo) ht1 e1
     exact ⟨ht2, b2, e2, bb2.trans bb1⟩⟩
 
-/-- Two steps off one set. -/
-theorem FrB.trans' (h1 : FrB E g g1) (h2 : FrB E g1 g') : FrB E g g' := h1.trans h2 fun _ h _ => h
-
 /-- **A label tagged before the step leaves the set**: the frame reads untagged blocks only. -/
 theorem FrB.tagged (h : FrB (fun x => E x ∨ HasT g x) g g') : FrB E g g' :=
   ⟨h.bo, fun x b hx hlt ht e => h.frm x b (fun h' => h'.elim hx ht) hlt ht e⟩
@@ -200,7 +197,7 @@ theorem frB_sureRequireLook {sur : Sure S} {ned : Need} (h : sureRequireLook sur
 theorem frB_walkLazy {f : Nat → Sure S → CM Map Unit} {o : Nat} {l : Lazy S}
     (hf : ∀ e ∈ (o, l) :: entries l, ∀ a b, FrB E g a → f e.1 e.2.sure a = some ((), b) → FrB E a b)
     (h : walkLazy f o l g = some ((), g')) : FrB E g g' :=
-  Raw.walkLazy_inv (W := fun a => FrB E g a) (fun e he a b ha hb => ha.trans' (hf e he a b ha hb)) (FrB.refl E g) h
+  Raw.walkLazy_inv (W := fun a => FrB E g a) (fun e he a b ha hb => ha.trans (hf e he a b ha hb) fun _ h _ => h) (FrB.refl E g) h
 
 end Prim
 

@@ -100,7 +100,7 @@ theorem bodyAt_kernAdd {o r : Nat} {t : Need} :
   obtain ⟨A, -, K⟩ := kernLoop_spec t r [] g g1 ops e1
   obtain ⟨n, rfl⟩ := K.gen
   simp only at e2
-  exact FrB.trans' (g1 := { g with re := n }) (FrB.of_eq rfl rfl rfl) (frB_addOps e2 (Or.inl rfl))
+  exact FrB.trans (g1 := { g with re := n }) (FrB.of_eq rfl rfl rfl) (frB_addOps (E := (· = o)) e2 (Or.inl rfl)) fun _ h _ => h
 
 theorem bodyAt_lok {o : Nat} (lok : S) (less : Cape) (ned : Need) :
     BodyAt o (fun g => (coerceLok lok less ned).map fun l => (l, g) : CM Map S) := fun g x g' e => by
@@ -327,7 +327,7 @@ theorem kcsB_node {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {o : Nat} (hF :
       KCS (fun st : GenSf Map => FrB F g0 st.g) (liftS m) :=
     fun m _ hb => ⟨fun st x st' e h => by
       obtain ⟨e1, -⟩ := Raw.liftS_run e
-      exact h.trans' ((hb _ _ _ e1).mono fun y hy => by subst hy; exact hF)⟩
+      exact h.trans ((hb _ _ _ e1).mono fun y hy => by subst hy; exact hF) fun _ h _ => h⟩
   have hask : ∀ (o' src : Nat) (N : Need), True → True →
       KCS (fun st : GenSf Map => FrB F g0 st.g) (softAsk o' src N : CMS Map Unit) :=
     fun o' src N _ _ => ⟨fun st x st' e h => by
@@ -402,7 +402,7 @@ theorem emptyBody_fin {ord : NeedOrd} {less : Cape} {nex : NextL S} {π : Nat �
   have ht : ∀ e ∈ entries nex.laz, HasT g2 e.1 := fun e he => by
     rw [e12]; exact ((lok_nodes hn.laz).2 e he).2
   have F2 := frB_coerceLazyLS (s := (⟨g2, g1.soft⟩ : GenSf Map)) ht h3
-  exact body_up (F1.trans' F2) hx hlt hT hb h0
+  exact body_up (F1.trans F2 fun _ h _ => h) hx hlt hT hb h0
 
 #check @SoftTop
 #check @TopAt
