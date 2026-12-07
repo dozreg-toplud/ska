@@ -472,7 +472,9 @@ theorem gxl_entries {R : Nat} {o : Nat} {laz : Lazy S} (h : GXL R laz) :
 /-- **The stage `coerce`** from the run's end, in the virtual form (track O49e): after
 `+need-ord-alloc-regs` and the soft `+coerce-lazy`, every register live at the entry in the blocks read
 modulo `unproxy` with each soft head's virtual ops (`Post`, `vOpsL`) is below `re`, has no definition
-and is no req register.  A register the ops of `+coerce-lazy` read first, or a source of one of its
+and is no req register (track O49f: stated as `SoftInv` over `softCalls`, with the two state facts
+`+soft-done` reads: not dropping, and `unproxy` keeps the fresh and the req registers, from
+`DFCoEnd.unp`).  A register the ops of `+coerce-lazy` read first, or a source of one of its
 asks, is an input register (fresh, so neither); any other is live in the run's end's virtual blocks
 with the tree's kills (each entry's need is defined by its ops, or asked at its soft key, whose head
 is the only block that jumps there and defines it virtually: `liveK_sim`) and so an orphan, which no
@@ -482,13 +484,12 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3))
     (hd : g1.g.drop = false) (hx : GXL g1.g.re nex.laz) (hsq : SoftReqLt g1.g g1.soft) (E : DFCoEnd nex g1) :
-    ∀ bl, Post (vOpsL (unproxy g3.g.cond) (softCalls g3.soft)) (unpM g3.g) bl →
-      ∀ r, Live bl nex.th.there r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
+    SoftInv nex.th.there (softCalls g3.soft) g3.g := by
   obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1.g g2 nedF h2
   subst e2
   have l2' : g1.g.re ≤ k2 := l2
   have hl := gxl_entries (o := nex.th.there) hx
-  obtain ⟨ec, -, l3, AG, P, pP, rP, cP, dP⟩ := coR_coerceLazyLS (s := ⟨{ g1.g with re := k2 }, g1.soft⟩)
+  obtain ⟨ec, edr, l3, AG, P, pP, rP, cP, dP⟩ := coR_coerceLazyLS (s := ⟨{ g1.g with re := k2 }, g1.soft⟩)
     (R1 := g1.g.re) hd l2 (fun y hy => mF y hy) hl h3
   have l3' : k2 ≤ g3.g.re := l3
   -- the renamed prologues
@@ -550,7 +551,20 @@ theorem coerce_live {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Ma
       · have := softLt x z d; omega
       · have := (tree k x d).1; omega
       · omega
-  intro bl3 hP3 r hl3
+  refine ⟨by rw [edr]; exact hd, fun y hy => ?_, fun bl3 hP3 r hl3 => ?_⟩
+  · show unproxy g3.g.cond y = y
+    rw [ec]
+    rcases hy with hy | ⟨c, hc, p, hp, hy⟩
+    · exact E.unp y (Or.inl (by omega))
+    · obtain ⟨x, hx⟩ := mem_softCalls.mp hc
+      rcases asks3 y c.head (softV_mem.mpr ⟨x, c, hx, rfl, p, hp, hy⟩) with d | ⟨k, d | d⟩
+      · exact E.unp y (Or.inr ⟨c.head, Or.inr d⟩)
+      · exact (tree k y d).2
+      · exact E.unp y (Or.inl (by omega))
+  suffices H : r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x from
+    ⟨H.1, H.2.1, fun c hc p hp hr => by
+      obtain ⟨x, hx⟩ := mem_softCalls.mp hc
+      exact H.2.2 c.head (softV_mem.mpr ⟨x, c, hx, rfl, p, hp, hr⟩)⟩
   rw [ec] at hP3
   obtain ⟨bl1', hP1'⟩ := post_exists (vOpsL (unproxy g1.g.cond) (softCalls g3.soft)) (unpM g1.g)
   obtain ⟨bl1, hP1⟩ := post_exists (vOpsL (unproxy g1.g.cond) (softCalls g1.soft)) (unpM g1.g)
@@ -616,8 +630,7 @@ theorem dfStages_coerce {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1))
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3)) (E : DFCoEnd nex g1) :
-    ∀ bl, Post (vOpsL (unproxy g3.g.cond) (softCalls g3.soft)) (unpM g3.g) bl →
-      ∀ r, Live bl nex.th.there r → r < g3.g.re ∧ ¬ Defd (unpM g3.g) r ∧ ∀ x, r ∉ softV g3.soft x := by
+    SoftInv nex.th.there (softCalls g3.soft) g3.g := by
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   have G1 := (gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
