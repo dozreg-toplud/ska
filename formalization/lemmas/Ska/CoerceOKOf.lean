@@ -168,14 +168,6 @@ theorem rb_coerceLok (lok : S) (less : Cape) (ned : Need) :
   cases e
   exact ⟨Nat.le_refl _, Nat.le_refl _⟩
 
-/-- `+soft-ask` leaves `gen` as it is. -/
-theorem softAsk_g {o src : Nat} {N : Need} {s s' : GenSf Map} (h : softAsk o src N s = some ((), s')) : s'.g = s.g := by
-  unfold softAsk at h
-  split at h
-  · cases h; rfl
-  · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; rfl
-
 /-- **`re` grows** at every node of `+coerce-lazy`. -/
 theorem re_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     KCS (fun s : GenSf Map => R ≤ s.g.re) (coerceLazyS ned o laz less : CMS Map Unit) := by
