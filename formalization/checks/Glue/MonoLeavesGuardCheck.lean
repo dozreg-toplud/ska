@@ -10,7 +10,8 @@ import checks.Glue.StraightRenCheck
 (`KeyUndefC` a theorem there).  G's frame target for `NskEndC` is `SDWEndC` (`Glue/NskProxy.lean`:
 every split register is defined by an earlier op of its body, or is no key and lies below `re`), which
 no check evaluated.  Here, at the state the top `+kerf` leaves, `[states, no code, SDW fails, a key
-split, a key defined]`:
+split, a key defined, a jump passes ~]` (the last: `NoPoison` of the RAW state, which `TopKerfA` needs
+through `InvA.ok`; `TopKerfA` itself asks an annotation and is not evaluated):
 
 * at `runLCM envD true ~` (`StraightRenCheck.kerfState`) on the 7 direct calls (`dmNomms`) and the 7,920
   `enumDX` nomms;
@@ -18,8 +19,8 @@ split, a key defined]`:
   `sndT ks`): the REGISTERED corpus (`tabsR`, 105 keys) and `tabdump.py`'s one-poke tables (`tabsT`,
   241 keys), all keys and the hinted ones.
 
-RESULT: NOTHING FAILS.  `SDW` holds, no key is split and no key is defined on every state (the last
-column is the theorems `keyUndefC_plainD`, `keyUndefC_lch`; at `runLCM` on all of `enumDX`, `PlainD` or
+RESULT: NOTHING FAILS.  `SDW` holds, no key is split, no key is defined and no jump passes `~` on every
+state (the key column is the theorems `keyUndefC_plainD`, `keyUndefC_lch`; at `runLCM` on all of `enumDX`, `PlainD` or
 not).  `splitReg` is `EntryCheck.splitReg`, the copy of `Glue.splitReg`. -/
 
 namespace Formalization.SkaModel.Glue.MonoLeavesGuardCheck
@@ -46,11 +47,16 @@ def keySplitL (bl : List (Nat × Blob)) (key : Nat → Bool) : Bool :=
 def keyDefL (bl : List (Nat × Blob)) (key : Nat → Bool) : Bool :=
   bl.any fun (_, b) => (b.body.filterMap Opt.aliasDst ++ b.par).any key
 
-/-- `[states, no code, SDW fails, a key split, a key defined]`. -/
+/-- Some jump passes `~` (the raw state fails `NoPoison`, so `TopKerfA` fails there: `InvA.ok.noNone`). -/
+def poisonL (bl : List (Nat × Blob)) : Bool :=
+  bl.any fun (_, b) => (Opt.getJmps b.fin).any fun j => j.args.contains Option.none
+
+/-- `[states, no code, SDW fails, a key split, a key defined, a jump passes ~]`. -/
 def tally (rs : List (Option (List (Nat × Blob) × (Nat → Bool) × Nat))) : List Nat :=
   let qs := rs.filterMap id
   [rs.length, rs.countP (·.isNone), qs.countP (fun (bl, k, r) => !sdwL bl k r),
-   qs.countP (fun (bl, k, _) => keySplitL bl k), qs.countP (fun (bl, k, _) => keyDefL bl k)]
+   qs.countP (fun (bl, k, _) => keySplitL bl k), qs.countP (fun (bl, k, _) => keyDefL bl k),
+   qs.countP (fun (bl, _, _) => poisonL bl)]
 
 /-- The state at `runLCM envD true ~` (`StraightRenCheck.kerfState`). -/
 def lcmAt (nm : Nomm) : Option (List (Nat × Blob) × (Nat → Bool) × Nat) :=
@@ -75,8 +81,8 @@ open Formalization.SkaModel.Glue.MonoLeavesGuardCheck
 open Formalization.SkaModel.Glue.EntryPathCheck
 open Formalization.SkaModel.Raw.DireMapCheck
 
--- THE CHECK.  `[states, no code, SDW fails, a key split, a key defined]`.  NOTHING FAILS.
-#guard tally (dmNomms.map lcmAt) == [7, 0, 0, 0, 0]
-#guard tally (enumDX.map lcmAt) == [7920, 0, 0, 0, 0]
-#guard tabTally tabsR == ([105, 0, 0, 0, 0], [53, 0, 0, 0, 0])
-#guard tabTally tabsT == ([241, 0, 0, 0, 0], [18, 0, 0, 0, 0])
+-- THE CHECK.  `[states, no code, SDW fails, a key split, a key defined, a jump passes ~]`.  NOTHING FAILS.
+#guard tally (dmNomms.map lcmAt) == [7, 0, 0, 0, 0, 0]
+#guard tally (enumDX.map lcmAt) == [7920, 0, 0, 0, 0, 0]
+#guard tabTally tabsR == ([105, 0, 0, 0, 0, 0], [53, 0, 0, 0, 0, 0])
+#guard tabTally tabsT == ([241, 0, 0, 0, 0, 0], [18, 0, 0, 0, 0, 0])
