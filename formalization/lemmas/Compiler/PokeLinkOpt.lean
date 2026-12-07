@@ -138,6 +138,21 @@ theorem optTotal_of_kidGate {ρ : Nat → Nat}
 #check @optTotal_of_kidGate
 #print axioms optTotal_of_kidGate
 
+/-- **`OptTotal` from the RAW straight's pass form** (track O36, beside `optTotal_of_kidGate`): O33's
+pass form `KidPass` of the raw straight (X17's rule with the one-knower `~` clause; executed after every
+pass on all 1,076 raw straights) in place of `KidLoop`, given the open `PassKeepsKid` (what
+`+remove-useless-branching` and `+remove-empty-middle` owe; `+remove-hops` is proved,
+`Opt.kidGate_hops`). -/
+theorem optTotal_of_kidPass (hP : ∀ fuel, PassKeepsKid (TreapMap mugF) fuel) {ρ : Nat → Nat}
+    {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
+    (hK : Opt.KidPass s.nargs s.blocks) : OptTotal s :=
+  optTotal_of_kidGate hI hJ (kidLoop_of_pass
+    (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)
+    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hP hJ hK)
+
+#check @optTotal_of_kidPass
+#print axioms optTotal_of_kidPass
+
 /-- O8's statement (`ReadsIn` outside a set `Dead` that owes `FoldSound`) is an instance. -/
 example {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)} {Dead : TreapMap mugF Blob → Nat → Prop}
     (hF : FoldSound (Ana.pickR FinMap) s.nargs Opt.TotInv Dead) (hI : StInv ρ L s.blocks)
