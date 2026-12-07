@@ -28,6 +28,12 @@ calculus of `RawInvCLKUStack.lean` beside `DI`).
   that is `TieGrow`), **`mi_new`** (`+soft-new`: no `req`, its head its key), **`mi_same`** (`hsame`
   of `kuStepsGS_of` at the class `NCR`), and two fields: **`mi_hop`**, **`mi_drop`**.
 
+* Track W28m: **`mi_split`** (`hsplit` from a state with no drop: the walk `allE_walkLoop` of
+  `RunTreeFrame.lean` at `walkKeeps_split`, whose node fact is `splitSure_root`: a root at a pure path
+  stays at one in a half, the other bunt, or `+split-need`'s `con` defines it), **`mi_simpleNext`**.
+  `+into` is NOT an instance: `+into-sure` puts the look `axe` into every rest node, so a rest node at a
+  live `%mean` key is neither bunt nor look-free (report W28m, section 3).
+
 Not here (report W28k, section 7): the other fields of
 `kuStepsGS_of`, and the finish (`+coerce-lazy` from `g2`, then `MeanTieAsk`).
 -/
@@ -577,6 +583,237 @@ theorem mi_pastFork {Γ : Type} (cod : Bell → Option Bool) (laz : Lazy S) (nom
       · exact fun c _ _ _ r _ => Or.inl (Or.inl h)
   · exact hold p (List.mem_append_right _ (List.mem_append_right _ hp))
 
+/-! ## `+split` (track W28m: the walk of `RunTreeFrame.lean` at `MeanSureAt`) -/
+
+/-- `+must` keeps the blocks and the drop flag (it only allocates). -/
+theorem must_state {n : Need} {g g' : Comp.Gen Map} {x : Nat × Need} (e : (must n : CM Map (Nat × Need)) g = some (x, g')) :
+    g'.drop = g.drop ∧ g'.blocks = g.blocks := by
+  cases n <;> simp only [must, bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq,
+    Prod.mk.injEq] at e <;> obtain ⟨-, rfl⟩ := e <;> exact ⟨rfl, rfl⟩
+
+/-- An op put in front of block `o` defines its destination. -/
+theorem opDefd_front {g : Comp.Gen Map} {o : Nat} {b : Blob} (op : Pole) {r : Nat} (hr : aliasDst op = some r) :
+    OpDefd (HoonMap.put g.blocks o { b with body := [op] ++ b.body }) r :=
+  ⟨o, 0, { b with body := [op] ++ b.body }, op, by simp [HoonMap.get_put], by simp, hr⟩
+
+/-- **`+split-need` at a need rooted at `r`** (`this r`, `both r _ _`) puts `con` into `r` at `o`, so an
+op defines `r`; at `pair p q` and `none` it keeps the state.  The drop flag is kept. -/
+theorem splitNeed_state {n : Need} {o : Nat} {g g' : Comp.Gen Map} {x : Need × Need} (hd : g.drop = false)
+    (e : splitNeed n o g = some (x, g')) :
+    g'.drop = false ∧ (∀ r, NRoot n r → OpDefd g'.blocks r) ∧
+      (∀ p q, n = Need.pair p q → x = (p, q) ∧ g' = g) ∧ (n = Need.none → x = (Need.none, Need.none) ∧ g' = g) := by
+  cases n with
+  | none =>
+    simp only [splitNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨hd, fun r hr => hr.elim, fun p q h => (by cases h), fun _ => ⟨rfl, rfl⟩⟩
+  | pair p q =>
+    simp only [splitNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨hd, fun r hr => hr.elim, fun p' q' h => (by cases h; exact ⟨rfl, rfl⟩), fun h => (by cases h)⟩
+  | this r0 =>
+    unfold splitNeed at e
+    obtain ⟨h, g1, e1, e⟩ := bind_some e
+    obtain ⟨t, g2, e2, e⟩ := bind_some e
+    obtain ⟨u, g3, e3, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
+    obtain ⟨-, rfl⟩ := e1
+    obtain ⟨-, rfl⟩ := e2
+    obtain ⟨b, -, rfl⟩ := addOps_spec e3 hd
+    exact ⟨hd, fun r hr => (by cases hr; exact opDefd_front _ rfl), fun p q h => (by cases h), fun h => (by cases h)⟩
+  | both r0 h0 t0 =>
+    unfold splitNeed at e
+    obtain ⟨h, g1, e1, e⟩ := bind_some e
+    obtain ⟨t, g2, e2, e⟩ := bind_some e
+    obtain ⟨u, g3, e3, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    have d2 : g2.drop = false := by rw [(must_state e2).1, (must_state e1).1, hd]
+    obtain ⟨b, -, rfl⟩ := addOps_spec e3 d2
+    exact ⟨d2, fun r hr => (by cases hr; exact opDefd_front _ rfl), fun p q h => (by cases h), fun h => (by cases h)⟩
+
+/-- `+split-sure`'s fold of the looks over no looks. -/
+theorem splitLok_nil {lok : S} (h : HoonSet.toList lok = []) : splitLok lok = some (HoonSet.empty, HoonSet.empty) := by
+  unfold splitLok; rw [h]; rfl
+
+/-- `+split-sure` keeps the drop flag off. -/
+theorem splitSure_drop {s : Sure S} {o : Nat} {g g' : Comp.Gen Map} {sh st : Sure S} (hd : g.drop = false)
+    (e : splitSure s o g = some ((sh, st), g')) : g'.drop = false := by
+  unfold splitSure at e
+  obtain ⟨⟨lh, lt⟩, -, e0⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨⟨⟨nh, nt⟩, g1⟩, e1, e2⟩ := Option.map_eq_some_iff.mp e0
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨-, rfl⟩ := e2
+  exact (splitNeed_state hd e1).1
+
+/-- **One node of `+split` and a root kept at a pure path** (`SureRoot`): both halves keep it (one at a
+pure path, the other bunt; a bunt node gives bunt halves), or the node is the root and `+split-need`'s
+`con` defines it. -/
+theorem splitSure_root {s : Sure S} {o r : Nat} {g g' : Comp.Gen Map} {sh st : Sure S} (hd : g.drop = false)
+    (e : splitSure s o g = some ((sh, st), g')) (h : SureRoot s r) :
+    (SureRoot sh r ∧ SureRoot st r) ∨ OpDefd g'.blocks r := by
+  rcases s with ⟨n, lk⟩
+  unfold splitSure at e
+  obtain ⟨⟨lh, lt⟩, hlk, e0⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨⟨⟨nh, nt⟩, g1⟩, e1, e2⟩ := Option.map_eq_some_iff.mp e0
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e2
+  obtain ⟨-, hdef, hpair, hnone⟩ := splitNeed_state hd e1
+  rcases h with h | ⟨hp, hl⟩
+  · simp only [Sure.bunt, Sure.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rw [splitLok_nil toList_empty, Option.some.injEq, Prod.mk.injEq] at hlk
+    obtain ⟨rfl, rfl⟩ := hlk
+    obtain ⟨hx, -⟩ := hnone rfl
+    simp only [Prod.mk.injEq] at hx
+    obtain ⟨rfl, rfl⟩ := hx
+    exact Or.inl ⟨Or.inl rfl, Or.inl rfl⟩
+  · rw [splitLok_nil hl, Option.some.injEq, Prod.mk.injEq] at hlk
+    obtain ⟨rfl, rfl⟩ := hlk
+    cases hp with
+    | this => exact Or.inr (hdef _ rfl)
+    | both => exact Or.inr (hdef _ rfl)
+    | hd hp' =>
+      obtain ⟨hx, -⟩ := hpair _ _ rfl
+      simp only [Prod.mk.injEq] at hx
+      obtain ⟨rfl, rfl⟩ := hx
+      exact Or.inl ⟨Or.inr ⟨hp', toList_empty⟩, Or.inl rfl⟩
+    | tl hq' =>
+      obtain ⟨hx, -⟩ := hpair _ _ rfl
+      simp only [Prod.mk.injEq] at hx
+      obtain ⟨rfl, rfl⟩ := hx
+      exact Or.inl ⟨Or.inl rfl, Or.inr ⟨hq', toList_empty⟩⟩
+
+/-- **The walk's preorder at `MI`**: from a state with its blocks below `bo`, what `MeanTie` reads grows and
+the blocks stay below `bo`; the drop flag is kept. -/
+def SplitK (g g' : Comp.Gen Map) : Prop := (LabLt g → TieKeep g g' ∧ LabLt g') ∧ g'.drop = g.drop
+
+/-- **The walk's clause at `MI`**: no drop, the blocks below `bo`, and the tree clause. -/
+def SplitQ (sf : Map SoftCall) (g : Comp.Gen Map) (k : Nat) (sur : Sure S) : Prop :=
+  g.drop = false ∧ LabLt g ∧ MeanSureAt g sf k sur
+
+/-- **One node of `+split` keeps the tree clause**: a root at a pure path stays at one in a half (the other
+bunt), a root at the node is defined by `+split-need`'s `con`, a bunt node gives bunt halves. -/
+theorem walkKeeps_split (sf : Map SoftCall) :
+    WalkKeeps (Map := Map) (splitSure (S := S)) SplitK (SplitQ sf) where
+  refl g := ⟨fun L => ⟨TieKeep.refl g, L⟩, rfl⟩
+  trans a b := ⟨fun L => have x := a.1 L; have y := b.1 x.2; ⟨x.1.trans y.1, y.2⟩, b.2.trans a.2⟩
+  mono k o s h :=
+    have x := k.1 h.2.1
+    ⟨k.2.trans h.1, x.2, fun c hc hkin hh r hr => (h.2.2 c hc hkin hh r hr).imp_right (Or.imp_right (x.1.ops r))⟩
+  node s o g g' sh st e h := by
+    obtain ⟨hd, L, hM⟩ := h
+    have F := FreshNJ.ofQM (qm_splitSure s o) g _ g' L e
+    have T := tieGrow_ofSim (FreshNJ.ofQM (qm_splitSure s o)) (simM_splitSure s o) (kc_splitSure s o) g _ g' L e
+    have d1 := splitSure_drop hd e
+    refine ⟨⟨fun _ => ⟨T, F.2.1⟩, d1.trans hd.symm⟩, ⟨d1, F.2.1, ?_⟩, ⟨d1, F.2.1, ?_⟩⟩ <;>
+      intro c hc hkin hh r hr <;> rcases hM c hc hkin hh r hr with hs | hs
+    · rcases splitSure_root hd e hs with h2 | h2
+      · exact Or.inl h2.1
+      · exact Or.inr (Or.inr h2)
+    · exact Or.inr (hs.imp_right (T.ops r))
+    · rcases splitSure_root hd e hs with h2 | h2
+      · exact Or.inl h2.2
+      · exact Or.inr (Or.inr h2)
+    · exact Or.inr (hs.imp_right (T.ops r))
+
+/-- **`hsplit` of `kuStepsGS_of` at `MI`, from a state with no drop** (track W28m): the halves rooted at the
+fresh hop `o` (`bo` before) meet the tree clause by the walk (`allE_walkLoop` at `walkKeeps_split`); the
+riders move to `o`.  The field itself asks no drop: `MI` does not carry it (`DI` does, `D.rg.drop`). -/
+theorem mi_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hn : NoA nex.th)
+    (s : GenSf Map) (x : Lazy S × Lazy S × Nat) (s' : GenSf Map) (hd : s.g.drop = false)
+    (e : liftS (splitL nex) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s) :
+    MI ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have F := (nc_splitL nex hn).fnj s.g x g' D.lab e'
+  have T := (nc_splitL nex hn).tg s.g x g' D.lab e'
+  have e0 := e'
+  unfold splitL at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨⟨hh, tt⟩, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  obtain ⟨rfl, hg1⟩ := emit_lab e1
+  have d1 : g1.drop = false := by rw [hg1]; exact hd
+  have T1 := tieGrow_emit _ s.g _ _ D.lab e1
+  have L1 := (FreshNJ.emit' (by simp [getJmps]; exact hn) s.g _ _ D.lab e1).2.1
+  have fresh : ∀ (g : Comp.Gen Map) (sur : Sure S), MeanSureAt g s.soft s.g.bo sur := fun g sur c hc _ hh =>
+    absurd (D.klt _ c hc hh) (Nat.lt_irrefl _)
+  have hin : AllE (SplitQ s.soft g1) ((s.g.bo, nex.laz) :: entries nex.laz) := by
+    refine AllE.cons.mpr ⟨⟨d1, L1, fresh _ _⟩, fun p hp => ⟨d1, L1, ?_⟩⟩
+    have h := D.tree _ (List.mem_cons_self ..) p (by
+      rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl, elEs_nextF, fEs, List.flatMap_cons]
+      exact List.mem_append_left _ (List.mem_cons_of_mem _ hp))
+    exact fun c hc hkin hh r hr => (h c hc hkin hh r hr).imp_right (Or.imp_right (T1.ops r))
+  obtain ⟨-, A⟩ := allE_walkLoop walk2_split (walkKeeps_split s.soft) nex.laz s.g.bo _ _ (hh, tt) e2 hin
+  have D' : MI ((nex.goal, R, γ) :: Gs) ⟨_, s.soft⟩ :=
+    D.frame T F.2.1 F.1 fun e1 he1 p hp => Or.inl ⟨e1, he1, hp⟩
+  refine MI.top D' fun p hp => ?_
+  rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, ← List.append_assoc] at hp
+  rcases List.mem_append.mp hp with hp | hp
+  · exact (A p hp).2.2
+  · obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
+    rcases List.mem_cons.mp hpl with rfl | hpe
+    · exact fresh _ _
+    · exact D'.tree _ (List.mem_cons_self ..) p (by
+        rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl, elEs_nextF, fEs]
+        exact List.mem_flatMap.mpr ⟨l, List.mem_cons_of_mem _ hl, List.mem_cons_of_mem _ hpe⟩)
+
+/-! ## `+simple-next` (track W28m) -/
+
+/-- **`hsimpleNext` of `kuStepsGS_of` at `MI`**: on `%next` nothing moves; on `%done` / `%pick` the new
+goal's tree and the riders' roots sit at the fresh `o = bo`, where no moved entry is keyed (`klt`), and the
+riders' entries are old. -/
+theorem mi_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hg : GoalJ NoA goal) (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (hL : LG goal s.g)
+    (e : liftS (simpleNextL goal) s = some (x, s')) (D : MI ((goal, R, γ) :: Gs) s)
+    (hx : GXl s.g.re (sarG goal)) : MI ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have F := (nc_simpleNextL goal hg).fnj s.g x g' D.lab e'
+  have T := (nc_simpleNextL goal hg).tg s.g x g' D.lab e'
+  have hx0 : goal = CGoalL.next x.laz x.th ∨ x.th = jmp0 s.g.bo ∧ x.laz.fork = [] ∧ x.laz.bond = [] := by
+    cases goal with
+    | next laz th =>
+      simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+      obtain ⟨rfl, rfl⟩ := e'
+      exact Or.inl rfl
+    | done =>
+      rw [simpleNextL_done, Option.some.injEq, Prod.mk.injEq] at e'
+      obtain ⟨rfl, -⟩ := e'
+      exact Or.inr ⟨rfl, rfl, rfl⟩
+    | pick z o =>
+      rw [simpleNextL_pick, Option.some.injEq, Prod.mk.injEq] at e'
+      obtain ⟨rfl, -⟩ := e'
+      exact Or.inr ⟨rfl, rfl, rfl⟩
+  refine D.frame T F.2.1 F.1 fun e1 he1 p hp => ?_
+  rcases List.mem_cons.mp he1 with rfl | he1
+  · rcases hx0 with h0 | ⟨hth, hf, hb⟩
+    · exact Or.inl ⟨_, List.mem_cons_self .., by rw [h0]; exact hp⟩
+    · rw [show x.goal = CGoalL.next x.laz x.th from rfl, elEs_nextF, fEs, hth] at hp
+      obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
+      rcases List.mem_cons.mp hpl with rfl | hpe
+      · exact Or.inr (Or.inr (Nat.le_refl _))
+      · rcases List.mem_cons.mp hl with rfl | hl
+        · rw [entries_parts, hf, hb] at hpe; simp [bondEntries, forkEntries] at hpe
+        · exact Or.inl ⟨_, List.mem_cons_self .., by
+            unfold elEs; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨l, hl, List.mem_append_right _ hpe⟩)⟩
+  · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
+
+#check @must_state
+#check @opDefd_front
+#check @splitNeed_state
+#check @splitLok_nil
+#check @splitSure_drop
+#check @splitSure_root
+#check @SplitK
+#check @SplitQ
+#check @walkKeeps_split
+#check @mi_split
+#print axioms mi_split
+#check @mi_simpleNext
+#print axioms mi_simpleNext
 #check @mi_pastFork
 #print axioms mi_pastFork
 #check @mi_wrap

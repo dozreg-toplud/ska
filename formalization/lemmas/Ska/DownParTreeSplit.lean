@@ -1,6 +1,7 @@
 import lemmas.Ska.DownParTree
 import lemmas.Ska.RawInvCLLabCopy
 import lemmas.Ska.RawInvCLLabSplit
+import lemmas.Ska.RunTreeFrame
 
 /-!
 # The tree steps that take the goal's tree apart or merge two trees, at `DI` (track C10)
@@ -12,9 +13,11 @@ the input trees' at that label, or fresh.
 * `ESub L L' a b` (every register of `L'` at a label is one of `L` there, or in `[a, b)`), `ESub.nil`,
   `ESub.app`, `ESub.congr`; `tw_nil`, `tw_cons`, `tw_shuffle2`, `tw_shuffle3`, `tw_prune`.
 * `esub_node`: one node of the two loops (the sure need's halves, the forks', the bonds', pruned).
-* `tw_splitSure`, `tw_intoSure` (the node fact `NodeRegs`); **`tw_walkLoop`** (mutual with `tw_walkForks`,
-  `tw_walkBonds`): ONE walk over the two loops, at a `Walk2` (the loop's unfolding equations at a node
-  step), whose instances are `walk2_split` (`split-loop` of `+split`) and `walk2_into` (of `+into`).
+* `tw_splitSure`, `tw_intoSure` (the node fact `NodeRegs`); **`tw_walkLoop`**, `tw_walkForks`,
+  `tw_walkBonds`: ONE walk over the two loops, at a `Walk2` (the loop's unfolding equations at a node
+  step, `RunTreeFrame.lean`), whose instances are `walk2_split` (`split-loop` of `+split`) and `walk2_into`
+  (of `+into`).  Track W28m: the three are instances of `allE_walkLoop` (`RunTreeFrame.lean`, any per-entry
+  clause that reads the state) at `RegsFresh` (`walkKeeps_regs`), statements unchanged.
 * `esub_copyLazyL` (the merge per label: `MergeR.ent` of `mr_copyLazyL`).
 * `DI.vltTop`, `rfrom_hopQuiet`, **`di_halves`** (the shared step of `+split` and `+into`).
 * **`di_split`** (`hsplit`), **`di_into`** (`hinto`), **`di_copy`** (`hcopy`), **`di_copyAll`**
@@ -182,44 +185,6 @@ theorem tw_intoSure {axe : Nat} {s : Sure S} {o : Nat} {g g' : Comp.Gen Map} {sd
 
 /-! ## The two loops: one walk -/
 
-/-- **The walk of `split-loop`** at a node step `node` (`+split-sure`, `+into-sure`): the unfolding
-equations of a loop and its turns over the forks and the bonds.  `splitLoop` and `intoLoopL axe` are its
-instances (`walk2_split`, `walk2_into`). -/
-structure Walk2 (node : Sure S → Nat → CM Map (Sure S × Sure S)) (loop : Lazy S → Nat → CM Map (Lazy S × Lazy S))
-    (forks : List (ForkE S) → CM Map (List (ForkE S) × List (ForkE S)))
-    (bonds : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) : Prop where
-  eqLoop : ∀ s f b o, loop (mk s f b) o = (do
-    let (sh, st) ← node s o
-    if f.isEmpty && b.isEmpty then pure (ofSure sh, ofSure st) else do
-    let (fh, ft) ← forks f
-    let (bh, bt) ← bonds b
-    pure (lazyPrune (mk sh fh bh), lazyPrune (mk st ft bt)))
-  eqForks0 : forks [] = pure ([], [])
-  eqForks1 : ∀ oy y on n rest, forks (((oy, y), (on, n)) :: rest) = (do
-    let (yh, yt) ← loop y oy
-    let (nh, nt) ← loop n on
-    let (rh, rt) ← forks rest
-    pure (((oy, yh), (on, nh)) :: rh, ((oy, yt), (on, nt)) :: rt))
-  eqBonds0 : bonds [] = pure ([], [])
-  eqBonds1 : ∀ o l rest, bonds ((o, l) :: rest) = (do
-    let (lh, lt) ← loop l o
-    let (rh, rt) ← bonds rest
-    pure ((o, lh) :: rh, (o, lt) :: rt))
-
-theorem walk2_split : Walk2 (Map := Map) (splitSure (S := S)) splitLoop splitForks splitBonds where
-  eqLoop s f b o := by rw [splitLoop]
-  eqForks0 := by rw [splitForks]
-  eqForks1 oy y on n rest := by rw [splitForks]
-  eqBonds0 := by rw [splitBonds]
-  eqBonds1 o l rest := by rw [splitBonds]
-
-theorem walk2_into (axe : Nat) : Walk2 (Map := Map) (intoSure (S := S) axe) (intoLoopL axe) (intoForks axe) (intoBonds axe) where
-  eqLoop s f b o := by rw [intoLoopL]
-  eqForks0 := by rw [intoForks]
-  eqForks1 oy y on n rest := by rw [intoForks]
-  eqBonds0 := by rw [intoBonds]
-  eqBonds1 o l rest := by rw [intoBonds]
-
 /-- **The node fact** of the walk: the halves' registers are the need's or fresh (`tw_splitSure`,
 `tw_intoSure`). -/
 def NodeRegs (node : Sure S → Nat → CM Map (Sure S × Sure S)) : Prop :=
@@ -227,100 +192,72 @@ def NodeRegs (node : Sure S → Nat → CM Map (Sure S × Sure S)) : Prop :=
     (∀ y, NMem s.ned y → y < g.re) →
     g.re ≤ g'.re ∧ ∀ y, NMem sh.ned y ∨ NMem st.ned y → NMem s.ned y ∨ (g.re ≤ y ∧ y < g'.re)
 
+/-- **`DI`'s clause of the walk** (track W28m): every register of the entry is one of `M`'s at its label
+or from `a` on, and below `re`; `a ≤ re`. -/
+def RegsFresh (M : List (Nat × Lazy S)) (a : Nat) (g : Comp.Gen Map) (z : Nat) (sur : Sure S) : Prop :=
+  a ≤ g.re ∧ ∀ q ∈ flattenNeed sur.ned, (TW M z q ∨ a ≤ q) ∧ q < g.re
+
+/-- **A node that meets `NodeRegs` keeps `RegsFresh`** along `re` (the walk's `WalkKeeps` at `DI`). -/
+theorem walkKeeps_regs {node : Sure S → Nat → CM Map (Sure S × Sure S)} (hN : NodeRegs node)
+    (M : List (Nat × Lazy S)) (a : Nat) :
+    WalkKeeps node (fun g g' : Comp.Gen Map => g.re ≤ g'.re) (RegsFresh M a) where
+  refl _ := Nat.le_refl _
+  trans := Nat.le_trans
+  mono k _ _ h := ⟨Nat.le_trans h.1 k, fun q hq => ⟨(h.2 q hq).1, Nat.lt_of_lt_of_le (h.2 q hq).2 k⟩⟩
+  node s o g g' sh st e h := by
+    obtain ⟨le, hs⟩ := hN s o g g' sh st e (fun y hy => (h.2 y ((mem_flatten _ _).mpr hy)).2)
+    have side : ∀ y, NMem sh.ned y ∨ NMem st.ned y → (TW M o y ∨ a ≤ y) ∧ y < g'.re := fun y hy => by
+      rcases hs y hy with hy | ⟨h1, h2⟩
+      · obtain ⟨h3, h4⟩ := h.2 y ((mem_flatten _ _).mpr hy); exact ⟨h3, Nat.lt_of_lt_of_le h4 le⟩
+      · exact ⟨Or.inr (Nat.le_trans h.1 h1), h2⟩
+    exact ⟨le, ⟨Nat.le_trans h.1 le, fun q hq => side q (Or.inl ((mem_flatten _ _).mp hq))⟩,
+      ⟨Nat.le_trans h.1 le, fun q hq => side q (Or.inr ((mem_flatten _ _).mp hq))⟩⟩
+
+/-- `RegsFresh` at the input list itself, from "every register below `re`". -/
+theorem allE_regsFresh_self {L : List (Nat × Lazy S)} {g : Comp.Gen Map} (hlt : ∀ z q, TW L z q → q < g.re) :
+    AllE (RegsFresh L g.re g) L :=
+  fun e he => ⟨Nat.le_refl _, fun q hq => ⟨Or.inl ⟨e, he, rfl, hq⟩, hlt e.1 q ⟨e, he, rfl, hq⟩⟩⟩
+
+/-- `ESub` from `RegsFresh` at the output list. -/
+theorem eSub_of_regsFresh {L L' : List (Nat × Lazy S)} {a : Nat} {g' : Comp.Gen Map}
+    (h : AllE (RegsFresh L a g') L') : ESub L L' a g'.re := by
+  rintro z q ⟨e, he, rfl, hq⟩
+  obtain ⟨h1, h2⟩ := (h e he).2 q hq
+  rcases h1 with h1 | h1
+  · exact Or.inl h1
+  · exact Or.inr ⟨h1, h2⟩
+
 section Walk
 variable {node : Sure S → Nat → CM Map (Sure S × Sure S)} {loop : Lazy S → Nat → CM Map (Lazy S × Lazy S)}
   {forks : List (ForkE S) → CM Map (List (ForkE S) × List (ForkE S))}
   {bonds : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))}
 
-mutual
 /-- **The walk per label** (`split-loop` of `+split` and of `+into`): every register of the two halves
-(rooted at `o`) is one of the tree's at the same label, or fresh. -/
+(rooted at `o`) is one of the tree's at the same label, or fresh.  Track W28m: an instance of
+`allE_walkLoop` (`RunTreeFrame.lean`) at `RegsFresh`. -/
 theorem tw_walkLoop (W : Walk2 node loop forks bonds) (hN : NodeRegs node) :
     ∀ (l : Lazy S) (o : Nat) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S),
     loop l o g = some (x, g') → (∀ z q, TW ((o, l) :: entries l) z q → q < g.re) →
-    g.re ≤ g'.re ∧ ESub ((o, l) :: entries l) (((o, x.1) :: entries x.1) ++ ((o, x.2) :: entries x.2)) g.re g'.re
-  | mk s f b, o, g, g', x, h, hlt => by
-    rw [W.eqLoop] at h
-    obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
-    dsimp only at h
-    obtain ⟨le1, hs⟩ := hN _ _ _ _ _ _ h1 (fun y hy => hlt o y (tw_cons.mpr (Or.inl ⟨rfl, (mem_flatten _ _).mpr hy⟩)))
-    have hlt' : ∀ z q, TW (bondEntries b ++ forkEntries f) z q → q < g.re := fun z q hw => hlt z q (tw_cons.mpr (Or.inr hw))
-    split at h
-    · rename_i hfb
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
-      obtain ⟨rfl, rfl⟩ := hfb
-      exact ⟨le1, esub_node (f := []) (fh := []) (ft := []) (b := []) (bh := []) (bt := []) hs (ESub.nil _ _ _)
-        (ESub.nil _ _ _) le1 (Nat.le_refl _) (Nat.le_refl _)⟩
-    · obtain ⟨⟨fh, ft⟩, g2, h2, h⟩ := bind_some h
-      dsimp only at h
-      obtain ⟨⟨bh, bt⟩, g3, h3, h⟩ := bind_some h
-      dsimp only at h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      obtain ⟨le2, F⟩ := tw_walkForks W hN f g1 g2 _ h2
-        (fun z q hw => Nat.lt_of_lt_of_le (hlt' z q (tw_append.mpr (Or.inr hw))) le1)
-      obtain ⟨le3, B⟩ := tw_walkBonds W hN b g2 g3 _ h3
-        (fun z q hw => Nat.lt_of_lt_of_le (hlt' z q (tw_append.mpr (Or.inl hw))) (Nat.le_trans le1 le2))
-      exact ⟨Nat.le_trans le1 (Nat.le_trans le2 le3), esub_node hs F B le1 le2 le3⟩
+    g.re ≤ g'.re ∧ ESub ((o, l) :: entries l) (((o, x.1) :: entries x.1) ++ ((o, x.2) :: entries x.2)) g.re g'.re :=
+  fun l o g g' x h hlt =>
+    have A := allE_walkLoop W (walkKeeps_regs hN _ g.re) l o g g' x h (allE_regsFresh_self hlt)
+    ⟨A.1, eSub_of_regsFresh A.2⟩
 
 theorem tw_walkForks (W : Walk2 node loop forks bonds) (hN : NodeRegs node) :
     ∀ (f : List (ForkE S)) (g g' : Comp.Gen Map) (x : List (ForkE S) × List (ForkE S)),
     forks f g = some (x, g') → (∀ z q, TW (forkEntries f) z q → q < g.re) →
-    g.re ≤ g'.re ∧ ESub (forkEntries f) (forkEntries x.1 ++ forkEntries x.2) g.re g'.re
-  | [], g, g', x, h, _ => by
-    rw [W.eqForks0] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨Nat.le_refl _, ESub.nil _ _ _⟩
-  | ((oy, y), (on, n)) :: rest, g, g', x, h, hlt => by
-    rw [W.eqForks1] at h
-    obtain ⟨⟨yh, yt⟩, g1, h1, h⟩ := bind_some h
-    dsimp only at h
-    obtain ⟨⟨nh, nt⟩, g2, h2, h⟩ := bind_some h
-    dsimp only at h
-    obtain ⟨⟨rh, rt⟩, g3, h3, h⟩ := bind_some h
-    dsimp only at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    have hl : ∀ z q, TW (((oy, y) :: entries y) ++ ((on, n) :: entries n) ++ forkEntries rest) z q → q < g.re := hlt
-    obtain ⟨l1, Y⟩ := tw_walkLoop W hN y oy g g1 _ h1
-      (fun z q hw => hl z q (tw_append.mpr (Or.inl (tw_append.mpr (Or.inl hw)))))
-    obtain ⟨l2, N⟩ := tw_walkLoop W hN n on g1 g2 _ h2
-      (fun z q hw => Nat.lt_of_lt_of_le (hl z q (tw_append.mpr (Or.inl (tw_append.mpr (Or.inr hw))))) l1)
-    obtain ⟨l3, Rr⟩ := tw_walkForks W hN rest g2 g3 _ h3
-      (fun z q hw => Nat.lt_of_lt_of_le (hl z q (tw_append.mpr (Or.inr hw))) (Nat.le_trans l1 l2))
-    exact ⟨Nat.le_trans l1 (Nat.le_trans l2 l3),
-      ((Y.app N l1 l2).app Rr (Nat.le_trans l1 l2) l3).congr (fun _ _ h => h) fun z q hw =>
-        tw_shuffle3 (A1 := (oy, yh) :: entries yh) (B1 := (on, nh) :: entries nh) (C1 := forkEntries rh)
-          (A2 := (oy, yt) :: entries yt) (B2 := (on, nt) :: entries nt) (C2 := forkEntries rt) hw⟩
+    g.re ≤ g'.re ∧ ESub (forkEntries f) (forkEntries x.1 ++ forkEntries x.2) g.re g'.re :=
+  fun f g g' x h hlt =>
+    have A := allE_walkForks W (walkKeeps_regs hN _ g.re) f g g' x h (allE_regsFresh_self hlt)
+    ⟨A.1, eSub_of_regsFresh A.2⟩
 
 theorem tw_walkBonds (W : Walk2 node loop forks bonds) (hN : NodeRegs node) :
     ∀ (b : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (x : List (Nat × Lazy S) × List (Nat × Lazy S)),
     bonds b g = some (x, g') → (∀ z q, TW (bondEntries b) z q → q < g.re) →
-    g.re ≤ g'.re ∧ ESub (bondEntries b) (bondEntries x.1 ++ bondEntries x.2) g.re g'.re
-  | [], g, g', x, h, _ => by
-    rw [W.eqBonds0] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨Nat.le_refl _, ESub.nil _ _ _⟩
-  | (o, l) :: rest, g, g', x, h, hlt => by
-    rw [W.eqBonds1] at h
-    obtain ⟨⟨lh, lt⟩, g1, h1, h⟩ := bind_some h
-    dsimp only at h
-    obtain ⟨⟨rh, rt⟩, g2, h2, h⟩ := bind_some h
-    dsimp only at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    have hl : ∀ z q, TW (((o, l) :: entries l) ++ bondEntries rest) z q → q < g.re := hlt
-    obtain ⟨l1, L⟩ := tw_walkLoop W hN l o g g1 _ h1 (fun z q hw => hl z q (tw_append.mpr (Or.inl hw)))
-    obtain ⟨l2, Rr⟩ := tw_walkBonds W hN rest g1 g2 _ h2
-      (fun z q hw => Nat.lt_of_lt_of_le (hl z q (tw_append.mpr (Or.inr hw))) l1)
-    exact ⟨Nat.le_trans l1 l2, (L.app Rr l1 l2).congr (fun _ _ h => h) fun z q hw =>
-      tw_shuffle2 (A1 := (o, lh) :: entries lh) (C1 := bondEntries rh) (A2 := (o, lt) :: entries lt)
-        (C2 := bondEntries rt) hw⟩
-end
+    g.re ≤ g'.re ∧ ESub (bondEntries b) (bondEntries x.1 ++ bondEntries x.2) g.re g'.re :=
+  fun b g g' x h hlt =>
+    have A := allE_walkBonds W (walkKeeps_regs hN _ g.re) b g g' x h (allE_regsFresh_self hlt)
+    ⟨A.1, eSub_of_regsFresh A.2⟩
 end Walk
 
 /-! ## The merge of `+copy` -/
