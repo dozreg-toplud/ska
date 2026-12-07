@@ -54,8 +54,8 @@ theorem rb_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map
 /-- **The bundle at the req fact.** -/
 theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
   neutral := fun hb h => keepI_req fun g x g' p e => (h g x g' p e).1
-  forl := fun r o => keepI_req (P := fun _ => True) fun g x g' _ e => (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
-  ask := fun s o src ned c hc i gx k e he => by
+  forl := fun _ r o => keepI_req (P := fun _ => True) fun g x g' _ e => (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
+  ask := fun _ s o src ned c hc i gx k e he => by
     rw [HoonMap.get_put] at he
     by_cases hk : k = o
     · rw [if_pos hk] at he
@@ -65,12 +65,12 @@ theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
       · exact gx
       · rw [hk] at *; exact i o c hc p hp
     · rw [if_neg hk] at he; exact i k e he
-  new := fun s o c hr i k e he => by
+  new := fun s o c hr _ i k e he => by
     rw [HoonMap.get_put] at he
     by_cases hk : k = o
     · rw [if_pos hk] at he; cases he; intro p hp; rw [hr] at hp; cases hp
     · rw [if_neg hk] at he; exact i k e he
-  move := fun s call o h l c hc i k e he => by
+  move := fun _ s call o h l c hc i k e he => by
     rw [HoonMap.get_put] at he
     by_cases hk : k = o
     · rw [if_pos hk] at he; cases he; exact i call c hc

@@ -89,13 +89,13 @@ join has the parameter `[r]`, distinct and below `re` by `GXl`; `+fork` from `GX
 `GXl`; `+sect` (`trip_ab_sect`); the writes of the soft map keep the `Gen` part. -/
 theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) where
   neutral := fun hb h => keepI_liftS (neutral_ab hb.np h)
-  forl := fun r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
+  forl := fun _ r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
       (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
-  ask := fun _ _ _ _ _ _ A _ => A
-  new := fun _ _ _ _ A => A
-  move := fun _ _ _ _ _ _ _ A => A
+  ask := fun _ _ _ _ _ _ _ A _ => A
+  new := fun _ _ _ _ _ A => A
+  move := fun _ _ _ _ _ _ _ _ A => A
   pot := softPot_nil
 
 /-- **`+fork`, `+fork-sure` and `+sect` keep `AB`** (split off `kuStepsIS_ab` by track G1c, `KUForkI`). -/

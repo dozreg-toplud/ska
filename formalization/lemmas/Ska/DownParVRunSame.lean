@@ -93,11 +93,80 @@ theorem di_new {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {c :
     vbo := fun z q hz => ⟨fun h => (D.vbo z q hz).1 (hv z q h), (D.vbo z q hz).2⟩
     fit := D.fit }
 
+/-- **`hsame` of `kuStepsGS_of` at `DI`** (track C9c): the steps that keep the stack, at the goal-stack
+run's class `NCR` (its neutral steps keep `RG`) and flag `False` (`+forl`, `+soft-ask` and the move of
+`+soft-bond` are asked at the stack-level fields `forl`, `collapse`, `kerf`, `lazyShut`, `mede`,
+`softBond`, where the top goal is known). -/
+theorem di_same {Γ : Type} (Gs : List (GEl S Γ)) :
+    KUStepsIS S Map (DI (Map := Map) Gs) (fun _ => []) (fun _ m => NCR m) False where
+  neutral := fun hm hr s x s' p e D _ => by
+    unfold liftS at e
+    obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
+    cases h'
+    exact di_neutral hm.1 e' (hr s.g a g' p e').1 D (hm.2 s.g a g' D.rg e')
+  forl := False.elim
+  ask := False.elim
+  new := fun _ _ _ hc _ D => di_new hc D
+  move := False.elim
+  pot := softPot_nil
+
+/-- **`+forl` keeps `DI`** on the top goal (track C9c, `kuStepsGS_of`'s `hforl`): its join hops to a
+label `ForlAt`, which `DI` makes `JFit` (the goal's target by `fit`, or a block with no parameter, at least
+`1` by `Ranked`), so `RG` holds after (`hr_forl`); `DPV` by `downParV_forl`; the new jumps pass the two
+fresh registers; `AB` by `kuStepsIS_ab`. -/
+theorem di_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    (hn : NoA th) {s : GenSf Map} {x : Nat × Nat} {s' : GenSf Map} (ho : ForlAt o th s.g)
+    (e : liftS (Comp.forl r o : CM Map (Nat × Nat)) s = some (x, s')) (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (gx : GXl s.g.re [r]) : DI ((CGoalL.next laz th, R, γ) :: Gs) s' := by
+  have hab : AB s'.g := (kuStepsIS_ab (S := S)).forl trivial r o s x s' trivial e D.ab (gxd_of_gxl gx)
+  unfold liftS at e
+  obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
+  cases h'
+  have hjf : JFit s.g (jmp0 o) := by
+    rcases ho with ho | ho | ⟨b, hb, hp⟩
+    · obtain ⟨j1, j2, j3, j4⟩ := D.fit _ (List.mem_cons_self ..) laz th rfl
+      rw [ho]
+      exact ⟨j1, j2, fun b hb => by rw [← j3 b hb, hn]; rfl, fun _ => rfl⟩
+    · rw [D.rg.drop] at ho; cases ho
+    · obtain ⟨ρ, hρ⟩ := D.rg.rk.2.1
+      exact ⟨(hρ o b hb).1, D.rg.lab o b hb, fun b' hb' => by
+        change HoonMap.get s.g.blocks o = some b' at hb'; rw [hb] at hb'; cases hb'; simp [jmp0, hp],
+        fun hn' => by change HoonMap.get s.g.blocks o = Option.none at hn'; rw [hb] at hn'; cases hn'⟩
+  obtain ⟨hrg, ⟨hfr, -⟩, -⟩ := (hr_forl (T := fun _ => True) (A := fun _ => False) r o).run s.g a g' D.rg ⟨hjf, trivial⟩ e'
+  have hr : r < s.g.re := gx.2 r (List.mem_singleton_self r)
+  have hl := D.rg.lab
+  have hj : JmpLt s.g := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
+  have dpv := downParV_forl D.dpv hl hj (ab_iff.mp D.ab).2 (fun z p hp => D.vlt z p (List.mem_append.mp hp)) hr hjf.2.1 e'
+  rw [forl_apply] at e'
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e')
+  have hd : s.g.drop = false := D.rg.drop
+  exact {
+    dpv := dpv
+    rg := hrg
+    ab := hab
+    arg := fun y b j q hb hjm hq => by
+      simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put] at hb
+      show q < s.g.re + 2
+      split at hb
+      · cases hb; simp [getJmps, jmp0] at hjm; subst hjm; simp at hq; omega
+      split at hb
+      · cases hb; simp [getJmps] at hjm; subst hjm; simp at hq; omega
+      split at hb
+      · cases hb; simp [getJmps] at hjm; subst hjm; simp [jmp0] at hq
+      · exact Nat.lt_of_lt_of_le (D.arg y b j q hb hjm hq) (by omega)
+    vlt := fun z q hq => Nat.lt_of_lt_of_le (D.vlt z q hq) (by show s.g.re ≤ s.g.re + 2; omega)
+    vbo := fun z q hz => D.vbo z q (by have : s.g.bo + 3 ≤ z := hz; omega)
+    fit := fun el hel laz' th' hg => (D.fit el hel laz' th' hg).fr hfr }
+
 #check @sameAt_back
 #check @di_neutral
 #check @di_new
+#check @di_same
+#check @di_forl
+#print axioms di_forl
 #print axioms di_neutral
 #print axioms di_new
+#print axioms di_same
 
 end Raw
 end SkaModel
