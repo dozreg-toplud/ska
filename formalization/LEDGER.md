@@ -1879,6 +1879,40 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hK`'S MONO LEAVES AT `FM15` (track H1, 2026-12-07, `reports-2026-12-07/track-H1.md`; 49fc7c87 .. 3ac22d56).
+  New `Glue/MonoLeaves.lean`: `classLeaves15_of_end` gives `ClassLeavesH` at `FM15` / `FN15` from `UnaryEnd
+  (ClassUD (FM15 ..))` (T, the premise `hD` asks through `UnaryFacts`, at the class), the global `MidKeeps` (T,
+  the O50 line), `MonoEntry` (C/M, NEW: `TrimBr`, `ReadsIn`, `NoPoison`, `CelAnn` of each whole-subject straight;
+  EXECUTED `checks/Glue/MonoLeavesCheck.lean`, nothing fails), the guard (`StraightA`) and the n-ary
+  `totalPlainN` (the B line).  Theorems now: `totalPlainM`, `totalPlainDM`, `hint.total`, `frag0.total`
+  (`optTotal_of_inv` through `optTotal_finishLUCH` with `unaryFacts_of` at the class), `optIn`, `entry`
+  (`entryOK_ofK`), the rings (`finishLUCH_noRing_of`).  `PlainCallsDM` (`Glue/Assemble15.lean`) asks a no-ring
+  environment (`NoRingM`): free for the top (`inFragOnH_noRing`).  Axioms [propext, Classical.choice, Quot.sound].
+- `ParkHalf` PROVED (track B13, 2026-12-07, continuation of B12, `reports-2026-12-07/track-B13.md`; 3af81893 ..
+  18a83c0f).  `Glue.parkHalf`: the parts' runs read off by `consGAt_of_run` (at `Or.inr`) and the new
+  `Comp.consGAt_of_ten` (the `%10` twin); `Comp.consGAt_park` builds the parked `ConsGAt true` for both;
+  `closed0_n10`, `nextGC0_tenPark` through `consGAt_of_ten`; `nextGC0_nextAnn`, `doneGS_halfAnn` and
+  `rawNaryD_dirFrag` lose `HP`.  `rawNaryD_dirFrag` asks `DirFragDone` (members 7, 8, 12; C) and `DirFragLabs`
+  (49 members; C).  TESTED (`#eval`): member 8 enters `HalfAnn` by a new `NextAnn` case (82 of 84); its first
+  missing piece is a direct call at a parked goal with an entry (`RunOKLS.toGen` asks entry-free goals); member 7
+  also `+past` of a result with entries; member 12 a pure `%10` at a goal with entries.  Nothing found false.
+  Axioms [propext, Classical.choice, Quot.sound].
+- C9j INTEGRATED; `DISectCond` FROM NAMED RUN FACTS (track C9k, 2026-12-07, continuation of C9j,
+  `reports-2026-12-07/track-C9k.md`; b4d8a894 .. 4458d467).  Aim 0: the user's head merged into C9j's branch; C9j's
+  `kurs_sixNext` had asked every consumer `SixRuns` (U2's whole-subject run cannot give it): `KUStepsGS` gets a last
+  parameter `Hr : Prop := False`, the `sect` field's pre is `Hr → SixHist`, `kuStepsGS_of` at `True`, `kurs_sixNext`
+  takes `Hr → SixRuns` as a trailing autoParam: U2's `UnaryRun` builds with only `kgId`'s `sect` line dropped.
+  `diSectCond_of`: `DISectCond` from `DISoftAt` and three named premises (`RunCondAt`, `BodyKeepAt` EXECUTED;
+  `DISectCount` OPEN, the `defD` count); `downPar_finishLFCS2_treap` asks those.  `forkSureO_tie` (W28p's
+  `hforkSureK`); `kur_ofSimS` at `kurT_ofSimS`'s general statement (U's copy to drop).  `DISoftAt` waits for W28's
+  `RunFamProd` on the base.  `full17_linked` byte-identical.
+- `+sect`'S RUN FACTS FROM THE `%6` BRANCH'S RUN (track C9j, 2026-12-07, continuation of C9i,
+  `reports-2026-12-07/track-C9j.md`; 398321ec .. 4ab4306e, landed with C9k).  `rg_sixBranches` / `rg_sixFork` /
+  `rg_sixSimple` also give `SixJoin` (`Ska/RawStSix.lean`); CALCULUS: the `sect` field moved to `KUStepsGS` and reads
+  the branch's start, the invariant there and the branch's run (`SixHist`); `kur_pinI`, `kur_ride`, `kur_preIA`,
+  `kur_resetA`; `sectFacts_of_hist` proves clauses (a), (c)-(f) of `SectFacts`; `downPar_finishLFCS2_treap` asks
+  `DISoftAt` (OPEN) and `DISectCond` (clause (b); made a theorem from named run facts by C9k) in place of C9i's
+  `DISectF CondCk`.  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG`'s HOP PREMISE EXECUTED; SEVEN TREE STEPS (track O51e, 2026-12-07, continuation of O51d,
   `reports-2026-12-07/track-O51e.md`; f214cf75 .. 0ff8b6e0).  EXECUTED (scratch `h1.lean`, `h2.lean` on O51c's runner):
   the top's target is an entry at 1348 / 1348 hops and 21298 / 21298 sub-run starts with a `%next` goal; but "every
