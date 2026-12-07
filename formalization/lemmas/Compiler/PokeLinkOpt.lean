@@ -144,7 +144,11 @@ pass on all 1,076 raw straights) in place of `KidLoop`, given `PassKeepsKid` (wh
 `+remove-useless-branching` and `+remove-empty-middle` owe; `+remove-hops` is proved,
 `Opt.kidGate_hops`).  `PassKeepsKid` was FALSE for the old form (track O38,
 `checks/Ska/KidRubWitness.lean`); with the kids dominating over the KEPT edges (track O40, `Opt.KeptDom`)
-it is executed true on all 1,076 straights and on `witCopyTwin` (`checks/Ska/KidKeptCheck.lean`), OPEN. -/
+it is executed true on all 1,076 straights and on `witCopyTwin` (`checks/Ska/KidKeptCheck.lean`), and
+FALSE again (track O43, `witMeetTwin`, `checks/Ska/KidMeetTwinWitness.lean`: `TotInv` (`StInv`'s
+fields are among its clauses) and the raw `KidPass` hold, and the model's `+alias` keeps a bad block on
+the loop's output), so this theorem rests on a false hypothesis; `Compiler.RawLevelOneReads` states what
+the raw side has to give instead. -/
 theorem optTotal_of_kidPass (hP : ∀ fuel, PassKeepsKid (TreapMap mugF) fuel) {ρ : Nat → Nat}
     {L : List Nat} {s : Straight (TreapMap mugF)} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
     (hK : Opt.KidPass s.nargs s.blocks) : OptTotal s :=
