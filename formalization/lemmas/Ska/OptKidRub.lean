@@ -150,7 +150,7 @@ theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {
         have e1 := kr_side_reg hT hTo
         have e2 := kc_side_eq hT hTo
         subst e1; subst e2
-        exact kid_contra hS hA hRX (by omega) hsX hs
+        exact kid_contra hS hA (fun h => absurd h Bool.false_ne_true) hRX (by omega) hsX hs
   obtain ⟨K, hKO, hk⟩ := hK
   by_cases hKe : K = O
   · subst hKe
@@ -167,7 +167,7 @@ theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {
         have hw := kr_src_le hsq
         have e3 : w = 1 - v := by omega
         subst e3
-        exact Or.inl (kid_contra hS hA hRX (by omega) hsX hsq)
+        exact Or.inl (kid_contra hS hA (fun h => absurd h Bool.false_ne_true) hRX (by omega) hsX hsq)
     · by_cases hx : ExN bl true false ko X K
       · exact Or.inl (hexc hx)
       · exact Or.inr ⟨K, keptDom_refl, hC⟩

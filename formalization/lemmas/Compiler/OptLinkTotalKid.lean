@@ -271,7 +271,10 @@ its hop excluded), and the new kept edge gives the bad block a second kept prede
 straight with `RubLoop` loses the form at its first middle step (`witCopyRelayLoop`); `+alias` drops the bad block
 in both.  Track O50e: `RobustKids` now uses the levels with COPY decisions (`Opt.Src.copy`); for it `MidKeeps` is
 OPEN, executed on both witnesses, `wits10`, O50c's relay search and the corpus at every middle step
-(`checks/Ska/KidMidRelayCheck.lean`, `scratch-2026-12-07/track-o50e/CP.lean`). -/
+(`checks/Ska/KidMidRelayCheck.lean`, `scratch-2026-12-07/track-o50e/CP.lean`).  Track O50f: the key step of its
+simulation (`Opt.MidKey`: a kept after-edge into a block without a kid has a kept lift before) is executed over the
+union of the levels (0 misses on the one-relay variants and the corpus middle steps), and the path side is proved
+from it (`Opt.mid_keptLift`, `Opt.mid_keptDom`, `lemmas/Ska/OptKidMid.lean`). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
