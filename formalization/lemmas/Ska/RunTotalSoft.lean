@@ -111,14 +111,46 @@ theorem SoftEntG.up {g g' : Gen Map} {k : Nat} {c : SoftCall} {E : Nat → Prop}
     last := h.last.up (h.lt _ (Or.inr (Or.inl rfl))) (hE _ (Or.inr (Or.inl rfl))) f
     aux := h.aux }
 
-/-- **The soft run's invariant off a set `Δ`** (track W20): `Δ` is below the label counter, and at
-every entry of `soft.gen` `SoftEntG` holds and no label of the entry is in `Δ`. -/
-def SoftHeads (Δ : Nat → Prop) (s : GenSf Map) : Prop :=
-  ALt Δ s.g ∧ ∀ k c, HoonMap.get s.soft k = some c → SoftEntG s.g k c ∧ ∀ x, SoftLab c x → ¬ Δ x
+/-- **No label is shared by entries at two keys** (track W20; `SoftDisj` of `+soft-done`): every
+soft label is a fresh `+emit`. -/
+def SoftDisjM (m : Map SoftCall) : Prop :=
+  ∀ k c k' c', HoonMap.get m k = some c → HoonMap.get m k' = some c' → k ≠ k' → ∀ x, SoftLab c x → ¬ SoftLab c' x
+
+/-- `SoftDisjM` after `put` of an entry apart from the entries at the other keys. -/
+theorem softDisjM_put {m : Map SoftCall} {o : Nat} {c : SoftCall} (hm : SoftDisjM m)
+    (hc : ∀ k c', HoonMap.get m k = some c' → k ≠ o → ∀ x, SoftLab c x → ¬ SoftLab c' x) :
+    SoftDisjM (HoonMap.put m o c) := by
+  intro k1 c1 k2 c2 e1 e2 hk x h1 h2
+  simp only [HoonMap.get_put] at e1 e2
+  split at e1
+  · cases e1
+    split at e2
+    · rename_i a b; exact hk (a.trans b.symm)
+    · rename_i a b; exact hc k2 c2 e2 b x h1 h2
+  · split at e2
+    · cases e2; rename_i a b; exact hc k1 c1 e1 a x h2 h1
+    · exact hm k1 c1 k2 c2 e1 e2 hk x h1 h2
+
+theorem softDisjM_del {m : Map SoftCall} (hm : SoftDisjM m) (o : Nat) : SoftDisjM (HoonMap.del m o) := by
+  intro k1 c1 k2 c2 e1 e2
+  rw [HoonMap.get_del] at e1 e2
+  split at e1
+  · cases e1
+  · split at e2
+    · cases e2
+    · exact hm k1 c1 k2 c2 e1 e2
+
+/-- **The soft run's invariant off a set `Δ`** (track W20): `Δ` is below the label counter, at
+every entry of `soft.gen` `SoftEntG` holds and no label of the entry is in `Δ`, and no label is
+shared by two entries. -/
+structure SoftHeads (Δ : Nat → Prop) (s : GenSf Map) : Prop where
+  lt : ALt Δ s.g
+  ent : ∀ k c, HoonMap.get s.soft k = some c → SoftEntG s.g k c ∧ ∀ x, SoftLab c x → ¬ Δ x
+  disj : SoftDisjM s.soft
 
 theorem SoftHeads.mono {Δ Δ' : Nat → Prop} {s : GenSf Map} (h : SoftHeads Δ s) (hs : ∀ x, Δ' x → Δ x) :
     SoftHeads Δ' s :=
-  ⟨fun x hx => h.1 x (hs x hx), fun k c e => ⟨(h.2 k c e).1, fun x hx hd => (h.2 k c e).2 x hx (hs x hd)⟩⟩
+  ⟨fun x hx => h.1 x (hs x hx), fun k c e => ⟨(h.2 k c e).1, fun x hx hd => (h.2 k c e).2 x hx (hs x hd)⟩, h.3⟩
 
 /-- The soft run's state has its `Gen` part in `.g` and the invariant `SoftHeads`. -/
 instance instHasGenGenSf : HasGen (GenSf Map) Map := ⟨GenSf.g, SoftHeads, SoftHeads.mono⟩
@@ -127,22 +159,24 @@ instance instHasGenGenSf : HasGen (GenSf Map) Map := ⟨GenSf.g, SoftHeads, Soft
 
 /-- The empty `soft.gen` has no entry. -/
 theorem softHeads_ofGen (g : Gen Map) : SoftHeads (fun _ => False) (GenSf.ofGen g) := by
-  refine ⟨fun _ h => h.elim, fun k c e => ?_⟩
-  simp [GenSf.ofGen, HoonMap.get_empty] at e
+  refine ⟨fun _ h => h.elim, fun k c e => ?_, fun k c _ _ e => ?_⟩
+  · simp [GenSf.ofGen, HoonMap.get_empty] at e
+  · simp [GenSf.ofGen, HoonMap.get_empty] at e
 
 /-- `SoftHeads` over a step that keeps `soft.gen` and has the frame off a part of `Δ`. -/
 theorem SoftHeads.up {Δ E : Nat → Prop} {s s' : GenSf Map} (h : SoftHeads Δ s) (hs : s'.soft = s.soft)
     (f : FrOff E s.g s'.g) (hE : ∀ x, E x → Δ x) : SoftHeads Δ s' :=
   ⟨fun x hx => Nat.lt_of_lt_of_le (h.1 x hx) f.bo, fun k c e => by
     rw [hs] at e
-    exact ⟨(h.2 k c e).1.up f fun x hx hx' => (h.2 k c e).2 x hx (hE x hx'), (h.2 k c e).2⟩⟩
+    exact ⟨(h.2 k c e).1.up f fun x hx hx' => (h.2 k c e).2 x hx (hE x hx'), (h.2 k c e).2⟩,
+    by rw [hs]; exact h.3⟩
 
 /-- `SoftHeads` after `put` of an entry that has its facts. -/
 theorem softHeads_put {Δ : Nat → Prop} {g : Gen Map} {m : Map SoftCall} {o : Nat} {c : SoftCall} (hA : ALt Δ g)
     (h : ∀ k c', HoonMap.get m k = some c' → SoftEntG g k c' ∧ ∀ x, SoftLab c' x → ¬ Δ x)
-    (hc : SoftEntG g o c ∧ ∀ x, SoftLab c x → ¬ Δ x) :
+    (hc : SoftEntG g o c ∧ ∀ x, SoftLab c x → ¬ Δ x) (hd : SoftDisjM (HoonMap.put m o c)) :
     SoftHeads Δ (⟨g, HoonMap.put m o c⟩ : GenSf Map) := by
-  refine ⟨hA, fun k c' e => ?_⟩
+  refine ⟨hA, fun k c' e => ?_, hd⟩
   simp only [HoonMap.get_put] at e
   split at e
   · rename_i ek; cases e; rw [ek]; exact hc
@@ -150,18 +184,25 @@ theorem softHeads_put {Δ : Nat → Prop} {g : Gen Map} {m : Map SoftCall} {o : 
 
 /-- **The invariant with an entry not yet moved** (track W20): between `+soft-new` and `+soft-bond`
 (one step of `callLS`, `meanS`), the entry at the block `cb` has the facts of `SoftEntP`, every
-other entry those of `SoftEntG`; no label of an entry is in `Δ`. -/
-def SoftPend (Δ : Nat → Prop) (s : GenSf Map) (cb : Nat) : Prop :=
-  ALt Δ s.g ∧ ∀ k c, HoonMap.get s.soft k = some c →
+other entry those of `SoftEntG`; no label of an entry is in `Δ`, none is shared by two entries. -/
+structure SoftPend (Δ : Nat → Prop) (s : GenSf Map) (cb : Nat) : Prop where
+  lt : ALt Δ s.g
+  ent : ∀ k c, HoonMap.get s.soft k = some c →
     (k ≠ cb → SoftEntG s.g k c) ∧ SoftEntP s.g c ∧ ∀ x, SoftLab c x → ¬ Δ x
+  disj : SoftDisjM s.soft
 
 theorem SoftHeads.pend {Δ : Nat → Prop} {s : GenSf Map} (h : SoftHeads Δ s) (cb : Nat) : SoftPend Δ s cb :=
-  ⟨h.1, fun k c e => ⟨fun _ => (h.2 k c e).1, (h.2 k c e).1.toSoftEntP, (h.2 k c e).2⟩⟩
+  ⟨h.1, fun k c e => ⟨fun _ => (h.2 k c e).1, (h.2 k c e).1.toSoftEntP, (h.2 k c e).2⟩, h.3⟩
 
 /-- With no entry at `cb`, `SoftPend` is `SoftHeads`. -/
 theorem SoftPend.heads {Δ : Nat → Prop} {s : GenSf Map} {cb : Nat} (h : SoftPend Δ s cb)
     (hn : HoonMap.get s.soft cb = Option.none) : SoftHeads Δ s :=
-  ⟨h.1, fun k c e => ⟨(h.2 k c e).1 (fun hk => by subst hk; rw [hn] at e; cases e), (h.2 k c e).2.2⟩⟩
+  ⟨h.1, fun k c e => ⟨(h.2 k c e).1 (fun hk => by subst hk; rw [hn] at e; cases e), (h.2 k c e).2.2⟩, h.3⟩
+
+theorem SoftPend.mono {Δ Δ' : Nat → Prop} {s : GenSf Map} {cb : Nat} (h : SoftPend Δ s cb) (hs : ∀ x, Δ' x → Δ x) :
+    SoftPend Δ' s cb :=
+  ⟨fun x hx => h.1 x (hs x hx), fun k c e => ⟨(h.2 k c e).1, (h.2 k c e).2.1,
+    fun x hx hd => (h.2 k c e).2.2 x hx (hs x hd)⟩, h.3⟩
 
 /-- **`liftS` is a lift that returns**: the `CM` step on the `Gen` part, `soft.gen` kept; the
 labels it makes are new, so no entry reads them. -/
@@ -170,7 +211,7 @@ theorem liftRet_liftS : LiftRet (Map := Map) (σ := GenSf Map) (fun m => liftS m
   obtain ⟨x, g', e, q⟩ := h
   refine ⟨x, ⟨g', s.soft⟩, by show (m s.g).map _ = _; rw [show m s.g = some (x, g') from e]; rfl, q,
     fun {A E} k hE f => ⟨fun y hy => ?_, fun k' c ec =>
-      ⟨((k.2 k' c ec).1).up f fun y hy hy' => (k.2 k' c ec).2 y hy (hE y hy'), fun y hy hd => ?_⟩⟩⟩
+      ⟨((k.2 k' c ec).1).up f fun y hy hy' => (k.2 k' c ec).2 y hy (hE y hy'), fun y hy hd => ?_⟩, k.3⟩⟩
   · rcases hy with hy | hy
     · exact Nat.lt_of_lt_of_le (k.1 y hy) f.bo
     · exact hy.2
@@ -199,7 +240,8 @@ theorem softAsk_ret {o src : Nat} {ned : Need} {s : GenSf Map} (hs : s.isSoft o 
     | none => rw [e] at hs; cases hs
     | some c =>
       exact ⟨(), ⟨s.g, HoonMap.put s.soft o { c with req := (src, ned) :: c.req }⟩, by simp [softAsk, hd, e], rfl,
-        fun _ hk => softHeads_put hk.1 hk.2 ⟨(hk.2 o c e).1.withReq _, (hk.2 o c e).2⟩⟩
+        fun _ hk => softHeads_put hk.1 hk.2 ⟨(hk.2 o c e).1.withReq _, (hk.2 o c e).2⟩
+          (softDisjM_put hk.3 fun k c' e' hk' => hk.3 o c k c' e e' (Ne.symm hk'))⟩
 
 section WalkS
 variable {f : Nat → Sure S → CMS Map Unit} {I : GenSf Map → Prop} {P : Nat → Sure S → Prop}
@@ -433,21 +475,25 @@ theorem softNew_ret {o kin : Nat} {b : Bell} {rin : Option Noun} {ned : Need} {s
     (hout : kin = 0 → HasB s.g out) (ho : o < s.g.bo) (hoΔ : ¬ Δ o)
     (haux : ∀ a body, aux = some (a, body) → a < s.g.bo ∧ ¬ Δ a)
     (hpl : kin = 2 → UntHop s.g o fun t => t.args = [])
-    (hep : kin = 2 → ∃ a body, aux = some (a, body) ∧ a ≠ o ∧ UntHop s.g a fun _ => True) :
+    (hep : kin = 2 → ∃ a body, aux = some (a, body) ∧ a ≠ o ∧ UntHop s.g a fun _ => True)
+    (hnew : ∀ k c x, HoonMap.get s.soft k = some c → SoftLab c x → x ≠ o ∧ ∀ body, aux ≠ some (x, body)) :
     Ret (softNew o kin b rin ned sur pro out aux) s fun _ s' => s'.g = s.g ∧ SoftPend Δ s' o := by
-  refine ⟨(), _, rfl, rfl, hok.1, fun k c e => ?_⟩
-  simp only [HoonMap.get_put] at e
-  split at e
-  · rename_i ek
-    cases e
-    refine ⟨fun h => absurd ek h, ⟨hk, hout, fun x hx => ?_, hpl, hep⟩, fun x hx => ?_⟩
-    · rcases softLab_new hx with rfl | ⟨body, h⟩
-      · exact ho
-      · exact (haux x body h).1
-    · rcases softLab_new hx with rfl | ⟨body, h⟩
-      · exact hoΔ
-      · exact (haux x body h).2
-  · exact ⟨fun _ => (hok.2 k c e).1, (hok.2 k c e).1.toSoftEntP, (hok.2 k c e).2⟩
+  refine ⟨(), _, rfl, rfl, hok.1, fun k c e => ?_, softDisjM_put hok.3 fun k c' e' _ x hx hx' => ?_⟩
+  · simp only [HoonMap.get_put] at e
+    split at e
+    · rename_i ek
+      cases e
+      refine ⟨fun h => absurd ek h, ⟨hk, hout, fun x hx => ?_, hpl, hep⟩, fun x hx => ?_⟩
+      · rcases softLab_new hx with rfl | ⟨body, h⟩
+        · exact ho
+        · exact (haux x body h).1
+      · rcases softLab_new hx with rfl | ⟨body, h⟩
+        · exact hoΔ
+        · exact (haux x body h).2
+    · exact ⟨fun _ => (hok.2 k c e).1, (hok.2 k c e).1.toSoftEntP, (hok.2 k c e).2⟩
+  · rcases softLab_new hx with rfl | ⟨body, h⟩
+    · exact (hnew k c' _ e' hx').1 rfl
+    · exact (hnew k c' x e' hx').2 body h
 
 /-- **`+soft-bond` at the invariant**, at a block with a soft entry not yet moved (`SoftPend`):
 three hops, the middle one tagged and holding the need in a bond; the entry moves to the middle hop,
@@ -497,7 +543,8 @@ theorem softBond_ret {π : Nat → Nat} {nex : NextL S} {region : List Nat} {s :
       (((untHop_emit hf t1 e1 hn.args).up (by omega) id u2.fr).up (by omega) id u3.fr).up (by omega) (by omega) F4
     refine softHeads_put (fun x hx => Nat.lt_of_lt_of_le (hA x hx) u.bo) (fun k c' e' => ?_)
       ⟨⟨⟨P'.kin, P'.out, fun x hx => ?_, P'.plain, P'.epil⟩, lab.1, U3, U1, fun a body ha => ?_⟩,
-        fun x hx hx' => ?_⟩
+        fun x hx hx' => ?_⟩ (softDisjM_put (softDisjM_del (by rw [so4, so3, so2, so1]; exact hok.3) _)
+          fun k c'' e'' hk x hx hx' => ?_)
     · rw [HoonMap.get_del] at e'
       split at e'
       · cases e'
@@ -518,6 +565,18 @@ theorem softBond_ret {π : Nat → Nat} {nex : NextL S} {region : List Nat} {s :
         · subst h; exact A _ (Or.inr (Or.inr (Or.inl rfl))) hx'
         · exact A x (Or.inr (Or.inr (Or.inr ⟨body, h⟩))) hx'
       exact hl (hA x hx')
+    · -- the moved entry is apart from the others: its new labels are fresh, the rest were the entry's
+      rw [HoonMap.get_del] at e''
+      split at e''
+      · cases e''
+      · rename_i hkc
+        have e3 : HoonMap.get s.soft k = some c'' := by rw [so4, so3, so2, so1] at e''; exact e''
+        have lt'' := (hok.2 k c'' e3).2.1.lt x hx'
+        rcases hx with h | h | h | ⟨body, h⟩
+        · subst h; change s2.g.bo < s.g.bo at lt''; omega
+        · subst h; change s.g.bo < s.g.bo at lt''; omega
+        · exact hok.3 _ c k c'' ec' e3 (Ne.symm hkc) x (Or.inr (Or.inr (Or.inl h))) hx'
+        · exact hok.3 _ c k c'' ec' e3 (Ne.symm hkc) x (Or.inr (Or.inr (Or.inr ⟨body, h⟩))) hx'
 
 /-- **The case `%2` of the soft run returns**, from the totality of the runs of its parts, where
 every direct callee has its need by the memo key, accepted by `+need-ord-alloc-regs` (`CallPre` at
@@ -609,10 +668,13 @@ theorem callLS_ret {env : CallEnv} {rp rq : CGoalL S → List Nat → CMS Map (N
           · refine Ret.bind (liftRet_liftS (emit_ret _ d1 (blkN_jumpOpR _ _ _ _))) fun o g2 h => ?_
             obtain ⟨⟨rfl, u, b', -, bo', -⟩, t⟩ := h
             have k' : SoftHeads Δ g2 := OkUp.up t k1 u.frOff
+            have kg : SoftHeads (AddL Δ g1.g.bo g2.g.bo) g2 := t.grow k1 u.fr
             exact sn _ g2 _ _ u (u.drop.trans d1) b' k' (softNew_ret g2 k' (by omega) nofun
               (by simp only [hasGen_genSf] at *; omega)
               (fun h => by have := hok.1 _ h; have := o1.up.bo; simp only [hasGen_genSf] at *; omega)
-              (fun _ _ h => nomatch h) nofun nofun)
+              (fun _ _ h => nomatch h) nofun nofun fun k c x e hx =>
+                ⟨fun hxo => (kg.2 k c e).2 x hx (Or.inr (by subst hxo; simp only [hasGen_genSf] at *; omega)),
+                  fun _ h => nomatch h⟩)
           · refine Ret.bind (liftRet_liftS (simpleNextL_ret d1 (hg.upw (UpW.of_up o1.up π)))) fun nex g2 h2 => ?_
             obtain ⟨⟨u2, d2, n2⟩, t2⟩ := h2
             refine Ret.bind (kerfRet_S π nex g2 d2 n2 (OkUp.up t2 k1 u2.frOff)) fun x g3 h3 => ?_
@@ -621,12 +683,15 @@ theorem callLS_ret {env : CallEnv} {rp rq : CGoalL S → List Nat → CMS Map (N
             refine Ret.bind (liftRet_liftS (emit_ret _ d3 (blkN_hop rfl b3))) fun o g4 h => ?_
             obtain ⟨⟨rfl, u, b', -, bo', -⟩, t⟩ := h
             have k' : SoftHeads Δ g4 := OkUp.up t k3 u.frOff
+            have kg : SoftHeads (AddL Δ g3.g.bo g4.g.bo) g4 := t.grow k3 u.fr
             exact sn _ g4 _ _ ((u2.trans u3).trans u) (u.drop.trans d3) b' k'
               (softNew_ret g4 k' (by omega) (fun _ => u.blocks _ b3) (by simp only [hasGen_genSf] at *; omega)
                 (fun h => by
                   have := hok.1 _ h; have := o1.up.bo; have := u2.bo; have := u3.bo
                   simp only [hasGen_genSf] at *; omega)
-                (fun _ _ h => nomatch h) nofun nofun)
+                (fun _ _ h => nomatch h) nofun nofun fun k c x e hx =>
+                  ⟨fun hxo => (kg.2 k c e).2 x hx (Or.inr (by subst hxo; simp only [hasGen_genSf] at *; omega)),
+                    fun _ h => nomatch h⟩)
         obtain ⟨u2, d2, b2, k2⟩ := h2
         exact Ret.bind (arg callBlock subNed g2 (o1.up.trans u2) d2 b2 (n1.mono u2.re) k2)
           fun nexArg g3 h3 => tail nexArg g3 h3.1 h3.2.1 h3.2.2.1 h3.2.2.2
@@ -696,7 +761,8 @@ theorem meanS_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {rp rq : CGo
   have k3 := OkUp.up t3 k2 u3.frOff
   refine Ret.bind (liftRet_liftS (emit_ret _ d3 (blkN_hop n3.args n3.th))) fun epil g4 h4 => ?_
   obtain ⟨⟨rfl, u4, b4, r4, bo4, tg4, e4, -⟩, t4⟩ := h4
-  have k4 := OkUp.up t4 k3 u4.frOff
+  -- the hint's run is off the epilogue: no entry it puts has the epilogue for a label
+  have k4 : SoftHeads (AddL Δ g3.g.bo g4.g.bo) g4 := t4.grow k3 u4.fr
   have d4 := u4.drop.trans d3
   have W4 : Up g.g g4.g := ((o1.up.trans u2).trans u3).trans u4
   refine Ret.bind (hq π (CGoalL.next nex'.laz (jmp0 g3.g.bo)) region g4 d4 (W4.below hf)
@@ -704,10 +770,11 @@ theorem meanS_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {rp rq : CGo
   obtain ⟨π5, w5, d5, n5, k5⟩ := h5
   refine Ret.bind (liftRet_liftS (lazyBound_ret (region := region) d5 n5)) fun nexFol2 g6 h6 => ?_
   obtain ⟨⟨u6, d6, n6⟩, t6⟩ := h6
-  have k6 := OkUp.up t6 k5 u6.frOff
+  have k6 : SoftHeads (AddL Δ g3.g.bo g4.g.bo) g6 := OkUp.up t6 k5 u6.frOff
   refine Ret.bind (liftS_soft (emit_ret _ d6 (blkN_hop n6.args n6.th))) fun prol g7 h7 => ?_
   obtain ⟨⟨rfl, u7, b7, r7, bo7, tg7, e7, -⟩, so7⟩ := h7
-  have k7 : SoftHeads Δ g7 := SoftHeads.up k6 so7 u7.fr (fun _ h => h.elim)
+  have k7s : SoftHeads (AddL Δ g3.g.bo g4.g.bo) g7 := SoftHeads.up k6 so7 u7.fr (fun _ h => h.elim)
+  have k7 : SoftHeads Δ g7 := k7s.mono fun _ => Or.inl
   -- the labels of the entry, the prologue and the epilogue, are new: below the counter, off `Δ`
   have hlab : ∀ x, x = g6.g.bo ∨ x = g3.g.bo → x < g7.g.bo ∧ ¬ Δ x := fun x hx => by
     have := ((o1.up.trans u2).trans u3).bo; have := w5.1.bo; have := u6.bo
@@ -737,7 +804,13 @@ theorem meanS_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {rp rq : CGo
         ⟨(), _, rfl, rfl, by simp [GenSf.isSoft, HoonMap.get_put],
           ((softNew_ret g7 k7 (Nat.le_refl _) nofun (hlab _ (Or.inl rfl)).1 (hlab _ (Or.inl rfl)).2
             (fun a bd h => by obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj h); exact hlab _ (Or.inr rfl))
-            (fun _ => hpl) (fun _ => ⟨_, _, rfl, by omega, hep⟩)).at rfl).2⟩
+            (fun _ => hpl) (fun _ => ⟨_, _, rfl, by omega, hep⟩)
+            (fun k c x e hx => ⟨fun hxo => by
+                have := (k6.2 k c (by rw [← so7]; exact e)).1.lt x hx
+                subst hxo; simp only [hasGen_genSf] at *; omega,
+              fun bd h => by
+                obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj h)
+                exact (k7s.2 k c e).2 _ hx (Or.inr (by simp only [hasGen_genSf] at *; omega))⟩)).at rfl).2⟩
         fun _ g8 e8 => ?_
       have n0' : NOK π5 g8.g (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 g6.g.bo⟩ : NextL S) := by rw [e8.1]; exact n0
       exact (softBond_ret (by rw [e8.1]; exact d7) (by rw [e8.1]; exact u7.below B6) n0' e8.2.1 e8.2.2).mono
