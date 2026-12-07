@@ -586,11 +586,14 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     KeepI π (I ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs)) (fun _ => True) []
       (lf (sect nex0 nex1 o0 o1 rb cb cw)) noD (fun _ => [])
       (fun t => I ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))
-  join : ∀ (b : Blob) (l0 l1 : Lazy S) (y : Nat) (th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 →
-    KeepI π (I ((CGoalL.next l0 (jmp0 y), [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs)) (fun _ => True) []
-      (lf (emit b : CM Map Nat)) noD (fun _ => [])
-      (fun n => I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs))
+  /-- Track C9g (C10b 7.1, option (b)): branch 0's hop and the join of `%6` on a goal with no register as ONE
+  step (the join alone is false at `DI`: its hop may make a label reached that branch 0's tree reads). -/
+  hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
+    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : σ) y s1 n s',
+    lf (emit b0 : CM Map Nat) s = some (y, s1) → lf (emit b : CM Map Nat) s1 = some (n, s') →
+    I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
+    I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
   pastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)),
     KeepI π (I ((G, laz :: R, γ) :: Gs)) (fun _ => True) [] (lf (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD
