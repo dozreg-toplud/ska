@@ -222,7 +222,7 @@ in `finTabOK_of_left`); every other record gives the same need at every read cal
 (`recNeed_eq`), and the table's needs are `OrdAlloc` (`envTab_need_alloc`).  Executed before as a
 whole (`tools/hoon/ordalloc.hoon`, `gatefields.py`, `checks/Glue/TopAllocCheck.lean`). -/
 theorem calleeNeedsAlloc_of {F : FinData} (hD : DireParts ArP) (hS : SpRestReach ArP)
-    (hP : RestAll F (UnaryRun ArP)) : CalleeNeedsAlloc (UnaryRun ArP) := by
+    (hP : RestAll (FinRest F) (UnaryRun ArP)) : CalleeNeedsAlloc (UnaryRun ArP) := by
   intro st b e COLE NM CA need sure sof hw hg hh he hcole H b' hb' nb hnb
   obtain ⟨sof0, lv⟩ := gateLeavesAll_of_rest hD hS frameGood17 hP st b e COLE hw hg hh he hcole
   obtain ⟨NM0, CA0, H0⟩ := gateRestAt_of_leaves sof0 hg hh (flagsLoob_good st hg) he hcole (inSc_of_run hw)
