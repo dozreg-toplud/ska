@@ -1879,6 +1879,32 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hl` WHERE `+soft-done` STARTS; `downPar_finishLFCS2` WIRED ON TREAPS (track W28c, 2026-12-07,
+  continuation of W28b, `reports-2026-12-07/track-W28c.md`; 69f9844e).  "Old reach is kept" is the field
+  `UpP.reach` / `FrOff.reach` (`Comp.ReachK` over `Comp.RSince`: reach through blocks made since a
+  bound `L`); `insertHop_ret` asks `o1` to reach `o2` through blocks made after `a` (given at its three
+  sites: `forkLoop_ret` says each kid reaches the join's target); `SoftEntG.hl` made at `+soft-bond`;
+  `Raw.softHl_fin`; along `+soft-done`'s loop `Raw.hl_softDoneL` (K1's `wo_softEmit`) when the earlier
+  entries' labels are off the path.  `softDonePre_of` asks `SoftEmitAsk` ((a) no label the head
+  reaches before `last` is an earlier entry's; (b) `MeanRub`) in place of `hl` per entry.
+  `Raw.downPar_finishLFCS2_treap` (new `Ska/DownParFinOf.lean`): `SoftEntEnd`, `SoftDonePre` but
+  `SoftEmitAsk`, `SoftCntSt` (`softCntSt_of`), `KeyDefFree` (`keyDefFree_finState_treap`) from
+  theorems; it asks `RunEndDPV`, `SoftEmitAsk`, `ArgNoKey` (executed), `hKp` at `pes ≠ ~` only, and the
+  run facts `RunPre`, `SoftCases`, `CovNode`, `BakeRegs`.  `full17_linked` byte-identical.
+- THE MAP OF `hD : DireParts`; `direParts_of` (track T2, 2026-12-07, `reports-2026-12-07/track-T2.md`;
+  87b6f860, 797f47f8).  The two gates' straights come from three model finishes: the whole-subject
+  `finishLUCH env.noRing` (both nomm kinds, through `ringsU` / `ringsH`) and `finishLFCS2` at `pes = ~`
+  and `pes = some`; the cache part of `unaryKeeps` the same (`mono` kept, new `nary` pairs `FinForm`).
+  `Glue/DireMap.lean`: `optTotal_finishLUCH`, `optTotal_unaryForm`, `optTotal_finForm`,
+  `direParts_of` from five named premises: `UnaryLink`, `NaryLink` (the gates' links at `jets-hot =
+  ~`: theorems at the top only THROUGH `hD`, so not yet a replacement), `UnaryFacts` (five clauses of
+  the whole-subject straight, executed), `NaryFacts` (`SoftCntSt`, `DefFirst`, `DownPar`, `ReadsLoop`:
+  executed; at the merge, 5489393b, the pessimized `DefOnceR` left it, a theorem since K1b), `HotKeeps` (`UnaryKeeps` at `jets-hot` not `~`: NOT linked, NOT
+  executed, reachable by the `%jets` poke).  `checks/Ska/DireMapCheck.lean` (80 s): the seven `TotInv`
+  clauses and `ReadsLoop`'s twin on 346 whole-subject, 275 ring-model, 501 plain and 909 pessimized
+  n-ary straights: nothing fails.  Section 7: the rewiring of `hD` (a class `W` of pairs with `PGood6`,
+  `InlEnt`, `AgreeE`) would trade `hD` for three named premises (a decision for the user).
+  `full17_linked` byte-identical.
 - THE PESSIMIZED FINISH: `DefOnceR` AT EVERY `pes`; `hO` GONE (track K1b, 2026-12-07, continuation of
   K1, `reports-2026-12-07/track-K1b.md`; b0ea7d77, 309a7a22).  Test first: `checks/Ska/FinPesCheck.lean`
   (12 s) executes the facts the proof uses at the 909 pessimized finishes of `DoneFinCheck`: nothing
