@@ -512,7 +512,7 @@ theorem medeN_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
     Ret (medeLT lf walk cr nex.th som nex.laz) g fun o g' =>
       Up (HasGen.gen g) (HasGen.gen g') ∧ (HasGen.gen g').drop = false ∧ HasB (HasGen.gen g') o ∧ HasGen.ok Δ g' := by
   refine (medeL_ret hl hw hc nex.th som hd (lok_nodes hn.laz).1
-    (fun e he => ((lok_nodes hn.laz).2 e he).1) hn.args hn.th hk).mono fun o g' h => ?_
+    (lok_nodes hn.laz).2 hn.args hn.th hk).mono fun o g' h => ?_
   obtain ⟨rfl, d, u, b, k⟩ := h
   exact ⟨u, d, b, k⟩
 
@@ -586,7 +586,8 @@ theorem runCopyT (hl : LiftRet lf) {rp : CGoalL S → List Nat → StateT σ Opt
     Ret (rp (CGoalL.next Lp th) region >>= fun nexA => lf (copyL nexA Lb)) g (Post Δ π T g) := by
   refine Ret.bind (hp π (CGoalL.next Lp th) region g hd hf np hk) fun nexA g3 h3 => ?_
   obtain ⟨π2, w3, d3, n3, k3, -⟩ := h3
-  refine (hl.ok (copyN_ret d3 n3 (nb.upw w3)) k3 fun _ _ h => h.1.frOff).mono fun nex g4 h4 => ?_
+  refine (hl.ok (copyN_ret d3 n3 (nb.upw w3)) k3 (fun _ _ h => h.1.frOff)
+    (fb_copyL fun e he => Or.inr ((lok_nodes n3.laz).2 e he).2)).mono fun nex g4 h4 => ?_
   exact ⟨π2, w3.trans (UpW.of_up h4.1.1 π2), h4.1.2.1, h4.1.2.2.1, h4.2, (h4.1.2.2.2.pre w3.1).ent⟩
 
 /-- **The tail returns**, from the totality of its first step and of the run of the first part:
@@ -600,7 +601,7 @@ theorem tailT (hl : LiftRet lf) {cod : Bell → Option Bool} {rp : CGoalL S → 
   unfold tailM
   refine Ret.bind hq fun nexB g1 h1 => ?_
   obtain ⟨π1, w1, d1, n1, k1, e1⟩ := h1
-  refine Ret.bind (hl.ok (pastL_ret d1 n1 hh) k1 fun _ _ h => h.1.frOff) fun nexB' g2 h2 => ?_
+  refine Ret.bind (hl.ok (pastL_ret d1 n1 hh) k1 (fun _ _ h => h.1.frOff) (fb_pastL _ _ _ _)) fun nexB' g2 h2 => ?_
   obtain ⟨⟨u2, d2, n2, t2⟩, k2⟩ := h2
   have w2 : UpW (HasGen.gen g) π (HasGen.gen g2) π1 := w1.trans (UpW.of_up u2 π1)
   -- (a-w): the first part's need meets the second's target, an old one of `T'` or a new label
@@ -625,7 +626,7 @@ theorem emitRunT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
     {region : List Nat} (hd : (HasGen.gen g).drop = false) (hf : Below (HasGen.gen g)) {r : Nat}
     (hr : r < (HasGen.gen g).re) (b : Blob) (hb : BlkN (HasGen.gen g) b) (hk : HasGen.ok Δ g) {T : Nat → Prop} :
     Ret (lf (emit b) >>= fun o => rp (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) g (Post Δ π T g) := by
-  refine Ret.bind (hl.ok (emit_ret b hd hb) hk fun _ _ h => h.2.1.frOff) fun o g1 h1 => ?_
+  refine Ret.bind (hl.ok (emit_ret b hd hb) hk (fun _ _ h => h.2.1.frOff) (FB.emit' _)) fun o g1 h1 => ?_
   obtain ⟨⟨rfl, u1, b1, r1, -, -, e1, n1⟩, k1⟩ := h1
   exact (hp π (CGoalL.next (ofSure (lazyReg r)) (jmp0 (HasGen.gen g).bo)) region g1 (u1.drop.trans hd) (u1.below hf)
     (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, lok_ofSure (sok_reg (by omega)), ntat_ofSure _ _⟩) k1).mono
@@ -683,16 +684,17 @@ theorem hintFrameT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
   -- the run into the epilogue is off it too: no label its soft entries read is the epilogue (track W20)
   refine Ret.bind (hl (emit_ret _ hd (blkN_hop hn.args hn.th))) fun epil g1 h1 => ?_
   obtain ⟨⟨rfl, u1, b1, r1, -⟩, t1⟩ := h1
-  have k1 : HasGen.ok (fun x => Δ x ∨ x = (HasGen.gen g).bo) g1 := HasGen.ok_mono (t1.grow hk u1.frOff)
+  have k1 : HasGen.ok (fun x => Δ x ∨ x = (HasGen.gen g).bo) g1 := HasGen.ok_mono (t1.grow hk u1.frOff (FB.emit' _))
     fun x h => h.elim Or.inl fun e => Or.inr ⟨Nat.le_of_eq e.symm, by have := (u1.below hf) _ (Or.inl b1); omega⟩
   have d1 := u1.drop.trans hd
   refine Ret.bind (hq π (CGoalL.next nex.laz (jmp0 (HasGen.gen g).bo)) region g1 d1 (u1.below hf)
     (show NOK π (HasGen.gen g1) ⟨_, _⟩ from ⟨rfl, b1, hn.laz.up u1, ntat_eb (eb_lwf hn.laz) (Nat.le_refl _)⟩) k1)
     fun nexFol1 g2 h2 => ?_
   obtain ⟨π1, w2, d2, n2, k2, -⟩ := h2
-  refine Ret.bind (hl.ok (lazyBound_ret d2 n2) k2 fun _ _ h => h.1.frOff) fun nexFol2 g3 h3 => ?_
+  refine Ret.bind (hl.ok (lazyBound_ret d2 n2) k2 (fun _ _ h => h.1.frOff) (fb_lazyBound _ _)) fun nexFol2 g3 h3 => ?_
   obtain ⟨⟨u3, d3, n3, rt3⟩, k3⟩ := h3
-  refine Ret.bind (hl.ok (emit_ret _ d3 (blkN_hop n3.args n3.th)) k3 fun _ _ h => h.2.1.frOff) fun prol g4 h4 => ?_
+  refine Ret.bind (hl.ok (emit_ret _ d3 (blkN_hop n3.args n3.th)) k3 (fun _ _ h => h.2.1.frOff) (FB.emit' _))
+    fun prol g4 h4 => ?_
   obtain ⟨⟨rfl, u4, b4, r4, -, -, e4, ne4⟩, k4⟩ := h4
   have W : UpW (HasGen.gen g) π (HasGen.gen g4) π1 :=
     ((UpW.of_up u1 π).trans w2).trans (UpW.of_up (u3.trans u4) π1)
