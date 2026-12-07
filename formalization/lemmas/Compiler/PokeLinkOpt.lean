@@ -163,8 +163,10 @@ theorem optTotal_of_kidPass (hP : ∀ fuel, PassKeepsKid (TreapMap mugF) fuel) {
 straights of `optTotal_finishLFCS2_treap`): `TotInv`, a robust kid of level `3` at every raw bad block
 (EXECUTED, track O48b, with twin-free levels, which the Prop's levels contain), `RubLoop` (EXECUTED, tracks
 O50 and O50b: `+remove-useless-branching` drops no jump of a reachable block at the maps the loop hands to it),
-and ONE OPEN per-pass fact: `+remove-empty-middle` keeps `RobustKids` (`MidKeeps`; `+remove-hops` is proved,
-`Opt.kidAtR_hops`, and `+remove-useless-branching` on a `RubSafe` map, `rubKeeps_robust`). -/
+and ONE per-pass fact: `+remove-empty-middle` keeps `RobustKids` (`MidKeeps`; `+remove-hops` is proved,
+`Opt.kidAtR_hops`, and `+remove-useless-branching` on a `RubSafe` map, `rubKeeps_robust`).  Track O50d: that fact
+is FALSE (`witCopyRelay`, see `MidKeeps`), so this theorem rests on a false hypothesis until the levels record a
+COPY decision. -/
 theorem readsLoop_of_robust (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
     {s : Straight (TreapMap mugF)} (hJ : Opt.TotInv s.blocks)
     (hK : ∀ B, Opt.Reach s.blocks B → Opt.BadAt s.nargs s.blocks B →
