@@ -315,7 +315,11 @@ the whole's entry (`AgreeGA`, `runOKGen_park`'s pattern); `q`'s `+mink` is never
 parked half's sure need is `bunt`).  EXECUTED (`BakeDirCheck`, section `The parked half`): at the 13
 sites of the members where `p` is pure, `p` is `[1 k]` (fills the entry), `[0 1]` or of `consShape`
 (keeps it); it is used at members 1 to 6, 9 and 10 (`HalfAnn`), and the contract holds there (the
-520 runs of section `DirFrag`). -/
+520 runs of section `DirFrag`).  Track B11: the semantics of block `o+1` is proved
+(`Comp.consFill_park`: `p`'s front at `o+1` under the code's view there fills the split's half,
+then `+split`'s block; `cs_goal_cons`, `ConsSemPre`, `semCoreG_consG` take a split's half apart from
+`p`'s goal and the step `ConsFill`); left: the structural side (`ConsHow` with the parking block)
+and the view `EntView` at `o+1` from the copy. -/
 def ParkHalf (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (spl : ConsWay)

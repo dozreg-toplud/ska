@@ -499,6 +499,67 @@ theorem consFill_refl (lib : Lib) (Qp : Wit) (hed : Lazy S) (jq : Jmp) (L : Lazy
     (nex : NextL S) : ConsFill (Map := Map) lib Qp hed hed.sure jq jq L g0 g2 g1 nex :=
   fun _ _ _ _ _ _ _ _ _ _ _ _ _ R _ _ _ _ _ _ fx hH => ⟨fun _ => ⟨R, rfl, hH, fun _ _ _ => rfl⟩, fun nf => absurd fx nf⟩
 
+/-- **The step from `jq = jmp0 o` to `jo` is a block `o` that fills `hs`**
+(B11): from the entry semantics of `o` (its fill from `ned`, the first part's
+witness `dp` and its value, then `hop jo`). -/
+theorem consFill_entA (lib : Lib) {Qp : Wit} {hed : Lazy S} {hs : Sure S} {o : Nat} {jo : Jmp} {L : Lazy S}
+    {g0 g2 g1 : Gen Map} {nex : NextL S}
+    (E : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+      ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
+        NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+        (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+      ∀ (st' : σ) (t : Trace) (x : Noun) (dp : Need) (wp : Noun), Qp s x dp wp →
+        EntA lib O c gul st' t (Need.pair (Need.pair ned dp) Need.none) g2.re [hs] o [] (Termin.hop jo)
+          (C (C s0 wp) x) x) :
+    ConsFill (Map := Map) lib Qp hed hs (jmp0 o) jo L g0 g2 g1 nex := by
+  intro cf hcf c ned σ O gul s0 s hned ag st' t R x dp wp hq hn hd _ _
+  obtain ⟨A, hf, hj⟩ := E cf hcf c ned σ O gul s0 s hned ag st' t x dp wp hq
+  have HN : HoldsN (Need.pair (Need.pair ned dp) Need.none) R (C (C s0 wp) x) := ⟨⟨hn, hd⟩, trivial⟩
+  refine ⟨fun fh => ?_, fun nf => ?_⟩
+  · obtain ⟨R', ru, hh, k⟩ := (hf R HN).1 (fun L' hL' => by rw [List.mem_singleton.mp hL']; exact fh)
+    refine ⟨R', by rw [hj R HN, ru [] (Termin.hop jo), execBlob_hop], (hh hs (List.mem_singleton_self _)).1,
+      fun z hz hs' => k z ?_ ?_⟩
+    · rcases hz with h | h | h
+      · exact Or.inr h
+      · exact Or.inl (Or.inl (Or.inl h))
+      · exact Or.inl (Or.inl (Or.inr h))
+    · intro L' hL'; rw [List.mem_singleton.mp hL']; exact hs'
+  · rw [hj R HN]; exact (hf R HN).2 ⟨hs, List.mem_singleton_self _, nf⟩ [] (Termin.hop jo)
+
+/-- **The parked half's block is the step** (B11): when `+past` parked the
+first part's half `hs` at `o` (the first part's goal `[bunt ~ [o hs]]`, the
+block `o = [hop jo]` emitted before the second part, which jumps to `o`), the
+first part's front at `o` (`FrontsG`, not re-pointed) under the code's view
+of `o` as the first part's result `np` sees it (`V`: the whole's entry at `o`
+when the first part keeps it, else `o`'s block) makes `ConsFill`
+(`entA_front_view`, `consFill_entA`). -/
+theorem consFill_park (lib : Lib) {Qp : Wit} {hs : Sure S} {o : Nat} {jo : Jmp} (hjo : jo.args = [])
+    {L : Lazy S} {g0 g2 g3 g1 : Gen Map} {np nex : NextL S}
+    (Sp : FrontsG (Map := Map) Qp false g2 g3 (mk Sure.bunt [] [(o, ofSure hs)]) np) (NR : ¬ RepointG g2 g3 o)
+    (hb : HoonMap.get g2.blocks o = some ⟨[], [], Termin.hop jo⟩)
+    (hc3 : ∀ k, k < g3.re → HoonMap.get g1.cond k = HoonMap.get g3.cond k) (re3 : g3.re ≤ g1.re)
+    (hnP : ∀ ned, NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+      NedOK g2.re g3.re (SuOf np.laz) (GoalReg (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S)) ned)
+    (V : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+      ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
+        NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
+        (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+      ∀ (st' : σ) (t' : Trace), EntView lib O c gul st' t' cf ned g3 np.laz o s0 s) :
+    ConsFill (Map := Map) lib Qp (mk Sure.bunt [] [(o, ofSure hs)]) hs (jmp0 o) jo L g0 g2 g1 nex := by
+  refine consFill_entA lib (fun cf hcf c ned σ O gul s0 s hned ag st' t x dp wp hq => ?_)
+  have eE : entries (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) = [(o, ofSure hs)] := by
+    simp [entries, bondEntries, forkEntries, entries_ofSure]
+  have ho : o ∈ (entries (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S)).map Prod.fst := by simp [eE]
+  rcases Sp o ho with ⟨F, hF, FP⟩ | ⟨hr, _⟩
+  · have E := entA_front_view hF (FP cf (cs_hc hcf re3 hc3)) hb (V cf hcf c ned σ O gul s0 s hned ag st' t)
+      (hnP ned hned) hq
+    have e1 : suresAt (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) o = [hs] := by
+      unfold suresAt; rw [eE]; simp [ofSure, sure_mk]
+    rw [e1, show gsE false (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) = Need.none from rfl, List.map_nil,
+      renJmp_nil _ hjo] at E
+    exact E
+  · exact absurd hr NR
+
 /-- **`SemG` of the general cons** (B9: at the parts' tones, `cs_goal_cons`;
 the second part pure only where the first's half can fail, `Mq`). -/
 theorem semG_consG (M : MinkCC lib P K f fp fq) (Mq : MinkEq lib (fun s => P s ∧ ∃ x, ¬ FitsS hed.sure x) fq q)
@@ -669,6 +730,17 @@ theorem MinkEq.sub {lib : Lib} {P P' : Noun → Prop} {f : Noun} {nm : Nomm} (h 
     (hP : ∀ s, P' s → P s) : MinkEq lib P' f nm := fun s hs => h s (hP s hs)
 
 end Asm
+
+#check @cs_goal_cons
+#check @nec_consG
+#check @ConsSemPre
+#check @ConsFill
+#check @consFill_refl
+#check @consFill_entA
+#check @consFill_park
+#check @semG_consG
+#check @semGW_consG
+#check @semCoreG_consG
 
 end Comp
 end SkaModel

@@ -119,14 +119,62 @@ theorem AgreeGA.conv {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} 
     (hm : ∀ z, NMem N1 z → NMem N2 z ∨ z < g1.re) : AgreeGA lib O c gul st t cond N1 g0 g1 laz x1 s :=
   ⟨h.1, fun o ho l => let ⟨B, th, hb, hE⟩ := h.2 o ho l; ⟨B, th, hb, hE.conv hh hm⟩⟩
 
+/-- **What the code shows at one label `o` of a result `laz`** (B11): a jump
+into `o` is the entry semantics of `laz`'s needs there, when `o` is a label of
+`laz`, else `o`'s block is the final state's. -/
+def EntView (lib : Lib) {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
+    (cf : Map (Nat × List Nat)) (ned : Need) (g : Gen Map) (laz : Lazy S) (o : Nat) (s0 s : Noun) : Prop :=
+  (o ∈ (entries laz).map Prod.fst → ∃ B th, HoonMap.get g.blocks o = some ⟨[], B, Termin.hop th⟩ ∧
+    EntA lib O c gul st t ned g.re (suresAt laz o) o (B.map (renPole (unproxy cf)))
+      (Termin.hop (renJmp (unproxy cf) th)) s0 s) ∧
+  (o ∉ (entries laz).map Prod.fst → HoonMap.get c.blocks o = (HoonMap.get g.blocks o).map (unproxyBlob cf))
+
+theorem AgreeGA.view {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
+    {cf : Map (Nat × List Nat)} {ned : Need} {g0 g1 : Gen Map} {laz : Lazy S} {s0 s : Noun} {o : Nat}
+    (h : AgreeGA lib O c gul st t cf ned g0 g1 laz s0 s) (l : g0.bo ≤ o) (u : o < g1.bo) :
+    EntView lib O c gul st t cf ned g1 laz o s0 s :=
+  ⟨fun hk => h.2 o hk l, fun hk => h.1 o l u hk⟩
+
+/-- **A run's front at a goal label, under the code's view there** (B11, the
+front case of `agreeGA_seven`): a jump into the goal entry's block `o` (body
+`Bq` before the run, `F ++ Bq` after) fills the goal's needs at `o` from
+`ned`, the run's witness `dp` and the goal registers, then runs `Bq`. -/
+theorem entA_front_view {Qp : Wit} {x : Bool} {g1 g2 : Gen Map} {Lx : Lazy S} {nex : NextL S} {o : Nat} {F Bq : List Pole}
+    {th : Jmp} (hF : FrontBlk g1 g2 o F)
+    {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {cf : Map (Nat × List Nat)} {ned : Need}
+    (FP : FrontLG (Map := Map) Qp (SuOf nex.laz) (GoalReg Lx) (gsE x Lx) g1.re g2.re (suresAt nex.laz o)
+      (F.map (renPole (unproxy cf))) (suresAt Lx o))
+    (hb1 : HoonMap.get g1.blocks o = some ⟨[], Bq, Termin.hop th⟩)
+    {st : σ} {t : Trace} {s0 s u : Noun} {dp : Need} {wp : Noun}
+    (V : EntView lib O c gul st t cf ned g2 nex.laz o s0 s)
+    (hned : NedOK g1.re g2.re (SuOf nex.laz) (GoalReg Lx) ned) (hp : Qp s u dp wp) :
+    EntA lib O c gul st t (Need.pair (Need.pair ned dp) (gsE x Lx)) g1.re (suresAt Lx o) o
+      (Bq.map (renPole (unproxy cf))) (Termin.hop (renJmp (unproxy cf) th)) (C (C s0 wp) u) u := by
+  have hb2 := hF Bq (Termin.hop th) hb1
+  have base : EntA lib O c gul st t ned g2.re (suresAt nex.laz o) o
+      ((F ++ Bq).map (renPole (unproxy cf))) (Termin.hop (renJmp (unproxy cf) th)) s0 s := by
+    by_cases hk : o ∈ (entries nex.laz).map Prod.fst
+    · obtain ⟨B2, th2, hb3, E⟩ := V.1 hk
+      rw [hb2] at hb3
+      simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hb3
+      obtain ⟨rfl, rfl⟩ := hb3
+      exact E
+    · rw [suresAt_nil hk]
+      refine EntA.ofBlock (A := []) ?_ fillSemL_nil_nil
+      rw [V.2 hk, hb2]
+      simp [unproxyBlob, renBlob, renFin]
+  rw [List.map_append] at base
+  exact base.front (fun A hA => FP lib σ O c gul st t ned A s0 s u dp wp hned hp hA)
+    (fun R (hR : HoldsN (Need.pair (Need.pair ned dp) (gsE x Lx)) R (C (C s0 wp) u)) => hR.1.1)
+
 /-- **`q`'s agreement from the whole's and `p`'s fronts** (`[7 p q]`, `p`
 with any flag `x`, since C16: with `x = true` the fills of `q`'s lazy blocks
-read `q`'s result's sure registers, `gsE true nx.laz`, which hold `q`'s
+read `q`'s result's sure registers, `gsE true Lx`, which hold `q`'s
 subject `u`; README Gaps 12 item 12 (u)): at a fresh lazy block `o` of `q`, `p` either put ops in
 front (the whole's entry semantics at `o`, or `o`'s block when `p`'s result
 has no entry there, then `p`'s front) or re-pointed it (`p`'s `FrontRG`),
 and either way a jump into `o` runs as a fill of `q`'s needs at `o` from
-`ned`, `p`'s witness `dp` and the goal registers `gsE x nx.laz`, then `q`'s body.  This is the step of
+`ned`, `p`'s witness `dp` and the goal registers `gsE x Lx`, then `q`'s body.  This is the step of
 `runOKLB_seven`'s `core` that phase F needs, in the entry-semantics form. -/
 theorem agreeGA_seven {Qp : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Fp : FrameG (Map := Map) nx.laz nx.th Qp g1 g2 nex) (Sp : FrontsG (Map := Map) Qp x g1 g2 nx.laz nex)
@@ -154,22 +202,7 @@ theorem agreeGA_seven {Qp : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL
   · obtain ⟨lt, Bq, th, hb1⟩ := qlab o ho l
     refine ⟨Bq, th, hb1, ?_⟩
     rcases Sp o ho with ⟨F, hF, FP⟩ | ⟨_, FR⟩
-    · have hb2 := hF Bq (Termin.hop th) hb1
-      have base : EntA lib O c gul st t ned g2.re (suresAt nex.laz o) o
-          ((F ++ Bq).map (renPole (unproxy cf))) (Termin.hop (renJmp (unproxy cf) th)) s0 s := by
-        by_cases hk : o ∈ (entries nex.laz).map Prod.fst
-        · obtain ⟨B2, th2, hb3, E⟩ := (ag st t).2 o hk (by omega)
-          rw [hb2] at hb3
-          simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hb3
-          obtain ⟨rfl, rfl⟩ := hb3
-          exact E
-        · rw [suresAt_nil hk]
-          refine EntA.ofBlock (A := []) ?_ fillSemL_nil_nil
-          rw [(ag st t).1 o (by omega) (by omega) hk, hb2]
-          simp [unproxyBlob, renBlob, renFin]
-      rw [List.map_append] at base
-      exact base.front (fun A hA => FP cf hcf lib σ O c gul st t ned A s0 s u dp wp hned hp hA)
-        (fun R (hR : HoldsN (Need.pair (Need.pair ned dp) (gsE x nx.laz)) R (C (C s0 wp) u)) => hR.1.1)
+    · exact entA_front_view hF (FP cf hcf) hb1 ((ag st t).view (by omega) (by omega)) hned hp
     · obtain ⟨B0, fin0, hb0, FR⟩ := FR
       rw [hb1] at hb0
       simp only [Option.some.injEq, Blob.mk.injEq, true_and] at hb0
@@ -194,6 +227,11 @@ theorem agreeGA_seven {Qp : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL
       have E := FR cf hcf lib σ O c gul ned s0 s u dp wp hned hp (fun st' t' => (ag st' t').restrict hbo) hent st t
       simp only [unproxyBlob, renBlob, renFin] at E
       exact E
+
+#check @EntView
+#check @AgreeGA.view
+#check @entA_front_view
+#check @agreeGA_seven
 
 end Comp
 end SkaModel
