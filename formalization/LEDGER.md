@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `ArgLt` WHERE `+fork` STARTS; `SoftCntSt` A THEOREM (track W28b, 2026-12-07, continuation of W28,
+  `reports-2026-12-07/track-W28b.md`; 12b6276f .. 42253bce).  `Raw.argLt_forkStart` (at the state after
+  the `%6`'s `+re`, from `ArgC` at a state the run grew from: `argC_gen0`; C8's premise (iv) is its
+  first conjunct), `Raw.argLt_of_up`.  `Raw.softCntSt_of` (new `Ska/SoftCntStOf.lean`, under `RunPre`,
+  `SoftCases`, `CovNode`): `src` is W25's `softTop_fin`; `plain` from two new fields of the soft run's
+  invariant, `SoftEntP.call` (at kin 0 `plain` holds the call-op into `pro`: put by `+soft-new`, kept by
+  `FrOff`; `softNew_ret` takes `hcall`) and `SoftEntG.pne` (`plain ≠ head`).  `Raw.softDonePre_of`:
+  `ArgLt` and `head ≠ last` proved; left per entry where its `+soft-emit` starts: `hl` (`head` reaches
+  `last`: needs "old reach is kept" through `+insert-hop`) and `MeanRub`.  `full17_linked`
+  byte-identical.
 - `+fork` ADDS ITS RESULT TREES' VIRTUAL PARAMETERS; `CondSite` FROM THE RUN CLAUSE (track C8, 2026-12-07,
   `reports-2026-12-07/track-C8.md`; 115c58e1 .. fba2a067).  `FS` gets `kj` (every register from `R` on
   that a jump passes is a kids' register at that jump's label); C7's mutual induction generalized (its
