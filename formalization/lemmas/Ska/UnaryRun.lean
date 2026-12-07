@@ -72,7 +72,7 @@ theorem kgId (Γ : Type) : KUStepsG (Γ := Γ) S Map id (fun m => m) (fun _ _ =>
   hopJoin := by intros; trivial
   pastFork := by intros; exact keepI_true
   rst {_ _ γ _} _ h := ⟨γ, h, trivial⟩
-  ckAny _ γ := ⟨γ, trivial⟩
+  ckAny _ _ γ := ⟨γ, trivial⟩
 
 /-! ## The run's own cases -/
 
