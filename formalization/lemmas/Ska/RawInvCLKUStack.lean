@@ -177,11 +177,11 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hpastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map) x s', liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s') →
       DI ((G, laz :: R, γ) :: Gs) s → DI ((G, x :: R, γ) :: Gs) s')
-    (hlazyShut : ∀ (o : Nat) (laz : Lazy S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-      LL laz s.g → lazyShutS o laz s = some (x, s') → DI ((G, laz :: R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR laz) →
-      DI ((G, x :: R, γ) :: Gs) s')
+    (hlazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+      LL laz s.g → lazyShutS o laz s = some (x, s') → DI ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s →
+      GXl s.g.re (Rq s.soft ++ sarR laz) → DI ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s')
     (hkerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th → ∀ (s : GenSf Map) x s',
-      kerfS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR nex.laz) →
+      LL nex.laz s.g → kerfS nex s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ sarR nex.laz) →
       DI ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s')
     (hsoftBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
       ∀ (s : GenSf Map) x s', Comp.softBond nex region s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s →
@@ -226,7 +226,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   hopJoin := hhopJoin
   pastFork cod laz nom G R γ Gs := fun s x s' _ e i _ => hpastFork cod laz nom G R γ Gs s x s' e i
   lazyShut o laz G R γ Gs := fun s x s' p e i gx => hlazyShut o laz G R γ Gs s x s' p e i (gxl_of_gxd gx)
-  kerf nex R γ Gs hj := fun s x s' _ e i gx => hkerf nex R γ Gs hj s x s' e i (gxl_of_gxd gx)
+  kerf nex R γ Gs hj := fun s x s' p e i gx => hkerf nex R γ Gs hj s x s' p e i (gxl_of_gxd gx)
   softBond nex region R γ Gs hj := fun s x s' _ e i gx => hsoftBond nex region R γ Gs hj s x s' e i (gxl_of_gxd gx)
   meanBond prol b subNed t aux region R γ Gs := fun s x s' _ e i gx =>
     hmeanBond prol b subNed t aux region R γ Gs s x s' e i (gxl_of_gxd gx)

@@ -1,4 +1,5 @@
 import lemmas.Ska.DownParVRunSoft
+import lemmas.Ska.DownParVRunFork
 import lemmas.Ska.SoftWalkNodes
 
 /-!
@@ -346,6 +347,171 @@ end W
 #check @kcsDIW_medeGate
 #check @kcsDIW_kernGate
 #check @kcsDIW_collapseGate
+
+
+/-! ## The four asks -/
+
+/-- **The nodes of a tree of the stack**: every node's registers are virtual parameters of the stack at its
+label, below `re`. -/
+theorem nodes_tree {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {laz : Lazy S} {t : Nat} {e0 : GEl S Γ}
+    (D : DI Gs s) (he0 : e0 ∈ Gs) (hsub : ∀ x ∈ treeEs laz t, x ∈ elEs e0) :
+    Nodes (fun oL sur => ∀ p, NMem sur.ned p → p < s.g.re ∧ p ∈ elsV Gs oL) t laz := by
+  have h : ∀ x ∈ treeEs laz t, ∀ p, NMem x.2.sure.ned p → p < s.g.re ∧ p ∈ elsV Gs x.1 := fun x hx p hp =>
+    have hv : p ∈ elsV Gs x.1 := mem_elsV.mpr ⟨e0, he0, x, hsub x hx, rfl, (mem_flatten _ _).mpr hp⟩
+    ⟨D.vlt _ _ (Or.inr hv), hv⟩
+  exact ⟨h (t, laz) (List.mem_cons_self ..), fun e he => h e (List.mem_cons_of_mem _ he)⟩
+
+/-- **`+kern` at `DI`** (track C9g): at a stack holding the walked tree (every node below `bo`, its registers
+virtual parameters of the stack at its label), `+kern` keeps `DI`; its register is the old `re`, which
+no jump passes and which is below the new `re`; `bo` is kept. -/
+theorem di_kernS {Γ : Type} {Gs : List (GEl S Γ)} {o : Nat} {laz : Lazy S} {s s' : GenSf Map} {r : Nat}
+    (e : kernS o laz s = some (r, s')) (D : DI Gs s)
+    (hn : Nodes (fun oL sur => oL < s.g.bo ∧ ∀ p, NMem sur.ned p → p < s.g.re ∧ p ∈ elsV Gs oL) o laz) :
+    r = s.g.re ∧ DI Gs s' ∧ ArgLt s'.g.blocks s.g.re ∧ s.g.re < s'.g.re ∧ s'.g.bo = s.g.bo := by
+  unfold kernS at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨r1, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+  obtain ⟨rfl, rfl⟩ := re_eq e1'
+  dsimp only at e
+  rw [bindS_apply, getS_apply] at e
+  dsimp only [Option.bind] at e
+  rw [if_neg (by simp [D.rg.drop])] at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨u, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have D1 := D.quiet (g' := { s.g with re := s.g.re + 1 }) (quiet_re _) (Nat.le_succ _)
+  have I1 : DIW Gs s.g.re (s.g.re + 1) { s.g with re := s.g.re + 1 } ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ :=
+    ⟨D1, Quiet.refl _, Nat.le_refl _, D.arg, D1.rg.lab⟩
+  have W := (kcsN_walkLazyS (I := DIW Gs s.g.re (s.g.re + 1) { s.g with re := s.g.re + 1 })
+    (Q := fun oL sur => oL < s.g.bo ∧ ∀ p, NMem sur.ned p →
+      p < s.g.re + 1 ∧ AskV Gs s.g.re ({ s.g with re := s.g.re + 1 } : Comp.Gen Map).blocks oL p)
+    (fun oL sur hq => kcsDIW_kernGate s.g.re o oL sur hq.1 (Nat.le_succ _) hq.2) o laz
+    (nodes_mono (fun oL sur h => ⟨h.1, fun p hp => ⟨Nat.lt_succ_of_lt (h.2 p hp).1, Or.inl (h.2 p hp).2⟩⟩) hn)).keep
+    _ _ _ e2 I1
+  exact ⟨rfl, W.1, W.2.2.2.1, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) W.2.2.1, W.2.1.2⟩
+
+/-- A register of the kerned tree at `o` (`ofSure ⟨this r, ∅⟩`): `r` at `o`. -/
+theorem tw_kerned {t z q r : Nat} (hw : TW (treeEs (ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure S)) t) z q) :
+    z = t ∧ q = r := by
+  obtain ⟨x, hx, h1, h2⟩ := hw
+  simp only [treeEs, entries_ofSure, List.mem_singleton] at hx
+  subst hx
+  simp [ofSure, flattenNeed] at h2
+  exact ⟨h1.symm, h2⟩
+
+/-- **`hkerf` of `kuStepsGS_of` at `DI`** (track C9g): the kerf's hop takes the top's trees (`di_hop`),
+`+kern` asks at the tree's soft nodes (`di_kernS`), the kerned register (fresh, no jump passes it) is the
+new root at the hop.  Needs the tree's labels below `bo` (`LL`, the field's pre). -/
+theorem di_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hth : NoA nex.th)
+    (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (hll : LL nex.laz s.g) (e : kerfS nex s = some (x, s'))
+    (D : DI ((nex.goal, R, γ) :: Gs) s) :
+    DI ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' := by
+  unfold kerfS at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨o, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  dsimp only at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨r, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have D1 := di_hop _ nex.laz nex.th R γ Gs rfl (fun j hj => by simp [getJmps] at hj; subst hj; exact hth) rfl s o s1 e1 D
+  have hb1 : s.g.bo ≤ s1.g.bo := by
+    obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+    exact (rb_emit _ _ _ _ e1').2
+  have hoB : o < s1.g.bo := (D1.fit _ (List.mem_cons_self ..) _ _ rfl).2.1
+  have NT := nodes_tree D1 (List.mem_cons_self ..) (t := o) (laz := nex.laz)
+    (fun x hx => by simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hx)
+  obtain ⟨rfl, D2, hA, hlt, hbo2⟩ := di_kernS e2 D1
+    ⟨⟨hoB, NT.1⟩, fun e he => ⟨Nat.lt_of_lt_of_le (hll.2 e he) hb1, NT.2 e he⟩⟩
+  refine D2.subFresh hA (fun e' he' z q hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · rcases elEs_next_riders (a := nex.laz) hw with hw | hw
+      · obtain ⟨rfl, rfl⟩ := tw_kerned hw
+        exact Or.inr ⟨Nat.le_refl _, hlt, by rw [hbo2]; exact hoB⟩
+      · exact Or.inl ⟨_, List.mem_cons_self .., hw⟩
+    · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hw⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · cases hg; exact ⟨_, List.mem_cons_self .., _, rfl⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', laz', hg⟩
+
+/-- **`hlazyShut` of `kuStepsGS_of` at `DI`** (track C9g): the rider, read at the goal's target `o`, kerned
+there (`di_kernS`); its register (fresh) is the new rider's root at `o`.  Needs the rider's labels below
+`bo` (`LL`) and the goal's target to be `o` (the field). -/
+theorem di_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : Lazy S) (s' : GenSf Map) (hll : LL laz s.g) (e : lazyShutS o laz s = some (x, s'))
+    (D : DI ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s) : DI ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' := by
+  unfold lazyShutS withSoft at e
+  dsimp only at e
+  split at e
+  · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact D
+  rw [bindS_apply] at e
+  obtain ⟨⟨r, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have hoB : o < s.g.bo := (D.fit _ (List.mem_cons_self ..) _ _ rfl).2.1
+  have hsub : ∀ x ∈ treeEs laz o, x ∈ elEs ((CGoalL.next l0 (jmp0 o), laz :: R, γ) : GEl S Γ) := fun x hx => by
+    simp only [elEs, List.flatMap_cons, List.mem_append]
+    exact Or.inr (Or.inl (by simpa [riderEs, gTgts, treeEs, jmp0] using hx))
+  have NT := nodes_tree D (List.mem_cons_self ..) hsub
+  obtain ⟨rfl, D2, hA, hlt, hbo2⟩ := di_kernS e2 D ⟨⟨hoB, NT.1⟩, fun e he => ⟨hll.2 e he, NT.2 e he⟩⟩
+  refine D2.subFresh hA (fun e' he' z q hw => ?_) (fun e' he' laz' th' hg => ?_) (fun e' he' => ?_)
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · obtain ⟨y, hy, h1, h2⟩ := hw
+      simp only [elEs, List.flatMap_cons, List.mem_append] at hy
+      rcases hy with hy | hy | hy
+      · exact Or.inl ⟨_, List.mem_cons_self .., y, by simp only [elEs, List.flatMap_cons, List.mem_append]; exact Or.inl hy, h1, h2⟩
+      · obtain ⟨rfl, rfl⟩ := tw_kerned (t := o) ⟨y, by simpa [riderEs, gTgts, treeEs, entries_ofSure, jmp0] using hy, h1, h2⟩
+        exact Or.inr ⟨Nat.le_refl _, hlt, by rw [hbo2]; exact hoB⟩
+      · exact Or.inl ⟨_, List.mem_cons_self .., y, by
+          simp only [elEs, List.flatMap_cons, List.mem_append]; exact Or.inr (Or.inr hy), h1, h2⟩
+    · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hw⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · cases hg; exact ⟨_, List.mem_cons_self .., _, rfl⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', laz', hg⟩
+  · rcases List.mem_cons.mp he' with rfl | he'
+    · exact ⟨_, List.mem_cons_self .., fun _ => elOK_next _ _ _ _ _⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', id⟩
+
+/-- **`hmede` of `kuStepsGS_of` at `DI`** (track C9g): the mede's hop takes the top's trees (`di_hop`), its
+walk asks only after an op in the entry's head (`kcsDIW_crashInl`: the head has a block, so no `LL`), and
+the top's tree becomes the bunt tree (`di_drop`). -/
+theorem di_mede {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hth : NoA th) (s : GenSf Map) (o : Nat) (s' : GenSf Map) (e : medeLS th som laz s = some (o, s'))
+    (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) : DI ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' := by
+  unfold medeLS at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨o1, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  dsimp only at e
+  have D1 := di_hop _ laz th R γ Gs rfl (fun j hj => by simp [getJmps] at hj; subst hj; exact hth) rfl s o1 s1 e1 D
+  rw [bindS_apply, getS_apply] at e
+  dsimp only [Option.bind] at e
+  rw [if_neg (by simp [D1.rg.drop])] at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨u, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have NT := nodes_tree D1 (List.mem_cons_self ..) (t := o1) (laz := laz)
+    (fun x hx => by simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hx)
+  have W := (kcsN_walkLazyS (I := DIW ((CGoalL.next laz (jmp0 o1), R, γ) :: Gs) s1.g.re s1.g.re s1.g)
+    (Q := fun oL sur => ∀ p, NMem sur.ned p → p < s1.g.re ∧ AskV ((CGoalL.next laz (jmp0 o1), R, γ) :: Gs) s1.g.re s1.g.blocks oL p)
+    (fun oL sur hq => kcsDIW_medeGate som oL sur (Nat.le_refl _) hq) o1 laz
+    (nodes_mono (fun oL sur h p hp => ⟨(h p hp).1, Or.inl (h p hp).2⟩) NT)).keep _ _ _ e2
+    ⟨D1, Quiet.refl _, Nat.le_refl _, D1.arg, D1.rg.lab⟩
+  exact di_drop laz (jmp0 o1) R γ Gs _ W.1
+
+#check @nodes_tree
+#check @di_kernS
+#check @tw_kerned
+#check @di_kerf
+#check @di_lazyShut
+#check @di_mede
+#print axioms di_kerf
+#print axioms di_lazyShut
+#print axioms di_mede
 
 end Raw
 end SkaModel
