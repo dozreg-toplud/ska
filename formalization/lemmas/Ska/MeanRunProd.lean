@@ -9,9 +9,10 @@ The coordinator's decision (report W28m, 7.1): `MI` runs WITH `DI`, as the produ
 **`kuStepsGS_DIMI`**: `KUStepsGS` of the product from `DI`'s bundle (`Kd`, open: C-track's `RunEndDPV`)
 and `MI`'s fields, each through `keepI_and`.  The fields of `MI` proved (W28k-W28n): `past`, `same`/`sameS`,
 `forl`, **`split`** (`mi_split` at `DI`'s `drop = false`), `simpleNext`, `pastIf`, `lazyBound`, `hop`,
-`pastFork`, `rst`/`ckAny`, `leap`, `drop`; **`copy`** from ONE named fact, `CopyOneSide` of the goal's tree
-and the first rider wherever the product holds at a `+copy` (`hCopy`, `mi_copy`; executed, not a consequence of
-the product, and false at some abstract states of it: it must become a clause of the run, report W28n).  The
+`pastFork`, `rst`/`ckAny`, `leap`, `drop`; **`copy`**, **`copyAll`** from ONE named fact, `CopyOneSide` of
+the goal's tree and the riders a merge takes wherever the product holds there (`hCopy`, `mi_copy`, `mi_copyAll`;
+EXECUTED at the gated copies, not a consequence of the product, and false at some abstract states of it: it
+must become a clause of the run, report W28n).  The
 others are premises of `kuStepsGS_DIMI`, each in the relative form (the product before the step, `DI` after
 it, to `MI` after it).
 -/
@@ -44,8 +45,8 @@ the open ones are premises in the relative form (`AndI DI MI` before the step, `
 after it: `ThenI`). -/
 theorem kuStepsGS_DIMI {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck)
-    (hCopy : ∀ (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      NoA first.th → AndI DI MI ((first.goal, second :: R, γ) :: Gs) s → CopyOneSide s [first.laz, second])
+    (hCopy : ∀ (nex : NextL S) (bys R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+      NoA nex.th → AndI DI MI ((nex.goal, bys ++ R, γ) :: Gs) s → CopyOneSide s (nex.laz :: bys))
     (htail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (ri : List Nat), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
       KeepI GenSf.g (AndI DI MI ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ TailR sur rs ri s.g) ri
@@ -54,10 +55,6 @@ theorem kuStepsGS_DIMI {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (hinto : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
       KeepI GenSf.g (AndI DI MI ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (liftS (intoL nex axe))
         noD (fun _ => []) (fun x => ThenI DI (MI (Map := Map)) ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs)))
-    (hcopyAll : ∀ (nex : NextL S) (bys : List (Lazy S)) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (AndI DI MI ((nex.goal, bys ++ R, γ) :: Gs)) (fun s => LG nex.goal s.g ∧ ∀ b ∈ bys, LL b s.g)
-        (sarR nex.laz ++ bys.flatMap sarR) (liftS (copyAll nex bys)) noD (fun _ => [])
-        (fun x => ThenI DI (MI (Map := Map)) ((x.goal, R, γ) :: Gs)))
     (hleaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
       (γ : Γ) (Gs : List (GEl S Γ)), ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) →
       GoalJ NoA goal →
@@ -111,7 +108,7 @@ theorem kuStepsGS_DIMI {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => mi_past cod nex nom region R γ Gs hj s x s' p e i.2 gx)
   copy first second R γ Gs hj := keepI_and (Kd.copy first second R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => mi_copy first second R γ Gs hj s x s' e i.2 (hCopy first second R γ Gs s hj i))
+    (keepI_ofGXl fun s x s' p e i gx _ => mi_copy first second R γ Gs hj s x s' e i.2 (hCopy first [second] R γ Gs s hj i))
   tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj) (htail b sur rs G R γ Gs ri hb hj)
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (mi_same Gs)).toKUStepsI
   forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)
@@ -125,7 +122,8 @@ theorem kuStepsGS_DIMI {Γ : Type} {Ck : Γ → Map (Nat × List Nat) → Prop}
     (keepI_ofGXl fun s x s' p e i gx _ => mi_pastIf snd nex nom region R γ Gs hj s x s' p e i.2 gx)
   lazyBound nex region R γ Gs hj := keepI_and (Kd.lazyBound nex region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => mi_lazyBound nex region R γ Gs hj s x s' p e i.2 gx)
-  copyAll nex bys R γ Gs hj := keepI_and (Kd.copyAll nex bys R γ Gs hj) (hcopyAll nex bys R γ Gs hj)
+  copyAll nex bys R γ Gs hj := keepI_and (Kd.copyAll nex bys R γ Gs hj)
+    (keepI_ofGXl fun s x s' p e i gx _ => mi_copyAll R γ Gs bys nex s x s' hj e i.2 (hCopy nex bys R γ Gs s hj i))
   leaf env sup nm goal region R γ Gs hn hg := keepI_and (Kd.leaf env sup nm goal region R γ Gs hn hg)
     (hleaf env sup nm goal region R γ Gs hn hg)
   hop b laz th R γ Gs hb hj hf := keepI_and (Kd.hop b laz th R γ Gs hb hj hf)

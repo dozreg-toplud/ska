@@ -12,7 +12,8 @@ is one of the two trees' or, at its label, a join of one of each (`JoinSure`).  
   no two of the trees `Ls` have a non-quiet entry there (W28m's gate `cpB` mode 1, EXECUTED at every `+copy`
   of the run: `checks/Ska/MeanRunCheck.lean`).  It does NOT follow from `DI ∧ MI`: neither family relates the
   labels of two trees of one element (report W28n, section 3).
-* **`mi_copy`**: `hcopy` at a state where `CopyOneSide` holds of the goal's tree and the first rider.
+* **`mi_copy`**: `hcopy` at a state where `CopyOneSide` holds of the goal's tree and the first rider;
+  **`copyOneSide_copy`** (`CopyOneSide` of the merged tree and the rest after a `+copy`), **`mi_copyAll`**.
 -/
 
 set_option linter.unusedSectionVars false
@@ -133,6 +134,97 @@ theorem mi_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
         (List.pairwise_cons.mp (hC k c hc hkin hh r hr hnd hnq)).1 second (List.mem_singleton_self _) _ h1' _ h2' rfl rfl
   · exact hent l (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hl)) p hpe
 
+/-! ## `+copy` of each rider in turn (`copyAll`) -/
+
+/-- The join of two quiet sure needs is quiet. -/
+theorem quiet_join {s1 s2 s : Sure S} (h1 : Quiet s1) (h2 : Quiet s2) (hj : JoinSure (Map := Map) s1 s2 s) : Quiet s := by
+  obtain ⟨g0, g1, ops, hc, hl⟩ := hj
+  rw [h1.1, copyNeed_none_left] at hc
+  simp only [Option.some.injEq, Prod.mk.injEq] at hc
+  obtain ⟨⟨hn, -⟩, -⟩ := hc
+  exact ⟨hn ▸ h2.1, by rw [hl]; exact toList_uni_nil h1.2 h2.2⟩
+
+/-- **`CopyOneSide` after a `+copy`**: of the merged tree and the remaining trees (an entry of the merged tree
+at a live key is one of the two trees' or a join of one of each, quiet when both are). -/
+theorem copyOneSide_copy {Γ : Type} {first : NextL S} {second : Lazy S} {rest R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} (hn : NoA first.th) {s : GenSf Map} {x : NextL S} {s' : GenSf Map}
+    (e : liftS (copyL first second) s = some (x, s')) (D : MI ((first.goal, second :: R, γ) :: Gs) s)
+    (hC : CopyOneSide s (first.laz :: second :: rest)) : CopyOneSide s' (x.laz :: rest) := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have T := (nc_copyL first second hn).tg s.g x g' D.lab e'
+  have e2 := e'
+  unfold copyL at e2
+  obtain ⟨o, g1, ho, e2⟩ := bind_some e2
+  obtain ⟨laz, g2, hc, e2⟩ := bind_some e2
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+  obtain ⟨rfl, hg⟩ := e2
+  rw [hg] at hc
+  rw [emit_apply] at ho
+  simp only [Option.some.injEq, Prod.mk.injEq] at ho
+  obtain ⟨rfl, rfl⟩ := ho
+  have J := joins_copyLazyL s.g.bo first.laz second _ _ _ hc
+  intro k c hc' hkin hh r hr hnd hnq
+  have P := hC k c hc' hkin hh r hr (fun h => hnd (T.ops r h)) hnq
+  have hk : k ≠ s.g.bo := fun h => absurd (D.klt k c hc' hh) (by rw [h]; exact Nat.lt_irrefl _)
+  obtain ⟨P1, P2⟩ := List.pairwise_cons.mp P
+  obtain ⟨P2, P3⟩ := List.pairwise_cons.mp P2
+  refine List.pairwise_cons.mpr ⟨fun b hb l hl m hm hlk hmk => ?_, P3⟩
+  have A := P1 b (List.mem_cons_of_mem _ hb)
+  have B := P2 b hb
+  rcases J l (List.mem_cons_of_mem _ hl) with h | h | ⟨l0, m0, h1, h2, hj⟩
+  · have h' : l ∈ entries first.laz :=
+      (List.mem_cons.mp h).resolve_left fun h => hk (hlk.symm.trans (congrArg Prod.fst h))
+    exact A l h' m hm hlk hmk
+  · have h' : l ∈ entries second :=
+      (List.mem_cons.mp h).resolve_left fun h => hk (hlk.symm.trans (congrArg Prod.fst h))
+    exact B l h' m hm hlk hmk
+  · have h1' : (l.1, l0) ∈ entries first.laz :=
+      (List.mem_cons.mp h1).resolve_left fun h => hk (hlk.symm.trans (congrArg Prod.fst h))
+    have h2' : (l.1, m0) ∈ entries second :=
+      (List.mem_cons.mp h2).resolve_left fun h => hk (hlk.symm.trans (congrArg Prod.fst h))
+    rcases A _ h1' m hm hlk hmk with q1 | q
+    · rcases B _ h2' m hm hlk hmk with q2 | q
+      · exact Or.inl (quiet_join q1 q2 hj)
+      · exact Or.inr q
+    · exact Or.inr q
+
+theorem liftS_of_some {α : Type} {m : CM Map α} {s : GenSf Map} {a : α} {g' : Comp.Gen Map} (h : m s.g = some (a, g')) :
+    liftS m s = some (a, ⟨g', s.soft⟩) := by
+  unfold liftS; rw [h]; rfl
+
+/-- **`hcopyAll` at `MI`** where `CopyOneSide` holds of the goal's tree and the riders it takes (`mi_copy` at
+each, `copyOneSide_copy` between). -/
+theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
+    ∀ (bys : List (Lazy S)) (nex : NextL S) (s : GenSf Map) (x : NextL S) (s' : GenSf Map), NoA nex.th →
+    liftS (copyAll nex bys) s = some (x, s') → MI ((nex.goal, bys ++ R, γ) :: Gs) s → CopyOneSide s (nex.laz :: bys) →
+    MI ((x.goal, R, γ) :: Gs) s'
+  | [], nex, s, x, s', hn, e, D, _ => by
+    obtain ⟨g', e', rfl⟩ := liftS_some e
+    simp only [copyAll, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact D
+  | b :: rest, nex, s, x, s', hn, e, D, hC => by
+    obtain ⟨g', e', rfl⟩ := liftS_some e
+    rw [copyAll] at e'
+    obtain ⟨nex1, g1, e1, e2⟩ := bind_some e'
+    have l1 := liftS_of_some (s := s) e1
+    have hC2 : CopyOneSide s [nex.laz, b] := fun k c hc hk hh r hr hnd hnq =>
+      List.pairwise_cons.mpr ⟨fun b' hb' => by
+        rw [List.mem_singleton] at hb'
+        subst hb'
+        exact (List.pairwise_cons.mp (hC k c hc hk hh r hr hnd hnq)).1 _ (List.mem_cons_self ..),
+        List.pairwise_singleton _ _⟩
+    have D1 := mi_copy nex b (rest ++ R) γ Gs hn s nex1 _ l1 D hC2
+    have C1 := copyOneSide_copy (rest := rest) hn l1 D hC
+    have hn1 : NoA nex1.th := by
+      unfold copyL at e1
+      obtain ⟨o, g3, -, e1⟩ := bind_some e1
+      obtain ⟨laz, g4, -, e1⟩ := bind_some e1
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e1
+      obtain ⟨rfl, -⟩ := e1
+      exact noA_jmp0 o
+    exact mi_copyAll R γ Gs rest nex1 ⟨g1, s.soft⟩ x ⟨g', s.soft⟩ hn1 (liftS_of_some e2) D1 C1
+
 #check @Quiet
 #check @toList_uni_nil
 #check @copyNeed_none_left
@@ -141,6 +233,10 @@ theorem mi_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
 #check @CopyOneSide
 #check @MI.fresh
 #check @mi_copy
+#check @quiet_join
+#check @copyOneSide_copy
+#check @liftS_of_some
+#check @mi_copyAll
 
 end Raw
 end SkaModel
