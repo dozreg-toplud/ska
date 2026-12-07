@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ONE SOFT-ASK WALK; THREE ASKS AT `DI`; `hop` AND `join` FUSED (track C9g, 2026-12-07, continuation of C9f,
+  `reports-2026-12-07/track-C9g.md`; a82e2840 .. aaf8d759).  New `Ska/SoftWalkNodes.lean`: `kcsN_walkLazyS`, the
+  one walk lemma (a consumer's per-node clause, an invariant that may name the walk's start; `MI` is one more
+  instance).  New `Ska/DownParVRunAsk.lean`: `di_ask` (`+soft-ask` keeps `DI`), `DI.quiet`, the walk invariant
+  `DIW`, the gates; `di_kerf`, `di_lazyShut`, `di_mede` (`hkerf`, `hlazyShut`, `hmede` THEOREMS), the collapse gate
+  `kcsDIW_collapseGate`.  Calculus: `KUStepsG.hopJoin` replaces `join` (C10b 7.1 (b): `kuStepsGS_of`'s `hhopJoin` is
+  `di_hopJoin`'s form; `hjoin` gone); the `kerf` field's pre is `LL nex.laz`; the `lazyShut` field's goal is
+  `next l0 (jmp0 o)` (false at `DI` with any goal); `DI.subEl` an instance of `DI.subFresh`.
+  `full17_linked` byte-identical.
+`RunEndDPV` needs the bundle at `DI`.  OPEN: `hcollapse` (the `LL` pre through `kur_n3G`/`n4G`/`n5G`), `hsect`.
 - THE TOP NARROWS: `hA` AND `LinkedLeft.optPill` GONE (coordinator, 2026-12-07 evening, d90baf24; the user:
   a pure narrowing needs no asking).  `full17_linked` passes `calleeNeedsAlloc_of hD spRestReach17 hL.rest`
   (T7b) where it asked `hA : CalleeNeedsAlloc (UnaryRun ArP)`, and `finTabOK_of_left` takes `hK` to give
