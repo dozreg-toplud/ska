@@ -399,6 +399,45 @@ def k1W (e : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Na
     | some (_, g') => (k1W e rest g').map fun (a, b, c) => (a + here.1, b + here.2.1, c + here.2.2)
     | Option.none => Option.none
 
+/-- (track O49k) THE FACTS KIND 0 NEEDS (toward the step of `+soft-emit` at `%call`, which re-emits
+`plain`), entry by entry of `+soft-done`: at every entry of kind 0 with tries, before it: `last` hops
+to `plain` with no argument; `plain` is the call `+soft-emit` re-emits, into `pro`, hopping to `out`
+with no argument (as `+soft-new`'s caller made it, line 4049); no later entry has its head at `last` or
+at `plain`.  The triple (such entries, the ones that fail, the ones whose `+soft-free` fails); `none` if
+an entry crashes -/
+def k0W : List (Nat × SoftCall) → Comp.Gen TM → Option (Nat × Nat × Nat)
+  | [], _ => some (0, 0, 0)
+  | (o, s) :: rest, g =>
+    let here : Nat × Nat × Nat :=
+      match (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
+          CM TM (List Pole × List (Nat × Nat × Need))) g with
+      | some ((_, tops), _) =>
+        let tries := softTriesP tops
+        let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten
+        if s.req.isEmpty || tries.isEmpty || s.kin != 0 then (0, 0, 0) else
+        let w := softFreeF g.blocks s.last dfn (softFuel g.blocks) [o] [] == some true
+        let lst := match HoonMap.get g.blocks s.last with
+          | some b => decide (b.fin = Termin.hop (jmp0 s.plain))
+          | Option.none => false
+        let pla := decide (HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none
+          (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩)
+        let hds := rest.all fun (_, c) => c.head != s.last && c.head != s.plain
+        (1, if lst && pla && hds then 0 else 1, if w then 0 else 1)
+      | Option.none => (0, 0, 0)
+    match (softEmit o s : CM TM Unit) g with
+    | some (_, g') => (k0W rest g').map fun (a, b, c) => (a + here.1, b + here.2.1, c + here.2.2)
+    | Option.none => Option.none
+
+/-- (track O49k) the entries of kind `k` with tries, entry by entry of `+soft-done` (`none` if one
+crashes) -/
+def kindW (k : Nat) : List (Nat × SoftCall) → Comp.Gen TM → Option Nat
+  | [], _ => some 0
+  | (o, s) :: rest, g =>
+    let here : Nat := if s.kin == k && triesB s g then 1 else 0
+    match (softEmit o s : CM TM Unit) g with
+    | some (_, g') => (kindW k rest g').map (· + here)
+    | Option.none => Option.none
+
 /-- The stages of `finishLFCS2` at `pes = ~`: after the run and after `+need-ord-alloc-regs` the
 forms (A), (N) with the result's tree; after `+coerce-lazy`, `+soft-done`, the immediates (N) at the
 entry; `DefFirst` of the straight. -/
@@ -420,6 +459,7 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
           let rw : Thunk (Option (Nat × Nat)) := Thunk.mk fun _ => regionW (TreapMap.tap g3.soft) g3.g
           let gw : Thunk (Option (Nat × Nat)) := Thunk.mk fun _ => gapsW (TreapMap.tap g3.soft) g3.g
           let kw : Thunk (Option (Nat × Nat × Nat)) := Thunk.mk fun _ => k1W e (TreapMap.tap g3.soft) g3.g
+          let k0 : Thunk (Option (Nat × Nat × Nat)) := Thunk.mk fun _ => k0W (TreapMap.tap g3.soft) g3.g
           some (List.append [fun _ => (gLiveO (softK g1.soft) l1 nex.goal).any fun l => minus l (orphans g1 l1 nex) == 0,
             fun _ => gLiveO (softK g1.soft) l1 nex.goal == some 0,
             fun _ => gLive l1 nex.goal == some 0,
@@ -487,7 +527,13 @@ def stages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : 
             fun _ => (kw.get).any (·.2.1 == 0),
             fun _ => (kw.get).any (·.1 == 0)]
             -- (a list literal of 33 or more elements elaborates otherwise: append the later stages)
-            [fun _ => (kw.get).any (·.2.2 == 0)])
+            [fun _ => (kw.get).any (·.2.2 == 0),
+            -- track O49k: [33] the facts kind 0 needs (`k0W`), [34] no entry of kind 0 with tries, [35]
+            -- no such entry whose `+soft-free` fails, [36] no entry of kind 2 (`%mean`) with tries
+            fun _ => (k0.get).any (·.2.1 == 0),
+            fun _ => (k0.get).any (·.1 == 0),
+            fun _ => (k0.get).any (·.2.2 == 0),
+            fun _ => kindW 2 (TreapMap.tap g3.soft) g3.g == some 0])
 
 /-- the stages (thunks) of every record of a set whose finish returns -/
 def finsOf (rs : List RegRec) (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) :
