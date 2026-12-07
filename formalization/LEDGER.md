@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hsame` AND `hforl` THEOREMS AT `DI`; THE STACK-LEVEL FIELDS (track C9c, 2026-12-07, continuation of C9b,
+  `reports-2026-12-07/track-C9c.md`; e5dec762).  FINDING: C9b's "one premise per field" works for `neutral`
+  only.  `KUStepsI` takes a class `C` (default `NC`) and a flag `Sk`; the goal-stack `same` is at `NCR = NC ∧
+  RGK` (every one of its 35 call sites keeps `RG` unconditionally); `+forl` is a stack-level field with the
+  pre `ForlAt` (the run proves it: `collapseLazyAtomLS_forlAt`); the soft `ask` / `move` are off for the
+  stack run (`Sk := False`) and the asks sit at stack-level fields (new `collapse`, `kerf`, `lazyShut`,
+  `mede`, `softBond`).  `di_same`, `di_forl`.  "Head reaches key" is NOT yet in `DI` (`rg_forkL` keeps only
+  blocks off the tree's entry labels, and a moved soft entry's key is a bond entry label).  Mechanical
+  binder fixes in `TotInvGenRun`, `TotInvSoftReq`.  OPEN (C9d): the key clause, the soft asks, `hforkSure`,
+  the tree steps, `hjoin`, `+sect`; `RunSoftKeyR` (executed).  `full17_linked` byte-identical.
 - ONE RECURSION OVER `+soft-cut`; `MeanRubOk` FROM TWO GLOBAL FACTS (track W28h, 2026-12-07, continuation of W28g,
   `reports-2026-12-07/track-W28h.md`; 7f03e55d .. 4f6ce43d).  New `Ska/SoftCutTops.lean`: `softCutM_tops` /
   `softCutsM_tops` (each top is the source with the whole need, or a register the cut took with a part of the
