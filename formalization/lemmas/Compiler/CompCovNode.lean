@@ -9,8 +9,9 @@ run of `runLCS2` both are theorems (`normRun_s2`, `l2i_allN_s2`), so:
 
 * **`covNode_of_run`**: `CovNode` at every node of the `%done` run's lazy need, at every `ord` of
   the collapse and every answer of `+need-ord-alloc-regs`, with no hypothesis;
-* **`doneItems_of_run`**: `DoneItems` (the open items of `memFinS2_of`) from its two other items
-  (no block leads to the run's entry, `+soft-done` answers).
+* **`memFinS2_of_items`** (track W20; was `doneItems_of_run`): `MemFinS2` from `DoneItems` (the
+  open items of `memFinS2_of` but `CovNode`: no block leads to the run's entry, `+soft-done`'s
+  `SoftDoneItems`).
 -/
 
 set_option linter.unusedVariables false
@@ -70,22 +71,24 @@ theorem covNode_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : G
   have hw := walkP_entries 0 nex.laz (normRun_s2 env snd s0 nm nex g1 hr)
   exact covNode_of_collapse hcol (l2i_allN_s2 hr) ⟨hw.1, fun e he => hw.2 e he⟩ hA
 
-/-- **`DoneItems` from its two other items** (track C1): `CovNode` is `covNode_of_run`. -/
-theorem doneItems_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {s0 : GenSf (TreapMap mugF)} {nm : Nomm}
+/-- **`MemFinS2` from `DoneItems`** (tracks C1, W20): `memFinS2_of`, its `CovNode` premise
+`covNode_of_run`. -/
+theorem memFinS2_of_items {r : SccLoop.RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+    {kids : Noun → List Noun} {st : SccLoop.St Noun NeedOrd} {b : Noun} {cape : Cape} {DATA FOL : Noun} {nm : Nomm}
     {nex : NextL CSet} {g1 : GenSf (TreapMap mugF)}
-    (hr : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] s0 = some (nex, g1)) {cape : Cape}
-    (hent : NoInto g1.g nex.th.there)
-    (hsd : ∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
-      ∀ u g3, coerceLazyLS nedF cape nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3) →
-        ∃ g3', softDone softEmit TreapMap.tap g3 = some g3') :
-    DoneItems cape nex g1 :=
-  ⟨hent, fun _ hcol _ _ h2 => covNode_of_run hr hcol h2, hsd⟩
+    (hrunL : runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) []
+      (GenSf.ofGen gen0) = some (nex, g1))
+    (hpre : RunPre (envDoneS2 r snd order kids st) snd true Option.none nm)
+    (hT : SoftCases (envDoneS2 r snd order kids st) nm)
+    (hml : SccLoop.EntInv (fun _ p => OrdAlloc p) st) (hd : DoneItems cape nex g1) :
+    MemFinS2 r snd order kids st b cape DATA FOL nm nex g1 :=
+  memFinS2_of hrunL hpre hT hml hd.1 (fun _ hcol _ _ h2 => covNode_of_run hrunL hcol h2) hd.2
 
 #check @covNode_of_run
-#check @doneItems_of_run
 #check @walkP_entries
 #print axioms covNode_of_run
-#print axioms doneItems_of_run
+#check @memFinS2_of_items
+#print axioms memFinS2_of_items
 
 end Compiler
 end Formalization

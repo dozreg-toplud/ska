@@ -397,7 +397,7 @@ theorem straightReturns_of (h : RunEnds) : StraightReturns := by
   intro env snd nm nex g1 g2 o sub hpre e1 e2
   obtain ⟨nex', g1', e', π', w, d, n, -⟩ :=
     Comp.runLCHR_ret (S := CSet) (Map := TreapMap mugF) env snd true (Comp.sixT env snd true) nm Option.none hpre
-      (fun o => o) Comp.CGoalL.done [] Comp.gen0 Comp.gen0_drop Comp.gen0_below trivial trivial
+      (Δ := fun _ => False) (fun o => o) Comp.CGoalL.done [] Comp.gen0 Comp.gen0_drop Comp.gen0_below trivial trivial
   rw [e1] at e'
   cases e'
   obtain ⟨pres, ends⟩ := h env snd nm nex g1 hpre e1
@@ -410,7 +410,7 @@ theorem runEnds : RunEnds := by
   intro env snd nm nex g1 hpre e1
   obtain ⟨nex', g1', e', π', w, d, n, -⟩ :=
     Comp.runLCHR_ret (S := CSet) (Map := TreapMap mugF) env snd true (Comp.sixT env snd true) nm Option.none hpre
-      (fun o => o) Comp.CGoalL.done [] Comp.gen0 Comp.gen0_drop Comp.gen0_below trivial trivial
+      (Δ := fun _ => False) (fun o => o) Comp.CGoalL.done [] Comp.gen0 Comp.gen0_drop Comp.gen0_below trivial trivial
   rw [e1] at e'
   cases e'
   have bg := w.1.gr Comp.bg_gen0

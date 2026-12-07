@@ -563,12 +563,29 @@ theorem softDone_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nom
 #check @softDone_fin
 #print axioms softDone_fin
 
-/-- **The data fields of `SoftEmitOK` where `+soft-done` starts** (track W19): at the finish's state
-(after the `%done` run, `+need-ord-alloc-regs`, `+coerce-lazy` with `CovNode`), every entry of the
-soft map has its key a block, `kin ≤ 2`, and at kin 0 its `out` a block, in `%run` mode (the fields
-`drop`, `key`, `kin`, `out`): the run's invariant `SoftHeads` (`SoftEntG` at every entry) at its answer, the blocks kept by
-`+need-ord-alloc-regs` and grown by `+coerce-lazy`, whose soft steps change only `req`
-(`kcs_coerceLazyLS`). -/
+/-- `SoftEntG` reads no `req`: it passes to an entry with the same bare entry (`softBare`). -/
+theorem softBare_eq {e e' : SoftCall} (hb : softBare e' = softBare e) : e' = { e with req := e'.req } := by
+  cases e; cases e'
+  simp only [softBare, SoftCall.mk.injEq, and_true] at hb
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hb
+  rfl
+
+theorem SoftEntG.bare {g : Gen Map} {k : Nat} {e e' : SoftCall} (hb : softBare e' = softBare e)
+    (E : SoftEntG g k e) : SoftEntG g k e' := by
+  rw [softBare_eq hb]; exact E.withReq _
+
+/-- The labels of an entry are those of its bare entry. -/
+theorem softLab_bare {e e' : SoftCall} (hb : softBare e' = softBare e) {x : Nat} (h : SoftLab e' x) : SoftLab e x := by
+  rw [softBare_eq hb] at h; exact h
+
+/-- **`SoftEntG` at every entry where `+soft-done` starts** (tracks W19, W20): at the finish's state
+(after the `%done` run, `+need-ord-alloc-regs`, `+coerce-lazy` with `CovNode`), in `%run` mode, every
+entry of the soft map has `SoftEntG`: its key a block, `kin ≤ 2`, at kin 0 its `out` a block, its
+head and `last` untagged `%hop`s with no parameters and no arguments, and at kin 2 the prologue and
+the epilogue of their shapes (the fields `drop`, `key`, `head`, `kin`, `out`, `plain`, `epil` of
+`SoftEmitOK`, and `last` but its empty body, `softEmitOK_of`).  The run's invariant `SoftHeads` at
+its answer, along the frame of `+need-ord-alloc-regs` and `+coerce-lazy`, whose soft steps change
+only `req` (`kcs_coerceLazyLS`). -/
 theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
     {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
@@ -576,8 +593,9 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3)) :
-    g3.g.drop = false ∧
-      ∀ k s, HoonMap.get g3.soft k = some s → HasB g3.g k ∧ s.kin ≤ 2 ∧ (s.kin = 0 → HasB g3.g s.out) := by
+    g3.g.drop = false ∧ (∀ k s, HoonMap.get g3.soft k = some s → SoftEntG g3.g k s) ∧
+      ∀ k s k' s', HoonMap.get g3.soft k = some s → HoonMap.get g3.soft k' = some s' → k ≠ k' →
+        SoftDisj (k, s) (k', s') := by
   obtain ⟨x, g1', e, π', -, d1, -, hok⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
     (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
   rw [h1] at e
@@ -588,21 +606,69 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
   have u13 := (OnlyRe.up o12).trans u23
   have A := (kcs_coerceLazyLS (keptI_softAs g1.soft) nedF less nex.th.there nex.laz).keep _ u g3 h3 (fun k => rfl)
-  refine ⟨u13.drop.trans d1, fun k s' hs' => ?_⟩
-  have hk := A k
-  rw [hs'] at hk
-  cases hs : HoonMap.get g1.soft k with
-  | none => rw [hs] at hk; cases hk
-  | some c =>
-    rw [hs] at hk
-    have hb : softBare s' = softBare c := Option.some.inj hk
-    have ek : s'.kin = c.kin := by have h := congrArg (fun x : SoftCall => x.kin) hb; exact h
-    have eo : s'.out = c.out := by have h := congrArg (fun x : SoftCall => x.out) hb; exact h
-    have E := (hok k c hs).up u13.blocks
-    exact ⟨E.2.1, by rw [ek]; exact E.2.2.1, fun h0 => by rw [eo]; exact E.2.2.2 (by rw [← ek]; exact h0)⟩
+  -- every entry of the finish's map is one of the run's, but for `req`
+  have B : ∀ k s', HoonMap.get g3.soft k = some s' → ∃ c, HoonMap.get g1.soft k = some c ∧ softBare s' = softBare c :=
+    fun k s' hs' => by
+      have hk := A k
+      rw [hs'] at hk
+      cases hs : HoonMap.get g1.soft k with
+      | none => rw [hs] at hk; cases hk
+      | some c => rw [hs] at hk; exact ⟨c, rfl, Option.some.inj hk⟩
+  refine ⟨u13.drop.trans d1, fun k s' hs' => ?_, fun k s k' s' hs hs' hk x hx hx' => ?_⟩
+  · obtain ⟨c, hc, hb⟩ := B k s' hs'
+    exact ((hok.2 k c hc).1.up u13.fr fun _ _ => id).bare hb
+  · obtain ⟨c, hc, hb⟩ := B k s hs
+    obtain ⟨c', hc', hb'⟩ := B k' s' hs'
+    exact hok.3 k c k' c' hc hc' hk x (softLab_bare hb hx) (softLab_bare hb' hx')
 
 #check @softEnt_fin
 #print axioms softEnt_fin
+
+/-- **What the answer of `+soft-done` still asks at an entry** (track W20): the fields of
+`SoftEmitOK` that `SoftEntG` does not give, but the needs of `req` below `re` (a theorem at the
+finish, `Compiler.reqNB_fin`): the body of `last` is empty, the sock is not void, the source
+registers of `req` are below `re`, `CutOK`. -/
+def SoftRest (g : Gen Map) (c : SoftCall) : Prop :=
+  (∀ b, HoonMap.get g.blocks c.last = some b → b.body = []) ∧ c.b.less ≠ Sock.void ∧
+    (∀ p ∈ c.req, p.1 < g.re) ∧ CutOK (Map := Map) c
+
+/-- **`SoftEmitOK` from `SoftEntG`, `SoftRest` and the needs of `req` below `re`** (track W20). -/
+theorem softEmitOK_of {g : Gen Map} {k : Nat} {c : SoftCall} (hd : g.drop = false) (E : SoftEntG g k c)
+    (R : SoftRest g c) (hn : ∀ p ∈ c.req, NB g.re p.2) : SoftEmitOK g k c := by
+  obtain ⟨-, bh, th, eh, ph, fh, ah⟩ := E.head
+  obtain ⟨-, bl, tl, el, pl, fl, al⟩ := E.last
+  refine ⟨hd, E.key, ⟨E.lt _ (Or.inl rfl), bh, th, eh, ph, fh, ah⟩,
+    ⟨E.lt _ (Or.inr (Or.inl rfl)), bl, tl, el, pl, R.1 bl el, fl, al⟩, E.kin, E.out, fun e => ?_, fun e => ?_,
+    R.2.1, fun p hp => ⟨R.2.2.1 p hp, hn p hp⟩, R.2.2.2⟩
+  · obtain ⟨-, b, t, eb, pb, fb, ab⟩ := E.plain e
+    exact ⟨E.lt _ (Or.inr (Or.inr (Or.inl rfl))), b, t, eb, pb, fb, ab⟩
+  · obtain ⟨a, body, ha, n1, -, b, t, eb, pb, fb, -⟩ := E.epil e
+    exact ⟨a, body, ha, E.lt a (Or.inr (Or.inr (Or.inr ⟨body, ha⟩))), n1, (E.aux a body ha).1,
+      (E.aux a body ha).2, b, t, eb, pb, fb⟩
+
+/-- **`+soft-done` answers at the finish from `SoftRest` at every entry** (track W20):
+`softDone_fin`, its `SoftEmitOK` from `softEnt_fin` and `SoftRest`, `SoftDisj` from `softEnt_fin`
+(the run's invariant `SoftHeads.disj`: every soft label is a fresh `+emit`). -/
+theorem softDone_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {tapS : Map SoftCall → List (Nat × SoftCall)}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (hcov : Nodes (fun _ s => CovNode Map nedF less s) 0 nex.laz)
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
+    (hR : ∀ k s, HoonMap.get g3.soft k = some s → SoftRest g3.g s)
+    (hn : ∀ k s, HoonMap.get g3.soft k = some s → ∀ p ∈ s.req, NB g3.g.re p.2) :
+    ∃ g3', softDone softEmit tapS g3 = some g3' := by
+  obtain ⟨d3, E, D⟩ := softEnt_fin hpre hC h1 h2 hcov h3
+  exact softDone_fin hT hN hpre hC h1 h2 hcov h3
+    (fun k s hs => softEmitOK_of d3 (E k s hs) (hR k s hs) (hn k s hs)) D
+
+#check @SoftRest
+#check @softEmitOK_of
+#check @softDone_rest
+#print axioms softDone_rest
 
 end Comp
 end SkaModel

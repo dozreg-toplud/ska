@@ -106,49 +106,91 @@ end Ret
 /-- Block `o` is there. -/
 def HasB (g : Gen Map) (o : Nat) : Prop := (HoonMap.get g.blocks o).isSome = true
 
+/-- Block `o` has a tag. -/
+def HasT (g : Gen Map) (o : Nat) : Prop := (HoonMap.get g.tags o).isSome = true
+
+/-- **The frame of a step off a set `E` of labels** (track W20): the label counter and the blocks
+grow, and an untagged block below the old label counter, off `E`, stays untagged, keeps its
+parameters and its end, and its body only gains ops in front.  Every `Up` step has it off the empty
+set (`UpP.frOff`); the thread of `+sect` has it off its three labels (`sect_ret`). -/
+structure FrOff (E : Nat → Prop) (g g' : Gen Map) : Prop where
+  bo : g.bo ≤ g'.bo
+  blocks : ∀ o, HasB g o → HasB g' o
+  frm : ∀ x b, ¬ E x → x < g.bo → ¬ HasT g x → HoonMap.get g.blocks x = some b → ¬ HasT g' x ∧
+    ∃ b' ops, HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin ∧ b'.body = ops ++ b.body
+
 /-- **A state with a `Gen` part** (track W10): what `Post` / `RunT` read of the state of a run.
-`Gen Map` is its own (`Comp.Gen`), `GenSf Map` (the soft run's) has `.g`.  `ok` (track L1) is
+`Gen Map` is its own (`Comp.Gen`), `GenSf Map` (the soft run's) has `.g`.  `ok A` (track L1) is
 what the state must meet beside its `Gen` part for the run to return: nothing at `Gen` (`True`),
-at `GenSf` that every soft entry's `head` is a block (`SoftHeads`, `RunTotalSoft.lean`: the
-soft branch of `+crash-need` adds its `%imm` there since the patch `b5b14a3f`). -/
+at `GenSf` the facts of every soft entry (`SoftHeads`, `RunTotalSoft.lean`).  Track W20: `ok` is
+taken off a set `A` of labels below the label counter that no label the invariant reads is (at
+`GenSf`, the soft labels of the entries): `A` shrinks with `ok_mono`, and grows by the labels a
+lifted step makes (`OkUp`).  A run from a state with `ok A` ends with `ok A`: the labels it adds are
+new.  The `%6` runs its branches off the labels it made before them, so the thread of `+sect`,
+which writes three of them, keeps `ok`. -/
 class HasGen (σ : Type) (Map : outParam (Type → Type)) where
   gen : σ → Gen Map
-  ok : σ → Prop
+  ok : (Nat → Prop) → σ → Prop
+  ok_mono : ∀ {A B : Nat → Prop} {s : σ}, ok A s → (∀ x, B x → A x) → ok B s
 
-instance instHasGenGen : HasGen (Gen Map) Map := ⟨fun g => g, fun _ => True⟩
+instance instHasGenGen : HasGen (Gen Map) Map :=
+  ⟨fun g => g, fun _ _ => True, fun _ _ => trivial⟩
 
 /-- The `Gen` part of a `Gen` is itself (for `omega` at the instance `σ := Gen Map`). -/
 @[simp] theorem hasGen_gen (g : Gen Map) : HasGen.gen g = g := rfl
 
 /-- A `Gen` is `ok`. -/
-theorem hasGen_ok (g : Gen Map) : HasGen.ok g := trivial
+theorem hasGen_ok (Δ : Nat → Prop) (g : Gen Map) : HasGen.ok Δ g := trivial
 
-/-- **`ok` passes from `s` to `s'`** where every block of `s` is a block of `s'` (track L1). -/
+/-- The set `A` and the labels from `lo` below `hi`. -/
+def AddL (A : Nat → Prop) (lo hi : Nat) (x : Nat) : Prop := A x ∨ (lo ≤ x ∧ x < hi)
+
+/-- **`ok` passes from `s` to `s'`** off any set `A` along a frame off a part `E` of `A` (track L1;
+track W20: the frame, off `E`, in place of the blocks), and off the labels the step made too (a
+lift makes no label the invariant reads). -/
 def OkUp {σ : Type} [HasGen σ Map] (s s' : σ) : Prop :=
-  HasGen.ok s → (∀ o, HasB (HasGen.gen s) o → HasB (HasGen.gen s') o) → HasGen.ok s'
+  ∀ {A E : Nat → Prop}, HasGen.ok A s → (∀ x, E x → A x) → FrOff E (HasGen.gen s) (HasGen.gen s') →
+    HasGen.ok (AddL A (HasGen.gen s).bo (HasGen.gen s').bo) s'
+
+/-- `OkUp` along a frame off nothing, off the labels the step made. -/
+theorem OkUp.grow {σ : Type} [HasGen σ Map] {s s' : σ} (t : OkUp s s') {A : Nat → Prop} (k : HasGen.ok A s)
+    (f : FrOff (fun _ => False) (HasGen.gen s) (HasGen.gen s')) :
+    HasGen.ok (AddL A (HasGen.gen s).bo (HasGen.gen s').bo) s' :=
+  t k (fun _ h => h.elim) f
+
+/-- Two growths of the set by labels made one after the other. -/
+theorem ok_addL_trans {σ : Type} [HasGen σ Map] {s : σ} {A : Nat → Prop} {a b c : Nat} (hab : a ≤ b)
+    (k : HasGen.ok (AddL (AddL A a b) b c) s) : HasGen.ok (AddL A a c) s :=
+  HasGen.ok_mono k fun x h => h.elim (fun h => Or.inl (Or.inl h)) fun h =>
+    if hb : x < b then Or.inl (Or.inr ⟨h.1, hb⟩) else Or.inr ⟨by omega, h.2⟩
+
+/-- `OkUp` along a frame off nothing. -/
+theorem OkUp.up {σ : Type} [HasGen σ Map] {s s' : σ} (t : OkUp s s') {A : Nat → Prop} (k : HasGen.ok A s)
+    (f : FrOff (fun _ => False) (HasGen.gen s) (HasGen.gen s')) : HasGen.ok A s' :=
+  HasGen.ok_mono (t.grow k f) fun _ => Or.inl
 
 /-- **A lift of `CM` that returns where its step returns** (track W10): a `CM` step that returns
 from the `Gen` part returns lifted, with the same facts of the new `Gen` part, and `ok` passes
-along where the blocks stay (`OkUp`, track L1: the lift keeps what is not the `Gen` part).
+along the frame (`OkUp`, track L1: the lift keeps what is not the `Gen` part).
 `liftRet_id` (`CM` itself); `liftRet_liftS` (`liftS` into `CMS`, `RunTotalSoft.lean`). -/
 def LiftRet {σ : Type} [HasGen σ Map] (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) : Prop :=
   ∀ {α : Type} {m : CM Map α} {s : σ} {Q : α → Gen Map → Prop}, Ret m (HasGen.gen s) Q →
     Ret (lf m) s fun x s' => Q x (HasGen.gen s') ∧ OkUp s s'
 
 theorem liftRet_id : LiftRet (Map := Map) (σ := Gen Map) (fun m => m) :=
-  fun h => h.mono fun _ _ q => ⟨q, fun _ _ => trivial⟩
+  fun h => h.mono fun _ _ q => ⟨q, fun _ _ _ => trivial⟩
 
 /-- A lifted step's own facts, without `ok`. -/
 theorem LiftRet.q {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl : LiftRet lf)
     {α : Type} {m : CM Map α} {s : σ} {Q : α → Gen Map → Prop} (h : Ret m (HasGen.gen s) Q) :
     Ret (lf m) s fun x s' => Q x (HasGen.gen s') := (hl h).mono fun _ _ q => q.1
 
-/-- A lifted step's facts, with `ok` where the state was `ok` and the step keeps the blocks. -/
+/-- A lifted step's facts, with `ok` where the state was `ok` and the step has the frame. -/
 theorem LiftRet.ok {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} (hl : LiftRet lf)
-    {α : Type} {m : CM Map α} {s : σ} {Q : α → Gen Map → Prop} (h : Ret m (HasGen.gen s) Q) (hok : HasGen.ok s)
-    (hb : ∀ x g', Q x g' → ∀ o, HasB (HasGen.gen s) o → HasB g' o) :
-    Ret (lf m) s fun x s' => Q x (HasGen.gen s') ∧ HasGen.ok s' :=
-  (hl h).mono fun x _ q => ⟨q.1, q.2 hok (hb x _ q.1)⟩
+    {α : Type} {m : CM Map α} {s : σ} {Q : α → Gen Map → Prop} (h : Ret m (HasGen.gen s) Q) {A : Nat → Prop}
+    (hok : HasGen.ok A s) (hb : ∀ x g', Q x g' → FrOff (fun _ => False) (HasGen.gen s) g') :
+    Ret (lf m) s fun x s' => Q x (HasGen.gen s') ∧ HasGen.ok A s' :=
+  (hl h).mono fun x _ q => ⟨q.1, OkUp.up q.2 hok (hb x _ q.1)⟩
 
 theorem ret_re (g : Gen Map) : Ret (re : CM Map Nat) g fun r g' => r = g.re ∧ g' = { g with re := g.re + 1 } :=
   ⟨_, _, rfl, rfl, rfl⟩
@@ -160,9 +202,6 @@ theorem re_blocks {g g' : Gen Map} {r : Nat} (e : (re : CM Map Nat) g = some (r,
 theorem ret_get (g : Gen Map) : Ret (get : CM Map (Gen Map)) g fun x g' => x = g ∧ g' = g := ⟨_, _, rfl, rfl, rfl⟩
 
 /-! ## The state grows (`HasB`, block `o` is there, is above `HasGen`) -/
-
-/-- Block `o` has a tag. -/
-def HasT (g : Gen Map) (o : Nat) : Prop := (HoonMap.get g.tags o).isSome = true
 
 /-- Block `o` has no parameter and ends in a `%hop` (what `+insert-hop` asks of a lazy block). -/
 def HopB (g : Gen Map) (o : Nat) : Prop :=
@@ -573,6 +612,23 @@ theorem Up.untag {g g' : Gen Map} (u : Up g g' P) {o : Nat} (ho : o < g.bo) (hb 
   · exact h h1
   · omega
   · exact h1 hb
+
+/-- **Every growth has the frame off any set** (track W20). -/
+theorem UpP.frOff {g g' : Gen Map} (u : UpP P g g') {E : Nat → Prop} : FrOff E g g' :=
+  ⟨u.bo, u.blocks, fun x b _ hx ht e => ⟨Up.untag u hx (by unfold HasB; rw [e]; rfl) ht, u.frm x b hx ht e⟩⟩
+
+/-- A step that changes nothing has the frame. -/
+theorem FrOff.of_eq {g g' : Gen Map} (h : g' = g) {E : Nat → Prop} : FrOff E g g' := by
+  subst h; exact (Up.refl (P := GX) g').frOff
+
+/-- The frame off nothing of a growth. -/
+theorem UpP.fr {g g' : Gen Map} (u : UpP P g g') : FrOff (fun _ => False) g g' := u.frOff
+
+/-- **A set of labels below the label counter** (track W20: the set a run keeps `ok` off). -/
+def ALt (A : Nat → Prop) (g : Gen Map) : Prop := ∀ x, A x → x < g.bo
+
+theorem ALt.up {A : Nat → Prop} {g g' : Gen Map} (h : ALt A g) (u : UpP P g g') : ALt A g' :=
+  fun x hx => Nat.lt_of_lt_of_le (h x hx) u.bo
 
 theorem Up.trans {a b c : Gen Map} (h1 : Up a b P) (h2 : Up b c P) : Up a c P :=
   ⟨h2.drop.trans h1.drop, Nat.le_trans h1.re h2.re, Nat.le_trans h1.bo h2.bo, fun o h => h2.blocks o (h1.blocks o h),
@@ -1068,8 +1124,8 @@ theorem walkRet_lazy : WalkRet (S := S) (walkLazy (Map := Map)) := fun hf => wal
 /-- **A `+crash-need` that returns** where the block is there, from an `ok` state, keeping `ok`
 (track L1: the soft branch adds to the entry's `head`). -/
 def CrashRet [HasGen σ Map] (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit) : Prop :=
-  ∀ (o : Nat) (atom : Sum Nat Nat) (ned : Need) (g : σ), HasB (HasGen.gen g) o → HasGen.ok g →
-    Ret (cr o atom ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') ∧ HasGen.ok g'
+  ∀ {Δ : Nat → Prop} (o : Nat) (atom : Sum Nat Nat) (ned : Need) (g : σ), HasB (HasGen.gen g) o → HasGen.ok Δ g →
+    Ret (cr o atom ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') ∧ HasGen.ok Δ g'
 
 /-- The loop of `+mede` (`medeLoop`, `medeLoopS`) over a lift and a crash step. -/
 def medeLoopT (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (cr : Nat → Sum Nat Nat → Need → StateT σ Option Unit)
@@ -1166,18 +1222,18 @@ theorem kernTail_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map �
     {g0 : Gen Map} {r oLaz s : Nat} {ned : Need} (hb : HasB g0 oLaz) {g2 : σ} (hs : ¬ NMem ned s)
     (s2 : s < (HasGen.gen g2).re) (b2 : ∀ x, NMem ned x → x < (HasGen.gen g2).re)
     (d2 : (HasGen.gen g2).drop = false) (r2 : r < (HasGen.gen g2).re) (u2 : Up g0 (HasGen.gen g2))
-    (bd2 : Bod g0 (HasGen.gen g2)) (k2 : HasGen.ok g2) :
+    (bd2 : Bod g0 (HasGen.gen g2)) (k2 : HasGen.ok Δ g2) :
     Ret (lf (kernNeed s ned) >>= fun ops => lf (addOps oLaz ops)) g2 fun _ g' =>
       (HasGen.gen g').drop = false ∧ r < (HasGen.gen g').re ∧ Up g0 (HasGen.gen g') ∧ Bod g0 (HasGen.gen g') ∧
-        HasGen.ok g' := by
+        HasGen.ok Δ g' := by
   refine Ret.bind (hl' (kernLoop_ret ned s [] (HasGen.gen g2) hs b2 s2)) fun ops g3 h3 => ?_
   obtain ⟨h3, t3⟩ := h3
-  have k3 := t3 k2 h3.up.blocks
+  have k3 := OkUp.up t3 k2 h3.up.frOff
   have u3 : Up g0 (HasGen.gen g3) := u2.trans h3.up
   refine (hl' ((addOps_ret (u3.blocks _ hb) ops).spec fun _ _ e => addOps_bod e)).mono fun _ g4 h4 => ?_
   obtain ⟨h4, t4⟩ := h4
   exact ⟨h4.1.1.drop.trans (h3.up.drop.trans d2), by have := h3.le; have := h4.1.2; omega, u3.trans h4.1.1,
-    (bd2.trans h3.bod).trans h4.2, t4 k3 h4.1.1.blocks⟩
+    (bd2.trans h3.bod).trans h4.2, OkUp.up t4 k3 h4.1.1.frOff⟩
 
 /-- **The gate of `+kern` returns** at a node whose sure need looks at no axis `0` and has its
 registers below `r`, where the block is there and (unless it is the walk's own block) has a tag:
@@ -1189,19 +1245,19 @@ theorem kernGate_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map �
     (hr : ∀ x, NMem sur.ned x → x < r) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz)
     (hK : ∀ (ned : Need) (s : Nat) (g2 : σ), ¬ NMem ned s → s < (HasGen.gen g2).re →
       (∀ x, NMem ned x → x < (HasGen.gen g2).re) → (HasGen.gen g2).drop = false → r < (HasGen.gen g2).re →
-      Up g0 (HasGen.gen g2) → Bod g0 (HasGen.gen g2) → HasGen.ok g2 →
+      Up g0 (HasGen.gen g2) → Bod g0 (HasGen.gen g2) → HasGen.ok Δ g2 →
       Ret (K ned s) g2 fun _ g' => (HasGen.gen g').drop = false ∧ r < (HasGen.gen g').re ∧ Up g0 (HasGen.gen g') ∧
-        Bod g0 (HasGen.gen g') ∧ HasGen.ok g')
+        Bod g0 (HasGen.gen g') ∧ HasGen.ok Δ g')
     {g : σ} (hi : (HasGen.gen g).drop = false ∧ r < (HasGen.gen g).re ∧ Up g0 (HasGen.gen g) ∧ Bod g0 (HasGen.gen g) ∧
-      HasGen.ok g) :
+      HasGen.ok Δ g) :
     Ret (lf (sureRequireLook sur) >>= fun ned => if ned = Need.none then pure () else
       (if oLaz = o then pure r else lf (proxy r oLaz)) >>= fun src => K ned src) g fun _ g' =>
       (HasGen.gen g').drop = false ∧ r < (HasGen.gen g').re ∧ Up g0 (HasGen.gen g') ∧ Bod g0 (HasGen.gen g') ∧
-        HasGen.ok g' := by
+        HasGen.ok Δ g' := by
   obtain ⟨hd, hrg, hu, hbd, hok⟩ := hi
   refine Ret.bind (hl' (sureRequireLook_ret hl (HasGen.gen g))) fun ned g1 h1 => ?_
   obtain ⟨⟨o1, hm⟩, t1⟩ := h1
-  have k1 := t1 hok o1.up.blocks
+  have k1 := OkUp.up t1 hok o1.up.frOff
   have u1 : Up g0 (HasGen.gen g1) := hu.trans o1.up
   have d1 : (HasGen.gen g1).drop = false := o1.up.drop.trans hd
   have r1 : r < (HasGen.gen g1).re := Nat.lt_of_lt_of_le hrg o1.le
@@ -1215,7 +1271,7 @@ theorem kernGate_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map �
   · have src : Ret (if oLaz = o then Pure.pure r else lf (proxy r oLaz) : StateT σ Option Nat) g1 fun s g2 =>
         ¬ NMem ned s ∧ s < (HasGen.gen g2).re ∧ (∀ x, NMem ned x → x < (HasGen.gen g2).re) ∧
           (HasGen.gen g2).drop = false ∧ r < (HasGen.gen g2).re ∧ Up g0 (HasGen.gen g2) ∧ Bod g0 (HasGen.gen g2) ∧
-          HasGen.ok g2 := by
+          HasGen.ok Δ g2 := by
       by_cases ho : oLaz = o
       · rw [if_pos ho]
         refine Ret.pure ⟨fun hx => ?_, r1, hb1, d1, r1, u1, bd1, k1⟩
@@ -1226,7 +1282,7 @@ theorem kernGate_ret {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map �
         refine (hl' ((proxy_ret (u1.tags _ (ht ho)) r).spec fun _ _ e => proxy_same e)).mono fun p g2 h => ?_
         obtain ⟨⟨⟨rfl, u2, e2⟩, bl2, -⟩, t2⟩ := h
         exact ⟨fun hx => Nat.lt_irrefl _ (hb1 _ hx), by omega, fun x hx => by have := hb1 x hx; omega,
-          u2.drop.trans d1, by omega, u1.trans u2, bd1.trans (Bod.of_eq bl2), t2 k1 u2.blocks⟩
+          u2.drop.trans d1, by omega, u1.trans u2, bd1.trans (Bod.of_eq bl2), OkUp.up t2 k1 u2.frOff⟩
     refine Ret.bind src fun s g2 h2 => ?_
     obtain ⟨hs, s2, b2, d2, r2, u2, bd2, k2⟩ := h2
     exact hK ned s g2 hs s2 b2 d2 r2 u2 bd2 k2
@@ -1250,12 +1306,12 @@ theorem kern_ret {o : Nat} {laz : Lazy S} {g : Gen Map} (hd : g.drop = false)
   simp only [d1, Bool.false_eq_true, if_false]
   refine Ret.bind (walkLazy_ret (I := fun g' => g'.drop = false ∧ g.re < g'.re ∧ Up g1 g' ∧ Bod g1 g')
     (P := fun oL s => LokOK s ∧ (∀ x, NMem s.ned x → x < g.re) ∧ HasB g1 oL ∧ (oL ≠ o → HasT g1 oL))
-    (fun oL s g' hp hi => (kernGate_ret liftRet_id
+    (fun oL s g' hp hi => (kernGate_ret (Δ := fun _ => False) liftRet_id
       (K := fun ned src => (if noSoft oL then fun _ => Option.none else kernNeed src ned >>= fun ops => addOps oL ops))
       hp.1 hp.2.1 hp.2.2.1 hp.2.2.2 (fun ned src g2 hs s2 b2 d2 r2 u2 bd2 k2 => by
         simp only [noSoft, Bool.false_eq_true, if_false]
         exact kernTail_ret liftRet_id hp.2.2.1 hs s2 b2 d2 r2 u2 bd2 k2)
-      ⟨hi.1, hi.2.1, hi.2.2.1, hi.2.2.2, trivial⟩).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩) o laz g1
+      ⟨hi.1, hi.2.1, hi.2.2.1, hi.2.2.2, hasGen_ok (fun _ => False) _⟩).mono fun _ _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩) o laz g1
     (nodes_mono (fun oL s h => ⟨h.1, h.2.1, u0.blocks _ h.2.2.1, fun ho => u0.tags _ (h.2.2.2 ho)⟩) hn)
     ⟨d1, by omega, Up.refl _, Bod.of_eq rfl⟩) fun _ g2 h2 => ?_
   exact Ret.pure ⟨rfl, h2.1, h2.2.1, u0.trans h2.2.2.1, bd0.trans h2.2.2.2⟩
@@ -1293,7 +1349,7 @@ theorem kerf_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false)
 
 /-- `+crash-need` returns where the block is there. -/
 theorem crashNeed_ret : CrashRet (σ := Gen Map) (crashNeed (Map := Map)) := by
-  intro o atom ned g hb _
+  intro Δ o atom ned g hb _
   simp only [hasGen_gen] at hb ⊢
   unfold crashNeed
   cases atom with
@@ -1311,14 +1367,14 @@ variable {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α → StateT
 /-- The loop of `+mede` returns where the block is there, from an `ok` state (over a lift and a
 crash step). -/
 theorem medeLoop_ret (hl : LiftRet lf) (hc : CrashRet cr) (o : Nat) :
-    ∀ (ned : Need) (som : Noun) (g : σ), HasB (HasGen.gen g) o → HasGen.ok g →
-    Ret (medeLoopT lf cr o som ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') ∧ HasGen.ok g' := by
+    ∀ (ned : Need) (som : Noun) (g : σ), HasB (HasGen.gen g) o → HasGen.ok Δ g →
+    Ret (medeLoopT lf cr o som ned) g fun _ g' => Up (HasGen.gen g) (HasGen.gen g') ∧ HasGen.ok Δ g' := by
   intro ned
   induction ned with
   | none => intro som g _ hk; unfold medeLoopT; exact Ret.pure ⟨Up.refl _, hk⟩
   | this r =>
     intro som g hb hk; unfold medeLoopT
-    exact (hl.ok (addOps_ret hb _) hk fun _ _ h => h.1.blocks).mono fun _ _ h => ⟨h.1.1, h.2⟩
+    exact (hl.ok (addOps_ret hb _) hk fun _ _ h => h.1.frOff).mono fun _ _ h => ⟨h.1.1, h.2⟩
   | pair p q ihp ihq =>
     intro som g hb hk
     cases som with
@@ -1333,7 +1389,7 @@ theorem medeLoop_ret (hl : LiftRet lf) (hc : CrashRet cr) (o : Nat) :
     | atom n => unfold medeLoopT; exact hc _ _ _ g hb hk
     | cell a b =>
       unfold medeLoopT
-      refine Ret.bind (hl.ok (addOps_ret hb _) hk fun _ _ h => h.1.blocks) fun _ g1 u1 => ?_
+      refine Ret.bind (hl.ok (addOps_ret hb _) hk fun _ _ h => h.1.frOff) fun _ g1 u1 => ?_
       refine Ret.bind (ihh a g1 (u1.1.1.blocks _ hb) u1.2) fun _ g2 u2 => ?_
       exact (iht b g2 (u2.1.blocks _ (u1.1.1.blocks _ hb)) u2.2).mono fun _ _ u3 =>
         ⟨(u1.1.1.trans u2.1).trans u3.1, u3.2⟩
@@ -1344,22 +1400,22 @@ and a crash step (track W11: `CM` and `CMS`). -/
 theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th : Jmp) (som : Noun) {laz : Lazy S}
     {g : σ} (hd : (HasGen.gen g).drop = false)
     (hn : Nodes (fun _ s => LokOK s) 0 laz) (hb : ∀ e ∈ entries laz, HasB (HasGen.gen g) e.1) (ha : th.args = [])
-    (hth : HasB (HasGen.gen g) th.there) (hok : HasGen.ok g) :
+    (hth : HasB (HasGen.gen g) th.there) (hok : HasGen.ok Δ g) :
     Ret (medeLT lf walk cr th som laz) g fun o g' => o = (HasGen.gen g).bo ∧ (HasGen.gen g').drop = false ∧
-      Up (HasGen.gen g) (HasGen.gen g') ∧ HasB (HasGen.gen g') (HasGen.gen g).bo ∧ HasGen.ok g' := by
+      Up (HasGen.gen g) (HasGen.gen g') ∧ HasB (HasGen.gen g') (HasGen.gen g).bo ∧ HasGen.ok Δ g' := by
   unfold medeLT
-  refine Ret.bind (hl.ok (emit_ret _ hd (blkN_hop ha hth)) hok fun _ _ h => h.2.1.blocks) fun o g1 h1 => ?_
+  refine Ret.bind (hl.ok (emit_ret _ hd (blkN_hop ha hth)) hok fun _ _ h => h.2.1.frOff) fun o g1 h1 => ?_
   obtain ⟨⟨rfl, u1, b1, r1, -⟩, k1⟩ := h1
   have d1 : (HasGen.gen g1).drop = false := u1.drop.trans hd
   refine Ret.bind (m := (get : StateT σ Option σ)) (Q := fun x g1' => x = g1 ∧ g1' = g1) ⟨g1, g1, rfl, rfl, rfl⟩
     fun x g1' e => ?_
   rw [e.1, e.2]
   simp only [d1, Bool.false_eq_true, if_false]
-  refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g1) (HasGen.gen g') ∧ HasGen.ok g')
+  refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g1) (HasGen.gen g') ∧ HasGen.ok Δ g')
     (P := fun oL s => LokOK s ∧ HasB (HasGen.gen g1) oL)
     (fun oL s g' hp hi => ?_) (HasGen.gen g).bo laz g1 ⟨⟨hn.1, b1⟩, fun e he => ⟨hn.2 e he, u1.blocks _ (hb e he)⟩⟩
     ⟨d1, Up.refl _, k1⟩) fun _ g2 h2 => ?_
-  · refine Ret.bind (hl.ok (sureRequireLook_ret hp.1 (HasGen.gen g')) hi.2.2 fun _ _ h => h.1.up.blocks)
+  · refine Ret.bind (hl.ok (sureRequireLook_ret hp.1 (HasGen.gen g')) hi.2.2 fun _ _ h => h.1.up.frOff)
       fun ned g3 h3 => ?_
     have u3 : Up (HasGen.gen g1) (HasGen.gen g3) := hi.2.1.trans h3.1.1.up
     refine (medeLoop_ret hl hc oL ned som g3 (u3.blocks _ hp.2) h3.2).mono fun _ g4 u4 => ?_
@@ -1373,30 +1429,30 @@ theorem medeL_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) (th :
 and a crash step (track W11). -/
 theorem collapseGate_ret (hl : LiftRet lf) (hc : CrashRet cr) {g0 : Gen Map} {r o oLaz : Nat} {sur : Sure S}
     (hlo : LokOK sur) (hb : HasB g0 oLaz) (ht : oLaz ≠ o → HasT g0 oLaz) {g : σ}
-    (hi : (HasGen.gen g).drop = false ∧ Up g0 (HasGen.gen g) ∧ HasGen.ok g) :
+    (hi : (HasGen.gen g).drop = false ∧ Up g0 (HasGen.gen g) ∧ HasGen.ok Δ g) :
     Ret (collapseGateT lf cr r o oLaz sur) g fun _ g' =>
-      (HasGen.gen g').drop = false ∧ Up g0 (HasGen.gen g') ∧ HasGen.ok g' := by
+      (HasGen.gen g').drop = false ∧ Up g0 (HasGen.gen g') ∧ HasGen.ok Δ g' := by
   obtain ⟨hd, hu, hk⟩ := hi
   unfold collapseGateT
-  refine Ret.bind (hl.ok (sureRequireLook_ret hlo (HasGen.gen g)) hk fun _ _ h => h.1.up.blocks) fun ned g1 h1 => ?_
+  refine Ret.bind (hl.ok (sureRequireLook_ret hlo (HasGen.gen g)) hk fun _ _ h => h.1.up.frOff) fun ned g1 h1 => ?_
   have u1 : Up g0 (HasGen.gen g1) := hu.trans h1.1.1.up
   have d1 : (HasGen.gen g1).drop = false := h1.1.1.up.drop.trans hd
   have k1 := h1.2
   have src : Ret (if oLaz = o then Pure.pure r else proxy r oLaz : CM Map Nat) (HasGen.gen g1) fun _ g2 =>
-      g2.drop = false ∧ Up g0 g2 ∧ ∀ o', HasB (HasGen.gen g1) o' → HasB g2 o' := by
+      g2.drop = false ∧ Up g0 g2 ∧ Up (HasGen.gen g1) g2 := by
     by_cases ho : oLaz = o
-    · rw [if_pos ho]; exact Ret.pure ⟨d1, u1, fun _ h => h⟩
+    · rw [if_pos ho]; exact Ret.pure ⟨d1, u1, Up.refl _⟩
     · rw [if_neg ho]
-      exact (proxy_ret (u1.tags _ (ht ho)) r).mono fun p g2 h => ⟨h.2.1.drop.trans d1, u1.trans h.2.1, h.2.1.blocks⟩
+      exact (proxy_ret (u1.tags _ (ht ho)) r).mono fun p g2 h => ⟨h.2.1.drop.trans d1, u1.trans h.2.1, h.2.1⟩
   split
   · exact Ret.pure ⟨d1, u1, k1⟩
   · split
     · exact Ret.pure ⟨d1, u1, k1⟩
-    · refine (hl.ok (Q := fun _ g3 => g3.drop = false ∧ Up g0 g3 ∧ ∀ o', HasB (HasGen.gen g1) o' → HasB g3 o')
-        (Ret.bind src fun s g2 h2 => ?_) k1 fun _ _ h => h.2.2).mono fun _ _ h => ⟨h.1.1, h.1.2.1, h.2⟩
+    · refine (hl.ok (Q := fun _ g3 => g3.drop = false ∧ Up g0 g3 ∧ Up (HasGen.gen g1) g3)
+        (Ret.bind src fun s g2 h2 => ?_) k1 fun _ _ h => h.2.2.frOff).mono fun _ _ h => ⟨h.1.1, h.1.2.1, h.2⟩
       exact (addOps_ret (h2.2.1.blocks _ hb) _).mono fun _ g3 h3 =>
-        ⟨h3.1.drop.trans h2.1, h2.2.1.trans h3.1, fun o' h => h3.1.blocks _ (h2.2.2 o' h)⟩
-  · refine Ret.bind (hl.ok src k1 fun _ _ h => h.2.2) fun s g2 h2 => ?_
+        ⟨h3.1.drop.trans h2.1, h2.2.1.trans h3.1, h2.2.2.trans h3.1⟩
+  · refine Ret.bind (hl.ok src k1 fun _ _ h => h.2.2.frOff) fun s g2 h2 => ?_
     exact (hc _ _ _ g2 (h2.1.2.1.blocks _ hb) h2.2).mono fun _ g3 h3 =>
       ⟨h3.1.drop.trans h2.1.1, h2.1.2.1.trans h3.1, h3.2⟩
 
@@ -1407,43 +1463,43 @@ lift, a walk and a crash step (track W11). -/
 theorem collapse_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) {nex : NextL S} {g : σ}
     (hd : (HasGen.gen g).drop = false) (ha : nex.th.args = [])
     (hn : Nodes (fun _ s => LokOK s) 0 nex.laz) (hth : HasB (HasGen.gen g) nex.th.there)
-    (hb : ∀ e ∈ entries nex.laz, HasB (HasGen.gen g) e.1 ∧ HasT (HasGen.gen g) e.1) (hok : HasGen.ok g) :
+    (hb : ∀ e ∈ entries nex.laz, HasB (HasGen.gen g) e.1 ∧ HasT (HasGen.gen g) e.1) (hok : HasGen.ok Δ g) :
     Ret (collapseLT lf walk cr nex) g fun a g' =>
       (HasGen.gen g').drop = false ∧ Up (HasGen.gen g) (HasGen.gen g') ∧
         (∀ r o, a = some (r, o) → HasB (HasGen.gen g') o) ∧ (noneEquivalentL nex.laz = false → a ≠ Option.none) ∧
-        HasGen.ok g' := by
+        HasGen.ok Δ g' := by
   unfold collapseLT
   rw [if_neg (by simp [ha])]
   split
   · rename_i hne
     exact Ret.pure ⟨hd, Up.refl _, fun _ _ e => (by cases e), (fun h => by rw [h] at hne; cases hne), hok⟩
-  · refine Ret.bind (hl.ok (sureRequireLook_ret hn.1 (HasGen.gen g)) hok fun _ _ h => h.1.up.blocks)
+  · refine Ret.bind (hl.ok (sureRequireLook_ret hn.1 (HasGen.gen g)) hok fun _ _ h => h.1.up.frOff)
       fun ned g1 h1 => ?_
     have u1 : Up (HasGen.gen g) (HasGen.gen g1) := h1.1.1.up
     have d1 : (HasGen.gen g1).drop = false := u1.drop.trans hd
     have k1 := h1.2
     refine Ret.bind (Q := fun (p : Nat × Nat) g2 => (HasGen.gen g2).drop = false ∧ Up (HasGen.gen g) (HasGen.gen g2) ∧
-      HasB (HasGen.gen g2) p.2 ∧ HasGen.ok g2)
+      HasB (HasGen.gen g2) p.2 ∧ HasGen.ok Δ g2)
       ((hl.ok (Q := fun (p : Nat × Nat) g2 => g2.drop = false ∧ Up (HasGen.gen g) g2 ∧ HasB g2 p.2 ∧
-        ∀ o', HasB (HasGen.gen g1) o' → HasB g2 o') ?pick k1 fun _ _ h => h.2.2.2).mono
+        Up (HasGen.gen g1) g2) ?pick k1 fun _ _ h => h.2.2.2.frOff).mono
         fun _ _ h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, h.2⟩)
       fun p g2 h2 => ?rest
     case pick =>
       split
-      · exact Ret.pure ⟨d1, u1, u1.blocks _ hth, fun _ h => h⟩
+      · exact Ret.pure ⟨d1, u1, u1.blocks _ hth, Up.refl _⟩
       · refine Ret.bind (ret_re (HasGen.gen g1)) fun r g2 e => ?_
         rw [e.1, e.2]
-        exact Ret.pure ⟨d1, u1.trans (OnlyRe.succ _).up, u1.blocks _ hth, (OnlyRe.succ _).up.blocks⟩
+        exact Ret.pure ⟨d1, u1.trans (OnlyRe.succ _).up, u1.blocks _ hth, (OnlyRe.succ _).up⟩
       · refine Ret.bind (ret_re (HasGen.gen g1)) fun r g2 e => ?_
         rw [e.1, e.2]
         refine Ret.bind (emit_ret _ (g := { (HasGen.gen g1) with re := (HasGen.gen g1).re + 1 }) d1 (blkN_nil rfl rfl))
           fun o g3 h3 => ?_
         obtain ⟨rfl, u3, b3, -⟩ := h3
         exact Ret.pure ⟨u3.drop.trans d1, (u1.trans (OnlyRe.succ _).up).trans u3, b3,
-          fun o h => u3.blocks _ ((OnlyRe.succ _).up.blocks _ h)⟩
+          (OnlyRe.succ _).up.trans u3⟩
       · refine Ret.bind (emit_ret _ d1 (blkN_nil rfl rfl)) fun o g3 h3 => ?_
         obtain ⟨rfl, u3, b3, -⟩ := h3
-        exact Ret.pure ⟨u3.drop.trans d1, u1.trans u3, b3, u3.blocks⟩
+        exact Ret.pure ⟨u3.drop.trans d1, u1.trans u3, b3, u3⟩
     obtain ⟨r, there⟩ := p
     obtain ⟨d2, u2, b2, k2⟩ := h2
     refine Ret.bind (m := (get : StateT σ Option σ)) (Q := fun x g2' => x = g2 ∧ g2' = g2) ⟨g2, g2, rfl, rfl, rfl⟩
@@ -1453,7 +1509,7 @@ theorem collapse_ret (hl : LiftRet lf) (hw : WalkRet walk) (hc : CrashRet cr) {n
     have he : entries (mk (⟨Need.this r, nex.laz.sure.lok⟩ : Sure S) nex.laz.fork nex.laz.bond) = entries nex.laz := by
       cases nex.laz; rfl
     refine Ret.bind (hw (I := fun g' => (HasGen.gen g').drop = false ∧ Up (HasGen.gen g2) (HasGen.gen g') ∧
-      HasGen.ok g')
+      HasGen.ok Δ g')
       (P := fun oL s => LokOK s ∧ HasB (HasGen.gen g2) oL ∧ (oL ≠ there → HasT (HasGen.gen g2) oL))
       (fun oL s g' hp hi => collapseGate_ret hl hc hp.1 hp.2.1 hp.2.2 hi) there _ g2
       ⟨⟨hn.1, b2, fun h => absurd rfl h⟩, fun e hm => by

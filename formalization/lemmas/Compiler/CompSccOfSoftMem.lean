@@ -6,6 +6,9 @@ import lemmas.Ska.SoftRunArgs
 import lemmas.Ska.RunTotalRun
 import lemmas.Ska.RunTotalFin
 import lemmas.Ska.RunTotalDone
+import lemmas.Ska.RunTotalEmit
+import lemmas.Ska.CoerceOKOf
+import lemmas.Ska.TotInvSoftReq
 
 /-!
 # The `%done` pass of a loop member on the fixed soft model: the restatement (track K29)
@@ -168,12 +171,43 @@ theorem memDoneCallS2_congr {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {ord
     obtain ⟨C1, C2, C3, C4, SURE, hc, hQ, hrest⟩ := hY x1 hy
     exact ⟨C1, C2, C3, C4, SURE, hc, qK_congr hRR hQ, hrest⟩, rest⟩
 
+/-- **The needs of `req` are below `re` where `+soft-done` starts** (track W20): after the
+`%done` run (`Raw.softReqEnd_of`), `+need-ord-alloc-regs` (grows `re`) and `+coerce-lazy` (keeps the
+req fact on the run's tree, `Raw.coerceOK_holds`), as in `Raw.ab_finState`. -/
+theorem reqNB_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {nex : NextL CSet} {g1 g3 : GenSf (TreapMap mugF)} {nedF : Need} {g2 : Comp.Gen (TreapMap mugF)} {u : Unit}
+    (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : needOrdAllocRegs ord g1.g = some (nedF, g2))
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3)) :
+    ∀ k s, HoonMap.get g3.soft k = some s → ∀ p ∈ s.req, NB g3.g.re p.2 := by
+  have G1 := (Raw.gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
+  have r2 := ((Raw.nrk_needOrdAllocRegs ord).rb g1.g _ g2 h2).1
+  have G2 : Raw.GXL g2.re nex.laz := ⟨G1.1, fun y hy => Nat.lt_of_lt_of_le (G1.2 y hy) r2⟩
+  have R1 : Raw.SoftReqLt g2 g1.soft := fun k e he p hp =>
+    Raw.ndLt_mono (Raw.softReqEnd_of env snd nm nex g1 h1 k e he p hp) r2
+  have R3 := Raw.coerceOK_holds.req _ _ _ _ _ _ _ h3 G2 R1
+  exact fun k s hs p hp r hr => (R3 k s hs p hp).2 r ((Comp.mem_flatten _ _).mpr hr)
+
+#check @reqNB_fin
+#print axioms reqNB_fin
+
+/-- **What the answer of `+soft-done` at the finish still asks** (track W20): `Comp.SoftRest` at
+every entry of the soft map where it starts, the fields of `Comp.SoftEmitOK` that the run's invariant
+`Comp.SoftEntG` does not give: `last`'s empty body, the sock, the source registers of `req`,
+`CutOK` (`Comp.SoftDisj` between entries is the run's, `Comp.softEnt_fin`; the needs of `req`
+below `re` are `reqNB_fin`). -/
+def SoftDoneItems (g3 : GenSf (TreapMap mugF)) : Prop :=
+  ∀ k s, HoonMap.get g3.soft k = some s → Comp.SoftRest g3.g s
+
+#check @SoftDoneItems
+
 /-- **`MemFinS2` from its open items** (track W15): at every `ord` of the collapse and every answer
 of `+need-ord-alloc-regs`, both finishes answer (`Comp.finishLFCS2_of`; the pessimized need's
 facts from `kept_covers`, `kept_alloc`, `ordAlloc_bakeNeedOrd`, `bakeNeed_nb`) from
 * `CovNode` at every node (a model fact of the collapse; holds with the fallback to a `%both`'s register, guard `W14`),
 * `+soft-done`: its answer (track W16: the rest of `SoftDoneFin`, that it keeps the graphs, is
-  `Comp.softDoneFin_fin`; its frame `SoftDoneSt` is `Raw.softDoneSt_treap`),
+  `Comp.softDoneFin_fin`; its frame `SoftDoneSt` is `Raw.softDoneSt_treap`; track W20: of the
+  answer only `SoftDoneItems`, `Comp.softDone_rest`),
 * no block leads to the `%done` run's entry (`hent`, a model fact of the run; executed at the 501
   runs of the corpus, `checks/Ska/FinCoverCheck.lean`),
 and the context's facts: `RunPre` and `SoftCases` of the run (as `Glue.doneRun_some` makes them),
@@ -191,13 +225,14 @@ theorem memFinS2_of {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : Lis
       Nodes (fun _ s => CovNode (TreapMap mugF) nedF cape s) 0 nex.laz)
     (hsd : ∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
       ∀ u g3, coerceLazyLS nedF cape nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3) →
-        ∃ g3', softDone softEmit TreapMap.tap g3 = some g3') :
+        SoftDoneItems g3) :
     MemFinS2 r snd order kids st b cape DATA FOL nm nex g1 := by
   intro ord hcol nedF g2 h2
   have hsd' : ∀ u g3, coerceLazyLS nedF cape nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) =
       some (u, g3) → SoftDoneFin TreapMap.tap g3 nex.th.there := fun u g3 e3 =>
     softDoneFin_fin (fun m x hx => (TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => Raw.tap_keys_nodup m) hrunL h2 e3
-      (hsd ord hcol nedF g2 h2 u g3 e3)
+      (Comp.softDone_rest (fun m x hx => (TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => Raw.tap_keys_nodup m) hpre hT
+        hrunL h2 (hcov ord hcol nedF g2 h2) e3 (hsd ord hcol nedF g2 h2 u g3 e3) (reqNB_fin hrunL h2 e3))
   have hge := (needOrdAllocRegs_ge ord g1.g nedF g2 h2).2
   have hnb : NB g2.re (bakeNeed nedF (Sock.mk cape DATA)).1 := bakeNeed_nb (fun r hr => (hge r hr).2) _
   have ha : OrdAlloc (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) := by
@@ -215,17 +250,16 @@ theorem memFinS2_of {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : Lis
 
 /-- **What the finish of a member's `%done` run still asks of the model** (track W16), at the
 run's answer `(nex, g1)` and the bell's cape: the open items of `memFinS2_of`, each a model fact:
-no block leads to the run's entry (`NoInto`, EXECUTED at the 501 runs of the corpus), the collapse
-covers every node (`CovNode`, L2), `+soft-done` answers (the totality of `softEmit` at the entries
-of the soft map; track W17: it follows from `Comp.SoftEmitOK` at every entry and `Comp.SoftDisj` between
-entries, `Comp.softDone_fin`, both EXECUTED at the 163 entries). -/
+no block leads to the run's entry (`NoInto`, EXECUTED at the 501 runs of the corpus) and
+`+soft-done` answers (track W17: from `Comp.SoftEmitOK` at every entry and `Comp.SoftDisj` between
+entries, `Comp.softDone_fin`, both EXECUTED at the 163 entries; track W20: asked as `SoftDoneItems`,
+the fields of `Comp.SoftEmitOK` the run does not give).  Track W20: the item `CovNode` is gone, a
+theorem (`covNode_of_run`, `memFinS2_of_items` in `Compiler/CompCovNode.lean`). -/
 def DoneItems (cape : Cape) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) : Prop :=
   NoInto g1.g nex.th.there ∧
   (∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
-    Nodes (fun _ s => CovNode (TreapMap mugF) nedF cape s) 0 nex.laz) ∧
-  (∀ ord, shapeColT nex.laz cape = some ord → ∀ nedF g2, needOrdAllocRegs ord g1.g = some (nedF, g2) →
     ∀ u g3, coerceLazyLS nedF cape nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3) →
-      ∃ g3', softDone softEmit TreapMap.tap g3 = some g3')
+      SoftDoneItems g3)
 
 #check @DoneItems
 

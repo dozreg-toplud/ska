@@ -3,6 +3,7 @@ import lemmas.Compiler.CompRunShapeNorm
 import lemmas.Glue.SweepNormal
 import lemmas.Compiler.CompRunShapeTot
 import lemmas.Ska.RunTotalSoft
+import lemmas.Compiler.CompCovNode
 
 /-! # The leaves of the gate record from the model's totality (track K55, aim 3)
 
@@ -173,7 +174,8 @@ unchanged): at every state of the final pass and every member whose nomm is in t
 (`NoAx0`, the code entries and the outside needs of its callees and traps, as `htie` / `hneed` of
 the consumer `loopOwn_of_m2` give them), `MemFinS2` at the run's answer is `Compiler.memFinS2_of`,
 its context facts discharged: `RunPre`, `SoftCases` by `doneRun_pre`, `EntInv` by `entInv_finalSt`.
-What is asked is `Compiler.DoneItems` at the answer (the run's entry, `CovNode`, `+soft-done`). -/
+What is asked is `Compiler.DoneItems` at the answer (the run's entry, `+soft-done`'s `SoftDoneItems`;
+track W20: `CovNode` is `Compiler.covNode_of_run`, through `Compiler.memFinS2_of_items`). -/
 theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {order : List Noun}
     {kids : Noun → List Noun} {st0 : St Noun NeedOrd} (hef : EnvFrom r.env CODE COLE)
     (henv : ∀ c n, r.env.need c = some n → OrdAlloc n)
@@ -195,8 +197,7 @@ theorem doneRunTotal_of_items {r : RealCfg} {xs : ShapeX} {CODE COLE : Noun} {or
   have hS := entInv_finalSt (entKeep_alloc { r with laze := lazeReal xs } (sfSnd CODE) order kids) hs
   obtain ⟨hpre, hT⟩ := doneRun_pre (r := { r with laze := lazeReal xs }) (order := order) (kids := kids)
     hef henv hS hn0 hcode hneed
-  obtain ⟨hent, hcov, hsd⟩ := h s hs b hb nm cape DATA FOL hbe hn hc hd nex g1 e
-  exact Compiler.memFinS2_of e hpre hT hS hent hcov hsd
+  exact Compiler.memFinS2_of_items e hpre hT hS (h s hs b hb nm cape DATA FOL hbe hn hc hd nex g1 e)
 
 open Comp in
 /-- **M2.3: THE MODEL'S `+run-shape` ANSWERS IN A SWEEP.**  Model function: `lazeReal xs mode` on
