@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE CALCULUS FOR BOTH CONSUMERS: `TieGrow` IN `NC`, `hforkSure`, THE `%mean` PROLOGUE, ONE RUNNER (track C9f,
+  2026-12-07, continuation of C9e, `reports-2026-12-07/track-C9f.md`; 6a23275a .. 6427f524).  `NC` gets the field
+  `tg : TieGrow m` (`TieKeep` / `TieGrow` moved to new `Ska/TieGrow.lean`; `tieGrow_ofSim` covers every loop at
+  once from `FreshNJ`, `SimM`, `KC`; the nine emitters by `NC.bind'` / `NC.emit'`), so `MI`'s `mi_same` is at
+  `NCR`.  `KUStepsG.forkSure` is one step over `oo; oo; +fork-sure` (`forkSureO`, premise `NoA th`):
+  `di_forkSure` proved.  The `%mean` prologue (`+soft-new` then `+soft-bond`) is one step (`meanBondS`, field
+  `KUStepsGS.meanBond`, premise `hmeanBond` of `kuStepsGS_of`): `di_meanBond` proved.  `RawStRunCheck.runG` is the
+  one runner (a wrapper and a `%6` gate); `runW`, `SoftKeyRunCheck.runK`, `MeanRunCheck`'s copy are instances
+  (guards 19 / 35 / 58 s, every value kept).  `DI`'s fields unchanged.  `full17_linked` byte-identical.
+`RunEndDPV` needs the bundle at `DI`.  OPEN: the tree steps (C10), the soft asks `hcollapse`, `hmede`, `hkerf`,
+`hlazyShut` (one walk lemma, C9g), the ghost `hsect`.
 - `DirFrag`, THE N-ARY CLASS REAL CODE REACHES: `inFrag` AT 84 OF 87 KEYS (track B3, 2026-12-07, continuation of
   B2, `reports-2026-12-07/track-B3.md`; ba5bc880 .. 6105a839).  New `Glue/DirFrag.lean`: `Glue.DirFrag` is
   `Frag0B`'s class (`pure ∧ shapeOK`) with direct calls, read through the annotation as `Frag0`: `PureBut D`
