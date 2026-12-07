@@ -326,22 +326,23 @@ TPATCHES = {  # (old, new, count) on the source text, before the renames
     'jNewLSM_direct': [
         ('{b : Bell} {bNed ndT : NeedOrd}', '{b : Bell} {bNed : NeedOrd}', 1),
         ('(hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false)',
-         '(hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)\n'
+         '(hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)\n'
+         '    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)\n'
          '    (hpure : env.pure b = false)', 1),
-        ('callLBM_runM lib env hring hned hNf hNt Sp', 'callLBN_runF lib env hring hned hsof hNf hspl Sp', 1)],
+        ('callLBM_runM lib env hring hned hNf hNt Sp', 'callLBN_runF lib env hring hned hsof hNf hnec Sp', 1)],
     'lokSM_callTreeD': [
         ('with the copies for `runLCM env true`,\nthe leaves by `LOKS.toM`, the direct call', "with track C's constructors (`runLC env`),\nthe leaves as they are, the direct call", 1),
         ('@direct P b1 fb fq p q bl bNed ndT hp hring hned hNf hNt hpure', '@direct P b1 fb fq p q bl bNed hp hring hned hNf hsn hpure', 1),
         ('lokSM_directF (S := S) (Map := Map) lib env hring hned\n      hNf hNt hpure',
-         'lokSM_directF (S := S) (Map := Map) lib env hring hned\n      hsn.2 hNf hsn.1 hpure', 1),
+         'lokSM_directF (S := S) (Map := Map) lib env hring hned\n      hsn.2 hNf hsn.1.nec hpure', 1),
         ('jNewLSM_direct (S := S) (Map := Map) lib env hring hned\n      hNf hNt hpure',
-         'jNewLSM_direct (S := S) (Map := Map) lib env hring hned\n      hsn.2 hNf hsn.1 hpure', 1)],
+         'jNewLSM_direct (S := S) (Map := Map) lib env hring hned\n      hsn.2 hNf hsn.1.nec hpure', 1)],
     'callTreeD_done': [
         ('of `callTreeA_done` with the copies for `runLCM env true`; the leaves by\n`runLCM_true`, ', "of `callTreeA_done` with track C's constructors (`runLC env`); the leaves\nas they are, ", 1),
         ('@direct P b1 fb fq p q bl bNed ndT hp hring hned hNf hNt hpure', '@direct P b1 fb fq p q bl bNed hp hring hned hNf hsn hpure', 1),
         ('    rw [runLCM_true env rfl] at hr\n', '', 2),
         ('tailP_doneM lib hring hned hNf hNt (lokSM_callTreeD lib env hp).1.1',
-         'tailP_doneM lib hring hned hsn.2 hNf hsn.1 (lokSM_callTreeD lib env hp).1.1', 1)],
+         'tailP_doneM lib hring hned hsn.2 hNf hsn.1.nec (lokSM_callTreeD lib env hp).1.1', 1)],
 }
 NRENAME = {'CallTreeD': 'CallTreeDN', 'lokSM_callTreeD': 'lokS_callTreeDN', 'callTreeD_done': 'callTreeDN_done',
            'jNewLSM_direct': 'jNewLS_directN', 'lokSM_directF': 'lokS_directNF', 'callLBM_runM': 'callLBN_runF',

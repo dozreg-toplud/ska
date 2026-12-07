@@ -13,20 +13,31 @@ pure ∧ shapeOK`, `frag0_of_annot`).  `DirFrag` is that class with the direct c
 
 * `PureBut D nm`: `Nomm.pure` with one parameter, the direct calls `[2 p q bl]` (no key) that `D`
   admits; `Nomm.pure` is the instance at no call (**`pureBut_none`**).
-* `DirCall env p q bl`: what `CallTreeDN.direct` asks of the callee and of `q`, minus what the
-  annotation gives (the products of `p` fit `bl.less`, `q`'s formula returns `bl.fol`: `Annot.direct`)
-  and minus `SplitsLess`: `q` is `[1 k]`, the callee has a need, no ring, is not pure, is in the code
-  table (`cod`), and the call is not soft (`sof`).
-* `DirFrag`: `PureBut (DirCall env) nm`, `Frag0`'s `shapeOK` (one clause: `[7 p q]` has `p` of
-  `consShape` or `q` without `%6`), nothing baked.  `Frag0B`'s nomms are in it (**`dirFrag_of_frag0B`**).
+* `DirCall lib env p q bl`: what `CallTreeDN.direct` asks of the callee and of `q`, minus what the
+  annotation gives (the products of `p` fit `bl.less`, `q`'s formula returns `bl.fol`: `Annot.direct`),
+  with `CalleeNec` in place of `SplitsLess`: `q` is `[1 k]`, the callee has a need, no ring, is not
+  pure, is in the code table (`cod`), the call is not soft (`sof`), and the callee crashes at once,
+  with the trace as it is, on a noun that fits its sock and does not split by its need (`CalleeNec`
+  on `Fits bl.less`, the fact the Hoon's `sof` stands for: `+need-soft` against `+callee-sure`).
+* `DirFrag lib`: `PureBut (DirCall lib env) nm`, `Frag0`'s `shapeOK` (one clause: `[7 p q]` has `p`
+  of `consShape` or `q` without `%6`), nothing baked.  `Frag0B`'s nomms are in it
+  (**`dirFrag_of_frag0B`**).
 
 `SplitsLess` (every noun that fits the callee's sock splits by its need) is not asked: it fails at 35
-of the 84 member keys (the need asks a cell where the sock knows nothing), while the products of `p`
-split by the callee's need on every subject the straight's own need splits (34 of the 35; the last has
-no such subject among the test's ten), so it is a premise of the run lemmas `callN_run` / `jmpN_run`,
-not of the code.  EXECUTED (`BakeDirCheck`, section `DirFrag`): `inFrag` at `bakeN SockB (FN15 ∪
-DirFrag)` holds at 84 of the 87 keys (49 with `SplitsLess` asked); 2 have a soft call (`sof`), 1 a
-`[7 p q]` outside `shapeOK`.
+of the 84 member keys (the need asks a cell where the sock knows nothing).  But some fact on the
+callee is needed (track B4): the n-ary code computes `p` into the registers of the callee's need, so it
+crashes where a product of `p` does not split, before the call, while `+mink` runs the callee there.
+`env.sof` is a parameter of the model, so with `DirCall` asking only `sof = false` the class held
+calls to a callee that does not crash there, and `DirFragRun` and `RawNaryD S Map lib DirFrag` were
+FALSE (EXECUTED witness in `BakeDirCheck`, section `DirFrag's callee`: the callee `[1 0]` with the
+need `[this this]`, the caller `[2 [0 3] [1 [1 0]]]` or the same under a `%6`, entered with the need
+`this`: the code crashes on `[0 5]` and `[[0 0] 5]`, `+mink` gives `0`).  So `DirCall` asks
+`CalleeNec` on the callee's sock (the run lemmas take it since B4: `jmpN_run`, `callN_run`,
+`tailN_doneF`, `callLBN_runF`, `doneE_tailN`).  EXECUTED at the 84 members (`BakeDirCheck`, same
+section): 134 fills of the callees' socks and 26 products of `p` do not split by the callee's need,
+and on all 160 the callee crashes at once with the trace as it is.  `inFrag` at `bakeN SockB (FN15 ∪
+DirFrag lib)` holds at 84 of the 87 keys as far as `dfc` decides (the syntactic part; `CalleeNec` by
+the test above); 2 have a soft call (`sof`), 1 a `[7 p q]` outside `shapeOK`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -76,22 +87,24 @@ theorem PureBut.mono {D D' : Nomm → Nomm → Bell → Prop} (hD : ∀ p q bl, 
   | Nomm.n2 p q (some (bl, Option.none)), h => ⟨h.1.mono hD, hD p q bl h.2⟩
 
 /-- **A direct call `DirFrag` admits**: `q` is `[1 k]`; the callee has a need, no ring, is not
-pure and is in the code table (`cod`), and the call is not soft (`sof`, at every `made`).  What
+pure and is in the code table (`cod`), the call is not soft (`sof`, at every `made`), and the callee
+crashes at once on a noun that fits its sock and does not split by its need (`CalleeNec`).  What
 `CallTreeDN.direct` asks besides: the products of `p` fitting the callee's sock and `q`'s formula
 returning the callee's formula come from the annotation (`Annot.direct`), `N bl false` from
-`CalleeNeeds`; `SplitsLess` is not asked (see the header). -/
-def DirCall (env : CallEnv) (p q : Nomm) (bl : Bell) : Prop :=
+`CalleeNeeds`; `SplitsLess` is not asked (`SplitsLess.nec` gives `CalleeNec`; see the header). -/
+def DirCall (lib : Lib) (env : CallEnv) (p q : Nomm) (bl : Bell) : Prop :=
   (∃ k, q = Nomm.n1 k) ∧ env.ring bl = Option.none ∧ env.pure bl = false ∧ env.cod bl = some false ∧
-    ∃ bNed, env.need bl = some bNed ∧ ∀ m, env.sof m p q bl bNed = false
+    ∃ bNed, env.need bl = some bNed ∧ (∀ m, env.sof m p q bl bNed = false) ∧
+      CalleeNec lib (SkaModel.Fits bl.less) bl bNed
 
 /-- **The n-ary class real code reaches**: `Frag0`'s class (`pure`, `shapeOK`) with the direct calls
 of `DirCall`, nothing baked. -/
-def DirFrag : NaryClass := fun env _ _ _ bake nm =>
-  PureBut (DirCall env) nm ∧ Comp.shapeOK nm = true ∧ ∀ ned, bake ned = (ned, [])
+def DirFrag (lib : Lib) : NaryClass := fun env _ _ _ bake nm =>
+  PureBut (DirCall lib env) nm ∧ Comp.shapeOK nm = true ∧ ∀ ned, bake ned = (ned, [])
 
 /-- **`Frag0B`'s nomms are in `DirFrag`** (nothing baked). -/
-theorem dirFrag_of_frag0B {env : CallEnv} {N : Needs} {bl : Bell} {cape : Cape} {bake : BakeFn} {nm : Nomm}
-    (h : Frag0B env N bl nm) (hb : ∀ ned, bake ned = (ned, [])) : DirFrag env N bl cape bake nm :=
+theorem dirFrag_of_frag0B {lib : Lib} {env : CallEnv} {N : Needs} {bl : Bell} {cape : Cape} {bake : BakeFn} {nm : Nomm}
+    (h : Frag0B env N bl nm) (hb : ∀ ned, bake ned = (ned, [])) : DirFrag lib env N bl cape bake nm :=
   ⟨((pureBut_none nm).mpr h.1).mono (fun _ _ _ e => e.elim), h.2, hb⟩
 
 /-! ## The raw contract (C): from ONE named premise, the run fact
@@ -101,15 +114,16 @@ The n-ary top `Comp.finishLFC_bellContractGBN` (`Ska/CompNaryTopSixR.lean`) give
 asks exactly that of every annotated member (any subjects `P`, any formula `f` that annotates the nomm,
 as `Frag0`'s results are stated).  Its proof is the generalization of `frag0_all` (`DoneGS`, the
 `RunOKGD` family) to the n-ary results (`RunOKGB`) with the direct call (`tailN_doneF`,
-`callLBN_runF` without `SplitsLess`); `qDirect_of_annot` is the direct call's `q` from the annotation. -/
+`callLBN_runF` with `CalleeNec`); `qDirect_of_annot` is the direct call's `q` from the annotation. -/
 
 /-- **The run fact of `DirFrag`** (NAMED PREMISE, kind C, NOT PROVED): every run under `%done` from
 `gen0` of an annotated member of the class meets `RunOKGB` for its formula on its subjects, with the
-jump at no entry.  EXECUTED through the contract it gives (`BakeDirCheck`, section `DirFrag`). -/
+jump at no entry.  EXECUTED through the contract it gives (`BakeDirCheck`, section `DirFrag`).  Since
+B4 the class asks `CalleeNec` of every direct callee; without it this premise was false (header). -/
 def DirFragRun (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
-    CodeOK lib code → Annot lib code P f nm → PureBut (DirCall env) nm → Comp.shapeOK nm = true →
+    CodeOK lib code → Annot lib code P f nm → PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
     CalleeNeeds env N →
     ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) =
       some (nex, gE) → RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex ∧
@@ -118,7 +132,7 @@ def DirFragRun (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [
 variable {S : Type} [Comp.HoonSet S] {Map : Type → Type} [HoonMap Map] [Comp.HoonMapKeys Map]
 
 /-- **The raw n-ary contract on `DirFrag`** from the run fact (`finishLFC_bellContractGBN`). -/
-theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragRun S Map lib) : RawNaryD S Map lib DirFrag := by
+theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragRun S Map lib) : RawNaryD S Map lib (DirFrag lib) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
   exact finishLFC_bellContractGBN N (fun hr => H code env N _ _ nm hok hA hf.1 hf.2.1 hc hr) hbl hn hf.2.2 h
 

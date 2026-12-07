@@ -186,8 +186,8 @@ def drows : List (Bool × Nat) :=
 
 /-! ## `DirFrag` (track B3): direct calls, `%6`, `%10`, the formula read through `+mink`
 
-`Glue/DirFrag.lean`: `DirFrag env .. bake nm := PureBut (DirCall env) nm ∧ shapeOK nm ∧ nothing baked`, a
-property of the nomm and the env only (the formula is read through the annotation, as `Frag0B`).  `dfc`
+`Glue/DirFrag.lean`: `DirFrag lib env .. bake nm := PureBut (DirCall lib env) nm ∧ shapeOK nm ∧ nothing
+baked`; but for `CalleeNec` (added by B4, tested in the next section) a property of the nomm and the env (the formula is read through the annotation, as `Frag0B`).  `dfc`
 decides it (the first failure, `0` none): a hint `41` (`%11` static), `42` (`%11` dynamic), `43`
 `%mean`, `44` `%12`, `45` an indirect call; at a direct call `30` `q` not `[1 k]`, `31` a key, then
 `20 +` the code of `envBad` (`1` no need, `2` a ring, `3` `sof` at `made = p`, `4` pure, `5` `cod`);
@@ -405,5 +405,92 @@ def imms (s : Straight FM) : Nat := (Raw.blocksOf s.blocks).foldl (fun n (_, b) 
 
 #guard fins.map (fun o => o.map fun s => (Raw.checkOut s.blocks,
     (OptRingCheck.run s.nargs (Raw.blocksOf s.blocks)).isSome, imms s)) = List.replicate 6 (some (true, true, 1))
+
+
+/-! ## `DirFrag`'s callee (track B4): `CalleeNec` in place of `SplitsLess`
+
+The n-ary code computes `p` straight into the registers of the callee's need, so it crashes where a
+product of `p` does not split by that need, before the call, while `+mink` runs the callee there.  The
+run lemmas (`jmpN_run`, `callN_run` and those above them) asked `SplitsLess` to make that case empty;
+since B4 they ask `CalleeNec` (the callee crashes at once there, with the trace as it is), which
+`SplitsLess.nec` gives, and `DirCall` asks it on the callee's sock.
+
+* WITNESS that some such fact is needed: with `env.sof` false at a callee `[1 0]` whose need is
+  `[this this]`, the caller `[2 [0 3] [1 [1 0]]]` (`cxY`) and the same call under a `%6` (`cxX`) are in
+  `DirFrag` as B3 stated it (`dfc` gives `0`), and their n-ary code entered with the need `this`
+  crashes on `[0 5]` and `[[0 0] 5]` where `+mink` gives `0` (code `3`, a disagreement).  So B3's
+  `DirFragRun` and `RawNaryD S Map lib DirFrag` (with `DirCall` without `CalleeNec`) were false.
+* At the 84 members, every direct call: 134 fills of the callee's sock (`fillC`) and 26 products of
+  `p` on the straight's 10 subjects (through `Img` at `%7`) do not split by the callee's need, and on
+  all 160 the callee crashes at once with the trace as it is (`necOne` `0`; none `1`, no answer `3`). -/
+
+/-- `0` the callee crashes at once with the trace as it is, `1` the noun does not split and the callee
+does something else, `2` the noun splits, `3` no answer within the fuel. -/
+def necOne (bl : Bell) (bNed : NeedOrd) (u : Noun) : Nat :=
+  if (split bNed u).isSome then 2 else
+  match minkF libT (A 0) fuel [] u bl.fol with
+  | some (Tone.two []) => 0
+  | some _ => 1
+  | none => 3
+
+/-- At every direct call: the callee's sock filled (`fillC`), and the products of `p` on `xs`. -/
+def necAt (env : CallEnv) : List Noun → Nomm → List Nat × List Nat
+  | xs, Nomm.cons p q | xs, Nomm.n5 p q | xs, Nomm.n10 _ p q =>
+      let a := necAt env xs p; let b := necAt env xs q; (a.1 ++ b.1, a.2 ++ b.2)
+  | xs, Nomm.n3 p | xs, Nomm.n4 p => necAt env xs p
+  | xs, Nomm.n6 c a b =>
+      let x := necAt env xs c; let y := necAt env xs a; let z := necAt env xs b
+      (x.1 ++ y.1 ++ z.1, x.2 ++ y.2 ++ z.2)
+  | xs, Nomm.n7 p q =>
+      let a := necAt env xs p; let b := necAt env (img xs (folOf p)) q; (a.1 ++ b.1, a.2 ++ b.2)
+  | xs, Nomm.n2 p _ (some (bl, _)) =>
+      let r := necAt env xs p
+      match env.need bl, bl.less with
+      | some bNed, Sock.mk c d =>
+        (r.1 ++ fills.map (fun f => necOne bl bNed (fillC c d f)), r.2 ++ (img xs (folOf p)).map (necOne bl bNed))
+      | _, _ => r
+  | _, _ => ([], [])
+
+def necRow (ks : List Key) (k : Key) : Option (List Nat × List Nat) :=
+  let env := envK ks false k.bell
+  match refK env k, k.bell.less with
+  | some _, Sock.mk cape data =>
+    if codeU (dfc env k.inl) == 0 then some (necAt env (subjects cape data k.ord) k.inl) else none
+  | _, _ => none
+
+def necRows : List (List Nat × List Nat) := (keys.map fun (_, ks) => ks.filterMap (necRow ks)).flatten
+
+-- the 84 members: 134 sock fills and 26 products do not split, the callee crashes at once on all
+#guard (necRows.length, counts [0, 1, 2, 3] (necRows.map (·.1)).flatten,
+  counts [0, 1, 2, 3] (necRows.map (·.2)).flatten) = (84, [134, 0, 376, 0], [26, 0, 577, 0])
+
+/-- The witness: a callee `[1 0]` with the need `[this this]`, no soft call anywhere. -/
+def cxFol : Noun := C (A 1) (A 0)
+def cxBell : Bell := ⟨Sock.mk Cape.no (A 0), cxFol⟩
+def cxEnv : CallEnv :=
+  { need := fun b => if b = cxBell then some (NeedOrd.pair NeedOrd.this NeedOrd.this) else none
+    sure := fun _ => NeedOrd.none
+    pure := fun _ => false
+    ring := fun _ => none
+    cod := fun b => if b = cxBell then some false else none
+    sof := fun _ _ _ _ _ => false }
+/-- `[2 [0 3] [1 [1 0]]]` -/
+def cxY : Nomm := Nomm.n2 (Nomm.n0 3) (Nomm.n1 cxFol) (some (cxBell, none))
+def cxFolY : Noun := C (A 2) (C (C (A 0) (A 3)) (C (A 1) cxFol))
+/-- `[6 [5 [0 2] [0 2]] [2 [0 3] [1 [1 0]]] [1 7]]` -/
+def cxX : Nomm := Nomm.n6 (Nomm.n5 (Nomm.n0 2) (Nomm.n0 2)) cxY (Nomm.n1 (A 7))
+def cxFolX : Noun := C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 2)))) (C cxFolY (C (A 1) (A 7))))
+def cxSubs : List Noun := [C (A 0) (A 5), C (C (A 0) (A 0)) (A 5), C (A 0) (C (A 1) (A 2)), A 3]
+def cxRuns (nm : Nomm) (fol : Noun) : Option (List Nat) :=
+  (finishLFC (S := LS) (Map := FM) cxEnv nm NeedOrd.this Cape.no (fun n => (n, []))).map fun s =>
+    cxSubs.map (runOne cxEnv.need fol s)
+
+-- in `DirFrag` but for `CalleeNec`, which fails (`[1 0]` gives `0` on the atom `5`)
+#guard (codeU (dfc cxEnv cxY), codeU (dfc cxEnv cxX), Comp.shapeOK cxX) = (0, 0, true)
+#guard necOne cxBell (NeedOrd.pair NeedOrd.this NeedOrd.this) (A 5) = 1
+-- the code and `+mink` disagree (`3`) at `[0 5]` and `[[0 0] 5]`, with and without the `%6`
+#guard (cxRuns cxY cxFolY, cxRuns cxX cxFolX) = (some [3, 3, 0, 0], some [3, 3, 0, 0])
+#guard cxSubs.map (fun x => minkF libT (A 0) fuel [] x cxFolX) =
+  [some (Tone.zero (A 0)), some (Tone.zero (A 0)), some (Tone.zero (A 0)), some (Tone.two [])]
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck

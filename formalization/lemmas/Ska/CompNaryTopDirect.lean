@@ -10,15 +10,18 @@ callee's argument registers `sub` (`+need-ord-alloc-regs` of `bNed`), emits
 `[jmp b sub]`, and runs `p` under `%next (ofSure sub) (jmp0 that block)`: `p`
 is computed straight into the registers of the split, so on a product of `p`
 that does not split by `bNed` the code crashes before the call, where
-`+mink` runs the callee.  `SplitsLess b bNed` (every noun that fits the
-bell's sock splits by `bNed`) makes that case empty, since the products of
-`p` fit the bell (`Annot.direct`): it is a hypothesis on the bell and its
-need alone, in place of `CalleeNec`.
+`+mink` runs the callee.  So the run lemmas ask `CalleeNec` (the callee
+crashes at once, with the trace as it is, on a noun that fits its sock and
+does not split by `bNed`; the Hoon ensures it through `sof`), on the bell's
+sock: a hypothesis on the bell, its need and `lib`.  `SplitsLess b bNed`
+(every noun that fits the bell's sock splits by `bNed`) makes it empty
+(`SplitsLess.nec`); track B4 replaced it by `CalleeNec`, since it fails at
+35 of the 84 keys of `Glue.DirFrag` where `CalleeNec` holds.
 
 * `jmpN_run`: the block `[jmp b sub]` under `%done` meets `RunOKGB` with the
   result `[ofSure sub, jmp0 block]`, for `[2 [0 1] [1 b.fol]]` on subjects
   that fit the bell (`tailStep_fwd`, `tailStep_bwd`; `nec` from
-  `SplitsLess` and `fits_of_split`).
+  `CalleeNec` (`necC_tail`) and `fits_of_split`).
 * `runLC_tailN`, `tailN_done`: the whole case meets `DoneOK`, with `p` any
   member of track C's class (`LOKS false`), read as `[7 p [2 [0 1] [1
   b.fol]]]` (`minkC7_direct`, `runOKGB_sevenL`), as `tailP_done` does for
@@ -44,15 +47,38 @@ bell and its n-ary need only. -/
 def SplitsLess (b : Bell) (bNed : NeedOrd) : Prop :=
   ∀ s, SkaModel.Fits b.less s → ∃ vs, SkaModel.split bNed s = some vs
 
+/-- `CalleeNec` on fewer nouns. -/
+theorem CalleeNec.mono {lib : Lib} {Y Y' : Noun → Prop} {b : Bell} {bNed : NeedOrd} (h : CalleeNec lib Y b bNed)
+    (hY : ∀ y, Y' y → Y y) : CalleeNec lib Y' b bNed :=
+  fun y hy => h y (hY y hy)
+
+/-- **`SplitsLess` makes `CalleeNec` empty** on the nouns that fit the bell (track B4: the run
+lemmas ask `CalleeNec`, which `SplitsLess` gives and which holds where `SplitsLess` does not). -/
+theorem SplitsLess.nec {lib : Lib} {b : Bell} {bNed : NeedOrd} (h : SplitsLess b bNed) :
+    CalleeNec lib (SkaModel.Fits b.less) b bNed := fun y hy hn => by
+  obtain ⟨vs, hv⟩ := h y hy
+  rw [hv] at hn; cases hn
+
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
+/-- **The tail's `nec` from `CalleeNec`**: on a noun of `Y` that does not split by the need,
+`[2 [0 1] [1 b.fol]]` crashes with the trace as it is, a failure for any goal. -/
+theorem necC_tail {lib : Lib} {Y : Noun → Prop} {b : Bell} {bNed : NeedOrd} (h : CalleeNec lib Y b bNed)
+    {s : Noun} (hs : Y s) (hn : SkaModel.split bNed s = Option.none) (goal : CGoal S) :
+    NecC lib (tailFol b.fol) goal s :=
+  ⟨fun gul n tm r hm => Or.inl (by
+    obtain ⟨j, _, hj⟩ := minkF_tail hm
+    exact Mink.det ⟨j, hj⟩ (h s hs hn gul tm)),
+   fun gul tm => ⟨_, mink_tail_bwd (h s hs hn gul tm), Or.inl rfl⟩⟩
+
 /-- **The block `[jmp b sub]` under `%done` meets `RunOKGB`** with the result
 `[ofSure sub, jmp0 block]`, for the tail formula `[2 [0 1] [1 b.fol]]` on
-subjects that fit the bell and split by its need. -/
+subjects that fit the bell, where the callee crashes at once on those that do not split by its
+need (`CalleeNec`; `SplitsLess.nec` when every one splits). -/
 theorem jmpN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed : NeedOrd}
     (hNf : N b false = some bNed) (hfit : ∀ s, P s → SkaModel.Fits b.less s)
-    (hspl : ∀ s, P s → ∃ vs, SkaModel.split bNed s = some vs)
+    (hnec : CalleeNec lib P b bNed)
     {g0 gA : Gen Map} {sub : Need}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcb : CondBelow g0)
     (ha : needOrdAllocRegs bNed g0 = some (sub, gA)) :
@@ -89,10 +115,10 @@ theorem jmpN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed : 
     Or.inl ⟨_, (by simp only [jmp0]; rw [qb, if_pos rfl]), rfl, rfl⟩,
     fun r hr => Or.inr (by rw [ofs] at hr; have := ma r hr; simp only [Gen.emitted]; omega), (by rw [ofs]; exact dA),
     fun e he => (by rw [e0] at he; cases he), fun e he => (by rw [e0] at he; cases he), (by rw [e0]; simp),
-    fun s hs hf => absurd (by
-      rw [ofs]
-      obtain ⟨vs, hv⟩ := hspl s hs
-      exact ⟨hsub s vs hv, looks_empty _⟩) hf,
+    fun s hs hf => (by
+      cases hv : SkaModel.split bNed s with
+      | none => exact necC_tail hnec hs hv _
+      | some vs => exact absurd (by rw [ofs]; exact ⟨hsub s vs hv, looks_empty _⟩) hf),
     fun r hr => (by rw [ofs] at hr; exact condBelow_none hcb (ma r hr).1),
     fun e he => (by rw [e0] at he; cases he), ?_, ?_⟩
   · -- forward
@@ -138,11 +164,13 @@ theorem runLC_tailN {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} 
 any state of a compile: `p` meets `LOKS false` (any member of track C's
 class, indirect calls included), `q` is skipped and returns the callee's
 formula on every subject, the products of `p` fit the bell, the need read is
-`N b false`, the call is not soft, and every noun that fits the bell splits
-by its need (`SplitsLess`). -/
+`N b false`, the call is not soft, and the callee crashes at once on a noun
+that fits the bell and does not split by its need (`CalleeNec`;
+`SplitsLess.nec`). -/
 theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
     (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
@@ -155,7 +183,7 @@ theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {
     DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex := by
   obtain ⟨sub, gA, nexS, g5, ha, hp, hc⟩ := runLC_tailN hring hned (hsof _) hq hr
   have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
-  have Rq := jmpN_run (S := S) lib (P := Img lib P fb) hNf hfit (fun s hs => hspl s (hfit s hs)) b0 d0 hu hcb ha
+  have Rq := jmpN_run (S := S) lib (P := Img lib P fb) hNf hfit (hnec.mono hfit) b0 d0 hu hcb ha
   have cl := needOrdAllocRegs_clean bNed g0 gA sub ha
   obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
   simp only at la ma hp Rq
@@ -189,7 +217,8 @@ theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {
 `P` with the cape's axes, entered with its split. -/
 theorem finishLFC_contractTailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
     (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
@@ -200,7 +229,7 @@ theorem finishLFC_contractTailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Nou
     (h : finishLFC (S := S) env (Nomm.n2 p q (some (b, Option.none))) ord less (fun ned => (ned, [])) = some c) :
     ∀ s, P s → CapeAxes less s → ∀ args, SkaModel.split c.need s = some args →
       ContractFwd lib N s (n3 (A 2) fb fq) args c ∧ ContractBwd lib N s (n3 (A 2) fb fq) args c :=
-  finishLFC_contractGB lib N (fun hr => tailN_done lib hring hned hsof hNf hspl Sp hcount hq hAp hq1 hq2
+  finishLFC_contractGB lib N (fun hr => tailN_done lib hring hned hsof hNf hnec Sp hcount hq hAp hq1 hq2
     (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) (fun _ => rfl) h
 
 end

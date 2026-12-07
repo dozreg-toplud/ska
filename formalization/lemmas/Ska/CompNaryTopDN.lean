@@ -31,11 +31,12 @@ re` of `+kerf`, the jump a new block at none of the result's entries, the
 result flat with clean entries.  `p` meets `LOKS false`, `q` is skipped and
 returns the callee's formula (and nothing else) on the subjects, the
 products of `p` fit the bell, the need read is `N b false`, the call is not
-soft and not dropped, and every noun that fits the bell splits by its need
-(`SplitsLess`). -/
+soft and not dropped, and the callee crashes at once on a noun that fits the
+bell and does not split by its need (`CalleeNec`; `SplitsLess.nec`). -/
 theorem callLBN_runF (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
@@ -75,7 +76,7 @@ theorem callLBN_runF (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
   have d2 : g2.drop = false := dr2.trans d0
   have hcs2 : ∀ x, NMem sub x → HoonMap.get g2.cond x = Option.none := fun x hx => by
     rw [PF.1.get_lt (show x < kA from (ma x hx).2)]; exact condBelow_none hcb (ma x hx).1
-  have Rq := callN_run (S := S) lib (P := Img lib P fb) hNf hfit (fun s hs => hspl s (hfit s hs)) ha
+  have Rq := callN_run (S := S) lib (P := Img lib P fb) hNf hfit (hnec.mono hfit) ha
     (by simp only; omega) la (by omega) b0 (by omega) (by omega) d2 hu2 hcs2 c0
   generalize hg3 : g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) kA], Termin.hop (jmp0 g0.bo)⟩ = g3 at Rq hp
   have ofs : (ofSure (⟨sub, HoonSet.empty⟩ : Sure S)).sure = ⟨sub, HoonSet.empty⟩ := by simp [ofSure, sure_mk]
@@ -119,10 +120,11 @@ theorem callLBN_runF (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
 for a callee that is not pure (so the call is never dropped), `p` meeting
 `LOKS false`, `q` skipped and returning the callee's formula, the products of
 `p` fitting the bell, the need read `N b false`, no soft call, and
-`SplitsLess`. -/
+`CalleeNec` (`SplitsLess.nec`). -/
 theorem lokS_directNF (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
     (hpure : env.pure b = false)
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p)
     (hq : safeFolFol q = true)
@@ -139,7 +141,7 @@ theorem lokS_directNF (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop
       (by simp only [ofSure, sure_mk]; exact needOrdAllocRegs_clean bNed g0 gA sub ha) hp) trivial
   · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
     have hc6 : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
-    obtain ⟨A, B, C', D, E⟩ := callLBN_runF lib env hring hned hsof hNf hspl Sp hc6 hq hAp hq1 hq2 hp' b0 d0 hu hcl0
+    obtain ⟨A, B, C', D, E⟩ := callLBN_runF lib env hring hned hsof hNf hnec Sp hc6 hq hAp hq1 hq2 hp' b0 d0 hu hcl0
       hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
     exact ⟨A, B, Or.inr C', D, E⟩
 
@@ -148,11 +150,13 @@ theorem lokS_directNF (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop
 any state of a compile: `p` meets `LOKS false` (any member of track C's
 class, indirect calls included), `q` is skipped and returns the callee's
 formula on every subject, the products of `p` fit the bell, the need read is
-`N b false`, the call is not soft, and every noun that fits the bell splits
-by its need (`SplitsLess`). -/
+`N b false`, the call is not soft, and the callee crashes at once on a noun
+that fits the bell and does not split by its need (`CalleeNec`;
+`SplitsLess.nec`). -/
 theorem tailN_doneF (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
@@ -165,7 +169,7 @@ theorem tailN_doneF (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} 
     DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex := by
   obtain ⟨sub, gA, nexS, g5, ha, hp, hc⟩ := runLC_tailN hring hned (hsof _) hq hr
   have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
-  have Rq := jmpN_run (S := S) lib (P := Img lib P fb) hNf hfit (fun s hs => hspl s (hfit s hs)) b0 d0 hu hcb ha
+  have Rq := jmpN_run (S := S) lib (P := Img lib P fb) hNf hfit (hnec.mono hfit) b0 d0 hu hcb ha
   have cl := needOrdAllocRegs_clean bNed g0 gA sub ha
   obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
   simp only at la ma hp Rq
@@ -331,7 +335,8 @@ end
 a callee that is not pure, under the premises of `LOKS.run`. -/
 theorem jNewLS_directN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
     (hpure : env.pure b = false)
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
@@ -340,7 +345,7 @@ theorem jNewLS_directN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
     (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
     JNewLS (S := S) (Map := Map) env (Nomm.n2 p q (some (b, Option.none))) :=
   fun hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    (callLBN_runF lib env hring hned hsof hNf hspl Sp (by simp only [sixCount] at hcount; omega) hq hAp hq1 hq2
+    (callLBN_runF lib env hring hned hsof hNf hnec Sp (by simp only [sixCount] at hcount; omega) hq hAp hq1 hq2
       (by rw [hpure]; rfl) b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr).2.2.1
 
 /-- (Generated by `tools/gen/loksm.py`: `lokSM_callTreeD` with the original names, for the n-ary run.)
@@ -409,10 +414,10 @@ theorem lokS_callTreeDN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pr
     exact ⟨⟨HM.toF, fun h => by cases h⟩, fun _ => ⟨HM, fun h => by cases h⟩⟩
   | @direct P b1 fb fq p q bl bNed hp hring hned hNf hsn hpure hcod hk hAp ihp =>
     have L := lokS_directNF (S := S) (Map := Map) lib env hring hned
-      hsn.2 hNf hsn.1 hpure ihp.1.1 hk.safe hAp hk.ret hk.mink
+      hsn.2 hNf hsn.1.nec hpure ihp.1.1 hk.safe hAp hk.ret hk.mink
     have J : JNewLS (S := S) (Map := Map) env (Nomm.n2 p q (some (bl, Option.none))) :=
       jNewLS_directN (S := S) (Map := Map) lib env hring hned
-      hsn.2 hNf hsn.1 hpure ihp.1.1 hk.safe hAp hk.ret hk.mink
+      hsn.2 hNf hsn.1.nec hpure ihp.1.1 hk.safe hAp hk.ret hk.mink
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun _ => ⟨L, fun _ => J⟩⟩
 
 /-- (Generated by `tools/gen/loksm.py`: `callTreeD_done` with the original names, for the n-ary run.)
@@ -479,7 +484,7 @@ theorem callTreeDN_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pr
       b0 d0 hu hcl hcb hr
   | @direct P b1 fb fq p q bl bNed hp hring hned hNf hsn hpure hcod hk hAp _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact tailN_doneF lib hring hned hsn.2 hNf hsn.1 (lokS_callTreeDN lib env hp).1.1 (by rw [hp.sixCount]; omega) hk.safe
+    exact tailN_doneF lib hring hned hsn.2 hNf hsn.1.nec (lokS_callTreeDN lib env hp).1.1 (by rw [hp.sixCount]; omega) hk.safe
       hAp hk.ret hk.mink b0 d0 hu hcl hcb hr
 
 end Comp

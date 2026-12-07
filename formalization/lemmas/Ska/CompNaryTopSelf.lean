@@ -113,7 +113,7 @@ theorem tableOK_selfCall (lib : Lib) {cN cW : Straight Map}
       simp only [Bool.false_eq_true, if_false] at hargs
       have hca : CapeAxes (Cape.cell Cape.yes Cape.no) s := fun axe h1 ha =>
         capeAxes_of_fits axe h1 _ _ s (by simp [CapeNorm, Cape.isNo]) hs ha
-      exact finishLFC_contractTailN lib rfl hned (fun _ => rfl) hT.1 (by rw [hneed]; exact splitsLess_bellL) Sp
+      exact finishLFC_contractTailN lib rfl hned (fun _ => rfl) hT.1 (SplitsLess.nec (by rw [hneed]; exact splitsLess_bellL)) Sp
         (by simp [sixCount]) rfl hAp hq1 hq2 hN s hs hca args hargs
     | true =>
       simp only [if_true, Option.some.injEq] at hc
