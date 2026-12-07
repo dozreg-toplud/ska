@@ -73,6 +73,16 @@ theorem keepI_rel {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GE
     KeepI π (AndI I1 I2 Gs) P ri m D X fun x => ThenI I1 I2 (F x) :=
   fun s x s' p e i gx _ => h s x s' p e i.2 gx
 
+/-- **Two fields of a second family that is itself a product** (track W28o): the field of its first part
+(after the step given the outer first) and of its second part (given the outer first AND its first part
+after the step). -/
+theorem keepI_then {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 I3 : List (GEl S Γ) → σ → Prop} {J : σ → Prop}
+    {F : α → List (GEl S Γ)} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat}
+    {X : σ → List Nat} (h2 : KeepI π J P ri m D X fun x => ThenI I1 I2 (F x))
+    (h3 : KeepI π J P ri m D X fun x => ThenI (AndI I1 I2) I3 (F x)) :
+    KeepI π J P ri m D X fun x => ThenI I1 (AndI I2 I3) (F x) :=
+  fun s x s' p e i gx d => have j := h2 s x s' p e i gx d; ⟨j, h3 s x s' p e i gx ⟨d, j⟩⟩
+
 /-- **The state bundle of the product** (the steps that keep the stack), from each bundle (the second at
 any potential; the product's potential is the first's). -/
 theorem KUStepsIS.and {I1 I2 : GenSf Map → Prop} {Rq Rq' : Map SoftCall → List Nat} {C : ∀ α : Type, CM Map α → Prop}
@@ -91,6 +101,7 @@ theorem KUStepsIS.and {I1 I2 : GenSf Map → Prop} {Rq Rq' : Map SoftCall → Li
 #check @gFam_and
 #check @keepI_and
 #check @keepI_rel
+#check @keepI_then
 #check @KUStepsIS.and
 
 end Raw
