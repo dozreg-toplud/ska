@@ -111,7 +111,7 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
 /-- **A producer of an `LG` result, `+past`, run p, `+copy`**, over a lift `lf` (`kuLift_id` for `CM`,
 `kuLift_liftS` for the soft run). -/
 theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    (hl : KULift π lf) (St : KUSteps S Map) {I : Comp.Gen Map → Prop} (Kb : KUBinI S Map I) (cod : Bell → Option Bool)
+    (hl : KULift π lf) (St : KUSteps S Map) {I : σ → Prop} (Kb : KUBinI S Map π lf I) (cod : Bell → Option Bool)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)}
     (p : Nomm) (hp : kurR (Map := Map) π I rp) {P : σ → Prop} {ri : List Nat} {m : StateT σ Option (NextL S)}
     (hm : kurT (Map := Map) π I P ri m (fun x g => LG x.goal (π g)) (fun x => sarR x.laz)) (lp : Lazy S)
@@ -125,16 +125,16 @@ theorem kum_bin {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM
   have up : ∀ (l : Lazy S) (g g' : σ), (π g).bo ≤ (π g').bo → LL l (π g) → LL l (π g') :=
     fun l g g' k h => kur_ll_up _ _ k h
   refine kur_bind (kur_frame hm (sarR lp) (F := fun g => LL lp (π g)) (up lp)) fun nex2 => ?_
-  refine kur_bind (kur_conseq (kur_frame (hl (Kb.pastK St cod nex2 p region)) (sarR lp)
+  refine kur_bind (kur_conseq (kur_frame (Kb.pastK hl St cod nex2 p region) (sarR lp)
     (F := fun g => LL lp (π g)) (up lp))
     (fun g h => h) (fun _ _ h => h) (fun y => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun nex2' => ?_
   refine kur_bind (kur_conseq (kur_frame (hp (CGoalL.next lp nex2'.th) region) (sarR nex2'.laz)
     (F := fun g => LL nex2'.laz (π g)) (up _)) (fun g h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by
       simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun nex1 => ?_
-  exact hl (Kb.copyK St nex1 nex2'.laz)
+  exact Kb.copyK hl St nex1 nex2'.laz
 
 /-- The run of the formula from a `bunt` goal, or its skip (over a projection). -/
-theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {I : Comp.Gen Map → Prop}
+theorem kum_fol {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop}
     {rq : CGoalL S → List Nat → StateT σ Option (NextL S)}
     (hq : kurR (Map := Map) π I rq) (q : Nomm) (th : Jmp) (region : List Nat) :
     kurT (Map := Map) π I (fun _ => True) [] (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩

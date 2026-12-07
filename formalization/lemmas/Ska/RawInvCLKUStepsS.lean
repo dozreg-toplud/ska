@@ -555,11 +555,9 @@ theorem leap_count_ll {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}
 
 /-! ## `KUStepsS` -/
 
-/-- **`KUStepsS`, every field proved** (since track O28 `crash` too, `rbs_crashNeedS` on track L1's
-`crashNeedS`).  The others are `kur_forkL`, `kus_forkSure`, `kur_sect`, `pastFork_count_ll`,
-`leap_count_ll`. -/
+/-- **`KUStepsS`, every field proved**: `kur_forkL`, `kus_forkSure`, `kur_sect`, `pastFork_count_ll`,
+`leap_count_ll` (`+crash-need`, a field until track O32, is `kurs_crashNeedS`). -/
 theorem kuStepsS : KUStepsS S Map where
-  crash := rbs_crashNeedS fun _ h => h
   fork := fun nex rc => kur_forkL rc nex
   forkSure := fun sur o o0 o1 => ku_mono (kus_forkSure sur o o0 o1) (fun y => kur_cnt0 _ y) (fun _ _ => Nat.le_refl _)
   sect := kur_sect
@@ -568,12 +566,12 @@ theorem kuStepsS : KUStepsS S Map where
 
 /-- **`GX` and `LG` through every run of `runLCS2`** (track O22; since track O28 with no
 hypothesis): the registers of the result's whole lazy tree are distinct and below `re` when the
-goal's are, by `gx_of_count` from `kurs_run` at `kuStepsI_true`. -/
+goal's are, by `gx_of_count` from `kurs_run` at `kuStepsIS_true`. -/
 theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
     GX s'.g.re x.goal ∧ LG x.goal s'.g := by
-  obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps kuStepsS kuStepsI_true env snd nm sup goal region s x s' hl h
+  obtain ⟨le, -, c, lg, -⟩ := kurs_run kuSteps kuStepsS kuStepsIS_true env snd nm sup goal region s x s' hl h
   have G := gx_sarG hx
   exact ⟨gx_of_count G.1 G.2 le c, lg⟩
 

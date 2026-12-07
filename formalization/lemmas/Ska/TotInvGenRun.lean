@@ -16,9 +16,9 @@ import lemmas.Ska.RawInvCLKUStepsS
   its old ones, `sectThread_parNodup`).
 
 These are the two steps of the soft run that make parameters from old registers; the others make
-none, or one register of the tree or fresh (`+forl`).  Track O28: the bundle `kuStepsI_ab` and
+none, or one register of the tree or fresh (`+forl`).  Track O28: the bundle `kuStepsIS_ab` and
 **`ab_runLCS2`**, `AB` through every run of `runLCS2` (`kurs_run` at `I = AB`); since track L1's
-`+crash-need` with no hypothesis (`rbs_crashNeedS` at `neutral_ab`).
+`+crash-need` with no hypothesis (`kurs_crashNeedS`, track O32).
 -/
 
 set_option linter.unusedSectionVars false
@@ -74,8 +74,8 @@ theorem trip_ab_sect {S : Type} [HoonSet S] (nex0 nex1 : NextL S) (o0 o1 : Nat) 
 /-! ## `AB` through every run of `runLCS2` (track O28)
 
 `kurs_run` (`RawInvCLKURunCases.lean`) is proved once at every state invariant `I` from the bundle
-`KUStepsI S Map I`; here is the bundle at `I = AB`.  Its field `crash` (`+crash-need` of the soft
-run) is a hypothesis: track L1 changes that model. -/
+`KUStepsIS S Map I`; here is the bundle at `AB` of the `Gen` part (the writes of the soft map keep the
+`Gen` part). -/
 
 /-- **A step of `CM` that makes no parameter keeps `AB`** (the field `neutral` of `KUStepsI` at
 `AB`): its blocks meet `PBR` at the start's `re`, which only grows. -/
@@ -88,20 +88,23 @@ theorem neutral_ab {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {Q : 
 /-- **The bundle at `AB`**: every step that makes no parameter keeps `AB` (`neutral_ab`); `+forl`'s
 join has the parameter `[r]`, distinct and below `re` by `GXl`; `+fork` from `GXL` of its tree
 (`trip_ab_forkL`); `+fork-sure`'s join has the sure need's registers, distinct and below `re` by
-`GXl`; `+sect` (`trip_ab_sect`); `+crash-need` adds no block (`rbs_crashNeedS`). -/
-theorem kuStepsI_ab {S : Type} [HoonSet S] : KUStepsI S Map AB where
-  neutral := neutral_ab
-  forl := fun r o g x g' _ e A gx =>
+`GXl`; `+sect` (`trip_ab_sect`); the writes of the soft map keep the `Gen` part. -/
+theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) where
+  neutral := fun hb h => keepI_liftS (kur_keepI (neutral_ab hb h))
+  forl := fun r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact gx.2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
       ((kuSteps (S := S)).forl r o g x g' e).1
-  fork := fun nex rc g x g' hl e A gx => ((trip_ab_forkL nex rc).run g x g' A ⟨gx, hl⟩ e).1
-  forkSure := fun sur o o0 o1 g x g' _ e A gx =>
+  fork := fun nex rc => keepI_liftS (P := fun g => LL nex.laz g) fun g x g' hl e A gx =>
+    ((trip_ab_forkL nex rc).run g x g' A ⟨gx, hl⟩ e).1
+  forkSure := fun sur o o0 o1 => keepI_liftS (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e A gx =>
     ab_of_le ((bt_forkSure (pbr_nil g.re) fun _ => gx).run g x g' A trivial e).1
       (kus_forkSure sur o o0 o1 g x g' e).1
-  sect := fun nex0 nex1 o0 o1 rb cb cw g x g' _ e A _ =>
+  sect := fun nex0 nex1 o0 o1 rb cb cw => keepI_liftS (P := fun _ => True) fun g x g' _ e A _ =>
     ((trip_ab_sect nex0 nex1 o0 o1 rb cb cw).run g x g' A trivial e).1
-  crash := fun o a n => kur_keepI (rbs_crashNeedS neutral_ab o a n)
+  ask := fun _ _ _ _ _ _ A _ => A
+  new := fun _ _ _ _ A => A
+  move := fun _ _ _ _ _ _ _ A => A
 
 /-- **`ParNodup` and `ParLt` through every run of `runLCS2`** (`AB`, `ab_iff`): from a goal whose
 tree's registers are distinct and below `re` (`GX`, kept by `gx_runLCS2`) and `LG`; no hypothesis
@@ -110,17 +113,17 @@ theorem ab_runLCS2 {S : Type} [HoonSet S] (env : CallEnv) (snd : Nomm → NeedOr
     (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S)
     (hx : GX s.g.re goal) (hl : LG goal s.g) (A : AB s.g) (h : runLCS2 env snd sup nm goal region s = some (x, s')) :
     AB s'.g :=
-  (kurs_run kuSteps kuStepsS kuStepsI_ab env snd nm sup goal region s x s' hl h).2.2.2.2 A (gx_sarG hx)
+  (kurs_run kuSteps kuStepsS kuStepsIS_ab env snd nm sup goal region s x s' hl h).2.2.2.2 A (gx_sarG hx)
 
 #check @trip_ab_of_bt
 #check @trip_ab_forkL
 #check @trip_ab_sect
 #check @neutral_ab
-#check @kuStepsI_ab
+#check @kuStepsIS_ab
 #check @ab_runLCS2
 #print axioms trip_ab_forkL
 #print axioms trip_ab_sect
-#print axioms kuStepsI_ab
+#print axioms kuStepsIS_ab
 #print axioms ab_runLCS2
 
 end Raw
