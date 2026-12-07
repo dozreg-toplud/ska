@@ -70,6 +70,12 @@ others to their named leaves (report `reports-2026-12-07/track-L1.md`, section 3
   at the reference's own run (`refRun_pre`, `doneRun_col`); the pessimized case by `tabPes_kept` and
   `tabNn_ord`.  `RefOptFacts` from `hD`'s `NaryFacts finT W` at a state of `W` (`refOptFacts_of`).
   `callee_tab` now asks L1 at the keys `b` reaches and `RefOptFacts` only, at `jets-hot = ~`.
+* **L1 a theorem** (`finalStillT_tab`, track L8) at every SCC that goes through the loop of a code
+  table with the invariants of a reached state: `hans` (`tabAns`, TOTALITY: both member compiles
+  answer at the views the sweeps leave) and `hso` (`tabSof`: the two soft tests agree at every direct
+  call; `run1_sure`: the first run of `cfgSof` leaves the sweeps' sure needs).  So `FixOK finT` is the
+  theorem `fixOK_finT` (the field `fix` of `LinkedLeft` is gone, the top `full17_linked` is at
+  `F := finT` in `Glue/Linked17Fin.lean`), and `callee_tab` asks `RefOptFacts` only.
 -/
 
 set_option linter.unusedSectionVars false
@@ -1783,28 +1789,6 @@ theorem softAns_tab {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI :
     exact (hl' cape data rfl).elim
 
 open Classical Comp in
-/-- **THE FIELD `callee` (at `T := tabOf`) FROM L1 AND `RefOptFacts`** (track L5; track L6: SOFTANS
-discharged, `softAns_tab`): `callee_of` at a code table with the invariants of a reached state and
-`jets-hot = ~`, NEEDNEW `needNew_tab`, REFANS `refS_some_of_softR` of SOFTANS (`softAns_tab`, at a bell
-with a table need, a key by `tabNeed_key`), OPTTOT `optTotal_refS` of `RefOptFacts`.  What is left:
-L1 (`FinalStillT`) at the keys `b` reaches whose SCC goes through the loop, and `RefOptFacts`. -/
-theorem callee_tab {long : LongB FinMap} {jets : Noun} {b : Bell} {m : Bool}
-    (hC : CodeClosed long.code) (hI : InfoCalls long.code) (hT : TrapCalls long.code)
-    (hFL : FlagsLoob flagsOf long.code) (hana : CodeAna (codeNoun flagsOf long.code))
-    (hax : ∀ b e, FinMap.get long.code b = some e → NoAx0 e.nomm)
-    (hL1 : ∀ c, Compiler.Reach long.code b c → (∃ e, FinMap.get long.code c = some e) → doneT long c = false →
-      FinalStillT long c)
-    (hN : ∀ c s, Compiler.Reach long.code b c → refS (DOf tabOf) long jets (A 0) c false = some s →
-      RefOptFacts long jets (A 0) c s) :
-    Comp.CalleeNeeds ((DOf tabOf).env long jets (A 0) b m) (refN ArP (refS (DOf tabOf)) long jets (A 0)) :=
-  callee_of (fun c nd hr hn => by
-      have hk := tabNeed_key long (A 0) hn
-      obtain ⟨s, hs⟩ := softAns_tab (j := jets) hC hI hT hFL hana hax hk (hL1 c hr hk)
-      exact refS_some_of_softR hs)
-    (fun c s hr hs => optTotal_refS hs (hN c s hr hs))
-    (fun c nd s _ hn hp hs => needNew_tab hC hI hT hFL hana hax c nd s hn hp hs)
-
-open Classical Comp in
 /-- **`RefOptFacts` from `hD`'s `NaryFacts` at the final data `finT`** (track L6, the cache link under
 L1 at `c`): at a state `st` of `W` with `jets-hot = ~`, the reference's straight at `c` IS a straight of
 the final pass at the data `finT` (`FinOn.finish` at `envOn_envD`: the finish at `envD` is the finish
@@ -2104,6 +2088,27 @@ theorem fixOK_finT : FixOK finT :=
     exact finalStillT_tab hg5.good4.good3.good2.closed hg5.good4.info (trapCalls_of_sites hg5.good4.sites)
       (flagsLoob_good st hg6) (codeAna_of_good hg5) (invB_noAx0 hib) b hd
 
+
+open Classical Comp in
+/-- **THE FIELD `callee` (at `T := tabOf`) FROM `RefOptFacts`** (track L5; track L6: SOFTANS
+discharged, `softAns_tab`): `callee_of` at a code table with the invariants of a reached state and
+`jets-hot = ~`, NEEDNEW `needNew_tab`, REFANS `refS_some_of_softR` of SOFTANS (`softAns_tab`, at a bell
+with a table need, a key by `tabNeed_key`), OPTTOT `optTotal_refS` of `RefOptFacts`.  Until track L8
+also L1 (`FinalStillT`) at the keys `b` reaches whose SCC goes through the loop: now the theorem
+`finalStillT_tab` from the same invariants.  What is left: `RefOptFacts`. -/
+theorem callee_tab {long : LongB FinMap} {jets : Noun} {b : Bell} {m : Bool}
+    (hC : CodeClosed long.code) (hI : InfoCalls long.code) (hT : TrapCalls long.code)
+    (hFL : FlagsLoob flagsOf long.code) (hana : CodeAna (codeNoun flagsOf long.code))
+    (hax : ∀ b e, FinMap.get long.code b = some e → NoAx0 e.nomm)
+    (hN : ∀ c s, Compiler.Reach long.code b c → refS (DOf tabOf) long jets (A 0) c false = some s →
+      RefOptFacts long jets (A 0) c s) :
+    Comp.CalleeNeeds ((DOf tabOf).env long jets (A 0) b m) (refN ArP (refS (DOf tabOf)) long jets (A 0)) :=
+  callee_of (fun c nd hr hn => by
+      have hk := tabNeed_key long (A 0) hn
+      obtain ⟨s, hs⟩ := softAns_tab (j := jets) hC hI hT hFL hana hax hk (finalStillT_tab hC hI hT hFL hana hax c)
+      exact refS_some_of_softR hs)
+    (fun c s hr hs => optTotal_refS hs (hN c s hr hs))
+    (fun c nd s _ hn hp hs => needNew_tab hC hI hT hFL hana hax c nd s hn hp hs)
 
 #check @refCol_ordT
 #check @refOptFacts_of
