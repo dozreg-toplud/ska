@@ -1,0 +1,113 @@
+import checks.Ska.KidUndTwinWitness
+
+/-! # `+remove-empty-middle` keeps the robust kids: executed on relay shapes (track O50c, TEST ONLY)
+
+`Compiler.MidKeeps (RobustKids N)` (OPEN as a theorem): a map with `TotInv` (its twelve clauses) and the robust form
+with twins (`levelsR 3 4 n l false`) keeps the robust form through ONE `+remove-empty-middle`, applied directly
+(`midStepB`; `midKeepsB` of `checks/Ska/KidUndTwinWitness.lean` checks the middle steps of a trace only).
+Track O50c's search for a witness found none (`scratch-2026-12-07/track-o50c/S1.lean`): the hand witnesses with
+relays inserted on up to two edges (5,351 variants and the middle steps of their traces), random maps with empty
+blocks, joins and `~` / `99` arguments (250,000), relays on random robust maps (7,130), the corpus at every middle
+step (`C2.lean`: 55 inputs with a bad block, 13 changed, all kept).  A relay (`insert`) is one empty block on an
+edge (mode `1`), two (`2`), one with its own parameters (`3`, a hop with arguments), or one to the OTHER side's
+target of a test (`4`: after the pass both sides of the test reach one block).  Below: two hand shapes and the
+one-relay variants of the three twin witnesses. -/
+
+namespace Formalization
+namespace SkaModel
+namespace KidMidRelayCheck
+
+open Nock Compiler Opt RawInvRegCheck RawInvRegFold RawInvRegGated KidGateCheck KidLoopWitness KidSrcCheck KidPassCheck
+  KidSigCheck KidRubWitness KidKeptCheck KidMeetTwinWitness KidSearchCheck KidParCheck KidParRobust KidHopTwinWitness
+  KidUndTwinWitness
+
+/-- One `+remove-empty-middle`, normalized. -/
+def midOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
+  let bl : LM Blob := ⟨l⟩
+  (removeEmptyMiddle (l.length + 10) bl).map fun r => OptRingCheck.norm r.2
+
+/-- `0` the premise fails (no `TotInv`, or the robust form fails raw), `1` the pass fails, `2` it changes nothing,
+`3` the robust form after, `4` LOST, `5` no bad block before, `6` none after. -/
+def midCls (n : Nat) (l : List (Nat × Blob)) : Nat :=
+  if !((clauses n l).take 12).all id then 0 else
+  let r := levelsR 3 4 n l false
+  if r.isEmpty then 5 else if !r.all (·.2.2) then 0 else
+  match midOut l with
+  | none => 1
+  | some l' => if l' == OptRingCheck.norm ⟨l⟩ then 2 else
+    let r' := levelsR 3 4 n l' false
+    if r'.isEmpty then 6 else if r'.all (·.2.2) then 3 else 4
+
+/-- `MidKeeps (RobustKids n)` at `l`, executed. -/
+def midStepB (n : Nat) (l : List (Nat × Blob)) : Bool := midCls n l != 4
+
+def setJ (f : Termin) (i : Nat) (j' : Jmp) : Termin :=
+  match f with
+  | Termin.brn s z o => if i == 0 then Termin.brn s j' o else Termin.brn s z j'
+  | Termin.brz s z o => if i == 0 then Termin.brz s j' o else Termin.brz s z j'
+  | Termin.hop _ => Termin.hop j'
+  | f => f
+
+/-- A relay on the jump `i` of `P`, in mode `m` (header), with the fresh label `100 + c` (and `150 + c`). -/
+def insert (l : List (Nat × Blob)) (P i m c : Nat) : List (Nat × Blob) :=
+  match l.lookup P with
+  | none => l
+  | some b =>
+    match (getJmps b.fin)[i]? with
+    | none => l
+    | some j =>
+      let E := 100 + c
+      let rest := l.filter (·.1 != P)
+      if m == 4 then
+        match b.fin with
+        | Termin.brn _ z o | Termin.brz _ z o =>
+          rest ++ [(P, { b with fin := setJ b.fin i ⟨[], E⟩ }), (E, ⟨[], [], hop [] (if i == 0 then o.there else z.there)⟩)]
+        | _ => l
+      else if m == 3 then
+        if j.args.isEmpty then l else
+        let ps := (List.range j.args.length).map fun k => 300 + 10 * c + k
+        rest ++ [(P, { b with fin := setJ b.fin i ⟨j.args, E⟩ }), (E, ⟨ps, [], hop (ps.map some) j.there⟩)]
+      else if m == 2 then
+        rest ++ [(P, { b with fin := setJ b.fin i ⟨[], E⟩ }), (E, ⟨[], [], hop [] (150 + c)⟩),
+          (150 + c, ⟨[], [], hop j.args j.there⟩)]
+      else
+        rest ++ [(P, { b with fin := setJ b.fin i ⟨[], E⟩ }), (E, ⟨[], [], hop j.args j.there⟩)]
+
+/-- Every map with one relay. -/
+def relays1 (l : List (Nat × Blob)) : List (List (Nat × Blob)) :=
+  (l.flatMap fun (P, b) => (List.range (getJmps b.fin).length).flatMap fun i =>
+    [1, 2, 3, 4].filterMap fun m => let v := insert l P i m 0; if v == l then none else some v).map
+    fun v => v.mergeSort fun a b => a.1 ≤ b.1
+
+/-- A relay with a parameter (`6`) fed by a `~` edge (`3`, behind `0 = 0`) and a value edge (`5`, behind `0 = 1`),
+into the join `7` whose parameter `7` tests.  At the world `∅` the bad `11` lies under a COPY kid (`8`: `6`'s
+parameter rule gives `60 = 1` from `5`, skipping `3`'s `~`); at the world `{(6, 0)}` (`5 → 6` excluded) the meets at
+`6` and `7` give `0 = 0` from `3` and `11` is DIRECT.  After the pass `3 → 7` passes `~` itself, and COPY's guard
+covers it by `3`'s own fact `0 = 0` (`11` lies behind `0 = 1`). -/
+def witRelayPar : List (Nat × Blob) :=
+  [(0, ⟨[], [], brn 0 3 5⟩), (3, ⟨[], [], hop [none] 6⟩), (5, ⟨[], [], hop [some 0] 6⟩),
+   (6, ⟨[60], [], hop [some 60] 7⟩), (7, ⟨[70], [], brn 70 8 9⟩), (8, ⟨[], [], brn 0 10 11⟩),
+   (9, ⟨[], [], Termin.don 0⟩), (10, ⟨[], [], Termin.don 0⟩), (11, ⟨[], [], Termin.don 99⟩)]
+
+/-- The bad read moves up (`Compiler.mid_bad`'s second case): `5` passes `99` and `+remove-empty-middle` bypasses
+it on `3`'s hop, so `3` reads `99` after; `3` is a DIRECT kid (`2` knows `0 = 1`). -/
+def witReadUp : List (Nat × Blob) :=
+  [(0, ⟨[], [], brn 0 1 2⟩), (1, ⟨[], [], Termin.don 0⟩), (2, ⟨[], [], brn 0 3 4⟩),
+   (3, ⟨[], [Pole.mov 0 40], hop [] 5⟩), (4, ⟨[], [], Termin.don 0⟩), (5, ⟨[], [], hop [some 99] 6⟩),
+   (6, ⟨[60], [], Termin.don 60⟩)]
+
+-- both: `TotInv`, the robust form raw, the pass changes the map and keeps the form; `+alias` drops the bad blocks
+#guard [witRelayPar, witReadUp].map (midCls 2) == [3, 3]
+#guard [witRelayPar, witReadUp].all (aliasReads 2)
+-- `witRelayPar` after: `3` passes `~` to `7` directly; `witReadUp` after: `3` reads `99`, and is the bad block
+#guard (midOut witRelayPar).map (fun l => l.lookup 3) == some (some ⟨[], [], hop [none] 7⟩)
+#guard (midOut witReadUp).map (fun l => (levelsR 3 4 2 l false).map (·.1)) == some [3]
+-- every one-relay variant of the twin witnesses keeps the robust form through one pass
+#guard ([witUnd, witHopTwin, witMeetTwin].flatMap relays1).all (midStepB 2)
+-- 112 variants: 14 fail the premise, 97 are changed by the pass and keep the form, 1 has no bad block reachable
+#guard (let c := ([witUnd, witHopTwin, witMeetTwin].flatMap relays1).map (midCls 2); (List.range 7).map fun k => c.count k) ==
+  [14, 0, 0, 97, 0, 1, 0]
+
+end KidMidRelayCheck
+end SkaModel
+end Formalization
