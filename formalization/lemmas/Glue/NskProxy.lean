@@ -69,13 +69,15 @@ def SDWEndC (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapK
     kerf nex g1 = some ((o, sub), g2) → SDW g2
 
 /-- **`NskEndC` from `KeyUndefC` (D) and `SDWEndC` (G).** -/
-theorem nskEndC_of {env : CallEnv} (hK : KeyUndefC S Map env) (hW : SDWEndC S Map env) : NskEndC S Map env :=
+theorem nskEndC_of {env : CallEnv} (hK : KeyUndefC S Map (runLCM env true Option.none) NoSixC)
+    (hW : SDWEndC S Map env) : NskEndC S Map (runLCM env true Option.none) NoSixC :=
   fun nm hn nex g1 g2 o sub h1 h2 => nsk_of_sdw (hW nm hn nex g1 g2 o sub h1 h2) (hK nm hn nex g1 g2 o sub h1 h2)
 
 /-- **`EntryMono` on `NoSixM`** with the frame target `SDWEndC` in place of
 `NskEndC`. -/
 theorem entryMono_noSixW (lib : Lib) (hO : OptInMono S Map NoSixM) (hR : ReadsInMono S Map NoSixM)
-    (hD : ∀ env, KIMid S Map env) (hK : ∀ env, KeyUndefC S Map env) (hW : ∀ env, SDWEndC S Map env) :
+    (hD : ∀ env, KIMid S Map env) (hK : ∀ env, KeyUndefC S Map (runLCM env true Option.none) NoSixC)
+    (hW : ∀ env, SDWEndC S Map env) :
     EntryMono S Map lib NoSixM :=
   entryMono_noSixN lib hO hR hD hK fun env => nskEndC_of (hK env) (hW env)
 
