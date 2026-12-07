@@ -14,7 +14,8 @@ by kind (report `track-U1.md`, section 3):
 * `DownPar`: from the count, `RawSt` (a theorem, `runLUSt`), `DownPar` and `ArgNoKey` of that state
   (`toStraightF_downPar`); `DownPar` there is a THEOREM since track U3 (`Raw.downPar_luFin`) from the
   open steps at `DI` (`Raw.UnaryDIOpen`: the run facts of `+sect` at the whole-subject run's history,
-  `MonoKeep` EXECUTED), a global premise of `unaryFacts_of` as `MidKeeps` (plugged in by track U4);
+  `MonoKeep` the theorem `Raw.monoKeep_DI` since track U5), a global premise of `unaryFacts_of` as
+  `MidKeeps` (plugged in by track U4);
 * `DefFirst`: from `RawSt` and "no defined register live at the entry" there (`defFirst_finPes` at `~`);
 * `ReadsLoop`: an instance of `Compiler.readsLoop_of_robust` (track O50), from the `TotInv` the other
   clauses give, the raw robust kids and `RubLoop` of the straight (EXECUTED, tracks O48b, O50b) and the
@@ -65,7 +66,7 @@ def UnaryEnd (UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd → Bool)
 /-- **`UnaryFacts` from the run's end** (`UnaryEnd`), the global `MidKeeps` of `+remove-empty-middle`
 (`readsLoop_of_robust`'s open premise, the same as on the n-ary side) and (track U3) the global open steps
 at `DI` (`Raw.UnaryDIOpen`: the run facts of `+sect` at the whole-subject run's history, OPEN; `MonoKeep`
-OPEN, EXECUTED). -/
+is the theorem `Raw.monoKeep_DI` since track U5). -/
 theorem unaryFacts_of {UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd → Bool) → Nomm → Prop}
     (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)) (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF))
     (hU : UnaryEnd UD) : UnaryFacts UD := by
