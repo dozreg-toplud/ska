@@ -117,20 +117,25 @@ theorem kh_head_self {o Y : Nat} (h : HkMem bl rev o Y) (hno : ∀ p, HkMerges b
   | refl => rfl
   | step _ hm => exact (hno _ hm).elim
 
-/-- A chain from `o` extends a path to `o` into a path to each member, through members only. -/
+/-- A chain from `o` extends a path to `o` into a path to each member, through members only, whose
+new edges are the chain's merges (so it keeps what they keep, track O40). -/
 theorem kh_chain_path {o x : Nat} (h : HkMem bl rev o x) {Q : List Nat} (hQ : BPath bl (o :: Q)) :
-    ∃ l, BPath bl (x :: (l ++ Q)) ∧ ∀ y ∈ x :: l, HkMem bl rev o y := by
+    ∃ l, BPath bl (x :: (l ++ Q)) ∧ (∀ y ∈ x :: l, HkMem bl rev o y) ∧
+      ∀ ex : Nat → Nat → Prop, KeptPath ex (o :: Q) →
+        (∀ P Y, HkMem bl rev o P → HkMerges bl rev P Y → ¬ ex P Y) → KeptPath ex (x :: (l ++ Q)) := by
   induction h with
-  | refl => exact ⟨[], hQ, fun y hy => by rw [List.mem_singleton.mp hy]; exact HkMem.refl⟩
+  | refl => exact ⟨[], hQ, fun y hy => by rw [List.mem_singleton.mp hy]; exact HkMem.refl, fun _ hk _ => hk⟩
   | @step p x hp hm ih =>
-    obtain ⟨l, hl, hmem⟩ := ih
+    obtain ⟨l, hl, hmem, hkept⟩ := ih
     obtain ⟨bp, t, hbp, hf, rfl, hpre⟩ := hm
-    refine ⟨p :: l, ?_, fun y hy => ?_⟩
+    refine ⟨p :: l, ?_, fun y hy => ?_, fun ex hk hne => ?_⟩
     · have := BPath.step (j := t) hl hbp (by rw [hf]; simp [getJmps])
       simpa using this
     · rcases List.mem_cons.mp hy with rfl | hy
       · exact HkMem.step hp ⟨bp, t, hbp, hf, rfl, hpre⟩
       · exact hmem y hy
+    · show KeptPath ex (t.there :: p :: (l ++ Q))
+      exact keptPath_cons.mpr ⟨hne p t.there hp ⟨bp, t, hbp, hf, rfl, hpre⟩, hkept ex hk hne⟩
 
 end
 
@@ -190,29 +195,45 @@ theorem khd_spec (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (h
   rw [khd_eq hB hT hA ho hxm]
   exact ⟨ho, hxm, m, hm⟩
 
-/-- **A path after lifts to a path before** whose blocks go to blocks of the path after. -/
-theorem kh_lift (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (hA : Acyclic bl) :
-    ∀ L, BPath bl' L → ∀ o π', L = o :: π' → ∀ x, HkMem bl rev o x →
-      ∃ π, BPath bl (x :: π) ∧ ∀ y ∈ x :: π, khd bl bl' rev y ∈ o :: π' := by
+/-- **A path after lifts to a path before** whose blocks go to blocks of the path after, and whose
+edges are kept where the path after keeps them (track O40): an edge before is the edge after between
+the chains, or a merge inside one. -/
+theorem kh_lift (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (hA : Acyclic bl)
+    (ex' : Nat → Nat → Prop) :
+    ∀ L, BPath bl' L → ∀ o π', L = o :: π' → KeptPath ex' (o :: π') → ∀ x, HkMem bl rev o x →
+      ∃ π, BPath bl (x :: π) ∧ (∀ y ∈ x :: π, khd bl bl' rev y ∈ o :: π') ∧
+        KeptPath (fun P Y => ex' (khd bl bl' rev P) Y ∧ ¬ (khd bl bl' rev Y = khd bl bl' rev P ∧
+          ∃ bP j, HoonMap.get bl P = some bP ∧ bP.fin = Termin.hop j ∧ j.there = Y)) (x :: π) := by
   intro L hL
+  have hmerge : ∀ {o : Nat}, Reach bl' o → ∀ P Y, HkMem bl rev o P → HkMerges bl rev P Y →
+      ¬ (ex' (khd bl bl' rev P) Y ∧ ¬ (khd bl bl' rev Y = khd bl bl' rev P ∧
+        ∃ bP j, HoonMap.get bl P = some bP ∧ bP.fin = Termin.hop j ∧ j.there = Y)) := by
+    intro o ho P Y hP hm h
+    obtain ⟨bp, t, hbp, hf, ht, hpre⟩ := hm
+    refine h.2 ⟨?_, bp, t, hbp, hf, ht⟩
+    rw [khd_eq hB hT hA ho (HkMem.step hP ⟨bp, t, hbp, hf, ht, hpre⟩), khd_eq hB hT hA ho hP]
   induction hL with
   | start =>
-    intro o π' e x hx
+    intro o π' e _ x hx
     cases e
-    obtain ⟨l, hl, hmem⟩ := kh_chain_path hx (Q := []) BPath.start
-    refine ⟨l, by simpa using hl, fun y hy => ?_⟩
+    obtain ⟨l, hl, hmem, hkept⟩ := kh_chain_path hx (Q := []) BPath.start
+    have hk := hkept _ trivial (hmerge Reach.zero)
+    rw [List.append_nil] at hl hk
+    refine ⟨l, hl, fun y hy => ?_, hk⟩
     rw [khd_eq hB hT hA Reach.zero (hmem y hy)]
     exact List.mem_singleton_self _
   | @step p0 o0 m j hp0 hm hj ih =>
-    intro o π' e x hx
+    intro o π' e hk' x hx
     cases e
     obtain ⟨b, T, F, hb, hmt, rfl⟩ := hB.back o0 m hm
     obtain ⟨e, be, hme, hbe, hF, -⟩ := hk_mt_end hmt hb
-    obtain ⟨π, hπ, hπm⟩ := ih o0 p0 rfl e hme
+    obtain ⟨π, hπ, hπm, hπk⟩ := ih o0 p0 rfl (keptPath_cons.mp hk').2 e hme
     have hRo : Reach bl' j.there := ssk_bpath_reach (BPath.step hp0 hm hj) _ List.mem_cons_self
+    have hRo0 : Reach bl' o0 := ssk_bpath_reach hp0 _ List.mem_cons_self
     have hoe : BPath bl (j.there :: e :: π) := BPath.step hπ hbe (by rw [← hF]; exact hj)
-    obtain ⟨l, hl, hmem⟩ := kh_chain_path hx hoe
-    refine ⟨l ++ e :: π, hl, fun y hy => ?_⟩
+    obtain ⟨l, hl, hmem, hkept⟩ := kh_chain_path hx hoe
+    refine ⟨l ++ e :: π, hl, fun y hy => ?_, hkept _ (keptPath_cons.mpr ⟨fun h => (keptPath_cons.mp hk').1
+      (by rw [← khd_eq hB hT hA hRo0 hme]; exact h.1), hπk⟩) (hmerge hRo)⟩
     have hy' : y ∈ x :: l ∨ y ∈ e :: π := by
       rw [List.mem_cons, List.mem_append] at hy
       rcases hy with rfl | hy | hy
@@ -233,11 +254,11 @@ theorem kh_allDefs {o : Nat} {m : Blob} (hm : HoonMap.get bl' o = some m) {r : N
 theorem kh_ksim (hB : HopsBlocks bl rev topo bl') (hT : TopoInv bl topo rev) (hA : Acyclic bl) :
     KSim bl bl' (khd bl bl' rev) where
   reach := fun x hx => (khd_spec hB hT hA hx).1
-  dom := by
-    intro A B hRB hd π' hπ'
-    obtain ⟨-, hBm, -⟩ := khd_spec hB hT hA hRB
-    obtain ⟨π, hπ, hmem⟩ := kh_lift hB hT hA _ hπ' _ π' rfl B hBm
-    exact hmem A (hd π hπ)
+  lift := by
+    intro ex' o π' hπ' hk' x hx e
+    obtain ⟨-, hxm, -⟩ := khd_spec hB hT hA hx
+    rw [e] at hxm
+    exact kh_lift hB hT hA ex' _ hπ' _ π' rfl hk' x hxm
   edge := by
     intro P bP j hRP hbP hj
     obtain ⟨ho, hPm, m, hm⟩ := khd_spec hB hT hA hRP

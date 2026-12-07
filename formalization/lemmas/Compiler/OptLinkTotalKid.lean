@@ -39,10 +39,11 @@ def CopyDropped (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
     KidCopy bl ex false B G → Dom bl B G → Reach bl G →
     topo = pre ++ G :: l → aliasWalk pick nargs bl pre (aliasInit rev) = some g → g.rev G = [] ∧ G ≠ 0
 
-/-- **COPY kids are dropped** (`Opt.kidCopy_dropped`). -/
+/-- **COPY kids are dropped** (`Opt.kidCopy_dropped`, through `Opt.kid_dropped`: a dominator dominates over
+the kept edges, `Opt.dom_kept`). -/
 theorem copyDropped {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) : CopyDropped Map pick :=
-  fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd hR hto hw =>
-    kidCopy_dropped hpick (dInvR_dInvS hJ) hT hex hc hd hR hto hw
+  fun _ _ _ _ _ _ _ _ _ _ hJ hT hex hc hd _ hto hw =>
+    kid_dropped hpick (dInvR_dInvS hJ) hT hex (Or.inr (Or.inl hc)) (dom_kept hd) hto hw
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`**: a kept block reading a register that is not
 defined and not below `N` would be dominated by a DIRECT or COPY kid of some level, so dropped
