@@ -386,6 +386,145 @@ theorem mo_forkSure {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (�
     (Nat.le_refl _) (Nat.le_succ _) (fun q hq => by rw [entries_ofSure] at hq; cases hq)
     (fun q hq => by rw [entries_ofSure] at hq; cases hq)
 
+/-! ## The joins: `+sect` and the hop join of `%6` -/
+
+/-- **Two kids merged into one rider** (`+sect`, the hop join): no two trees of `a :: b :: L` meet at a live key
+unless one side is quiet, and every entry of `t` is one of `a`'s or `b`'s or at a label with no live key. -/
+theorem copyOneSide_merge {s : GenSf Map} {a b t : Lazy S} {L : List (Lazy S)} (h : CopyOneSide s (a :: b :: L))
+    (hv : ∀ l ∈ entries t, l ∈ entries a ∨ l ∈ entries b ∨ NotLive s l.1) : CopyOneSide s (t :: L) := by
+  intro k c hc hkin hh r hr hnd hnq
+  obtain ⟨Pa, P'⟩ := List.pairwise_cons.mp (h k c hc hkin hh r hr hnd hnq)
+  obtain ⟨Pb, PL⟩ := List.pairwise_cons.mp P'
+  refine List.pairwise_cons.mpr ⟨fun m hm l hl x hx hlk hxk => ?_, PL⟩
+  rcases hv l hl with h1 | h1 | h1
+  · exact Pa m (List.mem_cons_of_mem _ hm) l h1 x hx hlk hxk
+  · exact Pb m hm l h1 x hx hlk hxk
+  · exact (h1 c (by rw [hlk]; exact hc) hkin (by rw [hlk]; exact hh) r hr).elim (fun d => absurd d hnd)
+      fun q => absurd q hnq
+
+/-- **The join of two kids at `MI` and `OS`**: the kids' elements (no rider) and the element below them become
+one `%pick` element at the fresh `y`, `n`, whose rider is the fork of the kids' trees there and which carries
+the old riders; the old goal's tree is dropped; any step that keeps what `MI` reads. -/
+theorem mo_joinTop {Γ : Type} {l0 l1 : Lazy S} {th0 th1 : Jmp} {G : CGoalL S} {γ0 γ1 : Γ} {R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
+    (D : MI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
+    (O : OS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
+    (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo) {y n : Nat} (hy : s.g.bo ≤ y) (hn : s.g.bo ≤ n) :
+    MI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) ⟨g', s.soft⟩ ∧
+      OS ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) ⟨g', s.soft⟩ := by
+  have kid0 : ∀ p ∈ entries l0, p ∈ elEs ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) := fun p hp => by
+    rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l0, List.mem_singleton_self _, List.mem_cons_of_mem _ hp⟩
+  have kid1 : ∀ p ∈ entries l1, p ∈ elEs ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) := fun p hp => by
+    rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l1, List.mem_singleton_self _, List.mem_cons_of_mem _ hp⟩
+  have hent : ∀ p ∈ entries (mk Sure.bunt [((y, l0), (n, l1))] [] : Lazy S),
+      p = (y, l0) ∨ p ∈ entries l0 ∨ p = (n, l1) ∨ p ∈ entries l1 := fun p hp => by
+    simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_append,
+      List.mem_cons] at hp
+    rcases hp with (h | h) | (h | h)
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr h))
+  have hrid : ∀ (r : Lazy S) (p : Nat × Lazy S), p ∈ riderEs (CGoalL.pick (jmp0 y) (jmp0 n)) r →
+      p.1 = y ∨ p.1 = n ∨ p ∈ entries r := fun r p hp => by
+    unfold riderEs at hp
+    rcases List.mem_append.mp hp with hp | hp
+    · simp only [gTgts, jmp0, List.map_cons, List.map_nil, List.mem_cons, List.mem_nil_iff, or_false] at hp
+      rcases hp with rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inr hp)
+  refine ⟨D.frame hk hl hbo fun e1 he1 p hp => ?_, ?_⟩
+  · rcases List.mem_cons.mp he1 with rfl | he1
+    · unfold elEs at hp
+      rcases List.mem_append.mp hp with hp | hp
+      · simp [gTree] at hp
+      obtain ⟨r, hr, hpr⟩ := List.mem_flatMap.mp hp
+      rcases hrid r p hpr with h | h | hpe
+      · exact Or.inr (Or.inr (D.fresh (h ▸ hy) _))
+      · exact Or.inr (Or.inr (D.fresh (h ▸ hn) _))
+      rcases List.mem_cons.mp hr with rfl | hr
+      · rcases hent p hpe with rfl | h | rfl | h
+        · exact Or.inr (Or.inr (D.fresh hy _))
+        · exact Or.inl ⟨_, List.mem_cons_self .., kid0 p h⟩
+        · exact Or.inr (Or.inr (D.fresh hn _))
+        · exact Or.inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), kid1 p h⟩
+      · exact Or.inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), by
+          unfold elEs; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_append_right _ hpe⟩)⟩
+    · exact Or.inl ⟨e1, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he1)), hp⟩
+  · unfold OS at O ⊢
+    have O1 : CopyOneSide s (l0 :: l1 :: (R ++ Gs.flatMap elTrees)) := copyOneSide_sublist O (by
+      simp only [List.flatMap_cons, elTrees, gLaz, List.append_assoc, List.nil_append, List.cons_append,
+        List.singleton_append, List.append_nil]
+      exact ((List.sublist_append_right (gLaz G) _).cons_cons l1).cons_cons l0)
+    have M := copyOneSide_merge (t := mk Sure.bunt [((y, l0), (n, l1))] []) O1 fun l hl => by
+      rcases hent l hl with rfl | h | rfl | h
+      · exact Or.inr (Or.inr (D.notLive_fresh hy))
+      · exact Or.inl h
+      · exact Or.inr (Or.inr (D.notLive_fresh hn))
+      · exact Or.inr (Or.inl h)
+    show CopyOneSide _ (mk Sure.bunt [((y, l0), (n, l1))] [] :: (R ++ Gs.flatMap elTrees))
+    exact copyOneSide_grow M rfl hk.ops
+
+/-- **The hop join of `%6` at `MI` and `OS`** (`hhopJoin`, no premise): two hop blocks at `bo` and `bo + 1`. -/
+theorem mo_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (y : Nat) (s1 : GenSf Map) (n : Nat)
+    (s' : GenSf Map) (e0 : liftS (emit b0 : CM Map Nat) s = some (y, s1)) (e1 : liftS (emit b : CM Map Nat) s1 = some (n, s'))
+    (D : MI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
+    (O : OS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s) :
+    MI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' ∧
+      OS ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' := by
+  obtain ⟨g1, e0', rfl⟩ := liftS_some e0
+  obtain ⟨g2, e1', rfl⟩ := liftS_some e1
+  obtain ⟨T1, L1, B1⟩ := tieKeep_emit_lab e0' D.lab
+  obtain ⟨T2, L2, B2⟩ := tieKeep_emit_lab e1' L1
+  obtain ⟨rfl, -⟩ := emit_lab e0'
+  obtain ⟨rfl, -⟩ := emit_lab e1'
+  exact mo_joinTop D O (T1.trans T2) L2 (Nat.le_trans B1 B2) (Nat.le_refl _) B1
+
+/-- **`hsect` at `MI` and `OS`** where `+sect` keeps what `MI` reads, `LabLt` and `bo` up (a fact of the state
+step alone): its two hop blocks are at `bo` and `bo + 1`, its rider the fork of the kids' trees there. -/
+theorem mo_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp)
+    (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (t : Lazy S × Nat × Nat) (s' : GenSf Map)
+    (e : liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some (t, s'))
+    (D : MI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
+    (O : OS ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
+    (hK : TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo) :
+    MI ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs) s' ∧
+      OS ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold sect at e'
+  split at e'
+  · exact absurd e' (by simp)
+  obtain ⟨o0b, g1, h1, e'⟩ := bind_some e'
+  obtain ⟨o1b, g2, h2, e'⟩ := bind_some e'
+  obtain ⟨_, g3, -, e'⟩ := bind_some e'
+  obtain ⟨_, g4, -, e'⟩ := bind_some e'
+  obtain ⟨_, g5, -, e'⟩ := bind_some e'
+  have key : ∀ g6 : Comp.Gen Map, (if nex0.th.args ≠ [] then (fun _ => Option.none) else
+      if nex1.th.args ≠ [] then (fun _ => Option.none) else
+        (pure (mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b) : CM Map (Lazy S × Nat × Nat))) g6 =
+        some (t, g') → t = (mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b) := by
+    intro g6 h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    exact h.1.symm
+  have ht : t = (mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b) := by
+    dsimp only at e'
+    split at e'
+    · exact key _ e'
+    · obtain ⟨_, g6, -, e'⟩ := bind_some e'
+      exact key _ e'
+  subst ht
+  obtain ⟨-, -, B1⟩ := tieKeep_emit_lab h1 D.lab
+  obtain ⟨rfl, -⟩ := emit_lab h1
+  obtain ⟨rfl, -⟩ := emit_lab h2
+  exact mo_joinTop (l0 := nex0.laz) (th0 := nex0.th) (l1 := nex1.laz) (th1 := nex1.th) D O hK.1 hK.2.1 hK.2.2
+    (Nat.le_refl _) B1
+
 #check @LiveOnly
 #check @mi_freshTop
 #check @os_freshTop
@@ -400,6 +539,10 @@ theorem mo_forkSure {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (�
 #check @mo_forkTop
 #check @mo_fork
 #check @mo_forkSure
+#check @copyOneSide_merge
+#check @mo_joinTop
+#check @mo_hopJoin
+#check @mo_sect
 
 end Raw
 end SkaModel
