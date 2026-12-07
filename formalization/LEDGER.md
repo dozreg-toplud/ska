@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftEmitAsk` FROM A RUN INVARIANT OF THE STATE (track W28j, 2026-12-07, continuation of W28i,
+  `reports-2026-12-07/track-W28j.md`; b906f513).  The invariant reads only the state and only grows:
+  `MeanTie` (per `%mean` entry with a `req`, the root of its need is in a need of its own `req`, not as the
+  source, or an op defines it; every source is an op's destination, a key of `cond`, or a register of the
+  final need) and `SrcOut` (no source of a `req` is in its own need).  EXECUTED (`checks/Ska/MeanRunCheck.lean`,
+  34 s: every sub-run wrapped with a check of the state and the tree; W28i's witnesses, 396 runs, 942
+  entries with a `req`, and the 483 compiles): nothing fails before or after any sub-run or where
+  `+soft-done` starts; each half of the root clause alone fails.  PROVED (`Ska/MeanSafeOf.lean`):
+  `meanFree_of_tie` (`MeanParFree` and `MeanReqFree` from `MeanTie`, `SrcOut` and `du_coerced`'s potential),
+  `softEmitAsk_of_tie` (`SoftEmitAsk` from `MeanTieAsk`).  `downPar_finishLFCS2_treap` not rewired yet
+  (`MeanTieAsk` is stronger; the switch is one line once it is proved).  NOTE: the guard holds a `sed` copy
+  of `RawStRunCheck.runW` (T5's this round), to be made one runner after T5.  `full17_linked` byte-identical.
+`downPar_finishLFCS2_treap` still asks: `RunEndDPV` (C-track, OPEN), `SoftEmitAsk` (OPEN; a theorem from
+`MeanTieAsk`, a goal-stack run invariant, EXECUTED, W28k), `ArgNoKey` (EXECUTED), and the run premises.
 - `RunSoftKeyR` A THEOREM: `+fork` KEEPS EVERY PATH; `hsoftBond`, `hhop`, `hdrop` AT `DI` (track C9d, 2026-12-07,
   continuation of C9c, `reports-2026-12-07/track-C9d.md`; 16654306 .. fa89372b).  `DI` gets the key clause
   `SoftKey` (every soft entry's head reaches its key, `RFrom`), kept by every step because every step keeps
