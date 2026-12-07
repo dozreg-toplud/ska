@@ -213,23 +213,33 @@ theorem runOKGen_park (lib : Lib) (N : Needs) {P : Noun → Prop} {f : Noun} {L 
     rw [eE, List.mem_singleton] at he; subst he
     exact T2o
 
-/-- **`NextGC0`'s conclusion passes through `+past` over a hinted nomm** of a result without
-entries: unchanged where the result asks nothing, else parked (`runOKGen_park`). -/
+/-- **`NextGC0`'s conclusion passes through `+past`** over any nomm `+past` reads (`hinted` some `b`)
+of a result without entries: unchanged where the nomm is not hinted or the result asks nothing,
+else parked (`runOKGen_park`). -/
 theorem nextGC0_pastL (lib : Lib) (N : Needs) {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
-    {cod : Bell → Option Bool} {nom : Nomm} (hh : hinted cod nom = some true)
+    {cod : Bell → Option Bool} {nom : Nomm} {b : Bool} (hh : hinted cod nom = some b)
     {region : List Nat} {g0 g1 g2 : Gen Map} {nq nex : NextL S}
     (G : PremG (Map := Map) L th g0) (hL : entries L = []) (he : entries nq.laz = [])
     (R : RunOKGen lib N P f L th Q false g0 g1 nq) (gu : GrowR g0 g1) (Res : ResG (Map := Map) L g0 g1 nq.laz)
     (T : TagCS region g0 g1) (hp : pastL cod nq nom region g1 = some (nex, g2)) :
     RunOKGen lib N P f L th Q false g0 g2 nex ∧ GrowR g0 g2 ∧ ResG (Map := Map) L g0 g2 nex.laz ∧
       TagCS region g0 g2 ∧ ∀ e ∈ entries nex.laz, TagOK region g2 e.1 := by
-  obtain ⟨laz, j⟩ := nq
-  have el : laz = ofSure laz.sure := eq_ofSure_of_entries he
-  generalize laz.sure = u at el
-  subst el
-  rcases pastL_hinted hh hp with ⟨rfl, rfl, -, -, -⟩ | ⟨rfl, rfl⟩
-  · exact ⟨R, gu, Res, T, fun e he' => by rw [he] at he'; cases he'⟩
-  · exact runOKGen_park lib N G hL R gu Res T
+  cases b with
+  | false =>
+    have e : (pastL cod nq nom region : CM Map (NextL S)) = pure nq := by
+      funext g; unfold pastL; split <;> simp [hh]
+    rw [e, pure_apply] at hp
+    simp only [Option.some.injEq, Prod.mk.injEq] at hp
+    obtain ⟨rfl, rfl⟩ := hp
+    exact ⟨R, gu, Res, T, fun e he' => by rw [he] at he'; cases he'⟩
+  | true =>
+    obtain ⟨laz, j⟩ := nq
+    have el : laz = ofSure laz.sure := eq_ofSure_of_entries he
+    generalize laz.sure = u at el
+    subst el
+    rcases pastL_hinted hh hp with ⟨rfl, rfl, -, -, -⟩ | ⟨rfl, rfl⟩
+    · exact ⟨R, gu, Res, T, fun e he' => by rw [he] at he'; cases he'⟩
+    · exact runOKGen_park lib N G hL R gu Res T
 
 #check @entries_park
 #check @runOKGen_park
