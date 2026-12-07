@@ -92,7 +92,7 @@ theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subN
     refine kur_bind (kumB (kum_monoTryCall _ _ _ _) _) fun o => ?_
     exact kur_pure (fun _ _ => trivial) fun y => by simp [sarG, List.count_append]
   all_goals
-    refine kur_bind (kur_simpleNextL _) fun nex => ?_
+    refine kur_bind (kur_simpleNextL dAx_noD _) fun nex => ?_
     refine kur_bind (kur_rb (Q := fun _ _ => True) (ro := fun _ => []) (rb_ofKur (St.kerf nex)) (fun _ y => kur_cnt0 _ y)
       fun _ _ _ _ _ _ => trivial) fun a => ?_
     rcases a with ⟨out, pro⟩
@@ -225,7 +225,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
           (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
   | Nomm.n0 ax, _, sup, goal, region => by
     unfold runLCM
-    refine kur_ite _ (kur_bombL _ _) (kur_bind (kur_simpleNextL _) fun nex => kur_ite _
+    refine kur_ite _ (kur_bombL _ _) (kur_bind (kur_simpleNextL dAx_noD _) fun nex => kur_ite _
       (kur_pure (fun g h => h) (fun y => Nat.le_refl _)) ?_)
     cases hf : Lazy.fromL ax nex.laz with
     | none => exact kur_fail
@@ -337,7 +337,7 @@ theorem kum_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Glue.NoS
     have ihv := kum_run env St v h.1 sup
     have ihq := kum_run env St q h.2 sup
     unfold runLCM
-    refine kur_bind (kur_simpleNextL _) fun next => ?_
+    refine kur_bind (kur_simpleNextL dAx_noD _) fun next => ?_
     refine kur_bind (kur_conseq (kur_intoL St next a) (fun _ h => h) (fun _ _ h => h) (fun y => Nat.le_refl _)
       (fun _ _ => Nat.le_refl _)) fun x => ?_
     rcases x with ⟨don, rec, o⟩

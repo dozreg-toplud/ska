@@ -129,14 +129,14 @@ theorem kur_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Ma
   · exact kur_fail
   · have F01 : BoMono (Map := Map) id fun g => LL nex0.laz g ∧ LL nex1.laz g :=
       fun g g' k h => ⟨boMono_ll _ g g' k h.1, boMono_ll _ g g' k h.2⟩
-    refine kur_bind (kur_emitF kuLift_id (kuStepsI_true (S := S)) F01 _ _ rfl) fun o0b => ?_
-    refine kur_bind (kur_emitF kuLift_id (kuStepsI_true (S := S)) (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
+    refine kur_bind (kur_emitF dAx_noD kuLift_id (kuStepsI_true (S := S)) F01 _ _ rfl) fun o0b => ?_
+    refine kur_bind (kur_emitF dAx_noD kuLift_id (kuStepsI_true (S := S)) (F := fun g => o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g))
       (fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, F01 g g' k h.2⟩) _ _ rfl) fun o1b => ?_
     have F3 : BoMono (Map := Map) id fun g => o1b < g.bo ∧ (o0b < g.bo ∧ (LL nex0.laz g ∧ LL nex1.laz g)) :=
       fun g g' k h => ⟨Nat.lt_of_lt_of_le h.1 k, Nat.lt_of_lt_of_le h.2.1 k, F01 g g' k h.2.2⟩
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (rb_setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (rb_setTag _ _)) _) fun _ => ?_
-    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm QM.get') rb_get) _) fun g => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (kur_rbN (rb_setTag _ _))) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm (QM.setTag' _ _)) (kur_rbN (rb_setTag _ _))) _) fun _ => ?_
+    refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (np_qm QM.get') (kur_rbN rb_get)) _) fun g => ?_
     dsimp only
     refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ro := fun _ => [])
       (rb_sectThread _ _ _ _ _) (fun _ _ => Nat.le_refl _) fun _ _ _ _ _ _ => trivial) _) fun _ => ?_)
