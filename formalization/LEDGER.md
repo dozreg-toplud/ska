@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `kurs_run` OVER THE GOAL STACK (track G1c, 2026-12-07, continuation of G1b, `reports-2026-12-07/track-G1c.md`;
+  a995e38a, ff343d34).  `fork`, `forkSure`, `sect` split off `KUStepsI` into `KUForkI` (instances
+  `kuForkI_ab`, `kuForkI_req` appended to `TotInvGenRun.lean`, `TotInvSoftReq.lean`); `KUStepsG` /
+  `KUStepsGS` hold the stack-keeping steps (`same` / `sameS`) and one field per step that changes the
+  top (`split`, `into`, `simpleNext`, `pastIf`, `lazyBound`, `copyAll`, `leaf`, `hop`, `forkSure`, `join`,
+  `kerf`, `softBond`, `mede`), the laws `leap`, `drop`, `GFam.dup0`; `sect` leaves the `%pick` goal on
+  top with the fork tree as a rider, `pastFork` acts on the first rider; every case lemma proved once
+  over the stack, the old run the call through `KUStepsIS.toG Ki Kf`, `gFam_const`, `[] []` (6 call
+  sites fixed); `kurs_run : ∀ K nm sup R Gs, kurRG GenSf.g IG R Gs (runLCS2 ..)` given `Fg : GFam IG`,
+  `Kg : KUStepsGS`; `kuStepsGS_of` (a consumer's checklist: 4 `GFam` laws, one `KUStepsIS` per stack,
+  20 step premises, 2 laws).  OPEN (G1d): the per-goal ghost (design in the report, 7.2), which
+  `DFRunEnd` and `+sect`'s relational post need.  `full17_linked` byte-identical.
 - `RawLevelOneReads` WAS FALSE; RESTATED WITH `RubLoop`; THE ROBUST KIDS THROUGH `+remove-hops` (track O50,
   2026-12-07, `reports-2026-12-07/track-O50.md`; 837ccd66 .. d1f804f5).  FINDING: O48b's `RawLevelOneReads`
   is false in both forms (`checks/Ska/KidHopTwinWitness.lean`): `witMeetTwin` (with twins, the hypothesis
