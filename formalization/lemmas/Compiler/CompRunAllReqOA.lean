@@ -679,7 +679,7 @@ theorem kcsOA_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
 the `%done` run keeps it from the empty soft map (`kcsOA_runLCS2`), `+need-ord-alloc-regs` is a
 lifted step (the soft map is passed on), and `+coerce-lazy` keeps it on the run's clean tree
 (`Comp.kcsP_coerceLazyLS` at `A := True`, `T := OrdAlloc`). -/
-theorem reqOA_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+theorem reqOA_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {less : Cape}
     {nex : NextL CSet} {g1 g3 : GenSf (TreapMap mugF)} {nedF : Need} {g2 : Comp.Gen (TreapMap mugF)} {u : Unit}
     (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3)) :

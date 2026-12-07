@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccOfSoftOneRunSoft
 import lemmas.Compiler.CompSccLoopSoftMemDone2
 import lemmas.Compiler.CompSccOfSweep
 import lemmas.Compiler.CompRunAllNormSoft
+import lemmas.Compiler.CompRunAllReqOA
 import lemmas.Ska.SoftRunArgs
 import lemmas.Ska.RunTotalRun
 import lemmas.Ska.RunTotalFin
@@ -196,8 +197,9 @@ every entry of the soft map where it starts, the fields of `Comp.SoftEmitOK` tha
 `Comp.SoftEntG` does not give: `last`'s empty body, the sock, `CutOK` (`Comp.SoftDisj` between
 entries is the run's, `Comp.softEnt_fin`; the needs of `req` below `re` are `reqNB_fin`; track W21:
 the source registers of `req` below `re` are `Comp.softSrc_fin`; track W22: the sock is
-`Comp.SoftEntP.less`, and `CutOK` follows from it and `Comp.ReqCut`, `Comp.cutOK_of`: what is left
-is `last`'s empty body and `ReqCut`). -/
+`Comp.SoftEntP.less`, and `CutOK` follows from it and `Comp.ReqCut`, `Comp.cutOK_of`; track W23: the
+needs of `req` `OrdAlloc`, `ReqCut`'s second half, are `reqOA_fin`: what is left is `last`'s empty body
+and `Comp.ReqTop`, each source not the top register of its need). -/
 def SoftDoneItems (g3 : GenSf (TreapMap mugF)) : Prop :=
   ∀ k s, HoonMap.get g3.soft k = some s → Comp.SoftRest g3.g s
 
@@ -235,7 +237,8 @@ theorem memFinS2_of {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : Lis
       some (u, g3) → SoftDoneFin TreapMap.tap g3 nex.th.there := fun u g3 e3 =>
     softDoneFin_fin (fun m x hx => (TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => Raw.tap_keys_nodup m) hrunL h2 e3
       (Comp.softDone_rest (fun m x hx => (TreapMap.mem_tap m x.1 x.2).1 hx) (fun m => Raw.tap_keys_nodup m) hpre hT
-        hrunL h2 (hcov ord hcol nedF g2 h2) e3 (hsd ord hcol nedF g2 h2 u g3 e3) (reqNB_fin hrunL h2 e3))
+        hrunL h2 (hcov ord hcol nedF g2 h2) e3 (hsd ord hcol nedF g2 h2 u g3 e3) (reqNB_fin hrunL h2 e3)
+        (reqOA_fin hrunL e3))
   have hge := (needOrdAllocRegs_ge ord g1.g nedF g2 h2).2
   have hnb : NB g2.re (bakeNeed nedF (Sock.mk cape DATA)).1 := bakeNeed_nb (fun r hr => (hge r hr).2) _
   have ha : OrdAlloc (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) := by
