@@ -131,7 +131,7 @@ theorem tw_leapLoop (sur : Sure S) (t : Nat) (lab0 : Lazy S) :
       · exact hI z q (tw_fEs.mpr ⟨l, List.mem_cons_of_mem _ hl, hwl⟩)
 
 /-- **`hleap` of `kuStepsGS_of` at `DI`** (a law): the rest is the goal, the parts new riders at the same
-target; their registers are the goal's tree's, at the same labels. -/
+target; their registers are the goal's tree's, at the same labels (an instance of `DI.nextLaw`). -/
 theorem di_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map) (h : leap laz q r = some (some (rest, bys)))
     (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) : DI ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
@@ -151,26 +151,17 @@ theorem di_leap {Γ : Type} (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S
       · exact absurd hq (by simp [Sure.bunt, flattenNeed])
       · have hw' : TW (entries laz) z q := by rw [entries_parts]; exact hw
         exact tw_treeEs.mpr (Or.inr hw')
-  refine D.subEl (fun e' he' z q hw => ?_) (fun e' he' laz' th' hg => ?_) (elOK_top (elOK_next _ _ _ _ _))
-  · rcases List.mem_cons.mp he' with rfl | he'
-    · refine ⟨_, List.mem_cons_self .., ?_⟩
-      rw [elEs_nextF] at hw ⊢
-      obtain ⟨l, hl, hwl⟩ := tw_fEs.mp hw
-      have old : TW (treeEs laz th.there) z q → TW (fEs (laz :: R) th.there) z q :=
-        fun h => tw_fEs.mpr ⟨laz, List.mem_cons_self .., h⟩
-      rcases List.mem_cons.mp hl with rfl | hl
-      · rcases tw_treeEs.mp hwl with ⟨h1, h2⟩ | hwe
-        · exact old (tw_treeEs.mpr (Or.inl ⟨h1, by rw [hs] at h2; exact h2⟩))
-        · exact old (base z q (he z q hwe))
-      rcases List.mem_append.mp hl with hl | hl
-      · exact old (base z q (hb z q (tw_fEs.mpr ⟨l, hl, hwl⟩)))
-      · exact tw_fEs.mpr ⟨l, List.mem_cons_of_mem _ hl, hwl⟩
-    · exact ⟨e', List.mem_cons_of_mem _ he', hw⟩
-  · rcases List.mem_cons.mp he' with rfl | he'
-    · injection hg with hg1 hg2
-      subst hg2
-      exact ⟨_, List.mem_cons_self .., laz, rfl⟩
-    · exact ⟨e', List.mem_cons_of_mem _ he', laz', hg⟩
+  refine D.nextLaw fun z q hw => ?_
+  obtain ⟨l, hl, hwl⟩ := tw_fEs.mp hw
+  have old : TW (treeEs laz th.there) z q → TW (fEs (laz :: R) th.there) z q :=
+    fun h => tw_fEs.mpr ⟨laz, List.mem_cons_self .., h⟩
+  rcases List.mem_cons.mp hl with rfl | hl
+  · rcases tw_treeEs.mp hwl with ⟨h1, h2⟩ | hwe
+    · exact old (tw_treeEs.mpr (Or.inl ⟨h1, by rw [hs] at h2; exact h2⟩))
+    · exact old (base z q (he z q hwe))
+  rcases List.mem_append.mp hl with hl | hl
+  · exact old (base z q (hb z q (tw_fEs.mpr ⟨l, hl, hwl⟩)))
+  · exact tw_fEs.mpr ⟨l, List.mem_cons_of_mem _ hl, hwl⟩
 
 #check @lzS_regs
 #check @tw_lazyLeap
