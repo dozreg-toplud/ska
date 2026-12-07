@@ -704,6 +704,24 @@ theorem reqOA_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} 
 #check @kcsOA_kernS
 #check @kcsOA_medeLS
 #check @kcsOA_collapseLazyAtomLS
+#check @oa_split3
+#check @oa_wrapN_cons
+#check @kcsOA_new
+#check @kcsOA_bond
+#check @kcsOA_crashNeedS
+#check @kcsOA_medeLoopS
+#check @kcsW_walkLazyS
+#check @kcsOA_lazyShutS
+#check @kcsOA_kerfS
+#check @kcsOA_collapseGateS
+#check @lzS_of_walkP
+#check @kcs_liftR
+#check @kcsOA_sixNextForkCS
+#check @kcsOA_sixNextSimpleCS
+#check @kcsOA_sixNextLCS
+#check @kcsOA_keyBlockS
+#check @kcsOA_arg
+#check @kcsOA_callLS
 #check @kcsOA_runLCS2
 #check @reqOA_fin
 #print axioms reqOA_fin
