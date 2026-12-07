@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hforkK`, `hsectK` THEOREMS; `hent` ONLY AT `%next` TOPS (track C9l, 2026-12-08, continuation of C9k,
+  `reports-2026-12-08/track-C9l.md`; a3cf4084 .. 2b6aa847).  New `Ska/TieKeepFork.lean`: `forkL_tie`, `sect_tie`
+  (`forkSureO_tie`'s pattern; `TKS` beside `TieGrow`, whose `bind'` needs `FreshNJ` that `+sect`'s block edits
+  break); `kuStepsGS_DMO` loses `hforkK`, `hsectK`.  EXECUTED (O51e's runner, `track-c9/c9l/h3.lean`, registered
+  corpus and the 396 `MeanForkCheck` witnesses): `hent` holds at 21298/21298 sub-run starts at `%next` tops, FAILS
+  at 4/923 `%pick` tops (`%6` on `%pick`: branch 0 runs from the shared pick goal while branch 1's result is on the
+  stack), so it is asked only at `%next` tops; it depends on the top element, so it is no family field (not
+  plumbed).  `+forl` fused with the `%clq` block and the test goal: `DFOrph` at 63/63.  O51f's dropped-target fact
+  is FALSE as stated (180/180 `+bomb`, 30/30 `%1` on `%pick`) while `DFOrph` holds after them: a weaker fact is
+  needed.  `DISoftAt` (every `DI` state) is presumably false as stated: the `SoftSt`-beside-`DI` route is sized
+  (report 3).  No calculus statement changed.  Axioms [propext, Classical.choice, Quot.sound].
 - L1 IS A THEOREM; `LinkedLeft` LOSES `fix` (a NARROWING of the top) (track L8, 2026-12-08, continuation of L7,
   `reports-2026-12-08/track-L8-left.md`; 51d2c513 .. 7bd440d3; integrated on T8's top by the coordinator, e6992588).
   `Glue/LeftModel.lean`: `finalStillT_tab` (L1 at every SCC through the loop from the code table's invariants
