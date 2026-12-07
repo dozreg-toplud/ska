@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `Src` NEEDS NO NEW FORM; THE PLAIN `mid_src` FAILS ONLY IN THE JOINED SHAPE (track O50i, 2026-12-07, continuation
+  of O50h, `reports-2026-12-07/track-O50i.md`; b01bf6a6 .. 423f48ce).  At `RobustKids`' meet mode (`one = true`)
+  O50h's meet gap is already `Src.behind` at the join after the pass; an edge-knowledge form at a meet of two or more
+  would be unsound for `+alias` (`nock-compilation.hoon` 8471-8503 refines a test side only at a block with one listed
+  predecessor).  EXECUTED (`scratch-2026-12-07/track-o50i/S.lean`): 4 misses of 21,045 facts on the witnesses, 0 of
+  14,956 on random maps, 0 of 10,028 on the corpus; all 4 JOINED (a relay on a test's other side killed by a COPY
+  kid guarded there, then both sides joined: the fact is really lost, `+alias` too, and nothing needed it).  New
+  `Ska/OptKidMidSrc.lean`: `mid_behind` (JOINED its third alternative), `mid_behind_meet`, `mid_mov`,
+  `mid_meet_direct`, `joined_side`.  Open: the guard transport (the COPY guard holds again below the joined test),
+  bypassed dominators, `Src.copy`, the rank induction.  Axioms [propext, Classical.choice, Quot.sound].
 - W28 LINE INTEGRATED; `OS` CARRIES `OneSideIn` (track W28r, 2026-12-07, continuation of W28q,
   `reports-2026-12-07/track-W28r.md`; f869f47b .. fc668a9b).  Aim 0: merged c90b0ae2 and C9k (4458d467), no
   conflict; `kuStepsGS_DMO` at C9i's goal-aware `Ck` and C9j's `{Hr}`, `sect` at the new field; `hforkSureK`
