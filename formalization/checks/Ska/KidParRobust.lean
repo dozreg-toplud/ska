@@ -61,16 +61,17 @@ partial def coverM (c0 ck0 : Ctx) (fuel : Nat) (xs : List (Nat × Nat)) (B : Nat
 /-- `coverM` from no exclusion. -/
 def coverR (c0 : Ctx) (fuel : Nat) (ck : Ctx) (B : Nat) : Bool := ((coverM c0 ck fuel [] B).run' {}).run
 
-/-- The last level's context (`levelsK`'s with `pz`: exclusions from the old knowledge). -/
-def lastCtx (kmax : Nat) (l : List (Nat × Blob)) : Option Ctx :=
-  ((ctxsK true mkOne 2 kmax l).getLast?).map (·.1)
+/-- The last level's context (`levelsK`'s with `pz`: exclusions from the old knowledge).  `tw` (track O50):
+twin-free levels (`true`, O48b's execution) or the levels with twins (`false`, the Prop's `ExN`). -/
+def lastCtx (kmax : Nat) (l : List (Nat × Blob)) (tw : Bool := true) : Option Ctx :=
+  ((ctxsK tw mkOne 2 kmax l).getLast?).map (·.1)
 
 /-- Per raw bad block `(B, plain parameter rule, robust)` at the last level `kmax`. -/
-def levelsR (kmax fuel n : Nat) (l : List (Nat × Blob)) : List (Nat × Bool × Bool) :=
+def levelsR (kmax fuel n : Nat) (l : List (Nat × Blob)) (tw : Bool := true) : List (Nat × Bool × Bool) :=
   let c0 := mkCtx l
   let bad := badBlocks n c0.a (reach c0.a)
   if bad.isEmpty then [] else
-  match lastCtx kmax l with
+  match lastCtx kmax l tw with
   | none => []
   | some ck => bad.map fun B => (B, verdict false c0 ck B || verdict true c0 ck B, coverR c0 fuel ck B)
 

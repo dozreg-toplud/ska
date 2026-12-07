@@ -90,6 +90,16 @@ def rubLoopB (l : List (Nat × Blob)) : Bool :=
   [(true, true), (true, true), (true, true), (true, true), (true, false), (true, false), (true, true), (true, false),
    (true, true), (false, false), (false, false)]
 
+-- `RobustKids` with twins (the Prop's levels, `levelsR .. false`) at EVERY map of the trace, on every hand
+-- witness where `RubLoop` and the raw form hold (`PassKeeps (RobustKids N) RubSafe`, executed there)
+-- (`RubLoop`, the robust form raw, the robust form at every map of the trace)
+#guard (wits10 ++ [(witHopTwin, 2)]).map (fun (p : List (Nat × Blob) × Nat) =>
+    (rubLoopB p.1, (levelsR 3 4 p.2 p.1 false).all (·.2.2),
+     (trace p.1).all fun (q : String × List (Nat × Blob)) => (levelsR 3 4 p.2 q.2 false).all (·.2.2))) ==
+  [(true, true, true), (true, true, true), (true, true, true), (true, true, true), (true, false, false),
+   (true, false, false), (true, true, true), (true, false, false), (true, true, true), (false, true, false),
+   (false, true, false)]
+
 end KidHopTwinWitness
 end SkaModel
 end Formalization
