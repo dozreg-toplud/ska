@@ -1879,6 +1879,61 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE RUN'S CALCULUS AT ANY MEASURE (track O35, 2026-12-07, `reports-2026-12-07/track-O35.md`;
+  09fa341b, ead8b205, da76b61a, 39f8eec6).  `KUSteps` and `KUStepsS` take a measure `D`; the tails
+  `kur_tail`, `kur_bin`, `kum_bin`, the soft run's lift, and the step helpers (`kurs_ku`, `kurs_kuF`,
+  `rbs_liftS`, `kur_emit*`, `kur_simpleNextL`, `forlK`, `kur_pastFork`) hold at any `D`; `DAx` moved to
+  `RawInvCLKURun.lean`; `KUStepsI.neutral` reads only the growth of `re` and `bo`.  Every caller still
+  at `noD`.  Track D's `SCR` leaves use `SarSt` mostly to keep it (two exceptions: `drop = false` to
+  evaluate a step, `nex.th.args = []` for `SarArgs`).  Left for `DefUniq`: the run's cases and the
+  defining soft steps at a measure, `kurs_run` at `D`, `KUSteps defD`; for `DefOnceR` through the
+  finish, a measure over the whole state that counts `req` (`+soft-ask` moves registers out of the
+  tree undefined, `+soft-done` defines them).  `full17_linked` byte-identical; axioms propext /
+  Classical.choice / Quot.sound.
+- ONE COUNT CALCULUS OVER A STATE MEASURE; `DefUniq` FROM ANY RUN THAT KEEPS THE DEFINITIONS COUNT
+  (track O34, 2026-12-07, `reports-2026-12-07/track-O34.md`; 36f27377, b179af52, 7cc13932, 31c0b755).
+  `kurT`, `KeepI`, `kurR`, `KULift` take a measure `D` (default `noD`, so every old statement keeps
+  its form): the count is `D s' y + ro.count y ≤ D s y + ri.count y + fr`, the `I` clause reads
+  `GXD D` (`GXl` at `noD`); callers fixed in place in 6 files.  `kurD_ofSCR` / `scr_ofKurD`: SCR is
+  `kurT` at the definitions measure `defD` (with `SarSt`), so the twins `ku_lookPath` /
+  `sc_lookPath` are one calculus.  `Ska/RawInvCLKUDefs.lean`: `defD`, `du_of_gxd` (`DefUniq`, every
+  definition below `re`, the goal's tree undefined: modes 512 and 1024), `du_of_kurT`, `gxd_gen0`,
+  the leaves `kurD_same` / `kurD_emit` / `kurD_addOps`, and `DAx` so a leaf proved once holds at
+  both measures.  No premise dropped yet: `kurs_run` at `defD` needs every defining leaf of the soft
+  run over `DAx`.  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
+- `SoftReqEnd` A THEOREM; `kurT` OVER THE WHOLE STATE (track O32, 2026-12-07,
+  `reports-2026-12-07/track-O32.md`; 509cc44f, d830c3c8, f2d6d754).  `kurT`'s invariant reads the
+  state (`I : σ → Prop`); `KUStepsI` is stated over a lift, and `KUStepsIS` adds the soft map's
+  writes (ask, new, move); every soft step and walk counts the asked needs in its tree registers
+  (`kurs_crashNeedS`, `kurs_medeLS`, `kurs_kernS`, `kurs_collapseLazyAtomLS0`, `ku_sureRequireLook`).
+  `Ska/TotInvSoftReq.lean`: `kuStepsIS_req`, `softReqEnd_of`, so `totInv_finishLFCS2_treap` /
+  `optTotal_finishLFCS2_treap` lose `SoftReqEnd`.  EXECUTED (`RawStRunCheck`): mode 4096, `DefFirst`'s
+  run invariant with the goal's jumps as the only entries, holds at every sub-run (257 / 171 / 55);
+  mode 8192, with the lazy tree's entries as entries too, FAILS on 98 / 23 / 27 records (a lazy
+  entry is reached through existing blocks: `+insert-hop` splices behind it and adds no edge into
+  it).  `full17_linked` byte-identical; axioms propext / Classical.choice / Quot.sound.
+- `KidGate` OVER KEPT EDGES; X17'S RULE IS NOT ENOUGH FOR `+optimize`; THE PASS FORM FOUND AND
+  EXECUTED (tracks O31 + O33, 2026-12-07, `reports-2026-12-07/track-O31.md`, `track-O33.md`;
+  58ce2133, 33fe3bd1, 919e9368, efa0c2cf, fe0c6f25).  O31 (`checks/Ska/KidPassCheck.lean`: the
+  forms after EVERY pass of every round of `structLoop`): on `witTwoSig` every `TotInv` clause and
+  X17's `forkGate` / `kidGate` hold raw, a COPY join's parameter takes `~` on two edges whose
+  sources are refined at two different tests, and the PILL's `+optimize` crashes
+  (`tools/hoon/kiddeep.hoon`); so `X17 rule + TotInv ⇒ OptTotal` is false.  The output form must
+  count kept edges (`witOne`), and the meet at joins with arguments is not a pass invariant
+  (`witSkip`).  O33: "a join parameter takes `~` on at most one edge" holds for the generator's
+  blocks but NOT on the straight: `+to-straight`'s `+chase` sends the hop predecessors of an empty
+  `%hop ~[~] J` to `J` with `~` (5 parameters, straights 549, 954).  What holds at all 265
+  parameters with a `~` edge: ONE refining side dominates every `~` source (`witTwoSig` breaks it).
+  The pass form ("every bad block is dominated by a DIRECT or COPY kid of some level `k`; level `k`
+  reads only the edges level `k-1` keeps; a meet stands on ONE kept edge; a COPY join's kept `~`
+  sources lie under ONE block that knows the guard's value") holds after every pass on all 1,076
+  straights (7,628 maps; `checks/Ska/KidSigCheck.lean`) and on the five good witnesses, and is false
+  raw on `witMid`, `witSkip`, `witTwoSig`.  PROVED: `Opt.KidGate` reads only the edges `Opt.ExN`
+  keeps (`ex` replaces `dead`), `exN_gone`, `deadN_dropped` from it, `kg_drop_gone`, `kg_dom_trans`,
+  `src_dom`, `guard_of_knower`; `KidLoop` / `ReadsLoop` keep their statements, now weaker.  Left: the
+  pass form as a Prop and its preservation through `+remove-hops`, `+remove-useless-branching`,
+  `+remove-empty-middle`.  `full17_linked` byte-identical; axioms propext / Classical.choice /
+  Quot.sound.
 - THE AUTHOR'S `+coerce-lazy` PATCH, LINKED (track L2, 2026-12-07, `reports-2026-12-07/track-L2.md`;
   Hoon `52f25204`, pill sha256 `583bb2ed...`, then 714afe7e, c0362186, e5a46853, 9bcbc29a and the
   forward merge ff573286 onto 9ac2e813).  `sure-loop` of `+coerce-lazy` carries `up` (the nearest `%both`'s register and the
