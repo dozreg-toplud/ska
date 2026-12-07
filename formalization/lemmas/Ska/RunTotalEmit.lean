@@ -892,6 +892,43 @@ W23: of `ReqCut` only its first half `ReqTop`; the needs `OrdAlloc` are a theore
 def SoftRest (g : Gen Map) (c : SoftCall) : Prop :=
   ∀ b, HoonMap.get g.blocks c.last = some b → b.body = []
 
+/-- **`SoftRest` from two facts of the run** (track W26): `last`'s empty body where the `%done` run
+ends, and `last` is not the run's entry.  `+need-ord-alloc-regs` and `+coerce-lazy` keep the empty
+body (`emptyBody_fin`: `+coerce-lazy` writes at the entry and at the tree's tagged entries only), and
+every entry where `+soft-done` starts is one of the run's but for `req` (`kcs_coerceLazyLS`), so with
+the same `last`, untagged, a block below the counter (`SoftEntG.last`, `SoftEntP.lt`). -/
+theorem softRest_of_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    (hpre : RunPre env snd true Option.none nm) (hC : SoftCases env nm)
+    {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Gen Map} {u : Unit} {g3 : GenSf Map}
+    (h1 : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf Map) = some (u, g3))
+    (hB : ∀ k c, HoonMap.get g1.soft k = some c → ∀ b, HoonMap.get g1.g.blocks c.last = some b → b.body = [])
+    (hX : ∀ k c, HoonMap.get g1.soft k = some c → c.last ≠ nex.th.there) :
+    ∀ k s, HoonMap.get g3.soft k = some s → SoftRest g3.g s := by
+  obtain ⟨x, g1', e, π', -, -, n1, hok, -⟩ := runLCS2_ret (S := S) (Map := Map) env snd nm Option.none hpre hC
+    (fun o => o) CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below trivial (softHeads_ofGen gen0)
+  rw [h1] at e
+  cases e
+  have A := (kcs_coerceLazyLS (keptI_softAs g1.soft) nedF less nex.th.there nex.laz).keep _ u g3 h3 (fun k => rfl)
+  intro k s hs
+  have hk := A k
+  rw [hs] at hk
+  cases hc : HoonMap.get g1.soft k with
+  | none => rw [hc] at hk; cases hk
+  | some c =>
+    rw [hc] at hk
+    have hl : s.last = c.last := by rw [softBare_eq (Option.some.inj hk)]
+    have E := (hok.2 k c hc).1
+    obtain ⟨hT, b0, t0, e0, -⟩ := E.last
+    intro b eb
+    rw [hl] at eb
+    exact emptyBody_fin n1 h2 h3 (hX k c hc) (E.lt _ (Or.inr (Or.inl rfl))) hT (by unfold HasB; rw [e0]; rfl)
+      (hB k c hc) b eb
+
+#check @softRest_of_run
+#print axioms softRest_of_run
+
 /-- **`SoftEmitOK` from `SoftEntG`, `SoftRest` and the sources and needs of `req` below `re`**
 (track W20; track W21: the sources apart from `SoftRest`; track W23: the needs `OrdAlloc` apart; track
 W25: each source off its need apart). -/
