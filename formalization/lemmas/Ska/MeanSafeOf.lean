@@ -230,6 +230,139 @@ theorem softDonePre_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd →
 #check @SoftEmitAsk
 #check @softDonePre_of
 
+/-! ## `SoftEmitAsk` from the tie facts (track W28j)
+
+`checks/Ska/MeanRunCheck.lean` executes, before and after every sub-run of the run and where
+`+soft-done` starts, a STATE invariant that reads no lazy in flight: per `%mean` entry with a `req`,
+its need's root is a register of a need of its own `req` (not as the source) or an op defines it
+(`+split`'s `con` at the bond, `+coerce-lazy`'s `mov`), and every source of its `req` is defined by
+an op, a key of `cond` (a proxy) or a register of the final need (`MeanTie`); and no source of a
+`req` is a register of its own need (`SrcOut`).  Where `+soft-done` starts, the potential of
+`du_coerced` (`DefUniq`; the registers of `reqPot`, of the final need and the keys of `cond`
+undefined, each counted once) turns them into `MeanParFree` and `MeanReqFree` (**`meanFree_of_tie`**).
+Both facts only grow along the run (`req` and the definitions only grow), so the run invariant has
+no transient case at `+collapse-lazy-atom` (whose asked tree stays on the stack). -/
+
+/-- A register an op of some block defines. -/
+def OpDefd (bl : Map Blob) (r : Nat) : Prop := ∃ o i, DefSite bl r (o, some i)
+
+/-- **The tie facts of a `%mean` entry** (track W28j): the root of its need is a register of a need of
+its own `req` (not as the source, `reqRegsC`) or an op defines it; every source of its `req` is
+defined by an op, a key of `cond`, or a register of `fin` (the final need). -/
+def MeanTie (fin : List Nat) (g : Comp.Gen Map) (s : SoftCall) : Prop :=
+  (∀ r, NRoot s.ned r → r ∈ reqRegsC s ∨ OpDefd g.blocks r) ∧
+  ∀ p ∈ s.req, OpDefd g.blocks p.1 ∨ (HoonMap.get g.cond p.1).isSome = true ∨ p.1 ∈ fin
+
+/-- No source of a `req` is a register of its own need. -/
+def SrcOut (sf : Map SoftCall) : Prop :=
+  ∀ k c, HoonMap.get sf k = some c → ∀ q ∈ c.req, q.1 ∉ flattenNeed q.2
+
+/-- A register of an entry's lists is in the map's lists. -/
+theorem mem_mapPot {ν : Type} [MapKeys Map] {F : ν → List Nat} {m : Map ν} {o : Nat} {v : ν}
+    (h : HoonMap.get m o = some v) {y : Nat} (hy : y ∈ F v) : 1 ≤ (mapPot F m).count y := by
+  rw [mapPot_split F m o y, potAt_some h]
+  have := List.count_pos_iff.mpr hy
+  omega
+
+/-- Two entries at two keys with one register count twice. -/
+theorem mapPot_two {ν : Type} [MapKeys Map] {F : ν → List Nat} {m : Map ν} {o k : Nat} {v w : ν}
+    (ho : HoonMap.get m o = some v) (hk : HoonMap.get m k = some w) (ne : k ≠ o) {y : Nat}
+    (hv : y ∈ F v) (hw : y ∈ F w) : 2 ≤ (mapPot F m).count y := by
+  rw [mapPot_split F m o y, potAt_some ho]
+  have h1 := List.count_pos_iff.mpr hv
+  have h2 : 1 ≤ (potRest F m o).count y := by
+    refine List.count_pos_iff.mpr (List.mem_flatMap.mpr ⟨k, ?_, ?_⟩)
+    · refine List.mem_filter.mpr ⟨(MapKeys.mem_keys m k).mpr (by rw [hk]; rfl), ?_⟩
+      simpa using ne
+    · rw [potAt_some hk]; exact hw
+  omega
+
+/-- **`MeanParFree` and `MeanReqFree` from the tie facts** (track W28j), at a state whose potential over
+`keyDK` is at most one with the registers of `reqPot` and `fin` (`du_coerced` where `+soft-done`
+starts): a parameter is a definition, so it is no register of `reqPot`, of `fin` or a key of `cond`,
+and no op defines it (`DefUniq`); a register of another entry's `req` need is in `reqPot` (`SrcOut`),
+so it is none of these either, and not the root of a need of this entry's own `req` (two keys). -/
+theorem meanFree_of_tie [MapKeys Map] {g : Comp.Gen Map} {sf : Map SoftCall} {fin : List Nat}
+    (G : GXD (keyDK fun _ => false) g (reqPot sf ++ fin)) {o : Nat} {s : SoftCall}
+    (hs : HoonMap.get sf o = some s) (hT : MeanTie fin g s) (hO : SrcOut sf) :
+    MeanParFree g.blocks s ∧ MeanReqFree sf s := by
+  have G' := gxd_defD_keyList G
+  obtain ⟨hU, -, hN⟩ := du_of_gxd G'
+  have hkey : ∀ y, (HoonMap.get g.cond y).isSome = true → y ∈ keyList g := fun y hy => by
+    have h := G y
+    have : keyI (fun _ => false) g y = 1 := by unfold keyI; simp [hy]
+    simp only [keyDK] at h
+    refine List.mem_filter.mpr ⟨List.mem_range.mpr ?_, hy⟩
+    split at h <;> omega
+  have hpot : ∀ y, y ∈ reqPot sf → ¬ Defd g.blocks y := fun y hy => hN y (by simp [hy])
+  have hop : ∀ y, OpDefd g.blocks y → ∀ s', DefSite g.blocks y (s', Option.none) → False :=
+    fun y ⟨o', i, h⟩ s' h' => by cases hU y _ _ h h'
+  refine ⟨fun k b hb r hr hbad => ?_, fun k c hc hne q hq y hy hbad => ?_⟩
+  · have hd : DefSite g.blocks r (k, Option.none) := ⟨b, hb, hr⟩
+    rcases hbad with hR | ⟨p, hp, rfl⟩
+    · rcases hT.1 r hR with h | h
+      · exact hpot r (List.count_pos_iff.mp (mem_mapPot hs h)) ⟨_, hd⟩
+      · exact hop _ h k hd
+    · rcases hT.2 p hp with h | h | h
+      · exact hop _ h k hd
+      · exact hN _ (by simp [hkey _ h]) ⟨_, hd⟩
+      · exact hN _ (by simp [h]) ⟨_, hd⟩
+  · have hyq : y ∈ reqRegsC c :=
+      List.mem_flatMap.mpr ⟨q, hq, List.mem_filter.mpr ⟨hy, by
+        simp only [bne_iff_ne, ne_eq]
+        exact fun e => hO k c hc q hq (e ▸ hy)⟩⟩
+    have c1 : 1 ≤ (reqPot sf).count y := mem_mapPot hc hyq
+    have hko : k ≠ o := fun e => hne (by rw [e, hs] at hc; cases hc; rfl)
+    have hb : (reqPot sf).count y + fin.count y + (keyList g).count y ≤ 1 := by
+      have := G' y
+      simp only [defD, List.count_append] at this
+      split at this <;> omega
+    rcases hbad with hR | ⟨p, hp, rfl⟩
+    · rcases hT.1 y hR with h | h
+      · have : 2 ≤ (reqPot sf).count y := mapPot_two hs hc hko h hyq
+        omega
+      · obtain ⟨o', i, h⟩ := h
+        exact hpot y (List.count_pos_iff.mp c1) ⟨_, h⟩
+    · rcases hT.2 p hp with h | h | h
+      · obtain ⟨o', i, h⟩ := h
+        exact hpot _ (List.count_pos_iff.mp c1) ⟨_, h⟩
+      · have := List.count_pos_iff.mpr (hkey _ h)
+        omega
+      · have := List.count_pos_iff.mpr h
+        omega
+
+/-- **The tie facts where `+soft-done` starts** (track W28j), per `%mean` entry with a `req`, and
+`SrcOut`: the run invariant `checks/Ska/MeanRunCheck.lean` executes at every sub-run. -/
+def MeanTieAsk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) : Prop :=
+  ∀ nex g1 nedFinal g2 u g3,
+    runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedFinal, g2) →
+    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    SrcOut g3.soft ∧ ∀ o s, HoonMap.get g3.soft o = some s → s.kin = 2 → s.req ≠ [] →
+      MeanTie (flattenNeed nedFinal) g3.g s
+
+/-- **`SoftEmitAsk` from the tie facts** (track W28j): `meanFree_of_tie` at the potential of
+`du_coerced`. -/
+theorem softEmitAsk_of_tie [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    {ord : NeedOrd} {less : Cape} (hT : MeanTieAsk (S := S) (Map := Map) env snd nm ord less) :
+    SoftEmitAsk (S := S) (Map := Map) env snd nm ord less := by
+  intro nex g1 nedFinal g2 u g3 h1 h2 h3 o s hs hk hq
+  cases u
+  have G := du_coerced dFam_keyDK dAx_keyDK kuSteps_keyDK gxd_keyDK_gen0 env snd nm ord less h1 h2 h3
+  obtain ⟨hO, hT'⟩ := hT nex g1 nedFinal g2 () g3 h1 h2 h3
+  exact meanFree_of_tie G hs (hT' o s hs hk hq) hO
+
+#check @OpDefd
+#check @MeanTie
+#check @SrcOut
+#check @mem_mapPot
+#check @mapPot_two
+#check @meanFree_of_tie
+#check @MeanTieAsk
+#check @softEmitAsk_of_tie
+#print axioms meanFree_of_tie
+#print axioms softEmitAsk_of_tie
+
 #check @MeanBad
 #check @MeanSafe
 #check @meanRubOk_of
