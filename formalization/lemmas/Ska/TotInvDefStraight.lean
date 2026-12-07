@@ -31,7 +31,7 @@ namespace Raw
 
 open Nock Opt Comp
 
-variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
+variable {Map : Type → Type} [HoonMap Map]
 
 /-! ## Definitions that are images -/
 
