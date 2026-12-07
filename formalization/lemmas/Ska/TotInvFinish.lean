@@ -3,6 +3,7 @@ import lemmas.Ska.RawStSoftEmit
 import lemmas.Ska.NoLtiStraight
 import lemmas.Ska.TotInvSoftReq
 import lemmas.Ska.CoerceOKOf
+import lemmas.Ska.TotInvDefStraight
 
 /-!
 # `TotInv` of the n-ary soft straight at the finish (tracks O19, O30)
@@ -83,6 +84,36 @@ theorem parNodup_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #check @ab_finState
 #check @parNodup_finishLFCS2
 #print axioms parNodup_finishLFCS2
+
+/-! ## `DefOnceR` of the straight at no pessimization (track O41) -/
+
+/-- The proxy fact on the definitions gives `KeyFree` (parameters only). -/
+theorem keyFree_of_keyDefFree {g : Comp.Gen Map} (h : KeyDefFree g.cond g.blocks) : KeyFree g :=
+  keyDefFree_par h
+
+/-- **`DefOnceR` of the straight `finPes` returns at no pessimization**: `+to-straight` keeps
+`DefUniq` (`toStraightF_defUniq`) given the renaming fact, which the proxy fact on the definitions
+gives (`unproxyInj_of`). -/
+theorem defOnceR_finPes_none {ring : Bell → Option Noun} {ned : Need} {o : Nat} {g : Comp.Gen Map}
+    {c : Straight Map} (hU : DefUniq g.blocks) (hK : KeyDefFree g.cond g.blocks)
+    (h : finPes ring Option.none ned o g = some c) : Opt.DefOnceR c.blocks :=
+  defOnceR_of_defUniq (toStraightF_defUniq hU (unproxyInj_of hK) h)
+
+/-- **`DefOnceR` of the n-ary soft straight at no pessimization** from `DefUniq` and the proxy fact on
+the definitions at the state handed to `finPes`. -/
+theorem defOnceR_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {c : Straight Map}
+    (hU : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → DefUniq g4.blocks)
+    (hK : ∀ g4, FinState (S := S) env snd tapS nm ord less bake g4 → KeyDefFree g4.cond g4.blocks)
+    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake Option.none = some c) : Opt.DefOnceR c.blocks := by
+  obtain ⟨g4, ned, o, hF, hp⟩ := finState_of h
+  exact defOnceR_finPes_none (hU g4 hF) (hK g4 hF) hp
+
+#check @keyFree_of_keyDefFree
+#check @defOnceR_finPes_none
+#check @defOnceR_finishLFCS2
+#print axioms defOnceR_finishLFCS2
 
 end Raw
 end SkaModel
