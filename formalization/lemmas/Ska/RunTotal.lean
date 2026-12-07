@@ -183,6 +183,63 @@ theorem ReachK.of_below {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
     (h : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) : ReachK g g' :=
   ReachK.of_fin hbo fun x b hx hb => ⟨b, by rw [h x hx]; exact hb, rfl⟩
 
+/-- **The region of `x` from `L` has no hole** (track W28e): every label from `L` on that `x` reaches
+through blocks made since `L` is made and has a block. -/
+def HF (g : Gen Map) (L x : Nat) : Prop := ∀ y, RSince g L x y → L ≤ y → y < g.bo ∧ HasB g y
+
+/-- **Hole-free reach does not grow** (track W28e; `UpP.old`, `FrOff.old`): from an old label whose
+region from `L` has no hole, the region stays hole-free and reaches no old label it did not.  Every
+step but those of a `+fork` entry has it (`+insert-hop` re-points an old block); the whole `+fork`
+has it (`sr_forkL`). -/
+def OldF (g g' : Gen Map) : Prop :=
+  ∀ L x, x < g.bo → HF g L x → HF g' L x ∧ ∀ z, z < g.bo → RSince g' L x z → RSince g L x z
+
+theorem OldF.refl (g : Gen Map) : OldF g g := fun _ _ _ h => ⟨h, fun _ _ p => p⟩
+
+theorem OldF.trans {a b c : Gen Map} (h1 : OldF a b) (h2 : OldF b c) (hbo : a.bo ≤ b.bo) : OldF a c :=
+  fun L x hx hf => by
+    obtain ⟨f1, r1⟩ := h1 L x hx hf
+    obtain ⟨f2, r2⟩ := h2 L x (Nat.lt_of_lt_of_le hx hbo) f1
+    exact ⟨f2, fun z hz p => r1 z hz (r2 z (Nat.lt_of_lt_of_le hz hbo) p)⟩
+
+/-- **A step whose old blocks jump only where they did** (a write at a hole, ops in front, a jump's
+arguments) keeps hole-free reach: every path of a hole-free region is one of the old state. -/
+theorem OldF.of_tgt {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
+    (h : ∀ x b, x < g.bo → HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧
+      ∀ j' ∈ finJumps b'.fin, ∃ j ∈ finJumps b.fin, j.there = j'.there) : OldF g g' := by
+  intro L x hx hf
+  have key : ∀ y z, RSince g' L y z → RSince g L x y → RSince g L x z := by
+    intro y z p
+    induction p with
+    | refl => exact id
+    | step hL hy hb' hj _ ih =>
+      intro hxy
+      obtain ⟨ly, hyb⟩ := hf _ hxy hL
+      obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hyb
+      obtain ⟨b1, e1, hs⟩ := h _ b ly eb
+      rw [hb'] at e1
+      cases e1
+      obtain ⟨j0, hj0, e0⟩ := hs _ hj
+      exact ih (hxy.trans (RSince.step hL ly eb hj0 (by rw [e0]; exact RSince.refl _)))
+  refine ⟨fun y p hL => ?_, fun z _ p => key x z p (RSince.refl x)⟩
+  obtain ⟨h1, h2⟩ := hf y (key x y p (RSince.refl x)) hL
+  obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp h2
+  obtain ⟨b', e', -⟩ := h y b h1 eb
+  exact ⟨Nat.lt_of_lt_of_le h1 hbo, by unfold HasB; rw [e']; rfl⟩
+
+/-- A step that keeps the end of every block below the old counter keeps hole-free reach. -/
+theorem OldF.of_fin {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
+    (h : ∀ x b, x < g.bo → HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧ b'.fin = b.fin) :
+    OldF g g' :=
+  OldF.of_tgt hbo fun x b hx hb => by
+    obtain ⟨b', e', f'⟩ := h x b hx hb
+    exact ⟨b', e', fun j hj => ⟨j, by rw [← f']; exact hj, rfl⟩⟩
+
+/-- A step that keeps every block below the old counter keeps hole-free reach. -/
+theorem OldF.of_below {g g' : Gen Map} (hbo : g.bo ≤ g'.bo)
+    (h : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) : OldF g g' :=
+  OldF.of_fin hbo fun x b hx hb => ⟨b, by rw [h x hx]; exact hb, rfl⟩
+
 /-- **The body frame of a step off a set `E` of labels** (track W26, W21 route (a); moved here from `RunTotalBody.lean` by track W27b): the label
 counter grows, and an untagged block below the old label counter, off `E`, stays untagged and keeps
 its body.  `FrOff` (the frame of `OkUp`) gives the rest of the block (parameters, end). -/
@@ -493,6 +550,28 @@ theorem foldlM' {α β : Type} {f : α → β → CM Map α} (hf : ∀ a b, FB E
 
 end FB
 
+/-! ## The block graph (what `+to-straight` asks of the blocks, `StraightTotal.lean`) -/
+
+/-- Whether a terminator is `%lti` (no block of `+comp` is one: `+chase-fin` crashes on it). -/
+def isLti : Termin → Bool
+  | Termin.lti _ _ _ _ => true
+  | _ => false
+
+/-- **A block the final pass can take, at a state**: its end is no `%lti`, and each label the end
+leads to is made (at least `1`, below the label counter) and, if the jump has arguments, has a block
+with parameters. -/
+def BlkG (g : Gen Map) (b : Blob) : Prop :=
+  isLti b.fin = false ∧ ∀ j ∈ finTs b.fin, 1 ≤ j.there ∧ j.there < g.bo ∧
+    (j.args ≠ [] → ∃ b', HoonMap.get g.blocks j.there = some b' ∧ b'.par ≠ [])
+
+/-- **The block graph of a state, the part that every step of the run keeps by itself** (also in
+the middle of `+fork`): the label counter is at least `1`, and every block is at a made label and is
+`BlkG`.  What `+to-straight` asks beyond it (every made label has a block, the chains of passed
+blocks end) is NOT here: it fails in the middle of `+fork` (README Gaps 34). -/
+structure BG (g : Gen Map) : Prop where
+  bo : 1 ≤ g.bo
+  blk : ∀ o b, HoonMap.get g.blocks o = some b → 1 ≤ o ∧ o < g.bo ∧ BlkG g b
+
 /-- **The frame of a step off a set `E` of labels** (track W20): the label counter and the blocks
 grow, and an untagged block below the old label counter, off `E`, stays untagged, keeps its
 parameters and its end, and its body only gains ops in front.  Every `Up` step has it off the empty
@@ -508,10 +587,12 @@ structure FrOff (E : Nat → Prop) (g g' : Gen Map) : Prop where
   into : ∀ x, Into g x → Into g' x
   /-- (track W28c) old reach is kept (`UpP.reach`). -/
   reach : ReachK g g'
+  /-- (track W28e) hole-free reach does not grow (`UpP.old`), under the block graph. -/
+  old : BG g → OldF g g'
 
 /-- (track W27c) A frame off a set is one off a bigger set. -/
 theorem FrOff.mono {E E' : Nat → Prop} {g g' : Gen Map} (h : FrOff E g g') (hE : ∀ x, E x → E' x) : FrOff E' g g' :=
-  ⟨h.bo, h.blocks, fun x b hx => h.frm x b fun h' => hx (hE x h'), h.re, h.into, h.reach⟩
+  ⟨h.bo, h.blocks, fun x b hx => h.frm x b fun h' => hx (hE x h'), h.re, h.into, h.reach, h.old⟩
 
 /-- **A state with a `Gen` part** (track W10): what `Post` / `RunT` read of the state of a run.
 `Gen Map` is its own (`Comp.Gen`), `GenSf Map` (the soft run's) has `.g`.  `ok A` (track L1) is
@@ -624,27 +705,6 @@ def SameB (g g' : Gen Map) (o : Nat) : Prop := ∀ t, HopTo g o t → HopTo g' o
 /-- **Every block and every tag is at a label that is made** (below the label counter). -/
 def Below (g : Gen Map) : Prop := ∀ o, HasB g o ∨ HasT g o → o < g.bo
 
-/-! ## The block graph (what `+to-straight` asks of the blocks, `StraightTotal.lean`) -/
-
-/-- Whether a terminator is `%lti` (no block of `+comp` is one: `+chase-fin` crashes on it). -/
-def isLti : Termin → Bool
-  | Termin.lti _ _ _ _ => true
-  | _ => false
-
-/-- **A block the final pass can take, at a state**: its end is no `%lti`, and each label the end
-leads to is made (at least `1`, below the label counter) and, if the jump has arguments, has a block
-with parameters. -/
-def BlkG (g : Gen Map) (b : Blob) : Prop :=
-  isLti b.fin = false ∧ ∀ j ∈ finTs b.fin, 1 ≤ j.there ∧ j.there < g.bo ∧
-    (j.args ≠ [] → ∃ b', HoonMap.get g.blocks j.there = some b' ∧ b'.par ≠ [])
-
-/-- **The block graph of a state, the part that every step of the run keeps by itself** (also in
-the middle of `+fork`): the label counter is at least `1`, and every block is at a made label and is
-`BlkG`.  What `+to-straight` asks beyond it (every made label has a block, the chains of passed
-blocks end) is NOT here: it fails in the middle of `+fork` (README Gaps 34). -/
-structure BG (g : Gen Map) : Prop where
-  bo : 1 ≤ g.bo
-  blk : ∀ o b, HoonMap.get g.blocks o = some b → 1 ≤ o ∧ o < g.bo ∧ BlkG g b
 
 /-- **What `+emit` asks of a new block** for `BG`: no `%lti`, and each jump leads to a block that
 is there, or at least to a made label, and has no argument unless that block has parameters. -/
@@ -818,8 +878,18 @@ field `gx` of `Up` at its default parameter keeps it; the steps of `+fork` betwe
 fill of the label do not, and run on `Up g g' NoG`. -/
 def GX (g : Gen Map) : Prop := Full g ∧ ChainsEnd g.blocks
 
+/-- Some state has the complete graph (track W28e: the auto-parameter of `UpP.frOff` at `GX`). -/
+theorem gx_ex : ∃ g : Gen Map, GX g :=
+  ⟨⟨0, 1, 0, false, HoonMap.empty, HoonMap.empty, HoonMap.empty⟩, fun o o1 lo => by simp at lo; omega,
+    fun x => Acc.intro x fun y hy => by
+      obtain ⟨j, ej, -⟩ := hy
+      simp [HoonMap.get_empty] at ej⟩
+
 /-- No condition (the parameter of `Up` inside `+fork`). -/
 def NoG : Gen Map → Prop := fun _ => True
+
+/-- Some state has no condition (the auto-parameter of `UpP.frOff` at `NoG`). -/
+theorem noG_ex : ∃ g : Gen Map, NoG g := (gx_ex (Map := Map)).elim fun g _ => ⟨g, trivial⟩
 
 /-- `y` is reached from `x` through passed blocks. -/
 inductive Rch (bl : Map Blob) : Nat → Nat → Prop
@@ -1019,6 +1089,10 @@ structure UpP (P : Gen Map → Prop) (g g' : Gen Map) : Prop where
   /-- (track W28c) old reach is kept (`ReachK`): a block below the old counter keeps the targets of
   its end, or (`+insert-hop`) reaches them through blocks made since it. -/
   reach : ReachK g g'
+  /-- (track W28e) hole-free reach does not grow (`OldF`), when the index holds somewhere: the steps of
+  a `+fork` entry, which re-point an old block (`+insert-hop`), run at the index `fun _ => False`; the
+  whole `+fork` has it (`sr_forkL`). -/
+  old : (∃ g0, P g0) → BG g → OldF g g'
 
 /-- **The state grows and keeps the complete graph** (`P` is `GX`); with `NoG`, the steps inside
 `+fork`, where a made label has no block yet. -/
@@ -1030,15 +1104,27 @@ variable {P : Gen Map → Prop}
 theorem Up.refl (g : Gen Map) : Up g g P :=
   ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun _ h => h, fun _ h => Or.inl h, fun _ h => Or.inl h,
     fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h, fun h => h, fun _ h => h,
-    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩, fun _ h => h, fun h => h, ReachK.refl g⟩
+    fun _ b _ _ e => ⟨b, [], e, rfl, rfl, rfl⟩, fun _ h => h, fun h => h, ReachK.refl g, fun _ _ => OldF.refl g⟩
 
-/-- A step with another condition, kept under `BG`. -/
-theorem Up.cond {Q : Gen Map → Prop} {g g' : Gen Map} (u : Up g g' P) (h : BG g → Q g → Q g') : Up g g' Q :=
+/-- A step with another condition, kept under `BG` (track W28e: and hole-free reach, `ho`, when the new
+condition holds somewhere). -/
+theorem Up.cond {Q : Gen Map → Prop} {g g' : Gen Map} (u : Up g g' P) (h : BG g → Q g → Q g')
+    (ho : (∃ g0, Q g0) → BG g → OldF g g') : Up g g' Q :=
   ⟨u.drop, u.re, u.bo, u.blocks, u.tags, u.bnew, u.tnew, u.hop, u.same, u.nh, u.byp, u.gr, h, u.frm, u.into, u.arg,
-    u.reach⟩
+    u.reach, ho⟩
 
-/-- A step with no condition. -/
-theorem Up.weak {g g' : Gen Map} (u : Up g g' P) : Up g g' NoG := u.cond fun _ _ => trivial
+/-- A step with no condition (track W28e: from one whose condition holds somewhere). -/
+theorem Up.weak {g g' : Gen Map} (u : Up g g' P) (hP : ∃ g0, P g0 := by first | exact noG_ex | exact gx_ex) :
+    Up g g' NoG :=
+  u.cond (fun _ _ => trivial) fun _ hb => u.old hP hb
+
+/-- **The index no state has** (track W28e): the steps of a `+fork` entry run at it (`+insert-hop`
+re-points an old block, so `old` is vacuous there). -/
+def NoF : Gen Map → Prop := fun _ => False
+
+/-- Any step at `NoF`. -/
+theorem Up.toF {g g' : Gen Map} (u : Up g g' P) : Up g g' NoF :=
+  u.cond (fun _ h => h) fun ⟨_, h⟩ => h.elim
 
 theorem HopTo.hasB {g : Gen Map} {o t : Nat} (h : HopTo g o t) : HasB g o := by
   obtain ⟨b, e, -⟩ := h
@@ -1056,17 +1142,20 @@ theorem Up.untag {g g' : Gen Map} (u : Up g g' P) {o : Nat} (ho : o < g.bo) (hb 
   · omega
   · exact h1 hb
 
-/-- **Every growth has the frame off any set** (track W20). -/
-theorem UpP.frOff {g g' : Gen Map} (u : UpP P g g') {E : Nat → Prop} : FrOff E g g' :=
+/-- **Every growth has the frame off any set** (track W20; track W28e: when its condition holds
+somewhere, for `old`). -/
+theorem UpP.frOff {g g' : Gen Map} (u : UpP P g g') {E : Nat → Prop}
+    (hP : ∃ g0, P g0 := by first | exact noG_ex | exact gx_ex) : FrOff E g g' :=
   ⟨u.bo, u.blocks, fun x b _ hx ht e => ⟨Up.untag u hx (by unfold HasB; rw [e]; rfl) ht, u.frm x b hx ht e⟩, u.re,
-    u.into, u.reach⟩
+    u.into, u.reach, u.old hP⟩
 
 /-- A step that changes nothing has the frame. -/
 theorem FrOff.of_eq {g g' : Gen Map} (h : g' = g) {E : Nat → Prop} : FrOff E g g' := by
   subst h; exact (Up.refl (P := GX) g').frOff
 
 /-- The frame off nothing of a growth. -/
-theorem UpP.fr {g g' : Gen Map} (u : UpP P g g') : FrOff (fun _ => False) g g' := u.frOff
+theorem UpP.fr {g g' : Gen Map} (u : UpP P g g')
+    (hP : ∃ g0, P g0 := by first | exact noG_ex | exact gx_ex) : FrOff (fun _ => False) g g' := u.frOff hP
 
 /-- **A set of labels below the label counter** (track W20: the set a run keeps `ok` off). -/
 def ALt (A : Nat → Prop) (g : Gen Map) : Prop := ∀ x, A x → x < g.bo
@@ -1108,7 +1197,8 @@ theorem Up.trans {a b c : Gen Map} (h1 : Up a b P) (h2 : Up b c P) : Up a c P :=
       obtain ⟨b2, ops2, e2, p2, f2, n2⟩ :=
         h2.frm x b1 (Nat.lt_of_lt_of_le hx h1.bo) (h1.untag hx (by unfold HasB; rw [e]; rfl) ht) e1
       exact ⟨b2, ops2 ++ ops1, e2, p2.trans p1, f2.trans f1, by rw [n2, n1, List.append_assoc]⟩,
-    fun x h => h2.into x (h1.into x h), fun h => h2.arg (h1.arg h), h1.reach.trans h2.reach⟩
+    fun x h => h2.into x (h1.into x h), fun h => h2.arg (h1.arg h), h1.reach.trans h2.reach,
+    fun hP hb => (h1.old hP hb).trans (h2.old hP (h1.gr hb)) h1.bo⟩
 
 theorem Up.below {g g' : Gen Map} (u : Up g g' P) (h : Below g) : Below g' := fun o ho => by
   rcases ho with ho | ho
@@ -1126,7 +1216,8 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
     (hbk : ∀ o, o < k → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) (hbn : ∀ o, HasB g' o → HasB g o ∨ o < g'.bo)
     (ht : ∀ o, HasT g o → HasT g' o) (htk : ∀ o, HasT g' o → HasT g o ∨ (k ≤ o ∧ o < g'.bo))
     (hnh : ∀ o, o < g.bo → NotHop g.blocks o → NotHop g'.blocks o) (hg : BG g → BG g') (hx : BG g → P g → P g')
-    (hin : ∀ x, Into g x → Into g' x) (harg : ArgC g0 → ArgC g') (hrk : ReachK g g') :
+    (hin : ∀ x, Into g x → Into g' x) (harg : ArgC g0 → ArgC g') (hrk : ReachK g g')
+    (hof : (∃ g1, P g1) → BG g → OldF g g') :
     Up g0 g' P :=
   ⟨hd.trans u.drop, Nat.le_trans u.re hre, Nat.le_trans u.bo hbo, fun o h => hb o (u.blocks o h),
     fun o h => ht o (u.tags o h),
@@ -1157,7 +1248,8 @@ theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g P) {k : Nat} (hk : g0.bo ≤ k)
     fun x b hx ht e => by
       obtain ⟨b1, ops, e1, rest⟩ := u.frm x b hx ht e
       exact ⟨b1, ops, by rw [hbk x (Nat.lt_of_lt_of_le hx hk)]; exact e1, rest⟩,
-    fun x h => hin x (u.into x h), harg, u.reach.trans hrk⟩
+    fun x h => hin x (u.into x h), harg, u.reach.trans hrk,
+    fun hP hb => (u.old hP hb).trans (hof hP (u.gr hb)) u.bo⟩
 
 /-- **A step that keeps the tags and, of every block that is there, the parameters and the end**
 (ops put in front of a body), and makes no block.  The condition is kept when it is kept by a step
@@ -1214,6 +1306,9 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
       rw [e'] at e''; cases e''
       exact ⟨b, e, f⟩)) hcd,
     ReachK.of_fin hbo fun x b _ e => by
+      obtain ⟨b', e', -, f', -⟩ := hs x b e
+      exact ⟨b', e', f'⟩,
+    fun _ _ => OldF.of_fin hbo fun x b _ e => by
       obtain ⟨b', e', -, f', -⟩ := hs x b e
       exact ⟨b', e', f'⟩⟩
 
@@ -1567,6 +1662,8 @@ theorem emit_ret (b : Blob) {g : Gen Map} (hd : g.drop = false) (hb : BlkN g b) 
         · cases e'; exact Or.inr fun j hj r hr => (hb.2 j (finJumps_finTs hj)).2.2 r hr
         · exact Or.inl ⟨b', e', rfl⟩) (CondUp.of_eq rfl))
       (ReachK.of_below (by simp only [Gen.emitted]; omega) fun x hx => by
+        simp only [Gen.emitted, Bool.false_eq_true, if_false]; exact hne x (Nat.ne_of_lt hx))
+      (fun _ _ => OldF.of_below (by simp only [Gen.emitted]; omega) fun x hx => by
         simp only [Gen.emitted, Bool.false_eq_true, if_false]; exact hne x (Nat.ne_of_lt hx))
     · unfold HasB at h ⊢
       simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put]

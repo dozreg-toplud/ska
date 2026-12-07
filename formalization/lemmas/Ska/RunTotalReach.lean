@@ -808,30 +808,21 @@ theorem sr_forkBonds (rc F : Nat) : ∀ (l : List (Nat × Lazy S)) (N : Nat → 
 end
 
 /-- **The whole `+fork` is simulated off the three labels it makes first** (track W28e): its kids
-`o0`, `o1` and the join; every other label it makes simulates an old one (each `+insert-hop` closes
-its entry's chain), so old reach does not grow (`forkL_oldReach`). -/
-theorem sr_forkL {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S × NextL S}
-    (h : (forkL nex rc : CM Map (NextL S × NextL S)) g = some (x, g')) (hT : TB g) (hd : g.drop = false)
-    (he : ∀ e ∈ entries nex.laz, e.1 < g.bo) (ht : nex.th.there < g.bo) :
+`o0 = g.bo`, `o1 = g.bo + 1` (made by its two `+oo`, the state `g2`) and the join; every other label
+it makes simulates an old one (each `+insert-hop` closes its entry's chain), so old reach does not grow
+(`forkL_oldReach`). -/
+theorem sr_forkL {laz : Lazy S} {rc t : Nat} {g g2 g' : Gen Map} {x : Lazy S × Lazy S}
+    (h : (forkLoop rc laz t g.bo (g.bo + 1) : CM Map (Lazy S × Lazy S)) g2 = some (x, g'))
+    (bl2 : g2.blocks = g.blocks) (bo2 : g2.bo = g.bo + 2) (hT : TB g) (hd : g2.drop = false)
+    (he : ∀ e ∈ entries laz, e.1 < g.bo) (ht : t < g.bo) :
     TB g' ∧ g'.drop = false ∧ g.bo + 3 ≤ g'.bo ∧ SimR (fun u => g.bo ≤ u ∧ u < g.bo + 3) g g' := by
-  unfold forkL at h
-  obtain ⟨o0, g1, e1, h⟩ := bind_some h
-  obtain ⟨a1, bo1, bl1, d1⟩ := oo_facts e1
-  obtain ⟨o1, g2, e2, h⟩ := bind_some h
-  obtain ⟨a2, bo2, bl2, d2⟩ := oo_facts e2
-  split at h
-  · cases h
-  obtain ⟨⟨l0, l1⟩, g3, e3, h⟩ := bind_some h
-  have bl2' : g2.blocks = g.blocks := by rw [bl2, bl1]
-  have T2 : TB g2 := hT.mono bl2' (by omega)
-  obtain ⟨T3, d3, b3, S3, -, -, -, -⟩ := sr_forkLoop rc g.bo nex.laz (fun u => u = g.bo ∨ u = g.bo + 1)
-    nex.th.there o0 o1 g2 g3 _ e3 T2 (by rw [d2, d1, hd])
-    (fun u b j e hj hu => by rw [bl2'] at e; have := hT.tg u b j e hj; omega)
-    (fun u hu => by omega) (by omega) he (Or.inl a1) (Or.inr (by omega)) (by omega)
-  have eg : g' = g3 := by simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h; exact h.2.symm
-  subst eg
+  have T2 : TB g2 := hT.mono bl2 (by omega)
+  obtain ⟨T3, d3, b3, S3, -, -, -, -⟩ := sr_forkLoop rc g.bo laz (fun u => u = g.bo ∨ u = g.bo + 1)
+    t g.bo (g.bo + 1) g2 g' _ h T2 hd
+    (fun u b j e hj hu => by rw [bl2] at e; have := hT.tg u b j e hj; omega)
+    (fun u hu => by omega) (by omega) he (Or.inl rfl) (Or.inr rfl) (by omega)
   have S2 : SimR (fun u => g.bo ≤ u ∧ u < g.bo + 3) g g2 := simR_frame hT
-    (fun u b j e hj hu => by have := hT.tg u b j e hj; omega) (by omega) (fun u _ _ => by rw [bl2'])
+    (fun u b j e hj hu => by have := hT.tg u b j e hj; omega) (by omega) (fun u _ _ => by rw [bl2])
     fun u h1 h2 => ⟨h1, by omega⟩
   exact ⟨T3, d3, by omega, S2.trans (S3.widen T3 (by omega) (fun u hu => by omega) fun u hu => by
     by_cases h1 : u = g.bo ∨ u = g.bo + 1
@@ -843,8 +834,43 @@ made before it is a path of its start. -/
 theorem forkL_oldReach {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S × NextL S}
     (h : (forkL nex rc : CM Map (NextL S × NextL S)) g = some (x, g')) (hT : TB g) (hd : g.drop = false)
     (he : ∀ e ∈ entries nex.laz, e.1 < g.bo) (ht : nex.th.there < g.bo) {L a z : Nat} (ha : a < g.bo)
-    (hz : z < g.bo) (p : RSince g' L a z) : RSince g L a z :=
-  (sr_forkL h hT hd he ht).2.2.2.old_reach ha (by omega) p hz
+    (hz : z < g.bo) (p : RSince g' L a z) : RSince g L a z := by
+  unfold forkL at h
+  obtain ⟨o0, g1, e1, h⟩ := bind_some h
+  obtain ⟨a1, bo1, bl1, d1⟩ := oo_facts e1
+  obtain ⟨o1, g2, e2, h⟩ := bind_some h
+  obtain ⟨a2, bo2, bl2, d2⟩ := oo_facts e2
+  split at h
+  · cases h
+  obtain ⟨⟨l0, l1⟩, g3, e3, h⟩ := bind_some h
+  have eg : g' = g3 := by simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h; exact h.2.symm
+  subst eg
+  rw [a1, a2, bo1] at e3
+  exact (sr_forkL e3 (by rw [bl2, bl1]) (by omega) hT (by rw [d2, d1, hd]) he ht).2.2.2.old_reach ha (by omega) p hz
+
+/-- A path from a made label of a state whose jumps are below the counter ends below it. -/
+theorem RSince.lt {g : Gen Map} {L x y : Nat} (hT : TB g) (p : RSince g L x y) (hx : x < g.bo) : y < g.bo := by
+  induction p with
+  | refl => exact hx
+  | step _ _ hb hj _ ih => exact ih (hT.tg _ _ _ hb hj)
+
+theorem BG.tb {g : Gen Map} (h : BG g) : TB g :=
+  ⟨fun u b e => (h.blk u b e).2.1, fun u b j e hj => ((h.blk u b e).2.2.2 j (finJumps_finTs hj)).2.1⟩
+
+/-- **Hole-free reach does not grow over a simulated run** (track W28e) off fresh labels, when every
+fresh label has a block at its end. -/
+theorem oldF_of_simR {N : Nat → Prop} {g g' : Gen Map} (S : SimR N g g') (hN : ∀ u, N u → g.bo ≤ u)
+    (hT : TB g') (hbo : g.bo ≤ g'.bo) (hb : ∀ o, HasB g o → HasB g' o)
+    (hfr : ∀ o, g.bo ≤ o → o < g'.bo → HasB g' o) : OldF g g' := by
+  intro L x hx hf
+  have hxN : ¬ N x := fun h => by have := hN x h; omega
+  refine ⟨fun y p hL => ⟨p.lt hT (by omega), ?_⟩, fun z hz p => S.old_reach hx hxN p hz⟩
+  by_cases hy : y < g.bo
+  · obtain ⟨φ, P⟩ := S
+    obtain ⟨y', ey, r⟩ := P.edge.lift p (P.id x hx hxN)
+    rw [P.old y y' hy ey] at r
+    exact hb y (hf y r hL).2
+  · exact hfr y (by omega) (p.lt hT (by omega))
 
 #check @TB
 #check @Hcl
@@ -882,6 +908,9 @@ theorem forkL_oldReach {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S 
 #check @sr_forkBonds
 #check @sr_forkL
 #check @forkL_oldReach
+#check @RSince.lt
+#check @BG.tb
+#check @oldF_of_simR
 
 end Comp
 end SkaModel
