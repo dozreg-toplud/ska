@@ -12136,3 +12136,23 @@ import only its theorems.  So:
     (a hinted `p`: `+past` parks `q`'s entry-free result, `runGC0_runPast`).  `rawNaryD_dirFrag` asks
     `DirFragDone` at members 7 (`+past` of a result WITH entries) and 12 (a pure `%10` at a lazy goal),
     and `DirFragLabs` (49 members).
+38. **The three soft contracts of `LinkedLeft` (`softContract`, `softPess`, `softHinted`): the map** (track S1,
+    2026-12-08; no Lean file; report `reports-2026-12-08/track-S1.md` section 3).  NOT from `hK`'s classes:
+    `ClassLeavesH.rawNary` (`RawNaryD`) is stated at `finishLFC`, which is `none` at every soft call (`callL`
+    at `env.sof`) and every hint (`runLC` has no hint case), whatever `FN` is; the one bridge,
+    `finishLFCS2_of_finishLFCR`, holds where the ring model answers, which `softContract` excludes.  So each
+    field needs a NEW raw-contract class of `finishLFCS2` (soft regions and `+soft-emit`; `+coerce-soft`;
+    the n-ary hint cases), a new hypothesis of the top if it replaces the field: taken to the user.  The
+    optimizer step is class-free (`bellContract_of_keeps` with `Opt.optimize_keeps_optIn` at `optimizeP_ref`):
+    `OptTotal` is `optTotal_finishLFCS2_treap` at OPTFACTS (`RefOptFacts`, shared with `callee`); `OptIn` is
+    `totInv_finishLFCS2_treap` plus `TrimBr` (`trimBr_of_noTr` at a hint-free nomm, `NoTr` not proved, held
+    by every hint-free raw straight of `checks/Ska/RawInvRegCheck.lean`); `EntryOK` is `entryOK_ofK`
+    (`DefFirst`, static `ReadsIn`, `NoPoison`, `CelAnn`).  Two of these routes are FALSE on real code
+    (`RawInvRegCheck`'s data, classified by track S1): `TrimBr` at the 12 straights with a soft `%mean`
+    (all hinted, `softHinted`), static `ReadsIn` at 20 (19 with a hint op, `softHinted`; one, index 332,
+    3 soft calls, no hint op, not pessimized, `softContract`'s scope).  Pieces that exist: the run of
+    `+mono-try-call` (`monoTry_go`, the same `monoTryCall` that `+soft-emit` and `+coerce-soft` use), the
+    whole-subject direct-call contracts (`%cal`/`%csl` merge, `%jmp`/`%jsp`), J's whole-subject hinted
+    class (`rawMonoH_hintCls`).  Cheapest class-free part: `softPess` at a nomm with no soft call (38 of
+    the 47 hint-free pessimized raw straights), a composition of the `+coerce-soft` entry with the no-ring
+    `(finish ~)` form's contract (`hK.rawNary`); no model of that entry's run exists yet.
