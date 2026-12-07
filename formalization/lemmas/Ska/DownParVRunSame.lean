@@ -1,0 +1,104 @@
+import lemmas.Ska.DownParVRun
+import lemmas.Ska.DownParVPes
+import lemmas.Ska.DownParVEmit
+
+/-!
+# The steps that keep the goal stack, at `DI` (track C9b: parts of `kuStepsGS_of`'s `hsame`)
+
+`hsame` is a `KUStepsIS` at `DI Gs` for every stack: `neutral` (any step of the class `NC`), `forl`,
+and the soft map's writes `ask`, `new`, `move`.
+
+* `sameAt_back`: a block at an old label after a step that keeps the old labels was there before,
+  with the same parameters and end.
+* **`di_neutral`**: a step of `NC` keeps `DI` given `RG` after it.  `DPV` is `downParV_freshNJ` at
+  `NC.fnj` (the old blocks keep their ends, the new ones pass nothing), `ArgLt` and `JFit` by the same
+  frame, `AB` by `NC.np`.  `RG` is a hypothesis: `NC` says nothing about where a new block jumps (a
+  hop to a label with parameters, or a cycle among new blocks, would break it), so the field
+  `KUStepsI.neutral`, which admits any `NC` step whose `re` and `bo` grow, cannot keep a `DI` that
+  holds `RG`.
+* **`di_new`**: `+soft-new` (an entry with no `req`) keeps `DI`.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+namespace Formalization
+namespace SkaModel
+namespace Raw
+open Nock Opt Comp Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- A block at a label that kept its block (or its lack of one) was there before, with the same
+parameters and end. -/
+theorem sameAt_back {x : Nat} {bl bl' : Map Blob} (hs : SameAt x bl bl') {b : Blob} (hb : HoonMap.get bl' x = some b) :
+    ∃ b0, HoonMap.get bl x = some b0 ∧ b.par = b0.par ∧ b.fin = b0.fin := by
+  cases e : HoonMap.get bl x with
+  | none => rw [hs.2 e] at hb; cases hb
+  | some b0 =>
+    obtain ⟨b', hb', hp, hf⟩ := hs.1 b0 e
+    rw [hb] at hb'; cases hb'
+    exact ⟨b0, rfl, hp, hf⟩
+
+/-- **A neutral step keeps `DI`** at any stack, given `RG` after it (see the module note: `NC` does
+not keep `RG`). -/
+theorem di_neutral {Γ : Type} {Gs : List (GEl S Γ)} {α : Type} {m : CM Map α} (hm : NC m) {s : GenSf Map} {x : α}
+    {g' : Comp.Gen Map} (e : m s.g = some (x, g')) (hre : s.g.re ≤ g'.re) (D : DI Gs s) (hrg : RG g') :
+    DI Gs ⟨g', s.soft⟩ := by
+  have hl := D.rg.lab
+  obtain ⟨hbo, -, hs, hn⟩ := hm.fnj s.g x g' hl e
+  have hj : JmpLt s.g := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
+  exact {
+    dpv := downParV_freshNJ hm.fnj e D.dpv hl hj
+    rg := hrg
+    ab := ab_of_le ((hm.np (PBR s.g.re) (pbr_nil s.g.re)).run s.g x g' D.ab trivial e).1 hre
+    arg := fun k b j r hb hjm hr => by
+      by_cases hk : k < s.g.bo
+      · obtain ⟨b0, hb0, -, hf⟩ := sameAt_back (hs k hk) hb
+        rw [hf] at hjm
+        exact Nat.lt_of_lt_of_le (D.arg k b0 j r hb0 hjm hr) hre
+      · rw [hn k b hb (Nat.not_lt.mp hk) j hjm] at hr; cases hr
+    vlt := fun z q hq => Nat.lt_of_lt_of_le (D.vlt z q hq) hre
+    vbo := fun z q hz => D.vbo z q (Nat.le_trans hbo hz)
+    fit := fun el hel laz th hg => by
+      obtain ⟨h1, h2, h3, h4⟩ := D.fit el hel laz th hg
+      refine ⟨h1, Nat.lt_of_lt_of_le h2 hbo, fun b hb => ?_, fun hb => ?_⟩
+      · obtain ⟨b0, hb0, hp, -⟩ := sameAt_back (hs _ h2) hb
+        rw [hp]; exact h3 b0 hb0
+      · refine h4 ?_
+        cases e0 : HoonMap.get s.g.blocks th.there with
+        | none => rfl
+        | some b0 =>
+          obtain ⟨b', hb', -⟩ := (hs _ h2).1 b0 e0
+          rw [hb] at hb'; cases hb' }
+
+/-- **`+soft-new` keeps `DI`**: an entry with no `req` adds no virtual parameter (and the one it may
+replace loses its own). -/
+theorem di_new {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {c : SoftCall} (hc : c.req = [])
+    (D : DI Gs s) : DI Gs ⟨s.g, HoonMap.put s.soft o c⟩ := by
+  have hv : ∀ z q, q ∈ softV (HoonMap.put s.soft o c) z → q ∈ softV s.soft z := fun z q hq => by
+    obtain ⟨k, c', hk, hz, p, hp, hq⟩ := softV_mem.mp hq
+    simp only [HoonMap.get_put] at hk
+    split at hk
+    · cases hk; rw [hc] at hp; cases hp
+    · exact softV_mem.mpr ⟨k, c', hk, hz, p, hp, hq⟩
+  exact {
+    dpv := D.dpv.mono fun z q hq => by
+      rcases List.mem_append.mp hq with hq | hq
+      · exact List.mem_append_left _ (hv z q hq)
+      · exact List.mem_append_right _ hq
+    rg := D.rg
+    ab := D.ab
+    arg := D.arg
+    vlt := fun z q hq => D.vlt z q (hq.imp_left (hv z q))
+    vbo := fun z q hz => ⟨fun h => (D.vbo z q hz).1 (hv z q h), (D.vbo z q hz).2⟩
+    fit := D.fit }
+
+#check @sameAt_back
+#check @di_neutral
+#check @di_new
+#print axioms di_neutral
+#print axioms di_new
+
+end Raw
+end SkaModel
+end Formalization
