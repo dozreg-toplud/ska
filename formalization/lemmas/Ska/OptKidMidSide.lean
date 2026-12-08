@@ -199,13 +199,10 @@ def MidJoinedTest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     MidJoined bl true cp ge k P r (1 - d) →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
-/-- **OPEN (track O50o), kind SIMULATION LEMMA: the JOINED residual at the decided block that no guard edge at `P`
-covers.**  `MidJoined`'s fields at `P` for the lost fact `r = 1 - d` (lost on `s0`, which `r` copies through `%mov`s):
-the COPY kid guarded at the relay (`MidJoined`'s first case: O50h's relay kid), or the guard case (`ge`) where the lost
-register is not `r` itself, or where `P → Y` is no COPY guard as an edge at level `k` before.  By
-`midJoined_guardEdge_at`, the last happens only when the guard's join `J` (which dominates `X`) does not dominate `P`
-(the residual gives `L` over the KEPT edges only).  Status: O50m's FACT mode, every lost fact on `s0` itself (110 of
-110); the guard's join dominating the consumer before: `scratch-2026-12-09/track-o50o/O.lean` mode `J` (report). -/
+/-- **OPEN (track O50o; track O50p: narrowed to the relay kid), kind SIMULATION LEMMA: the JOINED residual at the
+decided block in `MidJoined`'s first case**, the COPY kid guarded at the relay `jo.there` (O50h's relay kid), for the
+lost fact `r = 1 - d` (lost on `s0`, which `r` copies through `%mov`s).  The guard case (`ge`) is proved from the
+STRUCTURAL FACT `MidGuardDom` (`midJoinedTest_of`).  Status: the relay kid is executed only inside O50m's runs. -/
 def MidJoinedRest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ P bP b' r d Y Y' k0 L X bX s0 jo lo, (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
     HoonMap.get bl P = some bP → HoonMap.get bl' P = some b' → TestSide true r d Y bP.fin →
@@ -213,10 +210,8 @@ def MidJoinedRest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     MovReg bl r s0 → KeptDom bl (ExN bl true cp ge k) L P → OnlyPred bl (ExN bl true cp ge (k0 + 1)) L X →
     Reach bl X → HoonMap.get bl X = some bX → TestSide false s0 (1 - d) L bX.fin → jo ∈ getJmps bX.fin →
     jo.there ≠ L → SskChain bl jo.there lo L →
-    ((KidAt bl (ExN bl true cp ge k0) true false cp jo.there ∧ (∃ c w, TestSide true c w jo.there bX.fin) ∧
-        ∃ K, KidCopy bl (ExN bl true cp ge k0) true false cp K jo.there) ∨
-      (ge = true ∧ GuardEdge bl (ExN bl true cp ge k0) true cp X jo.there ∧
-        (s0 = r → ¬ GuardEdge bl (ExN bl true cp ge k) true cp P Y))) →
+    KidAt bl (ExN bl true cp ge k0) true false cp jo.there → (∃ c w, TestSide true c w jo.there bX.fin) →
+    (∃ K, KidCopy bl (ExN bl true cp ge k0) true false cp K jo.there) →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
 /-- **OPEN (track O50n; O50m 3.4), kind SIMULATION LEMMA: the test at `P` joined by the pass.**  Two jumps of `P`
@@ -524,23 +519,43 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   exact Or.inl (mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hO hcut hdJ hbJ hkp hKb hJb hnj hP hb hT' hKP hJP
     hval' hsig')
 
-/-- **The residual's guard is a guard edge at the decided block** (track O50o): at `MidJoined`'s guard case for a
-fact lost on `r` itself, the guard `X → jo.there` (level `k0`) has a join `J` dominating `X` such that, if `J` also
-dominates `P`, `P`'s test of `r` with `Y` on its side `d` is a COPY guard as an edge at level `k ≥ k0 + 1` (the same
-core, lifted: `K` kept-dominates `X`, `X` is `L`'s one kept predecessor, `L` kept-dominates `P`; the guarded register
-and side are `r` and `d`, `kr_side_reg`, `testSide_other`). -/
-theorem midJoined_guardEdge_at (hA : Acyclic bl) {cp ge : Bool} {k k0 L X P Y r d : Nat} {bX bP : Blob} {jo : Jmp}
-    (hk0 : k0 + 1 ≤ k) (hLP : KeptDom bl (ExN bl true cp ge k) L P)
+/-- **OPEN (track O50p; O50o 7.1), kind STRUCTURAL FACT OF THE INPUT: the residual's guard reaches the decided
+block.**  At `MidJoined`'s guard case at `P` (`ge`: the edge `X → jo.there` a COPY guard as an edge at level `k0`, with
+the core `K q J` of the register `s0` that `X` tests), when `P` tests `r` (which copies `s0` through `%mov`s) with
+`Y` on its side `d` and knows `r = 1 - d` before: the register is `s0` itself, and the guard's join `J` (which
+dominates `X`) dominates `P` too.  `MidJoined` gives only that `L` dominates `P` over the KEPT edges (a path into `P`
+can avoid `L`, so `J`, through an excluded edge; `GuardEdge` keeps full `Dom`, O50o's 42 verdicts).  Status: every
+lost fact on `s0` itself (O50m's FACT mode, 110 of 110); the guard's join dominates the consumer before
+(`scratch-2026-12-09/track-o50o/O.lean` mode `J`: 86 of 86 on H, 190 of 190 on E). -/
+def MidGuardDom (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
+  ∀ P bP r d Y k0 L X bX s0 jo lo K q bq s v J bJ kp,
+    (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) → HoonMap.get bl P = some bP →
+    TestSide true r d Y bP.fin → Src bl (ExN bl true cp ge k) true false cp P r (1 - d) → k0 + 1 ≤ k →
+    MovReg bl r s0 → KeptDom bl (ExN bl true cp ge k) L P → OnlyPred bl (ExN bl true cp ge (k0 + 1)) L X →
+    Reach bl X → HoonMap.get bl X = some bX → TestSide false s0 (1 - d) L bX.fin → jo ∈ getJmps bX.fin →
+    jo.there ≠ L → SskChain bl jo.there lo L → ge = true → TestSide true s0 d jo.there bX.fin →
+    KeptDom bl (ExN bl true cp ge k0) K X → GuardCore bl (ExN bl true cp ge k0) cp K q bq s v J bJ kp s0 (1 - d) →
+    Dom bl J X → s0 = r ∧ Dom bl J P
+
+/-- **The residual's guard is a guard edge at the decided block** (track O50o; track O50p: the core returned): at
+`MidJoined`'s guard case, the guard `X → jo.there` (level `k0`) has a core `K q J` on the register `s0` that `X`
+tests, with `J` dominating `X`, such that, if `P` tests `s0` itself and `J` dominates `P`, `P`'s test with `Y` on its
+side `d` is a COPY guard as an edge at level `k ≥ k0 + 1` (the same core, lifted: `K` kept-dominates `X`, `X` is
+`L`'s one kept predecessor, `L` kept-dominates `P`; the guarded side is `d`, `kr_side_reg`, `testSide_other`). -/
+theorem midJoined_guardEdge_at (hA : Acyclic bl) {cp ge : Bool} {k k0 L X P Y r s0 d : Nat} {bX bP : Blob}
+    {jo : Jmp} (hk0 : k0 + 1 ≤ k) (hLP : KeptDom bl (ExN bl true cp ge k) L P)
     (hO : OnlyPred bl (ExN bl true cp ge (k0 + 1)) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
-    (hTX : TestSide false r (1 - d) L bX.fin) (hne : jo.there ≠ L) (hRP : Reach bl P)
+    (hTX : TestSide false s0 (1 - d) L bX.fin) (hne : jo.there ≠ L) (hRP : Reach bl P)
     (hbP : HoonMap.get bl P = some bP) (hT : TestSide true r d Y bP.fin)
     (hG : GuardEdge bl (ExN bl true cp ge k0) true cp X jo.there) :
-    ∃ J, Dom bl J X ∧ (Dom bl J P → GuardEdge bl (ExN bl true cp ge k) true cp P Y) := by
+    ∃ K q bq s v J bJ kp, TestSide true s0 d jo.there bX.fin ∧ KeptDom bl (ExN bl true cp ge k0) K X ∧
+      GuardCore bl (ExN bl true cp ge k0) cp K q bq s v J bJ kp s0 (1 - d) ∧ Dom bl J X ∧
+      (s0 = r → Dom bl J P → GuardEdge bl (ExN bl true cp ge k) true cp P Y) := by
   obtain ⟨bX0, rg, dg, K, q, bq, s, v, J, bJ, kp, -, hbX0, hTg, hKX, hJ0, hRq, hbq, hOq, hcut, hdJq, hdJX, hbJ, hkp,
-    hval, hkn⟩ := guardEdge_mono (ex' := ExN bl true cp ge k) (fun _ _ _ h => kc_exN_le (by omega) h) id id hG
+    hval, hkn⟩ := hG
   rw [hbX] at hbX0
   cases hbX0
-  have e1 : r = rg := kr_side_reg hTX hTg
+  have e1 : s0 = rg := kr_side_reg hTX hTg
   have e2 := testSide_other hTX hTg hne
   have hd : d ≤ 1 := kg_side_le hT
   have e3 : dg = d := by omega
@@ -551,20 +566,37 @@ theorem midJoined_guardEdge_at (hA : Acyclic bl) {cp ge : Bool} {k k0 L X P Y r 
     exact kc_ne_zero hρ hRX hbX hjL heL
   have hXL : KeptDom bl (ExN bl true cp ge k) X L :=
     keptDom_mono (fun _ _ _ h => kc_exN_le hk0 h) (keptDom_of_only hO hL0)
-  exact ⟨J, hdJX, fun hJP => ⟨bP, r, dg, K, q, bq, s, v, J, bJ, kp, hRP, hbP, hT,
-    keptDom_trans hKX (keptDom_trans hXL hLP), hJ0, hRq, hbq, hOq, hcut, hdJq, hJP, hbJ, hkp, hval, hkn⟩⟩
+  have hex : ∀ a b, REdge bl a b → ExN bl true cp ge k0 a b → ExN bl true cp ge k a b :=
+    fun _ _ _ h => kc_exN_le (by omega) h
+  have hp : false = true → false = true ∧ ParKept bl (ExN bl true cp ge k0) (ExN bl true cp ge k) :=
+    fun h => absurd h Bool.false_ne_true
+  refine ⟨K, q, bq, s, v, J, bJ, kp, hTg, hKX, ⟨hJ0, hRq, hbq, hOq, hcut, hdJq, hbJ, hkp, hval, hkn⟩, hdJX,
+    fun e hJP => ?_⟩
+  subst e
+  exact ⟨bP, s0, dg, K, q, bq, s, v, J, bJ, kp, hRP, hbP, hT,
+    keptDom_trans (keptDom_mono hex hKX) (keptDom_trans hXL hLP), hJ0, hRq, hbq, onlyPred_mono hex hOq, hcut, hdJq,
+    hJP, hbJ, hkp, fun E u hE hn => src_mono hex id hp id (hval E u hE fun h' => hn (hex _ _ (edgeIn_redge hE) h')),
+    knows_mono hex id hp id (fun E hE => ⟨hE.1, fun h' => hE.2 (hex _ _ (edgeIn_redge hE.1) h')⟩) hkn⟩
 
-/-- **`MidJoinedTest` from the guard at `P` and the rest** (track O50o, aim 1): if the residual's lost register is
-`r` and `P → Y` is a COPY guard as an edge at level `k` (by `midJoined_guardEdge_at`, when the guard's join dominates
-`P`), `MidGuardTest` (proved from the guard core's passage, `midGuardTest_of`); otherwise `MidJoinedRest`. -/
-theorem midJoinedTest_of {cp ge : Bool} {k : Nat} (hG : MidGuardTest bl bl' cp ge k)
-    (hR : MidJoinedRest bl bl' cp ge k) : MidJoinedTest bl bl' cp ge k := by
+/-- **`MidJoinedTest` from the guard at `P`, `MidGuardDom` and the relay kid** (track O50o, aim 1; track O50p: the
+guard case closed): at `MidJoined`'s guard case, `MidGuardDom` gives that `P` tests the lost register itself and the
+guard's join dominates `P`, so `P → Y` is a COPY guard as an edge at level `k` (`midJoined_guardEdge_at`), and
+`MidGuardTest` (proved from the guard core's passage, `midGuardTest_of`) applies; the relay kid is `MidJoinedRest`. -/
+theorem midJoinedTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) {cp ge : Bool} {k : Nat}
+    (hG : MidGuardTest bl bl' cp ge k) (hD : MidGuardDom bl bl' cp ge k) (hR : MidJoinedRest bl bl' cp ge k) :
+    MidJoinedTest bl bl' cp ge k := by
   intro P bP b' r d Y Y' hπ hbP hb hT hT' hs hMJ
   obtain ⟨k0, L, X, bX, s0, jo, lo, hk0, hmv, hLP, hO, hRX, hbX, hTX, hjo, hne, hlo, hcase⟩ := hMJ
-  by_cases hGE : s0 = r ∧ GuardEdge bl (ExN bl true cp ge k) true cp P Y
-  · exact hG P bP b' Y Y' r d hπ hbP hb hT hT' hGE.2
-  · exact hR P bP b' r d Y Y' k0 L X bX s0 jo lo hπ hbP hb hT hT' hs hk0 hmv hLP hO hRX hbX hTX hjo hne hlo
-      (hcase.imp id fun ⟨hge, hg⟩ => ⟨hge, hg, fun e h => hGE ⟨e, h⟩⟩)
+  rcases hcase with ⟨hK, hc, hKc⟩ | ⟨hge, hGX⟩
+  · exact hR P bP b' r d Y Y' k0 L X bX s0 jo lo hπ hbP hb hT hT' hs hk0 hmv hLP hO hRX hbX hTX hjo hne hlo hK hc hKc
+  · have hRP : Reach bl P := by
+      obtain ⟨π, hπ', -⟩ := hπ
+      exact ssk_mid_reach hM (ssk_bpath_reach hπ' P List.mem_cons_self)
+    obtain ⟨K, q, bq, s, v, J, bJ, kp, hTj, hKX, hcore, hJX, hGP⟩ :=
+      midJoined_guardEdge_at hA hk0 hLP hO hRX hbX hTX hne hRP hbP hT hGX
+    obtain ⟨e, hJP⟩ := hD P bP r d Y k0 L X bX s0 jo lo K q bq s v J bJ kp hπ hbP hT hs hk0 hmv hLP hO hRX hbX hTX
+      hjo hne hlo hge hTj hKX hcore hJX
+    exact hG P bP b' Y Y' r d hπ hbP hb hT hT' (hGP e hJP)
 
 /-- **`MidTestSide` from `mid_src` and the open cases** (track O50n; meet mode `one = true`, COPY decisions on): the
 jump `j` of `P` that the pass rewrites to `Y'` (`mid_jmp_side`) has `SideBad`; if another side of `P` chains to `Y'`
@@ -613,6 +645,7 @@ end mid
 #check @midSrcCopy_all
 #check @MidJoinedTest
 #check @MidJoinedRest
+#check @MidGuardDom
 #check @midJoined_guardEdge_at
 #check @midJoinedTest_of
 #check @MidTwinTest
