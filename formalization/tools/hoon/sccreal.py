@@ -518,6 +518,164 @@ def putpess(recs, pre):
         names.append('%sp%d' % (pre, i))
     return names
 
+# track SR2 (2026-12-09): the bells of the pessimized straights WITH A FALL, for the reads analysis
+# `Glue.Reads.readsSelf` (Glue/SoftRebuild.lean).  `--reads-lib OUTDIR` adds to OUTDIR/lib.hoon (the
+# library of `softrun.py OUTDIR --falls ..`, which prints [%xcase ..], [%xpess ..], [%xforced ..],
+# [%xfall ..]) one raw print in +coerce-soft, where it makes n > 0 tries:
+#   [%rq mug n dropping words]   words: the jam (+rip 10) of [b need-pessimized ned.nex], the bell,
+#                                the pessimized need (`c.need` of the straight) and the baked need
+# and one in `finish` at every pessimized `%done` compile, before the call of +coerce-soft:
+#   [%rn mug need-new]           the plain need (`c0.need` of the plain straight, `np0` of F2)
+# `--reads-lean OUT.txt NS` the Lean records (namespace Formalization.SkaModel.Glue.NS), one per
+# distinct [mug jam], the nouns over one table of shared nodes (`tabStr`, as `--pess-lean`'s `real`).
+RQ = '    ~?  ?=(^ req)  ^-(* [%rq (mug b) (lent req) dropping (rip 10 (jam [b need-pessimized ned.nex]))])'
+RQ_AT = '    ?:  |(?=(~ req) dropping)  [[%next [[ned ~] ~ ~] [~ then.nex]] gen]'
+RN = '      ~?  ?=(^ pessimized)  ^-(* [%rn (mug b) need-new])'
+RN_AT = '      =/  res=next-resolved  [%next [[ned.bak ~] ~ ~] ~ o]'
+
+if sys.argv[1] == '--reads-lib':
+    p = os.path.join(sys.argv[2], 'lib.hoon')
+    src = open(p).read().split('\n')
+    k = [i for i in range(len(src)) if src[i] == RQ_AT]
+    assert len(k) == 1 and RQ not in src, k
+    src[k[0]:k[0]] = [RQ]
+    k = [i for i in range(len(src)) if src[i] == RN_AT]
+    assert len(k) == 1 and RN not in src, k
+    src[k[0]:k[0]] = [RN]
+    open(p, 'w').write('\n'.join(src))
+    sys.exit(0)
+
+
+def prints(path):
+    """The prints of a run, each bracket-balanced print as one string, up to the first [%xdone ..]
+    (the harness evaluates twice)."""
+    out = []; cur = None; dep = 0
+    for l in open(path, errors='replace'):
+        if cur is None:
+            if not l.startswith('['):
+                continue
+            cur = []
+        cur.append(l.strip())
+        dep += l.count('[') - l.count(']')
+        if dep == 0:
+            out.append(' '.join(cur)); cur = None
+            if out[-1].startswith('[%xdone'):
+                break
+    return out
+
+
+def cue_bits(a):
+    """`cue` over the bits of the jam as a string (least significant first): linear time, for the
+    bells that hold the parser (half a megabyte of jam each; `cue` shifts the whole atom per bit)."""
+    bs = bin(a)[2:][::-1]; m = {}
+
+    def mat(pos):
+        if bs[pos] == '1':
+            return 0, 1
+        c = bs.index('1', pos) - pos
+        b = pos + c + 1
+        ln = (int(bs[b:b + c - 1][::-1] or '0', 2) | (1 << (c - 1))) if c > 1 else 1
+        b2 = b + c - 1
+        return int(bs[b2:b2 + ln][::-1] or '0', 2), 2 * c + ln
+
+    def bit(pos):
+        return bs[pos] if pos < len(bs) else '0'
+    out = []; st = [('rd', 0)]
+    # an iterative reader: ('rd', pos) reads a noun at pos and pushes (value, width)
+    vals = []
+    while st:
+        op = st.pop()
+        if op[0] == 'rd':
+            pos = op[1]
+            if bit(pos) == '0':
+                v, w = mat(pos + 1); m[pos] = v; vals.append((v, w + 1))
+            elif bit(pos + 1) == '0':
+                st.append(('cell', pos)); st.append(('tl', pos)); st.append(('rd', pos + 2))
+            else:
+                p, w = mat(pos + 2); vals.append((m[p], w + 2))
+        elif op[0] == 'tl':
+            pos = op[1]; h, wh = vals[-1]
+            st.append(('rd', pos + 2 + wh))
+        else:
+            pos = op[1]; t, wt = vals.pop(); h, wh = vals.pop()
+            v = (h, t); m[pos] = v; vals.append((v, 2 + wh + wt))
+    return vals[0][0]
+
+
+def reads_recs(path):
+    """The records of the `[%rq ..]` prints of a run (one per distinct bell and need), with the case,
+    S5's `[%xforced ..]` and the plain need of the last `[%rn ..]` of the bell."""
+    case = None; forced = {}; plain = {}; recs = []; seen = set()
+    for t in prints(path):
+        if t.startswith('[%xcase '):
+            case = t[len('[%xcase %'):-1]
+        elif t.startswith('[%xforced '):
+            f = t.strip('[]').split()
+            forced[int(f[1].replace('.', ''), 16)] = f[2] == '%.y'
+        elif not t.startswith('[%'):
+            e = parse(t)
+            if cord(e[0]) == 'rn':
+                plain[e[1][0]] = e[1][1]
+            if cord(e[0]) != 'rq':
+                continue
+            m, (n, (drop, ws)) = e[1]
+            key = (m, unrip(ws))
+            if key in seen:
+                continue
+            seen.add(key)
+            b, (np, ned) = cue_bits(key[1])
+            recs.append(dict(case=case, mug=m, n=n, drop=drop == 0, forced=forced.get(m), b=b, np=np, ned=ned,
+                             np0=plain[m]))
+    return recs
+
+
+if sys.argv[1] == '--reads-tsv':
+    # the records for the sweep tools/sweeps/SoftReadsReg.lean (read at run time, no Lean file): the
+    # first line the table of shared nodes, then one line per record, its fields separated by tabs:
+    # case, mug, tries, dropping (1 yes), S5's forced (y, n or -), bell (with `#k`), need-pessimized,
+    # the baked need, need-new
+    recs = reads_recs(sys.argv[2])
+    tab = Tab()
+    rows = ['\t'.join([r['case'], str(r['mug']), str(r['n']), '1' if r['drop'] else '0',
+                       {True: 'y', False: 'n', None: '-'}[r['forced']], tab.ref(r['b']), ns(r['np']), ns(r['ned']),
+                       ns(r['np0'])]) for r in recs]
+    new, text = tab.text()
+    print(text)
+    print(re.sub(r'#(\d+)', lambda m: '#%d' % new[int(m.group(1))], '\n'.join(rows)))
+    sys.exit(0)
+
+if sys.argv[1] == '--reads-lean':
+    nsn = sys.argv[3]
+    recs = reads_recs(sys.argv[2])
+    tab = Tab()
+    body = []
+    for i, r in enumerate(recs):
+        body.append('def r%d : ReadsRec where' % i)
+        body.append('  cs := "%s"\n  mug := %d\n  tries := %d\n  drop := %s\n  forced := %s'
+                    % (r['case'], r['mug'], r['n'], 'true' if r['drop'] else 'false',
+                       {True: 'some true', False: 'some false', None: 'none'}[r['forced']]))
+        body.append('  bell := "%s"\n  np := "%s"\n  ned := "%s"\n  np0 := "%s"\n'
+                    % (tab.ref(r['b']), ns(r['np']), ns(r['ned']), ns(r['np0'])))
+    new, text = tab.text()
+    print('import lemmas.Ska.SccLoopPessCheck\n')
+    print('/-! Generated by `tools/hoon/sccreal.py --reads-lean %s %s` (track SR2): the' % (sys.argv[2], nsn))
+    print('    bells of the pessimized straights whose `+coerce-soft` makes tries (a fall), one record per')
+    print('    distinct bell and need, from the `[%rq ..]` prints of `sccreal.py --reads-lib` on a library of')
+    print('    `softrun.py OUT --falls`. -/\n')
+    print('namespace Formalization.SkaModel.Glue.%s\n' % nsn)
+    print('/-- A bell with a fall: the case, the mug of the bell, the tries of `+coerce-soft`, `dropping`,')
+    print('S5\'s static test `[%xforced ..]` (the bell\'s sock forces every cell a try asks), the bell, the')
+    print('pessimized need (`need-ordered`), the baked need of the compile (`need`, with registers) and the')
+    print('plain need `need-new` (`[%rn ..]`).  The bell\'s `#k` are the entries of `tabStr`. -/')
+    print('structure ReadsRec where\n  cs : String\n  mug : Nat\n  tries : Nat\n  drop : Bool')
+    print('  forced : Option Bool\n  bell : String\n  np : String\n  ned : String\n  np0 : String\n')
+    print('/-- The shared nodes: `N` an atom, `i.j` the cell of the entries `i` and `j`. -/')
+    print('def tabStr : String := "%s"\n' % text)
+    print(re.sub(r'#(\d+)', lambda m: '#%d' % new[int(m.group(1))], '\n'.join(body)))
+    print('def recs : List ReadsRec := [%s]\n' % ', '.join('r%d' % i for i in range(len(recs))))
+    print('end Formalization.SkaModel.Glue.%s' % nsn)
+    sys.exit(0)
+
 if sys.argv[1] == '--pess-lean-falls':
     # track S6: the pessimized compiles of the `pess0` gates whose fall is LIVE and taken with
     # `+mink` ending (track S5, softrun.py: u4-8, u5-41), from the dump of `sccreal.py OUT --pess
