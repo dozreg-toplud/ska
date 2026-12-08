@@ -26,8 +26,20 @@ then `kurs_runCn` from `gen0` (`dfG_gen0`, `dfSide_gen0`) and `dfCoEnd_of_DFG` a
   Track DF4: `hop` LEFT the bundle, below; ten fields are left.  Track DF5: the part `pick` of `leaf` (`PickDrop`,
   FALSE as stated at 1400 of 2652 `%1 0/1` on `%pick` steps of 1500 random nomms) is GONE: `dfGS_pickKeep` from the new
   clause `DFSelf` of `DFApart`; `leaf` is still a field, for `LeafRun.bomb`.)
-* **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGS` from `DFStepOpen`.
+* **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGR` (track DF6) from `DFStepOpen`.
 * **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` alone.
+
+**Track DF6: the family is `DFGR := DFGS ∧ DFReach`** (the reach clause, `Ska/DFEndReach.lean`: "from the target of
+one live goal, a lazy block of another goal is reached only through the join block of a `%6` whose branches are still
+being compiled"; laws `gFam_DFGR`), and **the fields `kerf` and `collapse` are GONE, `lazyShut` keeps only its second
+part**: `CandC` at `KernPx` is `candC_kerf`, `candC_collapse`, `candC_lazyShut` (`Ska/DFEndReachStep.lean`) from the
+clause at the pre-state.  The clause is a theorem through every step of the bundle (`dfR_*`, `dfGR_sameS`,
+`dfR_hopJoin` with the open field `join`'s frame, `dfR_forkSure`) BUT at the steps whose fields were open already,
+where it is ASKED: `forl` and `sect` are stated at `DFGR` (they give the clause after the step); `fork` has a second
+conjunct, the clause after `+fork` (CF1's `FkI.edge` is plain reach: ask `track-df6/FKI-EDGE-ask.md`); `tail` and
+`tailBond` have a second conjunct: from the clause before the block, the clause's two claims (`RLike`) at every label
+the block jumps to that is no target of the old top (`TailJ`'s `LabNil` labels, about which the calculus says only
+"no parameter").  EIGHT fields are left: `forl`, `sect`, `lazyShut`, `fork`, `join`, `tail`, `tailBond`, `leaf`.
 
 **Track DF2: the field `ent` ("the top's target is an entry of the stack") is GONE.**  It was FALSE at a reachable state
 (track DF1): under a goal `%pick y n` a constant (`%1 0`) answers `%next` at `y` itself with no register, and `y` may
@@ -396,7 +408,11 @@ failures now, see `TailRun`'s doc), `leaf` (`LeafRun`: axis 9686, bomb 180,
 imm 38; track DF5: `pick` is gone, `dfGS_pickKeep`).  Also EXECUTED there in the new forms, 0 failures: `CandC` at `kerf` and `collapse` (at `lazyShut`
 `+kern` never runs in the three corpora: vacuous, as is `lazyShut`'s second part), `JoinKid.low`.
 Track DF2: `ent` LEFT the bundle (the module doc).  Track DF3: `simple` LEFT the bundle (`simpleRun_of`, from
-`DFBare`). -/
+`DFBare`).  **Track DF6: `kerf` and `collapse` LEFT the bundle and `lazyShut` is its second part only** (`CandC` from
+the reach clause `DFReach`, the fourth conjunct of the family `DFGR`); the clause is ASKED after the step in `forl` and
+`sect` (stated at `DFGR`), in `fork` (second conjunct) and, at the jumps of a tail block off the old top's targets, in
+`tail` and `tailBond` (second conjunct, `RLike`); none of these four asks was executed by itself (the clause at every
+state of the three corpora was: scratch `track-df6/mk8.py`, 0 failures of the codes `q`, `H`, `X`). -/
 structure DFStepOpen {Γ : Type} [GMark Γ] (on : Γ → Γ) (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop where
   forl : ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S) (th : Jmp)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th → (∀ q y n, getJmps (tst q y n) = [y, n]) →
