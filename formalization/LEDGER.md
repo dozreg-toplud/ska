@@ -1890,6 +1890,18 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- F2'S TEST AT EVERY PESSIMIZED BELL WITH A FALL; THE LINK'S FIRST STEP (track SR2, 2026-12-09, continuation of SR1,
+  `reports-2026-12-09/track-SR2.md`; b3f918c3 .. 24b8a5b9).  New `Glue/SoftReads.lean`: F2 from `∃ d, f2Test d np0 c.need b`
+  (`f2Test := forcedS np0 np b.less || readsSelf d np b`; `forcedS` S5's static 'forced' test in Lean, agreeing with S5's
+  Hoon result at all 38), `rebuildMink_of_f2Test`; EXECUTED true at all 38 pessimized bells with a fall (pess0 5 of 5:
+  u4-8, u4-9, u4-53, u5-41, u5-57, true at depths 0..5; the registered corpus's 33, all in `ream`, all forced; `--set pess`
+  has no try).  `callT` (SR1's model): a call of a known formula no table or inline analysis answers gives `same` on an
+  exact subject (SR1's guard true from depth 0).  The link: `coverLe_kept` (the kept join `finish` takes as the pessimized
+  need reads at least what the canonical plain need reads), `rebuildMink_of_kept` (F2 at that need from ONE premise
+  `NeedCover lib b.less (bakeNeedOrd n b.less) b.fol`: C, open, not executable: the plain need covers what `+mink` reads on
+  every subject of the sock).  New `Glue/SoftReadsData.lean`, guard `Glue/SoftReadsCheck.lean` (~1 s), sweep
+  `tools/sweeps/SoftReadsReg.lean` (6 s, reads `tools/hoon/readsdump-reg.tsv`); `sccreal.py --reads-lib`, `--reads-lean`,
+  `--reads-tsv`; MANIFEST row `readsdata`.  Axioms [propext, Quot.sound].
 - BP1'S WIDER `%6` TEST WIRED: `DirFragDone` AT 2,238 HARNESS NOMMS; `CallBlockPick` (track B29, 2026-12-09, continuation of
   B28 and BP1, `reports-2026-12-09/track-B29.md`, written by the coordinator; 157f2d54 .. cb59f28a).  `closed0_n6_ent`,
   `Closed0N6`, `closed0_n6`, `nextG7_sixKerf`, `nextG7_sixNone` take ANY test in `DoneGS … true` (the `+past-fork` sides
