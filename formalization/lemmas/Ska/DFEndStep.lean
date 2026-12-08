@@ -39,7 +39,7 @@ first or defines below `re`, every original of `cond` below `re`.
   (`htg`, `W1`, `W2`; (N4) at the new trees: `DFNeu`'s `V'`).
 * Track O51f: **`dfG_emitTop`** (a fresh block at `bo` that the new top targets: no definition, jumps to the
   old top's targets, its end reads only fresh registers the new trees kill at `bo`; `dfG_hop` is its
-  instance), **`dfG_simpleNext`** (`%done`, `%pick` by `dfG_emitTop`), **`dfG_fromL`** (a law),
+  instance), **`dfGS_simpleNext`** (track O51v: with `DFSide`) (`%done`, `%pick` by `dfG_emitTop`), **`dfG_fromL`** (a law),
   **`dfG_softBond`** (vacuous: the soft entry is keyed at the top's target).
 * Track O51g: **`dfGS_merge`** (`DFG` and `DFSide` after a walk of ops in front; over `WalkR` since O51h),
   with `dfSide_walk`, `dfSide_hop`, `gEntry_hopPrep`; **`dfGS_copy`**, **`dfGS_copyAll`** (`mr_copyLazyL`,
@@ -2101,13 +2101,13 @@ targets, the riders moved from the targets to it.  Both are `dfG_emitTop` at `re
 beyond `DFSide`: a `%done` goal has no rider (`hR`: `DI.el`'s `ElOK`), the top's targets are entries
 (`hent`, as `dfG_hop`), and at `%done` every soft entry has its structural facts at some label (`hss`:
 `DFSt.sese` gives them only at the stack's targets, and the stack may have none). -/
-theorem dfG_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+theorem dfGS_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hg : GoalJ NoA goal) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : liftS (simpleNextL goal) s = some (x, s')) (D : DFG ((goal, R, γ) :: Gs) s)
     (St : DFSide ((goal, R, γ) :: Gs) s) (hR : goal = CGoalL.done → R = [])
     (hent : ∀ t ∈ gTgts goal, GEntry s.g.blocks ((goal, R, γ) :: Gs) t)
     (hss : goal = CGoalL.done → ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c) :
-    DFG ((x.goal, R, γ) :: Gs) s' := by
+    DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have hr1 : s.g.re ≤ s.g.re + 1 := Nat.le_succ _
   have hstate : ∀ b : Blob, ({ s.g with re := s.g.re + 1 } : Comp.Gen Map).emitted b =
@@ -2121,29 +2121,35 @@ theorem dfG_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (La
   | next laz th =>
     simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
     obtain ⟨rfl, rfl⟩ := e'
-    exact D
+    exact ⟨D, St⟩
   | done =>
     have hR0 := hR rfl; subst hR0
     rw [simpleNextL_done, Option.some.injEq, Prod.mk.injEq] at e'
     obtain ⟨rfl, rfl⟩ := e'
     rw [hstate]
-    refine dfG_emitTop (E := ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ))
+    refine ⟨dfG_emitTop (E := ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ))
       (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), [], γ)) rfl (fun _ h => by cases h)
       (fun j hj => by simp [getJmps] at hj) (fun t ht => by simp [gTgts] at ht) rfl hr1
-      (fun z hz => ?_) D St (fun t ht => by simp [gTgts] at ht) (hss rfl)
-      (fun x q hx hq => ?_) (fun q hq => ?_) (fun x q hq => ?_)
-    · simp only [finRegs, List.mem_singleton] at hz; subst hz
+      ?hrd D St (fun t ht => by simp [gTgts] at ht) (hss rfl) ?V1 ?V2 ?V3,
+      dfSide_emitTop (E := ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ))
+      (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), [], γ)) rfl (fun _ h => by cases h)
+      (fun j hj => by simp [getJmps] at hj) rfl hr1 ?hrd St (hss rfl) ?V1 ?V2⟩
+    · intro z hz
+      simp only [finRegs, List.mem_singleton] at hz; subst hz
       exact ⟨Nat.le_refl _, hroot []⟩
-    · rw [elEs_nextF] at hq
+    · intro x q hx hq
+      rw [elEs_nextF] at hq
       obtain ⟨l, hl, hw⟩ := tw_fEs.mp hq
       rcases List.mem_singleton.mp hl with rfl
       exact absurd (tw_lazyReg hw).1 hx
-    · rw [elEs_nextF] at hq
+    · intro q hq
+      rw [elEs_nextF] at hq
       obtain ⟨l, hl, hw⟩ := tw_fEs.mp hq
       rcases List.mem_singleton.mp hl with rfl
       obtain ⟨-, rfl⟩ := tw_lazyReg hw
       exact Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
-    · exact absurd hq (by simp [elEs, gTree, TW])
+    · intro x q hq
+      exact absurd hq (by simp [elEs, gTree, TW])
   | pick y n =>
     obtain ⟨hy, hn⟩ := goalJ_pick_iff.mp hg
     have hy' : y.args = [] := hy
@@ -2151,29 +2157,36 @@ theorem dfG_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (La
     rw [simpleNextL_pick, Option.some.injEq, Prod.mk.injEq] at e'
     obtain ⟨rfl, rfl⟩ := e'
     rw [hstate]
-    refine dfG_emitTop (E := (CGoalL.pick y n, R, γ)) (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), R, γ))
-      rfl (fun _ h => by cases h) (fun j hj => ?_) (fun t ht => ?_) rfl hr1 (fun z hz => ?_) D St hent
-      (fun p c hc => ⟨y.there, D.sese _ (List.mem_cons_self ..) y.there (by simp [gTgts]) p c hc⟩)
-      (fun x q hx hq => ?_) (fun q hq => ?_) (fun x q hq => ?_)
-    · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+    refine ⟨dfG_emitTop (E := (CGoalL.pick y n, R, γ)) (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), R, γ))
+      rfl (fun _ h => by cases h) ?pjb ?pjt rfl hr1 ?prd D St hent
+      (fun p c hc => ⟨y.there, D.sese _ (List.mem_cons_self ..) y.there (by simp [gTgts]) p c hc⟩) ?pV1 ?pV2 ?pV3,
+      dfSide_emitTop (E := (CGoalL.pick y n, R, γ)) (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), R, γ))
+      rfl (fun _ h => by cases h) ?pjb rfl hr1 ?prd St
+      (fun p c hc => ⟨y.there, D.sese _ (List.mem_cons_self ..) y.there (by simp [gTgts]) p c hc⟩) ?pV1 ?pV2⟩
+    · intro j hj
+      simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
       rcases hj with rfl | rfl
       · exact ⟨hy', by simp [gTgts]⟩
       · exact ⟨hn', by simp [gTgts]⟩
-    · simp only [gTgts, List.mem_cons, List.not_mem_nil, or_false] at ht
+    · intro t ht
+      simp only [gTgts, List.mem_cons, List.not_mem_nil, or_false] at ht
       rcases ht with rfl | rfl
       · exact ⟨y, by simp [getJmps], rfl⟩
       · exact ⟨n, by simp [getJmps], rfl⟩
-    · simp only [finRegs, jmpRegs, hy', hn', List.filterMap_nil, List.append_nil, List.mem_singleton] at hz
+    · intro z hz
+      simp only [finRegs, jmpRegs, hy', hn', List.filterMap_nil, List.append_nil, List.mem_singleton] at hz
       subst hz
       exact ⟨Nat.le_refl _, hroot R⟩
-    · rw [elEs_nextF] at hq
+    · intro x q hx hq
+      rw [elEs_nextF] at hq
       obtain ⟨l, hl, hw⟩ := tw_fEs.mp hq
       rcases List.mem_cons.mp hl with rfl | hl
       · exact absurd (tw_lazyReg hw).1 hx
       · rcases tw_treeEs.mp hw with ⟨h1, -⟩ | hw
         · exact absurd h1 hx
         · exact tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inr hw⟩)
-    · rw [elEs_nextF] at hq
+    · intro q hq
+      rw [elEs_nextF] at hq
       obtain ⟨l, hl, hw⟩ := tw_fEs.mp hq
       rcases List.mem_cons.mp hl with rfl | hl
       · obtain ⟨-, rfl⟩ := tw_lazyReg hw
@@ -2181,7 +2194,8 @@ theorem dfG_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (La
       · rcases tw_treeEs.mp hw with ⟨-, hq⟩ | hw
         · exact Or.inl ⟨y.there, tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inl ⟨by simp [gTgts], hq⟩⟩)⟩
         · exact Or.inl ⟨_, tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inr hw⟩)⟩
-    · rcases tw_elEs_iff.mp hq with hq | ⟨l, hl, ⟨hx, hq⟩ | hw⟩
+    · intro x q hq
+      rcases tw_elEs_iff.mp hq with hq | ⟨l, hl, ⟨hx, hq⟩ | hw⟩
       · exact absurd hq (by simp [gTree, TW])
       · exact Or.inr ⟨hx, by
           rw [elEs_nextF]
@@ -2191,8 +2205,8 @@ theorem dfG_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (La
           exact tw_fEs.mpr ⟨l, List.mem_cons_of_mem _ hl, tw_treeEs.mpr (Or.inr hw)⟩)
 
 #check @tw_elEs_iff
-#check @dfG_simpleNext
-#print axioms dfG_simpleNext
+#check @dfGS_simpleNext
+#print axioms dfGS_simpleNext
 
 
 /-! ## The law `drop`: a tree with no need -/
@@ -2703,13 +2717,18 @@ end
 
 /-- **`+from` at `DFG`** (track O51f; a law, the `%0` leaf after `+simple-next`): the goal's tree replaced
 by its `+from` has the same registers per label both ways (`tw_fromL`, `tw_fromL_back`), so the stack is
-`StackEq` to the old one (`DFG.congr`).  No premise. -/
+`StackEq` to the old one (`stackEq_fromL`; `DFG.congr`).  No premise. -/
+theorem stackEq_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
+    {Gs : List (GEl S Γ)} (h : fromL axe laz = some laz') :
+    StackEq ((CGoalL.next laz th, R, γ) :: Gs) ((CGoalL.next laz' th, R, γ) :: Gs) :=
+  (StackEq.top (fun z q => by
+    simp only [elEs, gTree, tw_append]
+    exact or_congr ⟨tw_fromL axe laz laz' th.there h z q, tw_fromL_back axe laz laz' th.there h z q⟩ Iff.rfl) rfl)
+
 theorem dfG_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} {s : GenSf Map} (h : fromL axe laz = some laz')
     (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) : DFG ((CGoalL.next laz' th, R, γ) :: Gs) s :=
-  D.congr (StackEq.top (fun z q => by
-    simp only [elEs, gTree, tw_append]
-    exact or_congr ⟨tw_fromL axe laz laz' th.there h z q, tw_fromL_back axe laz laz' th.there h z q⟩ Iff.rfl) rfl)
+  D.congr (stackEq_fromL h)
 
 #check @flat_fromSure_back
 #check @tw_fromL_back
