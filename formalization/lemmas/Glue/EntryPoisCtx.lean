@@ -609,21 +609,49 @@ theorem map_fix {f : Nat → Nat} : ∀ {l : List Nat}, (∀ r ∈ l, f r = r) �
     simp only [List.map_cons]
     rw [h a (by simp), map_fix fun r hr => h r (by simp [hr])]
 
+/-- The lookup, facts and guards renamed by `f` on the part `D` of the blocks. -/
+def renOn (D : Nat → Prop) [DecidablePred D] {α : Type} (c : Nat → α) (r : Nat → α) : Nat → α :=
+  fun o => if D o then r o else c o
+
+/-- **A block outside `D` whose targets in `D` keep their interface under `f`** (parameters, facts, guards)
+keeps its conditions after the renaming on `D`. -/
+theorem PoisBlk.ren_fixed {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+    {F : BrFacts} {G : Nat → Nat → Bool → Prop} {b : Blob} (H : PoisBlk bl ctx gd F G b) {f : Nat → Nat}
+    (hf : Comp.Inj f) {D : Nat → Prop} [DecidablePred D]
+    (hB : ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there → ∀ bt, bl j.there = some bt →
+      (∀ r ∈ bt.par, f r = r) ∧ (∀ r v, ctx j.there r = some v → f r = r) ∧
+        ∀ x t v, gd j.there x t v → f x = x ∧ f t = t) :
+    PoisBlk (renOn D bl fun o => (bl o).map (Comp.renBlob f)) (renOn D ctx fun o => renFacts f (ctx o))
+      (renOn D gd (renGd f gd)) F G b := by
+  refine H.mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_
+  unfold renOn at hbt ⊢
+  by_cases hDj : D j.there
+  · simp only [if_pos hDj] at hbt ⊢
+    obtain ⟨bt0, hbt0, rfl⟩ := Option.map_eq_some_iff.mp hbt
+    obtain ⟨hp, hc, hg⟩ := hB j bo hj hDj bt0 hbt0
+    refine ⟨⟨bt0, hbt0, by simp only [Comp.renBlob]; exact (map_fix hp).symm⟩, fun t v e => ?_,
+      fun x t v e => ⟨x, t, (hg x t v e).1, (hg x t v e).2, e⟩⟩
+    obtain ⟨s, rfl, hs⟩ := renF_some (renF_renFacts hf (ctx j.there)) e
+    rw [hc s v hs]; exact hs
+  · simp only [if_neg hDj] at hbt ⊢
+    exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e => e⟩
+
 /-- **A renaming on a part `D` of the blocks closed under the jumps** (`+sect`'s re-pointing renames the blocks
 after the join, track H10 7.2(v)): the blocks of `D` with their facts and guards renamed by an injective `f`,
-the others kept; `f` fixes the interface (parameters, facts, guards) of every block of `D` that a block
-outside jumps to.  `poisCtx_ren` is the case of every block. -/
+the others kept; a block outside `D` that jumps into `D` meets its conditions in the new lookup (`hB`: by
+`PoisBlk.ren_fixed` when `f` fixes the interface of its targets; at `+sect`'s join it does not, the ends pass the
+new parameter).  `poisCtx_ren` is the case of every block. -/
 theorem poisCtx_ren_on {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
     {Rq : Nat → Option BrFacts} (h : PoisCtx bl Rq ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) {D : Nat → Prop}
     [DecidablePred D] (hD : ∀ o b, D o → bl o = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there)
-    (hB : ∀ o b, ¬ D o → bl o = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there → ∀ bt,
-      bl j.there = some bt → (∀ r ∈ bt.par, f r = r) ∧ (∀ r v, ctx j.there r = some v → f r = r) ∧
-        ∀ x t v, gd j.there x t v → f x = x ∧ f t = t) :
-    PoisCtx (fun o => if D o then (bl o).map (Comp.renBlob f) else bl o)
-      (fun o => if D o then (Rq o).map (renFacts f) else Rq o)
-      (fun o => if D o then renFacts f (ctx o) else ctx o) (fun o => if D o then renGd f gd o else gd o) := by
+    (hB : ∀ o b, ¬ D o → bl o = some b → (∃ j bo, (j, bo) ∈ edgeOuts b.fin ∧ D j.there) →
+      PoisBlk (renOn D bl fun o => (bl o).map (Comp.renBlob f)) (renOn D ctx fun o => renFacts f (ctx o))
+        (renOn D gd (renGd f gd)) (ctx o) (gd o) b) :
+    PoisCtx (renOn D bl fun o => (bl o).map (Comp.renBlob f)) (renOn D Rq fun o => (Rq o).map (renFacts f))
+      (renOn D ctx fun o => renFacts f (ctx o)) (renOn D gd (renGd f gd)) := by
   refine ⟨fun o F e => ?_, fun o b' hb => ?_⟩
-  · by_cases hDo : D o
+  · unfold renOn at e ⊢
+    by_cases hDo : D o
     · simp only [if_pos hDo] at e ⊢
       obtain ⟨F0, e0, rfl⟩ := Option.map_eq_some_iff.mp e
       intro t v hc
@@ -631,23 +659,21 @@ theorem poisCtx_ren_on {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : 
       rw [(renF_renFacts hf F0).1]; exact h.start o F0 e0 s v hs
     · simp only [if_neg hDo] at e ⊢; exact h.start o F e
   by_cases hDo : D o
-  · simp only [if_pos hDo] at hb ⊢
+  · have e1 : renOn D bl (fun o => (bl o).map (Comp.renBlob f)) o = (bl o).map (Comp.renBlob f) := if_pos hDo
+    have e2 : renOn D ctx (fun o => renFacts f (ctx o)) o = renFacts f (ctx o) := if_pos hDo
+    have e3 : renOn D gd (renGd f gd) o = renGd f gd o := if_pos hDo
+    rw [e1] at hb; rw [e2, e3]
     obtain ⟨b, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
     exact (h.blk o b hb0).ren hf fun j bo hj => by
       have hD' := hD o b hDo hb0 j bo hj
-      simp only [if_pos hD', and_self]
-  · simp only [if_neg hDo] at hb ⊢
-    refine (h.blk o b' hb).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_
-    by_cases hDj : D j.there
-    · simp only [if_pos hDj] at hbt ⊢
-      obtain ⟨bt0, hbt0, rfl⟩ := Option.map_eq_some_iff.mp hbt
-      obtain ⟨hp, hc, hg⟩ := hB o b' hDo hb j bo hj hDj bt0 hbt0
-      refine ⟨⟨bt0, hbt0, by simp only [Comp.renBlob]; exact (map_fix hp).symm⟩, fun t v e => ?_,
-        fun x t v e => ⟨x, t, (hg x t v e).1, (hg x t v e).2, e⟩⟩
-      obtain ⟨s, rfl, hs⟩ := renF_some (renF_renFacts hf (ctx j.there)) e
-      rw [hc s v hs]; exact hs
-    · simp only [if_neg hDj] at hbt ⊢
-      exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e => e⟩
+      unfold renOn; simp only [if_pos hD', and_self]
+  · have e1 : renOn D bl (fun o => (bl o).map (Comp.renBlob f)) o = bl o := if_neg hDo
+    have e2 : renOn D ctx (fun o => renFacts f (ctx o)) o = ctx o := if_neg hDo
+    have e3 : renOn D gd (renGd f gd) o = gd o := if_neg hDo
+    rw [e1] at hb; rw [e2, e3]
+    by_cases hj : ∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ D j.there
+    · exact hB o b' hDo hb hj
+    · exact (h.blk o b' hb).ren_fixed hf fun j bo hj' hDj => absurd ⟨j, bo, hj', hDj⟩ hj
 
 open Comp in
 theorem renFin_comp (f u : Nat → Nat) (fin : Termin) : renFin f (renFin u fin) = renFin (f ∘ u) fin := by
@@ -957,5 +983,9 @@ open Formalization SkaModel Glue in
 #check @Glue.map_fix
 open Formalization SkaModel Glue in
 #check @Glue.poisCtx_ren_on
+open Formalization SkaModel Glue in
+#check @Glue.renOn
+open Formalization SkaModel Glue in
+#check @Glue.PoisBlk.ren_fixed
 open Formalization SkaModel Glue in
 #print axioms Glue.poisCtx_ren_on
