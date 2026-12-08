@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG`'s `collapse` A THEOREM (track O51l, 2026-12-09, continuation of O51k, `reports-2026-12-09/track-O51l.md`;
+  d9fe351f .. 8e03318b).  `dfGS_collapse` (`Ska/DFEndKern.lean`): the field keeps the stack's goal, under the one
+  premise `CandC` at `KernPx` of the walked labels (run fact; EXECUTED as O51j's `candL`, 145 collapse calls, in a
+  stronger form).  Read off the model (no run): at `%this r` `r` is the root's register (killed at the target) or fresh;
+  at `%none` / `%pair` `r` is fresh and never defined; at `%pair` / `%both` `there` is a fresh bomb block.  So the
+  proxies of a fresh `r` are orphan reads, and `CandC` now skips reads whose original is an orphan (`OrphA`; WEAKER than
+  `candL`); `dfG_neutral`'s exempt reads: orphan or key; `NodeW1` / `wk_walk*` take a cover flag `cv` (the old statement
+  at `cv = true`); `dfSide_walk` allows new blocks (the bomb); `vOpsL_bo` at any fresh label; `KernEx` a bound `lo`.
+  New `coll_node`, `nodeW1_coll`, `collapseHead_spec`, `srcStep_spec`, `CandC.mono`.  `DFG` theorems now: copy,
+  copyAll, split, into, mede, kerf, lazyShut, collapse; open: hopJoin, tail, forl, leaf, fork, forkSure, sect, meanBond,
+  rst, sameS (map in report 3 and 7, untested).  Axioms [propext, Classical.choice, Quot.sound].
 - `PoisCtx` TAKES A REQUIREMENT; ITS STEP LEMMAS (track H11, 2026-12-09, continuation of H10,
   `reports-2026-12-09/track-H11.md`; 0dbabd12 .. 6688b4e5).  `PoisCtx bl Rq ctx gd` takes `Rq : Nat → Option BrFacts`
   (`start`: `ctx o ≤ F` where `Rq o = some F`; H10's entry set is the instance `rqAt o noF`) and the local conditions
