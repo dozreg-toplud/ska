@@ -1077,6 +1077,123 @@ theorem RAv.under {bl bl0 : Map Blob} {B : Nat} (hsame : ∀ k b', k < B → Hoo
     have hb0 := hsame x b hx hb
     exact RAv.step hb0 hjj ha (ih (hj x b j hb0 hjj))
 
+/-! ## `tailBond`: the block, `+soft-new`, `+soft-bond` -/
+
+/-- **`+soft-new` and `+soft-bond` after the call block** (track DF6): three hop blocks `l → t`, `o → l`, `h → o`
+from the old `bo` on, the soft entry moved to the key `o` with the head `h`; the new top is a goal at `h` whose tree
+has one lazy block, `o`.  New labels only, but the hop to the old top's target `t`. -/
+theorem dfR_newBond {Γ : Type} [GMark Γ] (t kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need)
+    (so : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) (sr : Sure S) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : (do softNew t kin b rin ned so pro out aux; Comp.softBond (⟨ofSure sr, jmp0 t⟩ : NextL S) region :
+      CMS Map (NextL S)) s = some (x, s'))
+    (Rr : DFReach ((CGoalL.next (ofSure sr) (jmp0 t), R, γ) :: Gs) s)
+    (Sd : RSide ((CGoalL.next (ofSure sr) (jmp0 t), R, γ) :: Gs) s) (hγ : GMark.mark γ = false) :
+    DFReach ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨u0, s0, e0, e⟩ := cms_bind_some e
+  simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨-, rfl⟩ := e0
+  unfold Comp.softBond at e
+  obtain ⟨l, s1, e1, e⟩ := cms_bind_some e
+  obtain ⟨g1, f1, rfl⟩ := liftS_some e1
+  obtain ⟨o, s2, e2, e⟩ := cms_bind_some e
+  obtain ⟨g2, f2, rfl⟩ := liftS_some e2
+  obtain ⟨h, s3, e3, e⟩ := cms_bind_some e
+  obtain ⟨g3, f3, rfl⟩ := liftS_some e3
+  obtain ⟨u, s4, e4, e⟩ := cms_bind_some e
+  obtain ⟨g4, f4, rfl⟩ := liftS_some e4
+  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
+  dsimp only at f1 f2 f3 f4 hc e
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have hc' : c = ⟨kin, b, rin, ned, so, t, t, t, pro, out, aux, []⟩ := by
+    rw [HoonMap.get_put] at hc
+    split at hc
+    · exact (Option.some.inj hc).symm
+    · exact absurd rfl ‹_›
+  subst hc'
+  obtain ⟨rfl, hb1, hl1, F1⟩ := rfr_emit (T := fun u => u = t ∨ s.g.bo ≤ u) f1 Sd.lab
+    (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; rw [hj]; exact Or.inl rfl)
+  have hb1' : g1.bo = s.g.bo + 1 := hb1
+  obtain ⟨rfl, hb2, hl2, F2⟩ := rfr_emit (T := fun u => u = t ∨ s.g.bo ≤ u) f2 hl1
+    (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; rw [hj]; exact Or.inr (Nat.le_refl _))
+  have hb2' : g2.bo = g1.bo + 1 := hb2
+  obtain ⟨rfl, hb3, hl3, F3⟩ := rfr_emit (T := fun u => u = t ∨ s.g.bo ≤ u) f3 hl2
+    (fun j hj => by
+      simp only [getJmps, List.mem_singleton] at hj; rw [hj]; exact Or.inr (by show s.g.bo ≤ g1.bo; omega))
+  have hb3' : g3.bo = g2.bo + 1 := hb3
+  obtain ⟨hb4, hbo4, -, -⟩ := setTag_eq f4
+  have F0 := ((F1.trans F2).trans F3).trans (RFr.ofEq _ hl3 hb4 hbo4)
+  have F : RFr (fun u => u ∈ gTgts ((CGoalL.next (ofSure sr) (jmp0 t), R, γ) : GEl S Γ).1) s.g g4 :=
+    ⟨F0.bo, F0.same, fun k b' hb' hk j hj => (F0.jt k b' hb' hk j hj).elim Or.inl
+      fun h => h.elim (fun h => Or.inr (by rw [h]; exact List.mem_singleton_self _)) Or.inl⟩
+  refine Rr.top (e1 := ((NextL.mk (mk Sure.bunt [] [(g1.bo, ofSure (ofSure sr).sure)]) (jmp0 g2.bo)).goal, R, γ))
+    (s' := ⟨g4, _⟩) Sd F hγ hγ (fun t' ht' hlt => ?_) (fun k hk => ?_) (fun k c hc => ?_) (fun _ => Or.inr fun x hx => ?_)
+  · rw [List.mem_singleton.mp ht'] at hlt
+    have : g2.bo < s.g.bo := hlt
+    omega
+  · obtain ⟨p, hp, rfl⟩ := hk
+    simp only [NextL.goal, elEnt, gEnt, entries, bondEntries, forkEntries, entries_ofSure, List.nil_append,
+      List.append_nil, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | hp
+    · exact Or.inr ⟨by show s.g.bo ≤ g1.bo; omega, by show g1.bo < g4.bo; omega⟩
+    · exact Or.inl ⟨p, List.mem_append_right _ hp, rfl⟩
+  · have hc2 : HoonMap.get (HoonMap.put (HoonMap.del (HoonMap.put s.soft t
+        (⟨kin, b, rin, ned, so, t, t, t, pro, out, aux, []⟩ : SoftCall)) t) g1.bo
+        { (⟨kin, b, rin, ned, so, t, t, t, pro, out, aux, []⟩ : SoftCall) with head := g2.bo, last := s.g.bo }) k =
+        some c := hc
+    rw [HoonMap.get_put] at hc2
+    split at hc2
+    · rename_i hk
+      cases hc2
+      exact Or.inr ⟨by rw [hk]; show s.g.bo ≤ g1.bo; omega, by show s.g.bo ≤ g2.bo; omega⟩
+    · rw [HoonMap.get_del] at hc2
+      split at hc2
+      · cases hc2
+      · rw [HoonMap.get_put] at hc2
+        split at hc2
+        · contradiction
+        · exact Or.inl ⟨c, hc2, rfl⟩
+  · rw [List.mem_singleton.mp hx]; show s.g.bo ≤ g2.bo; omega
+
+/-- **`tailBondS`**: the block (`dfR_tail`), then nothing (no soft call) or `dfR_newBond`. -/
+theorem dfR_tailBond {Γ : Type} [GMark Γ] (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat)
+    (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : tailBondS (Map := Map) b c sur region s = some (x, s'))
+    (hj : ∀ j ∈ getJmps b.fin, j.there ∈ gTgts G ∨ (j.there < s.g.bo ∧ RLike Gs s (PendT Gs) j.there))
+    (Rr : DFReach ((G, R, γ) :: Gs) s) (Sd : RSide ((G, R, γ) :: Gs) s)
+    (Sd1 : ∀ o s1, liftS (emit b : CM Map Nat) s = some (o, s1) →
+      RSide ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs) s1)
+    (hγ : GMark.mark γ = false) : DFReach ((x.goal, R, γ) :: Gs) s' := by
+  unfold tailBondS at e
+  obtain ⟨o, s1, e1, e⟩ := cms_bind_some e
+  have R1 : DFReach ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs) s1 :=
+    dfR_tail (sur := sur) (rs := []) hj e1 Rr Sd hγ hγ
+  cases c with
+  | none =>
+    obtain ⟨u, s2, e2, e⟩ := cms_bind_some e
+    simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e2
+    obtain ⟨-, rfl⟩ := e2
+    have ho : o = s.g.bo ∧ s1.soft = s.soft := by
+      obtain ⟨g', e', rfl⟩ := liftS_some e1
+      exact ⟨(rfr_emit (T := fun _ => True) e' Sd.lab fun _ _ => trivial).1, rfl⟩
+    have hn : HoonMap.get s1.soft o = Option.none := by
+      rw [ho.1, ho.2]
+      cases h : HoonMap.get s.soft s.g.bo with
+      | none => rfl
+      | some c => exact absurd (Sd.soft _ c h).1 (Nat.lt_irrefl _)
+    have hs : s1.isSoft o = false := by simp [GenSf.isSoft, hn]
+    simp only [withSoft, hs, Bool.false_eq_true, ↓reduceIte, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact R1
+  | some en =>
+    obtain ⟨u, s2, e2, e⟩ := cms_bind_some e
+    simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e2
+    obtain ⟨-, rfl⟩ := e2
+    simp only [withSoft, GenSf.isSoft, HoonMap.get_put, ↓reduceIte, Option.isSome_some] at e
+    exact dfR_newBond o en.kin en.b en.rin en.ned en.sur en.pro en.out en.aux sur region R γ Gs s1 x s' e R1
+      (Sd1 o s1 e1) hγ
+
 #check @rfr_emit
 #check @RFr.quiet
 #check @softAs_head
@@ -1107,6 +1224,9 @@ theorem RAv.under {bl bl0 : Map Blob} {B : Nat} (hsame : ∀ k b', k < B → Hoo
 #check @dfR_mede
 #check @rfr_neuK
 #check @dfR_neuK
+#check @dfR_newBond
+#check @dfR_tailBond
+#print axioms dfR_tailBond
 #check @RFr.trans
 #check @dfR_hopJoin
 #check @RAv.under

@@ -436,8 +436,7 @@ structure DFStepOpen {Γ : Type} [GMark Γ] (on : Γ → Γ) (Ck : Γ → CGoalL
     (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
     TailJ G b s.g → NewLab c s.g → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
     TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure sur) (jmp0 s.g.bo), R, γ) Gs s b ∧
-    (DFReach ((G, R, γ) :: Gs) s → ∀ (region : List Nat) x s', tailBondS (Map := Map) b c sur region s = some (x, s') →
-      DFReach ((x.goal, R, γ) :: Gs) s')
+    (DFReach ((G, R, γ) :: Gs) s → ∀ j ∈ getJmps b.fin, j.there ∉ gTgts G → RLike Gs s (PendT Gs) j.there)
   leaf : ∀ (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
     GoalJ NoA goal → DFG ((goal, R, γ) :: Gs) s → DFSide ((goal, R, γ) :: Gs) s → LeafRun nm goal R γ Gs s
 
@@ -643,7 +642,10 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
     (htailBond := fun b c sur region ri G R γ Gs hp hj hc s x s' htj hl hh e D gx =>
       have T := H.tailBond b c sur G R γ Gs s hp hj hc htj hl D.1.1 D.1.2.1
       ⟨dfgs_mk (dfGS_tailBond b c sur region G R γ Gs hp hj s x s' e D.1.1 D.1.2.1 D.1.2.2 T.1)
-        (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'), T.2 D.2 region x s' e⟩)
+        (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_tailBond b c sur region G R γ Gs s x s' e (tailRun_rlike T.1 (T.2 D.2)) D.2 D.1.2.1.rside
+          (fun o s1 e1 => (dfGS_tail b (fun _ => sur) (fun _ => []) G R γ Gs hp hj s o s1 e1 D.1.1 D.1.2.1 D.1.2.2
+            T.1).2.rside) D.1.1.mk0⟩)
     (hpark := fun {G R γ Gs} s hG D => ⟨⟨dfG_park hG (hon γ) (fun z hz => by rw [honh] at hz; exact hz) D.1.1, D.1.2.1.congr
       (((StackEq.top (e := (G, R, γ)) (e' := (G, R, on γ)) (fun _ _ => Iff.rfl) rfl).trans
         (StackEq.cons (e := (G, [], γ)) (by
