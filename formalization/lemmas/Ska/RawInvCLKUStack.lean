@@ -218,7 +218,9 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       (∀ laz th, G ≠ CGoalL.next laz th) → b0.body = [] → b.body = [] → ∀ (s : GenSf Map) y s1 n s',
       liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
       TpOn Tp (∃ sp : GenSf Map, DI ((G, R, γ) :: Gs) sp ∧ DI ((G, [], γ1) :: (G, [], γ) :: (G, R, pkG Tp Pm γ) :: Gs) sp ∧
-        sp.g.bo ≤ s.g.bo ∧ sp.g.re ≤ s.g.re) →
+        sp.g.bo ≤ s.g.bo ∧ sp.g.re ≤ s.g.re ∧
+        ∃ (s4 : GenSf Map) (nex1 nex0 : NextL S), rjK Rk G sp nex1 s4 nex0 s ∧ nex1.goal = CGoalL.next l1 th1 ∧
+          nex0.goal = CGoalL.next l0 th0 ∧ DI ((G, [], γ0) :: (nex1.goal, [], γ1) :: (G, R, pkG Tp Pm γ) :: Gs) s4) →
       DI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, pkG Tp Pm γ) :: Gs) s →
       TpImp Tp γ1 (TpImp Tp γ (DI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s')))
     (hpastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
