@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE OLD `DirFragLabs` WAS FALSE AT HINTED `%6` TESTS; LABELS AT THEIR PLACES (track B17, 2026-12-09, continuation
+  of B16, `reports-2026-12-09/track-B17.md`; 9be05ae7 .. 8e1e21f1).  At a `%6` whose test holds a direct call,
+  `+past-fork` wraps each branch `[o laz]` in `[o [*sure ~ [o laz]~]]` (Hoon line 5753; the model matches), so `o`
+  appears twice: `[6 CALL [0 2] [0 3]]` at `%done` gives labels `[3, 3, 4, 4]`.  EXECUTED (`checks/Glue/BakeDirHot.lean`,
+  35 s): 21,486 of 21,549 hot nomms repeat a label, all 21,549 apart without the shells' entries (sure need `none`);
+  all 23,439 cold nomms apart, all 84 members cold; the ghost-position clause holds at all 41,376 `shapeOK` runs (it
+  breaks only at unreachable pairs).  `rawNaryD_dirFrag` asks `DirFragDone` (no member), `TenShapeG7` (member 12),
+  `DirFragLabs` narrowed by `sixCold env nm = true` (nodup, 49 members, tested), and NEW `DirFragHot` (`RawNaryD` on
+  `DirFrag ∧ ¬ sixCold`, at no member; route: the `d = true` top accepting "labels apart without shells"), all C.
+  COORDINATOR'S DECISION: hinted `%6` tests STAY in `DirFrag` (real code has them; `inFrag` covers all reachable code).
+  New `Ska/CompGenPlace.lean`: `PlacedL`, `nodup_of_placed`, `placed_copyLazyL`, `nodup_copyLazyL` (B16's merge block
+  proved), `placed_prune`, `placed_splitLoop`, `placed_intoLoopL`, `placed_fromL`.  Axioms [propext, Classical.choice,
+  Quot.sound].
 - C9n AND O51i STOPPED AT THE WRAP-UP WITH NO COMMIT (reports `reports-2026-12-08/track-C9n.md`, `track-O51i.md`).
   C9n's FINDING (argued from the Hoon and the model, not yet in Lean): no pre at `+soft-new` alone keeps `SoftSt`: on
   the kind-0 call path `+soft-new` sets head = last = plain = `o`, and `SoftEnt.last` asks the block at `o` (the call
