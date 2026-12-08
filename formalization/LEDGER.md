@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE CALCULUS' CLASSES TOO WIDE FOR A BLOCK-CONTENT FAMILY (track HT2, 2026-12-09, continuation of HT1,
+  `reports-2026-12-09/track-HT2.md`; 72974c0f .. 9519292f).  FINDING (proved, `Glue/MonoBr.lean`: `not_neutral_brAll`):
+  `kur_runH` asks `KUStepsGS` at `Hh = true`, three of whose fields are FALSE for any family implying the bracket at the
+  end: the neutral class `NCRh true` contains `addOps o A` for ANY ops (`NC.addOps'`); `hop` / `tail` accept any body
+  (`BlobOk true` asks only `b.par = []`); the hint cases (`kur_n11dG`, both `%mean` forms) keep the caller's ghost through
+  the body's run (`GFam.leave` cannot recover the level).  So no U12-style `BrStepOpen` is stated (it would be false); a
+  reads family for `LiveUndefH` fails the same way.  The coordinator's route (run invariants through `kur_runH`) is
+  CORRECTED: the calculus needs (report 7) an op class `Op` on the neutral steps and on `hop` / `tail` / `hopJoin` (the
+  hint switch generalized), the hint pair as ghost-moving steps, a frame law relating a sub-run's ghost to the caller's.
+  `tu_out`'s `ReadsIn` half is one call of `readsIn_toStraight` (moved with `downRk_mapVals` into `Ska/RawInvCLTopU.lean`;
+  `tu_down` its instance).  `RunBrH`, `LiveUndefH` stay (M, executed).  Axioms [propext, Classical.choice, Quot.sound].
 - `PassRun` EXECUTED (0 DIFFERENCES) AND A THEOREM UP TO `PlainFrame` (track S11, 2026-12-09, continuation of S10,
   `reports-2026-12-09/track-S11.md`; 2c2e8acf .. 0fff7c0d).  EXECUTED (`softrun.py --pass`, `--pass-k`, `--pass-break`,
   `--sum-pass`: the library copy keeps the plain `~` finish beside every pessimized final straight, its interpreter logs
