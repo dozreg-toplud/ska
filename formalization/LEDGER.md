@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- 13 OF 14 `SoftSt` HALVES PROVED; `PLFresh` GONE (track C9q, 2026-12-09, continuation of C9p,
+  `reports-2026-12-09/track-C9q.md`; 245983e9 .. 3d1e2236).  EXECUTED (new `checks/Ska/SoftStStepCheck.lean`, 37 s): a
+  copy of `runLCS2` checking `SoftSt` after each of the 14 steps on the registered corpus (257 / 171 / 55 records):
+  none fails, every step reached.  New `Ska/DownParVSoftStep.lean`: the halves of forl, collapse, past, simpleNext,
+  pastIf, lazyBound, leaf, fork, forkSure, hopJoin, lazyShut, kerf, mede, plugged into `kuStepsGS_prod`: `SoftStOpen`
+  is `+sect`'s half alone (open, executed).  `PLFresh` leaves `downPar_finishLFCS2_treap`: it follows from
+  `RunPost.grow` of `runOK_runLCS2` (`EpilHist` records the pinned stack's top, the epilogue block and the goal;
+  `kurs_meanS` one line).  C9p's `lab_pastL` ask was unnecessary (`pastL_lab` in `RawStEnt.lean`).  `NC.sim` (U7's ask)
+  not done (needs U7's file on the base).  Axioms [propext, Classical.choice, Quot.sound].
 - `hsoftBond`, `hmeanBond` PROVED; THE LABEL BOUND AN `MI` FIELD (track W28u, 2026-12-09, continuation of W28t,
   `reports-2026-12-09/track-W28u.md`; f811f999 .. 37c4ce43).  `MI.elt` (every entry label of every stack element below
   `bo`, W28t's `hlabT`) proved at every field and law (new target labels bounded by `DI` after the step; the
