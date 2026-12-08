@@ -57,14 +57,23 @@ theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : 
     obtain ⟨γ, h1⟩ := F1.reset s h.1
     exact ⟨γ, h1, B2 s h.2⟩
 
+/-- **A field of the product from a pre `J`** (track C11, U14 7.4): the first's post from `J`, and the second's
+post given the first's.  At `J` the product, the FIRST family's field may read the second before the step (`CondFam`
+reading `DI`'s jump bound in `AndI (CondFam ..) DI`, whose ghost is the first's, `gFam_and`). -/
+theorem keepI_both {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GEl S Γ) → σ → Prop} {J : σ → Prop}
+    {F : α → List (GEl S Γ)} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat}
+    {X : σ → List Nat} (h1 : KeepI π J P ri m D X fun x => I1 (F x)) (h2 : KeepI π J P ri m D X fun x => ThenI I1 I2 (F x)) :
+    KeepI π J P ri m D X fun x => AndI I1 I2 (F x) :=
+  fun s x s' p e i gx => have j1 := h1 s x s' p e i gx; ⟨j1, h2 s x s' p e i gx j1⟩
+
 /-- **A field of the product from a field of each**: the first's field, and the second's from the product
-before the step to the second after it given the first after it. -/
+before the step to the second after it given the first after it (`keepI_both` at the product). -/
 theorem keepI_and {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs : List (GEl S Γ)}
     {F : α → List (GEl S Γ)} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat}
     {X : σ → List Nat} (h1 : KeepI π (I1 Gs) P ri m D X fun x => I1 (F x))
     (h2 : KeepI π (AndI I1 I2 Gs) P ri m D X fun x => ThenI I1 I2 (F x)) :
     KeepI π (AndI I1 I2 Gs) P ri m D X fun x => AndI I1 I2 (F x) :=
-  fun s x s' p e i gx => have j1 := h1 s x s' p e i.1 gx; ⟨j1, h2 s x s' p e i gx j1⟩
+  keepI_both (fun s x s' p e i gx => h1 s x s' p e i.1 gx) h2
 
 /-- **A field of the second that does not read the first.** -/
 theorem keepI_rel {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs : List (GEl S Γ)}
@@ -99,6 +108,8 @@ theorem KUStepsIS.and {I1 I2 : GenSf Map → Prop} {Rq Rq' : Map SoftCall → Li
 #check @ThenI
 #check @GBlind
 #check @gFam_and
+#check @keepI_both
+#print axioms keepI_both
 #check @keepI_and
 #check @keepI_rel
 #check @keepI_then
