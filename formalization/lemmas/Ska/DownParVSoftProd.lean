@@ -7,7 +7,7 @@ import lemmas.Ska.DownParVSoftStep
 has to be carried by a family beside `DI`.  Here the product `AndI DI SoftSt` gets its bundle at `Nw = true`
 (`kuStepsGS_prod`): `DI`'s fields are the proved `di_*`; the `SoftSt` halves (`kuStepsIS_prod`,
 `softSt_copy`, `tail`, `split`, `into`, `hop`, `drop`, the combined call step `softSt_tailBond` with its `NewFree`
-from the run, `newFree_of_epilHist` at `PLFresh`, `softSt_leap`, `softSt_pastFork`, `softSt_copyAll`; track C9q,
+from the run, `newFree_of_epilHist` (track C9q: by `runOK_runLCS2`, no `PLFresh`), `softSt_leap`, `softSt_pastFork`, `softSt_copyAll`; track C9q,
 `DownParVSoftStep.lean`: `forl`, `collapse`, `past`, `simpleNext`, `pastIf`, `lazyBound`, `leaf`, `fork`,
 `forkSure`, `hopJoin`, `lazyShut`, `kerf`, `mede`) are plugged in, the separate `+soft-bond` steps are not asked
 at `Nw = true`, `hrst` / `hck` at the cond ghost, and `+sect`'s `DI` half reads the soft clause off the product at
@@ -82,9 +82,9 @@ theorem softSt_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl
 `di_*` paired with its `SoftSt` half; the open halves from `O`; `+sect`'s `DI` half from the soft clause off the
 product at the arm's start (`softAt_of`) and the cond fact `diSectCond_at` (the run facts `RunCondAt`,
 `BodyKeepAt` and the count `DISectCount`); the combined call step's `NewFree` from the run since the epilogue
-(`EpilHist`, `newFree_of_epilHist` at `PLFresh`). -/
+(`EpilHist`, `newFree_of_epilHist`; track C9q: no `PLFresh`). -/
 theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (hF : PLFresh S Map) (O : SoftStOpen (S := S) (Map := Map) Ck)
+    (O : SoftStOpen (S := S) (Map := Map) Ck)
     (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
     (hcnt : DISectCount (S := S) (Map := Map) Ck) (hrst : DIRst (S := S) (Map := Map) Ck)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
@@ -152,17 +152,17 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (htailBond := fun b c sur region ri G R γ Gs hb hj hc s x s' ht hl hh e D gx =>
       andI_then (di_tailBond b c sur region G R γ Gs hb hj s x s' ht
           (fun q hq => gx.2 q (List.mem_append_right _ (List.mem_append_right _ (by rw [sarR_ofSure]; exact hq)))) e D.1)
-        (softSt_tailBond (Rq := fun _ => []) b c sur region ri G R γ Gs hb hj hc s x s' ⟨hl, newFree_of_epilHist hF hh⟩ e D (gxd_of_gxl gx)))
+        (softSt_tailBond (Rq := fun _ => []) b c sur region ri G R γ Gs hb hj hc s x s' ⟨hl, newFree_of_epilHist hh⟩ e D (gxd_of_gxl gx)))
 
 /-- **`RunEndDPV` from the product** (track C9p): `runEndDPV_of` at `diFam_soft` and `kuStepsGS_prod` at the cond
 ghost (`diRst_cond`, `ckAny_cond`).  It asks the run facts of `+sect` (`RunCondAt`, `BodyKeepAt`), the count
-`DISectCount`, `PLFresh` and the open halves `SoftStOpen`; NOT `DISoftAt` (false). -/
-theorem runEndDPV_prod [MapKeys Map] (γ0 : Comp.Gen Map) (hF : PLFresh S Map)
+`DISectCount` and the open half `SoftStOpen` (track C9q: `+sect`'s; no `PLFresh`); NOT `DISoftAt` (false). -/
+theorem runEndDPV_prod [MapKeys Map] (γ0 : Comp.Gen Map)
     (O : SoftStOpen (S := S) (Map := Map) (CondCk (S := S))) (hrc : RunCondAt (S := S) (Map := Map))
     (hbk : BodyKeepAt (S := S) (Map := Map)) (hcnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)))
     {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod hF O hrc hbk hcnt diRst_cond ckAny_cond)
+  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod O hrc hbk hcnt diRst_cond ckAny_cond)
 
 #check @SoftStOpen
 #check @andI_then
