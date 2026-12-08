@@ -113,7 +113,7 @@ theorem condFam_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map)
     (hx : GXl s.g.re (sarR laz)) : RunCondV s.g s'.g laz rid nex :=
   CondFam.runCondV ((kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
     (fun _ => kuStepsS dAx_noD) (gFam_condFam s.g rid laz) (h s.g rid laz).steps env snd (fun _ => false) q sup [] []
-    [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2 (condFam_start rfl) (gxd_of_gxl hx))
+    [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2 (condFam_start rfl fun e he => hl.2 e he) (gxd_of_gxl hx))
 
 /-- **`RunCondV` of a unary run** (track U12): `kur_runH` likewise, with the call blocks' `MonoKeep`. -/
 theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0)
@@ -125,7 +125,7 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
   exact CondFam.runCondV (s' := GenSf.ofGen s'.g) ((kur_runH (gFam_condFam s.g rid laz) (h s.g rid laz).steps
     (h s.g rid laz).mono (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
     (fun _ => kuStepsS dAx_noD) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] []
-    (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2 (condFam_start rfl) (gxd_of_gxl hx))
+    (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2 (condFam_start rfl fun e he => hl.2 e he) (gxd_of_gxl hx))
 
 /-- **`RunCondAt` on the n-ary side** (track U12): a theorem under `CondStepOpen` (EXECUTED; FALSE at
 `collapse` as quantified, track U13). -/
