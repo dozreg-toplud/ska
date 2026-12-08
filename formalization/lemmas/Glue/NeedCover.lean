@@ -20,7 +20,20 @@ subjects that differ only where the need reads nothing can run out of fuel at di
 subject, is pure and total, `dropC_total`; the caller `dropF` is `=>((dropC .) 0)`; `+run-shape` gives
 the empty laze on it, `dropShape`, whose collapse and `+laze-may` are `%none`, `dropNeed`; and at fuel
 `5` `+mink` gives `0` on the subject `0` and runs out on `1`).  The need is sound for the RESULT of
-`+mink` (both runs end, with `0`); only the fuel differs.
+`+mink` (both runs end, with `0`); only the fuel differs.  The same holds of a `%mean` hint whose clue
+is a known constant of a pure call (`meanKonstS`), and of a formula-formula that `Annot.inline` or
+`safeFolFol` takes off the nomm (its depth must not depend on the unread part).
+
+## 2-4. What is proved of the need, fuel aside
+
+* **`coverLe_collapse_may`**: the `%must` collapse reads at least the `%may` union of the branches
+  (normal laze); **`coverLe_collapseOf_run`** at the sweeps' compile in either mode.
+* **`collapse_covers_branches`**: a `%none` position of the collapsed need is `%none` in the sure need
+  of every node of every branch.
+* **`needCover_of_may`**, **`rebuildMink_of_may`**: `NeedCover` at the MAY need of the bell's run gives
+  it at the compiler's plain need `bakeNeedOrd c b.less` (`diff_of_bake`: baking takes away only what
+  the sock knows; `needCover_mono`) and F2 at the pessimized need.  What is left of F2's link is
+  `NeedCover lib b.less m b.fol` at the may need `m` (kind C, OPEN, false at a drop as above).
 -/
 
 namespace Formalization
@@ -658,6 +671,51 @@ theorem rebuildMink_of_may {lib : Lib} {b : Bell} {env : ShapeEnv} {sup : Option
     (hm : lazeMay l (sockCape b.less) = some m) (hM : NeedCover lib b.less m b.fol) :
     RebuildMink lib b (bakeNeedOrd c b.less) (msgOrdKept (bakeNeedOrd c b.less) old less) :=
   rebuildMink_of_kept (needCover_of_may hN h hc hm hM)
+
+/-! ## 4. A `%none` position of the collapsed need is `%none` at every node of every branch
+
+The may need reads at least the sure need (after `+inter1-to-inter2`'s looks) of every node of the
+tree, so the collapse does too (`collapse_covers_branches`); with `diff_of_coverLe`, two subjects that
+differ only where the collapsed need reads nothing differ only where each node's sure need reads
+nothing, whichever branch a run takes. -/
+
+mutual
+theorem mayGo_le : ∀ (t : I2) (M : NeedOrd), I2.All (fun s => ordNormal s = true) t →
+    coverLe M (mayGo t) = true → I2.All (fun s => coverLe M s = true) t
+  | I2.mk s f, M, ht, hM => by
+    rw [I2.All] at ht ⊢; rw [mayGo] at hM
+    exact mayF_le f s M ht.2 ht.1 hM
+theorem mayF_le : ∀ (f : List (I2 × I2)) (acc M : NeedOrd), I2.AllF (fun s => ordNormal s = true) f →
+    ordNormal acc = true → coverLe M (mayF f acc) = true →
+    coverLe M acc = true ∧ I2.AllF (fun s => coverLe M s = true) f
+  | [], acc, M, _, _, hM => by rw [mayF] at hM; rw [I2.AllF]; exact ⟨hM, trivial⟩
+  | (y, n) :: r, acc, M, hf, ha, hM => by
+    rw [I2.AllF] at hf
+    rw [mayF] at hM
+    have ny := mayGo_normal y hf.1
+    have nn := mayGo_normal n hf.2.1
+    have n1 := ordNormal_uniOrd ha ny
+    obtain ⟨h1, hr⟩ := mayF_le r _ M hf.2.2 (ordNormal_uniOrd n1 nn) hM
+    have hA := coverLe_trans h1 (coverLe_uniOrd_l n1 nn)
+    have hN := coverLe_trans h1 (coverLe_uniOrd_r n1 nn)
+    rw [I2.AllF]
+    exact ⟨coverLe_trans hA (coverLe_uniOrd_l ha ny), mayGo_le y M hf.1 (coverLe_trans hA (coverLe_uniOrd_r ha ny)),
+      mayGo_le n M hf.2.1 hN, hr⟩
+end
+
+/-- **A `%NONE` POSITION OF THE COLLAPSED NEED IS `%none` IN THE SURE NEED OF EVERY NODE OF EVERY
+BRANCH** of the tree of `+inter1-to-inter2` (normal laze, any fuel). -/
+theorem collapse_covers_branches {S : Type} [HoonSet S] {laz : Laze S} {less : Cape} {fuel : Nat}
+    {c : NeedOrd} {t : I2} (hn : I1.AllN (fun s => ordNormal s = true) (lazeToI1 laz))
+    (ht : i12 less (lazeToI1 laz) = some t) (hc : lazeCollapse fuel laz less = some c) :
+    I2.All (fun s => coverLe c s = true) t := by
+  have hnt := i12_normal less (fun axe n h => sureLook_normal axe n h) (lazeToI1 laz) t ht hn
+  have hm : lazeMay laz less = some (mayGo t) := by simp [lazeMay, ht]
+  exact mayGo_le t c hnt (coverLe_collapse_may hn hc hm)
+
+#check @mayGo_le
+#check @collapse_covers_branches
+#print axioms collapse_covers_branches
 
 #check @coverLe_trans
 #check @coverLe_uniOrd_l
