@@ -6,7 +6,9 @@ import checks.Ska.PLFreshCheck
 `AndI DI SoftSt`.  Here `runH` is the text of `runLCS2` (as `RawStRunCheck.runGates`, with the text of
 `sixNextLCS`, `sixNextForkCS`, `sixNextSimpleCS`, `callLS` and `keyBlockS` inlined) with a hook after each of
 the 14 steps, numbered as `SoftStOpen`'s fields: `0` forl, `1` collapse, `2` past, `3` simpleNext, `4` pastIf,
-`5` lazyBound, `6` leaf, `7` fork, `8` forkSure, `9` sect, `10` hopJoin, `11` lazyShut, `12` kerf, `13` mede.
+`5` lazyBound, `6` leaf, `7` fork, `8` forkSure, `9` sect, `10` hopJoin, `11` lazyShut, `12` kerf, `13` mede; and
+`14` (track C9q, `+sect`'s open half) before every `+sect`: the three labels `sectThread` re-points (the arm goal's
+target, the two branch ends) are `EntOK` (in `[1, bo)`, no `plain` / `last`).
 The hook asks what the half concludes, given `SoftSt` before: the soft clause `SoftI` after (`softIB`), every
 entry of the step's new trees `EntOK` after (`entsB`), and every `plain` / `last` after one before or at least
 `bo` before (`plMonoB`: the old stack's entries, `EntOK` before, stay `EntOK`).  Modes: `0` no check (the copy
@@ -82,6 +84,8 @@ def sixForkH (hk : Hk) (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → Li
   let nex1 ← rr (CGoalL.next g1.laz g1.th) rb
   let condBetween ← liftS getCond
   let nex0 ← rq (CGoalL.next g0.laz g0.th) rb
+  st hk 14 (fun _ => [(th.there, ofSure Sure.bunt), (g0.th.there, ofSure Sure.bunt), (g1.th.there, ofSure Sure.bunt)])
+    (pure () : CMS TM Unit)
   let (lazy, yes, nuh) ← st hk 9 (fun x => entries x.1)
     (liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween))
   let lazy ← liftS (liftO (pastFork cod lazy p))
@@ -103,6 +107,8 @@ def sixSimpleH (hk : Hk) (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → 
   let nex1 ← rr (CGoalL.next (ofSure s1) (jmp0 o1)) rb
   let condBetween ← liftS getCond
   let nex0 ← rq (CGoalL.next (ofSure s0) (jmp0 o0)) rb
+  st hk 14 (fun _ => [(th.there, ofSure Sure.bunt), (o0, ofSure Sure.bunt), (o1, ofSure Sure.bunt)])
+    (pure () : CMS TM Unit)
   let (lazy, yes, nuh) ← st hk 9 (fun x => entries x.1) (liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween))
   let lazy ← liftS (liftO (pastFork cod lazy p))
   let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
@@ -427,7 +433,8 @@ def allH (mode : Nat) : List (Nat × Nat × Nat × List Nat) :=
 --   forl 0/15/3 (with a soft entry 0/12/0), collapse 94/97/21 (14/42/7), past 257/171/55 (35/76/18),
 --   simpleNext 228/167/52 (24/76/18), pastIf 66/89/29 (0/34/6), lazyBound 66/89/29 (0/43/12),
 --   leaf 257/171/55 (35/76/18), fork 0/9/5 (0/0/0), forkSure 66/98/29 (0/31/7), sect 66/104/31 (0/58/12),
---   hopJoin 143/73/19 (14/15/3), lazyShut 0/9/5 (0/6/0), kerf 116/107/44 (4/31/12), mede 212/128/49 (32/76/18)
+--   hopJoin 143/73/19 (14/15/3), lazyShut 0/9/5 (0/6/0), kerf 116/107/44 (4/31/12), mede 212/128/49 (32/76/18),
+--   and `14` (`+sect`'s three re-pointed labels `EntOK`, asked by `allH 1` too) 66/104/31 (0/58/12)
 #guard (allH 111).map (·.2.2.1) = [0, 9, 5]
 #guard (allH 211).map (·.2.2.1) = [0, 6, 0]
 
