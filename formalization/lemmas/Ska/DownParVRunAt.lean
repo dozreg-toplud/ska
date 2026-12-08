@@ -185,7 +185,9 @@ def DISectF {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop
 `%next` goal at `DI`, the soft clause of `RunPre` that `DI` does not carry (`SoftAt`: `SoftI`, the tree's labels
 at least `1` and no `plain` / `last`).  NOT a consequence of `DI` (which reads no `plain` / `last` block): it holds
 along the run (`RunPost.soft`, `OSt.soft` at every step of `runOK_runLCS2`'s cases) and is to be carried by the
-calculus as an invariant beside `DI` (report C9j, section 7). -/
+calculus as an invariant beside `DI` (report C9j, section 7).  Track C9m: FALSE as stated (`not_diSoftAt`,
+`DownParVSoftSt.lean`: a `DI` state whose top tree has an entry at the label `0`), so a theorem that asks it is
+vacuous; the family `SoftSt` beside `DI` (same file) carries it. -/
 def DISoftAt : Prop :=
   ∀ {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s0 : GenSf Map),
     DI ((CGoalL.next laz th, R, γ) :: Gs) s0 → LL laz s0.g → SoftAt laz s0
@@ -343,7 +345,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
+  runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
     di_same
     (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
     (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
@@ -358,7 +360,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     (fun th som laz R γ Gs hth s o s' e D _ => di_mede th som laz R γ Gs hth s o s' e D)
     di_leap
     (fun laz th R γ Gs s _ D => di_drop laz th R γ Gs s D)
-    hrst hck) γ
+    hrst hck)
 
 /-- **`RunEndDPV` from the run facts of `+sect` alone** (track C9i): `runEndDPV_at` at the cond ghost, whose
 `hrst` and `hck` are theorems (`diRst_cond`, `ckAny_cond`).  `γ0` is any state: the ghost of the run's start. -/
