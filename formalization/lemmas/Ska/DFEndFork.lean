@@ -279,7 +279,7 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} [GMark Γ] (laz : Lazy S) (th : 
             · exact h
           rw [hj2'] at hr2
           exact hrb _ _ hthL hr2
-  have hA := List.pairwise_cons.mp D.apart
+  have hA := List.pairwise_cons.mp D.apart.1
   have hreg0 : ∀ q, q ∈ flattenNeed laz.sure.ned → TW (elEs ((CGoalL.next laz th, R, γ) : GEl S Γ)) th.there q :=
     fun q hq => by
       rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, tw_treeEs]; exact Or.inl (Or.inl ⟨rfl, hq⟩)
@@ -296,9 +296,12 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} [GMark Γ] (laz : Lazy S) (th : 
           (hkr t y hk (hTlt a ha y hy) hr)
   have hAp : DFApart g'.blocks ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
       (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γp) :: Gs) := by
+    have hA3 : DFApart g'.blocks Gs := DFApart.blocks ⟨hA.2, (dfSelf_cons.mp D.apart.2).2⟩
+      fun a ha t ht y hr => hrb t y (hTlt a ha t ht) hr
+    refine ⟨?_, dfSelf_cons.mpr ⟨fun _ => selfA_next, dfSelf_cons.mpr ⟨fun _ => selfA_next,
+      dfSelf_cons.mpr ⟨fun _ => selfA_next, hA3.2⟩⟩⟩⟩
     refine List.pairwise_cons.mpr ⟨fun a ha => ?_, List.pairwise_cons.mpr ⟨fun a ha => ?_,
-      List.pairwise_cons.mpr ⟨fun a _ h _ => absurd h hnP,
-        DFApart.blocks hA.2 fun a ha t ht y hr => hrb t y (hTlt a ha t ht) hr⟩⟩⟩
+      List.pairwise_cons.mpr ⟨fun a _ h _ => absurd h hnP, hA3.1⟩⟩⟩
     · simp only [List.mem_cons] at ha
       rcases ha with rfl | rfl | ha
       · refine fun _ _ => ⟨fun _ y hy t ht hr => ?_, fun _ y hy t ht hr => ?_⟩
