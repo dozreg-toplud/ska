@@ -1935,6 +1935,21 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THREE CALCULUS CHANGES (CALC-COL, CALC-JOIN, CALC-HOP) AND `tail` PROVED (track CU5, 2026-12-09 day, Fable;
+  `reports-2026-12-09/track-CU5.md`; 0aaac483 .. 986ced10).  CALC-COL: the switch `Cs` (default the old statements):
+  `+collapse-lazy-atom` with `+forl` / `%4`'s block is ONE calculus step (`colForl`, `colInc`), since the family
+  `CondFam` fails between the two.  CALC-JOIN (the DF line's ask): `KUStepsG.hopJoin` hands `gnx` (the parked goal is no
+  `%next`), the two empty bodies and, under `TpOn Tp`, the state before the park.  CALC-HOP (the DF line's ask): the
+  switch `Oh`, fields `ohRe`, `ohNeed`, `epilO`; `epilI` takes the registers made for the epilogue's op.  `KUBinI.tail`
+  has a switch `Tn`: the block defines the dropped goal's registers (every call site audited); `condFam_tail`,
+  `condFam_emitG` with a `blockDefs` alternative: the field `tail` of `CondStepOpen` is PROVED.  The bundle stands at
+  `Cs = true` and `Fk = true` (the unary lemmas are generic in `Fk`).  FINDINGS: `mono`, `lazyShut`, `kerf` need
+  `CondLt` (every key of `cond` below `re`), a clause no family has; a CYCLE: `CondFam` wanted the DF family's
+  linearity, the DF family's `fork` wants `DI × SoftSt`, whose `sect` wants `RunCondAt`; so `CondFam` gets its own
+  linearity clause (coordinator; look at the count `keyDK` first) and the DF line's `hok` waits for `RunCondAt`.
+  OPEN in `CondStepOpen` (both run kinds): `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`,
+  `mono` (track CU6).  Axioms [propext, Classical.choice, Quot.sound].
+
 - `DFStepOpen.simple` PROVED; THE FAMILY IS `DFG ∧ DFSide ∧ DFBare` (track DF3, 2026-12-09 day, Fable;
   `reports-2026-12-09/track-DF3.md`; 3564f99d .. a07604d8).  New clauses (`Ska/DFEndBare.lean`): `DFBare.bare` (an element
   of the goal stack whose goal is `%done` has no rider) and `DFBare.soft0` (a goal stack none of whose goals has a target
