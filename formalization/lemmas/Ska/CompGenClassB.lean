@@ -90,7 +90,7 @@ theorem runLC_consG_apart (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
 structure ConsSplitAt (L : Lazy S) (th : Jmp) (g0 : Gen Map) (hed tel : Lazy S) (gS : Gen Map) : Prop where
   hs : splitL ⟨L, th⟩ g0 = some ((hed, tel, g0.bo), gS)
   eo : HoonMap.get (g0.emitted ⟨[], [], Termin.hop th⟩).blocks g0.bo = some ⟨[], [], Termin.hop th⟩
-  sp : SplitOKD (g0.emitted ⟨[], [], Termin.hop th⟩) gS ((g0.bo, L) :: entries L) ((g0.bo, hed) :: entries hed)
+  sp : SplitOKD consK false (g0.emitted ⟨[], [], Termin.hop th⟩) gS ((g0.bo, L) :: entries L) ((g0.bo, hed) :: entries hed)
     ((g0.bo, tel) :: entries tel)
   boS : gS.bo = g0.bo + 1
 
@@ -580,18 +580,18 @@ theorem cb_atL_sub (x : Nat × Lazy S) (es : List (Nat × Lazy S)) (k : Nat) : (
   ((List.sublist_cons_self x es).filter _).map _
 
 /-- A half's need at a label comes from one piece of the split there. -/
-theorem cb_pieceH {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD g g' es hs ts) {k : Nat}
+theorem cb_pieceH {K : Noun → Noun → Option Noun} {mid : Bool} {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD K mid g g' es hs ts) {k : Nat}
     {H : Sure S} (hH : H ∈ atL hs k) :
-    ∃ p : SplitE S, p.1 ∈ atL es k ∧ SplitP (Map := Map) g.re g'.re p ∧ (p.2.1 = H ∨ p.2.2.1 = H) := by
+    ∃ p : SplitE S, p.1 ∈ atL es k ∧ SplitP (Map := Map) K mid g.re g'.re p ∧ (p.2.1 = H ∨ p.2.2.1 = H) := by
   obtain ⟨P, PP, O, A⟩ := W
   obtain ⟨ps, eP, pE, dH, dT, sP, aP⟩ := A k
   obtain ⟨kk, hp, -⟩ := dH
   obtain ⟨p, hp', rfl⟩ := List.mem_map.mp (hp.mem_iff.mp (List.mem_append_left _ hH))
   exact ⟨p, pE.mem_iff.mp (List.mem_map_of_mem hp'), sP p hp', Or.inl rfl⟩
 
-theorem cb_pieceT {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD g g' es hs ts) {k : Nat}
+theorem cb_pieceT {K : Noun → Noun → Option Noun} {mid : Bool} {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD K mid g g' es hs ts) {k : Nat}
     {H : Sure S} (hH : H ∈ atL ts k) :
-    ∃ p : SplitE S, p.1 ∈ atL es k ∧ SplitP (Map := Map) g.re g'.re p ∧ (p.2.1 = H ∨ p.2.2.1 = H) := by
+    ∃ p : SplitE S, p.1 ∈ atL es k ∧ SplitP (Map := Map) K mid g.re g'.re p ∧ (p.2.1 = H ∨ p.2.2.1 = H) := by
   obtain ⟨P, PP, O, A⟩ := W
   obtain ⟨ps, eP, pE, dH, dT, sP, aP⟩ := A k
   obtain ⟨kk, hp, -⟩ := dT
@@ -637,7 +637,7 @@ theorem HalfOK.goalReg {L h : Lazy S} {lo hi : Nat} (H : HalfOK L lo hi h) (x : 
 theorem cb_halfOK {L h : Lazy S} {th : Jmp} {g0 : Gen Map} {hi : Nat} (G : PremG (Map := Map) L th g0)
     (hl : ∀ e ∈ entries h, e.1 ∈ (entries L).map Prod.fst)
     (pc : ∀ k (H : Sure S), H ∈ atL ((g0.bo, h) :: entries h) k → ∃ p : SplitE S,
-      p.1 ∈ atL ((g0.bo, L) :: entries L) k ∧ SplitP (Map := Map) g0.re hi p ∧ (p.2.1 = H ∨ p.2.2.1 = H)) :
+      p.1 ∈ atL ((g0.bo, L) :: entries L) k ∧ SplitP (Map := Map) K mid g0.re hi p ∧ (p.2.1 = H ∨ p.2.2.1 = H)) :
     HalfOK L g0.re hi h := by
   have hlab : ∀ e ∈ entries L, e.1 < g0.bo := fun e he => (G.goal.lab e he).2.1
   have hlab' : ∀ e ∈ entries h, e.1 < g0.bo := fun e he => by

@@ -57,7 +57,7 @@ structure ConsAt (L : Lazy S) (th : Jmp) (a b : Nat) (g0 g1 : Gen Map) (nex : Ne
   f1 : fromL b tel = some tel'
   f2 : fromL a hed = some hed'
   eo : HoonMap.get (g0.emitted ⟨[], [], Termin.hop th⟩).blocks g0.bo = some ⟨[], [], Termin.hop th⟩
-  sp : SplitOKD (g0.emitted ⟨[], [], Termin.hop th⟩) gS ((g0.bo, L) :: entries L) ((g0.bo, hed) :: entries hed)
+  sp : SplitOKD consK false (g0.emitted ⟨[], [], Termin.hop th⟩) gS ((g0.bo, L) :: entries L) ((g0.bo, hed) :: entries hed)
     ((g0.bo, tel) :: entries tel)
   luh : Raw.LabUniq hed'
   lut : Raw.LabUniq tel'

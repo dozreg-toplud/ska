@@ -474,7 +474,18 @@ PROVED; track B15): `NextG7` at any goal (with entries too), the `%10` twin of `
 walk of `splitLoop` with `+into-sure`) with a per-label spec, the twin of `SplitOKD` / `splitL_okD`
 (better ONE spec over the way, split or into `a`, `SplitP` at `ConsWay.K`), then `ConsHow false
 (edit a)` at a lazy goal (today `L = ofSure u`), `ConsSemPreOf` and `FrontsSGConsOf` at `edit a`, the
-tags of the `%10`'s run (`TagCA`).  EXECUTED: used at member 12 only (`BakeDirCheck`, section
+tags of the `%10`'s run (`TagCA`).  Track B21: the first part is done: ONE walk `walkLoop`
+(`Ska/CompGenWalk.lean`, `splitLoop = walkLoop splitSure`, `intoLoopL a = walkLoop (intoSure a)`),
+`SplitP K mid` over the product of the halves' values and the middle registers that `+into` writes,
+`walkLoop_okD` once for every step (`StepOKD`), and `+into` per label: `Comp.intoL_okD`
+(`SplitOKD (intoK a) true`, donor first), with the consumer interface `Comp.SplitOKD.runAt` (any
+product; with `mid` its frame keeps a register outside the needs that is below the split's start, from
+its end, or a half's at the label).  The next block: `ConsSplitAt` over the way and `ConsHow false
+(edit a)` := `ConsSplitAt` of `intoL` (halves swapped: `hed` the recipient, `tel` the donor), at its
+`edit a` sites (`CompGenClassB/D/I/T`, `CompGenPark`); then `ConsSemPreOf` (its `edit a` branch,
+today `into_okK` at a sure goal) and `FrontsSGConsOf` at `edit a` through `SplitOKD.runAt` with `mid`
+(the parts' and the copy's registers at a label must be halves there or from the split's end).
+EXECUTED: used at member 12 only (`BakeDirCheck`, section
 `HalfAnn`: with it all 84 members are in `HalfAnn`), whose `%10` `[10 [6 [0 7]] [1 k]]` runs at the
 result of `[7 [0 1] [CHAIN [0 12]]]` (a parked tail, so an entry); the contract holds there (the 520
 runs of section `DirFrag`). -/
