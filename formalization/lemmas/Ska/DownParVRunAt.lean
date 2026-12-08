@@ -267,7 +267,9 @@ holds: a register of a rider of an outer `%pick` goal (a `%6` on a `%pick` goal 
 `dup0`) sits at both its targets, so the old clause "one label only" is FALSE (`SectCountCheck`, bit `4`, the shape
 `[[6 [6 x [5 [6 a b c] w] r] b' c'] d]`: 192 of 256 runs); a register may now sit at two labels both below
 the arm's start `s0.g.bo` (EXECUTED, bit `8192`, nothing fails), which `sectCondOK_of_site` reads against sites
-the branches made. -/
+the branches made.  Track C13: the n-ary side no longer asks it: the product runs at `Sm = true` and `reqPot`, where the
+membership and the uniqueness are theorems (`sectCnt_at`) and only `DISectDefs` is asked; the unary side (`runKH`,
+`UnaryRunDI.lean`) still asks it. -/
 def DISectCount [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop)
     (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
