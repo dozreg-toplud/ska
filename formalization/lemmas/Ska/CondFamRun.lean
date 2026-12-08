@@ -39,7 +39,9 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 `famB` of `checks/Ska/SectCondFamCheck.lean`; track U13: FALSE as quantified, its field `collapse` fails after
 `+collapse-lazy-atom` at a region head no tag holds, `checks/Ska/SectCondFamStep.lean`): the fields of `KUStepsGS` at `CondFam g0 rid laz0`,
 at the mark `condPd`, the `%6` branches of the run kind `Rk` (`Hr = True`), but the stack laws (`leap`, `drop`:
-`condFam_leap`, `condFam_drop`) and `tailBond`; and the unary run's call blocks (`mono`). -/
+`condFam_leap`, `condFam_drop`) and `tailBond`; and the unary run's call blocks (`mono`).  Track U14 (`Ska/CondFamStep.lean`, at the product with `DI`):
+`brn` PROVED at a goal with no tree (`condFam_brn`; FALSE as quantified at a `%next` goal), the neutral steps that
+write no `cond` entry PROVED (`condFam_neutral`, `kuStepsIS_condFam`; `same` itself admits `+proxy`, U13). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop
     extends KUStepsG S Map GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) (fun _ _ _ => True) true (some condPd) where
   sameS : ∀ Gs : List (GEl S (List Nat)),
