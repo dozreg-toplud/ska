@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `TopKerfA` A THEOREM AT THE HINTED RUN UNDER `SixNextA` (track H7, 2026-12-09, continuation of H6,
+  `reports-2026-12-09/track-H7.md`; 828e2cdb .. 5ba2a536).  `RunGX nn Jx`, `RunRX Jx` take the goal's jump fact `Jx`
+  (`True` at `runLCM`, `NoA` at the hinted run); each case stated once over `RawStCases`' case texts (`runGX_consG`,
+  `runGX_n3G`, `runGX_n4G`, `runGX_n5G`, `runGX_n7G`, `runGX_n10G`, `runGX_n2G`; `runLCM`, `runLCH` instances by `rfl`);
+  the hint cases (static and dynamic `%11`, `%12`, `%mean` with and without a constant, `runGX_meanH`); `%6` at a
+  non-`%next` goal (`runGX_n6G`); `rs_runX`, `top_kerfAX` from any `KIMidX`.  New `Glue/GuardCallsH.lean`:
+  `runGX_lch`, `topKerfA_lch` at every `nn` for every nomm whose `%6` cases meet the named premise `SixNextA` (S, open:
+  `sixNextLC` keeps `InvA false`; its first blocker is `+sect`'s `jabBlock`, which needs the fork ends' blocks unchanged
+  by the branch runs, a frame `runOK_runLCH`'s `Keep` can give); `sixAll_of_count` (vacuous without `%6`, hints
+  included).  `MonoEntry` asks `SixNextA false` (at each `%6`), `PoisEnd` (at `%6` members), `TrimBr`, `ReadsIn`.
+  `NoPoison` holds when `nn = true` or `sixCount = 0`.  Axioms [propext, Classical.choice, Quot.sound].
 - `SoftStOpen` GONE; `NC.sim` (track C9r, 2026-12-09, continuation of C9q, `reports-2026-12-09/track-C9r.md`; 2a54bd0c ..
   f3f1c4c7).  `softSt_sect` (`Ska/DownParVSoftStep.lean`: the three labels `+sect` re-points come from the fork; every
   `plain` / `last` is older than the branch or newer than branch 1's start, `RunPost.grow` of both runs; frame by
