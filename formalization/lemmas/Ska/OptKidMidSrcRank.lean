@@ -82,18 +82,28 @@ def MidRes (bl bl' : Map Blob) (cp ge : Bool) (m q s v : Nat) : Prop :=
   Src bl' (ExU bl' true cp ge) true false cp q s v ∨ KidAt bl' (ExU bl' true cp ge) true false cp q ∨
     MidJoined bl true cp ge m q s v
 
-/-- **OPEN (track O50r; O50q 7.2), kind STRUCTURAL FACT OF THE INPUT: a relay at which the rewrite of a test side
-stops dominates no other block.**  At a reachable test `X` whose side `j.there` is a relay, when `+remove-empty-middle`
-rewrites `j` to `j'` (`rewrite-jump` stops at a relay only when its `%hop` has arguments, or at once when `j` has
-some) and `j'.there` is a relay, no block `q ≠ j'.there` reachable after is dominated by `j'.there` before.  This
-closes `MidSrcByp`'s former first clause (`mid_relay_side`: there `j'.there` would dominate `q`, `sskChain_dom`).
-Executed: `scratch-2026-12-09/track-o50q/Q2.lean` mode `RD` (`rdStep`, with relays as empty `%hop` blocks, every side
-of a reachable `%brn` / `%brz`), the registered corpus's 73 middle steps (61 entries): 174 relay sides, the rewrite
-stops at a relay at 101 of them, and 0 pairs `(j'.there, q)` with `q` reachable after and dominated before. -/
-def MidRelayStop (fuel : Nat) (bl bl' : Map Blob) : Prop :=
-  ∀ X bX s v j j' q, Reach bl X → HoonMap.get bl X = some bX → j ∈ getJmps bX.fin → TestSide true s v j.there bX.fin →
-    SskByp bl j.there → rewriteJump bl fuel j = some j' → SskByp bl j'.there → q ≠ j'.there → Reach bl' q →
-    ¬ Dom bl j'.there q
+/-- **OPEN (track O50r; O50q 7.2; track O50s: over KEPT domination), kind STRUCTURAL FACT OF THE INPUT: a relay at
+which the rewrite of a test side stops kept-dominates no other block.**  At a reachable test `X` whose side `j.there`
+is a relay, when `+remove-empty-middle` rewrites `j` to `j'` (`rewrite-jump` stops at a relay only when its `%hop`
+has arguments, or at once when `j` has some) and `j'.there` is a relay, no block `q ≠ j'.there` reachable after and
+reached before by a kept path of a level `k` is kept-dominated by `j'.there` at that level.  This closes
+`MidSrcByp`'s former first clause (`mid_relay_side`, at level `0`: there `j'.there` would dominate `q`,
+`sskChain_dom`) and `MidGuardRelay` (`midGuardRelay_of`: the guard core's relay kid kept-dominates `P`, so its
+chain's end does).  Track O50s: the kept form is the old one (`¬ Dom`) at level `0` and asks more at the higher
+levels.  Executed: `scratch-2026-12-09/track-o50q/Q2.lean` mode `RD` (the full form: the registered corpus's 73
+middle steps, 174 relay sides, the rewrite stops at a relay at 101, 0 pairs); `scratch-2026-12-09/track-o50s/R3.lean`
+mode `KD` (the kept form at the `ge` levels `0`–`3`, every block `T ≠ M` reachable after and kept-reachable before at
+the level): the registered corpus, the 16 entries whose middle steps stop a rewrite at a relay (all 101 stopping
+relays, 51,286 candidate triples; entry 549 in 830 s), 0 kept-dominated.  NOT derivable from
+`TotInv` and the arity (a fact about real code, as the old form): on O50j's witness steps (`R5.lean` mode `KS`, every
+map `TotInv` and arity) the kept form fails on the loop's own middle steps at 1,425 triples at tests the pass does not
+join (1,433 with the joined ones; the full form there: 0, and 8 at joined tests), and the raw variants through the pass alone fail both forms
+(a relay `%hop` with arguments into a block with one predecessor, which `+remove-hops` would merge). -/
+def MidRelayStop (fuel : Nat) (bl bl' : Map Blob) (cp ge : Bool) : Prop :=
+  ∀ X bX s v j j' q k, Reach bl X → HoonMap.get bl X = some bX → j ∈ getJmps bX.fin →
+    TestSide true s v j.there bX.fin → SskByp bl j.there → rewriteJump bl fuel j = some j' → SskByp bl j'.there →
+    q ≠ j'.there → Reach bl' q → (∃ π, BPath bl (q :: π) ∧ KeptPath (ExN bl true cp ge k) (q :: π)) →
+    ¬ KeptDom bl (ExN bl true cp ge k) j'.there q
 
 /-- **OPEN (track O50l; O50i 3.2), kind SIMULATION LEMMA: the transport at a dominator the pass bypasses**, at level
 `m`: a meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that is a relay, given
@@ -658,7 +668,7 @@ lies behind it after or has a kid after (`mid_kid_pred`); if `X`'s other side is
 `L` (`sskChain_into`; it cannot start in `L`'s chain, `X` is no relay), the JOINED case of `mid_behind`, returned. -/
 theorem mid_relay_side (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool} {m : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge m) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
     {q s v L X : Nat} {bX : Blob} (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π))
     (hdom : Dom bl L q) (hO : OnlyPred bl (ExN bl true cp ge m) L X) (hRX : Reach bl X)
     (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) (hLb : SskByp bl L) :
@@ -677,8 +687,9 @@ theorem mid_relay_side (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
   have hMb : ¬ SskByp bl j'.there ∨ q = j'.there := by
     by_cases hMq : q = j'.there
     · exact Or.inr hMq
-    exact Or.inl fun hMr => hRS X bX s v j j' q hRX hbX hj (hjL ▸ kc_side_true hT) (hjL ▸ hLb) hrw hMr hMq hRq'
-      (sskChain_dom hlL (fun h => hun q h hRq') hdom)
+    obtain ⟨p, hp⟩ := awi_reach_bpath (ssk_mid_reach hM hRq')
+    exact Or.inl fun hMr => hRS X bX s v j j' q 0 hRX hbX hj (hjL ▸ kc_side_true hT) (hjL ▸ hLb) hrw hMr hMq hRq'
+      ⟨p, hp, keptPath_of_none (fun _ _ h => h) _⟩ (dom_kept (sskChain_dom hlL (fun h => hun q h hRq') hdom))
   generalize j'.there = M at hlL hT' hlL0 hMb
   rcases hT' with hTM | ⟨jo, hjo, hne, lo, hlo⟩
   · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hlL hMb hun hq with h | ⟨⟨π, hπ, -⟩, -, hdM', hO', -⟩
@@ -708,7 +719,7 @@ theorem mid_behind_res (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     (hkey : MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     (hKT : ∀ k < j, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge k) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl') {q s v : Nat} (hRq : Reach bl q)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge) {q s v : Nat} (hRq : Reach bl q)
     (ihX : ∀ k < j, ∀ x, Reach bl x → ρ q < ρ x → Src bl (ExN bl true cp ge k) true false cp x s v →
       (∃ π, BPath bl' (x :: π) ∧ KeptPath (ExU bl' true cp ge) (x :: π)) → MidRes bl bl' cp ge k x s v)
     (h : Behind bl (ExN bl true cp ge j) q s v)
@@ -769,7 +780,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
     (hKT : ∀ j < m, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ m, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ m, MidSrcCopy bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl') :
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge) :
     ∀ n j q s v, j ≤ m → Reach bl q → ρ 0 - ρ q < n → Src bl (ExN bl true cp ge j) true false cp q s v →
       (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → MidRes bl bl' cp ge j q s v
   | 0, _, _, _, _, _, _, h, _, _ => absurd h (Nat.not_lt_zero _)
@@ -847,7 +858,7 @@ theorem mid_src (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl'
     (hKT : ∀ j < m, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ m, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ m, MidSrcCopy bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl') {q s v : Nat}
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge) {q s v : Nat}
     (h : Src bl (ExN bl true cp ge m) true false cp q s v)
     (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) : MidRes bl bl' cp ge m q s v := by
   have hA' := hA

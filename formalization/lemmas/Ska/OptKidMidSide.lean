@@ -413,7 +413,7 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
     {J kp v : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
     (hval : ∀ E u, EdgeIn bl J kp E (some u) → ¬ ExN bl true cp ge k E J →
       Src bl (ExN bl true cp ge k) true false cp E u v)
@@ -444,7 +444,7 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
     {J kp r w : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
     (hsig : Knows bl (ExN bl true cp ge k) true false cp
       (fun E => EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J) r w)
@@ -488,7 +488,7 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
     (hP : MidCorePass bl bl' cp ge k) (hR : MidCoreRes bl bl' cp ge k) : MidCoreAfter bl bl' cp ge k := by
   intro K q bq s v J bJ kp r w T hc hu
   have hnj := hP K q bq s v J bJ kp r w T hc hu
@@ -509,7 +509,8 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
     · exact absurd h1 (hr3 D hDE hD hs).1
     · exact absurd h1 (hr3 D hDE hD hs).2
 
-/-- **OPEN (track O50p; tracks O50q, O50r: narrowed), kind SIMULATION LEMMA: the COPY guard as an edge at the test
+/-- **PROVED from `MidRelayStop` (track O50s, `midGuardRelay_of`; OPEN in tracks O50p-O50r, narrowed), kind SIMULATION
+LEMMA: the COPY guard as an edge at the test
 block, with a RELAY kid whose chain ends at a relay.**  The guard `P → Y` before at level `k` whose core's kid `K` is a
 relay (an empty `%hop` block): the pass rewrites `q`'s jump along `K`'s chain `lK` to its end `M`, `q`'s side after
 (`mid_test`), and `mid_guardEdge` makes `P → Y'` a guard edge after with the kid `M` unless `M` is a relay (asked
@@ -530,6 +531,64 @@ def MidGuardRelay (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     TestSide true s (1 - v) M bq'.fin → SskByp bl M →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
+/-- **A test side after is the rewrite of the side's jump, at the same position** (track O50s; `mid_test_rw`'s
+first case when the side after is known): the jump `j` to the side `L` of a test before is rewritten
+(`rewriteJump`) to the jump `j'` whose target is the test's side `s = v` after. -/
+theorem mid_test_at {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some f') {all all' : Bool}
+    {s v L L' : Nat} (hT : TestSide all s v L f) (hT' : TestSide all' s v L' f') :
+    ∃ j j', j ∈ getJmps f ∧ j.there = L ∧ rewriteJump bl fuel j = some j' ∧ j'.there = L' := by
+  cases f with
+  | brn s0 z o =>
+    simp only [middleFin, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨z', hz, o', ho, rfl⟩ := h
+    obtain ⟨-, hT⟩ := hT
+    obtain ⟨-, hT'⟩ := hT'
+    rcases hT with ⟨hv, hz0, -⟩ | ⟨hv, ho0, -⟩
+    · exact ⟨z, z', by simp [getJmps], hz0, hz, by rcases hT' with ⟨-, h1, -⟩ | ⟨h1, -⟩ <;> omega⟩
+    · exact ⟨o, o', by simp [getJmps], ho0, ho, by rcases hT' with ⟨h1, -⟩ | ⟨-, h1, -⟩ <;> omega⟩
+  | brz s0 z o =>
+    simp only [middleFin, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨z', hz, o', ho, rfl⟩ := h
+    obtain ⟨-, hT⟩ := hT
+    obtain ⟨-, hT'⟩ := hT'
+    rcases hT with ⟨hv, hz0, -⟩ | ⟨-, hv, ho0, -⟩
+    · exact ⟨z, z', by simp [getJmps], hz0, hz, by rcases hT' with ⟨-, h1, -⟩ | ⟨-, h1, -⟩ <;> omega⟩
+    · exact ⟨o, o', by simp [getJmps], ho0, ho, by rcases hT' with ⟨h1, -⟩ | ⟨-, -, h1, -⟩ <;> omega⟩
+  | _ => simp [TestSide] at hT
+
+/-- **`MidGuardRelay` from `MidRelayStop`** (track O50s; O50r 7.1): at the guard core's RELAY kid `K`, `q`'s jump into
+`K` is rewritten to `q`'s side `M` after (`mid_test_at`), a relay (the case `MidGuardRelay` asks).  `K` kept-dominates
+`P` (the guard's clause), so the end `M` of its chain does (`sskChain_keptDom`; `P` ends in a test, so it is in no
+chain of relays and is not `M`), and `P` is reached before by a kept path of the level (`mid_keptLift`: a kept path
+to `P` after, `P` without a kid after); `MidRelayStop` at `q`, `P` and the level forbids that.  So the case has no
+instance (as tested: 0 of 387 relay-kid guard cores, O50r). -/
+theorem midGuardRelay_of (hM : MidBlocks fuel bl bl') {cp ge : Bool} {k : Nat}
+    (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hRS : MidRelayStop fuel bl bl' cp ge) : MidGuardRelay bl bl' cp ge k := by
+  intro P bP b' Y Y' r d K q bq s v J bJ kp bq' M lK hP hbP _ hT _ hKP hG _ hKb hdP hbq' hlK hTM hMb
+  exfalso
+  obtain ⟨-, hRq, hbq, -, hcut, -⟩ := hG
+  obtain ⟨fq, hfq, hbq''⟩ := (hM q).2 bq hbq
+  rw [hbq''] at hbq'
+  cases hbq'
+  obtain ⟨j, j', hj, hjK, hrw, hjM⟩ := mid_test_at hfq hcut hTM
+  have hRP' : Reach bl' P := by
+    obtain ⟨π, hπ, -⟩ := hP
+    exact ssk_bpath_reach hπ P List.mem_cons_self
+  -- `P` ends in a test, so it is no relay: not `M`, not in `K`'s chain
+  have hPh : ∀ x, SskByp bl x → P ≠ x := by
+    rintro x ⟨bx, t, hx, -, ht, -⟩ rfl
+    rw [hbP] at hx
+    cases hx
+    rw [ht] at hT
+    simp [TestSide] at hT
+  have hPl : P ∉ lK := fun h => hPh P (ssk_chain_byp hlK P h) rfl
+  obtain ⟨π0, hπ0, hk0⟩ := hP
+  obtain ⟨π, hπ, hk, -⟩ := mid_keptLift hM (fun _ _ h => exU_kid h) hkey hπ0 P π0 rfl hk0 hdP
+  have hMd : KeptDom bl (ExN bl true cp ge k) j'.there P := by rw [hjM]; exact sskChain_keptDom hlK hPl hKP
+  exact hRS q bq s (1 - v) j j' P k hRq hbq hj (by rw [hjK]; exact hcut) (by rw [hjK]; exact hKb) hrw
+    (by rw [hjM]; exact hMb) (by rw [hjM]; exact hPh M hMb) hRP' ⟨π, hπ, hk⟩ hMd
+
 /-- **`MidGuardTest` from the COPY core's passage** (track O50n): `mid_guardEdge` at `T = P`, whose `Dom J P` and
 kept domination by `K` are the guard's own clauses; the guarded register and side are the test's after
 (`kr_side_reg`, `kc_side_eq`).  Track O50q: `mid_guardEdge` at the kid's chain end; its remainder is empty at a kid
@@ -539,7 +598,7 @@ at the chain end (through `MidCoreAfter`) its joined case, so `MidGuardRelay` as
 theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hge : ge = true) {k : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
-    (hC : MidCoreAfter bl bl' cp ge k) (hGR : MidGuardRelay bl bl' cp ge k) (hNA : NoLti bl ∧ Compiler.ArityOK bl) :
+    (hC : MidCoreAfter bl bl' cp ge k) (hRS : MidRelayStop fuel bl bl' cp ge) (hNA : NoLti bl ∧ Compiler.ArityOK bl) :
     MidGuardTest bl bl' cp ge k := by
   intro P bP b' Y Y' r d hP hbP hb hT hT' hG
   by_cases hdP : KidAt bl' (ExU bl' true cp ge) true false cp P
@@ -561,7 +620,7 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   have hMr : SskByp bl M :=
     hrem.resolve_right fun h => h.elim (·.2 hNA) fun ⟨jo, hjo, hne, lo, hlo⟩ => hnjM jo hjo hne lo hlo
   by_cases hKb : SskByp bl K
-  · exact hGR P bP b' Y Y' _ _ K q bq s v J bJ kp bq' M lK hP hbP hb hT hT' hKP
+  · exact midGuardRelay_of hM hkey hRS P bP b' Y Y' _ _ K q bq s v J bJ kp bq' M lK hP hbP hb hT hT' hKP
       ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ hJP hKb hdP hbq' hlK
       (hTM.resolve_right fun ⟨jo, hjo, hne, lo, hlo⟩ => hnjM jo hjo hne lo hlo) hMr
   · exact absurd hrem (guardRem_not hKb hlK (hnj [] K (SskChain.refl K)))
@@ -657,7 +716,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
     (hJ : MidJoinedTest bl bl' cp ge k) (hW : MidTwinTest bl bl' cp ge k) (hR : MidRelayTest bl bl' cp ge k)
     (hG : MidGuardTest bl bl' cp ge k) :
     MidTestSide bl bl' true cp ge k (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) := by
@@ -684,6 +743,54 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     rw [hbP] at hb0
     cases hb0
     exact fin (hG P bP _ j.there j'.there r d hπ hbP hb hT (hside true r d hT) hGE)
+
+/-- A kept segment for more excluded edges is one for fewer (any inclusion; `keptPath_mono` asks it at reachable
+edges of a path from `0`). -/
+theorem keptPath_sub {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, ex P Y → ex' P Y) :
+    ∀ l : List Nat, KeptPath ex' l → KeptPath ex l
+  | Y :: P :: p, h => keptPath_cons.mpr ⟨fun hx => (keptPath_cons.mp h).1 (hex P Y hx),
+      keptPath_sub hex (P :: p) (keptPath_cons.mp h).2⟩
+  | [_], _ => trivial
+  | [], _ => trivial
+
+/-- **The key step at a level gives it at every level below** (the levels grow, `kc_exN_le`). -/
+theorem midKey_le {one cp ge : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop} {j k : Nat} (hjk : j ≤ k)
+    (h : MidKey bl bl' (ExN bl one cp ge k) ex' dead) : MidKey bl bl' (ExN bl one cp ge j) ex' dead := by
+  intro P b' j' hπ hb hj hn hd
+  obtain ⟨bP, i, l, h1, h2, h3, h4⟩ := h P b' j' hπ hb hj hn hd
+  exact ⟨bP, i, l, h1, h2, h3, keptPath_sub (fun _ _ hx => kc_exN_le hjk hx) _ h4⟩
+
+/-- **The key step over the unions from the named premises** (track O50s; the level induction that ties O50h's
+`midKey_ExU_open` to `mid_src`): at each level `k`, given the key step there, the key step at every level below
+(`midKey_le`) and the kid transport below (`mid_kid_of_open` from `hopen` there) feed `midTestSide_of`, whose open
+cases are discharged by `midJoinedTest_of` (from `MidGuardTest`, `MidGuardDom`, `MidJoinedRest`), `midGuardTest_of`
+(from `midCoreAfter_of`: `MidCorePass`, `MidCoreRes`; the relay kid by `MidRelayStop`, `midGuardRelay_of`) and the
+named premises.  Hypotheses left (the map of `Compiler.MidKeeps`' key step, report `track-O50s.md`): the kid transport
+at a DIRECT, COPY or bypassable kid (`hopen`), `NoLti` and the arity, and the OPEN `MidRelayStop`, `MidSrcByp`,
+`MidCopyRes`, `MidJoinedRest`, `MidGuardDom`, `MidTwinTest`, `MidRelayTest`, `MidCorePass`, `MidCoreRes`. -/
+theorem midKey_ExU_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
+    (hcp : cp = true) (hge : ge = true)
+    (hopen : ∀ k, MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) →
+      ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) → KeptDom bl (ExN bl true cp ge k) K G →
+        (KidDirect bl (ExN bl true cp ge k) true false cp K ∨ KidCopy bl (ExN bl true cp ge k) true false cp K G ∨
+          SskByp bl K) → KidAt bl' (ExU bl' true cp ge) true false cp G)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
+    (hB : ∀ k, MidSrcByp bl bl' cp ge k) (hC : ∀ k, MidCopyRes bl bl' cp ge k)
+    (hJR : ∀ k, MidJoinedRest bl bl' cp ge k) (hGD : ∀ k, MidGuardDom bl bl' cp ge k)
+    (hW : ∀ k, MidTwinTest bl bl' cp ge k) (hR : ∀ k, MidRelayTest bl bl' cp ge k)
+    (hCP : ∀ k, MidCorePass bl bl' cp ge k) (hCR : ∀ k, MidCoreRes bl bl' cp ge k) :
+    MidKey bl bl' (ExU bl true cp ge) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) := by
+  refine midKey_ExU_open hM hcp ha hopen fun k hk => ?_
+  have hkey : ∀ j ≤ k, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
+      (KidAt bl' (ExU bl' true cp ge) true false cp) := fun j hj => midKey_le hj hk
+  have hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
+      KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G :=
+    fun j hj G hG h => mid_kid_of_open hM ha (hkey j (Nat.le_of_lt hj)) (hopen j (hkey j (Nat.le_of_lt hj))) hG h
+  have hCA : MidCoreAfter bl bl' cp ge k :=
+    midCoreAfter_of hM hA ha hcp hkey hKT (fun j _ => hB j) (fun j _ => hC j) hNA hRS (hCP k) (hCR k)
+  have hG : MidGuardTest bl bl' cp ge k := midGuardTest_of hM hA ha hge hk hCA hRS hNA
+  exact midTestSide_of hM hA ha hcp hkey hKT (fun j _ => hB j) (fun j _ => hC j) hNA hRS
+    (midJoinedTest_of hM hA hG (hGD k) (hJR k)) (hW k) (hR k) hG
 
 end mid
 
@@ -714,8 +821,13 @@ end mid
 #check @midCoreAfter_of
 #check @MidCopyRes
 #check @midSrcCopy_of
+#check @mid_test_at
+#check @midGuardRelay_of
 #check @midGuardTest_of
 #check @midTestSide_of
+#check @keptPath_sub
+#check @midKey_le
+#check @midKey_ExU_of
 
 end Opt
 end SkaModel
