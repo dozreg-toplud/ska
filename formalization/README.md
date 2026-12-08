@@ -5651,6 +5651,23 @@ import only its theorems.  So:
    guard test at `P` with a relay kid; executed only inside the `MidKeeps` checks, 0 LOST).  `MidCorePass` keeps the
    joined clause (executed: 0 of 9,485 cores).  OPEN as before: `MidTwinTest`, `MidRelayTest`, `MidCoreRes`,
    `MidCopyRes`, `MidSrcByp` clause 2, the worlds.  Report `track-O50p.md`.
+   *O50q (2026-12-09):* `MidGuardRelay` at the kid's chain end, the unreachable relays, the corpus
+   (`lemmas/Ska/OptKidMidGuard.lean`, `lemmas/Ska/OptKidMidSrcRank.lean`, `lemmas/Ska/OptKidMidSide.lean`,
+   `lemmas/Ska/OptKidMid.lean`).  PROVED: `mid_guardEdge` generalized in place to the end `M` of the kid's chain
+   (`mid_chainEnd_only`: `q` is `M`'s one kept predecessor after, from `chainEnd_keptDom` and `chainEnd_pred` over the
+   KEPT edges; `sskChain_mem` under `sskChain_dom` and `sskChain_keptDom`), returning the remainder; `clean_unreach`
+   (the relays a test jump's rewrite passes, `rj_clean`, are unreachable after under `NoLti` and
+   `Compiler.ArityOK`: `rj_end_clean`, `rh_end_clean`); `mid_test_rw`.  NARROWED: `MidGuardRelay` (the end a relay,
+   a chain relay reachable after at a map without `NoLti` or the arity, or `q`'s test joined at the end);
+   `MidSrcByp` clause 1 (a relay `M` only at `q ≠ M`; a chain relay reachable after only without `NoLti` or the
+   arity).  `MidCoreAfter` asks the joined clause only at a kid that is no relay.  TESTED (registered corpus, 73
+   middle steps, `scratch-2026-12-09/track-o50q/Q2.lean` mode `RD`): 174 relay sides, `M` a relay at 101 (97 with
+   `M = L`), a chain relay reachable after at 0, a relay `M` dominating another block reachable after at 0.
+   Aim 0 (O50p's mode `K` on the registered corpus, one process per entry, `timeout 300`): 58 of 61 entries
+   finished (165, 549, 954 timed out), 475 maps of their optimizer traces, NO guard-edge core at all, so
+   `MidCorePass`'s joined clause has no instance there (it stays executed on O50j's maps: 0 of 9,485).  OPEN as before: `MidGuardDom`, `MidJoinedRest`, `MidCorePass` (joined clause), `MidTwinTest`,
+   `MidRelayTest`, `MidCoreRes`, `MidCopyRes`, `MidSrcByp` clause 2, the worlds; and the arity of the input
+   (`Compiler.ArityOK`) is not in `TotInv`.  Report `track-O50q.md`.
 15. **The model-side lemmas of the link of `+alias`** (track E, 2026-11-27,
    `Ska/OptAliasPerm.lean`, `Ska/OptAliasBrz.lean`, `Ska/OptAliasPickRoot.lean`,
    `Ska/AuditAliasE.lean`).  The four facts that Gaps 13 asks of the model
