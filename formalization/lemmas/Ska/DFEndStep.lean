@@ -1375,6 +1375,16 @@ theorem LiveK.mono_on {bl : Map Blob} {K K' : Nat → Nat → Prop} {k r : Nat} 
   | next hb hj _ hd hk ih =>
     exact LiveK.next hb hj (ih fun x hx e => hK x (RFrom.step hb hj hx) e) hd fun e => hk (hK _ (RFrom.refl _) e)
 
+/-- **More kills where `r` is not live anyway** (track DF5): `LiveK.mono_on` asking the new kill only at the labels
+where `r` is live with the new kills. -/
+theorem LiveK.mono_live {bl : Map Blob} {K K' : Nat → Nat → Prop} {k r : Nat} (h : LiveK bl K' k r)
+    (hK : ∀ x, RFrom bl k x → LiveK bl K' x r → K x r → K' x r) : LiveK bl K k r := by
+  induction h with
+  | here hb hr hk => exact LiveK.here hb hr fun e => hk (hK _ (RFrom.refl _) (LiveK.here hb hr hk) e)
+  | next hb hj hl hd hk ih =>
+    exact LiveK.next hb hj (ih fun x hx hlx e => hK x (RFrom.step hb hj hx) hlx e) hd
+      fun e => hk (hK _ (RFrom.refl _) (LiveK.next hb hj hl hd hk) e)
+
 /-- Paths depend on the blocks' ends only. -/
 theorem rFrom_of_fin {bl bl' : Map Blob} (hf : ∀ k, (HoonMap.get bl' k).map Blob.fin = (HoonMap.get bl k).map Blob.fin)
     {x y : Nat} (h : RFrom bl x y) : RFrom bl' x y := by
@@ -1480,6 +1490,51 @@ theorem liveOut_tgt {Γ : Type} {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : Ge
         · exact absurd (mem_elsV_cons.mpr (Or.inl h)) hz
       · exact mem_elsV_cons.mpr (Or.inr h)⟩
 
+/-- **The block at `x` defines `q` before any read of it** (track DF5; the fourth alternative of `TailRun.drop` and
+of `dfG_emitBlk`'s `V3`): the block at `x` defines `q` and, with the soft calls' virtual ops after its body, reads
+first no register whose original is `q`.  It is what `+collapse-lazy-atom`'s walk leaves at a walked label: the ops
+it puts in front define the tree's registers there from the proxy, so the tree's kill of `q` at `x` is the block's
+own definition, and dropping the tree changes no liveness.  EXECUTED (scratch `track-df5/mk7.py`, lines `Q7`): at
+every pair where `TailRun.drop`'s three older alternatives fail (80 pairs at 34 blocks of 1500 random nomms, at `%3`,
+`%4`, `%5` on `%next`) it holds. -/
+def DefAt (s : GenSf Map) (x q : Nat) : Prop :=
+  ∃ bx, HoonMap.get s.g.blocks x = some bx ∧ q ∈ blockDefs bx ∧
+    ∀ z, unproxy s.g.cond z = q → ¬ BlockRF (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) bx) z
+
+/-- A register whose original the block at `x` defines before any read (`DefAt`) is not live at `x`, whatever the
+kills, in the virtual blocks with the keys' definitions. -/
+theorem DefAt.not_live {s : GenSf Map} {x q z : Nat} (h : DefAt s x q) (hq : unproxy s.g.cond q = q)
+    (hz : unproxy s.g.cond z = q) {bl : Map Blob}
+    (hp : Post (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks bl) {K : Nat → Nat → Prop} :
+    ¬ LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) K x z := by
+  obtain ⟨bx, hb, hd, hr⟩ := h
+  have hg : HoonMap.get (mapVals (augBlob (keysTo s.g.cond)) bl) x =
+      some (augBlob (keysTo s.g.cond) (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) bx)) := by
+    rw [get_mapVals, hp x, hb]; rfl
+  have hdz : z ∈ blockDefs (augBlob (keysTo s.g.cond) (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) bx)) := by
+    rw [mem_blockDefs_aug_iff]
+    have hbody : ∀ w, w ∈ defsOf bx.body →
+        w ∈ defsOf (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) bx).body := fun w hw => by
+      show w ∈ defsOf (bx.body ++ _)
+      rw [defsOf_append]; exact List.mem_append_left _ hw
+    by_cases hzz : z = q
+    · rw [hzz]
+      rcases mem_blockDefs.mp hd with h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inr ((mem_defsOf_augOps_iff _).mpr (Or.inl (hbody q h))))
+    · have hk : z ∈ keysTo s.g.cond q := mem_keysTo_of (by rw [hz, hq]) (by rw [hz]; exact fun e => hzz e.symm)
+      rcases mem_blockDefs.mp hd with h | h
+      · exact Or.inr (Or.inl (List.mem_flatMap.mpr ⟨q, h, hk⟩))
+      · exact Or.inr (Or.inr ((mem_defsOf_augOps_iff _).mpr (Or.inr ⟨q, hbody q h, hk⟩)))
+  intro hl
+  cases hl with
+  | here hb' hr' _ =>
+    rw [hg] at hb'; cases hb'
+    exact hr z hz (blockRF_of_aug hr')
+  | next hb' _ _ hd' _ =>
+    rw [hg] at hb'; cases hb'
+    exact hd' hdz
+
 /-- **A target of the rest that is no entry of the stack after a new block `b`** (track O51v): a jump of `b`
 reaches it, or another target of `Gs` reaches it by a non-empty path.  What `dfG_emitBlk` asks of the targets of
 `Gs` that a dropped target reaches (`hjt`) and of those that reach a dropped tree label (`V3`): the bomb block of
@@ -1526,7 +1581,8 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
     (V2 : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ ((s.g.re ≤ q ∨ U q) ∧ q < re'))
     (V3 : ∀ x q, TW (elEs E) x q → TW (elEs E') x q ∨ x ∈ gTgts E.1 ∨
       (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
-      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q)
+      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q ∨
+      DefAt s x q)
     (hdh : ∀ d, d ∈ blockDefs b ∨ U d → ∀ a ∈ E :: Gs, d ∉ GMark.held a.2.2)
     (hHe : ∀ z ∈ GMark.held E'.2.2, ∃ a ∈ E :: Gs, z ∈ GMark.held a.2.2 := by
       exact fun z hz => ⟨_, List.mem_cons_self .., hz⟩) :
@@ -1539,7 +1595,8 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
     · exact mem_elsV_cons.mpr (Or.inr hq)
   have V3' : ∀ x q, q ∈ elsV (E :: Gs) x → q ∈ elsV (E' :: Gs) x ∨ (x ∈ gTgts E.1 ∧ ∃ x' q', TW (elEs E) x' q') ∨
       (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
-      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q := fun x q hq => by
+      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q ∨
+      DefAt s x q := fun x q hq => by
     rcases mem_elsV_cons.mp hq with hq | hq
     · exact (V3 x q hq).elim (fun h => Or.inl (mem_elsV_cons.mpr (Or.inl h)))
         fun h => Or.inr (h.imp_left fun h => ⟨h, x, q, hq⟩)
@@ -1765,9 +1822,9 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
       · exact Or.inl ho
       have hl0 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
           (fun x y => unproxy s.g.cond y ∈ elsV (E :: Gs) x) t z :=
-        hl.mono_on fun x hx hk0 => by
+        hl.mono_live fun x hx hlx hk0 => by
           have hx' := (hrb _ _ (rFrom_of_fin (fun k => (fin_augPost hp' k).symm) hx) ht0).1
-          rcases V3' x _ hk0 with h | ⟨hxg, hq⟩ | hno | hor
+          rcases V3' x _ hk0 with h | ⟨hxg, hq⟩ | hno | hor | hdf
           · exact h
           · exact absurd hx' (hEr e he hen t ht x hxg hq)
           · exact absurd hx' (hno e he hen t ht)
@@ -1779,6 +1836,9 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
             dsimp only at hor ⊢
             rw [hq] at hor
             exact hor
+          · -- the block at `x` defines the original before any read: not live at `x`
+            exact absurd (toOld (hrb _ _ (rFrom_of_fin (fun k => (fin_augPost hp' k).symm) hx) ht0).2 hlx)
+              (hdf.not_live (D.unp _ (Or.inr ⟨x, Or.inl hk0⟩)) rfl hp0)
       exact atOld e (List.mem_cons_of_mem _ he) t ht hen hl0
         (fun q hq => hq.elim (fun hq => (hU q hq).2.2 bl0 hp0 e he t ht hen z (toOld ht0 hl0))
           (fun hd => hdl q hd bl0 hp0 e he t ht hen z (toOld ht0 hl0))) (RFrom.refl _)
@@ -2006,6 +2066,9 @@ theorem dfSide_hop [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {laz laz' : L
 #check @not_softSese_headLast
 #check @not_dfSt_softNew
 #check @LiveK.mono_on
+#check @LiveK.mono_live
+#check @DefAt
+#check @DefAt.not_live
 #check @rFrom_of_fin
 #check @fin_augPost
 #check @augOps_quiet

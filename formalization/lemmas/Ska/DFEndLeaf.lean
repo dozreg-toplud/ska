@@ -98,7 +98,8 @@ theorem tailRun_bomb {Γ : Type} [GMark Γ] (miss : Option Nat) {G : CGoalL S} {
       (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
       OrphA ((CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) :: Gs)
         { s.g with re := s.g.re, bo := s.g.bo + 1,
-                   blocks := HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.bom miss⟩ } s.soft q) :
+                   blocks := HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.bom miss⟩ } s.soft q ∨
+      DefAt s x q) :
     TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
       ⟨[], [], Termin.bom miss⟩ := by
   have hnd : ∀ d, d ∉ blockDefs (⟨[], [], Termin.bom miss⟩ : Blob) := fun d hd => by
@@ -400,7 +401,8 @@ structure LeafRun {Γ : Type} [GMark Γ] (nm : Nomm) (goal : CGoalL S) (R : List
     (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
     OrphA ((CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) :: Gs)
       { s.g with re := s.g.re, bo := s.g.bo + 1,
-                 blocks := HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.bom (some th.there)⟩ } s.soft q
+                 blocks := HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.bom (some th.there)⟩ } s.soft q ∨
+    DefAt s x q
 
 /-- **`hleaf` of `kuStepsGS_of` at `DFG ∧ DFSide ∧ DFBare`** (track O51v): `dfGS_leafAxis`, `dfGS_leafBomb`,
 `dfGS_leafImm`, `dfGS_leafPick` by the operator and the goal; ONE premise `hL`: `LeafRun` at the pre-state of every

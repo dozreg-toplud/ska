@@ -53,7 +53,9 @@ registers) of 1500 random nomms (0 at the 501 registered compiles and the 396 wi
 is in no tree, no req need and no key after the step, but it is no orphan: the block at that label itself defines it
 (first shape: `xq=[(37,21)] tE=[32] stack=[nt0, PbR] mk=[false,true] tg=[[31],[30]]`).  The form before track DF2
 (`NotEntry`) fails at the same blocks.  A fourth alternative, "the block at `x` defines `q`", holds at all of them; it
-is NOT stated or proved yet.  `jmp`'s third part: 0 failures (77 `tail` blocks with a jump off the old top's targets,
+was NOT stated then.  **Track DF5: it is the fourth alternative of `drop` now (`DefAt`: the block at `x` defines `q`
+and reads first no register whose original is `q`), consumed by `dfG_emitBlk` (`DefAt.not_live`, `LiveK.mono_live`);
+EXECUTED in this form (scratch `track-df5/mk7.py`, lines `Q7`).**  `jmp`'s third part: 0 failures (77 `tail` blocks with a jump off the old top's targets,
 all in the random corpus). -/
 structure TailRun {Γ : Type} [GMark Γ] (E E' : GEl S Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (b : Blob) : Prop where
   hdl : ∀ d ∈ blockDefs b, NoLiveGs E Gs s d
@@ -67,7 +69,8 @@ structure TailRun {Γ : Type} [GMark Γ] (E E' : GEl S Γ) (Gs : List (GEl S Γ)
       ∀ x ∈ gTgts e.1, ¬ RFrom s.g.blocks j.there x)
   drop : ∀ x q, TW (gTree E.1) x q → x ∉ gTgts E.1 → TW (elEs E') x q ∨
     (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
-    OrphA (E' :: Gs) { s.g with re := s.g.re, bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q
+    OrphA (E' :: Gs) { s.g with re := s.g.re, bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q ∨
+    DefAt s x q
   /-- Track DF4 (`DFG.hold`): no register a ghost of the stack holds is defined by the block or in the new top's
   trees at the block's label (the block's definitions and the new trees' registers are old tree registers or made
   by `+re` just before, which no ghost holds; NOT executed in this form). -/

@@ -267,7 +267,8 @@ target of an unmarked element of the rest reaches the top's target when the top 
 over the two branch runs, which the calculus does not carry: `(π sp).bo ≤ (π s).bo` only; the ask is
 `track-df4/CALC-JOIN2-ask.md`), `tail`, `tailBond` (`TailRun`, as restated by track DF2: `jmp`'s third part and `drop`'s
 middle alternative EXECUTED at the end of track DF2, scratch `track-df2/mk6.py`: `jmp` 0 failures, **`drop` FALSE as
-stated at 10 `%4` tail blocks of 1500 random nomms**, see `TailRun`'s doc), `leaf` (`LeafRun`: axis 9686, bomb 180,
+stated at 10 `%4` tail blocks of 1500 random nomms** before track DF5, which added the fourth alternative `DefAt`: 0
+failures now, see `TailRun`'s doc), `leaf` (`LeafRun`: axis 9686, bomb 180,
 imm 38; track DF5: `pick` is gone, `dfGS_pickKeep`).  Also EXECUTED there in the new forms, 0 failures: `CandC` at `kerf` and `collapse` (at `lazyShut`
 `+kern` never runs in the three corpora: vacuous, as is `lazyShut`'s second part), `JoinKid.low`.
 Track DF2: `ent` LEFT the bundle (the module doc).  Track DF3: `simple` LEFT the bundle (`simpleRun_of`, from
