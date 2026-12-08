@@ -238,7 +238,14 @@ witnesses where `RunCond` fails); a calculus change (report `track-U10.md`).  Tr
 C9x's `Fr`) a THEOREM at both run kinds under ONE premise, `runCondAt_runLCS2` / `runCondAt_runKH` from `CondStepOpen`
 (`Ska/CondFamRun.lean`; the family `CondFam`, `Ska/CondFam.lean`; OPEN, EXECUTED).  Track U13: that premise is FALSE as
 quantified (`∀ rid`): its field `collapse` fails after `+collapse-lazy-atom` at a region head no tag holds
-(`checks/Ska/SectCondFamStep.lean`); the cure, executed: the atom register pending until defined (a ghost mark). -/
+(`checks/Ska/SectCondFamStep.lean`); the cure, executed: the atom register pending until defined (a ghost mark).
+Track CU1 (2026-12-09), FINDING: this statement is FALSE as stated, because it is at EVERY `snd` (the model's `+sound`).
+At a `snd` that calls `[7 p q]` sound when `q` is, a `%6` hands a soft cell need to a branch that ends in `%3`;
+`+collapse-lazy-atom` drops the need's leaf registers there, and the proxies an inner `%6` made of them keep
+definitions that are defined in no block and are in no tree (`checks/Ska/SectCondDead.lean`, a kept witness; 216 of
+4760 dead-branch variants of `MeanForkCheck.enumF`; none at the suite's `sndS`).  Two truthful forms, not chosen yet:
+a law of `snd`, or one more alternative in `RunCondV` (the definition is dead: made by the sub-run, defined nowhere,
+in no node of the result's tree, in no `req` need; EXECUTED, 0 of 4760 fail at both `snd`). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →

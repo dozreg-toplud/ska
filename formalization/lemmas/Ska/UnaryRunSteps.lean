@@ -128,7 +128,7 @@ theorem softNE_sixHistH (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy
   unfold SoftNE; rw [soft_sixHistH (H trivial)]; exact h
 
 /-- `SoftNE` from a branch start to `+sect` (track CU1: `KUStepsGS.or`'s `hA'`, `runKH`): the branch runs are lifted. -/
-theorem softNE_sixHistB (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
+theorem softNE_ofBranch (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
     (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map)
     (H : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH (some fun s3 s4 => SoftNE s3 ∨ SoftNE s4)) :
     SoftNE s := by
@@ -696,7 +696,7 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #check @MonoKeep
 #check @monoKeep_true
 #check @forlTestO_sim
-#check @softNE_sixHistB
+#check @softNE_ofBranch
 
 end Raw
 end SkaModel

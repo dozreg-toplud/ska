@@ -41,10 +41,17 @@ def GBlind {Γ σ : Type} (I : List (GEl S Γ) → σ → Prop) : Prop :=
     I ((g, R, γ') :: Gs) s
 
 /-- **The laws of the product** by conjunction: `enter` and `reset` take the first's ghost, which the
-second does not read at the top (`GBlind`).  Track C9x: at the first's frame predicate `Fr`; track C15: and frame law `Fl`. -/
-theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (F1 : GFam I1 Fr Fl)
-    (F2 : GFam I2) (B2 : GBlind I2) : GFam (AndI I1 I2) Fr Fl where
-  perm s hp h := ⟨F1.perm s hp h.1, F2.perm s hp h.2⟩
+second does not read at the top (`GBlind`).  Track C9x: at the first's frame predicate `Fr`; track C15: and frame law `Fl`;
+track CU1: and top predicate `Tp`. -/
+theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)}
+    {Tp : Option (Γ → Prop)} (F1 : GFam I1 Fr Fl Tp)
+    (F2 : GFam I2) (B2 : GBlind I2) : GFam (AndI I1 I2) Fr Fl Tp where
+  perm {Gs Gs'} s hp := by
+    have h1 := F1.perm s hp
+    have h2 := F2.perm s hp
+    cases Tp with
+    | none => exact fun h => ⟨h1 h.1, h2 h.2⟩
+    | some p => exact ⟨fun h => h1.1 h.1, fun t h => ⟨h1.2 t h.1, h2 h.2⟩⟩
   swap s h := ⟨F1.swap s h.1, F2.swap s h.2⟩
   shelve s h := ⟨F1.shelve s h.1, F2.shelve s h.2⟩
   dup0 s hG h := ⟨F1.dup0 s hG h.1, F2.dup0 s hG h.2⟩
