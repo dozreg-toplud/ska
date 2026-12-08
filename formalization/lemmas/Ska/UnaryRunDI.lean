@@ -28,7 +28,7 @@ every `+sect` of the whole-subject run), at the cond ghost (`CondCk`: `DIRst` an
 Track U5: `DISectF` at `runKH` is reduced as on the n-ary side (`diSectF_of`, `diSectCond_of`, now over the run
 kind `Rk`), from `RunOK` of the branch runs (`runOKK_runKH`: `runOK_runLCH` lifted, `runOK_liftS`), so
 `UnaryDIOpen` asks the n-ary side's premises: `DISoftAt` (the SAME premise) and `RunCondAt`, `BodyKeepAt`,
-`DISectCount` at `runKH`.
+`DISectCount` at `runKH` (track U9: `BodyKeepAt` is the theorem `bodyKeepAt_runKH`, no longer asked).
 
 Track U6: the three `runKH` premises are EXECUTED on the whole-subject runs (`checks/Ska/SectCountCheck.lean`,
 a stack-aware copy of the run with the calculus' goal stack): `RunCondAt` and `BodyKeepAt` hold at every

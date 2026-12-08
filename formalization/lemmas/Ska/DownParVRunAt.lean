@@ -238,7 +238,7 @@ def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
 /-- **The body frame of a sub-run** (EXECUTED, bit `1024` of `checks/Ska/DownParCondCheck.lean`, track C8): every
 `runLCS2` run for a `%next` goal, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).
 Track U9: also from the calculus' start pre (the tree `LL`, its registers `GXl`), which `SixHist` carries at branch
-0's start (track C9t); a theorem from the step facts (`bodyKeepAt_runLCS2`, `bodyKeepAt_runKH`,
+0's start (track C9t); a theorem (`bodyKeepAt_runLCS2`, `bodyKeepAt_runKH`,
 `Ska/BodyKeepRun.lean`). -/
 def BodyKeepAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
