@@ -312,19 +312,20 @@ theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
 
 /-- **The members that call in the head of a cons over a call-free tail** (track B9, kind 21 of
 `BakeDirCheck`'s `parkSites`): `[p q]` with `p` in `TailAnn` without `%6`, its calls at an axis, and
-hinted (so `+past` parks `q`'s result, `runPast`), `q` pure of `shapeOK` without `%6`.  EXECUTED
+hinted (so `+past` parks `q`'s result, `runPast`), `q` pure of `shapeOK` (track B23: with `%6` too, its
+result parked whatever its entries, `nextGC0_consPark`; B9 asked it without `%6`).  EXECUTED
 (`BakeDirCheck`, section `ConsPark`): 1 of the 84 members (member 11), none of the 72 of `TailAnn`. -/
 inductive ConsPark (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | mk {P a1 a2 b p q} : TailAnn lib code env P (C a1 a2) p → sixCount p = 0 → callsAt0 p = true →
       hinted env.cod p = some true → Annot lib code P b q → q.pure = true → Comp.shapeOK q = true →
-      sixCount q = 0 → ConsPark lib code env P (C (C a1 a2) b) (Nomm.cons p q)
+      ConsPark lib code env P (C (C a1 a2) b) (Nomm.cons p q)
 
 /-- **`ConsPark` is in the class at entry-free goals** (`NextGC0`, the new tower): the cons with the
 tail's result parked (`nextGC0_consPark`: the head by `nextGC0_tailAnn`, the tail by `frag0_all`). -/
 theorem ConsPark.nextGC0 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
     {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : ConsPark lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
-  obtain ⟨hT, h6, h0, hh, hA, hqp, hs, hq6⟩ := h
+  obtain ⟨hT, h6, h0, hh, hA, hqp, hs⟩ := h
   exact nextGC0_consPark lib N env (minkCC_cons lib P ⟨_, _, rfl⟩ _) hh hqp (minkEq_annot hok hqp hA)
     (nextGC0_tailAnn hok hcn hT h6 h0) (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hqp hs)).1
 
@@ -517,7 +518,9 @@ half whose two parts are hinted, `p` a `TailAnn` chain without `%6` calling at a
 `q` of the kind (`q`'s result parked behind `p` with its entries, `runOKGen_park`), and `[7 p q]` with
 `p` pure of `consShape` over `q` of the kind (`n7c`) or `p` of the kind over `q` a `TailAnn` chain
 without `%6` calling at an axis (`n7x`): member 7; B23: `half`'s `p` of `headF` (`nextG7_headF`, a `%7`
-over a `%4` first at the parked goal: the one nomm of real code outside `HalfAnn` before). -/
+over a `%4` first at the parked goal: the one nomm of real code outside `HalfAnn` before); `n6`: a `%6`
+with a pure `shapeOK` test over branches of the kind (`closed0_n6`; TESTED first, `BakeDirDone` section
+`Track B23`: with it 1,428 more of B22's 12,714 calling harness nomms are in `HalfAnn`). -/
 inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → sixCount nm = 0 → callsAt0 nm = true →
       NextAnn lib code env P f nm
@@ -535,10 +538,13 @@ inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
       NextAnn lib code env (Img lib P b) c q → NextAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
   | n7x {P b c p q} : NextAnn lib code env P b p → TailAnn lib code env (Img lib P b) c q → sixCount q = 0 →
       callsAt0 q = true → NextAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
+  | n6 {P b c d p q r} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
+      NextAnn lib code env P c q → NextAnn lib code env P d r →
+      NextAnn lib code env P (n4 (A 6) b c d) (Nomm.n6 p q r)
 
 /-- **`NextAnn` is in the class at entry-free goals** (the parked half by `parkHalf`: over a pure
 `p` of `consShape` through `NextGCS`, over a hinted `TailAnn` chain through `nextG7_tailAnn`; the
-`%7`s by `closed0_n7`). -/
+`%7`s by `closed0_n7`; B23: the parked head of `headF` by `nextG7_headF`, the `%6` by `closed0_n6`). -/
 theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
     {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : NextAnn lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
@@ -564,6 +570,9 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
   | @ten P a fv fq v q ha hh hA hvp hs h6 _ ihq =>
     exact nextGC0_tenPark lib N env (minkCC_ten lib P ha fv fq) hh hvp (minkEq_annot hok hvp hA) ihq
       (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hvp hs)).1
+  | n6 hb hp hs _ _ iha ihb =>
+    exact closed0_n6 (S := S) (Map := Map) lib N env (minkC6_six lib _ _ _ _) hp
+      (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).2.2 iha ihb
 
 /-- **The members with a parked part, under `%done`** (track B10): `TailAnn`; `NextAnn` at a cons
 (`doneGS_of_nextGC0`); `[7 p q]` with `p` pure of `consShape` (B15: or of `tenShape`) over the kind, or

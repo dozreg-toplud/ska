@@ -179,4 +179,65 @@ def cat (nm : Nomm) : Nat :=
 #guard (cl2.length, inCls.length, outF.length, BakeRun.tally (outF.map cat)) =
   (27028, 15365, 12714, [4640, 1932, 1358, 1508, 3276, 0, 0])
 
+
+/-! ## Track B23: the class beyond, the `%6` step (TEST of aim 2's first step)
+
+`NextAnn` (B23: `half` over `headF`) has no `%6`: a `%6` with a calling branch is in `NextAnn` only
+through `TailAnn` without `%6`, i.e. never.  `closed0_n6` is proved (a `%6` at an entry-free goal, its
+test pure and its branches in `NextGC0`), so `NextAnn` takes the step `[6 c a b]`, `c` pure `shapeOK`, `a`
+and `b` of the kind, at no new proof.  `nextAnnG` / `halfAnnG` are `nextAnnB` / `halfAnnF` with that step
+and with B23's `headF` heads (in `half` at the cons and the `%10`), recursively, and `ConsPark` over a
+tail with `%6` (B23: `nextGC0_consPark` never read its no-`%6` premise).  The map below counts
+what it covers of B22's 12,714: 1,536 (11,178 left: a `%6` test 4,640, both halves 1,848, a `%10` part
+1,358, a `%7`'s first part 794, elsewhere 2,538).  What the rest needs, by its first samples (`nstr`):
+`[10 [6 [0 2]] CALL]` and `[10 [6 CALL] [0 2]]` are in `NextAnn` (`ten`, `half`) but `HalfAnn` has no
+`%10` top (`doneGS_of_nextGC0` takes a cons or `[0 a]`); `[7 CALL [[0 2] CALL]]` runs a call chain at the
+result of a `NextAnn` cons, which keeps its parked bond (flat, with an entry), where `n7x` asks an
+entry-free one (a flat-results clause of `NextAnn` runs is missing); `[[6 [0 2] [0 2] [0 2]] [CALL CALL]]`
+parks a head with `%6` (a `%6` at a flat goal with an entry: re-pointing); a call in a `%6` test
+needs `+past-fork` (a hinted test).  The 2,538 left elsewhere were not sampled again. -/
+
+def nextAnnG (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
+      (tailAnnB p && sixCount p == 0 && Glue.callsAt0 p && hinted env.cod p == some true && q.pure && shapeOK q) ||
+      (hinted env.cod q == some true && p.pure && shapeOK p && headF p && nextAnnG env q) ||
+      (hinted env.cod q == some true && hinted env.cod p == some true && callChainB p && nextAnnG env q)
+  | Nomm.n10 a v r => nextAnnB env (Nomm.n10 a v r) ||
+      (a != 0 && hinted env.cod v == some true && r.pure && shapeOK r && headF r && nextAnnG env v) ||
+      (a != 0 && hinted env.cod v == some true && hinted env.cod r == some true && callChainB r &&
+        nextAnnG env v) ||
+      (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnG env r)
+  | Nomm.n7 p q => nextAnnB env (Nomm.n7 p q) || (pOK p && nextAnnG env q) || (nextAnnG env p && callChainB q)
+  | Nomm.n6 c a b => c.pure && shapeOK c && nextAnnG env a && nextAnnG env b
+  | nm => nextAnnB env nm
+
+def halfAnnG (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => halfAnnB env (Nomm.n7 p q) ||
+      ((pOK p || (p.pure && shapeOK p && tenShapeB p)) && halfAnnG env q) ||
+      (nextAnnG env p && tailAnnB q && sixCount q == 0)
+  | Nomm.n6 c a b => halfAnnB env (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnG env a && halfAnnG env b)
+  | Nomm.cons p q => halfAnnB env (Nomm.cons p q) || nextAnnG env (Nomm.cons p q)
+  | nm => halfAnnB env nm
+
+/-- A nomm as text, the direct call `cxY` as `CALL` (for the samples below). -/
+def nstr : Nomm → String
+  | Nomm.n0 a => s!"[0 {a}]"
+  | Nomm.n1 _ => "[1 k]"
+  | Nomm.cons p q => s!"[{nstr p} {nstr q}]"
+  | Nomm.n2 p q i => if i.isSome then "CALL" else s!"[2 {nstr p} {nstr q}]"
+  | Nomm.n3 p => s!"[3 {nstr p}]"
+  | Nomm.n4 p => s!"[4 {nstr p}]"
+  | Nomm.n5 p q => s!"[5 {nstr p} {nstr q}]"
+  | Nomm.n6 c a b => s!"[6 {nstr c} {nstr a} {nstr b}]"
+  | Nomm.n7 p q => s!"[7 {nstr p} {nstr q}]"
+  | Nomm.n10 a v q => s!"[10 [{a} {nstr v}] {nstr q}]"
+  | _ => "?"
+
+def outG := inCls.filter fun nm => !halfAnnG cxEnv nm
+
+-- the real compiles and the members stay in; of B22's 12,714 outside `halfAnnF`, how many the `%6` step takes
+#guard ((dirW.filter fun (e, nm) => halfAnnG e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnG e nm).length) =
+  (164, 84)
+#guard (outG.length, BakeRun.tally (outG.map cat)) = (11178, [4640, 1848, 1358, 794, 2538, 0, 0])
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
