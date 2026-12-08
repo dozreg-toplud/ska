@@ -589,7 +589,9 @@ variable {S : Type} [HoonSet S]
 `rg_softDoneL`), the run's entry is below `bo` (`JFit` of the run's post, framed), and no later entry has its head
 at `last` or `plain` of `s` (the map's `SoftApart`, `SoftMapOK.coerce`; the keys of `tapS` are listed once); at kind 0, `last` hops to `plain`
 passing nothing, `plain` is the exact call block (`SoftEntP.callX`) and is not the head (they were `SoftK1Facts.k0`; `SoftEntEnd` and `SoftCntSt`
-are theorems where the glue uses this, `softEntEnd_of`, `softCntSt_of`). -/
+are theorems where the glue uses this, `softEntEnd_of`, `softCntSt_of`).  Its fourth conclusion also carries what
+`softEmit_sese` asks between `s` and each later entry (`SoftApart` both ways, the heads two labels after `last`,
+`last` and `plain` below `bo`), so `SoftK1Facts.sese` is a theorem at its caller; kind 1's `ned` is too. -/
 theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
     {nm : Nomm} {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Comp.Gen Map}
     {u : Unit} {g3 : GenSf Map} {pre rest : List (Nat × SoftCall)} {o : Nat} {s : SoftCall} {g : Comp.Gen Map}

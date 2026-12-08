@@ -12,10 +12,10 @@ then `kurs_runCn` from `gen0` (`dfG_gen0`, `dfSide_gen0`) and `dfCoEnd_of_DFG` a
 
 * `DFGS`, `gFam_DFGS` (the seven laws: both parts read the stack through `StackEq`), `dfSide_gen0`.
 * `EntStep`: the steps that move the top's forest to a fresh hop (O51e's `hent`: the top's target an entry).
-* **`DFStepOpen`**: the OPEN parts, ONE bundle.  Calculus asks: `forl` (the field `hforl`: FALSE as a step of its
-  own, O51w: 60 of 118), `sect` (the field `hsect`).  Run facts per step (each at the pre-state of its step, as the
+* **`DFStepOpen`**: the OPEN parts, ONE bundle.  The fields `forl` and `sect` in the calculus' composite forms
+  (CALC-O51: `forlTestO` with the test block, `SixHist` with `SectB`).  Run facts per step (each at the pre-state of its step, as the
   field lemma asks it): `ent` (`hent`; FALSE at a reachable state, below), `hop` (the hop's body: see below),
-  `simple` (`SimpleRun`), `kerf`, `lazyShut`, `collapse` (`CandC` at `KernPx`), `fork` (`hrc`, `hok`), `join`
+  `simple` (`SimpleRun`), `kerf`, `lazyShut`, `collapse` (`CandC` at `KernPx`), `fork` (`hok`; `hrc` is `dfSide_reFresh`, the calculus at `Fk := true`), `join`
   (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`).  (Track DF1: `narrow` LEFT the bundle: the run
   goes through `kuStepsGS_of` at `Ns := true`, whose `hC` is `sameStep_neuDF`, `DFEndSame.lean`.)
 * **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGS` from `DFStepOpen`.
