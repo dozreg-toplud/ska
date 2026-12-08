@@ -21,7 +21,10 @@ a wrapper of every sub-run (`WC`) fail the run where a clause of the mask fails:
   `re`, `4` at one label only (with `1`, `2`: the count's witness `l` exists); `8` fail there (the runs
   that reach one); `16` fail where the state drops; `32` fail where the pending element or `Gs` holds a
   register (where the stack beyond the branches matters); `512` `SectCondOK` at the join's target with
-  those virtual parameters (`DISectCond` itself); `1024` fail where `+sect` threads a definition;
+  those virtual parameters (`DISectCond` itself); `1024` fail where `+sect` threads a definition; `4096`
+  (track U10) the writers' clause of a run family (`pendB`: no proxy of a `+fork`'s test register new to an
+  enclosing branch run while the register is defined nowhere and in no tree of the stack; FAILS exactly where
+  `RunCond` does, see the last guards);
 * (every sub-run) `64` `RunCond` (`DownParCondCheck.runCondB`), `128` with the entries, `256` `BodyKeep`
   (`bodyKeepB`), `2048` `RunCondV`: `RunCond` or the definition a register of a node of the result's
   tree at a label the sub-run made that the goal's target and entries do not reach (`runCondVB`).
@@ -62,9 +65,9 @@ abbrev WrS := List (Lazy LS) → Stk → (CGoalL LS → List Nat → CMS TM (Nex
   CMS TM (NextL LS)
 abbrev RS := List (Lazy LS) → Stk → CGoalL LS → List Nat → CMS TM (NextL LS)
 /-- The hook right before `sect`: the stack there, the two branch results, the two ends, the region, the
-two cond reads. -/
+two cond reads; track U10: the test's register (`+fork` path only). -/
 abbrev HookS := Stk → NextL LS → NextL LS → Nat → Nat → List Nat → TM (Nat × List Nat) → TM (Nat × List Nat) →
-  CMS TM Unit
+  Option Nat → CMS TM Unit
 
 def ck {α : Type} (_ : String) (_ : Stk) (_ : α → Stk) (m : CM TM α) : CMS TM α := liftS m
 
@@ -80,7 +83,7 @@ def forkS (hk : HookS) (cod : Bell → Option Bool) (rp rq rr : RS) (p : Nomm) (
   let nex1 ← rr [] ((g0.goal, []) :: P :: Gs) (CGoalL.next g1.laz g1.th) rb
   let condBetween ← liftS getCond
   let nex0 ← rq [] ((nex1.goal, []) :: P :: Gs) (CGoalL.next g0.laz g0.th) rb
-  hk ((nex0.goal, []) :: (nex1.goal, []) :: P :: Gs) nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween
+  hk ((nex0.goal, []) :: (nex1.goal, []) :: P :: Gs) nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween (some rCond)
   let (lazy, yes, nuh) ← liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween)
   let lazy ← liftS (liftO (pastFork cod lazy p))
   let o ← liftS (emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩)
@@ -101,7 +104,7 @@ def simpleS (hk : HookS) (cod : Bell → Option Bool) (rp rq rr : RS) (p : Nomm)
   let nex1 ← rr [] ((CGoalL.next (ofSure s0) (jmp0 o0), []) :: P :: Gs) (CGoalL.next (ofSure s1) (jmp0 o1)) rb
   let condBetween ← liftS getCond
   let nex0 ← rq [] ((nex1.goal, []) :: P :: Gs) (CGoalL.next (ofSure s0) (jmp0 o0)) rb
-  hk ((nex0.goal, []) :: (nex1.goal, []) :: P :: Gs) nex0 nex1 o0 o1 rb condBefore condBetween
+  hk ((nex0.goal, []) :: (nex1.goal, []) :: P :: Gs) nex0 nex1 o0 o1 rb condBefore condBetween Option.none
   let (lazy, yes, nuh) ← liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween)
   let lazy ← liftS (liftO (pastFork cod lazy p))
   let nexCond ← rp (lazy :: R) Gs (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
@@ -499,9 +502,23 @@ def cntB (hm : Nat) (St : Stk) (o0end : Nat) (rb : List Nat) (cb cw : TM (Nat ×
             | some bz => !bz.par.contains df))
     | _ => true
 
-/-- The hook: fails the run where a clause of `hm` fails. -/
-def hookC (hm : Nat) : HookS := fun St _ _ o0end _ rb cb cw s =>
-  if cntB hm St o0end rb cb cw s then some ((), s) else Option.none
+/-- **The writers' clause of a run family at `+sect`** (track U10): `true` unless the `+fork` that made this
+`%6`'s branches put a `cond` entry (a proxy of the test's register `rc`) whose tag lacks the region head of an
+ENCLOSING branch run (`rid ∈ rb.tail`, so the entry is new since that run's start), while `rc` is defined in no
+block and is no register of a tree of the stack (`stkV`) or of a soft call (`softV`): a family over the
+calculus' stack whose clause is "every new entry's definition is defined, or a register of the stack's trees"
+fails there. -/
+def pendB (St : Stk) (rb : List Nat) (rc : Option Nat) (s : GenSf TM) : Bool :=
+  match rc with
+  | Option.none => true
+  | some c =>
+    let V := DownParV.virtSoft (TreapMap.tap s.soft) ++ stkV St
+    (defsOf s).contains c || V.any (fun (_, rs) => rs.contains c) ||
+      (TreapMap.tap s.g.cond).all fun (_, (df, tag)) => df != c || rb.tail.all fun rid => tag.any (· == rid)
+
+/-- The hook: fails the run where a clause of `hm` fails; `4096` the writers' clause (`pendB`). -/
+def hookC (hm : Nat) : HookS := fun St _ _ o0end _ rb cb cw rc s =>
+  if cntB hm St o0end rb cb cw s && (hm &&& 4096 == 0 || pendB St rb rc s) then some ((), s) else Option.none
 
 /-- `RunCond` with a virtual alternative (the candidate restatement, track U6): every entry of `cond` the
 sub-run put whose tag does not hold `rid` has its definition defined in a block the sub-run made, OR a
@@ -595,3 +612,12 @@ open Formalization.SkaModel.Raw.SectCountCheck
    [(33, 33, 33), (22, 22, 19), (7, 7, 7), (3, 3, 3), (50, 50, 47)],
    [(33, 33, 23), (22, 22, 10), (7, 7, 3), (3, 3, 0), (50, 50, 6)]]
 
+
+-- Track U10, the writers' clause of a run family over the calculus' stack (`4096`, `pendB`): at a `+sect` of a
+-- `+fork` path, no proxy of the test's register is new to an enclosing branch run while that register is defined
+-- nowhere and in no tree of the stack.  Unary: never fails.  N-ary, every 8th record: FAILS at 3 of the 50
+-- witnesses.  Whole (`scratch-2026-12-07/track-u2/u10/PendAll.lean`, `PendIdx.lean`): the registered corpus
+-- never fails (257 + 171 + 55 + 18); 24 of `MeanForkCheck`'s 396 witnesses fail, EXACTLY the 24 where `RunCond`
+-- (`64`) fails.
+#guard [4096].map tallyU == [[(105, 105, 105), (241, 241, 241)]]
+#guard [4096].map (tallyN 8) == [[(33, 33, 33), (22, 22, 22), (7, 7, 7), (3, 3, 3), (50, 50, 47)]]

@@ -230,12 +230,15 @@ the virtual alternative (`RunCondV`, `Ska/SectRunCond.lean`): C4's `RunCond` is 
 `MeanForkCheck`'s 396 witnesses: a branch run's proxy of its result's root register, defined in no block
 yet); `RunCondV` is EXECUTED at every sub-run on both sides (`checks/Ska/SectCountCheck.lean`, bit `2048`).
 Track U10: also from the calculus' start pre (the tree `LL`, its registers `GXl`), as `BodyKeepAt`; `SixHist`
-carries it at both branches' starts (tracks C9t, C9v), so the premise asks less. -/
+carries it at both branches' starts (tracks C9t, C9v), so the premise asks less.  OPEN: a family over the
+calculus' stack cannot carry its writers' clause, because a `+fork`'s proxies read the test register, which is
+defined nowhere and in no tree of the stack until the `brn` tail (EXECUTED, bit `4096`: exactly the 24
+witnesses where `RunCond` fails); a calculus change (report `track-U10.md`). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
     Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
-    RunPre (CGoalL.next laz th) s.g s.soft → LL laz s.g → GXl s.g.re (sarR laz) → RunCondV s.g s'.g laz th rid nex
+    RunPre (CGoalL.next laz th) s.g s.soft → LL laz s.g → GXl s.g.re (sarR laz) → RunCondV s.g s'.g laz rid nex
 
 /-- **The body frame of a sub-run** (EXECUTED, bit `1024` of `checks/Ska/DownParCondCheck.lean`, track C8): every
 `runLCS2` run for a `%next` goal, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).
