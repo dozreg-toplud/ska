@@ -78,13 +78,13 @@ theorem nskEndC_lch_plainD (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
 
 /-- **`CelAnn`, and `NoPoison` at `nn = true` or off `%6`, of the whole-subject straights of
 a class** read at no ring (`NoRingRead`) from the leaf `TopKerfA nn` (the top `+kerf` keeps the annotation)
-of the final pass at the hinted no-ring run, asked only at the members with a `%6` (track H7:
-`topKerfA_lch` at `nn = true` on the others, hints included); `KeyUndefC` and `NskEndC` are THEOREMS there
+of the final pass at the hinted no-ring run.  Since track H7 that leaf is the THEOREM `topKerfA_lch` on the
+nomms whose `%6` meet the arm premise `SixNextA nn` (`hA`, asked at the `%6` of the members only: vacuous on
+the members with no `%6`, hints included); `KeyUndefC` and `NskEndC` are THEOREMS there
 (`keyUndefC_lch`, and `nskEndC_lch` since track H4).  Track H6: `nn = false` (no `NoPoison` asked of the raw
 state) is the form that can hold where `+sect` threads. -/
 theorem guardH_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
-    (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => (∃ N bl, FM snd env N bl nm) ∧ sixCount nm ≠ 0) :
+    (hA : ∀ snd env N bl nm, FM snd env N bl nm → SixAll (SixNextA CSet (TreapMap mugF) nn env.noRing snd) nm) :
     ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
       Comp.finishLUCH (S := CSet) env snd nm = some c →
         (nn = true ∨ sixCount nm = 0 → NoPoison c.blocks) ∧ ∃ K, CelAnn c.blocks K := by
@@ -93,22 +93,23 @@ theorem guardH_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
   have hT : ∀ nn, StraightA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
       (fun nm => ∃ N bl, FM snd env N bl nm) := fun _ =>
     straightA_keys (keyUndefC_lch (fun _ => rfl) snd _) (nskEndC_lch (fun _ => rfl) snd _)
-  by_cases hp : sixCount nm = 0
-  · have h := guard_finishLUR (nn := true) ((topKerfA_lch env.noRing (fun _ => rfl) snd).sub fun _ h => h.2)
-      ((hT true).sub fun _ h => h.1)
-      (C := fun nm => (∃ N bl, FM snd env N bl nm) ∧ sixCount nm = 0) ⟨⟨N, bl, hf⟩, hp⟩ hs
-    exact ⟨fun _ => h.1 rfl, h.2⟩
-  · have h := guard_finishLUR (hA snd env) ((hT nn).sub fun _ h => h.1) ⟨⟨N, bl, hf⟩, hp⟩ hs
-    exact ⟨fun h' => h'.elim h.1 (absurd · hp), h.2⟩
+  have h := guard_finishLUR ((topKerfA_lch env.noRing (fun _ => rfl) snd).sub fun _ h => h.2)
+    ((hT nn).sub fun _ h => h.1)
+    (C := fun nm => (∃ N bl, FM snd env N bl nm) ∧ SixAll (SixNextA CSet (TreapMap mugF) nn env.noRing snd) nm)
+    ⟨⟨N, bl, hf⟩, hA snd env N bl nm hf⟩ hs
+  refine ⟨fun h' => h'.elim h.1 fun hp => ?_, h.2⟩
+  exact (guard_finishLUR (nn := true) ((topKerfA_lch env.noRing (fun _ => rfl) snd).sub fun nm h => sixAll_of_count _ nm h.2)
+    ((hT true).sub fun _ h => h.1) (C := fun nm => (∃ N bl, FM snd env N bl nm) ∧ sixCount nm = 0)
+    ⟨⟨N, bl, hf⟩, hp⟩ hs).1 rfl
 
-/-- **`MonoEntry` from its open parts**: two run facts at the state the top `+kerf` leaves at the hinted
-no-ring run, asked at the members with a `%6` (track H7; hints are covered by `topKerfA_lch`), the guard's leaf `TopKerfA nn` (`guardH_of`) and, at
-`nn = false` (track H6: the form that can hold where `+sect` threads), the raw poison certificate `PoisEnd`
-(`hP`, carried to the finish by `poisAnn_finishLUR`; at `nn = true` it is vacuous and `NoPoison` gives the
-certificate); and the bracket of the trace hints with `ReadsIn` of the finish (`hB`). -/
+/-- **`MonoEntry` from its open parts**: the `%6` arm premise `SixNextA nn` at the `%6` of the members
+(`hA`; with it `guardH_of` gives the guard, track H7), at `nn = false` (track H6: the form that can hold
+where `+sect` threads) the raw poison certificate `PoisEnd` at the state the top `+kerf` leaves at the
+hinted no-ring run, asked at the members with a `%6` (`hP`, carried to the finish by `poisAnn_finishLUR`;
+at `nn = true` or off `%6` it is vacuous and `NoPoison` gives the certificate); and the bracket of the
+trace hints with `ReadsIn` of the finish (`hB`). -/
 theorem monoEntry_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
-    (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => (∃ N bl, FM snd env N bl nm) ∧ sixCount nm ≠ 0)
+    (hA : ∀ snd env N bl nm, FM snd env N bl nm → SixAll (SixNextA CSet (TreapMap mugF) nn env.noRing snd) nm)
     (hP : nn = false → ∀ snd env, PoisEnd CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
       fun nm => (∃ N bl, FM snd env N bl nm) ∧ sixCount nm ≠ 0)
     (hB : ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
