@@ -397,6 +397,68 @@ theorem nc_doneBlocks : NC (doneBlocks : CM Map (Nat × Nat)) := by
   exact NC.bind' NC.re' fun _ => NC.bind' NC.re' fun _ =>
     NC.bind' (NC.emit' rfl (by nc_jmps)) fun _ => NC.bind' (NC.emit' rfl (by nc_jmps)) fun _ => NC.pure' _
 
+/-- **The neutral class at the hint switch `Hh`** (track C9u): at `true` (the default) `NCR`, as before; at
+`false` also no trace-hint op made (`KeepSt` of `NoTr`), so that a family that says "no block has a trace-hint
+op" can follow every step `KUStepsG.same` admits (`NCR` has `+add-ops` of any ops).  `NCRh true m` unfolds to
+`NCR m`, so an instance at the default needs no edit. -/
+def NCRh (Hh : Bool) {α : Type} (m : CM Map α) : Prop :=
+  match Hh with
+  | true => NCR m
+  | false => NCR m ∧ KeepSt (fun g => NoTr g.blocks) m
+
+theorem NCRh.ncr {Hh : Bool} {α : Type} {m : CM Map α} (h : NCRh Hh m) : NCR m := by
+  cases Hh
+  · exact h.1
+  · exact h
+
+theorem NCR.hh {Hh : Bool} {α : Type} {m : CM Map α} (h : NCR m) (k : KeepSt (fun g => NoTr g.blocks) m) :
+    NCRh Hh m := by
+  cases Hh
+  · exact ⟨h, k⟩
+  · exact h
+
+/-- A step that keeps the blocks makes no trace-hint op. -/
+theorem keepNoTr_blocks {α : Type} {m : CM Map α} (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks) :
+    KeepSt (fun g => NoTr g.blocks) m :=
+  fun g x g' n e => by show NoTr g'.blocks; rw [h g x g' e]; exact n
+
+theorem keepNoTr_bind {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KeepSt (fun g => NoTr g.blocks) m)
+    (hf : ∀ a, KeepSt (fun g => NoTr g.blocks) (f a)) : KeepSt (fun g => NoTr g.blocks) (m >>= f) := by
+  intro g x g' n e
+  rw [bind_apply] at e
+  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp e
+  exact hf a g1 x g' (hm g a g1 n h1) h2
+
+theorem keepNoTr_emit {b : Blob} (h : ∀ op ∈ b.body, trOp op = false) :
+    KeepSt (fun g => NoTr g.blocks) (emit b : CM Map Nat) := by
+  intro g x g' n e
+  rw [emit_apply] at e
+  cases e
+  show NoTr (if g.drop then g.blocks else HoonMap.put g.blocks g.bo b)
+  split
+  · exact n
+  · exact noTr_put n h
+
+theorem ncrh_re {Hh : Bool} : NCRh Hh (re : CM Map Nat) :=
+  (NCR.ofQM QM.re' TieGrow.re' SimM.re').hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+
+theorem ncrh_idM {Hh : Bool} : NCRh Hh (idM : CM Map Nat) :=
+  (NCR.ofQM QM.idM' TieGrow.idM' SimM.idM').hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+
+theorem ncrh_getCond {Hh : Bool} : NCRh Hh (getCond : CM Map (Map (Nat × List Nat))) :=
+  (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond').hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+
+theorem ncrh_setTag {Hh : Bool} (o : Nat) (region : List Nat) : NCRh Hh (setTag o region : CM Map Unit) :=
+  (NCR.ofQM (QM.setTag' _ _) (TieGrow.setTag' _ _) (SimM.setTag' _ _)).hh (keepNoTr_blocks (setTag_blocks o region))
+
+theorem ncrh_doneBlocks {Hh : Bool} : NCRh Hh (doneBlocks : CM Map (Nat × Nat)) :=
+  NCR.hh ⟨nc_doneBlocks, rgk_doneBlocks⟩ (by
+    unfold doneBlocks
+    exact keepNoTr_bind (keepNoTr_blocks fun _ _ _ e => by cases e; rfl) fun _ =>
+      keepNoTr_bind (keepNoTr_blocks fun _ _ _ e => by cases e; rfl) fun _ =>
+      keepNoTr_bind (keepNoTr_emit (by simp [trOp])) fun _ => keepNoTr_bind (keepNoTr_emit (by simp [trOp])) fun _ =>
+      keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+
 theorem nc_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : NoA nex.th) :
     NC (pastIfL snd nex nom region : CM Map (NextL S)) := by
   unfold pastIfL
@@ -660,12 +722,15 @@ it with those riders, and `join` does the same at the second hop of `%6` on a go
 start from a fresh ghost, `kur_reset`).  Track C9: `+sect` reads the `cond`s its two reads took (`cb`,
 `cw`) only through the ghosts: a relation `Ck` (default `True`) that `rst` lets the ghost of a `%6`
 branch record where the branch starts (`kur_reset` at `rst`), so that `+sect` gets `Ck γ1 cb` and `Ck γ0 cw`.
-`KUStepsIS.toG` gives the instance at a constant family. -/
+`KUStepsIS.toG` gives the instance at a constant family.  Track C9u: the hint switch `Hh` (default `true`):
+at `false` the blocks of `tail`, `hop`, `hopJoin` are `BlobOk false` and the class of `same` is `NCRh false`
+(no trace-hint op made), so that a family "no trace-hint op" has an instance; the run at `false` is
+`kurs_runCn` over hint-free nomms. -/
 structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
-    (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop := fun _ _ _ => True) : Prop
-    extends KUBinI S Map π lf I NoA where
-  same : ∀ Gs : List (GEl S Γ), KUStepsI S Map π lf (I Gs) (fun _ m => NCR m) False
+    (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop := fun _ _ _ => True) (Hh : Bool := true) : Prop
+    extends KUBinI S Map π lf I NoA Hh where
+  same : ∀ Gs : List (GEl S Γ), KUStepsI S Map π lf (I Gs) (fun _ m => NCRh Hh m) False
   /-- Track C9c: `+forl` on the top goal, at the label `+collapse-lazy-atom` returned (`ForlAt`: the goal's
   target or a block with no parameter). -/
   forl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
@@ -695,7 +760,7 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     GoalJ NoA goal →
     KeepI π (I ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (lf (runLC env sup nm goal region)) noD
       (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
-  hop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] →
+  hop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk Hh b →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th →
     KeepI π (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
       (fun o => I ((CGoalL.next laz (jmp0 o), R, γ) :: Gs))
@@ -713,7 +778,7 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
   /-- Track C9g (C10b 7.1, option (b)): branch 0's hop and the join of `%6` on a goal with no register as ONE
   step (the join alone is false at `DI`: its hop may make a label reached that branch 0's tree reads). -/
   hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
+    (Gs : List (GEl S Γ)), BlobOk Hh b0 → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk Hh b →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : σ) y s1 n s',
     lf (emit b0 : CM Map Nat) s = some (y, s1) → lf (emit b : CM Map Nat) s1 = some (n, s') →
     I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
@@ -802,9 +867,9 @@ rest stays, the `bys` ride on it) and a tree with no need dropped (`drop`, the c
 structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
     (I : List (GEl S Γ) → GenSf Map → Prop) (Rq : Map SoftCall → List Nat := fun _ => [])
     (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop := fun _ _ _ => True) (Hr : Prop := False)
-    (Rk : SixRunK S Map := runLCS2) (Nw : Bool := false) : Prop
-    extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck where
-  sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCR m) False Nw
+    (Rk : SixRunK S Map := runLCS2) (Nw : Bool := false) (Hh : Bool := true) : Prop
+    extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck Hh where
+  sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCRh Hh m) False Nw
   /-- Track C9c: `+collapse-lazy-atom` on the top goal's tree (its gates ask parts of the tree's sure needs
   of the soft calls at the tree's labels, which only the stack knows).  Track C9h: pre `LL` (the tree's labels
   below `bo`, as `kerf`). -/
@@ -858,7 +923,7 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   block (`NewFit`), its epilogue old (`NewLab`).  Nothing at the default `false`.  Track C9p: where `Hr` holds,
   the run since the epilogue's emit (`EpilHist`).  Track C9s: a `%mean` entry bonded at its own need (`NewSur`). -/
   tailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
-      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk Hh b c → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
     NewSur c sur →
     KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s))
       (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
@@ -866,8 +931,8 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
 
 /-- **A neutral step keeps the stack**, from any pre and registers, at any measure (track G1). -/
 theorem KUStepsG.keep {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsG S Map π lf I Ck) (Gs : List (GEl S Γ)) {α : Type} {m : CM Map α}
-    (hb : NCR m) (hr : RB (Map := Map) m) {P : σ → Prop} {ri : List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} :
+    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} (Kg : KUStepsG S Map π lf I Ck Hh) (Gs : List (GEl S Γ)) {α : Type} {m : CM Map α}
+    (hb : NCRh Hh m) (hr : RB (Map := Map) m) {P : σ → Prop} {ri : List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} :
     KeepI π (I Gs) P ri (lf m) D X :=
   keepI_nil (keepI_ofNoD ((Kg.same Gs).neutral (P := fun _ => True) (ri := []) hb fun g x g' _ e => hr g x g' e))
 
@@ -1643,7 +1708,7 @@ theorem kur_pastFork {D : Comp.Gen Map → Nat → Nat} (Ss : KUStepsS S Map D) 
 /-- **The tail of `%6` for `%pick`** (`finS`): `+copy`, or a hop, `+lazy-shut` and `+copy`.  Track G1c:
 over the goal stack, the test's result on top and the fork tree its first rider. -/
 theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D)
-    {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (nexCond : NextL S) (lazy : Lazy S)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh) (nexCond : NextL S) (lazy : Lazy S)
     (hj : NoA nexCond.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nexCond.goal, lazy :: R, γ) :: Gs)) (fun s => LL nexCond.laz s.g ∧ LL lazy s.g)
       (sarR nexCond.laz ++ sarR lazy) (finS (Map := Map) nexCond lazy)
@@ -1653,7 +1718,7 @@ theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map 
   refine kur_bind (kur_stepPost (E := fun o s => o + 1 = s.g.bo)
     (kurs_rbF (fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
     (kur_addI (rbs_liftS kuLift_liftS (kuStepsI_true (S := S)) ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl []))
-      (keepI_ofNoD (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs rfl (by nc_jmps) rfl))) _)
+      (keepI_ofNoD (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs (by blob_ok) (by nc_jmps) rfl))) _)
     fun _ _ _ _ e => liftS_emit_last e) fun o => ?_
   refine kur_bind (kur_conseq (kur_frame (kur_addI (kur_conseq (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy)
       (fun _ h => h.1) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
@@ -1677,7 +1742,7 @@ tree-less goal at `th` below them; branch 1 runs over `g0` (`perm`), branch 0 ov
 `kurs_sixNext`'s call at `fun _ => I` (`KUStepsIS.toG`, `kurRG_const`, `gFam_const`, `R = Gs = []`). -/
 theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
@@ -1689,7 +1754,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
   refine kur_pinI fun s0 => ?_
   unfold sixNextForkCS
   refine kur_bind (kur_ride _ _ (kur_addI (kurs_kuF kuLift_liftS K0 (boMono_ll laz) (NC.re') (Dx.re' (sarR laz)))
-    (Kg.keep _ (NCR.ofQM QM.re' TieGrow.re' SimM.re') rb_re))) fun rCond => ?_
+    (Kg.keep _ ncrh_re rb_re))) fun rCond => ?_
   refine kur_bindE (kur_ride _ _ (kur_conseq (kur_frame (kur_addI (kuLift_liftS ((Ss K).fork ⟨laz, th⟩ rCond))
     (keepI_ofNoD (Kg.fork ⟨laz, th⟩ rCond R γ Gs))) [rCond]
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1)
@@ -1700,9 +1765,9 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
   have F01 : BoMono (Map := Map) GenSf.g fun s => LL g0.laz s.g ∧ LL g1.laz s.g :=
     fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩
   refine kur_bind (kur_ride _ _ (kurs_rbF F01 (kur_addI (rbs_liftS kuLift_liftS K0 (NC.idM') (Dx.rb rb_idM idM_blocks kc_idM))
-    (Kg.keep _ (NCR.ofQM QM.idM' TieGrow.idM' SimM.idM') rb_idM)) _)) fun rid => ?_
+    (Kg.keep _ ncrh_idM rb_idM)) _)) fun rid => ?_
   refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF F01 (kur_addI (rbs_liftS kuLift_liftS K0 (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond))
-    (Kg.keep _ (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond') rb_getCond)) _))) fun cb => ?_
+    (Kg.keep _ ncrh_getCond rb_getCond)) _))) fun cb => ?_
   -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_reset` at `rst`)
   refine kur_preIA (I' := IG ((g1.goal, [], γ) :: (g0.goal, [], γ) :: Ph :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (g1.goal, [], γ) (g0.goal, [], γ) (Ph :: Gs)) i
@@ -1714,7 +1779,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _))) fun nex1 => ?_
   refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (fun s s' k h => ⟨boMono_lg _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
     (kur_addI (rbs_liftS kuLift_liftS K0 (NC.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond))
-      (Kg.keep _ (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond') rb_getCond)) _))) fun cw => ?_
+      (Kg.keep _ ncrh_getCond rb_getCond)) _))) fun cw => ?_
   -- branch 0 on top (`perm`), from a fresh ghost `γ0` recording `cw`; `+sect` reads both
   refine kur_preIA (I' := IG ((g0.goal, [], γ) :: (nex1.goal, [], γ1) :: Ph :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (g0.goal, [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) i
@@ -1744,7 +1809,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
   refine kur_bind (kur_stepPost (E := fun o s => o + 1 = s.g.bo) (kur_conseq (ro' := fun _ => sarR lazy1 ++ [rCond]) (kur_frame (kur_addI (kur_conseq (K0.lift kuLift_liftS (NC.emit' rfl (by nc_jmps))
     (Dx.emit0 _ rfl [rCond])) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
     (keepI_ofNoD (Kg.tail _ (fun _ => ⟨Need.this rCond, HoonSet.empty⟩) (fun _ => [])
-      (CGoalL.pick (jmp0 yes) (jmp0 nuh)) (lazy1 :: R) γ Gs [rCond] rfl (by nc_jmps)))) (sarR lazy1)
+      (CGoalL.pick (jmp0 yes) (jmp0 nuh)) (lazy1 :: R) γ Gs [rCond] (by blob_ok) (by nc_jmps)))) (sarR lazy1)
       (F := fun s => LL lazy1 s.g) (boMono_ll lazy1))
     (fun _ h => ⟨⟨fun j hj => Or.inl hj, tailR_ri fun _ q hq => by simpa [tailRegs, flattenNeed] using hq⟩, h⟩) (fun _ _ h => h.2) (fun y => by simp only [List.count_append]; omega)
     (fun _ y => by simp only [List.count_append]; omega)) fun _ _ _ _ e => liftS_emit_last e) fun o => ?_
@@ -1782,7 +1847,7 @@ over the goal stack, as `kurs_sixNextFork`: the kids on top, `+sect` puts the `%
 on top with the fork tree riding on it, `+past` of the rider, the test, `finS`. -/
 theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
@@ -1812,8 +1877,8 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
       (by have := gxd_of_gxl (gxl_of_gxd (gxd_sub (gxd_right x1) (count_sure_le laz))); exact this)
   refine kur_bind (kur_ride _ _ FS) fun ss => ?_
   rcases ss with ⟨⟨o0, o1⟩, s0, s1⟩
-  refine kur_bind (kur_ride _ _ (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) (NCR.ofQM QM.idM' TieGrow.idM' SimM.idM') (Dx.rb rb_idM idM_blocks kc_idM)) _)) fun rid => ?_
-  refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _))) fun cb => ?_
+  refine kur_bind (kur_ride _ _ (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ncrh_idM (Dx.rb rb_idM idM_blocks kc_idM)) _)) fun rid => ?_
+  refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ncrh_getCond (Dx.rb rb_getCond getCond_blocks kc_getCond)) _))) fun cb => ?_
   -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_reset` at `rst`)
   refine kur_preIA (I' := IG ((CGoalL.next (ofSure s1) (jmp0 o1), [], γ) :: (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) ::
     Ph :: Gs)) ?_ fun s _ i => Fg.perm s (List.Perm.swap (CGoalL.next (ofSure s1) (jmp0 o1), [], γ)
@@ -1826,7 +1891,7 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ _ => ⟨lg_ofSure _ _ _, trivial⟩) (fun _ _ h => h.1)
     (fun y => by rw [sarG_next, sarR_ofSure]; dsimp only; simp only [List.count_append]; omega)
     (fun _ _ => Nat.le_refl _))) fun nex1 => ?_
-  refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (boMono_lg _) (rbs_liftS kuLift_liftS (Kg.same _) (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond') (Dx.rb rb_getCond getCond_blocks kc_getCond)) _))) fun cw => ?_
+  refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (boMono_lg _) (rbs_liftS kuLift_liftS (Kg.same _) ncrh_getCond (Dx.rb rb_getCond getCond_blocks kc_getCond)) _))) fun cw => ?_
   -- branch 0 on top (`perm`), from a fresh ghost `γ0` recording `cw`; `+sect` reads both
   refine kur_preIA (I' := IG ((CGoalL.next (ofSure s0) (jmp0 o0), [], γ) :: (nex1.goal, [], γ1) :: Ph :: Gs)) ?_
     fun s _ i => Fg.perm s (List.Perm.swap (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) i
@@ -1889,7 +1954,7 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
 goal's tree through `+kerf`, or `+fork` and `+sect`, or `+fork-sure` and `+sect`. -/
 theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh) (cod : Bell → Option Bool)
     (snd : Nomm → NeedOrd → Bool) {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
@@ -1999,6 +2064,15 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @NC.np
 #check @NC.ofQM
 #check @NC.emit'
+#check @NCRh
+#check @NCRh.ncr
+#check @NCR.hh
+#check @keepNoTr_blocks
+#check @keepNoTr_bind
+#check @keepNoTr_emit
+#check @ncrh_re
+#check @ncrh_doneBlocks
+#print axioms ncrh_doneBlocks
 #check @NC.emit0
 #check @NC.bindE
 #check @NC.bind'
