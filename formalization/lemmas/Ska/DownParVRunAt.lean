@@ -257,7 +257,12 @@ as in `DISectCond`, where the end `th0` hops to the join, a list `l` holding eve
 stack, a register at two labels twice, over which the definitions are unique (`GXD defD`).  Track U5: at the
 run kind `Rk` (default `runLCS2`).  Track U6: no drop case (C9k's second half, the cond fact at a state that
 drops, is gone: `DI` at the state `+sect` starts from carries `RG`, so it does not drop, `RG.drop`).  EXECUTED
-(track U6, `checks/Ska/SectCountCheck.lean`, with the calculus' goal stack) on both sides. -/
+(track U6, `checks/Ska/SectCountCheck.lean`, with the calculus' goal stack) on both sides.  Track U11: C9w's caveat
+holds: a register of a rider of an outer `%pick` goal (a `%6` on a `%pick` goal keeps it below its branches,
+`dup0`) sits at both its targets, so the old clause "one label only" is FALSE (`SectCountCheck`, bit `4`, the shape
+`[[6 [6 x [5 [6 a b c] w] r] b' c'] d]`: 192 of 256 runs); a register may now sit at two labels both below
+the arm's start `s0.g.bo` (EXECUTED, bit `8192`, nothing fails), which `sectCondOK_of_site` reads against sites
+the branches made. -/
 def DISectCount [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop)
     (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
@@ -274,7 +279,7 @@ def DISectCount [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × 
             elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z →
           r ∈ softV s.soft z' ++
             elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z' →
-          z = z' ∨ 2 ≤ l.count r)
+          z = z' ∨ 2 ≤ l.count r ∨ (z < s0.g.bo ∧ z' < s0.g.bo))
 
 /-- **The cond fact of one `+sect` from the soft clause at the arm's start** (track C9k's `diSectCond_of`, its body
 taken out by track C9p with `SoftAt laz s0` in place of `DISoftAt`): `RunPre` at the arm's
@@ -298,7 +303,7 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
       rid t0.there cb cw := by
   obtain ⟨l, hG, hVl, hVu⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf
   have hd : s.g.drop = false := D.rg.drop
-  refine sectCondOK_of_site hG hVl hVu ?_
+  refine sectCondOK_of_site (b := s0.g.bo) hG hVl hVu ?_
   have pre := runPre_of_softAt d0 hsa hh.1 hh.2.1
   obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, h0, h1, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
   have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
@@ -318,7 +323,7 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
         elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z :=
     fun γ' nex hm z r h => List.mem_append_right _ (mem_elsV.mpr ⟨_, hm, TW.mono (fun e he => by
       simp only [elEs, gTree, NextL.goal, List.flatMap_nil, List.append_nil]; exact he) h⟩)
-  exact condSite_of_runsV C1 C0 (hV γ1 nex1 (by simp)) (hV γ0 nex0 (by simp)) J.rg4 J.post1.rg hd J.post1.keep
+  exact condSite_of_runsV (by omega) C1 C0 (hV γ1 nex1 (by simp)) (hV γ0 nex0 (by simp)) J.rg4 J.post1.rg hd J.post1.keep
     J.post0.fr J.post0.keep B0 J.post1.fr.bo
     J.ent0 (by show s0.g.bo < s3.g.bo; omega) ht' ⟨b0, t0.args, hb, by rw [hf]⟩
 

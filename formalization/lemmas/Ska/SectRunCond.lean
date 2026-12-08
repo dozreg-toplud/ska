@@ -59,9 +59,10 @@ theorem RunCond.toV [HoonMapKeys Map] {S : Type} [HoonSet S] {s s' : Comp.Gen Ma
 /-- **`CondSite` from the run clause of the two branches** over `RunCondV` (track U6; C8's
 `condSite_of_runs` with the virtual alternative): a definition branch 0 put that is a register of its
 result's tree at `o` is in `V o` (`hV0`), likewise for branch 1 (`hV1`); `o` is off the join's target `t`
-as a defined `o` is (branch 0: `th0` hops to `t`; branch 1: `noReach_old`, `noReach_frame`). -/
+as a defined `o` is (branch 0: `th0` hops to `t`; branch 1: `noReach_old`, `noReach_frame`).  Track U11: `o` at or above
+any bound `b` below branch 1's start (`hbb`; `diSectCond_at` takes the arm's start). -/
 theorem condSite_of_runsV [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Comp.Gen Map}
-    {laz1 laz0 : Lazy S} {th0 : Jmp} {nex1 nex0 : NextL S} {V : Nat → List Nat} {rid t : Nat}
+    {laz1 laz0 : Lazy S} {th0 : Jmp} {nex1 nex0 : NextL S} {V : Nat → List Nat} {rid t b : Nat} (hbb : b ≤ s1.bo)
     (c1 : RunCondV s1 s0 laz1 rid nex1) (c0 : RunCondV s0 g laz0 rid nex0)
     (hV1 : ∀ z r, TW (treeEs nex1.laz nex1.th.there) z r → r ∈ V z)
     (hV0 : ∀ z r, TW (treeEs nex0.laz nex0.th.there) z r → r ∈ V z)
@@ -72,13 +73,13 @@ theorem condSite_of_runsV [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Co
     (b0 : BodyKeep (fun x => x ∈ Labs (entries laz0)) s0 g) (hb : s1.bo ≤ s0.bo)
     (he0 : ∀ e ∈ Labs (entries laz0), e < s1.bo) (ht0 : th0.there < s1.bo) (ht : t < s1.bo)
     (hj0 : ∃ b a, HoonMap.get g.blocks th0.there = some b ∧ b.fin = Termin.hop ⟨a, t⟩) :
-    CondSite g V rid t s1.cond s0.cond := by
+    CondSite g V rid t s1.cond s0.cond b := by
   intro k df tag hk htag
   rcases hk with hk | hk
   · -- made by branch 0
     obtain ⟨hg, hw⟩ := get_difM hk
     obtain ⟨o, ho0, -, hne0, hs⟩ := c0 hd k df tag hg (by rw [hw]; exact fun h => by cases h) htag
-    refine ⟨o, fun hr => noReach_old r0 k0 ho0 hne0 th0.there ?_ (by omega), ?_⟩
+    refine ⟨o, by omega, fun hr => noReach_old r0 k0 ho0 hne0 th0.there ?_ (by omega), ?_⟩
     · obtain ⟨b, a, hb0, hf⟩ := hj0
       exact RFrom.step (j := ⟨a, t⟩) hb0 (by rw [hf]; simp [getJmps]) hr
     · rcases hs with hds | hv
@@ -93,7 +94,7 @@ theorem condSite_of_runsV [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Co
       · exact A _ hr ht0
       · exact A e (RFrom.step hbe (by rw [getJmps_eq]; exact hj) hr) (he0 e he)) ho0
     have hoE : ¬ o ∈ Labs (entries laz0) := fun h => by have := he0 o h; omega
-    refine ⟨o, fun hr => A t ((B t hr).1 (by omega)) ht, ?_⟩
+    refine ⟨o, by omega, fun hr => A t ((B t hr).1 (by omega)) ht, ?_⟩
     rcases hs with ⟨i, hds⟩ | hv
     · refine Or.inr ?_
       cases i with
