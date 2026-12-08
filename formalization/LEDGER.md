@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hsoftBond`, `hmeanBond` PROVED; THE LABEL BOUND AN `MI` FIELD (track W28u, 2026-12-09, continuation of W28t,
+  `reports-2026-12-09/track-W28u.md`; f811f999 .. 37c4ce43).  `MI.elt` (every entry label of every stack element below
+  `bo`, W28t's `hlabT`) proved at every field and law (new target labels bounded by `DI` after the step; the
+  `RawStEnt.lean` `*_lab` lemmas); EXECUTED first (a `hold` gate in `RawStRunCheck`: nothing fails, held trees have
+  entries in 388 of 396 witness runs).  New `Ska/MeanRunBond.lean`: `mi_bondMove`, `os_bondMove`, `mo_softBondK` (from
+  `hbond` and the old tree clause at the call's target), `mo_meanBondK` (no premise).  `hshutT` EXECUTED at the two
+  `+lazy-shut` of `sixNextLCS` (`sixNextLCSG`, met in 102 witness runs, nothing fails).  `kuStepsGS_DMO` asks five
+  state facts, all EXECUTED: `hintoQ`, `hfromQ`, `hbond`, `hcolT`, `hshutT`.  CALCULUS ASKS: `NewReq false c` with `c.kin
+  ≠ 2` (`hbond` an `MI` field); the `lazyShut` field with the freshness of `o` (`hshutT` a theorem).  The finish (`hE`)
+  not started.  Axioms [propext, Classical.choice, Quot.sound].
 - THE BODY FRAME OF A STEP (`BodyKeepAt`'s step facts) (track U7, 2026-12-09, continuation of U6,
   `reports-2026-12-09/track-U7.md`; a7619528).  STATED AND EXECUTED (scratch `track-u2/u7-frame*.lean`, a stack-aware copy
   of `SectCountCheck` that crashes where the frame fails; too slow for a guard): every step keeps every old body up to ops
