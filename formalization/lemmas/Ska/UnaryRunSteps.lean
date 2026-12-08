@@ -435,7 +435,8 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
     {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd) (Mk : MonoKeep IG) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
-    (hp : ∀ R γ Gs, kurRG (Map := Map) id IG R γ Gs rp D NoA) (hq : ∀ R γ Gs, kurRG (Map := Map) id IG R γ Gs rq D NoA)
+    (hp : ∀ F R γ Gs, kurRG (Map := Map) id IG R γ Gs rp (addD D F) NoA)
+    (hq : ∀ F R γ Gs, kurRG (Map := Map) id IG R γ Gs rq (addD D F) NoA)
     (hpa : RunJ NoA rp) (hqa : RunJ NoA rq) (goal : CGoalL S) (hgj : GoalJ NoA goal) (region : List Nat)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT (Map := Map) id (IG ((goal, R, γ) :: Gs)) (LG goal) (sarG goal) (callPathDM env rp rq p q b key bNed goal region)
@@ -450,8 +451,8 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
     (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) (keepI_ofNoD (Mk b key subNed goal R γ Gs hgj)))
     (fun _ h => h) (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun a => ?_
   rcases a with ⟨subPes, callBlock⟩
-  exact kur_conseq (kur_preI (kum_bin (R := R) kuLift_id St Fg Kg.toKUBinI noA_jmp0 env.cod p (fun R' => hp R' γ Gs) hpa
-    (ofSure (lazyReg subPes)) (kum_fol (hq (ofSure (lazyReg subPes) :: R) γ Gs) hqa q (jmp0 callBlock) (noA_jmp0 _) region)
+  exact kur_conseq (kur_preI (kum_bin (R := R) kuLift_id St Fg Kg.toKUBinI noA_jmp0 env.cod p (fun F R' => hp F R' γ Gs) hpa
+    (ofSure (lazyReg subPes)) (kum_fol (hq (sarR (ofSure (lazyReg subPes))) (ofSure (lazyReg subPes) :: R) γ Gs) hqa q (jmp0 callBlock) (noA_jmp0 _) region)
     region) fun g _ i => Fg.shelve g i)
     (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h) (fun y => by rw [kur_sarR_reg]; simp)
     (fun _ _ => Nat.le_refl _)
