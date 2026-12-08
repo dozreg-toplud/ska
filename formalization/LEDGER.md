@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFragLabs` AND `PlaceSteps` PROVED (track B19, 2026-12-09, continuation of B18, `reports-2026-12-09/track-B19.md`;
+  77b8536a .. 53f754e7).  The induction `runPL_runLC` (B18's draft, `Ska/CompGenPlaceTop.lean`) and `nodup_done`, no
+  premise; `Glue.dirFragLabs` (`Glue/DirFrag.lean`); `Comp.placeSteps` (new `Ska/CompGenPlaceSteps.lean`: `+fork` by
+  `forkL_fresh` from the mutual `forkLoop_fresh` of `CompGenJump.lean`, which replaces `forkLoop_labsLt`; `+leap` by
+  `placesL_leap`).  `rawNaryD_dirFrag` asks `DirFragDone` (no member), `TenShapeG7` (member 12), `DirFragHot` (no
+  member), all C.  TESTED (`checks/Glue/BakeDirHot.lean`, 48 s, 5,388 hot nomms): without the shells the labels are
+  apart and the jump not among them at all 5,388, but `+coerce-lazy` gives different blocks with and without the shells
+  at 38 (each has a shell whose sure has looks): `DirFragHot`'s route as stated is FALSE; next, `coerceLazyL_spec` and
+  `finishTopF_genB` for a label repeated as a shell over its inner tree.  Axioms [propext, Classical.choice,
+  Quot.sound].
 - `TopKerfA` A THEOREM AT THE HINTED RUN UNDER `SixNextA` (track H7, 2026-12-09, continuation of H6,
   `reports-2026-12-09/track-H7.md`; 828e2cdb .. 5ba2a536).  `RunGX nn Jx`, `RunRX Jx` take the goal's jump fact `Jx`
   (`True` at `runLCM`, `NoA` at the hinted run); each case stated once over `RawStCases`' case texts (`runGX_consG`,
