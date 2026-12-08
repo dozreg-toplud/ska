@@ -35,7 +35,7 @@ at the old top `E`, the new top `E'` at `bo`, the rest `Gs`, the state `s` befor
 * `drop` (e): the goal's entries off its targets are in `E'`'s trees or reached from no target of `Gs`;
 * `hent`: every target of `E` is an entry of `E :: Gs`;
 * `soft0`: a stack with no target has no soft entry.
-EXECUTED (scratch `track-o51/u/u4.lean`, log `u4.log`; runner = O51n's `m5.lean` with `tailCk` at the 19 block
+EXECUTED (scratch `track-o51/u/u4.lean`, log `u4.log`; runner = O51n's `m5.lean` with `tailCk` at the 20 block
 sites of `runS` / `callS`): at all 2682 blocks of the registered compiles (1926) and the 396 witnesses (756),
 every field holds (run equality: 0 bad).  `u1.log`: `LiveOut` without the block's definitions excluded fails at
 667 blocks (`pro`); `u2.log`, `u3.log`: `NoLiveGs` without `PendK` fails at 47 (a key of the new register live
