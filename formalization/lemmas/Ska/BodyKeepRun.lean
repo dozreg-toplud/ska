@@ -522,8 +522,9 @@ theorem monoKeep_bodyFam {g0 : Comp.Gen Map} {E : Nat → Prop} {Γ : Type} (hO 
         Or.inl (i.top q (elEnt_ofSure q hq)))
 
 /-- **The body frame of a unary run** (track U8): `bodyKeep_runLCS2`'s statement at `runKH` (the whole-subject run,
-`kur_runH`), at an environment with no ring (`kur_runH`'s ask), given `BodyStepOpen` (with `mono`). -/
-theorem bodyKeep_runKH (hO : BodyStepOpen (S := S) (Map := Map)) (env : CallEnv) (hr : ∀ b, env.ring b = Option.none)
+`kur_runH`), given `BodyStepOpen` (with `mono`).  Track U9: at every environment (`runKH` reads it with no ring,
+`noRing`, which is `kur_runH`'s ask). -/
+theorem bodyKeep_runKH (hO : BodyStepOpen (S := S) (Map := Map)) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp) (rb : List Nat)
     (s s' : GenSf Map) (nex : NextL S) (e : runKH env snd sup q (CGoalL.next laz th) rb s = some (nex, s'))
     (hth : NoA th) (hL : LabLt s.g) (hl : LL laz s.g) (hx : GXl s.g.re (sarR laz)) :
@@ -531,15 +532,31 @@ theorem bodyKeep_runKH (hO : BodyStepOpen (S := S) (Map := Map)) (env : CallEnv)
   obtain ⟨e1, -⟩ := liftS_run e
   exact ((kur_runH (gFam_bodyFam (Γ := Unit) s.g (fun x => x ∈ Labs (entries laz)))
     (kuStepsGS_bodyFam (g0 := s.g) (E := fun x => x ∈ Labs (entries laz)) hO).toHr (monoKeep_bodyFam hO)
-    (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) env hr snd
+    (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (noRing env)
+    (fun _ => rfl) snd
     (fun _ => false) q sup [] () [] (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2
     ⟨hL, Nat.le_refl _, BodyKeep.refl _ _, fun e he p hp => by
       rw [List.mem_singleton] at he; subst he
       simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil] at hp
       exact Or.inl (List.mem_map_of_mem hp)⟩ (gxd_of_gxl hx)).keep
 
+/-- **`BodyKeepAt` on the n-ary side** (track U9): `bodyKeep_runLCS2` at the pre `BodyKeepAt` gives (`RG.lab` the
+labels, `RunPre.args` the jump, the calculus' start pre), given the step facts `BodyStepOpen`. -/
+theorem bodyKeepAt_runLCS2 (hO : BodyStepOpen (S := S) (Map := Map)) : BodyKeepAt (S := S) (Map := Map) runLCS2 :=
+  fun env snd sup q laz th rb s s' nex e hg pre hl hx =>
+    bodyKeep_runLCS2 hO env snd sup q laz th rb s s' nex e (pre.args laz th rfl) hg.lab hl hx
+
+/-- **`BodyKeepAt` on the unary side** (track U9): `bodyKeep_runKH` likewise. -/
+theorem bodyKeepAt_runKH (hO : BodyStepOpen (S := S) (Map := Map)) : BodyKeepAt (S := S) (Map := Map) runKH :=
+  fun env snd sup q laz th rb s s' nex e hg pre hl hx =>
+    bodyKeep_runKH hO env snd sup q laz th rb s s' nex e (pre.args laz th rfl) hg.lab hl hx
+
 #check @monoKeep_bodyFam
 #check @bodyKeep_runKH
+#check @bodyKeepAt_runLCS2
+#check @bodyKeepAt_runKH
+#print axioms bodyKeepAt_runLCS2
+#print axioms bodyKeepAt_runKH
 #print axioms bodyKeep_runKH
 #check @BFOk
 #check @BodyFam

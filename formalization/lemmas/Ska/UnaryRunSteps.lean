@@ -80,9 +80,27 @@ theorem keepI_or {σ α : Type} {π : σ → Comp.Gen Map} {A I P : σ → Prop}
     (hi : KeepI π I P ri m D X J) : KeepI π (fun s => A s ∨ I s) P ri m D X (fun x s => JA x s ∨ J x s) :=
   fun s x s' p e h gx => h.imp (fun a => ha s x s' p e a gx) (fun i => hi s x s' p e i gx)
 
+/-- **The environment with no ring** (track U9): every jet ring dropped.  The unary run kind reads its environment
+through it (`runKH`), so that every run of the kind is one `kur_runH` counts (it asks no ring); at a ring-free
+environment it is the environment (`noRing_eq`). -/
+def noRing (env : CallEnv) : CallEnv := { env with ring := fun _ => Option.none }
+
+theorem noRing_eq {env : CallEnv} (hr : ∀ b, env.ring b = Option.none) : noRing env = env := by
+  cases env; simp only [noRing, CallEnv.mk.injEq, and_true, true_and]; funext b; exact (hr b).symm
+
 /-- **The unary run kind** (track U4): `+compile-unary`'s run `runLCH env snd &` lifted into the soft run, the
-branch runs of its `%6` arms (`SixHist`, `SixRuns` at `runKH`). -/
-abbrev runKH : SixRunK S Map := fun env snd sup q goal region => liftS (runLCH (S := S) (Map := Map) env snd true sup q goal region)
+branch runs of its `%6` arms (`SixHist`, `SixRuns` at `runKH`).  Track U9: at the environment with no ring
+(`noRing`; the whole-subject run has none, `downPar_luFin`'s `hr`), so its run facts are theorems of the calculus
+(`kur_runH`) at every environment. -/
+abbrev runKH : SixRunK S Map := fun env snd sup q goal region =>
+  liftS (runLCH (S := S) (Map := Map) (noRing env) snd true sup q goal region)
+
+/-- At a ring-free environment the unary run kind is the whole-subject run lifted (track U9). -/
+theorem runKH_eq {env : CallEnv} (hr : ∀ b, env.ring b = Option.none) (snd : Nomm → NeedOrd → Bool)
+    (sup : Option Nomm) (q : Nomm) :
+    (fun goal region => liftS (runLCH (S := S) (Map := Map) env snd true sup q goal region)) = runKH env snd sup q := by
+  show _ = fun goal region => liftS (runLCH (S := S) (Map := Map) (noRing env) snd true sup q goal region)
+  rw [noRing_eq hr]
 
 /-- **The soft map at `+sect` of a whole-subject `%6` arm is the arm's start's** (track U4): every step of the
 arm's run is lifted (`SixHist` at `runKH`). -/
@@ -100,8 +118,8 @@ theorem soft_sixHistH {laz : Lazy S} {th : Jmp} {s0 : GenSf Map} {l0 l1 : Lazy S
       simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at ef
       obtain ⟨-, rfl⟩ := ef
       rw [(liftS_run f3).2, (liftS_run f2).2, (liftS_run f1).2]
-  rw [(liftS_run (m := runLCH env snd true sup q (CGoalL.next l0 th0) rb) e6).2,
-    (liftS_run (m := runLCH env snd true sup r (CGoalL.next l1 th1) rb) e4).2, (liftS_run e2).2, h2]
+  rw [(liftS_run (m := runLCH (noRing env) snd true sup q (CGoalL.next l0 th0) rb) e6).2,
+    (liftS_run (m := runLCH (noRing env) snd true sup r (CGoalL.next l1 th1) rb) e4).2, (liftS_run e2).2, h2]
 
 /-- `SoftNE` from the arm's start to `+sect` (track U4: `KUStepsGS.or`'s `hA` at `True`, `runKH`). -/
 theorem softNE_sixHistH (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
@@ -447,6 +465,9 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #check @kuForkI_ne
 #check @keepI_or
 #check @runKH
+#check @noRing
+#check @noRing_eq
+#check @runKH_eq
 #check @soft_sixHistH
 #check @softNE_sixHistH
 #check @KUStepsGS.toHr

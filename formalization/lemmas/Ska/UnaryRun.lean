@@ -236,7 +236,8 @@ theorem kur_runH {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck :
     cases goal with
     | next laz th =>
       exact kur_sixNextLC Fg Kg Fm (Dx K) (St K) Ss env.cod (kur_runH Fg Kg Mk Fm Dx St Ss env hr snd K p sup) (fun K' => kur_runH Fg Kg Mk Fm Dx St Ss env hr snd K' q sup) (kur_runH Fg Kg Mk Fm Dx St Ss env hr snd K r sup)
-        (runJ_runLCH env hr snd true p sup) ⟨env, snd, sup, q, r, rfl, rfl⟩ p q r 3 laz th region hgj.th R γ Gs
+        (runJ_runLCH env hr snd true p sup) ⟨env, snd, sup, q, r, runKH_eq hr snd sup q, runKH_eq hr snd sup r⟩ p q r 3 laz th region
+        hgj.th R γ Gs
     | pick z o =>
       rw [runLCH_eq_n6G env snd sup region true p q r _ (fun _ _ h => by cases h)]
       exact kur_n6G (Dx K) kuLift_id Fg.ofGen Kg.toKUStepsG.ofLiftS (Ss K) env.cod
@@ -283,7 +284,8 @@ theorem kur_runH {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck :
       exact kur_ofOr (kur_ofSimS (kurs_meanS (Dx K) (St K) (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH) env snd region
         (fun R' γ' Gs' => kurRG_liftS (kur_runH Fg Kg Mk Fm Dx St Ss env hr snd K p sup R' γ' Gs')) (fun R' γ' Gs' => kurRG_liftS (kur_runH Fg Kg Mk Fm Dx St Ss env hr snd K q sup R' γ' Gs'))
         (runJ_liftS (runJ_runLCH env hr snd true p sup)) (runJ_liftS (runJ_runLCH env hr snd true q sup)) p b q body k goal
-        hgj R γ Gs) (meanS_simH env snd sup region p b q body k n hk goal))
+        hgj R γ Gs (fun _ => ⟨env, snd, sup, runKH_eq hr snd sup q⟩)) (meanS_simH env snd sup region p b q body k n hk
+        goal))
   | K, Nomm.n12 p q, sup, R, γ, Gs, goal, region, hgj => by
     rw [runLCH_eq_n12G]
     exact kur_n12G (Dx K) kuLift_id Fg.ofGen Kg.toKUStepsG.ofLiftS (St K) env.cod

@@ -4,6 +4,7 @@ import lemmas.Ska.SoftCntStOf
 import lemmas.Ska.TotInvFinish
 import lemmas.Ska.TotInvPesKey
 import lemmas.Ska.DownParVSoftProd
+import lemmas.Ska.BodyKeepRun
 
 /-!
 # `DownPar` of the n-ary soft straight on treaps, from the run (track W28c)
@@ -38,8 +39,8 @@ variable {S : Type} [HoonSet S]
 `SoftEntEnd`, `SoftDonePre` and `KeyDefFree` from the run (`RunPre`, `SoftCases`, `CovNode`, the
 `bake`'s `BakeRegs`).  It asks `RunEndDPV` only through its open step at `DI` (tracks C9h, C9i, C9j,
 `runEndDPV_cond`: `DISectF` by `diSectF_of` from `DISoftAt` and `DISectCond` at the cond ghost `CondCk`; track
-C9k: `DISectCond` by `diSectCond_of` from `DISoftAt`, the run facts `RunCondAt`, `BodyKeepAt` (EXECUTED) and the
-count `DISectCount`; track C9p: through the product `DI × SoftSt`, `runEndDPV_prod`, so `DISoftAt` (FALSE,
+C9k: `DISectCond` by `diSectCond_of` from `DISoftAt`, the run facts `RunCondAt`, `BodyKeepAt` (EXECUTED; track U9: the
+theorem `bodyKeepAt_runLCS2` from the step facts `BodyStepOpen`) and the count `DISectCount`; track C9p: through the product `DI × SoftSt`, `runEndDPV_prod`, so `DISoftAt` (FALSE,
 `not_diSoftAt`) is replaced by `PLFresh` (EXECUTED) and the open `SoftStOpen`; track C9q: `+sect`'s half alone, no
 `PLFresh`; track C9r: no `SoftStOpen`, `softSt_sect`), `SoftEmitAsk` (`MeanRubOk` per entry; track C9s, W28v's
 patch: from the run's end, `softEmitAsk_of_run` of `MeanRunEnd`; track C9t: `MeanRunEnd` is `meanRunEnd_of`, the run's end of
@@ -57,7 +58,7 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         (GenSf.ofGen gen0) = some (nex, g1) →
       (needOrdAllocRegs ord : CM (Compiler.TreapMap Hoon.mugF) Need) g1.g = some (nedFinal, g2) →
       Nodes (fun _ s => CovNode (Compiler.TreapMap Hoon.mugF) nedFinal less s) 0 nex.laz)
-    (hrc : RunCondAt (S := S) (Map := Compiler.TreapMap Hoon.mugF)) (hbk : BodyKeepAt (S := S) (Map := Compiler.TreapMap Hoon.mugF))
+    (hrc : RunCondAt (S := S) (Map := Compiler.TreapMap Hoon.mugF)) (hbs : BodyStepOpen (S := S) (Map := Compiler.TreapMap Hoon.mugF))
     (hcnt : DISectCount (S := S) (Map := Compiler.TreapMap Hoon.mugF) (CondCk (S := S)))
     (hask : DMOAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) (Γ := Comp.Gen (Compiler.TreapMap Hoon.mugF) × CGoalL S) (AndI DI SoftSt))
     (hF : FinNodeAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
@@ -66,6 +67,7 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     DownPar c.blocks :=
   have hT : ∀ m x, x ∈ Compiler.TreapMap.tap m → HoonMap.get m x.1 = some x.2 :=
     fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx
+  have hbk := bodyKeepAt_runLCS2 hbs
   downPar_finishLFCS2 h hT (fun m => tap_keys_nodup m) (runEndDPV_prod gen0 hrc hbk hcnt) (softEntEnd_of hpre hC hcov)
     (softDonePre_of hpre hC hcov hT (fun m => tap_keys_nodup m) (softEmitAsk_of_run hpre hC (meanRunEnd_of hrc hbk hcnt hask) hF))
     (keyDefFree_pesSt_treap (softCntSt_of hpre hC hcov) hB) hA
