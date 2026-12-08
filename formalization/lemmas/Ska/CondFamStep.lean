@@ -217,6 +217,20 @@ theorem condFam_emit {e : GEl S (List Nat)} {e' : Nat → GEl S (List Nat)} {b :
       · exact Or.inr (Or.inr ⟨s.g.bo, Nat.le_refl _, hlt, Or.inr (hnew _ hw)⟩)
     · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inr h)))
 
+/-- **The riders of a goal with no tree under a new `%next` goal at `o`** (track U15): a register of the old element's
+tree (the riders' roots at the goal's targets, their entries) is one of the new element's at its label, or at `o`. -/
+theorem tw_elEs_noTree {G : CGoalL S} (hG : gTree G = []) {R : List (Lazy S)} {γ γ' : List Nat} {l : Lazy S}
+    {o z q : Nat} (hw : TW (elEs ((G, R, γ) : GEl S (List Nat))) z q) :
+    TW (elEs ((CGoalL.next l (jmp0 o), R, γ') : GEl S (List Nat))) z q ∨
+      TW (elEs ((CGoalL.next l (jmp0 o), R, γ') : GEl S (List Nat))) o q := by
+  obtain ⟨p, hp, hpo, hq⟩ := hw
+  simp only [elEs, hG, List.nil_append, List.mem_flatMap] at hp
+  obtain ⟨l', hl, hp⟩ := hp
+  rcases List.mem_append.mp hp with hp | hp
+  · obtain ⟨t, -, rfl⟩ := List.mem_map.mp hp
+    exact Or.inr (tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl, ⟨_, List.mem_cons_self .., rfl, hq⟩⟩)
+  · exact Or.inl (tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl, ⟨p, List.mem_cons_of_mem _ hp, hpo, hq⟩⟩)
+
 /-- **`brn`: the test's block keeps `CondFam`** (track U14, aim 1): the field `KUStepsGS.brn` at the mark `condPd`,
 at a goal with no tree (`gTree G = []`; the fork path emits the block at `%pick`, C11's `brn` at `Nr = true`), at
 every potential and register list: the mark `rc` comes off the top and is the root register of the new top's tree at
@@ -238,14 +252,7 @@ theorem condFam_brn {G : CGoalL S} (hG : gTree G = []) (b : Blob) (rc : Nat) (R 
         rcases j with ⟨a, t⟩
         simp only at ha; subst ha
         exact jfit_of_get hc.rg hc' (by rw [hpc]; rfl))
-    hpar hn (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => by
-      obtain ⟨p, hp, hpo, hq⟩ := hw
-      simp only [elEs, hG, List.nil_append, List.mem_flatMap] at hp
-      obtain ⟨l, hl, hp⟩ := hp
-      rcases List.mem_append.mp hp with hp | hp
-      · obtain ⟨t, -, rfl⟩ := List.mem_map.mp hp
-        exact Or.inr (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, ⟨_, List.mem_cons_self .., rfl, hq⟩⟩)
-      · exact Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, ⟨p, List.mem_cons_of_mem _ hp, hpo, hq⟩⟩))
+    hpar hn (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => tw_elEs_noTree hG hw)
     fun o q hq => by
       change q ∈ rc :: γ at hq
       rcases List.mem_cons.mp hq with rfl | hq
@@ -277,6 +284,50 @@ theorem condFam_hop (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ
       obtain ⟨l, hl, hw⟩ := tw_elEs_next.mp hw
       exact (tw_treeEs_move hw).imp (fun h => tw_elEs_next.mpr ⟨l, hl, h⟩) fun h => tw_elEs_next.mpr ⟨l, hl, h⟩)
     fun o q hq => Or.inl hq
+
+/-- **`+simple-next` keeps `CondFam`** (track U15): the field `KUStepsG.simpleNext`.  At `%next` nothing changes; at
+`%done` / `%pick` a fresh register `r` (which `CondFam` does not read) and then one block (`don r`, or `brn r z o` to
+the goal's jumps, which fit), an instance of `condFam_emit`: the riders' roots move to the new label
+(`tw_elEs_noTree`), the marks stay. -/
+theorem condFam_simpleNext (goal : CGoalL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (hgj : GoalJ NoA goal) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
+      (liftS (simpleNextL goal)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  obtain ⟨e1, hsf⟩ := liftS_run e
+  -- the block step from the state after the fresh register
+  have step : ∀ (bk : Blob) (G : CGoalL S), gTree G = [] → bk.par = [] → (∀ j ∈ getJmps bk.fin, NoA j) →
+      (∀ j ∈ getJmps bk.fin, j ∈ goalJmps G) → goal = G →
+      (simpleNextL goal : CM Map (NextL S)) s.g = some (⟨ofSure ⟨Need.this s.g.re, HoonSet.empty⟩, jmp0 s.g.bo⟩,
+        ({ s.g with re := s.g.re + 1 } : Comp.Gen Map).emitted bk) →
+      CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs) s' := by
+    intro bk G hG hpar hn hjG hgo hsn
+    subst hgo
+    rw [hsn] at e1
+    obtain ⟨rfl, hg'⟩ := Prod.mk.inj (Option.some.inj e1)
+    have e2 : liftS (emit bk : CM Map Nat) (⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ : GenSf Map) = some (s.g.bo, s') := by
+      rcases s' with ⟨g', sf'⟩
+      simp only at hg' hsf
+      subst hg' hsf
+      simp only [liftS, emit_apply]; rfl
+    exact condFam_emit (e := (goal, R, γ)) (e' := fun o => (CGoalL.next (ofSure ⟨Need.this s.g.re, HoonSet.empty⟩) (jmp0 o), R, γ))
+      (P := fun _ => True) (ri := []) (D := noD) (X := fun _ => [])
+      (fun s1 _ hc1 j hj => hc1.jf _ (List.mem_cons_self ..) j (hjG j hj)) hpar hn
+      (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => tw_elEs_noTree hG hw) (fun o q hq => Or.inl hq)
+      _ _ _ trivial e2 ⟨(RGK.ofQM QM.re') s.g s.g.re _ hc.rg (re_apply s.g), hc.jf, hc.bo, hc.lz, hc.why⟩
+      (gxd_of_gxl (gxl_nil _))
+  cases goal with
+  | next laz th =>
+    obtain ⟨rfl, hg'⟩ := Prod.mk.inj (Option.some.inj e1)
+    exact hc.ofG hg'.symm
+  | done =>
+    exact step ⟨[], [], Termin.don s.g.re⟩ CGoalL.done rfl rfl (fun j hj => by simp [getJmps] at hj)
+      (fun j hj => by simp [getJmps] at hj) rfl (by
+        rcases s with ⟨⟨re, bo, id, drop, blocks, tags, cond⟩, soft⟩; cases drop <;> rfl)
+  | pick y n =>
+    exact step ⟨[], [], Termin.brn s.g.re y n⟩ (CGoalL.pick y n) rfl rfl
+      (fun j hj => hgj j (by simpa [getJmps, goalJmps] using hj)) (fun j hj => by simpa [getJmps, goalJmps] using hj) rfl
+      (by rcases s with ⟨⟨re, bo, id, drop, blocks, tags, cond⟩, soft⟩; cases drop <;> rfl)
 
 /-- **`forl`: `+forl` at the collapse mark keeps `CondFam`** (track U15): the field `KUStepsG.forl` at C11's mark
 `Ac = some condPd`.  `+forl r o` emits three new blocks only (`forl_apply`): `barg` with the parameter `r`, so the mark
@@ -361,6 +412,16 @@ theorem gBlind_DI {Γ : Type} : GBlind (S := S) (Γ := Γ) (DI (Map := Map)) := 
 #print axioms condFam_neutral
 #print axioms kuStepsIS_condFam
 #print axioms condFam_brn
+#check @condFam_emit
+#check @tw_elEs_noTree
+#check @tw_treeEs_move
+#check @condFam_hop
+#check @condFam_simpleNext
+#check @condFam_forl
+#print axioms condFam_emit
+#print axioms condFam_hop
+#print axioms condFam_simpleNext
+#print axioms condFam_forl
 
 end Raw
 end SkaModel

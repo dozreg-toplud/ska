@@ -12,7 +12,7 @@ Track U15: the n-ary side runs at C11's switches, the collapse mark `Ac = some c
 register on the top's ghost until `+forl` or `inc` defines it) and `Nr = true` (`same` / `sameS` admit no `cond`
 writer, `brn` is asked at `%pick` only).  There the step facts are ONE premise, `CondStepOpen Rk g0 rid laz0`, the
 fields of `KUStepsGS` that are not proved: `same`, `sameS` (`kuStepsIS_condFam`), `brn` (`condFam_brn`), `hop`
-(`condFam_hop`), `forl` at the mark (`condFam_forl`), the stack
+(`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`), the stack
 laws `leap`, `drop` (`condFam_leap`, `condFam_drop`), `rst`, `ckAny` (at `Ck = True`) and the fields that are `True`
 at these switches are proved (`CondStepOpen.steps`).  The clause the premise keeps, with the atom register pending,
 is EXECUTED after EVERY step at every head (U13's mask F, `checks/Ska/SectCondFamStep.lean`).  The unary side
@@ -49,9 +49,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
       (liftS (intoL nex axe)) noD (fun _ => [])
       (fun x => CondFam g0 rid laz0 ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs))
-  simpleNext : ∀ (goal : CGoalL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), GoalJ NoA goal →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
-      (liftS (simpleNextL goal)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
   pastIf : ∀ (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
@@ -144,7 +141,8 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
-(`condFam_brn`), `hop` (`condFam_hop`), `forl` at the mark (`condFam_forl`), the stack laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`. -/
+(`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`), the stack
+laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`. -/
 theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
@@ -154,7 +152,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   forl r o laz th R γ Gs hth := condFam_forl r o laz th R γ Gs hth
   split := h.split
   into := h.into
-  simpleNext := h.simpleNext
+  simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg
   pastIf := h.pastIf
   lazyBound := h.lazyBound
   copyAll := h.copyAll
