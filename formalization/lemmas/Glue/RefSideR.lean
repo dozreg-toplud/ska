@@ -162,7 +162,7 @@ theorem contractR_of {Ar : ArmsP} {N : LongB FinMap → Noun → Noun → Needs}
   obtain ⟨l0, t0⟩ := hT0 long jets hot b m s0 hI hT e0
   have ho := sameO_of_total hop (hL.uniR long jets hot b m s hI hT hr) (hL.uni0 long jets hot b m s0 hI hT e0) hs l0 t0
   obtain ⟨hc, hn⟩ := h0 long jets hot b m s0 hI hT e0
-  refine ⟨bellContract_ringSameN ho hc.toAt, fun hm => ?_⟩
+  refine ⟨bellContract_ringSameN ho (hc.mono (Nat.zero_le _)), fun hm => ?_⟩
   obtain ⟨n1, n2⟩ := hn hm
   exact ⟨ho.2.2.trans n1, ho.2.1.trans n2⟩
 

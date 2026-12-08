@@ -86,7 +86,7 @@ theorem minkF_atom (lib : Lib) (gul : Noun) (j : Nat) (t : Trace) (u : Noun) (a 
 theorem OracleFwd.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs} {O : Oracle σ}
     {n n' : Nat} (h : OracleFwd lib Inv ν O n) (hI : ∀ x, Inv' x → Inv x) (hn : n' ≤ n) :
     OracleFwd lib Inv' ν O n' :=
-  oracleFwdAt_iff.1 ((oracleFwdAt_iff.2 h).weaken hI hn hn)
+  OracleFwdAt.weaken h hI hn (by omega)
 
 theorem OracleBwd.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs} {O : Oracle σ}
     (h : OracleBwd lib Inv ν O) (hI : ∀ x, Inv' x → Inv x) : OracleBwd lib Inv' ν O :=
@@ -135,16 +135,17 @@ theorem toneRel_mink_self (lib : Lib) (N : Needs) {gul : Noun} {n : Nat} {s f : 
 /-- **The interpreter answers what `+mink` computes, two levels per fuel** (track S5; the top since
 track S6).  With `L` levels of calls, it answers the n-ary calls that `+mink` runs with less than
 `L / 2` fuel, and the calls by subject and the indirect calls that it runs with less than
-`(L + 1) / 2`.  A call by subject at `j` runs code by subject, which asks the oracle at `j` and `j`
-(`slackOf true = 0`); an n-ary call at `j` runs n-ary code, which asks it at `j` and `j + 1` (its
-fall, `slackOf false = 1`): both are met one level down. -/
+`L / 2 + L % 2 = (L + 1) / 2` (the oracle at `L / 2` with slack `L % 2`).  A call by subject at `j`
+runs code by subject, which asks the oracle at `j` with slack `slackOf true = 0`; an n-ary call at `j`
+runs n-ary code, which asks it at `j` with slack `slackOf false = 1` (its fall): both are met one
+level down. -/
 theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) :
-    ∀ L, OracleFwdAt lib InvC (needOf poke) (interp lib poke L) (L / 2) ((L + 1) / 2) := by
+    ∀ L, OracleFwdAt lib InvC (needOf poke) (interp lib poke L) (L / 2) (L % 2) := by
   intro L
   induction L with
   | zero => exact ⟨fun _ _ m _ _ _ _ _ _ _ _ hj => by cases m <;> simp at hj,
-                   fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)⟩
+                   fun _ _ _ _ _ _ _ hj => by simp at hj⟩
   | succ L ih =>
     have hsteps := interp_steps lib hS.toPokeSteps L
     constructor
@@ -157,7 +158,7 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
       rw [← hneed] at hvals
       obtain ⟨hfwd, -⟩ := hbc s hfit vals hvals
       have hF' : OracleFwdAt lib (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke L) j (j + slackOf m) :=
+          (interp lib poke L) j (slackOf m) :=
         ih.weaken (fun _ hx => hx.1) (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
           (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
       obtain ⟨ton, st', hrun, hrel⟩ :=
@@ -186,8 +187,7 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
         obtain ⟨ton, st', hrun, hrel⟩ :=
           hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
             (interp lib poke L) j gul [] [] r (fun _ hx => hx.2) (hsteps.from _)
-            ((ih.weaken (fun _ hx => hx.1) (show j ≤ L / 2 by omega) (show j ≤ (L + 1) / 2 by omega)).toFwd
-              (Nat.le_refl _))
+            (ih.weaken (fun _ hx => hx.1) (show j ≤ L / 2 by omega) (show j + 0 ≤ L / 2 + L % 2 by omega))
             hmink st1 ⟨hI1, Needs.le_refl _⟩ Forall2.nil
         refine ⟨ton, st', ?_, hrel⟩
         simp only [interp]
@@ -202,9 +202,9 @@ theorem interp_fwd_of_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
     OracleFwd lib InvC (needOf poke) (interp lib poke (2 * k)) k := by
   have h := interp_fwd_at lib hS hF (2 * k)
   have e1 : 2 * k / 2 = k := by omega
-  have e2 : (2 * k + 1) / 2 = k := by omega
+  have e2 : 2 * k % 2 = 0 := by omega
   rw [e1, e2] at h
-  exact oracleFwdAt_iff.1 h
+  exact h
 
 /-! ## The backward direction -/
 

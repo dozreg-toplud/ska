@@ -129,12 +129,15 @@ theorem finishLUC_this {S : Type} [Comp.HoonSet S] {env : Comp.CallEnv} {nm : No
 /-! ## `+optimize` keeps the contract -/
 
 /-- **A pass that keeps the code keeps the contract**, when every entry of
-the contract has `EntryOK`. -/
-theorem bellContract_of_keeps {lib : Lib} {N : Needs} {b : Bell} {m : Bool} {s s' : Straight Map}
-    (hc : BellContract lib N b m s) (hk : Opt.Keeps s s')
+the contract has `EntryOK`; at every slack `k` (track S7: `BellContract`, what
+the classes prove, at `0`; `BellContractAt`, what `Sound` asks, at
+`slackOf m`). -/
+theorem bellContract_of_keeps {lib : Lib} {N : Needs} {k : Nat} {b : Bell} {m : Bool}
+    {s s' : Straight Map}
+    (hc : SlackContract lib N k b m s) (hk : Opt.Keeps s s')
     (he : ∀ x, SkaModel.Fits b.less x → ∀ args, (if m then some [x] else SkaModel.split s.need x) = some args →
       ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace), Opt.EntryOK lib O s gul st args t) :
-    BellContract lib N b m s' := by
+    SlackContract lib N k b m s' := by
   obtain ⟨hneed, -, -, hrun⟩ := hk
   intro x hx args hargs
   have hargs' : (if m then some [x] else SkaModel.split s.need x) = some args := by rw [← hneed]; exact hargs

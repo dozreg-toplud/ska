@@ -126,16 +126,16 @@ theorem contractBwd_ringSame {s f : Noun} {args : List Noun} {c c' : Straight Ma
   rw [Comp.execEntry_ringEq h] at e
   exact hc σ Inv ν O gul ti tm h1 h2 h3 st ton st' hst hfr e
 
-theorem bellContract_ringSameN {b : Bell} {m : Bool} {c c' : Straight Map} (h : RingSameN c c')
-    (hc : BellContractAt lib N b m c') : BellContractAt lib N b m c := by
+theorem bellContract_ringSameN {k : Nat} {b : Bell} {m : Bool} {c c' : Straight Map} (h : RingSameN c c')
+    (hc : SlackContract lib N k b m c') : SlackContract lib N k b m c := by
   intro s hs args ha
   rw [h.2.1] at ha
   obtain ⟨h1, h2⟩ := hc s hs args ha
   exact ⟨contractFwd_ringSame h.1 h1, contractBwd_ringSame h.1 h2⟩
 
 /-- **A cached straight's contract from its reference form's.** -/
-theorem bellContract_sameO {b : Bell} {m : Bool} {s0 s : Straight Map} (h : SameO A s0 s)
-    (hc : BellContractAt lib N b m (A.optimize s)) : BellContractAt lib N b m (A.optimize s0) :=
+theorem bellContract_sameO {k : Nat} {b : Bell} {m : Bool} {s0 s : Straight Map} (h : SameO A s0 s)
+    (hc : SlackContract lib N k b m (A.optimize s)) : SlackContract lib N k b m (A.optimize s0) :=
   bellContract_ringSameN h hc
 
 end Contract
