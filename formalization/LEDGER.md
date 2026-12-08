@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFragLabs` FALSE UNDER `shapeOK` TOO: `shapeDeep`; THE PLACES RUN INVARIANT (track B18, 2026-12-09, continuation
+  of B17, `reports-2026-12-09/track-B18.md`; b9537a3b .. 282bbd55).  `shapeOK` treats a call as fine and its `noSix`
+  does not count a `%6` inside a call, so a root fork reaches a hinted non-`consShape` part, `+past` parks it and
+  `+copy` merges the parked and unparked copies: labels repeat.  WITNESSES at `cxEnvT`: `[2 [7 [[[0 1] CALL] [0 1]] [6
+  [0 2] [0 2] [0 3]]] [1 k] bl]` (labels `[12,5,6,10,5,6]`), `[7 [[[0 1] CALL] [0 1]] [2 [6 ..] [1 k] bl]]`.  EXECUTED
+  (`checks/Glue/BakeDirHot.lean`): 2,862 of 17,920 such nomms repeat; the 2,016 passing `Comp.shapeDeep` (`shapeOK` at
+  every depth, the calls' `%6` counted) are all apart.  `DirFrag` and `DirFragLabs` ask `shapeDeep`; all 84 members
+  have it (`#guard`).  NOTE for `inFrag`: reachable code beyond the corpus that fails `shapeDeep` needs another class.
+  `sixCold` moved to `Comp`.  New `Ska/CompGenPlaceRun.lean`, `Ska/CompGenPlaceInd.lean`: `RunPL` (no ghost in the
+  result; `placed_extend`), `labUniq_of_nodup`, `rf_fresh`, `pastL_place`, `copyL_place`, `copyAll_place`,
+  `splitL_place`, `intoL_place`, `binPL`, `halvesPL`, `binSurePL`, the three `%6` branches, `sixNextLC_PL`, under the
+  named `PlaceSteps` (`+fork`'s trees fresh and apart, `+leap` keeping places and nodup; C).  The induction
+  `runPL_runLC` is drafted (`b18/CompGenPlaceTop-wip.lean`), not built.  Axioms [propext, Classical.choice, Quot.sound].
 - `noNone` UNDER A FLAG; THE POISON CERTIFICATE THROUGH THE FINAL PASS (track H6, 2026-12-09, continuation of H5,
   `reports-2026-12-09/track-H6.md`; 2dfb54a1 .. 43888aed).  `noNone` under one flag `nn` of `BlocksOKA`, `InvA`, `KPA`,
   `RunG`, `RunGX`, `RunA`, `KerfA`, `KerfG`, `MtlPost`, `TopKerfA`, `StraightA` (every lemma for every `nn`, the old
