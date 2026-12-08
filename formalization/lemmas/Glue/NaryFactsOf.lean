@@ -40,11 +40,12 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The run facts with no finish in them** (named premises; global): the cond fact of the run at
 every sub-run (`RunCondAt`, I; under `CondStepOpen`, lines U and C11), the count at `+sect`
-(`DISectCount CondCk`, I; C13), the state facts of the mean run's product (`DMOAsk`, STATE; EXECUTED,
+(`DISectDefs CondCk`, I, executed by C14 at every `+sect`; C13 replaced `DISectCount` by it in
+`downPar_finishLFCS2_treap`), the state facts of the mean run's product (`DMOAsk`, STATE; EXECUTED,
 C9t), and the one per-pass fact of the optimizer's loop (`MidKeeps`, SIM; O50). -/
 structure RunGlobals : Prop where
   rc : Raw.RunCondAt (S := CSet) (Map := TreapMap mugF)
-  cnt : Raw.DISectCount (S := CSet) (Map := TreapMap mugF) (Raw.CondCk (S := CSet))
+  cnt : Raw.DISectDefs (S := CSet) (Map := TreapMap mugF) (Raw.CondCk (S := CSet))
   ask : Raw.DMOAsk (S := CSet) (Map := TreapMap mugF) (Γ := Comp.Gen (TreapMap mugF) × Comp.CGoalL CSet)
     (Raw.AndI Raw.DI Raw.SoftSt)
   mid : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)
