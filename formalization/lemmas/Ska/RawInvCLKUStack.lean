@@ -69,7 +69,7 @@ theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (
   fork _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   forkSure _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   sect _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  hopJoin _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := List.cons_ne_nil _ _
+  hopJoin _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := List.cons_ne_nil _ _
   pastFork _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   lazyShut _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   kerf _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
@@ -214,8 +214,11 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'))
     (hhopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)), BlobOk true b0 Option.none Op → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk true b Option.none Op →
-      (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
+      (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 →
+      (∀ laz th, G ≠ CGoalL.next laz th) → b0.body = [] → b.body = [] → ∀ (s : GenSf Map) y s1 n s',
       liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
+      TpOn Tp (∃ sp : GenSf Map, DI ((G, R, γ) :: Gs) sp ∧ DI ((G, [], γ1) :: (G, [], γ) :: (G, R, pkG Tp Pm γ) :: Gs) sp ∧
+        sp.g.bo ≤ s.g.bo ∧ sp.g.re ≤ s.g.re) →
       DI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, pkG Tp Pm γ) :: Gs) s →
       TpImp Tp γ1 (TpImp Tp γ (DI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s')))
     (hpastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)

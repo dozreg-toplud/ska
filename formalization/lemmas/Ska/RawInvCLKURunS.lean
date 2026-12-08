@@ -1356,11 +1356,19 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
   /-- Track C9g (C10b 7.1, option (b)): branch 0's hop and the join of `%6` on a goal with no register as ONE
   step (the join alone is false at `DI`: its hop may make a label reached that branch 0's tree reads).  Track CU4
   (D4): at `Nr = true` the goal `G` holds no register (`sarG G = []`, what the one call site `kur_n6G` has): the
-  step drops `G`'s tree, and a family that reads every tree of the stack does not hold past it otherwise. -/
+  step drops `G`'s tree, and a family that reads every tree of the stack does not hold past it otherwise.  Track CU5
+  (CALC-JOIN, DF3's ask): the step is also given what the one call site has in hand: `G` is no `%next` goal, the two
+  blocks have no body, and, under a top predicate (`TpOn Tp`), the state `sp` the `%6` parked its goal at: the family
+  there before the park (the unparked ghost `γ`) and at branch 1's start (parked, branch 1's ghost `γ1` on top), with
+  the one relation the calculus carries over the two branch runs: `bo` and `re` of `sp` are at most those of `s` (the
+  state before branch 0's hop).  The calculus holds NO frame of the blocks over the two runs. -/
   hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), BlobOk Hh b0 Option.none Op → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk Hh b Option.none Op →
-    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → (Nr = true → sarG G = []) → ∀ (s : σ) y s1 n s',
+    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → (Nr = true → sarG G = []) →
+    (∀ laz th, G ≠ CGoalL.next laz th) → b0.body = [] → b.body = [] → ∀ (s : σ) y s1 n s',
     lf (emit b0 : CM Map Nat) s = some (y, s1) → lf (emit b : CM Map Nat) s1 = some (n, s') →
+    TpOn Tp (∃ sp, I ((G, R, γ) :: Gs) sp ∧ I ((G, [], γ1) :: (G, [], γ) :: (G, R, pkG Tp Pm γ) :: Gs) sp ∧
+      (π sp).bo ≤ (π s).bo ∧ (π sp).re ≤ (π s).re) →
     OkSel Ok (π s) b0.body (OkSel Ok (π s1) b.body (I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, pkG Tp Pm γ) :: Gs) s)) →
     TpImp Tp γ1 (TpImp Tp γ (I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'))
   /-- Track DF2 (CALC-DF): under a top predicate the goal of a `%6` at a goal with no register is parked with the mark

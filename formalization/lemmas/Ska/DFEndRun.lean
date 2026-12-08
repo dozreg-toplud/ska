@@ -283,7 +283,7 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
     (hforkSure := fun laz th R γ Gs _ hn s x s' e D _ =>
       dfGS_forkSure laz th R γ (on γ) (hon γ) Gs [] [] (tw_entries_none hn) s x s' e D.1 D.2)
     (hsect := H.sect)
-    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D hm1 hm =>
+    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 _ _ _ s y s1 n s' e0 e1 _ D hm1 hm =>
       dfGS_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ (on γ) Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D.1 D.2 hm1 hm
         (H.join b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D))
     (hpastFork := fun cod laz nom G R γ Gs s x s' e D => dfGS_pastFork cod laz nom G R γ Gs s x s' e D)

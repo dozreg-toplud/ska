@@ -677,7 +677,7 @@ theorem kuStepsGS_bodyFam :
       · exact Or.inl (i.ent _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) q
           (List.mem_append_right _ hq))
     · exact Or.inl (i.ent e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) q hq)
-  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf _ s y s1 n s' e0 e i := by
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf _ _ _ _ s y s1 n s' e0 e _ i := by
     have i1 : BodyFam g0 E ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s1 :=
       i.nc (NC.emit' hb0 hj0) e0 i.same
     obtain ⟨rfl, -⟩ := emit_lab (liftS_run e0).1

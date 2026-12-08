@@ -438,6 +438,19 @@ theorem kur_rideA {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     kurT π A P ri m Q ro D X (fun x s' => ∃ s, A s ∧ P s ∧ GXD D (π s) (X s ++ ri) ∧ m s = some (x, s')) :=
   fun s x s' p e => let ⟨l, b, c, q, _⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨s, a, p, gx, e⟩⟩
 
+/-- **A state the run is past, with a fact `A` there** (track CU5, CALC-JOIN): `bo` and `re` of it are at most the
+state's.  The one relation between two states the calculus carries over a run. -/
+@[reducible] def PastSt {σ : Type} (π : σ → Comp.Gen Map) (A : σ → Prop) (s : σ) : Prop :=
+  ∃ sp, A sp ∧ (π sp).bo ≤ (π s).bo ∧ (π sp).re ≤ (π s).re
+
+/-- **A past state rides along** (track CU5, CALC-JOIN): every step's count says `bo` and `re` grow, so a state the
+run is past stays past (`+hop-join` of `%6` reads the state its goal was parked at). -/
+theorem kur_past {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J : α → σ → Prop} (A : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
+    kurT π (fun s => I s ∧ PastSt π A s) P ri m Q ro D X (fun x s' => J x s' ∧ PastSt π A s') :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e
+    ⟨l, b, c, q, fun a gx => ⟨i a.1 gx, let ⟨sp, a', b', l'⟩ := a.2; ⟨sp, a', Nat.le_trans b' b, Nat.le_trans l' l⟩⟩⟩
+
 /-- **The start pinned** (track C9j): a triple from each start `s0`, with `I` and the pre at `s0` riding as a
 constant and the start recorded, is a triple (`kur_ride` carries both to a later step). -/
 theorem kur_pinI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
@@ -728,6 +741,16 @@ theorem TpImp.app {Γ : Type} {Tp : Option (Γ → Prop)} {γ : Γ} {X : Prop} (
   cases Tp with
   | none => exact h
   | some _ => exact h ht
+
+theorem TpOn.of {Γ : Type} {Tp : Option (Γ → Prop)} {X : Prop} (h : X) : TpOn Tp X := by
+  cases Tp with
+  | none => trivial
+  | some _ => exact h
+
+theorem TpOn.imp {Γ : Type} {Tp : Option (Γ → Prop)} {X Y : Prop} (f : X → Y) (h : TpOn Tp X) : TpOn Tp Y := by
+  cases Tp with
+  | none => trivial
+  | some _ => exact f h
 
 theorem TpImp.of {Γ : Type} {Tp : Option (Γ → Prop)} {γ : Γ} {X : Prop} (h : TpSel Tp γ → X) : TpImp Tp γ X := by
   cases Tp with
@@ -1853,6 +1876,9 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @kur_reset
 #check @kur_ride
 #check @kur_rideA
+#check @kur_past
+#check @TpOn.of
+#check @TpOn.imp
 #check @kur_pinI
 #check @kur_preIA
 #check @kur_rideRead
