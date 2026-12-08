@@ -334,12 +334,83 @@ theorem lazRegs_lt {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ
     exact Or.inl ⟨e', he', rfl, (mem_flatten _ _).mpr (by rw [h2]; exact hy)⟩
   exact St.vlt _ y (Or.inr hm)
 
+/-- **`+kern` as a walk relation** (track O51k; the shared part of `+kerf` and `+lazy-shut`): from a state with
+no key at or above `re`, the tree's registers below `re` and the root `o` no soft key, `+kern o laz` takes the
+fresh `r` (`re`) and walks the tree: a `WalkR` from the tree to the new tree `(o, %this r)` (the reads of `r` at
+`o` moved into it, `WalkR.rdMove`), the proxies of `r` at the other walked labels exempt (`KernPx`), each a key
+of the final `cond` other than itself and below the final `re`. -/
+theorem kern_walkR [MapKeys Map] {o r : Nat} {laz : Lazy S} {s s' : GenSf Map} (e : kernS o laz s = some (r, s'))
+    (hd : s.g.drop = false) (hcl : CondLt s.g)
+    (hSl : ∀ e ∈ (o, laz) :: entries laz, ∀ y, NMem e.2.sure.ned y → y < s.g.re)
+    (hso : HoonMap.get s.soft o = Option.none) :
+    r = s.g.re ∧ ∃ P X, WalkR (fun e => e ∈ (o, laz) :: entries laz) ((o, laz) :: entries laz)
+      [(o, ofSure ⟨Need.this r, HoonSet.empty⟩)] P X s.g s'.g (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond) ∧
+      ReqGrow X P s.soft s'.soft (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond) ∧
+      ∀ k z, KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond k z → unproxy s'.g.cond z ≠ z ∧ z < s'.g.re := by
+  unfold kernS at e
+  obtain ⟨r0, s3, e3, e2⟩ := cms_bind_some e
+  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+  rw [re_apply] at e3'
+  simp only [Option.some.injEq, Prod.mk.injEq] at e3'
+  obtain ⟨rfl, rfl⟩ := e3'
+  obtain ⟨ss, s4, hg, e2⟩ := cms_bind_some e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
+  have hd3 : ({ s.g with re := s.g.re + 1 } : Comp.Gen Map).drop = false := hd
+  split at e2
+  · rename_i hdd; exact absurd hdd (by simp [hd])
+  obtain ⟨u, s5, e4, e2⟩ := cms_bind_some e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
+  cases u
+  refine ⟨rfl, ?_⟩
+  -- the walk from the state after `r`
+  obtain ⟨P, X, M0, A0⟩ := wk_walkLazy
+    (nodeW1_kern o s.g.re (fun e => e ∈ (o, laz) :: entries laz) (s.g.re + 1) (Nat.lt_succ_self _)
+      fun e he y hy => Nat.lt_succ_of_lt (hSl e he y hy))
+    (kernEx_mono _ _ _) o laz ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ s5 e4 hd3 (fun e he => he) (Nat.le_refl _)
+    (fun y v h => Nat.lt_succ_of_lt (hcl y v h))
+  -- `r` itself: the new tree at `o`
+  have Ma : WalkR (fun e => e ∈ (o, laz) :: entries laz) [] [(o, ofSure ⟨Need.this s.g.re, HoonSet.empty⟩)]
+      (fun _ => []) noAsk s.g { s.g with re := s.g.re + 1 }
+      (KernEx (fun e => e ∈ (o, laz) :: entries laz) o s.g.re s5.g.cond) :=
+    { le := Nat.le_succ _
+      cond := fun y hy => absurd rfl hy
+      bo := rfl
+      drop := rfl
+      prep := prep_nil _
+      wr := fun k d hd => by simp [defsOf] at hd
+      rd := fun k y hy => hy.elim
+      cov := fun e he => absurd he List.not_mem_nil
+      ent := fun e he => by
+        rw [List.mem_singleton] at he; subst he
+        refine ⟨⟨(o, laz), List.mem_cons_self .., rfl⟩, fun y hy => Or.inr ?_⟩
+        have hy' : y = s.g.re := hy
+        subst hy'
+        exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
+      ask := fun _ _ _ hp => absurd hp List.not_mem_nil }
+  have M1 := (Ma.seq M0).congr (La' := (o, laz) :: entries laz)
+    (Lc' := [(o, ofSure ⟨Need.this s.g.re, HoonSet.empty⟩)]) (fun e he => by simpa using he) (fun e => by simp)
+  have M := M1.rdMove (E' := KernPx (fun e => e ∈ (o, laz) :: entries laz) o s.g.re s5.g.cond)
+    fun k y _ h => h.imp_left fun ⟨hk, hy⟩ =>
+      ⟨(o, ofSure ⟨Need.this s.g.re, HoonSet.empty⟩), List.mem_singleton_self _, hk.symm, hy⟩
+  have A := ((ReqGrow.refl (fun _ => []) s.soft).seq A0).mono
+    (E' := KernPx (fun e => e ∈ (o, laz) :: entries laz) o s.g.re s5.g.cond)
+    fun k c p hc _ h => h.elim (fun ⟨hk, _⟩ => by rw [hk, hso] at hc; cases hc) Or.inr
+  refine ⟨_, _, M, A, ?_⟩
+  rintro k z ⟨-, -, l, hz⟩
+  have hu : unproxy s5.g.cond z = s.g.re := by simp [unproxy, hz]
+  refine ⟨fun e => ?_, M.condLt hcl z _ hz⟩
+  rw [hu] at e
+  subst e
+  have h0 : HoonMap.get s5.g.cond s.g.re = HoonMap.get ({ s.g with re := s.g.re + 1 } : Comp.Gen Map).cond s.g.re :=
+    Classical.byContradiction fun e2 => absurd (M0.cond _ e2).1 (by simp)
+  rw [hz] at h0
+  have h1 : HoonMap.get s.g.cond s.g.re = Option.none := hcl.none (Nat.le_refl _)
+  rw [← h0] at h1; cases h1
+
 /-- **`hkerf` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51k):
-`+kerf` is `dfG_hop` to the fresh `o` (`nex.th`'s target an entry: `hent`), then `+kern`: the fresh `r` (a
-`WalkR` that outputs the new tree `(o, %this r)`), then the walk of the goal's tree at `o` (`wk_walkLazy` at
-`nodeW1_kern`; the reads of `r` at `o` move into the new tree, the proxies of `r` at the other walked labels
-stay exempt, `KernPx`); `dfGS_hopWalk` over them.  ONE premise `hC`: `CandC` at `KernPx` (KIND: run fact;
-EXECUTED as `candL`, track O51j, 646 of 646 walked calls). -/
+`+kerf` is `dfG_hop` to the fresh `o` (`nex.th`'s target an entry: `hent`), then `+kern` at `o`
+(`kern_walkR`); `dfGS_hopWalk` over them.  ONE premise `hC`: `CandC` at `KernPx` (KIND: run fact; EXECUTED as
+`candL`, track O51j, 646 of 646 walked calls). -/
 theorem dfGS_kerf [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hn : NoA nex.th) (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s'))
     (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
@@ -356,72 +427,18 @@ theorem dfGS_kerf [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) 
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
   have hg1 := (emit_eq e1 St.drop).2
   have ho1 : o1 = s.g.bo := (emit_eq e1 St.drop).1
-  have hd1 : g1.drop = false := by rw [hg1]; exact St.drop
-  have hcl1 : CondLt g1 := by rw [hg1]; exact condLt_of D.toDFSt St
-  have hre1 : g1.re = s.g.re := by rw [hg1]
   have hbo1 : g1.bo = s.g.bo + 1 := by rw [hg1]
-  unfold kernS at e2
-  obtain ⟨r0, s3, e3, e2⟩ := cms_bind_some e2
-  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
-  rw [re_apply] at e3'
-  simp only [Option.some.injEq, Prod.mk.injEq] at e3'
-  obtain ⟨rfl, rfl⟩ := e3'
-  obtain ⟨ss, s4, hg, e2⟩ := cms_bind_some e2
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
-  have hd3 : ({ g1 with re := g1.re + 1 } : Comp.Gen Map).drop = false := hd1
-  split at e2
-  · rename_i hdd; exact absurd hdd (by simp [hd1])
-  obtain ⟨u, s5, e4, e2⟩ := cms_bind_some e2
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
-  cases u
-  -- the walk from the state after `r`
-  have hSl : ∀ e ∈ (o1, nex.laz) :: entries nex.laz, ∀ y, NMem e.2.sure.ned y → y < g1.re + 1 :=
-    fun e he y hy => by
+  have hcl0 : CondLt s.g := condLt_of D.toDFSt St
+  obtain ⟨-, P, X, M, A, hEp⟩ := kern_walkR (s := ⟨g1, s.soft⟩) e2 (by rw [hg1]; exact St.drop)
+    (by show CondLt g1; rw [hg1]; exact hcl0)
+    (fun e he y hy => by
       have := lazRegs_lt (laz := nex.laz) (th := nex.th) St o1 e he y hy
-      omega
-  obtain ⟨P, X, M0, A0⟩ := wk_walkLazy
-    (nodeW1_kern o1 g1.re (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) (g1.re + 1) (Nat.lt_succ_self _) hSl)
-    (kernEx_mono _ _ _) o1 nex.laz ⟨{ g1 with re := g1.re + 1 }, s.soft⟩ s5 e4 hd3 (fun e he => he) (Nat.le_refl _)
-    (fun y v h => Nat.lt_succ_of_lt (hcl1 y v h))
-  -- `r` itself: the new tree at `o`
-  have Ma : WalkR (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) [] [(o1, ofSure ⟨Need.this g1.re, HoonSet.empty⟩)]
-      (fun _ => []) noAsk g1 { g1 with re := g1.re + 1 }
-      (KernEx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond) :=
-    { le := Nat.le_succ _
-      cond := fun y hy => absurd rfl hy
-      bo := rfl
-      drop := rfl
-      prep := prep_nil _
-      wr := fun k d hd => by simp [defsOf] at hd
-      rd := fun k y hy => hy.elim
-      cov := fun e he => absurd he List.not_mem_nil
-      ent := fun e he => by
-        rw [List.mem_singleton] at he; subst he
-        refine ⟨⟨(o1, nex.laz), List.mem_cons_self .., rfl⟩, fun y hy => Or.inr ?_⟩
-        have hy' : y = g1.re := hy
-        subst hy'
-        exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
-      ask := fun _ _ _ hp => absurd hp List.not_mem_nil }
-  have M1 := (Ma.seq M0).congr (La' := (o1, nex.laz) :: entries nex.laz)
-    (Lc' := [(o1, ofSure ⟨Need.this g1.re, HoonSet.empty⟩)]) (fun e he => by simpa using he) (fun e => by simp)
-  have M := M1.rdMove (E' := KernPx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond)
-    fun k y _ h => h.imp_left fun ⟨hk, hy⟩ =>
-      ⟨(o1, ofSure ⟨Need.this g1.re, HoonSet.empty⟩), List.mem_singleton_self _, hk.symm, hy⟩
-  have A := ((ReqGrow.refl (fun _ => []) s.soft).seq A0).mono
-    (E' := KernPx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond)
-    fun k c p hc _ h => h.elim (fun ⟨hk, _⟩ => absurd (St.soft k c hc).1 (by rw [hk, ho1]; exact Nat.lt_irrefl _)) Or.inr
-  have hEp : ∀ k z, KernPx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond k z →
-      unproxy s5.g.cond z ≠ z ∧ z < s5.g.re := by
-    rintro k z ⟨-, -, l, hz⟩
-    have hu : unproxy s5.g.cond z = g1.re := by simp [unproxy, hz]
-    refine ⟨fun e => ?_, M.condLt hcl1 z _ hz⟩
-    rw [hu] at e
-    subst e
-    have h0 : HoonMap.get s5.g.cond g1.re = HoonMap.get ({ g1 with re := g1.re + 1 } : Comp.Gen Map).cond g1.re :=
-      Classical.byContradiction fun e2 => absurd (M0.cond _ e2).1 (by simp)
-    rw [hz] at h0
-    have h1 : HoonMap.get g1.cond g1.re = Option.none := hcl1.none (Nat.le_refl _)
-    rw [← h0] at h1; cases h1
+      show y < g1.re
+      rw [hg1]; exact this)
+    (by
+      cases hc : HoonMap.get s.soft o1 with
+      | none => rfl
+      | some c => exact absurd (St.soft o1 c hc).1 (by rw [ho1]; exact Nat.lt_irrefl _))
   exact dfGS_hopWalk nex R R γ Gs hn s (Rest := fEs R o1) e1 M A
     (fun z q => by
       rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
@@ -434,12 +451,56 @@ theorem dfGS_kerf [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) 
     (fun e he => by rw [List.mem_singleton] at he; subst he; rw [hbo1, ho1]; exact Nat.lt_succ_self _)
     D St hent hEp hC
 
+/-- **`hlazyShut` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51k): a small rider stays; a big
+one is `+kern` at the goal's target `o` (`kern_walkR`; `o` is a target, so no soft key, `DFSt.ent`), the
+rider's tree replaced by `(o, %this r)`: `dfGS_merge`.  ONE premise `hC`: `CandC` at `KernPx` for the run of
+`+kern` (KIND: run fact; EXECUTED as `candL`, track O51j, the 158 walked `+lazy-shut` calls among 646). -/
+theorem dfGS_lazyShut [MapKeys Map] {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S) (s' : GenSf Map) (e : lazyShutS o laz s = some (x, s'))
+    (D : DFG ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s)
+    (St : DFSide ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s)
+    (hC : ∀ r, kernS o laz s = some (r, s') →
+      CandC ((CGoalL.next l0 (jmp0 o), ofSure ⟨Need.this r, HoonSet.empty⟩ :: R, γ) :: Gs) s'.g s'.soft
+        (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond)) :
+    DFG ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' ∧ DFSide ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' := by
+  simp only [lazyShutS, withSoft] at e
+  split at e
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+    exact ⟨D, St⟩
+  obtain ⟨r, s1, e1, e⟩ := cms_bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  have ht : o ∈ gTgts (CGoalL.next l0 (jmp0 o)) := List.mem_singleton_self _
+  obtain ⟨hr, P, X, M, A, hEp⟩ := kern_walkR e1 St.drop (condLt_of D.toDFSt St)
+    (fun e he y hy => St.vlt _ y (Or.inr (by
+      rw [mem_elsV_cons]; left
+      rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append]
+      exact Or.inr (Or.inl ⟨e, he, rfl, (mem_flatten _ _).mpr hy⟩))))
+    (D.ent _ List.mem_cons_self o ht)
+  exact dfGS_merge (Rest := treeEs l0 o ++ fEs R o) D St M A
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append, tw_append, ← fEs]
+      simp only [treeEs]
+      exact or_left_comm)
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append, tw_append, ← fEs]
+      simp only [treeEs, entries_ofSure]
+      exact or_left_comm)
+    (fun e he => by rw [List.mem_singleton] at he; subst he; exact St.tgt _ List.mem_cons_self o ht) rfl hEp
+    (hC r e1)
+
 #check @KNeed
 #check @kernBoth_w
 #check @kernLoop_w
 #check @KernPx
 #check @KernEx
 #check @kernEx_mono
+#check @nodeW1_kern
+#check @lazRegs_lt
+#check @kern_walkR
+#check @dfGS_kerf
+#check @dfGS_lazyShut
+#print axioms dfGS_kerf
+#print axioms dfGS_lazyShut
 
 end Raw
 end SkaModel
