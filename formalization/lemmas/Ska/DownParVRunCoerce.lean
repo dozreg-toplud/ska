@@ -151,7 +151,7 @@ theorem coerceSoftV_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
 /-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end.
 Track C9m: at a family that projects to `DI` (`DIFam`). -/
 theorem runSoftKeyR_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr) (env : CallEnv)
+    {Hr : Prop} {Nw : Bool} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr runLCS2 Nw) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunSoftKeyR (S := S) (Map := Map) env snd nm :=
   fun _ _ h k c hc => (di_runEnd F Kd env snd nm h).key k c hc
 
@@ -159,7 +159,7 @@ theorem runSoftKeyR_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} 
 lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`).  Track C9m: at a
 family that projects to `DI` (`DIFam`; `diFam_DI` for `DI` itself). -/
 theorem runEndDPV_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr) {env : CallEnv}
+    {Hr : Prop} {Nw : Bool} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr runLCS2 Nw) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_ofEnd (fun _ _ h => di_runEnd F Kd env snd nm h)

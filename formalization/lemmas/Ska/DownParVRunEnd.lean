@@ -72,7 +72,7 @@ projects to `DI` (`DIFam`; track C9m: was `DI` itself, now its instance `diFam_D
 steps at `I` (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck` (`+sect`'s reads);
 the stack is the result's goal (`DI` does not read the ghost). -/
 theorem di_runEnd {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr) (env : CallEnv)
+    {Hr : Prop} {Nw : Bool} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr runLCS2 Nw) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DI [(nex.goal, ([] : List (Lazy S)), ())] g1 :=

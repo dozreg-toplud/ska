@@ -302,11 +302,11 @@ theorem softSt_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) 
     · exact Or.inl (h.ent q (List.mem_append_right _ hq))
 
 /-- **`+copy`** of the first rider into the goal: the merged tree's entries are the two trees' (`lab_copyL` at
-`EntOK`). -/
+`EntOK`).  Track C9p: at any registers `ri` (the half reads none; `softSt_copyAll` runs it from none). -/
 theorem softSt_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-    (hj : NoA first.th) :
+    (hj : NoA first.th) {ri : List Nat} :
     KeepI GenSf.g (AndI DI SoftSt ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz s.g ∧ LL second s.g)
-      (sarR first.laz ++ sarR second) (liftS (Map := Map) (copyL first second)) noD (fun _ => [])
+      ri (liftS (Map := Map) (copyL first second)) noD (fun _ => [])
       (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
   softSt_keepLift (nc_copyL (Map := Map) first second hj).fnj fun s x s' p e h => by
     have L := lab_copyL (Q := fun y => EntOK s y) (liftS_run e).1 p.1.1 p.2.1
@@ -327,6 +327,45 @@ theorem softSt_drop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {�
       List.mem_append] at hp ⊢
     exact Or.inr hp
 
+/-- `SoftSt` at a new top element whose entries are `EntOK` (track C9p). -/
+theorem SoftSt.topOK {Γ : Type} {e e' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (h : SoftSt (e :: Gs) s)
+    (ht : ∀ p ∈ elEnt e', EntOK s p.1) : SoftSt (e' :: Gs) s :=
+  ⟨h.1, fun e2 he2 p hp => by
+    rcases List.mem_cons.mp he2 with rfl | he2
+    · exact ht p hp
+    · exact h.2 e2 (List.mem_cons_of_mem _ he2) p hp⟩
+
+/-- **`leap`** (a law, track C9p): the rest's and the parts' entries are the tree's (`leap_lab` at `EntOK`). -/
+theorem softSt_leap {Γ : Type} {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)} {th : Jmp} {R : List (Lazy S)}
+    {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (hl : leap laz q r = some (some (rest, bys)))
+    (h : SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) : SoftSt ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+  have L := leap_lab (Q := fun y => EntOK s y) hl fun p hp => h.ent p (List.mem_append_left _ hp)
+  refine h.topOK fun p hp => ?_
+  simp only [elEnt, gEnt, List.flatMap_append, List.mem_append] at hp
+  rcases hp with hp | hp | hp
+  · exact L.1 p hp
+  · obtain ⟨b, hb, hp⟩ := List.mem_flatMap.mp hp
+    exact L.2 b hb p hp
+  · exact h.ent p (List.mem_append_right _ hp)
+
+/-- **`pastFork`** (track C9p): the state is kept and the rider's entries are the old rider's (`pastFork_lab`). -/
+theorem softSt_pastFork {Γ : Type} {cod : Bell → Option Bool} {laz : Lazy S} {nom : Nomm} {G : CGoalL S}
+    {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {x : Lazy S} {s' : GenSf Map}
+    (e : liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s'))
+    (h : SoftSt ((G, laz :: R, γ) :: Gs) s) : SoftSt ((G, x :: R, γ) :: Gs) s' := by
+  obtain ⟨e1, e2⟩ := liftS_run e
+  obtain ⟨hx, hg⟩ := liftO_eq e1
+  have hs : s' = s := by cases s; cases s'; simp only at hg e2; rw [hg, e2]
+  subst hs
+  have L := pastFork_lab (Q := fun y => EntOK s' y) hx fun p hp =>
+    h.ent p (List.mem_append_right _ (List.mem_flatMap.mpr ⟨laz, List.mem_cons_self .., hp⟩))
+  refine h.topOK fun p hp => ?_
+  simp only [elEnt, List.flatMap_cons, List.mem_append] at hp
+  rcases hp with hp | hp | hp
+  · exact h.ent p (List.mem_append_left _ hp)
+  · exact L p hp
+  · exact h.ent p (List.mem_append_right _ (List.mem_append_right _ hp))
+
 /-! ## The combined call step (track C9o) -/
 
 /-- **The epilogue of `tailBondS`'s entry is no `plain` / `last`** (track C9o): what the soft clause asks of a
@@ -335,6 +374,33 @@ and `last`, `SoftApart`).  Vacuous with no epilogue (kinds 0 and 1).  OPEN at th
 epilogue is emitted fresh before the formula's run, which makes only fresh `plain` / `last` (a run fact that
 `kurs_meanS` does not carry; the field `KUStepsGS.tailBond` does not ask it). -/
 def NewFree (c : Option SoftCall) (sm : Map SoftCall) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → ¬ PL sm a
+
+/-- **`runLCS2` makes only fresh `plain` / `last`** (track C9p; a RUN FACT, OPEN, EXECUTED: every `plain` / `last`
+of the soft map after a run is one before, or at least the `bo` before: `+soft-new` puts its entry at the block
+just emitted, `+soft-bond` keeps `plain` and puts `last` at its fresh first hop, `+soft-ask` keeps both.  Asked
+at every sub-run of the registered corpus (`RawStRunCheck.runG`, 257 / 171 / 55 records): nothing fails, and in
+35 / 76 / 18 records an old `plain` / `last` is there after a sub-run, in as many a new one). -/
+def PLFresh (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
+  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (goal : CGoalL S)
+    (region : List Nat) (s : GenSf Map) (x : NextL S) (s' : GenSf Map),
+    runLCS2 env snd sup q goal region s = some (x, s') → ∀ a, PL s'.soft a → PL s.soft a ∨ s.g.bo ≤ a
+
+/-- **`NewFree` from the run since the epilogue's emit** (track C9p; the product's `tailBond` half reads it):
+at the pinned state the soft clause puts every `plain` / `last` below `bo`, which is the epilogue; the emit
+and `+lazy-bound` keep the soft map; the formula's run makes only fresh ones (`PLFresh`), above the epilogue. -/
+theorem newFree_of_epilHist {Γ : Type} (hF : PLFresh S Map) {c : Option SoftCall} {s : GenSf Map}
+    (H : EpilHist (S := S) (Map := Map) (AndI (S := S) (Γ := Γ) DI SoftSt) runLCS2 c s) : NewFree c s.soft := by
+  intro e he a body ha hpl
+  obtain ⟨Gs0, s0, s1, s2, eb, env, snd, sup, q, goal, region, x1, x2, i0, e0, e1, e2⟩ := H e he a body ha
+  obtain ⟨e0', h01⟩ := liftS_run e0
+  obtain ⟨-, h2⟩ := liftS_run e2
+  obtain ⟨rfl, hg⟩ := emit_lab e0'
+  have hb : s1.g.bo = s0.g.bo + 1 := by rw [hg]; rfl
+  rw [h2] at hpl
+  rcases hF env snd sup q goal region s1 x1 s2 e1 _ hpl with h | h
+  · rw [h01] at h
+    exact Nat.lt_irrefl _ (i0.2.1.pl h)
+  · omega
 
 /-- **`SoftSt` after the combined call step** (track C9o, the product's `tailBond` half; `o_softBond`'s proof): with
 no entry the block is no key (`SoftI.lab`), so no bond, and the tree at the fresh block has no entry (`softSt_tail`);
@@ -507,8 +573,14 @@ theorem kuStepsIS_prod {Γ : Type} (Gs : List (GEl S Γ)) :
 #check @softSt_into
 #check @softSt_copy
 #check @softSt_drop
+#check @SoftSt.topOK
+#check @softSt_leap
+#check @softSt_pastFork
 #check @NewFree
 #check @softSt_tailBond
+#check @PLFresh
+#check @newFree_of_epilHist
+#print axioms newFree_of_epilHist
 #print axioms softSt_tailBond
 #check @kuStepsIS_prod
 #print axioms kuStepsIS_prod

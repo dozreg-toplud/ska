@@ -747,6 +747,22 @@ def NewFit (b : Blob) : Option SoftCall → Prop
 run). -/
 def NewLab (c : Option SoftCall) (g : Comp.Gen Map) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → a < g.bo
 
+/-- **The run from `%mean`'s epilogue to its prologue** (track C9p): for an entry with an epilogue `a`, a state
+`s0` where the family holds at some stack, the epilogue's emit from `s0` (so `a` is `s0`'s `bo`), a run of the
+formula (`Rk`, the run kind of the family's sub-runs) and `+lazy-bound` reaching `s`.  What `tailBond` reads
+(under `Hr`) to see that no `plain` / `last` is the epilogue (`NewFree`). -/
+def EpilHist {Γ : Type} (I : List (GEl S Γ) → GenSf Map → Prop) (Rk : SixRunK S Map) (c : Option SoftCall)
+    (s : GenSf Map) : Prop :=
+  ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → ∃ (Gs0 : List (GEl S Γ)) (s0 s1 s2 : GenSf Map) (eb : Blob)
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat)
+    (x1 x2 : NextL S), I Gs0 s0 ∧ liftS (emit eb : CM Map Nat) s0 = some (a, s1) ∧
+    Rk env snd sup q goal region s1 = some (x1, s2) ∧ liftS (lazyBound x1 region : CM Map (NextL S)) s2 = some (x2, s)
+
+/-- `EpilHist` of no entry, or of an entry with no epilogue. -/
+theorem epilHist_none {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Rk : SixRunK S Map} {c : Option SoftCall}
+    (h : ∀ e ∈ c, e.aux = Option.none) (s : GenSf Map) : EpilHist I Rk c s :=
+  fun e he a body ha => by rw [h e he] at ha; cases ha
+
 /-- **The soft run's steps over a goal stack** (track G1; G1c: the whole soft run): `KUStepsG` lifted by
 `liftS`; the soft writes and the potential at every stack (`sameS`); the soft steps that change the top:
 `+kerf` (the kerned register's tree at the kerf's hop), `+soft-bond`, `+mede` (a bunt tree at its
@@ -807,10 +823,11 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   step (`tailBondS`; between `+soft-new` and `+soft-bond` the new entry's `last` is the block itself, which does
   not hop to itself: a soft clause holds only after the bond).  The block as in `tail` (no parameter, jumps
   passing nothing, `TailJ`; the goal's registers are counted in, `sarR (ofSure sur)`), the entry fitting the
-  block (`NewFit`), its epilogue old (`NewLab`).  Nothing at the default `false`. -/
+  block (`NewFit`), its epilogue old (`NewLab`).  Nothing at the default `false`.  Track C9p: where `Hr` holds,
+  the run since the epilogue's emit (`EpilHist`). -/
   tailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
-    KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g)
+    KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s))
       (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))) := by exact trivial
 

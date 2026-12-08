@@ -210,7 +210,8 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c)
     (htailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
-      ∀ (s : GenSf Map) x s', TailJ G b s.g → NewLab c s.g → tailBondS (Map := Map) b c sur region s = some (x, s') →
+      ∀ (s : GenSf Map) x s', TailJ G b s.g → NewLab c s.g → EpilHist DI Rk c s →
+      tailBondS (Map := Map) b c sur region s = some (x, s') →
       DI ((G, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ (ri ++ sarR (ofSure sur))) → DI ((x.goal, R, γ) :: Gs) s') :=
       by exact trivial) : KUStepsGS S Map DI Rq Ck True Rk Nw where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
@@ -243,7 +244,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   meanBond prol b subNed t aux region R γ Gs := fun s x s' p e i gx =>
     p.use hmeanBond prol b subNed t aux region R γ Gs s x s' e i (gxl_of_gxd gx)
   tailBond := htailBond.map fun h b c sur region ri G R γ Gs hb hj hc s x s' p e i gx =>
-    h b c sur region ri G R γ Gs hb hj hc s x s' p.1 p.2 e i (gxl_of_gxd gx)
+    h b c sur region ri G R γ Gs hb hj hc s x s' p.1 p.2.1 (p.2.2 trivial) e i (gxl_of_gxd gx)
   mede th som laz R γ Gs hj := fun s x s' _ e i gx => hmede th som laz R γ Gs hj s x s' e i (gxl_of_gxd gx)
   leap := hleap
   drop := hdrop
