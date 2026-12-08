@@ -1841,7 +1841,7 @@ tree-less goal at `th` below them; branch 1 runs over `g0` (`perm`), branch 0 ov
 `kurs_sixNext`'s call at `fun _ => I` (`KUStepsIS.toG`, `kurRG_const`, `gFam_const`, `R = Gs = []`). -/
 theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
@@ -1947,7 +1947,7 @@ over the goal stack, as `kurs_sixNextFork`: the kids on top, `+sect` puts the `%
 on top with the fork tree riding on it, `+past` of the rider, the test, `finS`. -/
 theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
@@ -2055,7 +2055,7 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
 goal's tree through `+kerf`, or `+fork` and `+sect`, or `+fork-sure` and `+sect`. -/
 theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd) (cod : Bell → Option Bool)
     (snd : Nomm → NeedOrd → Bool) {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))

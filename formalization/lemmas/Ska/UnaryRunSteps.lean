@@ -197,13 +197,14 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   brn := pdOn_of fun b rc G R γ Gs hb hj =>
     keepI_or (Ka.tail b _ (fun _ => []) G R γ Gs [rc] hb hj) (Kg.brnK b rc G R γ Gs hb hj)
 
-/-- **The laws at `A ∨ IG`.** -/
-theorem GFam.or {σ : Type} {IG : List (GEl S Γ) → σ → Prop} (A : σ → Prop) (Fg : GFam IG) :
-    GFam (fun Gs s => A s ∨ IG Gs s) :=
+/-- **The laws at `A ∨ IG`.**  Track C9x: at `IG`'s frame predicate `Fr`; `A`'s `enter` picks its ghost `w`. -/
+theorem GFam.or {σ : Type} {IG : List (GEl S Γ) → σ → Prop} (A : σ → Prop) {Fr : Option (FrP Γ)}
+    (Fg : GFam IG Fr) : GFam (fun Gs s => A s ∨ IG Gs s) Fr :=
   ⟨fun s hp h => h.imp id (Fg.perm s hp), fun s h => h.imp id (Fg.swap s), fun s h => h.imp id (Fg.shelve s),
     fun s hg h => h.imp id (Fg.dup0 s hg),
-    fun {_ _ γ0 _} s h => h.elim (fun a => ⟨γ0, Or.inl a⟩) fun i => (Fg.enter s i).imp fun _ => Or.inr,
-    fun s h => h.imp id (Fg.leave s),
+    fun {_ _ γ0 _} s h => h.elim (fun a => frAnd_inh γ0 fun _ => Or.inl a) fun i =>
+      (Fg.enter s i).imp fun _ => FrAnd.imp Or.inr,
+    fun s h => h.or.imp id (Fg.leave s),
     fun {_ _ γ _} s h => h.elim (fun a => ⟨γ, Or.inl a⟩) fun i => (Fg.reset s i).imp fun _ => Or.inr⟩
 
 theorem liftS_ofGen {α : Type} (m : CM Map α) (g : Comp.Gen Map) : liftS m (GenSf.ofGen g) = (m g).map embS := rfl
@@ -256,7 +257,8 @@ theorem KUStepsG.ofLiftS (Kg : KUStepsG S Map GenSf.g (fun m => liftS m) IG Ck t
   ckAny := Kg.ckAny
 
 /-- **The laws read on `CM`** at the empty soft map. -/
-theorem GFam.ofGen (Fg : GFam IG) : GFam (S := S) (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)) :=
+theorem GFam.ofGen {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) :
+    GFam (S := S) (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)) Fr :=
   ⟨fun g hp h => Fg.perm _ hp h, fun g h => Fg.swap _ h, fun g h => Fg.shelve _ h, fun g hg h => Fg.dup0 _ hg h,
     fun g h => Fg.enter _ h, fun g h => Fg.leave _ h, fun g h => Fg.reset _ h⟩
 
@@ -430,7 +432,7 @@ registers, the call blocks (`kur_monoBlocksD`; track U3: `MonoKeep` for the fami
 its skip, `+past`, the subject's run toward `sub-pes`, `+copy`; track U3: over the goal stack of a family
 `IG` (the argument's tree rides on the formula's run, `shelve`, as in `kurs_callArg`). -/
 theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Fg : GFam IG) {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd) (Mk : MonoKeep IG) {D : Comp.Gen Map → Nat → Nat}
+    {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) {Pd : Option (Γ → Nat → Γ)} (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd) (Mk : MonoKeep IG) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
     (hp : ∀ R γ Gs, kurRG (Map := Map) id IG R γ Gs rp D NoA) (hq : ∀ R γ Gs, kurRG (Map := Map) id IG R γ Gs rq D NoA)

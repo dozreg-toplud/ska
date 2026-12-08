@@ -98,7 +98,7 @@ variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → 
 (the indirect call, the drop path) through the soft call's simulation, `callPathDM` past the drop.
 Track U3: over the goal stack of a family `IG` read at the empty soft map (the soft call at
 `SoftNE ∨ IG`, `kur_ofOr`), the call blocks by `MonoKeep`. -/
-theorem kur_callLMH (Fg : GFam IG) (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH (Pd := Pd))
+theorem kur_callLMH {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH (Pd := Pd))
     (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g))) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     (hr : ∀ b, env.ring b = Option.none) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
@@ -136,7 +136,7 @@ theorem kur_callLMH (Fg : GFam IG) (Kg : KUStepsGS S Map IG (fun _ => []) Ck Tru
 case `kurs_sixNext` through `sixNextLCS_sim`; track U3: over the goal stack of a family (at `SoftNE ∨ IG`);
 track U4: at a bundle reading the arm's history (`True`, `runKH`), whose branch runs are whole-subject runs
 (`hrun`). -/
-theorem kur_sixNextLC (Fg : GFam IG) (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH (Pd := Pd))
+theorem kur_sixNextLC {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH (Pd := Pd))
     {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)}
@@ -185,7 +185,7 @@ empty soft map, with `MonoKeep` for the call blocks of `mono` `&`; at the consta
 alone (`keyDK_runLCH`). -/
 theorem kur_runH {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Pd : Option (Γ → Nat → Γ)}
-    (Fg : GFam IG) (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH (Pd := Pd))
+    {Fr : Option (FrP Γ)} (Fg : GFam IG Fr) (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH (Pd := Pd))
     (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)))
     {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) (Dx : ∀ K, DAx (Map := Map) (Df K))
     (St : ∀ K, KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (env : CallEnv) (hr : ∀ b, env.ring b = Option.none)
