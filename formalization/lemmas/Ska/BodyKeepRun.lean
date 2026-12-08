@@ -251,26 +251,52 @@ goes up, and every old body is kept up to ops in front. -/
 def BKS {α : Type} (m : CMS Map α) : Prop :=
   ∀ s x s', LabLt s.g → m s = some (x, s') → LabLt s'.g ∧ s.g.bo ≤ s'.g.bo ∧ BodyKeep (fun _ => False) s.g s'.g
 
+/-- **`+soft-bond`'s tree has one entry, fresh** (track U9): the middle hop, the second of its three emits. -/
+theorem softBond_ent {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
+    (e : softBond (Map := Map) nex region s = some (x, s')) : ∀ p ∈ entries x.laz, s.g.bo ≤ p.1 := by
+  unfold softBond at e
+  obtain ⟨l, s1, e1, e⟩ := sbind_some e
+  obtain ⟨o, s2, e2, e⟩ := sbind_some e
+  obtain ⟨h, s3, e3, e⟩ := sbind_some e
+  obtain ⟨u, s4, e4, e⟩ := sbind_some e
+  obtain ⟨c, -, he⟩ := Option.map_eq_some_iff.mp e
+  obtain ⟨rfl, -⟩ := Prod.mk.inj he
+  have b1 := emit_bo'' (liftS_run e1).1
+  have o2 := (emit_lab (liftS_run e2).1).1
+  intro p hp
+  simp only [entries, bondEntries, forkEntries, entries_ofSure, List.append_nil, List.mem_cons,
+    List.not_mem_nil, or_false] at hp
+  subst hp
+  show s.g.bo ≤ o
+  omega
+
+/-- **`%mean`'s prologue bond has one entry, fresh** (track U9): `+soft-new` keeps the `Gen`, then `softBond_ent`. -/
+theorem meanBondS_ent {prol : Nat} {b : Bell} {subNed : Need} {t : Nat} {aux : Option (Nat × Noun)}
+    {region : List Nat} {s s' : GenSf Map} {x : NextL S}
+    (e : meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s')) :
+    ∀ p ∈ entries x.laz, s.g.bo ≤ p.1 := by
+  unfold meanBondS at e
+  obtain ⟨u, s1, e1, e⟩ := sbind_some e
+  simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e1
+  obtain ⟨-, rfl⟩ := e1
+  have H := softBond_ent e
+  exact H
+
 /-- **The step facts `BodyFam`'s bundle asks beyond the proved ones** (OPEN, track U8; ONE premise, step facts
 of single steps): the soft steps' body frame (`BKS`; their `CM` parts are quiet or emits, but their
 walks read the soft map, so U7's `BK` combinators do not reach them), with the trees `+soft-bond` and `%mean`'s prologue
 bond return (fresh entries); the call blocks of `mono` `&` (the unary run).  The body half is EXECUTED at every step of every run (track U7's step frame,
 `scratch-2026-12-07/track-u2/u7-frame*.lean`: `kerfS`, `lazyShutS`, `collapseLazyAtomLS`, `medeLS`,
 `softBond`, the fork off its tree's entries).  Track U9: no `fork` field (`+fork`'s branch trees have only
-fresh entries: `forkL_fresh`, at every state). -/
+fresh entries: `forkL_fresh`, at every state), no `bondEnt` / `meanBondEnt` (`softBond_ent`, `meanBondS_ent`). -/
 structure BodyStepOpen : Prop where
   collapse : ∀ nex : NextL S, BKS (collapseLazyAtomLS (Map := Map) nex)
   lazyShut : ∀ (o : Nat) (laz : Lazy S), BKS (lazyShutS (Map := Map) o laz)
   kerf : ∀ nex : NextL S, NoA nex.th → BKS (kerfS (Map := Map) nex)
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S), NoA th → BKS (medeLS (Map := Map) th som laz)
   bond : ∀ (nex : NextL S) (region : List Nat), NoA nex.th → BKS (softBond (Map := Map) nex region)
-  bondEnt : ∀ (nex : NextL S) (region : List Nat) (s s' : GenSf Map) (x : NextL S),
-    softBond (Map := Map) nex region s = some (x, s') → ∀ p ∈ entries x.laz, s.g.bo ≤ p.1
   meanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat),
     BKS (meanBondS (S := S) (Map := Map) prol b subNed t aux region)
-  meanBondEnt : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
-    (s s' : GenSf Map) (x : NextL S), meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s') →
-    ∀ p ∈ entries x.laz, s.g.bo ≤ p.1
   /-- The call blocks of `mono` `&` (the unary run's `MonoKeep`), at the `Gen`. -/
   mono : ∀ (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S), GoalJ NoA goal →
     BKS (liftS (Map := Map) (monoBlocks b key subNed goal))
@@ -468,9 +494,9 @@ theorem kuStepsGS_bodyFam (hO : BodyStepOpen (S := S) (Map := Map)) :
     (i.topEnt (e' := (CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ)) fun q hq =>
       Or.inl (i.top q (elEnt_ofSure q hq)))
   softBond nex region R γ Gs hj := fun s x s' _ e i _ => i.bks (hO.bond nex region hj) e
-    (i.topEnt (nexEnt_bf i fun q hq => Or.inr (hO.bondEnt nex region s s' x e q hq)))
+    (i.topEnt (nexEnt_bf i fun q hq => Or.inr (softBond_ent e q hq)))
   meanBond prol b subNed t aux region R γ Gs := fun s x s' _ e i _ => i.bks (hO.meanBond prol b subNed t aux region) e
-    (i.topEnt (nexEnt_bf i fun q hq => Or.inr (hO.meanBondEnt prol b subNed t aux region s s' x e q hq)))
+    (i.topEnt (nexEnt_bf i fun q hq => Or.inr (meanBondS_ent e q hq)))
   mede th som laz R γ Gs hj := fun s x s' _ e i _ => i.bks (hO.mede th som laz hj) e
     (i.topEnt (e' := (CGoalL.next (ofSure Sure.bunt) (jmp0 x), R, γ)) fun q hq => Or.inl (i.top q (elEnt_ofSure q hq)))
   leap laz rest q r bys th R γ Gs s hl i := by
@@ -569,6 +595,8 @@ theorem bodyKeepAt_runKH (hO : BodyStepOpen (S := S) (Map := Map)) : BodyKeepAt 
 #check @forl_bf
 #check @BKS
 #check @BodyStepOpen
+#check @softBond_ent
+#check @meanBondS_ent
 #check @kuStepsIS_bodyFam
 #check @kuStepsGS_bodyFam
 #check @bodyKeep_runLCS2
