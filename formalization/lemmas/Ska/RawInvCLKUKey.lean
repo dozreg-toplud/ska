@@ -283,21 +283,23 @@ theorem kc_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : KC (medeL th som laz :
 
 omit [MapKeys Map] in
 /-- **A soft step at the empty soft map counts its `CM` twin** (`SimS`; track K1).  Track C9k: over any pre `P`
-and post `Q` read on the `Gen` part and at `le` (only where the `CM` step answers), as U2's `kurT_ofSimS`
+and post `Q` read on the `Gen` part and at `le` (only where the `CM` step answers; track CU8: the soft step's pre is
+any `P'` that holds at the empty soft map where `P` does, `hp`), as U2's `kurT_ofSimS`
 (`Ska/UnaryRunSteps.lean`), which is now this lemma.  Track U4 (U3's generalization of `kurT_ofSimS`): with the
 soft invariant `I` / `J`, read at the empty soft map. -/
 theorem kur_ofSimS {α : Type} {m : CMS Map α} {n : CM Map α} {le : Bool} {I : GenSf Map → Prop} {P : Comp.Gen Map → Prop}
+    {P' : GenSf Map → Prop}
     {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {D : Comp.Gen Map → Nat → Nat}
     {J : α → GenSf Map → Prop}
-    (h : kurT GenSf.g I (fun s => P s.g) ri m (fun x s => Q x s.g) ro D (softX (Map := Map) fun _ => []) J)
-    (hs : SimS m n le) :
+    (h : kurT GenSf.g I P' ri m (fun x s => Q x s.g) ro D (softX (Map := Map) fun _ => []) J)
+    (hs : SimS m n le) (hp : ∀ g, P g → P' (GenSf.ofGen g) := by exact fun _ h => h) :
     kurT id (fun g => I (GenSf.ofGen g)) P ri n Q ro D (fun _ => []) (fun x g => J x (GenSf.ofGen g)) := by
   intro g x g' p e
   have e' : m (GenSf.ofGen g) = some (x, GenSf.ofGen g') := by
     cases le
     · rw [hs g, e]; rfl
     · exact hs g (x, g') e
-  obtain ⟨l, b, c, q, i⟩ := h _ _ _ p e'
+  obtain ⟨l, b, c, q, i⟩ := h _ _ _ (hp g p) e'
   refine ⟨l, b, fun y => ?_, q, fun hi gx => i hi ?_⟩
   · have := c y
     simp only [GenSf.ofGen, softX, List.count_nil, id] at this ⊢

@@ -51,7 +51,8 @@ theorem condFam_walk {E1 E' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {
   have hget : ∀ k, HoonMap.get g'.blocks k = (HoonMap.get s.g.blocks k).map (pre (P k)) := M.prep
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks g'.blocks := fun k _ =>
     ⟨fun b hb => ⟨pre (P k) b, by rw [hget, hb]; rfl, rfl, rfl⟩, fun hn => by rw [hget, hn]; rfl⟩
-  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1' h2 h3 => ?_⟩
+  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, Nat.le_trans hc.re M.le, hc.lz,
+    fun _ k df tag h1' h2 h3 => ?_⟩
   · have hex : ∃ e ∈ E1 :: Gs, j ∈ goalJmps e.1 := by
       rcases List.mem_cons.mp hx with rfl | hx
       · exact ⟨E1, List.mem_cons_self .., hj j hjx⟩
@@ -256,7 +257,7 @@ theorem CondFam.of_same {Gs : List (GEl S (List Nat))} {s s' : GenSf Map} (h : C
     (hrg : RG s'.g) (hb : s'.g.blocks = s.g.blocks) (hbo : s'.g.bo = s.g.bo) (hre : s'.g.re = s.g.re)
     (hcd : s'.g.cond = s.g.cond) (hsf : s'.soft = s.soft) : CondFam g0 rid laz0 Gs s' :=
   ⟨hrg, fun e he j hj => jfit_sameAt (h.jf e he j hj) (Nat.le_of_eq hbo.symm)
-      (fun x _ => by rw [hb]; exact SameAt.refl x _), by rw [hbo]; exact h.bo, h.lz, fun hd k df tag h1 h2 h3 => by
+      (fun x _ => by rw [hb]; exact SameAt.refl x _), by rw [hbo]; exact h.bo, by rw [hre]; exact h.re, h.lz, fun hd k df tag h1 h2 h3 => by
     rw [hcd] at h1
     have := h.why h.rg.drop k df tag h1 h2 h3
     unfold CondWhy at this ⊢
@@ -422,7 +423,7 @@ theorem condFam_forkSure (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Lis
     (hfr y (hy.imp (mem_flatten _ _).mp (mem_flatten _ _).mp)).1
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks g3.blocks := fun k hk =>
     ⟨fun b hb => ⟨b, (hold' k hk).trans hb, rfl, rfl⟩, fun hn => (hold' k hk).trans hn⟩
-  refine ⟨R3, fun el hel j hj => ?_, by rw [hbo3]; exact Nat.le_trans hc.bo (Nat.le_add_right _ _), hc.lz,
+  refine ⟨R3, fun el hel j hj => ?_, by rw [hbo3]; exact Nat.le_trans hc.bo (Nat.le_add_right _ _), Nat.le_trans hc.re hre', hc.lz,
     fun _ k df tag h1 h2 h3 => ?_⟩
   · simp only [List.mem_cons] at hel
     rcases hel with rfl | rfl | rfl | hel

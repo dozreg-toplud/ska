@@ -299,7 +299,8 @@ theorem di_luFin [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat ×
   have D1 := hi (Or.inr ⟨di_gen0 γ, softSt_gen0 γ⟩) g0
   have G : GXD (addD (keyDK fun _ => false) []) g1 ([] ++ sarR nex.laz) := gxd_of_countX g0 l c
   have hj : NoA nex.th := runJ_runLCH env hr snd true nm Option.none CGoalL.done [] gen0 nex g1 goalJ_done h1
-  exact ((kur_kerfReg Kd ((dAx_keyDK fun _ => false).addD []) (P := LG nex.goal) nex hj (fun _ h => h) [] γ [] g1 (o, sub) g hq h2).2.2.2.2 D1 G
+  exact (((kur_kerfReg Kd ((dAx_keyDK fun _ => false).addD []) (P := LG nex.goal) nex hj (fun _ h => h) [] γ []
+      (tieD_nil fun f e g y => by have := DLo.le (Df := keyDK) f e (fun _ => false) g y; simp only [addD]; omega)) g1 (o, sub) g hq h2).2.2.2.2 D1 G
     |>.resolve_left fun h => h rfl).1
 
 /-- **What `DownPar` of the whole-subject straight asks** (track U3; track U4: at the cond ghost `CondCk`,

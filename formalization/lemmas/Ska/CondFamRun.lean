@@ -1,5 +1,6 @@
 import lemmas.Ska.CondFamWalk
 import lemmas.Ska.CondFamMono
+import lemmas.Ska.CondFamFork
 
 /-!
 # `RunCondAt` from `CondFam` over the whole run (track U12)
@@ -75,20 +76,44 @@ left: `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `
 run's call blocks, `MonoKeep`) is PROVED and gone (`monoKeep_condFam`, `Ska/CondFamMono.lean`): the unary run counts
 at `keyDK` (`condFam_runKH`), `MonoKeep` is asked at every measure above that floor (its parameter `Ml`), so the
 keys of `cond` are below `re` where `+kerf` walks (`condFam_kerfU`, the soft map empty).  EIGHT are left: `leaf`,
-`fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`. -/
-structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
+`fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`.
+
+Track CU8 (CALC-MS): the record has a parameter `E`, the state fact of the run that reads it (default `fun _ => True`,
+the n-ary run; `fun s => ¬ SoftNE s` at the unary run, whose soft map is empty), and the bundle is at the calculus'
+switches `Sm = true`, `Dl = some keyDK`, `Ms = some E`: `kerf`, `lazyShut` (and `sect`) are asked at every measure
+under the stack tie above the floor `keyDK`.  A field proved at the empty soft map is asked only where `E s` and
+`SoftNE s`, so at the unary run it asks NOTHING: `kerf` (`condFam_kerfE`), `lazyShut` (`condFam_lazyShutE`, with
+the history of its label) and `mede` (`condFam_medeE`) are in that form.  Track CU8 (the wiring of CF1's
+`condFam_fork`): `fork` too (`condFam_forkE`; the calculus hands the potential of the state before `re` under the
+stack tie, the parameter `Ms` of `KUStepsG`).  The `leaf` vertical (`condFam_leaf`; the tree reason of `CondWhy`
+carries `g0.re ≤ df`, so the tree `%0 0` drops leaves orphans, `CondFam.dropTree`): `leaf` is asked at the unary
+run only at the pure answers of `%1 0` / `%1 1` at a goal `%pick`.  FOUR fields are still asked at the unary run:
+`leaf` (those answers), `colForl`, `colInc`, `sect`. -/
+structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S)
+    (E : GenSf Map → Prop := fun _ => True) : Prop where
+  /-- Track CU8 (CALC-MS): at every measure under the stack tie, asked only where the soft map is NOT empty, or at
+  the PURE answers of `%1 0` / `%1 1` at a goal `%pick` (elsewhere it is the theorem `condFam_leaf`).  At those
+  answers it is FALSE as quantified: the riders' roots sit at both targets of the goal, the answer keeps one, and a
+  tree reason at the other is lost (nothing says the kept target is a label the run made that no entry reaches). -/
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))),
     ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) → GoalJ NoA goal →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
-      (liftS (runLC env sup nm goal region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
+    ∀ D : Comp.Gen Map → Nat → Nat, TieD (some (keyDK fun _ => false)) true R Gs D →
+    KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs))
+      (fun s => ((E s ∧ SoftNE s) ∨ ∃ k z o, nm = Nomm.n1 k ∧ goal = CGoalL.pick z o ∧ (k = A 0 ∨ k = A 1)) ∧
+        LG goal s.g) (sarG goal)
+      (liftS (runLC env sup nm goal region)) D (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
   /-- Track CU5 (the switch `Fk = true`, CALC-ENT): `re` (the test register `rc`, fresh) and `+fork` as ONE step,
-  from the family before `re`, with the goal tree's registers distinct and below `re`.  OPEN (alone, at an old `rc`,
-  it is FALSE): needs the path lemma of `+fork`'s loop (`+insert-hop` moves an old lazy block's body to a new label). -/
+  from the family before `re`, with the goal tree's registers distinct and below `re`.  Track CU8 (CALC-MS; CF1
+  proved the path lemma of `+fork`'s loop, `condFam_fork`): asked only where the soft map is NOT empty (at the empty
+  one it is the theorem `condFam_forkE`), at every measure under the stack tie, with the potential of the goal's tree
+  at the state before `re`.  What is missing there: the test register is in no req need of the soft map
+  (`condFam_fork`'s `hnq`; the run's potential here is at `Rq = fun _ => []`). -/
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
-    (s0 s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map), CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs) s0 →
-    liftS (re : CM Map Nat) s0 = some (rc, s) → LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') →
-    GXl s.g.re (sarR nex.laz) →
+    (D : Comp.Gen Map → Nat → Nat), TieD (some (keyDK fun _ => false)) true R Gs D →
+    ∀ (s0 s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map), CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs) s0 →
+    E s0 ∧ SoftNE s0 → liftS (re : CM Map Nat) s0 = some (rc, s) → GXD D s0.g (sarR nex.laz) → LL nex.laz s.g →
+    liftS (forkL nex rc) s = some (x, s') → GXl s.g.re (sarR nex.laz) →
     CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
       (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs) s'
   /-- Track CU5 (CALC-COL, the switch `Cs = true`): `+collapse-lazy-atom` that answered a register and `+forl` with
@@ -101,30 +126,69 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
   `colForl`. -/
   colInc : ColIncAt GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) (collapseLazyAtomLS (Map := Map)) true
     Option.none noD (softX fun _ => [])
-  lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
+  /-- Track CU8 (CALC-MS): asked only where the soft map is NOT empty (`SoftNE`; at the empty one it is the theorem
+  `condFam_lazyShutE`), at every measure under the stack tie at the floor `keyDK`, from the run's state fact `E` and
+  the history of the label `o` (the family at the state whose `+emit` made it). -/
+  lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (D : Comp.Gen Map → Nat → Nat), TieD (some (keyDK fun _ => false)) true R Gs D →
     KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs))
-      (fun s => LL laz s.g ∧ o + 1 = s.g.bo) (sarR laz) (lazyShutS (Map := Map) o laz) noD (softX fun _ => [])
+      (fun s => E s ∧ SoftNE s ∧ (LL laz s.g ∧ o + 1 = s.g.bo) ∧
+        ∃ (s1 : GenSf Map) (G1 : CGoalL S) (γ1 : List Nat) (b : Blob),
+          CondFam g0 rid laz0 ((G1, laz :: R, γ1) :: Gs) s1 ∧ liftS (emit b : CM Map Nat) s1 = some (o, s))
+      (sarR laz) (lazyShutS (Map := Map) o laz) D (softX fun _ => [])
       (fun l => CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), l :: R, γ) :: Gs))
-  /-- `+kerf` (FALSE as quantified at a soft lazy block, U14 3). -/
+  /-- `+kerf` (FALSE as quantified at a soft lazy block, U14 3).  Track CU8 (CALC-MS): asked only where the soft map
+  is NOT empty (at the empty one it is the theorem `condFam_kerfE`), at every measure under the stack tie. -/
   kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (kerfS (Map := Map) nex) noD (softX fun _ => [])
+    ∀ D : Comp.Gen Map → Nat → Nat, TieD (some (keyDK fun _ => false)) true R Gs D →
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => E s ∧ SoftNE s ∧ LL nex.laz s.g)
+      (sarR nex.laz) (kerfS (Map := Map) nex) D (softX fun _ => [])
       (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs))
+  /-- Track CU8 (CALC-MS): asked only where the soft map is NOT empty (at the empty one it is the theorem
+  `condFam_medeE`), at every measure under the stack tie. -/
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz)
-      (medeLS (Map := Map) th som laz) noD (softX fun _ => [])
+    NoA th → ∀ D : Comp.Gen Map → Nat → Nat, TieD (some (keyDK fun _ => false)) true R Gs D →
+    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => E s ∧ SoftNE s) (sarR laz)
+      (medeLS (Map := Map) th som laz) D (softX fun _ => [])
       (fun o => CondFam g0 rid laz0 ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs))
+  /-- Track CU8 (CALC-MS): at the calculus' switch `Sm = true` and the floor `keyDK`: at every measure under the
+  stack tie, with the two branch trees' registers in the potential and the count at the branch starts in the history
+  (`SectBD`). -/
   sect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : List Nat) (R : List (Lazy S)) (γ : List Nat)
     (Gs : List (GEl S (List Nat))),
     True → True → PdStart (some condPd) (CondFam g0 rid laz0) (CGoalL.next laz th) R γ Gs s0 →
+    ∀ D : Comp.Gen Map → Nat → Nat, TieD (some (keyDK fun _ => false)) true R Gs D →
     KeepI GenSf.g (CondFam g0 rid laz0
         ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
       (fun s => True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
-        (some (SectB (CondFam g0 rid laz0) l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) []
-      (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) noD (fun _ => [])
+        (some (SectBD (some (keyDK fun _ => false)) (fun _ => []) (CondFam g0 rid laz0) l0 l1 th0 th1 nex1 γ0 γ1 th R
+          γ Gs))) (sarR nex0.laz ++ sarR nex1.laz)
+      (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) D (softX fun _ => [])
       (fun t => CondFam g0 rid laz0 ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))
+
+/-- **The field `fork` of the family's bundle where the soft map is empty** (track CU8; CF1's `condFam_fork_gxd`):
+`re` and `+fork` as one step, from the stack tie at the floor `keyDK` and the potential of the goal's tree at the
+state before `re`: the test register is at that state's `re`, so it is defined in no block, a register of no tree of
+the stack (`elsV_stackRegs`) and, the soft map empty, of no req need. -/
+theorem condFam_forkE {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S} {D : Comp.Gen Map → Nat → Nat} (nex : NextL S)
+    (rc : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (hT : TieD (some (keyDK fun _ => false)) true R Gs D) (s0 s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map)
+    (hc : CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs) s0) (hs : ¬ SoftNE s0)
+    (e0 : liftS (re : CM Map Nat) s0 = some (rc, s)) (gx0 : GXD D s0.g (sarR nex.laz)) (hl : LL nex.laz s.g)
+    (e : liftS (forkL nex rc) s = some (x, s')) :
+    CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
+      (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs) s' :=
+  condFam_fork_gxd nex rc R γ Gs s0 s x s' hc e0 hl e hc.re (D := keyDK fun _ => false)
+    (L := stackRegs R Gs ++ sarR nex.laz) (Nat.le_add_right _ _) (gxd_tieF hT gx0)
+    (fun y hy => by
+      rw [Classical.not_not.mp hs,
+        show reqPot (HoonMap.empty : Map SoftCall) = ([] : List Nat) from mapPot_empty _] at hy
+      exact absurd hy List.not_mem_nil)
+    fun z y hy => by
+      rcases List.mem_append.mp (elsV_stackRegs hy) with h | h
+      · exact List.mem_append_right _ h
+      · exact List.mem_append_left _ h
 
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
@@ -136,9 +200,10 @@ laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`.  Track CU
 (`same` asks the run's own six neutral steps): with the orphan reason of `CondWhy` the class `NCR` and `KC` is not
 enough (a step of it may put a defining op in front of an old block). -/
 theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
-    (h : CondStepOpen Rk g0 rid laz0) :
+    {E : GenSf Map → Prop} (h : CondStepOpen Rk g0 rid laz0 E) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
-      (Nr := true) (Ns := true) (Fk := true) (Cs := true) where
+      (Sm := true) (Dl := some (keyDK fun _ => false)) (Nr := true) (Ns := true) (Fk := true) (Cs := true)
+      (Ms := some E) where
   toKUBinI := ⟨condFam_past, condFam_copy,
     fun b sur rs G R γ Gs ri hb hj hd => condFam_tail b sur rs G R γ Gs ri hb hj (hd rfl)⟩
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
@@ -151,9 +216,20 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   pastIf := condFam_pastIf
   lazyBound := condFam_lazyBound
   copyAll := condFam_copyAll
-  leaf := h.leaf
+  leaf env sup nm goal region R γ Gs hn hg D hT s x s' p e i gx := by
+    by_cases hs : SoftNE s ∨ ∃ k z o, nm = Nomm.n1 k ∧ goal = CGoalL.pick z o ∧ (k = A 0 ∨ k = A 1)
+    · exact h.leaf env sup nm goal region R γ Gs hn hg D hT s x s' ⟨hs.imp (fun a => ⟨p.1, a⟩) id, p.2⟩ e i gx
+    · refine condFam_leaf env sup nm goal region R γ Gs hn hg hT s x s' ⟨p.2, fun y _ hy => ?_, fun k z o h1 h2 =>
+        ⟨fun h3 => hs (Or.inr ⟨k, z, o, h1, h2, Or.inl h3⟩), fun h3 => hs (Or.inr ⟨k, z, o, h1, h2, Or.inr h3⟩)⟩⟩
+        e i gx
+      rw [Classical.not_not.mp fun a => hs (Or.inl a),
+        show reqPot (HoonMap.empty : Map SoftCall) = ([] : List Nat) from mapPot_empty _] at hy
+      exact absurd hy List.not_mem_nil
   hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
-  fork := h.fork
+  fork nex rc R γ Gs D hT s0 s x s' i p l e gx := by
+    by_cases hs : SoftNE s0
+    · exact h.fork nex rc R γ Gs D hT s0 s x s' i ⟨p.1, hs⟩ p.2.1 p.2.2 l e gx
+    · exact condFam_forkE nex rc R γ Gs hT s0 s x s' i hs p.2.1 p.2.2 l e
   forkSure := condFam_forkSure
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG _ _ _ s y s1 n s' e0 e _ i :=
     condFam_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 (hG rfl) s y s1 n s' e0 e i
@@ -162,37 +238,54 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   ckAny _ _ γ := ⟨γ, trivial⟩
   sameS := kuStepsIS_condFam
   collapse _ _ _ _ := trivial
-  lazyShut := h.lazyShut
-  kerf := h.kerf
+  lazyShut o laz l0 R γ Gs D hT s x s' p e i gx := by
+    by_cases hs : SoftNE s
+    · exact h.lazyShut o laz l0 R γ Gs D hT s x s' ⟨p.1, hs, p.2⟩ e i gx
+    · exact condFam_lazyShutE (fun g y => Nat.le_trans (Nat.le_add_right _ _) (hT g y)) o laz l0 R γ Gs s x s'
+        ⟨hs, p.2.2⟩ e i gx
+  kerf nex R γ Gs hn D hT s x s' p e i gx := by
+    by_cases hs : SoftNE s
+    · exact h.kerf nex R γ Gs hn D hT s x s' ⟨p.1, hs, p.2⟩ e i gx
+    · exact condFam_kerfE (fun g y => Nat.le_trans (Nat.le_add_right _ _) (hT g y)) nex R γ Gs hn s x s' hs e i gx
   softBond := condFam_softBond
   meanBond := condFam_meanBond
-  mede := h.mede
-  sect := h.sect
+  mede th som laz R γ Gs hn D hT s x s' p e i gx := by
+    by_cases hs : SoftNE s
+    · exact h.mede th som laz R γ Gs hn D hT s x s' ⟨p.1, hs⟩ e i gx
+    · exact condFam_medeE (fun g y => Nat.le_trans (Nat.le_add_right _ _) (hT g y)) th som laz R γ Gs hn s x s' hs e i gx
+  sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h2 i0 D hT _ :=
+    h.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h2 i0 D hT
   leap _ _ _ _ _ _ _ _ _ _ hl i := condFam_leap hl i
   drop _ _ _ _ _ _ hn i := condFam_drop hn i
   brn b rc y n R γ Gs hb hj := condFam_brn rfl b rc R γ Gs (fun _ p => p.1) hb hj
 
 /-- **`RunCondV` of an n-ary run** (track U12; track U15: at C11's switches, from `RG` and the goal's jump fit at the
 start): `kurs_run` at `CondFam s.g rid laz` from the stack of the goal alone with no mark (`condFam_start`), its end by
-`CondFam.runCondV`. -/
+`CondFam.runCondV`.  Track CU8: the run counts at `keyDK` under the stack tie (`kurs_runCn` at `dFam_keyDK`, `Sm =
+true`), from the potential of the goal's tree at `keyDK`. -/
 theorem condFam_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runLCS2 g0 rid laz0)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S)
     (e : runLCS2 env snd sup q (CGoalL.next laz th) rb s = some (nex, s')) (hth : NoA th) (hl : LL laz s.g)
-    (hx : GXl s.g.re (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) :
+    (hx : GXD (keyDK fun _ => false) s.g (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) :
     RunCondV s.g s'.g laz rid nex (some (reqPot s'.soft)) :=
-  CondFam.runCondV ((kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
-    (fun _ => kuStepsS dAx_noD) (gFam_condFam s.g rid laz) (h s.g rid laz).steps env snd (fun _ => false) q sup [] []
-    [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2
+  CondFam.runCondV ((kurs_runCn dFam_keyDK (fun K => dAx_keyDK K) (fun K => kuSteps_keyDK K)
+    (fun K => kuStepsS (dAx_keyDK K)) (gFam_condFam s.g rid laz) cnOK_true (h s.g rid laz).steps env snd (fun _ => false)
+    q sup trivial [] [] [] []
+    (tieD_nil fun f e g y => by have := DLo.le (Df := keyDK) f e (fun _ => false) g y; simp only [addD]; omega)
+    (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2
     (condFam_start rfl (fun e he => hl.2 e he) hg fun e he j hj => by
       rw [List.mem_singleton] at he; subst he
-      simp only [goalJmps, List.mem_singleton] at hj; subst hj; exact hf) (gxd_of_gxl hx))
+      simp only [goalJmps, List.mem_singleton] at hj; subst hj; exact hf)
+    (fun y => by have := hx y; simpa [addD, sarG] using this))
 
 /-- **`RunCondV` of a unary run** (track U12): `kur_runH` likewise, with the call blocks' `MonoKeep`.  Track CU1: at
 C11's switches (`kur_runHAdd`, C16), from `CondStepOpen runKH` as the n-ary side.  Track CU7: from the start potential
 of `RunCondAt`; the run counts at `keyDK` (`dFam_keyDK`, as `di_luFin`), so `MonoKeep` is asked above that floor,
-where it is a theorem (`monoKeep_condFam`). -/
-theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0)
+where it is a theorem (`monoKeep_condFam`).  Track CU8: under the stack tie (`Sm = true`), from the record at the
+unary run's state fact (the soft map is empty), so `kerf` and `lazyShut` are not asked. -/
+theorem condFam_runKH
+    (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0 (fun s => ¬ SoftNE s))
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S)
     (e : runKH env snd sup q (CGoalL.next laz th) rb s = some (nex, s')) (hth : NoA th) (hl : LL laz s.g)
@@ -203,7 +296,8 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
     rw [hsf] at hy; exact absurd ((gxl_of_gxd hx).2 y (List.mem_append_left _ hy)) (Nat.not_lt.mpr hge)
   exact CondFam.runCondV (s' := GenSf.ofGen s'.g) ((kur_runHAdd (gFam_condFam s.g rid laz) (h s.g rid laz).steps
     monoKeep_condFam dFam_keyDK (fun K => dAx_keyDK K) (fun K => kuSteps_keyDK K)
-    (fun K => kuStepsS (dAx_keyDK K)) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] [] [] trivial
+    (fun K => kuStepsS (dAx_keyDK K)) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] [] []
+    (tieD_nil fun f e g y => by have := DLo.le (Df := keyDK) f e (fun _ => false) g y; simp only [addD]; omega)
     (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2
     (condFam_start rfl (fun e he => hl.2 e he) hg fun e he j hj => by
       rw [List.mem_singleton] at he; subst he
@@ -215,16 +309,18 @@ start's `RG` and `RunPre`'s jump fit are `RunCondAt`'s own premises). -/
 theorem runCondAt_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runLCS2 g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runLCS2 :=
   fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
-    condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl (gxl_of_gxd (gxd_right hx)) hg
+    condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl (gxd_right hx) hg
       pre.fit.1
 
 /-- **`RunCondAt` on the unary side** (track U12; track CU1: under `CondStepOpen runKH`, as the n-ary side). -/
-theorem runCondAt_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0) :
+theorem runCondAt_runKH
+    (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0 (fun s => ¬ SoftNE s)) :
     RunCondAt (S := S) (Map := Map) runKH :=
   fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
     condFam_runKH h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
 
 #check @CondStepOpen
+#check @condFam_forkE
 #check @CondStepOpen.steps
 #check @condFam_runLCS2
 #check @condFam_runKH

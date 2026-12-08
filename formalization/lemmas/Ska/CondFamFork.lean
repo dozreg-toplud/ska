@@ -723,7 +723,7 @@ theorem condFam_fork (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List N
         (fun _ => reqPot s0.soft) df := fun df h =>
     Orph.keepG (s := ⟨g1, s0.soft⟩) (s' := ⟨g', s0.soft⟩) (ri := sarR nex.laz)
       (ro := sarR x.1.laz ++ sarR x.2.laz) h hre1 rfl (hcnt' df) hri (fun z hm => hro df z hm)
-  refine ⟨R', fun el hel j hj => ?_, ?_, hc.lz, fun hd' k df tag h1 h2 h3 => ?_⟩
+  refine ⟨R', fun el hel j hj => ?_, ?_, (show g0.re ≤ g'.re by have := hc.re; omega), hc.lz, fun hd' k df tag h1 h2 h3 => ?_⟩
   · simp only [List.mem_cons] at hel
     rcases hel with rfl | rfl | rfl | hel
     · have hj' : j = x.1.th := by simpa [NextL.goal, goalJmps] using hj
@@ -750,7 +750,7 @@ theorem condFam_fork (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List N
         exact hn _ he t
       rcases hc.why hc.rg.drop k df tag h1' h2 h3 with ⟨o, w1, ⟨b, hb⟩, w3, w4⟩ | ⟨w1, w2⟩
       · have ol : o < g1.bo := by rw [o1]; exact hc.rg.lab o b hb
-        rcases w4 with ⟨i, hi⟩ | hv
+        rcases w4 with ⟨i, hi⟩ | ⟨hvr, hv⟩
         · obtain ⟨o', s1, s2, s3⟩ := I.site df o i (by rw [b1]; exact hi)
           refine Or.inl ⟨o', ?_, defSite_blk s1, U o o' s2 w3, Or.inl ⟨i, s1⟩⟩
           rcases s3 with s3 | s3
@@ -766,10 +766,10 @@ theorem condFam_fork (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List N
               obtain ⟨o', hF, ⟨b', hb', hp⟩, hρ⟩ := PT en hen df hr
               exact Or.inl ⟨o', by have := hc.bo; omega, ⟨b', hb'⟩, U o o' (hρ.trans hz) w3,
                 Or.inl ⟨Option.none, b', hb', hp⟩⟩
-            · exact Or.inl ⟨o, w1, blk', Uo, Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr
-                (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl0, hw'⟩)))))))⟩
-          · exact Or.inl ⟨o, w1, blk', Uo, Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr
-              (mem_elsV_cons.mpr (Or.inr hv))))))⟩
+            · exact Or.inl ⟨o, w1, blk', Uo, Or.inr ⟨hvr, mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr
+                (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl0, hw'⟩))))))⟩⟩
+          · exact Or.inl ⟨o, w1, blk', Uo, Or.inr ⟨hvr, mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr
+              (mem_elsV_cons.mpr (Or.inr hv)))))⟩⟩
       · exact Or.inr ⟨w1, horph df ⟨by have := w2.1; omega, by rw [b1]; exact w2.2.1, w2.2.2⟩⟩
     · have hdf : df = rc := h
       subst hdf
