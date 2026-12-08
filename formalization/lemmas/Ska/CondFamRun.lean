@@ -59,12 +59,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
       (liftS (forkL nex rc)) noD (fun _ => [])
       (fun x => CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs))
-  forkSure : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA th →
-    noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (flattenNeed laz.sure.ned)
-      (forkSureO (fun m => liftS m) laz.sure th.there) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) ::
-        (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
   hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))), BlobOk true b0 Option.none Option.none →
     (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk true b Option.none Option.none →
@@ -152,7 +146,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   leaf := h.leaf
   hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
   fork := h.fork
-  forkSure := h.forkSure
+  forkSure := condFam_forkSure
   hopJoin := h.hopJoin
   pastFork cod laz nom G R γ Gs := condFam_pastFork cod laz nom G R γ Gs
   rst {_ _ γ _} _ i := ⟨γ, i, trivial⟩

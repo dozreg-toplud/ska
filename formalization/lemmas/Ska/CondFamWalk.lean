@@ -1,5 +1,6 @@
 import lemmas.Ska.CondFamStep
 import lemmas.Ska.TieGrow
+import lemmas.Ska.DFEndFork
 
 /-!
 # Steps of `CondFam` that walk a tree with ops in front (track CU3)
@@ -358,6 +359,129 @@ theorem condFam_past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (
         (tw_wrap_iff (laz := nex.laz) (Y := mk nex.laz.sure nex.laz.fork []) (F := []) (B := nex.laz.bond) rfl
           (fun e => by simp [entries_parts nex.laz, entries, bondEntries, forkEntries, or_comm]) R)
 
+/-- A register of a `%next` element with no rider whose tree is a sure need: one of that need, at the target. -/
+theorem tw_elEs_sure {p : Sure S} {o : Nat} {γ : List Nat} {z q : Nat}
+    (hw : TW (elEs ((CGoalL.next (ofSure p) (jmp0 o), [], γ) : GEl S (List Nat))) z q) :
+    z = o ∧ q ∈ flattenNeed p.ned := by
+  obtain ⟨l, hl, hw⟩ := tw_elEs_next.mp hw
+  rw [List.mem_singleton] at hl; subst hl
+  rcases tw_treeEs.mp hw with h | h
+  · exact h
+  · rw [entries_ofSure] at h; exact absurd h tw_nil
+
+/-- **`forkSure`: `+fork-sure` with its two fresh labels keeps `CondFam`** (track CU3): the field
+`KUStepsG.forkSure`.  The step makes three blocks at the three labels from `bo` on and keeps every old block
+(`forkSure_spec`) and `cond`; the goal's sure need becomes the PARAMETERS of the join block `bo + 2`, so a register of
+the old root has a definition at a label the step made (`NewWhy`); the entries of the goal's tree hold no register
+(`+none-equivalent`); the kids' needs are fresh registers; the riders stay under the pending element. -/
+theorem condFam_forkSure (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) (hth : NoA th)
+    (hne : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (flattenNeed laz.sure.ned)
+      (forkSureO (fun m => liftS m) laz.sure th.there) noD (fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) ::
+        (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  unfold forkSureO at e
+  obtain ⟨o0, s1, e1, e⟩ := stateT_bind_some e
+  obtain ⟨o1, s2, e2, e⟩ := stateT_bind_some e
+  obtain ⟨⟨p0, p1⟩, s3, e3, e⟩ := stateT_bind_some e
+  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+  obtain ⟨g2, e2', rfl⟩ := liftS_some e2
+  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+  have h := hc.rg
+  obtain ⟨R1, F1, ho0, -, -, -⟩ := rg_oo (T := fun _ => True) h e1'
+  obtain ⟨R2, F2, ho1, -, -, -⟩ := rg_oo (T := fun _ => True) R1 e2'
+  simp only [oo, Option.some.injEq, Prod.mk.injEq] at e1' e2'
+  obtain ⟨-, rfl⟩ := e1'
+  obtain ⟨-, rfl⟩ := e2'
+  have ho1' : o1 = s.g.bo + 1 := ho1
+  subst ho0 ho1'
+  have e3'' : (forkSure laz.sure th.there s.g.bo (s.g.bo + 1) { s.g with bo := s.g.bo + 2 } : Option _) =
+      some ((p0, p1), g3) := e3'
+  have jth : JFit s.g th := hc.jf _ (List.mem_cons_self ..) th (List.mem_singleton_self _)
+  have j0 : JFit s.g (jmp0 th.there) := by
+    obtain ⟨a, b, c, d⟩ := jth
+    exact ⟨a, b, fun b' hb' => by have := c b' hb'; rw [hth] at this; exact this, fun _ => rfl⟩
+  have tl : th.there < s.g.bo := jth.2.1
+  have b1 : 1 ≤ s.g.bo := h.rk.1
+  have P : FPre th.there s.g.bo (s.g.bo + 1) ({ s.g with bo := s.g.bo + 2 } : Comp.Gen Map) :=
+    { l0 := b1, b0 := Nat.lt_add_of_pos_right (by decide), n0 := h.none (Nat.le_refl _),
+      i0 := jin_fresh h (Nat.le_refl _) _,
+      l1 := Nat.le_succ_of_le b1, b1 := Nat.lt_succ_self _, n1 := h.none (Nat.le_succ _),
+      i1 := jin_fresh h (Nat.le_succ _) _,
+      ne := Nat.ne_of_lt (Nat.lt_succ_self _), jo := (j0.fr F1).fr F2, ne0 := Nat.ne_of_lt tl,
+      ne1 := Nat.ne_of_lt (Nat.lt_succ_of_lt tl) }
+  obtain ⟨R3, F3, -, -, -, -⟩ := rg_forkSure R2 P e3'
+  obtain ⟨-, -, -, -, -, -, -, hfr, hre, hbo', -, hcd, -, hb0, hb1, hbj, hold⟩ := forkSure_spec e3'' h.drop
+  have hre' : s.g.re ≤ g3.re := hre
+  have hbo3 : g3.bo = s.g.bo + 3 := hbo'
+  have hcd' : g3.cond = s.g.cond := hcd
+  have hold' : ∀ k, k < s.g.bo → HoonMap.get g3.blocks k = HoonMap.get s.g.blocks k := fun k hk =>
+    hold k (Nat.lt_of_lt_of_le hk (Nat.le_refl _))
+  have hfr' : ∀ y, y ∈ flattenNeed p0.ned ∨ y ∈ flattenNeed p1.ned → s.g.re ≤ y := fun y hy =>
+    (hfr y (hy.imp (mem_flatten _ _).mp (mem_flatten _ _).mp)).1
+  have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks g3.blocks := fun k hk =>
+    ⟨fun b hb => ⟨b, (hold' k hk).trans hb, rfl, rfl⟩, fun hn => (hold' k hk).trans hn⟩
+  refine ⟨R3, fun el hel j hj => ?_, by rw [hbo3]; exact Nat.le_trans hc.bo (Nat.le_add_right _ _), hc.lz,
+    fun _ k df tag h1 h2 h3 => ?_⟩
+  · simp only [List.mem_cons] at hel
+    rcases hel with rfl | rfl | rfl | hel
+    · simp only [goalJmps, List.mem_singleton] at hj; subst hj
+      exact jfit_of_get R3 hb0 rfl
+    · simp only [goalJmps, List.mem_singleton] at hj; subst hj
+      exact jfit_of_get R3 hb1 rfl
+    · simp only [goalJmps, List.mem_singleton] at hj; subst hj
+      exact ((jth.fr F1).fr F2).fr F3
+    · exact (((hc.jf el (List.mem_cons_of_mem _ hel) j hj).fr F1).fr F2).fr F3
+  rw [hcd'] at h1
+  refine (hc.why h.drop k df tag h1 h2 h3).step (s' := ⟨g3, s.soft⟩) hc.lz hc.bo h.lab h.jb hs
+    (fun el hel hr => ?_) (fun o ho hd => ?_) (fun o ho _ hv => ?_) (fun _ ⟨a, b, c⟩ => ?_)
+  · rcases List.mem_cons.mp hel with rfl | hel
+    · exact Or.inl ⟨_, List.mem_cons_self .., hr⟩
+    · exact Or.inl ⟨el, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hel)), hr⟩
+  · obtain ⟨i, hi⟩ := hd
+    exact ⟨i, defSite_of_get (hold' o ho) hi⟩
+  · rcases mem_elsV_cons.mp hv with hw | hv
+    · obtain ⟨l, hl, hw'⟩ := tw_elEs_next.mp hw
+      clear hw
+      have hw := hw'
+      rcases List.mem_cons.mp hl with rfl | hl
+      · rcases tw_treeEs.mp hw with ⟨-, hq⟩ | hent
+        · exact Or.inr (Or.inr ⟨s.g.bo + 2, Nat.le_add_right _ _, ⟨_, hbj⟩, Or.inl ⟨Option.none, _, hbj, hq⟩⟩)
+        · obtain ⟨_, he, _⟩ := (tw_entries_none hne o df).mpr hent
+          simp [entries, bondEntries, forkEntries] at he
+      · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inl
+          (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw⟩))))))))
+    · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr hv)))))))
+  · refine Or.inl ⟨Nat.lt_of_lt_of_le a hre', fun hD => ?_, fun z => ⟨fun hm => ?_, (c z).2⟩⟩
+    · obtain ⟨o, bk, hbk, hm⟩ := defd_iff.mp hD
+      have hlt : o < s.g.bo + 3 := hbo3 ▸ R3.lab o bk hbk
+      by_cases ho : o < s.g.bo
+      · rw [hold' o ho] at hbk
+        exact b (defd_iff.mpr ⟨o, bk, hbk, hm⟩)
+      · have ho3 : o = s.g.bo ∨ o = s.g.bo + 1 ∨ o = s.g.bo + 2 := by omega
+        rcases ho3 with rfl | rfl | rfl
+        · rw [hb0] at hbk; cases hbk; simp [blockDefs] at hm
+        · rw [hb1] at hbk; cases hbk; simp [blockDefs] at hm
+        · rw [hbj] at hbk; cases hbk
+          have hq : df ∈ flattenNeed laz.sure.ned := by simpa [blockDefs] using hm
+          exact (c th.there).1 (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨laz, List.mem_cons_self ..,
+            tw_treeEs.mpr (Or.inl ⟨rfl, hq⟩)⟩)))
+    · rcases mem_elsV_cons.mp hm with hw | hm
+      · exact absurd a (Nat.not_lt.mpr (hfr' df (Or.inl (tw_elEs_sure hw).2)))
+      rcases mem_elsV_cons.mp hm with hw | hm
+      · exact absurd a (Nat.not_lt.mpr (hfr' df (Or.inr (tw_elEs_sure hw).2)))
+      rcases mem_elsV_cons.mp hm with hw | hm
+      · obtain ⟨l, hl, hw'⟩ := tw_elEs_next.mp hw
+        clear hw
+        rcases List.mem_cons.mp hl with rfl | hl
+        · exact absurd hw' tw_bunt_nil
+        · exact (c z).1 (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw'⟩)))
+      · exact (c z).1 (mem_elsV_cons.mpr (Or.inr hm))
+
 end Walk
 
 #check @condFam_walk
@@ -374,6 +498,9 @@ end Walk
 #check @condFam_pastIf
 #check @condFam_past
 #print axioms condFam_past
+#check @tw_elEs_sure
+#check @condFam_forkSure
+#print axioms condFam_forkSure
 #print axioms condFam_split
 #print axioms condFam_into
 
