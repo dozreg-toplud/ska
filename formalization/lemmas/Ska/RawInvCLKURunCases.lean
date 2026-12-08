@@ -373,6 +373,60 @@ theorem labNil_doneBlocks {g g' : Comp.Gen Map} {x : Nat × Nat} (e : (doneBlock
   cases e
   exact ⟨(labNil_emit rfl e4).2 o0 (emit_lt e3) (labNil_emit rfl e3).1, (labNil_emit rfl e4).1⟩
 
+/-- **`+emit` of an end block** (track CU6, CALC-TAIL): its label is `EndLab`, and so stays one below the old `bo`. -/
+theorem endLab_emit {b : Blob} (hb : b.par = []) (hj : getJmps b.fin = []) (hr : ∀ z, ¬ BlockRF b z) {g g' : Comp.Gen Map}
+    {o : Nat} (e : (emit b : CM Map Nat) g = some (o, g')) : EndLab o g' ∧ ∀ x, x < g.bo → EndLab x g → EndLab x g' := by
+  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  cases hd : g.drop
+  · refine ⟨Or.inr ⟨b, by simp [Gen.emitted, hd, HoonMap.get_put], hb, hj, hr⟩, fun x hx h => ?_⟩
+    rcases h with h | ⟨c, hc, hp⟩
+    · rw [hd] at h; cases h
+    · exact Or.inr ⟨c, by simp [Gen.emitted, hd, HoonMap.get_put, Nat.ne_of_lt hx, hc], hp⟩
+  · exact ⟨Or.inl (by simp [Gen.emitted, hd]), fun _ _ _ => Or.inl (by simp [Gen.emitted, hd])⟩
+
+/-- `doneBlocks` returns two `EndLab` labels (track CU6, CALC-TAIL): each block defines the register it returns. -/
+theorem endLab_doneBlocks {g g' : Comp.Gen Map} {x : Nat × Nat} (e : (doneBlocks : CM Map (Nat × Nat)) g = some (x, g')) :
+    EndLab x.1 g' ∧ EndLab x.2 g' := by
+  unfold doneBlocks at e
+  obtain ⟨r0, g1, -, e⟩ := bind_some e
+  obtain ⟨r1, g2, -, e⟩ := bind_some e
+  obtain ⟨o0, g3, e3, e⟩ := bind_some e
+  obtain ⟨o1, g4, e4, e⟩ := bind_some e
+  cases e
+  have hr : ∀ k (r z : Nat), ¬ BlockRF ⟨[], [Pole.imm k r], Termin.don r⟩ z := fun k r z h => by
+    simp [BlockRF, OpsRF, aliasReads, aliasDst, Opt.poleRegs, defsOf, finRegs] at h
+  exact ⟨(endLab_emit rfl rfl (hr _ _) e4).2 o0 (emit_lt e3) (endLab_emit rfl rfl (hr _ _) e3).1,
+    (endLab_emit rfl rfl (hr _ _) e4).1⟩
+
+theorem tailJE_nil {G : CGoalL S} {b : Blob} {g : Comp.Gen Map} (h : getJmps b.fin = []) : TailJE G b g :=
+  fun j hj => by rw [h] at hj; cases hj
+
+theorem tailJE_goal {G : CGoalL S} {b : Blob} {g : Comp.Gen Map} (h : getJmps b.fin = goalJmps G) : TailJE G b g :=
+  fun j hj => Or.inl (h ▸ hj)
+
+theorem tailJE_two {G : CGoalL S} {b : Blob} {z o : Nat} {g : Comp.Gen Map} (h : getJmps b.fin = [jmp0 z, jmp0 o])
+    (hl : EndLab z g ∧ EndLab o g) : TailJE G b g := fun j hj => by
+  rw [h] at hj
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+  rcases hj with rfl | rfl
+  · exact Or.inr hl.1
+  · exact Or.inr hl.2
+
+/-- A hop to the goal's target (track CU6, CALC-TAIL). -/
+theorem tailJE_hop {laz : Lazy S} {th : Jmp} {o : Nat} {b : Blob} {g : Comp.Gen Map} (hf : b.fin = Termin.hop (jmp0 o))
+    (hn : NoA th) (h : o = th.there) : TailJE (CGoalL.next laz th) b g := fun j hj => by
+  rw [hf] at hj
+  simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+  subst hj
+  left; subst h; rcases th with ⟨a, t⟩; simp only [NoA] at hn; subst hn; simp [goalJmps, jmp0]
+
+/-- The site form of a concrete block (track CU6, CALC-TAIL): the three clauses of `TailSite` by `simp`. -/
+macro "tail_site" : tactic => `(tactic| (
+  refine ⟨fun z hz => ?_, fun d hd => ?_, fun o q hq => ?_⟩ <;>
+  simp [BlockRF, OpsRF, aliasReads, aliasDst, Opt.poleRegs, defsOf, finRegs, blockDefs, tailRegs, lazyReg, flattenNeed,
+    sarG, sarR_ofSure, Sure.bunt, getJmps, jmp0, jmpRegs] at * <;> grind))
+
 /-- `+forl` returns two `LabNil` labels. -/
 theorem labNil_forl {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat}
     (e : (Comp.forl r o : CM Map (Nat × Nat)) g = some (x, g')) : LabNil x.1 g' ∧ LabNil x.2 g' := by
@@ -587,11 +641,20 @@ theorem keepI_forlTest_tail {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {
 
 section G
 variable {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α} {IG : List (GEl S Γ) → σ → Prop}
-  {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop}
+  {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop}
   {D : Comp.Gen Map → Nat → Nat} {Xq : σ → List Nat}
 
+/-- **`re` puts its register on the top's ghost** (track CU6, CALC-TAIL): `ohRe` at a law of made registers, the step
+as it is at the default.  A site of `tail` takes the registers its block reads this way (`KUStepsG.tailI`). -/
+theorem KUStepsG.reMake (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
+    {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {P : σ → Prop} {ri : List Nat} {Q : Nat → σ → Prop}
+    {ro : Nat → List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
+    (h : kurT π (IG ((G, R, γ) :: Gs)) P ri (lf (re : CM Map Nat)) Q ro D X) :
+    kurT π (IG ((G, R, γ) :: Gs)) P ri (lf (re : CM Map Nat)) Q ro D X (fun r => IG ((G, R, ohG Oh γ [r]) :: Gs)) :=
+  kur_ohMake (I := IG) (Oh := Oh) (fun r => [r]) h (Kg.ohRe.imp fun h s x s' e i => h G R γ Gs s x s' e i)
+
 /-- `+simple-next` on the top goal, with its count (track G1c). -/
-theorem KUStepsG.simpleNextK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq)
+theorem KUStepsG.simpleNextK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq)
     (goal : CGoalL S) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (IG ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (lf (simpleNextL goal))
       (fun x s => LG x.goal (π s) ∧ NoA x.th) (fun x => sarR x.laz) D Xq (fun x => IG ((x.goal, R, γ) :: Gs)) :=
@@ -599,7 +662,7 @@ theorem KUStepsG.simpleNextK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac 
     (keepI_ofNoD (Kg.simpleNext goal R γ Gs hgj))
 
 /-- `+past-if` on the top goal, with its count (track G1c). -/
-theorem KUStepsG.pastIfK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq)
+theorem KUStepsG.pastIfK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq)
     (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hn : NoA nex.th)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastIfL snd nex nom region))
@@ -608,7 +671,7 @@ theorem KUStepsG.pastIfK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (
     (keepI_ofNoD (Kg.pastIf snd nex nom region R γ Gs hn))
 
 /-- `+lazy-bound` on the top goal, with its count (track G1c). -/
-theorem KUStepsG.lazyBoundK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq)
+theorem KUStepsG.lazyBoundK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq)
     (nex : NextL S) (region : List Nat) (hn : NoA nex.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (Comp.lazyBound nex region))
       (fun x s => LL x.laz (π s) ∧ NoA x.th) (fun x => sarR x.laz) D Xq (fun x => IG ((x.goal, R, γ) :: Gs)) :=
@@ -618,7 +681,7 @@ theorem KUStepsG.lazyBoundK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac N
 /-- `+forl`, the test's register and the test's block on the top goal, at a label `ForlAt` (track C9c; track CU1: the
 one step `forlTestO`), with its count.  Track CU5 (CALC-COL): from the invariant `ColJ` the collapse left: `forl` at the
 default `Cs = false`; at `true` the composite `ColForlAt` (`hcf`) from the collapse's start. -/
-theorem KUStepsG.forlK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (St : KUSteps S Map D)
+theorem KUStepsG.forlK (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (St : KUSteps S Map D)
     {col : NextL S → StateT σ Option (Option (Nat × Nat))} (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq)) (r o : Nat)
     (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S))
     (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat) (hn : NoA th)
@@ -658,7 +721,7 @@ theorem kur_incO (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (pro o : Nat
 /-- **The case `%cons`** over the goal stack (track G1c): a `%done` goal gets its register's tree at a
 fresh block (`tail`); on `%pick` a crash block, then the head's run with the tail's tree riding (`tail`,
 `kur_bin`); on `%next` `+split` puts the head on top with the tail riding, `+past`, `swap`, `kur_bin`. -/
-theorem kur_consG [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_consG [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (St : KUSteps S Map D) (cod : Bell → Option Bool)
     {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rp (addD D F) NoA Xq))
     (hq : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rq (addD D F) NoA Xq)) (hpa : RunJ NoA rp) (hqa : RunJ NoA rq) (p q : Nomm)
@@ -671,9 +734,10 @@ theorem kur_consG [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D 
     fun goal' => kur_preA fun hg' => ?_
   · cases goal with
     | done =>
-      refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun r => ?_
-      refine kur_bind (Kg.toKUBinI.tailK hl (Dx.emit0 _ rfl _) (fun _ => lazyReg r) (fun _ => []) _ R γ Gs (by blob_ok)
-        (by nc_jmps) fun _ _ => ⟨tailJ_nil rfl, tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
+      refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun r => ?_
+      refine kur_bind (Kg.tailK hl (Dx.emit0 _ rfl _) (fun _ => lazyReg r) (fun _ => []) _ R γ Gs [[r]] (by blob_ok)
+        (by nc_jmps) (fun _ _ => ⟨tailJ_nil rfl, tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq],
+          Or.inl (tailJE_nil rfl)⟩) (Or.inl (by tail_site)))
         fun o => ?_
       refine kur_pure (fun g _ => ⟨lg_ofSure _ _ _, goalJ_jmp0⟩) fun y => ?_
       rw [sarG_next, kur_sarR_reg]; simp
@@ -681,8 +745,9 @@ theorem kur_consG [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D 
     | pick z o => exact kur_pure (fun g h => ⟨h, hgj⟩) (fun y => Nat.le_refl _)
   · cases goal' with
     | pick z o =>
-      refine kur_bind (Kg.toKUBinI.tailK hl (Dx.emit0 _ rfl _) (fun _ => Sure.bunt) (fun _ => [Sure.bunt]) _ R γ Gs (by blob_ok)
-        (by nc_jmps) fun _ _ => ⟨tailJ_nil rfl, tailR_ri fun _ q hq => by simp [tailRegs, Sure.bunt, flattenNeed] at hq⟩)
+      refine kur_bind (Kg.tailK hl (Dx.emit0 _ rfl _) (fun _ => Sure.bunt) (fun _ => [Sure.bunt]) _ R γ Gs [] (by blob_ok)
+        (by nc_jmps) (fun _ _ => ⟨tailJ_nil rfl, tailR_ri fun _ q hq => by simp [tailRegs, Sure.bunt, flattenNeed] at hq,
+          Or.inl (tailJE_nil rfl)⟩) (Or.inl (by tail_site)))
         fun o => ?_
       refine kur_conseq (kur_bin hl St Fg Kg.toKUBinI noA_jmp0 cod p (fun F R' => hp F R' γ Gs) (fun F R' => hq F R' γ Gs) hpa hqa
         (ofSure Sure.bunt) (ofSure Sure.bunt) (jmp0 o) (noA_jmp0 _) region R hT) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
@@ -701,7 +766,7 @@ theorem kur_consG [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D 
 
 /-- **The case `%3`** over the goal stack (track G1c): the collapse keeps the stack, the cell test's
 block puts its register's goal on top (`tail`). -/
-theorem kur_n3G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (St : KUSteps S Map D)
+theorem kur_n3G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (St : KUSteps S Map D)
     {col : NextL S → StateT σ Option (Option (Nat × Nat))}
     (hc : ∀ nex R γ Gs E, kurT π (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz ++ E) (col nex)
       (fun x s => (∀ p, x = some p → ForlAt p.2 nex.th (π s)) ∧ (x = Option.none → sarR nex.laz = []))
@@ -716,21 +781,23 @@ theorem kur_n3G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
   cases goal with
   | pick z o =>
     obtain ⟨hz, ho⟩ := goalJ_pick_iff.mp hgj
-    refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun r => ?_
+    refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun r => ?_
     exact kur_tail hl (KRT.app (hp [] R γ Gs) hT) noA_jmp0 _ (Dx.emit0 _ rfl _) (fun _ => lazyReg r) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega)
-      (keepI_pre (Kg.tail _ (fun _ => lazyReg r) (fun _ => []) _ R γ Gs _ (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)) fun _ _ => ⟨tailJ_goal rfl,
-        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
+      (keepI_pre (Kg.tailI _ (fun _ => lazyReg r) (fun _ => []) _ R γ Gs _ [[r]] (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)
+        (Or.inl (by tail_site))) fun _ _ => ⟨tailJ_goal rfl,
+        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq], Or.inl (tailJE_goal rfl)⟩)
   | done =>
     refine kur_bind (kurs_rb (ro := fun _ => []) ((Kg.same _).lift hl ncrh_doneBlocks
-      (kur_post (P := fun _ => True) St.doneBlocks fun _ _ _ _ e _ => labNil_doneBlocks e)) fun _ y => kur_cnt0 _ y) fun a => ?_
+      (kur_post (P := fun _ => True) St.doneBlocks fun _ _ _ _ e _ => endLab_doneBlocks e)) fun _ y => kur_cnt0 _ y) fun a => ?_
     rcases a with ⟨o0, o1⟩
-    refine kur_bind (kurs_reK Dx hl (Kg.same _) ncrh_re (F := fun g => LabNil o0 g ∧ LabNil o1 g)
-      (fun _ h => h) _) fun r => ?_
+    refine kur_bind (Kg.reMake (kurs_reK Dx hl (Kg.same _) ncrh_re (F := fun g => EndLab o0 g ∧ EndLab o1 g)
+      (fun _ h => h) _)) fun r => ?_
     exact kur_tail hl (KRT.app (hp [] R γ Gs) hT) noA_jmp0 _ (Dx.emit0 _ rfl _) (fun _ => lazyReg r) region (fun _ y => by
       simp only [lazyReg, flattenNeed, List.count_append]; omega)
-      (keepI_pre (Kg.tail _ (fun _ => lazyReg r) (fun _ => []) _ R γ Gs _ (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)) fun _ h => ⟨tailJ_two rfl h,
-        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
+      (keepI_pre (Kg.tailI _ (fun _ => lazyReg r) (fun _ => []) _ R γ Gs _ [[r]] (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)
+        (Or.inl (by tail_site))) fun _ h => ⟨tailJ_two rfl ⟨h.1.labNil, h.2.labNil⟩,
+        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq], Or.inl (tailJE_two rfl h)⟩)
   | next laz th =>
     refine kur_ite _ (KRT.app (hp [] R γ Gs) hT _ _ hgj) (kur_bind (kur_conseq (hc ⟨laz, th⟩ R γ Gs []) (fun _ h => h) (fun _ _ h => h)
       (fun _ => by rw [List.append_nil]; exact Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun a => kur_preA fun _ => ?_)
@@ -748,7 +815,7 @@ theorem kur_n3G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
 
 /-- **The case `%4`** over the goal stack (track G1c): as `%3`, the increment's block puts the
 argument's goal on top (`tail`). -/
-theorem kur_n4G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n4G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     {col : NextL S → StateT σ Option (Option (Nat × Nat))}
     (hc : ∀ nex R γ Gs E, kurT π (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz ++ E) (col nex)
       (fun x s => (∀ p, x = some p → ForlAt p.2 nex.th (π s)) ∧ (x = Option.none → sarR nex.laz = []))
@@ -762,22 +829,24 @@ theorem kur_n4G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
   unfold n4G
   cases goal with
   | done =>
-    refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun _ => ?_
-    refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun arg => ?_
+    refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun res => ?_
+    refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun arg => ?_
     exact kur_tail hl (KRT.app (hp [] R γ Gs) hT) noA_jmp0 _ (Dx.emit _ _ [arg] fun y => by
       simp [blockDefs, aliasDst, sarG]; simp only [List.count_cons, List.count_nil]; omega) (fun _ => lazyReg arg) region
       (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
-      (keepI_pre (Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) _ R γ Gs _ (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)) fun _ _ => ⟨tailJ_nil rfl,
-        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
+      (keepI_pre (Kg.tailI _ (fun _ => lazyReg arg) (fun _ => []) _ R γ Gs _ [[res], [arg]] (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)
+        (Or.inl (by tail_site))) fun _ _ => ⟨tailJ_nil rfl,
+        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq], Or.inl (tailJE_nil rfl)⟩)
   | pick z o =>
     obtain ⟨hz, ho⟩ := goalJ_pick_iff.mp hgj
-    refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun _ => ?_
-    refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun arg => ?_
+    refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun res => ?_
+    refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun arg => ?_
     exact kur_tail hl (KRT.app (hp [] R γ Gs) hT) noA_jmp0 _ (Dx.emit _ _ [arg] fun y => by
       simp [blockDefs, aliasDst, sarG]; simp only [List.count_cons, List.count_nil]; omega) (fun _ => lazyReg arg) region
       (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
-      (keepI_pre (Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) _ R γ Gs _ (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)) fun _ _ => ⟨tailJ_goal rfl,
-        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
+      (keepI_pre (Kg.tailI _ (fun _ => lazyReg arg) (fun _ => []) _ R γ Gs _ [[res], [arg]] (by blob_ok) (by nc_jmps) (tailDefs_nil fun _ => rfl)
+        (Or.inl (by tail_site))) fun _ _ => ⟨tailJ_goal rfl,
+        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq], Or.inl (tailJE_goal rfl)⟩)
   | next laz th =>
     refine kur_bind (kur_conseq (hc ⟨laz, th⟩ R γ Gs []) (fun _ h => h) (fun _ _ h => h)
       (fun _ => by rw [List.append_nil]; exact Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun a => kur_preA fun hA => ?_
@@ -799,29 +868,36 @@ theorem kur_n4G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
           (fun _ _ h => h) (fun y => by rw [sarG_next, sarR_ofSure]; simp [lazyReg, flattenNeed])
           (fun _ _ => Nat.le_refl _)
     refine kur_preI (I' := IG ((CGoalL.next laz th, R, acG Ac γ a) :: Gs)) ?_ fun s _ i => colJ_old hx i
-    refine kur_bind (J₁ := fun _ => IG ((CGoalL.next laz th, R, acG Ac γ a) :: Gs))
-      (R := fun x s => ForlAt x.2 th (π s) ∧ ∀ p, a = some p → p = x) (r1 := fun x => [x.1]) ?_ fun x => ?_
+    -- track CU6 (CALC-TAIL): with no register returned, the result's register `r` and `arg` are made (on the ghost)
+    refine kur_bind (J₁ := fun x => IG ((CGoalL.next laz th, R, ohGs Oh (acG Ac γ a) (a.elim [[x.1]] fun _ => [])) :: Gs))
+      (R := fun x s => ForlAt x.2 th (π s) ∧ ((∀ p, a = some p → p = x) ∧ (a = Option.none → x.2 = th.there)))
+      (r1 := fun x => [x.1]) ?_ fun x => ?_
     · cases a with
-      | some x => exact kur_pure (fun _ h => ⟨h x rfl, fun p hp => (Option.some.inj hp).symm⟩) (fun y => Nat.le_refl _)
+      | some x => exact kur_pure (fun _ h => ⟨h x rfl, fun p hp => (Option.some.inj hp).symm, fun h => nomatch h⟩) (fun y => Nat.le_refl _)
       | none =>
-        refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun r => ?_
-        exact kur_ite _ (kur_pure (fun _ _ => ⟨Or.inl rfl, fun p hp => nomatch hp⟩) (fun y => by simp)) kur_fail
+        refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun r => ?_
+        exact kur_ite _ (kur_pure (fun _ _ => ⟨Or.inl rfl, (fun p hp => nomatch hp), fun _ => rfl⟩) (fun y => by simp)) kur_fail
     · rcases x with ⟨pro, th'⟩
       refine kur_preA fun ha => ?_
-      refine kur_bind (kurs_reK Dx hl (Kg.same _) ncrh_re (F := fun g => ForlAt th' th g) (fun _ h => h) _)
+      refine kur_bind (Kg.reMake (kurs_reK Dx hl (Kg.same _) ncrh_re (F := fun g => ForlAt th' th g) (fun _ h => h) _))
         fun arg => ?_
       exact kur_tail hl (KRT.app (hp [] R γ Gs) hT) noA_jmp0 _ (Dx.emit _ _ [arg] fun y => by
         simp [blockDefs, aliasDst, sarG]; simp only [List.count_cons, List.count_nil]; omega) (fun _ => lazyReg arg) region
         (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega)
-        (keepI_pre (Kg.incK a arg pro th' _ R γ Gs _ ha (by blob_ok) (fun hcs => hA (by
+        (keepI_pre (Kg.incK a arg pro th' _ R γ Gs _ (a.elim [[pro]] fun _ => []) ha.1 (by blob_ok) (fun hcs => hA (by
             cases a with
             | none => rfl
-            | some _ => exact absurd ⟨hcs, rfl⟩ hx))) fun _ h => ⟨tailJ_hop rfl hgj.th h,
-          tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)
+            | some _ => exact absurd ⟨hcs, rfl⟩ hx))
+            (fun hn => by subst hn; tail_site)
+            (fun hs => by cases a with
+              | none => cases hs
+              | some _ => rfl)) fun _ h => ⟨tailJ_hop rfl hgj.th h,
+          tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq],
+          fun hn => tailJE_hop rfl hgj.th (ha.2 hn)⟩)
 
 /-- **The case `%5`** over the goal stack (track G1c): the test's block puts the second operand's goal
 on top with the first's riding (`tail`), then `kur_bin`. -/
-theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (St : KUSteps S Map D) (cod : Bell → Option Bool)
     {col : NextL S → StateT σ Option (Option (Nat × Nat))}
     (hc : ∀ nex R γ Gs E, kurT π (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz ++ E) (col nex)
@@ -835,18 +911,22 @@ theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
     kurT π (IG ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (n5G lf cod col rp rq p goal region)
       (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D Xq (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold n5G
-  refine kur_bind (kurs_reK Dx hl (Kg.same _) ncrh_re (F := LG goal)
-    (fun _ h => by cases goal <;> exact h) _) fun rp' => ?_
-  refine kur_bind (kurs_reK Dx hl (Kg.same _) ncrh_re (F := LG goal)
-    (fun _ h => by cases goal <;> exact h) _) fun rq' => ?_
+  -- track CU6 (CALC-TAIL): the two operand registers are made (on the ghost `γ2`); the test's block takes them off
+  -- (`TL`), or `+forl`'s composite keeps the ghost and they are dropped (`ohOff`)
+  refine kur_bind (Kg.reMake (kurs_reK Dx hl (Kg.same _) ncrh_re (F := LG goal)
+    (fun _ h => by cases goal <;> exact h) _)) fun rp' => ?_
+  refine kur_bind (Kg.reMake (kurs_reK Dx hl (Kg.same _) ncrh_re (F := LG goal)
+    (fun _ h => by cases goal <;> exact h) _)) fun rq' => ?_
   have TL : ∀ (G : CGoalL S) (b : Blob) (ri : List Nat) (P : σ → Prop), (Cs = true → sarG G = []) → BlobOk Hh b Option.none Op → (∀ j ∈ getJmps b.fin, NoA j) →
-      blockDefs b = [] → (∀ y, ([rq'] ++ [rp']).count y ≤ ri.count y) → (∀ s, P s → TailJ G b (π s)) →
-      kurT π (IG ((G, R, γ) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => [rq'] ++ [rp']) D Xq
+      blockDefs b = [] → (∀ y, ([rq'] ++ [rp']).count y ≤ ri.count y) → (∀ s, P s → TailJ G b (π s) ∧ TailJE G b (π s)) →
+      TailSite G b (fun _ => lazyReg rq') (fun _ => [lazyReg rp']) [rp', rq'] →
+      kurT π (IG ((G, R, ohGs Oh γ [[rp'], [rq']]) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => [rq'] ++ [rp']) D Xq
         (fun o => IG ((CGoalL.next (ofSure (lazyReg rq')) (jmp0 o), ofSure (lazyReg rp') :: R, γ) :: Gs)) :=
-    fun G b ri P hg hb hj hd hc hP => kur_conseq (kur_addI (kur_conseq ((kuStepsI_true (S := S)).lift hl (NC.emit' hb.par hj)
+    fun G b ri P hg hb hj hd hc hP hs => kur_conseq (kur_addI (kur_conseq ((kuStepsI_true (S := S)).lift hl (NC.emit' hb.par hj)
       (Dx.emit0 b hd ri)) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
-      (keepI_ofNoD (Kg.tail b (fun _ => lazyReg rq') (fun _ => [lazyReg rp']) G R γ Gs ri hb hj (tailDefs_nil hg))))
-      (fun s p => ⟨hP s p, tailR_ri fun _ q hq => mem_of_count_le hc (by simpa [tailRegs, lazyReg, flattenNeed] using hq)⟩)
+      (keepI_ofNoD (Kg.tailI b (fun _ => lazyReg rq') (fun _ => [lazyReg rp']) G R γ Gs ri [[rp'], [rq']] hb hj (tailDefs_nil hg) (Or.inl hs))))
+      (fun s p => ⟨(hP s p).1, tailR_ri fun _ q hq => mem_of_count_le hc (by simpa [tailRegs, lazyReg, flattenNeed] using hq),
+        Or.inl (hP s p).2⟩)
       (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ y => hc y)
   refine kur_bind (J₁ := fun o => IG ((CGoalL.next (ofSure (lazyReg rq')) (jmp0 o), ofSure (lazyReg rp') :: R, γ) :: Gs))
     (R := fun _ _ => True) (r1 := fun _ => [rq'] ++ [rp']) ?_ fun o => ?_
@@ -855,30 +935,32 @@ theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
     cases goal with
     | pick z o =>
       obtain ⟨hz, ho⟩ := goalJ_pick_iff.mp hgj
-      exact TL _ _ _ _ (fun _ => rfl) (by blob_ok) (by nc_jmps) rfl (hc' 0) fun _ _ => tailJ_goal rfl
+      exact TL _ _ _ _ (fun _ => rfl) (by blob_ok) (by nc_jmps) rfl (hc' 0) (fun _ _ => ⟨tailJ_goal rfl, tailJE_goal rfl⟩)
+        (by tail_site)
     | done =>
       refine kur_bind (kurs_rb (ro := fun _ => sarG (CGoalL.done : CGoalL S) ++ [rp'] ++ [rq'])
-        ((Kg.same _).lift hl ncrh_doneBlocks (kur_post (P := fun _ => True) St.doneBlocks fun _ _ _ _ e _ => labNil_doneBlocks e))
+        ((Kg.same _).lift hl ncrh_doneBlocks (kur_post (P := fun _ => True) St.doneBlocks fun _ _ _ _ e _ => endLab_doneBlocks e))
         fun _ _ => Nat.le_refl _) fun a => ?_
       rcases a with ⟨o0, o1⟩
-      exact TL _ _ _ _ (fun _ => rfl) (by blob_ok) (by nc_jmps) rfl (hc' 0) fun _ h => tailJ_two rfl h
+      exact TL _ _ _ _ (fun _ => rfl) (by blob_ok) (by nc_jmps) rfl (hc' 0)
+        (fun _ h => ⟨tailJ_two rfl ⟨h.1.labNil, h.2.labNil⟩, tailJE_two rfl h⟩) (by tail_site)
     | next laz th =>
-      refine kur_bind (kur_conseq (hc ⟨laz, th⟩ R γ Gs ([rp'] ++ [rq']))
+      refine kur_bind (kur_conseq (hc ⟨laz, th⟩ R (ohGs Oh γ [[rp'], [rq']]) Gs ([rp'] ++ [rq']))
         (fun _ h => h) (fun _ _ h => h)
         (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun a => kur_preA fun hA => ?_
       rcases a with _ | ⟨r, o⟩
-      · refine kur_preI (I' := IG ((CGoalL.next laz th, R, γ) :: Gs)) ?_ fun s _ i => colJ_none i
+      · refine kur_preI (I' := IG ((CGoalL.next laz th, R, ohGs Oh γ [[rp'], [rq']]) :: Gs)) ?_ fun s _ i => colJ_none i
         exact kur_ite _ (TL _ _ _ _ (fun _ => hA rfl) (by blob_ok) (by nc_jmps) rfl (fun y => by
           simp only [Option.elim, List.nil_append, List.count_append]; omega)
-          fun _ _ => tailJ_hop rfl hgj.th (Or.inl rfl)) kur_fail
+          (fun _ _ => ⟨tailJ_hop rfl hgj.th (Or.inl rfl), tailJE_hop rfl hgj.th rfl⟩) (by tail_site)) kur_fail
       · show kurT π _ _ _ (lf (Comp.forl r o : CM Map (Nat × Nat)) >>= _) _ _ D Xq _
         rw [forlTestO_bind5]
-        refine kur_bind (kur_conseq (Kg.forlK Dx hl St hcf r o (some rq') (Termin.eqq rp') [lazyReg rp'] laz th R γ Gs
+        refine kur_bind (kur_conseq (Kg.forlK Dx hl St hcf r o (some rq') (Termin.eqq rp') [lazyReg rp'] laz th R (ohGs Oh γ [[rp'], [rq']]) Gs
           ([rp'] ++ [rq']) hgj.th (fun _ _ _ => ⟨by blob_ok, rfl⟩) (fun q hq => by
             simp [lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp)) (fun _ h => h _ rfl) (fun _ _ h => h)
           (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun x => ?_
         refine kur_pure (fun _ _ => trivial) (fun y => by simp only [forlRi, List.count_append]; omega) fun _ hx i => ?_
-        rw [← hx rq' rfl]; exact i
+        rw [← hx rq' rfl]; exact Kg.ohOffI (Kg.ohOffI i)
   · refine kur_conseq (kur_bin hl St Fg Kg.toKUBinI noA_jmp0 cod p (fun F R' => hp F R' γ Gs) (fun F R' => hq F R' γ Gs) hpa hqa
       (ofSure (lazyReg rq')) (ofSure (lazyReg rp')) (jmp0 o) (noA_jmp0 _) region R hT) (fun g _ => ⟨ll_ofSure _ _, ll_ofSure _ _⟩)
       (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
@@ -890,8 +972,8 @@ theorem kg_park {Γ σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type},
     {IG : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool}
     {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)}
     {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)} {Ns : Bool}
-    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)}
-    (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr Ok Ns Pm Tp Fk Cs Oh Rj)
+    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)}
+    (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr Ok Ns Pm Tp Fk Cs Oh Rj Te)
     {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ) (hG : ∀ laz th, G ≠ CGoalL.next laz th)
     (i : IG ((G, R, γ) :: Gs) s) : IG ((G, [], γ) :: (G, [], γ) :: (G, R, pkG Tp Pm γ) :: Gs) s := by
   cases Tp with
@@ -904,7 +986,7 @@ G1c: over the goal stack: the goal is pushed twice with no rider (`dup0`), branc
 over its result (`perm`), the first hop retargets branch 0's tree (`hop`), the second joins the two
 under the `%pick` goal of the hops with the goal's riders (`join`), `+past` of the rider, the test,
 `fin` from the test's result with the fork tree riding. -/
-theorem kur_n6G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n6G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (Ss : KUStepsS S Map D) (cod : Bell → Option Bool)
     {fin : NextL S → Lazy S → StateT σ Option (NextL S)}
     (hfin : ∀ nexCond lazy R γ Gs, NoA nexCond.th → kurT π (IG ((nexCond.goal, lazy :: R, γ) :: Gs))
@@ -984,7 +1066,7 @@ theorem kur_n6G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
 
 /-- **The case `%10`** over the goal stack (track G1c): `+simple-next`, `+into` puts the replaced part on
 top with the rest riding, `+past`, `swap`, `kur_bin`. -/
-theorem kur_n10G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n10G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (St : KUSteps S Map D) (cod : Bell → Option Bool)
     {rv rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hv : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rv (addD D F) NoA Xq))
     (hq : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rq (addD D F) NoA Xq)) (hva : RunJ NoA rv) (hqa : RunJ NoA rq) (a : Nat) (v q : Nomm)
@@ -1004,7 +1086,7 @@ theorem kur_n10G (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option
     (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
 
 /-- **The static hint** over the goal stack (track G1c): the hint's hops retarget the top's tree. -/
-theorem kur_n11sG [OpBase true Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUStepsG S Map π lf IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n11sG [OpBase true Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (Kg : KUStepsG S Map π lf IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (snd : Nomm → NeedOrd → Bool)
     {rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hq : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rq (addD D F) NoA Xq))
     (hqa : RunJ NoA rq) (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat) (hgj : GoalJ NoA goal)
@@ -1028,12 +1110,13 @@ theorem kur_n11sG [OpBase true Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf 
 
 /-- **The dynamic hint** over the goal stack (track G1c): the hint's hops retarget the top's tree; the
 toke's run with the formula's tree riding (`shelve`; at the prologue `tail`), `+copy`. -/
-theorem kur_n11dG [OpBase true Op] [HintOk Op Hg] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n11dG [OpBase true Op] [HintOk Op Hg] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (St : KUSteps S Map D) (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
     {rh rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hh : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rh (addD D F) NoA Xq))
     (hq : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rq (addD D F) NoA Xq)) (hha : RunJ NoA rh) (hqa : RunJ NoA rq) (tag : Nat)
     (h q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)) (hT : TieD Sm R Gs D := by exact trivial) :
+    (Gs : List (GEl S Γ)) (hT : TieD Sm R Gs D := by exact trivial)
+    (hte : Hg = none → Te := by first | exact fun _ => trivial | exact fun h => Or.inr (Or.inl h)) :
     kurT π (IG ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (n11dG lf cod snd rh rq tag h q body goal region)
       (fun x s => LG x.goal (π s)) (fun x => sarR x.laz) D Xq (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold n11dG
@@ -1064,7 +1147,7 @@ theorem kur_n11dG [OpBase true Op] [HintOk Op Hg] (Dx : DAx (Map := Map) D) (hl 
     refine kur_bind (kur_preI (kur_addI (kurs_kuF hl (kuStepsI_true (S := S)) (boMono_ll nexFol2.laz)
       (NC.emit' rfl (by nc_jmps)) (Dx.emit0 _ rfl _)) (keepI_ofNoD (keepI_pre (Kg.prolI (Pole.hde tag toke body) nexFol2.th (fun _ => lazyReg toke)
         (CGoalL.next (ofSure Sure.bunt) nexFol2.th) (nexFol2.laz :: R) γ Gs _ trivial hf2
-        (fun e => (HintOk.blob e (op := Pole.hde tag toke body) trivial _).2) (fun _ => kur_sarR_bunt)) fun _ _ => ⟨tailJ_goal rfl,
+        (fun e => (HintOk.blob e (op := Pole.hde tag toke body) trivial _).2) (fun _ => kur_sarR_bunt) hte) fun _ _ => ⟨tailJ_goal rfl,
           tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; simp [hq]⟩)))
       fun s _ i => Fg.shelve s i) fun prol => ?_
     refine kur_bindE (kur_conseq (kur_frameX (KRT.app (hh (sarR nexFol2.laz) (nexFol2.laz :: R) γ Gs) (hT.le fun g y => by tie_arith) (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol))
@@ -1077,7 +1160,7 @@ theorem kur_n11dG [OpBase true Op] [HintOk Op Hg] (Dx : DAx (Map := Map) D) (hl 
 /-- **The case `%12`** over the goal stack (track G1c): `+simple-next`, `+kerf` (`hkf`: the kerned
 register's goal on top), the spy's block puts the path's goal on top with the reference's riding
 (`tail`), `kur_bin`. -/
-theorem kur_n12G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+theorem kur_n12G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (St : KUSteps S Map D) (cod : Bell → Option Bool)
     {kf : NextL S → StateT σ Option (Nat × Nat)}
     (hkf : ∀ nex R γ Gs, NoA nex.th → kurT π (IG ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (kf nex)
@@ -1093,13 +1176,14 @@ theorem kur_n12G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D X
   refine kur_bind (kur_conseq (hkf nex R γ Gs hn) (fun _ h => h) (fun _ _ h => h) (fun y => Nat.le_refl _)
     (fun _ _ => Nat.le_refl _)) fun x => ?_
   rcases x with ⟨out, pro⟩
-  refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun rPath => ?_
-  refine kur_bind (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _)) fun rRef => ?_
-  refine kur_bind (Kg.toKUBinI.tailK hl (ro := [rPath] ++ [rRef])
+  refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun rPath => ?_
+  refine kur_bind (Kg.reMake (kurs_ku hl (Kg.same _) ncrh_re (Dx.re' _))) fun rRef => ?_
+  refine kur_bind (Kg.tailK hl (ro := [rPath] ++ [rRef])
     (Dx.emit _ _ _ fun y => by
       simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega)
-    (fun _ => lazyReg rPath) (fun _ => [lazyReg rRef]) _ R γ Gs (by blob_ok) (by nc_jmps) (fun _ _ => ⟨tailJ_goal rfl,
-      tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp⟩)
+    (fun _ => lazyReg rPath) (fun _ => [lazyReg rRef]) _ R γ Gs [[rPath], [rRef]] (by blob_ok) (by nc_jmps) (fun _ _ => ⟨tailJ_goal rfl,
+      tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp,
+      Or.inl (tailJE_goal rfl)⟩) (Or.inl (by tail_site))
     (hd := fun _ q hq => by simpa [sarG, sarR_ofSure, flattenNeed, blockDefs, aliasDst] using hq)) fun oSpy => ?_
   refine kur_conseq (kur_bin hl St Fg Kg.toKUBinI noA_jmp0 cod p (fun F R' => hp F R' γ Gs) (fun F R' => hq F R' γ Gs) hpa hqa
     (ofSure (lazyReg rPath)) (ofSure (lazyReg rRef)) (jmp0 oSpy) (noA_jmp0 _) region R hT)
@@ -1295,11 +1379,11 @@ theorem KUStepsGS.tailBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op 
     unfold tailBondS
     refine kur_bind (R := fun _ _ => True) (r1 := fun _ => ro ++ sarR (ofSure sur))
       (J₁ := fun o => IG' ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs))
-      (Kg'.toKUBinI.tailK kuLift_liftS (kur_conseq (kur_frame hE (sarR (ofSure sur)) (F := fun _ => True)
+      (Kg'.toKUStepsG.tailK kuLift_liftS (kur_conseq (kur_frame hE (sarR (ofSure sur)) (F := fun _ => True)
         fun _ _ _ _ => trivial) (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) (fun _ => Nat.le_refl _)
-        (fun _ _ => Nat.le_refl _)) (fun _ => sur) (fun _ => []) G R γ Gs hb' hj
+        (fun _ _ => Nat.le_refl _)) (fun _ => sur) (fun _ => []) G R γ Gs [] hb' hj
         (fun s h => ⟨(hP s h).1, tailR_ri fun _ q hq => List.mem_append_right _ (by
-          rw [sarR_ofSure]; simpa [tailRegs] using hq)⟩) hd') fun o => ?_
+          rw [sarR_ofSure]; simpa [tailRegs] using hq), Or.inr (Or.inr (Or.inr rfl))⟩) (Or.inr (Or.inr (Or.inr rfl))) hd') fun o => ?_
     refine kur_bind (R := fun _ _ => True) (r1 := fun _ => ro ++ sarR (ofSure sur))
       (J₁ := fun _ => IG' ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs)) ?_ fun _ => ?_
     · rcases c with _ | e
@@ -1448,12 +1532,13 @@ theorem kurs_callLS [OpBase Hh Op] {D : Comp.Gen Map → Nat → Nat} (Dx : DAx 
     refine kur_bind (Kg.simpleNextK Dx kuLift_liftS goal hgj R γ Gs) fun nex => kur_preA fun hn => ?_
     refine kur_bind (Kg.kerfK Dx nex hn R γ Gs fun _ h => h) fun a => ?_
     rcases a with ⟨out, pro⟩
-    refine kur_bind (kurs_ku kuLift_liftS (Kg.same _) ncrh_re (Dx.re' _)) fun rSub => ?_
-    refine kur_bind (kurs_ku kuLift_liftS (Kg.same _) ncrh_re (Dx.re' _)) fun rFol => ?_
-    refine kur_bind (Kg.toKUBinI.tailK kuLift_liftS (ro := [rSub] ++ [rFol]) (Dx.emit _ _ _ fun y => by
+    refine kur_bind (Kg.toKUStepsG.reMake (kurs_ku kuLift_liftS (Kg.same _) ncrh_re (Dx.re' _))) fun rSub => ?_
+    refine kur_bind (Kg.toKUStepsG.reMake (kurs_ku kuLift_liftS (Kg.same _) ncrh_re (Dx.re' _))) fun rFol => ?_
+    refine kur_bind (Kg.toKUStepsG.tailK kuLift_liftS (ro := [rSub] ++ [rFol]) (Dx.emit _ _ _ fun y => by
         simp [blockDefs, aliasDst]; simp only [List.count_cons, List.count_nil]; omega)
-      (fun _ => lazyReg rFol) (fun _ => [lazyReg rSub]) _ R γ Gs (by blob_ok) (by nc_jmps) (fun _ _ => ⟨tailJ_goal rfl,
-        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp⟩)
+      (fun _ => lazyReg rFol) (fun _ => [lazyReg rSub]) _ R γ Gs [[rSub], [rFol]] (by blob_ok) (by nc_jmps) (fun _ _ => ⟨tailJ_goal rfl,
+        tailR_ri fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp,
+        Or.inl (tailJE_goal rfl)⟩) (Or.inl (by tail_site))
       (hd := fun _ q hq => by simpa [sarG, sarR_ofSure, flattenNeed, blockDefs, aliasDst] using hq)) fun o => ?_
     refine kur_conseq (kur_bin kuLift_liftS St Fg Kg.toKUBinI noA_jmp0 env.cod p (fun F R' => hp F R' γ Gs) (fun F R' => hq F R' γ Gs)
       hpa hqa (ofSure (lazyReg rFol)) (ofSure (lazyReg rSub)) (jmp0 o) (noA_jmp0 _) region R hT)
@@ -1589,7 +1674,7 @@ theorem kurs_meanS [OpBase true Op] [HintOk Op Hg] {D : Comp.Gen Map → Nat →
             (NC.emit' rfl (by nc_jmps)) (Dx.emit0 _ (by rfl) _))
             (keepI_ofNoD (keepI_pre (Kg.prolI _ nexFol2.th (fun _ => ⟨subNed, HoonSet.empty⟩)
               (CGoalL.next (ofSure Sure.bunt) nexFol2.th) (nexFol2.laz :: R) γ Gs _ (by exact trivial) hf2
-              (fun e => (HintOk.blob e (by exact trivial) _).2) (fun _ => kur_sarR_bunt)) fun _ _ => ⟨tailJ_goal rfl,
+              (fun e => (HintOk.blob e (by exact trivial) _).2) (fun _ => kur_sarR_bunt) (fun h => Or.inr (Or.inl h))) fun _ _ => ⟨tailJ_goal rfl,
                 tailR_ri fun _ q hq => by simp [tailRegs] at hq; simp [hq]⟩))) (fun _ h => h.1) (fun _ _ h => h)
             (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun prol => ?_
           exact kur_pure (fun s h => ⟨lg_ofSure _ _ _, h⟩) fun y => by
