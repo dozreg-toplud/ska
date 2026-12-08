@@ -9,8 +9,9 @@ import lemmas.Glue.SoftRebuild
 where the pessimized need `np` reads, with the bell's own call as its table, gives one product.  Here it
 is `#guard`ed on the two live falls of real code, `u4-8` and `u5-41` (`Glue/SoftContractFallsData.lean`),
 at the need of the RAW pessimized straight (`finT`, decoded as `Glue/SoftContractFallCheck.lean` does):
-true at depth `1` resp. `2` and at every depth above up to `5`, false at depth `0` (the call of the
-context's arm must be analysed inline).  Control: at the need that reads nothing (`NeedOrd.none`) it is
+true at every depth `0 .. 5` (SR1: from depth `1` resp. `2`, false at `0`: the call of the context's arm
+was analysed inline; since track SR2 a call that the table and the inline analysis do not answer gives
+the same result on the same subject, `callT`).  Control: at the need that reads nothing (`NeedOrd.none`) it is
 false at every depth on both (the formula reads its sample), so the test is not vacuous.  About 1 s.
 -/
 
@@ -29,7 +30,7 @@ def readsAt (p : PessData.PessRec) : Option (List Bool) :=
   (bellNeed p).map fun (b, np) => (List.range 6).map fun d => readsSelf d np b
 
 #guard PessFalls.falls.map readsAt =
-  [some [false, true, true, true, true, true], some [false, false, true, true, true, true]]
+  [some [true, true, true, true, true, true], some [true, true, true, true, true, true]]
 
 -- The control: the need that reads nothing.
 #guard PessFalls.falls.all fun p => match bellNeed p with

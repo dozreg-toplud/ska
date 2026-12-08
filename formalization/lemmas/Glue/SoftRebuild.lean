@@ -147,13 +147,17 @@ def look (H : Tab) (a : Twin) (f : Noun) : Option Twin :=
   (H.find? fun e => e.2.1 == f && le a e.1).map fun e => e.2.2
 
 /-- A call (`%2`, `%9`) on subjects that share `s` of a formula that shares `f`: a known formula is
-looked up in the table, else analysed by `call`; else the same subject and formula. -/
+looked up in the table, else analysed by `call`, else (`call` fails) the same subject gives the same
+result; an unknown formula needs the same subject and formula. -/
 def callT (H : Tab) (call : Twin → Noun → Option Twin) (s f : Twin) : Option Twin :=
   match knownOf f with
   | some g =>
     match look H s g with
     | some r => some r
-    | none => call s g
+    | none =>
+      match call s g with
+      | some r => some r
+      | none => if exact s then some Twin.same else none
   | none => if exact s && exact f then some Twin.same else none
 
 /-- **The reads analysis, one level**: one case per case of `minkStep`, in its order.  `call`
@@ -521,7 +525,22 @@ theorem callT_sound {H : Tab} {call : Twin → Noun → Option Twin} {n : Nat}
       have := hH e' hm s1 s2 tm (le_sound hs hp.2)
       rw [hp.1] at this
       exact this
-    | none => simp only [el] at h; exact hC s g r h s1 s2 tm hs
+    | none =>
+      simp only [el] at h
+      cases ec : call s g with
+      | some r' =>
+        simp only [ec, Option.some.injEq] at h
+        subst h
+        exact hC s g r' ec s1 s2 tm hs
+      | none =>
+        simp only [ec] at h
+        split at h
+        · rename_i hx
+          simp only [Option.some.injEq] at h
+          subst h
+          rw [holds_exact hx hs]
+          exact trel_same_refl _
+        · cases h
   | none =>
     simp only [e] at h
     split at h

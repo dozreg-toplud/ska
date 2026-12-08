@@ -134,6 +134,7 @@ memocheck	python3 tools/gen/ringcheck.py tools/hoon/memodump.txt memo > lemmas/S
 cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean
 pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	
 pessfalls	python3 tools/hoon/sccreal.py --pess-lean-falls tools/hoon/pessdump-falls.txt > lemmas/Glue/SoftContractFallsData.lean	lemmas/Glue/SoftContractFallsData.lean	
+readsdata	python3 tools/hoon/sccreal.py --reads-lean tools/hoon/readsdump-pess.txt ReadsData > lemmas/Glue/SoftReadsData.lean	lemmas/Glue/SoftReadsData.lean	
 hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/scchintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	
 loopdata	python3 tools/hoon/sccloop.py --lean tools/hoon/sccloopdump.txt tools/hoon/sccloopmeet.txt tools/hoon/sccloopring.txt > lemmas/Ska/SccLoopData.lean	lemmas/Ska/SccLoopData.lean	
 shaperingdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/shapering6.txt --hint --rep --ns ShapeRingData > lemmas/Ska/SccLoopShapeRingData.lean	lemmas/Ska/SccLoopShapeRingData.lean	
