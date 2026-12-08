@@ -315,6 +315,7 @@ theorem invA_gen0 : InvA nn (fun _ _ => False) (gen0 : Comp.Gen Map) where
   drop := rfl
   below := fun o b hb => by simp [gen0, HoonMap.get_empty] at hb
   kin := fun _ _ hk => hk.elim
+  kre := fun _ _ hk => hk.elim
 
 /-- **What `RunA` gives of the top run** (`finishLUCM` runs `runLCM env true`
 under `%done` from `gen0`): an annotation `K` with `InvA K` at its end and a

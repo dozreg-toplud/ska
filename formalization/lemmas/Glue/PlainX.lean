@@ -89,7 +89,7 @@ theorem guardNaryC_plainX : GuardNaryC S Map PlainNC := by
   have ND := nary_noKey hp h1 h2 h3 h4
   obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
   have hb2 : g2.bo = g1.bo := by rw [e2]
-  have hI2 : InvA true K1 g2 := by rw [e2]; exact ⟨hI1.ok, hI1.drop, hI1.below, hI1.kin⟩
+  have hI2 : InvA true K1 g2 := hI1.same (by rw [e2]) (by rw [e2]) (by rw [e2]) l2
   -- `+coerce-lazy`
   have hL : ∀ e ∈ (nex.th.there, nex.laz) :: entries nex.laz,
       FL K1 g2.bo e.1 ∧ Distinct e.2.sure.ned ∧ NB g1.re e.2.sure.ned := by

@@ -88,7 +88,10 @@ only off the parameters and off label `0`, every edge into a label with `K` a ye
 blocks, jumps and `K` below `bo`; `FL K bo o`: no `K` at the start label `o`.  The edge clause is monotone
 in `K` and the others are downward closed, so an annotation exists iff the GREATEST one (from every split
 register that is no parameter, at every label but `0` and `o`, cut down to the fixed point of the edge
-clause, as `EntryPathCheck.kMax` with every label in play) guards every split. -/
+clause, as `EntryPathCheck.kMax` with every label in play) guards every split.  Track H8: `InvA` also asks
+`kre` (every annotated register below `re`); the greatest annotation here is drawn from the split registers
+of the blocks, which the generator allocates below `re` (not checked here), and `TopKerfA false` is now a
+THEOREM on every nomm (`topKerfA_lch_false`, `Glue/GuardCallsSix.lean`). -/
 
 /-- A `%cel s` in the body with no write of `s` after it. -/
 def celEndL (b : Blob) (s : Nat) : Bool :=
