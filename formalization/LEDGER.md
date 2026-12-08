@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE COMBINED CALL STEP `tailBond` BEHIND THE SWITCH `Nw` (non-breaking) (track C9o, 2026-12-09, continuation of
+  C9n, `reports-2026-12-09/track-C9o.md`; fceafcf9 .. 77d03287).  Aim 0 passed (`NewReq Nw c` defeq the old type at
+  `false`).  CALCULUS: `KUStepsIS`, `KUStepsGS` take a trailing `Nw : Bool := false`; `new` asks `NewReq Nw c`; the new
+  field `tailBond : NewOn Nw (..)` makes emit, `+soft-new` and `+soft-bond` one step (`tailBondS`);
+  `KUStepsGS.tailBondK` at any `Nw`; `kurs_callLS`, `kurs_meanS`, `kurs_callArg`, `kurs_keyBlockS`, `kurs_kerfBlockS`
+  through it; `kurs_run`, `kuStepsGS_of` at any `Nw`.  Every instance in other tracks' files elaborated with no edit.
+  `softSt_tailBond` (the `SoftSt` half, on `o_softBond`'s proof; `softBond_spec` asks only `drop = false`),
+  `di_tailBond` (the `DI` half), `kuStepsIS_prod` (the product's state bundle at `Nw = true`: `not_kuStepsIS_softSt`
+  no longer applies).  NAMED: `NewFree` (a kind-2 entry's epilogue is no `plain` / `last`; run fact, not executed):
+  needs a pinned history at `kurs_meanS` (as `SixHist` for `+sect`) and a frame "`runLCS2` makes only fresh `plain` /
+  `last`".  `downPar_finishLFCS2_treap` unchanged.  Axioms [propext, Classical.choice, Quot.sound].
 - `~` ARGUMENTS ALLOWED AT THE ENTRY: THE POISON CERTIFICATE `PoisAnn` (track H5, 2026-12-09, continuation of H4,
   `reports-2026-12-09/track-H5.md`; c4fea9af .. 2cf41569).  MAP: `NoPoison` fed only `Pure` in `einv_step`, read only at
   real reads (`%mov` and a jump argument copy `~`; `ArgsOK` asks presence only); `InvA.ok.noNone` carries it to the
