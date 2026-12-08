@@ -414,4 +414,29 @@ def askAll : RawStRunCheck.AskG := { mede := medeLSC fun _ s => chkB 524 [] s, c
 #guard tallyGates tT sT cT { col := fun s _ => (tapT s.soft).all fun (_, c) => c.kin != 2 } MeanForkCheck.sndS = [396, 80]
 #guard tallyGates tT sT cT { shut := fun _ _ _ => false } MeanForkCheck.sndS = [396, 0]
 
+
+/-! ## Every entry label of the stack below `bo` (track W28u, `MI.elt`)
+
+`hlabT` of W28t: every entry of every tree of the stack (the goal's, the riders', the outer elements') is at a
+label below `bo`.  `labB` on the goal's tree before and the result's tree after every sub-run, and `holdB` at the
+gate `hold` of `RawStRunCheck.AskG` on the trees the runner's text holds while it runs a sub-run (checked when
+they start to be held; `bo` only grows, the frame `16`).  The targets are `DI.fit`'s. -/
+
+/-- Every entry of the tree below `bo`. -/
+def labB (t : Option (Lazy LS)) (s : GenSf TM) : Bool := match t with
+  | some l => (entries l).all fun e => e.1 < s.g.bo
+  | Option.none => true
+
+/-- Every entry of every held tree below `bo`. -/
+def holdB (s : GenSf TM) (ls : List (Lazy LS)) : Bool := ls.all fun l => labB (some l) s
+
+-- THE CHECK (track W28u): nothing fails, on the witnesses and the registered corpus
+#guard tallyGates labB sT cT { hold := holdB } MeanForkCheck.sndS = [396, 0]
+#guard tallyGates labB sT cT { hold := holdB } MeanForkCheck.sndN = [396, 0]
+#guard allGates labB cT { hold := holdB } = [[257, 257, 0], [171, 171, 0], [55, 55, 0]]
+-- REACH: a held tree has an entry in 388 of the 396 witness runs and in 190 / 165 / 52 corpus runs
+#guard tallyGates tT sT cT { hold := fun _ ls => ls.all fun l => (entries l).isEmpty } MeanForkCheck.sndS = [396, 388]
+#guard allGates tT cT { hold := fun _ ls => ls.all fun l => (entries l).isEmpty } =
+  [[257, 257, 190], [171, 171, 165], [55, 55, 52]]
+
 end Formalization.SkaModel.Raw.MeanRunCheck

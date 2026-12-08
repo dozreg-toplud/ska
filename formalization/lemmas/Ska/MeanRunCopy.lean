@@ -131,7 +131,17 @@ theorem mi_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
     rcases List.mem_cons.mp hq with rfl | hq
     · exact hfr _
     · exact hent l0 hl0 q hq
-  refine D'.top fun p hp => ?_
+  have hlt : s.g.bo < g'.bo := Nat.lt_of_lt_of_le (Nat.lt_succ_self _)
+    (FreshNJ.ofQM (qm_copyLazyL _ _ _) _ _ _ (labLt_emitted _ D.lab) hc).1
+  have DL := MI.entLt (laz := first.laz) (th := first.th) (R := second :: R) D F.1
+  have LC := lab_copyL (Q := (· < g'.bo)) e' hU.1 hU.2 (DL _ (List.mem_cons_self ..))
+    (DL _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
+  have hlab : ∀ p ∈ elEs ((CGoalL.next laz (jmp0 s.g.bo), R, γ) : GEl S Γ), p.1 < g'.bo :=
+    elEs_nextLt hlt fun l hl q hq => by
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact LC.2 q hq
+      · exact DL l (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hl)) q hq
+  refine D'.top (fun p hp => ?_) hlab
   rw [show (⟨laz, jmp0 s.g.bo⟩ : NextL S).goal = CGoalL.next laz (jmp0 s.g.bo) from rfl, elEs_nextF, fEs] at hp
   obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
   rcases List.mem_cons.mp hpl with rfl | hpe

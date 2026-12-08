@@ -559,7 +559,7 @@ theorem mo_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : 
       rcases List.mem_append.mp hp with hp | hp
       · simp only [treeEs, entries_ofSure, List.mem_singleton] at hp
         subst hp
-        exact Or.inr (Or.inr fun c hc hkin => absurd hkin (hno2 c hc))
+        exact Or.inr ⟨M2.tgtLt (Nat.le_refl _), Or.inr fun c hc hkin => absurd hkin (hno2 c hc)⟩
       · exact Or.inl ⟨_, List.mem_cons_self .., by rw [elEs_next]; exact List.mem_append_right _ hp⟩
     · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hp⟩
   · rw [os_cons, elTrees_next] at O2 ⊢
@@ -630,7 +630,7 @@ theorem mo_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) 
           simp only [elEs_next, List.flatMap_cons, List.mem_append]; exact Or.inl hp⟩
       · simp only [treeEs, entries_ofSure, List.mem_singleton] at hp
         subst hp
-        exact Or.inr (Or.inr fun c hc hkin => absurd hkin (hno2 c hc))
+        exact Or.inr ⟨M2.tgtLt (Nat.le_refl _), Or.inr fun c hc hkin => absurd hkin (hno2 c hc)⟩
       · exact Or.inl ⟨_, List.mem_cons_self .., by
           simp only [elEs_next, List.flatMap_cons, List.mem_append]; exact Or.inr (Or.inr hp)⟩
     · exact Or.inl ⟨e', List.mem_cons_of_mem _ he', hp⟩
