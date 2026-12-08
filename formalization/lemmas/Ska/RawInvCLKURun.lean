@@ -415,7 +415,7 @@ composite hands a later step the facts of its start and the runs between, as `+s
 the run's start also records its pre and its potential (`GXD` of `ri`: at `noD`, the registers `ri` distinct and
 below `re`), so that `+sect` reads the count at branch 0's start (U8's ask).  Track CU1: and the invariant `I` at the
 run's start (so that `+sect` reads the family at each branch start, `SectB`). -/
-theorem kur_rideH {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+theorem kur_rideRead {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
     {ro : α → List Nat} {J : α → σ → Prop} (C : Prop) (H : σ → Prop)
     (h : kurT π (fun s => I s ∧ H s) P ri m Q ro D X J) :
     kurT π (fun s => I s ∧ C ∧ H s) P ri m Q ro D X
@@ -427,7 +427,7 @@ theorem kur_ride {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Op
     {ro : α → List Nat} {J : α → σ → Prop} (C : Prop) (H : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
     kurT π (fun s => I s ∧ C ∧ H s) P ri m Q ro D X
       (fun x s' => J x s' ∧ C ∧ ∃ s, H s ∧ m s = some (x, s') ∧ P s ∧ GXD D (π s) (X s ++ ri) ∧ I s) :=
-  kur_rideH C H fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => i a.1 gx⟩
+  kur_rideRead C H fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => i a.1 gx⟩
 
 /-- **The start pinned** (track C9j): a triple from each start `s0`, with `I` and the pre at `s0` riding as a
 constant and the start recorded, is a triple (`kur_ride` carries both to a later step). -/
@@ -727,7 +727,7 @@ old fields): `enter` relates the sub-run's ghost to the caller's (`FlAnd Fl γ0 
 family it is equality.  Track CU1 (CALC-ENT, the ask of DF1): the top predicate `Tp` (default `none`, the old laws): the
 ghost of the first element meets it (`GFam.top`, from `perm`'s first half), and `perm` is asked only to a stack whose head's ghost meets it, so a
 family may hold a clause of the element the run is at (which is never the pending element of `+fork` /
-`+fork-sure`, marked by `Pm` of `KUStepsG`); the run supplies it at its five uses of `perm` (`GFam.permT`). -/
+`+fork-sure`, marked by `Pm` of `KUStepsG`); the run supplies it at its five uses of `perm` (`GFam.permTop`). -/
 structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr : Option (FrP Γ) := none)
     (Fl : Option (Γ → Γ → Prop) := none) (Tp : Option (Γ → Prop) := none) : Prop where
   perm : ∀ {Gs Gs' : List (GEl S Γ)} (s : σ), Gs.Perm Gs' → TpPerm Tp I Gs Gs' s
@@ -745,7 +745,7 @@ structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr
     I ((g, R, γ) :: Gs) s → ∃ γ', I ((g, R, γ') :: Gs) s
 
 /-- **`GFam.perm` to a stack whose head's ghost meets the top predicate** (track CU1): the law at every `Tp`. -/
-theorem GFam.permT {Γ σ : Type} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)}
+theorem GFam.permTop {Γ σ : Type} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)}
     {Tp : Option (Γ → Prop)} (Fg : GFam I Fr Fl Tp) {Gs Gs' : List (GEl S Γ)} {g : CGoalL S} {R : List (Lazy S)} {γ : Γ}
     (s : σ) (hp : Gs.Perm ((g, R, γ) :: Gs')) (ht : TpSel Tp γ) (i : I Gs s) : I ((g, R, γ) :: Gs') s := by
   have h := Fg.perm s hp
@@ -1825,14 +1825,14 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @kur_ride
 #check @kur_pinI
 #check @kur_preIA
-#check @kur_rideH
+#check @kur_rideRead
 #check @TpSel
 #check @TpImp
 #check @TpPerm
 #check @GFam.top
 #check @TpImp.app
 #check @TpImp.of
-#check @GFam.permT
+#check @GFam.permTop
 #check @kur_resetA
 #check @GFam
 #check @kur_preI

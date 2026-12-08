@@ -829,7 +829,7 @@ theorem kur_n6G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
   -- branch 0 on top (`perm`), from a fresh ghost `γ0`; `join` reads both
   refine kur_preI (I' := fun s => IG ((goal, [], γ) :: (nex1.goal, [], γ1) :: (goal, R, γ) :: Gs) s ∧
       (TpSel Tp γ1 ∧ TpSel Tp γ) ∧ True) ?_
-    fun s _ i => ⟨Fg.permT s (List.Perm.swap (goal, [], γ) (nex1.goal, [], γ1) ((goal, R, γ) :: Gs)) i.2.1 i.1,
+    fun s _ i => ⟨Fg.permTop s (List.Perm.swap (goal, [], γ) (nex1.goal, [], γ1) ((goal, R, γ) :: Gs)) i.2.1 i.1,
       ⟨let ⟨s0, _, _, _, _, i0⟩ := i.2.2; Fg.top s0 i0, i.2.1⟩, trivial⟩
   refine kur_resetA (Rk := fun _ _ => True) (C := fun _ => True) (fun s i => (Fg.reset s i).imp fun _ h => ⟨h, trivial⟩)
     (fun _ _ _ _ => trivial) ⟨γ, trivial⟩ fun γ0 _ => ?_

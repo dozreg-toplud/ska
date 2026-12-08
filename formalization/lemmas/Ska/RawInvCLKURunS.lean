@@ -2419,7 +2419,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
   unfold sixNextForkCS
   refine kur_bind (kur_ride _ _ (kur_addI (kurs_kuF kuLift_liftS K0 (boMono_ll laz) (NC.re') (Dx.re' (sarR laz)))
     (Kg.keep _ ncrh_re rb_re))) fun rCond => ?_
-  refine kur_bindE (kur_rideH _ _ (kur_conseq (kur_frame (kur_addI (kuLift_liftS ((Ss K).fork ⟨laz, th⟩ rCond))
+  refine kur_bindE (kur_rideRead _ _ (kur_conseq (kur_frame (kur_addI (kuLift_liftS ((Ss K).fork ⟨laz, th⟩ rCond))
     (Kg.forkK ⟨laz, th⟩ rCond R γ Gs fun s ⟨s00, _, e0, _, _, i00⟩ => ⟨s00, i00, e0⟩)) [rCond]
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1)
     (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))) (Ends.liftS (forkL_noA _ _)) fun gg hgg => ?_
@@ -2434,7 +2434,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (Kg.keep _ ncrh_getCond rb_getCond)) _))) fun cb => ?_
   -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_reset` at `rst`)
   refine kur_preIA (I' := IG ((g1.goal, [], γ) :: (g0.goal, [], γ) :: Ph :: Gs)) ?_
-    fun s _ _ i => Fg.permT s (List.Perm.swap (g1.goal, [], γ) (g0.goal, [], γ) (Ph :: Gs)) (Fg.top s i) i
+    fun s _ _ i => Fg.permTop s (List.Perm.swap (g1.goal, [], γ) (g0.goal, [], γ) (Ph :: Gs)) (Fg.top s i) i
   refine kur_resetA (I := IG) (Rk := fun γ' s => Ck γ' g1.goal s.g.cond) (C := fun γ' => Ck γ' g1.goal cb) (fun s i => Kg.rst s i)
     (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny g1.goal cb γ) fun γ1 hc1 => ?_
   refine kur_bind (kur_ride _ _ (kur_conseq (kur_frameX (KRT.app (hr (sarR g0.laz ++ [rCond]) [] γ1 ((g0.goal, [], γ) :: Ph :: Gs)) (hT.le fun g y => by tie_arith [Ph])
@@ -2446,7 +2446,7 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
       (Kg.keep _ ncrh_getCond rb_getCond)) _))) fun cw => ?_
   -- branch 0 on top (`perm`), from a fresh ghost `γ0` recording `cw`; `+sect` reads both
   refine kur_preIA (I' := IG ((g0.goal, [], γ) :: (nex1.goal, [], γ1) :: Ph :: Gs)) ?_
-    fun s _ a i => Fg.permT s (List.Perm.swap (g0.goal, [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) (Fg.top s0 a.1.1) i
+    fun s _ a i => Fg.permTop s (List.Perm.swap (g0.goal, [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) (Fg.top s0 a.1.1) i
   refine kur_resetA (I := IG) (Rk := fun γ' s => Ck γ' g0.goal s.g.cond) (C := fun γ' => Ck γ' g0.goal cw) (fun s i => Kg.rst s i)
     (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny g0.goal cw γ) fun γ0 hc0 => ?_
   refine kur_bindRem Fm (kur_ride _ _ (kur_conseq (kur_frameX (KRT.app (hq (remK K cw) (sarR nex1.laz ++ [rCond]) [] γ0 ((nex1.goal, [], γ1) :: Ph :: Gs))
@@ -2550,7 +2550,7 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
   refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (boMono_ll laz) (rbs_liftS kuLift_liftS (Kg.same _) ncrh_getCond (Dx.rb rb_getCond getCond_blocks kc_getCond)) _))) fun cb => ?_
   -- branch 1 on top (`perm`), from a fresh ghost `γ1` recording `cb` (`kur_reset` at `rst`)
   refine kur_preIA (I' := IG ((CGoalL.next (ofSure s1) (jmp0 o1), [], γ) :: (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) ::
-    Ph :: Gs)) ?_ fun s _ _ i => Fg.permT s (List.Perm.swap (CGoalL.next (ofSure s1) (jmp0 o1), [], γ)
+    Ph :: Gs)) ?_ fun s _ _ i => Fg.permTop s (List.Perm.swap (CGoalL.next (ofSure s1) (jmp0 o1), [], γ)
       (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) (Ph :: Gs)) (Fg.top s i) i
   refine kur_resetA (I := IG) (Rk := fun γ' s => Ck γ' (CGoalL.next (ofSure s1) (jmp0 o1)) s.g.cond)
     (C := fun γ' => Ck γ' (CGoalL.next (ofSure s1) (jmp0 o1)) cb) (fun s i => Kg.rst s i)
@@ -2564,7 +2564,7 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
   refine kur_bind (kur_ride _ _ (kur_getCondEq (kurs_rbF (boMono_lg _) (rbs_liftS kuLift_liftS (Kg.same _) ncrh_getCond (Dx.rb rb_getCond getCond_blocks kc_getCond)) _))) fun cw => ?_
   -- branch 0 on top (`perm`), from a fresh ghost `γ0` recording `cw`; `+sect` reads both
   refine kur_preIA (I' := IG ((CGoalL.next (ofSure s0) (jmp0 o0), [], γ) :: (nex1.goal, [], γ1) :: Ph :: Gs)) ?_
-    fun s _ a i => Fg.permT s (List.Perm.swap (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) (Fg.top _ a.1.1) i
+    fun s _ a i => Fg.permTop s (List.Perm.swap (CGoalL.next (ofSure s0) (jmp0 o0), [], γ) (nex1.goal, [], γ1) (Ph :: Gs)) (Fg.top _ a.1.1) i
   refine kur_resetA (I := IG) (Rk := fun γ' s => Ck γ' (CGoalL.next (ofSure s0) (jmp0 o0)) s.g.cond)
     (C := fun γ' => Ck γ' (CGoalL.next (ofSure s0) (jmp0 o0)) cw) (fun s i => Kg.rst s i)
     (fun s γ' p r => by rw [← p.2]; exact r) (Kg.ckAny _ cw γ) fun γ0 hc0 => ?_
