@@ -77,6 +77,11 @@ theorem consHow_tagC {spl : ConsWay} {L : Lazy S} {th : Jmp} {region : List Nat}
     obtain ⟨hu, tu, -, -, hi⟩ := wayRun_sure (show ConsSplitAt (ConsWay.edit a) (ofSure u) th g0 hed tel gS from h).hs
     exact TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
 
+/-- **A parked half's goal `[bunt ~ [o hs]]` is flat and flag-free** (its sure part `bunt`). -/
+theorem flatFree_park (u : Sure S) (o : Nat) :
+    Flat (mk Sure.bunt [] [(o, ofSure u)] : Lazy S) ∧ FlagFree (mk Sure.bunt [] [(o, ofSure u)] : Lazy S) :=
+  ⟨flat_mk fun e he => by rw [List.mem_singleton.mp he]; simp [ofSure, sure_mk], Or.inl rfl⟩
+
 /-- **A cons taken apart at an entry-free goal, its parts in the class**:
 the halves split (the cons), given (the pair of `[5 p q]`) or made by
 `+into` (`%10`), the parts' runs in `RunGC0` at the halves, the copy
@@ -87,16 +92,17 @@ pure value only where the other part's need can fail (`Mp`, `Mq`).  B12:
 with the first part's half parked behind the second (`pk`), the first part
 runs at its goal `[bunt ~ [g0.bo+1 hs]]` (`Hps`: `NextGCS`'s clause with
 `NextGC0`'s tags; since B14 `RunG7` at flat goals, which that goal is; B23 flat and
-flag-free, its sure part `bunt`), and the
+flag-free, its sure part `bunt`; B27 `RunG7` at that one goal, so that the head's first step there
+may be read per run: `parkHalf` at flat flag-free goals, `Glue.parkHalfSix` where it `+kerf`s), and the
 parking block is the step from the second part's
 jump to the split's block (`consFill_park`). -/
 theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun}
     {p q : Nomm} (M : MinkCC lib P spl.K f fp fq) {runp runq : CGoalL S → List Nat → CM Map (NextL S)}
-    (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp)
-    (Hps : pk = true → RunG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N P fp runp)
-    (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
     {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
+    (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp)
+    (Hps : pk = true → RunG7 (S := S) (Map := Map) (· = hed) lib N P fp runp)
+    (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
     (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
     (hL : entries L = []) (Mp : MinkEq lib (fun s => P s ∧ ¬ FitsS nq.laz.sure s) fp p)
     (Mq : MinkEq lib (fun s => P s ∧ ∃ x, ¬ FitsS hed.sure x) fq q) :
@@ -139,10 +145,9 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
       exact ⟨Qp, Rp, Gp, by rw [eH]; simp, Resp, Tp, Ep⟩
     | true =>
       obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
-      refine Hps rfl Pp ⟨flat_mk fun e he => ?_, Or.inl rfl⟩ (fun e he => ?_) CA.rp
-      · rw [List.mem_singleton.mp he]; simp [ofSure, sure_mk]
-      · rw [entries_park, List.mem_singleton] at he; subst he
-        exact (S1.2 rfl).cs Tq
+      refine Hps rfl Pp rfl (fun e he => ?_) CA.rp
+      rw [entries_park, List.mem_singleton] at he; subst he
+      exact (S1.2 rfl).cs Tq
   obtain ⟨Qp, Rp, Gp, Np, Resp, Tp, Ep⟩ := HP
   obtain ⟨Sc, Ec⟩ := copyL_tagC CA.cp Ep (fun e hm => (Eq e hm).cs Tp)
   have d3 : g3.drop = false := Rp.drop.trans (Rq.drop.trans CA.dS)
