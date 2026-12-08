@@ -185,7 +185,9 @@ def DISectF {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop
 `%next` goal at `DI`, the soft clause of `RunPre` that `DI` does not carry (`SoftAt`: `SoftI`, the tree's labels
 at least `1` and no `plain` / `last`).  NOT a consequence of `DI` (which reads no `plain` / `last` block): it holds
 along the run (`RunPost.soft`, `OSt.soft` at every step of `runOK_runLCS2`'s cases) and is to be carried by the
-calculus as an invariant beside `DI` (report C9j, section 7). -/
+calculus as an invariant beside `DI` (report C9j, section 7).  Track C9m: FALSE as stated (`not_diSoftAt`,
+`DownParVSoftSt.lean`: a `DI` state whose top tree has an entry at the label `0`), so a theorem that asks it is
+vacuous; the family `SoftSt` beside `DI` (same file) carries it. -/
 def DISoftAt : Prop :=
   ∀ {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s0 : GenSf Map),
     DI ((CGoalL.next laz th, R, γ) :: Gs) s0 → LL laz s0.g → SoftAt laz s0

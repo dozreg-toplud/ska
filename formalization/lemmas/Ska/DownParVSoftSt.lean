@@ -228,6 +228,124 @@ theorem not_kuStepsIS_softSt {Γ : Type} (γ : Γ) (b : Bell) {Rq : Map SoftCall
     simp [HoonMap.get_put])).plain0 rfl
   simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hb
 
+/-! ## The halves of `SoftSt` at the steps of the stack (relative to `DI`, `keepI_and`'s form) -/
+
+/-- **`SoftSt` after a lifted step that keeps the old blocks** (`FreshNJ`), from `RG` before: every entry of
+the stack after is an `EntOK` label before or a label the step took (from the old `bo` on: no `plain` /
+`last`, which are below it, `SoftI.pl`). -/
+theorem softSt_lift {Γ : Type} {α : Type} {m : CM Map α} (hm : FreshNJ m) {Gs Gs' : List (GEl S Γ)}
+    {s s' : GenSf Map} {x : α} (hr : RG s.g) (e : liftS m s = some (x, s')) (h : SoftSt Gs s)
+    (hs : ∀ e' ∈ Gs', ∀ p ∈ elEnt e', EntOK s p.1 ∨ (s.g.bo ≤ p.1 ∧ p.1 < s'.g.bo)) : SoftSt Gs' s' := by
+  obtain ⟨e1, e2⟩ := liftS_run e
+  have F := hm s.g x s'.g hr.lab e1
+  refine ⟨by rw [e2]; exact h.1.same F.1 F.2.2.1, fun e' he' p hp => ?_⟩
+  rcases hs e' he' p hp with q | ⟨q1, q2⟩
+  · exact ⟨q.1, Nat.lt_of_lt_of_le q.2.1 F.1, by rw [e2]; exact q.2.2⟩
+  · refine ⟨Nat.le_trans hr.rk.1 q1, q2, fun hpl => ?_⟩
+    rw [e2] at hpl
+    exact absurd (h.1.pl hpl) (Nat.not_lt.mpr q1)
+
+/-- **The half of `SoftSt` at a lifted step that keeps the old blocks**, in `keepI_and`'s relative form: the
+label fact of the step (`hl`). -/
+theorem softSt_keepLift {Γ α : Type} {m : CM Map α} (hm : FreshNJ m) {Gs : List (GEl S Γ)} {F : α → List (GEl S Γ)}
+    {P : GenSf Map → Prop} {ri : List Nat} {D : Comp.Gen Map → Nat → Nat} {X : GenSf Map → List Nat}
+    (hl : ∀ s x s', P s → liftS m s = some (x, s') → SoftSt Gs s →
+      ∀ e' ∈ F x, ∀ p ∈ elEnt e', EntOK s p.1 ∨ (s.g.bo ≤ p.1 ∧ p.1 < s'.g.bo)) :
+    KeepI GenSf.g (AndI DI SoftSt Gs) P ri (liftS m) D X (fun x => ThenI DI SoftSt (F x)) :=
+  fun s x s' p e i _ _ => softSt_lift hm i.1.rg e i.2 (hl s x s' p e i.2)
+
+/-- The label fact for a step that replaces the top element: the new top's entries, the rest kept. -/
+theorem softSt_topEnt {Γ : Type} {e e' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {lo hi : Nat}
+    (h : SoftSt (e :: Gs) s) (ht : ∀ p ∈ elEnt e', EntOK s p.1 ∨ (lo ≤ p.1 ∧ p.1 < hi)) :
+    ∀ e2 ∈ e' :: Gs, ∀ p ∈ elEnt e2, EntOK s p.1 ∨ (lo ≤ p.1 ∧ p.1 < hi) := fun e2 he2 p hp => by
+  rcases List.mem_cons.mp he2 with rfl | he2
+  · exact ht p hp
+  · exact Or.inl (h.2 e2 (List.mem_cons_of_mem _ he2) p hp)
+
+/-- The top element's entries are `EntOK`. -/
+theorem SoftSt.ent {Γ : Type} {e : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (h : SoftSt (e :: Gs) s) :
+    ∀ p ∈ elEnt e, EntOK s p.1 := h.2 e (List.mem_cons_self ..)
+
+/-- **`hop`**: a hop block to the top's target retargets the tree; its entries are kept. -/
+theorem softSt_hop {Γ : Type} (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hj : ∀ j ∈ getJmps b.fin, NoA j) :
+    KeepI GenSf.g (AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) [] (liftS (emit b : CM Map Nat)) noD
+      (fun _ => []) (fun o => ThenI DI SoftSt ((CGoalL.next laz (jmp0 o), R, γ) :: Gs)) :=
+  softSt_keepLift (FreshNJ.emit' hj) fun s o s' _ _ h =>
+    softSt_topEnt (e' := (CGoalL.next laz (jmp0 o), R, γ)) h fun p hp => Or.inl (h.ent p hp)
+
+/-- **`tail`**: a block, then a goal at it with a sure tree and sure riders (no entry). -/
+theorem softSt_tail {Γ : Type} (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat) {P : GenSf Map → Prop}
+    (hj : ∀ j ∈ getJmps b.fin, NoA j) :
+    KeepI GenSf.g (AndI DI SoftSt ((G, R, γ) :: Gs)) P ri (liftS (emit b : CM Map Nat)) noD (fun _ => [])
+      (fun o => ThenI DI SoftSt ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)) :=
+  softSt_keepLift (FreshNJ.emit' hj) fun s o s' _ _ h =>
+    softSt_topEnt (e' := (CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ)) h fun p hp => by
+    simp only [elEnt, gEnt, entries_ofSure, List.nil_append, List.flatMap_append, List.mem_append] at hp
+    rcases hp with hp | hp
+    · simp [List.flatMap_map, entries_ofSure] at hp
+    · exact Or.inl (h.ent p (List.mem_append_right _ hp))
+
+/-- **`+split`**: the head's and the tail's entries are the tree's (`lab_splitL` at `EntOK`). -/
+theorem softSt_split {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hj : NoA nex.th) :
+    KeepI GenSf.g (AndI DI SoftSt ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (Map := Map) (splitL nex)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs)) :=
+  softSt_keepLift (nc_splitL (Map := Map) nex hj).fnj fun s x s' p e h => by
+    obtain ⟨hed, tel, o⟩ := x
+    have L := lab_splitL (Q := fun y => EntOK s y) (liftS_run e).1 p.1
+      fun q hq => h.ent q (List.mem_append_left _ hq)
+    refine softSt_topEnt (e' := (CGoalL.next hed (jmp0 o), tel :: R, γ)) h fun q hq => ?_
+    simp only [elEnt, gEnt, List.flatMap_cons, List.mem_append] at hq
+    rcases hq with hq | hq | hq
+    · exact Or.inl (L.2.2.1 q hq)
+    · exact Or.inl (L.2.2.2 q hq)
+    · exact Or.inl (h.ent q (List.mem_append_right _ hq))
+
+/-- **`+into`**: the two trees' entries are the tree's (`lab_intoL` at `EntOK`). -/
+theorem softSt_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hj : NoA nex.th) :
+    KeepI GenSf.g (AndI DI SoftSt ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (Map := Map) (intoL nex axe)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs)) :=
+  softSt_keepLift (nc_intoL (Map := Map) nex axe hj).fnj fun s x s' p e h => by
+    obtain ⟨d, r, o⟩ := x
+    have L := lab_intoL (Q := fun y => EntOK s y) (liftS_run e).1 p.1
+      fun q hq => h.ent q (List.mem_append_left _ hq)
+    refine softSt_topEnt (e' := (CGoalL.next r (jmp0 o), d :: R, γ)) h fun q hq => ?_
+    simp only [elEnt, gEnt, List.flatMap_cons, List.mem_append] at hq
+    rcases hq with hq | hq | hq
+    · exact Or.inl (L.2.2.2 q hq)
+    · exact Or.inl (L.2.2.1 q hq)
+    · exact Or.inl (h.ent q (List.mem_append_right _ hq))
+
+/-- **`+copy`** of the first rider into the goal: the merged tree's entries are the two trees' (`lab_copyL` at
+`EntOK`). -/
+theorem softSt_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hj : NoA first.th) :
+    KeepI GenSf.g (AndI DI SoftSt ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz s.g ∧ LL second s.g)
+      (sarR first.laz ++ sarR second) (liftS (Map := Map) (copyL first second)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
+  softSt_keepLift (nc_copyL (Map := Map) first second hj).fnj fun s x s' p e h => by
+    have L := lab_copyL (Q := fun y => EntOK s y) (liftS_run e).1 p.1.1 p.2.1
+      (fun q hq => h.ent q (List.mem_append_left _ hq))
+      (fun q hq => h.ent q (List.mem_append_right _ (List.mem_append_left _ hq)))
+    refine softSt_topEnt (e' := (x.goal, R, γ)) h fun q hq => ?_
+    simp only [elEnt, gEnt, NextL.goal, List.mem_append] at hq
+    rcases hq with hq | hq
+    · exact Or.inl (L.2 q hq)
+    · exact Or.inl (h.ent q (List.mem_append_right _ (List.mem_append_right _ hq)))
+
+/-- **`drop`** (a law): the bunt tree has no entry. -/
+theorem softSt_drop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (h : SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    SoftSt ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s :=
+  h.top fun p hp => by
+    simp only [elEnt, gEnt, ofSure, entries, bondEntries, forkEntries, List.append_nil, List.nil_append,
+      List.mem_append] at hp ⊢
+    exact Or.inr hp
+
 #check @gEnt
 #check @elEnt
 #check @EntOK
@@ -243,6 +361,16 @@ theorem not_kuStepsIS_softSt {Γ : Type} (γ : Γ) (b : Bell) {Rq : Map SoftCall
 #check @softSt_fnj
 #check @softSt_neutral
 #check @not_kuStepsIS_softSt
+#check @softSt_lift
+#check @softSt_keepLift
+#check @softSt_topEnt
+#check @SoftSt.ent
+#check @softSt_hop
+#check @softSt_tail
+#check @softSt_split
+#check @softSt_into
+#check @softSt_copy
+#check @softSt_drop
 
 end Raw
 end SkaModel
