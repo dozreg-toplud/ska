@@ -29,7 +29,8 @@ the edge's branch fact through the pass (`PassFactS`: `PassFact` where a paramet
 * **`poisCtx_ren`**: an injective renaming of the registers keeps a static annotation (renamed facts
   `renFacts`, guards `renGd`); with `RenF` (facts renamed), `passFactS_ren`, `poisAt_ren`.  The view of
   `PoisEnd` is the unproxied raw blocks renamed by `renReg sub 1` (injective), so a run invariant may be
-  stated on the unproxied raw state.
+  stated on the unproxied raw state.  `PoisBlk.ren` is one block renamed (track H11); `poisCtx_ren_on` a
+  renaming on a part `D` closed under the jumps (`renOn`), the blocks outside that jump into `D` the caller's.
 * **`PoisCtxRaw`** (the view unproxied, no input renaming) gives **`PoisCtxEnd`** (`poisCtxEnd_of_raw`),
   the static annotation of `PoisEnd`'s view (the state the top `+kerf` leaves, start block
   at `0`, renamed by the final pass's map with no chase); **`poisEnd_of_ctx`**: it gives `PoisEnd`.
