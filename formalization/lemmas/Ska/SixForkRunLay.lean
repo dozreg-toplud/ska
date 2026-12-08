@@ -1,4 +1,11 @@
 import lemmas.Ska.SixForkRun
+import lemmas.Ska.CompSixNxS
+import lemmas.Ska.CompGenConsC
+import lemmas.Ska.CompGenConsE
+import lemmas.Ska.CompGenTop
+import lemmas.Ska.CompNestRun
+import lemmas.Ska.RawStEnt
+import lemmas.Ska.RawInvCLLab
 
 /-!
 # The fork's layout from the run (track BF2)
@@ -18,6 +25,7 @@ that forks at the parked goal `[bunt ~ [o ofSure u]]`.  Here it is read off the 
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
 
 namespace Formalization
 namespace SkaModel
@@ -289,6 +297,167 @@ theorem forkLay_of_tail {u : Sure S} {o : Nat} {th : Jmp} {g0 gF g1 : Gen Map} {
     have := kr y hy
     exact ⟨by omega, by have := T.cnd.1; omega⟩
 
+/-! ## The tail's frame from its steps -/
+
+/-- **`LabUniq` of the fork of the two branches after `+past-fork`** (wrapped or not). -/
+theorem labUniq_pastSix {cod : Bell → Option Bool} {p : Nomm} {y n : Nat} {l0 l1 lw : Lazy S}
+    (h : pastFork cod (mk Sure.bunt [((y, l0), (n, l1))] []) p = some lw) (h0 : Raw.LabUniq l0)
+    (h1 : Raw.LabUniq l1) : Raw.LabUniq lw := by
+  have k0 : ∀ e ∈ entries l0, (e.2.bond.map (·.1)).Nodup ∧ (e.2.fork.map (·.1.1)).Nodup :=
+    fun e he => h0 e (List.mem_cons_of_mem _ he)
+  have k1 : ∀ e ∈ entries l1, (e.2.bond.map (·.1)).Nodup ∧ (e.2.fork.map (·.1.1)).Nodup :=
+    fun e he => h1 e (List.mem_cons_of_mem _ he)
+  have r0 := h0 (0, l0) List.mem_cons_self
+  have r1 := h1 (0, l1) List.mem_cons_self
+  unfold pastFork at h
+  split at h
+  · cases h
+  · cases h
+    intro e he
+    simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
+      List.mem_append] at he
+    rcases he with rfl | (rfl | he) | (rfl | he)
+    · simp
+    · exact r0
+    · exact k0 e he
+    · exact r1
+    · exact k1 e he
+  · cases h
+    intro e he
+    simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
+      List.mem_append, List.map_cons, List.map_nil, fork_mk, bond_mk] at he
+    rcases he with rfl | (rfl | rfl | he) | (rfl | rfl | he)
+    · simp
+    · simp
+    · exact r0
+    · exact k0 e he
+    · simp
+    · exact r1
+    · exact k1 e he
+
+/-- **The tail keeps the fork's blocks, from its steps' frames** (track BF2): after `+fork` (state `gF`,
+labels `X` below its `bo`, no entry of the kids' lazies at `X`), the no branch's and the yes branch's
+runs (their `FrameG` and `TagCS` at the branches' region), `+sect` (which then threads nothing,
+`sect_specS`), `+past-fork`, the `%brn` block, `+lazy-shut` (a `+kern` writes only at its block and the
+lazy's entries), the test's run at `%next [this rc]` (its `FrameG`; the goal has no entry), and `+copy`
+(`LabUniq` of both lazies: it writes only at its block and their entries) keep the blocks at `X`. -/
+theorem tailKeep_of {cod : Bell → Option Bool} {p : Nomm} {region : List Nat} {X : Nat → Prop}
+    {x0 x1 nex1 nex0 nexC nex : NextL S} {lz lw lz3 : Lazy S} {yes nuh rc : Nat}
+    {gF gR gQ gS gK gC g1 : Gen Map} {Qb Qa Qc : Wit}
+    (hX : ∀ k, X k → k < gF.bo) (hX0 : ∀ e ∈ entries x0.laz, ¬ X e.1) (hX1 : ∀ e ∈ entries x1.laz, ¬ X e.1)
+    (dF : gF.drop = false) (cbF : CondBelow gF)
+    (Rb : FrameG (Map := Map) x1.laz x1.th Qb { gF with id := gF.id + 1 } gR nex1)
+    (Tb : TagCS (gF.id :: region) { gF with id := gF.id + 1 } gR)
+    (Ra : FrameG (Map := Map) x0.laz x0.th Qa gR gQ nex0) (Ta : TagCS (gF.id :: region) gR gQ)
+    (lu0 : Raw.LabUniq nex0.laz) (lu1 : Raw.LabUniq nex1.laz)
+    (hS : sect nex0 nex1 x0.th.there x1.th.there (gF.id :: region) gF.cond gR.cond gQ = some ((lz, yes, nuh), gS))
+    (hw : pastFork cod lz p = some lw)
+    (hK : lazyShut gS.bo lw (gS.emitted ⟨[], [], Termin.brn rc (jmp0 yes) (jmp0 nuh)⟩) = some (lz3, gK))
+    (Rc : FrameG (Map := Map) (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 gS.bo) Qc gK gC nexC)
+    (luc : Raw.LabUniq nexC.laz) (hc : copyL nexC lz3 gC = some (nex, g1)) :
+    TailKeep gF g1 nex.laz X := by
+  have dR : gR.drop = false := Rb.drop.trans dF
+  have dQ : gQ.drop = false := Ra.drop.trans dR
+  obtain ⟨rfl, rfl, -, -, rfl, SB⟩ := sect_specS dQ Tb.cond Ta.cond hS
+  have boS : gS.bo = gQ.bo + 2 := SB.2.1.trans (sixGenL_bo _ _ _ _)
+  have reS : gS.re = gQ.re := SB.1.trans (sixGenL_re _ _ _ _)
+  have cS : gS.cond = gQ.cond := SB.2.2.2.2.2.1.trans (sixGenL_cond _ _ _ _)
+  have dS : gS.drop = false := SB.2.2.2.1.trans (by simp [dQ])
+  have bFR : gF.bo ≤ gR.bo := Rb.bo
+  have bRQ : gR.bo ≤ gQ.bo := Ra.bo
+  -- the entries of the branches' results are off `X`
+  have e1 : ∀ e ∈ entries nex1.laz, ¬ X e.1 := fun e he hx => by
+    rcases (Rb.labs e he).1 with h | h
+    · obtain ⟨e', he', hl⟩ := List.mem_map.mp h
+      exact hX1 e' he' (hl ▸ hx)
+    · have := hX _ hx; simp only at h; omega
+  have e0 : ∀ e ∈ entries nex0.laz, ¬ X e.1 := fun e he hx => by
+    rcases (Ra.labs e he).1 with h | h
+    · obtain ⟨e', he', hl⟩ := List.mem_map.mp h
+      exact hX0 e' he' (hl ▸ hx)
+    · have := hX _ hx; omega
+  have eS : ∀ e ∈ entries (mk (Sure.bunt : Sure S) [((gQ.bo, nex0.laz), (gQ.bo + 1, nex1.laz))] []), ¬ X e.1 :=
+    fun e he hx => by
+      have := hX _ hx
+      simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
+        List.mem_append] at he
+      rcases he with (rfl | he) | (rfl | he)
+      · simp only at this; omega
+      · exact e0 e he hx
+      · simp only at this; omega
+      · exact e1 e he hx
+  have eW : ∀ e ∈ entries lw, ¬ X e.1 := Raw.pastFork_lab (Q := fun l => ¬ X l) hw eS
+  -- the blocks at `X` up to `+sect`'s state
+  have kQ : ∀ k, X k → HoonMap.get gQ.blocks k = HoonMap.get gF.blocks k := fun k hk => by
+    have := hX k hk
+    rw [Ra.keep k (by omega) (fun hm => by
+      obtain ⟨e', he', hl⟩ := List.mem_map.mp hm; exact hX0 e' he' (hl ▸ hk)),
+      Rb.keep k (by simp only; omega) (fun hm => by
+      obtain ⟨e', he', hl⟩ := List.mem_map.mp hm; exact hX1 e' he' (hl ▸ hk))]
+  have kS : ∀ k, X k → HoonMap.get gS.blocks k = HoonMap.get gF.blocks k := fun k hk => by
+    have := hX k hk
+    rw [SB.2.2.2.2.2.2 k, (ext_sixGenL gQ _ _ _).2.2.2 k (by omega), kQ k hk]
+  -- `+lazy-shut`
+  have cbS : CondBelow gS := fun k hk => by
+    rw [cS] at hk; rw [reS]; exact Ra.cfr.below (Rb.cfr.below cbF) k hk
+  have dE : (gS.emitted ⟨[], [], Termin.brn rc (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))⟩).drop = false := by
+    simp [Gen.emitted, dS]
+  obtain ⟨kK, boK, cfK, e3, dK, lu3⟩ : (∀ k, X k → HoonMap.get gK.blocks k = HoonMap.get gF.blocks k) ∧
+      gK.bo = gS.bo + 1 ∧ CondFresh gS gK ∧ (∀ e ∈ entries lz3, ¬ X e.1) ∧ gK.drop = false ∧
+      Raw.LabUniq lz3 := by
+    unfold lazyShut at hK
+    split at hK
+    · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hK
+      obtain ⟨rfl, rfl⟩ := hK
+      refine ⟨fun k hk => ?_, by simp [Gen.emitted, dS], condFresh_of_eq (by simp [Gen.emitted, dS])
+        (by simp [Gen.emitted, dS]), eW, dE, labUniq_pastSix hw lu0 lu1⟩
+      have := hX k hk
+      rw [get_emitted_ne (by omega), kS k hk]
+    · obtain ⟨r, gK', hk2, hK⟩ := bind_some hK
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hK
+      obtain ⟨rfl, rfl⟩ := hK
+      obtain ⟨-, W⟩ := kern_specL hk2 dE (fun k hk => by
+        simp only [Gen.emitted, dS, Bool.false_eq_true, if_false] at hk ⊢; exact cbS k hk)
+      refine ⟨fun k hk => ?_, by rw [W.bo]; simp [Gen.emitted, dS], ?_, (fun e he => by
+        rw [entries_ofSure] at he; cases he), (by rw [W.drop]; simp [Gen.emitted, dS]), Raw.labUniq_ofSure _⟩
+      · have := hX k hk
+        rw [W.other k (fun hm => by
+          obtain ⟨e', he', hl⟩ := List.mem_map.mp hm
+          rcases List.mem_cons.mp he' with rfl | he'
+          · simp only at hl; omega
+          · exact eW e' he' (hl ▸ hk)), get_emitted_ne (by omega), kS k hk]
+      · exact (condFresh_of_eq (by simp [Gen.emitted, dS]) (by simp [Gen.emitted, dS])).trans
+          ((condFresh_of_eq (by simp) rfl).trans W.cnd.1)
+  -- the test
+  have bKC : gK.bo ≤ gC.bo := Rc.bo
+  have kC : ∀ k, X k → HoonMap.get gC.blocks k = HoonMap.get gF.blocks k := fun k hk => by
+    have := hX k hk
+    rw [Rc.keep k (by omega) (by simp [entries_ofSure]), kK k hk]
+  have eC : ∀ e ∈ entries nexC.laz, ¬ X e.1 := fun e he hx => by
+    have := hX _ hx
+    rcases (Rc.labs e he).1 with h | h
+    · simp [entries_ofSure] at h
+    · omega
+  have dC : gC.drop = false := Rc.drop.trans dK
+  -- `+copy`
+  obtain ⟨hth, hcp⟩ := copyL_apart hc
+  obtain ⟨P, PP, hP, -⟩ := copyLazyL_okL _ _ _ _ _ _ hcp (by simp [Gen.emitted, dC]) luc lu3
+  refine ⟨fun k hk => ?_, ?_, ?_, copyLazyL_lab (Q := fun l => ¬ X l) _ _ _ _ _ _ hcp eC e3⟩
+  · have := hX k hk
+    rw [PP.same (hP k (fun hm => by
+      obtain ⟨e', he', hl⟩ := List.mem_map.mp hm
+      simp only [List.mem_append, List.mem_cons] at he'
+      rcases he' with (rfl | he') | (rfl | he')
+      · simp only at hl; omega
+      · exact eC e' he' (hl ▸ hk)
+      · simp only at hl; omega
+      · exact e3 e' he' (hl ▸ hk))), get_emitted_ne (by omega), kC k hk]
+  · rw [PP.bo]; simp [Gen.emitted, dC]; omega
+  · have cF : CondFresh gF gS := (condFresh_of_eq (by simp) rfl).trans
+      (Rb.cfr.trans (Ra.cfr.trans (condFresh_of_eq (by omega) cS)))
+    exact cF.trans (cfK.trans (Rc.cfr.trans ((condFresh_of_eq (by simp [Gen.emitted, dC]) (by simp [Gen.emitted, dC])).trans
+      (condFresh_of_eq PP.re PP.cond))))
+
 /-! ## The `%6` head at the parked goal where it forks -/
 
 /-- At a goal whose first step is `+fork` (`ForkStep`), the `%6` under `%next` is its forking arm. -/
@@ -362,6 +531,8 @@ theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
 #check @TailKeep
 #check @ForkLabs
 #check @forkLay_of_tail
+#check @labUniq_pastSix
+#check @tailKeep_of
 #check @runLC_six_fork
 #check @SixForkRest
 #check @runG7_sixFork
