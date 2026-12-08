@@ -12526,4 +12526,6 @@ import only its theorems.  So:
     Real code: `r4-9`'s pessimized straight (checked block for block against the compiler) runs on a failing subject as
     exactly the oracle's answer to its bell by subject (`fallR`); `r4-9` loops there, so it is no counterexample itself.
     The fix is the contract framework's, not this track's: an n-ary contract whose oracle also answers the bell's own
-    call by subject at the same fuel, and `interp_fwd` on two levels per fuel (subject calls before n-ary code).
+    call by subject at the same fuel, and `interp_fwd` on two levels per fuel (subject calls before n-ary code).  S4's
+    `--hint` resumes of ream (`--skip`, two 25-minute runs): 19 more bells finished (13 plain, 6 soft-try), 0 differences;
+    a fourth bell, `0x7281.fb35` (389 holes, 19 arguments), uses up a whole run.
