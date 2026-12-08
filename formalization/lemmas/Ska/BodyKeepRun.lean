@@ -1,6 +1,7 @@
 import lemmas.Ska.BodyKeepStep
 import lemmas.Ska.DownParVSoftStep
 import lemmas.Ska.TieKeepFork
+import lemmas.Ska.UnaryRun
 
 /-!
 # The body frame over a whole run (track U8)
@@ -274,6 +275,9 @@ structure BodyStepOpen : Prop where
   meanBondEnt : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
     (s s' : GenSf Map) (x : NextL S), meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s') →
     ∀ p ∈ entries x.laz, s.g.bo ≤ p.1
+  /-- The call blocks of `mono` `&` (the unary run's `MonoKeep`), at the `Gen`. -/
+  mono : ∀ (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S), GoalJ NoA goal →
+    BKS (liftS (Map := Map) (monoBlocks b key subNed goal))
 
 section Bundle
 variable {g0 : Comp.Gen Map} {E : Nat → Prop} {Γ : Type}
@@ -508,6 +512,37 @@ theorem bodyKeep_runLCS2 (hO : BodyStepOpen (S := S) (Map := Map)) (env : CallEn
       simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil] at hp
       exact Or.inl (List.mem_map_of_mem hp)⟩ (gxd_of_gxl hx)).keep
 
+/-- **`MonoKeep` at `BodyFam`** (the unary run's call blocks of `mono` `&`), from `BodyStepOpen.mono`: the new top's
+tree is a sure one. -/
+theorem monoKeep_bodyFam {g0 : Comp.Gen Map} {E : Nat → Prop} {Γ : Type} (hO : BodyStepOpen (S := S) (Map := Map)) :
+    MonoKeep (S := S) (Map := Map) (Γ := Γ) (fun Gs g => BodyFam g0 E Gs (GenSf.ofGen g)) :=
+  fun b key subNed goal R γ Gs hg g x g' _ e i _ =>
+    have e' : liftS (Map := Map) (monoBlocks b key subNed goal) (GenSf.ofGen g) = some (x, GenSf.ofGen g') := by
+      simp [liftS, GenSf.ofGen, e]
+    i.bks (hO.mono b key subNed goal hg) e'
+      (i.topEnt (e' := (CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ)) fun q hq =>
+        Or.inl (i.top q (elEnt_ofSure q hq)))
+
+/-- **The body frame of a unary run** (track U8): `bodyKeep_runLCS2`'s statement at `runKH` (the whole-subject run,
+`kur_runH`), at an environment with no ring (`kur_runH`'s ask), given `BodyStepOpen` (with `mono`). -/
+theorem bodyKeep_runKH (hO : BodyStepOpen (S := S) (Map := Map)) (env : CallEnv) (hr : ∀ b, env.ring b = Option.none)
+    (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp) (rb : List Nat)
+    (s s' : GenSf Map) (nex : NextL S) (e : runKH env snd sup q (CGoalL.next laz th) rb s = some (nex, s'))
+    (hth : NoA th) (hL : LabLt s.g) (hl : LL laz s.g) (hx : GXl s.g.re (sarR laz)) :
+    BodyKeep (fun x => x ∈ Labs (entries laz)) s.g s'.g := by
+  obtain ⟨e1, -⟩ := liftS_run e
+  exact ((kur_runH (gFam_bodyFam (Γ := Unit) s.g (fun x => x ∈ Labs (entries laz)))
+    (kuStepsGS_bodyFam (g0 := s.g) (E := fun x => x ∈ Labs (entries laz)) hO).toHr (monoKeep_bodyFam hO)
+    (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) env hr snd
+    (fun _ => false) q sup [] () [] (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2
+    ⟨hL, Nat.le_refl _, BodyKeep.refl _ _, fun e he p hp => by
+      rw [List.mem_singleton] at he; subst he
+      simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil] at hp
+      exact Or.inl (List.mem_map_of_mem hp)⟩ (gxd_of_gxl hx)).keep
+
+#check @monoKeep_bodyFam
+#check @bodyKeep_runKH
+#print axioms bodyKeep_runKH
 #check @BFOk
 #check @BodyFam
 #check @BodyFam.step
