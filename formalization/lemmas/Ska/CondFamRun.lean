@@ -38,7 +38,16 @@ EXECUTED after every step at every region head with the atom register pending (U
 field holds or is argued to, but three (section 7 of `track-U15.md`): `tail` and `inc` drop the old top goal's tree
 (FALSE at a `%next` goal whose tree holds the only reason of an entry, U14 7.3: the true form asks the dropped tree's
 registers defined), `kerf` at a soft lazy block (FALSE: `+soft-ask` in place of `+kern`, U14 3).  Every field also
-keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`). -/
+keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`).
+
+Track CU3: ten fields proved and removed (`Ska/CondFamWalk.lean`): `split`, `into`, `copy`, `copyAll`, `pastIf`,
+`lazyBound`, `past`, `forkSure`, `meanBond`, `softBond` (the last at the calculus' narrowed field: a sure goal).
+ELEVEN are left: `tail`, `leaf`, `fork`, `hopJoin`, `inc`, `collapse`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`.
+Found on the way (none proved): `hopJoin` drops `G`'s tree too (true only at a goal with no register, as its call
+site has it); `lazyShut` is FALSE as quantified where `s.g.bo = g0.bo` (`+kern`'s proxies are defined at the
+goal's target, an old label then); `kerf`, `lazyShut`, `mede`, `collapse` at a soft block move tree registers
+into a soft call's `req`, where no reason of `CondWhy` reaches them (a soft reason is missing); the orphan is born
+at a tree drop only under a global count the fields do not carry (they run at `noD`). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
   /-- `KUBinI.tail` (track CU3: the bundle no longer extends `KUBinI`, whose `past` and `copy` are proved): FALSE
   as quantified (it drops `G`'s tree, U14 7.3). -/
@@ -109,7 +118,9 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
 (`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`),
-`pastFork` (`condFam_pastFork`, track CU2), the stack
+`pastFork` (`condFam_pastFork`, track CU2), track CU3's ten (`condFam_split`, `condFam_into`, `condFam_copy`,
+`condFam_copyAll`, `condFam_pastIf`, `condFam_lazyBound`, `condFam_past`, `condFam_forkSure`, `condFam_meanBond`,
+`condFam_softBond`), the stack
 laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`.  Track CU2: also at C16's switch `Ns = true`
 (`same` asks the run's own six neutral steps): with the orphan reason of `CondWhy` the class `NCR` and `KC` is not
 enough (a step of it may put a defining op in front of an old block). -/
