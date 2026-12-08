@@ -389,12 +389,58 @@ theorem addOps_out {g g' : Comp.Gen Map} {o : Nat} {ops : List Pole} {u : Unit} 
 section Kerf
 variable {S : Type} [HoonSet S]
 
+/-- **What `+kern-need` asks at a lazy entry `o` with the need `ned`** (track H15): the facts and the guards there
+name registers below `R`, and none is the view (`vmap c`) of a register of `ned`.  H14's "no facts and no guards"
+is the instance it was proved at; it is FALSE at the end of the top run (`checks/Glue/MonoLeavesPoisEndCheck.lean`),
+this form holds there. -/
+def KernGate (c : Map (Nat × List Nat)) (R : Nat) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) (o : Nat)
+    (ned : Need) : Prop :=
+  (∀ t v, ctx o t = some v → t < R ∧ ∀ y, NMem ned y → vmap c y ≠ t) ∧
+  ∀ q t v, gd o q t v → (q < R ∧ ∀ y, NMem ned y → vmap c y ≠ q) ∧ (t < R ∧ ∀ y, NMem ned y → vmap c y ≠ t)
+
+/-- `KernGate` at an entry with no facts and no guards (H14's hypothesis). -/
+theorem kernGate_none {c : Map (Nat × List Nat)} {R o : Nat} {ned : Need} {ctx : Nat → BrFacts}
+    {gd : Nat → Nat → Nat → Bool → Prop} (hc : ∀ t, ctx o t = Option.none) (hg : ∀ q t v, ¬ gd o q t v) :
+    KernGate c R ctx gd o ned :=
+  ⟨fun t v h => absurd h (by rw [hc]; exact nofun), fun q t v h => absurd h (hg q t v)⟩
+
+/-- A register at or above `R` reads at or above `R` when every key at or above `R` has its definition there. -/
+theorem vmap_ge {c : Map (Nat × List Nat)} {R x : Nat} (hk : ∀ k v, HoonMap.get c k = some v → R ≤ k → R ≤ v.1)
+    (hx : R ≤ x) : R ≤ vmap c x := by
+  cases e : HoonMap.get c x with
+  | none => rw [vmap_none e]; exact hx
+  | some v => obtain ⟨df, tag⟩ := v; rw [vmap_key e]; exact hk x _ e hx
+
+/-- The registers an op reads are among its registers. -/
+theorem poleReads_sub_regs (g : Noun) (p : Pole) : ∀ y ∈ poleReads g p, y ∈ Comp.poleRegs p := by
+  cases p <;> simp [poleReads, Comp.poleRegs] <;> (try split) <;> (try simp) <;>
+    first | (intro y _ h; rcases h with h | h <;> simp [h]) | (intro y h; exact Or.inr h)
+
+/-- The registers an op of the view reads, moves from or writes are views of the op's registers. -/
+theorem pole_view {f : Nat → Nat} {P : Nat → Prop} {p : Pole} (h : ∀ x ∈ Comp.poleRegs p, P (f x)) :
+    (∀ d, aliasDst (renPole f p) = some d → P d) ∧ (∀ s, movSrc (renPole f p) = some s → P s) ∧
+      ∀ x ∈ poleReads (A 1) (renPole f p), P x := by
+  refine ⟨fun d hd => ?_, fun s hs => ?_, fun x hx => ?_⟩
+  · have e : aliasDst (renPole f p) = (aliasDst p).map f := by cases p <;> rfl
+    rw [e] at hd
+    obtain ⟨y, hy, rfl⟩ := Option.map_eq_some_iff.mp hd
+    exact h y (by cases p <;> simp_all [aliasDst, Comp.poleRegs])
+  · rw [movSrc_ren] at hs
+    obtain ⟨y, hy, rfl⟩ := Option.map_eq_some_iff.mp hs
+    exact h y (by cases p <;> simp_all [movSrc, Comp.poleRegs])
+  · rw [poleReads_renPole] at hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    exact h y (poleReads_sub_regs _ p y hy)
+
 /-- **One entry of `+kern`'s walk** (`r` the register `+kern` took, `o` the block of `+kerf`): the invariant, `r`
-below `re` and no key, at an entry with no facts and no guards whose need's registers are below `re`. -/
-theorem poisSt_kernGate {o r oL : Nat} {sur : Sure S} {g g' : Comp.Gen Map} {R0 : Nat}
+below `re` and no key, at an entry whose need's registers are below `R0` and that meets `KernGate` on the view `c0`
+(track H15; H14: no facts and no guards there, `kernGate_none`), while the view of every register below `R0` is
+`c0`'s and every key at or above `R0` has its definition there (both kept). -/
+theorem poisSt_kernGate {o r oL : Nat} {sur : Sure S} {g g' : Comp.Gen Map} {R0 : Nat} {c0 : Map (Nat × List Nat)}
     (h : PoisSt g Rq ctx gd) (hr : r < g.re) (hrn : HoonMap.get g.cond r = Option.none)
-    (hN : ∀ x, NMem sur.ned x → x < R0) (hR0 : R0 ≤ g.re)
-    (hc : ∀ t, ctx oL t = Option.none) (hg : ∀ q t v, ¬ gd oL q t v)
+    (hN : ∀ x, NMem sur.ned x → x < R0) (hR0 : R0 ≤ g.re) (hr0 : R0 ≤ r)
+    (hK : KernGate c0 R0 ctx gd oL sur.ned) (hv : ∀ y, y < R0 → vmap g.cond y = vmap c0 y)
+    (hkd : ∀ k v, HoonMap.get g.cond k = some v → R0 ≤ k → R0 ≤ v.1)
     (e : (do
       let ned ← sureRequireLook sur
       if ned = Need.none then pure () else do
@@ -402,28 +448,44 @@ theorem poisSt_kernGate {o r oL : Nat} {sur : Sure S} {g g' : Comp.Gen Map} {R0 
       if Lazy.noSoft oL then fun _ => Option.none else do
       let ops ← kernNeed src ned
       addOps oL ops : CM Map Unit) g = some ((), g')) :
-    PoisSt g' Rq ctx gd ∧ r < g'.re ∧ HoonMap.get g'.cond r = Option.none ∧ g.re ≤ g'.re := by
+    PoisSt g' Rq ctx gd ∧ r < g'.re ∧ HoonMap.get g'.cond r = Option.none ∧ g.re ≤ g'.re ∧
+      (∀ y, y < R0 → vmap g'.cond y = vmap c0 y) ∧ (∀ k v, HoonMap.get g'.cond k = some v → R0 ≤ k → R0 ≤ v.1) := by
   obtain ⟨ned, a1, e1, e⟩ := bind_some e
   have S1 := sureRequireLook_spec e1
   obtain ⟨k1, rfl⟩ := S1.gen
   have le1 : g.re ≤ k1 := S1.le
   have P1 := h.reTo le1
   split at e
-  · cases e; exact ⟨P1, Nat.lt_of_lt_of_le hr le1, hrn, le1⟩
+  · cases e; exact ⟨P1, Nat.lt_of_lt_of_le hr le1, hrn, le1, hv, hkd⟩
   obtain ⟨src, a2, e2, e⟩ := bind_some e
-  -- after the source: the invariant, `r` kept, the source below `re`
-  have A2 : PoisSt a2 Rq ctx gd ∧ r < a2.re ∧ HoonMap.get a2.cond r = Option.none ∧ k1 ≤ a2.re ∧ src < a2.re := by
+  -- after the source: the invariant, `r` kept, the source fresh, the view of the old registers kept
+  have A2 : PoisSt a2 Rq ctx gd ∧ r < a2.re ∧ HoonMap.get a2.cond r = Option.none ∧ k1 ≤ a2.re ∧ src < a2.re ∧
+      R0 ≤ src ∧ (∀ y, y < R0 → vmap a2.cond y = vmap c0 y) ∧
+      (∀ k v, HoonMap.get a2.cond k = some v → R0 ≤ k → R0 ≤ v.1) := by
     split at e2
-    · cases e2; exact ⟨P1, Nat.lt_of_lt_of_le hr le1, hrn, Nat.le_refl _, Nat.lt_of_lt_of_le hr le1⟩
+    · cases e2
+      exact ⟨P1, Nat.lt_of_lt_of_le hr le1, hrn, Nat.le_refl _, Nat.lt_of_lt_of_le hr le1, hr0, hv, hkd⟩
     · have hr1 : r < k1 := Nat.lt_of_lt_of_le hr le1
       obtain ⟨P2, -, hp, hre, -, -⟩ := poisSt_proxy P1 e2 hr1 hrn
       obtain ⟨-, -, -, hc2⟩ := proxy_out e2
+      have hfr : HoonMap.get g.cond k1 = Option.none := P1.st.fresh
       refine ⟨P2, by rw [hre]; exact Nat.lt_succ_of_lt hr1, ?_, by rw [hre]; exact Nat.le_succ _,
-        by rw [hp, hre]; exact Nat.lt_succ_self _⟩
-      rcases hc2 with ⟨-, hc2⟩ | ⟨-, tag, hc2⟩
-      · rw [hc2]; exact hrn
-      · rw [hc2, HoonMap.get_put, if_neg (Nat.ne_of_lt hr1)]; exact hrn
-  obtain ⟨P2, hr2, hrn2, le2, hs2⟩ := A2
+        by rw [hp, hre]; exact Nat.lt_succ_self _, by rw [hp]; exact Nat.le_trans hR0 le1, ?_, ?_⟩
+      · rcases hc2 with ⟨-, hc2⟩ | ⟨-, tag, hc2⟩
+        · rw [hc2]; exact hrn
+        · rw [hc2, HoonMap.get_put, if_neg (Nat.ne_of_lt hr1)]; exact hrn
+      · intro y hy
+        rcases hc2 with ⟨-, hc2⟩ | ⟨-, tag, hc2⟩
+        · rw [hc2]; exact hv y hy
+        · rw [hc2, vmap_put_fresh hfr (Nat.ne_of_lt (Nat.lt_of_lt_of_le hy (Nat.le_trans hR0 le1)))]; exact hv y hy
+      · intro k v hk hk0
+        rcases hc2 with ⟨-, hc2⟩ | ⟨-, tag, hc2⟩
+        · rw [hc2] at hk; exact hkd k v hk hk0
+        · rw [hc2, HoonMap.get_put] at hk
+          split at hk
+          · cases hk; exact hr0
+          · exact hkd k v hk hk0
+  obtain ⟨P2, hr2, hrn2, le2, hs2, hsR, hv2, hkd2⟩ := A2
   simp only [Lazy.noSoft, Bool.false_eq_true, if_false] at e
   obtain ⟨ops, a3, e3, e⟩ := bind_some e
   obtain ⟨A, eA, K3⟩ := kernLoop_spec _ _ _ _ _ _ e3
@@ -437,16 +499,53 @@ theorem poisSt_kernGate {o r oL : Nat} {sur : Sure S} {g g' : Comp.Gen Map} {R0 
         · exact Nat.lt_of_lt_of_le (hN x hx) (Nat.le_trans hR0 (Nat.le_trans le1 (Nat.le_trans le2 le3)))
         · exact Nat.lt_of_lt_of_le hx (Nat.le_trans le2 le3))
       (fun x _ hx => hx) (RegsIn.nil _)
-  have P4 := poisSt_addOps P3 e hreg (fun q t v hq => absurd hq (hg q t v)) fun p _ d _ => ⟨hc d, fun q t v hq => absurd hq (hg q t v)⟩
+  -- every register of the ops is a register of the entry's need or at or above `R0`
+  have hregQ : RegsIn (fun x => NMem sur.ned x ∨ R0 ≤ x) ops :=
+    kernLoop_lt _ ned src [] a2 _ ops e3 (Or.inr hsR)
+      (fun x hx => by
+        rcases S1.mem x hx with hx | ⟨hx, -⟩
+        · exact Or.inl hx
+        · exact Or.inr (Nat.le_trans hR0 hx))
+      (fun x hx _ => Or.inr (Nat.le_trans hR0 (Nat.le_trans le1 (Nat.le_trans le2 hx)))) (RegsIn.nil _)
+  -- so in the view each is the view of a register of the need, or at or above `R0`
+  have hVB : ∀ p ∈ ops, ∀ x ∈ Comp.poleRegs p,
+      (fun z => (∃ y, NMem sur.ned y ∧ z = vmap c0 y) ∨ R0 ≤ z) (vmap a2.cond x) := fun p hp x hx => by
+    rcases hregQ p hp x hx with hx | hx
+    · exact Or.inl ⟨x, hx, hv2 x (hN x hx)⟩
+    · exact Or.inr (vmap_ge hkd2 hx)
+  have nVB : ∀ z, z < R0 → (∀ y, NMem sur.ned y → vmap c0 y ≠ z) →
+      ¬ ((∃ y, NMem sur.ned y ∧ z = vmap c0 y) ∨ R0 ≤ z) := fun z hz hn hb => by
+    rcases hb with ⟨y, hy, rfl⟩ | hb
+    · exact hn y hy rfl
+    · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le hz hb)
+  have P4 := poisSt_addOps P3 e hreg
+    (fun q t v hq p' hp' => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hp'
+      obtain ⟨d1, d2, d3⟩ := pole_view (f := vmap a2.cond)
+        (P := fun z => (∃ y, NMem sur.ned y ∧ z = vmap c0 y) ∨ R0 ≤ z) (hVB p hp)
+      have nq := nVB q ((hK.2 q t v hq).1.1) ((hK.2 q t v hq).1.2)
+      exact ⟨fun hd => nq (d1 q hd), fun hs => nq (d2 q hs), fun hx => nq (d3 q hx)⟩)
+    fun p' hp' d hd => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hp'
+      have vd := (pole_view (f := vmap a2.cond)
+        (P := fun z => (∃ y, NMem sur.ned y ∧ z = vmap c0 y) ∨ R0 ≤ z) (hVB p hp)).1 d hd
+      refine ⟨?_, fun q t v hq htd => ?_⟩
+      · cases hc : ctx oL d with
+        | none => rfl
+        | some w => exact absurd vd (nVB d (hK.1 d w hc).1 (hK.1 d w hc).2)
+      · subst htd; exact nVB t (hK.2 q t v hq).2.1 (hK.2 q t v hq).2.2 vd
   obtain ⟨er, ec⟩ := addOps_out e
-  refine ⟨P4, ?_, ?_, ?_⟩
+  refine ⟨P4, ?_, ?_, ?_, ?_, ?_⟩
   · rw [er]; exact Nat.lt_of_lt_of_le hr2 le3
   · rw [ec]; exact hrn2
   · rw [er]; exact Nat.le_trans le1 (Nat.le_trans le2 le3)
+  · rw [ec]; exact hv2
+  · rw [ec]; exact hkd2
 
 /-- **The top `+kerf`** on the invariant: the hop block at the fresh label `bo` (no facts, no guards, required no
 facts) to the result's entry `th` (no arguments, no parameters, no facts), then `+kern`'s walk, whose entries (the
-lazy blocks of the result) have no facts and no guards and need registers below `re`. -/
+lazy blocks of the result) meet `KernGate` (track H15; H14: no facts and no guards there, false at the end of the
+top run) and need registers below `re`. -/
 theorem poisSt_kerf {nex : NextL S} {g1 g2 : Comp.Gen Map} {o sub : Nat} (h : PoisSt g1 Rq ctx gd)
     (e : kerf nex g1 = some ((o, sub), g2)) (hd : g1.drop = false)
     (hfresh : ∀ k b, HoonMap.get g1.blocks k = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ g1.bo)
@@ -454,7 +553,7 @@ theorem poisSt_kerf {nex : NextL S} {g1 g2 : Comp.Gen Map} {o sub : Nat} (h : Po
     (hpar : ∀ bt, HoonMap.get g1.blocks nex.th.there = some bt → bt.par = [])
     (hcth : ∀ t, ctx nex.th.there t = Option.none)
     (hN : ∀ e ∈ (g1.bo, nex.laz) :: entries nex.laz, ∀ x, NMem e.2.sure.ned x → x < g1.re)
-    (hE : ∀ e ∈ entries nex.laz, (∀ t, ctx e.1 t = Option.none) ∧ ∀ q t v, ¬ gd e.1 q t v) :
+    (hE : ∀ e ∈ entries nex.laz, KernGate g1.cond g1.re ctx gd e.1 e.2.sure.ned) :
     o = g1.bo ∧ PoisSt g2 (upd Rq g1.bo (some noF)) (upd ctx g1.bo noF) (upd gd g1.bo noG) := by
   unfold kerf at e
   obtain ⟨o', ga, ea, e⟩ := bind_some e
@@ -497,24 +596,30 @@ theorem poisSt_kerf {nex : NextL S} {g1 g2 : Comp.Gen Map} {o sub : Nat} (h : Po
   have hre_a : ga.re = g1.re := by rw [hga]; rfl
   have hcond_a : ga.cond = g1.cond := by rw [hga]; rfl
   refine (walkLazy_inv (W := fun g => PoisSt g (upd Rq g1.bo (some noF)) (upd ctx g1.bo noF) (upd gd g1.bo noG) ∧
-      ga.re < g.re ∧ HoonMap.get g.cond ga.re = Option.none ∧ ga.re + 1 ≤ g.re)
+      ga.re < g.re ∧ HoonMap.get g.cond ga.re = Option.none ∧ ga.re + 1 ≤ g.re ∧
+      (∀ y, y < g1.re → vmap g.cond y = vmap g1.cond y) ∧
+      (∀ k v, HoonMap.get g.cond k = some v → g1.re ≤ k → g1.re ≤ v.1))
     (fun e he a b W ef => ?_) ⟨Pc, by rw [hrc]; exact Nat.lt_succ_self _,
-      by rw [hcc, hcond_a, hre_a]; exact h.st.fresh, Nat.le_of_eq hrc.symm⟩ ew).1
-  obtain ⟨Pw, hrw, hrnw, lew⟩ := W
+      by rw [hcc, hcond_a, hre_a]; exact h.st.fresh, Nat.le_of_eq hrc.symm,
+      fun y _ => by rw [hcc, hcond_a], fun k v hk hk0 => by
+        rw [hcc, hcond_a] at hk; exact absurd (h.st.key k v hk) (Nat.not_lt.mpr hk0)⟩ ew).1
+  obtain ⟨Pw, hrw, hrnw, lew, hvw, hkw⟩ := W
   have hNe : ∀ x, NMem e.2.sure.ned x → x < g1.re := by
     rcases List.mem_cons.mp he with he | he
     · subst he; exact hN _ List.mem_cons_self
     · exact hN e (List.mem_cons_of_mem _ he)
-  have hEe : (∀ t, upd ctx g1.bo noF e.1 t = Option.none) ∧ ∀ q t v, ¬ upd gd g1.bo noG e.1 q t v := by
+  have hEe : KernGate g1.cond g1.re (upd ctx g1.bo noF) (upd gd g1.bo noG) e.1 e.2.sure.ned := by
     by_cases eo : e.1 = g1.bo
-    · rw [eo, upd_same, upd_same]; exact ⟨fun _ => rfl, fun _ _ _ hq => hq⟩
-    · rw [upd_ne _ _ eo, upd_ne _ _ eo]
-      rcases List.mem_cons.mp he with he | he
-      · subst he; exact absurd rfl eo
-      · exact hE e he
-  obtain ⟨P', hr', hrn', le'⟩ := poisSt_kernGate (o := g1.bo) Pw hrw hrnw hNe
-    (by rw [← hre_a]; exact Nat.le_trans (Nat.le_succ _) lew) hEe.1 hEe.2 ef
-  exact ⟨P', hr', hrn', Nat.le_trans lew le'⟩
+    · rw [eo]; exact kernGate_none (fun t => by rw [upd_same]; rfl) fun q t v hq => by rw [upd_same] at hq; exact hq
+    · have K := (show KernGate g1.cond g1.re ctx gd e.1 e.2.sure.ned by
+        rcases List.mem_cons.mp he with he | he
+        · subst he; exact absurd rfl eo
+        · exact hE e he)
+      exact ⟨fun t v hv => K.1 t v (by rw [upd_ne _ _ eo] at hv; exact hv),
+        fun q t v hq => K.2 q t v (by rw [upd_ne _ _ eo] at hq; exact hq)⟩
+  obtain ⟨P', hr', hrn', le', hv', hk'⟩ := poisSt_kernGate (o := g1.bo) Pw hrw hrnw hNe
+    (by rw [← hre_a]; exact Nat.le_trans (Nat.le_succ _) lew) (Nat.le_of_eq hre_a.symm) hEe hvw hkw ef
+  exact ⟨P', hr', hrn', Nat.le_trans lew le', hv', hk'⟩
 
 /-- **`PoisCtxKerf`'s annotation** from the invariant after `poisSt_kerf` (its view is `vmap`'s, the requirement `rqAt o
 noF` is weaker). -/

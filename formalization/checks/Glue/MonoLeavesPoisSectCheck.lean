@@ -45,6 +45,8 @@ threaded proxies (made by a branch, region without `rid`):
 17. at such an edge, a guard of the greatest candidate (`annot`) on a register the block may poison there
    (`PoisEdge`) names a register the swap moves (`hBf` 3, with the greatest guards; informative).
 18. (track H14; not a failure: 16, 17 are not vacuous) there is a block outside `D`, no end, that jumps into `D`.
+19. (track H15) such a block is NOT the end of a branch of an enclosing `%6` (the target of a logged branch run of a
+   region in the tail of the `+sect`'s region).
 
 RESULTS: every column `0` but 11 (not vacuous), 12, 13 at `nm1` (2 `+sect`s) and at ALL 792 family nomms (scratch
 run `formalization-keep/scratch-2026-12-08/track-h2/h12/Full.lean`, 6 minutes): `famA` 768 `+sect`s, 384 with new
@@ -56,7 +58,10 @@ into `D` (the non-vacuity of 16, 17) is not counted.
 Track H14: column 18 (scratch run `formalization-keep/scratch-2026-12-08/track-h2/h14/Count.lean`, `Kind.lean`): such
 blocks exist at 1 of the 2 `+sect`s of `nm1`, 384 of the 768 of `famA`, 432 of 648 of `famD`, 384 of 576 of `famE` (576
 blocks); every one (at every 4th family nomm) is older than both ends, a hop with arguments into `D`, below the join
-(by that shape, an end of an enclosing `%6` whose join `D` reaches; not checked).  So `hBj` / `hBf` stay.
+(by that shape, an end of an enclosing `%6` whose join `D` reaches).  So `hBj` / `hBf` stay.
+Track H15: column 19 is `0` at `nm1` and at ALL 792 family nomms (scratch run
+`formalization-keep/scratch-2026-12-08/track-h2/h15/Full.lean`): every such block IS the end of a branch of an enclosing
+`%6`.
 -/
 
 namespace Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck
@@ -94,8 +99,8 @@ def hopExt (b : Blob) (xs : List (Option Nat)) : Blob :=
 
 /-- One `+sect`: `sY` the end of the yes branch, `sN` of the no branch (same `rid`), `older` the snapshots
 before `sY` (for the candidate annotation). -/
-def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Nat × List Nat :=
-  let bad : Nat × List Nat := (0, [1] ++ List.replicate 18 0)
+def checkSect (rids : List (Nat × Nat)) (all older : List Snap) (sY sN : Snap) : Nat × List Nat :=
+  let bad : Nat × List Nat := (0, [1] ++ List.replicate 19 0)
   match sY.region, sY.gEnd with
   | [], _ => bad
   | _, Option.none => bad
@@ -162,11 +167,16 @@ def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Na
           let outIn := V.filter fun (o, b) => !inD o && o != o0e && o != o1e &&
             (Opt.getJmps b.fin).any fun j => inD j.there
           let c18 := !outIn.isEmpty
+          -- (track H15) such a block is the end of a branch of an ENCLOSING `%6` (a region of `sY.region`'s tail)
+          let enclEnds := all.filterMap fun s => match s.side, s.region with
+            | some _, r :: _ => if (sY.region.drop 1).contains r then some s.tgt else Option.none
+            | _, _ => Option.none
+          let c19 := outIn.any fun (o, _) => !enclEnds.contains o
           let rCo := rids.lookup rid
           let c4 := k != 0 && rCo.isNone
           match rCo with
           | Option.none => (k, [0, if c1 then 1 else 0, if c2 then 1 else 0, if c3 then 1 else 0,
-              if c4 then 1 else 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, if c14 then 1 else 0, if c15 then 1 else 0, 0, 0, if c18 then 1 else 0])
+              if c4 then 1 else 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, if c14 then 1 else 0, if c15 then 1 else 0, 0, 0, if c18 then 1 else 0, if c19 then 1 else 0])
           | some rC =>
             let writes := fun (b : Blob) => b.body.any fun p => Opt.aliasDst p == some rC
             let c5 := f rC != rC || tns.contains rC || bj.par.contains rC || writes b0 || writes b1 ||
@@ -211,36 +221,36 @@ def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Na
             let u := D.any fun o => match V'.lookup o with
               | some b' => gl.any fun (x, _) => uses b' x
               | Option.none => false
-            (k, [0] ++ [c1, c2, c3, c4, c5, c6, c7, c8, l9, l10, u, c9, c10, c14, c15, c16, c17, c18].map fun c => if c then 1 else 0)
+            (k, [0] ++ [c1, c2, c3, c4, c5, c6, c7, c8, l9, l10, u, c9, c10, c14, c15, c16, c17, c18, c19].map fun c => if c then 1 else 0)
         | _, _, _, _ => bad
       | _ => bad
     | _, _ => bad
 
 /-- Every `+sect` of a log (newest first): `(new parameters, columns)`. -/
-def sectsOf (rids : List (Nat × Nat)) : List Snap → List (Nat × List Nat)
+def sectsOf (rids : List (Nat × Nat)) (all : List Snap) : List Snap → List (Nat × List Nat)
   | [] => []
   | s :: rest =>
     let here := match s.side, s.region with
       | some true, rid :: _ =>
         match rest.find? fun s' => s'.side == some false && s'.region.head? == some rid with
-        | some sN => [checkSect rids rest s sN]
-        | Option.none => [(0, [1] ++ List.replicate 18 0)]
+        | some sN => [checkSect rids all rest s sN]
+        | Option.none => [(0, [1] ++ List.replicate 19 0)]
       | _, _ => []
-    here ++ sectsOf rids rest
+    here ++ sectsOf rids all rest
 
 /-- Summed over nomms: `[nomms, runs failed, sects, sects with new parameters, then each column counted in
 sects]`. -/
 def tallyS (nms : List Nomm) : List Nat :=
-  let rs := nms.map fun nm => (runOf nm).map fun (_, g) => sectsOf g.blocks.rids g.blocks.log
+  let rs := nms.map fun nm => (runOf nm).map fun (_, g) => sectsOf g.blocks.rids g.blocks.log g.blocks.log
   let ss := rs.flatMap (·.getD [])
   [nms.length, rs.countP (·.isNone), ss.length, ss.countP (·.1 != 0)] ++
-    (List.range 19).map fun i => ss.countP fun (_, r) => r.getD i 0 != 0
+    (List.range 20).map fun i => ss.countP fun (_, r) => r.getD i 0 != 0
 
 end Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck
 
 open Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck Formalization.SkaModel.Glue.MonoLeavesPoisonCheck in
-#guard tallyS [nm1] == [1, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]
+#guard tallyS [nm1] == [1, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0]
 open Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck Formalization.SkaModel.Glue.MonoLeavesPoisAnnCheck
   Formalization.SkaModel.Glue.MonoLeavesPoisCtxCheck in
 #guard tallyS (every 16 famA ++ every 16 famD ++ every 16 famE) ==
-  [50, 0, 126, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 12, 12, 0, 0, 0, 0, 76]
+  [50, 0, 126, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 12, 12, 0, 0, 0, 0, 76, 0]
