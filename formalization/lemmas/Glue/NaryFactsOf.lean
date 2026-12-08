@@ -65,7 +65,7 @@ structure FinCtx (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : No
     Comp.Nodes (fun _ s => Comp.CovNode (TreapMap mugF) nedFinal less s) 0 nex.laz
 
 /-- **The run facts at one soft finish** (named premises, each as its route theorem asks it): the
-run's end `DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`, `pes`; O49, paused), both of
+run's end `DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`; `pes` a theorem, track DF1), both of
 `defFirst_finishLFCS2_treap`, the quiet clause `FinQuietAsk` (EXECUTED; `FinNodeAsk` follows by W29's `finNodeAsk_of`) and `ArgNoKey` at the finish's
 states (S; EXECUTED), both of `downPar_finishLFCS2_treap`.  (Track L3: the run's context `RunPre`,
 `SoftCases`, `CovNode` left this record for `FinCtx`, a theorem at `finT`.) -/

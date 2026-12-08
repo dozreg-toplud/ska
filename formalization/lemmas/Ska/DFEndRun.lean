@@ -12,15 +12,29 @@ then `kurs_runCn` from `gen0` (`dfG_gen0`, `dfSide_gen0`) and `dfCoEnd_of_DFG` a
 
 * `DFGS`, `gFam_DFGS` (the seven laws: both parts read the stack through `StackEq`), `dfSide_gen0`.
 * `EntStep`: the steps that move the top's forest to a fresh hop (O51e's `hent`: the top's target an entry).
-* **`DFStepOpen`**: the OPEN parts, ONE bundle.  Calculus asks: `narrow` (the class `NCR` of `same` / `sameS`
-  within `NeuDF`: FALSE at the present class, `NC.addOps'` and `NC.emit'` admit any ops and blocks), `forl` (the field
-  `hforl`: FALSE as a step of its own, O51w: 60 of 118), `sect` (the field `hsect`).  Run facts per step (each at the
-  pre-state of its step, as the field lemma asks it): `ent` (`hent`), `hop` (the hop's body: see below),
+* **`DFStepOpen`**: the OPEN parts, ONE bundle.  Calculus asks: `forl` (the field `hforl`: FALSE as a step of its
+  own, O51w: 60 of 118), `sect` (the field `hsect`).  Run facts per step (each at the pre-state of its step, as the
+  field lemma asks it): `ent` (`hent`; FALSE at a reachable state, below), `hop` (the hop's body: see below),
   `simple` (`SimpleRun`), `kerf`, `lazyShut`, `collapse` (`CandC` at `KernPx`), `fork` (`hrc`, `hok`), `join`
-  (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`).
+  (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`).  (Track DF1: `narrow` LEFT the bundle: the run
+  goes through `kuStepsGS_of` at `Ns := true`, whose `hC` is `sameStep_neuDF`, `DFEndSame.lean`.)
 * **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGS` from `DFStepOpen`.
-* **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` and `hacyc` (the blocks at the run's end have a falling rank: `RG`'s
-  `Ranked`, a fact of C8's family `DI`, not of `DFGS`).
+* **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` alone (track DF1: `hacyc` is `runOK_runLCS2`'s `RG` at the run's
+  end, its `Ranked`).
+
+**FINDING (track DF1): `ent` is FALSE at a reachable state**, and with it `TailRun.hent`.  The top's target need not be
+an entry of the stack: under a goal `%pick y n` a constant (`%1 0`) answers `%next` at `y` itself with no register,
+and `y` may already be reached from the sibling branch's result, which is on the stack.  Witness (env
+`MeanForkCheck.envF`, top goal `%done`): `[6 [6 [0 2] [7 [[0 2] [0 3]] [1 0]] [6 [0 6] [1 0] [1 1]]] [1 0] [1 1]]`:
+`+split` runs at the top `%next` at `y` that `[1 0]` under `%pick y n` returned, and the result of the branch
+`[6 [0 6] ..]`, on the stack, reaches `y` (scratch `scratch-2026-12-09/track-df1/t1.lean`, `t1.log`: `CK split
+topEnt=false`).  `DFG` itself holds before and after.  The registered compiles and the 396 witnesses never have the
+shape (616 of 616 executed).  At 1500 random nomms (`t2.lean`, `t2.log`): 100 tops whose target is no entry, each
+with no register and no rider, sharing its target with a `%pick` element, with `DFOrph`'s first alternative at the
+target.  So the field lemmas that take `hent` (`EntStep`, `TailRun`, `LeafRun`) need a second case, "the top has no
+register and its target meets the orphan claim", and the family a clause that gives it; that clause must tell such a
+top from the pending element of `+fork` / `+fork-sure` (same shape, claim false), which the family cannot read
+from the stack as the calculus hands it over (the laws allow any permutation; `kuStepsGS_of` fixes `Pd := none`).
 
 `hop`: `dfG_hop` asked a quiet body (no alias read), FALSE at the run's hops, the hint epilogues `%hde tag toke`
 (`%11` dynamic) and `%hme b subV` (`%mean`), whose op reads the token / the sub-need's fresh registers (O51e: 1348
@@ -87,13 +101,13 @@ inductive EntStep : {α : Type} → CMS Map α → Jmp → Prop where
   | hop (b : Blob) (th : Jmp) (hf : b.fin = Termin.hop th) : EntStep (liftS (emit b : CM Map Nat)) th
 
 /-- **The OPEN parts of `DFRunEnd`** (track O51x), at `DI := DFGS`, `Nw = true`, `Sm = false`, `Rq := fun _ => []`,
-`Rk := runLCS2`.  KIND calculus ask (the calculus changes, `track-O51x.md` section 7): `narrow` (FALSE at the present
-class `NCR`: `NC.addOps'`, `NC.emit'` of any block; the six steps the run puts through `same` / `sameS` are in `NeuDF`,
-`neuDF_*`), `forl` (FALSE as a step of its own at 60 of 118, O51w; `DFG` holds again after the `%clq` / `%eqq` tail,
+`Rk := runLCS2`.  KIND calculus ask (the calculus changes, `track-O51x.md` section 7; `narrow` left, track DF1):
+`forl` (FALSE as a step of its own at 60 of 118, O51w; `DFG` holds again after the `%clq` / `%eqq` tail,
 118 of 118), `sect` (`cond` recorded at the branch starts).  KIND run fact, each at the pre-state of its step: `hop`
 (the hop's body defines nothing and reads first only orphans below `re`: NOT executed; argued, the module doc), `ent`
 (EXECUTED, O51e, O51g, O51h, O51m: at every hop, every sub-run start with a `%next` goal, every `+copy`, `+split`,
-`+into`, `+mede`, `+fork-sure` 616/616; `+fork` 158/158), `simple` (EXECUTED at the 9686 `%0 ax` leaves, O51w; the
+`+into`, `+mede`, `+fork-sure` 616/616; `+fork` 158/158; but FALSE at a reachable state outside those compiles,
+track DF1: the module doc), `simple` (EXECUTED at the 9686 `%0 ax` leaves, O51w; the
 other `+simple-next` sites not), `kerf`, `lazyShut`, `collapse` (`CandC`, EXECUTED as `candL`, O51j/O51k/O51l),
 `fork` (`hrc` 158/158, `hok` 158/158, O51n), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
 O51v), `tailBond` (`TailRun` at the tailBond blocks, O51v), `leaf` (`LeafRun`: axis 9686, bomb 180, imm 38, pick 30). -/
@@ -156,7 +170,7 @@ structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
 
 /-- **The calculus' bundle at `DFGS`** (track O51x): `kuStepsGS_of` with every field filled by its field lemma and the
 open parts from `DFStepOpen`; `softBond`, `meanBond` are `True` at `Nw = true` (the pair runs inside `tailBondS`);
-`sameS` is `dfGS_sameS` at the class `NeuDF`, weakened to `NCR` by `narrow`. -/
+`sameS` is `dfGS_sameS` at the class `NeuDF`, which holds the calculus' `SameStep` (`sameStep_neuDF`, `Ns := true`). -/
 theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) :
     KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true) :=
