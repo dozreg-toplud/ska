@@ -5,6 +5,7 @@ import lemmas.Ska.DownParTreeLeap
 import lemmas.Ska.DownParTreeLeaf
 import lemmas.Ska.DownParVRunSect
 import lemmas.Ska.DownParVCond
+import lemmas.Ska.SectRunCond
 
 /-!
 # `RunEndDPV` assembled from the steps at `DI` (track C9h)
@@ -221,14 +222,16 @@ C8's `condSite_of_runs` gives `CondSite` from the run clause (`RunCond`) of both
 branch 0's entries below branch 1's start); `sectCondOK_of_site` turns it into the cond fact given the
 definitions unique over the stack's virtual parameters (`GXD defD`). -/
 
-/-- **The run clause of a sub-run** (open as a run fact; EXECUTED as C4's `runCondB` at every sub-run of the
-registered corpus, `checks/Ska/DownParCondCheck.lean` bits `256` / `512`): every `runLCS2` run for a `%next`
-goal in a region `rid :: _`, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`). -/
+/-- **The run clause of a sub-run** (open as a run fact): every `runLCS2` run for a `%next` goal in a region
+`rid :: _`, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).  Track U6: with
+the virtual alternative (`RunCondV`, `Ska/SectRunCond.lean`): C4's `RunCond` is FALSE on `runLCS2` (24 of
+`MeanForkCheck`'s 396 witnesses: a branch run's proxy of its result's root register, defined in no block
+yet); `RunCondV` is EXECUTED at every sub-run on both sides (`checks/Ska/SectCountCheck.lean`, bit `2048`). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
     Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
-    RunPre (CGoalL.next laz th) s.g s.soft → RunCond s.g s'.g laz th rid
+    RunPre (CGoalL.next laz th) s.g s.soft → RunCondV s.g s'.g laz th rid nex
 
 /-- **The body frame of a sub-run** (open as a run fact; EXECUTED, bit `1024` of
 `checks/Ska/DownParCondCheck.lean`, track C8): every `runLCS2` run for a `%next` goal, from `RG` and `RunPre`.
@@ -289,7 +292,14 @@ theorem diSectCond_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
   rw [hf] at hf'
   cases hf'
   have hf1 : s0.g.bo + 1 < s3.g.bo := J.pre1.fit.1.2.1
-  exact condSite_of_runs C1 C0 J.rg4 J.post1.rg hd J.post1.keep J.post0.fr J.post0.keep B0 J.post1.fr.bo
+  have hV : ∀ (γ' : Γ) (nex : NextL S), (nex.goal, ([] : List (Lazy S)), γ') ∈
+      ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) →
+      ∀ z r, TW (treeEs nex.laz nex.th.there) z r → r ∈ softV s.soft z ++
+        elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z :=
+    fun γ' nex hm z r h => List.mem_append_right _ (mem_elsV.mpr ⟨_, hm, TW.mono (fun e he => by
+      simp only [elEs, gTree, NextL.goal, List.flatMap_nil, List.append_nil]; exact he) h⟩)
+  exact condSite_of_runsV C1 C0 (hV γ1 nex1 (by simp)) (hV γ0 nex0 (by simp)) J.rg4 J.post1.rg hd J.post1.keep
+    J.post0.fr J.post0.keep B0 J.post1.fr.bo
     J.ent0 (by show s0.g.bo < s3.g.bo; omega) ht' ⟨b0, t0.args, hb, by rw [hf]⟩
 
 /-- **`hsect` at `DI` from the run facts** (track C9i): `di_sect`. -/
