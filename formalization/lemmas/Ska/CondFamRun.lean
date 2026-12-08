@@ -1,4 +1,4 @@
-import lemmas.Ska.CondFamStep
+import lemmas.Ska.CondFamWalk
 
 /-!
 # `RunCondAt` from `CondFam` over the whole run (track U12)
@@ -38,30 +38,26 @@ EXECUTED after every step at every region head with the atom register pending (U
 field holds or is argued to, but three (section 7 of `track-U15.md`): `tail` and `inc` drop the old top goal's tree
 (FALSE at a `%next` goal whose tree holds the only reason of an entry, U14 7.3: the true form asks the dropped tree's
 registers defined), `kerf` at a soft lazy block (FALSE: `+soft-ask` in place of `+kern`, U14 3).  Every field also
-keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`). -/
-structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop
-    extends KUBinI S Map GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) NoA true false Option.none where
-  split : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (splitL nex)) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs))
-  into : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (intoL nex axe)) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs))
-  pastIf : ∀ (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S))
-    (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (pastIfL snd nex nom region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  lazyBound : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (lazyBound nex region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  copyAll : ∀ (nex : NextL S) (bys : List (Lazy S)) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, bys ++ R, γ) :: Gs)) (fun s => LG nex.goal s.g ∧ ∀ b ∈ bys, LL b s.g)
-      (sarR nex.laz ++ bys.flatMap sarR) (liftS (copyAll nex bys)) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
+keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`).
+
+Track CU3: ten fields proved and removed (`Ska/CondFamWalk.lean`): `split`, `into`, `copy`, `copyAll`, `pastIf`,
+`lazyBound`, `past`, `forkSure`, `meanBond`, `softBond` (the last at the calculus' narrowed field: a sure goal).
+ELEVEN are left: `tail`, `leaf`, `fork`, `hopJoin`, `inc`, `collapse`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`.
+Found on the way (none proved): `hopJoin` drops `G`'s tree too (true only at a goal with no register, as its call
+site has it); `lazyShut` is FALSE as quantified where `s.g.bo = g0.bo` (`+kern`'s proxies are defined at the
+goal's target, an old label then); `kerf`, `lazyShut`, `mede`, `collapse` at a soft block move tree registers
+into a soft call's `req`, where no reason of `CondWhy` reaches them (a soft reason is missing); the orphan is born
+at a tree drop only under a global count the fields do not carry (they run at `noD`). -/
+structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
+  /-- `KUBinI.tail` (track CU3: the bundle no longer extends `KUBinI`, whose `past` and `copy` are proved): FALSE
+  as quantified (it drops `G`'s tree, U14 7.3). -/
+  tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S))
+    (γ : List Nat) (Gs : List (GEl S (List Nat))) (ri : List Nat), BlobOk true b Option.none Option.none →
+    (∀ j ∈ getJmps b.fin, NoA j) →
+    KeepI GenSf.g (CondFam g0 rid laz0 ((G, R, γ) :: Gs))
+      (fun s => OkSel Option.none s.g b.body (TailJ G b s.g ∧ TailR sur rs ri s.g)) ri
+      (liftS (emit b : CM Map Nat)) noD (fun _ => [])
+      (fun o => CondFam g0 rid laz0 ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))),
     ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) → GoalJ NoA goal →
@@ -72,12 +68,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
       (liftS (forkL nex rc)) noD (fun _ => [])
       (fun x => CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs))
-  forkSure : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA th →
-    noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (flattenNeed laz.sure.ned)
-      (forkSureO (fun m => liftS m) laz.sure th.there) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) ::
-        (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
   hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))), BlobOk true b0 Option.none Option.none →
     (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk true b Option.none Option.none →
@@ -108,16 +98,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
       (kerfS (Map := Map) nex) noD (softX fun _ => [])
       (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs))
-  softBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun _ => NewOk false) (sarR nex.laz)
-      (softBond (Map := Map) nex region) noD (softX fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  meanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
-    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs))
-      (fun _ => NewOk false) (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S)))
-      (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD (softX fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
     NoA th →
     KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz)
@@ -138,7 +118,9 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
 (`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`),
-`pastFork` (`condFam_pastFork`, track CU2), the stack
+`pastFork` (`condFam_pastFork`, track CU2), track CU3's ten (`condFam_split`, `condFam_into`, `condFam_copy`,
+`condFam_copyAll`, `condFam_pastIf`, `condFam_lazyBound`, `condFam_past`, `condFam_forkSure`, `condFam_meanBond`,
+`condFam_softBond`), the stack
 laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`.  Track CU2: also at C16's switch `Ns = true`
 (`same` asks the run's own six neutral steps): with the orphan reason of `CondWhy` the class `NCR` and `KC` is not
 enough (a step of it may put a defining op in front of an old block). -/
@@ -146,7 +128,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
       (Ac := some condPd) (Nr := true) (Ns := true) where
-  toKUBinI := h.toKUBinI
+  toKUBinI := ⟨condFam_past, condFam_copy, h.tail⟩
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
   forl r o reg tst rs laz th R γ Gs ri hth ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
     laz th R _ γ Gs ri (fun q y n => (ht q y n).2) (condFam_forl r o laz th R γ Gs hth)
@@ -156,16 +138,16 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
       rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
       rcases hj with rfl | rfl <;> rfl)
-  split := h.split
-  into := h.into
+  split := condFam_split
+  into := condFam_into
   simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg
-  pastIf := h.pastIf
-  lazyBound := h.lazyBound
-  copyAll := h.copyAll
+  pastIf := condFam_pastIf
+  lazyBound := condFam_lazyBound
+  copyAll := condFam_copyAll
   leaf := h.leaf
   hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
   fork := h.fork
-  forkSure := h.forkSure
+  forkSure := condFam_forkSure
   hopJoin := h.hopJoin
   pastFork cod laz nom G R γ Gs := condFam_pastFork cod laz nom G R γ Gs
   rst {_ _ γ _} _ i := ⟨γ, i, trivial⟩
@@ -175,8 +157,8 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   collapse := h.collapse
   lazyShut := h.lazyShut
   kerf := h.kerf
-  softBond := h.softBond
-  meanBond := h.meanBond
+  softBond := condFam_softBond
+  meanBond := condFam_meanBond
   mede := h.mede
   sect := h.sect
   leap _ _ _ _ _ _ _ _ _ _ hl i := condFam_leap hl i

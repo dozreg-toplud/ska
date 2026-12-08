@@ -64,10 +64,12 @@ or a register of a node of the stack's trees there.  Track CU2 (the coordinator'
 is an ORPHAN the run made (`Orph`, DF1's notion, here at the plain blocks and the req potential): a register from
 `g0.re` on, below `re`, defined in no block, a register of no tree of the stack and of no req need of the soft map
 (`+collapse-lazy-atom` dropped it at a sure crash).  EXECUTED after every step against every enclosing run at the
-adversarial `snd` (`checks/Ska/SectCondOrph.lean`). -/
+adversarial `snd` (`checks/Ska/SectCondOrph.lean`).  Track CU3: the label `o` HAS A BLOCK (was: is below `bo`; every
+label a reason is made at is one of a block just emitted): a walk that defines a tree register at `o` puts the op in
+front of that block (`+add-ops` crashes on a label with no block, which the walk relation `WalkR` does not record). -/
 def CondWhy (g0 : Comp.Gen Map) (laz0 : Lazy S) (Gs : List (GEl S (List Nat))) (s : GenSf Map) (df : Nat) : Prop :=
   (∃ e ∈ Gs, df ∈ e.2.2) ∨
-  (∃ o, g0.bo ≤ o ∧ o < s.g.bo ∧ (∀ e ∈ Labs (entries laz0), ¬ RFrom s.g.blocks e o) ∧
+  (∃ o, g0.bo ≤ o ∧ (∃ b, HoonMap.get s.g.blocks o = some b) ∧ (∀ e ∈ Labs (entries laz0), ¬ RFrom s.g.blocks e o) ∧
     ((∃ i, DefSite s.g.blocks df (o, i)) ∨ df ∈ elsV Gs o)) ∨
   (g0.re ≤ df ∧ Orph Gs s.g.blocks s.g.re (fun _ => reqPot s.soft) df)
 
@@ -314,7 +316,7 @@ theorem CondFam.runCondV {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S} {nex : 
   match h.why hd k df tag h1 h2 h3 with
   | Or.inl ⟨e, he, hr⟩ => by
     rw [List.mem_singleton] at he; subst he; exact absurd hr List.not_mem_nil
-  | Or.inr (Or.inl ⟨o, a, b, c, d⟩) => Or.inl ⟨o, a, b, c, d.imp id fun hv => by
+  | Or.inr (Or.inl ⟨o, a, ⟨b, hb⟩, c, d⟩) => Or.inl ⟨o, a, h.rg.lab o b hb, c, d.imp id fun hv => by
     obtain ⟨e, he, hw⟩ := mem_elsV.mp hv
     rw [List.mem_singleton] at he; subst he
     obtain ⟨l, hl, hw⟩ := tw_elEs_next.mp hw

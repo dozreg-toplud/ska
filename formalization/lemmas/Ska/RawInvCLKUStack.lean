@@ -318,7 +318,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   lazyShut o laz G R γ Gs := fun s x s' p e i gx => hlazyShut o laz G R γ Gs s x s' p.1 e i (gxl_of_gxd gx)
   kerf nex R γ Gs hj := fun s x s' p e i gx => hkerf nex R γ Gs hj s x s' p e i (gxl_of_gxd gx)
   softBond nex region R γ Gs hj := fun s x s' p e i gx =>
-    p.use hsoftBond nex region R γ Gs hj s x s' e i (gxl_of_gxd gx)
+    p.1.use hsoftBond nex region R γ Gs hj s x s' e i (gxl_of_gxd gx)
   meanBond prol b subNed t aux region R γ Gs := fun s x s' p e i gx =>
     p.use hmeanBond prol b subNed t aux region R γ Gs s x s' e i (gxl_of_gxd gx)
   tailBond := htailBond.map fun h b c sur region ri G R γ Gs hb hj hc _ s x s' p e i gx =>

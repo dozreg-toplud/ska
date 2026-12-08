@@ -1052,7 +1052,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
     fun g x g' _ e => rb_liftO _ g x g' e
   lazyShut o laz _ _ _ _ := keepI_pre (kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)) fun _ h => h.1
   kerf nex _ _ _ hj := kur_keepI (kurs_kerfS Ki dAx_noD nex hj)
-  softBond nex region _ _ _ hj := kur_keepI (kurs_softBond Ki dAx_noD nex region hj)
+  softBond nex region _ _ _ hj := keepI_pre (kur_keepI (kurs_softBond Ki dAx_noD nex region hj)) fun _ _ => trivial
   meanBond prol b subNed t aux region _ _ _ := kur_keepI (kurs_meanBondS Ki dAx_noD prol b subNed t aux region)
   mede th som laz _ _ _ hj := kur_keepI (kurs_medeLS Ki dAx_noD th som laz hj)
   rst {_ _ γ _} _ h := ⟨γ, h, trivial⟩
@@ -1076,10 +1076,11 @@ theorem KUStepsGS.kerfK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op Hg A
 
 /-- `+soft-bond` of the top goal's tree, with its count (track G1c). -/
 theorem KUStepsGS.softBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk false Hh Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk)) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
-    (nex : NextL S) (region : List Nat) (hj : NoA nex.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
+    (nex : NextL S) (region : List Nat) (hj : NoA nex.th) (hs : Nr = true → nex.laz = ofSure nex.laz.sure)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (Comp.softBond (Map := Map) nex region)
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) :=
-  kur_addI (kurs_softBond (kuStepsIS_true (Kg.sameS []).pot) Dx nex region hj) (keepI_ofNoD (Kg.softBond nex region R γ Gs hj))
+  kur_addI (kurs_softBond (kuStepsIS_true (Kg.sameS []).pot) Dx nex region hj) (keepI_ofNoD (keepI_pre (Kg.softBond nex region R γ Gs hj) fun _ _ => ⟨trivial, hs⟩))
 
 /-- `%mean`'s prologue bond of the top goal's tree, with its count (track C9f). -/
 theorem KUStepsGS.meanBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk (Pd := Pd) (Sm := Sm)) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
@@ -1183,7 +1184,7 @@ theorem KUStepsGS.tailBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op 
           (ro ++ sarR (ofSure sur)) (F := fun _ => True) fun _ _ _ _ => trivial) (fun _ _ => ⟨trivial, trivial⟩)
           (fun _ _ _ => trivial) (fun y => by simp) (fun _ y => by simp)
     · refine kurs_withSoft fun sf => kur_ite _ ?_ (kur_pure (fun _ _ => lg_ofSure _ _ _) fun y => by simp)
-      exact kur_conseq (kur_frame (Kg'.softBondK Dx ⟨ofSure sur, jmp0 o⟩ region rfl R γ Gs) ro (F := fun _ => True)
+      exact kur_conseq (kur_frame (Kg'.softBondK Dx ⟨ofSure sur, jmp0 o⟩ region rfl (fun _ => rfl) R γ Gs) ro (F := fun _ => True)
         fun _ _ _ _ => trivial) (fun _ _ => ⟨trivial, trivial⟩) (fun _ _ h => h.1)
         (fun y => by simp only [List.count_append]; omega) (fun _ y => by simp only [List.count_append]; omega)
   cases Nw

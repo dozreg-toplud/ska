@@ -72,7 +72,7 @@ variable {g0 : Comp.Gen Map} {laz0 : Lazy S}
 /-- **A reason at a label the step made** (track U14): `df` defined at, or a register of the stack's trees at, a
 label from the old `bo` on. -/
 def NewWhy (g g' : Comp.Gen Map) (Gs : List (GEl S (List Nat))) (df : Nat) : Prop :=
-  ∃ o, g.bo ≤ o ∧ o < g'.bo ∧ ((∃ i, DefSite g'.blocks df (o, i)) ∨ df ∈ elsV Gs o)
+  ∃ o, g.bo ≤ o ∧ (∃ b, HoonMap.get g'.blocks o = some b) ∧ ((∃ i, DefSite g'.blocks df (o, i)) ∨ df ∈ elsV Gs o)
 
 /-- **No entry of the goal tree reaches a label after a step that keeps the old blocks' ends** (track U14): from a
 state under the jump bound past the run's start, at a label from the old `bo` on, or one no entry reached before. -/
@@ -151,11 +151,11 @@ bound past the run's start: each mark is a mark after or has a reason at a new l
 old label stays one there (`hd`), each register of the stack's trees at an old label is defined there after, still
 one, or has a reason at a new label (`hv`).  Track CU2: an orphan stays one, or has a reason at a new label (`ho`). -/
 theorem CondWhy.step {s s' : GenSf Map} {Gs Gs' : List (GEl S (List Nat))} {df : Nat}
-    (h : CondWhy g0 laz0 Gs s df) (hz : LabsLt laz0 g0.bo) (hb : g0.bo ≤ s.g.bo) (hbo : s.g.bo ≤ s'.g.bo) (hj : JB s.g)
+    (h : CondWhy g0 laz0 Gs s df) (hz : LabsLt laz0 g0.bo) (hb : g0.bo ≤ s.g.bo) (hl : LabLt s.g) (hj : JB s.g)
     (hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks s'.g.blocks)
     (hp : ∀ e ∈ Gs, df ∈ e.2.2 → (∃ e' ∈ Gs', df ∈ e'.2.2) ∨ NewWhy s.g s'.g Gs' df)
     (hd : ∀ o, o < s.g.bo → (∃ i, DefSite s.g.blocks df (o, i)) → ∃ i, DefSite s'.g.blocks df (o, i))
-    (hv : ∀ o, o < s.g.bo → df ∈ elsV Gs o →
+    (hv : ∀ o, o < s.g.bo → (∃ b, HoonMap.get s'.g.blocks o = some b) → df ∈ elsV Gs o →
       (∃ i, DefSite s'.g.blocks df (o, i)) ∨ df ∈ elsV Gs' o ∨ NewWhy s.g s'.g Gs' df)
     (ho : g0.re ≤ df → Orph Gs s.g.blocks s.g.re (fun _ => reqPot s.soft) df →
       Orph Gs' s'.g.blocks s'.g.re (fun _ => reqPot s'.soft) df ∨ NewWhy s.g s'.g Gs' df) :
@@ -165,10 +165,12 @@ theorem CondWhy.step {s s' : GenSf Map} {Gs Gs' : List (GEl S (List Nat))} {df :
     · exact Or.inl h
     · exact h.why hz hb hj hs
   · have hn := noReach_step hz hb hj hs (Or.inr h3)
-    have h2' : o < s'.g.bo := Nat.lt_of_lt_of_le h2 hbo
+    obtain ⟨b0, hb0⟩ := h2
+    have h2 : o < s.g.bo := hl o b0 hb0
+    have h2' : ∃ b, HoonMap.get s'.g.blocks o = some b := let ⟨b', hb', _⟩ := (hs o h2).1 b0 hb0; ⟨b', hb'⟩
     rcases h4 with h4 | h4
     · exact Or.inr (Or.inl ⟨o, h1, h2', hn, Or.inl (hd o h2 h4)⟩)
-    · rcases hv o h2 h4 with x | x | x
+    · rcases hv o h2 h2' h4 with x | x | x
       · exact Or.inr (Or.inl ⟨o, h1, h2', hn, Or.inl x⟩)
       · exact Or.inr (Or.inl ⟨o, h1, h2', hn, Or.inr x⟩)
       · exact x.why hz hb hj hs
@@ -203,8 +205,8 @@ theorem condFam_neutral {Gs : List (GEl S (List Nat))} {α : Type} {P : Comp.Gen
   refine ⟨hm.2 s.g x s'.g hc.rg e1, fun e he j hj => jfit_sameAt (hc.jf e he j hj) hbo hs, Nat.le_trans hc.bo hbo,
     hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
   rw [hk.keep _ _ _ e1] at h1
-  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs
-    (fun e he hr => Or.inl ⟨e, he, hr⟩) (fun o ho h => ?_) (fun o _ h => Or.inr (Or.inl h))
+  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hc.rg.lab hc.rg.jb hs
+    (fun e he hr => Or.inl ⟨e, he, hr⟩) (fun o ho h => ?_) (fun o _ _ h => Or.inr (Or.inl h))
     (fun _ ⟨a, b, c⟩ => Or.inl ⟨Nat.lt_of_lt_of_le a (hr s.g x s'.g p e1).1, hdf s.g x s'.g e1 df a b,
       by rw [hsf]; exact c⟩)
   obtain ⟨i, hi⟩ := h
@@ -259,7 +261,7 @@ theorem condFam_emit {e : GEl S (List Nat)} {e' : Nat → GEl S (List Nat)} {b :
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks s'.g.blocks := fun k hk =>
     ⟨fun b hb => ⟨b, (hget k hk).trans hb, rfl, rfl⟩, fun hn => (hget k hk).trans hn⟩
   have hbo : s.g.bo ≤ s'.g.bo := by rw [hg]; exact Nat.le_succ _
-  have hlt : s.g.bo < s'.g.bo := by rw [hg]; exact Nat.lt_succ_self _
+  have hlt : ∃ b', HoonMap.get s'.g.blocks s.g.bo = some b' := ⟨b, by rw [hg, HoonMap.get_put, if_pos rfl]⟩
   have hcd : s'.g.cond = s.g.cond := by rw [hg]
   have hnew : ∀ q, TW (elEs (e' s.g.bo)) s.g.bo q → q ∈ elsV (e' s.g.bo :: Gs) s.g.bo :=
     fun q hw => mem_elsV_cons.mpr (Or.inl hw)
@@ -270,8 +272,8 @@ theorem condFam_emit {e : GEl S (List Nat)} {e' : Nat → GEl S (List Nat)} {b :
     · exact (hc.jf x (List.mem_cons_of_mem _ hx) j hjx).fr R1.2.1
   rw [hcd] at h1
   have hre : s'.g.re = s.g.re := by rw [hg]
-  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs (fun x hx hr => ?_)
-    (fun o ho h => ?_) (fun o ho h => ?_) (fun _ ⟨a, b', c⟩ => ?_)
+  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hc.rg.lab hc.rg.jb hs (fun x hx hr => ?_)
+    (fun o ho h => ?_) (fun o ho _ h => ?_) (fun _ ⟨a, b', c⟩ => ?_)
   rotate_right
   · -- track CU2: the orphan is defined by the new block or a register of the new top's tree at the new label (a reason
     -- there), or stays an orphan
@@ -478,7 +480,6 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks s'.g.blocks := fun k hk =>
     ⟨fun b hb => ⟨b, (hget k hk).trans hb, rfl, rfl⟩, fun hn => (hget k hk).trans hn⟩
   have hbo : s.g.bo ≤ s'.g.bo := by rw [← hg]; show s.g.bo ≤ s.g.bo + 3; omega
-  have hlt : s.g.bo < s'.g.bo := by rw [← hg]; show s.g.bo < s.g.bo + 3; omega
   have hcd : s'.g.cond = s.g.cond := by rw [← hg]
   have hdef : DefSite s'.g.blocks r (s.g.bo, Option.none) := ⟨⟨[r], [], Termin.hop (jmp0 o)⟩, by
     rw [← hg]
@@ -489,14 +490,14 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
     · exact (hc.jf _ (List.mem_cons_self ..) j hjx).fr hfr
     · exact (hc.jf x (List.mem_cons_of_mem _ hx) j hjx).fr hfr
   rw [hcd] at h1
-  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs (fun x hx hr => ?_)
-    (fun o ho h => ?_) (fun o ho h => Or.inr (Or.inl (mem_elsV_cons.mpr (mem_elsV_cons.mp h))))
+  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hc.rg.lab hc.rg.jb hs (fun x hx hr => ?_)
+    (fun o ho h => ?_) (fun o ho _ h => Or.inr (Or.inl (mem_elsV_cons.mpr (mem_elsV_cons.mp h))))
     (fun _ hor => ?_)
   rotate_right
   · -- track CU2: the orphan is the join's parameter (defined at the new label), or stays an orphan (`+forl`'s count)
     by_cases hdr : df = r
     · subst hdr
-      exact Or.inr ⟨s.g.bo, Nat.le_refl _, hlt, Or.inl ⟨Option.none, hdef⟩⟩
+      exact Or.inr ⟨s.g.bo, Nat.le_refl _, (let ⟨b, hb, _⟩ := hdef; ⟨b, hb⟩), Or.inl ⟨Option.none, hdef⟩⟩
     · have hr0 : ([r] : List Nat).count df = 0 := List.count_eq_zero.mpr fun h => hdr (List.mem_singleton.mp h)
       have hc' : defD s'.g df + 0 + 0 ≤ defD s.g df + 0 + ([r] : List Nat).count df + fr s.g.re s'.g.re df :=
         hcnt.2.2.1 df
@@ -507,7 +508,7 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
   · rcases List.mem_cons.mp hx with rfl | hx
     · change df ∈ r :: γ at hr
       rcases List.mem_cons.mp hr with rfl | hr
-      · exact Or.inr ⟨s.g.bo, Nat.le_refl _, hlt, Or.inl ⟨Option.none, hdef⟩⟩
+      · exact Or.inr ⟨s.g.bo, Nat.le_refl _, (let ⟨b, hb, _⟩ := hdef; ⟨b, hb⟩), Or.inl ⟨Option.none, hdef⟩⟩
       · exact Or.inl ⟨_, List.mem_cons_self .., hr⟩
     · exact Or.inl ⟨x, List.mem_cons_of_mem _ hx, hr⟩
   · obtain ⟨i, hi⟩ := h

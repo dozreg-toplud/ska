@@ -241,7 +241,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
           (sect_tie i.2.1.1.lab e) ⟨(hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
             (hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩,
           bondAll_lift e i.2.2⟩
-  softBond _ _ _ _ _ _ := fun _ _ _ p => False.elim p
+  softBond _ _ _ _ _ _ := fun _ _ _ p => False.elim p.1
   meanBond _ _ _ _ _ _ _ _ _ := fun _ _ _ p => False.elim p
   mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj)
     (keepI_ofGXl fun s x s' _ e i _ _ =>
