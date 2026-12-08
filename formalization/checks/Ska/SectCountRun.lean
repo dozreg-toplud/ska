@@ -33,6 +33,11 @@ a wrapper of every sub-run (`WC`) fail the run where a clause of the mask fails:
   reached from the result's start and reaching the goal's target, and no entry of the goal's tree reaching it),
   `32768` fail where it is not vacuous.
 `hm = 0`: the copy computes what `runLCS2` / `runLCH` computes (jump, `re`, `bo`, number of blocks).
+Track U13: every step of `runS` goes through `ck` with the step's name (the calculus field: `split`, `past`, `copy`,
+`tail`, `hop`, `fork`, `forkSure`, `sect`, `pastFork`, `brn`, `lazyShut`, `kerf`, `collapse`, `forl`, `mede`, `leaf`,
+`mono`, `softBond`, `meanBond`, `new`, `keyBlock`, `hopJoin`, `same`, ...), the contexts (a `Cx.pend` in front from
+`+fork` to `brn`) and the stack that field has after it; `stepC` checks `CondFam`'s clause there (bits `67108864 * m`,
+`checks/Ska/SectCondFamStep.lean`).
 
 RESULT (full runs; the guards below are the unary side whole and the n-ary side at every 8th record).
 Unary (`UnaryEndCheck`'s 105 + 241 runs; the copy agrees at all 346): `RunCond`, its entries, `BodyKeep`
@@ -70,10 +75,13 @@ abbrev El := CGoalL LS × List (Lazy LS)
 abbrev Stk := List El
 /-- Track U12: what a sub-run sees of the runs around it: an enclosing run's start (its `Gen`, goal and region, the
 length of the stack below its goal and of its goal's riders, to cut the stack down to the run's own), or the
-test register of a `+fork` whose branches are being compiled (the mark `Pd` puts on the pending element). -/
+test register of a `+fork` whose branches are being compiled (the mark `Pd` puts on the pending element); track U13:
+or the atom register `+collapse-lazy-atom` returned, from that step until the step that defines it (`+forl`'s block
+parameter in `%3` / `%5`, the tail block's `inc` in `%4`). -/
 inductive Cx where
   | run (g : Comp.Gen TM) (goal : CGoalL LS) (region : List Nat) (nG nR : Nat)
   | pend (rc : Nat)
+  | atom (r : Nat)
 
 abbrev WrS := List Cx → List (Lazy LS) → Stk → (List Cx → CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS → List Nat →
   CMS TM (NextL LS)
@@ -84,108 +92,149 @@ two cond reads; track U10: the test's register (`+fork` path only); track U11: `
 abbrev HookS := Stk → NextL LS → NextL LS → Nat → Nat → List Nat → TM (Nat × List Nat) → TM (Nat × List Nat) →
   Option Nat → Nat → CMS TM Unit
 
-def ck {α : Type} (_ : String) (_ : Stk) (_ : α → Stk) (m : CM TM α) : CMS TM α := liftS m
+/-- Track U13: a check after a step of the run: the step's name (the calculus' field), the contexts (a `Cx.pend` in
+front while `+fork`'s mark is on the pending element), the stack the field has after the step, the state. -/
+abbrev StepC := String → List Cx → Stk → GenSf TM → Bool
+
+/-- A step of the run, checked after it at the stack `post` of its calculus field and the contexts `cxf` of its
+answer (track U13; at a check that always answers `true` it is the step itself). -/
+def ckx {α : Type} (sc : StepC) (nm : String) (cxf : α → List Cx) (post : α → Stk) (m : CMS TM α) : CMS TM α := fun s =>
+  match m s with
+  | Option.none => Option.none
+  | some (x, s') => if sc nm (cxf x) (post x) s' then some (x, s') else Option.none
+
+/-- `ckx` at contexts that do not depend on the answer. -/
+abbrev ck {α : Type} (sc : StepC) (nm : String) (cx : List Cx) (post : α → Stk) (m : CMS TM α) : CMS TM α :=
+  ckx sc nm (fun _ => cx) post m
+
+/-- The contexts after `+collapse-lazy-atom`: its atom register in front (track U13). -/
+def atomCx (cx : List Cx) : Option (Nat × Nat) → List Cx
+  | some (r, _) => Cx.atom r :: cx
+  | Option.none => cx
+
+/-- The sure tree `this r`. -/
+abbrev thisL (r : Nat) : Lazy LS := ofSure ⟨Need.this r, HoonSet.empty⟩
 
 /-- `+fork` path of `%6` on `%next`, stack-aware -/
-def forkS (hk : HookS) (cod : Bell → Option Bool) (rp rq rr : RS) (p : Nomm) (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk)
+def forkS (sc : StepC) (hk : HookS) (cod : Bell → Option Bool) (rp rq rr : RS) (p : Nomm) (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk)
     (laz : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
   let gA ← liftS (get : CM TM (Comp.Gen TM))
-  let rCond ← liftS re
-  let (g0, g1) ← liftS (forkL ⟨laz, th⟩ rCond)
-  let rid ← liftS idM
+  let rCond ← ck sc "same" cx (fun _ => (CGoalL.next laz th, R) :: Gs) (liftS re)
+  let P : El := (CGoalL.next (ofSure Sure.bunt) th, R)
+  let cxp := Cx.pend rCond :: cx
+  let (g0, g1) ← ck sc "fork" cxp (fun x => (x.1.goal, []) :: (x.2.goal, []) :: P :: Gs) (liftS (forkL ⟨laz, th⟩ rCond))
+  let rid ← ck sc "same" cxp (fun _ => (g0.goal, []) :: (g1.goal, []) :: P :: Gs) (liftS idM)
   let rb := rid :: region
   let condBefore ← liftS getCond
-  let P : El := (CGoalL.next (ofSure Sure.bunt) th, R)
-  let nex1 ← rr (Cx.pend rCond :: cx) [] ((g0.goal, []) :: P :: Gs) (CGoalL.next g1.laz g1.th) rb
+  let nex1 ← rr cxp [] ((g0.goal, []) :: P :: Gs) (CGoalL.next g1.laz g1.th) rb
   let condBetween ← liftS getCond
-  let nex0 ← rq (Cx.pend rCond :: cx) [] ((nex1.goal, []) :: P :: Gs) (CGoalL.next g0.laz g0.th) rb
+  let nex0 ← rq cxp [] ((nex1.goal, []) :: P :: Gs) (CGoalL.next g0.laz g0.th) rb
   hk ((nex0.goal, []) :: (nex1.goal, []) :: P :: Gs) nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween (some rCond) gA.bo
-  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween)
-  let lazy ← liftS (liftO (pastFork cod lazy p))
-  let o ← liftS (emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩)
-  let lazy ← lazyShutS o lazy
-  let nexCond ← rp cx (lazy :: R) Gs (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region
-  liftS (copyL nexCond lazy)
+  let (lazy, yes, nuh) ← ck sc "sect" cxp (fun t => (CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R) :: Gs)
+    (liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween))
+  let lazy ← ck sc "pastFork" cxp (fun l => (CGoalL.pick (jmp0 yes) (jmp0 nuh), l :: R) :: Gs) (liftS (liftO (pastFork cod lazy p)))
+  let o ← ck sc "brn" cx (fun o => (CGoalL.next (thisL rCond) (jmp0 o), lazy :: R) :: Gs)
+    (liftS (emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩))
+  let lazy ← ck sc "lazyShut" cx (fun l => (CGoalL.next (thisL rCond) (jmp0 o), l :: R) :: Gs) (lazyShutS o lazy)
+  let nexCond ← rp cx (lazy :: R) Gs (CGoalL.next (thisL rCond) (jmp0 o)) region
+  ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexCond lazy))
+
+/-- The tail of `%6` after the `%pick` run (`+fork-sure` path and `%6` on a goal with no tree): `+copy`, or a hop,
+`+lazy-shut` and `+copy` where the fork tree is big. -/
+def sixTail (sc : StepC) (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk) (nexCond : NextL LS) (lazy : Lazy LS) :
+    CMS TM (NextL LS) :=
+  withSoft fun sf => if !(lazyBig (softLess sf lazy)) then ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexCond lazy))
+  else do
+    let o ← ck sc "hop" cx (fun o => (CGoalL.next nexCond.laz (jmp0 o), lazy :: R) :: Gs)
+      (liftS (emit ⟨[], [], Termin.hop nexCond.th⟩))
+    let lazy ← ck sc "lazyShut" cx (fun l => (CGoalL.next nexCond.laz (jmp0 o), l :: R) :: Gs) (lazyShutS o lazy)
+    ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy))
 
 /-- `+fork-sure` path of `%6` on `%next`, stack-aware -/
-def simpleS (hk : HookS) (cod : Bell → Option Bool) (rp rq rr : RS) (p : Nomm) (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk)
+def simpleS (sc : StepC) (hk : HookS) (cod : Bell → Option Bool) (rp rq rr : RS) (p : Nomm) (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk)
     (laz : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
   let gA ← liftS (get : CM TM (Comp.Gen TM))
-  let o0 ← liftS oo
-  let o1 ← liftS oo
-  let (s0, s1) ← liftS (forkSure laz.sure th.there o0 o1)
-  let rid ← liftS idM
+  let P : El := (CGoalL.next (ofSure Sure.bunt) th, R)
+  let (o0, o1, s0, s1) ← ck sc "forkSure" cx (fun x => (CGoalL.next (ofSure x.2.2.1) (jmp0 x.1), []) ::
+      (CGoalL.next (ofSure x.2.2.2) (jmp0 x.2.1), []) :: P :: Gs) (do
+    let o0 ← liftS oo
+    let o1 ← liftS oo
+    let (s0, s1) ← liftS (forkSure laz.sure th.there o0 o1)
+    pure (o0, o1, s0, s1))
+  let rid ← ck sc "same" cx (fun _ => (CGoalL.next (ofSure s0) (jmp0 o0), []) ::
+      (CGoalL.next (ofSure s1) (jmp0 o1), []) :: P :: Gs) (liftS idM)
   let rb := rid :: region
   let condBefore ← liftS getCond
-  let P : El := (CGoalL.next (ofSure Sure.bunt) th, R)
   let nex1 ← rr cx [] ((CGoalL.next (ofSure s0) (jmp0 o0), []) :: P :: Gs) (CGoalL.next (ofSure s1) (jmp0 o1)) rb
   let condBetween ← liftS getCond
   let nex0 ← rq cx [] ((nex1.goal, []) :: P :: Gs) (CGoalL.next (ofSure s0) (jmp0 o0)) rb
   hk ((nex0.goal, []) :: (nex1.goal, []) :: P :: Gs) nex0 nex1 o0 o1 rb condBefore condBetween Option.none gA.bo
-  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween)
-  let lazy ← liftS (liftO (pastFork cod lazy p))
+  let (lazy, yes, nuh) ← ck sc "sect" cx (fun t => (CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R) :: Gs)
+    (liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween))
+  let lazy ← ck sc "pastFork" cx (fun l => (CGoalL.pick (jmp0 yes) (jmp0 nuh), l :: R) :: Gs) (liftS (liftO (pastFork cod lazy p)))
   let nexCond ← rp cx (lazy :: R) Gs (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-  withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
-    let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
-    let lazy ← lazyShutS o lazy
-    liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+  sixTail sc cx R Gs nexCond lazy
 
 /-- `sixNextLCS`, stack-aware -/
-def sixS (uni : Bool) (hk : HookS) (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool) (rp rq rr : RS) (p q r : Nomm) :
+def sixS (sc : StepC) (uni : Bool) (hk : HookS) (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool) (rp rq rr : RS) (p q r : Nomm) :
     Nat → List Cx → List (Lazy LS) → Stk → Lazy LS → Jmp → List Nat → CMS TM (NextL LS)
   | 0, _, _, _, _, _, _ => fun _ => Option.none
   | fuel + 1, cx, R, Gs, laz, th, region =>
     match leap laz q r with
     | Option.none => fun _ => Option.none
     | some (some (rest, bys)) => do
-      let nex ← sixS uni hk cod snd rp rq rr p q r fuel cx (bys ++ R) Gs rest th region
-      ck "copyAll" ((nex.goal, bys ++ R) :: Gs) (fun x => [(x.goal, R)] ++ Gs) (copyAll nex bys)
+      let nex ← sixS sc uni hk cod snd rp rq rr p q r fuel cx (bys ++ R) Gs rest th region
+      ck sc "copyAll" cx (fun x => (x.goal, R) :: Gs) (liftS (copyAll nex bys))
     | some Option.none =>
       if !(noneEquivalentL (mk Sure.bunt laz.fork laz.bond)) then
         withSoft fun sf =>
         if (whole q && whole r) || thisOnly laz || lazyBig (softLess sf laz) ||
             softFork sf (if uni then fun _ => false else unsoundQR snd q r) laz then do
-          let (out, pro) ← kerfS ⟨laz, th⟩
-          sixS uni hk cod snd rp rq rr p q r fuel cx R Gs (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
-        else forkS hk cod rp rq rr p cx R Gs laz th region
-      else simpleS hk cod rp rq rr p cx R Gs laz th region
+          let (out, pro) ← ck sc "kerf" cx (fun x => (CGoalL.next (thisL x.2) (jmp0 x.1), R) :: Gs) (kerfS ⟨laz, th⟩)
+          sixS sc uni hk cod snd rp rq rr p q r fuel cx R Gs (thisL pro) (jmp0 out) region
+        else forkS sc hk cod rp rq rr p cx R Gs laz th region
+      else simpleS sc hk cod rp rq rr p cx R Gs laz th region
+
+/-- The call paths' tail: the formula's run at `fol` with the argument's tree `arg` riding on it (none where the
+formula is safe), `+past`, the subject's run at `arg` with the formula's tree riding on it, `+copy`. -/
+def callTail (sc : StepC) (env : CallEnv) (rp rq : RS) (p : Nomm) (safe : Bool) (cx : List Cx) (R : List (Lazy LS))
+    (Gs : Stk) (arg fol : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
+  let nexFol ← (if safe then pure ⟨fol, th⟩ else rq cx (arg :: R) Gs (CGoalL.next fol th) region : CMS TM (NextL LS))
+  let nexFol ← ck sc "past" cx (fun x => (x.goal, arg :: R) :: Gs) (liftS (pastL env.cod nexFol p region))
+  let nexSub ← rp cx (nexFol.laz :: R) Gs (CGoalL.next arg nexFol.th) region
+  ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexSub nexFol.laz))
+
+/-- The sure tree of a need. -/
+abbrev nedL (n : Need) : Lazy LS := ofSure ⟨n, HoonSet.empty⟩
 
 /-- `callLS`, stack-aware -/
-def callS (uni : Bool) (env : CallEnv) (rp rq : RS) (p q : Nomm) (info : Option (Bell × Option Noun)) (sup : Option Nomm)
-    (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk) (goal : CGoalL LS) (region : List Nat) : CMS TM (NextL LS) :=
+def callS (sc : StepC) (uni : Bool) (env : CallEnv) (rp rq : RS) (p q : Nomm) (info : Option (Bell × Option Noun))
+    (sup : Option Nomm) (cx : List Cx) (R : List (Lazy LS)) (Gs : Stk) (goal : CGoalL LS) (region : List Nat) :
+    CMS TM (NextL LS) :=
   match info with
   | Option.none => do
-      let nex ← liftS (simpleNextL goal)
-      let (out, pro) ← kerfS nex
-      let rSub ← liftS re
-      let rFol ← liftS re
-      let o ← liftS (emit ⟨[], [Pole.nok rSub rFol pro], Termin.hop (jmp0 out)⟩)
-      let nexFol ← rq cx (ofSure (lazyReg rSub) :: R) Gs (CGoalL.next (ofSure (lazyReg rFol)) (jmp0 o)) region
-      let nexFol ← liftS (pastL env.cod nexFol p region)
-      let nexSub ← rp cx (nexFol.laz :: R) Gs (CGoalL.next (ofSure (lazyReg rSub)) nexFol.th) region
-      liftS (copyL nexSub nexFol.laz)
+      let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+      let (out, pro) ← ck sc "kerf" cx (fun x => (CGoalL.next (thisL x.2) (jmp0 x.1), R) :: Gs) (kerfS nex)
+      let (rSub, rFol, o) ← ck sc "tail" cx
+        (fun x => (CGoalL.next (ofSure (lazyReg x.2.1)) (jmp0 x.2.2), ofSure (lazyReg x.1) :: R) :: Gs) (do
+        let rSub ← liftS re
+        let rFol ← liftS re
+        let o ← liftS (emit ⟨[], [Pole.nok rSub rFol pro], Termin.hop (jmp0 out)⟩)
+        pure (rSub, rFol, o))
+      callTail sc env rp rq p false cx R Gs (ofSure (lazyReg rSub)) (ofSure (lazyReg rFol)) (jmp0 o) region
   | some (b, key) =>
       let drop : Option Jmp := match goal with
         | CGoalL.next laz th => if env.pure b && noneEquivalentL laz then some th else Option.none
         | _ => Option.none
       match drop with
-      | some th => do
-          let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
-            else rq cx (ofSure Sure.bunt :: R) Gs (CGoalL.next (ofSure Sure.bunt) th) region : CMS TM (NextL LS))
-          let nexFol ← liftS (pastL env.cod nexFol p region)
-          let nexSub ← rp cx (nexFol.laz :: R) Gs (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
-          liftS (copyL nexSub nexFol.laz)
+      | some th => callTail sc env rp rq p (safeFolFol q) cx R Gs (ofSure Sure.bunt) (ofSure Sure.bunt) th region
       | Option.none =>
           -- the unary run (`callDM`, `mono` `&`): `callPathDM`
           let pathDM (key : Option Noun) (bNed : NeedOrd) : CMS TM (NextL LS) := do
-            let subNed ← liftS (needOrdAllocRegs bNed)
-            let (subPes, callBlock) ← liftS (monoBlocks b key subNed goal)
-            let nexArg : NextL LS := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
-            let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-              else rq cx (nexArg.laz :: R) Gs (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
-            let nexFol ← liftS (pastL env.cod nexFol p region)
-            let nexSub ← rp cx (nexFol.laz :: R) Gs (CGoalL.next nexArg.laz nexFol.th) region
-            liftS (copyL nexSub nexFol.laz)
+            let subNed ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS (needOrdAllocRegs bNed))
+            let (subPes, callBlock) ← ck sc "mono" cx (fun x => (CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R) :: Gs)
+              (liftS (monoBlocks b key subNed goal))
+            callTail sc env rp rq p (safeFolFol q) cx R Gs (ofSure (lazyReg subPes)) (ofSure Sure.bunt) (jmp0 callBlock) region
           if uni then
             match key, env.ring b, env.need b with
             | Option.none, Option.none, some bNed => pathDM Option.none bNed
@@ -198,278 +247,302 @@ def callS (uni : Bool) (env : CallEnv) (rp rq : RS) (p q : Nomm) (info : Option 
           match key, env.need b with
           | Option.none, some bNed => do
             let sof := env.sof (made p sup) p q b bNed
-            let subNed ← liftS (needOrdAllocRegs bNed)
+            let subNed ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS (needOrdAllocRegs bNed))
             let subV := flattenNeed subNed
             let callBlock ← (match goal with
               | CGoalL.done => do
-                  let o ← liftS (emit ⟨[], [], jumpOpR b (env.ring b) Option.none subV⟩)
-                  if sof then softNew o 1 b (env.ring b) subNed (env.sure b) 0 0
+                  let o ← ck sc "tail" cx (fun o => (CGoalL.next (nedL subNed) (jmp0 o), R) :: Gs)
+                    (liftS (emit ⟨[], [], jumpOpR b (env.ring b) Option.none subV⟩))
+                  if sof then (ck sc "new" cx (fun _ => (CGoalL.next (nedL subNed) (jmp0 o), R) :: Gs)
+                    (softNew o 1 b (env.ring b) subNed (env.sure b) 0 0))
                   pure o
               | g => do
-                  let nex ← liftS (simpleNextL g)
-                  let (out, pro) ← kerfS nex
-                  let o ← liftS (emit ⟨[], [callOpR b (env.ring b) Option.none Option.none subV pro],
-                    Termin.hop (jmp0 out)⟩)
-                  if sof then softNew o 0 b (env.ring b) subNed (env.sure b) pro out
+                  let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL g))
+                  let (out, pro) ← ck sc "kerf" cx (fun x => (CGoalL.next (thisL x.2) (jmp0 x.1), R) :: Gs) (kerfS nex)
+                  let o ← ck sc "tail" cx (fun o => (CGoalL.next (nedL subNed) (jmp0 o), R) :: Gs)
+                    (liftS (emit ⟨[], [callOpR b (env.ring b) Option.none Option.none subV pro], Termin.hop (jmp0 out)⟩))
+                  if sof then (ck sc "new" cx (fun _ => (CGoalL.next (nedL subNed) (jmp0 o), R) :: Gs)
+                    (softNew o 0 b (env.ring b) subNed (env.sure b) pro out))
                   pure o : CMS TM Nat)
-            let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
-            let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
-            let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-              else rq cx (nexArg.laz :: R) Gs (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
-            let nexFol ← liftS (pastL env.cod nexFol p region)
-            let nexSub ← rp cx (nexFol.laz :: R) Gs (CGoalL.next nexArg.laz nexFol.th) region
-            liftS (copyL nexSub nexFol.laz)
+            let nexArg0 : NextL LS := ⟨nedL subNed, jmp0 callBlock⟩
+            let nexArg ← withSoft fun sf => if sf callBlock then
+              ck sc "softBond" cx (fun x => (x.goal, R) :: Gs) (softBond nexArg0 region) else pure nexArg0
+            callTail sc env rp rq p (safeFolFol q) cx R Gs nexArg.laz (ofSure Sure.bunt) nexArg.th region
           | some k, need =>
             match memoNeed (some k) need with
             | some bNed => do
-              let subNed ← liftS (needOrdAllocRegs bNed)
-              let callBlock ← keyBlockS b k (flattenNeed subNed) goal
-              let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
-              let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
-              let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-                else rq cx (nexArg.laz :: R) Gs (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
-              let nexFol ← liftS (pastL env.cod nexFol p region)
-              let nexSub ← rp cx (nexFol.laz :: R) Gs (CGoalL.next nexArg.laz nexFol.th) region
-              liftS (copyL nexSub nexFol.laz)
+              let subNed ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS (needOrdAllocRegs bNed))
+              let callBlock ← ck sc "keyBlock" cx (fun o => (CGoalL.next (nedL subNed) (jmp0 o), R) :: Gs)
+                (keyBlockS b k (flattenNeed subNed) goal)
+              let nexArg0 : NextL LS := ⟨nedL subNed, jmp0 callBlock⟩
+              let nexArg ← withSoft fun sf => if sf callBlock then
+                ck sc "softBond" cx (fun x => (x.goal, R) :: Gs) (softBond nexArg0 region) else pure nexArg0
+              callTail sc env rp rq p (safeFolFol q) cx R Gs nexArg.laz (ofSure Sure.bunt) nexArg.th region
             | Option.none => fun _ => Option.none
           | Option.none, Option.none => fun _ => Option.none
 
-/-- `runG`, stack-aware: every sub-run gets the calculus' riders and pending elements -/
-def runS (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
+/-- A dynamic hint (`%11` with a dynamic tag; `%mean` with no constant on the unary side, tag `%mean`): `+simple-next`,
+`+past-if`, the token's register, the epilogue's hop, the formula's run (`rq`), `+lazy-bound`, the prologue's hop, the
+token's run (`rh`), `+copy`. -/
+def dynS (sc : StepC) (rq rh : RS) (snd : Nomm → NeedOrd → Bool) (tag : Nat) (q : Nomm) (body : Noun) (cx : List Cx)
+    (R : List (Lazy LS)) (Gs : Stk) (goal : CGoalL LS) (region : List Nat) : CMS TM (NextL LS) := do
+  let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+  let nex ← ck sc "pastIf" cx (fun x => (x.goal, R) :: Gs) (liftS (pastIfL snd nex q region))
+  let toke ← ck sc "same" cx (fun _ => (nex.goal, R) :: Gs) (liftS re)
+  let epil ← ck sc "hop" cx (fun o => (CGoalL.next nex.laz (jmp0 o), R) :: Gs)
+    (liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩))
+  let nexFol1 ← rq cx R Gs (CGoalL.next nex.laz (jmp0 epil)) region
+  let nexFol2 ← ck sc "lazyBound" cx (fun x => (x.goal, R) :: Gs) (liftS (lazyBound nexFol1 region))
+  let prol ← ck sc "hop" cx (fun o => (CGoalL.next nexFol2.laz (jmp0 o), R) :: Gs)
+    (liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩))
+  let R2 := nexFol2.laz :: R
+  let nexToke ← rh cx R2 Gs (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+  ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexToke nexFol2.laz))
+
+/-- `runG`, stack-aware: every sub-run gets the calculus' riders and pending elements; track U13: every step is
+checked after it (`sc`) at the stack its calculus field has there -/
+def runS (sc : StepC) (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     List Cx → List (Lazy LS) → Stk → Option Nomm → Nomm → CGoalL LS → List Nat → CMS TM (NextL LS)
   | cx, R, Gs, sup, Nomm.cons p q, goal, region => do
       let goal ← (match goal with
-        | CGoalL.done => do
+        | CGoalL.done => ck sc "tail" cx (fun g => (g, R) :: Gs) (do
             let r ← liftS re
             let o ← liftS (emit ⟨[], [], Termin.don r⟩)
-            pure (CGoalL.next (ofSure (lazyReg r)) (jmp0 o))
+            pure (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)))
         | g => pure g : CMS TM (CGoalL LS))
       match goal with
       | CGoalL.pick _ _ => do
-          let o ← liftS (emit ⟨[], [], Termin.bom Option.none⟩)
           let R1 := ofSure Sure.bunt :: R
-          let nex2 ← wr cx R1 Gs (fun cx => runS uni hk wr env snd cx R1 Gs sup q) (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
-          let nex2 ← ck "past" ((nex2.goal, R1) :: Gs) (fun x => (x.goal, R1) :: Gs) (pastL env.cod nex2 p region)
+          let o ← ck sc "tail" cx (fun o => (CGoalL.next (ofSure Sure.bunt) (jmp0 o), R1) :: Gs)
+            (liftS (emit ⟨[], [], Termin.bom Option.none⟩))
+          let nex2 ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup q) (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+          let nex2 ← ck sc "past" cx (fun x => (x.goal, R1) :: Gs) (liftS (pastL env.cod nex2 p region))
           let R2 := nex2.laz :: R
-          let nex1 ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region
-          ck "copy" ((nex1.goal, R2) :: Gs) (fun x => (x.goal, R) :: Gs) (copyL nex1 nex2.laz)
+          let nex1 ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nex1 nex2.laz))
       | CGoalL.next laz th => do
-          let (hed, tel, o) ← ck "split" ((CGoalL.next laz th, R) :: Gs)
-            (fun x => (CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R) :: Gs) (splitL ⟨laz, th⟩)
-          let nexh ← ck "past" ((CGoalL.next hed (jmp0 o), tel :: R) :: Gs) (fun x => (x.goal, tel :: R) :: Gs)
-            (pastL env.cod ⟨hed, jmp0 o⟩ q region)
+          let (hed, tel, o) ← ck sc "split" cx (fun x => (CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R) :: Gs)
+            (liftS (splitL ⟨laz, th⟩))
+          let nexh ← ck sc "past" cx (fun x => (x.goal, tel :: R) :: Gs) (liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region))
           let R1 := nexh.laz :: R
-          let nex2 ← wr cx R1 Gs (fun cx => runS uni hk wr env snd cx R1 Gs sup q) (CGoalL.next tel nexh.th) region
-          let nex2 ← ck "past" ((nex2.goal, R1) :: Gs) (fun x => (x.goal, R1) :: Gs) (pastL env.cod nex2 p region)
+          let nex2 ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup q) (CGoalL.next tel nexh.th) region
+          let nex2 ← ck sc "past" cx (fun x => (x.goal, R1) :: Gs) (liftS (pastL env.cod nex2 p region))
           let R2 := nex2.laz :: R
-          let nex1 ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p) (CGoalL.next nexh.laz nex2.th) region
-          ck "copy" ((nex1.goal, R2) :: Gs) (fun x => (x.goal, R) :: Gs) (copyL nex1 nex2.laz)
+          let nex1 ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup p) (CGoalL.next nexh.laz nex2.th) region
+          ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nex1 nex2.laz))
       | CGoalL.done => fun _ => Option.none
-  | _, _, _, sup, Nomm.n0 ax, goal, region => liftS (runLC env sup (Nomm.n0 ax) goal region)
-  | _, _, _, sup, Nomm.n1 k, goal, region =>
+  | cx, R, Gs, sup, Nomm.n0 ax, goal, region =>
+      ck sc "leaf" cx (fun x => (x.goal, R) :: Gs) (liftS (runLC env sup (Nomm.n0 ax) goal region))
+  | cx, R, Gs, sup, Nomm.n1 k, goal, region =>
       match goal with
       | CGoalL.next laz th => do
-          let o ← medeLS th k laz
+          let o ← ck sc "mede" cx (fun o => (CGoalL.next (ofSure Sure.bunt) (jmp0 o), R) :: Gs) (medeLS th k laz)
           pure ⟨ofSure Sure.bunt, jmp0 o⟩
-      | g => liftS (runLC env sup (Nomm.n1 k) g region)
+      | g => ck sc "leaf" cx (fun x => (x.goal, R) :: Gs) (liftS (runLC env sup (Nomm.n1 k) g region))
   | cx, R, Gs, sup, Nomm.n3 p, goal, region =>
+      let post (x : Nat × Nat) : Stk := (CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R) :: Gs
       match goal with
       | CGoalL.next laz th =>
-          if noneEquivalentL laz then wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next laz th) region else do
-            let a ← collapseLazyAtomLS ⟨laz, th⟩
+          if noneEquivalentL laz then wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next laz th) region else do
+            let a ← ckx sc "collapse" (atomCx cx) (fun _ => (goal, R) :: Gs) (collapseLazyAtomLS ⟨laz, th⟩)
             match a with
             | Option.none => fun _ => Option.none
             | some (r, o) => do
-                let (z, o') ← liftS (forl r o)
-                let r' ← liftS re
-                let oc ← liftS (emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩)
-                wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
+                let (z, o') ← ck sc "forl" cx (fun _ => (goal, R) :: Gs) (liftS (forl r o))
+                let (r', oc) ← ck sc "tail" cx post (do
+                  let r' ← liftS re
+                  let oc ← liftS (emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩)
+                  pure (r', oc))
+                wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
       | CGoalL.pick z o => do
-          let r ← liftS re
-          let oc ← liftS (emit ⟨[], [], Termin.clq r z o⟩)
-          wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+          let (r, oc) ← ck sc "tail" cx post (do
+            let r ← liftS re
+            let oc ← liftS (emit ⟨[], [], Termin.clq r z o⟩)
+            pure (r, oc))
+          wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
       | CGoalL.done => do
-          let (o0, o1) ← liftS doneBlocks
-          let r ← liftS re
-          let oc ← liftS (emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩)
-          wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+          let (o0, o1) ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS doneBlocks)
+          let (r, oc) ← ck sc "tail" cx post (do
+            let r ← liftS re
+            let oc ← liftS (emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩)
+            pure (r, oc))
+          wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
   | cx, R, Gs, sup, Nomm.n4 p, goal, region =>
+      let post (x : Nat × Nat) : Stk := (CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R) :: Gs
       match goal with
       | CGoalL.done => do
-          let pro ← liftS re
-          let arg ← liftS re
-          let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩)
-          wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+          let (arg, o) ← ck sc "tail" cx post (do
+            let pro ← liftS re
+            let arg ← liftS re
+            let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩)
+            pure (arg, o))
+          wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
       | CGoalL.pick z o => do
-          let pro ← liftS re
-          let arg ← liftS re
-          let o' ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩)
-          wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
+          let (arg, o') ← ck sc "tail" cx post (do
+            let pro ← liftS re
+            let arg ← liftS re
+            let o' ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩)
+            pure (arg, o'))
+          wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
       | CGoalL.next laz th => do
-          let a ← collapseLazyAtomLS ⟨laz, th⟩
+          let a ← ckx sc "collapse" (atomCx cx) (fun _ => (goal, R) :: Gs) (collapseLazyAtomLS ⟨laz, th⟩)
           let (pro, th') ← (match a with
             | some x => pure x
             | Option.none => do
-                let r ← liftS re
+                let r ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS re)
                 if th.args = [] then pure (r, th.there) else fun _ => Option.none : CMS TM (Nat × Nat))
-          let arg ← liftS re
-          let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩)
-          wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+          let (arg, o) ← ck sc "tail" cx post (do
+            let arg ← liftS re
+            let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩)
+            pure (arg, o))
+          wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
   | cx, R, Gs, sup, Nomm.n5 p q, goal, region => do
-      let rp ← liftS re
-      let rq ← liftS re
+      let (rp, rq) ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (do
+        let rp ← liftS re
+        let rq ← liftS re
+        pure (rp, rq))
+      let R1 := ofSure (lazyReg rp) :: R
+      let post (o : Nat) : Stk := (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o), R1) :: Gs
       let o ← (match goal with
-        | CGoalL.pick z o => liftS (emit ⟨[], [], Termin.eqq rp rq z o⟩)
+        | CGoalL.pick z o => ck sc "tail" cx post (liftS (emit ⟨[], [], Termin.eqq rp rq z o⟩))
         | CGoalL.done => do
-            let (o0, o1) ← liftS doneBlocks
-            liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 o0) (jmp0 o1)⟩)
+            let (o0, o1) ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS doneBlocks)
+            ck sc "tail" cx post (liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 o0) (jmp0 o1)⟩))
         | CGoalL.next laz th => do
-            let a ← collapseLazyAtomLS ⟨laz, th⟩
+            let a ← ckx sc "collapse" (atomCx cx) (fun _ => (goal, R) :: Gs) (collapseLazyAtomLS ⟨laz, th⟩)
             match a with
             | Option.none =>
-                if th.args = [] then liftS (emit ⟨[], [Pole.equ rp rq], Termin.hop (jmp0 th.there)⟩)
+                if th.args = [] then ck sc "tail" cx post (liftS (emit ⟨[], [Pole.equ rp rq], Termin.hop (jmp0 th.there)⟩))
                 else fun _ => Option.none
             | some (r, o) => do
-                let (z, o') ← liftS (forl r o)
-                liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩) : CMS TM Nat)
-      let R1 := ofSure (lazyReg rp) :: R
-      let nexq ← wr cx R1 Gs (fun cx => runS uni hk wr env snd cx R1 Gs sup q) (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
-      let nexq ← ck "past" ((nexq.goal, R1) :: Gs) (fun x => (x.goal, R1) :: Gs) (pastL env.cod nexq p region)
+                let (z, o') ← ck sc "forl" cx (fun _ => (goal, R) :: Gs) (liftS (forl r o))
+                ck sc "tail" cx post (liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩)) : CMS TM Nat)
+      let nexq ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup q) (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← ck sc "past" cx (fun x => (x.goal, R1) :: Gs) (liftS (pastL env.cod nexq p region))
       let R2 := nexq.laz :: R
-      let nexp ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
-      ck "copy" ((nexp.goal, R2) :: Gs) (fun x => (x.goal, R) :: Gs) (copyL nexp nexq.laz)
+      let nexp ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexp nexq.laz))
   | cx, R, Gs, sup, Nomm.n6 p q r, goal, region =>
       match goal with
       | CGoalL.next laz th =>
-          sixS uni hk env.cod snd (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS uni hk wr env snd cx R' Gs' sup p))
-            (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS uni hk wr env snd cx R' Gs' sup q))
-            (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS uni hk wr env snd cx R' Gs' sup r)) p q r 3 cx R Gs laz th region
+          sixS sc uni hk env.cod snd (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup p))
+            (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup q))
+            (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup r)) p q r 3 cx R Gs laz th region
       | _ => do
           let G1 : Stk := (goal, R) :: Gs
-          let nex1 ← wr cx [] G1 (fun cx => runS uni hk wr env snd cx [] G1 sup r) goal region
+          let nex1 ← wr cx [] G1 (fun cx => runS sc uni hk wr env snd cx [] G1 sup r) goal region
           let G0 : Stk := (nex1.goal, []) :: (goal, R) :: Gs
-          let nex0 ← wr cx [] G0 (fun cx => runS uni hk wr env snd cx [] G0 sup q) goal region
-          let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
-          let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
-          liftS (setTag yes region)
-          liftS (setTag nuh region)
+          let nex0 ← wr cx [] G0 (fun cx => runS sc uni hk wr env snd cx [] G0 sup q) goal region
+          let hj (y n : Nat) : Stk := (CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, nex0.laz), (n, nex1.laz))] [] :: R) :: Gs
+          let (yes, nuh) ← ck sc "hopJoin" cx (fun x => hj x.1 x.2) (do
+            let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
+            let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
+            pure (yes, nuh))
+          ck sc "same" cx (fun _ => hj yes nuh) (liftS (setTag yes region))
+          ck sc "same" cx (fun _ => hj yes nuh) (liftS (setTag nuh region))
           if nex0.th.args ≠ [] then fun _ => Option.none else
           if nex1.th.args ≠ [] then fun _ => Option.none else
-          let lazy ← liftS (liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p))
+          let lazy ← ck sc "pastFork" cx (fun l => (CGoalL.pick (jmp0 yes) (jmp0 nuh), l :: R) :: Gs)
+            (liftS (liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p)))
           let R1 := lazy :: R
-          let nexCond ← wr cx R1 Gs (fun cx => runS uni hk wr env snd cx R1 Gs sup p) (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-          withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
-            let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
-            let lazy ← lazyShutS o lazy
-            liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+          let nexCond ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup p) (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+          sixTail sc cx R Gs nexCond lazy
   | cx, R, Gs, sup, Nomm.n7 p q, goal, region => do
-      let nex ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs (some p) q) goal region
-      wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup p) nex.goal region
+      let nex ← wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs (some p) q) goal region
+      wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) nex.goal region
   | cx, R, Gs, sup, Nomm.n10 a v q, goal, region => do
-      let next ← ck "simpleNext" ((goal, R) :: Gs) (fun x => (x.goal, R) :: Gs) (simpleNextL goal)
-      let (don, rec, o) ← ck "into" ((next.goal, R) :: Gs) (fun x => (CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R) :: Gs)
-        (intoL next a)
-      let nexR ← ck "past" ((CGoalL.next rec (jmp0 o), don :: R) :: Gs) (fun x => (x.goal, don :: R) :: Gs)
-        (pastL env.cod ⟨rec, jmp0 o⟩ v region)
+      let next ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+      let (don, rec, o) ← ck sc "into" cx (fun x => (CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R) :: Gs) (liftS (intoL next a))
+      let nexR ← ck sc "past" cx (fun x => (x.goal, don :: R) :: Gs) (liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region))
       let R1 := nexR.laz :: R
-      let nexDon ← wr cx R1 Gs (fun cx => runS uni hk wr env snd cx R1 Gs sup v) (CGoalL.next don nexR.th) region
-      let nexDon ← ck "past" ((nexDon.goal, R1) :: Gs) (fun x => (x.goal, R1) :: Gs) (pastL env.cod nexDon q region)
+      let nexDon ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup v) (CGoalL.next don nexR.th) region
+      let nexDon ← ck sc "past" cx (fun x => (x.goal, R1) :: Gs) (liftS (pastL env.cod nexDon q region))
       let R2 := nexDon.laz :: R
-      let nexRec ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup q) (CGoalL.next nexR.laz nexDon.th) region
-      ck "copy" ((nexRec.goal, R2) :: Gs) (fun x => (x.goal, R) :: Gs) (copyL nexRec nexDon.laz)
+      let nexRec ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup q) (CGoalL.next nexR.laz nexDon.th) region
+      ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexRec nexDon.laz))
   | cx, R, Gs, sup, Nomm.n2 p q info, goal, region =>
-      callS uni env (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS uni hk wr env snd cx R' Gs' sup p))
-        (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS uni hk wr env snd cx R' Gs' sup q)) p q info sup cx R Gs goal region
+      callS sc uni env (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup p))
+        (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup q)) p q info sup cx R Gs goal region
   | cx, R, Gs, sup, Nomm.n11s tag q body, goal, region =>
-      if !(hintStatic tag) then wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) goal region else do
-      let nex ← ck "simpleNext" ((goal, R) :: Gs) (fun x => (x.goal, R) :: Gs) (simpleNextL goal)
-      let nex ← ck "pastIf" ((nex.goal, R) :: Gs) (fun x => (x.goal, R) :: Gs) (pastIfL snd nex q region)
-      let epil ← liftS (emit ⟨[], [Pole.hse tag body], Termin.hop nex.th⟩)
-      let nexFol ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) (CGoalL.next nex.laz (jmp0 epil)) region
-      let nexFol ← ck "lazyBound" ((nexFol.goal, R) :: Gs) (fun x => (x.goal, R) :: Gs) (lazyBound nexFol region)
-      let prol ← liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nexFol.th⟩)
+      if !(hintStatic tag) then wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup q) goal region else do
+      let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+      let nex ← ck sc "pastIf" cx (fun x => (x.goal, R) :: Gs) (liftS (pastIfL snd nex q region))
+      let epil ← ck sc "hop" cx (fun o => (CGoalL.next nex.laz (jmp0 o), R) :: Gs)
+        (liftS (emit ⟨[], [Pole.hse tag body], Termin.hop nex.th⟩))
+      let nexFol ← wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup q) (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol ← ck sc "lazyBound" cx (fun x => (x.goal, R) :: Gs) (liftS (lazyBound nexFol region))
+      let prol ← ck sc "hop" cx (fun o => (CGoalL.next nexFol.laz (jmp0 o), R) :: Gs)
+        (liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nexFol.th⟩))
       pure ⟨nexFol.laz, jmp0 prol⟩
   | cx, R, Gs, sup, Nomm.n11d tag h q body, goal, region =>
       if !(hintDynamic tag) then do
-        let nexFol ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) goal region
+        let nexFol ← wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup q) goal region
         if safeNomm h then pure nexFol else do
-        let nexFol ← liftS (pastL env.cod nexFol h region)
+        let nexFol ← ck sc "past" cx (fun x => (x.goal, R) :: Gs) (liftS (pastL env.cod nexFol h region))
         let R2 := nexFol.laz :: R
-        let nexToke ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup h) (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
-        liftS (copyL nexToke nexFol.laz)
-      else do
-      let nex ← liftS (simpleNextL goal)
-      let nex ← liftS (pastIfL snd nex q region)
-      let toke ← liftS (re)
-      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
-      let nexFol1 ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) (CGoalL.next nex.laz (jmp0 epil)) region
-      let nexFol2 ← liftS (lazyBound nexFol1 region)
-      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
-      let R2 := nexFol2.laz :: R
-      let nexToke ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup h) (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
-      liftS (copyL nexToke nexFol2.laz)
+        let nexToke ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup h) (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+        ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexToke nexFol.laz))
+      else dynS sc (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup q))
+        (fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup h)) snd tag q body cx R Gs goal region
   | cx, R, Gs, sup, Nomm.mean p b q body k, goal, region =>
+      let rq : RS := fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup q)
+      let rp : RS := fun cx R' Gs' => wr cx R' Gs' (fun cx => runS sc uni hk wr env snd cx R' Gs' sup p)
       if uni then
         -- the unary run (`runLCH`, `mono` `&`)
         match meanKonst env b k with
-        | Option.none => do
-            let nex ← liftS (simpleNextL goal)
-            let nex ← liftS (pastIfL snd nex q region)
-            let toke ← liftS re
-            let epil ← liftS (emit ⟨[], [Pole.hde Tag.mean toke body], Termin.hop nex.th⟩)
-            let nexFol1 ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) (CGoalL.next nex.laz (jmp0 epil)) region
-            let nexFol2 ← liftS (lazyBound nexFol1 region)
-            let prol ← liftS (emit ⟨[], [Pole.hdp Tag.mean toke body], Termin.hop nexFol2.th⟩)
-            let R2 := nexFol2.laz :: R
-            let nexToke ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
-            liftS (copyL nexToke nexFol2.laz)
+        | Option.none => dynS sc rq rp snd Tag.mean q body cx R Gs goal region
         | some n => do
-            let subNed ← liftS (needOrdAllocRegs NeedOrd.none)
-            let nex ← liftS (simpleNextL goal)
-            let nex ← liftS (pastIfL snd nex q region)
-            let epil ← liftS (emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩)
-            let nexFol1 ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) (CGoalL.next nex.laz (jmp0 epil)) region
-            let nexFol2 ← liftS (lazyBound nexFol1 region)
-            let prol ← liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩)
+            let subNed ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS (needOrdAllocRegs NeedOrd.none))
+            let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+            let nex ← ck sc "pastIf" cx (fun x => (x.goal, R) :: Gs) (liftS (pastIfL snd nex q region))
+            let epil ← ck sc "hop" cx (fun o => (CGoalL.next nex.laz (jmp0 o), R) :: Gs)
+              (liftS (emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩))
+            let nexFol1 ← rq cx R Gs (CGoalL.next nex.laz (jmp0 epil)) region
+            let nexFol2 ← ck sc "lazyBound" cx (fun x => (x.goal, R) :: Gs) (liftS (lazyBound nexFol1 region))
+            let prol ← ck sc "hop" cx (fun o => (CGoalL.next nexFol2.laz (jmp0 o), R) :: Gs)
+              (liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩))
             if !(snd p NeedOrd.none) then fun _ => Option.none else do
             let R2 := nexFol2.laz :: R
-            let nexTrap ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p)
-              (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
-            liftS (copyL nexTrap nexFol2.laz)
+            let nexTrap ← rp cx R2 Gs (CGoalL.next (nedL subNed) (jmp0 prol)) region
+            ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexTrap nexFol2.laz))
       else
       let konst := meanKonst env b k
       match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
       | Option.none => fun _ => Option.none
       | some bNed => do
-          let subNed ← liftS (needOrdAllocRegs bNed)
+          let subNed ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS (needOrdAllocRegs bNed))
           let subV := flattenNeed subNed
-          let nex ← liftS (simpleNextL goal)
-          let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [match konst with
-            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
-          let nexFol1 ← wr cx R Gs (fun cx => runS uni hk wr env snd cx R Gs sup q) (CGoalL.next nex.laz (jmp0 epil)) region
-          let nexFol2 ← liftS (lazyBound nexFol1 region)
-          let prol ← liftS (emit ⟨[], [match konst with
-            | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
-          let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
-          let nexArg ← (if snd p bNed then pure nexArg0 else do
-            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
-            softBond nexArg0 region : CMS TM (NextL LS))
+          let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+          let nex ← ck sc "pastIf" cx (fun x => (x.goal, R) :: Gs) (liftS (pastIfL snd nex q region))
+          let epil ← ck sc "hop" cx (fun o => (CGoalL.next nex.laz (jmp0 o), R) :: Gs) (liftS (emit ⟨[], [match konst with
+            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩))
+          let nexFol1 ← rq cx R Gs (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol2 ← ck sc "lazyBound" cx (fun x => (x.goal, R) :: Gs) (liftS (lazyBound nexFol1 region))
+          let prol ← ck sc "hop" cx (fun o => (CGoalL.next nexFol2.laz (jmp0 o), R) :: Gs) (liftS (emit ⟨[], [match konst with
+            | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩))
+          let nexArg0 : NextL LS := ⟨nedL subNed, jmp0 prol⟩
           let R2 := nexFol2.laz :: R
-          let nexTrap ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p) (CGoalL.next nexArg.laz nexArg.th) region
-          liftS (copyL nexTrap nexFol2.laz)
+          let nexArg ← (if snd p bNed then pure nexArg0 else
+            ck sc "meanBond" cx (fun x => (x.goal, R2) :: Gs) (do
+              softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+              softBond nexArg0 region) : CMS TM (NextL LS))
+          let nexTrap ← rp cx R2 Gs (CGoalL.next nexArg.laz nexArg.th) region
+          ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexTrap nexFol2.laz))
   | cx, R, Gs, sup, Nomm.n12 p q, goal, region => do
-      let nex ← liftS (simpleNextL goal)
-      let (out, pro) ← kerfS nex
-      let rPath ← liftS (re)
-      let rRef ← liftS (re)
-      let oSpy ← liftS (emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩)
+      let nex ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
+      let (out, pro) ← ck sc "kerf" cx (fun x => (CGoalL.next (thisL x.2) (jmp0 x.1), R) :: Gs) (kerfS nex)
+      let (rPath, rRef, oSpy) ← ck sc "tail" cx
+        (fun x => (CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2.2), ofSure (lazyReg x.2.1) :: R) :: Gs) (do
+        let rPath ← liftS re
+        let rRef ← liftS re
+        let oSpy ← liftS (emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩)
+        pure (rPath, rRef, oSpy))
       let R1 := ofSure (lazyReg rRef) :: R
-      let nexPath ← wr cx R1 Gs (fun cx => runS uni hk wr env snd cx R1 Gs sup q) (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
-      let nexPath ← ck "past" ((nexPath.goal, R1) :: Gs) (fun x => (x.goal, R1) :: Gs) (pastL env.cod nexPath p region)
+      let nexPath ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup q) (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
+      let nexPath ← ck sc "past" cx (fun x => (x.goal, R1) :: Gs) (liftS (pastL env.cod nexPath p region))
       let R2 := nexPath.laz :: R
-      let nexRef ← wr cx R2 Gs (fun cx => runS uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
-      ck "copy" ((nexRef.goal, R2) :: Gs) (fun x => (x.goal, R) :: Gs) (copyL nexRef nexPath.laz)
+      let nexRef ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
+      ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nexRef nexPath.laz))
 
 
 /-! ## The checks -/
@@ -631,6 +704,7 @@ def relSt (nG nR : Nat) (St : Stk) : Stk :=
 def famGo (m : Nat) (St : Stk) (s : GenSf TM) : List Nat → List Cx → Bool
   | _, [] => true
   | pd, Cx.pend rc :: cx => famGo m St s (rc :: pd) cx
+  | pd, Cx.atom r :: cx => famGo m St s (if m &&& 16 != 0 then r :: pd else pd) cx
   | pd, Cx.run g0 goal region nG nR :: cx =>
     (match (if m &&& 8 != 0 then [1000000007] else region) with
      | [] => true
@@ -655,7 +729,8 @@ register of a `+fork` inside that run whose branches are being compiled (pending
 it sits at a label `o` in `[g0.bo, bo)`, defined there (`defLabs`) or a register of a node of the run's own stack's
 trees there (`stkV`), with (`m` bit `1`) no entry of the run's goal tree reaching `o`.  `2` fails where such an
 entry exists (not vacuous); `4` drops the pending case; `8` takes for every run a region head no tag holds (`1000000007`,
-the family at ANY `rid`, as `CondStepOpen` asks it, and at the top run too). -/
+the family at ANY `rid`, as `CondStepOpen` asks it, and at the top run too); `16` (track U13) the atom register of a
+`+collapse-lazy-atom` (a `Cx.atom` in front) pending too, until the step that defines it. -/
 def famB (m : Nat) (cx : List Cx) (St : Stk) (s : GenSf TM) : Bool :=
   s.g.drop || famGo m St s [] cx
 
@@ -680,11 +755,24 @@ def WC (hm : Nat) : WrS := fun cx R Gs f goal region s =>
     if hm &&& 32768 != 0 && !(mainLineB 8 s s' goal region nex) then Option.none else
     some (nex, s')
 
-/-- The whole run, stack-aware, from `gen0` toward `%done`: `uni` the unary text (`runLCH` with `mono`
-`&`), else `runLCS2`. -/
+/-- **`CondFam`'s clause after EVERY step of the run** (track U13): at the stack the step's calculus field has after
+it, against the current run and every enclosing one (`famB (hm / 67108864 % 16)` where bit `67108864 * 16` is set);
+bit `67108864 * 32`: the step `collapse` (`+collapse-lazy-atom`) not checked; bit `67108864 * 64`: its atom register
+pending until the step that defines it (`famB` bit `16`). -/
+def stepC (hm : Nat) : StepC := fun nm cx St s =>
+  let sm := hm / 67108864 % 128
+  sm &&& 16 == 0 || (sm &&& 32 != 0 && nm == "collapse") || famB (sm &&& 15 + (sm &&& 64) / 4) cx St s
+
+/-- The whole run, stack-aware, from `gen0` toward `%done`, with the step check `sc`: `uni` the unary text (`runLCH`
+with `mono` `&`), else `runLCS2`. -/
+def runStC (sc : StepC) (uni : Bool) (hm : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
+    Option (NextL LS × GenSf TM) :=
+  WC hm [] [] [] (fun cx => runS sc uni (hookC hm) (WC hm) env snd cx [] [] Option.none nm) CGoalL.done [] (GenSf.ofGen gen0)
+
+/-- The whole run with the step check of `hm` (`stepC`). -/
 def runSt (uni : Bool) (hm : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     Option (NextL LS × GenSf TM) :=
-  WC hm [] [] [] (fun cx => runS uni (hookC hm) (WC hm) env snd cx [] [] Option.none nm) CGoalL.done [] (GenSf.ofGen gen0)
+  runStC (stepC hm) uni hm env snd nm
 
 /-- What a run computes: its jump, `re`, `bo`, the number of blocks. -/
 def sig (x : NextL LS × Comp.Gen TM) : Jmp × Nat × Nat × Nat :=
