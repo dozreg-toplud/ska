@@ -750,13 +750,18 @@ def NewLab (c : Option SoftCall) (g : Comp.Gen Map) : Prop := ∀ e ∈ c, ∀ a
 /-- **The run from `%mean`'s epilogue to its prologue** (track C9p): for an entry with an epilogue `a`, a state
 `s0` where the family holds at some stack, the epilogue's emit from `s0` (so `a` is `s0`'s `bo`), a run of the
 formula (`Rk`, the run kind of the family's sub-runs) and `+lazy-bound` reaching `s`.  What `tailBond` reads
-(under `Hr`) to see that no `plain` / `last` is the epilogue (`NewFree`). -/
+(under `Hr`) to see that no `plain` / `last` is the epilogue (`NewFree`).  Track C9q: the stack at `s0` has the
+top `%next l t` (`t` passing nothing), the epilogue is a hop to `t` with no parameter, and the formula runs at
+`%next l` to the epilogue: the formula's run starts where its post (`runOK_runLCS2`) applies. -/
 def EpilHist {Γ : Type} (I : List (GEl S Γ) → GenSf Map → Prop) (Rk : SixRunK S Map) (c : Option SoftCall)
     (s : GenSf Map) : Prop :=
-  ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → ∃ (Gs0 : List (GEl S Γ)) (s0 s1 s2 : GenSf Map) (eb : Blob)
-    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat)
-    (x1 x2 : NextL S), I Gs0 s0 ∧ liftS (emit eb : CM Map Nat) s0 = some (a, s1) ∧
-    Rk env snd sup q goal region s1 = some (x1, s2) ∧ liftS (lazyBound x1 region : CM Map (NextL S)) s2 = some (x2, s)
+  ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → ∃ (l : Lazy S) (t : Jmp) (R0 : List (Lazy S)) (γ0 : Γ)
+    (Gs0 : List (GEl S Γ)) (s0 s1 s2 : GenSf Map) (ops : List Pole)
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (region : List Nat)
+    (x1 x2 : NextL S), I ((CGoalL.next l t, R0, γ0) :: Gs0) s0 ∧ NoA t ∧
+    liftS (emit ⟨[], ops, Termin.hop t⟩ : CM Map Nat) s0 = some (a, s1) ∧
+    Rk env snd sup q (CGoalL.next l (jmp0 a)) region s1 = some (x1, s2) ∧
+    liftS (lazyBound x1 region : CM Map (NextL S)) s2 = some (x2, s)
 
 /-- `EpilHist` of no entry, or of an entry with no epilogue. -/
 theorem epilHist_none {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Rk : SixRunK S Map} {c : Option SoftCall}

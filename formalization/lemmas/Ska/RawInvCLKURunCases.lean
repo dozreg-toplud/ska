@@ -1158,7 +1158,7 @@ theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
           cases he; cases ha'
           obtain ⟨⟨i0, -⟩, s2, ⟨s1, ⟨s0', rfl, e0⟩, e1⟩, e2⟩ := a
           obtain ⟨env', snd', sup', rfl⟩ := hmr hr
-          exact ⟨_, s0', s1, s2, _, env', snd', sup', q, _, region, nexFol1, nexFol2, i0, e0, e1, e2⟩
+          exact ⟨nex'.laz, nex'.th, R, γ, Gs, s0', s1, s2, _, env', snd', sup', q, region, nexFol1, nexFol2, i0, hn', e0, e1, e2⟩
       · refine kur_preI (I' := IG ((CGoalL.next (ofSure Sure.bunt) nexFol2.th, nexFol2.laz :: R, γ) :: Gs)) ?_
           fun _ _ i => i.1
         refine kur_bind (kur_conseq (kur_addI (kurs_kuF kuLift_liftS (kuStepsI_true (S := S)) (boMono_ll nexFol2.laz)
