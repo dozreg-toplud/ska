@@ -125,7 +125,9 @@ the old ones at the defaults: the ghost laws `Pd` (`+fork`'s mark until `brn`: `
 `hprol`, `hprolBond`) and the op predicate `Op` (each block premise has `BlobOk true b _ Op`, which is `b.par = []` at
 `none`) are no longer fixed; `Pm` marks the pending element of `+fork` and `+fork-sure` until `+sect` (`pmG`); at
 `Fk = true` `hfork` is over `re` and `+fork` (the family at the state before `re`); `hhopJoin` is given the top
-predicate `Tp` (`GFam`) of the ghosts `γ1` and `γ` (the family holds it of the top's ghost `γ0` itself). -/
+predicate `Tp` (`GFam`) of the ghosts `γ1` and `γ` (the family holds it of the top's ghost `γ0` itself).  Track DF2
+(CALC-DF): `hhopJoin`'s parked element has the ghost `pkG Tp Pm γ`, and `hpark` (asked only under a top predicate) parks
+it. -/
 theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
     {Rk : SixRunK S Map} {Nw : Bool} {Sm : Bool}
     {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
@@ -214,7 +216,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       (Gs : List (GEl S Γ)), BlobOk true b0 Option.none Op → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk true b Option.none Op →
       (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
       liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
-      DI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
+      DI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, pkG Tp Pm γ) :: Gs) s →
       TpImp Tp γ1 (TpImp Tp γ (DI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s')))
     (hpastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map) x s', liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s') →
@@ -278,7 +280,10 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     KeepI GenSf.g (DI ((CGoalL.pick y n, R, pdG Pd γ rc) :: Gs))
       (fun s => OkSel Option.none s.g b.body (TailJ (CGoalL.pick (S := S) y n) b s.g ∧ TailR (fun _ => (⟨Need.this rc, HoonSet.empty⟩ : Sure S)) (fun _ => []) [rc] s.g)) [rc]
       (liftS (emit b : CM Map Nat)) noD (fun _ => [])
-      (fun o => DI ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o), R, γ) :: Gs)))) := by exact trivial) :
+      (fun o => DI ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o), R, γ) :: Gs)))) := by exact trivial)
+    (hpark : ∀ {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : GenSf Map),
+      (∀ laz th, G ≠ CGoalL.next laz th) → DI ((G, R, γ) :: Gs) s →
+      TpOn Tp (DI ((G, [], γ) :: (G, [], γ) :: (G, R, pmG Pm γ) :: Gs) s) := by exact fun _ _ _ => trivial) :
     KUStepsGS S Map DI Rq Ck True Rk Nw true Pd Sm Op Hg (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
@@ -314,6 +319,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     · exact fun D hT s x s' p e i gx =>
         hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs D hT s x s' c1 c0 d0 (p trivial) e i gx
   hopJoin := hhopJoin
+  park := hpark
   pastFork cod laz nom G R γ Gs := fun s x s' _ e i _ => hpastFork cod laz nom G R γ Gs s x s' e i
   lazyShut o laz G R γ Gs := fun s x s' p e i gx => hlazyShut o laz G R γ Gs s x s' p.1 e i (gxl_of_gxd gx)
   kerf nex R γ Gs hj := fun s x s' p e i gx => hkerf nex R γ Gs hj s x s' p e i (gxl_of_gxd gx)

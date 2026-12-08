@@ -688,6 +688,24 @@ with it is the old field), `p γ → X` at `some p`. -/
   | none, _, X => X
   | some p, γ, X => p γ → X
 
+/-- **A law asked only with no top predicate** (track DF2, CALC-DF): `X` at the default `none` (a law stated with it
+is the old law), `True` at `some p`.  `GFam.dup0` is of this form: a family with a clause of the element the run is at
+cannot hold at two copies of it, and the run then parks the goal with `KUStepsG.park` instead. -/
+@[reducible] def TpOff {Γ : Type} : Option (Γ → Prop) → Prop → Prop
+  | none, X => X
+  | some _, _ => True
+
+/-- **A field asked only under a top predicate** (track DF2, CALC-DF): `True` at the default `none`. -/
+@[reducible] def TpOn {Γ : Type} : Option (Γ → Prop) → Prop → Prop
+  | none, _ => True
+  | some _, X => X
+
+theorem TpOff.imp2 {Γ : Type} {Tp : Option (Γ → Prop)} {X Y Z : Prop} (f : X → Y → Z) (h1 : TpOff Tp X)
+    (h2 : TpOff (Γ := Γ) none Y) : TpOff Tp Z := by
+  cases Tp with
+  | none => exact f h1 h2
+  | some p => trivial
+
 /-- **The permutation law under the top predicate** (track CU1): the old law at the default `none`; at `some p` the
 head's ghost of a stack where the family holds meets `p` (`GFam.top`), and the law is asked only to a stack whose
 head's ghost meets `p`. -/
@@ -727,7 +745,9 @@ old fields): `enter` relates the sub-run's ghost to the caller's (`FlAnd Fl γ0 
 family it is equality.  Track CU1 (CALC-ENT, the ask of DF1): the top predicate `Tp` (default `none`, the old laws): the
 ghost of the first element meets it (`GFam.top`, from `perm`'s first half), and `perm` is asked only to a stack whose head's ghost meets it, so a
 family may hold a clause of the element the run is at (which is never the pending element of `+fork` /
-`+fork-sure`, marked by `Pm` of `KUStepsG`); the run supplies it at its five uses of `perm` (`GFam.permTop`). -/
+`+fork-sure`, marked by `Pm` of `KUStepsG`); the run supplies it at its five uses of `perm` (`GFam.permTop`).  Track DF2 (CALC-DF): `dup0` is asked only with no
+top predicate (`TpOff`); under one the run parks the goal of a `%6` at a goal with no register by the field
+`KUStepsG.park`, which marks the parked element. -/
 structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr : Option (FrP Γ) := none)
     (Fl : Option (Γ → Γ → Prop) := none) (Tp : Option (Γ → Prop) := none) : Prop where
   perm : ∀ {Gs Gs' : List (GEl S Γ)} (s : σ), Gs.Perm Gs' → TpPerm Tp I Gs Gs' s
@@ -736,7 +756,7 @@ structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr
   shelve : ∀ {a : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ),
     I ((CGoalL.next a th, R, γ) :: Gs) s → I ((CGoalL.next (ofSure Sure.bunt) th, a :: R, γ) :: Gs) s
   dup0 : ∀ {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ), (∀ laz th, G ≠ CGoalL.next laz th) →
-    I ((G, R, γ) :: Gs) s → I ((G, [], γ) :: (G, R, γ) :: Gs) s
+    I ((G, R, γ) :: Gs) s → TpOff Tp (I ((G, [], γ) :: (G, R, γ) :: Gs) s)
   enter : ∀ {g : CGoalL S} {R : List (Lazy S)} {γ0 : Γ} {Gs : List (GEl S Γ)} (s : σ),
     I ((g, R, γ0) :: Gs) s → ∃ γ, FrAnd Fr γ (FlAnd Fl γ0 γ (I ((g, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s))
   leave : ∀ {x : CGoalL S} {R : List (Lazy S)} {γ γ0 : Γ} {Gs : List (GEl S Γ)} (s : σ),

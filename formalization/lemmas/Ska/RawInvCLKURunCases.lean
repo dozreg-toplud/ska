@@ -796,6 +796,20 @@ theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
       (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
     rw [kur_sarR_reg, kur_sarR_reg]; exact Nat.le_refl _
 
+/-- **The goal of a `%6` at a goal with no register, parked** (track DF2, CALC-DF): pushed twice by `GFam.dup0` with no
+top predicate, by `KUStepsG.park` (the parked element marked) under one. -/
+theorem kg_park {Γ σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {IG : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool}
+    {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)}
+    {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)} {Ns : Bool}
+    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)}
+    (Fg : GFam IG Fr Fl Tp) (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr Ok Ns Pm Tp Fk)
+    {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ) (hG : ∀ laz th, G ≠ CGoalL.next laz th)
+    (i : IG ((G, R, γ) :: Gs) s) : IG ((G, [], γ) :: (G, [], γ) :: (G, R, pkG Tp Pm γ) :: Gs) s := by
+  cases Tp with
+  | none => exact Fg.dup0 s hG (Fg.dup0 s hG i)
+  | some p => exact Kg.park s hG i
+
 /-- **The case `%6` for a goal with no register** (`%pick`, `%done`): both branches from the goal,
 their results under one fork at two fresh hops, `+past`, the test for `%pick`, the tail `fin`.  Track
 G1c: over the goal stack: the goal is pushed twice with no rider (`dup0`), branch 1 runs on top, branch 0
@@ -818,31 +832,31 @@ theorem kur_n6G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
   unfold n6G
   -- branch 1 from the goal pushed twice (`dup0`), from a fresh ghost `γ1` (`kur_reset`)
   -- track CU1: the top predicate of `γ` (the arm's ghost) and of `γ1` (branch 1's) ride to `perm` and to `hopJoin`
-  refine kur_preI (I' := fun s => IG ((goal, [], γ) :: (goal, [], γ) :: (goal, R, γ) :: Gs) s ∧ TpSel Tp γ ∧ True) ?_
-    fun s _ i => ⟨Fg.dup0 s hgn (Fg.dup0 s hgn i), Fg.top s i, trivial⟩
+  refine kur_preI (I' := fun s => IG ((goal, [], γ) :: (goal, [], γ) :: (goal, R, pkG Tp Pm γ) :: Gs) s ∧ TpSel Tp γ ∧ True) ?_
+    fun s _ i => ⟨kg_park Fg Kg s hgn i, Fg.top s i, trivial⟩
   refine kur_resetA (Rk := fun _ _ => True) (C := fun _ => True) (fun s i => (Fg.reset s i).imp fun _ h => ⟨h, trivial⟩)
     (fun _ _ _ _ => trivial) ⟨γ, trivial⟩ fun γ1 _ => ?_
-  refine kur_bindE (kur_ride _ _ (kur_conseq (kur_frame (KRT.app (hr [] [] γ1 ((goal, [], γ) :: (goal, R, γ) :: Gs)) (hT.le fun g y => by tie_arith [hg]) goal region hgj) []
+  refine kur_bindE (kur_ride _ _ (kur_conseq (kur_frame (KRT.app (hr [] [] γ1 ((goal, [], γ) :: (goal, R, pkG Tp Pm γ) :: Gs)) (hT.le fun g y => by tie_arith [hg]) goal region hgj) []
     (F := fun s => LG goal (π s)) (boMono_lg goal))
     (fun s h => ⟨h, h⟩) (fun _ _ h => h) (fun y => by simp) (fun _ _ => Nat.le_refl _)))
     (hra.ends region hgj) fun nex1 hn1 => ?_
   -- branch 0 on top (`perm`), from a fresh ghost `γ0`; `join` reads both
-  refine kur_preI (I' := fun s => IG ((goal, [], γ) :: (nex1.goal, [], γ1) :: (goal, R, γ) :: Gs) s ∧
+  refine kur_preI (I' := fun s => IG ((goal, [], γ) :: (nex1.goal, [], γ1) :: (goal, R, pkG Tp Pm γ) :: Gs) s ∧
       (TpSel Tp γ1 ∧ TpSel Tp γ) ∧ True) ?_
-    fun s _ i => ⟨Fg.permTop s (List.Perm.swap (goal, [], γ) (nex1.goal, [], γ1) ((goal, R, γ) :: Gs)) i.2.1 i.1,
+    fun s _ i => ⟨Fg.permTop s (List.Perm.swap (goal, [], γ) (nex1.goal, [], γ1) ((goal, R, pkG Tp Pm γ) :: Gs)) i.2.1 i.1,
       ⟨let ⟨s0, _, _, _, _, i0⟩ := i.2.2; Fg.top s0 i0, i.2.1⟩, trivial⟩
   refine kur_resetA (Rk := fun _ _ => True) (C := fun _ => True) (fun s i => (Fg.reset s i).imp fun _ h => ⟨h, trivial⟩)
     (fun _ _ _ _ => trivial) ⟨γ, trivial⟩ fun γ0 _ => ?_
-  refine kur_bindE (kur_ride _ _ (kur_conseq (kur_frameX (KRT.app (hq (sarR nex1.laz) [] γ0 ((nex1.goal, [], γ1) :: (goal, R, γ) :: Gs)) (hT.le fun g y => by tie_arith [hg]) goal region hgj)
+  refine kur_bindE (kur_ride _ _ (kur_conseq (kur_frameX (KRT.app (hq (sarR nex1.laz) [] γ0 ((nex1.goal, [], γ1) :: (goal, R, pkG Tp Pm γ) :: Gs)) (hT.le fun g y => by tie_arith [hg]) goal region hgj)
     (sarR nex1.laz) (fun _ => Nat.le_refl _) (F := fun s => LL nex1.laz (π s)) fun g g' _ => boMono_ll _ g g') (fun s h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by rw [hg]; simp)
     (fun _ _ => Nat.le_refl _))) (hqa.ends region hgj) fun nex0 hn0 => ?_
-  refine kur_preI (I' := fun s => IG ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (goal, R, γ) :: Gs) s ∧
+  refine kur_preI (I' := fun s => IG ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (goal, R, pkG Tp Pm γ) :: Gs) s ∧
       (TpSel Tp γ1 ∧ TpSel Tp γ)) ?_ fun s _ i => ⟨i.1, i.2.1⟩
   have F01 : BoMono π fun s => LL nex0.laz (π s) ∧ LL nex1.laz (π s) :=
     fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩
   -- branch 0's hop and the join as one step (`hopJoin`): the state before the hop rides to the join
   refine kur_bind (kur_emitF Dx hl F01 _ _ rfl
-    (J' := fun y s1 => ∃ s0, IG ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (goal, R, γ) :: Gs) s0 ∧
+    (J' := fun y s1 => ∃ s0, IG ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (goal, R, pkG Tp Pm γ) :: Gs) s0 ∧
       lf (emit (⟨[], [], Termin.hop nex0.th⟩ : Blob) : CM Map Nat) s0 = some (y, s1) ∧ (TpSel Tp γ1 ∧ TpSel Tp γ))
     (fun s x s' _ e i _ => ⟨s, i.1, e, i.2⟩)) fun yes => ?_
   refine kur_bind (kur_emitF Dx hl (F := fun s => yes < (π s).bo ∧ (LL nex0.laz (π s) ∧ LL nex1.laz (π s)))

@@ -28,7 +28,7 @@ theorem gFam_topOff {σ : Type} :
   perm _ _ := ⟨fun h => h, fun t _ => t⟩
   swap _ h := fun _ _ _ _ e => by cases e; exact h _ _ _ _ rfl
   shelve _ h := fun _ _ _ _ e => by cases e; exact h _ _ _ _ rfl
-  dup0 _ _ h := fun _ _ _ _ e => by cases e; exact h _ _ _ _ rfl
+  dup0 _ _ _ := trivial
   enter _ h := ⟨false, h _ _ _ _ rfl, fun _ _ _ _ e => by cases e; rfl⟩
   leave _ h := fun _ _ _ _ e => by cases e; exact h.1
   reset _ _ := ⟨false, fun _ _ _ _ e => by cases e; rfl⟩
