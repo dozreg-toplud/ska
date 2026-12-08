@@ -141,6 +141,79 @@ theorem clean_needCut_rec : ∀ (ned : Need) (axe : Nat) {don rec : Need}, Clean
         obtain ⟨-, rfl⟩ := hk'
         exact clean_consNeed cp (clean_needCut_rec q _ cq hk)
 
+/-- **`w`'s need inside `u`'s** (track B32): its registers are `u`'s, distinct and clean when `u`'s are.  What a
+`PremG` at `[bunt ~ [o ofSure u]]` gives at `[bunt ~ [o ofSure w]]` (`premG_parkRest`). -/
+def SubSure (u w : Sure S) : Prop :=
+  (∀ r, NMem w.ned r → NMem u.ned r) ∧ (Distinct u.ned → Distinct w.ned) ∧ (Clean u.ned → Clean w.ned)
+
+theorem SubSure.refl (u : Sure S) : SubSure u u := ⟨fun _ h => h, id, id⟩
+
+theorem SubSure.trans {u v w : Sure S} (a : SubSure u v) (b : SubSure v w) : SubSure u w :=
+  ⟨fun r h => a.1 r (b.1 r h), fun h => b.2.1 (a.2.1 h), fun h => b.2.2 (a.2.2 h)⟩
+
+theorem subSure_bunt (u : Sure S) : SubSure u Sure.bunt :=
+  ⟨fun _ h => by simp [Sure.bunt, NMem] at h, fun _ => trivial, fun _ => trivial⟩
+
+/-- **The rest of a cut is inside the need** (track B32): its registers are the need's, distinct when the
+need's are. -/
+theorem needCut_rec_sub : ∀ (ned : Need) (axe : Nat) {don rec : Need},
+    needCut axe ned = some (some (don, rec)) → (∀ r, NMem rec r → NMem ned r) ∧ (Distinct ned → Distinct rec)
+  | Need.none, axe, don, rec, h => by
+    simp only [needCut, ite_self, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+    exact ⟨fun _ h => by simp [NMem] at h, fun _ => trivial⟩
+  | Need.this r, axe, don, rec, h => by
+    simp only [needCut] at h; split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact ⟨fun _ h => by simp [NMem] at h, fun _ => trivial⟩
+    · cases h
+  | Need.both r a b, axe, don, rec, h => by
+    simp only [needCut] at h; split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact ⟨fun _ h => by simp [NMem] at h, fun _ => trivial⟩
+    · cases h
+  | Need.pair p q, axe, don, rec, h => by
+    simp only [needCut] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl⟩ := h
+      exact ⟨fun _ h => by simp [NMem] at h, fun _ => trivial⟩
+    split at h
+    · cases h
+    split at h
+    · obtain ⟨k, hk, hk'⟩ := Option.map_eq_some_iff.mp h
+      cases k with
+      | none => cases hk'
+      | some e =>
+        simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hk'
+        obtain ⟨-, rfl⟩ := hk'
+        obtain ⟨s1, d1⟩ := needCut_rec_sub p _ hk
+        refine ⟨fun x hx => ?_, fun hd => ?_⟩
+        · unfold consNeed at hx; split at hx
+          · simp [NMem] at hx
+          · simp only [NMem] at hx ⊢
+            exact hx.imp (s1 x) id
+        · simp only [Distinct] at hd
+          obtain ⟨dp, dq, ap⟩ := hd
+          unfold consNeed; split
+          · trivial
+          · exact ⟨d1 dp, dq, fun x hx => ap x (s1 x hx)⟩
+    · obtain ⟨k, hk, hk'⟩ := Option.map_eq_some_iff.mp h
+      cases k with
+      | none => cases hk'
+      | some e =>
+        simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hk'
+        obtain ⟨-, rfl⟩ := hk'
+        obtain ⟨s1, d1⟩ := needCut_rec_sub q _ hk
+        refine ⟨fun x hx => ?_, fun hd => ?_⟩
+        · unfold consNeed at hx; split at hx
+          · simp [NMem] at hx
+          · simp only [NMem] at hx ⊢
+            exact hx.imp id (s1 x)
+        · simp only [Distinct] at hd
+          obtain ⟨dp, dq, ap⟩ := hd
+          unfold consNeed; split
+          · trivial
+          · exact ⟨dp, d1 dq, fun x hx hx' => ap x hx (s1 x hx')⟩
+
 /-- **What a semantics `F` of sure needs asks to follow `+leap`** (track B31) at the parts `pas`
 between the product `y` and the subject `x`: a cut of a clean sure need at a part splits `F` on `y`
 into the rest on `y` and `by` on `x`; an empty sure need is `F` everywhere.  `F` holds or fits
@@ -179,6 +252,38 @@ theorem clean_parkSure_prune {o : Nat} (w : Sure S) (hw : Clean w.ned) :
   split
   · exact (trivial : Clean Need.none)
   · exact hw
+
+/-- **One `+lazy-leap` keeps the rest's need inside** (track B32): the need at the label of the rest is
+inside the need at the label before. -/
+theorem lazyLeap_parkSub {o p s : Nat} {l b r : Lazy S} (hl : ParkAt o l) (h : lazyLeap p s l = some (b, r)) :
+    SubSure (parkSure l) (parkSure r) := by
+  rcases hl with rfl | ⟨w, rfl⟩
+  · obtain ⟨cut, sb, sr, fs, bs, hc', hs, hf, hb, rfl, rfl⟩ := lazyLeap_some h
+    rw [show (Sure.bunt : Sure S).ned = Need.none from rfl, needCut_none] at hc'
+    obtain rfl := Option.some.inj hc'.symm
+    rw [lzS_cut_bunt] at hs
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hs).symm
+    rw [leapForks_nil hf, leapBonds_nil hb]
+    exact SubSure.refl _
+  · obtain ⟨cut, wb, wr, hcut, hz, rfl, rfl⟩ := lazyLeap_park1 h
+    have hw : SubSure w wr := by
+      cases cut with
+      | none =>
+        simp only [lzS, Option.some.injEq, Prod.mk.injEq] at hz
+        obtain ⟨-, rfl⟩ := hz; exact SubSure.refl _
+      | some dr =>
+        obtain ⟨don, rec⟩ := dr
+        simp only [lzS] at hz
+        obtain ⟨⟨lb, lr⟩, -, hz⟩ := Option.bind_eq_some_iff.mp hz
+        obtain ⟨nf, -, hz⟩ := Option.map_eq_some_iff.mp hz
+        obtain ⟨-, rfl⟩ := Prod.mk.inj hz
+        obtain ⟨s1, d1⟩ := needCut_rec_sub w.ned p hcut
+        exact ⟨s1, d1, fun hc => clean_needCut_rec w.ned p hc hcut⟩
+    show SubSure w (parkSure (lazyPrune (mk Sure.bunt [] [(o, ofSure wr)])))
+    rw [lazyPrune_park]
+    split
+    · exact subSure_bunt w
+    · exact hw
 
 /-- **One `+lazy-leap` of a member of the parked family, under `F`** (track B31): `F` of the need at
 the label on `y` is `F` of the rest's on `y` and of `by`'s on `x`, and the rest's need stays clean. -/
@@ -223,12 +328,13 @@ theorem ParkAt.nonEmpty {o : Nat} {l : Lazy S} (hl : ParkAt o l) (he : lazyEmpty
 `[bunt ~ [o ofSure d]]`, the rest is `[sur ~ ~]` or `[sur ~ [o ofSure u]]` (the loop's last member,
 the sure part put back) and every `by` is of that shape.  Track B31: and under a semantics `F` that
 follows the cuts (`LeapSem` at the parts `pas`, the product `y`, the subject `x`), `F` of the need at
-the label on `y` with `F` of the `by`s on `x` is kept from the loop's start to its end (a clean need). -/
+the label on `y` with `F` of the `by`s on `x` is kept from the loop's start to its end (a clean need).  Track B32: and the
+need at the label of the end is inside the start's (`SubSure`). -/
 theorem leapLoop_parkAt {o : Nat} (sur : Sure S) (F : Sure S → Noun → Prop) (x y : Noun) :
     ∀ (pas : List (Nat × Nat)) (lab : Lazy S) (bys : List (Lazy S))
     {rest : Lazy S} {bys' : List (Lazy S)}, ParkAt o lab → (∀ z ∈ bys, ∃ d : Sure S, z = mk Sure.bunt [] [(o, ofSure d)]) →
     leapLoop sur pas lab bys = some (some (rest, bys')) →
-    (∃ lab' : Lazy S, ParkAt o lab' ∧ rest = mk sur lab'.fork lab'.bond ∧
+    (∃ lab' : Lazy S, ParkAt o lab' ∧ rest = mk sur lab'.fork lab'.bond ∧ SubSure (parkSure lab) (parkSure lab') ∧
       (LeapSem F pas x y → Clean (parkSure lab).ned →
         ((F (parkSure lab) y ∧ ∀ b ∈ bys, F (parkSure b) x) ↔ (F (parkSure lab') y ∧ ∀ b ∈ bys', F (parkSure b) x)))) ∧
       ∀ z ∈ bys', ∃ d : Sure S, z = mk Sure.bunt [] [(o, ofSure d)]
@@ -237,20 +343,20 @@ theorem leapLoop_parkAt {o : Nat} (sur : Sure S) (F : Sure S → Noun → Prop) 
     split at h
     · cases h
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (Option.some.inj h)).symm
-      exact ⟨⟨lab, hl, rfl, fun _ _ => Iff.rfl⟩, hy⟩
+      exact ⟨⟨lab, hl, rfl, SubSure.refl _, fun _ _ => Iff.rfl⟩, hy⟩
   | (p, s) :: pas, lab, bys, rest, bys', hl, hy, h => by
     simp only [leapLoop] at h
     obtain ⟨⟨b, r⟩, hb, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨Pb, Pr⟩ := lazyLeap_parkAt hl hb
     split at h
-    · obtain ⟨⟨lab', Pl, er, S⟩, hy'⟩ := leapLoop_parkAt sur F x y pas lab bys hl hy h
-      exact ⟨⟨lab', Pl, er, fun L hc => S L.tail hc⟩, hy'⟩
+    · obtain ⟨⟨lab', Pl, er, Sb, S⟩, hy'⟩ := leapLoop_parkAt sur F x y pas lab bys hl hy h
+      exact ⟨⟨lab', Pl, er, Sb, fun L hc => S L.tail hc⟩, hy'⟩
     · rename_i he
-      obtain ⟨⟨lab', Pl, er, S⟩, hy'⟩ := leapLoop_parkAt sur F x y pas r (b :: bys) Pr (fun z hz => by
+      obtain ⟨⟨lab', Pl, er, Sb, S⟩, hy'⟩ := leapLoop_parkAt sur F x y pas r (b :: bys) Pr (fun z hz => by
         rcases List.mem_cons.mp hz with rfl | hz
         · exact Pb.nonEmpty (by simpa using he)
         · exact hy z hz) h
-      refine ⟨⟨lab', Pl, er, fun L hc => ?_⟩, hy'⟩
+      refine ⟨⟨lab', Pl, er, (lazyLeap_parkSub hl hb).trans Sb, fun L hc => ?_⟩, hy'⟩
       obtain ⟨St, Cr⟩ := lazyLeap_parkSem hl hb (L.cut (p, s) (List.mem_cons_self ..)) L.empty hc
       rw [← S L.tail Cr, St]
       simp only [List.mem_cons, forall_eq_or_imp]
@@ -260,17 +366,17 @@ theorem leapLoop_parkAt {o : Nat} (sur : Sure S) (F : Sure S → Noun → Prop) 
 parts gives a rest in the parked family at `o` and `by`s of the shape `[bunt ~ [o ofSure d]]`.  Track
 B31: under a semantics `F` that follows the cuts at the parts of `+pass-both` (`LeapSem`), `F` of a clean
 `u` on the product `y` is `F` of the rest's need on `y` and of every `by`'s on the subject `x` (the fill
-of the `by`s from the subject). -/
+of the `by`s from the subject).  Track B32: the rest's need at `o` is inside `u` (`SubSure`). -/
 theorem leap_parkAt {o : Nat} {u : Sure S} {q r : Nomm} {rest : Lazy S} {bys : List (Lazy S)}
     (h : leap (mk Sure.bunt [] [(o, ofSure u)]) q r = some (some (rest, bys))) (F : Sure S → Noun → Prop) (x y : Noun) :
-    ParkAt o rest ∧ (∀ z ∈ bys, ∃ d : Sure S, z = mk Sure.bunt [] [(o, ofSure d)]) ∧
+    ParkAt o rest ∧ (∀ z ∈ bys, ∃ d : Sure S, z = mk Sure.bunt [] [(o, ofSure d)]) ∧ SubSure u (parkSure rest) ∧
       ∀ pas, passBoth q r = some pas → LeapSem F pas x y → Clean u.ned →
         (F u y ↔ F (parkSure rest) y ∧ ∀ b ∈ bys, F (parkSure b) x) := by
   simp only [leap] at h
   obtain ⟨pas, hp, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨lab', Pl, rfl, S⟩, hy⟩ := leapLoop_parkAt (o := o) Sure.bunt F x y pas _ [] (Or.inr ⟨u, rfl⟩)
+  obtain ⟨⟨lab', Pl, rfl, Sb, S⟩, hy⟩ := leapLoop_parkAt (o := o) Sure.bunt F x y pas _ [] (Or.inr ⟨u, rfl⟩)
     (fun z hz => by cases hz) h
-  refine ⟨?_, hy, fun pas' hp' L hc => ?_⟩
+  refine ⟨?_, hy, Sb, fun pas' hp' L hc => ?_⟩
   · rcases Pl with rfl | ⟨w, rfl⟩
     · exact Or.inl rfl
     · exact Or.inr ⟨w, rfl⟩

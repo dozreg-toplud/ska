@@ -6,6 +6,7 @@ import lemmas.Ska.CompGenJump
 import lemmas.Ska.CompGenPlaceTop
 import lemmas.Ska.CompGenFlatRes
 import lemmas.Ska.CompGenSixNone
+import lemmas.Ska.CompGenLeapRun
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -637,7 +638,8 @@ table of `CodeOK`, what the soundness of `+pass-both` reads at a leap (`Comp.pas
 def SixAnn (lib : Lib) (P : Noun → Prop) (fp : Noun) (p : Nomm) : Prop :=
   ∃ code : Bell → Option Nomm, CodeOK lib code ∧ Annot lib code P fp p
 
-/-- **The parked `%6` head** (NAMED PREMISE, kind C, NOT PROVED; track B25): `ParkHalf` at a head of
+/-- **The parked `%6` head that leaps: the copy step** (NAMED PREMISE, kind C, NOT PROVED; track B32; was
+`ParkSix`, track B25): `ParkSix` asked `ParkHalf` at a head of
 `SixHead`: a cons or `%10` whose hinted part `q` is in the class at entry-free goals and parks the
 half of a `%6` head (pure or hinted) whose branches are in the class at flat flag-free goals is in
 the class at entry-free goals.  `parkHalf`'s route needs the head in `NextG7` at the parked goal,
@@ -660,21 +662,20 @@ premise is asked at the leap 4,128 and the fork 5,160 (9,288 of 49,536); B26's e
 Track B28: NARROWED to the leap runs (`¬ ForkStep` too): the fork runs are the theorem `parkHalfSix` over
 the head-only premise `SixForkPark` (`runOKGen_consG0` takes the parked label re-pointed); of B26's runs
 the premise is asked at the leap 4,128 per env.  Track B31: NARROWED by the head's annotation (`SixAnn`, from
-`NextAnn.six`), which the fill of the leap's `by`s reads (`Comp.leap_parkFill`); still the leap runs. -/
-abbrev ParkSix (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
+`NextAnn.six`), which the fill of the leap's `by`s reads (`Comp.leap_parkFill`); still the leap runs.
+Track B32: `ParkSix` (the cons's run at the leap runs) REPLACED by this head-only premise on the COPY STEP
+alone: the leap runs are the theorem `parkHalfSix` through `Comp.runG7_sixLeap` (B31's notes 7.2, 7.3:
+`sixNextLC_leapStep`; the rest's goal in `PremG`, `Comp.premG_parkRest`; the rest leaps no more,
+`LeapTwice`, so its run at fuel `2` is `runLC`'s and is in the class by `nextG7_sixKerf`, `nextG7_sixNone`,
+`SixForkPark`, `closed0_n6_ent`), and what is left is `Comp.LeapCopyG`: from the rest's run in the class,
+`copyAll` of the `by`s gives the class's clauses at the parked goal (frame, the front at `o` joined from
+the rest's and the copies', `sem`, `semB`, `ResG`, tags).  EXECUTED through the whole only (B26's sweep:
+the 4,128 leap runs per env through the cons's frame and contract, no failure). -/
+def SixLeapCopy (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
-  ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (spl : ConsWay) (f fp fq : Noun) (q nm c a b : Nomm),
-    HalfAt spl (Nomm.n6 c a b) q nm → MinkCC lib P spl.K f fp fq → hinted env.cod q = some true →
-    SixHead S Map lib env N P fp (Nomm.n6 c a b) → SixAnn lib P fp (Nomm.n6 c a b) →
-    (((Nomm.n6 c a b).pure = true ∧ MinkEq lib P fp (Nomm.n6 c a b)) ∨ hinted env.cod (Nomm.n6 c a b) = some true) →
-    NextGC0 (S := S) (Map := Map) lib N env P fq q →
-    ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Comp.Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
-      {hed tel : Lazy S} {gS g2 g3 : Comp.Gen Map} {nq np : NextL S}, PremG (Map := Map) L th g0 → entries L = [] →
-      ConsGAt true spl L th (runLC env sup (Nomm.n6 c a b)) (runPast env sup (Nomm.n6 c a b) q) region g0 g1 nex
-        hed tel gS g2 g3 nq np →
-      ¬ KerfStep hed a b → ¬ SimpleStep hed a b → ¬ ForkStep hed a b →
-      ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
-        TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+  ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (fp : Noun) (c a b : Nomm),
+    SixHead S Map lib env N P fp (Nomm.n6 c a b) → SixAnn lib P fp (Nomm.n6 c a b) → ∀ {sup : Option Nomm},
+    LeapCopyG (S := S) (Map := Map) lib N P fp env sup c a b
 
 /-- **The `%6` head forking at the parked goal** (NAMED PREMISE, kind C, NOT PROVED; track B28, B27's
 notes 7.2 (a)): a `%6` head of `SixHead` at a flat goal with one entry and the sure part `bunt` (the
@@ -700,8 +701,9 @@ def SixForkPark (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
 at `SixHead`, through `parkHalf_at`: the head kept (`closed0_n6_ent`), parked where it `+kerf`s
 (`Comp.nextG7_sixKerf` at the parked goal, flat by `flatFree_park`), at phase S (`Comp.nextG7_sixNone`),
 where it forks the head-only premise `SixForkPark` (track B28: `runOKGen_consG0` takes the parked label
-re-pointed), and at a leap the premise `ParkSix`. -/
-theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib) :
+re-pointed), and at a leap (track B32) by `Comp.runG7_sixLeap` over the copy-step premise `SixLeapCopy`
+(was the premise `ParkSix`, the cons's run there). -/
+theorem parkHalfSix (lib : Lib) (H6 : SixLeapCopy S Map lib) (HF : SixForkPark S Map lib) :
     ParkHalf S Map lib (fun env N P fp p => SixHead S Map lib env N P fp p ∧ SixAnn lib P fp p) := by
   intro env N P spl f fp fq p q nm hH M hh Hd hk Hq sup0 region0 g00 g10 L0 th0 nex0 G0 hL0 h0
   obtain ⟨c, a, b, fc, fa, fb, rfl, M6, Hc, Ha, Hb, -⟩ := id Hd.1
@@ -727,7 +729,11 @@ theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map
       · left
         obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
         exact fun G' hE hT hr => HF env N P fp c a b Hd.1 G' (by subst hE; exact ⟨⟨hs, _, rfl⟩, hF⟩) hT hr
-      · exact Or.inr (H6 env N P spl f fp fq q nm c a b hH M hh Hd.1 Hd.2 hk Hq G hL CA hK hS hF)) G0 hL0 h0
+      · left
+        obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
+        obtain ⟨code, -, hA⟩ := Hd.2
+        exact fun G' hE hT hr => runG7_sixLeap lib N env M6 Hc Ha0 Hb0 (annot_noAx0 hA) (HF env N P fp c a b Hd.1)
+          (H6 env N P fp c a b Hd.1 Hd.2) G' (by subst hE; exact ⟨⟨hs, _, rfl⟩, hK, hS, hF⟩) hT hr) G0 hL0 h0
 
 /-- **A part of a `%6` of the class** (track B25 as `SixBr`, the branches of a parked `%6` head; track
 BP1's candidate, track B29 the one inductive with the parameter `hd`): pure of `shapeOK` with `hd`
@@ -837,9 +843,10 @@ inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
 /-- **`NextAnn` is in the class at entry-free goals** (the parked half by `parkHalf`: over a pure
 `p` of `consShape` through `NextGCS`, over a hinted `TailAnn` chain through `nextG7_tailAnn`; the
 `%7`s by `closed0_n7`; B23: the parked head of `headF` by `nextG7_headF`, the `%6` by `closed0_n6`;
-B25: the parked `%6` head by the premise `ParkSix`). -/
+B25: the parked `%6` head by the premise `ParkSix`; B32: `parkHalfSix`, the leap by the copy-step premise
+`SixLeapCopy`). -/
 theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
-    {N : Needs} (hcn : CalleeNeeds env N) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib)
+    {N : Needs} (hcn : CalleeNeeds env N) (H6 : SixLeapCopy S Map lib) (HF : SixForkPark S Map lib)
     {P : Noun → Prop}
     {f : Noun} {nm : Nomm} (h : NextAnn lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
   induction h with
@@ -905,7 +912,7 @@ inductive HalfAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
 `tenShape` by `tenShapeG7` (track B22; a premise since B15), or in `NextGC0` with `q`'s results
 entry-free, `entries_tailCalls`), `cm2_done_n6`. -/
 theorem doneGS_halfAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
-    {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib)
+    {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) (H6 : SixLeapCopy S Map lib) (HF : SixForkPark S Map lib)
     {P : Noun → Prop} {f : Noun}
     {nm : Nomm} (h : HalfAnn lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
   induction h with
@@ -1057,8 +1064,9 @@ premise `TenShapeG7` since B15), else `DirFragDone`), the jump at no label by `j
 reads the labels per label (`LabDisj`, in `RunOKGD`), so neither the labels apart (`dirFragLabs`,
 track B19) nor `DirFragHot` (the members with a hinted `%6` test, whose labels repeat, track B17) is
 asked any more.  Track B25: also the named premise `ParkSix` (the parked `%6` head, `NextAnn.six`; at no
-real compile and none of the 84 members); track B28: and `SixForkPark` (that head where it forks, alone). -/
-theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map lib)
+real compile and none of the 84 members); track B28: and `SixForkPark` (that head where it forks, alone);
+track B32: `ParkSix` replaced by `SixLeapCopy` (the copy step of that head where it leaps, alone). -/
+theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (H6 : SixLeapCopy S Map lib)
     (HF : SixForkPark S Map lib) :
     RawNaryD S Map lib (DirFrag lib) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
@@ -1070,7 +1078,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S
   exact ⟨(D CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1, jump_not_label_done hr⟩
 
 /-- **`DirFragHot` holds** (track B20): `rawNaryD_dirFrag` on the class's part with a hinted test. -/
-theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib) :
+theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : SixLeapCopy S Map lib) (HF : SixForkPark S Map lib) :
     DirFragHot S Map lib :=
   fun code bl nm env ord cape data bake s N hok hA hbl hn hf hc h =>
     rawNaryD_dirFrag H H6 HF code bl nm env ord cape data bake s N hok hA hbl hn hf.1 hc h
@@ -1098,7 +1106,7 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #check @SixAnn
 #check @TailAnn.annot
 #check @SixPart.annot
-#check @ParkSix
+#check @SixLeapCopy
 #check @SixForkPark
 #check @SixPart
 #check @SixPart.nextG7
