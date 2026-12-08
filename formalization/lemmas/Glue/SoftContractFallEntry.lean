@@ -327,15 +327,15 @@ end
 section
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **`SoftEntry` from the state the final pass leaves** (both paths of `+to-straight`): the entry
+/-- **`FallEntry` from the state the final pass leaves** (both paths of `+to-straight`): the entry
 need's registers distinct and fixed by `unproxy`, the blocks going down in a rank, and the blocks
 `+coerce-soft` emitted unchanged by the unproxying.  The program is the unproxied blocks. -/
-theorem softEntry_of {lib : Lib} {ρ : Nat → Nat} {g g' : Comp.Gen Map} {nd : Need} {first : Nat}
+theorem fallEntry_of {lib : Lib} {ρ : Nat → Nat} {g g' : Comp.Gen Map} {nd : Need} {first : Nat}
     {c' : Straight Map} (h : toStraightF g'.cond g'.blocks nd first = some c') (dn : NDist nd)
     (hcn : ∀ y, NMem nd y → unproxy g'.cond y = y) (hD : DownRk ρ g'.blocks)
     (hU : ∀ k, g.bo ≤ k → k < g'.bo →
       (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k) :
-    SoftEntry lib g g' nd first c' := by
+    FallEntry lib g g' nd first c' := by
   intro σ O st x args t gul hsp
   let c : Straight Map := ⟨NeedOrd.none, 0, mapVals (unproxyBlob g'.cond) g'.blocks⟩
   have hag' : ∀ k, HoonMap.get c.blocks k = (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) :=
@@ -372,13 +372,13 @@ theorem fallRun_of {lib : Lib} {ρ : Nat → Nat} {b : Bell} {rin : Option Noun}
     (hU : ∀ k, g.bo ≤ k → k < g'.bo →
       (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k) :
     FallRun lib b (needToOrd ned) c' :=
-  fallRun_of_entry h hd dn hl (toStraightF_need _ _ _ _ _ hs) (softEntry_of hs dnd hcn hD hU)
+  fallRun_of_entry h hd dn hl (toStraightF_need _ _ _ _ _ hs) (fallEntry_of hs dnd hcn hD hU)
 
 end
 
-#check @softEntry_of
+#check @fallEntry_of
 #check @fallRun_of
-#print axioms softEntry_of
+#print axioms fallEntry_of
 #print axioms fallRun_of
 
 end Glue
