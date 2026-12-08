@@ -11988,6 +11988,13 @@ import only its theorems.  So:
     destinations, reads of registers below `re` that no guard names).  Column 19 of `MonoLeavesPoisSectCheck`: every
     block outside `D` jumping into `D` is the end of a branch of an enclosing `%6`.  Left: `leap` (the halves'
     need registers inside the old need), the step fields once the calculus has the op class.
+    TRACK H16 (2026-12-09; report `reports-2026-12-09/track-H16.md`): `MonoEntry` is WIRED to its run facts
+    (`Glue/MonoLeavesRun.lean`): `monoEntry_of_run` gives it from `NoRingRead`, `UnaryEnd` and ONE named premise
+    `MonoEntryRun` = `PoisRunEnd` at the members with a `%6` + `RunBrH` + `LiveUndefH` at the members (all at
+    `runLCH env.noRing snd true ~`; S and M, OPEN, EXECUTED), and `classLeaves15_of_end` (moved there) asks
+    `MonoEntryRun` instead of `MonoEntry` (no `EntryFacts` premise left on the H line).  `PoisFam`'s stack law `leap`
+    is PROVED (`poisFam_leap`; `PoisFam.sub` / `.top` take lazy entries UNDER the old ones, `EntUnder`).  Left: the
+    three run facts from `kur_runH`, blocked on the op class (H15, HT2; C10's per-op `Op` is not in this base).
     `LinkedLeft.optPill` is the theorem `optPill_of_inFrag`.  `fix`, `callee`, `oneF`,
     `loop.envIs`, `loop.fdata`: the table's congruences (L1, L3, F1), nobody's; `softContract`,
     `softPess`, `softHinted`: contracts with no class, executed (`softrun.py`), nobody's.
