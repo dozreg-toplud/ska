@@ -428,19 +428,17 @@ theorem kern_walkR [MapKeys Map] {o r : Nat} {laz : Lazy S} {s s' : GenSf Map} (
   have h1 : HoonMap.get s.g.cond s.g.re = Option.none := hcl.none (Nat.le_refl _)
   rw [← h0] at h1; cases h1
 
-/-- **`hkerf` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51k):
-`+kerf` is `dfG_hop` to the fresh `o` (`nex.th`'s target an entry: `hent`), then `+kern` at `o`
+/-- **`hkerf` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51k):
+`+kerf` is `dfG_hop` to the fresh `o`, then `+kern` at `o`
 (`kern_walkR`); `dfGS_hopWalk` over them.  ONE premise `hC`: `CandC` at `KernPx` (KIND: run fact; EXECUTED as
-`candL`, track O51j, 646 of 646 walked calls). -/
-theorem dfGS_kerf [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+`candL`, track O51j, 646 of 646 walked calls).  Track DF2: no `hent`, and no entry in the conclusion. -/
+theorem dfGS_kerf [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hn : NoA nex.th) (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s'))
     (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
-    (hent : GEntry s.g.blocks ((nex.goal, R, γ) :: Gs) nex.th.there)
     (hC : CandC ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s'.g s'.soft
       (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond)) :
     DFG ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧
-      DFSide ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧
-      GEntry s'.g.blocks ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) x.1 := by
+      DFSide ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' := by
   unfold kerfS at e
   obtain ⟨o1, s1, e1', e⟩ := cms_bind_some e
   obtain ⟨g1, e1, rfl⟩ := liftS_some e1'
@@ -470,19 +468,25 @@ theorem dfGS_kerf [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) 
       simp only [treeEs, entries_ofSure]
       exact Iff.rfl)
     (fun e he => by rw [List.mem_singleton] at he; subst he; rw [hbo1, ho1]; exact Nat.lt_succ_self _)
-    D St hent hEp hC
+    D St hEp hC
 
 /-- **`hlazyShut` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51k): a small rider stays; a big
 one is `+kern` at the goal's target `o` (`kern_walkR`; `o` is a target, so no soft key, `DFSt.ent`), the
 rider's tree replaced by `(o, %this r)`: `dfGS_merge`.  ONE premise `hC`: `CandC` at `KernPx` for the run of
-`+kern` (KIND: run fact; EXECUTED as `candL`, track O51j, the 158 walked `+lazy-shut` calls among 646). -/
-theorem dfGS_lazyShut [MapKeys Map] {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ)
+`+kern` (KIND: run fact; EXECUTED as `candL`, track O51j, the 158 walked `+lazy-shut` calls among 646).
+Track DF2: the new top has the fresh register `r` at its target `o`, which is no fresh label; if the old top has a
+register, the old `DFApart` gives the new one (`DFApart.topGain`); if it has none (a big rider all of whose needs are
+`%none`: `+lazy-big` counts nodes), the lemma cannot know that no unmarked target of the rest is or reaches `o`:
+premise `hfr` (KIND: run fact; implied by `DFApart` after the step, EXECUTED as clause `B` of `track-df2/mk3.py`). -/
+theorem dfGS_lazyShut [MapKeys Map] {Γ : Type} [GMark Γ] (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S) (s' : GenSf Map) (e : lazyShutS o laz s = some (x, s'))
     (D : DFG ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s)
     (St : DFSide ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s)
     (hC : ∀ r, kernS o laz s = some (r, s') →
       CandC ((CGoalL.next l0 (jmp0 o), ofSure ⟨Need.this r, HoonSet.empty⟩ :: R, γ) :: Gs) s'.g s'.soft
-        (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond)) :
+        (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond))
+    (hfr : (¬ ∃ x q, TW (elEs ((CGoalL.next l0 (jmp0 o), laz :: R, γ) : GEl S Γ)) x q) →
+      ∀ a ∈ Gs, UnM a → ∀ t ∈ gTgts a.1, ¬ RFrom s.g.blocks t o) :
     DFG ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' ∧ DFSide ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' := by
   simp only [lazyShutS, withSoft] at e
   split at e
@@ -507,7 +511,9 @@ theorem dfGS_lazyShut [MapKeys Map] {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R :
       simp only [treeEs, entries_ofSure]
       exact or_left_comm)
     (fun e he => by rw [List.mem_singleton] at he; subst he; exact St.tgt _ List.mem_cons_self o ht) rfl hEp
-    (hC r e1)
+    (hC r e1) D.mk0
+    (D.apart.topGain (fun _ => D.top _ rfl) (fun _ h => h) fun hreg a ha hua t hta x hx => by
+      rw [List.mem_singleton.mp hx]; exact hfr hreg a ha hua t hta)
 
 /-! ## `+collapse-lazy-atom` (track O51l) -/
 
@@ -754,7 +760,7 @@ target is killed there or (`r` fresh) an orphan's (`OrphA`), every proxy read is
 (`CandC.mono`); `dfSide_walk` with the bomb block new.  ONE premise `hC`: `CandC` at `KernPx` of the walked labels
 (KIND: run fact; EXECUTED as O51j's `candL`, the 145 walked `+collapse-lazy-atom` calls among 646, in the stronger
 form without the orphan exception). -/
-theorem dfGS_collapse [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) (x : Option (Nat × Nat)) (s' : GenSf Map) (hL : LL nex.laz s.g)
     (e : collapseLazyAtomLS nex s = some (x, s'))
     (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
@@ -986,7 +992,8 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy 
       · exact Or.inl h
   have hC' : CandC ((nex.goal, R, γ) :: Gs) s3.g s3.soft E :=
     (hC r o rfl).mono fun k z h => h.elim (fun h => Or.inl h.1) fun h => Or.inr (h.1 ▸ h.2)
-  refine ⟨dfG_neutral D St N A' hX (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) hEp hC', ?_⟩
+  refine ⟨dfG_neutral D St N A' hX (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) hEp hC'
+    (MarkSub.refl _) D.apart, ?_⟩
   refine dfSide_walk St hbody (fun k b hk hb => ?_) (by rw [M.bo]; exact hbo1) (Nat.le_trans hk01 M.le)
     (M.drop.trans hd1) (fun y w l h => ?_) A' (fun k z h => ?_)
     (fun k p y hp hy => (hX k p y hp hy).imp_right fun h => ⟨h.1, h.2.1⟩) (fun _ => Iff.rfl) (fun _ _ h => Or.inl h)

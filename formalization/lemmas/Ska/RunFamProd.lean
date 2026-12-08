@@ -54,7 +54,7 @@ theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : 
     | some p => exact ⟨fun h => h1.1 h.1, fun t h => ⟨h1.2 t h.1, h2 h.2⟩⟩
   swap s h := ⟨F1.swap s h.1, F2.swap s h.2⟩
   shelve s h := ⟨F1.shelve s h.1, F2.shelve s h.2⟩
-  dup0 s hG h := ⟨F1.dup0 s hG h.1, F2.dup0 s hG h.2⟩
+  dup0 s hG h := TpOff.imp2 And.intro (F1.dup0 s hG h.1) (F2.dup0 s hG h.2)
   enter s h := by
     obtain ⟨γ, h1⟩ := F1.enter s h.1
     obtain ⟨_, h2⟩ := F2.enter s h.2

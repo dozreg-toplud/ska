@@ -30,33 +30,42 @@ at the old top `E`, the new top `E'` at `bo`, the rest `Gs`, the state `s` befor
   `NoLiveGs` (`+re`'s registers; `%11`'s token, `%mean`'s sub-need, read by the epilogue, are not `Untouched`);
 * `jmp` (c): every jump goes to a target of `E` or to a label below `bo` outside every soft region (`OutL`), and
   what is live there with the new kills, not killed at `bo` and not defined by `b`, is live at a target of `E`
-  it reaches with the old kills (`LiveOut`);
-* `hjt` (d): every target of `Gs` that a target of `E` reaches is no entry after the step (`NotEntry`: a jump of `b`
-  or another target of `Gs` reaches it; track O51v: the bomb block of `%0 0` drops a `+fork` kid's target, which
-  hops to the join);
-* `drop` (e): the goal's entries off its targets are in `E'`'s trees or reached only from `NotEntry` targets of `Gs`, or
+  it reaches with the old kills (`LiveOut`); track DF2 (`dfG_emitBlk`'s `hjo`): a jump that is not to a target of
+  `E` is to no target of an unmarked element of `Gs` with a register and reaches none;
+* `drop` (e): the goal's entries off its targets are in `E'`'s trees, or at a label that no target of an unmarked
+  element of `Gs` is or reaches (track DF2; was: reached only from `NotEntry` targets of `Gs`), or
   orphans after the step (`OrphA`; track O51v: at 2 of the 180 `%0 0` bombs a node of the dropped lazy is reached
   from an entry of `Gs`, its register live there after the step);
-* `hent`: every target of `E` is an entry of `E :: Gs`;
 * `soft0`: a stack with no target has no soft entry.
+Track DF2: the fields `hent` (every target of `E` an entry of `E :: Gs`: FALSE, `DFStepOpen.ent`) and `hjt` (the
+dropped targets no entry after the step; `dfG_emitBlk` no longer asks it) are gone; `jmp`'s third part and `drop`'s
+second alternative in this form were NOT executed before the proof (they are now: the FINDING below).
 EXECUTED (scratch `track-o51/u/u4.lean`, log `u4.log`; runner = O51n's `m5.lean` with `tailCk` at the 20 block
 sites of `runS` / `callS`): at all 2682 blocks of the registered compiles (1926) and the 396 witnesses (756),
 every field holds (run equality: 0 bad).  `u1.log`: `LiveOut` without the block's definitions excluded fails at
 667 blocks (`pro`); `u2.log`, `u3.log`: `NoLiveGs` without `PendK` fails at 47 (a key of the new register live
-at an outer `+fork`'s kid target). -/
-structure TailRun {Γ : Type} (E E' : GEl S Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (b : Blob) : Prop where
+at an outer `+fork`'s kid target).  **FINDING (track DF2, EXECUTED, scratch
+`track-df2/mk6.py`, `t6h.log`, `t6s.log`, `t6r.log`): the field `drop` is FALSE as stated** at 10 `%4` tail blocks (26
+registers) of 1500 random nomms (0 at the 501 registered compiles and the 396 witnesses): the run is in a branch of a
+`+fork`, the dropped register sits at a fork label of the top's lazy that the unmarked sibling kid's target reaches, it
+is in no tree, no req need and no key after the step, but it is no orphan: the block at that label itself defines it
+(first shape: `xq=[(37,21)] tE=[32] stack=[nt0, PbR] mk=[false,true] tg=[[31],[30]]`).  The form before track DF2
+(`NotEntry`) fails at the same blocks.  A fourth alternative, "the block at `x` defines `q`", holds at all of them; it
+is NOT stated or proved yet.  `jmp`'s third part: 0 failures (77 `tail` blocks with a jump off the old top's targets,
+all in the random corpus). -/
+structure TailRun {Γ : Type} [GMark Γ] (E E' : GEl S Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (b : Blob) : Prop where
   hdl : ∀ d ∈ blockDefs b, NoLiveGs E Gs s d
   hdf : ∀ d ∈ blockDefs b, d < s.g.re ∧ HoonMap.get s.g.cond d = Option.none
   hrd : ∀ z, BlockRF b z → z < s.g.re ∧ TW (elEs E') s.g.bo (unproxy s.g.cond z)
   regs : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨
     (q < s.g.re ∧ HoonMap.get s.g.cond q = Option.none ∧ NoLiveGs E Gs s q)
   jmp : ∀ j ∈ getJmps b.fin, (j.there ∈ gTgts E.1 ∨ (j.there < s.g.bo ∧ OutL s j.there)) ∧
-    LiveOut E E' Gs s b j.there
-  hjt : ∀ t ∈ gTgts E.1, ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, RFrom s.g.blocks t t' → NotEntry Gs s b t'
+    LiveOut E E' Gs s b j.there ∧
+    (j.there ∉ gTgts E.1 → ∀ e ∈ Gs, UnM e → (∃ x q, TW (elEs e) x q) →
+      ∀ x ∈ gTgts e.1, ¬ RFrom s.g.blocks j.there x)
   drop : ∀ x q, TW (gTree E.1) x q → x ∉ gTgts E.1 → TW (elEs E') x q ∨
-    (∀ e ∈ Gs, ∀ t ∈ gTgts e.1, RFrom s.g.blocks t x → NotEntry Gs s b t) ∨
+    (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
     OrphA (E' :: Gs) { s.g with re := s.g.re, bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q
-  hent : ∀ t ∈ gTgts E.1, GEntry s.g.blocks (E :: Gs) t
   soft0 : (∀ e ∈ E :: Gs, gTgts e.1 = []) → ∀ p c, HoonMap.get s.soft p = some c → False
 
 /-- **`tail`'s new top away from its target**: only the riders' entries, the old riders'. -/
@@ -96,12 +105,12 @@ theorem tailV3 {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {sur : S
     · exact Or.inl ⟨e, List.mem_append_right _ (List.mem_flatMap.mpr ⟨l, List.mem_append_right _ hl,
         List.mem_append_right _ he⟩), h1, h2⟩
 
-/-- **`htail` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51u):
+/-- **`htail` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51u):
 `dfG_emitBlk` / `dfSide_emitBlk` at `E := (G, R)`, `E' := (%next (sur o) o, rs o ++ R)`, `re' := re`, `U` the new
 top's registers at `bo` that no old tree has (`TailRun.regs`), under the run facts `TailRun`; `hss` from
-`DFSt.sese` at a target of the stack, or `soft0`; the new target `o` is an entry (every jump targets a label
-below it, `gEntry_of_jmpBelow`). -/
-theorem dfGS_tail [MapKeys Map] {Γ : Type} (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S))
+`DFSt.sese` at a target of the stack, or `soft0`.  Track DF2: the new top has the old top's ghost, unmarked
+(`DFG.mk0`); the conclusion "the new target is an entry" is gone (nothing reads it). -/
+theorem dfGS_tail [MapKeys Map] {Γ : Type} [GMark Γ] (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S))
     (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hp : b.par = [])
     (hj : ∀ j ∈ getJmps b.fin, NoA j) (s : GenSf Map) (o : Nat) (s' : GenSf Map)
     (e : liftS (emit b : CM Map Nat) s = some (o, s'))
@@ -109,8 +118,7 @@ theorem dfGS_tail [MapKeys Map] {Γ : Type} (b : Blob) (sur : Nat → Sure S) (r
     (T : TailRun ((G, R, γ) : GEl S Γ)
       (CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo), (rs s.g.bo).map ofSure ++ R, γ) Gs s b) :
     DFG ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
-      DFSide ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
-      GEntry s'.g.blocks ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) o := by
+      DFSide ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   obtain ⟨rfl, rfl⟩ := emit_eq e' St.drop
   have hss : ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c := fun p c hc => by
@@ -123,23 +131,20 @@ theorem dfGS_tail [MapKeys Map] {Γ : Type} (b : Blob) (sur : Nat → Sure S) (r
   refine ⟨dfG_emitBlk (re' := s.g.re) (U := fun q => TW (elEs ((CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo),
       (rs s.g.bo).map ofSure ++ R, γ) : GEl S Γ)) s.g.bo q ∧ q < s.g.re ∧ HoonMap.get s.g.cond q = Option.none ∧
       NoLiveGs ((G, R, γ) : GEl S Γ) Gs s q) hp T.hdf T.hdl (fun z hz => Or.inl (T.hrd z hz).2)
-    (fun j hj' => ⟨hj j hj', (T.jmp j hj').1, (T.jmp j hj').2⟩) T.hjt rfl (Nat.le_refl _) D St T.hent hss
+    (fun j hj' => ⟨hj j hj', (T.jmp j hj').1, (T.jmp j hj').2.1⟩) (fun j hj' => (T.jmp j hj').2.2) rfl
+    (Nat.le_refl _) D St D.mk0 hss
     (fun _ h => ⟨h.1, h.2.2.1, h.2.2.2⟩) (fun x q hx h => tailV1 x q hx h)
     (fun q hq => (T.regs q hq).imp_right fun h => ⟨Or.inr ⟨hq, h⟩, h.1⟩)
     (fun x q h => tailV3 T.drop x q h),
     dfSide_emitBlk hp (fun d hd => (T.hdf d hd).1) (fun z hz => (T.hrd z hz).1) hjb rfl (Nat.le_refl _) St hss
-      (fun x q hx h => tailV1 x q hx h) (fun q hq => (T.regs q hq).imp_right And.left),
-    gEntry_of_jmpBelow fun k b' j hb' hj' => ?_⟩
-  rcases get_put_cases hb' with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
-  · exact hjb j hj'
-  · exact St.jmp k b' j hb0 hj'
+      (fun x q hx h => tailV1 x q hx h) (fun q hq => (T.regs q hq).imp_right And.left)⟩
 
 /-- **`htailBond` of `kuStepsGS_of` at `DFG` (`Nw = true`), with `DFSide` kept** (track O51u): `tailBondS` is
 `tail` (`dfGS_tail` at `sur`, no new rider), then at an entry `c` `+soft-new` and `+soft-bond` at the fresh
 label (`dfGS_newBond`; its premise `FreshT` holds: every jump targets a label below the fresh one, and so does
 every target of the stack, `DFSide`), and with no entry nothing (the fresh label is the new top's target, so no
 soft key, `DFSt.ent`).  Same ONE premise `TailRun` as `dfGS_tail`. -/
-theorem dfGS_tailBond [MapKeys Map] {Γ : Type} (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat)
+theorem dfGS_tailBond [MapKeys Map] {Γ : Type} [GMark Γ] (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat)
     (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hp : b.par = [])
     (hj : ∀ j ∈ getJmps b.fin, NoA j) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : tailBondS (Map := Map) b c sur region s = some (x, s'))
@@ -148,7 +153,7 @@ theorem dfGS_tailBond [MapKeys Map] {Γ : Type} (b : Blob) (c : Option SoftCall)
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   unfold tailBondS at e
   obtain ⟨o, s1, e1, e⟩ := cms_bind_some e
-  obtain ⟨D1, St1, -⟩ := dfGS_tail b (fun _ => sur) (fun _ => []) G R γ Gs hp hj s o s1 e1 D St T
+  obtain ⟨D1, St1⟩ := dfGS_tail b (fun _ => sur) (fun _ => []) G R γ Gs hp hj s o s1 e1 D St T
   have ho : o = s.g.bo ∧ s1.g.bo = s.g.bo + 1 := by
     obtain ⟨g', e', rfl⟩ := liftS_some e1
     obtain ⟨rfl, rfl⟩ := emit_eq e' St.drop
@@ -195,7 +200,7 @@ at the pre-state, after the field's own premises). -/
 
 /-- **`htail` of `kuStepsGS_of` at `DFG ∧ DFSide`** (track O51v): `dfGS_tail` at every `tail` step; ONE premise
 `hT`: `TailRun` at the pre-state with the new top at `bo` (KIND: run fact, EXECUTED, see `TailRun`). -/
-theorem dfGS_htail [MapKeys Map] {Γ : Type}
+theorem dfGS_htail [MapKeys Map] {Γ : Type} [GMark Γ]
     (hT : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → TailJ G b s.g →
       (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
@@ -208,13 +213,12 @@ theorem dfGS_htail [MapKeys Map] {Γ : Type}
       DFG ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
         DFSide ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' :=
   fun b sur rs G R γ Gs hp hj s o s' htj hre e i =>
-    (dfGS_tail b sur rs G R γ Gs hp hj s o s' e i.1 i.2 (hT b sur rs G R γ Gs s hp hj htj hre i.1 i.2)).imp_right
-      And.left
+    dfGS_tail b sur rs G R γ Gs hp hj s o s' e i.1 i.2 (hT b sur rs G R γ Gs s hp hj htj hre i.1 i.2)
 
 /-- **`htailBond` of `kuStepsGS_of` at `DFG ∧ DFSide`, `Nw = true`** (track O51v): `dfGS_tailBond` at every
 `tailBond` step; ONE premise `hT`: `TailRun` at the pre-state with the new top at `bo` (KIND: run fact, EXECUTED,
 see `TailRun`).  At `Nw = false` the field is `trivial`. -/
-theorem dfGS_htailBond [MapKeys Map] {Γ : Type} {Rq : Map SoftCall → List Nat} {Rk : SixRunK S Map}
+theorem dfGS_htailBond [MapKeys Map] {Γ : Type} [GMark Γ] {Rq : Map SoftCall → List Nat} {Rk : SixRunK S Map}
     (hT : ∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
       TailJ G b s.g → NewLab c s.g → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →

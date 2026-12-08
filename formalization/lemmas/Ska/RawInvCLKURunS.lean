@@ -988,6 +988,13 @@ the top predicate `Tp` of `GFam` a family tells the pending element from the ele
   | none, γ => γ
   | some f, γ => f γ
 
+/-- **The ghost of the parked goal** of a `%6` at a goal with no register (track DF2, CALC-DF): `γ` with no top
+predicate (the default; the goal is pushed twice by `GFam.dup0`), the mark `pmG Pm γ` under one (the goal is parked by
+`KUStepsG.park`). -/
+@[reducible] def pkG {Γ : Type} : Option (Γ → Prop) → Option (Γ → Γ) → Γ → Γ
+  | none, _, γ => γ
+  | some _, Pm, γ => pmG Pm γ
+
 /-- **A field asked only at a ghost law** (track C9w): `True` at the default `none`. -/
 @[reducible] def PdOn {Γ : Type} : Option (Γ → Nat → Γ) → Prop → Prop
   | none, _ => True
@@ -1264,8 +1271,14 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     (Gs : List (GEl S Γ)), BlobOk Hh b0 Option.none Op → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk Hh b Option.none Op →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → (Nr = true → sarG G = []) → ∀ (s : σ) y s1 n s',
     lf (emit b0 : CM Map Nat) s = some (y, s1) → lf (emit b : CM Map Nat) s1 = some (n, s') →
-    OkSel Ok (π s) b0.body (OkSel Ok (π s1) b.body (I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)) →
+    OkSel Ok (π s) b0.body (OkSel Ok (π s1) b.body (I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, pkG Tp Pm γ) :: Gs) s)) →
     TpImp Tp γ1 (TpImp Tp γ (I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'))
+  /-- Track DF2 (CALC-DF): under a top predicate the goal of a `%6` at a goal with no register is parked with the mark
+  `pmG Pm` (two copies with no rider on top of it), in place of `GFam.dup0` twice; `hopJoin` takes the mark off.
+  `True` at the default `Tp = none`. -/
+  park : ∀ {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ), (∀ laz th, G ≠ CGoalL.next laz th) →
+    I ((G, R, γ) :: Gs) s → TpOn Tp (I ((G, [], γ) :: (G, [], γ) :: (G, R, pmG Pm γ) :: Gs) s) := by
+      exact fun _ _ _ => trivial
   pastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)),
     KeepI π (I ((G, laz :: R, γ) :: Gs)) (fun _ => True) [] (lf (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD

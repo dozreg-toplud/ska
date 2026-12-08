@@ -58,7 +58,7 @@ theorem cond_re_none {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DFS
 
 /-- **`DFG` and `DFSide` through `+proxy r o`** (track O51p), at any stack, `r` below `re`: a neutral step
 (`dfG_neutral`): no block changes, the one new key `re` was no key. -/
-theorem dfGS_proxy [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} {r o p : Nat}
+theorem dfGS_proxy [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s s' : GenSf Map} {r o p : Nat}
     (e : liftS (proxy r o : CM Map Nat) s = some (p, s')) (D : DFG Gs s) (St : DFSide Gs s) (hr : r < s.g.re) :
     DFG Gs s' ∧ DFSide Gs s' ∧ p = s.g.re ∧ s'.g.re = s.g.re + 1 ∧ s'.g.blocks = s.g.blocks ∧
       s'.g.bo = s.g.bo ∧ s'.soft = s.soft ∧ (∃ tag, HoonMap.get s'.g.cond p = some (r, tag)) ∧
@@ -86,7 +86,7 @@ theorem dfGS_proxy [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenS
     read := fun k z h => (h : False).elim
     jmp := fun k b' hk hb' => absurd (St.lab k b' hb') (Nat.not_lt.mpr hk) }
   have D1 := dfG_neutral D St N (ReqGrow.refl _ s.soft) (fun _ _ _ h => absurd h List.not_mem_nil) (fun _ => Iff.rfl)
-    (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) (fun _ _ h => h.elim) (candC_false _ _ _)
+    (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) (fun _ _ h => h.elim) (candC_false _ _ _) (MarkSub.refl _) D.apart
   refine ⟨D1, ?_, rfl, rfl, rfl, rfl, rfl, ⟨tag, by simp [HoonMap.get_put]⟩, fun k hk => by simp [HoonMap.get_put, hk]⟩
   exact {
     drop := St.drop
@@ -157,35 +157,16 @@ theorem SoftSese.on {P : Nat → Prop} {bl bl' : Map Blob} {e o : Nat} {c : Soft
     · rw [hs k hk] at hb'; exact hpl k b' j' hb' hj' r
     · exact absurd (by rw [r]; exact hp) (hn k b' j' hk hb' hj')
 
-/-- **The entries of two stacks with the same targets, in blocks that agree on `P`**, `P` closed under the
-jumps and holding at every target. -/
-theorem gEntry_on {Γ Γ' : Type} {P : Nat → Prop} {bl bl' : Map Blob} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')}
-    (hs : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
-    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there)
-    (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
-    (hP : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, P t) (t : Nat) : GEntry bl' Gs' t ↔ GEntry bl Gs t := by
-  have hj' := closed_of_agree hs hj
-  constructor
-  · intro h e he t' ht' b j hb hjm hr
-    obtain ⟨e', he', ht''⟩ := (htg t').mpr ⟨e, he, ht'⟩
-    have hPt := hP e he t' ht'
-    exact h e' he' t' ht'' b j (by rw [hs t' hPt]; exact hb) hjm
-      (rFrom_of_below (bl := bl') (bl' := bl) (fun k hk => (hs k hk).symm) hj' hr (hj t' b j hPt hb hjm))
-  · intro h e he t' ht' b j hb hjm hr
-    obtain ⟨e', he', ht''⟩ := (htg t').mp ⟨e, he, ht'⟩
-    have hPt := hP e' he' t' ht''
-    have hb0 : HoonMap.get bl t' = some b := by rw [← hs t' hPt]; exact hb
-    exact h e' he' t' ht'' b j hb0 hjm (rFrom_of_below hs hj hr (hj t' b j hPt hb0 hjm))
-
 /-- **`DFG` and `DFSide` through blocks put in an ISOLATED zone `U`** (track O51p): the blocks change only at
 `U`; in the new blocks a jump is into `U` exactly when it is from `U` (no block off `U` jumps in, the new
 blocks jump only within `U`); no target of the stack and no soft label in `U`; the new blocks read first and
 define registers below the new `re`, and define tree registers of the stack or fresh ones; `cond` and the soft
 map are kept.  The stack may grow by FRESH registers at labels of `U` (`W1`), keeping its trees off `U`
-(`W2`) and its targets.  No path from a label off `U` enters `U`, so liveness, paths, entries and the soft
-regions from the stack's targets are the old ones.  Instances: the nested `+fork-sure` at labels reserved
+(`W2`) and its targets.  No path from a label off `U` enters `U`, so liveness, paths and the soft
+regions from the stack's targets are the old ones.  Track DF2: the marks of `Gs'` are those of `Gs` (`hM`) and
+`Gs'` is apart in the old blocks (`hap`), as in `dfG_neutral`.  Instances: the nested `+fork-sure` at labels reserved
 for an island, and the island's `%brz` (`dfGS_forkSureAt`, `dfGS_brz`). -/
-theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map} {U : Nat → Prop}
+theorem dfGS_iso [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map} {U : Nat → Prop}
     (D : DFG Gs s) (St : DFSide Gs s)
     (hsf : s'.soft = s.soft) (hcd : s'.g.cond = s.g.cond) (hdr : s'.g.drop = s.g.drop)
     (hre : s.g.re ≤ s'.g.re) (hbo : s.g.bo ≤ s'.g.bo)
@@ -200,7 +181,8 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
       (∃ y, d ∈ elsV Gs y) ∨ s.g.re ≤ d)
     (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
     (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (U x ∧ s.g.re ≤ q ∧ q < s'.g.re))
-    (W2 : ∀ x q, ¬ U x → q ∈ elsV Gs x → q ∈ elsV Gs' x) :
+    (W2 : ∀ x q, ¬ U x → q ∈ elsV Gs x → q ∈ elsV Gs' x)
+    (hM : MarkSub Gs Gs') (hap : DFApart s.g.blocks Gs') :
     DFG Gs' s' ∧ DFSide Gs' s' := by
   obtain ⟨g', sf⟩ := s'
   dsimp only at hsf hcd hdr hre hbo hsame hiso hlab hjmp hUb hment hdef W1 ⊢
@@ -234,7 +216,7 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
     intro bl' hp' e he t ht hen z hl
     dsimp only at hp' hen hl ⊢
     rw [hcd] at hl ⊢
-    obtain ⟨e0, he0, ht0⟩ := (htg t).mp ⟨e, he, ht⟩
+    obtain ⟨e0, he0, hen0, ht0⟩ := hM.un e he t ht hen
     have htU : ¬ U t := hUt e0 he0 t ht0
     obtain ⟨bl, hp⟩ := post_exists (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks
     have hAg : ∀ k, ¬ U k → HoonMap.get (mapVals (augBlob (keysTo s.g.cond)) bl') k =
@@ -247,7 +229,6 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
       obtain ⟨b0, hb0, ef⟩ := Option.map_eq_some_iff.mp e1.symm
       exact hjN k b0 j hk hb0 (by rw [ef]; exact hjm)
     have hAj' := closed_of_agree hAg hAj
-    have hen0 : GEntry s.g.blocks Gs t := (gEntry_on hsame hjN htg hUt t).mp hen
     have hl1 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) (fun x y => unproxy s.g.cond y ∈ elsV Gs' x) t z :=
       liveK_of_below hAg hAj hl htU
     have hl2 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) (fun x y => unproxy s.g.cond y ∈ elsV Gs x) t z :=
@@ -264,9 +245,9 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
         · exact (h3 x).1 hm
         · omega
     · right
-      obtain ⟨e3, he3, ht3⟩ := (htg t2).mpr ⟨e2, he2, ht2⟩
+      obtain ⟨e3, he3, hn3, ht3⟩ := hM.pe e2 he2 hn2 t2 ht2
       have ht2U : ¬ U t2 := hUt e2 he2 t2 ht2
-      refine ⟨hu, e3, he3, t2, ht3, fun h' => hn2 ((gEntry_on hsame hjN htg hUt t2).mp h'),
+      refine ⟨hu, e3, he3, t2, ht3, hn3,
         rFrom_of_below (fun k hk => (hsame k hk).symm) (closed_of_agree hsame hjN) hr2 htU, ?_⟩
       have hl4 := liveK_of_below (fun k hk => (hAg k hk).symm) hAj' hl3 ht2U
       exact LiveK.mono_on hl4 fun x hx hk => by
@@ -274,7 +255,8 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
         · exact hk
         · exact absurd hU (rFrom_closed hAj' hx ht2U)
   refine ⟨⟨⟨fun y hy => ?_, fun y hy => ?_, fun k b j c hb hj hc => ?_, fun e he t ht => ?_,
-    fun e he t ht o c hc => ?_⟩, orph⟩, ?_⟩
+    fun e he t ht o c hc => ?_⟩, orph,
+    hap.blocks fun e he t ht x hr => rFrom_of_below hsame hjN hr (hUt' e he t ht), hM.top D.top⟩, ?_⟩
   · rcases hdefd y hy with h | ⟨-, h⟩
     · exact Nat.lt_of_lt_of_le (D.defLt y h) hre
     · exact h
@@ -370,8 +352,9 @@ theorem forkSure_gen {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : S
 reserved below `bo` with no block, into which no block jumps, none a target or a soft label: the zone
 `o0, o1, bo, o` is isolated (`dfGS_iso`).  The join defines the sure need's registers, trees of the stack
 (`hP`: in `+fork`'s loop, the entry's own tree); the stack may grow by the kids' fresh registers at `o0`,
-`o1` (`W1`).  After it the zone is isolated in the new blocks (`iso`), for the island's `%brz`. -/
-theorem dfGS_forkSureAt [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map} {sur : Sure S}
+`o1` (`W1`).  After it the zone is isolated in the new blocks (`iso`), for the island's `%brz`.  Track DF2: `hM`,
+`hap` as in `dfGS_iso`. -/
+theorem dfGS_forkSureAt [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map} {sur : Sure S}
     {o o0 o1 : Nat} {p : Sure S × Sure S}
     (e : liftS (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) s = some (p, s'))
     (D : DFG Gs s) (St : DFSide Gs s)
@@ -385,7 +368,8 @@ theorem dfGS_forkSureAt [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s 
     (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
     (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (x = o0 ∧ q ∈ flattenNeed p.1.ned) ∨
       (x = o1 ∧ q ∈ flattenNeed p.2.ned))
-    (W2 : ∀ x q, x ≠ o0 → x ≠ o1 → x ≠ s.g.bo → x ≠ o → q ∈ elsV Gs x → q ∈ elsV Gs' x) :
+    (W2 : ∀ x q, x ≠ o0 → x ≠ o1 → x ≠ s.g.bo → x ≠ o → q ∈ elsV Gs x → q ∈ elsV Gs' x)
+    (hM : MarkSub Gs Gs') (hap : DFApart s.g.blocks Gs') :
     DFG Gs' s' ∧ DFSide Gs' s' ∧
       (∀ x, x ∈ flattenNeed p.1.ned ∨ x ∈ flattenNeed p.2.ned → s.g.re ≤ x ∧ x < s'.g.re) ∧
       s.g.re ≤ s'.g.re ∧ s'.g.bo = s.g.bo + 1 ∧ s'.g.cond = s.g.cond ∧ s'.soft = s.soft ∧
@@ -438,7 +422,7 @@ theorem dfGS_forkSureAt [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s 
         exact iff_of_true (by simp [U]) (by simp [U, jmp0])
   have hreS : s.g.re ≤ s'.g.re := hre
   refine (fun h => ⟨h.1, h.2, hfr, hre, hgbo, hgcd, hsf, hbl0, hiso⟩) (dfGS_iso (U := U) D St hsf ?_ ?_ hreS ?_ hsame hiso ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    htg ?_ ?_)
+    htg ?_ ?_ hM hap)
   · exact hgcd
   · exact hgdr
   · rw [hgbo]; exact Nat.le_succ _
@@ -527,7 +511,7 @@ theorem DFSide.softLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (St : D
 isolated in the old blocks (`hZ`; after `dfGS_forkSureAt` and the nested islands), none of it a target or a soft
 label, `py` below `re`: the `%brz` at the fresh label `i1` jumps into the zone, so the island `PC i1 k0 k1 bj o2`
 is isolated in the new blocks (`iso`, `dfGS_island`'s `hbw`). -/
-theorem dfGS_brz [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} {py k0 k1 bj o2 i1 : Nat}
+theorem dfGS_brz [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s s' : GenSf Map} {py k0 k1 bj o2 i1 : Nat}
     (e : liftS (emit ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩ : CM Map Nat) s = some (i1, s'))
     (D : DFG Gs s) (St : DFSide Gs s)
     (hZ : ∀ k b (j : Jmp), HoonMap.get s.g.blocks k = some b → j ∈ getJmps b.fin →
@@ -572,7 +556,7 @@ theorem dfGS_brz [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf 
         rcases hj with rfl | rfl <;> exact iff_of_true (Or.inr rfl) (by simp [U, PC, jmp0])
   refine (fun h => ⟨h.1, h.2, rfl, hgbo, hgre, hgcd, hsf, hbl, hiso⟩)
     (dfGS_iso (U := U) (Gs' := Gs) D St hsf hgcd hgdr (by rw [hgre]; exact Nat.le_refl _) (by rw [hgbo]; exact Nat.le_succ _) hsame hiso
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ _ h => h))
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ _ h => h) (MarkSub.refl _) D.apart)
   · intro k b hk
     rw [hgbo]
     rcases hcase k b hk with ⟨-, hk1⟩ | ⟨rfl, -⟩
@@ -623,9 +607,9 @@ theorem dfGS_brz [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf 
 in place, `o2` still empty; the zone from `B0` on, `a`, the soft labels and the targets below it, `a` no soft
 head and no `last`; `rc` below `re`, undefined modulo `unproxy` and of no tree and no req need (the forked
 register: an orphan); no original of `cond` a kid's register.  The stack before (`Gs`) and after (`Gs'`) as in
-`dfGS_island`.  In `forkBonds` the three steps are consecutive; `forkForks` interleaves two entries' steps, each
+`dfGS_island` (track DF2: with `hM`, `hap` at the blocks before).  In `forkBonds` the three steps are consecutive; `forkForks` interleaves two entries' steps, each
 of which is `dfGS_proxy`, `dfGS_brz`, `dfGS_island` alone. -/
-theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2 s3 : GenSf Map}
+theorem dfGS_close [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)} {s s1 s2 s3 : GenSf Map}
     {rc a k0 k1 bj o2 py i1 B0 : Nat} {A0 A1 P : List Nat} {u : Unit}
     (e1 : liftS (proxy rc a : CM Map Nat) s = some (py, s1))
     (e2 : liftS (emit ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩ : CM Map Nat) s1 = some (i1, s2))
@@ -647,7 +631,8 @@ theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2
     (hA0 : ∀ q ∈ A0, q ∈ elsV Gs k0) (hA1 : ∀ q ∈ A1, q ∈ elsV Gs k1)
     (hni : ∀ q, q ∉ elsV Gs bj ∧ q ∉ elsV Gs o2)
     (hko : ∀ r w l, HoonMap.get s.g.cond r = some (w, l) → w ∉ elsV Gs k0 ∧ w ∉ elsV Gs k1)
-    (hrc : rc < s.g.re) (hrcD : ¬ Defd (unpM s.g) rc) (hrcV : ∀ x, rc ∉ elsV Gs x ∧ rc ∉ softV s.soft x) :
+    (hrc : rc < s.g.re) (hrcD : ¬ Defd (unpM s.g) rc) (hrcV : ∀ x, rc ∉ elsV Gs x ∧ rc ∉ softV s.soft x)
+    (hM : MarkSub Gs Gs') (hap : DFApart s.g.blocks Gs') :
     DFG Gs' s3 ∧ DFSide Gs' s3 := by
   obtain ⟨D1, St1, rfl, hre1, hbl1, hbo1, hsf1, ⟨tag, hpy1⟩, hcd1⟩ := dfGS_proxy e1 D St hrc
   have hZl : ∀ x, x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2 → x < s.g.bo := by
@@ -700,7 +685,13 @@ theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2
     (by rw [g2 _ (Or.inr (Or.inl rfl))]; exact hk1) (by rw [g2 _ (Or.inr (Or.inr (Or.inl rfl)))]; exact hbj)
     (by rw [g2 _ (Or.inr (Or.inr (Or.inr rfl)))]; exact ho2) (by rw [hbo2, hbo1]; exact Nat.lt_succ_of_lt ho2L)
     (fun k b j hb hj hp => (hiso2 k b j hb hj).mpr hp) (fun x hx => ?_) haB
-    (fun o c hc => by rw [hsf2, hsf1] at hc; exact hsB o c hc) htB htg hv hva hA0 hA1 (fun q => ?_) ?_ ?_
+    (fun o c hc => by rw [hsf2, hsf1] at hc; exact hsB o c hc) htB htg hv hva hA0 hA1 (fun q => ?_) ?_ ?_ hM
+    (hap.blocks fun e he t ht x hr => ?_)
+  rotate_right
+  · obtain ⟨e0, he0, ht0⟩ := (htg t).mp ⟨e, he, ht⟩
+    rw [hbl2, hbl1, hbo1] at hr
+    exact rFrom_of_below (P := fun k => k < s.g.bo) (fun k hk => get_put_ne (Nat.ne_of_lt hk))
+      (fun k b j _ hb hj => St.jmp k b j hb hj) hr (St.tgt e0 he0 t ht0)
   · rcases hx with hx | rfl
     · exact hZB x hx
     · rw [hbo1]; exact hB0
@@ -718,7 +709,7 @@ theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2
 /-! ## The label steps and the frame of an isolated zone -/
 
 /-- **`DFG` and `DFSide` where only `bo` grows (and the tags change)**: `oo`, `+copy-tag` (`DFG.of_same`). -/
-theorem dfGS_bo {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (D : DFG Gs s) (St : DFSide Gs s)
+theorem dfGS_bo {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s s' : GenSf Map} (D : DFG Gs s) (St : DFSide Gs s)
     (hs : s'.soft = s.soft) (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s'.g.re = s.g.re)
     (hd : s'.g.drop = s.g.drop) (hbo : s.g.bo ≤ s'.g.bo) : DFG Gs s' ∧ DFSide Gs s' := by
   refine ⟨D.of_same hs hb hc hr, ?_⟩
@@ -755,7 +746,6 @@ theorem iso_keep {Z : Nat → Prop} {bl bl' : Map Blob}
 #check @softReg_closed
 #check @softReg_on
 #check @SoftSese.on
-#check @gEntry_on
 #check @dfGS_iso
 #check @forkSure_gen
 #check @dfGS_forkSureAt

@@ -128,7 +128,7 @@ blocks kept, the soft map grown by `c` at a key `o` that had none and that no el
 its structural facts from every target (`hse`), entered from its head only (`hin`), its head a hop to it
 (`hhd`), its key, `last` and `plain` below `bo` (`hlt`).  No virtual op and no virtual parameter is new
 (`vOpsL_putNil`), so `DFOrph` is kept (`liveK_post_congr` both ways). -/
-theorem dfGS_softPut [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {g : Comp.Gen Map} {sf sf' : Map SoftCall} {o : Nat}
+theorem dfGS_softPut [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {g : Comp.Gen Map} {sf sf' : Map SoftCall} {o : Nat}
     {c : SoftCall} (D : DFG Gs ⟨g, sf⟩) (St : DFSide Gs ⟨g, sf⟩)
     (hg : ∀ k, HoonMap.get sf' k = if k = o then some c else HoonMap.get sf k) (hn : HoonMap.get sf o = Option.none)
     (hr : c.req = []) (hnt : ∀ e ∈ Gs, o ∉ gTgts e.1)
@@ -163,7 +163,7 @@ theorem dfGS_softPut [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {g : Comp.
         rw [mem_defsOf_augOps_iff] at h ⊢
         exact h.imp (V x y).2.1.mp fun ⟨w, hw, hy⟩ => ⟨w, (V x w).2.1.mp hw, hy⟩) h
   refine ⟨⟨⟨D.defLt, fun y hy => D.unp y (hy.imp_right fun ⟨z, hz⟩ => ⟨z, hz.imp_right (V z y).2.2.mp⟩),
-    fun k b j c' hb hj hc' => ?_, fun e he t ht => ?_, fun e he t ht p c' hc' => ?_⟩, ?_⟩, ?_⟩
+    fun k b j c' hb hj hc' => ?_, fun e he t ht => ?_, fun e he t ht p c' hc' => ?_⟩, ?_, D.apart, D.top⟩, ?_⟩
   · rcases hk _ _ hc' with ⟨he, rfl⟩ | ⟨-, hc0⟩
     · simp only [unpM, get_mapVals] at hb
       obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
@@ -283,7 +283,7 @@ since every jump is below them), `+set-tag`, then the entry put at `o` with head
 no req (`dfGS_softPut`, `softSese_bond`: `o` entered from `h` only, `l` from `o` only, `t` from `l` only).  Any
 entry fields (`%mean`'s prologue: `dfGS_meanBond`; `tailBondS`'s soft path after its block).  ONE premise
 `FreshT` (KIND: run fact; EXECUTED, `track-o51/m/m1.lean`, 357 of 357 `%mean` soft bonds). -/
-theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need)
+theorem dfGS_newBond [MapKeys Map] {Γ : Type} [GMark Γ] (t kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need)
     (so : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) (sr : Sure S) (region : List Nat)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : (do softNew t kin b rin ned so pro out aux; Comp.softBond (⟨ofSure sr, jmp0 t⟩ : NextL S) region :
@@ -320,7 +320,7 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   have e1' : liftS (emit ⟨[], [], Termin.hop (jmp0 t)⟩ : CM Map Nat) s = some (l, ⟨g1, s.soft⟩) := by
     unfold liftS; rw [f1]; rfl
   have D1 := dfG_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl (fun _ h => by cases h) (fun _ h => by cases h)
-    (rfl : NoA (jmp0 t)) rfl e1' D St (gEntry_of_noJmp hF.1) (fun _ _ => Iff.rfl)
+    (rfl : NoA (jmp0 t)) rfl e1' D St (fun _ _ => Iff.rfl)
   have St1 := dfSide_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl
     (fun _ h => by cases h) (fun _ h => by cases h) (rfl : NoA (jmp0 t)) rfl e1' D St (fun _ _ => Iff.rfl)
   obtain ⟨hl, hg1⟩ := emit_eq f1 hd0
@@ -331,14 +331,8 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   have e2' : liftS (emit ⟨[], [], Termin.hop (jmp0 s.g.bo)⟩ : CM Map Nat) (⟨g1, s.soft⟩ : GenSf Map) =
       some (o, ⟨g2, s.soft⟩) := by
     unfold liftS; rw [f2]; rfl
-  have hent2 : GEntry g1.blocks ((CGoalL.next (ofSure sr) (jmp0 s.g.bo), R, γ) :: Gs) s.g.bo :=
-    gEntry_of_noJmp fun k bk j hb hj => by
-      rw [hg1] at hb
-      rcases get_put_cases hb with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
-      · simp only [getJmps, List.mem_singleton] at hj; subst hj; exact Nat.ne_of_lt htL
-      · exact Nat.ne_of_lt (St.jmp k bk j hb0 hj)
   have D2 := dfG_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl (fun _ h => by cases h) (fun _ h => by cases h)
-    (rfl : NoA (jmp0 s.g.bo)) rfl e2' D1 St1 hent2 (fun _ _ => Iff.rfl)
+    (rfl : NoA (jmp0 s.g.bo)) rfl e2' D1 St1 (fun _ _ => Iff.rfl)
   have St2 := dfSide_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl
     (fun _ h => by cases h) (fun _ h => by cases h) (rfl : NoA (jmp0 s.g.bo)) rfl e2' D1 St1 (fun _ _ => Iff.rfl)
   obtain ⟨ho, hg2⟩ := emit_eq f2 hd1
@@ -348,19 +342,6 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   -- hop 3: `h → o`, the goal's tree left at `o` as a bond, the riders moved to `h`
   obtain ⟨hh, hg3⟩ := emit_eq f3 hd2
   subst hh
-  have hent3 : ∀ t' ∈ gTgts (CGoalL.next (ofSure sr) (jmp0 g1.bo) : CGoalL S),
-      GEntry g2.blocks ((CGoalL.next (ofSure sr) (jmp0 g1.bo), R, γ) :: Gs) t' := by
-    intro t' ht'
-    simp only [gTgts, jmp0, List.mem_singleton] at ht'
-    subst ht'
-    refine gEntry_of_noJmp fun k bk j hb hj => ?_
-    rw [hg2] at hb
-    rcases get_put_cases hb with ⟨rfl, rfl⟩ | ⟨-, hb1⟩
-    · simp only [getJmps, List.mem_singleton] at hj; subst hj; show s.g.bo ≠ g1.bo; omega
-    · rw [hg1] at hb1
-      rcases get_put_cases hb1 with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
-      · simp only [getJmps, List.mem_singleton] at hj; subst hj; show t ≠ g1.bo; omega
-      · have := St.jmp k bk j hb0 hj; omega
   have V := bondV sr R γ g1.bo g2.bo
   have hjb3 : ∀ j ∈ getJmps (Termin.hop (jmp0 g1.bo)), j.args = [] ∧
       j.there ∈ gTgts (CGoalL.next (ofSure sr) (jmp0 g1.bo) : CGoalL S) := fun j hj => by
@@ -373,9 +354,8 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   have D3 := dfG_emitTop (b := ⟨[], [], Termin.hop (jmp0 g1.bo)⟩)
     (E := ((CGoalL.next (ofSure sr) (jmp0 g1.bo), R, γ) : GEl S Γ))
     (E' := ((CGoalL.next (mk Sure.bunt [] [(g1.bo, ofSure sr)]) (jmp0 g2.bo), R, γ) : GEl S Γ)) (Gs := Gs)
-    (s := ⟨g2, s.soft⟩) (re' := g2.re) rfl (fun _ h => by cases h) (fun _ h => by cases h) hjb3
-    (fun t' ht' => ⟨jmp0 g1.bo, List.mem_singleton_self _, (List.mem_singleton.mp ht').symm⟩) rfl (Nat.le_refl _)
-    hrd3 D2 St2 hent3 hss3 V.1 (fun q hq => Or.inl (V.2.1 q hq)) V.2.2
+    (s := ⟨g2, s.soft⟩) (re' := g2.re) rfl (fun _ h => by cases h) (fun _ h => by cases h) hjb3 rfl (Nat.le_refl _)
+    hrd3 D2 St2 D2.mk0 hss3 V.1 (fun q hq => Or.inl (V.2.1 q hq)) V.2.2
   have St3 := dfSide_emitTop (b := ⟨[], [], Termin.hop (jmp0 g1.bo)⟩)
     (E := ((CGoalL.next (ofSure sr) (jmp0 g1.bo), R, γ) : GEl S Γ))
     (E' := ((CGoalL.next (mk Sure.bunt [] [(g1.bo, ofSure sr)]) (jmp0 g2.bo), R, γ) : GEl S Γ)) (Gs := Gs)
@@ -446,7 +426,7 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
 at the prologue's entry.  ONE premise `FreshT` at the prologue's hop `prol` (KIND: run fact; EXECUTED,
 `track-o51/m/m1.lean`: 357 of 357 `%mean` soft bonds of the registered compiles and the 396 witnesses, with
 `DFOrph` and `DFSt` before and after). -/
-theorem dfGS_meanBond [MapKeys Map] {Γ : Type} (prol : Nat) (b : Bell) (subNed : Need) (t : Nat)
+theorem dfGS_meanBond [MapKeys Map] {Γ : Type} [GMark Γ] (prol : Nat) (b : Bell) (subNed : Need) (t : Nat)
     (aux : Option (Nat × Noun)) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s'))

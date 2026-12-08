@@ -107,7 +107,7 @@ theorem NeuDF.bind {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : N
 in front (`F := []`), the soft map kept (`noAsk`), no exempt read and the same stack.  A new definition is no key
 of `cond`: it is fresh, and a key from `re` on is its own original (`DFSt.unp`) while every original is below `re`
 (`DFSide.cond`). -/
-theorem dfGS_neuK [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
+theorem dfGS_neuK [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
     (D : DFG Gs s) (St : DFSide Gs s) (K : NeuK s.g g') : DFG Gs ⟨g', s.soft⟩ ∧ DFSide Gs ⟨g', s.soft⟩ := by
   have hP : ∀ k, k < s.g.bo → HoonMap.get g'.blocks k = (HoonMap.get s.g.blocks k).map (pre ([] : List Pole)) :=
     fun k hk => by rw [K.old k hk]; cases HoonMap.get s.g.blocks k <;> simp [pre_nil]
@@ -130,7 +130,8 @@ theorem dfGS_neuK [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Ma
       read := fun k z h => h.elim
       jmp := fun k b hk hb j hj => Or.inl (K.jmp k b hk hb j hj).1 }
   refine ⟨dfG_neutral (Gs' := Gs) (X := noAsk) D St N (ReqGrow.refl _ _) (fun _ _ _ h => absurd h List.not_mem_nil)
-    (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) (fun _ _ h => h.elim) (candC_false _ _ _),
+    (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) (fun _ _ h => h.elim) (candC_false _ _ _)
+    (MarkSub.refl _) D.apart,
     dfSide_walk (Gs' := Gs) (X := noAsk) (E := fun _ _ => False) St hP
       (fun k b hk hb => ⟨K.lab k b hk hb, fun j hj => (K.jmp k b hk hb j hj).2, fun z hz =>
         hz.elim (K.rd k b hk hb z) fun hd => (K.def_ k b hk hb z hd).2⟩)
@@ -143,7 +144,7 @@ alternative: the original below `re`, undefined modulo `unproxy`, of no stack tr
 stack after the step.  `cond` is kept, so the original is; an old block is kept; a new block defines only registers
 from the old `re` on, each its own original (`DFSt.unp`), and the orphan's original is below the old `re`.  For the
 steps outside the class (the block-emitting fields) the same frame is inside each field lemma and is not exported. -/
-theorem orphA_neuK [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map} {z : Nat}
+theorem orphA_neuK [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map} {z : Nat}
     (D : DFG Gs s) (K : NeuK s.g g') (h : OrphA Gs s.g s.soft z) : OrphA Gs g' s.soft z := by
   unfold OrphA at h ⊢
   obtain ⟨h1, h2, h3⟩ := h
@@ -164,7 +165,7 @@ theorem orphA_neuK [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf M
 /-- **`sameS` at `DFG ∧ DFSide`** (track O51w; `kuStepsGS_of`'s `hsame`): every step of the class `NeuDF` keeps the
 family at every stack (`dfGS_neuK`); `+forl`, `+soft-ask` and the soft move are asked under the flag `False`, and
 `+soft-new` under `NewReq true` (`False`); the potential of the soft map is the premise `hR`. -/
-theorem dfGS_sameS [MapKeys Map] {Γ : Type} {Rq : Map SoftCall → List Nat} (hR : SoftPot Rq) (Gs : List (GEl S Γ)) :
+theorem dfGS_sameS [MapKeys Map] {Γ : Type} [GMark Γ] {Rq : Map SoftCall → List Nat} (hR : SoftPot Rq) (Gs : List (GEl S Γ)) :
     KUStepsIS S Map (fun s => DFG Gs s ∧ DFSide Gs s) Rq (fun _ m => NeuDF m) False true where
   neutral := fun hm _ s x s' _ e i _ => by
     obtain ⟨g', e', rfl⟩ := liftS_some e

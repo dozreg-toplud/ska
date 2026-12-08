@@ -7,9 +7,12 @@ the third element `(G, R)` (a goal `%pick` or `%done`) become one element `(pick
 has the fork entries `(y, l0)`, `(n, l1)`; the riders `R` move from `G`'s targets to `y` and `n`.  The kids'
 targets need not be entries: at 8 of 263 calls (registered corpus and the 396 witnesses, scratch
 `track-o51/n/m3.log`) one kid's target is a target of `G` (a constant branch at `%pick`) that the other kid's
-code reaches.  So `dfGS_hopJoin` reads `DFOrph`'s alternatives at both kids' targets from the premise
-`JoinKid` (KIND: run fact; EXECUTED, `track-o51/n/m4.lean`, 263 of 263), with the reach facts that keep the kills
-of the regrouped stack equal to the old ones along the walks that matter. -/
+code reaches.  Track DF2: both kids are UNMARKED (the top by `DFG.top`, the second by the calculus' `TpImp Tp γ1`), so
+`DFOrph` holds at both kids' targets and `DFG.apart` gives the reach facts between the kids and the unmarked
+elements of the rest; the parked element `(G, R, γp)` is marked by the calculus (`pkG`), the lemma holds at any ghost
+`γp`.  What is left of the premise `JoinKid` (KIND: run fact) is `low`: no target of an unmarked element of the rest
+is or reaches a target of the parked goal if a parked rider's root has a register (the riders' roots move to `y` and
+`n`; `DFG.apart` is silent about the marked element). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -61,37 +64,26 @@ theorem quiet_hop {bb : Blob} {th : Jmp} (hp : bb.par = [])
     · obtain ⟨op, hop, hd⟩ := mem_defsOf.mp h
       rw [(hq op hop).1] at hd; cases hd
 
-/-- **The premise of `dfGS_hopJoin`** (track O51n; KIND: run fact; EXECUTED, scratch `track-o51/n/m4.lean`, `m5.lean`
-(`hjCk`), at 263 of 263 hop joins of the registered compiles and the 396 witnesses of `MeanForkCheck`), at the
-stack `P` = the two kids over `(G, R)` over `Gs`:
+/-- **The premise of `dfGS_hopJoin`** (track O51n; KIND: run fact; the old form EXECUTED, scratch
+`track-o51/n/m4.lean`, `m5.lean` (`hjCk`), at 263 of 263 hop joins of the registered compiles and the 396 witnesses of
+`MeanForkCheck`), at the parked element `(G, R)` over `Gs`:
 * `bd0`, `bd1`: the hops' bodies have no register (they are empty: `⟨[], [], hop _⟩`);
 * `gnx`: `G` is no `%next` (the join runs at the other goals); `done`: at `%done` there is no rider (every `%done`
   goal runs with none);
-* `alt`: `DFOrph`'s two alternatives hold at BOTH kids' targets, entries or not, with the pending keys' targets
-  among `Gs`'s (`T1L`; `DFOrph` gives it at a kid target that is an entry, except the witness's place);
-* `cross0`, `cross1`: a kid's target that the other kid's target reaches has a root with no register (`T2b`, the
-  targets are distinct at all calls);
-* `goal`: every target of `G` is reached from a kid's target (`T4`);
-* `low`: a target of `Gs` that reaches a kid's target or a target of `G` is reached from a kid's target or from a
-  jump of a target of `Gs` (it is no entry after the join: `T3` with `T4`). -/
-structure JoinKid {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (R : List (Lazy S))
-    (P Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
+* `low` (track DF2; was: a target of `Gs` that reaches a kid's target or a target of `G` is no entry after the join):
+  if the root of a parked rider has a register, no target of an UNMARKED element of `Gs` is or reaches a target of `G`
+  (NOT executed in this form).
+Track DF2: the fields `alt` (`DFOrph`'s alternatives at both kids' targets: now `DFG.orph`, both kids unmarked),
+`cross0`, `cross1` (now `DFG.apart` at the two kids) and `goal` (read only to transfer entries) are gone, and with
+them the parameters `l0 l1 th0 th1 P`. -/
+structure JoinKid {Γ : Type} [GMark Γ] (b0 b : Blob) (G : CGoalL S) (R : List (Lazy S)) (Gs : List (GEl S Γ))
+    (s : GenSf Map) : Prop where
   bd0 : ∀ op ∈ b0.body, aliasDst op = Option.none ∧ aliasReads op = []
   bd1 : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = []
   gnx : ∀ laz th, G ≠ CGoalL.next laz th
   done : G = CGoalL.done → R = []
-  alt : ∀ t, t = th0.there ∨ t = th1.there → ∀ bl, Post (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks bl →
-    ∀ z, LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) (fun x y => unproxy s.g.cond y ∈ elsV P x) t z →
-      OrphA P s.g s.soft z ∨ (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ Gs, ∃ t' ∈ gTgts e'.1, ¬ GEntry s.g.blocks P t' ∧
-        RFrom s.g.blocks t t' ∧
-        LiveK (mapVals (augBlob (keysTo s.g.cond)) bl) (fun x y => unproxy s.g.cond y ∈ elsV P x) t' z)
-  cross0 : RFrom s.g.blocks th1.there th0.there → flattenNeed l0.sure.ned = []
-  cross1 : RFrom s.g.blocks th0.there th1.there → flattenNeed l1.sure.ned = []
-  goal : ∀ x ∈ gTgts G, RFrom s.g.blocks th0.there x ∨ RFrom s.g.blocks th1.there x
-  low : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ∀ x, RFrom s.g.blocks t x → (x = th0.there ∨ x = th1.there ∨ x ∈ gTgts G) →
-    RFrom s.g.blocks th0.there t ∨ RFrom s.g.blocks th1.there t ∨
-      ∃ e' ∈ Gs, ∃ t' ∈ gTgts e'.1, ∃ (b' : Blob) (j : Jmp), HoonMap.get s.g.blocks t' = some b' ∧
-        j ∈ getJmps b'.fin ∧ RFrom s.g.blocks j.there t
+  low : ∀ r ∈ R, ∀ q ∈ flattenNeed r.sure.ned, ∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ∀ x ∈ gTgts G,
+    ¬ RFrom s.g.blocks t x
 
 /-- The stack before the join: the kids over `(G, R)` over `Gs`. -/
 abbrev joinP {Γ : Type} (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (R : List (Lazy S)) (γ0 γ1 γ : Γ)
@@ -113,20 +105,24 @@ theorem quiet_defs {bb : Blob} (hp : bb.par = []) (hbd : ∀ op ∈ bb.body, ali
 
 /-- **`hhopJoin` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51n): see the header.  A register live at
 `y` (resp. `n`) is live at the kid's target with the old kills (the regrouped stack kills less only at the kids'
-targets and `G`'s, where `y` already killed it, or where the other kid's root has no register: `cross`), so
-`JoinKid.alt` gives the alternatives there; a pending key's target is one of `Gs`'s, no entry after the join
-(`goal`).  An entry of `Gs` after the join was one before (`goal`), reaches no kid's or `G`'s target (`low`), and
-keeps its old alternatives.  ONE premise `JoinKid` (KIND: run fact; EXECUTED, `track-o51/n/m4.lean`, 263 of 263). -/
-theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S)
-    (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hp0 : b0.par = [])
+targets and `G`'s, where `y` already killed it, or where the other kid's root has no register: `DFG.apart` at the two
+unmarked kids), so `DFG.orph` gives the alternatives there; a pending key's element is one of `Gs` (the kids are
+unmarked, `G` is no `%next`).  A target of an unmarked element of `Gs` reaches no kid's target whose root has a
+register (`DFG.apart`) and no target of `G` if a parked rider's root has one (`JoinKid.low`), and keeps its old
+alternatives.  The joined element is apart from the rest: no block jumps to `y` or `n`, which reach an old label
+through the kids' targets only.  Track DF2: the parked element has any ghost `γp`; `hmk1`, `hmk`: the second kid's
+ghost and the joined element's are unmarked (the calculus' `TpImp Tp γ1`, `TpImp Tp γ`).  ONE premise `JoinKid`
+(KIND: run fact). -/
+theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} [GMark Γ] (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S)
+    (γ0 γ1 : Γ) (R : List (Lazy S)) (γ γp : Γ) (Gs : List (GEl S Γ)) (hp0 : b0.par = [])
     (hj0 : ∀ j ∈ getJmps b0.fin, NoA j) (hf0 : b0.fin = Termin.hop th0) (hp1 : b.par = [])
     (hj1 : ∀ j ∈ getJmps b.fin, NoA j) (hf1 : b.fin = Termin.hop th1) (s : GenSf Map) (y : Nat) (s1 : GenSf Map)
     (n : Nat) (s' : GenSf Map) (e0 : liftS (emit b0 : CM Map Nat) s = some (y, s1))
     (e1 : liftS (emit b : CM Map Nat) s1 = some (n, s'))
-    (D : DFG ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
-    (St : DFSide ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
-    (H : JoinKid b0 b l0 l1 th0 th1 G R
-      ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) Gs s) :
+    (D : DFG ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
+    (St : DFSide ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
+    (hmk1 : GMark.mark γ1 = false) (hmk : GMark.mark γ = false)
+    (H : JoinKid b0 b G R Gs s) :
     DFG ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' ∧
       DFSide ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' := by
   obtain ⟨g1, e0', rfl⟩ := liftS_some e0
@@ -173,7 +169,7 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
   have hrn : ∀ t, RFrom s.g.blocks th1.there t → RFrom B2 (s.g.bo + 1) t := fun t h =>
     RFrom.step hn (by rw [hf1]; exact List.mem_singleton_self _) (hrs _ _ h)
   -- the trees
-  have hQP : ∀ x q, q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x → q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x ∨ ((x = s.g.bo ∨ x = s.g.bo + 1) ∧
+  have hQP : ∀ x q, q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x → q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x ∨ ((x = s.g.bo ∨ x = s.g.bo + 1) ∧
       (q ∈ flattenNeed l0.sure.ned ∨ q ∈ flattenNeed l1.sure.ned ∨ ∃ r ∈ R, q ∈ flattenNeed r.sure.ned)) :=
     fun x q h => by
       rcases mem_elsV_cons.mp h with ⟨p, hp, hx, hq⟩ | h
@@ -191,7 +187,7 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
         · exact Or.inl (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr
             (Or.inl ⟨p, (mem_elEs_nn H.gnx _ _ _).mpr ⟨r, hr, Or.inr hp⟩, hx, hq⟩))))))
       · exact Or.inl (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr h))))))
-  have hKPQ : ∀ x q, q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x → q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x ∨ (x = th0.there ∧ q ∈ flattenNeed l0.sure.ned) ∨
+  have hKPQ : ∀ x q, q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x → q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x ∨ (x = th0.there ∧ q ∈ flattenNeed l0.sure.ned) ∨
       (x = th1.there ∧ q ∈ flattenNeed l1.sure.ned) ∨ (x ∈ gTgts G ∧ ∃ r ∈ R, q ∈ flattenNeed r.sure.ned) :=
     fun x q h => by
       rcases mem_elsV_cons.mp h with ⟨p, hp, hx, hq⟩ | h
@@ -220,7 +216,7 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
       · exact mem_elsV_cons.mpr (Or.inl ⟨(s.g.bo + 1, r), (mem_elEs_join _ _ _ _ _ _ _).mpr (Or.inr ⟨r, hr, by simp⟩),
           rfl, h⟩)
   have hroot : ∀ q, (q ∈ flattenNeed l0.sure.ned ∨ q ∈ flattenNeed l1.sure.ned ∨ ∃ r ∈ R, q ∈ flattenNeed r.sure.ned) →
-      ∃ x, q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x := fun q h => by
+      ∃ x, q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x := fun q h => by
     rcases h with h | h | ⟨r, hr, h⟩
     · exact ⟨_, mem_elsV_cons.mpr (Or.inl ⟨(th0.there, l0), (mem_elEs_kid _ _ _ _).mpr (Or.inl rfl), rfl, h⟩)⟩
     · exact ⟨_, mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr
@@ -232,11 +228,11 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
         exact ⟨a.there, mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr (Or.inr (mem_elsV_cons.mpr
           (Or.inl ⟨(a.there, r), (mem_elEs_nn (G := CGoalL.pick a c) (fun _ _ h => by cases h) _ _ _).mpr
             ⟨r, hr, Or.inl ⟨a.there, by simp [gTgts], rfl⟩⟩, rfl, h⟩)))))⟩
-  have hQsub : ∀ x q, q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x → ∃ x', q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x' := fun x q h => by
+  have hQsub : ∀ x q, q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x → ∃ x', q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x' := fun x q h => by
     rcases hQP x q h with h | ⟨-, h⟩
     · exact ⟨x, h⟩
     · exact hroot q h
-  have hQlow : ∀ x q, x < s.g.bo → q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x → q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x := fun x q hx h => by
+  have hQlow : ∀ x q, x < s.g.bo → q ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x → q ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x := fun x q hx h => by
     rcases hQP x q h with h | ⟨hx', -⟩
     · exact h
     · omega
@@ -258,14 +254,14 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
     fun x hx => vOpsL_bo St.lab hhead hx
   have hq0 := quiet_hop hp0 H.bd0 hf0 hth0
   have hq1 := quiet_hop hp1 H.bd1 hf1 hth1
-  have hmP : ∀ e ∈ Gs, e ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs := fun e he =>
+  have hmP : ∀ e ∈ Gs, e ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs := fun e he =>
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he))
-  have hk0 : ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs := List.mem_cons_self ..
-  have hk1 : ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs :=
+  have hk0 : ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs := List.mem_cons_self ..
+  have hk1 : ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs :=
     List.mem_cons_of_mem _ (List.mem_cons_self ..)
   have hsr : ∀ o c x, HoonMap.get s.soft o = some c → (SoftReg B2 o c.last x ↔ SoftReg s.g.blocks o c.last x) :=
     fun o c x hc => softReg_sameAt (fun k hk => sameAt_of_get (hlow k hk)) hL hJ (St.soft o c hc).1
-  have hsese : ∀ e ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs, ∀ t ∈ gTgts e.1, ∀ o c, HoonMap.get s.soft o = some c →
+  have hsese : ∀ e ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs, ∀ t ∈ gTgts e.1, ∀ o c, HoonMap.get s.soft o = some c →
       SoftSese B2 t o c := fun e he t ht o c hc =>
     (D.sese e he t ht o c hc).grow (fun k hk => sameAt_of_get (hlow k hk)) hL hJ (St.soft o c hc).1
       fun k bb j hk hb hj => by
@@ -279,30 +275,47 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
     refine ⟨fun r => ?_, by omega, by omega⟩
     have := softReg_lt hJ h1 ((hsr o c x hc).mp r)
     omega
-  -- the entries
-  have hentPQ : ∀ t, GEntry B2 (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) t →
-      GEntry s.g.blocks (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) t ∧ ¬ RFrom s.g.blocks th0.there t ∧
-        ¬ RFrom s.g.blocks th1.there t := fun t h => by
-    have n0 : ¬ RFrom s.g.blocks th0.there t := fun hr =>
-      h _ (List.mem_cons_self ..) s.g.bo (by simp [gTgts, jmp0]) b0 th0 hy (by rw [hf0]; exact List.mem_singleton_self _)
-        (hrs _ _ hr)
-    have n1 : ¬ RFrom s.g.blocks th1.there t := fun hr =>
-      h _ (List.mem_cons_self ..) (s.g.bo + 1) (by simp [gTgts, jmp0]) b th1 hn
-        (by rw [hf1]; exact List.mem_singleton_self _) (hrs _ _ hr)
-    refine ⟨fun e he t3 ht3 bb j hb hj hr => ?_, n0, n1⟩
-    have hr' : RFrom s.g.blocks t3 t := RFrom.step hb hj hr
-    rcases List.mem_cons.mp he with he0 | he
-    · rw [he0] at ht3; rw [List.mem_singleton.mp ht3] at hr'; exact n0 hr'
-    rcases List.mem_cons.mp he with he0 | he
-    · rw [he0] at ht3; rw [List.mem_singleton.mp ht3] at hr'; exact n1 hr'
-    rcases List.mem_cons.mp he with he0 | he
-    · rw [he0] at ht3; rcases H.goal t3 ht3 with h0 | h0
-      · exact n0 (h0.trans hr')
-      · exact n1 (h0.trans hr')
-    · exact h e (List.mem_cons_of_mem _ he) t3 ht3 bb j (hsub _ _ hb) hj (hrs _ _ hr)
+  -- the marks: the kids are unmarked and apart; no block jumps to `y` or `n`, which reach an old label through the
+  -- kids' targets only
+  have hA := List.pairwise_cons.mp D.apart
+  have hA1 := List.pairwise_cons.mp hA.2
+  have hA2 := List.pairwise_cons.mp hA1.2
+  have hc0 : ∀ q, q ∈ flattenNeed l0.sure.ned → ¬ RFrom s.g.blocks th1.there th0.there := fun q hq =>
+    (hA.1 _ (List.mem_cons_self ..) (D.top _ rfl) hmk1).1
+      ⟨th0.there, q, (th0.there, l0), (mem_elEs_kid _ _ _ _).mpr (Or.inl rfl), rfl, hq⟩ th0.there
+      (List.mem_singleton_self _) th1.there (List.mem_singleton_self _)
+  have hc1 : ∀ q, q ∈ flattenNeed l1.sure.ned → ¬ RFrom s.g.blocks th0.there th1.there := fun q hq =>
+    (hA.1 _ (List.mem_cons_self ..) (D.top _ rfl) hmk1).2
+      ⟨th1.there, q, (th1.there, l1), (mem_elEs_kid _ _ _ _).mpr (Or.inl rfl), rfl, hq⟩ th1.there
+      (List.mem_singleton_self _) th0.there (List.mem_singleton_self _)
+  have hrb : ∀ a x, a < s.g.bo → RFrom B2 a x → RFrom s.g.blocks a x := fun a x ha hr =>
+    rFrom_of_below (P := fun k => k < s.g.bo) (fun k hk => hlow k hk) (fun k bb j _ hb hj => hJ k bb j hb hj) hr ha
+  have hnj : ∀ k, (k = s.g.bo ∨ k = s.g.bo + 1) → ∀ a, RFrom B2 a k → a = k := fun k hk a hr =>
+    rFrom_eq_of_noJmp (fun k' bb j hb hj => by
+      rcases hjn k' bb j hb hj with ⟨-, h⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> omega) hr
+  have hkr : ∀ k x, (k = s.g.bo ∨ k = s.g.bo + 1) → x < s.g.bo → RFrom B2 k x →
+      RFrom s.g.blocks th0.there x ∨ RFrom s.g.blocks th1.there x := fun k x hk hx hr => by
+    rcases rFrom_cases hr with h0 | ⟨bb, j, hb, hj, hr1⟩
+    · omega
+    · rcases hjn k bb j hb hj with ⟨h, -⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩
+      · omega
+      · exact Or.inl (hrb _ _ ht0 hr1)
+      · exact Or.inr (hrb _ _ ht1 hr1)
+  have hAp : DFApart B2 (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) := by
+    refine List.pairwise_cons.mpr ⟨fun a ha _ hua => ⟨fun _ x hx t hta hr => ?_, fun hreg x hx t hta hr => ?_⟩,
+      DFApart.blocks hA2.2 fun a ha t hta x hr => hrb t x (St.tgt a (hmP a ha) t hta) hr⟩
+    · have hx' : x = s.g.bo ∨ x = s.g.bo + 1 := by simpa [gTgts, jmp0] using hx
+      have h1 := hnj x hx' t hr
+      have h2 := St.tgt a (hmP a ha) t hta
+      omega
+    · have ht' : t = s.g.bo ∨ t = s.g.bo + 1 := by simpa [gTgts, jmp0] using hta
+      rcases hkr t x ht' (St.tgt a (hmP a ha) x hx) hr with h | h
+      · exact (hA.1 a (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha)) (D.top _ rfl) hua).2 hreg x hx th0.there
+          (List.mem_singleton_self _) h
+      · exact (hA1.1 a (List.mem_cons_of_mem _ ha) hmk1 hua).2 hreg x hx th1.there (List.mem_singleton_self _) h
   -- `DFSt`
   refine ⟨⟨⟨fun w hw => D.defLt w (hundef w hw), fun w hw => D.unp w (hw.imp id fun ⟨z, h⟩ => h.elim
-      (fun h => let ⟨x', h'⟩ := hQsub z w h; ⟨x', Or.inl h'⟩) fun h => ⟨z, Or.inr h⟩), ?_, ?_, ?_⟩, ?_⟩, ?_⟩
+      (fun h => let ⟨x', h'⟩ := hQsub z w h; ⟨x', Or.inl h'⟩) fun h => ⟨z, Or.inr h⟩), ?_, ?_, ?_⟩, ?_, hAp, fun _ h => by cases h; exact hmk⟩, ?_⟩
   · -- into
     intro k bb j c hb hj hc
     change HoonMap.get (mapVals (renBlob (unproxy s.g.cond)) B2) k = some bb at hb
@@ -339,7 +352,6 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
   · -- orph
     intro bl' hp' e he t ht hen z hl
     change Post (vOpsL id ((softCalls s.soft).map Prod.snd)) B2 bl' at hp'
-    change GEntry B2 (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) t at hen
     change LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
       (fun x y => unproxy s.g.cond y ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x) t z at hl
     obtain ⟨bl, hp⟩ := post_exists (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks
@@ -360,17 +372,37 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
       rw [hagree k (hL k b' hb')]; exact hb
     have hrA : ∀ x w, RFrom (mapVals (augBlob (keysTo s.g.cond)) bl) x w → RFrom s.g.blocks x w :=
       fun x w h => rFrom_of_fin (fun k => (fin_augPost hp k).symm) h
+    -- `DFOrph` before the join at an unmarked element: a pending key's element is one of `Gs`
+    have hfromD : ∀ e0 ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs, UnM e0 → ∀ t0 ∈ gTgts e0.1,
+        LiveK (mapVals (augBlob (keysTo s.g.cond)) bl)
+          (fun x y => unproxy s.g.cond y ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x) t0 z →
+        (OrphA (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) s.g s.soft z ∨ (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ Gs,
+          ∃ t' ∈ gTgts e'.1, PendE e' ∧ RFrom s.g.blocks t0 t' ∧
+          LiveK (mapVals (augBlob (keysTo s.g.cond)) bl)
+            (fun x y => unproxy s.g.cond y ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x) t' z)) :=
+      fun e0 he0 hu0 t0 ht0e hl0 => by
+        rcases D.orph bl hp e0 he0 t0 ht0e hu0 z hl0 with h1 | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
+        · exact Or.inl h1
+        · refine Or.inr ⟨hne, e2, ?_, t2, ht2, hn2, hr2, hl2⟩
+          rcases List.mem_cons.mp he2 with rfl | he2
+          · exact (hn2.not_unM (D.top _ rfl)).elim
+          rcases List.mem_cons.mp he2 with rfl | he2
+          · exact (hn2.not_unM hmk1).elim
+          rcases List.mem_cons.mp he2 with rfl | he2
+          · obtain ⟨-, laz, th, h⟩ := hn2
+            exact absurd h (H.gnx laz th)
+          · exact he2
     -- the alternatives of the old stack at `t0`, reached from `t`, give the new ones at `t`
     have hconv : ∀ t0, RFrom B2 t t0 →
-        (OrphA (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) s.g s.soft z ∨ (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ Gs,
-          ∃ t' ∈ gTgts e'.1, ¬ GEntry s.g.blocks (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) t' ∧ RFrom s.g.blocks t0 t' ∧
+        (OrphA (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) s.g s.soft z ∨ (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ Gs,
+          ∃ t' ∈ gTgts e'.1, PendE e' ∧ RFrom s.g.blocks t0 t' ∧
           LiveK (mapVals (augBlob (keysTo s.g.cond)) bl)
-            (fun x y => unproxy s.g.cond y ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x) t' z)) →
+            (fun x y => unproxy s.g.cond y ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x) t' z)) →
         (unproxy s.g.cond z < s.g.re ∧ ¬ Defd (mapVals (renBlob (unproxy s.g.cond)) B2) (unproxy s.g.cond z) ∧
           ∀ x, unproxy s.g.cond z ∉ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x ∧
             unproxy s.g.cond z ∉ softV s.soft x) ∨
         (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs, ∃ t' ∈ gTgts e'.1,
-          ¬ GEntry B2 (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) t' ∧ RFrom B2 t t' ∧
+          PendE e' ∧ RFrom B2 t t' ∧
           LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
             (fun x y => unproxy s.g.cond y ∈ elsV (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) x) t' z) := by
       intro t0 hr0 h
@@ -379,7 +411,7 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
         obtain ⟨x', hx'⟩ := hQsub x _ hm
         exact (h3 x').1 hx'
       · have ht'0 : t' < s.g.bo := St.tgt e' (hmP e' he') t' ht'
-        refine Or.inr ⟨hne, e', List.mem_cons_of_mem _ he', t', ht', fun hq => hn' (hentPQ t' hq).1,
+        refine Or.inr ⟨hne, e', List.mem_cons_of_mem _ he', t', ht', hn',
           hr0.trans (hrs _ _ hr'), liveK_of_sub hsubA (hl'.mono_on fun x hx hk => ?_)⟩
         have hx0 : x < s.g.bo := rfrom_lt (g := s.g) hJ (hrA _ _ hx) ht'0
         exact hQlow x _ hx0 hk
@@ -397,12 +429,12 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
           have hj' : j = th0 := by simpa [augBlob, post, hf0, getJmps] using hj
           rw [hj'] at hl'
           have hl0 := liveK_of_below hagree hjA hl' ht0
-          refine hconv th0.there (hry _ (RFrom.refl _)) (H.alt th0.there (Or.inl rfl) bl hp z
-            (hl0.mono_on fun x hx hkp => ?_))
+          refine hconv th0.there (hry _ (RFrom.refl _)) (hfromD _ hk0 (D.top _ rfl) th0.there
+            (List.mem_singleton_self _) (hl0.mono_on fun x hx hkp => ?_))
           rcases hKPQ x _ hkp with h | ⟨-, h⟩ | ⟨rfl, h⟩ | ⟨-, h⟩
           · exact h
           · exact absurd (hQy _ (Or.inl h)) hk
-          · rw [H.cross1 (hrA _ _ hx)] at h; cases h
+          · exact absurd (hrA _ _ hx) (hc1 _ h)
           · exact absurd (hQy _ (Or.inr h)) hk
       · have hB : HoonMap.get (mapVals (augBlob (keysTo s.g.cond)) bl') (s.g.bo + 1) =
             some (augBlob (keysTo s.g.cond) (post [] b)) := by
@@ -414,41 +446,29 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
           have hj' : j = th1 := by simpa [augBlob, post, hf1, getJmps] using hj
           rw [hj'] at hl'
           have hl0 := liveK_of_below hagree hjA hl' ht1
-          refine hconv th1.there (hrn _ (RFrom.refl _)) (H.alt th1.there (Or.inr rfl) bl hp z
-            (hl0.mono_on fun x hx hkp => ?_))
+          refine hconv th1.there (hrn _ (RFrom.refl _)) (hfromD _ hk1 hmk1 th1.there
+            (List.mem_singleton_self _) (hl0.mono_on fun x hx hkp => ?_))
           rcases hKPQ x _ hkp with h | ⟨rfl, h⟩ | ⟨-, h⟩ | ⟨-, h⟩
           · exact h
-          · rw [H.cross0 (hrA _ _ hx)] at h; cases h
+          · exact absurd (hrA _ _ hx) (hc0 _ h)
           · exact absurd (hQn _ (Or.inl h)) hk
           · exact absurd (hQn _ (Or.inr h)) hk
-    · -- an entry of `Gs`
+    · -- an unmarked element of `Gs`
       have ht0' : t < s.g.bo := St.tgt e (hmP e he) t ht
-      obtain ⟨hPe, n0, n1⟩ := hentPQ t hen
-      have hnot : ∀ x, RFrom s.g.blocks t x → x = th0.there ∨ x = th1.there ∨ x ∈ gTgts G → False :=
-        fun x hx hc => by
-          rcases H.low e he t ht x hx hc with h | h | ⟨e', he', t', ht', bb, j, hb, hj, hr⟩
-          · exact n0 h
-          · exact n1 h
-          · exact hen e' (List.mem_cons_of_mem _ he') t' ht' bb j (hsub _ _ hb) hj (hrs _ _ hr)
       have hl0 := liveK_of_below hagree hjA hl ht0'
       have hlP : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl)
-          (fun x y => unproxy s.g.cond y ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γ Gs) x) t z :=
+          (fun x y => unproxy s.g.cond y ∈ elsV (joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs) x) t z :=
         hl0.mono_on fun x hx hkp => by
-          rcases hKPQ x _ hkp with h | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨hg, -⟩
+          rcases hKPQ x _ hkp with h | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨hg, r, hr, h⟩
           · exact h
-          · exact (hnot _ (hrA _ _ hx) (Or.inl rfl)).elim
-          · exact (hnot _ (hrA _ _ hx) (Or.inr (Or.inl rfl))).elim
-          · exact (hnot _ (hrA _ _ hx) (Or.inr (Or.inr hg))).elim
-      rcases D.orph bl hp e (hmP e he) t ht hPe z hlP with h1 | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
-      · exact hconv t (RFrom.refl _) (Or.inl h1)
-      · refine hconv t (RFrom.refl _) (Or.inr ⟨hne, e2, ?_, t2, ht2, hn2, hr2, hl2⟩)
-        rcases List.mem_cons.mp he2 with he0 | he2
-        · rw [he0] at ht2; exact (hnot _ hr2 (Or.inl (List.mem_singleton.mp ht2))).elim
-        rcases List.mem_cons.mp he2 with he0 | he2
-        · rw [he0] at ht2; exact (hnot _ hr2 (Or.inr (Or.inl (List.mem_singleton.mp ht2)))).elim
-        rcases List.mem_cons.mp he2 with he0 | he2
-        · rw [he0] at ht2; exact (hnot _ hr2 (Or.inr (Or.inr ht2))).elim
-        · exact he2
+          · exact absurd (hrA _ _ hx) ((hA.1 e (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he)) (D.top _ rfl) hen).1
+              ⟨th0.there, _, (th0.there, l0), (mem_elEs_kid _ _ _ _).mpr (Or.inl rfl), rfl, h⟩ th0.there
+              (List.mem_singleton_self _) t ht)
+          · exact absurd (hrA _ _ hx) ((hA1.1 e (List.mem_cons_of_mem _ he) hmk1 hen).1
+              ⟨th1.there, _, (th1.there, l1), (mem_elEs_kid _ _ _ _).mpr (Or.inl rfl), rfl, h⟩ th1.there
+              (List.mem_singleton_self _) t ht)
+          · exact absurd (hrA _ _ hx) (H.low r hr _ h e he hen t ht x hg)
+      exact hconv t (RFrom.refl _) (hfromD e (hmP e he) hen t ht hlP)
   · -- `DFSide`
     refine ⟨St.drop, fun k bb hb => ?_, fun k bb j hb hj => ?_, fun e he t ht => ?_, fun z q hq => ?_,
       fun z q hz => ?_, fun o c hc => ?_, fun x bb z hb hz => ?_, St.cond, fun o c hc => ?_⟩
@@ -481,7 +501,9 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (t
     · obtain ⟨bb, hb, hf⟩ := St.head o c hc
       exact ⟨bb, hsub _ _ hb, hf⟩
 
+#check @JoinKid
 #check @dfGS_hopJoin
+#print axioms dfGS_hopJoin
 
 end Raw
 end SkaModel
