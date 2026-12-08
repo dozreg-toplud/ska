@@ -1879,6 +1879,72 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE CLASS BEYOND REAL CODE: `%10` TOPS, FLAT RESULTS, HINTED PARKED HEADS (track B24, 2026-12-09, continuation of B23,
+  `reports-2026-12-09/track-B24.md`; 1006c394 .. 7f35acb8).  `doneGS_of_nextGC0` takes a `%10` (`runLC_n10_simple`), so
+  `HalfAnn.top` accepts a `NextAnn` cons or `%10` (+217 harness nomms); new `Ska/CompGenFlatRes.lean`: `FlatAt` (`%next`
+  at a flat need, `%done`, `%pick`; `flat_pastL`, `flat_copyL`, `flat_splitL`, `flatAt_n0` / `n1` / `n7` / `cons`),
+  `Glue.FlatK` (`FlatK.flatAt`), `SevenRes` (`SevenRes.g7`); both `n7x` take `q` of the class with `SevenRes`, and
+  `TailCalls`' `%7` takes `p` of the kind (+308); `NextAnn.cpark` takes a hinted head of the kind (`nextGC0_consPark`
+  read only `NextGC0` of the head: +2,223).  Every old form an instance.  EXECUTED (`checks/Glue/BakeDirDone.lean`,
+  section Track B24, Bool mirrors; `flatKB` flat at `%done` at all 1,869 of its nomms): `DirFragDone` (C) still at no
+  real compile (164 / 84), on B22's harness asked at 4,284 fewer nomms (8,430 of 12,714 left; 4,640 need `+past-fork`,
+  the rest the class at a flat goal with an entry).  Axioms [propext, Classical.choice, Quot.sound].
+- THE LIFT OF `NextAnn` TO `NextG7` FALSE AT ITS `%6`; A PARKED `%6` HEAD AS `ParkSix` (track B25, 2026-12-09,
+  continuation of B24, `reports-2026-12-09/track-B25.md`; 531bed1a).  FINDING (executed, `checks/Glue/BakeDirDone.lean`
+  section Track B25): at a flat flag-free goal whose bond is not `this`-only, `+fork` re-points the goal's entry
+  (`insertHop`), which `NextG7` forbids: `[6 [0 2] [0 2] [0 3]]` at `[bunt ~ [2 [[this 5] ~]]]` turns block 2 into
+  `[hop 10]` (both branches `consShape`); the harness's parked `%6` heads take only `+leap` (472 of 3,776) or `+kerf`
+  (3,304), 2,360 would take `+fork` at a pair bond.  `ParkHalf` takes the head's clause as a parameter (`parkHalf` the
+  instance at `NextG7`); new `SixHead`, `SixBr` (`SixBr.nextG7`, `SixBr.annot`), `NextAnn.six`, and the premise
+  `ParkSix := ParkHalf at SixHead` (C; its contract NOT run).  `rawNaryD_dirFrag` asks `DirFragDone` and `ParkSix`, neither
+  at a real compile (164 / 84 in `HalfAnn` without the new constructor); on B22's harness `DirFragDone` at 6,366 of 12,714
+  (4,640 in a `%6` test), `ParkSix` at 2,064.  Axioms [propext, Classical.choice, Quot.sound].
+- `+sect` ON THE LOOKUP: `poisCtx_sect` (track H12, 2026-12-09, continuation of H11, `reports-2026-12-09/track-H12.md`;
+  3211cd1d .. a42018a1).  New `Glue/EntryPoisSect.lean`: `poisCtx_sect` (the re-pointing as the swap `df_i <-> tn_i` on
+  the blocks reachable from the join) from `poisCtx_ren_on` (generalized in place: H11's form the instance with no extra
+  guards), `PoisBlk.addGuard`, `passFactS_ext` (parameters put in front), `PoisBlk.sectEnd` (the branch ends against the
+  new join).  Its hypotheses are what the run must carry: EXECUTED at every `+sect` (`checks/Glue/MonoLeavesPoisSectCheck.lean`,
+  25 s; all 792 family nomms in scratch, 346 s: every column 0, non-vacuity column non-zero).  FINDING (executed): the run
+  invariant's witness must take the LEAST guards: with the greatest candidate guards `hAg` / `hP` fail at 192 of the 384
+  `+sect`s of `famE` that add parameters; with the least states they hold everywhere.  Open: the state step after
+  `sectThread`, the run invariant through `runLCH`, a finer frame for `hB` (an outer end into an outer join inside an inner
+  `D`), the top `+kerf`: `PoisCtxKerf` stays the named premise (S, EXECUTED).  `MonoEntry` unchanged.  Axioms [propext,
+  Classical.choice, Quot.sound].
+- ONE CONTRACT OVER THE SLACK (A1); THE RAW LEAF OF `softPess` AT THE LIVE FALLS (track S7, 2026-12-09, continuation of
+  S6, `reports-2026-12-09/track-S7.md`; 43fad2e3 .. f2c58550).  `SlackContract k` is the one bell contract; `BellContract`
+  (what the classes prove) and `BellContractAt` (what `Sound` and the top ask) are abbreviations at `0` and `slackOf mono`;
+  `ContractFwd := ContractFwdAt 0`, `OracleFwd n := OracleFwdAt n 0` (a call's bound `n + m.toNat * k`, `n` by `rfl` at
+  `k = 0`: the 82 unfolding files unchanged).  `bellContract_of_keeps` and the ring transfers are one lemma each over an
+  implicit slack; S6's copy `bellContractAt_of_keeps` and the bridges (`.toAt`, `.toFwd`, `oracleFwdAt_iff`,
+  `contractFwdAt_zero_iff`) removed; `ContractFwdAt.mono`, `SlackContract.mono` (so `BellContract` -> `BellContractAt`
+  still: the top stays a narrowing).  The top's text byte for byte S6's (PrintTop).  New `Glue/SoftContractFall.lean`:
+  `bellContractAt_of_fall` (the raw `BellContractAt`, S2's `SoftK true`) from F1 `FallRun` (C: at a subject the plain need
+  does not split, the run is the oracle's answer to the bell by subject on `rebuild c.need b.less x`) and F2
+  `RebuildMink` (M: `+mink` on the rebuilt subject equals it on the subject, fuel for fuel), both EXECUTED
+  (`Glue/SoftContractFallCheck.lean`, ~2 s: u4-8 and u5-41's raw straights, leaves 0, 1, 7, fuel 0..12; at u4-8 the rebuilt
+  subject differs at leaves 1 and 7), plus `N b true` and the passing subjects (S4 7.2, open); `fits_rebuild`,
+  `fallLeaf_of`.  Axioms [propext, Classical.choice, Quot.sound].
+- `DISectCount` RESTATED (THE OLD UNIQUENESS FALSE); U10'S REACH QUESTION HOLDS EVERYWHERE (track U11, 2026-12-09,
+  `reports-2026-12-09/track-U11.md`; c986b057).  EXECUTED (`checks/Ska/SectCountCheck.lean`, 87 s): (0a) at EVERY sub-run
+  the definition a proxy reads sits on the sub-run's main line and no entry of the goal's tree reaches it (bit `16384`:
+  the registered corpus 257 + 171 + 55 + 18 and the 396 witnesses; non-vacuous, bit `32768`, at 9 + 2 corpus runs and the
+  24 witnesses where `RunCond` fails; the unary side never puts such an entry); (0b) C9w's caveat is REAL: at
+  `[[6 [6 x [5 [6 a b c] w] r] b' c'] d]` a `%pick` goal's rider sits at both targets and the old clause "one label only"
+  fails at 192 of 256 runs (C9w's shape never puts the `%pick` element on the stack).  `DISectCount` now also allows a
+  register at two labels both below the arm's start `s0.g.bo` (WEAKER; bit `8192`, nothing fails); `CondSite` takes a
+  bound (`sectCondOK_of_site`, `condSite_of_runs`, `condSite_of_runsV` generalized; `diSectCond_at` passes the arm's
+  start).  `CondFam` cannot meet `GFam.leave` (it drops the top's ghost for every ghost): a calculus change (report 7.1,
+  track C9x).  Axioms [propext, Classical.choice, Quot.sound].
+- `MidCorePass`'S `¬ SskByp K` FALSE; `MidSrcByp` AT A RELAY SIDE (track O50p, 2026-12-09, continuation of O50o,
+  `reports-2026-12-09/track-O50p.md`; f8bf4711 .. e7d25a7d).  FINDING (executed): on 2,458 witness middle steps, 387 guard
+  cores in use have an empty `%hop` kid (by hand: kid 100 hops to 32, `T = 33`): `¬ SskByp K` is now a HYPOTHESIS of
+  `MidCorePass` / `MidCoreAfter`, the relay kid goes to the new `MidGuardRelay` (S; executed only inside the `MidKeeps`
+  checks, 0 LOST).  `midJoinedTest_of` closes the guard case from the new structural fact `MidGuardDom` (`P` tests `s0`
+  and the guard's join dominates `P`; EXECUTED 110/110, 86/86 H, 190/190 E); `MidJoinedRest` is the relay kid only.
+  `mid_relay_side`: `MidSrcByp` clause 1 at a relay side when the rewritten side `M` is no relay and no relay of the chain
+  is reachable after (the joined case included); new `sskChain_pred_mem`, `relay_seg_pred`, `sskChain_into`,
+  `meet_of_only`; `mid_kid_pred` generalized in place.  `MidCorePass` is the joined clause only (0 of 9,485 cores).
+  Axioms [propext, Classical.choice, Quot.sound].
 - TOP NARROWED: `LinkedLeft.softPess` / `.softHinted` ASK `BellContractAt` (OPTION A2 ADOPTED); THE DEFECT GUARDED ON
   REAL CODE (track S6, 2026-12-09, continuation of S5, `reports-2026-12-09/track-S6.md`; 8088d5da .. a9984ff9).
   `OracleFwdAt`, `ContractFwdAt`, `slackOf`, `BellContractAt` moved into `Ska/Contract.lean`; `Sound.dire_code` asks
