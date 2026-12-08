@@ -66,6 +66,11 @@ theorem dFam_keyDK : DFam (Map := Map) keyDK where
     · subst h; simp [hk]
     · simp [h]
 
+/-- **The definitions are a floor of `keyDK`** (track C15, C13 7.2): the run at `keyDK` meets the floor `some defD`
+(`DLo`), so a family whose `+sect` field is stated at `Sm = true` and that floor sees the definitions there. -/
+instance dLo_keyDK : DLo (Map := Map) (some defD) keyDK :=
+  ⟨fun f e K g y => by cases e; exact Nat.le_add_right _ _⟩
+
 /-- **A step that keeps `cond` counts at `keyDK` from its count at `defD`.** -/
 theorem kur_keyOfKC {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
     {ro : α → List Nat} {K : Nat → Bool} (h : kurT id (fun _ => True) P ri m Q ro defD) (hc : KC m) :
@@ -425,6 +430,8 @@ theorem kc_softEmit (o : Nat) (s : SoftCall) : KC (softEmit (Map := Map) o s : C
 #check @keyI
 #check @keyDK
 #check @dFam_keyDK
+#check @dLo_keyDK
+#print axioms dLo_keyDK
 #check @kur_keyOfKC
 #check @sectThread_keys
 #check @dAx_keyDK
