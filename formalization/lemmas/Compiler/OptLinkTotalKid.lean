@@ -300,7 +300,10 @@ residual `Opt.MidJoined` as an alternative of its conclusion.  Track O50n: `Opt.
 (`Opt.midTestSide_of`, `lemmas/Ska/OptKidMidSide.lean`) from `mid_src`'s premises and named open cases (the residual
 at the decided block, the joined test, the COPY kid guarded at a relay, the guard core's `Opt.MidCorePass` and
 `Opt.MidCoreRes`); the guard core's knowledge after goes over by `mid_src` (`Opt.midCoreAfter_of`); `Opt.MidSrcCopy`
-follows from the narrower `Opt.MidCopyRes` (`Opt.midSrcCopy_of`). -/
+follows from the narrower `Opt.MidCopyRes` (`Opt.midSrcCopy_of`).  Track O50o: `Opt.MidJoinedTest` follows from the
+guard case at `P` and the narrower `Opt.MidJoinedRest` (`Opt.midJoinedTest_of`; `Opt.MidJoined` records the lost fact);
+the core's join is no relay (`Opt.not_sskByp_tested`), so `Opt.MidCorePass` asks the kid only; the chain-end lemma for
+`Opt.MidSrcByp` is proved (`Opt.sskChain_dom`, `Opt.sskChain_end_pred`). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 

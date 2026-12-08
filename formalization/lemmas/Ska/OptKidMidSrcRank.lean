@@ -51,14 +51,24 @@ theorem keptDom_of_only {bl : Map Blob} {ex : Nat → Nat → Prop} {L X : Nat} 
     rw [hO o b j hR hb hj rfl (keptPath_cons.mp hk).1]
     exact List.mem_cons_of_mem _ List.mem_cons_self
 
-/-- **The JOINED residual at `q`** (track O50l; O50i's executed misses of the plain transport): `q` is kept-dominated,
-over the edges of level `m`, by the side `L` of a test of `s0` at `X`, the one kept predecessor of `L` at level
-`k + 1`, whose OTHER side `jo` chains to `L` (the pass joins both sides at `L`, and `+alias` loses `s0` there), with a
-COPY kid guarded at the relay `jo.there` (`joined_side`'s third case) or, at `ge`, the edge `X → jo.there` a COPY
-guard as an edge (its fourth case). -/
-def MidJoined (bl : Map Blob) (one cp ge : Bool) (m q : Nat) : Prop :=
-  ∃ k L X bX s0 v0 jo lo, KeptDom bl (ExN bl one cp ge m) L q ∧ OnlyPred bl (ExN bl one cp ge (k + 1)) L X ∧
-    Reach bl X ∧ HoonMap.get bl X = some bX ∧ TestSide false s0 v0 L bX.fin ∧ jo ∈ getJmps bX.fin ∧
+/-- **`s` is `s0` copied through `%mov`s** (track O50o): `s = s0`, or a reachable block moves `u` into `s`, and `u`
+is `s0` copied so (the `Src.mov` steps of `mid_src` between the lost fact and the block that asks it). -/
+inductive MovReg (bl : Map Blob) : Nat → Nat → Prop
+  | refl (s : Nat) : MovReg bl s s
+  | mov {D u s s0 : Nat} {bD : Blob} : Reach bl D → HoonMap.get bl D = some bD → Pole.mov u s ∈ bD.body →
+      MovReg bl u s0 → MovReg bl s s0
+
+/-- **The JOINED residual at `q` for the fact `s = v`** (track O50l; O50i's executed misses of the plain transport;
+track O50o: the register and the value recorded): `q` is kept-dominated, over the edges of level `m`, by the side `L`
+of a test of `s0` at `X` with `L` on its side `s0 = v`, `X` the one kept predecessor of `L` at level `k + 1 ≤ m`,
+whose OTHER side `jo` chains to `L` (the pass joins both sides at `L`, and `+alias` loses `s0` there), with a COPY
+kid guarded at the relay `jo.there` (`joined_side`'s third case) or, at `ge`, the edge `X → jo.there` a COPY guard as
+an edge (its fourth case); and `s` is `s0` copied through `%mov`s (`MovReg`; O50m's FACT mode: every lost fact is on
+`s0` itself, 110 of 110). -/
+def MidJoined (bl : Map Blob) (one cp ge : Bool) (m q s v : Nat) : Prop :=
+  ∃ k L X bX s0 jo lo, k + 1 ≤ m ∧ MovReg bl s s0 ∧ KeptDom bl (ExN bl one cp ge m) L q ∧
+    OnlyPred bl (ExN bl one cp ge (k + 1)) L X ∧
+    Reach bl X ∧ HoonMap.get bl X = some bX ∧ TestSide false s0 v L bX.fin ∧ jo ∈ getJmps bX.fin ∧
     jo.there ≠ L ∧ SskChain bl jo.there lo L ∧
     ((KidAt bl (ExN bl one cp ge k) one false cp jo.there ∧ (∃ c w, TestSide true c w jo.there bX.fin) ∧
         ∃ K, KidCopy bl (ExN bl one cp ge k) one false cp K jo.there) ∨
@@ -68,7 +78,7 @@ def MidJoined (bl : Map Blob) (one cp ge : Bool) (m q : Nat) : Prop :=
 or it has a kid after, or the JOINED residual holds at `q` before (level `m`). -/
 def MidRes (bl bl' : Map Blob) (cp ge : Bool) (m q s v : Nat) : Prop :=
   Src bl' (ExU bl' true cp ge) true false cp q s v ∨ KidAt bl' (ExU bl' true cp ge) true false cp q ∨
-    MidJoined bl true cp ge m q
+    MidJoined bl true cp ge m q s v
 
 /-- **OPEN (track O50l; O50i 3.2), kind SIMULATION LEMMA: the transport at a dominator the pass bypasses.**  Two
 clauses at level `m` (track O50m: bypassable, `SskByp`, is now a RELAY, an empty block ending in a hop; a block that is
@@ -76,7 +86,10 @@ only a test goes to the proved cases): `Behind` whose side `L` is bypassable (af
 `Behind` there); a
 meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that is a relay, given the
 transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73 corpus
-middle steps; the 4 misses on witness variants are all the JOINED residual). -/
+middle steps; the 4 misses on witness variants are all the JOINED residual).  Track O50o: the chain-end lemma is proved
+(`sskChain_dom`: the chain's end `M` dominates what `L` dominates outside the chain; `sskChain_end_pred`: if `L`
+dominates `M`, every reachable predecessor of `M` is a relay of the chain); the transport at `M` after (`X` its one
+kept predecessor after, `Dom M q` after) is not done. -/
 def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
   (∀ q s v L X bX, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → Dom bl L q →
     OnlyPred bl (ExN bl true cp ge m) L X → Reach bl X → HoonMap.get bl X = some bX →
@@ -102,10 +115,19 @@ def MidSrcCopy (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
     MidRes bl bl' cp ge m q s v
 
 /-- The residual goes down a kept domination and up the levels. -/
-theorem midJoined_up {bl : Map Blob} {one cp ge : Bool} {j j' x q : Nat} (hjj : j ≤ j')
-    (h : MidJoined bl one cp ge j x) (hd : KeptDom bl (ExN bl one cp ge j') x q) : MidJoined bl one cp ge j' q := by
-  obtain ⟨k, L, X, bX, s0, v0, jo, lo, hK, rest⟩ := h
-  exact ⟨k, L, X, bX, s0, v0, jo, lo, keptDom_trans (keptDom_mono (fun _ _ _ h => kc_exN_le hjj h) hK) hd, rest⟩
+theorem midJoined_up {bl : Map Blob} {one cp ge : Bool} {j j' x q s v : Nat} (hjj : j ≤ j')
+    (h : MidJoined bl one cp ge j x s v) (hd : KeptDom bl (ExN bl one cp ge j') x q) :
+    MidJoined bl one cp ge j' q s v := by
+  obtain ⟨k, L, X, bX, s0, jo, lo, hkj, hmv, hK, rest⟩ := h
+  exact ⟨k, L, X, bX, s0, jo, lo, Nat.le_trans hkj hjj, hmv,
+    keptDom_trans (keptDom_mono (fun _ _ _ h => kc_exN_le hjj h) hK) hd, rest⟩
+
+/-- The residual for `u` at the block of a `%mov u s` that dominates `q` is one for `s` at `q`. -/
+theorem midJoined_mov {bl : Map Blob} {one cp ge : Bool} {j D q u s v : Nat} {bD : Blob} (hRD : Reach bl D)
+    (hbD : HoonMap.get bl D = some bD) (hmv : Pole.mov u s ∈ bD.body) (h : MidJoined bl one cp ge j D u v)
+    (hd : KeptDom bl (ExN bl one cp ge j) D q) : MidJoined bl one cp ge j q s v := by
+  obtain ⟨k, L, X, bX, s0, jo, lo, hkj, hm, hK, rest⟩ := midJoined_up (Nat.le_refl j) h hd
+  exact ⟨k, L, X, bX, s0, jo, lo, hkj, MovReg.mov hRD hbD hmv hm, hK, rest⟩
 
 /-- At level `0` there is no JOINED case: the chain's last relay would be a second kept predecessor of `L`. -/
 theorem joined_zero {bl : Map Blob} {one cp ge : Bool} {L X s v : Nat} {bX : Blob} {jo : Jmp} {lo : List Nat}
@@ -124,6 +146,75 @@ theorem joined_zero {bl : Map Blob} {one cp ge : Bool} {L X s v : Nat} {bX : Blo
     cases hby
     rw [hft] at hT
     simp [TestSide] at hT
+
+/-- On a path of blocks, a block before the last has a successor on the path. -/
+theorem bpath_succ {bl : Map Blob} : ∀ {l : List Nat}, BPath bl l → ∀ {q : Nat} {p : List Nat}, l = q :: p →
+    ∀ x ∈ p, ∃ b j, HoonMap.get bl x = some b ∧ j ∈ getJmps b.fin ∧ j.there ∈ l
+  | _, BPath.start, _, _, e, x, hx => by
+    simp only [List.cons.injEq] at e
+    rw [← e.2] at hx
+    cases hx
+  | _, @BPath.step _ _ _ p0 o b j hp hb hj, _, _, e, x, hx => by
+    simp only [List.cons.injEq] at e
+    rw [← e.2] at hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨b, j, hb, hj, List.mem_cons_self⟩
+    · obtain ⟨b', j', hb', hj', hm⟩ := bpath_succ hp rfl x hx
+      exact ⟨b', j', hb', hj', List.mem_cons_of_mem _ hm⟩
+
+/-- The rank drops along a chain of bypassed blocks, strictly when it is not empty. -/
+theorem sskChain_rank {bl : Map Blob} {ρ : Nat → Nat}
+    (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) {x m : Nat} {l : List Nat}
+    (hc : SskChain bl x l m) : ρ m ≤ ρ x ∧ (l ≠ [] → ρ m < ρ x) := by
+  induction hc with
+  | refl => exact ⟨Nat.le_refl _, fun h => absurd rfl h⟩
+  | @step x bx t l m hx _ ht _ _ ih =>
+    have h1 := hρ x bx t hx (by rw [ht]; simp [getJmps])
+    have h2 := ih.1
+    exact ⟨by omega, fun _ => by omega⟩
+
+/-- **The chain end dominates what the chain's first block dominates** (track O50o; O50n 7.4, the chain-end lemma's
+first half): a bypassed block ends in a `%hop`, so a path through it goes on to its one successor; a block `q`
+dominated by `x` that is no bypassed block of the chain is dominated by the chain's end `m`. -/
+theorem sskChain_dom {bl : Map Blob} {x m : Nat} {l : List Nat} (hc : SskChain bl x l m) {q : Nat} :
+    q ∉ l → Dom bl x q → Dom bl m q := by
+  induction hc with
+  | refl => exact fun _ hd => hd
+  | @step x bx t l m hx _ ht _ _ ih =>
+    intro hq hd
+    have hqx : q ≠ x := fun e => hq (by rw [e]; exact List.mem_append_right _ (List.mem_singleton.mpr rfl))
+    refine ih (fun h => hq (List.mem_append_left _ h)) fun p hp => ?_
+    rcases List.mem_cons.mp (hd p hp) with e | hxp
+    · exact absurd e.symm hqx
+    · obtain ⟨b, j, hb, hj, hm⟩ := bpath_succ hp rfl x hxp
+      rw [hx] at hb
+      cases hb
+      rw [ht] at hj
+      simp [getJmps] at hj
+      subst hj
+      exact hm
+
+/-- **Every reachable predecessor of the chain end is a bypassed block of the chain** (track O50o; O50n 7.4, the
+chain-end lemma's second half), when the chain's first block dominates its end, acyclic: a predecessor `p` outside
+the chain is dominated by `x` (a path to `p` with the edge `p → m` passes `x`, and `x ≠ m`), hence by `m`
+(`sskChain_dom`), and the edge `p → m` then climbs the rank (`kc_dom_rank`). -/
+theorem sskChain_end_pred {bl : Map Blob} (hA : Acyclic bl) {x m : Nat} {l : List Nat} (hc : SskChain bl x l m)
+    (hl : l ≠ []) (hd : Dom bl x m) {p : Nat} {bp : Blob} {j : Jmp} (hRp : Reach bl p)
+    (hbp : HoonMap.get bl p = some bp) (hj : j ∈ getJmps bp.fin) (he : j.there = m) : p ∈ l := by
+  obtain ⟨ρ, hρ⟩ := hA
+  have hxm : x ≠ m := fun e => by
+    have := (sskChain_rank hρ hc).2 hl
+    rw [e] at this
+    omega
+  refine Classical.byContradiction fun hp => ?_
+  have hdp : Dom bl x p := fun π hπ => by
+    rcases List.mem_cons.mp (hd (p :: π) (he ▸ BPath.step hπ hbp hj)) with e | h
+    · exact absurd e hxm
+    · exact h
+  have h1 := kc_dom_rank hρ (sskChain_dom hc hp hdp) hRp
+  have h2 := hρ p bp j hbp hj
+  rw [he] at h2
+  omega
 
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
@@ -202,8 +293,10 @@ theorem mid_behind_res (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
         · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inl (kidAt_dom hX hXq))
       · exact Or.inr (Or.inr (midJoined_up (Nat.le_succ k) hX hKD))
-    · exact Or.inr (Or.inr ⟨k, L, X, bX, s, v, jo, lo, dom_kept hdom, hO, hRX, hbX, hT, hjo, hne, hlo, Or.inl h3⟩)
-    · exact Or.inr (Or.inr ⟨k, L, X, bX, s, v, jo, lo, dom_kept hdom, hO, hRX, hbX, hT, hjo, hne, hlo, Or.inr h4⟩)
+    · exact Or.inr (Or.inr ⟨k, L, X, bX, s, jo, lo, Nat.le_refl _, MovReg.refl s, dom_kept hdom, hO, hRX, hbX, hT, hjo,
+        hne, hlo, Or.inl h3⟩)
+    · exact Or.inr (Or.inr ⟨k, L, X, bX, s, jo, lo, Nat.le_refl _, MovReg.refl s, dom_kept hdom, hO, hRX, hbX, hT, hjo,
+        hne, hlo, Or.inr h4⟩)
 
 /-- A transport result of O50i's lemmas is a `MidRes`. -/
 theorem midRes_of {cp ge : Bool} {m q s v : Nat}
@@ -254,7 +347,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
         rcases ihD hRD hle' (keptPath_at hπ hkπ D (hd' π hπ)) with h | h | h
         · exact midRes_of (mid_mov hM hDq hbD hmv ⟨π, hπ, hkπ⟩ (Or.inl h))
         · exact midRes_of (mid_mov hM hDq hbD hmv ⟨π, hπ, hkπ⟩ (Or.inr h))
-        · exact Or.inr (Or.inr (midJoined_up (Nat.le_refl j) h (dom_kept hDq)))
+        · exact Or.inr (Or.inr (midJoined_mov hRD hbD hmv h (dom_kept hDq)))
       | @meet q1 s1 v1 J E0 bE0 j0 hJ0 hJq hRE0 hbE0 hj0 he0 hs0 _ hone ih0 _ =>
         intro hR hle hk
         have hO : OnlyPred bl (ExN bl true cp ge j) J E0 := hone rfl
@@ -268,7 +361,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
             (fun hk0 => ih0 hRE0 hle0 hk0)
         have hJb : ¬ SskByp bl J := fun h => hbyp (Or.inl h)
         have hE0h : ¬ SskByp bl E0 := fun h => hbyp (Or.inr h)
-        by_cases hMJ : MidJoined bl true cp ge j E0
+        by_cases hMJ : MidJoined bl true cp ge j E0 s1 v1
         · exact Or.inr (Or.inr (midJoined_up (Nat.le_refl j) hMJ
             (keptDom_trans (keptDom_of_only hO hJ0) (dom_kept hJq))))
         exact midRes_of (mid_meet_direct hM ha (hkey j hj) hJ0 hJq hJb hbE0 hE0h hO
@@ -312,12 +405,18 @@ end mid
 
 #check @keptPath_at
 #check @keptDom_of_only
+#check @MovReg
 #check @MidJoined
+#check @midJoined_mov
 #check @MidRes
 #check @MidSrcByp
 #check @MidSrcCopy
 #check @midJoined_up
 #check @joined_zero
+#check @bpath_succ
+#check @sskChain_rank
+#check @sskChain_dom
+#check @sskChain_end_pred
 #check @mid_kid_pred
 #check @mid_behind_res
 #check @midRes_of
