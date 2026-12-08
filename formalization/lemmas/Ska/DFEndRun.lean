@@ -229,13 +229,11 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
     (htailBond := dfGS_htailBond (Rq := fun _ => []) (Rk := runLCS2) H.tailBond)
 
 /-- **`DFRunEnd` from the open parts** (track O51x): `kurs_runCn` at `kuStepsGS_DFG` from `gen0` (`dfG_gen0`,
-`dfSide_gen0`), then `dfCoEnd_of_DFG` at the answer, given a falling rank of the blocks there (`hacyc`). -/
+`dfSide_gen0`), then `dfCoEnd_of_DFG` at the answer; the falling rank of the blocks there is `RG`'s (`runOK_runLCS2`
+from `rg_gen0`; track DF1). -/
 theorem dfRunEnd_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
     (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) (env : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
-    (hacyc : ∀ (nex : NextL S) (g1 : GenSf Map),
-      runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
-      ∃ ρ : Nat → Nat, DownRk ρ g1.g.blocks) :
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     DFRunEnd (S := S) (Map := Map) env snd nm := by
   intro nex g1 h
   have E := (kurs_runCn (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
@@ -243,7 +241,9 @@ theorem dfRunEnd_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat
     CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2 ⟨dfG_gen0 γ, dfSide_gen0 γ⟩ (by
       show GXD _ gen0 (((fun _ => []) : Map SoftCall → List Nat) HoonMap.empty ++ [])
       exact gxd_of_gxl (gxl_nil _))
-  obtain ⟨ρ, hρ⟩ := hacyc nex g1 h
+  have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  obtain ⟨ρ, hρ⟩ := P.rg.rk.2.1
   exact dfCoEnd_of_DFG E.1 hρ
 
 #check @DFGS
