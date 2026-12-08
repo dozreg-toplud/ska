@@ -593,7 +593,6 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     {nm : Nomm} {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Comp.Gen Map}
     {u : Unit} {g3 : GenSf Map} {pre rest : List (Nat × SoftCall)} {o : Nat} {s : SoftCall} {g : Comp.Gen Map}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
-    (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less)
     (hG : SoftEntEnd (S := S) (Map := Map) env snd nm ord less)
     (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1))
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
@@ -601,9 +600,11 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     (hl : tapS g3.soft = pre ++ (o, s) :: rest)
     (hp : (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g)) :
     LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧ (∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain) ∧
-      (s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧
-        HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro],
-          Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain) := by
+      (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧ s.head ≠ s.plain ∧
+      (s.kin = 0 → HoonMap.get g.blocks s.plain =
+        some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) ∧
+      (s.kin = 1 → HoonMap.get g.blocks s.plain =
+        some ⟨[], [], jumpOpR s.b s.rin Option.none (flattenNeed s.ned)⟩) := by
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   obtain ⟨R2, F2, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
@@ -615,7 +616,7 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
   rw [hl] at hE hP
   obtain ⟨Rg, Fg⟩ := rg_softDoneL pre R3 (fun p hp => hE p (List.mem_append_left _ hp)) (List.pairwise_append.mp hP).1 hp
   refine ⟨Rg.lab, fun k b j hb hj => Rg.rk.2.2 k b hb j (mem_finJumps_of_getJmps hj),
-    (((P.jf.fr F2).fr F3).fr Fg).2.1, fun c hc => ?_, fun hk => ?_⟩
+    (((P.jf.fr F2).fr F3).fr Fg).2.1, fun c hc => ?_, ?_⟩
   · have hn := hN g3.soft
     rw [hl, List.map_append, List.map_cons] at hn
     have hno : o ∉ rest.map Prod.fst := (List.nodup_cons.mp (List.nodup_append.mp hn).2.1).1
@@ -624,8 +625,9 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     have ho' : (o, s) ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ List.mem_cons_self
     have A := H3.2 c.1 c.2 o s (hT _ c hc') (hT _ _ ho') hne c.2.head (Or.inl rfl)
     exact ⟨A.2, A.1⟩
-  · -- kind 0: `last` is `+soft-bond`'s hop passing nothing (`SoftEntG.last`), to `plain` (`SoftEnt.last`); no entry
-    -- before re-points it (`softDoneL_keep`); `plain` is not the head (`SoftCntEnt.plain`)
+  · -- `last` is `+soft-bond`'s hop passing nothing (`SoftEntG.last`) to `plain` (`SoftEntG.lastTo`); `plain` is the
+    -- exact call block (kind 0: `SoftEnt.plain0`, `SoftEntP.callX`) or the tail jump (kind 1: `SoftEntP.jmpX`), and
+    -- not the head (`SoftEntG.pne`); no entry before re-points `last` or `plain` (`softDoneL_keep`)
     have hs : HoonMap.get g3.soft o = some s :=
       hT _ (o, s) (by rw [hl]; exact List.mem_append_right _ List.mem_cons_self)
     cases u
@@ -635,20 +637,20 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
       rcases hy with rfl | rfl
       · exact A.2 rfl
       · exact A.1 rfl) hp).2
-    refine ⟨?_, ?_, fun e => ((hC nex g1 nedF g2 g3 h1 h2 h3 o s hs).plain hk).1 e.symm⟩
+    refine ⟨?_, fun e => G.pne e.symm, fun hk => ?_, fun hk => ?_⟩
     · obtain ⟨-, b, t, hb, -, hf, ha⟩ := G.last
-      obtain ⟨b', t', hb', hf', ht'⟩ := (H3.1 o s hs).last (Or.inl hk)
-      rw [hb] at hb'; cases hb'
-      rw [hf] at hf'; cases hf'
-      have ht : t = jmp0 s.plain := by cases t; simp only [jmp0] at ha ht' ⊢; rw [ha, ht']
+      have ht : t = jmp0 s.plain := by
+        have h' := G.lastTo b t hb hf
+        cases t; simp only [jmp0] at ha h' ⊢; rw [ha, h']
       exact ⟨b, by rw [K s.last (Or.inl rfl) (R3.lab _ _ hb)]; exact hb, by rw [hf, ht]⟩
-    · -- the exact call block: parameters and end by `SoftEnt.plain0`, the body by `SoftEntP.callX`
-      obtain ⟨bp, hbp, hpar, hfin⟩ := (H3.1 o s hs).plain0 hk
+    · obtain ⟨bp, hbp, hpar, hfin⟩ := (H3.1 o s hs).plain0 hk
       have hbody := G.callX hk bp hbp
       rw [K s.plain (Or.inr rfl) (R3.lab _ _ hbp), hbp]
       obtain ⟨p, bd, f⟩ := bp
       dsimp only at hpar hbody hfin
       rw [hpar, hbody, hfin]
+    · have hbp := (G.jmpX hk).2
+      rw [K s.plain (Or.inr rfl) (R3.lab _ _ hbp)]; exact hbp
 
 /-- **`PesOpen` at the state handed to `finPes` is a theorem** (track DF1; it was the field `pes` of `DFStages`):
 the potential over `keyDK` there (`gxd_finStages`, from the count of `+soft-done`, `SoftDoneCnt`, and `BakeRegs`)
@@ -711,9 +713,9 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨C, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
   have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht I => by
     obtain ⟨T1, T2⟩ := H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht I
-    obtain ⟨Fl, Fj, Fe, Fh, Fk⟩ := softPre_facts hT' hN hC hG h1 h2 h3 hl hp
+    obtain ⟨Fl, Fj, Fe, Fh, Fla, Fhp, Fk0, Fk1⟩ := softPre_facts hT' hN hG h1 h2 h3 hl hp
     by_cases hk : SoftK1 s g
-    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe Fh Fk
+    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe Fh Fla Fhp Fk0 Fk1
     · exact T1 hk)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
   refine defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)

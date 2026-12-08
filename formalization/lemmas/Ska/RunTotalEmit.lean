@@ -856,7 +856,7 @@ theorem softEnt_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm
     -- (track W27c) `last` keeps its empty body: it is not the run's entry (`SoftEntG.into`)
     exact ((hok.2 k c hc).1.up u13.fr (fun _ _ => id) (frB_fin n1 h2 h3)
       ((hok.2 k c hc).1.into.ne (runLCS2_done_noInto hpre hC h1))
-      (fun h0 => ((hok.2 k c hc).1.intoP h0).ne (runLCS2_done_noInto hpre hC h1)) hok.bg).bare hb
+      ((hok.2 k c hc).1.intoP.ne (runLCS2_done_noInto hpre hC h1)) hok.bg).bare hb
   · obtain ⟨c, hc, hb⟩ := B k s hs
     obtain ⟨c', hc', hb'⟩ := B k' s' hs'
     exact hok.3 k c k' c' hc hc' hk x (softLab_bare hb hx) (softLab_bare hb' hx')

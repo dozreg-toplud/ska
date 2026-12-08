@@ -737,7 +737,8 @@ the run's entry by `JFit`, the heads by the map's `SoftApart`), and `softInv_k1`
 `k0`'s "`last` hops to `plain`" (`SoftEntG.last` and `SoftEnt.last` where `+soft-done` starts, kept by
 `softDoneL_keep`) and "`plain` is not the head" (`SoftCntEnt.plain`), and then the exact call block at `plain`
 (`SoftEntP.callX`, a new clause of the soft run's family kept by its body frame `FrB`, `Ska/RunTotalSoft.lean`):
-the field `k0` LEFT this record. -/
+the field `k0` LEFT this record; so did `ned`: at kind 1 the old `plain` is the tail jump on the need's registers
+(`SoftEntP.jmpX`), which `last` hops to (`SoftEntG.lastTo`), so they are live at `last` as at kind 0. -/
 structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall)) (g g' : Comp.Gen Map) : Prop where
   gaps : ∀ opsC topsC g1, (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
     CM Map (List Pole × List (Nat × Nat × Need))) g = some ((opsC, topsC), g1) →
@@ -749,8 +750,6 @@ structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall))
       ∀ y, (OpsRF kon y ∨ y = rub) → unproxy g.cond y ∉ softDfn topsC) ∧
     (s.kin = 0 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
       ∀ y, Live bl s.out y → y ≠ unproxy g.cond s.pro → y ∉ softDfn topsC)
-  ned : s.kin = 1 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
-    ∀ y, NMem s.ned y → Live bl s.last (unproxy g.cond y)
   sese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2
 
 /-- **The stage facts of the finish** (OPEN), along the states of `finishLFCS2` (`e` the run's
