@@ -42,7 +42,7 @@ theorem guardMonoC_plainEX (hP : ∀ env, ProxEndN S Map env) :
   unfold finishLUCM at hs
   obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
   obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, hfo⟩ := top_kerfAX (nn := true) env hn h1 h2
+  obtain ⟨K, hI, hfo⟩ := topKerfA_lcm (nn := true) env nm hn nex g1 g2 o sub h1 h2
   have P := hP env nm hf nex g1 g2 o sub h1 h2
   dsimp only at hs
   rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
@@ -79,7 +79,7 @@ theorem guardNaryC_plainX : GuardNaryC S Map PlainNC := by
   have h1M : runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) := by
     rw [runLCM_eq env true nm (by simp [plainN_noDirect nm hp])]; exact h1
   obtain ⟨K1, hI1, X1, hR1⟩ := (runGX_lcm env nm hn Option.none (fun _ _ => False) 1 0 CGoalL.done [] trivial
-    ⟨trivial, trivial⟩).k _ gen0 nex g1 (invA_gen0 (nn := true)) (by simp [gen0]) (XB.refl _ _ _) h1M
+    ⟨trivial, trivial⟩ (Raw.goalJ_true _)).k _ gen0 nex g1 (invA_gen0 (nn := true)) (by simp [gen0]) (XB.refl _ _ _) h1M
   have h0 : 0 < g1.bo := Nat.lt_of_lt_of_le (by simp [gen0]) X1.1
   -- track D's `IL` for the entries' needs
   obtain ⟨J1, -⟩ := liveRun_plain_topOfL env (armsLL_of env splitSpecL intoSpecL) hp h1
