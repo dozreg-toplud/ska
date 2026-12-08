@@ -101,19 +101,22 @@ theorem nextGCS_all_of {lib : Lib} {N : Needs} {env : CallEnv}
 
 /-! ## The cons, assembled -/
 
-/-- **The cons is in `NextGCS`** when both parts are, at every `P`, given
-the two plumbing interfaces and the parts' `MinkEq` (the head's formula a
-cell). -/
-theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
-    (HF : FrontsSGConsOf S Map) {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} (hpp : p.pure = true)
-    (hqp : q.pure = true) (M : MinkCC lib P consK f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+/-- **A binary nomm taken apart, its parts in `NextGCS`** (track B22: the core
+of `closedS_cons_of` and of `closedS_ten_of`, over the way: `+split` or
+`+into`, the parts pure, the first part's half kept): the two plumbing
+interfaces, the parts' `MinkEq`, and `MinkCC` at the way's product. -/
+theorem nextGCS_consGAt (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
+    (HF : FrontsSGConsOf S Map) {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}
+    (M : MinkCC lib P spl.K f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     (Hp : NextGCS (S := S) (Map := Map) lib N env P fp p)
-    (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
-    NextGCS (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
-  intro sup region g0 g1 L th nex G h
-  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
-  obtain rfl := hpk hqp
-  rw [runPast_pure env sup hpp] at CA
+    (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q)
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
+    {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
+    (CA : ConsGAt false spl L th (runLC env sup p) (runLC env sup q) region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) :
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
+      (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+      FrontsSG (Map := Map) Q g0 g1 L nex := by
   have Pq := premG_tel CA G
   obtain ⟨Qq, Rq, Gq, Nq, Resq, FSq⟩ := Hq Pq CA.rq
   have Pp := premG_hed CA G Rq.toFrameG Gq
@@ -132,13 +135,28 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
   obtain ⟨sem, semB, nec⟩ := semCoreG_consG M (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1) Rq Rp (CA.halfH G).goalReg
     (CA.halfT G).goalReg X (consFill_refl _ _ _ _ _ _ _ _ _)
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp
-  refine ⟨consWit consK Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
+  refine ⟨consWit spl.K Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
   intro a ha
   obtain ⟨F, hb, hf⟩ := FS a ha
   refine Or.inl ⟨F, hb, fun cf hcf => ?_⟩
   exact (hf cf hcf).toLG Fr.re (fun r hr => by simp [gsE, NMem] at hr) Fr.dreg
     (fun L' hL' r hr => by obtain ⟨e, he, _, rfl⟩ := mem_suresAt hL'; exact Or.inr ⟨e, he, hr⟩)
     (fun _ h => h.off.elim)
+
+/-- **The cons is in `NextGCS`** when both parts are, at every `P`, given
+the two plumbing interfaces and the parts' `MinkEq` (the head's formula a
+cell): `nextGCS_consGAt` at `+split`. -/
+theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
+    (HF : FrontsSGConsOf S Map) {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} (hpp : p.pure = true)
+    (hqp : q.pure = true) (M : MinkCC lib P consK f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+    (Hp : NextGCS (S := S) (Map := Map) lib N env P fp p)
+    (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
+    NextGCS (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
+  intro sup region g0 g1 L th nex G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_run env sup (Or.inl hqp) G h
+  obtain rfl := hpk hqp
+  rw [runPast_pure env sup hpp] at CA
+  exact nextGCS_consGAt lib N env HX HF (spl := ConsWay.split) M Mp Mq Hp Hq CA G
 
 end Comp
 end SkaModel

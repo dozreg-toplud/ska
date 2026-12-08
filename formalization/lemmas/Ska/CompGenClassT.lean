@@ -1,5 +1,6 @@
 import lemmas.Ska.CompGenClassS
 import lemmas.Ska.CompGenClassL
+import lemmas.Ska.RawStEnt
 
 /-!
 # The cons and `[7 p q]` at entry-free goals (`NextGC0`), no premise
@@ -342,6 +343,125 @@ theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib
 
 #check @nextG7_n7
 #check @closed0_n7
+
+/-! ## `[10 [a v] q]` at every goal (track B22) -/
+
+mutual
+/-- **A walk keeps `tags`, `cond` and `drop`** when its step does. -/
+theorem walkLoop_keep3 (sp : Sure S → Nat → CM Map (Sure S × Sure S))
+    (hS : ∀ s o (g g' : Gen Map) x, sp s o g = some (x, g') → Keep3 g g') :
+    ∀ (l : Lazy S) (o : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S), walkLoop sp l o g = some (x, g') → Keep3 g g'
+  | mk s f b, o, g, g', x, h => by
+    rw [walkLoop] at h
+    obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
+    have k1 := hS _ _ _ _ _ h1
+    by_cases hfb : (f.isEmpty && b.isEmpty) = true
+    · simp only [hfb, ↓reduceIte, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨-, rfl⟩ := h
+      exact k1
+    · have hfb' : (f.isEmpty && b.isEmpty) = false := by simpa using hfb
+      simp only [hfb', Bool.false_eq_true, ↓reduceIte] at h
+      obtain ⟨_, g2, h2, h⟩ := bind_some h
+      obtain ⟨_, g3, h3, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨-, rfl⟩ := h
+      exact (k1.trans (walkLoopForks_keep3 sp hS f g1 g2 _ h2)).trans (walkLoopBonds_keep3 sp hS b g2 g3 _ h3)
+
+theorem walkLoopForks_keep3 (sp : Sure S → Nat → CM Map (Sure S × Sure S))
+    (hS : ∀ s o (g g' : Gen Map) x, sp s o g = some (x, g') → Keep3 g g') :
+    ∀ (fk : List (ForkE S)) (g g' : Gen Map) (x : List (ForkE S) × List (ForkE S)),
+      walkLoopForks sp fk g = some (x, g') → Keep3 g g'
+  | [], g, g', x, h => by
+    simp only [walkLoopForks, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ⟨rfl, rfl, rfl⟩
+  | ((oy, y), (on, n)) :: rest, g, g', x, h => by
+    unfold walkLoopForks at h
+    obtain ⟨_, g1, h1, h⟩ := bind_some h
+    obtain ⟨_, g2, h2, h⟩ := bind_some h
+    obtain ⟨_, g3, h3, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ((walkLoop_keep3 sp hS y oy g g1 _ h1).trans (walkLoop_keep3 sp hS n on g1 g2 _ h2)).trans
+      (walkLoopForks_keep3 sp hS rest g2 g3 _ h3)
+
+theorem walkLoopBonds_keep3 (sp : Sure S → Nat → CM Map (Sure S × Sure S))
+    (hS : ∀ s o (g g' : Gen Map) x, sp s o g = some (x, g') → Keep3 g g') :
+    ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (x : List (Nat × Lazy S) × List (Nat × Lazy S)),
+      walkLoopBonds sp bd g = some (x, g') → Keep3 g g'
+  | [], g, g', x, h => by
+    simp only [walkLoopBonds, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ⟨rfl, rfl, rfl⟩
+  | (o, l) :: rest, g, g', x, h => by
+    unfold walkLoopBonds at h
+    obtain ⟨_, g1, h1, h⟩ := bind_some h
+    obtain ⟨_, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact (walkLoop_keep3 sp hS l o g g1 _ h1).trans (walkLoopBonds_keep3 sp hS rest g1 g2 _ h2)
+end
+
+/-- **`+into`** keeps `tags`, `cond`, `drop`, and its halves' entries are at
+labels of the input's entries (the twin of `splitL_tagC`). -/
+theorem intoL_tagC {R : List Nat} {nex : NextL S} {axe : Nat} {g g' : Gen Map} {don rec : Lazy S} {o : Nat}
+    (h : intoL nex axe g = some ((don, rec, o), g')) (he : ∀ e ∈ entries nex.laz, TagOK R g e.1) :
+    TagCS R g g' ∧ (∀ e ∈ entries don, TagOK R g' e.1) ∧ (∀ e ∈ entries rec, TagOK R g' e.1) := by
+  unfold intoL at h
+  obtain ⟨o', g1, h1, h⟩ := bind_some h
+  obtain ⟨⟨d', r'⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
+  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) h1
+  have k := walkLoop_keep3 (intoSure axe) (fun s o g g' x h => ⟨(kt_intoSure _ _ _).keep _ _ _ h,
+    (kc_intoSure _ _ _).keep _ _ _ h, (kd_intoSure _ _ _).keep _ _ _ h⟩) nex.laz o' g1 g2 _
+    (by rw [← intoLoopL_walk]; exact h2)
+  have s2 : TagCS R g1 g2 := TagCS.of_eqs k.1 k.2.1 k.2.2
+  obtain ⟨Hd, Hr⟩ := Raw.intoLoopL_lab (Q := fun x => TagOK R g1 x) axe nex.laz o' g1 g2 _ h2
+    (fun e hm => (he e hm).cs s1)
+  exact ⟨s1.trans s2, fun e hm => (Hd e hm).cs s2, fun e hm => (Hr e hm).cs s2⟩
+
+/-- **The tag clause of `[10 [a v] q]`** from its parts' (the `%10` twin of
+`tagCA_callTreeA`'s cons): `+into`, `+past`, `v`, `+past`, `q`, `+copy`. -/
+theorem tagCA_ten (env : CallEnv) {a : Nat} {v q : Nomm} (Tv : TagCA (S := S) (Map := Map) env v)
+    (Tq : TagCA (S := S) (Map := Map) env q) : TagCA (S := S) (Map := Map) env (Nomm.n10 a v q) := by
+  intro sup L th region g0 g1 nex d0 he hr
+  obtain ⟨hed, tel, o, gS, gH, g2, g3, nh, nq, np, hs, hph, h3, h4, hcp⟩ := runLC_ten_apart env sup hr
+  obtain ⟨S1, Ht, Hh⟩ := intoL_tagC hs he
+  have d2 : gS.drop = false := S1.drop.trans d0
+  obtain ⟨S2, Eh⟩ := pastL_tagC d2 hph Hh
+  unfold runPast at h3
+  obtain ⟨nq0, g2a, h3a, hp2⟩ := bind_some h3
+  have d3 : gH.drop = false := S2.drop.trans d2
+  obtain ⟨S3, Eq⟩ := Tv d3 (fun e hm => (Ht e hm).cs S2) h3a
+  have d4 : g2a.drop = false := S3.drop.trans d3
+  obtain ⟨S4, Eq'⟩ := pastL_tagC d4 hp2 Eq
+  have d5 : g2.drop = false := S4.drop.trans d4
+  obtain ⟨S5, Ep⟩ := Tq d5 (fun e hm => ((Eh e hm).cs S3).cs S4) h4
+  obtain ⟨S6, Ec⟩ := copyL_tagC hcp Ep (fun e hm => (Eq' e hm).cs S5)
+  exact ⟨S1.trans (S2.trans (S3.trans (S4.trans (S5.trans S6)))), Ec⟩
+
+/-- **`[10 [a v] q]` is in `NextGCS`** when both parts are, at every goal
+(track B22; the `%10` twin of `closedS_cons_of`): `consGAt_of_ten` at any
+goal, then `nextGCS_consGAt` at `+into`. -/
+theorem closedS_ten_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
+    (HF : FrontsSGConsOf S Map) {P : Noun → Prop} {f fv fq : Noun} {a : Nat} {v q : Nomm}
+    (hvp : v.pure = true) (hqp : q.pure = true) (M : MinkCC lib P (editK a) f fq fv)
+    (Mv : MinkEq lib P fv v) (Mq : MinkEq lib P fq q)
+    (Hv : NextGCS (S := S) (Map := Map) lib N env P fv v)
+    (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
+    NextGCS (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
+  intro sup region g0 g1 L th nex G h
+  obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_ten env sup (Or.inl hvp) G h
+  obtain rfl := hpk hvp
+  rw [runPast_pure env sup hqp] at CA
+  exact nextGCS_consGAt lib N env HX HF (spl := ConsWay.edit a) M Mq Mv Hq Hv CA G
+
+#check @walkLoop_keep3
+#check @intoL_tagC
+#check @tagCA_ten
+#check @closedS_ten_of
+#check @consGAt_of_ten
 
 end Comp
 end SkaModel
