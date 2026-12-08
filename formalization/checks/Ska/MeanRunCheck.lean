@@ -69,9 +69,9 @@ def WC (chk : Option (Lazy LS) → GenSf TM → Bool) (f : CGoalL LS → List Na
 `%next` and the gate `cp` at every `+copy` of the runner's text (track C9f: one runner; was a copy of
 `RawStRunCheck.runW`; the gate at `%6` since track W28l, at `+copy` since track W28m). -/
 def runC (chk : Option (Lazy LS) → GenSf TM → Bool) (six : GenSf TM → Lazy LS → Bool)
-    (cp : GenSf TM → NextL LS → Lazy LS → Bool) (env : CallEnv)
+    (cp : GenSf TM → NextL LS → Lazy LS → Bool) (ag : RawStRunCheck.AskG) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) : Option Nomm → Nomm → CGoalL LS → List Nat → CMS TM (NextL LS) :=
-  RawStRunCheck.runGates (WC chk) six cp env snd
+  RawStRunCheck.runGates (WC chk) six cp ag env snd
 
 /-! ## The clauses -/
 
@@ -192,7 +192,7 @@ def atWit (mode : Nat) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Option (B
   match runLCS2 (S := LS) (Map := TM) MeanForkCheck.envF snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
   | Option.none => Option.none
   | some (nex, g1) =>
-    let w := WC (chkT mode []) (runC (chkT mode []) (sixB mode) (fun _ _ _ => true) MeanForkCheck.envF snd Option.none nm) CGoalL.done [] (GenSf.ofGen gen0)
+    let w := WC (chkT mode []) (runC (chkT mode []) (sixB mode) (fun _ _ _ => true) {} MeanForkCheck.envF snd Option.none nm) CGoalL.done [] (GenSf.ofGen gen0)
     let fins := MeanForkCheck.ords.map fun ord =>
       if nex.th.args ≠ [] then (true, 0) else
       match (needOrdAllocRegs ord : CM TM Need) g1.g with
@@ -209,22 +209,23 @@ def tallyWit (mode : Nat) (snd : Nomm → NeedOrd → Bool) : List Nat :=
   let fs := xs.flatMap (·.2)
   [xs.length, (xs.filter (!·.1)).length, fs.length, (fs.filter (!·.1)).length, (fs.map (·.2)).sum]
 
-/-- Runs; wrapped runs that fail with the gates alone (`six` at `%6` on `%next`, `cp` at `+copy`). -/
-def tallyGates (six : GenSf TM → Lazy LS → Bool) (cp : GenSf TM → NextL LS → Lazy LS → Bool)
-    (snd : Nomm → NeedOrd → Bool) : List Nat :=
+/-- Runs; wrapped runs that fail with the gates alone (`six` at `%6` on `%next`, `cp` at `+copy`, `ag` at the
+asking steps) and the check `chk` before and after every run and sub-run (track W28t: `chk` and `ag`). -/
+def tallyGates (chk : Option (Lazy LS) → GenSf TM → Bool) (six : GenSf TM → Lazy LS → Bool)
+    (cp : GenSf TM → NextL LS → Lazy LS → Bool) (ag : RawStRunCheck.AskG) (snd : Nomm → NeedOrd → Bool) : List Nat :=
   let xs := MeanForkCheck.enumF.filterMap fun nm =>
     match runLCS2 (S := LS) (Map := TM) MeanForkCheck.envF snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
     | Option.none => Option.none
-    | some (nex, _) => some ((runC (fun _ _ => true) six cp MeanForkCheck.envF snd Option.none nm CGoalL.done []
+    | some (nex, _) => some ((WC chk (runC chk six cp ag MeanForkCheck.envF snd Option.none nm) CGoalL.done []
         (GenSf.ofGen gen0)).map (·.1.th) == some nex.th)
   [xs.length, (xs.filter (!·)).length]
 
 /-- Runs; wrapped runs that fail with the gate alone: the clause `4096` (no `%mean`-keyed entry, head not
 its key, not bunt) on the goal's tree at every `%6` on `%next` (to see `8192` there is not vacuous). -/
 def tallyWitG (mode : Nat) (snd : Nomm → NeedOrd → Bool) : List Nat :=
-  tallyGates (fun s laz => (entries laz).all fun (k, l) => match HoonMap.get s.soft k with
+  tallyGates (fun _ _ => true) (fun s laz => (entries laz).all fun (k, l) => match HoonMap.get s.soft k with
       | some c => c.kin != 2 || c.head == k || isBuntS l.sure || mode &&& 4096 == 0
-      | Option.none => true) (fun _ _ _ => true) snd
+      | Option.none => true) (fun _ _ _ => true) {} snd
 
 /-! ## The registered corpus -/
 
@@ -238,7 +239,7 @@ def atRecC (mode : Nat) (env : DoneRec → Dec → CallEnv) (snd : Nomm → Need
     match runLCS2 (S := LS) (Map := TM) e snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
     | Option.none => Option.none
     | some (nex, g1) =>
-      let w := WC (chkT mode []) (runC (chkT mode []) (sixB mode) (fun _ _ _ => true) e snd Option.none d.nm) CGoalL.done [] (GenSf.ofGen gen0)
+      let w := WC (chkT mode []) (runC (chkT mode []) (sixB mode) (fun _ _ _ => true) {} e snd Option.none d.nm) CGoalL.done [] (GenSf.ofGen gen0)
       let fin : Bool × Nat := if nex.th.args ≠ [] then (true, 0) else
         match (needOrdAllocRegs d.ord : CM TM Need) g1.g with
         | Option.none => (true, 0)
@@ -263,8 +264,9 @@ def allC (mode : Nat) : List (List Nat) :=
    tallyC mode Formalization.SkaModel.SccLoop.HintSoftCheck.regsM Formalization.SkaModel.SccLoop.HintSoftCheck.envM
      Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
 
-/-- Per set: records, runs that return, wrapped runs that fail with the gates alone. -/
-def tallyGatesC (six : GenSf TM → Lazy LS → Bool) (cp : GenSf TM → NextL LS → Lazy LS → Bool) (rs : List RegRec)
+/-- Per set: records, runs that return, wrapped runs that fail with the gates and the check alone. -/
+def tallyGatesC (chk : Option (Lazy LS) → GenSf TM → Bool) (six : GenSf TM → Lazy LS → Bool)
+    (cp : GenSf TM → NextL LS → Lazy LS → Bool) (ag : RawStRunCheck.AskG) (rs : List RegRec)
     (env : RegRec → DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) : List Nat :=
   let xs := rs.filterMap fun g => match decode g.d with
     | Option.none => Option.none
@@ -272,16 +274,17 @@ def tallyGatesC (six : GenSf TM → Lazy LS → Bool) (cp : GenSf TM → NextL L
       let e := env g g.d d
       match runLCS2 (S := LS) (Map := TM) e snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
       | Option.none => Option.none
-      | some (nex, _) => some ((runC (fun _ _ => true) six cp e snd Option.none d.nm CGoalL.done []
+      | some (nex, _) => some ((WC chk (runC chk six cp ag e snd Option.none d.nm) CGoalL.done []
           (GenSf.ofGen gen0)).map (·.1.th) == some nex.th)
   [rs.length, xs.length, (xs.filter (!·)).length]
 
-def allGates (cp : GenSf TM → NextL LS → Lazy LS → Bool) : List (List Nat) :=
-  [tallyGatesC (fun _ _ => true) cp Formalization.SkaModel.SccLoop.HintRegCheck.regs
+def allGates (chk : Option (Lazy LS) → GenSf TM → Bool) (cp : GenSf TM → NextL LS → Lazy LS → Bool)
+    (ag : RawStRunCheck.AskG) : List (List Nat) :=
+  [tallyGatesC chk (fun _ _ => true) cp ag Formalization.SkaModel.SccLoop.HintRegCheck.regs
      Formalization.SkaModel.SccLoop.HintRegCheck.envG Formalization.SkaModel.SccLoop.HintRegCheck.snd,
-   tallyGatesC (fun _ _ => true) cp Formalization.SkaModel.SccLoop.HintSoftCheck.regs
+   tallyGatesC chk (fun _ _ => true) cp ag Formalization.SkaModel.SccLoop.HintSoftCheck.regs
      Formalization.SkaModel.SccLoop.HintSoftCheck.envG Formalization.SkaModel.SccLoop.HintSoftCheck.snd,
-   tallyGatesC (fun _ _ => true) cp Formalization.SkaModel.SccLoop.HintSoftCheck.regsM
+   tallyGatesC chk (fun _ _ => true) cp ag Formalization.SkaModel.SccLoop.HintSoftCheck.regsM
      Formalization.SkaModel.SccLoop.HintSoftCheck.envM Formalization.SkaModel.SccLoop.HintSoftCheck.sndM]
 
 -- THE CHECK (witnesses): the five clauses, `SrcOut` and the tree clauses (2048 and 8192, below) hold before
@@ -319,11 +322,96 @@ def allGates (cp : GenSf TM → NextL LS → Lazy LS → Bool) : List (List Nat)
 -- `+copy` joins NEVER both have a non-bunt entry (mode 1); so `+copy-need` never meets two such needs (the
 -- abstract failure of `SureRoot` under a join, two pure paths that part, is not met); one-sided joins at such
 -- labels occur (16 fails at some runs)
-#guard tallyGates (fun _ _ => true) (cpB 9) MeanForkCheck.sndS = [396, 0]
-#guard tallyGates (fun _ _ => true) (cpB 9) MeanForkCheck.sndN = [396, 0]
-#guard allGates (cpB 9) = [[257, 257, 0], [171, 171, 0], [55, 55, 0]]
+#guard tallyGates (fun _ _ => true) (fun _ _ => true) (cpB 9) {} MeanForkCheck.sndS = [396, 0]
+#guard tallyGates (fun _ _ => true) (fun _ _ => true) (cpB 9) {} MeanForkCheck.sndN = [396, 0]
+#guard allGates (fun _ _ => true) (cpB 9) {} = [[257, 257, 0], [171, 171, 0], [55, 55, 0]]
 -- (16 alone: [396, 32] for `sndS` and `sndN`; [[257, 257, 0], [171, 171, 0], [55, 55, 0]] on the corpus, which
 -- has no join at a live `%mean` key)
-#guard tallyGates (fun _ _ => true) (cpB 16) MeanForkCheck.sndS = [396, 32]
+#guard tallyGates (fun _ _ => true) (fun _ _ => true) (cpB 16) {} MeanForkCheck.sndS = [396, 32]
+
+/-! ## The asking steps' state facts (track W28t)
+
+`kuStepsGS_DMO` (`Ska/MeanRunProd.lean`) reads three facts of the state before an asking step: `hbond` (every
+`%mean` entry is past its `+soft-bond`: its head is not its key; `bondB` before and after every sub-run, was
+W28s's scratch `BondTest.lean`), `hcolT` (no soft entry at `+collapse-lazy-atom`'s goal target nor from `bo` on;
+`colB` at the gate `col` of `RawStRunCheck.AskG`) and `hshutT` (no `%mean` entry at `+lazy-shut`'s label;
+`shutB` at the gate `shut`).  And `+mede`'s loop keeps `MI` between its steps (`mo_mede`, proved; W28s had feared
+not): `medeLSC chk` is `medeLS` with `chk` asked at the node's label and the state after every step of the loop,
+run at the gate `mede`; `chkB 524 []` is `MI.tie` and `SrcOut` (the clauses `4`, `8`, `512`). -/
+
+/-- Every `%mean` entry is bonded: its head is not its key (`Bonded`). -/
+def bondB (_ : Option (Lazy LS)) (s : GenSf TM) : Bool :=
+  (tapT s.soft).all fun (k, c) => c.kin != 2 || c.head != k
+
+/-- The clauses of `mode` before `+collapse-lazy-atom`: `1` every soft key below `bo`, `2` no soft entry at the
+goal's target (`1` and `2` are `hcolT`), `4` a soft entry there only where the tree's top has no looks (the top
+then asks nothing: W28s's weaker form). -/
+def colB (mode : Nat) (s : GenSf TM) (nex : NextL LS) : Bool :=
+  (mode &&& 1 == 0 || (tapT s.soft).all fun (k, _) => k < s.g.bo) &&
+  (mode &&& 2 == 0 || (HoonMap.get s.soft nex.th.there).isNone) &&
+  (mode &&& 4 == 0 || (HoonMap.get s.soft nex.th.there).isNone || (HoonSet.toList nex.laz.sure.lok).isEmpty)
+
+/-- No `%mean` entry at `+lazy-shut`'s label (`hshutT`). -/
+def shutB (s : GenSf TM) (o : Nat) (_ : Lazy LS) : Bool :=
+  match HoonMap.get s.soft o with
+  | some c => c.kin != 2
+  | Option.none => true
+
+/-- A step of the check: `chk` at the label `o` and the state, else no answer. -/
+def ckS (chk : Nat → GenSf TM → Bool) (o : Nat) : CMS TM Unit :=
+  fun s => if chk o s then some ((), s) else Option.none
+
+/-- `medeLoopS` with `chk` after every step. -/
+def medeLoopSC (chk : Nat → GenSf TM → Bool) (o : Nat) : Noun → Need → CMS TM Unit
+  | _, Need.none => pure ()
+  | som, Need.this r => do liftS (addOps o [Pole.imm som r]); ckS chk o
+  | Noun.atom n, Need.pair p q => do crashNeedS o (Sum.inl n) (Need.pair p q); ckS chk o
+  | Noun.cell a b, Need.pair p q => do medeLoopSC chk o a p; medeLoopSC chk o b q
+  | Noun.atom n, Need.both r h t => do crashNeedS o (Sum.inl n) (Need.both r h t); ckS chk o
+  | Noun.cell a b, Need.both r h t => do
+      liftS (addOps o [Pole.imm (C a b) r]); ckS chk o
+      medeLoopSC chk o a h
+      medeLoopSC chk o b t
+
+/-- `medeLS` with `medeLoopSC chk` for its loop. -/
+def medeLSC (chk : Nat → GenSf TM → Bool) (th : Jmp) (som : Noun) (laz : Lazy LS) : CMS TM Nat := do
+  let o ← liftS (emit ⟨[], [], Termin.hop th⟩)
+  let s ← get
+  if s.g.drop then pure o else do
+    walkLazyS (fun o sur => do
+      let ned ← liftS (sureRequireLook sur)
+      medeLoopSC chk o som ned) o laz
+    pure o
+
+/-- No `%mean` entry at the label (to see that the loop's check is not vacuous: it fails where the loop works
+at a `%mean` key). -/
+def noMeanB (o : Nat) (s : GenSf TM) : Bool := shutB s o (ofSure Sure.bunt)
+
+def tT : Option (Lazy LS) → GenSf TM → Bool := fun _ _ => true
+def sT : GenSf TM → Lazy LS → Bool := fun _ _ => true
+def cT : GenSf TM → NextL LS → Lazy LS → Bool := fun _ _ _ => true
+
+/-- The asking steps' gates of THE CHECK below: `+mede`'s loop at `MI.tie` and `SrcOut`, `hcolT`, `hshutT`. -/
+def askAll : RawStRunCheck.AskG := { mede := medeLSC fun _ s => chkB 524 [] s, col := colB 3, shut := shutB }
+
+-- THE CHECK (track W28t): `hbond` before and after every run and sub-run, `hcolT` before every
+-- `+collapse-lazy-atom` of the runner's text, `hshutT` before its `+lazy-shut`, and `MI.tie`, `SrcOut` after
+-- every step of `+mede`'s loop: NOTHING fails, on the witnesses and the registered corpus (`medeLSC` alone at
+-- no check computes what `medeLS` does: the first guard)
+#guard tallyGates tT sT cT { mede := medeLSC fun _ _ => true } MeanForkCheck.sndS = [396, 0]
+#guard tallyGates bondB sT cT askAll MeanForkCheck.sndS = [396, 0]
+#guard tallyGates bondB sT cT askAll MeanForkCheck.sndN = [396, 0]
+#guard allGates bondB cT askAll = [[257, 257, 0], [171, 171, 0], [55, 55, 0]]
+-- REACH (each gate failing where it is met): `+mede`'s loop works in 92 witness runs, never at a soft label
+-- there; on the corpus at a soft label in 14 / 42 / 12 runs but never at a `%mean` one (`noMeanB` holds: so the
+-- loop's `MI` check is not met at a `%mean` entry on this data; `mo_mede` proves it); `+collapse-lazy-atom` is
+-- met with a `%mean` entry in the soft map in 80 witness runs; the gated `+lazy-shut` (`%6` off `%next`) is met
+-- in NO run (the two inside `sixNextLCS` are not gated: there the label is emitted just before, `MI.noMeanAt`)
+#guard tallyGates tT sT cT { mede := medeLSC fun _ _ => false } MeanForkCheck.sndS = [396, 92]
+#guard tallyGates tT sT cT { mede := medeLSC noMeanB } MeanForkCheck.sndS = [396, 0]
+#guard allGates tT cT { mede := medeLSC fun o s => (HoonMap.get s.soft o).isNone } =
+  [[257, 257, 14], [171, 171, 42], [55, 55, 12]]
+#guard tallyGates tT sT cT { col := fun s _ => (tapT s.soft).all fun (_, c) => c.kin != 2 } MeanForkCheck.sndS = [396, 80]
+#guard tallyGates tT sT cT { shut := fun _ _ _ => false } MeanForkCheck.sndS = [396, 0]
 
 end Formalization.SkaModel.Raw.MeanRunCheck

@@ -25,10 +25,13 @@ it, and `MI.tie` at an ask that makes a `%mean` entry's `req` non-empty is `Mean
   **`mo_lazyShut`** (the fields `kerf`, `lazyShut` of `kuStepsGS_DMO`), **`kcsMW_collapseGate`**,
   **`mo_collapse`** (`collapse`: at the collapse's label the source is the collapsed register, a register of
   the asked need, so that label must hold no soft entry, `hT`).
-* NOT here: `+mede`.  Its loop asks PARTS of a node's need, one after another, and defines the other parts
-  by `imm` at the node; after an ask of the left part, a `%mean` root in the right part is neither asked nor
-  defined yet, so `MI.tie` fails BETWEEN two steps of one node's loop and holds again at its end.  The walk's
-  invariant there needs a pending clause (the root in the part still to come), not `MW`.
+* `+mede` (track W28t): its loop asks PARTS of a node's need one after another and defines the other parts by
+  `imm` at the node.  W28s feared a `%mean` root in a part still to come; but a kept root is at a PURE path of
+  the need (`SureRoot`: every sibling on the way is `none`), so the loop meets it (an `imm` defines it, or an ask
+  of a part holding it) before any other ask, and `MW` holds between any two steps: the pending clause
+  **`MedeP`** (the root in the `req`, defined, or at a pure path of the part still to come), **`mw_crashInl`**,
+  **`mw_medeLoop`**, **`kcsMW_medeGate`**, **`mo_mede`** (the field `mede` of `kuStepsGS_DMO`).  The asks'
+  root clause is read at the current state (`mw_ask`, `mw_softAsk`; `MW.root` gives it from the start).
 -/
 
 set_option linter.unusedSectionVars false
@@ -64,6 +67,25 @@ def MQ (o R0 : Nat) (g0 : Comp.Gen Map) (sf0 : Map SoftCall) (oL : Nat) (sur : S
   Bonded sf0 oL ∧ MeanSureAt g0 sf0 oL sur ∧ (∀ p, NMem sur.ned p → p < R0) ∧
     (oL = o → ∀ c, HoonMap.get sf0 oL = some c → c.kin ≠ 2)
 
+/-- **The pending clause of `+mede`'s loop** (track W28t) at the node's label `oL` and the part `N` of the
+looked-at need still to be processed: each root of a `%mean` entry at `oL` is in its `req`, defined, or at a
+PURE path of `N` (`PRoot`: every sibling on the way is `none`, so the loop meets the root, by an `imm` or an
+ask of a part that holds it, before any other ask; this is why `MW` holds between two steps of the loop). -/
+def MedeP (oL : Nat) (s : GenSf Map) (N : Need) : Prop :=
+  ∀ c, HoonMap.get s.soft oL = some c → c.kin = 2 → ∀ r, NRoot c.ned r →
+    r ∈ reqRegsC c ∨ OpDefd s.g.blocks r ∨ PRoot N r
+
+theorem MedeP.mono {oL : Nat} {s s' : GenSf Map} {N : Need} (h : MedeP oL s N) (hm : SoftMono s.soft s'.soft)
+    (hk : TieKeep s.g s'.g) : MedeP oL s' N := fun c hc hkin r hr => by
+  obtain ⟨c0, h0, ek, -, en, er⟩ := hm oL c hc
+  rcases h c0 h0 (ek.symm.trans hkin) r (by rw [← en]; exact hr) with h | h | h
+  · exact Or.inl (reqRegsC_mono er h)
+  · exact Or.inr (Or.inl (hk.ops r h))
+  · exact Or.inr (Or.inr h)
+
+theorem MedeP.of_none {oL : Nat} {s : GenSf Map} {N : Need} (h : MedeP oL s Need.none) : MedeP oL s N :=
+  fun c hc hkin r hr => (h c hc hkin r hr).imp_right (Or.imp_right fun h' => by cases h')
+
 section W
 variable {Γ : Type} {Gs : List (GEl S Γ)} {R : Nat} {g0 : Comp.Gen Map} {sf0 : Map SoftCall}
 
@@ -84,28 +106,34 @@ theorem rb_sureRequireLook (sur : Sure S) : RB (Map := Map) (sureRequireLook sur
   obtain ⟨k, rfl⟩ := L.gen
   exact ⟨L.le, Nat.le_refl _⟩
 
-/-- **`MW` after an ask** at an entry whose root (at a `%mean` entry, read at the start) is in the asked
-need, in the old `req` or defined, with a source that is not a register of the need and, at a `%mean`
-entry, defined or a key of `cond`. -/
-theorem mw_ask {s : GenSf Map} {oL src : Nat} {N : Need} {c : SoftCall} (hI : MW Gs R g0 sf0 s)
-    (hc : HoonMap.get s.soft oL = some c) (hout : src ∉ flattenNeed N)
+/-- **The root clause of an ask at the current state** (track W28t) from the one read at the start (`SoftMono`,
+`TieKeep`). -/
+theorem MW.root {s : GenSf Map} {oL src : Nat} {N : Need} (hI : MW Gs R g0 sf0 s)
     (hroot : ∀ c0, HoonMap.get sf0 oL = some c0 → c0.kin = 2 → ∀ r, NRoot c0.ned r →
-      r ∈ reqRegs src N ∨ r ∈ reqRegsC c0 ∨ OpDefd g0.blocks r)
-    (hsrc : c.kin = 2 → OpDefd s.g.blocks src ∨ (HoonMap.get s.g.cond src).isSome = true) :
-    MW Gs R g0 sf0 ⟨s.g, HoonMap.put s.soft oL { c with req := (src, N) :: c.req }⟩ := by
-  refine ⟨hI.1.ask hc hout fun hkin => ⟨fun r hr => ?_, hsrc hkin⟩, os_ask hI.2.1 hc, hI.2.2.1.ask hc, hI.2.2.2.1,
-    hI.2.2.2.2⟩
+      r ∈ reqRegs src N ∨ r ∈ reqRegsC c0 ∨ OpDefd g0.blocks r) :
+    ∀ c, HoonMap.get s.soft oL = some c → c.kin = 2 → ∀ r, NRoot c.ned r →
+      r ∈ reqRegs src N ∨ r ∈ reqRegsC c ∨ OpDefd s.g.blocks r := fun c hc hkin r hr => by
   obtain ⟨c0, h0, ek, -, en, er⟩ := hI.2.2.1 oL c hc
   rcases hroot c0 h0 (ek.symm.trans hkin) r (by rw [← en]; exact hr) with h | h | h
   · exact Or.inl h
   · exact Or.inr (Or.inl (reqRegsC_mono er h))
   · exact Or.inr (Or.inr (hI.2.2.2.1.ops r h))
 
+/-- **`MW` after an ask** at an entry whose root (at a `%mean` entry) is in the asked need, in its `req` or
+defined, with a source that is not a register of the need and, at a `%mean` entry, defined or a key of `cond`
+(track W28t: the root clause at the current state, `MW.root` gives it from the start). -/
+theorem mw_ask {s : GenSf Map} {oL src : Nat} {N : Need} {c : SoftCall} (hI : MW Gs R g0 sf0 s)
+    (hc : HoonMap.get s.soft oL = some c) (hout : src ∉ flattenNeed N)
+    (hroot : c.kin = 2 → ∀ r, NRoot c.ned r → r ∈ reqRegs src N ∨ r ∈ reqRegsC c ∨ OpDefd s.g.blocks r)
+    (hsrc : c.kin = 2 → OpDefd s.g.blocks src ∨ (HoonMap.get s.g.cond src).isSome = true) :
+    MW Gs R g0 sf0 ⟨s.g, HoonMap.put s.soft oL { c with req := (src, N) :: c.req }⟩ :=
+  ⟨hI.1.ask hc hout fun hkin => ⟨hroot hkin, hsrc hkin⟩, os_ask hI.2.1 hc, hI.2.2.1.ask hc, hI.2.2.2.1, hI.2.2.2.2⟩
+
 /-- **`+soft-ask`** at a state of the walk, under the conditions of `mw_ask` there. -/
 theorem mw_softAsk {s s' : GenSf Map} {u : Unit} {oL src : Nat} {N : Need} (hI : MW Gs R g0 sf0 s)
     (e : (softAsk oL src N : CMS Map Unit) s = some (u, s')) (hout : src ∉ flattenNeed N)
-    (hroot : ∀ c0, HoonMap.get sf0 oL = some c0 → c0.kin = 2 → ∀ r, NRoot c0.ned r →
-      r ∈ reqRegs src N ∨ r ∈ reqRegsC c0 ∨ OpDefd g0.blocks r)
+    (hroot : s.g.drop = false → ∀ c, HoonMap.get s.soft oL = some c → c.kin = 2 → ∀ r, NRoot c.ned r →
+      r ∈ reqRegs src N ∨ r ∈ reqRegsC c ∨ OpDefd s.g.blocks r)
     (hsrc : s.g.drop = false → ∀ c, HoonMap.get s.soft oL = some c → c.kin = 2 →
       OpDefd s.g.blocks src ∨ (HoonMap.get s.g.cond src).isSome = true) :
     MW Gs R g0 sf0 s' := by
@@ -115,7 +143,7 @@ theorem mw_softAsk {s s' : GenSf Map} {u : Unit} {oL src : Nat} {N : Need} (hI :
   · rename_i hd
     obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
     cases e
-    exact mw_ask hI hc hout hroot (hsrc (by simpa using hd) c hc)
+    exact mw_ask hI hc hout (hroot (by simpa using hd) c hc) (hsrc (by simpa using hd) c hc)
 
 /-- **`+soft-ask`** under the conditions of `mw_ask` at every state of the walk. -/
 theorem kcsMW_softAsk {oL src : Nat} {N : Need} (hout : src ∉ flattenNeed N)
@@ -124,7 +152,7 @@ theorem kcsMW_softAsk {oL src : Nat} {N : Need} (hout : src ∉ flattenNeed N)
     (hsrc : ∀ s : GenSf Map, MW Gs R g0 sf0 s → s.g.drop = false → ∀ c, HoonMap.get s.soft oL = some c → c.kin = 2 →
       OpDefd s.g.blocks src ∨ (HoonMap.get s.g.cond src).isSome = true) :
     KCS (MW Gs R g0 sf0) (softAsk oL src N : CMS Map Unit) :=
-  ⟨fun s _ _ e hI => mw_softAsk hI e hout hroot (hsrc s hI)⟩
+  ⟨fun s _ _ e hI => mw_softAsk hI e hout (fun _ => hI.root hroot) (hsrc s hI)⟩
 
 /-- **The root at an asked node**: a `%mean` entry's root kept by the node's sure need (`SureRoot`) is in the
 looked-at need, which is not none; with a fresh source it is in the need not as the source. -/
@@ -216,7 +244,8 @@ theorem kcsMW_kernGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ r) 
       unfold withSoft at e3
       dsimp only at e3
       split at e3
-      · exact mw_softAsk I2 e3 (fun hm => Nat.lt_irrefl _ (hlt _ ((mem_flatten _ _).mp hm))) (hroot_of hq L hne hlt)
+      · exact mw_softAsk I2 e3 (fun hm => Nat.lt_irrefl _ (hlt _ ((mem_flatten _ _).mp hm)))
+          (fun _ => I2.root (hroot_of hq L hne hlt))
           fun hd _ _ _ => Or.inr (hck hd)
       · exact (hK g1.re).keep _ x s' e3 I2⟩
 
@@ -261,7 +290,7 @@ theorem kcsMW_collapseGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤
         · rw [if_neg ho] at e2'
           obtain ⟨rfl, hck⟩ := proxy_src e2'
           exact mw_softAsk I2 e3 (fun hm => Nat.lt_irrefl _ (hlt _ ((mem_flatten _ _).mp hm) ho))
-            (hroot_of (hq.2 ho) L hne fun p hp => hlt p hp ho) fun hd _ _ _ => Or.inr (hck hd)
+            (fun _ => I2.root (hroot_of (hq.2 ho) L hne fun p hp => hlt p hp ho)) fun hd _ _ _ => Or.inr (hck hd)
       · exact (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (by unfold crashNeed; exact NC.addOps' _ _)
           (by unfold crashNeed; exact rb_addOps _ _)).keep _ x s' e3 I2
     cases ned with
@@ -273,6 +302,168 @@ theorem kcsMW_collapseGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤
         (rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun _ => rb_addOps _ _))).keep _ x s' e I1
     | pair p q => exact hC (by simp) e
     | both r' p q => exact hC (by simp) e⟩
+
+/-- A lifted neutral step that grows `re` keeps the walk's invariant and the pending clause of `+mede`. -/
+theorem mwp_lift {α : Type} {m : CM Map α} (hn : NC m) (hr : RB (Map := Map) m) {oL : Nat} {N : Need}
+    {s s' : GenSf Map} {x : α} (e : liftS m s = some (x, s')) (hI : MW Gs R g0 sf0 s) (hP : MedeP oL s N) :
+    MW Gs R g0 sf0 s' ∧ MedeP oL s' N ∧ ∃ g', m s.g = some (x, g') ∧ s' = ⟨g', s.soft⟩ := by
+  have I' := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) hn hr).keep _ _ _ e hI
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  exact ⟨I', hP.mono (.refl _) (hn.tg _ _ _ hI.1.lab e'), g', e', rfl⟩
+
+/-- **`+crash-need` with an atom at `MW`** (track W28t, `+mede`'s ask): the atom goes by `imm` into a fresh
+register at the soft entry's head, so the source is defined; a root of the entry at a pure path of the asked
+need is in it (not as the fresh source); afterwards nothing is pending. -/
+theorem mw_crashInl {oL n : Nat} {N : Need} {s s' : GenSf Map} {u : Unit}
+    (e : (crashNeedS oL (Sum.inl n) N : CMS Map Unit) s = some (u, s')) (hI : MW Gs R g0 sf0 s)
+    (hd : s.g.drop = false) (hb : ∀ p, NMem N p → p < R) (hP : MedeP oL s N) :
+    MW Gs R g0 sf0 s' ∧ s'.g.drop = false ∧ MedeP oL s' Need.none := by
+  unfold crashNeedS at e
+  dsimp only at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨r, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨I1, P1, g1, e1', rfl⟩ := mwp_lift NC.re' rb_re e1 hI hP
+  obtain ⟨rfl, rfl⟩ := re_eq e1'
+  have hne : ∀ p, NMem N p → p ≠ s.g.re := fun p hp h => by
+    have := hb p hp; have := hI.2.2.2.2; omega
+  have hout : s.g.re ∉ flattenNeed N := fun hm => hne _ ((mem_flatten _ _).mp hm) rfl
+  unfold withSoft at e
+  dsimp only at e
+  split at e
+  · rw [bindS_apply] at e
+    obtain ⟨⟨h, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+    obtain ⟨c, hc, e2⟩ := Option.map_eq_some_iff.mp e2
+    cases e2
+    rw [bindS_apply] at e
+    obtain ⟨⟨u2, s3⟩, e3, e4⟩ := Option.bind_eq_some_iff.mp e
+    obtain ⟨I3, P3, g3, e3', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e3 I1 P1
+    obtain ⟨b, -, hg⟩ := addOps_spec e3' hd
+    have hd3 : g3.drop = false := by rw [hg]; exact hd
+    have hdef : OpDefd g3.blocks s.g.re := by rw [hg]; exact opDefd_front _ rfl
+    unfold softAsk at e4
+    rw [if_neg (by simp [hd3])] at e4
+    obtain ⟨c', hc', e4⟩ := Option.map_eq_some_iff.mp e4
+    cases e4
+    have hroot : c'.kin = 2 → ∀ r0, NRoot c'.ned r0 →
+        r0 ∈ reqRegs s.g.re N ∨ r0 ∈ reqRegsC c' ∨ OpDefd g3.blocks r0 := fun hkin r0 hr0 => by
+      rcases P3 c' hc' hkin r0 hr0 with h | h | h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr h)
+      · exact Or.inl (List.mem_filter.mpr ⟨(mem_flatten _ _).mpr h.nmem, by simpa using hne _ h.nmem⟩)
+    refine ⟨mw_ask I3 hc' hout hroot fun _ => Or.inl hdef, hd3, fun c2 hc2 hkin r0 hr0 => ?_⟩
+    simp only [HoonMap.get_put, if_pos] at hc2
+    cases hc2
+    rcases hroot hkin r0 hr0 with h | h | h
+    · exact Or.inl (by unfold reqRegsC; exact List.mem_flatMap.mpr ⟨_, List.mem_cons_self .., h⟩)
+    · exact Or.inl (reqRegsC_mono (fun q hq => List.mem_cons_of_mem _ hq) h)
+    · exact Or.inr (Or.inl h)
+  · rename_i hs
+    obtain ⟨I2, -, g2, e2', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e I1 P1
+    obtain ⟨b, -, hg⟩ := addOps_spec e2' hd
+    refine ⟨I2, by rw [hg]; exact hd, fun c hc => ?_⟩
+    simp [GenSf.isSoft, hc] at hs
+
+/-- **`+mede`'s loop at `MW`** (track W28t): from the pending clause at the part `N`, the loop keeps `MW` at
+every step and leaves nothing pending. -/
+theorem mw_medeLoop (oL : Nat) : ∀ (som : Noun) (N : Need) {s s' : GenSf Map} {u : Unit},
+    (medeLoopS oL som N : CMS Map Unit) s = some (u, s') → MW Gs R g0 sf0 s → s.g.drop = false →
+    (∀ p, NMem N p → p < R) → MedeP oL s N → MW Gs R g0 sf0 s' ∧ s'.g.drop = false ∧ MedeP oL s' Need.none
+  | _, Need.none, s, s', u, e, hI, hd, _, hP => by
+    simp only [medeLoopS, pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨-, rfl⟩ := e; exact ⟨hI, hd, hP⟩
+  | som, Need.this r, s, s', u, e, hI, hd, _, hP => by
+    unfold medeLoopS at e
+    obtain ⟨I', P', g', e', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e hI hP
+    obtain ⟨b, -, hg⟩ := addOps_spec e' hd
+    have hdef : OpDefd g'.blocks r := by rw [hg]; exact opDefd_front _ rfl
+    refine ⟨I', by rw [hg]; exact hd, fun c hc hkin r0 hr0 => ?_⟩
+    rcases P' c hc hkin r0 hr0 with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · cases h; exact Or.inr (Or.inl hdef)
+  | Noun.atom n, Need.pair p q, s, s', u, e, hI, hd, hb, hP => by
+    unfold medeLoopS at e; exact mw_crashInl e hI hd hb hP
+  | Noun.cell a b, Need.pair p q, s, s', u, e, hI, hd, hb, hP => by
+    unfold medeLoopS at e
+    rw [bindS_apply] at e
+    obtain ⟨⟨u1, s1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
+    by_cases hp : p = Need.none
+    · subst hp
+      simp only [medeLoopS, pureS_apply, Option.some.injEq, Prod.mk.injEq] at e1
+      obtain ⟨-, rfl⟩ := e1
+      exact mw_medeLoop oL b q e2 hI hd (fun x hx => hb x (Or.inr hx)) fun c hc hkin r hr =>
+        (hP c hc hkin r hr).imp_right (Or.imp_right fun h => by
+          cases h with
+          | hd h => cases h
+          | tl h => exact h)
+    · obtain ⟨I1, d1, P1⟩ := mw_medeLoop oL a p e1 hI hd (fun x hx => hb x (Or.inl hx)) fun c hc hkin r hr =>
+        (hP c hc hkin r hr).imp_right (Or.imp_right fun h => by
+          cases h with
+          | hd h => exact h
+          | tl h => exact absurd rfl hp)
+      exact mw_medeLoop oL b q e2 I1 d1 (fun x hx => hb x (Or.inr hx)) P1.of_none
+  | Noun.atom n, Need.both r p q, s, s', u, e, hI, hd, hb, hP => by
+    unfold medeLoopS at e; exact mw_crashInl e hI hd hb hP
+  | Noun.cell a b, Need.both r p q, s, s', u, e, hI, hd, hb, hP => by
+    unfold medeLoopS at e
+    rw [bindS_apply] at e
+    obtain ⟨⟨u0, s0⟩, e0, e⟩ := Option.bind_eq_some_iff.mp e
+    obtain ⟨I0, P0, g0', e0', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e0 hI hP
+    obtain ⟨bl, -, hg⟩ := addOps_spec e0' hd
+    have hd0 : g0'.drop = false := by rw [hg]; exact hd
+    have hdef : OpDefd g0'.blocks r := by rw [hg]; exact opDefd_front _ rfl
+    have P0' : MedeP oL ⟨g0', s.soft⟩ Need.none := fun c hc hkin r0 hr0 => by
+      rcases P0 c hc hkin r0 hr0 with h | h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · cases h; exact Or.inr (Or.inl hdef)
+    rw [bindS_apply] at e
+    obtain ⟨⟨u1, s1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
+    obtain ⟨I1, d1, P1⟩ := mw_medeLoop oL a p e1 I0 hd0 (fun x hx => hb x (Or.inr (Or.inl hx))) P0'.of_none
+    exact mw_medeLoop oL b q e2 I1 d1 (fun x hx => hb x (Or.inr (Or.inr hx))) P1.of_none
+
+/-- **`+mede`'s gate at `MW`** (track W28t): at a node meeting the node clause (`MQ`), with no drop.  A `%mean`
+root kept by the node's sure need is at a pure path of the looked-at need (no looks: `SureOK.same`), so the
+loop starts with it pending (`MedeP`); else it is in the `req` or defined already. -/
+theorem kcsMW_medeGate (som : Noun) (o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ R)
+    (hq : MQ o R0 g0 sf0 oL sur) :
+    KCS (fun t => MW Gs R g0 sf0 t ∧ t.g.drop = false)
+      (do let ned ← liftS (sureRequireLook sur); medeLoopS oL som ned : CMS Map Unit) :=
+  ⟨fun s x s' e0 hI0 => by
+    obtain ⟨hI, hd⟩ := hI0
+    rw [bindS_apply] at e0
+    obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e0
+    clear e0
+    have I := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (nc_sureRequireLook sur)
+      (rb_sureRequireLook sur)).keep s ned s1 e1 hI
+    obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+    have L := sureRequireLook_spec e1'
+    obtain ⟨k, hk⟩ := L.gen
+    have hR : R ≤ g1.re := Nat.le_trans hI.2.2.2.2 L.le
+    have I1 : MW Gs g1.re g0 sf0 ⟨g1, s.soft⟩ := ⟨I.1, I.2.1, I.2.2.1, I.2.2.2.1, Nat.le_refl _⟩
+    have hd1 : g1.drop = false := by rw [hk]; exact hd
+    by_cases hne : ned = Need.none
+    · subst hne
+      simp only [medeLoopS, pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨-, rfl⟩ := e
+      exact ⟨I, hd1⟩
+    have hb : ∀ p, NMem ned p → p < g1.re := fun p hp => by
+      rcases L.mem p hp with h | h
+      · exact Nat.lt_of_lt_of_le (hq.2.2.1 p h) (Nat.le_trans h0 hR)
+      · exact h.2
+    have hP : MedeP oL ⟨g1, s.soft⟩ ned := fun c hc hkin r hr => by
+      obtain ⟨c0, h0', ek, -, en, er⟩ := hI.2.2.1 oL c hc
+      have hk0 : c0.kin = 2 := ek.symm.trans hkin
+      rcases hq.2.1 c0 h0' hk0 (hq.1 c0 h0' hk0) r (by rw [← en]; exact hr) with h | h | h
+      · obtain ⟨h1, h2⟩ := h
+        have hsame : ned = sur.ned := L.same fun x hx => by rw [h2] at hx; cases hx
+        rcases h1 with h1 | h1
+        · exact absurd (hsame.trans h1) hne
+        · exact Or.inr (Or.inr (by rw [hsame]; exact h1))
+      · exact Or.inl (reqRegsC_mono er h)
+      · exact Or.inr (Or.inl (by rw [hk]; exact hI.2.2.2.1.ops r h))
+    obtain ⟨I', hd', -⟩ := mw_medeLoop oL som ned e I1 hd1 hb hP
+    exact ⟨I'.weak hR, hd'⟩⟩
 
 end W
 
@@ -531,6 +722,58 @@ theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
 #check @mo_lazyShut
 #check @kcsMW_collapseGate
 #check @mo_collapse
+
+/-- **`hmede` at `MI` and `OS`** (track W28t): the hop (`mi_hop`, `os_hop`), then `+mede`'s walk over the top's
+tree at the hop's label (`kcsMW_medeGate`: each node an entry of the top, its tree clause from `MI.tree`, its
+registers below `re` from `DI`, the hop's label fresh so no `%mean` entry there), then the top's tree is the
+bunt one (`mi_drop`, `os_drop`).  Needs every `%mean` entry bonded (`Bonded`) before the step. -/
+theorem mo_mede {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hth : NoA th) (s : GenSf Map) (o : Nat) (s' : GenSf Map) (e : medeLS th som laz s = some (o, s'))
+    (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) (M : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) (hB : ∀ k, Bonded s.soft k) :
+    MI ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' ∧
+      OS ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' := by
+  unfold medeLS at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨o1, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
+  dsimp only at e
+  have hj : ∀ j ∈ getJmps (⟨[], [], Termin.hop th⟩ : Blob).fin, NoA j := fun j hj => by
+    simp [getJmps] at hj; subst hj; exact hth
+  have M1 := mi_hop _ laz th R γ Gs rfl hj rfl s o1 s1 e1 M
+  have O1 := os_hop _ laz th R γ Gs s o1 s1 e1 M O
+  have D1 := di_hop _ laz th R γ Gs rfl hj rfl s o1 s1 e1 D
+  rw [bindS_apply, getS_apply] at e
+  dsimp only [Option.bind] at e
+  rw [if_neg (by simp [D1.rg.drop])] at e
+  rw [bindS_apply] at e
+  obtain ⟨⟨u, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+  simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+  obtain ⟨rfl, -⟩ := emit_lab e1'
+  have hno : ∀ c, HoonMap.get s.soft s.g.bo = some c → c.kin ≠ 2 := M.noMeanAt hB (Nat.le_refl _)
+  have hsub : ∀ y ∈ treeEs laz s.g.bo, y ∈ elEs ((CGoalL.next laz (jmp0 s.g.bo), R, γ) : GEl S Γ) :=
+    fun y hy => by simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hy
+  have NT := nodes_all (nodes_tree D1 (List.mem_cons_self ..) hsub)
+  have hn : Nodes (MQ s.g.bo g1.re g1 s.soft) s.g.bo laz := nodes_of fun y hy =>
+    ⟨hB y.1, M1.tree _ (List.mem_cons_self ..) y (hsub y hy), fun p hp => (NT y hy p hp).1,
+      fun h => by rw [h]; exact hno⟩
+  have W := (kcsN_walkLazyS
+    (I := fun t => MW ((CGoalL.next laz (jmp0 s.g.bo), R, γ) :: Gs) g1.re g1 s.soft t ∧ t.g.drop = false)
+    (Q := MQ s.g.bo g1.re g1 s.soft)
+    (fun oL sur hq => kcsMW_medeGate som s.g.bo oL sur (Nat.le_refl _) hq) s.g.bo laz hn).keep _ _ _ e2
+    ⟨⟨M1, O1, .refl _, .refl _, Nat.le_refl _⟩, D1.rg.drop⟩
+  exact ⟨mi_drop laz (jmp0 s.g.bo) R γ Gs _ W.1.1, os_drop laz (jmp0 s.g.bo) R γ Gs _ W.1.2.1⟩
+
+#check @MW.root
+#check @MedeP
+#check @MedeP.mono
+#check @MedeP.of_none
+#check @mwp_lift
+#check @mw_crashInl
+#check @mw_medeLoop
+#check @kcsMW_medeGate
+#check @mo_mede
 
 end Raw
 end SkaModel
