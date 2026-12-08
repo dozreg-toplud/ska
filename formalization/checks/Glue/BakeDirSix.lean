@@ -27,7 +27,7 @@ itself the site: a top cons `[[6 c a b] q]` with `q` hinted.
   3,024 at a compile whose parked head leaps, 15,132 `+kerf`s, 2,592 forks, 7,588 phase S.
 
 No run fails, so `SixHead` needs no narrowing.  The numbers above are the full run (`contract six2064`,
-about 90 s, in `tools/sweeps/BakeDirSix.lean`); the guard here runs every 4th nomm (about 20 s).
+about 75 s, in `tools/sweeps/BakeDirSix.lean`); the guard here runs every 4th nomm (about 20 s).
 -/
 
 namespace Formalization.SkaModel.SccLoop.BakeDirCheck
@@ -123,7 +123,7 @@ def contract (nms : List Nomm) :
 
 -- every one of the 2,064 is the site itself
 #guard (six2064.length, (six2064.filter sixSite).length) = (2064, 2064)
--- the contract on every 4th of the 2,064 (the full run, 2,064 nomms, about 90 s: `tools/sweeps/BakeDirSix.lean`):
+-- the contract on every 4th of the 2,064 (the full run, 2,064 nomms, about 75 s: `tools/sweeps/BakeDirSix.lean`):
 -- the frame holds at all 12,384 runs at each env; the parked head leaps, `+kerf`s, forks, phase S; the
 -- 4,644 compiles of `[7 S R]` by that step; all 37,152 runs agree with `+mink`, 7,068 with a value, 668
 -- of those at a forking compile
