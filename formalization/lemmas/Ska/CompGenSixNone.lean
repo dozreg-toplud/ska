@@ -122,10 +122,10 @@ def ForkStep (L : Lazy S) (a b : Nomm) : Prop :=
 
 /-- **A `%6` whose first step is phase S** (`NextG7` at `SimpleStep`, any goal): the run is the run at
 `ofSure L.sure` (phase S reads only the sure part), which `closed0_n6_ent` puts in the class
-(a pure test in the class at `%pick`, the branches in `NextGC0`); `RunOKGen.noneEnt` lifts it to `L`.
+(a test in the class at `%pick`, pure or hinted (track B29), the branches in `NextGC0`); `RunOKGen.noneEnt` lifts it to `L`.
 No goal entry re-pointed (`ca_not_repoint`). -/
 theorem nextG7_sixNone (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fc fa fb : Noun}
-    {c a b : Nomm} (M : MinkC6 lib P f fc fa fb) (hcp : c.pure = true) (Hc : DoneGS S Map lib N env P fc c true)
+    {c a b : Nomm} (M : MinkC6 lib P f fc fa fb) (Hc : DoneGS S Map lib N env P fc c true)
     (Ha : NextGC0 (S := S) (Map := Map) lib N env P fa a) (Hb : NextGC0 (S := S) (Map := Map) lib N env P fb b) :
     NextG7 (S := S) (Map := Map) (fun L => SimpleStep L a b) lib N env P f (Nomm.n6 c a b) := by
   intro sup region g0 g1 L th nex G hE hT hr
@@ -134,7 +134,7 @@ theorem nextG7_sixNone (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
     rw [runLC_six_nextE env sup c a b (entries_ofSure _) th region]
     simp only [runLC, sixNextLC, hl, hne, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
     exact hr
-  obtain ⟨Q, R, GR, Res, T, E⟩ := closed0_n6_ent lib N env M hcp Hc Ha Hb G.toSure (entries_ofSure _) hr'
+  obtain ⟨Q, R, GR, Res, T, E⟩ := closed0_n6_ent lib N env M Hc Ha Hb G.toSure (entries_ofSure _) hr'
   have hn : ∀ e ∈ entries L, noneEquivalentL e.2 = true := by
     obtain ⟨s, fk, bd⟩ := L
     exact noneEq_entries (mk Sure.bunt fk bd) hne

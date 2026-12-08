@@ -205,10 +205,11 @@ def Closed0N7 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
     NextGC0 (S := S) (Map := Map) lib N env (Img lib P fb) fc q →
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n7 p q)
 
-/-- **`%6` under `%next` at an entry-free goal**: the test pure and in the
-class at `%pick`, the branches in the class. -/
+/-- **`%6` under `%next` at an entry-free goal**: the test in the class at
+`%pick` (pure or hinted: track B29, `+past-fork`'s wrapped sides), the
+branches in the class. -/
 def Closed0N6 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {P : Noun → Prop} {f fc fa fb : Noun} {c a b : Nomm}, MinkC6 lib P f fc fa fb → c.pure = true →
+  ∀ {P : Noun → Prop} {f fc fa fb : Noun} {c a b : Nomm}, MinkC6 lib P f fc fa fb →
     DoneGS S Map lib N env P fc c true →
     NextGC0 (S := S) (Map := Map) lib N env P fa a → NextGC0 (S := S) (Map := Map) lib N env P fb b →
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n6 c a b)
