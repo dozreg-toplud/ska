@@ -725,7 +725,8 @@ def SoftK1 (s : SoftCall) (g : Comp.Gen Map) : Prop := s.kin ≤ 1 ∧ SoftTries
 needs none of it), the three gaps of the region (`SoftGaps`, [29]), the tops' sources modulo
 `u` are no try register, and what `+soft-cons` reads and its answer, modulo `u`, are no try register
 (`u` does not keep every try's source: it moves some in six entries of the fourth set); `ned` every register of the call's need modulo `u` is live at
-`last` in the virtual form of the entry and those after it; `sese` the structural facts of the
+`last` in the virtual form of the entry and those after it (track O49l: asked at kind 1 only; at kind
+0 the old `plain`, which `last` hops to, reads them); `sese` the structural facts of the
 entries after it at `g'`.  (track O49l; EXECUTED, `checks/Ska/DefFirstRunK1Check.lean` [33]) At kind 0:
 `k0` `last` hops to `plain`, `plain` is the call `+soft-emit` re-emits (into `pro`, hopping to `out`),
 it is not the head and no later entry has its head there; and in `gaps`, no try register but `u pro`
@@ -745,7 +746,7 @@ structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall))
       ∀ y, (OpsRF kon y ∨ y = rub) → unproxy g.cond y ∉ softDfn topsC) ∧
     (s.kin = 0 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
       ∀ y, Live bl s.out y → y ≠ unproxy g.cond s.pro → y ∉ softDfn topsC)
-  ned : ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
+  ned : s.kin = 1 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
     ∀ y, NMem s.ned y → Live bl s.last (unproxy g.cond y)
   sese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2
   k0 : s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧

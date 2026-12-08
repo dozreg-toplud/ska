@@ -414,11 +414,21 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     rintro z ⟨p, hp', rfl⟩
     obtain ⟨t, ht', rfl⟩ := List.mem_map.mp (List.mem_reverse.mp hp')
     exact ⟨t, ht', rfl⟩
-  have nedL : ∀ z, NMem s.ned z → Live bl1 s.last (u z) := Fned bl1 hbl1
   -- kind 0: the old `plain` in the old virtual form; what is live at `out` but `u pro` is live at `last`
   have PL1 : s.kin = 0 → HoonMap.get bl1 s.plain = some (renBlob u ⟨[], [callOpR s.b s.rin Option.none Option.none
       (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) := fun h0 => by
     rw [G1, (K0 h0).2.1, V1 _ (K0 h0).2.2.1, V0 _ (Or.inr (Or.inr ⟨h0, rfl⟩))]; simp [post, renBlob]
+  -- the call need's registers are live at `last`: at kind 1 asked (`SoftK1Facts.ned`), at kind 0 read
+  -- by the old `plain` (track O49l)
+  have nedL : ∀ z, NMem s.ned z → Live bl1 s.last (u z) := fun z hz => by
+    rcases Nat.lt_or_ge s.kin 1 with h0 | h1
+    · have h0 : s.kin = 0 := by omega
+      refine Live.next L1 (j := renJmp u lt) (by simp [getJmps]) ?_ (by simp [blockDefs])
+      rw [show (renJmp u lt).there = s.plain by rw [(K0 h0).1]; rfl]
+      refine Live.here (PL1 h0) ⟨by simp [renBlob], Or.inl ?_⟩
+      simp only [renBlob, List.map_cons, List.map_nil, OpsRF]
+      left; rw [aliasReads_ren_callOpR]; exact List.mem_map_of_mem ((mem_flatten _ _).mpr hz)
+    · exact Fned (by omega) bl1 hbl1 z hz
   have proN : ∀ y, y ≠ u s.pro → y ∉ blockDefs (renBlob u ⟨[], [callOpR s.b s.rin Option.none Option.none
       (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) := fun y hn hy => hn (by
     rw [blockDefs_renBlob] at hy; simpa [blockDefs, aliasDst_callOpR] using hy)
@@ -861,6 +871,35 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     obtain ⟨d, hD⟩ := live_depth hl
     obtain ⟨n1, n2, -⟩ := Ss.ent
     exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD F.ent).1 (fun h => h.elim n1 n2)⟩
+/-- **An entry with tries that `+soft-emit` answers has kind at most 2** (track O49l): `pes` crashes at
+any other kind.  So the entries with tries that are not `SoftK1` are those of kind 2 (`%mean`), the
+first part of `DFStages.softTry`. -/
+theorem softEmit_kin {o : Nat} {s : SoftCall} {g g' : Comp.Gen Map} {x : Unit}
+    (h : (softEmit o s : CM Map Unit) g = some (x, g')) (hT : SoftTries s g) : s.kin ≤ 2 := by
+  obtain ⟨opsC, topsC, g1, e1, hT⟩ := hT
+  refine Nat.le_of_not_lt fun hk => ?_
+  unfold softEmit at h
+  split at h
+  · rename_i hr; rw [hr] at e1
+    simp only [softCutsM, pure_apply, Option.some.injEq, Prod.mk.injEq] at e1
+    obtain ⟨⟨-, rfl⟩, -⟩ := e1; exact hT rfl
+  obtain ⟨⟨opsC', topsC'⟩, g1', e1', h⟩ := bind_some h
+  rw [e1] at e1'
+  simp only [Option.some.injEq, Prod.mk.injEq] at e1'
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e1'
+  obtain ⟨⟨hed, ht⟩, g2, e2, h⟩ := bind_some h
+  dsimp only at h
+  split at h
+  · rename_i hn; exact hT hn
+  obtain ⟨⟨lb, lt⟩, g3, e3, h⟩ := bind_some h
+  obtain ⟨⟨kon, rub⟩, g4, e4, h⟩ := bind_some h
+  split at h
+  · rename_i h2; omega
+  obtain ⟨pes, g5, e5, h⟩ := bind_some h
+  rw [if_neg (by omega), if_neg (by omega)] at e5
+  cases e5
+
+#check @softEmit_kin
 #check @softFreeF_ext
 #check @hopOf_body
 #check @softTriesP_mem
