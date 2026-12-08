@@ -319,6 +319,121 @@ theorem nodeW1_kern (o r : Nat) (Src : Nat × Lazy S → Prop) (lo : Nat) (hr : 
     · rw [List.mem_singleton] at he; subst he
       exact Or.inl (by rw [if_pos rfl]; exact cA y (L.old y hy))
 
+/-- **The registers of a goal's lazy tree are below `re`** (`DFSide.vlt`), at any root label. -/
+theorem lazRegs_lt {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s) (o : Nat) :
+    ∀ e ∈ (o, laz) :: entries laz, ∀ y, NMem e.2.sure.ned y → y < s.g.re := by
+  intro e he y hy
+  obtain ⟨e', he', h2⟩ : ∃ e' ∈ treeEs laz th.there, e'.2 = e.2 := by
+    rcases List.mem_cons.mp he with rfl | he
+    · exact ⟨(th.there, laz), List.mem_cons_self .., rfl⟩
+    · exact ⟨e, List.mem_cons_of_mem _ he, rfl⟩
+  have hm : y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) e'.1 := by
+    rw [mem_elsV_cons]; left
+    rw [elEs_nextF, fEs, List.flatMap_cons, tw_append]
+    exact Or.inl ⟨e', he', rfl, (mem_flatten _ _).mpr (by rw [h2]; exact hy)⟩
+  exact St.vlt _ y (Or.inr hm)
+
+/-- **`hkerf` of `kuStepsGS_of` at `DFG`, with `DFSide` kept and the new target an entry** (track O51k):
+`+kerf` is `dfG_hop` to the fresh `o` (`nex.th`'s target an entry: `hent`), then `+kern`: the fresh `r` (a
+`WalkR` that outputs the new tree `(o, %this r)`), then the walk of the goal's tree at `o` (`wk_walkLazy` at
+`nodeW1_kern`; the reads of `r` at `o` move into the new tree, the proxies of `r` at the other walked labels
+stay exempt, `KernPx`); `dfGS_hopWalk` over them.  ONE premise `hC`: `CandC` at `KernPx` (KIND: run fact;
+EXECUTED as `candL`, track O51j, 646 of 646 walked calls). -/
+theorem dfGS_kerf [MapKeys Map] {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : NoA nex.th) (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s'))
+    (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((nex.goal, R, γ) :: Gs) nex.th.there)
+    (hC : CandC ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s'.g s'.soft
+      (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond)) :
+    DFG ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧
+      DFSide ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧
+      GEntry s'.g.blocks ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) x.1 := by
+  unfold kerfS at e
+  obtain ⟨o1, s1, e1', e⟩ := cms_bind_some e
+  obtain ⟨g1, e1, rfl⟩ := liftS_some e1'
+  obtain ⟨r1, s2, e2, e⟩ := cms_bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  have hg1 := (emit_eq e1 St.drop).2
+  have ho1 : o1 = s.g.bo := (emit_eq e1 St.drop).1
+  have hd1 : g1.drop = false := by rw [hg1]; exact St.drop
+  have hcl1 : CondLt g1 := by rw [hg1]; exact condLt_of D.toDFSt St
+  have hre1 : g1.re = s.g.re := by rw [hg1]
+  have hbo1 : g1.bo = s.g.bo + 1 := by rw [hg1]
+  unfold kernS at e2
+  obtain ⟨r0, s3, e3, e2⟩ := cms_bind_some e2
+  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+  rw [re_apply] at e3'
+  simp only [Option.some.injEq, Prod.mk.injEq] at e3'
+  obtain ⟨rfl, rfl⟩ := e3'
+  obtain ⟨ss, s4, hg, e2⟩ := cms_bind_some e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
+  have hd3 : ({ g1 with re := g1.re + 1 } : Comp.Gen Map).drop = false := hd1
+  split at e2
+  · rename_i hdd; exact absurd hdd (by simp [hd1])
+  obtain ⟨u, s5, e4, e2⟩ := cms_bind_some e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
+  cases u
+  -- the walk from the state after `r`
+  have hSl : ∀ e ∈ (o1, nex.laz) :: entries nex.laz, ∀ y, NMem e.2.sure.ned y → y < g1.re + 1 :=
+    fun e he y hy => by
+      have := lazRegs_lt (laz := nex.laz) (th := nex.th) St o1 e he y hy
+      omega
+  obtain ⟨P, X, M0, A0⟩ := wk_walkLazy
+    (nodeW1_kern o1 g1.re (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) (g1.re + 1) (Nat.lt_succ_self _) hSl)
+    (kernEx_mono _ _ _) o1 nex.laz ⟨{ g1 with re := g1.re + 1 }, s.soft⟩ s5 e4 hd3 (fun e he => he) (Nat.le_refl _)
+    (fun y v h => Nat.lt_succ_of_lt (hcl1 y v h))
+  -- `r` itself: the new tree at `o`
+  have Ma : WalkR (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) [] [(o1, ofSure ⟨Need.this g1.re, HoonSet.empty⟩)]
+      (fun _ => []) noAsk g1 { g1 with re := g1.re + 1 }
+      (KernEx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond) :=
+    { le := Nat.le_succ _
+      cond := fun y hy => absurd rfl hy
+      bo := rfl
+      drop := rfl
+      prep := prep_nil _
+      wr := fun k d hd => by simp [defsOf] at hd
+      rd := fun k y hy => hy.elim
+      cov := fun e he => absurd he List.not_mem_nil
+      ent := fun e he => by
+        rw [List.mem_singleton] at he; subst he
+        refine ⟨⟨(o1, nex.laz), List.mem_cons_self .., rfl⟩, fun y hy => Or.inr ?_⟩
+        have hy' : y = g1.re := hy
+        subst hy'
+        exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
+      ask := fun _ _ _ hp => absurd hp List.not_mem_nil }
+  have M1 := (Ma.seq M0).congr (La' := (o1, nex.laz) :: entries nex.laz)
+    (Lc' := [(o1, ofSure ⟨Need.this g1.re, HoonSet.empty⟩)]) (fun e he => by simpa using he) (fun e => by simp)
+  have M := M1.rdMove (E' := KernPx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond)
+    fun k y _ h => h.imp_left fun ⟨hk, hy⟩ =>
+      ⟨(o1, ofSure ⟨Need.this g1.re, HoonSet.empty⟩), List.mem_singleton_self _, hk.symm, hy⟩
+  have A := ((ReqGrow.refl (fun _ => []) s.soft).seq A0).mono
+    (E' := KernPx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond)
+    fun k c p hc _ h => h.elim (fun ⟨hk, _⟩ => absurd (St.soft k c hc).1 (by rw [hk, ho1]; exact Nat.lt_irrefl _)) Or.inr
+  have hEp : ∀ k z, KernPx (fun e => e ∈ (o1, nex.laz) :: entries nex.laz) o1 g1.re s5.g.cond k z →
+      unproxy s5.g.cond z ≠ z ∧ z < s5.g.re := by
+    rintro k z ⟨-, -, l, hz⟩
+    have hu : unproxy s5.g.cond z = g1.re := by simp [unproxy, hz]
+    refine ⟨fun e => ?_, M.condLt hcl1 z _ hz⟩
+    rw [hu] at e
+    subst e
+    have h0 : HoonMap.get s5.g.cond g1.re = HoonMap.get ({ g1 with re := g1.re + 1 } : Comp.Gen Map).cond g1.re :=
+      Classical.byContradiction fun e2 => absurd (M0.cond _ e2).1 (by simp)
+    rw [hz] at h0
+    have h1 : HoonMap.get g1.cond g1.re = Option.none := hcl1.none (Nat.le_refl _)
+    rw [← h0] at h1; cases h1
+  exact dfGS_hopWalk nex R R γ Gs hn s (Rest := fEs R o1) e1 M A
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs]
+      exact Iff.rfl)
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs, entries_ofSure]
+      exact Iff.rfl)
+    (fun e he => by rw [List.mem_singleton] at he; subst he; rw [hbo1, ho1]; exact Nat.lt_succ_self _)
+    D St hent hEp hC
+
 #check @KNeed
 #check @kernBoth_w
 #check @kernLoop_w
