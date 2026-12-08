@@ -688,14 +688,16 @@ the tree's labels are below `bo` (`LL`); the fork step (`SixFork`); `+id` (the h
 branch 1's run (`runLCS2` at a term `r`) from its goal; the cond read `cw`; branch 0's run (at `q`).  Track U4:
 the branch runs are runs of `Rk` (default `runLCS2`).  Track C9t (U8's ask): at branch 0's start `s4` its tree's labels are
 unique and below `bo` (`LL l0 s4.g`) and its registers distinct and below `re` (`GXl`), read off the count where
-branch 0's run starts (`kur_ride` records the pre and the potential). -/
+branch 0's run starts (`kur_ride` records the pre and the potential).  Track C9v (U9's ask): the same at branch 1's
+start `s3` (`LL l1 s3.g`, `GXl`), for `RunCondAt`. -/
 def SixHist (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
     (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map) (Rk : SixRunK S Map := runLCS2) : Prop :=
   NoA th ∧ LL laz s0.g ∧ ∃ (s2 s3 s4 : GenSf Map) (rid : Nat) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (sup : Option Nomm) (q r : Nomm),
     SixFork laz th s0 l0 l1 th0 th1 s2 ∧ liftS (idM : CM Map Nat) s2 = some (rid, s3) ∧ rb.head? = some rid ∧
     s3.g.cond = cb ∧ Rk env snd sup r (CGoalL.next l1 th1) rb s3 = some (nex1, s4) ∧ s4.g.cond = cw ∧
-    Rk env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s) ∧ LL l0 s4.g ∧ GXl s4.g.re (sarR l0)
+    Rk env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s) ∧ LL l0 s4.g ∧ GXl s4.g.re (sarR l0) ∧
+    LL l1 s3.g ∧ GXl s3.g.re (sarR l1)
 
 /-- **The branch runs of `%6` are `runLCS2` runs** (track C9j), of one environment.  Track U4: runs of `Rk`
 (default `runLCS2`). -/
@@ -1791,13 +1793,14 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (fun y => by simp only [sarG_next, List.count_append]; omega) (fun _ _ => Nat.le_refl _))) (fun nex0 =>
     kur_conseq (kur_frame (kur_addI (kuLift_liftS ((Ss (remK K cw)).sect nex0 nex1 g0.th.there g1.th.there (rid :: region)
     cb cw (Fm.keys K cw))) (keepI_ofNoD (keepI_nil fun s x s' _ e i gx => by
-      obtain ⟨i0, ⟨i1, hll⟩, s4', ⟨s4, ⟨s3', ⟨s3, ⟨s2, ⟨s1, ⟨s00, rfl, e0, -⟩, e1, -⟩, e2, -⟩, e3, -⟩, e4, -⟩, e5, -⟩, e6, p6, gx6⟩ := i
+      obtain ⟨i0, ⟨i1, hll⟩, s4', ⟨s4, ⟨s3', ⟨s3, ⟨s2, ⟨s1, ⟨s00, rfl, e0, -⟩, e1, -⟩, e2, -⟩, e3, -⟩, e4, p4, gx4⟩, e5, -⟩, e6, p6, gx6⟩ := i
       obtain ⟨h3, c3⟩ := liftS_getCond e3
       obtain ⟨h5, c4⟩ := liftS_getCond e5
       exact Kg.sect laz s00 nex0 nex1 g0.laz g1.laz g0.th g1.th (rid :: region) cb cw th γ0 γ1 R γ Gs hc1 hc0 i1 s x s'
         (fun h => by
           obtain ⟨env, snd, sup, q, r, rfl, rfl⟩ := hrun h
-          exact ⟨hth, hll, s2, s3, s4, rid, env, snd, sup, q, r, Or.inl ⟨rCond, s1, e0, e1⟩, e2, rfl, c3, h3 ▸ e4, c4, h5 ▸ e6, by subst h5; exact ⟨p6.1.2, gxl_sub (gxl_of_gxd gx6) fun y => by simp only [sarG_next, List.count_append]; omega⟩⟩)
+          exact ⟨hth, hll, s2, s3, s4, rid, env, snd, sup, q, r, Or.inl ⟨rCond, s1, e0, e1⟩, e2, rfl, c3, h3 ▸ e4, c4, h5 ▸ e6, by subst h5; exact ⟨p6.1.2, gxl_sub (gxl_of_gxd gx6) fun y => by simp only [sarG_next, List.count_append]; omega,
+            by subst h3; exact p4.1.2, by subst h3; exact gxl_sub (gxl_of_gxd gx4) fun y => by simp only [sarG_next, List.count_append]; omega⟩⟩)
         e i0 gx))) [rCond] (F := fun _ => True)
     (fun _ _ _ _ => trivial)) (fun _ h => ⟨⟨h.1, h.2⟩, trivial⟩)
     (fun _ _ h => h.1) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun t => ?_
@@ -1905,7 +1908,7 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
     (fun _ _ => Nat.le_refl _))) (fun nex0 =>
     kur_addI (kuLift_liftS ((Ss (remK K cw)).sect nex0 nex1 o0 o1 (rid :: region) cb cw (Fm.keys K cw)))
       (keepI_ofNoD (keepI_nil fun s x s' _ e i gx => by
-        obtain ⟨i0, ⟨i1, hll⟩, s4', ⟨s4, ⟨s3', ⟨s3, ⟨s2, ⟨s00, rfl, e1, -⟩, e2, -⟩, e3, -⟩, e4, -⟩, e5, -⟩, e6, p6, gx6⟩ := i
+        obtain ⟨i0, ⟨i1, hll⟩, s4', ⟨s4, ⟨s3', ⟨s3, ⟨s2, ⟨s00, rfl, e1, -⟩, e2, -⟩, e3, -⟩, e4, -, gx4⟩, e5, -⟩, e6, p6, gx6⟩ := i
         obtain ⟨h3, c3⟩ := liftS_getCond e3
         obtain ⟨h5, c4⟩ := liftS_getCond e5
         exact Kg.sect laz s00 nex0 nex1 (ofSure s0) (ofSure s1) (jmp0 o0) (jmp0 o1) (rid :: region) cb cw th γ0 γ1 R γ Gs
@@ -1913,7 +1916,8 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
           (fun h => by
             obtain ⟨env, snd, sup, q, r, rfl, rfl⟩ := hrun h
             exact ⟨hth, hll, s2, s3, s4, rid, env, snd, sup, q, r, Or.inr ⟨o0, o1, (s0, s1), e1, rfl, rfl, rfl, rfl⟩, e2, rfl, c3,
-              h3 ▸ e4, c4, h5 ▸ e6, by subst h5; exact ⟨lg_ofSure s0 (jmp0 o0) _, gxl_sub (gxl_of_gxd gx6) fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega⟩⟩)
+              h3 ▸ e4, c4, h5 ▸ e6, by subst h5; exact ⟨lg_ofSure s0 (jmp0 o0) _, gxl_sub (gxl_of_gxd gx6) fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega,
+                lg_ofSure s1 (jmp0 o1) _, by subst h3; exact gxl_sub (gxl_of_gxd gx4) fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega⟩⟩)
           e i0 gx))) fun t => ?_
   rcases t with ⟨lazy, yes, nuh⟩
   refine kur_bind (kur_addI ((kuStepsI_true (S := S)).lift kuLift_liftS ((NC.liftO' _)) (kur_pastFork (Ss K) cod lazy p))

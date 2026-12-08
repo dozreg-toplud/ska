@@ -436,7 +436,7 @@ theorem softSt_sect {Γ : Type} {Rk : SixRunK S Map} (laz : Lazy S) (s0 : GenSf 
     (hR : RunOKK Rk := by exact runOKK_runLCS2) :
     SoftSt ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' := by
   have pre := runPre_of_softAt d0.1 (softAt_of d0.2) hh.1 hh.2.1
-  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, -, -, -, -, -, J⟩ := sixJoin_of_hist hh e d0.1.rg pre hR
+  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, -, -, -, -, -, -, J⟩ := sixJoin_of_hist hh e d0.1.rg pre hR
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have hlt := J.lt
   obtain ⟨b0, t0, hb0, hf0, ht0⟩ := J.hop
