@@ -615,6 +615,106 @@ theorem dfGS_brz [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf 
     · exact absurd hk1 hold
     · simp [blockDefs_quiet] at h
 
+/-! ## One entry's island closed: `+proxy`, `%brz`, `+insert-hop` -/
+
+/-- **An entry's island closed at `DFG`** (track O51p): `+proxy rc a`, the `%brz` at `i1` (`dfGS_brz`) and
+`+insert-hop a i1 o2` (`dfGS_island`) chained, from the state after the entry's nested loop: the zone
+`k0, k1, bj, o2` isolated (`dfGS_forkSureAt`'s `iso`, kept by the nested loop) with the kids' hops and the join
+in place, `o2` still empty; the zone from `B0` on, `a`, the soft labels and the targets below it, `a` no soft
+head and no `last`; `rc` below `re`, undefined modulo `unproxy` and of no tree and no req need (the forked
+register: an orphan); no original of `cond` a kid's register.  The stack before (`Gs`) and after (`Gs'`) as in
+`dfGS_island`.  In `forkBonds` the three steps are consecutive; `forkForks` interleaves two entries' steps, each
+of which is `dfGS_proxy`, `dfGS_brz`, `dfGS_island` alone. -/
+theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2 s3 : GenSf Map}
+    {rc a k0 k1 bj o2 py i1 B0 : Nat} {A0 A1 P : List Nat} {u : Unit}
+    (e1 : liftS (proxy rc a : CM Map Nat) s = some (py, s1))
+    (e2 : liftS (emit ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩ : CM Map Nat) s1 = some (i1, s2))
+    (e3 : liftS (insertHop a i1 o2 : CM Map Unit) s2 = some (u, s3))
+    (D : DFG Gs s) (St : DFSide Gs s)
+    (hZ : ∀ k b (j : Jmp), HoonMap.get s.g.blocks k = some b → j ∈ getJmps b.fin →
+      ((k = k0 ∨ k = k1 ∨ k = bj ∨ k = o2) ↔ (j.there = k0 ∨ j.there = k1 ∨ j.there = bj ∨ j.there = o2)))
+    (hk0 : HoonMap.get s.g.blocks k0 = some ⟨[], [], Termin.hop ⟨A0.map some, bj⟩⟩)
+    (hk1 : HoonMap.get s.g.blocks k1 = some ⟨[], [], Termin.hop ⟨A1.map some, bj⟩⟩)
+    (hbj : HoonMap.get s.g.blocks bj = some ⟨P, [], Termin.hop (jmp0 o2)⟩)
+    (ho2 : HoonMap.get s.g.blocks o2 = Option.none) (ho2L : o2 < s.g.bo)
+    (hZB : ∀ x, x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2 → B0 ≤ x) (hB0 : B0 ≤ s.g.bo) (haB : a < B0)
+    (hsB : ∀ o c, HoonMap.get s.soft o = some c → o < B0 ∧ c.head < B0 ∧ c.last < B0 ∧ c.plain < B0 ∧
+      c.head ≠ a ∧ c.last ≠ a)
+    (htB : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, t < B0)
+    (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
+    (hv : ∀ x q, x ≠ a → (q ∈ elsV Gs' x ↔ q ∈ elsV Gs x))
+    (hva : ∀ q, q ∈ elsV Gs a ↔ q ∈ elsV Gs' a ∨ q ∈ P)
+    (hA0 : ∀ q ∈ A0, q ∈ elsV Gs k0) (hA1 : ∀ q ∈ A1, q ∈ elsV Gs k1)
+    (hni : ∀ q, q ∉ elsV Gs bj ∧ q ∉ elsV Gs o2)
+    (hko : ∀ r w l, HoonMap.get s.g.cond r = some (w, l) → w ∉ elsV Gs k0 ∧ w ∉ elsV Gs k1)
+    (hrc : rc < s.g.re) (hrcD : ¬ Defd (unpM s.g) rc) (hrcV : ∀ x, rc ∉ elsV Gs x ∧ rc ∉ softV s.soft x) :
+    DFG Gs' s3 ∧ DFSide Gs' s3 := by
+  obtain ⟨D1, St1, rfl, hre1, hbl1, hbo1, hsf1, ⟨tag, hpy1⟩, hcd1⟩ := dfGS_proxy e1 D St hrc
+  have hZl : ∀ x, x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2 → x < s.g.bo := by
+    rintro x (rfl | rfl | rfl | rfl)
+    · exact St.lab _ _ hk0
+    · exact St.lab _ _ hk1
+    · exact St.lab _ _ hbj
+    · exact ho2L
+  have hZ1 : ∀ k b (j : Jmp), HoonMap.get s1.g.blocks k = some b → j ∈ getJmps b.fin →
+      ((k = k0 ∨ k = k1 ∨ k = bj ∨ k = o2) ↔ (j.there = k0 ∨ j.there = k1 ∨ j.there = bj ∨ j.there = o2)) := by
+    rw [hbl1]; exact hZ
+  have nZ : ∀ x, x < B0 → ¬ (x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2) := fun x hx hZx => by
+    have := hZB x hZx; omega
+  obtain ⟨D2, St2, rfl, hbo2, hre2, hcd2, hsf2, hbl2, hiso2⟩ := dfGS_brz e2 D1 St1 hZ1
+    (fun x hx => by rw [hbo1]; exact hZl x hx) (fun e he t ht => nZ t (htB e he t ht))
+    (fun q c hc x hx => by
+      rw [hsf1] at hc
+      obtain ⟨b1, b2, b3, b4, -⟩ := hsB q c hc
+      rcases hx with rfl | rfl | rfl | rfl
+      · exact nZ _ b1
+      · exact nZ _ b2
+      · exact nZ _ b3
+      · exact nZ _ b4)
+    (by rw [hre1]; exact Nat.lt_succ_self _)
+  -- the state after the `%brz`
+  have hne : ∀ x, x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2 → x ≠ s1.g.bo := fun x hx => by
+    rw [hbo1]; exact Nat.ne_of_lt (hZl x hx)
+  have g2 : ∀ x, x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2 → HoonMap.get s2.g.blocks x = HoonMap.get s.g.blocks x :=
+    fun x hx => by rw [hbl2, get_put_ne (hne x hx), hbl1]
+  have hD2 : ¬ Defd (unpM s2.g) rc := fun hd => by
+    obtain ⟨o, b, hb1, hm⟩ := defd_iff.mp hd
+    simp only [unpM, get_mapVals] at hb1
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb1
+    rw [blockDefs_renBlob] at hm
+    obtain ⟨d, hd, hdu⟩ := List.mem_map.mp hm
+    rw [hbl2] at hb0
+    rcases get_put_cases hb0 with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
+    · simp [blockDefs_quiet] at hd
+    · rw [hbl1] at hb0
+      have hdl : d < s.g.re := St.ment o b0 d hb0 (Or.inr (mem_blockDefs_post.mpr (Or.inl hd)))
+      have hu : unproxy s2.g.cond d = unproxy s.g.cond d := by
+        rw [hcd2]; exact unproxy_of_get (hcd1 d (Nat.ne_of_lt hdl))
+      rw [hu] at hdu
+      exact hrcD (hdu ▸ defd_unpM_of (defd_iff.mpr ⟨o, b0, hb0, hd⟩))
+  have hsub : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x := fun x q h => by
+    by_cases hx : x = a
+    · subst hx; exact (hva q).mpr (Or.inl h)
+    · exact (hv x q hx).mp h
+  refine dfGS_island (B0 := B0) e3 D2 St2 (by rw [hbl2]; exact get_put_self) (by rw [g2 _ (Or.inl rfl)]; exact hk0)
+    (by rw [g2 _ (Or.inr (Or.inl rfl))]; exact hk1) (by rw [g2 _ (Or.inr (Or.inr (Or.inl rfl)))]; exact hbj)
+    (by rw [g2 _ (Or.inr (Or.inr (Or.inr rfl)))]; exact ho2) (by rw [hbo2, hbo1]; exact Nat.lt_succ_of_lt ho2L)
+    (fun k b j hb hj hp => (hiso2 k b j hb hj).mpr hp) (fun x hx => ?_) haB
+    (fun o c hc => by rw [hsf2, hsf1] at hc; exact hsB o c hc) htB htg hv hva hA0 hA1 (fun q => ?_) ?_ ?_
+  · rcases hx with hx | rfl
+    · exact hZB x hx
+    · rw [hbo1]; exact hB0
+  · refine ⟨?_, (hni q).1, (hni q).2⟩
+    rw [hbo1]; exact (St.vbo _ q (Nat.le_refl _)).2
+  · intro r w l h
+    rw [hcd2] at h
+    by_cases hr : r = s.g.re
+    · subst hr; rw [hpy1] at h; cases h; exact ⟨(hrcV k0).1, (hrcV k1).1⟩
+    · rw [hcd1 r hr] at h; exact hko r w l h
+  · have hu : unproxy s2.g.cond s.g.re = rc := by simp only [unproxy, hcd2, hpy1]
+    rw [hu, hre2, hre1, hsf2, hsf1]
+    exact ⟨Nat.lt_succ_of_lt hrc, hD2, fun x => ⟨fun h => (hrcV x).1 (hsub x rc h), (hrcV x).2⟩⟩
+
 #check @proxy_gen
 #check @cond_re_none
 #check @dfGS_proxy
@@ -627,3 +727,4 @@ theorem dfGS_brz [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf 
 #check @dfGS_forkSureAt
 #check @DFSide.softLt
 #check @dfGS_brz
+#check @dfGS_close
