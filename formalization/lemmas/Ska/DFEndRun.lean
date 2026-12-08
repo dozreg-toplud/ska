@@ -81,6 +81,30 @@ theorem dfSide_gen0 {Γ : Type} (γ : Γ) :
   cond r w l hc := by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hc
   head o c hc := by simp [GenSf.ofGen, HoonMap.get_empty] at hc
 
+/-- **The register `re` hands out is fresh** (track DF1; `+fork`'s `hrc`, the calculus' `hfork` at `Fk = true`): it is
+below the new `re`, no block defines it modulo `unproxy` (every definition is below the old `re`, `DFSide.ment`, and
+so is every original of `cond`, `DFSide.cond`), and it is of no stack tree and of no req need (`DFSide.vlt`). -/
+theorem dfSide_reFresh [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s0 s : GenSf Map} {rc : Nat}
+    (St : DFSide Gs s0) (e : liftS (re : CM Map Nat) s0 = some (rc, s)) :
+    rc < s.g.re ∧ ¬ Defd (unpM s.g) rc ∧ ∀ z, rc ∉ elsV Gs z ∧ rc ∉ softV s.soft z := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  simp only [re, Option.some.injEq, Prod.mk.injEq] at e'
+  obtain ⟨rfl, rfl⟩ := e'
+  refine ⟨Nat.lt_succ_self _, fun hd => ?_, fun z => ⟨fun h => ?_, fun h => ?_⟩⟩
+  · obtain ⟨y, hy, hdy⟩ := defd_unpM_back hd
+    obtain ⟨o, b, hb, hm⟩ := defd_iff.mp hdy
+    have hyl : y < s0.g.re := St.ment o b y hb (Or.inr (mem_blockDefs_post.mpr (Or.inl hm)))
+    dsimp only [unproxy] at hy
+    cases hc : HoonMap.get s0.g.cond y with
+    | none => rw [hc] at hy; dsimp only at hy; omega
+    | some p =>
+      obtain ⟨w, l⟩ := p
+      rw [hc] at hy
+      have := St.cond y w l hc
+      dsimp only at hy; omega
+  · exact Nat.lt_irrefl _ (St.vlt z _ (Or.inr h))
+  · exact Nat.lt_irrefl _ (St.vlt z _ (Or.inl h))
+
 /-- **The steps that move the top's forest to a fresh hop** (O51e's `hent`: each field lemma asks the top's target
 `th` an entry of the stack): `+past`, `+past-if`, `+lazy-bound`, `+copy`, `+copy-all`, `+split`, `+into`, `+mede`,
 `+kerf`, `+fork-sure` (with its two `oo`), `+fork`, and a hop block to the top's target (`hhop`). -/
@@ -109,7 +133,8 @@ inductive EntStep : {α : Type} → CMS Map α → Jmp → Prop where
 `+into`, `+mede`, `+fork-sure` 616/616; `+fork` 158/158; but FALSE at a reachable state outside those compiles,
 track DF1: the module doc), `simple` (EXECUTED at the 9686 `%0 ax` leaves, O51w; the
 other `+simple-next` sites not), `kerf`, `lazyShut`, `collapse` (`CandC`, EXECUTED as `candL`, O51j/O51k/O51l),
-`fork` (`hrc` 158/158, `hok` 158/158, O51n), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
+`fork` (`hok` only, 158/158, O51n; `hrc` is a theorem, `dfSide_reFresh`, track DF1: the calculus asks `+fork` over
+`re` at `Fk = true`), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
 O51v), `tailBond` (`TailRun` at the tailBond blocks, O51v), `leaf` (`LeafRun`: axis 9686, bomb 180, imm 38, pick 30). -/
 structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop where
   forl : ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S) (th : Jmp)
@@ -153,8 +178,7 @@ structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
       (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond)
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
     LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
-    (rc < s.g.re ∧ ¬ Defd (unpM s.g) rc ∧ ∀ z, rc ∉ elsV ((nex.goal, R, γ) :: Gs) z ∧ rc ∉ softV s.soft z) ∧
-      ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
+    ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
   join : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
@@ -178,8 +202,8 @@ open parts from `DFStepOpen`; `softBond`, `meanBond` are `True` at `Nw = true` (
 `sameS` is `dfGS_sameS` at the class `NeuDF`, which holds the calculus' `SameStep` (`sameStep_neuDF`, `Ns := true`). -/
 theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) :
-    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true) :=
-  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false) (Ns := true)
+    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true) (Fk := true) :=
+  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false) (Ns := true) (Fk := true)
     (hsame := dfGS_sameS softPot_nil) (hC := fun _ _ h => sameStep_neuDF h.2)
     (hforl := H.forl)
     (hcollapse := fun nex R γ Gs s x s' hL e D _ =>
@@ -219,9 +243,12 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
       have hent := H.ent _ laz th R γ Gs s o s' (.hop b th hf) e D
       ⟨dfG_hop hp P.1 (fun z hz => (P.2 z hz).2) hth hf e D.1 D.2 hent (fun _ _ => Iff.rfl),
         dfSide_hop hp P.1 (fun z hz => (P.2 z hz).1) hth hf e D.1 D.2 (fun _ _ => Iff.rfl)⟩)
-    (hfork := fun nex rc R γ Gs s x s' hL e D _ =>
-      have P := H.fork nex rc R γ Gs s x s' hL e D
-      dfGS_fork nex rc R γ Gs s x s' hL e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.fork nex rc) e D) P.1 P.2)
+    (hfork := fun nex rc R γ Gs s0 s x s' D0 er hL e _ =>
+      have D : DFGS ((nex.goal, R, γ) :: Gs) s := by
+        obtain ⟨g', e', rfl⟩ := liftS_some er
+        exact dfGS_neuK D0.1 D0.2 (neuDF_re s0.g rc g' D0.2.drop D0.2.lab e')
+      dfGS_fork nex rc R γ Gs s x s' hL e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.fork nex rc) e D)
+        (dfSide_reFresh D0.2 er) (H.fork nex rc R γ Gs s x s' hL e D))
     (hforkSure := fun laz th R γ Gs _ hn s x s' e D _ =>
       dfGS_forkSure laz th R γ Gs [] [] (tw_entries_none hn) s x s' e D.1 D.2
         (H.ent _ laz th R γ Gs s x s' (.forkSure laz th) e D))
@@ -268,6 +295,7 @@ theorem dfRunEnd_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat
 #check @DFGS
 #check @gFam_DFGS
 #check @dfSide_gen0
+#check @dfSide_reFresh
 #check @EntStep
 #check @DFStepOpen
 #check @kuStepsGS_DFG
