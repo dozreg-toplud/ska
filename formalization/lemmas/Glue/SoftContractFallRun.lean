@@ -461,6 +461,145 @@ theorem tries_go {fail : Nat} : ∀ (l : List (Nat × Need)) (o : Nat) (g g' : C
 
 end Tries
 
+/-! ## The run of `+coerce-soft`'s blocks at a fall, and F1 from the entry (step (d) as a premise) -/
+
+section Fall
+variable {Map : Type → Type} [HoonMap Map] {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map}
+  {gul : Noun} {st : σ}
+
+/-- `+soft-cons` only allocates registers. -/
+theorem softConsM_frame : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Comp.Gen Map) (p : List Pole × Nat),
+    softConsM [] nd axe k g = some (p, g') → ∃ m, g' = { g with re := m }
+  | Need.none, axe, k, g, g', p, h => by
+    simp only [softConsM, List.lookup] at h
+    obtain ⟨r, g1, h1, h⟩ := bind_some h
+    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
+    cases k with
+    | void => simp [crashM] at h
+    | mk _ _ =>
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      exact ⟨g.re + 1, h.2.symm⟩
+  | Need.this _, axe, k, g, g', p, h => by
+    simp only [softConsM, List.lookup, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    exact ⟨g.re, h.2.symm⟩
+  | Need.both _ _ _, axe, k, g, g', p, h => by
+    simp only [softConsM, List.lookup, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    exact ⟨g.re, h.2.symm⟩
+  | Need.pair a b, axe, k, g, g', p, h => by
+    simp only [softConsM, List.lookup] at h
+    obtain ⟨_, g1, h1, h⟩ := bind_some h
+    obtain ⟨_, g2, h2, h⟩ := bind_some h
+    obtain ⟨r, g3, h3, h⟩ := bind_some h
+    rw [re_apply] at h3; simp only [Option.some.injEq, Prod.mk.injEq] at h3; obtain ⟨rfl, rfl⟩ := h3
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨m1, rfl⟩ := softConsM_frame a _ _ g g1 _ h1
+    obtain ⟨m2, rfl⟩ := softConsM_frame b _ _ _ g2 _ h2
+    exact ⟨m2 + 1, h.2.symm⟩
+
+/-- A subject the need fits is split by the need without its registers. -/
+theorem split_of_fits : ∀ (ned : Need) (x : Noun), Comp.Fits ned x → (SkaModel.split (needToOrd ned) x).isSome
+  | Need.none, _, _ => rfl
+  | Need.this _, _, _ => rfl
+  | Need.pair p q, Noun.cell h t, f => by
+    have e1 := split_of_fits p h f.1
+    have e2 := split_of_fits q t f.2
+    simp only [needToOrd, SkaModel.split]
+    cases a : SkaModel.split (needToOrd p) h <;> cases b : SkaModel.split (needToOrd q) t <;> simp_all
+  | Need.both _ p q, Noun.cell h t, f => by
+    have e1 := split_of_fits p h f.1
+    have e2 := split_of_fits q t f.2
+    simp only [needToOrd, SkaModel.split]
+    cases a : SkaModel.split (needToOrd p) h <;> cases b : SkaModel.split (needToOrd q) t <;> simp_all
+  | Need.pair _ _, Noun.atom _, f => f.elim
+  | Need.both _ _ _, Noun.atom _, f => f.elim
+
+/-- **The blocks of `+coerce-soft` at a fall**: from registers that hold `x` as the entry need `nd`
+asks, where the code's need `ned` does not fit `x`, the run from the first block (in a program that
+holds the blocks `+coerce-soft` emitted) is the oracle's call of the bell by subject on
+`rebuild (needToOrd nd) b.less x`. -/
+theorem coerceSoftM_fall {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need} {o first : Nat}
+    {g g' : Comp.Gen Map} (h : coerceSoftM b rin np ned o g = some ((nd, first), g')) (hd : g.drop = false)
+    (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
+    (hc : ∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k)
+    {R : Map (Option Noun)} {x : Noun} (hx : HoldsN nd R x) (hf : ¬ Comp.Fits ned x) (t : Trace) :
+    goJ lib O c gul st R t (jmp0 first) = O.call st b true [rebuild (needToOrd nd) b.less x] t gul := by
+  unfold coerceSoftM at h
+  obtain ⟨⟨nd1, req⟩, g1, h1, h⟩ := bind_some h
+  obtain ⟨k, rfl, l1, new, rq, W⟩ := coerceSoftW_spec np ned [] g g1 nd1 req h1 dn hl
+  rw [List.append_nil] at rq; subst rq
+  obtain ⟨g0, g1', hget, h⟩ := bind_some h
+  simp only [get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, Option.some.injEq,
+    Prod.mk.injEq] at hget
+  obtain ⟨rfl, rfl⟩ := hget
+  split at h
+  · rename_i hn
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+    rcases hn with hn | hn
+    · subst hn; obtain ⟨e, he, _⟩ := (W.holds R x hx).2 hf; simp at he
+    · simp only at hn; rw [hd] at hn; cases hn
+  obtain ⟨⟨kon, rub⟩, g2, h2, h⟩ := bind_some h
+  obtain ⟨fail, g3, h3, h⟩ := bind_some h
+  rw [emit_apply] at h3; simp only [Option.some.injEq, Prod.mk.injEq] at h3; obtain ⟨rfl, rfl⟩ := h3
+  obtain ⟨first', g4, h4, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨ha, hb⟩ := W.holds R x hx
+  obtain ⟨m, e2⟩ := softConsM_frame _ 1 b.less _ g2 _ h2
+  subst e2
+  have hlt : ∀ y, NMem nd1 y → y < k := fun y hy => by
+    rcases W.regs y hy with ⟨h1, _⟩ | ⟨_, h1⟩ <;> omega
+  obtain ⟨l2, _, _⟩ := softConsM_run (lib := lib) (O := O) (c := c) (gul := gul) (st := st) (t := t)
+    nd1 1 b.less _ _ kon rub h2 hlt
+  try simp only at l2
+  obtain ⟨d4, r4, b4, k4⟩ := tries_mono req _ _ _ _ h4
+  simp only [emitted_drop, emitted_bo, emitted_re] at d4 r4 b4
+  obtain ⟨R', fr, c4⟩ := tries_go (lib := lib) (O := O) (c := c) (gul := gul) (st := st) req _ _ _ _ h4
+    (by simp only [emitted_drop]; exact hd) (fun k' h1 h2 => hc k' (by simp only [emitted_bo] at h1; omega) h2)
+    (fun e he => by
+      obtain ⟨d, s, _, e2, _⟩ := W.tries e he
+      exact ⟨d, fun y hy => by have := hl y (s y hy); simp only [emitted_re]; omega, by simp only [emitted_re]; omega⟩)
+    (fun e he e' he' hm => by
+      obtain ⟨_, s, _, _, _⟩ := W.tries e he
+      obtain ⟨_, _, e1, _, _⟩ := W.tries e' he'
+      have := hl _ (s _ hm); omega)
+    R t ha
+  rcases c4 with ⟨pass, _⟩ | gl
+  · obtain ⟨e, he, v, hv, hnf⟩ := hb hf
+    exact absurd (pass e he v hv) hnf
+  rw [gl]
+  have hblk : HoonMap.get c.blocks g.bo = some ⟨[], kon, jumpOpR b rin (some rub) []⟩ := by
+    rw [hc g.bo (Nat.le_refl _) (by omega), k4 g.bo (by simp only [emitted_bo]; omega)]
+    exact emitted_get_self _ _ hd
+  have hx' : HoldsN nd1 R' x := holdsN_frame nd1 hx fun y hy => fr y (Or.inl (by
+    have := hlt y hy; simp only [emitted_re]; omega)) fun e he => (W.tries e he).2.2.2.2 y hy
+  rw [goJ_jmp0 _ _ _ _ hblk]
+  exact failBlock_run h2 hlt b rin hx'
+
+/-- **Step (d), the entry, as a premise** (kind C: a model of `+to-straight`'s entry on the map path):
+entering the straight `c'` on the arguments `split` takes out of a subject `x` is the run from the
+first block `first` of `+coerce-soft`, in a program that holds the blocks `+coerce-soft` emitted
+(`[g.bo, g'.bo)`), from registers that hold `x` as the entry need `nd` asks. -/
+def SoftEntry (lib : Lib) (g g' : Comp.Gen Map) (nd : Need) (first : Nat) (c' : Straight Map) : Prop :=
+  ∀ (σ : Type) (O : Oracle σ) (st : σ) (x : Noun) (args : List Noun) (t : Trace) (gul : Noun),
+    SkaModel.split c'.need x = some args → ∃ (c : Straight Map) (R : Map (Option Noun)), HoldsN nd R x ∧
+      (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k) ∧
+      execEntry lib O st c' args t gul = goJ lib O c gul st R t (jmp0 first)
+
+/-- **F1 from the entry**: the straight that `+to-straight` makes of what `+coerce-soft` returns
+(`c'`, need `needToOrd nd`) runs as `FallRun` says, given its entry (`SoftEntry`). -/
+theorem fallRun_of_entry {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need} {o first : Nat}
+    {g g' : Comp.Gen Map} {c' : Straight Map} (h : coerceSoftM b rin np ned o g = some ((nd, first), g'))
+    (hd : g.drop = false) (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
+    (hneed : c'.need = needToOrd nd) (E : SoftEntry lib g g' nd first c') :
+    FallRun lib b (needToOrd ned) c' := by
+  intro x _ h0 args ha σ O st t gul
+  obtain ⟨c, R, hR, hc, he⟩ := E σ O st x args t gul ha
+  rw [he, hneed]
+  exact coerceSoftM_fall h hd dn hl hc hR (fun f => by have := split_of_fits ned x f; rw [h0] at this; cases this) t
+
+end Fall
+
 #check @softConsM_run
 #check @execBlob_jumpOpR_some
 #check @failBlock_run
@@ -468,6 +607,12 @@ end Tries
 #check @coerceSoftW_spec
 #check @tries_mono
 #check @tries_go
+#check @softConsM_frame
+#check @split_of_fits
+#check @coerceSoftM_fall
+#check @SoftEntry
+#check @fallRun_of_entry
+#print axioms fallRun_of_entry
 
 end Glue
 end SkaModel
