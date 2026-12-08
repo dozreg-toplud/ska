@@ -2,33 +2,19 @@ import lemmas.Ska.Statements
 import lemmas.Glue.SoftContractPess
 
 /-!
-# The contract framework with a call by subject at the same fuel (track S5; a DESIGN, beside the top)
+# S4's witness under the contract with the calls by subject one fuel ahead (track S5)
 
-Track S4 (`Glue/SoftContractPess.lean`) found that `softPess` is false as formalized wherever a
+Track S4 (`Glue/SoftContractPess.lean`) found that `softPess` was false as formalized wherever a
 pessimized straight with tries meets a subject that fails a try: the fall of `+coerce-soft` calls
 THE BELL ITSELF BY SUBJECT, with no Nock step before, while `ContractFwd` at fuel `n` grants an
-oracle that answers only the calls `+mink` answers with less than `n` fuel.  This file states the
-framework change that makes such code meet its contract, BESIDE `Ska/Contract.lean` (which is not
-edited), and proves that the interpreter still answers what `+mink` computes under it.
+oracle that answers only the calls `+mink` answers with less than `n` fuel.  Track S5 stated the
+framework change here, beside the top; track S6 adopted it (option A2): `OracleFwdAt`,
+`ContractFwdAt`, `slackOf`, `BellContractAt` and their conversions are in `Ska/Contract.lean`,
+`Sound.dire_code` asks `BellContractAt`, and `interp_fwd_at` / `interp_fwd_of_at` (two levels of
+calls per fuel) are in `Ska/Theorems.lean`.  What stays here is the positive side of S4's witness:
 
-* `OracleFwdAt lib Inv ν O nN nS`: `OracleFwd` with TWO fuels, `nN` for the calls of n-ary code
-  (`m = false`), `nS` for the calls by subject (`m = true`) and the indirect calls.  `OracleFwd` at
-  `n` is the instance `nN = nS = n` (`oracleFwdAt_iff`).
-* `ContractFwdAt lib N k s f args c`: `ContractFwd` whose oracle answers the calls by subject with
-  `k` more fuel: below `n + k`.  `ContractFwd` is the instance `k = 0` (`contractFwdAt_zero_iff`);
-  every `ContractFwd` gives `ContractFwdAt` at every `k` (`ContractFwd.toAt`).
-* `BellContractAt lib N b m c`: `BellContract` with `ContractFwdAt` at `k = 1` for n-ary code
-  (`m = false`) and `k = 0` (the old contract, `bellContractAt_true_iff`) for code by subject.
-* `SoundAt`: `Sound` with `BellContractAt` in `dire_code` (`full_code` is code by subject: as
-  before).  `Sound.toAt`: every `Sound` is one.
-* **`interp_fwd_at`**: under `SoundAt` and `FullAnswers`, the interpreter's oracle with `L` levels
-  meets `OracleFwdAt` at `L / 2` and `(L + 1) / 2`: TWO LEVELS PER FUEL, a call by subject one half
-  level ahead of the n-ary calls.  The step needs that code by subject (`m = true`, `%full`) asks
-  nothing at the same fuel (`k = 0`): the whole-subject code of a bell is its body, compiled whole,
-  and calls nothing before a Nock step.  **`interp_fwd_of_at`**: `OracleFwd` at `k` of the
-  interpreter with `2 * k` levels, the form `interp_fwd` gives at `k` levels.
-* `meek_of_soundAt`: `meek` from `SoundAt` (the level `2 * (n + 1)` for `n` fuel); the rest of
-  `Ska/Statements.lean` goes the same way (see the report of track S5, section 7).
+* **`contractFwdAt_of_selfCall`**, **`contractBwd_of_selfCall`**: a run that is, under every oracle,
+  the oracle's answer to the bell by subject on a subject `s'` meets the new contract at slack `1`.
 * **`bellContractAt_fall`**: the code of S4's witness (a straight whose atom-side fall conses the
   subject back and calls its bell by subject, on the bell of `[0 6]` that knows nothing; S4's
   `not_bellContract_fall` shows that it fails `BellContract`) MEETS `BellContractAt`, given that the
@@ -42,198 +28,6 @@ namespace SkaModel
 namespace Glue
 
 open Nock
-
-section
-variable {σ : Type}
-
-/-- **`OracleFwd` with two fuels**: `O` answers, as `+mink` does, every call of n-ary code that
-`+mink` runs with less than `nN` fuel, and every call by subject and every indirect call that it
-runs with less than `nS` fuel, from states where `Inv` holds. -/
-structure OracleFwdAt (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (nN nS : Nat) :
-    Prop where
-  call : ∀ st b m vals ti tm gul s j r, Inv st → j < (if m then nS else nN) → Fits b.less s →
-    argsFor (ν st) b m s = some vals → Forall2 (FrameRel lib (ν st)) ti tm →
-    minkF lib gul j tm s b.fol = some r →
-    ∃ ton st', O.call st b m vals ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
-  nok : ∀ st u f gul j r, Inv st → j < nS → minkF lib gul j [] u f = some r →
-    ∃ ton st', O.nok st u f gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
-
-theorem OracleFwdAt.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs} {O : Oracle σ}
-    {nN nS nN' nS' : Nat} (h : OracleFwdAt lib Inv ν O nN nS) (hI : ∀ x, Inv' x → Inv x)
-    (hN : nN' ≤ nN) (hS : nS' ≤ nS) : OracleFwdAt lib Inv' ν O nN' nS' where
-  call := fun st b m vals ti tm gul s j r hst hj =>
-    h.call st b m vals ti tm gul s j r (hI _ hst) (by cases m <;> simp at hj ⊢ <;> omega)
-  nok := fun st u f gul j r hst hj => h.nok st u f gul j r (hI _ hst) (by omega)
-
-/-- **`OracleFwd` at `n` is `OracleFwdAt` at `n` and `n`.** -/
-theorem oracleFwdAt_iff {lib : Lib} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {n : Nat} :
-    OracleFwdAt lib Inv ν O n n ↔ OracleFwd lib Inv ν O n :=
-  ⟨fun h => ⟨fun st b m vals ti tm gul s j r hst hj => h.call st b m vals ti tm gul s j r hst
-      (by cases m <;> simpa using hj), h.nok⟩,
-   fun h => ⟨fun st b m vals ti tm gul s j r hst hj => h.call st b m vals ti tm gul s j r hst
-      (by cases m <;> simpa using hj), h.nok⟩⟩
-
-/-- `OracleFwdAt` at `nN` and `nS ≥ nN` gives `OracleFwd` at `nN`. -/
-theorem OracleFwdAt.toFwd {lib : Lib} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {nN nS : Nat}
-    (h : OracleFwdAt lib Inv ν O nN nS) (hle : nN ≤ nS) : OracleFwd lib Inv ν O nN :=
-  oracleFwdAt_iff.1 (h.weaken (fun _ hx => hx) (Nat.le_refl _) hle)
-
-end
-
-section
-variable {Map : Type → Type} [HoonMap Map]
-
-/-- **The forward contract, the calls by subject `k` fuel ahead**: as `ContractFwd`, under every
-oracle that answers the n-ary calls below `n` and the calls by subject and indirect calls below
-`n + k`.  At `k = 1` the code may call by subject on a subject that `+mink` runs with `n` fuel:
-the fall of `+coerce-soft`, the bell itself on the same subject. -/
-def ContractFwdAt (lib : Lib) (N : Needs) (k : Nat) (s f : Noun) (args : List Noun) (c : Straight Map) :
-    Prop :=
-  ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) (gul : Noun)
-    (ti tm : Trace) (r : Tone),
-    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwdAt lib Inv ν O n (n + k) →
-    minkF lib gul n tm s f = some r →
-    ∀ st, Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
-    ∃ ton st', execEntry lib O st c args ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
-
-/-- **Every `ContractFwd` is a `ContractFwdAt`, at every `k`**: an oracle that answers more is
-still one that answers the calls below `n`. -/
-theorem ContractFwd.toAt {lib : Lib} {N : Needs} {s f : Noun} {args : List Noun} {c : Straight Map}
-    (h : ContractFwd lib N s f args c) (k : Nat) : ContractFwdAt lib N k s f args c :=
-  fun σ Inv ν O n gul ti tm r hN hS hF => h σ Inv ν O n gul ti tm r hN hS (hF.toFwd (Nat.le_add_right _ _))
-
-/-- **`ContractFwd` is `ContractFwdAt` at `0`.** -/
-theorem contractFwdAt_zero_iff {lib : Lib} {N : Needs} {s f : Noun} {args : List Noun} {c : Straight Map} :
-    ContractFwdAt lib N 0 s f args c ↔ ContractFwd lib N s f args c :=
-  ⟨fun h σ Inv ν O n gul ti tm r hN hS hF => h σ Inv ν O n gul ti tm r hN hS (oracleFwdAt_iff.2 hF),
-   fun h => ContractFwd.toAt h 0⟩
-
-/-- The slack of a bell's code: one fuel for n-ary code (its fall calls the bell by subject), none
-for code by subject. -/
-def slackOf (mono : Bool) : Nat := if mono then 0 else 1
-
-/-- **The bell contract with the fall**: `BellContract` with `ContractFwdAt` at `slackOf mono`. -/
-def BellContractAt (lib : Lib) (N : Needs) (b : Bell) (mono : Bool) (c : Straight Map) : Prop :=
-  ∀ s, Fits b.less s → ∀ args, (if mono then some [s] else split c.need s) = some args →
-    ContractFwdAt lib N (slackOf mono) s b.fol args c ∧ ContractBwd lib N s b.fol args c
-
-/-- **Every `BellContract` is a `BellContractAt`.** -/
-theorem BellContract.toAt {lib : Lib} {N : Needs} {b : Bell} {mono : Bool} {c : Straight Map}
-    (h : BellContract lib N b mono c) : BellContractAt lib N b mono c :=
-  fun s hs args ha => ⟨ContractFwd.toAt (h s hs args ha).1 _, (h s hs args ha).2⟩
-
-/-- **Code by subject: `BellContractAt` is `BellContract`.** -/
-theorem bellContractAt_true_iff {lib : Lib} {N : Needs} {b : Bell} {c : Straight Map} :
-    BellContractAt lib N b true c ↔ BellContract lib N b true c :=
-  ⟨fun h s hs args ha => ⟨contractFwdAt_zero_iff.1 (h s hs args ha).1, (h s hs args ha).2⟩,
-   BellContract.toAt⟩
-
-variable {σ : Type}
-
-/-- **`Sound` with the fall**: `dire_code` asks `BellContractAt`; `full_code` (code by subject of
-one argument) as before. -/
-structure SoundAt (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (InvC : σ → Prop) :
-    Prop extends PokeSteps poke InvC where
-  dire_code : ∀ st b m p st', InvC st → poke st (Ovum.dire b m) = some (p, st') →
-    ∃ b' c new, p = Prod.ir b' c new ∧ BellContractAt lib (needOf poke st') b m c
-  full_code : ∀ st s f p st', InvC st → poke st (Ovum.full s f) = some (p, st') →
-    ∃ b c new, p = Prod.ir b c new ∧ c.nargs = 1 ∧ c.need = NeedOrd.this ∧
-      ContractFwd lib (needOf poke st') s f [s] c ∧ ContractBwd lib (needOf poke st') s f [s] c
-
-/-- **Every `Sound` is a `SoundAt`**: the change only weakens what the top asks. -/
-theorem Sound.toAt {lib : Lib} {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (h : Sound lib poke InvC) : SoundAt lib poke InvC where
-  toPokeSteps := h.toPokeSteps
-  dire_code := fun st b m p st' hI hp => by
-    obtain ⟨b', c, new, he, hc⟩ := h.dire_code st b m p st' hI hp
-    exact ⟨b', c, new, he, BellContract.toAt hc⟩
-  full_code := h.full_code
-
-/-- **The interpreter answers what `+mink` computes, two levels per fuel.**  With `L` levels of
-calls, it answers the n-ary calls that `+mink` runs with less than `L / 2` fuel, and the calls by
-subject and the indirect calls that it runs with less than `(L + 1) / 2`.  A call by subject at
-`j` runs code by subject, which asks the oracle at `j` and `j`; an n-ary call at `j` runs n-ary code,
-which asks it at `j` and `j + 1` (its fall): both are met one level down. -/
-theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : SoundAt lib poke InvC) (hF : FullAnswers poke InvC) :
-    ∀ L, OracleFwdAt lib InvC (needOf poke) (interp lib poke L) (L / 2) ((L + 1) / 2) := by
-  intro L
-  induction L with
-  | zero => exact ⟨fun _ _ m _ _ _ _ _ _ _ _ hj => by cases m <;> simp at hj,
-                   fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)⟩
-  | succ L ih =>
-    have hsteps := interp_steps lib hS.toPokeSteps L
-    constructor
-    · intro st b m vals ti tm gul s j r hI hj hfit hargs htr hmink
-      obtain ⟨nd, hnd, hvals⟩ := argsFor_some hargs
-      obtain ⟨b', c, new, st1, hp, hneed⟩ := needOf_some hnd
-      obtain ⟨b'', c', new', hpeq, hbc⟩ := hS.dire_code _ _ _ _ _ hI hp
-      cases hpeq
-      obtain ⟨hI1, hle1⟩ := hS.dire _ _ _ _ _ hI hp
-      rw [← hneed] at hvals
-      obtain ⟨hfwd, -⟩ := hbc s hfit vals hvals
-      have hF' : OracleFwdAt lib (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke L) j (j + slackOf m) :=
-        ih.weaken (fun _ hx => hx.1) (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
-          (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
-      obtain ⟨ton, st', hrun, hrel⟩ :=
-        hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke L) j gul ti tm r (fun _ hx => hx.2) (hsteps.from _) hF' hmink st1
-          ⟨hI1, Needs.le_refl _⟩ (htr.imp fun _ _ => FrameRel.mono hle1)
-      refine ⟨ton, st', ?_, hrel⟩
-      simp only [interp, callBody, hp, Option.bind_some]
-      exact hrun
-    · intro st u f gul j r hI hj hmink
-      cases f with
-      | atom a =>
-        rw [minkF_atom lib gul j [] u a hmink]
-        exact ⟨Tone.two [], st, rfl, ToneRel.two Forall2.nil⟩
-      | cell f₁ f₂ =>
-        cases hb : isBare (C f₁ f₂) with
-        | true =>
-          have hm := minkF_le lib gul (show j ≤ L by omega) _ _ _ _ hmink
-          refine ⟨r, st, ?_, toneRel_mink_self lib _ hmink⟩
-          simp [interp, topBody, hb, hm]
-        | false =>
-        obtain ⟨⟨p, st1⟩, hp⟩ := hF st u f₁ f₂ hI
-        obtain ⟨b, c, new, hpeq, hn, hneed, hfwd, -⟩ := hS.full_code _ _ _ _ _ hI hp
-        cases hpeq
-        obtain ⟨hI1, -⟩ := hS.full _ _ _ _ _ hI hp
-        obtain ⟨ton, st', hrun, hrel⟩ :=
-          hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-            (interp lib poke L) j gul [] [] r (fun _ hx => hx.2) (hsteps.from _)
-            ((ih.weaken (fun _ hx => hx.1) (show j ≤ L / 2 by omega) (show j ≤ (L + 1) / 2 by omega)).toFwd
-              (Nat.le_refl _))
-            hmink st1 ⟨hI1, Needs.le_refl _⟩ Forall2.nil
-        refine ⟨ton, st', ?_, hrel⟩
-        simp only [interp]
-        rw [topBody_cell hb hp hn hneed]
-        exact hrun
-
-/-- **`OracleFwd` at `k` of the interpreter with `2 * k` levels**: what `interp_fwd` gives at `k`
-levels under `Sound`, under `SoundAt` at twice the levels. -/
-theorem interp_fwd_of_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : SoundAt lib poke InvC) (hF : FullAnswers poke InvC) (k : Nat) :
-    OracleFwd lib InvC (needOf poke) (interp lib poke (2 * k)) k := by
-  have h := interp_fwd_at lib hS hF (2 * k)
-  have e1 : 2 * k / 2 = k := by omega
-  have e2 : (2 * k + 1) / 2 = k := by omega
-  rw [e1, e2] at h
-  exact oracleFwdAt_iff.1 h
-
-/-- **`meek` from `SoundAt`**: the level is `2 * (n + 1)` for `n` fuel of `+mink`; `EvalTop` asks
-for some level. -/
-theorem meek_of_soundAt (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : SoundAt lib poke InvC) (hF : FullAnswers poke InvC) {st : σ} {s f p gul : Noun}
-    (hI : InvC st) (h : Eval s f p) :
-    ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' := by
-  obtain ⟨n, hn⟩ := mink_of_evalH lib gul (Eval.toEvalH h)
-  obtain ⟨ton, st', hrun, hrel⟩ :=
-    (interp_fwd_of_at lib hS hF (n + 1)).nok st s f gul n _ hI (Nat.lt_succ_self _) (hn [])
-  rw [hrel.zero_right] at hrun
-  exact ⟨st', 2 * (n + 1), hrun⟩
-
-end
 
 /-! ## S4's witness meets the new contract -/
 
@@ -362,33 +156,13 @@ theorem bellContractAt_fall {lib : Lib} {N : Needs} {c : Straight Map} {b : Bell
 
 end
 
-#check @OracleFwdAt
-#check @OracleFwdAt.weaken
-#check @oracleFwdAt_iff
-#check @OracleFwdAt.toFwd
-#check @ContractFwdAt
-#check @ContractFwd.toAt
-#check @contractFwdAt_zero_iff
-#check @slackOf
-#check @BellContractAt
-#check @BellContract.toAt
-#check @bellContractAt_true_iff
-#check @SoundAt
-#check @Sound.toAt
-#check @interp_fwd_at
-#check @interp_fwd_of_at
-#check @meek_of_soundAt
 #check @execEntry_cellSide
 #check @contractFwdAt_of_selfCall
 #check @contractBwd_of_selfCall
 #print axioms contractFwdAt_of_selfCall
 #print axioms contractBwd_of_selfCall
 #check @bellContractAt_fall
-#print axioms interp_fwd_at
-#print axioms interp_fwd_of_at
-#print axioms meek_of_soundAt
 #print axioms bellContractAt_fall
-#print axioms Sound.toAt
 
 end Glue
 end SkaModel

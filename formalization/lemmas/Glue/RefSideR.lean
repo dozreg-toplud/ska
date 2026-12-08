@@ -155,14 +155,14 @@ theorem contractR_of {Ar : ArmsP} {N : LongB FinMap → Noun → Noun → Needs}
       BellContract lib (N long jets hot) b m (Ar.optimize s) ∧
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this)) :
     ∀ long jets hot b m s, InvB lib long → Tr long jets hot → refDHR S D sn long jets hot b m = some s →
-      BellContract lib (N long jets hot) b m (Ar.optimize s) ∧
+      BellContractAt lib (N long jets hot) b m (Ar.optimize s) ∧
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this) := by
   intro long jets hot b m s hI hT hr
   obtain ⟨s0, e0, hs⟩ := ringRel_some (refDHR_rel (sn := sn) hL hI hT b m) hr
   obtain ⟨l0, t0⟩ := hT0 long jets hot b m s0 hI hT e0
   have ho := sameO_of_total hop (hL.uniR long jets hot b m s hI hT hr) (hL.uni0 long jets hot b m s0 hI hT e0) hs l0 t0
   obtain ⟨hc, hn⟩ := h0 long jets hot b m s0 hI hT e0
-  refine ⟨bellContract_ringSameN ho hc, fun hm => ?_⟩
+  refine ⟨bellContract_ringSameN ho hc.toAt, fun hm => ?_⟩
   obtain ⟨n1, n2⟩ := hn hm
   exact ⟨ho.2.2.trans n1, ho.2.1.trans n2⟩
 

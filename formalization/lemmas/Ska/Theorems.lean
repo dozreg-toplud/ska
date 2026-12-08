@@ -6,9 +6,12 @@ import lemmas.Ska.MinkTrace
 
 From `Sound` alone (and, for the forward direction, `FullAnswers`):
 
-* `interp_fwd`: the interpreter's oracle with `k` levels of calls answers every
-  call and every indirect call that `+mink` runs with less than `k` fuel, as
-  `+mink` does.
+* `interp_fwd_at`: the interpreter's oracle with `L` levels of calls answers
+  every n-ary call that `+mink` runs with less than `L / 2` fuel, and every
+  call by subject and indirect call that it runs with less than `(L + 1) / 2`,
+  as `+mink` does: two levels per fuel, since n-ary code may call its bell by
+  subject at the fuel of the whole run (`BellContractAt`).  `interp_fwd_of_at`:
+  with `2 * k` levels, every call and indirect call below `k`.
 * `interp_bwd`: whatever the interpreter's oracle answers, `+mink` returns.
 * `meek`, `weak`, `converse`: the model-level versions of the statements of
   `core/Statement.lean`, and `meek_reach`, `weak_reach`, `converse_reach`
@@ -83,8 +86,7 @@ theorem minkF_atom (lib : Lib) (gul : Noun) (j : Nat) (t : Trace) (u : Noun) (a 
 theorem OracleFwd.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs} {O : Oracle σ}
     {n n' : Nat} (h : OracleFwd lib Inv ν O n) (hI : ∀ x, Inv' x → Inv x) (hn : n' ≤ n) :
     OracleFwd lib Inv' ν O n' :=
-  ⟨fun st b m vals ti tm gul s j r hst hj => h.call st b m vals ti tm gul s j r (hI _ hst) (by omega),
-   fun st u f gul j r hst hj => h.nok st u f gul j r (hI _ hst) (by omega)⟩
+  oracleFwdAt_iff.1 ((oracleFwdAt_iff.2 h).weaken hI hn hn)
 
 theorem OracleBwd.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs} {O : Oracle σ}
     (h : OracleBwd lib Inv ν O) (hI : ∀ x, Inv' x → Inv x) : OracleBwd lib Inv' ν O :=
@@ -130,65 +132,79 @@ theorem toneRel_mink_self (lib : Lib) (N : Needs) {gul : Noun} {n : Nat} {s f : 
     · exact FrameRel.same hs
     · cases hm
 
-/-- One more level of calls answers one more level of fuel. -/
-theorem interp_fwd_step (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k : Nat}
-    (h : OracleFwd lib InvC (needOf poke) (interp lib poke k) k) :
-    OracleFwd lib InvC (needOf poke) (interp lib poke (k + 1)) (k + 1) := by
-  have hsteps := interp_steps lib hS.toPokeSteps k
-  constructor
-  · intro st b m vals ti tm gul s j r hI hj hfit hargs htr hmink
-    obtain ⟨nd, hnd, hvals⟩ := argsFor_some hargs
-    obtain ⟨b', c, new, st1, hp, hneed⟩ := needOf_some hnd
-    obtain ⟨b'', c', new', hpeq, hbc⟩ := hS.dire_code _ _ _ _ _ hI hp
-    cases hpeq
-    obtain ⟨hI1, hle1⟩ := hS.dire _ _ _ _ _ hI hp
-    rw [← hneed] at hvals
-    obtain ⟨hfwd, -⟩ := hbc s hfit vals hvals
-    obtain ⟨ton, st', hrun, hrel⟩ :=
-      hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-        (interp lib poke k) j gul ti tm r (fun _ hx => hx.2) (hsteps.from _)
-        (h.weaken (fun _ hx => hx.1) (by omega)) hmink st1 ⟨hI1, Needs.le_refl _⟩
-        (htr.imp fun _ _ => FrameRel.mono hle1)
-    refine ⟨ton, st', ?_, hrel⟩
-    simp only [interp, callBody, hp, Option.bind_some]
-    exact hrun
-  · intro st u f gul j r hI hj hmink
-    cases f with
-    | atom a =>
-      rw [minkF_atom lib gul j [] u a hmink]
-      exact ⟨Tone.two [], st, rfl, ToneRel.two Forall2.nil⟩
-    | cell f₁ f₂ =>
-      cases hb : isBare (C f₁ f₂) with
-      | true =>
-        have hm := minkF_le lib gul (Nat.le_of_lt_succ hj) _ _ _ _ hmink
-        refine ⟨r, st, ?_, toneRel_mink_self lib _ hmink⟩
-        simp [interp, topBody, hb, hm]
-      | false =>
-      obtain ⟨⟨p, st1⟩, hp⟩ := hF st u f₁ f₂ hI
-      obtain ⟨b, c, new, hpeq, hn, hneed, hfwd, -⟩ := hS.full_code _ _ _ _ _ hI hp
+/-- **The interpreter answers what `+mink` computes, two levels per fuel** (track S5; the top since
+track S6).  With `L` levels of calls, it answers the n-ary calls that `+mink` runs with less than
+`L / 2` fuel, and the calls by subject and the indirect calls that it runs with less than
+`(L + 1) / 2`.  A call by subject at `j` runs code by subject, which asks the oracle at `j` and `j`
+(`slackOf true = 0`); an n-ary call at `j` runs n-ary code, which asks it at `j` and `j + 1` (its
+fall, `slackOf false = 1`): both are met one level down. -/
+theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) :
+    ∀ L, OracleFwdAt lib InvC (needOf poke) (interp lib poke L) (L / 2) ((L + 1) / 2) := by
+  intro L
+  induction L with
+  | zero => exact ⟨fun _ _ m _ _ _ _ _ _ _ _ hj => by cases m <;> simp at hj,
+                   fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)⟩
+  | succ L ih =>
+    have hsteps := interp_steps lib hS.toPokeSteps L
+    constructor
+    · intro st b m vals ti tm gul s j r hI hj hfit hargs htr hmink
+      obtain ⟨nd, hnd, hvals⟩ := argsFor_some hargs
+      obtain ⟨b', c, new, st1, hp, hneed⟩ := needOf_some hnd
+      obtain ⟨b'', c', new', hpeq, hbc⟩ := hS.dire_code _ _ _ _ _ hI hp
       cases hpeq
-      obtain ⟨hI1, -⟩ := hS.full _ _ _ _ _ hI hp
+      obtain ⟨hI1, hle1⟩ := hS.dire _ _ _ _ _ hI hp
+      rw [← hneed] at hvals
+      obtain ⟨hfwd, -⟩ := hbc s hfit vals hvals
+      have hF' : OracleFwdAt lib (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
+          (interp lib poke L) j (j + slackOf m) :=
+        ih.weaken (fun _ hx => hx.1) (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
+          (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
       obtain ⟨ton, st', hrun, hrel⟩ :=
         hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke k) j gul [] [] r (fun _ hx => hx.2) (hsteps.from _)
-          (h.weaken (fun _ hx => hx.1) (by omega)) hmink st1 ⟨hI1, Needs.le_refl _⟩ Forall2.nil
+          (interp lib poke L) j gul ti tm r (fun _ hx => hx.2) (hsteps.from _) hF' hmink st1
+          ⟨hI1, Needs.le_refl _⟩ (htr.imp fun _ _ => FrameRel.mono hle1)
       refine ⟨ton, st', ?_, hrel⟩
-      simp only [interp]
-      rw [topBody_cell hb hp hn hneed]
+      simp only [interp, callBody, hp, Option.bind_some]
       exact hrun
+    · intro st u f gul j r hI hj hmink
+      cases f with
+      | atom a =>
+        rw [minkF_atom lib gul j [] u a hmink]
+        exact ⟨Tone.two [], st, rfl, ToneRel.two Forall2.nil⟩
+      | cell f₁ f₂ =>
+        cases hb : isBare (C f₁ f₂) with
+        | true =>
+          have hm := minkF_le lib gul (show j ≤ L by omega) _ _ _ _ hmink
+          refine ⟨r, st, ?_, toneRel_mink_self lib _ hmink⟩
+          simp [interp, topBody, hb, hm]
+        | false =>
+        obtain ⟨⟨p, st1⟩, hp⟩ := hF st u f₁ f₂ hI
+        obtain ⟨b, c, new, hpeq, hn, hneed, hfwd, -⟩ := hS.full_code _ _ _ _ _ hI hp
+        cases hpeq
+        obtain ⟨hI1, -⟩ := hS.full _ _ _ _ _ hI hp
+        obtain ⟨ton, st', hrun, hrel⟩ :=
+          hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
+            (interp lib poke L) j gul [] [] r (fun _ hx => hx.2) (hsteps.from _)
+            ((ih.weaken (fun _ hx => hx.1) (show j ≤ L / 2 by omega) (show j ≤ (L + 1) / 2 by omega)).toFwd
+              (Nat.le_refl _))
+            hmink st1 ⟨hI1, Needs.le_refl _⟩ Forall2.nil
+        refine ⟨ton, st', ?_, hrel⟩
+        simp only [interp]
+        rw [topBody_cell hb hp hn hneed]
+        exact hrun
 
-/-- **The interpreter answers what `+mink` computes.**  With `k` levels of
-calls, it answers every call and indirect call that `+mink` runs with less
-than `k` fuel, as `+mink` does. -/
-theorem interp_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) :
-    ∀ k, OracleFwd lib InvC (needOf poke) (interp lib poke k) k := by
-  intro k
-  induction k with
-  | zero => exact ⟨fun _ _ _ _ _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _),
-                   fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)⟩
-  | succ k ih => exact interp_fwd_step lib hS hF ih
+/-- **The interpreter answers what `+mink` computes.**  With `2 * k` levels of calls, it answers
+every call and indirect call that `+mink` runs with less than `k` fuel, as `+mink` does
+(`interp_fwd_at` at `2 * k`). -/
+theorem interp_fwd_of_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) (k : Nat) :
+    OracleFwd lib InvC (needOf poke) (interp lib poke (2 * k)) k := by
+  have h := interp_fwd_at lib hS hF (2 * k)
+  have e1 : 2 * k / 2 = k := by omega
+  have e2 : (2 * k + 1) / 2 = k := by omega
+  rw [e1, e2] at h
+  exact oracleFwdAt_iff.1 h
 
 /-! ## The backward direction -/
 

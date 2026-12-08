@@ -114,8 +114,8 @@ def InvSR (lib : Lib) (ref : Ref M Map J H) (st : CSt M Map J H CR) : Prop :=
 section Contract
 variable {lib : Lib} {N : Needs}
 
-theorem contractFwd_ringSame {s f : Noun} {args : List Noun} {c c' : Straight Map} (h : Comp.RingSame c c')
-    (hc : ContractFwd lib N s f args c') : ContractFwd lib N s f args c := by
+theorem contractFwd_ringSame {k : Nat} {s f : Noun} {args : List Noun} {c c' : Straight Map} (h : Comp.RingSame c c')
+    (hc : ContractFwdAt lib N k s f args c') : ContractFwdAt lib N k s f args c := by
   intro σ Inv ν O n gul ti tm r h1 h2 h3 h4 st hst hfr
   obtain ⟨ton, st', e, hr⟩ := hc σ Inv ν O n gul ti tm r h1 h2 h3 h4 st hst hfr
   exact ⟨ton, st', by rw [Comp.execEntry_ringEq h]; exact e, hr⟩
@@ -127,7 +127,7 @@ theorem contractBwd_ringSame {s f : Noun} {args : List Noun} {c c' : Straight Ma
   exact hc σ Inv ν O gul ti tm h1 h2 h3 st ton st' hst hfr e
 
 theorem bellContract_ringSameN {b : Bell} {m : Bool} {c c' : Straight Map} (h : RingSameN c c')
-    (hc : BellContract lib N b m c') : BellContract lib N b m c := by
+    (hc : BellContractAt lib N b m c') : BellContractAt lib N b m c := by
   intro s hs args ha
   rw [h.2.1] at ha
   obtain ⟨h1, h2⟩ := hc s hs args ha
@@ -135,7 +135,7 @@ theorem bellContract_ringSameN {b : Bell} {m : Bool} {c c' : Straight Map} (h : 
 
 /-- **A cached straight's contract from its reference form's.** -/
 theorem bellContract_sameO {b : Bell} {m : Bool} {s0 s : Straight Map} (h : SameO A s0 s)
-    (hc : BellContract lib N b m (A.optimize s)) : BellContract lib N b m (A.optimize s0) :=
+    (hc : BellContractAt lib N b m (A.optimize s)) : BellContractAt lib N b m (A.optimize s0) :=
   bellContract_ringSameN h hc
 
 end Contract
@@ -175,12 +175,13 @@ structure CompStateOnR (lib : Lib) (ref : Ref M Map J H) (I : CSt M Map J H CR �
   fast : ∀ st rs p r, I st → A.fastPoke st rs p = some r →
     CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long r.1 st.hot r.2
 
-/-- **`CompHypOn` up to rings** (the contract as before, of the reference forms). -/
+/-- **`CompHypOn` up to rings** (the contract of the reference forms, as `BellContractAt` since track
+S6: what `Sound` asks). -/
 structure CompHypOnR (lib : Lib) (ref : Ref M Map J H) (I : CSt M Map J H CR → Prop)
     (Rd : CSt M Map J H CR → Bell → Prop) : Prop extends CompStateOnR A lib ref I Rd where
   contract : ∀ (st : CSt M Map J H CR) b m s, Rd st b → InvB lib st.long →
     ref st.long st.jets st.hot b m = some s →
-    BellContract lib (refN A ref st.long st.jets st.hot) b m (A.optimize s) ∧
+    BellContractAt lib (refN A ref st.long st.jets st.hot) b m (A.optimize s) ∧
       (m = true → (A.optimize s).nargs = 1 ∧ (A.optimize s).need = NeedOrd.this)
 
 variable {A}
@@ -379,7 +380,7 @@ theorem pokeS_soundOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h
       obtain ⟨hbc, hn⟩ := hC.contract (midSt st r) r.1 true x hrd hB hx
       obtain ⟨hn1, hn2⟩ := hn rfl
       refine ⟨r.1, A.optimize x0, r.2.2.2, rfl, hso.2.2.trans hn1, hso.2.1.trans hn2, ?_⟩
-      have := bellContract_sameO _ hso hbc s hfit [s] (by simp)
+      have := bellContractAt_true_iff.1 (bellContract_sameO _ hso hbc) s hfit [s] (by simp)
       rw [needOf_eqOnR hC.toCompStateOnR (fun b => hR.now st2 b hI'') hI'' hI2, hl, hj, hh, ← hfol]
       exact this
 

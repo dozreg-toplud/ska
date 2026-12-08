@@ -49,14 +49,14 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
     {x y : Frame} {z : Noun} (hI : InvC st) (hfr : FrameRel lib (needOf poke st) x y)
     (hz : rendF lib k₁ y = some z) :
-    ∃ st₁, evalRend lib (interp lib poke (k₁ + 1)) (k₁ + 1) st x = some (z, st₁) ∧
+    ∃ st₁, evalRend lib (interp lib poke (2 * (k₁ + 1))) (2 * (k₁ + 1)) st x = some (z, st₁) ∧
       InvC st₁ ∧ needOf poke st ≤ needOf poke st₁ := by
   cases hfr with
   | @same tag d hst =>
     obtain ⟨h1, h2⟩ := stopTag_ne hst
     refine ⟨st, ?_, hI, Needs.le_refl _⟩
     simp only [evalRend, h1, h2, if_false]
-    rw [rendF_le lib (Nat.le_succ k₁) _ _ hz]
+    rw [rendF_le lib (show k₁ ≤ 2 * (k₁ + 1) by omega) _ _ hz]
     rfl
   | @meaf a vals h t nd hv hfit hfol hnd hsplit =>
     simp only [rendF, if_true] at hz
@@ -67,9 +67,9 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
       have hargs : argsFor (needOf poke st) a false (C h t) = some vals := by
         simp [argsFor, hnd, hsplit]
       have hm' : minkF lib (A 0) k₁ [] (C h t) a.fol = some r := by rw [hfol]; exact hm
-      obtain ⟨ton, st₁, hcall, hrel⟩ := (interp_fwd lib hS hF (k₁ + 1)).call st a false vals
+      obtain ⟨ton, st₁, hcall, hrel⟩ := (interp_fwd_of_at lib hS hF (k₁ + 1)).call st a false vals
         [] [] (A 0) (C h t) k₁ r hI (Nat.lt_succ_self _) hfit hargs Forall2.nil hm'
-      obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps (k₁ + 1)).call _ _ _ _ _ _ _ _ hI hcall
+      obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).call _ _ _ _ _ _ _ _ hI hcall
       refine ⟨st₁, ?_, hI1, hle⟩
       have hmc : Tag.meaf ≠ Tag.meac := by decide
       simp only [evalRend, hmc, if_false, if_true, nounList?_listNoun, Option.bind_some, hv,
@@ -92,7 +92,7 @@ theorem evalMookLoop_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) (k₁ : Nat) :
     ∀ (xs ys : List Frame) (zs out : List Noun) (st : σ), InvC st →
       Forall2 (FrameRel lib (needOf poke st)) xs ys → ys.mapM (rendF lib k₁) = some zs →
-      ∃ st'', evalMookLoop lib (interp lib poke (k₁ + 1)) (k₁ + 1) st xs out =
+      ∃ st'', evalMookLoop lib (interp lib poke (2 * (k₁ + 1))) (2 * (k₁ + 1)) st xs out =
         some (zs.reverse ++ out, st'')
   | [], [], zs, out, st, _, _, h => by
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h
@@ -112,7 +112,7 @@ theorem evalMook_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
     {ti tm : Tone} {toon : Toon} (hI : InvC st) (hrel : ToneRel lib (needOf poke st) ti tm)
     (h : mookF lib k₁ tm = some toon) :
-    ∃ st'', evalMook lib (interp lib poke (k₁ + 1)) (k₁ + 1) st ti = some (toon, st'') := by
+    ∃ st'', evalMook lib (interp lib poke (2 * (k₁ + 1))) (2 * (k₁ + 1)) st ti = some (toon, st'') := by
   cases hrel with
   | zero p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨st, rfl⟩
   | one p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨st, rfl⟩
@@ -221,9 +221,9 @@ theorem meek (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
     ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' := by
   obtain ⟨n, hn⟩ := mink_of_evalH lib gul (Eval.toEvalH h)
   obtain ⟨ton, st', hrun, hrel⟩ :=
-    (interp_fwd lib hS hF (n + 1)).nok st s f gul n _ hI (Nat.lt_succ_self _) (hn [])
+    (interp_fwd_of_at lib hS hF (n + 1)).nok st s f gul n _ hI (Nat.lt_succ_self _) (hn [])
   rw [hrel.zero_right] at hrun
-  exact ⟨st', n + 1, hrun⟩
+  exact ⟨st', 2 * (n + 1), hrun⟩
 
 /-- **The converse of `meek`, with no scry gate.**  If the interpreter returns
 `[%0 p]` on `s` and `f` with the scry gate `~`, from a state where the
@@ -248,10 +248,10 @@ theorem weak (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
   simp only [Option.bind_eq_some_iff] at h
   obtain ⟨tm, hmink, hmook⟩ := h
   obtain ⟨ti, st', hrun, hrel⟩ :=
-    (interp_fwd lib hS hF (k₁ + 1)).nok st s f gul k₁ tm hI (Nat.lt_succ_self _) hmink
-  obtain ⟨hI', -⟩ := (interp_steps lib hS.toPokeSteps (k₁ + 1)).nok _ _ _ _ _ _ hI hrun
+    (interp_fwd_of_at lib hS hF (k₁ + 1)).nok st s f gul k₁ tm hI (Nat.lt_succ_self _) hmink
+  obtain ⟨hI', -⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).nok _ _ _ _ _ _ hI hrun
   obtain ⟨st'', hm⟩ := evalMook_fwd lib hS hF hI' hrel hmook
-  exact ⟨st'', k₁ + 1, ti, st', hrun, hm⟩
+  exact ⟨st'', 2 * (k₁ + 1), ti, st', hrun, hm⟩
 
 /-- **The other direction of `MockEquivalence`, for the models.**  What the interpreter returns, rendered,
 `+mock` returns. -/

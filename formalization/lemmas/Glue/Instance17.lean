@@ -957,11 +957,11 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
   softPess : ∀ long jets hot b np nm s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
     T.pes long hot b = some np → inlP long jets hot b = some nm → nm.noHint = true →
     softR (DOf T) long jets hot b false = some s →
-    BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
+    BellContractAt libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
   softHinted : ∀ long jets hot b nm s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
     inlP long jets hot b = some nm → nm.noHint = false →
     softR (DOf T) long jets hot b false = some s →
-    BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
+    BellContractAt libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
   softStable : ∀ (st : PSt) s f r b np x, X st.long → I17 st → ArP.skaPoke s f st.long st.jets st.hot = some r →
     InvB libP st.long → T.pes st.long st.hot b = some np →
     softR (DOf T) st.long st.jets st.hot b false = some x →
