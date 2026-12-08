@@ -467,9 +467,10 @@ theorem mi_hop {Γ : Type} (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy 
         rw [elEs_next]; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_cons_of_mem _ hp⟩)⟩
   · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
 
-/-- **`hdrop` at `MI`**: the top's tree is replaced by the bunt tree; the riders stay at the target. -/
+/-- **`hdrop` at `MI`**: the top's tree is replaced by the bunt tree; the riders stay at the target (any tree:
+track W28t dropped the unused premise `noneEquivalentL laz`, `mo_mede` uses it after `+mede`). -/
 theorem mi_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
-    (hn : noneEquivalentL laz = true) (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) :
     MI ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s :=
   D.subEl fun e1 he1 p hp => by
     rcases List.mem_cons.mp he1 with rfl | he1

@@ -62,14 +62,16 @@ no premise (`mo_hopJoin`); `sect` is reduced to the same state fact (`mo_sect`).
 state facts are theorems (`forkL_tie`, `sect_tie`, `TieKeepFork.lean`), so `fork` and `sect` have no premise.  Track W28q:
 `split` and `leap` were reduced to the within-tree clause `OneSideIn` of the goal's tree (`hsplitW`, `hleapW`);
 track W28r: `OS` carries it (`AllOneSide`), so `split` and `leap` have no premise (`os_split`, `os_leap`).  Open, in the relative
-form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `softBond`, `meanBond`, `mede`.
+form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `softBond`, `meanBond`.
 Track W28s: `kerf`, `lazyShut` and `collapse` have no step premise (`mo_kerf`, `mo_lazyShut`, `mo_collapse`:
 `+kern`'s asks keep `MI` and `OS` through the node clause `MQ`); they read the state fact `hbond` (every
 `%mean` entry is past its `+soft-bond`, `Bonded`; EXECUTED by scratch `w28s/BondTest.lean` before and after
 every sub-run), and `lazyShut` also `hshutT` (no `%mean` entry at the kern's label: at both call sites it is
 the label emitted just before, where `MI.noMeanAt` gives it; the field does not say so), and `collapse`
 `hcolT` (no soft entry at the collapse's label, the goal's target or the fresh `bo`: its source there is the
-collapsed register, a register of the asked need, so an ask there would break `SrcOut`). -/
+collapsed register, a register of the asked need, so an ask there would break `SrcOut`).  Track W28t: `mede`
+has no step premise (`mo_mede`: the loop of `+mede` keeps `MW` between its steps, because a kept `%mean` root is
+at a PURE path of the looked-at need, `MedeP`); it reads `hbond`. -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
@@ -89,10 +91,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
       KeepI GenSf.g (DMO ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
         (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD
-        (softX fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs)))
-    (hmede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
-      KeepI GenSf.g (DMO ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz) (medeLS (Map := Map) th som laz)
-        noD (softX fun _ => []) (fun o => ThenI DI (AndI (MI (Map := Map)) OS) ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs))) :
+        (softX fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs))) :
     KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx
@@ -157,11 +156,12 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
   softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (hsoftBond nex region R γ Gs hj)
   meanBond prol b subNed t aux region R γ Gs := keepI_and (Kd.meanBond prol b subNed t aux region R γ Gs)
     (hmeanBond prol b subNed t aux region R γ Gs)
-  mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj) (hmede th som laz R γ Gs hj)
+  mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj)
+    (keepI_ofGXl fun s x s' _ e i _ _ => mo_mede th som laz R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
   leap laz rest q r bys th R γ Gs s h i := ⟨Kd.leap laz rest q r bys th R γ Gs s h i.1,
     mi_leap laz rest q r bys th R γ Gs s h i.2.1,
     os_leap laz rest q r bys th R γ Gs s h i.2.1 i.2.2⟩
-  drop laz th R γ Gs s hn i := ⟨Kd.drop laz th R γ Gs s hn i.1, mi_drop laz th R γ Gs s hn i.2.1, os_drop laz th R γ Gs s i.2.2⟩
+  drop laz th R γ Gs s hn i := ⟨Kd.drop laz th R γ Gs s hn i.1, mi_drop laz th R γ Gs s i.2.1, os_drop laz th R γ Gs s i.2.2⟩
 
 #check @mi_blind
 #check @gFam_DIMI
