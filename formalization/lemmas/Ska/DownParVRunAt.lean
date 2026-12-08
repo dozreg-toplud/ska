@@ -228,12 +228,17 @@ definitions unique over the stack's virtual parameters (`GXD defD`). -/
 `rid :: _`, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).  Track U6: with
 the virtual alternative (`RunCondV`, `Ska/SectRunCond.lean`): C4's `RunCond` is FALSE on `runLCS2` (24 of
 `MeanForkCheck`'s 396 witnesses: a branch run's proxy of its result's root register, defined in no block
-yet); `RunCondV` is EXECUTED at every sub-run on both sides (`checks/Ska/SectCountCheck.lean`, bit `2048`). -/
+yet); `RunCondV` is EXECUTED at every sub-run on both sides (`checks/Ska/SectCountCheck.lean`, bit `2048`).
+Track U10: also from the calculus' start pre (the tree `LL`, its registers `GXl`), as `BodyKeepAt`; `SixHist`
+carries it at both branches' starts (tracks C9t, C9v), so the premise asks less.  OPEN: a family over the
+calculus' stack cannot carry its writers' clause, because a `+fork`'s proxies read the test register, which is
+defined nowhere and in no tree of the stack until the `brn` tail (EXECUTED, bit `4096`: exactly the 24
+witnesses where `RunCond` fails); a calculus change (report `track-U10.md`). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
     Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
-    RunPre (CGoalL.next laz th) s.g s.soft → RunCondV s.g s'.g laz th rid nex
+    RunPre (CGoalL.next laz th) s.g s.soft → LL laz s.g → GXl s.g.re (sarR laz) → RunCondV s.g s'.g laz rid nex
 
 /-- **The body frame of a sub-run** (EXECUTED, bit `1024` of `checks/Ska/DownParCondCheck.lean`, track C8): every
 `runLCS2` run for a `%next` goal, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).
@@ -297,8 +302,8 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
   have pre := runPre_of_softAt d0 hsa hh.1 hh.2.1
   obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, h0, h1, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
   have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
-  have C1 := hrc env snd sup r l1 _ rb rid s3 s4 nex1 hr e4 J.rg4 P1
-  have C0 := hrc env snd sup q l0 _ rb rid s4 s nex0 hr e6 J.post1.rg J.pre0
+  have C1 := hrc env snd sup r l1 _ rb rid s3 s4 nex1 hr e4 J.rg4 P1 h1.1 h1.2
+  have C0 := hrc env snd sup q l0 _ rb rid s4 s nex0 hr e6 J.post1.rg J.pre0 h0.1 h0.2
   have B0 := hbk env snd sup q l0 _ rb s4 s nex0 e6 J.post1.rg J.pre0 h0.1 h0.2
   obtain ⟨b0', t0', hb', hf', ht'⟩ := J.hop
   have hb2 : HoonMap.get s.g.blocks s0.g.bo = some b0 := hb
