@@ -1890,6 +1890,16 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- BP1'S WIDER `%6` TEST WIRED: `DirFragDone` AT 2,238 HARNESS NOMMS; `CallBlockPick` (track B29, 2026-12-09, continuation of
+  B28 and BP1, `reports-2026-12-09/track-B29.md`, written by the coordinator; 157f2d54 .. cb59f28a).  `closed0_n6_ent`,
+  `Closed0N6`, `closed0_n6`, `nextG7_sixKerf`, `nextG7_sixNone` take ANY test in `DoneGS … true` (the `+past-fork` sides
+  through `WrapL`); `c.pure = true` dropped from them and from `SixHead` (so `ParkSix` and `SixForkPark` cover hinted tests
+  too, BP1's 944 parked sites, executed); `doneGS_tailN` / `doneGS_tailAnn` at every `pk` (under `%pick` the run of `p`,
+  `runOKGD_sevenG`, `+copy`, the tags proved; `tagCS_callBlockPick`, `RunOKGD.copyBunt`); `SixBr := SixPart headF`; the test
+  of `NextAnn.n6`, `NextAnn.six`, `HalfAnn.n6` is `SixPart (fun _ => true)`.  `rawNaryD_dirFrag` asks `DirFragDone` (C, at
+  2,238 of 12,714 harness nomms, 4,128 fewer), `ParkSix` (the leap runs), `SixForkPark`, and the NEW `CallBlockPick` (C: the
+  call block `[brn r z o]` / `+kerf` / `[cal b sub pro]` at `%pick`; executed through BP1's contract, 990,720 runs).
+  `Ska/PastForkClass.lean` folded into `DirFrag`.  Axioms [propext, Classical.choice, Quot.sound].
 - `PlainFrame` A THEOREM; THE PLAIN `~` FINISH EXISTS; F2 WIRED (track S12, 2026-12-09, continuation of S11,
   `reports-2026-12-09/track-S12.md`; 7271cd65 .. 86cae7c7).  New `Glue/SoftContractFallFrame.lean`: `goJ_live` (two programs
   with the same blocks run alike on registers agreeing on what is live at the entry: a lock-step simulation on
