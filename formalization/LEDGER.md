@@ -1935,6 +1935,17 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE `~` FINISH'S CONTRACT `PlainContract`, SHARED BY BOTH HINT-FREE SOFT FIELDS; `live` OF `PlainLive` FAILS AT HINTED
+  BELLS (track S13, 2026-12-09, continuation of S12, `reports-2026-12-09/track-S13.md`; 0c5c6d1e .. f6d0ec82, SR2's commits
+  cherry-picked, identical to the landed ones).  Aim 0: the leaf stays at `h = A 0` (every soft field of `LinkedLeft` takes
+  `TrOf (Rd17 ArP)`, `Rd17` has `st.hot = A 0`: `hot_of_trOf17`).  `PlainContract` (`BellContract` of every `~`-finish
+  straight): `softContract`'s raw leaf at an unpessimized bell is exactly it (`softContractRaw_of_plain`,
+  `softContractRaw_of_soft`); where `refR` answers it is a theorem (`plainContract_refR`: `rawNary` at the no-ring form,
+  `bellContract_ringSameN`); `plainContract_of` from `hK.rawNary`, `LinkedLeft.inFrag`, `.callee` and ONE premise `PlainSoft`
+  (C, OPEN: the contract where `refR` does not answer, a soft call).  `softPessRaw_tab` now asks `DFRunEnd` (I), F2 as SR2's
+  `f2Test` (M, executed at all 38; weakened from `readsSelf`), `PassFrameT` (C), `PlainContract`.  EXECUTED `softrun.py
+  --live` (cut in ream): `live` of `PlainLive` fails at 70 `~` finishes of 20 bells, all hinted; holds at all 823 hint-free
+  and all 56 pessimized ones.  Axioms [propext, Classical.choice, Quot.sound].
 - `softHinted`'S `br` LEAF: THE 12 FAILURES EXPLAINED, THE WEAKER BRACKET `TrimBrE` (track SH1, 2026-12-09,
   `reports-2026-12-09/track-SH1.md`, written by the coordinator; 56ea5c0d .. e6012092).  All 12 straights fail at the join of
   the deferred `%mean` that `+soft-emit` emits (plain side `%hmp a v`, a `%defer` key; fail side `%hdp %mean rub`; epilogue
