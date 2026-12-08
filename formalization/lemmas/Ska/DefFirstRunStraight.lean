@@ -191,15 +191,16 @@ theorem endV_rewriteBlob (fm : Map Nat) (N : Nat) (bs : Map Blob) (b : Blob) :
         endV_pure fun hf eb ep => ⟨fin1, hf, by subst eb ep; rfl⟩
 
 /-- **The map path is a renaming**: every block it keeps is the block of `bs` at its label renamed
-by `G ∘ pux`, its end chased (`keepBlock`), for one injective `G` (the final map). -/
+by `G ∘ pux`, its end chased (`keepBlock`), for one injective `G` (the final map), which names as the
+starting map `st0` does (track S8: the inputs `+rewrite-input` numbered). -/
 theorem mapBlocks_ren [HoonMapKeys Map] {bs : Map Blob} {st0 : Nat × Map Nat} (h0 : RenInj st0) {new : Map Blob}
     (h : mapBlocks (rer cond proxies false ren) bs st0 = some new) :
-    ∃ G : Nat → Nat, Inj G ∧ ∀ k b1, HoonMap.get new k = some b1 → ∃ b, HoonMap.get bs k = some b ∧
+    ∃ G : Nat → Nat, Inj G ∧ (∀ a v, HoonMap.get st0.2 a = some v → G a = v) ∧ ∀ k b1, HoonMap.get new k = some b1 → ∃ b, HoonMap.get bs k = some b ∧
       keepBlock bs (G ∘ pux cond proxies) k b = some (some b1) := by
   unfold mapBlocks at h
   obtain ⟨⟨new', st'⟩, h2, e2⟩ := Option.map_eq_some_iff.mp h
   cases e2
-  let I : Map Blob × (Nat × Map Nat) → Prop := fun p => RenInj p.2 ∧
+  let I : Map Blob × (Nat × Map Nat) → Prop := fun p => RenInj p.2 ∧ MapIn st0 p.2.2 ∧
     ∀ k b1, HoonMap.get p.1 k = some b1 → ∃ b, HoonMap.get bs k = some b ∧ ¬ (k ≠ 0 ∧ bypassable true b = true) ∧
       ∀ fm N, MapIn p.2 fm → ∃ fin', chaseFin bs (finRen fm N ∘ pux cond proxies) b.fin = some fin' ∧
         b1 = ⟨b.par.map (finRen fm N ∘ pux cond proxies), b.body.map (renPole (finRen fm N ∘ pux cond proxies)), fin'⟩
@@ -207,10 +208,10 @@ theorem mapBlocks_ren [HoonMapKeys Map] {bs : Map Blob} {st0 : Nat × Map Nat} (
     (some (HoonMap.empty, st0))
     (fun b hb => by
       cases hb
-      exact ⟨h0, fun k b1 hb1 => by rw [HoonMap.get_empty] at hb1; cases hb1⟩)
+      exact ⟨h0, fun _ _ h => h, fun k b1 hb1 => by rw [HoonMap.get_empty] at hb1; cases hb1⟩)
     (new', st') h2
-  · obtain ⟨hR, hB⟩ := hI
-    refine ⟨finRen st'.2 st'.1, finRen_inj hR, fun k b1 hb1 => ?_⟩
+  · obtain ⟨hR, hM, hB⟩ := hI
+    refine ⟨finRen st'.2 st'.1, finRen_inj hR, fun a v ha => by simp only [finRen, hM a v ha], fun k b1 hb1 => ?_⟩
     obtain ⟨b, hb, hk, hf⟩ := hB k b1 hb1
     obtain ⟨fin', hc, rfl⟩ := hf st'.2 st'.1 fun _ _ h => h
     refine ⟨b, hb, ?_⟩
@@ -230,12 +231,12 @@ theorem mapBlocks_ren [HoonMapKeys Map] {bs : Map Blob} {st0 : Nat × Map Nat} (
       rw [e1] at e; cases e
       obtain ⟨b1, s1⟩ := x
       obtain ⟨-, g, hs⟩ := rewriteBlob_br bs hp.1 e1
-      refine ⟨hs, fun k' b1' hb1' => ?_⟩
+      refine ⟨hs, fun a v ha => g a v (hp.2.1 a v ha), fun k' b1' hb1' => ?_⟩
       simp only [HoonMap.get_put] at hb1'
       split at hb1'
       · cases hb1'; rename_i hk'; subst hk'
         exact ⟨b, hb, hk, fun fm N hm => (endV_rewriteBlob fm N bs b st b1 s1 e1 hm).1⟩
-      · obtain ⟨b0, hb0, hk0, hf0⟩ := hp.2 k' b1' hb1'
+      · obtain ⟨b0, hb0, hk0, hf0⟩ := hp.2.2 k' b1' hb1'
         exact ⟨b0, hb0, hk0, fun fm N hm => hf0 fm N fun a v ha => hm a v (g a v ha)⟩
 
 end MapPath
@@ -270,7 +271,7 @@ theorem toStraightF_keep {cond : Map (Nat × List Nat)} {blocks : Map Blob} {ned
       exact rk_rewriteInputGo (rk_rer _ _ _ _) _ _ _ _
         ⟨(fun a b v ha => by rw [HoonMap.get_empty] at ha; cases ha),
           (fun a v ha => by rw [HoonMap.get_empty] at ha; cases ha)⟩ hx
-    obtain ⟨G, hG, hk⟩ := mapBlocks_ren hin h2
+    obtain ⟨G, hG, -, hk⟩ := mapBlocks_ren hin h2
     rw [hpx] at hk
     exact ⟨G, hG, hk⟩
   · rw [toStraightF_run cond blocks o hrun, proxRen_eq] at h
