@@ -5,6 +5,7 @@ import lemmas.Ska.CompGenPark
 import lemmas.Ska.CompGenJump
 import lemmas.Ska.CompGenPlaceTop
 import lemmas.Ska.CompGenFlatRes
+import lemmas.Ska.CompGenSixNone
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -383,16 +384,28 @@ def ParkHalf (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Co
     ((p.pure = true ∧ MinkEq lib P fp p) ∨ hinted env.cod p = some true) →
     NextGC0 (S := S) (Map := Map) lib N env P fq q → NextGC0 (S := S) (Map := Map) lib N env P f nm
 
-/-- **`ParkHalf` holds** (track B13; B14 over `p`'s kind): the parts' runs read off
-(`consGAt_of_run` for the cons, `consGAt_of_ten` for the `%10`, both at the hinted `q` over an
-entry-free goal: the half kept and asking nothing, or parked, `ConsGAt true`), then `runOKGen_consG0`:
-`p` in `NextG7` at flat goals (also at the parked half, `Hps`), `q`'s `+mink` never asked (its half's
-sure need fits every subject: `bunt` when parked, `ConsGAt.parkS`); a pure `p`: `+past` of it nothing
-(`runPast_pure`), its `+mink` its pure value; a hinted `p`: `+past` parks `q`'s result
-(`runGC0_runPast`), so `p`'s `+mink` is never asked (`fitsS_pastL`). -/
-theorem parkHalf (lib : Lib) :
-    ParkHalf S Map lib fun env N P fp p => NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fp p := by
-  intro env N P spl f fp fq p q nm hH M hh Hp7 hk Hq sup region g0 g1 L th nex G hL h
+/-- **The parked half, run by run** (track B27: the core of `parkHalf` and `parkHalfSix`; B13, B14 over
+`p`'s kind): the parts' runs read off (`consGAt_of_run` for the cons, `consGAt_of_ten` for the `%10`,
+both at the hinted `q` over an entry-free goal: the half kept and asking nothing, or parked, `ConsGAt
+true`), then `runOKGen_consG0`: `p` in `NextGC0` (the half kept), and at each run whose half of `p` is
+parked either `p`'s run at that one parked goal in `RunG7` (`Hps`) or the whole's clause outright;
+`q`'s `+mink` never asked (its half's sure need fits every subject: `bunt` when parked,
+`ConsGAt.parkS`); a pure `p`: `+past` of it nothing (`runPast_pure`), its `+mink` its pure value; a
+hinted `p`: `+past` parks `q`'s result (`runGC0_runPast`), so `p`'s `+mink` is never asked
+(`fitsS_pastL`). -/
+theorem parkHalf_at (lib : Lib) (env : CallEnv) (N : Needs) (P : Noun → Prop) (spl : ConsWay) (f fp fq : Noun)
+    (p q nm : Nomm) (hH : HalfAt spl p q nm) (M : MinkCC lib P spl.K f fp fq) (hh : hinted env.cod q = some true)
+    (Hp0 : NextGC0 (S := S) (Map := Map) lib N env P fp p)
+    (hk : (p.pure = true ∧ MinkEq lib P fp p) ∨ hinted env.cod p = some true)
+    (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q)
+    (Hps : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Comp.Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
+      {hed tel : Lazy S} {gS g2 g3 : Comp.Gen Map} {nq np : NextL S}, PremG (Map := Map) L th g0 → entries L = [] →
+      ConsGAt true spl L th (runLC env sup p) (runPast env sup p q) region g0 g1 nex hed tel gS g2 g3 nq np →
+      RunG7 (S := S) (Map := Map) (· = hed) lib N P fp (runLC env sup p) ∨
+      ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+        TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1) :
+    NextGC0 (S := S) (Map := Map) lib N env P f nm := by
+  intro sup region g0 g1 L th nex G hL h
   obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk⟩ : ∃ (pk : Bool) (hed tel : Lazy S) (gS g2 g3 : Comp.Gen Map)
       (nq np : NextL S), ConsGAt pk spl L th (runLC env sup p) (runPast env sup p q) region g0 g1 nex hed tel gS g2
         g3 nq np ∧ (pk = false → ∀ x, FitsS hed.sure x) := by
@@ -407,7 +420,6 @@ theorem parkHalf (lib : Lib) :
     | true =>
       obtain ⟨-, -, hs0, rfl, -⟩ := CA.parkS G
       exact fitsS_bunt
-  have Hp0 : NextGC0 (S := S) (Map := Map) lib N env P fp p := NextG7.to0 (NextG7.mono Hp7 fun _ hL => ⟨flat_of_entries hL, Or.inr hL⟩)
   obtain ⟨Hq', Mp⟩ : RunGC0 (S := S) (Map := Map) lib N P fq (runPast env sup p q) ∧
       MinkEq lib (fun s => P s ∧ ¬ FitsS nq.laz.sure s) fp p := by
     rcases hk with ⟨hpp, Mp⟩ | hhp
@@ -417,8 +429,21 @@ theorem parkHalf (lib : Lib) :
       unfold runPast at rq
       obtain ⟨_, _, -, hpast⟩ := bind_some rq
       exact ⟨runGC0_runPast lib N env hhp Hq sup, fun s hs => absurd (fitsS_pastL hhp hpast s) hs.2⟩
-  exact runOKGen_consG0 lib N (p := p) (q := q) M (nextGC0_run Hp0 sup) (fun _ => Hp7 (sup := sup))
-    Hq' CA G hL Mp (fun s hs => absurd (HF hs.2.choose) hs.2.choose_spec)
+  have K := fun Hs => runOKGen_consG0 lib N (p := p) (q := q) M (nextGC0_run Hp0 sup) Hs Hq' CA G hL Mp
+    (fun s hs => absurd (HF hs.2.choose) hs.2.choose_spec)
+  cases pk with
+  | false => exact K fun e => absurd e Bool.false_ne_true
+  | true => exact (Hps G hL CA).elim (fun Hs => K fun _ => Hs) id
+
+/-- **`ParkHalf` holds** (track B13; B14 over `p`'s kind; B27 through `parkHalf_at`): `p` in `NextG7` at flat
+flag-free goals, which the parked goal `[bunt ~ [o hs]]` is (`flatFree_park`). -/
+theorem parkHalf (lib : Lib) :
+    ParkHalf S Map lib fun env N P fp p => NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fp p := by
+  intro env N P spl f fp fq p q nm hH M hh Hp7 hk Hq
+  refine parkHalf_at lib env N P spl f fp fq p q nm hH M hh
+    (NextG7.to0 (NextG7.mono Hp7 fun _ hL => ⟨flat_of_entries hL, Or.inr hL⟩)) hk Hq fun G hL CA => Or.inl ?_
+  obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
+  exact fun G' hE hT hr => Hp7 G' (by subst hE; exact flatFree_park hs _) hT hr
 
 /-- **`[10 [a v] q]`, `a ≠ 0`, both parts of `consShape`** (track B15; member 12 runs one, pure, at the
 result of a `%7` over a parked cons, a goal with entries). -/
@@ -596,10 +621,48 @@ holds at the 24 entry-free goals of six sure needs at two envs (2 x 49,536 runs)
 leaps 4,128, `+kerf`s 23,736, forks 5,160 (a pair half: the parked block re-pointed) and takes phase S
 16,512; the code of `[7 S R]` for 9 readers agrees with `+mink` on all 148,608 runs (28,336 values, 2,592
 of them at a forking compile).  No failure, so `SixHead` is not narrowed.  A proof must take the fork:
-`NextGC0` is asked at every entry-free goal, and a goal whose head half is a pair forks the head. -/
+`NextGC0` is asked at every entry-free goal, and a goal whose head half is a pair forks the head.
+Track B27: NARROWED to the runs whose parked head's first step is neither `+kerf` nor phase S
+(`¬ KerfStep`, `¬ SimpleStep` at the parked goal `hed` of `ConsGAt true`), so to its leaps and forks:
+`ParkHalf` at `SixHead` is now the theorem `parkHalfSix` over this premise, the `+kerf` runs by
+`Comp.nextG7_sixKerf`, phase S by `Comp.nextG7_sixNone` (`parkHalf_at`).  Of B26's runs (per env) the
+premise is asked at the leap 4,128 and the fork 5,160 (9,288 of 49,536); B26's execution covers them. -/
 abbrev ParkSix (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
-  ParkHalf S Map lib (SixHead S Map lib)
+  ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (spl : ConsWay) (f fp fq : Noun) (q nm c a b : Nomm),
+    HalfAt spl (Nomm.n6 c a b) q nm → MinkCC lib P spl.K f fp fq → hinted env.cod q = some true →
+    SixHead S Map lib env N P fp (Nomm.n6 c a b) →
+    (((Nomm.n6 c a b).pure = true ∧ MinkEq lib P fp (Nomm.n6 c a b)) ∨ hinted env.cod (Nomm.n6 c a b) = some true) →
+    NextGC0 (S := S) (Map := Map) lib N env P fq q →
+    ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Comp.Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
+      {hed tel : Lazy S} {gS g2 g3 : Comp.Gen Map} {nq np : NextL S}, PremG (Map := Map) L th g0 → entries L = [] →
+      ConsGAt true spl L th (runLC env sup (Nomm.n6 c a b)) (runPast env sup (Nomm.n6 c a b) q) region g0 g1 nex
+        hed tel gS g2 g3 nq np →
+      ¬ KerfStep hed a b → ¬ SimpleStep hed a b →
+      ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+        TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+
+/-- **The parked `%6` head in the class** (track B27; was the premise `ParkSix` until B26): `ParkHalf`
+at `SixHead`, through `parkHalf_at`: the head kept (`closed0_n6_ent`), parked where it `+kerf`s
+(`Comp.nextG7_sixKerf` at the parked goal, flat by `flatFree_park`), at phase S (`Comp.nextG7_sixNone`),
+and elsewhere (a leap or a fork) the premise `ParkSix`. -/
+theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) : ParkHalf S Map lib (SixHead S Map lib) := by
+  intro env N P spl f fp fq p q nm hH M hh Hd hk Hq sup0 region0 g00 g10 L0 th0 nex0 G0 hL0 h0
+  obtain ⟨c, a, b, fc, fa, fb, rfl, M6, hcp, Hc, Ha, Hb⟩ := id Hd
+  have Ha0 : NextGC0 (S := S) (Map := Map) lib N env P fa a :=
+    NextG7.to0 (NextG7.mono Ha fun _ hL => ⟨flat_of_entries hL, Or.inr hL⟩)
+  have Hb0 : NextGC0 (S := S) (Map := Map) lib N env P fb b :=
+    NextG7.to0 (NextG7.mono Hb fun _ hL => ⟨flat_of_entries hL, Or.inr hL⟩)
+  exact parkHalf_at lib env N P spl f fp fq _ q nm hH M hh (closed0_n6_ent lib N env M6 hcp Hc Ha0 Hb0) hk Hq
+    (fun {sup region g0 g1 L th nex hed tel gS g2 g3 nq np} G hL CA => by
+      by_cases hK : KerfStep hed a b
+      · left
+        obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
+        exact fun G' hE hT hr => nextG7_sixKerf lib N env M6 hcp Hc Ha0 Hb0 G'
+          (by subst hE; exact ⟨(flatFree_park hs _).1, hK⟩) hT hr
+      by_cases hS : SimpleStep hed a b
+      · exact Or.inl fun G' hE hT hr => nextG7_sixNone lib N env M6 hcp Hc Ha0 Hb0 G' (by subst hE; exact hS) hT hr
+      · exact Or.inr (H6 env N P spl f fp fq q nm c a b hH M hh Hd hk Hq G hL CA hK hS)) G0 hL0 h0
 
 /-- **A branch of a parked `%6` head** (track B25): pure of `shapeOK` and `headF`
 (`nextG7_headF`), or a calling `TailAnn` chain without `%6` calling at an axis (`nextG7_tailAnn`). -/
@@ -710,7 +773,7 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     exact closed0_n6 (S := S) (Map := Map) lib N env (minkC6_six lib _ _ _ _) hp
       (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).2.2 iha ihb
   | @six spl P f fq q nm c a b fc fa fb hH M hh hc hcp hcs ha hb hk _ ihq =>
-    refine H6 env N P spl f _ fq _ q nm hH M hh
+    refine parkHalfSix lib H6 env N P spl f _ fq _ q nm hH M hh
       ⟨c, a, b, fc, fa, fb, rfl, minkC6_six lib P fc fa fb, hcp,
         (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hc hcp hcs)).2.2,
         ha.nextG7 hok hcn, hb.nextG7 hok hcn⟩ ?_ ihq
@@ -926,6 +989,8 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #check @HalfAt
 #check @ParkHalf
 #check @parkHalf
+#check @parkHalf_at
+#check @parkHalfSix
 #check @NextAnn
 #check @SixHead
 #check @ParkSix
@@ -967,6 +1032,7 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #print axioms doneGS_consPark
 #print axioms doneGS_halfAnn
 #print axioms parkHalf
+#print axioms parkHalfSix
 #print axioms nextG7_tailAnn
 #print axioms nextGC0_nextAnn
 #print axioms FlatK.flatAt
