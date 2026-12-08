@@ -156,11 +156,31 @@ theorem kid_tag {u : Sure S} {o : Nat} {th : Jmp} {g0 gF : Gen Map} {x0 x1 : Nex
   · rw [e3] at e; cases e; exact hT _ htag
   · rw [e4] at e; cases e; exact hT _ htag
 
+/-! ## The branches at the kids: the class they need there -/
+
+/-- **The branches' class at the fork's kids** (track BF3; the NAMED PREMISE a proof of `TailKeep` from the run
+needs in place of SixHead's `Ha` / `Hb` there, NOT PROVED, not yet asked by any statement): `NextG7` at flat
+flag-free goals, but with the tag premise at the region's TAIL: a run in the region `rid :: region` at a goal
+whose entries are `TagOK region` (the kids of `+fork` carry the parked block's tag, `kid_tag`) meets `FrameG`,
+grows (`GrowR`), sets only tags in `rid :: region` (`TagStep`) and returns a `LabUniq` lazy.  No `cond` clause:
+a branch that is a call adds a key off `rid :: region` there (its `+kern` proxies the kid's block), which
+`+sect` threads (`sect_frame`, `tailKeep_of` take that).  EXECUTED (`checks/Glue/SixForkTest.lean`, `kidRuns`):
+at all 5,160 fork runs of B26's sites per env, both branches' `FrameG` (its decided parts) and `TagStep` hold;
+`TagOK (rid :: region)` at the kids (what `NextG7` asks) fails at every one.  It is `NextG7`'s conclusion
+under a weaker tag premise, so a class whose tag premise is at a suffix of the region would give it. -/
+def KidG7 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {rid : Nat} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+    PremG (Map := Map) L th g0 → Flat L → FlagFree L → (∀ e ∈ entries L, TagOK region g0 e.1) →
+    runLC env sup nm (CGoalL.next L th) (rid :: region) g0 = some (nex, g1) →
+    ∃ Q : Wit, FrameG (Map := Map) L th Q g0 g1 nex ∧ GrowR g0 g1 ∧ TagStep (rid :: region) g0 g1 ∧
+      Raw.LabUniq nex.laz
+
 #check @forkL_park_state
 #check @entries_kid
 #check @labUniq_kid
 #check @premG_kid
 #check @kid_tag
+#check @KidG7
 
 end Comp
 end SkaModel
