@@ -96,7 +96,7 @@ theorem joinLow_of_pre {Γ : Type} [GMark Γ] {G : CGoalL S} {R : List (Lazy S)}
     ∀ r ∈ R, ∀ q ∈ flattenNeed r.sure.ned, ∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ∀ x ∈ gTgts G,
       ¬ RFrom s.g.blocks t x := by
   intro r hr q hq e he hu t ht x hx hreach
-  have hA := (List.pairwise_cons.mp Dp.apart).1 e he (Dp.top _ rfl) hu
+  have hA := (List.pairwise_cons.mp Dp.apart.1).1 e he (Dp.top _ rfl) hu
   exact hA.1 ⟨x, q, tw_elEs_iff.mpr (Or.inr ⟨r, hr, Or.inl ⟨hx, hq⟩⟩)⟩ x hx t ht
     (rFrom_of_kept (P := fun k => k < sp.g.bo) (fun k b hk hb => hfr k b hk hb)
       (fun k b j _ hb hj => Sp.jmp k b j hb hj) hreach (Sp.tgt e (List.mem_cons_of_mem _ he) t ht))
@@ -301,7 +301,7 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} [GMark Γ] (b0 b : Blob) (l0 l1 :
     omega
   -- the marks: the kids are unmarked and apart; no block jumps to `y` or `n`, which reach an old label through the
   -- kids' targets only
-  have hA := List.pairwise_cons.mp D.apart
+  have hA := List.pairwise_cons.mp D.apart.1
   have hA1 := List.pairwise_cons.mp hA.2
   have hA2 := List.pairwise_cons.mp hA1.2
   have hc0 : ∀ q, q ∈ flattenNeed l0.sure.ned → ¬ RFrom s.g.blocks th1.there th0.there := fun q hq =>
@@ -326,8 +326,14 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} [GMark Γ] (b0 b : Blob) (l0 l1 :
       · exact Or.inl (hrb _ _ ht0 hr1)
       · exact Or.inr (hrb _ _ ht1 hr1)
   have hAp : DFApart B2 (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs) := by
+    have hA3 : DFApart B2 Gs := DFApart.blocks ⟨hA2.2, fun a ha => D.apart.2 a (hmP a ha)⟩
+      fun a ha t hta x hr => hrb t x (St.tgt a (hmP a ha) t hta) hr
+    refine ⟨?_, dfSelf_cons.mpr ⟨fun _ x hx t hta hne hr => ?_, hA3.2⟩⟩
+    rotate_left
+    · have hx' : x = s.g.bo ∨ x = s.g.bo + 1 := by simpa [gTgts, jmp0] using hx
+      exact hne (hnj x hx' t hr).symm
     refine List.pairwise_cons.mpr ⟨fun a ha _ hua => ⟨fun _ x hx t hta hr => ?_, fun hreg x hx t hta hr => ?_⟩,
-      DFApart.blocks hA2.2 fun a ha t hta x hr => hrb t x (St.tgt a (hmP a ha) t hta) hr⟩
+      hA3.1⟩
     · have hx' : x = s.g.bo ∨ x = s.g.bo + 1 := by simpa [gTgts, jmp0] using hx
       have h1 := hnj x hx' t hr
       have h2 := St.tgt a (hmP a ha) t hta

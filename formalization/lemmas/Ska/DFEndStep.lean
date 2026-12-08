@@ -978,9 +978,11 @@ theorem DFApart.topGain {Γ : Type} [GMark Γ] {bl : Map Blob} {e e' : GEl S Γ}
     (h : DFApart bl (e :: Gs)) (hm : UnM e' → UnM e) (ht : ∀ x ∈ gTgts e'.1, x ∈ gTgts e.1)
     (hf : (¬ ∃ x q, TW (elEs e) x q) → ∀ a ∈ Gs, UnM a → ∀ t ∈ gTgts a.1, ∀ x ∈ gTgts e'.1, ¬ RFrom bl t x) :
     DFApart bl (e' :: Gs) := by
-  obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h
-  refine List.pairwise_cons.mpr ⟨fun a ha hu' hua => ⟨fun _ x hx t hta => ?_,
-    fun hr x hx t hta => (h1 a ha (hm hu') hua).2 hr x hx t (ht t hta)⟩, h2⟩
+  obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.1
+  refine ⟨List.pairwise_cons.mpr ⟨fun a ha hu' hua => ⟨fun _ x hx t hta => ?_,
+    fun hr x hx t hta => (h1 a ha (hm hu') hua).2 hr x hx t (ht t hta)⟩, h2⟩,
+    dfSelf_cons.mpr ⟨fun hu x hx t ht' hne => (dfSelf_cons.mp h.2).1 (hm hu) x (ht x hx) t (ht t ht') hne,
+      (dfSelf_cons.mp h.2).2⟩⟩
   by_cases hreg : ∃ x q, TW (elEs e) x q
   · exact (h1 a ha (hm hu') hua).1 hreg x (ht x hx) t hta
   · exact hf hreg a ha hua t hta x hx
@@ -1564,7 +1566,7 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
   have hmk : UnM E := D.top _ rfl
   -- no target of an unmarked element of the rest is or reaches a target of the old top, if that has a register
   have hEr : ∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ∀ x ∈ gTgts E.1, (∃ x' q, TW (elEs E) x' q) → ¬ RFrom s.g.blocks t x :=
-    fun e he hu t ht x hx hreg => ((List.pairwise_cons.mp D.apart).1 e he hmk hu).1 hreg x hx t ht
+    fun e he hu t ht x hx hreg => ((List.pairwise_cons.mp D.apart.1).1 e he hmk hu).1 hreg x hx t ht
   have hdefd : ∀ y, Defd (HoonMap.put s.g.blocks s.g.bo b) y → y ∈ blockDefs b ∨ Defd s.g.blocks y := fun y h => by
     obtain ⟨o, b', hb', hm⟩ := defd_iff.mp h
     rcases get_put_cases hb' with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
@@ -1782,9 +1784,13 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
           (fun hd => hdl q hd bl0 hp0 e he t ht hen z (toOld ht0 hl0))) (RFrom.refl _)
   · -- apart: no target of the rest reaches the fresh `bo`; `bo` reaches a target of the rest only through a jump of `b`
     show DFApart (HoonMap.put s.g.blocks s.g.bo b) (E' :: Gs)
-    obtain ⟨hA1, hA2⟩ := List.pairwise_cons.mp D.apart
-    refine List.pairwise_cons.mpr ⟨fun a ha hu' hua => ⟨fun _ x hx t hta hr => ?_, fun hreg x hx t hta hr => ?_⟩,
-      DFApart.blocks hA2 fun a ha t hta x hr => (hrb t x hr (St.tgt a (List.mem_cons_of_mem _ ha) t hta)).1⟩
+    obtain ⟨hA1, hA2⟩ := List.pairwise_cons.mp D.apart.1
+    have hA3 : DFApart (HoonMap.put s.g.blocks s.g.bo b) Gs :=
+      DFApart.blocks ⟨hA2, (dfSelf_cons.mp D.apart.2).2⟩ fun a ha t hta x hr =>
+        (hrb t x hr (St.tgt a (List.mem_cons_of_mem _ ha) t hta)).1
+    refine ⟨List.pairwise_cons.mpr ⟨fun a ha hu' hua => ⟨fun _ x hx t hta hr => ?_, fun hreg x hx t hta hr => ?_⟩,
+      hA3.1⟩, dfSelf_cons.mpr ⟨fun _ => selfA_one fun x hx t ht => by
+        rw [hE', List.mem_singleton] at hx ht; rw [hx, ht], hA3.2⟩⟩
     · rw [hE', List.mem_singleton] at hx; subst hx
       exact Nat.lt_irrefl _ (hrb t _ hr (St.tgt a (List.mem_cons_of_mem _ ha) t hta)).2
     · rw [hE', List.mem_singleton] at hta; subst hta

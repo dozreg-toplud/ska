@@ -22,7 +22,9 @@ then `kurs_runCn` from `gen0` (`dfG_gen0`, `dfSide_gen0`) and `dfCoEnd_of_DFG` a
   `ent` LEFT the bundle, below.  Track DF3: `simple` LEFT the bundle: `SimpleRun` is the family's clause `DFBare`
   (`Ska/DFEndBare.lean`: a `%done` element has no rider, a stack with no target has no soft entry), the third part of
   `DFGS`; with it `LeafRun.axis`, `TailRun.soft0` and `JoinKid.done` are gone from the premises that are left.
-  Track DF4: `hop` LEFT the bundle, below; ten fields are left.)
+  Track DF4: `hop` LEFT the bundle, below; ten fields are left.  Track DF5: the part `pick` of `leaf` (`PickDrop`,
+  FALSE as stated at 1400 of 2652 `%1 0/1` on `%pick` steps of 1500 random nomms) is GONE: `dfGS_pickKeep` from the new
+  clause `DFSelf` of `DFApart`; `leaf` is still a field, for `LeafRun.bomb`.)
 * **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGS` from `DFStepOpen`.
 * **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` alone.
 
@@ -113,7 +115,7 @@ theorem dfG_park {Γ : Type} [GMark Γ] {G : CGoalL S} {R : List (Lazy S)} {γ �
       refine ⟨fun hr => ?_, h' hu⟩
       obtain ⟨_, _, _, hx, _⟩ := hr
       rw [hnil] at hx; cases hx⟩
-  obtain ⟨hA1, hA2⟩ := List.pairwise_cons.mp h.apart
+  obtain ⟨hA1, hA2⟩ := List.pairwise_cons.mp h.apart.1
   have hc : ∀ a ∈ ((G, R, γp) : GEl S Γ) :: Gs, NoSide s.g.blocks ((G, [], γ) : GEl S Γ) a := fun a ha => by
     rcases List.mem_cons.mp ha with rfl | ha
     · exact (noSide_marked hγp).symm
@@ -140,7 +142,10 @@ theorem dfG_park {Γ : Type} [GMark Γ] {G : CGoalL S} {R : List (Lazy S)} {γ �
   · rcases List.mem_cons.mp ha with rfl | ha
     · exact (hpa.not_unM hmk).elim
     · exact ⟨a, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha)), hpa, hta⟩
-  · refine List.pairwise_cons.mpr ⟨fun a ha => ?_, List.pairwise_cons.mpr ⟨hc, List.pairwise_cons.mpr
+  · have hS := dfSelf_cons.mp h.apart.2
+    refine ⟨?_, dfSelf_cons.mpr ⟨fun _ => hS.1 hmk, dfSelf_cons.mpr ⟨fun _ => hS.1 hmk,
+      dfSelf_cons.mpr ⟨fun hu => (by rw [UnM, hγp] at hu; cases hu), hS.2⟩⟩⟩⟩
+    refine List.pairwise_cons.mpr ⟨fun a ha => ?_, List.pairwise_cons.mpr ⟨hc, List.pairwise_cons.mpr
       ⟨fun a _ => noSide_marked hγp, hA2⟩⟩⟩
     rcases List.mem_cons.mp ha with rfl | ha
     · exact (hcp _).mpr fun _ hr => by
@@ -263,7 +268,7 @@ over the two branch runs, which the calculus does not carry: `(π sp).bo ≤ (π
 `track-df4/CALC-JOIN2-ask.md`), `tail`, `tailBond` (`TailRun`, as restated by track DF2: `jmp`'s third part and `drop`'s
 middle alternative EXECUTED at the end of track DF2, scratch `track-df2/mk6.py`: `jmp` 0 failures, **`drop` FALSE as
 stated at 10 `%4` tail blocks of 1500 random nomms**, see `TailRun`'s doc), `leaf` (`LeafRun`: axis 9686, bomb 180,
-imm 38, pick 30).  Also EXECUTED there in the new forms, 0 failures: `CandC` at `kerf` and `collapse` (at `lazyShut`
+imm 38; track DF5: `pick` is gone, `dfGS_pickKeep`).  Also EXECUTED there in the new forms, 0 failures: `CandC` at `kerf` and `collapse` (at `lazyShut`
 `+kern` never runs in the three corpora: vacuous, as is `lazyShut`'s second part), `JoinKid.low`.
 Track DF2: `ent` LEFT the bundle (the module doc).  Track DF3: `simple` LEFT the bundle (`simpleRun_of`, from
 `DFBare`). -/
