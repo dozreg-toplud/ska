@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `softPess` IS FALSE AS FORMALIZED AT PESSIMIZED FORMS WITH TRIES (a hypothesis of the top; FOR THE USER) (track S4,
+  2026-12-09, continuation of S3, `reports-2026-12-09/track-S4.md`; 94fec27b .. 55ce15ef).  PESSCOMP's forward half is
+  FALSE, and so is the text of `softPess` (a field of `LinkedLeft`) wherever a pessimized straight has tries and a subject
+  fails a try while `+mink` returns: the fall block of `+coerce-soft` tail-calls the bell itself by subject (`%jsp` /
+  `%jsf`) with no Nock step between, and `ContractFwd` at fuel `n` grants an oracle answering only calls below `n`
+  (`OracleFwd`, `interp_fwd_step`'s levels).  The compiler is right (executions agree; the backward half unaffected): the
+  proof framework's fuel accounting is the issue.  New `Glue/SoftContractPess.lean`: `oracleSteps_dropCall`,
+  `oracleFwd_dropCall`, `not_contractFwd_of_selfCall`, `not_contractFwd_of_selfCall_one`, `execEntry_fall`,
+  `not_bellContract_fall`; `Glue/SoftContractPessCheck.lean`: `plainS_contract` (the plain finish of `[0 6]` meets
+  `BellContract`), `pesS_not_contract` (the pessimized one does not), `#guard fallR` (r4-9's real pessimized straight runs
+  as its own bell's call on a failing subject; r4-9 loops there).  If such a form is REACHABLE the top is vacuous; the fix
+  (the oracle answering the bell's own call at the same fuel, two levels per fuel in `interp_fwd`) changes what the top's
+  contract hypotheses mean: THE USER DECIDES (S5 sizes it).  ream `--hint`: 19 more bells, 0 differences (78 of ~620).
+  Axioms [propext, Classical.choice, Quot.sound].
 - `DFSide.head` FROM `HeadNext` + `HeadHop`; (N4) TAKES EXEMPT READS UNDER `CandC` (track O51j, 2026-12-09, continuation
   of O51i, `reports-2026-12-09/track-O51j.md`; ff3f141f .. 990249c2).  EXECUTED (`track-o51/j1.lean`, `j2.lean`): at the
   47 walked calls where C9s's reach fact fails, `DFOrph` in its pending-key form holds after the step (47/47), and at
