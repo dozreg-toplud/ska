@@ -1,0 +1,427 @@
+import lemmas.Glue.EntryPoisThread
+
+/-!
+# The run invariant of the static poison annotation on the state (track H14, 2026-12-09)
+
+H13 7.1: the run invariant of `PoisCtxKerf` is a static annotation `PoisCtx` of the unproxied view
+`renView g.blocks (vmap g.cond)` carried with the state facts `poisCtx_sectThread` asks.  Here:
+
+* **`CondSt g`**: `cond`'s keys and definitions below `re`, no definition a key (`hck`, `hlt`, `hdk` of
+  `poisCtx_sectThread` / `sectThread_desc`), every register of a block below `re` (the view of the old blocks
+  does not see a new proxy).  `condSt_of_IL`: it is a part of track D's precondition of a run `Raw.IL` (so of
+  every run's post `Raw.JL`).  **`CondKeep c c'`**: `cond` keeps the entries of the older `c` (`hW` of
+  `poisCtx_sectThread` is `CondKeep cW g.cond`, `hW_of_keep`: the no branch's proxies kept over the yes branch).
+* **`PoisSt g Rq ctx gd`**: `CondSt g` and `PoisCtx` of the view with the requirement `Rq`.
+* The steps of `runLCH` lifted (H13 7.2, as `KPA`): `poisSt_gen0`, `poisSt_re` (`+re`), `poisSt_proxy` (`+proxy`: a
+  fresh key, the view unchanged, `vmap_put_fresh`; the proxy reads as its definition), `poisSt_emit` (`+emit` at
+  the fresh label `bo`: `poisCtx_emit`), `poisSt_addOps` (`+add-ops`: `poisBlk_addOps` on the view,
+  `poisCtx_upd_same`); `+sect`: `sectThread_descSt` (`hlt` from the state), `condSt_sect`, `condKeep_sect` (the
+  frame: a `+sect` re-points only proxies made since its `condBefore`), `CondSt.sel_lt` / `CondSt.sel_nokey`
+  (`hlt` / `hdk`), `hW_of_keep`; `PoisSt.sect` (with `poisCtx_sectThread`'s output).
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Glue
+
+open Nock Opt Path Comp Raw
+open SccLoop (upd upd_same upd_ne)
+
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-! ## `cond`'s state facts -/
+
+/-- **The state facts of the run invariant**: every key of `cond` and its definition below `re`, no definition a
+key (the unproxying is one step), every register of a block below `re`. -/
+structure CondSt (g : Comp.Gen Map) : Prop where
+  key : ∀ k v, HoonMap.get g.cond k = some v → k < g.re
+  df : ∀ k v, HoonMap.get g.cond k = some v → v.1 < g.re
+  dk : ∀ k v, HoonMap.get g.cond k = some v → HoonMap.get g.cond v.1 = Option.none
+  regs : ∀ k b, HoonMap.get g.blocks k = some b → BlobIn (· < g.re) b
+
+/-- **`cond` keeps the entries of the older `c`.** -/
+def CondKeep (c c' : Map (Nat × List Nat)) : Prop := ∀ k v, HoonMap.get c k = some v → HoonMap.get c' k = some v
+
+theorem CondKeep.refl (c : Map (Nat × List Nat)) : CondKeep c c := fun _ _ e => e
+
+theorem CondKeep.trans {c1 c2 c3 : Map (Nat × List Nat)} (a : CondKeep c1 c2) (b : CondKeep c2 c3) :
+    CondKeep c1 c3 := fun k v e => b k v (a k v e)
+
+theorem condSt_gen0 : CondSt (gen0 : Comp.Gen Map) where
+  key := fun k v h => by simp [gen0, HoonMap.get_empty] at h
+  df := fun k v h => by simp [gen0, HoonMap.get_empty] at h
+  dk := fun k v h => by simp [gen0, HoonMap.get_empty] at h
+  regs := fun k b h => by simp [gen0, HoonMap.get_empty] at h
+
+/-- **`CondSt` from track D's precondition of a run** (`Raw.IL`; so at the end of every run, `Raw.JL`). -/
+theorem condSt_of_IL {S : Type} [HoonSet S] {K : Nat → Nat → Prop} {goal : CGoalL S} {g : Comp.Gen Map}
+    (h : Raw.IL K goal g) : CondSt g where
+  key := fun k v e => (h.cond k v e).1
+  df := fun k v e => (h.cond k v e).2.2.2.1
+  dk := fun k v e => (h.cond k v e).2.2.2.2
+  regs := h.regs
+
+/-- **A step that keeps `cond`** and grows `re`, its blocks below the new `re`. -/
+theorem CondSt.step {g g' : Comp.Gen Map} (h : CondSt g) (hc : g'.cond = g.cond) (hr : g.re ≤ g'.re)
+    (hb : ∀ k b, HoonMap.get g'.blocks k = some b → BlobIn (· < g'.re) b) : CondSt g' where
+  key := fun k v e => by rw [hc] at e; exact Nat.lt_of_lt_of_le (h.key k v e) hr
+  df := fun k v e => by rw [hc] at e; exact Nat.lt_of_lt_of_le (h.df k v e) hr
+  dk := fun k v e => by rw [hc] at e ⊢; exact h.dk k v e
+  regs := hb
+
+theorem CondSt.fresh {g : Comp.Gen Map} (h : CondSt g) : HoonMap.get g.cond g.re = Option.none := by
+  cases e : HoonMap.get g.cond g.re with
+  | none => rfl
+  | some v => exact absurd (h.key _ v e) (Nat.lt_irrefl _)
+
+/-! ## `+proxy` -/
+
+/-- **What `+proxy` does**: the register `re`, `re` one more, the blocks unchanged, `cond` unchanged (when
+dropping) or the fresh key put. -/
+theorem proxy_out {g g' : Comp.Gen Map} {r o p : Nat} (e : proxy r o g = some (p, g')) :
+    p = g.re ∧ g'.re = g.re + 1 ∧ g'.blocks = g.blocks ∧
+      ((g.drop = true ∧ g'.cond = g.cond) ∨ (g.drop = false ∧ ∃ tag, g'.cond = HoonMap.put g.cond g.re (r, tag))) := by
+  unfold proxy at e
+  simp only at e
+  split at e
+  · cases e; exact ⟨rfl, rfl, rfl, Or.inl ⟨by assumption, rfl⟩⟩
+  · obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.mp e
+    cases e
+    exact ⟨rfl, rfl, rfl, Or.inr ⟨Bool.eq_false_iff.mpr ‹_›, tag, rfl⟩⟩
+
+/-- A fresh key put in `cond` keeps the view of every other register. -/
+theorem vmap_put_fresh {c : Map (Nat × List Nat)} {p x : Nat} {v : Nat × List Nat}
+    (hp : HoonMap.get c p = Option.none) (hx : x ≠ p) : vmap (HoonMap.put c p v) x = vmap c x := by
+  have e1 : hasProxies (HoonMap.put c p v) = true :=
+    hasProxies_of_get (k := p) (v := v) (by rw [HoonMap.get_put, if_pos rfl])
+  unfold vmap
+  rw [e1, if_pos rfl]
+  cases hc : hasProxies c with
+  | true => simp only [if_true]; unfold unproxy; rw [HoonMap.get_put, if_neg hx]
+  | false =>
+    simp only [Bool.false_eq_true, if_false]
+    have hn : HoonMap.get c x = Option.none := by
+      cases e : HoonMap.get c x with
+      | none => rfl
+      | some w => rw [hasProxies_of_get e] at hc; cases hc
+    unfold unproxy; rw [HoonMap.get_put, if_neg hx, hn]
+
+/-- The view is the same under two maps that agree on the registers of the blocks. -/
+theorem renView_congr {bs : Map Blob} {f f' : Nat → Nat} {P : Nat → Prop}
+    (hb : ∀ k b, HoonMap.get bs k = some b → BlobIn P b) (hf : ∀ x, P x → f x = f' x) :
+    renView bs f = renView bs f' := funext fun k => by
+  unfold renView
+  cases e : HoonMap.get bs k with
+  | none => rfl
+  | some b => simp only [Option.map_some]; rw [renBlob_congr hf (hb k b e)]
+
+theorem condSt_proxy {g g' : Comp.Gen Map} {r o p : Nat} (h : CondSt g) (e : proxy r o g = some (p, g'))
+    (hr : r < g.re) (hn : HoonMap.get g.cond r = Option.none) : CondSt g' ∧ CondKeep g.cond g'.cond := by
+  obtain ⟨-, hre, hbl, hc⟩ := proxy_out e
+  have hb : ∀ k b, HoonMap.get g'.blocks k = some b → BlobIn (· < g'.re) b := fun k b hk => by
+    rw [hbl] at hk; rw [hre]; exact (h.regs k b hk).mono fun _ hx => Nat.lt_succ_of_lt hx
+  rcases hc with ⟨-, hc⟩ | ⟨-, tag, hc⟩
+  · exact ⟨h.step hc (by rw [hre]; exact Nat.le_succ _) hb, by rw [hc]; exact CondKeep.refl _⟩
+  have hk : ∀ k v, HoonMap.get g.cond k = some v → k ≠ g.re := fun k v e' ek => by
+    subst ek; exact absurd (h.key _ v e') (Nat.lt_irrefl _)
+  refine ⟨⟨fun k v e' => ?_, fun k v e' => ?_, fun k v e' => ?_, hb⟩, fun k v e' => ?_⟩
+  · rw [hc, HoonMap.get_put] at e'; rw [hre]
+    split at e'
+    · rename_i ek; rw [ek]; exact Nat.lt_succ_self _
+    · exact Nat.lt_succ_of_lt (h.key k v e')
+  · rw [hc, HoonMap.get_put] at e'; rw [hre]
+    split at e'
+    · cases e'; exact Nat.lt_succ_of_lt hr
+    · exact Nat.lt_succ_of_lt (h.df k v e')
+  · rw [hc, HoonMap.get_put] at e' ⊢
+    split at e'
+    · cases e'; rw [if_neg (Nat.ne_of_lt hr)]; exact hn
+    · rw [if_neg (Nat.ne_of_lt (h.df k v e'))]; exact h.dk k v e'
+  · rw [hc, HoonMap.get_put, if_neg (hk k v e')]; exact e'
+
+/-! ## The invariant -/
+
+/-- **The run invariant** (track H14): the state facts and the static annotation of the unproxied view with the
+requirement `Rq`, facts `ctx`, guards `gd`. -/
+structure PoisSt (g : Comp.Gen Map) (Rq : Nat → Option BrFacts) (ctx : Nat → BrFacts)
+    (gd : Nat → Nat → Nat → Bool → Prop) : Prop where
+  st : CondSt g
+  ann : PoisCtx (renView g.blocks (vmap g.cond)) Rq ctx gd
+
+theorem upd_eta {V : Type} (f : Nat → V) (n : Nat) : upd f n (f n) = f := funext fun k => by
+  unfold upd; split
+  · rename_i e; rw [e]
+  · rfl
+
+variable {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+
+/-- **The start**: no blocks, any requirement, no facts, no guards. -/
+theorem poisSt_gen0 (Rq : Nat → Option BrFacts) :
+    PoisSt (gen0 : Comp.Gen Map) Rq (fun _ => noF) (fun _ => noG) where
+  st := condSt_gen0
+  ann := ⟨fun o F _ t v h => (nomatch h), fun o b h => by simp [renView, gen0, HoonMap.get_empty] at h⟩
+
+/-- **`+re`.** -/
+theorem poisSt_re {g g' : Comp.Gen Map} {x : Nat} (h : PoisSt g Rq ctx gd)
+    (e : (Comp.re : CM Map Nat) g = some (x, g')) :
+    PoisSt g' Rq ctx gd ∧ x = g.re ∧ g'.re = g.re + 1 ∧ g'.blocks = g.blocks ∧ g'.cond = g.cond := by
+  rw [re_apply] at e; cases e
+  exact ⟨⟨h.st.step rfl (Nat.le_succ _) fun k b hb => (h.st.regs k b hb).mono fun _ hx => Nat.lt_succ_of_lt hx,
+    h.ann⟩, rfl, rfl, rfl, rfl⟩
+
+/-- **`+proxy`** of a register below `re` that is no key: the view is unchanged (the new key is above every
+register of a block), `cond` keeps its entries, and when not dropping the proxy reads as `r`. -/
+theorem poisSt_proxy {g g' : Comp.Gen Map} {r o p : Nat} (h : PoisSt g Rq ctx gd) (e : proxy r o g = some (p, g'))
+    (hr : r < g.re) (hn : HoonMap.get g.cond r = Option.none) :
+    PoisSt g' Rq ctx gd ∧ CondKeep g.cond g'.cond ∧ p = g.re ∧ g'.re = g.re + 1 ∧ g'.blocks = g.blocks ∧
+      (g.drop = false → vmap g'.cond p = r) := by
+  obtain ⟨C', K'⟩ := condSt_proxy h.st e hr hn
+  obtain ⟨hp, hre, hbl, hc⟩ := proxy_out e
+  have hv : renView g'.blocks (vmap g'.cond) = renView g.blocks (vmap g.cond) := by
+    rw [hbl]
+    rcases hc with ⟨-, hc⟩ | ⟨-, tag, hc⟩
+    · rw [hc]
+    · rw [hc]
+      exact renView_congr h.st.regs fun x hx => vmap_put_fresh h.st.fresh (Nat.ne_of_lt hx)
+  refine ⟨⟨C', by rw [hv]; exact h.ann⟩, K', hp, hre, hbl, fun hd => ?_⟩
+  rcases hc with ⟨hd', -⟩ | ⟨-, tag, hc⟩
+  · rw [hd] at hd'; cases hd'
+  · rw [hc, hp]; exact vmap_key (tag := tag) (by rw [HoonMap.get_put, if_pos rfl])
+
+/-- **`+emit`** of a block below `re`, at the label `bo` that no block jumps to (nor the new one): the new
+block meets its conditions on the old view with facts `Fn`, guards `Gn`, and is required `R` (at least `Fn`). -/
+theorem poisSt_emit {g g' : Comp.Gen Map} {b : Blob} {o : Nat} {Fn : BrFacts} {Gn : Nat → Nat → Bool → Prop}
+    {R : Option BrFacts} (h : PoisSt g Rq ctx gd) (e : (emit b : CM Map Nat) g = some (o, g')) (hd : g.drop = false)
+    (hreg : BlobIn (· < g.re) b)
+    (hfresh : ∀ k b', HoonMap.get g.blocks k = some b' → ∀ j bo, (j, bo) ∈ edgeOuts b'.fin → j.there ≠ g.bo)
+    (hself : ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ g.bo)
+    (hb : PoisBlk (renView g.blocks (vmap g.cond)) ctx gd Fn Gn (renBlob (vmap g.cond) b))
+    (hR : ∀ F, R = some F → FactLe Fn F) :
+    o = g.bo ∧ PoisSt g' (upd Rq g.bo R) (upd ctx g.bo Fn) (upd gd g.bo Gn) := by
+  rw [emit_apply] at e; cases e
+  have hbl : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Gen.emitted, hd]
+  have hc : (g.emitted b).cond = g.cond := rfl
+  have hre : (g.emitted b).re = g.re := rfl
+  refine ⟨rfl, ⟨h.st.step hc (Nat.le_of_eq hre.symm) fun k b' hk => ?_, ?_⟩⟩
+  · rw [hbl, HoonMap.get_put] at hk; rw [hre]
+    split at hk
+    · cases hk; exact hreg
+    · exact h.st.regs k b' hk
+  rw [hbl, hc, renView_put]
+  refine poisCtx_emit h.ann (fun k b' hk j bo hj => ?_) (fun j bo hj => ?_) hb hR
+  · unfold renView at hk
+    obtain ⟨b0, hk0, rfl⟩ := Option.map_eq_some_iff.mp hk
+    obtain ⟨j0, bo0, hj0, rfl, -⟩ := edgeOuts_renFin hj
+    exact hfresh k b0 hk0 j0 bo0 hj0
+  · obtain ⟨j0, bo0, hj0, rfl, -⟩ := edgeOuts_renFin hj
+    exact hself j0 bo0 hj0
+
+/-- **`+add-ops`** of ops below `re` in front of the block `o`: the ops of the view neither read, move nor write a
+register `o` guards, and write no register its facts or its guards' facts tell (`poisBlk_addOps`). -/
+theorem poisSt_addOps {g g' : Comp.Gen Map} {o : Nat} {ops : List Pole} {u : Unit} (h : PoisSt g Rq ctx gd)
+    (e : addOps o ops g = some (u, g')) (hreg : RegsIn (· < g.re) ops)
+    (hq : ∀ q t v, gd o q t v → ∀ p ∈ ops.map (renPole (vmap g.cond)),
+      aliasDst p ≠ some q ∧ movSrc p ≠ some q ∧ q ∉ poleReads (A 1) p)
+    (hw : ∀ p ∈ ops.map (renPole (vmap g.cond)), ∀ d, aliasDst p = some d →
+      ctx o d = Option.none ∧ ∀ q t v, gd o q t v → t ≠ d) :
+    PoisSt g' Rq ctx gd := by
+  unfold addOps at e
+  split at e
+  · cases e; exact h
+  obtain ⟨b, hb, e⟩ := Option.map_eq_some_iff.mp e
+  cases e
+  refine ⟨h.st.step rfl (Nat.le_refl _) fun k b' hk => ?_, ?_⟩
+  · simp only [HoonMap.get_put] at hk
+    split at hk
+    · cases hk
+      have := h.st.regs o b hb
+      exact ⟨this.1, hreg.append this.2.1, this.2.2⟩
+    · exact h.st.regs k b' hk
+  simp only
+  rw [renView_put]
+  have h0 : renView g.blocks (vmap g.cond) o = some (renBlob (vmap g.cond) b) := by
+    simp only [renView, hb, Option.map_some]
+  have ev : renBlob (vmap g.cond) { b with body := ops ++ b.body } =
+      ⟨b.par.map (vmap g.cond), ops.map (renPole (vmap g.cond)) ++ b.body.map (renPole (vmap g.cond)),
+        renFin (vmap g.cond) b.fin⟩ := by simp [renBlob]
+  have B := poisBlk_addOps (h.ann.blk o _ h0) hq hw
+  have := poisCtx_upd_same h.ann h0 (b := renBlob (vmap g.cond) { b with body := ops ++ b.body }) (by rw [ev]; rfl)
+    (fun _ _ e => e) (fun _ _ _ e => e) (by
+      rw [upd_eta, upd_eta, ev]
+      refine B.mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_
+      by_cases jo : j.there = o
+      · rw [jo, upd_same] at hbt; cases hbt
+        exact ⟨⟨renBlob (vmap g.cond) b, by rw [jo]; exact h0, rfl⟩, fun _ _ e => e, fun _ _ _ e _ => e⟩
+      · rw [upd_ne _ _ jo] at hbt
+        exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e _ => e⟩)
+  rwa [upd_eta, upd_eta] at this
+
+/-! ## `+sect` -/
+
+/-- **`hW` of `poisCtx_sectThread`** from the frame of the yes branch: the no branch's proxies are kept. -/
+theorem hW_of_keep {cB cW c : Map (Nat × List Nat)} (h : CondKeep cW c) :
+    ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get c k = some v := fun k v e => h k v (get_difM e).1
+
+/-- **`hlt` of `sectThread_desc`**: a threaded definition is below `re`. -/
+theorem CondSt.sel_lt {g : Comp.Gen Map} (h : CondSt g) {rid : Nat} {cB cW : Map (Nat × List Nat)}
+    (hK : CondKeep cW g.cond) {k df : Nat} {tag : List Nat} (hs : SectSel g.cond rid cB cW k df tag) : df < g.re :=
+  h.df k _ (sectSel_cond (hW_of_keep hK) hs)
+
+/-- **`hdk` of `poisCtx_sectThread`**: a threaded definition is no key. -/
+theorem CondSt.sel_nokey {g : Comp.Gen Map} (h : CondSt g) {rid : Nat} {cB cW : Map (Nat × List Nat)}
+    (hK : CondKeep cW g.cond) {k df : Nat} {tag : List Nat} (hs : SectSel g.cond rid cB cW k df tag) :
+    HoonMap.get g.cond df = Option.none :=
+  h.dk k _ (sectSel_cond (hW_of_keep hK) hs)
+
+/-- **`sectThread_desc` on the state**: its `hlt` from `CondSt` and the frame of the yes branch. -/
+theorem sectThread_descSt {g g' : Comp.Gen Map} {rid o0e o1e : Nat} {cB cW : Map (Nat × List Nat)} {u : Unit}
+    (hC : CondSt g) (hK : CondKeep cW g.cond) (h : sectThread rid o0e o1e cB cW g = some (u, g'))
+    (hc : ∀ b0 t0, HoonMap.get g.blocks o0e = some b0 → b0.fin = Termin.hop t0 →
+      o0e ≠ t0.there ∧ o1e ≠ t0.there ∧ o0e ≠ o1e) :
+    ∃ b0 b1 bt a0 a1 jn ths, SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths :=
+  sectThread_desc h (fun _ _ _ hs => hC.sel_lt hK hs) hc
+
+section Sect
+variable {g g' : Comp.Gen Map} {rid o0e o1e : Nat} {cB cW : Map (Nat × List Nat)} {b0 b1 bt : Blob}
+  {a0 a1 : List (Option Nat)} {jn : Nat} {ths : List SectTh}
+
+theorem mem_thX {b : Bool} {x : Nat} (h : some x ∈ thX b ths) : ∃ t ∈ ths, x = t.2.1 := by
+  unfold thX at h
+  obtain ⟨t, ht, e⟩ := List.mem_map.mp h
+  split at e
+  · cases e; exact ⟨t, ht, rfl⟩
+  · cases e
+
+/-- **The frame of `+sect`**: it re-points only proxies made since `condBefore`, so `cond` keeps every entry
+older than that. -/
+theorem condKeep_sect (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths) {c0 : Map (Nat × List Nat)}
+    (h0 : CondKeep c0 cB) (h1 : CondKeep cB cW) (h2 : CondKeep cW g.cond) : CondKeep c0 g'.cond := fun k v e => by
+  rcases d.cond k with e' | ⟨tag, t, -, hs, -⟩
+  · rw [e']; exact h2 k v (h1 k v (h0 k v e))
+  · exfalso
+    rcases hs.1 with e2 | e2
+    · have a := (get_difM e2).2; rw [h1 k v (h0 k v e)] at a; cases a
+    · have a := (get_difM e2).2; rw [h0 k v e] at a; cases a
+
+/-- **The state facts after `+sect`**: the keys are the same, the new definitions are the fresh parameters (no
+key), the new arguments the old definitions (below `re`). -/
+theorem condSt_sect (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths) (hC : CondSt g)
+    (hK : CondKeep cW g.cond) : CondSt g' := by
+  have hW := hW_of_keep (cB := cB) hK
+  have hle := d.le
+  -- a register `g'.cond` holds as a key or a definition is a key of `g.cond` or fresh
+  have noKey : ∀ x, g.re ≤ x → HoonMap.get g'.cond x = Option.none := fun x hx => by
+    rcases d.cond x with e | ⟨tag, t, -, hs, -⟩
+    · rw [e]; cases e' : HoonMap.get g.cond x with
+      | none => rfl
+      | some w => exact absurd (hC.key x w e') (Nat.not_lt.mpr hx)
+    · exact absurd (hC.key x _ (sectSel_cond hW hs)) (Nat.not_lt.mpr hx)
+  have hend : ∀ (b : Blob) (a : List (Option Nat)) (y : Bool), HoonMap.get g.blocks (if y then o0e else o1e) = some b →
+      b.fin = Termin.hop ⟨a, jn⟩ → BlobIn (· < g'.re) { b with fin := Termin.hop ⟨thX y ths ++ a, jn⟩ } :=
+    fun b a y hb hf => by
+      have B := (hC.regs _ b hb).mono fun _ hx => Nat.lt_of_lt_of_le hx hle
+      refine ⟨B.1, B.2.1, fun x hx => ?_⟩
+      have hB2 := B.2.2; rw [hf] at hB2
+      rcases List.mem_append.mp hx with hx | hx
+      · obtain ⟨t, ht, rfl⟩ := mem_thX hx
+        exact Nat.lt_of_lt_of_le (d.rng t ht).1 hle
+      · exact hB2 x hx
+  refine ⟨fun k v e => ?_, fun k v e => ?_, fun k v e => ?_, fun k b hk => ?_⟩
+  · rcases d.cond k with e' | ⟨tag, t, -, hs, -⟩
+    · rw [e'] at e; exact Nat.lt_of_lt_of_le (hC.key k v e) hle
+    · exact Nat.lt_of_lt_of_le (hC.key k _ (sectSel_cond hW hs)) hle
+  · rcases d.cond k with e' | ⟨tag, t, ht, -, e'⟩
+    · rw [e'] at e; exact Nat.lt_of_lt_of_le (hC.df k v e) hle
+    · rw [e'] at e; cases e; exact (d.rng t ht).2.2
+  · rcases d.cond k with e' | ⟨tag, t, ht, -, e'⟩
+    · rw [e'] at e
+      rcases d.cond v.1 with e2 | ⟨tag2, t2, -, hs2, -⟩
+      · rw [e2]; exact hC.dk k v e
+      · have := hC.dk k v e; rw [sectSel_cond hW hs2] at this; cases this
+    · rw [e'] at e; cases e; exact noKey _ (d.rng t ht).2.1
+  · rw [d.blocks k] at hk
+    split at hk
+    · cases hk; exact hend b1 a1 false d.hb1 d.hf1
+    split at hk
+    · cases hk; exact hend b0 a0 true d.hb0 d.hf0
+    split at hk
+    · cases hk
+      have B := (hC.regs _ bt d.hbt).mono fun _ hx => Nat.lt_of_lt_of_le hx hle
+      refine ⟨fun x hx => ?_, B.2.1, B.2.2⟩
+      rcases List.mem_append.mp hx with hx | hx
+      · obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hx
+        exact (d.rng t ht).2.2
+      · exact B.1 x hx
+    · exact (hC.regs k b hk).mono fun _ hx => Nat.lt_of_lt_of_le hx hle
+
+/-- **The invariant after `+sect`**: the state facts (`condSt_sect`) with the annotation `poisCtx_sectThread`
+gives (its `hW`, `hck`, `hdk` are `hW_of_keep hK`, `hC.key`, `hC.sel_nokey hK`). -/
+theorem PoisSt.sect (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths) (hC : CondSt g)
+    (hK : CondKeep cW g.cond) {Rq' : Nat → Option BrFacts} {ctx' : Nat → BrFacts}
+    {gd' : Nat → Nat → Nat → Bool → Prop} (hP : PoisCtx (renView g'.blocks (vmap g'.cond)) Rq' ctx' gd') :
+    PoisSt g' Rq' ctx' gd' :=
+  ⟨condSt_sect d hC hK, hP⟩
+
+end Sect
+
+end Glue
+end SkaModel
+end Formalization
+
+open Formalization SkaModel Glue in
+#check @Glue.CondSt
+open Formalization SkaModel Glue in
+#check @Glue.CondKeep
+open Formalization SkaModel Glue in
+#check @Glue.CondKeep.refl
+open Formalization SkaModel Glue in
+#check @Glue.CondKeep.trans
+open Formalization SkaModel Glue in
+#check @Glue.condSt_gen0
+open Formalization SkaModel Glue in
+#check @Glue.condSt_of_IL
+open Formalization SkaModel Glue in
+#check @Glue.CondSt.step
+open Formalization SkaModel Glue in
+#check @Glue.CondSt.fresh
+open Formalization SkaModel Glue in
+#check @Glue.proxy_out
+open Formalization SkaModel Glue in
+#check @Glue.vmap_put_fresh
+open Formalization SkaModel Glue in
+#check @Glue.renView_congr
+open Formalization SkaModel Glue in
+#check @Glue.condSt_proxy
+open Formalization SkaModel Glue in
+#check @Glue.PoisSt
+open Formalization SkaModel Glue in
+#check @Glue.upd_eta
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_gen0
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_re
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_proxy
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_emit
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_addOps
+open Formalization SkaModel Glue in
+#check @Glue.hW_of_keep
+open Formalization SkaModel Glue in
+#check @Glue.CondSt.sel_lt
+open Formalization SkaModel Glue in
+#check @Glue.CondSt.sel_nokey
+open Formalization SkaModel Glue in
+#check @Glue.sectThread_descSt
+open Formalization SkaModel Glue in
+#check @Glue.mem_thX
+open Formalization SkaModel Glue in
+#check @Glue.condKeep_sect
+open Formalization SkaModel Glue in
+#check @Glue.condSt_sect
+open Formalization SkaModel Glue in
+#check @Glue.PoisSt.sect
