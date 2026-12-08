@@ -273,18 +273,46 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]
 
+/-- **Growth from every base below the re-pointed labels** (track B28): a run that may re-point the
+goal labels `labs` where `R` holds grows as `GrowR` from every gen `gb` it grew from whose blocks end at
+or below each of those labels (the base of a cons whose parked label the run re-points: the parked
+block is new to the cons).  With no label re-pointed it is `GrowR g0 g1` (`GrowR.toFrom`,
+`GrowFrom.toR`). -/
+def GrowFrom (R : Nat → Prop) (labs : List Nat) (g0 g1 : Gen Map) : Prop :=
+  ∀ gb : Gen Map, GrowR gb g0 → (∀ a ∈ labs, R a → gb.bo ≤ a) → GrowR gb g1
+
+theorem GrowR.toFrom {R : Nat → Prop} {labs : List Nat} {g0 g1 : Gen Map} (h : GrowR g0 g1) :
+    GrowFrom R labs g0 g1 :=
+  fun _ hb _ => hb.trans h
+
+theorem GrowFrom.toR {R : Nat → Prop} {labs : List Nat} {g0 g1 : Gen Map} (h : GrowFrom R labs g0 g1)
+    (hR : ∀ a ∈ labs, ¬ R a) : GrowR g0 g1 :=
+  h g0 (GrowR.refl g0) fun a ha hr => absurd hr (hR a ha)
+
 /-- **`NextG7`'s clauses for any run under `%next`** (track B14), at the goals `E`
 allows: `NextG7` of a nomm is `RunG7` of its `runLC` at every `sup`; the first part of
 a cons whose half is parked behind the second part runs in `RunG7` at flat goals
-(`runOKGen_consG0`'s `Hps`). -/
-abbrev RunG7 (E : Lazy S → Prop) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun)
+(`runOKGen_consG0`'s `Hps`).  Track B28: over the goal labels `R` the run may re-point
+(`RepointG`, `+fork`'s `insertHop`), growing as `GrowFrom R`; `NextG7` is the instance at
+no label, where `GrowFrom` is `GrowR` and the re-point clause is the old `¬ RepointG`. -/
+abbrev RunG7 (R : Nat → Prop) (E : Lazy S → Prop) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun)
     (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
   ∀ {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
     PremG (Map := Map) L th g0 → E L → (∀ e ∈ entries L, TagOK region g0 e.1) →
     run (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
-      (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowFrom R ((entries L).map Prod.fst) g0 g1 ∧
+      (∀ a ∈ (entries L).map Prod.fst, RepointG g0 g1 a → R a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
       TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+
+/-- **`RunG7` at more re-pointable labels** (track B28). -/
+theorem RunG7.monoR {R R' : Nat → Prop} {E : Lazy S → Prop} {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun}
+    {run : CGoalL S → List Nat → CM Map (NextL S)} (h : RunG7 (S := S) (Map := Map) R E lib N P f run)
+    (hR : ∀ L, E L → ∀ a ∈ (entries L).map Prod.fst, R a → R' a) :
+    RunG7 (S := S) (Map := Map) R' E lib N P f run :=
+  fun G hE hT hr =>
+    let ⟨Q, Ru, g, n, r, T, Et⟩ := h G hE hT hr
+    ⟨Q, Ru, fun gb hb hl => g gb hb fun a ha hr => hl a ha (hR _ hE a ha hr),
+      fun a ha hp => hR _ hE a ha (n a ha hp), r, T, Et⟩
 
 /-- **What `[7 p q]` asks of `p`**, at the goals `E` allows (`q`'s
 results): the run meets `RunOKGen`, grows as `GrowU`, re-points no goal
@@ -294,7 +322,7 @@ every goal it is `NextGCS` with `TagCA` (`NextGCS.to7`); at the entry-free
 goals it is `NextGC0` (`NextGC0.to7`, `CompGenClassS.lean`). -/
 abbrev NextG7 (E : Lazy S → Prop) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
     Prop :=
-  ∀ {sup : Option Nomm}, RunG7 (S := S) (Map := Map) E lib N P f (runLC env sup nm)
+  ∀ {sup : Option Nomm}, RunG7 (S := S) (Map := Map) (fun _ => False) E lib N P f (runLC env sup nm)
 
 theorem NextGCS.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : NextGCS (S := S) (Map := Map) lib N env P f nm) (ht : TagCA (S := S) (Map := Map) env nm) :
@@ -302,7 +330,7 @@ theorem NextGCS.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} 
   fun H _ hE hr =>
     let ⟨Q, R, g, n, r, _⟩ := h H hr
     let T := ht H.drop hE hr
-    ⟨Q, R, g, n, r, T.1, T.2⟩
+    ⟨Q, R, g.toFrom, n, r, T.1, T.2⟩
 
 /-- **`[7 p q]` under `%done` or `%pick`** (`pk`): `q` at the goal, `p` in
 `NextG7` at `q`'s results (`E`: any, with `p` in `NextGCS`, since a result
@@ -334,6 +362,7 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
       up := Rq.grow.up hu, clr := hcl.growR Rq.grow, cb := Rq.cfr.below hcb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, T2, E2⟩ := Hp Hp' (hE h1) Eq h2
+  replace gup := gup.toR fun _ _ h => h
   exact ⟨runOKGD_sevenG M Rq Rp (Rq.grow.trans gup) gup.toG (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
     Resp.cl, Resp.ecl, Resp.sa, Tq.trans T2, E2⟩
 

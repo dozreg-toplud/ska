@@ -34,16 +34,24 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-- **A part that re-points no goal entry put ops in front of each goal
 entry's block** (none when the label is not the part's goal's). -/
 theorem cd_front_part {L' : Lazy S} {th' : Jmp} {Q : Wit} {g g' : Gen Map} {n : NextL S}
-    (F : FrameG (Map := Map) L' th' Q g g' n) (N : ∀ a ∈ (entries L').map Prod.fst, ¬ RepointG g g' a)
-    {a : Nat} (ha : a < g.bo) : ∃ F', FrontBlk g g' a F' := by
+    (F : FrameG (Map := Map) L' th' Q g g' n) {a : Nat} (N : a ∈ (entries L').map Prod.fst → ¬ RepointG g g' a)
+    (ha : a < g.bo) : ∃ F', FrontBlk g g' a F' := by
   by_cases hm : a ∈ (entries L').map Prod.fst
   · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
     rcases F.fronts e he with h | h
     · exact h
-    · exact absurd h (N _ hm)
+    · exact absurd h (N hm)
   · refine ⟨[], fun B fin hb => ?_⟩
     rw [F.keep a ha hm, hb]
     rfl
+
+/-- **A label's `hop` block keeps its jump through a part that does not re-point it** (track B28). -/
+theorem cd_lab_part {L' : Lazy S} {th' : Jmp} {Q : Wit} {g g' : Gen Map} {n : NextL S}
+    (F : FrameG (Map := Map) L' th' Q g g' n) {a : Nat} (N : a ∈ (entries L').map Prod.fst → ¬ RepointG g g' a)
+    (ha : a < g.bo) {B : List Pole} {j : Jmp} (hb : HoonMap.get g.blocks a = some ⟨[], B, Termin.hop j⟩) :
+    ∃ B', HoonMap.get g'.blocks a = some ⟨[], B', Termin.hop j⟩ :=
+  let ⟨F', hF⟩ := cd_front_part F N ha
+  ⟨F' ++ B, hF B _ hb⟩
 
 /-- **A block's prefix through `emitted` and `Pref`.** -/
 theorem cd_front_pref {g g' : Gen Map} {b : Blob} {P : Nat → List Pole} (PP : Pref (g.emitted b) g' P) {a : Nat}
@@ -185,13 +193,16 @@ theorem cd_nq_ent (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel g
   · omega
 
 /-- **The frame of the general cons**: from the parts' frames, growth and
-no re-pointing, and the copy's per-label spec at its inputs. -/
+no re-pointing, and the copy's per-label spec at its inputs.  Track B28: the
+first part's growth is asked as the whole's (`G3`, from `g0`), and it may
+re-point its goal's labels that are not the whole's (`Np`: the parked label
+`g0.bo + 1`, new to the whole). -/
 theorem frameG_consG (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0)
     (Fq : FrameG (Map := Map) tel (consJq pk spl th g0.bo) Qq gS g2 nq) (Gq : GrowR gS g2)
     (Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a)
-    (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) (Gp : GrowR g2 g3)
-    (Np : ∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a)
+    (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) (G3 : GrowR g0 g3)
+    (Np : ∀ a ∈ (entries hed).map Prod.fst, RepointG g2 g3 a → g0.bo ≤ a)
     (lup : Raw.LabUniq np.laz) (luq : Raw.LabUniq nq.laz)
     (CR : CopyRunAt (g3.emitted ⟨[], [], Termin.hop np.th⟩) g1 ((g3.bo, np.laz) :: entries np.laz)
       ((g3.bo, nq.laz) :: entries nq.laz) ((g3.bo, nex.laz) :: entries nex.laz))
@@ -213,13 +224,17 @@ theorem frameG_consG (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed te
   have r1 := Fq.re
   have r2 := Fp.re
   have b0 := G.bo
-  have G3 : GrowR g0 g3 := CA.growS.toR.trans (Gq.trans Gp)
   have U3 : UpBelow g3 := G3.up G.up
   have GC : GrowU g3 g1 := (growU_emit (jumpsBelow_hop Fp.lo Fp.hi) U3).trans PPC.growU
   have G1 : GrowR g0 g1 := G3.trans GC.toR
   have CB3 : CondBelow g3 := Fp.cfr.below (Fq.cfr.below (CA.condBelowS G))
   -- the labels
   have hedL := CA.labS G
+  have NpL : ∀ k, k < g0.bo ∨ gS.bo ≤ k → k ∈ (entries hed).map Prod.fst → ¬ RepointG g2 g3 k :=
+    fun k hk hm hr => by
+      have := Np k hm hr
+      obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
+      rcases hedL e he with h | h <;> omega
   have telL : ∀ e ∈ entries tel, e.1 ∈ (entries L).map Prod.fst ∧ e.1 < g0.bo := fun e he => by
     obtain ⟨e0, he0, h0⟩ := List.mem_map.mp (CA.labT e he)
     exact ⟨CA.labT e he, by rw [← h0]; exact (G.goal.lab e0 he0).2.1⟩
@@ -242,7 +257,12 @@ theorem frameG_consG (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed te
       · obtain ⟨e1, he1, h1⟩ := List.mem_map.mp h
         rw [← h1]; have := (telL e1 he1).2; omega
       · exact h.2
-    refine ⟨?_, let ⟨B', h'⟩ := cb_lab_grow Gp lt2 blk; ⟨B', j, h'⟩⟩
+    have hk : e.1 < g0.bo ∨ gS.bo ≤ e.1 := by
+      rcases h with h | h
+      · obtain ⟨e1, he1, h1⟩ := List.mem_map.mp h
+        rw [← h1]; exact Or.inl (telL e1 he1).2
+      · exact Or.inr h.1
+    refine ⟨?_, let ⟨B', h'⟩ := cd_lab_part Fp (NpL _ hk) lt2 blk; ⟨B', j, h'⟩⟩
     rcases h with h | h
     · obtain ⟨e1, he1, h1⟩ := List.mem_map.mp h
       rw [← h1]; exact Or.inl (telL e1 he1).1
@@ -356,8 +376,8 @@ theorem frameG_consG (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed te
     · have := Fq.dreg s vq dq wq r hq' h; exact ⟨by omega, by omega⟩
   · -- the fronts: the copy's, `p`'s, `q`'s and the split's ops
     have la := ltL e he
-    obtain ⟨F2, h2⟩ := cd_front_part Fq Nq (a := e.1) (by omega)
-    obtain ⟨F3, h3⟩ := cd_front_part Fp Np (a := e.1) (by omega)
+    obtain ⟨F2, h2⟩ := cd_front_part Fq (a := e.1) (Nq _) (by omega)
+    obtain ⟨F3, h3⟩ := cd_front_part Fp (a := e.1) (NpL _ (Or.inl la)) (by omega)
     obtain ⟨F1, h1⟩ := CA.frontS G e he
     exact ⟨_, (h1.trans h2).trans h3 |>.trans
       (cd_front_pref PPC (by omega : e.1 ≠ g3.bo))⟩

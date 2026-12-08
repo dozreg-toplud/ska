@@ -36,15 +36,15 @@ variable (S Map)
 /-- **The plumbing of the cons's sure part**: `ConsSemPre` of the cons taken
 apart, from the parts' class facts.  B12: with the first part's half parked
 (`pk`), the split's jump is still `+split`'s block and its half the parked
-one (`parkedHalf`). -/
+one (`parkedHalf`).  Track B28: nothing asked of the first part's growth or
+re-pointing (never read; the parked head may re-point its goal's label). -/
 def ConsSemPreOf (lib : Lib) : Prop :=
   ∀ {pk : Bool} {spl : ConsWay} {L : Lazy S} {th : Jmp} {runp runq : CGoalL S → List Nat → CM Map (NextL S)} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
     ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
     FrameG (Map := Map) tel (consJq pk spl th g0.bo) Qq gS g2 nq → GrowR gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
-    FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowR g2 g3 →
-    (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
+    FrameG (Map := Map) hed nq.th Qp g2 g3 np → ResG (Map := Map) hed g2 g3 np.laz →
     ConsSemPre (Map := Map) lib spl.K L th (consJq false spl th g0.bo) hed (parkedHalf pk hed) tel g0 gS g2 g3 g1
       nq np nex
 
@@ -129,9 +129,9 @@ theorem nextGCS_consGAt (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
   have CP : CopyPreAt (Map := Map) (g3.emitted ⟨[], [], Termin.hop np.th⟩) ((g3.bo, np.laz) :: entries np.laz)
       ((g3.bo, nq.laz) :: entries nq.laz) :=
     cc_copyPreAt_re (emitted_re _ _).symm (copyPreG Rq.toFrameG Rp.toFrameG Pq Pp Resq Resp HA)
-  obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
-    (CopyOKL.runAt CO) CP LD
-  have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
+  obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG (CA.growS.toR.trans (Gq.trans Gp))
+    (fun a ha hr => absurd hr (Np a ha)) Resp.lu Resq.lu (CopyOKL.runAt CO) CP LD
+  have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Resp
   obtain ⟨sem, semB, nec⟩ := semCoreG_consG M (Mp.sub fun _ h => h.1) (Mq.sub fun _ h => h.1) Rq Rp (CA.halfH G).goalReg
     (CA.halfT G).goalReg X (consFill_refl _ _ _ _ _ _ _ _ _)
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp

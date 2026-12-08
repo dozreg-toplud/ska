@@ -539,10 +539,11 @@ first part's front at `o` (`FrontsG`, not re-pointed) under the code's view
 of `o` as the first part's result `np` sees it (`ConsSemPre.viewP`: the
 whole's entry at `o` when the first part keeps it, else `o`'s block, at a
 label that is not `q`'s) makes `ConsFill` (`entA_front_view`,
-`consFill_entA`). -/
+`consFill_entA`).  Track B28: or the first part re-pointed `o` (`+fork`'s
+`insertHop`), and its `FrontRG` at `o` under that same view is the step. -/
 theorem consFill_park {o : Nat} (hjo : jo.args = [])
     (X : ConsSemPre (Map := Map) lib K L th jo (mk Sure.bunt [] [(o, ofSure hs)]) hs tel g0 gS g2 g3 g1 nq np nex)
-    (Sp : FrontsG (Map := Map) Qp false g2 g3 (mk Sure.bunt [] [(o, ofSure hs)]) np) (NR : ¬ RepointG g2 g3 o)
+    (Sp : FrontsG (Map := Map) Qp false g2 g3 (mk Sure.bunt [] [(o, ofSure hs)]) np)
     (hb : HoonMap.get g2.blocks o = some ⟨[], [], Termin.hop jo⟩)
     (l0 : g0.bo ≤ o) (l3 : o < g3.bo) (hq : o ∉ (entries nq.laz).map Prod.fst)
     (hgh : ∀ x, x < g0.re → GoalReg (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) x → GoalReg L x) :
@@ -555,15 +556,34 @@ theorem consFill_park {o : Nat} (hjo : jo.args = [])
   have hnP : NedOK g2.re g3.re (SuOf np.laz) (GoalReg (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S)) ned :=
     fun z hz => (hned.two hz).elim (fun h => Or.inl (by omega))
       (fun h => Or.inr (Or.inr ⟨by omega, fun hg => h.2 (hgh z h.1 hg)⟩))
-  rcases Sp o ho with ⟨F, hF, FP⟩ | ⟨hr, _⟩
+  have e1 : suresAt (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) o = [hs] := by
+    unfold suresAt; rw [eE]; simp [ofSure, sure_mk]
+  rcases Sp o ho with ⟨F, hF, FP⟩ | ⟨hr, FR⟩
   · have E := entA_front_view hF (FP cf (cs_hc hcf re1 X.c3)) hb
       (X.viewP cf hcf c ned σ O gul s0 s hned ag o l0 l3 hq st' t) hnP hq'
-    have e1 : suresAt (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) o = [hs] := by
-      unfold suresAt; rw [eE]; simp [ofSure, sure_mk]
     rw [e1, show gsE false (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) = Need.none from rfl, List.map_nil,
       renJmp_nil _ hjo] at E
     exact E
-  · exact absurd hr NR
+  · obtain ⟨B, fin, hB, FR⟩ := FR
+    rw [hb] at hB
+    cases hB
+    obtain ⟨-, -, F1, o1, -, -, -, hb3, -⟩ := hr
+    have hent : ∀ (st'' : σ) (t'' : Trace), ∃ b, HoonMap.get g3.blocks o = some b ∧
+        EntA lib O c gul st'' t'' ned g3.re (suresAt np.laz o) o (unproxyBlob cf b).body (unproxyBlob cf b).fin
+          s0 s := fun st'' t'' => by
+      have V := X.viewP cf hcf c ned σ O gul s0 s hned ag o l0 l3 hq st'' t''
+      by_cases hk : o ∈ (entries np.laz).map Prod.fst
+      · obtain ⟨B3, th3, hb3', E3⟩ := V.1 hk
+        exact ⟨_, hb3', by simpa only [unproxyBlob, renBlob, renFin] using E3⟩
+      · refine ⟨_, hb3, ?_⟩
+        rw [suresAt_nil hk]
+        exact EntA.ofBlock (A := []) (by rw [V.2 hk, hb3]; rfl) fillSemL_nil_nil
+    have E := FR cf (cs_hc hcf re1 X.c3) lib σ O c gul ned s0 s x dp wp hnP hq'
+      (X.agP cf hcf c ned σ O gul s0 s hned ag) hent st' t
+    simp only [unproxyBlob, renBlob, renFin, List.map_nil] at E
+    rw [e1, show gsE false (mk Sure.bunt [] [(o, ofSure hs)] : Lazy S) = Need.none from rfl,
+      renJmp_nil _ hjo] at E
+    exact E
 
 /-- **`SemG` of the general cons** (B9: at the parts' tones, `cs_goal_cons`;
 the second part pure only where the first's half can fail, `Mq`). -/
