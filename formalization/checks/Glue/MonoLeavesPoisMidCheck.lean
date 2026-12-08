@@ -23,7 +23,13 @@ the branches).  This file tests that candidate invariant:
   ctx not within its requirement, ~ argument with no guard, ctx not derived, a guard that fails a read
   or an edge, a least state not covered]`.
 
-RESULTS: see the `#guard`s at the end (and the track's report). -/
+RESULTS (scratch run `formalization-keep/scratch-2026-12-08/track-h2/h10/Full.lean`, 32 minutes; the guards
+below take `nm1`, 9 and 18 family nomms): `same` everywhere; `tallyM false` at every 4th nomm of `famA` (96
+nomms, 1056 snapshots, 192 with a `~`), `famD` (54, 918, 104), `famE` (48, 816, 192) and `tallyM true` at
+every 8th of the three (99, 1395, 244): every column `0`.  So the annotation exists at every snapshot with
+the requirements and also WITHOUT them (every `~` and its `brn` are emitted inside one `sixNextForkC`, and
+the re-test facts come from `brz` edges already in the view).  Not vacuous: with no guards, exactly the
+snapshots with a `~` fail.  `tallyK` (`PoisCtxKerf`): `0` at `nm1` and at all 792 nomms. -/
 
 namespace Formalization.SkaModel.Glue.MonoLeavesPoisMidCheck
 
@@ -330,14 +336,10 @@ open Formalization.SkaModel.Glue.MonoLeavesPoisonCheck
 open Formalization.SkaModel.Glue.MonoLeavesPoisCtxCheck
 
 -- `[nomms, runs failed, not same, snapshots, with a ~, with a requirement, entry, ~ unguarded, ctx, gd, cover,
--- fails with no guards]`: every column of `checkSnap` is `0`; the requirements are not needed (`false`)
+-- fails with no guards]`: every column of `checkSnap` is `0`, with the requirements (`true`) and without (`false`)
 #guard tallyM true [nm1] == [1, 0, 0, 11, 2, 5, 0, 0, 0, 0, 0, 2]
 #guard tallyM false [nm1] == [1, 0, 0, 11, 2, 5, 0, 0, 0, 0, 0, 2]
-#guard tallyM false (every 64 famA) == [6, 0, 0, 66, 12, 30, 0, 0, 0, 0, 0, 12]
-#guard tallyM false (every 36 famD) == [6, 0, 0, 102, 12, 48, 0, 0, 0, 0, 0, 12]
-#guard tallyM false (every 32 famE) == [6, 0, 0, 102, 24, 48, 0, 0, 0, 0, 0, 24]
+#guard tallyM false (every 128 famA ++ every 72 famD ++ every 64 famE) == [9, 0, 0, 135, 24, 63, 0, 0, 0, 0, 0, 24]
 -- `PoisCtxKerf`: `[nomms, no view, a jump to 0, ctx at o, ~ unguarded, ctx, gd, cover]`
 #guard tallyK [nm1] == [1, 0, 0, 0, 0, 0, 0, 0]
-#guard tallyK (every 32 famA) == [12, 0, 0, 0, 0, 0, 0, 0]
-#guard tallyK (every 18 famD) == [12, 0, 0, 0, 0, 0, 0, 0]
-#guard tallyK (every 16 famE) == [12, 0, 0, 0, 0, 0, 0, 0]
+#guard tallyK (every 64 famA ++ every 36 famD ++ every 32 famE) == [18, 0, 0, 0, 0, 0, 0, 0]
