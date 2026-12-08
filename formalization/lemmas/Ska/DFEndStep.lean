@@ -3,6 +3,7 @@ import lemmas.Ska.RunTreeFrame
 import lemmas.Ska.DownParTreeLeap
 import lemmas.Ska.DownParTreeLeaf
 import lemmas.Ska.SccLoopSoft2Eq
+import lemmas.Ska.MeanRunBond
 
 /-! # The neutral step of the family `DFG` (track O51d)
 
@@ -632,15 +633,78 @@ structure DFSide {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop where
   head : ∀ o c, HoonMap.get s.soft o = some c → ∃ b, HoonMap.get s.g.blocks c.head = some b ∧
     b.fin = Termin.hop (jmp0 o)
 
-/-- **`DFSide` from `DI`** and the four open state facts. -/
+/-- **The block after every soft key is `+soft-bond`'s third hop** (track O51j): a hop to the key passing
+nothing.  With `HeadNext` (every entry's head is the hop after its key, carried by the calculus at `Nw = true`)
+it is `DFSide.head` (`head_of_headHop`).  `+soft-bond` emits it so (`headHop_softBond`); a step keeps it
+when it keeps the block after every soft key (`HeadHop.keep`). -/
+def HeadHop (bl : Map Blob) (sf : Map SoftCall) : Prop :=
+  ∀ k c, HoonMap.get sf k = some c → ∃ b, HoonMap.get bl (k + 1) = some b ∧ b.fin = Termin.hop (jmp0 k)
+
+theorem head_of_headHop {bl : Map Blob} {sf : Map SoftCall} (hN : HeadNext sf) (h : HeadHop bl sf) :
+    ∀ o c, HoonMap.get sf o = some c → ∃ b, HoonMap.get bl c.head = some b ∧ b.fin = Termin.hop (jmp0 o) :=
+  fun o c hc => by rw [hN o c hc]; exact h o c hc
+
+/-- **`HeadHop` is kept** where the block after every soft key keeps its end and the soft map keeps its keys
+(`sf'` within `sf` by key). -/
+theorem HeadHop.keep {bl bl' : Map Blob} {sf sf' : Map SoftCall} (h : HeadHop bl sf)
+    (hk : ∀ k c', HoonMap.get sf' k = some c' → ∃ c, HoonMap.get sf k = some c)
+    (hb : ∀ k c, HoonMap.get sf k = some c → ∀ b, HoonMap.get bl (k + 1) = some b →
+      ∃ b', HoonMap.get bl' (k + 1) = some b' ∧ b'.fin = b.fin) : HeadHop bl' sf' := fun k c' hc' => by
+  obtain ⟨c, hc⟩ := hk k c' hc'
+  obtain ⟨b, hb1, hf⟩ := h k c hc
+  obtain ⟨b', hb', hf'⟩ := hb k c hc b hb1
+  exact ⟨b', hb', hf'.trans hf⟩
+
+/-- **`+soft-bond` leaves `HeadHop`** (track O51j) when every key but its target had it, every block is below
+`bo` (`LabLt`) and the state does not drop: its third hop `h = o + 1` hops to the moved entry's key `o`, and
+the three new blocks are at fresh labels. -/
+theorem headHop_softBond {nex : NextL S} {region : List Nat} {s : GenSf Map} {x : NextL S} {s' : GenSf Map}
+    (e : Comp.softBond nex region s = some (x, s')) (hd : s.g.drop = false) (hl : LabLt s.g)
+    (hB : ∀ k c, k ≠ nex.th.there → HoonMap.get s.soft k = some c →
+      ∃ b, HoonMap.get s.g.blocks (k + 1) = some b ∧ b.fin = Termin.hop (jmp0 k)) :
+    HeadHop s'.g.blocks s'.soft := by
+  unfold Comp.softBond at e
+  obtain ⟨l, s1, e1, e⟩ := sbind_some e
+  obtain ⟨o, s2, e2, e⟩ := sbind_some e
+  obtain ⟨h, s3, e3, e⟩ := sbind_some e
+  obtain ⟨u, s4, e4, e⟩ := sbind_some e
+  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
+  obtain ⟨g1, f1, rfl⟩ := liftS_some e1
+  obtain ⟨g2, f2, rfl⟩ := liftS_some e2
+  obtain ⟨g3, f3, rfl⟩ := liftS_some e3
+  obtain ⟨g4, f4, rfl⟩ := liftS_some e4
+  dsimp only at f2 f3 f4 hc
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨rfl, rfl⟩ := emit_lab f1
+  obtain ⟨rfl, rfl⟩ := emit_lab f2
+  obtain ⟨rfl, rfl⟩ := emit_lab f3
+  obtain ⟨hb4, -, -, -⟩ := setTag_eq f4
+  intro k c0 hc0
+  dsimp only at hc0 ⊢
+  rw [hb4]
+  by_cases hko : k = (s.g.emitted ⟨[], [], Termin.hop nex.th⟩).bo
+  · subst hko
+    refine ⟨_, emitted_get_self _ _ (by simp only [emitted_drop]; exact hd), rfl⟩
+  · rw [HoonMap.get_put, if_neg hko, HoonMap.get_del] at hc0
+    split at hc0
+    · cases hc0
+    · rename_i hne
+      obtain ⟨b, hb, hf⟩ := hB k c0 (fun h' => hne (by first | exact h' | exact h'.symm)) hc0
+      have hlt := hl _ _ hb
+      refine ⟨b, ?_, hf⟩
+      rw [emitted_get_ne _ _ (by simp only [emitted_bo]; omega), emitted_get_ne _ _ (by simp only [emitted_bo]; omega),
+        emitted_get_ne _ _ (by omega)]
+      exact hb
+
+/-- **`DFSide` from `DI`** and the open state facts; track O51j: `head` from `HeadNext` and `HeadHop`. -/
 theorem dfSide_of_DI {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI Gs s)
     (hsoft : ∀ o c, HoonMap.get s.soft o = some c → o < s.g.bo ∧ c.last < s.g.bo ∧ c.plain < s.g.bo)
     (hment : ∀ x b z, HoonMap.get s.g.blocks x = some b →
       BlockRF (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) b) z ∨
         z ∈ blockDefs (post (vOpsL id ((softCalls s.soft).map Prod.snd) x) b) → z < s.g.re)
     (hcond : ∀ r w l, HoonMap.get s.g.cond r = some (w, l) → w < s.g.re)
-    (hhead : ∀ o c, HoonMap.get s.soft o = some c → ∃ b, HoonMap.get s.g.blocks c.head = some b ∧
-      b.fin = Termin.hop (jmp0 o)) : DFSide Gs s where
+    (hN : HeadNext s.soft) (hhop : HeadHop s.g.blocks s.soft) : DFSide Gs s where
   drop := D.rg.drop
   lab := D.rg.lab
   jmp := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
@@ -662,7 +726,7 @@ theorem dfSide_of_DI {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI 
   soft := hsoft
   ment := hment
   cond := hcond
-  head := hhead
+  head := head_of_headHop hN hhop
 
 /-- **The facts (N1)-(N5) of a neutral step** from `g` to `g'` (track O51c section 7.2, as `DFG` reads
 them; PREMISES until the calculus adds them to `NC`), at the stack's tree registers `V` (per label) and
@@ -991,6 +1055,10 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
 #check @SoftSese.grow
 #check @DFSide
 #check @dfSide_of_DI
+#check @HeadHop
+#check @head_of_headHop
+#check @HeadHop.keep
+#check @headHop_softBond
 #check @DFNeu
 #check @defd_unpM_of
 #check @dfG_neutral
