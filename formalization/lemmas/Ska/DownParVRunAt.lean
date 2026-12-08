@@ -235,14 +235,17 @@ def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
     Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
     RunPre (CGoalL.next laz th) s.g s.soft → RunCondV s.g s'.g laz th rid nex
 
-/-- **The body frame of a sub-run** (open as a run fact; EXECUTED, bit `1024` of
-`checks/Ska/DownParCondCheck.lean`, track C8): every `runLCS2` run for a `%next` goal, from `RG` and `RunPre`.
-Track U5: every run of the kind `Rk` (default `runLCS2`). -/
+/-- **The body frame of a sub-run** (EXECUTED, bit `1024` of `checks/Ska/DownParCondCheck.lean`, track C8): every
+`runLCS2` run for a `%next` goal, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).
+Track U9: also from the calculus' start pre (the tree `LL`, its registers `GXl`), which `SixHist` carries at branch
+0's start (track C9t); a theorem (`bodyKeepAt_runLCS2`, `bodyKeepAt_runKH`,
+`Ska/BodyKeepRun.lean`). -/
 def BodyKeepAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (s s' : GenSf Map) (nex : NextL S),
     Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
-    RunPre (CGoalL.next laz th) s.g s.soft → BodyKeep (fun x => x ∈ Labs (entries laz)) s.g s'.g
+    RunPre (CGoalL.next laz th) s.g s.soft → LL laz s.g → GXl s.g.re (sarR laz) →
+    BodyKeep (fun x => x ∈ Labs (entries laz)) s.g s'.g
 
 /-- **The count at `+sect`** (OPEN, track C9k; what `sectCondOK_of_site` asks beyond `CondSite`): at every `+sect`
 as in `DISectCond`, where the end `th0` hops to the join, a list `l` holding every virtual parameter of the
@@ -292,11 +295,11 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
   have hd : s.g.drop = false := D.rg.drop
   refine sectCondOK_of_site hG hVl hVu ?_
   have pre := runPre_of_softAt d0 hsa hh.1 hh.2.1
-  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, -, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
+  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, h0, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
   have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
   have C1 := hrc env snd sup r l1 _ rb rid s3 s4 nex1 hr e4 J.rg4 P1
   have C0 := hrc env snd sup q l0 _ rb rid s4 s nex0 hr e6 J.post1.rg J.pre0
-  have B0 := hbk env snd sup q l0 _ rb s4 s nex0 e6 J.post1.rg J.pre0
+  have B0 := hbk env snd sup q l0 _ rb s4 s nex0 e6 J.post1.rg J.pre0 h0.1 h0.2
   obtain ⟨b0', t0', hb', hf', ht'⟩ := J.hop
   have hb2 : HoonMap.get s.g.blocks s0.g.bo = some b0 := hb
   rw [hb2] at hb'

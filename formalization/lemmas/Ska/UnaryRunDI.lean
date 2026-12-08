@@ -1,5 +1,6 @@
 import lemmas.Ska.UnaryRunMono
 import lemmas.Ska.RawStRunLCH
+import lemmas.Ska.BodyKeepRun
 
 /-!
 # `DownPar` of the whole-subject straight from the steps at `DI` (track U3, 2026-12-07)
@@ -27,7 +28,7 @@ every `+sect` of the whole-subject run), at the cond ghost (`CondCk`: `DIRst` an
 Track U5: `DISectF` at `runKH` is reduced as on the n-ary side (`diSectF_of`, `diSectCond_of`, now over the run
 kind `Rk`), from `RunOK` of the branch runs (`runOKK_runKH`: `runOK_runLCH` lifted, `runOK_liftS`), so
 `UnaryDIOpen` asks the n-ary side's premises: `DISoftAt` (the SAME premise) and `RunCondAt`, `BodyKeepAt`,
-`DISectCount` at `runKH`.
+`DISectCount` at `runKH` (track U9: `BodyKeepAt` is the theorem `bodyKeepAt_runKH`, no longer asked).
 
 Track U6: the three `runKH` premises are EXECUTED on the whole-subject runs (`checks/Ska/SectCountCheck.lean`,
 a stack-aware copy of the run with the calculus' goal stack): `RunCondAt` and `BodyKeepAt` hold at every
@@ -109,22 +110,22 @@ theorem runOK_liftS {r : CGoalL S → List Nat → CM Map (NextL S)} (h : RunOK 
 
 /-- **The whole-subject run's `%6` branch runs meet their post** (track U5): `runOK_runLCH` lifted. -/
 theorem runOKK_runKH : RunOKK (S := S) (Map := Map) runKH :=
-  fun env snd sup q => runOK_liftS (runOK_runLCH env snd true q sup)
+  fun env snd sup q => runOK_liftS (runOK_runLCH (noRing env) snd true q sup)
 
 /-- **What `DownPar` of the whole-subject straight asks** (track U3; track U4: at the cond ghost `CondCk`,
 whose `DIRst` and `hck` are theorems, `diRst_cond`, `ckAny_cond`).  Track U5: its field `mono` (the call blocks
 of `mono` `&` keep `DI`) is the theorem `monoKeep_DI`, and its field `sect` (`DISectF` at `runKH`) is reduced as
 on the n-ary side (`diSectF_of`, `diSectCond_of` at `runOKK_runKH`) to the n-ary side's premises:
 * `soft`: the soft clause where a `%6` arm forks (`DISoftAt`, the SAME premise as the n-ary side's; OPEN);
-* `rc`, `bk`: the run clause and the body frame of the branch runs (`RunCondAt`, `BodyKeepAt` at `runKH`; OPEN,
-  EXECUTED at every sub-run of the 346 unary runs, track U6);
+* `rc`: the run clause of the branch runs (`RunCondAt` at `runKH`; OPEN, EXECUTED at every sub-run of the 346
+  unary runs, track U6);
+* (track U9) no `bk`: the body frame of the branch runs (`BodyKeepAt` at `runKH`) is the theorem `bodyKeepAt_runKH`;
 * `cnt`: the count at `+sect` (`DISectCount` at `runKH`; OPEN, EXECUTED at every `+sect` of those runs with the
   calculus' goal stack, track U6). -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
     Prop where
   soft : DISoftAt (S := S) (Map := Map)
   rc : RunCondAt (S := S) (Map := Map) runKH
-  bk : BodyKeepAt (S := S) (Map := Map) runKH
   cnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)) runKH
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
@@ -134,7 +135,8 @@ theorem downPar_luFin [MapKeys Map] (hO : UnaryDIOpen S Map) {env : CallEnv} (hr
     (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) : Opt.DownPar g.blocks :=
   downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of (diSectF_of hO.soft
-    (diSectCond_of hO.soft hO.rc hO.bk hO.cnt runOKK_runKH) runOKK_runKH)) diRst_cond ckAny_cond) (gen0, CGoalL.done)
+    (diSectCond_of hO.soft hO.rc bodyKeepAt_runKH hO.cnt runOKK_runKH) runOKK_runKH)) diRst_cond ckAny_cond)
+    (gen0, CGoalL.done)
     monoKeep_DI hr h1 h2).dpv
 
 #check @kuStepsGS_DI
