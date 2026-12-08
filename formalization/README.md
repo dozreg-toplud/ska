@@ -13538,6 +13538,19 @@ import only its theorems.  So:
     is `FrontBlk` (read the rest's `FrontLG` at immediates of the subject's parts, from the state after the
     fill), none where the rest forks (`FrontRG`: that is the fork's own front).  So what is left of the parked
     `%6` head is phase F at the parked goal with a `+whole` branch, and the leap into a fork.
+    What the top's `hK.rawNary` (`ClassLeavesH.rawNary`, `Glue/RefSideH.lean`) asks beyond these contracts
+    (RN1's list; nothing here is proved).  The class `FN` of `hK` is the one `LinkedLeft.inFrag.inFragN` holds
+    at: every nomm the no-ring reference compiles n-ary, at every reachable table.  (1) MEMBERSHIP: no theorem
+    takes `D.inl long jets hot b = some nm` to `DirFrag` or to a `HalfAnn` derivation (the 164 compiles and the
+    84 members are executed, `checks/Glue/BakeDirCheck.lean`, `BakeDirDone.lean`); `DirFrag` leaves out the
+    indirect call, the direct call with a key, a soft call (`env.sof`), a callee with a ring or pure, a `q`
+    that is not `[1 k]`, the hints (`%11` static and dynamic, `mean`), `%12`, a `[7 p q]` outside `shapeDeep`;
+    and membership asks `CalleeNec` of every callee, a fact of the callee's own code that no theorem gives.
+    (2) THE BAKE: `DirFrag` and `HalfFrag` are at the empty bake; `DOf`'s bake is `+bake-need` at the bell's
+    sock (`SockB`), so `rawNary` at `bakeN SockB _` asks `BakedLeaves.rawNary` where the bake bakes
+    (`Glue/BakeClass.lean`, not proved at any class).  (3) THE REST OF `DirFrag`: `DirFragDone` (outside
+    `HalfAnn`), `SixLeapCopy`, `SixForkPark` (the parked `%6` heads outside `sixCalm`).  The other three n-ary
+    fields of `hK` (`optInNary`, `entryNary`, `totalNary`) are proved at neither `DirFrag` nor `HalfFrag`.
 38. **The three soft contracts of `LinkedLeft` (`softContract`, `softPess`, `softHinted`): the map** (track S1,
     2026-12-08; no Lean file; report `reports-2026-12-08/track-S1.md` section 3).  NOT from `hK`'s classes:
     `ClassLeavesH.rawNary` (`RawNaryD`) is stated at `finishLFC`, which is `none` at every soft call (`callL`
