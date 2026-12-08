@@ -39,7 +39,7 @@ namespace Glue
 
 open Nock Opt Comp
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] {nn : Bool}
 
 /-! ## Labels and stages -/
 
@@ -99,33 +99,33 @@ theorem GFL.up {K K' : Nat → Nat → Prop} {b r b' r' : Nat} {goal : CGoalL S}
   | pick z o => exact ⟨h.1.up x, h.2.1, h.2.2.1.up x, h.2.2.2⟩
   | done => trivial
 
-theorem invA_congr {K K' : Nat → Nat → Prop} {g : Comp.Gen Map} (h : InvA K g) (e : ∀ l s, K l s ↔ K' l s) :
-    InvA K' g := by
+theorem invA_congr {K K' : Nat → Nat → Prop} {g : Comp.Gen Map} (h : InvA nn K g) (e : ∀ l s, K l s ↔ K' l s) :
+    InvA nn K' g := by
   have : K = K' := funext fun l => funext fun s => propext (e l s)
   subst this; exact h
 
 /-! ## `KPA` -/
 
 /-- **Every run of `m` from a stage extending the base keeps `InvA`.** -/
-structure KPA {α : Type} (K0 : Nat → Nat → Prop) (b0 r0 : Nat)
+structure KPA (nn : Bool) {α : Type} (K0 : Nat → Nat → Prop) (b0 r0 : Nat)
     (P : (Nat → Nat → Prop) → Nat → Nat → α → Prop) (m : CM Map α) : Prop where
-  k : ∀ K g x g', InvA K g → 0 < g.bo → XB K0 b0 r0 K g.bo g.re → m g = some (x, g') →
-    ∃ K', InvA K' g' ∧ XB K g.bo g.re K' g'.bo g'.re ∧ P K' g'.bo g'.re x
+  k : ∀ K g x g', InvA nn K g → 0 < g.bo → XB K0 b0 r0 K g.bo g.re → m g = some (x, g') →
+    ∃ K', InvA nn K' g' ∧ XB K g.bo g.re K' g'.bo g'.re ∧ P K' g'.bo g'.re x
 
 namespace KPA
 
 variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
 
 theorem pure' {α : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop} {a : α}
-    (h : ∀ K b r, XB K0 b0 r0 K b r → P K b r a) : KPA K0 b0 r0 P (pure a : CM Map α) := by
+    (h : ∀ K b r, XB K0 b0 r0 K b r → P K b r a) : KPA nn K0 b0 r0 P (pure a : CM Map α) := by
   constructor; intro K g x g' hI _ hX e; cases e
   exact ⟨K, hI, XB.refl _ _ _, h _ _ _ hX⟩
 
 theorem bind' {α β : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop}
     {Q : (Nat → Nat → Prop) → Nat → Nat → β → Prop} {m : CM Map α} {f : α → CM Map β}
-    (hm : KPA K0 b0 r0 P m)
-    (hf : ∀ a K1 b1 r1, XB K0 b0 r0 K1 b1 r1 → P K1 b1 r1 a → KPA K1 b1 r1 Q (f a)) :
-    KPA K0 b0 r0 Q (m >>= f) := by
+    (hm : KPA nn K0 b0 r0 P m)
+    (hf : ∀ a K1 b1 r1, XB K0 b0 r0 K1 b1 r1 → P K1 b1 r1 a → KPA nn K1 b1 r1 Q (f a)) :
+    KPA nn K0 b0 r0 Q (m >>= f) := by
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨a, g1, e1, e2⟩ := bind_some e
@@ -135,22 +135,22 @@ theorem bind' {α β : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α 
   exact ⟨K2, hI2, X1.trans X2, q2⟩
 
 theorem mono {α : Type} {P Q : (Nat → Nat → Prop) → Nat → Nat → α → Prop} {m : CM Map α}
-    (h : KPA K0 b0 r0 P m) (hpq : ∀ K b r a, P K b r a → Q K b r a) : KPA K0 b0 r0 Q m := by
+    (h : KPA nn K0 b0 r0 P m) (hpq : ∀ K b r a, P K b r a → Q K b r a) : KPA nn K0 b0 r0 Q m := by
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨K', hI', X, p⟩ := h.k K g x g' hI h0 hX e
   exact ⟨K', hI', X, hpq _ _ _ _ p⟩
 
 theorem fail {α : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop} :
-    KPA K0 b0 r0 P (fun _ => Option.none : CM Map α) := by
+    KPA nn K0 b0 r0 P (fun _ => Option.none : CM Map α) := by
   constructor; intro K g x g' _ _ _ h; cases h
 
 theorem crash {α : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop} :
-    KPA K0 b0 r0 P (crashM : CM Map α) := fail
+    KPA nn K0 b0 r0 P (crashM : CM Map α) := fail
 
 theorem ite' {α : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop} (c : Prop) [Decidable c]
-    {a b : CM Map α} (ha : c → KPA K0 b0 r0 P a) (hb : ¬ c → KPA K0 b0 r0 P b) :
-    KPA K0 b0 r0 P (if c then a else b) := by
+    {a b : CM Map α} (ha : c → KPA nn K0 b0 r0 P a) (hb : ¬ c → KPA nn K0 b0 r0 P b) :
+    KPA nn K0 b0 r0 P (if c then a else b) := by
   split
   · exact ha ‹_›
   · exact hb ‹_›
@@ -158,7 +158,7 @@ theorem ite' {α : Type} {P : (Nat → Nat → Prop) → Nat → Nat → α → 
 /-- **A step that leaves the blocks, `drop` and `bo` alone.** -/
 theorem same {α : Type} {m : CM Map α}
     (h : ∀ g x g', m g = some (x, g') → g'.blocks = g.blocks ∧ g'.drop = g.drop ∧ g'.bo = g.bo ∧ g.re ≤ g'.re) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) m := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) m := by
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨e1, e2, e3, e4⟩ := h g x g' e
@@ -169,7 +169,7 @@ theorem same {α : Type} {m : CM Map α}
   · intro o s hk; rw [e3]; exact hI.kin o s hk
 
 /-- **`+re`**: a register at least the base's `re`, below the end's. -/
-theorem re' : KPA K0 b0 r0 (fun _ _ r x => r0 ≤ x ∧ x < r) (re : CM Map Nat) := by
+theorem re' : KPA nn K0 b0 r0 (fun _ _ r x => r0 ≤ x ∧ x < r) (re : CM Map Nat) := by
   constructor
   intro K g x g' hI h0 hX e
   rw [re_apply] at e; cases e
@@ -179,13 +179,13 @@ theorem re' : KPA K0 b0 r0 (fun _ _ r x => r0 ≤ x ∧ x < r) (re : CM Map Nat)
 every split guarded by a `%cel` of its body) and jumps to `FL` labels keeps
 `InvA` with the same annotation; the new label is `FL`. -/
 theorem emit' {b : Blob} (hb : BlockOK b) (hj : ∀ j ∈ getJmps b.fin, FL K0 b0 j.there) :
-    KPA K0 b0 r0 (fun K bo _ o => FL K bo o) (emit b : CM Map Nat) := by
+    KPA nn K0 b0 r0 (fun K bo _ o => FL K bo o) (emit b : CM Map Nat) := by
   constructor
   intro K g x g' hI h0 hX e
   rw [emit_apply] at e; cases e
   have hj' : ∀ j ∈ getJmps b.fin, FL K g.bo j.there := fun j hm => (hj j hm).up hX
   have H := emitA hI h0 (fun _ => False) (fun _ h => h.elim)
-    (fun j hm => ⟨(hj' j hm).1, hb.1 j hm⟩) (fun j hm s hk => absurd hk ((hj' j hm).2 s))
+    (fun j hm => ⟨(hj' j hm).1, fun _ => hb.1 j hm⟩) (fun j hm s hk => absurd hk ((hj' j hm).2 s))
     (fun i p s hp hs => Or.inl (hb.2 i p s hp hs))
   refine ⟨K, invA_congr H (fun l s => by simp), ⟨by simp [Gen.emitted], Nat.le_refl _, fun _ _ _ => Iff.rfl⟩,
     by simp [Gen.emitted], fun s hk => Nat.lt_irrefl _ (hI.kin _ s hk)⟩
@@ -193,7 +193,7 @@ theorem emit' {b : Blob} (hb : BlockOK b) (hj : ∀ j ∈ getJmps b.fin, FL K0 b
 /-- **The lifting lemma for `+add-ops`**: a guarded list in front of the block
 at an `FL` label (not a split block) keeps `InvA`. -/
 theorem addOps' {o : Nat} {ops : List Pole} (hops : GuardedBody ops) (ho : FL K0 b0 o) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (addOps o ops : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (addOps o ops : CM Map Unit) := by
   constructor
   intro K g x g' hI h0 hX e
   have hoK : ∀ s, ¬ K o s := (ho.up hX).2
@@ -212,10 +212,10 @@ theorem addOps' {o : Nat} {ops : List Pole} (hops : GuardedBody ops) (ho : FL K0
     · exact h
     · exact absurd hk (hoK s)
   refine ⟨K, ⟨⟨?_, ?_, hI.ok.zero, ?_, ?_⟩, hI.drop, ?_, hI.kin⟩, XB.refl _ _ _, trivial⟩
-  · intro o' b' hb' j hjm
+  · intro hn o' b' hb' j hjm
     rw [hget] at hb'; split at hb'
-    · cases hb'; exact hI.ok.noNone o b hb j hjm
-    · exact hI.ok.noNone o' b' hb' j hjm
+    · cases hb'; exact hI.ok.noNone hn o b hb j hjm
+    · exact hI.ok.noNone hn o' b' hb' j hjm
   · intro o' b' s hb' hk
     rw [hget] at hb'; split at hb'
     · rename_i eo; subst eo; exact absurd hk (hoK s)
@@ -248,7 +248,7 @@ theorem addOps' {o : Nat} {ops : List Pole} (hops : GuardedBody ops) (ho : FL K0
 /-- **`+mono-try-call`** (`mtl_kpa`): the register to take apart below the
 base's `re`, the two exits `FL` at the base. -/
 theorem mtc {ned : Need} {opt sub pes : Nat} (hs : sub < r0) (ho : FL K0 b0 opt) (hp : FL K0 b0 pes) :
-    KPA K0 b0 r0 (fun K bo _ x => FL K bo x) (monoTryCall ned opt sub pes : CM Map Nat) := by
+    KPA nn K0 b0 r0 (fun K bo _ x => FL K bo x) (monoTryCall ned opt sub pes : CM Map Nat) := by
   constructor
   intro K g x g' hI h0 hX e
   have ho' := ho.up hX
@@ -276,7 +276,7 @@ theorem splitReg_callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (v : L
 /-- **`+simple-next`** under a goal with `FL` jumps: the result jump is `FL`
 and passes no `~`. -/
 theorem kpa_simpleNextL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoalL S} (hg : GFL K0 b0 goal) :
-    KPA K0 b0 r0 (fun K bo _ (n : NextL S) => FL K bo n.th.there ∧ JOK n.th ∧ LzL (FL K bo) n.laz)
+    KPA nn K0 b0 r0 (fun K bo _ (n : NextL S) => FL K bo n.th.there ∧ JOK n.th ∧ LzL (FL K bo) n.laz)
       (simpleNextL goal : CM Map (NextL S)) := by
   cases goal with
   | next laz th => exact KPA.pure' fun K b r X => ⟨hg.1.up X, hg.2.1, hg.2.2.up X⟩
@@ -300,18 +300,18 @@ theorem kpa_simpleNextL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoalL
 whose jump and lazy labels are `FL` and whose jump passes no `~`, `+kerf`
 keeps `InvA` and returns an `FL` block.  `KPA.addOps'` is the step at each
 label, once `+kern-need`'s output is guarded (`kernNeed_guarded`). -/
-def KerfA (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] : Prop :=
+def KerfA (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] (nn : Bool) : Prop :=
   ∀ K0 b0 r0 (nex : NextL S), FL K0 b0 nex.th.there → JOK nex.th → LzL (FL K0 b0) nex.laz →
-    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.1) (kerf nex : CM Map (Nat × Nat))
+    KPA nn K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.1) (kerf nex : CM Map (Nat × Nat))
 
 /-- **The call blocks of the direct call keep `InvA`**: for a goal with `FL`
 jumps, the block `+mono-try-call` returns is `FL`.  Under `%done` no
 `+kerf` runs; under another goal `+kerf` of `+simple-next`'s result is
 `KerfA`. -/
-theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (key : Option Noun)
+theorem kpa_monoBlocks (hk : KerfA S Map nn) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (key : Option Noun)
     (subNed : Need) {goal : CGoalL S} (hg : GFL K0 b0 goal) :
-    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (monoBlocks bl key subNed goal : CM Map (Nat × Nat)) := by
-  have hdone : KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2)
+    KPA nn K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (monoBlocks bl key subNed goal : CM Map (Nat × Nat)) := by
+  have hdone : KPA nn K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2)
       (do
         let subPes ← re
         let opt ← emit ⟨[], [], Termin.jmp bl (flattenNeed subNed)⟩
@@ -324,7 +324,7 @@ theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : N
     refine KPA.bind' (KPA.mtc (lt_up (lt_up hsp.2 X2) X3) (hopt.up X3) hpes) fun o K4 b4 r4 X4 ho => ?_
     exact KPA.pure' fun K b r X => ho.up X
   have hrest : ∀ g : CGoalL S, GFL K0 b0 g →
-      KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (do
+      KPA nn K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (do
         let nex ← simpleNextL g
         let (out, pro) ← kerf nex
         let merged ← re

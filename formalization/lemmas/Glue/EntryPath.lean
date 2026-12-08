@@ -98,7 +98,7 @@ theorem clq_cell {regs : Map (Option Noun)} {f : Termin} {s o : Nat} {j : Jmp} (
 /-- **`EInvP` is kept by every step.** -/
 theorem einvP_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInvP n c.blocks W x) :
     EInvP n c.blocks W y := by
   refine ⟨einv_step hD hR hW hs hx.1, ?_⟩
@@ -144,14 +144,14 @@ theorem einvP_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
 
 theorem einvP_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInvP n c.blocks W x) :
     EInvP n c.blocks W y := by
   induction hs with
   | refl => exact hx
   | step s _ ih => exact ih (einvP_step hD hR hW s hx)
 
-theorem einvP_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} (hW : PoisAnn bl W)
+theorem einvP_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} (hW : PoisAnn (HoonMap.get bl) W)
     {b0 : Blob} (hb0 : HoonMap.get bl 0 = some b0) {vals : List Noun}
     (hn : n ≤ vals.length) (st : σ) (t : Trace) :
     EInvP n bl W (⟨0, b0, [], regsOf vals, t, st⟩ : Cfg σ Map) :=

@@ -39,7 +39,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy Raw
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## The narrower renaming condition -/
 
@@ -60,9 +60,9 @@ theorem wantN_of_cellOut {K : Nat → Nat → Prop} {k : Nat} {b : Blob} {s : Na
   · exact Or.inr (Or.inr ⟨List.mem_of_getElem? hc, hl⟩)
 
 /-- **The renaming path keeps the cell annotation** under `RenAN`. -/
-theorem celAnn_renameN {bs new : Map Blob} {K : Nat → Nat → Prop} {f : Nat → Nat} (hB : BlocksOKA bs K)
+theorem celAnn_renameN {bs new : Map Blob} {K : Nat → Nat → Prop} {f : Nat → Nat} (hB : BlocksOKA nn bs K)
     (hf : RenAN bs K f) (h : renameBlocks bs f = some new) :
-    NoPoison new ∧ CelAnn new (fun l s => ∃ s0, K l s0 ∧ f s0 = s) := by
+    (nn = true → NoPoison new) ∧ CelAnn new (fun l s => ∃ s0, K l s0 ∧ f s0 = s) := by
   have get : ∀ k b', HoonMap.get new k = some b' → ∃ b fin, HoonMap.get bs k = some b ∧
       chaseFin bs f b.fin = some fin ∧ b' = ⟨b.par.map f, b.body.map (renPole f), fin⟩ := by
     intro k b' hk
@@ -76,12 +76,12 @@ theorem celAnn_renameN {bs new : Map Blob} {K : Nat → Nat → Prop} {f : Nat �
   have back : ∀ s0 br j j1, chase bs br j = some j1 → K j1.there s0 → K j.there s0 :=
     fun s0 br j j1 hc hk1 => chase_back bs br (fun l => K l s0) (ann_back hB br s0) j j1 hc hk1
   refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro k b' j' _ hk hj
+  · intro hn k b' j' _ hk hj
     obtain ⟨b, fin, hb, hfin, rfl⟩ := get k b' hk
     obtain ⟨j, hj0, br, j1, hc, rfl⟩ := chaseFin_jmps hfin j' hj
     refine none_not_mem_renJmp (chase_keeps bs br (fun j => Option.none ∉ j.args) (fun k1 b1 t hb1 ht => ?_)
-      j j1 hc (hB.noNone k b hb j hj0))
-    exact hB.noNone k1 b1 hb1 t (by rw [ht]; simp [getJmps])
+      j j1 hc (hB.noNone hn k b hb j hj0))
+    exact hB.noNone hn k1 b1 hb1 t (by rw [ht]; simp [getJmps])
   · rintro k b' s hk ⟨s0, hk0, rfl⟩ hm
     obtain ⟨b, fin, hb, hfin, rfl⟩ := get k b' hk
     obtain ⟨p, hp, ep⟩ := List.mem_map.mp hm
@@ -151,8 +151,8 @@ theorem proxOKN_start {bl : Map Blob} {cond : Map (Nat × List Nat)} {o : Nat} {
     · exact hP.nsk k b hb
 
 /-- **The annotation restricted to registers that are no keys.** -/
-theorem blocksOKA_npN {bl : Map Blob} {cond : Map (Nat × List Nat)} {K : Nat → Nat → Prop} (hB : BlocksOKA bl K)
-    (hP : ProxOKN bl cond) : BlocksOKA bl (fun l s => K l s ∧ HoonMap.get cond s = Option.none) where
+theorem blocksOKA_npN {bl : Map Blob} {cond : Map (Nat × List Nat)} {K : Nat → Nat → Prop} (hB : BlocksOKA nn bl K)
+    (hP : ProxOKN bl cond) : BlocksOKA nn bl (fun l s => K l s ∧ HoonMap.get cond s = Option.none) where
   noNone := hB.noNone
   par := fun o b s hb hk => hB.par o b s hb hk.1
   zero := fun s hk => hB.zero s hk.1
@@ -244,7 +244,7 @@ theorem guardMonoC_plainE (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd
   unfold finishLUCM at hs
   obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
   obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, hfo⟩ := top_kerfA (hD env) hn h1 h2
+  obtain ⟨K, hI, hfo⟩ := top_kerfA (nn := true) (hD env) hn h1 h2
   have P := hP env nm hf nex g1 g2 o sub h1 h2
   dsimp only at hs
   rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
@@ -254,7 +254,7 @@ theorem guardMonoC_plainE (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd
   have P0 := proxOKN_start P hst
   have B1 := blocksOKA_npN (blocksOKA_start hI.ok hfo.2 hst) P0
   have R := celAnn_renameN B1 (renA_proxN P0 _ _) hnew
-  exact ⟨R.1, _, R.2⟩
+  exact ⟨R.1 rfl, _, R.2⟩
 
 /-- **`EntryMono` on `PlainM`** from `KIMid` and the body-local leaf
 `SplitDefEnd` (track D's `optInMono_plain`, `readsInMono_plain`). -/

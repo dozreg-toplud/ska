@@ -40,7 +40,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## The goal fact -/
 
@@ -102,8 +102,8 @@ def RSB {α : Type} (b0 r0 : Nat) (Q : Nat → α → Prop) (m : CM Map α) : Pr
   ∀ (g : Comp.Gen Map) x g', b0 ≤ g.bo → r0 ≤ g.re → m g = some (x, g') → Q g'.re x
 
 theorem KPA.andRB {α : Type} {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop}
-    {Q : Nat → α → Prop} {m : CM Map α} (h : KPA K0 b0 r0 P m) (hq : RSB b0 r0 Q m) :
-    KPA K0 b0 r0 (fun K b r x => P K b r x ∧ Q r x) m := by
+    {Q : Nat → α → Prop} {m : CM Map α} (h : KPA nn K0 b0 r0 P m) (hq : RSB b0 r0 Q m) :
+    KPA nn K0 b0 r0 (fun K b r x => P K b r x ∧ Q r x) m := by
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨K', hI', X, p⟩ := h.k K g x g' hI h0 hX e
@@ -113,9 +113,9 @@ theorem KPA.andRB {α : Type} {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {P : (Na
 
 /-- **A run keeps `InvA` and returns `RN`** for every goal with `FL` jumps
 that meets `GU`. -/
-def RunGX (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+def RunGX (nn : Bool) (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
   ∀ (K0 : Nat → Nat → Prop) b0 r0 (goal : CGoalL S) region, GFL K0 b0 goal → GU r0 goal →
-    KPA K0 b0 r0 RN (run goal region)
+    KPA nn K0 b0 r0 RN (run goal region)
 
 /-- **A run returns a lazy whose tree meets `GXL` and `LabUniq`.** -/
 def RunRX (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
@@ -163,7 +163,7 @@ theorem rs_pastX (env : CallEnv) (cod : Bell → Option Bool) {K0 : Nat → Nat 
 /-- **`+simple-next`** under a goal with `FL` jumps that meets `GU`. -/
 theorem kpa_simpleNextLGX {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoalL S} (hg : GFL K0 b0 goal)
     (hd : GU r0 goal) :
-    KPA K0 b0 r0 (fun K bo r (n : NextL S) => FL K bo n.th.there ∧ JOK n.th ∧ LzL (FL K bo) n.laz ∧
+    KPA nn K0 b0 r0 (fun K bo r (n : NextL S) => FL K bo n.th.there ∧ JOK n.th ∧ LzL (FL K bo) n.laz ∧
       (Raw.GXL r n.laz ∧ Raw.LabUniq n.laz)) (simpleNextL goal : CM Map (NextL S)) := by
   cases goal with
   | next laz th => exact KPA.pure' fun K b r X => ⟨hg.1.up X, hg.2.1, hg.2.2.up X, Raw.gxl_up hd.1 X.2.1, hd.2⟩
@@ -186,10 +186,10 @@ theorem kpa_simpleNextLGX {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoa
 
 /-- The tail of the direct call, with `RunGX` parts. -/
 theorem kpa_callTailGX {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Option Bool)
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunGX rp) (hq : RunGX rq) (p q : Nomm)
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunGX nn rp) (hq : RunGX nn rq) (p q : Nomm)
     (region : List Nat) (laz : Lazy S) (th : Jmp) (hth : FL K0 b0 th.there) (hj : JOK th) (hl : LzL (FL K0 b0) laz)
     (hd : Raw.GXL r0 laz ∧ Raw.LabUniq laz) :
-    KPA K0 b0 r0 RN (do
+    KPA nn K0 b0 r0 RN (do
       let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
         else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
       let nexFol ← pastL cod nexFol p region
@@ -205,12 +205,12 @@ theorem kpa_callTailGX {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell →
   exact kpa_copyL h3 (h2.2.2.up X3)
 
 /-- **The direct call with `mono` `&` keeps `InvA`**, with `RunGX` parts. -/
-theorem kpa_callDMGX (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : RunGX rp) (hq : RunGX rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop}
+theorem kpa_callDMGX (hk : KerfG S Map nn) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunGX nn rp) (hq : RunGX nn rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop}
     {b0 r0 : Nat} {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GU r0 goal) (region : List Nat) :
-    KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+    KPA nn K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
   have hpath : ∀ (key' : Option Noun) (bNed : NeedOrd),
-      KPA K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
+      KPA nn K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
     intro key' bNed
     unfold callPathDM
     refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
@@ -218,7 +218,7 @@ theorem kpa_callDMGX (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     rcases x with ⟨sp, cb⟩
     exact kpa_callTailGX env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _)
       ⟨gxl_reg hx.2, Raw.labUniq_ofSure _⟩
-  have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
+  have hnone : KPA nn K0 b0 r0 RN (match key, env.ring bl, env.need bl with
       | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
       | some k, _, need =>
         match memoNeed (some k) need with
@@ -244,10 +244,10 @@ theorem kpa_callDMGX (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → Li
   | done => exact hnone
 
 /-- **The indirect call keeps `InvA`**, with `RunGX` parts. -/
-theorem kpa_callLIX (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : RunGX rp) (hq : RunGX rq) (p q : Nomm) (sup : Option Nomm) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+theorem kpa_callLIX (hk : KerfG S Map nn) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunGX nn rp) (hq : RunGX nn rq) (p q : Nomm) (sup : Option Nomm) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GU r0 goal) (region : List Nat) :
-    KPA K0 b0 r0 RN (callL env rp rq p q Option.none sup goal region : CM Map (NextL S)) := by
+    KPA nn K0 b0 r0 RN (callL env rp rq p q Option.none sup goal region : CM Map (NextL S)) := by
   unfold callL
   refine KPA.bind' (kpa_simpleNextLG hg hd.gd) fun nex K1 b1 r1 X1 hn => ?_
   refine KPA.bind' (hk K1 b1 r1 nex hn.1 hn.2.1 hn.2.2.1 hn.2.2.2) fun op K2 b2 r2 X2 hop => ?_
@@ -269,14 +269,14 @@ section arms
 
 variable (env : CallEnv) (sup : Option Nomm)
 
-theorem runGX_n0 (ax : Nat) : RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n0 ax)) :=
+theorem runGX_n0 (ax : Nat) : RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n0 ax)) :=
   fun K0 b0 r0 goal region hg hd => runG_n0 env sup ax K0 b0 r0 goal region hg hd.gd
 
-theorem runGX_n1 (k : Noun) : RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n1 k)) :=
+theorem runGX_n1 (k : Noun) : RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n1 k)) :=
   fun K0 b0 r0 goal region hg hd => runG_n1 env sup k K0 b0 r0 goal region hg hd.gd
 
-theorem runGX_n3 {p : Nomm} (ih : RunGX (runLCM (S := S) (Map := Map) env true sup p)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n3 p)) := by
+theorem runGX_n3 {p : Nomm} (ih : RunGX nn (runLCM (S := S) (Map := Map) env true sup p)) :
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n3 p)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   cases goal with
@@ -305,8 +305,8 @@ theorem runGX_n3 {p : Nomm} (ih : RunGX (runLCM (S := S) (Map := Map) env true s
       (fl_two rfl (hx.1.up X2) (hx.2.up X2))) fun oc K3 b3 r3 X3 hoc => ?_
     exact ih _ _ _ _ _ (gfl_next hoc (jok_jmp0 _) (lzL_ofSure _ _)) (gu_reg (lt_up hr.2 X3))
 
-theorem runGX_n4 {p : Nomm} (ih : RunGX (runLCM (S := S) (Map := Map) env true sup p)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n4 p)) := by
+theorem runGX_n4 {p : Nomm} (ih : RunGX nn (runLCM (S := S) (Map := Map) env true sup p)) :
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n4 p)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   cases goal with
@@ -337,10 +337,10 @@ theorem runGX_n4 {p : Nomm} (ih : RunGX (runLCM (S := S) (Map := Map) env true s
       exact ih _ _ _ _ _ (gfl_next ho (jok_jmp0 _) (lzL_ofSure _ _)) (gu_reg (lt_up harg.2 X4))
 
 /-- The two runs, `+past` and `+copy` of `%5` and of the indirect tail. -/
-theorem kpa_twoRegsX {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env true sup p))
-    (ihq : RunGX (runLCM (S := S) (Map := Map) env true sup q)) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+theorem kpa_twoRegsX {p q : Nomm} (ihp : RunGX nn (runLCM (S := S) (Map := Map) env true sup p))
+    (ihq : RunGX nn (runLCM (S := S) (Map := Map) env true sup q)) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {rp rq o : Nat} (hrp : rp < r0) (hrq : rq < r0) (ho : FL K0 b0 o) (region : List Nat) :
-    KPA K0 b0 r0 RN (do
+    KPA nn K0 b0 r0 RN (do
       let nexq ← runLCM env true sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
       let nexq ← pastL env.cod nexq p region
       let nexp ← runLCM env true sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
@@ -352,9 +352,9 @@ theorem kpa_twoRegsX {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env
     fun n3 K3 b3 r3 X3 h3 => ?_
   exact kpa_copyL h3 (h2.2.2.up X3)
 
-theorem runGX_n5 {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env true sup p))
-    (ihq : RunGX (runLCM (S := S) (Map := Map) env true sup q)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n5 p q)) := by
+theorem runGX_n5 {p q : Nomm} (ihp : RunGX nn (runLCM (S := S) (Map := Map) env true sup p))
+    (ihq : RunGX nn (runLCM (S := S) (Map := Map) env true sup q)) :
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n5 p q)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   refine KPA.bind' KPA.re' fun rp K1 b1 r1 X1 hrp => ?_
@@ -380,18 +380,18 @@ theorem runGX_n5 {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env tru
       obtain ⟨z, o'⟩ := x
       exact KPA.emit' (blockOK_nil _ _ (jok_two rfl (jok_jmp0 _) (jok_jmp0 _))) (fl_two rfl hx.1 hx.2)
 
-theorem runGX_n7 {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env true sup p))
-    (ihq : RunGX (runLCM (S := S) (Map := Map) env true (some p) q))
+theorem runGX_n7 {p q : Nomm} (ihp : RunGX nn (runLCM (S := S) (Map := Map) env true sup p))
+    (ihq : RunGX nn (runLCM (S := S) (Map := Map) env true (some p) q))
     (dq : RunRX (runLCM (S := S) (Map := Map) env true (some p) q)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n7 p q)) := by
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n7 p q)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   refine KPA.bind' (KPA.andRB (ihq _ _ _ _ _ hg hd) (dq _ _ _ _ _ hg hd)) fun nex K1 b1 r1 X1 hn => ?_
   exact ihp _ _ _ _ _ (gfl_next hn.1.1 hn.1.2.1 hn.1.2.2) hn.2
 
-theorem runGX_cons {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env true sup p))
-    (ihq : RunGX (runLCM (S := S) (Map := Map) env true sup q)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.cons p q)) := by
+theorem runGX_cons {p q : Nomm} (ihp : RunGX nn (runLCM (S := S) (Map := Map) env true sup p))
+    (ihq : RunGX nn (runLCM (S := S) (Map := Map) env true sup q)) :
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.cons p q)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   refine KPA.bind' (P := fun K b r (goal' : CGoalL S) => GFL K b goal' ∧ GU r goal') ?_
@@ -430,9 +430,9 @@ theorem runGX_cons {p q : Nomm} (ihp : RunGX (runLCM (S := S) (Map := Map) env t
     exact kpa_copyL h1 (h2'.2.2.up X6)
   | done => exact KPA.fail
 
-theorem runGX_n10 {a : Nat} {v q : Nomm} (ihv : RunGX (runLCM (S := S) (Map := Map) env true sup v))
-    (ihq : RunGX (runLCM (S := S) (Map := Map) env true sup q)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n10 a v q)) := by
+theorem runGX_n10 {a : Nat} {v q : Nomm} (ihv : RunGX nn (runLCM (S := S) (Map := Map) env true sup v))
+    (ihq : RunGX nn (runLCM (S := S) (Map := Map) env true sup q)) :
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n10 a v q)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   refine KPA.bind' (kpa_simpleNextLGX hg hd) fun nex K1 b1 r1 X1 hn => ?_
@@ -451,9 +451,9 @@ theorem runGX_n10 {a : Nat} {v q : Nomm} (ihv : RunGX (runLCM (S := S) (Map := M
   exact kpa_copyL h1 (h2'.2.2.up X6)
 
 theorem runGX_n2 {p q : Nomm} (info : Option (Bell × Option Noun))
-    (ihp : RunGX (runLCM (S := S) (Map := Map) env true sup p))
-    (ihq : RunGX (runLCM (S := S) (Map := Map) env true sup q)) :
-    RunGX (runLCM (S := S) (Map := Map) env true sup (Nomm.n2 p q info)) := by
+    (ihp : RunGX nn (runLCM (S := S) (Map := Map) env true sup p))
+    (ihq : RunGX nn (runLCM (S := S) (Map := Map) env true sup q)) :
+    RunGX nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n2 p q info)) := by
   intro K0 b0 r0 goal region hg hd
   simp only [runLCM]
   cases info with
@@ -470,7 +470,7 @@ end arms
 for a goal with `FL` jumps that meets `GU`, and returns a `RN` result: no
 hypothesis (track D's `kimidX_noSix` in place of the false `KIMid`). -/
 theorem runGX_lcm (env : CallEnv) :
-    ∀ (nm : Nomm), NoSixC nm → ∀ sup, RunGX (runLCM (S := S) (Map := Map) env true sup nm)
+    ∀ (nm : Nomm), NoSixC nm → ∀ sup, RunGX nn (runLCM (S := S) (Map := Map) env true sup nm)
   | Nomm.cons p q, h, sup => runGX_cons env sup (runGX_lcm env p h.1 sup) (runGX_lcm env q h.2 sup)
   | Nomm.n0 ax, _, sup => runGX_n0 env sup ax
   | Nomm.n1 k, _, sup => runGX_n1 env sup k
@@ -494,7 +494,7 @@ without annotation (no hypothesis: `runGX_lcm`, `kimidX_noSix`). -/
 theorem top_kerfAX (env : CallEnv) {nm : Nomm} (hn : NoSixC nm) {nex : NextL S}
     {g1 g2 : Comp.Gen Map} {o sub : Nat}
     (h1 : runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1))
-    (h2 : kerf nex g1 = some ((o, sub), g2)) : ∃ K, InvA K g2 ∧ FL K g2.bo o := by
+    (h2 : kerf nex g1 = some ((o, sub), g2)) : ∃ K, InvA nn K g2 ∧ FL K g2.bo o := by
   obtain ⟨K1, hI1, X1, hR1⟩ := (runGX_lcm env nm hn Option.none (fun _ _ => False) 1 0 CGoalL.done [] trivial
     ⟨trivial, trivial⟩).k _ gen0 nex g1 invA_gen0 (by simp [gen0]) (XB.refl _ _ _) h1
   have hx := (Raw.kimidX_noSix (S := S) (Map := Map) env).run nm Option.none hn CGoalL.done [] gen0 g1 nex
@@ -507,19 +507,19 @@ theorem top_kerfAX (env : CallEnv) {nm : Nomm} (hn : NoSixC nm) {nex : NextL S}
 
 /-- **`TopKerfA` at `runLCM env true ~` on `NoSixC`** (track H2's form of
 `top_kerfAX`). -/
-theorem topKerfA_lcm (env : CallEnv) : TopKerfA S Map (runLCM env true Option.none) NoSixC :=
+theorem topKerfA_lcm (env : CallEnv) : TopKerfA S Map nn (runLCM env true Option.none) NoSixC :=
   fun _ hn _ _ _ _ _ h1 h2 => top_kerfAX env hn h1 h2
 
 /-- **`GuardMonoC` on code with calls and no `%6`**, from the final pass
 `StraightA` alone (no `KIMid`). -/
-theorem guardMonoC_noSixX (hT : ∀ env, StraightA S Map (runLCM env true Option.none) NoSixC) :
+theorem guardMonoC_noSixX (hT : ∀ env, StraightA S Map true (runLCM env true Option.none) NoSixC) :
     GuardMonoC S Map NoSixM :=
-  fun env _ _ _ _ hf hs => guard_finishLUR (topKerfA_lcm env) (hT env) hf hs
+  fun env _ _ _ _ hf hs => (guard_finishLUR (topKerfA_lcm env) (hT env) hf hs).imp_left (· rfl)
 
 /-- **`EntryMono` on code with calls and no `%6`** from track D's two
 leaves and `StraightA` (no `KIMid`). -/
 theorem entryMono_noSixX (lib : Lib) (hO : OptInMono S Map NoSixM) (hR : ReadsInMono S Map NoSixM)
-    (hT : ∀ env, StraightA S Map (runLCM env true Option.none) NoSixC) : EntryMono S Map lib NoSixM :=
+    (hT : ∀ env, StraightA S Map true (runLCM env true Option.none) NoSixC) : EntryMono S Map lib NoSixM :=
   entryMono_of lib hO hR (guardMonoC_noSixX hT)
 
 end Glue

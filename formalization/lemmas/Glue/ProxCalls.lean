@@ -37,7 +37,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy Raw
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-- **Leaf (track D)**: after the top run `R` and its `+kerf` on a nomm of
 `C`, no key of `cond` has a definition (D's leaf: `R = runLCM env true ~`,
@@ -84,7 +84,7 @@ theorem proxEndC_of {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C
 /-- **`StraightA` from the two leaves** (track H2), at any run and class: the
 final pass on `ProxOKN` (`blocksOKA_npN`, `renA_proxN`, `celAnn_renameN`). -/
 theorem straightA_keys {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
-    (hK : KeyUndefC S Map R C) (hN : NskEndC S Map R C) : StraightA S Map R C := by
+    (hK : KeyUndefC S Map R C) (hN : NskEndC S Map R C) : StraightA S Map nn R C := by
   intro nm hn nex g1 g2 o sub c K h1 h2 hI hfo hs
   have P := proxEndC_of hK hN hn h1 h2
   rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
@@ -100,8 +100,8 @@ theorem straightA_keys {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)}
 theorem guardMonoC_noSixN (hD : ∀ env, KIMid S Map env)
     (hK : ∀ env, KeyUndefC S Map (runLCM env true Option.none) NoSixC)
     (hN : ∀ env, NskEndC S Map (runLCM env true Option.none) NoSixC) : GuardMonoC S Map NoSixM :=
-  fun env _ _ _ _ hf hs => guard_finishLUR (fun _ hn _ _ _ _ _ h1 h2 => top_kerfA (hD env) hn h1 h2)
-    (straightA_keys (hK env) (hN env)) hf hs
+  fun env _ _ _ _ hf hs => (guard_finishLUR (nn := true) (fun _ hn _ _ _ _ _ h1 h2 => top_kerfA (hD env) hn h1 h2)
+    (straightA_keys (hK env) (hN env)) hf hs).imp_left (· rfl)
 
 /-- **`EntryMono` on `NoSixM`** from track D's `OptInMono`, `ReadsInMono`,
 `KIMid`, `KeyUndefC` and track G's `NskEndC`. -/

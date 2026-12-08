@@ -23,7 +23,8 @@ them.  `guardMonoC_fragX`: on `FragX` the new guard leaf is the old one
 
 ## The all-blocks form for the run-level induction
 
-`BlocksOKA bl K`: every block passes no `~`, `K` names no parameter and
+`BlocksOKA nn bl K`: if `nn` (track H6: `false` where `+sect` threads, whose join
+parameters get `~`) every block passes no `~`, `K` names no parameter and
 nothing at `0`, every edge of EVERY block into a label with `K _ s` is a
 `ClqYes` or a `CellOut`, and every split is guarded by a `%cel` of the body
 or by `K`.  `celAnn_of_blocksOKA`, `noPoison_of_blocksOKA`; `BlocksOK` is
@@ -44,7 +45,7 @@ namespace Glue
 open Nock Opt
 
 variable {Map : Type → Type} [HoonMap Map] [Comp.HoonMapKeys Map] [Opt.MapKeys Map]
-variable {S : Type} [Comp.HoonSet S]
+variable {S : Type} [Comp.HoonSet S] {nn : Bool}
 
 /-! ## The leaves -/
 
@@ -106,8 +107,8 @@ theorem entryNary_of (lib : Lib) {FN : NaryClass} (hO : OptInNary S Map FN) (hR 
 /-! ## The all-blocks form -/
 
 /-- **The all-blocks form with a cell annotation.** -/
-structure BlocksOKA (bl : Map Blob) (K : Nat → Nat → Prop) : Prop where
-  noNone : ∀ o b, HoonMap.get bl o = some b → ∀ j ∈ getJmps b.fin, Option.none ∉ j.args
+structure BlocksOKA (nn : Bool) (bl : Map Blob) (K : Nat → Nat → Prop) : Prop where
+  noNone : nn = true → ∀ o b, HoonMap.get bl o = some b → ∀ j ∈ getJmps b.fin, Option.none ∉ j.args
   par : ∀ o b s, HoonMap.get bl o = some b → K o s → s ∉ b.par
   zero : ∀ s, ¬ K 0 s
   edge : ∀ o b j s, HoonMap.get bl o = some b → j ∈ getJmps b.fin → K j.there s →
@@ -117,18 +118,18 @@ structure BlocksOKA (bl : Map Blob) (K : Nat → Nat → Prop) : Prop where
       ∀ l, j < l → l < i → ∀ q, b.body[l]? = some q → aliasDst q ≠ some s) ∨
     (K o s ∧ NoWriteBefore b.body i s)
 
-theorem noPoison_of_blocksOKA {bl : Map Blob} {K : Nat → Nat → Prop} (h : BlocksOKA bl K) : NoPoison bl :=
-  fun o b j _ hb hj => h.noNone o b hb j hj
+theorem noPoison_of_blocksOKA {bl : Map Blob} {K : Nat → Nat → Prop} (h : BlocksOKA true bl K) : NoPoison bl :=
+  fun o b j _ hb hj => h.noNone rfl o b hb j hj
 
-theorem celAnn_of_blocksOKA {bl : Map Blob} {K : Nat → Nat → Prop} (h : BlocksOKA bl K) : CelAnn bl K where
+theorem celAnn_of_blocksOKA {bl : Map Blob} {K : Nat → Nat → Prop} (h : BlocksOKA nn bl K) : CelAnn bl K where
   par := h.par
   zero := h.zero
   edge := fun o b j s _ hb hj hk => h.edge o b j s hb hj hk
   split := fun o b i p s _ hb hp hs => h.split o b hb i p s hp hs
 
 /-- **`BlocksOK` is the all-blocks form with no annotation.** -/
-theorem blocksOKA_of_blocksOK {bl : Map Blob} (h : BlocksOK bl) : BlocksOKA bl (fun _ _ => False) where
-  noNone := fun o b hb => (h o b hb).1
+theorem blocksOKA_of_blocksOK {bl : Map Blob} (h : BlocksOK bl) : BlocksOKA nn bl (fun _ _ => False) where
+  noNone := fun _ o b hb => (h o b hb).1
   par := fun _ _ _ _ hk => hk.elim
   zero := fun _ hk => hk
   edge := fun _ _ _ _ _ _ hk => hk.elim

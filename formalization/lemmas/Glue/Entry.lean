@@ -682,14 +682,16 @@ theorem poleReads_any {gul : Noun} {p : Pole} {k : Nat} (hk : k ∈ poleReads gu
 
 /-- **The poison certificate**: `W o F P` (facts `F` and registers `P` that may hold `~` at the entry
 of block `o`) covers the entry, keeps `~` off every real read, and is closed under every edge that
-the facts allow (the pass of the edge's arguments into the target's parameters). -/
-structure PoisAnn (bl : Map Blob) (W : Nat → BrFacts → (Nat → Prop) → Prop) : Prop where
+the facts allow (the pass of the edge's arguments into the target's parameters).  The blocks are a
+lookup `bl` (`HoonMap.get` of the code; track H6: also the raw state renamed with no chase,
+`renView`, which `poisAnn_rename` carries to the finished code). -/
+structure PoisAnn (bl : Nat → Option Blob) (W : Nat → BrFacts → (Nat → Prop) → Prop) : Prop where
   start : W 0 (fun _ => Option.none) (fun _ => False)
-  body : ∀ o F P b i p r, W o F P → HoonMap.get bl o = some b → b.body[i]? = some p → r ∈ poleReads (A 1) p →
+  body : ∀ o F P b i p r, W o F P → bl o = some b → b.body[i]? = some p → r ∈ poleReads (A 1) p →
     ¬ poisAt b.body P i r
-  fin : ∀ o F P b r, W o F P → HoonMap.get bl o = some b → r ∈ finReads b.fin → ¬ poisAt b.body P b.body.length r
-  edge : ∀ o F P b j bo bt, W o F P → HoonMap.get bl o = some b → (j, bo) ∈ edgeOuts b.fin →
-    Consistent (factAt b.body b.body.length F) bo → HoonMap.get bl j.there = some bt →
+  fin : ∀ o F P b r, W o F P → bl o = some b → r ∈ finReads b.fin → ¬ poisAt b.body P b.body.length r
+  edge : ∀ o F P b j bo bt, W o F P → bl o = some b → (j, bo) ∈ edgeOuts b.fin →
+    Consistent (factAt b.body b.body.length F) bo → bl j.there = some bt →
     ∃ F' P', W j.there F' P' ∧
       (∀ r v, F' r = some v → PassFact (addFact (factAt b.body b.body.length F) bo) bt.par j.args r v) ∧
       ∀ q, PassPois (poisAt b.body P b.body.length) bt.par j.args q → P' q
@@ -699,7 +701,7 @@ def noPoisW (bl : Map Blob) : Nat → BrFacts → (Nat → Prop) → Prop :=
   fun o F P => Reach bl o ∧ F = (fun _ => Option.none) ∧ P = fun _ => False
 
 /-- **`NoPoison` is the certificate with no facts and no `~`** at the reachable blocks. -/
-theorem poisAnn_of_noPoison {bl : Map Blob} (h : NoPoison bl) : PoisAnn bl (noPoisW bl) where
+theorem poisAnn_of_noPoison {bl : Map Blob} (h : NoPoison bl) : PoisAnn (HoonMap.get bl) (noPoisW bl) where
   start := ⟨Reach.zero, rfl, rfl⟩
   body := fun o F P b i p r hW _ _ _ => by
     obtain ⟨-, -, rfl⟩ := hW; exact poisAt_false (fun _ h => h) i r
@@ -763,7 +765,7 @@ theorem reads_present {n : Nat} {bl : Map Blob} (hD : DefFirst bl) (hR : Compile
     · exact hpast r (Or.inr h)
   · exact hpast r (Or.inl hn)
 
-theorem einv_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} (hW : PoisAnn bl W)
+theorem einv_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} (hW : PoisAnn (HoonMap.get bl) W)
     {b0 : Blob} (hb0 : HoonMap.get bl 0 = some b0) {vals : List Noun}
     (hn : n ≤ vals.length) (st : σ) (t : Trace) :
     EInv n bl W (⟨0, b0, [], regsOf vals, t, st⟩ : Cfg σ Map) := by
@@ -782,7 +784,7 @@ theorem einv_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → P
 /-- **`EInv` is kept by every step.** -/
 theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInv n c.blocks W x) :
     EInv n c.blocks W y := by
   obtain ⟨p, b, i, hB, hb, hfin, hbody, ⟨F, P, hWF, hpois⟩, hpast, hph⟩ := hx
@@ -896,7 +898,7 @@ theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n
 
 theorem einv_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInv n c.blocks W x) :
     EInv n c.blocks W y := by
   induction hs with
@@ -920,7 +922,7 @@ theorem einv_present {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat →
 
 /-- **A real read reads a value**: in the file, and no poison by the certificate. -/
 theorem einv_read {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} {gul : Noun}
-    (hD : DefFirst bl) (hR : Compiler.ReadsIn n bl) (hW : PoisAnn bl W) {y : Cfg σ Map} (hy : EInv n bl W y)
+    (hD : DefFirst bl) (hR : Compiler.ReadsIn n bl) (hW : PoisAnn (HoonMap.get bl) W) {y : Cfg σ Map} (hy : EInv n bl W y)
     (hp : y.params = []) (hq : y.b.par = []) {k : Nat}
     (hk : (∃ p rest, y.b.body = p :: rest ∧ k ∈ poleReads gul p) ∨ (y.b.body = [] ∧ k ∈ finReads y.b.fin)) :
     ∃ v, read k y.regs = some v := by

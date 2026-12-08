@@ -31,11 +31,11 @@ namespace Glue
 
 open Nock Opt Comp
 
-variable {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map]
+variable {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] {nn : Bool}
 
 /-- **The state invariant of a run with path-guarded splits.** -/
-structure InvA (K : Nat → Nat → Prop) (g : Comp.Gen Map) : Prop where
-  ok : BlocksOKA g.blocks K
+structure InvA (nn : Bool) (K : Nat → Nat → Prop) (g : Comp.Gen Map) : Prop where
+  ok : BlocksOKA nn g.blocks K
   drop : g.drop = false
   below : ∀ o b, HoonMap.get g.blocks o = some b → o < g.bo ∧ ∀ j ∈ getJmps b.fin, j.there < g.bo
   kin : ∀ o s, K o s → o < g.bo
@@ -47,24 +47,24 @@ theorem cellOut_mono {K K' : Nat → Nat → Prop} (hK : ∀ l s, K l s → K' l
   · exact Or.inr h
 
 /-- **`+emit` with the annotation.** -/
-theorem emitA {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA K g) (h0 : 0 < g.bo) {b : Blob}
+theorem emitA {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA nn K g) (h0 : 0 < g.bo) {b : Blob}
     (S : Nat → Prop) (hpar : ∀ s, S s → s ∉ b.par)
-    (hj : ∀ j ∈ getJmps b.fin, j.there < g.bo ∧ Option.none ∉ j.args)
+    (hj : ∀ j ∈ getJmps b.fin, j.there < g.bo ∧ (nn = true → Option.none ∉ j.args))
     (he : ∀ j ∈ getJmps b.fin, ∀ s, K j.there s →
       ClqYes b.fin s j.there ∨ CellOut (fun l s => K l s ∨ (l = g.bo ∧ S s)) g.bo b s)
     (hs : ∀ i p s, b.body[i]? = some p → splitReg p = some s →
       (∃ j : Nat, j < i ∧ b.body[j]? = some (Pole.cel s) ∧
         ∀ l, j < l → l < i → ∀ q, b.body[l]? = some q → aliasDst q ≠ some s) ∨
       (S s ∧ NoWriteBefore b.body i s)) :
-    InvA (fun l s => K l s ∨ (l = g.bo ∧ S s)) (g.emitted b) := by
+    InvA nn (fun l s => K l s ∨ (l = g.bo ∧ S s)) (g.emitted b) := by
   have hget : ∀ o, HoonMap.get (g.emitted b).blocks o = if o = g.bo then some b else HoonMap.get g.blocks o := by
     intro o; simp only [Gen.emitted, hI.drop, Bool.false_eq_true, if_false]; rw [HoonMap.get_put]
   have hsub : ∀ l s, K l s → K l s ∨ (l = g.bo ∧ S s) := fun l s h => Or.inl h
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-  · intro o b' hb' j hjm
+  · intro hn o b' hb' j hjm
     rw [hget] at hb'; split at hb'
-    · cases hb'; exact (hj j hjm).2
-    · exact hI.ok.noNone o b' hb' j hjm
+    · cases hb'; exact (hj j hjm).2 hn
+    · exact hI.ok.noNone hn o b' hb' j hjm
   · intro o b' s hb' hk
     rw [hget] at hb'; split at hb'
     · rename_i e; cases hb'
@@ -116,15 +116,15 @@ theorem emitA {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA K g) (h0 
     · simp only [Gen.emitted]; omega
 
 /-- What a run of `monoTryLoop` ends in. -/
-def MtlPost (K : Nat → Nat → Prop) (g : Comp.Gen Map) (x : Nat) (g' : Comp.Gen Map) : Prop :=
-  ∃ K', InvA K' g' ∧ x < g'.bo ∧ (∀ s, ¬ K' x s) ∧ (∀ l s, l < g.bo → (K' l s ↔ K l s)) ∧
+def MtlPost (nn : Bool) (K : Nat → Nat → Prop) (g : Comp.Gen Map) (x : Nat) (g' : Comp.Gen Map) : Prop :=
+  ∃ K', InvA nn K' g' ∧ x < g'.bo ∧ (∀ s, ¬ K' x s) ∧ (∀ l s, l < g.bo → (K' l s ↔ K l s)) ∧
     g.bo ≤ g'.bo ∧ g.re ≤ g'.re
 
 theorem getJmps_hop (j : Jmp) : getJmps (Termin.hop j) = [j] := rfl
 theorem getJmps_clq (r : Nat) (z w : Jmp) : getJmps (Termin.clq r z w) = [z, w] := rfl
 
 /-- The split block of a pair or a `%both`, then its `%clq` block. -/
-theorem mtl_tail {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA K g) (h0 : 0 < g.bo)
+theorem mtl_tail {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA nn K g) (h0 : 0 < g.bo)
     {r rh oh fail : Nat} (hrh : r ≠ rh) (hoh : oh < g.bo) (hkoh : ∀ s, ¬ K oh s) (hf : fail < g.bo)
     (hkf : ∀ s, ¬ K fail s) (extra : List Pole) (hex : ∀ q ∈ extra, splitReg q = Option.none)
     (rt : Nat) :
@@ -132,9 +132,9 @@ theorem mtl_tail {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA K g) (
     let K1 := fun l s => K l s ∨ (l = g.bo ∧ s = r)
     let g1 := g.emitted b1
     let b2 : Blob := ⟨[], [], Termin.clq r (jmp0 g.bo) (jmp0 fail)⟩
-    InvA (fun l s => K1 l s ∨ (l = g1.bo ∧ False)) (g1.emitted b2) := by
+    InvA nn (fun l s => K1 l s ∨ (l = g1.bo ∧ False)) (g1.emitted b2) := by
   intro b1 K1 g1 b2
-  have hI1 : InvA K1 g1 := by
+  have hI1 : InvA nn K1 g1 := by
     refine emitA hI h0 (fun s => s = r) (fun s _ => by simp [b1]) ?_ ?_ ?_
     · intro j hj; simp only [b1, getJmps_hop, List.mem_singleton] at hj; subst hj
       exact ⟨hoh, by simp [jmp0]⟩
@@ -169,14 +169,14 @@ theorem mtl_tail {K : Nat → Nat → Prop} {g : Comp.Gen Map} (hI : InvA K g) (
       · simp [jmp0] at e; omega
   · intro i p s hp; simp [b2] at hp
 
-theorem invA_re {K : Nat → Nat → Prop} {g : Comp.Gen Map} (h : InvA K g) :
-    InvA K { g with re := g.re + 1 } := ⟨h.ok, h.drop, h.below, h.kin⟩
+theorem invA_re {K : Nat → Nat → Prop} {g : Comp.Gen Map} (h : InvA nn K g) :
+    InvA nn K { g with re := g.re + 1 } := ⟨h.ok, h.drop, h.below, h.kin⟩
 
 /-- **`+mono-try-call` keeps `InvA`**, the annotation growing only above the
 old `bo`, with a result below `bo` that has no annotation. -/
 theorem mtl_kpa (fail : Nat) : ∀ (ned : Comp.Need) (r o : Nat) (K : Nat → Nat → Prop) (g : Comp.Gen Map)
-    (x : Nat) (g' : Comp.Gen Map), InvA K g → monoTryLoop fail ned r o g = some (x, g') → r < g.re →
-    o < g.bo → fail < g.bo → (∀ s, ¬ K o s) → (∀ s, ¬ K fail s) → MtlPost K g x g'
+    (x : Nat) (g' : Comp.Gen Map), InvA nn K g → monoTryLoop fail ned r o g = some (x, g') → r < g.re →
+    o < g.bo → fail < g.bo → (∀ s, ¬ K o s) → (∀ s, ¬ K fail s) → MtlPost nn K g x g'
   | Need.none, r, o, K, g, x, g', hI, e, hr, ho, hf, hko, hkf => by
     simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e

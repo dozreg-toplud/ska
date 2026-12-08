@@ -63,8 +63,8 @@ open Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **`TopKerfA` at the hinted run on the members with no hint and no `%6`** (any environment, any
 `snd`): there `runLCH` is `runLCM` (`runLCH_eq`), and `topKerfA_lcm`. -/
-theorem topKerfA_lch_plain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
-    TopKerfA CSet (TreapMap mugF) (Comp.runLCH env snd true Option.none)
+theorem topKerfA_lch_plain {nn : Bool} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
+    TopKerfA CSet (TreapMap mugF) nn (Comp.runLCH env snd true Option.none)
       fun nm => NoSixC nm ∧ nm.noHint = true :=
   fun nm hn nex g1 g2 o sub h1 h2 =>
     topKerfA_lcm env nm hn.1 nex g1 g2 o sub (by rw [← Comp.runLCH_eq env snd true nm hn.2]; exact h1) h2
@@ -75,36 +75,49 @@ theorem nskEndC_lch_plainD (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
   fun nm hp nex g1 g2 o sub h1 h2 =>
     nskEndC_plainD env nm hp nex g1 g2 o sub (by rw [← Comp.runLCH_eq env snd true nm (plainD_noHint nm hp)]; exact h1) h2
 
-/-- **`NoPoison` and `CelAnn` of the whole-subject straights of a class** read at no ring (`NoRingRead`)
-from the leaf `TopKerfA` (the top `+kerf` keeps the annotation) of the final pass at the hinted no-ring run,
-asked only at the members with a hint or a `%6` (`topKerfA_lch_plain` on the others); `KeyUndefC` and
-`NskEndC` are THEOREMS there (`keyUndefC_lch`, and `nskEndC_lch` since track H4). -/
-theorem guardH_of {FM : MonoClassH} (hR : NoRingRead FM)
-    (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
+/-- **`CelAnn`, and `NoPoison` at `nn = true` or off hints and `%6`, of the whole-subject straights of
+a class** read at no ring (`NoRingRead`) from the leaf `TopKerfA nn` (the top `+kerf` keeps the annotation)
+of the final pass at the hinted no-ring run, asked only at the members with a hint or a `%6`
+(`topKerfA_lch_plain` at `nn = true` on the others); `KeyUndefC` and `NskEndC` are THEOREMS there
+(`keyUndefC_lch`, and `nskEndC_lch` since track H4).  Track H6: `nn = false` (no `NoPoison` asked of the raw
+state) is the form that can hold where `+sect` threads. -/
+theorem guardH_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
+    (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
       fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true)) :
     ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
-      Comp.finishLUCH (S := CSet) env snd nm = some c → NoPoison c.blocks ∧ ∃ K, CelAnn c.blocks K := by
+      Comp.finishLUCH (S := CSet) env snd nm = some c →
+        (nn = true ∨ (NoSixC nm ∧ nm.noHint = true) → NoPoison c.blocks) ∧ ∃ K, CelAnn c.blocks K := by
   intro snd env N bl nm c hf hs
   rw [hR snd env N bl nm hf] at hs
-  have hA' : TopKerfA CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => ∃ N bl, FM snd env N bl nm := fun nm hn =>
-    (Classical.em (NoSixC nm ∧ nm.noHint = true)).elim (topKerfA_lch_plain env.noRing snd nm)
-      fun h => hA snd env nm ⟨hn, h⟩
-  exact guard_finishLUR hA' (straightA_keys (keyUndefC_lch (fun _ => rfl) snd _) (nskEndC_lch (fun _ => rfl) snd _))
-    ⟨N, bl, hf⟩ hs
+  have hT : ∀ nn, StraightA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
+      (fun nm => ∃ N bl, FM snd env N bl nm) := fun _ =>
+    straightA_keys (keyUndefC_lch (fun _ => rfl) snd _) (nskEndC_lch (fun _ => rfl) snd _)
+  by_cases hp : NoSixC nm ∧ nm.noHint = true
+  · have h := guard_finishLUR (nn := true) (fun nm hn => topKerfA_lch_plain env.noRing snd nm hn.2) ((hT true).sub fun _ h => h.1)
+      (C := fun nm => (∃ N bl, FM snd env N bl nm) ∧ (NoSixC nm ∧ nm.noHint = true)) ⟨⟨N, bl, hf⟩, hp⟩ hs
+    exact ⟨fun _ => h.1 rfl, h.2⟩
+  · have h := guard_finishLUR (hA snd env) ((hT nn).sub fun _ h => h.1) ⟨⟨N, bl, hf⟩, hp⟩ hs
+    exact ⟨fun h' => h'.elim h.1 (absurd · hp), h.2⟩
 
-/-- **`MonoEntry` from its two open parts**: the guard's leaf `TopKerfA` at the hinted no-ring run where it is
-no theorem (`guardH_of`) and the bracket of the trace hints with `ReadsIn` (`hB`). -/
-theorem monoEntry_of {FM : MonoClassH} (hR : NoRingRead FM)
-    (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
+/-- **`MonoEntry` from its open parts**: the guard's leaf `TopKerfA nn` at the hinted no-ring run where it is
+no theorem (`guardH_of`), the bracket of the trace hints with `ReadsIn` (`hB`), and, at `nn = false` (track
+H6: the form that can hold where `+sect` threads), the poison certificate at the members with a hint or a `%6`
+(`hP`; at `nn = true` it is vacuous and `NoPoison` gives the certificate). -/
+theorem monoEntry_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
+    (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
       fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true))
+    (hP : ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm → ¬ (NoSixC nm ∧ nm.noHint = true) →
+      Comp.finishLUCH (S := CSet) env snd nm = some c → nn = false → ∃ W, PoisAnn (HoonMap.get c.blocks) W)
     (hB : ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
       Comp.finishLUCH (S := CSet) env snd nm = some c → (∃ K, Opt.TrimBr c.blocks K) ∧
         Compiler.ReadsIn c.nargs c.blocks) : MonoEntry FM := by
   intro snd env N bl nm c hf hs
-  obtain ⟨hP, K, hK⟩ := guardH_of hR hA snd env N bl nm c hf hs
+  obtain ⟨hN, K, hK⟩ := guardH_of hR hA snd env N bl nm c hf hs
   obtain ⟨hT, hI⟩ := hB snd env N bl nm c hf hs
-  exact ⟨hT, hI, ⟨_, poisAnn_of_noPoison hP⟩, K, hK⟩
+  refine ⟨hT, hI, ?_, K, hK⟩
+  by_cases hp : nn = true ∨ (NoSixC nm ∧ nm.noHint = true)
+  · exact ⟨_, poisAnn_of_noPoison (hN hp)⟩
+  · exact hP snd env N bl nm c hf (fun h => hp (Or.inr h)) hs (by simpa using fun h => hp (Or.inl h))
 
 end Glue
 end SkaModel

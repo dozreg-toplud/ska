@@ -30,7 +30,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy Raw
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## `PlainM`, `PlainNC` -/
 
@@ -42,7 +42,7 @@ theorem guardMonoC_plainEX (hP : ∀ env, ProxEndN S Map env) :
   unfold finishLUCM at hs
   obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
   obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, hfo⟩ := top_kerfAX env hn h1 h2
+  obtain ⟨K, hI, hfo⟩ := top_kerfAX (nn := true) env hn h1 h2
   have P := hP env nm hf nex g1 g2 o sub h1 h2
   dsimp only at hs
   rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
@@ -52,7 +52,7 @@ theorem guardMonoC_plainEX (hP : ∀ env, ProxEndN S Map env) :
   have P0 := proxOKN_start P hst
   have B1 := blocksOKA_npN (blocksOKA_start hI.ok hfo.2 hst) P0
   have R := celAnn_renameN B1 (renA_proxN P0 _ _) hnew
-  exact ⟨R.1, _, R.2⟩
+  exact ⟨R.1 rfl, _, R.2⟩
 
 /-- **`EntryMono` on `PlainM`, with no hypothesis** (track D's
 `optInMono_plain`, `readsInMono_plain`; `splitDefEnd_plain`). -/
@@ -79,7 +79,7 @@ theorem guardNaryC_plainX : GuardNaryC S Map PlainNC := by
   have h1M : runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) := by
     rw [runLCM_eq env true nm (by simp [plainN_noDirect nm hp])]; exact h1
   obtain ⟨K1, hI1, X1, hR1⟩ := (runGX_lcm env nm hn Option.none (fun _ _ => False) 1 0 CGoalL.done [] trivial
-    ⟨trivial, trivial⟩).k _ gen0 nex g1 invA_gen0 (by simp [gen0]) (XB.refl _ _ _) h1M
+    ⟨trivial, trivial⟩).k _ gen0 nex g1 (invA_gen0 (nn := true)) (by simp [gen0]) (XB.refl _ _ _) h1M
   have h0 : 0 < g1.bo := Nat.lt_of_lt_of_le (by simp [gen0]) X1.1
   -- track D's `IL` for the entries' needs
   obtain ⟨J1, -⟩ := liveRun_plain_topOfL env (armsLL_of env splitSpecL intoSpecL) hp h1
@@ -89,7 +89,7 @@ theorem guardNaryC_plainX : GuardNaryC S Map PlainNC := by
   have ND := nary_noKey hp h1 h2 h3 h4
   obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
   have hb2 : g2.bo = g1.bo := by rw [e2]
-  have hI2 : InvA K1 g2 := by rw [e2]; exact ⟨hI1.ok, hI1.drop, hI1.below, hI1.kin⟩
+  have hI2 : InvA true K1 g2 := by rw [e2]; exact ⟨hI1.ok, hI1.drop, hI1.below, hI1.kin⟩
   -- `+coerce-lazy`
   have hL : ∀ e ∈ (nex.th.there, nex.laz) :: entries nex.laz,
       FL K1 g2.bo e.1 ∧ Distinct e.2.sure.ned ∧ NB g1.re e.2.sure.ned := by
@@ -133,7 +133,7 @@ theorem guardNaryC_plainX : GuardNaryC S Map PlainNC := by
   have P0 := proxOKN_start P hst
   have B1 := blocksOKA_npN (blocksOKA_start hI4.ok hfo.2 hst) P0
   have R := celAnn_renameN B1 (renA_proxN P0 _ _) hnew
-  exact ⟨R.1, _, R.2⟩
+  exact ⟨R.1 rfl, _, R.2⟩
 
 /-- **`EntryNary` on `PlainNC`, with no hypothesis** (track D's
 `optInNary_plain`, `readsInNary_plain`). -/
@@ -145,7 +145,8 @@ theorem entryNary_plainX (lib : Lib) : EntryNary S Map lib PlainNC :=
 /-- **`GuardMonoC` on `NoSixM`** from `KeyUndefC` (D) and `NskEndC` (no `KIMid`). -/
 theorem guardMonoC_noSixNX (hK : ∀ env, KeyUndefC S Map (runLCM env true Option.none) NoSixC)
     (hN : ∀ env, NskEndC S Map (runLCM env true Option.none) NoSixC) : GuardMonoC S Map NoSixM :=
-  fun env _ _ _ _ hn hs => guard_finishLUR (topKerfA_lcm env) (straightA_keys (hK env) (hN env)) hn hs
+  fun env _ _ _ _ hn hs =>
+    (guard_finishLUR (nn := true) (topKerfA_lcm env) (straightA_keys (hK env) (hN env)) hn hs).imp_left (· rfl)
 
 /-- **`GuardMonoC` on `NoSixM`** from `KeyUndefC` (D) and the frame target
 `SDWEndC` (G). -/

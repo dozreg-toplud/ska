@@ -29,14 +29,14 @@ namespace Glue
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## One gate of `+kern` -/
 
 /-- **`+kern-need` then `+add-ops` at an `FL` label.** -/
 theorem kpa_kernAdd {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (src : Nat) (ned : Need) (oLaz : Nat)
     (ho : FL K0 b0 oLaz) (hs : src < r0) (hn : ¬ NMem ned src) (nb : NB r0 ned) (dn : Distinct ned) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (kernNeed src ned >>= fun ops => addOps oLaz ops : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (kernNeed src ned >>= fun ops => addOps oLaz ops : CM Map Unit) := by
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨ops, g1, h1, h2⟩ := bind_some e
@@ -46,7 +46,7 @@ theorem kpa_kernAdd {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (src : Nat) (ned :
   obtain ⟨A, -, KR⟩ := Raw.kernLoop_raw ned src [] g g1 ops h1 hsg hn nbg dn
   have eg := KR.gen
   have hle := KR.le
-  have hI1 : InvA K g1 := by rw [eg]; exact ⟨hI.ok, hI.drop, hI.below, hI.kin⟩
+  have hI1 : InvA nn K g1 := by rw [eg]; exact ⟨hI.ok, hI.drop, hI.below, hI.kin⟩
   have X1 : XB K g.bo g.re K g1.bo g1.re := by
     refine ⟨?_, hle, fun _ _ _ => Iff.rfl⟩
     rw [eg]; exact Nat.le_refl _
@@ -79,7 +79,7 @@ theorem rs_proxy (r1 r o : Nat) : RS r1 (fun r' (x : Nat) => r1 ≤ x ∧ x < r'
 /-- **One gate of `+kern` keeps `InvA`.** -/
 theorem kpa_kernGate {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (r o oLaz : Nat) (sur : Sure S) (hr : r < r0)
     (ho : FL K0 b0 oLaz) (hd : Distinct sur.ned) (hn : NB r sur.ned) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (kernGate r o oLaz sur : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (kernGate r o oLaz sur : CM Map Unit) := by
   unfold kernGate
   refine KPA.bind' ((KPA.sureRequireLook' sur).andR (rs_srl r r0 sur hr hd hn)) fun ned K1 b1 r1 X1 hned => ?_
   obtain ⟨-, dn, hm⟩ := hned
@@ -100,7 +100,7 @@ theorem kpa_kernGate {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (r o oLaz : Nat) 
 block: the register it returns is below `re`. -/
 theorem kpa_kern {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) (laz : Lazy S) (ho : FL K0 b0 o)
     (hl : LzL (FL K0 b0) laz) (hs : LzS (DN r0) laz) :
-    KPA K0 b0 r0 (fun _ _ r x => x < r) (kern o laz : CM Map Nat) := by
+    KPA nn K0 b0 r0 (fun _ _ r x => x < r) (kern o laz : CM Map Nat) := by
   rw [kern_eq]
   refine KPA.bind' KPA.re' fun rk K1 b1 r1 X1 hrk => ?_
   refine KPA.bind' KPA.get' fun g K2 b2 r2 X2 _ => ?_
@@ -115,7 +115,7 @@ theorem kpa_kern {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) (laz : Lazy
 
 /-- **`+kerf` in the middle of a run** keeps `InvA`, for a `nex` with `FL`
 labels and `DN` entries. -/
-theorem kerfG : KerfG S Map := by
+theorem kerfG : KerfG S Map nn := by
   intro K0 b0 r0 nex hth hj hl hs
   unfold kerf
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simpa [getJmps] using hj)) (by simpa [getJmps] using hth))
@@ -128,7 +128,7 @@ theorem kerfG : KerfG S Map := by
 /-- **`+simple-next`** under a goal with `FL` jumps and `DN` entries. -/
 theorem kpa_simpleNextLG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoalL S} (hg : GFL K0 b0 goal)
     (hd : GD r0 goal) :
-    KPA K0 b0 r0 (fun K bo r (n : NextL S) => FL K bo n.th.there ∧ JOK n.th ∧ LzL (FL K bo) n.laz ∧
+    KPA nn K0 b0 r0 (fun K bo r (n : NextL S) => FL K bo n.th.there ∧ JOK n.th ∧ LzL (FL K bo) n.laz ∧
       LzS (DN r) n.laz) (simpleNextL goal : CM Map (NextL S)) := by
   cases goal with
   | next laz th => exact KPA.pure' fun K b r X => ⟨hg.1.up X, hg.2.1, hg.2.2.up X, LzS.upD hd X.2.1⟩
@@ -151,11 +151,11 @@ theorem kpa_simpleNextLG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoal
 
 /-- **The call blocks of the direct call keep `InvA`**, with `+kerf` under
 `KerfG`; the register `sub-pes` is below `re`. -/
-theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (key : Option Noun)
+theorem kpa_monoBlocksG (hk : KerfG S Map nn) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (key : Option Noun)
     (subNed : Need) {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) :
-    KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
+    KPA nn K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
       (monoBlocks bl key subNed goal : CM Map (Nat × Nat)) := by
-  have hdone : KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
+  have hdone : KPA nn K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
       (do
         let subPes ← re
         let opt ← emit ⟨[], [], Termin.jmp bl (flattenNeed subNed)⟩
@@ -168,7 +168,7 @@ theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : 
     refine KPA.bind' (KPA.mtc (lt_up (lt_up hsp.2 X2) X3) (hopt.up X3) hpes) fun o K4 b4 r4 X4 ho => ?_
     exact KPA.pure' fun K b r X => ⟨ho.up X, lt_up (lt_up (lt_up (lt_up hsp.2 X2) X3) X4) X⟩
   have hrest : ∀ g : CGoalL S, GFL K0 b0 g → GD r0 g →
-      KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r) (do
+      KPA nn K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r) (do
         let nex ← simpleNextL g
         let (out, pro) ← kerf nex
         let merged ← re
@@ -210,10 +210,10 @@ theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : 
 
 /-- The tail of the direct call, with `RunG` parts. -/
 theorem kpa_callTailG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Option Bool)
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (region : List Nat)
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunG nn rp) (hq : RunG nn rq) (p q : Nomm) (region : List Nat)
     (laz : Lazy S) (th : Jmp) (hth : FL K0 b0 th.there) (hj : JOK th) (hl : LzL (FL K0 b0) laz)
     (hd : LzS (DN r0) laz) :
-    KPA K0 b0 r0 RN (do
+    KPA nn K0 b0 r0 RN (do
       let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
         else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
       let nexFol ← pastL cod nexFol p region
@@ -230,19 +230,19 @@ theorem kpa_callTailG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → 
 
 /-- **The direct call with `mono` `&` keeps `InvA`**, with `RunG` parts
 and `KerfG`. -/
-theorem kpa_callDMG (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+theorem kpa_callDMG (hk : KerfG S Map nn) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunG nn rp) (hq : RunG nn rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) (region : List Nat) :
-    KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+    KPA nn K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
   have hpath : ∀ (key' : Option Noun) (bNed : NeedOrd),
-      KPA K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
+      KPA nn K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
     intro key' bNed
     unfold callPathDM
     refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
     refine KPA.bind' (kpa_monoBlocksG hk bl key' subNed (hg.up X1) (hd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
     rcases x with ⟨sp, cb⟩
     exact kpa_callTailG env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _) (lzS_reg hx.2)
-  have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
+  have hnone : KPA nn K0 b0 r0 RN (match key, env.ring bl, env.need bl with
       | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
       | some k, _, need =>
         match memoNeed (some k) need with
@@ -269,10 +269,10 @@ theorem kpa_callDMG (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → Lis
 /-! ## The indirect call -/
 
 /-- **The indirect call keeps `InvA`**, with `RunG` parts and `KerfG`. -/
-theorem kpa_callLI (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (sup : Option Nomm) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+theorem kpa_callLI (hk : KerfG S Map nn) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunG nn rp) (hq : RunG nn rq) (p q : Nomm) (sup : Option Nomm) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) (region : List Nat) :
-    KPA K0 b0 r0 RN (callL env rp rq p q Option.none sup goal region : CM Map (NextL S)) := by
+    KPA nn K0 b0 r0 RN (callL env rp rq p q Option.none sup goal region : CM Map (NextL S)) := by
   unfold callL
   refine KPA.bind' (kpa_simpleNextLG hg hd) fun nex K1 b1 r1 X1 hn => ?_
   refine KPA.bind' (hk K1 b1 r1 nex hn.1 hn.2.1 hn.2.2.1 hn.2.2.2) fun op K2 b2 r2 X2 hop => ?_

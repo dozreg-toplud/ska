@@ -79,7 +79,7 @@ def EInvK (n : Nat) (bl : Map Blob) (W : Nat → BrFacts → (Nat → Prop) → 
 
 theorem einvK_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat} {K : Nat → Nat → Prop}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W) (hK : CelAnn c.blocks K)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W) (hK : CelAnn c.blocks K)
     {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInvK n c.blocks W K x) :
     EInvK n c.blocks W K y := by
   refine ⟨einv_step hD hR hW hs hx.1, ?_⟩
@@ -129,7 +129,7 @@ theorem einvK_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
 
 theorem einvK_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat} {K : Nat → Nat → Prop}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W) (hK : CelAnn c.blocks K)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W) (hK : CelAnn c.blocks K)
     {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInvK n c.blocks W K x) :
     EInvK n c.blocks W K y := by
   induction hs with
@@ -154,7 +154,7 @@ annotation**, for every oracle, scry gate, state and trace.  `NoPoison` gives th
 certificate (`poisAnn_of_noPoison`); on code where `+sect` passes `~` it is the facts of the
 branches (track H5). -/
 theorem entryOK_ofK {c : Straight Map} {K : Nat → Nat → Prop} {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks) (hW : PoisAnn c.blocks W) (hK : CelAnn c.blocks K)
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W) (hK : CelAnn c.blocks K)
     {vals : List Noun} (hn : c.nargs ≤ vals.length)
     (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t := by
   have inv : ∀ es y, Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y →

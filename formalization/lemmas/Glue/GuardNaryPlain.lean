@@ -36,7 +36,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy Raw
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## The labels of the entries of a lazy need -/
 
@@ -96,7 +96,7 @@ theorem rs_srlN (r r0 : Nat) (sur : Sure S) (hr : r ≤ r0) (hd : Distinct sur.n
 theorem kpa_sureNone (R1 R2 o : Nat) (up : Option (Nat × Nat)) (tgt : Need) (K0 : Nat → Nat → Prop) (b0 r0 : Nat)
     (ho : FL K0 b0 o) (hu : ∀ r a, up = some (r, a) → R1 ≤ r ∧ r < R2) (hr : R2 ≤ r0) (dt : Distinct tgt)
     (ht : ∀ y, NMem tgt y → (y < R1 ∨ R2 ≤ y) ∧ y < r0) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (sureNone o up tgt : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (sureNone o up tgt : CM Map Unit) := by
   unfold sureNone
   refine KPA.ite' _ (fun _ => KPA.pure' fun _ _ _ _ => trivial) fun _ => ?_
   match up, hu with
@@ -113,7 +113,7 @@ theorem kpa_sureLoop (R1 R2 o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt :
     FL K0 b0 o → (∀ y, NMem ned y → R1 ≤ y ∧ y < R2) → (∀ r a, up = some (r, a) → R1 ≤ r ∧ r < R2) →
     R2 ≤ r0 → Distinct tgt →
     (∀ y, NMem tgt y → (y < R1 ∨ R2 ≤ y) ∧ y < r0) →
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (sureLoop o up ned tgt : CM Map Unit)
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (sureLoop o up ned tgt : CM Map Unit)
   | up, Need.none, tgt, K0, b0, r0, ho, hn, hu, hr, dt, ht => by
     simp only [sureLoop]
     exact kpa_sureNone R1 R2 o up tgt K0 b0 r0 ho hu hr dt ht
@@ -173,7 +173,7 @@ theorem kpa_sureLoop (R1 R2 o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt :
 theorem kpa_coerceLazy (R1 R2 : Nat) (ned : Need) (less : Cape) (o : Nat) (sur : Sure S)
     {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (ho : FL K0 b0 o) (hd : Distinct sur.ned) (hb : NB R1 sur.ned)
     (hn : ∀ y, NMem ned y → R1 ≤ y ∧ y < R2) (h12 : R1 ≤ R2) (h2 : R2 ≤ r0) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (coerceLazy ned o sur less : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (coerceLazy ned o sur less : CM Map Unit) := by
   unfold coerceLazy
   refine KPA.bind' (KPA.same fun g x g' e => ?_) fun lok K1 b1 r1 X1 _ => ?_
   · obtain ⟨l, -, e⟩ := Option.map_eq_some_iff.mp e
@@ -189,7 +189,7 @@ theorem kpa_coerceLazy (R1 R2 : Nat) (ned : Need) (less : Cape) (o : Nat) (sur :
 theorem kpa_coerceList (R1 R2 : Nat) (ned : Need) (less : Cape) (hn : ∀ y, NMem ned y → R1 ≤ y ∧ y < R2)
     (h12 : R1 ≤ R2) : ∀ (L : List (Nat × Lazy S)) (K0 : Nat → Nat → Prop) (b0 r0 : Nat),
     (∀ e ∈ L, FL K0 b0 e.1 ∧ Distinct e.2.sure.ned ∧ NB R1 e.2.sure.ned) → R2 ≤ r0 →
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (coerceList ned less L : CM Map Unit)
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (coerceList ned less L : CM Map Unit)
   | [], K0, b0, r0, _, _ => by rw [coerceList]; exact KPA.pure' fun _ _ _ _ => trivial
   | (o, l) :: rest, K0, b0, r0, hL, hr => by
     rw [coerceList]
@@ -208,7 +208,7 @@ theorem kpa_coerceLazyL (R1 R2 : Nat) (ned : Need) (less : Cape) (o : Nat) (l : 
     {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     (hL : ∀ e ∈ (o, l) :: entries l, FL K0 b0 e.1 ∧ Distinct e.2.sure.ned ∧ NB R1 e.2.sure.ned)
     (hn : ∀ y, NMem ned y → R1 ≤ y ∧ y < R2) (h12 : R1 ≤ R2) (h2 : R2 ≤ r0) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (coerceLazyL ned less o l : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (coerceLazyL ned less o l : CM Map Unit) := by
   rw [coerceLazyL_list]
   exact kpa_coerceList R1 R2 ned less hn h12 _ K0 b0 r0 hL h2
 
@@ -336,7 +336,7 @@ theorem guardNaryC_plain (hD : ∀ env, KIMid S Map env) : GuardNaryC S Map Plai
   have h1M : runLCM env true Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) := by
     rw [runLCM_eq env true nm (by simp [plainN_noDirect nm hp])]; exact h1
   obtain ⟨K1, hI1, X1, hR1⟩ := (runG_lcm (hD env) nm hn Option.none (fun _ _ => False) 1 0 CGoalL.done [] trivial
-    trivial).k _ gen0 nex g1 invA_gen0 (by simp [gen0]) (XB.refl _ _ _) h1M
+    trivial).k _ gen0 nex g1 (invA_gen0 (nn := true)) (by simp [gen0]) (XB.refl _ _ _) h1M
   have h0 : 0 < g1.bo := Nat.lt_of_lt_of_le (by simp [gen0]) X1.1
   -- track D's `IL` for the entries' needs
   obtain ⟨J1, -⟩ := liveRun_plain_topOfL env (armsLL_of env splitSpecL intoSpecL) hp h1
@@ -346,7 +346,7 @@ theorem guardNaryC_plain (hD : ∀ env, KIMid S Map env) : GuardNaryC S Map Plai
   have ND := nary_noKey hp h1 h2 h3 h4
   obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
   have hb2 : g2.bo = g1.bo := by rw [e2]
-  have hI2 : InvA K1 g2 := by rw [e2]; exact ⟨hI1.ok, hI1.drop, hI1.below, hI1.kin⟩
+  have hI2 : InvA true K1 g2 := by rw [e2]; exact ⟨hI1.ok, hI1.drop, hI1.below, hI1.kin⟩
   -- `+coerce-lazy`
   have hL : ∀ e ∈ (nex.th.there, nex.laz) :: entries nex.laz,
       FL K1 g2.bo e.1 ∧ Distinct e.2.sure.ned ∧ NB g1.re e.2.sure.ned := by
@@ -390,7 +390,7 @@ theorem guardNaryC_plain (hD : ∀ env, KIMid S Map env) : GuardNaryC S Map Plai
   have P0 := proxOKN_start P hst
   have B1 := blocksOKA_npN (blocksOKA_start hI4.ok hfo.2 hst) P0
   have R := celAnn_renameN B1 (renA_proxN P0 _ _) hnew
-  exact ⟨R.1, _, R.2⟩
+  exact ⟨R.1 rfl, _, R.2⟩
 
 /-- **`EntryNary` on `PlainNC` from `KIMid` alone** (track D's
 `optInNary_plain`, `readsInNary_plain`). -/

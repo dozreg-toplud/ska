@@ -20,7 +20,7 @@ parameter onto it.
 * `chase_back`: what `+chase` lands on carries the annotation back to the
   jump it started from (a bypassed block is an empty hop: its edge condition
   is the annotation itself, `ann_back`).
-* **`celAnn_rename`**: `BlocksOKA bs K` and `RenA bs K f` give `NoPoison` and
+* **`celAnn_rename`**: `BlocksOKA nn bs K` and `RenA bs K f` give `NoPoison` (if `nn`) and
   `CelAnn` of the renamed blocks with the renamed annotation
   `fun l s => ∃ s0, K l s0 ∧ f s0 = s`.  A `%clq` whose two ends chase to
   one block loses its `ClqYes`; then the no-end's own edge condition gives
@@ -49,7 +49,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## `+chase`, backward -/
 
@@ -79,7 +79,7 @@ theorem chase_back (bs : Map Blob) (br : Bool) (Q : Nat → Prop)
     · cases hf; exact hj
 
 /-- **An empty hop passes the annotation back.** -/
-theorem ann_back {bs : Map Blob} {K : Nat → Nat → Prop} (hB : BlocksOKA bs K) (br : Bool) (s0 : Nat) :
+theorem ann_back {bs : Map Blob} {K : Nat → Nat → Prop} (hB : BlocksOKA nn bs K) (br : Bool) (s0 : Nat) :
     ∀ k b t, HoonMap.get bs k = some b → bypassable br b = true → b.fin = Termin.hop t → K t.there s0 →
       K k s0 := by
   intro k b t hb hby ht hk
@@ -135,9 +135,9 @@ theorem cellOut_ren {K : Nat → Nat → Prop} {f : Nat → Nat} {k : Nat} {b : 
 
 /-- **The renaming path keeps the cell annotation**, renamed with the
 registers. -/
-theorem celAnn_rename {bs new : Map Blob} {K : Nat → Nat → Prop} {f : Nat → Nat} (hB : BlocksOKA bs K)
+theorem celAnn_rename {bs new : Map Blob} {K : Nat → Nat → Prop} {f : Nat → Nat} (hB : BlocksOKA nn bs K)
     (hf : RenA bs K f) (h : renameBlocks bs f = some new) :
-    NoPoison new ∧ CelAnn new (fun l s => ∃ s0, K l s0 ∧ f s0 = s) := by
+    (nn = true → NoPoison new) ∧ CelAnn new (fun l s => ∃ s0, K l s0 ∧ f s0 = s) := by
   have get : ∀ k b', HoonMap.get new k = some b' → ∃ b fin, HoonMap.get bs k = some b ∧
       chaseFin bs f b.fin = some fin ∧ b' = ⟨b.par.map f, b.body.map (renPole f), fin⟩ := by
     intro k b' hk
@@ -151,12 +151,12 @@ theorem celAnn_rename {bs new : Map Blob} {K : Nat → Nat → Prop} {f : Nat �
   have back : ∀ s0 br j j1, chase bs br j = some j1 → K j1.there s0 → K j.there s0 :=
     fun s0 br j j1 hc hk1 => chase_back bs br (fun l => K l s0) (ann_back hB br s0) j j1 hc hk1
   refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩⟩
-  · intro k b' j' _ hk hj
+  · intro hn k b' j' _ hk hj
     obtain ⟨b, fin, hb, hfin, rfl⟩ := get k b' hk
     obtain ⟨j, hj0, br, j1, hc, rfl⟩ := chaseFin_jmps hfin j' hj
     refine none_not_mem_renJmp (chase_keeps bs br (fun j => Option.none ∉ j.args) (fun k1 b1 t hb1 ht => ?_)
-      j j1 hc (hB.noNone k b hb j hj0))
-    exact hB.noNone k1 b1 hb1 t (by rw [ht]; simp [getJmps])
+      j j1 hc (hB.noNone hn k b hb j hj0))
+    exact hB.noNone hn k1 b1 hb1 t (by rw [ht]; simp [getJmps])
   · rintro k b' s hk ⟨s0, hk0, rfl⟩ hm
     obtain ⟨b, fin, hb, hfin, rfl⟩ := get k b' hk
     obtain ⟨p, hp, ep⟩ := List.mem_map.mp hm
@@ -218,13 +218,13 @@ theorem get_start {bl : Map Blob} {o : Nat} {start : Blob} {k : Nat} {b : Blob}
     · exact Or.inr hb
 
 /-- **Moving the unannotated start block to `0` keeps `BlocksOKA`.** -/
-theorem blocksOKA_start {bl : Map Blob} {K : Nat → Nat → Prop} {o : Nat} {start : Blob} (hB : BlocksOKA bl K)
+theorem blocksOKA_start {bl : Map Blob} {K : Nat → Nat → Prop} {o : Nat} {start : Blob} (hB : BlocksOKA nn bl K)
     (ho : ∀ s, ¬ K o s) (hst : HoonMap.get bl o = some start) :
-    BlocksOKA (HoonMap.put (HoonMap.del bl o) 0 start) K where
-  noNone := fun k b hb => by
+    BlocksOKA nn (HoonMap.put (HoonMap.del bl o) 0 start) K where
+  noNone := fun hn k b hb => by
     rcases get_start hb with ⟨-, rfl⟩ | hb
-    · exact hB.noNone o _ hst
-    · exact hB.noNone k b hb
+    · exact hB.noNone hn o _ hst
+    · exact hB.noNone hn k b hb
   par := fun k b s hb hk => by
     rcases get_start hb with ⟨rfl, -⟩ | hb
     · exact absurd hk (hB.zero s)
@@ -272,8 +272,8 @@ theorem proxOK_start {bl : Map Blob} {cond : Map (Nat × List Nat)} {o : Nat} {s
     · exact hP.src k b hb
 
 /-- **The annotation restricted to registers that are no keys of `cond`.** -/
-theorem blocksOKA_np {bl : Map Blob} {cond : Map (Nat × List Nat)} {K : Nat → Nat → Prop} (hB : BlocksOKA bl K)
-    (hP : ProxOK bl cond) : BlocksOKA bl (fun l s => K l s ∧ HoonMap.get cond s = Option.none) where
+theorem blocksOKA_np {bl : Map Blob} {cond : Map (Nat × List Nat)} {K : Nat → Nat → Prop} (hB : BlocksOKA nn bl K)
+    (hP : ProxOK bl cond) : BlocksOKA nn bl (fun l s => K l s ∧ HoonMap.get cond s = Option.none) where
   noNone := hB.noNone
   par := fun o b s hb hk => hB.par o b s hb hk.1
   zero := fun s hk => hB.zero s hk.1
@@ -339,7 +339,7 @@ def ProxEnd (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapK
 
 /-- **`StraightA` from the proxy facts at the end**, at any run and class. -/
 theorem straightA_of {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
-    (hP : ProxEnd S Map R C) : StraightA S Map R C := by
+    (hP : ProxEnd S Map R C) : StraightA S Map nn R C := by
   intro nm hn nex g1 g2 o sub c K h1 h2 hI hfo h
   have P := hP nm hn nex g1 g2 o sub h1 h2
   rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at h
@@ -350,6 +350,168 @@ theorem straightA_of {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {
   have B1 := blocksOKA_np (blocksOKA_start hI.ok hfo.2 hst) P0
   have R := celAnn_rename B1 (renA_prox P0 _ _) hnew
   exact ⟨R.1, _, R.2⟩
+
+/-! ## The poison certificate through the final pass (track H6) -/
+
+/-- The blocks of `bs` renamed by `f` with no chase: the view the raw poison certificate is stated on. -/
+def renView (bs : Map Blob) (f : Nat → Nat) (o : Nat) : Option Blob := (HoonMap.get bs o).map (renBlob f)
+
+open Lean.Order in
+/-- **A property carried along a chase** from the jump into each bypassed block to its hop. -/
+theorem chase_step (bs : Map Blob) (br : Bool) (P : Jmp → Prop)
+    (h : ∀ j b t, HoonMap.get bs j.there = some b → bypassable br b = true → j.args = [] → b.fin = Termin.hop t →
+      P j → P t) :
+    ∀ j j', chase bs br j = some j' → P j → P j' := by
+  refine chase.fixpoint_induct bs br (fun f => ∀ j j', f j = some j' → P j → P j') ?_ ?_
+  · exact admissible_pi_apply _ (fun j => admissible_pi _ (fun j' => Option.admissible_eq_some _ j'))
+  · intro f ih j j' hf hj
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at hf
+    obtain ⟨b, hb, hf⟩ := hf
+    split at hf
+    · rename_i t ht
+      split at hf
+      · rename_i hby
+        split at hf
+        · rename_i ha
+          exact ih t j' hf (h j b t hb hby ha ht hj)
+        · cases hf
+      · cases hf; exact hj
+    · cases hf; exact hj
+
+theorem bypassable_par {br : Bool} {b : Blob} (h : bypassable br b = true) : b.par = [] := by
+  obtain ⟨par, body, fin⟩ := b
+  cases par <;> cases body <;> cases fin <;> simp_all [bypassable]
+
+/-- The real reads of a chased end are those of the end renamed. -/
+theorem finReads_chaseFin {bs : Map Blob} {f : Nat → Nat} {fin fin' : Termin} (hc : chaseFin bs f fin = some fin') :
+    Path.finReads fin' = Path.finReads (renFin f fin) := by
+  cases fin with
+  | clq | eqq | brn | brz =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨_, -, _, -, rfl⟩ := hc; rfl
+  | hop t =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨_, -, rfl⟩ := hc; rfl
+  | lti => simp [chaseFin] at hc
+  | bom x =>
+    cases x with
+    | none => simp only [chaseFin, Option.some.injEq] at hc; subst hc; rfl
+    | some x =>
+      simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+      obtain ⟨_, -, rfl⟩ := hc; rfl
+  | _ => simp only [chaseFin, Option.some.injEq] at hc; subst hc; rfl
+
+/-- The edges of a chased end are chased edges of the end renamed, with the same branch facts. -/
+theorem edgeOuts_chaseFin {bs : Map Blob} {f : Nat → Nat} {fin fin' : Termin} (hc : chaseFin bs f fin = some fin')
+    {j' : Jmp} {bo : Option (Nat × Bool)} (h : (j', bo) ∈ edgeOuts fin') :
+    ∃ j br j1, (renJmp f j, bo) ∈ edgeOuts (renFin f fin) ∧ chase bs br j = some j1 ∧ j' = renJmp f j1 := by
+  cases fin with
+  | clq s z o =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨z', hz, o', ho, rfl⟩ := hc
+    simp only [edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq, List.not_mem_nil,
+      or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, true, z', by simp [edgeOuts, getJmps, renFin], hz, rfl⟩
+    · exact ⟨o, true, o', by simp [edgeOuts, getJmps, renFin], ho, rfl⟩
+  | eqq l r z o =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨z', hz, o', ho, rfl⟩ := hc
+    simp only [edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq, List.not_mem_nil,
+      or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, true, z', by simp [edgeOuts, getJmps, renFin], hz, rfl⟩
+    · exact ⟨o, true, o', by simp [edgeOuts, getJmps, renFin], ho, rfl⟩
+  | brn s z o =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨z', hz, o', ho, rfl⟩ := hc
+    simp only [edgeOuts, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, true, z', by simp [edgeOuts, renFin], hz, rfl⟩
+    · exact ⟨o, true, o', by simp [edgeOuts, renFin], ho, rfl⟩
+  | brz s z o =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨z', hz, o', ho, rfl⟩ := hc
+    simp only [edgeOuts, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, true, z', by simp [edgeOuts, renFin], hz, rfl⟩
+    · exact ⟨o, true, o', by simp [edgeOuts, renFin], ho, rfl⟩
+  | hop t =>
+    simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+    obtain ⟨t', ht, rfl⟩ := hc
+    simp only [edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq, List.not_mem_nil,
+      or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨t, false, t', by simp [edgeOuts, getJmps, renFin], ht, rfl⟩
+  | lti => simp [chaseFin] at hc
+  | bom x =>
+    cases x with
+    | none => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [edgeOuts, getJmps] at h
+    | some x =>
+      simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
+      obtain ⟨_, -, rfl⟩ := hc; simp [edgeOuts, getJmps] at h
+  | _ => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [edgeOuts, getJmps] at h
+
+theorem passFact_mono {G G' : BrFacts} (hG : ∀ s v, G s = some v → G' s = some v) {par : List Nat}
+    {args : List (Option Nat)} {r : Nat} {v : Bool} (h : PassFact G par args r v) : PassFact G' par args r v := by
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact Or.inl ⟨h1, hG r v h2⟩
+  · exact Or.inr ⟨h1, fun a ha e => (h2 a ha e).imp fun s hs => ⟨hs.1, hG s v hs.2⟩⟩
+
+/-- **The renaming path carries the poison certificate** from the blocks renamed with no chase
+(`renView`) to the finished code: a chased edge is a path of edges through bypassed blocks (no
+parameter, no body, no argument into them), along which the facts and the `~` only pass on. -/
+theorem poisAnn_rename {bs new : Map Blob} {f : Nat → Nat} {W : Nat → BrFacts → (Nat → Prop) → Prop}
+    (hW : PoisAnn (renView bs f) W) (h : renameBlocks bs f = some new) : PoisAnn (HoonMap.get new) W := by
+  have get : ∀ k b', HoonMap.get new k = some b' → ∃ b fin, HoonMap.get bs k = some b ∧
+      chaseFin bs f b.fin = some fin ∧ b' = ⟨b.par.map f, b.body.map (renPole f), fin⟩ := by
+    intro k b' hk
+    obtain ⟨b, hb, hkb⟩ := Raw.renameBlocks_get h hk
+    unfold keepBlock at hkb
+    split at hkb
+    · cases hkb
+    obtain ⟨fin, hfin, e⟩ := Option.map_eq_some_iff.mp hkb
+    cases e
+    exact ⟨b, fin, hb, hfin, rfl⟩
+  have view : ∀ k b, HoonMap.get bs k = some b → renView bs f k = some (renBlob f b) := fun k b hb => by
+    simp [renView, hb]
+  refine ⟨hW.start, ?_, ?_, ?_⟩
+  · intro o F P b' i p r hw hb hp hr
+    obtain ⟨b, fin, hb0, -, rfl⟩ := get o b' hb
+    exact hW.body o F P (renBlob f b) i p r hw (view o b hb0) hp hr
+  · intro o F P b' r hw hb hr
+    obtain ⟨b, fin, hb0, hfin, rfl⟩ := get o b' hb
+    exact hW.fin o F P (renBlob f b) r hw (view o b hb0) (by show r ∈ Path.finReads (renFin f b.fin); rw [← finReads_chaseFin hfin]; exact hr)
+  · intro o F P b' j' bo bt' hw hb hj hcon hbt
+    obtain ⟨b, fin, hb0, hfin, rfl⟩ := get o b' hb
+    obtain ⟨j, br, j1, hj0, hc, rfl⟩ := edgeOuts_chaseFin hfin hj
+    obtain ⟨bt, -, hbt0, -, rfl⟩ := get _ bt' hbt
+    let G0 := addFact (factAt (b.body.map (renPole f)) (b.body.map (renPole f)).length F) bo
+    let Q0 := poisAt (b.body.map (renPole f)) P (b.body.map (renPole f)).length
+    let Pr : Jmp → Prop := fun t => ∀ c, HoonMap.get bs t.there = some c → ∃ F' P', W t.there F' P' ∧
+      (∀ r v, F' r = some v → PassFact G0 (c.par.map f) (renJmp f t).args r v) ∧
+      ∀ q, PassPois Q0 (c.par.map f) (renJmp f t).args q → P' q
+    have h0 : Pr j := fun c hc0 =>
+      hW.edge o F P (renBlob f b) (renJmp f j) bo (renBlob f c) hw (view o b hb0) hj0 hcon (view _ c hc0)
+    refine chase_step bs br Pr (fun t c t2 hc1 hby ha ht hP => ?_) j j1 hc h0 bt hbt0
+    intro c2 hc2
+    have hpar : c.par = [] := bypassable_par hby
+    have hbody : c.body = [] := bypassable_body hby
+    obtain ⟨F1, P1, hw1, hf1, hp1⟩ := hP c hc1
+    have hv1 : renView bs f t.there = some ⟨[], [], Termin.hop (renJmp f t2)⟩ := by
+      rw [view _ c hc1]; simp [renBlob, hpar, hbody, ht, renFin]
+    obtain ⟨F2, P2, hw2, hf2, hp2⟩ := hW.edge t.there F1 P1 _ (renJmp f t2) Option.none (renBlob f c2) hw1 hv1
+      (by simp [edgeOuts, getJmps]) trivial (view _ c2 hc2)
+    have ha' : (renJmp f t).args = [] := by simp [renJmp, ha]
+    refine ⟨F2, P2, hw2, fun r v hr => passFact_mono ?_ (hf2 r v hr), fun q hq => hp2 q (passPois_mono ?_ hq)⟩
+    · intro s w hs
+      have := hf1 s w (by simpa [factAt_zero, addFact] using hs)
+      rw [hpar, ha'] at this
+      rcases this with ⟨-, h⟩ | ⟨h, -⟩
+      · exact h
+      · simp at h
+    · intro s hs
+      exact (show poisAt [] P1 0 s from hp1 s (by rw [hpar, ha']; exact Or.inl ⟨by simp, hs⟩))
 
 /-- **`GuardMonoC` on code with calls and no `%6`** from `KIMid` (track D)
 and the proxy facts at the end `ProxEnd`. -/
