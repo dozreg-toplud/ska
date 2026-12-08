@@ -518,6 +518,221 @@ theorem nodup_copyLazyL {P : Nat → Place} {π : List Nat} {o : Nat} {a b l : L
     (ub : Raw.LabUniq b) : ((entries l).map Prod.fst).Nodup :=
   entries_nodup_of_placed (placed_copyLazyL P o π a b g g' l h ha hb) (Raw.lu_copyLazyL o a b g g' l h ua ub)
 
+/-! ## The shape-keeping steps keep the places -/
+
+theorem placed_ofSure (P : Nat → Place) {π : List Nat} (s : Sure S) : PlacedL P π (ofSure s) :=
+  placed_mk.mpr ⟨fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩
+
+/-- **`+lazy-prune` keeps the places** (it drops whole forks and bonds). -/
+theorem placed_prune {P : Nat → Place} {π : List Nat} {l : Lazy S} (h : PlacedL P π l) :
+    PlacedL P π (lazyPrune l) := by
+  rcases l with ⟨s, f, b⟩
+  obtain ⟨hb, hf⟩ := placed_mk.mp h
+  exact placed_mk.mpr ⟨fun e he => hb e (List.mem_filter.mp he).1, fun x hx => hf x (List.mem_filter.mp hx).1⟩
+
+mutual
+/-- **`+split` keeps the places**: both halves are the tree's shape (pruned), at the same labels. -/
+theorem placed_splitLoop (P : Nat → Place) : ∀ (l : Lazy S) (o : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S)
+    (π : List Nat), splitLoop l o g = some (x, g') → PlacedL P π l → PlacedL P π x.1 ∧ PlacedL P π x.2
+  | mk s f b, o, g, g', x, π, h, hP => by
+    rw [splitLoop] at h
+    obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
+    cases hfb : (f.isEmpty && b.isEmpty)
+    · simp only [hfb, Bool.false_eq_true, if_false] at h
+      obtain ⟨⟨fh, ft⟩, g2, h2, h⟩ := bind_some h
+      obtain ⟨⟨bh, bt⟩, g3, h3, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨hb, hf⟩ := placed_mk.mp hP
+      obtain ⟨F1, F2⟩ := placed_splitForks P f g1 g2 _ π h2 hf
+      obtain ⟨B1, B2⟩ := placed_splitBonds P b g2 g3 _ π h3 hb
+      exact ⟨placed_prune (placed_mk.mpr ⟨B1, F1⟩), placed_prune (placed_mk.mpr ⟨B2, F2⟩)⟩
+    · simp only [hfb, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨placed_ofSure P _, placed_ofSure P _⟩
+
+/-- Its run over the forks. -/
+theorem placed_splitForks (P : Nat → Place) : ∀ (f : List (ForkE S)) (g g' : Gen Map)
+    (x : List (ForkE S) × List (ForkE S)) (π : List Nat), splitForks f g = some (x, g') →
+    (∀ y ∈ f, PlacedF P π y) → (∀ y ∈ x.1, PlacedF P π y) ∧ ∀ y ∈ x.2, PlacedF P π y
+  | [], g, g', x, π, h, _ => by
+    rw [splitForks] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun y hy => absurd hy List.not_mem_nil, fun y hy => absurd hy List.not_mem_nil⟩
+  | ((oy, y), (on, n)) :: rest, g, g', x, π, h, hf => by
+    rw [splitForks] at h
+    obtain ⟨⟨yh, yt⟩, g1, h1, h⟩ := bind_some h
+    obtain ⟨⟨nh, nt⟩, g2, h2, h⟩ := bind_some h
+    obtain ⟨⟨rh, rt⟩, g3, h3, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have q0 := hf _ List.mem_cons_self
+    obtain ⟨Y1, Y2⟩ := placed_splitLoop P y oy g g1 _ _ h1 q0.2.2.1
+    obtain ⟨N1, N2⟩ := placed_splitLoop P n on g1 g2 _ _ h2 q0.2.2.2
+    obtain ⟨R1, R2⟩ := placed_splitForks P rest g2 g3 _ π h3 (fun y hy => hf y (List.mem_cons_of_mem _ hy))
+    refine ⟨fun z hz => ?_, fun z hz => ?_⟩
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, q0.2.1, Y1, N1⟩
+      · exact R1 z hz
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, q0.2.1, Y2, N2⟩
+      · exact R2 z hz
+
+/-- Its run over the bonds. -/
+theorem placed_splitBonds (P : Nat → Place) : ∀ (b : List (Nat × Lazy S)) (g g' : Gen Map)
+    (x : List (Nat × Lazy S) × List (Nat × Lazy S)) (π : List Nat), splitBonds b g = some (x, g') →
+    (∀ e ∈ b, PlacedB P π e) → (∀ e ∈ x.1, PlacedB P π e) ∧ ∀ e ∈ x.2, PlacedB P π e
+  | [], g, g', x, π, h, _ => by
+    rw [splitBonds] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun y hy => absurd hy List.not_mem_nil, fun y hy => absurd hy List.not_mem_nil⟩
+  | (o, l) :: rest, g, g', x, π, h, hb => by
+    rw [splitBonds] at h
+    obtain ⟨⟨lh, lt⟩, g1, h1, h⟩ := bind_some h
+    obtain ⟨⟨rh, rt⟩, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have q0 := hb _ List.mem_cons_self
+    obtain ⟨L1, L2⟩ := placed_splitLoop P l o g g1 _ _ h1 q0.2
+    obtain ⟨R1, R2⟩ := placed_splitBonds P rest g1 g2 _ π h2 (fun y hy => hb y (List.mem_cons_of_mem _ hy))
+    refine ⟨fun z hz => ?_, fun z hz => ?_⟩
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, L1⟩
+      · exact R1 z hz
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, L2⟩
+      · exact R2 z hz
+end
+
+mutual
+/-- **`+into` keeps the places**: both halves are the tree's shape (pruned), at the same labels. -/
+theorem placed_intoLoopL (P : Nat → Place) (axe : Nat) : ∀ (l : Lazy S) (o : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S)
+    (π : List Nat), intoLoopL axe l o g = some (x, g') → PlacedL P π l → PlacedL P π x.1 ∧ PlacedL P π x.2
+  | mk s f b, o, g, g', x, π, h, hP => by
+    rw [intoLoopL] at h
+    obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
+    cases hfb : (f.isEmpty && b.isEmpty)
+    · simp only [hfb, Bool.false_eq_true, if_false] at h
+      obtain ⟨⟨fh, ft⟩, g2, h2, h⟩ := bind_some h
+      obtain ⟨⟨bh, bt⟩, g3, h3, h⟩ := bind_some h
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨hb, hf⟩ := placed_mk.mp hP
+      obtain ⟨F1, F2⟩ := placed_intoForks P axe f g1 g2 _ π h2 hf
+      obtain ⟨B1, B2⟩ := placed_intoBonds P axe b g2 g3 _ π h3 hb
+      exact ⟨placed_prune (placed_mk.mpr ⟨B1, F1⟩), placed_prune (placed_mk.mpr ⟨B2, F2⟩)⟩
+    · simp only [hfb, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨placed_ofSure P _, placed_ofSure P _⟩
+
+/-- Its run over the forks. -/
+theorem placed_intoForks (P : Nat → Place) (axe : Nat) : ∀ (f : List (ForkE S)) (g g' : Gen Map)
+    (x : List (ForkE S) × List (ForkE S)) (π : List Nat), intoForks axe f g = some (x, g') →
+    (∀ y ∈ f, PlacedF P π y) → (∀ y ∈ x.1, PlacedF P π y) ∧ ∀ y ∈ x.2, PlacedF P π y
+  | [], g, g', x, π, h, _ => by
+    rw [intoForks] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun y hy => absurd hy List.not_mem_nil, fun y hy => absurd hy List.not_mem_nil⟩
+  | ((oy, y), (on, n)) :: rest, g, g', x, π, h, hf => by
+    rw [intoForks] at h
+    obtain ⟨⟨yh, yt⟩, g1, h1, h⟩ := bind_some h
+    obtain ⟨⟨nh, nt⟩, g2, h2, h⟩ := bind_some h
+    obtain ⟨⟨rh, rt⟩, g3, h3, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have q0 := hf _ List.mem_cons_self
+    obtain ⟨Y1, Y2⟩ := placed_intoLoopL P axe y oy g g1 _ _ h1 q0.2.2.1
+    obtain ⟨N1, N2⟩ := placed_intoLoopL P axe n on g1 g2 _ _ h2 q0.2.2.2
+    obtain ⟨R1, R2⟩ := placed_intoForks P axe rest g2 g3 _ π h3 (fun y hy => hf y (List.mem_cons_of_mem _ hy))
+    refine ⟨fun z hz => ?_, fun z hz => ?_⟩
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, q0.2.1, Y1, N1⟩
+      · exact R1 z hz
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, q0.2.1, Y2, N2⟩
+      · exact R2 z hz
+
+/-- Its run over the bonds. -/
+theorem placed_intoBonds (P : Nat → Place) (axe : Nat) : ∀ (b : List (Nat × Lazy S)) (g g' : Gen Map)
+    (x : List (Nat × Lazy S) × List (Nat × Lazy S)) (π : List Nat), intoBonds axe b g = some (x, g') →
+    (∀ e ∈ b, PlacedB P π e) → (∀ e ∈ x.1, PlacedB P π e) ∧ ∀ e ∈ x.2, PlacedB P π e
+  | [], g, g', x, π, h, _ => by
+    rw [intoBonds] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun y hy => absurd hy List.not_mem_nil, fun y hy => absurd hy List.not_mem_nil⟩
+  | (o, l) :: rest, g, g', x, π, h, hb => by
+    rw [intoBonds] at h
+    obtain ⟨⟨lh, lt⟩, g1, h1, h⟩ := bind_some h
+    obtain ⟨⟨rh, rt⟩, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have q0 := hb _ List.mem_cons_self
+    obtain ⟨L1, L2⟩ := placed_intoLoopL P axe l o g g1 _ _ h1 q0.2
+    obtain ⟨R1, R2⟩ := placed_intoBonds P axe rest g1 g2 _ π h2 (fun y hy => hb y (List.mem_cons_of_mem _ hy))
+    refine ⟨fun z hz => ?_, fun z hz => ?_⟩
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, L1⟩
+      · exact R1 z hz
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨q0.1, L2⟩
+      · exact R2 z hz
+end
+
+mutual
+/-- **`+from` keeps the places.** -/
+theorem placed_fromL (P : Nat → Place) (axe : Nat) : ∀ (L L' : Lazy S) (π : List Nat), fromL axe L = some L' →
+    PlacedL P π L → PlacedL P π L'
+  | mk s f b, L', π, h, hP => by
+    unfold fromL at h
+    split at h
+    · obtain ⟨s', _, rfl⟩ := Option.map_eq_some_iff.mp h
+      exact placed_ofSure P _
+    · obtain ⟨hb, hf⟩ := placed_mk.mp hP
+      obtain ⟨s', _, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨f', hf', h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨b', hb', rfl⟩ := Option.map_eq_some_iff.mp h
+      exact placed_mk.mpr ⟨placed_fromBonds P axe b b' π hb' hb, placed_fromForks P axe f f' π hf' hf⟩
+
+theorem placed_fromForks (P : Nat → Place) (axe : Nat) : ∀ (f f' : List (ForkE S)) (π : List Nat),
+    fromForks axe f = some f' → (∀ y ∈ f, PlacedF P π y) → ∀ y ∈ f', PlacedF P π y
+  | [], f', π, h, _ => by
+    simp only [fromForks, Option.some.injEq] at h
+    subst h
+    exact fun y hy => absurd hy List.not_mem_nil
+  | ((oy, y), (on, n)) :: rest, f', π, h, hf => by
+    simp only [fromForks] at h
+    obtain ⟨y', hy', h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨n', hn', h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
+    have q0 := hf _ List.mem_cons_self
+    have R := placed_fromForks P axe rest r π hr (fun y hy => hf y (List.mem_cons_of_mem _ hy))
+    intro z hz
+    rcases List.mem_cons.mp hz with rfl | hz
+    · exact ⟨q0.1, q0.2.1, placed_fromL P axe y y' _ hy' q0.2.2.1, placed_fromL P axe n n' _ hn' q0.2.2.2⟩
+    · exact R z hz
+
+theorem placed_fromBonds (P : Nat → Place) (axe : Nat) : ∀ (b b' : List (Nat × Lazy S)) (π : List Nat),
+    fromBonds axe b = some b' → (∀ e ∈ b, PlacedB P π e) → ∀ e ∈ b', PlacedB P π e
+  | [], b', π, h, _ => by
+    simp only [fromBonds, Option.some.injEq] at h
+    subst h
+    exact fun y hy => absurd hy List.not_mem_nil
+  | (o, l) :: rest, b', π, h, hb => by
+    simp only [fromBonds] at h
+    obtain ⟨l', hl', h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
+    have q0 := hb _ List.mem_cons_self
+    have R := placed_fromBonds P axe rest r π hr (fun y hy => hb y (List.mem_cons_of_mem _ hy))
+    intro z hz
+    rcases List.mem_cons.mp hz with rfl | hz
+    · exact ⟨q0.1, placed_fromL P axe l l' _ hl' q0.2⟩
+    · exact R z hz
+end
+
 #check @placesL
 #check @PlacedL
 #check @placed_mk
@@ -525,6 +740,10 @@ theorem nodup_copyLazyL {P : Nat → Place} {π : List Nat} {o : Nat} {a b l : L
 #check @entries_nodup_of_placed
 #check @placed_copyLazyL
 #check @nodup_copyLazyL
+#check @placed_prune
+#check @placed_splitLoop
+#check @placed_intoLoopL
+#check @placed_fromL
 
 end Comp
 end SkaModel
