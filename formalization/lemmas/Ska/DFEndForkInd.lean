@@ -93,16 +93,25 @@ theorem markSub_GS {Γ : Type} [GMark Γ] {Base : List (GEl S Γ)} {γ : Γ} (es
     · simp [ghEl, gTgts] at ht
     · exact ⟨e, List.mem_cons_of_mem _ he, hp, ht⟩
   top h _ he := by cases he; exact h (ghEl γ es) rfl
+  held e' he' z hz := by
+    rcases List.mem_cons.mp he' with rfl | he'
+    · exact ⟨ghEl γ es, List.mem_cons_self .., hz⟩
+    · exact ⟨e', List.mem_cons_of_mem _ he', hz⟩
 
 /-- `MarkSub` into a ghost stack with an unmarked ghost. -/
 theorem MarkSub.ghostR {Γ : Type} [GMark Γ] {Gs Base : List (GEl S Γ)} {γ : Γ} {es : List (Nat × Lazy S)}
-    (h : MarkSub Gs Base) (hm : GMark.mark γ = false) : MarkSub Gs (GS Base γ es) where
+    (h : MarkSub Gs Base) (hm : GMark.mark γ = false)
+    (hh : ∀ z ∈ GMark.held γ, ∃ e ∈ Gs, z ∈ GMark.held e.2.2) : MarkSub Gs (GS Base γ es) where
   un e' he' t ht hu := by
     rcases List.mem_cons.mp he' with rfl | he'
     · simp [ghEl, gTgts] at ht
     · exact h.un e' he' t ht hu
   pe e he hp t ht := let ⟨e', he', h'⟩ := h.pe e he hp t ht; ⟨e', List.mem_cons_of_mem _ he', h'⟩
   top _ _ he := by cases he; exact hm
+  held e' he' z hz := by
+    rcases List.mem_cons.mp he' with rfl | he'
+    · exact hh z hz
+    · exact h.held e' he' z hz
 
 /-- `MarkSub` from a ghost stack to a stack with an unmarked top. -/
 theorem MarkSub.ghostL {Γ : Type} [GMark Γ] {Gs' Base : List (GEl S Γ)} {γ : Γ} {es : List (Nat × Lazy S)}
@@ -113,6 +122,7 @@ theorem MarkSub.ghostL {Γ : Type} [GMark Γ] {Gs' Base : List (GEl S Γ)} {γ :
     · simp [ghEl, gTgts] at ht'
     · exact h.pe e he hp t ht'
   top _ := ht
+  held e' he' z hz := let ⟨e, he, h'⟩ := h.held e' he' z hz; ⟨e, List.mem_cons_of_mem _ he, h'⟩
 
 /-- The marks of a stack under two `%next` kids with no rider do not depend on the kids' trees. -/
 theorem markSub_kids {Γ : Type} [GMark Γ] (l0 l1 l0' l1' : Lazy S) (j0 j1 : Jmp) (γ : Γ) (Rest : List (GEl S Γ)) :
@@ -131,6 +141,12 @@ theorem markSub_kids {Γ : Type} [GMark Γ] (l0 l1 l0' l1' : Lazy S) (j0 j1 : Jm
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), And.intro hp.1 (Exists.intro _ (Exists.intro _ rfl)), ht⟩
     · exact ⟨e, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he), hp, ht⟩
   top h _ he := by cases he; exact h (CGoalL.next l0 j0, [], γ) rfl
+  held e' he' z hz := by
+    rcases List.mem_cons.mp he' with rfl | he'
+    · exact ⟨_, List.mem_cons_self .., hz⟩
+    rcases List.mem_cons.mp he' with rfl | he'
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), hz⟩
+    · exact ⟨e', List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he'), hz⟩
 
 /-- A label no block jumps to is reached only from itself. -/
 theorem rFrom_eq_of_nj {bl : Map Blob} {t z : Nat}
@@ -1071,7 +1087,8 @@ Premises beyond the field's: `hrc` (`rc` a fresh orphan: below `re`, undefined m
 run fact, EXECUTED by O51n, `m3.lean` `FK` lines, 158/158, raw-undefined with no key of `rc`, which gives it modulo
 `unproxy`), `hok` (no entry of `laz` is a soft head or a soft `last`; KIND: run fact, EXECUTED by O51n, 158/158). -/
 theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ γp : Γ)
-    (hγp : GMark.mark γp = true) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
+    (hγp : GMark.mark γp = true) (hhp : ∀ z ∈ GMark.held γp, z ∈ GMark.held γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
     (e : liftS (forkL nex rc) s = some (x, s'))
     (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
     (hrc : rc < s.g.re ∧ ¬ Defd (unpM s.g) rc ∧ ∀ z, rc ∉ elsV ((nex.goal, R, γ) :: Gs) z ∧ rc ∉ softV s.soft z)
@@ -1113,7 +1130,7 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
     simp only [liftS_mk sf e2, Option.bind_some]
     simp only [liftS_mk sf es1, Option.bind_some]
     rfl
-  obtain ⟨D3, St3⟩ := dfGS_forkSure (mk sur fk bd) th R γ γp hγp Gs fk bd (fun x q => Iff.rfl) ⟨g, sf⟩ _ ⟨gs, sf⟩ hO D St
+  obtain ⟨D3, St3⟩ := dfGS_forkSure (mk sur fk bd) th R γ γp hγp hhp Gs fk bd (fun x q => Iff.rfl) ⟨g, sf⟩ _ ⟨gs, sf⟩ hO D St
   dsimp only at D3 St3
   obtain ⟨hfr, hre, hbo, hcd, -, hbl⟩ := forkSure_gen (by rw [d2, d1]; exact St.drop) es1
   -- the ghost form
@@ -1172,7 +1189,7 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
   have MS : MarkSub ((CGoalL.next (mk s0 fk bd) (jmp0 g.bo), [], γ) ::
       (CGoalL.next (mk s1 fk bd) (jmp0 g1.bo), [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γp) :: Gs)
       (GS Base γ (entries (mk sur fk bd))) :=
-    (markSub_kids _ _ (ofSure s0) (ofSure s1) _ _ γ _).ghostR hmk
+    (markSub_kids _ _ (ofSure s0) (ofSure s1) _ _ γ _).ghostR hmk fun z hz => ⟨_, List.mem_cons_self .., hz⟩
   have hv0 : ∀ (s' : Sure S) (j : Jmp) x q,
       TW (elEs ((CGoalL.next (ofSure s') j, ([] : List (Lazy S)), γ) : GEl S Γ)) x q →
       ∃ x' q', TW (elEs ((CGoalL.next (mk s' fk bd) j, ([] : List (Lazy S)), γ) : GEl S Γ)) x' q' := fun s' j x q h => by

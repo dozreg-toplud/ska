@@ -497,10 +497,19 @@ theorem dfGS_island [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S �
   have htC' : ∀ e ∈ Gs', ∀ t ∈ gTgts e.1, ¬ PC i1 k0 k1 bj o2 t := fun e he t ht => by
     obtain ⟨e0, he0, ht0⟩ := (htg t).mp ⟨e, he, ht⟩
     exact nC t (htB e0 he0 t ht0)
+  -- the held registers (track DF4): no new definition, no new tree register
+  have hH : DFHold Gs' (⟨g', s.soft⟩ : GenSf Map) := fun e he z hz => by
+    obtain ⟨e0, he0, hz0⟩ := hM.held e he z hz
+    obtain ⟨q1, q2, q3, q4⟩ := D.hold e0 he0 z hz0
+    refine ⟨?_, ?_, fun hd => q3 (ndef z hd), fun x => ⟨fun hm => (q4 x).1 (hsubV x z hm), (q4 x).2⟩⟩
+    · show z < g'.re
+      rw [hre']; exact q1
+    · show unproxy g'.cond z = z
+      rw [hcd']; exact q2
   refine ⟨⟨⟨fun y hy => ?_, fun y hy => ?_, fun k b j c hb1 hj hc => ?_, fun e he t ht => ?_,
     fun e he t ht o c hc => ?_⟩, ?_,
     hap.blocksTg fun e he t ht e1 he1 x hx hr => (rFrom_isl_back IR hr (htC' e1 he1 x hx)).1 (htC' e he t ht),
-    hM.top D.top⟩, ?_⟩
+    hM.top D.top, hH⟩, ?_⟩
   -- `defLt`
   · show y < g'.re
     rw [hre']; exact D.defLt y (ndef y hy)

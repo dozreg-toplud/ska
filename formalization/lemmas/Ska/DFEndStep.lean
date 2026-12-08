@@ -896,6 +896,14 @@ modulo `unproxy` and the soft map's req needs (the same proposition, unfolded as
 def OrphA {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) (sf : Map SoftCall) (z : Nat) : Prop :=
   Orph Gs (unpM g) g.re (softV sf) (unproxy g.cond z)
 
+/-- **A held register is an orphan** (track DF4): `DFG.hold`'s clause is `OrphA` at a register that is its own
+original. -/
+theorem orphA_of_holdAt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {z : Nat} (h : HoldAt Gs s z) :
+    OrphA Gs s.g s.soft z := by
+  unfold OrphA
+  rw [h.2.1]
+  exact ⟨h.1, h.2.2.1, h.2.2.2⟩
+
 /-- **An exempt read at a label or at the head of a soft key with one** (track O51k): a req pair asked at the
 key `k` is read at the head of `k`'s entry. -/
 def HeadC (sf : Map SoftCall) (E : Nat → Nat → Prop) (k z : Nat) : Prop :=
@@ -937,13 +945,21 @@ structure MarkSub {Γ : Type} [GMark Γ] (Gs Gs' : List (GEl S Γ)) : Prop where
   un : ∀ e' ∈ Gs', ∀ t ∈ gTgts e'.1, UnM e' → ∃ e ∈ Gs, UnM e ∧ t ∈ gTgts e.1
   pe : ∀ e ∈ Gs, PendE e → ∀ t ∈ gTgts e.1, ∃ e' ∈ Gs', PendE e' ∧ t ∈ gTgts e'.1
   top : (∀ e, Gs.head? = some e → UnM e) → ∀ e, Gs'.head? = some e → UnM e
+  /-- Track DF4: a ghost of `Gs'` holds only registers a ghost of `Gs` holds (`DFG.hold`). -/
+  held : ∀ e' ∈ Gs', ∀ z ∈ GMark.held e'.2.2, ∃ e ∈ Gs, z ∈ GMark.held e.2.2
 
 theorem MarkSub.refl {Γ : Type} [GMark Γ] (Gs : List (GEl S Γ)) : MarkSub Gs Gs :=
-  ⟨fun e he t ht hu => ⟨e, he, hu, ht⟩, fun e he hp t ht => ⟨e, he, hp, ht⟩, fun h => h⟩
+  ⟨fun e he t ht hu => ⟨e, he, hu, ht⟩, fun e he hp t ht => ⟨e, he, hp, ht⟩, fun h => h, fun e he z hz => ⟨e, he, hz⟩⟩
 
 /-- `MarkSub` when only the top changes, between unmarked elements, to one with targets among the old top's. -/
 theorem MarkSub.top1 {Γ : Type} [GMark Γ] {e e' : GEl S Γ} {Gs : List (GEl S Γ)} (hm : UnM e) (hm' : UnM e')
-    (ht : ∀ t ∈ gTgts e'.1, t ∈ gTgts e.1) : MarkSub (e :: Gs) (e' :: Gs) where
+    (ht : ∀ t ∈ gTgts e'.1, t ∈ gTgts e.1)
+    (hh : ∀ z ∈ GMark.held e'.2.2, ∃ a ∈ e :: Gs, z ∈ GMark.held a.2.2 := by
+      exact fun z hz => ⟨_, List.mem_cons_self .., hz⟩) : MarkSub (e :: Gs) (e' :: Gs) where
+  held a ha z hz := by
+    rcases List.mem_cons.mp ha with rfl | ha
+    · exact hh z hz
+    · exact ⟨a, List.mem_cons_of_mem _ ha, hz⟩
   un a ha t hta hu := by
     rcases List.mem_cons.mp ha with rfl | ha
     · exact ⟨e, List.mem_cons_self .., hm, ht t hta⟩
@@ -1033,7 +1049,26 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S �
       obtain ⟨h2, -, h3⟩ := N.key y e
       rw [unproxy_none h3] at h1
       exact absurd h1 (Nat.not_lt.mpr h2)
-  refine ⟨⟨?_, ?_, ?_, fun e he t ht => ?_, ?_⟩, ?_, hap.blocks fun e he t ht x hr => ?_, hM.top D.top⟩
+  have hH : DFHold Gs' ⟨g', sf'⟩ := fun e' he' z hz => by
+    obtain ⟨e0, he0, hz0⟩ := hM.held e' he' z hz
+    obtain ⟨h1, hu, h2, h3⟩ := D.hold e0 he0 z hz0
+    refine ⟨Nat.lt_of_lt_of_le h1 N.re, (huo z h1).trans hu, fun hd => ?_, fun x => ?_⟩
+    · obtain ⟨y0, hy0, hd0⟩ := defd_unpM_back hd
+      rcases hdef y0 hd0 with hd1 | ⟨hf, hn⟩
+      · obtain ⟨e1, -⟩ := hodef y0 hd1
+        exact h2 (by rw [← hy0, e1]; exact defd_unpM_of hd1)
+      · have hy1 : y0 = z := hn.symm.trans hy0
+        rw [hy1] at hf
+        rcases hf with ⟨hf1, -⟩ | ⟨k, hk⟩
+        · exact absurd h1 (Nat.not_lt.mpr hf1)
+        · exact (h3 k).1 hk
+    · refine ⟨fun hm => (W1 x _ hm).elim (h3 x).1 fun h => absurd h1 (Nat.not_lt.mpr h.1), fun hm => ?_⟩
+      rcases softV_grow A hm with hm | ⟨k, c, -, -, p, hp, hy⟩
+      · exact (h3 x).2 hm
+      · rcases hX k p _ hp hy with h | h
+        · exact (h3 k).1 h
+        · exact absurd h1 (Nat.not_lt.mpr h.1)
+  refine ⟨⟨?_, ?_, ?_, fun e he t ht => ?_, ?_⟩, ?_, hap.blocks fun e he t ht x hr => ?_, hM.top D.top, hH⟩
   rotate_right
   · obtain ⟨e0, he0, ht0⟩ := (htg t).mp ⟨e, he, ht⟩
     exact (rfrom_sameAt (fun y b j hb hj => hsame _ (St.jmp y b j hb hj)) t x hr (hsame t (St.tgt e0 he0 t ht0))).1
@@ -1474,7 +1509,8 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
     (hdf : ∀ d ∈ blockDefs b, d < re' ∧ HoonMap.get s.g.cond d = Option.none)
     (hdl : ∀ d ∈ blockDefs b, NoLiveGs E Gs s d)
     (hrd : ∀ z, BlockRF b z → TW (elEs E') s.g.bo (unproxy s.g.cond z) ∨
-      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z)
+      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z ∨
+      ∃ a ∈ E' :: Gs, z ∈ GMark.held a.2.2)
     (hjb : ∀ j ∈ getJmps b.fin, j.args = [] ∧ (j.there ∈ gTgts E.1 ∨ (j.there < s.g.bo ∧ OutL s j.there)) ∧
       LiveOut E E' Gs s b j.there)
     (hjo : ∀ j ∈ getJmps b.fin, j.there ∉ gTgts E.1 → ∀ e ∈ Gs, UnM e → (∃ x q, TW (elEs e) x q) →
@@ -1488,7 +1524,10 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
     (V2 : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ ((s.g.re ≤ q ∨ U q) ∧ q < re'))
     (V3 : ∀ x q, TW (elEs E) x q → TW (elEs E') x q ∨ x ∈ gTgts E.1 ∨
       (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
-      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q) :
+      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q)
+    (hdh : ∀ d, d ∈ blockDefs b ∨ U d → ∀ a ∈ E :: Gs, d ∉ GMark.held a.2.2)
+    (hHe : ∀ z ∈ GMark.held E'.2.2, ∃ a ∈ E :: Gs, z ∈ GMark.held a.2.2 := by
+      exact fun z hz => ⟨_, List.mem_cons_self .., hz⟩) :
     DFG (E' :: Gs) ⟨{ s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩ := by
   have hdd : ∀ d ∈ blockDefs b, unproxy s.g.cond d = d := fun d hd => unproxy_none (hdf d hd).2
   -- the trees, per label
@@ -1539,7 +1578,31 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
         · exact (D.sese E (List.mem_cons_self ..) j.there h p c hc).ent
         · exact h p c hc
       · exact absurd (St.lab k b' hb0) (Nat.not_lt.mpr hk)
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun _ h => by cases h; exact hmk'⟩
+  have hH : DFHold (E' :: Gs)
+      ⟨{ s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩ := by
+    have hsrc : ∀ a' ∈ E' :: Gs, ∀ z ∈ GMark.held a'.2.2, ∃ a ∈ E :: Gs, z ∈ GMark.held a.2.2 := fun a' ha' z hz => by
+      rcases List.mem_cons.mp ha' with rfl | ha'
+      · exact hHe z hz
+      · exact ⟨a', List.mem_cons_of_mem _ ha', hz⟩
+    intro a' ha' z hz
+    obtain ⟨a, ha, hza⟩ := hsrc a' ha' z hz
+    obtain ⟨h1, hu, h2, h3⟩ := D.hold a ha z hza
+    refine ⟨Nat.lt_of_lt_of_le h1 hre, hu, fun hd => ?_, fun x => ⟨fun hm => ?_, (h3 x).2⟩⟩
+    · obtain ⟨y0, hy0, hd0⟩ := defd_unpM_back hd
+      rcases hdefd y0 hd0 with hd1 | hd1
+      · have hy1 : y0 = z := (hdd y0 hd1).symm.trans hy0
+        exact hdh y0 (Or.inl hd1) a ha (hy1 ▸ hza)
+      · exact h2 (hy0 ▸ defd_unpM_of hd1)
+    · rcases mem_elsV_cons.mp hm with hm | hm
+      · by_cases hx : x = s.g.bo
+        · subst hx
+          rcases V2 z hm with ⟨x', hx'⟩ | ⟨h | h, -⟩
+          · exact (h3 x').1 (mem_elsV_cons.mpr (Or.inl hx'))
+          · exact absurd h1 (Nat.not_lt.mpr h)
+          · exact hdh z (Or.inr h) a ha hza
+        · exact (h3 x).1 (mem_elsV_cons.mpr (Or.inl (V1 x z hx hm)))
+      · exact (h3 x).1 (mem_elsV_cons.mpr (Or.inr hm))
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun _ h => by cases h; exact hmk', hH⟩
   · -- defLt
     intro y hy
     obtain ⟨y0, rfl, hd⟩ := defd_unpM_back hy
@@ -1671,9 +1734,10 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
       cases hl with
       | here hb hr hk =>
         rw [ht, hBo] at hb; cases hb
-        rcases hrd z (blockRF_of_aug hr) with h | h
+        rcases hrd z (blockRF_of_aug hr) with h | h | ⟨a, ha, hza⟩
         · exact absurd (mem_elsV_cons.mpr (Or.inl h)) (by rw [ht] at hk; exact hk)
         · exact Or.inl h
+        · exact Or.inl (orphA_of_holdAt (hH a ha z hza))
       | next hb hj hl' hd hk =>
         rw [ht, hBo] at hb; cases hb
         have hj' : _ ∈ getJmps b.fin := hj
@@ -1737,11 +1801,13 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
 /-- **`dfG_emitBlk` at a quiet block that jumps to every old target** (track O51f's statement; the instance
 with no definition and the end reading fresh registers the new top kills at `bo`).  Track O51x: a body that defines
 nothing and reads first only registers that are orphans after the step (`hro`; was a quiet body: the hint epilogues
-`%hde tag toke`, `%hme b subV` read the fresh token, the fresh sub-need). -/
+`%hde tag toke`, `%hme b subV` read the fresh token, the fresh sub-need); track DF4: or registers a ghost of the
+new stack holds (`DFG.hold` keeps them orphans through the step). -/
 theorem dfG_emitTop [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
     {re' : Nat} (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none)
     (hro : ∀ z, OpsRF b.body z → OrphA (E' :: Gs)
-      { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z)
+      { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z ∨
+      ∃ a ∈ E' :: Gs, z ∈ GMark.held a.2.2)
     (hjb : ∀ j ∈ getJmps b.fin, j.args = [] ∧ j.there ∈ gTgts E.1)
     (hE' : gTgts E'.1 = [s.g.bo])
     (hre : s.g.re ≤ re') (hrd : ∀ z ∈ finRegs b.fin, s.g.re ≤ z ∧ TW (elEs E') s.g.bo z)
@@ -1750,14 +1816,17 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {E E' : GEl 
     (hss : ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c)
     (V1 : ∀ x q, x ≠ s.g.bo → TW (elEs E') x q → TW (elEs E) x q)
     (V2 : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ (s.g.re ≤ q ∧ q < re'))
-    (V3 : ∀ x q, TW (elEs E) x q → TW (elEs E') x q ∨ (x ∈ gTgts E.1 ∧ TW (elEs E') s.g.bo q)) :
+    (V3 : ∀ x q, TW (elEs E) x q → TW (elEs E') x q ∨ (x ∈ gTgts E.1 ∧ TW (elEs E') s.g.bo q))
+    (hHe : ∀ z ∈ GMark.held E'.2.2, ∃ a ∈ E :: Gs, z ∈ GMark.held a.2.2 := by
+      exact fun z hz => ⟨_, List.mem_cons_self .., hz⟩) :
     DFG (E' :: Gs) ⟨{ s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩ := by
   have hnd : ∀ d, d ∉ blockDefs b := fun d hd => by
     rcases mem_blockDefs.mp hd with hd | hd
     · rw [hp] at hd; cases hd
     · obtain ⟨op, hop, hd⟩ := mem_defsOf.mp hd
       rw [hbd op hop] at hd; cases hd
-  refine dfG_emitBlk (U := fun _ => False) hp (fun d hd => absurd hd (hnd d)) (fun d hd => absurd hd (hnd d))
+  refine dfG_emitBlk (U := fun _ => False) (hdh := fun d hd => hd.elim (fun h => absurd h (hnd d)) False.elim)
+    (hHe := hHe) hp (fun d hd => absurd hd (hnd d)) (fun d hd => absurd hd (hnd d))
     (fun z hz => ?_) (fun j hj => ⟨(hjb j hj).1, Or.inl (hjb j hj).2, liveOut_tgt (hjb j hj).2 V3⟩)
     (fun j hj hn => absurd (hjb j hj).2 hn) hE' hre D St
     hmk' hss (fun _ h => h.elim) V1 (fun q hq => (V2 q hq).imp_right fun h => ⟨Or.inl h.1, h.2⟩)
@@ -1890,7 +1959,8 @@ body).  Track DF2: the run fact `hent` (the top's target an entry of the stack) 
 theorem dfG_hop [MapKeys Map] {Γ : Type} [GMark Γ] {b : Blob} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {s' : GenSf Map}
     (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none)
-    (hro : ∀ z, OpsRF b.body z → OrphA ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) s'.g s'.soft z)
+    (hro : ∀ z, OpsRF b.body z → OrphA ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) s'.g s'.soft z ∨
+      ∃ a ∈ (CGoalL.next laz' (jmp0 o), R', γ) :: Gs, z ∈ GMark.held a.2.2)
     (hth : NoA th) (hf : b.fin = Termin.hop th) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
     (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hfe : ∀ z q, TW (fEs (laz' :: R') o) z q ↔ TW (fEs (laz :: R) o) z q) :
@@ -1959,8 +2029,10 @@ generalized over `re`; `+re` grows it, the `%1` constant at `%done`). -/
 theorem DFG.of_reLe {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFG Gs s) (hs : s'.soft = s.soft)
     (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s.g.re ≤ s'.g.re) : DFG Gs s' := by
   have hu : unpM s'.g = unpM s.g := by simp only [unpM, hb, hc]
-  obtain ⟨⟨h1, h2, h3, h4, h5⟩, h6, h7, h8⟩ := h
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, by rw [hb]; exact h7, h8⟩
+  obtain ⟨⟨h1, h2, h3, h4, h5⟩, h6, h7, h8, h9⟩ := h
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, by rw [hb]; exact h7, h8, fun e he z hz => by
+    obtain ⟨a1, a2, a3, a4⟩ := h9 e he z hz
+    exact ⟨Nat.lt_of_lt_of_le a1 hr, by rw [hc]; exact a2, by rw [hu]; exact a3, by rw [hs]; exact a4⟩⟩
   · rw [hu]; exact fun y hy => Nat.lt_of_lt_of_le (h1 y hy) hr
   · rw [hc, hs]; exact fun y hy => h2 y (hy.imp_left (Nat.le_trans hr))
   · rw [hu, hs]; exact h3
@@ -2300,6 +2372,7 @@ theorem DFG.congr {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)} {s : GenSf M
   orph := h.orph.congr he.tw (fun e' he' hu t ht => hM.un e' he' t ht hu) hM.pe
   apart := hap
   top := hM.top h.top
+  hold := h.hold.congr (fun z r hr => (he.tw z r).mp hr) hM.held
 
 /-- **`DFSide` at a stack with the same trees and targets** (`DFG.congr` for `DFSide`). -/
 theorem DFSide.congr {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DFSide Gs s)
@@ -3195,7 +3268,9 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} [GMark Γ] {E1 E' : GEl S Γ} {Gs :
     (h' : ∀ z q, TW (elEs E') z q ↔ TW Lc z q ∨ TW Rest z q)
     (hlab : ∀ e ∈ Lc, e.1 < s.g.bo) (htg0 : gTgts E'.1 = gTgts E1.1)
     (hEp : ∀ k z, E k z → unproxy g'.cond z ≠ z ∧ z < g'.re) (hC : CandC (E' :: Gs) g' sf' E)
-    (hmk' : UnM E') (hap : DFApart s.g.blocks (E' :: Gs)) :
+    (hmk' : UnM E') (hap : DFApart s.g.blocks (E' :: Gs))
+    (hh : ∀ z ∈ GMark.held E'.2.2, ∃ a ∈ E1 :: Gs, z ∈ GMark.held a.2.2 := by
+      exact fun z hz => ⟨_, List.mem_cons_self .., hz⟩) :
     DFG (E' :: Gs) ⟨g', sf'⟩ ∧ DFSide (E' :: Gs) ⟨g', sf'⟩ := by
   have hV1 : ∀ z q, q ∈ elsV (E1 :: Gs) z ↔ TW La z q ∨ TW Rest z q ∨ q ∈ elsV Gs z := fun z q => by
     rw [mem_elsV_cons, h1, or_assoc]
@@ -3264,7 +3339,7 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} [GMark Γ] {E1 E' : GEl S Γ} {Gs :
         · exact Or.inl ((hV' x q).mpr (Or.inl (h1 ▸ hLK _ _ h3)))
         · exact Or.inr (Or.inr (h1 ▸ h3))
       · exact Or.inl ((hV' x q).mpr (Or.inr h))) (fun k z h => Or.inr (hEp k z h).1) hC
-    (MarkSub.top1 (D.top _ rfl) hmk' fun t ht => htg0 ▸ ht) hap
+    (MarkSub.top1 (D.top _ rfl) hmk' (fun t ht => htg0 ▸ ht) hh) hap
   have hvbo : ∀ z q, g'.bo ≤ z → q ∉ elsV (E' :: Gs) z := fun z q hz hq => by
     rw [M.bo] at hz
     rcases (hV' z q).mp hq with h | h
@@ -4417,6 +4492,7 @@ theorem dfGS_mede [MapKeys Map] {Γ : Type} [GMark Γ] (th : Jmp) (som : Noun) (
 #check @dfGS_mede
 #print axioms dfGS_mede
 #check @OrphA
+#check @orphA_of_holdAt
 #check @Orph
 #check @CandC.mono
 #check @headBlk_of_sese

@@ -448,8 +448,11 @@ def GEntry {Γ : Type} (bl : Map Blob) (Gs : List (GEl S Γ)) (t : Nat) : Prop :
 the element the run is at is never marked (`Tp` of `GFam`). -/
 class GMark (Γ : Type) where
   mark : Γ → Bool
+  /-- Track DF4 (CALC-HOP): the registers a ghost holds (the token of a dynamic hint, the sub-need of `%mean`, made
+  before the epilogue's block that reads them; the calculus' `Oh`).  None by default. -/
+  held : Γ → List Nat := fun _ => []
 
-instance {Γ : Type} : GMark (Bool × Γ) := ⟨Prod.fst⟩
+instance {Γ : Type} : GMark (Bool × Γ) := { mark := Prod.fst }
 
 /-- An element the run is at or will be at as it stands: its ghost has no mark. -/
 def UnM {Γ : Type} [GMark Γ] (e : GEl S Γ) : Prop := GMark.mark e.2.2 = false
@@ -573,22 +576,45 @@ theorem DFApart.top {Γ : Type} [GMark Γ] {bl : Map Blob} {e e' : GEl S Γ} {Gs
   exact List.pairwise_cons.mpr ⟨fun a ha => (h1 a ha).mono hm id hv (fun x q hq => ⟨x, q, hq⟩) ht (fun _ h => h)
     fun _ _ _ h => h, h2⟩
 
+/-- **A register the state has not used** (track DF4): below `re`, no key of `cond`, undefined modulo `unproxy`, of
+no tree of the stack and of no req need (`DFOrph`'s first alternative at a register that is its own original). -/
+def HoldAt {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) (z : Nat) : Prop :=
+  z < s.g.re ∧ unproxy s.g.cond z = z ∧ ¬ Defd (unpM s.g) z ∧ ∀ x, z ∉ elsV Gs x ∧ z ∉ softV s.soft x
+
+/-- **Every register a ghost of the stack holds is unused** (track DF4, CALC-HOP): the token of a dynamic hint and
+the sub-need of `%mean` between the step that makes them and the epilogue's block that reads them first. -/
+def DFHold {Γ : Type} [GMark Γ] (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop :=
+  ∀ e ∈ Gs, ∀ z ∈ GMark.held e.2.2, HoldAt Gs s z
+
+/-- `DFHold` at a stack whose trees are within the old one's and whose ghosts hold only what the old ones hold. -/
+theorem DFHold.congr {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} (h : DFHold Gs s)
+    (hv : ∀ z r, r ∈ elsV Gs' z → r ∈ elsV Gs z)
+    (hh : ∀ e' ∈ Gs', ∀ z ∈ GMark.held e'.2.2, ∃ e ∈ Gs, z ∈ GMark.held e.2.2) : DFHold Gs' s := fun e' he' z hz => by
+  obtain ⟨e, he, hze⟩ := hh e' he' z hz
+  obtain ⟨h1, h2, h3, h4⟩ := h e he z hze
+  exact ⟨h1, h2, h3, fun x => ⟨fun hx => (h4 x).1 (hv x z hx), (h4 x).2⟩⟩
+
 /-- **The family `DF` of `DFRunEnd`** (tracks O51, O51b; track DF2: `apart`, `top`): the state part `DFSt`, the orphan
 part `DFOrph`, the unmarked elements pairwise apart, and the first element (the one the run is at) unmarked.  Its
-laws: `gFam_DFG`; at the start: `dfG_gen0`; at the end: `dfCoEnd_of_DFG`. -/
+laws: `gFam_DFG`; at the start: `dfG_gen0`; at the end: `dfCoEnd_of_DFG`.  Track DF4: `hold` (`DFHold`). -/
 structure DFG {Γ : Type} [GMark Γ] (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop extends DFSt Gs s where
   orph : DFOrph Gs s
   apart : DFApart s.g.blocks Gs
   top : ∀ e, Gs.head? = some e → UnM e
+  hold : DFHold Gs s
 
 /-- The first element's ghost has no mark. -/
 theorem DFG.mk0 {Γ : Type} [GMark Γ] {g : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
     (h : DFG ((g, R, γ) :: Gs) s) : GMark.mark γ = false := h.top _ rfl
 
 /-- **`DFG` when only the top changes**, to one with the same trees per label, the same targets and no mark
-(`swap`, `shelve`, and the steps that rewrite the top's trees in place: `+drop`, `+leap`, `+past-fork`, ...). -/
+(`swap`, `shelve`, and the steps that rewrite the top's trees in place: `+drop`, `+leap`, `+past-fork`, ...).
+Track DF4: the new top's ghost holds registers that a ghost of the stack holds or that meet the clause already
+(`hh`; the default: the same ghost). -/
 theorem DFG.topEq {Γ : Type} [GMark Γ] {e e' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (h : DFG (e :: Gs) s)
-    (hv : ∀ z r, TW (elEs e') z r ↔ TW (elEs e) z r) (ht : gTgts e'.1 = gTgts e.1) (hm : UnM e') :
+    (hv : ∀ z r, TW (elEs e') z r ↔ TW (elEs e) z r) (ht : gTgts e'.1 = gTgts e.1) (hm : UnM e')
+    (hh : ∀ z ∈ GMark.held e'.2.2, (∃ a ∈ e :: Gs, z ∈ GMark.held a.2.2) ∨ HoldAt (e :: Gs) s z := by
+      exact fun z hz => Or.inl ⟨_, List.mem_cons_self .., hz⟩) :
     DFG (e' :: Gs) s where
   toDFSt := h.toDFSt.sub (fun z r hr => ((StackEq.top hv ht).tw z r).mp hr)
     fun a ha t hta => ((StackEq.top (Gs := Gs) hv ht).tg t).mp ⟨a, ha, hta⟩
@@ -603,9 +629,19 @@ theorem DFG.topEq {Γ : Type} [GMark Γ] {e e' : GEl S Γ} {Gs : List (GEl S Γ)
       · exact ⟨a, List.mem_cons_of_mem _ ha, hpa, hta⟩)
   apart := h.apart.top (fun _ => h.top _ rfl) (fun x q hq => ⟨x, q, (hv x q).mp hq⟩) fun x hx => ht ▸ hx
   top := fun _ he => by cases he; exact hm
+  hold := fun a ha z hz => by
+    have hc : ∀ {z}, HoldAt (e :: Gs) s z → HoldAt (e' :: Gs) s z := fun hH =>
+      ⟨hH.1, hH.2.1, hH.2.2.1,
+        fun x => ⟨fun hm => (hH.2.2.2 x).1 (((StackEq.top hv ht).tw x _).mp hm), (hH.2.2.2 x).2⟩⟩
+    rcases List.mem_cons.mp ha with rfl | ha
+    · rcases hh z hz with ⟨b, hb, hzb⟩ | hH
+      · exact hc (h.hold b hb z hzb)
+      · exact hc hH
+    · exact hc (h.hold a (List.mem_cons_of_mem _ ha) z hz)
 
 /-- **`DFG` with a frame element under the top** (`enter`, `leave`): `(%done, [], γ0)` has no tree and no target. -/
-theorem dfG_frame {Γ : Type} [GMark Γ] {e : GEl S Γ} {γ0 : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} :
+theorem dfG_frame {Γ : Type} [GMark Γ] {e : GEl S Γ} {γ0 : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
+    (hh : ∀ z ∈ GMark.held γ0, ∃ a ∈ e :: Gs, z ∈ GMark.held a.2.2) :
     DFG (e :: ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ0) :: Gs) s ↔ DFG (e :: Gs) s := by
   have hq : StackEq (e :: Gs) (e :: ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ0) :: Gs) :=
     (StackEq.cons (e := ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ0)) (Gs := e :: Gs) rfl
@@ -633,7 +669,8 @@ theorem dfG_frame {Γ : Type} [GMark Γ] {e : GEl S Γ} {γ0 : Γ} {Gs : List (G
         apart := by
           obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.apart
           exact List.pairwise_cons.mpr ⟨fun a ha => h1 a (List.mem_cons_of_mem _ ha), (List.pairwise_cons.mp h2).2⟩
-        top := fun _ he => by cases he; exact h.top _ rfl }
+        top := fun _ he => by cases he; exact h.top _ rfl
+        hold := h.hold.congr (fun z r hr => (hq.tw z r).mpr hr) fun a ha z hz => ⟨a, hin a ha, hz⟩ }
   · intro h
     exact
       { toDFSt := h.toDFSt.sub (fun z r hr => (hq.tw z r).mp hr) fun a ha t hta => by
@@ -651,7 +688,11 @@ theorem dfG_frame {Γ : Type} [GMark Γ] {e : GEl S Γ} {γ0 : Γ} {Gs : List (G
               · exact (noSide_nil rfl rfl).symm
               · exact h1 a ha,
             List.pairwise_cons.mpr ⟨fun a _ => noSide_nil rfl rfl, h2⟩⟩
-        top := fun _ he => by cases he; exact h.top _ rfl }
+        top := fun _ he => by cases he; exact h.top _ rfl
+        hold := h.hold.congr (fun z r hr => (hq.tw z r).mp hr) fun a ha z hz => by
+          rcases hmem a ha with rfl | ha
+          · exact hh z hz
+          · exact ⟨a, ha, hz⟩ }
 
 /-- **`DFG` meets the laws** (`GFam`) under the top predicate "no mark" and the frame law "the caller's ghost has no
 mark" (track DF2; it was a `gFam_of_stackEq` family: it read no ghost).  `perm` keeps the members; `swap` and
@@ -671,7 +712,9 @@ theorem gFam_DFG {Γ : Type} [GMark Γ] : GFam (S := S) (Γ := Γ) (DFG (Map := 
         | cons a l =>
           obtain ⟨g, R, γ⟩ := a
           cases he
-          exact ht g R γ l rfl }⟩
+          exact ht g R γ l rfl
+      hold := h.hold.congr (fun z r hr => ((StackEq.ofPerm hp).tw z r).mp hr)
+        fun e he z hz => ⟨e, hp.mem_iff.mpr he, hz⟩ }⟩
   swap {a b th R γ Gs} s h := h.topEq (e := (CGoalL.next a th, b :: R, γ)) (fun z r => by
       simp only [TW, elEs_next, List.flatMap_cons, List.mem_append]
       exact ⟨fun ⟨x, hx, h1⟩ => ⟨x, or_left_comm.mp hx, h1⟩, fun ⟨x, hx, h1⟩ => ⟨x, or_left_comm.mp hx, h1⟩⟩) rfl h.mk0
@@ -679,13 +722,16 @@ theorem gFam_DFG {Γ : Type} [GMark Γ] : GFam (S := S) (Γ := Γ) (DFG (Map := 
       rw [elEs_next, elEs_next, List.flatMap_cons, tw_append, tw_append]
       exact ⟨fun h => h.elim (fun h => absurd h tw_bunt_nil) id, Or.inr⟩) rfl h.mk0
   dup0 _ _ _ := trivial
-  enter {g R γ0 Gs} s h := ⟨γ0, h.mk0, dfG_frame.mpr h⟩
-  leave {x R γ γ0 Gs} s h := (dfG_frame.mp h.2).topEq (e := (x, R, γ)) (fun _ _ => Iff.rfl) rfl h.1
+  enter {g R γ0 Gs} s h := ⟨γ0, h.mk0, (dfG_frame fun z hz => ⟨_, List.mem_cons_self .., hz⟩).mpr h⟩
+  leave {x R γ γ0 Gs} s h := (dfG_frame (e := (x, R, γ0)) (γ0 := γ0) fun z hz => ⟨_, List.mem_cons_self .., hz⟩).mp
+    (h.2.topEq (e := (x, R, γ)) (e' := (x, R, γ0)) (fun _ _ => Iff.rfl) rfl h.1
+      fun z hz => Or.inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), hz⟩)
   reset {g R γ Gs} s h := ⟨γ, h⟩
 
-theorem dfG_gen0 {Γ : Type} [GMark Γ] (γ : Γ) (hγ : GMark.mark γ = false) :
+theorem dfG_gen0 {Γ : Type} [GMark Γ] (γ : Γ) (hγ : GMark.mark γ = false) (hh : GMark.held γ = []) :
     DFG (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) :=
-  ⟨dfSt_gen0 γ, dfOrph_gen0 γ, List.pairwise_singleton _ _, fun _ he => by cases he; exact hγ⟩
+  ⟨dfSt_gen0 γ, dfOrph_gen0 γ, List.pairwise_singleton _ _, fun _ he => by cases he; exact hγ, fun e he z hz => by
+    rw [List.mem_singleton.mp he, hh] at hz; cases hz⟩
 
 /-- **`DFOrph` at the answer is the augmented form at the run's entry** (track DF2: the answer's one element has no
 mark, so the stack has no pending element; was from "no cycle": the entry is an entry of the one-element stack). -/
@@ -726,6 +772,9 @@ theorem dfCoEnd_of_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {nex : NextL S} {g1 
 #check @StackEq.ofPerm
 #check @gFam_of_stackEq
 #check @GEntry
+#check @HoldAt
+#check @DFHold
+#check @DFHold.congr
 #check @DFOrph
 #check @DFOrph.congr
 #check @GMark

@@ -140,6 +140,7 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} [GMark Γ] (b0 b : Blob) (l0 l1 :
     (D : DFG ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
     (St : DFSide ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
     (hmk1 : GMark.mark γ1 = false) (hmk : GMark.mark γ = false)
+    (hhp : ∀ z ∈ GMark.held γ, z ∈ GMark.held γp)
     (B : DFBare ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
     (H : JoinKid b0 b G R Gs s) :
     DFG ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' ∧
@@ -336,9 +337,21 @@ theorem dfGS_hopJoin [MapKeys Map] {Γ : Type} [GMark Γ] (b0 b : Blob) (l0 l1 :
       · exact (hA.1 a (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha)) (D.top _ rfl) hua).2 hreg x hx th0.there
           (List.mem_singleton_self _) h
       · exact (hA1.1 a (List.mem_cons_of_mem _ ha) hmk1 hua).2 hreg x hx th1.there (List.mem_singleton_self _) h
+  -- the held registers (track DF4): the new top holds what the parked element holds; no new definition, no new
+  -- tree register
+  have hH : DFHold (joinQ s.g.bo (s.g.bo + 1) l0 l1 R γ Gs)
+      (⟨{ s.g with bo := s.g.bo + 1 + 1, blocks := B2 }, s.soft⟩ : GenSf Map) := fun e he z hz => by
+    have hz0 : ∃ a ∈ joinP l0 l1 th0 th1 G R γ0 γ1 γp Gs, z ∈ GMark.held a.2.2 := by
+      rcases List.mem_cons.mp (show e ∈ (_ :: Gs : List (GEl S Γ)) from he) with rfl | he
+      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), hhp z hz⟩
+      · exact ⟨e, hmP e he, hz⟩
+    obtain ⟨a, ha, hza⟩ := hz0
+    obtain ⟨q1, q2, q3, q4⟩ := D.hold a ha z hza
+    exact ⟨q1, q2, fun hd => q3 (hundef z hd),
+      fun x => ⟨fun hm => let ⟨x', h'⟩ := hQsub x z hm; (q4 x').1 h', (q4 x).2⟩⟩
   -- `DFSt`
   refine ⟨⟨⟨fun w hw => D.defLt w (hundef w hw), fun w hw => D.unp w (hw.imp id fun ⟨z, h⟩ => h.elim
-      (fun h => let ⟨x', h'⟩ := hQsub z w h; ⟨x', Or.inl h'⟩) fun h => ⟨z, Or.inr h⟩), ?_, ?_, ?_⟩, ?_, hAp, fun _ h => by cases h; exact hmk⟩, ?_⟩
+      (fun h => let ⟨x', h'⟩ := hQsub z w h; ⟨x', Or.inl h'⟩) fun h => ⟨z, Or.inr h⟩), ?_, ?_, ?_⟩, ?_, hAp, fun _ h => by cases h; exact hmk, hH⟩, ?_⟩
   · -- into
     intro k bb j c hb hj hc
     change HoonMap.get (mapVals (renBlob (unproxy s.g.cond)) B2) k = some bb at hb

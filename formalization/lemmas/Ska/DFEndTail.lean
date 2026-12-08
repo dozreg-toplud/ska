@@ -68,6 +68,23 @@ structure TailRun {Γ : Type} [GMark Γ] (E E' : GEl S Γ) (Gs : List (GEl S Γ)
   drop : ∀ x q, TW (gTree E.1) x q → x ∉ gTgts E.1 → TW (elEs E') x q ∨
     (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
     OrphA (E' :: Gs) { s.g with re := s.g.re, bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q
+  /-- Track DF4 (`DFG.hold`): no register a ghost of the stack holds is defined by the block or in the new top's
+  trees at the block's label (the block's definitions and the new trees' registers are old tree registers or made
+  by `+re` just before, which no ghost holds; NOT executed in this form). -/
+  held : ∀ a ∈ E :: Gs, ∀ z ∈ GMark.held a.2.2, z ∉ blockDefs b ∧ ¬ TW (elEs E') s.g.bo z
+
+/-- **`TailRun.held` from the family** (track DF4) at a block none of whose definitions a ghost holds, when every
+register of the new top at the block's label is an old tree register of the old top (`DFG.hold`: a held register is
+in no tree). -/
+theorem tailHeld_of {Γ : Type} [GMark Γ] {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {b : Blob}
+    (D : DFG (E :: Gs) s) (hd : ∀ d ∈ blockDefs b, ∀ a ∈ E :: Gs, d ∉ GMark.held a.2.2)
+    (hr : ∀ q, TW (elEs E') s.g.bo q → ∃ x, TW (elEs E) x q) :
+    ∀ a ∈ E :: Gs, ∀ z ∈ GMark.held a.2.2, z ∉ blockDefs b ∧ ¬ TW (elEs E') s.g.bo z :=
+  fun a ha z hz => ⟨fun h => hd z h a ha hz, fun h => by
+    obtain ⟨x, hx⟩ := hr z h
+    exact ((D.hold a ha z hz).2.2.2 x).1 (mem_elsV_cons.mpr (Or.inl hx))⟩
+
+#check @tailHeld_of
 
 /-- **`SimpleRun` from the family** (track DF3; was the premise `DFStepOpen.simple` and `LeafRun.axis`): a `%done`
 goal has no rider (`DFBare.bare`), and every soft entry has its structural facts at a target of the stack
@@ -143,7 +160,8 @@ theorem dfGS_tail [MapKeys Map] {Γ : Type} [GMark Γ] (b : Blob) (sur : Nat →
     (Nat.le_refl _) D St D.mk0 hss
     (fun _ h => ⟨h.1, h.2.2.1, h.2.2.2⟩) (fun x q hx h => tailV1 x q hx h)
     (fun q hq => (T.regs q hq).imp_right fun h => ⟨Or.inr ⟨hq, h⟩, h.1⟩)
-    (fun x q h => tailV3 T.drop x q h),
+    (fun x q h => tailV3 T.drop x q h)
+    (fun d hd a ha hz => hd.elim (fun h => (T.held a ha d hz).1 h) fun h => (T.held a ha d hz).2 h.1),
     dfSide_emitBlk hp (fun d hd => (T.hdf d hd).1) (fun z hz => (T.hrd z hz).1) hjb rfl (Nat.le_refl _) St hss
       (fun x q hx h => tailV1 x q hx h) (fun q hq => (T.regs q hq).imp_right And.left)⟩
 
