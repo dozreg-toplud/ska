@@ -258,4 +258,33 @@ def forkRepoints (env : CallEnv) (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Comp
    ((nms.flatMap fun nm => goals0.map fun (L, th, g) => forkRepoints cxEnv nm L th g).filter id).length)) =
   ([1292, 11092, 0, 0, 0, 0, 0, 0, 0, 0], 1292)
 
+/-! ## Track RN1: the calm heads (`Glue.sixCalm`), where the contract has no premise
+
+`Glue.rawNaryD_halfCalm` is the raw n-ary contract with NO premise on the members of `HalfAnn` whose parked `%6`
+heads are calm: both branches `+whole` and `+pass-both` of them empty, so the head neither forks nor leaps at
+any parked goal (`Glue.sixParkRuns_calm`).  On the 2,064 harness nomms `NextAnn.six` takes in: 516 have a calm
+head (every head with two `+whole` branches is calm; `+pass-both` is `some []` at 1,806 heads, never `none`),
+so the two named premises `SixLeapCopy` and `SixForkPark` are asked at the 1,548 others. -/
+
+/-- `Glue.sixCalm` as a Bool. -/
+def sixCalmB : Nomm → Bool
+  | Nomm.n6 _ a b => whole a && whole b && (passBoth a b == some [])
+  | _ => false
+
+/-- The head of a site `[[6 c a b] q]`. -/
+def headOf6 : Nomm → Option Nomm
+  | Nomm.cons p _ => some p
+  | _ => none
+
+-- calm heads; heads with two `+whole` branches; `+pass-both`: `none`, `some []`, some parts
+#guard ((six2064.filter fun nm => match headOf6 nm with | some p => sixCalmB p | none => false).length,
+  (six2064.filterMap headOf6).foldl (fun (acc : Nat × Nat × Nat × Nat) p => match p with
+    | Nomm.n6 _ a b =>
+      let w := if whole a && whole b then 1 else 0
+      match passBoth a b with
+      | none => (acc.1 + w, acc.2.1 + 1, acc.2.2.1, acc.2.2.2)
+      | some [] => (acc.1 + w, acc.2.1, acc.2.2.1 + 1, acc.2.2.2)
+      | some _ => (acc.1 + w, acc.2.1, acc.2.2.1, acc.2.2.2 + 1)
+    | _ => acc) (0, 0, 0, 0)) = (516, (516, 0, 1806, 258))
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
