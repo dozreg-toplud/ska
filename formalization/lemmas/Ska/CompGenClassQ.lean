@@ -326,7 +326,8 @@ theorem doneGS_of_nextGXU {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
   have PG := cm2_premDon (S := S) (fin := Termin.don g0.re) b0 d0 hu hcl hcb (fun j hj => by simp [finJumps] at hj)
   obtain ⟨Q, x, R, gg, J, Res, FS⟩ := H PG hr
   have GU := growR_of_growG (entries_ofSure _) PG.clr gg J R.bo R.drop
-  exact ⟨runOKGD_done_of_gen (pk := false) (goal := CGoal.done) rfl hu hcb d0 R GU, Res.lu, Res.cl, Res.ecl, Res.sa⟩
+  exact ⟨runOKGD_done_of_gen (pk := false) (goal := CGoal.done) rfl hu hcb d0 (Nat.le_refl _) (Nat.le_succ _)
+    (Or.inl (Nat.lt_succ_self _)) R GU, Res.lu, Res.cl, Res.ecl, Res.sa⟩
 
 /-- **THE UNARY CONTRACT ON `GenFrag6` at a cons or `[0 a]` root, from the
 closures**: the whole-subject code that `+comp`'s model makes has the need

@@ -273,17 +273,19 @@ the operand's product `x` held in the registers of `u` (all made between
 `g0` and `g'`) into `T tm (zero x)` for the goal (`hblk`), a result of the
 operand under `%next u (jmp0 o)` is `T` of it for the goal; a product that
 does not fit `u` is a crash for `T` (`hTf`).  `u` is `lazy-from-reg a` for
-`%4`, `%3`, `[this a this a+1]` for `%5`.  The kept registers are any sets
+`%4`, `%3`, `[this a this a+1]` for `%5` (track B30: `hfix` at a `cf` that also agrees with the end's
+`cond`, for a block whose register the operand's run makes).  The kept registers are any sets
 `K'` (the operand's) and `K0` (the whole's) with `hK` (`unaryKeep` for the
 old tower's sets; the new tower's are `KeepN`). -/
 theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀ p, r ≠ Tone.zero p) → T tm r = r)
     {goal : CGoal S} {g0 g' g1 : Gen Map} {u : Sure S} {o : Nat} {laz : Lazy S}
     (hTf : ∀ tm x, ¬ FitsS u x → T tm (Tone.zero x) = Tone.two tm)
-    (hcnd : g'.cond = g0.cond) (hre : g0.re ≤ g'.re) (ha : ∀ r, NMem u.ned r → g0.re ≤ r ∧ r < g'.re)
+    (hcnd : g'.cond = g0.cond) (hre : g0.re ≤ g'.re)
     (l1 : g'.re ≤ g1.re) (b1 : g'.bo ≤ g1.bo) (cfr : CondFresh g' g1)
     (hkb : ∀ o', o' < g'.bo → HoonMap.get g1.blocks o' = HoonMap.get g'.blocks o')
     (lab' : ∀ e ∈ entries laz, g'.bo ≤ e.1)
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+      (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
     (hblk : ∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
@@ -302,7 +304,7 @@ theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀
     (hcf k (Nat.lt_of_lt_of_le hk l1)).trans ((cfr.get_lt hk).trans (by rw [hcnd]))
   have agQ : Agree c g0 g' := fun o' h0 h1 => by
     rw [hA o' h0 (Nat.lt_of_lt_of_le h1 b1) (fun hm => ?_)]
-    · rw [hkb o' h1]; exact hfix cf hcf0 o' h0 h1
+    · rw [hkb o' h1]; exact hfix cf hcf0 hcf o' h0 h1
     · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
       have := lab' e he; omega
   cases rb with
@@ -327,7 +329,7 @@ theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀
 (every register of `ned` made after the run): the operand keeps what the
 whole keeps, and so does the block at `o`. -/
 theorem unaryKeep {goal : CGoal S} {g0 g' : Gen Map} {u : Sure S} {o lim : Nat} {ned : Need}
-    (hre : g0.re ≤ g'.re) (ha : ∀ r, NMem u.ned r → g0.re ≤ r ∧ r < g'.re) (l1 : g'.re ≤ lim)
+    (hre : g0.re ≤ g'.re) (ha : ∀ r, NMem u.ned r → g0.re ≤ r ∧ r < lim) (l1 : g'.re ≤ lim)
     (hned : ∀ x, NMem ned x → lim ≤ x) (r : Nat) (hr : (r < g0.re ∨ NMem ned r) ∧ ¬ GMem goal r) :
     ((r < g'.re ∨ NMem ned r) ∧ ¬ GMem (CGoal.next u (jmp0 o)) r) ∧ Keep g0 g' goal r := by
   refine ⟨⟨?_, ?_⟩, ?_, hr.2⟩
@@ -403,14 +405,16 @@ theorem unaryGTB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T
     exact Or.inl rfl
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     obtain ⟨n', hn', rb, hb, rfl⟩ := fw hs hm
-    exact unaryConv (u := lazyReg a) hT haL hcnd (by omega) haR l1 b1 hp.cfr (fun o' h => hp.ext.2.2.2 o' h)
-      (fun e he => (hp.labs e he).1) hfix hblk hcf (ag st).1 (unaryKeep (by omega) haR l1 hned) htr (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
+    exact unaryConv (u := lazyReg a) hT haL hcnd (by omega) l1 b1 hp.cfr (fun o' h => hp.ext.2.2.2 o' h)
+      (fun e he => (hp.labs e he).1) (fun cf h _ => hfix cf h) hblk hcf (ag st).1
+      (unaryKeep (by omega) (fun r h => ⟨(haR r h).1, Nat.lt_of_lt_of_le (haR r h).2 l1⟩) l1 hned) htr (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
         (fun st' => agP cf c ned σ O gul st' t s0 s (ag st')) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
       (fun st' => agP cf c ned σ O gul st' t s0 s (ag st')) hned regs hh hn res hres
-    exact ⟨_, bw hs hmb, unaryConv (u := lazyReg a) hT haL hcnd (by omega) haR l1 b1 hp.cfr
-      (fun o' h => hp.ext.2.2.2 o' h) (fun e he => (hp.labs e he).1) hfix hblk hcf (ag st).1 (unaryKeep (by omega) haR l1 hned) htr G⟩
+    exact ⟨_, bw hs hmb, unaryConv (u := lazyReg a) hT haL hcnd (by omega) l1 b1 hp.cfr
+      (fun o' h => hp.ext.2.2.2 o' h) (fun e he => (hp.labs e he).1) (fun cf h _ => hfix cf h) hblk hcf (ag st).1
+      (unaryKeep (by omega) (fun r h => ⟨(haR r h).1, Nat.lt_of_lt_of_le (haR r h).2 l1⟩) l1 hned) htr G⟩
 
 /-! ## The runs of `[3 p]` -/
 

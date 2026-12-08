@@ -265,7 +265,7 @@ theorem doneGS_of_simple {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → P
   rw [hs sup region g0 goal hg] at hr
   obtain ⟨Q, R, gu, Res, T1, E1⟩ :=
     H (cm2_premDon (S := S) b0 d0 hu hcl hcb (simpleFin_below hg)) (entries_ofSure _) hr
-  exact ⟨runOKGD_done_of_gen hg hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa,
+  exact ⟨runOKGD_done_of_gen hg hu hcb d0 (Nat.le_refl _) (Nat.le_succ _) (Or.inl (Nat.lt_succ_self _)) R gu, Res.lu, Res.cl, Res.ecl, Res.sa,
     TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1, E1⟩
 
 /-- **`[10 [a v] q]` under `%done` or `%pick` is its run under `%next

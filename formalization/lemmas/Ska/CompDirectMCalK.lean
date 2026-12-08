@@ -53,14 +53,16 @@ starts from `{g0 with re := k}`; the inner run is `RunOKGB` under `%next
 (lazy-from-reg pro) (jmp0 out)` from the state after `+kerf` with its
 registers lowered back to `g0.re`, so that it keeps only the registers below
 `g0.re` (the callee's registers, `pro` and those of `+kerf` it may write).
-The result is `RunOKLS` from `g0` with the witness `kernWit pro`. -/
+The result is `RunOKLS` from `g0` with the witness `kernWit pro`.  Track B30: the goal's sure
+registers below `k`, not only below `g0.re` (`hsl`): at `%pick` the goal is `+simple-next`'s
+register, allocated after the callee's. -/
 theorem kerfLBM {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {g0 g2 g' : Gen Map}
     {k out pro : Nat} {nex : NextL S}
     (hk : kerf (⟨L, th⟩ : NextL S) ({ g0 with re := k } : Gen Map) = some ((out, pro), g2)) (hk0 : g0.re ≤ k)
     (d0 : g0.drop = false) (hcb : CondBelow g0)
     (hu : UpBelow g0) (hth : th.args = []) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo)
     (hsd : Distinct L.sure.ned)
-    (hsl : ∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
+    (hsl : ∀ x, NMem L.sure.ned x → x < k ∧ HoonMap.get g0.cond x = Option.none)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
     (hnd : ((entries L).map Prod.fst).Nodup)
     (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
@@ -74,8 +76,7 @@ theorem kerfLBM {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy
   obtain ⟨eo, ep, b2, dr2, l2, PF, G2, ⟨A0, hB0, P0⟩, hE, hO, c0, crng⟩ := kerf_specL hk d0 hcbk hu h1 h2 hlab hnd
   simp only at eo ep b2 dr2 l2 hB0 P0 hE hO c0 crng
   subst out pro
-  have hsl' : ∀ x, NMem L.sure.ned x → x < k ∧ HoonMap.get g0.cond x = Option.none := fun x hx =>
-    ⟨by have := (hsl x hx).1; omega, (hsl x hx).2⟩
+  have hsl' := hsl
   have hed' : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
       ∀ x, NMem e.2.sure.ned x → x < k ∧ HoonMap.get g0.cond x = Option.none := fun e he =>
     ⟨(hed e he).1, fun x hx => ⟨by have := ((hed e he).2 x hx).1; omega, ((hed e he).2 x hx).2⟩⟩
@@ -183,7 +184,12 @@ theorem kerfLBM {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy
     fun e he => ⟨(R.eregs e he).1, fun r hr => Or.inr (Or.inr ?_)⟩,
     fun e he => ⟨Or.inr ⟨(by have := lab' e he; omega), (R.labs e he).2.1⟩, (R.labs e he).2.2⟩, R.nodup,
     dreg, fun s hs hf => ?_, R.ncond, R.econd,
-    FS.toFront (by omega) (fun r hr => (hsl r hr).1) (fun e he r hr => (by simp [gsE, NMem] at hr)) dreg, ?_, ?_⟩, FS⟩
+    -- `FrontsS.toFront` at the flag `false`: no goal register is asked below `g0.re` (`gsE false`)
+    fun e he => by
+      obtain ⟨F, hb, hf⟩ := FS e he
+      exact ⟨F, hb, fun cf hcf => (hf cf hcf).imp
+        (fun ⟨L', hm, fs⟩ => ⟨L', hm, fs.toLB (by omega) (fun r hr => by simp [gsE, NMem] at hr) dreg⟩)
+        (fun ⟨hn, fs⟩ => ⟨hn, fs.toLB (by omega) (fun r hr => by simp [gsE, NMem] at hr) dreg⟩)⟩, ?_, ?_⟩, FS⟩
   · rcases R.ent with fr | e
     · exact Or.inl fr
     · simp only [GoalJ] at e

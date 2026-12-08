@@ -800,8 +800,8 @@ theorem cm2_done_n4 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
   exact ⟨unaryGD_ok (T := incTone) (fun tm r hr => by cases r with
       | zero q => exact absurd rfl (hr q) | one q => rfl | two t => rfl) M.fwd M.bwd
     (fun _ x h => absurd (fitsS_lazyReg _ x) h) E GU hc
-    (fun r hr => by have h' : r = g0.re + 1 := hr; subst h'; exact ⟨Nat.le_succ _, by omega⟩) (by omega) hfr Rp gup
-    hfix hblk, Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
+    (fun r hr => by have h' : r = g0.re + 1 := hr; subst h'; have := Rp.re; exact ⟨Nat.le_succ _, by omega⟩) (by omega) hfr Rp gup
+    (fun cf h _ => hfix cf h) hblk, Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
 
 /-- **`[3 p]` under `%done` or `%pick` (`pk`), the operand in `NextGC0`**: `three_done_pre`,
 the operand's `NextGC0` under `%next (lazy-from-reg r) (jmp0 o)`,
@@ -819,7 +819,8 @@ theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
       trivial hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
   obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := Hp Pp (entries_ofSure _) h
   exact ⟨unaryGD_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd (fun _ x h => absurd (fitsS_lazyReg _ x) h)
-    E GU hc (fun r hr => by have h' : r = a := hr; subst h'; exact ha) ho hfr Rp gup hfix hblk,
+    E GU hc (fun r hr => by have h' : r = a := hr; subst h'; exact ⟨ha.1, Nat.lt_of_lt_of_le ha.2 Rp.re⟩) ho hfr Rp gup
+    (fun cf h _ => hfix cf h) hblk,
     Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
 
 /-- **`[5 p q]` under `%done` or `%pick` (`pk`), the parts in `NextGC0`**: `five_done_pre`,
@@ -842,7 +843,8 @@ theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
       (by simp [pairReg, Clean]) hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
   obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env (minkCC_cons lib P hfb _) hpp Mp Mq Hp Hq (Or.inl ⟨_, rfl, rfl, rfl⟩) Pp k4 k5 k6 k7
   refine ⟨unaryGD_ok (T := eqqTone) eqqTone_keep (M.fwdT hfb) (M.bwdT hfb) (fun tm x h => eqqTone_noFit tm x h)
-    E GU hc (fun r hr => by simp only [pairReg, NMem] at hr; omega) ho hfr Rp gup hfix ?_,
+    E GU hc (fun r hr => by simp only [pairReg, NMem] at hr; have := Rp.re; omega) ho hfr Rp gup
+    (fun cf h _ => hfix cf h) ?_,
     Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
   intro c hc' σ Inv ν O gul st regs t tm x hI htr hx
   cases x with
@@ -921,8 +923,8 @@ theorem cm2_pick_cons (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop
         (fun hs hm => by obtain ⟨n, hn⟩ := hm; rw [cellTone_cons M hs hn]; exact ⟨n, hn⟩)
         (fun _ x h => absurd (fitsS_bunt x) h) E GU rfl (fun r hr => hr.elim) (by rw [boE]; exact Nat.lt_succ_self _)
         (fresh_emitted d0 (by rw [hblk]) rfl) Rp gup
-        (fix_of_keeps (gs := g0) rfl (keepsA_emitted d0 (by rw [hblk]; exact blobIn_fin trivial))
-          (keeps_emitted d0 (by rw [hblk]; exact blobIn_fin trivial))) ?_,
+        (fun cf h _ => fix_of_keeps (gs := g0) rfl (keepsA_emitted d0 (by rw [hblk]; exact blobIn_fin trivial))
+          (keeps_emitted d0 (by rw [hblk]; exact blobIn_fin trivial)) cf h) ?_,
       Resp.lu, Resp.cl, Resp.ecl, Resp.sa, TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) Tp, Ep⟩
     intro c hc σ Inv ν O gul st regs t tm x hI htr hx
     have hb := emitted_get' d0 (hc _ (Nat.le_refl _) (by omega))
