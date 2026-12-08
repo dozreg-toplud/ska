@@ -121,27 +121,43 @@ theorem passLeaf_of {lib : Lib} {N : Needs} {b : Bell} {np0 : NeedOrd} {c0 c : S
 
 end
 
+/-- (track S12) **The plain straight exists** at a key of a code table with the invariants of a reached
+state, at `jets-hot = ~`: the finish of the final pass at `~` answers (`softAns_tab` at `pes = ~`). -/
+theorem plainAt_tab {L : LongB FinMap} {j : Noun} {c : Bell} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+    (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
+    (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) (hk : ∃ e, FinMap.get L.code c = some e) :
+    ∃ c0, PlainAt L j (A 0) c c0 := by
+  obtain ⟨cape, data, nm, c0, hl, hinl, h0⟩ :=
+    softAns_tab (j := j) hC hI hT hFL hana hax hk (finalStillT_tab hC hI hT hFL hana hax c) (Or.inl rfl)
+  refine ⟨c0, fun cape' data' nm' hl' hinl' => ?_⟩
+  rw [hl] at hl'
+  cases hl'
+  rw [hinl] at hinl'
+  cases hinl'
+  exact h0
+
 /-- **THE RAW LEAF OF `softPess` AT THE REFERENCE'S NEEDS** (`SoftOptLeaves.raw` at `w = true`, at a
-pessimized table bell, under the code-table invariants of a reached state, as SOFTANS): the bell known
-by subject is WHOLEANS (`wholeAnsN_tab`); (track S11) the passing subjects are `PassRun`
-(`fallRun_softR`, `passLeaf_of`) of the plain straight `c0` (`PlainAt`).  What is left: `DFRunEnd` (I),
-F2 `RebuildMink` (M), the static facts `PassFrameT` of the final state (C, executed; track S12: they give the plain code's frame) and the plain
-straight's `BellContract` (the raw contract class of the soft finish at `~`). -/
-theorem softPessRaw_tab {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd} {nm : Nomm}
+pessimized table bell, under the code-table invariants of a reached state, as SOFTANS, at `jets-hot = ~`):
+the bell known by subject is WHOLEANS (`wholeAnsN_tab`); (track S11) the passing subjects are `PassRun`
+(`fallRun_softR`, `passLeaf_of`) of the plain straight `c0` (`PlainAt`; track S12: it exists,
+`plainAt_tab`).  What is left: `DFRunEnd` (I), F2 `RebuildMink` (M), the static facts `PassFrameT` of the
+final state (C, executed; track S12: they give the plain code's frame) and the plain straight's
+`BellContract` (the raw contract class of the soft finish at `~`). -/
+theorem softPessRaw_tab {L : LongB FinMap} {j : Noun} {c : Bell} {np : NeedOrd} {nm : Nomm}
     {s : Straight (TreapMap mugF)} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
     (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm)
-    (hp : tabOf.pes L h c = some np) (hinl : inlP L j h c = some nm)
-    (hs : softR (DOf tabOf) L j h c false = some s)
-    (hR : Raw.DFRunEnd (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j h c false) (snP L) nm)
-    (F2 : RebuildMink libP c (Comp.bakeNeedOrd (ordT L c) c.less) s.need)
-    {c0 : Straight (TreapMap mugF)} (h0 : PlainAt L j h c c0) (PF : PassFrameT L j h c)
-    (hB : BellContract libP (refN ArP (refS (DOf tabOf)) L j h) c false c0) :
-    SoftK true (refN ArP (refS (DOf tabOf)) L j h) c s := by
-  obtain ⟨nd, hN⟩ := wholeAnsN_tab (Ar := ArP) (j := j) (h := h) hC hI hT hFL hana hax (key_of_softR hs)
+    (hp : tabOf.pes L (A 0) c = some np) (hinl : inlP L j (A 0) c = some nm)
+    (hs : softR (DOf tabOf) L j (A 0) c false = some s)
+    (hR : Raw.DFRunEnd (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j (A 0) c false) (snP L) nm)
+    (F2 : RebuildMink libP c (Comp.bakeNeedOrd (ordT L c) c.less) s.need) (PF : PassFrameT L j (A 0) c)
+    (hB : ∀ c0, PlainAt L j (A 0) c c0 → BellContract libP (refN ArP (refS (DOf tabOf)) L j (A 0)) c false c0) :
+    SoftK true (refN ArP (refS (DOf tabOf)) L j (A 0)) c s := by
+  obtain ⟨nd, hN⟩ := wholeAnsN_tab (Ar := ArP) (j := j) (h := A 0) hC hI hT hFL hana hax (key_of_softR hs)
+  obtain ⟨c0, h0⟩ := plainAt_tab (j := j) hC hI hT hFL hana hax (key_of_softR hs)
   obtain ⟨-, P⟩ := fallRun_softR hp hinl hs hR
   obtain ⟨hn, PR⟩ := P c0 h0
-  exact softPessRaw_of_fall hp hinl hs hR F2 hN (passLeaf_of hn (PR PF) hB)
+  exact softPessRaw_of_fall hp hinl hs hR F2 hN (passLeaf_of hn (PR PF) (hB c0 h0))
 
 
 #check @PlainAt
@@ -151,9 +167,11 @@ theorem softPessRaw_tab {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd
 #check @fallRun_softR
 #check @softPessRaw_of_fall
 #check @key_of_softR
+#check @plainAt_tab
 #check @softPessRaw_tab
 #print axioms fallRun_softR
 #print axioms softPessRaw_of_fall
+#print axioms plainAt_tab
 #print axioms softPessRaw_tab
 
 end Glue
