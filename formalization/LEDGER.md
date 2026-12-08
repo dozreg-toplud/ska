@@ -1935,6 +1935,17 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `MidRelayStop` AND `MidCorePass` PROVED FROM ONE STRUCTURAL PREMISE EACH: `RelayLive`, `MidCoreSeg` (track O50t,
+  2026-12-09, continuation of O50s, `reports-2026-12-09/track-O50t.md`; dd5d153d .. 9bf82804).  Aim 0, the property of
+  compiler output behind `MidRelayStop`: `RelayLive` (the target `Z` of a relay with arguments has, at every level, a live
+  entry other than the relay).  EXECUTED (`R6.lean` modes `KQ`, `KP`, `KG`): holds at all 482 trace maps of 59 corpus entries
+  (954 and 549 at their 6 middle-step inputs), 127 with excluded edges; fails at every failing synthetic map (725 of 733:
+  `Z`'s other predecessors dead behind a decided test side; 8: the relay is `Z`'s only predecessor); kept by
+  `+remove-hops` (0 of 1,437) and `+remove-empty-middle` (0 of 1,584), NOT by `+remove-useless-branching` (1 of 1,585, O50s's
+  joined example), so not a `StInv` field.  `Opt.midRelayStop_of` (from `RelayLive`, acyclicity, `TwoNA`; `rj_end_par`,
+  `rj_relay_args`, `relayArgs_chain`); `Opt.midCorePass_of` by path splicing from `MidCoreSeg` (a narrowing; its stronger
+  form holds at all 1,029 guard cores in use).  `CoreUsed` asks `T` not a relay (narrows `MidCorePass`, `MidCoreRes`).
+  `midKey_ExU_of` takes the test sides without arguments.  Axioms [propext, Classical.choice, Quot.sound].
 - THE `~` FINISH'S CONTRACT `PlainContract`, SHARED BY BOTH HINT-FREE SOFT FIELDS; `live` OF `PlainLive` FAILS AT HINTED
   BELLS (track S13, 2026-12-09, continuation of S12, `reports-2026-12-09/track-S13.md`; 0c5c6d1e .. f6d0ec82, SR2's commits
   cherry-picked, identical to the landed ones).  Aim 0: the leaf stays at `h = A 0` (every soft field of `LinkedLeft` takes
