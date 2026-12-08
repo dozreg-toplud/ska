@@ -1935,6 +1935,20 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- TWO FALSE PARTS OF `DFStepOpen` FOUND BY EXECUTION AND REPAIRED; NO FIELD LEFT THE BUNDLE (track DF5, 2026-12-09
+  night, Fable; `reports-2026-12-09/track-DF5.md`; 78a9f3a4, 6930e9d6).  EXECUTED (registered compiles, 396 witnesses,
+  1500 random nomms): `PickDrop` FALSE at 1400 of 2652 folded `%pick` tests (`[6 [1 0] [0 2] [0 3]]`), so the field
+  `leaf` was unsatisfiable; `TailRun.drop` false at 80 pairs (`%3` / `%4` / `%5` on `%next`); `TailRun.held` holds at
+  9264 tail blocks.  REPAIRED: `LeafRun.pick` is gone, `dfGS_pickKeep` has no premise, by the new clause `DFSelf` of
+  `DFApart` (the two branch targets of a `%pick` goal the run is at or will be at do not reach each other);
+  `TailRun.drop` has the fourth alternative `DefAt` (the block defines the register) and holds where executed.
+  OPEN in `DFStepOpen` (10, unchanged): `forl`, `sect`, `kerf`, `lazyShut`, `collapse`, `fork`, `join`, `tail`,
+  `tailBond`, `leaf` (`LeafRun.bomb` left).  WHAT THE REST NEEDS: a reach clause in LABEL form (executed, 0 failures at
+  285,380 checks; `track-df5/NEXT.md` 4b: from no target of an element the run will be at is an entry label of a lazy
+  tree reached without passing a pending `+fork` join or that element's own target), about 45 sites; the calculus
+  asks `CALC-TAILBOND-ask.md` (`tailBondO`, `OhSince`) and `CALC-FORL-ask.md`; `join`, `sect`, `fork` wait for
+  `RunCondAt`.  THE DF LINE IS PAUSED HERE (coordinator): one field in two agent runs.  Axioms [propext,
+  Classical.choice, Quot.sound].
 - THREE CALCULUS STEPS (CALC-JOIN2, CALC-TAIL, CALC-START) AND THE FINDING ON THE START OF `RunCondAt` (track CU6,
   2026-12-09 evening, Fable; `reports-2026-12-09/track-CU6.md`; f92b9796 .. 3bca3ab1).  NO field of `CondStepOpen`
   proved: nine open (`leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`).  FINDING: none
