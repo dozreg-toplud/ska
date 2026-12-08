@@ -35,9 +35,10 @@ inductive SskChain (bl : Map Blob) : Nat → List Nat → Nat → Prop
       HoonMap.get bl x = some bx → bx.body = [] → bx.fin = Termin.hop t → (∀ k ∈ bx.par, Byp bl k) →
       SskChain bl t.there l m → SskChain bl x (l ++ [x]) m
 
-/-- A bypassable block: empty body, parameters that only it mentions. -/
+/-- A bypassable block: empty body, a `%hop` end, parameters that only it mentions (a step of `SskChain`; track
+O50m: the `%hop` end, so that a block that is only a test is not bypassable). -/
 def SskByp (bl : Map Blob) (x : Nat) : Prop :=
-  ∃ bx, HoonMap.get bl x = some bx ∧ bx.body = [] ∧ ∀ k ∈ bx.par, Byp bl k
+  ∃ bx t, HoonMap.get bl x = some bx ∧ bx.body = [] ∧ bx.fin = Termin.hop t ∧ ∀ k ∈ bx.par, Byp bl k
 
 theorem ssk_chain_reach {bl : Map Blob} {x : Nat} {l : List Nat} {m : Nat} (hc : SskChain bl x l m) :
     Reach bl x → Reach bl m := by
@@ -59,11 +60,11 @@ theorem ssk_chain_byp {bl : Map Blob} {x : Nat} {l : List Nat} {m : Nat} (hc : S
     ∀ y ∈ l, SskByp bl y := by
   induction hc with
   | refl => intro y hy; cases hy
-  | @step x bx t l m hx hb _ hp _ ih =>
+  | @step x bx t l m hx hb ht hp _ ih =>
     intro y hy
     rcases List.mem_append.mp hy with hy | hy
     · exact ih y hy
-    · rw [List.mem_singleton.mp hy]; exact ⟨bx, hx, hb, hp⟩
+    · rw [List.mem_singleton.mp hy]; exact ⟨bx, t, hx, hb, ht, hp⟩
 
 theorem ssk_mkSub_dom : ∀ (P : List Nat) (V : List (Option Nat)) (s0 s : Nat → Option (Option Nat)),
     mkSub P V s0 = some s → ∀ q, (q ∈ P ∨ (s0 q).isSome) → (s q).isSome
@@ -301,7 +302,7 @@ theorem ssk_mid {fuel : Nat} {bl bl' : Map Blob} {ch : Bool} (h : removeEmptyMid
     exact ⟨x, hx, _, hbx', hm⟩
   -- a definition in a bypassable block is of a parameter only that block mentions
   have hbyp : ∀ x, SskByp bl x → ∀ bx, HoonMap.get bl x = some bx → r ∈ blockDefs bx → Byp bl r := by
-    intro x ⟨bx', hbx', hbe, hpar⟩ bx hbx hm
+    intro x ⟨bx', _, hbx', hbe, _, hpar⟩ bx hbx hm
     rw [hbx] at hbx'; cases hbx'
     simp only [blockDefs, hbe, List.filterMap_nil, List.append_nil] at hm
     exact hpar r hm

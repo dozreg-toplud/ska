@@ -71,7 +71,9 @@ def MidRes (bl bl' : Map Blob) (cp ge : Bool) (m q s v : Nat) : Prop :=
     MidJoined bl true cp ge m q
 
 /-- **OPEN (track O50l; O50i 3.2), kind SIMULATION LEMMA: the transport at a dominator the pass bypasses.**  Two
-clauses at level `m`: `Behind` whose side `L` is bypassable (after: a meet at the chain end, or `Behind` there); a
+clauses at level `m` (track O50m: bypassable, `SskByp`, is now a RELAY, an empty block ending in a hop; a block that is
+only a test goes to the proved cases): `Behind` whose side `L` is bypassable (after: a meet at the chain end, or
+`Behind` there); a
 meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that ends in a hop, given the
 transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73 corpus
 middle steps; the 4 misses on witness variants are all the JOINED residual). -/
@@ -241,7 +243,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
           (fun k hk x hRx hlt hs hkx => ih k (by omega) x _ _ hRx (by omega) hs hkx) hb hk
       | @mov q1 s1 v1 D u bD hRD hDq hbD hmv _ ihD =>
         intro hR hle hk
-        have hnb : ¬ SskByp bl D := fun ⟨bx, hx, hbd, _⟩ => by
+        have hnb : ¬ SskByp bl D := fun ⟨bx, _, hx, hbd, _⟩ => by
           rw [hbD] at hx
           cases hx
           rw [hbd] at hmv

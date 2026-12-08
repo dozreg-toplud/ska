@@ -42,7 +42,7 @@ theorem sskChain_of_not_byp {bl : Map Blob} {x m : Nat} {l : List Nat} (h : SskC
     (hn : ¬ SskByp bl x) : l = [] ∧ x = m := by
   cases h with
   | refl => exact ⟨rfl, rfl⟩
-  | step hx hbd _ hp _ => exact absurd ⟨_, hx, hbd, hp⟩ hn
+  | step hx hbd ht hp _ => exact absurd ⟨_, _, hx, hbd, ht, hp⟩ hn
 
 /-- A block `L ≠ 0` on a kept path has a kept edge into it from a block a kept path reaches. -/
 theorem keptPath_into {bl : Map Blob} {ex : Nat → Nat → Prop} : ∀ {l : List Nat}, BPath bl l → KeptPath ex l →
@@ -152,7 +152,7 @@ theorem mid_mov (hM : MidBlocks fuel bl bl') {ex' : Nat → Nat → Prop} {one p
     (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath ex' (q :: π))
     (ih : Src bl' ex' one pz cp D u v ∨ KidAt bl' ex' one pz cp D) :
     Src bl' ex' one pz cp q s v ∨ KidAt bl' ex' one pz cp q := by
-  have hnb : ¬ SskByp bl D := fun ⟨bx, hx, hbd, _⟩ => by
+  have hnb : ¬ SskByp bl D := fun ⟨bx, _, hx, hbd, _⟩ => by
     rw [hbD] at hx
     cases hx
     rw [hbd] at hm
