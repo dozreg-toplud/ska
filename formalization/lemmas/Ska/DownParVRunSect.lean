@@ -247,7 +247,7 @@ theorem runOKK_runLCS2 : RunOKK (S := S) (Map := Map) runLCS2 := fun env snd sup
 `rg_sixSimple` at the run's equations (`SixHist`), the branch posts by `runOK_runLCS2`.  Track C9k: also the
 branch runs' states and equations (for run facts of the branch runs, `diSectCond_of`).  Track U5: at every run
 kind `Rk` whose runs meet their post (`hR`, by default `runOKK_runLCS2`).  Track C9t: branch 0's start count (`LL`, `GXl`,
-from `SixHist`), for U's `BodyKeepAt`. -/
+from `SixHist`), for U's `BodyKeepAt`.  Track C9v: branch 1's start count too (for `RunCondAt`). -/
 theorem sixJoin_of_hist {Rk : SixRunK S Map} {laz : Lazy S} {th : Jmp} {s0 s s' : GenSf Map} {l0 l1 : Lazy S}
     {th0 th1 : Jmp} {nex0 nex1 : NextL S} {rb : List Nat} {cb cw : Map (Nat × List Nat)} {x : Lazy S × Nat × Nat}
     (H : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk)
@@ -258,14 +258,15 @@ theorem sixJoin_of_hist {Rk : SixRunK S Map} {laz : Lazy S} {th : Jmp} {s0 s s' 
         s3.soft = s0.soft ∧ s3.g.cond = cb ∧ s4.g.cond = cw ∧
         Rk env snd sup r (CGoalL.next l1 th1) rb s3 = some (nex1, s4) ∧
         Rk env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s) ∧ (LL l0 s4.g ∧ GXl s4.g.re (sarR l0)) ∧
+        (LL l1 s3.g ∧ GXl s3.g.re (sarR l1)) ∧
         SixJoin s0.g s3.g s4.g s.g l0 l1 nex0 nex1 s0.soft s4.soft s.soft := by
-  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, c3, e4, c4, e6, h0⟩ := H
+  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, c3, e4, c4, e6, k0a, k0b, k1⟩ := H
   have H0 := (hR env snd sup q).at e6 rfl
   rcases hf with ⟨rc, s1, e0, e1⟩ | ⟨o0, o1, sp, ef, rfl, rfl, rfl, rfl⟩
   · have hs3 : s3.soft = s0.soft := by rw [(liftS_run e2).2, (liftS_run e1).2, (liftS_run e0).2]
     have H1 := (hR env snd sup r).at e4 hs3
     obtain ⟨-, p1, p2, J⟩ := rg_sixFork h pre (liftS_run e0).1 (liftS_run e1).1 (liftS_run e2).1 H1 H0 (liftS_run e).1
-    exact ⟨p1, p2, s3, s4, env, snd, sup, q, r, hs3, c3, c4, e4, e6, h0, J⟩
+    exact ⟨p1, p2, s3, s4, env, snd, sup, q, r, hs3, c3, c4, e4, e6, ⟨k0a, k0b⟩, k1, J⟩
   · unfold forkSureO at ef
     obtain ⟨a0, t1, f1, ef⟩ := sbind_some ef
     obtain ⟨a1, t2, f2, ef⟩ := sbind_some ef
@@ -277,7 +278,7 @@ theorem sixJoin_of_hist {Rk : SixRunK S Map} {laz : Lazy S} {th : Jmp} {s0 s s' 
     obtain ⟨-, h0, h1, J⟩ := rg_sixSimple h pre (liftS_run f1).1 (liftS_run f2).1 (liftS_run f3).1 (liftS_run e2).1
       H1 H0 (liftS_run e).1
     subst h0 h1
-    exact ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, c3, c4, e4, e6, h0, J⟩
+    exact ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, c3, c4, e4, e6, ⟨k0a, k0b⟩, k1, J⟩
 
 /-- Every target of a stack at `DI` is below `bo` (track C9j). -/
 theorem di_tgtsLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DI Gs s) :
@@ -325,7 +326,7 @@ theorem sectFacts_of_hist {Γ : Type} {Rk : SixRunK S Map} {laz : Lazy S} {th : 
     (hR : RunOKK Rk := by exact runOKK_runLCS2) :
     SectFacts s Gs0 Gs nex0 nex1 th0.there th1.there rb cb cw := by
   have pre := runPre_of_softAt D0 hs H.1 H.2.1
-  obtain ⟨rfl, rfl, _, _, _, _, _, _, _, _, _, _, _, _, _, J⟩ := sixJoin_of_hist H e D0.rg pre hR
+  obtain ⟨rfl, rfl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, J⟩ := sixJoin_of_hist H e D0.rg pre hR
   have T := di_tgtsLt D0
   have hl := J.lt
   unfold SectFacts

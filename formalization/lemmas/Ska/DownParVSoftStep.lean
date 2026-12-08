@@ -36,8 +36,25 @@ theorem SoftSt.as {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')
     (hs : ∀ e' ∈ Gs', ∀ p ∈ elEnt e', ∃ e ∈ Gs, p ∈ elEnt e) : SoftSt Gs' s' := by
   obtain ⟨H, hpl⟩ := (h.1.keep (A := fun _ => False) hr K hbo fun _ _ h => h).as hA
   have h' := h.sub hs
-  exact ⟨H, fun e' he' p hp => have q := h'.2 e' he' p hp
-    ⟨q.1, Nat.lt_of_lt_of_le q.2.1 hbo, fun hp' => q.2.2 (hpl _ hp')⟩⟩
+  -- track C9v: every key after is a key before, with its `plain` and `last`
+  have hkey : ∀ k c', HoonMap.get s'.soft k = some c' →
+      ∃ c, HoonMap.get s.soft k = some c ∧ c.plain = c'.plain ∧ c.last = c'.last := fun k c' hc' => by
+    have e := hA k
+    rw [hc'] at e
+    cases hc : HoonMap.get s.soft k with
+    | none => rw [hc] at e; cases e
+    | some c =>
+      rw [hc] at e
+      have e' := Option.some.inj e
+      exact ⟨c, rfl, (congrArg SoftCall.plain e'.symm :), (congrArg SoftCall.last e'.symm :)⟩
+  refine ⟨H, ⟨headHop_ofKeep (A := fun _ => False) h.2.1.1 hr K (fun _ _ h => h) fun k c' hc' =>
+      (hkey k c' hc').imp fun c hc => hc.1, fun k c' hc' => ?_⟩, fun e' he' p hp => ?_⟩
+  · obtain ⟨c, hc, hp, hl⟩ := hkey k c' hc'
+    rw [← hp, ← hl]; exact h.2.1.2 k c hc
+  · have q := h'.2.2 e' he' p hp
+    refine ⟨q.1, Nat.lt_of_lt_of_le q.2.1 hbo, fun hp' => q.2.2.1 (hpl _ hp'), fun ⟨k, c', hc', ek⟩ => ?_⟩
+    obtain ⟨c, hc, -⟩ := hkey k c' hc'
+    exact q.2.2.2 ⟨k, c, hc, ek⟩
 
 /-- **`SoftSt` after a soft step that changes `req` only** (one that keeps every `SoftAs`) and has the frame
 triple at `A = False` (`hr_kerfS`, `hr_medeLS`, `hr_lazyShutS`, `hr_collapseLazyAtomLS`). -/
@@ -339,15 +356,17 @@ theorem softSt_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (
   have hj := D.1.fit _ (List.mem_cons_self ..) nex.laz nex.th rfl
   obtain ⟨-, F, -, -, -, -, K, hN⟩ := rg_forkL nex rc D.1.rg hj
     (fun y hy => by obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy; exact hL.2 p hp) e'
-  have hA : ∀ y, PL s.soft y → ¬ y ∈ Labs (entries nex.laz) := fun y hp hy => by
+  have hA : ∀ y, PL s.soft y ∨ HL s.soft y → ¬ y ∈ Labs (entries nex.laz) := fun y hp hy => by
     obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hy
-    exact (D.2.ent p (List.mem_append_left _ hp')).2.2 hp
-  have H := D.2.1.keep D.1.rg K F.bo hA
+    have q := D.2.ent p (List.mem_append_left _ hp')
+    exact hp.elim q.2.2.1 q.2.2.2
+  have T := D.2.keepSt D.1.rg K F.bo hA
   have fresh : ∀ y, y ∈ Labs (entries x.1.laz) ∨ y ∈ Labs (entries x.2.laz) → EntOK s' y := fun y hy => by
     obtain ⟨h1, h2⟩ := hN y hy
-    exact ⟨by have := D.1.rg.rk.1; omega, h2, fun hp => by rw [f] at hp; have := D.2.1.pl hp; omega⟩
+    exact ⟨by have := D.1.rg.rk.1; omega, h2, fun hp => by rw [f] at hp; have := D.2.1.pl hp; omega,
+      fun hh => by rw [f] at hh; have := D.2.hl D.1.rg hh; omega⟩
   have old : ∀ y, EntOK s y → EntOK s' y := fun y q => ⟨q.1, Nat.lt_of_lt_of_le q.2.1 F.bo, by rw [f]; exact q.2.2⟩
-  refine ⟨by rw [f]; exact H, fun e2 he2 p hp => ?_⟩
+  refine ⟨by rw [f]; exact T.1, by rw [f]; exact T.2, fun e2 he2 p hp => ?_⟩
   simp only [List.mem_cons] at he2
   rcases he2 with rfl | rfl | rfl | he2
   · simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil] at hp
@@ -355,7 +374,7 @@ theorem softSt_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (
   · simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil] at hp
     exact fresh _ (Or.inr (List.mem_map.mpr ⟨p, hp, rfl⟩))
   · exact old _ (D.2.ent p (elEnt_ofSure p hp))
-  · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ he2) p hp)
+  · exact old _ (D.2.2.2 e2 (List.mem_cons_of_mem _ he2) p hp)
 
 /-- **The join of two hops** (`hopJoin`): two blocks at fresh labels; the rider's entries are the two fresh
 labels and the branch trees' entries. -/
@@ -376,11 +395,12 @@ theorem softSt_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp
   have hsf : s'.soft = s.soft := by rw [f, f0]
   have K : Keep (fun _ => False) s.g s'.g := Keep.ofSame fun k hk =>
     (F0.2.2.1 k hk).trans (F1.2.2.1 k (Nat.lt_of_lt_of_le hk F0.1))
-  have H := D.2.1.keep (A := fun _ => False) D.1.rg K (by omega) (fun _ _ h => h)
+  have T := D.2.keepSt (A := fun _ => False) D.1.rg K (by omega) fun _ _ h => h
   have old : ∀ x, EntOK s x → EntOK s' x := fun x q => ⟨q.1, by have := q.2.1; omega, by rw [hsf]; exact q.2.2⟩
   have fresh : ∀ x, s.g.bo ≤ x → x < s'.g.bo → EntOK s' x := fun x h1 h2 =>
-    ⟨Nat.le_trans D.1.rg.rk.1 h1, h2, fun hp => by rw [hsf] at hp; have := D.2.1.pl hp; omega⟩
-  refine ⟨by rw [hsf]; exact H, fun e2 he2 p hp => ?_⟩
+    ⟨Nat.le_trans D.1.rg.rk.1 h1, h2, fun hp => by rw [hsf] at hp; have := D.2.1.pl hp; omega,
+      fun hh => by rw [hsf] at hh; have := D.2.hl D.1.rg hh; omega⟩
+  refine ⟨by rw [hsf]; exact T.1, by rw [hsf]; exact T.2, fun e2 he2 p hp => ?_⟩
   rcases List.mem_cons.mp he2 with rfl | he2
   · simp only [elEnt, gEnt, List.flatMap_cons, entries, bondEntries, forkEntries, List.nil_append, List.append_nil,
       List.mem_append, List.mem_cons] at hp
@@ -388,11 +408,11 @@ theorem softSt_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp
     · exact fresh _ (Nat.le_refl _) (by omega)
     · exact old _ (D.2.ent p (by simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil]; exact hp))
     · exact fresh _ (by omega) (by omega)
-    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) p
+    · exact old _ (D.2.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) p
         (by simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil]; exact hp))
-    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) p
+    · exact old _ (D.2.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) p
         (List.mem_append_right _ hp))
-  · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
+  · exact old _ (D.2.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
 
 /-- A state with no block and `bo = 0` frames every state of the same `drop` (at any `T`): `rg_sect`'s frame
 from an earlier state, when only its last clause is read. -/
@@ -416,7 +436,7 @@ theorem softSt_sect {Γ : Type} {Rk : SixRunK S Map} (laz : Lazy S) (s0 : GenSf 
     (hR : RunOKK Rk := by exact runOKK_runLCS2) :
     SoftSt ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' := by
   have pre := runPre_of_softAt d0.1 (softAt_of d0.2) hh.1 hh.2.1
-  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, -, -, -, -, -, J⟩ := sixJoin_of_hist hh e d0.1.rg pre hR
+  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, -, -, -, -, -, -, J⟩ := sixJoin_of_hist hh e d0.1.rg pre hR
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have hlt := J.lt
   obtain ⟨b0, t0, hb0, hf0, ht0⟩ := J.hop
@@ -437,12 +457,29 @@ theorem softSt_sect {Γ : Type} {Rk : SixRunK S Map} (laz : Lazy S) (s0 : GenSf 
       rw [hb0] at hb'; cases hb'
       rw [hf0] at hf'; cases hf'
       exact fun c => hA (Or.inr (Or.inr c))
-  have H := D.2.1.keep D.1.rg K (by omega) fun y hp hA => by
-    rcases gr y hp with c | c <;> rcases hA with rfl | rfl | rfl <;> omega
+  -- track C9v: the label after every key likewise, through its `last` (`SoftLay`: the key is `last + 1`), and
+  -- `HeadHop` at the arm's start (an old key's next label is below `s0.bo`)
+  have gk : ∀ y, HL s.soft y → y < s0.g.bo ∨ s3.g.bo + 1 < y := by
+    rintro y ⟨k, c, hc, rfl⟩
+    obtain ⟨-, hl⟩ := D.2.2.1.2 k c hc
+    have hp : PL s.soft c.last := ⟨k, c, hc, Or.inr rfl⟩
+    rcases J.post0.grow _ hp with c1 | c1
+    · rcases J.post1.grow _ c1 with ⟨k0, c0, hc0, e0⟩ | c2
+      · obtain ⟨hp0, hl0⟩ := d0.2.2.1.2 k0 c0 hc0
+        obtain ⟨bk, hbk, -⟩ := d0.2.2.1.1 k0 c0 hc0
+        have := d0.1.rg.lab _ _ hbk
+        left; rcases e0 with e0 | e0 <;> omega
+      · right; omega
+    · right; omega
+  have T := D.2.keepSt D.1.rg K (by omega) fun y hp hA => by
+    rcases hp with hp | hp
+    · rcases gr y hp with c | c <;> rcases hA with rfl | rfl | rfl <;> omega
+    · rcases gk y hp with c | c <;> rcases hA with rfl | rfl | rfl <;> omega
   have old : ∀ y, EntOK s y → EntOK ⟨g', s.soft⟩ y := fun y q => ⟨q.1, by have := q.2.1; dsimp only; omega, q.2.2⟩
   have fresh : ∀ y, s.g.bo ≤ y → y < g'.bo → EntOK ⟨g', s.soft⟩ y := fun y h1 h2 =>
-    ⟨Nat.le_trans D.1.rg.rk.1 h1, h2, fun hp => by have := D.2.1.pl hp; dsimp only at hp; omega⟩
-  refine ⟨H, fun e2 he2 p hp => ?_⟩
+    ⟨Nat.le_trans D.1.rg.rk.1 h1, h2, fun hp => by have := D.2.1.pl hp; dsimp only at hp; omega,
+      fun hh => by have := D.2.hl D.1.rg hh; dsimp only at hh; omega⟩
+  refine ⟨T.1, T.2, fun e2 he2 p hp => ?_⟩
   rcases List.mem_cons.mp he2 with rfl | he2
   · simp only [elEnt, gEnt, List.flatMap_cons, entries, bondEntries, forkEntries, List.nil_append, List.append_nil,
       List.mem_append, List.mem_cons] at hp
@@ -450,11 +487,11 @@ theorem softSt_sect {Γ : Type} {Rk : SixRunK S Map} (laz : Lazy S) (s0 : GenSf 
     · exact fresh _ (Nat.le_refl _) (by omega)
     · exact old _ (D.2.ent p (by simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil]; exact hp))
     · exact fresh _ (by omega) (by omega)
-    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) p
+    · exact old _ (D.2.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) p
         (by simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil]; exact hp))
-    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) p
+    · exact old _ (D.2.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) p
         (List.mem_append_right _ hp))
-  · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
+  · exact old _ (D.2.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
 
 #check @fr_bot
 #check @softSt_sect
