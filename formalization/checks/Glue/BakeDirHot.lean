@@ -167,5 +167,61 @@ def wSeven : Nomm := Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n0 1) cxY) (Nomm.n0 1))
 /-! ## The members are cold -/
 
 #guard ((memberEnvs.filter fun (e, nm) => Comp.sixCold e nm).length, memberEnvs.length) = (84, 84)
+/-! ## Track B19: do the shells add nothing to `+coerce-lazy`? Not always (the route of `DirFragHot`)
+
+`deshell l`: every `+past-fork` shell entry (`shellE`) replaced by its one bond's tree, at the same
+label.  The route of `DirFragHot` (B17 7.2): the d = true top over the labels apart WITHOUT the
+shells, IF `+coerce-lazy` of a result and of its `deshell` left the same blocks (a shell's
+sure need is `none`; but its locals are NOT always empty).  TESTED at every fourth hot nomm of
+the harness: the labels of `deshell` of the result are apart with the jump not among them, and
+`+coerce-lazy` (at `this` and at a pair, `Cape.no`) leaves the same registers, labels and blocks at 5,350
+and 5,366 of the 5,388, NOT at the others: there a shell has looks (`lok`), which `+coerce-lazy` serves
+into the label's block beside the inner tree's ops.  So the route needs the top over a label shared
+by a shell and its inner tree (both coerced into one block), not `deshell` alone. -/
+
+instance : Inhabited (Lazy LS) := ⟨Lazy.ofSure Sure.bunt⟩
+
+mutual
+partial def deshell : Lazy LS → Lazy LS
+  | Lazy.mk s f b => Lazy.mk s (f.map fun ((oy, y), (on, n)) => ((oy, unShell oy y), (on, unShell on n)))
+      (b.map fun (o, l) => (o, unShell o l))
+
+partial def unShell (o : Nat) (l : Lazy LS) : Lazy LS :=
+  if shellE (o, l) then (match l.bond with | [(_, inner)] => unShell o inner | _ => deshell l) else deshell l
+end
+
+/-- `+coerce-lazy` of the tree `l` after the run, at the order `ord`: registers, labels, blocks. -/
+def coOut (nex : NextL LS) (g1 : Comp.Gen FM) (ord : NeedOrd) (l : Lazy LS) :
+    Option (Nat × Nat × List (Nat × Option Blob)) :=
+  (needOrdAllocRegs ord g1).bind fun (nedF, g2) =>
+    (coerceLazyL nedF Cape.no nex.th.there l g2).map fun (_, g3) =>
+      (g3.re, g3.bo, (g3.blocks.ks.eraseDups.mergeSort fun a b => decide (a ≤ b)).map fun k => (k, g3.blocks.f k))
+
+/-- At a nomm: 0 no run, 1 `deshell`'s labels apart and the jump not among them, 2 not; and
+whether `+coerce-lazy` agrees at `this` and at a pair. -/
+def dsCode (nm : Nomm) : Nat × Bool × Bool :=
+  match runDone cxEnv nm with
+  | none => (0, false, false)
+  | some (nex, g1) =>
+    let ls := (entries (deshell nex.laz)).map Prod.fst
+    let pr := NeedOrd.pair NeedOrd.this NeedOrd.this
+    (if nd ls && !ls.contains nex.th.there then 1 else 2,
+      coOut nex g1 NeedOrd.this nex.laz == coOut nex g1 NeedOrd.this (deshell nex.laz),
+      coOut nex g1 pr nex.laz == coOut nex g1 pr (deshell nex.laz))
+
+def hotS : List Nomm :=
+  ((HC.filter fun nm => !Comp.sixCold cxEnv nm).zipIdx.filterMap fun (x, i) => if i % 4 == 0 then some x else none)
+
+-- the witness: shells `3`, `4` around the branches; without them `[3, 4]`, and `+coerce-lazy` agrees
+#guard ((runDone cxEnv wit).map fun x => (entries (deshell x.1.laz)).map Prod.fst, dsCode wit) =
+  (some [3, 4], 1, true, true)
+-- 5,388 hot nomms: `deshell`'s labels all apart (jump not among them); `+coerce-lazy` DIFFERS at 38 (at
+-- `this`) and 22 (at the pair): a shell's sure need is `none` but its locals are not always empty
+#guard let r := hotS.map dsCode
+  (hotS.length, counts [0, 1, 2] (r.map (·.1)), (r.filter (·.2.1)).length, (r.filter (·.2.2)).length) =
+  (5388, [0, 5388, 0], 5350, 5366)
+-- every disagreement has a shell with locals (the first: the shell at `3` looks at `2`)
+#guard (hotS.filter fun nm => !(dsCode nm).2.1).all fun nm => ((runDone cxEnv nm).map fun x =>
+  (entries x.1.laz).any fun e => shellE e && !(HoonSet.toList e.2.sure.lok).isEmpty) == some true
 
 end Formalization.SkaModel.SccLoop.BakeDirHot
