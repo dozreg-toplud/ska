@@ -359,6 +359,173 @@ theorem entries_nodup_of_placed {P : Nat → Place} {π : List Nat} {l : Lazy S}
     (hu : Raw.LabUniq l) : ((entries l).map Prod.fst).Nodup := by
   rw [← placesL_fst π l]; exact nodup_of_placed P π l hP hu
 
+/-! ## `+copy-lazy` keeps the places -/
+
+mutual
+/-- **`+copy-lazy` of two trees placed by one `P` is placed by `P`**: forks and bonds at equal labels
+of one node are merged there, the others kept where they were. -/
+theorem placed_copyLazyL (P : Nat → Place) : ∀ (o : Nat) (π : List Nat) (a b : Lazy S) (g g' : Gen Map)
+    (l : Lazy S), copyLazyL o a b g = some (l, g') → PlacedL P π a → PlacedL P π b → PlacedL P π l
+  | o, π, mk s1 f1 b1, second, g, g', l, h, ha, hb => by
+    rw [copyLazyL] at h
+    obtain ⟨⟨ned, ops⟩, g1, h1, h⟩ := bind_some h
+    obtain ⟨_, g2, h2, h⟩ := bind_some h
+    obtain ⟨fork, g3, h3, h⟩ := bind_some h
+    obtain ⟨bond, g4, h4, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hB1, hF1⟩ := placed_mk.mp ha
+    have hb' : PlacedL P π (mk second.sure second.fork second.bond) := by rw [eta]; exact hb
+    obtain ⟨hB2, hF2⟩ := placed_mk.mp hb'
+    have F : ∀ x ∈ fork, PlacedF P π x := by
+      by_cases c1 : second.fork.isEmpty = true
+      · rw [if_pos c1, pure_apply] at h3
+        simp only [Option.some.injEq, Prod.mk.injEq] at h3
+        obtain ⟨rfl, rfl⟩ := h3
+        exact hF1
+      · rw [if_neg c1] at h3
+        by_cases c2 : f1.isEmpty = true
+        · rw [if_pos c2, pure_apply] at h3
+          simp only [Option.some.injEq, Prod.mk.injEq] at h3
+          obtain ⟨rfl, rfl⟩ := h3
+          exact hF2
+        · rw [if_neg c2] at h3
+          obtain ⟨merged, g5, h5, h3⟩ := bind_some h3
+          simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
+          obtain ⟨rfl, rfl⟩ := h3
+          have M := placed_mergeForks P π _ (fun k e' hk => by
+            obtain ⟨hm, hk'⟩ := Raw.gm_index_get _ hk
+            exact ⟨hk', hF2 e' hm⟩) f1 g2 g5 merged h5 hF1
+          intro x hx
+          rcases List.mem_append.mp hx with hx | hx
+          · exact M x hx
+          · exact hF2 x (List.mem_filter.mp hx).1
+    have B : ∀ e ∈ bond, PlacedB P π e := by
+      by_cases c1 : second.bond.isEmpty = true
+      · rw [if_pos c1, pure_apply] at h4
+        simp only [Option.some.injEq, Prod.mk.injEq] at h4
+        obtain ⟨rfl, rfl⟩ := h4
+        exact hB1
+      · rw [if_neg c1] at h4
+        by_cases c2 : b1.isEmpty = true
+        · rw [if_pos c2, pure_apply] at h4
+          simp only [Option.some.injEq, Prod.mk.injEq] at h4
+          obtain ⟨rfl, rfl⟩ := h4
+          exact hB2
+        · rw [if_neg c2] at h4
+          obtain ⟨merged, g5, h5, h4⟩ := bind_some h4
+          simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
+          obtain ⟨rfl, rfl⟩ := h4
+          have M := placed_mergeBonds P π _ (fun k e' hk => by
+            obtain ⟨hm, hk'⟩ := Raw.gm_index_get _ hk
+            exact ⟨hk', hB2 e' hm⟩) b1 g3 g5 merged h5 hB1
+          intro e he
+          rcases List.mem_append.mp he with he | he
+          · exact M e he
+          · exact hB2 e (List.mem_filter.mp he).1
+    exact placed_mk.mpr ⟨B, F⟩
+termination_by structural o π a b g g' l h ha hb => a
+
+/-- Its spin over the forks of the first. -/
+theorem placed_mergeForks (P : Nat → Place) (π : List Nat) (idx : Map (ForkE S))
+    (hidx : ∀ k e, HoonMap.get idx k = some e → e.1.1 = k ∧ PlacedF P π e) :
+    ∀ (l : List (ForkE S)) (g g' : Gen Map) (r : List (ForkE S)),
+    mergeForks idx l g = some (r, g') → (∀ x ∈ l, PlacedF P π x) → ∀ x ∈ r, PlacedF P π x
+  | [], g, g', r, h, _ => by
+    rw [mergeForks] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact fun _ h => absurd h List.not_mem_nil
+  | ((oy, y), (on, n)) :: rest, g, g', r, h, hq => by
+    rw [mergeForks] at h
+    obtain ⟨e1, g1, h1, h⟩ := bind_some h
+    obtain ⟨r1, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have R := placed_mergeForks P π idx hidx rest g1 g2 r1 h2 (fun x hx => hq x (List.mem_cons_of_mem _ hx))
+    have q0 : PlacedF P π ((oy, y), (on, n)) := hq _ List.mem_cons_self
+    have E : PlacedF P π e1 := by
+      cases hget : HoonMap.get idx oy with
+      | none =>
+        simp only [hget, pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        exact q0
+      | some v =>
+        rcases v with ⟨⟨fst, my⟩, ⟨mon, mn⟩⟩
+        simp only [hget] at h1
+        by_cases hon : on = mon
+        · rw [if_pos hon] at h1
+          obtain ⟨y', g3, h3, h1⟩ := bind_some h1
+          obtain ⟨n', g4, h4, h1⟩ := bind_some h1
+          simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+          obtain ⟨rfl, rfl⟩ := h1
+          obtain ⟨hk, I⟩ := hidx _ _ hget
+          simp only at hk
+          subst hk hon
+          exact ⟨q0.1, q0.2.1, placed_copyLazyL P fst _ y my g g3 y' h3 q0.2.2.1 I.2.2.1,
+            placed_copyLazyL P on _ n mn g3 g4 n' h4 q0.2.2.2 I.2.2.2⟩
+        · rw [if_neg hon] at h1; cases h1
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact E
+    · exact R x hx
+termination_by structural l g g' r h hq => l
+
+/-- Its spin over the bonds of the first. -/
+theorem placed_mergeBonds (P : Nat → Place) (π : List Nat) (idx : Map (Nat × Lazy S))
+    (hidx : ∀ k e, HoonMap.get idx k = some e → e.1 = k ∧ PlacedB P π e) :
+    ∀ (l : List (Nat × Lazy S)) (g g' : Gen Map) (r : List (Nat × Lazy S)),
+    mergeBonds idx l g = some (r, g') → (∀ x ∈ l, PlacedB P π x) → ∀ x ∈ r, PlacedB P π x
+  | [], g, g', r, h, _ => by
+    rw [mergeBonds] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact fun _ h => absurd h List.not_mem_nil
+  | (ob, l) :: rest, g, g', r, h, hq => by
+    rw [mergeBonds] at h
+    obtain ⟨e1, g1, h1, h⟩ := bind_some h
+    obtain ⟨r1, g2, h2, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have R := placed_mergeBonds P π idx hidx rest g1 g2 r1 h2 (fun x hx => hq x (List.mem_cons_of_mem _ hx))
+    have q0 : PlacedB P π (ob, l) := hq _ List.mem_cons_self
+    have E : PlacedB P π e1 := by
+      cases hget : HoonMap.get idx ob with
+      | none =>
+        simp only [hget, pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        exact q0
+      | some v =>
+        rcases v with ⟨fst, m⟩
+        simp only [hget] at h1
+        obtain ⟨l', g3, h3, h1⟩ := bind_some h1
+        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
+        obtain ⟨rfl, rfl⟩ := h1
+        obtain ⟨hk, I⟩ := hidx _ _ hget
+        simp only at hk
+        subst hk
+        exact ⟨q0.1, placed_copyLazyL P fst _ l m g g3 l' h3 q0.2 I.2⟩
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact E
+    · exact R x hx
+termination_by structural l g g' r h hq => l
+end
+
+/-- **`+copy-lazy` of two trees placed by one `P`, each with `LabUniq`, has its labels apart.** -/
+theorem nodup_copyLazyL {P : Nat → Place} {π : List Nat} {o : Nat} {a b l : Lazy S} {g g' : Gen Map}
+    (h : copyLazyL o a b g = some (l, g')) (ha : PlacedL P π a) (hb : PlacedL P π b) (ua : Raw.LabUniq a)
+    (ub : Raw.LabUniq b) : ((entries l).map Prod.fst).Nodup :=
+  entries_nodup_of_placed (placed_copyLazyL P o π a b g g' l h ha hb) (Raw.lu_copyLazyL o a b g g' l h ua ub)
+
+#check @placesL
+#check @PlacedL
+#check @placed_mk
+#check @nodup_of_placed
+#check @entries_nodup_of_placed
+#check @placed_copyLazyL
+#check @nodup_copyLazyL
+
 end Comp
 end SkaModel
 end Formalization
