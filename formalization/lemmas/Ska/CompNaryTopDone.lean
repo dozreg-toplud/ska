@@ -261,7 +261,7 @@ theorem nextG7_dirN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
   have Cl := (lokS_directNF lib env hring hned hsof hNf hnec hpure Sp hq hAp hq1 hq2).clean G.cl h
   obtain ⟨T, Te⟩ := tagCA_dirN hring hned hsof hq hpure Tp G.drop hT h
   have FG := R.fs.frontsG R.re hnd (fun _ => by rw [E]; simp) G.goal.sregs (fun e he => nE e he) R.dreg
-  exact ⟨Q, R.toGen FG (fun e he => nE e he) (fun r hr => hr), R.grow.toR,
+  exact ⟨Q, R.toGen FG (fun e he => nE e he) (fun r hr => hr), R.grow.toR.toFrom,
     ca_not_repoint G.goal G.up R.grow.toR,
     ⟨by rw [eq_ofSure_of_entries E]; exact Raw.labUniq_ofSure _, Cl, fun e he => nE e he, fun e he => nE e he,
       fun e he => nE e he⟩, T, Te⟩

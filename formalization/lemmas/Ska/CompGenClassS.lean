@@ -63,7 +63,7 @@ theorem NextGC0.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} 
     NextG7 (S := S) (Map := Map) (fun L => entries L = []) lib N env P f nm :=
   fun H hL _ hr =>
     let ⟨Q, R, g, r, T, E⟩ := h H hL hr
-    ⟨Q, R, g, fun a ha => absurd ha (by simp [hL]), r, T, E⟩
+    ⟨Q, R, g.toFrom, fun a ha => absurd ha (by simp [hL]), r, T, E⟩
 
 /-- `NextG7` at fewer goals (track B14). -/
 theorem NextG7.mono {E E' : Lazy S → Prop} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun}
@@ -77,7 +77,7 @@ theorem NextG7.to0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {
     NextGC0 (S := S) (Map := Map) lib N env P f nm :=
   fun H hL hr =>
     let ⟨Q, R, g, _, r, T, E⟩ := h H hL (fun e he => absurd he (by simp [hL])) hr
-    ⟨Q, R, g, r, T, E⟩
+    ⟨Q, R, g.toR fun _ _ h => h, r, T, E⟩
 
 /-- An entry-free goal is flat. -/
 theorem flat_of_entries {L : Lazy S} (hL : entries L = []) : Flat L := by

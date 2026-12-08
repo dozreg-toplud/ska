@@ -310,7 +310,7 @@ theorem nextG7_n4 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
   rw [← hgE] at Sd
   have hre1 := Rp.re
   have GR : GrowR g0 g1 := GU2.toR.trans (GU.toR.trans gup)
-  refine ⟨_, RS, GR, ca_not_repoint H.goal H.up GR, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+  refine ⟨_, RS, GR.toFrom, ca_not_repoint H.goal H.up GR, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
     Sa.trans (Sb.trans (Sc.trans (Sd.trans Tp))), Ep⟩
   rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
   · rw [entries_ofSure] at h0; cases h0

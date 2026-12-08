@@ -112,6 +112,14 @@ and bonds ask nothing. -/
 def SimpleStep (L : Lazy S) (a b : Nomm) : Prop :=
   leap L a b = some Option.none ∧ noneEquivalentL (mk Sure.bunt L.fork L.bond) = true
 
+/-- **The first step of `sixNextLC` at `L` is `+fork`** (phase F, `sixNextForkC`; track B28): `+leap`
+finds nothing, the goal's forks and bonds ask something, and none of `+kerf`'s tests holds (`KerfStep`
+with its last clause false).  At a goal whose `+leap` finds nothing, exactly one of `KerfStep`,
+`SimpleStep`, `ForkStep` holds. -/
+def ForkStep (L : Lazy S) (a b : Nomm) : Prop :=
+  leap L a b = some Option.none ∧ noneEquivalentL (mk Sure.bunt L.fork L.bond) = false ∧
+    ((whole a && whole b) || thisOnly L || lazyBig (softLess noSoft L) || softFork noSoft (fun _ => false) L) = false
+
 /-- **A `%6` whose first step is phase S** (`NextG7` at `SimpleStep`, any goal): the run is the run at
 `ofSure L.sure` (phase S reads only the sure part), which `closed0_n6_ent` puts in the class
 (a pure test in the class at `%pick`, the branches in `NextGC0`); `RunOKGen.noneEnt` lifts it to `L`.
@@ -130,7 +138,7 @@ theorem nextG7_sixNone (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
   have hn : ∀ e ∈ entries L, noneEquivalentL e.2 = true := by
     obtain ⟨s, fk, bd⟩ := L
     exact noneEq_entries (mk Sure.bunt fk bd) hne
-  refine ⟨Q, R.noneEnt hn (fun e he => (G.goal.lab e he).2.1) G.goal.sregs, GR, ca_not_repoint G.goal G.up GR,
+  refine ⟨Q, R.noneEnt hn (fun e he => (G.goal.lab e he).2.1) G.goal.sregs, GR.toFrom, ca_not_repoint G.goal G.up GR,
     ⟨Res.lu, Res.cl, Res.ecl, Res.sa, fun e he y hy => ?_⟩, T, E⟩
   rcases Res.eat e he y hy with ⟨e0, h0, _⟩ | h | h
   · rw [entries_ofSure] at h0; cases h0
@@ -141,6 +149,7 @@ theorem nextG7_sixNone (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
 #check @RunOKGen.noneEnt
 #check @PremG.toSure
 #check @SimpleStep
+#check @ForkStep
 #check @nextG7_sixNone
 
 end Comp

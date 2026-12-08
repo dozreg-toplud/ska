@@ -93,15 +93,17 @@ with the first part's half parked behind the second (`pk`), the first part
 runs at its goal `[bunt ~ [g0.bo+1 hs]]` (`Hps`: `NextGCS`'s clause with
 `NextGC0`'s tags; since B14 `RunG7` at flat goals, which that goal is; B23 flat and
 flag-free, its sure part `bunt`; B27 `RunG7` at that one goal, so that the head's first step there
-may be read per run: `parkHalf` at flat flag-free goals, `Glue.parkHalfSix` where it `+kerf`s), and the
+may be read per run: `parkHalf` at flat flag-free goals, `Glue.parkHalfSix` where it `+kerf`s; B28
+`RunG7` with the parked label re-pointable, `fun _ => True`: the head's labels are new to the whole,
+so its `GrowFrom` is asked from `g0`, and `+fork` may re-point the parked block), and the
 parking block is the step from the second part's
-jump to the split's block (`consFill_park`). -/
+jump to the split's block (`consFill_park`, its front or its `FrontRG`). -/
 theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun}
     {p q : Nomm} (M : MinkCC lib P spl.K f fp fq) {runp runq : CGoalL S → List Nat → CM Map (NextL S)}
     {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
     (Hp : RunGC0 (S := S) (Map := Map) lib N P fp runp)
-    (Hps : pk = true → RunG7 (S := S) (Map := Map) (· = hed) lib N P fp runp)
+    (Hps : pk = true → RunG7 (S := S) (Map := Map) (fun _ => True) (· = hed) lib N P fp runp)
     (Hq : RunGC0 (S := S) (Map := Map) lib N P fq runq)
     (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
     (hL : entries L = []) (Mp : MinkEq lib (fun s => P s ∧ ¬ FitsS nq.laz.sure s) fp p)
@@ -130,8 +132,14 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
   obtain ⟨Qq, Rq, Gq, Resq, Tq, Eq⟩ := Hq Pq eT CA.rq
   have Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a := by rw [eT]; simp
   have Pp := premG_hed CA G Rq.toFrameG Gq
-  have HP : ∃ Qp : Wit, RunOKGen lib N P fp hed nq.th Qp false g2 g3 np ∧ GrowR g2 g3 ∧
-      (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) ∧ ResG (Map := Map) hed g2 g3 np.laz ∧
+  -- the head's labels are new to the whole (the parked label, or none)
+  have hedG : ∀ a ∈ (entries hed).map Prod.fst, g0.bo ≤ a := fun a ha => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+    rcases CA.labS G e he with h | h
+    · rw [hL] at h; simp at h
+    · omega
+  have HP : ∃ Qp : Wit, RunOKGen lib N P fp hed nq.th Qp false g2 g3 np ∧
+      GrowFrom (fun _ => True) ((entries hed).map Prod.fst) g2 g3 ∧ ResG (Map := Map) hed g2 g3 np.laz ∧
       TagCS region g2 g3 ∧ ∀ e ∈ entries np.laz, TagOK region g3 e.1 := by
     cases pk with
     | false =>
@@ -142,13 +150,14 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
           have := (CA.labH x (by rw [e]; exact List.mem_cons_self ..)).resolve_right Bool.false_ne_true
           rw [hL] at this; cases this
       obtain ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩ := Hp Pp eH CA.rp
-      exact ⟨Qp, Rp, Gp, by rw [eH]; simp, Resp, Tp, Ep⟩
+      exact ⟨Qp, Rp, Gp.toFrom, Resp, Tp, Ep⟩
     | true =>
       obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
-      refine Hps rfl Pp rfl (fun e he => ?_) CA.rp
-      rw [entries_park, List.mem_singleton] at he; subst he
-      exact (S1.2 rfl).cs Tq
-  obtain ⟨Qp, Rp, Gp, Np, Resp, Tp, Ep⟩ := HP
+      obtain ⟨Qp, Rp, Gp, -, Resp, Tp, Ep⟩ := Hps rfl Pp rfl (fun e he => by
+        rw [entries_park, List.mem_singleton] at he; subst he
+        exact (S1.2 rfl).cs Tq) CA.rp
+      exact ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩
+  obtain ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩ := HP
   obtain ⟨Sc, Ec⟩ := copyL_tagC CA.cp Ep (fun e hm => (Eq e hm).cs Tp)
   have d3 : g3.drop = false := Rp.drop.trans (Rq.drop.trans CA.dS)
   have CO := CA.copyOK d3 Resp.lu Resq.lu
@@ -158,9 +167,10 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
   have CP : CopyPreAt (Map := Map) (g3.emitted ⟨[], [], Termin.hop np.th⟩) ((g3.bo, np.laz) :: entries np.laz)
       ((g3.bo, nq.laz) :: entries nq.laz) :=
     cc_copyPreAt_re (emitted_re _ _).symm (copyPreG Rq.toFrameG Rp.toFrameG Pq Pp Resq Resp HA)
-  obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
+  obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG
+    (Gp g0 (CA.growS.toR.trans Gq) fun a ha _ => hedG a ha) (fun a ha _ => hedG a ha) Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
-  have X := consSemPre_of lib CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
+  have X := consSemPre_of lib CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Resp
   -- the step from `q`'s jump to the split's block: nothing, or the parking block
   have F : ConsFill (Map := Map) lib Qp hed (parkedHalf pk hed) (consJq pk spl th g0.bo) (consJq false spl th g0.bo)
       L g0 g2 g1 nex := by
@@ -186,7 +196,7 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) {pk : Bool} {spl : ConsWay} {P :
       exact consFill_park (by rw [ejo]; rfl)
         (X : ConsSemPre (Map := Map) lib spl.K L th (consJq false spl th g0.bo)
           (Lazy.mk Sure.bunt [] [(g0.bo + 1, ofSure hs)]) hs tel g0 gS g2 g3 g1 nq np nex)
-        Rp.front (Np _ (by rw [entries_park]; simp)) hb2 (by omega) (by omega) hq (CA.halfH G).goalReg
+        Rp.front hb2 (by omega) (by omega) hq (CA.halfH G).goalReg
   obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp (CA.halfH G).goalReg (CA.halfT G).goalReg X F
   refine ⟨consWit spl.K Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, RG,
     S1.1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
@@ -310,6 +320,7 @@ theorem nextG7_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
   rw [runLC_n7] at h
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
   obtain ⟨Qq, Rq, guq, -, Resq, Tq, Eq⟩ := Hq H hEL hT h1
+  replace guq := guq.toR fun _ _ h => h
   simp only [NextL.goal] at h2
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
@@ -321,11 +332,12 @@ theorem nextG7_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
       up := guq.up H.up, clr := H.clr.growR guq, cb := Rq.cfr.below H.cb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, Tp⟩ := Hp Hp' (hE hEL h1) Eq h2
+  replace gup := gup.toR fun _ _ h => h
   have hre1 := Rq.re
   have hre2 := Rp.re
   have hbo1 := Rq.bo
   refine ⟨sevenWit Qp Qq, runOKGen_sevenGF M Rq Rp gup nrp H.goal.sregs (fun e he => (H.goal.lab e he).2.1),
-    guq.trans gup, ca_not_repoint H.goal H.up (guq.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, ?_⟩,
+    (guq.trans gup).toFrom, ca_not_repoint H.goal H.up (guq.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, ?_⟩,
     Tq.trans Tp.1, Tp.2⟩
   intro e he r hr
   rcases Resp.eat e he r hr with ⟨e0, he0, hl0, hm0⟩ | hs | hf

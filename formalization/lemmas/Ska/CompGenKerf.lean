@@ -226,7 +226,7 @@ theorem nextG7_sixKerf (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
   obtain ⟨Qi, Ri, GRi, Resi, Ti, Ei⟩ := closed0_n6_ent lib N env M hcp Hc Ha Hb Pi (entries_ofSure _) hr3
   have GR : GrowR g0 g1 := G2.toR.trans GRi
   have rl := Ri.re
-  refine ⟨_, kerf_runOKGen hk G hnd GRi Ri, GR, ca_not_repoint G.goal G.up GR,
+  refine ⟨_, kerf_runOKGen hk G hnd GRi Ri, GR.toFrom, ca_not_repoint G.goal G.up GR,
     ⟨Resi.lu, Resi.cl, Resi.ecl, Resi.sa, fun e he y hy => ?_⟩, (kerf_tagCS hk hT).trans Ti, Ei⟩
   rcases Resi.eat e he y hy with ⟨e0, h0, _⟩ | h | h
   · rw [entries_ofSure] at h0; cases h0

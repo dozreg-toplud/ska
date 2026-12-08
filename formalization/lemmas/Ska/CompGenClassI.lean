@@ -80,7 +80,7 @@ theorem ci2_atL_eq (l : Lazy S) (o : Nat) : suresAt l o = atL (entries l) o := r
 
 /-- **`ConsSemPre` of the general cons** from the parts' class facts. -/
 theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
-  intro pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq Fp Gp Np Rp
+  intro pk spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq Fp Rp
   obtain ⟨hed0, gS0, W, eH0, lab0, eR0, eB0, bSg⟩ := CA.under
   have Pq := premG_tel CA G
   have Pp := premG_hed CA G Fq Gq
