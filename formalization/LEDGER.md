@@ -1890,6 +1890,16 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- `dfG_emitTop` GENERALIZED: `dfG_emitBlk` (track O51t, 2026-12-09, beside O51o, `reports-2026-12-09/track-O51t.md`;
+  38a7df50 .. 81908f43).  `dfG_emitBlk` / `dfSide_emitBlk` (`Ska/DFEndStep.lean`): the new block's body may define registers
+  (below `re'`, no key, not the originals of anything live at an entry of the rest, `hdl`) and read registers the new top
+  kills at `bo` or orphans; its jumps may go to `LabNil` labels outside every soft region (`OutL`), each with `LiveOut`; it
+  may drop old targets (`hjt`) and the old top's trees (`V3`); new tree registers may be `Untouched`; helpers `LiveK.reads`,
+  `LiveK.of_agree`, `Untouched.ne_live`, `liveOut_tgt`.  `dfG_emitTop` / `dfSide_emitTop` stay as ~10-line instances (no
+  statement changed).  Not through `dfG_neutral` (read off the code: `%4`'s `pro`, made by `+collapse-lazy-atom`, is an
+  orphan read at the goal's target, which stays an entry of the old stack).  `tail` / `tailBond` / `leaf` NOT stated; `tail`
+  is `dfG_emitBlk` at `E := (G, R)`, `E' := (%next sur o, rs ++ R)` under a run-fact record (a)-(f), NOT executed.  DFG: 12 of
+  18.  Axioms [propext, Classical.choice, Quot.sound].
 - THE FORK STEP'S ENTRY FRONT PROVED; `SixForkPark` FROM `SixForkRest` (track BF1, 2026-12-09, beside B29,
   `reports-2026-12-09/track-BF1.md`; 48733efd .. 5645d3e5).  New `Ska/SixForkRun.lean`: `frontRG_fork` (the entry's
   `FrontRG` at the re-pointed label from the kids' fronts: a jump into `o` runs the empty fill, `[hop o1]`, `[brz rc k0 k1]`
