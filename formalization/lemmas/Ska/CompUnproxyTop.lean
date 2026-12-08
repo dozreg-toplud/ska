@@ -179,12 +179,16 @@ theorem finishLF_compDoneU (lib : Lib) {nm : Nomm}
       obtain ⟨e, he, he'⟩ := List.mem_map.mp hm
       have := (R.labs e he).2.1; omega, R.nodup⟩
   -- `+coerce-lazy`
-  obtain ⟨bo8, dr8, re8, oth8, Froot, Fents⟩ := coerceLazyL_spec h8 d4 dist5 (fun r hr => (mem5 r hr).2)
+  obtain ⟨bo8, dr8, re8, oth8, FL⟩ := coerceLazyL_spec h8 d4 dist5 (fun r hr => (mem5 r hr).2)
     ⟨R.dist, fun r hr => Nat.lt_of_lt_of_le (regs4 r hr) l5,
       fun r hr hl => by have := (mem5 r hr).1; have := regs4 r hl; omega⟩
     (fun e he => ⟨(R.eregs e he).1, fun r hr => Nat.lt_of_lt_of_le ((R.eregs e he).2 r hr).2 l5,
-      fun r hr hl => by have := (mem5 r hr).1; have := ((R.eregs e he).2 r hl).2; omega⟩) hnd
-  obtain ⟨Rroot, Rents⟩ := coerceLazyL_regs h8 d4 hnd
+      fun r hr hl => by have := (mem5 r hr).1; have := ((R.eregs e he).2 r hl).2; omega⟩)
+  have Froot := FilledAt.ofNodup FL hnd _ List.mem_cons_self
+  have Fents := fun e (he : e ∈ entries nex.laz) => FilledAt.ofNodup FL hnd e (List.mem_cons_of_mem _ he)
+  have RL := coerceLazyL_regs h8 d4
+  have Rroot := FillRegs.ofNodup RL hnd _ List.mem_cons_self
+  have Rents := fun e (he : e ∈ entries nex.laz) => FillRegs.ofNodup RL hnd e (List.mem_cons_of_mem _ he)
   have d8 : g8.drop = false := dr8.trans d4
   have F9 := front_addOps h9 d8
   obtain ⟨A0, hA0, semA0⟩ := Froot B fin hB

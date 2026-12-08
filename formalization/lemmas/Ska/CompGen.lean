@@ -62,20 +62,7 @@ def suresAt (laz : Lazy S) (o : Nat) : List (Sure S) :=
 /-- A register of one of the needs `Ls`. -/
 def InSures (Ls : List (Sure S)) (r : Nat) : Prop := ∃ L ∈ Ls, NMem L.ned r
 
-theorem filter_fst_nil {α : Type} (l : List (Nat × α)) (o : Nat) (h : o ∉ l.map Prod.fst) :
-    l.filter (fun x => decide (x.1 = o)) = [] :=
-  List.filter_eq_nil_iff.mpr fun x hx hd => h (List.mem_map.mpr ⟨x, hx, of_decide_eq_true hd⟩)
-
-theorem filter_fst_single {α : Type} : ∀ (l : List (Nat × α)) (e : Nat × α), (l.map Prod.fst).Nodup → e ∈ l →
-    l.filter (fun x => decide (x.1 = e.1)) = [e]
-  | [], _, _, he => by simp at he
-  | x :: xs, e, hnd, he => by
-    rw [List.map_cons, List.nodup_cons] at hnd
-    rcases List.mem_cons.mp he with rfl | he'
-    · rw [List.filter_cons_of_pos (by simp), filter_fst_nil xs _ hnd.1]
-    · have hx : x.1 ≠ e.1 := fun h => hnd.1 (by rw [h]; exact List.mem_map.mpr ⟨e, he', rfl⟩)
-      rw [List.filter_cons_of_neg (by simpa using hx)]
-      exact filter_fst_single xs e hnd.2 he'
+-- `filter_fst_nil`, `filter_fst_single`: in `CompNestCoerce.lean` (track B20).
 
 theorem suresAt_single {laz : Lazy S} {e : Nat × Lazy S} (hnd : ((entries laz).map Prod.fst).Nodup)
     (he : e ∈ entries laz) : suresAt laz e.1 = [e.2.sure] := by
