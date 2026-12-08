@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- EVERY RUN KEEPS OLD BODIES OFF ITS TREE'S ENTRIES (under `BodyStepOpen`) (track U8, 2026-12-09, continuation of U7,
+  `reports-2026-12-09/track-U8.md`; db39ec15 .. 3c6405ee).  New `Ska/BodyKeepRun.lean`: the family `BodyFam g0 E`
+  (self-contained: a product beside `DI` would be circular, `DI`'s `+sect` half asks `BodyKeepAt`), its bundle
+  `kuStepsGS_bodyFam`, `gFam_ofSub`, `copyAll_lab`, `sect_out`, `forl_bf`, `monoKeep_bodyFam`; `bodyKeep_runLCS2`
+  (n-ary), `bodyKeep_runKH` (unary, ring-free envs), from the named `BodyStepOpen` (`+fork`'s branch entries fresh, the
+  soft steps' frame, the bond trees' fresh entries, `mono` `&`'s call blocks; the body half EXECUTED by U7, the label
+  half not) and the start facts `LabLt`, `LL laz`, `GXl s.re (sarR laz)`.  BLOCKER: at `diSectCond_at` (branch 0's run
+  from `s4`) `LabUniq l0` and `GXl s4.re (sarR l0)` are missing: `SixHist` should carry them (CALCULUS ASK); then
+  `BodyKeepAt` becomes a theorem.  `RunCondAt`, `DISectCount` not started.  Axioms [propext, Classical.choice,
+  Quot.sound].
 - THE SOFT CONTRACTS' `br` LEAF: `SoftNoTr`; THE `--hint` SOFTRUN (track S3, 2026-12-09, continuation of S2,
   `reports-2026-12-09/track-S3.md`; 5fdbdb5e .. 96b54ace).  EXECUTED (`softrun.py --hint`, registered corpus): 241 hinted
   bells finished, 0 differences (202 hinted, soft-call-free, not pessimized; 1 pessimized; 38 with soft calls; 25,106
