@@ -1010,6 +1010,102 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #print axioms mi_same
 #print axioms tieKeep_insertHop
 
+/-! ## The soft map grows by asks (track W28s) -/
+
+/-- **The soft map grew by `+soft-ask` only** (track W28s): every entry of `sf` is one of `sf0` at the same
+key with the same `kin`, head and need, and `sf0`'s `req` a part of its `req`.  `MI.tree`, `MI.klt` and
+`OS` are monotone under it with `TieKeep` (a live key only becomes not live). -/
+def SoftMono (sf0 sf : Map SoftCall) : Prop :=
+  ∀ k c, HoonMap.get sf k = some c → ∃ c0, HoonMap.get sf0 k = some c0 ∧ c.kin = c0.kin ∧ c.head = c0.head ∧
+    c.ned = c0.ned ∧ ∀ q ∈ c0.req, q ∈ c.req
+
+theorem SoftMono.refl (sf : Map SoftCall) : SoftMono sf sf :=
+  fun _ c h => ⟨c, h, rfl, rfl, rfl, fun _ hq => hq⟩
+
+theorem SoftMono.of_eq {sf0 sf : Map SoftCall} (h : sf = sf0) : SoftMono sf0 sf := h ▸ SoftMono.refl sf
+
+theorem SoftMono.trans {sf0 sf1 sf2 : Map SoftCall} (a : SoftMono sf0 sf1) (b : SoftMono sf1 sf2) :
+    SoftMono sf0 sf2 := fun k c h => by
+  obtain ⟨c1, h1, k1, e1, n1, r1⟩ := b k c h
+  obtain ⟨c0, h0, k0, e0, n0, r0⟩ := a k c1 h1
+  exact ⟨c0, h0, k1.trans k0, e1.trans e0, n1.trans n0, fun q hq => r1 q (r0 q hq)⟩
+
+/-- **`+soft-ask`'s write** keeps `SoftMono`. -/
+theorem SoftMono.ask {sf0 sf : Map SoftCall} {o : Nat} {c : SoftCall} {q : Nat × Need} (h : SoftMono sf0 sf)
+    (hc : HoonMap.get sf o = some c) : SoftMono sf0 (HoonMap.put sf o { c with req := q :: c.req }) := by
+  refine SoftMono.trans h fun k c' hk => ?_
+  simp only [HoonMap.get_put] at hk
+  split at hk
+  · rename_i e
+    cases hk
+    have e' : k = o := by first | exact e | exact e.symm
+    subst e'
+    exact ⟨c, hc, rfl, rfl, rfl, fun q' hq' => List.mem_cons_of_mem _ hq'⟩
+  · exact ⟨c', hk, rfl, rfl, rfl, fun _ h => h⟩
+
+theorem reqRegsC_mono {c0 c : SoftCall} (h : ∀ q ∈ c0.req, q ∈ c.req) {r : Nat} (hr : r ∈ reqRegsC c0) :
+    r ∈ reqRegsC c := by
+  unfold reqRegsC at *
+  obtain ⟨q, hq, hr⟩ := List.mem_flatMap.mp hr
+  exact List.mem_flatMap.mpr ⟨q, h q hq, hr⟩
+
+/-- **The tree clause is monotone** under `SoftMono` and `TieKeep`. -/
+theorem MeanSureAt.mono {g0 g : Comp.Gen Map} {sf0 sf : Map SoftCall} {k : Nat} {sur : Sure S}
+    (h : MeanSureAt g0 sf0 k sur) (hm : SoftMono sf0 sf) (hk : TieKeep g0 g) : MeanSureAt g sf k sur := by
+  intro c hc hkin hh r hr
+  obtain ⟨c0, h0, ek, eh, en, er⟩ := hm k c hc
+  rcases h c0 h0 (ek.symm.trans hkin) (fun e => hh (eh.trans e)) r (by rw [← en]; exact hr) with h | h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inl (reqRegsC_mono er h))
+  · exact Or.inr (Or.inr (hk.ops r h))
+
+/-- **`MI` after an ask** (track W28s): `+soft-ask`'s write `(src, N)` at an entry `c` keeps `MI` when the
+source is not a register of `N` (`SrcOut`) and, at a `%mean` entry, each root of its need is in the new
+need (not as the source), in its old `req` or defined, and the source is defined or a key of `cond`
+(`MeanTie`: this is `MeanTieAsk`'s content at an ask that makes a `req` non-empty).  The rest of `MI` is
+monotone (`MeanSureAt.mono`). -/
+theorem MI.ask {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {o src : Nat} {N : Need} {c : SoftCall}
+    (D : MI Gs s) (hc : HoonMap.get s.soft o = some c) (hout : src ∉ flattenNeed N)
+    (htie : c.kin = 2 → (∀ r, NRoot c.ned r → r ∈ reqRegs src N ∨ r ∈ reqRegsC c ∨ OpDefd s.g.blocks r) ∧
+      (OpDefd s.g.blocks src ∨ (HoonMap.get s.g.cond src).isSome = true)) :
+    MI Gs ⟨s.g, HoonMap.put s.soft o { c with req := (src, N) :: c.req }⟩ where
+  tie k c' hk hkin hr := by
+    simp only [HoonMap.get_put] at hk
+    split at hk
+    · cases hk
+      obtain ⟨h1, h2⟩ := htie hkin
+      refine ⟨fun r hr' => ?_, fun p hp => ?_⟩
+      · rcases h1 r hr' with h | h | h
+        · exact Or.inl (by unfold reqRegsC; exact List.mem_flatMap.mpr ⟨_, List.mem_cons_self .., h⟩)
+        · exact Or.inl (reqRegsC_mono (fun q hq => List.mem_cons_of_mem _ hq) h)
+        · exact Or.inr h
+      · rcases List.mem_cons.mp hp with rfl | hp
+        · exact h2.imp_right Or.inl
+        · exact (D.tie o c hc hkin (List.ne_nil_of_mem hp)).2 p hp
+    · exact D.tie k c' hk hkin hr
+  out k c' hk q hq := by
+    simp only [HoonMap.get_put] at hk
+    split at hk
+    · cases hk
+      rcases List.mem_cons.mp hq with rfl | hq
+      · exact hout
+      · exact D.out o c hc q hq
+    · exact D.out k c' hk q hq
+  tree e he p hp := (D.tree e he p hp).mono (SoftMono.ask (SoftMono.refl _) hc) (TieKeep.refl _)
+  lab := D.lab
+  klt k c' hk hh := by
+    obtain ⟨c0, h0, -, eh, -, -⟩ := SoftMono.ask (q := (src, N)) (SoftMono.refl _) hc k c' hk
+    exact D.klt k c0 h0 (fun e => hh (eh.trans e))
+
+#check @SoftMono
+#check @SoftMono.refl
+#check @SoftMono.of_eq
+#check @SoftMono.trans
+#check @SoftMono.ask
+#check @reqRegsC_mono
+#check @MeanSureAt.mono
+#check @MI.ask
+
 end Raw
 end SkaModel
 end Formalization

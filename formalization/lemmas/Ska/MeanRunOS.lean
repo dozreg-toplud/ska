@@ -99,9 +99,12 @@ theorem notLive_nil {s : GenSf Map} {t : Lazy S} (h : entries t = []) : ∀ l �
   fun l hl => by rw [h] at hl; cases hl
 
 /-- **The state may grow**: the same soft map, every op definition kept. -/
-theorem copyOneSide_grow {s s' : GenSf Map} {L : List (Lazy S)} (h : CopyOneSide s L) (hs : s'.soft = s.soft)
+theorem copyOneSide_grow {s s' : GenSf Map} {L : List (Lazy S)} (h : CopyOneSide s L) (hs : SoftMono s.soft s'.soft)
     (ho : ∀ r, OpDefd s.g.blocks r → OpDefd s'.g.blocks r) : CopyOneSide s' L :=
-  fun k c hc hkin hh r hr hnd hnq => h k c (by rw [← hs]; exact hc) hkin hh r hr (fun d => hnd (ho r d)) hnq
+  fun k c hc hkin hh r hr hnd hnq => by
+    obtain ⟨c0, h0, ek, eh, en, er⟩ := hs k c hc
+    exact h k c0 h0 (ek.symm.trans hkin) (fun e => hh (eh.trans e)) r (by rw [← en]; exact hr) (fun d => hnd (ho r d))
+      fun q => hnq (reqRegsC_mono er q)
 
 /-- **`+soft-new`**: the new entry's head is its key. -/
 theorem copyOneSide_new {s : GenSf Map} {L : List (Lazy S)} {o : Nat} {c : SoftCall} (hh : c.head = o)
@@ -146,9 +149,12 @@ theorem quiet_bunt : Quiet (Sure.bunt : Sure S) := ⟨rfl, toList_empty⟩
 
 /-! ## The within-tree clause and the clause of a list of trees (track W28r) -/
 
-theorem oneSideIn_grow {s s' : GenSf Map} {E : List (Nat × Lazy S)} (h : OneSideIn s E) (hs : s'.soft = s.soft)
+theorem oneSideIn_grow {s s' : GenSf Map} {E : List (Nat × Lazy S)} (h : OneSideIn s E) (hs : SoftMono s.soft s'.soft)
     (ho : ∀ r, OpDefd s.g.blocks r → OpDefd s'.g.blocks r) : OneSideIn s' E :=
-  fun k c hc hkin hh r hr hnd hnq => h k c (by rw [← hs]; exact hc) hkin hh r hr (fun d => hnd (ho r d)) hnq
+  fun k c hc hkin hh r hr hnd hnq => by
+    obtain ⟨c0, h0, ek, eh, en, er⟩ := hs k c hc
+    exact h k c0 h0 (ek.symm.trans hkin) (fun e => hh (eh.trans e)) r (by rw [← en]; exact hr) (fun d => hnd (ho r d))
+      fun q => hnq (reqRegsC_mono er q)
 
 theorem oneSideIn_new {s : GenSf Map} {E : List (Nat × Lazy S)} {o : Nat} {c : SoftCall} (hh : c.head = o)
     (h : OneSideIn s E) : OneSideIn (⟨s.g, HoonMap.put s.soft o c⟩ : GenSf Map) E := by
@@ -195,7 +201,7 @@ theorem allOneSide_append {s : GenSf Map} {L A : List (Lazy S)} (hA : ∀ t ∈ 
     (h : AllOneSide s L) : AllOneSide s (A ++ L) :=
   ⟨copyOneSide_append hA h.1, fun t ht => (List.mem_append.mp ht).elim (fun ht => oneSideIn_notLive (hA t ht)) (h.2 t)⟩
 
-theorem allOneSide_grow {s s' : GenSf Map} {L : List (Lazy S)} (h : AllOneSide s L) (hs : s'.soft = s.soft)
+theorem allOneSide_grow {s s' : GenSf Map} {L : List (Lazy S)} (h : AllOneSide s L) (hs : SoftMono s.soft s'.soft)
     (ho : ∀ r, OpDefd s.g.blocks r → OpDefd s'.g.blocks r) : AllOneSide s' L :=
   ⟨copyOneSide_grow h.1 hs ho, fun t ht => oneSideIn_grow (h.2 t ht) hs ho⟩
 
@@ -345,7 +351,7 @@ theorem mo_same {Γ : Type} (Gs : List (GEl S Γ)) :
     unfold liftS at e
     obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
     cases h'
-    exact ⟨mi_neutral hm.1.fnj hm.1.tg e' D.1, allOneSide_grow D.2 rfl (hm.1.tg s.g a g' D.1.lab e').ops⟩
+    exact ⟨mi_neutral hm.1.fnj hm.1.tg e' D.1, allOneSide_grow D.2 (.refl _) (hm.1.tg s.g a g' D.1.lab e').ops⟩
   forl := False.elim
   ask := False.elim
   new := fun _ _ _ hc hh D => ⟨mi_new hc hh D.1, allOneSide_new hh D.2⟩
@@ -412,7 +418,7 @@ theorem os_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
   have A : AllOneSide (⟨g', s.soft⟩ : GenSf Map) (x.laz :: (R ++ Gs.flatMap elTrees)) := ⟨h, fun t ht => by
     rcases List.mem_cons.mp ht with rfl | ht
     · exact hW
-    · exact oneSideIn_grow (O'.2 t (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ht))) rfl T.ops⟩
+    · exact oneSideIn_grow (O'.2 t (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ht))) (.refl _) T.ops⟩
   simpa [NextL.goal, elTrees, gLaz] using A
 
 /-- **W28n's `hCopy` from `OS`**: the goal's tree and the riders a merge takes are trees of the stack. -/
@@ -461,7 +467,7 @@ theorem os_hop {Γ : Type} (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy 
     OS ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   rw [os_cons] at O ⊢
-  exact allOneSide_grow O rfl (tieKeep_emit_lab e' D.lab).1.ops
+  exact allOneSide_grow O (.refl _) (tieKeep_emit_lab e' D.lab).1.ops
 
 /-- **`hdrop` at `OS`**: the top's tree becomes bunt. -/
 theorem os_drop {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
@@ -523,7 +529,7 @@ theorem os_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
     (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) :
     OS ((CGoalL.next laz th, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
-  exact allOneSide_grow O rfl (forl_keep e' D.lab).1.ops
+  exact allOneSide_grow O (.refl _) (forl_keep e' D.lab).1.ops
 
 /-! ## A wrapped root and `+simple-next` (from `MI`'s steps: `WrapKeep`) -/
 
@@ -534,7 +540,7 @@ theorem os_wrapKeep {Γ : Type} {laz laz' : Lazy S} {th th' : Jmp} {R : List (La
     (W : WrapKeep s s' laz laz') : OS ((CGoalL.next laz' th', R, γ) :: Gs) s' := by
   rw [os_cons, elTrees_next] at O ⊢
   exact allOneSide_grow (allOneSide_ins (A := []) O W.2.2 fun y h =>
-    Or.inr (D.notLive_fresh (by rw [h]; exact Nat.le_refl _))) W.2.1 W.1.ops
+    Or.inr (D.notLive_fresh (by rw [h]; exact Nat.le_refl _))) (.of_eq W.2.1) W.1.ops
 
 /-- **`+simple-next` at `OS`** (from `mi_simpleNext`): the goal kept, or a new tree with no entry. -/
 theorem os_simpleNext {Γ : Type} {goal : CGoalL S} {x : NextL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
@@ -542,7 +548,7 @@ theorem os_simpleNext {Γ : Type} {goal : CGoalL S} {x : NextL S} {R : List (Laz
     (W : TieKeep s.g s'.g ∧ s'.soft = s.soft ∧ (goal = x.goal ∨ entries x.laz = [] ∧ x.th = jmp0 s.g.bo)) :
     OS ((x.goal, R, γ) :: Gs) s' := by
   rw [os_cons] at O ⊢
-  refine allOneSide_grow ?_ W.2.1 W.1.ops
+  refine allOneSide_grow ?_ (.of_eq W.2.1) W.1.ops
   rcases W.2.2 with h | h
   · rw [← h]; exact O
   · show AllOneSide s ([x.laz] ++ (R ++ Gs.flatMap elTrees))

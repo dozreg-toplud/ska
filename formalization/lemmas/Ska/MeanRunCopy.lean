@@ -87,9 +87,12 @@ theorem notLive_mean {s : GenSf Map} {g' : Comp.Gen Map} {k : Nat} (h : NotLive 
     (sur : Sure S) : MeanSureAt g' s.soft k sur :=
   fun c hc hkin hh r hr => Or.inr ((h c hc hkin hh r hr).elim (fun d => Or.inr (hk.ops r d)) Or.inl)
 
-theorem NotLive.mono {s s' : GenSf Map} {k : Nat} (h : NotLive s k) (hk : TieKeep s.g s'.g) (hs : s'.soft = s.soft) :
+theorem NotLive.mono {s s' : GenSf Map} {k : Nat} (h : NotLive s k) (hk : TieKeep s.g s'.g) (hs : SoftMono s.soft s'.soft) :
     NotLive s' k :=
-  fun c hc hkin hh r hr => (h c (by rw [← hs]; exact hc) hkin hh r hr).imp_left (hk.ops r)
+  fun c hc hkin hh r hr => by
+    obtain ⟨c0, h0, ek, eh, en, er⟩ := hs k c hc
+    exact (h c0 h0 (ek.symm.trans hkin) (fun e => hh (eh.trans e)) r (by rw [← en]; exact hr)).imp (hk.ops r)
+      (reqRegsC_mono er)
 
 /-- **No live key from `bo` on** (`MI.klt`). -/
 theorem MI.notLive_fresh {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : MI Gs s) {k : Nat} (hk : s.g.bo ≤ k) :
