@@ -44,6 +44,7 @@ threaded proxies (made by a branch, region without `rid`):
    candidate facts (`hBj`, `hBf` 1, 2);
 17. at such an edge, a guard of the greatest candidate (`annot`) on a register the block may poison there
    (`PoisEdge`) names a register the swap moves (`hBf` 3, with the greatest guards; informative).
+18. (track H14; not a failure: 16, 17 are not vacuous) there is a block outside `D`, no end, that jumps into `D`.
 
 RESULTS: every column `0` but 11 (not vacuous), 12, 13 at `nm1` (2 `+sect`s) and at ALL 792 family nomms (scratch
 run `formalization-keep/scratch-2026-12-08/track-h2/h12/Full.lean`, 6 minutes): `famA` 768 `+sect`s, 384 with new
@@ -52,6 +53,10 @@ parameters; `famD` 648, 210; `famE` 576, 384, of which 192 fail 12, 13.  The gua
 Track H13: columns 14 to 17 are `0` at `nm1` and at ALL 792 family nomms (scratch run
 `formalization-keep/scratch-2026-12-08/track-h2/h13/Full.lean`, 6 minutes); how many blocks outside `D` jump
 into `D` (the non-vacuity of 16, 17) is not counted.
+Track H14: column 18 (scratch run `formalization-keep/scratch-2026-12-08/track-h2/h14/Count.lean`, `Kind.lean`): such
+blocks exist at 1 of the 2 `+sect`s of `nm1`, 384 of the 768 of `famA`, 432 of 648 of `famD`, 384 of 576 of `famE` (576
+blocks); every one (at every 4th family nomm) is older than both ends, a hop with arguments into `D`, below the join
+(by that shape, an end of an enclosing `%6` whose join `D` reaches; not checked).  So `hBj` / `hBf` stay.
 -/
 
 namespace Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck
@@ -90,7 +95,7 @@ def hopExt (b : Blob) (xs : List (Option Nat)) : Blob :=
 /-- One `+sect`: `sY` the end of the yes branch, `sN` of the no branch (same `rid`), `older` the snapshots
 before `sY` (for the candidate annotation). -/
 def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Nat × List Nat :=
-  let bad : Nat × List Nat := (0, [1] ++ List.replicate 17 0)
+  let bad : Nat × List Nat := (0, [1] ++ List.replicate 18 0)
   match sY.region, sY.gEnd with
   | [], _ => bad
   | _, Option.none => bad
@@ -153,11 +158,15 @@ def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Na
             (match HoonMap.get g.blocks jn with
               | some bt => bt.par.any fun r => isSel r || !plain r
               | Option.none => true)
+          -- the non-vacuity of 16, 17 (track H14): the blocks outside `D`, no end, that jump into `D`
+          let outIn := V.filter fun (o, b) => !inD o && o != o0e && o != o1e &&
+            (Opt.getJmps b.fin).any fun j => inD j.there
+          let c18 := !outIn.isEmpty
           let rCo := rids.lookup rid
           let c4 := k != 0 && rCo.isNone
           match rCo with
           | Option.none => (k, [0, if c1 then 1 else 0, if c2 then 1 else 0, if c3 then 1 else 0,
-              if c4 then 1 else 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, if c14 then 1 else 0, if c15 then 1 else 0, 0, 0])
+              if c4 then 1 else 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, if c14 then 1 else 0, if c15 then 1 else 0, 0, 0, if c18 then 1 else 0])
           | some rC =>
             let writes := fun (b : Blob) => b.body.any fun p => Opt.aliasDst p == some rC
             let c5 := f rC != rC || tns.contains rC || bj.par.contains rC || writes b0 || writes b1 ||
@@ -187,8 +196,6 @@ def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Na
             let c10 := (gs o0e).any (fun (q, _) => (trace b0.body q b0.body.length).any fun x => !passed x0 x) ||
               (gs o1e).any (fun (q, _) => (trace b1.body q b1.body.length).any fun x => !passed x1 x)
             -- `poisCtx_sectThread`'s `hBj`, `hBf` (track H13): the blocks outside `D`, no end, that jump into `D`
-            let outIn := V.filter fun (o, b) => !inD o && o != o0e && o != o1e &&
-              (Opt.getJmps b.fin).any fun j => inD j.there
             let c16 := outIn.any fun (_, b) => (Opt.getJmps b.fin).any fun j => inD j.there && (j.there == jn ||
               (match V.lookup j.there with | some bt => bt.par.any (fun r => f r != r) | Option.none => true) ||
               (ctx j.there).any fun (s, _) => f s != s)
@@ -204,7 +211,7 @@ def checkSect (rids : List (Nat × Nat)) (older : List Snap) (sY sN : Snap) : Na
             let u := D.any fun o => match V'.lookup o with
               | some b' => gl.any fun (x, _) => uses b' x
               | Option.none => false
-            (k, [0] ++ [c1, c2, c3, c4, c5, c6, c7, c8, l9, l10, u, c9, c10, c14, c15, c16, c17].map fun c => if c then 1 else 0)
+            (k, [0] ++ [c1, c2, c3, c4, c5, c6, c7, c8, l9, l10, u, c9, c10, c14, c15, c16, c17, c18].map fun c => if c then 1 else 0)
         | _, _, _, _ => bad
       | _ => bad
     | _, _ => bad
@@ -217,7 +224,7 @@ def sectsOf (rids : List (Nat × Nat)) : List Snap → List (Nat × List Nat)
       | some true, rid :: _ =>
         match rest.find? fun s' => s'.side == some false && s'.region.head? == some rid with
         | some sN => [checkSect rids rest s sN]
-        | Option.none => [(0, [1] ++ List.replicate 17 0)]
+        | Option.none => [(0, [1] ++ List.replicate 18 0)]
       | _, _ => []
     here ++ sectsOf rids rest
 
@@ -227,13 +234,13 @@ def tallyS (nms : List Nomm) : List Nat :=
   let rs := nms.map fun nm => (runOf nm).map fun (_, g) => sectsOf g.blocks.rids g.blocks.log
   let ss := rs.flatMap (·.getD [])
   [nms.length, rs.countP (·.isNone), ss.length, ss.countP (·.1 != 0)] ++
-    (List.range 18).map fun i => ss.countP fun (_, r) => r.getD i 0 != 0
+    (List.range 19).map fun i => ss.countP fun (_, r) => r.getD i 0 != 0
 
 end Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck
 
 open Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck Formalization.SkaModel.Glue.MonoLeavesPoisonCheck in
-#guard tallyS [nm1] == [1, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+#guard tallyS [nm1] == [1, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]
 open Formalization.SkaModel.Glue.MonoLeavesPoisSectCheck Formalization.SkaModel.Glue.MonoLeavesPoisAnnCheck
   Formalization.SkaModel.Glue.MonoLeavesPoisCtxCheck in
 #guard tallyS (every 16 famA ++ every 16 famD ++ every 16 famE) ==
-  [50, 0, 126, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 12, 12, 0, 0, 0, 0]
+  [50, 0, 126, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 12, 12, 0, 0, 0, 0, 76]
