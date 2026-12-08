@@ -30,9 +30,12 @@ such a definition is defined in a block on every path from the branch's start to
 root of the branch's result tree (needed at the branch's start, the 24 witnesses where `RunCond` fails); and the
 family's clause holds at the start and the end of every sub-run against every enclosing run.
 
-The step facts are ONE premise, `CondStepOpen` (OPEN, EXECUTED at every sub-run's start and end): the fields of
+The step facts are ONE premise, `CondStepOpen` (EXECUTED at every sub-run's start and end): the fields of
 `KUStepsGS` at `CondFam` but the stack laws.  From it, `runCondAt_runLCS2` and `runCondAt_runKH` give `RunCondAt` at
-both run kinds.
+both run kinds.  Track U13 (`checks/Ska/SectCondFamStep.lean`): EXECUTED after EVERY step, the clause holds at the
+region head everywhere, but at a region head no tag holds (as `CondStepOpen` is quantified) it FAILS after
+`+collapse-lazy-atom`, whose proxies read its atom register before the next block defines it; with that register
+pending until then (a ghost mark, as `condPd`) it holds at every step at every head.
 -/
 
 set_option linter.unusedSectionVars false

@@ -235,7 +235,9 @@ calculus' stack cannot carry its writers' clause, because a `+fork`'s proxies re
 defined nowhere and in no tree of the stack until the `brn` tail (EXECUTED, bit `4096`: exactly the 24
 witnesses where `RunCond` fails); a calculus change (report `track-U10.md`).  Track U12: after that change (C9w's `Pd`,
 C9x's `Fr`) a THEOREM at both run kinds under ONE premise, `runCondAt_runLCS2` / `runCondAt_runKH` from `CondStepOpen`
-(`Ska/CondFamRun.lean`; the family `CondFam`, `Ska/CondFam.lean`; OPEN, EXECUTED). -/
+(`Ska/CondFamRun.lean`; the family `CondFam`, `Ska/CondFam.lean`; OPEN, EXECUTED).  Track U13: that premise is FALSE as
+quantified (`∀ rid`): its field `collapse` fails after `+collapse-lazy-atom` at a region head no tag holds
+(`checks/Ska/SectCondFamStep.lean`); the cure, executed: the atom register pending until defined (a ghost mark). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →

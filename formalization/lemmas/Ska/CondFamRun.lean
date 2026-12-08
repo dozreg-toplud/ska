@@ -8,8 +8,12 @@ The family `CondFam g0 rid laz0` (`Ska/CondFam.lean`) is closed under the run by
 side, from the stack of the goal alone with no mark.  Its end is `RunCondV` (`CondFam.runCondV`), so `RunCondAt`
 holds at both run kinds given the step facts.
 
-The step facts are ONE premise, `CondStepOpen Rk g0 rid laz0` (OPEN; EXECUTED at the start and the end of every
-sub-run against every enclosing run, at the region head and at a head no tag holds, `checks/Ska/SectCondFamCheck.lean`):
+The step facts are ONE premise, `CondStepOpen Rk g0 rid laz0` (EXECUTED at the start and the end of every sub-run
+against every enclosing run, at the region head and at a head no tag holds, `checks/Ska/SectCondFamCheck.lean`; track
+U13: after EVERY step, `checks/Ska/SectCondFamStep.lean`: at the region head it holds everywhere, at a head no tag
+holds its field `collapse` is FALSE, executed: `+collapse-lazy-atom` puts proxies of its atom register, defined only
+by the next block; with that register pending until then (a ghost mark, as `condPd`) the clause holds at every step
+at every head):
 the fields of `KUStepsGS` at `CondFam g0 rid laz0` (the `KUStepsG` part and the soft and `+sect` / `brn` fields) and
 the unary run's call blocks (`MonoKeep`).  What each must show (U11 7.2): a register that leaves the stack's trees
 becomes defined at a new label (`+past`, `+copy`, `+split`, `+into`, `+lazy-shut`, `+kerf`, `+mede`, `+collapse`);
@@ -31,8 +35,9 @@ open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **The step facts of `CondFam`** (track U12; OPEN, EXECUTED at every sub-run's start and end against every
-enclosing run, `famB` of `checks/Ska/SectCondFamCheck.lean`): the fields of `KUStepsGS` at `CondFam g0 rid laz0`,
+/-- **The step facts of `CondFam`** (track U12; EXECUTED at every sub-run's start and end against every enclosing run,
+`famB` of `checks/Ska/SectCondFamCheck.lean`; track U13: FALSE as quantified, its field `collapse` fails after
+`+collapse-lazy-atom` at a region head no tag holds, `checks/Ska/SectCondFamStep.lean`): the fields of `KUStepsGS` at `CondFam g0 rid laz0`,
 at the mark `condPd`, the `%6` branches of the run kind `Rk` (`Hr = True`), but the stack laws (`leap`, `drop`:
 `condFam_leap`, `condFam_drop`) and `tailBond`; and the unary run's call blocks (`mono`). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop
@@ -122,13 +127,15 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
     (fun _ => kuStepsS dAx_noD) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] []
     (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2 (condFam_start rfl) (gxd_of_gxl hx))
 
-/-- **`RunCondAt` on the n-ary side** (track U12): a theorem under `CondStepOpen` (OPEN, EXECUTED). -/
+/-- **`RunCondAt` on the n-ary side** (track U12): a theorem under `CondStepOpen` (EXECUTED; FALSE at
+`collapse` as quantified, track U13). -/
 theorem runCondAt_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runLCS2 g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runLCS2 :=
   fun env snd sup q laz th rb rid s s' nex _ e _ pre hl hx =>
     condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx
 
-/-- **`RunCondAt` on the unary side** (track U12): a theorem under `CondStepOpen` (OPEN, EXECUTED). -/
+/-- **`RunCondAt` on the unary side** (track U12): a theorem under `CondStepOpen` (EXECUTED; FALSE at
+`collapse` as quantified, track U13). -/
 theorem runCondAt_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runKH :=
   fun env snd sup q laz th rb rid s s' nex _ e _ pre hl hx =>
