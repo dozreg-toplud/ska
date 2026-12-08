@@ -172,33 +172,13 @@ theorem softAt_of {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ 
 
 /-! ## The state bundle of `SoftSt`: the neutral steps -/
 
-/-- **A step that keeps every block below `bo` (parameters and end) and does not lower `bo` keeps the soft
-clause.** -/
-theorem SoftI.same {g g' : Comp.Gen Map} {sm : Map SoftCall} (H : SoftI g sm) (hbo : g.bo ≤ g'.bo)
-    (hk : ∀ k, k < g.bo → SameAt k g.blocks g'.blocks) : SoftI g' sm :=
-  ⟨⟨fun k e he => have E := H.ok.1 k e he
-      { plain0 := fun k0 => by
-          obtain ⟨b, hb, p, f⟩ := E.plain0 k0
-          obtain ⟨b', hb', p', f'⟩ := (hk _ ((H.lab k e he).2 _ (Or.inr (Or.inr (Or.inl rfl))))).1 b hb
-          exact ⟨b', hb', p'.trans p, f'.trans f⟩
-        plain2 := fun k0 => by
-          obtain ⟨b, t, hb, f, ht⟩ := E.plain2 k0
-          obtain ⟨b', hb', -, f'⟩ := (hk _ ((H.lab k e he).2 _ (Or.inr (Or.inr (Or.inl rfl))))).1 b hb
-          exact ⟨b', t, hb', f'.trans f, ht⟩
-        last := fun k0 => by
-          obtain ⟨b, t, hb, f, ht⟩ := E.last k0
-          obtain ⟨b', hb', -, f'⟩ := (hk _ ((H.lab k e he).2 _ (Or.inr (Or.inl rfl)))).1 b hb
-          exact ⟨b', t, hb', f'.trans f, ht⟩
-        epil := fun k0 a body ha => Nat.lt_of_lt_of_le (E.epil k0 a body ha) hbo }, H.ok.2⟩,
-   fun k e he => ⟨Nat.lt_of_lt_of_le (H.lab k e he).1 hbo, fun x hx => Nat.lt_of_lt_of_le ((H.lab k e he).2 x hx) hbo⟩⟩
-
 /-- **`SoftSt` after a step of `CM` that keeps the old blocks (`FreshNJ`) and the stack**, from `RG` before
 (the labels below `bo`, which `FreshNJ` reads). -/
 theorem softSt_fnj {Γ : Type} {α : Type} {m : CM Map α} (hm : FreshNJ m) {Gs : List (GEl S Γ)} {s : GenSf Map}
     {x : α} {g' : Comp.Gen Map} (hr : RG s.g) (e : m s.g = some (x, g')) (h : SoftSt Gs s) :
     SoftSt Gs ⟨g', s.soft⟩ :=
   have F := hm s.g x g' hr.lab e
-  ⟨h.1.same F.1 F.2.2.1, fun e' he' p hp => have q := h.2 e' he' p hp; ⟨q.1, Nat.lt_of_lt_of_le q.2.1 F.1, q.2.2⟩⟩
+  ⟨h.1.keep (A := fun _ => False) hr (fun x hx _ => F.2.2.1 x hx) F.1 (fun _ _ h => h), fun e' he' p hp => have q := h.2 e' he' p hp; ⟨q.1, Nat.lt_of_lt_of_le q.2.1 F.1, q.2.2⟩⟩
 
 /-- **The neutral half of the state bundle** at the product (track C9m): a lifted `NCR` step keeps `SoftSt`
 given `DI` before (its `RG`). -/
@@ -238,7 +218,8 @@ theorem softSt_lift {Γ : Type} {α : Type} {m : CM Map α} (hm : FreshNJ m) {Gs
     (hs : ∀ e' ∈ Gs', ∀ p ∈ elEnt e', EntOK s p.1 ∨ (s.g.bo ≤ p.1 ∧ p.1 < s'.g.bo)) : SoftSt Gs' s' := by
   obtain ⟨e1, e2⟩ := liftS_run e
   have F := hm s.g x s'.g hr.lab e1
-  refine ⟨by rw [e2]; exact h.1.same F.1 F.2.2.1, fun e' he' p hp => ?_⟩
+  refine ⟨by rw [e2]; exact h.1.keep (A := fun _ => False) hr (fun x hx _ => F.2.2.1 x hx) F.1 (fun _ _ h => h),
+    fun e' he' p hp => ?_⟩
   rcases hs e' he' p hp with q | ⟨q1, q2⟩
   · exact ⟨q.1, Nat.lt_of_lt_of_le q.2.1 F.1, by rw [e2]; exact q.2.2⟩
   · refine ⟨Nat.le_trans hr.rk.1 q1, q2, fun hpl => ?_⟩
@@ -357,7 +338,6 @@ theorem softSt_drop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {�
 #check @softSt_gen0
 #check @diFam_soft
 #check @softAt_of
-#check @SoftI.same
 #check @softSt_fnj
 #check @softSt_neutral
 #check @not_kuStepsIS_softSt
