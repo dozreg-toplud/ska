@@ -30,24 +30,24 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 set_option linter.unusedSectionVars false
 
 /-- **The union of the levels**: the edges excluded at some level. -/
-def ExU (bl : Map Blob) (one cp : Bool) (P Y : Nat) : Prop := ∃ k, ExN bl one cp k P Y
+def ExU (bl : Map Blob) (one cp ge : Bool) (P Y : Nat) : Prop := ∃ k, ExN bl one cp ge k P Y
 
 section
 variable {bl : Map Blob} {one : Bool}
 
 /-- The union is closed under the kid rule. -/
-theorem exU_kid {P Y : Nat} (h : KidAt bl (ExU bl one cp) one false cp P) : ExU bl one cp P Y := by
+theorem exU_kid {P Y : Nat} (h : KidAt bl (ExU bl one cp ge) one false cp P) : ExU bl one cp ge P Y := by
   obtain ⟨k, hk⟩ := kidAt_sup (bl := bl) h
   exact ⟨k + 1, Or.inl hk⟩
 
 /-- The union is closed under the test rule. -/
 theorem exU_test {P Y : Nat} {bP : Blob} {r d : Nat} (hR : Reach bl P) (hb : HoonMap.get bl P = some bP)
-    (hT : TestSide true r d Y bP.fin) (hs : Src bl (ExU bl one cp) one false cp P r (1 - d)) :
-    ExU bl one cp P Y := by
-  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp)
-  exact ⟨K + 1, Or.inr ⟨bP, r, d, hR, hb, hT,
+    (hT : TestSide true r d Y bP.fin) (hs : Src bl (ExU bl one cp ge) one false cp P r (1 - d)) :
+    ExU bl one cp ge P Y := by
+  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp) (ge := ge)
+  exact ⟨K + 1, Or.inr (Or.inl ⟨bP, r, d, hR, hb, hT,
     src_mono (fun P Y hE hx => let ⟨k, hk⟩ := hx; hK P Y hE k hk) (fun h => h)
-      (fun h => absurd h Bool.false_ne_true) id hs⟩⟩
+      (fun h => absurd h Bool.false_ne_true) id hs⟩)⟩
 
 end
 
@@ -185,7 +185,7 @@ theorem keptPath_seg_mono {ex ex' : Nat → Nat → Prop} (hex : ∀ P Y, REdge 
 
 /-- **The key step at level `0`**: nothing is excluded before, and every jump after has a lift (`ssk_mfin`). -/
 theorem midKey_zero (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop} :
-    MidKey bl bl' (ExN bl one cp 0) ex' dead := by
+    MidKey bl bl' (ExN bl one cp ge 0) ex' dead := by
   intro P b' j' _ hb hj _ _
   obtain ⟨b, f', hb0, hf, rfl⟩ := hM.back hb
   obtain ⟨j, hj0, l, hl⟩ := (ssk_mfin hf).1 _ hj
@@ -194,8 +194,8 @@ theorem midKey_zero (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → 
 /-- **The key step over the union of the levels before** from the key step at every level (the levels stabilize,
 `exN_sup`; the lift's edges are reachable, `awi_reach_bpath`, `ssk_chain_bpath`). -/
 theorem midKey_union (hM : MidBlocks fuel bl bl') {one cp : Bool} {ex' : Nat → Nat → Prop} {dead : Nat → Prop}
-    (h : ∀ k, MidKey bl bl' (ExN bl one cp k) ex' dead) : MidKey bl bl' (ExU bl one cp) ex' dead := by
-  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp)
+    (h : ∀ k, MidKey bl bl' (ExN bl one cp ge k) ex' dead) : MidKey bl bl' (ExU bl one cp ge) ex' dead := by
+  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp) (ge := ge)
   intro P b' j' hπ hb hj hn hd
   obtain ⟨bP, j, l, hbP, hjP, hl, hkl⟩ := h K P b' j' hπ hb hj hn hd
   obtain ⟨π, hπ', -⟩ := hπ

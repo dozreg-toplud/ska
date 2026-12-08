@@ -38,15 +38,15 @@ def midOut (l : List (Nat × Blob)) : Option (List (Nat × Blob)) :=
 
 /-- `0` the premise fails (no `TotInv`, or the robust form fails raw), `1` the pass fails, `2` it changes nothing,
 `3` the robust form after, `4` LOST, `5` no bad block before, `6` none after.  `cp` (track O50e): the levels with
-COPY decisions. -/
-def midCls (n : Nat) (l : List (Nat × Blob)) (cp : Bool := false) : Nat :=
+COPY decisions.  `ge` (track O50k): and the COPY guard as an edge (`Opt.GuardEdge`). -/
+def midCls (n : Nat) (l : List (Nat × Blob)) (cp : Bool := false) (ge : Bool := false) : Nat :=
   if !((clauses n l).take 12).all id then 0 else
-  let r := levelsR 3 4 n l false cp
+  let r := levelsR 3 4 n l false cp ge
   if r.isEmpty then 5 else if !r.all (·.2.2) then 0 else
   match midOut l with
   | none => 1
   | some l' => if l' == OptRingCheck.norm ⟨l⟩ then 2 else
-    let r' := levelsR 3 4 n l' false cp
+    let r' := levelsR 3 4 n l' false cp ge
     if r'.isEmpty then 6 else if r'.all (·.2.2) then 3 else 4
 
 /-- `MidKeeps (RobustKids n)` at `l`, executed. -/

@@ -64,17 +64,19 @@ def coverR (c0 : Ctx) (fuel : Nat) (ck : Ctx) (B : Nat) (cp : Bool := false) : B
 
 /-- The last level's context (`levelsK`'s with `pz`: exclusions from the old knowledge).  `tw` (track O50):
 twin-free levels (`true`, O48b's execution) or the levels with twins (`false`, the Prop's `ExN`).  `cp` (track
-O50e): the levels with COPY decisions (`Opt.Src.copy`, the Prop's `ExN _ _ true`). -/
-def lastCtx (kmax : Nat) (l : List (Nat × Blob)) (tw : Bool := true) (cp : Bool := false) : Option Ctx :=
-  ((ctxsK tw mkOne 2 kmax l cp).getLast?).map (·.1)
+O50e): the levels with COPY decisions (`Opt.Src.copy`, the Prop's `ExN _ _ true`).  `ge` (track O50k): and the
+COPY guard as an edge (`Opt.GuardEdge`, the Prop's `ExN _ _ _ true`). -/
+def lastCtx (kmax : Nat) (l : List (Nat × Blob)) (tw : Bool := true) (cp : Bool := false) (ge : Bool := false) :
+    Option Ctx :=
+  ((ctxsK tw mkOne 2 kmax l cp ge).getLast?).map (·.1)
 
 /-- Per raw bad block `(B, plain parameter rule, robust)` at the last level `kmax`. -/
-def levelsR (kmax fuel n : Nat) (l : List (Nat × Blob)) (tw : Bool := true) (cp : Bool := false) :
-    List (Nat × Bool × Bool) :=
+def levelsR (kmax fuel n : Nat) (l : List (Nat × Blob)) (tw : Bool := true) (cp : Bool := false)
+    (ge : Bool := false) : List (Nat × Bool × Bool) :=
   let c0 := mkCtx l
   let bad := badBlocks n c0.a (reach c0.a)
   if bad.isEmpty then [] else
-  match lastCtx kmax l tw cp with
+  match lastCtx kmax l tw cp ge with
   | none => []
   | some ck => bad.map fun B => (B, verdict false c0 ck B cp || verdict true c0 ck B cp, coverR c0 fuel ck B cp)
 

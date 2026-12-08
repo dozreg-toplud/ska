@@ -53,7 +53,7 @@ register that is not defined and not below `N` would have a robust kid of some l
 (`Opt.kidAtR_dropped`, at the levels of mode `false`, whose excluded edges are gone, `Opt.exN_gone`). -/
 theorem readsKept_of_kidAtR {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {one : Bool}
     {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} (hJ : TotInv bl) (hT : TopoInvR bl topo rev)
-    (hK : ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl one cp k) one cp B) : ReadsKept pick N (topo, rev, bl) := by
+    (hK : ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl one cp ge k) one cp B) : ReadsKept pick N (topo, rev, bl) := by
   intro o b i r ho hk hb hr
   refine Classical.byContradiction fun hbad => ?_
   obtain ⟨pre, l, g, hto, hw, hnk⟩ := hk
@@ -61,14 +61,14 @@ theorem readsKept_of_kidAtR {pick : List Nat → Nat} (hpick : ∀ l : List Nat,
   obtain ⟨k, hk⟩ := hK o ho hB
   have hD := dInvR_dInvS hJ
   exact hnk (kidAtR_dropped hpick hD hT (exN_gone hpick hD hT k).1
-    (kidAtR_mono (fun _ _ _ h => exN_mono (fun h => absurd h Bool.false_ne_true) id k _ _ h)
+    (kidAtR_mono (fun _ _ _ h => exN_mono (fun h => absurd h Bool.false_ne_true) id id k _ _ h)
       (fun h => absurd h Bool.false_ne_true) id hk) hto hw)
 
 /-- **`KidGate` at the walk's input gives `ReadsKept`** (a kid of level `k + 1` is a robust one at level `k`,
 `Opt.kidAtR_of_deadN`). -/
 theorem readsKept_of_kidGate {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
     (hJ : TotInv bl) (hT : TopoInvR bl topo rev) (hK : KidGate false false N bl) : ReadsKept pick N (topo, rev, bl) := by
-  refine readsKept_of_kidAtR (one := false) (cp := false) hpick hJ hT fun B hR hB => ?_
+  refine readsKept_of_kidAtR (one := false) (cp := false) (ge := false) hpick hJ hT fun B hR hB => ?_
   obtain ⟨k, h⟩ := hK B hR hB
   cases k with
   | zero => exact h.elim
@@ -216,13 +216,14 @@ test, see `RubSafe`); `RubSafe` now asks that the pass drop no jump of a reachab
 and `+remove-useless-branching` keeps `RobustKids` there (PROVED, `rubKeeps_robust`), so
 `rawLevelOneReads_of_pass` asks `+remove-empty-middle` alone (`MidKeeps`). -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true true 2) true true B) →
+  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true true true 2) true true B) →
     RubLoop bl → ReadsLoop pick N bl
 
 /-- **Robust kids at every bad block**, at some level each (track O50; the per-pass form of
-`RawLevelOneReads`, kept by `+remove-hops`: `Opt.kidAtR_hops`). -/
+`RawLevelOneReads`, kept by `+remove-hops`: `Opt.kidAtR_hops`).  Track O50k: the levels with the COPY guard as an
+edge (`Opt.GuardEdge`; without it `MidKeeps` is false, `witJG2`). -/
 def RobustKids (N : Nat) (bl : Map Blob) : Prop :=
-  ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl true true k) true true B
+  ∀ B, Reach bl B → BadAt N bl B → ∃ k, KidAtR bl (ExN bl true true true k) true true B
 
 /-- **A bad block after `+remove-useless-branching` is a bad block before** (a read after is a read before,
 `ssk_rub_read`; the definitions only grow, `ssk_rub_defs`). -/
@@ -288,7 +289,12 @@ block below loses its `Behind` fact and keeps its edge into the bad block, and t
 same COPY kid through its ONE kept predecessor's test, has two kept predecessors after.  Both kept edges into it are
 guarded sides of that kid, so `+alias` drops them; the `Guard` of `Opt.KidCopy` names one side that every kept path
 passes, not a cut of sides.  Executed repair (`scratch-2026-12-08/track-o50j/J.lean`, report `track-O50j.md`): the
-COPY guard as an EDGE exclusion of `Opt.ExN`. -/
+COPY guard as an EDGE exclusion of `Opt.ExN`.  Track O50k: that repair is `Opt.ExN`'s third clause (`Opt.GuardEdge`,
+flag `ge`; `+alias` drops such an edge, `Opt.exN_gone`), and `RobustKids` uses it (`ExN bl true true true`).  For
+it `MidKeeps` is OPEN, executed: `witJG2`, `witJoinedGuard` and O50d's witnesses kept
+(`checks/Ska/KidJoinedGuardWitness.lean`), O50j's 2,924 witness maps and 13,415 random maps (0 LOST), the corpus's
+first 8 of 73 middle steps (0 LOST; the run, `scratch-2026-12-09/track-o50k/J.lean`, timed out at 7,000 s inside the
+ninth). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 

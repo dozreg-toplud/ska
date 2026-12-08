@@ -65,20 +65,23 @@ theorem kidAt_dom {bl : Map Blob} {ex : Nat → Nat → Prop} {one pz : Bool} {G
   · exact ⟨K, keptDom_trans hK hd, Or.inr (Or.inr hk)⟩
 
 /-- **The levels grow**: an edge excluded at level `k` is excluded at level `k + 1`. -/
-theorem exN_succ {bl : Map Blob} {one : Bool} : ∀ k P Y, ExN bl one cp k P Y → ExN bl one cp (k + 1) P Y
+theorem exN_succ {bl : Map Blob} {one : Bool} : ∀ k P Y, ExN bl one cp ge k P Y → ExN bl one cp ge (k + 1) P Y
   | 0, _, _, h => h.elim
   | k + 1, P, Y, h => by
-    rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩
+    rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩ | ⟨hge, hG⟩
     · exact Or.inl (kidAt_mono (fun P Y _ => exN_succ k P Y) (fun h => h) (fun h => absurd h Bool.false_ne_true) id h)
-    · exact Or.inr ⟨bP, r, d, hR, hb, hT, src_mono (fun P Y _ => exN_succ k P Y) (fun h => h) (fun h => absurd h Bool.false_ne_true) id hs⟩
+    · exact Or.inr (Or.inl ⟨bP, r, d, hR, hb, hT, src_mono (fun P Y _ => exN_succ k P Y) (fun h => h) (fun h => absurd h Bool.false_ne_true) id hs⟩)
+    · exact Or.inr (Or.inr ⟨hge, guardEdge_mono (fun P Y _ => exN_succ k P Y) id id hG⟩)
 
 /-- An excluded edge out of a block that ends in a hop leaves a block of the level below (a hop is no
 test). -/
 theorem kg_dead_hop {bl : Map Blob} {one : Bool} {k P Y : Nat} {bP : Blob} {j : Jmp}
-    (hx : ExN bl one cp (k + 1) P Y) (hb : HoonMap.get bl P = some bP) (hf : bP.fin = Termin.hop j) :
-    KidAt bl (ExN bl one cp k) one false cp P := by
-  rcases hx with h | ⟨bP', r, d, -, hb', hT, -⟩
+    (hx : ExN bl one cp ge (k + 1) P Y) (hb : HoonMap.get bl P = some bP) (hf : bP.fin = Termin.hop j) :
+    KidAt bl (ExN bl one cp ge k) one false cp P := by
+  rcases hx with h | ⟨bP', r, d, -, hb', hT, -⟩ | ⟨-, bP', r, d, -, -, -, -, -, -, -, -, -, hb', hT, -⟩
   · exact h
+  · rw [hb] at hb'; cases hb'
+    rw [hf] at hT; simp [TestSide] at hT
   · rw [hb] at hb'; cases hb'
     rw [hf] at hT; simp [TestSide] at hT
 
@@ -419,28 +422,115 @@ theorem KSim.kidAt (S : KSim bl bl' hd) {ex ex' : Nat → Nat → Prop} {one pz 
       exact kfz _ (kidAt_dom (hdK P bP j hRP hbP hfP (by rw [hjK]; exact hKi)
         (by rw [hjK]; exact hKe P bP j hRP hbP hj hjK) (hd P) (fun _ _ => List.mem_cons_self)) hd')
 
-/-- **Level by level**: an edge excluded at level `k` before is excluded at level `k` after, and a kid
-of level `k` goes over. -/
+/-- **Level by level**: an edge excluded at level `k` before is excluded at level `k` after, a kid of level `k`
+goes over, and below the new block of a block whose hop edge is excluded at level `k`, every block has a kid of
+level `k` and its edges excluded (track O50k: the COPY guard as an edge goes over as `KSim.kidAt`'s COPY case:
+the join stays and so does the clause, or the join merges into its one hop predecessor and `P`'s test is
+decided after, or the kid is one after). -/
 theorem KSim.levels (S : KSim bl bl' hd) {one : Bool} : ∀ k,
-    (∀ P Y, Reach bl P → ExN bl one cp k P Y → ExN bl' one cp k (hd P) Y) ∧
-    (∀ G, Reach bl G → KidAt bl (ExN bl one cp k) one false cp G → KidAt bl' (ExN bl' one cp k) one false cp (hd G))
+    (∀ P Y, Reach bl P → ExN bl one cp ge k P Y → ExN bl' one cp ge k (hd P) Y) ∧
+    (∀ G, Reach bl G → KidAt bl (ExN bl one cp ge k) one false cp G →
+      KidAt bl' (ExN bl' one cp ge k) one false cp (hd G)) ∧
+    (∀ P bP j, Reach bl P → HoonMap.get bl P = some bP → bP.fin = Termin.hop j → ExN bl one cp ge k P j.there →
+      ∀ G', Dom bl' (hd P) G' → KidAt bl' (ExN bl' one cp ge k) one false cp G' ∧ ∀ Y', ExN bl' one cp ge k G' Y')
   | 0 => ⟨fun _ _ _ h => h.elim, fun G hRG h =>
       S.kidAt (fun _ _ _ h => h.elim) (fun _ _ _ _ _ _ _ h => h.elim) (fun _ _ _ _ _ _ _ h => h.elim)
-        (fun h => absurd h Bool.false_ne_true) h hRG⟩
+        (fun h => absurd h Bool.false_ne_true) h hRG, fun _ _ _ _ _ _ h => h.elim⟩
   | k + 1 => by
-    obtain ⟨ihE, ihK⟩ := S.levels k
-    have hE : ∀ P Y, Reach bl P → ExN bl one cp (k + 1) P Y → ExN bl' one cp (k + 1) (hd P) Y := by
+    obtain ⟨ihE, ihK, ihD⟩ := S.levels k
+    have hpar : false = true → ∀ J i E u, EdgeIn bl J i E (some u) → ¬ ExN bl one cp ge k E J → hd J = J →
+        ∃ E' u', EdgeIn bl' J i E' (some u') ∧ ¬ ExN bl' one cp ge k E' J := fun h => absurd h Bool.false_ne_true
+    have hD1 : ∀ P bP j, Reach bl P → HoonMap.get bl P = some bP → bP.fin = Termin.hop j →
+        ExN bl one cp ge (k + 1) P j.there → ∀ G', Dom bl' (hd P) G' →
+        KidAt bl' (ExN bl' one cp ge (k + 1)) one false cp G' ∧ ∀ Y', ExN bl' one cp ge (k + 1) G' Y' := by
+      intro P bP j hRP hbP hf hx G' hd'
+      have hK := kidAt_dom (ihK P hRP (kg_dead_hop hx hbP hf)) (dom_kept hd')
+      exact ⟨kidAt_mono (fun P Y _ => exN_succ k P Y) (fun h => h) (fun h => absurd h Bool.false_ne_true) id hK,
+        fun _ => Or.inl hK⟩
+    have hdK : ∀ P bP j, Reach bl P → HoonMap.get bl P = some bP → bP.fin = Termin.hop j → hd j.there = hd P →
+        ExN bl one cp ge k P j.there → ∀ G', Dom bl' (hd P) G' → KidAt bl' (ExN bl' one cp ge k) one false cp G' :=
+      fun P bP j a b c _ e G' f => (ihD P bP j a b c e G' f).1
+    have hdE : ∀ P bP j, Reach bl P → HoonMap.get bl P = some bP → bP.fin = Termin.hop j → hd j.there = hd P →
+        ExN bl one cp ge k P j.there → ∀ G' Y', Dom bl' (hd P) G' → ExN bl' one cp ge k G' Y' :=
+      fun P bP j a b c _ e G' Y' f => (ihD P bP j a b c e G' f).2 Y'
+    have hE : ∀ P Y, Reach bl P → ExN bl one cp ge (k + 1) P Y → ExN bl' one cp ge (k + 1) (hd P) Y := by
       intro P Y hRP h
-      rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩
+      rcases h with h | ⟨bP, r, d, hR, hb, hT, hs⟩ | ⟨hge, hG⟩
       · exact Or.inl (ihK P hRP h)
       · obtain ⟨-, b', hb', hf⟩ := S.test hR hb hT
-        exact Or.inr ⟨b', r, d, S.reach P hR, hb', hf,
-          S.src ihE (fun h => absurd h Bool.false_ne_true) hs hR⟩
-    refine ⟨hE, fun G hRG h => S.kidAt hE ?_ ?_ (fun h => absurd h Bool.false_ne_true) h hRG⟩
-    · intro P bP j hRP hbP hf _ hx G' hd'
-      exact kidAt_mono (fun P Y _ => exN_succ k P Y) (fun h => h) (fun h => absurd h Bool.false_ne_true) id (kidAt_dom (ihK P hRP (kg_dead_hop hx hbP hf)) (dom_kept hd'))
-    · intro P bP j hRP hbP hf _ hx G' Y' hd'
-      exact Or.inl (kidAt_dom (ihK P hRP (kg_dead_hop hx hbP hf)) (dom_kept hd'))
+        exact Or.inr (Or.inl ⟨b', r, d, S.reach P hR, hb', hf, S.src ihE hpar hs hR⟩)
+      -- the COPY guard as an edge
+      obtain ⟨bP, r, d, K, q, bq, s, v, J, bJ, kk, hR, hb, hT, hdK0, hJ0, hRq, hbq, hO, hcut, hdJ, hdJP, hbJ, hk,
+        hval, hkn⟩ := hG
+      by_cases hKA : KidAt bl' (ExN bl' one cp ge k) one false cp (hd P)
+      · exact Or.inl hKA
+      obtain ⟨-, b', hb', hf⟩ := S.test hR hb hT
+      obtain ⟨hK, bq', hbq', hfq⟩ := S.test hRq hbq hcut
+      have hdKP := (S.keptDom ihE hdK hdE hR hdK0).resolve_right hKA
+      rw [hK] at hdKP
+      have hRJ : Reach bl J := kg_dom_reach hdJ hRq
+      obtain ⟨P0, bP0, j, hRP0, hbP0, hj, hjJ⟩ := kg_reach_pred hRJ hJ0
+      have hdJq := S.dom J q hRq hdJ
+      have hdJP' := S.dom J P hR hdJP
+      rcases S.edge P0 bP0 j hRP0 hbP0 hj with ⟨hJc, -⟩ | ⟨hJi, hfP, bY, b2, hbY, hb2, hmv⟩
+      · -- the join stays: the clause after, or a COPY kid after (no kept `~` edge left)
+        rw [hjJ] at hJc
+        rw [hJc] at hdJq hdJP'
+        obtain ⟨bJ', hbJ', hpJ⟩ := S.par J bJ hRJ hJc hbJ
+        have hval' : ∀ E' u, EdgeIn bl' J kk E' (some u) → ¬ ExN bl' one cp ge k E' J →
+            Src bl' (ExN bl' one cp ge k) one false cp E' u v := by
+          intro E' u hE' hn
+          obtain ⟨bE', j', hRE', hbE', hj', he', ha'⟩ := hE'
+          obtain ⟨E, bE, hRE, rfl, hbE, hjE⟩ := S.back E' bE' j' hRE' hbE' hj'
+          exact S.src ihE hpar (hval E u ⟨bE, j', hRE, hbE, hjE, he', ha'⟩ fun hx => hn (ihE E J hRE hx)) hRE
+        have hk' : bJ'.par[kk]? = some s := by rw [hpJ]; exact hk
+        by_cases hne : ∃ E', EdgeIn bl' J kk E' none ∧ ¬ ExN bl' one cp ge k E' J
+        · refine Or.inr (Or.inr ⟨hge, b', r, d, K, hd q, bq', s, v, J, bJ', kk, S.reach P hR, hb', hf, hdKP, hJ0,
+            S.reach q hRq, hbq', S.onlyPred ihE hO, hfq, hdJq, hdJP', hbJ', hk', hval', ?_⟩)
+          refine S.knows ihE hpar (fun E' hE' => ?_) hkn (hne.imp fun _ h => h)
+          obtain ⟨bE', j', hRE', hbE', hj', he', ha'⟩ := hE'.1
+          obtain ⟨E, bE, hRE, rfl, hbE, hjE⟩ := S.back E' bE' j' hRE' hbE' hj'
+          exact ⟨E, ⟨⟨bE, j', hRE, hbE, hjE, he', ha'⟩, fun hx => hE'.2 (ihE E J hRE hx)⟩, hRE, rfl⟩
+        · exact absurd ⟨K, hdKP, Or.inr (Or.inl ⟨hd q, bq', s, v, J, bJ', kk, hJ0, S.reach q hRq, hbq',
+            S.onlyPred ihE hO, hfq, hdJq, hbJ', hk', hval',
+            Or.inl fun E' hE' => Classical.byContradiction fun hn => hne ⟨E', hE', hn⟩⟩)⟩ hKA
+      · -- the join merged into its one hop predecessor `P0`
+        rw [hjJ] at hJi hbY
+        rw [hbJ] at hbY
+        cases hbY
+        rw [hJi] at hdJq hdJP'
+        have hEP : EdgeIn bl J kk P0 ((j.args[kk]?).join) := ⟨bP0, j, hRP0, hbP0, hj, hjJ, rfl⟩
+        by_cases hx : ExN bl one cp ge k P0 J
+        · -- ORPHAN after: the kid's predecessor is below `P0`, which is dead
+          obtain ⟨⟨jq, hjq, heq⟩, -⟩ := kg_side_jmp hcut
+          refine absurd ⟨K, hdKP, Or.inr (Or.inr ⟨heq ▸ S.zero q bq jq hRq hbq hjq,
+            hK ▸ S.reach K (heq ▸ Reach.jump hRq hbq hjq), fun p' b3 j' hR' hb3 hj' he => ?_⟩)⟩ hKA
+          obtain ⟨P', bP', hRP', rfl, hbP', hjP'⟩ := S.back p' b3 j' hR' hb3 hj'
+          by_cases hx' : ExN bl one cp ge k P' K
+          · exact ihE P' K hRP' hx'
+          · rw [hO P' bP' j' hRP' hbP' hjP' he hx']
+            exact hdE P0 bP0 j hRP0 hbP0 hfP (by rw [hjJ]; exact hJi) (by rw [hjJ]; exact hx) (hd q) K hdJq
+        · cases ha : (j.args[kk]?).join with
+          | some u =>
+            -- DIRECT after, through the copy `%mov u s`
+            have hsu := hval P0 u (by rw [← ha]; exact hEP) hx
+            exact absurd ⟨K, hdKP, Or.inl ⟨hd q, bq', s, v, S.reach q hRq, hbq', S.onlyPred ihE hO, hfq,
+              Src.mov (S.reach P0 hRP0) hdJq hb2 (hmv kk u s ha hk) (S.src ihE hpar hsu hRP0)⟩⟩ hKA
+          | none =>
+            -- the knower above `P0` dominates `P`: its test is decided after
+            have hEP' : EdgeIn bl J kk P0 none := by rw [← ha]; exact hEP
+            have hkP : ∃ D, Reach bl D ∧ Dom bl D P0 ∧ Src bl (ExN bl one cp ge k) one false cp D r (1 - d) := by
+              cases one with
+              | false => exact ⟨P0, hRP0, fun π _ => List.mem_cons_self, hkn P0 ⟨hEP', hx⟩⟩
+              | true =>
+                obtain ⟨D, hD, hs⟩ := hkn
+                exact ⟨D, kg_dom_reach (hD P0 ⟨hEP', hx⟩) hRP0, hD P0 ⟨hEP', hx⟩, hs⟩
+            obtain ⟨D, hRD, hDP, hsD⟩ := hkP
+            exact Or.inr (Or.inl ⟨b', r, d, S.reach P hR, hb', hf,
+              src_dom (S.src ihE hpar hsD hRD) (kg_dom_trans (S.dom D P0 hRP0 hDP) hdJP')⟩)
+    refine ⟨hE, fun G hRG h => S.kidAt hE (fun P bP j a b c _ e G' f => (hD1 P bP j a b c e G' f).1)
+      (fun P bP j a b c _ e G' Y' f => (hD1 P bP j a b c e G' f).2 Y') (fun h => absurd h Bool.false_ne_true) h hRG,
+      hD1⟩
 
 /-- **`KidGate` goes over**, in either mode (so the pass form `KidPass` does). -/
 theorem KSim.kidGate (S : KSim bl bl' hd) {one : Bool} {n : Nat}
@@ -451,7 +541,7 @@ theorem KSim.kidGate (S : KSim bl bl' hd) {one : Bool} {n : Nat}
   obtain ⟨k, hk⟩ := h m hRm hBm
   cases k with
   | zero => exact hk.elim
-  | succ k => exact ⟨k + 1, (S.levels k).2 m hRm hk⟩
+  | succ k => exact ⟨k + 1, (S.levels k).2.1 m hRm hk⟩
 
 end
 
