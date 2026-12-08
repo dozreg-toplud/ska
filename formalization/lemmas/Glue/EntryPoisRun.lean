@@ -18,6 +18,11 @@ H13 7.1: the run invariant of `PoisCtxKerf` is a static annotation `PoisCtx` of 
   `poisCtx_upd_same`); `+sect`: `sectThread_descSt` (`hlt` from the state), `condSt_sect`, `condKeep_sect` (the
   frame: a `+sect` re-points only proxies made since its `condBefore`), `CondSt.sel_lt` / `CondSt.sel_nokey`
   (`hlt` / `hdk`), `hW_of_keep`; `PoisSt.sect` (with `poisCtx_sectThread`'s output).
+* **The top `+kerf`** (`poisSt_kerf`): the hop block at `bo` (`poisBlk_hop0`), then `+kern`'s walk (`walkLazy_inv`;
+  each entry `poisSt_kernGate`: `+sure-require-look`, the proxy, `+kern-need`, `+add-ops`), from the invariant at
+  the end of the run with no facts at the result's entry and no facts and no guards at its lazy entries (these and
+  the structural facts are its hypotheses, NOT executed); then `PoisCtxKerf`'s annotation is `PoisSt.ann` at
+  `rqAt o noF` (`PoisCtx.rq_mono`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -511,6 +516,16 @@ theorem poisSt_kerf {nex : NextL S} {g1 g2 : Comp.Gen Map} {o sub : Nat} (h : Po
     (by rw [← hre_a]; exact Nat.le_trans (Nat.le_succ _) lew) hEe.1 hEe.2 ef
   exact ⟨P', hr', hrn', Nat.le_trans lew le'⟩
 
+/-- **`PoisCtxKerf`'s annotation** from the invariant after `poisSt_kerf` (its view is `vmap`'s, the requirement `rqAt o
+noF` is weaker). -/
+theorem PoisSt.kerfAnn {g : Comp.Gen Map} {o : Nat} (h : PoisSt g (upd Rq o (some noF)) ctx gd) :
+    PoisCtx (renView g.blocks (fun r => if hasProxies g.cond then unproxy g.cond r else r)) (rqAt o noF) ctx gd :=
+  h.ann.rq_mono fun k F e => by
+    unfold rqAt at e
+    split at e
+    · rename_i ek; cases e; subst ek; exact ⟨noF, upd_same _ _ _, fun _ _ e => e⟩
+    · cases e
+
 end Kerf
 
 end Glue
@@ -579,3 +594,13 @@ open Formalization SkaModel Glue in
 #check @Glue.poisSt_kernGate
 open Formalization SkaModel Glue in
 #check @Glue.poisSt_kerf
+open Formalization SkaModel Glue in
+#check @Glue.PoisSt.kerfAnn
+open Formalization SkaModel Glue in
+#print axioms Glue.poisSt_kerf
+open Formalization SkaModel Glue in
+#print axioms Glue.condSt_sect
+open Formalization SkaModel Glue in
+#print axioms Glue.poisSt_proxy
+open Formalization SkaModel Glue in
+#print axioms Glue.poisSt_addOps
