@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG` THROUGH `+kerf` AND `+lazy-shut` (under `CandC`) (track O51k, 2026-12-09, continuation of O51j,
+  `reports-2026-12-09/track-O51k.md`; 32821da7 .. dd9df007).  `Ska/DFEndStep.lean`: `WalkR` with a parameter `E` (default
+  `False`; `cond` one clause `WKey` per changed key; `rd` allows `LK ∨ E`); `ReqGrow` with `E` (`src` may be `E k p.1`: the
+  exemption at the KEY, the node walk knows no head); `E`, `hEp`, `hC` threaded through `dfSide_walk`, `dfGS_merge`,
+  `dfGS_hopWalk` (old callers `E := False`); `CandC` takes the soft map and `HeadC` adds each soft key's head (as O51j's
+  `candL` tested).  New `Ska/DFEndKern.lean`: `kernLoop_w` (`+kern-need` with no distinctness premise), `nodeW1_kern`,
+  `kern_walkR`, `dfGS_kerf`, `dfGS_lazyShut` (`DFG`, `DFSide`, the new target an entry; one premise `CandC` at `KernPx`, a
+  run fact EXECUTED 646/646); `NodeW1` takes the source predicate, a cond-indexed exempt set, a lower bound on `re`,
+  `CondLt`.  `DFG` theorems: copy, copyAll, split, into, mede, kerf, lazyShut; open: collapse (its field keeps the goal:
+  no fit to `dfGS_merge`'s frame), hopJoin, tail, O51f's list.  Axioms [propext, Classical.choice, Quot.sound].
 - THE GUARD TRANSPORT OVER THE PASS; `MidJoined`'s CONSUMERS (track O50m, 2026-12-09, continuation of O50l,
   `reports-2026-12-09/track-O50m.md`; cb9de71c .. 93e4a4d1).  EXECUTED (`scratch-2026-12-09/track-o50m/M.lean`, `jgStep`):
   at every JOINED residual whose edge `X -> jo.there` is a guard edge before, every test below `L` sending a block to
