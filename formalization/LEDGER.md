@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE CORPUS CHECK OF `MidKeeps` AT `ge = true`: 0 LOST; `mid_src` FROM TWO SIMULATION PREMISES (track O50l, 2026-12-09,
+  continuation of O50k, `reports-2026-12-09/track-O50l.md`; d9482229 .. 78de8266).  EXECUTED (per-map 300 s budget, all 73
+  registered-corpus middle steps): 0 LOST; 13 kept the robust kids, 55 have no bad block, 5 outside the premise (`trimBr`
+  fails on the raw entry and the step's map: entries 165, 268 twice, 557, 591); 14 hit the budget after printing their
+  class (in `goneG`, the `+alias` soundness count); on the other 59, `goneG` found 71 excluded edges, none by the guard
+  clause alone, all gone in `+alias`.  New `Ska/OptKidMidSrcRank.lean`: `mid_src` by strong induction on rank (an
+  induction on the `Src` derivation inside), conclusion `MidRes` (knows after, a kid after, or the JOINED residual
+  `MidJoined`, which covers `joined_side`'s two guarded cases: at `ge` O50i's smallest miss is one, the fact really lost
+  and the block not dead), from the named `MidSrcByp` (dominators the pass bypasses) and `MidSrcCopy` (`Src.copy`), both
+  SIMULATION LEMMA, executed inside O50i's plain transport.  `MidKeeps` asks those two, `MidJoined`'s consumers, O50h's
+  bypassable kid and COPY guard on a relay, the worlds.  Axioms [propext, Classical.choice, Quot.sound].
 - `MeanRunEnd` PROVED; `SixHist` CARRIES THE BRANCH START'S LABELS AND REGISTERS (track C9t, 2026-12-09, continuation of
   C9s, `reports-2026-12-09/track-C9t.md`; .. 2faf7c5f).  New `Ska/MeanRunEndOf.lean`: `meanRunEnd_of` (`kuStepsGS_DMO` over
   `kuStepsGS_prod`, `fam_runEnd`, `diFam_DMO`, `MI.frame`): `downPar_finishLFCS2_treap` loses `hend`; it asks
