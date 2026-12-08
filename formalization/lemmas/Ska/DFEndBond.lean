@@ -121,22 +121,6 @@ theorem vOpsL_putNil [MapKeys Map] {sf sf' : Map SoftCall} {o : Nat} {c : SoftCa
       obtain ⟨k', hk'⟩ := (hc c' (List.ne_nil_of_mem hq)).mpr ⟨k, hk⟩
       exact ⟨k', c', hk', h1, q, hq, h2⟩
 
-/-- **`DFSide` at a state with the same blocks, `cond`, `bo`, drop and soft map, `re` grown** (`+set-tag` changes
-the tags only; `DFG.of_reLe` for `DFSide`; track O51v: over `re`, `+re` grows it). -/
-theorem DFSide.of_same {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFSide Gs s)
-    (hs : s'.soft = s.soft) (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s.g.re ≤ s'.g.re)
-    (hbo : s'.g.bo = s.g.bo) (hd : s'.g.drop = s.g.drop) : DFSide Gs s' where
-  drop := hd.trans h.drop
-  lab k b hk := by rw [hbo]; rw [hb] at hk; exact h.lab k b hk
-  jmp k b j hk hj := by rw [hbo]; rw [hb] at hk; exact h.jmp k b j hk hj
-  tgt e he t ht := by rw [hbo]; exact h.tgt e he t ht
-  vlt z q hq := by rw [hs] at hq; exact Nat.lt_of_lt_of_le (h.vlt z q hq) hr
-  vbo z q hz := by rw [hs]; rw [hbo] at hz; exact h.vbo z q hz
-  soft o c hc' := by rw [hbo]; rw [hs] at hc'; exact h.soft o c hc'
-  ment x b z hx hz := by rw [hb] at hx; rw [hs] at hz; exact Nat.lt_of_lt_of_le (h.ment x b z hx hz) hr
-  cond r w l hrl := by rw [hc] at hrl; exact Nat.lt_of_lt_of_le (h.cond r w l hrl) hr
-  head o c hc' := by rw [hb]; rw [hs] at hc'; exact h.head o c hc'
-
 /-! ## A new soft entry with no req -/
 
 /-- **`DFG` and `DFSide` after a new soft entry with no req** (track O51m; `+soft-bond`'s moved entry): the
