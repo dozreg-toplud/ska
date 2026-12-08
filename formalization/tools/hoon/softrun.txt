@@ -119,3 +119,15 @@ registered (25 cases, --pre)   16   56 (54)             673    223     0 / 0    
 control --set pess --pass-break 16  17 (17)             272      0   199 / 55              227       710
    (skipped: the fuel-bounded Nock does not end in 6,000 steps; every subject is built along the plain need, so
    no subject failed a split of either need)
+== track S13 (2026-12-09): `live` OF `PlainLive` AT EVERY FINAL FINISH (--falls --live, no run; softrun.py --sum-live)
+   registered corpus (25 cases, --pre), the run CUT in ream at 3000 s; hint flag from the bells' %xfk lines
+kind of finish                finishes (bells)   ent  jlt  live fails       live at o max/total  outside ned.bak max/total
+~, hint-free nomm               823               0    0    0                    -                   0 / 0
+~, hinted nomm                 1544               0    0   70 (20 bells)         -                   3 / 169
+~, all                         2367 (1325)        0    0   70 (20 bells)        23 / 7774            3 / 169
+pessimized (all)                 56 (56)          0    0    0                   25 / 460             0 / 0
+   so "live at the entry => a register of the baked need" is no invariant of every final pass; every failure is
+   at a hinted bell (jam cue mink scot ream: 0x16ac.6a5d 0x382a.c929 and 18 more, 3 to 15 live, 1 to 3
+   outside), where FINDING 2 of checks/Ska/RawInvRegCheck.lean has registers with no definition read as jump args
+   ream alone (--slice 24 25, 3600 s, also CUT): 1668 ~ finishes (1247 bells: 554 hint-free, 0 failures; 37
+   failures at the SAME 20 hinted bells) and the same 56 pessimized, 0 failures
