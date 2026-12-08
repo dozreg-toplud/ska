@@ -1879,6 +1879,30 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunCondAt` A THEOREM UNDER `CondStepOpen`; THE AUTHOR'S DOMINANCE EXECUTED (track U12, 2026-12-09, continuation of
+  U11, `reports-2026-12-09/track-U12.md`; f183bda3 .. 966ada55).  The author confirmed the design (the comment above
+  `+$  cond` in `desk/lib/nock-compilation.hoon`, 'placeholder' now a poisoned register).  EXECUTED (whole corpus and
+  witnesses, non-vacuous at 0 + 9 + 2 + 0 + 24 runs): a definition `+sect` threads into the join is defined in a block on
+  every path from the branch's start to its jump into the join, OR is a register of the root of the branch's result tree
+  (needed at the branch's start); the block-only form fails at exactly the 24 MeanForkCheck witnesses where `RunCond`
+  fails.  `CondFam`'s clause holds at every sub-run's start and end against every enclosing run (the pending case needed at
+  exactly those 24), and at a region id no tag holds.  New `Ska/CondFam.lean`: `CondFam` (`Pd := some (rc :: ·)`, `Fr :=
+  some ⟨(· = []), [], rfl⟩`), `gFam_condFam`, `condFam_leap`, `condFam_drop`, `CondFam.runCondV`, `CondStepOpen.steps`;
+  new `Ska/CondFamRun.lean`: `runCondAt_runLCS2`, `runCondAt_runKH` under the ONE premise `∀ g0 rid laz0, CondStepOpen Rk
+  g0 rid laz0` (OPEN; executed only at sub-run starts and ends).  `SectCountCheck` split (`checks/Ska/SectCountRun.lean`
+  the harness; `SectCountCheck` 40 s, `SectCountNary` 46 s), `runS` carries the enclosing runs; new
+  `checks/Ska/SectCondFamCheck.lean` (43 s).  Calculus asks: `cond` values kept by `NC` steps; old blocks never jump at or
+  above the old `bo`.  Axioms [propext, Classical.choice, Quot.sound].
+- `ParkSix` NARROWED TO THE LEAP AND FORK RUNS (track B27, 2026-12-09, continuation of B26,
+  `reports-2026-12-09/track-B27.md`; 50e2c167 .. 7b2f376b).  `runOKGen_consG0`'s `Hps` holds only at the parked goal
+  (weaker; the five `pk = false` callers unchanged); `Glue.parkHalf_at` reads the parked half run by run (`parkHalf` its
+  instance); `Glue.parkHalfSix` proves B26's whole `ParkSix` (`ParkHalf` at `SixHead`) from the narrowed premise, the
+  `+kerf` runs by `nextG7_sixKerf`.  New `Ska/CompGenSixNone.lean`: `RunOKGen.noneEnt` (a run at the goal's sure part is a
+  run at a goal whose entries ask nothing), `nextG7_sixNone` (phase S reads only the sure part: the entry-free run of
+  `closed0_n6_ent`), `PremG.toSure`, `SimpleStep`.  `ParkSix` (C) now only where the parked `%6` head leaps or forks: 9,288
+  of 49,536 runs per env (4,128 leap, 5,160 fork; B26's sweep, no failure); `DirFragDone` unchanged (6,366).  Open: `+leap`
+  has no semantics in any tower; the fork needs a re-pointed entry with its `FrontRG` (the `%7` row too).  Axioms
+  [propext, Classical.choice, Quot.sound].
 - `N b true` (WHOLEANS) A THEOREM; F1 IN THE RAW LEAF OF `softPess` (track S10, 2026-12-09, continuation of S9,
   `reports-2026-12-09/track-S10.md`; 144beb43 .. f436b4ae).  New `Glue/SoftContractWhole.lean`: `wholeAns_tab`,
   `wholeAnsN_tab` (at `true` `refDHR` is `monoRun`, at `envD` for a hint-free nomm, at its no-ring form for a hinted one;
