@@ -28,6 +28,12 @@ Track U5: `DISectF` at `runKH` is reduced as on the n-ary side (`diSectF_of`, `d
 kind `Rk`), from `RunOK` of the branch runs (`runOKK_runKH`: `runOK_runLCH` lifted, `runOK_liftS`), so
 `UnaryDIOpen` asks the n-ary side's premises: `DISoftAt` (the SAME premise) and `RunCondAt`, `BodyKeepAt`,
 `DISectCount` at `runKH`.
+
+Track U6: the three `runKH` premises are EXECUTED on the whole-subject runs (`checks/Ska/SectCountCheck.lean`,
+a stack-aware copy of the run with the calculus' goal stack): `RunCondAt` and `BodyKeepAt` hold at every
+sub-run of the 346 runs of `checks/Ska/UnaryEndCheck.lean`, `DISectCount` (no drop case any more: `RG.drop`)
+at every `+sect` where its antecedent holds (28 runs reach one).  `DISectCond` itself holds there and is
+vacuous on these runs (no `+sect` of them threads a definition).
 -/
 
 set_option linter.unusedSectionVars false
@@ -111,8 +117,9 @@ of `mono` `&` keep `DI`) is the theorem `monoKeep_DI`, and its field `sect` (`DI
 on the n-ary side (`diSectF_of`, `diSectCond_of` at `runOKK_runKH`) to the n-ary side's premises:
 * `soft`: the soft clause where a `%6` arm forks (`DISoftAt`, the SAME premise as the n-ary side's; OPEN);
 * `rc`, `bk`: the run clause and the body frame of the branch runs (`RunCondAt`, `BodyKeepAt` at `runKH`; OPEN,
-  executed on the n-ary side's sub-runs only);
-* `cnt`: the count at `+sect` (`DISectCount` at `runKH`; OPEN, not executed). -/
+  EXECUTED at every sub-run of the 346 unary runs, track U6);
+* `cnt`: the count at `+sect` (`DISectCount` at `runKH`; OPEN, EXECUTED at every `+sect` of those runs with the
+  calculus' goal stack, track U6). -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
     Prop where
   soft : DISoftAt (S := S) (Map := Map)
