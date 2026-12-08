@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFSide.head` FROM `HeadNext` + `HeadHop`; (N4) TAKES EXEMPT READS UNDER `CandC` (track O51j, 2026-12-09, continuation
+  of O51i, `reports-2026-12-09/track-O51j.md`; ff3f141f .. 990249c2).  EXECUTED (`track-o51/j1.lean`, `j2.lean`): at the
+  47 walked calls where C9s's reach fact fails, `DFOrph` in its pending-key form holds after the step (47/47), and at
+  all 646 walked `+kerf` / `+lazy-shut` / `+collapse-lazy-atom` calls before and after (no pending target is an entry);
+  without the pending-key alternative it fails 47/47 (the proxy key read at the walked label is live at the sibling
+  kid's target and excused at the pending join).  `Ska/DFEndStep.lean`: (N4) as `DFNeu.read` refused these reads; it now
+  accepts them as exempt reads under ONE premise `CandC` (candidate C in `DFG`'s terms, run fact, EXECUTED 646/646; reads
+  only the post stack: no ghost mark needed); `RAv`, `liveK_neu_fwd`, `DFNeu.read`, `dfG_neutral` widened (old statements
+  the instance `E := False`).  `DFSide.head` is `HeadNext` + `HeadHop` (the block at `k+1` a hop to `k` passing nothing;
+  OPEN, a calculus state fact: sent to C9u); `dfSide_of_DI` loses `hhead`; `headHop_softBond`, `HeadHop.keep`.  `DFG`
+  theorems: copy, copyAll, split, into, mede; open: kerf, lazyShut (WalkR's `cond` to grow by `+kern`'s proxies, exempt
+  reads in `rd` / `ReqGrow.src`), collapse, hopJoin, tail, O51f's list.  Axioms [propext, Classical.choice, Quot.sound].
 - THE CORPUS CHECK OF `MidKeeps` AT `ge = true`: 0 LOST; `mid_src` FROM TWO SIMULATION PREMISES (track O50l, 2026-12-09,
   continuation of O50k, `reports-2026-12-09/track-O50l.md`; d9482229 .. 78de8266).  EXECUTED (per-map 300 s budget, all 73
   registered-corpus middle steps): 0 LOST; 13 kept the robust kids, 55 have no bad block, 5 outside the premise (`trimBr`
