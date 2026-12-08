@@ -1,4 +1,4 @@
-import lemmas.Ska.CondFamStep
+import lemmas.Ska.CondFamWalk
 
 /-!
 # `RunCondAt` from `CondFam` over the whole run (track U12)
@@ -41,14 +41,6 @@ registers defined), `kerf` at a soft lazy block (FALSE: `+soft-ask` in place of 
 keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop
     extends KUBinI S Map GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) NoA true false Option.none where
-  split : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (splitL nex)) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs))
-  into : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (intoL nex axe)) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs))
   pastIf : ∀ (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
@@ -156,8 +148,8 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
       rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
       rcases hj with rfl | rfl <;> rfl)
-  split := h.split
-  into := h.into
+  split := condFam_split
+  into := condFam_into
   simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg
   pastIf := h.pastIf
   lazyBound := h.lazyBound

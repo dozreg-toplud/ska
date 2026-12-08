@@ -1,0 +1,194 @@
+import lemmas.Ska.CondFamStep
+import lemmas.Ska.TieGrow
+
+/-!
+# Steps of `CondFam` that walk a tree with ops in front (track CU3)
+
+The fields of `CondStepOpen` (`Ska/CondFamRun.lean`) whose step puts ops in front of the blocks of a tree's nodes
+and replaces the tree: `+split`, `+into`, `+copy`, `+copy-all`.  Each is a hop to a fresh label (`condFam_hop`) and
+then a walk that DF1's walk relation `WalkR` (`Ska/DFEndStep.lean`) describes; ONE lemma, `condFam_walk`, takes
+`CondFam` through any such walk that asks nothing of the soft map:
+
+* every old block keeps its parameters and end and gets the ops `P k` in front (`WalkR.prep`), so an old definition
+  stays one at its label (`defAt_keep`) and no new path arises (`CondWhy.step`);
+* a register of the walked tree at a label is a register of the new tree there, or one of the ops in front of the
+  block at that label defines it (`WalkR.cov`; the label has a block: `CondWhy`'s second reason);
+* an orphan stays one: the ops define registers of the walked tree or fresh ones (`WalkR.wr`), and the new tree
+  holds registers of the walked tree or fresh ones (`WalkR.ent`);
+* an entry of `cond` the walk changes gets its reason from the caller (`hk`; none at these four steps, which keep
+  `cond`).
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+
+section Walk
+variable {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
+
+/-- **`CondFam` after a walk of ops in front** (track CU3; `dfGS_merge`'s shape): the top `E1` changes into `E'`
+with the same marks and no new jump; its trees are `La` (the walked trees) and `Rest` before, `Lc` (the walk's
+output) and `Rest` after; the walk is a `WalkR` from `La` to `Lc` that asks nothing of the soft map; `RG` holds
+after (the step's `hr_` lemma); every entry of `cond` the walk changed has a reason after (`hk`). -/
+theorem condFam_walk {E1 E' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {s : GenSf Map} {g' : Comp.Gen Map}
+    {La Lc Rest : List (Nat × Lazy S)} {P : Nat → List Pole} {E : Nat → Nat → Prop}
+    (hc : CondFam g0 rid laz0 (E1 :: Gs) s) (M : WalkR (fun e => e ∈ La) La Lc P noAsk s.g g' E) (hrg : RG g')
+    (h1 : ∀ z q, TW (elEs E1) z q ↔ TW La z q ∨ TW Rest z q)
+    (h' : ∀ z q, TW (elEs E') z q ↔ TW Lc z q ∨ TW Rest z q)
+    (hγ : E'.2.2 = E1.2.2) (hj : ∀ j ∈ goalJmps E'.1, j ∈ goalJmps E1.1)
+    (hk : ∀ y df tag, HoonMap.get g'.cond y = some (df, tag) → HoonMap.get s.g.cond y ≠ some (df, tag) →
+      tag.any (· == rid) = false → CondWhy g0 laz0 (E' :: Gs) ⟨g', s.soft⟩ df) :
+    CondFam g0 rid laz0 (E' :: Gs) ⟨g', s.soft⟩ := by
+  have hbo : s.g.bo ≤ g'.bo := Nat.le_of_eq M.bo.symm
+  have hget : ∀ k, HoonMap.get g'.blocks k = (HoonMap.get s.g.blocks k).map (pre (P k)) := M.prep
+  have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks g'.blocks := fun k _ =>
+    ⟨fun b hb => ⟨pre (P k) b, by rw [hget, hb]; rfl, rfl, rfl⟩, fun hn => by rw [hget, hn]; rfl⟩
+  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1' h2 h3 => ?_⟩
+  · have hex : ∃ e ∈ E1 :: Gs, j ∈ goalJmps e.1 := by
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact ⟨E1, List.mem_cons_self .., hj j hjx⟩
+      · exact ⟨x, List.mem_cons_of_mem _ hx, hjx⟩
+    obtain ⟨e, he, hje⟩ := hex
+    exact jfit_sameAt (hc.jf e he j hje) hbo hs
+  by_cases hold : HoonMap.get s.g.cond k = some (df, tag)
+  case neg => exact hk k df tag h1' hold h3
+  refine (hc.why hc.rg.drop k df tag hold h2 h3).step (s' := ⟨g', s.soft⟩) hc.lz hc.bo hc.rg.lab hc.rg.jb hs
+    (fun x hx hr => ?_) (fun o ho h => ?_) (fun o ho hb h => ?_) (fun _ ⟨a, b, c⟩ => ?_)
+  · rcases List.mem_cons.mp hx with rfl | hx
+    · exact Or.inl ⟨E', List.mem_cons_self .., hγ ▸ hr⟩
+    · exact Or.inl ⟨x, List.mem_cons_of_mem _ hx, hr⟩
+  · obtain ⟨i, hi⟩ := h
+    obtain ⟨b, hb, -⟩ := defSite_mem hi
+    exact defAt_keep hb (show HoonMap.get g'.blocks o = some (pre (P o) b) by rw [hget, hb]; rfl) rfl ⟨P o, rfl⟩
+      ⟨i, hi⟩
+  · rcases mem_elsV_cons.mp h with hw | h
+    · rcases (h1 o df).mp hw with hw | hw
+      · obtain ⟨e, he, heo, hm⟩ := hw
+        rcases M.cov e he df ((mem_flatten _ _).mp hm) with hdf | hlk | ⟨p, hp, -⟩
+        · obtain ⟨b', hb'⟩ := hb
+          have hb2 : HoonMap.get g'.blocks o = some b' := hb'
+          rw [hget] at hb2
+          obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb2
+          have hm' : df ∈ blockDefs (pre (P o) b0) := mem_blockDefs.mpr (Or.inr (by
+            rw [show (pre (P o) b0).body = P o ++ b0.body from rfl, defsOf_append]
+            exact List.mem_append_left _ (heo ▸ hdf)))
+          obtain ⟨⟨o', i⟩, ho', hsite⟩ := defSite_of_mem hb' hm'
+          cases ho'
+          exact Or.inl ⟨i, hsite⟩
+        · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inl ((h' o df).mpr (Or.inl (lk_iff_tw.mp (heo ▸ hlk)))))))
+        · exact absurd hp List.not_mem_nil
+      · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inl ((h' o df).mpr (Or.inr hw)))))
+    · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inr h)))
+  · refine Or.inl ⟨Nat.lt_of_lt_of_le a M.le, fun hD => ?_, fun x => ⟨fun hm => ?_, (c x).2⟩⟩
+    · obtain ⟨o, b', hb', hm⟩ := defd_iff.mp hD
+      have hb2 : HoonMap.get g'.blocks o = some b' := hb'
+      rw [hget] at hb2
+      obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb2
+      rcases mem_blockDefs.mp hm with hm | hm
+      · exact b (defd_iff.mpr ⟨o, b0, hb0, mem_blockDefs.mpr (Or.inl hm)⟩)
+      · rw [show (pre (P o) b0).body = P o ++ b0.body from rfl, defsOf_append] at hm
+        rcases List.mem_append.mp hm with hm | hm
+        · rcases M.wr o df hm with ⟨e, he, heo, hn⟩ | ⟨hge, -⟩
+          · exact (c o).1 (mem_elsV_cons.mpr (Or.inl ((h1 o df).mpr (Or.inl ⟨e, he, heo, (mem_flatten _ _).mpr hn⟩))))
+          · exact absurd a (Nat.not_lt.mpr hge)
+        · exact b (defd_iff.mpr ⟨o, b0, hb0, mem_blockDefs.mpr (Or.inr hm)⟩)
+    · rcases mem_elsV_cons.mp hm with hw | hm
+      · rcases (h' x df).mp hw with ⟨e, he, hex, hn⟩ | hw
+        · rcases (M.ent e he).2 df ((mem_flatten _ _).mp hn) with ⟨e', he', hee, hn'⟩ | ⟨hge, -⟩
+          · exact (c x).1 (mem_elsV_cons.mpr (Or.inl ((h1 x df).mpr
+              (Or.inl ⟨e', he', hee.trans hex, (mem_flatten _ _).mpr hn'⟩))))
+          · exact absurd a (Nat.not_lt.mpr hge)
+        · exact (c x).1 (mem_elsV_cons.mpr (Or.inl ((h1 x df).mpr (Or.inr hw))))
+      · exact (c x).1 (mem_elsV_cons.mpr (Or.inr hm))
+
+/-- **A fresh hop, then a two-halves walk, keeps `CondFam`** (track CU3; the shared proof of `+split` and `+into`,
+`dfGS_halves`' shape): `condFam_hop` to the fresh `o`, then the walk at `o` (`wr_walkLoop`, `condFam_walk`): one
+half (`u`) is the new goal's tree, the other (`v`) a new rider.  The walk keeps `cond` (`hkc`). -/
+theorem condFam_halves {node : Sure S → Nat → CM Map (Sure S × Sure S)}
+    {loop : Lazy S → Nat → CM Map (Lazy S × Lazy S)} {forks : List (ForkE S) → CM Map (List (ForkE S) × List (ForkE S))}
+    {bonds : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))}
+    (W : Walk2 node loop forks bonds) (hN : NodeWR node) (hkc : ∀ l o, Comp.KC (loop l o)) (nex : NextL S)
+    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) (s : GenSf Map) {o : Nat}
+    {g1 g2 : Comp.Gen Map} {a b u v : Lazy S}
+    (e1 : (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s.g = some (o, g1))
+    (e2 : loop nex.laz o g1 = some ((a, b), g2)) (huv : (u = a ∧ v = b) ∨ (u = b ∧ v = a))
+    (hc : CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs) s) (hrg : RG g2) :
+    CondFam g0 rid laz0 ((CGoalL.next u (jmp0 o), v :: R, γ) :: Gs) ⟨g2, s.soft⟩ := by
+  have hc1 : CondFam g0 rid laz0 ((CGoalL.next nex.laz (jmp0 o), R, γ) :: Gs) ⟨g1, s.soft⟩ :=
+    condFam_hop ⟨[], [], Termin.hop nex.th⟩ nex.laz nex.th R γ Gs rfl
+      (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hn) rfl s o ⟨g1, s.soft⟩ trivial
+      (by simp [liftS, e1]) hc (gxd_of_gxl (gxl_nil _))
+  obtain ⟨P, M⟩ := wr_walkLoop W hN (fun e => e ∈ (o, nex.laz) :: entries nex.laz) nex.laz o g1 g2 _ e2
+    hc1.rg.drop (fun e he => he)
+  have hcd : g2.cond = g1.cond := (hkc nex.laz o).keep _ _ _ e2
+  exact condFam_walk (s := ⟨g1, s.soft⟩) (Rest := fEs R o) hc1 M hrg
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs]
+      exact Iff.rfl)
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append, tw_append, ← fEs]
+      simp only [treeEs, or_assoc]
+      rcases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact Iff.rfl
+      · exact or_left_comm)
+    rfl (fun j hj => hj) fun y df tag h1 h2 _ => absurd (by rw [← hcd]; exact h1) h2
+
+/-- **`split`: `+split` keeps `CondFam`** (track CU3): the field `KUStepsG.split`; `condFam_halves` at `split-loop`
+(`nodeWR_splitSure`), `RG` after by `hr_splitL`. -/
+theorem condFam_split (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (splitL nex)) noD (fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  obtain ⟨hrg, -, -⟩ := (hr_splitL (T := fun _ => True) (A := fun _ => False) nex).run s.g x g' hc.rg
+    ⟨hc.jf _ (List.mem_cons_self ..) nex.th (List.mem_singleton_self _), trivial⟩ e'
+  have e0 := e'
+  unfold splitL at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨⟨hd, tl⟩, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  exact condFam_halves walk2_split nodeWR_splitSure kc_splitLoop nex R γ Gs hn s e1 e2 (Or.inl ⟨rfl, rfl⟩) hc hrg
+
+/-- **`into`: `+into` keeps `CondFam`** (track CU3): the field `KUStepsG.into`; `condFam_halves` at `+into`'s walk
+(`nodeWR_intoSure`): the recipient half is the new goal's tree, the donor half a new rider. -/
+theorem condFam_into (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (intoL nex axe)) noD (fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  obtain ⟨hrg, -, -⟩ := (hr_intoL (T := fun _ => True) (A := fun _ => False) nex axe).run s.g x g' hc.rg
+    ⟨hc.jf _ (List.mem_cons_self ..) nex.th (List.mem_singleton_self _), trivial⟩ e'
+  have e0 := e'
+  unfold intoL at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨⟨dn, rs⟩, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  exact condFam_halves (walk2_into axe) (nodeWR_intoSure axe) (kc_intoLoopL axe) nex R γ Gs hn s e1 e2
+    (Or.inr ⟨rfl, rfl⟩) hc hrg
+
+end Walk
+
+#check @condFam_walk
+#check @condFam_halves
+#check @condFam_split
+#check @condFam_into
+#print axioms condFam_split
+#print axioms condFam_into
+
+end Raw
+end SkaModel
+end Formalization
