@@ -154,6 +154,55 @@ abbrev NoA (j : Jmp) : Prop := j.args = []
 abbrev NPJ {α : Type} (m : CM Map α) : Prop :=
   ∀ PB : List Nat → Termin → Prop, (∀ f, (∀ j ∈ getJmps f, NoA j) → PB [] f) → BTrip id PB m
 
+theorem rb_idM : RB (Map := Map) (idM : CM Map Nat) := fun g x g' e => by
+  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+
+theorem rb_getCond : RB (Map := Map) (getCond : CM Map (Map (Nat × List Nat))) := fun g x g' e => by
+  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+
+theorem rb_liftO {α : Type} (x : Option α) : RB (Map := Map) (liftO x : CM Map α) := fun g a g' e => by
+  unfold liftO at e
+  obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e
+  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+
+/-- `+id` and the read of `cond` keep `cond` (track K1). -/
+theorem kc_idM : KC (idM : CM Map Nat) := ⟨fun _ _ _ e => by cases e; rfl⟩
+
+theorem kc_getCond : KC (getCond : CM Map (Map (Nat × List Nat))) := ⟨fun _ _ _ e => by cases e; rfl⟩
+
+/-- **`cond` changes only at the registers a step allocates** (track C9z, U12's ask (i)): every run of `m` grows `re`
+and keeps the entry of `cond` at every register below the old `re` (`CondFresh`, `CompUnproxy.lean`).  So a key of the
+start's `cond` below its `re` (`CondBelow`) keeps its VALUE (`CondFresh.get_lt`), not only its being a key
+(`TieKeep.cond`).  The one neutral writer of `cond` is `+proxy`, at the fresh register `re` (`proxy_condFresh`); every
+other neutral step keeps `cond` (`KC`) and grows `re` (`RB`): `CFM.ofKC`.  A field of `NC` (`NC.cf`). -/
+def CFM {α : Type} (m : CM Map α) : Prop := ∀ (g : Comp.Gen Map) x g', m g = some (x, g') → CondFresh g g'
+
+namespace CFM
+
+theorem ofKC {α : Type} {m : CM Map α} (hk : KC m) (hr : RB (Map := Map) m) : CFM m :=
+  fun g x g' e => condFresh_of_eq (hr g x g' e).1 (hk.keep g x g' e)
+
+theorem bindE {α β : Type} {m : CM Map α} {f : α → CM Map β} {E : α → Prop} (hm : CFM m)
+    (he : ∀ g x g', m g = some (x, g') → E x) (hf : ∀ a, E a → CFM (f a)) : CFM (m >>= f) := by
+  intro g x g' e
+  obtain ⟨a, g1, e1, e2⟩ := bind_some e
+  exact (hm g a g1 e1).trans (hf a (he g a g1 e1) g1 x g' e2)
+
+theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : CFM m) (hf : ∀ a, CFM (f a)) : CFM (m >>= f) :=
+  bindE (E := fun _ => True) hm (fun _ _ _ _ => trivial) fun a _ => hf a
+
+theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : CFM a) (hb : CFM b) :
+    CFM (if c then a else b) := by
+  split
+  · exact ha
+  · exact hb
+
+theorem fail {α : Type} : CFM (fun _ => Option.none : CM Map α) := fun _ _ _ e => by cases e
+
+theorem proxy' (r o : Nat) : CFM (proxy r o : CM Map Nat) := fun _ _ _ e => (proxy_condFresh e).2.2.2.2.1
+
+end CFM
+
 /-- **The neutral class** (track O42): the steps of `CM` that `KUStepsI.neutral` admits, i.e. the
 neutral steps the run makes, each proved in the class ONCE below (`NC.re'` .. `nc_runLC_n1`).  Its
 one field so far is track C2's `NPJ` (new blocks have no parameter and their jumps pass nothing); a
@@ -170,6 +219,9 @@ structure NC {α : Type} (m : CM Map α) : Prop where
   /-- (track C9r, U7's ask) the step reads no block's body (`SimM`, `CompSimBody.lean`): what a whole-run
   `BodyKeep` reads of a neutral step (`bodyKeep_ofSim` with `fnj`). -/
   sim : SimM m
+  /-- (track C9z, U12's ask (i)) `cond` changes only at the registers the step allocates (`CFM`): every entry below the
+  old `re` keeps its value. -/
+  cf : CFM m
 
 /-- A neutral step makes no parameter. -/
 theorem NC.np {α : Type} {m : CM Map α} (h : NC m) : NP m := fun PB h0 => h.npj PB fun f _ => h0 f
@@ -178,11 +230,12 @@ theorem NC.np {α : Type} {m : CM Map α} (h : NC m) : NP m := fun PB h0 => h.np
 theorem np_h0 {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) :
     ∀ f, (∀ j ∈ getJmps f, (fun _ => True) j) → PB [] f := fun f _ => h0 f
 
-theorem NC.ofQM {α : Type} {m : CM Map α} (h : QM m) (t : TieGrow m) (s : SimM m) : NC m :=
-  ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM h), Raw.FreshNJ.ofQM h, t, s⟩
+theorem NC.ofQM {α : Type} {m : CM Map α} (h : QM m) (t : TieGrow m) (s : SimM m) (c : CFM m) : NC m :=
+  ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM h), Raw.FreshNJ.ofQM h, t, s, c⟩
 
 theorem NC.emit' {b : Blob} (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) : NC (emit (Map := Map) b) :=
-  ⟨fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _ hj), Raw.FreshNJ.emit' hj, tieGrow_emit b, SimM.emit' b⟩
+  ⟨fun _ h0 => BTrip.emit' (by rw [hb]; exact h0 _ hj), Raw.FreshNJ.emit' hj, tieGrow_emit b, SimM.emit' b,
+    CFM.ofKC (KC.emit' b) (rb_emit b)⟩
 
 /-- `+emit` of a block with no parameter and no jump, or a hop to a `jmp0`. -/
 theorem NC.emit0 {b : Blob} (hb : b.par = []) (hj : getJmps b.fin = [] ∨ ∃ o, getJmps b.fin = [jmp0 o]) :
@@ -194,7 +247,8 @@ theorem NC.emit0 {b : Blob} (hb : b.par = []) (hj : getJmps b.fin = [] ∨ ∃ o
 
 theorem NC.bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : NC m) (hf : ∀ a, NC (f a)) : NC (m >>= f) :=
   ⟨fun PB h0 => BTrip.bind' (hm.npj PB h0) fun a => (hf a).npj PB h0, Raw.FreshNJ.bind' hm.fnj fun a => (hf a).fnj,
-    TieGrow.bind' hm.tg hm.fnj fun a => (hf a).tg, SimM.bind' hm.sim fun a => (hf a).sim⟩
+    TieGrow.bind' hm.tg hm.fnj fun a => (hf a).tg, SimM.bind' hm.sim fun a => (hf a).sim,
+    CFM.bind' hm.cf fun a => (hf a).cf⟩
 
 /-- A bind whose continuation is neutral at the products the first step returns. -/
 theorem NC.bindE {α β : Type} {m : CM Map α} {f : α → CM Map β} {E : α → Prop} (hm : NC m)
@@ -209,26 +263,30 @@ theorem NC.bindE {α β : Type} {m : CM Map α} {f : α → CM Map β} {E : α �
       obtain ⟨⟨a, g1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
       obtain ⟨g1', f1, s1⟩ := hm.sim.sim bd g g' a g1 hs e1
       obtain ⟨g2', f2, s2⟩ := (hf a (he g a g1 e1)).sim.sim bd g1 g1' x g2 s1 e2
-      exact ⟨g2', by rw [bind_apply, f1]; exact f2, s2⟩⟩⟩
+      exact ⟨g2', by rw [bind_apply, f1]; exact f2, s2⟩⟩,
+    CFM.bindE hm.cf he fun a h => (hf a h).cf⟩
 
 theorem NC.ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : NC a) (hb : NC b) : NC (if c then a else b) :=
   ⟨fun PB h0 => BTrip.ite' c (ha.npj PB h0) (hb.npj PB h0), Raw.FreshNJ.ite' c ha.fnj hb.fnj, TieGrow.ite' c ha.tg hb.tg,
-    SimM.ite' c ha.sim hb.sim⟩
+    SimM.ite' c ha.sim hb.sim, CFM.ite' c ha.cf hb.cf⟩
 
 theorem NC.fail {α : Type} : NC (fun _ => Option.none : CM Map α) :=
-  ⟨fun _ _ => BTrip.fail, fun _ _ _ _ h => (by cases h), TieGrow.fail, SimM.fail⟩
+  ⟨fun _ _ => BTrip.fail, fun _ _ _ _ h => (by cases h), TieGrow.fail, SimM.fail, CFM.fail⟩
 
-theorem NC.re' : NC (re : CM Map Nat) := NC.ofQM QM.re' TieGrow.re' SimM.re'
+theorem NC.re' : NC (re : CM Map Nat) := NC.ofQM QM.re' TieGrow.re' SimM.re' (CFM.ofKC KC.re' rb_re)
 theorem NC.pure' {α : Type} (a : α) : NC (pure a : CM Map α) := NC.ofQM (QM.pure' a) (TieGrow.pure' a) (SimM.pure' a)
+  (CFM.ofKC (KC.pure' a) (rb_pure a))
 theorem NC.setTag' (o : Nat) (region : List Nat) : NC (setTag o region : CM Map Unit) :=
   NC.ofQM (QM.setTag' o region) (TieGrow.setTag' o region) (SimM.setTag' o region)
+    (CFM.ofKC (KC.setTag' o region) (rb_setTag o region))
 theorem NC.liftO' {α : Type} (x : Option α) : NC (liftO x : CM Map α) :=
-  NC.ofQM (QM.liftO' x) (TieGrow.liftO' x) (SimM.liftO' x)
+  NC.ofQM (QM.liftO' x) (TieGrow.liftO' x) (SimM.liftO' x) (CFM.ofKC (KC.liftO' x) (rb_liftO x))
 theorem NC.addOps' (o : Nat) (A : List Pole) : NC (addOps o A : CM Map Unit) :=
-  NC.ofQM (QM.addOps' o A) (tieGrow_addOps o A) (SimM.addOps' o A)
-theorem NC.idM' : NC (idM : CM Map Nat) := NC.ofQM QM.idM' TieGrow.idM' SimM.idM'
+  NC.ofQM (QM.addOps' o A) (tieGrow_addOps o A) (SimM.addOps' o A) (CFM.ofKC (KC.addOps' o A) (rb_addOps o A))
+theorem NC.idM' : NC (idM : CM Map Nat) := NC.ofQM QM.idM' TieGrow.idM' SimM.idM' (CFM.ofKC kc_idM rb_idM)
 theorem NC.getCond' : NC (getCond : CM Map (Map (Nat × List Nat))) := NC.ofQM QM.getCond' TieGrow.getCond' SimM.getCond'
-theorem NC.proxy' (r o : Nat) : NC (proxy r o : CM Map Nat) := NC.ofQM (QM.proxy' r o) (tieGrow_proxy r o) (SimM.proxy' r o)
+  (CFM.ofKC kc_getCond rb_getCond)
+theorem NC.proxy' (r o : Nat) : NC (proxy r o : CM Map Nat) := NC.ofQM (QM.proxy' r o) (tieGrow_proxy r o) (SimM.proxy' r o) (CFM.proxy' r o)
 
 /-- **A step that keeps `RG`** from every state (track C9c).  The goal-stack run's steps that keep the
 stack meet it (`NCR`): a `DI` that holds `RG` cannot follow every `NC` step (a new block may hop to a
@@ -245,7 +303,8 @@ theorem RGK.ofTrip {α : Type} {T A : Nat → Prop} {Q : α → Comp.Gen Map →
 `KUStepsG.same`. -/
 abbrev NCR {α : Type} (m : CM Map α) : Prop := NC m ∧ RGK m
 
-theorem NCR.ofQM {α : Type} {m : CM Map α} (h : QM m) (t : TieGrow m) (s : SimM m) : NCR m := ⟨NC.ofQM h t s, RGK.ofQM h⟩
+theorem NCR.ofQM {α : Type} {m : CM Map α} (h : QM m) (t : TieGrow m) (s : SimM m) (c : CFM m) : NCR m :=
+  ⟨NC.ofQM h t s c, RGK.ofQM h⟩
 
 theorem rgk_oo : RGK (oo : CM Map Nat) :=
   RGK.ofTrip (hr_oo (T := fun _ => True) (A := fun _ => False) (P := fun _ => True) fun _ _ _ _ => trivial)
@@ -325,21 +384,31 @@ theorem collapseLazyAtomLS_forlAt {nex : NextL S} {s s' : GenSf Map} {x : Option
     exact fin _ ((qs_walkLazyS (fun o s => qs_collapseGateS _ _ _ _) _ _).q _ _ _ e5)
 theorem nc_sureRequireLook (s : Sure S) : NC (sureRequireLook s : CM Map Need) :=
   NC.ofQM (qm_sureRequireLook s) (tieGrow_sureRequireLook s) (simM_sureRequireLook s)
+    (CFM.ofKC (kc_sureRequireLook s) (kus_sureRequireLook s))
 theorem nc_kernLoop (r : Nat) (ned : Need) (ops : List Pole) : NC (kernLoop r ned ops : CM Map (List Pole)) :=
   NC.ofQM (qm_kernLoop r ned ops) (tieGrow_kernLoop r ned ops) (simM_kernLoop r ned ops)
+    (CFM.ofKC (kc_kernLoop r ned ops) (kuc_kernLoop r ned ops))
 
 /-! The emitters of `TotInvGen.lean` in the class: a hop to the goal's jump is neutral when that jump
 passes nothing. -/
 
 theorem nc_splitL (nex : NextL S) (hj : NoA nex.th) : NC (splitL nex : CM Map (Lazy S × Lazy S × Nat)) := by
   unfold splitL; exact NC.bind' (NC.emit' rfl (by nc_jmps)) fun o =>
-    NC.bind' (NC.ofQM (qm_splitLoop _ _) (tieGrow_splitLoop _ _) (simM_splitLoop _ _)) fun x => by rcases x with ⟨_, _⟩; exact NC.pure' _
+    NC.bind' (NC.ofQM (qm_splitLoop _ _) (tieGrow_splitLoop _ _) (simM_splitLoop _ _)
+      (CFM.ofKC (kc_splitLoop _ _) (rb_of (kusLoop _ _)))) fun x => by rcases x with ⟨_, _⟩; exact NC.pure' _
 theorem nc_intoL (nex : NextL S) (axe : Nat) (hj : NoA nex.th) : NC (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) := by
   unfold intoL; exact NC.bind' (NC.emit' rfl (by nc_jmps)) fun o =>
-    NC.bind' (NC.ofQM (qm_intoLoopL _ _ _) (tieGrow_intoLoopL _ _ _) (simM_intoLoopL _ _ _)) fun x => by rcases x with ⟨_, _⟩; exact NC.pure' _
+    NC.bind' (NC.ofQM (qm_intoLoopL _ _ _) (tieGrow_intoLoopL _ _ _) (simM_intoLoopL _ _ _)
+      (CFM.ofKC (kc_intoLoopL _ _ _) (rb_of (kus_loopL _ _ _)))) fun x => by rcases x with ⟨_, _⟩; exact NC.pure' _
+/-- `+copy`'s loop grows `re` (`frame_copyLazyL`) and keeps `bo` (`qm_copyLazyL`) (track C9z, for `CFM`). -/
+theorem rb_copyLazyL (o : Nat) (a b : Lazy S) : RB (Map := Map) (copyLazyL o a b : CM Map (Lazy S)) := fun g c g' e =>
+  ⟨(frame_copyLazyL o a b (fun _ => True) g g' c e (fun _ _ => trivial) (fun _ _ => trivial)).1.1,
+    Nat.le_of_eq ((qm_copyLazyL o a b).q g c g' e).2.symm⟩
+
 theorem nc_copyL (first : NextL S) (second : Lazy S) (hj : NoA first.th) : NC (copyL first second : CM Map (NextL S)) := by
   unfold copyL; exact NC.bind' (NC.emit' rfl (by nc_jmps)) fun o =>
-    NC.bind' (NC.ofQM (qm_copyLazyL _ _ _) (tieGrow_copyLazyL _ _ _) (simM_copyLazyL _ _ _)) fun _ => NC.pure' _
+    NC.bind' (NC.ofQM (qm_copyLazyL _ _ _) (tieGrow_copyLazyL _ _ _) (simM_copyLazyL _ _ _)
+      (CFM.ofKC (kc_copyLazyL _ _ _) (rb_copyLazyL _ _ _))) fun _ => NC.pure' _
 theorem nc_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (hj : NoA nex.th) :
     NC (pastL cod nex nom region : CM Map (NextL S)) := by
   unfold pastL
@@ -440,16 +509,16 @@ theorem keepNoTr_emit {b : Blob} (h : ∀ op ∈ b.body, trOp op = false) :
   · exact noTr_put n h
 
 theorem ncrh_re {Hh : Bool} : NCRh Hh (re : CM Map Nat) :=
-  (NCR.ofQM QM.re' TieGrow.re' SimM.re').hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+  (NCR.ofQM QM.re' TieGrow.re' SimM.re' (CFM.ofKC KC.re' rb_re)).hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
 
 theorem ncrh_idM {Hh : Bool} : NCRh Hh (idM : CM Map Nat) :=
-  (NCR.ofQM QM.idM' TieGrow.idM' SimM.idM').hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+  (NCR.ofQM QM.idM' TieGrow.idM' SimM.idM' (CFM.ofKC kc_idM rb_idM)).hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
 
 theorem ncrh_getCond {Hh : Bool} : NCRh Hh (getCond : CM Map (Map (Nat × List Nat))) :=
-  (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond').hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
+  (NCR.ofQM QM.getCond' TieGrow.getCond' SimM.getCond' (CFM.ofKC kc_getCond rb_getCond)).hh (keepNoTr_blocks fun _ _ _ e => by cases e; rfl)
 
 theorem ncrh_setTag {Hh : Bool} (o : Nat) (region : List Nat) : NCRh Hh (setTag o region : CM Map Unit) :=
-  (NCR.ofQM (QM.setTag' _ _) (TieGrow.setTag' _ _) (SimM.setTag' _ _)).hh (keepNoTr_blocks (setTag_blocks o region))
+  (NCR.ofQM (QM.setTag' _ _) (TieGrow.setTag' _ _) (SimM.setTag' _ _) (CFM.ofKC (KC.setTag' _ _) (rb_setTag _ _))).hh (keepNoTr_blocks (setTag_blocks o region))
 
 theorem ncrh_doneBlocks {Hh : Bool} : NCRh Hh (doneBlocks : CM Map (Nat × Nat)) :=
   NCR.hh ⟨nc_doneBlocks, rgk_doneBlocks⟩ (by
@@ -1779,23 +1848,12 @@ theorem kurs_kuF {σ α : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat
   obtain ⟨l, b, c, -, i⟩ := Ki.lift hl hb h s x s' trivial e
   exact ⟨l, b, c, hF s s' b p, i⟩
 
-theorem rb_idM : RB (Map := Map) (idM : CM Map Nat) := fun g x g' e => by
-  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
-
-theorem rb_getCond : RB (Map := Map) (getCond : CM Map (Map (Nat × List Nat))) := fun g x g' e => by
-  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
-
 theorem idM_blocks : ∀ (g : Comp.Gen Map) x g', (idM : CM Map Nat) g = some (x, g') → g'.blocks = g.blocks :=
   fun _ _ _ e => by cases e; rfl
 
 theorem getCond_blocks : ∀ (g : Comp.Gen Map) x g', (getCond : CM Map (Map (Nat × List Nat))) g = some (x, g') →
     g'.blocks = g.blocks :=
   fun _ _ _ e => by cases e; rfl
-
-/-- `+id` and the read of `cond` keep `cond` (track K1). -/
-theorem kc_idM : KC (idM : CM Map Nat) := ⟨fun _ _ _ e => by cases e; rfl⟩
-
-theorem kc_getCond : KC (getCond : CM Map (Map (Nat × List Nat))) := ⟨fun _ _ _ e => by cases e; rfl⟩
 
 /-- A cond read keeps the state and returns its cond (track C9j). -/
 theorem liftS_getCond {s s' : GenSf Map} {c : Map (Nat × List Nat)}
@@ -1812,11 +1870,6 @@ theorem kur_getCondEq {I F : GenSf Map → Prop} {ri : List Nat} {D : Comp.Gen M
   refine ⟨l, b, c, ⟨q, ?_⟩, i⟩
   simp only [liftS, getCond, Option.map_some] at e
   cases e; rfl
-
-theorem rb_liftO {α : Type} (x : Option α) : RB (Map := Map) (liftO x : CM Map α) := fun g a g' e => by
-  unfold liftO at e
-  obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e
-  cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The fork of two lazies (the tree of `+sect` and of `%6` for `%pick`) has `LL`. -/
 theorem ll_fork1 {y n : Nat} {l0 l1 : Lazy S} {g : Comp.Gen Map} (hy : y < g.bo) (hn : n < g.bo) (h0 : LL l0 g)
@@ -1987,7 +2040,8 @@ theorem freshNJ_oo : Raw.FreshNJ (oo : CM Map Nat) := fun g x g' hl e => by
   refine ⟨hr.2, fun k b h => Nat.lt_of_lt_of_le (hl k b (hb ▸ h)) hr.2, fun k _ => by rw [hb]; exact SameAt.refl _ _,
     fun k b h hk => absurd (hl k b (hb ▸ h)) (Nat.not_lt.mpr hk)⟩
 
-theorem NC.oo' : NC (oo : CM Map Nat) := ⟨fun _ _ => bt_oo, freshNJ_oo, TieGrow.oo', SimM.oo'⟩
+theorem NC.oo' : NC (oo : CM Map Nat) :=
+  ⟨fun _ _ => bt_oo, freshNJ_oo, TieGrow.oo', SimM.oo', CFM.ofKC KC.oo' rb_oo⟩
 
 /-- **`+fork-sure` then `+sect`** (`sixNextSimpleCS`): the sure need forked, each branch run on its
 half, the halves' results under one fork, `+past`, the test run for `%pick`, the tail `finS`.  Track G1c:
