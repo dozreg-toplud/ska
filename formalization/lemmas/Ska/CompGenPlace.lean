@@ -20,6 +20,8 @@ at the same place.  This file has the clause and the two facts that make it the 
   and keeps the others where they were).  With `Raw.lu_copyLazyL` the result's labels are apart:
   **`nodup_copyLazyL`**.  This is the step B16 found blocking (`copyLazyL` dedupes a shared label only
   where both trees hold it at the same node): with the places, that is every shared label.
+* **`placed_prune`**, **`placed_splitLoop`**, **`placed_intoLoopL`**, **`placed_fromL`**: the steps that
+  keep the tree's shape (whole forks and bonds dropped, sure needs changed) keep the places.
 
 TESTED first (`checks/Glue/BakeDirHot.lean`): on the cold class (`Glue.sixCold`) every result of
 41,376 runs from 326 `%next` goals, where `shapeOK` code runs, has its labels apart and the goal's
