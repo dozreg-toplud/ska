@@ -46,7 +46,7 @@ theorem kpa_kernAdd {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (src : Nat) (ned :
   obtain ⟨A, -, KR⟩ := Raw.kernLoop_raw ned src [] g g1 ops h1 hsg hn nbg dn
   have eg := KR.gen
   have hle := KR.le
-  have hI1 : InvA nn K g1 := by rw [eg]; exact ⟨hI.ok, hI.drop, hI.below, hI.kin⟩
+  have hI1 : InvA nn K g1 := hI.same (by rw [eg]) (by rw [eg]) (by rw [eg]) hle
   have X1 : XB K g.bo g.re K g1.bo g1.re := by
     refine ⟨?_, hle, fun _ _ _ => Iff.rfl⟩
     rw [eg]; exact Nat.le_refl _

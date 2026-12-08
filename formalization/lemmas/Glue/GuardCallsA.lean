@@ -162,11 +162,7 @@ theorem same {α : Type} {m : CM Map α}
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨e1, e2, e3, e4⟩ := h g x g' e
-  refine ⟨K, ⟨?_, ?_, ?_, ?_⟩, ⟨by rw [e3]; exact Nat.le_refl _, e4, fun _ _ _ => Iff.rfl⟩, trivial⟩
-  · rw [e1]; exact hI.ok
-  · rw [e2]; exact hI.drop
-  · intro o b hb; rw [e1] at hb; rw [e3]; exact hI.below o b hb
-  · intro o s hk; rw [e3]; exact hI.kin o s hk
+  exact ⟨K, hI.same e1 e2 e3 e4, ⟨by rw [e3]; exact Nat.le_refl _, e4, fun _ _ _ => Iff.rfl⟩, trivial⟩
 
 /-- **`+re`**: a register at least the base's `re`, below the end's. -/
 theorem re' : KPA nn K0 b0 r0 (fun _ _ r x => r0 ≤ x ∧ x < r) (re : CM Map Nat) := by
@@ -184,7 +180,7 @@ theorem emit' {b : Blob} (hb : BlockOK b) (hj : ∀ j ∈ getJmps b.fin, FL K0 b
   intro K g x g' hI h0 hX e
   rw [emit_apply] at e; cases e
   have hj' : ∀ j ∈ getJmps b.fin, FL K g.bo j.there := fun j hm => (hj j hm).up hX
-  have H := emitA hI h0 (fun _ => False) (fun _ h => h.elim)
+  have H := emitA hI h0 (fun _ => False) (fun _ h => h.elim) (fun _ h => h.elim)
     (fun j hm => ⟨(hj' j hm).1, fun _ => hb.1 j hm⟩) (fun j hm s hk => absurd hk ((hj' j hm).2 s))
     (fun i p s hp hs => Or.inl (hb.2 i p s hp hs))
   refine ⟨K, invA_congr H (fun l s => by simp), ⟨by simp [Gen.emitted], Nat.le_refl _, fun _ _ _ => Iff.rfl⟩,
@@ -211,7 +207,7 @@ theorem addOps' {o : Nat} {ops : List Pole} (hops : GuardedBody ops) (ho : FL K0
     rcases hI.ok.split o b hb i p s hp hs with h | ⟨hk, -⟩
     · exact h
     · exact absurd hk (hoK s)
-  refine ⟨K, ⟨⟨?_, ?_, hI.ok.zero, ?_, ?_⟩, hI.drop, ?_, hI.kin⟩, XB.refl _ _ _, trivial⟩
+  refine ⟨K, ⟨⟨?_, ?_, hI.ok.zero, ?_, ?_⟩, hI.drop, ?_, hI.kin, hI.kre⟩, XB.refl _ _ _, trivial⟩
   · intro hn o' b' hb' j hjm
     rw [hget] at hb'; split at hb'
     · cases hb'; exact hI.ok.noNone hn o b hb j hjm
