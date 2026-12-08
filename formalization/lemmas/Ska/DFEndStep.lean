@@ -1701,9 +1701,13 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
           (fun hd => hdl q hd bl0 hp0 e he t ht hen0 z (toOld ht0 hl0))) (RFrom.refl _)
 
 /-- **`dfG_emitBlk` at a quiet block that jumps to every old target** (track O51f's statement; the instance
-with no definition and the end reading fresh registers the new top kills at `bo`). -/
+with no definition and the end reading fresh registers the new top kills at `bo`).  Track O51x: a body that defines
+nothing and reads first only registers that are orphans after the step (`hro`; was a quiet body: the hint epilogues
+`%hde tag toke`, `%hme b subV` read the fresh token, the fresh sub-need). -/
 theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
-    {re' : Nat} (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = [])
+    {re' : Nat} (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none)
+    (hro : ∀ z, OpsRF b.body z → OrphA (E' :: Gs)
+      { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z)
     (hjb : ∀ j ∈ getJmps b.fin, j.args = [] ∧ j.there ∈ gTgts E.1)
     (hjt : ∀ t ∈ gTgts E.1, ∃ j ∈ getJmps b.fin, j.there = t) (hE' : gTgts E'.1 = [s.g.bo])
     (hre : s.g.re ≤ re') (hrd : ∀ z ∈ finRegs b.fin, s.g.re ≤ z ∧ TW (elEs E') s.g.bo z)
@@ -1714,20 +1718,18 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
     (V2 : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ (s.g.re ≤ q ∧ q < re'))
     (V3 : ∀ x q, TW (elEs E) x q → TW (elEs E') x q ∨ (x ∈ gTgts E.1 ∧ TW (elEs E') s.g.bo q)) :
     DFG (E' :: Gs) ⟨{ s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩ := by
-  have hq : ∀ z, ¬ OpsRF b.body z := fun z h => (augOps_quiet (ks := fun _ => []) (z := z) hbd).1
-    (by rw [augOps_nodef _ fun op h => (hbd op h).1]; exact h)
   have hnd : ∀ d, d ∉ blockDefs b := fun d hd => by
     rcases mem_blockDefs.mp hd with hd | hd
     · rw [hp] at hd; cases hd
     · obtain ⟨op, hop, hd⟩ := mem_defsOf.mp hd
-      rw [(hbd op hop).1] at hd; cases hd
+      rw [hbd op hop] at hd; cases hd
   refine dfG_emitBlk (U := fun _ => False) hp (fun d hd => absurd hd (hnd d)) (fun d hd => absurd hd (hnd d))
     (fun z hz => ?_) (fun j hj => ⟨(hjb j hj).1, Or.inl (hjb j hj).2, liveOut_tgt (hjb j hj).2 V3⟩)
     (fun t ht _ _ t' _ hr => Or.inl (by obtain ⟨j, hj, hjt'⟩ := hjt t ht; exact ⟨j, hj, by rw [hjt']; exact hr⟩)) hE' hre D St
     hent hss (fun _ h => h.elim) V1 (fun q hq => (V2 q hq).imp_right fun h => ⟨Or.inl h.1, h.2⟩)
     fun x q h => (V3 x q h).imp_right fun h => Or.inl h.1
   rcases hz with ⟨-, hz | ⟨-, hz⟩⟩
-  · exact absurd hz (hq z)
+  · exact Or.inr (hro z hz)
   · obtain ⟨h1, h2⟩ := hrd z hz
     left; rw [D.unp z (Or.inl h1)]; exact h2
 
@@ -1791,9 +1793,10 @@ theorem dfSide_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {G
     show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) c.head = some b0
     rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (St.lab _ _ hb0))]; exact hb0
 
-/-- **`DFSide` after `dfG_emitTop`'s step** (track O51f's statement): `dfSide_emitBlk` at a quiet block. -/
+/-- **`DFSide` after `dfG_emitTop`'s step** (track O51f's statement): `dfSide_emitBlk` at a block that defines nothing
+and reads first below `re'` (track O51x: was a quiet block). -/
 theorem dfSide_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
-    {re' : Nat} (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = [])
+    {re' : Nat} (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none) (hro : ∀ z, OpsRF b.body z → z < re')
     (hjb : ∀ j ∈ getJmps b.fin, j.args = [] ∧ j.there ∈ gTgts E.1) (hE' : gTgts E'.1 = [s.g.bo])
     (hre : s.g.re ≤ re') (hrd : ∀ z ∈ finRegs b.fin, s.g.re ≤ z ∧ TW (elEs E') s.g.bo z)
     (St : DFSide (E :: Gs) s) (hss : ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c)
@@ -1801,8 +1804,6 @@ theorem dfSide_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {G
     (V2 : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ (s.g.re ≤ q ∧ q < re')) :
     DFSide (E' :: Gs)
       ⟨{ s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩ := by
-  have hq : ∀ z, ¬ OpsRF b.body z := fun z h => (augOps_quiet (ks := fun _ => []) (z := z) hbd).1
-    (by rw [augOps_nodef _ fun op h => (hbd op h).1]; exact h)
   have V2' : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ q < re' := fun q hq => (V2 q hq).imp_right And.right
   refine dfSide_emitBlk hp (fun d hd => ?_) (fun z hz => ?_)
     (fun j hj => St.tgt _ (List.mem_cons_self ..) _ (hjb j hj).2) hE' hre St hss V1 V2'
@@ -1810,9 +1811,9 @@ theorem dfSide_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {G
     rcases mem_blockDefs.mp hd with hd | hd
     · rw [hp] at hd; cases hd
     · obtain ⟨op, hop, hd⟩ := mem_defsOf.mp hd
-      rw [(hbd op hop).1] at hd; cases hd
+      rw [hbd op hop] at hd; cases hd
   · rcases hz with ⟨-, hz | ⟨-, hz⟩⟩
-    · exact absurd hz (hq z)
+    · exact hro z hz
     · obtain ⟨-, h2⟩ := hrd z hz
       rcases V2' z h2 with ⟨x, hx⟩ | h
       · exact Nat.lt_of_lt_of_le (St.vlt x z (Or.inr (mem_elsV_cons.mpr (Or.inl hx)))) hre
@@ -1849,12 +1850,14 @@ theorem hopV {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {
 from the target `th` to the new label `o`, which hops to `th`.  Track O51e: the new top's forest
 `laz' :: R'` is any forest with the old one's registers at every label when both are rooted at `o`
 (`hfe`; the hop keeps the forest, `+lazy-bound`, `+past-if`, `+past` wrap it).  Premises beyond
-`DFSide`: the hop block's body has no register (`hbd`: the hint ops of `%11`; the field `hop` admits any
+`DFSide`: the hop block's body defines nothing and reads first only orphans after the step (`hbd`, `hro`;
+track O51x: was "no register", false at the hint epilogues `%hde tag toke` and `%hme b subV`; the field `hop` admits any
 body), and (`hent`, OPEN as a run fact, EXECUTED by O51e at every hop and every sub-run start: section 3
 of its report) the top's target is an entry of the stack. -/
 theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {s' : GenSf Map}
-    (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = [])
+    (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none)
+    (hro : ∀ z, OpsRF b.body z → OrphA ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) s'.g s'.soft z)
     (hth : NoA th) (hf : b.fin = Termin.hop th) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
     (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there)
@@ -1865,7 +1868,7 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th : J
   have hth' : th.args = [] := hth
   have hj1 : ∀ j ∈ getJmps b.fin, j = th := fun j hj => by
     rw [hf] at hj; simpa [getJmps] using hj
-  exact dfG_emitTop (E := (CGoalL.next laz th, R, γ)) (re' := s.g.re) hp hbd
+  exact dfG_emitTop (E := (CGoalL.next laz th, R, γ)) (re' := s.g.re) hp hbd hro
     (fun j hj => by rw [hj1 j hj]; exact ⟨hth', List.mem_singleton_self _⟩)
     (fun t ht => ⟨th, by rw [hf]; exact List.mem_singleton_self _, (List.mem_singleton.mp ht).symm⟩) rfl
     (Nat.le_refl _) (fun z hz => by rw [hf] at hz; simp [finRegs, jmpRegs, hth'] at hz) D St
@@ -1878,7 +1881,7 @@ theorem dfG_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th : J
 `DFSt.sese` at the old top's target. -/
 theorem dfSide_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : Γ}
     {Gs : List (GEl S Γ)} {s : GenSf Map} {o : Nat} {s' : GenSf Map}
-    (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none ∧ aliasReads op = [])
+    (hp : b.par = []) (hbd : ∀ op ∈ b.body, aliasDst op = Option.none) (hro : ∀ z, OpsRF b.body z → z < s.g.re)
     (hth : NoA th) (hf : b.fin = Termin.hop th) (e : liftS (emit b : CM Map Nat) s = some (o, s'))
     (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hfe : ∀ z q, TW (fEs (laz' :: R') o) z q ↔ TW (fEs (laz :: R) o) z q) :
@@ -1886,7 +1889,7 @@ theorem dfSide_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th 
   obtain ⟨g', e', rfl⟩ := liftS_some e
   obtain ⟨rfl, rfl⟩ := emit_eq e' St.drop
   have hth' : th.args = [] := hth
-  exact dfSide_emitTop (E := (CGoalL.next laz th, R, γ)) (re' := s.g.re) hp hbd
+  exact dfSide_emitTop (E := (CGoalL.next laz th, R, γ)) (re' := s.g.re) hp hbd hro
     (fun j hj => by rw [hf] at hj; simp only [getJmps, List.mem_singleton] at hj; subst hj
                     exact ⟨hth', List.mem_singleton_self _⟩) rfl
     (Nat.le_refl _) (fun z hz => by rw [hf] at hz; simp [finRegs, jmpRegs, hth'] at hz) St
@@ -2001,8 +2004,8 @@ theorem dfGS_hopTag [MapKeys Map] {Γ : Type} {laz laz' : Lazy S} {th : Jmp} {R 
       DFSide ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) ⟨g2, s.soft⟩ := by
   have e1' : liftS (emit ⟨[], [], Termin.hop th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
     unfold liftS; rw [e1]; rfl
-  have D1 := dfG_hop rfl (fun _ h => by cases h) hth rfl e1' D St hent hfe
-  have St1 := dfSide_hop rfl (fun _ h => by cases h) hth rfl e1' D St hfe
+  have D1 := dfG_hop rfl (fun _ h => by cases h) (fun _ h => by cases h) hth rfl e1' D St hent hfe
+  have St1 := dfSide_hop rfl (fun _ h => by cases h) (fun _ h => by cases h) hth rfl e1' D St hfe
   obtain ⟨hb, hbo, hre, hdr⟩ := setTag_eq e2
   exact ⟨D1.of_same rfl hb (setTag_cond e2) hre,
     St1.of_same (s' := ⟨g2, s.soft⟩) rfl hb (setTag_cond e2) (Nat.le_of_eq hre.symm) hbo hdr⟩
@@ -2155,11 +2158,11 @@ theorem dfGS_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (L
     obtain ⟨rfl, rfl⟩ := e'
     rw [hstate]
     refine ⟨dfG_emitTop (E := ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ))
-      (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), [], γ)) rfl (fun _ h => by cases h)
+      (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), [], γ)) rfl (fun _ h => by cases h) (fun _ h => by cases h)
       (fun j hj => by simp [getJmps] at hj) (fun t ht => by simp [gTgts] at ht) rfl hr1
       ?hrd D St (fun t ht => by simp [gTgts] at ht) (hss rfl) ?V1 ?V2 ?V3,
       dfSide_emitTop (E := ((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ))
-      (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), [], γ)) rfl (fun _ h => by cases h)
+      (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), [], γ)) rfl (fun _ h => by cases h) (fun _ h => by cases h)
       (fun j hj => by simp [getJmps] at hj) rfl hr1 ?hrd St (hss rfl) ?V1 ?V2⟩
     · intro z hz
       simp only [finRegs, List.mem_singleton] at hz; subst hz
@@ -2185,10 +2188,10 @@ theorem dfGS_simpleNext [MapKeys Map] {Γ : Type} (goal : CGoalL S) (R : List (L
     obtain ⟨rfl, rfl⟩ := e'
     rw [hstate]
     refine ⟨dfG_emitTop (E := (CGoalL.pick y n, R, γ)) (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), R, γ))
-      rfl (fun _ h => by cases h) ?pjb ?pjt rfl hr1 ?prd D St hent
+      rfl (fun _ h => by cases h) (fun _ h => by cases h) ?pjb ?pjt rfl hr1 ?prd D St hent
       (fun p c hc => ⟨y.there, D.sese _ (List.mem_cons_self ..) y.there (by simp [gTgts]) p c hc⟩) ?pV1 ?pV2 ?pV3,
       dfSide_emitTop (E := (CGoalL.pick y n, R, γ)) (E' := (CGoalL.next (ofSure (lazyReg s.g.re)) (jmp0 s.g.bo), R, γ))
-      rfl (fun _ h => by cases h) ?pjb rfl hr1 ?prd St
+      rfl (fun _ h => by cases h) (fun _ h => by cases h) ?pjb rfl hr1 ?prd St
       (fun p c hc => ⟨y.there, D.sese _ (List.mem_cons_self ..) y.there (by simp [gTgts]) p c hc⟩) ?pV1 ?pV2⟩
     · intro j hj
       simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -3270,9 +3273,9 @@ theorem dfGS_hopWalk [MapKeys Map] {Γ : Type} (nex : NextL S) (R0 R' : List (La
   have e1' : liftS (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
     unfold liftS; rw [e1]; rfl
   have D1 := dfG_hop (laz := nex.laz) (laz' := nex.laz) (R := R0) (R' := R0) rfl
-    (fun _ h => by cases h) hn rfl e1' D St hent (fun _ _ => Iff.rfl)
+    (fun _ h => by cases h) (fun _ h => by cases h) hn rfl e1' D St hent (fun _ _ => Iff.rfl)
   have St1 := dfSide_hop (laz := nex.laz) (laz' := nex.laz) (R := R0) (R' := R0) rfl
-    (fun _ h => by cases h) hn rfl e1' D St (fun _ _ => Iff.rfl)
+    (fun _ h => by cases h) (fun _ h => by cases h) hn rfl e1' D St (fun _ _ => Iff.rfl)
   obtain ⟨rfl, rfl⟩ := emit_eq e1 St.drop
   obtain ⟨hgD, hgS⟩ := dfGS_merge (E1 := ((CGoalL.next nex.laz (jmp0 s.g.bo), R0, γ) : GEl S Γ))
     (E' := ((CGoalL.next u (jmp0 s.g.bo), R', γ) : GEl S Γ)) (Rest := Rest) D1 St1 M A h1 h' hlab rfl hEp hC
