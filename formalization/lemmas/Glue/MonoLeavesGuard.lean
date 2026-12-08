@@ -99,15 +99,16 @@ theorem guardH_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
   · have h := guard_finishLUR (hA snd env) ((hT nn).sub fun _ h => h.1) ⟨⟨N, bl, hf⟩, hp⟩ hs
     exact ⟨fun h' => h'.elim h.1 (absurd · hp), h.2⟩
 
-/-- **`MonoEntry` from its open parts**: the guard's leaf `TopKerfA nn` at the hinted no-ring run where it is
-no theorem (`guardH_of`), the bracket of the trace hints with `ReadsIn` (`hB`), and, at `nn = false` (track
-H6: the form that can hold where `+sect` threads), the poison certificate at the members with a hint or a `%6`
-(`hP`; at `nn = true` it is vacuous and `NoPoison` gives the certificate). -/
+/-- **`MonoEntry` from its open parts**: two run facts at the state the top `+kerf` leaves at the hinted
+no-ring run, asked at the members with a hint or a `%6`, the guard's leaf `TopKerfA nn` (`guardH_of`) and, at
+`nn = false` (track H6: the form that can hold where `+sect` threads), the raw poison certificate `PoisEnd`
+(`hP`, carried to the finish by `poisAnn_finishLUR`; at `nn = true` it is vacuous and `NoPoison` gives the
+certificate); and the bracket of the trace hints with `ReadsIn` of the finish (`hB`). -/
 theorem monoEntry_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
     (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) nn (Comp.runLCH env.noRing snd true Option.none)
       fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true))
-    (hP : ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm → ¬ (NoSixC nm ∧ nm.noHint = true) →
-      Comp.finishLUCH (S := CSet) env snd nm = some c → nn = false → ∃ W, PoisAnn (HoonMap.get c.blocks) W)
+    (hP : nn = false → ∀ snd env, PoisEnd CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
+      fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true))
     (hB : ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
       Comp.finishLUCH (S := CSet) env snd nm = some c → (∃ K, Opt.TrimBr c.blocks K) ∧
         Compiler.ReadsIn c.nargs c.blocks) : MonoEntry FM := by
@@ -117,7 +118,8 @@ theorem monoEntry_of {FM : MonoClassH} {nn : Bool} (hR : NoRingRead FM)
   refine ⟨hT, hI, ?_, K, hK⟩
   by_cases hp : nn = true ∨ (NoSixC nm ∧ nm.noHint = true)
   · exact ⟨_, poisAnn_of_noPoison (hN hp)⟩
-  · exact hP snd env N bl nm c hf (fun h => hp (Or.inr h)) hs (by simpa using fun h => hp (Or.inl h))
+  · rw [hR snd env N bl nm hf] at hs
+    exact poisAnn_finishLUR (hP (by simpa using fun h => hp (Or.inl h)) snd env) ⟨⟨N, bl, hf⟩, fun h => hp (Or.inr h)⟩ hs
 
 end Glue
 end SkaModel
@@ -147,3 +149,49 @@ open Formalization SkaModel Glue in
 #print axioms Glue.monoEntry_of
 open Formalization SkaModel Glue in
 #print axioms Glue.nskEndC_lch
+open Formalization SkaModel Glue in
+#check @Glue.chase_step
+open Formalization SkaModel Glue in
+#check @Glue.chase_keeps
+open Formalization SkaModel Glue in
+#check @Glue.renView
+open Formalization SkaModel Glue in
+#check @Glue.bypassable_par
+open Formalization SkaModel Glue in
+#check @Glue.finReads_chaseFin
+open Formalization SkaModel Glue in
+#check @Glue.edgeOuts_chaseFin
+open Formalization SkaModel Glue in
+#check @Glue.passFact_mono
+open Formalization SkaModel Glue in
+#check @Glue.poisAnn_rename
+open Formalization SkaModel Glue in
+#check @Glue.PoisEnd
+open Formalization SkaModel Glue in
+#check @Glue.poisAnn_finishLUR
+open Formalization SkaModel Glue in
+#check @Glue.BlocksOKA
+open Formalization SkaModel Glue in
+#check @Glue.InvA
+open Formalization SkaModel Glue in
+#check @Glue.KPA
+open Formalization SkaModel Glue in
+#check @Glue.TopKerfA
+open Formalization SkaModel Glue in
+#check @Glue.StraightA
+open Formalization SkaModel Glue in
+#check @Glue.guard_finishLUR
+open Formalization SkaModel Glue in
+#check @Glue.PoisAnn
+open Formalization SkaModel Glue in
+#check @Glue.topKerfA_lcm
+open Formalization SkaModel Glue in
+#print axioms Glue.poisAnn_rename
+open Formalization SkaModel Glue in
+#print axioms Glue.poisAnn_finishLUR
+open Formalization SkaModel Glue in
+#print axioms Glue.guardH_of
+open Formalization SkaModel Glue in
+#print axioms Glue.guard_finishLUR
+open Formalization SkaModel Glue in
+#print axioms Glue.chase_step

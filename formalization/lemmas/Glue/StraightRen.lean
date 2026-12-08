@@ -356,28 +356,6 @@ theorem straightA_of {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {
 /-- The blocks of `bs` renamed by `f` with no chase: the view the raw poison certificate is stated on. -/
 def renView (bs : Map Blob) (f : Nat → Nat) (o : Nat) : Option Blob := (HoonMap.get bs o).map (renBlob f)
 
-open Lean.Order in
-/-- **A property carried along a chase** from the jump into each bypassed block to its hop. -/
-theorem chase_step (bs : Map Blob) (br : Bool) (P : Jmp → Prop)
-    (h : ∀ j b t, HoonMap.get bs j.there = some b → bypassable br b = true → j.args = [] → b.fin = Termin.hop t →
-      P j → P t) :
-    ∀ j j', chase bs br j = some j' → P j → P j' := by
-  refine chase.fixpoint_induct bs br (fun f => ∀ j j', f j = some j' → P j → P j') ?_ ?_
-  · exact admissible_pi_apply _ (fun j => admissible_pi _ (fun j' => Option.admissible_eq_some _ j'))
-  · intro f ih j j' hf hj
-    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at hf
-    obtain ⟨b, hb, hf⟩ := hf
-    split at hf
-    · rename_i t ht
-      split at hf
-      · rename_i hby
-        split at hf
-        · rename_i ha
-          exact ih t j' hf (h j b t hb hby ha ht hj)
-        · cases hf
-      · cases hf; exact hj
-    · cases hf; exact hj
-
 theorem bypassable_par {br : Bool} {b : Blob} (h : bypassable br b = true) : b.par = [] := by
   obtain ⟨par, body, fin⟩ := b
   cases par <;> cases body <;> cases fin <;> simp_all [bypassable]
@@ -512,6 +490,34 @@ theorem poisAnn_rename {bs new : Map Blob} {f : Nat → Nat} {W : Nat → BrFact
       · simp at h
     · intro s hs
       exact (show poisAt [] P1 0 s from hp1 s (by rw [hpar, ha']; exact Or.inl ⟨by simp, hs⟩))
+
+/-- **The raw poison certificate** (named run fact, track H6): on a nomm of `C`, at the state the top
+`+kerf` leaves after the run `R` (from `gen0` under `%done`), the blocks with the start block moved to `0`
+and renamed by the final pass's register map with no chase (`renView`) have a poison certificate.  The
+map sends a key of `cond` to its proxy, so the reads of a threaded proxy through its keys are reads of
+the proxy there.  EXECUTED where `+sect` threads (`checks/Glue/MonoLeavesTopKerfCheck.lean`). -/
+def PoisEnd (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+    (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat) (start : Blob),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
+    ∃ W, PoisAnn (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
+      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1))) W
+
+/-- **The poison certificate of a finish** (`finishLUR R`) from the raw one (`poisAnn_rename`). -/
+theorem poisAnn_finishLUR {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (hP : PoisEnd S Map R C) {nm : Nomm} (hn : C nm) {c : Straight Map} (hs : finishLUR R nm = some c) :
+    ∃ W, PoisAnn (HoonMap.get c.blocks) W := by
+  unfold finishLUR at hs
+  obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
+  obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
+  dsimp only at hs
+  rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
+  simp only [flattenNeed, List.headD, List.length] at hs
+  obtain ⟨start, hst, hs⟩ := Option.bind_eq_some_iff.mp hs
+  obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp hs
+  obtain ⟨W, hW⟩ := hP nm hn nex g1 g2 o sub start h1 h2 hst
+  exact ⟨W, poisAnn_rename hW hnew⟩
 
 /-- **`GuardMonoC` on code with calls and no `%6`** from `KIMid` (track D)
 and the proxy facts at the end `ProxEnd`. -/
