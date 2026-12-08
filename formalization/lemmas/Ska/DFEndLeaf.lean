@@ -1,4 +1,5 @@
 import lemmas.Ska.DFEndTail
+import lemmas.Ska.DFEndFork
 
 /-! # `DFG` through `leaf` (track O51u, first part)
 
@@ -48,6 +49,172 @@ theorem dfG_leafAxis [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nom
 
 #check @dfG_leafAxis
 #print axioms dfG_leafAxis
+
+/-! ## The rest of `leaf` (track O51v): the bomb, the constant at `%done`, the loobean at `%pick` -/
+
+/-- **A bomb block keeps `DFG` and `DFSide`** (track O51v; `leaf` at `%0 0`, and `%1 k` at `%pick` when `k` is no
+loobean): `bombL` is `dfGS_tail` at the block `⟨[], [], %bom miss⟩` with the bunt need and no new rider, under its
+ONE premise `TailRun` (KIND: run fact; EXECUTED at all 180 `%0 0` bombs of the registered compiles and the
+witnesses, scratch `track-o51/v/v4.lean`, with `TailRun`'s `hjt` at `NoEnt` (the bomb drops a `+fork` kid's target,
+which hops to the join) and its `drop` with the `OrphA` alternative (2 of 180); no `%1 k` bomb at `%pick` occurs
+there). -/
+theorem dfGS_bomb [MapKeys Map] {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : liftS (bombL miss : CM Map (NextL S)) s = some (x, s'))
+    (D : DFG ((G, R, γ) :: Gs) s) (St : DFSide ((G, R, γ) :: Gs) s)
+    (T : TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
+      ⟨[], [], Termin.bom miss⟩) :
+    DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold bombL at e'
+  obtain ⟨o, g1, e1, e2⟩ := bind_some e'
+  have e1' : liftS (emit ⟨[], [], Termin.bom miss⟩ : CM Map Nat) s = some (o, ⟨g1, s.soft⟩) := by
+    unfold liftS; rw [e1]; rfl
+  simp only [pure, Option.some.injEq, Prod.mk.injEq] at e2
+  obtain ⟨rfl, rfl⟩ := e2
+  obtain ⟨D1, St1, -⟩ := dfGS_tail ⟨[], [], Termin.bom miss⟩ (fun _ => Sure.bunt) (fun _ => []) G R γ Gs rfl
+    (fun j hj => by simp [getJmps] at hj) s o _ e1' D St T
+  exact ⟨D1, St1⟩
+
+/-- **`leaf` at `%0 0` keeps `DFG` and `DFSide`** (track O51v): `dfGS_bomb` at the goal's target as the miss. -/
+theorem dfGS_leafBomb [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (goal : CGoalL S)
+    (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+    (T : TailRun ((goal, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
+      ⟨[], [], Termin.bom (match goal with | CGoalL.next _ th => some th.there | _ => Option.none)⟩)
+    (x : NextL S) (s' : GenSf Map)
+    (e : liftS (runLC env sup (Nomm.n0 0) goal region : CM Map (NextL S)) s = some (x, s'))
+    (D : DFG ((goal, R, γ) :: Gs) s) (St : DFSide ((goal, R, γ) :: Gs) s) :
+    DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
+  simp only [runLC, ↓reduceIte] at e
+  cases goal <;> exact dfGS_bomb _ _ R γ Gs s x s' e D St T
+
+/-- **`leaf` at `%1 k` on `%done` keeps `DFG` and `DFSide`** (track O51v): `+re`, then the block
+`⟨[], [imm k r], %don r⟩` (`dfGS_tail` after `+re`: `DFG.of_reLe`, `DFSide.of_same`), the bunt need at it, no new
+rider.  ONE premise `TailRun` after `+re` (KIND: run fact; EXECUTED at all 38 such blocks, scratch
+`track-o51/v/v1.lean`). -/
+theorem dfGS_leafImm [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (k : Noun) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
+    (e : liftS (runLC env sup (Nomm.n1 k) CGoalL.done region : CM Map (NextL S)) s = some (x, s'))
+    (D : DFG ((CGoalL.done, R, γ) :: Gs) s) (St : DFSide ((CGoalL.done, R, γ) :: Gs) s)
+    (T : TailRun ((CGoalL.done, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs
+      ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ ⟨[], [Pole.imm k s.g.re], Termin.don s.g.re⟩) :
+    DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  simp only [runLC] at e'
+  obtain ⟨r, g1, e1, e2⟩ := bind_some e'
+  obtain ⟨rfl, rfl⟩ := re_eq e1
+  obtain ⟨o, g2, e3, e4⟩ := bind_some e2
+  have e3' : liftS (emit ⟨[], [Pole.imm k s.g.re], Termin.don s.g.re⟩ : CM Map Nat)
+      ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ = some (o, ⟨g2, s.soft⟩) := by
+    unfold liftS; rw [e3]; rfl
+  simp only [pure, Option.some.injEq, Prod.mk.injEq] at e4
+  obtain ⟨rfl, rfl⟩ := e4
+  have D1 := D.of_reLe (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩) rfl rfl rfl (Nat.le_succ _)
+  have St1 := St.of_same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩) rfl rfl rfl (Nat.le_succ _) rfl rfl
+  obtain ⟨D2, St2, -⟩ := dfGS_tail ⟨[], [Pole.imm k s.g.re], Termin.don s.g.re⟩ (fun _ => Sure.bunt) (fun _ => [])
+    CGoalL.done R γ Gs rfl (fun j hj => by simp [getJmps] at hj) _ o _ e3' D1 St1 T
+  exact ⟨D2, St2⟩
+
+/-- **The dropped target of a `%pick` is the kept one, or a target of the rest that kills there what the old top
+killed** (track O51v; KIND: run fact; EXECUTED at all 30 `%1 0` / `%1 1` steps on `%pick` of the registered
+compiles and the witnesses, scratch `track-o51/v/v1.lean`: the dropped target is always another element's target
+(the `dup0` copies of `%6` on `%pick`) and the riders' roots there are killed by the rest). -/
+def PickDrop {Γ : Type} (y n kp dr : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) : Prop :=
+  dr.there = kp.there ∨ ((∃ e ∈ Gs, dr.there ∈ gTgts e.1) ∧
+    ∀ q, TW (elEs ((CGoalL.pick y n, R, γ) : GEl S Γ)) dr.there q →
+      q ∈ elsV ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) :: Gs) dr.there)
+
+/-- **`%1 0` / `%1 1` at `%pick y n` keeps `DFG` and `DFSide`** (track O51v; a law at one state, no block): the
+goal becomes `%next bunt kp` at the kept target and the other target `dr` is dropped; under `PickDrop` the stack
+keeps its trees and targets (`StackEq`: the riders' roots at `dr` are the rest's there, `dr` a target of the rest),
+so `DFG.congr`, `DFSide.congr`. -/
+theorem dfGS_pickKeep {Γ : Type} (y n kp dr : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (hk : (kp = y ∧ dr = n) ∨ (kp = n ∧ dr = y)) (hd : PickDrop y n kp dr R γ Gs)
+    (D : DFG ((CGoalL.pick y n, R, γ) :: Gs) s) (St : DFSide ((CGoalL.pick y n, R, γ) :: Gs) s) :
+    DFG ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) :: Gs) s ∧
+      DFSide ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) :: Gs) s := by
+  have hgt : gTgts (CGoalL.pick y n : CGoalL S) = [y.there, n.there] := rfl
+  have hgn : gTgts (CGoalL.next (ofSure (Sure.bunt : Sure S)) kp) = [kp.there] := rfl
+  have hkm : kp.there ∈ gTgts (CGoalL.pick y n : CGoalL S) := by
+    rcases hk with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp [hgt]
+  have hdm : ∀ t ∈ gTgts (CGoalL.pick y n : CGoalL S), t = kp.there ∨ t = dr.there := by
+    intro t ht
+    rw [hgt] at ht
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at ht
+    rcases hk with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ht
+    · exact ht.symm
+  have hkn : kp.there ∈ gTgts (CGoalL.next (ofSure (Sure.bunt : Sure S)) kp) := by
+    rw [hgn]; exact List.mem_singleton_self _
+  have he : StackEq ((CGoalL.pick y n, R, γ) :: Gs) ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) :: Gs) := by
+    refine ⟨fun z r => ⟨fun h => ?_, fun h => ?_⟩, fun t => ⟨?_, ?_⟩⟩
+    · rcases mem_elsV_cons.mp h with h | h
+      · rcases tw_elEs_iff.mp h with h | ⟨l, hl, ⟨hz, hq⟩ | hq⟩
+        · exact absurd h tw_bunt_nil
+        · rw [hgn, List.mem_singleton] at hz; subst hz
+          exact mem_elsV_cons.mpr (Or.inl (tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inl ⟨hkm, hq⟩⟩)))
+        · exact mem_elsV_cons.mpr (Or.inl (tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inr hq⟩)))
+      · exact mem_elsV_cons.mpr (Or.inr h)
+    · rcases mem_elsV_cons.mp h with h0 | h0
+      · rcases tw_elEs_iff.mp h0 with h | ⟨l, hl, ⟨hz, hq⟩ | hq⟩
+        · obtain ⟨p, hp, -⟩ := h; simp [gTree] at hp
+        · rcases hdm z hz with rfl | rfl
+          · exact mem_elsV_cons.mpr (Or.inl (tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inl ⟨hkn, hq⟩⟩)))
+          · rcases hd with hd | ⟨-, hd⟩
+            · rw [hd]
+              exact mem_elsV_cons.mpr (Or.inl (tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inl ⟨hkn, hq⟩⟩)))
+            · exact hd r h0
+        · exact mem_elsV_cons.mpr (Or.inl (tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inr hq⟩)))
+      · exact mem_elsV_cons.mpr (Or.inr h0)
+    · rintro ⟨e, he, ht⟩
+      rcases List.mem_cons.mp he with rfl | he
+      · rw [hgn, List.mem_singleton] at ht; subst ht; exact ⟨_, List.mem_cons_self .., hkm⟩
+      · exact ⟨e, List.mem_cons_of_mem _ he, ht⟩
+    · rintro ⟨e, he, ht⟩
+      rcases List.mem_cons.mp he with rfl | he
+      · rcases hdm t ht with rfl | rfl
+        · exact ⟨_, List.mem_cons_self .., hkn⟩
+        · rcases hd with hd | ⟨⟨e1, he1, ht1⟩, -⟩
+          · exact ⟨_, List.mem_cons_self .., by rw [hd]; exact hkn⟩
+          · exact ⟨e1, List.mem_cons_of_mem _ he1, ht1⟩
+      · exact ⟨e, List.mem_cons_of_mem _ he, ht⟩
+  exact ⟨D.congr he, St.congr he⟩
+
+/-- **`leaf` at `%1 k` on `%pick y n` keeps `DFG` and `DFSide`** (track O51v): `%1 0` keeps `y` and `%1 1` keeps
+`n` (`dfGS_pickKeep`, premise `PickDrop`, EXECUTED 15 + 15); any other constant is a bomb (`dfGS_bomb`, premise
+`TailRun`, NOT executed: no such step in the registered compiles and the witnesses). -/
+theorem dfGS_leafPick [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (k : Noun) (y n : Jmp)
+    (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S)
+    (s' : GenSf Map) (e : liftS (runLC env sup (Nomm.n1 k) (CGoalL.pick y n) region : CM Map (NextL S)) s = some (x, s'))
+    (D : DFG ((CGoalL.pick y n, R, γ) :: Gs) s) (St : DFSide ((CGoalL.pick y n, R, γ) :: Gs) s)
+    (h0 : k = A 0 → PickDrop y n y n R γ Gs) (h1 : k = A 1 → PickDrop y n n y R γ Gs)
+    (T : k ≠ A 0 → k ≠ A 1 → TailRun ((CGoalL.pick y n, R, γ) : GEl S Γ)
+      (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s ⟨[], [], Termin.bom Option.none⟩) :
+    DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
+  by_cases hk0 : k = A 0
+  · obtain ⟨g', e', rfl⟩ := liftS_some e
+    simp only [runLC, hk0, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact dfGS_pickKeep y n y n R γ Gs s (Or.inl ⟨rfl, rfl⟩) (h0 hk0) D St
+  · by_cases hk1 : k = A 1
+    · obtain ⟨g', e', rfl⟩ := liftS_some e
+      simp only [runLC, hk0, hk1, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
+      obtain ⟨rfl, rfl⟩ := e'
+      exact dfGS_pickKeep y n n y R γ Gs s (Or.inr ⟨rfl, rfl⟩) (h1 hk1) D St
+    · simp only [runLC, hk0, hk1, ↓reduceIte] at e
+      exact dfGS_bomb Option.none _ R γ Gs s x s' e D St (T hk0 hk1)
+
+#check @dfGS_bomb
+#check @dfGS_leafBomb
+#check @dfGS_leafImm
+#check @PickDrop
+#check @dfGS_pickKeep
+#check @dfGS_leafPick
+#print axioms dfGS_bomb
+#print axioms dfGS_leafBomb
+#print axioms dfGS_leafImm
+#print axioms dfGS_pickKeep
+#print axioms dfGS_leafPick
 
 end Raw
 end SkaModel

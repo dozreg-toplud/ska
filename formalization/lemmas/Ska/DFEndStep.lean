@@ -1384,6 +1384,14 @@ theorem liveOut_tgt {Γ : Type} {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : Ge
         · exact absurd (mem_elsV_cons.mpr (Or.inl h)) hz
       · exact mem_elsV_cons.mpr (Or.inr h)⟩
 
+/-- **A target of the rest that is no entry of the stack after a new block `b`** (track O51v): a jump of `b`
+reaches it, or another target of `Gs` reaches it by a non-empty path.  What `dfG_emitBlk` asks of the targets of
+`Gs` that a dropped target reaches (`hjt`) and of those that reach a dropped tree label (`V3`): the bomb block of
+`%0 0` drops a `+fork` kid's target, which hops to the join whose target the pending element has (EXECUTED,
+scratch `track-o51/v/v2.lean`). -/
+def NoEnt {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) (b : Blob) (t : Nat) : Prop :=
+  (∃ j ∈ getJmps b.fin, RFrom s.g.blocks j.there t) ∨ ¬ GEntry s.g.blocks Gs t
+
 /-- **A new block at `bo` that the new top targets keeps `DFG`** (track O51f: `dfG_emitTop`, O51d's `dfG_hop`
 generalized over the block, the old top's goal and the new top's trees; track O51t: over the block's body and
 jumps, from `DFG` before the step directly).  `+emit` of a block `b` with no parameter whose definitions are
@@ -1392,11 +1400,11 @@ fresh ones, untouched ones (`Untouched.ne_live`), or one live only at the old to
 loobean that `%4`'s block defines), which reads first only registers whose originals the new top's trees kill at
 `bo` or orphans after the step (`hrd`), whose jumps pass nothing and go to the old top's targets or to a label
 below `bo` outside every soft region (`OutL`), from each of which what is live and not killed at `bo` is live at
-an old top's target with the old kills (`hjb`, `LiveOut`), every target of the old top reached from a jump target of `b` or reaching no lower target (`hjt`:
-the dropped targets), after `re` grew to `re'`.  The new top `E'` targets `bo`; its trees per label: away from
+an old top's target with the old kills (`hjb`, `LiveOut`), every target of `Gs` that a target of the old top reaches
+no entry after the step (`hjt`, `NoEnt`: the dropped targets), after `re` grew to `re'`.  The new top `E'` targets `bo`; its trees per label: away from
 `bo` within the old top's (`V1`), at `bo` the old top's somewhere, fresh or untouched (`V2`, `U`, `hU`), and every
-old top's register stays at its label, or sits at a target of the old top, or at a label no lower target reaches
-(`V3`: the old top's dropped trees, `tail`'s).  A register live at
+old top's register stays at its label, or sits at a target of the old top, or at a label that only targets of `Gs`
+that are no entry after the step reach (`V3`: the old top's dropped trees, `tail`'s).  A register live at
 `bo` is read first by `b` (killed or an orphan) or live at a jump target, hence at an old top's target with the
 old kills, where `DFOrph` before the step gives its alternatives (`b` does not define it); a register live at
 another entry is live there with the old kills (no path from it meets the old top's targets).  `hss`: every soft
@@ -1410,8 +1418,7 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
       OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z)
     (hjb : ∀ j ∈ getJmps b.fin, j.args = [] ∧ (j.there ∈ gTgts E.1 ∨ (j.there < s.g.bo ∧ OutL s j.there)) ∧
       LiveOut E E' Gs s b j.there)
-    (hjt : ∀ t ∈ gTgts E.1, (∃ j ∈ getJmps b.fin, RFrom s.g.blocks j.there t) ∨
-      ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, ¬ RFrom s.g.blocks t t')
+    (hjt : ∀ t ∈ gTgts E.1, ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, RFrom s.g.blocks t t' → NoEnt Gs s b t')
     (hE' : gTgts E'.1 = [s.g.bo]) (hre : s.g.re ≤ re')
     (D : DFG (E :: Gs) s) (St : DFSide (E :: Gs) s)
     (hent : ∀ t ∈ gTgts E.1, GEntry s.g.blocks (E :: Gs) t)
@@ -1420,7 +1427,8 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
     (V1 : ∀ x q, x ≠ s.g.bo → TW (elEs E') x q → TW (elEs E) x q)
     (V2 : ∀ q, TW (elEs E') s.g.bo q → (∃ x, TW (elEs E) x q) ∨ ((s.g.re ≤ q ∨ U q) ∧ q < re'))
     (V3 : ∀ x q, TW (elEs E) x q → TW (elEs E') x q ∨ x ∈ gTgts E.1 ∨
-      ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) :
+      (∀ e ∈ Gs, ∀ t ∈ gTgts e.1, RFrom s.g.blocks t x → NoEnt Gs s b t) ∨
+      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q) :
     DFG (E' :: Gs) ⟨{ s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩ := by
   have hdd : ∀ d ∈ blockDefs b, unproxy s.g.cond d = d := fun d hd => unproxy_none (hdf d hd).2
   -- the trees, per label
@@ -1429,7 +1437,8 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
     · exact mem_elsV_cons.mpr (Or.inl (V1 x q hx hq))
     · exact mem_elsV_cons.mpr (Or.inr hq)
   have V3' : ∀ x q, q ∈ elsV (E :: Gs) x → q ∈ elsV (E' :: Gs) x ∨ x ∈ gTgts E.1 ∨
-      ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x := fun x q hq => by
+      (∀ e ∈ Gs, ∀ t ∈ gTgts e.1, RFrom s.g.blocks t x → NoEnt Gs s b t) ∨
+      OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q := fun x q hq => by
     rcases mem_elsV_cons.mp hq with hq | hq
     · exact (V3 x q hq).imp_left fun h => mem_elsV_cons.mpr (Or.inl h)
     · exact Or.inl (mem_elsV_cons.mpr (Or.inr hq))
@@ -1457,22 +1466,25 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
       rw [get_put_ne (Nat.ne_of_lt ht'0)] at hb'
       exact hent x hx e he t' ht' b' j hb' hj (hrb _ _ hr (St.jmp t' b' j hb' hj)).1
   have hbo : s.g.bo ∈ gTgts E'.1 := by rw [hE']; exact List.mem_singleton_self _
-  have hreach : ∀ t' ∈ gTgts E.1, (∃ j ∈ getJmps b.fin, RFrom (HoonMap.put s.g.blocks s.g.bo b) j.there t') ∨
-      ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ¬ RFrom (HoonMap.put s.g.blocks s.g.bo b) t' t := fun t' ht' => by
-    rcases hjt t' ht' with ⟨j, hj, hr⟩ | h
-    · exact Or.inl ⟨j, hj, hRp _ _ hr⟩
-    · exact Or.inr fun e he t ht hr => h e he t ht (hrb _ _ hr (St.tgt _ (List.mem_cons_self ..) t' ht')).1
+  -- a target of `Gs` that is an entry after the step is no `NoEnt`, and no old top's target reaches it
+  have hold : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry (HoonMap.put s.g.blocks s.g.bo b) (E' :: Gs) t → ¬ NoEnt Gs s b t :=
+    fun e he t ht hg hn => by
+      rcases hn with ⟨j, hj, hr⟩ | hn
+      · exact hg _ (List.mem_cons_self ..) s.g.bo hbo b j get_put_self hj (hRp _ _ hr)
+      · exact hn fun e2 he2 t2 ht2 b2 j2 hb2 hj2 hr2 => hg e2 (List.mem_cons_of_mem _ he2) t2 ht2 b2 j2
+          (by rw [get_put_ne (Nat.ne_of_lt (St.lab t2 b2 hb2))]; exact hb2) hj2 (hRp _ _ hr2)
+  have hfar : ∀ t' ∈ gTgts E.1, ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry (HoonMap.put s.g.blocks s.g.bo b) (E' :: Gs) t →
+      ¬ RFrom (HoonMap.put s.g.blocks s.g.bo b) t' t := fun t' ht' e he t ht hg hr =>
+    hold e he t ht hg (hjt t' ht' e he t ht (hrb _ _ hr (St.tgt _ (List.mem_cons_self ..) t' ht')).1)
   have hsub : ∀ t, (∃ e ∈ (E' :: Gs), t ∈ gTgts e.1) → GEntry (HoonMap.put s.g.blocks s.g.bo b) (E' :: Gs) t →
       GEntry (HoonMap.put s.g.blocks s.g.bo b) (E :: Gs) t :=
     fun t ⟨e0, he0, ht0⟩ h e he t' ht' b' j hb' hj hr => by
       rcases List.mem_cons.mp he with rfl | he
-      · rcases hreach t' ht' with ⟨j0, hj0, hr0⟩ | hno
-        · exact h _ (List.mem_cons_self ..) s.g.bo hbo b j0 get_put_self hj0 (hr0.trans (RFrom.step hb' hj hr))
-        · rcases List.mem_cons.mp he0 with rfl | he0
-          · rw [hE', List.mem_singleton] at ht0
-            subst ht0
-            exact Nat.lt_irrefl _ (hrb _ _ (RFrom.step hb' hj hr) (St.tgt _ (List.mem_cons_self ..) t' ht')).2
-          · exact hno e0 he0 t ht0 (RFrom.step hb' hj hr)
+      · rcases List.mem_cons.mp he0 with rfl | he0
+        · rw [hE', List.mem_singleton] at ht0
+          subst ht0
+          exact Nat.lt_irrefl _ (hrb _ _ (RFrom.step hb' hj hr) (St.tgt _ (List.mem_cons_self ..) t' ht')).2
+        · exact hfar t' ht' e0 he0 t ht0 h (RFrom.step hb' hj hr)
       · exact h e (List.mem_cons_of_mem _ he) t' ht' b' j hb' hj hr
   have hnr : ∀ e ∈ (E :: Gs), ∀ t' ∈ gTgts e.1, ∀ x ∈ gTgts E.1, t' ≠ x →
       ¬ RFrom (HoonMap.put s.g.blocks s.g.bo b) t' x := fun e he t' ht' x hx hne hr => by
@@ -1661,18 +1673,26 @@ theorem dfG_emitBlk [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
           (by rw [ht]; exact RFrom.step get_put_self hj' (hRp _ _ hr1))
     · -- an entry of the rest
       have ht0 : t < s.g.bo := St.tgt e (List.mem_cons_of_mem _ he) t ht
-      have htne : ∀ x ∈ gTgts E.1, t ≠ x := fun x hx h => by
-        rcases hreach x hx with ⟨j0, hj0, hr0⟩ | hno
-        · exact hen _ (List.mem_cons_self ..) s.g.bo hbo b j0 get_put_self hj0 (by rw [h]; exact hr0)
-        · exact hno e he t ht (by rw [h]; exact RFrom.refl _)
+      have htne : ∀ x ∈ gTgts E.1, t ≠ x := fun x hx h =>
+        hfar x hx e he t ht hen (by rw [h]; exact RFrom.refl _)
+      by_cases ho : OrphA (E' :: Gs) { s.g with re := re', bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft z
+      · exact Or.inl ho
       have hl0 : LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
           (fun x y => unproxy s.g.cond y ∈ elsV (E :: Gs) x) t z :=
         hl.mono_on fun x hx hk0 => by
           have hx' := rFrom_of_fin (fun k => (fin_augPost hp' k).symm) hx
-          rcases V3' x _ hk0 with h | hxg | hno
+          rcases V3' x _ hk0 with h | hxg | hno | hor
           · exact h
           · exact absurd hx' (hnr e (List.mem_cons_of_mem _ he) t ht x hxg (htne x hxg))
-          · exact absurd (hrb _ _ hx' ht0).1 (hno e he t ht)
+          · exact absurd (hno e he t ht (hrb _ _ hx' ht0).1) (hold e he t ht hen)
+          · exfalso
+            apply ho
+            have hq : unproxy s.g.cond (unproxy s.g.cond z) = unproxy s.g.cond z :=
+              D.unp _ (Or.inr ⟨x, Or.inl hk0⟩)
+            unfold OrphA at hor ⊢
+            dsimp only at hor ⊢
+            rw [hq] at hor
+            exact hor
       have hen0 : GEntry s.g.blocks (E :: Gs) t := fun e2 he2 t' ht' b' j hb' hj hr =>
         hsub t ⟨e, List.mem_cons_of_mem _ he, ht⟩ hen e2 he2 t' ht' b' j
           (by rw [get_put_ne (Nat.ne_of_lt (St.lab t' b' hb'))]; exact hb') hj (hRp _ _ hr)
@@ -1703,7 +1723,7 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
       rw [(hbd op hop).1] at hd; cases hd
   refine dfG_emitBlk (U := fun _ => False) hp (fun d hd => absurd hd (hnd d)) (fun d hd => absurd hd (hnd d))
     (fun z hz => ?_) (fun j hj => ⟨(hjb j hj).1, Or.inl (hjb j hj).2, liveOut_tgt (hjb j hj).2 V3⟩)
-    (fun t ht => Or.inl ((hjt t ht).imp fun j ⟨hj, e⟩ => ⟨hj, e ▸ RFrom.refl _⟩)) hE' hre D St
+    (fun t ht _ _ t' _ hr => Or.inl (by obtain ⟨j, hj, hjt'⟩ := hjt t ht; exact ⟨j, hj, by rw [hjt']; exact hr⟩)) hE' hre D St
     hent hss (fun _ h => h.elim) V1 (fun q hq => (V2 q hq).imp_right fun h => ⟨Or.inl h.1, h.2⟩)
     fun x q h => (V3 x q h).imp_right fun h => Or.inl h.1
   rcases hz with ⟨-, hz | ⟨-, hz⟩⟩
@@ -1900,19 +1920,27 @@ theorem dfSide_hop [MapKeys Map] {Γ : Type} {b : Blob} {laz laz' : Lazy S} {th 
 
 /-! ## The wrapped tree steps: `+lazy-bound`, `+past-if`, `+past` (track O51e) -/
 
-/-- **`DFG` at a state with the same blocks, `cond`, `re` and soft map** (`+set-tag` changes the tags
-only). -/
-theorem DFG.of_same {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFG Gs s) (hs : s'.soft = s.soft)
-    (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s'.g.re = s.g.re) : DFG Gs s' := by
+/-- **`DFG` at a state with the same blocks, `cond` and soft map and `re` grown** (track O51v: `DFG.of_same`
+generalized over `re`; `+re` grows it, the `%1` constant at `%done`). -/
+theorem DFG.of_reLe {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFG Gs s) (hs : s'.soft = s.soft)
+    (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s.g.re ≤ s'.g.re) : DFG Gs s' := by
   have hu : unpM s'.g = unpM s.g := by simp only [unpM, hb, hc]
   obtain ⟨⟨h1, h2, h3, h4, h5⟩, h6⟩ := h
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [hu, hr]; exact h1
-  · rw [hc, hr, hs]; exact h2
+  · rw [hu]; exact fun y hy => Nat.lt_of_lt_of_le (h1 y hy) hr
+  · rw [hc, hs]; exact fun y hy => h2 y (hy.imp_left (Nat.le_trans hr))
   · rw [hu, hs]; exact h3
   · rw [hs]; exact h4
   · rw [hs, hb]; exact h5
-  · unfold DFOrph; rw [hs, hu, hb, hc, hr]; exact h6
+  · unfold DFOrph; rw [hs, hu, hb, hc]
+    intro bl hp e he t ht hen z hl
+    exact (h6 bl hp e he t ht hen z hl).imp_left fun h => ⟨Nat.lt_of_lt_of_le h.1 hr, h.2⟩
+
+/-- **`DFG` at a state with the same blocks, `cond`, `re` and soft map** (`+set-tag` changes the tags
+only): `DFG.of_reLe` at the same `re` (kept by name: O51q's `DFEndForkLoop.lean` calls it). -/
+theorem DFG.of_same {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFG Gs s) (hs : s'.soft = s.soft)
+    (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s'.g.re = s.g.re) : DFG Gs s' :=
+  h.of_reLe hs hb hc (Nat.le_of_eq hr.symm)
 
 theorem setTag_cond {o : Nat} {region : List Nat} {g g' : Comp.Gen Map} {u : Unit}
     (e : (setTag o region : CM Map Unit) g = some (u, g')) : g'.cond = g.cond := by

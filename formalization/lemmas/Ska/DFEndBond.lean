@@ -121,20 +121,20 @@ theorem vOpsL_putNil [MapKeys Map] {sf sf' : Map SoftCall} {o : Nat} {c : SoftCa
       obtain ⟨k', hk'⟩ := (hc c' (List.ne_nil_of_mem hq)).mpr ⟨k, hk⟩
       exact ⟨k', c', hk', h1, q, hq, h2⟩
 
-/-- **`DFSide` at a state with the same blocks, `cond`, `re`, `bo`, drop and soft map** (`+set-tag` changes the
-tags only; `DFG.of_same` for `DFSide`). -/
+/-- **`DFSide` at a state with the same blocks, `cond`, `bo`, drop and soft map, `re` grown** (`+set-tag` changes
+the tags only; `DFG.of_reLe` for `DFSide`; track O51v: over `re`, `+re` grows it). -/
 theorem DFSide.of_same {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFSide Gs s)
-    (hs : s'.soft = s.soft) (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s'.g.re = s.g.re)
+    (hs : s'.soft = s.soft) (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s.g.re ≤ s'.g.re)
     (hbo : s'.g.bo = s.g.bo) (hd : s'.g.drop = s.g.drop) : DFSide Gs s' where
   drop := hd.trans h.drop
   lab k b hk := by rw [hbo]; rw [hb] at hk; exact h.lab k b hk
   jmp k b j hk hj := by rw [hbo]; rw [hb] at hk; exact h.jmp k b j hk hj
   tgt e he t ht := by rw [hbo]; exact h.tgt e he t ht
-  vlt z q hq := by rw [hr]; rw [hs] at hq; exact h.vlt z q hq
+  vlt z q hq := by rw [hs] at hq; exact Nat.lt_of_lt_of_le (h.vlt z q hq) hr
   vbo z q hz := by rw [hs]; rw [hbo] at hz; exact h.vbo z q hz
   soft o c hc' := by rw [hbo]; rw [hs] at hc'; exact h.soft o c hc'
-  ment x b z hx hz := by rw [hr]; rw [hb] at hx; rw [hs] at hz; exact h.ment x b z hx hz
-  cond r w l hrl := by rw [hr]; rw [hc] at hrl; exact h.cond r w l hrl
+  ment x b z hx hz := by rw [hb] at hx; rw [hs] at hz; exact Nat.lt_of_lt_of_le (h.ment x b z hx hz) hr
+  cond r w l hrl := by rw [hc] at hrl; exact Nat.lt_of_lt_of_le (h.cond r w l hrl) hr
   head o c hc' := by rw [hb]; rw [hs] at hc'; exact h.head o c hc'
 
 /-! ## A new soft entry with no req -/
@@ -404,7 +404,7 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   have D4 := D3.of_same (s' := ⟨g4, s.soft⟩) rfl hbl4 (by rw [setTag_cond f4, hg3])
     (by rw [(setTag_eq f4).2.2.1, hg3])
   have St4 := St3.of_same (s' := ⟨g4, s.soft⟩) rfl hbl4 (by rw [setTag_cond f4, hg3])
-    (by rw [(setTag_eq f4).2.2.1, hg3]) hbo4 (by rw [(setTag_eq f4).2.2.2, hg3])
+    (Nat.le_of_eq (by rw [(setTag_eq f4).2.2.1, hg3])) hbo4 (by rw [(setTag_eq f4).2.2.2, hg3])
   -- the jumps of the blocks after the three hops
   have hJ : ∀ k bk (j : Jmp), HoonMap.get g4.blocks k = some bk → j ∈ getJmps bk.fin →
       (k = g2.bo ∧ j.there = g1.bo) ∨ (k = g1.bo ∧ j.there = s.g.bo) ∨ (k = s.g.bo ∧ j.there = t) ∨

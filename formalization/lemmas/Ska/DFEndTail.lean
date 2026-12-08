@@ -31,8 +31,12 @@ at the old top `E`, the new top `E'` at `bo`, the rest `Gs`, the state `s` befor
 * `jmp` (c): every jump goes to a target of `E` or to a label below `bo` outside every soft region (`OutL`), and
   what is live there with the new kills, not killed at `bo` and not defined by `b`, is live at a target of `E`
   it reaches with the old kills (`LiveOut`);
-* `hjt` (d): every target of `E` is reached from a jump target of `b`, or reaches no target of `Gs`;
-* `drop` (e): the goal's entries off its targets are in `E'`'s trees or reached from no target of `Gs`;
+* `hjt` (d): every target of `Gs` that a target of `E` reaches is no entry after the step (`NoEnt`: a jump of `b`
+  or another target of `Gs` reaches it; track O51v: the bomb block of `%0 0` drops a `+fork` kid's target, which
+  hops to the join);
+* `drop` (e): the goal's entries off its targets are in `E'`'s trees or reached only from `NoEnt` targets of `Gs`, or
+  orphans after the step (`OrphA`; track O51v: at 2 of the 180 `%0 0` bombs a node of the dropped lazy is reached
+  from an entry of `Gs`, its register live there after the step);
 * `hent`: every target of `E` is an entry of `E :: Gs`;
 * `soft0`: a stack with no target has no soft entry.
 EXECUTED (scratch `track-o51/u/u4.lean`, log `u4.log`; runner = O51n's `m5.lean` with `tailCk` at the 20 block
@@ -48,10 +52,10 @@ structure TailRun {Γ : Type} (E E' : GEl S Γ) (Gs : List (GEl S Γ)) (s : GenS
     (q < s.g.re ∧ HoonMap.get s.g.cond q = Option.none ∧ NoLiveGs E Gs s q)
   jmp : ∀ j ∈ getJmps b.fin, (j.there ∈ gTgts E.1 ∨ (j.there < s.g.bo ∧ OutL s j.there)) ∧
     LiveOut E E' Gs s b j.there
-  hjt : ∀ t ∈ gTgts E.1, (∃ j ∈ getJmps b.fin, RFrom s.g.blocks j.there t) ∨
-    ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, ¬ RFrom s.g.blocks t t'
+  hjt : ∀ t ∈ gTgts E.1, ∀ e ∈ Gs, ∀ t' ∈ gTgts e.1, RFrom s.g.blocks t t' → NoEnt Gs s b t'
   drop : ∀ x q, TW (gTree E.1) x q → x ∉ gTgts E.1 → TW (elEs E') x q ∨
-    ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x
+    (∀ e ∈ Gs, ∀ t ∈ gTgts e.1, RFrom s.g.blocks t x → NoEnt Gs s b t) ∨
+    OrphA (E' :: Gs) { s.g with re := s.g.re, bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q
   hent : ∀ t ∈ gTgts E.1, GEntry s.g.blocks (E :: Gs) t
   soft0 : (∀ e ∈ E :: Gs, gTgts e.1 = []) → ∀ p c, HoonMap.get s.soft p = some c → False
 
@@ -75,11 +79,11 @@ theorem tailV1 {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {sur : S
 /-- **`tail`'s old top**: a register of its trees stays (the riders' entries), sits at a target of the goal
 (the goal's tree, the riders' roots), or is one of the goal's entries, which `hdrop` places. -/
 theorem tailV3 {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {sur : Sure S} {rs : List (Sure S)} {o : Nat}
-    {P : Nat → Prop}
+    {P : Nat → Nat → Prop}
     (hdrop : ∀ x q, TW (gTree G) x q → x ∉ gTgts G →
-      TW (elEs ((CGoalL.next (ofSure sur) (jmp0 o), rs.map ofSure ++ R, γ) : GEl S Γ)) x q ∨ P x)
+      TW (elEs ((CGoalL.next (ofSure sur) (jmp0 o), rs.map ofSure ++ R, γ) : GEl S Γ)) x q ∨ P x q)
     (x q : Nat) (h : TW (elEs ((G, R, γ) : GEl S Γ)) x q) :
-    TW (elEs ((CGoalL.next (ofSure sur) (jmp0 o), rs.map ofSure ++ R, γ) : GEl S Γ)) x q ∨ x ∈ gTgts G ∨ P x := by
+    TW (elEs ((CGoalL.next (ofSure sur) (jmp0 o), rs.map ofSure ++ R, γ) : GEl S Γ)) x q ∨ x ∈ gTgts G ∨ P x q := by
   obtain ⟨e, he, h1, h2⟩ := h
   rcases List.mem_append.mp he with he | he
   · by_cases hx : x ∈ gTgts G
