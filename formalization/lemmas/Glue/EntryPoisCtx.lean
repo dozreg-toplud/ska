@@ -207,14 +207,23 @@ theorem PoisCtx.rq_mono {bl : Nat → Option Blob} {Rq Rq' : Nat → Option BrFa
     obtain ⟨F0, e0, hle⟩ := hR o F e
     exact fun t v hc => hle t v (h.start o F0 e0 t v hc), h.blk⟩
 
+/-- The block `b` (entry guards `G`) may poison `x` at an edge with the target parameters `par` and the arguments
+`args`: it passes `~` to `x`, or a guarded register reaches `x` (a parameter through its argument, any other
+register as it is).  Only such `x` need their guards at the target (`PoisBlk.edgeNone`, `edgeGuard`). -/
+def PoisEdge (G : Nat → Nat → Bool → Prop) (b : Blob) (par : List Nat) (args : List (Option Nat)) (x : Nat) : Prop :=
+  (x, Option.none) ∈ par.zip args ∨ ∃ q t v, G q t v ∧
+    ((x ∉ par ∧ poisAt b.body (· = q) b.body.length x) ∨
+      ∃ r, (x, some r) ∈ par.zip args ∧ poisAt b.body (· = q) b.body.length r)
+
 /-- **The frame of one block**: its conditions survive more facts and fewer guards at its entry, and targets
-with the same blocks, fewer facts and more guards. -/
+with the same blocks, fewer facts and more guards (track H13: more guards only for the registers the block may
+poison there, `PoisEdge`). -/
 theorem PoisBlk.mono {bl bl' : Nat → Option Blob} {ctx ctx' : Nat → BrFacts} {gd gd' : Nat → Nat → Nat → Bool → Prop}
     {F F' : BrFacts} {G G' : Nat → Nat → Bool → Prop} {b : Blob} (h : PoisBlk bl ctx gd F G b) (hF : FactLe F F')
     (hG : ∀ q t v, G' q t v → G q t v)
     (hT : ∀ j bo bt, (j, bo) ∈ edgeOuts b.fin → bl' j.there = some bt →
       (∃ bt0, bl j.there = some bt0 ∧ bt0.par = bt.par) ∧ FactLe (ctx' j.there) (ctx j.there) ∧
-        ∀ x t v, gd j.there x t v → gd' j.there x t v) :
+        ∀ x t v, gd j.there x t v → PoisEdge G' b bt.par j.args x → gd' j.there x t v) :
     PoisBlk bl' ctx' gd' F' G' b where
   body := fun i p r q t v hp hr hpo hg => hF t _ (h.body i p r q t v hp hr hpo (hG q t v hg))
   fin := fun r q t v hr hpo hg => hF t _ (h.fin r q t v hr hpo (hG q t v hg))
@@ -225,16 +234,18 @@ theorem PoisBlk.mono {bl bl' : Nat → Option Blob} {ctx ctx' : Nat → BrFacts}
       (h.edgeCtx j bo bt0 t v hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 (hc t v hct))
   edgeNone := fun j bo bt x hj hcon hbt hx => by
     obtain ⟨⟨bt0, hbt0, ep⟩, -, hg⟩ := hT j bo bt hj hbt
+    have hpe : PoisEdge G' b bt.par j.args x := Or.inl hx
     rw [← ep] at hx ⊢
     obtain ⟨t, v, hgd, hp⟩ := h.edgeNone j bo bt0 x hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 hx
-    exact ⟨t, v, hg _ _ _ hgd, passFactS_mono (addFact_mono (factAt_mono hF _ _) bo) hp⟩
+    exact ⟨t, v, hg _ _ _ hgd hpe, passFactS_mono (addFact_mono (factAt_mono hF _ _) bo) hp⟩
   edgeGuard := fun j bo bt q t v x hj hg hne hcon hbt hx => by
     obtain ⟨⟨bt0, hbt0, ep⟩, -, hgt⟩ := hT j bo bt hj hbt
+    have hpe : PoisEdge G' b bt.par j.args x := Or.inr ⟨q, t, v, hg, hx⟩
     rw [← ep] at hx ⊢
     have hF' := factAt_mono (addFact_mono hF (some (t, v))) b.body b.body.length
     obtain ⟨t', v', hgd, hp⟩ := h.edgeGuard j bo bt0 q t v x hj (hG q t v hg) (fun e => hne (hF t _ e))
       (consistent_anti hF' hcon) hbt0 hx
-    exact ⟨t', v', hgt _ _ _ hgd, passFactS_mono (addFact_mono hF' bo) hp⟩
+    exact ⟨t', v', hgt _ _ _ hgd hpe, passFactS_mono (addFact_mono hF' bo) hp⟩
 
 /-- The certificate of a static annotation: `F` extends the block's facts, and every register of `P` has a
 guard that `F` tells. -/
@@ -614,14 +625,15 @@ theorem map_fix {f : Nat → Nat} : ∀ {l : List Nat}, (∀ r ∈ l, f r = r) �
 def renOn (D : Nat → Prop) [DecidablePred D] {α : Type} (c : Nat → α) (r : Nat → α) : Nat → α :=
   fun o => if D o then r o else c o
 
-/-- **A block outside `D` whose targets in `D` keep their interface under `f`** (parameters, facts, guards)
-keeps its conditions after the renaming on `D`. -/
+/-- **A block outside `D` whose targets in `D` keep their interface under `f`** (parameters, facts, and the guards
+of the registers the block may poison there, `PoisEdge`; track H13: only those) keeps its conditions after the
+renaming on `D`. -/
 theorem PoisBlk.ren_fixed {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
     {F : BrFacts} {G : Nat → Nat → Bool → Prop} {b : Blob} (H : PoisBlk bl ctx gd F G b) {f : Nat → Nat}
     (hf : Comp.Inj f) {D : Nat → Prop} [DecidablePred D]
     (hB : ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there → ∀ bt, bl j.there = some bt →
       (∀ r ∈ bt.par, f r = r) ∧ (∀ r v, ctx j.there r = some v → f r = r) ∧
-        ∀ x t v, gd j.there x t v → f x = x ∧ f t = t) :
+        ∀ x t v, gd j.there x t v → PoisEdge G b bt.par j.args x → f x = x ∧ f t = t) :
     PoisBlk (renOn D bl fun o => (bl o).map (Comp.renBlob f)) (renOn D ctx fun o => renFacts f (ctx o))
       (renOn D gd (renGd f gd)) F G b := by
   refine H.mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_
@@ -630,12 +642,14 @@ theorem PoisBlk.ren_fixed {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd
   · simp only [if_pos hDj] at hbt ⊢
     obtain ⟨bt0, hbt0, rfl⟩ := Option.map_eq_some_iff.mp hbt
     obtain ⟨hp, hc, hg⟩ := hB j bo hj hDj bt0 hbt0
-    refine ⟨⟨bt0, hbt0, by simp only [Comp.renBlob]; exact (map_fix hp).symm⟩, fun t v e => ?_,
-      fun x t v e => ⟨x, t, (hg x t v e).1, (hg x t v e).2, e⟩⟩
-    obtain ⟨s, rfl, hs⟩ := renF_some (renF_renFacts hf (ctx j.there)) e
-    rw [hc s v hs]; exact hs
+    have hp' : (Comp.renBlob f bt0).par = bt0.par := map_fix hp
+    refine ⟨⟨bt0, hbt0, hp'.symm⟩, fun t v e => ?_, fun x t v e hpe => ?_⟩
+    · obtain ⟨s, rfl, hs⟩ := renF_some (renF_renFacts hf (ctx j.there)) e
+      rw [hc s v hs]; exact hs
+    · rw [hp'] at hpe
+      exact ⟨x, t, (hg x t v e hpe).1, (hg x t v e hpe).2, e⟩
   · simp only [if_neg hDj] at hbt ⊢
-    exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e => e⟩
+    exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e _ => e⟩
 
 /-- One block's conditions read only its body and its end, not its parameters. -/
 theorem PoisBlk.congr {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
@@ -692,7 +706,7 @@ theorem poisCtx_ren_on {bl bl' : Nat → Option Blob} {ctx : Nat → BrFacts} {g
       (gd' := renGd f gd) hf fun j bo hj => ?_).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_) eb ef)
     · have hD' := hD o b hDo hb0 j bo hj
       exact ⟨hDt o b j bo hDo hb0 hj, if_pos hD', rfl⟩
-    · refine ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun x t v e => ?_⟩
+    · refine ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun x t v e _ => ?_⟩
       have hD' : D j.there := by
         obtain ⟨j0, bo0, hj0, rfl, -⟩ := edgeOuts_renFin hj
         exact hD o b hDo hb0 j0 bo0 hj0
@@ -711,7 +725,7 @@ theorem poisCtx_ren_on {bl bl' : Nat → Option Blob} {ctx : Nat → BrFacts} {g
       refine ⟨⟨bt0, hbt0, ep⟩, ?_, ?_⟩
       · show FactLe (renOn D ctx (fun o => renFacts f (ctx o)) j.there) (ctx j.there)
         unfold renOn; rw [if_neg hDj]; exact fun _ _ e => e
-      · intro x t v e
+      · intro x t v e _
         show renOn D gd (fun o x t v => renGd f gd o x t v ∨ XG o x t v) j.there x t v
         unfold renOn; rw [if_neg hDj]; exact e
 
@@ -789,11 +803,12 @@ theorem poisCtx_start {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : N
   obtain ⟨hk, hj⟩ := start_src hst hJ hb
   have T : ∀ j bo bt, (j, bo) ∈ edgeOuts b.fin →
       renView (HoonMap.put (HoonMap.del bs o) 0 start) f j.there = some bt → (∃ bt0, renView bs f j.there = some bt0 ∧ bt0.par = bt.par) ∧
-        FactLe (atStart ctx o j.there) (ctx j.there) ∧ ∀ x t v, gd j.there x t v → atStart gd o j.there x t v :=
+        FactLe (atStart ctx o j.there) (ctx j.there) ∧
+          ∀ x t v, gd j.there x t v → PoisEdge (atStart gd o k) b bt.par j.args x → atStart gd o j.there x t v :=
     fun j bo bt hj' hbt => by
       have x0 := hj j bo hj'
       exact ⟨⟨bt, start_tgt x0 hbt, rfl⟩, by rw [atStart_ne ctx o x0]; exact fun _ _ e => e,
-        by rw [atStart_ne gd o x0]; exact fun _ _ _ e => e⟩
+        by rw [atStart_ne gd o x0]; exact fun _ _ _ e _ => e⟩
   rcases hk with ⟨k0, hbo⟩ | ⟨k0, hbo⟩
   · subst k0
     exact (h.blk o b hbo).mono (by rw [atStart_zero]; exact fun _ _ e => e)
