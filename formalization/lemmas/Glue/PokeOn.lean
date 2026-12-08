@@ -214,7 +214,7 @@ theorem pokeS_soundOn (hC : CompHypOn A lib ref I Rd) (hR : ReachOn A I Rd) (hA 
     have hI' : InvS lib ref st2 := ⟨hl ▸ hI.1.1, hok⟩
     refine ⟨b, A.optimize s, Noun.atom 0, rfl, ?_⟩
     rw [needOf_eqOn hC.toCompStateOn (fun b => hR.now st2 b hI'') hI'' hI', hl, hj, hh]
-    exact (hC.contract st b m s (hR.now st b hI.2) hI.1.1 hr).1
+    exact (hC.contract st b m s (hR.now st b hI.2) hI.1.1 hr).1.toAt
   full_code := by
     intro st s f p st' hI h
     have hI'' : I st' := hR.kept st _ p st' hI.2 (not_jets_full s f) h

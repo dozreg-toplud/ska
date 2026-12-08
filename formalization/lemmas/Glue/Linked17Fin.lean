@@ -105,16 +105,19 @@ structure LinkedLeft (FM : MonoClassH) (FN : NaryClass) : Prop where
     softR (DOf tabOf) long jets hot b false = some s →
     BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s)
   /-- CONTRACT (`FinTabOK.softPess`, word for word): of the optimized soft form at a pessimized
-  finish, at a hint-free nomm. -/
+  finish, at a hint-free nomm.  `BellContractAt` since track S6 (option A2: the fall of
+  `+coerce-soft` calls the bell by subject at the fuel of the whole run; `BellContract` is false at
+  pess0's u4-8 and u5-41, tracks S4, S5). -/
   softPess : ∀ long jets hot b np nm s, TabReach ArP long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
     tabOf.pes long hot b = some np → inlP long jets hot b = some nm → nm.noHint = true →
     softR (DOf tabOf) long jets hot b false = some s →
-    BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s)
-  /-- CONTRACT (`FinTabOK.softHinted`, word for word): of the optimized soft form of a hinted nomm. -/
+    BellContractAt libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s)
+  /-- CONTRACT (`FinTabOK.softHinted`, word for word): of the optimized soft form of a hinted nomm.
+  `BellContractAt` since track S6, as `softPess`. -/
   softHinted : ∀ long jets hot b nm s, TabReach ArP long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
     inlP long jets hot b = some nm → nm.noHint = false →
     softR (DOf tabOf) long jets hot b false = some s →
-    BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s)
+    BellContractAt libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s)
 
 /-- **`FinTabOK` AT THE TABLE MODEL, FROM WHAT IS LEFT** (track K60; track T8: at `F := finT`): the
 hypothesis `hT` of `full17_top` at `T := tabOf`, `F := finT`, from `LinkedLeft` and the hypothesis

@@ -293,7 +293,7 @@ theorem pokeS_sound {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (
     have hI' : InvS lib ref st2 := ⟨hl ▸ hI.1, hok⟩
     refine ⟨b, A.optimize s, Noun.atom 0, rfl, ?_⟩
     rw [needOf_eq A hC hI', hl, hj, hh]
-    exact (hC.contract _ _ _ b m s hI.1 hr).1
+    exact (hC.contract _ _ _ b m s hI.1 hr).1.toAt
   full_code := by
     intro st s f p st' hI h
     simp only [pokeS, Option.bind_eq_some_iff] at h

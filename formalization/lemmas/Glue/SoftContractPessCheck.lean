@@ -111,15 +111,18 @@ def fitsB : Cape → Noun → Noun → Bool
       | Noun.cell dh dt, Noun.cell nh nt => fitsB h dh nh && fitsB t dt nt
       | _, _ => false
 
-/-- On `r4-9`: the subject fits the sock, the plain straight cannot split it, and the pessimized
-straight's run is the oracle's answer to the bell by subject on it (a mark under `O1`, nothing
-under `O0`). -/
-def fallR : Bool :=
-  match decode PessData.p0.d, bellOf (nounOfStr PessData.p0.c.bell), ordOf (nounOfStr PessData.p0.c.np) with
+/-- On the pessimized compile `p` (S4: `r4-9`; S6: `u4-8`, `u5-41` in `Glue/SoftContractFallsCheck.lean`),
+the subject `mkSub fill` of the bell's sock along the pessimized need: it fits the sock, the plain
+straight cannot split it, and the pessimized straight's run is the oracle's answer to the bell by
+subject on it (a mark under `O1`, nothing under `O0`).  `opt` is applied to the pessimized
+straight first (S6: the optimizer; default none). -/
+def fallOf (p : PessData.PessRec) (fill : Noun)
+    (opt : Straight (Compiler.TreapMap Hoon.mugF) → Option (Straight (Compiler.TreapMap Hoon.mugF)) := some) : Bool :=
+  match decode p.d, bellOf (nounOfStr p.c.bell), ordOf (nounOfStr p.c.np) with
   | some d, some b, some np =>
-    match finT PessData.p0.d d (some (b, np)), finT PessData.p0.d d none with
+    match (finT p.d d (some (b, np))).bind opt, finT p.d d none with
     | some c, some c0 =>
-      let s := mkSub (A 0) d.cape d.data np
+      let s := mkSub fill d.cape d.data np
       let O1 : Oracle Unit := ⟨fun st b' m vals _ _ =>
         if b' == b && m && vals == [s] then some (Tone.zero (A 4242), st) else none, fun _ _ _ _ => none⟩
       let O0 : Oracle Unit := ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩
@@ -132,7 +135,7 @@ def fallR : Bool :=
     | _, _ => false
   | _, _, _ => false
 
-#guard fallR
+#guard fallOf PessData.p0 (A 0)
 
 end SccLoop.PessCheck
 end SkaModel

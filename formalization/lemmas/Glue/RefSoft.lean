@@ -218,18 +218,19 @@ structure SoftLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
   /-- I, C, J (track I6): the contract of the code of a hint-free nomm finished with a pessimized
   need, which ends in `+coerce-soft` (`Comp.coerceSoftM`: tries on the entry registers, and the
   bell's own subject version where one is not a cell).  No model of its run and no class has it
-  yet. -/
+  yet.  `BellContractAt` (track S6): the fall calls the bell by subject at the fuel of the whole
+  run, so `BellContract` is false here where a subject of the bell fails a try (tracks S4, S5). -/
   pess : ∀ long jets hot b np nm s, InvB libP long → Tr long jets hot → D.pes long jets hot b = some np →
     D.inl long jets hot b = some nm → nm.noHint = true → softR D long jets hot b false = some s →
-      BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
+      BellContractAt libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
   /-- I, C, J (NEW, track I8; finding F3): THE contract of the n-ary code of a HINTED nomm (the
   nomm of `+inlined` holds a `%11`, a `%12` or a constant `%mean`), pessimized or not.  The n-ary
   contract class (`NaryClass`, `InFragOnH.inFragN`) has no hinted nomm, and neither has the class
   of the soft calls: no class covers this code.  The whole-subject side has the hinted class
-  (`MonoClassH`); its n-ary twin is this leaf. -/
+  (`MonoClassH`); its n-ary twin is this leaf.  `BellContractAt` (track S6), as `pess`. -/
   hinted : ∀ long jets hot b nm s, InvB libP long → Tr long jets hot → D.inl long jets hot b = some nm →
     nm.noHint = false → softR D long jets hot b false = some s →
-      BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
+      BellContractAt libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
   /-- I (G on `D`): the soft code is kept by `+ska-poke`, up to `SameO`. -/
   stable : ∀ (st : PSt) s f r b x, I st → Ar.skaPoke s f st.long st.jets st.hot = some r → InvB libP st.long →
     SoftAt D st.long st.jets st.hot b → softR D st.long st.jets st.hot b false = some x →
@@ -311,7 +312,7 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
           | some np => exact hSo.pess st.long st.jets st.hot b np nm s hI hT hpe hnm hh es
           | none =>
             rcases e0 with e0 | e0
-            · exact hSo.contract st.long st.jets st.hot b nm s hI hT e0 hpe hnm hh es
+            · exact (hSo.contract st.long st.jets st.hot b nm s hI hT e0 hpe hnm hh es).toAt
             · exact absurd hpe e0 }
 
 end Glue

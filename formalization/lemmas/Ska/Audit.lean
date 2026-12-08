@@ -58,7 +58,8 @@ them; each should be `propext`, `Classical.choice` and `Quot.sound` at most. -/
 
 open Formalization.SkaModel
 
-#print axioms interp_fwd
+#print axioms interp_fwd_at
+#print axioms interp_fwd_of_at
 #print axioms interp_bwd
 #print axioms meek
 #print axioms weak
