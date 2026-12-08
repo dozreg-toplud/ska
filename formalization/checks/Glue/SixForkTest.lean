@@ -25,6 +25,13 @@ class at entry-free goals.  Here it is run at every `%6` head of the B harness t
   semantics at BP1's three callees (`[1 0]`, `[1 1]`, `[0 1]`, `semCall`).
 
 No run fails (the counts at each guard), so adding the field excludes no head the class covers.
+
+* **The branches at the kids' goals** (`kidRuns`, for `Comp.tailKeep_of`): `NextG7`'s tag premise
+  `TagOK (rid :: region)` FAILS at the kids' entries at every fork run (they carry the parked block's tag,
+  `copyTag`), so SixHead's `Ha` / `Hb` do not apply at the kids as stated; the branches' `TagCS (rid :: region)`
+  fails at 1,032 of the 5,160 runs per branch (the branch is the call: its `+kern` proxies the kid's block
+  with the outer tag, and `+sect` threads that key); their frames hold at all.
+* **`TailKeep` itself** (`tailKeepB`, SixForkRest's clause): holds at all 5,160 fork runs per env.
 -/
 
 namespace Formalization.SkaModel.SccLoop.BakeDirCheck.SixTest
@@ -106,6 +113,118 @@ def testAtFork (env : CallEnv) (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Comp.G
 /-- Counts of the values 0 .. 11. -/
 def tl12 (l : List Nat) : List Nat := (List.range 12).map fun c => (l.filter (· == c)).length
 
+/-! ## The branches at the kids' goals
+
+At a fork run the branches run at the kids' goals `[[~ lok] ~ [k ofSure [n lok]]]` in the region `rid :: region`
+(`rid` the fork's id), from the states after `+id` and after the no branch.  `+fork` gives the kids the tag of
+the parked block (`copyTag`), which has `region` as a suffix, not `rid :: region`: so `NextG7`'s premise
+`TagOK (rid :: region)` at the kid's entry does not hold, and SixHead's `Ha` / `Hb` do not apply there as
+stated.  What the tail needs of the branches (`Comp.tailKeep_of`) is run here: the kid entry's tag, the
+branch's `TagCS (rid :: region)` (new tags and new `cond` keys' tags in the branches' region), and its frame. -/
+
+/-- `t` has `R` as a suffix (`Comp.Sfx`, decided). -/
+def sfxB (R t : List Nat) : Bool := decide (R.length ≤ t.length) && t.drop (t.length - R.length) == R
+
+/-- `TagOK R` at every entry of `laz`: 0 holds, 1 not. -/
+def tagOKB (R : List Nat) (g : Comp.Gen FM) (laz : Lazy LS) : Nat :=
+  if (entries laz).all fun e => match (HoonMap.get g.tags e.1 : Option (List Nat)) with
+    | some t => sfxB R t | none => true then 0 else 1
+
+/-- `TagCS R g g'` (decided): 0 holds, 1 a new tag off `R`, 2 a new `cond` key's tag off `R`, 3 `drop`. -/
+def tagCSB (R : List Nat) (g g' : Comp.Gen FM) : Nat :=
+  if !((List.range (g'.bo + 2)).all fun k => match (HoonMap.get g'.tags k : Option (List Nat)) with
+    | some t => (HoonMap.get g.tags k : Option (List Nat)) == some t || sfxB R t | none => true) then 1 else
+  if !((List.range (g'.re + 2)).all fun k => match (HoonMap.get g'.cond k : Option (Nat × List Nat)) with
+    | some (_, t) => (match (HoonMap.get g.cond k : Option (Nat × List Nat)) with
+        | some (_, t') => t' == t | none => false) || sfxB R t
+    | none => true) then 2 else
+  if g'.drop != g.drop then 3 else 0
+
+/-- A run's frame at a goal with entries (`frame0`, the result's entries at the goal's labels or new):
+0 holds, 2 `re`/`bo`/`drop`, 3 an old block's `par`/`fin` changed, 4 a new block out of range or jumping past
+`bo`, 5 the jump at an entry, 6 the jump neither the goal's nor new, 7 a result entry neither the goal's nor
+new. -/
+def kidFrame (L : Lazy LS) (th : Jmp) (g0 g1 : Comp.Gen FM) (nex : NextL LS) : Nat :=
+  let blk := fun (g : Comp.Gen FM) (k : Nat) => (HoonMap.get g.blocks k : Option Blob)
+  let glabs := (entries L).map Prod.fst
+  let labs := (entries nex.laz).map Prod.fst
+  if !(decide (g0.re ≤ g1.re) && decide (g0.bo ≤ g1.bo) && g1.drop == g0.drop) then 2 else
+  if !((List.range g0.bo).all fun k => match blk g0 k with
+    | some b => (match blk g1 k with | some b' => b'.par == b.par && b'.fin == b.fin | none => false)
+    | none => true) then 3 else
+  if !((List.range (g1.bo + 2)).all fun k => match blk g1 k with
+    | some b' => (match blk g0 k with
+        | some b => b'.par == b.par && b'.fin == b.fin
+        | none => decide (g0.bo ≤ k) && decide (k < g1.bo)) && (finJumps b'.fin).all fun j => decide (j.there < g1.bo)
+    | none => true) then 4 else
+  if labs.contains nex.th.there then 5 else
+  if !(nex.th == th || decide (g0.bo ≤ nex.th.there)) then 6 else
+  if !(labs.all fun o => glabs.contains o || (decide (g0.bo ≤ o) && decide (o < g1.bo))) then 7 else 0
+
+def getG : CM FM (Comp.Gen FM) := fun g => some (g, g)
+
+/-- At a fork run of a site: the no kid's and the yes kid's `TagOK (rid :: region)` (`tagOKB`), their
+`TagOK region` (`region = []` here: always), the branches' `TagCS (rid :: region)` (`tagCSB`) and frames
+(`kidFrame`); `[10]` when not a fork run, `[11]` no run or not a site. -/
+def kidRuns (env : CallEnv) (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Comp.Gen FM) : List Nat :=
+  match nm with
+  | Nomm.cons (Nomm.n6 c a b) q =>
+    match (do
+        let (hed, tel, o) ← splitL (S := LS) (Map := FM) ⟨L, th⟩
+        let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q []
+        let nex2 ← runLC env Option.none q (CGoalL.next tel nexh.th) []
+        let nex2 ← pastL env.cod nex2 (Nomm.n6 c a b) []
+        pure (nexh, nex2) : CM FM (NextL LS × NextL LS)) g0 with
+    | none => [11]
+    | some ((nexh, nex2), g2) =>
+      if sixPath nexh.laz a b != 2 then [10] else
+      match (do
+          let rCond ← re
+          let (x0, x1) ← forkL ⟨nexh.laz, nex2.th⟩ rCond
+          let rid ← idM
+          let gI ← getG
+          let nex1 ← runLC env Option.none b (CGoalL.next x1.laz x1.th) [rid]
+          let gR ← getG
+          let nex0 ← runLC env Option.none a (CGoalL.next x0.laz x0.th) [rid]
+          pure (rid, x0, x1, gI, nex1, gR, nex0) : CM FM _) g2 with
+      | none => [11]
+      | some ((rid, x0, x1, gI, nex1, gR, nex0), gQ) =>
+        [tagOKB [rid] gI x1.laz, tagOKB [rid] gR x0.laz, tagCSB [rid] gI gR, tagCSB [rid] gR gQ,
+         kidFrame x1.laz x1.th gI gR nex1, kidFrame x0.laz x0.th gR gQ nex0]
+  | _ => [11]
+
+/-- `Comp.TailKeep gF g1 nex.laz (ForkLabs o g.bo)` at a fork run of a site (decided): from the state after
+`+fork` (`gF`) to the head's final state, the blocks at `o`, `bo + 5`, `bo + 6`, `bo + 7` kept, `bo` up,
+`cond` changed only at keys allocated in between (`CondFresh`), no result entry at those labels.  0 holds,
+1 a block changed, 2 `bo`, 3 `cond`, 4 an entry, 10 not a fork run, 11 no run, not a site or not parked. -/
+def tailKeepB (env : CallEnv) (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Comp.Gen FM) : Nat :=
+  match nm with
+  | Nomm.cons (Nomm.n6 c a b) q =>
+    match (do
+        let (hed, tel, o) ← splitL (S := LS) (Map := FM) ⟨L, th⟩
+        let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q []
+        let nex2 ← runLC env Option.none q (CGoalL.next tel nexh.th) []
+        let nex2 ← pastL env.cod nex2 (Nomm.n6 c a b) []
+        pure (nexh, nex2) : CM FM (NextL LS × NextL LS)) g0 with
+    | none => 11
+    | some ((nexh, nex2), g2) =>
+      if sixPath nexh.laz a b != 2 then 10 else
+      match nexh.laz with
+      | Lazy.mk _ [] [(o, _)] =>
+        match (do let rc ← re; forkL (S := LS) (Map := FM) ⟨nexh.laz, nex2.th⟩ rc) g2,
+          runLC (S := LS) (Map := FM) env Option.none (Nomm.n6 c a b) (CGoalL.next nexh.laz nex2.th) [] g2 with
+        | some (_, gF), some (nex, g1) =>
+          let labs := [o, g2.bo + 5, g2.bo + 6, g2.bo + 7]
+          if !(labs.all fun k => (HoonMap.get g1.blocks k : Option Blob) == HoonMap.get gF.blocks k) then 1 else
+          if !(decide (gF.bo ≤ g1.bo)) then 2 else
+          if !(decide (gF.re ≤ g1.re) && (List.range (g1.re + 2)).all fun k =>
+              (HoonMap.get g1.cond k : Option (Nat × List Nat)) == HoonMap.get gF.cond k ||
+                (decide (gF.re ≤ k) && decide (k < g1.re))) then 3 else
+          if ((entries nex.laz).map Prod.fst).any (labs.contains ·) then 4 else 0
+        | _, _ => 11
+      | _ => 11
+  | _ => 11
+
 /-! ## BP1's calling test -/
 
 /-- BP1's callees: `[1 0]` (the harness's), `[1 1]`, `[0 1]`. -/
@@ -140,5 +259,22 @@ def callY (k : Noun) : Nomm := Nomm.n2 (Nomm.n0 3) (Nomm.n1 k) (some (bellOf k, 
 #guard (frames cxEnv [cxY], frames cxEnvT6 [cxY]) =
   ([24, 0, 0, 0, 0, 0, 0, 0, 0, 0], [24, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 #guard semTally (callees.flatMap fun k => semT (envOf k) (callY k)) = ([240, 0, 0, 0, 0, 0, 0, 0, 0, 0], 54)
+
+-- the branches at the kids' goals, at all 5,160 fork runs per env: `NextG7`'s tag premise
+-- `TagOK (rid :: region)` fails at both kids' entries at every one (`copyTag`: the parked block's tag); the
+-- branches' `TagCS (rid :: region)` fails at 1,032 runs each (a `cond` key off it: the branch is the call,
+-- whose `+kern` proxies the kid's block with that tag; `+sect` then threads it), and holds at 4,128;
+-- the branches' frames hold at all of them
+#guard (let rs := six2064.flatMap fun nm => goals0.map fun (L, th, g) => kidRuns cxEnv nm L th g
+  let fk := rs.filter (·.length == 6)
+  (fk.length, (List.range 6).map fun i => tl12 (fk.map fun r => r.getD i 99), rs.length - fk.length)) =
+  (5160, [[0, 5160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 5160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [4128, 0, 1032, 0, 0, 0, 0, 0, 0, 0, 0, 0], [4128, 0, 1032, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [5160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [5160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], 44376)
+
+-- `TailKeep` at `ForkLabs` (SixForkRest's clause) holds at all 5,160 fork runs at `cxEnv` and at `cxEnvT6`
+#guard (tl12 (six2064.flatMap fun nm => goals0.map fun (L, th, g) => tailKeepB cxEnv nm L th g),
+    tl12 (six2064.flatMap fun nm => goals0.map fun (L, th, g) => tailKeepB cxEnvT6 nm L th g)) =
+  ([5160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44376, 0], [5160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44376, 0])
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck.SixTest

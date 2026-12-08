@@ -68,7 +68,7 @@ theorem forkL_park {u : Sure S} {o rc : Nat} {th : Jmp} {g gF : Gen Map} {x0 x1 
       HoonMap.get gF.blocks (g.bo + 6) = some ⟨flattenNeed u.ned, [], Termin.hop (jmp0 (g.bo + 5))⟩ ∧
       HoonMap.get gF.blocks (g.bo + 7) = some ⟨[], [], Termin.brz p (jmp0 (g.bo + 3)) (jmp0 (g.bo + 4))⟩ ∧
       HoonMap.get gF.blocks o = some ⟨[], [], Termin.hop (jmp0 (g.bo + 7))⟩ ∧
-      ∀ k, k < g.bo → k ≠ o → HoonMap.get gF.blocks k = HoonMap.get g.blocks k := by
+      ∀ k, (k < g.bo ∨ g.bo + 8 ≤ k) → k ≠ o → HoonMap.get gF.blocks k = HoonMap.get g.blocks k := by
   unfold forkL at h
   obtain ⟨o0, gA, hA, h⟩ := bind_some h
   obtain ⟨o1, gB, hB, h⟩ := bind_some h
@@ -180,9 +180,16 @@ theorem forkL_park {u : Sure S} {o rc : Nat} {th : Jmp} {g gF : Gen Map} {x0 x1 
   · simpa using r01 y hy
   rotate_right
   · have q0 : k' ≠ g.bo := by omega
-    have q : ∀ j, k' ≠ g.bo + j := fun j => by omega
+    have q1 : k' ≠ g.bo + 1 := by omega
+    have q2 : k' ≠ g.bo + 2 := by omega
+    have q3 : k' ≠ g.bo + 3 := by omega
+    have q4 : k' ≠ g.bo + 4 := by omega
+    have q5 : k' ≠ g.bo + 5 := by omega
+    have q6 : k' ≠ g.bo + 6 := by omega
+    have q7 : k' ≠ g.bo + 7 := by omega
     simp only [Gen.emitted, HoonMap.get_put, Nat.add_assoc, Nat.reduceAdd, Bool.false_eq_true, ↓reduceIte]
-    simp [q0, q, hko]
+    simp [q0, q1, q2, q3, q4, q5, q6, q7, Ne.symm q0, Ne.symm q1, Ne.symm q2, Ne.symm q3, Ne.symm q4,
+      Ne.symm q5, Ne.symm q6, Ne.symm q7, hko]
   all_goals simp only [Gen.emitted, HoonMap.get_put, Nat.add_assoc, Nat.reduceAdd, Bool.false_eq_true,
     ↓reduceIte]
   all_goals simp [jmp0, flattenNeed, r0, r1, r2, r3, r4, r5, r6, r7, hp]
