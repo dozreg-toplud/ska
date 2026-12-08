@@ -89,6 +89,19 @@ theorem DI.nextLt {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ 
     {s : GenSf Map} (d : DI ((CGoalL.next laz th, R, γ) :: Gs) s) : th.there < s.g.bo :=
   d.tgtLt (List.mem_cons_self ..) (List.mem_singleton_self _)
 
+/-- **The state facts the asking steps read** (track C9t: the three premises of `kuStepsGS_DMO`, named as one; KIND:
+state facts of the product `DMO D` before a step; EXECUTED, all three (W28t, W28u: nothing fails; `hcolT` by `colB` in
+`checks/Ska/MeanRunCheck.lean`).  `intoQ` (W28m's `IntoQuiet`): no entry of the goal's tree at a live `%mean` key before
+`+into`; `fromQ`: no quiet one at a `%0` from axis 2 on; `colT`: no soft entry at `+collapse-lazy-atom`'s goal target
+nor from `bo` on. -/
+structure DMOAsk {Γ : Type} (D : List (GEl S Γ) → GenSf Map → Prop) : Prop where
+  intoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
+    LL nex.laz s.g → DMO D ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz)
+  fromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+    2 ≤ ax → DMO D ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there)
+  colT : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+    DMO D ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none
+
 /-- **The steps of `DI` with `MI` and `OS`** (track W28o; was W28n's `kuStepsGS_DIMI`, whose premise `hCopy` is
 now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field through `keepI_and` (and
 `keepI_then` where one of the two is open).  Proved: every field but the premises.  Track W28p: `tail` has no
@@ -118,13 +131,7 @@ last (`o + 1 = bo`), every entry's head is the hop after its key (`HeadNext`, th
 theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Hr : Prop} {Rk : SixRunK S Map} (hD : ∀ Gs s, D Gs s → DI Gs s)
     (hDS : ∀ Gs s, D Gs s → ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo)
-    (Kd : KUStepsGS S Map D (fun _ => []) Ck Hr Rk true)
-    (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
-      LL nex.laz s.g → DMO D ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
-    (hfromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      2 ≤ ax → DMO D ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there))
-    (hcolT : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      DMO D ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none) :
+    (Kd : KUStepsGS S Map D (fun _ => []) Ck Hr Rk true) (hA : DMOAsk (Map := Map) D) :
     KUStepsGS S Map (DMO (Map := Map) D) (fun _ => []) Ck Hr Rk true where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1.1 gx
@@ -142,7 +149,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
     (keepI_ofGXl fun s x s' p e i gx d => ⟨⟨mi_split nex R γ Gs hj s x s' (hD _ _ i.1).rg.drop e i.2.1.1
       (hD _ _ d).nextLt, os_split nex R γ Gs hj s x s' (hD _ _ i.1).rg.drop e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
   into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj)
-    fun s x s' p e i _ d => ⟨mo_into nex axe R γ Gs hj s x s' e i.2.1.1 i.2.1.2 (hintoQ nex axe R γ Gs s hj p i)
+    fun s x s' p e i _ d => ⟨mo_into nex axe R γ Gs hj s x s' e i.2.1.1 i.2.1.2 (hA.intoQ nex axe R γ Gs s hj p i)
       (hD _ _ d).nextLt, bondAll_lift e i.2.2⟩
   simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_simpleNext goal R γ Gs hg s x s' p e i.2.1.1 gx
@@ -158,7 +165,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
       ⟨p.1.1, fun b hb => (p.2 b hb).1⟩, bondAll_lift e i.2.2⟩)
   leaf env sup nm goal region R γ Gs hn hg := keepI_and (Kd.leaf env sup nm goal region R γ Gs hn hg)
     (keepI_ofGXl fun s x s' p e i gx d => ⟨mo_leaf env sup nm goal region R γ Gs hn hg s x s' p e i.2.1.1 i.2.1.2 gx
-      (fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i)) (hD _ _ d).nextLt,
+      (fun ax laz th _ h2 hgl => hA.fromQ ax laz th R γ Gs s h2 (by subst hgl; exact i)) (hD _ _ d).nextLt,
       bondAll_lift e i.2.2⟩)
   hop b laz th R γ Gs hb hj hf := keepI_and (Kd.hop b laz th R γ Gs hb hj hf)
     fun s o s' _ e i _ _ => ⟨⟨mi_hop b laz th R γ Gs hb hj hf s o s' e i.2.1.1,
@@ -187,7 +194,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
   collapse nex R γ Gs := keepI_and (Kd.collapse nex R γ Gs)
     (keepI_ofGXl fun s x s' _ e i _ _ =>
       have W := mo_collapse nex R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
-        (hcolT nex R γ Gs s i)
+        (hA.colT nex R γ Gs s i)
       ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs)
     (keepI_ofGXl fun s x s' p e i _ _ =>
@@ -228,6 +235,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
 #check @bondAll_lift
 #check @bondAll_same
 #check @softSt_headLt
+#check @DMOAsk
 #check @kuStepsGS_DMO
 #print axioms kuStepsGS_DMO
 

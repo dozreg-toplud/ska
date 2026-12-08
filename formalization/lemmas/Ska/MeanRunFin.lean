@@ -424,9 +424,9 @@ theorem fw_coerceLazyLS {fin : List Nat} {L H : Nat} {g0 : Comp.Gen Map} {sf0 : 
 /-! ## `MeanTieAsk` -/
 
 /-- **`DI` and `MI` at the run's end** (track W28v): the run's end of the product `DMO` (`kuStepsGS_DMO`), at the
-result's goal alone.  OPEN: `kurs_run` at `kuStepsGS_DMO` (track C9s: now at `Nw = true` over `D = AndI DI SoftSt`,
-the bundle `kuStepsGS_prod`, with no `hbond`: `BondAll` is a family of the product), which still asks the state facts
-`hintoQ`, `hfromQ`, `hcolT`, `hshutT`.  EXECUTED: `MI` by `checks/Ska/MeanRunCheck.lean` at every sub-run. -/
+result's goal alone.  Track C9t: a THEOREM, `meanRunEnd_of` (`Ska/MeanRunEndOf.lean`): `kurs_run` at `kuStepsGS_DMO`
+over `kuStepsGS_prod` (at `Nw = true`, `D = AndI DI SoftSt`), asking `kuStepsGS_prod`'s run facts and the state facts
+`DMOAsk` (EXECUTED).  EXECUTED: `MI` by `checks/Ska/MeanRunCheck.lean` at every sub-run. -/
 def MeanRunEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
     DI [(nex.goal, ([] : List (Lazy S)), ())] g1 ∧ MI [(nex.goal, ([] : List (Lazy S)), ())] g1
