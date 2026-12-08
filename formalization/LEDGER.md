@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MidKeeps` ASKS THE ARITY; THE STOPPING RELAY AS A STRUCTURAL FACT (track O50r, 2026-12-09, continuation of O50q,
+  `reports-2026-12-09/track-O50r.md`; 1a67fa2c .. 77bca847).  `Compiler.MidKeeps` asks `ArityOK` of the map, supplied by
+  the structural loop through `StInv` (every pass keeps it; `RawLevelOneReads`, `readsLoop_of_robust` take `StInv`;
+  `unaryFacts_of` gets it from `finishLUCH_stInv`, statement unchanged; `TotInv` untouched); `mid_src`, its users and
+  `midGuardTest_of` take `NoLti` and the arity: the reachable-relay cases gone from both premises.  New `MidRelayStop`
+  (STRUCTURAL FACT of the input: a relay where the rewrite of a test side stops dominates no other block reachable after;
+  EXECUTED on the corpus's 73 middle steps, 0 of 101) closes `MidSrcByp`'s first clause by `mid_relay_side` (`MidSrcByp`
+  is its meet clause alone).  `MidCorePass` / `MidCoreAfter` generalized to the chain end `M` (the old clause its
+  empty-chain case; EXECUTED 0 of 9,485 non-relay kids, 0 of 387 relay kids), removing the joined case; `MidGuardRelay`
+  only at a chain end that is a relay (TESTED: 0 of 387 relay-kid guard cores; not proved: `MidRelayStop` needs full
+  domination, the guard gives kept domination).  `full17_linked`: the same four hypotheses.  Axioms [propext,
+  Classical.choice, Quot.sound].
 - `TrimBr` AND `ReadsIn` AT `finishLUCH` THEOREMS FROM TWO RUN FACTS (track HT1, 2026-12-09, beside H14,
   `reports-2026-12-09/track-HT1.md`; 7a2c9d61 .. d513eb57).  New `Glue/MonoTrim.lean`: `trimBr_finishLUCH` from `RunBrH`
   (M: at the `LUFin` state, after the top `+kerf`, the trace hints are bracketed, `BrFrom`, on every block reachable from
