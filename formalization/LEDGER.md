@@ -1902,6 +1902,32 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `+pass` SOUND AT `+mink`; `+leap`'S FILL (track B31, 2026-12-09, continuation of B30, `reports-2026-12-09/track-B31.md`;
+  231897c6 .. 9284c091).  New `Ska/CompGenPass.lean`: `passN_nommF` (by induction on fuel; `[10 …]` through `slot_edit_beside`,
+  `edit_peg`, `editLoop_sound`), `passN_mink`, `passBoth_mink` (on annotated nomms via `nomm_fwd`).  New `Ska/CompGenLeapFill.lean`:
+  `lzS_sem` (one cut: a clean need holds / fits on the product iff the rest does there and `by` on the subject), `leap_parkFill`;
+  `leapLoop_parkAt` / `leap_parkAt` generalized in place over a semantics `F` (`LeapSem`).  `sixNextLC_leapStep` (a step that is not
+  kerf, phase S or fork is `+leap`, the rest at one less fuel, `copyAll`); `TailAnn.annot`; `SixPart.annot` without its purity
+  hypothesis; `ParkSix` / `parkHalfSix` carry the head's annotation `SixAnn` (narrower; B26's execution covers it).  Open: `copyAll`'s
+  frame in `RunOKGen`, the fuel as a parameter of `nextG7_sixKerf` / `nextG7_sixNone` / `SixForkPark`.  `rawNaryD_dirFrag` asks
+  `DirFragDone` (2,238), `ParkSix` (leap runs), `SixForkPark`.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFG`'s `sameS` A THEOREM AT `NeuDF`; `forl` FALSE AS A SEPARATE STEP (track O51w, 2026-12-09, continuation of O51v,
+  `reports-2026-12-09/track-O51w.md`; 8e1b6dcd .. a8cf9be1).  New `Ska/DFEndSame.lean`: `dfGS_sameS` at `Nw = true`, any `Rq` with
+  `SoftPot`, at a new class `NeuDF` (steps keeping the blocks below `bo` and `cond`, new blocks defining only fresh registers);
+  the six steps `same` sees are in it (`neuDF_re`, `neuDF_idM`, `neuDF_getCond`, `neuDF_setTag`, `neuDF_doneBlocks`,
+  `neuDF_needOrdAllocRegs`); `kuStepsGS_of`'s `hsame` is at `NCR`, which admits steps that break `DFG`: a CALCULUS narrowing by
+  `NeuDF` is needed (fit checked in scratch at `NCR ∧ NeuDF`); `DFG` held at all 526 `+set-tag` steps.  EXECUTED: `forl` FALSE as a
+  separate step (`DFOrph` holds before and fails after at 60 of 118 `+forl` steps, exactly where `r` is `+collapse-lazy-atom`'s fresh
+  register: the join defines it); after the `%clq` / `%eqq` tail `DFG` holds at 118 of 118: a CALCULUS ask (merge `+forl`, the `+re`
+  and that tail into one step).  `LeafRun.axis` held at 9,686 of 9,686 `%0 ax` leaves (9,110 `%next`, 360 `%pick`, 216 `%done`).
+  `DFG`: 16 of 18 (open: `forl`, `sect`, both calculus asks).  Axioms [propext, Classical.choice, Quot.sound].
+- `TailKeep` A THEOREM (`tailKeep_run`) (track BF4, 2026-12-09, continuation of BF3, `reports-2026-12-09/track-BF4.md`; b311475b ..
+  a4dbef9a).  `tailKeep_run` from the branches in `KidG7` and the test in `NextGC0` (both executed by BF3); `HopKeep` (`up`, `clear`,
+  `put`, `trans`, `mono`: `+sect`'s threading keeps every block's label and hop target, the parameters except at the join);
+  `sectThread_frame` / `sect_frame` extended in place; `tailKeep_of` builds the test's `PremG` itself (`UpBelow`, `Clear` through
+  `+sect`, the `%brn` block, `+lazy-shut`'s `+kern`).  `SixForkRest` (now in `Ska/SixForkRunTail.lean`) asks the run's own clauses,
+  the witness, `KidFronts`; `runG7_sixFork` takes `KidG7` (`Ka`, `Kb`) and the test (`Hc`).  `KidFronts` needs the B line's kid
+  class with `RunOKGen` in it.  Axioms [propext, Classical.choice, Quot.sound].
 - `NaryFacts`, `callee` AND `hO`'S USE FROM ONE BUNDLE `NaryRunFacts` (track L2, 2026-12-09, glue from MAP1, report in the
   coordinator's notes; 3a786ba7 .. 8b551510).  New `Glue/NaryFactsOf.lean`: `NaryRunFacts F W` (`RunGlobals`: `RunCondAt`,
   `DISectCount CondCk`, `DMOAsk (AndI DI SoftSt)`, `MidKeeps (RobustKids N)`; `FinRunFacts` at every finish of `F` at a `W` state:
