@@ -41,9 +41,9 @@ def GBlind {Γ σ : Type} (I : List (GEl S Γ) → σ → Prop) : Prop :=
     I ((g, R, γ') :: Gs) s
 
 /-- **The laws of the product** by conjunction: `enter` and `reset` take the first's ghost, which the
-second does not read at the top (`GBlind`).  Track C9x: at the first's frame predicate `Fr`. -/
-theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} (F1 : GFam I1 Fr)
-    (F2 : GFam I2) (B2 : GBlind I2) : GFam (AndI I1 I2) Fr where
+second does not read at the top (`GBlind`).  Track C9x: at the first's frame predicate `Fr`; track C15: and frame law `Fl`. -/
+theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (F1 : GFam I1 Fr Fl)
+    (F2 : GFam I2) (B2 : GBlind I2) : GFam (AndI I1 I2) Fr Fl where
   perm s hp h := ⟨F1.perm s hp h.1, F2.perm s hp h.2⟩
   swap s h := ⟨F1.swap s h.1, F2.swap s h.2⟩
   shelve s h := ⟨F1.shelve s h.1, F2.shelve s h.2⟩
@@ -51,8 +51,8 @@ theorem gFam_and {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Fr : 
   enter s h := by
     obtain ⟨γ, h1⟩ := F1.enter s h.1
     obtain ⟨_, h2⟩ := F2.enter s h.2
-    exact ⟨γ, h1.imp fun h1 => ⟨h1, B2 s h2⟩⟩
-  leave s h := ⟨F1.leave s (h.imp And.left), F2.leave s h.elim.2⟩
+    exact ⟨γ, h1.imp fun h1 => h1.imp fun h1 => ⟨h1, B2 s h2⟩⟩
+  leave s h := ⟨F1.leave s (h.imp (FlAnd.imp And.left)), F2.leave s h.elim.elim.2⟩
   reset s h := by
     obtain ⟨γ, h1⟩ := F1.reset s h.1
     exact ⟨γ, h1, B2 s h.2⟩
