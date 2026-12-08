@@ -2,6 +2,7 @@ import lemmas.Ska.RunFamProd
 import lemmas.Ska.MeanRunStep
 import lemmas.Ska.TieKeepFork
 import lemmas.Ska.MeanRunAsk
+import lemmas.Ska.MeanRunBond
 
 /-!
 # `MI` with `DI` as one family (track W28n)
@@ -77,7 +78,9 @@ the label emitted just before, where `MI.noMeanAt` gives it; the field does not 
 `hcolT` (no soft entry at the collapse's label, the goal's target or the fresh `bo`: its source there is the
 collapsed register, a register of the asked need, so an ask there would break `SrcOut`).  Track W28t: `mede`
 has no step premise (`mo_mede`: the loop of `+mede` keeps `MW` between its steps, because a kept `%mean` root is
-at a PURE path of the looked-at need, `MedeP`); it reads `hbond`. -/
+at a PURE path of the looked-at need, `MedeP`); it reads `hbond`.  Track W28u: `softBond` and `meanBond` have no
+step premise (`mo_softBondK` from `hbond`, `mo_meanBondK`; `MeanRunBond.lean`): `MI.elt` (every entry label of
+the stack below `bo`) puts no old entry at the moved entry's new key. -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
@@ -88,16 +91,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
       DMO ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none)
     (hshutT : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
       DMO ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s → ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2)
-    (hbond : ∀ (Gs : List (GEl S Γ)) (s : GenSf Map), DMO Gs s → ∀ k, Bonded s.soft k)
-    (hsoftBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz)
-        (Comp.softBond (Map := Map) nex region) noD (softX fun _ => [])
-        (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs)))
-    (hmeanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
-      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-      KeepI GenSf.g (DMO ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
-        (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD
-        (softX fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs))) :
+    (hbond : ∀ (Gs : List (GEl S Γ)) (s : GenSf Map), DMO Gs s → ∀ k, Bonded s.soft k) :
     KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx
@@ -162,9 +156,9 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
     fun s t s' _ e i _ d => mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1 i.2.2
       (sect_tie i.2.1.lab e) ⟨d.tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
         d.tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩
-  softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (hsoftBond nex region R γ Gs hj)
+  softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (mo_softBondK hbond nex region R γ Gs)
   meanBond prol b subNed t aux region R γ Gs := keepI_and (Kd.meanBond prol b subNed t aux region R γ Gs)
-    (hmeanBond prol b subNed t aux region R γ Gs)
+    (mo_meanBondK prol b subNed t aux region R γ Gs)
   mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj)
     (keepI_ofGXl fun s x s' _ e i _ _ => mo_mede th som laz R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
   leap laz rest q r bys th R γ Gs s h i := ⟨Kd.leap laz rest q r bys th R γ Gs s h i.1,
