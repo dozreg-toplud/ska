@@ -1,4 +1,5 @@
 import lemmas.Glue.SoftContractFallEntry
+import lemmas.Glue.SoftContractFallFrame
 import lemmas.Ska.DefFirstRunCoerce
 import lemmas.Ska.RawStSoftEmit
 
@@ -333,6 +334,28 @@ def PlainFrame (lib : Lib) (g : Comp.Gen Map) (ned : Need) (o : Nat) : Prop :=
     HoldsN ned R1 x → HoldsN ned R2 x →
     goJ lib O c1 gul st R1 t (jmp0 o) = goJ lib O c2 gul st R2 t (jmp0 o)
 
+/-- (track S12) **The static facts that give `PlainFrame`** (kind C: facts of the compile state, decidable;
+EXECUTED, `softrun.py --state` `ent` `jlt` `live`, 0 failures at the 112 pessimized finishes of the
+registered corpus and the 10 of `pess0`): the entry `o` a label below `bo`, every jump below `bo`
+(`JmpLt`, a field of `PesOpen`), and every register live at `o` in the unproxied blocks a register of
+the code's need `ned`. -/
+def PlainLive (g : Comp.Gen Map) (ned : Need) (o : Nat) : Prop :=
+  o < g.bo ∧ JmpLt g ∧ ∀ y, Live (unpM g) o y → NMem ned y
+
+/-- (track S12) **`PlainFrame` IS A THEOREM** of the static facts `PlainLive` (`goJ_live`, the frame by
+liveness: the registers that hold the subject as `ned` asks agree on every register live at `o`). -/
+theorem plainFrame_of {lib : Lib} {g : Comp.Gen Map} {ned : Need} {o : Nat} (h : PlainLive g ned o) :
+    PlainFrame lib g ned o := by
+  intro σ O st t gul c1 c2 R1 R2 x h1 h2 H1 H2
+  refine goJ_live (bl := unpM g) (bo := g.bo) ?_ h.1 (fun k hk => by rw [h1 k hk, unpM, get_mapVals]; rfl)
+    (fun k hk => by rw [h2 k hk, unpM, get_mapVals]; rfl) (fun y hy => holdsN_get ned H1 H2 (h.2.2 y hy))
+  intro k b j hb hj
+  rw [unpM, get_mapVals] at hb
+  obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+  simp only [renBlob, getJmps_renFin, List.mem_map] at hj
+  obtain ⟨j0, hj0, rfl⟩ := hj
+  exact h.2.1 k b0 j0 hb0 hj0
+
 /-- **`PassRun` AS A THEOREM over the state the final pass leaves** (S10 7.1): the straight `c'` that
 `+to-straight` makes of what `+coerce-soft` returns and the plain straight `c0` it makes of the state
 before (`(finish ~)`) run alike at every subject both needs split: (a) both entries by `fallEntry_of`,
@@ -376,11 +399,12 @@ end Pass
 section Fin
 variable {S : Type} [HoonSet S]
 
-/-- **`PlainFrame` at the final pass** (kind C; OPEN; EXECUTED through `PassRun`, `softrun.py --pass`): the
-plain code's frame at the state the final pass hands to `+to-straight` at `~` (after the run, the input
-need, `+coerce-lazy`, `+soft-done` and the baked immediates; the stages of `RunLFSt`), at its entry and
-the bake of its input need. -/
-def PassFrame (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+/-- **`PlainLive` at the final pass** (kind C; OPEN; EXECUTED, `softrun.py --state` `ent` `jlt` `live`, 0
+failures; track S12: it was `PlainFrame` there, executed through `PassRun`, now a theorem of this,
+`plainFrame_of`): the static facts of the state the final pass hands to `+to-straight` at `~` (after the
+run, the input need, `+coerce-lazy`, `+soft-done` and the baked immediates; the stages of `RunLFSt`),
+at its entry and the bake of its input need. -/
+def PassFrame (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (tapS : Compiler.TreapMap Hoon.mugF SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd)
     (less : Cape) (bake : Need → Need × List (Nat × Noun)) : Prop :=
   ∀ nex g1 nedFinal g2 u g3 g3' u' g4,
@@ -390,14 +414,14 @@ def PassFrame (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
     softDone softEmit tapS g3 = some g3' →
     addOps nex.th.there ((bake nedFinal).2.map fun (r, v) => Pole.imm v r) g3' = some (u', g4) →
-    PlainFrame lib g4 (bake nedFinal).1 nex.th.there
+    PlainLive g4 (bake nedFinal).1 nex.th.there
 
 /-- **F1 at the final pass on treaps**: the straight `finishLFCS2` makes at a pessimized need runs as
 `FallRun` says at the need of the same finish at `~` (the code's need: the bake of a need of shape `ord`,
 track S10), given the run's end
 (`DFRunEnd`, the named premise of the `DefFirst` line: here only its `unp` field, `+coerce-lazy`'s
 `re` and `cond` through `dfStages_coerce`) and `BakeRegs` of the bake; and (track S11) `PassRun` of
-the finish at `~` and this one from the plain code's frame `PassFrame` (kind C, open). -/
+the finish at `~` and this one from the static facts `PassFrame` of the final state (kind C, open, executed; track S12: they give the plain code's frame, `plainFrame_of`). -/
 theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {b : Bell} {np : NeedOrd}
     {c' : Straight (Compiler.TreapMap Hoon.mugF)}
@@ -407,7 +431,7 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
         finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
         c0.need = needToOrd ned) ∧ (∃ nedF : Need, needToOrd nedF = ord ∧ ned = (bake nedF).1) ∧
       FallRun lib b (needToOrd ned) c' ∧
-      (PassFrame (S := S) lib env snd Compiler.TreapMap.tap nm ord less bake →
+      (PassFrame (S := S) env snd Compiler.TreapMap.tap nm ord less bake →
         ∀ c0 : Straight (Compiler.TreapMap Hoon.mugF),
         finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
         PassRun lib b c0 c') := by
@@ -427,8 +451,8 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
     h1 h2 h3 h4 h5)
   obtain ⟨⟨ρ0, D0⟩, -⟩ := (runLFSt_treap (S := S) (bake := bake) (pes := Option.none) nex g1 nedF g2 u g3 g3' u' g4
     h1 h2 h3 h4 h5)
-  have PF := fun (F : PassFrame (S := S) lib env snd Compiler.TreapMap.tap nm ord less bake) =>
-    F nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5
+  have PF := fun (F : PassFrame (S := S) env snd Compiler.TreapMap.tap nm ord less bake) =>
+    plainFrame_of (lib := lib) (F nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
   have hc0 : ∀ c0 : Straight (Compiler.TreapMap Hoon.mugF),
       finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
       toStraightF g4.cond g4.blocks (bake nedF).1 nex.th.there = some c0 := fun c0 h0 => by
@@ -491,6 +515,9 @@ end Fin
 #print axioms fallRun_of_start
 #print axioms fallRun_finishLFCS2_treap
 #check @PlainFrame
+#check @PlainLive
+#check @plainFrame_of
+#print axioms plainFrame_of
 #check @passRun_of
 #print axioms passRun_of
 

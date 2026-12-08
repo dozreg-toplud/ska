@@ -101,6 +101,12 @@ registered (25 cases, --pre)   112 (56, each 2x)  66 (33)      0 failures of the
                                                                u5-41 0x4409.0a57 included)
    blocks of g' up to 1,022, cond keys up to 21 (registered); the controls fail, so hu (restricted to the new
    blocks) and acyc (a rank other than id) test what they say
+   track S12: the same runs, the static facts `PlainLive` (Glue/SoftContractFallState.lean) at g: ent (the entry
+   o a label below bo-gen), jlt (every jump of g below bo-gen), live (every register live at o in the blocks of g
+   unproxied by cond of g a register of ned.bak); control livep (live on the PROXIED blocks)
+corpus                         finishes   ent jlt live   livep    registers live at o (max, total, finishes with none)
+registered (25 cases, --pre)   112        0 failures      76 no    25, 920, 0
+--set pess0                     10        0 failures       6 no    13, 88, 0
 
 == track S11 (2026-12-09): PASSRUN (Glue/SoftContractFallLeaf.lean) EXECUTED: --pass (the plain `(finish ~)` and the
    pessimized straight of the same final state, RAW, run from block 0 at subjects both needs split, under a recording

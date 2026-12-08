@@ -1720,12 +1720,17 @@ answers, `runLCS2_done_some`), at the table's shape `ordT`, which by RUNAGREE (`
 the collapse of that very run (`doneRun_col`); `CovNode` is `covNode_of_run`, `+soft-done` as in
 `memFinS2_of`; at a pessimized `c` the pessimized need is the join of `+bake-need-ord` of `ordT` with
 the entry before (`tabPes_kept`, `tabNn_ord`, SUREOF `tabDone_sureOf`), which covers it
-(`kept_covers`), and is `OrdAlloc` (`tabOf_need_inv`). -/
+(`kept_covers`), and is `OrdAlloc` (`tabOf_need_inv`).  (Track S12: at any `pes` that is `~` or the table's,
+`hpes` vacuous at `~`: the finish of the same final pass at `~`, the plain straight, answers too; the old
+statement, `softR` answers, is the instance at the table's `pes`, `softR_of_finish`.) -/
 theorem softAns_tab {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))
     (hax : ∀ b e, FinMap.get L.code b = some e → NoAx0 e.nomm) {c : Bell} (hk : ∃ e, FinMap.get L.code c = some e)
-    (hL1 : doneT L c = false → FinalStillT L c) :
-    ∃ s, softR (DOf tabOf) L j (A 0) c false = some s := by
+    (hL1 : doneT L c = false → FinalStillT L c) {pes : Option (Bell × NeedOrd)}
+    (hpes : pes = Option.none ∨ pes = (tabOf.pes L (A 0) c).map fun np => (c, np)) :
+    ∃ cape data nm s, c.less = Sock.mk cape data ∧ inlP L j (A 0) c = some nm ∧
+      finishLFCS2 (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j (A 0) c false) (snP L) TreapMap.tap nm
+        (ordT L c) cape (fun n => bakeNeed n (Sock.mk cape data)) pes = some s := by
   obtain ⟨v, hv⟩ := codeOf_key hFL hk
   obtain ⟨cape, data, hl⟩ : ∃ cape data, c.less = Sock.mk cape data := by
     cases h : c.less with
@@ -1759,8 +1764,10 @@ theorem softAns_tab {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI :
     cases hl
     rfl
   obtain ⟨s, hs⟩ := finishLFCS2_of (bake := fun n => bakeNeed n c.less)
-    (pes := (tabOf.pes L (A 0) c).map fun np => (c, np)) hpre hTc Raw.softDoneSt_treap h1 h2 hcov hent hsd
+    (pes := pes) hpre hTc Raw.softDoneSt_treap h1 h2 hcov hent hsd
     (fun b np hpe => by
+      rcases hpes with rfl | rfl
+      · cases hpe
       obtain ⟨np', hnp', hbn⟩ := Option.map_eq_some_iff.1 hpe
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hbn
       refine ⟨?_, tabOf_need_inv entKeep_alloc L (A 0) c _ (tabNeed_of_pes L (A 0) hnp'),
@@ -1770,19 +1777,33 @@ theorem softAns_tab {L : LongB FinMap} {j : Noun} (hC : CodeClosed L.code) (hI :
       rw [hbk, hkp, tabNn_ord hl hinl henv fun nex g1 hrun => tabDone_sureOf hC hI hT hFL hana hax hk hl henv hinl
         hrun cape, hcape]
       exact kept_covers _ p cape (canon_of_ordAlloc (SccLoop.ordAlloc_bakeNeedOrd _ _)))
-  refine ⟨s, ?_⟩
+  rw [hl] at hs
+  exact ⟨cape, data, nm, s, hl, hinlP, hs⟩
+
+open Comp in
+/-- (track S12) **`softR` answers what the finish at the table's `pes` answers** (the converse of
+`softR_finish`), at a key. -/
+theorem softR_of_finish {L : LongB FinMap} {j h : Noun} {c : Bell} {s : Straight (TreapMap mugF)}
+    (hk : ∃ e, FinMap.get L.code c = some e)
+    (H : ∃ cape data nm, c.less = Sock.mk cape data ∧ inlP L j h c = some nm ∧
+      finishLFCS2 (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j h c false) (snP L) TreapMap.tap nm
+        (ordT L c) cape (fun n => bakeNeed n (Sock.mk cape data)) ((tabOf.pes L h c).map fun np => (c, np)) =
+        some s) :
+    softR (DOf tabOf) L j h c false = some s := by
+  obtain ⟨cape, data, nm, hl, hinl, hs⟩ := H
   obtain ⟨e0, he0⟩ := hk
   have hreal : realOf L.code c = some e0.nomm := by
     show (Treap.get L.code c).map (·.nomm) = _
     rw [show Treap.get L.code c = some e0 from he0]
     rfl
+  rw [← hl] at hs
   unfold softR
   simp only [Bool.false_eq_true, if_false]
   split
   · rename_i cape' data' hl'
     rw [hl] at hl'
     cases hl'
-    rw [hreal, Option.bind_some, show (DOf tabOf).inl L j (A 0) c = some nm from hinlP, Option.bind_some]
+    rw [hreal, Option.bind_some, show (DOf tabOf).inl L j h c = some nm from hinl, Option.bind_some]
     exact hs
   · rename_i hl'
     rw [hl] at hl'
@@ -2105,8 +2126,9 @@ theorem callee_tab {long : LongB FinMap} {jets : Noun} {b : Bell} {m : Bool}
     Comp.CalleeNeeds ((DOf tabOf).env long jets (A 0) b m) (refN ArP (refS (DOf tabOf)) long jets (A 0)) :=
   callee_of (fun c nd hr hn => by
       have hk := tabNeed_key long (A 0) hn
-      obtain ⟨s, hs⟩ := softAns_tab (j := jets) hC hI hT hFL hana hax hk (finalStillT_tab hC hI hT hFL hana hax c)
-      exact refS_some_of_softR hs)
+      obtain ⟨cape, data, nm, s, H⟩ := softAns_tab (j := jets) hC hI hT hFL hana hax hk
+        (finalStillT_tab hC hI hT hFL hana hax c) (Or.inr rfl)
+      exact refS_some_of_softR (softR_of_finish hk ⟨cape, data, nm, H⟩))
     (fun c s hr hs => optTotal_refS hs (hN c s hr hs))
     (fun c nd s _ hn hp hs => needNew_tab hC hI hT hFL hana hax c nd s hn hp hs)
 
@@ -2117,6 +2139,7 @@ theorem callee_tab {long : LongB FinMap} {jets : Noun} {b : Bell} {m : Bool}
 #check @tabPes_kept
 #check @tabNeed_key
 #check @softAns_tab
+#check @softR_of_finish
 #check @callee_tab
 #check @tabMem_pre
 #check @memDoneMS2_some
