@@ -184,7 +184,7 @@ theorem nodeW1_kern (o r : Nat) (Src : Nat × Lazy S → Prop) (lo : Nat) (hr : 
     refine ⟨fun _ => [], noAsk, ⟨le1, fun y hy => absurd rfl hy, rfl, rfl, prep_nil _,
       fun k d hd => by simp [defsOf] at hd, fun k y hy => hy.elim, fun e he y hy => ?_,
       fun e he => absurd he List.not_mem_nil, fun _ _ _ hp => absurd hp List.not_mem_nil⟩, ReqGrow.refl _ s.soft⟩
-    rw [List.mem_singleton] at he; subst he
+    rw [if_pos rfl, List.mem_singleton] at he; subst he
     have := L.old y hy; rw [en] at this; exact this.elim
   rw [if_neg en] at h2
   obtain ⟨src, s2, h3, h4⟩ := cms_bind_some h2
@@ -252,7 +252,7 @@ theorem nodeW1_kern (o r : Nat) (Src : Nat × Lazy S → Prop) (lo : Nat) (hr : 
       split at hp
       · rw [List.mem_singleton] at hp; subst hp; exact h5 hn
       · cases hp
-    · rw [List.mem_singleton] at he; subst he
+    · rw [if_pos rfl, List.mem_singleton] at he; subst he
       exact Or.inr (Or.inr ⟨(src, ned), by simp, L.old y hy⟩)
     · (try dsimp only at hp)
       split at hp
@@ -316,7 +316,7 @@ theorem nodeW1_kern (o r : Nat) (Src : Nat × Lazy S → Prop) (lo : Nat) (hr : 
       · rename_i ek; subst ek
         rw [rA y hy]; exact Or.inr (by rw [hcd]; exact hsrcE)
       · exact hy.elim
-    · rw [List.mem_singleton] at he; subst he
+    · rw [if_pos rfl, List.mem_singleton] at he; subst he
       exact Or.inl (by rw [if_pos rfl]; exact cA y (L.old y hy))
 
 /-- **The registers of a goal's lazy tree are below `re`** (`DFSide.vlt`), at any root label. -/
