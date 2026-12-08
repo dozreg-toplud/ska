@@ -74,16 +74,21 @@ theorem SoftSese.reent {bl : Map Blob} {e e' o : Nat} {c : SoftCall} (h : SoftSe
   ⟨h.head, h.hd, he, h.into, h.plain⟩
 
 /-- **`hforkSure` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51m): see the header.  Premise beyond
-the field: `hent`, the old top's target an entry (as `dfG_hop`; EXECUTED, `track-o51/m/m2.lean`, 616 of 616). -/
+the field: `hent`, the old top's target an entry (as `dfG_hop`; EXECUTED, `track-o51/m/m2.lean`, 616 of 616).
+Track O51o: the kids are `mk x.2.i F Bd`, whose entries carry `laz`'s registers at `laz`'s entry labels (`hE`), so
+`hn` is gone: at `F = Bd = []` under the field's `hn` it is the field (`tw_entries_none`, the `example` below); at
+`F, Bd = laz.fork, laz.bond` it is the root step of `+fork` (`forkLoop`'s `+fork-sure`), the kids' trees before
+the islands. -/
 theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)) (hn : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true)
+    (Gs : List (GEl S Γ)) (F : List (ForkE S)) (Bd : List (Nat × Lazy S))
+    (hE : ∀ x q, TW (entries (mk Sure.bunt F Bd)) x q ↔ TW (entries laz) x q)
     (s : GenSf Map) (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
     (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
     (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there) :
-    DFG ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+    DFG ((CGoalL.next (mk x.2.1 F Bd) (jmp0 x.1.1), [], γ) :: (CGoalL.next (mk x.2.2 F Bd) (jmp0 x.1.2), [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' ∧
-      DFSide ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+      DFSide ((CGoalL.next (mk x.2.1 F Bd) (jmp0 x.1.1), [], γ) :: (CGoalL.next (mk x.2.2 F Bd) (jmp0 x.1.2), [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' := by
   -- the step: `L`, `L + 1` taken, then `+fork-sure`
   unfold forkSureO at e
@@ -144,43 +149,36 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
     · simp only [getJmps, List.mem_singleton] at hj; subst hj; exact Or.inr (Or.inl ⟨by omega, by omega, rfl⟩)
     · simp only [getJmps, List.mem_singleton] at hj; subst hj; exact Or.inr (Or.inr ⟨rfl, rfl⟩)
   -- the trees of the old and the new stack
-  have hnoE : ∀ x q, ¬ TW (entries laz) x q := fun x q ⟨e, he, _, hq⟩ => by
-    have he' : e ∈ entries (mk Sure.bunt laz.fork laz.bond) := by rw [entries_mk]; exact he
-    rw [allE_noneL _ 0 hn e (List.mem_cons_of_mem _ he')] at hq
-    cases hq
+  -- the kids keep `laz`'s entries (`hE`): the trees at the old entries are the same before and after
   have hO : ∀ x q, q ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x ↔
-      (x = th.there ∧ q ∈ flattenNeed laz.sure.ned) ∨ TW (fEs R th.there) x q ∨ q ∈ elsV Gs x := fun x q => by
-    rw [mem_elsV_cons, elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs, tw_treeEs]
-    constructor
-    · rintro (((h | h) | h) | h)
-      · exact Or.inl h
-      · exact absurd h (hnoE x q)
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr h)
-    · rintro (h | h | h)
-      · exact Or.inl (Or.inl (Or.inl h))
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr h
-  have hK : ∀ x q, q ∈ elsV ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-      (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x ↔
-      (x = s.g.bo ∧ NMem p0.ned q) ∨ (x = s.g.bo + 1 ∧ NMem p1.ned q) ∨ TW (fEs R th.there) x q ∨
+      (x = th.there ∧ q ∈ flattenNeed laz.sure.ned) ∨ (TW (entries laz) x q ∨ TW (fEs R th.there) x q) ∨
         q ∈ elsV Gs x := fun x q => by
+    rw [mem_elsV_cons, elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs, tw_treeEs]
+    simp only [or_assoc]
+  have hK : ∀ x q, q ∈ elsV ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+      (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x ↔
+      (x = s.g.bo ∧ NMem p0.ned q) ∨ (x = s.g.bo + 1 ∧ NMem p1.ned q) ∨
+        (TW (entries laz) x q ∨ TW (fEs R th.there) x q) ∨ q ∈ elsV Gs x := fun x q => by
+    have hm : ∀ (sr : Sure S) x q, TW (entries (mk sr F Bd)) x q ↔ TW (entries laz) x q := fun _ => hE
     rw [mem_elsV_cons, mem_elsV_cons, mem_elsV_cons, elEs_nextF, elEs_nextF, elEs_nextF]
     simp only [fEs, List.flatMap_cons, List.flatMap_nil, List.append_nil, tw_append, tw_treeEs, entries_ofSure,
-      tw_nil, or_false, ← mem_flatten]
+      tw_nil, or_false, ← mem_flatten, hm]
     rw [← fEs]
     have hbn : ∀ q, q ∉ flattenNeed (ofSure (Sure.bunt : Sure S)).sure.ned := fun q h => by
       simp [ofSure, Sure.bunt, flattenNeed] at h
     constructor
-    · rintro (h | h | (h | h) | h)
+    · rintro ((h | h) | (h | h) | (h | h) | h)
       · exact Or.inl h
+      · exact Or.inr (Or.inr (Or.inl (Or.inl h)))
       · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (Or.inl (Or.inl h)))
       · exact absurd h.2 (hbn q)
-      · exact Or.inr (Or.inr (Or.inl h))
+      · exact Or.inr (Or.inr (Or.inl (Or.inr h)))
       · exact Or.inr (Or.inr (Or.inr h))
-    · rintro (h | h | h | h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h)
+    · rintro (h | h | (h | h) | h)
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr (Or.inl (Or.inl h))
+      · exact Or.inl (Or.inr h)
       · exact Or.inr (Or.inr (Or.inl (Or.inr h)))
       · exact Or.inr (Or.inr (Or.inr h))
   -- the soft entries' structural facts at the new blocks, from every new target
@@ -205,8 +203,8 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
     · exact hth.reent ⟨fun h => absurd (hreg _ ((hR _).mp h)) (by omega), by omega, by omega⟩
     · exact hth.reent ⟨fun h => absurd (hreg _ ((hR _).mp h)) (by omega), by omega, by omega⟩
   -- the new stack's targets
-  have hT : ∀ e ∈ ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-      (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs :
+  have hT : ∀ e ∈ ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+      (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs :
         List (GEl S Γ)), ∀ t ∈ gTgts e.1,
       t = th.there ∨ (∃ e ∈ Gs, t ∈ gTgts e.1) ∨ t = s.g.bo ∨ t = s.g.bo + 1 := fun e he t ht => by
     simp only [List.mem_cons] at he
@@ -315,8 +313,8 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
         | step hb hj _ ih => exact fun ha => ih (hajb _ _ _ ha hb hj)
     have hrold : ∀ a y, RFrom (mapVals (augBlob (keysTo s.g.cond)) bl) a y → RFrom s.g.blocks a y :=
       fun a y h => rFrom_of_fin (fun k => (fin_augPost hp k).symm) h
-    have gback : ∀ t0, GEntry g'.blocks ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-        (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) t0 →
+    have gback : ∀ t0, GEntry g'.blocks ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+        (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) t0 →
         GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) t0 := fun t0 h e0 he0 t' ht' b j hb hj hr => by
       rcases List.mem_cons.mp he0 with rfl | he0
       · simp only [gTgts, List.mem_singleton] at ht'; subst ht'
@@ -324,8 +322,8 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
           (List.mem_singleton_self _) b j (hsub _ _ hb) hj (rFrom_of_sub hsub hr)
       · exact h e0 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he0))) t' ht' b j
           (hsub _ _ hb) hj (rFrom_of_sub hsub hr)
-    have hnth : ¬ GEntry g'.blocks ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-        (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs)
+    have hnth : ¬ GEntry g'.blocks ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+        (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs)
         th.there := fun h =>
       h _ (List.mem_cons_self ..) s.g.bo (List.mem_singleton_self _) _ _ hb0 (List.mem_singleton_self _)
         (RFrom.step hbj (List.mem_singleton_self _) (RFrom.refl _))
@@ -354,16 +352,16 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
           LiveK (mapVals (augBlob (keysTo s.g.cond)) bl)
             (fun x y => unproxy s.g.cond y ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) x) t' z)) →
         ((unproxy s.g.cond z < g'.re ∧ ¬ Defd (unpM g') (unproxy s.g.cond z) ∧
-          ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-            (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x ∧
+          ∀ x, unproxy s.g.cond z ∉ elsV ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+            (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x ∧
             unproxy s.g.cond z ∉ softV s.soft x) ∨
-        (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-            (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs),
-          ∃ t' ∈ gTgts e'.1, ¬ GEntry g'.blocks ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-            (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) t' ∧
+        (unproxy s.g.cond z ≠ z ∧ ∃ e' ∈ ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+            (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs),
+          ∃ t' ∈ gTgts e'.1, ¬ GEntry g'.blocks ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+            (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) t' ∧
           RFrom g'.blocks t0 t' ∧
           LiveK (mapVals (augBlob (keysTo s.g.cond)) bl') (fun x y => unproxy s.g.cond y ∈
-            elsV ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) :: (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) ::
+            elsV ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) :: (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) ::
               (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x) t' z)) := by
       intro tO t0 hr0 h
       rcases h with ⟨h1, h2, h3⟩ | ⟨hu, e2, he2, t2, ht2, hn2, hr2, hl2⟩
@@ -391,13 +389,13 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
     -- a register live at a kid's target is live at `th`, and no register of the old root
     have kid : ∀ (k : Nat) (n : Need), s.g.bo ≤ k →
         HoonMap.get g'.blocks k = some ⟨[], [], Termin.hop ⟨(flattenNeed n).map some, s.g.bo + 2⟩⟩ →
-        (∀ q, NMem n q → s.g.re ≤ q ∧ q ∈ elsV ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) ::
-          (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) k) →
+        (∀ q, NMem n q → s.g.re ≤ q ∧ q ∈ elsV ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+          (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) k) →
         LiveK (mapVals (augBlob (keysTo s.g.cond)) bl') (fun x y => unproxy s.g.cond y ∈
-            elsV ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) :: (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) ::
+            elsV ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) :: (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) ::
               (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x) k z →
         LiveK (mapVals (augBlob (keysTo s.g.cond)) bl') (fun x y => unproxy s.g.cond y ∈
-            elsV ((CGoalL.next (ofSure p0) ⟨[], s.g.bo⟩, [], γ) :: (CGoalL.next (ofSure p1) ⟨[], s.g.bo + 1⟩, [], γ) ::
+            elsV ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) :: (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) ::
               (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) x) th.there z ∧
           unproxy s.g.cond z ∉ flattenNeed laz.sure.ned := by
       intro k n hk hbk hn hlk
@@ -518,6 +516,28 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
     · obtain ⟨b, hb, hf⟩ := St.head o c hc
       exact ⟨b, hsub _ _ hb, hf⟩
 
+/-- **`dfGS_forkSure`'s `hE` at the field `hforkSure`** (track O51o): under the field's `hn` the kids
+`ofSure x.2.i = mk x.2.i [] []` keep `laz`'s entries, which carry no register. -/
+theorem tw_entries_none {laz : Lazy S} (hn : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) :
+    ∀ x q, TW (entries (mk Sure.bunt ([] : List (ForkE S)) [])) x q ↔ TW (entries laz) x q := fun x q =>
+  ⟨fun ⟨_, he, _⟩ => by simp [entries, bondEntries, forkEntries] at he, fun ⟨e, he, _, hq⟩ => by
+    have he' : e ∈ entries (mk Sure.bunt laz.fork laz.bond) := by rw [entries_mk]; exact he
+    rw [allE_noneL _ 0 hn e (List.mem_cons_of_mem _ he')] at hq
+    cases hq⟩
+
+/-- The field `hforkSure` (kids `ofSure`, premise `hn`) is the instance `F = Bd = []`. -/
+example [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) (s : GenSf Map)
+    (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
+    (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
+    (D : DFG ((CGoalL.next laz th, R, γ) :: Gs) s) (St : DFSide ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hent : GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there) :
+    DFG ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+        (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' ∧
+      DFSide ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+        (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' :=
+  dfGS_forkSure laz th R γ Gs [] [] (tw_entries_none hn) s x s' e D St hent
+
 /-! ## The ghost reset: `rst` -/
 
 /-- **`DFSide` at a stack with the same trees and targets** (`DFG.congr` for `DFSide`). -/
@@ -553,6 +573,7 @@ theorem dfGS_rst {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) →
 #check @rFrom_of_below
 #check @SoftSese.reent
 #check @dfGS_forkSure
+#check @tw_entries_none
 #print axioms dfGS_forkSure
 #check @DFSide.congr
 #check @dfGS_rst
