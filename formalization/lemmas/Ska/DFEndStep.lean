@@ -58,6 +58,10 @@ first or defines below `re`, every original of `cond` below `re`.
   head, the key's only predecessor; backward: the head hops to the key passing nothing, `DFSide.head`);
   **`dfG_neutral`**, `dfSide_walk`, `dfGS_merge`, `dfGS_hopWalk` over `ReqGrow`; `WalkR` with asks;
   `MedeW`, `medeW_loop`, `NodeW1`, `nodeW1_mede`, `wk_walkLazy` at `CMS`; **`dfGS_mede`** without `medeAt`.
+* Track O51j: `HeadHop` (`DFSide.head` is `HeadNext` and `HeadHop`: `dfSide_of_DI`; `headHop_softBond`,
+  `HeadHop.keep`); EXEMPT reads (`E`: `+kern`'s proxy at a walked label, whose original the new tree kills only
+  at the kerf's hop) under **`CandC`** (candidate C, a run fact, EXECUTED): `RAv`, `liveK_neu_fwd` with stop
+  labels, `DFNeu.read` widened, **`dfG_neutral`** (the pending-key alternative of `DFOrph` at the stop label).
 -/
 
 set_option linter.unusedSectionVars false
