@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- MEMBER 7 PROVED; `DirFragDone` AT NO MEMBER; MEMBER 12 BY `TenShapeG7` (track B15, 2026-12-08, continuation of
+  B14, `reports-2026-12-08/track-B15.md`; 836f3452 .. df6abd7b).  `runOKGen_park` parks any result, entries and
+  forks included (`entries_parkL`: the parked result's entries are the run's, up to order), so `nextGC0_pastL`,
+  `runGC0_runPast`, `nextGC0_consPark`, `nextGC0_tenPark` and `ParkHalf`'s hinted kind lose their entry-free
+  premises; `NextAnn.halfC` over any `NextAnn`, new `n7c`, `n7x`.  `HalfAnn.n7c` takes a `tenShape` head given the
+  named premise `TenShapeG7` (a pure `%10` of `consShape` parts in `NextG7` at every goal; C; needs `+into` at a lazy
+  goal, sized over 1,000 lines): the guard is 84 of 84.  `rawNaryD_dirFrag` asks `DirFragDone` (at no member; kept
+  for the class beyond), `TenShapeG7` (member 12) and `DirFragLabs` (49 members), all C.  EXECUTED (`BakeDirCheck`,
+  new section): the result's jump is above every label at `%done` (84 members, 14,096 small nomms) and as a run fact
+  at `%next` goals with entries (19,360 runs), no failure.  Axioms [propext, Classical.choice, Quot.sound].
 - `MonoKeep` AT `DI` A THEOREM; THE UNARY `+sect` REDUCED OVER THE RUN KIND (track U5, 2026-12-08, continuation of
   U4, `reports-2026-12-08/track-U5.md`; 476e1704 .. db867faf).  New `Ska/UnaryRunMono.lean`: `Raw.monoKeep_DI`
   (`UnaryDIOpen` loses `mono`).  `runOK_liftS`, `runOKK_runKH` (`runOK_runLCH` lifted into the soft run);
