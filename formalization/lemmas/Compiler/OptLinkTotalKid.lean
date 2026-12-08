@@ -279,7 +279,16 @@ form (`ExS` of the union before at `SS`, of the union after at `S'`, a kid after
 executed with 0 misses (`scratch-2026-12-07/track-o50g/W.lean`); the frame of its level induction is proved
 (`Opt.midKey_zero`, `Opt.midKey_union`).  Track O50h: the step reduced to its open cases (`Opt.midKey_ExU_open`,
 `lemmas/Ska/OptKidMidStep.lean`): the kid transport at a DIRECT, COPY or bypassable kid, and `Opt.MidTestSide` (a
-decided side, a COPY guard on a relay); the hop blocks and the ORPHAN that is not bypassable are proved. -/
+decided side, a COPY guard on a relay); the hop blocks and the ORPHAN that is not bypassable are proved.
+Track O50j: FALSE for `RobustKids N` (`3 ≤ N ≤ 99`) with COPY decisions too: `witJG2`
+(`checks/Ska/KidJoinedGuardWitness.lean`, 13 blocks; `TotInv`, `RubLoop`, the robust form raw and after
+`+remove-hops` and `+remove-useless-branching`; the model's `+alias` drops the bad block before and after).  It is
+O50i's JOINED shape: the pass joins both sides of a test whose relay side was dead (a COPY kid guarded there), the
+block below loses its `Behind` fact and keeps its edge into the bad block, and the bad block, guarded before by the
+same COPY kid through its ONE kept predecessor's test, has two kept predecessors after.  Both kept edges into it are
+guarded sides of that kid, so `+alias` drops them; the `Guard` of `Opt.KidCopy` names one side that every kept path
+passes, not a cut of sides.  Executed repair (`scratch-2026-12-08/track-o50j/J.lean`, report `track-O50j.md`): the
+COPY guard as an EDGE exclusion of `Opt.ExN`. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
