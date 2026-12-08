@@ -308,7 +308,7 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
         D.2.1 hm1 hm D.2.2
           ⟨fun op hop => (by rw [hbd0] at hop; cases hop), fun op hop => (by rw [hbd1] at hop; cases hop), hgn,
             (let ⟨sp, Dp, Dp1, hbo, hre⟩ := hsp
-             joinLow_of_pre Dp.1 Dp.2.1 (H.join G γ0 γ1 l0 l1 th0 th1 R γ Gs sp s hgn Dp Dp1 hbo hre D))⟩)
+             joinLow_of_pre Dp.1 Dp.2.1 (H.join G γ0 γ1 l0 l1 th0 th1 R γ Gs sp s hgn Dp Dp1 hbo hre.1 D))⟩)
         ((DFBare.tops (E := (CGoalL.next l0 th0, [], γ0)) (Gs := Gs) (s := s)
           ⟨fun a ha hd => D.2.2.bare a (by
               rcases List.mem_cons.mp ha with rfl | ha

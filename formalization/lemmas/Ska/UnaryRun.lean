@@ -266,14 +266,14 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
         (fun nexCond lazy R' γ' Gs' hj => kur_finM Kg ((Dx K).addD F) ((St K).addD F) nexCond lazy hj R' γ' Gs')
         (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K r sup) F) (runJ_runLCH env hr snd true p sup)
         (runJ_runLCH env hr snd true q sup) (runJ_runLCH env hr snd true r sup) p _ rfl (fun _ _ h => by cases h) region hgj
-        R γ Gs hT
+        R γ Gs (fun _ _ _ _ _ _ _ => trivial) hT
     | done =>
       rw [runLCH_eq_n6G env snd sup region true p q r _ (fun _ _ h => by cases h)]
       exact kur_n6G ((Dx K).addD F) kuLift_id Fg.ofGen Kg.toKUStepsG.ofLiftS ((Ss K).addD F) env.cod
         (fun nexCond lazy R' γ' Gs' hj => kur_finM Kg ((Dx K).addD F) ((St K).addD F) nexCond lazy hj R' γ' Gs')
         (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K r sup) F) (runJ_runLCH env hr snd true p sup)
         (runJ_runLCH env hr snd true q sup) (runJ_runLCH env hr snd true r sup) p _ rfl (fun _ _ h => by cases h) region hgj
-        R γ Gs hT
+        R γ Gs (fun _ _ _ _ _ _ _ => trivial) hT
   | K, Nomm.n7 p q, sup, F, R, γ, Gs, hT, goal, region, hgj =>
     kur_bindE (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q (some p) F R γ Gs hT goal region hgj)
       ((runJ_runLCH env hr snd true q (some p)).ends region hgj)

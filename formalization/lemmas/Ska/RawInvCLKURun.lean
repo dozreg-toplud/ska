@@ -438,18 +438,16 @@ theorem kur_rideA {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
     kurT π A P ri m Q ro D X (fun x s' => ∃ s, A s ∧ P s ∧ GXD D (π s) (X s ++ ri) ∧ m s = some (x, s')) :=
   fun s x s' p e => let ⟨l, b, c, q, _⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨s, a, p, gx, e⟩⟩
 
-/-- **A state the run is past, with a fact `A` there** (track CU5, CALC-JOIN): `bo` and `re` of it are at most the
-state's.  The one relation between two states the calculus carries over a run. -/
-@[reducible] def PastSt {σ : Type} (π : σ → Comp.Gen Map) (A : σ → Prop) (s : σ) : Prop :=
-  ∃ sp, A sp ∧ (π sp).bo ≤ (π s).bo ∧ (π sp).re ≤ (π s).re
-
-/-- **A past state rides along** (track CU5, CALC-JOIN): every step's count says `bo` and `re` grow, so a state the
-run is past stays past (`+hop-join` of `%6` reads the state its goal was parked at). -/
+/-- **A run's start rides along** (track CU5, CALC-JOIN; track CU6, CALC-JOIN2: the start itself, not only a state
+the run is past): from a start with a fact `H` the post-invariant records the start, `H` and the invariant there, the
+run's equation, and the one relation between two states every step's count carries: `bo` and `re` of the start are at
+most the end's (`+hop-join` of `%6` reads the state its goal was parked at and the two branch runs). -/
 theorem kur_past {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
-    {ro : α → List Nat} {J : α → σ → Prop} (A : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
-    kurT π (fun s => I s ∧ PastSt π A s) P ri m Q ro D X (fun x s' => J x s' ∧ PastSt π A s') :=
+    {ro : α → List Nat} {J : α → σ → Prop} (H : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
+    kurT π (fun s => I s ∧ H s) P ri m Q ro D X
+      (fun x s' => J x s' ∧ ∃ s, H s ∧ I s ∧ m s = some (x, s') ∧ (π s).bo ≤ (π s').bo ∧ (π s).re ≤ (π s').re) :=
   fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e
-    ⟨l, b, c, q, fun a gx => ⟨i a.1 gx, let ⟨sp, a', b', l'⟩ := a.2; ⟨sp, a', Nat.le_trans b' b, Nat.le_trans l' l⟩⟩⟩
+    ⟨l, b, c, q, fun a gx => ⟨i a.1 gx, s, a.2, a.1, e, b, l⟩⟩
 
 /-- **The start pinned** (track C9j): a triple from each start `s0`, with `I` and the pre at `s0` riding as a
 constant and the start recorded, is a triple (`kur_ride` carries both to a later step). -/
