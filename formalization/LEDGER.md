@@ -1902,6 +1902,15 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `CallBlockPick` PROVED; `+leap` AT THE PARKED GOAL STARTED (track B30, 2026-12-09, continuation of B29,
+  `reports-2026-12-09/track-B30.md`, written by the coordinator; 194a41dd .. 1f6eb783).  `Comp.callBlockPick`
+  (`Ska/CompNaryTopDone.lean`: `callN_run`, `kerfLBM` from the state after `[brn r z o]` lowered to `g0.re`, `RunOKLS.toGen`,
+  `runOKGD_done_of_gen` at `r`); `doneGS_tailN` at every `pk` with no premise; `CallBlockPick` gone from every statement.
+  In-place generalizations: `kerfLBM`'s `hsl` to `x < k` (three generated callers, manifest `same`), `runOKGD_done_of_gen` at any
+  `r` / start, `unaryGD_ok`, `unaryConv`, `unaryKeep` (`Ska/CompFourTop.lean`).  New `Ska/CompGenLeapPark.lean`: `leap_parkAt`,
+  `leapLoop_parkAt`, `lazyLeap_parkAt`, `ParkAt` (`+leap` at the parked goal leaves a rest parked again or entry-free).
+  `rawNaryD_dirFrag` asks `DirFragDone` (2,238), `ParkSix` (the leap runs), `SixForkPark`.  Open: `+leap` (no `+mink`-level
+  `passN` / `passBoth` lemma).  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG`'s `tail` AND `tailBond` THEOREMS: 14 OF 18 (track O51u, 2026-12-09, continuation of O51t, `reports-2026-12-09/track-O51u.md`;
   db4a3c99 .. 90e21fd9).  EXECUTED: `dfG_emitBlk`'s premises at the 20 block sites of `runS` / `callS` (`track-o51/u/u1..u4`, the
   corpus reaches 12): the run-fact record `TailRun` holds at all 2,682 blocks after two restatements in `Ska/DFEndStep.lean`
