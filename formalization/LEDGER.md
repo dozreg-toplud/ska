@@ -1890,6 +1890,29 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- TWO OF `CondFam`'S STEP FIELDS PROVED; WHAT C11 MUST GIVE (track U14, 2026-12-09, continuation of U13,
+  `reports-2026-12-09/track-U14.md`; .. b668439f).  New `Ska/CondFamStep.lean`, both at the product `AndI DI CondFam`:
+  `condFam_brn` (the `brn` field for a goal with no tree: `%pick`, the only goal the fork path emits `brn` at),
+  `condFam_neutral` (the neutral steps writing no `cond` entry, `NC` and `KC`), `kuStepsIS_condFam` (the product's state
+  bundle for `sameS` / `same` over steps `NCRh Hh m` and `KC m`); generic `CondWhy.step`, `NewWhy.why`, `noReach_step`,
+  `defAt_keep`, `gBlind_DI` (DI does not read the top's ghost).  `CondFam` is a structure with two new clauses `bo` (`g0.bo ≤
+  s.g.bo`; without it every writer field is false) and `lz` (`LabsLt laz0 g0.bo`; `condFam_start` takes it).  ARGUED FALSE as
+  `KUStepsGS` quantifies: `brn` at every goal (at `%next` the old tree is dropped), `tail` over every block, `kerf` at a soft
+  lazy block (`+soft-ask` defines nothing there).  Open: fork, kerf, sect (executed true by U13).  For C11 (report 7):
+  `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
+  (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
+  Quot.sound].
+- THE CALCULUS' OP CLASS `Op` AND THE HINT GHOST LAW `Hg` (track C10, 2026-12-09, `reports-2026-12-09/track-C10.md`;
+  e19483f3 .. f98611f7).  `Op : Option (Pole → Prop)` on `NCRh`, `BlobOk`, `KUBinI`, `KUStepsG`, `KUStepsGS` (default `none`
+  reduces to the old forms: no consumer edited): at `some P` `NCRh` keeps every block's ops in `P` (`KeepSt (OpsIn P)`) and
+  the bodies of `hop`, `tail`, `hopJoin`, `tailBond`, `brn` meet `P`; `OpBase Hh Op` (instance-implicit) and every case
+  lemma at any `Op` under it; `keepNoTr_*` -> `keepOps_*` at any `P`; new `Ska/RawInvCLKUOp.lean`: `noFrame_of_trOp`,
+  `opBase_noFrame` (every step the calculus proves itself is `NoFrame`).  `Hg : Option (Γ → Pole → Γ)` with fields `epil`,
+  `prol`, `prolBond` (`True` at `none`), `HintOk`, `epilI`, `prolI`, `prolBondK`; `kur_n11dG` at every `Op`, `Hg` (the
+  formula at the moved ghost, the prologue gives back `γ`).  Open: `kurs_meanS` / `kurs_runCn` / `kur_runHAdd` at `Op`, `Hg`
+  (the `match` on `meanKonst`; plan in report 3); the frame law (aim 3); H15's state-dependent `Ok g o ops` (design in report
+  4: `OpBase` cannot hold for `PoisFam`, so each case lemma takes its blocks' `Ok`).  Axioms [propext, Classical.choice,
+  Quot.sound].
 - `PoisCtxKerf` A THEOREM FROM `PoisRunEnd` (track H15, 2026-12-09, continuation of H14, `reports-2026-12-09/track-H15.md`;
   a8981fe9 .. 1b3241b7).  `poisCtxKerf_of_end`: `PoisCtxKerf` from ONE premise `PoisRunEnd` (S: the family at the end of the
   top run; its annotation part EXECUTED at `nm1` and all 792 family nomms; its `CondSt` part from track D's `Raw.IL`).  New:
