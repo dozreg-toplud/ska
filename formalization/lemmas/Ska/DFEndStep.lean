@@ -882,11 +882,19 @@ theorem defd_unpM_of {g : Comp.Gen Map} {y : Nat} (h : Defd g.blocks y) : Defd (
   exact defd_iff.mpr ⟨o, renBlob (unproxy g.cond) b, by rw [unpM, get_mapVals, hb]; rfl,
     by rw [blockDefs_renBlob]; exact List.mem_map_of_mem hm⟩
 
+/-- **An orphan** (track CU2: the notion of `DFOrph`'s first alternative, taken out of `OrphA` so that `CondFam`
+reads the same one, `Ska/CondFam.lean`): a register below `re` that no block of `bl` defines, of no tree of the
+stack `Gs` and in none of the lists `W` (the req needs' registers).  `OrphA` is the instance at the blocks modulo
+`unproxy` and the original of `z`; `CondWhy`'s third reason is the instance at the blocks themselves and the req
+potential. -/
+abbrev Orph {Γ : Type} (Gs : List (GEl S Γ)) (bl : Map Blob) (re : Nat) (W : Nat → List Nat) (u : Nat) : Prop :=
+  u < re ∧ ¬ Defd bl u ∧ ∀ x, u ∉ elsV Gs x ∧ u ∉ W x
+
 /-- **A register whose original is an orphan** (track O51l): `DFOrph`'s first alternative at `z`: the original
-below `re`, undefined modulo `unproxy`, of no tree of the stack and of no req need. -/
+below `re`, undefined modulo `unproxy`, of no tree of the stack and of no req need.  Track CU2: `Orph` at the blocks
+modulo `unproxy` and the soft map's req needs (the same proposition, unfolded as before). -/
 def OrphA {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) (sf : Map SoftCall) (z : Nat) : Prop :=
-  unproxy g.cond z < g.re ∧ ¬ Defd (unpM g) (unproxy g.cond z) ∧
-    ∀ x, unproxy g.cond z ∉ elsV Gs x ∧ unproxy g.cond z ∉ softV sf x
+  Orph Gs (unpM g) g.re (softV sf) (unproxy g.cond z)
 
 /-- **An exempt read at a label or at the head of a soft key with one** (track O51k): a req pair asked at the
 key `k` is read at the head of `k`'s entry. -/
@@ -4369,6 +4377,7 @@ theorem dfGS_mede [MapKeys Map] {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy 
 #check @dfGS_mede
 #print axioms dfGS_mede
 #check @OrphA
+#check @Orph
 #check @CandC.mono
 #check @headBlk_of_sese
 #check @cv_app

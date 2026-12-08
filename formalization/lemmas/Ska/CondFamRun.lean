@@ -29,7 +29,7 @@ namespace Raw
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
 
 /-- **The step facts of `CondFam` not proved** (track U12; restated by track U15 at C11's switches `Ac = some condPd`,
 `Nr = true`): the fields of `KUStepsGS` at `CondFam g0 rid laz0`, the mark `condPd`, the `%6` branches of the run kind
@@ -143,11 +143,13 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
 (`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`), the stack
-laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`. -/
+laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`.  Track CU2: also at C16's switch `Ns = true`
+(`same` asks the run's own six neutral steps): with the orphan reason of `CondWhy` the class `NCR` and `KC` is not
+enough (a step of it may put a defining op in front of an old block). -/
 theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
-      (Ac := some condPd) (Nr := true) where
+      (Ac := some condPd) (Nr := true) (Ns := true) where
   toKUBinI := h.toKUBinI
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
   forl r o reg tst rs laz th R γ Gs ri hth ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
@@ -192,7 +194,8 @@ theorem condFam_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S)
     (e : runLCS2 env snd sup q (CGoalL.next laz th) rb s = some (nex, s')) (hth : NoA th) (hl : LL laz s.g)
-    (hx : GXl s.g.re (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) : RunCondV s.g s'.g laz rid nex :=
+    (hx : GXl s.g.re (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) :
+    RunCondV s.g s'.g laz rid nex (some (reqPot s'.soft)) :=
   CondFam.runCondV ((kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
     (fun _ => kuStepsS dAx_noD) (gFam_condFam s.g rid laz) (h s.g rid laz).steps env snd (fun _ => false) q sup [] []
     [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2
@@ -206,8 +209,11 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S)
     (e : runKH env snd sup q (CGoalL.next laz th) rb s = some (nex, s')) (hth : NoA th) (hl : LL laz s.g)
-    (hx : GXl s.g.re (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) : RunCondV s.g s'.g laz rid nex := by
-  obtain ⟨e1, -⟩ := liftS_run e
+    (hx : GXl s.g.re (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) (hq : ∀ y ∈ reqPot s.soft, y < s.g.re) :
+    RunCondV s.g s'.g laz rid nex (some (reqPot s'.soft)) := by
+  obtain ⟨e1, hsf⟩ := liftS_run e
+  refine RunCondV.rq (X := reqPot (GenSf.ofGen s'.g).soft) ?_ fun y hy hge => by
+    rw [hsf] at hy; exact absurd (hq y hy) (Nat.not_lt.mpr hge)
   exact CondFam.runCondV (s' := GenSf.ofGen s'.g) ((kur_runHAdd (gFam_condFam s.g rid laz) (h s.g rid laz).steps
     (h s.g rid laz).mono (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
     (fun _ => kuStepsS dAx_noD) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] [] [] trivial
@@ -220,14 +226,14 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
 start's `RG` and `RunPre`'s jump fit are `RunCondAt`'s own premises). -/
 theorem runCondAt_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runLCS2 g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runLCS2 :=
-  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
+  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx _ =>
     condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
 
 /-- **`RunCondAt` on the unary side** (track U12; track CU1: under `CondStepOpen runKH`, as the n-ary side). -/
 theorem runCondAt_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runKH :=
-  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
-    condFam_runKH h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
+  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx hq =>
+    condFam_runKH h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1 hq
 
 #check @CondStepOpen
 #check @CondStepOpen.steps
