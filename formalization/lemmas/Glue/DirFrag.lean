@@ -292,33 +292,13 @@ theorem nextGC0_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     NextGC0 (S := S) (Map := Map) lib N env P f nm :=
   NextG7.to0 (NextG7.mono (nextG7_tailAnn hok hcn h h6 h0) fun _ hL => Or.inl hL)
 
-/-- **The direct call at `%pick`** (NAMED PREMISE, kind C, NOT PROVED; track B29, BP1's `SixTestPick`
-narrowed to its one open case): `doneGS_tailN`'s premises put the direct call `[2 p q b]` in the class
-at `%pick` too (`DoneGS … true`, the goal of a `%6` test).  There `callBlockL` emits `[brn r z o]`
-(`simpleNextL`) after the callee's registers (`needOrdAllocRegs`), then `+kerf` and the `%cal` block,
-so neither `doneGS_tailN` (the tail `%jmp`, `%done` only) nor `doneGS_of_simple` (the `+simple-next`
-block first) applies: the register `r` of the branch comes after the callee's.  EXECUTED (BP1,
-`checks/Glue/BakeDirPast.lean` and `tools/sweeps/BakeDirPast.lean`): every `%done` and phase-S
-compile of the `+past-fork` row runs the harness call `[2 [0 3] [1 [1 0]]]` at `%pick` and agrees
-with `+mink` at three callees (990,720 runs, no failure). -/
-def CallPick (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
-    (lib : Lib) : Prop :=
-  ∀ {env : CallEnv} {N : Needs} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun} {b : Bell} {bNed : NeedOrd},
-    env.ring b = Option.none → env.need b = some bNed → (∀ m, env.sof m p q b bNed = false) →
-    N b false = some bNed → CalleeNec lib (SkaModel.Fits b.less) b bNed →
-    NextGC0 (S := S) (Map := Map) lib N env P fb p → safeFolFol q = true →
-    (∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y) →
-    (∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
-      rc = Tone.zero b.fol) →
-    (∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) →
-    DoneGS S Map lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) true
-
-/-- **`TailAnn` is in the class under `%done`, and under `%pick` given `CallPick`** (`DoneGS … pk`,
-the new tower; track B29: at every `pk`): `frag0_all` at the pure parts, `cm2_done_n7` (`p` in
+/-- **`TailAnn` is in the class under `%done`, and under `%pick` given `CallBlockPick`** (`DoneGS …
+pk`, the new tower; track B29: at every `pk`): `frag0_all` at the pure parts, `cm2_done_n7` (`p` in
 `NextGCS` when of `consShape`, else in `NextGC0` with `q`'s need entry-free, `entries_tailCalls`),
-`cm2_done_n6`, and at the call `doneGS_tailN` (`%done`) or the named premise `CallPick` (`%pick`). -/
+`cm2_done_n6`, and `doneGS_tailN` at the call (under `%pick` its call block is the named premise
+`Comp.CallBlockPick`). -/
 theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
-    {N : Needs} (hcn : CalleeNeeds env N) {pk : Bool} (HC : pk = true → CallPick S Map lib) {P : Noun → Prop}
+    {N : Needs} (hcn : CalleeNeeds env N) {pk : Bool} (HC : pk = true → CallBlockPick S Map lib) {P : Noun → Prop}
     {f : Noun} {nm : Nomm} (h : TailAnn lib code env P f nm) : DoneGS S Map lib N env P f nm pk := by
   induction h with
   | pure hA hp hs =>
@@ -345,11 +325,8 @@ theorem doneGS_tailAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
     obtain ⟨-, hring, -, -, bNed, hned, hsof, hnec⟩ := hd
     have Q := qDirect_of_annot hok hc hret
     intro _ _ _ _ _ goal
-    cases pk
-    · exact doneGS_tailN (S := S) (Map := Map) lib hring hned hsof (hcn _ _ hned) hnec
-        (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).1 Q.safe hfit Q.ret Q.mink goal
-    · exact HC rfl hring hned hsof (hcn _ _ hned) hnec
-        (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).1 Q.safe hfit Q.ret Q.mink goal
+    exact doneGS_tailN (S := S) (Map := Map) lib hring hned hsof (hcn _ _ hned) hnec
+      (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs)).1 Q.safe hfit Q.ret Q.mink HC goal
 
 /-- **The members that call in the head of a cons over a call-free tail** (track B9, kind 21 of
 `BakeDirCheck`'s `parkSites`): `[p q]` with `p` in `TailAnn` without `%6`, its calls at an axis, and
@@ -765,9 +742,9 @@ theorem SixPart.annot {hd : Nomm → Bool} {lib : Lib} {code : Bell → Option N
   | call _ _ _ hpf => rw [hp] at hpf; cases hpf
 
 /-- **A `SixPart` is in the class at `%pick`** (track B29; the test of a `%6`): the pure part by
-`frag0_all`, the calling chain by `doneGS_tailAnn` at `pk = true` (its call by `CallPick`). -/
+`frag0_all`, the calling chain by `doneGS_tailAnn` at `pk = true` (its call block by `CallBlockPick`). -/
 theorem SixPart.doneGS_pick {hd : Nomm → Bool} {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
-    {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) (HC : CallPick S Map lib) {P : Noun → Prop}
+    {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) (HC : CallBlockPick S Map lib) {P : Noun → Prop}
     {f : Noun} {nm : Nomm} (h : SixPart hd lib code env P f nm) : DoneGS S Map lib N env P f nm true := by
   cases h with
   | pure hA hp hs _ =>
@@ -796,7 +773,7 @@ before), or flat results (`FlatK`) under a calling chain `p`; and `cpark` takes 
 premise `ParkSix` (`ParkHalf` at `SixHead`: the `%6` is not in `NextG7` at the parked goal where it
 forks it): TESTED first (`BakeDirDone`, section `Track B25`), 2,064 more of B22's 12,714 harness
 nomms in `HalfAnn`.  Track B29: the TEST of `n6` and `six` is of `SixPart (fun _ => true)` (pure of
-`shapeOK`, or a calling chain; `SixPart.doneGS_pick` given `CallPick`): BP1's `+past-fork` row, 4,128 more
+`shapeOK`, or a calling chain; `SixPart.doneGS_pick` given `CallBlockPick`): BP1's `+past-fork` row, 4,128 more
 of B22's harness nomms in `HalfAnn` (`checks/Glue/BakeDirPast.lean`). -/
 inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → sixCount nm = 0 → callsAt0 nm = true →
@@ -833,7 +810,7 @@ inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
 B25: the parked `%6` head by the premise `ParkSix`). -/
 theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
     {N : Needs} (hcn : CalleeNeeds env N) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib)
-    (HC : CallPick S Map lib) {P : Noun → Prop}
+    (HC : CallBlockPick S Map lib) {P : Noun → Prop}
     {f : Noun} {nm : Nomm} (h : NextAnn lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
   induction h with
   | tail hT h6 h0 => exact nextGC0_tailAnn hok hcn hT h6 h0
@@ -900,7 +877,7 @@ inductive HalfAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
 entry-free, `entries_tailCalls`), `cm2_done_n6`. -/
 theorem doneGS_halfAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
     {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib)
-    (HC : CallPick S Map lib) {P : Noun → Prop} {f : Noun}
+    (HC : CallBlockPick S Map lib) {P : Noun → Prop} {f : Noun}
     {nm : Nomm} (h : HalfAnn lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
   induction h with
   | tail hT => exact doneGS_tailAnn hok hcn (fun h => by cases h) hT
@@ -1049,7 +1026,7 @@ track B19) nor `DirFragHot` (the members with a hinted `%6` test, whose labels r
 asked any more.  Track B25: also the named premise `ParkSix` (the parked `%6` head, `NextAnn.six`; at no
 real compile and none of the 84 members); track B28: and `SixForkPark` (that head where it forks, alone). -/
 theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map lib)
-    (HF : SixForkPark S Map lib) (HC : CallPick S Map lib) :
+    (HF : SixForkPark S Map lib) (HC : CallBlockPick S Map lib) :
     RawNaryD S Map lib (DirFrag lib) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
   refine finishLFC_bellContractGBN N (d := true) (fun {nex gE} hr => ?_) hbl hn hf.2.2 h
@@ -1061,7 +1038,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S
 
 /-- **`DirFragHot` holds** (track B20): `rawNaryD_dirFrag` on the class's part with a hinted test. -/
 theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib)
-    (HC : CallPick S Map lib) :
+    (HC : CallBlockPick S Map lib) :
     DirFragHot S Map lib :=
   fun code bl nm env ord cape data bake s N hok hA hbl hn hf hc h =>
     rawNaryD_dirFrag H H6 HF HC code bl nm env ord cape data bake s N hok hA hbl hn hf.1 hc h
@@ -1092,7 +1069,6 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #check @SixPart.nextG7
 #check @SixPart.annot
 #check @SixPart.doneGS_pick
-#check @CallPick
 #check @nextGC0_nextAnn
 #check @HalfAnn
 #check @FlatK
