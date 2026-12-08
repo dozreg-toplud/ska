@@ -303,7 +303,11 @@ at the decided block, the joined test, the COPY kid guarded at a relay, the guar
 follows from the narrower `Opt.MidCopyRes` (`Opt.midSrcCopy_of`).  Track O50o: `Opt.MidJoinedTest` follows from the
 guard case at `P` and the narrower `Opt.MidJoinedRest` (`Opt.midJoinedTest_of`; `Opt.MidJoined` records the lost fact);
 the core's join is no relay (`Opt.not_sskByp_tested`), so `Opt.MidCorePass` asks the kid only; the chain-end lemma for
-`Opt.MidSrcByp` is proved (`Opt.sskChain_dom`, `Opt.sskChain_end_pred`). -/
+`Opt.MidSrcByp` is proved (`Opt.sskChain_dom`, `Opt.sskChain_end_pred`).  Track O50p: the residual's guard case at
+the decided block follows from the STRUCTURAL FACT `Opt.MidGuardDom` (the lost register is the tested one, the guard's
+join dominates the block), so `Opt.MidJoinedRest` asks the relay kid only; `Opt.MidSrcByp`'s first clause holds at a
+relay side whose chain end is no relay and whose relays are unreachable after (`Opt.mid_relay_side`, with the JOINED
+case at the chain end, `Opt.sskChain_into`), and asks the rest only. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 

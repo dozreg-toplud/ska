@@ -111,6 +111,20 @@ theorem mid_behind (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic 
     exact ⟨L, p, { bX with fin := f' }, hd', hO', hRp, hbX', hT'⟩
   · exact Or.inr (Or.inr hjo)
 
+/-- **A meet at the one kept predecessor** (track O50p, from `mid_behind_meet`): if `M ≠ 0` dominates `q`, which a
+kept path reaches, and `X` is `M`'s one kept predecessor and knows `s = v`, so does `q` (meet mode `one = true`). -/
+theorem meet_of_only {bl : Map Blob} {ex : Nat → Nat → Prop} {cp : Bool} {q s v M X : Nat} (hM0 : M ≠ 0)
+    (hd : Dom bl M q) (hO : OnlyPred bl ex M X) (hq : ∃ π, BPath bl (q :: π) ∧ KeptPath ex (q :: π))
+    (hX : Src bl ex true false cp X s v) : Src bl ex true false cp q s v := by
+  obtain ⟨π, hπ, hk⟩ := hq
+  obtain ⟨p, b', j', ⟨π', hπ', -⟩, hb', hj', he', hn'⟩ := keptPath_into hπ hk M (hd π hπ) hM0
+  have hRp : Reach bl p := ssk_bpath_reach hπ' p List.mem_cons_self
+  have e := hO p b' j' hRp hb' hj' he' hn'
+  subst e
+  exact Src.meet hM0 hd hRp hb' hj' he' hX
+    (fun E bE j hR hb hj he hn => by rw [hO E bE j hR hb hj he hn]; exact hX)
+    (fun _ E bE j hR hb hj he hn => hO E bE j hR hb hj he hn)
+
 /-- **`Behind` goes over as a meet when the test block knows the side after** (track O50i; meet mode `one = true`):
 at a side `L` that is not bypassable, if `X` knows `s = v` after, `L` is a meet of its one kept predecessor `X`
 after (`mid_onlyPred`), so `q` knows `s = v` after or is dead after.  This closes `joined_side`'s second case (`X`
@@ -136,14 +150,7 @@ theorem mid_behind_meet (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
     obtain ⟨ρ, hρ⟩ := hA
     obtain ⟨⟨jL, hjL, heL⟩, -⟩ := kg_side_jmp hT
     exact kc_ne_zero hρ hRX hbX hjL heL
-  obtain ⟨π, hπ, hk⟩ := hq
-  obtain ⟨p, b', j', ⟨π', hπ', -⟩, hb', hj', he', hn'⟩ := keptPath_into hπ hk L (hd' π hπ) hL0
-  have hRp : Reach bl' p := ssk_bpath_reach hπ' p List.mem_cons_self
-  have e := hO' p b' j' hRp hb' hj' he' hn'
-  subst e
-  exact Or.inl (Src.meet hL0 hd' hRp hb' hj' he' hX
-    (fun E bE j hR hb hj he hn => by rw [hO' E bE j hR hb hj he hn]; exact hX)
-    (fun _ E bE j hR hb hj he hn => hO' E bE j hR hb hj he hn))
+  exact Or.inl (meet_of_only hL0 hd' hO' hq hX)
 
 /-- **A `%mov` goes over** (track O50i): its block `D` has a body, so it is not bypassable and dominates `q` after;
 the copy's source fact goes over at `D` or `D` is dead after (then so is `q`). -/
