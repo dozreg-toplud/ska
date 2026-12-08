@@ -126,7 +126,7 @@ def RunRX (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
 theorem rs_runX (env : CallEnv) {nm : Nomm} (hn : NoSixC nm) (sup : Option Nomm) :
     RunRX (runLCM (S := S) (Map := Map) env true sup nm) := by
   intro K0 b0 r0 goal region hg hu g x g' hb hr e
-  have H := (Raw.kimidX_noSix (S := S) (Map := Map) env).run nm sup hn goal region g g' x (hu.up hr).1
+  have H := (Raw.kimidX_noSix (S := S) (Map := Map) env).run nm sup hn goal region g g' x (Raw.goalJ_true _) (hu.up hr).1
     (lg_of hg hu.2 hb) e
   exact ⟨H.1, H.2.1⟩
 
@@ -497,8 +497,8 @@ theorem top_kerfAX (env : CallEnv) {nm : Nomm} (hn : NoSixC nm) {nex : NextL S}
     (h2 : kerf nex g1 = some ((o, sub), g2)) : ∃ K, InvA K g2 ∧ FL K g2.bo o := by
   obtain ⟨K1, hI1, X1, hR1⟩ := (runGX_lcm env nm hn Option.none (fun _ _ => False) 1 0 CGoalL.done [] trivial
     ⟨trivial, trivial⟩).k _ gen0 nex g1 invA_gen0 (by simp [gen0]) (XB.refl _ _ _) h1
-  have hx := (Raw.kimidX_noSix (S := S) (Map := Map) env).run nm Option.none hn CGoalL.done [] gen0 g1 nex trivial
-    trivial h1
+  have hx := (Raw.kimidX_noSix (S := S) (Map := Map) env).run nm Option.none hn CGoalL.done [] gen0 g1 nex
+    (Raw.goalJ_true _) trivial trivial h1
   have hdn : LzS (DN g1.re) nex.laz := Raw.lzS_dn_of_gxl hx.1
   have h0 : 0 < g1.bo := Nat.lt_of_lt_of_le (by simp [gen0]) X1.1
   obtain ⟨K2, hI2, -, hfo, -⟩ := (kerfG K1 g1.bo g1.re nex hR1.1 hR1.2.1 hR1.2.2 hdn).k K1 g1 (o, sub) g2 hI1 h0
