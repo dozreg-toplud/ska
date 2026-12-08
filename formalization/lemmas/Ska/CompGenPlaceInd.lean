@@ -335,7 +335,7 @@ theorem intoL_place {P : Nat → Place} {nex : NextL S} {axe : Nat} {g g' : Gen 
 
 /-! ## `%6`: fresh labels -/
 
-/-- **The two node-level facts of `%6` at a `%next` goal** the induction takes (NOT PROVED here):
+/-- **The two node-level facts of `%6` at a `%next` goal** the induction takes (PROVED: `placeSteps`, `CompGenPlaceSteps.lean`, track B19):
 `+fork` makes the forked trees' labels fresh and apart (both trees together) and keeps a goal without
 a root fork so; `+leap` keeps the places and the labels apart in its rest and its `bys` (shape-keeping
 like `placed_splitLoop`) and keeps a goal without a root fork so. -/

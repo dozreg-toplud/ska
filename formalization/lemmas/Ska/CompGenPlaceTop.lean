@@ -1,9 +1,9 @@
-import lemmas.Ska.CompGenPlaceInd
+import lemmas.Ska.CompGenPlaceSteps
 
 /-!
-# The places at run level: every run of `runLC` on `shapeDeep` with cold tests (track B18)
+# The places at run level: every run of `runLC` on `shapeDeep` with cold tests (tracks B18, B19)
 
-**`runPL_runLC`**: given `PlaceSteps` (`+fork`, `+leap` at node level), every run of `runLC env sup nm`
+**`runPL_runLC`** (track B19; `+fork` and `+leap` by `placeSteps`, `CompGenPlaceSteps.lean`): every run of `runLC env sup nm`
 with `shapeDeep nm` and `sixCold env nm` meets `RunPL`; **`nodup_done`**: the run under `%done` has its
 labels apart (`DirFragLabs`).
 -/
@@ -92,13 +92,13 @@ theorem goalLabsLt_of {P : Nat → Place} {b : Nat} {goal : CGoalL S} (hG : Goal
   | done => trivial
   | pick _ _ => trivial
 
-/-- **The places at every run of `runLC`** on `shapeDeep` with cold `%6` tests, given `PlaceSteps`. -/
-theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
+/-- **The places at every run of `runLC`** on `shapeDeep` with cold `%6` tests (`+fork`, `+leap` by `placeSteps`). -/
+theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     shapeDeep nm = true → sixCold env nm = true → RunPL (S := S) (Map := Map) nm (runLC env sup nm)
   | Nomm.cons p q, sup, hs, hc => by
     simp only [shapeDeep, sixCold, Bool.and_eq_true] at hs hc
-    have ihp := runPL_runLC PS env p sup hs.1 hc.1
-    have ihq := runPL_runLC PS env q sup hs.2 hc.2
+    have ihp := runPL_runLC env p sup hs.1 hc.1
+    have ihq := runPL_runLC env q sup hs.2 hc.2
     have jp := runJO_runLC (S := S) (Map := Map) env p sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     intro goal region P g g' nex hcls hG e
@@ -211,7 +211,7 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       exact postPL_ofSure _
   | Nomm.n3 p, sup, hs, hc => by
     simp only [shapeDeep, sixCold] at hs hc
-    have ihp := runPL_runLC PS env p sup hs hc
+    have ihp := runPL_runLC env p sup hs hc
     intro goal region P g g' nex hcls hG e
     unfold runLC at e
     have s3 : sixCount p ≠ 0 → sixCount (Nomm.n3 p) ≠ 0 := id
@@ -244,7 +244,7 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       exact postPL_of_sure ihp (by omega) s3 fc
   | Nomm.n4 p, sup, hs, hc => by
     simp only [shapeDeep, sixCold] at hs hc
-    have ihp := runPL_runLC PS env p sup hs hc
+    have ihp := runPL_runLC env p sup hs hc
     intro goal region P g g' nex hcls hG e
     unfold runLC at e
     have s4 : sixCount p ≠ 0 → sixCount (Nomm.n4 p) ≠ 0 := id
@@ -283,8 +283,8 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       exact postPL_of_sure ihp (by omega) s4 fd
   | Nomm.n5 p q, sup, hs, hc => by
     simp only [shapeDeep, sixCold, Bool.and_eq_true] at hs hc
-    have ihp := runPL_runLC PS env p sup hs.1 hc.1
-    have ihq := runPL_runLC PS env q sup hs.2 hc.2
+    have ihp := runPL_runLC env p sup hs.1 hc.1
+    have ihq := runPL_runLC env q sup hs.2 hc.2
     have jp := runJO_runLC (S := S) (Map := Map) env p sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     intro goal region P g g' nex hcls hG e
@@ -316,9 +316,9 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       (sureRun_hm ihq jq (fun h => by simp only [sixCount]; omega)) fc
   | Nomm.n6 p q r, sup, hs, hc => by
     simp only [shapeDeep, sixCold, Bool.and_eq_true, decide_eq_true_eq] at hs hc
-    have ihp := runPL_runLC PS env p sup hs.1.1 hc.1.1.2
-    have ihq := runPL_runLC PS env q sup hs.1.2 hc.1.2
-    have ihr := runPL_runLC PS env r sup hs.2 hc.2
+    have ihp := runPL_runLC env p sup hs.1.1 hc.1.1.2
+    have ihq := runPL_runLC env q sup hs.1.2 hc.1.2
+    have ihr := runPL_runLC env r sup hs.2 hc.2
     have jp := runJO_runLC (S := S) (Map := Map) env p sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     have jr := runJO_runLC (S := S) (Map := Map) env r sup
@@ -329,7 +329,7 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
     | next laz th =>
       have hf : laz.fork = [] := Classical.byContradiction fun h => by
         have := hcls (goalRF_next.mpr h); simp [consShape] at this
-      exact sixNextLC_PL PS env.cod ihp jp ihq jq ihr jr hc.1.1.1 hnm 3 laz th region P g g' nex hf hG e
+      exact sixNextLC_PL placeSteps env.cod ihp jp ihq jq ihr jr hc.1.1.1 hnm 3 laz th region P g g' nex hf hG e
     | done =>
       have F := sixOther_fresh env.cod ihp jp ihq jq ihr jr hc.1.1.1 (goal := CGoalL.done) (fun _ _ h => by cases h) e
       exact postPL_fresh F.1 (fun x hx => (F.2 x hx).1) (fun _ => Or.inr hnm)
@@ -338,8 +338,8 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       exact postPL_fresh F.1 (fun x hx => (F.2 x hx).1) (fun _ => Or.inr hnm)
   | Nomm.n7 p q, sup, hs, hc => by
     simp only [shapeDeep, sixCold, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hs hc
-    have ihp := runPL_runLC PS env p sup hs.1.1 hc.1
-    have ihq := runPL_runLC PS env q (some p) hs.1.2 hc.2
+    have ihp := runPL_runLC env p sup hs.1.1 hc.1
+    have ihq := runPL_runLC env q (some p) hs.1.2 hc.2
     have jq := runJO_runLC (S := S) (Map := Map) env q (some p)
     intro goal region P g g' nex hcls hG e
     unfold runLC at e
@@ -365,8 +365,8 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       · exact Or.inr (by simp only [sixCount]; omega)
   | Nomm.n10 a v q, sup, hs, hc => by
     simp only [shapeDeep, sixCold, Bool.and_eq_true] at hs hc
-    have ihv := runPL_runLC PS env v sup hs.1 hc.1
-    have ihq := runPL_runLC PS env q sup hs.2 hc.2
+    have ihv := runPL_runLC env v sup hs.1 hc.1
+    have ihq := runPL_runLC env q sup hs.2 hc.2
     have jv := runJO_runLC (S := S) (Map := Map) env v sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     intro goal region P g g' nex hcls hG e
@@ -397,8 +397,8 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
       · exact Or.inr (by simp only [sixCount]; omega)
   | Nomm.n2 p q info, sup, hs, hc => by
     simp only [shapeDeep, sixCold, Bool.and_eq_true] at hs hc
-    have ihp := runPL_runLC PS env p sup hs.1 hc.1
-    have ihq := runPL_runLC PS env q sup hs.2 hc.2
+    have ihp := runPL_runLC env p sup hs.1 hc.1
+    have ihq := runPL_runLC env q sup hs.2 hc.2
     have jp := runJO_runLC (S := S) (Map := Map) env p sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     have sp : sixCount p ≠ 0 → sixCount (Nomm.n2 p q info) ≠ 0 := fun h => by simp only [sixCount]; omega
@@ -438,11 +438,11 @@ theorem runPL_runLC (PS : PlaceSteps S Map) (env : CallEnv) : ∀ (nm : Nomm) (s
   | Nomm.n12 _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC at e; cases e
   | Nomm.mean _ _ _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC at e; cases e
 
-/-- **The run under `%done` has its labels apart** (`DirFragLabs`), given `PlaceSteps`. -/
-theorem nodup_done (PS : PlaceSteps S Map) {env : CallEnv} {nm : Nomm} (hs : shapeDeep nm = true)
+/-- **The run under `%done` has its labels apart** (`DirFragLabs`). -/
+theorem nodup_done {env : CallEnv} {nm : Nomm} (hs : shapeDeep nm = true)
     (hc : sixCold env nm = true) {sup : Option Nomm} {region : List Nat} {g g' : Gen Map} {nex : NextL S}
     (h : runLC env sup nm (CGoalL.done : CGoalL S) region g = some (nex, g')) : (labsOf nex.laz).Nodup :=
-  (runPL_runLC PS env nm sup hs hc CGoalL.done region (fun _ => ([], 0, 0)) g g' nex (fun h => by cases h) trivial h).nd
+  (runPL_runLC env nm sup hs hc CGoalL.done region (fun _ => ([], 0, 0)) g g' nex (fun h => by cases h) trivial h).nd
 
 #check @runPL_runLC
 #check @nodup_done
