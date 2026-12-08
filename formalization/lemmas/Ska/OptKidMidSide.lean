@@ -262,13 +262,13 @@ def CoreUsed (bl bl' : Map Blob) (cp ge : Bool) (k K J T : Nat) : Prop :=
 
 /-- **The COPY core of a guard goes over** (track O50n; O50m 3.1): the pass conditions (`J` not bypassable; at a kid
 `K` that is no relay, no other side of `q` chained to `K`: track O50p, `MidCorePass`'s old clause `¬ SskByp K` is
-false; track O50q, the rest asked at every kid) and the core's knowledge after (the value edges into `J` after; the
-`~` knower, when a `~` edge into `J` is kept after).  Proved from `MidCorePass` and `MidCoreRes`
-(`midCoreAfter_of`). -/
+false; track O50q, the rest asked at every kid; track O50r: no other side of `q` chains to any end `M` of `K`'s
+chain, `K` itself at a kid that is no relay) and the core's knowledge after (the value edges into `J` after; the `~`
+knower, when a `~` edge into `J` is kept after).  Proved from `MidCorePass` and `MidCoreRes` (`midCoreAfter_of`). -/
 def MidCoreAfter (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
     CoreUsed bl bl' cp ge k K J T →
-    ¬ SskByp bl J ∧ (¬ SskByp bl K → ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K) ∧
+    ¬ SskByp bl J ∧ (∀ lK M, SskChain bl K lK M → ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo M) ∧
     (∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
       Src bl' (ExU bl' true cp ge) true false cp E u v) ∧
     ((∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) →
@@ -279,11 +279,16 @@ def MidCoreAfter (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
 (`not_sskByp_tested`).  Track O50p: the clause `¬ SskByp K` was FALSE and is a hypothesis now (the relay kid is
 `MidGuardRelay`): on O50j's witness steps 387 guard cores in use have an empty `%hop` kid (`scratch-2026-12-09/
 track-o50p/P.lean` mode `KS`; by hand: the kid `100` hops to `32`, `T = 33`).  Executed: no core of a guard edge
-has another side of `q` chained to its kid (0 of 9,485 on 8,456 maps, mode `K`; 0 at the 2,458 steps, mode `KS`). -/
+has another side of `q` chained to its kid (0 of 9,485 on 8,456 maps, mode `K`; 0 at the 2,458 steps, mode `KS`).
+Track O50r: generalized to every kid at the end `M` of its chain `lK` (at a kid that is no relay the chain is empty,
+`M = K`: the old clause), which removes `MidGuardRelay`'s joined remainder.  Executed at the relay kids:
+`scratch-2026-12-09/track-o50r/R2.lean` mode `GR` (O50j's 2,458 witness steps, 2,999 with the consumer variants):
+of 387 guard cores with a relay kid at a test `P` live after, another side of `q` chains to the rewritten end `M` at
+0.  The registered corpus has no guard-edge core (track O50q, aim 0). -/
 def MidCorePass (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
-    CoreUsed bl bl' cp ge k K J T → ¬ SskByp bl K →
-    ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K
+    CoreUsed bl bl' cp ge k K J T →
+    ∀ lK M, SskChain bl K lK M → ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo M
 
 /-- **`E` reaches `J` through a relay** (track O50n): a jump of `E` whose chain of bypassed blocks to `J` is not
 empty (`+remove-empty-middle` then gives `E` an edge into `J` whose arguments pass through the relays). -/
@@ -408,6 +413,7 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     {J kp v : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
     (hval : ∀ E u, EdgeIn bl J kp E (some u) → ¬ ExN bl true cp ge k E J →
       Src bl (ExN bl true cp ge k) true false cp E u v)
@@ -420,7 +426,7 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
       obtain ⟨_, _, hRE', _⟩ := h
       exact hn (exU_of_noKept ha hRE' hE)
   rcases mid_edgeIn_kept hM (hkey k (Nat.le_refl k)) hJ hdJ hE h hn with ⟨h0, hk0⟩ | hr
-  · rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) (hval E u h0 hk0) hE with h1 | h1 | h1
+  · rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hRS (hval E u h0 hk0) hE with h1 | h1 | h1
     · exact Or.inl h1
     · exact absurd (exU_kid h1) hn
     · exact Or.inr ⟨hE, Or.inl h1⟩
@@ -438,6 +444,7 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     {J kp r w : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
     (hsig : Knows bl (ExN bl true cp ge k) true false cp
       (fun E => EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J) r w)
@@ -466,7 +473,7 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
   obtain ⟨E0, h0, hn0⟩ := hs
   obtain ⟨π, hπ, hkπ⟩ := hkE E0 h0 hn0
   have hDk := keptPath_at hπ hkπ D (hDom E0 ⟨h0, hn0⟩ π hπ)
-  rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hD hDk with h1 | h1 | h1
+  rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hRS hD hDk with h1 | h1 | h1
   · exact Or.inl ⟨D, hDom, h1⟩
   · exact (hn0 (exU_kid (kidAt_dom h1 (dom_kept (hDom E0 ⟨h0, hn0⟩))))).elim
   · exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inr h1⟩)
@@ -481,6 +488,7 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     (hP : MidCorePass bl bl' cp ge k) (hR : MidCoreRes bl bl' cp ge k) : MidCoreAfter bl bl' cp ge k := by
   intro K q bq s v J bJ kp r w T hc hu
   have hnj := hP K q bq s v J bJ kp r w T hc hu
@@ -491,44 +499,48 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   have hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J :=
     fun h => hdT (kidAt_dom h (dom_kept (mid_dom hM hJT hJb)))
   refine ⟨hJb, hnj, fun E u h hn => ?_, fun hs => ?_⟩
-  · rcases mid_core_val hM hA ha hcp hkey hKT hB hC hJb hdJ hval h hn with h1 | ⟨hE, h1 | h1⟩
+  · rcases mid_core_val hM hA ha hcp hkey hKT hB hC hNA hRS hJb hdJ hval h hn with h1 | ⟨hE, h1 | h1⟩
     · exact h1
     · exact absurd h1 (hr1 E u h hn hE).1
     · exact absurd h1 (hr1 E u h hn hE).2
-  · rcases mid_core_sig hM hA ha hcp hkey hKT hB hC hJb hdJ hsig hs with h1 | ⟨E, h, hn, h1⟩ | ⟨D, hDE, hD, h1 | h1⟩
+  · rcases mid_core_sig hM hA ha hcp hkey hKT hB hC hNA hRS hJb hdJ hsig hs with h1 | ⟨E, h, hn, h1⟩ | ⟨D, hDE, hD, h1 | h1⟩
     · exact h1
     · exact absurd h1 (hr2 E h hn)
     · exact absurd h1 (hr3 D hDE hD hs).1
     · exact absurd h1 (hr3 D hDE hD hs).2
 
-/-- **OPEN (track O50p; track O50q: narrowed), kind SIMULATION LEMMA: the COPY guard as an edge at the test block,
-with a RELAY kid, at `mid_guardEdge`'s remainder.**  The guard `P → Y` before at level `k` whose core's kid `K` is a
-relay (an empty `%hop` block): the pass rewrites `q`'s jump along `K`'s chain `lK` to its end `M` (`mid_test`), and
-`mid_guardEdge` makes `P → Y'` a guard edge after with the kid `M` unless (the remainder asked here) `M` is a relay
-(`+remove-empty-middle` stops at a relay whose `%hop` has arguments), or a relay of `lK` is reachable after at a map
-without `NoLti` or without the arity (track O50q: else `clean_unreach`), or another side of `q` chains to `M` too (the
-pass joins `q`'s test at `M`).  Then the edge after is excluded, or `Y'`
-has a kid after.  Executed only inside the `MidKeeps` checks (O50j's witness steps, 0 LOST): 387 guard cores in use
-there have a relay kid (`scratch-2026-12-09/track-o50p/P.lean` mode `KS`). -/
+/-- **OPEN (track O50p; tracks O50q, O50r: narrowed), kind SIMULATION LEMMA: the COPY guard as an edge at the test
+block, with a RELAY kid whose chain ends at a relay.**  The guard `P → Y` before at level `k` whose core's kid `K` is a
+relay (an empty `%hop` block): the pass rewrites `q`'s jump along `K`'s chain `lK` to its end `M`, `q`'s side after
+(`mid_test`), and `mid_guardEdge` makes `P → Y'` a guard edge after with the kid `M` unless `M` is a relay (asked
+here: `+remove-empty-middle` stops at a relay whose `%hop` has arguments).  Then the edge after is excluded, or `Y'`
+has a kid after.  (Track O50q: a relay of `lK` reachable after needs a map without `NoLti` or the arity,
+`clean_unreach`; track O50r: `midGuardTest_of` takes both, and `q`'s test joined at `M` is excluded by `MidCorePass`
+at the chain end, so only the relay end is left.)  Executed only inside the `MidKeeps` checks (O50j's witness steps,
+0 LOST).  TESTED (track O50r, `scratch-2026-12-09/track-o50r/R2.lean` mode `GR`, O50j's 2,458 witness steps with
+their consumer variants, 2,999 steps): of 387 guard cores with a relay kid at a test `P` live after, the rewritten end
+`M` is a relay at 0 (and `M = K` at 0: the rewrite always passes the kid), so the case has no instance there; the
+registered corpus has no guard-edge core at all (track O50q, aim 0). -/
 def MidGuardRelay (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ P bP b' Y Y' r d K q bq s v J bJ kp bq' M lK, (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
     HoonMap.get bl P = some bP → HoonMap.get bl' P = some b' → TestSide true r d Y bP.fin →
     TestSide true r d Y' b'.fin → KeptDom bl (ExN bl true cp ge k) K P →
     GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r (1 - d) → Dom bl J P → SskByp bl K →
     ¬ KidAt bl' (ExU bl' true cp ge) true false cp P → HoonMap.get bl' q = some bq' → SskChain bl K lK M →
-    (TestSide true s (1 - v) M bq'.fin ∨ ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) →
-    (SskByp bl M ∨ ((∃ y ∈ lK, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)) ∨
-      ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) →
+    TestSide true s (1 - v) M bq'.fin → SskByp bl M →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
 /-- **`MidGuardTest` from the COPY core's passage** (track O50n): `mid_guardEdge` at `T = P`, whose `Dom J P` and
 kept domination by `K` are the guard's own clauses; the guarded register and side are the test's after
 (`kr_side_reg`, `kc_side_eq`).  Track O50q: `mid_guardEdge` at the kid's chain end; its remainder is empty at a kid
-that is no relay (`guardRem_not`, `MidCorePass`'s clause) and is the open `MidGuardRelay` at a relay kid. -/
+that is no relay (`guardRem_not`, `MidCorePass`'s clause) and is the open `MidGuardRelay` at a relay kid.  Track O50r:
+`NoLti` and the arity (`Compiler.MidKeeps` asks both) remove the remainder's reachable chain relay, and `MidCorePass`
+at the chain end (through `MidCoreAfter`) its joined case, so `MidGuardRelay` asks a relay end only. -/
 theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hge : ge = true) {k : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
-    (hC : MidCoreAfter bl bl' cp ge k) (hGR : MidGuardRelay bl bl' cp ge k) : MidGuardTest bl bl' cp ge k := by
+    (hC : MidCoreAfter bl bl' cp ge k) (hGR : MidGuardRelay bl bl' cp ge k) (hNA : NoLti bl ∧ Compiler.ArityOK bl) :
+    MidGuardTest bl bl' cp ge k := by
   intro P bP b' Y Y' r d hP hbP hb hT hT' hG
   by_cases hdP : KidAt bl' (ExU bl' true cp ge) true false cp P
   · exact Or.inl (exU_kid hdP)
@@ -544,10 +556,15 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   rcases mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hO hcut hdJ hbJ hkp hJb hP hb hT' hKP hJP hval' hsig' with
     h | ⟨bq', M, lK, hbq', hlK, hTM, hrem⟩
   · exact Or.inl h
+  -- the joined remainder is `MidCorePass`'s clause at the chain end, the reachable chain relay needs `NoLti` and the arity
+  have hnjM : ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo M := hnj lK M hlK
+  have hMr : SskByp bl M :=
+    hrem.resolve_right fun h => h.elim (·.2 hNA) fun ⟨jo, hjo, hne, lo, hlo⟩ => hnjM jo hjo hne lo hlo
   by_cases hKb : SskByp bl K
   · exact hGR P bP b' Y Y' _ _ K q bq s v J bJ kp bq' M lK hP hbP hb hT hT' hKP
-      ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ hJP hKb hdP hbq' hlK hTM hrem
-  · exact absurd hrem (guardRem_not hKb hlK (hnj hKb))
+      ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ hJP hKb hdP hbq' hlK
+      (hTM.resolve_right fun ⟨jo, hjo, hne, lo, hlo⟩ => hnjM jo hjo hne lo hlo) hMr
+  · exact absurd hrem (guardRem_not hKb hlK (hnj [] K (SskChain.refl K)))
 
 /-- **OPEN (track O50p; O50o 7.1), kind STRUCTURAL FACT OF THE INPUT: the residual's guard reaches the decided
 block.**  At `MidJoined`'s guard case at `P` (`ge`: the edge `X → jo.there` a COPY guard as an edge at level `k0`, with
@@ -640,6 +657,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     (hJ : MidJoinedTest bl bl' cp ge k) (hW : MidTwinTest bl bl' cp ge k) (hR : MidRelayTest bl bl' cp ge k)
     (hG : MidGuardTest bl bl' cp ge k) :
     MidTestSide bl bl' true cp ge k (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) := by
@@ -657,7 +675,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
       (hall jo lo hjo hlo))
   rcases hall j l hj0 hl with ⟨r, d, hT, hs⟩ | ⟨hl0, hx, hK, ⟨c, w, hT⟩, hKc⟩ | ⟨hge, hGE⟩
   · have hT' := hside true r d hT
-    rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hs hπ with h | h | h
+    rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hRS hs hπ with h | h | h
     · exact hn (exU_test hRP' hb hT' h)
     · exact hn (exU_kid h)
     · exact fin (hJ P bP _ r d j.there j'.there hπ hbP hb hT hT' hs h)

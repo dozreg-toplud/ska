@@ -1,4 +1,5 @@
 import lemmas.Compiler.OptLinkTotalFold
+import lemmas.Compiler.OptLinkTotalHops
 import lemmas.Ska.OptKidGate
 import lemmas.Ska.OptKidHops
 import lemmas.Ska.OptKidPar
@@ -214,9 +215,12 @@ it to `+remove-useless-branching` (on `RubSafe` maps) and `+remove-empty-middle`
 Track O50b: FALSE again with that `RubSafe` (`witUnd`, `checks/Ska/KidUndTwinWitness.lean`: an UNDECIDED twin
 test, see `RubSafe`); `RubSafe` now asks that the pass drop no jump of a reachable block (executed on the corpus),
 and `+remove-useless-branching` keeps `RobustKids` there (PROVED, `rubKeeps_robust`), so
-`rawLevelOneReads_of_pass` asks `+remove-empty-middle` alone (`MidKeeps`). -/
+`rawLevelOneReads_of_pass` asks `+remove-empty-middle` alone (`MidKeeps`).  Track O50r: it also asks `StInv` (the
+structural loop's invariant: every pass keeps it, `hops_inv_step`, `rub_inv_step`, `mid_inv_step`), whose arity
+`MidKeeps` asks at every middle step. -/
 def RawLevelOneReads (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true true true 2) true true B) →
+  ∀ (N : Nat) (bl : Map Blob), TotInv bl → (∃ ρ L, StInv ρ L bl) →
+    (∀ B, Reach bl B → BadAt N bl B → KidAtR bl (ExN bl true true true 2) true true B) →
     RubLoop bl → ReadsLoop pick N bl
 
 /-- **Robust kids at every bad block**, at some level each (track O50; the per-pass form of
@@ -313,17 +317,25 @@ kid is the open `Opt.MidGuardRelay`.  Track O50q: `Opt.mid_guardEdge` goes to th
 predecessor after, `Opt.mid_chainEnd_only`), so `Opt.MidGuardRelay` asks only its remainder (the end a relay, a
 relay of the chain reachable after at a map without `NoLti` or the arity, or `q`'s test joined at the end); the
 relays a test jump's rewrite passes are unreachable after under `NoLti` and the arity (`Opt.clean_unreach`), which
-narrows `Opt.MidSrcByp`'s first clause the same way. -/
+narrows `Opt.MidSrcByp`'s first clause the same way.  Track O50r: the map before also has the arity of its jumps
+(`ArityOK`, `StInv`'s field: every pass of the structural loop keeps `StInv`, so `rawLevelOneReads_of_pass` gives it at
+every middle step); with it and `NoLti` (`TotInv`'s) the reachable chain relays are gone from `Opt.MidGuardRelay` and
+`Opt.MidSrcByp` (their users `Opt.midGuardTest_of`, `Opt.mid_src` take both); `Opt.MidSrcByp`'s first clause is gone
+by the STRUCTURAL FACT `Opt.MidRelayStop` (a relay at which the rewrite of a test side stops dominates no other block;
+executed on the registered corpus, `Opt.mid_relay_side`); `Opt.MidCorePass` asks its joined clause at the end of every
+kid's chain, so `Opt.MidGuardRelay` asks a relay end only (tested: 0 of 387 relay-kid guard cores on O50j's steps). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
-  ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
+  ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → ArityOK bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
-/-- **`PassKeeps` for `RobustKids` from `+remove-empty-middle` alone** (track O50b). -/
+/-- **`PassKeeps` for `RobustKids` with `StInv` from `+remove-empty-middle` alone** (track O50b; track O50r: with the
+structural loop's invariant `StInv`, kept by both passes, `rub_inv_step`, `mid_inv_step`, whose arity `MidKeeps`
+asks). -/
 theorem passKeeps_robust {fuel N : Nat} (hM : MidKeeps Map fuel (RobustKids N)) :
-    PassKeeps Map fuel (RobustKids N) RubSafe := by
-  intro bl bl' ch hJ hK h
+    PassKeeps Map fuel (fun bl => RobustKids N bl ∧ ∃ ρ L, StInv ρ L bl) RubSafe := by
+  intro bl bl' ch hJ ⟨hK, ρ, L, hI⟩ h
   rcases h with ⟨hS, h⟩ | h
-  · exact rubKeeps_robust hJ hS h hK
-  · exact hM bl bl' ch hJ hK h
+  · exact ⟨rubKeeps_robust hJ hS h hK, ρ, L, (rub_inv_step hI h).1⟩
+  · exact ⟨hM bl bl' ch hJ hI.arity hK h, ρ, L, (mid_inv_step hI h).1⟩
 
 /-- **`RawLevelOneReads` from `+remove-empty-middle` keeping `RobustKids`** (track O50; O50b:
 `+remove-useless-branching` on a `RubSafe` map is proved, `rubKeeps_robust`): `+remove-hops` keeps them
@@ -331,12 +343,14 @@ theorem passKeeps_robust {fuel N : Nat} (hM : MidKeeps Map fuel (RobustKids N)) 
 theorem rawLevelOneReads_of_pass {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
     {P : Passes Map} (hD : ∀ fuel, DriverHyp fuel P TotInv TopoInvR (fun _ _ => True))
     (hM : ∀ fuel N, MidKeeps Map fuel (RobustKids N)) : RawLevelOneReads Map pick := by
-  intro N bl hJ hK hRub fuel topo r ht h
+  intro N bl hJ ⟨ρ, L, hI⟩ hK hRub fuel topo r ht h
   have tR0 := (hD fuel).topo _ _ hJ ht
   obtain ⟨-, Jl, tRl⟩ := structLoop_keeps (hD fuel) (fun _ _ => trivial) fuel bl topo _ r hJ tR0 h
   exact readsKept_of_kidAtR hpick Jl tRl (structLoop_inv (hD fuel)
-    (fun _ _ _ _ _ hJ hT hQ hh => kidAtR_hops hJ hT.1 hh hQ) (passKeeps_robust (hM fuel N)) fuel bl topo _ r hJ tR0
-    (fun B hR hB => ⟨2, hK B hR hB⟩) (fun m hm => hRub fuel topo m ht hm) h)
+    (fun _ _ _ _ _ hJ hT hQ hh => ⟨kidAtR_hops hJ hT.1 hh hQ.1, hQ.2.elim fun ρ h => h.elim fun L hI =>
+      ⟨ρ, L, (hops_inv_step hI hT.1 hh).1⟩⟩)
+    (passKeeps_robust (hM fuel N)) fuel bl topo _ r hJ tR0
+    ⟨fun B hR hB => ⟨2, hK B hR hB⟩, ρ, L, hI⟩ (fun m hm => hRub fuel topo m ht hm) h).1
 
 #check @PassKeepsKid
 #check @PassKeeps
