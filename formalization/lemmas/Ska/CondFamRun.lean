@@ -11,7 +11,8 @@ holds at both run kinds given the step facts.
 Track U15: the n-ary side runs at C11's switches, the collapse mark `Ac = some condPd` (`+collapse-lazy-atom`'s atom
 register on the top's ghost until `+forl` or `inc` defines it) and `Nr = true` (`same` / `sameS` admit no `cond`
 writer, `brn` is asked at `%pick` only).  There the step facts are ONE premise, `CondStepOpen Rk g0 rid laz0`, the
-fields of `KUStepsGS` that are not proved: `same`, `sameS` (`kuStepsIS_condFam`), `brn` (`condFam_brn`), the stack
+fields of `KUStepsGS` that are not proved: `same`, `sameS` (`kuStepsIS_condFam`), `brn` (`condFam_brn`), `hop`
+(`condFam_hop`), `forl` at the mark (`condFam_forl`), the stack
 laws `leap`, `drop` (`condFam_leap`, `condFam_drop`), `rst`, `ckAny` (at `Ck = True`) and the fields that are `True`
 at these switches are proved (`CondStepOpen.steps`).  The clause the premise keeps, with the atom register pending,
 is EXECUTED after EVERY step at every head (U13's mask F, `checks/Ska/SectCondFamStep.lean`).  The unary side
@@ -40,11 +41,6 @@ registers defined), `kerf` at a soft lazy block (FALSE: `+soft-ask` in place of 
 keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop
     extends KUBinI S Map GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) NoA true false Option.none where
-  forl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, acG (some condPd) γ (some (r, o))) :: Gs))
-      (fun s => ForlAt o th s.g) [r] (liftS (Comp.forl r o : CM Map (Nat × Nat))) noD (fun _ => [])
-      (fun _ => CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs))
   split : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
       (liftS (splitL nex)) noD (fun _ => [])
@@ -74,10 +70,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) → GoalJ NoA goal →
     KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
       (liftS (runLC env sup nm goal region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  hop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    BlobOk true b Option.none Option.none → (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) [] (liftS (emit b : CM Map Nat))
-      noD (fun _ => []) (fun o => CondFam g0 rid laz0 ((CGoalL.next laz (jmp0 o), R, γ) :: Gs))
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
       (liftS (forkL nex rc)) noD (fun _ => [])
@@ -152,14 +144,14 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
-(`condFam_brn`), the stack laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`. -/
+(`condFam_brn`), `hop` (`condFam_hop`), `forl` at the mark (`condFam_forl`), the stack laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`. -/
 theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
       (Ac := some condPd) (Nr := true) where
   toKUBinI := h.toKUBinI
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
-  forl := h.forl
+  forl r o laz th R γ Gs hth := condFam_forl r o laz th R γ Gs hth
   split := h.split
   into := h.into
   simpleNext := h.simpleNext
@@ -167,7 +159,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   lazyBound := h.lazyBound
   copyAll := h.copyAll
   leaf := h.leaf
-  hop := h.hop
+  hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
   fork := h.fork
   forkSure := h.forkSure
   hopJoin := h.hopJoin
