@@ -20,8 +20,8 @@ the `%6` binds each branch's need at its own label after `+sect` (`pastFork`).  
   and phase-S site `+past-fork` returns one fork whose sides are bonds at their own labels, small, so
   `+lazy-shut` is not taken (`pastK`); `+fork` always shuts.
 * The candidate (aim 2).  `tstB`, the mirror of `Glue.SixPart (fun _ => true)`
-  (`lemmas/Ska/PastForkClass.lean`): the test pure of `shapeOK`, or a calling chain without `%6` that is
-  not pure (`SixBr.call`'s kind), at `n6` and `six` of `NextAnn` and `n6` of `HalfAnn`.  It keeps the 164
+  (`lemmas/Glue/DirFrag.lean` since track B29, BP1 put it in `Ska/PastForkClass.lean`): the test pure of `shapeOK`, or a calling chain without `%6` that is
+  not pure (`SixPart.call`'s kind), at `n6` and `six` of `NextAnn` and `n6` of `HalfAnn` (their test since track B29).  It keeps the 164
   real compiles and the 84 members, takes in 4,128 of the row (all in `nextAnnP`) and nothing outside it.
   The 512 left belong to the other rows of B25's `restK`: a cons with both parts hinted (288, the head a
   hinted cons), a `%7` whose first part is not a calling chain (224: at results with an entry 160, B25's
@@ -205,8 +205,8 @@ def siteK (x : Site) : Nat := 1000 * x.1 + 10 * goalK x.2.2.2.1 + stepK x
 
 /-! ## The candidate: the `%6` test of the class widened to a hinted calling chain -/
 
-/-- `Glue.SixPart (fun _ => true)` (`lemmas/Ska/PastForkClass.lean`): pure `shapeOK` (the test of `NextAnn.n6`, `six`,
-`HalfAnn.n6` now), or a calling chain without `%6` that is not pure (`callChainB`, `SixBr.call`). -/
+/-- `Glue.SixPart (fun _ => true)` (`lemmas/Glue/DirFrag.lean`): pure `shapeOK` (the test of `NextAnn.n6`, `six`,
+`HalfAnn.n6` before track B29), or a calling chain without `%6` that is not pure (`callChainB`, `SixPart.call`). -/
 def tstB (c : Nomm) : Bool :=
   (c.pure && shapeOK c) || (callChainB c && !c.pure)
 

@@ -33,7 +33,7 @@ goal asks nothing (`wutConv`).
   `five_done_pre` (shared with `four_doneB`, `three_doneB`, `five_doneB`)
   and `unaryGD_ok` (`CompGenClassM.lean`) at `lazy-from-reg a` or, for `%5`,
   `[this a this a+1]` with `eqqTone`.
-* `doneGS_leaf`, `nextGC0_leaf` (the leaves of `Frag0`), `WrapL.res`,
+* `doneGS_leaf`, `nextGC0_leaf` (the leaves of `Frag0`), `WrapL.res` (in `CompGenSix0.lean` since track B29),
   `six_done_res`, **`cm2_done_n6`**: `[6 c a b]` under `%done` (`six_doneGD`,
   the fork small or past `+lazy-max`, and the result side of `DoneGS`).
 * **`closed0_n6 : Closed0N6`**: `%6` under `%next` at an entry-free goal
@@ -1005,27 +1005,6 @@ theorem nextGC0_leaf (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
     ⟨by rw [eq_ofSure_of_entries e0]; exact Raw.labUniq_ofSure _, E.clean hL H.cl hr, fun e he => absurd he (nE e),
       fun e he => absurd he (nE e), fun e he => absurd he (nE e)⟩, T.1, fun e he => absurd he (nE e)⟩
 
-/-- **A branch's tree at the fork, plain or wrapped** (`WrapL`): its labels
-apart per node, its needs clean, its registers below `lim`. -/
-theorem WrapL.res {y : Nat} {x l : Lazy S} (h : WrapL y x l) (lu : Raw.LabUniq x) (cl : Clean x.sure.ned)
-    (ecl : ∀ e ∈ entries x, Clean e.2.sure.ned) {lim : Nat} (hr : ∀ r, NMem x.sure.ned r → r < lim)
-    (her : ∀ e ∈ entries x, ∀ r, NMem e.2.sure.ned r → r < lim) :
-    ∀ e ∈ (y, l) :: entries l, ((e.2.bond.map (·.1)).Nodup ∧ (e.2.fork.map (·.1.1)).Nodup) ∧
-      Clean e.2.sure.ned ∧ ∀ r, NMem e.2.sure.ned r → r < lim := by
-  have hx : ∀ e ∈ (y, x) :: entries x, ((e.2.bond.map (·.1)).Nodup ∧ (e.2.fork.map (·.1.1)).Nodup) ∧
-      Clean e.2.sure.ned ∧ ∀ r, NMem e.2.sure.ned r → r < lim := fun e he => by
-    rcases List.mem_cons.mp he with rfl | he
-    · exact ⟨lu (0, x) List.mem_cons_self, cl, hr⟩
-    · exact ⟨lu e (List.mem_cons_of_mem _ he), ecl e he, her e he⟩
-  rcases h with rfl | rfl
-  · exact hx
-  · intro e he
-    rw [entries_wrap] at he
-    rcases List.mem_cons.mp he with rfl | he
-    · exact ⟨⟨by simp [bond_mk], by simp [fork_mk]⟩, by simp [sure_mk, Sure.bunt, Clean],
-        fun r h => by simp [sure_mk, Sure.bunt, NMem] at h⟩
-    · exact hx e he
-
 /-- **The result side of `[6 c a b]` under `%done` or `%pick`** (`DoneGS`'s
 `LabUniq`, `Clean`, `SureApart`): when the fork is small the result is the
 copy of the test's with the fork, whose branch trees have their registers
@@ -1205,7 +1184,7 @@ theorem cm2_done_n6 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
 /-- **`%6` under `%next` at an entry-free goal**: the test in `Frag0` and in
 the class at `%pick` (`closed0_n6_ent`). -/
 theorem closed0_n6 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N6 S Map lib N env :=
-  fun M hc Hc Ha Hb => closed0_n6_ent lib N env M hc Hc Ha Hb
+  fun M Hc Ha Hb => closed0_n6_ent lib N env M Hc Ha Hb
 
 /-! ## The contract on `Frag0` -/
 
@@ -1391,7 +1370,7 @@ theorem frag0_all (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
       exact ⟨closed0_n7 lib N env M Hp hE ihq.1, cm2_done_n7 lib N env M Hp hE ihq.2.1,
         cm2_done_n7 lib N env M Hp hE ihq.2.2⟩
   | n6 _ M hc ha hb ihc iha ihb =>
-    exact ⟨closed0_n6 lib N env M hc.pure ihc.2.2 iha.1 ihb.1, cm2_done_n6 lib N env M ihc.2.2 iha.2.1 ihb.2.1,
+    exact ⟨closed0_n6 lib N env M ihc.2.2 iha.1 ihb.1, cm2_done_n6 lib N env M ihc.2.2 iha.2.1 ihb.2.1,
       cm2_done_n6 lib N env M ihc.2.2 iha.2.2 ihb.2.2⟩
   | n4 _ M hp ihp =>
     exact ⟨closed0_n4 lib N env M ihp.1, cm2_done_n4 lib N env M ihp.1, cm2_done_n4 lib N env M ihp.1⟩

@@ -198,10 +198,10 @@ def KerfStep (L : Lazy S) (a b : Nomm) : Prop :=
 
 /-- **A `%6` whose first step is `+kerf`, at flat goals** (`NextG7` at `Flat` and `KerfStep`; track B26):
 `+kerf` (`kerf_runOKGen`), then the `%6` at the entry-free goal `%next (lazy-from-reg pro) (jmp0 out)`
-(`sixNextLC_fork_free`, `runLC_six_nextE`), which is `closed0_n6_ent`'s: a pure test in the class at
-`%pick`, the branches in `NextGC0`.  No goal entry re-pointed (`+kern` puts ops in front). -/
+(`sixNextLC_fork_free`, `runLC_six_nextE`), which is `closed0_n6_ent`'s: a test in the class at
+`%pick` (pure or hinted, track B29), the branches in `NextGC0`.  No goal entry re-pointed (`+kern` puts ops in front). -/
 theorem nextG7_sixKerf (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fc fa fb : Noun}
-    {c a b : Nomm} (M : MinkC6 lib P f fc fa fb) (hcp : c.pure = true) (Hc : DoneGS S Map lib N env P fc c true)
+    {c a b : Nomm} (M : MinkC6 lib P f fc fa fb) (Hc : DoneGS S Map lib N env P fc c true)
     (Ha : NextGC0 (S := S) (Map := Map) lib N env P fa a) (Hb : NextGC0 (S := S) (Map := Map) lib N env P fb b) :
     NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ KerfStep L a b) lib N env P f (Nomm.n6 c a b) := by
   intro sup region g0 g1 L th nex G hE hT hr
@@ -223,7 +223,7 @@ theorem nextG7_sixKerf (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
     premG_ofSure (by omega) G.goal.bo (by omega) trivial
       (fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; exact ⟨by omega, c0⟩) trivial
       (dr2.trans G.drop) (G2.up G.up) (G.clr.growU G2) (PF.1.below G.cb)
-  obtain ⟨Qi, Ri, GRi, Resi, Ti, Ei⟩ := closed0_n6_ent lib N env M hcp Hc Ha Hb Pi (entries_ofSure _) hr3
+  obtain ⟨Qi, Ri, GRi, Resi, Ti, Ei⟩ := closed0_n6_ent lib N env M Hc Ha Hb Pi (entries_ofSure _) hr3
   have GR : GrowR g0 g1 := G2.toR.trans GRi
   have rl := Ri.re
   refine ⟨_, kerf_runOKGen hk G hnd GRi Ri, GR.toFrom, ca_not_repoint G.goal G.up GR,
