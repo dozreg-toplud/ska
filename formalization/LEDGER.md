@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `noNone` UNDER A FLAG; THE POISON CERTIFICATE THROUGH THE FINAL PASS (track H6, 2026-12-09, continuation of H5,
+  `reports-2026-12-09/track-H6.md`; 2dfb54a1 .. 43888aed).  `noNone` under one flag `nn` of `BlocksOKA`, `InvA`, `KPA`,
+  `RunG`, `RunGX`, `RunA`, `KerfA`, `KerfG`, `MtlPost`, `TopKerfA`, `StraightA` (every lemma for every `nn`, the old
+  statements at `true`: the `%6`-free classes keep `NoPoison`); `guard_finishLUR` concludes `(nn = true -> NoPoison) ∧
+  CelAnn`.  EXECUTED (`checks/Glue/MonoLeavesTopKerfCheck.lean`, 60 s): at H4's `nm1` and the 792 nomms of
+  `famA` / `famD` / `famE`, `TopKerfA true` fails exactly at the 786 threading nomms and `nm1`, `TopKerfA false` holds at
+  all 793.  `PoisAnn` takes a block lookup; `poisAnn_rename` (`Glue/StraightRen.lean`: through `renameBlocks`, chase
+  included, from `renView`), `poisAnn_finishLUR` (any finish's certificate from the named run fact `PoisEnd`, EXECUTED
+  true at the 793); `chase_step` in `Glue/GuardFinal.lean` (`chase_keeps` its instance).  `MonoEntry` (at `nn = false`)
+  asks `TopKerfA false`, `PoisEnd` (S, EXECUTED; both need `runLCH`'s `%6` and hint branches over `KPA false`) and
+  `TrimBr`, `ReadsIn` (C/M, EXECUTED).  Axioms [propext, Classical.choice, Quot.sound].
 - THE COMBINED CALL STEP `tailBond` BEHIND THE SWITCH `Nw` (non-breaking) (track C9o, 2026-12-09, continuation of
   C9n, `reports-2026-12-09/track-C9o.md`; fceafcf9 .. 77d03287).  Aim 0 passed (`NewReq Nw c` defeq the old type at
   `false`).  CALCULUS: `KUStepsIS`, `KUStepsGS` take a trailing `Nw : Bool := false`; `new` asks `NewReq Nw c`; the new
