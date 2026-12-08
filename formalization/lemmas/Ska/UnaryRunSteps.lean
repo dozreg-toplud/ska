@@ -89,7 +89,7 @@ arm's run is lifted (`SixHist` at `runKH`). -/
 theorem soft_sixHistH {laz : Lazy S} {th : Jmp} {s0 : GenSf Map} {l0 l1 : Lazy S} {th0 th1 : Jmp} {nex0 nex1 : NextL S}
     {rb : List Nat} {cb cw : Map (Nat × List Nat)} {s : GenSf Map}
     (H : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH) : s.soft = s0.soft := by
-  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, -, e4, -, e6⟩ := H
+  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, -, e4, -, e6, -⟩ := H
   have h2 : s2.soft = s0.soft := by
     rcases hf with ⟨rc, s1, e0, e1⟩ | ⟨o0, o1, sp, ef, -⟩
     · rw [(liftS_run e1).2, (liftS_run e0).2]

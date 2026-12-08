@@ -1180,7 +1180,7 @@ theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
         · exact fun s h => ⟨tailJ_goal rfl, fun e he a body' ha => by cases he; cases ha; exact h⟩
         · intro s _ a hr e he a' body' ha'
           cases he; cases ha'
-          obtain ⟨⟨i0, -⟩, s2, ⟨s1, ⟨s0', rfl, e0⟩, e1⟩, e2⟩ := a
+          obtain ⟨⟨i0, -⟩, s2, ⟨s1, ⟨s0', rfl, e0, -⟩, e1, -⟩, e2, -⟩ := a
           obtain ⟨env', snd', sup', rfl⟩ := hmr hr
           exact ⟨nex'.laz, nex'.th, R, γ, Gs, s0', s1, s2, _, env', snd', sup', q, region, nexFol1, nexFol2, i0, hn', e0, e1, e2⟩
       · refine kur_preI (I' := IG ((CGoalL.next (ofSure Sure.bunt) nexFol2.th, nexFol2.laz :: R, γ) :: Gs)) ?_

@@ -1,5 +1,5 @@
 import lemmas.Ska.MeanSafeOf
-import lemmas.Ska.MeanRunFin
+import lemmas.Ska.MeanRunEndOf
 import lemmas.Ska.SoftCntStOf
 import lemmas.Ska.TotInvFinish
 import lemmas.Ska.TotInvPesKey
@@ -42,8 +42,9 @@ C9k: `DISectCond` by `diSectCond_of` from `DISoftAt`, the run facts `RunCondAt`,
 count `DISectCount`; track C9p: through the product `DI × SoftSt`, `runEndDPV_prod`, so `DISoftAt` (FALSE,
 `not_diSoftAt`) is replaced by `PLFresh` (EXECUTED) and the open `SoftStOpen`; track C9q: `+sect`'s half alone, no
 `PLFresh`; track C9r: no `SoftStOpen`, `softSt_sect`), `SoftEmitAsk` (`MeanRubOk` per entry; track C9s, W28v's
-patch: from the run's end, `softEmitAsk_of_run` of `MeanRunEnd` (OPEN: the run's end of `kuStepsGS_DMO`) and the
-node clause `FinNodeAsk` (EXECUTED)), `ArgNoKey` at the finish's state, and that
+patch: from the run's end, `softEmitAsk_of_run` of `MeanRunEnd`; track C9t: `MeanRunEnd` is `meanRunEnd_of`, the run's end of
+`kuStepsGS_DMO` over `kuStepsGS_prod`, asking the state facts `DMOAsk` (EXECUTED); and the node clause `FinNodeAsk`
+(EXECUTED)), `ArgNoKey` at the finish's state, and that
 `+coerce-soft` at a bell keeps `KeyDefFree` at the need `finPes` reads: a theorem since K2
 (`keyDefFree_pesSt_treap`; the premise `hKp` is gone). -/
 theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
@@ -58,7 +59,7 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       Nodes (fun _ s => CovNode (Compiler.TreapMap Hoon.mugF) nedFinal less s) 0 nex.laz)
     (hrc : RunCondAt (S := S) (Map := Compiler.TreapMap Hoon.mugF)) (hbk : BodyKeepAt (S := S) (Map := Compiler.TreapMap Hoon.mugF))
     (hcnt : DISectCount (S := S) (Map := Compiler.TreapMap Hoon.mugF) (CondCk (S := S)))
-    (hend : MeanRunEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
+    (hask : DMOAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) (Γ := Comp.Gen (Compiler.TreapMap Hoon.mugF) × CGoalL S) (AndI DI SoftSt))
     (hF : FinNodeAsk (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
     (hB : BakeRegs bake)
     (hA : ∀ g4 : Comp.Gen (Compiler.TreapMap Hoon.mugF), FinState (S := S) env snd Compiler.TreapMap.tap nm ord less bake g4 → ArgNoKey g4.cond g4.blocks) :
@@ -66,7 +67,7 @@ theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   have hT : ∀ m x, x ∈ Compiler.TreapMap.tap m → HoonMap.get m x.1 = some x.2 :=
     fun m x hx => (Compiler.TreapMap.mem_tap m x.1 x.2).1 hx
   downPar_finishLFCS2 h hT (fun m => tap_keys_nodup m) (runEndDPV_prod gen0 hrc hbk hcnt) (softEntEnd_of hpre hC hcov)
-    (softDonePre_of hpre hC hcov hT (fun m => tap_keys_nodup m) (softEmitAsk_of_run hpre hC hend hF))
+    (softDonePre_of hpre hC hcov hT (fun m => tap_keys_nodup m) (softEmitAsk_of_run hpre hC (meanRunEnd_of hrc hbk hcnt hask) hF))
     (keyDefFree_pesSt_treap (softCntSt_of hpre hC hcov) hB) hA
 
 #check @downPar_finishLFCS2_treap
