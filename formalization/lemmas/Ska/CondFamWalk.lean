@@ -45,14 +45,15 @@ theorem condFam_walk {E1 E' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {
     (h' : ∀ z q, TW (elEs E') z q ↔ TW Lc z q ∨ TW Rest z q)
     (hj : ∀ j ∈ goalJmps E'.1, j ∈ goalJmps E1.1)
     (hk : ∀ y df tag, HoonMap.get g'.cond y = some (df, tag) → HoonMap.get s.g.cond y ≠ some (df, tag) →
-      tag.any (· == rid) = false → CondWhy g0 laz0 (E' :: Gs) ⟨g', s.soft⟩ df) :
+      tag.any (· == rid) = false → CondWhy g0 laz0 (E' :: Gs) ⟨g', s.soft⟩ df)
+    (hp : ∀ t ∈ pickTs E'.1, t ∈ pickTs E1.1 := by pick_top) :
     CondFam g0 rid laz0 (E' :: Gs) ⟨g', s.soft⟩ := by
   have hbo : s.g.bo ≤ g'.bo := Nat.le_of_eq M.bo.symm
   have hget : ∀ k, HoonMap.get g'.blocks k = (HoonMap.get s.g.blocks k).map (pre (P k)) := M.prep
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks g'.blocks := fun k _ =>
     ⟨fun b hb => ⟨pre (P k) b, by rw [hget, hb]; rfl, rfl, rfl⟩, fun hn => by rw [hget, hn]; rfl⟩
   refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, Nat.le_trans hc.re M.le, hc.lz,
-    fun _ k df tag h1' h2 h3 => ?_⟩
+    hc.pkS hs (fun e he t ht => Or.inl (pickTs_top hp e he t ht)), fun _ k df tag h1' h2 h3 => ?_⟩
   · have hex : ∃ e ∈ E1 :: Gs, j ∈ goalJmps e.1 := by
       rcases List.mem_cons.mp hx with rfl | hx
       · exact ⟨E1, List.mem_cons_self .., hj j hjx⟩
@@ -257,7 +258,8 @@ theorem CondFam.of_same {Gs : List (GEl S (List Nat))} {s s' : GenSf Map} (h : C
     (hrg : RG s'.g) (hb : s'.g.blocks = s.g.blocks) (hbo : s'.g.bo = s.g.bo) (hre : s'.g.re = s.g.re)
     (hcd : s'.g.cond = s.g.cond) (hsf : s'.soft = s.soft) : CondFam g0 rid laz0 Gs s' :=
   ⟨hrg, fun e he j hj => jfit_sameAt (h.jf e he j hj) (Nat.le_of_eq hbo.symm)
-      (fun x _ => by rw [hb]; exact SameAt.refl x _), by rw [hbo]; exact h.bo, by rw [hre]; exact h.re, h.lz, fun hd k df tag h1 h2 h3 => by
+      (fun x _ => by rw [hb]; exact SameAt.refl x _), by rw [hbo]; exact h.bo, by rw [hre]; exact h.re, h.lz,
+    (by rw [hb]; exact h.pk), fun hd k df tag h1 h2 h3 => by
     rw [hcd] at h1
     have := h.why h.rg.drop k df tag h1 h2 h3
     unfold CondWhy at this ⊢
@@ -424,6 +426,13 @@ theorem condFam_forkSure (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Lis
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks g3.blocks := fun k hk =>
     ⟨fun b hb => ⟨b, (hold' k hk).trans hb, rfl, rfl⟩, fun hn => (hold' k hk).trans hn⟩
   refine ⟨R3, fun el hel j hj => ?_, by rw [hbo3]; exact Nat.le_trans hc.bo (Nat.le_add_right _ _), Nat.le_trans hc.re hre', hc.lz,
+    hc.pkS hs (fun e he t ht => by
+      simp only [List.mem_cons] at he
+      rcases he with rfl | rfl | rfl | he
+      · cases ht
+      · cases ht
+      · cases ht
+      · exact Or.inl ⟨e, List.mem_cons_of_mem _ he, ht⟩),
     fun _ k df tag h1 h2 h3 => ?_⟩
   · simp only [List.mem_cons] at hel
     rcases hel with rfl | rfl | rfl | hel
@@ -549,7 +558,7 @@ theorem condFam_softBondAt {sur : Sure S} {th : Jmp} {region : List Nat} {R : Li
         · rcases tw_treeEs_move (t' := o) hw' with x | x
           · exact Or.inr ⟨_, tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl', x⟩⟩
           · exact Or.inr ⟨_, tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl', x⟩⟩)
-      s2 h s3 trivial e3 c2 (gxd_of_gxl (gxl_nil _))
+      (fun _ => rfl) s2 h s3 trivial e3 c2 (gxd_of_gxl (gxl_nil _))
   obtain ⟨hb, hbo, hre, hdr⟩ := setTag_eq e4'
   have c4 : CondFam g0 rid laz0 ((CGoalL.next (mk Sure.bunt [] [(o, ofSure sur)]) (jmp0 h), R, γ) :: Gs)
       ⟨g4, s3.soft⟩ :=
