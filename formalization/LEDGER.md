@@ -1935,6 +1935,24 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- TEN OF THE 21 FIELDS OF `CondStepOpen` PROVED (track CU3, 2026-12-09 day, Fable; `reports-2026-12-09/track-CU3.md`;
+  3623a0a5 .. fde3951f): `split`, `into`, `copy`, `copyAll` (`condFam_walk`, ONE lemma for every step that walks trees
+  with ops in front, over the DF line's `WalkR`; new file `Ska/CondFamWalk.lean`), `pastIf`, `lazyBound`, `past`
+  (`condFam_hopTag`), `forkSure` (the old root's registers become parameters of the join block), `meanBond`, `softBond`.
+  FINDINGS: (1) `KUStepsGS.softBond` was false at `CondFam` at a goal with forks or bonds (`+soft-bond` bonds
+  `sure.laz.nex` alone and drops them): the calculus field is narrowed at `Nr = true` to a sure goal, which its one
+  caller has.  (2) `CondWhy`'s second reason now asks that its label HAS A BLOCK, not `o < bo`.  (3) None of the 11
+  fields left is "only work": `lazyShut` is false as quantified when the hop block `o` is older than the run;
+  `kerf`, `lazyShut`, `mede`, `collapse` at a soft block need a soft reason (`+soft-ask` moves tree registers into a
+  soft call's `req`); `tail`, `inc`, `hopJoin`, `leaf`, `collapse` at a sure crash drop a tree, and the orphan is born
+  only under linearity (a tree register is defined nowhere and is in no other need); `hopJoin` is false at a goal with
+  registers (its call site has none); `leaf` at a constant on `%pick` loses the dropped target's label; `fork` needs a
+  path lemma for `+insert-hop`.  COORDINATOR'S DECISIONS (BRIEF-CU4, D1 to D6): a fourth, soft reason; linearity as a
+  clause of the family (from a proved count family by product where one has it); `emit` + `+lazy-shut` one calculus
+  step; `hopJoin` narrowed to a goal with no register; a dead-code reason for the folded `%pick` leaf if the test asks
+  for one.  OPEN (both run kinds): `tail`, `leaf`, `fork`, `hopJoin`, `inc`, `collapse`, `lazyShut`, `kerf`, `mede`,
+  `sect`, `mono` (track CU4).  Axioms [propext, Classical.choice, Quot.sound].
+
 - `RunCondAt` RESTATED WITH THE ORPHAN ALTERNATIVE, EVERY CONSUMER A THEOREM AGAIN; `pastFork` PROVED (track CU2,
   2026-12-09 day, Fable; `reports-2026-12-09/track-CU2.md`; 85c41578, da3dc1b4).  EXECUTED before any proof (kept guard
   `checks/Ska/SectCondOrph.lean`): the family-level clause after every step and at every sub-run boundary, adversarial
