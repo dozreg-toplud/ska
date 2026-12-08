@@ -255,10 +255,11 @@ def GuardCore (bl : Map Blob) (ex : Nat → Nat → Prop) (cp : Bool) (K q : Nat
     Knows bl ex true false cp (fun E => EdgeIn bl J kp E none ∧ ¬ ex E J) r w
 
 /-- **A core in use after** (track O50n): its kid `K` kept-dominates (level `k`) a block `T` that a kept path reaches
-after, dominated by `J`, without a kid after. -/
+after, dominated by `J`, without a kid after.  Track O50t: `T` is no relay (`MidCoreAfter`'s one use has `T` the
+guarded test block, `midGuardTest_of`), so it is in no chain out of `K` (`midCorePass_of`). -/
 def CoreUsed (bl bl' : Map Blob) (cp ge : Bool) (k K J T : Nat) : Prop :=
   (∃ π, BPath bl' (T :: π) ∧ KeptPath (ExU bl' true cp ge) (T :: π)) ∧ KeptDom bl (ExN bl true cp ge k) K T ∧
-    Dom bl J T ∧ ¬ KidAt bl' (ExU bl' true cp ge) true false cp T
+    Dom bl J T ∧ ¬ KidAt bl' (ExU bl' true cp ge) true false cp T ∧ ¬ SskByp bl T
 
 /-- **The COPY core of a guard goes over** (track O50n; O50m 3.1): the pass conditions (`J` not bypassable; at a kid
 `K` that is no relay, no other side of `q` chained to `K`: track O50p, `MidCorePass`'s old clause `¬ SskByp K` is
@@ -495,7 +496,7 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   obtain ⟨hr1, hr2, hr3⟩ := hR K q bq s v J bJ kp r w T hc hu
   obtain ⟨-, -, hbq, -, hcut, -, hbJ, hkp, hval, hsig⟩ := hc
   have hJb : ¬ SskByp bl J := not_sskByp_tested hbJ hkp hbq hcut
-  obtain ⟨-, -, hJT, hdT⟩ := hu
+  obtain ⟨-, -, hJT, hdT, -⟩ := hu
   have hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J :=
     fun h => hdT (kidAt_dom h (dom_kept (mid_dom hM hJT hJb)))
   refine ⟨hJb, hnj, fun E u h hn => ?_, fun hs => ?_⟩
@@ -611,7 +612,12 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   have e2 : d0 = d := kc_side_eq hT0 hT
   subst e1 e2
   obtain ⟨hJb, hnj, hval', hsig'⟩ :=
-    hC K q bq s v J bJ kp _ _ P ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ ⟨hP, hKP, hJP, hdP⟩
+    hC K q bq s v J bJ kp _ _ P ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ ⟨hP, hKP, hJP, hdP, by
+      rintro ⟨bx, t, hx, -, ht, -⟩
+      rw [hbP] at hx
+      cases hx
+      rw [ht] at hT
+      simp [TestSide] at hT⟩
   rcases mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hO hcut hdJ hbJ hkp hJb hP hb hT' hKP hJP hval' hsig' with
     h | ⟨bq', M, lK, hbq', hlK, hTM, hrem⟩
   · exact Or.inl h
@@ -760,26 +766,120 @@ theorem midKey_le {one cp ge : Bool} {ex' : Nat → Nat → Prop} {dead : Nat �
   obtain ⟨bP, i, l, h1, h2, h3, h4⟩ := h P b' j' hπ hb hj hn hd
   exact ⟨bP, i, l, h1, h2, h3, keptPath_sub (fun _ _ hx => kc_exN_le hjk hx) _ h4⟩
 
+/-- **OPEN (track O50t; O50s 8.1, the remainder of `MidCorePass` by path splicing), kind STRUCTURAL FACT OF THE INPUT
+(the levels): at a guard core in use whose kid `K`'s chain ends at `M`, when another side `jo` of `q` chains to `M`
+too, that side's segment (the edge `q → jo.there` and `jo`'s chain `lo`) is kept at the level.**  `MidCorePass`
+asks that no such side exists; this asks only that it be kept (`midCorePass_of` derives the rest), so it is a
+narrowing.  Executed only as `MidCorePass` (no such side at all: 0 of 9,485 cores on 8,456 maps, 0 at the 2,458
+witness steps; 0 of 387 at relay kids), where it holds vacuously. -/
+def MidCoreSeg (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
+  ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
+    CoreUsed bl bl' cp ge k K J T →
+    ∀ lK M, SskChain bl K lK M → ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, SskChain bl jo.there lo M →
+      KeptPath (ExN bl true cp ge k) (M :: (lo ++ [q]))
+
+/-- **`MidCorePass` by path splicing** (track O50t; O50s 8.1): a kept path to `T` before (`mid_keptLift`, no kid at
+`T` after) passes `K` (kept-dominated), hence `K`'s one kept predecessor `q` (`keptDom_of_only`), and `M`
+(`sskChain_mem`: `T` is no relay, so not in `K`'s chain).  Its part after `M` replaced by `q`'s other side and
+`jo`'s chain (kept, `MidCoreSeg`), then the kept path to `q`, is a kept path to `T`, so it passes `K`: not after `M`
+nor at `M` unless the chain is empty (ranks), not in `jo`'s chain nor at `M = K` (a relay would enter `K` over a kept
+edge, so it would be `q`, which ends in a test; `chain_seg_mem`), not `q` and not before `q` (ranks). -/
+theorem midCorePass_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) {cp ge : Bool} {k : Nat}
+    (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hS : MidCoreSeg bl bl' cp ge k) : MidCorePass bl bl' cp ge k := by
+  intro K q bq s v J bJ kp r w T hc hu lK M hlK jo hjo hne lo hlo
+  have hseg := hS K q bq s v J bJ kp r w T hc hu lK M hlK jo hjo hne lo hlo
+  obtain ⟨-, hRq, hbq, hO, hcut, -⟩ := hc
+  obtain ⟨⟨π0, hπ0, hk0⟩, hKT, -, hdT, hTb⟩ := hu
+  obtain ⟨ρ, hρ⟩ := hA
+  -- `q` ends in a test: no relay
+  have hqh : ∀ bz t, HoonMap.get bl q = some bz → bz.fin ≠ Termin.hop t := by
+    intro bz t hz ht
+    rw [hbq] at hz
+    cases hz
+    rw [ht] at hcut
+    simp [TestSide] at hcut
+  obtain ⟨⟨jK, hjK, hjKe⟩, -⟩ := kg_side_jmp hcut
+  have hqK : ρ K < ρ q := hjKe ▸ hρ q bq jK hbq hjK
+  have hK0 : K ≠ 0 := by
+    intro e
+    have := kc_rank_reach hρ hRq
+    rw [e] at hqK
+    omega
+  -- a kept path to `T` before, through `K`, `q` and `M`
+  obtain ⟨τ, hτ, hkτ, -⟩ := mid_keptLift hM (fun _ _ h => exU_kid h) hkey hπ0 T π0 rfl hk0 hdT
+  have hKτ := hKT τ hτ hkτ
+  obtain ⟨π1, hπ1, hk1⟩ := keptPath_at hτ hkτ K hKτ
+  obtain ⟨σ, hσ, hkσ⟩ := keptPath_at hπ1 hk1 q (keptDom_of_only hO hK0 π1 hπ1 hk1)
+  have hTl : T ∉ lK := fun h => hTb (ssk_chain_byp hlK T h)
+  obtain ⟨pre, post, e⟩ := List.append_of_mem (sskChain_mem hlK hTl hτ hKτ)
+  -- spliced: `q`'s other side and `jo`'s chain in place of the part after `M`
+  have hν : BPath bl (M :: (lo ++ q :: σ)) := ssk_chain_bpath hlo (q :: σ) (BPath.step hσ hbq hjo)
+  have hkν : KeptPath (ExN bl true cp ge k) (M :: (lo ++ q :: σ)) := keptPath_app lo M hseg hkσ
+  have hsp : BPath bl (pre ++ M :: (lo ++ q :: σ)) := kc_splice hν hτ pre post e
+  have hsk : KeptPath (ExN bl true cp ge k) (pre ++ M :: (lo ++ q :: σ)) :=
+    keptPath_splice hkν pre (by rw [← e]; exact hkτ)
+  have hq : ∃ rest, pre ++ M :: (lo ++ q :: σ) = T :: rest := by
+    cases pre with
+    | nil => simp only [List.nil_append, List.cons.injEq] at e; exact ⟨lo ++ q :: σ, by simp [e.1]⟩
+    | cons c pre => simp only [List.cons_append, List.cons.injEq] at e; exact ⟨pre ++ M :: (lo ++ q :: σ), by simp [e.1]⟩
+  obtain ⟨rest, hr⟩ := hq
+  have hK := hKT rest (hr ▸ hsp) (hr ▸ hsk)
+  rw [← hr] at hK
+  have hMK : ρ M ≤ ρ K := (sskChain_rank hρ hlK).1
+  have hRj : Reach bl jo.there := Reach.jump hRq hbq hjo
+  rcases List.mem_append.mp hK with h | h
+  · have := kc_path_rank2 hρ hsp pre rfl K h
+    omega
+  rcases List.mem_cons.mp h with hKM | h
+  · -- `K = M`: `jo`'s chain enters `K` from a relay over a kept edge
+    cases lo with
+    | nil => exact hne ((sskChain_nil hlo rfl).trans hKM.symm)
+    | cons y l0 =>
+      obtain ⟨by', ty, hby, hfy, hty, hc0⟩ := sskChain_last hlo
+      have hny := (keptPath_cons.mp hseg).1
+      have e2 := hO y by' ty (ssk_chain_reach hc0 hRj) hby (by rw [hfy]; simp [getJmps]) (hty.trans hKM.symm)
+        (hKM ▸ hny)
+      subst e2
+      exact hqh by' ty hby hfy
+  rcases List.mem_append.mp h with h | h
+  · rcases chain_seg_mem hRj hlo hseg h with e' | ⟨z, bz, t, hRz, hbz, hft, htz, hnz⟩
+    · exact hne e'.symm
+    · have e2 := hO z bz t hRz hbz (by rw [hft]; simp [getJmps]) htz hnz
+      subst e2
+      exact hqh bz t hbz hft
+  rcases List.mem_cons.mp h with h | h
+  · rw [h] at hqK
+    exact Nat.lt_irrefl _ hqK
+  · have := kc_path_rank hρ hσ rfl K h
+    omega
+
 /-- **The key step over the unions from the named premises** (track O50s; the level induction that ties O50h's
 `midKey_ExU_open` to `mid_src`): at each level `k`, given the key step there, the key step at every level below
 (`midKey_le`) and the kid transport below (`mid_kid_of_open` from `hopen` there) feed `midTestSide_of`, whose open
 cases are discharged by `midJoinedTest_of` (from `MidGuardTest`, `MidGuardDom`, `MidJoinedRest`), `midGuardTest_of`
 (from `midCoreAfter_of`: `MidCorePass`, `MidCoreRes`; the relay kid by `MidRelayStop`, `midGuardRelay_of`) and the
 named premises.  Hypotheses left (the map of `Compiler.MidKeeps`' key step, report `track-O50s.md`): the kid transport
-at a DIRECT, COPY or bypassable kid (`hopen`), `NoLti` and the arity, and the OPEN `MidRelayStop`, `MidSrcByp`,
-`MidCopyRes`, `MidJoinedRest`, `MidGuardDom`, `MidTwinTest`, `MidRelayTest`, `MidCorePass`, `MidCoreRes`. -/
+at a DIRECT, COPY or bypassable kid (`hopen`), `NoLti`, the arity, test sides without arguments (`TwoNA`), and the
+OPEN `RelayLive` (track O50t: gives `MidRelayStop`, `midRelayStop_of`), `MidSrcByp`, `MidCopyRes`, `MidJoinedRest`,
+`MidGuardDom`, `MidTwinTest`, `MidRelayTest`, `MidCoreSeg` (track O50t: gives `MidCorePass`, `midCorePass_of`),
+`MidCoreRes`. -/
 theorem midKey_ExU_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hcp : cp = true) (hge : ge = true)
     (hopen : ∀ k, MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) →
       ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) → KeptDom bl (ExN bl true cp ge k) K G →
         (KidDirect bl (ExN bl true cp ge k) true false cp K ∨ KidCopy bl (ExN bl true cp ge k) true false cp K G ∨
           SskByp bl K) → KidAt bl' (ExU bl' true cp ge) true false cp G)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl' cp ge)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl)
+    (hTw : ∀ X bX j, HoonMap.get bl X = some bX → j ∈ getJmps bX.fin → ∀ s v L, TestSide true s v L bX.fin →
+      j.args = [])
+    (hRL : RelayLive bl cp ge)
     (hB : ∀ k, MidSrcByp bl bl' cp ge k) (hC : ∀ k, MidCopyRes bl bl' cp ge k)
     (hJR : ∀ k, MidJoinedRest bl bl' cp ge k) (hGD : ∀ k, MidGuardDom bl bl' cp ge k)
     (hW : ∀ k, MidTwinTest bl bl' cp ge k) (hR : ∀ k, MidRelayTest bl bl' cp ge k)
-    (hCP : ∀ k, MidCorePass bl bl' cp ge k) (hCR : ∀ k, MidCoreRes bl bl' cp ge k) :
+    (hCP : ∀ k, MidCoreSeg bl bl' cp ge k) (hCR : ∀ k, MidCoreRes bl bl' cp ge k) :
     MidKey bl bl' (ExU bl true cp ge) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) := by
+  have hRS : MidRelayStop fuel bl bl' cp ge := midRelayStop_of hA hTw hRL
   refine midKey_ExU_open hM hcp ha hopen fun k hk => ?_
   have hkey : ∀ j ≤ k, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
       (KidAt bl' (ExU bl' true cp ge) true false cp) := fun j hj => midKey_le hj hk
@@ -787,7 +887,8 @@ theorem midKey_ExU_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G :=
     fun j hj G hG h => mid_kid_of_open hM ha (hkey j (Nat.le_of_lt hj)) (hopen j (hkey j (Nat.le_of_lt hj))) hG h
   have hCA : MidCoreAfter bl bl' cp ge k :=
-    midCoreAfter_of hM hA ha hcp hkey hKT (fun j _ => hB j) (fun j _ => hC j) hNA hRS (hCP k) (hCR k)
+    midCoreAfter_of hM hA ha hcp hkey hKT (fun j _ => hB j) (fun j _ => hC j) hNA hRS
+      (midCorePass_of hM hA hk (hCP k)) (hCR k)
   have hG : MidGuardTest bl bl' cp ge k := midGuardTest_of hM hA ha hge hk hCA hRS hNA
   exact midTestSide_of hM hA ha hcp hkey hKT (fun j _ => hB j) (fun j _ => hC j) hNA hRS
     (midJoinedTest_of hM hA hG (hGD k) (hJR k)) (hW k) (hR k) hG
@@ -813,6 +914,8 @@ end mid
 #check @MidCoreAfter
 #check @MidCorePass
 #check @MidGuardRelay
+#check @MidCoreSeg
+#check @midCorePass_of
 #check @RelayInto
 #check @MidCoreRes
 #check @mid_edgeIn_kept

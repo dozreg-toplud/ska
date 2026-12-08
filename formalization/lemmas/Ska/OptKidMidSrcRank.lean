@@ -98,7 +98,9 @@ relays, 51,286 candidate triples; entry 549 in 830 s), 0 kept-dominated.  NOT de
 `TotInv` and the arity (a fact about real code, as the old form): on O50j's witness steps (`R5.lean` mode `KS`, every
 map `TotInv` and arity) the kept form fails on the loop's own middle steps at 1,425 triples at tests the pass does not
 join (1,433 with the joined ones; the full form there: 0, and 8 at joined tests), and the raw variants through the pass alone fail both forms
-(a relay `%hop` with arguments into a block with one predecessor, which `+remove-hops` would merge). -/
+(a relay `%hop` with arguments into a block with one predecessor, which `+remove-hops` would merge).  Track O50t:
+PROVED from `RelayLive` (`midRelayStop_of`: the relay's join has another live entry at every level), acyclic, the
+test sides passing no arguments. -/
 def MidRelayStop (fuel : Nat) (bl bl' : Map Blob) (cp ge : Bool) : Prop :=
   ∀ X bX s v j j' q k, Reach bl X → HoonMap.get bl X = some bX → j ∈ getJmps bX.fin →
     TestSide true s v j.there bX.fin → SskByp bl j.there → rewriteJump bl fuel j = some j' → SskByp bl j'.there →
@@ -561,6 +563,99 @@ theorem chain_mem_ne_zero {bl : Map Blob} (hA : Acyclic bl) {X : Nat} {bX : Blob
   have h3 := kc_rank_reach hρ hRX
   rw [e] at h1
   omega
+
+/-- **`rewrite-jump` ends at a block without parameters** (track O50t), when the jump passes no arguments: every
+block it visits is asked `par = []` (`?>` in the Hoon, `none` in the model). -/
+theorem rj_end_par {bl : Map Blob} : ∀ (n : Nat) (j j' : Jmp), rewriteJump bl n j = some j' → j.args = [] →
+    ∃ b, HoonMap.get bl j'.there = some b ∧ b.par = []
+  | 0, _, _, h, _ => by simp [rewriteJump] at h
+  | n + 1, j, j', h, ha => by
+    simp only [rewriteJump] at h
+    split at h
+    · rename_i ha'
+      exact absurd ha ha'
+    · obtain ⟨nex, hn, h⟩ := Option.bind_eq_some_iff.mp h
+      split at h
+      · cases h
+      · rename_i hp
+        have hp' : nex.par = [] := by simpa using hp
+        split at h
+        · cases h; exact ⟨nex, hn, hp'⟩
+        · split at h
+          · rename_i t _
+            split at h
+            · cases h; exact ⟨nex, hn, hp'⟩
+            · rename_i hta
+              exact rj_end_par n t j' h (by simpa using hta)
+          · cases h; exact ⟨nex, hn, hp'⟩
+
+/-- **A relay with arguments `M` into `Z`** (track O50t): no parameters, an empty body, a `%hop` to `Z` that passes
+arguments: where `+rewrite-jump` stops at a relay (`rj_relay_args`). -/
+def RelayArgs (bl : Map Blob) (M Z : Nat) : Prop :=
+  ∃ bM t, HoonMap.get bl M = some bM ∧ bM.par = [] ∧ bM.body = [] ∧ bM.fin = Termin.hop t ∧ t.args ≠ [] ∧ t.there = Z
+
+/-- **`rewrite-jump` stops at a relay only at one with arguments** (track O50t), for a jump without arguments (a test
+side, `TwoNA`): the end has no parameters (`rj_end_par`) and is no clean relay (`rj_end_clean`). -/
+theorem rj_relay_args {bl : Map Blob} {n : Nat} {j j' : Jmp} (h : rewriteJump bl n j = some j') (ha : j.args = [])
+    (hb : SskByp bl j'.there) : ∃ Z, RelayArgs bl j'.there Z := by
+  obtain ⟨b, hb', hp⟩ := rj_end_par n j j' h ha
+  obtain ⟨bx, t, hx, hbd, ht, -⟩ := hb
+  rw [hb'] at hx
+  cases hx
+  refine ⟨t.there, b, t, hb', hp, hbd, ht, fun hta => ?_, rfl⟩
+  exact (rj_end_clean n j j' h ⟨b, t, hb', hp, hbd, ht, hta⟩).2 ha
+
+/-- **OPEN (track O50t), kind STRUCTURAL FACT OF THE INPUT: the join a relay with arguments feeds has another live
+entry at every level.**  At a reachable relay with arguments `M` into `Z` (`RelayArgs`), at every level `k` at
+which a kept path reaches `Z`, a kept path reaches `Z` from a predecessor other than `M`.  At level `0` it says `Z`
+has another reachable predecessor: `+remove-hops` merges a `%hop` into a block with one predecessor, and
+`+alias` folds the decided tests whose dead sides would leave `M` the only live one at the higher levels.  Gives
+`MidRelayStop` (`midRelayStop_of`).  Executed (`scratch-2026-12-09/track-o50t/R6.lean` mode `KQ`, the `ge` levels
+`0`-`3`, COPY on, meet mode one): see the report `track-O50t.md`. -/
+def RelayLive (bl : Map Blob) (cp ge : Bool) : Prop :=
+  ∀ M Z k, Reach bl M → RelayArgs bl M Z → (∃ π, BPath bl (Z :: π) ∧ KeptPath (ExN bl true cp ge k) (Z :: π)) →
+    ∃ Y π, Y ≠ M ∧ BPath bl (Z :: Y :: π) ∧ KeptPath (ExN bl true cp ge k) (Z :: Y :: π)
+
+/-- A relay's one-step chain (track O50t). -/
+theorem relayArgs_chain {bl : Map Blob} {M Z : Nat} (h : RelayArgs bl M Z) : SskChain bl M [M] Z := by
+  obtain ⟨bM, t, hb, hp, hbd, ht, -, rfl⟩ := h
+  exact SskChain.step (l := []) hb hbd ht (fun k hk => by rw [hp] at hk; cases hk) (SskChain.refl _)
+
+/-- **`MidRelayStop` from `RelayLive`** (track O50t), acyclic, test sides passing no arguments (`TwoNA`): the rewrite
+stops at a relay with arguments `M` into `Z` (`rj_relay_args`); a kept path to `q ≠ M` through `M` passes `Z`
+(`sskChain_mem`), so `M` kept-dominates `Z` (`chainEnd_keptDom`); but `RelayLive` gives a kept path to `Z` from
+another predecessor `Y`, and a path to `Y` through `M` would pass `Z` above `Y` (ranks). -/
+theorem midRelayStop_of {fuel : Nat} {bl bl' : Map Blob} (hA : Acyclic bl) {cp ge : Bool}
+    (hTw : ∀ X bX j, HoonMap.get bl X = some bX → j ∈ getJmps bX.fin → ∀ s v L, TestSide true s v L bX.fin →
+      j.args = [])
+    (hL : RelayLive bl cp ge) : MidRelayStop fuel bl bl' cp ge := by
+  intro X bX s v j j' q k hRX hbX hj hT _ hrw hMb hqM _ ⟨π, hπ, hkπ⟩ hD
+  have hρ' := hA
+  obtain ⟨ρ, hρ⟩ := hρ'
+  obtain ⟨Z, hRA⟩ := rj_relay_args hrw (hTw X bX j hbX hj s v _ hT) hMb
+  have hRM : Reach bl j'.there := by
+    obtain ⟨l, hl, -⟩ := rj_clean fuel j j' hrw
+    exact ssk_chain_reach hl (Reach.jump hRX hbX hj)
+  have hc := relayArgs_chain hRA
+  have hZ : Z ∈ q :: π :=
+    sskChain_mem hc (fun h => hqM (List.mem_singleton.mp h)) hπ (hD π hπ hkπ)
+  have hMZ : KeptDom bl (ExN bl true cp ge k) j'.there Z :=
+    chainEnd_keptDom hA hc (List.cons_ne_nil _ _) hD hπ hkπ hZ
+  obtain ⟨Y, σ, hYM, hσ, hkσ⟩ := hL j'.there Z k hRM hRA (keptPath_at hπ hkπ Z hZ)
+  have hMσ := hMZ (Y :: σ) hσ hkσ
+  obtain ⟨bM, t, hbM, -, -, hft, -, htZ⟩ := hRA
+  have hZM : ρ Z < ρ j'.there := htZ ▸ hρ j'.there bM t hbM (by rw [hft]; simp [getJmps])
+  have hσ' : BPath bl (Y :: σ) := by cases hσ with | step h _ _ => exact h
+  have hYZ : ρ Z < ρ Y := kc_path_rank hρ hσ rfl Y List.mem_cons_self
+  rcases List.mem_cons.mp hMσ with e | hMσ
+  · rw [e] at hZM
+    exact Nat.lt_irrefl _ hZM
+  have hZY := sskChain_mem hc (fun h => hYM (List.mem_singleton.mp h)) hσ' hMσ
+  rcases List.mem_cons.mp hZY with e | hZY
+  · rw [e] at hYZ
+    exact Nat.lt_irrefl _ hYZ
+  · have := kc_path_rank hρ hσ' rfl Z hZY
+    omega
 
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
