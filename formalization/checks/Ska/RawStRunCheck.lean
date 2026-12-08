@@ -237,7 +237,8 @@ def cpy (cp : GenSf TM → NextL LS → Lazy LS → Bool) (first : NextL LS) (se
 /-- **The gates of the asking steps** (track W28t): the `+mede` the runner runs (`medeLS`, or a copy that
 checks its loop, `MeanRunCheck.medeLSC`), a gate on the state and the goal before every `+collapse-lazy-atom`
 of the runner's text (`%3`, `%4`, `%5` on `%next`), and one on the state, the label and the rider before its
-`+lazy-shut` (`%6` off `%next`; the two inside `sixNextLCS` are not gated, as its copies).  `{}`: no gate. -/
+`+lazy-shut` (`%6` off `%next`, and since track W28u the two inside `sixNextLCS`, through its copy `sixNextLCSG`).
+`{}`: no gate. -/
 structure AskG where
   mede : Jmp → Noun → Lazy LS → CMS TM Nat := medeLS
   col : GenSf TM → NextL LS → Bool := fun _ _ => true
@@ -253,6 +254,66 @@ def colG (ag : AskG) (nex : NextL LS) : CMS TM (Option (Nat × Nat)) :=
 /-- `+lazy-shut` behind the gate `shut` of `ag`. -/
 def shutG (ag : AskG) (o : Nat) (laz : Lazy LS) : CMS TM (Lazy LS) :=
   fun s => if !(ag.shut s o laz) then Option.none else lazyShutS o laz s
+
+/-- `sixNextForkCS` with its `+lazy-shut` behind the gate `shut` of `ag` (track W28u: a copy of the text; the
+tallies check that the runner returns what `runLCS2` returns). -/
+def sixNextForkCSG (ag : AskG) (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS))
+    (p : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
+  let rCond ← liftS re
+  let (g0, g1) ← liftS (forkL ⟨laz, th⟩ rCond)
+  let rid ← liftS idM
+  let rb := rid :: region
+  let condBefore ← liftS getCond
+  let nex1 ← rr (CGoalL.next g1.laz g1.th) rb
+  let condBetween ← liftS getCond
+  let nex0 ← rq (CGoalL.next g0.laz g0.th) rb
+  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween)
+  let lazy ← liftS (liftO (pastFork cod lazy p))
+  let o ← liftS (emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩)
+  let lazy ← shutG ag o lazy
+  let nexCond ← rp (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region
+  liftS (copyL nexCond lazy)
+
+/-- `sixNextSimpleCS` with its `+lazy-shut` behind the gate `shut` of `ag` (track W28u, a copy). -/
+def sixNextSimpleCSG (ag : AskG) (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS))
+    (p : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
+  let o0 ← liftS oo
+  let o1 ← liftS oo
+  let (s0, s1) ← liftS (forkSure laz.sure th.there o0 o1)
+  let rid ← liftS idM
+  let rb := rid :: region
+  let condBefore ← liftS getCond
+  let nex1 ← rr (CGoalL.next (ofSure s1) (jmp0 o1)) rb
+  let condBetween ← liftS getCond
+  let nex0 ← rq (CGoalL.next (ofSure s0) (jmp0 o0)) rb
+  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween)
+  let lazy ← liftS (liftO (pastFork cod lazy p))
+  let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+  withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
+    let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
+    let lazy ← shutG ag o lazy
+    liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+
+/-- `sixNextLCS` through the two gated copies (track W28u). -/
+def sixNextLCSG (ag : AskG) (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) :
+    Nat → Lazy LS → Jmp → List Nat → CMS TM (NextL LS)
+  | 0, _, _, _ => fun _ => Option.none
+  | fuel + 1, laz, th, region =>
+    match leap laz q r with
+    | Option.none => fun _ => Option.none
+    | some (some (rest, bys)) => do
+      let nex ← sixNextLCSG ag cod snd rp rq rr p q r fuel rest th region
+      liftS (copyAll nex bys)
+    | some Option.none =>
+      if !(noneEquivalentL (mk Sure.bunt laz.fork laz.bond)) then
+        withSoft fun sf =>
+        if (whole q && whole r) || thisOnly laz || lazyBig (softLess sf laz) ||
+            softFork sf (unsoundQR snd q r) laz then do
+          let (out, pro) ← kerfS ⟨laz, th⟩
+          sixNextLCSG ag cod snd rp rq rr p q r fuel (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
+        else sixNextForkCSG ag cod rp rq rr p laz th region
+      else sixNextSimpleCSG ag cod rp rq rr p laz th region
 
 /-- A sub-run behind the gate `hold` of `ag` on the trees `ls` held while it runs (track W28u). -/
 def holdG {α : Type} (ag : AskG) (ls : List (Lazy LS)) (m : CMS TM α) : CMS TM α :=
@@ -364,7 +425,7 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
   | sup, Nomm.n6 p q r, goal, region =>
       match goal with
       | CGoalL.next laz th => fun s => if !(six s laz) then Option.none else
-          sixNextLCS env.cod snd (wr (runGates wr six cp ag env snd sup p)) (wr (runGates wr six cp ag env snd sup q))
+          sixNextLCSG ag env.cod snd (wr (runGates wr six cp ag env snd sup p)) (wr (runGates wr six cp ag env snd sup q))
           (wr (runGates wr six cp ag env snd sup r)) p q r 3 laz th region s
       | _ => do
           let nex1 ← wr (runGates wr six cp ag env snd sup r) goal region

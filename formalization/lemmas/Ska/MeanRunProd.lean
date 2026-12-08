@@ -170,6 +170,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
 #check @gFam_DIMI
 #check @DMO
 #check @gFam_DMO
+#check @DI.nextLt
 #check @kuStepsGS_DMO
 
 end Raw

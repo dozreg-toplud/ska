@@ -1092,6 +1092,11 @@ theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
 #check @MI
 #check @MI.fresh
 #check @MI.frame
+#check @MI.ltAt
+#check @MI.tgtLt
+#check @MI.entLt
+#check @elEs_nextLt
+#check @emitTag_lt
 #check @MI.subEl
 #check @mi_hop
 #check @mi_drop
