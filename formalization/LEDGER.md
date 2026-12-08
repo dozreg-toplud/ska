@@ -1935,6 +1935,22 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THREE CALCULUS STEPS (CALC-JOIN2, CALC-TAIL, CALC-START) AND THE FINDING ON THE START OF `RunCondAt` (track CU6,
+  2026-12-09 evening, Fable; `reports-2026-12-09/track-CU6.md`; f92b9796 .. 3bca3ab1).  NO field of `CondStepOpen`
+  proved: nine open (`leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`).  FINDING: none
+  is provable from `RunCondAt`'s start (`RG`, `RunPre`, `LL`, `GXl`, the req bound): nothing there says that no key
+  of `cond` and no definition is at or above `re`, and the run's measure reaches no field but `sect` (every other is
+  `KeepI .. noD ..`).  TESTED (794 adversarial variants, 0 failures; `+collapse-lazy-atom` and `+forl` one step): the
+  calculus' own potential `GXD (keyDK K0) s.g (reqPot s.soft ++ every tree of the stack)`, everything below `re`,
+  holds at every step; it IS `CondLt` and linearity, so `CondFam` gets no new clause.  ROUTE (coordinator): the
+  potential is carried to the branch starts and both consumers of `RunCondAt` give it by theorem; no new premise.
+  CALC-START (175cd098): at a floor `Dl`, `KUStepsGS.sect` hands the potential at both branch starts (`SectBD`);
+  `kuStepsGS_of` generic in `Dl`.  CALC-JOIN2 (f92b9796): `hopJoin` is handed the two branch runs (`Rj`, `rjK`).
+  CALC-TAIL (c96060b3): at a law of made registers `tail` is asked in its site form (`tailO`, `incO`, `ohOff`;
+  `TailSite`, `TailJE`).  LEFT (track CU7): the DI side at `dFam_keyDK` with the floor; `DISectDefs` from the count
+  (its fourth clause, a req's source is not in its own need, is out of the count's reach: a clause of `DI`);
+  `RunCondAt`'s start restated with both consumers; CALC-MEAS (the open fields asked at the run's measure); the
+  fields.  Axioms [propext, Classical.choice, Quot.sound].
 - `DFStepOpen.hop` PROVED; THE FAMILY HOLDS THE HINT REGISTERS (track DF4, 2026-12-09 evening, Fable;
   `reports-2026-12-09/track-DF4.md`; 982e460c .. f549c54e).  New clause `DFG.hold` (`DFHold`, the ghost field
   `GMark.held`): a register a ghost of the stack holds (the token of a dynamic hint, the sub-need of `%mean`, from the
