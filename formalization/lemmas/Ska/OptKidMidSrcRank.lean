@@ -71,8 +71,10 @@ def MidRes (bl bl' : Map Blob) (cp ge : Bool) (m q s v : Nat) : Prop :=
     MidJoined bl true cp ge m q
 
 /-- **OPEN (track O50l; O50i 3.2), kind SIMULATION LEMMA: the transport at a dominator the pass bypasses.**  Two
-clauses at level `m`: `Behind` whose side `L` is bypassable (after: a meet at the chain end, or `Behind` there); a
-meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that ends in a hop, given the
+clauses at level `m` (track O50m: bypassable, `SskByp`, is now a RELAY, an empty block ending in a hop; a block that is
+only a test goes to the proved cases): `Behind` whose side `L` is bypassable (after: a meet at the chain end, or
+`Behind` there); a
+meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that is a relay, given the
 transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73 corpus
 middle steps; the 4 misses on witness variants are all the JOINED residual). -/
 def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
@@ -82,7 +84,7 @@ def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
   (∀ q s v J E0 bE0 j0, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 →
     Dom bl J q → Reach bl E0 → HoonMap.get bl E0 = some bE0 → j0 ∈ getJmps bE0.fin → j0.there = J →
     Src bl (ExN bl true cp ge m) true false cp E0 s v → OnlyPred bl (ExN bl true cp ge m) J E0 →
-    (SskByp bl J ∨ ∃ t, bE0.fin = Termin.hop t) →
+    (SskByp bl J ∨ SskByp bl E0) →
     ((∃ π, BPath bl' (E0 :: π) ∧ KeptPath (ExU bl' true cp ge) (E0 :: π)) → MidRes bl bl' cp ge m E0 s v) →
     MidRes bl bl' cp ge m q s v)
 
@@ -241,7 +243,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
           (fun k hk x hRx hlt hs hkx => ih k (by omega) x _ _ hRx (by omega) hs hkx) hb hk
       | @mov q1 s1 v1 D u bD hRD hDq hbD hmv _ ihD =>
         intro hR hle hk
-        have hnb : ¬ SskByp bl D := fun ⟨bx, hx, hbd, _⟩ => by
+        have hnb : ¬ SskByp bl D := fun ⟨bx, _, hx, hbd, _⟩ => by
           rw [hbD] at hx
           cases hx
           rw [hbd] at hmv
@@ -261,11 +263,11 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
           have h2 := hρ E0 bE0 j0 hbE0 hj0
           rw [he0] at h2
           omega
-        by_cases hbyp : SskByp bl J ∨ ∃ t, bE0.fin = Termin.hop t
+        by_cases hbyp : SskByp bl J ∨ SskByp bl E0
         · exact (hB j hj).2 q1 s1 v1 J E0 bE0 j0 hk hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hO hbyp
             (fun hk0 => ih0 hRE0 hle0 hk0)
         have hJb : ¬ SskByp bl J := fun h => hbyp (Or.inl h)
-        have hE0h : ∀ t, bE0.fin ≠ Termin.hop t := fun t e => hbyp (Or.inr ⟨t, e⟩)
+        have hE0h : ¬ SskByp bl E0 := fun h => hbyp (Or.inr h)
         by_cases hMJ : MidJoined bl true cp ge j E0
         · exact Or.inr (Or.inr (midJoined_up (Nat.le_refl j) hMJ
             (keptDom_trans (keptDom_of_only hO hJ0) (dom_kept hJq))))

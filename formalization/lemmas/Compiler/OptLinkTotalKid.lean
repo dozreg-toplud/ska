@@ -292,9 +292,11 @@ passes, not a cut of sides.  Executed repair (`scratch-2026-12-08/track-o50j/J.l
 COPY guard as an EDGE exclusion of `Opt.ExN`.  Track O50k: that repair is `Opt.ExN`'s third clause (`Opt.GuardEdge`,
 flag `ge`; `+alias` drops such an edge, `Opt.exN_gone`), and `RobustKids` uses it (`ExN bl true true true`).  For
 it `MidKeeps` is OPEN, executed: `witJG2`, `witJoinedGuard` and O50d's witnesses kept
-(`checks/Ska/KidJoinedGuardWitness.lean`), O50j's 2,924 witness maps and 13,415 random maps (0 LOST), the corpus's
-first 8 of 73 middle steps (0 LOST; the run, `scratch-2026-12-09/track-o50k/J.lean`, timed out at 7,000 s inside the
-ninth). -/
+(`checks/Ska/KidJoinedGuardWitness.lean`), O50j's 2,924 witness maps and 13,415 random maps (0 LOST), and (track
+O50l, one process per step, `scratch-2026-12-09/track-o50l/J.lean`) the corpus's 73 of 73 middle steps: 0 LOST (13
+kept, 55 without a bad block, 5 outside the premise: clause `trimBr` fails raw).  Track O50l: the `Src` transport
+`Opt.mid_src` is proved from two named simulation premises (`Opt.MidSrcByp`, `Opt.MidSrcCopy`), with the JOINED
+residual `Opt.MidJoined` as an alternative of its conclusion. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
