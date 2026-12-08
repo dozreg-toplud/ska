@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftStOpen` GONE; `NC.sim` (track C9r, 2026-12-09, continuation of C9q, `reports-2026-12-09/track-C9r.md`; 2a54bd0c ..
+  f3f1c4c7).  `softSt_sect` (`Ska/DownParVSoftStep.lean`: the three labels `+sect` re-points come from the fork; every
+  `plain` / `last` is older than the branch or newer than branch 1's start, `RunPost.grow` of both runs; frame by
+  `rg_sect` from `fr_bot`): the `SoftStOpen` structure is deleted, `kuStepsGS_prod`, `runEndDPV_prod`,
+  `downPar_finishLFCS2_treap` lose that argument.  `NC` has `sim : SimM m` (U7's ask); `NC.ofQM`, `NCR.ofQM` take the
+  `SimM` twin, `bind'`, `bindE`, `ite'`, `fail`, `emit'`, `oo'` carry it; new `nc_needOrdAllocRegs`; `+sect`'s `get` lifted
+  at the class `True` (`kuStepsI_true` with optional class and flag); files edited for `NC`: `RawInvCLKURunS`,
+  `RawInvCLKURunCases`, `RawInvCLKUStepsS`, one `NCR` site of `UnaryRunSteps`.  FINDING: W28u's ask `kin ≠ 2` in
+  `NewReq false` is FALSE as stated: the `%mean` prologue (`nock-compilation.hoon:4370`, `soft-new prol %mean`) puts a
+  kind-2 entry through `KUStepsIS.new` at `Nw = false` (`kurs_meanS` -> `tailBondK` -> `rbs_softNew`;
+  `kurs_meanBondS`); the corpus reaches it (`MeanRunCheck` `allC 10783`: 8 `%mean` entries with a `req`); two routes in
+  the report's section 7.  `downPar_finishLFCS2_treap` asks `hpre`, `hC`, `hcov`, `RunCondAt`, `BodyKeepAt`,
+  `DISectCount`, `SoftEmitAsk`, `BakeRegs`, `ArgNoKey`.  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG` THROUGH `+mede` (no `medeAt`); THE SOFT-ASK FRAME `ReqGrow` (track O51i, 2026-12-09, continuation of O51h,
   `reports-2026-12-09/track-O51i.md`; 985c3ff5 .. 1067f7ed).  EXECUTED first (`track-o51/i1.lean`): `DFOrph`'s pending-key
   form before and after every `+mede` with a soft node, all 91 calls of the registered compiles (the 68 that ask the
