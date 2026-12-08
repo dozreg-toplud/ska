@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `GuardEdge` KEEPS FULL `Dom`; `MidTestSide` FROM NAMED CASES (track O50n, 2026-12-09, continuation of O50m,
+  `reports-2026-12-09/track-O50n.md`; 71eafe0e .. 46a04e23).  Aim 0 (the coordinator's `Dom` vs `KeptDom` test): O50m misread
+  the runner, whose `guardEdge` already checks FULL domination (each level's context keeps the map's dominators); re-run
+  with them passed explicitly (`scratch-2026-12-09/track-o50n/N.lean`): O50m's counts exactly, 0 misses: `Dom` kept, no
+  Lean change.  New `Ska/OptKidMidSide.lean`: `midTestSide_of`, `mid_jmp_side`, `rj_stop`, `rh_stop` (a jump into a
+  non-relay is not rewritten), `midGuardTest_of`, `mid_edgeIn_kept`, `mid_core_val`, `mid_core_sig`, `midCoreAfter_of`,
+  `midSrcCopy_of`; `mid_guardEdge`, `midJoined_guard_cons` ask the `~` knower only when a `~` edge is kept after
+  (stronger).  `MidKeeps` asks `MidJoinedTest`, `MidTwinTest`, `MidRelayTest`, `MidCorePass`, `MidCoreRes`, `MidCopyRes`
+  (narrower than `MidSrcCopy`), `MidSrcByp` at relays, O50h's relay kid, the worlds (SIMULATION LEMMAs, covered inside
+  O50h's key step and O50m's `jgStep`).  `Dom J T` for the consumer under `MidJoined` not derived (two ways in report
+  7.1).  Axioms [propext, Classical.choice, Quot.sound].
 - `TenShapeG7` PROVED: `rawNaryD_dirFrag` ASKS ONLY `DirFragDone` (track B22, 2026-12-09, continuation of B21,
   `reports-2026-12-09/track-B22.md`; 44e4ef95 .. d565d956).  `ConsSplitAt` over the way (`WayRun`: `+split`, or `+into` with
   the halves swapped, `SplitOKD.swap`; field `kn` from `intoL_isSome`): `ConsHow false (edit a)` at any goal;
