@@ -314,16 +314,90 @@ theorem fallRun_of_start {lib : Lib} {ρ : Nat → Nat} {b : Bell} {rin : Option
 
 end
 
+/-! ## The passing subjects (track S11): `PassRun` from the state the final pass leaves -/
+
+section Pass
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- **Step (d), the plain code's frame from its entry** (kind C: a model of the run of the plain code;
+OPEN; EXECUTED through `PassRun`, `softrun.py --pass`: there the pessimized run goes on at `o` in a
+program with more blocks, on registers with more values, and ends as the plain one): from the entry
+`o`, in any two programs that hold the unproxied blocks of `g` below `g.bo`, on any registers that hold
+`x` as the code's need `ned` asks, the run is the same.  It holds when every register live at `o` is a
+register of `ned` and the blocks reached from `o` lie below `g.bo` (`PesOpen.jmpLt`). -/
+def PlainFrame (lib : Lib) (g : Comp.Gen Map) (ned : Need) (o : Nat) : Prop :=
+  ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (c1 c2 : Straight Map)
+    (R1 R2 : Map (Option Noun)) (x : Noun),
+    (∀ k, k < g.bo → HoonMap.get c1.blocks k = (HoonMap.get g.blocks k).map (unproxyBlob g.cond)) →
+    (∀ k, k < g.bo → HoonMap.get c2.blocks k = (HoonMap.get g.blocks k).map (unproxyBlob g.cond)) →
+    HoldsN ned R1 x → HoldsN ned R2 x →
+    goJ lib O c1 gul st R1 t (jmp0 o) = goJ lib O c2 gul st R2 t (jmp0 o)
+
+/-- **`PassRun` AS A THEOREM over the state the final pass leaves** (S10 7.1): the straight `c'` that
+`+to-straight` makes of what `+coerce-soft` returns and the plain straight `c0` it makes of the state
+before (`(finish ~)`) run alike at every subject both needs split: (a) both entries by `fallEntry_of`,
+(b) the tries all fit (`coerceSoftM_go`, the pass half: the run reaches `o` on registers that hold the
+subject as the code's need asks), (c) the blocks below `g.bo` are kept and `cond` too, (d) the plain
+code's frame `PlainFrame` (kind C, open).  The state facts are those of `fallRun_of_start`, and the
+plain blocks going down in a rank. -/
+theorem passRun_of {lib : Lib} {ρ ρ0 : Nat → Nat} {b : Bell} {rin : Option Noun} {np : NeedOrd}
+    {ned nd : Need} {o first : Nat} {g g' : Comp.Gen Map} {c' c0 : Straight Map}
+    (h : coerceSoftM b rin np ned o g = some ((nd, first), g'))
+    (hs : toStraightF g'.cond g'.blocks nd first = some c') (hs0 : toStraightF g.cond g.blocks ned o = some c0)
+    (hd : g.drop = false) (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
+    (hu : ∀ y, NMem ned y ∨ g.re ≤ y → unproxy g.cond y = y) (hD : DownRk ρ g'.blocks)
+    (hD0 : DownRk ρ0 g.blocks) (F : PlainFrame lib g ned o) :
+    PassRun lib b c0 c' := by
+  obtain ⟨hc, dnd, regs, N⟩ := coerceSoftM_in h dn hl
+  have hU : ∀ k, g.bo ≤ k → k < g'.bo →
+      (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k := fun k h1 h2 => by
+    cases e : HoonMap.get g'.blocks k with
+    | none => rfl
+    | some bl =>
+      simp only [Option.map_some]
+      rw [unproxyBlob, renBlob_congr (v := id) (fun x hx => by rw [hc]; exact hu x hx) (N hd k h1 h2 bl e),
+        renBlob_id]
+  have E := fallEntry_of (lib := lib) hs dnd (fun y hy => by rw [hc]; exact hu y (regs y hy)) hD hU
+  have E0 := fallEntry_of (lib := lib) (g := g) hs0 dn (fun y hy => hu y (Or.inl hy)) hD0
+    (fun k h1 h2 => absurd h2 (by omega))
+  intro x _ a0 ha0 args ha σ O st t gul
+  obtain ⟨cP, R, hR, hP, -, he⟩ := E σ O st x args t gul ha
+  obtain ⟨cQ, R0, hR0, hQ, -, he0⟩ := E0 σ O st x a0 t gul ha0
+  obtain ⟨-, P, hkeep⟩ := coerceSoftM_go (lib := lib) (O := O) (c := cP) (gul := gul) (st := st) h hd dn hl
+    (fun k h1 h2 => by rw [hP, hU k h1 h2]) hR t
+  obtain ⟨R', hR', -, e1⟩ := P (Comp.fits_of_holds ned hR0)
+  rw [he, he0, e1]
+  exact F σ O st t gul cP cQ R' R0 x (fun k hk => by rw [hP, hc, hkeep k hk]) (fun k _ => hQ k) hR' hR0
+
+end Pass
+
 /-! ## At the final pass -/
 
 section Fin
 variable {S : Type} [HoonSet S]
 
+/-- **`PlainFrame` at the final pass** (kind C; OPEN; EXECUTED through `PassRun`, `softrun.py --pass`): the
+plain code's frame at the state the final pass hands to `+to-straight` at `~` (after the run, the input
+need, `+coerce-lazy`, `+soft-done` and the baked immediates; the stages of `RunLFSt`), at its entry and
+the bake of its input need. -/
+def PassFrame (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (tapS : Compiler.TreapMap Hoon.mugF SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd)
+    (less : Cape) (bake : Need → Need × List (Nat × Noun)) : Prop :=
+  ∀ nex g1 nedFinal g2 u g3 g3' u' g4,
+    runLCS2 (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Option.none nm CGoalL.done []
+      (GenSf.ofGen gen0) = some (nex, g1) →
+    needOrdAllocRegs ord g1.g = some (nedFinal, g2) →
+    coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
+    softDone softEmit tapS g3 = some g3' →
+    addOps nex.th.there ((bake nedFinal).2.map fun (r, v) => Pole.imm v r) g3' = some (u', g4) →
+    PlainFrame lib g4 (bake nedFinal).1 nex.th.there
+
 /-- **F1 at the final pass on treaps**: the straight `finishLFCS2` makes at a pessimized need runs as
 `FallRun` says at the need of the same finish at `~` (the code's need: the bake of a need of shape `ord`,
 track S10), given the run's end
 (`DFRunEnd`, the named premise of the `DefFirst` line: here only its `unp` field, `+coerce-lazy`'s
-`re` and `cond` through `dfStages_coerce`) and `BakeRegs` of the bake. -/
+`re` and `cond` through `dfStages_coerce`) and `BakeRegs` of the bake; and (track S11) `PassRun` of
+the finish at `~` and this one from the plain code's frame `PassFrame` (kind C, open). -/
 theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {b : Bell} {np : NeedOrd}
     {c' : Straight (Compiler.TreapMap Hoon.mugF)}
@@ -332,7 +406,11 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
     ∃ ned : Need, (∀ c0 : Straight (Compiler.TreapMap Hoon.mugF),
         finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
         c0.need = needToOrd ned) ∧ (∃ nedF : Need, needToOrd nedF = ord ∧ ned = (bake nedF).1) ∧
-      FallRun lib b (needToOrd ned) c' := by
+      FallRun lib b (needToOrd ned) c' ∧
+      (PassFrame (S := S) lib env snd Compiler.TreapMap.tap nm ord less bake →
+        ∀ c0 : Straight (Compiler.TreapMap Hoon.mugF),
+        finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
+        PassRun lib b c0 c') := by
   have h' := h
   unfold finishLFCS2 at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -347,6 +425,25 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨⟨u', g4⟩, h5, h⟩ := Option.bind_eq_some_iff.mp h
   have hD := (runLFSt_treap (S := S) (bake := bake) (pes := some (b, np)) nex g1 nedF g2 u g3 g3' u' g4
     h1 h2 h3 h4 h5)
+  obtain ⟨⟨ρ0, D0⟩, -⟩ := (runLFSt_treap (S := S) (bake := bake) (pes := Option.none) nex g1 nedF g2 u g3 g3' u' g4
+    h1 h2 h3 h4 h5)
+  have PF := fun (F : PassFrame (S := S) lib env snd Compiler.TreapMap.tap nm ord less bake) =>
+    F nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5
+  have hc0 : ∀ c0 : Straight (Compiler.TreapMap Hoon.mugF),
+      finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
+      toStraightF g4.cond g4.blocks (bake nedF).1 nex.th.there = some c0 := fun c0 h0 => by
+    unfold finishLFCS2 at h0
+    rw [h1] at h0
+    dsimp only [Option.bind_some] at h0
+    rw [if_neg ha, h2] at h0
+    dsimp only [Option.bind_some] at h0
+    rw [h3] at h0
+    dsimp only [Option.bind_some] at h0
+    rw [h4] at h0
+    dsimp only [Option.bind_some] at h0
+    rw [h5] at h0
+    dsimp only [Option.bind_some] at h0
+    exact h0
   obtain ⟨⟨⟨nd, first⟩, g'⟩, hc, hs⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨ρ, D⟩, -⟩ := hD _ _ hc
   obtain ⟨-, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
@@ -361,30 +458,20 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
     rw [kc_softDone softEmit (fun o s => kc_softEmit o s) _ g3 g3' h4, eC]
   obtain ⟨bl, -, rfl⟩ := addOps_spec h5 d3
   obtain ⟨dB, mB⟩ := bake_need hB dF
-  refine ⟨(bake nedF).1, fun c0 h0 => ?_, ⟨nedF, Comp.needOrdAllocRegs_ord ord g1.g g2 nedF h2, rfl⟩,
-    fallRun_of_start hc hs d3 (nDist_of_distinct dB)
-    (fun y hy => by have := (mF y (mB y hy)).2; show y < g3'.re; omega)
-    (fun y hy => ?_) D⟩
-  · unfold finishLFCS2 at h0
-    rw [h1] at h0
-    dsimp only [Option.bind_some] at h0
-    rw [if_neg ha, h2] at h0
-    dsimp only [Option.bind_some] at h0
-    rw [h3] at h0
-    dsimp only [Option.bind_some] at h0
-    rw [h4] at h0
-    dsimp only [Option.bind_some] at h0
-    rw [h5] at h0
-    dsimp only [Option.bind_some] at h0
-    exact SccLoop.toStraightF_need _ _ _ _ _ h0
-  · show unproxy g3'.cond y = y
+  have hl4 : ∀ y, NMem (bake nedF).1 y → y < g3'.re := fun y hy => by
+    have := (mF y (mB y hy)).2; show y < g3'.re; omega
+  have hu4 : ∀ y, NMem (bake nedF).1 y ∨ g3'.re ≤ y → unproxy g3'.cond y = y := fun y hy => by
+    show unproxy g3'.cond y = y
     rw [c3]
     refine (hR nex g1 h1).unp y (Or.inl ?_)
     rcases hy with hy | hy
     · exact (mF y (mB y hy)).1
     · show g1.g.re ≤ y
-      simp only at hy
       omega
+  exact ⟨(bake nedF).1, fun c0 h0 => SccLoop.toStraightF_need _ _ _ _ _ (hc0 c0 h0),
+    ⟨nedF, Comp.needOrdAllocRegs_ord ord g1.g g2 nedF h2, rfl⟩,
+    fallRun_of_start hc hs d3 (nDist_of_distinct dB) hl4 hu4 D,
+    fun F c0 h0 => passRun_of hc hs (hc0 c0 h0) d3 (nDist_of_distinct dB) hl4 hu4 D D0 (PF F)⟩
 
 end Fin
 
@@ -399,9 +486,13 @@ end Fin
 #check @coerceSoftM_in
 #check @fallRun_of_start
 #check @fallRun_finishLFCS2_treap
+#check @PassFrame
 #print axioms coerceSoftM_in
 #print axioms fallRun_of_start
 #print axioms fallRun_finishLFCS2_treap
+#check @PlainFrame
+#check @passRun_of
+#print axioms passRun_of
 
 end Glue
 end SkaModel

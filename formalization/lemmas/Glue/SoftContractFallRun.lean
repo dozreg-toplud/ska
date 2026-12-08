@@ -111,7 +111,9 @@ variable {Map : Type → Type} [HoonMap Map]
 allocates in `[lo, hi)`: the entry need `nd` (each register kept from `ned` or fresh) and the new tries
 `new` (a fresh register of `nd` and the part of `ned` to take it apart by).  On registers that hold a
 subject as `nd` asks, every try's register holds a noun, and when `ned` does not fit the subject one
-try fails. -/
+try fails; (track S11) the tries' needs are disjoint, and where `ned` fits the subject, every try fits,
+and registers that keep `nd`'s registers of `ned` and hold each try's noun as its need asks hold the subject as `ned`
+asks (the all-fit run of the tries ends at the code's need). -/
 structure SoftW (ned nd : Need) (new : List (Nat × Need)) (lo hi : Nat) : Prop where
   regs : ∀ y, NMem nd y → (y < lo ∧ NMem ned y) ∨ (lo ≤ y ∧ y < hi)
   dist : NDist nd
@@ -119,19 +121,30 @@ structure SoftW (ned nd : Need) (new : List (Nat × Need)) (lo hi : Nat) : Prop 
     ∀ y, NMem nd y → ¬ NMem e.2 y
   holds : ∀ (R : Map (Option Noun)) (x : Noun), HoldsN nd R x → (∀ e ∈ new, ∃ v, SkaModel.read e.1 R = some v) ∧
     (¬ Comp.Fits ned x → ∃ e ∈ new, ∃ v, SkaModel.read e.1 R = some v ∧ ¬ Comp.Fits e.2 v)
+  disj : new.Pairwise fun e e' => ∀ y, NMem e.2 y → ¬ NMem e'.2 y
+  fit : ∀ (R : Map (Option Noun)) (x : Noun), HoldsN nd R x → Comp.Fits ned x →
+    ∀ e ∈ new, ∀ v, SkaModel.read e.1 R = some v → Comp.Fits e.2 v
+  pass : ∀ (R R' : Map (Option Noun)) (x : Noun), HoldsN nd R x → Comp.Fits ned x →
+    (∀ y, NMem ned y → NMem nd y → SkaModel.read y R' = SkaModel.read y R) →
+    (∀ e ∈ new, ∀ v, SkaModel.read e.1 R = some v → HoldsN e.2 R' v) → HoldsN ned R' x
 
 theorem softW_none {lo hi : Nat} : SoftW (Map := Map) Need.none Need.none [] lo hi :=
   ⟨fun _ h => h.elim, trivial, fun _ h => by simp at h,
-    fun _ _ _ => ⟨fun _ h => by simp at h, fun h => absurd trivial h⟩⟩
+    fun _ _ _ => ⟨fun _ h => by simp at h, fun h => absurd trivial h⟩, List.Pairwise.nil,
+    fun _ _ _ _ _ he => by simp at he, fun _ _ _ _ _ _ _ => trivial⟩
 
 theorem softW_keep {r lo hi : Nat} (hr : r < lo) : SoftW (Map := Map) (Need.this r) (Need.this r) [] lo hi :=
   ⟨fun y h => Or.inl ⟨by simp only [NMem] at h; subst h; exact hr, h⟩, trivial, fun _ h => by simp at h,
-    fun _ _ _ => ⟨fun _ h => by simp at h, fun h => absurd trivial h⟩⟩
+    fun _ _ _ => ⟨fun _ h => by simp at h, fun h => absurd trivial h⟩, List.Pairwise.nil,
+    fun _ _ _ _ _ he => by simp at he, fun R R' x hx _ hk _ => by
+      show SkaModel.read r R' = some x
+      rw [hk r rfl rfl]; exact hx⟩
 
 theorem softW_fresh {r lo hi : Nat} (h1 : lo ≤ r) (h2 : r < hi) :
     SoftW (Map := Map) Need.none (Need.this r) [] lo hi :=
   ⟨fun y h => Or.inr (by simp only [NMem] at h; subst h; exact ⟨h1, h2⟩), trivial, fun _ h => by simp at h,
-    fun _ _ _ => ⟨fun _ h => by simp at h, fun h => absurd trivial h⟩⟩
+    fun _ _ _ => ⟨fun _ h => by simp at h, fun h => absurd trivial h⟩, List.Pairwise.nil,
+    fun _ _ _ _ _ he => by simp at he, fun _ _ _ _ _ _ _ => trivial⟩
 
 theorem softW_try {n : Need} {r lo hi : Nat} (dn : NDist n) (hl : ∀ y, NMem n y → y < lo) (h1 : lo ≤ r)
     (h2 : r < hi) : SoftW (Map := Map) n (Need.this r) [(r, n)] lo hi where
@@ -142,15 +155,28 @@ theorem softW_try {n : Need} {r lo hi : Nat} (dn : NDist n) (hl : ∀ y, NMem n 
     exact ⟨dn, fun y h => h, h1, h2, fun y hy hm => by simp only [NMem] at hy; subst hy; have := hl _ hm; omega⟩
   holds R x hx := ⟨fun e he => by simp only [List.mem_singleton] at he; subst he; exact ⟨x, hx⟩,
     fun hf => ⟨(r, n), List.mem_singleton_self _, x, hx, hf⟩⟩
+  disj := List.pairwise_singleton _ _
+  fit R x hx hf e he v hv := by
+    simp only [List.mem_singleton] at he; subst he
+    simp only [HoldsN] at hx
+    rw [hx] at hv; cases hv; exact hf
+  pass R R' x hx _ _ ht := ht (r, n) (List.mem_singleton_self _) x hx
 
-/-- `SoftW` over a code need that reads more and fits less. -/
+/-- `SoftW` over a code need that reads more and fits less (and whose holding is free where it fits:
+`hp`, at `ned2 = ~`). -/
 theorem SoftW.ned {ned1 ned2 nd : Need} {new : List (Nat × Need)} {lo hi : Nat}
     (A : SoftW (Map := Map) ned1 nd new lo hi) (hm : ∀ y, NMem ned1 y → NMem ned2 y)
-    (hf : ∀ x, Comp.Fits ned1 x → Comp.Fits ned2 x) : SoftW (Map := Map) ned2 nd new lo hi where
+    (hf : ∀ x, Comp.Fits ned1 x → Comp.Fits ned2 x)
+    (hp : ∀ (R : Map (Option Noun)) x, Comp.Fits ned2 x → HoldsN ned2 R x)
+    (hfit : ∀ (R : Map (Option Noun)) x, HoldsN nd R x → Comp.Fits ned2 x → Comp.Fits ned1 x) :
+    SoftW (Map := Map) ned2 nd new lo hi where
   regs y hy := (A.regs y hy).imp (fun h => ⟨h.1, hm y h.2⟩) id
   dist := A.dist
   tries e he := let ⟨d, s, l1, l2, k⟩ := A.tries e he; ⟨d, fun y hy => hm y (s y hy), l1, l2, k⟩
   holds R x hx := let ⟨a, b⟩ := A.holds R x hx; ⟨a, fun h => b (fun f => h (hf x f))⟩
+  disj := A.disj
+  fit R x hx f := A.fit R x hx (hfit R x hx f)
+  pass _ R' x _ f _ _ := hp R' x f
 
 /-- The two halves of a pair walk, side by side. -/
 theorem softW_two {hn tn hed tel : Need} {new1 new2 : List (Nat × Need)} {lo mid hi : Nat}
@@ -200,13 +226,34 @@ theorem softW_two {hn tn hed tel : Need} {new1 new2 : List (Nat × Need)} {lo mi
         exact ⟨e, List.mem_append_left _ he, v⟩
       · obtain ⟨e, he, v⟩ := a2 fh
         exact ⟨e, List.mem_append_right _ he, v⟩
+  disj := List.pairwise_append.2 ⟨B.disj, A.disj, fun a ha b hb y h1 h2 =>
+    dht y ((A.tries b hb).2.1 y h2) ((B.tries a ha).2.1 y h1)⟩
+  fit R x hx hf e he v hv := by
+    cases x with
+    | atom _ => exact hf.elim
+    | cell xh xt =>
+      rcases List.mem_append.mp he with he | he
+      · exact B.fit R xt hx.2 hf.2 e he v hv
+      · exact A.fit R xh hx.1 hf.1 e he v hv
+  pass R R' x hx hf hk ht := by
+    cases x with
+    | atom _ => exact hf.elim
+    | cell xh xt =>
+      exact ⟨A.pass R R' xh hx.1 hf.1 (fun y h1 h2 => hk y (Or.inl h1) (Or.inl h2))
+          (fun e he => ht e (List.mem_append_right _ he)),
+        B.pass R R' xt hx.2 hf.2 (fun y h1 h2 => hk y (Or.inr h1) (Or.inr h2))
+          (fun e he => ht e (List.mem_append_left _ he))⟩
 
 /-- A pair walk under a `%both` register `r`, kept from `ned` or fresh below the walk. -/
 theorem SoftW.both {ned hn tn hed tel : Need} {new : List (Nat × Need)} {r lo lo' hi : Nat}
     (A : SoftW (Map := Map) (Need.pair hn tn) (Need.pair hed tel) new lo' hi) (hlo : lo ≤ lo') (hhi : lo' ≤ hi)
     (hsub : ∀ y, NMem hn y ∨ NMem tn y → NMem ned y) (hlt : ∀ y, NMem hn y ∨ NMem tn y → y < lo)
     (hr : (r < lo ∧ NMem ned r ∧ ¬ (NMem hn r ∨ NMem tn r)) ∨ (lo ≤ r ∧ r < lo'))
-    (hf : ∀ xh xt, Comp.Fits (Need.pair hn tn) (C xh xt) → Comp.Fits ned (C xh xt)) :
+    (hf : ∀ xh xt, Comp.Fits (Need.pair hn tn) (C xh xt) → Comp.Fits ned (C xh xt))
+    (hf2 : ∀ xh xt, Comp.Fits ned (C xh xt) → Comp.Fits (Need.pair hn tn) (C xh xt))
+    (hp : ∀ (R' : Map (Option Noun)) xh xt, Comp.Fits ned (C xh xt) →
+      (NMem ned r → SkaModel.read r R' = some (C xh xt)) → HoldsN (Need.pair hn tn) R' (C xh xt) →
+      HoldsN ned R' (C xh xt)) :
     SoftW (Map := Map) ned (Need.both r hed tel) new lo hi where
   regs y hy := by
     rcases hy with rfl | hy
@@ -240,6 +287,17 @@ theorem SoftW.both {ned hn tn hed tel : Need} {new : List (Nat × Need)} {r lo l
     | cell xh xt =>
       obtain ⟨a, b⟩ := A.holds R (C xh xt) ⟨hx.2.1, hx.2.2⟩
       exact ⟨a, fun h => b (fun f => h (hf xh xt f))⟩
+  disj := A.disj
+  fit R x hx hf e he v hv := by
+    cases x with
+    | atom _ => exact hx.elim
+    | cell xh xt => exact A.fit R (C xh xt) ⟨hx.2.1, hx.2.2⟩ (hf2 xh xt hf) e he v hv
+  pass R R' x hx hf hk ht := by
+    cases x with
+    | atom _ => exact hx.elim
+    | cell xh xt =>
+      exact hp R' xh xt hf (fun hm => by rw [hk r hm (Or.inl rfl)]; exact hx.1)
+        (A.pass R R' (C xh xt) ⟨hx.2.1, hx.2.2⟩ (hf2 xh xt hf) (fun y h1 h2 => hk y (hsub y h1) (Or.inr h2)) ht)
 
 /-- The statement of `coerceSoftW_spec` at one pessimized need. -/
 def CSpec (Map : Type → Type) [HoonMap Map] (np : NeedOrd) : Prop :=
@@ -307,7 +365,8 @@ theorem coerceSoftW_spec : ∀ np : NeedOrd, CSpec Map np
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
       obtain ⟨k, e, l, new, rq, A⟩ := coerceSoftW_two ihp ihq h1 h2 trivial trivial (fun _ h => h.elim)
         (fun _ h => by simp [NMem] at h)
-      exact ⟨k, e, l, new, rq, A.ned (fun y h => by simp [NMem] at h) (fun _ _ => trivial)⟩
+      exact ⟨k, e, l, new, rq, A.ned (fun y h => by simp [NMem] at h) (fun _ _ => trivial) (fun _ _ _ => trivial)
+        (fun _ x hx _ => by cases x with | atom _ => exact hx.elim | cell _ _ => exact ⟨trivial, trivial⟩)⟩
     | pair a b =>
       simp only [coerceSoftW] at h
       obtain ⟨⟨hed, req1⟩, g1, h1, h⟩ := bind_some h
@@ -337,7 +396,8 @@ theorem coerceSoftW_spec : ∀ np : NeedOrd, CSpec Map np
       subst e
       simp only at l
       exact ⟨k, rfl, by omega, new, rq, A.both (Nat.le_succ _) l (fun _ h => by simp [NMem] at h)
-        (fun _ h => by simp [NMem] at h) (Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩) (fun _ _ _ => trivial)⟩
+        (fun _ h => by simp [NMem] at h) (Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩) (fun _ _ _ => trivial)
+        (fun _ _ _ => ⟨trivial, trivial⟩) (fun _ _ _ _ _ _ => trivial)⟩
     | this r =>
       simp only [coerceSoftW] at h
       obtain ⟨⟨hed, req1⟩, g1, h1, h⟩ := bind_some h
@@ -349,7 +409,8 @@ theorem coerceSoftW_spec : ∀ np : NeedOrd, CSpec Map np
       obtain ⟨k, e, l, new, rq, A⟩ := coerceSoftW_two ihp ihq h1 h2 trivial trivial (fun _ h => h.elim)
         (fun _ h => by simp [NMem] at h)
       exact ⟨k, e, l, new, rq, A.both (Nat.le_refl _) l (fun _ h => by simp [NMem] at h)
-        (fun _ h => by simp [NMem] at h) (Or.inl ⟨hl r rfl, rfl, by simp [NMem]⟩) (fun _ _ _ => trivial)⟩
+        (fun _ h => by simp [NMem] at h) (Or.inl ⟨hl r rfl, rfl, by simp [NMem]⟩) (fun _ _ _ => trivial)
+        (fun _ _ _ => ⟨trivial, trivial⟩) (fun _ _ _ _ hr _ => hr rfl)⟩
     | pair a b =>
       simp only [coerceSoftW] at h
       obtain ⟨r, gr, hr, h⟩ := bind_some h
@@ -365,7 +426,7 @@ theorem coerceSoftW_spec : ∀ np : NeedOrd, CSpec Map np
       subst e
       simp only at l
       exact ⟨k, rfl, by omega, new, rq, A.both (Nat.le_succ _) l (fun _ h => h) hl
-        (Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩) (fun _ _ f => f)⟩
+        (Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩) (fun _ _ f => f) (fun _ _ f => f) (fun _ _ _ _ _ h => h)⟩
     | both r a b =>
       simp only [coerceSoftW] at h
       obtain ⟨⟨hed, req1⟩, g1, h1, h⟩ := bind_some h
@@ -378,7 +439,8 @@ theorem coerceSoftW_spec : ∀ np : NeedOrd, CSpec Map np
       obtain ⟨k, e, l, new, rq, A⟩ := coerceSoftW_two ihp ihq h1 h2 d1 d2 d3
         (fun y hy => hl y (Or.inr hy))
       exact ⟨k, e, l, new, rq, A.both (Nat.le_refl _) l (fun _ h => Or.inr h) (fun y hy => hl y (Or.inr hy))
-        (Or.inl ⟨hl r (Or.inl rfl), Or.inl rfl, fun h => h.elim d4 d5⟩) (fun _ _ f => f)⟩
+        (Or.inl ⟨hl r (Or.inl rfl), Or.inl rfl, fun h => h.elim d4 d5⟩) (fun _ _ f => f)
+        (fun _ _ f => f) (fun _ _ _ _ hr h => ⟨hr (Or.inl rfl), h⟩)⟩
 
 end W
 
@@ -406,25 +468,27 @@ theorem tries_mono {fail : Nat} : ∀ (l : List (Nat × Need)) (o : Nat) (g g' :
     exact ⟨d2.trans d1, by omega, by omega, fun k hk => by rw [k2 k (by omega), k1 k hk]⟩
 
 /-- **The run of the tries of `+coerce-soft`**: from registers where every try's register holds a
-noun, either every try fits and the run goes on at `o`, or it reaches the fail block; the registers
-outside the tries' needs and the registers they allocate are kept. -/
+noun, either every try fits and the run goes on at `o` (track S11: with each try's need holding its
+noun, the needs being disjoint), or one try fails and it reaches the fail block; the registers outside
+the tries' needs and the registers they allocate are kept. -/
 theorem tries_go {fail : Nat} : ∀ (l : List (Nat × Need)) (o : Nat) (g g' : Comp.Gen Map) (o' : Nat),
     (l.foldlM (fun nxt (r, n) => monoTryCall n nxt r fail) o : CM Map Nat) g = some (o', g') → g.drop = false →
     (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k) →
     (∀ e ∈ l, NDist e.2 ∧ (∀ x, NMem e.2 x → x < g.re) ∧ e.1 < g.re) →
-    (∀ e ∈ l, ∀ e' ∈ l, ¬ NMem e.2 e'.1) →
+    (∀ e ∈ l, ∀ e' ∈ l, ¬ NMem e.2 e'.1) → l.Pairwise (fun e e' => ∀ y, NMem e.2 y → ¬ NMem e'.2 y) →
     ∀ (regs : Map (Option Noun)) (t : Trace), (∀ e ∈ l, ∃ v, SkaModel.read e.1 regs = some v) →
     ∃ regs', (∀ x, (x < g.re ∨ g'.re ≤ x) → (∀ e ∈ l, ¬ NMem e.2 x) →
         SkaModel.read x regs' = SkaModel.read x regs) ∧
-      (((∀ e ∈ l, ∀ v, SkaModel.read e.1 regs = some v → Comp.Fits e.2 v) ∧
+      (((∀ e ∈ l, ∀ v, SkaModel.read e.1 regs = some v → Comp.Fits e.2 v ∧ HoldsN e.2 regs' v) ∧
           goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 o)) ∨
-        goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 fail))
-  | [], o, g, g', o', h, _, _, _, _, regs, t, _ => by
+        ((∃ e ∈ l, ∃ v, SkaModel.read e.1 regs = some v ∧ ¬ Comp.Fits e.2 v) ∧
+          goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 fail)))
+  | [], o, g, g', o', h, _, _, _, _, _, regs, t, _ => by
     rw [List.foldlM_nil, pure_apply] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨regs, fun _ _ _ => rfl, Or.inl ⟨fun _ h => by simp at h, rfl⟩⟩
-  | (r, n) :: l, o, g, g', o', h, hd, hc, hE, hD, regs, t, hv => by
+  | (r, n) :: l, o, g, g', o', h, hd, hc, hE, hD, hP, regs, t, hv => by
     rw [List.foldlM_cons] at h
     obtain ⟨o1, g1, h1, h2⟩ := bind_some h
     have h1' : monoTryLoop fail n r o g = some (o1, g1) := h1
@@ -434,7 +498,7 @@ theorem tries_go {fail : Nat} : ∀ (l : List (Nat × Need)) (o : Nat) (g g' : C
       (fun k hk1 hk2 => hc k (by omega) hk2)
       (fun e he => let ⟨a, b, c⟩ := hE e (List.mem_cons_of_mem _ he)
         ⟨a, fun x hx => by have := b x hx; omega, by omega⟩)
-      (fun e he e' he' => hD e (List.mem_cons_of_mem _ he) e' (List.mem_cons_of_mem _ he'))
+      (fun e he e' he' => hD e (List.mem_cons_of_mem _ he) e' (List.mem_cons_of_mem _ he')) hP.of_cons
       regs t (fun e he => hv e (List.mem_cons_of_mem _ he))
     have frl : ∀ x, (x < g.re ∨ g'.re ≤ x) → (∀ e ∈ (r, n) :: l, ¬ NMem e.2 x) →
         SkaModel.read x R1 = SkaModel.read x regs := fun x hx hn =>
@@ -451,13 +515,17 @@ theorem tries_go {fail : Nat} : ∀ (l : List (Nat × Need)) (o : Nat) (g g' : C
       have fr : ∀ x, (x < g.re ∨ g'.re ≤ x) → (∀ e ∈ (r, n) :: l, ¬ NMem e.2 x) →
           SkaModel.read x R2 = SkaModel.read x regs := fun x hx hn => by
         rw [f2 x (by rcases hx with h | h <;> omega) (hn (r, n) List.mem_cons_self), frl x hx hn]
-      rcases c2 with ⟨hf, _, g2⟩ | ⟨_, g2⟩
+      rcases c2 with ⟨hf, hh, g2⟩ | ⟨hnf, g2⟩
       · refine ⟨R2, fr, Or.inl ⟨fun e he v' hv' => ?_, by rw [gl, g2]⟩⟩
         rcases List.mem_cons.mp he with rfl | he
-        · rw [hrv] at hv'; cases hv'; exact hf
-        · exact pass e he v' hv'
-      · exact ⟨R2, fr, Or.inr (by rw [gl, g2])⟩
-    · exact ⟨R1, frl, Or.inr gl⟩
+        · rw [hrv] at hv'; cases hv'; exact ⟨hf, hh⟩
+        · obtain ⟨p1, p2⟩ := pass e he v' hv'
+          refine ⟨p1, holdsN_frame e.2 p2 fun x hx => f2 x (Or.inl ?_) fun hn => List.rel_of_pairwise_cons hP he x hn hx⟩
+          have := (hE e (List.mem_cons_of_mem _ he)).2.1 x hx
+          omega
+      · exact ⟨R2, fr, Or.inr ⟨⟨(r, n), List.mem_cons_self, v, hrv, hnf⟩, by rw [gl, g2]⟩⟩
+    · obtain ⟨⟨e, he, v, hv1, hnf⟩, gl⟩ := gl
+      exact ⟨R1, frl, Or.inr ⟨⟨e, List.mem_cons_of_mem _ he, v, hv1, hnf⟩, gl⟩⟩
 
 end Tries
 
@@ -513,16 +581,22 @@ theorem split_of_fits : ∀ (ned : Need) (x : Noun), Comp.Fits ned x → (SkaMod
   | Need.pair _ _, Noun.atom _, f => f.elim
   | Need.both _ _ _, Noun.atom _, f => f.elim
 
-/-- **The blocks of `+coerce-soft` at a fall**: from registers that hold `x` as the entry need `nd`
-asks, where the code's need `ned` does not fit `x`, the run from the first block (in a program that
-holds the blocks `+coerce-soft` emitted) is the oracle's call of the bell by subject on
-`rebuild (needToOrd nd) b.less x`. -/
-theorem coerceSoftM_fall {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need} {o first : Nat}
+/-- **The blocks of `+coerce-soft`** (at a fall, and track S11 at a pass): from registers that hold `x`
+as the entry need `nd` asks, the run from the first block (in a program that holds the blocks
+`+coerce-soft` emitted) is, where the code's need `ned` does not fit `x`, the oracle's call of the bell
+by subject on `rebuild (needToOrd nd) b.less x`; where it fits, the run from the code's entry `o` on
+registers that hold `x` as `ned` asks and keep every other register below the start's `re`. -/
+theorem coerceSoftM_go {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need} {o first : Nat}
     {g g' : Comp.Gen Map} (h : coerceSoftM b rin np ned o g = some ((nd, first), g')) (hd : g.drop = false)
     (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
     (hc : ∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k)
-    {R : Map (Option Noun)} {x : Noun} (hx : HoldsN nd R x) (hf : ¬ Comp.Fits ned x) (t : Trace) :
-    goJ lib O c gul st R t (jmp0 first) = O.call st b true [rebuild (needToOrd nd) b.less x] t gul := by
+    {R : Map (Option Noun)} {x : Noun} (hx : HoldsN nd R x) (t : Trace) :
+    (¬ Comp.Fits ned x →
+      goJ lib O c gul st R t (jmp0 first) = O.call st b true [rebuild (needToOrd nd) b.less x] t gul) ∧
+    (Comp.Fits ned x → ∃ R' : Map (Option Noun), HoldsN ned R' x ∧
+      (∀ y, y < g.re → ¬ NMem ned y → SkaModel.read y R' = SkaModel.read y R) ∧
+      goJ lib O c gul st R t (jmp0 first) = goJ lib O c gul st R' t (jmp0 o)) ∧
+    (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) := by
   unfold coerceSoftM at h
   obtain ⟨⟨nd1, req⟩, g1, h1, h⟩ := bind_some h
   obtain ⟨k, rfl, l1, new, rq, W⟩ := coerceSoftW_spec np ned [] g g1 nd1 req h1 dn hl
@@ -536,7 +610,10 @@ theorem coerceSoftM_fall {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd :
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
     rcases hn with hn | hn
-    · subst hn; obtain ⟨e, he, _⟩ := (W.holds R x hx).2 hf; simp at he
+    · subst hn
+      exact ⟨fun hf => by obtain ⟨e, he, _⟩ := (W.holds R x hx).2 hf; simp at he,
+        fun hf => ⟨R, W.pass R R x hx hf (fun _ _ _ => rfl) (fun e he => by simp at he), fun _ _ _ => rfl, rfl⟩,
+        fun _ _ => rfl⟩
     · simp only at hn; rw [hd] at hn; cases hn
   obtain ⟨⟨kon, rub⟩, g2, h2, h⟩ := bind_some h
   obtain ⟨fail, g3, h3, h⟩ := bind_some h
@@ -563,10 +640,21 @@ theorem coerceSoftM_fall {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd :
       obtain ⟨_, s, _, _, _⟩ := W.tries e he
       obtain ⟨_, _, e1, _, _⟩ := W.tries e' he'
       have := hl _ (s _ hm); omega)
-    R t ha
-  rcases c4 with ⟨pass, _⟩ | gl
+    W.disj R t ha
+  refine ⟨fun hf => ?_, fun hf => ?_, fun k hk => ?_⟩
+  rotate_left
+  · rcases c4 with ⟨pass, gl⟩ | ⟨⟨e, he, v, hv, hnf⟩, _⟩
+    · refine ⟨R', W.pass R R' x hx hf (fun y h1 h2 => ?_) (fun e he v hv => (pass e he v hv).2),
+        fun y hy hn => ?_, gl⟩
+      · exact fr y (Or.inl (by simp only [emitted_re]; have := hl y h1; omega))
+          (fun e he => (W.tries e he).2.2.2.2 y h2)
+      · exact fr y (Or.inl (by simp only [emitted_re]; omega)) (fun e he hm => hn ((W.tries e he).2.1 y hm))
+    · exact absurd (W.fit R x hx hf e he v hv) hnf
+  · rw [k4 k (by simp only [emitted_bo]; omega)]
+    exact emitted_get_ne _ _ (by simp only []; omega)
+  rcases c4 with ⟨pass, _⟩ | ⟨_, gl⟩
   · obtain ⟨e, he, v, hv, hnf⟩ := hb hf
-    exact absurd (pass e he v hv) hnf
+    exact absurd (pass e he v hv).1 hnf
   rw [gl]
   have hblk : HoonMap.get c.blocks g.bo = some ⟨[], kon, jumpOpR b rin (some rub) []⟩ := by
     rw [hc g.bo (Nat.le_refl _) (by omega), k4 g.bo (by simp only [emitted_bo]; omega)]
@@ -583,6 +671,7 @@ first block `first` of `+coerce-soft`, in a program that holds the blocks `+coer
 def FallEntry (lib : Lib) (g g' : Comp.Gen Map) (nd : Need) (first : Nat) (c' : Straight Map) : Prop :=
   ∀ (σ : Type) (O : Oracle σ) (st : σ) (x : Noun) (args : List Noun) (t : Trace) (gul : Noun),
     SkaModel.split c'.need x = some args → ∃ (c : Straight Map) (R : Map (Option Noun)), HoldsN nd R x ∧
+      (∀ k, HoonMap.get c.blocks k = (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond)) ∧
       (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k) ∧
       execEntry lib O st c' args t gul = goJ lib O c gul st R t (jmp0 first)
 
@@ -594,9 +683,9 @@ theorem fallRun_of_entry {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd :
     (hneed : c'.need = needToOrd nd) (E : FallEntry lib g g' nd first c') :
     FallRun lib b (needToOrd ned) c' := by
   intro x _ h0 args ha σ O st t gul
-  obtain ⟨c, R, hR, hc, he⟩ := E σ O st x args t gul ha
+  obtain ⟨c, R, hR, -, hc, he⟩ := E σ O st x args t gul ha
   rw [he, hneed]
-  exact coerceSoftM_fall h hd dn hl hc hR (fun f => by have := split_of_fits ned x f; rw [h0] at this; cases this) t
+  exact (coerceSoftM_go h hd dn hl hc hR t).1 (fun f => by have := split_of_fits ned x f; rw [h0] at this; cases this)
 
 end Fall
 
@@ -609,7 +698,7 @@ end Fall
 #check @tries_go
 #check @softConsM_frame
 #check @split_of_fits
-#check @coerceSoftM_fall
+#check @coerceSoftM_go
 #check @FallEntry
 #check @fallRun_of_entry
 #print axioms fallRun_of_entry

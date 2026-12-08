@@ -41,7 +41,7 @@ theorem fallRun_softR {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd} 
   rw [hinl] at hinl'
   cases hinl'
   rw [hp, Option.map_some] at hfin
-  obtain ⟨ned, -, ⟨nedF, ho, rfl⟩, F1⟩ :=
+  obtain ⟨ned, -, ⟨nedF, ho, rfl⟩, F1, -⟩ :=
     fallRun_finishLFCS2_treap (lib := libP) hR (bakeRegs_bakeNeed _) hfin
   rw [bakeNeed_ord, ho, ← hl] at F1
   exact F1
@@ -96,15 +96,6 @@ theorem softPessRaw_tab {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd
 
 section
 variable {Map : Type → Type} [HoonMap Map]
-
-/-- **THE PASSING SUBJECTS' RUN** (aim 3's map, kind C: a model of the run of the `+coerce-soft` entry;
-OPEN, not executed): at every subject of the bell that the plain straight `c0` (the finish at `~`) and
-the pessimized straight `c` both split, the run of `c` is the run of `c0`, under every oracle (every try
-fits, `tries_go`; the run goes on at the plain code's entry with the plain need's registers). -/
-def PassRun (lib : Lib) (b : Bell) (c0 c : Straight Map) : Prop :=
-  ∀ x, Fits b.less x → ∀ a0, split c0.need x = some a0 → ∀ args, split c.need x = some args →
-    ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
-      execEntry lib O st c args t gul = execEntry lib O st c0 a0 t gul
 
 /-- **The contract at the passing subjects** (`hP` of `bellContractAt_of_fall`) from `PassRun` and the
 contract of the plain straight `c0` (`BellContract`, the RAW contract class of the soft finish, here at
