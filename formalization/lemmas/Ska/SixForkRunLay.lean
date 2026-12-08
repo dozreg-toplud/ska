@@ -22,8 +22,9 @@ that forks at the parked goal `[bunt ~ [o ofSure u]]`.  Here it is read off the 
 * **`TailKeep`**, **`forkLay_of_tail`**: the tail of the run after `+fork` keeps the four fork blocks
   `o`, `o2`, `barg`, `o1`, `cond` below its start, and no entry of its result is at one of them; then
   `ForkLay` holds in the final state.
-* **`tailKeep_of`**: `TailKeep` from the tail's steps: the branches' `FrameG`, `TagCS` and `LabUniq` (what
-  `NextG7` gives at the kids' goals), `+sect` (`sect_specS`), `+past-fork`, `+lazy-shut`, the test's
+* **`sect_frame`** (track BF3): `+sect` with no tag premise (it may thread a branch's proxy).
+* **`tailKeep_of`**: `TailKeep` from the tail's steps: the branches' `FrameG` and `LabUniq` (what
+  `KidG7` gives at the kids' goals), `+sect` (`sect_frame`), `+past-fork`, `+lazy-shut`, the test's
   `FrameG` and `LabUniq` at `%next [this rc]`, `+copy`.
 * The NAMED PREMISE **`SixForkRest`** (moved here from `Ska/SixForkRun.lean`; `TailKeep` in place of BF1's
   `ForkLay`) and **`runG7_sixFork`**: `Glue.SixForkPark`'s body from it.
@@ -661,7 +662,10 @@ whose first step is `+fork` (`ForkStep`) meets `RunOKGen`'s frame, `nec`, `sem` 
 (`TailKeep` at `ForkLabs`), and at the kids' halves `n0`, `n1` the witness's registers are apart from
 them and the kids' fronts hold (`KidFronts` at the labels `forkL_park` names).  The fork's layout
 (`ForkLay`) is the theorem `forkLay_of_tail`, the front at `o` `frontRG_fork`: `runG7_sixFork` gives
-`RunG7`.  Track BF2: `ForkLay` (BF1's clause, EXECUTED) replaced by `TailKeep`. -/
+`RunG7`.  Track BF2: `ForkLay` (BF1's clause, EXECUTED) replaced by `TailKeep`.  Track BF3: `TailKeep` EXECUTED at all
+5,160 fork runs of B26's sites per env (`checks/Glue/SixForkTest.lean`); a proof from the run (`tailKeep_of`) needs
+the branches in `Comp.KidG7` at the kids (SixHead's `Ha` / `Hb` do not apply there: the kids carry the parked
+block's tag) and the test in `NextGC0` at `%next [this rc]`. -/
 def SixForkRest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (c a b : Nomm) : Prop :=
   ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
     {u : Sure S} {o : Nat}, PremG (Map := Map) L th g0 → L = mk Sure.bunt [] [(o, ofSure u)] → ForkStep L a b →
@@ -717,6 +721,10 @@ theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
 #check @ForkLabs
 #check @forkLay_of_tail
 #check @labUniq_pastSix
+#check @sectStep_frame
+#check @foldlM_sectStep_frame
+#check @sectThread_frame
+#check @sect_frame
 #check @tailKeep_of
 #check @runLC_six_fork
 #check @SixForkRest
