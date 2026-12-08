@@ -13,7 +13,7 @@ at one place only (`DefUniq`, with the trees' registers counted: `GXD defD`).
 
 * `CondSite` (open, a run fact about `cond`): each such `df` is a virtual parameter of, or defined in,
   a label `o` the join's target does not reach.
-* **`sectCondOK_of_site`**: `SectCondOK` from `GXD defD` (the potential of `kur_sect`'s count at
+* **`sectCondOK_of_site`**: `SectCondOK` from `SectCnt` (track C13; `sectCnt_of_gxd`: from `GXD defD`, the potential of `kur_sect`'s count at
   `defD`), the virtual parameters read off the counted trees, and `CondSite`.
 -/
 
@@ -38,35 +38,54 @@ def CondSite [HoonMapKeys Map] (g : Comp.Gen Map) (V : Nat → List Nat) (rid t 
     tag.any (· == rid) = false →
     ∃ o, b ≤ o ∧ ¬ RFrom g.blocks t o ∧ (df ∈ V o ∨ ∃ i, DefSite g.blocks df (o, i))
 
-/-- **`SectCondOK` from `DefUniq`'s count**: at a state whose potential over the definitions of the
-blocks and the registers `l` (the trees) is at most one (`GXD defD`), with every virtual parameter in
-`l` and a register at two labels counted twice there, the cond fact of `+sect` is where its
-definitions sit (`CondSite`).  Track U11: a register may sit at two labels both below the sites' bound `b`
-(`hVu`'s third case: a rider of an outer `%pick` goal, at both its targets); the old statement is `b = 0`. -/
-theorem sectCondOK_of_site [HoonMapKeys Map] [MapKeys Map] {g : Comp.Gen Map} {l : List Nat} {V : Nat → List Nat}
-    {rid t : Nat} {cb cw : Map (Nat × List Nat)} {b : Nat} (hG : GXD defD g l)
-    (hVl : ∀ z r, r ∈ V z → r ∈ l)
-    (hVu : ∀ z z' r, r ∈ V z → r ∈ V z' → z = z' ∨ 2 ≤ l.count r ∨ (z < b ∧ z' < b))
-    (hs : CondSite g V rid t cb cw b) : SectCondOK g V rid t cb cw := by
+/-- **What `sectCondOK_of_site` reads at a state beside `CondSite`** (track C13): the definitions unique (`DefUniq`) and
+below `re`, every virtual parameter below `re` and defined nowhere, and a virtual parameter at two labels only below
+the sites' bound `b`.  `sectCnt_of_gxd`: from the old form (`GXD defD` over a list `l` holding the virtual parameters,
+a register at two labels counted twice there). -/
+def SectCnt (g : Comp.Gen Map) (V : Nat → List Nat) (b : Nat) : Prop :=
+  DefUniq g.blocks ∧ (∀ y, Defd g.blocks y → y < g.re) ∧ (∀ z r, r ∈ V z → r < g.re ∧ ¬ Defd g.blocks r) ∧
+    ∀ z z' r, r ∈ V z → r ∈ V z' → z = z' ∨ (z < b ∧ z' < b)
+
+/-- **`SectCnt` from `DefUniq`'s count** (the form of track C3 / U11): `GXD defD` over `l`, every virtual parameter
+in `l`, a register at two labels counted twice there or below `b`. -/
+theorem sectCnt_of_gxd [HoonMapKeys Map] [MapKeys Map] {g : Comp.Gen Map} {l : List Nat} {V : Nat → List Nat} {b : Nat}
+    (hG : GXD defD g l) (hVl : ∀ z r, r ∈ V z → r ∈ l)
+    (hVu : ∀ z z' r, r ∈ V z → r ∈ V z' → z = z' ∨ 2 ≤ l.count r ∨ (z < b ∧ z' < b)) : SectCnt g V b := by
   obtain ⟨du, dlt, dl⟩ := du_of_gxd hG
+  refine ⟨du, dlt, fun z r hr => ⟨?_, dl r (hVl z r hr)⟩, fun z z' r h h' => ?_⟩
+  · have := List.count_pos_iff.mpr (hVl z r hr)
+    have := hG r
+    split at this <;> omega
+  · rcases hVu z z' r h h' with e | h2 | h3
+    · exact Or.inl e
+    · have := hG r; omega
+    · exact Or.inr h3
+
+/-- **`SectCondOK` from `DefUniq`'s count**: at a state whose definitions are unique and below `re`, whose virtual
+parameters are below `re` and defined nowhere, a register at two labels only below the sites' bound `b`
+(`SectCnt`), the cond fact of `+sect` is where its definitions sit (`CondSite`).  Track U11: a register may sit at
+two labels both below the sites' bound `b` (a rider of an outer `%pick` goal, at both its targets); the old statement
+is `b = 0`.  Track C13: over `SectCnt` (what the proof reads; the old premises give it, `sectCnt_of_gxd`), so that a
+run that counts the stack at `noD` (`gxd_tieD`) supplies it with the definitions read separately. -/
+theorem sectCondOK_of_site [HoonMapKeys Map] [MapKeys Map] {g : Comp.Gen Map} {V : Nat → List Nat}
+    {rid t : Nat} {cb cw : Map (Nat × List Nat)} {b : Nat} (hc : SectCnt g V b)
+    (hs : CondSite g V rid t cb cw b) : SectCondOK g V rid t cb cw := by
+  obtain ⟨du, dlt, hVd, hVu⟩ := hc
   intro k df tag hk ht
   obtain ⟨o, hbo, hno, hso⟩ := hs k df tag hk ht
   have hlt : df < g.re := by
     rcases hso with hv | ⟨i, hd⟩
-    · have := List.count_pos_iff.mpr (hVl o df hv)
-      have := hG df
-      split at this <;> omega
+    · exact (hVd o df hv).1
     · exact dlt df ⟨_, hd⟩
   refine ⟨hlt, fun z hz => ⟨fun hv => ?_, fun bz hbz hp => ?_⟩⟩
   · rcases hso with hv' | ⟨i, hd⟩
-    · rcases hVu z o df hv hv' with rfl | h2 | ⟨-, h3⟩
+    · rcases hVu z o df hv hv' with rfl | ⟨-, h3⟩
       · exact hno hz
-      · have := hG df; omega
       · omega
-    · exact dl df (hVl z df hv) ⟨_, hd⟩
+    · exact (hVd z df hv).2 ⟨_, hd⟩
   · have hz' : DefSite g.blocks df (z, Option.none) := ⟨bz, hbz, hp⟩
     rcases hso with hv' | ⟨i, hd⟩
-    · exact dl df (hVl o df hv') ⟨_, hz'⟩
+    · exact (hVd o df hv').2 ⟨_, hz'⟩
     · have := du df _ _ hz' hd
       cases this
       exact hno hz
@@ -211,6 +230,8 @@ theorem condSite_of_runs [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Com
       exact hop
 
 #check @CondSite
+#check @SectCnt
+#check @sectCnt_of_gxd
 #check @sectCondOK_of_site
 #check @RunCond
 #check @BodyKeep

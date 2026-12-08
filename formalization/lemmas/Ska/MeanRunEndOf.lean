@@ -34,18 +34,18 @@ theorem diFam_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {γ :
 
 /-- **`MeanRunEnd` from the run** (track C9t, C9s 7.1): `fam_runEnd` at `diFam_DMO (diFam_soft _)` and
 `kuStepsGS_DMO` over `kuStepsGS_prod` at the cond ghost; `DI` by `di_runEnd`, `MI` at the ghost `()` by
-`MI.frame` (no step).  It asks the run facts of `+sect` (`RunCondAt`, `BodyKeepAt`), the count `DISectCount`
+`MI.frame` (no step).  It asks the run facts of `+sect` (`RunCondAt`, `BodyKeepAt`), the definitions `DISectDefs` (track C13; was the count `DISectCount`)
 (the asks of `runEndDPV_prod`) and the state facts `DMOAsk` (EXECUTED). -/
 theorem meanRunEnd_of [MapKeys Map] (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
-    (hcnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)))
+    (hdf : DISectDefs (S := S) (Map := Map) (CondCk (S := S)))
     (hA : DMOAsk (S := S) (Map := Map) (Γ := Comp.Gen Map × CGoalL S) (AndI DI SoftSt))
     {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} : MeanRunEnd (S := S) (Map := Map) env snd nm := by
   intro nex g1 h
   have F := diFam_DMO (S := S) (Map := Map) (diFam_soft ((gen0 : Comp.Gen Map), (CGoalL.done : CGoalL S)))
   have Kd := kuStepsGS_DMO (fun _ _ d => d.1) (fun _ _ d => softSt_headLt d.2)
-    (kuStepsGS_prod hrc hbk hcnt diRst_cond ckAny_cond) hA
-  have E := fam_runEnd F Kd env snd nm h
-  refine ⟨di_runEnd F Kd env snd nm h, ?_⟩
+    (kuStepsGS_prod hrc hbk hdf diRst_cond ckAny_cond) hA
+  have E := fam_runEnd F Kd (mapPot_empty _) env snd nm h
+  refine ⟨di_runEnd F Kd (mapPot_empty _) env snd nm h, ?_⟩
   have M := E.2.1.1.frame (Gs' := [(nex.goal, ([] : List (Lazy S)), ())]) (TieKeep.refl _) E.2.1.1.lab (Nat.le_refl _)
     fun e' he' p hp => by
       simp only [List.mem_singleton] at he'; subst he'
