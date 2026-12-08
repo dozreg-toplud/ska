@@ -1,6 +1,7 @@
 import lemmas.Ska.UnaryRunMono
 import lemmas.Ska.RawStRunLCH
 import lemmas.Ska.BodyKeepRun
+import lemmas.Ska.DownParVSoftProd
 
 /-!
 # `DownPar` of the whole-subject straight from the steps at `DI` (track U3, 2026-12-07)
@@ -35,6 +36,11 @@ a stack-aware copy of the run with the calculus' goal stack): `RunCondAt` and `B
 sub-run of the 346 runs of `checks/Ska/UnaryEndCheck.lean`, `DISectCount` (no drop case any more: `RG.drop`)
 at every `+sect` where its antecedent holds (28 runs reach one).  `DISectCond` itself holds there and is
 vacuous on these runs (no `+sect` of them threads a definition).
+
+Track C14 (MAP1's finding: `DISoftAt` is FALSE, `not_diSoftAt`, so `UnaryDIOpen` was vacuous): the run is at the
+family `DISoftU` (the soft map not empty, or `DI` with `SoftSt`, as C9p's product on the n-ary side), whose steps
+are `kuStepsGS_DI`; the soft clause at a `%6` arm's start comes off `SoftSt` (`softAt_of`).  `UnaryDIOpen` has no
+field `soft`: it asks `RunCondAt` and `DISectCount` at `runKH` only.
 -/
 
 set_option linter.unusedSectionVars false
@@ -47,47 +53,6 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- **The steps at `DI`** from the open `+sect` facts: `kuStepsGS_of` with every proved `di_*` plugged
-in (the assembly of `runEndDPV_at`, which is `runEndDPV_of` at it); track U4: at the whole-subject run's
-history (`True`, `runKH`). -/
-theorem kuStepsGS_DI {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (hsect : DISect (S := S) Ck runKH)
-    (hrst : DIRst (S := S) Ck) (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
-    KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH :=
-  kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
-    di_same
-    (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
-    (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
-    di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
-    di_hop di_fork
-    (fun laz th R γ Gs hth _ s x s' e D gx => di_forkSure laz th R γ Gs hth s x s' e D gx)
-    hsect di_hopJoin di_pastFork
-    (fun o laz l0 R γ Gs s x s' hll e D _ => di_lazyShut o laz l0 R γ Gs s x s' hll e D)
-    (fun nex R γ Gs hth s x s' hll e D _ => di_kerf nex R γ Gs hth s x s' hll e D)
-    (fun nex region R γ Gs hn s x s' e D _ => di_softBond nex region R γ Gs hn s x s' e D)
-    (fun prol b subNed t aux region R γ Gs s x s' e D _ => di_meanBond prol b subNed t aux region R γ Gs s x s' e D)
-    (fun th som laz R γ Gs hth s o s' e D _ => di_mede th som laz R γ Gs hth s o s' e D)
-    di_leap
-    (fun laz th R γ Gs s _ D => di_drop laz th R γ Gs s D)
-    hrst hck
-
-/-- **`DI` at the state the whole-subject finish hands to `+to-straight`** (no ring): `kur_runH` at `DI`
-from `di_gen0`, then `+kerf` (`kur_kerfReg`); the kerned register's tree at `+kerf`'s hop is the stack. -/
-theorem di_luFin {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH) (γ : Γ)
-    (Mk : MonoKeep (fun (Gs : List (GEl S Γ)) (g : Comp.Gen Map) => DI Gs (GenSf.ofGen g))) {env : CallEnv}
-    (hr : ∀ b, env.ring b = Option.none) {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map}
-    {o sub : Nat} {g : Comp.Gen Map} (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
-    (h2 : kerf nex g1 = some ((o, sub), g)) :
-    DI [(CGoalL.next (ofSure ⟨Need.this sub, HoonSet.empty⟩) (jmp0 o), ([] : List (Lazy S)), γ)] (GenSf.ofGen g) := by
-  have K := kur_runH gFam_DI Kd Mk (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
-    (fun _ => kuStepsS dAx_noD) env hr snd (fun _ => false) nm Option.none [] γ [] CGoalL.done [] goalJ_done
-  obtain ⟨l, -, c, hq, hi⟩ := K gen0 nex g1 trivial h1
-  have g0 : GXD noD (gen0 : Comp.Gen Map) ([] ++ []) := gxd_of_gxl (gxl_nil _)
-  have D1 := hi (di_gen0 γ) g0
-  have G : GXD noD g1 ([] ++ sarR nex.laz) := gxd_of_countX g0 l c
-  have hj : NoA nex.th := runJ_runLCH env hr snd true nm Option.none CGoalL.done [] gen0 nex g1 goalJ_done h1
-  exact (kur_kerfReg Kd dAx_noD (P := LG nex.goal) nex hj (fun _ h => h) [] γ [] g1 (o, sub) g hq h2).2.2.2.2 D1 G
 
 /-- **A lifted `CM` run meets its post at every soft map** (track U5) from its `RunOK` at the empty one: the
 soft map rides along (`SoftI.keep`: the run keeps every block off the goal's entries, which no `plain` / `last`
@@ -112,11 +77,183 @@ theorem runOK_liftS {r : CGoalL S → List Nat → CM Map (NextL S)} (h : RunOK 
 theorem runOKK_runKH : RunOKK (S := S) (Map := Map) runKH :=
   fun env snd sup q => runOK_liftS (runOK_runLCH (noRing env) snd true q sup)
 
+/-! ## The unary product (track C14, aim 1b)
+
+`DISoftAt` is FALSE (`not_diSoftAt`), so `UnaryDIOpen` may not ask it.  As track C9p did on the n-ary side, the
+unary run carries `SoftSt` beside `DI`.  The whole-subject run is lifted, so its soft map stays empty; but the soft
+lemmas the calculus reads it through (`kurs_callLS`, `kurs_sixNext`, `kurs_meanS`) step through soft states, and
+at `Nw = false` their `+soft-bond` (`softBond`, `meanBondS`) puts an entry `SoftSt` does not hold of.  So the
+family is `DISoftU`: the soft map not empty, or `DI` with `SoftSt`.  A `+soft-bond` lands in the first case
+(`softNE_softBond`); `+sect` reads the product at the arm's start, where the soft map is the one at `+sect`
+(`soft_sixHistH`). -/
+
+/-- **The unary family** (track C14): the soft map not empty, or `DI` with the soft clause `SoftSt`. -/
+abbrev DISoftU {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop := SoftNE s ∨ AndI DI SoftSt Gs s
+
+theorem gFam_DISoftU {Γ : Type} : GFam (S := S) (Γ := Γ) (DISoftU (Map := Map)) :=
+  GFam.or _ (gFam_and gFam_DI gFam_softSt gBlind_softSt)
+
+/-- **`+soft-bond` leaves a soft map that is not empty** (it puts the moved entry). -/
+theorem softNE_softBond {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
+    (e : Comp.softBond nex region s = some (x, s')) : SoftNE s' := by
+  unfold Comp.softBond at e
+  obtain ⟨_, _, _, e⟩ := sbind_some e
+  obtain ⟨_, _, _, e⟩ := sbind_some e
+  obtain ⟨_, _, _, e⟩ := sbind_some e
+  obtain ⟨_, _, _, e⟩ := sbind_some e
+  obtain ⟨c, -, he⟩ := Option.map_eq_some_iff.mp e
+  cases he
+  exact softNE_put _ _ _ _
+
+theorem softNE_meanBond {prol : Nat} {b : Bell} {subNed : Need} {t : Nat} {aux : Option (Nat × Noun)}
+    {region : List Nat} {s s' : GenSf Map} {x : NextL S}
+    (e : meanBondS (S := S) (Map := Map) prol b subNed t aux region s = some (x, s')) : SoftNE s' := by
+  unfold meanBondS at e
+  obtain ⟨_, _, _, e⟩ := sbind_some e
+  exact softNE_softBond e
+
+/-- **The state bundle at `SoftNE ∨ I`**: the neutral steps case by case, `+soft-new` lands in `SoftNE`. -/
+theorem kuStepsIS_orNE {I : GenSf Map → Prop} {Rq : Map SoftCall → List Nat} {C : ∀ α : Type, CM Map α → Prop}
+    {Nw Nw' : Bool} (Ki : KUStepsIS S Map I Rq C False Nw') :
+    KUStepsIS S Map (fun s => SoftNE s ∨ I s) Rq C False Nw :=
+  { neutral := fun hc hr s x s' p e i gx => i.imp (softNE_liftS e) fun h => Ki.neutral hc hr s x s' p e h gx,
+    forl := fun h => h.elim, ask := fun h => h.elim,
+    new := fun s o c _ _ _ => Or.inl (softNE_put _ _ _ _),
+    move := fun h => h.elim, pot := Ki.pot }
+
+/-- **The steps at `DISoftU`** (track C14; was the steps at `DI` from the open `DISect`): `kuStepsGS_of` at the run
+kind `runKH`, each field case by case: at `SoftNE` the steps of `kgNE`, at the product the proved `di_*` and
+`softSt_*` (as `kuStepsGS_prod`), `+soft-bond` into `SoftNE`.  `+sect`: at the product at the arm's start and at
+`+sect` (else the soft map is not empty at `+sect`, `softNE_sixHistH`), the cond fact by `diSectCond_at` from the
+run clause `RunCondAt runKH`, the body frame (`bodyKeepAt_runKH`) and the count `DISectCount`, the soft clause of
+the arm's start off `SoftSt` (`softAt_of`). -/
+theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    (hrc : RunCondAt (S := S) (Map := Map) runKH) (hn : DISectCount (S := S) (Map := Map) Ck runKH)
+    (hrst : DIRst (S := S) Ck) (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
+    KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH :=
+  kuStepsGS_of (DI := DISoftU) (Rq := fun _ => []) (Ck := Ck) (Rk := runKH) (Nw := false) (Sm := false)
+    (hsame := fun Gs => kuStepsIS_orNE (kuStepsIS_prod softPot_nil Gs))
+    (hforl := fun r o laz th R γ Gs hn' s x s' ho e D gx => D.imp (softNE_liftS e) fun D =>
+      ⟨di_forl hn' ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
+    (hcollapse := fun nex R γ Gs s x s' hll e D gx =>
+      D.imp (fun h => (kgNE Γ).collapse nex R γ Gs s x s' hll e h (gxd_of_gxl gx)) fun D =>
+        ⟨di_collapse nex R γ Gs s x s' hll e D.1, softSt_collapse nex R γ Gs s x s' e D⟩)
+    (hpast := fun cod nex nom region R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_past cod nex nom region R γ Gs hj s x s' p e D.1 gx)
+        (softSt_past cod nex nom region R γ Gs hj s x s' p e D (gxd_of_gxl gx)))
+    (hcopy := fun first second R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_copy first second R γ Gs hj s x s' p e D.1 gx)
+        (softSt_copy first second R γ Gs hj (ri := []) s x s' p e D gxd_nil))
+    (htail := fun b sur rs G R γ Gs hb hj s o s' ht hr e D => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_tail b sur rs G R γ Gs hb hj s o s' ht hr e D.1)
+        (softSt_tail b sur rs G R γ Gs [] (P := fun _ => True) hj s o s' trivial e D gxd_nil))
+    (hsplit := fun nex R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_split nex R γ Gs hj s x s' p e D.1 gx) (softSt_split nex R γ Gs hj s x s' p e D (gxd_of_gxl gx)))
+    (hinto := fun nex axe R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_into nex axe R γ Gs hj s x s' p e D.1 gx) (softSt_into nex axe R γ Gs hj s x s' p e D (gxd_of_gxl gx)))
+    (hsimpleNext := fun goal R γ Gs hg s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_simpleNext goal R γ Gs hg s x s' p e D.1 gx)
+        (softSt_simpleNext goal R γ Gs hg s x s' p e D (gxd_of_gxl gx)))
+    (hpastIf := fun snd nex nom region R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_pastIf snd nex nom region R γ Gs hj s x s' p e D.1 gx)
+        (softSt_pastIf snd nex nom region R γ Gs hj s x s' p e D (gxd_of_gxl gx)))
+    (hlazyBound := fun nex region R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_lazyBound nex region R γ Gs hj s x s' p e D.1 gx)
+        (softSt_lazyBound nex region R γ Gs hj s x s' p e D (gxd_of_gxl gx)))
+    (hcopyAll := fun nex bys R γ Gs hj s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      ⟨di_copyAll nex bys R γ Gs hj s x s' p e D.1 gx, softSt_copyAll R γ Gs bys nex s x s' hj p.1 p.2 e D⟩)
+    (hleaf := fun env sup nm goal region R γ Gs hn' hg s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_leaf env sup nm goal region R γ Gs hn' hg s x s' p e D.1 gx)
+        (softSt_leaf env sup nm goal region R γ Gs hn' hg s x s' p e D (gxd_of_gxl gx)))
+    (hhop := fun b laz th R γ Gs hb hj hf s o s' e D => D.imp (softNE_liftS e) fun D =>
+      andI_then (di_hop b laz th R γ Gs hb hj hf s o s' e D.1)
+        (softSt_hop b laz th R γ Gs hj s o s' trivial e D gxd_nil))
+    (hfork := fun nex rc R γ Gs s x s' p e D gx => D.imp (softNE_liftS e) fun D =>
+      ⟨di_fork nex rc R γ Gs s x s' p e D.1 gx, softSt_fork nex rc R γ Gs s x s' p e D⟩)
+    (hforkSure := fun laz th R γ Gs hth hn' s x s' e D gx =>
+      D.imp (fun h => (kgNE Γ).forkSure laz th R γ Gs hth hn' s x s' trivial e h (gxd_of_gxl gx)) fun D =>
+        ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
+    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D => by
+      rcases D with h | D
+      · exact Or.inl (softNE_liftS e h)
+      rcases d0 with h0 | d0
+      · exact Or.inl (softNE_liftS e (softNE_sixHistH laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (fun _ => hh) h0))
+      exact Or.inr ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
+          (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
+            (fun rid b0 t0 hr hb hf => diSectCond_at hrc bodyKeepAt_runKH runOKK_runKH laz s0 nex0 nex1 l0 l1 th0 th1
+              rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 (softAt_of d0.2) hh e D.1
+              (by obtain ⟨_, hG, hVl, hVu⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0
+                    d0.1 hh e D.1 rid b0 t0 hr hb hf
+                  exact sectCnt_of_gxd hG hVl hVu) rid b0 t0 hr hb hf)
+            runOKK_runKH) e D.1,
+        softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D runOKK_runKH⟩)
+    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D =>
+      D.imp (fun h => softNE_liftS e (softNE_liftS e0 h)) fun D =>
+        ⟨di_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D.1,
+          softSt_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hj0 hj s y s1 n s' e0 e D⟩)
+    (hpastFork := fun cod laz nom G R γ Gs s x s' e D => D.imp (softNE_liftS e) fun D =>
+      ⟨di_pastFork cod laz nom G R γ Gs s x s' e D.1, softSt_pastFork e D.2⟩)
+    (hlazyShut := fun o laz l0 R γ Gs s x s' hll e D gx =>
+      D.imp (fun h => kur_keepI (kurs_lazyShutS kuStepsIS_ne dAx_noD o laz) s x s' hll e h (gxd_of_gxl gx)) fun D =>
+        ⟨di_lazyShut o laz l0 R γ Gs s x s' hll e D.1, softSt_lazyShut o laz l0 R γ Gs s x s' e D⟩)
+    (hkerf := fun nex R γ Gs hth s x s' hll e D gx =>
+      D.imp (fun h => (kgNE Γ).kerf nex R γ Gs hth s x s' hll e h (gxd_of_gxl gx)) fun D =>
+        ⟨di_kerf nex R γ Gs hth s x s' hll e D.1, softSt_kerf nex R γ Gs s x s' e D⟩)
+    (hsoftBond := fun nex region R γ Gs hn' s x s' e D gx => Or.inl (softNE_softBond e))
+    (hmeanBond := fun prol b subNed t aux region R γ Gs s x s' e D gx => Or.inl (softNE_meanBond e))
+    (hmede := fun th som laz R γ Gs hth s o s' e D gx =>
+      D.imp (fun h => (kgNE Γ).mede th som laz R γ Gs hth s o s' trivial e h (gxd_of_gxl gx)) fun D =>
+        ⟨di_mede th som laz R γ Gs hth s o s' e D.1, softSt_mede th som laz R γ Gs s o s' e D⟩)
+    (hleap := fun laz rest q r bys th R γ Gs s hl D => D.imp id fun D =>
+      ⟨di_leap laz rest q r bys th R γ Gs s hl D.1, softSt_leap hl D.2⟩)
+    (hdrop := fun laz th R γ Gs s hn' D => D.imp id fun D => ⟨di_drop laz th R γ Gs s D.1, softSt_drop D.2⟩)
+    (hrst := fun g R γ Gs s D => D.elim (fun h => (hck g s.g.cond γ).imp fun _ c => ⟨Or.inl h, c⟩)
+      fun D => let ⟨γ', d, c⟩ := hrst g R γ Gs s D.1; ⟨γ', Or.inr ⟨d, gBlind_softSt s D.2⟩, c⟩)
+    (hck := hck)
+
+/-- **`MonoKeep` at `DISoftU`** (track C14): `DI` by `monoKeep_DI`; `SoftSt` at the empty soft map is every entry of
+the stack at a label in `[1, bo)`, and the call blocks grow `bo` (`kur_monoBlocksD`) and leave the riders. -/
+theorem monoKeep_DISoftU {Γ : Type} : MonoKeep (S := S) (Map := Map) (Γ := Γ) (fun Gs g => DISoftU Gs (GenSf.ofGen g)) := by
+  intro b key subNed goal R γ Gs hgj g x g' hP e D gx
+  have D' := D.resolve_left fun h => h rfl
+  obtain ⟨-, hbo, -⟩ := kur_monoBlocksD (dAx_noD (Map := Map)) b key subNed goal hgj g x g' hP.1 e
+  refine Or.inr ⟨monoKeep_DI b key subNed goal R γ Gs hgj g x g' hP e D'.1 gx, softI_empty _,
+    ⟨fun k c hc => by simp [GenSf.ofGen, HoonMap.get_empty] at hc,
+      fun k c hc => by simp [GenSf.ofGen, HoonMap.get_empty] at hc⟩, fun el he p hp => ?_⟩
+  have hk : ∃ el' ∈ ((goal, R, γ) :: Gs : List (GEl S Γ)), p ∈ elEnt el' := by
+    rcases List.mem_cons.mp he with rfl | he
+    · simp only [elEnt, gEnt, entries_ofSure, List.nil_append] at hp
+      exact ⟨_, List.mem_cons_self .., List.mem_append_right _ hp⟩
+    · exact ⟨el, List.mem_cons_of_mem _ he, hp⟩
+  obtain ⟨el', he', hp'⟩ := hk
+  have h := D'.2.2.2 el' he' p hp'
+  exact ⟨h.1, Nat.lt_of_lt_of_le h.2.1 hbo, h.2.2⟩
+
+/-- **`DI` at the state the whole-subject finish hands to `+to-straight`** (no ring): `kur_runH` at `DISoftU`
+(track C14; was at `DI`) from `di_gen0` and `softSt_gen0`, then `+kerf` (`kur_kerfReg`); the kerned register's tree
+at `+kerf`'s hop is the stack; the soft map of a `CM` state is empty, so the product holds there, and `DI`. -/
+theorem di_luFin {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    (Kd : KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH) (γ : Γ)
+    (Mk : MonoKeep (fun (Gs : List (GEl S Γ)) (g : Comp.Gen Map) => DISoftU Gs (GenSf.ofGen g))) {env : CallEnv}
+    (hr : ∀ b, env.ring b = Option.none) {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map}
+    {o sub : Nat} {g : Comp.Gen Map} (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
+    (h2 : kerf nex g1 = some ((o, sub), g)) :
+    DI [(CGoalL.next (ofSure ⟨Need.this sub, HoonSet.empty⟩) (jmp0 o), ([] : List (Lazy S)), γ)] (GenSf.ofGen g) := by
+  have K := kur_runH gFam_DISoftU Kd Mk (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
+    (fun _ => kuStepsS dAx_noD) env hr snd (fun _ => false) nm Option.none [] γ [] CGoalL.done [] goalJ_done
+  obtain ⟨l, -, c, hq, hi⟩ := K gen0 nex g1 trivial h1
+  have g0 : GXD noD (gen0 : Comp.Gen Map) ([] ++ []) := gxd_of_gxl (gxl_nil _)
+  have D1 := hi (Or.inr ⟨di_gen0 γ, softSt_gen0 γ⟩) g0
+  have G : GXD noD g1 ([] ++ sarR nex.laz) := gxd_of_countX g0 l c
+  have hj : NoA nex.th := runJ_runLCH env hr snd true nm Option.none CGoalL.done [] gen0 nex g1 goalJ_done h1
+  exact ((kur_kerfReg Kd dAx_noD (P := LG nex.goal) nex hj (fun _ h => h) [] γ [] g1 (o, sub) g hq h2).2.2.2.2 D1 G
+    |>.resolve_left fun h => h rfl).1
+
 /-- **What `DownPar` of the whole-subject straight asks** (track U3; track U4: at the cond ghost `CondCk`,
 whose `DIRst` and `hck` are theorems, `diRst_cond`, `ckAny_cond`).  Track U5: its field `mono` (the call blocks
-of `mono` `&` keep `DI`) is the theorem `monoKeep_DI`, and its field `sect` (`DISectF` at `runKH`) is reduced as
-on the n-ary side (`diSectF_of`, `diSectCond_of` at `runOKK_runKH`) to the n-ary side's premises:
-* `soft`: the soft clause where a `%6` arm forks (`DISoftAt`, the SAME premise as the n-ary side's; OPEN);
+of `mono` `&` keep `DI`) is the theorem `monoKeep_DI`.  Track C14: no field `soft` (`DISoftAt`, FALSE,
+`not_diSoftAt`): the run carries `SoftSt` (`DISoftU`, `kuStepsGS_DI`), whose `softAt_of` gives the soft clause at
+each `%6` arm's start.  What is left:
 * `rc`: the run clause of the branch runs (`RunCondAt` at `runKH`; OPEN, EXECUTED at every sub-run of the 346
   unary runs, track U6);
 * (track U9) no `bk`: the body frame of the branch runs (`BodyKeepAt` at `runKH`) is the theorem `bodyKeepAt_runKH`;
@@ -124,22 +261,25 @@ on the n-ary side (`diSectF_of`, `diSectCond_of` at `runOKK_runKH`) to the n-ary
   calculus' goal stack, track U6). -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
     Prop where
-  soft : DISoftAt (S := S) (Map := Map)
   rc : RunCondAt (S := S) (Map := Map) runKH
   cnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)) runKH
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
-steps at `DI` (`UnaryDIOpen`). -/
+steps (`UnaryDIOpen`), through the unary product `DISoftU` (track C14). -/
 theorem downPar_luFin [MapKeys Map] (hO : UnaryDIOpen S Map) {env : CallEnv} (hr : ∀ b, env.ring b = Option.none)
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map} {o sub : Nat} {g : Comp.Gen Map}
     (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) : Opt.DownPar g.blocks :=
-  downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of (diSectF_of hO.soft
-    (diSectCond_of hO.soft hO.rc bodyKeepAt_runKH hO.cnt runOKK_runKH) runOKK_runKH)) diRst_cond ckAny_cond)
-    (gen0, CGoalL.done)
-    monoKeep_DI hr h1 h2).dpv
+  downPar_of_downParV (di_luFin (kuStepsGS_DI hO.rc hO.cnt diRst_cond ckAny_cond) (gen0, CGoalL.done)
+    monoKeep_DISoftU hr h1 h2).dpv
 
+#check @DISoftU
+#check @gFam_DISoftU
+#check @softNE_softBond
+#check @softNE_meanBond
+#check @kuStepsIS_orNE
 #check @kuStepsGS_DI
+#check @monoKeep_DISoftU
 #check @di_luFin
 #check @UnaryDIOpen
 #check @runOK_liftS

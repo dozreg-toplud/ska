@@ -506,7 +506,12 @@ theorem sectCnt_of_slots [MapKeys Map] {Γ : Type} {g : Comp.Gen Map} {sf : Map 
 every `+sect` as in `DISectCount` (no premise on the branch ends), the definitions of the blocks unique and below
 `re` (`DefUniq`: the count at `defD`, which the product runs without: it runs at `noD`), no virtual parameter of the
 stack or of the soft map defined in a block (EXECUTED: C9z's test 0 (a), at every `+sect` of 346 unary, 512 `enumC`
-and 897 n-ary runs), and no req need of a soft call holding its source register (`reqPot` drops it). -/
+and 897 n-ary runs), and no req need of a soft call holding its source register (`reqPot` drops it).  Track C14: ALL
+FOUR clauses EXECUTED at every `+sect` (`scratch-2026-12-07/track-c9/c14/SCD.lean`, a hook before `sect` on
+`checks/Ska/SectCountRun.lean`'s harness: `DefUniq` as `DefSite` reads it, every definition below `re`, the soft
+clause, no virtual parameter defined): nothing fails on the 346 unary runs (28 reach a `+sect`), the 512 `enumC` runs
+(all reach one) and the 897 n-ary runs whole (560 reach one; at 0 + 58 + 12 + 8 + 198 of them the soft map holds a
+req need there, never on the unary side or in `enumC`). -/
 def DISectDefs [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop)
     (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
