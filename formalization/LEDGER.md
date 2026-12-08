@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `TrimBr` AND `ReadsIn` AT `finishLUCH` THEOREMS FROM TWO RUN FACTS (track HT1, 2026-12-09, beside H14,
+  `reports-2026-12-09/track-HT1.md`; 7a2c9d61 .. d513eb57).  New `Glue/MonoTrim.lean`: `trimBr_finishLUCH` from `RunBrH`
+  (M: at the `LUFin` state, after the top `+kerf`, the trace hints are bracketed, `BrFrom`, on every block reachable from
+  the `+kerf` block from the empty stack); `+to-straight` keeps the bracket (`trimBr_renStart`: the block moved to 0, any
+  register renaming by `brOp_ren` / `brBody_ren`, the chase past bypassable blocks).  New `Glue/MonoReads.lean`:
+  `readsIn_finishLUCH` from `TopLiveH` (every register live at the `+kerf` block of `unpM g` is `sub`; `stOut_ren`,
+  `rawSt_luFin`), `topLiveH_of` (U's `LUEnd.noDefLive`, in `UnaryEnd`, plus the new `LiveUndefH`, M: a live register no
+  block defines is `sub`); `bracketReads_of` (`monoEntry_of`'s `hB` at a class read at no ring, from `NoRingRead`,
+  `UnaryEnd (ClassUD FM)`, `RunBrH`, `LiveUndefH`; NOT wired into `MonoEntry`).  EXECUTED (`checks/Glue/MonoTrimCheck.lean`,
+  46 s): the registered corpus (105 keys), `tabdump.py` (241), the 792 family nomms, a new hinted family `famH` (1,620,
+  1,368 push a frame): nothing fails.  Axioms [propext, Classical.choice, Quot.sound].
 - `RunCondAt` A THEOREM UNDER `CondStepOpen`; THE AUTHOR'S DOMINANCE EXECUTED (track U12, 2026-12-09, continuation of
   U11, `reports-2026-12-09/track-U12.md`; f183bda3 .. 966ada55).  The author confirmed the design (the comment above
   `+$  cond` in `desk/lib/nock-compilation.hoon`, 'placeholder' now a poisoned register).  EXECUTED (whole corpus and
