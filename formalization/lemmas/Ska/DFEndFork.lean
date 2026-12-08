@@ -40,26 +40,41 @@ theorem rFrom_of_sub {bl bl' : Map Blob}
   | refl x => exact RFrom.refl x
   | step hb hj _ ih => exact RFrom.step (h _ _ hb) hj ih
 
-/-- **Liveness from a label below `L`** in blocks that agree with `bl` below `L`, where `bl`'s blocks below `L`
-jump below `L`: the walk never leaves the old labels. -/
-theorem liveK_of_below {bl bl' : Map Blob} {K : Nat → Nat → Prop} {L : Nat}
-    (h : ∀ k, k < L → HoonMap.get bl' k = HoonMap.get bl k)
-    (hj : ∀ k b (j : Jmp), k < L → HoonMap.get bl k = some b → j ∈ getJmps b.fin → j.there < L) {k z : Nat}
-    (hl : LiveK bl' K k z) : k < L → LiveK bl K k z := by
+/-- **Liveness from a label of `P`** in blocks that agree with `bl` on `P`, where `bl`'s blocks at `P` jump into
+`P`: the walk never leaves `P` (track O51p: `P` a predicate; the old form is `P := (· < L)`, the old labels). -/
+theorem liveK_of_below {bl bl' : Map Blob} {K : Nat → Nat → Prop} {P : Nat → Prop}
+    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {k z : Nat}
+    (hl : LiveK bl' K k z) : P k → LiveK bl K k z := by
   induction hl with
   | here hb hr hk => intro hkL; rw [h _ hkL] at hb; exact LiveK.here hb hr hk
   | next hb hj' _ hd hk ih =>
     intro hkL; rw [h _ hkL] at hb; exact LiveK.next hb hj' (ih (hj _ _ _ hkL hb hj')) hd hk
 
-/-- Reachability from a label below `L`, likewise. -/
-theorem rFrom_of_below {bl bl' : Map Blob} {L : Nat}
-    (h : ∀ k, k < L → HoonMap.get bl' k = HoonMap.get bl k)
-    (hj : ∀ k b (j : Jmp), k < L → HoonMap.get bl k = some b → j ∈ getJmps b.fin → j.there < L) {a z : Nat}
-    (hr : RFrom bl' a z) : a < L → RFrom bl a z := by
+/-- Reachability from a label of `P`, likewise. -/
+theorem rFrom_of_below {bl bl' : Map Blob} {P : Nat → Prop}
+    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {a z : Nat}
+    (hr : RFrom bl' a z) : P a → RFrom bl a z := by
   induction hr with
   | refl x => exact fun _ => RFrom.refl x
   | step hb hj' _ ih =>
     intro haL; rw [h _ haL] at hb; exact RFrom.step hb hj' (ih (hj _ _ _ haL hb hj'))
+
+/-- A predicate closed under the jumps of `bl` holds along every path (track O51p). -/
+theorem rFrom_closed {bl : Map Blob} {P : Nat → Prop}
+    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {a z : Nat}
+    (hr : RFrom bl a z) : P a → P z := by
+  induction hr with
+  | refl x => exact id
+  | step hb hj' _ ih => exact fun ha => ih (hj _ _ _ ha hb hj')
+
+/-- The closure of `P` in blocks that agree on `P` (track O51p). -/
+theorem closed_of_agree {bl bl' : Map Blob} {P : Nat → Prop}
+    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) :
+    ∀ k b (j : Jmp), P k → HoonMap.get bl' k = some b → j ∈ getJmps b.fin → P j.there :=
+  fun k b j hk hb hjm => hj k b j hk (by rw [← h k hk]; exact hb) hjm
 
 /-- One step of `RFrom`. -/
 theorem rFrom_cases {bl : Map Blob} {a z : Nat} (h : RFrom bl a z) :
