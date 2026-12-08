@@ -326,10 +326,14 @@ executed on the registered corpus, `Opt.mid_relay_side`); `Opt.MidCorePass` asks
 kid's chain, so `Opt.MidGuardRelay` asks a relay end only (tested: 0 of 387 relay-kid guard cores on O50j's steps).
 Track O50s: `Opt.MidRelayStop` is stated over KEPT domination at the levels (its old form is the level `0`), and
 `Opt.MidGuardRelay` is proved from it (`Opt.midGuardRelay_of`); the level induction of the key step is closed
-(`Opt.midKey_ExU_of`: `MidKey` over the unions from the named premises).  Left (the map, report `track-O50s.md`): the
-kid transport at a DIRECT, COPY or bypassable kid, `Opt.MidRelayStop`, `Opt.MidSrcByp`, `Opt.MidCopyRes`,
-`Opt.MidJoinedRest`, `Opt.MidGuardDom`, `Opt.MidTwinTest`, `Opt.MidRelayTest`, `Opt.MidCorePass`, `Opt.MidCoreRes`, then
-the worlds (`KidAtR`) and the step from `MidKey` to `RobustKids` after. -/
+(`Opt.midKey_ExU_of`: `MidKey` over the unions from the named premises).  Track O50t: `Opt.MidRelayStop` is proved
+from `Opt.RelayLive` (`Opt.midRelayStop_of`: the join a relay with arguments feeds has another live entry at every
+level; a fact of the middle step's input, kept by `+remove-hops` and `+remove-empty-middle` on every synthetic step
+but not by `+remove-useless-branching`), and `Opt.MidCorePass` from `Opt.MidCoreSeg` by path splicing
+(`Opt.midCorePass_of`).  Left (the map, reports `track-O50s.md`, `track-O50t.md`): the kid transport at a DIRECT, COPY
+or bypassable kid, the test sides without arguments (`TwoNA`, `StInv`'s), `Opt.RelayLive`, `Opt.MidSrcByp`,
+`Opt.MidCopyRes`, `Opt.MidJoinedRest`, `Opt.MidGuardDom`, `Opt.MidTwinTest`, `Opt.MidRelayTest`, `Opt.MidCoreSeg`,
+`Opt.MidCoreRes`, then the worlds (`KidAtR`) and the step from `MidKey` to `RobustKids` after. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → ArityOK bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 

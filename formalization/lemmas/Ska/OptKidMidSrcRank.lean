@@ -610,8 +610,16 @@ entry at every level.**  At a reachable relay with arguments `M` into `Z` (`Rela
 which a kept path reaches `Z`, a kept path reaches `Z` from a predecessor other than `M`.  At level `0` it says `Z`
 has another reachable predecessor: `+remove-hops` merges a `%hop` into a block with one predecessor, and
 `+alias` folds the decided tests whose dead sides would leave `M` the only live one at the higher levels.  Gives
-`MidRelayStop` (`midRelayStop_of`).  Executed (`scratch-2026-12-09/track-o50t/R6.lean` mode `KQ`, the `ge` levels
-`0`-`3`, COPY on, meet mode one): see the report `track-O50t.md`. -/
+`MidRelayStop` (`midRelayStop_of`).  Executed (`scratch-2026-12-09/track-o50t/R6.lean`, the `ge` levels `0`-`3`,
+COPY on, meet mode one).  Real code (mode `KP`, the registered corpus, every map of the structural loop's trace): it
+holds at all 482 maps of the 59 entries that finish (all 141 middle-step inputs; 127 maps have excluded edges, so it is
+no consequence of empty levels), and (mode `KQ`) at the 6 middle-step inputs of the other two (entries 954, 549).  Failing maps (mode `KQ`): every `(level, M)` at which a stopping relay kept-dominates
+a block fails it (the theorem), on O50j's loop middle steps 733 at 233 steps: 725 with `Z`'s other predecessors dead at
+the level (behind a decided test side), 8 with `M` the one predecessor.  Kept (mode `KP`, O50j's 641 raw variants and
+their 1,817 loop rounds): by `+remove-hops` (0 of 1,437) and `+remove-empty-middle` (0 of 1,584), NOT by
+`+remove-useless-branching` (1 of 1,585: a test with twin relay sides, both passing `[some 99]` into a join with no
+other predecessor, becomes a `%hop`, and the join is left with one, O50s's joined example), so it is a premise of the
+middle step's input, not a field of `StInv`. -/
 def RelayLive (bl : Map Blob) (cp ge : Bool) : Prop :=
   ∀ M Z k, Reach bl M → RelayArgs bl M Z → (∃ π, BPath bl (Z :: π) ∧ KeptPath (ExN bl true cp ge k) (Z :: π)) →
     ∃ Y π, Y ≠ M ∧ BPath bl (Z :: Y :: π) ∧ KeptPath (ExN bl true cp ge k) (Z :: Y :: π)
@@ -1005,6 +1013,12 @@ end mid
 #check @sskChain_rank_mem
 #check @chain_mem_ne_zero
 #check @clean_unreach
+#check @rj_end_par
+#check @RelayArgs
+#check @rj_relay_args
+#check @RelayLive
+#check @relayArgs_chain
+#check @midRelayStop_of
 
 end Opt
 end SkaModel

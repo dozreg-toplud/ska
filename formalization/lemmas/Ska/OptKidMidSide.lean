@@ -770,8 +770,10 @@ theorem midKey_le {one cp ge : Bool} {ex' : Nat → Nat → Prop} {dead : Nat �
 (the levels): at a guard core in use whose kid `K`'s chain ends at `M`, when another side `jo` of `q` chains to `M`
 too, that side's segment (the edge `q → jo.there` and `jo`'s chain `lo`) is kept at the level.**  `MidCorePass`
 asks that no such side exists; this asks only that it be kept (`midCorePass_of` derives the rest), so it is a
-narrowing.  Executed only as `MidCorePass` (no such side at all: 0 of 9,485 cores on 8,456 maps, 0 at the 2,458
-witness steps; 0 of 387 at relay kids), where it holds vacuously. -/
+narrowing.  Executed as `MidCorePass` (no such side at all: 0 of 9,485 cores on 8,456 maps, 0 at the 2,458
+witness steps; 0 of 387 at relay kids), and in its stronger form over EVERY other side, chained to `M` or not
+(`scratch-2026-12-09/track-o50t/R6.lean` mode `KG`, O50j's 2,458 witness steps, the `ge` levels `0`-`3`): at the 1,029
+guard cores in use, the edge `q → jo.there` and every edge of `jo`'s relay chain are kept, 0 excluded. -/
 def MidCoreSeg (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
     CoreUsed bl bl' cp ge k K J T →
