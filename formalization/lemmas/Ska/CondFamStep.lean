@@ -224,6 +224,21 @@ theorem condFam_brn {G : CGoalL S} (hG : gTree G = []) (b : Blob) (rc : Nat) (R 
 
 end Steps
 
+/-- **`DI` does not read the top's ghost** (track U14): `gFam_and` takes the ghost of its FIRST family and asks the
+second to be blind, and `CondFam` reads the marks on the top, so the product the run takes is
+`AndI (CondFam ..) DI` (`gFam_and (gFam_condFam ..) gFam_DI gBlind_DI`, at `CondFam`'s frame); the lemmas above read
+`DI` before the step only, so they plug in there with the two parts swapped. -/
+theorem gBlind_DI {Γ : Type} : GBlind (S := S) (Γ := Γ) (DI (Map := Map)) := fun {g R γ γ' Gs} s h =>
+  h.sub (fun z r hr => mem_elsV_cons.mpr (mem_elsV_cons.mp hr))
+    (fun e he laz th hg => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact h.fit (g, R, γ) (List.mem_cons_self ..) laz th hg
+      · exact h.fit e (List.mem_cons_of_mem _ he) laz th hg)
+    (fun e he => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact h.el (g, R, γ) (List.mem_cons_self ..)
+      · exact h.el e (List.mem_cons_of_mem _ he))
+
 #check @defSite_of_get
 #check @defAt_keep
 #check @NewWhy
@@ -233,6 +248,7 @@ end Steps
 #check @condFam_neutral
 #check @kuStepsIS_condFam
 #check @condFam_brn
+#check @gBlind_DI
 #print axioms condFam_neutral
 #print axioms kuStepsIS_condFam
 #print axioms condFam_brn
