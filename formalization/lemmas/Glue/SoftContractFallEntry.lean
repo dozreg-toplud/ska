@@ -22,7 +22,7 @@ namespace Formalization
 namespace SkaModel
 namespace Glue
 
-open Nock Comp
+open Nock Comp Raw SccLoop
 
 section
 variable {Map : Type → Type} [HoonMap Map]
@@ -132,7 +132,7 @@ theorem rewriteInputGo_num {cond : Map (Nat × List Nat)} {proxies : Bool} {ren 
     exact ⟨by simp [flattenNeed], fun i r h => by simp [flattenNeed] at h, fun _ _ => rfl⟩
   | Need.this r, st, st', x, h, _, hc, hs => by
     have hu : (if proxies then unproxy cond r else r) = r := by
-      split <;> simp [unproxy_none (hc r rfl)]
+      split <;> simp [Comp.unproxy_none (hc r rfl)]
     simp only [rewriteInputGo, bind, StateT.bind, pure, StateT.pure, rer, hu, Bool.false_eq_true, if_false,
       hs r rfl, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
@@ -163,7 +163,7 @@ theorem rewriteInputGo_num {cond : Map (Nat × List Nat)} {proxies : Bool} {ren 
       rw [f2 a ha.2, f1 a ha.1]
   | Need.both r p q, st, st', x, h, ⟨dp, dq, d, dr1, dr2⟩, hc, hs => by
     have hu : (if proxies then unproxy cond r else r) = r := by
-      split <;> simp [unproxy_none (hc r (Or.inl rfl))]
+      split <;> simp [Comp.unproxy_none (hc r (Or.inl rfl))]
     simp only [rewriteInputGo, bind, StateT.bind, pure, StateT.pure, rer, hu, Bool.false_eq_true, if_false,
       hs r (Or.inl rfl), Option.bind_some] at h
     obtain ⟨⟨x1, st1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -205,6 +205,123 @@ end
 #check @get_regsAt_mem
 #check @holds_of_splitAt
 #check @rewriteInputGo_num
+
+section
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- **Entering what `+to-straight` makes, on the map path** (`toStraightF_entryU` where the inputs are
+not a run): for distinct inputs that are not proxies, entering `c'` on the arguments `split` takes out
+of `s` does what the unproxied block `o` does in `c` from registers that hold `s` as `ned` asks. -/
+theorem toStraightF_entryMap {ρ : Nat → Nat} {cond : Map (Nat × List Nat)} {blocks : Map Blob}
+    {c : Straight Map} {ned : Need} {o : Nat} {c' : Straight Map} (h : toStraightF cond blocks ned o = some c')
+    (hrun : isRun (flattenNeed ned) ((flattenNeed ned).headD 0) 0 = false)
+    (dn : NDist ned) (hcn : ∀ y, NMem ned y → HoonMap.get cond y = none)
+    (hdb : DownRk ρ blocks) (hd : DownRk ρ c.blocks)
+    (hag : ∀ k, k ≠ o → HoonMap.get c.blocks k = (HoonMap.get blocks k).map (unproxyBlob cond)) :
+    c'.need = needToOrd ned ∧ ∃ start, HoonMap.get blocks o = some start ∧
+      ∀ (lib : Lib) {σ : Type} (O : Oracle σ) (st : σ) (s : Noun) (args : List Noun) (t : Trace) (gul : Noun),
+        SkaModel.split c'.need s = some args → ∃ R : Map (Option Noun), HoldsN ned R s ∧
+          execEntry lib O st c' args t gul = execBlob lib O c gul st R t (unproxyBlob cond start) [] := by
+  have hpx : pux cond (hasProxies cond) = unproxy cond := by
+    funext r
+    cases hp : hasProxies cond
+    · simp only [pux, Bool.false_eq_true, if_false, Comp.unproxy_none (hasProxies_none hp r)]
+    · rfl
+  unfold toStraightF at h
+  simp only [hrun, Bool.false_and, Bool.false_eq_true, if_false] at h
+  cases hst : HoonMap.get blocks o with
+  | none => rw [hst] at h; cases h
+  | some start =>
+  rw [hst, Option.bind_some] at h
+  obtain ⟨⟨input, st0⟩, hx, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨new, h2, rfl⟩ := Option.map_eq_some_iff.mp h
+  unfold rewriteInput at hx
+  simp only [if_true] at hx
+  have hin : input = needToOrd ned := rewriteInputGo_need _ ned _ _ _ hx
+  obtain ⟨-, num, -⟩ := rewriteInputGo_num ned _ _ _ hx dn hcn (fun _ _ => HoonMap.get_empty _)
+  have h0 : RenInj st0 := rk_rewriteInputGo (rk_rer _ _ _ _) _ _ _ _
+    ⟨(fun a b v ha => by rw [HoonMap.get_empty] at ha; cases ha),
+      (fun a v ha => by rw [HoonMap.get_empty] at ha; cases ha)⟩ hx
+  obtain ⟨G, hG, hGst, hk⟩ := mapBlocks_ren h0 h2
+  rw [hpx] at hk
+  have hGi : ∀ (i r : Nat), (flattenNeed ned)[i]? = some r → G r = i := fun i r hi => by
+    have := hGst r _ (num i r hi); simpa using this
+  refine ⟨hin, start, rfl, ?_⟩
+  intro lib σ O st s args t gul hsp
+  simp only at hsp
+  rw [hin] at hsp
+  obtain ⟨hlen, hholds⟩ := holds_of_splitAt ned s args (regsAt (Map := Map) (flattenNeed ned) args) hsp
+  have hR : ∀ (i r : Nat), (flattenNeed ned)[i]? = some r →
+      HoonMap.get (regsAt (Map := Map) (flattenNeed ned) args) r = args[i]?.map some :=
+    get_regsAt_mem _ _ (nodup_flatten ned dn) hlen.symm
+  have hren : RenRel G (regsAt (Map := Map) (flattenNeed ned) args) (regsOf args) := by
+    intro r
+    by_cases hm : r ∈ flattenNeed ned
+    · obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hm
+      have hil : i < args.length := by rw [hlen]; exact (List.getElem?_eq_some_iff.mp hi).1
+      rw [hGi i r hi, hR i r hi]
+      simp only [regsOf, get_regsFrom, HoonMap.get_empty]
+      rw [if_pos ⟨Nat.zero_le _, by omega⟩, Nat.sub_zero]
+    · rw [get_regsAt_not _ _ r hm]
+      have hge : args.length ≤ G r := by
+        refine Nat.le_of_not_lt fun hlt => hm ?_
+        have hlt' : G r < (flattenNeed ned).length := by omega
+        have e := hGi _ _ (List.getElem?_eq_getElem hlt')
+        rw [← hG _ _ e]; exact List.getElem_mem hlt'
+      simp only [regsOf, get_regsFrom, HoonMap.get_empty]
+      rw [if_neg (by omega)]
+  refine ⟨regsAt (Map := Map) (flattenNeed ned) args, hholds fun i r hi => ?_, ?_⟩
+  · simp only [SkaModel.read, hR i r hi]; cases args[i]? <;> rfl
+  have ho1 : 1 ≤ o := (hdb o start hst).1
+  have hrk := rankDown_start hdb hst
+  generalize hbs : HoonMap.put (HoonMap.del blocks o) 0 start = bs at h2 hk hrk
+  generalize hbs' : HoonMap.put (HoonMap.del c.blocks o) 0 (unproxyBlob cond start) = bs'
+  have hb : ∀ k, HoonMap.get bs' k = (HoonMap.get bs k).map (renBlob (unproxy cond)) := by
+    intro k
+    rw [← hbs', ← hbs]
+    simp only [HoonMap.get_put, HoonMap.get_del]
+    by_cases k0 : k = 0
+    · simp [k0, unproxyBlob]
+    · by_cases ko : k = o
+      · simp [ko, show o ≠ 0 by omega]
+      · simp only [k0, ko, if_false, hag k ko]; rfl
+  have K : ∀ k b', HoonMap.get bs' k = some b' → (k = 0 ∨ bypassable true b' = false) →
+      ∃ fin', chaseFin bs' G b'.fin = some fin' ∧ HoonMap.get new k = some (renB G b' fin') := by
+    intro k b' hk' hby
+    rw [hb] at hk'
+    obtain ⟨b, hb0, rfl⟩ := Option.map_eq_some_iff.mp hk'
+    rw [bypassable_ren] at hby
+    obtain ⟨b1, hb1⟩ := Option.isSome_iff_exists.mp ((mapBlocks_out _ h2).2 k b hb0 hby)
+    obtain ⟨b0, hb00, hkb⟩ := hk k b1 hb1
+    rw [hb0] at hb00; cases hb00
+    rw [← keepBlock_ren hrk hb G k b] at hkb
+    unfold keepBlock at hkb
+    have hnb : ¬ (k ≠ 0 ∧ bypassable true (renBlob (unproxy cond) b) = true) := by
+      rw [bypassable_ren]; rcases hby with e | e <;> simp [e]
+    rw [if_neg hnb] at hkb
+    obtain ⟨fin', hf, e⟩ := Option.map_eq_some_iff.mp hkb
+    cases e
+    exact ⟨fin', hf, hb1⟩
+  have hsim : Sim c ⟨input, countArgs input, new⟩ bs' G o ρ := by
+    refine ⟨hG, hd, fun k h0 hk => ?_, ?_, fun k b hb' hk hby => ?_⟩
+    · simp [← hbs', HoonMap.get_put, HoonMap.get_del, h0, hk]
+    · simp [← hbs', HoonMap.get_put, HoonMap.get_del, show o ≠ 0 by omega]
+    · have hk0 : k ≠ 0 := by have := (hd k b hb').1; omega
+      have hbs1 : HoonMap.get bs' k = some b := by
+        simp [← hbs', HoonMap.get_put, HoonMap.get_del, hk0, hk, hb']
+      exact K k b hbs1 (Or.inr hby)
+  have hbs0 : HoonMap.get bs' 0 = some (unproxyBlob cond start) := by simp [← hbs', HoonMap.get_put]
+  obtain ⟨fin', hf, hget⟩ := K 0 _ hbs0 (Or.inl rfl)
+  simp only [execEntry, hget, Option.bind_some]
+  refine (sim_block hsim lib O gul (ρ o) _ (fun j hj => ?_) fin' hf st _ _ t [] hren).symm
+  simp only [unproxyBlob, renBlob, finJumps_renFin, List.mem_map] at hj
+  obtain ⟨j0, hj0, rfl⟩ := hj
+  exact (hdb o start hst).2 j0 hj0
+
+end
+
+#check @toStraightF_entryMap
+#print axioms toStraightF_entryMap
 
 end Glue
 end SkaModel
