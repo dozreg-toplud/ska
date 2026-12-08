@@ -1236,6 +1236,43 @@ hint cases): `by blob_ok`.  Track C10: at the class's `OpBase` (an instance). -/
 macro "blob_ok" : tactic =>
   `(tactic| exact blobOk_base rfl (by simp [trOp]) (fun _ h => by cases h))
 
+/-! ### The per-block class (track C15, H15 7.1, C10 4)
+
+A family about block contents may need more than a class of single ops (`Op`): H15's `PoisFam` asks of the ops a step
+puts into a block a fact of the STATE and the LABEL (every destination fresh or a register of the goal's need, every
+read below `re`): `Ok : Comp.Gen Map → Nat → List Pole → Prop`.  The selector `Ok` of `KUBinI`, `KUStepsG`, `KUStepsGS`
+(default `none`, the old forms) asks it of the body a block field emits, at the state before the emit and its label
+`g.bo` (`OkSel`), and of the ops a neutral step adds (`NCRh`'s `AddOk`).  The per-op class is its instance `opsK P`
+(`okSel_opsK`, `ncrh_opsK`). -/
+
+/-- **The per-block class at a state** (track C15): `X` at the default `none`; at `some K` also `K g g.bo ops`, the
+class of the ops of the block `+emit` puts at the label `g.bo` from the state `g`. -/
+@[reducible] def OkSel : Option (Comp.Gen Map → Nat → List Pole → Prop) → Comp.Gen Map → List Pole → Prop → Prop
+  | none, _, _, X => X
+  | some K, g, ops, X => X ∧ K g g.bo ops
+
+theorem OkSel.elim {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)} {g : Comp.Gen Map} {ops : List Pole} {X : Prop}
+    (h : OkSel Ok g ops X) : X := by
+  cases Ok
+  · exact h
+  · exact h.1
+
+/-- `OkSel` from the fact and the class at every `some` (track C15). -/
+theorem okSel_of {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)} {g : Comp.Gen Map} {ops : List Pole} {X : Prop}
+    (h : X) (hk : ∀ K, Ok = some K → K g g.bo ops) : OkSel Ok g ops X := by
+  cases Ok
+  · exact h
+  · exact ⟨h, hk _ rfl⟩
+
+/-- **The per-op class as a per-block class** (track C15): every op of the list meets `P`, at every state and label. -/
+def opsK (P : Pole → Prop) : Comp.Gen Map → Nat → List Pole → Prop := fun _ _ ops => ∀ op ∈ ops, P op
+
+/-- **The per-op class is an instance** (track C15): a block `BlobOk` at the per-op class `some P` meets the per-block
+class `opsK P` at every state. -/
+theorem okSel_opsK {Hh : Bool} {P : Pole → Prop} {b : Blob} {c : Option SoftCall} {g : Comp.Gen Map} {X : Prop}
+    (hb : BlobOk Hh b c (some P)) (h : X) : OkSel (some (opsK P)) g b.body X :=
+  ⟨h, hb.ops⟩
+
 /-- **`I` through the steps of `CM` that the shared tails make** (`+past`, `+copy`, `+emit` of a block
 with no parameter), lifted by `lf` (track O32: `I` reads the state `σ`): the fields of an invariant `I`
 that `kur_tail`, `kur_bin` and `kum_bin` need.  Track G1b: `I` is indexed by the goal stack with riders
@@ -1247,11 +1284,12 @@ Track C9e: `tail` is read where the new trees' registers are among the counted o
 is `BlobOk Hh` (at `false` also no trace-hint op).  Track C9y: the stack-tie switch `Sm` (default `false`) of the run
 the bundle serves: no field reads it; it fixes the form of the sub-run hypotheses of the lemmas that take the bundle
 (`kum_bin`, `kur_bin`, the case lemmas: `KRT Sm`, the old form at `false`), so a caller at the default (the constant
-families, the whole-subject run) passes its sub-runs as before. -/
+families, the whole-subject run) passes its sub-runs as before.  Track C15: the per-block class `Ok` (default `none`): `tail`'s pre also asks
+it of the block's body (`OkSel`). -/
 structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
     (Jx : Jmp → Prop := fun _ => True) (Hh : Bool := true) (Sm : Bool := false)
-    (Op : Option (Pole → Prop) := Option.none) : Prop where
+    (Op : Option (Pole → Prop) := Option.none) (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none) : Prop where
   past : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), Jx nex.th →
     KeepI π (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastL cod nex nom region)) noD
@@ -1261,7 +1299,7 @@ structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonM
       (sarR first.laz ++ sarR second) (lf (copyL first second)) noD (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (ri : List Nat), BlobOk Hh b Option.none Op → (∀ j ∈ getJmps b.fin, Jx j) →
-    KeepI π (I ((G, R, γ) :: Gs)) (fun s => TailJ G b (π s) ∧ TailR sur rs ri (π s)) ri (lf (emit b : CM Map Nat)) noD
+    KeepI π (I ((G, R, γ) :: Gs)) (fun s => OkSel Ok (π s) b.body (TailJ G b (π s) ∧ TailR sur rs ri (π s))) ri (lf (emit b : CM Map Nat)) noD
       (fun _ => [])
       (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))
 
@@ -1706,6 +1744,12 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @FrAnd.or
 #check @frAnd_inh
 #check @kur_frAnd
+#check @OkSel
+#check @OkSel.elim
+#check @okSel_of
+#check @opsK
+#check @okSel_opsK
+#print axioms okSel_opsK
 #check @kurRG_frame
 #check @kurRG_addD
 #check @kurRG_addApp
