@@ -327,6 +327,162 @@ theorem softSt_drop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {�
       List.mem_append] at hp ⊢
     exact Or.inr hp
 
+/-! ## The combined call step (track C9o) -/
+
+/-- **The epilogue of `tailBondS`'s entry is no `plain` / `last`** (track C9o): what the soft clause asks of a
+kind-2 entry beyond `NewLab` (`+soft-emit` re-points the epilogue, so it is apart from every other entry's `plain`
+and `last`, `SoftApart`).  Vacuous with no epilogue (kinds 0 and 1).  OPEN at the calculus for `%mean`: the
+epilogue is emitted fresh before the formula's run, which makes only fresh `plain` / `last` (a run fact that
+`kurs_meanS` does not carry; the field `KUStepsGS.tailBond` does not ask it). -/
+def NewFree (c : Option SoftCall) (sm : Map SoftCall) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → ¬ PL sm a
+
+/-- **`SoftSt` after the combined call step** (track C9o, the product's `tailBond` half; `o_softBond`'s proof): with
+no entry the block is no key (`SoftI.lab`), so no bond, and the tree at the fresh block has no entry (`softSt_tail`);
+with an entry, `+soft-new` at the fresh block then `+soft-bond`: the moved entry meets `SoftEnt` (`plain` the block, by
+`NewFit`; `last` the bond's first hop; the epilogue old, `NewLab`), is apart from the old entries (its new labels
+fresh, the epilogue no `plain` / `last`, `NewFree`), and the bond's entry (the middle hop) is fresh and no `plain` /
+`last`. -/
+theorem softSt_tailBond {Γ : Type} {Rq : Map SoftCall → List Nat} (b : Blob) (c : Option SoftCall) (sur : Sure S)
+    (region ri : List Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hb : b.par = [])
+    (hj : ∀ j ∈ getJmps b.fin, NoA j) (hc : NewFit b c) :
+    KeepI GenSf.g (AndI DI SoftSt ((G, R, γ) :: Gs)) (fun s => NewLab c s.g ∧ NewFree c s.soft)
+      (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' p e i _
+  have hr : RG s.g := i.1.rg
+  have S := i.2
+  have hnk : HoonMap.get s.soft s.g.bo = Option.none := by
+    cases h : HoonMap.get s.soft s.g.bo with
+    | none => rfl
+    | some e' => exact absurd (S.1.lab _ _ h).1 (Nat.lt_irrefl _)
+  have e0 : tailBondS (Map := Map) b c sur region s = some (x, s') := e
+  clear e
+  unfold tailBondS at e0
+  obtain ⟨o, s1, e1, e⟩ := sbind_some e0
+  have e1' := e1
+  rw [liftS_emit] at e1'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1')
+  obtain ⟨u, s2, e2, e3⟩ := sbind_some e
+  clear e e0
+  rcases c with _ | c
+  · -- no entry: the block is no key, so no bond
+    cases e2
+    have hk : GenSf.isSoft (⟨s.g.emitted b, s.soft⟩ : GenSf Map) s.g.bo = false := by
+      simp [GenSf.isSoft, hnk]
+    simp only [withSoft, hk, Bool.false_eq_true, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e3
+    obtain ⟨rfl, rfl⟩ := e3
+    exact softSt_tail b (fun _ => sur) (fun _ => []) G R γ Gs [] (P := fun _ => True) hj _ _ _ trivial e1 i (gxd_of_gxl (by simp [GXl]))
+  · -- an entry: `+soft-new` at the block, then `+soft-bond` (the block is soft)
+    obtain ⟨hg2, hs2⟩ := softNew_eq e2
+    have hk : GenSf.isSoft s2 s.g.bo = true := by simp [GenSf.isSoft, hs2, HoonMap.get_put]
+    simp only [withSoft, hk, if_true] at e3
+    have hd2 : s2.g.drop = false := by rw [hg2]; exact hr.drop
+    obtain ⟨c', hc', hs', hbo', ⟨bl, hbl, hfl⟩, hold', rfl⟩ := softBond_spec e3 hd2
+    have hb2 : s2.g.bo = s.g.bo + 1 := by rw [hg2]; rfl
+    have hbk : HoonMap.get s2.g.blocks s.g.bo = some b := by rw [hg2]; simp [Gen.emitted, hr.drop, HoonMap.get_put]
+    have hlow : ∀ y, y < s.g.bo → HoonMap.get s2.g.blocks y = HoonMap.get s.g.blocks y := fun y hy => by
+      rw [hg2]; simp [Gen.emitted, hr.drop, HoonMap.get_put, Nat.ne_of_lt hy]
+    replace hc' : HoonMap.get s2.soft s.g.bo = some c' := hc'
+    rw [hs2, HoonMap.get_put, if_pos rfl] at hc'
+    cases hc'
+    rw [hb2] at hs' hbo' hbl hold'
+    have hget : ∀ k, HoonMap.get (HoonMap.del s2.soft s.g.bo) k = HoonMap.get s.soft k := fun k => by
+      rw [HoonMap.get_del]
+      split
+      · rename_i hk; subst hk; exact hnk.symm
+      · rw [hs2, HoonMap.get_put, if_neg ‹_›]
+    have hsame : ∀ y, y < s.g.bo → SameAt y s.g.blocks s'.g.blocks := fun y hy => by
+      exact SameAt.trans (⟨fun b0 hb0 => ⟨b0, by rw [hlow y hy]; exact hb0, rfl, rfl⟩,
+        fun hn => by rw [hlow y hy]; exact hn⟩ : SameAt y s.g.blocks s2.g.blocks) (hold' y (by omega))
+    have hbo : s.g.bo ≤ s'.g.bo := by omega
+    have S0 : SoftI s'.g s.soft := S.1.keep (A := fun _ => False) hr (fun y hy _ => hsame y hy) hbo (fun _ _ h => h)
+    have S1 : SoftI s'.g (HoonMap.del s2.soft s.g.bo) := (S0.as fun k => by rw [hget]).1
+    -- the moved entry
+    let E : SoftCall := ⟨c.kin, c.b, c.rin, c.ned, c.sur, s.g.bo, s.g.bo + 1 + 2, s.g.bo + 1, c.pro, c.out, c.aux, []⟩
+    obtain ⟨b', hb', hp', hf'⟩ := (hold' s.g.bo (by omega)).1 b hbk
+    have EE : SoftEnt s'.g E :=
+      { plain0 := fun k => by
+          rcases hc with ⟨_, hf⟩ | h1 | ⟨h2, _⟩
+          · exact ⟨b', hb', hp'.trans hb, hf'.trans hf⟩
+          · exact absurd (k.symm.trans h1) (by decide)
+          · exact absurd (k.symm.trans h2) (by decide)
+        plain2 := fun k => by
+          rcases hc with ⟨h0, _⟩ | h1 | ⟨_, t, hf, ht⟩
+          · exact absurd (k.symm.trans h0) (by decide)
+          · exact absurd (k.symm.trans h1) (by decide)
+          · exact ⟨b', t, hb', hf'.trans hf, ht⟩
+        last := fun _ => ⟨bl, jmp0 s.g.bo, hbl, hfl, rfl⟩
+        epil := fun _ a body ha => Nat.lt_of_lt_of_le (p.1 c rfl a body ha) hbo }
+    have hl : s.g.bo + 1 + 1 < s'.g.bo ∧ ∀ x, SoftLab E x → x < s'.g.bo := by
+      refine ⟨by omega, fun x hx => ?_⟩
+      rcases hx with hx | hx | hx | ⟨body, ha⟩
+      · rw [hx]; show s.g.bo + 1 + 2 < _; omega
+      · rw [hx]; show s.g.bo + 1 < _; omega
+      · rw [hx]; show s.g.bo < _; omega
+      · exact Nat.lt_of_lt_of_le (p.1 c rfl x body ha) hbo
+    have ha : ∀ k e', HoonMap.get (HoonMap.del s2.soft s.g.bo) k = some e' → k ≠ s.g.bo + 1 + 1 →
+        SoftApart (s.g.bo + 1 + 1, E) (k, e') ∧ SoftApart (k, e') (s.g.bo + 1 + 1, E) := by
+      intro k e' he' _
+      rw [hget] at he'
+      obtain ⟨-, hlab⟩ := S.1.lab k e' he'
+      have pl : e'.plain < s.g.bo := hlab _ (Or.inr (Or.inr (Or.inl rfl)))
+      have ll : e'.last < s.g.bo := hlab _ (Or.inr (Or.inl rfl))
+      refine ⟨fun x hx => ?_, fun x hx => ?_⟩
+      · show x ≠ e'.plain ∧ x ≠ e'.last
+        rcases hx with hx | hx | hx | ⟨body, hab⟩
+        · rw [hx]; show s.g.bo + 1 + 2 ≠ _ ∧ s.g.bo + 1 + 2 ≠ _; omega
+        · rw [hx]; show s.g.bo + 1 ≠ _ ∧ s.g.bo + 1 ≠ _; omega
+        · rw [hx]; show s.g.bo ≠ _ ∧ s.g.bo ≠ _; omega
+        · exact ⟨fun h' => p.2 c rfl x body hab ⟨k, e', he', Or.inl h'⟩,
+            fun h' => p.2 c rfl x body hab ⟨k, e', he', Or.inr h'⟩⟩
+      · have := hlab x hx
+        show x ≠ s.g.bo ∧ x ≠ s.g.bo + 1
+        omega
+    have Sx : SoftI s'.g s'.soft := by rw [hs']; exact S1.put EE hl ha
+    have hpl : ∀ y, PL s'.soft y → PL s.soft y ∨ y = s.g.bo ∨ y = s.g.bo + 1 := by
+      intro y hy
+      rw [hs'] at hy
+      rcases pl_put hy with hy | hy | hy
+      · obtain ⟨k, e', he', hpe⟩ := hy
+        replace he' : HoonMap.get (HoonMap.del s2.soft s.g.bo) k = some e' := he'
+        rw [hget] at he'
+        exact Or.inl ⟨k, e', he', hpe⟩
+      · exact Or.inr (Or.inl hy)
+      · exact Or.inr (Or.inr hy)
+    have up : ∀ y, EntOK s y → EntOK s' y := fun y q =>
+      ⟨q.1, Nat.lt_of_lt_of_le q.2.1 hbo, fun hy => by
+        rcases hpl y hy with h | h | h
+        · exact q.2.2 h
+        · have := q.2.1; omega
+        · have := q.2.1; omega⟩
+    intro _
+    refine ⟨Sx, fun e' he' q hq => ?_⟩
+    rcases List.mem_cons.mp he' with rfl | he'
+    · simp only [NextL.goal, elEnt, gEnt, entries, bondEntries, forkEntries, ofSure, List.map_cons, List.map_nil,
+        List.append_nil, List.nil_append, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with hq | hq
+      · subst hq
+        refine ⟨by omega, by omega, fun hy => ?_⟩
+        rcases hpl _ hy with h | h | h
+        · have := S.1.pl h; omega
+        · simp at h; omega
+        · simp at h; omega
+      · exact up _ (S.ent q (by simp only [elEnt, List.mem_append]; exact Or.inr hq))
+    · exact up _ (S.2 e' (List.mem_cons_of_mem _ he') q hq)
+
+/-- **The product's state bundle at `Nw = true`** (track C9o; `hsame` of `kuStepsGS_of` at `AndI DI SoftSt`): the
+neutral steps by `keepI_and` of `DI`'s (`di_same`) and `softSt_neutral`; `+forl`, `+soft-ask`, `+soft-bond`'s move
+under the flag `False`, and `+soft-new` asked of no entry at `Nw = true` (`NewReq`): the obstruction
+`not_kuStepsIS_softSt` is gone with the switch. -/
+theorem kuStepsIS_prod {Γ : Type} (Gs : List (GEl S Γ)) :
+    KUStepsIS S Map (AndI DI SoftSt Gs) (fun _ => []) (fun _ m => NCR m) False true where
+  neutral := fun hb h => keepI_and (F := fun _ => Gs) ((di_same Gs).neutral hb h) (softSt_neutral hb)
+  forl := fun h => h.elim
+  ask := fun h => h.elim
+  new := fun _ _ _ h => (h : False).elim
+  move := fun h => h.elim
+  pot := softPot_nil
+
 #check @gEnt
 #check @elEnt
 #check @EntOK
@@ -351,6 +507,11 @@ theorem softSt_drop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {�
 #check @softSt_into
 #check @softSt_copy
 #check @softSt_drop
+#check @NewFree
+#check @softSt_tailBond
+#print axioms softSt_tailBond
+#check @kuStepsIS_prod
+#print axioms kuStepsIS_prod
 
 end Raw
 end SkaModel

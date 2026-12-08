@@ -560,6 +560,40 @@ theorem di_meanBond {Γ : Type} (prol : Nat) (b : Bell) (subNed : Need) (t : Nat
 #print axioms di_drop
 #print axioms di_softBond
 
+/-- **The combined call step keeps `DI`** (track C9o; `htailBond` of `kuStepsGS_of` at `DI`): the block and the
+goal at it (`di_tail`, the goal's registers below `re`), `+soft-new` of the entry (`di_new`: no `req`, its head
+its key), then `+soft-bond` when the block is soft (`di_softBond`). -/
+theorem di_tailBond {Γ : Type} (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat) (G : CGoalL S)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j)
+    (s : GenSf Map) (x : NextL S) (s' : GenSf Map) (ht : TailJ G b s.g) (hr : ∀ q ∈ flattenNeed sur.ned, q < s.g.re)
+    (e : tailBondS (Map := Map) b c sur region s = some (x, s')) (D : DI ((G, R, γ) :: Gs) s) :
+    DI ((x.goal, R, γ) :: Gs) s' := by
+  unfold tailBondS at e
+  obtain ⟨o, s1, e1, e2⟩ := stateT_bind_some e
+  clear e
+  have D1 : DI ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs) s1 :=
+    di_tail b (fun _ => sur) (fun _ => []) G R γ Gs hb hj s o s1 ht
+      (fun _ q hq => hr q (by simpa [tailRegs] using hq)) e1 D
+  obtain ⟨u, s2, e3, e4⟩ := stateT_bind_some e2
+  clear e2
+  have D2 : DI ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs) s2 := by
+    rcases c with _ | c
+    · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e3
+      obtain ⟨-, rfl⟩ := e3
+      exact D1
+    · simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e3
+      obtain ⟨-, rfl⟩ := e3
+      exact di_new rfl rfl D1
+  simp only [withSoft] at e4
+  split at e4
+  · exact di_softBond ⟨ofSure sur, jmp0 o⟩ region R γ Gs rfl s2 x s' e4 D2
+  · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e4
+    obtain ⟨rfl, rfl⟩ := e4
+    exact D2
+
+#check @di_tailBond
+#print axioms di_tailBond
+
 end Raw
 end SkaModel
 end Formalization

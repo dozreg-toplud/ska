@@ -467,19 +467,47 @@ theorem kuForkI_true {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type
     KUForkI S Map π lf (fun _ => True) :=
   ⟨fun _ _ => keepI_true, fun _ _ _ _ => keepI_true, fun _ _ _ _ _ _ _ => keepI_true⟩
 
+/-- **The `+soft-new` switch** (track C9o): at `false` (the default) `KUStepsIS.new` is asked of every entry
+with no `req`; at `true` of none (`False`), and `+soft-new` is asked only inside the combined step `tailBondS`
+(`KUStepsGS.tailBond`), where the entry's block and its bond are known.  Defeq to `c.req = []` at `false`. -/
+def NewReq : Bool → SoftCall → Prop
+  | false, c => c.req = []
+  | true, _ => False
+
+/-- **A fact asked only at `Nw = true`** (track C9o): `True` at the default `false`. -/
+def NewOn : Bool → Prop → Prop
+  | false, _ => True
+  | true, X => X
+
+/-- The pre of the separate `+soft-bond` steps (track C9o): `True` at the default, `False` at `Nw = true`
+(where they run inside `tailBondS`). -/
+abbrev NewOk (Nw : Bool) : Prop := NewOn Nw False
+
+theorem NewOn.map {Nw : Bool} {X Y : Prop} (f : X → Y) (h : NewOn Nw X) : NewOn Nw Y := by
+  cases Nw
+  · exact trivial
+  · exact f h
+
+/-- A fact asked at `Nw = false` is there when the separate steps run (`NewOk Nw`). -/
+theorem NewOk.use {Nw : Bool} {X : Prop} (h : NewOk Nw) (hx : NewOn (!Nw) X) : X := by
+  cases Nw
+  · exact hx
+  · exact h.elim
+
 /-- **The soft run's bundle** (track O32): the steps of `CM` lifted by `liftS`, and the three writes of
 the soft map: `+soft-ask` puts a need in front of an entry's `req` (its registers distinct and below
 `re`: the asked need is a part of a sure need of the tree), `+soft-new` puts an entry with no `req`,
 `+soft-bond` moves an entry.  `kuStepsIS_true`; `kuStepsIS_ab` (`TotInvGenRun.lean`, `AB` of the
-`Gen` part); `kuStepsIS_req` (`TotInvSoftReq.lean`, the req fact). -/
+`Gen` part); `kuStepsIS_req` (`TotInvSoftReq.lean`, the req fact).  Track C9o: the switch `Nw` (default
+`false`): at `true`, `new` is asked of no entry (`NewReq`). -/
 structure KUStepsIS (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
     (I : GenSf Map → Prop) (Rq : Map SoftCall → List Nat := fun _ => [])
-    (C : ∀ α : Type, CM Map α → Prop := fun _ m => NC m) (Sk : Prop := True) : Prop
+    (C : ∀ α : Type, CM Map α → Prop := fun _ m => NC m) (Sk : Prop := True) (Nw : Bool := false) : Prop
     extends KUStepsI S Map GenSf.g (fun m => liftS m) I C Sk where
   ask : Sk → ∀ (s : GenSf Map) (o src : Nat) (ned : Need) (c : SoftCall), HoonMap.get s.soft o = some c → I s →
     GXl s.g.re (flattenNeed ned) → I ⟨s.g, HoonMap.put s.soft o { c with req := (src, ned) :: c.req }⟩
-  /-- Track C9c: the new entry's head is its key (`+soft-new`). -/
-  new : ∀ (s : GenSf Map) (o : Nat) (c : SoftCall), c.req = [] → c.head = o → I s → I ⟨s.g, HoonMap.put s.soft o c⟩
+  /-- Track C9c: the new entry's head is its key (`+soft-new`).  Track C9o: no entry at `Nw = true`. -/
+  new : ∀ (s : GenSf Map) (o : Nat) (c : SoftCall), NewReq Nw c → c.head = o → I s → I ⟨s.g, HoonMap.put s.soft o c⟩
   move : Sk → ∀ (s : GenSf Map) (call o h l : Nat) (c : SoftCall), HoonMap.get s.soft call = some c → I s →
     I ⟨s.g, HoonMap.put (HoonMap.del s.soft call) o { c with head := h, last := l }⟩
   /-- The potential of the soft map (track O46; none by default). -/
@@ -491,8 +519,8 @@ theorem kuStepsIS_true (hR : SoftPot Rq := by exact softPot_nil) : KUStepsIS S M
     move := fun _ _ _ _ _ _ _ _ _ => trivial, pot := hR }
 
 /-- **A smaller class, a weaker flag** (track C9c). -/
-theorem KUStepsIS.weak {C C' : ∀ α : Type, CM Map α → Prop} {Sk Sk' : Prop} (Ki : KUStepsIS S Map I Rq C Sk)
-    (hc : ∀ α m, C' α m → C α m) (hs : Sk' → Sk) : KUStepsIS S Map I Rq C' Sk' :=
+theorem KUStepsIS.weak {C C' : ∀ α : Type, CM Map α → Prop} {Sk Sk' : Prop} {Nw : Bool} (Ki : KUStepsIS S Map I Rq C Sk Nw)
+    (hc : ∀ α m, C' α m → C α m) (hs : Sk' → Sk) : KUStepsIS S Map I Rq C' Sk' Nw :=
   { toKUStepsI := Ki.toKUStepsI.weak hc hs, ask := fun h => Ki.ask (hs h), new := Ki.new,
     move := fun h => Ki.move (hs h), pot := Ki.pot }
 
@@ -599,7 +627,7 @@ def SixRuns (rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (Rk : SixRunK 
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q r : Nomm),
     rq = Rk env snd sup q ∧ rr = Rk env snd sup r
 
-variable {Rk : SixRunK S Map}
+variable {Rk : SixRunK S Map} {Nw : Bool}
 
 /-- **The steps of the run over a goal stack** (track G1; G1b: stack elements with riders, `GEl`;
 G1c: every step of the whole run).  `I` is indexed by the stack (`kurRG`), the running goal on top with
@@ -695,6 +723,30 @@ def meanBondS (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (N
   softNew prol 2 b Option.none subNed NeedOrd.none 0 t aux
   softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ : NextL S) region
 
+/-- **A block, `+soft-new` at it when `c` is an entry, then `+soft-bond` of the sure goal there when the block
+is soft** (track C9o): one step of the stack for the call's block and its bond on the direct call path
+(`callLS`: kinds 0 and 1, or no entry without `sof`), the memo-keyed call (no entry), and `%mean`'s prologue
+(kind 2, `meanS`).  The entry put is `c` with the block as its labels (`+soft-new`); its own labels and `req`
+are not read. -/
+def tailBondS (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat) : CMS Map (NextL S) :=
+  liftS (emit b : CM Map Nat) >>= fun o =>
+    (match c with
+      | some e => softNew o e.kin e.b e.rin e.ned e.sur e.pro e.out e.aux
+      | Option.none => (pure () : CMS Map Unit)) >>= fun _ =>
+    withSoft fun sf => if sf o then softBond (⟨ofSure sur, jmp0 o⟩ : NextL S) region else pure ⟨ofSure sur, jmp0 o⟩
+
+/-- **The block of `tailBondS` fits its entry** (track C9o): kind 0 a hop to `out` (the call block after
+`+kerf`), kind 1 any (the tail call), kind 2 a hop whose target is `out` (the prologue); no other kind (W28s:
+the call paths make kinds 0 and 1 only). -/
+def NewFit (b : Blob) : Option SoftCall → Prop
+  | Option.none => True
+  | some e => (e.kin = 0 ∧ b.fin = Termin.hop (jmp0 e.out)) ∨ e.kin = 1 ∨
+      (e.kin = 2 ∧ ∃ t, b.fin = Termin.hop t ∧ t.there = e.out)
+
+/-- **The epilogue of `tailBondS`'s entry is an old label** (track C9o; `%mean` emits it before the formula's
+run). -/
+def NewLab (c : Option SoftCall) (g : Comp.Gen Map) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → a < g.bo
+
 /-- **The soft run's steps over a goal stack** (track G1; G1c: the whole soft run): `KUStepsG` lifted by
 `liftS`; the soft writes and the potential at every stack (`sameS`); the soft steps that change the top:
 `+kerf` (the kerned register's tree at the kerf's hop), `+soft-bond`, `+mede` (a bunt tree at its
@@ -703,9 +755,9 @@ rest stays, the `bys` ride on it) and a tree with no need dropped (`drop`, the c
 structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
     (I : List (GEl S Γ) → GenSf Map → Prop) (Rq : Map SoftCall → List Nat := fun _ => [])
     (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop := fun _ _ _ => True) (Hr : Prop := False)
-    (Rk : SixRunK S Map := runLCS2) : Prop
+    (Rk : SixRunK S Map := runLCS2) (Nw : Bool := false) : Prop
     extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck where
-  sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCR m) False
+  sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCR m) False Nw
   /-- Track C9c: `+collapse-lazy-atom` on the top goal's tree (its gates ask parts of the tree's sure needs
   of the soft calls at the tree's labels, which only the stack knows).  Track C9h: pre `LL` (the tree's labels
   below `bo`, as `kerf`). -/
@@ -719,13 +771,15 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (kerfS (Map := Map) nex) noD (softX Rq)
       (fun x => I ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs))
+  /-- Track C9o: asked only at `Nw = false` (pre `NewOk Nw`; at `true` the bond is in `tailBond`). -/
   softBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz) (softBond (Map := Map) nex region) noD
+    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => NewOk Nw) (sarR nex.laz) (softBond (Map := Map) nex region) noD
       (softX Rq) (fun x => I ((x.goal, R, γ) :: Gs))
-  /-- Track C9f: `%mean`'s prologue, `+soft-new` then `+soft-bond` at the prologue's hop (`meanBondS`). -/
+  /-- Track C9f: `%mean`'s prologue, `+soft-new` then `+soft-bond` at the prologue's hop (`meanBondS`).  Track C9o:
+  asked only at `Nw = false`. -/
   meanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-    KeepI GenSf.g (I ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
+    KeepI GenSf.g (I ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => NewOk Nw)
       (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
@@ -749,6 +803,16 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   drop : ∀ (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
     noneEquivalentL laz = true → I ((CGoalL.next laz th, R, γ) :: Gs) s →
     I ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s
+  /-- Track C9o: at `Nw = true`, a block, `+soft-new` of its entry and `+soft-bond` of the sure goal there as ONE
+  step (`tailBondS`; between `+soft-new` and `+soft-bond` the new entry's `last` is the block itself, which does
+  not hop to itself: a soft clause holds only after the bond).  The block as in `tail` (no parameter, jumps
+  passing nothing, `TailJ`; the goal's registers are counted in, `sarR (ofSure sur)`), the entry fitting the
+  block (`NewFit`), its epilogue old (`NewLab`).  Nothing at the default `false`. -/
+  tailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
+      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+    KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g)
+      (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
+      (fun x => I ((x.goal, R, γ) :: Gs))) := by exact trivial
 
 /-- **A neutral step keeps the stack**, from any pre and registers, at any measure (track G1). -/
 theorem KUStepsG.keep {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
@@ -1519,7 +1583,7 @@ theorem kur_pastFork {D : Comp.Gen Map → Nat → Nat} (Ss : KUStepsS S Map D) 
 /-- **The tail of `%6` for `%pick`** (`finS`): `+copy`, or a hop, `+lazy-shut` and `+copy`.  Track G1c:
 over the goal stack, the test's result on top and the fork tree its first rider. -/
 theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (St : KUSteps S Map D)
-    {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (nexCond : NextL S) (lazy : Lazy S)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (nexCond : NextL S) (lazy : Lazy S)
     (hj : NoA nexCond.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT GenSf.g (IG ((nexCond.goal, lazy :: R, γ) :: Gs)) (fun s => LL nexCond.laz s.g ∧ LL lazy s.g)
       (sarR nexCond.laz ++ sarR lazy) (finS (Map := Map) nexCond lazy)
@@ -1550,7 +1614,7 @@ tree-less goal at `th` below them; branch 1 runs over `g0` (`perm`), branch 0 ov
 `kurs_sixNext`'s call at `fun _ => I` (`KUStepsIS.toG`, `kurRG_const`, `gFam_const`, `R = Gs = []`). -/
 theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
@@ -1654,7 +1718,7 @@ over the goal stack, as `kurs_sixNextFork`: the kids on top, `+sect` puts the `%
 on top with the fork tree riding on it, `+past` of the rider, the test, `finS`. -/
 theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)} (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
     (hr : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rr (Df K) NoA (softX Rq)) (hpa : RunJ NoA rp)
@@ -1761,7 +1825,7 @@ theorem kur_copyAll {D : Comp.Gen Map → Nat → Nat} (St : KUSteps S Map D) : 
 goal's tree through `+kerf`, or `+fork` and `+sect`, or `+fork-sure` and `+sect`. -/
 theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K))
-    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk) (cod : Bell → Option Bool)
+    {IG : List (GEl S Γ) → GenSf Map → Prop} (Fg : GFam IG) {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) (cod : Bell → Option Bool)
     (snd : Nomm → NeedOrd → Bool) {rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rp (Df K) NoA (softX Rq))
     (hq : ∀ K R γ Gs, kurRG (Map := Map) GenSf.g IG R γ Gs rq (Df K) NoA (softX Rq))
