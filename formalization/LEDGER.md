@@ -1902,6 +1902,75 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `NeedCover` FALSE FUEL FOR FUEL; F2 FROM THE MAY NEED (track SR3, 2026-12-09, continuation of SR2, `reports-2026-12-09/track-SR3.md`;
+  2f1b9826 .. dcc49c96).  FINDING (`not_needCover_drop`, `Glue/NeedCover.lean`): `+run-shape` drops the subject need of a pure
+  call whose product is unused (Hoon ~4474) but `+mink` runs the call, and how deep depends on parts the need does not read: at
+  `[7 [2 [0 1] [1 dropC]] [1 0]]` the plain need is `%none` in both modes (`dropShape`, `dropNeed`), `dropC` pure and total
+  (`dropC_total`), at fuel 5 `+mink` ends on subject 0 and runs out on subject 1 (the final results agree; only the fuel
+  differs); also at a `%mean` with a known constant clue and formula-formulas left out of the nomm.  Proved:
+  `coverLe_collapse_may` (the `%must` collapse reads at least the `%may` union; TESTED on `SccLoopShapeCheck`'s 109 compiles,
+  `Glue/NeedCoverCheck.lean`), `coverLe_collapseOf_run`, `collapse_covers_branches`, `diff_of_bake` / `needCover_bake`,
+  `needCover_mono`, `needCover_of_may`, `rebuildMink_of_may` (F2 at the pessimized need from `NeedCover` at the may need `m`).
+  F2's link asks `NeedCover lib b.less m b.fol` (C, false at a drop); the executed route `∃ d, f2Test` (M) unchanged.  Coordinator's
+  decision: SR4 checks whether the fall's contract needs fuel equality from F2 and restates F2 fuel-free if not.  Axioms
+  [propext, Classical.choice, Quot.sound].
+- `DISectCount` OUT OF `downPar_finishLFCS2_treap`; `DISectDefs` IN ITS PLACE (track C13, 2026-12-09, `reports-2026-12-09/track-C13.md`;
+  10a0bd24 .. b0c6ba2c).  The DI product runs at `Rq := reqPot` (O46's req potential; `softPot_req`; C9z's unfiltered `Rq` cannot
+  meet `SoftPot.ask`: the source stays in the count in `kurs_collapseRootS`) and at `Sm = true`: `kuStepsIS_prod` takes `SoftPot Rq`;
+  `fam_runEnd`, `di_runEnd`, `runSoftKeyR_of`, `runEndDPV_of` at any `Rq` (`h0 : Rq HoonMap.empty = []`) and `Sm` (`tieD_nil`);
+  `kuStepsGS_DMO` at any `Rq` / `Sm`.  `DownParVRunAt.lean`: membership and uniqueness proved (`slot_uniq`, `sectCnt_of_slots`,
+  `sectCnt_at`: every virtual parameter in exactly one slot; a slot one label, or a `%pick` rider's root at both targets, below
+  `bo` by `ElOK`); `sectCondOK_of_site` takes `SectCnt` (`sectCnt_of_gxd` from the old premises).  `downPar_finishLFCS2_treap`,
+  `runEndDPV_prod`, `meanRunEnd_of`, `kuStepsGS_prod` ask `DISectDefs` (at every `+sect`: (i) `DefUniq` and every definition below
+  `re`, UNTESTED; (ii) no virtual parameter defined in a block, TESTED by C9z; (iii) no req need holds its own source, a theorem at
+  the run's end, `softCntSt_of`).  The unary side (`UnaryRunDI` at `runKH`) still asks `DISectCount`.  Axioms [propext,
+  Classical.choice, Quot.sound].
+- THE CALCULUS ASKS OF `CondFam` (track C11, 2026-12-09, `reports-2026-12-09/track-C11.md`, written by the coordinator; 06129fe5 ..
+  4763977d).  Non-breaking: `collapse` as a ghost mark (a law `Ac`: `collapse`'s post at `acG Ac γ x`, `forl`'s pre there, a new
+  field `inc` for `%4`'s block, `KUStepsG.incK`; `kur_n3G` / `n4G` / `n5G` at every `Ac`); a narrowing switch `Nr` (`NCRh`'s last
+  parameter `Kc`: at `true` `same` / `sameS` admit no `cond` writer, `brn` asked at `%pick` only); `keepI_both` (the first family
+  of a product reads the second before the step; `keepI_and` its instance); `kurs_meanS`, `kurs_runCn`, `kurs_run` at every `Op`,
+  `Hg`, `Ac`, `Nr` under `[OpBase] [HintOk]`.  Open: `tail` narrowed and `kerf` at a soft lazy block stay family premises (executed
+  by U13); `kur_runH` / `kur_runHAdd` / `ofLiftS` at the defaults (C14's files); H15's per-block `Ok`; the frame law.  Axioms
+  [propext, Classical.choice, Quot.sound].
+- TOP NARROWED: `LinkedLeft` WITHOUT `rest` AND `finRest` (track TOP1, 2026-12-09, from MAP1's finding, `reports-2026-12-09/track-TOP1.md`;
+  8b1c6f14).  The two fields were theorems with no premise: new `Glue/Linked17Rest.lean`: `sofChoice_exists : ∀ st COLE, ∃ sof,
+  SofChoice st COLE sof` (the former `finRest`), `restAll_sofChoice : RestAll (fun st _ => SofChoice st) W` at any `W` (the former
+  `rest`); `finTabOK_of_left` and `full17_linked` use them.  `#check @Glue.full17_linked` identical; `#print Glue.LinkedLeft`
+  differs only by the two removed fields (checked by the coordinator).  `LinkedLeft` asks `inFrag`, `callee`, `softContract`,
+  `softPess`, `softHinted`.  Coordinator's decision under the standing rule (a pure narrowing).  Axioms [propext,
+  Classical.choice, Quot.sound].
+- THE `%next` TEST EXCLUDES NO HEAD; `TailKeep` EXECUTED; `KidG7` (track BF3, 2026-12-09, continuation of BF2,
+  `reports-2026-12-09/track-BF3.md`; 6a41d746 .. a5dbf46c).  EXECUTED (`checks/Glue/SixForkTest.lean`, 21 s): the candidate
+  `SixHead` field (the test in `NextGC0`) excludes no head (B26's 2,064 sites: 3 distinct tests, the frame at 72 runs per env,
+  12 at `ofSure [this r]`, 240 semantic runs agree with `+mink`; inside the 5,160 fork runs per env the test's frame at its goal;
+  BP1's calling test `cxY` too); `TailKeep` holds at all 5,160 fork runs per env.  FINDING: BF2's plan for `tailKeep_run` fails
+  as written: the kids carry the parked block's tag, so `NextG7`'s `TagOK (rid :: region)` fails at every fork run, and BF2's
+  `TagCS` of the branches is false at 1,032 of 5,160 (a calling branch's `+kern` proxies the kid's block under the outer tag).
+  New `Ska/SixForkRunTail.lean`: `sect_frame` (no tag premise; `sectStep_frame`, `foldlM_sectStep_frame`, `sectThread_frame`),
+  `tailKeep_of` restated without `TagCS`, `forkL_park` widened in place, `forkL_park_state`, `premG_kid`, `kid_tag`,
+  `entries_kid`, `labUniq_kid`, `KidG7` (`NextG7`'s conclusion under `TagOK region`, no `cond` clause; its decided parts
+  executed).  For the B line: a tag-region parameter on `RunG7` (`KidG7` an instance) and the `SixHead` test field.  Axioms
+  [propext, Classical.choice, Quot.sound].
+- `DFG`'s `leaf` A THEOREM: 15 OF 18 (track O51v, 2026-12-09, continuation of O51u, `reports-2026-12-09/track-O51v.md`;
+  af9d6010 .. 06dc8558).  `dfGS_hleaf` (`Ska/DFEndLeaf.lean`) under ONE premise `LeafRun` (run fact), each part at its operator:
+  `%0 0`: `TailRun` at the bomb block (EXECUTED 180/180); `%1 k` on `%done`: `TailRun` after `+re` at the `imm` block (38/38);
+  `%1 0` / `%1 1` on `%pick`: `PickDrop` (30/30; the dropped target another element's, its kills covered); not executed:
+  `LeafRun.axis` at the leaf sites, the bomb for other constants on `%pick` (none in the corpus).  `dfGS_bomb`, `dfGS_leafBomb`,
+  `dfGS_leafImm`, `dfGS_pickKeep`, `dfGS_leafPick`, `dfGS_leafAxis`; `dfGS_htail`, `dfGS_htailBond`, `dfGS_hleaf` fit
+  `kuStepsGS_of`'s fields (elaborated in scratch).  WEAKER: `dfG_emitBlk` / `TailRun`'s `hjt` (false at all 180 bombs: the dropped
+  target is a `+fork` kid's, hopping to the join) asked at `NotEntry`; `V3` / `TailRun.drop` (false at 2 of 180) take `NotEntry` or
+  `OrphA`; all 2,682 old blocks hold again.  `dfG_simpleNext` -> `dfGS_simpleNext`, `dfG_leafAxis` -> `dfGS_leafAxis` (with
+  `DFSide`); `DFSide.of_same` lets `re` grow; `DFG.of_reLe` (`DFG.of_same` its instance).  Open: `fork` (O51q), `forl`, `sameS`,
+  `sect`.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFG`'s `fork` A THEOREM (track O51q, 2026-12-09, continuation of O51p, `reports-2026-12-09/track-O51q.md`; 4d9b4673 .. 362a2838).
+  New `Ska/DFEndForkInd.lean`: the loop induction over a ghost stack `GS` (the forked tree's entries as nodes of one `%done` rider
+  on a fixed base; the invariant `FI` after every step, a transitive frame `FFr` carrying the pending zones, so `forkForks`'
+  interleaving is step by step); step lemmas `fi_same`, `fi_proxy`, `fi_forkSure`, `fi_brz`, `fi_island`; case theorems
+  `fi_loopStep`, `fi_forksCons`, `fi_bondsCons`; the mutual `fi_forkLoop` / `fi_forkForks` / `fi_forkBonds`; `dfGS_fork` (`hfork`
+  at `DFG ∧ DFSide`) under three run facts, all EXECUTED: `hent` (616/616), `hrc` (`rc` a fresh orphan, 158/158), `hok` (no
+  entry a soft head or soft `last`, 158/158).  No label distinctness needed.  With O51u / O51v: `DFG` 16 of 18 (open: `forl`,
+  `sameS`, `sect`).  Axioms [propext, Classical.choice, Quot.sound].
 - `CallBlockPick` PROVED; `+leap` AT THE PARKED GOAL STARTED (track B30, 2026-12-09, continuation of B29,
   `reports-2026-12-09/track-B30.md`, written by the coordinator; 194a41dd .. 1f6eb783).  `Comp.callBlockPick`
   (`Ska/CompNaryTopDone.lean`: `callN_run`, `kerfLBM` from the state after `[brn r z o]` lowered to `g0.re`, `RunOKLS.toGen`,
