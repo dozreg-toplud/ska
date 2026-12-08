@@ -1935,6 +1935,17 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `condFam_fork` PROVED: `re` AND `+fork` (`+insert-hop`) KEEP THE COND FAMILY (track CF1, 2026-12-09 night, Fable;
+  `reports-2026-12-09/track-CF1.md`; b8b04cc3; new file `Ska/CondFamFork.lean`).  The statement is the field `fork` of
+  `CondStepOpen` with FOUR hypotheses in place of its `GXl`: `g0.re ≤ rc`, `rc` defined in no block, in no tree of the
+  stack, in no req need.  The last three are the calculus' potential at the state BEFORE `re` (`condFam_fork_gxd`,
+  `gxd_fresh`); the first needs a one-line side clause of `CondFam` (the register counter of a run's state is at or
+  past its start's).  THE PATH LEMMA `forkL_fkI` has no family in it: an owner map `ρ` (the identity on old labels;
+  every jump of the end is a path of the start between the owners; `+insert-hop` moves the body of `ob` to a fresh
+  label owned by `ob`); `cond` gains only proxies of `rc`; every register of the forked tree is a parameter of a join
+  block its label owns.  The field is NOT yet removed: the site (`KUStepsG.forkK` at `Fk = true`) must hand the
+  potential before `re` (track CU8 wires it).  Not executed (the proof went through at the first design).  Axioms
+  [propext, Classical.choice, Quot.sound].
 - THE RAW N-ARY CONTRACT WITH NO PREMISE ON A SMALLER CLASS; `rawNaryD_dirFrag` KEEPS ITS THREE PREMISES (track RN1,
   2026-12-09 night, Fable; `reports-2026-12-09/track-RN1.md`; cee1477e .. e72194d2).  `rawNaryD_halfCalm : RawNaryD S Map
   lib (HalfFrag lib sixCalm)` has NO hypothesis: the members of `HalfAnn` whose parked `%6` heads are calm (both
