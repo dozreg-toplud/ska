@@ -1099,8 +1099,8 @@ it; `KUStepsGS.sect` does).  Track C11 (U13 7.1, U14 7): the collapse ghost law 
 and `%4`'s increment block (`inc`) give the caller's ghost back; the narrowing switch `Nr` (default `false`): at
 `true` the class of `same` admits no `cond` writer (`NCRh .. true`, `KC`) and `brn` is asked at the `%pick` goal only.  Track C15 (H15 7.1, C10 4):
 the per-block class `Ok` (default `none`, the old forms): at `some K` the ops `same` adds meet `K` (`NCRh .. Ok`,
-`AddOk`) and the bodies `hop`, `hopJoin` and `KUBinI.tail` emit meet `K` at the emitting state (`OkSel`).  The
-hint pair's and `%4`'s blocks (`epil`, `prol`, `inc`) are not under it.  Track C16 (O51w 3): the switch `Ns` (default `false`, the old
+`AddOk`) and the bodies `hop`, `hopJoin` and `KUBinI.tail` emit meet `K` at the emitting state (`OkSel`).  Track C16:
+the hint pair's and `%4`'s blocks (`epil`, `prol`, `inc`) too.  Track C16 (O51w 3): the switch `Ns` (default `false`, the old
 forms): at `true` `same` is asked only at the run's own steps (`NCRh .. Ns`, `SameStep`). -/
 structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
@@ -1177,14 +1177,14 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
   /-- Track C10: at a hint ghost law, the hint pair's epilogue (a hop block of one epilogue op) moves the top's ghost
   to `hgG Hg γ op`.  Nothing at the default (`hop` takes it). -/
   epil : HgOn Hg (∀ (op : Pole) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), HintEpil op →
-    NoA th → KeepI π (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) [] (lf (emit ⟨[], [op], Termin.hop th⟩ : CM Map Nat))
+    NoA th → KeepI π (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => OkSel Ok (π s) [op] True) [] (lf (emit ⟨[], [op], Termin.hop th⟩ : CM Map Nat))
       noD (fun _ => []) (fun o => I ((CGoalL.next laz (jmp0 o), R, hgG Hg γ op) :: Gs))) := by exact trivial
   /-- Track C10: at a hint ghost law, the prologue (a hop block of the matching push) from the moved ghost gives the
   caller's ghost `γ` back, the tree `sur o` on top (as `tail` with no new rider).  Nothing at the default. -/
   prol : HgOn Hg (∀ (op : Pole) (t : Jmp) (sur : Nat → Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (ri : List Nat), HintEpil op → NoA t →
     KeepI π (I ((G, R, hgG Hg γ op) :: Gs))
-      (fun s => TailJ G ⟨[], [hintPush op], Termin.hop t⟩ (π s) ∧ TailR sur (fun _ => []) ri (π s)) ri
+      (fun s => OkSel Ok (π s) [hintPush op] (TailJ G ⟨[], [hintPush op], Termin.hop t⟩ (π s) ∧ TailR sur (fun _ => []) ri (π s))) ri
       (lf (emit ⟨[], [hintPush op], Termin.hop t⟩ : CM Map Nat)) noD (fun _ => [])
       (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), R, γ) :: Gs))) := by exact trivial
   /-- Track C11: at a collapse ghost law, `%4`'s increment block `[inc arg pro]` (a hop to the label `+collapse-lazy-atom`
@@ -1193,7 +1193,7 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
   inc : PdOn Ac (∀ (arg pro o : Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat),
     BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op →
     KeepI π (I ((G, R, acG Ac γ (some (pro, o))) :: Gs))
-      (fun s => TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s) ∧ TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri (π s)) ri
+      (fun s => OkSel Ok (π s) [Pole.inc arg pro] (TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s) ∧ TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri (π s))) ri
       (lf (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ : CM Map Nat)) noD (fun _ => [])
       (fun o' => I ((CGoalL.next (ofSure (lazyReg arg)) (jmp0 o'), R, γ) :: Gs))) := by exact trivial
 
@@ -1273,7 +1273,8 @@ measure that counts the stack below (`TieD`), with the run's potential `softX Rq
 `acG Ac γ x`) and the narrowing switch `Nr` (`sameS` at `NCRh .. Nr`, `brn` at `%pick` at `true`), both passed to
 `KUStepsG`.  Track C15 (C13 7.2): the floor `Dl` of `+sect`'s measure at `Sm = true` (default `none`; `DlSel`): at `some f`
 the field is asked at the measures above `f` only (`some defD`: a family sees the definitions there).  Track C15 (H15 7.1): the per-block class `Ok`
-(default `none`), passed to `KUStepsG`, also asked of `sameS`'s added ops and of `brn`'s body.  Track C16: the switch `Ns`
+(default `none`), passed to `KUStepsG`, also asked of `sameS`'s added ops and of `brn`'s body.  Track C16: and of the bodies `tailBond` and
+`prolBond` emit.  Track C16: the switch `Ns`
 (default `false`), passed to `KUStepsG`; at `true` `sameS` too is asked only at the run's own steps (`SameStep`). -/
 structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
     (I : List (GEl S Γ) → GenSf Map → Prop) (Rq : Map SoftCall → List Nat := fun _ => [])
@@ -1347,7 +1348,7 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   tailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk Hh b c Op → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
     NewSur c sur →
-    KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s))
+    KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => OkSel Ok s.g b.body (TailJ G b s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s)))
       (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))) := by exact trivial
   /-- Track C9w: **the fork path's tail** at a ghost law (`Pd = some f`; nothing at the default, where it is `tail`'s
@@ -1374,7 +1375,7 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), HintEpil op → NoA t → NewFit ⟨[], [hintPush op], Termin.hop t⟩ c →
     NewSur c sur →
     KeepI GenSf.g (I ((G, R, hgG Hg γ op) :: Gs))
-      (fun s => TailJ G ⟨[], [hintPush op], Termin.hop t⟩ s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s))
+      (fun s => OkSel Ok s.g [hintPush op] (TailJ G ⟨[], [hintPush op], Termin.hop t⟩ s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s)))
       (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) ⟨[], [hintPush op], Termin.hop t⟩ c sur region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))) := by exact trivial
 

@@ -393,7 +393,8 @@ theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List
   pastFork cod laz nom G R γ Gs := keepI_ofLiftS (P := fun _ => True) (Kg.pastFork cod laz nom G R γ Gs)
   rst s h := Kg.rst (GenSf.ofGen s) h
   ckAny := Kg.ckAny
-  epil := HgOn.map Kg.epil fun h op laz th R γ Gs he hth => keepI_ofLiftS (P := fun _ => True) (h op laz th R γ Gs he hth)
+  epil := HgOn.map Kg.epil fun h op laz th R γ Gs he hth =>
+    keepI_ofLiftS (P := fun g => OkSel Ok g [op] True) (h op laz th R γ Gs he hth)
   prol := HgOn.map Kg.prol fun h op t sur G R γ Gs ri he ht => keepI_ofLiftS (h op t sur G R γ Gs ri he ht)
   inc := PdOn.map Kg.inc fun h arg pro o G R γ Gs ri hb => keepI_ofLiftS (h arg pro o G R γ Gs ri hb)
 
