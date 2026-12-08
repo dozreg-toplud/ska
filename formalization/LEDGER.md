@@ -1879,6 +1879,61 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `PoisSt` ON THE STATE: THE `+sect` AND TOP `+kerf` STEPS LIFTED (track H14, 2026-12-09, continuation of H13,
+  `reports-2026-12-09/track-H14.md`; 04bbb0e2 .. da601b7b).  New `Glue/EntryPoisRun.lean`: `PoisSt` = `CondSt` (`cond`'s keys,
+  its definitions and every block register below `re`, no definition a key; `condSt_of_IL`: part of track D's `Raw.IL`) +
+  `PoisCtx` of the view; `CondKeep` (`cond` keeps an older `cond`'s entries; `condKeep_sect`: `+sect` re-points only proxies
+  made since its `condBefore`); `poisSt_re`, `poisSt_proxy` (`vmap_put_fresh`), `poisSt_emit`, `poisSt_addOps`;
+  `sectThread_descSt`, `condSt_sect`, `PoisSt.sect` (`hlt`, `hck`, `hdk`, `hW` of `poisCtx_sectThread` from `CondSt` +
+  `CondKeep`); `poisSt_kerf`, `poisSt_kernGate`, `PoisSt.kerfAnn` (the top `+kerf`, `PoisCtxKerf`'s annotation).  EXECUTED
+  (column 18, informative): blocks outside `D` jump into `D` at 1 of 2 `+sect`s of `nm1`, 384 / 768 famA, 432 / 648 famD,
+  384 / 576 famE (older than both ends, a hop with arguments, below the join: probably an enclosing `%6`'s end, not
+  checked), so `hBj` / `hBf` stay.  Open: the induction over `runLCH` (`+insert-hop`, `%brn`, calls, hints not lifted);
+  `poisSt_kerf`'s hypotheses not executed; `PoisCtxKerf` stays (S, executed).  Axioms [propext, Classical.choice, Quot.sound].
+- F2 `RebuildMink` A THEOREM FROM A DECIDABLE TEST; A MODEL OF WHAT `+mink` READS (track SR1, 2026-12-09, beside S10 / S11,
+  `reports-2026-12-09/track-SR1.md`; ce6b2bff).  New `Glue/SoftRebuild.lean`: `Reads.ai` runs a formula on a description of
+  two subjects (a known noun, the same noun, nothing, two cells; one case per case of `minkStep`; calls need a known
+  formula from a call table or analysed inline, or the same subject and formula; a test the sock decides takes one
+  branch); `ai_sound` (sound at every fuel once its call table is checked), `needSuff_of_reads` (need-sufficiency
+  `NeedSuff`), `rebuildMink_of_readsSelf : readsSelf d np b = true → RebuildMink lib b np0 np` (with `agree_rebuild`,
+  S7's `fits_rebuild`; axioms [propext, Quot.sound]).  So F2 asks ONE premise `∃ d, readsSelf d c.need b = true` (M,
+  decidable per depth), EXECUTED true at the only two live falls (`Glue/SoftRebuildCheck.lean`, ~1 s: u4-8 from depth 1,
+  u5-41 from depth 2; false at every depth at the need that reads nothing).  Not wired (S line); not proved at every
+  pessimized bell (needs a link from the compiler's lazy need to `Reads.ai`).
+- THE `sect` COUNT BEHIND A SWITCH; THE STACK TIE (track C9y, 2026-12-09, continuation of C9x, `reports-2026-12-09/track-C9y.md`;
+  531f7acd .. fd919f54).  `KUStepsGS` has `Sm : Bool := false`: at `false` `sect` is the old field, at `true` it holds at
+  every measure `D` counting the stack below the arm (`TieD true R Gs D`) with `softX Rq` and both branch trees' registers
+  (`KUStepsGS.sectK` reads both; the `+fork` site frames `+sect` by `kur_frameX` at `[rCond]`; `gxd_tieD` gives `GXD noD`
+  of `stackRegs R Gs ++ softX ++ ri`).  `kurs_runCn` takes the tie at every `Sm` (`∀ F R γ Gs, TieD Sm R Gs (addD (Df K) F)
+  → ..`; every push site proves its tie, `TieD.le`, `tie_arith`; sub-runs by `kurRG_sub`); new `stackRegs`, `TieD`, `KRT`;
+  `kurRG_frame` takes the run at the framed stack.  Non-breaking: `kurs_run`, `kur_runH`, `kur_runHAdd`, every instance
+  unchanged (11 constant-family `kum_bin` / `kur_bin` calls name `(γ := ()) (Gs := [])`; case lemmas take the tie as an
+  autoParam).  `DISectCount` unchanged (OPEN, EXECUTED): the consumer left (report 7.2: the DI run gives `GXD noD`, the
+  premise asks `GXD defD`: test 'no register of `l` has a definition yet' first).  Axioms [propext, Classical.choice,
+  Quot.sound].
+- `DFG`'s `hopJoin` A THEOREM; THE `fork` ROUTE TESTED (track O51n, 2026-12-09, continuation of O51m,
+  `reports-2026-12-09/track-O51n.md`; c519b2b3 .. 3eb6c044).  New `Ska/DFEndJoin.lean`: `dfGS_hopJoin` under ONE premise
+  `JoinKid` (run fact, EXECUTED 263/263: `DFOrph`'s two alternatives at both kids' targets, entries or not, a pending key's
+  target among `Gs`; reach facts `cross`, `goal`, `low`; the two hops empty-bodied, `G` no `%next`, a `%done` goal
+  without rider); O51m's 8 failures: the goal `%pick` with one kid's target a target of `G` itself (a constant branch).
+  `fork` TESTED at 158/158 calls (`rc` a fresh orphan; `laz`'s entry labels distinct, never `th`, all reached from `th`,
+  parameter-free hop blocks; at 108 one entry label a soft key, never a head / `last` / `plain`; at 36 a lower entry
+  reaches one of them); `DFNeu.body` with a re-pointing map is NOT enough (each island's join defines the entry's old
+  tree registers, which `DFNeu.newDef` forbids; the trees move to the kids' fresh labels, `W2` fails at `oy`): a
+  three-piece plan (report 7.1).  `DFG` theorems now 12 of 18 (open: fork, tailBond at `Nw = true`, tail, forl, leaf,
+  sect, sameS).  Axioms [propext, Classical.choice, Quot.sound].
+- THE `+past-fork` ROW MAPPED; A WIDER `%6` TEST'S CONTRACT EXECUTED (track BP1, TEST ONLY, 2026-12-09, beside B27 / B28,
+  `reports-2026-12-09/track-BP1.md`; 799ef566 .. 11690d45).  The row: 4,640 harness nomms, 4,896 `%6` sites, each test the
+  harness call; by step: under `%done` 352, phase S at an entry-free goal 3,440, a cons head parked behind a hinted tail 944
+  (`+leap` 118, `+kerf` 826), a `%7`'s first part at results with an entry 160 (`+leap` 20, `+kerf` 40, `+fork` 100); at every
+  `%done` / phase-S site `+past-fork` binds each branch at its own label (no `+lazy-shut`).  CANDIDATE: the test of
+  `NextAnn.n6`, `NextAnn.six`, `HalfAnn.n6` widened to `SixPart (fun _ => true)` (pure `shapeOK` or a calling chain): 4,128 of
+  the 4,640, the 164 real compiles and 84 members kept, nothing outside the row; the 512 left in other rows (both parts
+  hinted 288, a `%7` whose first part is no calling chain 224).  Its contract EXECUTED (`checks/Glue/BakeDirPast.lean` 21 s;
+  `tools/sweeps/BakeDirPast.lean` 421 s, `same`): `NextGC0`'s frame at all 99,072 runs per env, all 990,720 runs against
+  `+mink` agree at three callees (232,100 valued): 0 failures.  `lemmas/Ska/PastForkClass.lean`: the definition only.  For the
+  B line (report 7): widen the test, `SixBr := SixPart headF`, drop `SixHead`'s `c.pure = true`; new: `doneGS_tailAnn` at
+  `pk = true`, `closed0_n6_ent` without `c.pure`; `ParkSix` widened over the 944 parked sites (executed).
 - `MidKeeps` ASKS THE ARITY; THE STOPPING RELAY AS A STRUCTURAL FACT (track O50r, 2026-12-09, continuation of O50q,
   `reports-2026-12-09/track-O50r.md`; 1a67fa2c .. 77bca847).  `Compiler.MidKeeps` asks `ArityOK` of the map, supplied by
   the structural loop through `StInv` (every pass keeps it; `RawLevelOneReads`, `readsLoop_of_robust` take `StInv`;
