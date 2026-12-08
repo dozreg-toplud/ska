@@ -180,12 +180,88 @@ theorem condFam_into (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : List 
   exact condFam_halves (walk2_into axe) (nodeWR_intoSure axe) (kc_intoLoopL axe) nex R γ Gs hn s e1 e2
     (Or.inr ⟨rfl, rfl⟩) hc hrg
 
+/-- **`+copy` keeps `CondFam`, at the `Gen`** (track CU3; `dfGS_copy`'s shape): `condFam_hop` to the fresh `o`, then
+the merge `+copy-lazy` at `o` (`mr_copyLazyL`, a `MergeR`, which keeps `cond`; `LabUniq second` is what its cover
+rests on): the goal's tree and the first rider's become the merged tree. -/
+theorem condFam_copyAt (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) (hn : NoA first.th) {s : GenSf Map} {x : NextL S} {g' : Comp.Gen Map}
+    (hU : LabUniq second) (e' : copyL first second s.g = some (x, g'))
+    (hc : CondFam g0 rid laz0 ((first.goal, second :: R, γ) :: Gs) s) :
+    CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs) ⟨g', s.soft⟩ := by
+  obtain ⟨hrg, -, -⟩ := (hr_copyL (T := fun _ => True) (A := fun _ => False) first second).run s.g x g' hc.rg
+    ⟨hc.jf _ (List.mem_cons_self ..) first.th (List.mem_singleton_self _), trivial⟩ e'
+  have e0 := e'
+  unfold copyL at e0
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e0
+  obtain ⟨laz, g2, e2, e0⟩ := bind_some e0
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+  obtain ⟨rfl, rfl⟩ := e0
+  have hc1 : CondFam g0 rid laz0 ((CGoalL.next first.laz (jmp0 o), second :: R, γ) :: Gs) ⟨g1, s.soft⟩ :=
+    condFam_hop ⟨[], [], Termin.hop first.th⟩ first.laz first.th (second :: R) γ Gs rfl
+      (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hn) rfl s o ⟨g1, s.soft⟩ trivial
+      (by simp [liftS, e1]) hc (gxd_of_gxl (gxl_nil _))
+  obtain ⟨P, M⟩ := mr_copyLazyL (fun e => e ∈ ((o, first.laz) :: entries first.laz) ++ ((o, second) :: entries second))
+    o first.laz second g1 g2 laz e2 hc1.rg.drop (fun e he => List.mem_append_left _ he)
+    (fun e he => List.mem_append_right _ he) hU
+  exact condFam_walk (s := ⟨g1, s.soft⟩) (E' := (CGoalL.next laz (jmp0 o), R, γ)) (Rest := fEs R o)
+    (E := fun _ _ => False) hc1 M.toWalkR hrg
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, List.flatMap_cons, tw_append, tw_append, tw_append, ← fEs]
+      simp only [treeEs, or_assoc]
+      exact Iff.rfl)
+    (fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs]
+      exact Iff.rfl)
+    rfl (fun j hj => hj) fun y df tag h1 h2 _ => absurd (by rw [← M.cond]; exact h1) h2
+
+/-- **`copy`: `+copy` keeps `CondFam`** (track CU3): the field `KUBinI.copy`. -/
+theorem condFam_copy (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) (hn : NoA first.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((first.goal, second :: R, γ) :: Gs))
+      (fun s => LL first.laz s.g ∧ LL second s.g) (sarR first.laz ++ sarR second) (liftS (copyL first second)) noD
+      (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' hL e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  exact condFam_copyAt first second R γ Gs hn hL.2.1 e' hc
+
+/-- **`copyAll`: `+copy` of each rider in turn keeps `CondFam`** (track CU3): the field `KUStepsG.copyAll`, by
+`condFam_copyAt` along the list (`dfGS_copyAll`'s induction). -/
+theorem condFam_copyAll (nex : NextL S) (bys : List (Lazy S)) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, bys ++ R, γ) :: Gs)) (fun s => LG nex.goal s.g ∧ ∀ b ∈ bys, LL b s.g)
+      (sarR nex.laz ++ bys.flatMap sarR) (liftS (copyAll nex bys)) noD (fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' hL e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have key : ∀ (bys : List (Lazy S)) (nex : NextL S) (s : GenSf Map) (x : NextL S) (g' : Comp.Gen Map), NoA nex.th →
+      (∀ b ∈ bys, LabUniq b) → copyAll nex bys s.g = some (x, g') →
+      CondFam g0 rid laz0 ((nex.goal, bys ++ R, γ) :: Gs) s → CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs) ⟨g', s.soft⟩ := by
+    intro bys
+    induction bys with
+    | nil =>
+      intro nex s x g' _ _ e hc
+      simp only [copyAll, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      exact hc
+    | cons b rest ih =>
+      intro nex s x g' hn hU e hc
+      simp only [copyAll] at e
+      obtain ⟨nex1, g1, e1, e2⟩ := bind_some e
+      exact ih nex1 ⟨g1, s.soft⟩ x g' (noA_copyL e1) (fun b' hb' => hU b' (List.mem_cons_of_mem _ hb')) e2
+        (condFam_copyAt nex b (rest ++ R) γ Gs hn (hU b (List.mem_cons_self ..)) e1 hc)
+  exact key bys nex s x g' hn (fun b hb => (hL.2 b hb).1) e' hc
+
 end Walk
 
 #check @condFam_walk
 #check @condFam_halves
 #check @condFam_split
 #check @condFam_into
+#check @condFam_copyAt
+#check @condFam_copy
+#check @condFam_copyAll
+#print axioms condFam_copyAll
 #print axioms condFam_split
 #print axioms condFam_into
 
