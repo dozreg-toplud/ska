@@ -575,11 +575,15 @@ over a `%4` first at the parked goal: the one nomm of real code outside `HalfAnn
 with a pure `shapeOK` test over branches of the kind (`closed0_n6`; TESTED first, `BakeDirDone` section
 `Track B23`: with it 1,428 more of B22's 12,714 calling harness nomms are in `HalfAnn`); B24: `n7x`
 takes `q` of the kind with `SevenRes`: `TailCalls` and no `%6` (its results have no entry; a `TailAnn` `q`
-before), or flat results (`FlatK`) under a calling chain `p`. -/
+before), or flat results (`FlatK`) under a calling chain `p`; and `cpark` takes a hinted head of the kind
+(`ConsPark`'s `TailAnn` chain before; `nextGC0_consPark` asks `NextGC0` of it): TESTED first
+(`BakeDirDone`, section `Track B24`), 2,223 more of B22's 12,714 harness nomms in `HalfAnn`. -/
 inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → sixCount nm = 0 → callsAt0 nm = true →
       NextAnn lib code env P f nm
-  | cpark {P f nm} : ConsPark lib code env P f nm → NextAnn lib code env P f nm
+  | cpark {P a1 a2 b p q} : NextAnn lib code env P (C a1 a2) p → hinted env.cod p = some true →
+      Annot lib code P b q → q.pure = true → Comp.shapeOK q = true →
+      NextAnn lib code env P (C (C a1 a2) b) (Nomm.cons p q)
   | half {spl P f fp fq p q nm} : HalfAt spl p q nm → MinkCC lib P spl.K f fp fq → hinted env.cod q = some true →
       Annot lib code P fp p → p.pure = true → Comp.shapeOK p = true → headF p = true →
       NextAnn lib code env P fq q → NextAnn lib code env P f nm
@@ -605,7 +609,9 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     (h : NextAnn lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
   induction h with
   | tail hT h6 h0 => exact nextGC0_tailAnn hok hcn hT h6 h0
-  | cpark hk => exact ConsPark.nextGC0 hok hcn hk
+  | cpark _ hh hA hqp hs ihp =>
+    exact nextGC0_consPark lib N env (minkCC_cons lib _ ⟨_, _, rfl⟩ _) hh hqp (minkEq_annot hok hqp hA) ihp
+      (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hqp hs)).1
   | half hH M hh hA hp hs hc _ ihq =>
     exact parkHalf (S := S) (Map := Map) lib env N _ _ _ _ _ _ _ _ hH M hh
       (nextG7_headF lib N env (frag0_of_annot hok hA hp hs) hc) (Or.inl ⟨hp, minkEq_annot hok hp hA⟩) ihq
@@ -637,8 +643,8 @@ with `p` of `NextAnn` over `q` of `TailAnn` without `%6` (whose results have no 
 member 7 through `halfC` over a `q` of `NextAnn` and `NextAnn.n7c`, `n7x`, member 12 through `n7c` at a
 `p` of `tenShape`).  Track B24: `top` at a `%10` too (`doneGS_of_nextGC0`), and `n7x` over a `q` of
 `HalfAnn` with `SevenRes` (`TailCalls` and no `%6`, a `TailAnn` `q` before; or `FlatK` under a calling
-chain `p`): TESTED first (`BakeDirDone`, section `Track B24`), 525 more of B22's 12,714 calling harness
-nomms. -/
+chain `p`); with `NextAnn.cpark` over a hinted head of the kind: TESTED first (`BakeDirDone`, section
+`Track B24`), 2,748 more of B22's 12,714 calling harness nomms (8,430 left). -/
 inductive HalfAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → HalfAnn lib code env P f nm
   | top {P f nm} : NextAnn lib code env P f nm → ((∃ p q, nm = Nomm.cons p q) ∨ ∃ a v q, nm = Nomm.n10 a v q) →
@@ -720,7 +726,9 @@ at NO compile: `checks/Glue/BakeDirDone.lean`, section `Track B22: the parked he
 Lean `headF`: 164 of the 164 `%done` compiles of `DirFrag` and the 84 members; it stays a premise for
 the class beyond real code (the map of that file's last section).  Track B24: `HalfAnn` has a `%10`
 top and `%7`s over a `q` of the class with `SevenRes` (`TailCalls`, or flat results under a calling
-chain), so of B22's 12,714 harness nomms 10,653 are outside (`BakeDirDone`, section `Track B24`). -/
+chain), and `NextAnn.cpark` takes a hinted head of the kind, so of B22's 12,714 harness nomms 8,430 are
+outside (`BakeDirDone`, section `Track B24`: 4,640 call in a `%6` test, `+past-fork`; every other one
+asks the class at a flat goal with an entry). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),

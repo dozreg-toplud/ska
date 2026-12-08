@@ -249,9 +249,16 @@ Aim 2: both `n7x` (`NextAnn`, `HalfAnn`) take `q` of the class itself with `Seve
 `TailAnn` `q`: either `TailCalls` without `%6` (`TailCalls`' `[7 p q]` takes `p` of the kind: a call in
 `p` runs at `q`'s results, which have no entry; `[7 [6 [0 2] [0 2] [0 2]] [7 CALL [0 2]]]`; 280 more in
 a scratch run), or `p` a calling chain over a `q` with flat results (`flatKB`, the Lean `Glue.FlatK`:
-`[7 CALL [[0 2] CALL]]`; 28 more).  `halfAnnH`: 308 more (the `%7` row 794 -> 522).  What the `%7` row
-still needs (`r7H`, by its top): a cons whose parked head is a `%6` (336), `[7 p q]` with `p` of
-`NextAnn` at `q`'s flat results with an entry (186, `p` a cons or `%6` at a goal with an entry). -/
+`[7 CALL [[0 2] CALL]]`; 28 more); and `NextAnn.cpark` takes a hinted head of the kind over a pure tail
+(`ConsPark`'s `TailAnn` chain before; `[[[0 2] CALL] [6 [0 3] [0 2] [0 2]]]`; 2,223 more in a scratch
+run).  `halfAnnH`: 2,531 more, 8,430 left.  THE MAP of what is left (aim 3; `consK` of the top: a cons
+whose hinted tail parks a pure head with `%6` (0), both parts hinted (3), not a cons (5)): both halves
+1,783 = 27 + 1,677 + 79; a `%10` part 714 = 189 + 525; a `%7`'s first part 294 = 108 + 186; elsewhere
+999 = 837 + 162; a `%6` test 4,640 (`+past-fork`).  Outside the `%6` tests ALL of it asks the class
+at a FLAT goal WITH an entry: a pure `%6` as the parked head (`[[6 [0 2] [0 2] [0 2]] [[0 3] CALL]]`,
+1,161), a calling head of the kind behind a hinted tail (`[[6 [0 3] [0 2] CALL] [[0 3] CALL]]`, 1,677),
+and `[7 p q]` with `p` of the kind at `q`'s flat results (`[7 [10 [6 [0 2]] CALL] [CALL [1 k]]]`, 952):
+`NextAnn` in `NextG7` at flat flag-free goals, not only `NextGC0`. -/
 
 /-- `TailCalls` (track B24: `[7 p q]` with both parts of the kind). -/
 def tailCallsW (env : CallEnv) : Nomm → Bool
@@ -284,10 +291,10 @@ def flatKB (env : CallEnv) : Nomm → Bool
 def sevenRes (env : CallEnv) (p q : Nomm) : Bool :=
   (tailCallsW env q && sixCount q == 0) || (callChainB p && !p.pure && flatKB env q)
 
-/-- `nextAnnG` with B24's `n7x` (`q` of the class with `SevenRes`). -/
+/-- `nextAnnG` with B24's `n7x` (`q` of the class with `SevenRes`) and `cpark` (a hinted head of the kind). -/
 def nextAnnH (env : CallEnv) : Nomm → Bool
   | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
-      (tailAnnB p && sixCount p == 0 && Glue.callsAt0 p && hinted env.cod p == some true && q.pure && shapeOK q) ||
+      (nextAnnH env p && hinted env.cod p == some true && q.pure && shapeOK q) ||
       (hinted env.cod q == some true && p.pure && shapeOK p && headF p && nextAnnH env q) ||
       (hinted env.cod q == some true && hinted env.cod p == some true && callChainB p && nextAnnH env q)
   | Nomm.n10 a v r => nextAnnB env (Nomm.n10 a v r) ||
@@ -317,13 +324,23 @@ def r7H := outH.filter (cat · == 3)
 -- the real compiles and the members stay in
 #guard ((dirW.filter fun (e, nm) => halfAnnH e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnH e nm).length) =
   (164, 84)
--- aim 1 (the `%10` top): 217 more; with aim 2: 308 more
+-- aim 1 (the `%10` top): 217 more; with the rest of B24: 2,531 more
 #guard (outT.length, BakeRun.tally (outT.map cat)) = (10961, [4640, 1848, 1141, 794, 2538, 0, 0])
-#guard (outH.length, BakeRun.tally (outH.map cat)) = (10653, [4640, 1840, 1113, 522, 2538, 0, 0])
--- the `%7` row by its top: a cons (336); `[7 p q]`, `p` in `nextAnnH`, not a call chain (186)
+#guard (outH.length, BakeRun.tally (outH.map cat)) = (8430, [4640, 1783, 714, 294, 999, 0, 0])
+-- the `%7` row by its top: a cons (108); `[7 p q]`, `p` in `nextAnnH`, not a call chain (186)
 #guard BakeRun.tally (r7H.map fun nm => match nm with
   | Nomm.n7 p q => if callChainB p then (if nextAnnH cxEnv q then 0 else 1) else (if nextAnnH cxEnv p then 5 else 2)
-  | Nomm.cons _ _ => 3 | Nomm.n10 _ _ _ => 4 | _ => 6) = [0, 0, 0, 336, 0, 186, 0]
+  | Nomm.cons _ _ => 3 | Nomm.n10 _ _ _ => 4 | _ => 6) = [0, 0, 0, 108, 0, 186, 0]
+/-- The top of a nomm left: a cons whose hinted tail parks a pure head with `%6` (0) or without (1), a
+pure tail (2), both parts hinted (3), another cons (4), not a cons (5). -/
+def consK (nm : Nomm) : Nat := match nm with
+  | Nomm.cons p q =>
+    if hinted cxEnv.cod q == some true && p.pure then (if sixCount p != 0 then 0 else 1)
+    else if q.pure then 2 else if hinted cxEnv.cod q == some true && hinted cxEnv.cod p == some true then 3 else 4
+  | _ => 5
+-- the map: both halves, a `%10` part, a `%7`'s first part, elsewhere, by `consK`
+#guard [1, 2, 3, 4].map (fun c => BakeRun.tally ((outH.filter (cat · == c)).map consK)) =
+  [[27, 0, 0, 1677, 0, 79, 0], [189, 0, 0, 0, 0, 525, 0], [108, 0, 0, 0, 0, 186, 0], [837, 0, 0, 0, 0, 162, 0]]
 -- the flat-results clause, EXECUTED: the result under `%done` is flat at all 1,869 harness nomms of `flatKB`
 def flatDone (nm : Nomm) : Bool :=
   match runLC (S := LS) (Map := FM) cxEnv Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
