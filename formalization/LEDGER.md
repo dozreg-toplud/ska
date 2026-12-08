@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG`'s `meanBond`, `forkSure`, `rst` THEOREMS (track O51m, 2026-12-09, continuation of O51l,
+  `reports-2026-12-09/track-O51m.md`; e91af182 .. 5820170d).  New `Ska/DFEndBond.lean`: `dfGS_newBond` (`+soft-new` then
+  `+soft-bond` with any entry fields, for `tailBondS`'s soft path too) and `dfGS_meanBond` its instance, under ONE premise
+  `FreshT` (no block jumps to the prologue hop `prol`, no lower element targets it; run fact, EXECUTED 357/357 `%mean`
+  soft bonds, `DFOrph` / `DFSt` before and after).  New `Ska/DFEndFork.lean`: `dfGS_forkSure` directly (the join's
+  parameters define old tree registers, so neither `dfG_neutral` nor `dfG_emitTop` fits), premise `hent` (EXECUTED
+  616/616).  `dfGS_rst` (no premise: `DFG` / `DFSide` never read the ghost), `DFSide.congr`.  `DFG` theorems now: copy,
+  copyAll, split, into, mede, kerf, lazyShut, collapse, meanBond, forkSure, rst; open: fork (TESTED 158/158), hopJoin
+  (`DFOrph` after it 263/263; 'both kids' targets are entries' FALSE at 8 of 263), leaf, sect, tail, forl, sameS.
+  Axioms [propext, Classical.choice, Quot.sound].
 - F1 AT THE FINAL PASS; THE SIX STATE FACTS EXECUTED AND DERIVED (track S9, 2026-12-09, continuation of S8,
   `reports-2026-12-09/track-S9.md`; 03addd30 .. 27e0350f).  EXECUTED (`softrun.py --falls --state`, tally in
   `tools/hoon/softrun.txt`): the six facts of `fallRun_of` before and after `+coerce-soft` at every pessimized finish, the
