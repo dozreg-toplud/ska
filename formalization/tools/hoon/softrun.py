@@ -17,6 +17,8 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
                      `Raw.trOp`) in its RAW n-ary and whole-subject straights (`nary.cache`,
                      `mono.cache`, before `+optimize`): the premise `SoftNoTr` of
                      `Glue/SoftContractNoTr.lean` executed; `softrun.py --sum-notr out.txt`
+      [--skip FILE]  (track S3) with --hint: skip the bells whose mug (`0x..` as printed) is a line of
+                     FILE (to resume a run cut by its timeout: the mugs of its `[%xt ..]` lines)
   softrun.py --sum out.txt [-v] [--hint]
                                     the table per kind of bell, and every difference (--hint: a
                                     pessimized bell with soft entries is the kind `pess-soft`)
@@ -706,7 +708,7 @@ NOTR = HINT.replace('?.  hin  $(keys t.keys)\n', '''=/  ntr
 =/  rn=(unit straight)  (~(get by nary.cache.state) b)
 =/  rm=(unit straight)  (~(get by mono.cache.state) b)
 ~&  [%xnotr nam.i.cases `@ux`(mug b) hin (ntr rn) (ntr rm) ?=(^ rn) ?=(^ rm)]
-$(keys t.keys)
+?:  =(0 0)  $(keys t.keys)
 ''')
 
 
@@ -738,7 +740,7 @@ def lib(brk):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=()):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
@@ -754,7 +756,8 @@ def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False):
     px = set(POOLX.get(w, '~') for w in which)
     assert len(px) == 1, 'sets with different pools'
     drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop()).replace('PREHERE', pre)
-    drv = drv.replace('HINTHERE', NOTR if notr else HINT if hint else '')
+    sk = ('?:  (~(has in (silt `(list @)`~[%s])) (mug b))  $(keys t.keys)\n' % ' '.join(skip)) if skip else ''
+    drv = drv.replace('HINTHERE', NOTR if notr else sk + HINT if hint else '')
     open(os.path.join(out, 'ck.hoon'), 'w').write(hd + drv)
     print('%d cases' % len(parts))
 
@@ -923,4 +926,7 @@ if __name__ == '__main__':
     pre = ''
     if '--pre' in sys.argv:
         pre = open(sys.argv[sys.argv.index('--pre') + 1]).read()
-    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv)
+    skip = ()
+    if '--skip' in sys.argv:
+        skip = [l.strip() for l in open(sys.argv[sys.argv.index('--skip') + 1]) if l.strip()]
+    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip)
