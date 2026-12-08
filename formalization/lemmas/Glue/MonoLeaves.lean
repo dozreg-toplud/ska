@@ -216,7 +216,7 @@ ask.  The certificate (`PoisAnn`, track H5) allows the `~` that `+sect` passes: 
 structure EntryFacts (c : Straight (TreapMap mugF)) : Prop where
   trimBr : ∃ K, Opt.TrimBr c.blocks K
   readsIn : Compiler.ReadsIn c.nargs c.blocks
-  poisAnn : ∃ W, PoisAnn c.blocks W
+  poisAnn : ∃ W, PoisAnn (HoonMap.get c.blocks) W
   celAnn : ∃ K, CelAnn c.blocks K
 
 /-- **Named premise (EXECUTED, `checks/Glue/MonoLeavesCheck.lean`)**: `EntryFacts` of every

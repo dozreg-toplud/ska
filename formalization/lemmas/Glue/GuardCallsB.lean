@@ -39,7 +39,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] {nn : Bool}
 
 /-! ## The class -/
 
@@ -122,8 +122,8 @@ def RS {α : Type} (r0 : Nat) (Q : Nat → α → Prop) (m : CM Map α) : Prop :
   ∀ (g : Comp.Gen Map) x g', r0 ≤ g.re → m g = some (x, g') → Q g'.re x
 
 theorem KPA.andR {α : Type} {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {P : (Nat → Nat → Prop) → Nat → Nat → α → Prop}
-    {Q : Nat → α → Prop} {m : CM Map α} (h : KPA K0 b0 r0 P m) (hq : RS r0 Q m) :
-    KPA K0 b0 r0 (fun K b r x => P K b r x ∧ Q r x) m := by
+    {Q : Nat → α → Prop} {m : CM Map α} (h : KPA nn K0 b0 r0 P m) (hq : RS r0 Q m) :
+    KPA nn K0 b0 r0 (fun K b r x => P K b r x ∧ Q r x) m := by
   constructor
   intro K g x g' hI h0 hX e
   obtain ⟨K', hI', X, p⟩ := h.k K g x g' hI h0 hX e
@@ -133,17 +133,17 @@ theorem KPA.andR {α : Type} {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {P : (Nat
 
 /-- **A run keeps `InvA` and returns `RN`** for every goal with `FL` jumps
 whose lazy has `DN` entries. -/
-def RunG (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+def RunG (nn : Bool) (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
   ∀ (K0 : Nat → Nat → Prop) b0 r0 (goal : CGoalL S) region, GFL K0 b0 goal → GD r0 goal →
-    KPA K0 b0 r0 RN (run goal region)
+    KPA nn K0 b0 r0 RN (run goal region)
 
 /-- **`+kerf` in the middle of a run**, for a `nex` with `FL` labels and
 `DN` entries: it keeps `InvA` and returns an `FL` block and a register
 below `re`. -/
-def KerfG (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] : Prop :=
+def KerfG (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] (nn : Bool) : Prop :=
   ∀ K0 b0 r0 (nex : NextL S), FL K0 b0 nex.th.there → JOK nex.th → LzL (FL K0 b0) nex.laz →
     LzS (DN r0) nex.laz →
-    KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.1 ∧ x.2 < r) (kerf nex : CM Map (Nat × Nat))
+    KPA nn K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.1 ∧ x.2 < r) (kerf nex : CM Map (Nat × Nat))
 
 /-- **The mid-run fact (owed by track D)**: a run of the class from a goal
 whose lazy has `DN` entries at `re` returns such a lazy at its end; so do
@@ -163,10 +163,10 @@ namespace KPA
 
 variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
 
-theorem get' : KPA K0 b0 r0 (fun _ _ _ _ => True) (get : CM Map (Comp.Gen Map)) :=
+theorem get' : KPA nn K0 b0 r0 (fun _ _ _ _ => True) (get : CM Map (Comp.Gen Map)) :=
   same fun g x g' h => by rw [get_apply] at h; cases h; exact ⟨rfl, rfl, rfl, Nat.le_refl _⟩
 
-theorem proxy' (r o : Nat) : KPA K0 b0 r0 (fun _ _ _ _ => True) (proxy r o : CM Map Nat) :=
+theorem proxy' (r o : Nat) : KPA nn K0 b0 r0 (fun _ _ _ _ => True) (proxy r o : CM Map Nat) :=
   same fun g x g' h => by
     unfold proxy at h
     simp only at h
@@ -176,7 +176,7 @@ theorem proxy' (r o : Nat) : KPA K0 b0 r0 (fun _ _ _ _ => True) (proxy r o : CM 
       cases e; exact ⟨rfl, rfl, rfl, Nat.le_succ _⟩
 
 theorem sureRequireLook' (sur : Sure S) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (sureRequireLook sur : CM Map Need) :=
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (sureRequireLook sur : CM Map Need) :=
   same fun g x g' h => by
     obtain ⟨k, e⟩ := (sureRequireLook_spec h).gen
     have hl := (sureRequireLook_spec h).le
@@ -192,9 +192,9 @@ mutual
 sure need meets `Q`** (`Q` kept as `re` grows). -/
 theorem kpa_walkLazy {Q : Nat → Sure S → Prop} (hQ : ∀ r r' s, r ≤ r' → Q r s → Q r' s)
     {f : Nat → Sure S → CM Map Unit}
-    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → Q r0 s → KPA K0 b0 r0 (fun _ _ _ _ => True) (f o s))
+    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → Q r0 s → KPA nn K0 b0 r0 (fun _ _ _ _ => True) (f o s))
     {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (o : Nat) (l : Lazy S), FL K0 b0 o → LzL (FL K0 b0) l →
-    LzS (Q r0) l → KPA K0 b0 r0 (fun _ _ _ _ => True) (walkLazy f o l : CM Map Unit)
+    LzS (Q r0) l → KPA nn K0 b0 r0 (fun _ _ _ _ => True) (walkLazy f o l : CM Map Unit)
   | o, mk s fk bd, ho, hl, hs => by
     rw [walkLazy]
     obtain ⟨hlf, hlb⟩ := lzL_parts hl
@@ -210,10 +210,10 @@ theorem kpa_walkLazy {Q : Nat → Sure S → Prop} (hQ : ∀ r r' s, r ≤ r' �
 
 theorem kpa_walkForks {Q : Nat → Sure S → Prop} (hQ : ∀ r r' s, r ≤ r' → Q r s → Q r' s)
     {f : Nat → Sure S → CM Map Unit}
-    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → Q r0 s → KPA K0 b0 r0 (fun _ _ _ _ => True) (f o s))
+    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → Q r0 s → KPA nn K0 b0 r0 (fun _ _ _ _ => True) (f o s))
     {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (fk : List (ForkE S)), (∀ e ∈ fk, FkL K0 b0 e) →
     (∀ e ∈ fk, LzS (Q r0) e.1.2) → (∀ e ∈ fk, LzS (Q r0) e.2.2) →
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (walkForks f fk : CM Map Unit)
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (walkForks f fk : CM Map Unit)
   | [], _, _, _ => by rw [walkForks]; exact KPA.pure' fun _ _ _ _ => trivial
   | ((oy, y), (on, n)) :: rest, hl, hy, hn => by
     rw [walkForks]
@@ -228,9 +228,9 @@ theorem kpa_walkForks {Q : Nat → Sure S → Prop} (hQ : ∀ r r' s, r ≤ r' �
 
 theorem kpa_walkBonds {Q : Nat → Sure S → Prop} (hQ : ∀ r r' s, r ≤ r' → Q r s → Q r' s)
     {f : Nat → Sure S → CM Map Unit}
-    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → Q r0 s → KPA K0 b0 r0 (fun _ _ _ _ => True) (f o s))
+    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → Q r0 s → KPA nn K0 b0 r0 (fun _ _ _ _ => True) (f o s))
     {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (bd : List (Nat × Lazy S)), (∀ e ∈ bd, BdL K0 b0 e) →
-    (∀ e ∈ bd, LzS (Q r0) e.2) → KPA K0 b0 r0 (fun _ _ _ _ => True) (walkBonds f bd : CM Map Unit)
+    (∀ e ∈ bd, LzS (Q r0) e.2) → KPA nn K0 b0 r0 (fun _ _ _ _ => True) (walkBonds f bd : CM Map Unit)
   | [], _, _ => by rw [walkBonds]; exact KPA.pure' fun _ _ _ _ => trivial
   | (o, l) :: rest, hl, hs => by
     rw [walkBonds]
@@ -263,9 +263,9 @@ end
 /-- `+walk-lazy` of a gate that keeps `InvA` at every `FL` label (no
 condition on the sure need). -/
 theorem kpa_walkLazyT {f : Nat → Sure S → CM Map Unit}
-    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → KPA K0 b0 r0 (fun _ _ _ _ => True) (f o s))
+    (hf : ∀ (K0 : Nat → Nat → Prop) b0 r0 o s, FL K0 b0 o → KPA nn K0 b0 r0 (fun _ _ _ _ => True) (f o s))
     {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) (l : Lazy S) (ho : FL K0 b0 o) (hl : LzL (FL K0 b0) l) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (walkLazy f o l : CM Map Unit) :=
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (walkLazy f o l : CM Map Unit) :=
   kpa_walkLazy (Q := fun _ _ => True) (fun _ _ _ _ h => h) (fun K0 b0 r0 o s ho _ => hf K0 b0 r0 o s ho)
     o l ho hl (lzS_true l)
 

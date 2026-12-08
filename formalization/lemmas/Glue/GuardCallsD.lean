@@ -32,10 +32,10 @@ namespace Glue
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 theorem kpa_copyNeed {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (a b : Need) (ops : List Pole), NoSplit ops →
-    KPA K0 b0 r0 (fun _ _ _ (x : Need × List Pole) => NoSplit x.2) (copyNeed a b ops : CM Map (Need × List Pole))
+    KPA nn K0 b0 r0 (fun _ _ _ (x : Need × List Pole) => NoSplit x.2) (copyNeed a b ops : CM Map (Need × List Pole))
   | Need.none, _, _, h => by rw [copyNeed]; exact KPA.pure' fun _ _ _ _ => h
   | Need.this _, Need.none, _, h => by rw [copyNeed] <;> first | exact KPA.pure' fun _ _ _ _ => h | nofun
   | Need.pair _ _, Need.none, _, h => by rw [copyNeed] <;> first | exact KPA.pure' fun _ _ _ _ => h | nofun
@@ -99,7 +99,7 @@ theorem forall_append {α : Type} {P : α → Prop} {l1 l2 : List α} (h1 : ∀ 
 mutual
 theorem kpa_copyLazyL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) : ∀ (a c : Lazy S), FL K0 b0 o →
     LzL (FL K0 b0) a → LzL (FL K0 b0) c →
-    KPA K0 b0 r0 (fun K bo _ (l : Lazy S) => LzL (FL K bo) l) (copyLazyL o a c : CM Map (Lazy S))
+    KPA nn K0 b0 r0 (fun K bo _ (l : Lazy S) => LzL (FL K bo) l) (copyLazyL o a c : CM Map (Lazy S))
   | mk s1 f1 b1, mk s2 f2 b2, ho, ha, hc => by
     rw [copyLazyL]
     obtain ⟨af, ab⟩ := lzL_parts ha
@@ -133,7 +133,7 @@ theorem kpa_copyLazyL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) : ∀ 
 
 theorem kpa_mergeForks {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (idx : Map (ForkE S)) : ∀ (l : List (ForkE S)),
     (∀ k v, HoonMap.get idx k = some v → FkL K0 b0 v) → (∀ e ∈ l, FkL K0 b0 e) →
-    KPA K0 b0 r0 (fun K bo _ (r : List (ForkE S)) => ∀ e ∈ r, FkL K bo e) (mergeForks idx l : CM Map (List (ForkE S)))
+    KPA nn K0 b0 r0 (fun K bo _ (r : List (ForkE S)) => ∀ e ∈ r, FkL K bo e) (mergeForks idx l : CM Map (List (ForkE S)))
   | [], _, _ => by rw [mergeForks]; exact KPA.pure' fun _ _ _ _ e he => absurd he List.not_mem_nil
   | ((oy, y), (on, n)) :: rest, hi, hl => by
     rw [mergeForks]
@@ -159,7 +159,7 @@ theorem kpa_mergeForks {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (idx : Map (For
 
 theorem kpa_mergeBonds {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S)),
     (∀ k v, HoonMap.get idx k = some v → BdL K0 b0 v) → (∀ e ∈ l, BdL K0 b0 e) →
-    KPA K0 b0 r0 (fun K bo _ (r : List (Nat × Lazy S)) => ∀ e ∈ r, BdL K bo e)
+    KPA nn K0 b0 r0 (fun K bo _ (r : List (Nat × Lazy S)) => ∀ e ∈ r, BdL K bo e)
       (mergeBonds idx l : CM Map (List (Nat × Lazy S)))
   | [], _, _ => by rw [mergeBonds]; exact KPA.pure' fun _ _ _ _ e he => absurd he List.not_mem_nil
   | (ob, l) :: rest, hi, hl => by
@@ -189,7 +189,7 @@ theorem RN.up {K K' : Nat → Nat → Prop} {b r b' r' rr : Nat} {n : NextL S} (
 
 /-- **`+copy`.** -/
 theorem kpa_copyL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {first : NextL S} {second : Lazy S} (h1 : RN K0 b0 r0 first)
-    (h2 : LzL (FL K0 b0) second) : KPA K0 b0 r0 RN (copyL first second : CM Map (NextL S)) := by
+    (h2 : LzL (FL K0 b0) second) : KPA nn K0 b0 r0 RN (copyL first second : CM Map (NextL S)) := by
   unfold copyL
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simpa [getJmps] using h1.2.1)) (by simpa [getJmps] using h1.1))
     fun o K1 bb1 r1 X1 ho => ?_
@@ -197,7 +197,7 @@ theorem kpa_copyL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {first : NextL S} {s
   exact KPA.pure' fun K b r X => ⟨(ho.up X2).up X, jok_jmp0 _, hl.up X⟩
 
 theorem kpa_setTag {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) (region : List Nat) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (setTag o region : CM Map Unit) :=
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (setTag o region : CM Map Unit) :=
   KPA.same fun g x g' h => by
     cases h
     split <;> exact ⟨rfl, rfl, rfl, Nat.le_refl _⟩
@@ -205,7 +205,7 @@ theorem kpa_setTag {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) (region :
 /-- **`+past`.** -/
 theorem kpa_pastL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Option Bool) {nex : NextL S}
     (h : RN K0 b0 r0 nex) (nom : Nomm) (region : List Nat) :
-    KPA K0 b0 r0 RN (pastL cod nex nom region : CM Map (NextL S)) := by
+    KPA nn K0 b0 r0 RN (pastL cod nex nom region : CM Map (NextL S)) := by
   unfold pastL
   split
   · exact KPA.pure' fun K b r X => h.up X r
@@ -227,7 +227,7 @@ theorem kpa_pastL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Opti
 
 /-- **`+need-ord-alloc-regs`** takes registers only. -/
 theorem kpa_needOrd {K0 : Nat → Nat → Prop} {b0 r0 : Nat} :
-    ∀ ord : NeedOrd, KPA K0 b0 r0 (fun _ _ _ _ => True) (needOrdAllocRegs ord : CM Map Need)
+    ∀ ord : NeedOrd, KPA nn K0 b0 r0 (fun _ _ _ _ => True) (needOrdAllocRegs ord : CM Map Need)
   | NeedOrd.none => by rw [needOrdAllocRegs]; exact KPA.pure' fun _ _ _ _ => trivial
   | NeedOrd.this => by
     rw [needOrdAllocRegs]; exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
@@ -243,8 +243,8 @@ theorem kpa_needOrd {K0 : Nat → Nat → Prop} {b0 r0 : Nat} :
 /-! ## The direct call -/
 
 /-- **A run keeps `InvA` and returns `RN`** for every goal meeting `GFL`. -/
-def RunA (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
-  ∀ (K0 : Nat → Nat → Prop) b0 r0 (goal : CGoalL S) region, GFL K0 b0 goal → KPA K0 b0 r0 RN (run goal region)
+def RunA (nn : Bool) (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+  ∀ (K0 : Nat → Nat → Prop) b0 r0 (goal : CGoalL S) region, GFL K0 b0 goal → KPA nn K0 b0 r0 RN (run goal region)
 
 theorem gfl_next {K : Nat → Nat → Prop} {b : Nat} {laz : Lazy S} {th : Jmp} (h1 : FL K b th.there) (h2 : JOK th)
     (h3 : LzL (FL K b) laz) : GFL K b (CGoalL.next laz th) := ⟨h1, h2, h3⟩
@@ -252,9 +252,9 @@ theorem gfl_next {K : Nat → Nat → Prop} {b : Nat} {laz : Lazy S} {th : Jmp} 
 /-- The tail of the direct call: the formula part, `+past`, the subject part,
 `+copy`. -/
 theorem kpa_callTail {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Option Bool)
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunA rp) (hq : RunA rq) (p q : Nomm) (region : List Nat)
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunA nn rp) (hq : RunA nn rq) (p q : Nomm) (region : List Nat)
     (laz : Lazy S) (th : Jmp) (hth : FL K0 b0 th.there) (hj : JOK th) (hl : LzL (FL K0 b0) laz) :
-    KPA K0 b0 r0 RN (do
+    KPA nn K0 b0 r0 RN (do
       let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
         else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
       let nexFol ← pastL cod nexFol p region
@@ -270,19 +270,19 @@ theorem kpa_callTail {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → O
 
 /-- **The direct call with `mono` `&` keeps `InvA`**, given its two parts'
 runs and `+kerf`. -/
-theorem kpa_callDM (hk : KerfA S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : RunA rp) (hq : RunA rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+theorem kpa_callDM (hk : KerfA S Map nn) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunA nn rp) (hq : RunA nn rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (region : List Nat) :
-    KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+    KPA nn K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
   have hpath : ∀ (key' : Option Noun) (bNed : NeedOrd),
-      KPA K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
+      KPA nn K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
     intro key' bNed
     unfold callPathDM
     refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
     refine KPA.bind' (kpa_monoBlocks hk bl key' subNed (hg.up X1)) fun x K2 bb2 r2 X2 hx => ?_
     rcases x with ⟨sp, cb⟩
     exact kpa_callTail env.cod hp hq p q region _ (jmp0 cb) hx (jok_jmp0 _) (lzL_ofSure _ _)
-  have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
+  have hnone : KPA nn K0 b0 r0 RN (match key, env.ring bl, env.need bl with
       | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
       | some k, _, need =>
         match memoNeed (some k) need with
@@ -309,8 +309,8 @@ theorem kpa_callDM (hk : KerfA S Map) (env : CallEnv) {rp rq : CGoalL S → List
 /-! ## The top of a run -/
 
 /-- **The empty state meets `InvA` with no annotation.** -/
-theorem invA_gen0 : InvA (fun _ _ => False) (gen0 : Comp.Gen Map) where
-  ok := ⟨fun o b hb => by simp [gen0, HoonMap.get_empty] at hb, fun _ _ _ _ hk => hk.elim, fun _ hk => hk,
+theorem invA_gen0 : InvA nn (fun _ _ => False) (gen0 : Comp.Gen Map) where
+  ok := ⟨fun _ o b hb => by simp [gen0, HoonMap.get_empty] at hb, fun _ _ _ _ hk => hk.elim, fun _ hk => hk,
     fun _ _ _ _ _ _ hk => hk.elim, fun o b hb => by simp [gen0, HoonMap.get_empty] at hb⟩
   drop := rfl
   below := fun o b hb => by simp [gen0, HoonMap.get_empty] at hb
@@ -319,8 +319,8 @@ theorem invA_gen0 : InvA (fun _ _ => False) (gen0 : Comp.Gen Map) where
 /-- **What `RunA` gives of the top run** (`finishLUCM` runs `runLCM env true`
 under `%done` from `gen0`): an annotation `K` with `InvA K` at its end and a
 result jump at an `FL` label. -/
-theorem runA_top {run : CGoalL S → List Nat → CM Map (NextL S)} (h : RunA run) {nex : NextL S}
-    {g1 : Comp.Gen Map} (e : run CGoalL.done [] gen0 = some (nex, g1)) : ∃ K, InvA K g1 ∧ RN K g1.bo g1.re nex := by
+theorem runA_top {run : CGoalL S → List Nat → CM Map (NextL S)} (h : RunA nn run) {nex : NextL S}
+    {g1 : Comp.Gen Map} (e : run CGoalL.done [] gen0 = some (nex, g1)) : ∃ K, InvA nn K g1 ∧ RN K g1.bo g1.re nex := by
   obtain ⟨K', hI, -, hR⟩ := (h (fun _ _ => False) 1 0 CGoalL.done [] trivial).k _ gen0 nex g1 invA_gen0
     (by simp [gen0]) (XB.refl _ _ _) e
   exact ⟨K', hI, hR⟩

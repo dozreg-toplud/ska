@@ -39,9 +39,11 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-! ## `+chase` -/
 
 open Lean.Order in
-/-- **What holds of a jump and of the hop of every block holds of its chase.** -/
-theorem chase_keeps (bs : Map Blob) (br : Bool) (P : Jmp → Prop)
-    (h : ∀ k b t, HoonMap.get bs k = some b → b.fin = Termin.hop t → P t) :
+/-- **A property carried along a chase** from the jump into each bypassed block (no argument) to the
+block's hop (track H6; `chase_keeps` is the case where the step ignores the jump). -/
+theorem chase_step (bs : Map Blob) (br : Bool) (P : Jmp → Prop)
+    (h : ∀ j b t, HoonMap.get bs j.there = some b → bypassable br b = true → j.args = [] → b.fin = Termin.hop t →
+      P j → P t) :
     ∀ j j', chase bs br j = some j' → P j → P j' := by
   refine chase.fixpoint_induct bs br (fun f => ∀ j j', f j = some j' → P j → P j') ?_ ?_
   · exact admissible_pi_apply _ (fun j => admissible_pi _ (fun j' => Option.admissible_eq_some _ j'))
@@ -51,11 +53,19 @@ theorem chase_keeps (bs : Map Blob) (br : Bool) (P : Jmp → Prop)
     split at hf
     · rename_i t ht
       split at hf
-      · split at hf
-        · exact ih t j' hf (h _ _ _ hb ht)
+      · rename_i hby
+        split at hf
+        · rename_i ha
+          exact ih t j' hf (h j b t hb hby ha ht hj)
         · cases hf
       · cases hf; exact hj
     · cases hf; exact hj
+
+/-- **What holds of a jump and of the hop of every block holds of its chase.** -/
+theorem chase_keeps (bs : Map Blob) (br : Bool) (P : Jmp → Prop)
+    (h : ∀ k b t, HoonMap.get bs k = some b → b.fin = Termin.hop t → P t) :
+    ∀ j j', chase bs br j = some j' → P j → P j' :=
+  chase_step bs br P fun _ b t hb _ _ ht _ => h _ b t hb ht
 
 /-- The jumps of a chased end are chased jumps of the end, renamed. -/
 theorem chaseFin_jmps {bs : Map Blob} {f : Nat → Nat} {fin fin' : Termin} (hc : chaseFin bs f fin = some fin') :

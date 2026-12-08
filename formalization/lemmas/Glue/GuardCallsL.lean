@@ -30,7 +30,7 @@ namespace Glue
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
 /-! ## Blocks -/
 
@@ -38,7 +38,7 @@ section
 variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
 
 theorem kpa_doneBlocks :
-    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.1 ∧ FL K bo x.2) (doneBlocks : CM Map (Nat × Nat)) := by
+    KPA nn K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.1 ∧ FL K bo x.2) (doneBlocks : CM Map (Nat × Nat)) := by
   unfold doneBlocks
   refine KPA.bind' KPA.re' fun _ K1 b1 r1 X1 _ => KPA.bind' KPA.re' fun _ K2 b2 r2 X2 _ => ?_
   refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps])) (by simp [getJmps]))
@@ -48,7 +48,7 @@ theorem kpa_doneBlocks :
   exact KPA.pure' fun K b r X => ⟨(h0.up X4).up X, h1.up X⟩
 
 theorem kpa_forl (r o : Nat) (ho : FL K0 b0 o) :
-    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.1 ∧ FL K bo x.2) (forl r o : CM Map (Nat × Nat)) := by
+    KPA nn K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.1 ∧ FL K bo x.2) (forl r o : CM Map (Nat × Nat)) := by
   unfold forl
   refine KPA.bind' KPA.re' fun _ K1 b1 r1 X1 _ => KPA.bind' KPA.re' fun _ K2 b2 r2 X2 _ => ?_
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps, jok_jmp0])) ?_) fun barg K3 b3 r3 X3 hbarg => ?_
@@ -59,21 +59,21 @@ theorem kpa_forl (r o : Nat) (ho : FL K0 b0 o) :
   · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hbarg.up X4
   exact KPA.pure' fun K b r X => ⟨(h0.up X5).up X, h1.up X⟩
 
-theorem kpa_bombL (miss : Option Nat) : KPA K0 b0 r0 RN (bombL miss : CM Map (NextL S)) := by
+theorem kpa_bombL (miss : Option Nat) : KPA nn K0 b0 r0 RN (bombL miss : CM Map (NextL S)) := by
   unfold bombL
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps])) (by simp [getJmps])) fun o K1 b1 r1 X1 ho => ?_
   exact KPA.pure' fun K b r X => ⟨ho.up X, jok_jmp0 _, lzL_ofSure _ _⟩
 
 /-! ## The needs -/
 
-theorem kpa_must (ned : Need) : KPA K0 b0 r0 (fun _ _ _ _ => True) (must ned : CM Map (Nat × Need)) := by
+theorem kpa_must (ned : Need) : KPA nn K0 b0 r0 (fun _ _ _ _ => True) (must ned : CM Map (Nat × Need)) := by
   unfold must
   split <;> first
     | exact KPA.pure' fun _ _ _ _ => trivial
     | exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
 
 theorem kpa_splitNeed (ned : Need) (o : Nat) (ho : FL K0 b0 o) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (splitNeed ned o : CM Map (Need × Need)) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (splitNeed ned o : CM Map (Need × Need)) := by
   unfold splitNeed
   split
   · exact KPA.pure' fun _ _ _ _ => trivial
@@ -86,7 +86,7 @@ theorem kpa_splitNeed (ned : Need) (o : Nat) (ho : FL K0 b0 o) :
         fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
 
 theorem kpa_splitSure (sur : Sure S) (o : Nat) (ho : FL K0 b0 o) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (splitSure sur o : CM Map (Sure S × Sure S)) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (splitSure sur o : CM Map (Sure S × Sure S)) := by
   constructor
   intro K g x g1 hI h0 hX h
   unfold splitSure at h
@@ -101,7 +101,7 @@ end
 
 theorem kpa_intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
     (K0 : Nat → Nat → Prop) (b0 r0 : Nat), FL K0 b0 o → NoSplit ops →
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
   intro axe
   induction axe using Nat.strongRecOn with
   | _ axe ih =>
@@ -122,13 +122,13 @@ section
 variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
 
 theorem kpa_intoNeed (axe : Nat) (ned : Need) (o : Nat) (ho : FL K0 b0 o) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (intoNeed axe ned o : CM Map (Need × Need)) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoNeed axe ned o : CM Map (Need × Need)) := by
   unfold intoNeed
   exact KPA.ite' _ (fun _ => KPA.fail) fun _ => KPA.ite' _ (fun _ => KPA.pure' fun _ _ _ _ => trivial)
     fun _ => kpa_intoLoop _ _ _ _ _ _ _ _ ho noSplit_nil
 
 theorem kpa_intoSure (axe : Nat) (sur : Sure S) (o : Nat) (ho : FL K0 b0 o) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (intoSure axe sur o : CM Map (Sure S × Sure S)) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoSure axe sur o : CM Map (Sure S × Sure S)) := by
   constructor
   intro K g x g1 hI h0 hX h
   unfold intoSure at h
@@ -140,7 +140,7 @@ theorem kpa_intoSure (axe : Nat) (sur : Sure S) (o : Nat) (ho : FL K0 b0 o) :
   exact ⟨K', hI', X', trivial⟩
 
 theorem kpa_crashNeed (o : Nat) (ho : FL K0 b0 o) (atom : Sum Nat Nat) (ned : Need) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (crashNeed o atom ned : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (crashNeed o atom ned : CM Map Unit) := by
   unfold crashNeed
   split
   · exact KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl (noSplit_imms _ _))) ho
@@ -150,7 +150,7 @@ theorem kpa_crashNeed (o : Nat) (ho : FL K0 b0 o) (atom : Sum Nat Nat) (ned : Ne
 end
 
 theorem kpa_medeLoop {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) : ∀ (som : Noun) (ned : Need), FL K0 b0 o →
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (medeLoop o som ned : CM Map Unit)
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (medeLoop o som ned : CM Map Unit)
   | _, Need.none, ho => by rw [medeLoop]; exact KPA.pure' fun _ _ _ _ => trivial
   | _, Need.this _, ho => by
     rw [medeLoop]; exact KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl noSplit_nil)) ho
@@ -170,7 +170,7 @@ variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
 
 /-- **`+mede`**: the block it returns is `FL`. -/
 theorem kpa_medeL {th : Jmp} (h1 : FL K0 b0 th.there) (h2 : JOK th) (som : Noun) {laz : Lazy S}
-    (hl : LzL (FL K0 b0) laz) : KPA K0 b0 r0 (fun K bo _ o => FL K bo o) (medeL th som laz : CM Map Nat) := by
+    (hl : LzL (FL K0 b0) laz) : KPA nn K0 b0 r0 (fun K bo _ o => FL K bo o) (medeL th som laz : CM Map Nat) := by
   unfold medeL
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simpa [getJmps] using h2)) (by simpa [getJmps] using h1))
     fun o K1 b1 r1 X1 ho => ?_
@@ -182,7 +182,7 @@ theorem kpa_medeL {th : Jmp} (h1 : FL K0 b0 th.there) (h2 : JOK th) (som : Noun)
   exact KPA.pure' fun K b r X => ((ho.up X2).up X3).up X
 
 theorem kpa_collapseGate (r o oLaz : Nat) (ho : FL K0 b0 oLaz) (sur : Sure S) :
-    KPA K0 b0 r0 (fun _ _ _ _ => True) (collapseGate r o oLaz sur : CM Map Unit) := by
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (collapseGate r o oLaz sur : CM Map Unit) := by
   unfold collapseGate
   refine KPA.bind' (KPA.sureRequireLook' _) fun ned K1 b1 r1 X1 _ => ?_
   have ho1 := ho.up X1
@@ -202,7 +202,7 @@ theorem lzL_resure {P : Nat → Prop} {l : Lazy S} (s' : Sure S) (h : LzL P l) :
 
 /-- **`+collapse-lazy-atom`**: the block it returns is `FL`. -/
 theorem kpa_collapseLazyAtomL {nex : NextL S} (h : RN K0 b0 r0 nex) :
-    KPA K0 b0 r0 (fun K bo _ (a : Option (Nat × Nat)) => ∀ x, a = some x → FL K bo x.2)
+    KPA nn K0 b0 r0 (fun K bo _ (a : Option (Nat × Nat)) => ∀ x, a = some x → FL K bo x.2)
       (collapseLazyAtomL nex : CM Map (Option (Nat × Nat))) := by
   unfold collapseLazyAtomL
   refine KPA.ite' _ (fun _ => KPA.fail) fun _ => ?_
@@ -253,7 +253,7 @@ theorem BdP.up {K K' : Nat → Nat → Prop} {b r b' r' : Nat} {x : List (Nat ×
 mutual
 theorem kpa_splitLoop {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (l : Lazy S) (o : Nat), FL K0 b0 o →
     LzL (FL K0 b0) l →
-    KPA K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2)
+    KPA nn K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2)
       (splitLoop l o : CM Map (Lazy S × Lazy S))
   | mk s f b, o, ho, hl => by
     rw [splitLoop]
@@ -271,7 +271,7 @@ theorem kpa_splitLoop {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (l : Lazy 
         lzL_lazyPrune (lzL_of_parts (fun e he => (hy3.2 e he).up X) fun e he => (hz.2 e he).up X)⟩
 
 theorem kpa_splitForks {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (f : List (ForkE S)), (∀ e ∈ f, FkL K0 b0 e) →
-    KPA K0 b0 r0 (fun K bo _ x => FkP K bo x) (splitForks f : CM Map (List (ForkE S) × List (ForkE S)))
+    KPA nn K0 b0 r0 (fun K bo _ x => FkP K bo x) (splitForks f : CM Map (List (ForkE S) × List (ForkE S)))
   | [], _ => by
     rw [splitForks]
     exact KPA.pure' fun _ _ _ _ => ⟨fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil⟩
@@ -297,7 +297,7 @@ theorem kpa_splitForks {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (f : List
         · exact (hd.2 e he).up X⟩
 
 theorem kpa_splitBonds {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (b : List (Nat × Lazy S)), (∀ e ∈ b, BdL K0 b0 e) →
-    KPA K0 b0 r0 (fun K bo _ x => BdP K bo x) (splitBonds b : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
+    KPA nn K0 b0 r0 (fun K bo _ x => BdP K bo x) (splitBonds b : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
   | [], _ => by
     rw [splitBonds]
     exact KPA.pure' fun _ _ _ _ => ⟨fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil⟩
@@ -324,7 +324,7 @@ end
 mutual
 theorem kpa_intoLoopL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (axe : Nat) : ∀ (l : Lazy S) (o : Nat), FL K0 b0 o →
     LzL (FL K0 b0) l →
-    KPA K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2)
+    KPA nn K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2)
       (intoLoopL axe l o : CM Map (Lazy S × Lazy S))
   | mk s f b, o, ho, hl => by
     rw [intoLoopL]
@@ -343,7 +343,7 @@ theorem kpa_intoLoopL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (axe : Nat) : �
 
 theorem kpa_intoForks {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (axe : Nat) : ∀ (f : List (ForkE S)),
     (∀ e ∈ f, FkL K0 b0 e) →
-    KPA K0 b0 r0 (fun K bo _ x => FkP K bo x) (intoForks axe f : CM Map (List (ForkE S) × List (ForkE S)))
+    KPA nn K0 b0 r0 (fun K bo _ x => FkP K bo x) (intoForks axe f : CM Map (List (ForkE S) × List (ForkE S)))
   | [], _ => by
     rw [intoForks]
     exact KPA.pure' fun _ _ _ _ => ⟨fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil⟩
@@ -370,7 +370,7 @@ theorem kpa_intoForks {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (axe : Nat) : �
 
 theorem kpa_intoBonds {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (axe : Nat) : ∀ (b : List (Nat × Lazy S)),
     (∀ e ∈ b, BdL K0 b0 e) →
-    KPA K0 b0 r0 (fun K bo _ x => BdP K bo x) (intoBonds axe b : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
+    KPA nn K0 b0 r0 (fun K bo _ x => BdP K bo x) (intoBonds axe b : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
   | [], _ => by
     rw [intoBonds]
     exact KPA.pure' fun _ _ _ _ => ⟨fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil⟩
@@ -399,7 +399,7 @@ variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
 
 /-- **`+split`**: the two halves' labels and the new block are `FL`. -/
 theorem kpa_splitL {nex : NextL S} (h : RN K0 b0 r0 nex) :
-    KPA K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S × Nat) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2.1 ∧ FL K bo x.2.2)
+    KPA nn K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S × Nat) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2.1 ∧ FL K bo x.2.2)
       (splitL nex : CM Map (Lazy S × Lazy S × Nat)) := by
   unfold splitL
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simpa [getJmps] using h.2.1)) (by simpa [getJmps] using h.1))
@@ -410,7 +410,7 @@ theorem kpa_splitL {nex : NextL S} (h : RN K0 b0 r0 nex) :
 
 /-- **`+into`**: the two halves' labels and the new block are `FL`. -/
 theorem kpa_intoL {nex : NextL S} (h : RN K0 b0 r0 nex) (axe : Nat) :
-    KPA K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S × Nat) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2.1 ∧ FL K bo x.2.2)
+    KPA nn K0 b0 r0 (fun K bo _ (x : Lazy S × Lazy S × Nat) => LzL (FL K bo) x.1 ∧ LzL (FL K bo) x.2.1 ∧ FL K bo x.2.2)
       (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) := by
   unfold intoL
   refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simpa [getJmps] using h.2.1)) (by simpa [getJmps] using h.1))

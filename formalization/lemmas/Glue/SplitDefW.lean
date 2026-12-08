@@ -362,8 +362,8 @@ theorem nskEndC_plainD (env : CallEnv) : NskEndC S Map (runLCM env true Option.n
 /-- **The guard on `PlainDM`** (a THEOREM since track H3): `TopKerfA` (`topKerfA_lcm`, `PlainD` has no
 `%6`), `KeyUndefC` (`keyUndefC_plainD`), `NskEndC` (`nskEndC_plainD`). -/
 theorem guardMonoC_plainDM : GuardMonoC S Map PlainDM :=
-  fun env _ _ _ _ hp hs => guard_finishLUR ((topKerfA_lcm env).sub noSix_of_plainD)
-    (straightA_keys (keyUndefC_plainD env) (nskEndC_plainD env)) hp hs
+  fun env _ _ _ _ hp hs => (guard_finishLUR (nn := true) ((topKerfA_lcm env).sub noSix_of_plainD)
+    (straightA_keys (keyUndefC_plainD env) (nskEndC_plainD env)) hp hs).imp_left (· rfl)
 
 end Glue
 end SkaModel

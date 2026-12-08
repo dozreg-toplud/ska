@@ -108,9 +108,10 @@ def kIterA (blA : Array (Option Blob)) (preds : Array (List Nat)) : Nat → Arra
   | 0, K => K
   | f + 1, K => let K' := kStepA blA preds K; if K' == K then K else kIterA blA preds f K'
 
-/-- **An annotation for `TopKerfA` exists** at the state with blocks `bl`, start label `st`, `bo`. -/
-def invAB (bl : List (Nat × Blob)) (st bo : Nat) : Bool :=
-  if !(st < bo && !poisonL bl && bl.all (fun (o, b) => o < bo && (Opt.getJmps b.fin).all fun j => j.there < bo))
+/-- **An annotation for `TopKerfA nn` exists** at the state with blocks `bl`, start label `st`, `bo` (the
+clause "no jump passes `~`" only at `nn = true`, track H6). -/
+def invAB (nn : Bool) (bl : List (Nat × Blob)) (st bo : Nat) : Bool :=
+  if !(st < bo && (!nn || !poisonL bl) && bl.all (fun (o, b) => o < bo && (Opt.getJmps b.fin).all fun j => j.there < bo))
   then false else
   let U := (bl.flatMap fun (_, b) => b.body.filterMap EntryCheck.splitReg).eraseDups
   let blA : Array (Option Blob) := bl.foldl (fun a (o, b) => a.set! o (some b)) (Array.replicate bo Option.none)
@@ -140,20 +141,20 @@ def lcmAtA (nm : Nomm) : Option (List (Nat × Blob) × Nat × Nat) :=
     (kerf nex g1).map fun ((o, _), g2) => (Raw.blocksOf g2.blocks, o, g2.bo)
 
 /-- `[states, no code, no annotation]`. -/
-def tallyA (rs : List (Option (List (Nat × Blob) × Nat × Nat))) : List Nat :=
-  [rs.length, rs.countP (·.isNone), (rs.filterMap id).countP fun (bl, st, bo) => !invAB bl st bo]
+def tallyA (nn : Bool) (rs : List (Option (List (Nat × Blob) × Nat × Nat))) : List Nat :=
+  [rs.length, rs.countP (·.isNone), (rs.filterMap id).countP fun (bl, st, bo) => !invAB nn bl st bo]
 
 /-- Per table list: `tallyA` on all keys, on the hinted ones, on those with a `%6`. -/
 def tabTallyA (tabs : List (List Key)) : List Nat × List Nat × List Nat :=
   let ks := tabs.flatMap fun ks => ks.map fun k => (k.nm, lchAtA ks k)
-  (tallyA (ks.map (·.2)), tallyA ((ks.filter fun z => !z.1.noHint).map (·.2)),
-    tallyA ((ks.filter fun z => !Comp.noSix z.1).map (·.2)))
+  (tallyA true (ks.map (·.2)), tallyA true ((ks.filter fun z => !z.1.noHint).map (·.2)),
+    tallyA true ((ks.filter fun z => !Comp.noSix z.1).map (·.2)))
 
 -- `invAB` is not vacuous: an unguarded split at the start label, a split behind a plain hop from a block
 -- that writes the register, fail; the same split behind the yes-edge of `%clq` passes.
-#guard !invAB [(0, ⟨[], [Pole.hed 5 6], Termin.don 6⟩)] 0 1
-#guard !invAB [(0, ⟨[], [Pole.mov 7 5], Termin.hop ⟨[], 1⟩⟩), (1, ⟨[], [Pole.hed 5 6], Termin.don 6⟩)] 0 2
-#guard invAB [(0, ⟨[], [], Termin.clq 5 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [Pole.hed 5 6], Termin.don 6⟩),
+#guard !invAB true [(0, ⟨[], [Pole.hed 5 6], Termin.don 6⟩)] 0 1
+#guard !invAB true [(0, ⟨[], [Pole.mov 7 5], Termin.hop ⟨[], 1⟩⟩), (1, ⟨[], [Pole.hed 5 6], Termin.don 6⟩)] 0 2
+#guard invAB true [(0, ⟨[], [], Termin.clq 5 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [Pole.hed 5 6], Termin.don 6⟩),
   (2, ⟨[], [], Termin.bom Option.none⟩)] 0 3
 
 end Formalization.SkaModel.Glue.MonoLeavesGuardCheck
@@ -171,7 +172,7 @@ open Formalization.SkaModel.Raw.DireMapCheck
 -- TopKerfA (track H3): `[states, no code, no annotation]`.  AN ANNOTATION EXISTS EVERYWHERE: at `runLCM`
 -- (a theorem there, `topKerfA_lcm`: the sanity check of `invAB`) and at the hinted no-ring run of the 346
 -- table keys (71 hinted, 141 with a `%6`).
-#guard tallyA (dmNomms.map lcmAtA) == [7, 0, 0]
-#guard tallyA (enumDX.map lcmAtA) == [7920, 0, 0]
+#guard tallyA true (dmNomms.map lcmAtA) == [7, 0, 0]
+#guard tallyA true (enumDX.map lcmAtA) == [7920, 0, 0]
 #guard tabTallyA tabsR == ([105, 0, 0], [53, 0, 0], [39, 0, 0])
 #guard tabTallyA tabsT == ([241, 0, 0], [18, 0, 0], [102, 0, 0])
