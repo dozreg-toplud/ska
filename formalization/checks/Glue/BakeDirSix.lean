@@ -131,4 +131,37 @@ def contract (nms : List Nomm) :
   ([12384, 0, 0, 0, 0, 0, 0, 0, 0, 0], [12384, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1040, 5924, 1292, 4128, 0, 0, 0, 0, 0, 0],
    [455, 1865, 1292, 1032, 0, 0, 0, 0, 0, 0], [37152, 0, 0, 0, 0, 0, 0, 0, 0, 0], 7068, 668)
 
+/-! ## The `%7` row (B25's `restK` 0, 672 nomms): `p` a `%6` head at `q`'s results
+
+B25 7.2 asked whether `[7 p q]` with `p` a `sixHeadB` head can be restricted to `q`'s `this`-only results
+(where the head never forks).  TESTED: no.  Under `%done` none of the 672 `q`'s results is `this`-only;
+480 have an entry, where the head leaps 60, `+kerf`s 120 (`Comp.nextG7_sixKerf`) and FORKS 300; the
+other 192 results are entry-free (phase S).  At the 24 entry-free goals of `goals0`: leap 1,344, `+kerf`
+2,688, fork 6,720 (all at results with entries, none `this`-only), phase S 5,376 (entry-free).  So the row
+needs the head's fork at a goal with entries, as `ParkSix` does (the new tower's `%7` reads a re-pointed
+entry of `q`'s result through `FrontRG`, `Ska/CompGenSeven.lean`). -/
+
+/-- B25's `%7` row. -/
+def row7 : List Nomm := outJ.filter fun nm => cat nm != 0 && restK nm == 0
+
+/-- `p`'s first step at `q`'s result (`sixPath`), plus 10 when that result is not `this`-only, plus 20
+when it has no entry. -/
+def step7 (nm : Nomm) (goal : CGoalL LS) (g0 : Comp.Gen FM) : Nat :=
+  match nm with
+  | Nomm.n7 (Nomm.n6 _ a b) q =>
+    match runLC (S := LS) (Map := FM) cxEnv Option.none q goal [] g0 with
+    | some (nex, _) => sixPath nex.laz a b + (if thisOnly nex.laz then 0 else 10) +
+        (if (entries nex.laz).isEmpty then 20 else 0)
+    | none => 99
+  | _ => 98
+
+/-- The nonzero counts of the codes below 100. -/
+def tlPairs (l : List Nat) : List (Nat × Nat) :=
+  ((List.range 100).map fun c => (c, (l.filter (· == c)).length)).filter (·.2 != 0)
+
+#guard (row7.length, tlPairs (row7.map fun nm => step7 nm CGoalL.done gen0)) =
+  (672, [(10, 60), (11, 120), (12, 300), (33, 192)])
+#guard tlPairs (row7.flatMap fun nm => goals0.map fun (L, th, g) => step7 nm (CGoalL.next L th) g) =
+  [(10, 1344), (11, 2688), (12, 6720), (33, 5376)]
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
