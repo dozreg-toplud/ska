@@ -39,7 +39,9 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 `famB` of `checks/Ska/SectCondFamCheck.lean`; track U13: FALSE as quantified, its field `collapse` fails after
 `+collapse-lazy-atom` at a region head no tag holds, `checks/Ska/SectCondFamStep.lean`): the fields of `KUStepsGS` at `CondFam g0 rid laz0`,
 at the mark `condPd`, the `%6` branches of the run kind `Rk` (`Hr = True`), but the stack laws (`leap`, `drop`:
-`condFam_leap`, `condFam_drop`) and `tailBond`; and the unary run's call blocks (`mono`). -/
+`condFam_leap`, `condFam_drop`) and `tailBond`; and the unary run's call blocks (`mono`).  Track U14 (`Ska/CondFamStep.lean`, at the product with `DI`):
+`brn` PROVED at a goal with no tree (`condFam_brn`; FALSE as quantified at a `%next` goal), the neutral steps that
+write no `cond` entry PROVED (`condFam_neutral`, `kuStepsIS_condFam`; `same` itself admits `+proxy`, U13). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop
     extends KUStepsG S Map GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) (fun _ _ _ => True) true (some condPd) where
   sameS : ∀ Gs : List (GEl S (List Nat)),
@@ -113,7 +115,7 @@ theorem condFam_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map)
     (hx : GXl s.g.re (sarR laz)) : RunCondV s.g s'.g laz rid nex :=
   CondFam.runCondV ((kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
     (fun _ => kuStepsS dAx_noD) (gFam_condFam s.g rid laz) (h s.g rid laz).steps env snd (fun _ => false) q sup [] []
-    [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2 (condFam_start rfl) (gxd_of_gxl hx))
+    [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e).2.2.2.2 (condFam_start rfl fun e he => hl.2 e he) (gxd_of_gxl hx))
 
 /-- **`RunCondV` of a unary run** (track U12): `kur_runH` likewise, with the call blocks' `MonoKeep`. -/
 theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0)
@@ -125,7 +127,7 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
   exact CondFam.runCondV (s' := GenSf.ofGen s'.g) ((kur_runH (gFam_condFam s.g rid laz) (h s.g rid laz).steps
     (h s.g rid laz).mono (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
     (fun _ => kuStepsS dAx_noD) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] []
-    (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2 (condFam_start rfl) (gxd_of_gxl hx))
+    (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2 (condFam_start rfl fun e he => hl.2 e he) (gxd_of_gxl hx))
 
 /-- **`RunCondAt` on the n-ary side** (track U12): a theorem under `CondStepOpen` (EXECUTED; FALSE at
 `collapse` as quantified, track U13). -/

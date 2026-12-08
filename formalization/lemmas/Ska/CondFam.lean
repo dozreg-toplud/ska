@@ -69,9 +69,15 @@ def CondWhy (g0 : Comp.Gen Map) (laz0 : Lazy S) (Gs : List (GEl S (List Nat))) (
 /-- **The writers' clause of a run from `g0` in the region `rid :: _` for the goal tree `laz0`, over a goal stack**
 (track U12, U11 7.2): where the state does not drop, every `cond` entry changed since `g0` whose tag lacks `rid` has
 a reason (`CondWhy`).  EXECUTED at the start and the end of every sub-run against every enclosing run
-(`checks/Ska/SectCondFamCheck.lean`, `famB`). -/
-def CondFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) (Gs : List (GEl S (List Nat))) (s : GenSf Map) : Prop :=
-  s.g.drop = false → ∀ k df tag, HoonMap.get s.g.cond k = some (df, tag) → HoonMap.get g0.cond k ≠ some (df, tag) →
+(`checks/Ska/SectCondFamCheck.lean`, `famB`).  Track U14: two side clauses the writers' fields read, `bo` (the state
+is past the start: a label a writer makes is one made since `g0`) and `lz` (the goal tree's entries are old labels,
+a parameter fact the run's start gives: `LL`); both hold at every state of a run (`bo` grows), so `famB` does not
+check them. -/
+structure CondFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) (Gs : List (GEl S (List Nat))) (s : GenSf Map) :
+    Prop where
+  bo : g0.bo ≤ s.g.bo
+  lz : LabsLt laz0 g0.bo
+  why : s.g.drop = false → ∀ k df tag, HoonMap.get s.g.cond k = some (df, tag) → HoonMap.get g0.cond k ≠ some (df, tag) →
     tag.any (· == rid) = false → CondWhy g0 laz0 Gs s.g df
 
 section Fam
@@ -80,10 +86,10 @@ variable {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
 /-- `CondFam` at a stack with more trees per label and more marks. -/
 theorem CondFam.sub {Gs Gs' : List (GEl S (List Nat))} {s : GenSf Map} (h : CondFam g0 rid laz0 Gs s)
     (hv : ∀ z r, r ∈ elsV Gs z → r ∈ elsV Gs' z) (hp : ∀ e ∈ Gs, ∀ r ∈ e.2.2, ∃ e' ∈ Gs', r ∈ e'.2.2) :
-    CondFam g0 rid laz0 Gs' s := fun hd k df tag h1 h2 h3 =>
-  match h hd k df tag h1 h2 h3 with
+    CondFam g0 rid laz0 Gs' s := ⟨h.bo, h.lz, fun hd k df tag h1 h2 h3 =>
+  match h.why hd k df tag h1 h2 h3 with
   | Or.inl ⟨e, he, hr⟩ => Or.inl (hp e he df hr)
-  | Or.inr ⟨o, a, b, c, d⟩ => Or.inr ⟨o, a, b, c, d.imp id (hv o df)⟩
+  | Or.inr ⟨o, a, b, c, d⟩ => Or.inr ⟨o, a, b, c, d.imp id (hv o df)⟩⟩
 
 /-- `CondFam` when only the top element changes, to one with more trees per label and the same marks. -/
 theorem CondFam.top {e e' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {s : GenSf Map}
@@ -96,11 +102,12 @@ theorem CondFam.top {e e' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {s 
 
 /-- `CondFam` reads only the state's `Gen`. -/
 theorem CondFam.ofG {Gs : List (GEl S (List Nat))} {s s' : GenSf Map} (h : CondFam g0 rid laz0 Gs s)
-    (hg : s'.g = s.g) : CondFam g0 rid laz0 Gs s' := fun hd => by rw [hg] at hd ⊢; exact h hd
+    (hg : s'.g = s.g) : CondFam g0 rid laz0 Gs s' := ⟨hg ▸ h.bo, h.lz, fun hd => by rw [hg] at hd ⊢; exact h.why hd⟩
 
-/-- **At the run's start**: nothing changed since `g0`. -/
-theorem condFam_start {Gs : List (GEl S (List Nat))} {s : GenSf Map} (hs : s.g = g0) : CondFam g0 rid laz0 Gs s :=
-  fun _ k df tag h1 h2 => absurd (hs ▸ h1) h2
+/-- **At the run's start**: nothing changed since `g0`; the goal tree's entries are old labels (track U14). -/
+theorem condFam_start {Gs : List (GEl S (List Nat))} {s : GenSf Map} (hs : s.g = g0) (hz : LabsLt laz0 g0.bo) :
+    CondFam g0 rid laz0 Gs s :=
+  ⟨hs ▸ Nat.le_refl _, hz, fun _ k df tag h1 h2 => absurd (hs ▸ h1) h2⟩
 
 /-- A `%next` element's trees at its target, as a list of the goal's and the riders' trees. -/
 theorem tw_elEs_next {γ : List Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {z r : Nat} :
@@ -192,7 +199,7 @@ pending and the stack's trees are the result's tree. -/
 theorem CondFam.runCondV {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S} {nex : NextL S} {s' : GenSf Map}
     (h : CondFam g0 rid laz0 [(nex.goal, [], ([] : List Nat))] s') : RunCondV g0 s'.g laz0 rid nex :=
   fun hd k df tag h1 h2 h3 =>
-  match h hd k df tag h1 h2 h3 with
+  match h.why hd k df tag h1 h2 h3 with
   | Or.inl ⟨e, he, hr⟩ => by
     rw [List.mem_singleton] at he; subst he; exact absurd hr List.not_mem_nil
   | Or.inr ⟨o, a, b, c, d⟩ => ⟨o, a, b, c, d.imp id fun hv => by
