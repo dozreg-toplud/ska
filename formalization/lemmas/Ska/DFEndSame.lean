@@ -20,7 +20,12 @@ registers below the new `re`, the definitions fresh.
 
 `kuStepsGS_of` asks `hsame` at the class `NCR`; `dfGS_sameS` fits it once the calculus narrows the class of
 `same` / `sameS` by `NeuDF` (as `NCRh false` narrows it by `NoTr`): the ONE premise of the field (KIND: class
-narrowing; the six run steps PROVED in it). -/
+narrowing; the six run steps PROVED in it).
+
+FINDING (track O51w, scratch `track-o51/w/w1.lean`): `+forl` (`kuStepsGS_of`'s `hforl`) does NOT keep `DFG` as a step of
+its own: at 60 of 118 `+forl` steps of the registered compiles and the 396 witnesses `DFOrph` fails after it (its
+join defines `+collapse-lazy-atom`'s fresh `r`, whose fork proxy is live at the top's target), and holds again after
+the `%clq` / `%eqq` tail that follows (118 of 118). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
