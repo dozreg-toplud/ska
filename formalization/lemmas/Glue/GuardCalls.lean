@@ -90,7 +90,7 @@ theorem entryMono_of (lib : Lib) {FM : MonoClass} (hO : OptInMono S Map FM) (hR 
     (hG : GuardMonoC S Map FM) : EntryMono S Map lib FM := by
   intro env N bl nm s hf hs x _ σ O gul st t
   obtain ⟨hP, K, hK⟩ := hG env N bl nm s hf hs
-  exact entryOK_ofK (hO env N bl nm s hf hs).defFirst (hR env N bl nm s hf hs) hP hK
+  exact entryOK_ofK (hO env N bl nm s hf hs).defFirst (hR env N bl nm s hf hs) (poisAnn_of_noPoison hP) hK
     (by rw [finishLUCM_nargs1 hs]; simp) lib O gul st t
 
 /-- **The leaf `EntryNary` from `OptInNary`, `ReadsInNary` and
@@ -100,7 +100,7 @@ theorem entryNary_of (lib : Lib) {FN : NaryClass} (hO : OptInNary S Map FN) (hR 
   intro env N bl cape bake nm ord s hf hs x _ args hargs σ O gul st t
   obtain ⟨hP, K, hK⟩ := hG env N bl cape bake nm ord s hf hs
   obtain ⟨hR1, hn⟩ := hR env N bl cape bake nm ord s hf hs
-  exact entryOK_ofK (hO env N bl cape bake nm ord s hf hs).defFirst hR1 hP hK
+  exact entryOK_ofK (hO env N bl cape bake nm ord s hf hs).defFirst hR1 (poisAnn_of_noPoison hP) hK
     (by rw [hn, split_length _ _ _ hargs]; exact Nat.le_refl _) lib O gul st t
 
 /-! ## The all-blocks form -/
