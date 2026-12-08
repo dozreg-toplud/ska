@@ -1879,6 +1879,40 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- F1 `FallRun` A THEOREM OVER THE COMPILE STATE (track S8, 2026-12-09, continuation of S7, `reports-2026-12-09/track-S8.md`;
+  2d157b44 .. ebdb83a7).  New `Glue/SoftContractFallRun.lean`: `softConsM_run` (the poles of `+soft-cons` put `rebuild` in
+  `rub`), `failBlock_run`, `SoftW` / `coerceSoftW_spec` (the walk of `+coerce-soft`), `tries_go`, `coerceSoftM_fall`; new
+  `Glue/SoftContractFallEntry.lean`: `toStraightF_entryMap` (`toStraightF_entryU` on the map path: the entry need mixes the
+  code's registers with fresh ones), `softEntry_of` (both paths of `+to-straight`), `fallRun_of`.  `mapBlocks_ren`
+  (`Ska/DefFirstRunStraight.lean`) gains a conjunct (its renaming names registers as the starting map does; its one caller
+  `toStraightF_keep` fixed); `holds_of_splitAt` generalizes `holds_of_split`.  The raw leaf of `softPess` at the live falls
+  now asks F1's six state facts at `+coerce-soft` (I, NOT executed: `NDist ned`, `ned`'s registers below `g.re`, `drop`
+  false, `NDist nd` with no register of `nd` a `cond` key, `DownRk ρ g'.blocks`, the emitted blocks kept by unproxying),
+  F2 `RebuildMink` (M, executed by S7), `N b true` (by `refS_true`: the whole-subject compile of `b` succeeds; open), the
+  passing subjects (S4 7.2, open).  Axioms [propext, Classical.choice, Quot.sound].
+- `GFam`'S FRAME `Fr`; THE RUN AT EVERY MEASURE `addD (Df K) F` (track C9x, 2026-12-09, `reports-2026-12-09/track-C9x.md`;
+  5363f48b .. 8e3263af).  `GFam` takes `Fr : Option (FrP Γ) := none` (`FrP` a ghost predicate with a witness, which
+  `GFam.or` needs; an autoParam field broke the `⟨..⟩` instances): `enter` gives `FrAnd Fr γ`, `leave` asks it,
+  `kurRG_frame` threads it (`kur_frAnd`); `gFam_and`, `GFam.or`, `GFam.ofGen` and every `Fg`-taking theorem generic in
+  `Fr`; no instance edited.  `DISectCount`'s first stage as a MEASURE SHIFT (no step lemma changed): `addD` (`addD D []`
+  is `D` by `rfl`), `gxd_addD`, `kur_addD`, `kur_frameX` (`kur_frameG` its `E = []` instance), `kurRG_addD`,
+  `kurRG_addApp`, the lifts `DAx` / `KUSteps` / `KUStepsS` / `DFam.addD`; `kurs_runCn` and the new `kur_runHAdd` at every
+  `addD (Df K) F`; every sub-run of both runs framed at the registers its caller holds (the cons pair, `%2`, `%5`, `%6`,
+  `%10`, `%11d`, `%12`, `%mean`, both `+fork` paths, the leap's recursion); `kurs_run` / `kur_runH` keep their statements
+  (`F = []`); the case lemmas' sub-run hypotheses take `∀ F`.  Left for `DISectCount` (report 7.2): the `sect` field
+  reading the count, the tie of `F` to the stack's registers, the consumer (the DI run is at `noD`, `DISectCount` asks
+  `GXD defD`).  Axioms [propext, Classical.choice, Quot.sound].
+- THE STATE STEP OF `+sect`'S THREADING; A FINER FRAME (track H13, 2026-12-09, continuation of H12,
+  `reports-2026-12-09/track-H13.md`; c0cd2ca3 .. b3bbd657).  New `Glue/EntryPoisThread.lean`: `sectThread_desc` (what
+  `sectThread` does to the state: the join's new parameters, the ends' new arguments, `cond` re-pointed exactly at the
+  threaded proxies, `SectSel`), `sectView` (the view after it is `poisCtx_sect`'s lookup `bl'` with the swap `swapL ths`),
+  `poisCtx_sectThread` (the state step).  `PoisBlk.mono` / `PoisBlk.ren_fixed` generalized in place: target guards only
+  for the registers a block may poison at that edge (`PoisEdge`; the old statements instances, 9 callers fixed);
+  `poisBlk_sectOut` gives `hB` from `hBj` / `hBf` on the old annotation.  The state facts (`hW`, `hck`, `hdk`, `hO`,
+  `hDin`, `hjp`, `hlt`, distinct ends, `hBj`, `hBf`) EXECUTED: columns 14 to 17 of
+  `checks/Glue/MonoLeavesPoisSectCheck.lean`, 0 at all 792 nomms (16 / 17 may be partly vacuous: the outside jumps into
+  `D` not counted).  Open: the run invariant through `runLCH`, the top `+kerf`: `PoisCtxKerf` stays the named premise
+  (S, EXECUTED).  `MonoEntry` unchanged.  Axioms [propext, Classical.choice, Quot.sound].
 - THE CLASS BEYOND REAL CODE: `%10` TOPS, FLAT RESULTS, HINTED PARKED HEADS (track B24, 2026-12-09, continuation of B23,
   `reports-2026-12-09/track-B24.md`; 1006c394 .. 7f35acb8).  `doneGS_of_nextGC0` takes a `%10` (`runLC_n10_simple`), so
   `HalfAnn.top` accepts a `NextAnn` cons or `%10` (+217 harness nomms); new `Ska/CompGenFlatRes.lean`: `FlatAt` (`%next`
