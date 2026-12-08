@@ -113,6 +113,16 @@ instance msU_none : MsU (Map := Map) Option.none := ⟨fun _ e => by cases e⟩
 
 instance msU_empty : MsU (Map := Map) (some fun s => ¬ SoftNE s) := ⟨fun q e s h => by cases e; exact h⟩
 
+/-- The state fact of `Ms` read on `CM` (`KUStepsG.ofLiftS`'s `Ms`) holds at every `Gen`: the soft map is empty. -/
+theorem MsU.map {Ms : Option (GenSf Map → Prop)} [h : MsU Ms] (q' : Comp.Gen Map → Prop)
+    (e : Ms.map (fun q (g : Comp.Gen Map) => q (GenSf.ofGen g)) = some q') (g : Comp.Gen Map) : q' g := by
+  cases Ms with
+  | none => cases e
+  | some q =>
+    have e' := Option.some.inj e
+    subst e'
+    exact h.emp q rfl (GenSf.ofGen g) fun hn => hn rfl
+
 /-- **The environment with no ring** (track U9): every jet ring dropped.  The unary run kind reads its environment
 through it (`runKH`), so that every run of the kind is one `kur_runH` counts (it asks no ring); at a ring-free
 environment it is the environment (`noRing_eq`). -/
@@ -313,7 +323,7 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   lazyBound nex region R γ Gs hj := keepI_or (Ka.lazyBound nex region R γ Gs hj) (Kg.lazyBound nex region R γ Gs hj)
   copyAll nex bys R γ Gs hj := keepI_or (Ka.copyAll nex bys R γ Gs hj) (Kg.copyAll nex bys R γ Gs hj)
   leaf env sup nm goal region R γ Gs hn hg :=
-    keepI_or (Ka.leaf env sup nm goal region R γ Gs hn hg) (Kg.leaf env sup nm goal region R γ Gs hn hg)
+    msAt_or (Ka.leaf env sup nm goal region R γ Gs hn hg) (Kg.leaf env sup nm goal region R γ Gs hn hg) hMs
   hop b laz th R γ Gs hb hj hf := keepI_or (Ka.hop b laz th R γ Gs hb.par hj hf) (Kg.hop b laz th R γ Gs hb hj hf)
   fork nex rc R γ Gs := by
     have h := Kg.fork nex rc R γ Gs
@@ -533,7 +543,11 @@ theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List
   pastIf snd nex nom region R γ Gs hj := keepI_ofLiftS (Kg.pastIf snd nex nom region R γ Gs hj)
   lazyBound nex region R γ Gs hj := keepI_ofLiftS (Kg.lazyBound nex region R γ Gs hj)
   copyAll nex bys R γ Gs hj := keepI_ofLiftS (Kg.copyAll nex bys R γ Gs hj)
-  leaf env sup nm goal region R γ Gs hn hg := keepI_ofLiftS (Kg.leaf env sup nm goal region R γ Gs hn hg)
+  leaf env sup nm goal region R γ Gs hn hg := by
+    have h := Kg.leaf env sup nm goal region R γ Gs hn hg
+    cases Mg with
+    | none => exact keepI_ofLiftS h
+    | some q => exact fun D hT => keepI_ofSimS (le := false) (h D hT) (simS_liftS _)
   hop b laz th R γ Gs hb hj hf := keepI_ofLiftS (P := fun g => OkSel Ok g b.body True) (Kg.hop b laz th R γ Gs hb hj hf)
   fork nex rc R γ Gs := by
     have h := Kg.fork nex rc R γ Gs
@@ -876,6 +890,7 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #check @KUStepsGS.or
 #check @msAt_or
 #check @MsU
+#check @MsU.map
 #check @KUStepsGS.orNE
 #check @GFam.or
 #check @keepI_ofSimS

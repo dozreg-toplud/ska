@@ -1377,6 +1377,19 @@ theorem MsAt.of {Γ α : Type} {Ms : Option (GenSf Map → Prop)} {Dl : Option (
   | none => exact h
   | some q => exact fun D _ => keepI_pre (keepI_ofNoD h) fun _ p => p.2
 
+/-- **A σ-generic `KeepI` field in `MsAt`'s form with no registers held outside, read at the run's measure and
+registers** (track CU8; `MsAt.keepP` for the fields of `KUStepsG`, `leaf`). -/
+theorem MsAt.keepG {Γ α σ : Type} {π : σ → Comp.Gen Map} {Ms : Option (σ → Prop)}
+    {Dl : Option (Comp.Gen Map → Nat → Nat)} {Sm : Bool} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {I : σ → Prop}
+    {P P' : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
+    {J : α → σ → Prop}
+    (h : MsAt Ms Dl Sm R Gs fun D => KeepI π I (fun s => SqSel Ms s (P s)) ri m D (fun _ => []) J)
+    (hT : TieD Dl Sm R Gs D) (hP : ∀ s, P' s → P s) (hq : ∀ q, Ms = some q → ∀ s, P' s → q s) :
+    KeepI π I P' ri m D X J := by
+  cases Ms with
+  | none => exact keepI_pre (keepI_ofNoD h) hP
+  | some q => exact fun s x s' p e i gx => h D hT s x s' ⟨hq q rfl s p, hP s p⟩ e i (gxd_right gx)
+
 /-- **A history fact a field in `MsAt`'s form also asks** (track CU8): `X` alone at the default `Ms = none` (the old
 pre), `X` and the history `Y` at `Ms = some _` (the step's run since an earlier state where the family held: what a
 family needs when the step's own state does not say where its labels come from). -/
@@ -1552,8 +1565,8 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) →
     GoalJ NoA goal →
-    KeepI π (I ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (lf (runLC env sup nm goal region)) noD
-      (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
+    MsAt Ms Dl Sm R Gs fun D => KeepI π (I ((goal, R, γ) :: Gs)) (fun s => SqSel Ms s (LG goal (π s))) (sarG goal)
+      (lf (runLC env sup nm goal region)) D (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
   hop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk Hh b Option.none Op →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th →
     KeepI π (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => OkSel Ok (π s) b.body (OhOn Oh (RegFree b.body))) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
@@ -3444,6 +3457,7 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @MsAt.keepP
 #check @MsAt.keep
 #check @MsAt.of
+#check @MsAt.keepG
 #check @MsHist
 #check @MsHist.mk
 #check @MsHist.fst

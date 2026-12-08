@@ -1781,7 +1781,8 @@ theorem kurs_runCn {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat →
   | K, Nomm.n0 ax, sup, hc, F, R, γ, Gs, hT, goal, region, hgj =>
     kur_addI ((kuStepsI_true (S := S)).lift kuLift_liftS (nc_runLC_n0 env sup ax goal region hgj)
       (kur_runN0 ((Dx K).addD F) env sup ax goal region))
-      (keepI_ofNoD (Kg.leaf env sup (Nomm.n0 ax) goal region R γ Gs (Or.inl ⟨ax, rfl⟩) hgj))
+      ((Kg.leaf env sup (Nomm.n0 ax) goal region R γ Gs (Or.inl ⟨ax, rfl⟩) hgj).keepG hT (fun _ p => p)
+        fun q e s _ => MsOk.all q e s)
   | K, Nomm.n1 k, sup, hc, F, R, γ, Gs, hT, goal, region, hgj => by
     cases goal with
     | next laz th =>
@@ -1792,13 +1793,13 @@ theorem kurs_runCn {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat →
     | pick z o =>
       exact kur_addI ((kuStepsI_true (S := S)).lift kuLift_liftS
         (nc_runLC_n1 env sup k _ region fun _ _ h => by cases h) (kur_runN1 ((Dx K).addD F) ((St K).addD F) env sup k _ region))
-        (keepI_ofNoD (Kg.leaf env sup (Nomm.n1 k) (CGoalL.pick z o) region R γ Gs
-          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj))
+        ((Kg.leaf env sup (Nomm.n1 k) (CGoalL.pick z o) region R γ Gs
+          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj).keepG hT (fun _ p => p) fun q e s _ => MsOk.all q e s)
     | done =>
       exact kur_addI ((kuStepsI_true (S := S)).lift kuLift_liftS
         (nc_runLC_n1 env sup k _ region fun _ _ h => by cases h) (kur_runN1 ((Dx K).addD F) ((St K).addD F) env sup k _ region))
-        (keepI_ofNoD (Kg.leaf env sup (Nomm.n1 k) CGoalL.done region R γ Gs
-          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj))
+        ((Kg.leaf env sup (Nomm.n1 k) CGoalL.done region R γ Gs
+          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj).keepG hT (fun _ p => p) fun q e s _ => MsOk.all q e s)
   | K, Nomm.n3 p, sup, hc, F, R, γ, Gs, hT, goal, region, hgj => by
     rw [runLCS2_eq_n3G]
     exact kur_n3G ((Dx K).addD F) kuLift_liftS Kg.toKUStepsG ((St K).addD F) (fun nex R' γ' Gs' E => Kg.collapseK ((Dx K).addD F) nex R' γ' Gs' E) (Kg.colForlK _)

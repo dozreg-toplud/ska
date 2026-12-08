@@ -267,7 +267,11 @@ theorem condFam_kerfU (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : 
       obtain ⟨hdf, -⟩ := Prod.mk.inj (Option.some.inj ht)
       exact NewWhy.why (g := g) (s' := ⟨g2, (GenSf.ofGen g1 : GenSf Map).soft⟩) ⟨o1, Nat.le_of_eq ho1.symm, hb2,
         Or.inr (mem_elsV_cons.mpr (Or.inl ((t' o1 df).mpr (Or.inl ⟨_, List.mem_singleton_self _, rfl, by
-          rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ hc.lz hc.bo hc.rg.jb hs
+          rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ hc.lz hc.bo hc.rg.jb hs fun _ => by
+        have hr1 := (kern_specL e2 R1.drop hI).1
+        have hg1r : g1.re = g.re := by rw [hg1]
+        have hcr : g0.re ≤ g.re := hc.re
+        omega
 
 /-- **`+lazy-shut` at the empty soft map keeps `CondFam`** (track CU8; `dfGS_lazyShut`'s shape): a small rider
 stays; a big one is `+kern` at the goal's target `o` (`kern_walkR`; the soft map is empty) through `condFam_walk`.
@@ -335,7 +339,11 @@ theorem condFam_lazyShutU (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : 
       obtain ⟨hdf, -⟩ := Prod.mk.inj (Option.some.inj ht)
       exact NewWhy.why (g := g1) (s' := ⟨g2, (GenSf.ofGen g : GenSf Map).soft⟩) ⟨o, Nat.le_of_eq ho.symm, hb2,
         Or.inr (mem_elsV_cons.mpr (Or.inl ((t' o df).mpr (Or.inl ⟨_, List.mem_singleton_self _, rfl, by
-          rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ h1.lz h1.bo h1.rg.jb hs
+          rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ h1.lz h1.bo h1.rg.jb hs fun _ => by
+        have hr1 := (kern_specL e2 Rg.drop hI).1
+        have hgr : g.re = g1.re := by rw [hg]
+        have hcr : g0.re ≤ g1.re := h1.re
+        omega
 
 /-- **The field `kerf` of the family's bundle where the soft map is empty** (track CU8): `condFam_kerfU` read on the
 soft run (`kerfS_sim`), at every measure above the floor `keyDK` (the keys of `cond` and the tree's registers are
@@ -450,6 +458,151 @@ theorem condFam_medeE {D : Comp.Gen Map → Nat → Nat} (hD : ∀ g y, keyDK (f
   have hsf : sf = HoonMap.empty := Classical.not_not.mp hs
   subst hsf
   exact condFam_medeU th som laz R γ Gs hn e i (condLt_of_gxd (gxd_floor hD gx fun _ => Nat.le_refl _))
+
+/-- **A goal's tree dropped whole** (track CU8; `%0 0`): at a measure under the stack tie above the floor `keyDK`,
+with the tree's registers in the potential and in no req need, every register of the tree is an ORPHAN after: below
+`re`, defined in no block and a register of no other tree of the stack (the potential counts each once), so a `cond`
+entry it defines keeps a reason (`CondFam.subO`; the tree reason carries `g0.re ≤ df`). -/
+theorem CondFam.dropTree {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : List Nat} {Gs : List (GEl S (List Nat))}
+    {s : GenSf Map} {D : Comp.Gen Map → Nat → Nat}
+    (h : CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hT : TieD (some (keyDK fun _ => false)) true R Gs D) (gx : GXD D s.g (sarR laz))
+    (hq : ∀ y ∈ sarR laz, y ∉ reqPot s.soft) :
+    CondFam g0 rid laz0 ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s := by
+  have G := gxd_tieF hT gx
+  refine h.subO (fun z r hr => ?_) (fun e he j hj => ?_) (fun z r hr => ?_)
+  · rcases mem_elsV_cons.mp hr with hw | hr'
+    · obtain ⟨l, hl, hw'⟩ := tw_elEs_next.mp hw
+      rcases List.mem_cons.mp hl with rfl | hl
+      · have hm : r ∈ sarR l := tw_sarR.mp ⟨z, hw'⟩
+        have c := G r
+        have c1 := List.count_pos_iff.mpr hm
+        simp only [List.count_append] at c
+        have hlt : r < s.g.re := Nat.lt_of_not_le fun hge => by rw [if_pos hge] at c; omega
+        rw [if_neg (Nat.not_le.mpr hlt)] at c
+        have c2 : defD s.g r = 0 := by unfold keyDK at c; omega
+        refine Or.inr ⟨hlt, defD_zero.mp c2, fun x => ⟨fun hm' => ?_, hq r hm⟩⟩
+        have hs : r ∈ stackRegs R Gs := by
+          unfold stackRegs
+          rcases mem_elsV_cons.mp hm' with hw2 | hm2
+          · obtain ⟨l2, hl2, hw3⟩ := tw_elEs_next.mp hw2
+            rcases List.mem_cons.mp hl2 with rfl | hl2
+            · exact absurd hw3 tw_bunt_nil
+            · exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨l2, hl2, tw_sarR.mp ⟨x, hw3⟩⟩)
+          · obtain ⟨e, he, hw3⟩ := mem_elsV.mp hm2
+            exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨e, he, tw_elEs_sar hw3⟩)
+        have c3 := List.count_pos_iff.mpr hs
+        omega
+      · exact Or.inl (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw'⟩)))
+    · exact Or.inl (mem_elsV_cons.mpr (Or.inr hr'))
+  · rcases List.mem_cons.mp he with rfl | he
+    · exact ⟨_, List.mem_cons_self .., hj⟩
+    · exact ⟨e, List.mem_cons_of_mem _ he, hj⟩
+  · rcases mem_elsV_cons.mp hr with hw | hr'
+    · obtain ⟨l, hl, hw'⟩ := tw_elEs_next.mp hw
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact absurd hw' tw_bunt_nil
+      · exact ⟨z, mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw'⟩))⟩
+    · exact ⟨z, mem_elsV_cons.mpr (Or.inr hr')⟩
+
+/-- **The leaves keep `CondFam`** (track CU8): the field `leaf` of the family's bundle at every measure under the
+stack tie above the floor `keyDK`, where the goal's tree is in no req need of the soft map (`%0 0` drops it whole:
+`CondFam.dropTree`), but at the PURE answers of `%1 0` / `%1 1` at a goal `%pick` (`hp`; there the riders' roots,
+which sit at both targets, are kept at one, and nothing says that a reason at the other target is one at the kept
+one).  `%0 0`: the `bom` block (`condFam_emitNext` after the drop, `condFam_emitNoTree`); `%0 ax`:
+`condFam_simpleNext`, then `+from` keeps the registers per label (`tw_fromL`, `tw_fromL_back`); `%1 k` at `%done`:
+`re` and the block; at `%pick` with `k` not a loobean: the `bom` block. -/
+theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat)
+    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (hn : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th)
+    (hg : GoalJ NoA goal) {D : Comp.Gen Map → Nat → Nat} (hT : TieD (some (keyDK fun _ => false)) true R Gs D) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs))
+      (fun s => LG goal s.g ∧ (∀ y ∈ sarG goal, y ∉ reqPot s.soft) ∧
+        ∀ k z o, nm = Nomm.n1 k → goal = CGoalL.pick z o → k ≠ A 0 ∧ k ≠ A 1)
+      (sarG goal) (liftS (runLC env sup nm goal region)) D (fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' p e hc gx
+  obtain ⟨hlg, hq, hp⟩ := p
+  obtain ⟨g', e1, rfl⟩ := liftS_some e
+  have L : ∀ {α : Type} (m : CM Map α) (g1 g2 : Comp.Gen Map) (a : α), m g1 = some (a, g2) →
+      liftS m (⟨g1, s.soft⟩ : GenSf Map) = some (a, ⟨g2, s.soft⟩) := fun m g1 g2 a h => by
+    unfold liftS; simp only [h]; rfl
+  have bomb : ∀ (miss : Option Nat) (g1 g2 : Comp.Gen Map) (y : NextL S),
+      (bombL miss : CM Map (NextL S)) g1 = some (y, g2) →
+      ∃ o, (emit ⟨[], [], Termin.bom miss⟩ : CM Map Nat) g1 = some (o, g2) ∧ y = ⟨ofSure Sure.bunt, jmp0 o⟩ :=
+    fun miss g1 g2 y h => by
+      unfold bombL at h
+      obtain ⟨o, g3, ee, e3⟩ := bind_some h
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
+      exact ⟨o, ee, rfl⟩
+  rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hng⟩
+  · unfold runLC at e1
+    by_cases h0 : ax = 0
+    · rw [if_pos h0] at e1
+      obtain ⟨o, ee, rfl⟩ := bomb _ _ _ _ e1
+      cases goal with
+      | next laz th =>
+        have hc' := hc.dropTree hT (gxd_right gx) hq
+        exact condFam_emitNext ⟨[], [], Termin.bom (some th.there)⟩ (ofSure Sure.bunt) th R γ Gs rfl
+          (fun j hj => by simp [getJmps] at hj)
+          (fun j hj => by simp [getJmps] at hj) s o ⟨g', s.soft⟩ trivial (L _ _ _ _ ee) hc'
+          (gxd_of_gxl (gxl_nil _))
+      | pick z t =>
+        exact condFam_emitNoTree (G := CGoalL.pick z t) rfl _ Sure.bunt R γ Gs rfl
+          (fun j hj => by simp [getJmps] at hj) (fun j hj => by simp [getJmps] at hj) s o ⟨g', s.soft⟩ trivial
+          (L _ _ _ _ ee) hc (gxd_of_gxl (gxl_nil _))
+      | done =>
+        exact condFam_emitNoTree (G := CGoalL.done) rfl _ Sure.bunt R γ Gs rfl
+          (fun j hj => by simp [getJmps] at hj) (fun j hj => by simp [getJmps] at hj) s o ⟨g', s.soft⟩ trivial
+          (L _ _ _ _ ee) hc (gxd_of_gxl (gxl_nil _))
+    · rw [if_neg h0] at e1
+      obtain ⟨nex, g1, esn, er⟩ := bind_some e1
+      have hc1 := condFam_simpleNext goal R γ Gs hg s nex ⟨g1, s.soft⟩ hlg (L _ _ _ _ esn) hc
+        (gxd_of_gxl (gxl_of_gxd gx))
+      by_cases h1 : ax = 1
+      · rw [if_pos h1] at er
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj er)
+        exact hc1
+      · rw [if_neg h1] at er
+        cases hf : Lazy.fromL ax nex.laz with
+        | none => rw [hf] at er; cases er
+        | some laz' =>
+          rw [hf] at er
+          obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj er)
+          refine hc1.top (fun z r hw => ?_) (fun j hj => hj) (fun z r hw => ?_)
+          · obtain ⟨l, hl, hw⟩ := tw_elEs_next.mp hw
+            rcases List.mem_cons.mp hl with rfl | hl
+            · exact tw_elEs_next.mpr ⟨laz', List.mem_cons_self .., tw_fromL_back ax _ _ _ hf z r hw⟩
+            · exact tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw⟩
+          · obtain ⟨l, hl, hw⟩ := tw_elEs_next.mp hw
+            rcases List.mem_cons.mp hl with rfl | hl
+            · exact ⟨z, tw_elEs_next.mpr ⟨nex.laz, List.mem_cons_self .., tw_fromL ax _ _ _ hf z r hw⟩⟩
+            · exact ⟨z, tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw⟩⟩
+  · cases goal with
+    | next laz th => exact absurd rfl (hng laz th)
+    | done =>
+      have e2 : (do
+          let r ← re
+          let o ← emit ⟨[], [Pole.imm k r], Termin.don r⟩
+          pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S) : CM Map (NextL S)) s.g = some (x, g') := by
+        unfold runLC at e1; exact e1
+      obtain ⟨r, g1, er, e3⟩ := bind_some e2
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((re_apply s.g).symm.trans er))
+      obtain ⟨o, g2, ee, e4⟩ := bind_some e3
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e4)
+      exact condFam_emitNoTree (G := CGoalL.done) rfl _ Sure.bunt R γ Gs rfl
+        (fun j hj => by simp [getJmps] at hj) (fun j hj => by simp [getJmps] at hj)
+        (⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ : GenSf Map) o ⟨g2, s.soft⟩ trivial (L _ _ _ _ ee) hc.reS
+        (gxd_of_gxl (gxl_nil _))
+    | pick z t =>
+      have e2 : (if k = A 0 then pure ⟨ofSure Sure.bunt, z⟩ else if k = A 1 then pure ⟨ofSure Sure.bunt, t⟩
+          else bombL Option.none : CM Map (NextL S)) s.g = some (x, g') := by
+        unfold runLC at e1; exact e1
+      rw [if_neg (hp k z t rfl rfl).1, if_neg (hp k z t rfl rfl).2] at e2
+      obtain ⟨o, ee, rfl⟩ := bomb _ _ _ _ e2
+      exact condFam_emitNoTree (G := CGoalL.pick z t) rfl _ Sure.bunt R γ Gs rfl
+        (fun j hj => by simp [getJmps] at hj) (fun j hj => by simp [getJmps] at hj) s o ⟨g', s.soft⟩ trivial
+        (L _ _ _ _ ee) hc (gxd_of_gxl (gxl_nil _))
 
 /-- **`%done` with no memo key** (track CU7; `di_monoDone`'s case): the register `sub-pes`, two blocks that end in a
 call, and `+mono-try-call`: `condFam_freshTop` (the goal `%done` has no tree). -/
@@ -566,6 +719,8 @@ end Fam
 #check @condFam_lazyShutE
 #check @condFam_medeU
 #check @condFam_medeE
+#check @CondFam.dropTree
+#check @condFam_leaf
 #check @condFam_monoDone
 #check @condFam_monoMerge
 #check @monoKeep_condFam

@@ -218,7 +218,8 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
       (runJ_runLCH env hr snd true p sup) (runJ_runLCH env hr snd true q sup) p q goal region hgj R γ Gs hT
   | K, Nomm.n0 ax, sup, F, R, γ, Gs, hT, goal, region, hgj =>
     kur_addI (kur_runN0 ((Dx K).addD F) env sup ax goal region)
-      (keepI_ofNoD (Kg.toKUStepsG.ofLiftS.leaf env sup (Nomm.n0 ax) goal region R γ Gs (Or.inl ⟨ax, rfl⟩) hgj))
+      ((Kg.toKUStepsG.ofLiftS.leaf env sup (Nomm.n0 ax) goal region R γ Gs (Or.inl ⟨ax, rfl⟩) hgj).keepG hT
+        (fun _ p => p) fun q e g _ => MsU.map q e g)
   | K, Nomm.n1 k, sup, F, R, γ, Gs, hT, goal, region, hgj => by
     cases goal with
     | next laz th =>
@@ -234,12 +235,12 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
       exact kur_pure (fun _ _ => lg_ofSure _ _ _) fun y => by rw [kur_sarR_bunt]; exact Nat.le_refl _
     | pick z o =>
       exact kur_addI (kur_runN1 ((Dx K).addD F) ((St K).addD F) env sup k _ region)
-        (keepI_ofNoD (Kg.toKUStepsG.ofLiftS.leaf env sup (Nomm.n1 k) (CGoalL.pick z o) region R γ Gs
-          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj))
+        ((Kg.toKUStepsG.ofLiftS.leaf env sup (Nomm.n1 k) (CGoalL.pick z o) region R γ Gs
+          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj).keepG hT (fun _ p => p) fun q e g _ => MsU.map q e g)
     | done =>
       exact kur_addI (kur_runN1 ((Dx K).addD F) ((St K).addD F) env sup k _ region)
-        (keepI_ofNoD (Kg.toKUStepsG.ofLiftS.leaf env sup (Nomm.n1 k) CGoalL.done region R γ Gs
-          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj))
+        ((Kg.toKUStepsG.ofLiftS.leaf env sup (Nomm.n1 k) CGoalL.done region R γ Gs
+          (Or.inr ⟨k, rfl, fun _ _ h => by cases h⟩) hgj).keepG hT (fun _ p => p) fun q e g _ => MsU.map q e g)
   | K, Nomm.n2 p q info, sup, F, R, γ, Gs, hT, goal, region, hgj =>
     kur_callLMH Fg Kg Mk ((Dx K).addD F) ((St K).addD F) env hr (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F)
       (runJ_runLCH env hr snd true p sup) (runJ_runLCH env hr snd true q sup) p q info sup goal region hgj R γ Gs hT
