@@ -225,8 +225,10 @@ theorem tailKeep_run {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
       have := r01 r (Or.inr hr)
       exact ⟨by simp only; omega, cnd r (by omega) (by omega)⟩)
     (cp1.clean ucl) dF uF clF cbF
-  obtain ⟨Qb, Rb, GRb, TSb, lu1⟩ := Kb P1 F1 Z1 (fun e he => by
+  obtain ⟨Qb, Rb', GFb, -, Sb, TCb, -⟩ := Kb P1 ⟨F1, Z1⟩ (fun e he => by
     rw [entries_kid] at he; simp only [List.mem_singleton] at he; subst he; exact tk4) eb
+  have Rb := Rb'.toFrameG
+  have GRb := GFb.toR fun _ _ h => h
   -- the yes branch, at the kid `bo + 3`
   have dR : gR.drop = false := Rb.drop.trans dF
   have bFR : gF.bo ≤ gR.bo := Rb.bo
@@ -240,9 +242,11 @@ theorem tailKeep_run {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
       rw [Rb.cfr.get_lt (by simp only; omega)]
       exact cnd r (by omega) (by omega))
     (cp0.clean ucl) dR (GRb.up uF) (Clear.growR (by exact clF) GRb) (Rb.cfr.below cbF)
-  obtain ⟨Qa, Ra, GRa, TSa, lu0⟩ := Ka P0 F0 Z0 (fun e he => by
+  obtain ⟨Qa, Ra', GFa, -, Sa, -, -⟩ := Ka P0 ⟨F0, Z0⟩ (fun e he => by
     rw [entries_kid] at he; simp only [List.mem_singleton] at he; subst he
-    exact (TSb.mono fun t ht => ht.tail).keep tk3) ea
+    exact TCb.tags.keep tk3) ea
+  have Ra := Ra'.toFrameG
+  have GRa := GFa.toR fun _ _ h => h
   -- the tail
   refine tailKeep_of (X := ForkLabs o g0.bo) (fun k hk => by unfold ForkLabs at hk; omega)
     (fun e he => by
@@ -263,7 +267,7 @@ theorem tailKeep_run {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
       rw [entries_kid, entries_kid] at he
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl <;> simp only [jmp0] <;> omega)
-    dF cbF uF clF (by omega) (cnd _ (Nat.le_refl _) (by omega)) Rb GRb Ra GRa lu0 lu1 hS hw hK
+    dF cbF uF clF (by omega) (cnd _ (Nat.le_refl _) (by omega)) Rb GRb Ra GRa Sa.lu Sb.lu hS hw hK
     (fun PK => ?_) hcp
   obtain ⟨Qc, Rc, -, Res, -⟩ := Hc PK (entries_ofSure _) hc
   exact ⟨Qc, Rc.toFrameG, Res.lu⟩
