@@ -65,7 +65,7 @@ structure FinCtx (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : No
     Comp.Nodes (fun _ s => Comp.CovNode (TreapMap mugF) nedFinal less s) 0 nex.laz
 
 /-- **The run facts at one soft finish** (named premises, each as its route theorem asks it): the
-run's end `DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`, `pes`; O49, paused), both of
+run's end `DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`; `pes` a theorem, track DF1), both of
 `defFirst_finishLFCS2_treap`, the quiet clause `FinQuietAsk` (EXECUTED; `FinNodeAsk` follows by W29's `finNodeAsk_of`) and `ArgNoKey` at the finish's
 states (S; EXECUTED), both of `downPar_finishLFCS2_treap`.  (Track L3: the run's context `RunPre`,
 `SoftCases`, `CovNode` left this record for `FinCtx`, a theorem at `finT`.) -/
@@ -98,7 +98,7 @@ theorem finFacts_of_run (G : RunGlobals) {env : Comp.CallEnv} {snd : Nomm → Ne
     Raw.SoftCntSt (S := CSet) (Map := TreapMap mugF) env snd nm ord less ∧ Opt.DefFirst s.blocks ∧
       Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks := by
   have hC := Raw.softCntSt_of hX.pre hX.cases hX.cov
-  have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hB h
+  have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hC (Raw.softEntEnd_of hX.pre hX.cases hX.cov) hB h
   have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.cnt G.ask
     (Raw.finNodeAsk_of (Raw.meanRunEnd_of G.rc (Raw.bodyKeepAt_runLCS2 (S := CSet) (Map := TreapMap mugF)) G.cnt G.ask)
       hF.finQuiet) hB hF.argNoKey

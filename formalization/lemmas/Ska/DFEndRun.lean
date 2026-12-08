@@ -12,15 +12,29 @@ then `kurs_runCn` from `gen0` (`dfG_gen0`, `dfSide_gen0`) and `dfCoEnd_of_DFG` a
 
 * `DFGS`, `gFam_DFGS` (the seven laws: both parts read the stack through `StackEq`), `dfSide_gen0`.
 * `EntStep`: the steps that move the top's forest to a fresh hop (O51e's `hent`: the top's target an entry).
-* **`DFStepOpen`**: the OPEN parts, ONE bundle.  Calculus asks: `narrow` (the class `NCR` of `same` / `sameS`
-  within `NeuDF`: FALSE at the present class, `NC.addOps'` and `NC.emit'` admit any ops and blocks), `forl` (the field
-  `hforl`: FALSE as a step of its own, O51w: 60 of 118), `sect` (the field `hsect`).  Run facts per step (each at the
-  pre-state of its step, as the field lemma asks it): `ent` (`hent`), `hop` (the hop's body: see below),
-  `simple` (`SimpleRun`), `kerf`, `lazyShut`, `collapse` (`CandC` at `KernPx`), `fork` (`hrc`, `hok`), `join`
-  (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`).
+* **`DFStepOpen`**: the OPEN parts, ONE bundle.  The fields `forl` and `sect` in the calculus' composite forms
+  (CALC-O51: `forlTestO` with the test block, `SixHist` with `SectB`).  Run facts per step (each at the pre-state of its step, as the
+  field lemma asks it): `ent` (`hent`; FALSE at a reachable state, below), `hop` (the hop's body: see below),
+  `simple` (`SimpleRun`), `kerf`, `lazyShut`, `collapse` (`CandC` at `KernPx`), `fork` (`hok`; `hrc` is `dfSide_reFresh`, the calculus at `Fk := true`), `join`
+  (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`).  (Track DF1: `narrow` LEFT the bundle: the run
+  goes through `kuStepsGS_of` at `Ns := true`, whose `hC` is `sameStep_neuDF`, `DFEndSame.lean`.)
 * **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGS` from `DFStepOpen`.
-* **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` and `hacyc` (the blocks at the run's end have a falling rank: `RG`'s
-  `Ranked`, a fact of C8's family `DI`, not of `DFGS`).
+* **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` alone (track DF1: `hacyc` is `runOK_runLCS2`'s `RG` at the run's
+  end, its `Ranked`).
+
+**FINDING (track DF1): `ent` is FALSE at a reachable state**, and with it `TailRun.hent`.  The top's target need not be
+an entry of the stack: under a goal `%pick y n` a constant (`%1 0`) answers `%next` at `y` itself with no register,
+and `y` may already be reached from the sibling branch's result, which is on the stack.  Witness (env
+`MeanForkCheck.envF`, top goal `%done`): `[6 [6 [0 2] [7 [[0 2] [0 3]] [1 0]] [6 [0 6] [1 0] [1 1]]] [1 0] [1 1]]`:
+`+split` runs at the top `%next` at `y` that `[1 0]` under `%pick y n` returned, and the result of the branch
+`[6 [0 6] ..]`, on the stack, reaches `y` (scratch `scratch-2026-12-09/track-df1/t1.lean`, `t1.log`: `CK split
+topEnt=false`).  `DFG` itself holds before and after.  The registered compiles and the 396 witnesses never have the
+shape (616 of 616 executed).  At 1500 random nomms (`t2.lean`, `t2.log`): 100 tops whose target is no entry, each
+with no register and no rider, sharing its target with a `%pick` element, with `DFOrph`'s first alternative at the
+target.  So the field lemmas that take `hent` (`EntStep`, `TailRun`, `LeafRun`) need a second case, "the top has no
+register and its target meets the orphan claim", and the family a clause that gives it; that clause must tell such a
+top from the pending element of `+fork` / `+fork-sure` (same shape, claim false), which the family cannot read
+from the stack as the calculus hands it over (the laws allow any permutation; `kuStepsGS_of` fixes `Pd := none`).
 
 `hop`: `dfG_hop` asked a quiet body (no alias read), FALSE at the run's hops, the hint epilogues `%hde tag toke`
 (`%11` dynamic) and `%hme b subV` (`%mean`), whose op reads the token / the sub-need's fresh registers (O51e: 1348
@@ -67,6 +81,30 @@ theorem dfSide_gen0 {Γ : Type} (γ : Γ) :
   cond r w l hc := by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hc
   head o c hc := by simp [GenSf.ofGen, HoonMap.get_empty] at hc
 
+/-- **The register `re` hands out is fresh** (track DF1; `+fork`'s `hrc`, the calculus' `hfork` at `Fk = true`): it is
+below the new `re`, no block defines it modulo `unproxy` (every definition is below the old `re`, `DFSide.ment`, and
+so is every original of `cond`, `DFSide.cond`), and it is of no stack tree and of no req need (`DFSide.vlt`). -/
+theorem dfSide_reFresh [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s0 s : GenSf Map} {rc : Nat}
+    (St : DFSide Gs s0) (e : liftS (re : CM Map Nat) s0 = some (rc, s)) :
+    rc < s.g.re ∧ ¬ Defd (unpM s.g) rc ∧ ∀ z, rc ∉ elsV Gs z ∧ rc ∉ softV s.soft z := by
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  simp only [re, Option.some.injEq, Prod.mk.injEq] at e'
+  obtain ⟨rfl, rfl⟩ := e'
+  refine ⟨Nat.lt_succ_self _, fun hd => ?_, fun z => ⟨fun h => ?_, fun h => ?_⟩⟩
+  · obtain ⟨y, hy, hdy⟩ := defd_unpM_back hd
+    obtain ⟨o, b, hb, hm⟩ := defd_iff.mp hdy
+    have hyl : y < s0.g.re := St.ment o b y hb (Or.inr (mem_blockDefs_post.mpr (Or.inl hm)))
+    dsimp only [unproxy] at hy
+    cases hc : HoonMap.get s0.g.cond y with
+    | none => rw [hc] at hy; dsimp only at hy; omega
+    | some p =>
+      obtain ⟨w, l⟩ := p
+      rw [hc] at hy
+      have := St.cond y w l hc
+      dsimp only at hy; omega
+  · exact Nat.lt_irrefl _ (St.vlt z _ (Or.inr h))
+  · exact Nat.lt_irrefl _ (St.vlt z _ (Or.inl h))
+
 /-- **The steps that move the top's forest to a fresh hop** (O51e's `hent`: each field lemma asks the top's target
 `th` an entry of the stack): `+past`, `+past-if`, `+lazy-bound`, `+copy`, `+copy-all`, `+split`, `+into`, `+mede`,
 `+kerf`, `+fork-sure` (with its two `oo`), `+fork`, and a hop block to the top's target (`hhop`). -/
@@ -87,18 +125,18 @@ inductive EntStep : {α : Type} → CMS Map α → Jmp → Prop where
   | hop (b : Blob) (th : Jmp) (hf : b.fin = Termin.hop th) : EntStep (liftS (emit b : CM Map Nat)) th
 
 /-- **The OPEN parts of `DFRunEnd`** (track O51x), at `DI := DFGS`, `Nw = true`, `Sm = false`, `Rq := fun _ => []`,
-`Rk := runLCS2`.  KIND calculus ask (the calculus changes, `track-O51x.md` section 7): `narrow` (FALSE at the present
-class `NCR`: `NC.addOps'`, `NC.emit'` of any block; the six steps the run puts through `same` / `sameS` are in `NeuDF`,
-`neuDF_*`), `forl` (FALSE as a step of its own at 60 of 118, O51w; `DFG` holds again after the `%clq` / `%eqq` tail,
+`Rk := runLCS2`.  KIND calculus ask (the calculus changes, `track-O51x.md` section 7; `narrow` left, track DF1):
+`forl` (FALSE as a step of its own at 60 of 118, O51w; `DFG` holds again after the `%clq` / `%eqq` tail,
 118 of 118), `sect` (`cond` recorded at the branch starts).  KIND run fact, each at the pre-state of its step: `hop`
 (the hop's body defines nothing and reads first only orphans below `re`: NOT executed; argued, the module doc), `ent`
 (EXECUTED, O51e, O51g, O51h, O51m: at every hop, every sub-run start with a `%next` goal, every `+copy`, `+split`,
-`+into`, `+mede`, `+fork-sure` 616/616; `+fork` 158/158), `simple` (EXECUTED at the 9686 `%0 ax` leaves, O51w; the
+`+into`, `+mede`, `+fork-sure` 616/616; `+fork` 158/158; but FALSE at a reachable state outside those compiles,
+track DF1: the module doc), `simple` (EXECUTED at the 9686 `%0 ax` leaves, O51w; the
 other `+simple-next` sites not), `kerf`, `lazyShut`, `collapse` (`CandC`, EXECUTED as `candL`, O51j/O51k/O51l),
-`fork` (`hrc` 158/158, `hok` 158/158, O51n), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
+`fork` (`hok` only, 158/158, O51n; `hrc` is a theorem, `dfSide_reFresh`, track DF1: the calculus asks `+fork` over
+`re` at `Fk = true`), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
 O51v), `tailBond` (`TailRun` at the tailBond blocks, O51v), `leaf` (`LeafRun`: axis 9686, bomb 180, imm 38, pick 30). -/
 structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop where
-  narrow : ∀ (α : Type) (m : CM Map α), NCR m → NeuDF m
   forl : ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S) (th : Jmp)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th → (∀ q y n, getJmps (tst q y n) = [y, n]) →
     ∀ (s : GenSf Map) x s', ForlAt o th s.g →
@@ -140,8 +178,7 @@ structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
       (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond)
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
     LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
-    (rc < s.g.re ∧ ¬ Defd (unpM s.g) rc ∧ ∀ z, rc ∉ elsV ((nex.goal, R, γ) :: Gs) z ∧ rc ∉ softV s.soft z) ∧
-      ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
+    ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
   join : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
@@ -162,12 +199,12 @@ structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
 
 /-- **The calculus' bundle at `DFGS`** (track O51x): `kuStepsGS_of` with every field filled by its field lemma and the
 open parts from `DFStepOpen`; `softBond`, `meanBond` are `True` at `Nw = true` (the pair runs inside `tailBondS`);
-`sameS` is `dfGS_sameS` at the class `NeuDF`, weakened to `NCR` by `narrow`. -/
+`sameS` is `dfGS_sameS` at the class `NeuDF`, which holds the calculus' `SameStep` (`sameStep_neuDF`, `Ns := true`). -/
 theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) :
-    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false :=
-  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false)
-    (hsame := fun Gs => (dfGS_sameS softPot_nil Gs).weak (fun α m h => H.narrow α m h) id)
+    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true) (Fk := true) :=
+  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false) (Ns := true) (Fk := true)
+    (hsame := dfGS_sameS softPot_nil) (hC := fun _ _ h => sameStep_neuDF h.2)
     (hforl := H.forl)
     (hcollapse := fun nex R γ Gs s x s' hL e D _ =>
       dfGS_collapse nex R γ Gs s x s' hL e D.1 D.2 (H.collapse nex R γ Gs s x s' hL e D))
@@ -206,9 +243,12 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
       have hent := H.ent _ laz th R γ Gs s o s' (.hop b th hf) e D
       ⟨dfG_hop hp P.1 (fun z hz => (P.2 z hz).2) hth hf e D.1 D.2 hent (fun _ _ => Iff.rfl),
         dfSide_hop hp P.1 (fun z hz => (P.2 z hz).1) hth hf e D.1 D.2 (fun _ _ => Iff.rfl)⟩)
-    (hfork := fun nex rc R γ Gs s x s' hL e D _ =>
-      have P := H.fork nex rc R γ Gs s x s' hL e D
-      dfGS_fork nex rc R γ Gs s x s' hL e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.fork nex rc) e D) P.1 P.2)
+    (hfork := fun nex rc R γ Gs s0 s x s' D0 er hL e _ =>
+      have D : DFGS ((nex.goal, R, γ) :: Gs) s := by
+        obtain ⟨g', e', rfl⟩ := liftS_some er
+        exact dfGS_neuK D0.1 D0.2 (neuDF_re s0.g rc g' D0.2.drop D0.2.lab e')
+      dfGS_fork nex rc R γ Gs s x s' hL e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.fork nex rc) e D)
+        (dfSide_reFresh D0.2 er) (H.fork nex rc R γ Gs s x s' hL e D))
     (hforkSure := fun laz th R γ Gs _ hn s x s' e D _ =>
       dfGS_forkSure laz th R γ Gs [] [] (tw_entries_none hn) s x s' e D.1 D.2
         (H.ent _ laz th R γ Gs s x s' (.forkSure laz th) e D))
@@ -235,13 +275,11 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
     (htailBond := dfGS_htailBond (Rq := fun _ => []) (Rk := runLCS2) H.tailBond)
 
 /-- **`DFRunEnd` from the open parts** (track O51x): `kurs_runCn` at `kuStepsGS_DFG` from `gen0` (`dfG_gen0`,
-`dfSide_gen0`), then `dfCoEnd_of_DFG` at the answer, given a falling rank of the blocks there (`hacyc`). -/
+`dfSide_gen0`), then `dfCoEnd_of_DFG` at the answer; the falling rank of the blocks there is `RG`'s (`runOK_runLCS2`
+from `rg_gen0`; track DF1). -/
 theorem dfRunEnd_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
     (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) (env : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
-    (hacyc : ∀ (nex : NextL S) (g1 : GenSf Map),
-      runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
-      ∃ ρ : Nat → Nat, DownRk ρ g1.g.blocks) :
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     DFRunEnd (S := S) (Map := Map) env snd nm := by
   intro nex g1 h
   have E := (kurs_runCn (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
@@ -249,12 +287,15 @@ theorem dfRunEnd_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat
     CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2 ⟨dfG_gen0 γ, dfSide_gen0 γ⟩ (by
       show GXD _ gen0 (((fun _ => []) : Map SoftCall → List Nat) HoonMap.empty ++ [])
       exact gxd_of_gxl (gxl_nil _))
-  obtain ⟨ρ, hρ⟩ := hacyc nex g1 h
+  have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  obtain ⟨ρ, hρ⟩ := P.rg.rk.2.1
   exact dfCoEnd_of_DFG E.1 hρ
 
 #check @DFGS
 #check @gFam_DFGS
 #check @dfSide_gen0
+#check @dfSide_reFresh
 #check @EntStep
 #check @DFStepOpen
 #check @kuStepsGS_DFG

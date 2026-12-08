@@ -243,28 +243,6 @@ theorem liveK_ren_back {u : Nat → Nat} {bl bl' : Map Blob}
     refine ⟨y, rfl, LiveK.next hb0 hj0 hy (fun hm => hd ?_) fun e => hk (hK _ _ e)⟩
     rw [blockDefs_renBlob]; exact List.mem_map_of_mem hm
 
-/-- A register defined modulo `unproxy` is the image of one defined in the blocks as they are. -/
-theorem defd_unpM_back {g : Comp.Gen Map} {r : Nat} (h : Defd (unpM g) r) :
-    ∃ y, unproxy g.cond y = r ∧ Defd g.blocks y := by
-  obtain ⟨⟨o, i⟩, hd⟩ := h
-  cases i with
-  | none =>
-    obtain ⟨b, hb, hr⟩ := hd
-    rw [unpM, get_mapVals] at hb
-    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
-    simp only [renBlob, List.mem_map] at hr
-    obtain ⟨y, hy, rfl⟩ := hr
-    exact ⟨y, rfl, ⟨(o, Option.none), b0, hb0, hy⟩⟩
-  | some i =>
-    obtain ⟨b, op, hb, hop, hr⟩ := hd
-    rw [unpM, get_mapVals] at hb
-    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
-    simp only [renBlob, List.getElem?_map, Option.map_eq_some_iff] at hop
-    obtain ⟨op0, hop0, rfl⟩ := hop
-    rw [dst_ren, Option.map_eq_some_iff] at hr
-    obtain ⟨y, hy, rfl⟩ := hr
-    exact ⟨y, rfl, ⟨(o, some i), b0, op0, hb0, hop0, hy⟩⟩
-
 /-- The virtual ops through a renaming are the raw ones renamed. -/
 theorem vOpsL_ren (u : Nat → Nat) (cs : List SoftCall) (k : Nat) : (vOpsL id cs k).map (renPole u) = vOpsL u cs k := by
   simp only [vOpsL, vCels, vImms, List.map_append, List.map_flatMap, List.map_map, Function.comp_def, renPole, id]
@@ -586,7 +564,6 @@ theorem dfCoEnd_of_DFG [MapKeys Map] {Γ : Type} {nex : NextL S} {g1 : GenSf Map
 #check @dfG_gen0
 #check @blockRF_ren_back
 #check @liveK_ren_back
-#check @defd_unpM_back
 #check @vOpsL_ren
 #check @dfOrphan_unproxy
 #check @dfOrph_end

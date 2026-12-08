@@ -138,6 +138,29 @@ theorem dfGS_neuK [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Ma
       (fun _ _ _ h => absurd h List.not_mem_nil) (fun _ => Iff.rfl) (fun _ _ h => Or.inl h)
       (fun z q hz => (St.vbo z q (Nat.le_trans K.bo hz)).2) (fun k z h => by simp [OpsRF, defsOf] at h)⟩
 
+/-- **An orphan stays an orphan through a step that meets `NeuK`** (track DF1): `OrphA` (`DFOrph`'s first
+alternative: the original below `re`, undefined modulo `unproxy`, of no stack tree and of no req need) at the same
+stack after the step.  `cond` is kept, so the original is; an old block is kept; a new block defines only registers
+from the old `re` on, each its own original (`DFSt.unp`), and the orphan's original is below the old `re`.  For the
+steps outside the class (the block-emitting fields) the same frame is inside each field lemma and is not exported. -/
+theorem orphA_neuK [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map} {z : Nat}
+    (D : DFG Gs s) (K : NeuK s.g g') (h : OrphA Gs s.g s.soft z) : OrphA Gs g' s.soft z := by
+  unfold OrphA at h ⊢
+  obtain ⟨h1, h2, h3⟩ := h
+  rw [K.cond]
+  refine ⟨Nat.lt_of_lt_of_le h1 K.re, fun hd => ?_, h3⟩
+  obtain ⟨y, hy, hdy⟩ := defd_unpM_back hd
+  obtain ⟨o, b, hb, hm⟩ := defd_iff.mp hdy
+  rw [K.cond] at hy
+  by_cases ho : o < s.g.bo
+  · rw [K.old o ho] at hb
+    exact h2 (hy ▸ defd_unpM_of (defd_iff.mpr ⟨o, b, hb, hm⟩))
+  · have hd' := (K.def_ o b (Nat.le_of_not_gt ho) hb y hm).1
+    have := D.unp y (Or.inl hd')
+    omega
+
+#check @orphA_neuK
+
 /-- **`sameS` at `DFG ∧ DFSide`** (track O51w; `kuStepsGS_of`'s `hsame`): every step of the class `NeuDF` keeps the
 family at every stack (`dfGS_neuK`); `+forl`, `+soft-ask` and the soft move are asked under the flag `False`, and
 `+soft-new` under `NewReq true` (`False`); the potential of the soft map is the premise `hR`. -/
@@ -208,6 +231,18 @@ theorem neuDF_doneBlocks : NeuDF (doneBlocks : CM Map (Nat × Nat)) := fun g x g
   · intro z hz
     simp [BlockRF, OpsRF, aliasReads, aliasDst, defsOf, finRegs, Opt.poleRegs] at hz
 
+/-- **The run's own steps (`SameStep`) are in `NeuDF`** (tracks C16, DF1): the six `neuDF_*`; `kuStepsGS_of`'s `hC` at
+the switch `Ns = true`. -/
+theorem sameStep_neuDF {α : Type} {m : CM Map α} (h : SameStep m) : NeuDF m := by
+  cases h
+  · exact neuDF_re
+  · exact neuDF_idM
+  · exact neuDF_getCond
+  · exact neuDF_setTag _ _
+  · exact neuDF_needOrdAllocRegs _
+  · exact neuDF_doneBlocks
+
+#check @sameStep_neuDF
 #check @NeuK
 #check @NeuDF
 #check @dfGS_neuK

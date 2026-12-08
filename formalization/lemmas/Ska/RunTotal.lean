@@ -312,8 +312,8 @@ theorem FrB.of_eq (hbo : g'.bo = g.bo) (hb : g'.blocks = g.blocks) (ht : g'.tags
 
 /-- **An empty body is kept along the frame**, at an untagged old label off its set. -/
 theorem body_up (h : FrB E g g') {x : Nat} (hx : ¬ E x) (hlt : x < g.bo) (ht : ¬ HasT g x) (hb : HasB g x)
-    (h0 : ∀ b, HoonMap.get g.blocks x = some b → b.body = []) :
-    ∀ b', HoonMap.get g'.blocks x = some b' → b'.body = [] := by
+    {L : List Pole} (h0 : ∀ b, HoonMap.get g.blocks x = some b → b.body = L) :
+    ∀ b', HoonMap.get g'.blocks x = some b' → b'.body = L := by
   obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp hb
   obtain ⟨-, b1, e1, bb⟩ := h.frm x b hx hlt ht e
   intro b' e'

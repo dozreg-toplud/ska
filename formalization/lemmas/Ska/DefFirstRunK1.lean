@@ -272,13 +272,22 @@ theorem softPes_step {s : SoftCall} {rub pes : Nat} {g4 g5 : Comp.Gen Map} (hk :
 
 /-- **The step of `+soft-done` at an entry `SoftK1`** (track O49j; track O49k: both branches of
 `+soft-free`; track O49l: kind 0 too, one proof over the kind): kind 1 or 0 with tries, from the facts
-`SoftK1Facts`.  When `+soft-free` holds the tries go
+`SoftK1Facts` and (track DF1) the state facts `LabLt`, `JmpLt`, the run's entry below `bo` and no later entry's head at
+`last` or `plain` (theorems at every state of the loop, `softPre_facts`).  When `+soft-free` holds the tries go
 after `last` (the chain `tryFold_live`, the region fact `softRegion_free`); when it fails they go before
 the key with a flag (`softFlagLoop_live`) and `last` tests the flag.  Both branches share the head, the
 fail block, the definitions, and the induction on the path (`softClaim_of`, `softInv_of_step`). -/
 theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g g' : Comp.Gen Map} {x : Unit}
     (I : SoftInv e ((o, s) :: rest) g) (h : (softEmit o s : CM Map Unit) g = some (x, g'))
-    (hK : SoftK1 s g) (F : SoftK1Facts e o s rest g g') : SoftInv e rest g' := by
+    (hK : SoftK1 s g) (F : SoftK1Facts e o s rest g g') (Flab : LabLt g) (Fjmp : JmpLt g) (Fent : e < g.bo)
+    (Fheads : ∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain)
+    (Flast : ∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain))
+    (Fhp : s.head ≠ s.plain)
+    (Fk0 : s.kin = 0 → HoonMap.get g.blocks s.plain =
+      some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩)
+    (Fk1 : s.kin = 1 → HoonMap.get g.blocks s.plain =
+      some ⟨[], [], jumpOpR s.b s.rin Option.none (flattenNeed s.ned)⟩)
+    (Fsese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2) : SoftInv e rest g' := by
   obtain ⟨hk1, opsC, topsC, g1, e1, hT⟩ := hK
   have H := softCutsM_scut e1
   obtain ⟨N1, N2, N3⟩ := softMoves_cut H
@@ -325,11 +334,17 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   have K0 : s.kin = 0 → lt = jmp0 s.plain ∧ HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none
       Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain ∧
       ∀ c ∈ rest, c.2.head ≠ s.plain := fun h0 => by
-    obtain ⟨⟨lb', hlb', lfin⟩, pla, hpl, hds⟩ := F.k0 h0
+    obtain ⟨lb', hlb', lfin⟩ := Flast
+    have hds : ∀ c ∈ rest, c.2.head ≠ s.plain := fun c hc => (Fheads c hc).2
     rw [lg1] at hlb'; cases hlb'
     rw [lf] at lfin
-    exact ⟨Termin.hop.inj lfin, pla, hpl, hds⟩
-  have plt : s.kin = 0 → s.plain < g.bo := fun h0 => F.lab _ _ (K0 h0).2.1
+    exact ⟨Termin.hop.inj lfin, Fk0 h0, Fhp, hds⟩
+  have ltE : lt = jmp0 s.plain := by
+    obtain ⟨lb', hlb', lfin⟩ := Flast
+    rw [lg1] at hlb'; cases hlb'
+    rw [lf] at lfin
+    exact Termin.hop.inj lfin
+  have plt : s.kin = 0 → s.plain < g.bo := fun h0 => Flab _ _ (K0 h0).2.1
   -- the `pes` part (`softPes_step`) and the fail block
   obtain ⟨c5, d5, r5, op5, o5, keep5, defs5, live5⟩ := softPes_step hk1 d4 (fun h0 => by rw [o4]; exact plt h0) e5
   obtain ⟨rfl, o6, d6, b6, c6⟩ := emit_put d5 e6
@@ -341,14 +356,14 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     fun k hk hp => by rw [b6, HoonMap.get_put, if_neg (by omega), keep5 k (Or.inl ⟨by omega, hp⟩), b4]
   have new6 : ∀ k b, g6.bo ≤ k → HoonMap.get g6.blocks k = some b → False := fun k b hk hb => by
     rw [b6, HoonMap.get_put, if_neg (by omega), keep5 k (Or.inr (by omega)), b4] at hb
-    have := F.lab _ _ hb; omega
-  have hlt := F.lab _ _ hg1
-  have llt := F.lab _ _ lg1
+    have := Flab _ _ hb; omega
+  have hlt := Flab _ _ hg1
+  have llt := Flab _ _ lg1
   have Ss := I.sese (o, s) List.mem_cons_self
   have hto : ht.there = o := by
     obtain ⟨bh, jh, hbh, efh, ejh⟩ := Ss.head
     rw [hg1] at hbh; cases hbh; rw [hf] at efh; cases efh; exact ejh
-  have ho : o < g.bo := by rw [← hto]; exact F.jmp _ _ _ hg1 (by rw [hf]; simp [getJmps])
+  have ho : o < g.bo := by rw [← hto]; exact Fjmp _ _ _ hg1 (by rw [hf]; simp [getJmps])
   obtain ⟨hne, hnr⟩ := Ss.hd
   -- kind 0: `plain` is not the key, not `last`, not in the region; `out` is an old label outside
   -- the region and not `last`
@@ -361,7 +376,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     have pL : s.plain ≠ s.last := fun e => by
       rw [e, lg1] at pla; cases pla; simp at lbody
     have pR : ¬ SoftReg g.blocks o s.last s.plain := fun r => r.ne_only (fun k b j hb hj e => Ss.plain k b j hb hj e) oP rfl
-    refine ⟨oP, pL, pR, F.jmp _ _ (jmp0 s.out) pla (by simp [getJmps]), fun hin => ?_⟩
+    refine ⟨oP, pL, pR, Fjmp _ _ (jmp0 s.out) pla (by simp [getJmps]), fun hin => ?_⟩
     rcases Ss.into _ _ (jmp0 s.out) pla (by simp [getJmps]) hin with r | ⟨e, -⟩
     · exact pR r
     · exact hpl e.symm
@@ -370,7 +385,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   have hWg : ∀ w, softFreeF g6.blocks s.last (softDfn topsC) (softFuel g6.blocks) [o] [] = some w →
       softFreeF g.blocks s.last (softDfn topsC) (softFuel g.blocks) [o] [] = some w := fun w hw6 => by
     rw [softFreeF_agree (P := fun k => k < g.bo ∧ (s.kin = 0 → k ≠ s.plain)) (fun k hk => old6 k hk.1 hk.2) s.last
-      (fun k b j _ kl hb hj => ⟨F.jmp k b j hb hj, fun _ e => kl (Ss.plain k b j hb hj e)⟩) _ _ _ _
+      (fun k b j _ kl hb hj => ⟨Fjmp k b j hb hj, fun _ e => kl (Ss.plain k b j hb hj e)⟩) _ _ _ _
       (fun i hi => by rw [List.mem_singleton] at hi; subst hi; exact ⟨ho, fun h0 => (K0R h0).1⟩)] at hw6
     have A := softFreeF_ext (fun _ _ h => h) _ _ _ (max (softFuel g.blocks) (softFuel g6.blocks)) _ _ _
       (Nat.le_max_right _ _) hw6
@@ -381,7 +396,6 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   -- names
   generalize hA : opsC ++ softMoves topsC = A at N1 N2 N3 h
   generalize hu : unproxy g.cond = u at I
-  have Fned := F.ned; rw [hu] at Fned
   have unpI : ∀ y, (g.re ≤ y ∨ ∃ c ∈ s :: rest.map Prod.snd, ∃ p ∈ c.req, y ∈ flattenNeed p.2) → u y = y :=
     fun y hy => by rw [← hu]; exact I.unp y hy
   have reqU : ∀ y, (∃ p ∈ s.req, y ∈ flattenNeed p.2) → u y = y := fun y hy => unpI y (Or.inr ⟨s, List.mem_cons_self, hy⟩)
@@ -402,8 +416,8 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
       obtain ⟨⟨oc, c'⟩, hc', rfl⟩ := List.mem_map.mp hc
       rcases hk with hk | rfl | ⟨h0, rfl⟩
       · obtain ⟨b, j, hb, -, -⟩ := (I.sese (oc, c') (List.mem_cons_of_mem _ hc')).head
-        have := F.lab _ _ hb; simp only [decide_eq_true_eq] at this ⊢; omega
-      · simpa using F.heads _ hc'
+        have := Flab _ _ hb; simp only [decide_eq_true_eq] at this ⊢; omega
+      · simpa using (Fheads _ hc').1
       · simpa using (K0 h0).2.2.2 _ hc'
     simp [vOpsL, this, vCels, vImms]
   have L1 : HoonMap.get bl1 s.last = some ⟨[], [], Termin.hop (renJmp u lt)⟩ := by
@@ -428,7 +442,22 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
       refine Live.here (PL1 h0) ⟨by simp [renBlob], Or.inl ?_⟩
       simp only [renBlob, List.map_cons, List.map_nil, OpsRF]
       left; rw [aliasReads_ren_callOpR]; exact List.mem_map_of_mem ((mem_flatten _ _).mpr hz)
-    · exact Fned (by omega) bl1 hbl1 z hz
+    · -- kind 1 (track DF1): the old `plain` is the tail jump on the need's registers (`SoftEntP.jmpX`)
+      have h1' : s.kin = 1 := by omega
+      have V0p : vOpsL u (rest.map Prod.snd) s.plain = [] := by
+        have : (rest.map Prod.snd).filter (fun c => decide (c.head = s.plain)) = [] :=
+            List.filter_eq_nil_iff.mpr fun c hc => by
+          obtain ⟨⟨oc, c'⟩, hc', rfl⟩ := List.mem_map.mp hc
+          simpa using (Fheads _ hc').2
+        simp [vOpsL, this, vCels, vImms]
+      have PJ1 : HoonMap.get bl1 s.plain =
+          some (renBlob u ⟨[], [], jumpOpR s.b s.rin Option.none (flattenNeed s.ned)⟩) := by
+        rw [G1, Fk1 h1', V1 _ Fhp, V0p]; simp [post, renBlob]
+      refine Live.next L1 (j := renJmp u lt) (by simp [getJmps]) ?_ (by simp [blockDefs])
+      rw [show (renJmp u lt).there = s.plain by rw [ltE]; rfl]
+      refine Live.here PJ1 ⟨by simp [renBlob], Or.inr ⟨by simp [renBlob, defsOf], ?_⟩⟩
+      have hm : u z ∈ (flattenNeed s.ned).map u := List.mem_map_of_mem ((mem_flatten _ _).mpr hz)
+      cases hr : s.rin <;> simpa [renBlob, renFin, jumpOpR, finRegs, hr] using hm
   have proN : ∀ y, y ≠ u s.pro → y ∉ blockDefs (renBlob u ⟨[], [callOpR s.b s.rin Option.none Option.none
       (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) := fun y hn hy => hn (by
     rw [blockDefs_renBlob] at hy; simpa [blockDefs, aliasDst_callOpR] using hy)
@@ -710,7 +739,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
             · exact Or.inr (by simp only at hy; omega)
           · rw [L1' k (Or.inr (by omega))] at hb; exact (new6 k b hk hb).elim)
         (by simp [defsOf, aliasDst]; omega))
-      (fun bl2 hbl2 r hl => ?_) F.sese
+      (fun bl2 hbl2 r hl => ?_) Fsese
     rw [hu] at hbl2
     obtain ⟨EQ, JB, MC, FA2, PB, H2, L2⟩ := BL2 g7c.blocks [Pole.imm (Nock.A 0) g6.re] (Termin.hop (jmp0 first))
       (Termin.brz f lt (jmp0 g5.bo)) bl2 (fun k hk => L1' k (Or.inl hk)) (fun k => by
@@ -722,7 +751,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
       simp [post, renBlob, renPole, defsOf, aliasDst, uR _ hreg6]
     have claim := softClaim_of (bs := g.blocks) (bl1 := bl1) (bl2 := bl2) (o := o) (las := s.last)
       (hd := s.head) (bo := g.bo) (Sp := fun k => k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) (X := fun y => (∃ t ∈ topsC, y = u t.2.1) ∨ y = f) (Q := fun _ => True)
-      EQ JB F.jmp Ss.into (Or.inl rfl) spR (fun _ _ _ _ _ _ _ => trivial)
+      EQ JB Fjmp Ss.into (Or.inl rfl) spR (fun _ _ _ _ _ _ _ => trivial)
       (fun k hk D y ih hL => by
         rcases hk.symm with ⟨h0, rfl⟩ | rfl
         · exact plainC _ _ bl2 PB D y ih h0 hL
@@ -764,7 +793,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
           rw [L2] at hb; cases hb
           simp only [renBlob, renFin, getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
           rcases hj with rfl | rfl
-          · obtain ⟨A1, A2⟩ := ih d0 (by omega) lt.there y hl (F.jmp _ _ _ lg1 (by rw [lf]; simp [getJmps]))
+          · obtain ⟨A1, A2⟩ := ih d0 (by omega) lt.there y hl (Fjmp _ _ _ lg1 (by rw [lf]; simp [getJmps]))
             have hlv : Live bl1 lt.there y ∨ ((∃ t ∈ topsC, y = u t.2.1) ∨ y = f) := by
               by_cases hin : SoftReg g.blocks o s.last lt.there ∨ lt.there = s.last
               · exact (A2 hin).1
@@ -777,7 +806,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
               exact Or.inl (outLast h0 y ((ih d' (by omega) s.out y h1 oL).1 oN) h2))
     obtain ⟨d, hD⟩ := live_depth hl
     obtain ⟨n1, n2, -⟩ := Ss.ent
-    exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD F.ent).1 (fun h => h.elim n1 n2)⟩
+    exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD Fent).1 (fun h => h.elim n1 n2)⟩
   · ---- `+soft-free` holds: the tries after `last` (track O49j)
     have hW := hWg true hw
     obtain ⟨Fgaps, Fsrc, Fkon, Fout⟩ := F.gaps opsC topsC g1 e1 hW
@@ -811,7 +840,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
             · exact Or.inr (by omega)
           · rw [F1 k (Or.inr (by omega))] at hb; exact (new6 k b hk hb).elim)
         (by simp [defsOf]) k b z (by rw [List.append_nil]; exact hb) hz)
-      (fun bl2 hbl2 r hl => ?_) F.sese
+      (fun bl2 hbl2 r hl => ?_) Fsese
     rw [hu] at hbl2
     obtain ⟨EQ, JB, MC, FA2, PB, H2, L2⟩ := BL2 g8.blocks [] hed.fin (Termin.hop (jmp0 first)) bl2
       (fun k hk => F1 k (Or.inl hk)) (fun k => by
@@ -819,7 +848,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
         rw [uG, Option.map_map]; rfl)
     have claim := softClaim_of (bs := g.blocks) (bl1 := bl1) (bl2 := bl2) (o := o) (las := s.last)
       (hd := s.head) (bo := g.bo) (Sp := fun k => k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) (X := fun y => ∃ t ∈ topsC, y = u t.2.1) (Q := fun y => y ∉ softDfn topsC)
-      EQ JB F.jmp Ss.into (Or.inl rfl) spR
+      EQ JB Fjmp Ss.into (Or.inl rfl) spR
       (fun k b y hreg hk hb hr hy => by
         have kh : k ≠ s.head := fun e => hnr (e ▸ hreg)
         have kl : k ≠ s.last := hreg.ne_las
@@ -859,7 +888,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
             · obtain ⟨-, -, -, oL, oN⟩ := K0R h0
               have hlo := (ih d' (by omega) s.out y h1 oL).1 oN
               exact ⟨Or.inl (outLast h0 y hlo h2), Fout h0 bl1 hbl1 y hlo h2⟩
-          · obtain ⟨A1, A2⟩ := ih d1 (by omega) lt.there y hl1 (F.jmp _ _ _ lg1 (by rw [lf]; simp [getJmps]))
+          · obtain ⟨A1, A2⟩ := ih d1 (by omega) lt.there y hl1 (Fjmp _ _ _ lg1 (by rw [lf]; simp [getJmps]))
             have hlv : Live bl1 lt.there y ∨ ∃ t ∈ topsC, y = u t.2.1 := by
               by_cases hin : SoftReg g.blocks o s.last lt.there ∨ lt.there = s.last
               · exact (A2 hin).1
@@ -870,7 +899,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
             exact hn a ha hm)
     obtain ⟨d, hD⟩ := live_depth hl
     obtain ⟨n1, n2, -⟩ := Ss.ent
-    exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD F.ent).1 (fun h => h.elim n1 n2)⟩
+    exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD Fent).1 (fun h => h.elim n1 n2)⟩
 /-- **An entry with tries that `+soft-emit` answers has kind at most 2** (track O49l): `pes` crashes at
 any other kind.  So the entries with tries that are not `SoftK1` are those of kind 2 (`%mean`), the
 first part of `DFStages.softTry`. -/
