@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFragDone` ASKED AT NO REAL COMPILE (track B23, 2026-12-09, continuation of B22, `reports-2026-12-09/track-B23.md`;
+  6206c5db .. e45c91d3).  `Comp.nextG7_n4`: `%4` at flat flag-free goals (the sure part asks nothing), no premise
+  (`closed0_n4` its instance); `collG` covers goals with entries (fronts proved, not vacuous); `NextAnn.half` takes a parked
+  head of the new `headF` (`nextG7_headF`, `nextG7_entFree4`); `ParkHalf` / `runOKGen_consG0` ask the head only at flat
+  flag-free goals (the parked goal's sure part is `bunt`).  `collapsePre_spec`, `walkThis`, `collPre_fit`, `four_pre` no
+  longer ask the goal's jump apart from the entry labels (never read; the parked head's jump can be its entry's label;
+  callers mechanical, incl. `CompCollapsePre`, `CompFourLS`); `FrontsS.frontsG` asks labels apart only at result
+  entries on goal labels; `entFree4` asks the `%4` operand `%6`-free (164 / 84 still pass).  EXECUTED
+  (`checks/Glue/BakeDirDone.lean`, the Lean `headF`): 164 of 164 `DirFrag` compiles and the 84 members in `HalfAnn`:
+  `DirFragDone` (C) is now only the class premise beyond real code.  `NextAnn.n6` (`closed0_n6`), `ConsPark` allows a
+  `%6` tail: 1,536 of B22's 12,714 nomms; the rest mapped (`%10` part 1,358; `%7` first part 794; both halves 1,848;
+  `%6` test 4,640; elsewhere 2,538).  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG`'s `collapse` A THEOREM (track O51l, 2026-12-09, continuation of O51k, `reports-2026-12-09/track-O51l.md`;
   d9fe351f .. 8e03318b).  `dfGS_collapse` (`Ska/DFEndKern.lean`): the field keeps the stack's goal, under the one
   premise `CandC` at `KernPx` of the walked labels (run fact; EXECUTED as O51j's `candL`, 145 collapse calls, in a
