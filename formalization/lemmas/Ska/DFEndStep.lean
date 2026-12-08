@@ -4021,6 +4021,13 @@ theorem dfGS_mede [MapKeys Map] {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy 
 #check @dfGS_hopWalk
 #check @dfGS_mede
 #print axioms dfGS_mede
+#check @OrphA
+#check @CandC.mono
+#check @headBlk_of_sese
+#check @cv_app
+#check @cv_sub
+#check @dfSide_walk
+#check @vOpsL_bo
 
 end Raw
 end SkaModel
