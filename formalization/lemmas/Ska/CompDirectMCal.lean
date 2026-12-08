@@ -316,7 +316,8 @@ theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
   have R7 := runOKGB_sevenLW (minkC7_direct lib P fb fq b.fol hq1 hq2) Rq Rp' (fun r hr => by
     simp only [GMem, lazyReg, NMem] at hr; subst hr; omega)
   have r1 := Rp'.re
-  have K := kerfLBM hk la d0 hcb hu hta h1 h2 hsd hsl hlab' hnd hed (by omega)
+  have K := kerfLBM hk la d0 hcb hu hta h1 h2 hsd (fun x hx => ⟨Nat.lt_of_lt_of_le (hsl x hx).1 la, (hsl x hx).2⟩)
+    hlab' hnd hed (by omega)
     ((condFresh_of_eq (by omega) cT).trans Rp'.cfr) R7
   have labS : ∀ e ∈ entries nexS.laz, e.1 < g5.bo := fun e he => by
     rcases (Rp.labs e he).1 with h | h

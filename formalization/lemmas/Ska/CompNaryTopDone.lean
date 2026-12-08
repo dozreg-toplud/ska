@@ -111,28 +111,73 @@ theorem RunOKGD.copyBunt {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} 
       ⟨hh.1, ((looks_uni _ _ _).mp hh.2).1⟩ hn res hres
     exact ⟨r, hm, goalSemCM_of_goJ (blk (ag st t) regs) G⟩
 
-/-- **The call block of the direct call at `%pick`** (NAMED PREMISE, kind C, NOT PROVED; track B29):
+/-- **The call block of the direct call at `%pick`** (track B29's named premise, PROVED by track B30):
 `jmpN_run`'s counterpart for a `%6` test.  Under `%pick z o` the call block is `callBlockL`'s second
 case: `[brn r z o]` (`simpleNextL`, `r` the register after the callee's), `+kerf` of `[ofSure (this r),
 jmp0 brn]`, then `[cal b sub pro] hop out`; from the state before the callee's registers
 (`needOrdAllocRegs`) it meets `RunOKGD` under the goal with the result `[ofSure sub, jmp0 block]`, for
 the tail formula `[2 [0 1] [1 b.fol]]` on subjects that fit the bell, where the callee crashes at once
-on those that do not split by its need (`CalleeNec`).  The premises of `jmpN_run`.  First block of a
-proof: the callee's registers come BEFORE `r`, so neither `runOKGD_done_of_gen` (`r = g0.re`, the
-`+simple-next` block first) nor `kerfLBM` (the goal's registers below the start's `re`) composes as
-it is; `callN_run` gives the `%cal` block from the state after `+kerf` lowered to `g0.re`.  EXECUTED
-through the whole (BP1, `checks/Glue/BakeDirPast.lean`, `tools/sweeps/BakeDirPast.lean`: the harness
-call at `%pick` in every `%done` and phase-S compile of the `+past-fork` row, 990,720 runs, no
-failure). -/
-def CallBlockPick (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (lib : Lib) :
-    Prop :=
-  ∀ {N : Needs} {P : Noun → Prop} {b : Bell} {bNed : NeedOrd} {z o : Jmp} {g0 gA g3 : Gen Map} {sub : Need}
-    {cb : Nat}, N b false = some bNed → (∀ s, P s → SkaModel.Fits b.less s) → CalleeNec lib P b bNed →
-    SixGoal true g0.bo (CGoal.pick z o : CGoal S) → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → CondBelow g0 →
-    needOrdAllocRegs bNed g0 = some (sub, gA) →
-    callBlockL b Option.none (flattenNeed sub) (CGoalL.pick z o : CGoalL S) gA = some (cb, g3) →
+on those that do not split by its need (`CalleeNec`).  The premises of `jmpN_run`.  The `%cal` block
+by `callN_run` from the state after `+kerf` lowered to `g0.re`; `+kerf` by `kerfLBM` from the state
+after `[brn r z o]` lowered to `g0.re` (the goal's register `r` below `+kerf`'s start, not below
+`g0.re`); `RunOKLS.toGen` (the goal has no entry); the block `[brn r z o]` by `runOKGD_done_of_gen` at
+the register `r` and the start `g0.re` (`r` has no `cond` at the end: `+kerf` keeps the `cond` below
+its start).  BP1 executed it through the whole (`checks/Glue/BakeDirPast.lean`,
+`tools/sweeps/BakeDirPast.lean`: 990,720 runs, no failure). -/
+theorem callBlockPick (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed : NeedOrd} {z o : Jmp}
+    {g0 gA g3 : Gen Map} {sub : Need} {cb : Nat} (hNf : N b false = some bNed)
+    (hfit : ∀ s, P s → SkaModel.Fits b.less s) (hnec : CalleeNec lib P b bNed)
+    (hg : SixGoal true g0.bo (CGoal.pick z o : CGoal S)) (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false)
+    (hu : UpBelow g0) (hcb : CondBelow g0) (ha : needOrdAllocRegs bNed g0 = some (sub, gA))
+    (hcbl : callBlockL b Option.none (flattenNeed sub) (CGoalL.pick z o : CGoalL S) gA = some (cb, g3)) :
     RunOKGD (Map := Map) lib N P (tailFol b.fol) (CGoal.pick z o : CGoal S) g0 g3
-      ⟨ofSure ⟨sub, HoonSet.empty⟩, jmp0 cb⟩
+      ⟨ofSure ⟨sub, HoonSet.empty⟩, jmp0 cb⟩ := by
+  have hjb : JumpsBelow (Termin.brn 0 z o) g0.bo := by
+    have := simpleFin_below (r := 0) hg; exact this
+  have hjb' : ∀ r, JumpsBelow (Termin.brn r z o) g0.bo := fun r j hj => hjb j hj
+  simp only [callBlockL, simpleNextL, bind_apply, re_apply, Option.bind_some, emit_apply, pure_apply] at hcbl
+  obtain ⟨⟨⟨out, pro⟩, g2⟩, hk, h⟩ := Option.bind_eq_some_iff.mp hcbl
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
+  simp only at la ma hk
+  -- the state after `[brn kA z o]` (`gB`) and the same with its registers lowered to `g0.re` (`gK`)
+  have GB : GrowU g0 (({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.brn kA z o⟩) :=
+    ((grow_reg g0 (kA + 1)).trans (grow_emit (g := { g0 with re := kA + 1 }) (b := ⟨[], [], Termin.brn kA z o⟩)
+      (hjb' kA))).toU hu
+  have GK : GrowU g0 (({ g0 with re := g0.re } : Gen Map).emitted ⟨[], [], Termin.brn kA z o⟩) :=
+    ((grow_reg g0 g0.re).trans (grow_emit (g := { g0 with re := g0.re }) (b := ⟨[], [], Termin.brn kA z o⟩)
+      (hjb' kA))).toU hu
+  have e0 : entries (ofSure (⟨Need.this kA, HoonSet.empty⟩ : Sure S)) = [] := entries_ofSure _
+  obtain ⟨eo, ep, b2, dr2, l2, PF, G2, -, -, -, c0, -⟩ := kerf_specL hk (by simpa [Gen.emitted] using d0)
+    (fun x hx => by have := hcb x hx; show x < kA + 1; omega) (GB.up hu) b0 (by simp [Gen.emitted, jmp0])
+    (fun e he => by rw [e0] at he; cases he) (by rw [e0]; simp)
+  simp only [Gen.emitted] at eo ep b2 dr2 l2 c0
+  subst out pro
+  have d2 : g2.drop = false := dr2.trans d0
+  have hu2 : UpBelow g2 := (GB.trans G2).up hu
+  have PFl : ∀ {x : Nat}, x < kA + 1 → HoonMap.get g2.cond x = HoonMap.get g0.cond x := fun hx => PF.1.get_lt hx
+  have hcs2 : ∀ x, NMem sub x → HoonMap.get g2.cond x = Option.none := fun x hx => by
+    rw [PFl (by have := (ma x hx).2; omega)]; exact condBelow_none hcb (ma x hx).1
+  have Rq := callN_run (S := S) (out := g0.bo + 1) (pro := kA + 1) (g2 := g2) lib hNf hfit hnec ha (by simp only; omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega) d2 hu2 hcs2 c0
+  have c3 : (g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) (kA + 1)], Termin.hop (jmp0 (g0.bo + 1))⟩).cond =
+      g2.cond := by simp only [Gen.emitted, d2]
+  have K := kerfLBM (g0 := ({ g0 with re := g0.re } : Gen Map).emitted ⟨[], [], Termin.brn kA z o⟩)
+    (k := kA + 1) (L := ofSure (⟨Need.this kA, HoonSet.empty⟩ : Sure S)) (th := jmp0 g0.bo)
+    (g' := g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) (kA + 1)], Termin.hop (jmp0 (g0.bo + 1))⟩) hk (by simp only [Gen.emitted]; omega)
+    (by simpa [Gen.emitted] using d0) hcb (GK.up hu) rfl b0 (by simp [Gen.emitted, jmp0])
+    (by simp [ofSure, sure_mk, Distinct])
+    (fun x hx => by
+      simp only [ofSure, sure_mk, NMem] at hx; subst hx
+      exact ⟨Nat.lt_succ_self _, condBelow_none hcb la⟩)
+    (fun e he => by rw [e0] at he; cases he) (by rw [e0]; simp) (fun e he => by rw [e0] at he; cases he)
+    (Nat.le_refl _) (condFresh_of_eq (Nat.le_refl _) c3) Rq
+  have KG := K.toGen (frontsG_nil e0) (fun e he => by rw [entries_ofSure] at he; cases he) (fun r hr => hr)
+  refine runOKGD_done_of_gen (r := kA) (q := g0.re) hg hu hcb d0 la (Nat.le_refl _)
+    (Or.inr ⟨by simp only [Gen.emitted]; omega, by
+      simp only [Gen.emitted, PFl (Nat.lt_succ_self kA)]; exact condBelow_none hcb la⟩)
+    KG K.grow.toR
 
 /-- **The tag clause of the call block at `%pick`**: `[brn r z o]`, `+kerf` of an entry-free need,
 the `%cal` block. -/
@@ -152,7 +197,7 @@ pk`, the new tower): `p` in `NextGC0` (every `Frag0` nomm, `frag0_all`), `q` ski
 callee's formula on every subject, the products of `p` fitting the bell, the need read `N b false`,
 the call not soft, and the callee crashing at once on a noun that fits the bell and does not split by
 its need (`CalleeNec`).  The premises of `tailN_done` with `NextGC0` for `LOKS`.  The call block: under
-`%done` the tail `[jmp b sub]` (`jmpN_run`), under `%pick` the named premise `CallBlockPick`; then `p`
+`%done` the tail `[jmp b sub]` (`jmpN_run`), under `%pick` `callBlockPick` (track B30); then `p`
 under `%next (ofSure sub)` composed by `runOKGD_sevenG`, and `+copy` into the bunt (`RunOKGD.copyBunt`). -/
 theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
@@ -163,11 +208,11 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
     (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
       rc = Tone.zero b.fol)
     (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
-    {pk : Bool} (HB : pk = true → CallBlockPick S Map lib) :
+    {pk : Bool} :
     DoneGS S Map lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) pk := by
   intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
   have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
-  -- the call block: `[jmp b sub]` under `%done`, `CallBlockPick` under `%pick`
+  -- the call block: `[jmp b sub]` under `%done`, `callBlockPick` under `%pick`
   obtain ⟨sub, gA, cb, g3, nexS, g5, ha, Rq, TQ, hp, hc⟩ : ∃ (sub : Need) (gA : Gen Map) (cb : Nat) (g3 : Gen Map)
       (nexS : NextL S) (g5 : Gen Map), needOrdAllocRegs bNed g0 = some (sub, gA) ∧
       RunOKGD (Map := Map) lib N (Img lib P fb) (tailFol b.fol) goal g0 g3 ⟨ofSure ⟨sub, HoonSet.empty⟩, jmp0 cb⟩ ∧
@@ -194,7 +239,7 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
       rw [pastL_bunt] at hr
       simp only [pure_apply, Option.bind_some] at hr
       obtain ⟨⟨nexS, g5⟩, hp, hc⟩ := Option.bind_eq_some_iff.mp hr
-      exact ⟨sub, gA, cb, g3, nexS, g5, ha, HB rfl hNf hfit (hnec.mono hfit) hg b0 d0 hu hcb ha hcbl,
+      exact ⟨sub, gA, cb, g3, nexS, g5, ha, callBlockPick lib hNf hfit (hnec.mono hfit) hg b0 d0 hu hcb ha hcbl,
         (TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (kd_needOrdAllocRegsH bNed) ha).trans
           (tagCS_callBlockPick hcbl), hp, hc⟩
   have cl := needOrdAllocRegs_clean bNed g0 gA sub ha
@@ -364,7 +409,8 @@ theorem nextGC0_dirN0 (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop
     (tagCA_callTreeA env (CallTreeA.n0 a)) rfl rfl hq hAp hq1 hq2
 
 #check @RunOKGD.copyBunt
-#check @CallBlockPick
+#check @callBlockPick
+#print axioms callBlockPick
 #check @tagCS_callBlockPick
 #check @doneGS_tailN
 #print axioms doneGS_tailN
