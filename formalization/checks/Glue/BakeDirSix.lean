@@ -5,10 +5,12 @@ import checks.Sweep
 /-!
 # `ParkSix`'s contract EXECUTED on the harness (track B26, 2026-12-09)
 
-`Glue.ParkSix` (`Glue/DirFrag.lean`) is `ParkHalf` at `SixHead`: a cons or `%10` whose hinted part `q` is
-in the class at entry-free goals and parks the half of a `%6` head is in the class at entry-free goals
-(`NextGC0`).  B25 tested only that the 2,064 harness nomms it takes in are in `HalfAnn` with it; here its
-conclusion is run on them.  Every one of the 2,064 (B22's harness, `BakeDirDone` section `Track B25`) is
+`Glue.ParkSix` (`Glue/DirFrag.lean`) was `ParkHalf` at `SixHead` until B26: a cons or `%10` whose hinted part `q`
+is in the class at entry-free goals and parks the half of a `%6` head is in the class at entry-free goals
+(`NextGC0`).  Track B27: that is now the theorem `Glue.parkHalfSix`, and `ParkSix` is its runs whose
+parked head leaps or forks (`¬ KerfStep`, `¬ SimpleStep`): the leap and fork counts below.
+B25 tested only that the 2,064 harness nomms it takes in are in `HalfAnn` with it; here its conclusion is
+run on them.  Every one of the 2,064 (B22's harness, `BakeDirDone` section `Track B25`) is
 itself the site: a top cons `[[6 c a b] q]` with `q` hinted.
 
 * The frame of `NextGC0` (`frame0`): at the 24 entry-free goals `ofSure` of `LSXCheck.sures` (six sure
