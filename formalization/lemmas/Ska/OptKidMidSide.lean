@@ -32,13 +32,58 @@ set_option linter.unusedSectionVars false
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
 
+/-- **`rewrite-jump` stops at a block that is not bypassable** (track O50n): the jump is unchanged. -/
+theorem rj_stop : ∀ (n : Nat) (j j' : Jmp), rewriteJump bl n j = some j' → ¬ SskByp bl j.there → j' = j
+  | 0, _, _, h, _ => by simp [rewriteJump] at h
+  | n + 1, j, j', h, hn0 => by
+    simp only [rewriteJump] at h
+    split at h
+    · cases h; rfl
+    · obtain ⟨nex, hn, h⟩ := Option.bind_eq_some_iff.mp h
+      split at h
+      · cases h
+      · rename_i hp
+        split at h
+        · cases h; rfl
+        · rename_i hb
+          split at h
+          · rename_i t ht
+            split at h
+            · cases h; rfl
+            · exfalso
+              have hp' : nex.par = [] := by simpa using hp
+              exact hn0 ⟨nex, t, hn, by simpa using hb, ht, fun k hk => by rw [hp'] at hk; cases hk⟩
+          · cases h; rfl
+
+/-- **`rewrite-hop` stops at a block that is not bypassable** (track O50n): the jump is unchanged. -/
+theorem rh_stop : ∀ (n : Nat) (j j' : Jmp), rewriteHop bl (readersOf bl) n j = some j' → ¬ SskByp bl j.there →
+    j' = j
+  | 0, _, _, h, _ => by simp [rewriteHop] at h
+  | n + 1, j, j', h, hn0 => by
+    simp only [rewriteHop] at h
+    obtain ⟨nex, hn, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · cases h; rfl
+    · rename_i hb
+      split at h
+      · rename_i t ht
+        split at h
+        · cases h; rfl
+        · rename_i hall
+          exfalso
+          have hbody : nex.body = [] := by simpa using hb
+          have hall' : (nex.par.all fun p => (readersOf bl p).all (· = j.there)) = true := by simpa using hall
+          exact hn0 ⟨nex, t, hn, hbody, ht, fun k hk => ⟨j.there, nex, t, hn, hbody, ht, hk, hall'⟩⟩
+      · cases h; rfl
+
 /-- **A jump after and the jump before it rewrites** (track O50n): every jump `j'` of the new end is the rewrite of a
-jump `j` of the old end (its chain of bypassed blocks ends at `j'.there`), and either another jump of the old end,
+jump `j` of the old end (its chain of bypassed blocks ends at `j'.there`; `j'` is `j` itself when `j.there` is not
+bypassable: `rj_stop`, `rh_stop`), and either another jump of the old end,
 with another target, chains to `j'.there` too (the test is JOINED there), or every test side of `j.there` before is
 the same test side of `j'.there` after. -/
 theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some f') {j' : Jmp}
     (hj' : j' ∈ getJmps f') :
-    ∃ j ∈ getJmps f, ∃ l, SskChain bl j.there l j'.there ∧
+    ∃ j ∈ getJmps f, ∃ l, SskChain bl j.there l j'.there ∧ (¬ SskByp bl j.there → j' = j) ∧
       ((∃ jo ∈ getJmps f, jo.there ≠ j.there ∧ ∃ lo, SskChain bl jo.there lo j'.there) ∨
         ∀ all r d, TestSide all r d j.there f → TestSide all r d j'.there f') := by
   have hnt : ∀ {g : Termin}, (∀ all r d L, ¬ TestSide all r d L g) → ∀ (j : Jmp) (l : List Nat),
@@ -53,7 +98,7 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
     obtain ⟨⟨l, hl⟩, -⟩ := ssk_rh fuel t t' ht'
     simp only [getJmps, List.mem_singleton] at hj'
     subst hj'
-    exact ⟨t, by simp [getJmps], l, hl, hnt (fun _ _ _ _ h => by simp [TestSide] at h) t l hl⟩
+    exact ⟨t, by simp [getJmps], l, hl, rh_stop fuel t _ ht', hnt (fun _ _ _ _ h => by simp [TestSide] at h) t l hl⟩
   | clq s z o | eqq _ s z o =>
     simp only [middleFin, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨z', hz, o', ho, rfl⟩ := h
@@ -61,8 +106,8 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
     obtain ⟨⟨lo, hlo⟩, -⟩ := ssk_rj fuel o o' ho
     simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj'
     rcases hj' with rfl | rfl
-    · exact ⟨z, by simp [getJmps], lz, hlz, hnt (fun _ _ _ _ h => by simp [TestSide] at h) z lz hlz⟩
-    · exact ⟨o, by simp [getJmps], lo, hlo, hnt (fun _ _ _ _ h => by simp [TestSide] at h) o lo hlo⟩
+    · exact ⟨z, by simp [getJmps], lz, hlz, rj_stop fuel z _ hz, hnt (fun _ _ _ _ h => by simp [TestSide] at h) z lz hlz⟩
+    · exact ⟨o, by simp [getJmps], lo, hlo, rj_stop fuel o _ ho, hnt (fun _ _ _ _ h => by simp [TestSide] at h) o lo hlo⟩
   | brn s z o =>
     simp only [middleFin, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨z', hz, o', ho, rfl⟩ := h
@@ -70,7 +115,7 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
     obtain ⟨⟨lo, hlo⟩, -⟩ := ssk_rj fuel o o' ho
     simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj'
     rcases hj' with rfl | rfl
-    · refine ⟨z, by simp [getJmps], lz, hlz, ?_⟩
+    · refine ⟨z, by simp [getJmps], lz, hlz, rj_stop fuel z _ hz, ?_⟩
       by_cases e : o'.there = j'.there ∧ o.there ≠ z.there
       · exact Or.inl ⟨o, by simp [getJmps], e.2, lo, e.1 ▸ hlo⟩
       · refine Or.inr fun all r d hT => ?_
@@ -79,7 +124,7 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
         rcases hT with ⟨rfl, -, hne⟩ | ⟨-, -, hne⟩
         · exact Or.inl ⟨rfl, rfl, fun h => e ⟨h, hne⟩⟩
         · exact absurd rfl hne
-    · refine ⟨o, by simp [getJmps], lo, hlo, ?_⟩
+    · refine ⟨o, by simp [getJmps], lo, hlo, rj_stop fuel o _ ho, ?_⟩
       by_cases e : z'.there = j'.there ∧ z.there ≠ o.there
       · exact Or.inl ⟨z, by simp [getJmps], e.2, lz, e.1 ▸ hlz⟩
       · refine Or.inr fun all r d hT => ?_
@@ -95,7 +140,7 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
     obtain ⟨⟨lo, hlo⟩, -⟩ := ssk_rj fuel o o' ho
     simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj'
     rcases hj' with rfl | rfl
-    · refine ⟨z, by simp [getJmps], lz, hlz, ?_⟩
+    · refine ⟨z, by simp [getJmps], lz, hlz, rj_stop fuel z _ hz, ?_⟩
       by_cases e : o'.there = j'.there ∧ o.there ≠ z.there
       · exact Or.inl ⟨o, by simp [getJmps], e.2, lo, e.1 ▸ hlo⟩
       · refine Or.inr fun all r d hT => ?_
@@ -104,7 +149,7 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
         rcases hT with ⟨rfl, -, hne⟩ | ⟨-, -, -, hne⟩
         · exact Or.inl ⟨rfl, rfl, fun h => e ⟨h, hne⟩⟩
         · exact absurd rfl hne
-    · refine ⟨o, by simp [getJmps], lo, hlo, ?_⟩
+    · refine ⟨o, by simp [getJmps], lo, hlo, rj_stop fuel o _ ho, ?_⟩
       by_cases e : z'.there = j'.there ∧ z.there ≠ o.there
       · exact Or.inl ⟨z, by simp [getJmps], e.2, lz, e.1 ▸ hlz⟩
       · refine Or.inr fun all r d hT => ?_
@@ -116,7 +161,8 @@ theorem mid_jmp_side {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = s
   | _ =>
     simp only [middleFin, Option.some.injEq] at h
     subst h
-    exact ⟨j', hj', [], SskChain.refl _, hnt (fun _ _ _ _ h => by simp [TestSide] at h) j' [] (SskChain.refl _)⟩
+    exact ⟨j', hj', [], SskChain.refl _, fun _ => rfl,
+      hnt (fun _ _ _ _ h => by simp [TestSide] at h) j' [] (SskChain.refl _)⟩
 
 /-- **OPEN (track O50n), kind SIMULATION LEMMA: the JOINED residual at the decided block itself.**  `P` knows
 `r = 1 - d` before at level `k`, its end after tests `r` with `Y'` on the side `d`, and `mid_src` lost the fact under
@@ -160,24 +206,194 @@ def MidGuardTest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     TestSide true r d Y' b'.fin → GuardEdge bl (ExN bl true cp ge k) true cp P Y →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
-/-- **OPEN (track O50n; O50m 3.1), kind SIMULATION LEMMA: the COPY core of a guard goes over.**  For the core of a
-`GuardEdge` before at level `k` (the kid `K`, its one kept predecessor `q` whose test has `K` on its side
-`s = 1 - v`, the join `J ≠ 0` dominating `q` with `s` its parameter `kp`, the value edges into `J` known `= v`, the
-`~` edges' knower of `r = w`), whose kid kept-dominates a block `T` a kept path reaches after, dominated by `J`,
-without a kid after: the pass conditions (`K` and `J` not bypassable, no other side of `q` chained to `K`) and the
-core's knowledge after (the value edges into `J` after, the `~` knower after).  The knowledge is aim 2 of O50n. -/
+/-- **The COPY core of a guard** (`GuardEdge`'s clauses after the test block's; track O50n): the kid `K`, its one kept
+predecessor `q` whose test has `K` on its side `s = 1 - v`, the join `J ≠ 0` dominating `q` with `s` its parameter
+`kp`, the value edges into `J` known `= v`, and the `~` edges' knower of `r = w`. -/
+def GuardCore (bl : Map Blob) (ex : Nat → Nat → Prop) (cp : Bool) (K q : Nat) (bq : Blob) (s v J : Nat) (bJ : Blob)
+    (kp r w : Nat) : Prop :=
+  J ≠ 0 ∧ Reach bl q ∧ HoonMap.get bl q = some bq ∧ OnlyPred bl ex K q ∧ TestSide true s (1 - v) K bq.fin ∧
+    Dom bl J q ∧ HoonMap.get bl J = some bJ ∧ bJ.par[kp]? = some s ∧
+    (∀ E u, EdgeIn bl J kp E (some u) → ¬ ex E J → Src bl ex true false cp E u v) ∧
+    Knows bl ex true false cp (fun E => EdgeIn bl J kp E none ∧ ¬ ex E J) r w
+
+/-- **A core in use after** (track O50n): its kid `K` kept-dominates (level `k`) a block `T` that a kept path reaches
+after, dominated by `J`, without a kid after. -/
+def CoreUsed (bl bl' : Map Blob) (cp ge : Bool) (k K J T : Nat) : Prop :=
+  (∃ π, BPath bl' (T :: π) ∧ KeptPath (ExU bl' true cp ge) (T :: π)) ∧ KeptDom bl (ExN bl true cp ge k) K T ∧
+    Dom bl J T ∧ ¬ KidAt bl' (ExU bl' true cp ge) true false cp T
+
+/-- **The COPY core of a guard goes over** (track O50n; O50m 3.1): the pass conditions (`K` and `J` not bypassable,
+no other side of `q` chained to `K`) and the core's knowledge after (the value edges into `J` after; the `~` knower,
+when a `~` edge into `J` is kept after).  Proved from `MidCorePass` and `MidCoreRes` (`midCoreAfter_of`). -/
 def MidCoreAfter (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
-  ∀ K q bq s v J bJ kp r w T, J ≠ 0 → Reach bl q → HoonMap.get bl q = some bq →
-    OnlyPred bl (ExN bl true cp ge k) K q → TestSide true s (1 - v) K bq.fin → Dom bl J q →
-    HoonMap.get bl J = some bJ → bJ.par[kp]? = some s →
-    (∀ E u, EdgeIn bl J kp E (some u) → ¬ ExN bl true cp ge k E J → Src bl (ExN bl true cp ge k) true false cp E u v) →
-    Knows bl (ExN bl true cp ge k) true false cp (fun E => EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J) r w →
-    (∃ π, BPath bl' (T :: π) ∧ KeptPath (ExU bl' true cp ge) (T :: π)) → KeptDom bl (ExN bl true cp ge k) K T →
-    Dom bl J T → ¬ KidAt bl' (ExU bl' true cp ge) true false cp T →
+  ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
+    CoreUsed bl bl' cp ge k K J T →
     ¬ SskByp bl K ∧ ¬ SskByp bl J ∧ (∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K) ∧
     (∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
       Src bl' (ExU bl' true cp ge) true false cp E u v) ∧
-    Knows bl' (ExU bl' true cp ge) true false cp (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r w
+    ((∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) →
+      Knows bl' (ExU bl' true cp ge) true false cp (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r w)
+
+/-- **OPEN (track O50n; O50m 3.1), kind STRUCTURAL FACT OF THE PASS: a core in use is not bypassed.**  `K` and `J`
+are not bypassable (relays), and no other side of `q` chains to `K` (the pass does not join `q`'s test at `K`).
+Not executed apart (inside O50m's `jgStep` guard edges after: 190 of 190). -/
+def MidCorePass (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
+  ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
+    CoreUsed bl bl' cp ge k K J T →
+    ¬ SskByp bl K ∧ ¬ SskByp bl J ∧ (∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K)
+
+/-- **`E` reaches `J` through a relay** (track O50n): a jump of `E` whose chain of bypassed blocks to `J` is not
+empty (`+remove-empty-middle` then gives `E` an edge into `J` whose arguments pass through the relays). -/
+def RelayInto (bl : Map Blob) (E J : Nat) : Prop :=
+  ∃ bE j l, HoonMap.get bl E = some bE ∧ j ∈ getJmps bE.fin ∧ l ≠ [] ∧ SskChain bl j.there l J
+
+/-- **OPEN (track O50n; aim 2), kind SIMULATION LEMMA: the residuals at the core's sources.**  At a core in use,
+a value source `E` of `J` after (kept) has no JOINED residual (`MidJoined`) and does not reach `J` through a relay,
+a kept `~` source after does not reach `J` through a relay, and the `~` knower before, when a `~` edge is kept after,
+is no relay and has no JOINED residual.  These are the alternatives `mid_core_val` and `mid_core_sig` leave (the
+rest of the knowledge goes over by `mid_src`).  Not executed apart (inside `jgStep`'s guard edges after). -/
+def MidCoreRes (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
+  ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
+    CoreUsed bl bl' cp ge k K J T →
+    (∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
+      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) →
+      ¬ MidJoined bl true cp ge k E ∧ ¬ RelayInto bl E J) ∧
+    (∀ E, EdgeIn bl' J kp E none → ¬ ExU bl' true cp ge E J → ¬ RelayInto bl E J) ∧
+    (∀ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) →
+      Src bl (ExN bl true cp ge k) true false cp D r w →
+      (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → ¬ SskByp bl D ∧ ¬ MidJoined bl true cp ge k D)
+
+/-- **An edge into a join that is not bypassable lifts** (track O50n): an edge `E → J` after that `ex'` keeps, out of
+a block a kept path reaches after, into `J` not `dead`, is the same edge before (the same arguments: `rj_stop`,
+`rh_stop`) and the level `ex` keeps it, or `E` reaches `J` through a relay (the jump `+remove-empty-middle` rewrote,
+or the kept lift of the key step). -/
+theorem mid_edgeIn_kept (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop} {dead : Nat → Prop}
+    (hkey : MidKey bl bl' ex ex' dead) {J kp E : Nat} {a : Option Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ dead J)
+    (hE : ∃ π, BPath bl' (E :: π) ∧ KeptPath ex' (E :: π)) (h : EdgeIn bl' J kp E a) (hn : ¬ ex' E J) :
+    (EdgeIn bl J kp E a ∧ ¬ ex E J) ∨ RelayInto bl E J := by
+  obtain ⟨bE', j', hRE', hbE', hj', he', harg⟩ := h
+  obtain ⟨bE, f', hbE, hf, rfl⟩ := hM.back hbE'
+  have hRE : Reach bl E := ssk_mid_reach hM hRE'
+  obtain ⟨j0, hj0, l0, hl0, hstop, -⟩ := mid_jmp_side hf hj'
+  by_cases hb0 : SskByp bl j0.there
+  · refine Or.inr ⟨bE, j0, l0, hbE, hj0, fun h0 => hJ ?_, he' ▸ hl0⟩
+    rw [← he', ← sskChain_nil hl0 h0]
+    exact hb0
+  have e := hstop hb0
+  subst e
+  obtain ⟨bE2, j, l, hbE2, hj, hl, hk⟩ := hkey E _ j' hE hbE' hj' (by rw [he']; exact hn) (by rw [he']; exact hdJ)
+  rw [hbE] at hbE2
+  cases hbE2
+  cases l with
+  | nil =>
+    refine Or.inl ⟨⟨bE, _, hRE, hbE, hj0, he', harg⟩, ?_⟩
+    have := (keptPath_cons.mp hk).1
+    rw [he'] at this
+    exact this
+  | cons y l => exact Or.inr ⟨bE, j, y :: l, hbE, hj, List.cons_ne_nil _ _, he' ▸ hl⟩
+
+/-- **The value edges into the core's join go over** (track O50n, aim 2): a value edge into `J` (not bypassable, not
+dead after) that the union after keeps leaves a block that knows its register `= v` after, or that block (a kept path
+reaches it after) has the JOINED residual, or reaches `J` through a relay.  `mid_edgeIn_kept`, then `mid_src` at the
+source. -/
+theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
+    (hcp : cp = true) {k : Nat}
+    (hkey : ∀ j ≤ k, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
+      (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
+      KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
+    (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidSrcCopy bl bl' cp ge j)
+    {J kp v : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
+    (hval : ∀ E u, EdgeIn bl J kp E (some u) → ¬ ExN bl true cp ge k E J →
+      Src bl (ExN bl true cp ge k) true false cp E u v)
+    {E u : Nat} (h : EdgeIn bl' J kp E (some u)) (hn : ¬ ExU bl' true cp ge E J) :
+    Src bl' (ExU bl' true cp ge) true false cp E u v ∨
+      ((∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) ∧
+        (MidJoined bl true cp ge k E ∨ RelayInto bl E J)) := by
+  have hE : ∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π) :=
+    Classical.byContradiction fun hE => by
+      obtain ⟨_, _, hRE', _⟩ := h
+      exact hn (exU_of_noKept ha hRE' hE)
+  rcases mid_edgeIn_kept hM (hkey k (Nat.le_refl k)) hJ hdJ hE h hn with ⟨h0, hk0⟩ | hr
+  · rcases mid_src hM hA ha hcp hkey hKT hB hC (hval E u h0 hk0) hE with h1 | h1 | h1
+    · exact Or.inl h1
+    · exact absurd (exU_kid h1) hn
+    · exact Or.inr ⟨hE, Or.inl h1⟩
+  · exact Or.inr ⟨hE, Or.inr hr⟩
+
+/-- **The `~` knower of the core goes over** (track O50n, aim 2): when a `~` edge into `J` is kept after, the knower
+`D` before (it dominates every kept `~` source) knows `r = w` after and dominates the kept `~` sources after; or a
+kept `~` source after reaches `J` through a relay; or `D` is a relay, or has the JOINED residual.  Each kept `~`
+source after lifts (`mid_edgeIn_kept`), so `D` dominates it before and after (`mid_dom`); a kept path reaches `D`
+after, so `mid_src` at `D` (a kid after at `D` would kill the kept source). -/
+theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
+    (hcp : cp = true) {k : Nat}
+    (hkey : ∀ j ≤ k, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
+      (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
+      KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
+    (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidSrcCopy bl bl' cp ge j)
+    {J kp r w : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
+    (hsig : Knows bl (ExN bl true cp ge k) true false cp
+      (fun E => EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J) r w)
+    (hs : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) :
+    Knows bl' (ExU bl' true cp ge) true false cp (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r w ∨
+      (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J ∧ RelayInto bl E J) ∨
+      ∃ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) ∧
+        Src bl (ExN bl true cp ge k) true false cp D r w ∧ (SskByp bl D ∨ MidJoined bl true cp ge k D) := by
+  obtain ⟨D, hDE, hD⟩ : ∃ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) ∧
+      Src bl (ExN bl true cp ge k) true false cp D r w := hsig
+  by_cases hr : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J ∧ RelayInto bl E J
+  · exact Or.inr (Or.inl hr)
+  have hkE : ∀ E, EdgeIn bl' J kp E none → ¬ ExU bl' true cp ge E J →
+      ∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π) := fun E h hn =>
+    Classical.byContradiction fun hE => by
+      obtain ⟨_, _, hRE', _⟩ := h
+      exact hn (exU_of_noKept ha hRE' hE)
+  have hlift : ∀ E, EdgeIn bl' J kp E none → ¬ ExU bl' true cp ge E J →
+      EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J := fun E h hn =>
+    (mid_edgeIn_kept hM (hkey k (Nat.le_refl k)) hJ hdJ (hkE E h hn) h hn).resolve_right
+      fun hr' => hr ⟨E, h, hn, hr'⟩
+  by_cases hDb : SskByp bl D
+  · exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inl hDb⟩)
+  have hDom : ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D E :=
+    fun E ⟨h, hn⟩ => mid_dom hM (hDE E (hlift E h hn)) hDb
+  obtain ⟨E0, h0, hn0⟩ := hs
+  obtain ⟨π, hπ, hkπ⟩ := hkE E0 h0 hn0
+  have hDk := keptPath_at hπ hkπ D (hDom E0 ⟨h0, hn0⟩ π hπ)
+  rcases mid_src hM hA ha hcp hkey hKT hB hC hD hDk with h1 | h1 | h1
+  · exact Or.inl ⟨D, hDom, h1⟩
+  · exact (hn0 (exU_kid (kidAt_dom h1 (dom_kept (hDom E0 ⟨h0, hn0⟩))))).elim
+  · exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inr h1⟩)
+
+/-- **`MidCoreAfter` from the pass conditions and the sources' residuals** (track O50n, aim 2): the knowledge after by
+`mid_core_val` and `mid_core_sig` (`J` is not dead after: it dominates `T` after, `mid_dom`), their residual
+alternatives excluded by `MidCoreRes`. -/
+theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
+    (hcp : cp = true) {k : Nat}
+    (hkey : ∀ j ≤ k, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
+      (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
+      KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
+    (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidSrcCopy bl bl' cp ge j)
+    (hP : MidCorePass bl bl' cp ge k) (hR : MidCoreRes bl bl' cp ge k) : MidCoreAfter bl bl' cp ge k := by
+  intro K q bq s v J bJ kp r w T hc hu
+  obtain ⟨hKb, hJb, hnj⟩ := hP K q bq s v J bJ kp r w T hc hu
+  obtain ⟨hr1, hr2, hr3⟩ := hR K q bq s v J bJ kp r w T hc hu
+  obtain ⟨-, -, -, -, -, -, -, -, hval, hsig⟩ := hc
+  obtain ⟨-, -, hJT, hdT⟩ := hu
+  have hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J :=
+    fun h => hdT (kidAt_dom h (dom_kept (mid_dom hM hJT hJb)))
+  refine ⟨hKb, hJb, hnj, fun E u h hn => ?_, fun hs => ?_⟩
+  · rcases mid_core_val hM hA ha hcp hkey hKT hB hC hJb hdJ hval h hn with h1 | ⟨hE, h1 | h1⟩
+    · exact h1
+    · exact absurd h1 (hr1 E u h hn hE).1
+    · exact absurd h1 (hr1 E u h hn hE).2
+  · rcases mid_core_sig hM hA ha hcp hkey hKT hB hC hJb hdJ hsig hs with h1 | ⟨E, h, hn, h1⟩ | ⟨D, hDE, hD, h1 | h1⟩
+    · exact h1
+    · exact absurd h1 (hr2 E h hn)
+    · exact absurd h1 (hr3 D hDE hD hs).1
+    · exact absurd h1 (hr3 D hDE hD hs).2
 
 /-- Two sides of one test with the same register and the same target have the same value. -/
 theorem testSide_val {all all' : Bool} {s s' a b L : Nat} {f : Termin} (h1 : TestSide all s a L f)
@@ -213,7 +429,7 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   have e2 : d0 = d := testSide_val hT0 hT
   subst e1 e2
   obtain ⟨hKb, hJb, hnj, hval', hsig'⟩ :=
-    hC K q bq s v J bJ kp _ _ P hJ0 hRq hbq hO hcut hdJ hbJ hkp hval hsig hP hKP hJP hdP
+    hC K q bq s v J bJ kp _ _ P ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ ⟨hP, hKP, hJP, hdP⟩
   exact Or.inl (mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hO hcut hdJ hbJ hkp hKb hJb hnj hP hb hT' hKP hJP
     hval' hsig')
 
@@ -241,7 +457,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
   cases hbP0
   have fin : ExU bl' true cp ge P j'.there ∨ KidAt bl' (ExU bl' true cp ge) true false cp j'.there → False :=
     fun h => h.elim hn hd
-  obtain ⟨j, hj0, l, hl, ⟨jo, hjo, hne, lo, hlo⟩ | hside⟩ := mid_jmp_side hf hj
+  obtain ⟨j, hj0, l, hl, -, ⟨jo, hjo, hne, lo, hlo⟩ | hside⟩ := mid_jmp_side hf hj
   · exact fin (hW P bP _ j jo l lo j'.there hπ hbP hb ⟨j', hj, rfl⟩ hj0 hjo hne hl hlo hKP (hall j l hj0 hl)
       (hall jo lo hjo hlo))
   rcases hall j l hj0 hl with ⟨r, d, hT, hs⟩ | ⟨hl0, hx, hK, ⟨c, w, hT⟩, hKc⟩ | ⟨hge, hGE⟩
@@ -263,7 +479,18 @@ end mid
 #check @MidTwinTest
 #check @MidRelayTest
 #check @MidGuardTest
+#check @rj_stop
+#check @rh_stop
+#check @GuardCore
+#check @CoreUsed
 #check @MidCoreAfter
+#check @MidCorePass
+#check @RelayInto
+#check @MidCoreRes
+#check @mid_edgeIn_kept
+#check @mid_core_val
+#check @mid_core_sig
+#check @midCoreAfter_of
 #check @testSide_val
 #check @midGuardTest_of
 #check @midTestSide_of
