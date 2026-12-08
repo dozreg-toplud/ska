@@ -1,4 +1,5 @@
 import lemmas.Glue.LeftModel
+import lemmas.Glue.Linked17Rest
 
 /-!
 # The top `full17_linked` at the final pass's data `F := finT` (track T8, 2026-12-07)
@@ -10,11 +11,14 @@ are theorems of `Glue/LeftModel.lean` (which imports `Glue/Linked17.lean`, so th
 * `FinRest.loop`'s `envIs`: `loopEnvIs_pill` (L2);
 * `FinRest.loop`'s `fdata`: `fdata_finT_pill` (L4).
 Each asks `PGood6 OptTotal st`, `st.hot = ~` and `slot 190` at the pair: `RestAll` has them as
-premises (the `UnaryRun` pairs of the field `rest`), and `I17` has them as its `good6` and `hot` (the
-pairs of the field `finRest`).  So `rest` and `finRest` ask the CHOICE of `sof` alone (`SofChoice`, the
-type of `FinRest.sofIs`), and `rest` the leaf `callees` beside it.
+premises (the `UnaryRun` pairs of the former field `rest`), and `I17` has them as its `good6` and `hot`
+(the pairs of the former field `finRest`).  So `rest` and `finRest` asked the CHOICE of `sof` alone
+(`SofChoice`, the type of `FinRest.sofIs`), and `rest` the leaf `callees` beside it.
 
-* `SofChoice`: the choice;
+Track TOP1 (2026-12-09, a NARROWING of the top, found by track MAP1): the fields `rest` and `finRest`
+of `LinkedLeft` are gone: they are the theorems `restAll_sofChoice` and `sofChoice_exists`
+(`Glue/Linked17Rest.lean`, where `SofChoice` moved).
+
 * `finRest_finT`: `FinRest finT` from the choice, at a `PGood6` pair with `jets-hot = ~`;
 * `restAll_finT`: `RestAll (FinRest finT) W` from `RestAll` at the choice;
 * `LinkedLeft FM FN`, `finTabOK_of_left`, **`full17_linked`** (moved from `Glue/Linked17.lean`, at `finT`).
@@ -34,12 +38,6 @@ namespace SkaModel
 namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF FinMap Tarjan SccLoop
-
-/-- **THE CHOICE of the gate's `sof`** (CHOICE; the type of the field `FinRest.sofIs`): at the state's
-table and the noun `COLE` of `call.cole`, the test `sof` is the gate's (`sofIsTest_envOf`; `rfl` at
-`sofTest`). -/
-def SofChoice (st : PSt) (COLE : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop :=
-  ∀ ms p q c nb, SofIsTest (envTab st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb
 
 /-- **THE RECORD `FinRest` AT `F := finT` FROM THE CHOICE** (track T8): at a `PGood6` state with
 `jets-hot = ~` and the `COLE` of its `call.cole`, at any `sccs.cache` `sc`, the model facts `oneF`
@@ -65,8 +63,9 @@ theorem restAll_finT {W : PSt → Bell → Prop} (h : RestAll (fun st _ => SofCh
 
 /-- **WHAT IS LEFT OF `hT : FinTabOK T F FM FN (TabReach ArP)` AT `T := tabOf`, `F := finT`** (track
 K60; track T8: at `F := finT`), in one record.  The fields `env`, `fin`, `cache` (links) and `means`
-(a state fact) of `FinTabOK` are NOT here: they are theorems from `rest`, `finRest`, `FixOK` and the
-hypothesis `hD` of the top (`finTabOK_of_left`); nor is `frame`, a theorem since track V2
+(a state fact) of `FinTabOK` are NOT here: they are theorems from `restAll_sofChoice`,
+`sofChoice_exists` (track TOP1: the fields `rest`, `finRest` until then), `FixOK` and the hypothesis
+`hD` of the top (`finTabOK_of_left`); nor is `frame`, a theorem since track V2
 (`frameGood17`), nor `agree`, a theorem since track V4 (`softAgree_all`).  The other eight fields of
 `FinTabOK` stand word for word at `T := tabOf`, `X := TabReach ArP`; nor is `fix` (track L8: `FixOK finT`, asked at `RunOr17`,
 more states, the theorem `fixOK_finT`); nor are `softStable`, `softJets`, theorems since track V3 (`softR_poke_moves`,
@@ -76,19 +75,6 @@ Kinds (track K56, section 1): TOTALITY (a model answers, or the pill returns at 
 fact of the Lean models alone), CONTRACT (of the emitted code), CHOICE (of the prover).  No field
 says that a function of the compiler returns a model's value. -/
 structure LinkedLeft (FM : MonoClassH) (FN : NaryClass) : Prop where
-  /-- CHOICE (`sof`, `SofChoice`) and MODEL FACT (the leaf `callees`) at every `UnaryRun` pair
-  (`RestAll`, track K59): what the links `env` and `cache` and the reach of the two state facts
-  `inl0`, `agree0` take, with `FinRest finT` by `restAll_finT` (track T8: the record was
-  `FinRest F`, whose `oneF`, `loop.envIs`, `loop.fdata` are theorems at `finT`). -/
-  rest : RestAll (fun st _ => SofChoice st) (UnaryRun ArP)
-  /-- The same CHOICE (no `callees`) at the pairs of the field `fin`: a state of `I17`, a key with
-  no `nary.cache` entry, the `sccs.cache` that `+scc-of` returned.  A second class of pairs beside
-  `rest` (track K59, finding 3: `F` reads the state); `FinRest finT` by `finRest_finT` (track T8: it
-  asked `FinRest F st q.2 COLE sof`). -/
-  finRest : ∀ (st : PSt) b (e : VarEntry FinMap) q, I17 st ∧ TabReach ArP st.long →
-    FinMap.get st.long.code b = some e → Treap.get st.cache.nary b = none →
-    ArP.sccOf b st.long st.cache.sccs = some q →
-    ∀ COLE, slot? 190 (C st.jets (callsNoun st.long)) = some COLE → ∃ sof, SofChoice st COLE sof
   /-- MODEL FACT (`FinTabOK.inFrag`, word for word; it serves the contracts): every nomm the no-ring
   reference compiles is in the classes `FM`, `FN`. -/
   inFrag : InFragOnH CSet ArP libP (noRingD (DOf tabOf)) snP (refN ArP (refS (DOf tabOf))) FM FN
@@ -121,8 +107,9 @@ structure LinkedLeft (FM : MonoClassH) (FN : NaryClass) : Prop where
 
 /-- **`FinTabOK` AT THE TABLE MODEL, FROM WHAT IS LEFT** (track K60; track T8: at `F := finT`): the
 hypothesis `hT` of `full17_top` at `T := tabOf`, `F := finT`, from `LinkedLeft` and the hypothesis
-`hD` of the top.  The record `RestAll (FinRest finT)` is `restAll_finT` of the field `rest`, and the
-`FinRest finT` of the field `fin`'s pairs is `finRest_finT` at `I17`'s `good6` and `hot` (track T8).
+`hD` of the top.  The record `RestAll (FinRest finT)` is `restAll_finT` of `restAll_sofChoice`, and the
+`FinRest finT` of the field `fin`'s pairs is `finRest_finT` at `I17`'s `good6` and `hot` and
+`sofChoice_exists` (track T8; track TOP1: the fields `rest`, `finRest` until then).
 * `env`: `gateLeavesAll_of_rest` (the leaves, `agree0` discharged) and `gateRestAt_of_leaves` at the
   table's `env`, with `inl0` by `agree0_of_run`; the record's `need` IS `tabOf.need st.long ~`,
   so its second conjunct is `jets-hot = ~`.
@@ -142,7 +129,7 @@ The other seven: the fields.  `hS` is `spRestReach17`. -/
 theorem finTabOK_of_left {FM : MonoClassH} {FN : NaryClass} (hD : DireParts ArP)
     (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN) (hL : LinkedLeft FM FN) :
     FinTabOK tabOf finT FM FN (TabReach ArP) :=
-  have hR : RestAll (FinRest finT) (UnaryRun ArP) := restAll_finT hL.rest
+  have hR : RestAll (FinRest finT) (UnaryRun ArP) := restAll_finT restAll_sofChoice
   have hFG : FrameGood ArP tabOf := frameGood17
   have hFr : FramePoke ArP tabOf (TabReach ArP) := framePoke_of_good hD spRestReach17 hFG hR
   have hSD : StableDR ArP (DOf tabOf) := stableDR_of_frame route17
@@ -159,7 +146,7 @@ theorem finTabOK_of_left {FM : MonoClassH} {FN : NaryClass} (hD : DireParts ArP)
       (softAgree_all ArP _ _)
       (fun st b hX hg hh hw => ⟨Or.inr ⟨b, hw, hg, hh⟩, hX⟩) hD spRestReach17 hFG hR
     fin := fin_of_rest hD spRestReach17 hFG hR fun st b e q hi he hn hq COLE h190 => by
-      obtain ⟨sof, hs⟩ := hL.finRest st b e q hi he hn hq COLE h190
+      obtain ⟨sof, hs⟩ := sofChoice_exists st COLE
       exact ⟨sof, finRest_finT hi.1.2.good8.good7.good6 hi.1.2.hot h190 hs⟩
     fix := fun st b env nm ord pes hi hX hf => fixOK_finT st b env nm ord pes (Or.inl hi) hX hf
     agree := fun st b x s hX hi => softAgree_all ArP (DOf tabOf) I17 st b x s hi
@@ -188,13 +175,13 @@ straights the gates return; its link part is the theorem `optTotal_of_inv`; its 
 on `OptTotal` inputs (outside them a statement about two returns of the pill's `+optimize`, kind not
 decided, K56 1.2); `hK` CONTRACT (`rawMono`, `rawNary`, `entryMono`, `entryNary`), MODEL FACT
 (`optInMono`, `optInNary`), TOTALITY (`totalMono`, `totalNary`).  The former `hA : CalleeNeedsAlloc`
-(STATE FACT) is the theorem `calleeNeedsAlloc_of hD spRestReach17 (restAll_finT hL.rest)` since
-2026-12-07 (track T7b).  `hL`: the record `LinkedLeft`, every field with its kind. -/
+(STATE FACT) is the theorem `calleeNeedsAlloc_of hD spRestReach17 (restAll_finT restAll_sofChoice)`
+since 2026-12-07 (track T7b; track TOP1: `hL.rest` until then).  `hL`: the record `LinkedLeft`, every field with its kind. -/
 theorem full17_linked {FM : MonoClassH} {FN : NaryClass}
     (hD : DireParts ArP)
     (hO : OptRing ArP) (hK : ClassLeavesH CSet libP FM FN)
     (hL : LinkedLeft FM FN) : Ska.Full :=
-  full17_top tabOf finT hD hO sndFrame17 hK (calleeNeedsAlloc_of hD spRestReach17 (restAll_finT hL.rest))
+  full17_top tabOf finT hD hO sndFrame17 hK (calleeNeedsAlloc_of hD spRestReach17 (restAll_finT restAll_sofChoice))
     (finTabOK_of_left hD hO hK hL)
 
 end Glue
