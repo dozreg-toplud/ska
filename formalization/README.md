@@ -12690,3 +12690,22 @@ import only its theorems.  So:
     plain need `bakeNeedOrd n b.less` alone.  Left: wiring `f2Test` (or `NeedCover`) into the raw leaf (S11),
     and `NeedCover` from `runShape` (an induction over the nomm and the callee needs, with `+mink` on
     subjects that crash).
+    *S13 (2026-12-09).*  **The raw contract class of the `~` finish: one class for both hint-free fields, a theorem
+    where the ring model answers.**  The soft fields are asked at `jets-hot = ~` only (`TrOf (Rd17 Ar)` names an
+    `Rd17` state, `hot_of_trOf17`), so the raw leaf at `A 0` suffices.  `PlainContract L j h c` (`BellContract` of
+    every plain straight `PlainAt`, `Glue/SoftContractFallLeaf.lean`) is `softPessRaw_tab`'s `hB` and, at a bell the
+    table does not pessimize, `softContract`'s raw leaf word for word (`plainAt_of_softR`, `softContractRaw_of_plain`).
+    Where `refR` answers it is a THEOREM of the top's own hypotheses (`plainContract_refR`: the plain straight is
+    `refR`'s by `finishLFCS2_of_finishLFCR` at `~`, the no-ring form up to rings by `refDHR_rel` at `ringLeaves`, its
+    contract `ClassLeavesH.rawNary` with `FN` from `LinkedLeft.inFrag` and the callees' needs from `.callee`,
+    moved by `bellContract_ringSameN`).  The open part is ONE premise, **`PlainSoft`** (kind C: `PlainContract` at
+    a hint-free bell where `refR` does not answer, i.e. a soft call; not executed on raw straights; its optimized
+    image ran against `+mink` in X1's `soft-try` rows and S3's `--hint`, 0 differences), shared by
+    `softContractRaw_of_soft` (`softContract`'s scope has `refR = none`) and `plainContract_of`.  F2 now asks SR2's
+    weaker `∃ d, f2Test d (bakeNeedOrd (ordT L c) c.less) s.need c` (`rebuildMink_of_f2Test`; SR2 cherry-picked).
+    `PassFrameT`'s `live` is NOT an invariant of every final pass: `softrun.py --live` (every final `finish`,
+    registered corpus, run cut in `ream` at 3000 s): 2,367 `~` finishes (1,325 bells) and 56 pessimized, `live`
+    fails at 70 `~` finishes of 20 bells, ALL hinted (up to 3 live registers outside `ned.bak`: FINDING 2's shape,
+    a jump argument with no definition), 0 failures at the 823 hint-free `~` finishes and the 56 pessimized ones.
+    So an invariant proof of `live` must be stated at hint-free nomms (a run-calculus invariant naming the input
+    need, beside `SoftInv.live`); not attempted.
