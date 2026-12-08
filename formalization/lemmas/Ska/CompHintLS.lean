@@ -329,7 +329,7 @@ block `[inc g2.re d] hop th'` at `g2.bo`, from which the operand runs under
 theorem four_preMH {env : CallEnv} {sup : Option Nomm} {p : Nomm} {L : Lazy S} {th : Jmp} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} (d0 : g0.drop = false) (hcb : CondBelow g0)
     (hnr : ∀ x, NMem L.sure.ned x → x < g0.re) (hnc : ∀ x, NMem L.sure.ned x → HoonMap.get g0.cond x = Option.none)
-    (hn : (th.there :: (entries L).map Prod.fst).Nodup)
+    (hn : ((entries L).map Prod.fst).Nodup)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
     (hen : ∀ e ∈ entries L, NB g0.re e.2.sure.ned) (b0 : 1 ≤ g0.bo) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo)
     (hr : runLCH env snd true sup (Nomm.n4 p) (CGoalL.next L th) region g0 = some (nex, g1)) :
@@ -390,7 +390,7 @@ theorem lokS_four_runMH (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : 
       nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
       (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) := by
   obtain ⟨-, -, d, th', g2, gE, -, -, -, CP, -, -, hreE, hboE, hcnE, hdE, E2E, G2E, hbE, h⟩ := four_preMH d0 hcb
-    (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
+    (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) hnd
     (fun e he => ⟨(hlab e he).1, by obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, hb⟩⟩)
     (fun e he x hx => ((hed e he).2 x hx).1) b0 h1 h2 hr
   have c1 := CP.le
@@ -812,7 +812,7 @@ theorem three_preMH {env : CallEnv} {sup : Option Nomm} {p : Nomm} {L : Lazy S} 
   obtain ⟨a, gA, hc2, h⟩ := bind_some hr
   rcases a with _ | ⟨r, o⟩
   · cases h
-  have CP := collapsePre_spec (r := r) (there := o) hc2 rfl d0 hcb hnr hnc hn hlab hen
+  have CP := collapsePre_spec (r := r) (there := o) hc2 rfl d0 hcb hnr hnc (List.nodup_cons.mp hn).2 hlab hen
   obtain ⟨⟨z, o'⟩, g3, h3, h⟩ := bind_some h
   have c1 := CP.le
   have c2 := CP.bo1
@@ -1208,7 +1208,7 @@ theorem lokS_five_runMH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P 
     rcases a with _ | ⟨r, o0⟩
     · exact absurd (collapseL_isSome hc2 en') (by simp)
     have CP0 := collapsePre_spec (r := r) (there := o0) hc2 rfl d0' cb0' (fun x hx => by have := (hsl x hx).1; omega)
-      (fun x hx => by rw [c0']; exact (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
+      (fun x hx => by rw [c0']; exact (hsl x hx).2) hnd
       (fun e he => ⟨by rw [b0']; exact (hlab e he).1, by
         obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, by rw [bl0']; exact hb⟩⟩)
       (fun e he x hx => by have := ((hed e he).2 x hx).1; omega)

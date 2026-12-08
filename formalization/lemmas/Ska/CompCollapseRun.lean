@@ -202,7 +202,7 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
   rw [e4] at h
   obtain ⟨a, gA, hc2, h⟩ := bind_some h
   obtain ⟨⟨d, th'⟩, g2, hm, h⟩ := bind_some h
-  have P := collapsePre_spec hc2 hm d0 hcb hnr hnc hnd hlab hen
+  have P := collapsePre_spec hc2 hm d0 hcb hnr hnc (List.nodup_cons.mp hnd).2 hlab hen
   refine ⟨d, ?_⟩
   simp only [bind_apply, pure_apply, Option.bind_some, re_apply, emit_apply] at h
   obtain ⟨g3, hg3⟩ : ∃ g3 : Gen Map, g3 = { g2 with re := g2.re + 1 } := ⟨_, rfl⟩

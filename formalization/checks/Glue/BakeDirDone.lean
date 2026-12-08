@@ -108,20 +108,15 @@ every goal.  The one nomm outside `HalfAnn` parks `[7 [[0 29] [0 1]] [7 [10 [6 [
 that run's results, which have no entry (`%4` runs its part at a fresh register).  So the widening
 it needs is narrower than `Frag0` at every goal: a head of `consShape` or `tenShape`, or a `%7` over
 a run with entry-free results that starts with a `%4` at the parked goal (`entFree4`); its proof
-needs `%4` at a flat goal (the open `ClosedSN4`, at flat goals only) and nothing else. -/
+needs `%4` at a flat goal (the open `ClosedSN4`, at flat goals only) and nothing else.  Track B23:
+PROVED (`Comp.nextG7_n4` at flat flag-free goals, `Glue.nextG7_headF`, `NextAnn.half` over
+`Glue.headF`); the guards below run the Lean `headF`, so `DirFragDone` is asked at no real compile. -/
 
-/-- A run at a flat goal whose results have no entry: a `%4` of a pure `shapeOK` nomm, or a `%7` over
-one whose first part is pure, `shapeOK`, without `%6`. -/
-def entFree4 : Nomm → Bool
-  | Nomm.n4 x => x.pure && shapeOK x
-  | Nomm.n7 p q => p.pure && shapeOK p && noSix p && entFree4 q
-  | _ => false
-
-/-- The parked head: `consShape`, `tenShape` (both proved at every goal), or a `%7` over `entFree4`. -/
-def headF (nm : Nomm) : Bool :=
-  consShape nm || Glue.tenShape nm || (match nm with
-    | Nomm.n7 p q => p.pure && shapeOK p && entFree4 q
-    | _ => false)
+/-- The parked head: the Lean `Glue.headF` (track B23: PROVED in the class at flat flag-free goals,
+`Glue.nextG7_headF`, and taken by `NextAnn.half`; its `entFree4` asks the `%4`'s operand and the
+`%7`s' first parts without `%6`, and nothing of pure / `shapeOK`, which `NextAnn.half` asks of the
+whole head; B22's test asked those per part instead). -/
+def headF (nm : Nomm) : Bool := Glue.headF nm
 
 def nextAnnF (env : CallEnv) : Nomm → Bool
   | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||

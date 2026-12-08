@@ -338,7 +338,7 @@ theorem three_pre {env : CallEnv} {sup : Option Nomm} {p : Nomm} {L : Lazy S} {t
   obtain ⟨a, gA, hc2, h⟩ := bind_some hr
   rcases a with _ | ⟨r, o⟩
   · cases h
-  have CP := collapsePre_spec (r := r) (there := o) hc2 rfl d0 hcb hnr hnc hn hlab hen
+  have CP := collapsePre_spec (r := r) (there := o) hc2 rfl d0 hcb hnr hnc (List.nodup_cons.mp hn).2 hlab hen
   obtain ⟨⟨z, o'⟩, g3, h3, h⟩ := bind_some h
   have c1 := CP.le
   have c2 := CP.bo1

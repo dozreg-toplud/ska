@@ -155,10 +155,12 @@ theorem FrontS.toSG {Q : Wit} {E : Need} {lo0 lo : Nat} {L' : Sure S} {F : List 
 /-- **The state-level fronts of `RunOKLS` give `FrontsG`** (track B14), at a goal and a result whose
 labels are apart: at a goal label the front fills the goal's one need there (`suresAt_single`) from
 the result's need at the label or from nothing (`FrontS.toSG`), then `FrontSG.toLG` (no sure
-register: `SuOf`).  What `RunOKLS.toGen` asks at a goal with entries. -/
+register: `SuOf`).  What `RunOKLS.toGen` asks at a goal with entries.  Track B23: the result's labels
+are asked apart only where one of them is at a goal label (`hnx`; none is, after `[4 p]`). -/
 theorem FrontsS.frontsG {Q : Wit} {x : Bool} {g0 g1 : Gen Map} {L : Lazy S} {nex : NextL S}
     (h : FrontsS (Map := Map) Q x g0 g1 L nex) (hl : g0.re ≤ g1.re)
-    (hnd : ((entries L).map Prod.fst).Nodup) (hnx : ((entries nex.laz).map Prod.fst).Nodup)
+    (hnd : ((entries L).map Prod.fst).Nodup)
+    (hnx : (∃ e ∈ entries nex.laz, e.1 ∈ (entries L).map Prod.fst) → ((entries nex.laz).map Prod.fst).Nodup)
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hLE : ∀ e ∈ entries nex.laz, e.1 ∈ (entries L).map Prod.fst → ∀ r, NMem (gsE x L) r → ¬ NMem e.2.sure.ned r)
     (hd : ∀ s v d w r, Q s v d w → NMem d r → g0.re ≤ r ∧ r < g1.re) :
@@ -172,7 +174,7 @@ theorem FrontsS.frontsG {Q : Wit} {x : Bool} {g0 g1 : Gen Map} {L : Lazy S} {nex
   have hGo : ∀ M ∈ [e.2.sure], ∀ r, NMem M.ned r → GoalReg L r := fun M hM r hr => by
     rw [List.mem_singleton.mp hM] at hr; exact Or.inr ⟨e, he, hr⟩
   rcases hf cf hcf with ⟨L', hm, fs⟩ | ⟨hn, fs⟩
-  · have e1 : suresAt nex.laz e.1 = [L'.sure] := suresAt_single hnx hm
+  · have e1 : suresAt nex.laz e.1 = [L'.sure] := suresAt_single (hnx ⟨_, hm, ha⟩) hm
     rw [e1]
     exact (fs.toSG (Ls' := [L'.sure]) (fun M hM => List.mem_singleton.mp hM)
       (Or.inl (List.mem_singleton_self _))).toLG hl
