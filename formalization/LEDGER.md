@@ -1890,6 +1890,17 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- `PoisCtxKerf` A THEOREM FROM `PoisRunEnd` (track H15, 2026-12-09, continuation of H14, `reports-2026-12-09/track-H15.md`;
+  a8981fe9 .. 1b3241b7).  `poisCtxKerf_of_end`: `PoisCtxKerf` from ONE premise `PoisRunEnd` (S: the family at the end of the
+  top run; its annotation part EXECUTED at `nm1` and all 792 family nomms; its `CondSt` part from track D's `Raw.IL`).  New:
+  `PoisFam` (ghost = the marks of pending forks), `gFam_poisFam` (seven laws), `poisFam_drop`, `PoisFam.top_end`; not
+  proved: the stack law `leap`.  No `PoisStepOpen` stated (two fields false for `PoisSt`: a read op added by `NC.addOps'`
+  breaks the annotation at 1 of 7 cases at `nm1`, executed; a `hop` / `tail` body writing a register its target's facts tell
+  loses `+sect`'s fact, argued).  EXECUTED: H14's `hE` in `poisSt_kerf` FALSE at `nm1` and 786 of 792 (the top `brn`'s targets
+  get facts from its edges); the corrected `KernGate` (facts and guards at a lazy entry avoid its need registers, below `re`)
+  holds at all 792; `poisSt_kernGate` / `poisSt_kerf` generalized in place (`kernGate_none` the old form); every block outside
+  `D` jumping into `D` is an enclosing `%6` branch's end (column 19, 0 failures).  Calculus ask: an op class `Ok g o ops` on
+  `+add-ops` and the bodies of `hop` / `tail` / `hopJoin` / `brn` (sent to C10).  Axioms [propext, Classical.choice, Quot.sound].
 - F2'S TEST AT EVERY PESSIMIZED BELL WITH A FALL; THE LINK'S FIRST STEP (track SR2, 2026-12-09, continuation of SR1,
   `reports-2026-12-09/track-SR2.md`; b3f918c3 .. 24b8a5b9).  New `Glue/SoftReads.lean`: F2 from `∃ d, f2Test d np0 c.need b`
   (`f2Test := forcedS np0 np b.less || readsSelf d np b`; `forcedS` S5's static 'forced' test in Lean, agreeing with S5's
