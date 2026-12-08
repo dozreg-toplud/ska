@@ -117,9 +117,10 @@ theorem rebuildMink_of_forced {lib : Lib} {b : Bell} {np0 np : NeedOrd}
   rw [h0] at this
   exact absurd this (by simp)
 
-/-- **F2's test at a bell**: the reads analysis at depth `d`, or the sock forces the plain need. -/
+/-- **F2's test at a bell**: the sock forces the plain need (cheap, tried first), or the reads analysis
+at depth `d`. -/
 def f2Test (d : Nat) (np0 np : NeedOrd) (b : Bell) : Bool :=
-  Reads.readsSelf d np b || forcedS np0 np b.less
+  forcedS np0 np b.less || Reads.readsSelf d np b
 
 /-- **F2 from its test** (kind M: a decidable test at each depth; EXECUTED at every pessimized bell with
 a fall of `pess0`, `pess` and the registered corpus, `Glue/SoftReadsCheck.lean`, `tools/sweeps/`). -/
@@ -127,8 +128,8 @@ theorem rebuildMink_of_f2Test {lib : Lib} {b : Bell} {np0 np : NeedOrd} {d : Nat
     (h : f2Test d np0 np b = true) : RebuildMink lib b np0 np := by
   simp only [f2Test, Bool.or_eq_true] at h
   rcases h with h | h
-  · exact rebuildMink_of_readsSelf h
   · exact rebuildMink_of_forced h
+  · exact rebuildMink_of_readsSelf h
 
 /-! ## The link to the compiler's need: the plain need covers what `+mink` reads, on every subject
 

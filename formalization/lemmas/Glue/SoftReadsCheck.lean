@@ -62,6 +62,11 @@ def readsAt (t : Array Noun) (r : ReadsData.ReadsRec) : Option (List Bool) :=
 -- S5's static test is the Lean one, false on all five: F2 comes from `readsSelf`
 #guard ReadsData.recs.all fun r => forcedOk tab r && r.forced == some false
 
+-- F2's test `f2Test` (`rebuildMink_of_f2Test`) at every depth `0 .. 5`
+#guard ReadsData.recs.all fun r => match recBellNeed tab r, recNp0 r with
+  | some (b, np), some np0 => (List.range 6).all fun d => f2Test d np0 np b
+  | _, _ => false
+
 -- the first step of the link to the compiler's need: `coverLe` holds on all five
 #guard ReadsData.recs.all fun r => coverOk tab r
 

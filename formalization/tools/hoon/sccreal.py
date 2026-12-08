@@ -564,10 +564,49 @@ def prints(path):
     return out
 
 
-if sys.argv[1] == '--reads-lean':
-    nsn = sys.argv[3]
+def cue_bits(a):
+    """`cue` over the bits of the jam as a string (least significant first): linear time, for the
+    bells that hold the parser (half a megabyte of jam each; `cue` shifts the whole atom per bit)."""
+    bs = bin(a)[2:][::-1]; m = {}
+
+    def mat(pos):
+        if bs[pos] == '1':
+            return 0, 1
+        c = bs.index('1', pos) - pos
+        b = pos + c + 1
+        ln = (int(bs[b:b + c - 1][::-1] or '0', 2) | (1 << (c - 1))) if c > 1 else 1
+        b2 = b + c - 1
+        return int(bs[b2:b2 + ln][::-1] or '0', 2), 2 * c + ln
+
+    def bit(pos):
+        return bs[pos] if pos < len(bs) else '0'
+    out = []; st = [('rd', 0)]
+    # an iterative reader: ('rd', pos) reads a noun at pos and pushes (value, width)
+    vals = []
+    while st:
+        op = st.pop()
+        if op[0] == 'rd':
+            pos = op[1]
+            if bit(pos) == '0':
+                v, w = mat(pos + 1); m[pos] = v; vals.append((v, w + 1))
+            elif bit(pos + 1) == '0':
+                st.append(('cell', pos)); st.append(('tl', pos)); st.append(('rd', pos + 2))
+            else:
+                p, w = mat(pos + 2); vals.append((m[p], w + 2))
+        elif op[0] == 'tl':
+            pos = op[1]; h, wh = vals[-1]
+            st.append(('rd', pos + 2 + wh))
+        else:
+            pos = op[1]; t, wt = vals.pop(); h, wh = vals.pop()
+            v = (h, t); m[pos] = v; vals.append((v, 2 + wh + wt))
+    return vals[0][0]
+
+
+def reads_recs(path):
+    """The records of the `[%rq ..]` prints of a run (one per distinct bell and need), with the case,
+    S5's `[%xforced ..]` and the plain need of the last `[%rn ..]` of the bell."""
     case = None; forced = {}; plain = {}; recs = []; seen = set()
-    for t in prints(sys.argv[2]):
+    for t in prints(path):
         if t.startswith('[%xcase '):
             case = t[len('[%xcase %'):-1]
         elif t.startswith('[%xforced '):
@@ -584,9 +623,30 @@ if sys.argv[1] == '--reads-lean':
             if key in seen:
                 continue
             seen.add(key)
-            b, (np, ned) = cue(key[1])
+            b, (np, ned) = cue_bits(key[1])
             recs.append(dict(case=case, mug=m, n=n, drop=drop == 0, forced=forced.get(m), b=b, np=np, ned=ned,
                              np0=plain[m]))
+    return recs
+
+
+if sys.argv[1] == '--reads-tsv':
+    # the records for the sweep tools/sweeps/SoftReadsReg.lean (read at run time, no Lean file): the
+    # first line the table of shared nodes, then one line per record, its fields separated by tabs:
+    # case, mug, tries, dropping (1 yes), S5's forced (y, n or -), bell (with `#k`), need-pessimized,
+    # the baked need, need-new
+    recs = reads_recs(sys.argv[2])
+    tab = Tab()
+    rows = ['\t'.join([r['case'], str(r['mug']), str(r['n']), '1' if r['drop'] else '0',
+                       {True: 'y', False: 'n', None: '-'}[r['forced']], tab.ref(r['b']), ns(r['np']), ns(r['ned']),
+                       ns(r['np0'])]) for r in recs]
+    new, text = tab.text()
+    print(text)
+    print(re.sub(r'#(\d+)', lambda m: '#%d' % new[int(m.group(1))], '\n'.join(rows)))
+    sys.exit(0)
+
+if sys.argv[1] == '--reads-lean':
+    nsn = sys.argv[3]
+    recs = reads_recs(sys.argv[2])
     tab = Tab()
     body = []
     for i, r in enumerate(recs):
