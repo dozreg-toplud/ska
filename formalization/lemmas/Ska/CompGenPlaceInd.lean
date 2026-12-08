@@ -333,6 +333,355 @@ theorem intoL_place {P : Nat → Place} {nex : NextL S} {axe : Nat} {g g' : Gen 
   · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy; exact L.1 x hx
   · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy; exact L.2 x hx
 
+/-! ## `%6`: fresh labels -/
+
+/-- **The two node-level facts of `%6` at a `%next` goal** the induction takes (NOT PROVED here):
+`+fork` makes the forked trees' labels fresh and apart (both trees together) and keeps a goal without
+a root fork so; `+leap` keeps the places and the labels apart in its rest and its `bys` (shape-keeping
+like `placed_splitLoop`) and keeps a goal without a root fork so. -/
+structure PlaceSteps (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop where
+  fork : ∀ {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S × NextL S},
+    (forkL nex rc : CM Map (NextL S × NextL S)) g = some (x, g') →
+    (labsOf x.1.laz ++ labsOf x.2.laz).Nodup ∧ (∀ y ∈ labsOf x.1.laz ++ labsOf x.2.laz, g.bo ≤ y) ∧
+      (nex.laz.fork = [] → x.1.laz.fork = [] ∧ x.2.laz.fork = [])
+  leap : ∀ {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)}, leap laz q r = some (some (rest, bys)) →
+    (∀ P : Nat → Place, PlacedL P [] laz → PlacedL P [] rest ∧ ∀ b ∈ bys, PlacedL P [] b) ∧
+    ((labsOf laz).Nodup → (labsOf rest).Nodup ∧ ∀ b ∈ bys, (labsOf b).Nodup) ∧ (laz.fork = [] → rest.fork = [])
+
+theorem bo_of {α : Type} {m : CM Map α} {g g' : Gen Map} {x : α} (h : FB (fun _ => True) m)
+    (e : m g = some (x, g')) : g.bo ≤ g'.bo := (h g x g' e).bo
+
+/-- **`+copy` of two trees apart**: labels apart, from the two. -/
+theorem copyL_disjoint {first nex : NextL S} {second : Lazy S} {g g' : Gen Map}
+    (e : (copyL first second : CM Map (NextL S)) g = some (nex, g')) (na : (labsOf first.laz).Nodup)
+    (nb : (labsOf second).Nodup) (hd : ∀ x ∈ labsOf first.laz, x ∉ labsOf second) :
+    (labsOf nex.laz).Nodup ∧ ∀ x ∈ labsOf nex.laz, x ∈ labsOf first.laz ∨ x ∈ labsOf second := by
+  obtain ⟨PA, hPA, -⟩ := placed_extend (fun _ => (([] : List Nat), 0, 0)) (fun _ => False) (π := []) na
+    (fun _ _ h => h.elim)
+  obtain ⟨PB, hPB, hPBe⟩ := placed_extend PA (fun x => x ∈ labsOf first.laz) (π := []) nb
+    (fun z hz hk => absurd (mem_labsOf_of_places hz) (hd _ hk))
+  have hA : PlacedL PB [] first.laz := fun z hz => by rw [hPBe _ (mem_labsOf_of_places hz)]; exact hPA z hz
+  obtain ⟨nd, -, lab, -⟩ := copyL_place e hA hPB na nb
+  exact ⟨nd, lab⟩
+
+/-- A tree's labels apart and in `[lo, hi)`. -/
+def FreshIn (l : Lazy S) (lo hi : Nat) : Prop := (labsOf l).Nodup ∧ ∀ x ∈ labsOf l, lo ≤ x ∧ x < hi
+
+theorem FreshIn.mono {l : Lazy S} {lo hi hi' : Nat} (h : FreshIn l lo hi) (k : hi ≤ hi') : FreshIn l lo hi' :=
+  ⟨h.1, fun x hx => ⟨(h.2 x hx).1, Nat.lt_of_lt_of_le (h.2 x hx).2 k⟩⟩
+
+theorem freshIn_ofSure (s : Sure S) (lo hi : Nat) : FreshIn (ofSure s) lo hi := by
+  simp [FreshIn, labsOf_ofSure]
+
+/-- `+copy` of two fresh trees apart, the second below the first's start. -/
+theorem copyL_fresh {first nex : NextL S} {second : Lazy S} {g g' : Gen Map} {c m : Nat}
+    (e : (copyL first second : CM Map (NextL S)) g = some (nex, g')) (ha : FreshIn first.laz m g.bo)
+    (hb : FreshIn second c m) (hcm : c ≤ m) (hmg : m ≤ g.bo) : FreshIn nex.laz c g'.bo := by
+  obtain ⟨nd, lab⟩ := copyL_disjoint e ha.1 hb.1 fun x hx hx' => by
+    have := (ha.2 x hx).1; have := (hb.2 x hx').2; omega
+  have hlt2 : LabsLt second g.bo := labsLt_iff.mpr fun x hx => Nat.lt_of_lt_of_le (hb.2 x hx).2 hmg
+  have k := (boT_copyL first second).app ⟨(labsLt_iff.mpr fun x hx => (ha.2 x hx).2), hlt2⟩ e
+  refine ⟨nd, fun x hx => ⟨?_, labsLt_iff.mp k.2.1 x hx⟩⟩
+  rcases lab x hx with h | h
+  · have := (ha.2 x h).1; omega
+  · exact (hb.2 x h).1
+
+/-- **`+sect` and a cold `+past-fork`**: the fork of the two branches, fresh and apart. -/
+theorem sect_fresh {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : Map (Nat × List Nat)}
+    {cod : Bell → Option Bool} {p : Nomm} {g g1 g' : Gen Map} {x : Lazy S × Nat × Nat} {lazy : Lazy S} {c : Nat}
+    (e : (sect nex0 nex1 o0 o1 rb cb cw : CM Map (Lazy S × Nat × Nat)) g = some (x, g1))
+    (e2 : (liftO (pastFork cod x.1 p) : CM Map (Lazy S)) g1 = some (lazy, g')) (hc : hinted cod p = some false)
+    (h0 : FreshIn nex0.laz c g.bo) (h1 : FreshIn nex1.laz c g.bo) (hd : ∀ y ∈ labsOf nex0.laz, y ∉ labsOf nex1.laz)
+    (hcg : c ≤ g.bo) : FreshIn lazy c g'.bo := by
+  unfold liftO at e2
+  obtain ⟨l', hl, h2⟩ := Option.map_eq_some_iff.mp e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h2
+  simp only [pastFork, hc, Option.some.injEq] at hl
+  subst hl
+  unfold sect at e
+  split at e
+  · cases e
+  · obtain ⟨o0b, g2, e2', e⟩ := bind_some e
+    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e2'
+    obtain ⟨o1b, g3, e3, e⟩ := bind_some e
+    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e3
+    obtain ⟨_, g4, e4, e⟩ := bind_some e
+    obtain ⟨_, g5, e5, e⟩ := bind_some e
+    obtain ⟨g6, g6', e6, e⟩ := bind_some e
+    simp only [get] at e6
+    obtain ⟨rfl, rfl⟩ := e6
+    have k4 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e4).bo
+    have k5 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e5).bo
+    simp only [emitted_bo] at k4 k5
+    dsimp only at e
+    have fin : ∀ {g7 : Gen Map}, g5.bo ≤ g7.bo → FreshIn (mk Sure.bunt [((g.bo, nex0.laz),
+        ((g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo, nex1.laz))] []) c g7.bo := by
+      intro g7 k7
+      simp only [emitted_bo] at *
+      refine ⟨?_, ?_⟩
+      · simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
+          List.map_cons, List.append_nil, List.cons_append, List.nodup_cons, List.mem_append, List.mem_cons,
+          List.nodup_append]
+        refine ⟨fun h => ?_, ⟨h0.1, ⟨fun h => ?_, h1.1⟩, fun a ha b hb => ?_⟩⟩
+        · rcases h with h | h | h
+          · have := (h0.2 _ h).2; omega
+          · omega
+          · have := (h1.2 _ h).2; omega
+        · have := (h1.2 _ h).2; omega
+        · rcases hb with rfl | hb
+          · have := (h0.2 _ ha).2; omega
+          · exact fun hab => hd a ha (hab ▸ hb)
+      · intro y hy
+        simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
+          List.map_cons, List.append_nil, List.cons_append, List.mem_cons, List.mem_append] at hy
+        rcases hy with rfl | hy | rfl | hy
+        · omega
+        · have := h0.2 _ hy; omega
+        · omega
+        · have := h1.2 _ hy; omega
+    by_cases hdr : g5.drop = true
+    · rw [if_pos hdr] at e
+      obtain ⟨ex, rfl⟩ := sect_tail e
+      rw [ex]; exact fin (Nat.le_refl _)
+    · rw [if_neg hdr] at e
+      obtain ⟨u, g7, e7, e⟩ := bind_some e
+      obtain ⟨ex, rfl⟩ := sect_tail e
+      rw [ex]; exact fin ((fb_sectThread (E := fun _ => True)) _ _ _ e7).bo
+
+/-- **A run from a fresh goal** (labels apart in `[c, bo)`, no root fork): its labels apart, at or
+above `c`; those below its start, the goal's. -/
+theorem RunPL.fresh {nm : Nomm} {rp : CGoalL S → List Nat → CM Map (NextL S)} (h : RunPL nm rp) (j : RunJO rp)
+    {goal : CGoalL S} {region : List Nat} {g g' : Gen Map} {nex : NextL S} {c : Nat}
+    (hg : ∀ laz th, goal = CGoalL.next laz th → FreshIn laz c g.bo ∧ laz.fork = []) (hc : c ≤ g.bo)
+    (e : rp goal region g = some (nex, g')) :
+    g.bo ≤ g'.bo ∧ FreshIn nex.laz c g'.bo ∧ ∀ x ∈ labsOf nex.laz, x < g.bo → x ∈ goalLabs goal := by
+  have pre : ∃ P, GoalPL P g.bo goal ∧ goalRF goal = false := by
+    cases goal with
+    | next laz th =>
+      obtain ⟨hf, hfk⟩ := hg laz th rfl
+      obtain ⟨P, hP, -⟩ := placed_extend (fun _ => (([] : List Nat), 0, 0)) (fun _ => False) (π := []) hf.1
+        (fun _ _ h => h.elim)
+      exact ⟨P, ⟨hf.1, labsLt_iff.mpr fun x hx => (hf.2 x hx).2, hP⟩, by simp [goalRF, hfk]⟩
+    | done => exact ⟨fun _ => ([], 0, 0), trivial, rfl⟩
+    | pick _ _ => exact ⟨fun _ => ([], 0, 0), trivial, rfl⟩
+  obtain ⟨P, hP, hrf⟩ := pre
+  have R := h goal region P g g' nex (fun h => by rw [hrf] at h; cases h) hP e
+  have lt : GoalLabsLt goal g.bo := by
+    cases goal with
+    | next laz th => exact hP.2.1
+    | done => trivial
+    | pick _ _ => trivial
+  obtain ⟨k, lt', -⟩ := (j goal region).app lt e
+  refine ⟨k, ⟨R.nd, fun x hx => ⟨?_, labsLt_iff.mp lt' x hx⟩⟩, R.prov⟩
+  by_cases hx' : x < g.bo
+  · have := R.prov x hx hx'
+    cases goal with
+    | next laz th => exact ((hg laz th rfl).1.2 x this).1
+    | done => exact absurd this List.not_mem_nil
+    | pick _ _ => exact absurd this List.not_mem_nil
+  · omega
+
+theorem FreshIn.low {l : Lazy S} {lo lo' hi : Nat} (h : FreshIn l lo hi) (k : lo' ≤ lo) : FreshIn l lo' hi :=
+  ⟨h.1, fun x hx => ⟨Nat.le_trans k (h.2 x hx).1, (h.2 x hx).2⟩⟩
+
+theorem freshIn_shut {o : Nat} {l l' : Lazy S} {g g' : Gen Map} {c m : Nat}
+    (e : (lazyShut o l : CM Map (Lazy S)) g = some (l', g')) (h : FreshIn l c m) : FreshIn l' c m := by
+  rcases Raw.lazyShut_lab e with rfl | h'
+  · exact h
+  · simp [FreshIn, labsOf, h']
+
+/-- **The end of `%6` at a `%pick` test**: `+copy`, or a hop, `+lazy-shut` and `+copy`. -/
+theorem shutCopy_fresh {nexC nex : NextL S} {lazy : Lazy S} {g g' : Gen Map} {c m : Nat}
+    (e : (if !(lazyBig (softLess noSoft lazy)) then copyL nexC lazy else do
+        let o ← emit ⟨[], [], Termin.hop nexC.th⟩
+        let lazy ← lazyShut o lazy
+        copyL ⟨nexC.laz, jmp0 o⟩ lazy : CM Map (NextL S)) g = some (nex, g'))
+    (ha : FreshIn nexC.laz m g.bo) (hb : FreshIn lazy c m) (hcm : c ≤ m) (hmg : m ≤ g.bo) : FreshIn nex.laz c g'.bo := by
+  split at e
+  · exact copyL_fresh e ha hb hcm hmg
+  · obtain ⟨o, g1, e1, e⟩ := bind_some e
+    obtain ⟨l', g2, e2, e⟩ := bind_some e
+    have k1 := bo_of (fbT_emit _) e1
+    have k2 := bo_of (fb_lazyShut trivial fun _ _ => trivial) e2
+    exact copyL_fresh (first := ⟨nexC.laz, jmp0 o⟩) e (ha.mono (Nat.le_trans k1 k2)) (freshIn_shut e2 hb) hcm
+      (Nat.le_trans hmg (Nat.le_trans k1 k2))
+
+theorem freshIn_fork1 {A B : Lazy S} {c m y n hi : Nat} (s : Sure S) (ha : FreshIn A c m) (hb : FreshIn B c m)
+    (hd : ∀ x ∈ labsOf A, x ∉ labsOf B) (hcm : c ≤ m) (hy : m ≤ y) (hyn : y < n) (hn : n < hi) :
+    FreshIn (mk s [((y, A), (n, B))] []) c hi := by
+  refine ⟨?_, ?_⟩
+  · simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
+      List.map_cons, List.append_nil, List.cons_append, List.nodup_cons, List.mem_append, List.mem_cons,
+      List.nodup_append]
+    refine ⟨fun h => ?_, ⟨ha.1, ⟨fun h => ?_, hb.1⟩, fun a ha' b hb' => ?_⟩⟩
+    · rcases h with h | h | h
+      · have := (ha.2 _ h).2; omega
+      · omega
+      · have := (hb.2 _ h).2; omega
+    · have := (hb.2 _ h).2; omega
+    · rcases hb' with rfl | hb'
+      · have := (ha.2 _ ha').2; omega
+      · exact fun hab => hd a ha' (hab ▸ hb')
+  · intro x hx
+    simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
+      List.map_cons, List.append_nil, List.cons_append, List.mem_cons, List.mem_append] at hx
+    rcases hx with rfl | hx | rfl | hx
+    · omega
+    · have := ha.2 _ hx; omega
+    · omega
+    · have := hb.2 _ hx; omega
+
+section six
+variable (cod : Bell → Option Bool) {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)}
+  {p q r : Nomm} (hp : RunPL p rp) (jp : RunJO rp) (hq : RunPL q rq) (jq : RunJO rq) (hr : RunPL r rr)
+  (jr : RunJO rr) (hc : hinted cod p = some false)
+include hp jp hq jq hr jr hc
+
+/-- **`%6` at a `%next` goal, the forked arm**: every label fresh. -/
+theorem forkC_fresh (PS : PlaceSteps S Map) {laz : Lazy S} {th : Jmp} {region : List Nat} {g g' : Gen Map} {nex : NextL S}
+    (hf : laz.fork = []) (e : sixNextForkC cod rp rq rr p laz th region g = some (nex, g')) :
+    FreshIn nex.laz g.bo g'.bo := by
+  unfold sixNextForkC at e
+  obtain ⟨rc, ga, ea, e⟩ := bind_some e
+  obtain ⟨⟨g0, g1⟩, gb, eb, e⟩ := bind_some e
+  obtain ⟨rid, gc, ec, e⟩ := bind_some e
+  obtain ⟨cb, gd, ed, e⟩ := bind_some e
+  obtain ⟨nex1, ge, ee, e⟩ := bind_some e
+  obtain ⟨cw, gf, ef, e⟩ := bind_some e
+  obtain ⟨nex0, gh, eh, e⟩ := bind_some e
+  obtain ⟨x, gi, ei, e⟩ := bind_some e
+  obtain ⟨lazy2, gj, ej, e⟩ := bind_some e
+  obtain ⟨o, gk, ek, e⟩ := bind_some e
+  obtain ⟨lazy3, gl, el, e⟩ := bind_some e
+  obtain ⟨nexC, gm, em, e⟩ := bind_some e
+  have ka := bo_of FB.re' ea
+  obtain ⟨kb, lt0, lt1⟩ := (boT_forkL (P := fun _ => True) (⟨laz, th⟩ : NextL S) rc).app trivial eb
+  have kc := bo_of FB.idM' ec
+  have kd := bo_of fb_getCond ed
+  have kf := bo_of fb_getCond ef
+  obtain ⟨F, Fge, Ffk⟩ := PS.fork eb
+  rw [List.nodup_append] at F
+  have f0 : FreshIn g0.laz ga.bo gd.bo := ⟨F.1, fun y hy =>
+    ⟨Fge y (List.mem_append_left _ hy), Nat.lt_of_lt_of_le (labsLt_iff.mp lt0 y hy) (by omega)⟩⟩
+  have f1 : FreshIn g1.laz ga.bo gd.bo := ⟨F.2.1, fun y hy =>
+    ⟨Fge y (List.mem_append_right _ hy), Nat.lt_of_lt_of_le (labsLt_iff.mp lt1 y hy) (by omega)⟩⟩
+  obtain ⟨ke, R1, P1⟩ := hr.fresh jr (goal := CGoalL.next g1.laz g1.th) (c := ga.bo)
+    (fun l t h => by cases h; exact ⟨f1, (Ffk hf).2⟩) (by omega) ee
+  obtain ⟨kh, R0, P0⟩ := hq.fresh jq (goal := CGoalL.next g0.laz g0.th) (c := ga.bo)
+    (fun l t h => by cases h; exact ⟨f0.mono (by omega), (Ffk hf).1⟩) (by omega) eh
+  have hd : ∀ y ∈ labsOf nex0.laz, y ∉ labsOf nex1.laz := fun y h0 h1 => by
+    have u1 := (R1.2 y h1).2
+    have i0 : y ∈ labsOf g0.laz := P0 y h0 (by omega)
+    by_cases hy : y < gd.bo
+    · exact F.2.2 y i0 y (P1 y h1 hy) rfl
+    · have := (f0.2 y i0).2; omega
+  have ki := (fb_sect (E := fun _ => True) _ _ _ ei).bo
+  have L2 := sect_fresh ei ej hc (R0.mono (Nat.le_refl _)) (R1.mono (by omega)) hd (by omega)
+  have kj : gj = gi := by
+    unfold liftO at ej; obtain ⟨l', -, h2⟩ := Option.map_eq_some_iff.mp ej; exact (Prod.mk.inj h2).2.symm
+  have kj' : gj.bo = gi.bo := by rw [kj]
+  have kk := bo_of (fbT_emit _) ek
+  have kl := bo_of (fb_lazyShut trivial fun _ _ => trivial) el
+  have L3 : FreshIn lazy3 ga.bo gl.bo := freshIn_shut el (L2.mono (by omega))
+  obtain ⟨km, RC, -⟩ := hp.fresh jp (goal := CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o)) (c := gl.bo)
+    (fun l t h => by cases h; exact ⟨freshIn_ofSure _ _ _, rfl⟩) (Nat.le_refl _) em
+  exact (copyL_fresh e RC L3 (by omega) km).low (by omega)
+
+/-- **`%6` at a `%next` goal, the simple arm**: every label fresh. -/
+theorem simpleC_fresh {laz : Lazy S} {th : Jmp} {region : List Nat} {g g' : Gen Map} {nex : NextL S}
+    (e : sixNextSimpleC cod rp rq rr p laz th region g = some (nex, g')) : FreshIn nex.laz g.bo g'.bo := by
+  unfold sixNextSimpleC at e
+  obtain ⟨o0, ga, ea, e⟩ := bind_some e
+  obtain ⟨o1, gb, eb, e⟩ := bind_some e
+  obtain ⟨⟨s0, s1⟩, gc, ec, e⟩ := bind_some e
+  obtain ⟨rid, gc', ec', e⟩ := bind_some e
+  obtain ⟨cb, gd, ed, e⟩ := bind_some e
+  obtain ⟨nex1, ge, ee, e⟩ := bind_some e
+  obtain ⟨cw, gf, ef, e⟩ := bind_some e
+  obtain ⟨nex0, gh, eh, e⟩ := bind_some e
+  obtain ⟨x, gi, ei, e⟩ := bind_some e
+  obtain ⟨lazy2, gj, ej, e⟩ := bind_some e
+  obtain ⟨nexC, gm, em, e⟩ := bind_some e
+  have ka := bo_of FB.oo' ea
+  have kb := bo_of FB.oo' eb
+  have kc := bo_of (fb_forkSure _ trivial trivial) ec
+  have kc' := bo_of FB.idM' ec'
+  have kd := bo_of fb_getCond ed
+  have kf := bo_of fb_getCond ef
+  obtain ⟨ke, R1, -⟩ := hr.fresh jr (goal := CGoalL.next (ofSure s1) (jmp0 o1)) (c := gd.bo)
+    (fun l t h => by cases h; exact ⟨freshIn_ofSure _ _ _, rfl⟩) (Nat.le_refl _) ee
+  obtain ⟨kh, R0, -⟩ := hq.fresh jq (goal := CGoalL.next (ofSure s0) (jmp0 o0)) (c := gf.bo)
+    (fun l t h => by cases h; exact ⟨freshIn_ofSure _ _ _, rfl⟩) (Nat.le_refl _) eh
+  have hd : ∀ y ∈ labsOf nex0.laz, y ∉ labsOf nex1.laz := fun y h0 h1 => by
+    have := (R0.2 y h0).1; have := (R1.2 y h1).2; omega
+  have L2 := sect_fresh ei ej hc ((R0.low (lo' := gd.bo) (by omega))) (R1.mono (by omega)) hd (by omega)
+  have ki := (fb_sect (E := fun _ => True) _ _ _ ei).bo
+  have kj : gj = gi := by
+    unfold liftO at ej; obtain ⟨l', -, h2⟩ := Option.map_eq_some_iff.mp ej; exact (Prod.mk.inj h2).2.symm
+  have kj' : gj.bo = gi.bo := by rw [kj]
+  obtain ⟨km, RC, -⟩ := hp.fresh jp (goal := CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2)) (c := gj.bo)
+    (fun l t h => by cases h) (Nat.le_refl _) em
+  exact (shutCopy_fresh e RC L2 (by omega) km).low (by omega)
+
+/-- **`%6` under `%done` or `%pick`**: every label fresh. -/
+theorem sixOther_fresh {goal : CGoalL S} {region : List Nat} {g g' : Gen Map} {nex : NextL S}
+    (hg : ∀ laz th, goal ≠ CGoalL.next laz th)
+    (e : (do
+      let nex1 ← rr goal region
+      let nex0 ← rq goal region
+      let yes ← emit ⟨[], [], Termin.hop nex0.th⟩
+      let nuh ← emit ⟨[], [], Termin.hop nex1.th⟩
+      setTag yes region
+      setTag nuh region
+      if nex0.th.args ≠ [] then fun _ => Option.none else
+      if nex1.th.args ≠ [] then fun _ => Option.none else
+      let lazy ← liftO (pastFork cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p)
+      let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+      if !(lazyBig (softLess noSoft lazy)) then copyL nexCond lazy else do
+        let o ← emit ⟨[], [], Termin.hop nexCond.th⟩
+        let lazy ← lazyShut o lazy
+        copyL ⟨nexCond.laz, jmp0 o⟩ lazy : CM Map (NextL S)) g = some (nex, g')) :
+    FreshIn nex.laz g.bo g'.bo := by
+  obtain ⟨nex1, ge, ee, f1⟩ := bind_some e
+  obtain ⟨nex0, gh, eh, f2⟩ := bind_some f1
+  obtain ⟨yes, g2, e2, f3⟩ := bind_some f2
+  obtain ⟨rfl, rfl⟩ := Raw.emit_lab e2
+  obtain ⟨nuh, g3, e3, f4⟩ := bind_some f3
+  obtain ⟨rfl, rfl⟩ := Raw.emit_lab e3
+  obtain ⟨_, g4, e4, f5⟩ := bind_some f4
+  obtain ⟨_, g5, e5, e⟩ := bind_some f5
+  have nn : ∀ laz th, goal = CGoalL.next laz th → FreshIn laz g.bo g.bo ∧ laz.fork = [] :=
+    fun laz th h => absurd h (hg laz th)
+  obtain ⟨ke, R1, -⟩ := hr.fresh jr (c := g.bo) nn (Nat.le_refl _) ee
+  obtain ⟨kh, R0, -⟩ := hq.fresh jq (c := ge.bo) (fun laz th h => absurd h (hg laz th)) (Nat.le_refl _) eh
+  have k4 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e4).bo
+  have k5 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e5).bo
+  simp only [emitted_bo] at k4 k5
+  split at e
+  · cases e
+  split at e
+  · cases e
+  obtain ⟨lazy, g6, e6, f6⟩ := bind_some e
+  obtain ⟨nexC, g7, e7, f7⟩ := bind_some f6
+  unfold liftO at e6
+  obtain ⟨l', hl, h6⟩ := Option.map_eq_some_iff.mp e6
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h6
+  simp only [pastFork, hc, Option.some.injEq] at hl
+  subst hl
+  have hd : ∀ y ∈ labsOf nex0.laz, y ∉ labsOf nex1.laz := fun y h0 h1 => by
+    have := (R0.2 y h0).1; have := (R1.2 y h1).2; omega
+  have L : FreshIn (mk Sure.bunt [((gh.bo, nex0.laz), (gh.bo + 1, nex1.laz))] []) g.bo g5.bo :=
+    freshIn_fork1 (m := gh.bo) Sure.bunt (R0.low (lo' := g.bo) ke) (R1.mono (hi' := gh.bo) (by omega)) hd
+      (by omega) (Nat.le_refl _) (Nat.lt_succ_self _) (by omega)
+  obtain ⟨k7, RC, -⟩ := hp.fresh jp (goal := CGoalL.pick (jmp0 gh.bo) (jmp0 (gh.emitted _).bo)) (c := g5.bo)
+    (fun l t h => by cases h) (Nat.le_refl _) e7
+  exact shutCopy_fresh f7 RC L (by omega) k7
+
+end six
+
+#check @forkC_fresh
+#check @simpleC_fresh
+#check @sixOther_fresh
 #check @halvesPL
 #check @splitL_place
 #check @intoL_place
