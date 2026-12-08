@@ -367,6 +367,152 @@ theorem PoisSt.sect (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths) 
 
 end Sect
 
+/-! ## The top `+kerf` -/
+
+/-- **A step that only grows `re`** (`+sure-require-look`, `+kern-need`). -/
+theorem PoisSt.reTo {g : Comp.Gen Map} {n : Nat} (h : PoisSt g Rq ctx gd) (hn : g.re ≤ n) :
+    PoisSt { g with re := n } Rq ctx gd :=
+  ⟨h.st.step rfl hn fun k b hb => (h.st.regs k b hb).mono fun _ hx => Nat.lt_of_lt_of_le hx hn, h.ann⟩
+
+theorem addOps_out {g g' : Comp.Gen Map} {o : Nat} {ops : List Pole} {u : Unit} (e : addOps o ops g = some (u, g')) :
+    g'.re = g.re ∧ g'.cond = g.cond := by
+  unfold addOps at e
+  split at e
+  · cases e; exact ⟨rfl, rfl⟩
+  · obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e; cases e; exact ⟨rfl, rfl⟩
+
+section Kerf
+variable {S : Type} [HoonSet S]
+
+/-- **One entry of `+kern`'s walk** (`r` the register `+kern` took, `o` the block of `+kerf`): the invariant, `r`
+below `re` and no key, at an entry with no facts and no guards whose need's registers are below `re`. -/
+theorem poisSt_kernGate {o r oL : Nat} {sur : Sure S} {g g' : Comp.Gen Map} {R0 : Nat}
+    (h : PoisSt g Rq ctx gd) (hr : r < g.re) (hrn : HoonMap.get g.cond r = Option.none)
+    (hN : ∀ x, NMem sur.ned x → x < R0) (hR0 : R0 ≤ g.re)
+    (hc : ∀ t, ctx oL t = Option.none) (hg : ∀ q t v, ¬ gd oL q t v)
+    (e : (do
+      let ned ← sureRequireLook sur
+      if ned = Need.none then pure () else do
+      let src ← (if oL = o then pure r else proxy r oL : CM Map Nat)
+      if Lazy.noSoft oL then fun _ => Option.none else do
+      let ops ← kernNeed src ned
+      addOps oL ops : CM Map Unit) g = some ((), g')) :
+    PoisSt g' Rq ctx gd ∧ r < g'.re ∧ HoonMap.get g'.cond r = Option.none ∧ g.re ≤ g'.re := by
+  obtain ⟨ned, a1, e1, e⟩ := bind_some e
+  have S1 := sureRequireLook_spec e1
+  obtain ⟨k1, rfl⟩ := S1.gen
+  have le1 : g.re ≤ k1 := S1.le
+  have P1 := h.reTo le1
+  split at e
+  · cases e; exact ⟨P1, Nat.lt_of_lt_of_le hr le1, hrn, le1⟩
+  obtain ⟨src, a2, e2, e⟩ := bind_some e
+  -- after the source: the invariant, `r` kept, the source below `re`
+  have A2 : PoisSt a2 Rq ctx gd ∧ r < a2.re ∧ HoonMap.get a2.cond r = Option.none ∧ k1 ≤ a2.re ∧ src < a2.re := by
+    split at e2
+    · cases e2; exact ⟨P1, Nat.lt_of_lt_of_le hr le1, hrn, Nat.le_refl _, Nat.lt_of_lt_of_le hr le1⟩
+    · have hr1 : r < k1 := Nat.lt_of_lt_of_le hr le1
+      obtain ⟨P2, -, hp, hre, -, -⟩ := poisSt_proxy P1 e2 hr1 hrn
+      obtain ⟨-, -, -, hc2⟩ := proxy_out e2
+      refine ⟨P2, by rw [hre]; exact Nat.lt_succ_of_lt hr1, ?_, by rw [hre]; exact Nat.le_succ _,
+        by rw [hp, hre]; exact Nat.lt_succ_self _⟩
+      rcases hc2 with ⟨-, hc2⟩ | ⟨-, tag, hc2⟩
+      · rw [hc2]; exact hrn
+      · rw [hc2, HoonMap.get_put, if_neg (Nat.ne_of_lt hr1)]; exact hrn
+  obtain ⟨P2, hr2, hrn2, le2, hs2⟩ := A2
+  simp only [Lazy.noSoft, Bool.false_eq_true, if_false] at e
+  obtain ⟨ops, a3, e3, e⟩ := bind_some e
+  obtain ⟨A, eA, K3⟩ := kernLoop_spec _ _ _ _ _ _ e3
+  obtain ⟨k3, rfl⟩ := K3.gen
+  have le3 : a2.re ≤ k3 := K3.le
+  have P3 := P2.reTo le3
+  have hreg : RegsIn (· < k3) ops :=
+    kernLoop_lt (· < k3) ned src [] a2 _ ops e3 (Nat.lt_of_lt_of_le hs2 le3)
+      (fun x hx => by
+        rcases S1.mem x hx with hx | ⟨-, hx⟩
+        · exact Nat.lt_of_lt_of_le (hN x hx) (Nat.le_trans hR0 (Nat.le_trans le1 (Nat.le_trans le2 le3)))
+        · exact Nat.lt_of_lt_of_le hx (Nat.le_trans le2 le3))
+      (fun x _ hx => hx) (RegsIn.nil _)
+  have P4 := poisSt_addOps P3 e hreg (fun q t v hq => absurd hq (hg q t v)) fun p _ d _ => ⟨hc d, fun q t v hq => absurd hq (hg q t v)⟩
+  obtain ⟨er, ec⟩ := addOps_out e
+  refine ⟨P4, ?_, ?_, ?_⟩
+  · rw [er]; exact Nat.lt_of_lt_of_le hr2 le3
+  · rw [ec]; exact hrn2
+  · rw [er]; exact Nat.le_trans le1 (Nat.le_trans le2 le3)
+
+/-- **The top `+kerf`** on the invariant: the hop block at the fresh label `bo` (no facts, no guards, required no
+facts) to the result's entry `th` (no arguments, no parameters, no facts), then `+kern`'s walk, whose entries (the
+lazy blocks of the result) have no facts and no guards and need registers below `re`. -/
+theorem poisSt_kerf {nex : NextL S} {g1 g2 : Comp.Gen Map} {o sub : Nat} (h : PoisSt g1 Rq ctx gd)
+    (e : kerf nex g1 = some ((o, sub), g2)) (hd : g1.drop = false)
+    (hfresh : ∀ k b, HoonMap.get g1.blocks k = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ g1.bo)
+    (hth : nex.th.there ≠ g1.bo) (hargs : nex.th.args = [])
+    (hpar : ∀ bt, HoonMap.get g1.blocks nex.th.there = some bt → bt.par = [])
+    (hcth : ∀ t, ctx nex.th.there t = Option.none)
+    (hN : ∀ e ∈ (g1.bo, nex.laz) :: entries nex.laz, ∀ x, NMem e.2.sure.ned x → x < g1.re)
+    (hE : ∀ e ∈ entries nex.laz, (∀ t, ctx e.1 t = Option.none) ∧ ∀ q t v, ¬ gd e.1 q t v) :
+    o = g1.bo ∧ PoisSt g2 (upd Rq g1.bo (some noF)) (upd ctx g1.bo noF) (upd gd g1.bo noG) := by
+  unfold kerf at e
+  obtain ⟨o', ga, ea, e⟩ := bind_some e
+  obtain ⟨r, gb, eb, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+  have eth : nex.th = Comp.jmp0 nex.th.there := by
+    cases ht : nex.th with
+    | mk args there => rw [ht] at hargs; simp only at hargs; subst hargs; rfl
+  have hb : PoisBlk (renView g1.blocks (vmap g1.cond)) ctx gd noF noG
+      (renBlob (vmap g1.cond) ⟨[], [], Termin.hop nex.th⟩) := by
+    rw [eth]
+    refine poisBlk_hop0 (par := []) (fun bt hbt => ?_)
+      (fun t v hv => by have hv' : ctx nex.th.there t = some v := hv; rw [hcth] at hv'; cases hv')
+      fun _ _ _ hq => False.elim hq
+    unfold renView at hbt
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hbt
+    simp only [renBlob, hpar b0 hb0, List.map_nil]
+  obtain ⟨rfl, Pa⟩ := poisSt_emit (R := some noF) h ea hd
+    ⟨fun _ hx => absurd hx List.not_mem_nil, RegsIn.nil _, by rw [eth]; exact jmpIn_jmp0 _ _⟩ hfresh
+    (fun j bo hj => by
+      simp only [edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq,
+        List.not_mem_nil, or_false] at hj
+      rw [hj.1]; exact hth) hb (fun F eF => by cases eF; exact fun _ _ e => e)
+  refine ⟨rfl, ?_⟩
+  have hga : ga = g1.emitted ⟨[], [], Termin.hop nex.th⟩ := by rw [emit_apply] at ea; cases ea; rfl
+  unfold kern at eb
+  obtain ⟨r0, gc, ec, eb⟩ := bind_some eb
+  obtain ⟨Pc, rfl, hrc, hbc, hcc⟩ := poisSt_re Pa ec
+  obtain ⟨g', gg, eg, eb⟩ := bind_some eb
+  cases eg
+  have hdc : gc.drop = false := by
+    have : gc.drop = ga.drop := by rw [re_apply] at ec; cases ec; rfl
+    rw [this, hga]; exact hd
+  rw [hdc] at eb
+  simp only [Bool.false_eq_true, if_false] at eb
+  obtain ⟨u, gw, ew, eb⟩ := bind_some eb
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at eb
+  obtain ⟨-, rfl⟩ := eb
+  have hre_a : ga.re = g1.re := by rw [hga]; rfl
+  have hcond_a : ga.cond = g1.cond := by rw [hga]; rfl
+  refine (walkLazy_inv (W := fun g => PoisSt g (upd Rq g1.bo (some noF)) (upd ctx g1.bo noF) (upd gd g1.bo noG) ∧
+      ga.re < g.re ∧ HoonMap.get g.cond ga.re = Option.none ∧ ga.re + 1 ≤ g.re)
+    (fun e he a b W ef => ?_) ⟨Pc, by rw [hrc]; exact Nat.lt_succ_self _,
+      by rw [hcc, hcond_a, hre_a]; exact h.st.fresh, Nat.le_of_eq hrc.symm⟩ ew).1
+  obtain ⟨Pw, hrw, hrnw, lew⟩ := W
+  have hNe : ∀ x, NMem e.2.sure.ned x → x < g1.re := by
+    rcases List.mem_cons.mp he with he | he
+    · subst he; exact hN _ List.mem_cons_self
+    · exact hN e (List.mem_cons_of_mem _ he)
+  have hEe : (∀ t, upd ctx g1.bo noF e.1 t = Option.none) ∧ ∀ q t v, ¬ upd gd g1.bo noG e.1 q t v := by
+    by_cases eo : e.1 = g1.bo
+    · rw [eo, upd_same, upd_same]; exact ⟨fun _ => rfl, fun _ _ _ hq => hq⟩
+    · rw [upd_ne _ _ eo, upd_ne _ _ eo]
+      rcases List.mem_cons.mp he with he | he
+      · subst he; exact absurd rfl eo
+      · exact hE e he
+  obtain ⟨P', hr', hrn', le'⟩ := poisSt_kernGate (o := g1.bo) Pw hrw hrnw hNe
+    (by rw [← hre_a]; exact Nat.le_trans (Nat.le_succ _) lew) hEe.1 hEe.2 ef
+  exact ⟨P', hr', hrn', Nat.le_trans lew le'⟩
+
+end Kerf
+
 end Glue
 end SkaModel
 end Formalization
@@ -425,3 +571,11 @@ open Formalization SkaModel Glue in
 #check @Glue.condSt_sect
 open Formalization SkaModel Glue in
 #check @Glue.PoisSt.sect
+open Formalization SkaModel Glue in
+#check @Glue.PoisSt.reTo
+open Formalization SkaModel Glue in
+#check @Glue.addOps_out
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_kernGate
+open Formalization SkaModel Glue in
+#check @Glue.poisSt_kerf
