@@ -16,10 +16,12 @@ reachable after and dominated by `L` after whose end tests `s0` with `B` on its 
 edge after (counts in the README row of this file).
 
 `mid_guardEdge` takes, as hypotheses: the knowledge of the COPY core after (its value edges and its `~` knower, the
-part `mid_src` and `MidSrcCopy` give, with their own residuals), the kid `K` and the join `J` not bypassable, and
-`K`'s predecessor's test not joined by the pass.  The structure (the kept domination of `K`, `K`'s one kept
-predecessor, its test side, the domination of `J`) goes over by the key step at the guard's level (`mid_keptDom`,
-`mid_onlyPred`, `mid_test`, `mid_dom`).
+part `mid_src` and `MidSrcCopy` give, with their own residuals) and the join `J` not bypassable.  The structure (the
+kept domination of the kid, `q` its one kept predecessor, its test side, the domination of `J`) goes over by the key
+step at the guard's level (`mid_keptDom`, `mid_onlyPred`, `mid_test`, `mid_dom`), with the kid after the END `M` of
+the kid `K`'s chain of relays (track O50q: `mid_chainEnd_only`, `chainEnd_keptDom`, `chainEnd_pred`; `M = K` at a kid
+that is no relay).  It returns the remainder: `M` a relay, a relay of the chain reachable after, or `q`'s test joined
+at `M` (empty at a kid that is no relay when `q`'s test is not joined at it, `guardRem_not`).
 -/
 
 namespace Formalization
@@ -54,22 +56,73 @@ theorem keptDom_pred_reach {ex : Nat → Nat → Prop} {K q T : Nat} (hK0 : K �
     rw [onlyPred_kept hO hRo hb hj rfl (keptPath_cons.mp hk').1]
     exact hRo
 
-/-- **The COPY guard as an edge goes over** (track O50m; aim 1 of O50l 7.1): the COPY core of a guard before at
-level `k` (the kid `K`, its one kept predecessor `q` whose test has `K` on its side `s = 1 - v`, the join `J ≠ 0`
-dominating `q` with `s` its parameter `kp`) gives a `GuardEdge` after at every test `T` that a kept path reaches
-after, kept-dominated by `K` and dominated by `J` before, whose end after tests `r` with `B` on its side `d`, when the
-core's knowledge holds after (`hval`, `hsig`: the value edges into `J` and, if a `~` edge into `J` is kept after,
-the `~` knower); so `T → B` is excluded by the union after (or `T` has a kid there; with no kept `~` edge after, `K`
-is a COPY kid after, track O50n).  Hypotheses of the pass: `K` and `J` are not bypassable, and no other
-side of `q` chains to `K` (else the pass joins `q`'s sides at `K`). -/
+/-- **`q` is the one kept predecessor after of its kid's chain end** (track O50q; O50p 7.1): the kid `K` (its one
+kept predecessor before `q`, no relay) kept-dominates before a block `T` that a kept path reaches after without a kid
+there, and `+remove-empty-middle` rewrites `q`'s jump along `K`'s chain `lK` to its end `M`, with no kid after at `M`
+and no relay of `lK` reachable after.  An empty chain is `mid_onlyPred`.  Otherwise `K` kept-dominates `M` before
+(`chainEnd_keptDom`, through `T`'s lifted kept path, which passes `M`: `sskChain_keptDom`), and a kept after-edge
+`p → M` lifts to a kept segment from `p` (`MidKey`) after a kept path to `p` (`mid_keptLift`), so `p` is `q` or a
+relay of `lK` (`chainEnd_pred`), which is unreachable after. -/
+theorem mid_chainEnd_only (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {ex : Nat → Nat → Prop}
+    {cp ge : Bool} (hkey : MidKey bl bl' ex (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    {K q M T : Nat} {lK : List Nat} (hc : SskChain bl K lK M) (hO : OnlyPred bl ex K q)
+    (hq : ∀ bq t, HoonMap.get bl q = some bq → bq.fin ≠ Termin.hop t) (hKT : KeptDom bl ex K T)
+    (hT : ∃ π, BPath bl' (T :: π) ∧ KeptPath (ExU bl' true cp ge) (T :: π))
+    (hdT : ¬ KidAt bl' (ExU bl' true cp ge) true false cp T) (hdM : ¬ KidAt bl' (ExU bl' true cp ge) true false cp M)
+    (hun : ∀ y ∈ lK, ¬ Reach bl' y) : OnlyPred bl' (ExU bl' true cp ge) M q := by
+  have hdE : ∀ Y Z, KidAt bl' (ExU bl' true cp ge) true false cp Y → ExU bl' true cp ge Y Z :=
+    fun _ _ h => exU_kid h
+  have hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
+      ExU bl' true cp ge P Y := fun P Y hR hn => exU_of_noKept ha hR hn
+  by_cases hl : lK = []
+  · have e := sskChain_nil hc hl
+    subst e
+    exact mid_onlyPred hM hkey hnk hO hq hdM
+  obtain ⟨π, hπ, hkπ⟩ := hT
+  have hRT : Reach bl' T := ssk_bpath_reach hπ T List.mem_cons_self
+  obtain ⟨τ, hτ, hkτ, -⟩ := mid_keptLift hM hdE hkey hπ T π rfl hkπ hdT
+  have hMT : M ∈ T :: τ := sskChain_keptDom hc (fun h => hun T h hRT) hKT τ hτ hkτ
+  have hd : KeptDom bl ex K M := chainEnd_keptDom hA hc hl hKT hτ hkτ hMT
+  intro p b' j' hRp hb hj he hn
+  have hk' : ∃ π, BPath bl' (p :: π) ∧ KeptPath (ExU bl' true cp ge) (p :: π) :=
+    Classical.byContradiction fun h' => hn (hnk p M hRp h')
+  obtain ⟨bP, j, l, hbP, hj0, hl', hkl⟩ := hkey p b' j' hk' hb hj (he ▸ hn) (he ▸ hdM)
+  rw [he] at hl' hkl
+  obtain ⟨π', hπ', hkπ'⟩ := hk'
+  obtain ⟨σ, hσ, hkσ, -⟩ := mid_keptLift hM hdE hkey hπ' p π' rfl hkπ' fun h => hn (exU_kid h)
+  rcases chainEnd_pred hA hc hl hd hO hq hσ hkσ hbP hj0 hl' hkl with e | hpl
+  · exact e
+  · exact absurd hRp (hun p hpl)
+
+/-- **The remainder of `mid_guardEdge` is empty at a kid that is no relay** (track O50q) when no other side of `q`
+chains to `K` (`MidCorePass`'s clause): the chain out of `K` is empty. -/
+theorem guardRem_not {K M : Nat} {lK : List Nat} {f : Termin} (hKb : ¬ SskByp bl K) (hlK : SskChain bl K lK M)
+    (hnj : ∀ jo ∈ getJmps f, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K) :
+    ¬ (SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨ ∃ jo ∈ getJmps f, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) := by
+  obtain ⟨rfl, rfl⟩ := sskChain_of_not_byp hlK hKb
+  rintro (h | ⟨y, hy, -⟩ | ⟨jo, hjo, hne, lo, hlo⟩)
+  · exact hKb h
+  · exact absurd hy List.not_mem_nil
+  · exact hnj jo hjo hne lo hlo
+
+/-- **The COPY guard as an edge goes over** (track O50m; aim 1 of O50l 7.1; track O50q: at the kid's chain end): the
+COPY core of a guard before at level `k` (the kid `K`, its one kept predecessor `q` whose test has `K` on its side
+`s = 1 - v`, the join `J ≠ 0` dominating `q` with `s` its parameter `kp`) gives a `GuardEdge` after at every test `T`
+that a kept path reaches after, kept-dominated by `K` and dominated by `J` before, whose end after tests `r` with `B`
+on its side `d`, when the core's knowledge holds after (`hval`, `hsig`: the value edges into `J` and, if a `~` edge
+into `J` is kept after, the `~` knower); so `T → B` is excluded by the union after (or `T` has a kid there; with no
+kept `~` edge after, the kid after is a COPY kid, track O50n).  The kid after is the end `M` of `K`'s chain `lK`, `q`'s
+side after (`mid_test`; `M = K` at a kid that is no relay): `M` kept-dominates `T` (`sskChain_keptDom`,
+`mid_keptDom`) and `q` is its one kept predecessor after (`mid_chainEnd_only`).  Hypothesis of the pass: `J` is not
+bypassable.  The REMAINDER (returned): `M` is a relay, or a relay of `lK` is reachable after, or another side of `q`
+chains to `M` (the pass joins `q`'s sides at `M`); empty at a kid that is no relay when no other side of `q` chains to
+it (`guardRem_not`). -/
 theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hge : ge = true) {k : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     {K q s v J kp : Nat} {bq bJ : Blob} (hJ0 : J ≠ 0) (hRq : Reach bl q) (hbq : HoonMap.get bl q = some bq)
     (hO : OnlyPred bl (ExN bl true cp ge k) K q) (hcut : TestSide true s (1 - v) K bq.fin) (hdJ : Dom bl J q)
-    (hbJ : HoonMap.get bl J = some bJ) (hkp : bJ.par[kp]? = some s)
-    (hKb : ¬ SskByp bl K) (hJb : ¬ SskByp bl J)
-    (hnj : ∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K)
+    (hbJ : HoonMap.get bl J = some bJ) (hkp : bJ.par[kp]? = some s) (hJb : ¬ SskByp bl J)
     {T B r d : Nat} {bT' : Blob} (hT : ∃ π, BPath bl' (T :: π) ∧ KeptPath (ExU bl' true cp ge) (T :: π))
     (hbT : HoonMap.get bl' T = some bT') (hTs : TestSide true r d B bT'.fin)
     (hKT : KeptDom bl (ExN bl true cp ge k) K T) (hJT : Dom bl J T)
@@ -77,48 +130,55 @@ theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
       Src bl' (ExU bl' true cp ge) true false cp E u v)
     (hsig : (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → Knows bl' (ExU bl' true cp ge) true false cp
       (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r (1 - d)) :
-    ExU bl' true cp ge T B := by
+    ExU bl' true cp ge T B ∨ ∃ bq' M lK, HoonMap.get bl' q = some bq' ∧ SskChain bl K lK M ∧
+      (TestSide true s (1 - v) M bq'.fin ∨ ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) ∧
+      (SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨
+        ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) := by
   have hdE : ∀ Y Z, KidAt bl' (ExU bl' true cp ge) true false cp Y → ExU bl' true cp ge Y Z :=
     fun _ _ h => exU_kid h
   by_cases hdT : KidAt bl' (ExU bl' true cp ge) true false cp T
-  · exact exU_kid hdT
-  have hKT' : KeptDom bl' (ExU bl' true cp ge) K T := mid_keptDom hM hdE hkey hKT hKb hdT
-  by_cases hdK : KidAt bl' (ExU bl' true cp ge) true false cp K
-  · exact absurd (kidAt_dom hdK hKT') hdT
-  -- `K` is not the entry: `q → K` with `q` reachable, acyclic before
-  have hK0 : K ≠ 0 := by
-    rintro rfl
-    obtain ⟨ρ, hρ⟩ := hA
-    obtain ⟨⟨j, hj, hjK⟩, -⟩ := kg_side_jmp hcut
-    have h1 := hρ q bq j hbq hj
-    rw [hjK] at h1
-    exact absurd (kc_rank_reach hρ hRq) (by omega)
-  have hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
-      ExU bl' true cp ge P Y := fun P Y hR hn => exU_of_noKept ha hR hn
+  · exact Or.inl (exU_kid hdT)
   have hqh : ∀ bX t, HoonMap.get bl q = some bX → bX.fin ≠ Termin.hop t := by
     intro bX t hb e
     rw [hbq] at hb; cases hb
     rw [e] at hcut; simp [TestSide] at hcut
-  have hO' : OnlyPred bl' (ExU bl' true cp ge) K q := mid_onlyPred hM hkey hnk hO hqh hdK
-  have hRq' : Reach bl' q := keptDom_pred_reach hK0 hT hKT' hO'
   obtain ⟨-, hq⟩ := hM q
   obtain ⟨fq, hfq, hbq'⟩ := hq bq hbq
+  obtain ⟨M, lK, hlK, hTM⟩ := mid_test hfq hcut
+  by_cases hrem : SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨
+      ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M
+  · exact Or.inr ⟨_, M, lK, hbq', hlK, hTM, hrem⟩
+  left
+  have hMb : ¬ SskByp bl M := fun h => hrem (Or.inl h)
+  have hun : ∀ y ∈ lK, ¬ Reach bl' y := fun y hy hr => hrem (Or.inr (Or.inl ⟨y, hy, hr⟩))
+  have hT' : TestSide true s (1 - v) M fq := hTM.resolve_right fun h => hrem (Or.inr (Or.inr h))
+  have hRT : Reach bl' T := by
+    obtain ⟨π, hπ, -⟩ := hT
+    exact ssk_bpath_reach hπ T List.mem_cons_self
+  have hKT' : KeptDom bl' (ExU bl' true cp ge) M T :=
+    mid_keptDom hM hdE hkey (sskChain_keptDom hlK (fun h => hun T h hRT) hKT) hMb hdT
+  have hdM : ¬ KidAt bl' (ExU bl' true cp ge) true false cp M := fun h => hdT (kidAt_dom h hKT')
+  -- `M` is not the entry: `q → K … M` with `q` reachable, acyclic before
+  have hM0 : M ≠ 0 := by
+    intro e
+    obtain ⟨ρ, hρ⟩ := hA
+    obtain ⟨⟨j, hj, hjK⟩, -⟩ := kg_side_jmp hcut
+    have h1 := hρ q bq j hbq hj
+    rw [hjK] at h1
+    have h2 := (sskChain_rank hρ hlK).1
+    rw [e] at h2
+    exact absurd (kc_rank_reach hρ hRq) (by omega)
+  have hO' : OnlyPred bl' (ExU bl' true cp ge) M q := mid_chainEnd_only hM hA ha hkey hlK hO hqh hKT hT hdT hdM hun
+  have hRq' : Reach bl' q := keptDom_pred_reach hM0 hT hKT' hO'
   obtain ⟨-, hJ⟩ := hM J
   obtain ⟨fJ, -, hbJ'⟩ := hJ bJ hbJ
-  obtain ⟨L', lL, hlL, hT' | ⟨jo, hjo, hne, lo, hlo⟩⟩ := mid_test hfq hcut
-  · obtain ⟨-, rfl⟩ := sskChain_of_not_byp hlL hKb
-    have hRT : Reach bl' T := by
-      obtain ⟨π, hπ, -⟩ := hT
-      exact ssk_bpath_reach hπ T List.mem_cons_self
-    by_cases hs : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J
-    · exact exU_guard hge ⟨bT', r, d, K, q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hRT, hbT, hTs,
-        hKT', hJ0, hRq', hbq', hO', hT', mid_dom hM hdJ hJb, mid_dom hM hJT hJb, hbJ', hkp, hval, hsig hs⟩
-    -- no kept `~` edge into `J` after: `K` is a COPY kid after (`KidCopy`'s first case), and `T` is dead
-    · exact exU_kid ⟨K, hKT', Or.inr (Or.inl ⟨q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hJ0, hRq',
-        hbq', hO', hT', mid_dom hM hdJ hJb, hbJ', hkp, hval,
-        Or.inl fun E hE => Classical.byContradiction fun hx => hs ⟨E, hE, hx⟩⟩)⟩
-  · obtain ⟨-, rfl⟩ := sskChain_of_not_byp hlL hKb
-    exact absurd hlo (hnj jo hjo hne lo)
+  by_cases hs : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J
+  · exact exU_guard hge ⟨bT', r, d, M, q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hRT, hbT, hTs,
+      hKT', hJ0, hRq', hbq', hO', hT', mid_dom hM hdJ hJb, mid_dom hM hJT hJb, hbJ', hkp, hval, hsig hs⟩
+  -- no kept `~` edge into `J` after: `M` is a COPY kid after (`KidCopy`'s first case), and `T` is dead
+  · exact exU_kid ⟨M, hKT', Or.inr (Or.inl ⟨q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hJ0, hRq',
+      hbq', hO', hT', mid_dom hM hdJ hJb, hbJ', hkp, hval,
+      Or.inl fun E hE => Classical.byContradiction fun hx => hs ⟨E, hE, hx⟩⟩)⟩
 
 /-- **The consumers of the JOINED residual's guard case** (track O50m; O50l 7.1): when the edge `X → jo.there` into
 the relay is a COPY guard as an edge at level `k0` (the fourth case of `joined_side`, `MidJoined`'s second
@@ -163,8 +223,10 @@ theorem midJoined_guard_cons (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha 
     have hv : v0 ≤ 1 := by omega
     rw [show 1 - (1 - v0) = v0 by omega]
     exact hsig hE
-  exact mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hOq' hcut hdJ hbJ hkp hKb hJb hnj hTk hbT hTs
-    (keptDom_trans hKX (keptDom_trans hXL hLT)) hJT hval hsig'
+  rcases mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hOq' hcut hdJ hbJ hkp hJb hTk hbT hTs
+    (keptDom_trans hKX (keptDom_trans hXL hLT)) hJT hval hsig' with h | ⟨-, M, lK, -, hlK, -, hrem⟩
+  · exact h
+  · exact absurd hrem (guardRem_not hKb hlK hnj)
 
 end mid
 
@@ -172,6 +234,8 @@ end mid
 #check @exU_guard
 #check @keptDom_pred_reach
 #check @mid_guardEdge
+#check @mid_chainEnd_only
+#check @guardRem_not
 
 end Opt
 end SkaModel
