@@ -53,11 +53,11 @@ theorem softBr_of_noTr (hN : SoftNoTr) {long : LongB FinMap} {jets hot : Noun} {
   exact ⟨_, Raw.trimBr_of_noTr (hN _ _ _ _ _ _ _ _ _ hh hfin)⟩
 
 /-- **The leaves of a hint-free soft form** from `raw`, `facts`, `entry` and `SoftNoTr`. -/
-theorem softOptLeaves_of_noTr (hN : SoftNoTr) {long : LongB FinMap} {jets hot : Noun} {b : Bell} {nm : Nomm}
-    {s : Straight (TreapMap mugF)} (hs : softR (DOf tabOf) long jets hot b false = some s)
+theorem softOptLeaves_of_noTr (hN : SoftNoTr) {w : Bool} {long : LongB FinMap} {jets hot : Noun} {b : Bell}
+    {nm : Nomm} {s : Straight (TreapMap mugF)} (hs : softR (DOf tabOf) long jets hot b false = some s)
     (hinl : inlP long jets hot b = some nm) (hh : nm.noHint = true)
-    (hraw : BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false s)
-    (hF : RefOptFacts long jets hot b s) (hE : SoftEntry b s) : SoftOptLeaves long jets hot b s :=
+    (hraw : SoftK w (refN ArP (refS (DOf tabOf)) long jets hot) b s)
+    (hF : RefOptFacts long jets hot b s) (hE : SoftEntry b s) : SoftOptLeaves w long jets hot b s :=
   ⟨hraw, hF, softBr_of_noTr hN hs hinl hh, hE⟩
 
 #check @SoftNoTr
