@@ -22,6 +22,12 @@ at the need of the same finish at `~`: the bake at the bell's sock of a need of 
   the plain straight's (`PassRun`, S11), which exists (track S12, `plainAt_tab`, `softAns_tab` at `~`)
   and runs as the soft one from the static facts `PassFrameT` (track S12, `plainFrame_of`): the leaf asks
   `DFRunEnd`, the test `readsSelf`, `PassFrameT` and the plain straight's `BellContract`.
+* (track S13) **`PlainContract`**, the raw contract class of the soft finish at `~`: `softPessRaw_tab`'s
+  `hB`, and `softContract`'s raw leaf word for word (`softContractRaw_of_plain`, `softContractRaw_of_soft`).
+  Where the ring model `refR` answers it is a THEOREM of the top's own hypotheses (`plainContract_refR`:
+  `ClassLeavesH.rawNary`, `LinkedLeft.inFrag`, `LinkedLeft.callee`, the theorem `ringLeaves`); the one open
+  part is **`PlainSoft`** (refR does not answer: a soft call; `plainContract_of`).  `hot_of_trOf17`: the
+  soft fields are asked at `jets-hot = ~` only, so the leaves at `A 0` suffice.
 -/
 
 set_option linter.unusedSectionVars false
@@ -267,7 +273,8 @@ the bell known by subject is WHOLEANS (`wholeAnsN_tab`); (track S11) the passing
 `plainAt_tab`).  What is left: `DFRunEnd` (I), for F2 the test `readsSelf` at some depth (M, a
 computation, executed on `u4-8` / `u5-41`; track S12: wired, `rebuildMink_of_readsSelf`), the static facts
 `PassFrameT` of the final state (C, executed; track S12: they give the plain code's frame) and the plain
-straight's `BellContract` (the raw contract class of the soft finish at `~`). -/
+straight's `BellContract` (the raw contract class of the soft finish at `~`; track S13: `PlainContract`,
+from `PlainSoft` and the top's hypotheses by `plainContract_of`). -/
 theorem softPessRaw_tab {L : LongB FinMap} {j : Noun} {c : Bell} {np : NeedOrd} {nm : Nomm}
     {s : Straight (TreapMap mugF)} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
     (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code) (hana : CodeAna (codeNoun flagsOf L.code))

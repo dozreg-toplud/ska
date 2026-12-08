@@ -49,6 +49,9 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
                      are compared: `[%xpt name mug runs skip nosplit0 nosplit dtone dlog products queries]`;
                      [--pass-k K] at most K subjects per bell (64); [--pass-break] the control: the plain run
                      gets its first argument wrapped, so runs differ; `softrun.py --sum-pass out.txt`
+      [--live]       (track S13, with --falls) at EVERY final `finish` (`~` and pessimized), the `live` fact of
+                     `PlainLive` (as --state's) at the state handed to `+to-straight` at `~`: `[%xlv ..]`;
+                     `softrun.py --sum-live out.txt`
       [--known NOUN] (track S5) poke the entry on the KNOWN subject NOUN (`[& NOUN]`, as `%full` does,
                      `+poke`: `(ska-poke [&+sub.ovo fol.ovo] ..)`) in place of the unknown `[| ~]`
   softrun.py --merge SUM.txt ..     (track S3) the `--sum -v` outputs of several runs as one table, one row
@@ -960,6 +963,35 @@ STATE = r'''      =/  xst
 '''
 
 
+# --live (track S13): the `live` fact of `PlainLive` (S12's `--state` check) at EVERY final `finish` that
+# reaches `+to-straight`, `~` or pessimized: the state `gen` handed to `+to-straight` at `~` (the plain
+# finish; at a pessimized finish the same state, before `+coerce-soft`).  `[%xlv mug pes ent jlt live nlive
+# nbad]`: `pes` the finish is pessimized; `ent`, `jlt`, `live` as `--state`; `nlive` the registers live at `o`
+# in the blocks unproxied by `cond`, `nbad` those of them that are no register of `ned.bak`.  Asks whether
+# "live at the entry => a register of the baked need" is an invariant of every final pass (track S13 aim 2).
+_SL = STATE.rstrip('\n').split('\n')
+
+
+def _cut(a, b):
+    i = next(k for k, l in enumerate(_SL) if l.strip().startswith(a))
+    j = next(k for k, l in enumerate(_SL) if k > i and l.strip().startswith(b))
+    return _SL[i:j]
+
+
+LIVE = '\n'.join(['      =/  xlv', '        =/  xg0  gen'] + _cut('=/  xregs', '=/  xdist')
+                 + ['        =/  l0=(list @)  (xregs ned.bak)'] + _cut('=/  xdst', '=/  xdefs')
+                 + _cut('=/  xdefs', ':*  %xst') + [
+    '        =/  nbad=@ud  (lent (skip ~(tap in lvo) |=(r=@uvre (~(has in l0s) r))))',
+    '        :*  %xlv  `@ux`(mug b)  ?=(^ pessimized)',
+    '            &((lth o bo-gen.xg0) (~(has by blocks.xg0) o))',
+    '            jlt',
+    '            =(0 nbad)',
+    '            ~(wyt in lvo)',
+    '            nbad',
+    '        ==',
+    '      ~&  xlv'])
+
+
 # --pass (track S11): PassRun of Glue/SoftContractFallLeaf.lean EXECUTED.  The library copy keeps, at
 # every pessimized final `finish` (`done`, `need-pessimized` other than `need-new`), BOTH straights of
 # the same compile state: the plain one `(finish ~)` and the pessimized one, in a new field `xpass`
@@ -1054,7 +1086,7 @@ $(idx +(idx), both +(both), nlog (add nlog (lent l0)))
 '''
 
 
-def lib(brk, fall=None, forced=False, state=False, pas=False):
+def lib(brk, fall=None, forced=False, state=False, pas=False, live=False):
     src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
 
     def ins(anchor, lines, after=False, sub=None):
@@ -1078,6 +1110,8 @@ def lib(brk, fall=None, forced=False, state=False, pas=False):
         ['    ~?  ?=(^ req)  [%xfall `@ux`(mug b) (lent req) dropping ?=(^ (~(get by call.cole.jets.long-ska) b))]'])
     if forced:
         ins('      =/  res=next-resolved  [%next [[ned.bak ~] ~ ~] ~ o]', FORCED.rstrip('\n').split('\n'))
+    if live:
+        ins('      ?~  pessimized  (~(to-straight comp gen) res)', LIVE.split('\n'))
     if state:
         ins('      =^  coerced=next-resolved  gen', [STATE_PRE])
         ins('        (~(coerce-soft comp gen) u.pessimized res)', STATE.rstrip('\n').split('\n'), after=True)
@@ -1111,9 +1145,9 @@ def lib(brk, fall=None, forced=False, state=False, pas=False):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None, state=False, pas=None, pas_brk=False):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None, state=False, pas=None, pas_brk=False, live=False):
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls, state, pas is not None))
+    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls, state, pas is not None, live))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
     # the cases, one per `:-  %name`
     parts = re.split(r'(?m)^(?=      :-  %)', body)
@@ -1372,6 +1406,36 @@ def summ_state(path):
         print('live at o: max %d, total %d, finishes with none live %d' % (max(nl), sum(nl), nl.count(0)))
 
 
+def summ_live(path):
+    """--live (track S13): the `[%xlv ..]` lines, per kind of finish (`~` / pessimized) the finishes where
+    `ent`, `jlt`, `live` fail, and the registers live at the entry that are no register of the baked need."""
+    rows, acc = [], None
+    for l in open(path):
+        if acc is not None:
+            acc.append(l.strip())
+            if l.strip() == ']':
+                rows.append(' '.join(acc[:-1]))
+                acc = None
+        elif l.startswith('[ %xlv'):
+            acc = []
+        elif l.startswith('[%xlv '):
+            rows.append(l.strip()[6:-1])
+    rs = []
+    for r in rows:
+        t = r.split()
+        rs.append((t[0], t[1] == '%.y', t[2] == '%.y', t[3] == '%.y', t[4] == '%.y',
+                   int(t[5].replace('.', '')), int(t[6].replace('.', ''))))
+    for pes, nm in ((False, '~ finish'), (True, 'pessimized')):
+        x = [r for r in rs if r[1] == pes]
+        print('%-10s finishes %d (bells %d)' % (nm, len(x), len({r[0] for r in x})))
+        for i, n in ((2, 'ent'), (3, 'jlt'), (4, 'live')):
+            bad = [r[0] for r in x if not r[i]]
+            print('  %-5s fails at %d finishes (%d bells) %s' % (n, len(bad), len(set(bad)), ' '.join(sorted(set(bad)))[:400]))
+        if x:
+            print('  live at o: max %d, total %d; not a register of ned.bak: max %d, total %d' % (
+                max(r[5] for r in x), sum(r[5] for r in x), max(r[6] for r in x), sum(r[6] for r in x)))
+
+
 def summ_falls(path):
     """--falls: the pessimized straights (`[%xpess ..]`) and those with a fall (`[%xfall ..]` with
     `drop` false), one row per bell mug, with the hint flag of the key (`[%xfk ..]`)."""
@@ -1521,6 +1585,9 @@ if __name__ == '__main__':
     if sys.argv[1] == '--sum-pass':
         summ_pass(sys.argv[2])
         sys.exit(0)
+    if sys.argv[1] == '--sum-live':
+        summ_live(sys.argv[2])
+        sys.exit(0)
     if sys.argv[1] == '--sum-state':
         summ_state(sys.argv[2])
         sys.exit(0)
@@ -1557,4 +1624,5 @@ if __name__ == '__main__':
     gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip,
         '--falls' in sys.argv, fall, fall_k, sys.argv[sys.argv.index('--known') + 1] if '--known' in sys.argv else None,
         '--state' in sys.argv,
-        (int(sys.argv[sys.argv.index('--pass-k') + 1]) if '--pass-k' in sys.argv else 64) if '--pass' in sys.argv else None, '--pass-break' in sys.argv)
+        (int(sys.argv[sys.argv.index('--pass-k') + 1]) if '--pass-k' in sys.argv else 64) if '--pass' in sys.argv else None, '--pass-break' in sys.argv,
+        live='--live' in sys.argv)
