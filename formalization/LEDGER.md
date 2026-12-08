@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `PoisCtx` TAKES A REQUIREMENT; ITS STEP LEMMAS (track H11, 2026-12-09, continuation of H10,
+  `reports-2026-12-09/track-H11.md`; 0dbabd12 .. 6688b4e5).  `PoisCtx bl Rq ctx gd` takes `Rq : Nat → Option BrFacts`
+  (`start`: `ctx o ≤ F` where `Rq o = some F`; H10's entry set is the instance `rqAt o noF`) and the local conditions
+  of one block as `PoisBlk` (`PoisBlk.mono`, `PoisCtx.rq_mono`, `PoisCtx.entry`; `poisCtx_ren` the every-block case of
+  `PoisBlk.ren`).  New `Glue/EntryPoisStep.lean`, the step lemmas on a lookup: emit (`poisCtx_upd`, `_upd_same`,
+  `_emit`, `poisBlk_noG`, `poisBlk_hop0`), the `brn` (`poisBlk_brn`), `addOps` (`poisBlk_addOps`), `insertHop`
+  (`poisCtx_insertHop`), `renView_put`, and `poisCtx_ren_on` (a renaming on a jump-closed set; the boundary blocks an
+  obligation, `PoisBlk.ren_fixed` when the targets stay).  FOUND: `+sect`'s re-pointing is the swap `df <-> tn` on the
+  blocks reachable from the join; the fixed-boundary form FAILS at the join when `df` may hold `~` at the yes end, so
+  the ends are proved against the new join directly (`tn`'s guards: `(rCond, other side)` + `df`'s renamed).  Open:
+  `+sect`, the run induction, the top `+kerf`: `PoisCtxKerf` stays the named premise (S, EXECUTED).  `MonoEntry`
+  unchanged.  Axioms [propext, Classical.choice, Quot.sound].
 - THE `softPess` DEFECT IS REACHABLE (by test); OPTION A2 PROVED BESIDE THE TOP (track S5, 2026-12-09, continuation of
   S4, `reports-2026-12-09/track-S5.md`; 24acd517 .. df075112).  EXECUTED (`softrun.py --falls`, `--fall`, `--fall-k`,
   `--known`): at pess0's u4-8 `0x5a2.ae96` and u5-41 `0x4409.0a57` (hint-free, so `softPess`) a subject fitting the bell
