@@ -292,7 +292,7 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
   have hd : s.g.drop = false := D.rg.drop
   refine sectCondOK_of_site hG hVl hVu ?_
   have pre := runPre_of_softAt d0 hsa hh.1 hh.2.1
-  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
+  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, -, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
   have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
   have C1 := hrc env snd sup r l1 _ rb rid s3 s4 nex1 hr e4 J.rg4 P1
   have C0 := hrc env snd sup q l0 _ rb rid s4 s nex0 hr e6 J.post1.rg J.pre0
