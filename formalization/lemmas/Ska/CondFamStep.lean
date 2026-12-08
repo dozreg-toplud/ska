@@ -35,7 +35,7 @@ namespace Raw
 
 open Nock Opt Comp Lazy
 
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
 
 /-! ## Definitions at kept blocks -/
 
@@ -87,36 +87,94 @@ theorem noReach_step {g g' : Comp.Gen Map} {o : Nat} (hz : LabsLt laz0 g0.bo) (h
   · exact ho _ he hr'
 
 /-- `NewWhy` is a reason (track U14). -/
-theorem NewWhy.why {g g' : Comp.Gen Map} {Gs : List (GEl S (List Nat))} {df : Nat} (h : NewWhy g g' Gs df)
-    (hz : LabsLt laz0 g0.bo) (hb : g0.bo ≤ g.bo) (hj : JB g) (hs : ∀ k, k < g.bo → SameAt k g.blocks g'.blocks) :
-    CondWhy g0 laz0 Gs g' df := by
+theorem NewWhy.why {g : Comp.Gen Map} {s' : GenSf Map} {Gs : List (GEl S (List Nat))} {df : Nat}
+    (h : NewWhy g s'.g Gs df) (hz : LabsLt laz0 g0.bo) (hb : g0.bo ≤ g.bo) (hj : JB g)
+    (hs : ∀ k, k < g.bo → SameAt k g.blocks s'.g.blocks) : CondWhy g0 laz0 Gs s' df := by
   obtain ⟨o, h1, h2, h3⟩ := h
-  exact Or.inr ⟨o, Nat.le_trans hb h1, h2, noReach_step hz hb hj hs (Or.inl h1), h3⟩
+  exact Or.inr (Or.inl ⟨o, Nat.le_trans hb h1, h2, noReach_step hz hb hj hs (Or.inl h1), h3⟩)
+
+/-- **An orphan after a step** (track CU2), from the step's count at the definitions and the req potential (`defD`,
+`reqPot`; the calculus' `kurT` count at one register): the step's input registers `ri` are registers of the stack's
+trees, a register of the new stack's trees is one of the step's results `ro` or of the old stack's trees.  One lemma
+for every step: an orphan is below `re`, counts zero before, so it counts zero after. -/
+theorem Orph.keep {s s' : GenSf Map} {ri ro : List Nat} {Gs Gs' : List (GEl S (List Nat))} {df : Nat}
+    (h : Orph Gs s.g.blocks s.g.re (fun _ => reqPot s.soft) df) (hre : s.g.re ≤ s'.g.re)
+    (hc : defD s'.g df + (reqPot s'.soft).count df + ro.count df ≤
+      defD s.g df + (reqPot s.soft).count df + ri.count df + fr s.g.re s'.g.re df)
+    (hri : ∀ y ∈ ri, ∃ z, y ∈ elsV Gs z) (hro : ∀ z, df ∈ elsV Gs' z → df ∈ ro ∨ ∃ z', df ∈ elsV Gs z') :
+    Orph Gs' s'.g.blocks s'.g.re (fun _ => reqPot s'.soft) df := by
+  obtain ⟨hlt, hnd, hx⟩ := h
+  have h0 := defD_zero.mpr hnd
+  have h1 : (reqPot s.soft).count df = 0 := List.count_eq_zero.mpr (hx 0).2
+  have h2 : ri.count df = 0 := List.count_eq_zero.mpr fun hm => let ⟨z, hz⟩ := hri df hm; (hx z).1 hz
+  have hf : fr s.g.re s'.g.re df = 0 := by unfold fr; rw [if_neg (by omega)]
+  refine ⟨Nat.lt_of_lt_of_le hlt hre, defD_zero.mp (by omega), fun x => ⟨fun hm => ?_, fun hm => ?_⟩⟩
+  · rcases hro x hm with h | ⟨z', h⟩
+    · have := List.count_pos_iff.mpr h; omega
+    · exact (hx z').1 h
+  · have hm' : df ∈ reqPot s'.soft := hm
+    have := List.count_pos_iff.mpr hm'; omega
+
+/-- **An orphan after a step of `CM`** (track CU2): `Orph.keep` at a lifted step, whose soft map is the old one, from
+the step's count at `defD`. -/
+theorem Orph.keepG {s s' : GenSf Map} {ri ro : List Nat} {Gs Gs' : List (GEl S (List Nat))} {df : Nat}
+    (h : Orph Gs s.g.blocks s.g.re (fun _ => reqPot s.soft) df) (hre : s.g.re ≤ s'.g.re) (hsf : s'.soft = s.soft)
+    (hc : defD s'.g df + ro.count df ≤ defD s.g df + ri.count df + fr s.g.re s'.g.re df)
+    (hri : ∀ y ∈ ri, ∃ z, y ∈ elsV Gs z) (hro : ∀ z, df ∈ elsV Gs' z → df ∈ ro ∨ ∃ z', df ∈ elsV Gs z') :
+    Orph Gs' s'.g.blocks s'.g.re (fun _ => reqPot s'.soft) df :=
+  h.keep hre (by rw [hsf]; omega) hri hro
+
+/-- **The run's own neutral steps define no old register** (track CU2): each of the six steps of `SameStep` keeps
+the blocks, or (`doneBlocks`) emits blocks that define fresh registers only (its count at `defD`). -/
+theorem sameStep_noDef {α : Type} {m : CM Map α} (h : SameStep m) {g : Comp.Gen Map} {x : α} {g' : Comp.Gen Map}
+    (e : m g = some (x, g')) {y : Nat} (hy : y < g.re) (hd : ¬ Defd g.blocks y) : ¬ Defd g'.blocks y := by
+  have key : ∀ {ri : List Nat} {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat},
+      kurT id (fun _ => True) (fun _ => True) ri m Q ro defD → ri.count y = 0 → ¬ Defd g'.blocks y := by
+    intro ri Q ro k h0
+    have hc := (k g x g' trivial e).2.2.1 y
+    have hf : fr g.re g'.re y = 0 := by unfold fr; rw [if_neg (by omega)]
+    have hz := defD_zero.mpr hd
+    simp only [id_eq, List.count_nil] at hc
+    exact defD_zero.mp (by omega)
+  cases h with
+  | ofRe => exact key (dAx_defD.re' []) rfl
+  | ofIdM => cases e; exact hd
+  | ofGetCond => cases e; exact hd
+  | ofSetTag o region => exact key (dAx_defD.setTag o region) rfl
+  | ofNeedOrd ord =>
+    obtain ⟨⟨k, rfl⟩, -⟩ := needOrdAllocRegs_spec ord g g' x e
+    exact hd
+  | ofDoneBlocks => exact key dAx_defD.doneBlocks rfl
 
 /-- **A reason after a step that keeps the old blocks' parameters and ends** (track U14), from a state under the jump
 bound past the run's start: each mark is a mark after or has a reason at a new label (`hp`), each definition at an
 old label stays one there (`hd`), each register of the stack's trees at an old label is defined there after, still
-one, or has a reason at a new label (`hv`). -/
-theorem CondWhy.step {g g' : Comp.Gen Map} {Gs Gs' : List (GEl S (List Nat))} {df : Nat}
-    (h : CondWhy g0 laz0 Gs g df) (hz : LabsLt laz0 g0.bo) (hb : g0.bo ≤ g.bo) (hbo : g.bo ≤ g'.bo) (hj : JB g)
-    (hs : ∀ k, k < g.bo → SameAt k g.blocks g'.blocks)
-    (hp : ∀ e ∈ Gs, df ∈ e.2.2 → (∃ e' ∈ Gs', df ∈ e'.2.2) ∨ NewWhy g g' Gs' df)
-    (hd : ∀ o, o < g.bo → (∃ i, DefSite g.blocks df (o, i)) → ∃ i, DefSite g'.blocks df (o, i))
-    (hv : ∀ o, o < g.bo → df ∈ elsV Gs o →
-      (∃ i, DefSite g'.blocks df (o, i)) ∨ df ∈ elsV Gs' o ∨ NewWhy g g' Gs' df) :
-    CondWhy g0 laz0 Gs' g' df := by
-  rcases h with ⟨e, he, hr⟩ | ⟨o, h1, h2, h3, h4⟩
+one, or has a reason at a new label (`hv`).  Track CU2: an orphan stays one, or has a reason at a new label (`ho`). -/
+theorem CondWhy.step {s s' : GenSf Map} {Gs Gs' : List (GEl S (List Nat))} {df : Nat}
+    (h : CondWhy g0 laz0 Gs s df) (hz : LabsLt laz0 g0.bo) (hb : g0.bo ≤ s.g.bo) (hbo : s.g.bo ≤ s'.g.bo) (hj : JB s.g)
+    (hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks s'.g.blocks)
+    (hp : ∀ e ∈ Gs, df ∈ e.2.2 → (∃ e' ∈ Gs', df ∈ e'.2.2) ∨ NewWhy s.g s'.g Gs' df)
+    (hd : ∀ o, o < s.g.bo → (∃ i, DefSite s.g.blocks df (o, i)) → ∃ i, DefSite s'.g.blocks df (o, i))
+    (hv : ∀ o, o < s.g.bo → df ∈ elsV Gs o →
+      (∃ i, DefSite s'.g.blocks df (o, i)) ∨ df ∈ elsV Gs' o ∨ NewWhy s.g s'.g Gs' df)
+    (ho : g0.re ≤ df → Orph Gs s.g.blocks s.g.re (fun _ => reqPot s.soft) df →
+      Orph Gs' s'.g.blocks s'.g.re (fun _ => reqPot s'.soft) df ∨ NewWhy s.g s'.g Gs' df) :
+    CondWhy g0 laz0 Gs' s' df := by
+  rcases h with ⟨e, he, hr⟩ | ⟨o, h1, h2, h3, h4⟩ | ⟨h1, h2⟩
   · rcases hp e he hr with h | h
     · exact Or.inl h
     · exact h.why hz hb hj hs
   · have hn := noReach_step hz hb hj hs (Or.inr h3)
-    have h2' : o < g'.bo := Nat.lt_of_lt_of_le h2 hbo
+    have h2' : o < s'.g.bo := Nat.lt_of_lt_of_le h2 hbo
     rcases h4 with h4 | h4
-    · exact Or.inr ⟨o, h1, h2', hn, Or.inl (hd o h2 h4)⟩
+    · exact Or.inr (Or.inl ⟨o, h1, h2', hn, Or.inl (hd o h2 h4)⟩)
     · rcases hv o h2 h4 with x | x | x
-      · exact Or.inr ⟨o, h1, h2', hn, Or.inl x⟩
-      · exact Or.inr ⟨o, h1, h2', hn, Or.inr x⟩
+      · exact Or.inr (Or.inl ⟨o, h1, h2', hn, Or.inl x⟩)
+      · exact Or.inr (Or.inl ⟨o, h1, h2', hn, Or.inr x⟩)
       · exact x.why hz hb hj hs
+  · rcases ho h1 h2 with x | x
+    · exact Or.inr (Or.inr ⟨h1, x⟩)
+    · exact x.why hz hb hj hs
 
 end Why
 
@@ -133,10 +191,11 @@ argument, `noReach_step`).  Track U15: at `CondFam` alone, its side clauses read
 `NCR`'s `RGK`, the stack's jumps fit after by `jfit_sameAt`. -/
 theorem condFam_neutral {Gs : List (GEl S (List Nat))} {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat}
     {m : CM Map α} {D : Comp.Gen Map → Nat → Nat} {X : GenSf Map → List Nat} (hm : NCR m) (hk : Comp.KC m)
-    (hr : ∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo) :
+    (hr : ∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo)
+    (hdf : ∀ g x g', m g = some (x, g') → ∀ y, y < g.re → ¬ Defd g.blocks y → ¬ Defd g'.blocks y) :
     KeepI GenSf.g (CondFam g0 rid laz0 Gs) (fun s => P s.g) ri (liftS m) D X := by
   intro s x s' p e hc _
-  obtain ⟨e1, -⟩ := liftS_run e
+  obtain ⟨e1, hsf⟩ := liftS_run e
   have L : LabLt s.g := hc.rg.lab
   have hbo := (hr s.g x s'.g p e1).2
   have hs := (hm.1.fnj s.g x s'.g L e1).2.2.1
@@ -146,6 +205,8 @@ theorem condFam_neutral {Gs : List (GEl S (List Nat))} {α : Type} {P : Comp.Gen
   rw [hk.keep _ _ _ e1] at h1
   refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs
     (fun e he hr => Or.inl ⟨e, he, hr⟩) (fun o ho h => ?_) (fun o _ h => Or.inr (Or.inl h))
+    (fun _ ⟨a, b, c⟩ => Or.inl ⟨Nat.lt_of_lt_of_le a (hr s.g x s'.g p e1).1, hdf s.g x s'.g e1 df a b,
+      by rw [hsf]; exact c⟩)
   obtain ⟨i, hi⟩ := h
   obtain ⟨b, hb, -⟩ := defSite_mem hi
   obtain ⟨b', pre, hb', hpre⟩ := hbk o b ho (fun h => h) hb
@@ -159,11 +220,16 @@ at `CondFam` alone, every op class `Op`): what `KUStepsGS.sameS` (and `same` by 
 `Nr = true` (`NCRh Hh m Op true`); the soft writes keep `CondFam`, which reads the `Gen` only (`CondFam.ofG`);
 `+forl`, `+soft-ask` and the move under the flag `False`. -/
 theorem kuStepsIS_condFam {Hh Nw : Bool} {Op : Option (Pole → Prop)} (Gs : List (GEl S (List Nat))) :
-    KUStepsIS S Map (CondFam g0 rid laz0 Gs) (fun _ => []) (fun _ m => NCRh Hh m Op true) False Nw where
-  neutral := fun hb h => condFam_neutral (NCRh.ncr hb) (ncrh_kc_iff.mp hb).2 h
+    KUStepsIS S Map (CondFam g0 rid laz0 Gs) (fun _ => [])
+      (fun _ m => NCRh Hh m Op true Option.none true) False Nw where
+  neutral := fun hb h => condFam_neutral (NCRh.ncr hb) (ncrh_kc_iff.mp hb.1).2 h
+    fun g x g' e y hy hd => sameStep_noDef hb.2 e hy hd
   forl := fun h => h.elim
   ask := fun h => h.elim
-  new _ _ _ _ _ i := i.ofG rfl
+  new s o c hn _ i := i.ofG rfl fun y hy => by
+    cases Nw with
+    | true => exact hn.elim
+    | false => exact List.count_pos_iff.mp (Nat.lt_of_lt_of_le (List.count_pos_iff.mpr hy) (softPot_req.new s.soft o c hn y))
   move := fun h => h.elim
   pot := softPot_nil
 
@@ -177,11 +243,12 @@ theorem condFam_emit {e : GEl S (List Nat)} {e' : Nat → GEl S (List Nat)} {b :
     (hfit : ∀ s, P s → CondFam g0 rid laz0 (e :: Gs) s → ∀ j ∈ getJmps b.fin, JFit s.g j) (hpar : b.par = [])
     (hn : ∀ j ∈ getJmps b.fin, NoA j) (hj : ∀ o, ∀ j ∈ goalJmps (e' o).1, j = jmp0 o)
     (hv : ∀ o z r, TW (elEs e) z r → TW (elEs (e' o)) z r ∨ TW (elEs (e' o)) o r)
-    (hm : ∀ o r, r ∈ e.2.2 → r ∈ (e' o).2.2 ∨ TW (elEs (e' o)) o r) :
+    (hm : ∀ o r, r ∈ e.2.2 → r ∈ (e' o).2.2 ∨ TW (elEs (e' o)) o r)
+    (hv' : ∀ o z r, TW (elEs (e' o)) z r → TW (elEs (e' o)) o r ∨ ∃ z', TW (elEs e) z' r) :
     KeepI GenSf.g (CondFam g0 rid laz0 (e :: Gs)) P ri (liftS (emit b : CM Map Nat)) D X
       (fun o => CondFam g0 rid laz0 (e' o :: Gs)) := by
   intro s o s' p ex hc _
-  obtain ⟨e1, -⟩ := liftS_run ex
+  obtain ⟨e1, hsf⟩ := liftS_run ex
   have hge : s'.g = s.g.emitted b := ((Prod.mk.inj (Option.some.inj ((emit_apply b s.g).symm.trans e1))).2).symm
   have hf := hfit s p hc
   have R1 := rg_emitS (T := fun _ => True) (b := b) hc.rg (fun j hj => hf j (by rw [getJmps_eq]; exact hj))
@@ -202,8 +269,33 @@ theorem condFam_emit {e : GEl S (List Nat)} {e' : Nat → GEl S (List Nat)} {b :
     · rw [hj _ j hjx]; exact jfit_emitted hc.rg hpar
     · exact (hc.jf x (List.mem_cons_of_mem _ hx) j hjx).fr R1.2.1
   rw [hcd] at h1
+  have hre : s'.g.re = s.g.re := by rw [hg]
   refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs (fun x hx hr => ?_)
-    (fun o ho h => ?_) (fun o ho h => ?_)
+    (fun o ho h => ?_) (fun o ho h => ?_) (fun _ ⟨a, b', c⟩ => ?_)
+  rotate_right
+  · -- track CU2: the orphan is defined by the new block or a register of the new top's tree at the new label (a reason
+    -- there), or stays an orphan
+    by_cases hdb : df ∈ blockDefs b
+    · obtain ⟨⟨o', i⟩, ho', hsite⟩ := defSite_of_mem (bl := s'.g.blocks) (o := s.g.bo)
+        (by rw [hg, HoonMap.get_put, if_pos rfl]) hdb
+      cases ho'
+      exact Or.inr ⟨s.g.bo, Nat.le_refl _, hlt, Or.inl ⟨i, hsite⟩⟩
+    by_cases hnw : TW (elEs (e' s.g.bo)) s.g.bo df
+    · exact Or.inr ⟨s.g.bo, Nat.le_refl _, hlt, Or.inr (hnew _ hnw)⟩
+    refine Or.inl ⟨by rw [hre]; exact a, fun ⟨st, hst⟩ => ?_, fun x => ⟨fun hm' => ?_, by rw [hsf]; exact (c x).2⟩⟩
+    · obtain ⟨bk, hbk, hmem⟩ := defSite_mem hst
+      by_cases hk : st.1 = s.g.bo
+      · rw [hg, hk, HoonMap.get_put, if_pos rfl] at hbk
+        cases hbk
+        exact hdb hmem
+      · rw [hg, HoonMap.get_put, if_neg hk] at hbk
+        obtain ⟨st', -, hst'⟩ := defSite_of_mem hbk hmem
+        exact b' ⟨st', hst'⟩
+    · rcases mem_elsV_cons.mp hm' with hw | hm'
+      · rcases hv' _ x df hw with h | ⟨z', h⟩
+        · exact hnw h
+        · exact (c z').1 (mem_elsV_cons.mpr (Or.inl h))
+      · exact (c x).1 (mem_elsV_cons.mpr (Or.inr hm'))
   · rcases List.mem_cons.mp hx with rfl | hx
     · rcases hm _ df hr with h | h
       · exact Or.inl ⟨_, List.mem_cons_self .., h⟩
@@ -231,6 +323,25 @@ theorem tw_elEs_noTree {G : CGoalL S} (hG : gTree G = []) {R : List (Lazy S)} {�
     exact Or.inr (tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl, ⟨_, List.mem_cons_self .., rfl, hq⟩⟩)
   · exact Or.inl (tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl, ⟨p, List.mem_cons_of_mem _ hp, hpo, hq⟩⟩)
 
+/-- **The registers of a new `%next` top at a fresh target** (track CU2): a register of the element `%next l` at `o`
+with the riders `R` is one at `o` (a root), or a register of the old element with these riders, when the entries of
+`l` are the old element's. -/
+theorem tw_elEs_back {G : CGoalL S} {R : List (Lazy S)} {γ γ' : List Nat} {l : Lazy S} {o z q : Nat}
+    (hl : ∀ z q, TW (entries l) z q → ∃ z', TW (elEs ((G, R, γ) : GEl S (List Nat))) z' q)
+    (hw : TW (elEs ((CGoalL.next l (jmp0 o), R, γ') : GEl S (List Nat))) z q) :
+    TW (elEs ((CGoalL.next l (jmp0 o), R, γ') : GEl S (List Nat))) o q ∨
+      ∃ z', TW (elEs ((G, R, γ) : GEl S (List Nat))) z' q := by
+  obtain ⟨l', hl', hw'⟩ := tw_elEs_next.mp hw
+  rcases tw_treeEs.mp hw' with ⟨hz, hq⟩ | hent
+  · exact Or.inl (tw_elEs_next.mpr ⟨l', hl', tw_treeEs.mpr (Or.inl ⟨rfl, hq⟩)⟩)
+  · rcases List.mem_cons.mp hl' with rfl | hR
+    · exact Or.inr (hl z q hent)
+    · exact Or.inr ⟨z, TW.mono (fun e he => by
+        show e ∈ gTree G ++ R.flatMap (riderEs G)
+        exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨l', hR, by
+          show e ∈ (gTgts G).map (fun t => (t, l')) ++ entries l'
+          exact List.mem_append_right _ he⟩)) hent⟩
+
 /-- **`brn`: the test's block keeps `CondFam`** (track U14, aim 1): the field `KUStepsGS.brn` at the mark `condPd`,
 at a goal with no tree (`gTree G = []`; the fork path emits the block at `%pick`, C11's `brn` at `Nr = true`), at
 every potential and register list: the mark `rc` comes off the top and is the root register of the new top's tree at
@@ -253,12 +364,13 @@ theorem condFam_brn {G : CGoalL S} (hG : gTree G = []) (b : Blob) (rc : Nat) (R 
         simp only at ha; subst ha
         exact jfit_of_get hc.rg hc' (by rw [hpc]; rfl))
     hpar hn (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => tw_elEs_noTree hG hw)
-    fun o q hq => by
+    (fun o q hq => by
       change q ∈ rc :: γ at hq
       rcases List.mem_cons.mp hq with rfl | hq
       · exact Or.inr (tw_elEs_next.mpr ⟨_, List.mem_cons_self .., ⟨_, List.mem_cons_self .., rfl,
           by simp [ofSure, flattenNeed]⟩⟩)
-      · exact Or.inl hq
+      · exact Or.inl hq)
+    fun o z q hw => tw_elEs_back (fun z q h => absurd h (by rw [entries_ofSure]; exact tw_nil)) hw
 
 /-- A tree moved from the target `t` to `t'`: its root's registers go to `t'`, its entries' stay. -/
 theorem tw_treeEs_move {l : Lazy S} {t t' z q : Nat} (h : TW (treeEs l t) z q) :
@@ -283,7 +395,9 @@ theorem condFam_hop (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ
     hb hn (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => by
       obtain ⟨l, hl, hw⟩ := tw_elEs_next.mp hw
       exact (tw_treeEs_move hw).imp (fun h => tw_elEs_next.mpr ⟨l, hl, h⟩) fun h => tw_elEs_next.mpr ⟨l, hl, h⟩)
-    fun o q hq => Or.inl hq
+    (fun o q hq => Or.inl hq)
+    fun o z q hw => tw_elEs_back (fun z q h =>
+      ⟨z, tw_elEs_next.mpr ⟨laz, List.mem_cons_self .., tw_treeEs.mpr (Or.inr h)⟩⟩) hw
 
 /-- **`+simple-next` keeps `CondFam`** (track U15): the field `KUStepsG.simpleNext`.  At `%next` nothing changes; at
 `%done` / `%pick` a fresh register `r` (which `CondFam` does not read) and then one block (`don r`, or `brn r z o` to
@@ -314,12 +428,15 @@ theorem condFam_simpleNext (goal : CGoalL S) (R : List (Lazy S)) (γ : List Nat)
       (P := fun _ => True) (ri := []) (D := noD) (X := fun _ => [])
       (fun s1 _ hc1 j hj => hc1.jf _ (List.mem_cons_self ..) j (hjG j hj)) hpar hn
       (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => tw_elEs_noTree hG hw) (fun o q hq => Or.inl hq)
-      _ _ _ trivial e2 ⟨(RGK.ofQM QM.re') s.g s.g.re _ hc.rg (re_apply s.g), hc.jf, hc.bo, hc.lz, hc.why⟩
+      (fun o z q hw => tw_elEs_back (fun z q h => absurd h (by rw [entries_ofSure]; exact tw_nil)) hw)
+      _ _ _ trivial e2 ⟨(RGK.ofQM QM.re') s.g s.g.re _ hc.rg (re_apply s.g), hc.jf, hc.bo, hc.lz,
+        fun hd k df tag h1 h2 h3 => (hc.why hd k df tag h1 h2 h3).imp id (Or.imp id fun ⟨a, b, c, d⟩ =>
+          ⟨a, Nat.lt_succ_of_lt b, c, d⟩)⟩
       (gxd_of_gxl (gxl_nil _))
   cases goal with
   | next laz th =>
     obtain ⟨rfl, hg'⟩ := Prod.mk.inj (Option.some.inj e1)
-    exact hc.ofG hg'.symm
+    exact hc.ofG hg'.symm fun y hy => hsf ▸ hy
   | done =>
     exact step ⟨[], [], Termin.don s.g.re⟩ CGoalL.done rfl rfl (fun j hj => by simp [getJmps] at hj)
       (fun j hj => by simp [getJmps] at hj) rfl (by
@@ -339,7 +456,8 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
       (fun s => ForlAt o th s.g) [r] (liftS (Comp.forl r o : CM Map (Nat × Nat))) noD (fun _ => [])
       (fun _ => CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) := by
   intro s x s' ho e hc _
-  obtain ⟨e1, -⟩ := liftS_run e
+  obtain ⟨e1, hsf⟩ := liftS_run e
+  have hcnt := (dAx_defD.forl (Map := Map) r o) s.g x s'.g trivial e1
   have hd : s.g.drop = false := hc.rg.drop
   have hjf : JFit s.g (jmp0 o) := by
     rcases ho with ho | ho | ⟨b, hb, hp⟩
@@ -373,6 +491,19 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
   rw [hcd] at h1
   refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs (fun x hx hr => ?_)
     (fun o ho h => ?_) (fun o ho h => Or.inr (Or.inl (mem_elsV_cons.mpr (mem_elsV_cons.mp h))))
+    (fun _ hor => ?_)
+  rotate_right
+  · -- track CU2: the orphan is the join's parameter (defined at the new label), or stays an orphan (`+forl`'s count)
+    by_cases hdr : df = r
+    · subst hdr
+      exact Or.inr ⟨s.g.bo, Nat.le_refl _, hlt, Or.inl ⟨Option.none, hdef⟩⟩
+    · have hr0 : ([r] : List Nat).count df = 0 := List.count_eq_zero.mpr fun h => hdr (List.mem_singleton.mp h)
+      have hc' : defD s'.g df + 0 + 0 ≤ defD s.g df + 0 + ([r] : List Nat).count df + fr s.g.re s'.g.re df :=
+        hcnt.2.2.1 df
+      rw [hr0] at hc'
+      exact Or.inl (Orph.keepG (ri := []) (ro := []) (Gs' := (CGoalL.next laz th, R, γ) :: Gs) hor hcnt.1 hsf
+        (by simp only [List.count_nil]; omega) (fun y hy => absurd hy List.not_mem_nil)
+        fun z hz => Or.inr ⟨z, mem_elsV_cons.mpr (mem_elsV_cons.mp hz)⟩)
   · rcases List.mem_cons.mp hx with rfl | hx
     · change df ∈ r :: γ at hr
       rcases List.mem_cons.mp hr with rfl | hr
@@ -381,6 +512,25 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
     · exact Or.inl ⟨x, List.mem_cons_of_mem _ hx, hr⟩
   · obtain ⟨i, hi⟩ := h
     exact ⟨i, defSite_of_get (hget o ho) hi⟩
+
+/-- **`pastFork`: `+past-fork` of the first rider keeps `CondFam`** (track CU2): the field `KUStepsG.pastFork`.  The
+state is kept; the wrapped rider has the old rider's sure need and, at every label, its entries' registers both ways
+(`pastFork_entries`, `tw_pastFork_entries`, DF1's `tw_elEs_rider`), so the stack's trees hold the same registers at every label. -/
+theorem condFam_pastFork (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S))
+    (γ : List Nat) (Gs : List (GEl S (List Nat))) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((G, laz :: R, γ) :: Gs)) (fun _ => True) []
+      (liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD (fun _ => [])
+      (fun l => CondFam g0 rid laz0 ((G, l :: R, γ) :: Gs)) := by
+  intro s l s' _ e hc _
+  obtain ⟨e1, hsf⟩ := liftS_run e
+  unfold liftO at e1
+  obtain ⟨l', hl, e2⟩ := Option.map_eq_some_iff.mp e1
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨rfl, hg⟩ := e2
+  have hw := tw_elEs_rider (G := G) (R := R) (γ := γ)
+    (tw_riderEs_congr (G := G) (pastFork_entries hl).1 (tw_pastFork_entries hl))
+  exact (hc.top (e' := (G, l' :: R, γ)) (fun z r h => (hw z r).mpr h) rfl (fun j hj => hj)
+    fun z r h => ⟨z, (hw z r).mp h⟩).ofG hg.symm fun y hy => hsf ▸ hy
 
 end Steps
 
@@ -405,6 +555,10 @@ theorem gBlind_DI {Γ : Type} : GBlind (S := S) (Γ := Γ) (DI (Map := Map)) := 
 #check @noReach_step
 #check @NewWhy.why
 #check @CondWhy.step
+#check @Orph.keep
+#check @Orph.keepG
+#check @sameStep_noDef
+#check @tw_elEs_back
 #check @condFam_neutral
 #check @kuStepsIS_condFam
 #check @condFam_brn
@@ -418,6 +572,8 @@ theorem gBlind_DI {Γ : Type} : GBlind (S := S) (Γ := Γ) (DI (Map := Map)) := 
 #check @condFam_hop
 #check @condFam_simpleNext
 #check @condFam_forl
+#check @condFam_pastFork
+#print axioms condFam_pastFork
 #print axioms condFam_emit
 #print axioms condFam_hop
 #print axioms condFam_simpleNext

@@ -245,12 +245,82 @@ At a `snd` that calls `[7 p q]` sound when `q` is, a `%6` hands a soft cell need
 definitions that are defined in no block and are in no tree (`checks/Ska/SectCondDead.lean`, a kept witness; 216 of
 4760 dead-branch variants of `MeanForkCheck.enumF`; none at the suite's `sndS`).  Two truthful forms, not chosen yet:
 a law of `snd`, or one more alternative in `RunCondV` (the definition is dead: made by the sub-run, defined nowhere,
-in no node of the result's tree, in no `req` need; EXECUTED, 0 of 4760 fail at both `snd`). -/
-def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
+in no node of the result's tree, in no `req` need; EXECUTED, 0 of 4760 fail at both `snd`).  Track CU2 (the
+coordinator's decision): RESTATED with that alternative, the definition is an ORPHAN (`RunCondV` at the req
+potential of the end's soft map, `reqPot`, from a start whose req registers are below `re`): made by the sub-run, defined in no block, a register of no node of the
+result's tree and of no req need.  EXECUTED after every step at the family level, both `snd`
+(`checks/Ska/SectCondOrph.lean`). -/
+def RunCondAt [MapKeys Map] (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
     Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → RG s.g →
-    RunPre (CGoalL.next laz th) s.g s.soft → LL laz s.g → GXl s.g.re (sarR laz) → RunCondV s.g s'.g laz rid nex
+    RunPre (CGoalL.next laz th) s.g s.soft → LL laz s.g → GXl s.g.re (sarR laz) →
+    (∀ y ∈ reqPot s.soft, y < s.g.re) →
+    RunCondV s.g s'.g laz rid nex (some (reqPot s'.soft))
+
+/-- A register of the req potential is a virtual parameter of the soft map at its entry's head (track CU2). -/
+theorem reqPot_softV [MapKeys Map] {sf : Map SoftCall} {y : Nat} (h : y ∈ reqPot sf) : ∃ z, y ∈ softV sf z := by
+  have h' : y ∈ (MapKeys.keys sf).flatMap fun k => ((HoonMap.get sf k).map reqRegsC).getD [] := h
+  obtain ⟨k, -, hy⟩ := List.mem_flatMap.mp h'
+  cases hc : HoonMap.get sf k with
+  | none => rw [hc] at hy; simp at hy
+  | some c =>
+    rw [hc] at hy
+    simp only [Option.map_some, Option.getD_some, reqRegsC] at hy
+    obtain ⟨p, hp, hy⟩ := List.mem_flatMap.mp hy
+    exact ⟨c.head, softV_mem.mpr ⟨k, c, hc, rfl, p, hp, (List.mem_filter.mp hy).1⟩⟩
+
+/-- A register no block defines counts zero in the definitions (track CU2). -/
+theorem defD_zero [MapKeys Map] {g : Comp.Gen Map} {y : Nat} : defD g y = 0 ↔ ¬ Defd g.blocks y := by
+  constructor
+  · rintro h ⟨st, hs⟩
+    obtain ⟨b, hb, hm⟩ := defSite_mem hs
+    have := Nat.le_trans (List.count_pos_iff.mpr hm) (sar_count_le_dc hb y)
+    unfold defD at h; omega
+  · intro h
+    refine List.count_eq_zero.mpr fun hm => h ?_
+    obtain ⟨o, -, ho⟩ := List.mem_flatMap.mp hm
+    cases hb : HoonMap.get g.blocks o with
+    | none => rw [hb] at ho; cases ho
+    | some b =>
+      rw [hb] at ho
+      obtain ⟨st, -, hs⟩ := defSite_of_mem hb ho
+      exact ⟨st, hs⟩
+
+/-- **The count of a sub-run at the definitions and the req needs** (track CU2; a THEOREM at both run kinds,
+`runCntAt_runLCS2` here and `runCntAt_runKH` in `Ska/UnaryRunDI.lean`: the calculus' count of the whole run at the
+measure `defD` and the req potential `reqPot`, the pattern of `du_runLCS2`): every run of the kind `Rk` for a `%next`
+goal grows `re`, and at each register the definitions of the blocks, the req needs and the result's tree hold it at
+most as often as before with the goal's tree, plus once at a register the run made.  So an ORPHAN of the start
+(below `re`, defined nowhere, in no req need, not in the goal's tree) is one of the end: the frame `diSectCond_at`
+reads through branch 0's run for an orphan branch 1 left. -/
+def RunCntAt [MapKeys Map] (Rk : SixRunK S Map := runLCS2) : Prop :=
+  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
+    (rb : List Nat) (s s' : GenSf Map) (nex : NextL S),
+    Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s') → NoA th → LL laz s.g →
+    s.g.re ≤ s'.g.re ∧ ∀ y, defD s'.g y + (reqPot s'.soft).count y + (sarR nex.laz).count y ≤
+      defD s.g y + (reqPot s.soft).count y + (sarR laz).count y + fr s.g.re s'.g.re y
+
+theorem runCntAt_runLCS2 [MapKeys Map] : RunCntAt (S := S) (Map := Map) runLCS2 :=
+  fun env snd sup q laz th rb s s' nex e hth hl => by
+    obtain ⟨hre, -, hc, -, -⟩ := kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_defD) (fun _ => kuSteps_defD)
+      (fun _ => kuStepsS dAx_defD) (gFam_const _) (KUStepsIS.toG (kuStepsIS_true softPot_req) kuForkI_true) env snd
+      (fun _ => false) q sup [] () [] (CGoalL.next laz th) rb (goalJ_next hth) s nex s' hl e
+    exact ⟨hre, hc⟩
+
+/-- **An orphan of a sub-run's start is one of its end** (track CU2; from `RunCntAt`): a register below the start's
+`re` that no block defines, of no req need and not of the goal's tree is undefined at the end, of no req need there
+and not of the result's tree. -/
+theorem RunCntAt.frame [MapKeys Map] {Rk : SixRunK S Map} (h : RunCntAt (S := S) (Map := Map) Rk) {env : CallEnv}
+    {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {q : Nomm} {laz : Lazy S} {th : Jmp} {rb : List Nat}
+    {s s' : GenSf Map} {nex : NextL S} (e : Rk env snd sup q (CGoalL.next laz th) rb s = some (nex, s')) (hth : NoA th)
+    (hl : LL laz s.g) {y : Nat} (hy : y < s.g.re) (hd : ¬ Defd s.g.blocks y) (hq : y ∉ reqPot s.soft)
+    (ht : y ∉ sarR laz) : ¬ Defd s'.g.blocks y ∧ y ∉ reqPot s'.soft ∧ y ∉ sarR nex.laz := by
+  have hc := (h env snd sup q laz th rb s s' nex e hth hl).2 y
+  rw [defD_zero.mpr hd, List.count_eq_zero.mpr hq, List.count_eq_zero.mpr ht] at hc
+  have hf : fr s.g.re s'.g.re y = 0 := by unfold fr; rw [if_neg (by omega)]
+  rw [hf] at hc
+  exact ⟨defD_zero.mp (by omega), List.count_eq_zero.mp (by omega), List.count_eq_zero.mp (by omega)⟩
 
 /-- **The body frame of a sub-run** (EXECUTED, bit `1024` of `checks/Ska/DownParCondCheck.lean`, track C8): every
 `runLCS2` run for a `%next` goal, from `RG` and `RunPre`.  Track U5: every run of the kind `Rk` (default `runLCS2`).
@@ -300,17 +370,24 @@ taken out by track C9p with `SoftAt laz s0` in place of `DISoftAt`): `RunPre` at
 start (`runPre_of_softAt`), the branch runs and `SixJoin` (`sixJoin_of_hist`), `CondSite` (`condSite_of_runs`:
 the run clause of both branch runs, branch 0's body frame, branch 1's start above branch 0's entries, its
 target and the join), the cond fact (`sectCondOK_of_site`).  Track U5: at every run kind `Rk` whose runs meet
-their post (`hR`, by default `runOKK_runLCS2`). -/
+their post (`hR`, by default `runOKK_runLCS2`).  Track CU2: with the orphan alternative of `RunCondAt`: the runs'
+count (`hcn`, `RunCntAt`: an orphan branch 1 left stays one through branch 0's run), `DI` at the two branch starts
+(the history's fact `SectB DI`, CU1's CALC-O51: the stack below a branch run and the other branch's tree are below
+its start's `re`, so a register the run made is none of theirs), and no req's source register among its own need's
+registers (`hsrc`, `DISectDefs`' last clause: a req need's register is one of `reqPot`). -/
 theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
     (hrc : RunCondAt (S := S) (Map := Map) Rk) (hbk : BodyKeepAt (S := S) (Map := Map) Rk) (hR : RunOKK Rk)
+    (hcn : RunCntAt (S := S) (Map := Map) Rk)
     (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s'
     (c1 : Ck γ1 (CGoalL.next l1 th1) cb) (c0 : Ck γ0 (CGoalL.next l0 th0) cw) (d0 : DI ((CGoalL.next laz th, R, γ) :: Gs) s0)
-    (hsa : SoftAt laz s0) (hh : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk)
+    (hsa : SoftAt laz s0)
+    (hh : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs)))
     (e : liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s'))
     (D : DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
     (hn : SectCnt s.g (fun z => softV s.soft z ++
       elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z) s0.g.bo)
+    (hsrc : ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2)
     (rid : Nat) (b0 : Blob) (t0 : Jmp) (hr : rb.head? = some rid) (hb : HoonMap.get s.g.blocks th0.there = some b0)
     (hf : b0.fin = Termin.hop t0) :
     SectCondOK s.g (fun z => softV s.soft z ++
@@ -319,10 +396,13 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
   have hd : s.g.drop = false := D.rg.drop
   refine sectCondOK_of_site hn ?_
   have pre := runPre_of_softAt d0 hsa hh.1 hh.2.1
-  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, h0, h1, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
+  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, h0, h1, J, hB⟩ := sixJoin_of_hist hh e d0.rg pre hR
+  obtain ⟨⟨γa, D3⟩, D4⟩ := hB _ rfl
   have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
   have C1 := hrc env snd sup r l1 _ rb rid s3 s4 nex1 hr e4 J.rg4 P1 h1.1 h1.2
+    (fun y hy => let ⟨z, hz⟩ := reqPot_softV hy; D3.vlt z y (Or.inl hz))
   have C0 := hrc env snd sup q l0 _ rb rid s4 s nex0 hr e6 J.post1.rg J.pre0 h0.1 h0.2
+    (fun y hy => let ⟨z, hz⟩ := reqPot_softV hy; D4.vlt z y (Or.inl hz))
   have B0 := hbk env snd sup q l0 _ rb s4 s nex0 e6 J.post1.rg J.pre0 h0.1 h0.2
   obtain ⟨b0', t0', hb', hf', ht'⟩ := J.hop
   have hb2 : HoonMap.get s.g.blocks s0.g.bo = some b0 := hb
@@ -337,21 +417,76 @@ theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
         elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z :=
     fun γ' nex hm z r h => List.mem_append_right _ (mem_elsV.mpr ⟨_, hm, TW.mono (fun e he => by
       simp only [elEs, gTree, NextL.goal, List.flatMap_nil, List.append_nil]; exact he) h⟩)
-  exact condSite_of_runsV (by omega) C1 C0 (hV γ1 nex1 (by simp)) (hV γ0 nex0 (by simp)) J.rg4 J.post1.rg hd J.post1.keep
+  -- the orphan alternative: a virtual parameter is a req need's, a branch result's, or the stack's below
+  have N0 := hcn env snd sup q l0 _ rb s4 s nex0 e6 rfl h0.1
+  have hsv : ∀ z y, y ∈ softV s.soft z → y ∈ reqPot s.soft := fun z y h => by
+    obtain ⟨k, c, hc, -, p, hp, hy⟩ := softV_mem.mp h
+    have hm : y ∈ (MapKeys.keys s.soft).flatMap fun k => ((HoonMap.get s.soft k).map reqRegsC).getD [] :=
+      List.mem_flatMap.mpr ⟨k, (MapKeys.mem_keys s.soft k).mpr (by rw [hc]; rfl), by
+        rw [hc]
+        show y ∈ c.req.flatMap fun p => reqRegs p.1 p.2
+        exact List.mem_flatMap.mpr ⟨p, hp, List.mem_filter.mpr ⟨hy, by
+          have : y ≠ p.1 := fun e => hsrc k c hc p hp (e ▸ hy)
+          simpa using this⟩⟩⟩
+    exact hm
+  have hel : ∀ (γ' : Γ) (nex : NextL S) z y, TW (elEs ((nex.goal, ([] : List (Lazy S)), γ') : GEl S Γ)) z y →
+      y ∈ sarR nex.laz := fun γ' nex z y h => tw_sarR.mp ⟨z, TW.mono (fun e he => by
+        simpa only [elEs, gTree, NextL.goal, List.flatMap_nil, List.append_nil] using he) h⟩
+  have hO : ∀ y, y ∉ reqPot s.soft → y ∉ sarR nex0.laz → (y ∉ sarR nex1.laz ∨ s4.g.re ≤ y) → s3.g.re ≤ y →
+      ∀ z, y ∉ softV s.soft z ++
+        elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z := by
+    intro y hq h0' h1' h3 z hm
+    rcases List.mem_append.mp hm with hm | hm
+    · exact hq (hsv z y hm)
+    obtain ⟨el, hel', hw⟩ := mem_elsV.mp hm
+    rcases List.mem_cons.mp hel' with rfl | hel'
+    · exact h0' (hel γ0 nex0 z y hw)
+    rcases List.mem_cons.mp hel' with rfl | hel'
+    · rcases h1' with h1' | h1'
+      · exact h1' (hel γ1 nex1 z y hw)
+      · have := D4.vlt z y (Or.inr (mem_elsV.mpr ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), hw⟩))
+        omega
+    · have := D3.vlt z y (Or.inr (mem_elsV.mpr ⟨el, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hel'), hw⟩))
+      omega
+  exact condSite_of_runsV (by omega) C1 C0 (hV γ1 nex1 (by simp)) (hV γ0 nex0 (by simp))
+    (fun X y hX h1 h2 h3 h4 h5 => by
+      cases hX
+      have hl0 : y ∉ sarR l0 := fun hm => by
+        obtain ⟨z, hw⟩ := tw_sarR.mpr hm
+        have := D3.vlt z y (Or.inr (mem_elsV.mpr ⟨(CGoalL.next l0 (jmp0 s0.g.bo), [], γa),
+          List.mem_cons_of_mem _ (List.mem_cons_self ..), TW.mono (fun e he => by
+            simpa only [elEs, gTree, List.flatMap_nil, List.append_nil] using he) hw⟩))
+        omega
+      obtain ⟨f1, f2, f3⟩ := hcn.frame e6 rfl h0.1 h2 h3 h5 hl0
+      exact ⟨Nat.lt_of_lt_of_le h2 N0.1, f1, hO y f2 f3 (Or.inl h4) h1⟩)
+    (fun X y hX g1 g2 g3 g4 g5 => by
+      cases hX
+      have h34 : s3.g.re ≤ s4.g.re := (hcn env snd sup r l1 _ rb s3 s4 nex1 e4 rfl h1.1).1
+      exact hO y g5 g4 (Or.inr g1) (Nat.le_trans h34 g1))
+    J.rg4 J.post1.rg hd J.post1.keep
     J.post0.fr J.post0.keep B0 J.post1.fr.bo
     J.ent0 (by show s0.g.bo < s3.g.bo; omega) ht' ⟨b0, t0.args, hb, by rw [hf]⟩
 
 /-- **`DISectCond` from the soft clause, the two run facts and the count** (track C9k; track C9p: the body is
-`diSectCond_at`, at the soft clause of the arm's start, so that a family carrying it supplies it). -/
+`diSectCond_at`, at the soft clause of the arm's start, so that a family carrying it supplies it).  Track CU2: no
+proof calls it (the products call `diSectCond_at`); it takes what `diSectCond_at` reads since the orphan alternative
+(`hcn`; `hB`: `DI` at the branch starts and no req's source among its own need's registers). -/
 theorem diSectCond_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
     (hs : DISoftAt (S := S) (Map := Map)) (hrc : RunCondAt (S := S) (Map := Map) Rk)
     (hbk : BodyKeepAt (S := S) (Map := Map) Rk) (hn : DISectCount (S := S) (Map := Map) Ck Rk)
+    (hcn : RunCntAt (S := S) (Map := Map) Rk)
+    (hB : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+      (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+      (s : GenSf Map), SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
+      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs)) ∧
+        ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2)
     (hR : RunOKK Rk := by exact runOKK_runLCS2) : DISectCond (S := S) (Map := Map) Ck Rk :=
   fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf =>
-    diSectCond_at hrc hbk hR laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0
-      (hs laz th R γ Gs s0 d0 hh.2.1) hh e D
+    diSectCond_at hrc hbk hR hcn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0
+      (hs laz th R γ Gs s0 d0 hh.2.1) (hB laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s hh).1 e D
       (by obtain ⟨_, hG, hVl, hVu⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf
-          exact sectCnt_of_gxd hG hVl hVu) rid b0 t0 hr hb hf
+          exact sectCnt_of_gxd hG hVl hVu)
+      (hB laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s hh).2 rid b0 t0 hr hb hf
 
 
 /-! ## `+sect`'s count from the run's measure (track C13, C9y 7.2 step 2)
@@ -658,6 +793,11 @@ theorem runEndDPV_cond (γ0 : Comp.Gen Map) (hsect : DISectF (S := S) (Map := Ma
 #print axioms runEndDPV_at
 #print axioms runEndDPV_cond
 #check @RunCondAt
+#check @defD_zero
+#check @reqPot_softV
+#check @RunCntAt
+#check @runCntAt_runLCS2
+#check @RunCntAt.frame
 #check @BodyKeepAt
 #check @DISectCount
 #check @diSectCond_at

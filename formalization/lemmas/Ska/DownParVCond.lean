@@ -31,12 +31,17 @@ variable {Map : Type → Type} [HoonMap Map]
 of each proxy a branch made and reads outside the branch's region `rid` is a virtual parameter of a
 label `o`, or defined in the block `o`, where the join's target `t` does not reach `o`.  Track U11: `o` at or
 above a bound `b` (the arm's start: the branches made `o`), which `sectCondOK_of_site` reads against a register
-at two labels below `b` (a rider of an outer `%pick` goal sits at both its targets); the old fact is `b = 0`. -/
+at two labels below `b` (a rider of an outer `%pick` goal sits at both its targets); the old fact is `b = 0`.
+Track CU2 (CU1's finding, `checks/Ska/SectCondDead.lean`): or `df` is an ORPHAN: below `re`, defined in no block, a
+virtual parameter of no label (at `diSectCond_at`, where `V` is the soft map's and the whole stack's, this is
+`Orph` of `Ska/DFEndStep.lean` at the blocks: a register `+collapse-lazy-atom` dropped at a sure crash, which a
+proxy of an inner `%6` keeps as its definition). -/
 def CondSite [HoonMapKeys Map] (g : Comp.Gen Map) (V : Nat → List Nat) (rid t : Nat)
     (cb cw : Map (Nat × List Nat)) (b : Nat := 0) : Prop :=
   ∀ k df tag, (HoonMap.get (difM g.cond cw) k = some (df, tag) ∨ HoonMap.get (difM cw cb) k = some (df, tag)) →
     tag.any (· == rid) = false →
-    ∃ o, b ≤ o ∧ ¬ RFrom g.blocks t o ∧ (df ∈ V o ∨ ∃ i, DefSite g.blocks df (o, i))
+    (∃ o, b ≤ o ∧ ¬ RFrom g.blocks t o ∧ (df ∈ V o ∨ ∃ i, DefSite g.blocks df (o, i))) ∨
+    (df < g.re ∧ ¬ Defd g.blocks df ∧ ∀ z, df ∉ V z)
 
 /-- **What `sectCondOK_of_site` reads at a state beside `CondSite`** (track C13): the definitions unique (`DefUniq`) and
 below `re`, every virtual parameter below `re` and defined nowhere, and a virtual parameter at two labels only below
@@ -72,7 +77,10 @@ theorem sectCondOK_of_site [HoonMapKeys Map] [MapKeys Map] {g : Comp.Gen Map} {V
     (hs : CondSite g V rid t cb cw b) : SectCondOK g V rid t cb cw := by
   obtain ⟨du, dlt, hVd, hVu⟩ := hc
   intro k df tag hk ht
-  obtain ⟨o, hbo, hno, hso⟩ := hs k df tag hk ht
+  rcases hs k df tag hk ht with ⟨o, hbo, hno, hso⟩ | ⟨hlt, hnd, hnv⟩
+  case inr =>
+    exact ⟨hlt, fun z _ => ⟨hnv z, fun bz hbz hp =>
+      hnd ⟨(z, Option.none), (⟨bz, hbz, hp⟩ : ∃ b, HoonMap.get g.blocks z = some b ∧ df ∈ b.par)⟩⟩⟩
   have hlt : df < g.re := by
     rcases hso with hv | ⟨i, hd⟩
     · exact (hVd o df hv).1
@@ -204,7 +212,7 @@ theorem condSite_of_runs [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Com
   · -- made by branch 0
     obtain ⟨hg, hw⟩ := get_difM hk
     obtain ⟨o, i, ho0, -, hds, hno, -⟩ := c0 hd k df tag hg (by rw [hw]; exact fun h => by cases h) htag
-    refine ⟨o, by omega, fun hr => hno ?_, Or.inr ⟨i, hds⟩⟩
+    refine Or.inl ⟨o, by omega, fun hr => hno ?_, Or.inr ⟨i, hds⟩⟩
     obtain ⟨b, a, hb0, hf⟩ := hj0
     exact RFrom.step (j := ⟨a, t⟩) hb0 (by rw [hf]; simp [getJmps]) hr
   · -- made by branch 1
@@ -216,7 +224,7 @@ theorem condSite_of_runs [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Com
       · exact A _ hr ht0
       · exact A e (RFrom.step hbe (by rw [getJmps_eq]; exact hj) hr) (he0 e he)) ho0
     have hoE : ¬ o ∈ Labs (entries laz0) := fun h => by have := he0 o h; omega
-    refine ⟨o, by omega, fun hr => A t ((B t hr).1 (by omega)) ht, Or.inr ?_⟩
+    refine Or.inl ⟨o, by omega, fun hr => A t ((B t hr).1 (by omega)) ht, Or.inr ?_⟩
     cases i with
     | none =>
       obtain ⟨bo, hbo, hp⟩ := hds

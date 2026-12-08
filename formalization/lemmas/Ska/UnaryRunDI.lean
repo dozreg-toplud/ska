@@ -77,6 +77,21 @@ theorem runOK_liftS {r : CGoalL S → List Nat → CM Map (NextL S)} (h : RunOK 
 theorem runOKK_runKH : RunOKK (S := S) (Map := Map) runKH :=
   fun env snd sup q => runOK_liftS (runOK_runLCH (noRing env) snd true q sup)
 
+/-- **The count of the whole-subject run's `%6` branch runs at the definitions** (track CU2; `RunCntAt` at `runKH`):
+`kur_runH` at the measure `defD`; the lifted run keeps the soft map, so its req potential. -/
+theorem runCntAt_runKH [MapKeys Map] : RunCntAt (S := S) (Map := Map) runKH :=
+  fun env snd sup q laz th rb s s' nex e hth hl => by
+    obtain ⟨e1, hsf⟩ := liftS_run (m := runLCH (noRing env) snd true sup q (CGoalL.next laz th) rb) e
+    obtain ⟨hre, -, hc, -, -⟩ := kur_runH (S := S) (Map := Map) (gFam_const _) (kgTrue Unit).toHr monoKeep_true
+      (dFam_blind fun _ _ => rfl) (fun _ => dAx_defD) (fun _ => kuSteps_defD) (fun _ => kuStepsS dAx_defD) (noRing env)
+      (fun _ => rfl) snd (fun _ => false) q sup [] () [] (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1
+    refine ⟨hre, fun y => ?_⟩
+    have h1 : defD s'.g y + ([] : List Nat).count y + (sarR nex.laz).count y ≤
+        defD s.g y + ([] : List Nat).count y + (sarR laz).count y + fr s.g.re s'.g.re y := hc y
+    rw [hsf]
+    simp only [List.count_nil, Nat.add_zero] at h1
+    omega
+
 /-! ## The unary product (track C14, aim 1b)
 
 `DISoftAt` is FALSE (`not_diSoftAt`), so `UnaryDIOpen` may not ask it.  As track C9p did on the n-ary side, the
@@ -181,9 +196,17 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
       D.imp (fun h => (kgNE Γ).forkSure laz th R γ Gs hth hn' s x s' trivial e h (gxd_of_gxl gx)) fun D =>
         ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
     (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx => by
-      have hh := hh.drop
       by_cases hne : SoftNE s
       · exact Or.inl (softNE_liftS e hne)
+      -- `DI` at the two branch starts (the soft map is empty there too, else it is not at `+sect`)
+      have hhB : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH
+          (some (SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs)) := by
+        obtain ⟨s3, s4, hb, k⟩ := hh.split
+        by_cases h34 : SoftNE s3 ∨ SoftNE s4
+        · exact absurd (softNE_ofBranch laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (k _ h34)) hne
+        · obtain ⟨⟨γa, h3⟩, h4⟩ := hb
+          exact k _ ⟨⟨γa, (h3.resolve_left fun h => h34 (Or.inl h)).1⟩, (h4.resolve_left fun h => h34 (Or.inr h)).1⟩
+      have hh := hh.drop
       have D := D.resolve_left hne
       have d0 := d0.resolve_left fun h0 =>
         hne (softNE_sixHistH laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (fun _ => hh) h0)
@@ -193,9 +216,10 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
         exact gx
       exact Or.inr ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
-            (diSectCond_at hrc bodyKeepAt_runKH runOKK_runKH laz s0 nex0 nex1 l0 l1 th0 th1
-              rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 (softAt_of d0.2) hh e D.1
-              (sectCnt_at hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs hT s x s' c1 c0 d0.1 hh e D.1 gx'))
+            (diSectCond_at hrc bodyKeepAt_runKH runOKK_runKH runCntAt_runKH laz s0 nex0 nex1 l0 l1 th0 th1
+              rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 (softAt_of d0.2) hhB e D.1
+              (sectCnt_at hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs hT s x s' c1 c0 d0.1 hh e D.1 gx')
+              (hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 hh e D.1).2.2.2)
             runOKK_runKH) e D.1,
         softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D runOKK_runKH⟩)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D =>
