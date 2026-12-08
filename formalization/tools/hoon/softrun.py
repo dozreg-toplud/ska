@@ -40,6 +40,15 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
       [--state]      (track S9, with --falls) at every pessimized `finish`, `+coerce-soft`'s state facts
                      of `fallRun_of` (Glue/SoftContractFallEntry.lean): `[%xst ..]` (see STATE);
                      `softrun.py --sum-state out.txt`
+      [--pass]       (track S11) PassRun of Glue/SoftContractFallLeaf.lean EXECUTED: at every pessimized final
+                     `finish` the copy keeps the plain straight `(finish ~)` beside the pessimized one (both RAW,
+                     from the same state), and its interpreter is a recording oracle (the mug of every query,
+                     `[bell mono args trace]` and `[%nok s f]`, in order); per pessimized bell, at subjects that fit
+                     the bell and that BOTH needs split (built along the plain need: leaves `0 1 [0 0] [[0 0] 0]`,
+                     then pool nouns), both straights run from block 0 on their args and the tones and the logs
+                     are compared: `[%xpt name mug runs skip nosplit0 nosplit dtone dlog products queries]`;
+                     [--pass-k K] at most K subjects per bell (64); [--pass-break] the control: the plain run
+                     gets its first argument wrapped, so runs differ; `softrun.py --sum-pass out.txt`
       [--known NOUN] (track S5) poke the entry on the KNOWN subject NOUN (`[& NOUN]`, as `%full` does,
                      `+poke`: `(ska-poke [&+sub.ovo fol.ovo] ..)`) in place of the unknown `[| ~]`
   softrun.py --merge SUM.txt ..     (track S3) the `--sum -v` outputs of several runs as one table, one row
@@ -873,7 +882,101 @@ STATE = r'''      =/  xst
 '''
 
 
-def lib(brk, fall=None, forced=False, state=False):
+# --pass (track S11): PassRun of Glue/SoftContractFallLeaf.lean EXECUTED.  The library copy keeps, at
+# every pessimized final `finish` (`done`, `need-pessimized` other than `need-new`), BOTH straights of
+# the same compile state: the plain one `(finish ~)` and the pessimized one, in a new field `xpass`
+# of `comp-cache` (`[p=plain c=pessimized]`); and its interpreter is a RECORDING oracle: every call
+# (`%jmp %jsp %cal %csl`, and their `%jmf %jsf %caf %cam %csf %csm` forms) and every `%nok` puts the
+# mug of its query (`[bell mono args trace]`, `[%nok subject formula]`) on a new field `xlog` of
+# `comp-cache`, in order.  The driver runs, at subjects that fit the bell and that BOTH needs split,
+# the RAW pessimized straight and the RAW plain one from block 0 with the args of the split, and
+# compares the tones and the logs (= the oracle's final state)
+PASS_CACHE = ['      xpass=(map bell [p=straight c=straight])  ::  (track S11) plain and pessimized',
+              '      xlog=(list @)                 ::  (track S11) the queries of a run']
+PASS_LOG = {
+    '    =^  p=prod  cor  (poke %dire a.fin.b |)':
+        '    =.  xlog.cache.state  [(mug [a.fin.b | (turn v.fin.b load) trace.gen]) xlog.cache.state]',
+    '    =^  p=prod  cor  (poke %dire a.fin.b &)':
+        '    =.  xlog.cache.state  [(mug [a.fin.b & ~[(load s.fin.b)] trace.gen]) xlog.cache.state]',
+    '    =^  p=prod  cor  (poke %dire a.pole |)':
+        '    =.  xlog.cache.state  [(mug [a.pole | (turn v.pole load) trace]) xlog.cache.state]',
+    '    =^  p=prod  cor  (poke %dire a.pole &)':
+        '    =.  xlog.cache.state  [(mug [a.pole & ~[(load s.pole)] trace]) xlog.cache.state]',
+}
+PASS_NOK = ('    =^  ton=tone  cor  (eval-top [(load u.pole) (load f.pole)] scry)',
+            '    =.  xlog.cache.state  [(mug [%nok (load u.pole) (load f.pole)]) xlog.cache.state]')
+PASS_DRV = r'''?~  xp=(~(get by xpass.cache.state) b)  $(keys t.keys)
+=/  c0=straight-out  p.u.xp
+=/  c1=straight-out  c.u.xp
+=/  nh=@ud  (holes cape.less.b)
+=/  tot=@ud  ?:(=(0 nh) 1 (min np PASSK))
+~&  [%xpb nam.i.cases `@ux`(mug b) n-args.c0 n-args.c1 nh]
+=/  idx=@ud  0
+=|  [both=@ud skip=@ud nos0=@ud nos1=@ud dt=@ud dl=@ud ok=@ud nlog=@ud]
+|-  ^-  @
+?:  =(idx tot)
+  ~&  [%xpt nam.i.cases `@ux`(mug b) both skip nos0 nos1 dt dl ok nlog]
+  ^$(keys t.keys, bad (add bad (add dt dl)))
+::  the subjects follow the PLAIN need (so both needs split): the bell's data where the sock
+::  knows, the plain need's cells elsewhere, at each leaf `0`, `1`, `[0 0]`, `[[0 0] 0]` (the
+::  first four) or a pool noun that varies with the leaf (the others)
+=/  mkfill
+  |=  [cape=* data=* ned=* idx=@ud]
+  ^-  *
+  =/  k=@ud  0
+  =<  -
+  |-  ^-  [* @ud]
+  ?:  =(cape &)  [data k]
+  ?^  cape
+    ?@  data  [data k]
+    =/  h  $(cape -.cape, data -.data, ned (hedo ned))
+    =/  t  $(cape +.cape, data +.data, ned (telo ned), k +.h)
+    [[-.h -.t] +.t]
+  |-  ^-  [* @ud]
+  ?:  |(?=(@ ned) =([%none ~] ned) =([%this ~] ned))
+    [(snag (mod (add idx (mul k (add 37 (mul 11 idx)))) np) pool) +(k)]
+  =/  h  $(ned (hedo ned))
+  =/  t  $(ned (telo ned), k +.h)
+  [[-.h -.t] +.t]
+=/  s=*
+  ?:  (lth idx 4)
+    (mksub cape.less.b data.less.b need.c0 (snag idx `(list *)`~[0 1 [0 0] [[0 0] 0]]))
+  (mkfill cape.less.b data.less.b need.c0 idx)
+=/  a0=(unit (list *))  (split need.c0 s)
+?~  a0  $(idx +(idx), nos0 +(nos0))
+=/  a1=(unit (list *))  (split need.c1 s)
+?~  a1  $(idx +(idx), nos1 +(nos1))
+=/  ref  (fnock s fol.b 6.000)
+?:  &(?=(~ r.ref) =(0 u.ref))  $(idx +(idx), skip +(skip))
+=/  mkregs
+  |=  v=(list *)
+  ^-  (map @uvre (unit *))
+  =|  out=(map @uvre (unit *))
+  =/  r=@uvre  `@`0
+  |-  ^-  (map @uvre (unit *))
+  ?~  v  out
+  $(out (~(put by out) r `i.v), v t.v, r +(r))
+=.  xlog.cache.state  ~
+=^  t1=tone  ..^poke
+  (eval-blob [(mkregs u.a1) ~] (~(got by blocks.c1) 0w0) c1 ~ ~)
+=/  l1=(list @)  xlog.cache.state
+=.  xlog.cache.state  ~
+=^  t0=tone  ..^poke
+  (eval-blob [(mkregs u.a0) ~] (~(got by blocks.c0) 0w0) c0 ~ ~)
+=/  l0=(list @)  xlog.cache.state
+=?  ok  ?=(%0 -.t0)  +(ok)
+=?  dt  !=(t0 t1)
+  ~&  [%xpdiff %tone nam.i.cases `@ux`(mug b) idx -.t0 -.t1]
+  ~&  [%xpdetail ^-(* s)]
+  +(dt)
+=?  dl  !=(l0 l1)
+  ~&  [%xpdiff %log nam.i.cases `@ux`(mug b) idx (lent l0) (lent l1)]
+  +(dl)
+$(idx +(idx), both +(both), nlog (add nlog (lent l0)))
+'''
+
+
+def lib(brk, fall=None, forced=False, state=False, pas=False):
     src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
 
     def ins(anchor, lines, after=False, sub=None):
@@ -900,6 +1003,16 @@ def lib(brk, fall=None, forced=False, state=False):
     if state:
         ins('      =^  coerced=next-resolved  gen', [STATE_PRE])
         ins('        (~(coerce-soft comp gen) u.pessimized res)', STATE.rstrip('\n').split('\n'), after=True)
+    if pas:
+        ins('      sure=(map bell need-ordered)  ::  what each reads first thing (+sure-of)', PASS_CACHE, after=True)
+        k = [i for i in range(len(src)) if src[i] == '      (finish `need-pessimized)']
+        assert len(k) == 1 and src[k[0] + 1] == '    cache', k
+        src[k[0] + 1:k[0] + 2] = [
+            '    ?.  &(done !=(need-pessimized need-new))  cache',
+            '    cache(xpass (~(put by xpass.cache) b [(finish ~) (finish `need-pessimized)]))']
+        for a, l in PASS_LOG.items():
+            ins(a, [l], after=True)
+        ins(PASS_NOK[0], [PASS_NOK[1]])
     if fall is not None:
         ins('    =^  p=prod  cor  (poke %dire a.fin.b &)',
             ['    ~?  (~(has in xset) (mug a.fin.b))  [%xjb `@ux`(mug a.fin.b) (xsteps (load s.fin.b) fol.a.fin.b)]'])
@@ -920,9 +1033,9 @@ def lib(brk, fall=None, forced=False, state=False):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None, state=False):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None, state=False, pas=None, pas_brk=False):
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls, state))
+    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls, state, pas is not None))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
     # the cases, one per `:-  %name`
     parts = re.split(r'(?m)^(?=      :-  %)', body)
@@ -942,6 +1055,23 @@ def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, sk
         # (track S5) the entry poked as `%full` pokes it: the subject KNOWN (`&+sub`), not `[| ~]`
         assert drv.count('(ska-poke [[| ~] ') == 1
         drv = drv.replace('(ska-poke [[| ~] ', '(ska-poke [[& %s] ' % known)
+    if pas is not None:
+        # (track S11) the pass runs in place of the per-key runs; the caches' new fields emptied per case
+        assert drv.count('=/  cn=straight-out  p.pn\n') == 1
+        i = drv.index('=/  cn=straight-out  p.pn\n')
+        drv = drv[:i] + MKSUB + PASS_DRV.replace('PASSK', str(pas))
+        if pas_brk:
+            # the control: the plain straight's first argument wrapped, so a run that reads it differs
+            old = '(eval-blob [(mkregs u.a0) ~] (~(got by blocks.c0) 0w0) c0 ~ ~)'
+            assert drv.count(old) == 1
+            drv = drv.replace(old, old.replace('(mkregs u.a0)', '(mkregs ?~(u.a0 ~ [[%xbrk i.u.a0] t.u.a0]))'))
+        # no whole-subject compile: only the n-ary straights are asked
+        for old in ('=^  pm=prod  ..poke  (poke [%dire b &])\n', '?>  ?=(%ir -.pm)\n'):
+            assert drv.count(old) == 1
+            drv = drv.replace(old, '', 1)
+        old = '=.  inl.cache.state  *(map bell nomm)\n'
+        assert drv.count(old) == 1
+        drv = drv.replace(old, old + '=.  xpass.cache.state  ~\n=.  xlog.cache.state  ~\n')
     if fall is not None:
         drv = drv.replace('HINTHERE', '')
         drv = drv.replace('=/  cn=straight-out  p.pn\n',
@@ -1099,6 +1229,24 @@ def first_eval(path):
         if l.startswith('[%xdone'):
             break
     return out
+
+
+def summ_pass(path):
+    """--pass (track S11): the `[%xpt name mug both skip nos0 nos1 dtone dlog prod queries]` lines, one
+    per bell (the output repeats), summed; and the bells with tries (`[%xfall ..]`)."""
+    rows, fall = {}, set()
+    for l in open(path):
+        l = l.strip()
+        if l.startswith('[%xpt '):
+            f = l.strip('[]').split()
+            rows[f[2]] = [int(x.replace('.', '')) for x in f[3:11]]
+        elif l.startswith('[%xfall '):
+            fall.add(l.strip('[]').split()[1])
+    for nm, sel in (('all', rows), ('with tries', [m for m in rows if m in fall])):
+        t = [sum(rows[m][i] for m in sel) for i in range(8)]
+        print('%-10s bells %3d (with runs %3d)  runs %5d  skipped %4d  nosplit plain %4d pess %4d  '
+              'differ: tone %d log %d  products %d  queries %d'
+              % (nm, len(sel), sum(1 for m in sel if rows[m][0] > 0), *t))
 
 
 def summ_state(path):
@@ -1271,6 +1419,9 @@ if __name__ == '__main__':
     if sys.argv[1] == '--sum-falls':
         summ_falls(sys.argv[2])
         sys.exit(0)
+    if sys.argv[1] == '--sum-pass':
+        summ_pass(sys.argv[2])
+        sys.exit(0)
     if sys.argv[1] == '--sum-state':
         summ_state(sys.argv[2])
         sys.exit(0)
@@ -1306,4 +1457,5 @@ if __name__ == '__main__':
     fall_k = int(sys.argv[sys.argv.index('--fall-k') + 1]) if '--fall-k' in sys.argv else None
     gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip,
         '--falls' in sys.argv, fall, fall_k, sys.argv[sys.argv.index('--known') + 1] if '--known' in sys.argv else None,
-        '--state' in sys.argv)
+        '--state' in sys.argv,
+        (int(sys.argv[sys.argv.index('--pass-k') + 1]) if '--pass-k' in sys.argv else 64) if '--pass' in sys.argv else None, '--pass-break' in sys.argv)

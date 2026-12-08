@@ -82,6 +82,15 @@ def FallRun (lib : Lib) (b : Bell) (np0 : NeedOrd) (c : Straight Map) : Prop :=
     ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
       execEntry lib O st c args t gul = O.call st b true [rebuild c.need b.less x] t gul
 
+/-- **THE PASSING SUBJECTS' RUN** (aim 3's map, kind C: a model of the run of the `+coerce-soft` entry;
+OPEN; EXECUTED, track S11, `softrun.py --pass`: 0 differences): at every subject of the bell that the plain straight `c0` (the finish at `~`) and
+the pessimized straight `c` both split, the run of `c` is the run of `c0`, under every oracle (every try
+fits, `tries_go`; the run goes on at the plain code's entry with the plain need's registers). -/
+def PassRun (lib : Lib) (b : Bell) (c0 c : Straight Map) : Prop :=
+  ∀ x, Fits b.less x → ∀ a0, split c0.need x = some a0 → ∀ args, split c.need x = some args →
+    ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
+      execEntry lib O st c args t gul = execEntry lib O st c0 a0 t gul
+
 end
 
 /-- **F2, NEED-SUFFICIENCY AT THE REBUILD** (kind M; OPEN; EXECUTED on `u4-8` and `u5-41` at every fuel

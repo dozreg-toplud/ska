@@ -353,7 +353,7 @@ theorem fallEntry_of {lib : Lib} {ρ : Nat → Nat} {g g' : Comp.Gen Map} {nd : 
     · obtain ⟨_, start, hst, he⟩ := toStraightF_entryU h hr hD Dc (fun k _ => hag' k)
       exact ⟨start, hst, he lib O st x args t gul hsp⟩
   obtain ⟨start, hst, R, hR, he⟩ := E
-  refine ⟨c, R, hR, fun k h1 h2 => by rw [hag', hU k h1 h2], ?_⟩
+  refine ⟨c, R, hR, hag', fun k h1 h2 => by rw [hag', hU k h1 h2], ?_⟩
   rw [he, goJ_jmp0 R t first _ (by rw [hag', hst]; rfl)]
 
 /-- **F1 `FallRun` AS A THEOREM** over the state the final pass leaves: the straight `c'` that
@@ -380,6 +380,7 @@ end
 #check @fallRun_of
 #print axioms fallEntry_of
 #print axioms fallRun_of
+
 
 end Glue
 end SkaModel
