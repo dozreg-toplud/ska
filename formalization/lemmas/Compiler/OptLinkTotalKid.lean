@@ -307,7 +307,9 @@ the core's join is no relay (`Opt.not_sskByp_tested`), so `Opt.MidCorePass` asks
 the decided block follows from the STRUCTURAL FACT `Opt.MidGuardDom` (the lost register is the tested one, the guard's
 join dominates the block), so `Opt.MidJoinedRest` asks the relay kid only; `Opt.MidSrcByp`'s first clause holds at a
 relay side whose chain end is no relay and whose relays are unreachable after (`Opt.mid_relay_side`, with the JOINED
-case at the chain end, `Opt.sskChain_into`), and asks the rest only. -/
+case at the chain end, `Opt.sskChain_into`), and asks the rest only.  `Opt.MidCorePass`'s clause `¬ SskByp K` was
+false on O50j's witness steps (a guard core in use with an empty `%hop` kid): it is a hypothesis now, and the relay
+kid is the open `Opt.MidGuardRelay`. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
