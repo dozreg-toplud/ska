@@ -29,24 +29,28 @@ variable {Map : Type → Type} [HoonMap Map]
 
 /-- **Where `+sect`'s threaded definitions sit** (a run fact about `cond`, open): the definition `df`
 of each proxy a branch made and reads outside the branch's region `rid` is a virtual parameter of a
-label `o`, or defined in the block `o`, where the join's target `t` does not reach `o`. -/
+label `o`, or defined in the block `o`, where the join's target `t` does not reach `o`.  Track U11: `o` at or
+above a bound `b` (the arm's start: the branches made `o`), which `sectCondOK_of_site` reads against a register
+at two labels below `b` (a rider of an outer `%pick` goal sits at both its targets); the old fact is `b = 0`. -/
 def CondSite [HoonMapKeys Map] (g : Comp.Gen Map) (V : Nat → List Nat) (rid t : Nat)
-    (cb cw : Map (Nat × List Nat)) : Prop :=
+    (cb cw : Map (Nat × List Nat)) (b : Nat := 0) : Prop :=
   ∀ k df tag, (HoonMap.get (difM g.cond cw) k = some (df, tag) ∨ HoonMap.get (difM cw cb) k = some (df, tag)) →
     tag.any (· == rid) = false →
-    ∃ o, ¬ RFrom g.blocks t o ∧ (df ∈ V o ∨ ∃ i, DefSite g.blocks df (o, i))
+    ∃ o, b ≤ o ∧ ¬ RFrom g.blocks t o ∧ (df ∈ V o ∨ ∃ i, DefSite g.blocks df (o, i))
 
 /-- **`SectCondOK` from `DefUniq`'s count**: at a state whose potential over the definitions of the
 blocks and the registers `l` (the trees) is at most one (`GXD defD`), with every virtual parameter in
 `l` and a register at two labels counted twice there, the cond fact of `+sect` is where its
-definitions sit (`CondSite`). -/
+definitions sit (`CondSite`).  Track U11: a register may sit at two labels both below the sites' bound `b`
+(`hVu`'s third case: a rider of an outer `%pick` goal, at both its targets); the old statement is `b = 0`. -/
 theorem sectCondOK_of_site [HoonMapKeys Map] [MapKeys Map] {g : Comp.Gen Map} {l : List Nat} {V : Nat → List Nat}
-    {rid t : Nat} {cb cw : Map (Nat × List Nat)} (hG : GXD defD g l)
-    (hVl : ∀ z r, r ∈ V z → r ∈ l) (hVu : ∀ z z' r, r ∈ V z → r ∈ V z' → z = z' ∨ 2 ≤ l.count r)
-    (hs : CondSite g V rid t cb cw) : SectCondOK g V rid t cb cw := by
+    {rid t : Nat} {cb cw : Map (Nat × List Nat)} {b : Nat} (hG : GXD defD g l)
+    (hVl : ∀ z r, r ∈ V z → r ∈ l)
+    (hVu : ∀ z z' r, r ∈ V z → r ∈ V z' → z = z' ∨ 2 ≤ l.count r ∨ (z < b ∧ z' < b))
+    (hs : CondSite g V rid t cb cw b) : SectCondOK g V rid t cb cw := by
   obtain ⟨du, dlt, dl⟩ := du_of_gxd hG
   intro k df tag hk ht
-  obtain ⟨o, hno, hso⟩ := hs k df tag hk ht
+  obtain ⟨o, hbo, hno, hso⟩ := hs k df tag hk ht
   have hlt : df < g.re := by
     rcases hso with hv | ⟨i, hd⟩
     · have := List.count_pos_iff.mpr (hVl o df hv)
@@ -55,9 +59,10 @@ theorem sectCondOK_of_site [HoonMapKeys Map] [MapKeys Map] {g : Comp.Gen Map} {l
     · exact dlt df ⟨_, hd⟩
   refine ⟨hlt, fun z hz => ⟨fun hv => ?_, fun bz hbz hp => ?_⟩⟩
   · rcases hso with hv' | ⟨i, hd⟩
-    · rcases hVu z o df hv hv' with rfl | h2
+    · rcases hVu z o df hv hv' with rfl | h2 | ⟨-, h3⟩
       · exact hno hz
       · have := hG df; omega
+      · omega
     · exact dl df (hVl z df hv) ⟨_, hd⟩
   · have hz' : DefSite g.blocks df (z, Option.none) := ⟨bz, hbz, hp⟩
     rcases hso with hv' | ⟨i, hd⟩
@@ -162,9 +167,10 @@ theorem noReach_frame {s g : Comp.Gen Map} {T : Nat → Prop} {o : Nat} (r : RG 
 0): branch 1 runs from `s1` to `s0` for the goal `%next laz1 th1`, branch 0 from `s0` to `g` for
 `%next laz0 th0` (their `RunPost`s give `RG`, `Keep` and `Fr`), both with the run clause in the region
 `rid :: _`, branch 0 with the body frame; the join's target `t`, branch 0's target and its entries are
-older than branch 1, and branch 0's target hops to `t`. -/
+older than branch 1, and branch 0's target hops to `t`.  Track U11: the sites at or above any bound `b` below branch 1's
+start (`hbb`). -/
 theorem condSite_of_runs [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Comp.Gen Map}
-    {laz1 laz0 : Lazy S} {th1 th0 : Jmp} {V : Nat → List Nat} {rid t : Nat}
+    {laz1 laz0 : Lazy S} {th1 th0 : Jmp} {V : Nat → List Nat} {rid t b : Nat} (hbb : b ≤ s1.bo)
     (c1 : RunCond s1 s0 laz1 th1 rid) (c0 : RunCond s0 g laz0 th0 rid)
     (r1 : RG s1) (r0 : RG s0) (hd : g.drop = false)
     (k1 : Keep (fun x => x ∈ Labs (entries laz1)) s1 s0)
@@ -173,13 +179,13 @@ theorem condSite_of_runs [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Com
     (b0 : BodyKeep (fun x => x ∈ Labs (entries laz0)) s0 g) (hb : s1.bo ≤ s0.bo)
     (he0 : ∀ e ∈ Labs (entries laz0), e < s1.bo) (ht0 : th0.there < s1.bo) (ht : t < s1.bo)
     (hj0 : ∃ b a, HoonMap.get g.blocks th0.there = some b ∧ b.fin = Termin.hop ⟨a, t⟩) :
-    CondSite g V rid t s1.cond s0.cond := by
+    CondSite g V rid t s1.cond s0.cond b := by
   intro k df tag hk htag
   rcases hk with hk | hk
   · -- made by branch 0
     obtain ⟨hg, hw⟩ := get_difM hk
-    obtain ⟨o, i, -, -, hds, hno, -⟩ := c0 hd k df tag hg (by rw [hw]; exact fun h => by cases h) htag
-    refine ⟨o, fun hr => hno ?_, Or.inr ⟨i, hds⟩⟩
+    obtain ⟨o, i, ho0, -, hds, hno, -⟩ := c0 hd k df tag hg (by rw [hw]; exact fun h => by cases h) htag
+    refine ⟨o, by omega, fun hr => hno ?_, Or.inr ⟨i, hds⟩⟩
     obtain ⟨b, a, hb0, hf⟩ := hj0
     exact RFrom.step (j := ⟨a, t⟩) hb0 (by rw [hf]; simp [getJmps]) hr
   · -- made by branch 1
@@ -191,7 +197,7 @@ theorem condSite_of_runs [HoonMapKeys Map] {S : Type} [HoonSet S] {s1 s0 g : Com
       · exact A _ hr ht0
       · exact A e (RFrom.step hbe (by rw [getJmps_eq]; exact hj) hr) (he0 e he)) ho0
     have hoE : ¬ o ∈ Labs (entries laz0) := fun h => by have := he0 o h; omega
-    refine ⟨o, fun hr => A t ((B t hr).1 (by omega)) ht, Or.inr ?_⟩
+    refine ⟨o, by omega, fun hr => A t ((B t hr).1 (by omega)) ht, Or.inr ?_⟩
     cases i with
     | none =>
       obtain ⟨bo, hbo, hp⟩ := hds
