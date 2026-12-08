@@ -153,7 +153,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
   fork := h.fork
   forkSure := condFam_forkSure
-  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG s y s1 n s' e0 e i :=
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG _ _ _ s y s1 n s' e0 e _ i :=
     condFam_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 (hG rfl) s y s1 n s' e0 e i
   pastFork cod laz nom G R γ Gs := condFam_pastFork cod laz nom G R γ Gs
   rst {_ _ γ _} _ i := ⟨γ, i, trivial⟩

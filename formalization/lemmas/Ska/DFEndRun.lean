@@ -177,9 +177,10 @@ tail, 118 of 118), `sect` (`cond` recorded at the branch starts).  KIND run fact
 `kerf`, `lazyShut`, `collapse` (`CandC`, as
 restated by track DF2 with unmarked and pending elements: NOT executed in this form; `lazyShut` also asks that no
 target of an unmarked element of the rest reaches the top's target when the top has no register), `fork` (`hok` only,
-158/158, O51n), `join` (`JoinKid`: after track DF2 the blocks' shape, `gnx`, `done` and `low`: no target of an unmarked
-element under the parked goal reaches the goal's targets if a rider has a register; a history fact: it is `DFG.apart`
-at the state before `park`), `tail`, `tailBond` (`TailRun`, as restated by track DF2: `jmp`'s third part and `drop`'s
+158/158, O51n), `join` (track DF4, after CALC-JOIN: `JoinKid`'s `bd0`, `bd1`, `gnx` are the calculus' hypotheses and `low` is
+`joinLow_of_pre` at the park state `sp` the calculus hands; what is LEFT is the frame of the blocks below `sp`'s `bo`
+over the two branch runs, which the calculus does not carry: `(π sp).bo ≤ (π s).bo` only; the ask is
+`track-df4/CALC-JOIN2-ask.md`), `tail`, `tailBond` (`TailRun`, as restated by track DF2: `jmp`'s third part and `drop`'s
 middle alternative EXECUTED at the end of track DF2, scratch `track-df2/mk6.py`: `jmp` 0 failures, **`drop` FALSE as
 stated at 10 `%4` tail blocks of 1500 random nomms**, see `TailRun`'s doc), `leaf` (`LeafRun`: axis 9686, bomb 180,
 imm 38, pick 30).  Also EXECUTED there in the new forms, 0 failures: `CandC` at `kerf` and `collapse` (at `lazyShut`
@@ -225,12 +226,11 @@ structure DFStepOpen {Γ : Type} [GMark Γ] (on : Γ → Γ) (Ck : Γ → CGoalL
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
     LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
     ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
-  join : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
-    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
-    liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
+  join : ∀ (G : CGoalL S) (γ0 γ1 : Γ) (l0 l1 : Lazy S) (th0 th1 : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (sp s : GenSf Map), (∀ laz th, G ≠ CGoalL.next laz th) → DFGS ((G, R, γ) :: Gs) sp →
+    DFGS ((G, [], γ1) :: (G, [], γ) :: (G, R, on γ) :: Gs) sp → sp.g.bo ≤ s.g.bo → sp.g.re ≤ s.g.re →
     DFGS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, on γ) :: Gs) s →
-    JoinKid b0 b G R Gs s
+    ∀ k b', k < sp.g.bo → HoonMap.get s.g.blocks k = some b' → HoonMap.get sp.g.blocks k = some b'
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → TailJ G b s.g →
     (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
@@ -303,9 +303,12 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
           simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
           rcases ha with rfl | rfl | rfl <;> exact List.cons_ne_nil _ _) s'))
     (hsect := H.sect)
-    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D hm1 hm =>
+    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 hgn hbd0 hbd1 s y s1 n s' e0 e1 hsp D hm1 hm =>
       dfgs_mk (dfGS_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ (on γ) Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D.1
-        D.2.1 hm1 hm D.2.2 (H.join b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D))
+        D.2.1 hm1 hm D.2.2
+          ⟨fun op hop => (by rw [hbd0] at hop; cases hop), fun op hop => (by rw [hbd1] at hop; cases hop), hgn,
+            (let ⟨sp, Dp, Dp1, hbo, hre⟩ := hsp
+             joinLow_of_pre Dp.1 Dp.2.1 (H.join G γ0 γ1 l0 l1 th0 th1 R γ Gs sp s hgn Dp Dp1 hbo hre D))⟩)
         ((DFBare.tops (E := (CGoalL.next l0 th0, [], γ0)) (Gs := Gs) (s := s)
           ⟨fun a ha hd => D.2.2.bare a (by
               rcases List.mem_cons.mp ha with rfl | ha
