@@ -1012,13 +1012,15 @@ theorem kur_n11sG [OpBase true Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf 
   refine kur_ite _ (KRT.app (hq [] R γ Gs) hT goal region hgj) ?_
   refine kur_bind (Kg.simpleNextK Dx hl goal hgj R γ Gs) fun nex => kur_preA fun hn => ?_
   refine kur_bind (Kg.pastIfK Dx hl snd nex q region hn R γ Gs) fun nex' => kur_preA fun hn' => ?_
-  refine kur_bind (kur_emitF Dx hl (boMono_ll nex'.laz) _ _ rfl (Kg.hop _ nex'.laz nex'.th R γ Gs (by blob_ok) (by nc_jmps) rfl))
+  refine kur_bind (kur_emitF Dx hl (boMono_ll nex'.laz) _ _ rfl (keepI_pre (Kg.hop _ nex'.laz nex'.th R γ Gs (by blob_ok) (by nc_jmps) rfl)
+      fun _ h => okSel_hopFree (fun op hop => by rw [List.mem_singleton.mp hop]; exact ⟨rfl, rfl⟩) h))
     fun epil => ?_
   refine kur_bindE (kur_conseq (KRT.app (hq [] R γ Gs) hT (CGoalL.next nex'.laz (jmp0 epil)) region goalJ_jmp0) (fun s h => h.2)
     (fun _ _ h => h) (fun y => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) (hqa.ends region goalJ_jmp0) fun nexFol hf => ?_
   refine kur_bind (Kg.lazyBoundK Dx hl nexFol region hf R γ Gs) fun nexFol2 => kur_preA fun hf2 => ?_
   refine kur_bind (kur_emitF Dx hl (boMono_ll nexFol2.laz) _ _ rfl
-    (Kg.hop _ nexFol2.laz nexFol2.th R γ Gs (by blob_ok) (by nc_jmps) rfl)) fun prol => ?_
+    (keepI_pre (Kg.hop _ nexFol2.laz nexFol2.th R γ Gs (by blob_ok) (by nc_jmps) rfl)
+      fun _ h => okSel_hopFree (fun op hop => by rw [List.mem_singleton.mp hop]; exact ⟨rfl, rfl⟩) h)) fun prol => ?_
   exact kur_pure (fun s h => h.2) (fun y => Nat.le_refl _)
 
 /-- **The dynamic hint** over the goal stack (track G1c): the hint's hops retarget the top's tree; the
