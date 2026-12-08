@@ -105,7 +105,9 @@ theorem tu_jmp {b0 : Blob} {j : Jmp} (h : j ∈ getJmps (renBlob u b0).fin) :
   obtain ⟨j0, h0, rfl⟩ := h
   exact ⟨j0, h0, rfl⟩
 
-theorem tu_down (h : Down bl) (u : Nat → Nat) : Down (mapVals (renBlob u) bl) := by
+/-- A renaming of the registers keeps `DownRk` at any rank (track HT2: moved here from
+`Glue/MonoReads.lean`; `tu_down` is its instance at `Down`, the rank `id`). -/
+theorem downRk_mapVals {ρ : Nat → Nat} (h : DownRk ρ bl) (u : Nat → Nat) : DownRk ρ (mapVals (renBlob u) bl) := by
   intro k b hb
   obtain ⟨b0, hb0, rfl⟩ := tu_get hb
   obtain ⟨l1, J⟩ := h k b0 hb0
@@ -113,6 +115,9 @@ theorem tu_down (h : Down bl) (u : Nat → Nat) : Down (mapVals (renBlob u) bl) 
   rw [← getJmps_eq] at hj
   obtain ⟨j0, h0, rfl⟩ := tu_jmp hj
   exact J j0 (by rw [← getJmps_eq]; exact h0)
+
+theorem tu_down (h : Down bl) (u : Nat → Nat) : Down (mapVals (renBlob u) bl) :=
+  downRk_mapVals (ρ := id) h u
 
 theorem tu_arity (h : Compiler.ArityOK bl) (u : Nat → Nat) : Compiler.ArityOK (mapVals (renBlob u) bl) := by
   intro o b j b2 hb hj hb2
@@ -265,11 +270,54 @@ theorem tu_final {env : CallEnv} {nm : Nomm} {c : Straight Map}
   obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
   exact ⟨nex, g1, g2, o, sub, h1, h2, h⟩
 
+/-- **`ReadsIn` of `+to-straight` of one input register** from the three facts of the raw blocks (`RawSt`:
+`DownRk`, `ArityOK`, `TwoNA`) and "every register live at the start of the unproxied blocks is `sub`"
+(track HT1, moved here from `Glue/MonoReads.lean` by track HT2: `tu_out`'s `ReadsIn` half is its instance). -/
+theorem readsIn_toStraight {cond : Map (Nat × List Nat)} {blocks : Map Blob} {o sub : Nat} {c : Straight Map}
+    (h : toStraightF cond blocks (Need.this sub) o = some c) {ρ : Nat → Nat} (hd : DownRk ρ blocks)
+    (har : Compiler.ArityOK blocks) (htw : Compiler.TwoNA blocks)
+    (hl : ∀ r, Live (mapVals (renBlob (unproxy cond)) blocks) o r → r = sub) : Compiler.ReadsIn c.nargs c.blocks := by
+  rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at h
+  simp only [flattenNeed, List.headD, List.length] at h
+  obtain ⟨start, hst, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
+  rw [tu_proxRen] at hnew
+  have o1 : 1 ≤ o := (hd o start hst).1
+  have o0 : o ≠ 0 := by omega
+  have RD := rankDown_start hd hst
+  have gs8 := get_mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)
+  have hnew8 : ∀ k b', HoonMap.get new k = some b' →
+      ∃ b, HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) k = some b ∧
+        keepBlock (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start))
+          (renReg sub 1) k b = some (some b') := by
+    intro k b' hk
+    obtain ⟨b, hb, hkb⟩ := renameBlocks_get hnew hk
+    refine ⟨renBlob (unproxy cond) b, by rw [gs8, hb]; rfl, ?_⟩
+    rw [keepBlock_ren RD gs8]; exact hkb
+  have hst8 : HoonMap.get (mapVals (renBlob (unproxy cond)) blocks) o = some (renBlob (unproxy cond) start) := by
+    rw [get_mapVals, hst]; rfl
+  have hbs0 : HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) 0 =
+      some (renBlob (unproxy cond) start) := by rw [gs8]; simp [HoonMap.get_put]
+  have hbso : HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) o =
+      Option.none := by rw [gs8]; simp [HoonMap.get_put, HoonMap.get_del, o0]
+  have hbsk : ∀ k, k ≠ 0 → k ≠ o →
+      HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) k =
+        HoonMap.get (mapVals (renBlob (unproxy cond)) blocks) k := fun k k0 ko => by
+    rw [gs8, get_mapVals]; simp [HoonMap.get_put, HoonMap.get_del, k0, ko]
+  obtain ⟨-, -, -, -, c5⟩ := stOut_ren (ned := Need.this sub) hst8 hbs0 hbso hbsk (renReg_inj _ _) (renReg_surj _ _)
+    hnew8 (renameBlocks_ren RD gs8 hnew) (downRk_mapVals hd _) (tu_arity har _) (tu_twoNA htw _) hl
+  refine readsIn_of_live fun r' hlv _ => ?_
+  obtain ⟨r, rfl, hr⟩ := c5 r' hlv
+  simp only [NMem] at hr
+  subst hr
+  simp [renReg, needToOrd, countArgs]
+
 /-- **The final pass from the facts of the state after `+kerf`**: `OptIn`
-and the liveness at the new entry. -/
+and the liveness at the new entry (`ReadsIn`: `readsIn_toStraight`). -/
 theorem tu_out {g2 : Comp.Gen Map} {o sub : Nat} (T : TopU (S := S) g2 o sub) (SA : SAB g2.blocks)
     {c : Straight Map} (h : toStraightF g2.cond g2.blocks (Need.this sub) o = some c) :
     OptIn c.blocks ∧ Compiler.ReadsIn c.nargs c.blocks := by
+  have h0 := h
   have I2 := T.il
   have A2 := I2.ats
   have D2 : Down g2.blocks := down_of_ats A2
@@ -315,15 +363,9 @@ theorem tu_out {g2 : Comp.Gen Map} {o sub : Nat} (T : TopU (S := S) g2 o sub) (S
     have hent := (I2.goal : GoalL g2 (CGoalL.next (ofSure (lazyReg (S := S) r)) (jmp0 o))).2.2
       ((jmp0 o).there, ofSure (lazyReg (S := S) r)) List.mem_cons_self
     exact (hent.2.2 r (by simp [ofSure, lazyReg, NMem])).2 (tu_defd uD d)
-  refine ⟨optIn_renOutR hst8 hbs0 hbso hbsk (renReg_inj _ _) (renReg_surj _ _) hnew8 hdB
-    (tu_nodup uD SA.nd) (tu_cross uD SA.cr) (tu_noTr SA.tr _) (tu_downPar uD D2 SA.cr SA.args) hl hin, ?_⟩
-  obtain ⟨-, -, -, -, c5⟩ := stOut_ren hst8 hbs0 hbso hbsk (renReg_inj _ _) (renReg_surj _ _) hnew8
-    (renameBlocks_ren RD gs8 hnew) hdB (tu_arity R2 _) (tu_twoNA W2 _) hl
-  refine readsIn_of_live fun r' hlv _ => ?_
-  obtain ⟨r, rfl, hr⟩ := c5 r' hlv
-  simp only [NMem] at hr
-  subst hr
-  simp [renReg, needToOrd, countArgs]
+  exact ⟨optIn_renOutR hst8 hbs0 hbso hbsk (renReg_inj _ _) (renReg_surj _ _) hnew8 hdB
+    (tu_nodup uD SA.nd) (tu_cross uD SA.cr) (tu_noTr SA.tr _) (tu_downPar uD D2 SA.cr SA.args) hl hin,
+    readsIn_toStraight h0 (Down.rank D2) R2 W2 T.live⟩
 
 /-- **`OptIn` of the whole-subject code with indirect calls on `PlainN`**,
 from the specs of `+split` and `+into` and the open `TopSAU`. -/

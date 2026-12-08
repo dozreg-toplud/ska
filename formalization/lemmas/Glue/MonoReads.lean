@@ -9,9 +9,9 @@ import lemmas.Ska.RawInvCLTopU
 does (`tu_out`: `TopU.live`, `stOut_ren`, `readsIn_of_live`), with `RawSt` of the hinted run (`runLUSt`)
 in place of the first fragment's invariant:
 
-* `downRk_mapVals`: a renaming of the registers keeps `DownRk`;
-* **`readsIn_toStraight`**: `ReadsIn` of `+to-straight` of one input register `sub` from `RawSt` and "every
-  register live at the start in the unproxied blocks is `sub`";
+* `readsIn_toStraight` (`Ska/RawInvCLTopU.lean` since track HT2, where `tu_out` calls it): `ReadsIn` of
+  `+to-straight` of one input register `sub` from `RawSt` and "every register live at the start in the
+  unproxied blocks is `sub`";
 * `TopLiveH`: that liveness at the state the hinted run and the top `+kerf` hand to `+to-straight`
   (`LUFin`); **`topLiveH_of`**: it is `NoDefLive` (the field `noDefLive` of U's `LUEnd`, asked through
   `UnaryEnd`) and **`LiveUndefH`** (the named run fact, OPEN, EXECUTED by `checks/Glue/MonoTrimCheck.lean`):
@@ -29,65 +29,6 @@ namespace SkaModel
 namespace Glue
 
 open Nock Opt Comp Lazy Raw
-
-section
-variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- A renaming of the registers keeps `DownRk` (`tu_down` at a rank). -/
-theorem downRk_mapVals {ρ : Nat → Nat} {bl : Map Blob} (h : DownRk ρ bl) (u : Nat → Nat) :
-    DownRk ρ (mapVals (renBlob u) bl) := by
-  intro k b hb
-  obtain ⟨b0, hb0, rfl⟩ := tu_get hb
-  obtain ⟨l1, J⟩ := h k b0 hb0
-  refine ⟨l1, fun j hj => ?_⟩
-  rw [← getJmps_eq] at hj
-  obtain ⟨j0, h0, rfl⟩ := tu_jmp hj
-  exact J j0 (by rw [← getJmps_eq]; exact h0)
-
-variable [MapKeys Map]
-
-/-- **`ReadsIn` of `+to-straight` of one input register** from `RawSt` and the liveness at the start of
-the unproxied blocks (the last part of `tu_out`, at any blocks with `RawSt`). -/
-theorem readsIn_toStraight {cond : Map (Nat × List Nat)} {blocks : Map Blob} {o sub : Nat} {c : Straight Map}
-    (h : toStraightF cond blocks (Need.this sub) o = some c) (hR : RawSt blocks)
-    (hl : ∀ r, Live (mapVals (renBlob (unproxy cond)) blocks) o r → r = sub) : Compiler.ReadsIn c.nargs c.blocks := by
-  obtain ⟨⟨ρ, hd⟩, har, htw⟩ := hR
-  rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at h
-  simp only [flattenNeed, List.headD, List.length] at h
-  obtain ⟨start, hst, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
-  rw [tu_proxRen] at hnew
-  have o1 : 1 ≤ o := (hd o start hst).1
-  have o0 : o ≠ 0 := by omega
-  have RD := rankDown_start hd hst
-  have gs8 := get_mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)
-  have hnew8 : ∀ k b', HoonMap.get new k = some b' →
-      ∃ b, HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) k = some b ∧
-        keepBlock (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start))
-          (renReg sub 1) k b = some (some b') := by
-    intro k b' hk
-    obtain ⟨b, hb, hkb⟩ := renameBlocks_get hnew hk
-    refine ⟨renBlob (unproxy cond) b, by rw [gs8, hb]; rfl, ?_⟩
-    rw [keepBlock_ren RD gs8]; exact hkb
-  have hst8 : HoonMap.get (mapVals (renBlob (unproxy cond)) blocks) o = some (renBlob (unproxy cond) start) := by
-    rw [get_mapVals, hst]; rfl
-  have hbs0 : HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) 0 =
-      some (renBlob (unproxy cond) start) := by rw [gs8]; simp [HoonMap.get_put]
-  have hbso : HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) o =
-      Option.none := by rw [gs8]; simp [HoonMap.get_put, HoonMap.get_del, o0]
-  have hbsk : ∀ k, k ≠ 0 → k ≠ o →
-      HoonMap.get (mapVals (renBlob (unproxy cond)) (HoonMap.put (HoonMap.del blocks o) 0 start)) k =
-        HoonMap.get (mapVals (renBlob (unproxy cond)) blocks) k := fun k k0 ko => by
-    rw [gs8, get_mapVals]; simp [HoonMap.get_put, HoonMap.get_del, k0, ko]
-  obtain ⟨-, -, -, -, c5⟩ := stOut_ren (ned := Need.this sub) hst8 hbs0 hbso hbsk (renReg_inj _ _) (renReg_surj _ _)
-    hnew8 (renameBlocks_ren RD gs8 hnew) (downRk_mapVals hd _) (tu_arity har _) (tu_twoNA htw _) hl
-  refine readsIn_of_live fun r' hlv _ => ?_
-  obtain ⟨r, rfl, hr⟩ := c5 r' hlv
-  simp only [NMem] at hr
-  subst hr
-  simp [renReg, needToOrd, countArgs]
-
-end
 
 /-! ## The named run facts and the finish -/
 
@@ -120,7 +61,8 @@ theorem readsIn_finishLUCH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm
     (hL : TopLiveH S Map env snd nm) {c : Straight Map} (h : finishLUCH (S := S) env snd nm = some c) :
     Compiler.ReadsIn c.nargs c.blocks := by
   obtain ⟨o, sub, g, hf, h⟩ := luFin_of h
-  exact readsIn_toStraight h (rawSt_luFin hf) (hL o sub g hf)
+  obtain ⟨⟨ρ, hd⟩, har, htw⟩ := rawSt_luFin hf
+  exact readsIn_toStraight h hd har htw (hL o sub g hf)
 
 end
 
@@ -146,9 +88,9 @@ end SkaModel
 end Formalization
 
 open Formalization SkaModel Glue in
-#check @Glue.downRk_mapVals
+#check @Raw.downRk_mapVals
 open Formalization SkaModel Glue in
-#check @Glue.readsIn_toStraight
+#check @Raw.readsIn_toStraight
 open Formalization SkaModel Glue in
 #check @Glue.TopLiveH
 open Formalization SkaModel Glue in
