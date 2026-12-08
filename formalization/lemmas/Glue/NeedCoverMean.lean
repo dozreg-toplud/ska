@@ -10,10 +10,12 @@ this is false even where the nomm is a faithful annotation of the formula (`Anno
 satisfies `CodeOK` and whose need is the callee's own) and no call is dropped:
 
 * **`not_needCoverImp_mean`**: a `%mean` hint, `[11 [%mean clue] [0 0]]`.  `+run-shape` gives the clue
-  the need of the trap's arm (`env.need b`, line 4520 of the case `%mean`), not the whole trap; `+mink`
+  the need of the trap's arm (`callee-need b`, line 4604 of `+run-shape`), not the whole trap; `+mink`
   pushes the WHOLE trap onto the trace, so where the body crashes the two traces hold two traps that
   differ where the arm reads nothing.  Here the arm `[1 0]` reads nothing, the may need is `%none`,
   and the subjects `0` and `1` give the traces `[%mean [[1 0] 0]]` and `[%mean [[1 0] 1]]`.
+  (The compiled code pushes the deferred arm call instead, `[%hmp a v]` of line 3054: its frame agrees
+  with +mink's only up to the arm's product, by design.)
 * **`not_needCoverImp_fold`**: a test that `+know` may fold (`Annot.fold`: the formula returns `0` on
   every subject), `?:(=(0 .) 0 0)` with a deeper `no` branch.  The nomm is the literal `[1 0]`, whose
   need is `%none`, while `+mink` still runs the test and a branch whose depth depends on the subject:
