@@ -12,6 +12,15 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
       [--hint]       (track S2) run only the bells whose compiled nomm holds a hint (`%11`, `%12`,
                      `%mean`); with `regcorpus.py --softrun-cases reg`: the hinted members of the
                      registered corpus
+      [--notr]       (track S3) no run: for every new key, whether its nomm holds a hint (as
+                     --hint) and the number of trace-hint ops (`%hdp %hde %hmp %hme %hcp %hce`,
+                     `Raw.trOp`) in its RAW n-ary and whole-subject straights (`nary.cache`,
+                     `mono.cache`, before `+optimize`): the premise `SoftNoTr` of
+                     `Glue/SoftContractNoTr.lean` executed; `softrun.py --sum-notr out.txt`
+      [--skip FILE]  (track S3) with --hint: skip the bells whose mug (`0x..` as printed) is a line of
+                     FILE (to resume a run cut by its timeout: the mugs of its `[%xt ..]` lines)
+  softrun.py --merge SUM.txt ..     (track S3) the `--sum -v` outputs of several runs as one table, one row
+                                    per bell mug (a finished row over an unfinished one)
   softrun.py --sum out.txt [-v] [--hint]
                                     the table per kind of bell, and every difference (--hint: a
                                     pessimized bell with soft entries is the kind `pess-soft`)
@@ -688,6 +697,22 @@ HINT = r'''=/  hin=?
 ?.  hin  $(keys t.keys)
 '''
 
+# --notr (track S3): no run; per new key the hint flag of its nomm (as HINT) and the count of
+# trace-hint ops (`Raw.trOp`) in its RAW straights (the caches hold them before `+optimize`)
+NOTR = HINT.replace('?.  hin  $(keys t.keys)\n', '''=/  ntr
+  |=  s=(unit straight)
+  ^-  @ud
+  ?~  s  0
+  %+  roll  ~(val by blocks.u.s)
+  |=  [bl=blob n=@ud]
+  %+  add  n
+  (lent (skim body.bl |=(p=pole ?=(?(%hdp %hde %hmp %hme %hcp %hce) -.p))))
+=/  rn=(unit straight)  (~(get by nary.cache.state) b)
+=/  rm=(unit straight)  (~(get by mono.cache.state) b)
+~&  [%xnotr nam.i.cases `@ux`(mug b) hin (ntr rn) (ntr rm) ?=(^ rn) ?=(^ rm)]
+?:  =(0 0)  $(keys t.keys)
+''')
+
 
 def lib(brk):
     src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
@@ -717,7 +742,7 @@ def lib(brk):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre='', hint=False):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=()):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
@@ -733,7 +758,8 @@ def gen(out, which, brk, sl, cases_text=None, pre='', hint=False):
     px = set(POOLX.get(w, '~') for w in which)
     assert len(px) == 1, 'sets with different pools'
     drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop()).replace('PREHERE', pre)
-    drv = drv.replace('HINTHERE', HINT if hint else '')
+    sk = ('?:  (~(has in (silt `(list @)`~[%s])) (mug b))  $(keys t.keys)\n' % ' '.join(skip)) if skip else ''
+    drv = drv.replace('HINTHERE', NOTR if notr else sk + HINT if hint else '')
     open(os.path.join(out, 'ck.hoon'), 'w').write(hd + drv)
     print('%d cases' % len(parts))
 
@@ -824,6 +850,62 @@ def summ(path, verbose=False, hint=False):
     print(' '.join(ex), '| %xdone:', [l for l in ls if l.startswith('[%xdone')])
 
 
+def summ_notr(path):
+    """--notr: per bell (first evaluation, one line per mug) the hint flag and the trace-hint ops of
+    its raw n-ary / whole-subject straights; a hint-free bell with one is a counterexample of
+    `SoftNoTr` (n-ary) or of its whole-subject twin."""
+    seen = {}
+    for l in open(path, errors='replace'):
+        if l.startswith('[%xdone'):
+            break
+        if l.startswith('[%xnotr'):
+            f = l.strip().strip('[]').split()
+            mug, hin = f[2], f[3] == '%.y'
+            tn, tm = int(f[4].replace('.', '')), int(f[5].replace('.', ''))
+            seen.setdefault(mug, (f[1], hin, tn, tm, f[6] == '%.y', f[7].rstrip(']') == '%.y'))
+    rows = {}
+    for mug, (nam, hin, tn, tm, hn, hm) in seen.items():
+        k = rows.setdefault(hin, [0, 0, 0, 0, 0])
+        k[0] += 1
+        k[1] += hn
+        k[2] += tn > 0
+        k[3] += hm
+        k[4] += tm > 0
+    print('nomm       bells  raw n-ary  with a trace op | raw mono  with a trace op')
+    for hin in (False, True):
+        if hin in rows:
+            k = rows[hin]
+            print('%-9s %6d %10d %16d | %8d %15d' % (('hinted' if hin else 'hint-free',) + tuple(k)))
+    bad = [(m, v) for m, v in seen.items() if not v[1] and (v[2] or v[3])]
+    print('hint-free bells with a trace op: %d' % len(bad))
+    for m, v in bad:
+        print('  ', v[0], m, 'n-ary', v[2], 'mono', v[3])
+
+
+def merge(paths):
+    """--merge: the `--sum -v` rows of several runs, one per bell mug (a finished row wins)."""
+    seen = {}
+    pat = (r'(%\S+) (0x\S+) (\S+) holes \S+ nargs \S+ runs (-?\d+) skip (-?\d+) nosplit (-?\d+) \| nary (\d+) '
+           r'pess-path (\d+) differ (-?\d+) \| mono (\d+) pess-path (\d+) differ (-?\d+) \| products (-?\d+)(.*)')
+    for f in paths:
+        for l in open(f):
+            m = re.match(pat, l)
+            if m and (m.group(2) not in seen or (seen[m.group(2)][2] and 'UNFINISHED' not in m.group(14))):
+                seen[m.group(2)] = (m.group(3), [int(m.group(i)) for i in range(4, 14)], 'UNFINISHED' in m.group(14))
+    rows = {}
+    for kind, v, unf in seen.values():
+        k = rows.setdefault(kind, [0] * 12)
+        k[0] += 1
+        for i, x in enumerate(v):
+            k[i + 1] += max(x, 0)
+        k[11] += unf
+    print('kind      bells  runs  skipped nosplit | n-ary runs  %jsp/%csl  differ | mono runs  %jsp/%csl  differ | products | unfinished')
+    for kind in ('plain', 'soft', 'soft-try', 'pess', 'pess-soft'):
+        if kind in rows:
+            print('%-9s %5d %5d %7d %7d | %10d %10d %7d | %9d %10d %7d | %8d | %d' % tuple([kind] + rows[kind]))
+    print('bells:', len(seen))
+
+
 if __name__ == '__main__':
     if sys.argv[1] == '--search':
         # softrun.py --search OUTDIR SEED N: the light driver over N generated cases; then
@@ -850,6 +932,12 @@ if __name__ == '__main__':
                 sys.stdout.write(p)
         sys.stderr.write('%d cases pessimize: %s\n' % (len(hit), ' '.join(hit)))
         sys.exit(0)
+    if sys.argv[1] == '--merge':
+        merge(sys.argv[2:])
+        sys.exit(0)
+    if sys.argv[1] == '--sum-notr':
+        summ_notr(sys.argv[2])
+        sys.exit(0)
     if sys.argv[1] == '--sum':
         summ(sys.argv[2], '-v' in sys.argv, '--hint' in sys.argv)
         sys.exit(0)
@@ -867,4 +955,7 @@ if __name__ == '__main__':
     pre = ''
     if '--pre' in sys.argv:
         pre = open(sys.argv[sys.argv.index('--pre') + 1]).read()
-    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv)
+    skip = ()
+    if '--skip' in sys.argv:
+        skip = [l.strip() for l in open(sys.argv[sys.argv.index('--skip') + 1]) if l.strip()]
+    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip)
