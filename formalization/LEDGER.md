@@ -1879,6 +1879,21 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE `softPess` DEFECT IS REACHABLE (by test); OPTION A2 PROVED BESIDE THE TOP (track S5, 2026-12-09, continuation of
+  S4, `reports-2026-12-09/track-S5.md`; 24acd517 .. df075112).  EXECUTED (`softrun.py --falls`, `--fall`, `--fall-k`,
+  `--known`): at pess0's u4-8 `0x5a2.ae96` and u5-41 `0x4409.0a57` (hint-free, so `softPess`) a subject fitting the bell
+  takes the fall, the code calls the bell itself by subject with the whole run's steps, and `+mink` ends (a crash; the same
+  when the entry is poked on a known subject): `softPess` is false there, `LinkedLeft` unsatisfiable, `full17_linked`
+  VACUOUS as it stands (by test; no Lean witness yet).  The registered corpus has none (56 pessimized straights, 33 with
+  a fall, all in ream, every tried cell forced by the sock; ~1,100 runs agree); X1's `--set pess` has 17 with no try.
+  New `Glue/SoftContractFw.lean`, `Glue/SoftContractFwCheck.lean`: `OracleFwdAt` (two fuels: n-ary calls, calls by subject),
+  `ContractFwdAt` (calls by subject k fuel ahead), `BellContractAt` (slack 1 n-ary, 0 by subject), `SoundAt`; pure
+  weakenings `Sound.toAt`, `BellContract.toAt`, `contractFwdAt_zero_iff`; `interp_fwd_at` (two levels of calls per fuel),
+  `interp_fwd_of_at`, `meek_of_soundAt`; `contractFwdAt_of_selfCall`, `contractBwd_of_selfCall` (a fall meets the new
+  contract given F1 (C, the fall's run) and F2 (M, need-sufficiency at the rebuilt subject; executed at the 4 fall runs));
+  `bellContractAt_fall`, `pesS_contractAt` (S4's witness meets the new contract).  Decision memo report 7: A2 (weaker
+  `softPess` / `softHinted`, `BellContract` stays what the classes prove; ~12 files, 25 declarations) recommended.
+  COORDINATOR: A2 adopted as a NARROWING of the top (S6).  Axioms [propext, Classical.choice, Quot.sound].
 - `RunCondAt` WEAKER; ITS FAMILY PROOF BLOCKED BY THE FORK'S PENDING `rCond` (track U10, 2026-12-09, continuation of U9,
   `reports-2026-12-09/track-U10.md`; 6753b6af .. 0a10e272).  `RunCondAt` takes both branches' start pre (`LL`, `GXl`;
   `diSectCond_at` passes C9t's `h0`, C9v's `h1`); `RunCondV` loses `th` and the clause "the target does not reach the
