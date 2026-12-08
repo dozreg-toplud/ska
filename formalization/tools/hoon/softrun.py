@@ -19,6 +19,26 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
                      `Glue/SoftContractNoTr.lean` executed; `softrun.py --sum-notr out.txt`
       [--skip FILE]  (track S3) with --hint: skip the bells whose mug (`0x..` as printed) is a line of
                      FILE (to resume a run cut by its timeout: the mugs of its `[%xt ..]` lines)
+      [--falls]      (track S5) no run: `+coerce-soft` prints `[%xfall (mug b) n drop ring]` when it
+                     makes n > 0 tries (`drop`: `dropping`, no fall emitted; `ring`: the fall is a
+                     `%jsf`), and the driver prints `[%xfk name mug hin]` per new key (`hin` as
+                     --hint): the pessimized straights WITH A FALL, `softrun.py --sum-falls out.txt`
+      [--fall FILE]  (track S5) run only the bells whose mug is a line of FILE (those of --falls);
+                     the interpreter prints `[%xjb (mug a) steps]` at a `%jsp`/`%jsf` to such a bell
+                     `a`, `steps` the fuel of a fuel-bounded Nock on `[subject fol.a]` (0: out of
+                     6,000), and the driver prints `[%xn steps ok]` before each n-ary run (`steps` of
+                     `[s fol.b]`, `ok` +mink gave a product): an `%xjb` of the bell itself with the SAME
+                     steps is the fall of `+coerce-soft` taken on `s` (any call of the bell inside the
+                     run is a strict sub-computation, with fewer steps), at a subject on which +mink
+                     ends: the self-call at the same fuel of Glue/SoftContractPess.lean;
+                     `softrun.py --sum-fall out.txt`; [--fall-k K] at most K subjects per bell.  The
+                     first four subjects follow the pessimized NEED (S4's `mkSub`: the bell's data
+                     where the sock knows, the need's cells elsewhere, a leaf `0`, `1`, `[0 0]`,
+                     `[[0 0] 0]` at each `this`, so they split and a try on an unknown part fails);
+                     prints `[%xself mug n]` (the ends of the optimized n-ary straight that call
+                     the bell itself by subject) and `[%xs idx split ends]` per such subject
+      [--known NOUN] (track S5) poke the entry on the KNOWN subject NOUN (`[& NOUN]`, as `%full` does,
+                     `+poke`: `(ska-poke [&+sub.ovo fol.ovo] ..)`) in place of the unknown `[| ~]`
   softrun.py --merge SUM.txt ..     (track S3) the `--sum -v` outputs of several runs as one table, one row
                                     per bell mug (a finished row over an unfinished one)
   softrun.py --sum out.txt [-v] [--hint]
@@ -714,7 +734,66 @@ NOTR = HINT.replace('?.  hin  $(keys t.keys)\n', '''=/  ntr
 ''')
 
 
-def lib(brk):
+# --falls (track S5): no run; per new key the hint flag of its nomm (as HINT)
+FALLS = HINT.replace('?.  hin  $(keys t.keys)\n', '''~&  [%xfk nam.i.cases `@ux`(mug b) hin]
+?:  =(0 0)  $(keys t.keys)
+''')
+
+# --fall FILE (track S5): the fuel-bounded Nock of the driver as an arm of the interpreter's core
+XFNOCK = DRIVER[DRIVER.index('=/  fnock\n') + len('=/  fnock\n'):DRIVER.index('\n::\nPREHERE')]
+
+MKSUB = r'''=/  hedo  |=(n=* ?@(n [%none ~] ?:(?=(%both -.n) ?@(+.n [%none ~] +<.n) ?:(?=([%none ~] n) n ?:(?=([%this ~] n) [%none ~] -.n)))))
+=/  telo  |=(n=* ?@(n [%none ~] ?:(?=(%both -.n) ?@(+.n [%none ~] +>.n) ?:(?=([%none ~] n) n ?:(?=([%this ~] n) [%none ~] +.n)))))
+=/  mksub
+  |=  [cape=* data=* ned=* leaf=*]
+  ^-  *
+  ?:  =(cape &)  data
+  ?^  cape
+    ?@  data  data
+    [$(cape -.cape, data -.data, ned (hedo ned)) $(cape +.cape, data +.data, ned (telo ned))]
+  |-  ^-  *
+  ?@  ned  leaf
+  ?:  |(=([%none ~] ned) =([%this ~] ned))  leaf
+  [$(ned (hedo ned)) $(ned (telo ned))]
+'''
+
+# --falls (track S5): in `finish`, at a pessimized need, whether the BELL'S SOCK FORCES every cell
+# that the compile's need `need-new` asks below a `this` of the pessimized need (the tries of
+# +coerce-soft ask at most that: they test the registers of the compile's need after the bake):
+# a cell cape that is not all unknown, or known data with that shape.  `[%xforced mug ?]`: `%.y`
+# says no subject that fits the sock fails a try, so the fall is never taken
+FORCED = r'''      ~?  ?=(^ pessimized)
+        =/  hedo  |=(n=* ?@(n [%none ~] ?:(?=(%both -.n) ?@(+.n [%none ~] +<.n) ?:(?=([%none ~] n) n ?:(?=([%this ~] n) [%none ~] -.n)))))
+        =/  telo  |=(n=* ?@(n [%none ~] ?:(?=(%both -.n) ?@(+.n [%none ~] +>.n) ?:(?=([%none ~] n) n ?:(?=([%this ~] n) [%none ~] +.n)))))
+        =/  isno  |=(c=* ^-(? ?@(c !=(c &) &($(c -.c) $(c +.c)))))
+        =/  leaf  |=(n=* ^-(? |(?=(@ n) =([%none ~] n) =([%this ~] n))))
+        =/  shp
+          |=  [n=* d=*]
+          ^-  ?
+          ?:  (leaf n)  &
+          ?@  d  |
+          &($(n (hedo n), d -.d) $(n (telo n), d +.d))
+        =/  cov
+          |=  [n=* c=* d=*]
+          ^-  ?
+          ?:  (leaf n)  &
+          ?:  =(c &)  (shp n d)
+          ?@  c  |
+          ?:  (isno c)  |
+          &($(n (hedo n), c -.c, d ?@(d 0 -.d)) $(n (telo n), c +.c, d ?@(d 0 +.d)))
+        =/  frc
+          |=  [p=* n=* c=* d=*]
+          ^-  ?
+          ?:  |(?=(@ p) =([%none ~] p))  &
+          ?:  =([%this ~] p)  (cov n c d)
+          ?&  $(p (hedo p), n (hedo n), c ?@(c c -.c), d ?@(d 0 -.d))
+              $(p (telo p), n (telo n), c ?@(c c +.c), d ?@(d 0 +.d))
+          ==
+        [%xforced `@ux`(mug b) (frc u.pessimized need-new cape.less.b data.less.b)]
+'''
+
+
+def lib(brk, fall=None, forced=False):
     src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
 
     def ins(anchor, lines, after=False, sub=None):
@@ -734,6 +813,22 @@ def lib(brk):
          '          =='])
     ins('    =^  p=prod  cor  (poke %dire a.fin.b &)', ['    ~&  %xj'])
     ins('    =^  p=prod  cor  (poke %dire a.pole &)', ['    ~&  %xc'])
+    ins('    ?:  |(?=(~ req) dropping)  [[%next [[ned ~] ~ ~] [~ then.nex]] gen]',
+        ['    ~?  ?=(^ req)  [%xfall `@ux`(mug b) (lent req) dropping ?=(^ (~(get by call.cole.jets.long-ska) b))]'])
+    if forced:
+        ins('      =/  res=next-resolved  [%next [[ned.bak ~] ~ ~] ~ o]', FORCED.rstrip('\n').split('\n'))
+    if fall is not None:
+        ins('    =^  p=prod  cor  (poke %dire a.fin.b &)',
+            ['    ~?  (~(has in xset) (mug a.fin.b))  [%xjb `@ux`(mug a.fin.b) (xsteps (load s.fin.b) fol.a.fin.b)]'])
+        ins('++  eval-blob',
+            ['++  xset  ^-  (set @)  (silt `(list @)`~[%s])' % ' '.join(fall),
+             '++  xsteps',
+             '  |=  [s=* f=*]',
+             '  ^-  @ud',
+             '  =/  q  (xfnock s f 6.000)',
+             '  ?:  &(?=(~ r.q) =(0 u.q))  0',
+             '  (sub 6.000 u.q)',
+             '++  xfnock'] + XFNOCK.split('\n'))
     if brk:
         ins('    =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.fin.b)] ~ ~]', None,
             sub='    =/  regs-new=(map @uvre (unit *))  [[`@`0 `[(load s.fin.b) 0]] ~ ~]')
@@ -742,9 +837,9 @@ def lib(brk):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=()):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None):
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk))
+    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
     # the cases, one per `:-  %name`
     parts = re.split(r'(?m)^(?=      :-  %)', body)
@@ -759,7 +854,37 @@ def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, sk
     assert len(px) == 1, 'sets with different pools'
     drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop()).replace('PREHERE', pre)
     sk = ('?:  (~(has in (silt `(list @)`~[%s])) (mug b))  $(keys t.keys)\n' % ' '.join(skip)) if skip else ''
-    drv = drv.replace('HINTHERE', NOTR if notr else sk + HINT if hint else '')
+    drv = drv.replace('HINTHERE', NOTR if notr else FALLS if falls else sk + HINT if hint else '')
+    if known is not None:
+        # (track S5) the entry poked as `%full` pokes it: the subject KNOWN (`&+sub`), not `[| ~]`
+        assert drv.count('(ska-poke [[| ~] ') == 1
+        drv = drv.replace('(ska-poke [[| ~] ', '(ska-poke [[& %s] ' % known)
+    if fall is not None:
+        drv = drv.replace('HINTHERE', '')
+        drv = drv.replace('=/  cn=straight-out  p.pn\n',
+                          '?.  (~(has in (silt `(list @)`~[%s])) (mug b))  $(keys t.keys)\n=/  cn=straight-out  p.pn\n'
+                          % ' '.join(fall), 1)
+        assert drv.count('~&  %xn\n') == 1
+        drv = drv.replace('~&  %xn\n', '~&  [%xn (sub 6.000 u.ref) ?=(%0 -.a)]\n')
+        # the first four subjects follow the NEED (S4's `mkSub` of Glue/SoftContractPessCheck.lean):
+        # the bell's data where the sock knows, else the pessimized need's cells with a leaf of
+        # `0`, `1`, `[0 0]`, `[[0 0] 0]` at each `this`: they split, and a try on an atom leaf fails
+        old = '=/  s=*  (fill cape.less.b data.less.b idx (gth nh 1))\n'
+        assert drv.count(old) == 1
+        drv = drv.replace(old, MKSUB + '=/  s=*\n  ?:  (lth idx 4)\n'
+                          '    (mksub cape.less.b data.less.b need.cn (snag idx `(list *)`~[0 1 [0 0] [[0 0] 0]]))\n'
+                          '  (fill cape.less.b data.less.b idx (gth nh 1))\n')
+        # per bell: the ends of the OPTIMIZED n-ary straight that call the bell itself by subject;
+        # per need-shaped subject: whether it splits and whether the fuel-bounded Nock ends on it
+        drv = drv.replace('=/  cn=straight-out  p.pn\n', '=/  cn=straight-out  p.pn\n'
+                          '~&  [%xself `@ux`(mug b) (lent (skim ~(val by blocks.cn) |=(bl=blob-out ?&(?=(?(%jsp %jsf) -.fin.bl) =(a.fin.bl b)))))]\n', 1)
+        old = '=/  ref  (fnock s fol.b 6.000)\n'
+        assert drv.count(old) == 1
+        drv = drv.replace(old, old + '~?  (lth idx 4)  [%xs idx ?=(^ (split need.cn s)) !&(?=(~ r.ref) =(0 u.ref))]\n')
+        if fall_k is not None:
+            old = '=/  tot=@ud  ?:(=(0 nh) 1 np)\n'
+            assert drv.count(old) == 1
+            drv = drv.replace(old, '=/  tot=@ud  ?:(=(0 nh) 1 (min np %d))\n' % fall_k)
     open(os.path.join(out, 'ck.hoon'), 'w').write(hd + drv)
     print('%d cases' % len(parts))
 
@@ -882,6 +1007,107 @@ def summ_notr(path):
         print('  ', v[0], m, 'n-ary', v[2], 'mono', v[3])
 
 
+def first_eval(path):
+    """The lines of the first evaluation (the harness evaluates twice): up to the first %xdone."""
+    out = []
+    for l in open(path, errors='replace'):
+        l = l.rstrip('\n')
+        out.append(l)
+        if l.startswith('[%xdone'):
+            break
+    return out
+
+
+def summ_falls(path):
+    """--falls: the pessimized straights (`[%xpess ..]`) and those with a fall (`[%xfall ..]` with
+    `drop` false), one row per bell mug, with the hint flag of the key (`[%xfk ..]`)."""
+    pess, fall, hin, case, cur, frc = set(), {}, {}, {}, None, {}
+    for l in first_eval(path):
+        f = l.strip().strip('[]').split()
+        if l.startswith('[%xcase'):
+            cur = f[1]
+        elif l.startswith('[%xpess'):
+            pess.add(f[1])
+            case.setdefault(f[1], cur)
+        elif l.startswith('[%xfall'):
+            n, drop, ring = int(f[2].replace('.', '')), f[3] == '%.y', f[4] == '%.y'
+            if not drop and n > 0:
+                o = fall.get(f[1], (0, False))
+                fall[f[1]] = (max(o[0], n), o[1] or ring)
+            case.setdefault(f[1], cur)
+        elif l.startswith('[%xforced'):
+            frc[f[1]] = frc.get(f[1], True) and f[2] == '%.y'
+        elif l.startswith('[%xfk'):
+            hin.setdefault(f[2], f[3] == '%.y')
+            case.setdefault(f[2], f[1])
+    print('pessimized bells: %d; with a fall (tries, not dropping): %d' % (len(pess), len(fall)))
+    rows = {}
+    for m in pess | set(fall):
+        k = ('fall' if m in fall else 'no-fall', {True: 'hinted', False: 'hint-free', None: 'not-a-key'}[hin.get(m)])
+        rows[k] = rows.get(k, 0) + 1
+    for k in sorted(rows):
+        print('  %-8s %-10s %d' % (k[0], k[1], rows[k]))
+    live = [m for m in fall if frc.get(m) is False]
+    print('with a fall the sock does not force (a subject that fits the bell can fail a try): %d; forced: %d; '
+          'not checked: %d' % (len(live), len([m for m in fall if frc.get(m)]), len([m for m in fall if m not in frc])))
+    print('the bells with a fall (mug case tries ring hint forced):')
+    for m in sorted(fall, key=lambda m: (case.get(m) or '', m)):
+        print('%s %s tries %d %s %s %s%s' % (m, case.get(m), fall[m][0], '%jsf' if fall[m][1] else '%jsp',
+              {True: 'hinted', False: 'hint-free', None: 'not-a-key'}[hin.get(m)],
+              {True: 'forced', False: 'LIVE', None: '?'}[frc.get(m)], '' if m in pess else ' NOT-%xpess'))
+
+
+def summ_fall(path):
+    """--fall: per bell, the n-ary runs, those whose run takes the fall of +coerce-soft (an `%xjb` of
+    the bell itself with the steps of `[s fol.b]`), and of those the ones where +mink gave a
+    product (the others crash: +mink ends there too)."""
+    bells, order, cur, run, selfn = {}, [], None, None, {}
+    for l in first_eval(path):
+        f = l.strip().strip('[]').split()
+        if l.startswith('[%xself'):
+            selfn[f[1]] = int(f[2].replace('.', ''))
+        elif l.startswith('[%xs '):
+            bells[cur]['xs'].append((f[2] == '%.y', f[3] == '%.y'))
+        elif l.startswith('[%xb '):
+            cur = f[2]
+            bells[cur] = dict(case=f[1], n=0, fall=0, fallok=0, other=0, t=None, xs=[], holes=f[4])
+            order.append(cur)
+        elif l.startswith('[%xn '):
+            run = dict(steps=f[1], ok=f[2] == '%.y', fall=False, other=False)
+        elif l.startswith('[%xjb') and run is not None:
+            if f[1] == cur and f[2] == run['steps']:
+                run['fall'] = True
+            elif f[1] == cur:
+                run['other'] = True
+        elif l == '%xm':
+            run = None
+        elif l == '%xe' and run is not None:
+            d = bells[cur]
+            d['n'] += 1
+            d['fall'] += run['fall']
+            d['fallok'] += run['fall'] and run['ok']
+            d['other'] += run['other'] and not run['fall']
+            run = None
+        elif l.startswith('[%xt '):
+            bells[cur]['t'] = l
+    tot = [0, 0, 0, 0, 0]
+    print('mug case holes self-ends | n-ary runs  fall taken  of them a product  of them a crash | a self-call with '
+          'fewer steps only | need-shaped subjects: split, and +mink ends in 6,000 steps')
+    for m in order:
+        d = bells[m]
+        print('%s %s %s %s | %d %d %d %d | %d | %s%s' % (m, d['case'], d['holes'], selfn.get(m, '?'), d['n'], d['fall'],
+              d['fallok'], d['fall'] - d['fallok'], d['other'],
+              ' '.join('%s%s' % ('s' if a else '-', 'e' if b else '-') for a, b in d['xs']) or '-',
+              '' if d['t'] else ' UNFINISHED'))
+        tot[0] += 1
+        tot[1] += d['n']
+        tot[2] += d['fall']
+        tot[3] += d['fallok']
+        tot[4] += d['fall'] > 0
+    print('bells %d, n-ary runs %d, runs taking the fall %d (%d with a product), bells with such a run %d' % tuple(
+        tot[:1] + tot[1:4] + tot[4:]))
+
+
 def merge(paths):
     """--merge: the `--sum -v` rows of several runs, one per bell mug (a finished row wins)."""
     seen = {}
@@ -935,6 +1161,12 @@ if __name__ == '__main__':
     if sys.argv[1] == '--merge':
         merge(sys.argv[2:])
         sys.exit(0)
+    if sys.argv[1] == '--sum-falls':
+        summ_falls(sys.argv[2])
+        sys.exit(0)
+    if sys.argv[1] == '--sum-fall':
+        summ_fall(sys.argv[2])
+        sys.exit(0)
     if sys.argv[1] == '--sum-notr':
         summ_notr(sys.argv[2])
         sys.exit(0)
@@ -958,4 +1190,9 @@ if __name__ == '__main__':
     skip = ()
     if '--skip' in sys.argv:
         skip = [l.strip() for l in open(sys.argv[sys.argv.index('--skip') + 1]) if l.strip()]
-    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip)
+    fall = None
+    if '--fall' in sys.argv:
+        fall = [l.split()[0] for l in open(sys.argv[sys.argv.index('--fall') + 1]) if l.strip()]
+    fall_k = int(sys.argv[sys.argv.index('--fall-k') + 1]) if '--fall-k' in sys.argv else None
+    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip,
+        '--falls' in sys.argv, fall, fall_k, sys.argv[sys.argv.index('--known') + 1] if '--known' in sys.argv else None)
