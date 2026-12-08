@@ -1879,6 +1879,46 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TOP NARROWED: `LinkedLeft.softPess` / `.softHinted` ASK `BellContractAt` (OPTION A2 ADOPTED); THE DEFECT GUARDED ON
+  REAL CODE (track S6, 2026-12-09, continuation of S5, `reports-2026-12-09/track-S6.md`; 8088d5da .. a9984ff9).
+  `OracleFwdAt`, `ContractFwdAt`, `slackOf`, `BellContractAt` moved into `Ska/Contract.lean`; `Sound.dire_code` asks
+  `BellContractAt`; `interp_fwd_at` / `interp_fwd_of_at` replace `interp_fwd_step` / `interp_fwd` (`meek`, `weak` run
+  the interpreter at level `2 * (k + 1)`); `Sound` is the old `SoundAt` (`SoundAt`, `Sound.toAt`, `meek_of_soundAt`
+  gone: no copies).  THE TOP: `#check @full17_linked` identical; `#print LinkedLeft` differs in exactly the two fields
+  (and `LinkedLeft.mk`'s two arguments): `BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false
+  (ArP.optimize s)` -> `BellContractAt libP ...` (same arguments), WEAKER by `BellContract.toAt`; `core/` untouched.
+  Coordinator's decision under the standing rule (a pure narrowing).  WITNESS (`Glue/SoftContractFallsCheck.lean`,
+  `#guard`s, ~1 s; data `Glue/SoftContractFallsData.lean` from the new MANIFEST row `pessfalls`, `sccreal.py --pess
+  --falls`): at the compiler's own compiles of u4-8 `0x5a2.ae96` and u5-41 `0x4409.0a57` the model's pessimized finish
+  matches block for block (`pesOk`, `csOk` = 0), `fallOf` (S4's `fallR` over the record and the fill) holds before and
+  after the optimizer (a computable stand-in, not the pill's `ArP.optimize`: (E0) EXECUTED, not proved), under two
+  oracles; `+mink` crashes at fuel 11 / 5 and does not end with one less.  `softPess_of_leaves` / `softHinted_of_leaves`
+  take a `BellContractAt` raw leaf (`SoftOptLeaves`, `softOpt_contract`, `softField_of`, `softField_noTr` take a kind
+  `w : SoftK`); `bellContractAt_of_keeps` repeats `CompHypOf.bellContract_of_keeps` (merging needs A1).  Open: the raw
+  leaf of `softPess` at the live falls (S5's F1, C; F2, M).  Axioms [propext, Classical.choice, Quot.sound].
+- `MidJoinedTest` AND THE CORE'S RELAY CLAUSE PROVED (track O50o, 2026-12-09, continuation of O50n,
+  `reports-2026-12-09/track-O50o.md`; 53a2e736 .. 89a70e56).  `MidJoined` records the lost fact (the register through
+  `%mov` copies, new `MovReg`; the value; `k + 1 ≤ m`); `midJoinedTest_of`: `MidJoinedTest` from `MidGuardTest` and the
+  narrower `MidJoinedRest` (S; its guard case EXECUTED: the guard's join dominates every consumer, 86/86 on H, 190/190 on
+  E; its other cases as O50m's runs, every lost fact on `s0`, 110/110); `midJoined_guardEdge_at`.  `not_sskByp_tested`:
+  the core's join is no relay, so `MidCorePass` loses that clause (left: `¬ SskByp K` and no other side of `q` chains to
+  `K`; a COPY kid can be an empty hop block); `midSrcCopy_all` feeds `MidCopyRes` into `mid_src`'s `hC`; `MidCoreRes` /
+  `MidCopyRes` narrowed to the lost register.  Chain-end lemma for `MidSrcByp`: `sskChain_dom`, `sskChain_end_pred` (the
+  transport after the pass open).  `GuardEdge` KEEPS `Dom` (TESTED: kept dominators add 42 guard edges on 8,456 E-mode
+  maps, 0 on H); the proved `KeptDom` widening is kept as a patch (`scratch-2026-12-09/track-o50o/keptdom-widening.patch`),
+  not merged.  Axioms [propext, Classical.choice, Quot.sound].
+- THE GHOST LAW `Pd` AND THE FORK PATH'S `brn` IN THE CALCULUS (track C9w, 2026-12-09, `reports-2026-12-09/track-C9w.md`;
+  7e6f3263 .. f6cf88b5).  `KUStepsG` / `KUStepsGS` take a last parameter `Pd : Option (Γ → Nat → Γ) := none` (a function,
+  not U10's relation: `kurRG` keeps the caller's ghost across a run and `keepI_and` / `.or` work pointwise): `fork` gives
+  the pending element `pdG Pd γ rc` (`γ` at `none`); the new field `KUStepsGS.brn : PdOn Pd (..) := by exact trivial` is
+  the fork path's tail, back to the caller's `γ` with the test goal `this rc` (`brnK`: `brn` at `some f`, `tail` at
+  `none`); `sect` takes the start invariant through `PdStart` (the old premise at `none`).  Every consumer unchanged
+  (DI, DMO, prod, BodyFam, nonEmpty, `kuStepsGS_of`, DFG) except `.or` (`pdStart_or`; its `brn` from `Ka.tail`, `brnK`);
+  the calculus generic in `Pd` (`kurs_run`, `kurs_runCn`, the case lemmas, `kur_runH`, `.or`, `.toHr`, `ofLiftS`).
+  `RunCondAt` no longer blocked by the calculus (U's `CondFam` with `Pd := some (fun γ rc => rc :: γ)`, report 7.1).
+  `DISectCount`'s change NOT made (plan 7.2: `kur_frameX`, the induction at every extra potential, ~25 framed sub-runs;
+  CAVEAT to test first: its uniqueness clause with `GXD` at a rider of a `%pick` goal).  Axioms [propext,
+  Classical.choice, Quot.sound].
 - `DirFragDone` ASKED AT NO REAL COMPILE (track B23, 2026-12-09, continuation of B22, `reports-2026-12-09/track-B23.md`;
   6206c5db .. e45c91d3).  `Comp.nextG7_n4`: `%4` at flat flag-free goals (the sure part asks nothing), no premise
   (`closed0_n4` its instance); `collG` covers goals with entries (fronts proved, not vacuous); `NextAnn.half` takes a parked
