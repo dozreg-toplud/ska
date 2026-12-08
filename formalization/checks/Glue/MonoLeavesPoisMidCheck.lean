@@ -43,6 +43,12 @@ structure Snap where
   entry : Nat
   region : List Nat
   stk : List (Nat × Bool)
+  /-- The branch side (`some true`: the yes branch), the goal's target, `cond` at the start, the end state
+  (track H12, for `MonoLeavesPoisSectCheck`). -/
+  side : Option Bool := Option.none
+  tgt : Nat := 0
+  cond0 : FM (Nat × List Nat) := HoonMap.empty
+  gEnd : Option (Comp.Gen FM) := Option.none
 
 /-- `FM` with the log of snapshots, the stack of branch sides, and `rid ↦ rCond` (only the block map's
 copies are read). -/
@@ -78,8 +84,10 @@ def snapW (side : Option Bool) (r : CGoalL LS → List Nat → CM LM (NextL LS))
   let g := match side, region with
     | some b, rid :: _ => { g with blocks := { g.blocks with stk := (rid, b) :: g.blocks.stk } }
     | _, _ => g
+  let tgt := match goal with | CGoalL.next _ th => th.there | _ => 0
   (r goal region g).map fun (nex, g') =>
-    let sn : Snap := ⟨viewNow g', nex.th.there, region, g'.blocks.stk⟩
+    let gE : Comp.Gen FM := ⟨g'.re, g'.bo, g'.id, g'.drop, g'.blocks.m, g'.tags.m, g'.cond.m⟩
+    let sn : Snap := Snap.mk (viewNow g') nex.th.there region g'.blocks.stk side tgt g.cond.m (some gE)
     let stk := match side, region with | some _, _ :: _ => g'.blocks.stk.drop 1 | _, _ => g'.blocks.stk
     (nex, { g' with blocks := { g'.blocks with log := sn :: g'.blocks.log, stk := stk } })
 
@@ -263,8 +271,10 @@ def indeg0 (bl : List (Nat × Blob)) : List Nat :=
   let tg := bl.flatMap fun (_, b) => (Opt.getJmps b.fin).map (·.there)
   (bl.map (·.1)).filter fun o => !tg.contains o
 
-/-- One snapshot (`older`: the snapshots before it, newest first). -/
-def checkSnap (rids : List (Nat × Nat)) (older : List Snap) (sn : Snap) : List Nat :=
+/-- The candidate annotation at a snapshot (`older`: the snapshots before it, newest first): the entries
+(blocks no jump reaches) with their requirements, the least states, `ctx` and the guards. -/
+def annSnap (rids : List (Nat × Nat)) (older : List Snap) (sn : Snap) :
+    List Nat × (Nat → FactsL) × List St × List (Nat × FactsL) × GMap :=
   let bl := sn.view
   let req := fun e => if e == sn.entry then reqOf rids sn.stk else
     match older.find? (·.entry == e) with
@@ -273,6 +283,12 @@ def checkSnap (rids : List (Nat × Nat)) (older : List Snap) (sn : Snap) : List 
   let ents := indeg0 bl
   let sts := states.go bl (bl.length * 64 + 64) (ents.map fun e => (e, req e, [])) []
   let (ctxs, G) := annot bl sts
+  (ents, req, sts, ctxs, G)
+
+/-- One snapshot (`older`: the snapshots before it, newest first). -/
+def checkSnap (rids : List (Nat × Nat)) (older : List Snap) (sn : Snap) : List Nat :=
+  let bl := sn.view
+  let (ents, req, sts, ctxs, G) := annSnap rids older sn
   let ctx := fun o => (ctxs.lookup o).getD []
   let entBad := ents.countP fun e => !((ctx e).all fun (t, v) => getF (req e) t == some v)
   let noG := (verify bl sts ctxs {}).getD 1 0

@@ -637,19 +637,42 @@ theorem PoisBlk.ren_fixed {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd
   · simp only [if_neg hDj] at hbt ⊢
     exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e => e⟩
 
+/-- One block's conditions read only its body and its end, not its parameters. -/
+theorem PoisBlk.congr {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+    {F : BrFacts} {G : Nat → Nat → Bool → Prop} {b b' : Blob} (H : PoisBlk bl ctx gd F G b)
+    (hb : b'.body = b.body) (hf : b'.fin = b.fin) : PoisBlk bl ctx gd F G b' := by
+  obtain ⟨par', body', fin'⟩ := b'
+  simp only at hb hf
+  subst hb hf
+  exact ⟨H.body, H.fin, H.edgeCtx, H.edgeNone, H.edgeGuard⟩
+
 /-- **A renaming on a part `D` of the blocks closed under the jumps** (`+sect`'s re-pointing renames the blocks
-after the join, track H10 7.2(v)): the blocks of `D` with their facts and guards renamed by an injective `f`,
-the others kept; a block outside `D` that jumps into `D` meets its conditions in the new lookup (`hB`: by
-`PoisBlk.ren_fixed` when `f` fixes the interface of its targets; at `+sect`'s join it does not, the ends pass the
-new parameter).  `poisCtx_ren` is the case of every block. -/
-theorem poisCtx_ren_on {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+after the join, track H10 7.2(v)): the blocks of `D` keep their body and end renamed by an injective `f` (`hDb`;
+their parameters may change: `+sect`'s join gets new ones in front), their targets are renamed whole (`hDt`),
+with facts and guards renamed and the extra guards `XG` (`hX`: the block's conditions for them, given its renamed
+ones); the blocks outside keep their parameters (`hOp`), and those that changed or jump into `D` meet their
+conditions in the new lookup (`hB`: by `PoisBlk.ren_fixed` when `f` fixes the interface of their targets; at
+`+sect`'s join it does not, the ends pass the new parameters, `PoisBlk.sectEnd`).  `poisCtx_ren` is the case
+of every block. -/
+theorem poisCtx_ren_on {bl bl' : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
     {Rq : Nat → Option BrFacts} (h : PoisCtx bl Rq ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) {D : Nat → Prop}
-    [DecidablePred D] (hD : ∀ o b, D o → bl o = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there)
-    (hB : ∀ o b, ¬ D o → bl o = some b → (∃ j bo, (j, bo) ∈ edgeOuts b.fin ∧ D j.there) →
-      PoisBlk (renOn D bl fun o => (bl o).map (Comp.renBlob f)) (renOn D ctx fun o => renFacts f (ctx o))
-        (renOn D gd (renGd f gd)) (ctx o) (gd o) b) :
-    PoisCtx (renOn D bl fun o => (bl o).map (Comp.renBlob f)) (renOn D Rq fun o => (Rq o).map (renFacts f))
-      (renOn D ctx fun o => renFacts f (ctx o)) (renOn D gd (renGd f gd)) := by
+    [DecidablePred D] {XG : Nat → Nat → Nat → Bool → Prop}
+    (hD : ∀ o b, D o → bl o = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there)
+    (hDb : ∀ o b', D o → bl' o = some b' → ∃ b, bl o = some b ∧ b'.body = (Comp.renBlob f b).body ∧
+      b'.fin = (Comp.renBlob f b).fin)
+    (hDt : ∀ o b j bo, D o → bl o = some b → (j, bo) ∈ edgeOuts b.fin →
+      bl' j.there = (bl j.there).map (Comp.renBlob f))
+    (hOp : ∀ o b', ¬ D o → bl' o = some b' → ∃ b, bl o = some b ∧ b.par = b'.par)
+    (hX : ∀ o b', D o → bl' o = some b' →
+      PoisBlk bl' (renOn D ctx fun o => renFacts f (ctx o)) (renOn D gd fun o x t v => renGd f gd o x t v ∨ XG o x t v)
+        (renFacts f (ctx o)) (renG f (gd o)) b' →
+      PoisBlk bl' (renOn D ctx fun o => renFacts f (ctx o)) (renOn D gd fun o x t v => renGd f gd o x t v ∨ XG o x t v)
+        (renFacts f (ctx o)) (fun x t v => renG f (gd o) x t v ∨ XG o x t v) b')
+    (hB : ∀ o b', ¬ D o → bl' o = some b' → (bl o ≠ some b' ∨ ∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ D j.there) →
+      PoisBlk bl' (renOn D ctx fun o => renFacts f (ctx o)) (renOn D gd fun o x t v => renGd f gd o x t v ∨ XG o x t v)
+        (ctx o) (gd o) b') :
+    PoisCtx bl' (renOn D Rq fun o => (Rq o).map (renFacts f)) (renOn D ctx fun o => renFacts f (ctx o))
+      (renOn D gd fun o x t v => renGd f gd o x t v ∨ XG o x t v) := by
   refine ⟨fun o F e => ?_, fun o b' hb => ?_⟩
   · unfold renOn at e ⊢
     by_cases hDo : D o
@@ -660,21 +683,37 @@ theorem poisCtx_ren_on {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : 
       rw [(renF_renFacts hf F0).1]; exact h.start o F0 e0 s v hs
     · simp only [if_neg hDo] at e ⊢; exact h.start o F e
   by_cases hDo : D o
-  · have e1 : renOn D bl (fun o => (bl o).map (Comp.renBlob f)) o = (bl o).map (Comp.renBlob f) := if_pos hDo
-    have e2 : renOn D ctx (fun o => renFacts f (ctx o)) o = renFacts f (ctx o) := if_pos hDo
-    have e3 : renOn D gd (renGd f gd) o = renGd f gd o := if_pos hDo
-    rw [e1] at hb; rw [e2, e3]
-    obtain ⟨b, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
-    exact (h.blk o b hb0).ren hf fun j bo hj => by
-      have hD' := hD o b hDo hb0 j bo hj
-      unfold renOn; simp only [if_pos hD', and_self]
-  · have e1 : renOn D bl (fun o => (bl o).map (Comp.renBlob f)) o = bl o := if_neg hDo
-    have e2 : renOn D ctx (fun o => renFacts f (ctx o)) o = ctx o := if_neg hDo
-    have e3 : renOn D gd (renGd f gd) o = gd o := if_neg hDo
-    rw [e1] at hb; rw [e2, e3]
-    by_cases hj : ∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ D j.there
-    · exact hB o b' hDo hb hj
-    · exact (h.blk o b' hb).ren_fixed hf fun j bo hj' hDj => absurd ⟨j, bo, hj', hDj⟩ hj
+  · have e2 : renOn D ctx (fun o => renFacts f (ctx o)) o = renFacts f (ctx o) := if_pos hDo
+    have e3 : renOn D gd (fun o x t v => renGd f gd o x t v ∨ XG o x t v) o =
+        fun x t v => renG f (gd o) x t v ∨ XG o x t v := if_pos hDo
+    rw [e2, e3]
+    obtain ⟨b, hb0, eb, ef⟩ := hDb o b' hDo hb
+    refine hX o b' hDo hb (PoisBlk.congr (((h.blk o b hb0).ren (bl' := bl') (ctx' := renOn D ctx fun o => renFacts f (ctx o))
+      (gd' := renGd f gd) hf fun j bo hj => ?_).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_) eb ef)
+    · have hD' := hD o b hDo hb0 j bo hj
+      exact ⟨hDt o b j bo hDo hb0 hj, if_pos hD', rfl⟩
+    · refine ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun x t v e => ?_⟩
+      have hD' : D j.there := by
+        obtain ⟨j0, bo0, hj0, rfl, -⟩ := edgeOuts_renFin hj
+        exact hD o b hDo hb0 j0 bo0 hj0
+      show renOn D gd (fun o x t v => renGd f gd o x t v ∨ XG o x t v) j.there x t v
+      unfold renOn; rw [if_pos hD']; exact Or.inl e
+  · have e2 : renOn D ctx (fun o => renFacts f (ctx o)) o = ctx o := if_neg hDo
+    have e3 : renOn D gd (fun o x t v => renGd f gd o x t v ∨ XG o x t v) o = gd o := if_neg hDo
+    rw [e2, e3]
+    by_cases hc : bl o ≠ some b' ∨ ∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ D j.there
+    · exact hB o b' hDo hb hc
+    · have hb0 : bl o = some b' := Classical.byContradiction fun hn => hc (Or.inl hn)
+      have hnD : ∀ j bo, (j, bo) ∈ edgeOuts b'.fin → ¬ D j.there := fun j bo hj hDj => hc (Or.inr ⟨j, bo, hj, hDj⟩)
+      refine (h.blk o b' hb0).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_
+      have hDj := hnD j bo hj
+      obtain ⟨bt0, hbt0, ep⟩ := hOp j.there bt hDj hbt
+      refine ⟨⟨bt0, hbt0, ep⟩, ?_, ?_⟩
+      · show FactLe (renOn D ctx (fun o => renFacts f (ctx o)) j.there) (ctx j.there)
+        unfold renOn; rw [if_neg hDj]; exact fun _ _ e => e
+      · intro x t v e
+        show renOn D gd (fun o x t v => renGd f gd o x t v ∨ XG o x t v) j.there x t v
+        unfold renOn; rw [if_neg hDj]; exact e
 
 open Comp in
 theorem renFin_comp (f u : Nat → Nat) (fin : Termin) : renFin f (renFin u fin) = renFin (f ∘ u) fin := by
