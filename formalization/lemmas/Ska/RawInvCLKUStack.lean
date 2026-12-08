@@ -116,11 +116,15 @@ with.  Track U4: at any run kind `Rk` of the `%6` branches (`SixHist`; `runLCS2`
 whole-subject run on the unary side).  Track C9z: the switch `Sm` (implicit, fixed by the expected type; `false`
 at every caller so far, where `hsect` is the old premise): at `true` `hsect` also receives the measure `D`, the stack
 tie `TieD true R Gs D` and `GXD D` of the run's potential `softX Rq` and the two trees (the field's form at `true`,
-`KUStepsGS.sectK`). -/
+`KUStepsGS.sectK`).  Track C16 (O51w 3): `hsame` at any class `C` that the bundle's class gives (`hC`; by default `NCR`,
+`NCRh.ncr`, as before); at the switch `Ns = true` (implicit, fixed by the expected type) the bundle's class is the run's own
+steps (`SameStep`), so `hsame` may be at O51w's `NeuDF` (`dfGS_sameS`), `hC` from `SameStep m → NeuDF m` (the six
+`neuDF_*`). -/
 theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
     {Rk : SixRunK S Map} {Nw : Bool} {Sm : Bool}
     {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq (fun _ m => NCR m) False Nw)
+    {Ns : Bool} {C : ∀ α : Type, CM Map α → Prop}
+    (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq C False Nw)
     (hforl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
       ∀ (s : GenSf Map) x s', ForlAt o th s.g → liftS (Comp.forl r o) s = some (x, s') →
       DI ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] → DI ((CGoalL.next laz th, R, γ) :: Gs) s')
@@ -227,13 +231,15 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       ∀ (s : GenSf Map) x s', TailJ G b s.g → NewLab c s.g → EpilHist DI Rk c s →
       tailBondS (Map := Map) b c sur region s = some (x, s') →
       DI ((G, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ (ri ++ sarR (ofSure sur))) → DI ((x.goal, R, γ) :: Gs) s') :=
-      by exact trivial) : KUStepsGS S Map DI Rq Ck True Rk Nw true none Sm where
+      by exact trivial)
+    (hC : ∀ (α : Type) (m : CM Map α), NCRh true m Option.none false Option.none Ns → C α m := by exact fun _ _ h => NCRh.ncr h) :
+    KUStepsGS S Map DI Rq Ck True Rk Nw true none Sm (Ns := Ns) where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
   tail b sur rs G R γ Gs ri hb hj := keepI_ofGXl fun s x s' p e i gx =>
     htail b sur rs G R γ Gs hb hj s x s' p.1 (fun o q hq => (p.2 o q hq).elim (gx.2 q) id) e i
-  same Gs := (hsame Gs).toKUStepsI
-  sameS := hsame
+  same Gs := ((hsame Gs).weak hC id).toKUStepsI
+  sameS Gs := (hsame Gs).weak hC id
   forl r o laz th R γ Gs hn := keepI_ofGXl fun s x s' p e i gx => hforl r o laz th R γ Gs hn s x s' p e i gx
   collapse nex R γ Gs := fun s x s' p e i gx => hcollapse nex R γ Gs s x s' p e i (gxl_of_gxd gx)
   split nex R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hsplit nex R γ Gs hj s x s' p e i gx
