@@ -1902,6 +1902,15 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `ParkSix` GONE: THE LEAP RUNS PROVED UP TO THE COPY STEP; `RunG7` OVER A REGION PREFIX; `SixHead`'S TEST FIELD (track B32,
+  2026-12-09, continuation of B31, `reports-2026-12-09/track-B32.md`, written by the coordinator; 57cf1758 .. c935b6e1).  `RunG7` takes a
+  trailing `pre : List Nat := []` (`NextG7` the instance at `[]`, `KidG7` restated at `[rid]`); `SixHead` asks `NextGC0 lib N env P fc
+  c` (proved where `NextAnn.six` builds a head, `Glue.SixPart.nextGC0`; executed by BF3: excludes no head).  New
+  `Ska/CompGenLeapRun.lean`: `Comp.runG7_sixLeap` (the parked head whose first step is `+leap` in `RunG7 (fun _ => True)`: the rest
+  leaps no more, `leap_twice`, `passN_posL`, `sixNextLC_leap_none`, so no fuel induction; the rest by `+kerf`, phase S, `SixForkPark`
+  or `closed0_n6_ent`); `SubSure`, `needCut_rec_sub`, `lazyLeap_parkSub`.  `ParkSix` replaced by `SixLeapCopy` (C: only the copy step
+  of the leaping head, `Comp.LeapCopyG`; executed through the whole cons, 4,128 leap runs per env).  `rawNaryD_dirFrag` asks
+  `DirFragDone`, `SixLeapCopy`, `SixForkPark`.  Axioms [propext, Classical.choice, Quot.sound].
 - `FinNodeAsk` A THEOREM FROM THE RUN'S END AND `FinQuietAsk`; `DMOAsk.colT` NARROWED; THE MAP OF THE UNOWNED RUN FACTS (track W29,
   2026-12-09, `reports-2026-12-09/track-W29.md`; 485cfa98 .. abcec8cf).  `finNodeAsk_of (hend : MeanRunEnd) (hQ : FinQuietAsk) :
   FinNodeAsk` (`MI`'s tree clause at an entry bonded by `HeadNext` gives every case but a quiet node); `FinQuietAsk` (at a `%mean` key
