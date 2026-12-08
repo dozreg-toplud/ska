@@ -302,11 +302,11 @@ theorem softSt_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) 
     · exact Or.inl (h.ent q (List.mem_append_right _ hq))
 
 /-- **`+copy`** of the first rider into the goal: the merged tree's entries are the two trees' (`lab_copyL` at
-`EntOK`). -/
+`EntOK`).  Track C9p: at any registers `ri` (the half reads none; `softSt_copyAll` runs it from none). -/
 theorem softSt_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-    (hj : NoA first.th) :
+    (hj : NoA first.th) {ri : List Nat} :
     KeepI GenSf.g (AndI DI SoftSt ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz s.g ∧ LL second s.g)
-      (sarR first.laz ++ sarR second) (liftS (Map := Map) (copyL first second)) noD (fun _ => [])
+      ri (liftS (Map := Map) (copyL first second)) noD (fun _ => [])
       (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
   softSt_keepLift (nc_copyL (Map := Map) first second hj).fnj fun s x s' p e h => by
     have L := lab_copyL (Q := fun y => EntOK s y) (liftS_run e).1 p.1.1 p.2.1

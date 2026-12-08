@@ -7,7 +7,7 @@ import lemmas.Ska.DownParVSoftSt
 has to be carried by a family beside `DI`.  Here the product `AndI DI SoftSt` gets its bundle at `Nw = true`
 (`kuStepsGS_prod`): `DI`'s fields are the proved `di_*`; the `SoftSt` halves proved so far (`kuStepsIS_prod`,
 `softSt_copy`, `tail`, `split`, `into`, `hop`, `drop`, the combined call step `softSt_tailBond` with its `NewFree`
-from the run, `newFree_of_epilHist` at `PLFresh`, `softSt_leap`, `softSt_pastFork`) are plugged in, the separate `+soft-bond` steps are not asked
+from the run, `newFree_of_epilHist` at `PLFresh`, `softSt_leap`, `softSt_pastFork`, `softSt_copyAll`) are plugged in, the separate `+soft-bond` steps are not asked
 at `Nw = true`, `hrst` / `hck` at the cond ghost, and `+sect`'s `DI` half reads the soft clause off the product at
 the arm's start (`softAt_of`, `diSectCond_at`).  The `SoftSt` halves left are ONE named premise, `SoftStOpen`.
 `runEndDPV_prod` is `RunEndDPV` from it, with no `DISoftAt`.
@@ -54,10 +54,6 @@ structure SoftStOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
   lazyBound : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
       ∀ (s : GenSf Map) x s', LL nex.laz s.g → liftS (Comp.lazyBound nex region) s = some (x, s') →
       AndI DI SoftSt ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) → DI ((x.goal, R, γ) :: Gs) s' →
-      SoftSt ((x.goal, R, γ) :: Gs) s'
-  copyAll : ∀ (nex : NextL S) (bys : List (Lazy S)) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      ∀ (s : GenSf Map) x s', (LG nex.goal s.g ∧ ∀ b ∈ bys, LL b s.g) → liftS (copyAll nex bys) s = some (x, s') →
-      AndI DI SoftSt ((nex.goal, bys ++ R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz ++ bys.flatMap sarR) → DI ((x.goal, R, γ) :: Gs) s' →
       SoftSt ((x.goal, R, γ) :: Gs) s'
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)), ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) →
@@ -110,6 +106,33 @@ theorem andI_then {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs :
 
 theorem gxd_nil {g : Comp.Gen Map} : GXD noD g ([] ++ []) := gxd_of_gxl (by simp [GXl])
 
+/-- **`copyAll`'s `SoftSt` half** (track C9p): `+copy` of each rider in turn, `DI` after each by `di_copyL`
+(as `di_copyAllAux`), `SoftSt` by `softSt_copy`. -/
+theorem softSt_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
+    ∀ (bys : List (Lazy S)) (nex : NextL S) (s : GenSf Map) (x : NextL S) (s' : GenSf Map), NoA nex.th →
+      LL nex.laz s.g → (∀ b ∈ bys, LL b s.g) → liftS (copyAll nex bys) s = some (x, s') →
+      AndI DI SoftSt ((nex.goal, bys ++ R, γ) :: Gs) s → SoftSt ((x.goal, R, γ) :: Gs) s'
+  | [], nex, s, x, s', hn, hL, hB, e, D => by
+    obtain ⟨g', e', rfl⟩ := liftS_some e
+    simp only [copyAll, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact D.2
+  | b :: rest, nex, s, x, s', hn, hL, hB, e, D => by
+    obtain ⟨g', e', rfl⟩ := liftS_some e
+    simp only [copyAll] at e'
+    obtain ⟨nex1, g1, e1, e2⟩ := bind_some e'
+    have hbo : s.g.bo ≤ g1.bo := ((nc_copyL nex b hn).fnj s.g nex1 g1 D.1.rg.lab e1).1
+    have hLb := hB b (List.mem_cons_self ..)
+    have e1' : liftS (copyL nex b) s = some (nex1, ⟨g1, s.soft⟩) := by simp [liftS, e1]
+    have D1 := di_copyL nex b (rest ++ R) γ Gs hn s nex1 ⟨g1, s.soft⟩ ⟨hL, hLb⟩ e1' D.1
+    have S1 := softSt_copy (ri := []) nex b (rest ++ R) γ Gs hn s nex1 ⟨g1, s.soft⟩ ⟨hL, hLb⟩ e1' D gxd_nil D1
+    have hL1 := lab_copyL (Q := fun k => k < g1.bo) e1 hL.1 hLb.1 (fun y hy => Nat.lt_of_lt_of_le (hL.2 y hy) hbo)
+      (fun y hy => Nat.lt_of_lt_of_le (hLb.2 y hy) hbo)
+    exact softSt_copyAll R γ Gs rest nex1 ⟨g1, s.soft⟩ x ⟨g', s.soft⟩ (noA_copyL e1) hL1
+      (fun b' hb' => ⟨(hB b' (List.mem_cons_of_mem _ hb')).1,
+        fun y hy => Nat.lt_of_lt_of_le ((hB b' (List.mem_cons_of_mem _ hb')).2 y hy) hbo⟩)
+      (by simp [liftS, e2]) ⟨D1, S1⟩
+
 /-- **The product's bundle at `Nw = true`** (track C9p): `kuStepsGS_of` at `AndI DI SoftSt`, each field `DI`'s
 `di_*` paired with its `SoftSt` half; the open halves from `O`; `+sect`'s `DI` half from the soft clause off the
 product at the arm's start (`softAt_of`) and the cond fact `diSectCond_at` (the run facts `RunCondAt`,
@@ -131,7 +154,7 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
       andI_then (di_past cod nex nom region R γ Gs hj s x s' p e D.1 gx) (O.past cod nex nom region R γ Gs hj s x s' p e D gx))
     (hcopy := fun first second R γ Gs hj s x s' p e D gx =>
       andI_then (di_copy first second R γ Gs hj s x s' p e D.1 gx)
-        (softSt_copy first second R γ Gs hj s x s' p e D (gxd_of_gxl gx)))
+        (softSt_copy first second R γ Gs hj (ri := []) s x s' p e D gxd_nil))
     (htail := fun b sur rs G R γ Gs hb hj s o s' ht hr e D =>
       andI_then (di_tail b sur rs G R γ Gs hb hj s o s' ht hr e D.1)
         (softSt_tail b sur rs G R γ Gs [] (P := fun _ => True) hj s o s' trivial e D gxd_nil))
@@ -147,7 +170,7 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (hlazyBound := fun nex region R γ Gs hj s x s' p e D gx =>
       andI_then (di_lazyBound nex region R γ Gs hj s x s' p e D.1 gx) (O.lazyBound nex region R γ Gs hj s x s' p e D gx))
     (hcopyAll := fun nex bys R γ Gs hj s x s' p e D gx =>
-      andI_then (di_copyAll nex bys R γ Gs hj s x s' p e D.1 gx) (O.copyAll nex bys R γ Gs hj s x s' p e D gx))
+      ⟨di_copyAll nex bys R γ Gs hj s x s' p e D.1 gx, softSt_copyAll R γ Gs bys nex s x s' hj p.1 p.2 e D⟩)
     (hleaf := fun env sup nm goal region R γ Gs hn hg s x s' p e D gx =>
       andI_then (di_leaf env sup nm goal region R γ Gs hn hg s x s' p e D.1 gx)
         (O.leaf env sup nm goal region R γ Gs hn hg s x s' p e D gx))
@@ -198,6 +221,7 @@ theorem runEndDPV_prod [MapKeys Map] (γ0 : Comp.Gen Map) (hF : PLFresh S Map)
 
 #check @SoftStOpen
 #check @andI_then
+#check @softSt_copyAll
 #check @kuStepsGS_prod
 #print axioms kuStepsGS_prod
 #check @runEndDPV_prod
