@@ -470,6 +470,19 @@ theorem softSt_tailBond {Γ : Type} {Rq : Map SoftCall → List Nat} (b : Blob) 
       · exact up _ (S.ent q (by simp only [elEnt, List.mem_append]; exact Or.inr hq))
     · exact up _ (S.2 e' (List.mem_cons_of_mem _ he') q hq)
 
+/-- **The product's state bundle at `Nw = true`** (track C9o; `hsame` of `kuStepsGS_of` at `AndI DI SoftSt`): the
+neutral steps by `keepI_and` of `DI`'s (`di_same`) and `softSt_neutral`; `+forl`, `+soft-ask`, `+soft-bond`'s move
+under the flag `False`, and `+soft-new` asked of no entry at `Nw = true` (`NewReq`): the obstruction
+`not_kuStepsIS_softSt` is gone with the switch. -/
+theorem kuStepsIS_prod {Γ : Type} (Gs : List (GEl S Γ)) :
+    KUStepsIS S Map (AndI DI SoftSt Gs) (fun _ => []) (fun _ m => NCR m) False true where
+  neutral := fun hb h => keepI_and (F := fun _ => Gs) ((di_same Gs).neutral hb h) (softSt_neutral hb)
+  forl := fun h => h.elim
+  ask := fun h => h.elim
+  new := fun _ _ _ h => (h : False).elim
+  move := fun h => h.elim
+  pot := softPot_nil
+
 #check @gEnt
 #check @elEnt
 #check @EntOK
@@ -497,6 +510,8 @@ theorem softSt_tailBond {Γ : Type} {Rq : Map SoftCall → List Nat} (b : Blob) 
 #check @NewFree
 #check @softSt_tailBond
 #print axioms softSt_tailBond
+#check @kuStepsIS_prod
+#print axioms kuStepsIS_prod
 
 end Raw
 end SkaModel
