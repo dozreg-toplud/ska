@@ -1786,7 +1786,7 @@ theorem kurs_runCn {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat →
     cases goal with
     | next laz th =>
       refine kur_bind (kur_conseq (kur_addI (kurs_medeLS (kuStepsIS_true (Kg.sameS []).pot) ((Dx K).addD F) th k laz hgj.th)
-        (keepI_ofNoD (Kg.mede th k laz R γ Gs hgj.th))) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+        ((Kg.mede th k laz R γ Gs hgj.th).keep hT)) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
         (fun _ _ => Nat.le_refl _)) fun o => ?_
       exact kur_pure (fun _ _ => lg_ofSure _ _ _) fun y => by rw [kur_sarR_bunt]; exact Nat.le_refl _
     | pick z o =>

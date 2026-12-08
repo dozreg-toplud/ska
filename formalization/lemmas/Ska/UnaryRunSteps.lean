@@ -430,7 +430,7 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
     (Kg.softBond nex region R γ Gs hj)
   meanBond prol b subNed t aux region R γ Gs :=
     keepI_or (Ka.meanBond prol b subNed t aux region R γ Gs) (Kg.meanBond prol b subNed t aux region R γ Gs)
-  mede th som laz R γ Gs hth := keepI_or (Ka.mede th som laz R γ Gs hth) (Kg.mede th som laz R γ Gs hth)
+  mede th som laz R γ Gs hth := msAt_or (Ka.mede th som laz R γ Gs hth) (Kg.mede th som laz R γ Gs hth) hMs
   leap laz rest q r bys th R γ Gs s hl i :=
     i.imp (Ka.leap laz rest q r bys th R γ Gs s hl) (Kg.leap laz rest q r bys th R γ Gs s hl)
   drop laz th R γ Gs s hn i := i.imp (Ka.drop laz th R γ Gs s hn) (Kg.drop laz th R γ Gs s hn)
@@ -471,10 +471,11 @@ theorem liftS_ofGen {α : Type} (m : CM Map α) (g : Comp.Gen Map) : liftS m (Ge
 
 /-- **A soft step's `KeepI` read on `CM`** at the empty soft map, through a simulation. -/
 theorem keepI_ofSimS {α : Type} {I : GenSf Map → Prop} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CMS Map α}
-    {n : CM Map α} {le : Bool} {D : Comp.Gen Map → Nat → Nat} {J : α → GenSf Map → Prop}
-    (h : KeepI GenSf.g I (fun s => P s.g) ri m D (fun _ => []) J) (hs : SimS m n le) :
+    {n : CM Map α} {le : Bool} {D : Comp.Gen Map → Nat → Nat} {J : α → GenSf Map → Prop} {P' : GenSf Map → Prop}
+    (h : KeepI GenSf.g I P' ri m D (fun _ => []) J) (hs : SimS m n le)
+    (hp : ∀ g, P g → P' (GenSf.ofGen g) := by exact fun _ h => h) :
     KeepI id (fun g => I (GenSf.ofGen g)) P ri n D (fun _ => []) (fun x g => J x (GenSf.ofGen g)) :=
-  fun g x g' p e i gx => h (GenSf.ofGen g) x (GenSf.ofGen g') p (by
+  fun g x g' p e i gx => h (GenSf.ofGen g) x (GenSf.ofGen g') (hp g p) (by
     cases le
     · rw [hs g, e]; rfl
     · exact hs g (x, g') e) i gx

@@ -225,9 +225,11 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
       show kurT id _ _ _ (do let o ← medeL th k laz; pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S)) _ _ _ _ _
       refine kur_bind (kur_conseq (kur_addI (kur_conseq (((St K).addD F).mede th k laz) (P' := fun _ => True) (fun _ _ => trivial)
         (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
-        (keepI_ofNoD (keepI_ofSimS (P := fun _ => True) (Kg.mede th k laz R γ Gs hgj.th) (le := false) fun g =>
+        (keepI_ofSimS (P := fun _ => True) ((Kg.mede th k laz R γ Gs hgj.th).keepP (P' := fun s => ¬ SoftNE s) hT
+            (fun _ _ => trivial) fun q e s h => MsU.emp q e s h) (le := false) (fun g =>
           medeLS_lifts HoonMap.empty th k laz
-            (fun o => Compiler.lazyAll_of (fun o' _ => Or.inl (HoonMap.get_empty _)) o _) g)))
+            (fun o => Compiler.lazyAll_of (fun o' _ => Or.inl (HoonMap.get_empty _)) o _) g)
+          fun _ _ h => h rfl))
         (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun o => ?_
       exact kur_pure (fun _ _ => lg_ofSure _ _ _) fun y => by rw [kur_sarR_bunt]; exact Nat.le_refl _
     | pick z o =>

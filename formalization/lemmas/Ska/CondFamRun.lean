@@ -81,9 +81,9 @@ Track CU8 (CALC-MS): the record has a parameter `E`, the state fact of the run t
 the n-ary run; `fun s => ¬ SoftNE s` at the unary run, whose soft map is empty), and the bundle is at the calculus'
 switches `Sm = true`, `Dl = some keyDK`, `Ms = some E`: `kerf`, `lazyShut` (and `sect`) are asked at every measure
 under the stack tie above the floor `keyDK`.  A field proved at the empty soft map is asked only where `E s` and
-`SoftNE s`, so at the unary run it asks NOTHING: `kerf` (`condFam_kerfE`) and `lazyShut` (`condFam_lazyShutE`, with
-the history of its label) are in that form.  SIX fields are still asked at the unary run: `leaf`, `fork`,
-`colForl`, `colInc`, `mede`, `sect`. -/
+`SoftNE s`, so at the unary run it asks NOTHING: `kerf` (`condFam_kerfE`), `lazyShut` (`condFam_lazyShutE`, with
+the history of its label) and `mede` (`condFam_medeE`) are in that form.  FIVE fields are still asked at the unary
+run: `leaf`, `fork`, `colForl`, `colInc`, `sect`. -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S)
     (E : GenSf Map → Prop := fun _ => True) : Prop where
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
@@ -128,10 +128,12 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => E s ∧ SoftNE s ∧ LL nex.laz s.g)
       (sarR nex.laz) (kerfS (Map := Map) nex) D (softX fun _ => [])
       (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs))
+  /-- Track CU8 (CALC-MS): asked only where the soft map is NOT empty (at the empty one it is the theorem
+  `condFam_medeE`), at every measure under the stack tie. -/
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz)
-      (medeLS (Map := Map) th som laz) noD (softX fun _ => [])
+    NoA th → ∀ D : Comp.Gen Map → Nat → Nat, TieD (some (keyDK fun _ => false)) true R Gs D →
+    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => E s ∧ SoftNE s) (sarR laz)
+      (medeLS (Map := Map) th som laz) D (softX fun _ => [])
       (fun o => CondFam g0 rid laz0 ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs))
   /-- Track CU8 (CALC-MS): at the calculus' switch `Sm = true` and the floor `keyDK`: at every measure under the
   stack tie, with the two branch trees' registers in the potential and the count at the branch starts in the history
@@ -197,7 +199,10 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
     · exact condFam_kerfE (fun g y => Nat.le_trans (Nat.le_add_right _ _) (hT g y)) nex R γ Gs hn s x s' hs e i gx
   softBond := condFam_softBond
   meanBond := condFam_meanBond
-  mede := h.mede
+  mede th som laz R γ Gs hn D hT s x s' p e i gx := by
+    by_cases hs : SoftNE s
+    · exact h.mede th som laz R γ Gs hn D hT s x s' ⟨p.1, hs⟩ e i gx
+    · exact condFam_medeE (fun g y => Nat.le_trans (Nat.le_add_right _ _) (hT g y)) th som laz R γ Gs hn s x s' hs e i gx
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h2 i0 D hT _ :=
     h.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h2 i0 D hT
   leap _ _ _ _ _ _ _ _ _ _ hl i := condFam_leap hl i

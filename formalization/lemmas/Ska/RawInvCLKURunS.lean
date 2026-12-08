@@ -1837,8 +1837,10 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
     KeepI GenSf.g (I ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => NewOk Nw)
       (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))
+  /-- Track CU8 (CALC-MS): in `MsAt`'s form, as `kerf`. -/
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
-    KeepI GenSf.g (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz) (medeLS (Map := Map) th som laz) noD
+    MsAt Ms Dl Sm R Gs fun D =>
+    KeepI GenSf.g (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => SqSel Ms s True) (sarR laz) (medeLS (Map := Map) th som laz) D
       (softX Rq) (fun o => I ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs))
   /-- Track C9i: the ghosts record the branches' goals too (`Ck γ g c`), and the ends `+sect` joins are those
   goals' targets.  Track C9j (moved here from `KUStepsG`): `+sect` reads the arm's run since its start `s0`
