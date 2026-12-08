@@ -1935,6 +1935,23 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `RunCondAt` RESTATED WITH THE ORPHAN ALTERNATIVE, EVERY CONSUMER A THEOREM AGAIN; `pastFork` PROVED (track CU2,
+  2026-12-09 day, Fable; `reports-2026-12-09/track-CU2.md`; 85c41578, da3dc1b4).  EXECUTED before any proof (kept guard
+  `checks/Ska/SectCondOrph.lean`): the family-level clause after every step and at every sub-run boundary, adversarial
+  `sndD`: without the alternative 63 of 794 fail, with it 0 of 4760 in each of three forms (the last: undefined modulo
+  `unproxy`, DF1's `OrphA`).  `RunCondV` has a second alternative (a register made by the run, below the end's `re`,
+  defined in no block, not in the result's tree, not in the req registers); `RunCondAt` concludes it at
+  `some (reqPot s'.soft)` and takes `∀ y ∈ reqPot s.soft, y < s.g.re`; `CondSite` and `CondWhy` (third reason
+  `g0.re ≤ df ∧ Orph ..`) likewise; `sectCondOK_of_site`, `condSite_of_runsV`, `diSectCond_at`, `CondFam.runCondV`,
+  `gFam_condFam`, `condFam_leap` / `_drop` / `_neutral` / `_emit` / `_forl` at the restated statements.  NEW:
+  `RunCntAt` (`runCntAt_runLCS2`, `runCntAt_runKH`, `RunCntAt.frame`: an orphan stays one through a sub-run),
+  `Orph.keep` / `Orph.keepG` (one lemma for every step, from the step's count), `abbrev Orph` under `OrphA`.  FINDING:
+  with the orphan reason `same` at the classes `NCR` / `KC` is false as quantified (a step of the class may put a defining
+  op in front of an old block); cured by the switch `Ns = true`.  `condFam_pastFork`.  OPEN in `CondStepOpen` (both run
+  kinds): `split`, `into`, `pastIf`, `lazyBound`, `copyAll`, `leaf`, `fork`, `forkSure`, `hopJoin`, `inc`, `collapse`,
+  `lazyShut`, `kerf`, `softBond`, `meanBond`, `mede`, `sect`, `mono`, and `past`, `copy`, `tail` of `KUBinI` (track CU3).
+  Axioms [propext, Classical.choice, Quot.sound].
+
 - `DFStepOpen.ent` IS FALSE AT A REACHABLE STATE; `PesOpen` AND SEVEN FIELDS OF `SoftK1Facts` ARE THEOREMS (track DF1,
   2026-12-09 day, Fable; `reports-2026-12-09/track-DF1.md`; 714366aa .. f7ba24d2).  FINDING: a `%1 k` under `%pick y n`
   emits nothing and answers `%next` at `y` itself (the test is folded); `[7 p [1 k]]` then runs `p` at a top whose target
