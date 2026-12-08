@@ -513,6 +513,25 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
   · obtain ⟨i, hi⟩ := h
     exact ⟨i, defSite_of_get (hget o ho) hi⟩
 
+/-- **`pastFork`: `+past-fork` of the first rider keeps `CondFam`** (track CU2): the field `KUStepsG.pastFork`.  The
+state is kept; the wrapped rider has the old rider's sure need and, at every label, its entries' registers both ways
+(`pastFork_entries`, `tw_pastFork_entries`, DF1's `tw_elEs_rider`), so the stack's trees hold the same registers at every label. -/
+theorem condFam_pastFork (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S))
+    (γ : List Nat) (Gs : List (GEl S (List Nat))) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((G, laz :: R, γ) :: Gs)) (fun _ => True) []
+      (liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD (fun _ => [])
+      (fun l => CondFam g0 rid laz0 ((G, l :: R, γ) :: Gs)) := by
+  intro s l s' _ e hc _
+  obtain ⟨e1, hsf⟩ := liftS_run e
+  unfold liftO at e1
+  obtain ⟨l', hl, e2⟩ := Option.map_eq_some_iff.mp e1
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨rfl, hg⟩ := e2
+  have hw := tw_elEs_rider (G := G) (R := R) (γ := γ)
+    (tw_riderEs_congr (G := G) (pastFork_entries hl).1 (tw_pastFork_entries hl))
+  exact (hc.top (e' := (G, l' :: R, γ)) (fun z r h => (hw z r).mpr h) rfl (fun j hj => hj)
+    fun z r h => ⟨z, (hw z r).mp h⟩).ofG hg.symm fun y hy => hsf ▸ hy
+
 end Steps
 
 /-- **`DI` does not read the top's ghost** (track U14): `gFam_and` takes the ghost of its FIRST family and asks the
@@ -553,6 +572,8 @@ theorem gBlind_DI {Γ : Type} : GBlind (S := S) (Γ := Γ) (DI (Map := Map)) := 
 #check @condFam_hop
 #check @condFam_simpleNext
 #check @condFam_forl
+#check @condFam_pastFork
+#print axioms condFam_pastFork
 #print axioms condFam_emit
 #print axioms condFam_hop
 #print axioms condFam_simpleNext

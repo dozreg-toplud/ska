@@ -85,11 +85,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
     CondFam g0 rid laz0 ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
     CondFam g0 rid laz0 ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
-  pastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : List Nat)
-    (Gs : List (GEl S (List Nat))),
-    KeepI GenSf.g (CondFam g0 rid laz0 ((G, laz :: R, γ) :: Gs)) (fun _ => True) []
-      (liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S))) noD (fun _ => [])
-      (fun l => CondFam g0 rid laz0 ((G, l :: R, γ) :: Gs))
   /-- `%4`'s increment block from the collapse mark (C11's `inc`): as `tail`, it drops `G`'s tree (FALSE as
   quantified, U14 7.3). -/
   inc : ∀ (arg pro o : Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
@@ -142,7 +137,8 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 
 /-- **`CondFam`'s bundle at C11's switches** (track U12; track U15: at `Ac = some condPd`, `Nr = true`):
 `CondStepOpen`'s fields, and the proved ones: `same` / `sameS` (`kuStepsIS_condFam`), `brn` at `%pick`
-(`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`), the stack
+(`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`),
+`pastFork` (`condFam_pastFork`, track CU2), the stack
 laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`.  Track CU2: also at C16's switch `Ns = true`
 (`same` asks the run's own six neutral steps): with the orphan reason of `CondWhy` the class `NCR` and `KC` is not
 enough (a step of it may put a defining op in front of an old block). -/
@@ -171,7 +167,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   fork := h.fork
   forkSure := h.forkSure
   hopJoin := h.hopJoin
-  pastFork := h.pastFork
+  pastFork cod laz nom G R γ Gs := condFam_pastFork cod laz nom G R γ Gs
   rst {_ _ γ _} _ i := ⟨γ, i, trivial⟩
   ckAny _ _ γ := ⟨γ, trivial⟩
   inc := h.inc
