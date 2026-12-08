@@ -388,6 +388,9 @@ structure SectDesc (g g' : Comp.Gen Map) (rid o0e o1e : Nat) (cB cW : Map (Nat �
   hb1 : HoonMap.get g.blocks o1e = some b1
   hf1 : b1.fin = Termin.hop ⟨a1, jn⟩
   hbt : HoonMap.get g.blocks jn = some bt
+  h01 : o0e ≠ o1e
+  hj0 : o0e ≠ jn
+  hj1 : o1e ≠ jn
   blocks : ∀ k, HoonMap.get g'.blocks k =
     if k = o1e then some { b1 with fin := Termin.hop ⟨thX false ths ++ a1, jn⟩ }
     else if k = o0e then some { b0 with fin := Termin.hop ⟨thX true ths ++ a0, jn⟩ }
@@ -465,6 +468,9 @@ theorem sectThread_desc {g g' : Comp.Gen Map} {rid o0e o1e : Nat} {cB cW : Map (
     hb1 := hb1
     hf1 := hf1'
     hbt := hbt
+    h01 := h01
+    hj0 := hj0
+    hj1 := hj1
     blocks := fun k => by
       simp only [HoonMap.get_put, I2.blocks, I2.par, I2.x0, I2.x1, ht]
     le := I2.le
@@ -480,6 +486,230 @@ theorem sectThread_desc {g g' : Comp.Gen Map} {rid o0e o1e : Nat} {cB cW : Map (
       · refine Or.inr ⟨(HoonMapKeys.mem_keys _ k).mpr (by rw [e]; rfl), fun df' tag' hs' => ?_⟩
         obtain ⟨rfl, rfl⟩ := sectSel_uniq hs hs'
         exact e) hs }
+
+
+/-! ## The view after the threading -/
+
+/-- The view map of a `cond`: a proxy read as its definition (`PoisCtxKerf`'s). -/
+def vmap (c : Map (Nat × List Nat)) : Nat → Nat := fun r => if hasProxies c then unproxy c r else r
+
+theorem hasProxies_of_get {c : Map (Nat × List Nat)} {k : Nat} {v : Nat × List Nat} (h : HoonMap.get c k = some v) :
+    hasProxies c = true := by
+  unfold hasProxies
+  have hk : k ∈ HoonMapKeys.keys c := (HoonMapKeys.mem_keys c k).mpr (by rw [h]; rfl)
+  cases e : HoonMapKeys.keys c with
+  | nil => rw [e] at hk; exact absurd hk List.not_mem_nil
+  | cons x xs => rfl
+
+theorem hasProxies_congr {c c' : Map (Nat × List Nat)}
+    (h : ∀ k, (HoonMap.get c k).isSome = (HoonMap.get c' k).isSome) : hasProxies c = hasProxies c' := by
+  have key : ∀ {c c' : Map (Nat × List Nat)}, (∀ k, (HoonMap.get c k).isSome = (HoonMap.get c' k).isSome) →
+      hasProxies c = true → hasProxies c' = true := fun {c c'} h hc => by
+    unfold hasProxies at hc
+    cases e : HoonMapKeys.keys c with
+    | nil => rw [e] at hc; cases hc
+    | cons x xs =>
+      have hx : (HoonMap.get c x).isSome := (HoonMapKeys.mem_keys c x).mp (by rw [e]; exact List.mem_cons_self)
+      rw [h x] at hx
+      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hx
+      exact hasProxies_of_get hv
+  cases e : hasProxies c with
+  | true => exact (key h e).symm
+  | false =>
+    cases e' : hasProxies c' with
+    | true => rw [key (fun k => (h k).symm) e'] at e; cases e
+    | false => rfl
+
+theorem vmap_key {c : Map (Nat × List Nat)} {k df : Nat} {tag : List Nat} (h : HoonMap.get c k = some (df, tag)) :
+    vmap c k = df := by
+  simp only [vmap, hasProxies_of_get h, if_true, unproxy, h]
+
+theorem vmap_none {c : Map (Nat × List Nat)} {k : Nat} (h : HoonMap.get c k = Option.none) : vmap c k = k := by
+  unfold vmap unproxy; split <;> simp [h]
+
+/-- A threaded proxy's definition in `cond` (the no branch's proxies keep their definitions since `cW`). -/
+theorem sectSel_cond {c : Map (Nat × List Nat)} {rid : Nat} {cB cW : Map (Nat × List Nat)}
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get c k = some v) {k df : Nat} {tag : List Nat}
+    (h : SectSel c rid cB cW k df tag) : HoonMap.get c k = some (df, tag) := by
+  rcases h.1 with e | e
+  · exact (get_difM e).1
+  · exact hW k _ e
+
+section View
+variable {g g' : Comp.Gen Map} {rid o0e o1e : Nat} {cB cW : Map (Nat × List Nat)} {b0 b1 bt : Blob}
+  {a0 a1 : List (Option Nat)} {jn : Nat} {ths : List SectTh}
+
+theorem SectDesc.hasProxies (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v) :
+    hasProxies g'.cond = hasProxies g.cond :=
+  hasProxies_congr fun k => by
+    rcases d.cond k with e | ⟨tag, t, -, hs, e⟩
+    · rw [e]
+    · rw [e, sectSel_cond hW hs]; rfl
+
+/-- A register that is no threaded proxy keeps its view. -/
+theorem SectDesc.vmap_same (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v) {r : Nat}
+    (hr : ∀ df tag, ¬ SectSel g.cond rid cB cW r df tag) : vmap g'.cond r = vmap g.cond r := by
+  rcases d.cond r with e | ⟨tag, t, -, hs, -⟩
+  · simp only [vmap, unproxy, d.hasProxies hW, e]
+  · exact absurd hs (hr _ _)
+
+/-- A threaded proxy is viewed as its new parameter, which the swap gives its old view. -/
+theorem SectDesc.vmap_sel (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v) {r df : Nat} {tag : List Nat}
+    (hs : SectSel g.cond rid cB cW r df tag) : vmap g'.cond r = swapL ths (vmap g.cond r) := by
+  obtain ⟨t, ht, e1, e2⟩ := d.done r df tag hs
+  rw [vmap_key e2, vmap_key (sectSel_cond hW hs), ← e1, swapL_df d.ok ht]
+
+/-- A definition `+sect` threads is no proxy: its view stays. -/
+theorem SectDesc.vmap_df (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v)
+    (hdk : ∀ k df tag, SectSel g.cond rid cB cW k df tag → HoonMap.get g.cond df = Option.none)
+    {t : SectTh} (ht : t ∈ ths) : vmap g'.cond t.2.1 = t.2.1 := by
+  obtain ⟨k, tag, hs⟩ := sectSel_of_src (d.src t ht)
+  have e0 := hdk k _ tag hs
+  apply vmap_none
+  rcases d.cond t.2.1 with e | ⟨tag', t', -, hs', -⟩
+  · rw [e, e0]
+  · rw [sectSel_cond hW hs'] at e0; cases e0
+
+/-- A new parameter is no proxy: its view stays. -/
+theorem SectDesc.vmap_tn (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v)
+    (hck : ∀ k v, HoonMap.get g.cond k = some v → k < g.re) {t : SectTh} (ht : t ∈ ths) :
+    vmap g'.cond t.1 = t.1 := by
+  have hl := (d.rng t ht).2.1
+  apply vmap_none
+  rcases d.cond t.1 with e | ⟨tag', t', -, hs', -⟩
+  · rw [e]
+    cases e' : HoonMap.get g.cond t.1 with
+    | none => rfl
+    | some v => exact absurd (hck _ v e') (Nat.not_lt.mpr hl)
+  · exact absurd (hck _ _ (sectSel_cond hW hs')) (Nat.not_lt.mpr hl)
+
+theorem thX_map {w : Nat → Nat} (b : Bool) (h : ∀ t ∈ ths, w t.2.1 = t.2.1) :
+    (thX b ths).map (Option.map w) = thX b ths := by
+  simp only [thX, List.map_map]
+  apply List.map_congr_left
+  intro t ht
+  simp only [Function.comp]
+  split <;> simp [h t ht]
+
+/-- **The view after `+sect`'s threading** is `poisCtx_sect`'s lookup: the ends with the new arguments in front,
+the join renamed by the swap with the new parameters in front, the other blocks of `D` renamed by the swap,
+the rest unchanged.  State facts: the no branch's proxies keep their definitions since `cW` (`hW`), keys below
+`re` (`hck`), threaded definitions no proxies (`hdk`); no block outside `D` reads a threaded proxy (`hO`); a
+register of a block of `D` is a threaded proxy or its view is no threaded definition and below `re` (`hDin`);
+the join's parameters are no threaded proxies, their views no threaded definitions and below `re` (`hjp`). -/
+theorem sectView (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v)
+    (hck : ∀ k v, HoonMap.get g.cond k = some v → k < g.re)
+    (hdk : ∀ k df tag, SectSel g.cond rid cB cW k df tag → HoonMap.get g.cond df = Option.none)
+    {D : Nat → Prop} (h0D : ¬ D o0e) (h1D : ¬ D o1e) (hjD : D jn)
+    (hO : ∀ o b, ¬ D o → HoonMap.get g.blocks o = some b →
+      BlobIn (fun r => ∀ df tag, ¬ SectSel g.cond rid cB cW r df tag) b)
+    (hDin : ∀ o b, D o → HoonMap.get g.blocks o = some b → BlobIn (fun r => (∃ df tag, SectSel g.cond rid cB cW r df tag) ∨
+      ((∀ k df tag, SectSel g.cond rid cB cW k df tag → vmap g.cond r ≠ df) ∧ vmap g.cond r < g.re)) b)
+    (hjp : ∀ r ∈ bt.par, (∀ df tag, ¬ SectSel g.cond rid cB cW r df tag) ∧
+      (∀ k df tag, SectSel g.cond rid cB cW k df tag → vmap g.cond r ≠ df) ∧ vmap g.cond r < g.re) :
+    renView g'.blocks (vmap g'.cond) o0e =
+      some { renBlob (vmap g.cond) b0 with fin := Termin.hop ⟨thX true ths ++ a0.map (Option.map (vmap g.cond)), jn⟩ } ∧
+    renView g'.blocks (vmap g'.cond) o1e =
+      some { renBlob (vmap g.cond) b1 with fin := Termin.hop ⟨thX false ths ++ a1.map (Option.map (vmap g.cond)), jn⟩ } ∧
+    renView g'.blocks (vmap g'.cond) jn =
+      some { renBlob (swapL ths) (renBlob (vmap g.cond) bt) with par := thTns ths ++ (renBlob (vmap g.cond) bt).par } ∧
+    (∀ o, D o → o ≠ jn → renView g'.blocks (vmap g'.cond) o = (renView g.blocks (vmap g.cond) o).map (renBlob (swapL ths))) ∧
+    (∀ o, ¬ D o → o ≠ o0e → o ≠ o1e → renView g'.blocks (vmap g'.cond) o = renView g.blocks (vmap g.cond) o) := by
+  have hsame : ∀ r, (∀ df tag, ¬ SectSel g.cond rid cB cW r df tag) → vmap g'.cond r = vmap g.cond r :=
+    fun r hr => d.vmap_same hW hr
+  have hD : ∀ r, ((∃ df tag, SectSel g.cond rid cB cW r df tag) ∨
+      ((∀ k df tag, SectSel g.cond rid cB cW k df tag → vmap g.cond r ≠ df) ∧ vmap g.cond r < g.re)) →
+      vmap g'.cond r = (swapL ths ∘ vmap g.cond) r := fun r hr => by
+    by_cases hs : ∃ df tag, SectSel g.cond rid cB cW r df tag
+    · obtain ⟨df, tag, hs⟩ := hs
+      exact d.vmap_sel hW hs
+    · rcases hr with hr | ⟨hn, hl⟩
+      · exact absurd hr hs
+      rw [hsame r fun df tag h => hs ⟨df, tag, h⟩, Function.comp, swapL_out]
+      intro t ht
+      obtain ⟨k, tag, hk⟩ := sectSel_of_src (d.src t ht)
+      exact ⟨fun e => absurd (d.rng t ht).2.1 (Nat.not_le.mpr (e ▸ hl)), hn k _ tag hk⟩
+  -- the ends
+  have hend : ∀ (o : Nat) (b : Blob) (a : List (Option Nat)) (y : Bool), ¬ D o → HoonMap.get g.blocks o = some b →
+      b.fin = Termin.hop ⟨a, jn⟩ →
+      (some { b with fin := Termin.hop ⟨thX y ths ++ a, jn⟩ } : Option Blob).map (renBlob (vmap g'.cond)) =
+        some { renBlob (vmap g.cond) b with fin := Termin.hop ⟨thX y ths ++ a.map (Option.map (vmap g.cond)), jn⟩ } :=
+    fun o b a y hDo hb hf => by
+      have hc := renBlob_congr hsame (hO o b hDo hb)
+      have hp := congrArg Blob.par hc
+      have hbd := congrArg Blob.body hc
+      have hfn := congrArg Blob.fin hc
+      simp only [renBlob, hf, renFin, renJmp, Termin.hop.injEq, Jmp.mk.injEq, and_true] at hp hbd hfn
+      simp only [Option.map_some, renBlob, renFin, renJmp, List.map_append, hp, hbd, hfn,
+        thX_map y fun t ht => d.vmap_df hW hdk ht]
+  have hj0 := d.hj0
+  have hj1 := d.hj1
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · simp only [renView, d.blocks, if_neg d.h01, if_true]
+    exact hend o0e b0 a0 true h0D d.hb0 d.hf0
+  · simp only [renView, d.blocks, if_true]
+    exact hend o1e b1 a1 false h1D d.hb1 d.hf1
+  · simp only [renView, d.blocks, if_neg (Ne.symm hj1), if_neg (Ne.symm hj0), if_true, Option.map_some]
+    have hc := renBlob_congr hD (hDin jn bt hjD d.hbt)
+    rw [renBlob_comp, ← hc]
+    have htn : (thTns ths).map (vmap g'.cond) = thTns ths := by
+      simp only [thTns, List.map_map]
+      exact List.map_congr_left fun t ht => d.vmap_tn hW hck ht
+    have hpar : bt.par.map (vmap g'.cond) = bt.par.map (vmap g.cond) :=
+      List.map_congr_left fun r hr => hsame r (hjp r hr).1
+    simp only [renBlob, List.map_append, htn, hpar]
+  · intro o hDo hoj
+    have h0 : o ≠ o0e := fun e => h0D (e ▸ hDo)
+    have h1 : o ≠ o1e := fun e => h1D (e ▸ hDo)
+    simp only [renView, d.blocks, if_neg h0, if_neg h1, if_neg hoj, Option.map_map]
+    cases hb : HoonMap.get g.blocks o with
+    | none => rfl
+    | some b =>
+      simp only [Option.map_some, Function.comp, renBlob_comp]
+      exact congrArg some (renBlob_congr hD (hDin o b hDo hb))
+  · intro o hDo h0 h1
+    have hoj : o ≠ jn := fun e => hDo (e ▸ hjD)
+    simp only [renView, d.blocks, if_neg h0, if_neg h1, if_neg hoj]
+    cases hb : HoonMap.get g.blocks o with
+    | none => rfl
+    | some b => exact congrArg some (renBlob_congr hsame (hO o b hDo hb))
+
+/-- **The swap's side conditions** of `poisCtx_sect`, from `SectDesc` and the join's parameters (`hjp`). -/
+theorem SectDesc.swap (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hjp : ∀ r ∈ bt.par, (∀ k df tag, SectSel g.cond rid cB cW k df tag → vmap g.cond r ≠ df) ∧ vmap g.cond r < g.re) :
+    Comp.Inj (swapL ths) ∧ (thTns ths).Nodup ∧
+    (∀ r ∈ (renBlob (vmap g.cond) bt).par, swapL ths r = r) ∧
+    (∀ r ∈ thTns ths, r ∉ (renBlob (vmap g.cond) bt).par) ∧ (∀ r ∈ thTns ths, swapL ths r ≠ r) ∧
+    ∀ (y : Bool) x r, (x, some r) ∈ (thTns ths).zip (thX y ths) → swapL ths r = x := by
+  refine ⟨swapL_inj d.ok, swapOK_nodup d.ok, fun r hr => ?_, fun r hr hr' => ?_, fun r hr => ?_,
+    fun y x r hx => ?_⟩
+  · simp only [renBlob, List.mem_map] at hr
+    obtain ⟨p, hp, rfl⟩ := hr
+    apply swapL_out
+    intro t ht
+    obtain ⟨k, tag, hk⟩ := sectSel_of_src (d.src t ht)
+    exact ⟨fun e => absurd (d.rng t ht).2.1 (Nat.not_le.mpr (e ▸ (hjp p hp).2)), (hjp p hp).1 k _ tag hk⟩
+  · simp only [thTns, List.mem_map] at hr
+    obtain ⟨t, ht, rfl⟩ := hr
+    simp only [renBlob, List.mem_map] at hr'
+    obtain ⟨p, hp, e⟩ := hr'
+    exact absurd (d.rng t ht).2.1 (Nat.not_le.mpr (e ▸ (hjp p hp).2))
+  · simp only [thTns, List.mem_map] at hr
+    obtain ⟨t, ht, rfl⟩ := hr
+    rw [swapL_tn d.ok ht]
+    exact Nat.ne_of_lt (Nat.lt_of_lt_of_le (d.rng t ht).1 (d.rng t ht).2.1)
+  · obtain ⟨t, ht, rfl, e⟩ := mem_zip_thX hx
+    split at e
+    · cases e; exact swapL_df d.ok ht
+    · cases e
+
+end View
 
 end
 
