@@ -1935,6 +1935,16 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `softHinted`'S `br` LEAF: THE 12 FAILURES EXPLAINED, THE WEAKER BRACKET `TrimBrE` (track SH1, 2026-12-09,
+  `reports-2026-12-09/track-SH1.md`, written by the coordinator; 56ea5c0d .. e6012092).  All 12 straights fail at the join of
+  the deferred `%mean` that `+soft-emit` emits (plain side `%hmp a v`, a `%defer` key; fail side `%hdp %mean rub`; epilogue
+  `brz f` to `%hme a v` / `%hde %mean rum`): path-sensitive with keys as registers still fails at 5 (165, 550, 591, 867, 984),
+  with keys' registers as values at none of 1,076 (`tools/hoon/softhintbr.py`).  New `Glue/SoftHintBr.lean`: `TrimBrE E` (hint
+  ops of `E`'s keys read as keyless `%hunk` frames), `trimBrE_false` (`TrimBr` at `E = ∅`), `trimBrE_mono`,
+  `trimBrE_of_trimBr`, `keptW`, `BrW`, `brW_of_trimBr`, `trim_keeps_brW`, `trimKeepsBr_of_E`.  EXECUTED
+  `checks/Glue/SoftHintBrCheck.lean` (13 s): `TrimBrE` at `keptW` at every trim call inside the model's `+optimize`.  ONE
+  premise left: `TrimKeepsBrE` (`trim_keeps` / `trimWalk_safe` with `E` on `brOp`, in `Ska/OptTrim*`).  Route for the S line:
+  `SoftOptLeaves.br` becomes `BrW` (report 7).  Axioms [propext, Classical.choice, Quot.sound].
 - THE UNARY RUN AT EVERY CALCULUS PARAMETER; THE SWITCH `Ns` (track C16, 2026-12-09, continuation of C15,
   `reports-2026-12-09/track-C16.md`; 42f01076 .. 991b6140).  `kur_runHAdd` (the unary run lemmas) at every `Op`, `Hg`, `Ac`,
   `Nr`, `Dl`, `Fl` as `kurs_runCn` is, under `[OpBase true Op] [HintOk Op Hg] [DLo Dl Df] [FlInh Fr Fl]` (instances at the
