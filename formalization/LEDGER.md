@@ -1935,6 +1935,21 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE PREMISE `DISectDefs` IS DELETED; `CondStepOpen.mono` PROVED (track CU7, 2026-12-09 night, Fable;
+  `reports-2026-12-09/track-CU7.md`; 8b44170f .. a7da41a6).  `RunGlobals.cnt` and `UnaryDIOpen.cnt` are gone with the
+  definition: the DI side runs at `dFam_keyDK` with the floor `keyDK` (commit A), the stack tie counts the stack above
+  the floor (CALC-TIE: `TieD Dl`, `gxd_tieF`), so `sectCnt_at` / `sectCnt_of_slots` have no premise; the req source
+  clause of the old premise is `MI.out`, asked in `+sect`'s pre (`Sq`) and given by `kuStepsGS_DMO` (the existing
+  premise `RunGlobals.ask`, not widened).  `RunGlobals` asks `rc`, `ask`, `mid`; `UnaryDIOpen` asks `rc` only.
+  `RunCondAt` STARTS FROM THE CALCULUS' POTENTIAL `GXD (keyDK fun _ => false) s.g (reqPot s.soft ++ sarR laz)` (commit
+  C), and both consumers (`diSectCond_at` in `kuStepsGS_prod` and in `kuStepsGS_DI`) give it by theorem.  `mono`
+  left the bundle (`monoKeep_condFam`, `Ska/CondFamMono.lean`; `MonoKeep` has a floor `Ml`).  OPEN in `CondStepOpen`
+  (8): `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`.  WHAT THEY NEED: at a soft map with
+  keys `+soft-ask` moves a tree register into a `req` and the first reason of `CondWhy` is lost (`lazyShut`, `kerf`,
+  `mede`, `colForl`, `colInc`); linearity at the fields that sit in `KUStepsG` (`leaf`, `fork`: the full CALC-MEAS);
+  the path lemma of `+insert-hop` (`fork`).  At the UNARY run every field is read at an empty soft map
+  (`condFam_kerfU`), so `runCondAt_runKH` needs only linearity and the path lemma (track CU8).  Axioms [propext,
+  Classical.choice, Quot.sound].
 - TWO FALSE PARTS OF `DFStepOpen` FOUND BY EXECUTION AND REPAIRED; NO FIELD LEFT THE BUNDLE (track DF5, 2026-12-09
   night, Fable; `reports-2026-12-09/track-DF5.md`; 78a9f3a4, 6930e9d6).  EXECUTED (registered compiles, 396 witnesses,
   1500 random nomms): `PickDrop` FALSE at 1400 of 2652 folded `%pick` tests (`[6 [1 0] [0 2] [0 3]]`), so the field
