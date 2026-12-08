@@ -320,7 +320,10 @@ relays a test jump's rewrite passes are unreachable after under `NoLti` and the 
 narrows `Opt.MidSrcByp`'s first clause the same way.  Track O50r: the map before also has the arity of its jumps
 (`ArityOK`, `StInv`'s field: every pass of the structural loop keeps `StInv`, so `rawLevelOneReads_of_pass` gives it at
 every middle step); with it and `NoLti` (`TotInv`'s) the reachable chain relays are gone from `Opt.MidGuardRelay` and
-`Opt.MidSrcByp` (their users `Opt.midGuardTest_of`, `Opt.mid_src` take both). -/
+`Opt.MidSrcByp` (their users `Opt.midGuardTest_of`, `Opt.mid_src` take both); `Opt.MidSrcByp`'s first clause is gone
+by the STRUCTURAL FACT `Opt.MidRelayStop` (a relay at which the rewrite of a test side stops dominates no other block;
+executed on the registered corpus, `Opt.mid_relay_side`); `Opt.MidCorePass` asks its joined clause at the end of every
+kid's chain, so `Opt.MidGuardRelay` asks a relay end only (tested: 0 of 387 relay-kid guard cores on O50j's steps). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → ArityOK bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
