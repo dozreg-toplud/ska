@@ -264,6 +264,33 @@ theorem LiveK.notK {bl : Map Blob} {K : Nat → Nat → Prop} {k r : Nat} (h : L
 
 /-! ## Liveness at old labels across ops put in front, both ways -/
 
+/-- **Reach avoiding `A`** (track O51j): a path from `x` to `k`, possibly empty, none of whose labels (`x` and `k`
+included) has `A`. -/
+inductive RAv (bl : Map Blob) (A : Nat → Prop) : Nat → Nat → Prop
+  | refl {x : Nat} : ¬ A x → RAv bl A x x
+  | step {x k : Nat} {b : Blob} {j : Jmp} : HoonMap.get bl x = some b → j ∈ getJmps b.fin → ¬ A x →
+      RAv bl A j.there k → RAv bl A x k
+
+/-- **Reach (avoiding) reads the blocks' ends only**: blocks with ops after their bodies (`Post`) reach the
+same labels. -/
+theorem RAv.of_post {V : Nat → List Pole} {bl bl' : Map Blob} (hp : Post V bl bl') {A : Nat → Prop} {x k : Nat}
+    (h : RAv bl' A x k) : RAv bl A x k := by
+  induction h with
+  | refl ha => exact RAv.refl ha
+  | step hb hj ha _ ih =>
+    rw [hp] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    exact RAv.step hb0 hj ha ih
+
+theorem RFrom.of_post {V : Nat → List Pole} {bl bl' : Map Blob} (hp : Post V bl bl') {x k : Nat}
+    (h : RFrom bl' x k) : RFrom bl x k := by
+  induction h with
+  | refl => exact RFrom.refl _
+  | step hb hj _ ih =>
+    rw [hp] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    exact RFrom.step hb0 hj ih
+
 /-- **Forward** (track O51d; track O51i: the virtual ops may change): a register live at an old label
 `x < bo` in the augmented blocks `bl'` (the blocks `bl0` with the virtual ops `Vn x` after the body and the
 ops `F x` in front) with the kills `K'` is live in the augmented blocks `bl` (`bl0` with `Vo x` after the
@@ -273,11 +300,14 @@ every block that jumps there, `hN`).  Premises: the ops in front read first only
 (`hrd`), `Vn` reads first what `Vo` does or what the ops in front define, and defines more (`hVr`, `hVd`),
 the pseudo-definitions `ks` of a `P` register are among `ks'`, and `K` kills a `P` register only where `K'`
 does, the augmented ops in front define it (track O51f: a step that moves a tree register into the ops in
-front), or `N` holds. -/
+front), or `N` holds.  Track O51j: the ops in front and the new virtual ops may also read first an EXEMPT
+register (`E x z`, `+kern`'s proxy of the new tree's register at a walked label); then (third and fourth
+alternatives) the walk from `x` meets a stop label `t` (`A t`, where it is live) or reaches an exempt read
+avoiding the stop labels and the kills (`RAv`).  The old statement is the instance `E := False`. -/
 theorem liveK_neu_fwd {bo : Nat} {bl0 bl bl' : Map Blob} {F Vo Vn : Nat → List Pole} {ks ks' : Nat → List Nat}
-    {K K' N : Nat → Nat → Prop} {P : Nat → Prop} (hB0 : Post Vo bl0 bl)
+    {K K' N : Nat → Nat → Prop} {P : Nat → Prop} {E : Nat → Nat → Prop} {A : Nat → Prop} (hB0 : Post Vo bl0 bl)
     (hB : ∀ x, x < bo → HoonMap.get bl' x = (HoonMap.get bl0 x).map fun b => pre (F x) (post (Vn x) b))
-    (hVr : ∀ x z, OpsRF (augOps ks' (Vn x)) z → OpsRF (augOps ks' (Vo x)) z ∨ z ∈ defsOf (F x))
+    (hVr : ∀ x z, OpsRF (augOps ks' (Vn x)) z → OpsRF (augOps ks' (Vo x)) z ∨ z ∈ defsOf (F x) ∨ E x z)
     (hVd : ∀ x z, z ∈ defsOf (augOps ks' (Vo x)) → z ∈ defsOf (augOps ks' (Vn x)))
     (hj : ∀ x b j, HoonMap.get bl x = some b → j ∈ getJmps b.fin → j.there < bo)
     (hP : ∀ x b z, HoonMap.get bl x = some b → BlockRF b z ∨ z ∈ blockDefs b → P z)
@@ -285,12 +315,22 @@ theorem liveK_neu_fwd {bo : Nat} {bl0 bl bl' : Map Blob} {F Vo Vn : Nat → List
     (hK : ∀ x z, P z → K x z → K' x z ∨ z ∈ defsOf (augOps ks' (F x)) ∨ N x z)
     (hN : ∀ x z y b j, N x z → HoonMap.get bl' y = some b → j ∈ getJmps b.fin → j.there = x →
       z ∈ blockDefs (augBlob ks' b))
-    (hrd : ∀ x z, OpsRF (F x) z → K' x z) {x z : Nat}
+    (hrd : ∀ x z, OpsRF (F x) z → K' x z ∨ E x z) {x z : Nat}
     (h : LiveK (mapVals (augBlob ks') bl') K' x z) :
-    x < bo → (LiveK (mapVals (augBlob ks) bl) K x z ∧ P z) ∨ N x z := by
+    x < bo → (LiveK (mapVals (augBlob ks) bl) K x z ∧ P z) ∨ N x z ∨
+      (∃ t k, A t ∧ E k z ∧ RFrom bl' x t ∧ LiveK (mapVals (augBlob ks') bl') K' t z) ∨
+      ∃ k, E k z ∧ RAv bl' (fun y => A y ∨ K' y z) x k := by
+  -- an exempt read at the label itself: there, or the stop label `x`
+  have exHere : ∀ {x r : Nat}, LiveK (mapVals (augBlob ks') bl') K' x r → E x r →
+      (∃ t k, A t ∧ E k r ∧ RFrom bl' x t ∧ LiveK (mapVals (augBlob ks') bl') K' t r) ∨
+        ∃ k, E k r ∧ RAv bl' (fun y => A y ∨ K' y r) x k := fun {x r} hl he => by
+    by_cases ha : A x
+    · exact Or.inl ⟨x, x, ha, he, RFrom.refl x, hl⟩
+    · exact Or.inr ⟨x, he, RAv.refl fun h => h.elim ha hl.notK⟩
   induction h with
   | @here x b r hb hr hk =>
     intro hx
+    have hL : LiveK (mapVals (augBlob ks') bl') K' x r := LiveK.here hb hr hk
     rw [get_mapVals, hB x hx] at hb
     cases hb0 : HoonMap.get bl0 x with
     | none => rw [hb0] at hb; cases hb
@@ -298,9 +338,11 @@ theorem liveK_neu_fwd {bo : Nat} {bl0 bl bl' : Map Blob} {F Vo Vn : Nat → List
       rw [hb0] at hb; cases hb
       have hbo : HoonMap.get bl x = some (post (Vo x) b0) := by rw [hB0 x, hb0]; rfl
       rcases blockRF_aug_pre_inv hr with hr | ⟨hnd, hr⟩
-      · exact absurd (hrd x r hr) hk
+      · rcases hrd x r hr with e | e
+        · exact absurd e hk
+        · exact Or.inr (Or.inr (exHere hL e))
       · rw [augBlob_post] at hr
-        rcases blockRF_post_back (hVr x r) (hVd x r) hr with hr | hr
+        rcases blockRF_post_back (hVr x r) (hVd x r) hr with hr | hr | hr
         · rw [← augBlob_post] at hr
           have hr1 := blockRF_aug_mono (ks := ks') (ks' := ks)
             (fun w hw hz => hks w r (hP x _ w hbo (Or.inr hw)) hz) hr
@@ -309,19 +351,23 @@ theorem liveK_neu_fwd {bo : Nat} {bl0 bl bl' : Map Blob} {F Vo Vn : Nat → List
           · rcases hK x r hPr hKx with e | e | e
             · exact absurd e hk
             · exact absurd e hnd
-            · exact Or.inr e
+            · exact Or.inr (Or.inl e)
           · exact Or.inl ⟨LiveK.here (by rw [get_mapVals, hbo]; rfl) hr1 hKx, hPr⟩
         · exact absurd ((mem_defsOf_augOps_iff _).mpr (Or.inl hr)) hnd
-  | @next x b j r hb hjm _ hd hk ih =>
+        · exact Or.inr (Or.inr (exHere hL hr))
+  | @next x b j r hb hjm hl' hd hk ih =>
     intro hx
+    have hL : LiveK (mapVals (augBlob ks') bl') K' x r := LiveK.next hb hjm hl' hd hk
     rw [get_mapVals, hB x hx] at hb
     cases hb0 : HoonMap.get bl0 x with
     | none => rw [hb0] at hb; cases hb
     | some b0 =>
       rw [hb0] at hb; cases hb
       have hbo : HoonMap.get bl x = some (post (Vo x) b0) := by rw [hB0 x, hb0]; rfl
+      have hraw : HoonMap.get bl' x = some (pre (F x) (post (Vn x) b0)) := by rw [hB x hx, hb0]; rfl
+      have hjr : j ∈ getJmps (pre (F x) (post (Vn x) b0)).fin := hjm
       have hjm' : j ∈ getJmps (post (Vo x) b0).fin := hjm
-      rcases ih (hj x _ j hbo hjm') with ⟨hl, hPr⟩ | hn
+      rcases ih (hj x _ j hbo hjm') with ⟨hl, hPr⟩ | hn | ⟨t, k, ha, he, hrt, hlt⟩ | ⟨k, he, hav⟩
       · have hnd : r ∉ blockDefs (augBlob ks (post (Vo x) b0)) := fun hm => by
           have hm1 := blockDefs_aug_mono (ks := ks') (ks' := ks)
             (fun w hw hz => hks w r (hP x _ w hbo (Or.inr hw)) hz) hm
@@ -332,9 +378,13 @@ theorem liveK_neu_fwd {bo : Nat} {bl0 bl bl' : Map Blob} {F Vo Vn : Nat → List
         · rcases hK x r hPr hKx with e | e | e
           · exact absurd e hk
           · exact absurd (mem_blockDefs_aug_pre.mpr (Or.inr e)) hd
-          · exact Or.inr e
+          · exact Or.inr (Or.inl e)
         · exact Or.inl ⟨LiveK.next (b := augBlob ks (post (Vo x) b0)) (by rw [get_mapVals, hbo]; rfl) hjm hl hnd hKx, hPr⟩
       · exact absurd (hN _ r x (pre (F x) (post (Vn x) b0)) j hn (by rw [hB x hx, hb0]; rfl) hjm rfl) hd
+      · exact Or.inr (Or.inr (Or.inl ⟨t, k, ha, he, RFrom.step hraw hjr hrt, hlt⟩))
+      · by_cases ha : A x
+        · exact Or.inr (Or.inr (Or.inl ⟨x, k, ha, he, RFrom.refl x, hL⟩))
+        · exact Or.inr (Or.inr (Or.inr ⟨k, he, RAv.step hraw hjr (fun h => h.elim ha hk) hav⟩))
 
 /-- **Backward** (track O51d; track O51i: the virtual ops may change): a register `z` live in the
 augmented blocks `bl` (`bl0` with `Vo x` after the body) with the kills `K` is live in the augmented blocks
@@ -741,8 +791,11 @@ targets `T`, with the ops `F k` put in front of the block at every old label `k`
   the new stack's tree there, `V'`: the walk's node clause covers the fresh proxy keys and sources `F k`
   reads; track O51f: `V'` is `V` at a step that keeps the stack);
 * (N5) `jmp`: every jump of a block from the old `bo` on targets a label from the old `bo` on or a target
-  of the stack (with `FreshNJ` and `JmpLt`, no old label reaches a new block). -/
-structure DFNeu (V V' : Nat → List Nat) (T : Nat → Prop) (F : Nat → List Pole) (g g' : Comp.Gen Map) : Prop where
+  of the stack (with `FreshNJ` and `JmpLt`, no old label reaches a new block).
+Track O51j: (N4) may also be an EXEMPT read `E k z` (`+kern`'s proxy at a walked label `k`, whose original the
+new tree kills only at the kerf's hop); `dfG_neutral` then asks `CandC`.  The old statement is `E := False`. -/
+structure DFNeu (V V' : Nat → List Nat) (T : Nat → Prop) (F : Nat → List Pole) (g g' : Comp.Gen Map)
+    (E : Nat → Nat → Prop) : Prop where
   bo : g.bo ≤ g'.bo
   re : g.re ≤ g'.re
   body : ∀ k, k < g.bo → HoonMap.get g'.blocks k = (HoonMap.get g.blocks k).map (pre (F k))
@@ -751,7 +804,7 @@ structure DFNeu (V V' : Nat → List Nat) (T : Nat → Prop) (F : Nat → List P
   frontDef : ∀ k d, d ∈ defsOf (F k) → ((g.re ≤ d ∧ d < g'.re) ∨ d ∈ V k) ∧ unproxy g'.cond d = d
   key : ∀ r, HoonMap.get g'.cond r ≠ HoonMap.get g.cond r →
     g.re ≤ r ∧ r < g'.re ∧ HoonMap.get g.cond r = Option.none
-  read : ∀ k z, OpsRF (F k) z → unproxy g'.cond z ∈ V' k
+  read : ∀ k z, OpsRF (F k) z → unproxy g'.cond z ∈ V' k ∨ E k z
   jmp : ∀ k b, g.bo ≤ k → HoonMap.get g'.blocks k = some b → ∀ j ∈ getJmps b.fin, g.bo ≤ j.there ∨ T j.there
 
 /-- A register defined in the blocks has its original defined modulo `unproxy`. -/
@@ -759,6 +812,22 @@ theorem defd_unpM_of {g : Comp.Gen Map} {y : Nat} (h : Defd g.blocks y) : Defd (
   obtain ⟨o, b, hb, hm⟩ := defd_iff.mp h
   exact defd_iff.mpr ⟨o, renBlob (unproxy g.cond) b, by rw [unpM, get_mapVals, hb]; rfl,
     by rw [blockDefs_renBlob]; exact List.mem_map_of_mem hm⟩
+
+/-- **Candidate C** (track O51j; C9s's reach fact as `DFG` reads it; KIND: run fact; EXECUTED, scratch
+`track-o51/j2.lean` (`candL`): 646 of 646 walked `+kerf` / `+lazy-shut` / `+collapse-lazy-atom` calls of the
+registered compiles and the 396 witnesses of `MeanForkCheck`, the exempt labels being the walked labels other
+than the walk's root and the heads of the soft ones): from no ENTRY of the stack `Gs` is an exempt read `E k z`
+reached by a path that avoids the targets of the stack that are no entry (the join of a pending `+fork`
+element, reached from the sibling kid's target) and the labels where the stack's trees kill `z` (the kerf's
+hop).  C9s's reach fact (no lower target reaches a walked label) is FALSE at 47 of those calls, all in branch 1
+of a `%6`; there every path passes the pending element's join first. -/
+def CandC {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) (E : Nat → Nat → Prop) : Prop :=
+  ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry g.blocks Gs t → ∀ k z, E k z →
+    ¬ RAv g.blocks (fun y => ((∃ e' ∈ Gs, y ∈ gTgts e'.1) ∧ ¬ GEntry g.blocks Gs y) ∨ unproxy g.cond z ∈ elsV Gs y) t k
+
+/-- `CandC` holds with no exempt read. -/
+theorem candC_false {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) : CandC (Map := Map) Gs g (fun _ _ => False) :=
+  fun _ _ _ _ _ _ _ h => h.elim
 
 /-- **`DFG` after a neutral step** (track O51d): from (N1)-(N5) (`DFNeu` at the stack's tree registers
 and targets) and the state facts `DFSide`.  The state part: old definitions keep their originals (none
@@ -772,15 +841,20 @@ definitions are fresh or tree registers), and a key live at a pending join stays
 Track O51f: the step may also replace the stack by `Gs'` with the same targets (`htg`), whose trees per label
 are old tree registers or fresh registers that are no key (`W1`), and which keeps every old tree register at
 its label or has the ops in front define it there (`W2`: `+copy`'s moves, `+mede`'s constants); (N4) is then
-read at the new trees.  The step that keeps the stack is `Gs' := Gs`. -/
+read at the new trees.  The step that keeps the stack is `Gs' := Gs`.  Track O51j: (N4) may also be an exempt
+read `E k z` of a proxy key (`hEp`) under `CandC`: at an entry that reaches it, the walk first meets a target
+that is no entry, where `z` is live, so `DFOrph`'s second alternative (the pending-key form) holds.  The old
+statement is `E := False` (`candC_false`). -/
 theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
-    {F : Nat → List Pole} {X : Nat → List (Nat × Need)} {sf' : Map SoftCall} (D : DFG Gs s) (St : DFSide Gs s)
-    (N : DFNeu (elsV Gs) (elsV Gs') (fun t => ∃ e ∈ Gs, t ∈ gTgts e.1) F s.g g')
+    {F : Nat → List Pole} {X : Nat → List (Nat × Need)} {sf' : Map SoftCall} {E : Nat → Nat → Prop}
+    (D : DFG Gs s) (St : DFSide Gs s)
+    (N : DFNeu (elsV Gs) (elsV Gs') (fun t => ∃ e ∈ Gs, t ∈ gTgts e.1) F s.g g' E)
     (A : ReqGrow X F s.soft sf')
     (hX : ∀ k p y, p ∈ X k → NMem p.2 y → y ∈ elsV Gs k ∨ (s.g.re ≤ y ∧ y < g'.re ∧ unproxy g'.cond y = y))
     (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
     (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (s.g.re ≤ q ∧ unproxy g'.cond q = q))
-    (W2 : ∀ x q, q ∈ elsV Gs x → q ∈ elsV Gs' x ∨ q ∈ defsOf (F x) ∨ ∃ p ∈ X x, NMem p.2 q) :
+    (W2 : ∀ x q, q ∈ elsV Gs x → q ∈ elsV Gs' x ∨ q ∈ defsOf (F x) ∨ ∃ p ∈ X x, NMem p.2 q)
+    (hEp : ∀ k z, E k z → unproxy g'.cond z ≠ z) (hC : CandC Gs' g' E) :
     DFG Gs' ⟨g', sf'⟩ := by
   have hsame : ∀ k, k < s.g.bo → SameAt k s.g.blocks g'.blocks := fun k hk =>
     ⟨fun b hb => ⟨pre (F k) b, by rw [N.body k hk, hb]; rfl, rfl, rfl⟩, fun hn => by rw [N.body k hk, hn]; rfl⟩
@@ -889,10 +963,11 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
       cases HoonMap.get s.g.blocks x <;> simp [post, pre, List.append_assoc]
     -- the new virtual ops read first the old sources and the asked sources (defined in front at the head)
     have hVr : ∀ (ks : Nat → List Nat) x z, OpsRF (augOps ks (vOpsL id ((softCalls sf').map Prod.snd) x)) z →
-        OpsRF (augOps ks (vOpsL id ((softCalls s.soft).map Prod.snd) x)) z ∨ z ∈ defsOf (F x) := fun ks x z h => by
+        OpsRF (augOps ks (vOpsL id ((softCalls s.soft).map Prod.snd) x)) z ∨ z ∈ defsOf (F x) ∨ E x z :=
+        fun ks x z h => by
       rcases opsRF_vOpsL_grow A (opsRF_aug_vOpsL.mp h) with h | ⟨k, c, p, hc, hx, hp, rfl⟩
       · exact Or.inl (opsRF_aug_vOpsL.mpr h)
-      · exact Or.inr (hx ▸ A.src k c p hc hp)
+      · exact Or.inr (Or.inl (hx ▸ A.src k c p hc hp))
     have hVd : ∀ (ks : Nat → List Nat) x z, z ∈ defsOf (augOps ks (vOpsL id ((softCalls s.soft).map Prod.snd) x)) →
         z ∈ defsOf (augOps ks (vOpsL id ((softCalls sf').map Prod.snd) x)) := fun ks x z h => by
       rcases (mem_defsOf_augOps_iff _).mp h with h | ⟨w, hw, hz⟩
@@ -910,8 +985,9 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
       rw [hp x] at hb
       obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
       exact St.ment x b0 z hb0 h
-    obtain ⟨hl0, hz⟩ := (liveK_neu_fwd (K := fun x y => unproxy s.g.cond y ∈ elsV Gs x)
-      (N := fun x y => y < s.g.re ∧ (HoonMap.get s.soft x).isSome ∧ ∃ p ∈ X x, NMem p.2 (unproxy s.g.cond y)) hp hB
+    have hF := liveK_neu_fwd (K := fun x y => unproxy s.g.cond y ∈ elsV Gs x)
+      (N := fun x y => y < s.g.re ∧ (HoonMap.get s.soft x).isSome ∧ ∃ p ∈ X x, NMem p.2 (unproxy s.g.cond y))
+      (A := fun y => (∃ e' ∈ Gs', y ∈ gTgts e'.1) ∧ ¬ GEntry g'.blocks Gs' y) hp hB
       (hVr _) (hVd _) hjb hP (fun w z hw => (keysTo_grow hkey hw).1)
       (fun x z hz hk => by
         rcases W2 x _ hk with h | h | ⟨p, hpX, hpn⟩
@@ -959,9 +1035,16 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
           · exact absurd (St.soft x c hc).1 (by rw [← hjx]; exact Nat.not_lt.mpr h)
           · have := D.ent e' he' _ ht'
             rw [hjx, hc] at this; cases this)
-      (fun x z hr => N.read x z hr) hl (St.tgt e he t ht)).resolve_right fun ⟨_, hks, _⟩ => by
-        obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hks
-        rw [D.ent e he t ht] at hc; cases hc
+      (fun x z hr => N.read x z hr) hl (St.tgt e he t ht)
+    rcases hF with hF | ⟨_, hks, _⟩ | ⟨t2, k, ⟨⟨e2, he2, ht2⟩, hn2⟩, hek, hr2, hl2⟩ | ⟨k, hek, hav⟩
+    rotate_left
+    · obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hks
+      rw [D.ent e he t ht] at hc; cases hc
+    · -- an exempt read reached through a target that is no entry: the pending-key alternative
+      exact Or.inr ⟨hEp k z hek, e2, he2, t2, ht2, hn2, RFrom.of_post hp' hr2, hl2⟩
+    · -- an exempt read reached avoiding them: excluded by `CandC`
+      exact absurd (RAv.of_post hp' hav) (hC e0 he0 t ht0 hen k z hek)
+    obtain ⟨hl0, hz⟩ := hF
     rcases D.orph bl hp e he t ht (hent t hen) z hl0 with ⟨h1, h2, h3⟩ | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
     · refine Or.inl ⟨?_, fun hd => ?_, fun x => ?_⟩
       · show unproxy g'.cond z < g'.re
@@ -1061,6 +1144,11 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
 #check @headHop_softBond
 #check @DFNeu
 #check @defd_unpM_of
+#check @RAv
+#check @RAv.of_post
+#check @RFrom.of_post
+#check @CandC
+#check @candC_false
 #check @dfG_neutral
 #print axioms dfG_neutral
 
@@ -1166,7 +1254,7 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
       rw [(hbd op hop).1] at hd; cases hd
   -- the neutral part, at the old stack and the old `re`
   have N : DFNeu (elsV (E :: Gs)) (elsV (E :: Gs)) (fun t => ∃ e ∈ (E :: Gs), t ∈ gTgts e.1) (fun _ => []) s.g
-      { s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } := {
+      { s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } (fun _ _ => False) := {
     bo := Nat.le_succ _
     re := Nat.le_refl _
     body := fun k hk => by
@@ -1184,7 +1272,7 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
       · exact Or.inr ⟨_, List.mem_cons_self .., (hjb j hj).2⟩
       · exact absurd (St.lab k b' hb0) (Nat.not_lt.mpr hk) }
   have D1 := dfG_neutral D St N (ReqGrow.refl _ s.soft) (fun _ _ _ h => absurd h List.not_mem_nil) (fun _ => Iff.rfl)
-    (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h)
+    (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) (fun _ _ h => h.elim) (candC_false _ _)
   -- the trees, per label
   have V1' : ∀ x q, q ∈ elsV (E' :: Gs) x → x ≠ s.g.bo → q ∈ elsV (E :: Gs) x := fun x q hq hx => by
     rcases mem_elsV_cons.mp hq with hq | hq
@@ -2567,7 +2655,8 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
   have hwr : ∀ k d, d ∈ defsOf (P k) → TW La k d ∨ (s.g.re ≤ d ∧ d < g'.re) := fun k d hd =>
     (M.wr k d hd).imp_left fun ⟨e, he, h1, h2⟩ => ⟨e, he, h1, (mem_flatten _ _).mpr h2⟩
   have htg := tgts_top_iff (E := E1) (E' := E') (Gs := Gs) htg0
-  have N : DFNeu (elsV (E1 :: Gs)) (elsV (E' :: Gs)) (fun t => ∃ e ∈ E1 :: Gs, t ∈ gTgts e.1) P s.g g' := {
+  have N : DFNeu (elsV (E1 :: Gs)) (elsV (E' :: Gs)) (fun t => ∃ e ∈ E1 :: Gs, t ∈ gTgts e.1) P s.g g'
+      (fun _ _ => False) := {
     bo := Nat.le_of_eq M.bo.symm
     re := M.le
     body := fun k _ => M.prep k
@@ -2581,7 +2670,7 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
         exact ⟨Or.inr hm, hunp d (Or.inr ⟨k, hm⟩)⟩
       · exact ⟨Or.inl h, hunp d (Or.inl h.1)⟩
     key := fun r h => absurd (by rw [M.cond]) h
-    read := fun k z h => by
+    read := fun k z h => Or.inl <| by
       have hm := hrd k z h
       rcases hW1 k z hm with h1 | h1
       · rw [hunp z (Or.inr ⟨k, h1⟩)]; exact hm
@@ -2603,7 +2692,7 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
         · exact Or.inr (Or.inl (h1 ▸ h3))
         · exact Or.inl ((hV' x q).mpr (Or.inl (h1 ▸ hLK _ _ h3)))
         · exact Or.inr (Or.inr (h1 ▸ h3))
-      · exact Or.inl ((hV' x q).mpr (Or.inr h)))
+      · exact Or.inl ((hV' x q).mpr (Or.inr h))) (fun _ _ h => h.elim) (candC_false _ _)
   have hvbo : ∀ z q, g'.bo ≤ z → q ∉ elsV (E' :: Gs) z := fun z q hz hq => by
     rw [M.bo] at hz
     rcases (hV' z q).mp hq with h | h
