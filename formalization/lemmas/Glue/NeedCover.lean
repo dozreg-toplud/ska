@@ -442,6 +442,223 @@ theorem coverLe_collapseOf_run {env : ShapeEnv} {sup : Option Nomm} {nm : Nomm} 
   | may => simp only [SccLoop.collapseOf] at hc; rw [hc] at hm; cases hm; exact coverLe_refl _
   | done => simp only [SccLoop.collapseOf] at hc; rw [hc] at hm; cases hm; exact coverLe_refl _
 
+/-! ## 3. From the may need to the compiler's plain need
+
+`NeedCover` is antitone along `coverLe` (`needCover_mono`), and `+bake-need-ord` takes away only what the
+sock knows (`diff_of_bake`: two subjects of the sock that differ only where the baked need reads nothing
+differ only where the need reads nothing).  So `NeedCover` at the MAY need of the bell's run gives it at
+the compiler's plain need `bakeNeedOrd c b.less` (**`needCover_of_may`**), and F2 at the pessimized need
+(**`rebuildMink_of_may`**). -/
+
+/-- **Where `b` reads nothing, `a` reads nothing**: `Diff a` implies `Diff b`. -/
+theorem diff_of_coverLe {a b : NeedOrd} {x y : Noun} (h : coverLe a b = true) (hd : Diff a x y) :
+    Diff b x y := by
+  induction b generalizing a x y with
+  | none => trivial
+  | this =>
+    cases a with
+    | this => exact hd
+    | both _ _ => exact hd
+    | none => simp [coverLe] at h
+    | pair _ _ => simp [coverLe] at h
+  | both _ _ _ _ =>
+    cases a with
+    | this => exact hd
+    | both _ _ => exact hd
+    | none => simp [coverLe] at h
+    | pair _ _ => simp [coverLe] at h
+  | pair b1 b2 ih1 ih2 =>
+    cases a with
+    | none => simp [coverLe] at h
+    | this => have e : x = y := hd; subst e; exact diff_refl _ _
+    | both _ _ => have e : x = y := hd; subst e; exact diff_refl _ _
+    | pair a1 a2 =>
+      simp only [coverLe, Bool.and_eq_true] at h
+      rcases hd with e | ⟨x1, x2, y1, y2, rfl, rfl, d1, d2⟩
+      · exact Or.inl e
+      · exact Or.inr ⟨x1, x2, y1, y2, rfl, rfl, ih1 h.1 d1, ih2 h.2 d2⟩
+
+/-- **`NeedCover` is antitone**: a need that reads more covers too. -/
+theorem needCover_mono {lib : Lib} {k : Sock} {np np0 : NeedOrd} {f : Noun} (hc : coverLe np np0 = true)
+    (h : NeedCover lib k np0 f) : NeedCover lib k np f :=
+  fun x y hx hy hd => h x y hx hy (diff_of_coverLe hc hd)
+
+theorem eq_of_bakeTest {fits : Noun → Bool} {k : Sock} {x y : Noun} (h : bakeTest fits k = true)
+    (hx : Fits k x) (hy : Fits k y) : x = y := by
+  cases k with
+  | void => exact hx.elim
+  | mk c d =>
+    simp only [bakeTest, Bool.and_eq_true] at h
+    rw [all_fits h.1 hx, all_fits h.1 hy]
+
+theorem hed_isNo {c : Cape} (d : Noun) (hc : c.isNo = true) :
+    ∃ c1 d1, So.hed (Sock.mk c d) = Sock.mk c1 d1 ∧ c1.isNo = true := by
+  cases c with
+  | yes => simp [Cape.isNo] at hc
+  | no => exact ⟨_, _, rfl, rfl⟩
+  | cell ch ct =>
+    simp only [Cape.isNo, Bool.and_eq_true] at hc
+    cases d with
+    | atom _ => exact ⟨_, _, rfl, rfl⟩
+    | cell _ _ => exact ⟨_, _, rfl, hc.1⟩
+
+theorem tel_isNo {c : Cape} (d : Noun) (hc : c.isNo = true) :
+    ∃ c1 d1, So.tel (Sock.mk c d) = Sock.mk c1 d1 ∧ c1.isNo = true := by
+  cases c with
+  | yes => simp [Cape.isNo] at hc
+  | no => exact ⟨_, _, rfl, rfl⟩
+  | cell ch ct =>
+    simp only [Cape.isNo, Bool.and_eq_true] at hc
+    cases d with
+    | atom _ => exact ⟨_, _, rfl, rfl⟩
+    | cell _ _ => exact ⟨_, _, rfl, hc.2⟩
+
+/-- **A sock that knows nothing bakes nothing away.** -/
+theorem bake_ne_none : ∀ (p : NeedOrd) (c : Cape) (d : Noun), c.isNo = true → ordNormal p = true →
+    p ≠ NeedOrd.none → bakeNeedOrd p (Sock.mk c d) ≠ NeedOrd.none
+  | NeedOrd.none, _, _, _, _, h => absurd rfl h
+  | NeedOrd.this, c, d, hc, _, _ => by simp [bakeNeedOrd, bakeTest, Bake.isNo_all hc]
+  | NeedOrd.both h t, c, d, hc, _, _ => by
+    simp only [bakeNeedOrd, bakeTest, Bake.isNo_all hc, Bool.false_and, Bool.false_eq_true, if_false]
+    split <;> simp
+  | NeedOrd.pair p q, c, d, hc, hn, _ => by
+    have hn' := (ordNormal_pair p q).1 hn
+    simp only [bakeNeedOrd, bakeTest, Bake.isNo_all hc, Bool.false_and, Bool.false_eq_true, if_false]
+    obtain ⟨c1, d1, e1, n1⟩ := hed_isNo d hc
+    obtain ⟨c2, d2, e2, n2⟩ := tel_isNo d hc
+    rw [e1, e2]
+    unfold consOrdB
+    split
+    · rename_i hb
+      by_cases hp : p = NeedOrd.none
+      · exact absurd hb.2 (bake_ne_none q c2 d2 n2 hn'.2.2 (fun hq => hn'.1 ⟨hp, hq⟩))
+      · exact absurd hb.1 (bake_ne_none p c1 d1 n1 hn'.2.1 hp)
+    · simp
+
+/-- **Baking takes away only what the sock knows**: on two subjects of the sock, `Diff` of the baked
+need implies `Diff` of the need (normal needs). -/
+theorem diff_of_bake : ∀ (n : NeedOrd) (k : Sock) {x y : Noun}, ordNormal n = true → Fits k x →
+    Fits k y → Diff (bakeNeedOrd n k) x y → Diff n x y
+  | NeedOrd.none, _, _, _, _, _, _, _ => trivial
+  | NeedOrd.this, k, x, y, _, hx, hy, hd => by
+    unfold bakeNeedOrd at hd
+    split at hd
+    · exact eq_of_bakeTest ‹_› hx hy
+    · exact hd
+  | NeedOrd.both h t, k, x, y, _, hx, hy, hd => by
+    unfold bakeNeedOrd at hd
+    split at hd
+    · exact eq_of_bakeTest ‹_› hx hy
+    · split at hd <;> exact hd
+  | NeedOrd.pair p q, k, x, y, hn, hx, hy, hd => by
+    have hn' := (ordNormal_pair p q).1 hn
+    unfold bakeNeedOrd at hd
+    split at hd
+    · exact Or.inl (eq_of_bakeTest ‹_› hx hy)
+    · unfold consOrdB at hd
+      split at hd
+      · rename_i hb
+        cases k with
+        | void => exact hx.elim
+        | mk c d =>
+          by_cases hc : c.isNo = true
+          · exfalso
+            obtain ⟨c1, d1, e1, n1⟩ := hed_isNo d hc
+            obtain ⟨c2, d2, e2, n2⟩ := tel_isNo d hc
+            rw [e1, e2] at hb
+            by_cases hp : p = NeedOrd.none
+            · exact bake_ne_none q c2 d2 n2 hn'.2.2 (fun hq => hn'.1 ⟨hp, hq⟩) hb.2
+            · exact bake_ne_none p c1 d1 n1 hn'.2.1 hp hb.1
+          · cases c with
+            | no => exact absurd rfl hc
+            | yes => exact Or.inl ((hx : x = d).trans (hy : y = d).symm)
+            | cell ch ct =>
+              have hc' : (ch.isNo && ct.isNo) = false := by simpa [Cape.isNo] using hc
+              rcases hx with hx | ⟨dh, dt, x1, x2, rfl, rfl, hx1, hx2⟩
+              · rw [hc'] at hx; cases hx
+              rcases hy with hy | ⟨dh', dt', y1, y2, e, rfl, hy1, hy2⟩
+              · rw [hc'] at hy; cases hy
+              cases e
+              have fx := hed_fits (s := Sock.mk (Cape.cell ch ct) (C dh dt)) (Or.inr ⟨dh, dt, x1, x2, rfl, rfl, hx1, hx2⟩)
+              have fy := hed_fits (s := Sock.mk (Cape.cell ch ct) (C dh dt)) (Or.inr ⟨dh, dt, y1, y2, rfl, rfl, hy1, hy2⟩)
+              have gx := tel_fits (s := Sock.mk (Cape.cell ch ct) (C dh dt)) (Or.inr ⟨dh, dt, x1, x2, rfl, rfl, hx1, hx2⟩)
+              have gy := tel_fits (s := Sock.mk (Cape.cell ch ct) (C dh dt)) (Or.inr ⟨dh, dt, y1, y2, rfl, rfl, hy1, hy2⟩)
+              exact Or.inr ⟨x1, x2, y1, y2, rfl, rfl,
+                diff_of_bake p _ hn'.2.1 fx fy (by rw [hb.1]; trivial),
+                diff_of_bake q _ hn'.2.2 gx gy (by rw [hb.2]; trivial)⟩
+      · rcases hd with e | ⟨x1, x2, y1, y2, rfl, rfl, d1, d2⟩
+        · exact Or.inl e
+        · exact Or.inr ⟨x1, x2, y1, y2, rfl, rfl,
+            diff_of_bake p _ hn'.2.1 (hed_fits hx) (hed_fits hy) d1,
+            diff_of_bake q _ hn'.2.2 (tel_fits hx) (tel_fits hy) d2⟩
+
+/-- **`NeedCover` survives baking.** -/
+theorem needCover_bake {lib : Lib} {k : Sock} {n : NeedOrd} {f : Noun} (hn : ordNormal n = true)
+    (h : NeedCover lib k n f) : NeedCover lib k (bakeNeedOrd n k) f :=
+  fun x y hx hy hd => h x y hx hy (diff_of_bake n k hn hx hy hd)
+
+mutual
+theorem mayGo_normal : ∀ (t : I2), I2.All (fun s => ordNormal s = true) t → ordNormal (mayGo t) = true
+  | I2.mk s f, ht => by
+    rw [I2.All] at ht; rw [mayGo]; exact mayF_normal f s ht.2 ht.1
+theorem mayF_normal : ∀ (f : List (I2 × I2)) (acc : NeedOrd), I2.AllF (fun s => ordNormal s = true) f →
+    ordNormal acc = true → ordNormal (mayF f acc) = true
+  | [], _, _, h => by rw [mayF]; exact h
+  | (y, n) :: r, acc, hf, h => by
+    rw [I2.AllF] at hf; rw [mayF]
+    exact mayF_normal r _ hf.2.2
+      (ordNormal_uniOrd (ordNormal_uniOrd h (mayGo_normal y hf.1)) (mayGo_normal n hf.2.1))
+end
+
+/-- **`NeedCover` OF THE COMPILER'S PLAIN NEED FROM THAT OF THE MAY NEED**: at the sweeps' compile of
+the bell's nomm (`collapseOf`, either mode, on the laze of `+run-shape` from `%done`, the environment's
+callee needs normal), `NeedCover` at the may need of the laze gives it at `bakeNeedOrd c k`. -/
+theorem needCover_of_may {lib : Lib} {k : Sock} {f : Noun} {env : ShapeEnv} {sup : Option Nomm}
+    {nm : Nomm} {st st1 : RSt Compiler.CSet} {l : Laze Compiler.CSet} (hN : Compiler.NeedNormal env)
+    (h : runShape env sup nm GoalS.done st = some (l, st1)) {mode : SccLoop.Mode} {c m : NeedOrd}
+    (hc : SccLoop.collapseOf mode l (sockCape k) = some c) (hm : lazeMay l (sockCape k) = some m)
+    (hM : NeedCover lib k m f) : NeedCover lib k (bakeNeedOrd c k) f := by
+  have hn := Compiler.lazeToI1_normal l (Compiler.runShape_normal_all (goal := GoalS.done) hN trivial h)
+  have hcn : ordNormal c = true := by
+    cases mode with
+    | must =>
+      simp only [SccLoop.collapseOf, lazeCollapseT, lazeCollapse] at hc
+      cases e : i12 (sockCape k) (lazeToI1 l) with
+      | none => rw [e] at hc; cases hc
+      | some t =>
+        rw [e] at hc
+        simp only [Option.bind_some, inter2Collapse] at hc
+        have ht := i12_normal (sockCape k) (fun axe n h => sureLook_normal axe n h) (lazeToI1 l) t e hn
+        cases ef : fixLoop (sockCape k) _ t with
+        | none => rw [ef] at hc; cases hc
+        | some fx => rw [ef] at hc; exact (orig_cover (sockCape k) t fx c ht hc).2
+    | may =>
+      simp only [SccLoop.collapseOf, lazeMay] at hc
+      cases e : i12 (sockCape k) (lazeToI1 l) with
+      | none => rw [e] at hc; cases hc
+      | some t =>
+        rw [e] at hc; simp only [Option.map_some, Option.some.injEq] at hc; subst hc
+        exact mayGo_normal t (i12_normal _ (fun axe n h => sureLook_normal axe n h) _ t e hn)
+    | done =>
+      simp only [SccLoop.collapseOf, lazeMay] at hc
+      cases e : i12 (sockCape k) (lazeToI1 l) with
+      | none => rw [e] at hc; cases hc
+      | some t =>
+        rw [e] at hc; simp only [Option.map_some, Option.some.injEq] at hc; subst hc
+        exact mayGo_normal t (i12_normal _ (fun axe n h => sureLook_normal axe n h) _ t e hn)
+  exact needCover_bake hcn (needCover_mono (coverLe_collapseOf_run hN h hc hm) hM)
+
+/-- **F2 AT THE PESSIMIZED NEED FROM `NeedCover` OF THE MAY NEED** (`rebuildMink_of_kept` after
+`needCover_of_may`): the plain need `bakeNeedOrd c b.less` of the sweeps' compile, its kept join with
+the previous entry as `finish` takes it, and `NeedCover` at the may need of the bell's run. -/
+theorem rebuildMink_of_may {lib : Lib} {b : Bell} {env : ShapeEnv} {sup : Option Nomm} {nm : Nomm}
+    {st st1 : RSt Compiler.CSet} {l : Laze Compiler.CSet} (hN : Compiler.NeedNormal env)
+    (h : runShape env sup nm GoalS.done st = some (l, st1)) {mode : SccLoop.Mode} {c m old : NeedOrd}
+    {less : Cape} (hc : SccLoop.collapseOf mode l (sockCape b.less) = some c)
+    (hm : lazeMay l (sockCape b.less) = some m) (hM : NeedCover lib b.less m b.fol) :
+    RebuildMink lib b (bakeNeedOrd c b.less) (msgOrdKept (bakeNeedOrd c b.less) old less) :=
+  rebuildMink_of_kept (needCover_of_may hN h hc hm hM)
+
 #check @coverLe_trans
 #check @coverLe_uniOrd_l
 #check @coverLe_uniOrd_lub
@@ -452,6 +669,14 @@ theorem coverLe_collapseOf_run {env : ShapeEnv} {sup : Option Nomm} {nm : Nomm} 
 #check @coverLe_collapseOf_run
 #print axioms coverLe_collapse_may
 #print axioms coverLe_collapseOf_run
+#check @diff_of_coverLe
+#check @needCover_mono
+#check @diff_of_bake
+#check @needCover_bake
+#check @needCover_of_may
+#check @rebuildMink_of_may
+#print axioms needCover_of_may
+#print axioms rebuildMink_of_may
 
 #check @dropShape
 #check @dropNeed
