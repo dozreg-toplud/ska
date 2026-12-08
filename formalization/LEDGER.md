@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- ONE WALK FOR `+split` AND `+into`; `DirFragDone` MAPPED (track B21, 2026-12-09, continuation of B20,
+  `reports-2026-12-09/track-B21.md`; ec2cb4d6 .. 2aa538fa).  New `Ska/CompGenWalk.lean`: `walkLoop` (`splitLoop`, `intoLoopL`
+  equal to it), `walkLoop_okD` (the per-label spec once for any step; `splitLoop_okD`, `splitL_okD` its instances); `SplitP`
+  takes the product `K` and `+into`'s middle registers; new `Ska/CompGenInto.lean`: `Comp.intoL_okD` (per label at a lazy
+  goal), `Comp.SplitOKD.runAt`.  `TenShapeG7`'s steps c-e left (the cons split over the way, its `edit a` sites, the cons
+  interfaces at edit, `closedS_ten_of`).  EXECUTED (new `checks/Glue/BakeDirDone.lean`, 22 s): of 501 `%done` compiles of
+  real code, 164 in `DirFrag`, 160 of them in `HalfAnn`; the other 4 are one nomm (a cons whose hinted calling tail parks a
+  pure `shapeOK` head not of `consShape`): labels apart, the finish agrees with `+mink` (40/40; 694/694 over the 164).
+  Widening `NextAnn`'s parked head to any pure `shapeOK` nomm covers all 164 and the 84 members (needs `TenShapeG7` over
+  `Frag0`).  `DirFragDone` is a run fact of the whole class (calls in a `%6` test, both cons halves calling): not by
+  narrowing `HalfAnn` alone.  `rawNaryD_dirFrag` asks `DirFragDone`, `TenShapeG7` (C).  Axioms [propext, Classical.choice,
+  Quot.sound].
+- `BodyKeepAt` A THEOREM ON BOTH SIDES (track U9, 2026-12-09, continuation of U8, `reports-2026-12-09/track-U9.md`;
+  e2e44fe8 .. 5ecf0bd2).  `bodyKeepAt_runLCS2`, `bodyKeepAt_runKH`, no premise left: `BodyKeepAt` asks the calculus' start
+  pre (`LL laz s.g`, `GXl s.g.re (sarR laz)`), `diSectCond_at` passes C9t's `h0` from `sixJoin_of_hist`; the unary run kind
+  `runKH` runs with the jet rings dropped (`noRing`, `noRing_eq`, `runKH_eq`; `kur_runH` covers ring-free envs).
+  `BodyStepOpen` proved field by field and deleted: `fork` by `forkL_fresh`, `softBond_ent`, `meanBondS_ent`, the class
+  `BKOn` (U8's `BKS` over the state's `Gen` part, as `QuietOn`) with `bks_kernS`, `bks_lazyShutS`, `bks_kerfS`,
+  `bks_medeLS`, `bks_collapseLazyAtomLS`, `bks_softBond`, `bks_meanBondS`, `bks_monoBlocks`.  `downPar_finishLFCS2_treap`
+  loses `hbk`, `UnaryDIOpen` loses `bk`: the `+sect` facts left are `RunCondAt` (needs branch 1's start pre exported in
+  `SixHist`: a calculus ask) and `DISectCount` (EXECUTED).  Axioms [propext, Classical.choice, Quot.sound].
 - `softPess` IS FALSE AS FORMALIZED AT PESSIMIZED FORMS WITH TRIES (a hypothesis of the top; FOR THE USER) (track S4,
   2026-12-09, continuation of S3, `reports-2026-12-09/track-S4.md`; 94fec27b .. 55ce15ef).  PESSCOMP's forward half is
   FALSE, and so is the text of `softPess` (a field of `LinkedLeft`) wherever a pessimized straight has tries and a subject
