@@ -335,7 +335,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
+  runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
     di_same
     (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
     (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
@@ -350,7 +350,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     (fun th som laz R γ Gs hth s o s' e D _ => di_mede th som laz R γ Gs hth s o s' e D)
     di_leap
     (fun laz th R γ Gs s _ D => di_drop laz th R γ Gs s D)
-    hrst hck) γ
+    hrst hck)
 
 /-- **`RunEndDPV` from the run facts of `+sect` alone** (track C9i): `runEndDPV_at` at the cond ghost, whose
 `hrst` and `hck` are theorems (`diRst_cond`, `ckAny_cond`).  `γ0` is any state: the ghost of the run's start. -/

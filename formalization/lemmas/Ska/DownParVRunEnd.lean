@@ -9,7 +9,7 @@ import lemmas.Ska.DownParVRun
 
 * `di_gen0`: `DI` where the run starts (no block, the empty soft map, the goal `%done`).
 * **`di_runEnd`**: `DI` at the end of the run, with the result's goal on the stack, from a bundle of the
-  steps at `DI` (`kurs_run` at `gFam_DI`).
+  steps at a family that projects to `DI` (`DIFam`, track C9m; `diFam_DI` is `DI` itself; `kurs_run`).
 * `CoerceSoftV`: `+coerce-lazy` puts the registers of the result's tree into the soft map only at
   labels above a label where they were virtual (an old soft call's head, or an entry or the root of
   the result's tree), or fresh ones (a theorem: `coerceSoftV_of`, `Ska/DownParVRunCoerce.lean`).
@@ -55,17 +55,30 @@ theorem di_gen0 {Γ : Type} (γ : Γ) :
     simp only [List.mem_singleton] at he; subst he
     exact ⟨fun _ _ h => (by cases h), fun _ => rfl⟩
 
-/-- **`DI` at the end of the run** from `gen0` with the goal `%done`: `kurs_run` at `DI` (`gFam_DI`)
-from a bundle of the steps (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck`
-(`+sect`'s reads); the stack is the result's goal (`DI` does not read the ghost). -/
-theorem di_runEnd {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) (env : CallEnv)
+/-- **A family that projects to `DI`** (track C9m): its laws (`GFam`), `DI` from it, and its start at the
+run's start (`gen0`, the goal `%done`, the ghost `γ`).  `diFam_DI` is `DI` itself; a product `AndI DI I2`
+(`RunFamProd.lean`) is one by `gFam_and`. -/
+structure DIFam {Γ : Type} (I : List (GEl S Γ) → GenSf Map → Prop) (γ : Γ) : Prop where
+  fam : GFam I
+  di : ∀ Gs s, I Gs s → DI Gs s
+  start : I [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map))
+
+/-- `DI` projects to itself. -/
+theorem diFam_DI {Γ : Type} (γ : Γ) : DIFam (S := S) (Map := Map) DI γ :=
+  ⟨gFam_DI, fun _ _ h => h, di_gen0 γ⟩
+
+/-- **`DI` at the end of the run** from `gen0` with the goal `%done`: `kurs_run` at a family `I` that
+projects to `DI` (`DIFam`; track C9m: was `DI` itself, now its instance `diFam_DI`) from a bundle of the
+steps at `I` (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck` (`+sect`'s reads);
+the stack is the result's goal (`DI` does not read the ghost). -/
+theorem di_runEnd {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DI [(nex.goal, ([] : List (Lazy S)), ())] g1 :=
-  have D := (kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
-    gFam_DI Kd env snd (fun _ => false) nm Option.none [] γ [] CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2
-    (di_gen0 γ) (gxd_of_gxl (gxl_nil _))
+  have D := F.di _ _ ((kurs_run (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
+    F.fam Kd env snd (fun _ => false) nm Option.none [] γ [] CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2
+    F.start (gxd_of_gxl (gxl_nil _)))
   D.sub (fun _ _ hr => hr) (fun e he laz th hg => by
     simp only [List.mem_singleton] at he; subst he
     exact D.fit _ (List.mem_singleton_self _) laz th hg) fun e he => by
@@ -116,6 +129,8 @@ theorem runEndDPV_ofEnd {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
 
 #check @softV_empty
 #check @di_gen0
+#check @DIFam
+#check @diFam_DI
 #check @di_runEnd
 #check @CoerceSoftV
 #check @runEndDPV_ofEnd

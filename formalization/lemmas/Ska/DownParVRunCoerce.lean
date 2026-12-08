@@ -148,20 +148,22 @@ theorem coerceSoftV_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
         exact ⟨b', hb', fun j hj => ⟨j, hf ▸ hj, rfl⟩⟩) (hk nex g1 h1 k c0 hc0)
     · exact Or.inl (Nat.le_trans hre hfr)
 
-/-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end. -/
-theorem runSoftKeyR_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) (env : CallEnv)
+/-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end.
+Track C9m: at a family that projects to `DI` (`DIFam`). -/
+theorem runSoftKeyR_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunSoftKeyR (S := S) (Map := Map) env snd nm :=
-  fun _ _ h k c hc => (di_runEnd Kd γ env snd nm h).key k c hc
+  fun _ _ h k c hc => (di_runEnd F Kd env snd nm h).key k c hc
 
 /-- **`RunEndDPV` from the steps at `DI`** (a bundle `KUStepsGS` at `DI`, whose fields `kuStepsGS_of`
-lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`). -/
-theorem runEndDPV_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr) (γ : Γ) {env : CallEnv}
+lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`).  Track C9m: at a
+family that projects to `DI` (`DIFam`; `diFam_DI` for `DI` itself). -/
+theorem runEndDPV_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {γ : Γ} (F : DIFam I γ) (Kd : KUStepsGS S Map I (fun _ => []) Ck Hr) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_ofEnd (fun _ _ h => di_runEnd Kd γ env snd nm h)
-    (coerceSoftV_of (fun _ _ h => (di_runEnd Kd γ env snd nm h).rg.lab) (runSoftKeyR_of Kd γ env snd nm))
+  runEndDPV_ofEnd (fun _ _ h => di_runEnd F Kd env snd nm h)
+    (coerceSoftV_of (fun _ _ h => (di_runEnd F Kd env snd nm h).rg.lab) (runSoftKeyR_of F Kd env snd nm))
 
 #check @AskGrowV
 #check @AskAt
