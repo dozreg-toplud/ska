@@ -114,8 +114,55 @@ theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
   · obtain ⟨-, rfl⟩ := sskChain_of_not_byp hlL hKb
     exact absurd hlo (hnj jo hjo hne lo)
 
+/-- **The consumers of the JOINED residual's guard case** (track O50m; O50l 7.1): when the edge `X → jo.there` into
+the relay is a COPY guard as an edge at level `k0` (the fourth case of `joined_side`, `MidJoined`'s second
+disjunct), the guard's COPY core (the kid `K`, its one kept predecessor `q`, the join `J`) excludes, after the pass,
+every test `T` below `L` (kept-dominated by `L` before, at a level `k' ≥ k0 + 1` of the key step) of the side's register
+`s0` with `B` on its side `1 - v0`, given the core's knowledge after and `mid_guardEdge`'s conditions of the pass.
+The guarded register is `s0` and its side is `1 - v0` (`kr_side_reg`, `testSide_other`). -/
+theorem midJoined_guard_cons (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
+    (hge : ge = true) {k0 k' : Nat} (hk' : k0 + 1 ≤ k')
+    (hkey : MidKey bl bl' (ExN bl true cp ge k') (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    {L X s0 v0 : Nat} {bX : Blob} {jo : Jmp} (hL0 : L ≠ 0) (hO : OnlyPred bl (ExN bl true cp ge (k0 + 1)) L X)
+    (hbX : HoonMap.get bl X = some bX) (hTX : TestSide false s0 v0 L bX.fin) (hne : jo.there ≠ L)
+    (hG : GuardEdge bl (ExN bl true cp ge k0) true cp X jo.there) :
+    ∃ K q bq s v J bJ kp, J ≠ 0 ∧ Reach bl q ∧ HoonMap.get bl q = some bq ∧
+      OnlyPred bl (ExN bl true cp ge k0) K q ∧ TestSide true s (1 - v) K bq.fin ∧ Dom bl J q ∧
+      HoonMap.get bl J = some bJ ∧ bJ.par[kp]? = some s ∧ KeptDom bl (ExN bl true cp ge k0) K X ∧
+      ∀ T B bT', (∃ π, BPath bl' (T :: π) ∧ KeptPath (ExU bl' true cp ge) (T :: π)) → HoonMap.get bl' T = some bT' →
+        TestSide true s0 (1 - v0) B bT'.fin → KeptDom bl (ExN bl true cp ge k') L T → Dom bl J T →
+        ¬ SskByp bl K → ¬ SskByp bl J → (∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K) →
+        (∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
+          Src bl' (ExU bl' true cp ge) true false cp E u v) →
+        Knows bl' (ExU bl' true cp ge) true false cp
+          (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) s0 v0 →
+        ExU bl' true cp ge T B := by
+  obtain ⟨bP, r, d, K, q, bq, s, v, J, bJ, kp, -, hbP, hT, hdK, hJ0, hRq, hbq, hOq, hcut, hdJ, -, hbJ, hkp, -, -⟩ := hG
+  rw [hbX] at hbP
+  cases hbP
+  have e1 : s0 = r := kr_side_reg hTX hT
+  have e2 := testSide_other hTX hT hne
+  subst e1
+  have e3 : d = 1 - v0 := by omega
+  subst e3
+  refine ⟨K, q, bq, s, v, J, bJ, kp, hJ0, hRq, hbq, hOq, hcut, hdJ, hbJ, hkp, hdK,
+    fun T B bT' hTk hbT hTs hLT hJT hKb hJb hnj hval hsig => ?_⟩
+  have le0 : k0 ≤ k' := by omega
+  have hKX : KeptDom bl (ExN bl true cp ge k') K X := keptDom_mono (fun _ _ _ h => kc_exN_le le0 h) hdK
+  have hXL : KeptDom bl (ExN bl true cp ge k') X L :=
+    keptDom_mono (fun _ _ _ h => kc_exN_le hk' h) (keptDom_of_only hO hL0)
+  have hOq' : OnlyPred bl (ExN bl true cp ge k') K q := onlyPred_mono (fun _ _ _ h => kc_exN_le le0 h) hOq
+  have hsig' : Knows bl' (ExU bl' true cp ge) true false cp
+      (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) s0 (1 - (1 - v0)) := by
+    have hv : v0 ≤ 1 := by omega
+    rw [show 1 - (1 - v0) = v0 by omega]
+    exact hsig
+  exact mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hOq' hcut hdJ hbJ hkp hKb hJb hnj hTk hbT hTs
+    (keptDom_trans hKX (keptDom_trans hXL hLT)) hJT hval hsig'
+
 end mid
 
+#check @midJoined_guard_cons
 #check @exU_guard
 #check @keptDom_pred_reach
 #check @mid_guardEdge

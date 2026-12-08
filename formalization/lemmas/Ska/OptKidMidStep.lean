@@ -248,14 +248,14 @@ variable {fuel : Nat} {bl bl' : Map Blob}
 /-- **A kept after-edge has a kept last edge before** (track O50h): a kept after-edge `p → Y'` out of a reachable
 block (it has a kept path after, `hnk`: the union excludes the edges of the others, `exU_of_noKept`), into a block
 that is not `dead`, lifts by the key step; the lift's last edge `Z → Y'` is kept before, and `Z` is `p` or a relay
-(it ends in a hop). -/
+(`SskByp`: track O50m, the chain's last block, `ssk_chain_byp`). -/
 theorem mid_lastEdge (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop} {dead : Nat → Prop}
     (hkey : MidKey bl bl' ex ex' dead)
     (hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath ex' (P :: π)) → ex' P Y)
     {p : Nat} {b' : Blob} {j' : Jmp} (hRp : Reach bl' p) (hb : HoonMap.get bl' p = some b')
     (hj : j' ∈ getJmps b'.fin) (hn : ¬ ex' p j'.there) (hd : ¬ dead j'.there) :
     ∃ Z bZ jZ, Reach bl Z ∧ HoonMap.get bl Z = some bZ ∧ jZ ∈ getJmps bZ.fin ∧ jZ.there = j'.there ∧
-      ¬ ex Z j'.there ∧ (Z = p ∨ ∃ t, bZ.fin = Termin.hop t) := by
+      ¬ ex Z j'.there ∧ (Z = p ∨ SskByp bl Z) := by
   have hk : ∃ π, BPath bl' (p :: π) ∧ KeptPath ex' (p :: π) :=
     Classical.byContradiction fun h' => hn (hnk p _ hRp h')
   obtain ⟨bP, j, l, hbP, hj0, hl, hkl⟩ := hkey p b' j' hk hb hj hn hd
@@ -265,7 +265,7 @@ theorem mid_lastEdge (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop
   | cons y l0 =>
     obtain ⟨by', t, hby, hft, hty, hc0⟩ := sskChain_last hl
     exact ⟨y, by', t, ssk_chain_reach hc0 (Reach.jump hRP hbP hj0), hby, by rw [hft]; simp [getJmps], hty,
-      (keptPath_cons.mp hkl).1, Or.inr ⟨t, hft⟩⟩
+      (keptPath_cons.mp hkl).1, Or.inr (ssk_chain_byp hl y List.mem_cons_self)⟩
 
 /-- **The only kept predecessor goes over** (track O50h) when it ends in no hop, unless `L` is `dead` after
 (`mid_lastEdge`: the kept last edge before into `L` leaves `X`, and a relay ends in a hop). -/
@@ -278,9 +278,11 @@ theorem mid_onlyPred (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → Prop
   subst he
   obtain ⟨Z, bZ, jZ, hRZ, hbZ, hjZ, heZ, hnZ, hZ⟩ := mid_lastEdge hM hkey hnk hRp hb hj hn hL
   have e := h Z bZ jZ hRZ hbZ hjZ heZ hnZ
-  rcases hZ with e' | ⟨t, ht⟩
+  rcases hZ with e' | ⟨bZ', t, hbZ', -, ht, -⟩
   · exact e'.symm.trans e
-  · exact absurd ht (hX bZ t (e ▸ hbZ))
+  · rw [hbZ] at hbZ'
+    cases hbZ'
+    exact absurd ht (hX bZ t (e ▸ hbZ))
 
 /-- **An ORPHAN goes over** (track O50h) when it is reachable after and not `dead` there (`mid_lastEdge`: a kept
 edge into it after has a kept last edge before). -/

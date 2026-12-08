@@ -165,14 +165,15 @@ theorem mid_mov (hM : MidBlocks fuel bl bl') {ex' : Nat → Nat → Prop} {one p
   · exact Or.inl (Src.mov hRD hd' hbD' hm h)
   · exact Or.inr (kidAt_dom h (dom_kept hd'))
 
-/-- **A meet goes over at a join that is not bypassable, from a kept predecessor that ends in no hop** (track
-O50i; meet mode `one = true`): every kept after-edge into `J` has its kept last edge before from `E0`
-(`mid_lastEdge`, `h1`), and `E0` ends in no hop, so `E0` is the one kept predecessor after; its fact goes over
+/-- **A meet goes over at a join that is not bypassable, from a kept predecessor that is not a relay** (track
+O50i; meet mode `one = true`; track O50m: `E0` not a relay, `SskByp`, was: ends in no hop): every kept after-edge
+into `J` has its kept last edge before from `E0` (`mid_lastEdge`, `h1`), and `E0` is no relay, so `E0` is the one
+kept predecessor after; its fact goes over
 (`ih0`: a dead `E0` would have its edge excluded after). -/
 theorem mid_meet_direct (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {ex : Nat → Nat → Prop} {cp : Bool}
     (hkey : MidKey bl bl' ex (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     {q s v J E0 : Nat} {bE0 : Blob} (hJ0 : J ≠ 0) (hJq : Dom bl J q) (hJb : ¬ SskByp bl J)
-    (hbE0 : HoonMap.get bl E0 = some bE0) (hE0h : ∀ t, bE0.fin ≠ Termin.hop t)
+    (hbE0 : HoonMap.get bl E0 = some bE0) (hE0h : ¬ SskByp bl E0)
     (h1 : ∀ E bE j, Reach bl E → HoonMap.get bl E = some bE → j ∈ getJmps bE.fin → j.there = J → ¬ ex E J →
       E = E0)
     (ih0 : (∃ π, BPath bl' (E0 :: π) ∧ KeptPath (ExU bl' true cp ge) (E0 :: π)) →
@@ -192,11 +193,9 @@ theorem mid_meet_direct (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {ex : Na
     obtain ⟨Z, bZ, jZ, hRZ, hbZ, hjZ, heZ, hnZ, hZ⟩ := mid_lastEdge hM hkey hnk hR hb hj hn hdJ
     have eZ := h1 Z bZ jZ hRZ hbZ hjZ heZ hnZ
     subst eZ
-    rcases hZ with e | ⟨t, ht⟩
+    rcases hZ with e | hZb
     · exact e.symm
-    · rw [hbE0] at hbZ
-      cases hbZ
-      exact absurd ht (hE0h t)
+    · exact absurd hZb hE0h
   obtain ⟨π, hπ, hk⟩ := hq
   obtain ⟨p, b', j', hkp, hb', hj', he', hn'⟩ := keptPath_into hπ hk J (hd' π hπ) hJ0
   obtain ⟨π', hπ', hk'⟩ := hkp
