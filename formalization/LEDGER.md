@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG` THROUGH `+mede` (no `medeAt`); THE SOFT-ASK FRAME `ReqGrow` (track O51i, 2026-12-09, continuation of O51h,
+  `reports-2026-12-09/track-O51i.md`; 985c3ff5 .. 1067f7ed).  EXECUTED first (`track-o51/i1.lean`): `DFOrph`'s pending-key
+  form before and after every `+mede` with a soft node, all 91 calls of the registered compiles (the 68 that ask the
+  soft map included): it holds, and at every one the head block is a hop to its key passing nothing (the new virtual
+  definitions at the head never kill a key live at a pending join).  `Ska/DFEndStep.lean`: `ReqGrow X F sf sf'` (each
+  soft entry's `req` grown by `X k`, each source defined by the ops in front of its head); `liveK_neu_fwd` /
+  `liveK_neu_back` with the virtual ops before and after; `dfG_neutral`, `dfSide_walk`, `dfGS_merge`, `dfGS_hopWalk`
+  take `ReqGrow` (old statements the instance `noAsk`, `ReqGrow.refl`); `WalkR` gets the asks; `MedeW`, `medeW_crash`,
+  `medeW_loop`, `NodeW1`, `nodeW1_mede`, `wk_walkLazy` / `wk_walkForks` / `wk_walkBonds` over `CMS`; `dfGS_mede` premise
+  `hent` only.  NEW open premise `DFSide.head` (every soft head hops to its key, passing nothing; a state fact for the
+  calculus to supply with `DI`; EXECUTED at the 91).  `DFG` theorems: copy, copyAll, split, into, mede.  Open: kerf,
+  lazyShut, collapse (O51h's reach fact, then a wider `ReqGrow.src`), hopJoin, tail, O51f's list.  Axioms [propext,
+  Classical.choice, Quot.sound].
 - THE COPY GUARD AS AN EDGE EXCLUSION OF `ExN` (track O50k, 2026-12-09, continuation of O50j,
   `reports-2026-12-09/track-O50k.md`; 5c1866f6).  CORPUS RUN (`G C`, once, 7000 s): 8 of 73 middle steps checked, 0 LOST
   (2 kept, 6 with no bad block; the 14 excluded edges all gone in `+alias`, none from the new clause alone); timed out
