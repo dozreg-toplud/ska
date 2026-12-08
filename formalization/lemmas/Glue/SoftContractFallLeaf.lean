@@ -1,7 +1,7 @@
 import lemmas.Glue.SoftContractFallState
 import lemmas.Glue.SoftContractOpt
 import lemmas.Glue.SoftContractWhole
-import lemmas.Glue.SoftRebuild
+import lemmas.Glue.SoftReads
 
 /-! # The raw leaf of `softPess` at a pessimized table bell (track S10, README Gaps 38)
 
@@ -86,19 +86,21 @@ is `fallRun_softR`; (track S12) F2 `RebuildMink` is `rebuildMink_of_readsSelf` (
 `readsSelf` at the bell and the soft straight's need at some depth (kind M, a computation; EXECUTED true
 on `u4-8` / `u5-41`, `Glue/SoftRebuildCheck.lean`); what is left is `DFRunEnd` (I), that test, the bell
 known by subject `N c true` (a theorem at the reference's needs, `softPessRaw_tab`) and the contract at
-the subjects the plain need splits (`hP`, S4 7.2). -/
+the subjects the plain need splits (`hP`, S4 7.2).  (Track S13: F2 from SR2's weaker test `f2Test` at the
+plain need, `rebuildMink_of_f2Test`: `forcedS` (the sock forces the plain need, F2 vacuous) or `readsSelf`;
+EXECUTED true at all 38 pessimized bells with a fall, `Glue/SoftReadsCheck.lean`, `tools/sweeps/`.) -/
 theorem softPessRaw_of_fall {N : Needs} {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd}
     {nm : Nomm} {s : Straight (TreapMap mugF)} {nd : NeedOrd}
     (hp : tabOf.pes L h c = some np) (hinl : inlP L j h c = some nm)
     (hs : softR (DOf tabOf) L j h c false = some s)
     (hR : Raw.DFRunEnd (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j h c false) (snP L) nm)
-    (hF2 : ∃ d, Reads.readsSelf d s.need c = true)
+    (hF2 : ∃ d, f2Test d (Comp.bakeNeedOrd (ordT L c) c.less) s.need c = true)
     (hN : N c true = some nd)
     (hP : ∀ x, Fits c.less x → (split (Comp.bakeNeedOrd (ordT L c) c.less) x).isSome →
       ∀ args, split s.need x = some args →
         ContractFwdAt libP N 1 x c.fol args s ∧ ContractBwd libP N x c.fol args s) :
     SoftK true N c s :=
-  bellContractAt_of_fall (fallRun_softR hp hinl hs hR).1 (rebuildMink_of_readsSelf hF2.choose_spec) hN hP
+  bellContractAt_of_fall (fallRun_softR hp hinl hs hR).1 (rebuildMink_of_f2Test hF2.choose_spec) hN hP
 
 /-- **The soft model answers at keys only**: `softR` reads the code entry of the bell (`realOf`). -/
 theorem key_of_softR {L : LongB FinMap} {j h : Noun} {c : Bell} {s : Straight (TreapMap mugF)}
@@ -271,7 +273,8 @@ pessimized table bell, under the code-table invariants of a reached state, as SO
 the bell known by subject is WHOLEANS (`wholeAnsN_tab`); (track S11) the passing subjects are `PassRun`
 (`fallRun_softR`, `passLeaf_of`) of the plain straight `c0` (`PlainAt`; track S12: it exists,
 `plainAt_tab`).  What is left: `DFRunEnd` (I), for F2 the test `readsSelf` at some depth (M, a
-computation, executed on `u4-8` / `u5-41`; track S12: wired, `rebuildMink_of_readsSelf`), the static facts
+computation, executed on `u4-8` / `u5-41`; track S12: wired, `rebuildMink_of_readsSelf`; track S13: SR2's
+weaker `f2Test` at the plain need, executed true at all 38 pessimized bells with a fall), the static facts
 `PassFrameT` of the final state (C, executed; track S12: they give the plain code's frame) and the plain
 straight's `BellContract` (the raw contract class of the soft finish at `~`; track S13: `PlainContract`,
 from `PlainSoft` and the top's hypotheses by `plainContract_of`). -/
@@ -282,7 +285,7 @@ theorem softPessRaw_tab {L : LongB FinMap} {j : Noun} {c : Bell} {np : NeedOrd} 
     (hp : tabOf.pes L (A 0) c = some np) (hinl : inlP L j (A 0) c = some nm)
     (hs : softR (DOf tabOf) L j (A 0) c false = some s)
     (hR : Raw.DFRunEnd (S := CSet) (Map := TreapMap mugF) ((DOf tabOf).env L j (A 0) c false) (snP L) nm)
-    (hF2 : ∃ d, Reads.readsSelf d s.need c = true) (PF : PassFrameT L j (A 0) c)
+    (hF2 : ∃ d, f2Test d (Comp.bakeNeedOrd (ordT L c) c.less) s.need c = true) (PF : PassFrameT L j (A 0) c)
     (hB : PlainContract L j (A 0) c) :
     SoftK true (refN ArP (refS (DOf tabOf)) L j (A 0)) c s := by
   obtain ⟨nd, hN⟩ := wholeAnsN_tab (Ar := ArP) (j := j) (h := A 0) hC hI hT hFL hana hax (key_of_softR hs)
