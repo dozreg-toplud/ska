@@ -132,7 +132,7 @@ theorem softNew_eq {o kin : Nat} {b : Bell} {rin : Option Noun} {ned : Need} {su
 the call, each next to the one before), the old blocks kept, the entry of the call moved to the middle
 hop with `head` the last hop and `last` the first. -/
 theorem softBond_spec {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
-    (e : softBond nex region s = some (x, s')) (h : RG s.g) :
+    (e : softBond nex region s = some (x, s')) (h : s.g.drop = false) :
     ∃ c, HoonMap.get s.soft nex.th.there = some c ∧
       s'.soft = HoonMap.put (HoonMap.del s.soft nex.th.there) (s.g.bo + 1)
         { c with head := s.g.bo + 2, last := s.g.bo } ∧
@@ -158,7 +158,7 @@ theorem softBond_spec {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x 
   have b2 : s2.g.bo = s.g.bo + 2 := by rw [g2, emitted_bo, b1]
   have b3 : s3.g.bo = s.g.bo + 3 := by rw [g3, emitted_bo, b2]
   have k1 : HoonMap.get s1.g.blocks s.g.bo = some ⟨[], [], Termin.hop nex.th⟩ := by
-    rw [g1]; simp [Gen.emitted, h.drop, HoonMap.get_put]
+    rw [g1]; simp [Gen.emitted, h, HoonMap.get_put]
   have k3 : HoonMap.get s3.g.blocks s.g.bo = some ⟨[], [], Termin.hop nex.th⟩ := by
     rw [emit_get f3 (by omega), emit_get f2 (by omega), k1]
   obtain ⟨b', hb', -, hf'⟩ := (sameAt_quiet q4 (by omega : s.g.bo < s3.g.bo)).1 _ k3
@@ -196,7 +196,7 @@ theorem o_softBond {goal : CGoalL S} {g : Comp.Gen Map} {sB s1 : GenSf Map} {cb 
       (∀ x, PL s1.soft x → PL smB x ∨ cb ≤ x) ∧ sB.g.bo < s1.g.bo := by
   obtain ⟨O1, -, J1, a1, b1, L1⟩ := O.trip (π := fun s : GenSf Map => s.g)
     (hr_softBond (T := OT g goal) (A := GEnt goal) g.bo (⟨L, jmp0 cb⟩ : NextL S) region) ⟨⟨J, Or.inr hcb⟩, O.fr.bo⟩ e
-  obtain ⟨c, hc, hs1, hbo, ⟨bl, hbl, hfl⟩, hold, rfl⟩ := softBond_spec e O.rg
+  obtain ⟨c, hc, hs1, hbo, ⟨bl, hbl, hfl⟩, hold, rfl⟩ := softBond_spec e O.rg.drop
   replace hs1 : s1.soft = HoonMap.put (HoonMap.del sB.soft cb) (sB.g.bo + 1)
       { c with head := sB.g.bo + 2, last := sB.g.bo } := hs1
   have hcbB : cb < sB.g.bo := J.2.1
