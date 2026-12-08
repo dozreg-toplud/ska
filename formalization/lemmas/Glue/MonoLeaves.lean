@@ -36,7 +36,8 @@ Here every one but `guard` is REDUCED to the facts the gate's own straights ask 
   (`EntryFacts`), EXECUTED at the whole-subject straights of the tables
   (`checks/Glue/MonoLeavesCheck.lean`).
 
-**`classLeaves15_of_end`**: `ClassLeavesH` at `FM15`, `FN15` from `UnaryEnd` at `FM15`, `MidKeeps`,
+**`classLeaves15_of_end`** (in `Glue/MonoLeavesRun.lean` since track H16, where `MonoEntry` is a theorem from
+the run facts `MonoEntryRun`): `ClassLeavesH` at `FM15`, `FN15` from `UnaryEnd` at `FM15`, `MidKeeps`,
 `NoRingRead` at the hinted class (a theorem at J's two), `MonoEntry` at `Frag0B` and the hinted class,
 and the n-ary `totalPlainN` (the B line's); the guard is the THEOREM `guardMonoC_plainDM` since track H3
 (`Glue/SplitDefW.lean`).
@@ -263,32 +264,8 @@ theorem hintLeaves_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
   entry := entryMonoH_of_end lib hM hDI hU hR hE
   total := optTotalMonoH_of_end hM hDI hU hR
 
-/-! ## The class leaves of `FM15` -/
-
-/-- **`ClassLeavesH` at `FM15`, `FN15` from the end of the whole-subject run**: `UnaryEnd` at
-`FM15` (`Raw.LUEnd` and the straight's kids), the global `MidKeeps`, `NoRingRead` at the hinted class
-(a THEOREM at `HintClsB`, `HintClsBX`), `MonoEntry` at `Frag0B` and the hinted class, the guard on
-`PlainDM` (`guardMonoC_plainDM`, a THEOREM since track H3), and the n-ary `totalPlainN`.  `kdm` is `Raw.kdmMonoSpec`. -/
-theorem classLeaves15_of_end {lib : Lib} {HC : SndT → Lib → MonoClass}
-    (hRaw : ∀ snd, RawMonoH CSet (TreapMap mugF) lib snd (HC snd lib))
-    (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
-    (hDI : Raw.UnaryDIOpen CSet (TreapMap mugF)) (hU : UnaryEnd (ClassUD (FM15 CSet lib HC)))
-    (hRH : NoRingRead fun snd => HC snd lib)
-    (hE : MonoEntry fun snd => orM Frag0B (HC snd lib))
-    (hN : OptTotalNary CSet (PlainCallsN CSet lib)) :
-    ClassLeavesH CSet lib (FM15 CSet lib HC) (FN15 CSet lib) :=
-  classLeaves15_of hRaw
-    { totalPlainM := totalPlainM_of lib hM hDI (hU.cls fun _ _ _ _ nm hf =>
-        Or.inl ⟨Or.inr (Or.inl hf), plainD_noHint nm (Raw.plainN_plainD nm hf.2)⟩)
-      totalPlainN := hN
-      kdm := Raw.kdmMonoSpec
-      guard := guardMonoC_plainDM
-      totalPlainDM := totalPlainDM_of lib hM hDI (hU.cls fun _ _ _ _ nm hf =>
-        Or.inl ⟨Or.inr (Or.inr hf), plainD_noHint nm hf.2.1⟩)
-      hint := hintLeaves_of_end hM hDI (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inr hf)) hRH
-        (fun snd env N bl nm c hf hs => hE snd env N bl nm c (Or.inr hf) hs)
-      frag0 := hintLeaves_of_end hM hDI (hU.cls fun _ _ _ _ _ hf => Or.inr (Or.inl hf)) noRingRead_frag0B
-        (fun snd env N bl nm c hf hs => hE snd env N bl nm c (Or.inl hf) hs) }
+-- `classLeaves15_of_end` (the class leaves of `FM15`) moved to `Glue/MonoLeavesRun.lean` (track H16): it asks
+-- the run facts `MonoEntryRun` instead of `MonoEntry`.
 
 end Glue
 end SkaModel
@@ -337,9 +314,7 @@ open Formalization SkaModel Glue in
 open Formalization SkaModel Glue in
 #check @Glue.hintLeaves_of_end
 open Formalization SkaModel Glue in
-#check @Glue.classLeaves15_of_end
-open Formalization SkaModel Glue in
-#print axioms Glue.classLeaves15_of_end
+#print axioms Glue.hintLeaves_of_end
 open Formalization SkaModel Glue in
 #print axioms Glue.inFragOnH_noRing
 open Formalization SkaModel Glue in
