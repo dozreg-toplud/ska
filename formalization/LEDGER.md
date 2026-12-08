@@ -1902,6 +1902,24 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `DFG`'s `tail` AND `tailBond` THEOREMS: 14 OF 18 (track O51u, 2026-12-09, continuation of O51t, `reports-2026-12-09/track-O51u.md`;
+  db4a3c99 .. 90e21fd9).  EXECUTED: `dfG_emitBlk`'s premises at the 20 block sites of `runS` / `callS` (`track-o51/u/u1..u4`, the
+  corpus reaches 12): the run-fact record `TailRun` holds at all 2,682 blocks after two restatements in `Ska/DFEndStep.lean`
+  (`LiveOut` leaves out registers the block defines: else 667 fail, the call block and `%4`'s block define `pro`; `hU` is 'a new
+  tree register at `bo`, no key, `NoLiveGs`' with the pending-key case `PendK`, `DFOrph`'s second alternative: `Untouched`
+  fails at 642 (`%11`'s token, `%mean`'s sub-need, `+fork`'s test register), without `PendK` 47; `hdl` uses `NoLiveGs`).  New
+  `Ska/DFEndTail.lean`: `dfGS_tail`, `dfGS_tailBond` (at `Nw = true`) under `TailRun`; `Ska/DFEndLeaf.lean`: `dfG_leafAxis` (`leaf`
+  at `%0 ax`, `ax ≠ 0`, with `dfG_simpleNext`'s premises).  Open: `leaf`'s `%0 0`, `%1 k` (at `%done`: `dfGS_tail` instances,
+  `TailRun` not executed there; at `%pick`: a new step lemma), `fork` (O51q), `forl`, `sect`, `sameS`.  Axioms [propext,
+  Classical.choice, Quot.sound].
+- `MonoEntry` A THEOREM FROM `MonoEntryRun` (track H16, 2026-12-09, continuation of H15 / HT1, `reports-2026-12-09/track-H16.md`;
+  0b5e3900 .. 485d2f69).  New `Glue/MonoLeavesRun.lean`: `MonoEntryRun FM` (three run facts at `runLCH env.noRing snd true ~`:
+  `PoisRunEnd` at the members with a `%6`, S, EXECUTED by `MonoLeavesPoisEndCheck`; `RunBrH`, `LiveUndefH` at the members, M,
+  EXECUTED by `MonoTrimCheck`), `monoEntry_of_run` (`MonoEntry` from `NoRingRead FM`, `UnaryEnd (ClassUD FM)` and `MonoEntryRun`:
+  `monoEntry_of` at `nn = false`, `poisEnd_of_kerf ∘ poisCtxKerf_of_end`, `bracketReads_of`); `classLeaves15_of_end` moved there,
+  asking `MonoEntryRun` instead of `MonoEntry` (no `EntryFacts` premise left).  `poisFam_leap` (`PoisFam`'s `leap` law; `entUnder_leap`,
+  `allE_leap`); `PoisFam.sub` / `.top` take `EntUnder` (weaker).  The three run facts wait for the calculus (C11: `NoFrame`, `Hg`,
+  the frame law; a state- and label-dependent `ok g o ops`).  Axioms [propext, Classical.choice, Quot.sound].
 - A MAP OF `MidKeeps`; `MidGuardRelay` AND THE LEVEL INDUCTION PROVED; `MidRelayStop` NOT IMPLIED BY THE INVARIANTS (track
   O50s, 2026-12-09, continuation of O50r, `reports-2026-12-09/track-O50s.md`; dcf48322 .. ac786e2c).  The map (report 3): 13
   open rows of `MidKeeps (RobustKids N)` at `ge = true` with kinds, executions, routes.  Proved: `Opt.midGuardRelay_of`
