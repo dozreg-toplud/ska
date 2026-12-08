@@ -252,6 +252,112 @@ theorem condFam_copyAll (nex : NextL S) (bys : List (Lazy S)) (R : List (Lazy S)
         (condFam_copyAt nex b (rest ++ R) γ Gs hn (hU b (List.mem_cons_self ..)) e1 hc)
   exact key bys nex s x g' hn (fun b hb => (hL.2 b hb).1) e' hc
 
+/-- `CondFam` at a state with the same blocks, `bo`, `re`, `cond` and soft map (track CU3; a step that only writes
+`tags`): `RG` after is the step's. -/
+theorem CondFam.of_same {Gs : List (GEl S (List Nat))} {s s' : GenSf Map} (h : CondFam g0 rid laz0 Gs s)
+    (hrg : RG s'.g) (hb : s'.g.blocks = s.g.blocks) (hbo : s'.g.bo = s.g.bo) (hre : s'.g.re = s.g.re)
+    (hcd : s'.g.cond = s.g.cond) (hsf : s'.soft = s.soft) : CondFam g0 rid laz0 Gs s' :=
+  ⟨hrg, fun e he j hj => jfit_sameAt (h.jf e he j hj) (Nat.le_of_eq hbo.symm)
+      (fun x _ => by rw [hb]; exact SameAt.refl x _), by rw [hbo]; exact h.bo, h.lz, fun hd k df tag h1 h2 h3 => by
+    rw [hcd] at h1
+    have := h.why h.rg.drop k df tag h1 h2 h3
+    unfold CondWhy at this ⊢
+    rw [hb, hre, hsf]
+    exact this⟩
+
+/-- **A hop block to the top's target, then `+set-tag`, keeps `CondFam`** with the top's forest replaced by one
+with the same registers at every label, at the new label (track CU3; `dfGS_hopTag`'s shape): `condFam_hop`,
+`CondFam.top`, `CondFam.of_same`.  The shared step of `+lazy-bound`, `+past-if` and `+past`. -/
+theorem condFam_hopTag {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ : List Nat}
+    {Gs : List (GEl S (List Nat))} {s : GenSf Map} {region : List Nat} {o : Nat} {u : Unit} {g1 g2 : Comp.Gen Map}
+    (hth : NoA th) (e1 : (emit ⟨[], [], Termin.hop th⟩ : CM Map Nat) s.g = some (o, g1))
+    (e2 : (setTag o region : CM Map Unit) g1 = some (u, g2))
+    (hc : CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hfe : ∀ z q, TW (fEs (laz' :: R') o) z q ↔ TW (fEs (laz :: R) o) z q) :
+    CondFam g0 rid laz0 ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) ⟨g2, s.soft⟩ := by
+  have hc1 : CondFam g0 rid laz0 ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) ⟨g1, s.soft⟩ :=
+    condFam_hop ⟨[], [], Termin.hop th⟩ laz th R γ Gs rfl
+      (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hth) rfl s o ⟨g1, s.soft⟩ trivial
+      (by simp [liftS, e1]) hc (gxd_of_gxl (gxl_nil _))
+  have hc2 : CondFam g0 rid laz0 ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) ⟨g1, s.soft⟩ :=
+    hc1.top (e' := (CGoalL.next laz' (jmp0 o), R', γ))
+      (fun z r hw => by rw [elEs_nextF] at hw ⊢; exact (hfe z r).mpr hw) rfl (fun j hj => hj)
+      fun z r hw => ⟨z, by rw [elEs_nextF] at hw ⊢; exact (hfe z r).mp hw⟩
+  obtain ⟨hb, hbo, hre, hdr⟩ := setTag_eq e2
+  exact hc2.of_same (s' := ⟨g2, s.soft⟩) ((RGK.ofQM (QM.setTag' o region)) g1 u g2 hc1.rg e2) hb hbo hre
+    (setTag_cond e2) rfl
+
+/-- **`lazyBound`: `+lazy-bound` keeps `CondFam`** (track CU3): the field `KUStepsG.lazyBound`: the goal's tree
+under a bunt root at the fresh hop (`tw_wrap_iff`), the riders moved there. -/
+theorem condFam_lazyBound (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (Comp.lazyBound nex region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold Comp.lazyBound at e'
+  obtain ⟨o, g1, e1, e0⟩ := bind_some e'
+  obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+  split at e0
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact condFam_hopTag (laz := nex.laz) (th := nex.th) hn e1 e2 hc
+      (tw_wrap_iff (laz := nex.laz) (Y := nex.laz) (F := []) (B := []) rfl
+        (fun e => by simp [bondEntries, forkEntries]) R)
+  · rename_i hne; exact absurd hn hne
+
+/-- **`pastIf`: `+past-if` keeps `CondFam`** (track CU3): the field `KUStepsG.pastIf`: the goal kept, or its sure
+need moved to the bond entry at the fresh hop (forks and bonds kept), the riders moved there. -/
+theorem condFam_pastIf (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
+    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (pastIfL snd nex nom region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold pastIfL at e'
+  split at e'
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact hc
+  · obtain ⟨o, g1, e1, e0⟩ := bind_some e'
+    obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+    obtain ⟨rfl, rfl⟩ := e0
+    exact condFam_hopTag (laz := nex.laz) (th := nex.th) hn e1 e2 hc
+      (tw_wrap_iff (laz := nex.laz) (Y := mk nex.laz.sure [] []) (F := nex.laz.fork) (B := nex.laz.bond) rfl
+        (fun e => by simp [entries_parts nex.laz, entries, bondEntries, forkEntries]) R)
+
+/-- **`past`: `+past` keeps `CondFam`** (track CU3): the field `KUBinI.past`: the goal kept, or its sure need and
+forks moved to the bond entry at the fresh hop (bonds kept), the riders moved there. -/
+theorem condFam_past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
+    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (pastL cod nex nom region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  unfold pastL at e'
+  split at e'
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+    obtain ⟨rfl, rfl⟩ := e'
+    exact hc
+  · cases hh : hinted cod nom with
+    | none => simp [hh] at e'
+    | some b =>
+    cases b with
+    | false =>
+      simp only [hh, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+      obtain ⟨rfl, rfl⟩ := e'
+      exact hc
+    | true =>
+      simp only [hh] at e'
+      obtain ⟨o, g1, e1, e0⟩ := bind_some e'
+      obtain ⟨u, g2, e2, e0⟩ := bind_some e0
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
+      obtain ⟨rfl, rfl⟩ := e0
+      exact condFam_hopTag (laz := nex.laz) (th := nex.th) hn e1 e2 hc
+        (tw_wrap_iff (laz := nex.laz) (Y := mk nex.laz.sure nex.laz.fork []) (F := []) (B := nex.laz.bond) rfl
+          (fun e => by simp [entries_parts nex.laz, entries, bondEntries, forkEntries, or_comm]) R)
+
 end Walk
 
 #check @condFam_walk
@@ -262,6 +368,12 @@ end Walk
 #check @condFam_copy
 #check @condFam_copyAll
 #print axioms condFam_copyAll
+#check @CondFam.of_same
+#check @condFam_hopTag
+#check @condFam_lazyBound
+#check @condFam_pastIf
+#check @condFam_past
+#print axioms condFam_past
 #print axioms condFam_split
 #print axioms condFam_into
 

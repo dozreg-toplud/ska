@@ -40,12 +40,8 @@ field holds or is argued to, but three (section 7 of `track-U15.md`): `tail` and
 registers defined), `kerf` at a soft lazy block (FALSE: `+soft-ask` in place of `+kern`, U14 3).  Every field also
 keeps the side clauses `rg` / `jf` (the jump part of `DI`, which `DI`'s field lemmas prove from `DI`). -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
-  /-- `KUBinI.past` (track CU3: the bundle no longer extends `KUBinI`, whose `copy` is `condFam_copy`). -/
-  past : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S))
-    (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (pastL cod nex nom region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  /-- `KUBinI.tail`: FALSE as quantified (it drops `G`'s tree, U14 7.3). -/
+  /-- `KUBinI.tail` (track CU3: the bundle no longer extends `KUBinI`, whose `past` and `copy` are proved): FALSE
+  as quantified (it drops `G`'s tree, U14 7.3). -/
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))) (ri : List Nat), BlobOk true b Option.none Option.none →
     (∀ j ∈ getJmps b.fin, NoA j) →
@@ -53,14 +49,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
       (fun s => OkSel Option.none s.g b.body (TailJ G b s.g ∧ TailR sur rs ri s.g)) ri
       (liftS (emit b : CM Map Nat)) noD (fun _ => [])
       (fun o => CondFam g0 rid laz0 ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))
-  pastIf : ∀ (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S))
-    (γ : List Nat) (Gs : List (GEl S (List Nat))), NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (pastIfL snd nex nom region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  lazyBound : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    NoA nex.th →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (lazyBound nex region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))),
     ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) → GoalJ NoA goal →
@@ -145,7 +133,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
       (Ac := some condPd) (Nr := true) (Ns := true) where
-  toKUBinI := ⟨h.past, condFam_copy, h.tail⟩
+  toKUBinI := ⟨condFam_past, condFam_copy, h.tail⟩
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
   forl r o reg tst rs laz th R γ Gs ri hth ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
     laz th R _ γ Gs ri (fun q y n => (ht q y n).2) (condFam_forl r o laz th R γ Gs hth)
@@ -158,8 +146,8 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   split := condFam_split
   into := condFam_into
   simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg
-  pastIf := h.pastIf
-  lazyBound := h.lazyBound
+  pastIf := condFam_pastIf
+  lazyBound := condFam_lazyBound
   copyAll := condFam_copyAll
   leaf := h.leaf
   hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
