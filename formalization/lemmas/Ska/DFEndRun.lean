@@ -1,0 +1,256 @@
+import lemmas.Ska.DFEndForkInd
+import lemmas.Ska.DFEndLeaf
+import lemmas.Ska.DFEndSame
+import lemmas.Ska.DFEndJoin
+
+/-! # `DFRunEnd` from the `DFG` fields (track O51x)
+
+The family `DFGS := DFG ∧ DFSide` run through the calculus: `kuStepsGS_of` at `DI := DFGS`, `Nw = true`, `Sm = false`,
+`Rq := fun _ => []`, `Rk := runLCS2`, any ghost type `Γ` and `cond` link `Ck` (with `hck`), every field filled by its
+field lemma (`dfGS_*`, `dfGS_htail`, `dfGS_htailBond`, `dfGS_hleaf`, `dfGS_fork`, `dfGS_hopJoin`, `dfGS_sameS`, ...),
+then `kurs_runCn` from `gen0` (`dfG_gen0`, `dfSide_gen0`) and `dfCoEnd_of_DFG` at the answer.
+
+* `DFGS`, `gFam_DFGS` (the seven laws: both parts read the stack through `StackEq`), `dfSide_gen0`.
+* `EntStep`: the steps that move the top's forest to a fresh hop (O51e's `hent`: the top's target an entry).
+* **`DFStepOpen`**: the OPEN parts, ONE bundle.  Calculus asks: `narrow` (the class `NCR` of `same` / `sameS`
+  within `NeuDF`: FALSE at the present class, `NC.addOps'` and `NC.emit'` admit any ops and blocks), `forl` (the field
+  `hforl`: FALSE as a step of its own, O51w: 60 of 118), `sect` (the field `hsect`), `hop` (the field `hhop`: see
+  below).  Run facts per step (each at the pre-state of its step, as the field lemma asks it): `ent` (`hent`),
+  `simple` (`SimpleRun`), `kerf`, `lazyShut`, `collapse` (`CandC` at `KernPx`), `fork` (`hrc`, `hok`), `join`
+  (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`).
+* **`kuStepsGS_DFG`**: the calculus' bundle `KUStepsGS` at `DFGS` from `DFStepOpen`.
+* **`dfRunEnd_of`**: `DFRunEnd` from `DFStepOpen` and `hacyc` (the blocks at the run's end have a falling rank: `RG`'s
+  `Ranked`, a fact of C8's family `DI`, not of `DFGS`).
+
+`hop` is open: `dfG_hop` asks a quiet body (no alias read), and the run's hops are the hint epilogues `%hde tag toke`
+(`%11` dynamic) and `%hme b subV` (`%mean`), whose op reads the token / the sub-need's fresh registers (O51e: 1348
+hops, all of these two kinds).  Those reads are orphans after the step (fresh, defined by no op), which
+`dfG_emitBlk`'s `hrd` admits; `dfG_emitTop`'s `hbd` does not. -/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+namespace Formalization
+namespace SkaModel
+namespace Raw
+open Nock Opt Comp Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- **The family of the assembly**: `DFG` and the state facts its steps read, `DFSide`. -/
+abbrev DFGS {Γ : Type} (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop := DFG Gs s ∧ DFSide Gs s
+
+/-- **`DFGS` meets the seven laws**: both parts read the stack only through `StackEq`. -/
+theorem gFam_DFGS {Γ : Type} : GFam (S := S) (Γ := Γ) (DFGS (Map := Map)) :=
+  gFam_of_stackEq fun _ he h => ⟨h.1.congr he, h.2.congr he⟩
+
+/-- **`DFSide` at the start of the top run**: no block, no soft entry, an empty `cond`, the goal `%done`. -/
+theorem dfSide_gen0 {Γ : Type} (γ : Γ) :
+    DFSide (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) where
+  drop := rfl
+  lab k b hb := by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hb
+  jmp k b j hb := by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hb
+  tgt e he t ht := by
+    simp only [List.mem_singleton] at he; subst he; simp [gTgts] at ht
+  vlt z q hq := by
+    rcases hq with hq | hq
+    · simp [GenSf.ofGen, softV_empty] at hq
+    · obtain ⟨e, he, x, hx, -⟩ := mem_elsV.mp hq
+      simp only [List.mem_singleton] at he; subst he
+      simp [elEs, gTree] at hx
+  vbo z q _ := ⟨by simp [GenSf.ofGen, softV_empty], fun hq => by
+    obtain ⟨e, he, x, hx, -⟩ := mem_elsV.mp hq
+    simp only [List.mem_singleton] at he; subst he
+    simp [elEs, gTree] at hx⟩
+  soft o c hc := by simp [GenSf.ofGen, HoonMap.get_empty] at hc
+  ment x b z hb := by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hb
+  cond r w l hc := by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hc
+  head o c hc := by simp [GenSf.ofGen, HoonMap.get_empty] at hc
+
+/-- **The steps that move the top's forest to a fresh hop** (O51e's `hent`: each field lemma asks the top's target
+`th` an entry of the stack): `+past`, `+past-if`, `+lazy-bound`, `+copy`, `+copy-all`, `+split`, `+into`, `+mede`,
+`+kerf`, `+fork-sure` (with its two `oo`), `+fork`. -/
+inductive EntStep : {α : Type} → CMS Map α → Jmp → Prop where
+  | past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
+      EntStep (liftS (pastL cod nex nom region)) nex.th
+  | pastIf (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
+      EntStep (liftS (pastIfL snd nex nom region)) nex.th
+  | lazyBound (nex : NextL S) (region : List Nat) : EntStep (liftS (Comp.lazyBound nex region)) nex.th
+  | copy (first : NextL S) (second : Lazy S) : EntStep (liftS (copyL first second)) first.th
+  | copyAll (nex : NextL S) (bys : List (Lazy S)) : EntStep (liftS (copyAll nex bys)) nex.th
+  | split (nex : NextL S) : EntStep (liftS (splitL nex)) nex.th
+  | into (nex : NextL S) (axe : Nat) : EntStep (liftS (intoL nex axe)) nex.th
+  | mede (th : Jmp) (som : Noun) (laz : Lazy S) : EntStep (medeLS th som laz) th
+  | kerf (nex : NextL S) : EntStep (kerfS nex) nex.th
+  | forkSure (laz : Lazy S) (th : Jmp) : EntStep (forkSureO (fun m => liftS m) laz.sure th.there) th
+  | fork (nex : NextL S) (rc : Nat) : EntStep (liftS (forkL nex rc)) nex.th
+
+/-- **The OPEN parts of `DFRunEnd`** (track O51x), at `DI := DFGS`, `Nw = true`, `Sm = false`, `Rq := fun _ => []`,
+`Rk := runLCS2`.  KIND calculus ask (the calculus changes, `track-O51x.md` section 7): `narrow` (FALSE at the present
+class `NCR`: `NC.addOps'`, `NC.emit'` of any block; the six steps the run puts through `same` / `sameS` are in `NeuDF`,
+`neuDF_*`), `forl` (FALSE as a step of its own at 60 of 118, O51w; `DFG` holds again after the `%clq` / `%eqq` tail,
+118 of 118), `sect` (`cond` recorded at the branch starts).  KIND field open: `hop` (`dfG_hop` asks a quiet body; the
+run's hops read a fresh token / sub-need: the module doc).  KIND run fact, each at the pre-state of its step: `ent`
+(EXECUTED, O51e, O51g, O51h, O51m: at every hop, every sub-run start with a `%next` goal, every `+copy`, `+split`,
+`+into`, `+mede`, `+fork-sure` 616/616; `+fork` 158/158), `simple` (EXECUTED at the 9686 `%0 ax` leaves, O51w; the
+other `+simple-next` sites not), `kerf`, `lazyShut`, `collapse` (`CandC`, EXECUTED as `candL`, O51j/O51k/O51l),
+`fork` (`hrc` 158/158, `hok` 158/158, O51n), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
+O51v), `tailBond` (`TailRun` at the tailBond blocks, O51v), `leaf` (`LeafRun`: axis 9686, bomb 180, imm 38, pick 30). -/
+structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop where
+  narrow : ∀ (α : Type) (m : CM Map α), NCR m → NeuDF m
+  forl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
+    ∀ (s : GenSf Map) x s', ForlAt o th s.g → liftS (Comp.forl r o) s = some (x, s') →
+      DFGS ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] → DFGS ((CGoalL.next laz th, R, γ) :: Gs) s'
+  sect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) x s', Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw →
+    DFGS ((CGoalL.next laz th, R, γ) :: Gs) s0 → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runLCS2 →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
+    DFGS ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
+    DFGS ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
+  hop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] →
+    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th → ∀ (s : GenSf Map) o s',
+    liftS (emit b : CM Map Nat) s = some (o, s') → DFGS ((CGoalL.next laz th, R, γ) :: Gs) s →
+    DFGS ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s'
+  ent : ∀ {α : Type} (m : CMS Map α) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : α) (s' : GenSf Map), EntStep (S := S) m th → m s = some (x, s') →
+    DFGS ((CGoalL.next laz th, R, γ) :: Gs) s → GEntry s.g.blocks ((CGoalL.next laz th, R, γ) :: Gs) th.there
+  simple : ∀ (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), GoalJ NoA goal →
+    ∀ (s : GenSf Map) x s', liftS (simpleNextL goal) s = some (x, s') → DFGS ((goal, R, γ) :: Gs) s →
+    SimpleRun goal R γ Gs s
+  kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th → ∀ (s : GenSf Map) x s',
+    kerfS nex s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
+    CandC ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s'.g s'.soft
+      (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond)
+  lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    lazyShutS o laz s = some (x, s') → DFGS ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s →
+    ∀ r, kernS o laz s = some (r, s') →
+      CandC ((CGoalL.next l0 (jmp0 o), ofSure ⟨Need.this r, HoonSet.empty⟩ :: R, γ) :: Gs) s'.g s'.soft
+        (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond)
+  collapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    LL nex.laz s.g → collapseLazyAtomLS nex s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
+    ∀ r o, x = some (r, o) → CandC ((nex.goal, R, γ) :: Gs) s'.g s'.soft
+      (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond)
+  fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
+    (rc < s.g.re ∧ ¬ Defd (unpM s.g) rc ∧ ∀ z, rc ∉ elsV ((nex.goal, R, γ) :: Gs) z ∧ rc ∉ softV s.soft z) ∧
+      ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
+  join : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)), b0.par = [] → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → b.par = [] →
+    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
+    liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
+    DFGS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
+    JoinKid b0 b l0 l1 th0 th1 G R ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) Gs s
+  tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → TailJ G b s.g →
+    (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
+    TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo), (rs s.g.bo).map ofSure ++ R, γ)
+      Gs s b
+  tailBond : ∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+    TailJ G b s.g → NewLab c s.g → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
+    TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure sur) (jmp0 s.g.bo), R, γ) Gs s b
+  leaf : ∀ (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
+    GoalJ NoA goal → DFG ((goal, R, γ) :: Gs) s → DFSide ((goal, R, γ) :: Gs) s → LeafRun nm goal R γ Gs s
+
+/-- **The calculus' bundle at `DFGS`** (track O51x): `kuStepsGS_of` with every field filled by its field lemma and the
+open parts from `DFStepOpen`; `softBond`, `meanBond` are `True` at `Nw = true` (the pair runs inside `tailBondS`);
+`sameS` is `dfGS_sameS` at the class `NeuDF`, weakened to `NCR` by `narrow`. -/
+theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) :
+    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false :=
+  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false)
+    (hsame := fun Gs => (dfGS_sameS softPot_nil Gs).weak (fun α m h => H.narrow α m h) id)
+    (hforl := H.forl)
+    (hcollapse := fun nex R γ Gs s x s' hL e D _ =>
+      dfGS_collapse nex R γ Gs s x s' hL e D.1 D.2 (H.collapse nex R γ Gs s x s' hL e D))
+    (hpast := fun cod nex nom region R γ Gs hn s x s' _ e D _ =>
+      dfGS_past cod nex nom region R γ Gs hn s x s' e D.1 D.2
+        (H.ent _ nex.laz nex.th R γ Gs s x s' (.past cod nex nom region) e D))
+    (hcopy := fun first second R γ Gs hn s x s' hL e D _ =>
+      have h := dfGS_copy first second R γ Gs hn s x s' hL e D.1 D.2
+        (H.ent _ first.laz first.th (second :: R) γ Gs s x s' (.copy first second) e D)
+      ⟨h.1, h.2.1⟩)
+    (htail := dfGS_htail H.tail)
+    (hsplit := fun nex R γ Gs hn s x s' hL e D _ =>
+      have h := dfGS_split nex R γ Gs hn s x s' hL e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.split nex) e D)
+      ⟨h.1, h.2.1⟩)
+    (hinto := fun nex axe R γ Gs hn s x s' hL e D _ =>
+      have h := dfGS_into nex axe R γ Gs hn s x s' hL e D.1 D.2
+        (H.ent _ nex.laz nex.th R γ Gs s x s' (.into nex axe) e D)
+      ⟨h.1, h.2.1⟩)
+    (hsimpleNext := fun goal R γ Gs hg s x s' _ e D _ =>
+      have P := H.simple goal R γ Gs hg s x s' e D
+      dfGS_simpleNext goal R γ Gs hg s x s' e D.1 D.2 P.1 P.2.1 P.2.2)
+    (hpastIf := fun snd nex nom region R γ Gs hn s x s' _ e D _ =>
+      dfGS_pastIf snd nex nom region R γ Gs hn s x s' e D.1 D.2
+        (H.ent _ nex.laz nex.th R γ Gs s x s' (.pastIf snd nex nom region) e D))
+    (hlazyBound := fun nex region R γ Gs hn s x s' _ e D _ =>
+      dfGS_lazyBound nex region R γ Gs hn s x s' e D.1 D.2
+        (H.ent _ nex.laz nex.th R γ Gs s x s' (.lazyBound nex region) e D))
+    (hcopyAll := fun nex bys R γ Gs hn s x s' hL e D _ =>
+      have h := dfGS_copyAll R γ Gs bys nex s x s' hn hL.1 hL.2 e D.1 D.2
+        (H.ent _ nex.laz nex.th (bys ++ R) γ Gs s x s' (.copyAll nex bys) e D)
+      ⟨h.1, h.2.1⟩)
+    (hleaf := dfGS_hleaf H.leaf)
+    (hhop := H.hop)
+    (hfork := fun nex rc R γ Gs s x s' hL e D _ =>
+      have P := H.fork nex rc R γ Gs s x s' hL e D
+      dfGS_fork nex rc R γ Gs s x s' hL e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.fork nex rc) e D) P.1 P.2)
+    (hforkSure := fun laz th R γ Gs _ hn s x s' e D _ =>
+      dfGS_forkSure laz th R γ Gs [] [] (tw_entries_none hn) s x s' e D.1 D.2
+        (H.ent _ laz th R γ Gs s x s' (.forkSure laz th) e D))
+    (hsect := H.sect)
+    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D =>
+      dfGS_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D.1 D.2
+        (H.join b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D))
+    (hpastFork := fun cod laz nom G R γ Gs s x s' e D => dfGS_pastFork cod laz nom G R γ Gs s x s' e D)
+    (hlazyShut := fun o laz l0 R γ Gs s x s' _ e D _ =>
+      dfGS_lazyShut o laz l0 R γ Gs s x s' e D.1 D.2 (H.lazyShut o laz l0 R γ Gs s x s' e D))
+    (hkerf := fun nex R γ Gs hn s x s' _ e D _ =>
+      have h := dfGS_kerf nex R γ Gs hn s x s' e D.1 D.2 (H.ent _ nex.laz nex.th R γ Gs s x s' (.kerf nex) e D)
+        (H.kerf nex R γ Gs hn s x s' e D)
+      ⟨h.1, h.2.1⟩)
+    (hsoftBond := trivial)
+    (hmeanBond := trivial)
+    (hmede := fun th som laz R γ Gs hn s o s' e D _ =>
+      have h := dfGS_mede th som laz R γ Gs hn s o s' e D.1 D.2 (H.ent _ laz th R γ Gs s o s' (.mede th som laz) e D)
+      ⟨h.1, h.2.1⟩)
+    (hleap := fun laz rest q r bys th R γ Gs s h D => dfGS_leap laz rest q r bys th R γ Gs s h D)
+    (hdrop := fun laz th R γ Gs s hn D => dfGS_drop laz th R γ Gs s hn D)
+    (hrst := fun g R γ Gs s D => dfGS_rst hck g R γ Gs s D.1 D.2)
+    (hck := fun g c _ => hck g c)
+    (htailBond := dfGS_htailBond (Rq := fun _ => []) (Rk := runLCS2) H.tailBond)
+
+/-- **`DFRunEnd` from the open parts** (track O51x): `kurs_runCn` at `kuStepsGS_DFG` from `gen0` (`dfG_gen0`,
+`dfSide_gen0`), then `dfCoEnd_of_DFG` at the answer, given a falling rank of the blocks there (`hacyc`). -/
+theorem dfRunEnd_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
+    (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
+    (hacyc : ∀ (nex : NextL S) (g1 : GenSf Map),
+      runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
+      ∃ ρ : Nat → Nat, DownRk ρ g1.g.blocks) :
+    DFRunEnd (S := S) (Map := Map) env snd nm := by
+  intro nex g1 h
+  have E := (kurs_runCn (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
+    gFam_DFGS cnOK_true (kuStepsGS_DFG hck H) env snd (fun _ => false) nm Option.none trivial [] [] γ [] tieD_nil
+    CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2 ⟨dfG_gen0 γ, dfSide_gen0 γ⟩ (by
+      show GXD _ gen0 (((fun _ => []) : Map SoftCall → List Nat) HoonMap.empty ++ [])
+      exact gxd_of_gxl (gxl_nil _))
+  obtain ⟨ρ, hρ⟩ := hacyc nex g1 h
+  exact dfCoEnd_of_DFG E.1 hρ
+
+#check @DFGS
+#check @gFam_DFGS
+#check @dfSide_gen0
+#check @EntStep
+#check @DFStepOpen
+#check @kuStepsGS_DFG
+#check @dfRunEnd_of
+#print axioms gFam_DFGS
+#print axioms dfSide_gen0
+#print axioms kuStepsGS_DFG
+#print axioms dfRunEnd_of
+
+end Raw
+end SkaModel
+end Formalization

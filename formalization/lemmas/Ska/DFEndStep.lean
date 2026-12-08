@@ -2115,6 +2115,12 @@ theorem tw_elEs_iff {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {z 
     · exact ⟨(z, l), List.mem_flatMap.mpr ⟨l, hl, List.mem_append_left _ (List.mem_map_of_mem hz)⟩, rfl, hq⟩
     · exact ⟨p, List.mem_flatMap.mpr ⟨l, hl, List.mem_append_right _ hp⟩, h1, h2⟩
 
+/-- **What `dfGS_simpleNext` asks beyond the field** (track O51x; O51v's `LeafRun.axis`): a `%done` goal has no
+rider, the top's targets are entries, and at `%done` every soft entry has its structural facts at some label. -/
+abbrev SimpleRun {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop :=
+  (goal = CGoalL.done → R = []) ∧ (∀ t ∈ gTgts goal, GEntry s.g.blocks ((goal, R, γ) :: Gs) t) ∧
+    (goal = CGoalL.done → ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c)
+
 /-- **`hsimpleNext` of `kuStepsGS_of` at `DFG`** (track O51f): a `%next` goal is kept; `%done` (no rider)
 becomes a `%next` goal at a fresh `%don` block that reads the fresh register, the goal's one register;
 `%pick` becomes a `%next` goal at a fresh `%brn` block that reads the fresh register and jumps to both

@@ -227,9 +227,7 @@ on `%done` the `imm` block's `TailRun` after `+re` (EXECUTED 38/38); at `%1 k` o
 (the registered compiles and the 396 witnesses). -/
 structure LeafRun {Γ : Type} (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) : Prop where
-  axis : ∀ ax, nm = Nomm.n0 ax → ax ≠ 0 → (goal = CGoalL.done → R = []) ∧
-    (∀ t ∈ gTgts goal, GEntry s.g.blocks ((goal, R, γ) :: Gs) t) ∧
-    (goal = CGoalL.done → ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c)
+  axis : ∀ ax, nm = Nomm.n0 ax → ax ≠ 0 → SimpleRun goal R γ Gs s
   bomb : nm = Nomm.n0 0 → TailRun ((goal, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
     ⟨[], [], Termin.bom (match goal with | CGoalL.next _ th => some th.there | _ => Option.none)⟩
   imm : ∀ k, nm = Nomm.n1 k → goal = CGoalL.done → TailRun ((goal, R, γ) : GEl S Γ)
