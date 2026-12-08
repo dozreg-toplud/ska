@@ -459,22 +459,29 @@ theorem condFam_medeE {D : Comp.Gen Map → Nat → Nat} (hD : ∀ g y, keyDK (f
   subst hsf
   exact condFam_medeU th som laz R γ Gs hn e i (condLt_of_gxd (gxd_floor hD gx fun _ => Nat.le_refl _))
 
-/-- **A goal's tree dropped whole** (track CU8; `%0 0`): at a measure under the stack tie above the floor `keyDK`,
-with the tree's registers in the potential and in no req need, every register of the tree is an ORPHAN after: below
-`re`, defined in no block and a register of no other tree of the stack (the potential counts each once), so a `cond`
-entry it defines keeps a reason (`CondFam.subO`; the tree reason carries `g0.re ≤ df`). -/
-theorem CondFam.dropTree {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : List Nat} {Gs : List (GEl S (List Nat))}
-    {s : GenSf Map} {D : Comp.Gen Map → Nat → Nat}
+/-- **A part of a goal's tree dropped** (track CU8, `%0 0`: the whole tree, `CondFam.dropTree`; track CU9: any part,
+`+collapse-lazy-atom` drops the root's registers): at a measure under the stack tie above the floor `keyDK`, with the
+tree's registers in the potential and in no req need, the goal's tree becomes a tree `laz'` with no new register
+(`hsub`), and every register of the old tree that is not kept at its label is no register of `laz'` (`hdrop`).  Such
+a register is an ORPHAN after: below `re`, defined in no block and a register of no other tree of the stack (the
+potential counts each once), so a `cond` entry it defines keeps a reason (`CondFam.subO`; the tree reason carries
+`g0.re ≤ df`). -/
+theorem CondFam.dropSub {laz laz' : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : List Nat}
+    {Gs : List (GEl S (List Nat))} {s : GenSf Map} {D : Comp.Gen Map → Nat → Nat}
     (h : CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hT : TieD (some (keyDK fun _ => false)) true R Gs D) (gx : GXD D s.g (sarR laz))
-    (hq : ∀ y ∈ sarR laz, y ∉ reqPot s.soft) :
-    CondFam g0 rid laz0 ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s := by
+    (hq : ∀ y ∈ sarR laz, y ∉ reqPot s.soft)
+    (hsub : ∀ z r, TW (treeEs laz' th.there) z r → TW (treeEs laz th.there) z r)
+    (hdrop : ∀ z r, TW (treeEs laz th.there) z r → TW (treeEs laz' th.there) z r ∨ r ∉ sarR laz') :
+    CondFam g0 rid laz0 ((CGoalL.next laz' th, R, γ) :: Gs) s := by
   have G := gxd_tieF hT gx
   refine h.subO (fun z r hr => ?_) (fun e he j hj => ?_) (fun z r hr => ?_) (pickTs_top (by pick_top))
   · rcases mem_elsV_cons.mp hr with hw | hr'
     · obtain ⟨l, hl, hw'⟩ := tw_elEs_next.mp hw
       rcases List.mem_cons.mp hl with rfl | hl
-      · have hm : r ∈ sarR l := tw_sarR.mp ⟨z, hw'⟩
+      · rcases hdrop z r hw' with hk | hn
+        · exact Or.inl (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨laz', List.mem_cons_self .., hk⟩)))
+        have hm : r ∈ sarR l := tw_sarR.mp ⟨z, hw'⟩
         have c := G r
         have c1 := List.count_pos_iff.mpr hm
         simp only [List.count_append] at c
@@ -487,7 +494,7 @@ theorem CondFam.dropTree {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Lis
           rcases mem_elsV_cons.mp hm' with hw2 | hm2
           · obtain ⟨l2, hl2, hw3⟩ := tw_elEs_next.mp hw2
             rcases List.mem_cons.mp hl2 with rfl | hl2
-            · exact absurd hw3 tw_bunt_nil
+            · exact absurd (tw_sarR.mp ⟨x, hw3⟩) hn
             · exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨l2, hl2, tw_sarR.mp ⟨x, hw3⟩⟩)
           · obtain ⟨e, he, hw3⟩ := mem_elsV.mp hm2
             exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨e, he, tw_elEs_sar hw3⟩)
@@ -501,9 +508,19 @@ theorem CondFam.dropTree {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Lis
   · rcases mem_elsV_cons.mp hr with hw | hr'
     · obtain ⟨l, hl, hw'⟩ := tw_elEs_next.mp hw
       rcases List.mem_cons.mp hl with rfl | hl
-      · exact absurd hw' tw_bunt_nil
+      · exact ⟨z, mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨laz, List.mem_cons_self .., hsub z r hw'⟩))⟩
       · exact ⟨z, mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw'⟩))⟩
     · exact ⟨z, mem_elsV_cons.mpr (Or.inr hr')⟩
+
+/-- **A goal's tree dropped whole** (track CU8; `%0 0`): `CondFam.dropSub` at the tree with no register. -/
+theorem CondFam.dropTree {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : List Nat} {Gs : List (GEl S (List Nat))}
+    {s : GenSf Map} {D : Comp.Gen Map → Nat → Nat}
+    (h : CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hT : TieD (some (keyDK fun _ => false)) true R Gs D) (gx : GXD D s.g (sarR laz))
+    (hq : ∀ y ∈ sarR laz, y ∉ reqPot s.soft) :
+    CondFam g0 rid laz0 ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s :=
+  h.dropSub hT gx hq (fun z r hw => absurd hw tw_bunt_nil) fun z r _ =>
+    Or.inr (by rw [sarR_ofSure]; simp [Sure.bunt, flattenNeed])
 
 /-- **The pure answer at a `%pick` goal keeps `CondFam`** (track CU9; `%1 0` / `%1 1`): the goal becomes a `%next`
 goal with no register at one of the two targets, the state is kept.  A rider's root, which sat at both targets, is
@@ -775,6 +792,7 @@ end Fam
 #check @condFam_medeU
 #check @condFam_medeE
 #check @CondFam.dropTree
+#check @CondFam.dropSub
 #check @CondFam.pickAns
 #check @condFam_leaf
 #check @condFam_monoDone

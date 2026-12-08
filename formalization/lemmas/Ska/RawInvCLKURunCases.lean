@@ -292,25 +292,37 @@ theorem KUStepsGS.collapseK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → 
 /-- **The composite fields at every measure** (track CU5, CALC-COL): `colForl` and `colInc` are asked at `noD`. -/
 theorem KUStepsGS.colForlK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
     {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Dl : Option (Comp.Gen Map → Nat → Nat)}
-    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Ms := Ms)) (D : Comp.Gen Map → Nat → Nat) :
-    SmSel Cs True (ColForlAt GenSf.g (fun m => liftS m) IG (collapseLazyAtomLS (Map := Map)) Hh Op D (softX Rq)) := by
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Ms := Ms)) [MsOk Ms] (D : Comp.Gen Map → Nat → Nat) :
+    SmSel Cs True (ColForlAt GenSf.g (fun m => liftS m) IG (collapseLazyAtomLS (Map := Map)) Hh Op D (softX Rq)
+      fun R Gs _ => TieD Dl Sm R Gs D) := by
   cases Cs with
   | false => exact trivial
   | true =>
-    exact fun r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 l0 g0 e0 fa g1 e =>
-      Kg.colForl r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 l0 (gxd_of_gxl (gxl_of_gxd g0)) e0 fa
-        (gxd_of_gxl (gxl_of_gxd g1)) e
+    cases Ms with
+    | none =>
+      exact fun r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 _ l0 g0 e0 fa g1 e =>
+        Kg.colForl r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 trivial l0 (gxd_of_gxl (gxl_of_gxd g0)) e0 fa
+          (gxd_of_gxl (gxl_of_gxd g1)) e
+    | some q =>
+      exact fun r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 hT l0 g0 e0 fa g1 e =>
+        Kg.colForl D r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 ⟨hT, MsOk.all q rfl s0⟩ l0 g0 e0 fa g1 e
 
 theorem KUStepsGS.colIncK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
     {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Dl : Option (Comp.Gen Map → Nat → Nat)}
-    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Ms := Ms)) (D : Comp.Gen Map → Nat → Nat) :
-    SmSel Cs True (ColIncAt GenSf.g (fun m => liftS m) IG (collapseLazyAtomLS (Map := Map)) Hh Op D (softX Rq)) := by
+    (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Ms := Ms)) [MsOk Ms] (D : Comp.Gen Map → Nat → Nat) :
+    SmSel Cs True (ColIncAt GenSf.g (fun m => liftS m) IG (collapseLazyAtomLS (Map := Map)) Hh Op D (softX Rq)
+      fun R Gs _ => TieD Dl Sm R Gs D) := by
   cases Cs with
   | false => exact trivial
   | true =>
-    exact fun pro o laz th R γ Gs hn hb s0 s1 x s' i0 l0 g0 e0 fa g1 e =>
-      Kg.colInc pro o laz th R γ Gs hn hb s0 s1 x s' i0 l0 (gxd_of_gxl (gxl_of_gxd g0)) e0 fa
-        (gxd_of_gxl (gxl_of_gxd g1)) e
+    cases Ms with
+    | none =>
+      exact fun pro o laz th R γ Gs hn hb s0 s1 x s' i0 _ l0 g0 e0 fa g1 e =>
+        Kg.colInc pro o laz th R γ Gs hn hb s0 s1 x s' i0 trivial l0 (gxd_of_gxl (gxl_of_gxd g0)) e0 fa
+          (gxd_of_gxl (gxl_of_gxd g1)) e
+    | some q =>
+      exact fun pro o laz th R γ Gs hn hb s0 s1 x s' i0 hT l0 g0 e0 fa g1 e =>
+        Kg.colInc D pro o laz th R γ Gs hn hb s0 s1 x s' i0 ⟨hT, MsOk.all q rfl s0⟩ l0 g0 e0 fa g1 e
 
 theorem aliasDst_callOpR (b : Bell) (rin key : Option Noun) (pes : Option Nat) (v : List Nat) (pro : Nat) :
     aliasDst (callOpR b rin key pes v pro) = some pro := by
@@ -682,11 +694,12 @@ theorem KUStepsG.lazyBoundK {Mg : Option (σ → Prop)} (Kg : KUStepsG S Map π 
 one step `forlTestO`), with its count.  Track CU5 (CALC-COL): from the invariant `ColJ` the collapse left: `forl` at the
 default `Cs = false`; at `true` the composite `ColForlAt` (`hcf`) from the collapse's start. -/
 theorem KUStepsG.forlK {Mg : Option (σ → Prop)} (Kg : KUStepsG S Map π lf IG Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te) (Dl := Dl) (Ms := Mg)) (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) (St : KUSteps S Map D)
-    {col : NextL S → StateT σ Option (Option (Nat × Nat))} (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq)) (r o : Nat)
+    {col : NextL S → StateT σ Option (Option (Nat × Nat))} (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq fun R Gs _ => TieD Dl Sm R Gs D)) (r o : Nat)
     (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S))
     (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat) (hn : NoA th)
     (ht : ∀ q y n, BlobOk Hh ⟨[], [], tst q y n⟩ Option.none Op ∧ getJmps (tst q y n) = [y, n])
-    (hr : ∀ q ∈ reg.toList ++ rs.flatMap (fun t => flattenNeed t.ned), q ∈ ri) :
+    (hr : ∀ q ∈ reg.toList ++ rs.flatMap (fun t => flattenNeed t.ned), q ∈ ri)
+    (hT : TieD Dl Sm R Gs D := by exact trivial) :
     kurT π (ColJ Cs π Xq D IG col Ac ⟨laz, th⟩ R γ Gs ri (some (r, o))) (fun s => ForlAt o th (π s)) (r :: ri) (forlTestO lf r o reg tst)
       (fun x _ => ∀ q, reg = some q → x.1 = q) (fun x => forlRi reg ri x.1) D Xq
       (fun x => IG ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), rs.map ofSure ++ R, γ) :: Gs)) := by
@@ -699,7 +712,7 @@ theorem KUStepsG.forlK {Mg : Option (σ → Prop)} (Kg : KUStepsG S Map π lf IG
     intro s x s' p e
     obtain ⟨l, b, c, q, -⟩ := cnt s x s' p e
     exact ⟨l, b, c, q, fun ⟨s0, i0, l0, g0, e0⟩ gx =>
-      hcf r o reg tst rs laz th R γ Gs ri hn ht hr s0 s x s' i0 l0 g0 e0 p gx e⟩
+      hcf r o reg tst rs laz th R γ Gs ri hn ht hr s0 s x s' i0 hT l0 g0 e0 p gx e⟩
 
 /-- `%4`'s register and increment block after the collapse are `incO`, then the rest (track CU5). -/
 theorem incO_bind {σ β : Type} (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (pro o : Nat)
@@ -772,7 +785,7 @@ theorem kur_n3G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
       (fun x s => (∀ p, x = some p → ForlAt p.2 nex.th (π s)) ∧ (x = Option.none → sarR nex.laz = []))
       (fun x => (x.elim [] fun p => [p.1]) ++ E) D Xq
       (ColJ Cs π Xq D IG col Ac nex R γ Gs E))
-    (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq))
+    (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq fun R Gs _ => TieD Dl Sm R Gs D))
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rp (addD D F) NoA Xq))
     (goal : CGoalL S) (region : List Nat) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Dl Sm R Gs D := by exact trivial) :
     kurT π (IG ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (n3G lf col rp goal region)
@@ -806,7 +819,7 @@ theorem kur_n3G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
     · show kurT π _ _ _ (lf (Comp.forl r o : CM Map (Nat × Nat)) >>= _) _ _ D Xq _
       rw [forlTestO_bind3]
       refine kur_bind (kur_conseq (Kg.forlK Dx hl St hcf r o Option.none Termin.clq [] laz th R γ Gs [] hgj.th
-        (fun _ _ _ => ⟨by blob_ok, rfl⟩) (fun _ h => by cases h)) (fun _ h => h _ rfl) (fun _ _ h => h)
+        (fun _ _ _ => ⟨by blob_ok, rfl⟩) (fun _ h => by cases h) hT) (fun _ h => h _ rfl) (fun _ _ h => h)
         (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun x => ?_
       exact kur_conseq (KRT.app (hp [] R γ Gs) hT _ region (goalJ_next (noA_jmp0 _))) (fun g _ => lg_ofSure _ _ _)
         (fun _ _ h => h) (fun y => by
@@ -821,7 +834,7 @@ theorem kur_n4G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
       (fun x s => (∀ p, x = some p → ForlAt p.2 nex.th (π s)) ∧ (x = Option.none → sarR nex.laz = []))
       (fun x => (x.elim [] fun p => [p.1]) ++ E) D Xq
       (ColJ Cs π Xq D IG col Ac nex R γ Gs E))
-    (hci : SmSel Cs True (ColIncAt π lf IG col Hh Op D Xq))
+    (hci : SmSel Cs True (ColIncAt π lf IG col Hh Op D Xq fun R Gs _ => TieD Dl Sm R Gs D))
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rp (addD D F) NoA Xq))
     (goal : CGoalL S) (region : List Nat) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Dl Sm R Gs D := by exact trivial) :
     kurT π (IG ((goal, R, γ) :: Gs)) (fun s => LG goal (π s)) (sarG goal) (n4G lf col rp goal region)
@@ -862,7 +875,7 @@ theorem kur_n4G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
       · intro s x s' p e
         obtain ⟨l, b, c, -, -⟩ := kur_incO Dx hl pro th' s x s' trivial e
         exact ⟨l, b, c, trivial, fun ⟨s0, i0, l0, g0, e0⟩ gx =>
-          hci pro th' laz th R γ Gs hgj.th (fun _ => by blob_ok) s0 s x s' i0 l0 (by simpa using g0) e0 (p _ rfl)
+          hci pro th' laz th R γ Gs hgj.th (fun _ => by blob_ok) s0 s x s' i0 hT l0 (by simpa using g0) e0 (p _ rfl)
             (by simpa using gx) e⟩
       · exact kur_conseq (KRT.app (hp [] R γ Gs) hT _ region (goalJ_next (noA_jmp0 _))) (fun g _ => lg_ofSure _ _ _)
           (fun _ _ h => h) (fun y => by rw [sarG_next, sarR_ofSure]; simp [lazyReg, flattenNeed])
@@ -904,7 +917,7 @@ theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
       (fun x s => (∀ p, x = some p → ForlAt p.2 nex.th (π s)) ∧ (x = Option.none → sarR nex.laz = []))
       (fun x => (x.elim [] fun p => [p.1]) ++ E) D Xq
       (ColJ Cs π Xq D IG col Ac nex R γ Gs E))
-    (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq))
+    (hcf : SmSel Cs True (ColForlAt π lf IG col Hh Op D Xq fun R Gs _ => TieD Dl Sm R Gs D))
     {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} (hp : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rp (addD D F) NoA Xq))
     (hq : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) π IG R γ Gs rq (addD D F) NoA Xq)) (hpa : RunJ NoA rp) (hqa : RunJ NoA rq) (p : Nomm)
     (goal : CGoalL S) (region : List Nat) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Dl Sm R Gs D := by exact trivial) :
@@ -957,7 +970,7 @@ theorem kur_n5G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq
         rw [forlTestO_bind5]
         refine kur_bind (kur_conseq (Kg.forlK Dx hl St hcf r o (some rq') (Termin.eqq rp') [lazyReg rp'] laz th R (ohGs Oh γ [[rp'], [rq']]) Gs
           ([rp'] ++ [rq']) hgj.th (fun _ _ _ => ⟨by blob_ok, rfl⟩) (fun q hq => by
-            simp [lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp)) (fun _ h => h _ rfl) (fun _ _ h => h)
+            simp [lazyReg, flattenNeed] at hq; rcases hq with rfl | rfl <;> simp) hT) (fun _ h => h _ rfl) (fun _ _ h => h)
           (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun x => ?_
         refine kur_pure (fun _ _ => trivial) (fun y => by simp only [forlRi, List.count_append]; omega) fun _ hx i => ?_
         rw [← hx rq' rfl]; exact Kg.ohOffI (Kg.ohOffI i)

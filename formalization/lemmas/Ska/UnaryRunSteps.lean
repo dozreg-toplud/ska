@@ -418,20 +418,37 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
     cases Cs with
     | false => exact trivial
     | true =>
-      intro r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 l0 g0 e0 fa g1 e
-      rcases i0 with a | i
-      · have a1 := Ka.collapse ⟨laz, th⟩ R γ Gs s0 _ s1 l0 e0 a (gxd_sub g0 fun y => by
-          simp only [List.count_append]; omega)
-        exact Or.inl (Ka.forl r o reg tst rs laz th R γ Gs ri hn (fun q y n => ⟨(ht q y n).1.par, (ht q y n).2⟩)
-          s1 x s' ⟨fa, hr⟩ e a1 (gxd_sub g1 fun y => by simp only [List.nil_append, List.count_append]; omega))
-      · exact Or.inr (Kg.colForl r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i l0 g0 e0 fa g1 e)
+      cases Ms with
+      | none =>
+        intro r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 _ l0 g0 e0 fa g1 e
+        rcases i0 with a | i
+        · have a1 := Ka.collapse ⟨laz, th⟩ R γ Gs s0 _ s1 l0 e0 a (gxd_sub g0 fun y => by
+            simp only [List.count_append]; omega)
+          exact Or.inl (Ka.forl r o reg tst rs laz th R γ Gs ri hn (fun q y n => ⟨(ht q y n).1.par, (ht q y n).2⟩)
+            s1 x s' ⟨fa, hr⟩ e a1 (gxd_sub g1 fun y => by simp only [List.nil_append, List.count_append]; omega))
+        · exact Or.inr (Kg.colForl r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i trivial l0 g0 e0 fa g1 e)
+      | some q =>
+        -- track CU9: at a measure under the tie; `A` reads its own steps at `noD`, `IG`'s field gets the state fact
+        intro D r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' i0 hg l0 g0 e0 fa g1 e
+        by_cases a : A s0
+        · have a1 := Ka.collapse ⟨laz, th⟩ R γ Gs s0 _ s1 l0 e0 a (gxd_sub (gxd_of_gxl (gxl_of_gxd g0)) fun y => by
+            simp only [List.count_append]; omega)
+          exact Or.inl (Ka.forl r o reg tst rs laz th R γ Gs ri hn (fun q y n => ⟨(ht q y n).1.par, (ht q y n).2⟩)
+            s1 x s' ⟨fa, hr⟩ e a1 (gxd_sub (gxd_of_gxl (gxl_of_gxd g1)) fun y => by
+              simp only [List.nil_append, List.count_append]; omega))
+        · exact Or.inr (Kg.colForl D r o reg tst rs laz th R γ Gs ri hn ht hr s0 s1 x s' (i0.resolve_left a)
+            ⟨hg.1, hMs q rfl s0 a⟩ l0 g0 e0 fa g1 e)
   colInc := by
     cases Cs with
     | false => exact trivial
     | true =>
-      intro pro o laz th R γ Gs hn hb s0 s1 x s' i0 l0 g0 e0 fa g1 e
-      rcases i0 with a | i
-      · have a1 := Ka.collapse ⟨laz, th⟩ R γ Gs s0 _ s1 l0 e0 a g0
+      have ka : ∀ (pro o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+          (s0 s1 : GenSf Map) (x : Nat × Nat) (s' : GenSf Map),
+          (∀ arg, (⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ : Blob).par = []) → A s0 → LL laz s0.g →
+          GXD noD s0.g (softX Rq s0 ++ sarR laz) → collapseLazyAtomLS ⟨laz, th⟩ s0 = some (some (pro, o), s1) →
+          incO (fun m => liftS m) pro o s1 = some (x, s') → A s' := by
+        intro pro o laz th R γ Gs s0 s1 x s' hb a l0 g0 e0 e
+        have a1 := Ka.collapse ⟨laz, th⟩ R γ Gs s0 _ s1 l0 e0 a g0
         unfold incO at e
         obtain ⟨arg, s2, e2, e⟩ := stateT_bind_some e
         obtain ⟨o', s3, e3, e⟩ := stateT_bind_some e
@@ -439,9 +456,20 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
         obtain ⟨rfl, rfl⟩ := e
         have a2 := (Ka.same Gs).neutral (P := fun _ => True) ncrh_re (fun g x g' _ e => rb_re g x g' e) s1 arg s2
           trivial e2 a1 (gxd_of_gxl (show GXl _ [] from ⟨List.nodup_nil, fun _ h => nomatch h⟩))
-        exact Or.inl (Ka.hop ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ laz (jmp0 o) R γ Gs (hb arg).par
-          (by nc_jmps) rfl s2 o' s3 trivial e3 a2 (gxd_of_gxl (show GXl _ [] from ⟨List.nodup_nil, fun _ h => nomatch h⟩)))
-      · exact Or.inr (Kg.colInc pro o laz th R γ Gs hn hb s0 s1 x s' i l0 g0 e0 fa g1 e)
+        exact Ka.hop ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ laz (jmp0 o) R γ Gs (hb arg)
+          (by nc_jmps) rfl s2 o' s3 trivial e3 a2 (gxd_of_gxl (show GXl _ [] from ⟨List.nodup_nil, fun _ h => nomatch h⟩))
+      cases Ms with
+      | none =>
+        intro pro o laz th R γ Gs hn hb s0 s1 x s' i0 _ l0 g0 e0 fa g1 e
+        rcases i0 with a | i
+        · exact Or.inl (ka pro o laz th R γ Gs s0 s1 x s' (fun arg => (hb arg).par) a l0 g0 e0 e)
+        · exact Or.inr (Kg.colInc pro o laz th R γ Gs hn hb s0 s1 x s' i trivial l0 g0 e0 fa g1 e)
+      | some q =>
+        intro D pro o laz th R γ Gs hn hb s0 s1 x s' i0 hg l0 g0 e0 fa g1 e
+        by_cases a : A s0
+        · exact Or.inl (ka pro o laz th R γ Gs s0 s1 x s' (fun arg => (hb arg).par) a l0 (gxd_of_gxl (gxl_of_gxd g0)) e0 e)
+        · exact Or.inr (Kg.colInc D pro o laz th R γ Gs hn hb s0 s1 x s' (i0.resolve_left a) ⟨hg.1, hMs q rfl s0 a⟩
+            l0 g0 e0 fa g1 e)
   lazyShut o laz l0 R γ Gs := msAt_or (Ka.lazyShut o laz l0 R γ Gs) (Kg.lazyShut o laz l0 R γ Gs) hMs
     (fun _ h => h.fst) fun s a h => h.ofT fun q hM ⟨s1, G1, γ1, b, i1, e1⟩ =>
       ⟨s1, G1, γ1, b, i1.resolve_left fun a1 => a (hEm q hM b s1 o s e1 a1), e1⟩
@@ -655,32 +683,52 @@ theorem incO_sim (pro o : Nat) :
 
 /-- **The composite fields read on `CM`** (track CU5, CALC-COL), at every measure. -/
 theorem kur_colForlU (Kg : KUStepsGS S Map IG (fun _ => []) Ck Hr Rk false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs) (Ms := Ms))
-    (D : Comp.Gen Map → Nat → Nat) :
+    [MsU Ms] (D : Comp.Gen Map → Nat → Nat) :
     SmSel Cs True (ColForlAt id (fun m => m) (fun Gs g => IG Gs (GenSf.ofGen g)) (collapseLazyAtomL (Map := Map)) true Op D
-      (fun _ => [])) := by
+      (fun _ => []) fun R Gs _ => TieD Dl Sm R Gs D) := by
   cases Cs with
   | false => exact trivial
   | true =>
-    intro r o reg tst rs laz th R γ Gs ri hn ht hr g0 g1 x g' i0 l0 x0 e0 fa x1 e
-    refine Kg.colForl r o reg tst rs laz th R γ Gs ri hn ht hr (GenSf.ofGen g0) (GenSf.ofGen g1) x (GenSf.ofGen g') i0 l0
-      (gxd_of_gxl (gxl_of_gxd x0)) ?_ fa (gxd_of_gxl (gxl_of_gxd x1)) ?_
-    · exact (collapseLazyAtomLS_lifts HoonMap.empty ⟨laz, th⟩
+    have e0' : ∀ {laz : Lazy S} {th : Jmp} {g0 g1 : Comp.Gen Map} {a : Option (Nat × Nat)},
+        collapseLazyAtomL ⟨laz, th⟩ g0 = some (a, g1) →
+        collapseLazyAtomLS ⟨laz, th⟩ (GenSf.ofGen g0) = some (a, GenSf.ofGen g1) := fun {laz th g0 _ _} e0 =>
+      (collapseLazyAtomLS_lifts HoonMap.empty ⟨laz, th⟩
         (fun r o => Compiler.lazyAll_of (fun o' _ => Or.inl (HoonMap.get_empty _)) o _) g0).trans (by rw [e0]; rfl)
-    · exact (forlTestO_sim r o reg tst g1).trans (by rw [e]; rfl)
+    cases Ms with
+    | none =>
+      intro r o reg tst rs laz th R γ Gs ri hn ht hr g0 g1 x g' i0 _ l0 x0 e0 fa x1 e
+      exact Kg.colForl r o reg tst rs laz th R γ Gs ri hn ht hr (GenSf.ofGen g0) (GenSf.ofGen g1) x (GenSf.ofGen g') i0
+        trivial l0 (gxd_of_gxl (gxl_of_gxd x0)) (e0' e0) fa (gxd_of_gxl (gxl_of_gxd x1))
+        ((forlTestO_sim r o reg tst g1).trans (by rw [e]; rfl))
+    | some q =>
+      -- track CU9: at the measure itself, under the tie; the state fact holds at the empty soft map
+      intro r o reg tst rs laz th R γ Gs ri hn ht hr g0 g1 x g' i0 hT l0 x0 e0 fa x1 e
+      exact Kg.colForl D r o reg tst rs laz th R γ Gs ri hn ht hr (GenSf.ofGen g0) (GenSf.ofGen g1) x (GenSf.ofGen g') i0
+        ⟨hT, MsU.emp q rfl (GenSf.ofGen g0) fun hn => hn rfl⟩ l0 x0 (e0' e0) fa x1
+        ((forlTestO_sim r o reg tst g1).trans (by rw [e]; rfl))
 
 theorem kur_colIncU (Kg : KUStepsGS S Map IG (fun _ => []) Ck Hr Rk false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs) (Ms := Ms))
-    (D : Comp.Gen Map → Nat → Nat) :
+    [MsU Ms] (D : Comp.Gen Map → Nat → Nat) :
     SmSel Cs True (ColIncAt id (fun m => m) (fun Gs g => IG Gs (GenSf.ofGen g)) (collapseLazyAtomL (Map := Map)) true Op D
-      (fun _ => [])) := by
+      (fun _ => []) fun R Gs _ => TieD Dl Sm R Gs D) := by
   cases Cs with
   | false => exact trivial
   | true =>
-    intro pro o laz th R γ Gs hn hb g0 g1 x g' i0 l0 x0 e0 fa x1 e
-    refine Kg.colInc pro o laz th R γ Gs hn hb (GenSf.ofGen g0) (GenSf.ofGen g1) x (GenSf.ofGen g') i0 l0
-      (gxd_of_gxl (gxl_of_gxd x0)) ?_ fa (gxd_of_gxl (gxl_of_gxd x1)) ?_
-    · exact (collapseLazyAtomLS_lifts HoonMap.empty ⟨laz, th⟩
+    have e0' : ∀ {laz : Lazy S} {th : Jmp} {g0 g1 : Comp.Gen Map} {a : Option (Nat × Nat)},
+        collapseLazyAtomL ⟨laz, th⟩ g0 = some (a, g1) →
+        collapseLazyAtomLS ⟨laz, th⟩ (GenSf.ofGen g0) = some (a, GenSf.ofGen g1) := fun {laz th g0 _ _} e0 =>
+      (collapseLazyAtomLS_lifts HoonMap.empty ⟨laz, th⟩
         (fun r o => Compiler.lazyAll_of (fun o' _ => Or.inl (HoonMap.get_empty _)) o _) g0).trans (by rw [e0]; rfl)
-    · exact (incO_sim pro o g1).trans (by rw [e]; rfl)
+    cases Ms with
+    | none =>
+      intro pro o laz th R γ Gs hn hb g0 g1 x g' i0 _ l0 x0 e0 fa x1 e
+      exact Kg.colInc pro o laz th R γ Gs hn hb (GenSf.ofGen g0) (GenSf.ofGen g1) x (GenSf.ofGen g') i0 trivial l0
+        (gxd_of_gxl (gxl_of_gxd x0)) (e0' e0) fa (gxd_of_gxl (gxl_of_gxd x1)) ((incO_sim pro o g1).trans (by rw [e]; rfl))
+    | some q =>
+      intro pro o laz th R γ Gs hn hb g0 g1 x g' i0 hT l0 x0 e0 fa x1 e
+      exact Kg.colInc D pro o laz th R γ Gs hn hb (GenSf.ofGen g0) (GenSf.ofGen g1) x (GenSf.ofGen g') i0
+        ⟨hT, MsU.emp q rfl (GenSf.ofGen g0) fun hn => hn rfl⟩ l0 x0 (e0' e0) fa x1
+        ((incO_sim pro o g1).trans (by rw [e]; rfl))
 
 #check @incO_sim
 #check @kur_colForlU
