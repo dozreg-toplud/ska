@@ -220,7 +220,8 @@ theorem dfGS_leafPick [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option No
 
 /-- **`leaf`'s facts at a step** (track O51v), each asked only of the operator it serves: at `%0 ax`, `ax ≠ 0`,
 `dfGS_simpleNext`'s premises (no rider at `%done`, the targets entries, the soft entries' structural facts at
-`%done`; O51f's, not executed at the leaf sites here); at `%0 0` the bomb's `TailRun` (EXECUTED 180/180); at `%1 k`
+`%done`; O51f's; track O51w: EXECUTED at all 9686 `%0 ax` leaves, 9110 on `%next`, 360 on `%pick`, 216 on `%done`, with
+`DFG` before and after each, scratch `track-o51/w/w1.lean`); at `%0 0` the bomb's `TailRun` (EXECUTED 180/180); at `%1 k`
 on `%done` the `imm` block's `TailRun` after `+re` (EXECUTED 38/38); at `%1 k` on `%pick` `PickDrop` (EXECUTED
 15 + 15) or, for another constant, the bomb's `TailRun` (no such step in the corpus).  Scratch `track-o51/v/v4.lean`
 (the registered compiles and the 396 witnesses). -/
