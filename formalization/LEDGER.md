@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `RunCondAt` WEAKER; ITS FAMILY PROOF BLOCKED BY THE FORK'S PENDING `rCond` (track U10, 2026-12-09, continuation of U9,
+  `reports-2026-12-09/track-U10.md`; 6753b6af .. 0a10e272).  `RunCondAt` takes both branches' start pre (`LL`, `GXl`;
+  `diSectCond_at` passes C9t's `h0`, C9v's `h1`); `RunCondV` loses `th` and the clause "the target does not reach the
+  label" (`condSite_of_runsV` derives it from the entries clause by `noReach_old`).  EXECUTED (bit `4096` in
+  `checks/Ska/SectCountCheck.lean`): the writers' clause never fails on the unary side (346 runs) or the registered
+  corpus, and fails at exactly the 24 of 396 `MeanForkCheck` witnesses where `RunCond` fails (U6): in a `%6` fork path the
+  fork's proxies read `rCond`, defined nowhere and in no tree until the `brn` tail (only a count frame register, which a
+  family cannot see; the generic `tail` cannot discharge it).  CALCULUS ASKS: for `RunCondAt`, a ghost relation `Pd` in
+  `KUStepsGS` (the fork's post choosing the pending element's ghost) and the fork path's tail as its own `brn` field; for
+  `DISectCount`, the `sect` field at the run's measure and the whole stack's registers.  `full17_linked` unchanged.
+  Axioms [propext, Classical.choice, Quot.sound].
 - `GuardEdge` KEEPS FULL `Dom`; `MidTestSide` FROM NAMED CASES (track O50n, 2026-12-09, continuation of O50m,
   `reports-2026-12-09/track-O50n.md`; 71eafe0e .. 46a04e23).  Aim 0 (the coordinator's `Dom` vs `KeptDom` test): O50m misread
   the runner, whose `guardEdge` already checks FULL domination (each level's context keeps the map's dominators); re-run
