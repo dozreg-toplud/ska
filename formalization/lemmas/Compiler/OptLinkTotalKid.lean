@@ -323,7 +323,13 @@ every middle step); with it and `NoLti` (`TotInv`'s) the reachable chain relays 
 `Opt.MidSrcByp` (their users `Opt.midGuardTest_of`, `Opt.mid_src` take both); `Opt.MidSrcByp`'s first clause is gone
 by the STRUCTURAL FACT `Opt.MidRelayStop` (a relay at which the rewrite of a test side stops dominates no other block;
 executed on the registered corpus, `Opt.mid_relay_side`); `Opt.MidCorePass` asks its joined clause at the end of every
-kid's chain, so `Opt.MidGuardRelay` asks a relay end only (tested: 0 of 387 relay-kid guard cores on O50j's steps). -/
+kid's chain, so `Opt.MidGuardRelay` asks a relay end only (tested: 0 of 387 relay-kid guard cores on O50j's steps).
+Track O50s: `Opt.MidRelayStop` is stated over KEPT domination at the levels (its old form is the level `0`), and
+`Opt.MidGuardRelay` is proved from it (`Opt.midGuardRelay_of`); the level induction of the key step is closed
+(`Opt.midKey_ExU_of`: `MidKey` over the unions from the named premises).  Left (the map, report `track-O50s.md`): the
+kid transport at a DIRECT, COPY or bypassable kid, `Opt.MidRelayStop`, `Opt.MidSrcByp`, `Opt.MidCopyRes`,
+`Opt.MidJoinedRest`, `Opt.MidGuardDom`, `Opt.MidTwinTest`, `Opt.MidRelayTest`, `Opt.MidCorePass`, `Opt.MidCoreRes`, then
+the worlds (`KidAtR`) and the step from `MidKey` to `RobustKids` after. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → ArityOK bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
