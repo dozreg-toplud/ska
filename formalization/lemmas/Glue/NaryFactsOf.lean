@@ -98,7 +98,7 @@ theorem finFacts_of_run (G : RunGlobals) {env : Comp.CallEnv} {snd : Nomm → Ne
     Raw.SoftCntSt (S := CSet) (Map := TreapMap mugF) env snd nm ord less ∧ Opt.DefFirst s.blocks ∧
       Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks := by
   have hC := Raw.softCntSt_of hX.pre hX.cases hX.cov
-  have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hC hB h
+  have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hC (Raw.softEntEnd_of hX.pre hX.cases hX.cov) hB h
   have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.cnt G.ask
     (Raw.finNodeAsk_of (Raw.meanRunEnd_of G.rc (Raw.bodyKeepAt_runLCS2 (S := CSet) (Map := TreapMap mugF)) G.cnt G.ask)
       hF.finQuiet) hB hF.argNoKey

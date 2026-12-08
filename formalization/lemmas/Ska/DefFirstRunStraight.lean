@@ -7,6 +7,7 @@ import lemmas.Ska.CompUnproxyEntry
 import lemmas.Glue.StraightRen
 import lemmas.Ska.TotInvFinish
 import lemmas.Ska.RawInvCLKUJump
+import lemmas.Ska.SoftDonePreOf
 
 /-!
 # `DefFirst` through `+to-straight` (track O49b, the stage `straight` of `DFStages`)
@@ -585,17 +586,23 @@ variable {S : Type} [HoonSet S]
 `SoftK1Facts` and the last clause of its `k0`): at the state `g` the loop reaches before the entry `(o, s)` of
 `tapS`'s list, labels and jumps are below `bo` (`RG` through the run, the quiet steps and the entries before:
 `rg_softDoneL`), the run's entry is below `bo` (`JFit` of the run's post, framed), and no later entry has its head
-at `last` or `plain` of `s` (the map's `SoftApart`, `SoftMapOK.coerce`; the keys of `tapS` are listed once). -/
-theorem softPre_facts {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
+at `last` or `plain` of `s` (the map's `SoftApart`, `SoftMapOK.coerce`; the keys of `tapS` are listed once); at kind 0, `last` hops to `plain`
+passing nothing and `plain` is not the head (they were clauses of `SoftK1Facts.k0`; `SoftEntEnd` and `SoftCntSt`
+are theorems where the glue uses this, `softEntEnd_of`, `softCntSt_of`). -/
+theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
     {nm : Nomm} {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Comp.Gen Map}
     {u : Unit} {g3 : GenSf Map} {pre rest : List (Nat × SoftCall)} {o : Nat} {s : SoftCall} {g : Comp.Gen Map}
     (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less)
+    (hG : SoftEntEnd (S := S) (Map := Map) env snd nm ord less)
     (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1))
     (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3))
     (hl : tapS g3.soft = pre ++ (o, s) :: rest)
     (hp : (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g)) :
-    LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧ ∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain := by
+    LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧ (∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain) ∧
+      (s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧
+        s.head ≠ s.plain) := by
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   obtain ⟨R2, F2, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
@@ -607,15 +614,30 @@ theorem softPre_facts {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : 
   rw [hl] at hE hP
   obtain ⟨Rg, Fg⟩ := rg_softDoneL pre R3 (fun p hp => hE p (List.mem_append_left _ hp)) (List.pairwise_append.mp hP).1 hp
   refine ⟨Rg.lab, fun k b j hb hj => Rg.rk.2.2 k b hb j (mem_finJumps_of_getJmps hj),
-    (((P.jf.fr F2).fr F3).fr Fg).2.1, fun c hc => ?_⟩
-  have hn := hN g3.soft
-  rw [hl, List.map_append, List.map_cons] at hn
-  have hno : o ∉ rest.map Prod.fst := (List.nodup_cons.mp (List.nodup_append.mp hn).2.1).1
-  have hne : c.1 ≠ o := fun e => hno (e ▸ List.mem_map_of_mem hc)
-  have hc' : c ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hc)
-  have ho' : (o, s) ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ List.mem_cons_self
-  have A := H3.2 c.1 c.2 o s (hT _ c hc') (hT _ _ ho') hne c.2.head (Or.inl rfl)
-  exact ⟨A.2, A.1⟩
+    (((P.jf.fr F2).fr F3).fr Fg).2.1, fun c hc => ?_, fun hk => ?_⟩
+  · have hn := hN g3.soft
+    rw [hl, List.map_append, List.map_cons] at hn
+    have hno : o ∉ rest.map Prod.fst := (List.nodup_cons.mp (List.nodup_append.mp hn).2.1).1
+    have hne : c.1 ≠ o := fun e => hno (e ▸ List.mem_map_of_mem hc)
+    have hc' : c ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hc)
+    have ho' : (o, s) ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ List.mem_cons_self
+    have A := H3.2 c.1 c.2 o s (hT _ c hc') (hT _ _ ho') hne c.2.head (Or.inl rfl)
+    exact ⟨A.2, A.1⟩
+  · -- kind 0: `last` is `+soft-bond`'s hop passing nothing (`SoftEntG.last`), to `plain` (`SoftEnt.last`); no entry
+    -- before re-points it (`softDoneL_keep`); `plain` is not the head (`SoftCntEnt.plain`)
+    have hs : HoonMap.get g3.soft o = some s :=
+      hT _ (o, s) (by rw [hl]; exact List.mem_append_right _ List.mem_cons_self)
+    cases u
+    refine ⟨?_, fun e => ((hC nex g1 nedF g2 g3 h1 h2 h3 o s hs).plain hk).1 e.symm⟩
+    obtain ⟨-, b, t, hb, -, hf, ha⟩ := (hG nex g1 nedF g2 () g3 h1 h2 h3 o s hs).last
+    obtain ⟨b', t', hb', hf', ht'⟩ := (H3.1 o s hs).last (Or.inl hk)
+    rw [hb] at hb'; cases hb'
+    rw [hf] at hf'; cases hf'
+    have ht : t = jmp0 s.plain := by cases t; simp only [jmp0] at ha ht' ⊢; rw [ha, ht']
+    have K := (softDoneL_keep (fun y => y = s.last) pre (fun p hp' y hy hL => by
+      subst hy; exact ((List.pairwise_append.mp hP).2.2 p hp' (o, s) List.mem_cons_self _ hL).2 rfl) hp).2
+      s.last rfl (R3.lab _ _ hb)
+    exact ⟨b, by rw [K]; exact hb, by rw [hf, ht]⟩
 
 /-- **`PesOpen` at the state handed to `finPes` is a theorem** (track DF1; it was the field `pes` of `DFStages`):
 the potential over `keyDK` there (`gxd_finStages`, from the count of `+soft-done`, `SoftDoneCnt`, and `BakeRegs`)
@@ -656,6 +678,7 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
     (hR : DFRunEnd (S := S) (Map := Map) env snd nm) (H : DFStages (S := S) env snd tapS nm ord less bake pes)
     (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less)
+    (hG : SoftEntEnd (S := S) (Map := Map) env snd nm ord less)
     (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
     (hB : BakeRegs bake)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : DefFirst c.blocks := by
@@ -677,9 +700,9 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨C, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
   have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht I => by
     obtain ⟨T1, T2⟩ := H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht I
-    obtain ⟨Fl, Fj, Fe, Fh⟩ := softPre_facts hT' hN h1 h2 h3 hl hp
+    obtain ⟨Fl, Fj, Fe, Fh, Fk⟩ := softPre_facts hT' hN hC hG h1 h2 h3 hl hp
     by_cases hk : SoftK1 s g
-    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe Fh
+    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe Fh Fk
     · exact T1 hk)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
   refine defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
@@ -698,16 +721,17 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     exact (hR nex g1 h1).unp y (Or.inl (mF y ((bake_need hB dF).2 y hy)).1)
 
 /-- **On treaps** (`+tap:by` as `tapS`: the entries of the map, each key once).  Track DF1: `SoftCntSt` (a theorem
-where the glue uses this, `softCntSt_of`) gives `PesOpen`. -/
+where the glue uses this, `softCntSt_of`) gives `PesOpen`; `SoftEntEnd` (`softEntEnd_of` there) the hop of `last`. -/
 theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
     {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
     {c : Straight (Compiler.TreapMap Hoon.mugF)}
     (hR : DFRunEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
     (H : DFStages (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less bake pes)
     (hC : SoftCntSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
+    (hG : SoftEntEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
     (hB : BakeRegs bake)
     (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake pes = some c) : DefFirst c.blocks :=
-  defFirst_finishLFCS2_of hR H hC (fun m k v => Compiler.TreapMap.mem_tap m k v) (fun m => tap_keys_nodup m) hB h
+  defFirst_finishLFCS2_of hR H hC hG (fun m k v => Compiler.TreapMap.mem_tap m k v) (fun m => tap_keys_nodup m) hB h
 
 end Finish
 
