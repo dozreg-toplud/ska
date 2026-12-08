@@ -237,11 +237,15 @@ def cpy (cp : GenSf TM → NextL LS → Lazy LS → Bool) (first : NextL LS) (se
 /-- **The gates of the asking steps** (track W28t): the `+mede` the runner runs (`medeLS`, or a copy that
 checks its loop, `MeanRunCheck.medeLSC`), a gate on the state and the goal before every `+collapse-lazy-atom`
 of the runner's text (`%3`, `%4`, `%5` on `%next`), and one on the state, the label and the rider before its
-`+lazy-shut` (`%6` off `%next`; the two inside `sixNextLCS` are not gated, as its copies).  `{}`: no gate. -/
+`+lazy-shut` (`%6` off `%next`, and since track W28u the two inside `sixNextLCS`, through its copy `sixNextLCSG`).
+`{}`: no gate. -/
 structure AskG where
   mede : Jmp → Noun → Lazy LS → CMS TM Nat := medeLS
   col : GenSf TM → NextL LS → Bool := fun _ _ => true
   shut : GenSf TM → Nat → Lazy LS → Bool := fun _ _ _ => true
+  /-- (track W28u) A gate on the state and the trees the runner's text holds while it runs a sub-run (the
+  riders and the outer elements of the stack; those inside `sixNextLCS` and `callLS` are not gated). -/
+  hold : GenSf TM → List (Lazy LS) → Bool := fun _ _ => true
 
 /-- `+collapse-lazy-atom` behind the gate `col` of `ag`. -/
 def colG (ag : AskG) (nex : NextL LS) : CMS TM (Option (Nat × Nat)) :=
@@ -250,6 +254,70 @@ def colG (ag : AskG) (nex : NextL LS) : CMS TM (Option (Nat × Nat)) :=
 /-- `+lazy-shut` behind the gate `shut` of `ag`. -/
 def shutG (ag : AskG) (o : Nat) (laz : Lazy LS) : CMS TM (Lazy LS) :=
   fun s => if !(ag.shut s o laz) then Option.none else lazyShutS o laz s
+
+/-- `sixNextForkCS` with its `+lazy-shut` behind the gate `shut` of `ag` (track W28u: a copy of the text; the
+tallies check that the runner returns what `runLCS2` returns). -/
+def sixNextForkCSG (ag : AskG) (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS))
+    (p : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
+  let rCond ← liftS re
+  let (g0, g1) ← liftS (forkL ⟨laz, th⟩ rCond)
+  let rid ← liftS idM
+  let rb := rid :: region
+  let condBefore ← liftS getCond
+  let nex1 ← rr (CGoalL.next g1.laz g1.th) rb
+  let condBetween ← liftS getCond
+  let nex0 ← rq (CGoalL.next g0.laz g0.th) rb
+  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween)
+  let lazy ← liftS (liftO (pastFork cod lazy p))
+  let o ← liftS (emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩)
+  let lazy ← shutG ag o lazy
+  let nexCond ← rp (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region
+  liftS (copyL nexCond lazy)
+
+/-- `sixNextSimpleCS` with its `+lazy-shut` behind the gate `shut` of `ag` (track W28u, a copy). -/
+def sixNextSimpleCSG (ag : AskG) (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS))
+    (p : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) : CMS TM (NextL LS) := do
+  let o0 ← liftS oo
+  let o1 ← liftS oo
+  let (s0, s1) ← liftS (forkSure laz.sure th.there o0 o1)
+  let rid ← liftS idM
+  let rb := rid :: region
+  let condBefore ← liftS getCond
+  let nex1 ← rr (CGoalL.next (ofSure s1) (jmp0 o1)) rb
+  let condBetween ← liftS getCond
+  let nex0 ← rq (CGoalL.next (ofSure s0) (jmp0 o0)) rb
+  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween)
+  let lazy ← liftS (liftO (pastFork cod lazy p))
+  let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+  withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
+    let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
+    let lazy ← shutG ag o lazy
+    liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+
+/-- `sixNextLCS` through the two gated copies (track W28u). -/
+def sixNextLCSG (ag : AskG) (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) :
+    Nat → Lazy LS → Jmp → List Nat → CMS TM (NextL LS)
+  | 0, _, _, _ => fun _ => Option.none
+  | fuel + 1, laz, th, region =>
+    match leap laz q r with
+    | Option.none => fun _ => Option.none
+    | some (some (rest, bys)) => do
+      let nex ← sixNextLCSG ag cod snd rp rq rr p q r fuel rest th region
+      liftS (copyAll nex bys)
+    | some Option.none =>
+      if !(noneEquivalentL (mk Sure.bunt laz.fork laz.bond)) then
+        withSoft fun sf =>
+        if (whole q && whole r) || thisOnly laz || lazyBig (softLess sf laz) ||
+            softFork sf (unsoundQR snd q r) laz then do
+          let (out, pro) ← kerfS ⟨laz, th⟩
+          sixNextLCSG ag cod snd rp rq rr p q r fuel (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
+        else sixNextForkCSG ag cod rp rq rr p laz th region
+      else sixNextSimpleCSG ag cod rp rq rr p laz th region
+
+/-- A sub-run behind the gate `hold` of `ag` on the trees `ls` held while it runs (track W28u). -/
+def holdG {α : Type} (ag : AskG) (ls : List (Lazy LS)) (m : CMS TM α) : CMS TM α :=
+  fun s => if !(ag.hold s ls) then Option.none else m s
 
 /-- **The one runner** (track C9f): the text of `runLCS2` with every recursive call through a wrapper `wr`
 (a check before and after a sub-run: `W` here, `SoftKeyRunCheck.WK`, `MeanRunCheck.WC`), a gate `six`
@@ -273,14 +341,14 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
           let o ← liftS (emit ⟨[], [], Termin.bom Option.none⟩)
           let nex2 ← wr (runGates wr six cp ag env snd sup q) (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
           let nex2 ← liftS (pastL env.cod nex2 p region)
-          let nex1 ← wr (runGates wr six cp ag env snd sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          let nex1 ← holdG ag [nex2.laz] (wr (runGates wr six cp ag env snd sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region)
           cpy cp nex1 nex2.laz
       | CGoalL.next laz th => do
           let (hed, tel, o) ← liftS (splitL ⟨laz, th⟩)
           let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
-          let nex2 ← wr (runGates wr six cp ag env snd sup q) (CGoalL.next tel nexh.th) region
+          let nex2 ← holdG ag [nexh.laz] (wr (runGates wr six cp ag env snd sup q) (CGoalL.next tel nexh.th) region)
           let nex2 ← liftS (pastL env.cod nex2 p region)
-          let nex1 ← wr (runGates wr six cp ag env snd sup p) (CGoalL.next nexh.laz nex2.th) region
+          let nex1 ← holdG ag [nex2.laz] (wr (runGates wr six cp ag env snd sup p) (CGoalL.next nexh.laz nex2.th) region)
           cpy cp nex1 nex2.laz
       | CGoalL.done => fun _ => Option.none
   | sup, Nomm.n0 ax, goal, region => liftS (runLC env sup (Nomm.n0 ax) goal region)
@@ -352,16 +420,16 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
                 liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩) : CMS TM Nat)
       let nexq ← wr (runGates wr six cp ag env snd sup q) (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
       let nexq ← liftS (pastL env.cod nexq p region)
-      let nexp ← wr (runGates wr six cp ag env snd sup p) (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      let nexp ← holdG ag [nexq.laz] (wr (runGates wr six cp ag env snd sup p) (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region)
       cpy cp nexp nexq.laz
   | sup, Nomm.n6 p q r, goal, region =>
       match goal with
       | CGoalL.next laz th => fun s => if !(six s laz) then Option.none else
-          sixNextLCS env.cod snd (wr (runGates wr six cp ag env snd sup p)) (wr (runGates wr six cp ag env snd sup q))
+          sixNextLCSG ag env.cod snd (wr (runGates wr six cp ag env snd sup p)) (wr (runGates wr six cp ag env snd sup q))
           (wr (runGates wr six cp ag env snd sup r)) p q r 3 laz th region s
       | _ => do
           let nex1 ← wr (runGates wr six cp ag env snd sup r) goal region
-          let nex0 ← wr (runGates wr six cp ag env snd sup q) goal region
+          let nex0 ← holdG ag [nex1.laz] (wr (runGates wr six cp ag env snd sup q) goal region)
           let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
           let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
           liftS (setTag yes region)
@@ -369,7 +437,7 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
           if nex0.th.args ≠ [] then fun _ => Option.none else
           if nex1.th.args ≠ [] then fun _ => Option.none else
           let lazy ← liftS (liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p))
-          let nexCond ← wr (runGates wr six cp ag env snd sup p) (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+          let nexCond ← holdG ag [lazy] (wr (runGates wr six cp ag env snd sup p) (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region)
           withSoft fun sf => if !(lazyBig (softLess sf lazy)) then cpy cp nexCond lazy else do
             let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
             let lazy ← shutG ag o lazy
@@ -381,9 +449,9 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
       let next ← liftS (simpleNextL goal)
       let (don, rec, o) ← liftS (intoL next a)
       let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
-      let nexDon ← wr (runGates wr six cp ag env snd sup v) (CGoalL.next don nexR.th) region
+      let nexDon ← holdG ag [nexR.laz] (wr (runGates wr six cp ag env snd sup v) (CGoalL.next don nexR.th) region)
       let nexDon ← liftS (pastL env.cod nexDon q region)
-      let nexRec ← wr (runGates wr six cp ag env snd sup q) (CGoalL.next nexR.laz nexDon.th) region
+      let nexRec ← holdG ag [nexDon.laz] (wr (runGates wr six cp ag env snd sup q) (CGoalL.next nexR.laz nexDon.th) region)
       cpy cp nexRec nexDon.laz
   | sup, Nomm.n2 p q info, goal, region =>
       callLS env (wr (runGates wr six cp ag env snd sup p)) (wr (runGates wr six cp ag env snd sup q)) p q info sup goal region
@@ -401,7 +469,7 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
         let nexFol ← wr (runGates wr six cp ag env snd sup q) goal region
         if safeNomm h then pure nexFol else do
         let nexFol ← liftS (pastL env.cod nexFol h region)
-        let nexToke ← wr (runGates wr six cp ag env snd sup h) (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+        let nexToke ← holdG ag [nexFol.laz] (wr (runGates wr six cp ag env snd sup h) (CGoalL.next (ofSure Sure.bunt) nexFol.th) region)
         cpy cp nexToke nexFol.laz
       else do
       let nex ← liftS (simpleNextL goal)
@@ -411,7 +479,7 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
       let nexFol1 ← wr (runGates wr six cp ag env snd sup q) (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol2 ← liftS (lazyBound nexFol1 region)
       let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
-      let nexToke ← wr (runGates wr six cp ag env snd sup h) (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+      let nexToke ← holdG ag [nexFol2.laz] (wr (runGates wr six cp ag env snd sup h) (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region)
       cpy cp nexToke nexFol2.laz
   | sup, Nomm.mean p b q body k, goal, region =>
       let konst := meanKonst env b k
@@ -432,7 +500,7 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
           let nexArg ← (if snd p bNed then pure nexArg0 else do
             softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
             softBond nexArg0 region : CMS TM (NextL LS))
-          let nexTrap ← wr (runGates wr six cp ag env snd sup p) (CGoalL.next nexArg.laz nexArg.th) region
+          let nexTrap ← holdG ag [nexFol2.laz] (wr (runGates wr six cp ag env snd sup p) (CGoalL.next nexArg.laz nexArg.th) region)
           cpy cp nexTrap nexFol2.laz
   | sup, Nomm.n12 p q, goal, region => do
       let nex ← liftS (simpleNextL goal)
@@ -442,7 +510,7 @@ def runGates (wr : (CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS 
       let oSpy ← liftS (emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩)
       let nexPath ← wr (runGates wr six cp ag env snd sup q) (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
       let nexPath ← liftS (pastL env.cod nexPath p region)
-      let nexRef ← wr (runGates wr six cp ag env snd sup p) (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
+      let nexRef ← holdG ag [nexPath.laz] (wr (runGates wr six cp ag env snd sup p) (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region)
       cpy cp nexRef nexPath.laz
 
 /-- The runner with a gate at `%6` on `%next` and no copy gate (`SoftKeyRunCheck`, `MeanRunCheck`). -/

@@ -42,16 +42,16 @@ def LiveOnly (P : Sure S → Prop) (s : GenSf Map) (L : List (Nat × Lazy S)) : 
 /-- **`MI` at a new top at the fresh `bo`**: its tree and the new riders have no entry, the old riders move
 there (their entries are old); any step that keeps what `MI` reads. -/
 theorem mi_freshTop {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
-    {g' : Comp.Gen Map} (D : MI ((G, R, γ) :: Gs) s) (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo)
+    {g' : Comp.Gen Map} (D : MI ((G, R, γ) :: Gs) s) (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo < g'.bo)
     {laz : Lazy S} {N : List (Lazy S)} (hN : ∀ t ∈ laz :: N, entries t = []) :
     MI ((CGoalL.next laz (jmp0 s.g.bo), N ++ R, γ) :: Gs) ⟨g', s.soft⟩ := by
-  refine D.frame hk hl hbo fun e1 he1 p hp => ?_
+  refine D.frame hk hl (Nat.le_of_lt hbo) fun e1 he1 p hp => ?_
   rcases List.mem_cons.mp he1 with rfl | he1
   · rw [elEs_nextF, fEs] at hp
     obtain ⟨l, hl', hpl⟩ := List.mem_flatMap.mp hp
     rw [treeEs, List.mem_cons] at hpl
     rcases hpl with rfl | hpe
-    · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
+    · exact Or.inr ⟨hbo, Or.inr (D.fresh (Nat.le_refl _) _)⟩
     · rcases List.mem_cons.mp hl' with rfl | hl'
       · rw [hN _ (List.mem_cons_self ..)] at hpe; cases hpe
       rcases List.mem_append.mp hl' with hl' | hl'
@@ -77,7 +77,8 @@ theorem mo_tail {Γ : Type} (b : Blob) (sur : Nat → Sure S) (rs : Nat → List
     MI ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
       OS ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
-  obtain ⟨T, L, B⟩ := tieKeep_emit_lab e' D.lab
+  obtain ⟨T, L, -⟩ := tieKeep_emit_lab e' D.lab
+  have B := emit_lt e'
   obtain ⟨rfl, -⟩ := emit_lab e'
   have hN : ∀ t ∈ ofSure (sur s.g.bo) :: (rs s.g.bo).map ofSure, entries t = [] := fun t ht => by
     rcases List.mem_cons.mp ht with rfl | ht
@@ -96,7 +97,8 @@ theorem mo_bomb {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S
   obtain ⟨o, g1, e1, e0⟩ := bind_some e0
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
   obtain ⟨rfl, rfl⟩ := e0
-  obtain ⟨T, L, B⟩ := tieKeep_emit_lab e1 D.lab
+  obtain ⟨T, L, -⟩ := tieKeep_emit_lab e1 D.lab
+  have B := emit_lt e1
   obtain ⟨rfl, -⟩ := emit_lab e1
   have hN : ∀ t ∈ [ofSure (Sure.bunt : Sure S)], entries t = [] := fun t ht => by
     rw [List.mem_singleton] at ht; rw [ht]; exact entries_ofSure _
@@ -104,14 +106,15 @@ theorem mo_bomb {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S
 
 /-- **`%1` at a `%pick` goal that names a branch, at `MI` and `OS`**: the bunt tree, the riders at that branch. -/
 theorem mo_pickOne {Γ : Type} {y n t : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map}
-    (ht : t = y ∨ t = n) (D : MI ((CGoalL.pick y n, R, γ) :: Gs) s) (O : OS ((CGoalL.pick y n, R, γ) :: Gs) s) :
+    (ht : t = y ∨ t = n) (ht' : t.there < s.g.bo) (D : MI ((CGoalL.pick y n, R, γ) :: Gs) s)
+    (O : OS ((CGoalL.pick y n, R, γ) :: Gs) s) :
     MI ((CGoalL.next (ofSure Sure.bunt) t, R, γ) :: Gs) s ∧ OS ((CGoalL.next (ofSure Sure.bunt) t, R, γ) :: Gs) s := by
   refine ⟨D.subEl fun e' he' p hp => ?_, ?_⟩
   · rcases List.mem_cons.mp he' with rfl | he'
     · rw [elEs_nextF, fEs] at hp
       obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
       rcases List.mem_cons.mp hl with rfl | hl
-      · exact Or.inr (treeEs_bunt hpl)
+      · exact Or.inr ⟨(treeEs_bunt hpl).1 ▸ ht', (treeEs_bunt hpl).2⟩
       · refine Or.inl ⟨_, List.mem_cons_self .., ?_⟩
         unfold elEs
         refine List.mem_append_right _ (List.mem_flatMap.mpr ⟨l, hl, ?_⟩)
@@ -179,7 +182,12 @@ theorem mo_fromL {Γ : Type} {axe : Nat} {laz laz' : Lazy S} {th : Jmp} {R : Lis
   have A := allE_fromL axe (Q := fun k s0 => MeanSureAt s.g s.soft k s0 ∧ (NotLive s k ∨ ¬ Quiet s0))
     (Q' := MeanSureAt s.g s.soft) (fun _ _ _ hs hQ => fromSure_mean hs hQ.1 hQ.2) laz laz' th.there h
     (fun p hp => ⟨Dold p hp, hq p hp⟩)
-  refine ⟨D.top fun p hp => ?_, ?_⟩
+  have hlab : ∀ p ∈ elEs ((CGoalL.next laz' th, R, γ) : GEl S Γ), p.1 < s.g.bo :=
+    elEs_nextLt (D.tgtLt (Nat.le_refl _)) fun l hl q hq => by
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact fromL_lab (Q := (· < s.g.bo)) h (D.entLt (Nat.le_refl _) _ (List.mem_cons_self ..)) q hq
+      · exact D.entLt (Nat.le_refl _) l (List.mem_cons_of_mem _ hl) q hq
+  refine ⟨D.top (fun p hp => ?_) hlab, ?_⟩
   · rw [elEs_nextF, fEs, List.flatMap_cons] at hp
     rcases List.mem_append.mp hp with hp | hp
     · exact A p hp
@@ -206,7 +214,7 @@ theorem mo_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
     (e : liftS (runLC env sup nm goal region) s = some (x, s')) (D : MI ((goal, R, γ) :: Gs) s)
     (O : OS ((goal, R, γ) :: Gs) s) (hx : GXl s.g.re (sarG goal))
     (hq : ∀ ax laz th, nm = Nomm.n0 ax → 2 ≤ ax → goal = CGoalL.next laz th →
-      LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there)) :
+      LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there)) (hT : x.th.there < s'.g.bo) :
     MI ((x.goal, R, γ) :: Gs) s' ∧ OS ((x.goal, R, γ) :: Gs) s' := by
   rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
   · by_cases h0 : ax = 0
@@ -253,18 +261,18 @@ theorem mo_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
       obtain ⟨rfl, rfl⟩ := e0
       have hN : ∀ t ∈ [ofSure (Sure.bunt : Sure S)], entries t = [] := fun t ht => by
         rw [List.mem_singleton] at ht; rw [ht]; exact entries_ofSure _
-      exact ⟨mi_freshTop (N := []) D T F.2.1 F.1 hN, os_freshTop (N := []) O T rfl hN⟩
+      exact ⟨mi_freshTop (N := []) D T F.2.1 hT hN, os_freshTop (N := []) O T rfl hN⟩
     | pick y n =>
       by_cases hk0 : k = A 0
       · obtain ⟨g', e', rfl⟩ := liftS_some e
         simp only [runLC, if_pos hk0, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
         obtain ⟨rfl, rfl⟩ := e'
-        exact mo_pickOne (Or.inl rfl) D O
+        exact mo_pickOne (Or.inl rfl) hT D O
       by_cases hk1 : k = A 1
       · obtain ⟨g', e', rfl⟩ := liftS_some e
         simp only [runLC, if_neg hk0, if_pos hk1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
         obtain ⟨rfl, rfl⟩ := e'
-        exact mo_pickOne (Or.inr rfl) D O
+        exact mo_pickOne (Or.inr rfl) hT D O
       · simp only [runLC, if_neg hk0, if_neg hk1] at e
         exact mo_bomb _ _ R γ Gs s x s' e D O
 
@@ -276,7 +284,7 @@ riders' at the fresh hop. -/
 theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hn : NoA nex.th) (s : GenSf Map) (x : Lazy S × Lazy S × Nat) (s' : GenSf Map)
     (e : liftS (intoL nex axe) s = some (x, s')) (D : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s)
-    (hq : LiveOnly (fun _ => False) s (entries nex.laz)) :
+    (hq : LiveOnly (fun _ => False) s (entries nex.laz)) (hlt : x.2.2 < s'.g.bo) :
     MI ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' ∧
       OS ((CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
@@ -295,17 +303,18 @@ theorem mo_into {Γ : Type} (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ 
     (AllE.cons.mpr ⟨D.notLive_fresh (Nat.le_refl _), fun p hp => (hq p hp).resolve_right id⟩)
   have hd : ∀ p ∈ entries dd, NotLive s p.1 := fun p hp => A p (List.mem_append_left _ (List.mem_cons_of_mem _ hp))
   have hr : ∀ p ∈ entries rr, NotLive s p.1 := fun p hp => A p (List.mem_append_right _ (List.mem_cons_of_mem _ hp))
+  have IL := intoL_lab (Q := (· < g2.bo)) e' (MI.entLt (laz := nex.laz) (th := nex.th) D F.1 _ (List.mem_cons_self ..))
   refine ⟨D.frame T F.2.1 F.1 fun e1 he1 p hp => ?_, ?_⟩
   · rcases List.mem_cons.mp he1 with rfl | he1
     · rw [elEs_nextF, fEs] at hp
       obtain ⟨l, hl, hpl⟩ := List.mem_flatMap.mp hp
       rw [treeEs, List.mem_cons] at hpl
       rcases hpl with rfl | hpe
-      · exact Or.inr (Or.inr (D.fresh (Nat.le_refl _) _))
+      · exact Or.inr ⟨hlt, Or.inr (D.fresh (Nat.le_refl _) _)⟩
       · rcases List.mem_cons.mp hl with rfl | hl
-        · exact Or.inr (Or.inr (notLive_mean (hr p hpe) T _))
+        · exact Or.inr ⟨IL.2 p hpe, Or.inr (notLive_mean (hr p hpe) T _)⟩
         rcases List.mem_cons.mp hl with rfl | hl
-        · exact Or.inr (Or.inr (notLive_mean (hd p hpe) T _))
+        · exact Or.inr ⟨IL.1 p hpe, Or.inr (notLive_mean (hd p hpe) T _)⟩
         · exact Or.inl ⟨_, List.mem_cons_self .., by
             rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl, elEs_nextF, fEs]
             exact List.mem_flatMap.mpr ⟨l, List.mem_cons_of_mem _ hl, List.mem_cons_of_mem _ hpe⟩⟩
@@ -331,7 +340,8 @@ theorem mo_forkTop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ
     {s : GenSf Map} {g' : Comp.Gen Map} (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
     (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo)
     {a b : NextL S} (ha : s.g.bo ≤ a.th.there) (hb : s.g.bo ≤ b.th.there)
-    (hea : ∀ p ∈ entries a.laz, s.g.bo ≤ p.1) (heb : ∀ p ∈ entries b.laz, s.g.bo ≤ p.1) :
+    (hea : ∀ p ∈ entries a.laz, s.g.bo ≤ p.1) (heb : ∀ p ∈ entries b.laz, s.g.bo ≤ p.1)
+    (hla : ∀ p ∈ treeEs a.laz a.th.there, p.1 < g'.bo) (hlb : ∀ p ∈ treeEs b.laz b.th.there, p.1 < g'.bo) :
     MI ((a.goal, [], γ) :: (b.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) ⟨g', s.soft⟩ ∧
       OS ((a.goal, [], γ) :: (b.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) ⟨g', s.soft⟩ := by
   have kid : ∀ c : NextL S, s.g.bo ≤ c.th.there → (∀ p ∈ entries c.laz, s.g.bo ≤ p.1) → ∀ p ∈ elEs ((c.goal, [], γ) : GEl S Γ),
@@ -344,12 +354,12 @@ theorem mo_forkTop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ
   refine ⟨D.frame hk hl hbo fun e1 he1 p hp => ?_, ?_⟩
   · simp only [List.mem_cons] at he1
     rcases he1 with rfl | rfl | rfl | he1
-    · exact Or.inr (Or.inr (kid a ha hea p hp))
-    · exact Or.inr (Or.inr (kid b hb heb p hp))
+    · exact Or.inr ⟨hla p (by simpa [elEs, NextL.goal, gTree] using hp), Or.inr (kid a ha hea p hp)⟩
+    · exact Or.inr ⟨hlb p (by simpa [elEs, NextL.goal, gTree] using hp), Or.inr (kid b hb heb p hp)⟩
     · rw [elEs_nextF, fEs] at hp
       obtain ⟨l, hl', hpl⟩ := List.mem_flatMap.mp hp
       rcases List.mem_cons.mp hl' with rfl | hl'
-      · exact Or.inr (Or.inl (treeEs_bunt hpl))
+      · exact Or.inr ⟨(treeEs_bunt hpl).1 ▸ D.tgtLt hbo, Or.inl (treeEs_bunt hpl).2⟩
       · exact Or.inl ⟨_, List.mem_cons_self .., by
           rw [elEs_nextF, fEs]; exact List.mem_flatMap.mpr ⟨l, List.mem_cons_of_mem _ hl', hpl⟩⟩
     · exact Or.inl ⟨e1, List.mem_cons_of_mem _ he1, hp⟩
@@ -371,7 +381,8 @@ alone, not of the trees): `rg_forkL` (from `DI`) puts the kids at `bo`, `bo + 1`
 theorem mo_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
     (e : liftS (forkL nex rc) s = some (x, s')) (Di : DI ((nex.goal, R, γ) :: Gs) s)
-    (D : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s) (hT : TieKeep s.g s'.g) :
+    (D : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s) (hT : TieKeep s.g s'.g)
+    (hT1 : x.1.th.there < s'.g.bo) (hT2 : x.2.th.there < s'.g.bo) :
     MI ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s' ∧
       OS ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
@@ -380,6 +391,16 @@ theorem mo_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ :
   exact mo_forkTop D O hT RG'.lab Fr'.bo (by rw [h1]; exact Nat.le_refl _) (by rw [h2]; exact Nat.le_succ _)
     (fun p hp => by have := hlab p.1 (Or.inl (List.mem_map.mpr ⟨p, hp, rfl⟩)); omega)
     (fun p hp => by have := hlab p.1 (Or.inr (List.mem_map.mpr ⟨p, hp, rfl⟩)); omega)
+    (fun p hp => by
+      rw [treeEs, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · exact hT1
+      · exact (hlab p.1 (Or.inl (List.mem_map.mpr ⟨p, hp, rfl⟩))).2)
+    (fun p hp => by
+      rw [treeEs, List.mem_cons] at hp
+      rcases hp with rfl | hp
+      · exact hT2
+      · exact (hlab p.1 (Or.inr (List.mem_map.mpr ⟨p, hp, rfl⟩))).2)
 
 /-- **`hforkSure` at `MI` and `OS`** where `+fork-sure` (with its two `oo`) keeps what `MI` reads, `LabLt` and
 `bo` up (a fact of the state step alone): the kids are sure needs at `bo`, `bo + 1`. -/
@@ -387,7 +408,7 @@ theorem mo_forkSure {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (�
     (s : GenSf Map) (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
     (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
     (D : MI ((CGoalL.next laz th, R, γ) :: Gs) s) (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s)
-    (hK : TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo) :
+    (hK : TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo) (hT1 : x.1.1 < s'.g.bo) (hT2 : x.1.2 < s'.g.bo) :
     MI ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' ∧
       OS ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
@@ -407,6 +428,8 @@ theorem mo_forkSure {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (�
   exact mo_forkTop (a := ⟨ofSure p.1, jmp0 s.g.bo⟩) (b := ⟨ofSure p.2, jmp0 (s.g.bo + 1)⟩) D O hK.1 hK.2.1 hK.2.2
     (Nat.le_refl _) (Nat.le_succ _) (fun q hq => by rw [entries_ofSure] at hq; cases hq)
     (fun q hq => by rw [entries_ofSure] at hq; cases hq)
+    (fun q hq => by simp only [treeEs, entries_ofSure, List.mem_singleton] at hq; subst hq; exact hT1)
+    (fun q hq => by simp only [treeEs, entries_ofSure, List.mem_singleton] at hq; subst hq; exact hT2)
 
 /-! ## The joins: `+sect` and the hop join of `%6` -/
 
@@ -431,7 +454,8 @@ theorem mo_joinTop {Γ : Type} {l0 l1 : Lazy S} {th0 th1 : Jmp} {G : CGoalL S} {
     {Gs : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
     (D : MI ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
     (O : OS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)
-    (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo) {y n : Nat} (hy : s.g.bo ≤ y) (hn : s.g.bo ≤ n) :
+    (hk : TieKeep s.g g') (hl : LabLt g') (hbo : s.g.bo ≤ g'.bo) {y n : Nat} (hy : s.g.bo ≤ y) (hn : s.g.bo ≤ n)
+    (hy' : y < g'.bo) (hn' : n < g'.bo) :
     MI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) ⟨g', s.soft⟩ ∧
       OS ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) ⟨g', s.soft⟩ := by
   have kid0 : ∀ p ∈ entries l0, p ∈ elEs ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) := fun p hp => by
@@ -463,13 +487,13 @@ theorem mo_joinTop {Γ : Type} {l0 l1 : Lazy S} {th0 th1 : Jmp} {G : CGoalL S} {
       · simp [gTree] at hp
       obtain ⟨r, hr, hpr⟩ := List.mem_flatMap.mp hp
       rcases hrid r p hpr with h | h | hpe
-      · exact Or.inr (Or.inr (D.fresh (h ▸ hy) _))
-      · exact Or.inr (Or.inr (D.fresh (h ▸ hn) _))
+      · exact Or.inr ⟨h ▸ hy', Or.inr (D.fresh (h ▸ hy) _)⟩
+      · exact Or.inr ⟨h ▸ hn', Or.inr (D.fresh (h ▸ hn) _)⟩
       rcases List.mem_cons.mp hr with rfl | hr
       · rcases hent p hpe with rfl | h | rfl | h
-        · exact Or.inr (Or.inr (D.fresh hy _))
+        · exact Or.inr ⟨hy', Or.inr (D.fresh hy _)⟩
         · exact Or.inl ⟨_, List.mem_cons_self .., kid0 p h⟩
-        · exact Or.inr (Or.inr (D.fresh hn _))
+        · exact Or.inr ⟨hn', Or.inr (D.fresh hn _)⟩
         · exact Or.inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), kid1 p h⟩
       · exact Or.inl ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), by
           unfold elEs; exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨r, hr, List.mem_append_right _ hpe⟩)⟩
@@ -519,9 +543,11 @@ theorem mo_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G
   obtain ⟨g2, e1', rfl⟩ := liftS_some e1
   obtain ⟨T1, L1, B1⟩ := tieKeep_emit_lab e0' D.lab
   obtain ⟨T2, L2, B2⟩ := tieKeep_emit_lab e1' L1
+  have Y := emit_lt e0'
+  have N := emit_lt e1'
   obtain ⟨rfl, -⟩ := emit_lab e0'
   obtain ⟨rfl, -⟩ := emit_lab e1'
-  exact mo_joinTop D O (T1.trans T2) L2 (Nat.le_trans B1 B2) (Nat.le_refl _) B1
+  exact mo_joinTop D O (T1.trans T2) L2 (Nat.le_trans B1 B2) (Nat.le_refl _) B1 (Nat.lt_of_lt_of_le Y B2) N
 
 /-- **`hsect` at `MI` and `OS`** where `+sect` keeps what `MI` reads, `LabLt` and `bo` up (a fact of the state
 step alone): its two hop blocks are at `bo` and `bo + 1`, its rider the fork of the kids' trees there. -/
@@ -530,7 +556,7 @@ theorem mo_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) 
     (e : liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some (t, s'))
     (D : MI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
     (O : OS ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
-    (hK : TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo) :
+    (hK : TieKeep s.g s'.g ∧ LabLt s'.g ∧ s.g.bo ≤ s'.g.bo) (hyn : t.2.1 < s'.g.bo ∧ t.2.2 < s'.g.bo) :
     MI ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs) s' ∧
       OS ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
@@ -564,7 +590,7 @@ theorem mo_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) 
   obtain ⟨rfl, -⟩ := emit_lab h1
   obtain ⟨rfl, -⟩ := emit_lab h2
   exact mo_joinTop (l0 := nex0.laz) (th0 := nex0.th) (l1 := nex1.laz) (th1 := nex1.th) D O hK.1 hK.2.1 hK.2.2
-    (Nat.le_refl _) B1
+    (Nat.le_refl _) B1 hyn.1 hyn.2
 
 /-! ## `+split` and `+leap` at `OS` (track W28q) -/
 

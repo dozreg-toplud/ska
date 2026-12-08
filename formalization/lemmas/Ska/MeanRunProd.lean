@@ -2,6 +2,7 @@ import lemmas.Ska.RunFamProd
 import lemmas.Ska.MeanRunStep
 import lemmas.Ska.TieKeepFork
 import lemmas.Ska.MeanRunAsk
+import lemmas.Ska.MeanRunBond
 
 /-!
 # `MI` with `DI` as one family (track W28n)
@@ -50,6 +51,12 @@ abbrev DMO {Γ : Type} : List (GEl S Γ) → GenSf Map → Prop := AndI (DI (Map
 theorem gFam_DMO {Γ : Type} : GFam (S := S) (Γ := Γ) (DMO (Map := Map)) :=
   gFam_and gFam_DI (gFam_and gFam_MI gFam_OS os_blind) fun s h => ⟨mi_blind s h.1, os_blind s h.2⟩
 
+/-- **The target of a `%next` element at `DI`** (`DI.tgtLt`; track W28u: `MI.elt` at a fresh target reads `DI`
+after the step). -/
+theorem DI.nextLt {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (d : DI ((CGoalL.next laz th, R, γ) :: Gs) s) : th.there < s.g.bo :=
+  d.tgtLt (List.mem_cons_self ..) (List.mem_singleton_self _)
+
 /-- **The steps of `DI` with `MI` and `OS`** (track W28o; was W28n's `kuStepsGS_DIMI`, whose premise `hCopy` is
 now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field through `keepI_and` (and
 `keepI_then` where one of the two is open).  Proved: every field but the premises.  Track W28p: `tail` has no
@@ -71,7 +78,9 @@ the label emitted just before, where `MI.noMeanAt` gives it; the field does not 
 `hcolT` (no soft entry at the collapse's label, the goal's target or the fresh `bo`: its source there is the
 collapsed register, a register of the asked need, so an ask there would break `SrcOut`).  Track W28t: `mede`
 has no step premise (`mo_mede`: the loop of `+mede` keeps `MW` between its steps, because a kept `%mean` root is
-at a PURE path of the looked-at need, `MedeP`); it reads `hbond`. -/
+at a PURE path of the looked-at need, `MedeP`); it reads `hbond`.  Track W28u: `softBond` and `meanBond` have no
+step premise (`mo_softBondK` from `hbond`, `mo_meanBondK`; `MeanRunBond.lean`): `MI.elt` (every entry label of
+the stack below `bo`) puts no old entry at the moved entry's new key. -/
 theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop}
     (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
@@ -82,16 +91,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
       DMO ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none)
     (hshutT : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
       DMO ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s → ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2)
-    (hbond : ∀ (Gs : List (GEl S Γ)) (s : GenSf Map), DMO Gs s → ∀ k, Bonded s.soft k)
-    (hsoftBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-      KeepI GenSf.g (DMO ((nex.goal, R, γ) :: Gs)) (fun _ => True) (sarR nex.laz)
-        (Comp.softBond (Map := Map) nex region) noD (softX fun _ => [])
-        (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs)))
-    (hmeanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
-      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-      KeepI GenSf.g (DMO ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs)) (fun _ => True)
-        (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S))) (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD
-        (softX fun _ => []) (fun x => ThenI DI (AndI (MI (Map := Map)) OS) ((x.goal, R, γ) :: Gs))) :
+    (hbond : ∀ (Gs : List (GEl S Γ)) (s : GenSf Map), DMO Gs s → ∀ k, Bonded s.soft k) :
     KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx
@@ -106,10 +106,10 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
   forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_forl hn p e i.2.1 gx, os_forl e i.2.1 i.2.2⟩)
   split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1,
+    (keepI_ofGXl fun s x s' p e i gx d => ⟨mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1 d.nextLt,
       os_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1 i.2.2⟩)
   into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj)
-    fun s x s' p e i _ _ => mo_into nex axe R γ Gs hj s x s' e i.2.1 i.2.2 (hintoQ nex axe R γ Gs s hj p i)
+    fun s x s' p e i _ d => mo_into nex axe R γ Gs hj s x s' e i.2.1 i.2.2 (hintoQ nex axe R γ Gs s hj p i) d.nextLt
   simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_simpleNext goal R γ Gs hg s x s' p e i.2.1 gx
       ⟨W.1, os_simpleNext i.2.2 W.2⟩)
@@ -123,14 +123,16 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
     (keepI_ofGXl fun s x s' p e i gx _ => mo_copyAll R γ Gs bys nex s x s' hj e i.2.1 i.2.2
       ⟨p.1.1, fun b hb => (p.2 b hb).1⟩)
   leaf env sup nm goal region R γ Gs hn hg := keepI_and (Kd.leaf env sup nm goal region R γ Gs hn hg)
-    (keepI_ofGXl fun s x s' p e i gx _ => mo_leaf env sup nm goal region R γ Gs hn hg s x s' p e i.2.1 i.2.2 gx
-      fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i))
+    (keepI_ofGXl fun s x s' p e i gx d => mo_leaf env sup nm goal region R γ Gs hn hg s x s' p e i.2.1 i.2.2 gx
+      (fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i)) d.nextLt)
   hop b laz th R γ Gs hb hj hf := keepI_and (Kd.hop b laz th R γ Gs hb hj hf)
     fun s o s' _ e i _ _ => ⟨mi_hop b laz th R γ Gs hb hj hf s o s' e i.2.1, os_hop b laz th R γ Gs s o s' e i.2.1 i.2.2⟩
   fork nex rc R γ Gs := keepI_and (Kd.fork nex rc R γ Gs)
-    fun s x s' p e i _ _ => mo_fork nex rc R γ Gs s x s' p e i.1 i.2.1 i.2.2 (forkL_tie i.2.1.lab p e).1
+    fun s x s' p e i _ d => mo_fork nex rc R γ Gs s x s' p e i.1 i.2.1 i.2.2 (forkL_tie i.2.1.lab p e).1
+      d.nextLt (d.tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _))
   forkSure laz th R γ Gs hth hn := keepI_and (Kd.forkSure laz th R γ Gs hth hn)
-    fun s x s' _ e i _ _ => mo_forkSure laz th R γ Gs s x s' e i.2.1 i.2.2 (forkSureO_tie i.2.1.lab e)
+    fun s x s' _ e i _ d => mo_forkSure laz th R γ Gs s x s' e i.2.1 i.2.2 (forkSureO_tie i.2.1.lab e)
+      d.nextLt (d.tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _))
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i :=
     ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i.1,
       mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1 i.2.2⟩
@@ -151,11 +153,12 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
     (keepI_ofGXl fun s x s' _ e i _ _ => mo_kerf nex R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 :=
     keepI_and (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
-    fun s t s' _ e i _ _ => mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1 i.2.2
-      (sect_tie i.2.1.lab e)
-  softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (hsoftBond nex region R γ Gs hj)
+    fun s t s' _ e i _ d => mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1 i.2.2
+      (sect_tie i.2.1.lab e) ⟨d.tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
+        d.tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩
+  softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (mo_softBondK hbond nex region R γ Gs)
   meanBond prol b subNed t aux region R γ Gs := keepI_and (Kd.meanBond prol b subNed t aux region R γ Gs)
-    (hmeanBond prol b subNed t aux region R γ Gs)
+    (mo_meanBondK prol b subNed t aux region R γ Gs)
   mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj)
     (keepI_ofGXl fun s x s' _ e i _ _ => mo_mede th som laz R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
   leap laz rest q r bys th R γ Gs s h i := ⟨Kd.leap laz rest q r bys th R γ Gs s h i.1,
@@ -167,6 +170,7 @@ theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat
 #check @gFam_DIMI
 #check @DMO
 #check @gFam_DMO
+#check @DI.nextLt
 #check @kuStepsGS_DMO
 
 end Raw

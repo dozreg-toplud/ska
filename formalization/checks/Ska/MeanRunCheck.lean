@@ -405,13 +405,43 @@ def askAll : RawStRunCheck.AskG := { mede := medeLSC fun _ s => chkB 524 [] s, c
 -- REACH (each gate failing where it is met): `+mede`'s loop works in 92 witness runs, never at a soft label
 -- there; on the corpus at a soft label in 14 / 42 / 12 runs but never at a `%mean` one (`noMeanB` holds: so the
 -- loop's `MI` check is not met at a `%mean` entry on this data; `mo_mede` proves it); `+collapse-lazy-atom` is
--- met with a `%mean` entry in the soft map in 80 witness runs; the gated `+lazy-shut` (`%6` off `%next`) is met
--- in NO run (the two inside `sixNextLCS` are not gated: there the label is emitted just before, `MI.noMeanAt`)
+-- met with a `%mean` entry in the soft map in 80 witness runs; the gated `+lazy-shut` of this text (`%6` off
+-- `%next`) is met in no run
 #guard tallyGates tT sT cT { mede := medeLSC fun _ _ => false } MeanForkCheck.sndS = [396, 92]
 #guard tallyGates tT sT cT { mede := medeLSC noMeanB } MeanForkCheck.sndS = [396, 0]
 #guard allGates tT cT { mede := medeLSC fun o s => (HoonMap.get s.soft o).isNone } =
   [[257, 257, 14], [171, 171, 42], [55, 55, 12]]
 #guard tallyGates tT sT cT { col := fun s _ => (tapT s.soft).all fun (_, c) => c.kin != 2 } MeanForkCheck.sndS = [396, 80]
-#guard tallyGates tT sT cT { shut := fun _ _ _ => false } MeanForkCheck.sndS = [396, 0]
+-- (track W28u) the two `+lazy-shut` of `sixNextLCS` are gated too (`RawStRunCheck.sixNextLCSG`): the gate is met in
+-- 102 witness runs and in 0 / 9 / 5 corpus runs, and there no soft entry at all is at the label
+#guard tallyGates tT sT cT { shut := fun _ _ _ => false } MeanForkCheck.sndS = [396, 102]
+#guard allGates tT cT { shut := fun _ _ _ => false } = [[257, 257, 0], [171, 171, 9], [55, 55, 5]]
+#guard allGates tT cT { shut := fun s o _ => (HoonMap.get s.soft o).isNone } =
+  [[257, 257, 0], [171, 171, 0], [55, 55, 0]]
+
+
+/-! ## Every entry label of the stack below `bo` (track W28u, `MI.elt`)
+
+`hlabT` of W28t: every entry of every tree of the stack (the goal's, the riders', the outer elements') is at a
+label below `bo`.  `labB` on the goal's tree before and the result's tree after every sub-run, and `holdB` at the
+gate `hold` of `RawStRunCheck.AskG` on the trees the runner's text holds while it runs a sub-run (checked when
+they start to be held; `bo` only grows, the frame `16`).  The targets are `DI.fit`'s. -/
+
+/-- Every entry of the tree below `bo`. -/
+def labB (t : Option (Lazy LS)) (s : GenSf TM) : Bool := match t with
+  | some l => (entries l).all fun e => e.1 < s.g.bo
+  | Option.none => true
+
+/-- Every entry of every held tree below `bo`. -/
+def holdB (s : GenSf TM) (ls : List (Lazy LS)) : Bool := ls.all fun l => labB (some l) s
+
+-- THE CHECK (track W28u): nothing fails, on the witnesses and the registered corpus
+#guard tallyGates labB sT cT { hold := holdB } MeanForkCheck.sndS = [396, 0]
+#guard tallyGates labB sT cT { hold := holdB } MeanForkCheck.sndN = [396, 0]
+#guard allGates labB cT { hold := holdB } = [[257, 257, 0], [171, 171, 0], [55, 55, 0]]
+-- REACH: a held tree has an entry in 388 of the 396 witness runs and in 190 / 165 / 52 corpus runs
+#guard tallyGates tT sT cT { hold := fun _ ls => ls.all fun l => (entries l).isEmpty } MeanForkCheck.sndS = [396, 388]
+#guard allGates tT cT { hold := fun _ ls => ls.all fun l => (entries l).isEmpty } =
+  [[257, 257, 190], [171, 171, 165], [55, 55, 52]]
 
 end Formalization.SkaModel.Raw.MeanRunCheck
