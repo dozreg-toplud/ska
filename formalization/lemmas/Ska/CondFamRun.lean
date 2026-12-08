@@ -59,7 +59,12 @@ where the atom register is an old root of the goal's tree at an old target (its 
 `scratch-2026-12-09/track-cu4/t3.log`): the clause holds after every step when `+collapse-lazy-atom` and the step that
 defines its atom (`+forl`, `%4`'s block) are ONE step and `re` and `+fork` are one (the switch `Fk`).  So the next
 calculus step is that composite (`track-cu4/NEXT.md`, CALC-COL), with `tail` asked at a block that defines the
-dropped goal's registers. -/
+dropped goal's registers.
+
+Track CU5: the bundle is at the calculus' switch `Cs = true` (CALC-COL) and at no collapse mark (`Ac = none`): the
+fields `collapse` and `inc` are gone, the composites `colForl` and `colInc` (the collapse that answered a register with
+the step that defines it, from the family at the collapse's start) stand in their place, OPEN; `forl` no longer reads
+`tail`.  TEN are left: `tail`, `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`. -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
   /-- `KUBinI.tail` (track CU3: the bundle no longer extends `KUBinI`, whose `past` and `copy` are proved): FALSE
   as quantified (it drops `G`'s tree, U14 7.3). -/
@@ -80,20 +85,16 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
       (liftS (forkL nex rc)) noD (fun _ => [])
       (fun x => CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs))
-  /-- `%4`'s increment block from the collapse mark (C11's `inc`): as `tail`, it drops `G`'s tree (FALSE as
-  quantified, U14 7.3). -/
-  inc : ∀ (arg pro o : Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
-    (ri : List Nat), BlobOk true ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Option.none →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((G, R, acG (some condPd) γ (some (pro, o))) :: Gs))
-      (fun s => TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ s.g ∧
-        TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri s.g) ri
-      (liftS (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ : CM Map Nat)) noD (fun _ => [])
-      (fun o' => CondFam g0 rid laz0 ((CGoalL.next (ofSure (lazyReg arg)) (jmp0 o'), R, γ) :: Gs))
-  /-- `+collapse-lazy-atom`, its atom register on the top's ghost (C11's mark `Ac`; U13: FALSE without it). -/
-  collapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (collapseLazyAtomLS (Map := Map) nex) noD (softX fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((nex.goal, R, acG (some condPd) γ x) :: Gs))
+  /-- Track CU5 (CALC-COL, the switch `Cs = true`): `+collapse-lazy-atom` that answered a register and `+forl` with
+  the test block (`%3`, `%5`) as ONE step, from the family at the collapse's start (in place of `collapse` and of
+  `forl`'s use of `tail`, both FALSE as quantified alone).  OPEN: as quantified its proof needs the dropped tree
+  registers to be orphans (linearity) and a reason for the registers `+soft-ask` moves into a `req`. -/
+  colForl : ColForlAt GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) (collapseLazyAtomLS (Map := Map)) true
+    Option.none noD (softX fun _ => [])
+  /-- Track CU5 (CALC-COL): the same with `%4`'s increment block (in place of `collapse` and `inc`).  OPEN, as
+  `colForl`. -/
+  colInc : ColIncAt GenSf.g (fun m => liftS m) (CondFam g0 rid laz0) (collapseLazyAtomLS (Map := Map)) true
+    Option.none noD (softX fun _ => [])
   lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
     KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs))
       (fun s => LL laz s.g ∧ o + 1 = s.g.bo) (sarR laz) (lazyShutS (Map := Map) o laz) noD (softX fun _ => [])
@@ -132,17 +133,12 @@ enough (a step of it may put a defining op in front of an old block). -/
 theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
-      (Ac := some condPd) (Nr := true) (Ns := true) where
+      (Nr := true) (Ns := true) (Cs := true) where
   toKUBinI := ⟨condFam_past, condFam_copy, h.tail⟩
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
-  forl r o reg tst rs laz th R γ Gs ri hth ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
-    laz th R _ γ Gs ri (fun q y n => (ht q y n).2) (condFam_forl r o laz th R γ Gs hth)
-    ((kuStepsIS_condFam (Hh := true) (Op := Option.none) (Nw := false) _).neutral (P := fun _ => True) ncrh_re
-      fun g x g' _ e => rb_re g x g' e)
-    (fun x r' ri' => h.tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs ri' (ht _ _ _).1 fun j hj => by
-      rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl <;> rfl)
+  forl _ _ _ _ _ _ _ _ _ _ _ _ _ := trivial
+  colForl := h.colForl
+  colInc := h.colInc
   split := condFam_split
   into := condFam_into
   simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg
@@ -158,9 +154,8 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   pastFork cod laz nom G R γ Gs := condFam_pastFork cod laz nom G R γ Gs
   rst {_ _ γ _} _ i := ⟨γ, i, trivial⟩
   ckAny _ _ γ := ⟨γ, trivial⟩
-  inc := h.inc
   sameS := kuStepsIS_condFam
-  collapse := h.collapse
+  collapse _ _ _ _ := trivial
   lazyShut := h.lazyShut
   kerf := h.kerf
   softBond := condFam_softBond
