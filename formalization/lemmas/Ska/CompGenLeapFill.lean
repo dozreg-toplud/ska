@@ -1,5 +1,6 @@
 import lemmas.Ska.CompGenPass
 import lemmas.Ska.CompGenLeapPark
+import lemmas.Ska.CompGenSixNone
 
 /-!
 # The fill of `+leap`'s `by`s from the subject (track B31)
@@ -308,6 +309,41 @@ theorem leap_parkFill {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK li
   have h0 : Bake.NoAx0 (Nomm.n6 c a b) := annot_noAx0 hA
   obtain ⟨pas, hp, hpos⟩ := passN_posL _ h0
   exact Fi pas hp (leapSem_sure oo hpos (passBoth_mink hok hA hp x gul tm y hx hm)) hcl
+
+
+/-! ## The leap step of `sixNextLC` -/
+
+/-- **A `%6` step that neither `+kerf`s, takes phase S, nor forks is a leap** (track B31; B30's notes
+7.3): `+leap` finds the rest and the `by`s, the rest runs at one less fuel, then `copyAll` copies the
+`by`s.  At the parked goal (`Glue.ParkSix`'s runs, `sixNextLC` at fuel `3`) the rest is parked again or
+entry-free and the `by`s are filled from the subject (`leap_parkFill`). -/
+theorem sixNextLC_leapStep [HoonMapKeys Map] {cod : Bell → Option Bool}
+    {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)} {p q r : Nomm} {fuel : Nat} {L : Lazy S} {th : Jmp}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : sixNextLC cod rp rq rr p q r (fuel + 1) L th region g0 = some (nex, g1))
+    (hK : ¬ KerfStep L q r) (hS : ¬ SimpleStep L q r) (hF : ¬ ForkStep L q r) :
+    ∃ (rest : Lazy S) (bys : List (Lazy S)) (nex' : NextL S) (g' : Gen Map),
+      leap L q r = some (some (rest, bys)) ∧
+      sixNextLC cod rp rq rr p q r fuel rest th region g0 = some (nex', g') ∧ copyAll nex' bys g' = some (nex, g1) := by
+  cases hl : leap L q r with
+  | none => simp only [sixNextLC, hl] at h; cases h
+  | some o =>
+    cases o with
+    | some rb =>
+      obtain ⟨rest, bys⟩ := rb
+      simp only [sixNextLC, hl] at h
+      obtain ⟨nex', g', h1, h2⟩ := bind_some h
+      exact ⟨rest, bys, nex', g', rfl, h1, h2⟩
+    | none =>
+      by_cases hne : noneEquivalentL (mk Sure.bunt L.fork L.bond) = true
+      · exact absurd ⟨hl, hne⟩ hS
+      · have hne' : noneEquivalentL (mk Sure.bunt L.fork L.bond) = false := by simpa using hne
+        by_cases hc : ((whole q && whole r) || thisOnly L || lazyBig (softLess noSoft L) ||
+            softFork noSoft (fun _ => false) L) = true
+        · exact absurd ⟨hl, hne', hc⟩ hK
+        · exact absurd ⟨hl, hne', by simpa using hc⟩ hF
+
+#check @sixNextLC_leapStep
 
 #check @NeedSem
 #check @SureOn

@@ -187,6 +187,15 @@ theorem TailAnn.tailCalls {lib : Lib} {code : Bell → Option Nomm} {env : CallE
   | n6 => simp [sixCount] at h6
   | call _ hp _ _ _ _ _ hd => exact .call hp hd.2.2.1
 
+/-- **A `TailAnn` member is annotated** (track B31; `Annot.direct` at the call). -/
+theorem TailAnn.annot {lib : Lib} {code : Bell → Option Nomm} {env : CallEnv} {P : Noun → Prop} {f : Noun}
+    {nm : Nomm} (h : TailAnn lib code env P f nm) : Annot lib code P f nm := by
+  induction h with
+  | pure hA => exact hA
+  | n7 hb _ _ _ _ ihq => exact Annot.n7 hb ihq
+  | n6 hb _ _ _ _ ihq ihr => exact Annot.n6 hb ihq ihr
+  | call hb _ _ hc hcode hfit hfol _ => exact Annot.direct hb hc hcode hfit hfol
+
 /-- An entry-free lazy goal under `%next` is a sure one. -/
 theorem goal_ofSure {L : Lazy S} {th : Jmp} (hL : entries L = []) : ∃ g : CGoal S, CGoalL.next L th = g.toL :=
   ⟨CGoal.next L.sure th, by simp only [CGoal.toL]; rw [← eq_ofSure_of_entries hL]⟩
@@ -618,6 +627,12 @@ def SixHead (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Com
     NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fa a ∧
     NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fb b
 
+/-- **The parked head is annotated** (track B31): an annotation of its formula on `P` under a code
+table of `CodeOK`, what the soundness of `+pass-both` reads at a leap (`Comp.passBoth_mink`,
+`Comp.leap_parkFill`: the `by`s filled from the subject).  `NextAnn.six` gives it (`SixPart.annot`). -/
+def SixAnn (lib : Lib) (P : Noun → Prop) (fp : Noun) (p : Nomm) : Prop :=
+  ∃ code : Bell → Option Nomm, CodeOK lib code ∧ Annot lib code P fp p
+
 /-- **The parked `%6` head** (NAMED PREMISE, kind C, NOT PROVED; track B25): `ParkHalf` at a head of
 `SixHead`: a cons or `%10` whose hinted part `q` is in the class at entry-free goals and parks the
 half of a `%6` head (pure or hinted) whose branches are in the class at flat flag-free goals is in
@@ -640,12 +655,13 @@ Track B27: NARROWED to the runs whose parked head's first step is neither `+kerf
 premise is asked at the leap 4,128 and the fork 5,160 (9,288 of 49,536); B26's execution covers them.
 Track B28: NARROWED to the leap runs (`¬ ForkStep` too): the fork runs are the theorem `parkHalfSix` over
 the head-only premise `SixForkPark` (`runOKGen_consG0` takes the parked label re-pointed); of B26's runs
-the premise is asked at the leap 4,128 per env. -/
+the premise is asked at the leap 4,128 per env.  Track B31: NARROWED by the head's annotation (`SixAnn`, from
+`NextAnn.six`), which the fill of the leap's `by`s reads (`Comp.leap_parkFill`); still the leap runs. -/
 abbrev ParkSix (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (spl : ConsWay) (f fp fq : Noun) (q nm c a b : Nomm),
     HalfAt spl (Nomm.n6 c a b) q nm → MinkCC lib P spl.K f fp fq → hinted env.cod q = some true →
-    SixHead S Map lib env N P fp (Nomm.n6 c a b) →
+    SixHead S Map lib env N P fp (Nomm.n6 c a b) → SixAnn lib P fp (Nomm.n6 c a b) →
     (((Nomm.n6 c a b).pure = true ∧ MinkEq lib P fp (Nomm.n6 c a b)) ∨ hinted env.cod (Nomm.n6 c a b) = some true) →
     NextGC0 (S := S) (Map := Map) lib N env P fq q →
     ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Comp.Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
@@ -682,9 +698,9 @@ at `SixHead`, through `parkHalf_at`: the head kept (`closed0_n6_ent`), parked wh
 where it forks the head-only premise `SixForkPark` (track B28: `runOKGen_consG0` takes the parked label
 re-pointed), and at a leap the premise `ParkSix`. -/
 theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib) :
-    ParkHalf S Map lib (SixHead S Map lib) := by
+    ParkHalf S Map lib (fun env N P fp p => SixHead S Map lib env N P fp p ∧ SixAnn lib P fp p) := by
   intro env N P spl f fp fq p q nm hH M hh Hd hk Hq sup0 region0 g00 g10 L0 th0 nex0 G0 hL0 h0
-  obtain ⟨c, a, b, fc, fa, fb, rfl, M6, Hc, Ha, Hb⟩ := id Hd
+  obtain ⟨c, a, b, fc, fa, fb, rfl, M6, Hc, Ha, Hb⟩ := id Hd.1
   have Ha0 : NextGC0 (S := S) (Map := Map) lib N env P fa a :=
     NextG7.to0 (NextG7.mono Ha fun _ hL => ⟨flat_of_entries hL, Or.inr hL⟩)
   have Hb0 : NextGC0 (S := S) (Map := Map) lib N env P fb b :=
@@ -706,8 +722,8 @@ theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map
       by_cases hF : ForkStep hed a b
       · left
         obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
-        exact fun G' hE hT hr => HF env N P fp c a b Hd G' (by subst hE; exact ⟨⟨hs, _, rfl⟩, hF⟩) hT hr
-      · exact Or.inr (H6 env N P spl f fp fq q nm c a b hH M hh Hd hk Hq G hL CA hK hS hF)) G0 hL0 h0
+        exact fun G' hE hT hr => HF env N P fp c a b Hd.1 G' (by subst hE; exact ⟨⟨hs, _, rfl⟩, hF⟩) hT hr
+      · exact Or.inr (H6 env N P spl f fp fq q nm c a b hH M hh Hd.1 Hd.2 hk Hq G hL CA hK hS hF)) G0 hL0 h0
 
 /-- **A part of a `%6` of the class** (track B25 as `SixBr`, the branches of a parked `%6` head; track
 BP1's candidate, track B29 the one inductive with the parameter `hd`): pure of `shapeOK` with `hd`
@@ -733,13 +749,14 @@ theorem SixPart.nextG7 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
     exact NextG7.mono (E' := fun L => Flat L ∧ FlagFree L) (nextG7_tailAnn hok hcn hT h6 h0)
       fun _ hL => Or.inr ⟨hpf, hL.1⟩
 
-/-- **A pure `SixPart` is annotated.** -/
+/-- **A `SixPart` is annotated** (track B31: the calling one too, `TailAnn.annot`; the pure-ness
+hypothesis dropped). -/
 theorem SixPart.annot {hd : Nomm → Bool} {lib : Lib} {code : Bell → Option Nomm} {env : CallEnv}
-    {P : Noun → Prop} {f : Noun} {nm : Nomm} (h : SixPart hd lib code env P f nm) (hp : nm.pure = true) :
+    {P : Noun → Prop} {f : Noun} {nm : Nomm} (h : SixPart hd lib code env P f nm) :
     Annot lib code P f nm := by
   cases h with
   | pure hA => exact hA
-  | call _ _ _ hpf => rw [hp] at hpf; cases hpf
+  | call hT => exact hT.annot
 
 /-- **A `SixPart` is in the class at `%pick`** (track B29; the test of a `%6`): the pure part by
 `frag0_all`, the calling chain by `doneGS_tailAnn` at `pk = true` (its call block by `callBlockPick`, track B30). -/
@@ -839,13 +856,12 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
   | n6 hc _ _ iha ihb =>
     exact closed0_n6 (S := S) (Map := Map) lib N env (minkC6_six lib _ _ _ _) (hc.doneGS_pick hok hcn) iha ihb
   | @six spl P f fq q nm c a b fc fa fb hH M hh hc ha hb hk _ ihq =>
-    refine parkHalfSix lib H6 HF env N P spl f _ fq _ q nm hH M hh
-      ⟨c, a, b, fc, fa, fb, rfl, minkC6_six lib P fc fa fb, hc.doneGS_pick hok hcn,
-        ha.nextG7 hok hcn, hb.nextG7 hok hcn⟩ ?_ ihq
-    refine hk.imp (fun hp => ⟨hp, minkEq_annot hok hp (Annot.n6 (hc.annot ?_) (ha.annot ?_) (hb.annot ?_))⟩) id
-    · simp only [Nomm.pure, Bool.and_eq_true] at hp; exact hp.1.1
-    · simp only [Nomm.pure, Bool.and_eq_true] at hp; exact hp.1.2
-    · simp only [Nomm.pure, Bool.and_eq_true] at hp; exact hp.2
+    have hA := Annot.n6 hc.annot ha.annot hb.annot
+    intro sup region g0 g1 L th nex G hL hr
+    exact parkHalfSix lib H6 HF env N P spl f _ fq _ q nm hH M hh
+      ⟨⟨c, a, b, fc, fa, fb, rfl, minkC6_six lib P fc fa fb, hc.doneGS_pick hok hcn,
+        ha.nextG7 hok hcn, hb.nextG7 hok hcn⟩, ⟨code, hok, hA⟩⟩
+      (hk.imp (fun hp => ⟨hp, minkEq_annot hok hp hA⟩) id) ihq G hL hr
 
 /-- **The members with a parked part, under `%done`** (track B10): `TailAnn`; `NextAnn` at a cons
 (`doneGS_of_nextGC0`); `[7 p q]` with `p` pure of `consShape` (B15: or of `tenShape`) over the kind, or
@@ -1066,6 +1082,9 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #check @parkHalfSix
 #check @NextAnn
 #check @SixHead
+#check @SixAnn
+#check @TailAnn.annot
+#check @SixPart.annot
 #check @ParkSix
 #check @SixForkPark
 #check @SixPart
