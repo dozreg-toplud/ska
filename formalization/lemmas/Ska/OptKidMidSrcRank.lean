@@ -93,8 +93,8 @@ chain's end does).  Track O50s: the kept form is the old one (`¬ Dom`) at level
 levels.  Executed: `scratch-2026-12-09/track-o50q/Q2.lean` mode `RD` (the full form: the registered corpus's 73
 middle steps, 174 relay sides, the rewrite stops at a relay at 101, 0 pairs); `scratch-2026-12-09/track-o50s/R3.lean`
 mode `KD` (the kept form at the `ge` levels `0`–`3`, every block `T ≠ M` reachable after and kept-reachable before at
-the level): the registered corpus, the 16 entries whose middle steps stop a rewrite at a relay, 0 triples kept-dominated
-at the 15 that finish (51 of the 101 stopping relays; entry 549, 50 of them, timed out at 600 s).  NOT derivable from
+the level): the registered corpus, the 16 entries whose middle steps stop a rewrite at a relay (all 101 stopping
+relays, 51,286 candidate triples; entry 549 in 830 s), 0 kept-dominated.  NOT derivable from
 `TotInv` and the arity (a fact about real code, as the old form): on O50j's witness steps (`R5.lean` mode `KS`, every
 map `TotInv` and arity) the kept form fails on the loop's own middle steps at 1,425 triples at tests the pass does not
 join (1,433 with the joined ones; the full form there: 0, and 8 at joined tests), and the raw variants through the pass alone fail both forms
