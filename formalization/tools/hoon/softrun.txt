@@ -88,3 +88,16 @@ registered, 30 of the 33 (cut at 0x746.c044): 853 n-ary runs (60 pool subjects) 
    + 96 (the four need-shaped only): the fall taken 0 times; every optimized straight keeps 1 self-call end
 pess0, unknown and known (`[[1 2] [3 4]]`) entry: the fall TAKEN on 4 runs, +mink ends (a crash, 49 and 9
    steps, the self-call's steps the same): u4-8 0x5a2.ae96, u5-41 0x4409.0a57 (hint-free: `softPess`)
+
+== track S9 (2026-12-09): THE STATE FACTS OF `fallRun_of` AT +coerce-soft (Glue/SoftContractFallEntry.lean)
+   --falls --state (no run): at every pessimized `finish`, g the state before +coerce-soft, g' after:
+   drop (g in %drop mode, asked NO), dn / hl (the code need's registers distinct / below re-gen of g),
+   dnd / hcn (the entry need's registers distinct / no key of cond of g'), lab + acyc (DownRk rho of the blocks
+   of g' for some rho: labels and targets >= 1, jump graph acyclic), hu (the blocks at [bo-gen g, bo-gen g')
+   fixed by unproxying with cond of g'); controls: huall (EVERY block so fixed), downid (rho = id, `Down`)
+corpus                         finishes (bells)  with a fall  drop dn hl dnd hcn lab acyc hu   huall  downid
+registered (25 cases, --pre)   112 (56, each 2x)  66 (33)      0 failures of the six facts     76 no  34 no
+--set pess0 (sccfall's gates)   10 (5, each 2x)   10 (5)       0 failures (u4-8 0x5a2.ae96,    6 no   8 no
+                                                               u5-41 0x4409.0a57 included)
+   blocks of g' up to 1,022, cond keys up to 21 (registered); the controls fail, so hu (restricted to the new
+   blocks) and acyc (a rank other than id) test what they say

@@ -118,12 +118,12 @@ theorem holds_of_splitAt : ∀ (ned : Need) (s : Noun) (a : List Noun) (R : Map 
           simpa using hi)
         rw [this, List.getElem?_cons_succ, List.getElem?_append_right (by omega)]; simp [l1]
 
-/-- **`+rewrite-input` numbers the inputs in order** (map path, inputs distinct, not proxies, not
+/-- **`+rewrite-input` numbers the inputs in order** (map path, inputs distinct, fixed by `unproxy`, not
 numbered yet): input `i` gets `st.1 + i`; nothing else changes. -/
 theorem rewriteInputGo_num {cond : Map (Nat × List Nat)} {proxies : Bool} {ren : Nat → Nat} :
     ∀ (ned : Need) (st st' : Nat × Map Nat) (x : NeedOrd),
     rewriteInputGo (rer cond proxies false ren) ned st = some (x, st') → NDist ned →
-    (∀ y, NMem ned y → HoonMap.get cond y = none) → (∀ y, NMem ned y → HoonMap.get st.2 y = none) →
+    (∀ y, NMem ned y → unproxy cond y = y) → (∀ y, NMem ned y → HoonMap.get st.2 y = none) →
     st'.1 = st.1 + (flattenNeed ned).length ∧
     (∀ (i r : Nat), (flattenNeed ned)[i]? = some r → HoonMap.get st'.2 r = some (st.1 + i)) ∧
     (∀ a, ¬ NMem ned a → HoonMap.get st'.2 a = HoonMap.get st.2 a)
@@ -133,7 +133,7 @@ theorem rewriteInputGo_num {cond : Map (Nat × List Nat)} {proxies : Bool} {ren 
     exact ⟨by simp [flattenNeed], fun i r h => by simp [flattenNeed] at h, fun _ _ => rfl⟩
   | Need.this r, st, st', x, h, _, hc, hs => by
     have hu : (if proxies then unproxy cond r else r) = r := by
-      split <;> simp [Comp.unproxy_none (hc r rfl)]
+      split <;> simp [hc r rfl]
     simp only [rewriteInputGo, bind, StateT.bind, pure, StateT.pure, rer, hu, Bool.false_eq_true, if_false,
       hs r rfl, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
@@ -164,7 +164,7 @@ theorem rewriteInputGo_num {cond : Map (Nat × List Nat)} {proxies : Bool} {ren 
       rw [f2 a ha.2, f1 a ha.1]
   | Need.both r p q, st, st', x, h, ⟨dp, dq, d, dr1, dr2⟩, hc, hs => by
     have hu : (if proxies then unproxy cond r else r) = r := by
-      split <;> simp [Comp.unproxy_none (hc r (Or.inl rfl))]
+      split <;> simp [hc r (Or.inl rfl)]
     simp only [rewriteInputGo, bind, StateT.bind, pure, StateT.pure, rer, hu, Bool.false_eq_true, if_false,
       hs r (Or.inl rfl), Option.bind_some] at h
     obtain ⟨⟨x1, st1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -211,12 +211,12 @@ section
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-- **Entering what `+to-straight` makes, on the map path** (`toStraightF_entryU` where the inputs are
-not a run): for distinct inputs that are not proxies, entering `c'` on the arguments `split` takes out
+not a run): for distinct inputs that `unproxy` fixes (track S9: was "not proxies"), entering `c'` on the arguments `split` takes out
 of `s` does what the unproxied block `o` does in `c` from registers that hold `s` as `ned` asks. -/
 theorem toStraightF_entryMap {ρ : Nat → Nat} {cond : Map (Nat × List Nat)} {blocks : Map Blob}
     {c : Straight Map} {ned : Need} {o : Nat} {c' : Straight Map} (h : toStraightF cond blocks ned o = some c')
     (hrun : isRun (flattenNeed ned) ((flattenNeed ned).headD 0) 0 = false)
-    (dn : NDist ned) (hcn : ∀ y, NMem ned y → HoonMap.get cond y = none)
+    (dn : NDist ned) (hcn : ∀ y, NMem ned y → unproxy cond y = y)
     (hdb : DownRk ρ blocks) (hd : DownRk ρ c.blocks)
     (hag : ∀ k, k ≠ o → HoonMap.get c.blocks k = (HoonMap.get blocks k).map (unproxyBlob cond)) :
     c'.need = needToOrd ned ∧ ∃ start, HoonMap.get blocks o = some start ∧
@@ -328,11 +328,11 @@ section
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-- **`SoftEntry` from the state the final pass leaves** (both paths of `+to-straight`): the entry
-need's registers distinct and not proxies, the blocks going down in a rank, and the blocks
+need's registers distinct and fixed by `unproxy`, the blocks going down in a rank, and the blocks
 `+coerce-soft` emitted unchanged by the unproxying.  The program is the unproxied blocks. -/
 theorem softEntry_of {lib : Lib} {ρ : Nat → Nat} {g g' : Comp.Gen Map} {nd : Need} {first : Nat}
     {c' : Straight Map} (h : toStraightF g'.cond g'.blocks nd first = some c') (dn : NDist nd)
-    (hcn : ∀ y, NMem nd y → HoonMap.get g'.cond y = none) (hD : DownRk ρ g'.blocks)
+    (hcn : ∀ y, NMem nd y → unproxy g'.cond y = y) (hD : DownRk ρ g'.blocks)
     (hU : ∀ k, g.bo ≤ k → k < g'.bo →
       (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k) :
     SoftEntry lib g g' nd first c' := by
@@ -360,7 +360,7 @@ theorem softEntry_of {lib : Lib} {ρ : Nat → Nat} {g g' : Comp.Gen Map} {nd : 
 `+to-straight` makes of what `+coerce-soft` returns runs, at every subject the plain need `needToOrd ned`
 does not split, as the oracle's call of the bell by subject on `rebuild c'.need b.less x`.  The
 premises are facts of the compile state: the code's need distinct and below the registers
-(`dn`, `hl`), not dropping (`hd`), the entry need distinct and free of proxies (`dnd`, `hcn`), the
+(`dn`, `hl`), not dropping (`hd`), the entry need distinct and fixed by `unproxy` (`dnd`, `hcn`), the
 blocks going down in a rank (`hD`), and the blocks `+coerce-soft` emitted unchanged by unproxying
 (`hU`). -/
 theorem fallRun_of {lib : Lib} {ρ : Nat → Nat} {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need}
@@ -368,7 +368,7 @@ theorem fallRun_of {lib : Lib} {ρ : Nat → Nat} {b : Bell} {rin : Option Noun}
     (h : coerceSoftM b rin np ned o g = some ((nd, first), g'))
     (hs : toStraightF g'.cond g'.blocks nd first = some c')
     (hd : g.drop = false) (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
-    (dnd : NDist nd) (hcn : ∀ y, NMem nd y → HoonMap.get g'.cond y = none) (hD : DownRk ρ g'.blocks)
+    (dnd : NDist nd) (hcn : ∀ y, NMem nd y → unproxy g'.cond y = y) (hD : DownRk ρ g'.blocks)
     (hU : ∀ k, g.bo ≤ k → k < g'.bo →
       (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k) :
     FallRun lib b (needToOrd ned) c' :=
