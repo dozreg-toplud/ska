@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DirFragHot` PROVED: THE N-ARY TOP PER LABEL (track B20, 2026-12-09, continuation of B19,
+  `reports-2026-12-09/track-B20.md`; aaa9da53 .. 2c485cea).  TESTED first (`checks/Glue/BakeDirHot.lean`, 59 s): each
+  label's block gets one piece of ops per entry there (the shell's and the inner tree's), and the pieces compose because
+  the registers of entries sharing a label are apart (`LabDisj`, at all 21,549 hot nomms, 21,486 repeating a label; at
+  the 5,388 of `hotS` the pieces clause, the jump at no label, the registers distinct and below `re` all hold).
+  `Comp.coerceList_spec` / `coerceLazyL_spec`, `coerceList_regs` / `coerceLazyL_regs` conclude per label (`FilledAt`,
+  `FillRegs`; old statements instances by `FilledAt.single` / `.ofNodup`, `FillRegs.ofNodup`); `Comp.finishTopF_genB` reads
+  `AgreeG` and asks only the jump at no label (`RunOKGF true` is `RunOKGD`).  `Glue.rawNaryD_dirFrag (H : DirFragDone)
+  (HT : TenShapeG7)` treats hot and cold members alike; `Glue.dirFragHot`.  Edited outside the B files (generalized in
+  place, old statements instances): `CompUnproxyFill.lean`, one-line fixes in `CompNestFinalP.lean`,
+  `CompUnproxyTop.lean`; `atL` lemmas moved to `CompNestCoerce.lean`.  `rawNaryD_dirFrag` asks `DirFragDone` (no member)
+  and `TenShapeG7` (member 12).  Axioms [propext, Classical.choice, Quot.sound].
 - `hbond` AND `hshutT` GONE: `DMO` AT `Nw = true`; THE `kerf` REACH FACT FALSE AS STATED (track C9s, 2026-12-09,
   continuation of C9r, `reports-2026-12-09/track-C9s.md`; 51d7d4cb .. 526002a9).  The field `tailBond` asks `NewSur c sur`
   (a `%mean` entry bonded at its own need); `kuStepsGS_DMO` at `Nw = true` over any family `D` with `hD : D -> DI`,
