@@ -38,12 +38,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## The walk per label -/
 
-/-- The sure needs of the entries of `es` at the label `o`. -/
-def atL (es : List (Nat × Lazy S)) (o : Nat) : List (Sure S) :=
-  (es.filter fun e => decide (e.1 = o)).map fun e => e.2.sure
-
-theorem atL_append (es1 es2 : List (Nat × Lazy S)) (o : Nat) : atL (es1 ++ es2) o = atL es1 o ++ atL es2 o := by
-  simp only [atL, List.filter_append, List.map_append]
+-- `atL`, `atL_append`: in `CompNestCoerce.lean` (track B20: `coerceLazyL_spec` per label).
 
 /-- **`WalkOKD` per label**: at every label the ops put in front are the
 concatenation of pieces, one per entry of `es` at that label (up to a

@@ -39,17 +39,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## Needs at one label -/
 
-theorem atL_none {es : List (Nat × Lazy S)} {o : Nat} (h : ∀ e ∈ es, e.1 ≠ o) : atL es o = [] := by
-  unfold atL
-  rw [List.filter_eq_nil_iff.mpr (fun e he hd => h e he (of_decide_eq_true hd))]
-  rfl
-
-theorem atL_cons_ne {e : Nat × Lazy S} {es : List (Nat × Lazy S)} {o : Nat} (h : e.1 ≠ o) :
-    atL (e :: es) o = atL es o := by
-  simp [atL, List.filter_cons, h]
-
-theorem atL_cons_eq (e : Nat × Lazy S) (es : List (Nat × Lazy S)) : atL (e :: es) e.1 = e.2.sure :: atL es e.1 := by
-  simp [atL, List.filter_cons]
+-- `atL_none`, `atL_cons_ne`, `atL_cons_eq`: in `CompNestCoerce.lean` (track B20).
 
 theorem notMem_of_atL {es : List (Nat × Lazy S)} {o : Nat} (h : atL es o = []) : o ∉ es.map Prod.fst := by
   intro hm

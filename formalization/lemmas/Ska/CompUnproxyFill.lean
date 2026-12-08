@@ -16,8 +16,9 @@ registers allocated in the coercion.
   input need `ned`, of the lazy need `laz.ned` and fresh registers (the
   target of `+sure-require-look` is made of `laz.ned` and fresh registers,
   `SureOK.mem`).
-* `coerceList_regs`, `coerceLazyL_regs`: the same at every entry of a lazy
-  tree with distinct labels.
+* `coerceList_regs`, `coerceLazyL_regs`: the same at every label of a lazy
+  tree, with the needs of all the entries there (track B20: the labels may
+  repeat); `FillRegs.ofNodup` is the old form at one entry.
 -/
 
 set_option linter.unusedSectionVars false
@@ -176,54 +177,79 @@ theorem coerceLazy_regs {ned : Need} {o : Nat} {laz : Sure S} {less : Cape} {g g
   simp only [List.append_nil] at F'
   exact ⟨A, F', R⟩
 
-/-- The registers the fill ops at an entry mention. -/
-def FillRegs (ned : Need) (lo : Nat) (g g' : Gen Map) (e : Nat × Lazy S) : Prop :=
-  ∀ B fin, HoonMap.get g.blocks e.1 = some ⟨[], B, fin⟩ → ∃ A, HoonMap.get g'.blocks e.1 = some ⟨[], A ++ B, fin⟩ ∧
-    RegsIn (fun x => NMem ned x ∨ NMem e.2.sure.ned x ∨ lo ≤ x) A
+/-- The registers the fill ops at the label `o` mention, whose entries'
+sure needs are `Ls` (track B20: per label, the labels may repeat). -/
+def FillRegs (ned : Need) (lo : Nat) (g g' : Gen Map) (o : Nat) (Ls : List (Sure S)) : Prop :=
+  ∀ B fin, HoonMap.get g.blocks o = some ⟨[], B, fin⟩ → ∃ A, HoonMap.get g'.blocks o = some ⟨[], A ++ B, fin⟩ ∧
+    RegsIn (fun x => NMem ned x ∨ (∃ L ∈ Ls, NMem L.ned x) ∨ lo ≤ x) A
 
 /-- **The fill ops of the coercion of a list of entries mention only the
-input registers, the entry's need and fresh registers.** -/
+input registers, the needs of the entries at their label and fresh
+registers.** -/
 theorem coerceList_regs (ned : Need) (less : Cape) : ∀ (es : List (Nat × Lazy S)) (g g' : Gen Map),
-    coerceList ned less es g = some ((), g') → g.drop = false → (es.map Prod.fst).Nodup →
+    coerceList ned less es g = some ((), g') → g.drop = false →
     g'.drop = g.drop ∧ g.re ≤ g'.re ∧
     (∀ o, o ∉ es.map Prod.fst → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) ∧
-    ∀ e ∈ es, FillRegs ned g.re g g' e
-  | [], g, g', h, _, _ => by
+    ∀ o, FillRegs ned g.re g g' o (atL es o)
+  | [], g, g', h, _ => by
     simp only [coerceList, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨_, rfl⟩ := h
-    exact ⟨rfl, Nat.le_refl _, fun _ _ => rfl, fun e he => absurd he (List.not_mem_nil)⟩
-  | (o, l) :: rest, g, g', h, hd, hnd => by
+    exact ⟨rfl, Nat.le_refl _, fun _ _ => rfl, fun o B fin hb => ⟨[], by simpa using hb, fun _ h => by simp at h⟩⟩
+  | (o, l) :: rest, g, g', h, hd => by
     simp only [coerceList] at h
     obtain ⟨u, g1, h1, h2⟩ := bind_some h
     obtain ⟨A, F, RA⟩ := coerceLazy_regs h1 hd
     have hd1 : g1.drop = false := F.drop.trans hd
-    simp only [List.map_cons, List.nodup_cons] at hnd
-    obtain ⟨IHdr, IHle, IHo, IHf⟩ := coerceList_regs ned less rest g1 g' h2 hd1 hnd.2
-    refine ⟨IHdr.trans F.drop, Nat.le_trans F.le IHle, fun o' ho' => ?_, fun e hm => ?_⟩
+    obtain ⟨IHdr, IHle, IHo, IHf⟩ := coerceList_regs ned less rest g1 g' h2 hd1
+    refine ⟨IHdr.trans F.drop, Nat.le_trans F.le IHle, fun o' ho' => ?_, fun o' => ?_⟩
     · simp only [List.map_cons, List.mem_cons, not_or] at ho'
       rw [IHo o' ho'.2, F.other o' ho'.1]
-    · rcases List.mem_cons.mp hm with rfl | hm
-      · intro B fin hb
-        refine ⟨A, ?_, RA⟩
-        rw [IHo _ hnd.1]; exact F.blk B fin hb
-      · intro B fin hb
-        have ne : e.1 ≠ o := fun eq => hnd.1 (eq ▸ List.mem_map_of_mem hm)
-        rw [← F.other _ ne] at hb
-        obtain ⟨A', hb', R'⟩ := IHf e hm B fin hb
+    · intro B fin hb
+      by_cases eo : o' = o
+      · subst eo
+        obtain ⟨A', hb', R'⟩ := IHf o' (A ++ B) fin (F.blk B fin hb)
+        refine ⟨A' ++ A, by simpa using hb', RegsIn.append (R'.mono fun x hx => ?_) (RA.mono fun x hx => ?_)⟩
+        · rcases hx with hx | ⟨L, hL, hx⟩ | hx
+          · exact Or.inl hx
+          · refine Or.inr (Or.inl ⟨L, ?_, hx⟩)
+            simp only [atL, List.filter_cons, decide_true, ↓reduceIte, List.map_cons]
+            exact List.mem_cons_of_mem _ hL
+          · exact Or.inr (Or.inr (Nat.le_trans F.le hx))
+        · rcases hx with hx | hx | hx
+          · exact Or.inl hx
+          · refine Or.inr (Or.inl ⟨l.sure, ?_, hx⟩)
+            simp only [atL, List.filter_cons, decide_true, ↓reduceIte, List.map_cons]
+            exact List.mem_cons_self
+          · exact Or.inr (Or.inr hx)
+      · rw [atL_cons_ne (e := (o, l)) (Ne.symm eo)]
+        rw [← F.other o' eo] at hb
+        obtain ⟨A', hb', R'⟩ := IHf o' B fin hb
         exact ⟨A', hb', R'.mono fun x hx => hx.elim Or.inl fun hx => hx.elim (fun h => Or.inr (Or.inl h))
           fun h => Or.inr (Or.inr (Nat.le_trans F.le h))⟩
 
-/-- **The fill ops of `+coerce-lazy` over a whole lazy tree**, at the block
-of the `next` and at every entry. -/
+/-- **The fill ops of `+coerce-lazy` over a whole lazy tree**, at the label
+of the `next` and at every entry's label. -/
 theorem coerceLazyL_regs {ned : Need} {less : Cape} {o : Nat} {laz : Lazy S} {g g' : Gen Map}
-    (h : coerceLazyL ned less o laz g = some ((), g')) (hd : g.drop = false)
-    (hnd : (o :: (entries laz).map Prod.fst).Nodup) :
-    FillRegs ned g.re g g' (o, laz) ∧ ∀ e ∈ entries laz, FillRegs ned g.re g g' e := by
+    (h : coerceLazyL ned less o laz g = some ((), g')) (hd : g.drop = false) :
+    ∀ o', FillRegs ned g.re g g' o' (atL ((o, laz) :: entries laz) o') := by
   rw [coerceLazyL_flat] at h
   have h' : (coerceList ned less ((o, laz) :: entries laz) : CM Map Unit) g = some ((), g') := by
     simp only [coerceList]; exact h
-  obtain ⟨_, _, _, b4⟩ := coerceList_regs ned less ((o, laz) :: entries laz) g g' h' hd (by simpa using hnd)
-  exact ⟨b4 _ List.mem_cons_self, fun e hm => b4 e (List.mem_cons_of_mem _ hm)⟩
+  exact (coerceList_regs ned less ((o, laz) :: entries laz) g g' h' hd).2.2.2
+
+/-- **With the labels apart, the registers of one entry** (the old form of
+`coerceLazyL_regs`). -/
+theorem FillRegs.ofNodup {ned : Need} {lo : Nat} {o : Nat} {laz : Lazy S} {g g' : Gen Map}
+    (F : ∀ o', FillRegs ned lo g g' o' (atL ((o, laz) :: entries laz) o'))
+    (hnd : (o :: (entries laz).map Prod.fst).Nodup) (e : Nat × Lazy S) (he : e ∈ (o, laz) :: entries laz) :
+    ∀ B fin, HoonMap.get g.blocks e.1 = some ⟨[], B, fin⟩ → ∃ A, HoonMap.get g'.blocks e.1 = some ⟨[], A ++ B, fin⟩ ∧
+      RegsIn (fun x => NMem ned x ∨ NMem e.2.sure.ned x ∨ lo ≤ x) A := by
+  intro B fin hb
+  have := F e.1
+  rw [atL_nodup (by simpa using hnd) he] at this
+  obtain ⟨A, h1, h2⟩ := this B fin hb
+  exact ⟨A, h1, h2.mono fun x hx => hx.elim Or.inl fun hx => hx.elim
+    (fun ⟨L, hL, h⟩ => Or.inr (Or.inl (by rw [List.mem_singleton.mp hL] at h; exact h))) fun h => Or.inr (Or.inr h)⟩
 
 end Comp
 end SkaModel

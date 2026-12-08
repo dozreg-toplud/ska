@@ -12,10 +12,13 @@ same on every entry (`coerceLazyL_flat`).
 
 `coerceSpecK` is `coerceSpec` of `CompTopOK.lean` with one more fact: the
 ops change no register allocated before them outside the lazy need's own
-(`FillSem`).  With it, `coerceLazyL_spec`: when the labels of the tree are
-distinct, every lazy block gets in front of its body ops that fill the
-need taken there from registers that hold the subject as the input need
-asks, and keep the input registers, and no other block changes.
+(`FillSem`).  With it, `coerceLazyL_spec`: every lazy block gets in front
+of its body one piece of ops per entry at its label (`FilledAt`, up to
+order), each filling the need taken there from registers that hold the
+subject as the input need asks and keeping the input registers, and no
+other block changes.  Track B20: the labels may repeat (a `+past-fork`
+shell over its inner tree, at a hinted `%6` test); with the labels apart
+each label has one piece (`FilledAt.ofNodup`, the old statement).
 -/
 
 set_option linter.unusedSectionVars false
@@ -180,63 +183,147 @@ theorem EntryRegs.mono {ned : Need} {a b : Nat} {e : Nat × Lazy S} (h : EntryRe
     EntryRegs ned b e :=
   ⟨h.1, fun r hr => Nat.lt_of_lt_of_le (h.2.1 r hr) hab, h.2.2⟩
 
-/-- What the coercion of the entries does to the blocks of the entries. -/
-def FilledAt (ned : Need) (less : Cape) (lo : Nat) (g g' : Gen Map) (e : Nat × Lazy S) : Prop :=
-  ∀ B fin, HoonMap.get g.blocks e.1 = some ⟨[], B, fin⟩ → ∃ A, HoonMap.get g'.blocks e.1 = some ⟨[], A ++ B, fin⟩ ∧
-    ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) gul st t s,
-      CapeAxes less s → FillSem lib O c gul st t ned lo e.2.sure A s s
+/-! ## The entries at one label -/
 
-/-- **The coercion of a list of entries with distinct labels.** -/
+/-- The sure needs of the entries of `es` at the label `o`. -/
+def atL (es : List (Nat × Lazy S)) (o : Nat) : List (Sure S) :=
+  (es.filter fun e => decide (e.1 = o)).map fun e => e.2.sure
+
+theorem atL_append (es1 es2 : List (Nat × Lazy S)) (o : Nat) : atL (es1 ++ es2) o = atL es1 o ++ atL es2 o := by
+  simp only [atL, List.filter_append, List.map_append]
+
+theorem filter_fst_nil {α : Type} (l : List (Nat × α)) (o : Nat) (h : o ∉ l.map Prod.fst) :
+    l.filter (fun x => decide (x.1 = o)) = [] :=
+  List.filter_eq_nil_iff.mpr fun x hx hd => h (List.mem_map.mpr ⟨x, hx, of_decide_eq_true hd⟩)
+
+theorem filter_fst_single {α : Type} : ∀ (l : List (Nat × α)) (e : Nat × α), (l.map Prod.fst).Nodup → e ∈ l →
+    l.filter (fun x => decide (x.1 = e.1)) = [e]
+  | [], _, _, he => by simp at he
+  | x :: xs, e, hnd, he => by
+    rw [List.map_cons, List.nodup_cons] at hnd
+    rcases List.mem_cons.mp he with rfl | he'
+    · rw [List.filter_cons_of_pos (by simp), filter_fst_nil xs _ hnd.1]
+    · have hx : x.1 ≠ e.1 := fun h => hnd.1 (by rw [h]; exact List.mem_map.mpr ⟨e, he', rfl⟩)
+      rw [List.filter_cons_of_neg (by simpa using hx)]
+      exact filter_fst_single xs e hnd.2 he'
+
+theorem atL_nodup {es : List (Nat × Lazy S)} {e : Nat × Lazy S} (hnd : (es.map Prod.fst).Nodup) (he : e ∈ es) :
+    atL es e.1 = [e.2.sure] := by
+  simp only [atL, filter_fst_single _ e hnd he, List.map_cons, List.map_nil]
+
+theorem atL_none {es : List (Nat × Lazy S)} {o : Nat} (h : ∀ e ∈ es, e.1 ≠ o) : atL es o = [] := by
+  unfold atL
+  rw [List.filter_eq_nil_iff.mpr (fun e he hd => h e he (of_decide_eq_true hd))]
+  rfl
+
+theorem atL_cons_ne {e : Nat × Lazy S} {es : List (Nat × Lazy S)} {o : Nat} (h : e.1 ≠ o) :
+    atL (e :: es) o = atL es o := by
+  simp [atL, List.filter_cons, h]
+
+theorem atL_cons_eq (e : Nat × Lazy S) (es : List (Nat × Lazy S)) : atL (e :: es) e.1 = e.2.sure :: atL es e.1 := by
+  simp [atL, List.filter_cons]
+
+theorem atL_cons_nil (es : List (Nat × Lazy S)) {o : Nat} (l : Lazy S) (h : o ∉ es.map Prod.fst) :
+    atL ((o, l) :: es) o = [l.sure] := by
+  simp only [atL, List.filter_cons, decide_true, ↓reduceIte, filter_fst_nil _ _ h, List.map_cons, List.map_nil]
+
+/-- **What the coercion of the entries does at the label `o`**, whose
+entries' sure needs are `Ls`: in front of the block's body, one piece of ops
+per entry there (up to order), each filling that entry's need.  Track B20:
+a label may repeat (a `+past-fork` shell over its inner tree, whose looks the
+shell's piece checks); with one entry at `o` it is one piece
+(`FilledAt.single`). -/
+def FilledAt (ned : Need) (less : Cape) (lo : Nat) (g g' : Gen Map) (o : Nat) (Ls : List (Sure S)) : Prop :=
+  ∀ B fin, HoonMap.get g.blocks o = some ⟨[], B, fin⟩ → ∃ As : List (Sure S × List Pole),
+    HoonMap.get g'.blocks o = some ⟨[], (As.map Prod.snd).flatten ++ B, fin⟩ ∧ (As.map Prod.fst).Perm Ls ∧
+    ∀ p ∈ As, ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) gul st t s,
+      CapeAxes less s → FillSem lib O c gul st t ned lo p.1 p.2 s s
+
+/-- **One entry at the label**: one piece. -/
+theorem FilledAt.single {ned : Need} {less : Cape} {lo : Nat} {g g' : Gen Map} {o : Nat} {L : Sure S}
+    (h : FilledAt ned less lo g g' o [L]) :
+    ∀ B fin, HoonMap.get g.blocks o = some ⟨[], B, fin⟩ → ∃ A, HoonMap.get g'.blocks o = some ⟨[], A ++ B, fin⟩ ∧
+      ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) gul st t s,
+        CapeAxes less s → FillSem lib O c gul st t ned lo L A s s := by
+  intro B fin hb
+  obtain ⟨As, h1, h2, h3⟩ := h B fin hb
+  rw [List.perm_singleton] at h2
+  obtain ⟨p, rfl, hp⟩ := List.map_eq_singleton_iff.mp h2
+  refine ⟨p.2, by simpa using h1, ?_⟩
+  have := h3 p List.mem_cons_self
+  rw [hp] at this
+  exact this
+
+/-- **The coercion of a list of entries, per label** (track B20: the labels
+may repeat; with them apart each label has one piece, `FilledAt.single`). -/
 theorem coerceList_spec (ned : Need) (less : Cape) : ∀ (es : List (Nat × Lazy S)) (g g' : Gen Map),
     coerceList ned less es g = some ((), g') → g.drop = false → Distinct ned → (∀ r, NMem ned r → r < g.re) →
-    (∀ e ∈ es, EntryRegs ned g.re e) → (es.map Prod.fst).Nodup →
+    (∀ e ∈ es, EntryRegs ned g.re e) →
     g'.bo = g.bo ∧ g'.drop = g.drop ∧ g.re ≤ g'.re ∧
     (∀ o, o ∉ es.map Prod.fst → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) ∧
-    ∀ e ∈ es, FilledAt ned less g.re g g' e
-  | [], g, g', h, _, _, _, _, _ => by
+    ∀ o, FilledAt ned less g.re g g' o (atL es o)
+  | [], g, g', h, _, _, _, _ => by
     simp only [coerceList, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨_, rfl⟩ := h
-    exact ⟨rfl, rfl, Nat.le_refl _, fun _ _ => rfl, fun e he => absurd he (List.not_mem_nil)⟩
-  | (o, l) :: rest, g, g', h, hd, dn, ln, he, hnd => by
+    exact ⟨rfl, rfl, Nat.le_refl _, fun _ _ => rfl, fun o B fin hb => ⟨[], by simpa using hb, by simp [atL],
+      fun _ h => by simp at h⟩⟩
+  | (o, l) :: rest, g, g', h, hd, dn, ln, he => by
     simp only [coerceList] at h
     obtain ⟨u, g1, h1, h2⟩ := bind_some h
     have e0 := he (o, l) List.mem_cons_self
     obtain ⟨A, F, sem⟩ := coerceSpecK h1 hd dn e0.1 e0.2.1 ln e0.2.2
     have hd1 : g1.drop = false := F.drop.trans hd
-    simp only [List.map_cons, List.nodup_cons] at hnd
     obtain ⟨IHbo, IHdr, IHle, IHo, IHf⟩ := coerceList_spec ned less rest g1 g' h2 hd1 dn
       (fun r hr => Nat.lt_of_lt_of_le (ln r hr) F.le)
-      (fun e hm => (he e (List.mem_cons_of_mem _ hm)).mono F.le) hnd.2
-    refine ⟨IHbo.trans F.bo, IHdr.trans F.drop, Nat.le_trans F.le IHle, fun o' ho' => ?_, fun e hm => ?_⟩
+      (fun e hm => (he e (List.mem_cons_of_mem _ hm)).mono F.le)
+    refine ⟨IHbo.trans F.bo, IHdr.trans F.drop, Nat.le_trans F.le IHle, fun o' ho' => ?_, fun o' => ?_⟩
     · simp only [List.map_cons, List.mem_cons, not_or] at ho'
       rw [IHo o' ho'.2, F.other o' ho'.1]
-    · rcases List.mem_cons.mp hm with rfl | hm
-      · intro B fin hb
-        refine ⟨A, ?_, sem⟩
-        rw [IHo _ hnd.1]; exact F.blk B fin hb
-      · intro B fin hb
-        have ne : e.1 ≠ o := fun eq => hnd.1 (eq ▸ List.mem_map_of_mem hm)
-        rw [← F.other _ ne] at hb
-        obtain ⟨A', hb', sem'⟩ := IHf e hm B fin hb
-        exact ⟨A', hb', fun lib σ O c gul st t s hs => (sem' lib σ O c gul st t s hs).mono F.le⟩
+    · intro B fin hb
+      by_cases eo : o' = o
+      · subst eo
+        obtain ⟨As, h1', p1, q1⟩ := IHf o' (A ++ B) fin (F.blk B fin hb)
+        refine ⟨As ++ [(l.sure, A)], by simpa using h1', ?_, fun p hp => ?_⟩
+        · simp only [atL, List.filter_cons, decide_true, ↓reduceIte, List.map_cons, List.map_append,
+            List.map_nil]
+          exact (p1.append_right _).trans List.perm_append_comm
+        · rcases List.mem_append.mp hp with hp | hp
+          · exact fun lib σ O c gul st t s hs => (q1 p hp lib σ O c gul st t s hs).mono F.le
+          · rw [List.mem_singleton.mp hp]; exact sem
+      · rw [atL_cons_ne (e := (o, l)) (Ne.symm eo)]
+        rw [← F.other o' eo] at hb
+        obtain ⟨As, h1', p1, q1⟩ := IHf o' B fin hb
+        exact ⟨As, h1', p1, fun p hp lib σ O c gul st t s hs => (q1 p hp lib σ O c gul st t s hs).mono F.le⟩
 
-/-- **`+coerce-lazy` over a whole lazy tree** whose labels, with the label
-of the `next`, are distinct. -/
+/-- **`+coerce-lazy` over a whole lazy tree, per label**: at the label of
+the `next` and at every entry's label, one piece per entry there (track B20:
+the labels may repeat). -/
 theorem coerceLazyL_spec {ned : Need} {less : Cape} {o : Nat} {laz : Lazy S} {g g' : Gen Map}
     (h : coerceLazyL ned less o laz g = some ((), g')) (hd : g.drop = false) (dn : Distinct ned)
     (ln : ∀ r, NMem ned r → r < g.re) (e0 : EntryRegs ned g.re (o, laz))
-    (he : ∀ e ∈ entries laz, EntryRegs ned g.re e) (hnd : (o :: (entries laz).map Prod.fst).Nodup) :
+    (he : ∀ e ∈ entries laz, EntryRegs ned g.re e) :
     g'.bo = g.bo ∧ g'.drop = g.drop ∧ g.re ≤ g'.re ∧
     (∀ o', o' ≠ o → o' ∉ (entries laz).map Prod.fst → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o') ∧
-    FilledAt ned less g.re g g' (o, laz) ∧ ∀ e ∈ entries laz, FilledAt ned less g.re g g' e := by
+    ∀ o', FilledAt ned less g.re g g' o' (atL ((o, laz) :: entries laz) o') := by
   rw [coerceLazyL_flat] at h
   have h' : (coerceList ned less ((o, laz) :: entries laz) : CM Map Unit) g = some ((), g') := by
     simp only [coerceList]; exact h
-  have := coerceList_spec ned less ((o, laz) :: entries laz) g g' h' hd dn ln
-    (fun e hm => (List.mem_cons.mp hm).elim (fun eq => eq ▸ e0) (he e)) (by simpa using hnd)
-  obtain ⟨b1, b2, b3, b4, b5⟩ := this
-  refine ⟨b1, b2, b3, fun o' h1 h2 => b4 o' ?_, b5 _ List.mem_cons_self, fun e hm => b5 e (List.mem_cons_of_mem _ hm)⟩
+  obtain ⟨b1, b2, b3, b4, b5⟩ := coerceList_spec ned less ((o, laz) :: entries laz) g g' h' hd dn ln
+    (fun e hm => (List.mem_cons.mp hm).elim (fun eq => eq ▸ e0) (he e))
+  refine ⟨b1, b2, b3, fun o' h1 h2 => b4 o' ?_, b5⟩
   simp only [List.map_cons, List.mem_cons, not_or]; exact ⟨h1, h2⟩
+
+/-- **With the labels apart, one piece per label** (the old form of
+`coerceLazyL_spec`): at the label of the `next` and at every entry. -/
+theorem FilledAt.ofNodup {ned : Need} {less : Cape} {o : Nat} {laz : Lazy S} {g g' : Gen Map}
+    (F : ∀ o', FilledAt ned less g.re g g' o' (atL ((o, laz) :: entries laz) o'))
+    (hnd : (o :: (entries laz).map Prod.fst).Nodup) (e : Nat × Lazy S) (he : e ∈ (o, laz) :: entries laz) :
+    ∀ B fin, HoonMap.get g.blocks e.1 = some ⟨[], B, fin⟩ → ∃ A, HoonMap.get g'.blocks e.1 = some ⟨[], A ++ B, fin⟩ ∧
+      ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) gul st t s,
+        CapeAxes less s → FillSem lib O c gul st t ned g.re e.2.sure A s s := by
+  have := F e.1
+  rw [atL_nodup (by simpa using hnd) he] at this
+  exact this.single
 
 end Comp
 end SkaModel
