@@ -327,6 +327,45 @@ theorem softSt_drop {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {�
       List.mem_append] at hp ⊢
     exact Or.inr hp
 
+/-- `SoftSt` at a new top element whose entries are `EntOK` (track C9p). -/
+theorem SoftSt.topOK {Γ : Type} {e e' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (h : SoftSt (e :: Gs) s)
+    (ht : ∀ p ∈ elEnt e', EntOK s p.1) : SoftSt (e' :: Gs) s :=
+  ⟨h.1, fun e2 he2 p hp => by
+    rcases List.mem_cons.mp he2 with rfl | he2
+    · exact ht p hp
+    · exact h.2 e2 (List.mem_cons_of_mem _ he2) p hp⟩
+
+/-- **`leap`** (a law, track C9p): the rest's and the parts' entries are the tree's (`leap_lab` at `EntOK`). -/
+theorem softSt_leap {Γ : Type} {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)} {th : Jmp} {R : List (Lazy S)}
+    {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (hl : leap laz q r = some (some (rest, bys)))
+    (h : SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) : SoftSt ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+  have L := leap_lab (Q := fun y => EntOK s y) hl fun p hp => h.ent p (List.mem_append_left _ hp)
+  refine h.topOK fun p hp => ?_
+  simp only [elEnt, gEnt, List.flatMap_append, List.mem_append] at hp
+  rcases hp with hp | hp | hp
+  · exact L.1 p hp
+  · obtain ⟨b, hb, hp⟩ := List.mem_flatMap.mp hp
+    exact L.2 b hb p hp
+  · exact h.ent p (List.mem_append_right _ hp)
+
+/-- **`pastFork`** (track C9p): the state is kept and the rider's entries are the old rider's (`pastFork_lab`). -/
+theorem softSt_pastFork {Γ : Type} {cod : Bell → Option Bool} {laz : Lazy S} {nom : Nomm} {G : CGoalL S}
+    {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {x : Lazy S} {s' : GenSf Map}
+    (e : liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s'))
+    (h : SoftSt ((G, laz :: R, γ) :: Gs) s) : SoftSt ((G, x :: R, γ) :: Gs) s' := by
+  obtain ⟨e1, e2⟩ := liftS_run e
+  obtain ⟨hx, hg⟩ := liftO_eq e1
+  have hs : s' = s := by cases s; cases s'; simp only at hg e2; rw [hg, e2]
+  subst hs
+  have L := pastFork_lab (Q := fun y => EntOK s' y) hx fun p hp =>
+    h.ent p (List.mem_append_right _ (List.mem_flatMap.mpr ⟨laz, List.mem_cons_self .., hp⟩))
+  refine h.topOK fun p hp => ?_
+  simp only [elEnt, List.flatMap_cons, List.mem_append] at hp
+  rcases hp with hp | hp | hp
+  · exact h.ent p (List.mem_append_left _ hp)
+  · exact L p hp
+  · exact h.ent p (List.mem_append_right _ (List.mem_append_right _ hp))
+
 /-! ## The combined call step (track C9o) -/
 
 /-- **The epilogue of `tailBondS`'s entry is no `plain` / `last`** (track C9o): what the soft clause asks of a
@@ -534,6 +573,9 @@ theorem kuStepsIS_prod {Γ : Type} (Gs : List (GEl S Γ)) :
 #check @softSt_into
 #check @softSt_copy
 #check @softSt_drop
+#check @SoftSt.topOK
+#check @softSt_leap
+#check @softSt_pastFork
 #check @NewFree
 #check @softSt_tailBond
 #check @PLFresh

@@ -7,7 +7,7 @@ import lemmas.Ska.DownParVSoftSt
 has to be carried by a family beside `DI`.  Here the product `AndI DI SoftSt` gets its bundle at `Nw = true`
 (`kuStepsGS_prod`): `DI`'s fields are the proved `di_*`; the `SoftSt` halves proved so far (`kuStepsIS_prod`,
 `softSt_copy`, `tail`, `split`, `into`, `hop`, `drop`, the combined call step `softSt_tailBond` with its `NewFree`
-from the run, `newFree_of_epilHist` at `PLFresh`) are plugged in, the separate `+soft-bond` steps are not asked
+from the run, `newFree_of_epilHist` at `PLFresh`, `softSt_leap`, `softSt_pastFork`) are plugged in, the separate `+soft-bond` steps are not asked
 at `Nw = true`, `hrst` / `hck` at the cond ghost, and `+sect`'s `DI` half reads the soft clause off the product at
 the arm's start (`softAt_of`, `diSectCond_at`).  The `SoftSt` halves left are ONE named premise, `SoftStOpen`.
 `runEndDPV_prod` is `RunEndDPV` from it, with no `DISoftAt`.
@@ -91,10 +91,6 @@ structure SoftStOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
       AndI DI SoftSt ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
       DI ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' →
       SoftSt ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
-  pastFork : ∀ (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
-      (Gs : List (GEl S Γ)) (s : GenSf Map) x s', liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s') →
-      AndI DI SoftSt ((G, laz :: R, γ) :: Gs) s → DI ((G, x :: R, γ) :: Gs) s' →
-      SoftSt ((G, x :: R, γ) :: Gs) s'
   lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
       LL laz s.g → lazyShutS o laz s = some (x, s') → AndI DI SoftSt ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s →
       GXl s.g.re (sarR laz) → DI ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' →
@@ -107,11 +103,6 @@ structure SoftStOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat)
       ∀ (s : GenSf Map) o s', medeLS th som laz s = some (o, s') → AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s →
       GXl s.g.re (sarR laz) → DI ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' →
       SoftSt ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s'
-  leap : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-      (s : GenSf Map), leap laz q r = some (some (rest, bys)) → AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s →
-      DI ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s →
-      SoftSt ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s
-
 
 /-- A field of the product from `DI`'s and the relative half. -/
 theorem andI_then {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs : List (GEl S Γ)} {s : σ} (d : I1 Gs s)
@@ -177,7 +168,7 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
       andI_then (di_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D.1)
         (O.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D))
     (hpastFork := fun cod laz nom G R γ Gs s x s' e D =>
-      andI_then (di_pastFork cod laz nom G R γ Gs s x s' e D.1) (O.pastFork cod laz nom G R γ Gs s x s' e D))
+      ⟨di_pastFork cod laz nom G R γ Gs s x s' e D.1, softSt_pastFork e D.2⟩)
     (hlazyShut := fun o laz l0 R γ Gs s x s' hll e D gx =>
       andI_then (di_lazyShut o laz l0 R γ Gs s x s' hll e D.1) (O.lazyShut o laz l0 R γ Gs s x s' hll e D gx))
     (hkerf := fun nex R γ Gs hth s x s' hll e D gx =>
@@ -186,7 +177,7 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (hmede := fun th som laz R γ Gs hth s o s' e D gx =>
       andI_then (di_mede th som laz R γ Gs hth s o s' e D.1) (O.mede th som laz R γ Gs hth s o s' e D gx))
     (hleap := fun laz rest q r bys th R γ Gs s hl D =>
-      andI_then (di_leap laz rest q r bys th R γ Gs s hl D.1) (O.leap laz rest q r bys th R γ Gs s hl D))
+      ⟨di_leap laz rest q r bys th R γ Gs s hl D.1, softSt_leap hl D.2⟩)
     (hdrop := fun laz th R γ Gs s hn D => ⟨di_drop laz th R γ Gs s D.1, softSt_drop D.2⟩)
     (hrst := fun g R γ Gs s D => let ⟨γ', d, c⟩ := hrst g R γ Gs s D.1; ⟨γ', ⟨d, gBlind_softSt s D.2⟩, c⟩)
     (hck := hck)
