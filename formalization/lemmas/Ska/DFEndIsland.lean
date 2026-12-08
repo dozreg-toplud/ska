@@ -218,11 +218,12 @@ paths to every label). -/
 theorem DFApart.blocksTg {Γ : Type} [GMark Γ] {bl bl' : Map Blob} {Gs : List (GEl S Γ)} (h : DFApart bl Gs)
     (hr : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ∀ e' ∈ Gs, ∀ x ∈ gTgts e'.1, RFrom bl' t x → RFrom bl t x) :
     DFApart bl' Gs :=
-  List.Pairwise.imp_of_mem (fun {a b} ha hb hn h1 h2 =>
+  ⟨List.Pairwise.imp_of_mem (fun {a b} ha hb hn h1 h2 =>
     ⟨(hn h1 h2).1.mono (fun x q hq => ⟨x, q, hq⟩) (fun _ hx => hx) (fun _ ht => ht)
         (fun t ht x hx => hr b hb t ht a ha x hx),
       (hn h1 h2).2.mono (fun x q hq => ⟨x, q, hq⟩) (fun _ hx => hx) (fun _ ht => ht)
-        (fun t ht x hx => hr a ha t ht b hb x hx)⟩) h
+        (fun t ht x hx => hr a ha t ht b hb x hx)⟩) h.1,
+    fun e he hu x hx t ht hne hrr => h.2 e he hu x hx t ht hne (hr e he t ht e he x hx hrr)⟩
 
 /-- A soft region whose key is off the island stays off it (nothing outside jumps in). -/
 theorem softReg_offIsl {A A' : Map Blob} {a i1 k0 k1 bj o2 py : Nat} {A0 A1 P : List Nat} {ks : Nat → List Nat}

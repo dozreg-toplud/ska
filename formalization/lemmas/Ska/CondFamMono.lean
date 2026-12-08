@@ -156,7 +156,8 @@ theorem condFam_freshTop {G : CGoalL S} {R : List (Lazy S)} {γ : List Nat} {Gs 
     CondFam g0 rid laz0 ((CGoalL.next (ofSure (lazyReg sp)) (jmp0 o), R, γ) :: Gs) (GenSf.ofGen g') := by
   have hs : ∀ k, k < g.bo → SameAt k g.blocks g'.blocks := fun k hk =>
     ⟨fun b hb => ⟨b, (hget k hk).trans hb, rfl, rfl⟩, fun hn => (hget k hk).trans hn⟩
-  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, Nat.le_trans hc.re hre, hc.lz,
+    fun _ k df tag h1 h2 h3 => ?_⟩
   · rcases List.mem_cons.mp hx with rfl | hx
     · have hj : j = jmp0 o := by simpa [goalJmps] using hjx
       rw [hj]; exact hfit

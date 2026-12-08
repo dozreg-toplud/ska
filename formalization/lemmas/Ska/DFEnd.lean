@@ -549,32 +549,70 @@ theorem noSide_nil {Γ : Type} [GMark Γ] {bl : Map Blob} {e e' : GEl S Γ} (hv 
       rw [hv] at hx; cases hx
     · rw [ht] at ht0; cases ht0
 
-/-- **The elements the run will be at are apart** (track DF2): pairwise `NoSide`. -/
-def DFApart {Γ : Type} [GMark Γ] (bl : Map Blob) (Gs : List (GEl S Γ)) : Prop := Gs.Pairwise (NoSide bl)
+/-- **The targets of one unmarked element do not reach each other** (track DF5): the two targets of a `%pick y n`
+the run is at or will be at (a `%next` has one target, `%done` none).  It is what `%1 0` / `%1 1` at `%pick` needs
+besides `NoSide`: the kept target does not reach the dropped one, where the riders' roots are no longer killed.
+EXECUTED before the proof (scratch `track-df5/mk7.py`, code `s` of `FM`, logs `t7r.log`, `t7s.log`, `t7h.log`): 0
+failures at every family check of the registered compiles, the witnesses and 1500 random nomms. -/
+def DFSelf {Γ : Type} [GMark Γ] (bl : Map Blob) (Gs : List (GEl S Γ)) : Prop :=
+  ∀ e ∈ Gs, UnM e → ∀ x ∈ gTgts e.1, ∀ t ∈ gTgts e.1, x ≠ t → ¬ RFrom bl t x
+
+/-- **The elements the run will be at are apart** (track DF2): pairwise `NoSide`; track DF5: and each one's own
+targets do not reach each other (`DFSelf`). -/
+def DFApart {Γ : Type} [GMark Γ] (bl : Map Blob) (Gs : List (GEl S Γ)) : Prop := Gs.Pairwise (NoSide bl) ∧ DFSelf bl Gs
+
+/-- An element with at most one target (a `%next`, `%done`) meets `DFSelf`'s clause. -/
+theorem selfA_one {Γ : Type} {bl : Map Blob} {e : GEl S Γ} (h : ∀ x ∈ gTgts e.1, ∀ t ∈ gTgts e.1, x = t) :
+    ∀ x ∈ gTgts e.1, ∀ t ∈ gTgts e.1, x ≠ t → ¬ RFrom bl t x := fun x hx t ht hne => absurd (h x hx t ht) hne
+
+theorem selfA_next {Γ : Type} {bl : Map Blob} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} :
+    ∀ x ∈ gTgts ((CGoalL.next laz th, R, γ) : GEl S Γ).1, ∀ t ∈ gTgts ((CGoalL.next laz th, R, γ) : GEl S Γ).1,
+      x ≠ t → ¬ RFrom bl t x :=
+  selfA_one fun x hx t ht => by
+    simp only [gTgts, List.mem_singleton] at hx ht
+    rw [hx, ht]
+
+/-- `DFSelf` of a stack from its head and its tail. -/
+theorem dfSelf_cons {Γ : Type} [GMark Γ] {bl : Map Blob} {e : GEl S Γ} {Gs : List (GEl S Γ)} :
+    DFSelf bl (e :: Gs) ↔ (UnM e → ∀ x ∈ gTgts e.1, ∀ t ∈ gTgts e.1, x ≠ t → ¬ RFrom bl t x) ∧ DFSelf bl Gs :=
+  ⟨fun h => ⟨h e (List.mem_cons_self ..), fun a ha => h a (List.mem_cons_of_mem _ ha)⟩,
+    fun h a ha => by
+      rcases List.mem_cons.mp ha with rfl | ha
+      · exact h.1
+      · exact h.2 a ha⟩
+
+#check @DFSelf
+#check @selfA_one
+#check @selfA_next
+#check @dfSelf_cons
 
 theorem DFApart.perm {Γ : Type} [GMark Γ] {bl : Map Blob} {Gs Gs' : List (GEl S Γ)} (h : DFApart bl Gs)
     (hp : Gs.Perm Gs') : DFApart bl Gs' :=
-  (hp.pairwise_iff fun h => h.symm).mp h
+  ⟨(hp.pairwise_iff fun h => h.symm).mp h.1, fun e he => h.2 e (hp.mem_iff.mpr he)⟩
 
 theorem DFApart.blocks {Γ : Type} [GMark Γ] {bl bl' : Map Blob} {Gs : List (GEl S Γ)} (h : DFApart bl Gs)
     (hr : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ∀ x, RFrom bl' t x → RFrom bl t x) : DFApart bl' Gs := by
+  refine ⟨?_, fun e he hu x hx t ht hne hrr => h.2 e he hu x hx t ht hne (hr e he t ht x hrr)⟩
+  have hp := h.1
+  clear h
   induction Gs with
   | nil => exact List.Pairwise.nil
   | cons a l ih =>
-    obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h
+    obtain ⟨h1, h2⟩ := List.pairwise_cons.mp hp
     exact List.pairwise_cons.mpr ⟨fun e he => (h1 e he).mono id id (fun x q hq => ⟨x, q, hq⟩) (fun x q hq => ⟨x, q, hq⟩)
         (fun _ hx => hx) (fun _ ht => ht) fun t x ht => ht.elim (fun h => hr a (List.mem_cons_self ..) t h x)
           (fun h => hr e (List.mem_cons_of_mem _ he) t h x),
-      ih h2 fun e he => hr e (List.mem_cons_of_mem _ he)⟩
+      ih (fun e he => hr e (List.mem_cons_of_mem _ he)) h2⟩
 
 /-- **`DFApart` when only the top changes**, to one with registers only if the old top has some, targets among the
 old top's, unmarked only if the old top is. -/
 theorem DFApart.top {Γ : Type} [GMark Γ] {bl : Map Blob} {e e' : GEl S Γ} {Gs : List (GEl S Γ)}
     (h : DFApart bl (e :: Gs)) (hm : UnM e' → UnM e) (hv : ∀ x q, TW (elEs e') x q → ∃ x' q', TW (elEs e) x' q')
     (ht : ∀ x ∈ gTgts e'.1, x ∈ gTgts e.1) : DFApart bl (e' :: Gs) := by
-  obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h
-  exact List.pairwise_cons.mpr ⟨fun a ha => (h1 a ha).mono hm id hv (fun x q hq => ⟨x, q, hq⟩) ht (fun _ h => h)
-    fun _ _ _ h => h, h2⟩
+  obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.1
+  exact ⟨List.pairwise_cons.mpr ⟨fun a ha => (h1 a ha).mono hm id hv (fun x q hq => ⟨x, q, hq⟩) ht (fun _ h => h)
+    fun _ _ _ h => h, h2⟩, dfSelf_cons.mpr ⟨fun hu x hx t ht' hne => (dfSelf_cons.mp h.2).1 (hm hu) x (ht x hx) t (ht t ht') hne,
+      (dfSelf_cons.mp h.2).2⟩⟩
 
 /-- **A register the state has not used** (track DF4): below `re`, no key of `cond`, undefined modulo `unproxy`, of
 no tree of the stack and of no req need (`DFOrph`'s first alternative at a register that is its own original). -/
@@ -667,8 +705,9 @@ theorem dfG_frame {Γ : Type} [GMark Γ] {e : GEl S Γ} {γ0 : Γ} {Gs : List (G
             · simp [gTgts] at hta
             · exact ⟨a, ha, hpa, hta⟩
         apart := by
-          obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.apart
-          exact List.pairwise_cons.mpr ⟨fun a ha => h1 a (List.mem_cons_of_mem _ ha), (List.pairwise_cons.mp h2).2⟩
+          obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.apart.1
+          exact ⟨List.pairwise_cons.mpr ⟨fun a ha => h1 a (List.mem_cons_of_mem _ ha), (List.pairwise_cons.mp h2).2⟩,
+            fun a ha => h.apart.2 a (hin a ha)⟩
         top := fun _ he => by cases he; exact h.top _ rfl
         hold := h.hold.congr (fun z r hr => (hq.tw z r).mpr hr) fun a ha z hz => ⟨a, hin a ha, hz⟩ }
   · intro h
@@ -682,12 +721,15 @@ theorem dfG_frame {Γ : Type} [GMark Γ] {e : GEl S Γ} {γ0 : Γ} {Gs : List (G
             · simp [gTgts] at hta
             · exact ⟨a, ha, hu, hta⟩) fun a ha hpa t hta => ⟨a, hin a ha, hpa, hta⟩
         apart := by
-          obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.apart
-          exact List.pairwise_cons.mpr ⟨fun a ha => by
+          obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h.apart.1
+          exact ⟨List.pairwise_cons.mpr ⟨fun a ha => by
               rcases List.mem_cons.mp ha with rfl | ha
               · exact (noSide_nil rfl rfl).symm
               · exact h1 a ha,
-            List.pairwise_cons.mpr ⟨fun a _ => noSide_nil rfl rfl, h2⟩⟩
+            List.pairwise_cons.mpr ⟨fun a _ => noSide_nil rfl rfl, h2⟩⟩, fun a ha hu x hx => by
+              rcases hmem a ha with rfl | ha
+              · simp [gTgts] at hx
+              · exact h.apart.2 a ha hu x hx⟩
         top := fun _ he => by cases he; exact h.top _ rfl
         hold := h.hold.congr (fun z r hr => (hq.tw z r).mp hr) fun a ha z hz => by
           rcases hmem a ha with rfl | ha
@@ -730,7 +772,8 @@ theorem gFam_DFG {Γ : Type} [GMark Γ] : GFam (S := S) (Γ := Γ) (DFG (Map := 
 
 theorem dfG_gen0 {Γ : Type} [GMark Γ] (γ : Γ) (hγ : GMark.mark γ = false) (hh : GMark.held γ = []) :
     DFG (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) :=
-  ⟨dfSt_gen0 γ, dfOrph_gen0 γ, List.pairwise_singleton _ _, fun _ he => by cases he; exact hγ, fun e he z hz => by
+  ⟨dfSt_gen0 γ, dfOrph_gen0 γ, ⟨List.pairwise_singleton _ _, fun e he _ x hx => by
+      rw [List.mem_singleton.mp he] at hx; simp [gTgts] at hx⟩, fun _ he => by cases he; exact hγ, fun e he z hz => by
     rw [List.mem_singleton.mp he, hh] at hz; cases hz⟩
 
 /-- **`DFOrph` at the answer is the augmented form at the run's entry** (track DF2: the answer's one element has no

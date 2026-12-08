@@ -320,13 +320,24 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
     cases Fk with
     | false => exact keepI_or (Ka.fork nex rc R γ Gs) h
     | true =>
-      intro s0 s x s' i e0 l e gx
-      rcases i with a | i
-      · exact Or.inl (Ka.fork nex rc R γ Gs s x s' l e
+      have key : ∀ (s0 s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map), A s0 →
+          liftS (re : CM Map Nat) s0 = some (rc, s) → LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') →
+          GXl s.g.re (sarR nex.laz) → A s' := fun s0 s x s' a e0 l e gx =>
+        Ka.fork nex rc R γ Gs s x s' l e
           ((Ka.same ((nex.goal, R, γ) :: Gs)).neutral (P := fun _ => True) (ri := []) ncrh_re
             (fun g x g' _ e => rb_re g x g' e) s0 rc s trivial e0 a (gxd_of_gxl (l := [] ++ []) (by simp [GXl])))
-          (gxd_of_gxl (by simpa using gx)))
-      · exact Or.inr (h s0 s x s' i e0 l e gx)
+          (gxd_of_gxl (by simpa using gx))
+      cases Ms with
+      | none =>
+        intro s0 s x s' i e0 l e gx
+        rcases i with a | i
+        · exact Or.inl (key s0 s x s' a e0 l e gx)
+        · exact Or.inr (h s0 s x s' i e0 l e gx)
+      | some q =>
+        intro D hT s0 s x s' i p l e gx
+        by_cases a : A s0
+        · exact Or.inl (key s0 s x s' a p.2.1 l e gx)
+        · exact Or.inr (h D hT s0 s x s' (i.resolve_left a) ⟨hMs q rfl s0 a, p.2⟩ l e gx)
   forkSure laz th R γ Gs hth hn := keepI_or (Ka.forkSure laz th R γ Gs hth hn) (Kg.forkSure laz th R γ Gs hth hn)
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 i0 := by
     have ha : ∀ s x s', liftS (Comp.sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') → A s → A s' :=
@@ -503,8 +514,9 @@ theorem forlTestO_sim (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp 
 class, ghost law and per-block class of the bundle (`epil`, `prol`, `inc` read through likewise). -/
 theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)}
     {Rj : CGoalL S → GenSf Map → NextL S → GenSf Map → NextL S → GenSf Map → Prop} {Te : Prop}
-    (Kg : KUStepsG S Map GenSf.g (fun m => liftS m) IG Ck Hh Pd Sm Op Hg Ac Nr Ok Ns (Fk := Fk) (Cs := Cs) (Rj := Rj) (Te := Te) (Dl := Dl)) :
-    KUStepsG S Map id (fun m => m) (fun Gs g => IG Gs (GenSf.ofGen g)) Ck Hh Pd Sm Op Hg Ac Nr Ok Ns (Fk := Fk) (Cs := Cs) (Dl := Dl) where
+    {Mg : Option (GenSf Map → Prop)} (Kg : KUStepsG S Map GenSf.g (fun m => liftS m) IG Ck Hh Pd Sm Op Hg Ac Nr Ok Ns (Fk := Fk) (Cs := Cs) (Rj := Rj) (Te := Te) (Dl := Dl) (Ms := Mg)) :
+    KUStepsG S Map id (fun m => m) (fun Gs g => IG Gs (GenSf.ofGen g)) Ck Hh Pd Sm Op Hg Ac Nr Ok Ns (Fk := Fk) (Cs := Cs) (Dl := Dl)
+      (Ms := Mg.map fun q g => q (GenSf.ofGen g)) where
   past cod nex nom region R γ Gs hj := keepI_ofLiftS (Kg.past cod nex nom region R γ Gs hj)
   copy first second R γ Gs hj := keepI_ofLiftS (Kg.copy first second R γ Gs hj)
   tail b sur rs G R γ Gs ri hb hj hd := keepI_ofLiftS (Kg.tail b sur rs G R γ Gs ri hb hj hd)
@@ -528,8 +540,13 @@ theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List
     cases Fk with
     | false => exact keepI_ofLiftS h
     | true =>
-      exact fun s0 s x s' i e0 l e gx => h (GenSf.ofGen s0) (GenSf.ofGen s) x (GenSf.ofGen s') i
-        (by rw [liftS_ofGen, e0]; rfl) l (by rw [liftS_ofGen, e]; rfl) gx
+      cases Mg with
+      | none =>
+        exact fun s0 s x s' i e0 l e gx => h (GenSf.ofGen s0) (GenSf.ofGen s) x (GenSf.ofGen s') i
+          (by rw [liftS_ofGen, e0]; rfl) l (by rw [liftS_ofGen, e]; rfl) gx
+      | some q =>
+        exact fun D hT s0 s x s' i p l e gx => h D hT (GenSf.ofGen s0) (GenSf.ofGen s) x (GenSf.ofGen s') i
+          ⟨p.1, by rw [liftS_ofGen, p.2.1]; rfl, p.2.2⟩ l (by rw [liftS_ofGen, e]; rfl) gx
   forkSure laz th R γ Gs hth hn :=
     keepI_ofSimS (P := fun _ => True) (Kg.forkSure laz th R γ Gs hth hn) (forkSureO_sim laz.sure th.there)
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf hG hn hd0 hd g y g1 n g' e0 e _ i :=
@@ -809,7 +826,7 @@ its skip, `+past`, the subject's run toward `sub-pes`, `+copy`; track U3: over t
 theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl) {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
     {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Fk : Bool} {Cs : Bool}
-    (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Fk := Fk) (Cs := Cs) (Dl := Dl))
+    {Mg : Option (Comp.Gen Map → Prop)} (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Fk := Fk) (Cs := Cs) (Dl := Dl) (Ms := Mg))
     {Ml : Option (Comp.Gen Map → Nat → Nat)} (Mk : MonoKeep IG Ml) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd)

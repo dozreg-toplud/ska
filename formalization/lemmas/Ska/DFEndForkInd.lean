@@ -78,8 +78,9 @@ theorem stackEq_GS {Γ : Type} {Base : List (GEl S Γ)} {γ : Γ} {es es' : List
 base are (track DF2). -/
 theorem dfApart_GS {Γ : Type} [GMark Γ] {bl : Map Blob} {Base : List (GEl S Γ)} {γ : Γ} {es : List (Nat × Lazy S)} :
     DFApart bl (GS Base γ es) ↔ DFApart bl Base :=
-  ⟨fun h => (List.pairwise_cons.mp h).2, fun h => List.pairwise_cons.mpr
-    ⟨fun a _ _ _ => ⟨fun _ x hx => by simp [ghEl, gTgts] at hx, fun _ _ _ t ht => by simp [ghEl, gTgts] at ht⟩, h⟩⟩
+  ⟨fun h => ⟨(List.pairwise_cons.mp h.1).2, (dfSelf_cons.mp h.2).2⟩, fun h => ⟨List.pairwise_cons.mpr
+    ⟨fun a _ _ _ => ⟨fun _ x hx => by simp [ghEl, gTgts] at hx, fun _ _ _ t ht => by simp [ghEl, gTgts] at ht⟩, h.1⟩,
+    dfSelf_cons.mpr ⟨fun _ x hx => by simp [ghEl, gTgts] at hx, h.2⟩⟩⟩
 
 /-- The marks of a ghost stack do not depend on its nodes (track DF2). -/
 theorem markSub_GS {Γ : Type} [GMark Γ] {Base : List (GEl S Γ)} {γ : Γ} (es es' : List (Nat × Lazy S)) :

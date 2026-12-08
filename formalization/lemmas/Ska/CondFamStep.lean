@@ -198,7 +198,7 @@ theorem condFam_neutral {Gs : List (GEl S (List Nat))} {α : Type} {P : Comp.Gen
   have hs := (hm.1.fnj s.g x s'.g L e1).2.2.1
   have hbk := (bodyKeep_ofSim hm.1.fnj hm.1.sim (fun _ => False) s.g x s'.g L e1).2
   refine ⟨hm.2 s.g x s'.g hc.rg e1, fun e he j hj => jfit_sameAt (hc.jf e he j hj) hbo hs, Nat.le_trans hc.bo hbo,
-    hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+    Nat.le_trans hc.re (hr s.g x s'.g p e1).1, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
   rw [hk.keep _ _ _ e1] at h1
   refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hc.rg.lab hc.rg.jb hs
     (fun o ho h => ?_) (fun o _ _ h => Or.inr (Or.inl h))
@@ -261,7 +261,8 @@ theorem condFam_emitG {Gs : List (GEl S (List Nat))} {Gs' : Nat → List (GEl S 
   have hbo : s.g.bo ≤ s'.g.bo := by rw [hg]; exact Nat.le_succ _
   have hlt : ∃ b', HoonMap.get s'.g.blocks s.g.bo = some b' := ⟨b, by rw [hg, HoonMap.get_put, if_pos rfl]⟩
   have hcd : s'.g.cond = s.g.cond := by rw [hg]
-  refine ⟨hge ▸ R1.1, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  refine ⟨hge ▸ R1.1, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, by rw [hg]; exact hc.re, hc.lz,
+    fun _ k df tag h1 h2 h3 => ?_⟩
   · rw [hge]
     rcases hj _ x hx j hjx with ⟨hjo, hpar⟩ | ⟨e, he, hje⟩
     · rw [hjo]; exact jfit_emitted hc.rg hpar
@@ -614,7 +615,7 @@ theorem condFam_simpleNext (goal : CGoalL S) (R : List (Lazy S)) (γ : List Nat)
       (fun s1 _ hc1 j hj => hc1.jf _ (List.mem_cons_self ..) j (hjG j hj)) hpar hn
       (fun o j hj => by simpa [goalJmps] using hj) (fun o z q hw => (tw_elEs_noTree hG hw).imp id Or.inl)
       (fun o z q hw => tw_elEs_back (fun z q h => absurd h (by rw [entries_ofSure]; exact tw_nil)) hw)
-      _ _ _ trivial e2 ⟨(RGK.ofQM QM.re') s.g s.g.re _ hc.rg (re_apply s.g), hc.jf, hc.bo, hc.lz,
+      _ _ _ trivial e2 ⟨(RGK.ofQM QM.re') s.g s.g.re _ hc.rg (re_apply s.g), hc.jf, hc.bo, Nat.le_succ_of_le hc.re, hc.lz,
         fun hd k df tag h1 h2 h3 => (hc.why hd k df tag h1 h2 h3).imp id fun ⟨a, b, c, d⟩ =>
           ⟨a, Nat.lt_succ_of_lt b, c, d⟩⟩
       (gxd_of_gxl (gxl_nil _))
@@ -668,7 +669,9 @@ theorem condFam_forl (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (
     rw [← hg]
     simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put]
     rw [if_neg (by omega), if_neg (by omega), if_pos trivial], List.mem_singleton_self _⟩
-  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo,
+    by rw [← hg]; exact Nat.le_trans hc.re (Nat.le_add_right _ 2), hc.lz,
+    fun _ k df tag h1 h2 h3 => ?_⟩
   · rcases List.mem_cons.mp hx with rfl | hx
     · exact (hc.jf _ (List.mem_cons_self ..) j hjx).fr hfr
     · exact (hc.jf x (List.mem_cons_of_mem _ hx) j hjx).fr hfr

@@ -1935,6 +1935,66 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE RAW N-ARY CONTRACT WITH NO PREMISE ON A SMALLER CLASS; `rawNaryD_dirFrag` KEEPS ITS THREE PREMISES (track RN1,
+  2026-12-09 night, Fable; `reports-2026-12-09/track-RN1.md`; cee1477e .. e72194d2).  `rawNaryD_halfCalm : RawNaryD S Map
+  lib (HalfFrag lib sixCalm)` has NO hypothesis: the members of `HalfAnn` whose parked `%6` heads are calm (both
+  branches `+whole`, `passBoth = some []`: such a head never forks or leaps at a parked goal, `sixParkRuns_calm`); all
+  164 executed `%done` compiles and the 84 members are in it (executed membership only).  `NextAnn` / `HalfAnn` take
+  the admitted heads `X` as a parameter; `rawNaryD_done` is the generic core.  NOT DELETED: `SixForkPark`,
+  `SixLeapCopy`, `DirFragDone`.  WHY (first blockers): `+sect` threads a proxy the branch made through the join block
+  (`cond` at `k` goes from `(df, tag)` to `(tn, tag)`), and the class `RunOKGen` (`SemG`, `FrontsG`: quantified over `cf`
+  agreeing with the BRANCH's final `cond`) says nothing about the final program then: a redesign of `SemG` / `AgreeGA`,
+  not a lemma; phase F has no semantic proof in the tower at any goal; `SixLeapCopy`'s step (b) fails as a black-box
+  use of the rest's class and reduces to the fork.  The three premises touch NO executed real compile.  WHAT THE
+  TOP'S `hK.rawNary` ASKS BEYOND THIS (README Gaps 37; nothing of it proved): MEMBERSHIP (no theorem takes a reference
+  compile to `DirFrag` / `HalfAnn`; `DirFrag` leaves out the indirect call, the direct call with a key, soft calls, a
+  callee with a ring, hints, `%12`), THE BAKE (the classes are at the empty bake; `DOf` bakes at the bell's sock), the
+  other three n-ary fields of `hK`.  Axioms [propext, Classical.choice, Quot.sound].
+- THE PREMISE `DISectDefs` IS DELETED; `CondStepOpen.mono` PROVED (track CU7, 2026-12-09 night, Fable;
+  `reports-2026-12-09/track-CU7.md`; 8b44170f .. a7da41a6).  `RunGlobals.cnt` and `UnaryDIOpen.cnt` are gone with the
+  definition: the DI side runs at `dFam_keyDK` with the floor `keyDK` (commit A), the stack tie counts the stack above
+  the floor (CALC-TIE: `TieD Dl`, `gxd_tieF`), so `sectCnt_at` / `sectCnt_of_slots` have no premise; the req source
+  clause of the old premise is `MI.out`, asked in `+sect`'s pre (`Sq`) and given by `kuStepsGS_DMO` (the existing
+  premise `RunGlobals.ask`, not widened).  `RunGlobals` asks `rc`, `ask`, `mid`; `UnaryDIOpen` asks `rc` only.
+  `RunCondAt` STARTS FROM THE CALCULUS' POTENTIAL `GXD (keyDK fun _ => false) s.g (reqPot s.soft ++ sarR laz)` (commit
+  C), and both consumers (`diSectCond_at` in `kuStepsGS_prod` and in `kuStepsGS_DI`) give it by theorem.  `mono`
+  left the bundle (`monoKeep_condFam`, `Ska/CondFamMono.lean`; `MonoKeep` has a floor `Ml`).  OPEN in `CondStepOpen`
+  (8): `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`.  WHAT THEY NEED: at a soft map with
+  keys `+soft-ask` moves a tree register into a `req` and the first reason of `CondWhy` is lost (`lazyShut`, `kerf`,
+  `mede`, `colForl`, `colInc`); linearity at the fields that sit in `KUStepsG` (`leaf`, `fork`: the full CALC-MEAS);
+  the path lemma of `+insert-hop` (`fork`).  At the UNARY run every field is read at an empty soft map
+  (`condFam_kerfU`), so `runCondAt_runKH` needs only linearity and the path lemma (track CU8).  Axioms [propext,
+  Classical.choice, Quot.sound].
+- TWO FALSE PARTS OF `DFStepOpen` FOUND BY EXECUTION AND REPAIRED; NO FIELD LEFT THE BUNDLE (track DF5, 2026-12-09
+  night, Fable; `reports-2026-12-09/track-DF5.md`; 78a9f3a4, 6930e9d6).  EXECUTED (registered compiles, 396 witnesses,
+  1500 random nomms): `PickDrop` FALSE at 1400 of 2652 folded `%pick` tests (`[6 [1 0] [0 2] [0 3]]`), so the field
+  `leaf` was unsatisfiable; `TailRun.drop` false at 80 pairs (`%3` / `%4` / `%5` on `%next`); `TailRun.held` holds at
+  9264 tail blocks.  REPAIRED: `LeafRun.pick` is gone, `dfGS_pickKeep` has no premise, by the new clause `DFSelf` of
+  `DFApart` (the two branch targets of a `%pick` goal the run is at or will be at do not reach each other);
+  `TailRun.drop` has the fourth alternative `DefAt` (the block defines the register) and holds where executed.
+  OPEN in `DFStepOpen` (10, unchanged): `forl`, `sect`, `kerf`, `lazyShut`, `collapse`, `fork`, `join`, `tail`,
+  `tailBond`, `leaf` (`LeafRun.bomb` left).  WHAT THE REST NEEDS: a reach clause in LABEL form (executed, 0 failures at
+  285,380 checks; `track-df5/NEXT.md` 4b: from no target of an element the run will be at is an entry label of a lazy
+  tree reached without passing a pending `+fork` join or that element's own target), about 45 sites; the calculus
+  asks `CALC-TAILBOND-ask.md` (`tailBondO`, `OhSince`) and `CALC-FORL-ask.md`; `join`, `sect`, `fork` wait for
+  `RunCondAt`.  THE DF LINE IS PAUSED HERE (coordinator): one field in two agent runs.  Axioms [propext,
+  Classical.choice, Quot.sound].
+- THREE CALCULUS STEPS (CALC-JOIN2, CALC-TAIL, CALC-START) AND THE FINDING ON THE START OF `RunCondAt` (track CU6,
+  2026-12-09 evening, Fable; `reports-2026-12-09/track-CU6.md`; f92b9796 .. 3bca3ab1).  NO field of `CondStepOpen`
+  proved: nine open (`leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`).  FINDING: none
+  is provable from `RunCondAt`'s start (`RG`, `RunPre`, `LL`, `GXl`, the req bound): nothing there says that no key
+  of `cond` and no definition is at or above `re`, and the run's measure reaches no field but `sect` (every other is
+  `KeepI .. noD ..`).  TESTED (794 adversarial variants, 0 failures; `+collapse-lazy-atom` and `+forl` one step): the
+  calculus' own potential `GXD (keyDK K0) s.g (reqPot s.soft ++ every tree of the stack)`, everything below `re`,
+  holds at every step; it IS `CondLt` and linearity, so `CondFam` gets no new clause.  ROUTE (coordinator): the
+  potential is carried to the branch starts and both consumers of `RunCondAt` give it by theorem; no new premise.
+  CALC-START (175cd098): at a floor `Dl`, `KUStepsGS.sect` hands the potential at both branch starts (`SectBD`);
+  `kuStepsGS_of` generic in `Dl`.  CALC-JOIN2 (f92b9796): `hopJoin` is handed the two branch runs (`Rj`, `rjK`).
+  CALC-TAIL (c96060b3): at a law of made registers `tail` is asked in its site form (`tailO`, `incO`, `ohOff`;
+  `TailSite`, `TailJE`).  LEFT (track CU7): the DI side at `dFam_keyDK` with the floor; `DISectDefs` from the count
+  (its fourth clause, a req's source is not in its own need, is out of the count's reach: a clause of `DI`);
+  `RunCondAt`'s start restated with both consumers; CALC-MEAS (the open fields asked at the run's measure); the
+  fields.  Axioms [propext, Classical.choice, Quot.sound].
 - `DFStepOpen.hop` PROVED; THE FAMILY HOLDS THE HINT REGISTERS (track DF4, 2026-12-09 evening, Fable;
   `reports-2026-12-09/track-DF4.md`; 982e460c .. f549c54e).  New clause `DFG.hold` (`DFHold`, the ghost field
   `GMark.held`): a register a ghost of the stack holds (the token of a dynamic hint, the sub-need of `%mean`, from the
