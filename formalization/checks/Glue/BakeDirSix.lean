@@ -166,4 +166,96 @@ def tlPairs (l : List Nat) : List (Nat × Nat) :=
 #guard tlPairs (row7.flatMap fun nm => goals0.map fun (L, th, g) => step7 nm (CGoalL.next L th) g) =
   [(10, 1344), (11, 2688), (12, 6720), (33, 5376)]
 
+/-! ## Track B28: `SixForkPark`'s frame at the head's own run
+
+`Glue.SixForkPark` (the named premise B28 left for the fork) asks the parked `%6` head ALONE, at the parked
+goal where its first step is `+fork`, in `RunG7` with the parked label re-pointable.  Its frame part is run
+here at the head's run inside the cons (from the state after `q` and `+past`), at the 24 goals of `goals0`:
+the blocks below `bo` kept except the parked one, which is `RepointG` (`[hop o1]` to a new block, the old
+body behind some ops at another new block `o2`, the same terminator), new blocks in range, the jump at no
+result entry and the goal's or new, the result's entries at the goal's label or new. -/
+
+/-- The parked block re-pointed (`Comp.RepointG g g' k`, decided). -/
+def repointB (g g' : Comp.Gen FM) (k : Nat) : Bool :=
+  match (HoonMap.get g.blocks k : Option Blob), (HoonMap.get g'.blocks k : Option Blob) with
+  | some b, some b' =>
+    b.par.isEmpty && b'.par.isEmpty && (match b'.fin with
+      | Termin.hop j => j.args.isEmpty && decide (g.bo ≤ j.there) && decide (j.there < g'.bo)
+      | _ => false) &&
+    (List.range g'.bo).any fun o2 => decide (g.bo ≤ o2) && match (HoonMap.get g'.blocks o2 : Option Blob) with
+      | some b2 => b2.par.isEmpty && b2.fin == b.fin && b.body.isSuffixOf b2.body
+      | none => false
+  | _, _ => false
+
+/-- The head's frame at a fork run: 0 holds, 1 not a fork run, 2 `re`/`bo`/`drop`, 3 a block below `bo`
+changed off the goal's label, 4 the goal's label changed and not `RepointG`, 5 a new block out of range or
+jumping past `bo`, 6 the jump at a result entry, 7 the jump neither the goal's nor new, 8 a result entry
+neither at the goal's label nor new, 9 no run or not a site. -/
+def forkFrame (env : CallEnv) (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Comp.Gen FM) : Nat :=
+  match nm with
+  | Nomm.cons p q =>
+    match p with
+    | Nomm.n6 _ a b =>
+      match (do
+          let (hed, tel, o) ← splitL (S := LS) (Map := FM) ⟨L, th⟩
+          let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q []
+          let nex2 ← runLC env Option.none q (CGoalL.next tel nexh.th) []
+          let nex2 ← pastL env.cod nex2 p []
+          pure (nexh, nex2) : CM FM (NextL LS × NextL LS)) g0 with
+      | none => 9
+      | some ((nexh, nex2), g2) =>
+        if sixPath nexh.laz a b != 2 then 1 else
+        match runLC (S := LS) (Map := FM) env Option.none p (CGoalL.next nexh.laz nex2.th) [] g2 with
+        | none => 9
+        | some (nex, g3) =>
+          let blk := fun (g : Comp.Gen FM) (k : Nat) => (HoonMap.get g.blocks k : Option Blob)
+          let glabs := (entries nexh.laz).map Prod.fst
+          let labs := (entries nex.laz).map Prod.fst
+          if !(decide (g2.re ≤ g3.re) && decide (g2.bo ≤ g3.bo) && g3.drop == g2.drop) then 2 else
+          if !((List.range g2.bo).all fun k => glabs.contains k || match blk g2 k with
+            | some b => (match blk g3 k with | some b' => b'.par == b.par && b'.fin == b.fin | none => false)
+            | none => true) then 3 else
+          if !(glabs.all fun k => match blk g2 k, blk g3 k with
+            | some b, some b' => (b'.par == b.par && b'.fin == b.fin) || repointB g2 g3 k
+            | _, _ => false) then 4 else
+          if !((List.range (g3.bo + 2)).all fun k => match blk g3 k with
+            | some b' => (match blk g2 k with
+                | some b => b'.par == b.par
+                | none => decide (g2.bo ≤ k) && decide (k < g3.bo)) &&
+                (finJumps b'.fin).all fun j => decide (j.there < g3.bo)
+            | none => true) then 5 else
+          if labs.contains nex.th.there then 6 else
+          if !(nex.th == nex2.th || decide (g2.bo ≤ nex.th.there)) then 7 else
+          if !(labs.all fun o => glabs.contains o || (decide (g2.bo ≤ o) && decide (o < g3.bo))) then 8 else 0
+    | _ => 9
+  | _ => 9
+
+/-- How many fork runs re-point the parked block (`repointB` at the goal's label). -/
+def forkRepoints (env : CallEnv) (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Comp.Gen FM) : Bool :=
+  match nm with
+  | Nomm.cons p q =>
+    match p with
+    | Nomm.n6 _ a b =>
+      match (do
+          let (hed, tel, o) ← splitL (S := LS) (Map := FM) ⟨L, th⟩
+          let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q []
+          let nex2 ← runLC env Option.none q (CGoalL.next tel nexh.th) []
+          let nex2 ← pastL env.cod nex2 p []
+          pure (nexh, nex2) : CM FM (NextL LS × NextL LS)) g0 with
+      | some ((nexh, nex2), g2) =>
+        sixPath nexh.laz a b == 2 &&
+        match runLC (S := LS) (Map := FM) env Option.none p (CGoalL.next nexh.laz nex2.th) [] g2 with
+        | some (_, g3) => ((entries nexh.laz).map Prod.fst).any fun k => repointB g2 g3 k
+        | none => false
+      | none => false
+    | _ => false
+  | _ => false
+
+-- every 4th of the 2,064 at the 24 goals at `cxEnv` (about 4 s): the head forks at 1,292 runs, its frame
+-- holds at all of them, and every one re-points the parked block (`RepointG`); 11,092 runs do not fork
+#guard (let nms := Formalization.Sweep.stride 4 six2064
+  (tl10 (nms.flatMap fun nm => goals0.map fun (L, th, g) => forkFrame cxEnv nm L th g),
+   ((nms.flatMap fun nm => goals0.map fun (L, th, g) => forkRepoints cxEnv nm L th g).filter id).length)) =
+  ([1292, 11092, 0, 0, 0, 0, 0, 0, 0, 0], 1292)
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
