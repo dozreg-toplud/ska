@@ -36,11 +36,12 @@ def PlainAt (L : LongB FinMap) (j h : Noun) (c : Bell) (c0 : Straight (TreapMap 
       (ordT L c) cape (fun n => bakeNeed n (Sock.mk cape data)) Option.none = some c0
 
 open Comp in
-/-- (track S11) **`PassFrame` at a table bell** (kind C; OPEN; EXECUTED through `PassRun`,
-`softrun.py --pass`): the plain code's frame from its entry at the final pass of the table's env. -/
+/-- (track S11) **`PassFrame` at a table bell** (kind C; OPEN; EXECUTED, `softrun.py --state` `ent` `jlt`
+`live`, 0 failures; track S12: the static facts `PlainLive` of the final pass's state, which give the plain
+code's frame from its entry, `plainFrame_of`; it was that frame, executed through `PassRun`). -/
 def PassFrameT (L : LongB FinMap) (j h : Noun) (c : Bell) : Prop :=
   ∀ cape data nm, c.less = Sock.mk cape data → inlP L j h c = some nm →
-    PassFrame (S := CSet) libP ((DOf tabOf).env L j h c false) (snP L) TreapMap.tap nm (ordT L c) cape
+    PassFrame (S := CSet) ((DOf tabOf).env L j h c false) (snP L) TreapMap.tap nm (ordT L c) cape
       (fun n => bakeNeed n (Sock.mk cape data))
 
 open Comp in
@@ -124,7 +125,7 @@ end
 pessimized table bell, under the code-table invariants of a reached state, as SOFTANS): the bell known
 by subject is WHOLEANS (`wholeAnsN_tab`); (track S11) the passing subjects are `PassRun`
 (`fallRun_softR`, `passLeaf_of`) of the plain straight `c0` (`PlainAt`).  What is left: `DFRunEnd` (I),
-F2 `RebuildMink` (M), the plain code's frame `PassFrameT` (C, executed through `PassRun`) and the plain
+F2 `RebuildMink` (M), the static facts `PassFrameT` of the final state (C, executed; track S12: they give the plain code's frame) and the plain
 straight's `BellContract` (the raw contract class of the soft finish at `~`). -/
 theorem softPessRaw_tab {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd} {nm : Nomm}
     {s : Straight (TreapMap mugF)} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
