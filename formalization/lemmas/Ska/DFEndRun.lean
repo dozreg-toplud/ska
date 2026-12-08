@@ -303,7 +303,7 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
           simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
           rcases ha with rfl | rfl | rfl <;> exact List.cons_ne_nil _ _) s'))
     (hsect := H.sect)
-    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D hm1 hm =>
+    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 _ _ _ s y s1 n s' e0 e1 _ D hm1 hm =>
       dfgs_mk (dfGS_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ (on γ) Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D.1
         D.2.1 hm1 hm D.2.2 (H.join b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D))
         ((DFBare.tops (E := (CGoalL.next l0 th0, [], γ0)) (Gs := Gs) (s := s)

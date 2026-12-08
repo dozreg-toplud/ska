@@ -222,7 +222,7 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
               (hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 hh e D.1).2.2.2)
             runOKK_runKH) e D.1,
         softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D runOKK_runKH⟩)
-    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D =>
+    (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf _ _ _ s y s1 n s' e0 e _ D =>
       D.imp (fun h => softNE_liftS e (softNE_liftS e0 h)) fun D =>
         ⟨di_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D.1,
           softSt_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hj0 hj s y s1 n s' e0 e D⟩)

@@ -156,7 +156,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨⟨mi_copy first second R γ Gs hj s x s' e i.2.1.1
       (os_hCopy first [second] R γ Gs s i.2.1.2) ⟨p.1.1, p.2.1⟩,
       os_copy first second R γ Gs hj ⟨p.1.1, p.2.1⟩ s x s' e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
-  tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj)
+  tail b sur rs G R γ Gs ri hb hj hd := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj hd)
     fun s o s' _ e i _ _ => ⟨mo_tail b sur rs G R γ Gs s o s' e i.2.1.1 i.2.1.2, bondAll_lift e i.2.2⟩
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (KUStepsIS.and (mo_same Gs) (bondAll_same Gs))).toKUStepsI
   forl r o reg tst rs laz th R γ Gs ri hn ht := keepI_and (Kd.forl r o reg tst rs laz th R γ Gs ri hn ht)
@@ -201,8 +201,8 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
     fun s x s' _ e i _ d => ⟨mo_forkSure laz th R γ Gs s x s' e i.2.1.1 i.2.1.2 (forkSureO_tie i.2.1.1.lab e)
       (hD _ _ d).nextLt ((hD _ _ d).tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _)),
       by show HeadNext _; rw [(forkSureO_keep e).1]; exact i.2.2⟩
-  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG s y s1 n s' e0 e1 i :=
-    ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG s y s1 n s' e0 e1 i.1,
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG hn hd0 hd s y s1 n s' e0 e1 _ i :=
+    ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG hn hd0 hd s y s1 n s' e0 e1 trivial i.1,
       mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1.1 i.2.1.2,
       bondAll_lift e1 (bondAll_lift e0 i.2.2)⟩
   pastFork cod laz nom G R γ Gs := keepI_and (Kd.pastFork cod laz nom G R γ Gs)
