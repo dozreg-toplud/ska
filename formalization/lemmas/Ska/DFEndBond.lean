@@ -163,7 +163,9 @@ theorem dfGS_softPut [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)}
         rw [mem_defsOf_augOps_iff] at h ⊢
         exact h.imp (V x y).2.1.mp fun ⟨w, hw, hy⟩ => ⟨w, (V x w).2.1.mp hw, hy⟩) h
   refine ⟨⟨⟨D.defLt, fun y hy => D.unp y (hy.imp_right fun ⟨z, hz⟩ => ⟨z, hz.imp_right (V z y).2.2.mp⟩),
-    fun k b j c' hb hj hc' => ?_, fun e he t ht => ?_, fun e he t ht p c' hc' => ?_⟩, ?_, D.apart, D.top⟩, ?_⟩
+    fun k b j c' hb hj hc' => ?_, fun e he t ht => ?_, fun e he t ht p c' hc' => ?_⟩, ?_, D.apart, D.top,
+    fun e he z hz => ⟨(D.hold e he z hz).1, (D.hold e he z hz).2.1, (D.hold e he z hz).2.2.1, fun x =>
+      ⟨((D.hold e he z hz).2.2.2 x).1, fun hm => ((D.hold e he z hz).2.2.2 x).2 ((V x _).2.2.mp hm)⟩⟩⟩, ?_⟩
   · rcases hk _ _ hc' with ⟨he, rfl⟩ | ⟨-, hc0⟩
     · simp only [unpM, get_mapVals] at hb
       obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb

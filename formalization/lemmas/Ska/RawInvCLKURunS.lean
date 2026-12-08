@@ -1127,7 +1127,7 @@ theorem ohGs_none {Γ : Type} {γ : Γ} (ls : List (List Nat)) : ohGs (Option.no
   | some _, X => X
 
 /-- **A field asked only at NO law of made registers** (track CU6, CALC-TAIL: `kuStepsGS_of`'s `htail`): `True` at a
-law, where `tailO` takes the block. -/
+law, where `tailO` takes the block (track DF4, CALC-DF: and `kuStepsGS_of`'s `hhop`, where `hhopO` takes the hop). -/
 @[reducible] def OhOff {Γ : Type} : Option (Γ → List Nat → Γ) → Prop → Prop
   | none, X => X
   | some _, _ => True
@@ -1136,6 +1136,26 @@ theorem OhOn.imp {Γ : Type} {Oh : Option (Γ → List Nat → Γ)} {X Y : Prop}
   cases Oh with
   | none => trivial
   | some _ => exact f h
+
+/-- `OhOn` of a fact that holds (track DF4, CALC-DF). -/
+theorem OhOn.intro {Γ : Type} {Oh : Option (Γ → List Nat → Γ)} {X : Prop} (h : X) : OhOn Oh X := by
+  cases Oh with
+  | none => trivial
+  | some _ => exact h
+
+/-- **A body with no register** (track DF4, CALC-DF): no op defines one and no op reads one.  The bodies of the hops
+the run emits outside the hint epilogues (`KUStepsG.hop`'s call sites: none, `%hse`, `%hsp`). -/
+def RegFree (ops : List Pole) : Prop := ∀ op ∈ ops, aliasDst op = none ∧ aliasReads op = []
+
+theorem regFree_nil : RegFree [] := fun _ h => by cases h
+
+/-- The pre of `KUStepsG.hop` from the per-block class of the body and the body's `RegFree` (track DF4, CALC-DF). -/
+theorem okSel_hopFree {Γ : Type} {Oh : Option (Γ → List Nat → Γ)} {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)}
+    {g : Comp.Gen Map} {ops : List Pole} (hr : RegFree ops) (h : OkSel Ok g ops True) :
+    OkSel Ok g ops (OhOn Oh (RegFree ops)) := by
+  cases Ok with
+  | none => exact OhOn.intro hr
+  | some K => exact ⟨OhOn.intro hr, h.2⟩
 
 /-! ### `+collapse-lazy-atom`'s atom register as a ghost mark (track C11, U13 7.1 option (b), U14 7.1)
 
@@ -1423,7 +1443,7 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
       (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
   hop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk Hh b Option.none Op →
     (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th →
-    KeepI π (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => OkSel Ok (π s) b.body True) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
+    KeepI π (I ((CGoalL.next laz th, R, γ) :: Gs)) (fun s => OkSel Ok (π s) b.body (OhOn Oh (RegFree b.body))) [] (lf (emit b : CM Map Nat)) noD (fun _ => [])
       (fun o => I ((CGoalL.next laz (jmp0 o), R, γ) :: Gs))
   /-- Track C9w: the pending element (the riders on a tree-less goal at the target) gets the ghost `pdG Pd γ rc`.
   Track CU1 (CALC-ENT): and the mark `pmG Pm`; at the switch `Fk = true` the field is over the two steps `re` and
@@ -2756,7 +2776,8 @@ theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map 
   refine kur_bind (kur_stepPost (E := fun o s => o + 1 = s.g.bo)
     (kurs_rbF (fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
     (kur_addI (rbs_liftS kuLift_liftS (kuStepsI_true (S := S)) ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl []))
-      (keepI_ofNoD (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs (by blob_ok) (by nc_jmps) rfl))) _)
+      (keepI_ofNoD (keepI_pre (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs (by blob_ok) (by nc_jmps) rfl)
+        fun _ h => okSel_hopFree regFree_nil h))) _)
     fun _ _ _ _ e => liftS_emit_last e) fun o => ?_
   refine kur_bind (kur_conseq (kur_frame (kur_addI (kur_conseq (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy)
       (fun _ h => h.1) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
@@ -3094,6 +3115,11 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @ohG
 #check @OhOn
 #check @OhOn.imp
+#check @OhOn.intro
+#check @OhOff
+#check @RegFree
+#check @regFree_nil
+#check @okSel_hopFree
 #check @kur_ohMake
 #check @acG_some
 #check @KUStepsG.incK

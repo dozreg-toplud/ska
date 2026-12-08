@@ -1,4 +1,5 @@
 import lemmas.Ska.DFEndBond
+import lemmas.Ska.DFEndBare
 
 /-! # `DFG` through `tail` (track O51u)
 
@@ -35,8 +36,9 @@ at the old top `E`, the new top `E'` at `bo`, the rest `Gs`, the state `s` befor
 * `drop` (e): the goal's entries off its targets are in `E'`'s trees, or at a label that no target of an unmarked
   element of `Gs` is or reaches (track DF2; was: reached only from `NotEntry` targets of `Gs`), or
   orphans after the step (`OrphA`; track O51v: at 2 of the 180 `%0 0` bombs a node of the dropped lazy is reached
-  from an entry of `Gs`, its register live there after the step);
-* `soft0`: a stack with no target has no soft entry.
+  from an entry of `Gs`, its register live there after the step).
+Track DF3: the field `soft0` (a stack with no target has no soft entry) is gone: it is the family's clause
+`DFBare.soft0` (`Ska/DFEndBare.lean`), which `dfGS_tail` takes.
 Track DF2: the fields `hent` (every target of `E` an entry of `E :: Gs`: FALSE, `DFStepOpen.ent`) and `hjt` (the
 dropped targets no entry after the step; `dfG_emitBlk` no longer asks it) are gone; `jmp`'s third part and `drop`'s
 second alternative in this form were NOT executed before the proof (they are now: the FINDING below).
@@ -66,7 +68,33 @@ structure TailRun {Γ : Type} [GMark Γ] (E E' : GEl S Γ) (Gs : List (GEl S Γ)
   drop : ∀ x q, TW (gTree E.1) x q → x ∉ gTgts E.1 → TW (elEs E') x q ∨
     (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
     OrphA (E' :: Gs) { s.g with re := s.g.re, bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b } s.soft q
-  soft0 : (∀ e ∈ E :: Gs, gTgts e.1 = []) → ∀ p c, HoonMap.get s.soft p = some c → False
+  /-- Track DF4 (`DFG.hold`): no register a ghost of the stack holds is defined by the block or in the new top's
+  trees at the block's label (the block's definitions and the new trees' registers are old tree registers or made
+  by `+re` just before, which no ghost holds; NOT executed in this form). -/
+  held : ∀ a ∈ E :: Gs, ∀ z ∈ GMark.held a.2.2, z ∉ blockDefs b ∧ ¬ TW (elEs E') s.g.bo z
+
+/-- **`TailRun.held` from the family** (track DF4) at a block none of whose definitions a ghost holds, when every
+register of the new top at the block's label is an old tree register of the old top (`DFG.hold`: a held register is
+in no tree). -/
+theorem tailHeld_of {Γ : Type} [GMark Γ] {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {b : Blob}
+    (D : DFG (E :: Gs) s) (hd : ∀ d ∈ blockDefs b, ∀ a ∈ E :: Gs, d ∉ GMark.held a.2.2)
+    (hr : ∀ q, TW (elEs E') s.g.bo q → ∃ x, TW (elEs E) x q) :
+    ∀ a ∈ E :: Gs, ∀ z ∈ GMark.held a.2.2, z ∉ blockDefs b ∧ ¬ TW (elEs E') s.g.bo z :=
+  fun a ha z hz => ⟨fun h => hd z h a ha hz, fun h => by
+    obtain ⟨x, hx⟩ := hr z h
+    exact ((D.hold a ha z hz).2.2.2 x).1 (mem_elsV_cons.mpr (Or.inl hx))⟩
+
+#check @tailHeld_of
+
+/-- **`SimpleRun` from the family** (track DF3; was the premise `DFStepOpen.simple` and `LeafRun.axis`): a `%done`
+goal has no rider (`DFBare.bare`), and every soft entry has its structural facts at a target of the stack
+(`DFSt.sese`), a stack with no target having no soft entry (`DFBare.soft0`). -/
+theorem simpleRun_of {Γ : Type} [GMark Γ] {goal : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (D : DFG ((goal, R, γ) :: Gs) s) (B : DFBare ((goal, R, γ) :: Gs) s) :
+    SimpleRun goal R γ Gs s :=
+  ⟨B.bare (goal, R, γ) (List.mem_cons_self ..), fun _ => softSese_of_bare D.toDFSt B⟩
+
+#check @simpleRun_of
 
 /-- **`tail`'s new top away from its target**: only the riders' entries, the old riders'. -/
 theorem tailV1 {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {sur : Sure S} {rs : List (Sure S)} {o : Nat}
@@ -108,24 +136,21 @@ theorem tailV3 {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {sur : S
 /-- **`htail` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51u):
 `dfG_emitBlk` / `dfSide_emitBlk` at `E := (G, R)`, `E' := (%next (sur o) o, rs o ++ R)`, `re' := re`, `U` the new
 top's registers at `bo` that no old tree has (`TailRun.regs`), under the run facts `TailRun`; `hss` from
-`DFSt.sese` at a target of the stack, or `soft0`.  Track DF2: the new top has the old top's ghost, unmarked
-(`DFG.mk0`); the conclusion "the new target is an entry" is gone (nothing reads it). -/
+`DFSt.sese` at a target of the stack, or `DFBare.soft0` (`softSese_of_bare`, track DF3).  Track DF2: the new top has
+the old top's ghost, unmarked (`DFG.mk0`); the conclusion "the new target is an entry" is gone (nothing reads it). -/
 theorem dfGS_tail [MapKeys Map] {Γ : Type} [GMark Γ] (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S))
     (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hp : b.par = [])
     (hj : ∀ j ∈ getJmps b.fin, NoA j) (s : GenSf Map) (o : Nat) (s' : GenSf Map)
     (e : liftS (emit b : CM Map Nat) s = some (o, s'))
-    (D : DFG ((G, R, γ) :: Gs) s) (St : DFSide ((G, R, γ) :: Gs) s)
+    (D : DFG ((G, R, γ) :: Gs) s) (St : DFSide ((G, R, γ) :: Gs) s) (B : DFBare ((G, R, γ) :: Gs) s)
     (T : TailRun ((G, R, γ) : GEl S Γ)
       (CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo), (rs s.g.bo).map ofSure ++ R, γ) Gs s b) :
     DFG ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
       DFSide ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   obtain ⟨rfl, rfl⟩ := emit_eq e' St.drop
-  have hss : ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c := fun p c hc => by
-    by_cases hne : ∃ e ∈ ((G, R, γ) :: Gs : List (GEl S Γ)), ∃ t, t ∈ gTgts e.1
-    · obtain ⟨e, he, t, ht⟩ := hne
-      exact ⟨t, D.sese e he t ht p c hc⟩
-    · exact (T.soft0 (fun e he => List.eq_nil_iff_forall_not_mem.mpr fun t ht => hne ⟨e, he, t, ht⟩) p c hc).elim
+  have hss : ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c :=
+    softSese_of_bare D.toDFSt B
   have hjb : ∀ j ∈ getJmps b.fin, j.there < s.g.bo := fun j hj' =>
     (T.jmp j hj').1.elim (fun h => St.tgt _ (List.mem_cons_self ..) _ h) And.left
   refine ⟨dfG_emitBlk (re' := s.g.re) (U := fun q => TW (elEs ((CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo),
@@ -135,7 +160,8 @@ theorem dfGS_tail [MapKeys Map] {Γ : Type} [GMark Γ] (b : Blob) (sur : Nat →
     (Nat.le_refl _) D St D.mk0 hss
     (fun _ h => ⟨h.1, h.2.2.1, h.2.2.2⟩) (fun x q hx h => tailV1 x q hx h)
     (fun q hq => (T.regs q hq).imp_right fun h => ⟨Or.inr ⟨hq, h⟩, h.1⟩)
-    (fun x q h => tailV3 T.drop x q h),
+    (fun x q h => tailV3 T.drop x q h)
+    (fun d hd a ha hz => hd.elim (fun h => (T.held a ha d hz).1 h) fun h => (T.held a ha d hz).2 h.1),
     dfSide_emitBlk hp (fun d hd => (T.hdf d hd).1) (fun z hz => (T.hrd z hz).1) hjb rfl (Nat.le_refl _) St hss
       (fun x q hx h => tailV1 x q hx h) (fun q hq => (T.regs q hq).imp_right And.left)⟩
 
@@ -148,12 +174,12 @@ theorem dfGS_tailBond [MapKeys Map] {Γ : Type} [GMark Γ] (b : Blob) (c : Optio
     (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hp : b.par = [])
     (hj : ∀ j ∈ getJmps b.fin, NoA j) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : tailBondS (Map := Map) b c sur region s = some (x, s'))
-    (D : DFG ((G, R, γ) :: Gs) s) (St : DFSide ((G, R, γ) :: Gs) s)
+    (D : DFG ((G, R, γ) :: Gs) s) (St : DFSide ((G, R, γ) :: Gs) s) (B : DFBare ((G, R, γ) :: Gs) s)
     (T : TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure sur) (jmp0 s.g.bo), R, γ) Gs s b) :
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   unfold tailBondS at e
   obtain ⟨o, s1, e1, e⟩ := cms_bind_some e
-  obtain ⟨D1, St1⟩ := dfGS_tail b (fun _ => sur) (fun _ => []) G R γ Gs hp hj s o s1 e1 D St T
+  obtain ⟨D1, St1⟩ := dfGS_tail b (fun _ => sur) (fun _ => []) G R γ Gs hp hj s o s1 e1 D St B T
   have ho : o = s.g.bo ∧ s1.g.bo = s.g.bo + 1 := by
     obtain ⟨g', e', rfl⟩ := liftS_some e1
     obtain ⟨rfl, rfl⟩ := emit_eq e' St.drop
@@ -209,11 +235,12 @@ theorem dfGS_htail [MapKeys Map] {Γ : Type} [GMark Γ]
     ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
       (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
       ∀ (s : GenSf Map) o s', TailJ G b s.g → (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) →
-      liftS (emit b : CM Map Nat) s = some (o, s') → DFG ((G, R, γ) :: Gs) s ∧ DFSide ((G, R, γ) :: Gs) s →
+      liftS (emit b : CM Map Nat) s = some (o, s') →
+      DFG ((G, R, γ) :: Gs) s ∧ DFSide ((G, R, γ) :: Gs) s ∧ DFBare ((G, R, γ) :: Gs) s →
       DFG ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
         DFSide ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' :=
   fun b sur rs G R γ Gs hp hj s o s' htj hre e i =>
-    dfGS_tail b sur rs G R γ Gs hp hj s o s' e i.1 i.2 (hT b sur rs G R γ Gs s hp hj htj hre i.1 i.2)
+    dfGS_tail b sur rs G R γ Gs hp hj s o s' e i.1 i.2.1 i.2.2 (hT b sur rs G R γ Gs s hp hj htj hre i.1 i.2.1)
 
 /-- **`htailBond` of `kuStepsGS_of` at `DFG ∧ DFSide`, `Nw = true`** (track O51v): `dfGS_tailBond` at every
 `tailBond` step; ONE premise `hT`: `TailRun` at the pre-state with the new top at `bo` (KIND: run fact, EXECUTED,
@@ -226,12 +253,14 @@ theorem dfGS_htailBond [MapKeys Map] {Γ : Type} [GMark Γ] {Rq : Map SoftCall �
     NewOn true (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
       ∀ (s : GenSf Map) x s', TailJ G b s.g → NewLab c s.g →
-      EpilHist (fun (Gs : List (GEl S Γ)) (s : GenSf Map) => DFG Gs s ∧ DFSide Gs s) Rk c s →
+      EpilHist (fun (Gs : List (GEl S Γ)) (s : GenSf Map) => DFG Gs s ∧ DFSide Gs s ∧ DFBare Gs s) Rk c s →
       tailBondS (Map := Map) b c sur region s = some (x, s') →
-      DFG ((G, R, γ) :: Gs) s ∧ DFSide ((G, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ (ri ++ sarR (ofSure sur))) →
+      DFG ((G, R, γ) :: Gs) s ∧ DFSide ((G, R, γ) :: Gs) s ∧ DFBare ((G, R, γ) :: Gs) s →
+      GXl s.g.re (Rq s.soft ++ (ri ++ sarR (ofSure sur))) →
       DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s') :=
   fun b c sur region _ G R γ Gs hp hj hc s x s' htj hl _ e i _ =>
-    dfGS_tailBond b c sur region G R γ Gs hp hj s x s' e i.1 i.2 (hT b c sur G R γ Gs s hp hj hc htj hl i.1 i.2)
+    dfGS_tailBond b c sur region G R γ Gs hp hj s x s' e i.1 i.2.1 i.2.2
+      (hT b c sur G R γ Gs s hp hj hc htj hl i.1 i.2.1)
 
 #check @dfGS_htail
 #print axioms dfGS_htail

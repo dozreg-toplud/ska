@@ -179,9 +179,9 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       (Gs : List (GEl S Γ)), ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) →
       GoalJ NoA goal → ∀ (s : GenSf Map) x s', LG goal s.g → liftS (runLC env sup nm goal region) s = some (x, s') →
       DI ((goal, R, γ) :: Gs) s → GXl s.g.re (sarG goal) → DI ((x.goal, R, γ) :: Gs) s')
-    (hhop : ∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk true b Option.none Op →
+    (hhop : OhOff Oh (∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), BlobOk true b Option.none Op →
       (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th → ∀ (s : GenSf Map) o s', liftS (emit b : CM Map Nat) s = some (o, s') →
-      DI ((CGoalL.next laz th, R, γ) :: Gs) s → DI ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s')
+      DI ((CGoalL.next laz th, R, γ) :: Gs) s → DI ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s'))
     (hfork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), SmSel Fk
       (∀ (s : GenSf Map) x s', LL nex.laz s.g →
       liftS (forkL nex rc) s = some (x, s') → DI ((nex.goal, R, γ) :: Gs) s → GXl s.g.re (sarR nex.laz) →
@@ -301,6 +301,10 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       ∀ (s : GenSf Map) (o : Nat) (s' : GenSf Map), liftS (emit ⟨[], [op], Termin.hop th⟩ : CM Map Nat) s = some (o, s') →
       DI ((CGoalL.next laz th, R, ohG Oh γ l) :: Gs) s →
       DI ((CGoalL.next laz (jmp0 o), R, hgG Hg γ op) :: Gs) s') := by exact trivial)
+    (hhopO : OhOn Oh (∀ (b : Blob) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
+      BlobOk true b Option.none Op → (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th → RegFree b.body →
+      ∀ (s : GenSf Map) o s', liftS (emit b : CM Map Nat) s = some (o, s') →
+      DI ((CGoalL.next laz th, R, γ) :: Gs) s → DI ((CGoalL.next laz (jmp0 o), R, γ) :: Gs) s') := by exact trivial)
     (htailO : OhOn Oh (∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S))
       (γ : Γ) (Gs : List (GEl S Γ)) (ls : List (List Nat)), BlobOk true b Option.none Op → (∀ j ∈ getJmps b.fin, NoA j) →
       TailSite G b sur rs ls.flatten ∨ (Pd = none ∨ Hg = none ∨ Nw = false) →
@@ -347,7 +351,10 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   copyAll nex bys R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopyAll nex bys R γ Gs hj s x s' p e i gx
   leaf env sup nm goal region R γ Gs hn hg :=
     keepI_ofGXl fun s x s' p e i gx => hleaf env sup nm goal region R γ Gs hn hg s x s' p e i gx
-  hop b laz th R γ Gs hb hj hf := fun s x s' _ e i _ => hhop b laz th R γ Gs hb hj hf s x s' e i
+  hop b laz th R γ Gs hb hj hf := by
+    cases Oh with
+    | none => exact fun s x s' _ e i _ => hhop b laz th R γ Gs hb hj hf s x s' e i
+    | some f => exact fun s x s' p e i _ => hhopO b laz th R γ Gs hb hj hf p s x s' e i
   fork nex rc R γ Gs := by
     have h := hfork nex rc R γ Gs
     cases Fk

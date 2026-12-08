@@ -254,9 +254,23 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)}
         rcases W1 x _ hk with hk | ⟨hU, -⟩
         · exact hk
         · exact absurd hU (rFrom_closed hAj' hx ht2U)
+  -- the held registers (track DF4): held before, so below the old `re`: no fresh register, undefined, in no tree
+  have hH : DFHold Gs' (⟨g', s.soft⟩ : GenSf Map) := fun e he z hz => by
+    obtain ⟨e0, he0, hz0⟩ := hM.held e he z hz
+    obtain ⟨q1, q2, q3, q4⟩ := D.hold e0 he0 z hz0
+    refine ⟨Nat.lt_of_lt_of_le q1 hre, ?_, fun hd => ?_, fun x => ⟨fun hm => ?_, (q4 x).2⟩⟩
+    · show unproxy g'.cond z = z
+      rw [hcd]; exact q2
+    · rcases hdefd _ hd with hd | ⟨⟨x, hx⟩ | hx, -⟩
+      · exact q3 hd
+      · exact (q4 x).1 hx
+      · omega
+    · rcases W1 x _ hm with hm | ⟨-, hm, -⟩
+      · exact (q4 x).1 hm
+      · omega
   refine ⟨⟨⟨fun y hy => ?_, fun y hy => ?_, fun k b j c hb hj hc => ?_, fun e he t ht => ?_,
     fun e he t ht o c hc => ?_⟩, orph,
-    hap.blocks fun e he t ht x hr => rFrom_of_below hsame hjN hr (hUt' e he t ht), hM.top D.top⟩, ?_⟩
+    hap.blocks fun e he t ht x hr => rFrom_of_below hsame hjN hr (hUt' e he t ht), hM.top D.top, hH⟩, ?_⟩
   · rcases hdefd y hy with h | ⟨-, h⟩
     · exact Nat.lt_of_lt_of_le (D.defLt y h) hre
     · exact h

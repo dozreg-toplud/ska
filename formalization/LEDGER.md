@@ -1935,6 +1935,48 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFStepOpen.hop` PROVED; THE FAMILY HOLDS THE HINT REGISTERS (track DF4, 2026-12-09 evening, Fable;
+  `reports-2026-12-09/track-DF4.md`; 982e460c .. f549c54e).  New clause `DFG.hold` (`DFHold`, the ghost field
+  `GMark.held`): a register a ghost of the stack holds (the token of a dynamic hint, the sub-need of `%mean`, from the
+  step that makes it to the epilogue block that reads it) is below `re`, is its own original, is defined by no block
+  modulo `unproxy`, and is in no tree of the stack and in no req need; carried through every construction of `DFG`.
+  `kuStepsGS_DFG` and `dfRunEnd_of` stand at `Oh := some f` (CALC-HOP) with the ghost's laws as hypotheses (`GHeld`
+  meets them); `hop` left the bundle.  `join` narrowed (CALC-JOIN: `JoinKid.bd0`, `bd1`, `gnx` from the calculus, `low`
+  by `joinLow_of_pre`).  CALC-DF (979ed5e7, additive): at a law `Oh`, `KUStepsG.hop` is asked only at a body with no
+  register (`RegFree`).  Merged from the calculus line: CALC-JOIN2 (f92b9796: `hopJoin` is handed the two branch runs,
+  the run relation `Rj`), CALC-TAIL (c96060b3: the site forms `TailSite`, `TailJE` at `tailO`, `incO`).  WIDENED, NOT
+  EXECUTED: `TailRun.held` (the tail's block defines no held register); it rests on "no push between the make and the
+  tail" (track DF5 executes it first).  OPEN in `DFStepOpen` (10): `forl`, `sect`, `kerf`, `lazyShut`, `collapse`, `fork`
+  (`hok`, waits for `RunCondAt`), `join`, `tail`, `tailBond`, `leaf`.  Axioms [propext, Classical.choice, Quot.sound].
+- THREE CALCULUS CHANGES (CALC-COL, CALC-JOIN, CALC-HOP) AND `tail` PROVED (track CU5, 2026-12-09 day, Fable;
+  `reports-2026-12-09/track-CU5.md`; 0aaac483 .. 986ced10).  CALC-COL: the switch `Cs` (default the old statements):
+  `+collapse-lazy-atom` with `+forl` / `%4`'s block is ONE calculus step (`colForl`, `colInc`), since the family
+  `CondFam` fails between the two.  CALC-JOIN (the DF line's ask): `KUStepsG.hopJoin` hands `gnx` (the parked goal is no
+  `%next`), the two empty bodies and, under `TpOn Tp`, the state before the park.  CALC-HOP (the DF line's ask): the
+  switch `Oh`, fields `ohRe`, `ohNeed`, `epilO`; `epilI` takes the registers made for the epilogue's op.  `KUBinI.tail`
+  has a switch `Tn`: the block defines the dropped goal's registers (every call site audited); `condFam_tail`,
+  `condFam_emitG` with a `blockDefs` alternative: the field `tail` of `CondStepOpen` is PROVED.  The bundle stands at
+  `Cs = true` and `Fk = true` (the unary lemmas are generic in `Fk`).  FINDINGS: `mono`, `lazyShut`, `kerf` need
+  `CondLt` (every key of `cond` below `re`), a clause no family has; a CYCLE: `CondFam` wanted the DF family's
+  linearity, the DF family's `fork` wants `DI × SoftSt`, whose `sect` wants `RunCondAt`; so `CondFam` gets its own
+  linearity clause (coordinator; look at the count `keyDK` first) and the DF line's `hok` waits for `RunCondAt`.
+  OPEN in `CondStepOpen` (both run kinds): `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`,
+  `mono` (track CU6).  Axioms [propext, Classical.choice, Quot.sound].
+
+- `DFStepOpen.simple` PROVED; THE FAMILY IS `DFG ∧ DFSide ∧ DFBare` (track DF3, 2026-12-09 day, Fable;
+  `reports-2026-12-09/track-DF3.md`; 3564f99d .. a07604d8).  New clauses (`Ska/DFEndBare.lean`): `DFBare.bare` (an element
+  of the goal stack whose goal is `%done` has no rider) and `DFBare.soft0` (a goal stack none of whose goals has a target
+  has no soft entry); `gFam_DFBare`.  `simpleRun_of`: `SimpleRun` from the family, the field deleted.  Sub-premises of
+  the fields left proved and removed: `TailRun.soft0`, `JoinKid.done`, `LeafRun.axis`, `LeafRun.imm` (`tailRun_imm`), the
+  bombs' `TailRun` but `drop` at a `%next` goal (`tailRun_bomb`, `tailRun_bombNN`).  `joinLow_of_pre`: `JoinKid.low` from
+  the family before the park (for CALC-JOIN, which the calculus line has since made: a4a1628e).  FINDINGS: `tail` /
+  `tailBond` are not provable from the family as stated (the fields are over an arbitrary block; what the block reads
+  first and defines is known only at the calculus' about 25 call sites: a CALC-TAIL ask); `PickDrop` looks false as
+  stated at `[6 [1 0] a b]` at a goal with no register (not executed); `fork`'s `hok` is `SoftSt`'s entry clause and
+  wants the product with `DI × SoftSt` at the DF switches.  OPEN in `DFStepOpen`: `forl`, `sect`, `hop`, `kerf`,
+  `lazyShut`, `collapse`, `fork`, `join`, `tail`, `tailBond`, `leaf` (track DF4).  Axioms [propext, Classical.choice,
+  Quot.sound].
+
 - THE FAMILY `DFG` REWORKED: `ent` IS GONE FROM `DFStepOpen` (track DF2, 2026-12-09 day, Fable, with four helper
   subagents for the file-by-file repair; `reports-2026-12-09/track-DF2.md`; 307b1f31, 704cbf1f).  `DFOrph` asks its claim
   at every target of an UNMARKED element (ghost class `GMark`; `Pm` marks the pending element of `+fork` / `+fork-sure`

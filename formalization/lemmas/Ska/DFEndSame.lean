@@ -1,4 +1,5 @@
 import lemmas.Ska.DFEndStep
+import lemmas.Ska.DFEndBare
 
 /-! # `DFG` through the steps that keep the stack (track O51w)
 
@@ -162,14 +163,16 @@ theorem orphA_neuK [MapKeys Map] {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {
 
 #check @orphA_neuK
 
-/-- **`sameS` at `DFG ∧ DFSide`** (track O51w; `kuStepsGS_of`'s `hsame`): every step of the class `NeuDF` keeps the
-family at every stack (`dfGS_neuK`); `+forl`, `+soft-ask` and the soft move are asked under the flag `False`, and
-`+soft-new` under `NewReq true` (`False`); the potential of the soft map is the premise `hR`. -/
+/-- **`sameS` at `DFG ∧ DFSide ∧ DFBare`** (track O51w; `kuStepsGS_of`'s `hsame`): every step of the class `NeuDF`
+keeps the family at every stack (`dfGS_neuK`; track DF3: `DFBare` reads the stack and the soft map, which the step
+keeps); `+forl`, `+soft-ask` and the soft move are asked under the flag `False`, and `+soft-new` under `NewReq true`
+(`False`); the potential of the soft map is the premise `hR`. -/
 theorem dfGS_sameS [MapKeys Map] {Γ : Type} [GMark Γ] {Rq : Map SoftCall → List Nat} (hR : SoftPot Rq) (Gs : List (GEl S Γ)) :
-    KUStepsIS S Map (fun s => DFG Gs s ∧ DFSide Gs s) Rq (fun _ m => NeuDF m) False true where
+    KUStepsIS S Map (fun s => DFG Gs s ∧ DFSide Gs s ∧ DFBare Gs s) Rq (fun _ m => NeuDF m) False true where
   neutral := fun hm _ s x s' _ e i _ => by
     obtain ⟨g', e', rfl⟩ := liftS_some e
-    exact dfGS_neuK i.1 i.2 (hm s.g x g' i.2.drop i.2.lab e')
+    have h := dfGS_neuK i.1 i.2.1 (hm s.g x g' i.2.1.drop i.2.1.lab e')
+    exact ⟨h.1, h.2, i.2.2.same i.2.2.bare (fun h => h) fun p c hc => ⟨c, hc⟩⟩
   forl := fun h => h.elim
   ask := fun h => h.elim
   new := fun _ _ _ h => h.elim

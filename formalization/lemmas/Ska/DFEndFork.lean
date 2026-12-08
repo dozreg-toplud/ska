@@ -54,15 +54,25 @@ theorem liveK_of_below {bl bl' : Map Blob} {K : Nat → Nat → Prop} {P : Nat �
   | next hb hj' _ hd hk ih =>
     intro hkL; rw [h _ hkL] at hb; exact LiveK.next hb hj' (ih (hj _ _ _ hkL hb hj')) hd hk
 
-/-- Reachability from a label of `P`, likewise. -/
-theorem rFrom_of_below {bl bl' : Map Blob} {P : Nat → Prop}
-    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+/-- **Reachability from a label of `P`** in blocks `bl'` whose blocks at `P` are blocks of `bl` (track DF3: one
+direction is enough; a label of `P` with no block in `bl` has none in `bl'`), where `bl`'s blocks at `P` jump into
+`P`: the walk never leaves `P` and is a walk of `bl`. -/
+theorem rFrom_of_kept {bl bl' : Map Blob} {P : Nat → Prop}
+    (h : ∀ k b, P k → HoonMap.get bl' k = some b → HoonMap.get bl k = some b)
     (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {a z : Nat}
     (hr : RFrom bl' a z) : P a → RFrom bl a z := by
   induction hr with
   | refl x => exact fun _ => RFrom.refl x
   | step hb hj' _ ih =>
-    intro haL; rw [h _ haL] at hb; exact RFrom.step hb hj' (ih (hj _ _ _ haL hb hj'))
+    intro haL; exact RFrom.step (h _ _ haL hb) hj' (ih (hj _ _ _ haL (h _ _ haL hb) hj'))
+
+/-- **Reachability from a label of `P`** in blocks that agree with `bl` on `P` (the instance of `rFrom_of_kept` at
+equal blocks). -/
+theorem rFrom_of_below {bl bl' : Map Blob} {P : Nat → Prop}
+    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {a z : Nat}
+    (hr : RFrom bl' a z) : P a → RFrom bl a z :=
+  rFrom_of_kept (fun k b hk hb => by rw [← h k hk]; exact hb) hj hr
 
 /-- A predicate closed under the jumps of `bl` holds along every path (track O51p). -/
 theorem rFrom_closed {bl : Map Blob} {P : Nat → Prop}
@@ -98,7 +108,8 @@ Track O51o: the kids are `mk x.2.i F Bd`, whose entries carry `laz`'s registers 
 `F, Bd = laz.fork, laz.bond` it is the root step of `+fork` (`forkLoop`'s `+fork-sure`), the kids' trees before
 the islands. -/
 theorem dfGS_forkSure [MapKeys Map] {Γ : Type} [GMark Γ] (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ γp : Γ)
-    (hγp : GMark.mark γp = true) (Gs : List (GEl S Γ)) (F : List (ForkE S)) (Bd : List (Nat × Lazy S))
+    (hγp : GMark.mark γp = true) (hhp : ∀ z ∈ GMark.held γp, z ∈ GMark.held γ)
+    (Gs : List (GEl S Γ)) (F : List (ForkE S)) (Bd : List (Nat × Lazy S))
     (hE : ∀ x q, TW (entries (mk Sure.bunt F Bd)) x q ↔ TW (entries laz) x q)
     (s : GenSf Map) (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
     (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
@@ -301,7 +312,44 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} [GMark Γ] (laz : Lazy S) (th : 
       rcases ha with rfl | ha
       · exact fun _ h => absurd h hnP
       · exact hkA _ (s.g.bo + 1) (Or.inr rfl) rfl a ha
-  refine ⟨⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, hAp, fun _ h => by cases h; exact D.mk0⟩, ?_⟩
+  -- the held registers (track DF4): held by the old stack, so below the old `re` (no new register), defined by
+  -- no old block and in no old tree (the join block defines registers of the old top's tree)
+  have hH : DFHold ((CGoalL.next (mk p0 F Bd) ⟨[], s.g.bo⟩, [], γ) ::
+      (CGoalL.next (mk p1 F Bd) ⟨[], s.g.bo + 1⟩, [], γ) :: (CGoalL.next (ofSure Sure.bunt) th, R, γp) :: Gs)
+      (⟨g', s.soft⟩ : GenSf Map) := by
+    intro e0 he0 z hz
+    have hz0 : ∃ a ∈ ((CGoalL.next laz th, R, γ) :: Gs : List (GEl S Γ)), z ∈ GMark.held a.2.2 := by
+      simp only [List.mem_cons] at he0
+      rcases he0 with rfl | rfl | rfl | he0
+      · exact ⟨_, List.mem_cons_self .., hz⟩
+      · exact ⟨_, List.mem_cons_self .., hz⟩
+      · exact ⟨_, List.mem_cons_self .., hhp z hz⟩
+      · exact ⟨e0, List.mem_cons_of_mem _ he0, hz⟩
+    obtain ⟨a, ha, hza⟩ := hz0
+    obtain ⟨k1, k2, k3, k4⟩ := D.hold a ha z hza
+    refine ⟨Nat.lt_of_lt_of_le k1 hre, (by show unproxy g'.cond z = z; rw [hcd]; exact k2), fun hd => ?_, fun x => ⟨fun hm => ?_, (k4 x).2⟩⟩
+    · obtain ⟨o, b, hb, hm⟩ := defd_iff.mp hd
+      simp only [unpM, get_mapVals] at hb
+      obtain ⟨b0, hb0', rfl⟩ := Option.map_eq_some_iff.mp hb
+      rw [blockDefs_renBlob] at hm
+      obtain ⟨d, hd', hdz⟩ := List.mem_map.mp hm
+      rw [hcd] at hdz
+      rcases hblk o b0 hb0' with ⟨-, hb1'⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact k3 (defd_iff.mpr ⟨o, _, by simp only [unpM, get_mapVals, hb1']; rfl,
+          by rw [blockDefs_renBlob]; exact List.mem_map.mpr ⟨d, hd', hdz⟩⟩)
+      · simp [blockDefs, defsOf] at hd'
+      · simp [blockDefs, defsOf] at hd'
+      · simp only [blockDefs, defsOf, List.filterMap_nil, List.append_nil] at hd'
+        have hv : d ∈ elsV ((CGoalL.next laz th, R, γ) :: Gs) th.there := (hO _ _).mpr (Or.inl ⟨rfl, hd'⟩)
+        rw [D.unp d (Or.inr ⟨_, Or.inl hv⟩)] at hdz
+        subst hdz
+        exact (k4 _).1 hv
+    · rcases (hK x z).mp hm with ⟨-, hm⟩ | ⟨-, hm⟩ | hm | hm
+      · have := (hfr z (Or.inl hm)).1; omega
+      · have := (hfr z (Or.inr hm)).1; omega
+      · exact (k4 x).1 ((hO x z).mpr (Or.inr (Or.inl hm)))
+      · exact (k4 x).1 ((hO x z).mpr (Or.inr (Or.inr hm)))
+  refine ⟨⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, hAp, fun _ h => by cases h; exact D.mk0, hH⟩, ?_⟩
   -- `defLt`
   · intro y hy
     obtain ⟨o, b, hb, hm⟩ := defd_iff.mp hy
@@ -585,7 +633,7 @@ theorem tw_entries_none {laz : Lazy S} (hn : noneEquivalentL (mk Sure.bunt laz.f
 
 /-- The field `hforkSure` (kids `ofSure`, premise `hn`) is the instance `F = Bd = []`. -/
 example [MapKeys Map] {Γ : Type} [GMark Γ] (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ γp : Γ)
-    (hγp : GMark.mark γp = true) (Gs : List (GEl S Γ))
+    (hγp : GMark.mark γp = true) (hhp : ∀ z ∈ GMark.held γp, z ∈ GMark.held γ) (Gs : List (GEl S Γ))
     (hn : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) (s : GenSf Map)
     (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
     (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
@@ -594,26 +642,29 @@ example [MapKeys Map] {Γ : Type} [GMark Γ] (laz : Lazy S) (th : Jmp) (R : List
         (CGoalL.next (ofSure Sure.bunt) th, R, γp) :: Gs) s' ∧
       DFSide ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) th, R, γp) :: Gs) s' :=
-  dfGS_forkSure laz th R γ γp hγp Gs [] [] (tw_entries_none hn) s x s' e D St
+  dfGS_forkSure laz th R γ γp hγp hhp Gs [] [] (tw_entries_none hn) s x s' e D St
 
 /-! ## The ghost reset: `rst` -/
 
 /-- **`hrst` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51m): `DFG` and `DFSide` read the stack only
 through its trees and targets and the ghosts' marks, so any UNMARKED ghost that `Ck` admits at the state's `cond`
-(`hck`, the field `ckAny`; track DF2: for an unmarked `γ` it gives an unmarked `γ'`) will do (`DFG.topEq`).  No
+(`hck`, the field `ckAny`; track DF2: for an unmarked `γ` it gives an unmarked `γ'`; track DF4: one that holds no register `γ` does not) will do (`DFG.topEq`).  No
 premise. -/
 theorem dfGS_rst {Γ : Type} [GMark Γ] {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (hck : ∀ g c (γ : Γ), GMark.mark γ = false → ∃ γ', GMark.mark γ' = false ∧ Ck γ' g c)
+    (hck : ∀ g c (γ : Γ), GMark.mark γ = false →
+      ∃ γ', GMark.mark γ' = false ∧ (∀ z ∈ GMark.held γ', z ∈ GMark.held γ) ∧ Ck γ' g c)
     (g : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
     (D : DFG ((g, R, γ) :: Gs) s) (St : DFSide ((g, R, γ) :: Gs) s) :
     ∃ γ', (DFG ((g, R, γ') :: Gs) s ∧ DFSide ((g, R, γ') :: Gs) s) ∧ Ck γ' g s.g.cond := by
-  obtain ⟨γ', hγ', hγ⟩ := hck g s.g.cond γ D.mk0
+  obtain ⟨γ', hγ', hh, hγ⟩ := hck g s.g.cond γ D.mk0
   have he : StackEq ((g, R, γ) :: Gs) ((g, R, γ') :: Gs) := StackEq.top (fun _ _ => Iff.rfl) rfl
-  exact ⟨γ', ⟨D.topEq (e' := (g, R, γ')) (fun _ _ => Iff.rfl) rfl hγ', St.congr he⟩, hγ⟩
+  exact ⟨γ', ⟨D.topEq (e' := (g, R, γ')) (fun _ _ => Iff.rfl) rfl hγ'
+    (fun z hz => Or.inl ⟨_, List.mem_cons_self .., hh z hz⟩), St.congr he⟩, hγ⟩
 
 #check @liveK_of_sub
 #check @rFrom_of_sub
 #check @liveK_of_below
+#check @rFrom_of_kept
 #check @rFrom_of_below
 #check @SoftSese.reent
 #check @dfGS_forkSure
