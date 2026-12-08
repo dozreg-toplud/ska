@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `NskEndC` AT THE HINTED RUN A THEOREM; `TopKerfA` / `NoPoison` FALSE AT A `%6` NOMM (track H4, 2026-12-08,
+  continuation of H3, `reports-2026-12-08/track-H4.md`; ed270aa3 .. afc479dd).  `ks_runLCH` (`runLCH env snd true`
+  keeps any frame invariant on every nomm, the `%6` and hint branches, `ks_sect`; `ks_runLCM` its instance);
+  `sdwEndC_lch`, `nskEndC_lch` on every nomm: `guardH_of`, `monoEntry_of` lose `hN`.  `KIMidX` over the run and a
+  goal-jump predicate (`C R Jx`; old callers `goalJ_true`); new `Ska/RawInvCLKIMidH.lean`: `kimidX_lch` (track D's
+  register fact at the hinted no-ring run).  `SDInv`: `front` generalized, new field `recond`.  WITNESS
+  (`checks/Glue/MonoLeavesPoisonCheck.lean`, `#guard`): at `[7 [6 [0 2] [6 [0 6] [0 14] [0 15]] [0 7]] [6 [0 2] [0 6]
+  [0 7]]]` (no hint, call or ring) `+sect` gives the join a parameter for a proxy one branch made and the other
+  branch passes `~` (blocks ending `hop [~ 6] -> 9`): `InvA` and `NoPoison` of the finished straight FAIL.
+  Poisoned parameters are by design (SSA), so the route must tolerate them (`MonoEntry`'s `NoPoison`,
+  `TopKerfA`); EXECUTED true at all 346 table keys.  Axioms [propext, Classical.choice, Quot.sound].
 - `DISoftAt` IS FALSE AS STATED; THE RUN END OVER ANY FAMILY PROJECTING TO `DI` (track C9m, 2026-12-08, continuation
   of C9l, `reports-2026-12-08/track-C9m.md`; 6e0bd581 .. 7073320e).  `not_diSoftAt` (Lean, a hand state: no block,
   `bo = 2`, empty soft map, one bond entry at label 0: `DI`, `LL` hold, `SoftAt` needs labels `>= 1`): so
