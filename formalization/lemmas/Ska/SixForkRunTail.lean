@@ -167,13 +167,16 @@ a branch that is a call adds a key off `rid :: region` there (its `+kern` proxie
 `+sect` threads (`sect_frame`, `tailKeep_of` take that).  EXECUTED (`checks/Glue/SixForkTest.lean`, `kidRuns`):
 at all 5,160 fork runs of B26's sites per env, both branches' `FrameG` (its decided parts) and `TagStep` hold;
 `TagOK (rid :: region)` at the kids (what `NextG7` asks) fails at every one.  It is `NextG7`'s conclusion
-under a weaker tag premise, so a class whose tag premise is at a suffix of the region would give it. -/
-def KidG7 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {rid : Nat} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
-    PremG (Map := Map) L th g0 → Flat L → FlagFree L → (∀ e ∈ entries L, TagOK region g0 e.1) →
-    runLC env sup nm (CGoalL.next L th) (rid :: region) g0 = some (nex, g1) →
-    ∃ Q : Wit, FrameG (Map := Map) L th Q g0 g1 nex ∧ GrowR g0 g1 ∧ TagStep (rid :: region) g0 g1 ∧
-      Raw.LabUniq nex.laz
+under a weaker tag premise, so a class whose tag premise is at a suffix of the region would give it.
+Track B32 (BF3's notes 8.2): RESTATED as that class, the instance of `RunG7` at the tag-region prefix
+`[rid]` (`NextG7` is the one at `[]`): at a flat flag-free goal whose entries are `TagOK region`, the run in
+`rid :: region` meets `RunOKGen` (so `FrameG`), grows (`GrowR`, by `GrowFrom.toR`), `ResG` (so `LabUniq`),
+and `TagCS region` (tags and `cond` within the TAIL `region`: a call's proxy of the kid's block has the
+parked block's tag, `TagOK region`; BF3's `TagStep (rid :: region)` is not asked, the tail is what
+`premG_kid` needs at the second kid), and tags its result's entries in `region`. -/
+abbrev KidG7 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {rid : Nat},
+    RunG7 (S := S) (Map := Map) (fun _ => False) (fun L => Flat L ∧ FlagFree L) lib N P f (runLC env sup nm) [rid]
 
 #check @forkL_park_state
 #check @entries_kid

@@ -619,13 +619,17 @@ is not `this`-only and whose branches pass nothing both, `+fork` re-points the g
 into `[hop 10]` from `bo = 3`; at the `this`-only parked goals of the harness the run leaps or `+kerf`s
 (472 and 3,304 of 3,776 parked `%6` heads; 2,360 would fork at a pair bond).  So it is asked of the cons
 or `%10` that parks it (`ParkSix`).  Track B29: the test any nomm in the class at `%pick` (`c.pure = true`
-dropped: a test of `SixPart (fun _ => true)`, BP1's 944 parked sites, executed there). -/
+dropped: a test of `SixPart (fun _ => true)`, BP1's 944 parked sites, executed there).  Track B32 (BF3's
+notes 8.3): the last field, the test in the class at entry-free goals (`NextGC0`), what the fork's tail
+reads at `%next [this rc]` (`Comp.tailKeep_of`'s `Rc`); EXECUTED by BF3 (`checks/Glue/SixForkTest.lean`:
+excludes no head) and PROVED at every head `NextAnn.six` builds (`SixPart.nextGC0`). -/
 def SixHead (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) (env : CallEnv) (N : Needs) (P : Noun → Prop) (fp : Noun) (p : Nomm) : Prop :=
   ∃ (c a b : Nomm) (fc fa fb : Noun), p = Nomm.n6 c a b ∧ MinkC6 lib P fp fc fa fb ∧
     DoneGS S Map lib N env P fc c true ∧
     NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fa a ∧
-    NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fb b
+    NextG7 (S := S) (Map := Map) (fun L => Flat L ∧ FlagFree L) lib N env P fb b ∧
+    NextGC0 (S := S) (Map := Map) lib N env P fc c
 
 /-- **The parked head is annotated** (track B31): an annotation of its formula on `P` under a code
 table of `CodeOK`, what the soundness of `+pass-both` reads at a leap (`Comp.passBoth_mink`,
@@ -700,7 +704,7 @@ re-pointed), and at a leap the premise `ParkSix`. -/
 theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) (HF : SixForkPark S Map lib) :
     ParkHalf S Map lib (fun env N P fp p => SixHead S Map lib env N P fp p ∧ SixAnn lib P fp p) := by
   intro env N P spl f fp fq p q nm hH M hh Hd hk Hq sup0 region0 g00 g10 L0 th0 nex0 G0 hL0 h0
-  obtain ⟨c, a, b, fc, fa, fb, rfl, M6, Hc, Ha, Hb⟩ := id Hd.1
+  obtain ⟨c, a, b, fc, fa, fb, rfl, M6, Hc, Ha, Hb, -⟩ := id Hd.1
   have Ha0 : NextGC0 (S := S) (Map := Map) lib N env P fa a :=
     NextG7.to0 (NextG7.mono Ha fun _ hL => ⟨flat_of_entries hL, Or.inr hL⟩)
   have Hb0 : NextGC0 (S := S) (Map := Map) lib N env P fb b :=
@@ -757,6 +761,15 @@ theorem SixPart.annot {hd : Nomm → Bool} {lib : Lib} {code : Bell → Option N
   cases h with
   | pure hA => exact hA
   | call hT => exact hT.annot
+
+/-- **A `SixPart` is in the class at entry-free goals** (track B32; the test field of `SixHead`): the pure part
+by `frag0_all`, the calling chain by `nextGC0_tailAnn`. -/
+theorem SixPart.nextGC0 {hd : Nomm → Bool} {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {env : CallEnv} {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : SixPart hd lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
+  cases h with
+  | pure hA hp hs _ => exact (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hp hs)).1
+  | call hT h6 h0 _ => exact nextGC0_tailAnn hok hcn hT h6 h0
 
 /-- **A `SixPart` is in the class at `%pick`** (track B29; the test of a `%6`): the pure part by
 `frag0_all`, the calling chain by `doneGS_tailAnn` at `pk = true` (its call block by `callBlockPick`, track B30). -/
@@ -860,7 +873,7 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     intro sup region g0 g1 L th nex G hL hr
     exact parkHalfSix lib H6 HF env N P spl f _ fq _ q nm hH M hh
       ⟨⟨c, a, b, fc, fa, fb, rfl, minkC6_six lib P fc fa fb, hc.doneGS_pick hok hcn,
-        ha.nextG7 hok hcn, hb.nextG7 hok hcn⟩, ⟨code, hok, hA⟩⟩
+        ha.nextG7 hok hcn, hb.nextG7 hok hcn, hc.nextGC0 hok hcn⟩, ⟨code, hok, hA⟩⟩
       (hk.imp (fun hp => ⟨hp, minkEq_annot hok hp hA⟩) id) ihq G hL hr
 
 /-- **The members with a parked part, under `%done`** (track B10): `TailAnn`; `NextAnn` at a cons
@@ -1091,6 +1104,7 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #check @SixPart.nextG7
 #check @SixPart.annot
 #check @SixPart.doneGS_pick
+#check @SixPart.nextGC0
 #check @nextGC0_nextAnn
 #check @HalfAnn
 #check @FlatK
@@ -1133,6 +1147,7 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #print axioms SevenRes.g7
 #print axioms SixPart.nextG7
 #print axioms SixPart.doneGS_pick
+#print axioms SixPart.nextGC0
 #print axioms rawNaryD_dirFrag
 #print axioms doneGS_tailAnn
 #print axioms doneGS_halfAnn
