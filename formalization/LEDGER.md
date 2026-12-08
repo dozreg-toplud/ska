@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `HeadHop` CARRIED: `DFSide.head` A THEOREM AT THE PRODUCT; BRANCH 1's START PRE IN `SixHist` (track C9v, 2026-12-09,
+  continuation of C9u, `reports-2026-12-09/track-C9v.md`; 6ed42aae .. 98f7e1a0).  `SoftSt` is `SoftI ∧ (HeadHop ∧ SoftLay)
+  ∧ stack` (not in `SoftI`: it is upstream of `DFEndStep` and the old `RunOK` clause); `SoftLay` (an entry's `plain`,
+  `last` and key consecutive: `+sect` needs every key old or new since branch 1's start); `EntOK` excludes `HL` (the label
+  after every soft key); `headHop_ofKeep`, `SoftSt.keepSt`, `SoftSt.dfHead`, `dfSide_of_prod` (supplies O51's `hhop` and
+  `hsoft`); every `SoftSt` half re-proved (`tailBond` by O51j's `headHop_softBond`).  NEW IMPORT EDGE: `DownParVSoftSt`
+  imports `DFEndStep` (no O51 file may import `DownParVSoft*`, `MeanRunProd`, `DownParFinOf`).  `SixHist` ends with `∧ LL
+  l1 s3.g ∧ GXl s3.g.re (sarR l1)` (branch 1's ride record in `kurs_sixNextFork` / `kurs_sixNextSimple`);
+  `sixJoin_of_hist` hands it on; `diSectCond_at` binds it as `h1` for U's `RunCondAt`.  Axioms [propext,
+  Classical.choice, Quot.sound].
 - `DFG` THROUGH `+kerf` AND `+lazy-shut` (under `CandC`) (track O51k, 2026-12-09, continuation of O51j,
   `reports-2026-12-09/track-O51k.md`; 32821da7 .. dd9df007).  `Ska/DFEndStep.lean`: `WalkR` with a parameter `E` (default
   `False`; `cond` one clause `WKey` per changed key; `rd` allows `LK ∨ E`); `ReqGrow` with `E` (`src` may be `E k p.1`: the
