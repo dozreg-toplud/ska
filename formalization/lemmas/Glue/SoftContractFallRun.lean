@@ -580,18 +580,18 @@ theorem coerceSoftM_fall {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd :
 entering the straight `c'` on the arguments `split` takes out of a subject `x` is the run from the
 first block `first` of `+coerce-soft`, in a program that holds the blocks `+coerce-soft` emitted
 (`[g.bo, g'.bo)`), from registers that hold `x` as the entry need `nd` asks. -/
-def SoftEntry (lib : Lib) (g g' : Comp.Gen Map) (nd : Need) (first : Nat) (c' : Straight Map) : Prop :=
+def FallEntry (lib : Lib) (g g' : Comp.Gen Map) (nd : Need) (first : Nat) (c' : Straight Map) : Prop :=
   ∀ (σ : Type) (O : Oracle σ) (st : σ) (x : Noun) (args : List Noun) (t : Trace) (gul : Noun),
     SkaModel.split c'.need x = some args → ∃ (c : Straight Map) (R : Map (Option Noun)), HoldsN nd R x ∧
       (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k) ∧
       execEntry lib O st c' args t gul = goJ lib O c gul st R t (jmp0 first)
 
 /-- **F1 from the entry**: the straight that `+to-straight` makes of what `+coerce-soft` returns
-(`c'`, need `needToOrd nd`) runs as `FallRun` says, given its entry (`SoftEntry`). -/
+(`c'`, need `needToOrd nd`) runs as `FallRun` says, given its entry (`FallEntry`). -/
 theorem fallRun_of_entry {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need} {o first : Nat}
     {g g' : Comp.Gen Map} {c' : Straight Map} (h : coerceSoftM b rin np ned o g = some ((nd, first), g'))
     (hd : g.drop = false) (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
-    (hneed : c'.need = needToOrd nd) (E : SoftEntry lib g g' nd first c') :
+    (hneed : c'.need = needToOrd nd) (E : FallEntry lib g g' nd first c') :
     FallRun lib b (needToOrd ned) c' := by
   intro x _ h0 args ha σ O st t gul
   obtain ⟨c, R, hR, hc, he⟩ := E σ O st x args t gul ha
@@ -610,7 +610,7 @@ end Fall
 #check @softConsM_frame
 #check @split_of_fits
 #check @coerceSoftM_fall
-#check @SoftEntry
+#check @FallEntry
 #check @fallRun_of_entry
 #print axioms fallRun_of_entry
 

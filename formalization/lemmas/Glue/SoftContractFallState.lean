@@ -17,7 +17,8 @@ the state BEFORE `+coerce-soft`:
 * **`fallRun_of_start`**: `FallRun` from `drop` off, the code's need distinct and below `re`, `unproxy`
   fixing the code's need and every register from `re` on (before), and `DownRk` (after).
 * **`fallRun_finishLFCS2_treap`**: at the final pass on treaps (`finishLFCS2` at a pessimized need),
-  `FallRun` of its straight at the need of the same finish at `~`, from `DFRunEnd` (the run's end, the
+  `FallRun` of its straight at the need of the same finish at `~` (the bake of the allocated need, of shape
+  `ord`: track S10), from `DFRunEnd` (the run's end, the
   named premise of the `DefFirst` line, kind I, open) and `BakeRegs` of the bake: `drop` and `DownRk`
   by `RG` (`softDoneSt_treap`, `runLFSt_treap`), the need by `+need-ord-alloc-regs` and `bake_need`,
   `unproxy` by `DFCoEnd.unp` and `cond` kept.
@@ -319,7 +320,8 @@ section Fin
 variable {S : Type} [HoonSet S]
 
 /-- **F1 at the final pass on treaps**: the straight `finishLFCS2` makes at a pessimized need runs as
-`FallRun` says at the need of the same finish at `~` (the code's need), given the run's end
+`FallRun` says at the need of the same finish at `~` (the code's need: the bake of a need of shape `ord`,
+track S10), given the run's end
 (`DFRunEnd`, the named premise of the `DefFirst` line: here only its `unp` field, `+coerce-lazy`'s
 `re` and `cond` through `dfStages_coerce`) and `BakeRegs` of the bake. -/
 theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
@@ -329,7 +331,8 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
     (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake (some (b, np)) = some c') :
     ∃ ned : Need, (∀ c0 : Straight (Compiler.TreapMap Hoon.mugF),
         finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake Option.none = some c0 →
-        c0.need = needToOrd ned) ∧ FallRun lib b (needToOrd ned) c' := by
+        c0.need = needToOrd ned) ∧ (∃ nedF : Need, needToOrd nedF = ord ∧ ned = (bake nedF).1) ∧
+      FallRun lib b (needToOrd ned) c' := by
   have h' := h
   unfold finishLFCS2 at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
@@ -358,7 +361,8 @@ theorem fallRun_finishLFCS2_treap {lib : Lib} {env : CallEnv} {snd : Nomm → Ne
     rw [kc_softDone softEmit (fun o s => kc_softEmit o s) _ g3 g3' h4, eC]
   obtain ⟨bl, -, rfl⟩ := addOps_spec h5 d3
   obtain ⟨dB, mB⟩ := bake_need hB dF
-  refine ⟨(bake nedF).1, fun c0 h0 => ?_, fallRun_of_start hc hs d3 (nDist_of_distinct dB)
+  refine ⟨(bake nedF).1, fun c0 h0 => ?_, ⟨nedF, Comp.needOrdAllocRegs_ord ord g1.g g2 nedF h2, rfl⟩,
+    fallRun_of_start hc hs d3 (nDist_of_distinct dB)
     (fun y hy => by have := (mF y (mB y hy)).2; show y < g3'.re; omega)
     (fun y hy => ?_) D⟩
   · unfold finishLFCS2 at h0
