@@ -57,10 +57,17 @@ def plMonoB (s s' : GenSf TM) : Bool := (labsP s'.soft).all fun x => plB s.soft 
 
 def stepB (s s' : GenSf TM) (E : List (Nat × Lazy LS)) : Bool := softIB s'.g s'.soft && entsB s' E && plMonoB s s'
 
+/-- O51j's `HeadHop` with `HeadNext` (track C9u): every soft key `k` has its head at `k + 1`, and there a block
+that hops to `k` passing nothing. -/
+def headHopB (s : GenSf TM) : Bool :=
+  (Formalization.Compiler.TreapMap.tap s.soft).all fun (k, e) =>
+    e.head == k + 1 && (HoonMap.get s.g.blocks (k + 1)).any fun b => b.fin == Termin.hop (jmp0 k)
+
 abbrev Hk := Nat → GenSf TM → GenSf TM → List (Nat × Lazy LS) → Bool
 
 def hkM (mode : Nat) : Hk := fun k s s' E =>
   if mode == 0 then true
+  else if mode == 300 then headHopB s'
   else if mode == 1 || mode == 2 + k then stepB s s' E
   else if mode == 100 + k then false
   else if mode == 200 + k then (Formalization.Compiler.TreapMap.tap s.soft).isEmpty
@@ -440,5 +447,8 @@ def allH (mode : Nat) : List (Nat × Nat × Nat × List Nat) :=
 --   and `14` (`+sect`'s three re-pointed labels `EntOK`, asked by `allH 1` too) 66/104/31 (0/58/12)
 #guard (allH 111).map (·.2.2.1) = [0, 9, 5]
 #guard (allH 211).map (·.2.2.1) = [0, 6, 0]
+-- track C9u: O51j's `HeadHop` with `HeadNext` (`headHopB`) after every hooked step: NOTHING FAILS (the records with a
+-- soft entry are the non-vacuous ones, 35/76/18 at `past`, as above)
+#guard allH 300 = [(257, 257, 0, []), (171, 171, 0, []), (55, 55, 0, [])]
 
 end Formalization.SkaModel.Raw.SoftStStepCheck
