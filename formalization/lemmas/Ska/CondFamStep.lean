@@ -1,4 +1,4 @@
-import lemmas.Ska.CondFamRun
+import lemmas.Ska.CondFam
 import lemmas.Ska.RawInvCLKUJump
 import lemmas.Ska.RunFamProd
 import lemmas.Ska.DownParVRunSame
@@ -8,10 +8,9 @@ import lemmas.Ska.DownParVRunSame
 
 `CondStepOpen` (`Ska/CondFamRun.lean`) asks the fields of `KUStepsGS` at `CondFam g0 rid laz0`.  Track U13 showed it
 FALSE as quantified at `collapse` (its atom register read before it is defined) and at `same` (a standalone `+proxy`
-is in the neutral class); both are calculus changes (C11).  Here are the fields this track proves, each at the
-product with `DI` (`AndI DI (CondFam ..)`, its pre; `DI` gives `RG`, so `drop = false`, `LabLt` and the jump bound
-`JB`, read at EACH step, not frozen at the start), each in the form a second family's field takes in the product
-(`keepI_and`'s `h2`, here not reading `DI` after the step):
+is in the neutral class); both are calculus changes (C11).  Here are the fields this track proves.  Track U14 stated
+them at the product with `DI`; track U15 at `CondFam` alone, whose side clauses `rg` and `jf` (the jump part of `DI`:
+`RG`, so `drop = false`, `LabLt` and the jump bound `JB`; every goal's jump fits) are read at EACH step and kept:
 
 * **the reason after a step** (`CondWhy.step`): a step that keeps every old label's parameters and end (`SameAt`) from
   a state under `JB` keeps "no entry of `laz0` reaches `o`" at every old label (`noReach_step`, from `rFrom_below`)
@@ -127,26 +126,25 @@ section Steps
 variable {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
 
 /-- **A neutral step that writes no `cond` entry keeps `CondFam`** (track U14, aim 2; U13 7.2): the field `neutral`
-of `KUStepsGS.same` / `sameS` at the class C11 is to admit there (`NC` and `KC`, U13 7.2 item 4; `NCRh Hh m` gives
-`NC m` by `(NCRh.ncr _).1`), in the product with `DI` (the jump bound at the step's start).  The stack is kept, so
-every mark and every register of its trees stays; `cond` is kept; an old definition stays one at its label (`FreshNJ`
-keeps the parameters, `bodyKeep_ofSim` puts ops only in front); no new path from an old label (`NC.rFrom`'s
-argument, `noReach_step`). -/
+of `KUStepsGS.same` / `sameS` at C11's switch `Nr = true` (`NCRh Hh m Op true`: `NCR m` and `KC m`).  The stack is
+kept, so every mark and every register of its trees stays; `cond` is kept; an old definition stays one at its label
+(`FreshNJ` keeps the parameters, `bodyKeep_ofSim` puts ops only in front); no new path from an old label (`NC.rFrom`'s
+argument, `noReach_step`).  Track U15: at `CondFam` alone, its side clauses read before the step; `RG` after by
+`NCR`'s `RGK`, the stack's jumps fit after by `jfit_sameAt`. -/
 theorem condFam_neutral {Gs : List (GEl S (List Nat))} {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat}
-    {m : CM Map α} {D : Comp.Gen Map → Nat → Nat} {X : GenSf Map → List Nat} (hm : NC m) (hk : Comp.KC m)
+    {m : CM Map α} {D : Comp.Gen Map → Nat → Nat} {X : GenSf Map → List Nat} (hm : NCR m) (hk : Comp.KC m)
     (hr : ∀ g x g', P g → m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo) :
-    KeepI GenSf.g (AndI DI (CondFam g0 rid laz0) Gs) (fun s => P s.g) ri (liftS m) D X
-      (fun _ => CondFam g0 rid laz0 Gs) := by
-  intro s x s' p e i _
-  obtain ⟨hdi, hc⟩ := i
+    KeepI GenSf.g (CondFam g0 rid laz0 Gs) (fun s => P s.g) ri (liftS m) D X := by
+  intro s x s' p e hc _
   obtain ⟨e1, -⟩ := liftS_run e
-  have L : LabLt s.g := hdi.rg.lab
+  have L : LabLt s.g := hc.rg.lab
   have hbo := (hr s.g x s'.g p e1).2
-  have hs := (hm.fnj s.g x s'.g L e1).2.2.1
-  have hbk := (bodyKeep_ofSim hm.fnj hm.sim (fun _ => False) s.g x s'.g L e1).2
-  refine ⟨Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  have hs := (hm.1.fnj s.g x s'.g L e1).2.2.1
+  have hbk := (bodyKeep_ofSim hm.1.fnj hm.1.sim (fun _ => False) s.g x s'.g L e1).2
+  refine ⟨hm.2 s.g x s'.g hc.rg e1, fun e he j hj => jfit_sameAt (hc.jf e he j hj) hbo hs, Nat.le_trans hc.bo hbo,
+    hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
   rw [hk.keep _ _ _ e1] at h1
-  refine (hc.why hdi.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hdi.jb hs
+  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs
     (fun e he hr => Or.inl ⟨e, he, hr⟩) (fun o ho h => ?_) (fun o _ h => Or.inr (Or.inl h))
   obtain ⟨i, hi⟩ := h
   obtain ⟨b, hb, -⟩ := defSite_mem hi
@@ -156,38 +154,47 @@ theorem condFam_neutral {Gs : List (GEl S (List Nat))} {α : Type} {P : Comp.Gen
   cases hb''
   exact defAt_keep hb hb' hpar ⟨pre, hpre⟩ ⟨i, hi⟩
 
-/-- **The state bundle of the product `AndI DI CondFam` at the neutral steps that write no `cond` entry** (track U14,
-aim 2): what `KUStepsGS.sameS` (and `same` by `toKUStepsI`) asks at C11's class `NCRh Hh m ∧ KC m`; `DI`'s by
-`di_same`, `CondFam`'s by `condFam_neutral` (`keepI_and`); the soft writes keep `CondFam`, which reads the `Gen` only
-(`CondFam.ofG`); `+forl`, `+soft-ask` and the move under the flag `False`, `+soft-new` asked of no entry at `Nw = true`. -/
-theorem kuStepsIS_condFam {Hh Nw : Bool} (Gs : List (GEl S (List Nat))) :
-    KUStepsIS S Map (AndI DI (CondFam g0 rid laz0) Gs) (fun _ => []) (fun _ m => NCRh Hh m ∧ Comp.KC m) False Nw where
-  neutral := fun hb h => keepI_and (F := fun _ => Gs) ((di_same Gs).neutral (NCRh.ncr hb.1) h)
-    (fun s x s' p e i gx _ => condFam_neutral (D := noD) (X := fun _ => []) (NCRh.ncr hb.1).1 hb.2 h s x s' p e i gx)
+/-- **The state bundle of `CondFam` at the neutral steps that write no `cond` entry** (track U14, aim 2; track U15:
+at `CondFam` alone, every op class `Op`): what `KUStepsGS.sameS` (and `same` by `toKUStepsI`) asks at C11's switch
+`Nr = true` (`NCRh Hh m Op true`); the soft writes keep `CondFam`, which reads the `Gen` only (`CondFam.ofG`);
+`+forl`, `+soft-ask` and the move under the flag `False`. -/
+theorem kuStepsIS_condFam {Hh Nw : Bool} {Op : Option (Pole → Prop)} (Gs : List (GEl S (List Nat))) :
+    KUStepsIS S Map (CondFam g0 rid laz0 Gs) (fun _ => []) (fun _ m => NCRh Hh m Op true) False Nw where
+  neutral := fun hb h => condFam_neutral (NCRh.ncr hb) (ncrh_kc_iff.mp hb).2 h
   forl := fun h => h.elim
   ask := fun h => h.elim
-  new s o c hr hh i := by
-    cases Nw
-    · exact ⟨(di_same Gs).new s o c hr hh i.1, i.2.ofG rfl⟩
-    · exact (hr : False).elim
+  new _ _ _ _ _ i := i.ofG rfl
   move := fun h => h.elim
   pot := softPot_nil
 
 /-- **`brn`: the test's block keeps `CondFam`** (track U14, aim 1): the field `KUStepsGS.brn` at the mark `condPd`,
-at a goal with no tree (`gTree G = []`; the fork path emits the block at `%pick`), in the product with `DI`, at every
-pre, potential and register list.  `emit` keeps `cond` and every old block; the mark `rc` comes off the top and is
+at a goal with no tree (`gTree G = []`; the fork path emits the block at `%pick`, C11's `brn` at `Nr = true`), at
+every potential and register list.  `emit` keeps `cond` and every old block; the mark `rc` comes off the top and is
 the root register of the new top's tree at the new label (`NewWhy`); a rider's root moves from `G`'s targets to the
-new label, its entries stay. -/
+new label, its entries stay.  Track U15: at `CondFam` alone, from a pre with `TailJ` (the block's jumps are `G`'s,
+which fit, or a label with a block of no parameter), so `RG` after (`rg_emitS`), the new top's jump fits
+(`jfit_emitted`), the others stay (`JFit.fr`). -/
 theorem condFam_brn {G : CGoalL S} (hG : gTree G = []) (b : Blob) (rc : Nat) (R : List (Lazy S)) (γ : List Nat)
     (Gs : List (GEl S (List Nat))) {P : GenSf Map → Prop} {ri : List Nat} {D : Comp.Gen Map → Nat → Nat}
-    {X : GenSf Map → List Nat} :
-    KeepI GenSf.g (AndI DI (CondFam g0 rid laz0) ((G, R, pdG (some condPd) γ rc) :: Gs)) P ri
+    {X : GenSf Map → List Nat} (hP : ∀ s, P s → TailJ G b s.g) (hpar : b.par = [])
+    (hn : ∀ j ∈ getJmps b.fin, NoA j) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((G, R, pdG (some condPd) γ rc) :: Gs)) P ri
       (liftS (emit b : CM Map Nat)) D X
       (fun o => CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o), R, γ) :: Gs)) := by
-  intro s o s' _ e i _
-  obtain ⟨hdi, hc⟩ := i
+  intro s o s' p e hc _
   obtain ⟨e1, -⟩ := liftS_run e
-  obtain ⟨rfl, hg⟩ := Raw.emit_eq e1 hdi.rg.drop
+  have hge : s'.g = s.g.emitted b := ((Prod.mk.inj (Option.some.inj ((emit_apply b s.g).symm.trans e1))).2).symm
+  have hfit : ∀ j ∈ getJmps b.fin, JFit s.g j := fun j hj => by
+    rcases hP s p j hj with hg' | hg' | ⟨c, hc', hpc⟩
+    · exact hc.jf _ (List.mem_cons_self ..) j hg'
+    · rw [hc.rg.drop] at hg'; cases hg'
+    · have ha : j.args = [] := hn j hj
+      rcases j with ⟨a, t⟩
+      simp only at ha; subst ha
+      exact jfit_of_get hc.rg hc' (by rw [hpc]; rfl)
+  have R1 := rg_emitS (T := fun _ => True) (b := b) hc.rg (fun j hj => hfit j (by rw [getJmps_eq]; exact hj))
+    (fun _ _ => trivial) (fun _ j hj => hn j (by rw [getJmps_eq]; exact hj))
+  obtain ⟨rfl, hg⟩ := Raw.emit_eq e1 hc.rg.drop
   have hget : ∀ k, k < s.g.bo → HoonMap.get s'.g.blocks k = HoonMap.get s.g.blocks k := fun k hk => by
     rw [hg, HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
   have hs : ∀ k, k < s.g.bo → SameAt k s.g.blocks s'.g.blocks := fun k hk =>
@@ -198,9 +205,14 @@ theorem condFam_brn {G : CGoalL S} (hG : gTree G = []) (b : Blob) (rc : Nat) (R 
   have htop : ∀ l ∈ ofSure ⟨Need.this rc, HoonSet.empty⟩ :: R, ∀ z q, TW (treeEs l s.g.bo) z q →
       q ∈ elsV ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 s.g.bo), R, γ) :: Gs) z :=
     fun l hl z q hw => mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, hl, hw⟩))
-  refine ⟨Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  refine ⟨hge ▸ R1.1, fun e he j hj => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  · rw [hge]
+    rcases List.mem_cons.mp he with rfl | he
+    · simp only [goalJmps, List.mem_singleton] at hj; subst hj
+      exact jfit_emitted hc.rg hpar
+    · exact (hc.jf e (List.mem_cons_of_mem _ he) j hj).fr R1.2.1
   rw [hcd] at h1
-  refine (hc.why hdi.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hdi.jb hs (fun e he hr => ?_)
+  refine (hc.why hc.rg.drop k df tag h1 h2 h3).step hc.lz hc.bo hbo hc.rg.jb hs (fun e he hr => ?_)
     (fun o ho h => ?_) (fun o ho h => ?_)
   · rcases List.mem_cons.mp he with rfl | he
     · change df ∈ rc :: γ at hr
@@ -225,9 +237,9 @@ theorem condFam_brn {G : CGoalL S} (hG : gTree G = []) (b : Blob) (rc : Nat) (R 
 end Steps
 
 /-- **`DI` does not read the top's ghost** (track U14): `gFam_and` takes the ghost of its FIRST family and asks the
-second to be blind, and `CondFam` reads the marks on the top, so the product the run takes is
-`AndI (CondFam ..) DI` (`gFam_and (gFam_condFam ..) gFam_DI gBlind_DI`, at `CondFam`'s frame); the lemmas above read
-`DI` before the step only, so they plug in there with the two parts swapped. -/
+second to be blind, and `CondFam` reads the marks on the top, so a product would be
+`AndI (CondFam ..) DI`.  Track U15: no run takes it (`RunCondAt`'s start has no `DI`, and `DI`'s bundle asks `DISectF`,
+built from `RunCondAt`); `CondFam` carries the jump part of `DI` itself. -/
 theorem gBlind_DI {Γ : Type} : GBlind (S := S) (Γ := Γ) (DI (Map := Map)) := fun {g R γ γ' Gs} s h =>
   h.sub (fun z r hr => mem_elsV_cons.mpr (mem_elsV_cons.mp hr))
     (fun e he laz th hg => by
