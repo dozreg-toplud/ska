@@ -1935,6 +1935,21 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE RAW N-ARY CONTRACT WITH NO PREMISE ON A SMALLER CLASS; `rawNaryD_dirFrag` KEEPS ITS THREE PREMISES (track RN1,
+  2026-12-09 night, Fable; `reports-2026-12-09/track-RN1.md`; cee1477e .. e72194d2).  `rawNaryD_halfCalm : RawNaryD S Map
+  lib (HalfFrag lib sixCalm)` has NO hypothesis: the members of `HalfAnn` whose parked `%6` heads are calm (both
+  branches `+whole`, `passBoth = some []`: such a head never forks or leaps at a parked goal, `sixParkRuns_calm`); all
+  164 executed `%done` compiles and the 84 members are in it (executed membership only).  `NextAnn` / `HalfAnn` take
+  the admitted heads `X` as a parameter; `rawNaryD_done` is the generic core.  NOT DELETED: `SixForkPark`,
+  `SixLeapCopy`, `DirFragDone`.  WHY (first blockers): `+sect` threads a proxy the branch made through the join block
+  (`cond` at `k` goes from `(df, tag)` to `(tn, tag)`), and the class `RunOKGen` (`SemG`, `FrontsG`: quantified over `cf`
+  agreeing with the BRANCH's final `cond`) says nothing about the final program then: a redesign of `SemG` / `AgreeGA`,
+  not a lemma; phase F has no semantic proof in the tower at any goal; `SixLeapCopy`'s step (b) fails as a black-box
+  use of the rest's class and reduces to the fork.  The three premises touch NO executed real compile.  WHAT THE
+  TOP'S `hK.rawNary` ASKS BEYOND THIS (README Gaps 37; nothing of it proved): MEMBERSHIP (no theorem takes a reference
+  compile to `DirFrag` / `HalfAnn`; `DirFrag` leaves out the indirect call, the direct call with a key, soft calls, a
+  callee with a ring, hints, `%12`), THE BAKE (the classes are at the empty bake; `DOf` bakes at the bell's sock), the
+  other three n-ary fields of `hK`.  Axioms [propext, Classical.choice, Quot.sound].
 - THE PREMISE `DISectDefs` IS DELETED; `CondStepOpen.mono` PROVED (track CU7, 2026-12-09 night, Fable;
   `reports-2026-12-09/track-CU7.md`; 8b44170f .. a7da41a6).  `RunGlobals.cnt` and `UnaryDIOpen.cnt` are gone with the
   definition: the DI side runs at `dFam_keyDK` with the floor `keyDK` (commit A), the stack tie counts the stack above
