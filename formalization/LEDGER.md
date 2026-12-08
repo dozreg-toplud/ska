@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE BODY FRAME OF A STEP (`BodyKeepAt`'s step facts) (track U7, 2026-12-09, continuation of U6,
+  `reports-2026-12-09/track-U7.md`; a7619528).  STATED AND EXECUTED (scratch `track-u2/u7-frame*.lean`, a stack-aware copy
+  of `SectCountCheck` that crashes where the frame fails; too slow for a guard): every step keeps every old body up to ops
+  put in front, except `+fork` (`forkL`), which keeps it off the entries of the tree it forks (its `+insert-hop`s move
+  them); `+sect`'s `jabBlock`s change only parameters and ends.  All 346 unary and 897 n-ary runs agree; without the
+  fork exclusion 10 of 50 `MeanForkCheck` witnesses (stride 8) fail.  New `Ska/BodyKeepStep.lean`: `BK E m` (the frame
+  class, combinators, primitives), `bk_forkL`, `bk_sect`, `bodyKeep_ofSim` (a `SimM`, `FreshNJ` step keeps every old
+  body), `SimM` lemmas for `lazyBound`, `pastIfL`, `collapseHead`, `copyAll` (every `NC` constructor has one).  BLOCKER:
+  a whole-run proof needs `NC` to carry `sim : SimM m` (a calculus field; sent to C9q aim 3).  `RunCondAt` not started.
+  Axioms [propext, Quot.sound].
 - `DISoftAt` OUT: `downPar_finishLFCS2_treap` THROUGH THE PRODUCT `DI × SoftSt` (track C9p, 2026-12-09, continuation
   of C9o, `reports-2026-12-09/track-C9p.md`; 8d9cf4d8 .. 69dc6aad).  The false premise `DISoftAt` (`not_diSoftAt`) is no
   longer asked: `runEndDPV_prod` (new `Ska/DownParVSoftProd.lean`, with `kuStepsGS_prod` at `Nw = true`).  In its
