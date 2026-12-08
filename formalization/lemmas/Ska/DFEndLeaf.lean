@@ -92,7 +92,7 @@ defines nothing, reads nothing, jumps nowhere; the new top `%next bunt` holds on
 target of the old goal (a `%done` goal has no rider, `DFBare.bare`) and whose entries stay.  What is left is `drop`:
 the entries of the old goal's tree (none at `%pick` and `%done`: `tailRun_bombNN`). -/
 theorem tailRun_bomb {Γ : Type} [GMark Γ] (miss : Option Nat) {G : CGoalL S} {R : List (Lazy S)} {γ : Γ}
-    {Gs : List (GEl S Γ)} {s : GenSf Map} (B : DFBare ((G, R, γ) :: Gs) s)
+    {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DFG ((G, R, γ) :: Gs) s) (B : DFBare ((G, R, γ) :: Gs) s)
     (hdrop : ∀ x q, TW (gTree G) x q → x ∉ gTgts G →
       TW (elEs ((CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) : GEl S Γ)) x q ∨
       (∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ¬ RFrom s.g.blocks t x) ∨
@@ -106,13 +106,8 @@ theorem tailRun_bomb {Γ : Type} [GMark Γ] (miss : Option Nat) {G : CGoalL S} {
     · cases h
     · obtain ⟨op, hop, -⟩ := mem_defsOf.mp h
       cases hop
-  refine ⟨fun d hd => absurd hd (hnd d), fun d hd => absurd hd (hnd d), fun z hz => ?_, fun q hq => ?_,
-    fun j hj => ?_, hdrop⟩
-  · exfalso
-    obtain ⟨-, h | ⟨-, hf⟩⟩ := hz
-    · exact not_opsRF_of_reads _ (fun op hop => by cases hop) z h
-    · simp [finRegs] at hf
-  · refine Or.inl ?_
+  have hreg : ∀ q, TW (elEs ((CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) : GEl S Γ)) s.g.bo q →
+      ∃ x, TW (elEs ((G, R, γ) : GEl S Γ)) x q := fun q hq => by
     rcases tw_elEs_iff.mp hq with h | ⟨l, hl, ⟨-, hq'⟩ | hq'⟩
     · exact absurd h tw_bunt_nil
     · cases hG : G with
@@ -125,15 +120,22 @@ theorem tailRun_bomb {Γ : Type} [GMark Γ] (miss : Option Nat) {G : CGoalL S} {
       | pick y n =>
         exact ⟨y.there, tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inl ⟨List.mem_cons_self .., hq'⟩⟩)⟩
     · exact ⟨_, tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inr hq'⟩)⟩
+  refine ⟨fun d hd => absurd hd (hnd d), fun d hd => absurd hd (hnd d), fun z hz => ?_, fun q hq => Or.inl (hreg q hq),
+    fun j hj => ?_, hdrop, tailHeld_of D (fun d hd => absurd hd (hnd d)) hreg⟩
+  · exfalso
+    obtain ⟨-, h | ⟨-, hf⟩⟩ := hz
+    · exact not_opsRF_of_reads _ (fun op hop => by cases hop) z h
+    · simp [finRegs] at hf
   · simp [getJmps] at hj
 
 /-- **`TailRun` of a bomb block at a goal that is no `%next`, from the family** (track DF3; was part of the premise
 `LeafRun`): the goal has no tree, so nothing is dropped. -/
 theorem tailRun_bombNN {Γ : Type} [GMark Γ] (miss : Option Nat) {G : CGoalL S} {R : List (Lazy S)} {γ : Γ}
-    {Gs : List (GEl S Γ)} {s : GenSf Map} (B : DFBare ((G, R, γ) :: Gs) s) (hG : ∀ laz th, G ≠ CGoalL.next laz th) :
+    {Gs : List (GEl S Γ)} {s : GenSf Map} (D : DFG ((G, R, γ) :: Gs) s) (B : DFBare ((G, R, γ) :: Gs) s)
+    (hG : ∀ laz th, G ≠ CGoalL.next laz th) :
     TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
       ⟨[], [], Termin.bom miss⟩ :=
-  tailRun_bomb miss B fun x q hq _ => by
+  tailRun_bomb miss D B fun x q hq _ => by
     exfalso
     obtain ⟨p, hp, -⟩ := hq
     cases G with
@@ -173,7 +175,16 @@ theorem tailRun_imm [MapKeys Map] {Γ : Type} [GMark Γ] (k : Noun) {R : List (L
   have hU : Untouched (⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ : GenSf Map) s.g.re :=
     ⟨hnk, fun r w l hc => Nat.ne_of_lt (St.cond r w l hc), fun x b hb hrf =>
       Nat.lt_irrefl _ (St.ment x b s.g.re hb (Or.inl hrf))⟩
-  refine ⟨fun d hd => ?_, fun d hd => ?_, fun z hz => ?_, fun q hq => ?_, fun j hj => ?_, fun x q hq => ?_⟩
+  have hno : ∀ q, ¬ TW (elEs ((CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), ([] : List (Lazy S)), γ) : GEl S Γ))
+      s.g.bo q := fun q hq => by
+    rcases tw_elEs_iff.mp hq with h | ⟨l, hl, -⟩
+    · exact tw_bunt_nil h
+    · cases hl
+  refine ⟨fun d hd => ?_, fun d hd => ?_, fun z hz => ?_, fun q hq => ?_, fun j hj => ?_, fun x q hq => ?_,
+    fun a ha z hz => ⟨fun h => ?_, hno z⟩⟩
+  rotate_right
+  · rw [hdefs z h] at hz
+    exact Nat.lt_irrefl _ (D.hold a ha _ hz).1
   · rw [hdefs d hd]; exact hU.noLive
   · rw [hdefs d hd]; exact ⟨Nat.lt_succ_self _, hnk⟩
   · exfalso
@@ -378,12 +389,12 @@ theorem dfGS_hleaf [MapKeys Map] {Γ : Type} [GMark Γ]
     · subst hax
       cases goal with
       | next laz th =>
-        exact dfGS_leafBomb env sup _ region R γ Gs s (tailRun_bomb _ B fun x q hq hx =>
+        exact dfGS_leafBomb env sup _ region R γ Gs s (tailRun_bomb _ D B fun x q hq hx =>
           L.bomb rfl laz th rfl x q hq (fun h => hx (by rw [h]; exact List.mem_singleton_self _))) x s' e D St B
       | pick y n =>
-        exact dfGS_leafBomb env sup _ region R γ Gs s (tailRun_bombNN _ B fun _ _ h => by cases h) x s' e D St B
+        exact dfGS_leafBomb env sup _ region R γ Gs s (tailRun_bombNN _ D B fun _ _ h => by cases h) x s' e D St B
       | done =>
-        exact dfGS_leafBomb env sup _ region R γ Gs s (tailRun_bombNN _ B fun _ _ h => by cases h) x s' e D St B
+        exact dfGS_leafBomb env sup _ region R γ Gs s (tailRun_bombNN _ D B fun _ _ h => by cases h) x s' e D St B
     · obtain ⟨hR, hss⟩ := simpleRun_of D B
       exact dfGS_leafAxis env sup ax goal region R γ Gs hax hg s x s' e D St hR hss
   · cases goal with
@@ -392,7 +403,7 @@ theorem dfGS_hleaf [MapKeys Map] {Γ : Type} [GMark Γ]
     | pick y n =>
       obtain ⟨h0, h1⟩ := L.pick k y n rfl rfl
       exact dfGS_leafPick env sup k y n region R γ Gs s x s' e D St B h0 h1
-        fun _ _ => tailRun_bombNN _ B fun _ _ h => by cases h
+        fun _ _ => tailRun_bombNN _ D B fun _ _ h => by cases h
 
 #check @LeafRun
 #check @dfGS_hleaf
