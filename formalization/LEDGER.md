@@ -1935,6 +1935,23 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE FAMILY `CondFam` TESTED AFTER EVERY STEP AND SIMPLIFIED; `hopJoin` PROVED (track CU4, 2026-12-09 day, Fable;
+  `reports-2026-12-09/track-CU4.md`; 11c690c3 .. 30d1f506).  THE TEST (794 adversarial `enumF` variants at `sndD`, every
+  4th corpus record, `enumF` at `sndS`, the unary tables, 800 random terms of depth 4 with constants under `%pick`):
+  the family holds with 0 failures WITHOUT the pending reason and without any mark, when `+collapse-lazy-atom` and the
+  block that takes its atom (`+forl`'s, `%4`'s) count as ONE step; with a check between them
+  `[7 [3 [0 1]] [6 [0 1] [0 2] [0 3]]]` fails (kept guard `checks/Ska/SectCondOrph.lean`); without the orphan 215 of 794
+  fail.  A soft reason and a dead-code reason were never needed in an executed run; "every changed definition is from
+  `g0.re` on" is FALSE (an old root of the goal's need is the atom of `+collapse-lazy-atom`).  `CondWhy` has TWO reasons
+  now: defined, or a register of a need of the goal stack, at a block the run made that the goal's lazy blocks do not
+  reach; or an orphan.  The pending reason is removed (`hopJoin` and `sect` drop the two branch elements' ghosts, so
+  both fields were false at any family that reads marks; coordinator: accepted).  `KUStepsG.hopJoin` asks a goal with
+  no register at `Nr = true` (its one call site has none); `condFam_hopJoin`, `condFam_emitG` (an emit under a stack
+  whose elements regroup).  CONSEQUENCE: `collapse` alone and `fork` at `Fk = false` are false as quantified at the
+  family; they are to be replaced by composite calculus steps (CALC-COL: collapse with `forlTestO` / `%4`'s block as
+  one step; `fork` at `Fk = true`).  OPEN (both run kinds): `tail`, `leaf`, `fork`, `inc`, `collapse`, `lazyShut`,
+  `kerf`, `mede`, `sect`, `mono` (track CU5).  Axioms [propext, Classical.choice, Quot.sound].
+
 - TEN OF THE 21 FIELDS OF `CondStepOpen` PROVED (track CU3, 2026-12-09 day, Fable; `reports-2026-12-09/track-CU3.md`;
   3623a0a5 .. fde3951f): `split`, `into`, `copy`, `copyAll` (`condFam_walk`, ONE lemma for every step that walks trees
   with ops in front, over the DF line's `WalkR`; new file `Ska/CondFamWalk.lean`), `pastIf`, `lazyBound`, `past`
