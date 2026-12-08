@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DISoftAt` IS FALSE AS STATED; THE RUN END OVER ANY FAMILY PROJECTING TO `DI` (track C9m, 2026-12-08, continuation
+  of C9l, `reports-2026-12-08/track-C9m.md`; 6e0bd581 .. 7073320e).  `not_diSoftAt` (Lean, a hand state: no block,
+  `bo = 2`, empty soft map, one bond entry at label 0: `DI`, `LL` hold, `SoftAt` needs labels `>= 1`): so
+  `downPar_finishLFCS2_treap` was vacuous until the premise is replaced (an internal lemma: the top unchanged).
+  `DIFam` (laws, a projection to `DI`, the start at `gen0`): `di_runEnd`, `runSoftKeyR_of`, `runEndDPV_of` over it,
+  old statements at `diFam_DI`.  New `Ska/DownParVSoftSt.lean`: `SoftSt` (`SoftI`; every stack entry `>= 1`, `< bo`,
+  no `plain` / `last`), `gFam_softSt`, `gBlind_softSt`, `diFam_soft`, `softAt_of`, the `SoftSt` halves at the neutral
+  steps, hop, tail, `+split`, `+into`, `+copy`, drop (`softSt_keepLift`).  BLOCKED, proved: `not_kuStepsIS_softSt`
+  (`KUStepsIS.new` accepts any entry, so no bundle of a `SoftI` family exists; `meanBond` likewise; `DFG` too,
+  `not_dfSt_softNew`): a pre at `+soft-new` (`NewAt`, `Ska/RawStCall.lean`) and at `meanBond` is next.  No calculus
+  statement changed.  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG` THROUGH `+into`; `+mede` UNDER ONE PREMISE, FALSE AT 68 OF 2438 (track O51h, 2026-12-08, continuation of
   O51g, `reports-2026-12-08/track-O51h.md`; d0bf2420 .. 80113710).  `Ska/DFEndStep.lean`: `WalkR` (`MergeR` with
   fresh-register writes and reads checked only where first; `MergeR.toWalkR`; O51g's `NodeMR` / `mr_walk*` restated
