@@ -1935,6 +1935,19 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- AT THE UNARY RUN FOUR FIELDS OF `CondStepOpen` ASK NOTHING, `leaf` IS PROVED BUT AT THE FOLDED `%pick` TEST (track CU8,
+  2026-12-09 night, Fable; `reports-2026-12-09/track-CU8.md`; 28f391ce .. 38379b7e).  NO premise deleted yet
+  (`UnaryDIOpen`, `RunGlobals.rc` stand).  `CondStepOpen` has a parameter `E` (the run's state fact); `runCondAt_runKH`
+  takes it at `E = fun s => ¬ SoftNE s` (a weaker premise).  There `kerf`, `lazyShut`, `mede` (`condFam_kerfE`,
+  `condFam_lazyShutE`, `condFam_medeE`) and `fork` (`condFam_forkE`, CF1's `condFam_fork` wired: `KUStepsG.forkK` hands
+  the state before `re`) ask nothing, and `leaf` is the theorem `condFam_leaf` except at the pure answers of `%1 0` /
+  `%1 1` at a goal `%pick` with riders (FALSE as quantified there: the riders' roots sit at both targets, the answer
+  keeps one).  Calculus: CALC-MS, a parameter `Ms` on `KUStepsG` / `KUStepsGS`, the fields in `MsAt` form (the old
+  ones at `Ms = none`).  NEW CLAUSES: `CondFam.re` (`g0.re ≤ s.g.re`); `CondWhy`'s tree reason carries `g0.re ≤ df`.
+  EXECUTED, NOT ADDED (0 failures of 3200 runs, 337 with a rider at a `%pick`): both targets of every `%pick` goal of
+  the stack are labels the run made, with a block, that no entry of the run's goal tree reaches.  STILL ASKED AT THE
+  UNARY RUN (4): `leaf` (those answers), `colForl`, `colInc`, `sect`; at the n-ary run all eight (the four above only
+  where the soft map is not empty).  Track CU9.  Axioms [propext, Classical.choice, Quot.sound].
 - `condFam_fork` PROVED: `re` AND `+fork` (`+insert-hop`) KEEP THE COND FAMILY (track CF1, 2026-12-09 night, Fable;
   `reports-2026-12-09/track-CF1.md`; b8b04cc3; new file `Ska/CondFamFork.lean`).  The statement is the field `fork` of
   `CondStepOpen` with FOUR hypotheses in place of its `GXl`: `g0.re ≤ rc`, `rc` defined in no block, in no tree of the
