@@ -679,6 +679,95 @@ theorem sixOther_fresh {goal : CGoalL S} {region : List Nat} {g g' : Gen Map} {n
 
 end six
 
+/-- **A run at a sure goal, `+past`, a run at a sure tree, `+copy`** (`%cons` at `%pick`, `%5`, the
+calls): every label fresh above `b`. -/
+theorem binSurePL (cod : Bell → Option Bool) {m : CM Map (NextL S)} {rp : CGoalL S → List Nat → CM Map (NextL S)}
+    {p nm : Nomm} (hp : RunPL p rp) (jp : RunJO rp) {s' : Sure S} {region : List Nat} {P : Nat → Place} {b : Nat}
+    {g0 g' : Gen Map} {nex : NextL S} {goal : CGoalL S} (hb : b ≤ g0.bo) (hsix : sixCount p ≠ 0 → sixCount nm ≠ 0)
+    (hm : ∀ nex2 g1, m g0 = some (nex2, g1) → g0.bo ≤ g1.bo ∧ FreshIn nex2.laz g0.bo g1.bo ∧
+      (nex2.laz.fork ≠ [] → sixCount nm ≠ 0))
+    (e : (do
+      let nex2 ← m
+      let nex2 ← pastL cod nex2 p region
+      let nex1 ← rp (CGoalL.next (ofSure s') nex2.th) region
+      copyL nex1 nex2.laz : CM Map (NextL S)) g0 = some (nex, g')) : PostPL P b goal nm nex.laz := by
+  obtain ⟨nex2, g1, e1, nd, pl, prov, rf⟩ := binPL cod hp jp (P1 := P) (lp := ofSure s') (fun nex2 g1 e1 => by
+      obtain ⟨k, F, -⟩ := hm nex2 g1 e1
+      refine ⟨k, F.1, labsLt_iff.mpr fun x hx => (F.2 x hx).2,
+        fun z hz h => absurd h (Nat.not_lt.mpr (F.2 _ (mem_labsOf_of_places hz)).1), fun _ x hx => (F.2 x ?_).1⟩
+      rcases nex2 with ⟨⟨_, _, _⟩, _⟩
+      rw [labsOf_mk]; exact List.mem_append_right _ hx)
+    (by rw [labsOf_ofSure]; exact List.nodup_nil) (labsLt_ofSure _ _) (placed_ofSure _ _)
+    (fun h => absurd (fork_ofSure _) h) e
+  obtain ⟨k1, F, rfm⟩ := hm nex2 g1 e1
+  refine ⟨nd, fun z hz h => pl z hz (Nat.lt_of_lt_of_le h hb), fun x hx h => ?_, fun hf => ?_⟩
+  · rcases prov x hx (Nat.lt_of_lt_of_le h hb) with h' | h'
+    · rw [labsOf_ofSure] at h'; exact absurd h' List.not_mem_nil
+    · have := (F.2 x h').1; omega
+  · rcases rf hf with h | h | h
+    · exact absurd (fork_ofSure _) h
+    · exact Or.inr (hsix h)
+    · exact Or.inr (rfm h)
+
+/-- What `binSurePL` asks of a run at a sure goal. -/
+theorem sureRun_hm {rq : CGoalL S → List Nat → CM Map (NextL S)} {q nm : Nomm} (hq : RunPL q rq) (jq : RunJO rq)
+    (hsix : sixCount q ≠ 0 → sixCount nm ≠ 0) {s : Sure S} {th : Jmp} {region : List Nat} {g0 : Gen Map} :
+    ∀ nex2 g1, rq (CGoalL.next (ofSure s) th) region g0 = some (nex2, g1) → g0.bo ≤ g1.bo ∧
+      FreshIn nex2.laz g0.bo g1.bo ∧ (nex2.laz.fork ≠ [] → sixCount nm ≠ 0) := fun nex2 g1 e => by
+  obtain ⟨n, f, r⟩ := hq.sure e
+  obtain ⟨k, lt⟩ := (jq.sureL s th region (P := fun _ => True)).app trivial e
+  exact ⟨k, ⟨n, fun x hx => ⟨f x hx, labsLt_iff.mp lt x hx⟩⟩, fun h => hsix (r h)⟩
+
+/-- **`%6` at a `%next` goal without a root fork**, by fuel: `+leap`'s rest and `copyAll` (the `bys` at
+their goal places), `+kerf`, the two arms. -/
+theorem sixNextLC_PL (PS : PlaceSteps S Map) (cod : Bell → Option Bool) {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)}
+    {p q r : Nomm} (hp : RunPL p rp) (jp : RunJO rp) (hq : RunPL q rq) (jq : RunJO rq) (hr : RunPL r rr)
+    (jr : RunJO rr) (hc : hinted cod p = some false) {nm : Nomm} (hnm : sixCount nm ≠ 0) :
+    ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (P : Nat → Place) (g g' : Gen Map) (nex : NextL S),
+      laz.fork = [] → GoalPL P g.bo (CGoalL.next laz th) →
+      sixNextLC cod rp rq rr p q r fuel laz th region g = some (nex, g') → PostPL P g.bo (CGoalL.next laz th) nm nex.laz
+  | 0, laz, th, region, P, g, g', nex, hf, hG, e => by rw [sixNextLC] at e; cases e
+  | fuel + 1, laz, th, region, P, g, g', nex, hf, hG, e => by
+    rw [sixNextLC] at e
+    obtain ⟨hnd, hlt, hP⟩ := hG
+    rcases hl : leap laz q r with _ | _ | ⟨rest, bys⟩
+    · rw [hl] at e; cases e
+    · rw [hl] at e
+      dsimp only at e
+      split at e
+      · split at e
+        · obtain ⟨⟨out, pro⟩, g1, e1, f1⟩ := bind_some e
+          have k1 := bo_of (fb_kerf fun _ _ => trivial) e1
+          have R := sixNextLC_PL PS cod hp jp hq jq hr jr hc hnm fuel _ (jmp0 out) region (fun _ => ([], 0, 0)) g1 g' nex
+            (fork_ofSure _) ⟨by rw [labsOf_ofSure]; exact List.nodup_nil, labsLt_ofSure _ _, placed_ofSure _ _⟩ f1
+          exact postPL_fresh R.nd (fun x hx => Nat.le_trans k1 (R.fresh (by simp [goalLabs, labsOf_ofSure]) x hx))
+            (fun _ => Or.inr hnm)
+        · have F := forkC_fresh cod hp jp hq jq hr jr hc PS hf e
+          exact postPL_fresh F.1 (fun x hx => (F.2 x hx).1) (fun _ => Or.inr hnm)
+      · have F := simpleC_fresh cod hp jp hq jq hr jr hc e
+        exact postPL_fresh F.1 (fun x hx => (F.2 x hx).1) (fun _ => Or.inr hnm)
+    · rw [hl] at e
+      dsimp only at e
+      obtain ⟨nex', g1, e1, f1⟩ := bind_some e
+      obtain ⟨LP, LN, LF⟩ := PS.leap hl
+      have hlab := Raw.leap_lab (Q := fun n => n ∈ labsOf laz) hl (fun e he => List.mem_map_of_mem he)
+      have hlt' := Raw.leap_lab (Q := fun n => n < g.bo) hl hlt
+      have R := sixNextLC_PL PS cod hp jp hq jq hr jr hc hnm fuel rest th region P g g1 nex' (LF hf)
+        ⟨(LN hnd).1, hlt'.1, (LP P hP).1⟩ e1
+      obtain ⟨P', hP', hP'e⟩ := placed_extend P (· < g.bo) R.nd R.pl
+      have hb : ∀ b ∈ bys, PlacedL P' [] b ∧ (labsOf b).Nodup := fun b hb => ⟨fun z hz => by
+        obtain ⟨e, he, he'⟩ := List.mem_map.mp (mem_labsOf_of_places hz)
+        have h1 : z.1 < g.bo := he' ▸ hlt'.2 b hb e he
+        rw [hP'e _ h1]; exact (LP P hP).2 b hb z hz, (LN hnd).2 b hb⟩
+      obtain ⟨nd, pl, lab⟩ := copyAll_place nex' bys f1 hP' R.nd hb
+      refine ⟨nd, fun z hz h => by rw [← hP'e _ h]; exact pl z hz, fun x hx h => ?_, fun _ => Or.inr hnm⟩
+      rcases lab x hx with h' | ⟨b, hb', h'⟩
+      · exact R.prov x h' h |> fun h'' => by
+          obtain ⟨e, he, rfl⟩ := List.mem_map.mp h''; exact hlab.1 e he
+      · obtain ⟨e, he, rfl⟩ := List.mem_map.mp h'; exact hlab.2 b hb' e he
+
+#check @binSurePL
+#check @sixNextLC_PL
 #check @forkC_fresh
 #check @simpleC_fresh
 #check @sixOther_fresh
