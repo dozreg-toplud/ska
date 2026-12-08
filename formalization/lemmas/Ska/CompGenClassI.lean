@@ -231,8 +231,8 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       ∀ x y, spl.K x y = none → ¬ FitsS (parkedHalf pk hed) x := by
     rw [← eH0]
     have n0hh : g0.bo ∉ (entries hed).map Prod.fst := fun h => by rcases lhm _ h with h | h <;> omega
-    cases spl with
-    | given =>
+    by_cases hg : spl = ConsWay.given
+    · subst hg
       obtain ⟨rfl, u, hu, tu, gh, rfl, rfl, rfl⟩ := W
       refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_,
         fun x y hk => by simp [ConsWay.K, consK] at hk⟩
@@ -240,48 +240,12 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
         exact ⟨R, rfl, gh.holds hx hy, fun _ _ _ => rfl⟩
       · obtain rfl : C x y = z := Option.some.inj hk
         exact ⟨fun _ => (gh.fits x y).2, fun _ => (gh.fits x y).1⟩
-    | edit a =>
-      -- the block of `+into` at `g0.bo`: both parts and the copy keep it, unproxying fixes it
-      obtain ⟨u, hu, tu, rfl, rfl, rfl, hi⟩ := W
-      have bS0 := bSg (fun e => by cases e)
-      obtain ⟨-, -, E, bS1, -, -, Fe, SP⟩ := into_okK hi
-      have dist : Distinct u.ned := by simpa only [ofSure, sure_mk] using G.goal.dist
-      have sreg : ∀ y, NMem u.ned y → y < g0.re := fun y hy =>
-        G.goal.sregs y (by simpa only [ofSure, sure_mk] using hy)
-      obtain ⟨-, -, -, F, B⟩ := SP dist sreg
-      have n0p : g0.bo ∉ (entries np.laz).map Prod.fst := fun h => by rcases lpm _ h with h | h | h <;> omega
-      have n0q : g0.bo ∉ (entries nq.laz).map Prod.fst := fun h => by rcases lqm _ h with h | h <;> omega
-      have n0x : g0.bo ∉ (entries nex.laz).map Prod.fst := nexAt _ n0p n0q
-      have pc0 : PC g0.bo = [] := pcz g0.bo (by omega) n0p n0q
-      have b10 : HoonMap.get g1.blocks g0.bo = HoonMap.get gS0.blocks g0.bo := by
-        rw [PPC.get, ci_emitted_ne _ _ (by omega : g0.bo ≠ g3.bo), Fp.keep g0.bo (by omega) n0hh,
-          Fq.keep g0.bo (by omega) (by simp [entries_ofSure]), pc0, eB0 g0.bo (by omega)]
-        cases HoonMap.get gS0.blocks g0.bo <;> simp [preBody]
-      have KA := (keepsA_into (P := fun r => HoonMap.get g0.cond r = Option.none) G.drop
-        ⟨fun r hr => G.nc r (by simpa only [ofSure, sure_mk] using hr), jmpIn_nil G.ta⟩
-        (fun r hr => condBelow_none G.cb hr) hi).1
-      have KB := (keeps_into G.drop ⟨fun r hr => sreg r hr, jmpIn_nil G.ta⟩ hi).1
-      have fix := fix_of_keeps (g0 := g0) (gs := g0) rfl KA KB
-      refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_, fun x y hk hf => ?_⟩
-      · have hc0 : HoonMap.get c.blocks g0.bo = HoonMap.get gS0.blocks g0.bo := by
-          rw [hc g0.bo (Nat.le_refl _) (by omega) n0x, b10]
-          exact fix cf (fun k hk => by rw [hcf k (by omega), c01 k (by omega)]) g0.bo (Nat.le_refl _) (by omega)
-        obtain ⟨R', hl, k, ej⟩ := B G.drop c (fun o h0 h1 => by
-          have e : o = g0.bo := by omega
-          rw [e]; exact hc0) lib σ O st' t R y x z gul hk hy hx
-        exact ⟨R', ej, hl, fun w hw hlt => k w (Or.inl ⟨hw, by rw [eR0]; exact hlt⟩)⟩
-      · have := F y x z hk
-        exact ⟨fun h => ⟨(this.mp h).2, (this.mp h).1⟩, fun h => this.mpr ⟨h.2, h.1⟩⟩
-      · have := Fe y x hf
-        rw [show edit? a y x = Option.none from hk] at this
-        cases this
-    | split =>
-      have WS : ConsSplitAt L th g0 hed0 tel gS0 := W
-      have bS0 := bSg (fun e => by cases e)
+    · have WS : ConsSplitAt spl L th g0 hed0 tel gS0 := (consHow_way hg).mp W
+      have bS0 := bSg hg
       have bS1 := WS.boS
       -- the split's root
       obtain ⟨hdj, hreg0⟩ := ci_es G.goal
-      obtain ⟨PS, PPS, -, SA⟩ := SplitOKL.runAt WS.sp.toL hdj hreg0
+      obtain ⟨PS, PPS, -, SA⟩ := SplitOKD.runAt WS.sp hdj hreg0
       have n0h : g0.bo ∉ (entries hed0).map Prod.fst := fun h => by
         obtain ⟨e, he, e1⟩ := List.mem_map.mp h; have := ltLm _ (lab0 e he); omega
       have n0t : g0.bo ∉ (entries tel).map Prod.fst := fun h => by have := ltm _ h; omega
@@ -294,7 +258,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       have aTs : atL ((g0.bo, tel) :: entries tel) g0.bo = [tel.sure] := by rw [ci_atL_self, cj_atL_nil n0t]
       have S0 := SA g0.bo
       rw [aE, aH, aTs] at S0
-      obtain ⟨Sfit, -, -, Srun⟩ := S0
+      obtain ⟨Sfit, -, Srun⟩ := S0
       have P00 := WS.sp
       obtain ⟨P0, PP0, -, A0⟩ := P00
       have eP : PS g0.bo = P0 g0.bo := ch_pref_uniq PPS PP0 WS.eo
@@ -316,23 +280,23 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
         rw [PPC.get, ci_emitted_ne _ _ (by omega : g0.bo ≠ g3.bo), Fp.keep g0.bo (by omega) n0hh,
           Fq.keep g0.bo (by omega) n0t, eB0 g0.bo (by omega), PPS.get, WS.eo, pc0]
         simp [preBody]
-      refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_,
-        fun x y hk => by simp [ConsWay.K, consK] at hk⟩
-      · obtain rfl : C x y = z := Option.some.inj hk
-        have hb : HoonMap.get c.blocks g0.bo = some ⟨[], PS g0.bo, Termin.hop th⟩ := by
+      refine ⟨fun cf hcf c hc σ O gul st' t R x y z hk hx hy => ?_, fun x y z hk => ?_, WS.kn⟩
+      · have hb : HoonMap.get c.blocks g0.bo = some ⟨[], PS g0.bo, Termin.hop th⟩ := by
           rw [hc g0.bo (Nat.le_refl _) (by omega) n0x, b10]
           simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.append_nil, fixO cf hcf _ regsS,
             renFin, renJmp_nil _ G.ta]
-        obtain ⟨R', r, hL, k⟩ := Srun lib σ O c gul st' t R x y
+        obtain ⟨R', r, hL, k⟩ := Srun lib σ O c gul st' t R x y z hk
           (fun H hH => by rw [List.mem_singleton.mp hH]; exact hx) (fun T hT => by rw [List.mem_singleton.mp hT]; exact hy)
         have e4 := r [] (Termin.hop th)
         simp only [List.append_nil] at e4
         refine ⟨R', ?_, hL _ (List.mem_singleton_self _),
-          fun z hz _ => k z (fun L' hL' => by rw [List.mem_singleton.mp hL']; exact hz)⟩
-        show goJ lib O c gul st' R t (jmp0 g0.bo) = _
+          fun z hz hlt => k z (fun L' hL' => by rw [List.mem_singleton.mp hL']; exact hz) (fun _ => by
+            rcases hlt with h | h
+            · exact Or.inl h
+            · exact Or.inr (Or.inl (by rw [eR0]; exact h)))⟩
+        rw [consJq_way hg]
         rw [goJ_jmp0 R t g0.bo _ hb, e4, execBlob_hop]
-      · obtain rfl : C x y = z := Option.some.inj hk
-        have := Sfit x y
+      · have := Sfit x y z hk
         simp only [List.mem_singleton, forall_eq] at this
         exact this
   -- the parts' fresh labels: the block in `g1` is the copy's ops then the part's

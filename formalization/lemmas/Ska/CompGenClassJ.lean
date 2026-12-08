@@ -27,7 +27,13 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- **The cons's state-level fronts from the parts'.** -/
 theorem frontsSG_consG : FrontsSGConsOf S Map := by
-  intro L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq FSq Fp Gp Np Rp FSp
+  intro spl L th runp runq region g0 g1 nex hed tel gS g2 g3 nq np Qq Qp CA G Fq Gq Nq Rq FSq Fp Gp Np Rp FSp
+  by_cases hg : spl = ConsWay.given
+  · subst hg
+    obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given
+    intro a ha
+    obtain ⟨e, he, -⟩ := List.mem_map.mp ha
+    rw [entries_ofSure] at he; cases he
   have Pq := premG_tel CA G
   have Pp := premG_hed CA G Fq Gq
   have d3 : g3.drop = false := Fp.drop.trans (Fq.drop.trans CA.dS)
@@ -48,15 +54,15 @@ theorem frontsSG_consG : FrontsSGConsOf S Map := by
     rcases List.mem_cons.mp he with rfl | he
     · exact ⟨G.goal.dist, G.goal.sregs⟩
     · exact G.goal.eregs e he
-  obtain ⟨PS, PPS, -, SA⟩ := SplitOKL.runAt CA.split.sp.toL hdj hreg0
-  have P00 := CA.split.sp
+  obtain ⟨PS, PPS, -, SA⟩ := SplitOKD.runAt (CA.split hg).sp hdj hreg0
+  have P00 := (CA.split hg).sp
   obtain ⟨P0, PP0, -, A0⟩ := P00
   -- the ranges
   have r0 := CA.reS
   have r1 := Fq.re
   have r2 := Fp.re
   have r3 : g3.re ≤ g1.re := by have := PPC.re; simpa only [emitted_re] using this
-  have bS := CA.split.boS
+  have bS := (CA.split hg).boS
   have b2 := Fq.bo
   have b3 := Fp.bo
   have cd1 : g1.cond = g3.cond := PPC.cond
@@ -88,7 +94,9 @@ theorem frontsSG_consG : FrontsSGConsOf S Map := by
   have eGs : atL ((g3.bo, nq.laz) :: entries nq.laz) e.1 = atL (entries nq.laz) e.1 := atL_cons_ne hk3
   have eMs : atL ((g3.bo, nex.laz) :: entries nex.laz) e.1 = atL (entries nex.laz) e.1 := atL_cons_ne hk3
   -- the split at the label
-  obtain ⟨Sfit, Sreg1, Sreg2, Srun⟩ := SA e.1
+  obtain ⟨Sfit, -, Srun⟩ := SA e.1
+  have Sreg1 := (CA.split hg).sp.regH e.1
+  have Sreg2 := (CA.split hg).sp.regT e.1
   rw [eEs, eHs, eTs] at Sfit Srun
   rw [eEs, eHs] at Sreg1
   rw [eEs, eTs] at Sreg2
@@ -199,7 +207,12 @@ theorem frontsSG_consG : FrontsSGConsOf S Map := by
     rw [hcf k (by omega), cd1, c32 k hk]
   rw [List.map_append, List.map_append, List.map_append, renC, renS, ← List.append_assoc, ← List.append_assoc]
   exact frontSG_consG (hfp cf hcf3) (hfq cf hcf2) r0 r1 r2 r3 Fp.dreg Fq.dreg hLh hLt hht
-    (fun M hM r hr => (Creg M hM).2 r hr) Cfit Crun Sfit Srun
+    (fun M hM r hr => (Creg M hM).2 r hr) Cfit Crun Sfit (fun lib σ O c gul st' t R x y z hk hx hy => by
+      obtain ⟨R', r, h, k⟩ := Srun lib σ O c gul st' t R x y z hk hx hy
+      refine ⟨R', r, h, fun w h1 h2 => k w h1 fun _ => ?_⟩
+      rcases h2 with h2 | h2
+      · exact Or.inl (by simpa only [emitted_re] using h2)
+      · exact Or.inr (Or.inl h2))
 
 end Comp
 end SkaModel

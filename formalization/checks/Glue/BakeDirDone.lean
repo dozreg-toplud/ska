@@ -100,4 +100,88 @@ def outs := rowsB21.filter (!·.1)
 #guard ((dirW.filter fun (e, nm) => halfAnnW e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnW e nm).length) =
   (164, 84)
 
+/-! ## Track B22: the parked head the tower takes next
+
+`TenShapeG7` is proved (track B22), so a parked head of `consShape` or `tenShape` is in `NextG7` at
+every goal.  The one nomm outside `HalfAnn` parks `[7 [[0 29] [0 1]] [7 [10 [6 [0 120]] [0 2]] [7 [0 1]
+[4 [0 6]]]]]`: its `%7` chain runs `[4 [0 6]]` FIRST, at the parked goal (an entry), and the rest at
+that run's results, which have no entry (`%4` runs its part at a fresh register).  So the widening
+it needs is narrower than `Frag0` at every goal: a head of `consShape` or `tenShape`, or a `%7` over
+a run with entry-free results that starts with a `%4` at the parked goal (`entFree4`); its proof
+needs `%4` at a flat goal (the open `ClosedSN4`, at flat goals only) and nothing else. -/
+
+/-- A run at a flat goal whose results have no entry: a `%4` of a pure `shapeOK` nomm, or a `%7` over
+one whose first part is pure, `shapeOK`, without `%6`. -/
+def entFree4 : Nomm → Bool
+  | Nomm.n4 x => x.pure && shapeOK x
+  | Nomm.n7 p q => p.pure && shapeOK p && noSix p && entFree4 q
+  | _ => false
+
+/-- The parked head: `consShape`, `tenShape` (both proved at every goal), or a `%7` over `entFree4`. -/
+def headF (nm : Nomm) : Bool :=
+  consShape nm || Glue.tenShape nm || (match nm with
+    | Nomm.n7 p q => p.pure && shapeOK p && entFree4 q
+    | _ => false)
+
+def nextAnnF (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
+    (hinted env.cod q == some true && p.pure && shapeOK p && headF p && nextAnnB env q)
+  | nm => nextAnnB env nm
+
+def halfAnnF (env : CallEnv) : Nomm → Bool
+  | Nomm.n6 c a b => halfAnnB env (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnF env a && halfAnnF env b)
+  | Nomm.cons p q => halfAnnB env (Nomm.cons p q) || nextAnnF env (Nomm.cons p q)
+  | nm => halfAnnB env nm
+
+-- the parked head of `headF`: all 164, and the 84 members
+#guard ((dirW.filter fun (e, nm) => halfAnnF e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnF e nm).length) =
+  (164, 84)
+-- the 4 records are the only `%6` over a cons in `DirFrag` whose first part's head is beyond `consShape` and `tenShape`
+#guard (dirW.filter fun (e, nm) => !halfAnnF e nm || (match nm with
+    | Nomm.n6 _ _ (Nomm.cons p _) => !(consShape p || Glue.tenShape p)
+    | _ => false)).length = 4
+
+/-! ## Track B22: where `DirFragDone` is asked, on a calling harness (the map of its aim 3)
+
+`DirFragDone` is the run fact of the class outside `HalfAnn`.  On a harness of 27,028 nomms of depth
+two over `[0 2]`, `[0 3]`, `[1 0]` and the direct call `cxY` (cons, `%7`, `%10`, `%6`), 15,365 are in
+the class with a call (`dfc`, `shapeOK`, `shapeDeep`), and 12,714 of them are outside `halfAnnF`.  By
+the first place a call sits there: in a `%6` test 4,640; in both halves of a cons 1,932; in a part of
+a `%10` 1,358; in the first part of a `%7` (run at the second part's results) 1,508; elsewhere 3,276
+(a cons whose half is a `%6` with a calling branch, e.g. `[[0 2] [6 [0 2] [0 2] CALL]]`).  Each is a
+closure of the new tower under calls that `DirFragDone` stands for. -/
+
+def bothCall : Nomm → Bool
+  | Nomm.cons p q => (ncalls p != 0 && ncalls q != 0) || bothCall p || bothCall q
+  | Nomm.n7 p q | Nomm.n5 p q | Nomm.n10 _ p q | Nomm.n2 p q _ => bothCall p || bothCall q
+  | Nomm.n3 p | Nomm.n4 p => bothCall p
+  | Nomm.n6 c a b => bothCall c || bothCall a || bothCall b
+  | _ => false
+/-- a call in the first part of a `%7` (run at the second part's results) -/
+def callInSeven : Nomm → Bool
+  | Nomm.n7 p q => ncalls p != 0 || callInSeven p || callInSeven q
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n10 _ p q | Nomm.n2 p q _ => callInSeven p || callInSeven q
+  | Nomm.n3 p | Nomm.n4 p => callInSeven p
+  | Nomm.n6 c a b => callInSeven c || callInSeven a || callInSeven b
+  | _ => false
+def callInTen : Nomm → Bool
+  | Nomm.n10 _ v q => (ncalls v != 0 || ncalls q != 0) || callInTen v || callInTen q
+  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n2 p q _ => callInTen p || callInTen q
+  | Nomm.n3 p | Nomm.n4 p => callInTen p
+  | Nomm.n6 c a b => callInTen c || callInTen a || callInTen b
+  | _ => false
+
+def cl0 : List Nomm := [Nomm.n0 2, Nomm.n0 3, Nomm.n1 (A 0), cxY]
+def cl1 : List Nomm := cl0 ++ (cl0.flatMap fun a => cl0.flatMap fun b =>
+  [Nomm.cons a b, Nomm.n7 a b, Nomm.n10 6 a b] ++ (cl0.map fun c => Nomm.n6 c a b))
+def cl2 : List Nomm := cl1 ++ (cl1.flatMap fun a => cl1.flatMap fun b => [Nomm.cons a b, Nomm.n7 a b])
+def inCls := cl2.filter fun nm => codeU (dfc cxEnv nm) == 0 && shapeOK nm && Comp.shapeDeep nm && ncalls nm != 0
+def outF := inCls.filter fun nm => !halfAnnF cxEnv nm
+def cat (nm : Nomm) : Nat :=
+  if callInTest nm then 0 else if bothCall nm then 1 else if callInTen nm then 2 else if callInSeven nm then 3 else 4
+
+-- the map
+#guard (cl2.length, inCls.length, outF.length, BakeRun.tally (outF.map cat)) =
+  (27028, 15365, 12714, [4640, 1932, 1358, 1508, 3276, 0, 0])
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck

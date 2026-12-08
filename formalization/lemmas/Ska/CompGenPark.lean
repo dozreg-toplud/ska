@@ -359,7 +359,6 @@ theorem nextGC0_tenPark (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pr
     (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) (Hv : NextGC0 (S := S) (Map := Map) lib N env P fv v) :
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
   intro sup region g0 g1 L th nex G hL h
-  obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
   obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_ten env sup (Or.inl hvp) G h
   obtain rfl := hpk hvp
   have rq := CA.rq
