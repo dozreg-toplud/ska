@@ -1935,6 +1935,24 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE FAMILY `DFG` REWORKED: `ent` IS GONE FROM `DFStepOpen` (track DF2, 2026-12-09 day, Fable, with four helper
+  subagents for the file-by-file repair; `reports-2026-12-09/track-DF2.md`; 307b1f31, 704cbf1f).  `DFOrph` asks its claim
+  at every target of an UNMARKED element (ghost class `GMark`; `Pm` marks the pending element of `+fork` / `+fork-sure`
+  and the parked goal of a `%6`), and a pending key is live only at a target of a marked `%next` element.  `DFG` has
+  two new clauses: `apart` (of two unmarked elements neither's target reaches a target of the other when the other
+  holds a register) and `top` (the element the run is at is unmarked).  EXECUTED before the proof (396 witnesses, 501
+  registered compiles, DF1's witness, 1500 random nomms): 0 failures except the states between `+forl` and its test
+  block; a wider clause (a register at any label unreachable from the other unmarked targets) tested FALSE.  PROVED:
+  the seven laws `gFam_DFG` at `Tp := no mark`, `dfG_gen0`, `dfOrph_end` and `dfCoEnd_of_DFG` (without `DownRk`), and
+  EVERY field lemma of the 13 `DFEnd*` files without its `hent` hypothesis; `EntStep` deleted; `kuStepsGS_DFG` at
+  `Pm := some on`.  CALC-DF (additive): `KUStepsG.park` (a `%6` at a goal with no register parks its goal with the
+  mark), `pkG` in `hopJoin`, `GFam.dup0` only at `Tp = none`.  FINDINGS: `TailRun.drop` is FALSE as stated (10 `%4`
+  tail blocks of the random nomms: a dropped register at a fork label of the top's lazy is defined by the block
+  there and reached from the unmarked sibling's target; the alternative "the block at `x` defines `q`" holds where
+  executed); `JoinKid.low` is a fact of the state before the park.  OPEN in `DFStepOpen`: `forl`, `sect`, `hop`,
+  `simple`, `kerf`, `lazyShut`, `collapse`, `fork` (`hok`), `join`, `tail`, `tailBond`, `leaf` (track DF3; CALC-HOP and
+  CALC-JOIN asked of the calculus line).  Axioms [propext, Classical.choice, Quot.sound].
+
 - THE FAMILY `CondFam` TESTED AFTER EVERY STEP AND SIMPLIFIED; `hopJoin` PROVED (track CU4, 2026-12-09 day, Fable;
   `reports-2026-12-09/track-CU4.md`; 11c690c3 .. 30d1f506).  THE TEST (794 adversarial `enumF` variants at `sndD`, every
   4th corpus record, `enumF` at `sndS`, the unary tables, 800 random terms of depth 4 with constants under `%pick`):
