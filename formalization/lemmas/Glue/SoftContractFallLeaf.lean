@@ -94,6 +94,41 @@ theorem softPessRaw_tab {L : LongB FinMap} {j h : Noun} {c : Bell} {np : NeedOrd
   obtain ⟨nd, hN⟩ := wholeAnsN_tab (Ar := ArP) (j := j) (h := h) hC hI hT hFL hana hax (key_of_softR hs)
   exact softPessRaw_of_fall hp hinl hs hR F2 hN hP
 
+section
+variable {Map : Type → Type} [HoonMap Map]
+
+/-- **THE PASSING SUBJECTS' RUN** (aim 3's map, kind C: a model of the run of the `+coerce-soft` entry;
+OPEN, not executed): at every subject of the bell that the plain straight `c0` (the finish at `~`) and
+the pessimized straight `c` both split, the run of `c` is the run of `c0`, under every oracle (every try
+fits, `tries_go`; the run goes on at the plain code's entry with the plain need's registers). -/
+def PassRun (lib : Lib) (b : Bell) (c0 c : Straight Map) : Prop :=
+  ∀ x, Fits b.less x → ∀ a0, split c0.need x = some a0 → ∀ args, split c.need x = some args →
+    ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
+      execEntry lib O st c args t gul = execEntry lib O st c0 a0 t gul
+
+/-- **The contract at the passing subjects** (`hP` of `bellContractAt_of_fall`) from `PassRun` and the
+contract of the plain straight `c0` (`BellContract`, the RAW contract class of the soft finish, here at
+`~`: the class `softContract`'s raw leaf asks; open): both halves read `c` only through its run. -/
+theorem passLeaf_of {lib : Lib} {N : Needs} {b : Bell} {np0 : NeedOrd} {c0 c : Straight Map}
+    (hn : c0.need = np0) (hR : PassRun lib b c0 c) (hC : BellContract lib N b false c0) :
+    ∀ x, Fits b.less x → (split np0 x).isSome → ∀ args, split c.need x = some args →
+      ContractFwdAt lib N 1 x b.fol args c ∧ ContractBwd lib N x b.fol args c := by
+  intro x hx h0 args ha
+  subst hn
+  obtain ⟨a0, ha0⟩ := Option.isSome_iff_exists.1 h0
+  obtain ⟨F, B⟩ := hC x hx a0 (by simp only [Bool.false_eq_true, if_false]; exact ha0)
+  have he := hR x hx a0 ha0 args ha
+  refine ⟨fun σ Inv ν O n gul ti tm r h1 h2 h3 h4 st hst hfr => ?_,
+    fun σ Inv ν O gul ti tm h1 h2 h3 st ton st' hst hfr hex => ?_⟩
+  · obtain ⟨ton, st', e, rel⟩ := (F.mono (Nat.zero_le 1)) σ Inv ν O n gul ti tm r h1 h2 h3 h4 st hst hfr
+    exact ⟨ton, st', by rw [he]; exact e, rel⟩
+  · exact B σ Inv ν O gul ti tm h1 h2 h3 st ton st' hst hfr (by rw [← he]; exact hex)
+
+end
+
+#check @PassRun
+#check @passLeaf_of
+#print axioms passLeaf_of
 #check @fallRun_softR
 #check @softPessRaw_of_fall
 #check @key_of_softR
