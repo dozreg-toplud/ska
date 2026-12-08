@@ -1,5 +1,8 @@
 import lemmas.Glue.EntryPoisRun
 import lemmas.Ska.DownParVRun
+import lemmas.Ska.UnaryRun
+import lemmas.Ska.RawStRunLCH
+import lemmas.Ska.DefFirstRunStraight
 
 /-!
 # The run invariant `PoisSt` as a family over the goal stack (track H15, 2026-12-09)
@@ -21,6 +24,13 @@ mark law of track C9w, `rc :: γ`):
 (`PoisFam.sub`: the elements' targets and lazy entries covered, the marks kept).  The law `drop` is proved
 (`poisFam_drop`); `leap` is not (it splits the needs of the entries: the registers of the halves inside the old
 need, not proved here).
+
+**`poisCtxKerf_of_end`**: `PoisCtxKerf` of the ring-free whole-subject run from ONE named premise, `PoisRunEnd` (the
+family at the end of the top run, at the stack of the result alone with no mark), by `PoisFam.top_end`, H14's
+`poisSt_kerf` (its gate generalized here to `KernGate`), the run's structural post (`runOK_runLCH`: no drop, labels
+below `bo`, the result's jump fitting with no argument), the count (`keyDK_runLCH`: the tree's registers below `re`)
+and `RawSt` after `+kerf` (no jump to `0`).  `PoisRunEnd` is what `kur_runH` would give from the family's step fields
+once the calculus has an op class on its neutral steps and its block bodies (Gaps, H15).
 
 The calculus' step fields (`KUStepsGS`) are NOT stated for this family: as track HT2 found for a family about block
 contents, the neutral class `NCRh true` holds `+add-ops` of ANY ops (`NC.addOps'`) and `hop` / `tail` take ANY body
@@ -49,13 +59,6 @@ def elLazs {Γ : Type} (e : GEl S Γ) : List (Lazy S) :=
 
 /-- **The lazy entries of a stack element's trees**, each with its tree. -/
 def elEnts {Γ : Type} (e : GEl S Γ) : List (Nat × Lazy S) := (elLazs e).flatMap entries
-
-/-- **What `+kern-need` asks at a lazy entry `o` with the need `ned`**: the facts and the guards there name registers
-below `R`, and none is the view (`vmap c`) of a register of `ned`. -/
-def KernGate (c : Map (Nat × List Nat)) (R : Nat) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) (o : Nat)
-    (ned : Need) : Prop :=
-  (∀ t v, ctx o t = some v → t < R ∧ ∀ y, NMem ned y → vmap c y ≠ t) ∧
-  ∀ q t v, gd o q t v → (q < R ∧ ∀ y, NMem ned y → vmap c y ≠ q) ∧ (t < R ∧ ∀ y, NMem ned y → vmap c y ≠ t)
 
 /-- **One element of the stack on the annotation**: facts at its goal's targets on a mark (`M`), `KernGate` at its
 lazy entries. -/
@@ -191,16 +194,61 @@ theorem PoisFam.top_end {nex : NextL S} {g : Comp.Gen Map} (h : PoisFam [(nex.go
     obtain ⟨e', he', ht⟩ := h1 nex.th.there (by simp [NextL.goal, gTgts]) t v hc
     rw [List.mem_singleton] at he'; subst he'; exact absurd ht List.not_mem_nil
 
+section End
+variable (S Map)
+
+/-- **The family at the end of the top run** (named run fact, track H15; kind S, poison): on a nomm of `C`, at the end
+of the run `R` from `gen0` toward `%done`, `PoisFam` at the stack of the result alone with no mark: an annotation of
+the unproxied view with no facts at the result's target and `KernGate` at its lazy entries.  EXECUTED
+(`checks/Glue/MonoLeavesPoisEndCheck.lean`: `nm1` and all 792 nomms of `famA`, `famD`, `famE`). -/
+def PoisRunEnd (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 : Comp.Gen Map), R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    PoisFam [(nex.goal, [], ([] : List Nat))] (GenSf.ofGen g1)
+
+variable {S Map}
+
+/-- **`PoisCtxKerf` from the family at the run's end** (track H15). -/
+theorem poisCtxKerf_of_end [Opt.MapKeys Map] (env : CallEnv) (hr : ∀ b, env.ring b = Option.none)
+    (snd : Nomm → NeedOrd → Bool) {C : Nomm → Prop} (h : PoisRunEnd S Map (runLCH env snd true Option.none) C) :
+    PoisCtxKerf S Map (runLCH env snd true Option.none) C := by
+  intro nm hn nex g1 g2 o sub e1 e2
+  have P := runOK_runLCH env snd true nm Option.none _ _ _ _ _ e1 rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  obtain ⟨R2, -, -⟩ := (hr_kerf (T := fun _ => True) (A := fun _ => False) nex).run g1 _ g2 P.rg ⟨P.jf, trivial⟩ e2
+  refine ⟨jmpPos_of_rawSt R2.rawSt, ?_⟩
+  obtain ⟨Rq, ctx, gd, hP, hcth, hE⟩ := (h nm hn nex g1 e1).top_end P.rg.drop
+  have G := gxl_of_gxd (keyDK_runLCH env hr snd nm e1)
+  have hN : ∀ e ∈ (g1.bo, nex.laz) :: entries nex.laz, ∀ x, NMem e.2.sure.ned x → x < g1.re := by
+    intro e he x hx
+    refine G.2 x ?_
+    rcases List.mem_cons.mp he with rfl | he
+    · exact List.mem_append_left _ ((mem_flatten _ _).mpr hx)
+    · exact List.mem_append_right _ (List.mem_flatMap.mpr ⟨e, he, (mem_flatten _ _).mpr hx⟩)
+  have hfresh : ∀ k b, HoonMap.get g1.blocks k = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ g1.bo :=
+    fun k b hb j bo hj => Nat.ne_of_lt (P.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact edgeOuts_mem hj))
+  have hpar : ∀ bt, HoonMap.get g1.blocks nex.th.there = some bt → bt.par = [] := fun bt hb => by
+    have e := P.jf.2.2.1 bt hb
+    rw [P.args] at e
+    exact List.eq_nil_of_length_eq_zero e.symm
+  obtain ⟨rfl, P2⟩ := poisSt_kerf hP e2 P.rg.drop hfresh (Nat.ne_of_lt P.jf.2.1) P.args hpar hcth hN hE
+  exact ⟨_, _, P2.kerfAnn⟩
+
+end End
+
 end Glue
 end SkaModel
 end Formalization
 
 open Formalization SkaModel Glue in
+#check @Glue.PoisRunEnd
+open Formalization SkaModel Glue in
+#check @Glue.poisCtxKerf_of_end
+open Formalization SkaModel Glue in
+#print axioms Glue.poisCtxKerf_of_end
+open Formalization SkaModel Glue in
 #check @Glue.elLazs
 open Formalization SkaModel Glue in
 #check @Glue.elEnts
-open Formalization SkaModel Glue in
-#check @Glue.KernGate
 open Formalization SkaModel Glue in
 #check @Glue.PoisEl
 open Formalization SkaModel Glue in
