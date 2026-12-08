@@ -863,6 +863,79 @@ STATE = r'''      =/  xst
           %-  ~(rep by bl)
           |=  [[k=@uwoo bb=blob] acc=_&]
           &(acc (levy (get-jmps fin.bb) |=(j=jmp (lth there.j k))))
+        =/  xdst
+          |=  p=pole
+          ^-  (unit @uvre)
+          ?+  -.p  ~
+            %imm  `d.p
+            %mov  `d.p
+            %inc  `d.p
+            %con  `d.p
+            %hed  `d.p
+            %tal  `d.p
+            %spy  `d.p
+            %nok  `d.p
+            %cal  `d.p
+            %caf  `d.p
+            %cam  `d.p
+            %csl  `d.p
+            %csf  `d.p
+            %csm  `d.p
+          ==
+        =/  xsrc
+          |=  p=pole
+          ^-  (list @uvre)
+          =/  l=(list @uvre)  (get-regs p)
+          =/  d=(unit @uvre)  (xdst p)
+          ?~  d  l
+          |-  ^-  (list @uvre)
+          ?~  l  ~
+          ?:  =(i.l u.d)  t.l
+          [i.l $(l t.l)]
+        =/  xgen
+          |=  bb=blob
+          ^-  (set @uvre)
+          =/  w=(set @uvre)  ~
+          =/  out=(set @uvre)  ~
+          =/  ops=(list pole)  body.bb
+          |-  ^-  (set @uvre)
+          ?~  ops
+            =.  out  (~(gas in out) (skip (get-regs fin.bb) |=(r=@uvre (~(has in w) r))))
+            (~(dif in out) (silt par.bb))
+          =.  out  (~(gas in out) (skip (xsrc i.ops) |=(r=@uvre (~(has in w) r))))
+          =/  d=(unit @uvre)  (xdst i.ops)
+          =?  w  ?=(^ d)  (~(put in w) u.d)
+          $(ops t.ops)
+        =/  xdefs  |=(bb=blob `(set @uvre)`(~(gas in (silt par.bb)) (murn body.bb xdst)))
+        =/  xsize
+          |=  m=(map @uwoo (set @uvre))
+          (roll ~(val by m) |=([s=(set @uvre) n=@ud] (add n ~(wyt in s))))
+        =/  xlive
+          |=  bm=(map @uwoo blob)
+          ^-  (map @uwoo (set @uvre))
+          =/  lv=(map @uwoo (set @uvre))  (~(run by bm) xgen)
+          |-  ^-  (map @uwoo (set @uvre))
+          =/  nu=(map @uwoo (set @uvre))
+            %-  ~(urn by bm)
+            |=  [k=@uwoo bb=blob]
+            ^-  (set @uvre)
+            =/  df=(set @uvre)  (xdefs bb)
+            =/  js=(list jmp)  (get-jmps fin.bb)
+            =/  acc=(set @uvre)  (xgen bb)
+            |-  ^-  (set @uvre)
+            ?~  js  acc
+            $(js t.js, acc (~(uni in acc) (~(dif in (~(gut by lv) there.i.js ~)) df)))
+          ?:  =((xsize nu) (xsize lv))  lv
+          $(lv nu)
+        =/  unp0  |=(r=@uvre ?~(e=(~(get by cond.xg0) r) r def.u.e))
+        =/  bl0=(map @uwoo blob)  (~(run by blocks.xg0) (map-regs unp0))
+        =/  l0s=(set @)  (silt l0)
+        =/  lvo=(set @uvre)  (~(gut by (xlive bl0)) o ~)
+        =/  lvp=(set @uvre)  (~(gut by (xlive blocks.xg0)) o ~)
+        =/  jlt=?
+          %-  ~(rep by blocks.xg0)
+          |=  [[k=@uwoo bb=blob] acc=_&]
+          &(acc (levy (get-jmps fin.bb) |=(j=jmp (lth there.j bo-gen.xg0))))
         :*  %xst  `@ux`(mug b)
             !=(o then.coerced)
             ?=(%drop mode.xg0)
@@ -877,6 +950,11 @@ STATE = r'''      =/  xst
             downid
             ~(wyt by bl)
             ~(wyt by cond.gen)
+            &((lth o bo-gen.xg0) (~(has by blocks.xg0) o))
+            jlt
+            (levy ~(tap in lvo) |=(r=@uvre (~(has in l0s) r)))
+            (levy ~(tap in lvp) |=(r=@uvre (~(has in l0s) r)))
+            ~(wyt in lvo)
         ==
       ~&  xst
 '''
@@ -1253,24 +1331,45 @@ def summ_state(path):
     """--state (track S9): the `[%xst ..]` lines, per fact the rows where it fails (`drop` is asked
     `%.n`, every other fact `%.y`), over all pessimized finishes and over those with a fall."""
     names = ['fall', 'drop', 'dn', 'hl', 'dnd', 'hcn', 'lab', 'acyc', 'hu', 'huall', 'downid']
+    # track S12: the static facts of `PlainLive` at g (`Glue/SoftContractFallFrame.lean`): `ent` the entry o
+    # a label of g below bo-gen, `jlt` every jump of g below bo-gen (JmpLt), `live` every register live at o
+    # in the blocks of g unproxied by cond of g (`Live (unpM g) o`) a register of `ned.bak`; control
+    # `livep` the same on the proxied blocks; `nlive` the number of registers live at o
+    names2 = ['ent', 'jlt', 'live', 'livep']
     rows = []
+    lines, acc = [], None
     for l in open(path):
-        if not l.startswith('[%xst '):
-            continue
+        if acc is not None:
+            acc.append(l.strip())
+            if l.strip() == ']':
+                lines.append('[%xst ' + ' '.join(acc[:-1]) + ']')
+                acc = None
+        elif l.startswith('[ %xst'):
+            acc = []
+        elif l.startswith('[%xst '):
+            lines.append(l)
+    for l in lines:
         t = l.strip().strip('[]').split()
         mug, fl = t[1], t[2:2 + len(names)]
         v = dict(zip(names, [x == '%.y' for x in fl]))
         v['nbl'], v['ncond'] = (int(x.replace('.', '')) for x in t[2 + len(names):4 + len(names)])
+        ext = t[4 + len(names):]
+        if ext:
+            v.update(zip(names2, [x == '%.y' for x in ext[:len(names2)]]))
+            v['nlive'] = int(ext[len(names2)].replace('.', ''))
         rows.append((mug, v))
     falls = [r for r in rows if r[1]['fall']]
     print('pessimized finishes %d (%d bells), with a fall %d (%d bells)' % (
         len(rows), len({m for m, _ in rows}), len(falls), len({m for m, _ in falls})))
     print('blocks max %d, cond keys max %d' % (max((v['nbl'] for _, v in rows), default=0),
                                               max((v['ncond'] for _, v in rows), default=0)))
-    for n in names[1:]:
+    for n in names[1:] + [x for x in names2 if rows and x in rows[0][1]]:
         bad = [m for m, v in rows if v[n] == (n == 'drop')]
         badf = [m for m, v in falls if v[n] == (n == 'drop')]
         print('%-5s fails at %d (with a fall: %d) %s' % (n, len(bad), len(badf), ' '.join(sorted(set(bad)))[:300]))
+    if rows and 'nlive' in rows[0][1]:
+        nl = [v['nlive'] for _, v in rows]
+        print('live at o: max %d, total %d, finishes with none live %d' % (max(nl), sum(nl), nl.count(0)))
 
 
 def summ_falls(path):
