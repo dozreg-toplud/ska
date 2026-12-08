@@ -12546,3 +12546,16 @@ import only its theorems.  So:
     `contractBwd_of_selfCall` (a fall meets the new contract given the rebuild computes as the subject: premises F1, the
     fall's run, C; F2, need-sufficiency at the rebuild, M); S4's witness meets it (`bellContractAt_fall`,
     `pesS_contractAt`).  Not adopted: `Ska/Contract.lean`, `Theorems`, `Statements` and the `*17*` chain untouched.
+    Track S6 (2026-12-09; report `reports-2026-12-09/track-S6.md`): **option A2 ADOPTED** (a pure narrowing of the top).
+    `OracleFwdAt`, `ContractFwdAt`, `slackOf`, `BellContractAt` live in `Ska/Contract.lean`; `Sound.dire_code` asks
+    `BellContractAt`; `interp_fwd_at` / `interp_fwd_of_at` (two levels of calls per fuel) replace `interp_fwd_step` /
+    `interp_fwd`, and `meek`, `weak` run the interpreter at level `2 * (k + 1)`; `CompHypOnR.contract` (and its transfer
+    lemmas, `contractR_of`), `SoftLeaves.pess` / `.hinted`, `FinTabOK.softPess` / `.softHinted` and
+    `LinkedLeft.softPess` / `.softHinted` ask `BellContractAt`; the classes still prove `BellContract` (`.toAt`).  The
+    text of `full17_linked` and `LinkedLeft` differs from the old ONLY in those two fields, `BellContract` to
+    `BellContractAt` (weaker).  The defect is `#guard`ed on real code (`Glue/SoftContractFallsCheck.lean`, data
+    `sccreal.py --pess --falls`): at `u4-8` and `u5-41` the model's pessimized finish is the compiler's block for block,
+    a subject of the bell's sock runs (also after the optimizer) as exactly the oracle's answer to the bell by subject,
+    and `+mink` crashes on it at fuel `11` resp. `5`.  S2's `softPess_of_leaves` / `softHinted_of_leaves` take an `At`
+    raw leaf (`SoftK`, `bellContractAt_of_keeps`).  Left: the raw leaf at a pessimized straight (F1, F2 of S5 7.3 at
+    the live falls; the passing subjects by S4 7.2).
