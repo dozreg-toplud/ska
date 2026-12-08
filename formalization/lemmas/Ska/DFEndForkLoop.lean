@@ -715,6 +715,40 @@ theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2
     rw [hu, hre2, hre1, hsf2, hsf1]
     exact ⟨Nat.lt_succ_of_lt hrc, hD2, fun x => ⟨fun h => (hrcV x).1 (hsub x rc h), (hrcV x).2⟩⟩
 
+/-! ## The label steps and the frame of an isolated zone -/
+
+/-- **`DFG` and `DFSide` where only `bo` grows (and the tags change)**: `oo`, `+copy-tag` (`DFG.of_same`). -/
+theorem dfGS_bo {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (D : DFG Gs s) (St : DFSide Gs s)
+    (hs : s'.soft = s.soft) (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s'.g.re = s.g.re)
+    (hd : s'.g.drop = s.g.drop) (hbo : s.g.bo ≤ s'.g.bo) : DFG Gs s' ∧ DFSide Gs s' := by
+  refine ⟨D.of_same hs hb hc hr, ?_⟩
+  exact {
+    drop := by rw [hd]; exact St.drop
+    lab := fun k b h => Nat.lt_of_lt_of_le (St.lab k b (by rw [← hb]; exact h)) hbo
+    jmp := fun k b j h hj => Nat.lt_of_lt_of_le (St.jmp k b j (by rw [← hb]; exact h) hj) hbo
+    tgt := fun e he t ht => Nat.lt_of_lt_of_le (St.tgt e he t ht) hbo
+    vlt := fun z q h => by rw [hr]; rw [hs] at h; exact St.vlt z q h
+    vbo := fun z q hz => by rw [hs]; exact St.vbo z q (Nat.le_trans hbo hz)
+    soft := fun o c h => by
+      rw [hs] at h
+      obtain ⟨a1, a2, a3⟩ := St.soft o c h
+      exact ⟨Nat.lt_of_lt_of_le a1 hbo, Nat.lt_of_lt_of_le a2 hbo, Nat.lt_of_lt_of_le a3 hbo⟩
+    ment := fun x b z h hz => by rw [hr]; rw [hb] at h; rw [hs] at hz; exact St.ment x b z h hz
+    cond := fun r w l h => by rw [hr]; rw [hc] at h; exact St.cond r w l h
+    head := fun o c h => by rw [hb]; rw [hs] at h; exact St.head o c h }
+
+/-- **An isolated zone stays isolated** where the blocks change only off the zone and the changed blocks jump off
+it (a nested loop's frame: new blocks at fresh labels, the entries' hops to their islands, the entries' old ends at
+their `o2`). -/
+theorem iso_keep {Z : Nat → Prop} {bl bl' : Map Blob}
+    (hZ : ∀ k b (j : Jmp), HoonMap.get bl k = some b → j ∈ getJmps b.fin → (Z k ↔ Z j.there))
+    (hc : ∀ k b, HoonMap.get bl' k = some b → HoonMap.get bl k ≠ some b → ¬ Z k ∧ ∀ j ∈ getJmps b.fin, ¬ Z j.there) :
+    ∀ k b (j : Jmp), HoonMap.get bl' k = some b → j ∈ getJmps b.fin → (Z k ↔ Z j.there) := fun k b j hb hj => by
+  by_cases ho : HoonMap.get bl k = some b
+  · exact hZ k b j ho hj
+  · obtain ⟨h1, h2⟩ := hc k b hb ho
+    exact iff_of_false h1 (h2 j hj)
+
 #check @proxy_gen
 #check @cond_re_none
 #check @dfGS_proxy
@@ -728,3 +762,5 @@ theorem dfGS_close [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s1 s2
 #check @DFSide.softLt
 #check @dfGS_brz
 #check @dfGS_close
+#check @dfGS_bo
+#check @iso_keep
