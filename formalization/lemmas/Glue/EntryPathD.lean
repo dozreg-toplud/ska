@@ -72,20 +72,22 @@ def CellK (bl : Map Blob) (K : Nat → Nat → Prop) (y : Cfg σ Map) : Prop :=
   ∀ b s, HoonMap.get bl y.lab = some b → K y.lab s →
     NoWriteBefore b.body (b.body.length - y.b.body.length) s → ∃ x z, read s y.regs = some (C x z)
 
-def EInvK (n : Nat) (bl : Map Blob) (K : Nat → Nat → Prop) (y : Cfg σ Map) : Prop :=
-  EInv n bl y ∧ CellK bl K y
+def EInvK (n : Nat) (bl : Map Blob) (W : Nat → BrFacts → (Nat → Prop) → Prop) (K : Nat → Nat → Prop)
+    (y : Cfg σ Map) : Prop :=
+  EInv n bl W y ∧ CellK bl K y
 
 theorem einvK_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat} {K : Nat → Nat → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hP : NoPoison c.blocks) (hK : CelAnn c.blocks K)
-    {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInvK n c.blocks K x) :
-    EInvK n c.blocks K y := by
-  refine ⟨einv_step hD hR hP hs hx.1, ?_⟩
+    {W : Nat → BrFacts → (Nat → Prop) → Prop}
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W) (hK : CelAnn c.blocks K)
+    {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInvK n c.blocks W K x) :
+    EInvK n c.blocks W K y := by
+  refine ⟨einv_step hD hR hW hs hx.1, ?_⟩
   obtain ⟨⟨p, b, i, hB, hb, hfin, hbody, hpure, hpast, hph⟩, hc⟩ := hx
   cases hs with
   | @pass R hne hR' =>
     intro b2 s hb2 hk hw
     have hpar : x.b.par = b.par := by
-      rcases hph with ⟨h1, -, -, -⟩ | ⟨h1, h2, _⟩
+      rcases hph with ⟨h1, -, -⟩ | ⟨h1, h2, _⟩
       · exact h1
       · exact absurd (by simp [h1, h2] at hne) id
     unfold evalPass at hR'
@@ -125,15 +127,17 @@ theorem einvK_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
     · exact hcel j0 s (by omega) hjc (fun l h1 h2 q hq => hw0 l h1 (by omega) q hq)
 
 theorem einvK_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat} {K : Nat → Nat → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hP : NoPoison c.blocks) (hK : CelAnn c.blocks K)
-    {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInvK n c.blocks K x) :
-    EInvK n c.blocks K y := by
+    {W : Nat → BrFacts → (Nat → Prop) → Prop}
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn c.blocks W) (hK : CelAnn c.blocks K)
+    {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInvK n c.blocks W K x) :
+    EInvK n c.blocks W K y := by
   induction hs with
   | refl => exact hx
-  | step s _ ih => exact ih (einvK_step hD hR hP hK s hx)
+  | step s _ ih => exact ih (einvK_step hD hR hW hK s hx)
 
 theorem splitK_cell {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat} {K : Nat → Nat → Prop}
-    (hK : CelAnn c.blocks K) {y : Cfg σ Map} (hy : EInvK n c.blocks K y) (hp : y.params = []) (hq : y.b.par = [])
+    {W : Nat → BrFacts → (Nat → Prop) → Prop}
+    (hK : CelAnn c.blocks K) {y : Cfg σ Map} (hy : EInvK n c.blocks W K y) (hp : y.params = []) (hq : y.b.par = [])
     {p : Pole} {rest : List Pole} (hbo : y.b.body = p :: rest) {s : Nat} (hs : splitReg p = some s) :
     ∃ x z, read s y.regs = some (C x z) := by
   obtain ⟨⟨p', b, i, hB, hb, hfin, hbody, hpure, hpast, hph⟩, hc⟩ := hy
@@ -144,53 +148,38 @@ theorem splitK_cell {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} 
   · have hlen : y.b.body.length = b.body.length - i := by rw [hbody]; simp
     exact hc b s hb hk (by intro l hl q hq; exact hw l (by omega) q hq)
 
-/-- **`EntryOK` from `DefFirst`, `ReadsIn`, `NoPoison` and a cell
-annotation**, for every oracle, scry gate, state and trace. -/
-theorem entryOK_ofK {c : Straight Map} {K : Nat → Nat → Prop} (hD : DefFirst c.blocks)
-    (hR : Compiler.ReadsIn c.nargs c.blocks) (hP : NoPoison c.blocks) (hK : CelAnn c.blocks K)
+/-- **`EntryOK` from `DefFirst`, `ReadsIn`, a poison certificate and a cell
+annotation**, for every oracle, scry gate, state and trace.  `NoPoison` gives the
+certificate (`poisAnn_of_noPoison`); on code where `+sect` passes `~` it is the facts of the
+branches (track H5). -/
+theorem entryOK_ofK {c : Straight Map} {K : Nat → Nat → Prop} {W : Nat → BrFacts → (Nat → Prop) → Prop}
+    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks) (hW : PoisAnn c.blocks W) (hK : CelAnn c.blocks K)
     {vals : List Noun} (hn : c.nargs ≤ vals.length)
     (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t := by
   have inv : ∀ es y, Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y →
-      EInvK c.nargs c.blocks K y := by
+      EInvK c.nargs c.blocks W K y := by
     rintro es y ⟨b0, hb0, hs⟩
-    exact einvK_steps hD hR hP hK hs ⟨einv_entry hb0 hn st t, fun _ s _ hk => absurd hk (hK.zero s)⟩
-  have rd : ∀ es y, Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y → y.params = [] →
-      y.b.par = [] → ∀ k, ((∃ p rest, y.b.body = p :: rest ∧ k ∈ aliasReads p) ∨
-        (y.b.body = [] ∧ k ∈ finRegs y.b.fin)) → Present y.regs k ∧ Pure y.regs := by
-    intro es y hy hp hq k hk
-    obtain ⟨⟨p, b, i, hB, hb, hfin, hbody, hpure, hpast, hph⟩, -⟩ := inv es y hy
-    have h2 := phase2_of hph hp hq
-    refine ⟨reads_present hD hR hB hb hpast h2 ?_, hpure⟩
-    rcases hk with ⟨p0, rest, hbo, hk⟩ | ⟨hbo, hk⟩
-    · left; rw [← hbody, hbo]; exact hk
-    · right; rw [hbody] at hbo; rw [← hfin]
-      exact ⟨by have := List.drop_eq_nil_iff.mp hbo; have := h2.2.2.1; omega, hk⟩
+    exact einvK_steps hD hR hW hK hs ⟨einv_entry hW hb0 hn st t, fun _ s _ hk => absurd hk (hK.zero s)⟩
   refine ⟨fun es y k hy hk => ?_, fun es y k hy hk => ?_, fun es y p rest hy hp hq hbo hsa => ?_⟩
   · obtain ⟨hp, hq, hk⟩ := hk
-    have hk' : (∃ p rest, y.b.body = p :: rest ∧ k ∈ aliasReads p) ∨ (y.b.body = [] ∧ k ∈ finRegs y.b.fin) := by
-      rcases hk with ⟨p, rest, hb, hk⟩ | ⟨hb, hk⟩
-      · exact Or.inl ⟨p, rest, hb, poleReads_sub hk⟩
-      · exact Or.inr ⟨hb, finReads_sub hk⟩
-    obtain ⟨h1, h2⟩ := rd es y hy hp hq k hk'
-    exact read_of_present h2 h1
+    exact einv_read hD hR hW (inv es y hy).1 hp hq hk
   · obtain ⟨⟨p, b, i, -, -, -, -, -, -, hph⟩, -⟩ := inv es y hy
-    rcases hph with ⟨-, -, ha, -⟩ | ⟨-, hp, -⟩
+    rcases hph with ⟨-, -, ha⟩ | ⟨-, hp, -⟩
     · exact ha k hk
     · rw [hp] at hk; cases hk
-  · have val : ∀ k, k ∈ aliasReads p → ∃ v, read k y.regs = some v := fun k hk => by
-      obtain ⟨h1, h2⟩ := rd es y hy hp hq k (Or.inl ⟨p, rest, hbo, hk⟩)
-      exact read_of_present h2 h1
+  · have val : ∀ k, k ∈ poleReads gul p → ∃ v, read k y.regs = some v := fun k hk =>
+      einv_read hD hR hW (inv es y hy).1 hp hq (Or.inl ⟨p, rest, hbo, hk⟩)
     cases p with
     | imm a d => simp [execPole, localPole]
     | mov s d =>
-      obtain ⟨h1, -⟩ := rd es y hy hp hq s
+      have h1 := einv_present hD hR (inv es y hy).1 hp hq
         (Or.inl ⟨_, rest, hbo, mem_erase_last (l := [s]) (List.mem_singleton_self s)⟩)
       unfold Present at h1
       obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp h1
       simp [execPole, localPole, move, hu]
     | con a b d =>
-      obtain ⟨va, ha⟩ := val a (poleReads_sub (gul := gul) (p := Pole.con a b d) (by simp [poleReads]))
-      obtain ⟨vb, hb⟩ := val b (poleReads_sub (gul := gul) (p := Pole.con a b d) (by simp [poleReads]))
+      obtain ⟨va, ha⟩ := val a (by simp [poleReads])
+      obtain ⟨vb, hb⟩ := val b (by simp [poleReads])
       simp [execPole, localPole, ha, hb]
     | hed s d =>
       obtain ⟨x, z, hxz⟩ := splitK_cell (lib := lib) (O := O) (gul := gul) hK (inv es y hy) hp hq hbo rfl
@@ -204,7 +193,7 @@ theorem entryOK_ofK {c : Straight Map} {K : Nat → Nat → Prop} (hD : DefFirst
 theorem entryOK_ofP' {c : Straight Map} (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks)
     (hP : NoPoison c.blocks) (hG : CelGuardP c.blocks) {vals : List Noun} (hn : c.nargs ≤ vals.length)
     (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t :=
-  entryOK_ofK hD hR hP (celAnn_of_P hG) hn lib O gul st t
+  entryOK_ofK hD hR (poisAnn_of_noPoison hP) (celAnn_of_P hG) hn lib O gul st t
 
 end
 

@@ -104,7 +104,7 @@ theorem monoEntry_of {FM : MonoClassH} (hR : NoRingRead FM)
   intro snd env N bl nm c hf hs
   obtain ⟨hP, K, hK⟩ := guardH_of hR hA snd env N bl nm c hf hs
   obtain ⟨hT, hI⟩ := hB snd env N bl nm c hf hs
-  exact ⟨hT, hI, hP, K, hK⟩
+  exact ⟨hT, hI, ⟨_, poisAnn_of_noPoison hP⟩, K, hK⟩
 
 end Glue
 end SkaModel

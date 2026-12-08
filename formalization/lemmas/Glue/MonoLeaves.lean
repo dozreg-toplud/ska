@@ -210,11 +210,13 @@ theorem totalPlainDM_of (lib : Lib) (hM : ∀ fuel N, MidKeeps (TreapMap mugF) f
 /-! ## `OptIn` and the entry -/
 
 /-- **The raw facts of a whole-subject straight besides `TotFacts`** that `OptIn` (the bracket of
-the trace hints) and the entry (`entryOK_ofK`: `ReadsIn`, no `~` passed, the cell annotation) ask. -/
+the trace hints) and the entry (`entryOK_ofK`: `ReadsIn`, a poison certificate, the cell annotation)
+ask.  The certificate (`PoisAnn`, track H5) allows the `~` that `+sect` passes: `NoPoison` gives one
+(`poisAnn_of_noPoison`), and it is FALSE where `+sect` threads a proxy (`MonoLeavesPoisonCheck`). -/
 structure EntryFacts (c : Straight (TreapMap mugF)) : Prop where
   trimBr : ∃ K, Opt.TrimBr c.blocks K
   readsIn : Compiler.ReadsIn c.nargs c.blocks
-  noPoison : NoPoison c.blocks
+  poisAnn : ∃ W, PoisAnn c.blocks W
   celAnn : ∃ K, CelAnn c.blocks K
 
 /-- **Named premise (EXECUTED, `checks/Glue/MonoLeavesCheck.lean`)**: `EntryFacts` of every
@@ -247,7 +249,8 @@ theorem entryMonoH_of_end (lib : Lib) {FM : MonoClassH} (hM : ∀ fuel N, MidKee
   intro snd env N bl nm s hf hs x _ σ O gul st t
   have E := hE snd env N bl nm s hf hs
   obtain ⟨K, hK⟩ := E.celAnn
-  exact entryOK_ofK (totFacts_class hM hDI hU hR hf hs).defFirst E.readsIn E.noPoison hK
+  obtain ⟨W, hW⟩ := E.poisAnn
+  exact entryOK_ofK (totFacts_class hM hDI hU hR hf hs).defFirst E.readsIn hW hK
     (by rw [finishLUR_nargs1 (R := Comp.runLCH env snd true Option.none) hs]; simp) lib O gul st t
 
 /-- **`HintLeaves` of a class** (J's hinted class, C's `Frag0B`): its three model facts from

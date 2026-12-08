@@ -117,7 +117,7 @@ theorem softEntry_of {long : LongB FinMap} {jets hot : Noun} {b : Bell} {s : Str
   intro x _ args hargs σ O gul st t
   have hn : s.nargs ≤ args.length := by
     rw [split_length _ _ _ hargs, finishLFCS2_nargs hfin]; exact Nat.le_refl _
-  exact entryOK_ofK hD hR hP hK hn libP O gul st t
+  exact entryOK_ofK hD hR (poisAnn_of_noPoison hP) hK hn libP O gul st t
 
 /-- **The leaves of one soft form** (named; their kinds in the report): the RAW contract of the soft
 straight (CONTRACT: a class of `finishLFCS2` with soft calls, `+coerce-soft` and hints; none exists),
