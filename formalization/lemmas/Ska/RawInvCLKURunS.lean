@@ -1067,10 +1067,26 @@ default, `f γ l` at a law `Oh = some f`.  The steps that make the registers (`r
   | none, γ, _ => γ
   | some f, γ, l => f γ l
 
+/-- **The top's ghost with the registers of several making steps** (track CU6, CALC-TAIL): `ohG` folded over the
+lists, one per `re` (`ohGs Oh γ [[a], [b]] = ohG Oh (ohG Oh γ [a]) [b]` by `rfl`; `γ` at the default). -/
+@[reducible] def ohGs {Γ : Type} (Oh : Option (Γ → List Nat → Γ)) (γ : Γ) (ls : List (List Nat)) : Γ :=
+  ls.foldl (ohG Oh) γ
+
+theorem ohGs_none {Γ : Type} {γ : Γ} (ls : List (List Nat)) : ohGs (Option.none : Option (Γ → List Nat → Γ)) γ ls = γ := by
+  induction ls with
+  | nil => rfl
+  | cons a ls ih => exact ih
+
 /-- **A field asked only at a law of made registers** (track CU5, CALC-HOP): `True` at the default `none`. -/
 @[reducible] def OhOn {Γ : Type} : Option (Γ → List Nat → Γ) → Prop → Prop
   | none, _ => True
   | some _, X => X
+
+/-- **A field asked only at NO law of made registers** (track CU6, CALC-TAIL: `kuStepsGS_of`'s `htail`): `True` at a
+law, where `tailO` takes the block. -/
+@[reducible] def OhOff {Γ : Type} : Option (Γ → List Nat → Γ) → Prop → Prop
+  | none, X => X
+  | some _, _ => True
 
 theorem OhOn.imp {Γ : Type} {Oh : Option (Γ → List Nat → Γ)} {X Y : Prop} (f : X → Y) (h : OhOn Oh X) : OhOn Oh Y := by
   cases Oh with
@@ -1159,13 +1175,6 @@ theorem pdStart_or {Γ σ : Type} {Pd : Option (Γ → Nat → Γ)} {A : σ → 
   · obtain ⟨γs, e, a | i⟩ := h
     · exact Or.inl a
     · exact Or.inr ⟨γs, e, i⟩
-
-/-- **A field read one way at the switch `false` and another at `true`** (track C9y): `+sect`'s field of `KUStepsGS`
-is the old one at the default `false` (so instances written for it build unchanged) and reads the run's measure and
-potential at `true`. -/
-@[reducible] def SmSel : Bool → Prop → Prop → Prop
-  | false, X, _ => X
-  | true, _, Y => Y
 
 /-- **A floor of `+sect`'s measure** (track C15, C13 7.2 for `DISectDefs` (i)): at `Sm = true` the field of `KUStepsGS`
 is asked at every measure `D` the stack tie gives; at a floor `Dl = some f` only at those above `f` (`f ≤ D`), so that
@@ -1321,8 +1330,8 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none) (Ns : Bool := false)
     (Pm : Option (Γ → Γ) := none) (Tp : Option (Γ → Prop) := none) (Fk : Bool := false) (Cs : Bool := false)
     (Oh : Option (Γ → List Nat → Γ) := none)
-    (Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop := fun _ _ _ _ _ _ => True) : Prop
-    extends KUBinI S Map π lf I NoA Hh Sm Op Ok Cs where
+    (Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop := fun _ _ _ _ _ _ => True) (Te : Prop := True) : Prop
+    extends KUBinI S Map π lf I NoA Hh Sm Op Ok Cs Oh.isSome where
   same : ∀ Gs : List (GEl S Γ), KUStepsI S Map π lf (I Gs) (fun _ m => NCRh Hh m Op Nr Ok Ns) False
   /-- Track C9c: `+forl` on the top goal, at the label `+collapse-lazy-atom` returned (`ForlAt`: the goal's
   target or a block with no parameter).  Track CU1 (O51x 7.2): ONE step with the test's register and the test's block
@@ -1449,6 +1458,36 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     KeepI π (I ((CGoalL.next laz th, R, ohG Oh γ l) :: Gs)) (fun s => OkSel Ok (π s) [op] True) []
       (lf (emit ⟨[], [op], Termin.hop th⟩ : CM Map Nat))
       noD (fun _ => []) (fun o => I ((CGoalL.next laz (jmp0 o), R, hgG Hg γ op) :: Gs))) := by exact trivial
+  /-- Track CU6 (CALC-TAIL, DF4's ask), USE: at a law `Oh` of made registers, `tail` from the ghost that holds the
+  registers `ls` the site's `re`s made (`ohRe` put them there, one list per `re`; every step between is taken at that
+  ghost), in place of `KUBinI.tail`: with the site form of the block (`TailSite` over the made registers: what it
+  reads first, what it defines, the new trees; `TailJE`: its jumps go to the old goal's targets or to end blocks), or
+  the escape `Te` of the bundle (default `True`; `KUStepsGS` puts `Pd = none ∨ Hg = none ∨ Nw = false`: the blocks
+  that read a register made EARLIER come here only with no ghost law for them: the fork's test `brn`, the hint's
+  prologue `prol`, and the call blocks of `tailBondS` with no entry; `%4`'s increment after a collapse that returned a
+  register is `incO`).  The made registers are taken off the ghost.  Nothing at the default, where `KUBinI.tail` is
+  asked (it is NOT asked at a law: the switch `To` of `KUBinI` is `Oh.isSome`). -/
+  tailO : OhOn Oh (∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (ri : List Nat) (ls : List (List Nat)), BlobOk Hh b Option.none Op → (∀ j ∈ getJmps b.fin, NoA j) →
+    (Cs = true → ∀ q ∈ sarG G, q ∈ blockDefs b) → TailSite G b sur rs ls.flatten ∨ Te →
+    KeepI π (I ((G, R, ohGs Oh γ ls) :: Gs))
+      (fun s => OkSel Ok (π s) b.body (TailJ G b (π s) ∧ TailR sur rs ri (π s) ∧ (TailJE G b (π s) ∨ Te))) ri
+      (lf (emit b : CM Map Nat)) noD (fun _ => [])
+      (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))) := by exact trivial
+  /-- Track CU6 (CALC-TAIL), USE: at a law `Oh` and no collapse ghost law, `%4`'s increment block `[inc arg pro]` after
+  a collapse that returned the register `pro` and the label `o` (the block hops there): `arg` is made (on the ghost),
+  `pro` is the collapse's.  In place of `tail`; with a collapse ghost law the block is `inc`'s. -/
+  incO : OhOn Oh (∀ (arg pro o : Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat),
+    BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op → Ac = none →
+    (Cs = true → sarG G = []) →
+    KeepI π (I ((G, R, ohG Oh γ [arg]) :: Gs))
+      (fun s => OkSel Ok (π s) [Pole.inc arg pro] (TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s) ∧ TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri (π s))) ri
+      (lf (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ : CM Map Nat)) noD (fun _ => [])
+      (fun o' => I ((CGoalL.next (ofSure (lazyReg arg)) (jmp0 o'), R, γ) :: Gs))) := by exact trivial
+  /-- Track CU6 (CALC-TAIL): made registers no `tail` takes are dropped from the ghost (`%5` at a `%next` goal whose
+  collapse returned a register: the test's block is `forl`'s). -/
+  ohOff : OhOn Oh (∀ (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (l : List Nat) (s : σ),
+    I ((G, R, ohG Oh γ l) :: Gs) s → I ((G, R, γ) :: Gs) s) := by exact trivial
   /-- Track C10: at a hint ghost law, the prologue (a hop block of the matching push) from the moved ghost gives the
   caller's ghost `γ` back, the tree `sur o` on top (as `tail` with no new rider).  Nothing at the default. -/
   prol : HgOn Hg (∀ (op : Pole) (t : Jmp) (sur : Nat → Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
@@ -1562,7 +1601,8 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
     (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none) (Ns : Bool := false)
     (Pm : Option (Γ → Γ) := none) (Tp : Option (Γ → Prop) := none) (Fk : Bool := false) (Cs : Bool := false)
     (Oh : Option (Γ → List Nat → Γ) := none) : Prop
-    extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck Hh Pd Sm Op Hg Ac Nr Ok Ns Pm Tp Fk Cs Oh (rjK Rk) where
+    extends KUStepsG S Map GenSf.g (fun m => liftS m) I Ck Hh Pd Sm Op Hg Ac Nr Ok Ns Pm Tp Fk Cs Oh (rjK Rk)
+      (Pd = none ∨ Hg = none ∨ Nw = false) where
   sameS : ∀ Gs : List (GEl S Γ), KUStepsIS S Map (I Gs) Rq (fun _ m => NCRh Hh m Op Nr Ok Ns) False Nw
   /-- Track C9c: `+collapse-lazy-atom` on the top goal's tree (its gates ask parts of the tree's sure needs
   of the soft calls at the tree's labels, which only the stack knows).  Track C9h: pre `LL` (the tree's labels
@@ -1699,7 +1739,7 @@ theorem kur_ohMake {Γ σ α : Type} {π : σ → Comp.Gen Map} {I : List (GEl S
 CU5 (CALC-HOP): at a law `Oh` of made registers, `epilO` from the ghost that holds the registers `l` the op reads. -/
 theorem KUStepsG.epilI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
-    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (op : Pole) (l : List Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (he : HintEpil op) (hn : NoA th)
     (ha : aliasDst op = none) (hrd : ∀ z, OpsRF [op] z → z ∈ l)
     (hb : Hg = none → BlobOk Hh ⟨[], [op], Termin.hop th⟩ Option.none Op) :
@@ -1712,13 +1752,65 @@ theorem KUStepsG.epilI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : 
     | none => exact Kg.hop _ laz th R γ Gs (hb rfl) (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hn) rfl
     | some h => exact Kg.epil op laz th R γ Gs he hn
 
-/-- **The hint pair's prologue** (track C10): `prol` at a ghost law, `tail` with no new rider at the default. -/
+/-- **`tail` at a ghost with made registers** (track CU6, CALC-TAIL): `tailO` at a law `Oh` (the site form of the
+block over the made registers `ls`, or the bundle's escape), `KUBinI.tail` at the default (where the ghost is `γ`). -/
+theorem KUStepsG.tailI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
+    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop}
+    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
+    (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (ri : List Nat) (ls : List (List Nat)) (hb : BlobOk Hh b Option.none Op)
+    (hj : ∀ j ∈ getJmps b.fin, NoA j) (hd : Cs = true → ∀ q ∈ sarG G, q ∈ blockDefs b)
+    (hs : TailSite G b sur rs ls.flatten ∨ Te) :
+    KeepI π (I ((G, R, ohGs Oh γ ls) :: Gs))
+      (fun s => TailJ G b (π s) ∧ TailR sur rs ri (π s) ∧ (TailJE G b (π s) ∨ Te)) ri
+      (lf (emit b : CM Map Nat)) noD (fun _ => [])
+      (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)) := by
+  cases Oh with
+  | some f => exact Kg.tailO b sur rs G R γ Gs ri ls hb hj hd hs
+  | none => rw [ohGs_none]; exact keepI_pre (Kg.tail b sur rs G R γ Gs ri hb hj hd) fun _ h => ⟨h.1, h.2.1⟩
+
+/-- A block then a goal at it on top (`tail`), with the count of the block (track G1c; C9e: the new trees'
+registers counted in `ri`, the block's jumps `TailJ` from `P`).  Track CU6 (CALC-TAIL): over `KUStepsG`, from the ghost
+with the made registers `ls` (`tailI`). -/
+theorem KUStepsG.tailK {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
+    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop}
+    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
+    {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
+    (hl : KULift π lf D X) {P : σ → Prop} {ri ro : List Nat} {b : Blob}
+    (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
+    (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (ls : List (List Nat))
+    (hb : BlobOk Hh b Option.none Op) (hj : ∀ j ∈ getJmps b.fin, NoA j)
+    (hP : ∀ s, P s → TailJ G b (π s) ∧ TailR sur rs ri (π s) ∧ (TailJE G b (π s) ∨ Te))
+    (hs : TailSite G b sur rs ls.flatten ∨ Te)
+    (hd : Cs = true → ∀ q ∈ sarG G, q ∈ blockDefs b := by exact fun _ _ hq => nomatch hq) :
+    kurT π (I ((G, R, ohGs Oh γ ls) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => ro) D X
+      (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)) :=
+  kur_conseq (kur_addI (kur_conseq (hl hE) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
+    (fun _ _ => Nat.le_refl _)) (keepI_ofNoD (Kg.tailI b sur rs G R γ Gs ri ls hb hj hd hs))) hP
+    (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
+
+/-- **Made registers dropped from the ghost** (track CU6, CALC-TAIL): `ohOff` at a law, nothing at the default. -/
+theorem KUStepsG.ohOffI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
+    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
+    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop}
+    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
+    {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {l : List Nat} {s : σ}
+    (i : I ((G, R, ohG Oh γ l) :: Gs) s) : I ((G, R, γ) :: Gs) s := by
+  cases Oh with
+  | none => exact i
+  | some f => exact Kg.ohOff G R γ Gs l s i
+
+/-- **The hint pair's prologue** (track C10): `prol` at a ghost law, `tail` with no new rider at the default
+(track CU6: by the bundle's escape `Te` at a law of made registers: the block reads registers made earlier). -/
 theorem KUStepsG.prolI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
-    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (op : Pole) (t : Jmp) (sur : Nat → Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat)
     (he : HintEpil op) (hn : NoA t) (hb : Hg = none → BlobOk Hh ⟨[], [hintPush op], Termin.hop t⟩ Option.none Op)
-    (hg : Cs = true → sarG G = []) :
+    (hg : Cs = true → sarG G = []) (hte : Hg = none → Te) :
     KeepI π (I ((G, R, hgG Hg γ op) :: Gs))
       (fun s => TailJ G ⟨[], [hintPush op], Termin.hop t⟩ (π s) ∧ TailR sur (fun _ => []) ri (π s)) ri
       (lf (emit ⟨[], [hintPush op], Termin.hop t⟩ : CM Map Nat)) noD (fun _ => [])
@@ -1727,31 +1819,48 @@ theorem KUStepsG.prolI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : 
   | none =>
     have hj : ∀ j ∈ getJmps (Termin.hop t), NoA j := fun j hj => by
       simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hn
-    exact Kg.tail _ sur (fun _ => []) G R γ Gs ri (hb rfl) hj (tailDefs_nil hg)
+    exact keepI_pre (Kg.tailI _ sur (fun _ => []) G R γ Gs ri [] (hb rfl) hj (tailDefs_nil hg) (Or.inr (hte rfl)))
+      fun _ h => ⟨h.1, h.2, Or.inr (hte rfl)⟩
   | some h => exact Kg.prol op t sur G R γ Gs ri he hn
 
 /-- **`%4`'s increment block after `+collapse-lazy-atom`** (track C11): from the ghost `acG Ac γ a` the collapse left
 (`a` its result, `(pro, o)` when it returned a register), `inc` at a collapse ghost law and a returned register,
-`tail` otherwise. -/
+`tail` otherwise.  Track CU6 (CALC-TAIL): the argument's register `arg` is made (on the ghost, over the made registers
+`ls`, none when the collapse returned a register); with no register returned the block is `tailI`'s (its site form
+`hs`), with one and no collapse ghost law `incO`'s (`tail`'s at no law of made registers). -/
 theorem KUStepsG.incK {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
-    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop}
-    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (a : Option (Nat × Nat)) (arg pro o : Nat) (G : CGoalL S)
-    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat) (ha : ∀ p, a = some p → p = (pro, o))
-    (hb : BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op) (hg : Cs = true → sarG G = []) :
-    KeepI π (I ((G, R, acG Ac γ a) :: Gs))
-      (fun s => TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s) ∧ TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri (π s)) ri
+    {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop}
+    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (a : Option (Nat × Nat)) (arg pro o : Nat) (G : CGoalL S)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat) (ls : List (List Nat)) (ha : ∀ p, a = some p → p = (pro, o))
+    (hb : BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op) (hg : Cs = true → sarG G = [])
+    (hs : a = Option.none → TailSite G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (fun _ => (lazyReg arg : Sure S))
+      (fun _ => []) (ls ++ [[arg]]).flatten)
+    (hls : a.isSome = true → ls = []) :
+    KeepI π (I ((G, R, ohG Oh (ohGs Oh (acG Ac γ a) ls) [arg]) :: Gs))
+      (fun s => TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s) ∧ TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri (π s) ∧
+        (a = Option.none → TailJE G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s))) ri
       (lf (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ : CM Map Nat)) noD (fun _ => [])
       (fun o' => I ((CGoalL.next (ofSure (lazyReg arg)) (jmp0 o'), R, γ) :: Gs)) := by
   have hj : ∀ j ∈ getJmps (Termin.hop (jmp0 o)), NoA j := fun j hj => by
     simp only [getJmps, List.mem_singleton] at hj; subst hj; rfl
   cases a with
-  | none => rw [acG_none]; exact Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj (tailDefs_nil hg)
+  | none =>
+    rw [acG_none]
+    have e : ohG Oh (ohGs Oh γ ls) [arg] = ohGs Oh γ (ls ++ [[arg]]) := by simp [ohGs, List.foldl_append]
+    rw [e]
+    exact keepI_pre (Kg.tailI _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri _ hb hj (tailDefs_nil hg) (Or.inl (hs rfl)))
+      fun _ h => ⟨h.1, h.2.1, Or.inl (h.2.2 rfl)⟩
   | some p =>
     obtain rfl := ha p rfl
+    obtain rfl := hls rfl
     cases Ac with
-    | none => exact Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj (tailDefs_nil hg)
-    | some f => exact Kg.inc arg pro o G R γ Gs ri hb
+    | none =>
+      cases Oh with
+      | none => exact keepI_pre (Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj (tailDefs_nil hg)) fun _ h => ⟨h.1, h.2.1⟩
+      | some f => exact keepI_pre (Kg.incO arg pro o G R γ Gs ri hb rfl hg) fun _ h => ⟨h.1, h.2.1⟩
+    | some f =>
+      exact fun s x s' p e i gx => Kg.inc arg pro o G R γ Gs ri hb s x s' ⟨p.1, p.2.1⟩ e (Kg.ohOffI i) gx
 
 /-- **The fork path's tail** (track C9w): `brn` at a ghost law, `tail` at the default.  Track C11: at the `%pick`
 goal `+sect` made at `Nr = true` (`hG`: `brn` asks no other there). -/
@@ -1765,7 +1874,9 @@ theorem KUStepsGS.brnK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop}
       (liftS (emit b : CM Map Nat)) noD (fun _ => [])
       (fun o => IG ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o), R, γ) :: Gs)) := by
   cases Pd with
-  | none => exact Kg.tail b _ (fun _ => []) G R γ Gs [rc] hb hj (tailDefs_nil hg)
+  | none =>
+    exact keepI_pre (Kg.tailI b _ (fun _ => []) G R γ Gs [rc] [] hb hj (tailDefs_nil hg) (Or.inr (Or.inl rfl)))
+      fun _ h => ⟨h.1, h.2, Or.inr (Or.inl rfl)⟩
   | some f =>
     cases Nr with
     | false => exact Kg.brn b rc G R γ Gs hb hj
@@ -1797,8 +1908,8 @@ theorem KUStepsGS.sectK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop
 theorem KUStepsG.forkK {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
     {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool}
-    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop}
-    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj))
+    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop}
+    (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te))
     (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) {D : Comp.Gen Map → Nat → Nat}
     {X : σ → List Nat} {H : σ → Prop}
     (hH : ∀ s, H s → ∃ s0, I ((nex.goal, R, γ) :: Gs) s0 ∧ lf (re : CM Map Nat) s0 = some (rc, s)) :
@@ -1815,7 +1926,7 @@ theorem KUStepsG.forkK {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : 
 
 /-- **A neutral step keeps the stack**, from any pre and registers, at any measure (track G1). -/
 theorem KUStepsG.keep {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj)) (Gs : List (GEl S Γ)) {α : Type} {m : CM Map α}
+    {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Rj : CGoalL S → σ → NextL S → σ → NextL S → σ → Prop} {Te : Prop} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh) (Rj := Rj) (Te := Te)) (Gs : List (GEl S Γ)) {α : Type} {m : CM Map α}
     (hb : NCRh Hh m Op Nr Option.none Ns) (hr : RB (Map := Map) m) {P : σ → Prop} {ri : List Nat} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} :
     KeepI π (I Gs) P ri (lf m) D X :=
   keepI_nil (keepI_ofNoD ((Kg.same Gs).neutral (P := fun _ => True) (ri := []) hb fun g x g' _ e => hr g x g' e))
@@ -2931,6 +3042,10 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @kur_ohMake
 #check @acG_some
 #check @KUStepsG.incK
+#check @KUStepsG.tailI
+#check @KUStepsG.tailK
+#check @KUStepsG.ohOffI
+#check @ohGs_none
 #print axioms kurs_sixNext
 #print axioms KUStepsG.incK
 #print axioms kurs_finS
