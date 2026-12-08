@@ -71,6 +71,15 @@ theorem dFam_keyDK : DFam (Map := Map) keyDK where
 instance dLo_keyDK : DLo (Map := Map) (some defD) keyDK :=
   ⟨fun f e K g y => by cases e; exact Nat.le_add_right _ _⟩
 
+/-- **`keyDK` at no remembered key is a floor of `keyDK`** (track CU7): the run at `keyDK` from `gen0` meets the floor
+`some (keyDK fun _ => false)` (`keyI` is monotone in the remembered keys), so a family whose `+sect` field is stated
+at that floor gets the potential over the keys of `cond` at both branch starts (`SectBD`). -/
+instance dLo_keyDK0 : DLo (Map := Map) (some (keyDK fun _ => false)) keyDK :=
+  ⟨fun f e K g y => by
+    cases e
+    unfold keyDK keyI
+    cases K y <;> cases (HoonMap.get g.cond y).isSome <;> simp⟩
+
 /-- **A step that keeps `cond` counts at `keyDK` from its count at `defD`.** -/
 theorem kur_keyOfKC {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
     {ro : α → List Nat} {K : Nat → Bool} (h : kurT id (fun _ => True) P ri m Q ro defD) (hc : KC m) :
@@ -431,6 +440,7 @@ theorem kc_softEmit (o : Nat) (s : SoftCall) : KC (softEmit (Map := Map) o s : C
 #check @keyDK
 #check @dFam_keyDK
 #check @dLo_keyDK
+#check @dLo_keyDK0
 #print axioms dLo_keyDK
 #check @kur_keyOfKC
 #check @sectThread_keys

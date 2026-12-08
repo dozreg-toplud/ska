@@ -741,12 +741,12 @@ theorem ckAny_cond (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Comp.Gen Map
 /-- **`RunEndDPV` assembled** (track C9h): `runEndDPV_of` at `kuStepsGS_of` with every premise that is a
 theorem plugged in; it asks only the open ones, `DISectF` (track C9i: was `DISect`), `DIRst` and `hck`, at a
 ghost type `Γ` with an element `γ`. -/
-theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
+theorem runEndDPV_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (γ : Γ)
     (hsect : DISectF (S := S) Ck) (hrst : DIRst (S := S) Ck)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck) (Sm := false)
+  runEndDPV_of (Dl := Option.none) (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck) (Sm := false)
     di_same
     (forlTest_of_parts (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
       (fun Gs => (di_same Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e) di_tail)
@@ -769,7 +769,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
 
 /-- **`RunEndDPV` from the run facts of `+sect` alone** (track C9i): `runEndDPV_at` at the cond ghost, whose
 `hrst` and `hck` are theorems (`diRst_cond`, `ckAny_cond`).  `γ0` is any state: the ghost of the run's start. -/
-theorem runEndDPV_cond (γ0 : Comp.Gen Map) (hsect : DISectF (S := S) (Map := Map) (CondCk (S := S))) {env : CallEnv}
+theorem runEndDPV_cond [MapKeys Map] (γ0 : Comp.Gen Map) (hsect : DISectF (S := S) (Map := Map) (CondCk (S := S))) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_at (γ0, CGoalL.done) hsect diRst_cond ckAny_cond

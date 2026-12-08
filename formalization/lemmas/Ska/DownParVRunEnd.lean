@@ -1,4 +1,5 @@
 import lemmas.Ska.DownParVRun
+import lemmas.Ska.RawInvCLKUKey
 
 /-!
 # `RunEndDPV` from the goal-stack run and the finish's stages (track C9)
@@ -79,27 +80,31 @@ theorem tieD_nil {Γ : Type} {Sm : Bool} {D : Comp.Gen Map → Nat → Nat} :
 `meanRunEnd_of` its `MI`): `kurs_run` at a family `I` with its start (`DIFam`) from a bundle of the steps at `I`;
 the stack is the result's goal at the start's ghost.  Track C13: at every potential `Rq` of the soft map that the
 empty map does not hold (`h0`; the product runs at `reqPot`) and both switches `Sm` (`kurs_runCn` at `F = []`,
-`R = Gs = []`, `tieD_nil`). -/
-theorem fam_runEnd {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {γ : Γ} (F : DIFam I γ)
-    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm)) (h0 : Rq HoonMap.empty = []) (env : CallEnv)
+`R = Gs = []`, `tieD_nil`).  Track CU7: the run counts at `keyDK` (`dFam_keyDK`: the definitions and the keys of
+`cond`; was the blind measure), at every floor `Dl` below it (`DLo Dl keyDK`: `none`, `some defD`, `some (keyDK fun _
+=> false)`), so a bundle at the floor `keyDK` gets the potential at both branch starts of `+sect` (`SectBD`). -/
+theorem fam_runEnd [MapKeys Map] {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {Dl : Option (Comp.Gen Map → Nat → Nat)}
+    [DLo Dl keyDK] {γ : Γ} (F : DIFam I γ)
+    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm) (Dl := Dl)) (h0 : Rq HoonMap.empty = []) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     I [(nex.goal, ([] : List (Lazy S)), γ)] g1 :=
-  (kurs_runCn (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
+  (kurs_runCn dFam_keyDK (fun K => dAx_keyDK K) (fun K => kuSteps_keyDK K) (fun K => kuStepsS (dAx_keyDK K))
     F.fam cnOK_true Kd env snd (fun _ => false) nm Option.none trivial [] [] γ [] tieD_nil CGoalL.done [] goalJ_done _
     nex g1 trivial h).2.2.2.2 F.start (by
       show GXD _ gen0 (Rq HoonMap.empty ++ [])
-      rw [h0]; exact gxd_of_gxl (gxl_nil _))
+      rw [h0]; exact fun y => by have := gxd_keyDK_gen0 (Map := Map) y; simpa [addD] using this)
 
 /-- **`DI` at the end of the run** from `gen0` with the goal `%done`: `kurs_run` at a family `I` that
 projects to `DI` (`DIFam`; track C9m: was `DI` itself, now its instance `diFam_DI`) from a bundle of the
 steps at `I` (`kuStepsGS_of` lists its fields) at any ghost type and any `cond` link `Ck` (`+sect`'s reads);
 the stack is the result's goal (`DI` does not read the ghost).  Track C9t: `DI` of `fam_runEnd`.  Track C13: at
 `fam_runEnd`'s `Rq` and `Sm`. -/
-theorem di_runEnd {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {γ : Γ} (F : DIFam I γ)
-    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm)) (h0 : Rq HoonMap.empty = []) (env : CallEnv)
+theorem di_runEnd [MapKeys Map] {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {Dl : Option (Comp.Gen Map → Nat → Nat)}
+    [DLo Dl keyDK] {γ : Γ} (F : DIFam I γ)
+    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm) (Dl := Dl)) (h0 : Rq HoonMap.empty = []) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) {nex : NextL S} {g1 : GenSf Map}
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     DI [(nex.goal, ([] : List (Lazy S)), ())] g1 :=

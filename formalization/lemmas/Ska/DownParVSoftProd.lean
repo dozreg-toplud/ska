@@ -67,13 +67,16 @@ product at the arm's start (`softAt_of`) and the cond fact `diSectCond_at` (the 
 (`EpilHist`, `newFree_of_epilHist`; track C9q: no `PLFresh`).  Track C13: at the req potential `reqPot`
 (`softPot_req`) and the switch `Sm = true` (C9y 7.2 steps 2 and 3): `+sect`'s field receives the run's count of the
 stack below the arm, of the soft map's req registers and of the two branch trees, and `SectCnt` comes from that count
-and `DISectDefs` (`sectCnt_at`).  The count `DISectCount` is no longer asked. -/
+and `DISectDefs` (`sectCnt_at`).  The count `DISectCount` is no longer asked.  Track CU7: at the floor `Dl = some (keyDK
+fun _ => false)` (the run of `fam_runEnd` counts at `keyDK`): `+sect`'s field receives a measure above the definitions
+and the keys of `cond` (`hfl`), and its history the potential over them at both branch starts (`SectBD`). -/
 theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
     (hdf : DISectDefs (S := S) (Map := Map) Ck) (hrst : DIRst (S := S) (Map := Map) Ck)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
-    KUStepsGS S Map (AndI DI SoftSt) reqPot Ck True runLCS2 true (Sm := true) :=
+    KUStepsGS S Map (AndI DI SoftSt) reqPot Ck True runLCS2 true (Sm := true) (Dl := some (keyDK fun _ => false)) :=
   kuStepsGS_of (DI := AndI DI SoftSt) (Rq := reqPot) (Ck := Ck) (Nw := true) (Rk := runLCS2) (Sm := true)
+    (Dl := some (keyDK fun _ => false))
     (hsame := kuStepsIS_prod softPot_req)
     (hforl := forlTest_of_parts (fun r o laz th R γ Gs hn s x s' ho e D gx =>
         ⟨di_forl hn ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
@@ -114,9 +117,9 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
       ⟨di_fork nex rc R γ Gs s x s' p e D.1 gx, softSt_fork nex rc R γ Gs s x s' p e D⟩)
     (hforkSure := fun laz th R γ Gs hth hn s x s' e D gx =>
       ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
-    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx =>
+    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT hfl s x s' c1 c0 d0 hh e D gx =>
       have hhB := hh.mapB (b' := SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs) fun s3 s4 h =>
-        ⟨let ⟨γa, h3⟩ := h.1; ⟨γa, h3.1⟩, h.2.1⟩
+        ⟨let ⟨γa, h3⟩ := h.1.1; ⟨γa, h3.1⟩, h.1.2.1⟩
       have hh := hh.drop
       ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
