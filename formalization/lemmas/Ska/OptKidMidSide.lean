@@ -173,7 +173,7 @@ every lost fact is on `s0`, 110 of 110), and `Dom J P` is not implied by `L` kep
 def MidJoinedTest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ P b' r d Y', (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) → HoonMap.get bl' P = some b' →
     TestSide true r d Y' b'.fin → Src bl (ExN bl true cp ge k) true false cp P r (1 - d) →
-    MidJoined bl true cp ge k P →
+    MidJoined bl true cp ge k P r (1 - d) →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
 /-- **OPEN (track O50n; O50m 3.4), kind SIMULATION LEMMA: the test at `P` joined by the pass.**  Two jumps of `P`
@@ -257,11 +257,11 @@ def MidCoreRes (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     CoreUsed bl bl' cp ge k K J T →
     (∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
       (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) →
-      ¬ MidJoined bl true cp ge k E ∧ ¬ RelayInto bl E J) ∧
+      ¬ MidJoined bl true cp ge k E u v ∧ ¬ RelayInto bl E J) ∧
     (∀ E, EdgeIn bl' J kp E none → ¬ ExU bl' true cp ge E J → ¬ RelayInto bl E J) ∧
     (∀ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) →
       Src bl (ExN bl true cp ge k) true false cp D r w →
-      (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → ¬ SskByp bl D ∧ ¬ MidJoined bl true cp ge k D)
+      (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → ¬ SskByp bl D ∧ ¬ MidJoined bl true cp ge k D r w)
 
 /-- **An edge into a join that is not bypassable lifts** (track O50n): an edge `E → J` after that `ex'` keeps, out of
 a block a kept path reaches after, into `J` not `dead`, is the same edge before (the same arguments: `rj_stop`,
@@ -309,7 +309,7 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     {E u : Nat} (h : EdgeIn bl' J kp E (some u)) (hn : ¬ ExU bl' true cp ge E J) :
     Src bl' (ExU bl' true cp ge) true false cp E u v ∨
       ((∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) ∧
-        (MidJoined bl true cp ge k E ∨ RelayInto bl E J)) := by
+        (MidJoined bl true cp ge k E u v ∨ RelayInto bl E J)) := by
   have hE : ∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π) :=
     Classical.byContradiction fun hE => by
       obtain ⟨_, _, hRE', _⟩ := h
@@ -340,7 +340,7 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     Knows bl' (ExU bl' true cp ge) true false cp (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r w ∨
       (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J ∧ RelayInto bl E J) ∨
       ∃ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) ∧
-        Src bl (ExN bl true cp ge k) true false cp D r w ∧ (SskByp bl D ∨ MidJoined bl true cp ge k D) := by
+        Src bl (ExN bl true cp ge k) true false cp D r w ∧ (SskByp bl D ∨ MidJoined bl true cp ge k D r w) := by
   obtain ⟨D, hDE, hD⟩ : ∃ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) ∧
       Src bl (ExN bl true cp ge k) true false cp D r w := hsig
   by_cases hr : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J ∧ RelayInto bl E J
@@ -378,7 +378,7 @@ def MidCopyRes (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
     (∀ E a, EdgeIn bl' J k E a → ¬ ExU bl' true cp ge E J →
       (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ¬ RelayInto bl E J) ∧
     (∀ E u, EdgeIn bl' J k E (some u) → ¬ ExU bl' true cp ge E J →
-      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ¬ MidJoined bl true cp ge m E)
+      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ∀ v, ¬ MidJoined bl true cp ge m E u v)
 
 /-- **`MidSrcCopy` from its residuals** (track O50n, aim 3): `Src.copy` goes over at a join that is no relay.  `J`
 dominates `q` after (`mid_dom`; if `J` is dead after, so is `q`); every edge into `J` kept after lifts to one kept
@@ -409,7 +409,7 @@ theorem midSrcCopy_of (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {cp ge : B
     rcases ihall E u h0 hk0 (hkE E _ h hn) with h1 | h1 | h1
     · exact h1
     · exact absurd (exU_kid h1) hn
-    · exact absurd h1 (hjn E u h hn (hkE E _ h hn))
+    · exact absurd h1 (hjn E u h hn (hkE E _ h hn) v)
   obtain ⟨-, hJ⟩ := hM J
   obtain ⟨fJ, -, hbJ'⟩ := hJ bJ hbJ
   obtain ⟨π, hπ, hkπ⟩ := hq
