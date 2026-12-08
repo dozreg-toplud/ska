@@ -709,6 +709,65 @@ theorem SectDesc.swap (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths
     · cases e; exact swapL_df d.ok ht
     · cases e
 
+/-- **The state step of `+sect`'s threading on the static annotation**: `poisCtx_sect` on the views of the state
+before and after `sectThread` (`sectView`, `SectDesc.swap`), the swap `swapL ths`, the new parameters
+`thTns ths`, the new arguments `thX true ths`, `thX false ths`.  The state facts are `sectView`'s; `D`, closed
+under the jumps of the view, holds the join and not the ends, and no block of `D` jumps to the join; the
+region facts (`rC`, `hA*`, `hAg*`, `hP*`, `hU`, `hB`) are `poisCtx_sect`'s, on the view. -/
+theorem poisCtx_sectThread {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+    (hP : PoisCtx (renView g.blocks (vmap g.cond)) Rq ctx gd)
+    (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
+    (hW : ∀ k v, HoonMap.get (difM cW cB) k = some v → HoonMap.get g.cond k = some v)
+    (hck : ∀ k v, HoonMap.get g.cond k = some v → k < g.re)
+    (hdk : ∀ k df tag, SectSel g.cond rid cB cW k df tag → HoonMap.get g.cond df = Option.none)
+    {D : Nat → Prop} [DecidablePred D]
+    (hDc : ∀ o b, D o → renView g.blocks (vmap g.cond) o = some b → ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there)
+    (hjD : D jn) (h0D : ¬ D o0e) (h1D : ¬ D o1e)
+    (hnj : ∀ o b j bo, D o → renView g.blocks (vmap g.cond) o = some b → (j, bo) ∈ edgeOuts b.fin → j.there ≠ jn)
+    (hO : ∀ o b, ¬ D o → HoonMap.get g.blocks o = some b →
+      BlobIn (fun r => ∀ df tag, ¬ SectSel g.cond rid cB cW r df tag) b)
+    (hDin : ∀ o b, D o → HoonMap.get g.blocks o = some b → BlobIn (fun r => (∃ df tag, SectSel g.cond rid cB cW r df tag) ∨
+      ((∀ k df tag, SectSel g.cond rid cB cW k df tag → vmap g.cond r ≠ df) ∧ vmap g.cond r < g.re)) b)
+    (hjp : ∀ r ∈ bt.par, (∀ df tag, ¬ SectSel g.cond rid cB cW r df tag) ∧
+      (∀ k df tag, SectSel g.cond rid cB cW k df tag → vmap g.cond r ≠ df) ∧ vmap g.cond r < g.re)
+    {rC : Nat} {v0 v1 : Bool} (hfr : swapL ths rC = rC)
+    (hrD : ∀ o b, D o → renView g.blocks (vmap g.cond) o = some b → rC ∉ b.par ∧ NoWriteBefore b.body b.body.length rC)
+    (hrt : rC ∉ thTns ths) (hrj : rC ∉ (renBlob (vmap g.cond) bt).par)
+    (hr0 : ctx o0e rC = some v0)
+    (hw0 : NoWriteBefore (renBlob (vmap g.cond) b0).body (renBlob (vmap g.cond) b0).body.length rC)
+    (hr1 : ctx o1e rC = some v1)
+    (hw1 : NoWriteBefore (renBlob (vmap g.cond) b1).body (renBlob (vmap g.cond) b1).body.length rC)
+    (hA0 : ∀ s v, ctx o0e s = some v → swapL ths s ≠ s → (swapL ths s, some s) ∈ (thTns ths).zip (thX true ths))
+    (hA1 : ∀ s v, ctx o1e s = some v → swapL ths s ≠ s → (swapL ths s, some s) ∈ (thTns ths).zip (thX false ths))
+    (hAg0 : ∀ q t v, gd o0e q t v → swapL ths t ≠ t → (swapL ths t, some t) ∈ (thTns ths).zip (thX true ths))
+    (hAg1 : ∀ q t v, gd o1e q t v → swapL ths t ≠ t → (swapL ths t, some t) ∈ (thTns ths).zip (thX false ths))
+    (hP0 : ∀ q t v x, gd o0e q t v → poisAt (renBlob (vmap g.cond) b0).body (· = q) (renBlob (vmap g.cond) b0).body.length x →
+      swapL ths x ≠ x → (swapL ths x, some x) ∈ (thTns ths).zip (thX true ths))
+    (hP1 : ∀ q t v x, gd o1e q t v → poisAt (renBlob (vmap g.cond) b1).body (· = q) (renBlob (vmap g.cond) b1).body.length x →
+      swapL ths x ≠ x → (swapL ths x, some x) ∈ (thTns ths).zip (thX false ths))
+    (hU : ∀ o b' x v, D o → renView g'.blocks (vmap g'.cond) o = some b' →
+      sectG (swapL ths) rC (thTns ths) (thX true ths) (thX false ths) v0 v1 x rC v → ctx o rC ≠ some (!v) →
+      Untouched b' x)
+    (hB : ∀ o b, ¬ D o → o ≠ o0e → o ≠ o1e → renView g.blocks (vmap g.cond) o = some b →
+      (∃ j bo, (j, bo) ∈ edgeOuts b.fin ∧ D j.there) →
+      PoisBlk (renView g'.blocks (vmap g'.cond)) (renOn D ctx fun o => renFacts (swapL ths) (ctx o))
+        (renOn D gd fun o x t v => renGd (swapL ths) gd o x t v ∨
+          sectG (swapL ths) rC (thTns ths) (thX true ths) (thX false ths) v0 v1 x t v) (ctx o) (gd o) b) :
+    PoisCtx (renView g'.blocks (vmap g'.cond)) (renOn D Rq fun o => (Rq o).map (renFacts (swapL ths)))
+      (renOn D ctx fun o => renFacts (swapL ths) (ctx o))
+      (renOn D gd fun o x t v => renGd (swapL ths) gd o x t v ∨
+        sectG (swapL ths) rC (thTns ths) (thX true ths) (thX false ths) v0 v1 x t v) := by
+  obtain ⟨V0, V1, Vj, VD, VO⟩ := sectView d hW hck hdk h0D h1D hjD hO hDin hjp
+  obtain ⟨hf, hnd, hfix, htp, htf, hx⟩ := d.swap fun r hr => (hjp r hr).2
+  have hb : ∀ o b, HoonMap.get g.blocks o = some b → renView g.blocks (vmap g.cond) o = some (renBlob (vmap g.cond) b) :=
+    fun o b e => by simp only [renView, e, Option.map_some]
+  have hfn : ∀ (b : Blob) (a : List (Option Nat)), b.fin = Termin.hop ⟨a, jn⟩ →
+      (renBlob (vmap g.cond) b).fin = Termin.hop ⟨a.map (Option.map (vmap g.cond)), jn⟩ :=
+    fun b a e => by simp only [renBlob, e, renFin, renJmp]
+  exact poisCtx_sect hP hf hDc hjD h0D h1D hnj (hb jn bt d.hbt) (hb o0e b0 d.hb0) (hb o1e b1 d.hb1)
+    (hfn b0 a0 d.hf0) (hfn b1 a1 d.hf1) (length_thX true ths) (length_thX false ths) hnd hfix htp htf
+    (hx true) (hx false) V0 V1 Vj VD VO hfr hrD hrt hrj hr0 hw0 hr1 hw1 hA0 hA1 hAg0 hAg1 hP0 hP1 hU hB
+
 end View
 
 end
@@ -716,3 +775,90 @@ end
 end Glue
 end SkaModel
 end Formalization
+
+open Formalization SkaModel Glue in
+#check @Glue.SectTh
+open Formalization SkaModel Glue in
+#check @Glue.thTns
+open Formalization SkaModel Glue in
+#check @Glue.thX
+open Formalization SkaModel Glue in
+#check @Glue.SwapOK
+open Formalization SkaModel Glue in
+#check @Glue.swapL
+open Formalization SkaModel Glue in
+#check @Glue.swapL_out
+open Formalization SkaModel Glue in
+#check @Glue.swapL_cases
+open Formalization SkaModel Glue in
+#check @Glue.swapL_df
+open Formalization SkaModel Glue in
+#check @Glue.swapL_tn
+open Formalization SkaModel Glue in
+#check @Glue.swapL_inv
+open Formalization SkaModel Glue in
+#check @Glue.swapL_inj
+open Formalization SkaModel Glue in
+#check @Glue.swapOK_nodup
+open Formalization SkaModel Glue in
+#check @Glue.mem_zip_thX
+open Formalization SkaModel Glue in
+#check @Glue.length_thX
+open Formalization SkaModel Glue in
+#check @Glue.SectInv
+open Formalization SkaModel Glue in
+#check @Glue.SectInv.done_anti
+open Formalization SkaModel Glue in
+#check @Glue.sectInv_start
+open Formalization SkaModel Glue in
+#check @Glue.sectCond_put
+open Formalization SkaModel Glue in
+#check @Glue.sectDone_put
+open Formalization SkaModel Glue in
+#check @Glue.sectInv_step
+open Formalization SkaModel Glue in
+#check @Glue.sectInv_fold
+open Formalization SkaModel Glue in
+#check @Glue.SectSel
+open Formalization SkaModel Glue in
+#check @Glue.SectSrc
+open Formalization SkaModel Glue in
+#check @Glue.sectSel_of_src
+open Formalization SkaModel Glue in
+#check @Glue.sectSel_uniq
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc
+open Formalization SkaModel Glue in
+#check @Glue.lensHop_hop
+open Formalization SkaModel Glue in
+#check @Glue.sectThread_desc
+open Formalization SkaModel Glue in
+#check @Glue.vmap
+open Formalization SkaModel Glue in
+#check @Glue.hasProxies_of_get
+open Formalization SkaModel Glue in
+#check @Glue.hasProxies_congr
+open Formalization SkaModel Glue in
+#check @Glue.vmap_key
+open Formalization SkaModel Glue in
+#check @Glue.vmap_none
+open Formalization SkaModel Glue in
+#check @Glue.sectSel_cond
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc.hasProxies
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc.vmap_same
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc.vmap_sel
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc.vmap_df
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc.vmap_tn
+open Formalization SkaModel Glue in
+#check @Glue.thX_map
+open Formalization SkaModel Glue in
+#check @Glue.sectView
+open Formalization SkaModel Glue in
+#check @Glue.SectDesc.swap
+open Formalization SkaModel Glue in
+#check @Glue.poisCtx_sectThread
