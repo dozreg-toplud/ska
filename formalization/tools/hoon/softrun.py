@@ -9,7 +9,12 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
                      `regcorpus.py --softrun-cases`, which registers hoon.hoon's layers; the
                      driver is then run with runhoonreg.sh)
   RUNHOON_LIB=OUTDIR/lib.hoon runhoon.sh OUTDIR/ck.hoon 3000 > out.txt
-  softrun.py --sum out.txt [-v]     the table per kind of bell, and every difference
+      [--hint]       (track S2) run only the bells whose compiled nomm holds a hint (`%11`, `%12`,
+                     `%mean`); with `regcorpus.py --softrun-cases reg`: the hinted members of the
+                     registered corpus
+  softrun.py --sum out.txt [-v] [--hint]
+                                    the table per kind of bell, and every difference (--hint: a
+                                    pessimized bell with soft entries is the kind `pess-soft`)
   softrun.py --search OUTDIR SEED N, then softrun.py --found out.txt OUTDIR/cases.txt
       a light driver over N generated gates that return: which of them pessimize (row 26)
 The tallies of 2026-12-04 are in softrun.txt.  The sets `pess` and `pess0` (sample `[[a b] [c d]]`)
@@ -538,7 +543,7 @@ PREHERE=/  bad=@ud  0
 =^  pm=prod  ..poke  (poke [%dire b &])
 ?>  ?=(%ir -.pn)
 ?>  ?=(%ir -.pm)
-=/  cn=straight-out  p.pn
+HINTHERE=/  cn=straight-out  p.pn
 =/  cm=straight-out  p.pm
 =/  nh=@ud  (holes cape.less.b)
 =/  tot=@ud  ?:(=(0 nh) 1 np)
@@ -665,6 +670,25 @@ $(cases t.cases)
 '''
 
 
+# --hint (track S2): only the bells whose compiled nomm (+inlined's, else the table's) holds a hint
+# (`%11`, `%12`, `%mean`: `Nomm.noHint` false); the others are compiled and not run
+HINT = r'''=/  hin=?
+  =/  n=*  (fall (~(get by inl.cache.state) b) nomm:(~(got by code.long-ska.state) b))
+  |-  ^-  ?
+  ?@  n  |
+  ?^  -.n  |($(n -.n) $(n +.n))
+  ?:  ?=(?(%11 %12 %mean) -.n)  &
+  ?:  ?=(?(%0 %1) -.n)  |
+  ?:  ?=(?(%3 %4) -.n)  $(n +.n)
+  ?:  ?=(?(%5 %7) -.n)  |($(n +<.n) $(n +>.n))
+  ?:  ?=(%2 -.n)  |($(n +<.n) $(n +>-.n))
+  ?:  ?=(%6 -.n)  |($(n +<.n) $(n +>-.n) $(n +>+.n))
+  ?:  ?=(%10 -.n)  |($(n +<+.n) $(n +>.n))
+  ~|([%xhint-tag -.n] !!)
+?.  hin  $(keys t.keys)
+'''
+
+
 def lib(brk):
     src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
 
@@ -693,7 +717,7 @@ def lib(brk):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre=''):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
@@ -709,11 +733,12 @@ def gen(out, which, brk, sl, cases_text=None, pre=''):
     px = set(POOLX.get(w, '~') for w in which)
     assert len(px) == 1, 'sets with different pools'
     drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop()).replace('PREHERE', pre)
+    drv = drv.replace('HINTHERE', HINT if hint else '')
     open(os.path.join(out, 'ck.hoon'), 'w').write(hd + drv)
     print('%d cases' % len(parts))
 
 
-def summ(path, verbose=False):
+def summ(path, verbose=False, hint=False):
     ls = [l.rstrip('\n') for l in open(path, errors='replace')]
     ls = [l for l in ls if l.startswith('[%x') or l.startswith('%x') or l.startswith('exit')]
     ex = [l for l in ls if l.startswith('exit')]
@@ -770,6 +795,8 @@ def summ(path, verbose=False):
         mug = key[1]
         kind = 'pess' if mug in pess else 'soft-try' if soft.get(mug, (0, 0))[1] else \
             'soft' if soft.get(mug, (0, 0))[0] else 'plain'
+        if hint and kind == 'pess' and soft.get(mug, (0, 0))[0]:
+            kind = 'pess-soft'
         t = d['t'] or ''
         # [%xt name mug runs skip nosplit differ-n differ-m products] (an older output: `runs=5 ..`)
         tf = [x.split('=')[-1].replace('.', '') for x in t.strip('[]').split()[3:]]
@@ -786,7 +813,7 @@ def summ(path, verbose=False):
                   'runs %d skip %d nosplit %d | nary %d pess-path %d differ %d | mono %d pess-path %d differ %d | products %d' % row,
                   '' if d['t'] else 'UNFINISHED')
     print('kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product')
-    for kind in ('plain', 'soft', 'soft-try', 'pess'):
+    for kind in ('plain', 'soft', 'soft-try', 'pess', 'pess-soft'):
         if kind in kinds:
             k = kinds[kind]
             print('%-9s %5d %5d %7d %7d | %10d %17d %7d | %9d %17d %7d | %s' %
@@ -824,7 +851,7 @@ if __name__ == '__main__':
         sys.stderr.write('%d cases pessimize: %s\n' % (len(hit), ' '.join(hit)))
         sys.exit(0)
     if sys.argv[1] == '--sum':
-        summ(sys.argv[2], '-v' in sys.argv)
+        summ(sys.argv[2], '-v' in sys.argv, '--hint' in sys.argv)
         sys.exit(0)
     which = ['soft']
     if '--set' in sys.argv:
@@ -840,4 +867,4 @@ if __name__ == '__main__':
     pre = ''
     if '--pre' in sys.argv:
         pre = open(sys.argv[sys.argv.index('--pre') + 1]).read()
-    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre)
+    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv)

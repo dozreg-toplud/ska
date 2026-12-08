@@ -31,14 +31,15 @@ scope): a ring changes the op (`%jmf` `%jsf` `%caf` `%csf`), never the callee's 
                                            at EVERY soft call of an n-ary compile (needs the
                                            prints of softcall.py and of this script in one run)
   regcorpus.py --show out.txt CASE         every record of one case
-  regcorpus.py --softrun-cases small|pess|hoon CASES.txt [PRE.hoon]
+  regcorpus.py --softrun-cases small|pess|hoon|reg CASES.txt [PRE.hoon]
       cases for softrun.py (the CONTRACT of n-ary and whole-subject code executed against
       `+mink`) with registered cores: `small` eight gates whose body builds a `~%` core (a root
       registration; the gates of softring.hoon, a registered door, hinted loops, a two-member
       SCC): `softrun.py OUT --cases CASES.txt`, runhoon.sh; `pess` the six pessimizing cores of
       ringmove.py's `fast`: `softrun.py OUT --set pess --cases CASES.txt`; `hoon` gates of
       hoon.hoon through their arms after the boot poke: `softrun.py OUT --cases CASES.txt --pre
-      PRE.hoon`, runhoonreg.sh
+      PRE.hoon`, runhoonreg.sh; `reg` (track S2) as `hoon` with every case of DEFAULT (the corpus of
+      rawinvdump.py), for `softrun.py OUT --cases CASES.txt --pre PRE.hoon --hint`: its hinted members
   regcorpus.py --gatefields-cases CASES.txt [a,b,..]
       one case for `gatefields.py OUT --cases CASES.txt` (runhoonreg.sh): the boot poke, then
       the cases dec .. u6 as steps (track X4: or the cases named)
@@ -1082,8 +1083,11 @@ def softrun_cases(kind):
             out += '      :-  %%%s\n        =>  ~\n        |=  %s\n        =/  cor\n%s        (p:cor s)\n' % (
                 nam, RM.SAMP, RM.core_src(lab, arms, '          '))
     else:
-        for n in ('dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'sum', 'arms1', 'arms2', 'ucore', 'u1',
-                  'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6'):
+        names = ('dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'sum', 'arms1', 'arms2', 'ucore', 'u1',
+                 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6')
+        if kind == 'reg':   # track S2: every case of DEFAULT (the registered corpus of rawinvdump.py)
+            names = DEFAULT
+        for n in names:
             typ, exp = CASES[n]
             exp = exp.replace('\n      ', '\n        ')
             out += '      :-  %%%s\n        =>  ..ride\n        |=  s=%s\n        =>  [s=s +>]\n        %s\n' % (n, typ, exp)
@@ -1482,7 +1486,7 @@ if __name__ == '__main__':
         open(sys.argv[2], 'w').write(driver(names))
     elif sys.argv[1] == '--softrun-cases':
         open(sys.argv[3], 'w').write(softrun_cases(sys.argv[2]))
-        if sys.argv[2] == 'hoon':
+        if sys.argv[2] in ('hoon', 'reg'):
             open(sys.argv[4], 'w').write(BOOT)
     elif sys.argv[1] == '--gatefields-cases':
         open(sys.argv[2], 'w').write(gatefields_cases(sys.argv[3].split(',') if len(sys.argv) > 3 else None))
