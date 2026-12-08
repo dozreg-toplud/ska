@@ -93,14 +93,29 @@ theorem DI.nextLt {Γ : Type} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ 
 state facts of the product `DMO D` before a step; EXECUTED, all three (W28t, W28u: nothing fails; `hcolT` by `colB` in
 `checks/Ska/MeanRunCheck.lean`).  `intoQ` (W28m's `IntoQuiet`): no entry of the goal's tree at a live `%mean` key before
 `+into`; `fromQ`: no quiet one at a `%0` from axis 2 on; `colT`: no soft entry at `+collapse-lazy-atom`'s goal target
-nor from `bo` on. -/
+(track W29: its second half, none from `bo` on, is a theorem at every state of the product, `softNone_of_head`: every
+key is below its head, `HeadNext`, which is below `bo`; the target half is O51's `DFSt.ent` at the top). -/
 structure DMOAsk {Γ : Type} (D : List (GEl S Γ) → GenSf Map → Prop) : Prop where
   intoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
     LL nex.laz s.g → DMO D ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz)
   fromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
     2 ≤ ax → DMO D ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there)
   colT : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-    DMO D ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none
+    DMO D ((nex.goal, R, γ) :: Gs) s → HoonMap.get s.soft nex.th.there = Option.none
+
+/-- **No soft entry from `bo` on, nor at a label with none** (track W29; `colT`'s second half): every key is below its
+head (`HeadNext`), and every head below `bo`. -/
+theorem softNone_of_head {s : GenSf Map} (hDS : ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo)
+    (hH : HeadNext s.soft) {t : Nat} (ht : HoonMap.get s.soft t = Option.none) :
+    ∀ k, k = t ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none := by
+  rintro k (rfl | hk)
+  · exact ht
+  · cases hc : HoonMap.get s.soft k with
+    | none => rfl
+    | some c =>
+      have h1 := hDS k c hc
+      rw [hH k c hc] at h1
+      omega
 
 /-- **The steps of `DI` with `MI` and `OS`** (track W28o; was W28n's `kuStepsGS_DIMI`, whose premise `hCopy` is
 now `os_hCopy`): from `DI`'s bundle and the fields of `MI` and `OS`, each field through `keepI_and` (and
@@ -195,7 +210,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
   collapse nex R γ Gs := keepI_and (Kd.collapse nex R γ Gs)
     (keepI_ofGXl fun s x s' _ e i _ _ =>
       have W := mo_collapse nex R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
-        (hA.colT nex R γ Gs s i)
+        (softNone_of_head (hDS _ _ i.1) i.2.2 (hA.colT nex R γ Gs s i))
       ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs)
     (keepI_ofGXl fun s x s' p e i _ _ =>
@@ -243,6 +258,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
 #check @bondAll_same
 #check @softSt_headLt
 #check @DMOAsk
+#check @softNone_of_head
 #check @kuStepsGS_DMO
 #print axioms kuStepsGS_DMO
 
