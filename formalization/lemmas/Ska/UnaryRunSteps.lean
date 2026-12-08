@@ -343,7 +343,9 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   collapse nex R γ Gs := keepI_or (Ka.collapse nex R γ Gs) (Kg.collapse nex R γ Gs)
   lazyShut o laz l0 R γ Gs := keepI_or (Ka.lazyShut o laz l0 R γ Gs) (Kg.lazyShut o laz l0 R γ Gs)
   kerf nex R γ Gs hj := keepI_or (Ka.kerf nex R γ Gs hj) (Kg.kerf nex R γ Gs hj)
-  softBond nex region R γ Gs hj := keepI_or (Ka.softBond nex region R γ Gs hj) (Kg.softBond nex region R γ Gs hj)
+  softBond nex region R γ Gs hj := keepI_or
+    (keepI_pre (Ka.softBond nex region R γ Gs hj) fun _ p => ⟨p.1, fun h => Bool.noConfusion h⟩)
+    (Kg.softBond nex region R γ Gs hj)
   meanBond prol b subNed t aux region R γ Gs :=
     keepI_or (Ka.meanBond prol b subNed t aux region R γ Gs) (Kg.meanBond prol b subNed t aux region R γ Gs)
   mede th som laz R γ Gs hth := keepI_or (Ka.mede th som laz R γ Gs hth) (Kg.mede th som laz R γ Gs hth)

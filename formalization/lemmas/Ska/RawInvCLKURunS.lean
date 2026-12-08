@@ -1400,9 +1400,13 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (kerfS (Map := Map) nex) noD (softX Rq)
       (fun x => I ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs))
-  /-- Track C9o: asked only at `Nw = false` (pre `NewOk Nw`; at `true` the bond is in `tailBond`). -/
+  /-- Track C9o: asked only at `Nw = false` (pre `NewOk Nw`; at `true` the bond is in `tailBond`).  Track CU3: at
+  the switch `Nr = true` asked only at a SURE goal (`+soft-bond` bonds `sure.laz.nex` alone: a goal's forks and
+  bonds would be dropped, and a family that reads the old top's whole tree does not hold there; its only call
+  site, `tailBondS`, passes `ofSure sur`).  Nothing more at the default `false`. -/
   softBond : ∀ (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
-    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => NewOk Nw) (sarR nex.laz) (softBond (Map := Map) nex region) noD
+    KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun _ => NewOk Nw ∧ (Nr = true → nex.laz = ofSure nex.laz.sure))
+      (sarR nex.laz) (softBond (Map := Map) nex region) noD
       (softX Rq) (fun x => I ((x.goal, R, γ) :: Gs))
   /-- Track C9f: `%mean`'s prologue, `+soft-new` then `+soft-bond` at the prologue's hop (`meanBondS`).  Track C9o:
   asked only at `Nw = false`. -/

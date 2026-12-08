@@ -579,6 +579,23 @@ theorem condFam_meanBond (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux 
   exact condFam_softBondAt rfl e (hc.ofG rfl fun y hy => List.count_pos_iff.mp (Nat.lt_of_lt_of_le
     (List.count_pos_iff.mpr hy) (softPot_req.new _ _ _ rfl y)))
 
+/-- **`softBond`: `+soft-bond` keeps `CondFam`** (track CU3): the field `KUStepsGS.softBond` at the switch
+`Nr = true`, where it is asked only at a sure goal (`condFam_softBondAt`). -/
+theorem condFam_softBond (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs))
+      (fun _ => NewOk false ∧ (true = true → nex.laz = ofSure nex.laz.sure)) (sarR nex.laz)
+      (Comp.softBond (Map := Map) nex region) noD (softX fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' p e hc _
+  rcases nex with ⟨laz, th⟩
+  have hl := p.2 rfl
+  rcases laz with ⟨sr, fk, bd⟩
+  simp only [ofSure] at hl
+  injection hl with _ h1 h2
+  subst h1 h2
+  exact condFam_softBondAt hn e hc
+
 end Walk
 
 #check @condFam_walk
@@ -604,6 +621,7 @@ end Walk
 #check @tw_softTop
 #check @condFam_softBondAt
 #check @condFam_meanBond
+#check @condFam_softBond
 #print axioms condFam_meanBond
 
 end Raw
