@@ -349,6 +349,106 @@ theorem SplitOKD.runAt {K : Noun → Noun → Option Noun} {mid : Bool} {g g' : 
       · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (dT.sub T hT)
         exact other q hq (Or.inr hy')
 
+/-! ## The halves swapped, and the root of `+into` (track B22) -/
+
+/-- **A piece with its halves swapped**: `+into` walks donor first, the cons
+of `[10 [a v] q]` takes the recipient (the edited noun) first. -/
+def swapE (p : SplitE S) : SplitE S := (p.1, p.2.2.1, p.2.1, p.2.2.2)
+
+theorem SplitP.swap {K K' : Noun → Noun → Option Noun} (hK : ∀ x y, K' x y = K y x) {mid : Bool} {lo hi : Nat}
+    {p : SplitE S} (h : SplitP (Map := Map) K mid lo hi p) : SplitP (Map := Map) K' mid lo hi (swapE p) := by
+  obtain ⟨mh, mt, ra, rb, sem, cl⟩ := h
+  refine ⟨mt, mh, ra, rb, fun d l => ?_, fun c => ⟨(cl c).2, (cl c).1⟩⟩
+  obtain ⟨Dh, Dt, Dht, F, I, Rn⟩ := sem d l
+  refine ⟨Dt, Dh, fun y a b => Dht y b a, fun a b z hz => ?_, fun a b ha hb => ?_,
+    fun lib σ O c gul st' t R a b z hz ha hb => ?_⟩
+  · rw [hK] at hz
+    exact (F b a z hz).trans And.comm
+  · rw [hK]; exact I b a hb ha
+  · rw [hK] at hz
+    obtain ⟨R', r, hl, k⟩ := Rn lib σ O c gul st' t R b a z hz hb ha
+    exact ⟨R', r, hl, fun y hy hm => k y hy fun hmid hM => hm hmid ⟨hM.1, hM.2.1, hM.2.2.2, hM.2.2.1⟩⟩
+
+theorem pieceFoot_swap {p : SplitE S} {y : Nat} (h : PieceFoot (swapE p) y) : PieceFoot p y := by
+  rcases h with h | ⟨a, b, c, d⟩
+  · exact Or.inl (Or.symm h)
+  · exact Or.inr ⟨a, b, d, c⟩
+
+/-- **The split per label with its halves swapped**, over the flipped product. -/
+theorem SplitOKD.swap {K K' : Noun → Noun → Option Noun} (hK : ∀ x y, K' x y = K y x) {mid : Bool}
+    {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD K mid g g' es hs ts) :
+    SplitOKD K' mid g g' es ts hs := by
+  obtain ⟨P, PP, O, A⟩ := W
+  refine ⟨P, PP, O, fun k => ?_⟩
+  obtain ⟨ps, eP, pE, dH, dT, sP, aP⟩ := A k
+  refine ⟨ps.map swapE, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [eP, List.map_map]; rfl
+  · rw [List.map_map]; exact pE
+  · rw [List.map_map]; exact dT
+  · rw [List.map_map]; exact dH
+  · intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact (sP q hq).swap hK
+  · intro pw lo
+    rw [List.map_map] at pw
+    have := aP pw (fun p hp => lo (swapE p) (List.mem_map_of_mem hp))
+    exact List.pairwise_map.mpr (this.imp fun h r a b => h r (pieceFoot_swap a) (pieceFoot_swap b))
+
+/-- **A recipient of `+into-sure` that fits has the axis**: the edit is defined
+for every donor. -/
+theorem intoSure_isSome {axe o : Nat} {s d r : Sure S} {g g' : Gen Map} (h : intoSure axe s o g = some ((d, r), g'))
+    (x t : Noun) (hr : FitsS r t) : (edit? axe x t).isSome := by
+  simp only [intoSure] at h
+  obtain ⟨⟨ld, lr⟩, hl, h2⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨⟨nd, nr⟩, g2⟩, h3, h4⟩ := Option.map_eq_some_iff.mp h2
+  simp only [Option.some.injEq, Prod.mk.injEq] at h4
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
+  have lk : ∀ t, Looks (if axe = 1 then lr else HoonSet.put lr axe) t ↔ Looks lr t ∧ (slot? axe t).isSome := by
+    intro t
+    by_cases e : axe = 1
+    · subst e; simp
+    · rw [if_neg e]; exact looks_put
+  exact edit_isSome ((lk t).mp hr.2).2
+
+/-- **The root of a walk is its step on the sure need.** -/
+theorem walkLoop_sure {sp : Sure S → Nat → CM Map (Sure S × Sure S)} {l : Lazy S} {o : Nat} {g g' : Gen Map}
+    {x : Lazy S × Lazy S} (h : walkLoop sp l o g = some (x, g')) :
+    ∃ g1, sp l.sure o g = some ((x.1.sure, x.2.sure), g1) := by
+  obtain ⟨s, f, b⟩ := l
+  rw [walkLoop] at h
+  obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
+  refine ⟨g1, ?_⟩
+  by_cases hfb : (f.isEmpty && b.isEmpty) = true
+  · simp only [hfb, ↓reduceIte, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact h1
+  · have hfb' : (f.isEmpty && b.isEmpty) = false := by simpa using hfb
+    simp only [hfb', Bool.false_eq_true, ↓reduceIte] at h
+    obtain ⟨_, g2, -, h⟩ := bind_some h
+    obtain ⟨_, g3, -, h⟩ := bind_some h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact h1
+
+/-- **`+into`'s recipient at the root has the axis**: where the edit fails,
+the recipient's sure need does not fit. -/
+theorem intoL_isSome {L : Lazy S} {th : Jmp} {axe : Nat} {g g' : Gen Map} {don rec : Lazy S} {o : Nat}
+    (h : intoL ⟨L, th⟩ axe g = some ((don, rec, o), g')) (x t : Noun) (hr : FitsS rec.sure t) :
+    (edit? axe x t).isSome := by
+  unfold intoL at h
+  obtain ⟨o', g1, h1, h⟩ := bind_some h
+  obtain ⟨⟨d', r'⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
+  rw [intoLoopL_walk] at h2
+  obtain ⟨g3, h3⟩ := walkLoop_sure h2
+  exact intoSure_isSome h3 x t hr
+
+#check @SplitOKD.swap
+#check @SplitP.swap
+#check @intoSure_isSome
+#check @walkLoop_sure
+#check @intoL_isSome
 #check @SplitOKD.runAt
 #check @must_fresh
 #check @intoRec_regs

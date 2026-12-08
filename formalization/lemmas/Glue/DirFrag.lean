@@ -384,8 +384,7 @@ theorem parkHalf (lib : Lib) : ParkHalf S Map lib := by
     rcases hH with ⟨rfl, rfl⟩ | ⟨a, -, rfl, rfl⟩
     · obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, -, hpk⟩ := consGAt_of_run env sup (Or.inr ⟨hh, hL⟩) G h
       exact ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk hh⟩
-    · obtain ⟨u, rfl⟩ : ∃ u, L = Lazy.ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
-      obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, -, hpk⟩ := consGAt_of_ten env sup (Or.inr hh) G h
+    · obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, -, hpk⟩ := consGAt_of_ten env sup (Or.inr ⟨hh, hL⟩) G h
       exact ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk hh⟩
   have HF : ∀ x, FitsS hed.sure x := by
     cases pk with

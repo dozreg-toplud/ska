@@ -68,11 +68,12 @@ theorem consHow_tagC {spl : ConsWay} {L : Lazy S} {th : Jmp} {region : List Nat}
     TagCS region g0 gS := by
   cases spl with
   | split =>
-    exact (splitL_tagC (R := region) (show ConsSplitAt L th g0 hed tel gS from h).hs
+    exact (splitL_tagC (R := region) (show ConsSplitAt ConsWay.split L th g0 hed tel gS from h).hs
       (fun e he => absurd he (by simp [hL]))).1
   | given => obtain ⟨rfl, -⟩ := h; exact TagCS.refl _ _
   | edit a =>
-    obtain ⟨u, hu, tu, -, -, -, hi⟩ := h
+    obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
+    obtain ⟨hu, tu, -, -, hi⟩ := wayRun_sure (show ConsSplitAt (ConsWay.edit a) (ofSure u) th g0 hed tel gS from h).hs
     exact TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
 
 /-- **A cons taken apart at an entry-free goal, its parts in the class**:
@@ -224,16 +225,16 @@ or parked behind a new block when `v` is hinted; B10), `v` then `+past`
 behind the edited noun `q` (`runPast`; B9: `q` may call), `q` at `nh`,
 `+copy`. -/
 theorem runLC_ten_apart (env : CallEnv) (sup : Option Nomm) {a : Nat} {v q : Nomm}
-    {u : Sure S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
-    (h : runLC env sup (Nomm.n10 a v q) (CGoalL.next (ofSure u) th) region g0 = some (nex, g1)) :
-    ∃ (hu tu : Sure S) (gS gH g2 g3 : Gen Map) (nh nq np : NextL S),
-      into ⟨u, th⟩ a g0 = some ((tu, hu, g0.bo), gS) ∧
-      pastL env.cod ⟨ofSure hu, jmp0 g0.bo⟩ v region gS = some (nh, gH) ∧
-      runPast env sup q v (CGoalL.next (ofSure tu) nh.th) region gH = some (nq, g2) ∧
+    {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : runLC env sup (Nomm.n10 a v q) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    ∃ (hed tel : Lazy S) (o : Nat) (gS gH g2 g3 : Gen Map) (nh nq np : NextL S),
+      intoL ⟨L, th⟩ a g0 = some ((tel, hed, o), gS) ∧
+      pastL env.cod ⟨hed, jmp0 o⟩ v region gS = some (nh, gH) ∧
+      runPast env sup q v (CGoalL.next tel nh.th) region gH = some (nq, g2) ∧
       runLC env sup q (CGoalL.next nh.laz nq.th) region g2 = some (np, g3) ∧
       copyL np nq.laz g3 = some (nex, g1) := by
-  have e : (runLC env sup (Nomm.n10 a v q) (CGoalL.next (ofSure u) th) region : CM Map (NextL S)) = (do
-        let (don, rec, o) ← intoL ⟨ofSure u, th⟩ a
+  have e : (runLC env sup (Nomm.n10 a v q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
+        let (don, rec, o) ← intoL ⟨L, th⟩ a
         let nexR ← pastL env.cod ⟨rec, jmp0 o⟩ v region
         let nexDon ← runLC env sup v (CGoalL.next don nexR.th) region
         let nexDon ← pastL env.cod nexDon q region
@@ -241,48 +242,35 @@ theorem runLC_ten_apart (env : CallEnv) (sup : Option Nomm) {a : Nat} {v q : Nom
         copyL nexRec nexDon.laz) := rfl
   rw [e] at h
   obtain ⟨⟨don', rec', o⟩, gS, hs, h⟩ := bind_some h
-  rw [intoL_mk, map_apply] at hs
-  obtain ⟨⟨⟨tu, hu, o'⟩, gS'⟩, hi, e2⟩ := Option.map_eq_some_iff.mp hs
-  simp only [Prod.mk.injEq] at e2
-  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := e2
-  obtain rfl : o' = g0.bo := (into_okK hi).2.1
   simp only at h
   obtain ⟨nexR, gb, hph, h⟩ := bind_some h
   obtain ⟨nq, g2, h3, h⟩ := bind_some h
   obtain ⟨nq', g2', hp2, h⟩ := bind_some h
   obtain ⟨np, g3, h4, hcp⟩ := bind_some h
-  exact ⟨hu, tu, gS', gb, g2', g3, nexR, nq', np, hi, hph,
+  exact ⟨rec', don', o, gS, gb, g2', g3, nexR, nq', np, hs, hph,
     by simp only [runPast, bind_apply, h3, Option.bind_some]; exact hp2, h4, hcp⟩
 
-/-- **`[10 [a v] q]` at a sure goal, its parts' runs read off** (B13; the
-`%10` twin of `consGAt_of_run`): `+into`, then `+past` of the edited noun's
-half behind the new part `v`.  When `v` is pure (or hinted, and the half asks
-nothing) the half is kept (`consGAt_edit`, `pk = false`); when `v` is hinted
-the half may be parked behind a new block (`consGAt_park`, `pk = true`). -/
+/-- **`[10 [a v] q]`, its parts' runs read off** (B13; the `%10` twin of
+`consGAt_of_run`; track B22: at any goal, both through `consGAt_of_way`):
+`+into`, then `+past` of the edited noun's half behind the new part `v`.
+When `v` is pure (or hinted, and the half asks nothing) the half is kept
+(`pk = false`); when `v` is hinted at an entry-free goal the half may be
+parked behind a new block (`consGAt_park`, `pk = true`). -/
 theorem consGAt_of_ten (env : CallEnv) (sup : Option Nomm) {a : Nat} {v q : Nomm}
-    {u : Sure S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
-    (hv : v.pure = true ∨ hinted env.cod v = some true) (G : PremG (Map := Map) (ofSure u) th g0)
-    (h : runLC env sup (Nomm.n10 a v q) (CGoalL.next (ofSure u) th) region g0 = some (nex, g1)) :
+    {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hv : v.pure = true ∨ (hinted env.cod v = some true ∧ entries L = [])) (G : PremG (Map := Map) L th g0)
+    (h : runLC env sup (Nomm.n10 a v q) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ (pk : Bool) (hed tel : Lazy S) (gS g2 g3 : Gen Map) (nq np : NextL S),
-      ConsGAt pk (ConsWay.edit a) (ofSure u) th (runLC env sup q) (runPast env sup q v) region g0 g1 nex hed tel
+      ConsGAt pk (ConsWay.edit a) L th (runLC env sup q) (runPast env sup q v) region g0 g1 nex hed tel
         gS g2 g3 nq np ∧
       (v.pure = true → pk = false) ∧ (hinted env.cod v = some true → pk = false → ∀ x, FitsS hed.sure x) := by
-  obtain ⟨hu, tu, gS, gH, g2, g3, nh, nq, np, hi, hph, h3, h4, hcp⟩ := runLC_ten_apart env sup h
-  rcases hv with hvp | hh
-  · obtain ⟨e1, e2⟩ := pastL_pure_eq env.cod hvp hph
-    subst nh; subst gH
-    exact ⟨false, _, _, gS, g2, g3, nq, np, consGAt_edit G hi h3 h4 hcp, fun _ => rfl,
-      fun hh => by simp [hinted_pure env.cod v hvp] at hh⟩
-  · rcases pastL_hinted hh hph with ⟨e1, e2, hn, hsm, -⟩ | ⟨rfl, rfl⟩
-    · subst nh; subst gH
-      exact ⟨false, _, _, gS, g2, g3, nq, np, consGAt_edit G hi h3 h4 hcp,
-        fun hvp => by simp [hinted_pure env.cod v hvp] at hh, fun _ _ x => ⟨by rw [hn]; trivial, looks_small hsm x⟩⟩
-    · obtain ⟨bS, E, hcond, GU, -, -, -⟩ := cb_into hi G
-      rw [bS] at h3 h4
-      exact ⟨true, _, _, _, g2, g3, nq, np, consGAt_park ConsWay.noConfusion G (entries_ofSure u)
-        ⟨u, hu, tu, rfl, rfl, rfl, hi⟩ (E.2.2.1.trans G.drop) E.1 hcond GU bS (Raw.labUniq_ofSure _)
-        (fun e he => by rw [entries_ofSure] at he; cases he) h3 h4 hcp,
-        fun hvp => by simp [hinted_pure env.cod v hvp] at hh, fun _ h => absurd h (by decide)⟩
+  obtain ⟨hed, tel, o, gS, gH, g2, g3, nh, nq, np, hs, hph, h3, h4, hcp⟩ := runLC_ten_apart env sup h
+  obtain ⟨rfl, -, -⟩ := intoL_okD hs G.drop (fun e he => by
+    obtain ⟨_, hlt, B, th', hb'⟩ := G.goal.lab e he
+    exact ⟨hlt, B, _, hb'⟩)
+  obtain ⟨pk, hed', gS', CA, h1, h2⟩ :=
+    consGAt_of_way (w := ConsWay.edit a) ConsWay.noConfusion env.cod hv G hs hph h3 h4 hcp
+  exact ⟨pk, hed', tel, gS', g2, g3, nq, np, CA, h1, h2⟩
 
 /-- **`[10 [a v] q]` at entry-free goals, no premise** (C15): the parts in
 `NextGC0`, the formula an edit of theirs for `+mink` (`MinkCC` at
@@ -296,7 +284,6 @@ theorem closed0_n10 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
     (Hv : NextGC0 (S := S) (Map := Map) lib N env P fv v) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) :
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
   intro sup region g0 g1 L th nex G hL h
-  obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
   obtain ⟨pk, hed, tel, gS, g2, g3, nq, np, CA, hpk, -⟩ := consGAt_of_ten env sup (Or.inl hvp) G h
   obtain rfl := hpk hvp
   rw [runPast_pure env sup hqp] at CA

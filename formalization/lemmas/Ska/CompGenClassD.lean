@@ -61,13 +61,9 @@ halves are given). -/
 theorem consHow_keep (h : ConsHow false spl L th region g0 hed tel gS)
     (o : Nat) (ho : o < g0.bo) (hno : o ∉ (entries L).map Prod.fst) :
     HoonMap.get gS.blocks o = HoonMap.get g0.blocks o := by
-  cases spl with
-  | given => obtain ⟨rfl, -⟩ := h; rfl
-  | edit a =>
-    obtain ⟨u, hu, tu, -, -, -, hi⟩ := h
-    exact (into_okK hi).2.2.1.2.2.2 o ho
-  | split =>
-    obtain ⟨Ps, PPS, OS, -⟩ := (show ConsSplitAt L th g0 hed tel gS from h).sp
+  by_cases hg : spl = ConsWay.given
+  · subst hg; obtain ⟨rfl, -⟩ := h; rfl
+  · obtain ⟨Ps, PPS, OS, -⟩ := ((consHow_way hg).mp h).sp
     have hs : Ps o = [] := OS o (fun hm => by
       rw [List.map_cons, List.mem_cons] at hm
       rcases hm with h | h
@@ -94,11 +90,9 @@ theorem ConsGAt.frontS (CA : ConsGAt pk spl L th runp runq region g0 g1 nex hed 
   cases pk with
   | true => obtain ⟨hL, -⟩ := CA.how.park; rw [hL] at he; cases he
   | false =>
-  cases spl with
-  | given => obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
-  | edit a => obtain ⟨u, hu, tu, rfl, -, -, -⟩ := CA.edit; simp [entries_ofSure] at he
-  | split =>
-    obtain ⟨Ps, PPS, -, -⟩ := CA.split.sp
+  by_cases hg : spl = ConsWay.given
+  · subst hg; obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
+  · obtain ⟨Ps, PPS, -, -⟩ := (CA.split hg).sp
     have := (G.goal.lab e he).2.1
     exact ⟨_, cd_front_pref PPS (by omega : e.1 ≠ g0.bo)⟩
 

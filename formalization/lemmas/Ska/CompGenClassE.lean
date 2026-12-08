@@ -190,7 +190,8 @@ merged needs `Ms`), `p`'s front `Fp`, `q`'s front `Fq`, and the split's ops
 registers in the order of compilation: the halves from the parent's start
 `lo0` to `q`'s start `lo1`, `q`'s run to `lo2`, `p`'s to `lo3`, the copy's to
 the parent's end `lo4`. -/
-theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt Ls : List (Sure S)}
+theorem frontSG_consG {K : Noun → Noun → Option Noun} {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat}
+    {Ms Lp Lq Lh Lt Ls : List (Sure S)}
     {Pc Fp Fq Ps : List Pole}
     (FP : FrontSG (Map := Map) Qp Need.none lo2 lo3 Lp Fp Lh)
     (FQ : FrontSG (Map := Map) Qq Need.none lo1 lo2 Lq Fq Lt)
@@ -206,12 +207,13 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
       (R : Map (Option Noun)) (z : Noun), (∀ M ∈ Ms, HoldsN M.ned R z) →
       ∃ R', Runs lib O c gul st' t Pc R R' ∧ (∀ F ∈ Lp ++ Lq, HoldsN F.ned R' z) ∧
         ∀ y, (∀ F ∈ Lp ++ Lq, ¬ NMem F.ned y) → SkaModel.read y R' = SkaModel.read y R)
-    (Sfit : ∀ x y, (∀ L ∈ Ls, FitsS L (C x y)) ↔ (∀ H ∈ Lh, FitsS H x) ∧ (∀ T ∈ Lt, FitsS T y))
+    (Sfit : ∀ x y z, K x y = some z → ((∀ L ∈ Ls, FitsS L z) ↔ (∀ H ∈ Lh, FitsS H x) ∧ (∀ T ∈ Lt, FitsS T y)))
     (Srun : ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st' : σ) (t : Trace)
-      (R : Map (Option Noun)) (x y : Noun), (∀ H ∈ Lh, HoldsN H.ned R x) → (∀ T ∈ Lt, HoldsN T.ned R y) →
-      ∃ R', Runs lib O c gul st' t Ps R R' ∧ (∀ L ∈ Ls, HoldsN L.ned R' (C x y)) ∧
-        ∀ y, (∀ L ∈ Ls, ¬ NMem L.ned y) → SkaModel.read y R' = SkaModel.read y R) :
-    FrontSG (Map := Map) (consWit consK Qp Qq) Need.none lo0 lo4 Ms (Pc ++ Fp ++ Fq ++ Ps) Ls := by
+      (R : Map (Option Noun)) (x y z : Noun), K x y = some z → (∀ H ∈ Lh, HoldsN H.ned R x) →
+      (∀ T ∈ Lt, HoldsN T.ned R y) →
+      ∃ R', Runs lib O c gul st' t Ps R R' ∧ (∀ L ∈ Ls, HoldsN L.ned R' z) ∧
+        ∀ y, (∀ L ∈ Ls, ¬ NMem L.ned y) → (y < lo0 ∨ lo1 ≤ y) → SkaModel.read y R' = SkaModel.read y R) :
+    FrontSG (Map := Map) (consWit K Qp Qq) Need.none lo0 lo4 Ms (Pc ++ Fp ++ Fq ++ Ps) Ls := by
   -- the witnesses are apart from both parts' result needs
   have dpA : ∀ s vp dp wp, Qp s vp dp wp → ∀ r, NMem dp r → ∀ F ∈ Lp ++ Lq, ¬ NMem F.ned r := by
     intro s vp dp wp qp r hr F hF hm
@@ -240,7 +242,6 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
     · exact ⟨b, fun h => by omega⟩
   · -- dis
     obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, ek, rfl, rfl⟩ := hq
-    obtain rfl : C vp vq = v := Option.some.inj ek
     rcases hM M hMm r hm with ⟨F, hF, hmF⟩ | ⟨a, b⟩
     · rcases hd with hd | hd
       · exact dpA s vp dp wp qp r hd F hF hmF
@@ -250,13 +251,11 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
       · have := (hdq s vq dq wq r qq hd).2; omega
   · -- fit
     obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, ek, rfl, rfl⟩ := hq
-    obtain rfl : C vp vq = v := Option.some.inj ek
-    obtain ⟨fh, ft⟩ := (Sfit vp vq).mp fit
+    obtain ⟨fh, ft⟩ := (Sfit vp vq v ek).mp fit
     exact (Cfit s).mpr ⟨FP.fit s vp dp wp qp fh, FQ.fit s vq dq wq qq ft⟩ M hMm
   · -- run
     intro lib σ O c gul st t R s v d w hq hMs hd hE
     obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, ek, rfl, rfl⟩ := hq
-    obtain rfl : C vp vq = v := Option.some.inj ek
     have hd0p : HoldsN dp R wp := hd.1
     have hd0q : HoldsN dq R wq := hd.2
     have fM : ∀ M ∈ Ms, FitsS M s := fun M hM => ce_holdsS_fits (hMs M hM)
@@ -278,12 +277,12 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
         exact hht H hH T hT x hmH hmT
       · have := (hLh H hH x hmH).1; have := (hdq s vq dq wq x qq hx).1; omega
     refine ⟨fun fit => ?_, fun ⟨L, hL, nf⟩ => ?_⟩
-    · obtain ⟨fh, ft⟩ := (Sfit vp vq).mp fit
+    · obtain ⟨fh, ft⟩ := (Sfit vp vq v ek).mp fit
       obtain ⟨R2, r2, h2, k2, hLq2, d2q⟩ := afterP fh
       obtain ⟨R3, r3, h3, k3⟩ := (FQ.run lib σ O c gul st t R2 s vq dq wq qq hLq2 d2q trivial).1 ft
       have hLh3 : ∀ H ∈ Lh, HoldsN H.ned R3 vp := fun H hH => HoldsN.agree H.ned
         (fun x hx => k3 x (Or.inl (hLh H hH x hx).1) (fun T hT hmT => hht H hH T hT x hx hmT)) (h2 H hH).1
-      obtain ⟨R4, r4, h4, k4⟩ := Srun lib σ O c gul st t R3 vp vq hLh3 (fun T hT => (h3 T hT).1)
+      obtain ⟨R4, r4, h4, k4⟩ := Srun lib σ O c gul st t R3 vp vq v ek hLh3 (fun T hT => (h3 T hT).1)
       refine ⟨R4, ((r1.append r2).append r3).append r4, fun L hL => ⟨h4 L hL, (fit L hL).2⟩,
         fun x hx hnx => ?_⟩
       -- `x` below the start, from the end, or the witness's
@@ -325,8 +324,14 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
         · exact Or.inr (Or.inl (by omega))
         · exact Or.inr (Or.inr hx)
         · exact Or.inl (hdq s vq dq wq x qq hx).2
-      rw [k4 x hnx, k3 x c3 nLt, k2 x c2 nLh, k1 x nF]
-    · have nfit : ¬ ((∀ H ∈ Lh, FitsS H vp) ∧ (∀ T ∈ Lt, FitsS T vq)) := fun h => nf ((Sfit vp vq).mpr h L hL)
+      have c4 : x < lo0 ∨ lo1 ≤ x := by
+        rcases hx with hx | hx | hx | hx
+        · exact Or.inl hx
+        · exact Or.inr (by omega)
+        · exact Or.inr (by have := (hdp s vp dp wp x qp hx).1; omega)
+        · exact Or.inr (hdq s vq dq wq x qq hx).1
+      rw [k4 x hnx c4, k3 x c3 nLt, k2 x c2 nLh, k1 x nF]
+    · have nfit : ¬ ((∀ H ∈ Lh, FitsS H vp) ∧ (∀ T ∈ Lt, FitsS T vq)) := fun h => nf ((Sfit vp vq v ek).mpr h L hL)
       by_cases ex : ∃ H ∈ Lh, ¬ FitsS H vp
       · exact Crashes.append_left (Crashes.append_left (Crashes.append_right r1
           ((FP.run lib σ O c gul st t R1 s vp dp wp qp hLp1 d1p trivial).2 ex)))
