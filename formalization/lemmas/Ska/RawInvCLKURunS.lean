@@ -1257,10 +1257,12 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
       (fun x => I ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) th, R, pmG Pm γ) :: Gs))
   /-- Track C9g (C10b 7.1, option (b)): branch 0's hop and the join of `%6` on a goal with no register as ONE
-  step (the join alone is false at `DI`: its hop may make a label reached that branch 0's tree reads). -/
+  step (the join alone is false at `DI`: its hop may make a label reached that branch 0's tree reads).  Track CU4
+  (D4): at `Nr = true` the goal `G` holds no register (`sarG G = []`, what the one call site `kur_n6G` has): the
+  step drops `G`'s tree, and a family that reads every tree of the stack does not hold past it otherwise. -/
   hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), BlobOk Hh b0 Option.none Op → (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk Hh b Option.none Op →
-    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : σ) y s1 n s',
+    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → (Nr = true → sarG G = []) → ∀ (s : σ) y s1 n s',
     lf (emit b0 : CM Map Nat) s = some (y, s1) → lf (emit b : CM Map Nat) s1 = some (n, s') →
     OkSel Ok (π s) b0.body (OkSel Ok (π s1) b.body (I ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s)) →
     TpImp Tp γ1 (TpImp Tp γ (I ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'))

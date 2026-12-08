@@ -69,7 +69,7 @@ theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (
   fork _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   forkSure _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   sect _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  hopJoin _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := List.cons_ne_nil _ _
+  hopJoin _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ := List.cons_ne_nil _ _
   pastFork _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   lazyShut _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   kerf _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
@@ -313,7 +313,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
         hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 (p trivial) e i
     · exact fun D hT s x s' p e i gx =>
         hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs D hT s x s' c1 c0 d0 (p trivial) e i gx
-  hopJoin := hhopJoin
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 _ := hhopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6
   pastFork cod laz nom G R γ Gs := fun s x s' _ e i _ => hpastFork cod laz nom G R γ Gs s x s' e i
   lazyShut o laz G R γ Gs := fun s x s' p e i gx => hlazyShut o laz G R γ Gs s x s' p.1 e i (gxl_of_gxd gx)
   kerf nex R γ Gs hj := fun s x s' p e i gx => hkerf nex R γ Gs hj s x s' p e i (gxl_of_gxd gx)

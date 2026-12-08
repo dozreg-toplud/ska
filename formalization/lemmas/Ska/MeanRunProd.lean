@@ -201,8 +201,8 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
     fun s x s' _ e i _ d => ⟨mo_forkSure laz th R γ Gs s x s' e i.2.1.1 i.2.1.2 (forkSureO_tie i.2.1.1.lab e)
       (hD _ _ d).nextLt ((hD _ _ d).tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _)),
       by show HeadNext _; rw [(forkSureO_keep e).1]; exact i.2.2⟩
-  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i :=
-    ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i.1,
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG s y s1 n s' e0 e1 i :=
+    ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG s y s1 n s' e0 e1 i.1,
       mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1.1 i.2.1.2,
       bondAll_lift e1 (bondAll_lift e0 i.2.2)⟩
   pastFork cod laz nom G R γ Gs := keepI_and (Kd.pastFork cod laz nom G R γ Gs)

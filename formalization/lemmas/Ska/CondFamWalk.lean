@@ -35,7 +35,7 @@ section Walk
 variable {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
 
 /-- **`CondFam` after a walk of ops in front** (track CU3; `dfGS_merge`'s shape): the top `E1` changes into `E'`
-with the same marks and no new jump; its trees are `La` (the walked trees) and `Rest` before, `Lc` (the walk's
+with no new jump; its trees are `La` (the walked trees) and `Rest` before, `Lc` (the walk's
 output) and `Rest` after; the walk is a `WalkR` from `La` to `Lc` that asks nothing of the soft map; `RG` holds
 after (the step's `hr_` lemma); every entry of `cond` the walk changed has a reason after (`hk`). -/
 theorem condFam_walk {E1 E' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {s : GenSf Map} {g' : Comp.Gen Map}
@@ -43,7 +43,7 @@ theorem condFam_walk {E1 E' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {
     (hc : CondFam g0 rid laz0 (E1 :: Gs) s) (M : WalkR (fun e => e ∈ La) La Lc P noAsk s.g g' E) (hrg : RG g')
     (h1 : ∀ z q, TW (elEs E1) z q ↔ TW La z q ∨ TW Rest z q)
     (h' : ∀ z q, TW (elEs E') z q ↔ TW Lc z q ∨ TW Rest z q)
-    (hγ : E'.2.2 = E1.2.2) (hj : ∀ j ∈ goalJmps E'.1, j ∈ goalJmps E1.1)
+    (hj : ∀ j ∈ goalJmps E'.1, j ∈ goalJmps E1.1)
     (hk : ∀ y df tag, HoonMap.get g'.cond y = some (df, tag) → HoonMap.get s.g.cond y ≠ some (df, tag) →
       tag.any (· == rid) = false → CondWhy g0 laz0 (E' :: Gs) ⟨g', s.soft⟩ df) :
     CondFam g0 rid laz0 (E' :: Gs) ⟨g', s.soft⟩ := by
@@ -61,10 +61,7 @@ theorem condFam_walk {E1 E' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {
   by_cases hold : HoonMap.get s.g.cond k = some (df, tag)
   case neg => exact hk k df tag h1' hold h3
   refine (hc.why hc.rg.drop k df tag hold h2 h3).step (s' := ⟨g', s.soft⟩) hc.lz hc.bo hc.rg.lab hc.rg.jb hs
-    (fun x hx hr => ?_) (fun o ho h => ?_) (fun o ho hb h => ?_) (fun _ ⟨a, b, c⟩ => ?_)
-  · rcases List.mem_cons.mp hx with rfl | hx
-    · exact Or.inl ⟨E', List.mem_cons_self .., hγ ▸ hr⟩
-    · exact Or.inl ⟨x, List.mem_cons_of_mem _ hx, hr⟩
+    (fun o ho h => ?_) (fun o ho hb h => ?_) (fun _ ⟨a, b, c⟩ => ?_)
   · obtain ⟨i, hi⟩ := h
     obtain ⟨b, hb, -⟩ := defSite_mem hi
     exact defAt_keep hb (show HoonMap.get g'.blocks o = some (pre (P o) b) by rw [hget, hb]; rfl) rfl ⟨P o, rfl⟩
@@ -140,7 +137,7 @@ theorem condFam_halves {node : Sure S → Nat → CM Map (Sure S × Sure S)}
       rcases huv with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact Iff.rfl
       · exact or_left_comm)
-    rfl (fun j hj => hj) fun y df tag h1 h2 _ => absurd (by rw [← hcd]; exact h1) h2
+    (fun j hj => hj) fun y df tag h1 h2 _ => absurd (by rw [← hcd]; exact h1) h2
 
 /-- **`split`: `+split` keeps `CondFam`** (track CU3): the field `KUStepsG.split`; `condFam_halves` at `split-loop`
 (`nodeWR_splitSure`), `RG` after by `hr_splitL`. -/
@@ -214,7 +211,7 @@ theorem condFam_copyAt (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (
       rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
       simp only [treeEs]
       exact Iff.rfl)
-    rfl (fun j hj => hj) fun y df tag h1 h2 _ => absurd (by rw [← M.cond]; exact h1) h2
+    (fun j hj => hj) fun y df tag h1 h2 _ => absurd (by rw [← M.cond]; exact h1) h2
 
 /-- **`copy`: `+copy` keeps `CondFam`** (track CU3): the field `KUBinI.copy`. -/
 theorem condFam_copy (first : NextL S) (second : Lazy S) (R : List (Lazy S)) (γ : List Nat)
@@ -282,7 +279,7 @@ theorem condFam_hopTag {laz laz' : Lazy S} {th : Jmp} {R R' : List (Lazy S)} {γ
       (by simp [liftS, e1]) hc (gxd_of_gxl (gxl_nil _))
   have hc2 : CondFam g0 rid laz0 ((CGoalL.next laz' (jmp0 o), R', γ) :: Gs) ⟨g1, s.soft⟩ :=
     hc1.top (e' := (CGoalL.next laz' (jmp0 o), R', γ))
-      (fun z r hw => by rw [elEs_nextF] at hw ⊢; exact (hfe z r).mpr hw) rfl (fun j hj => hj)
+      (fun z r hw => by rw [elEs_nextF] at hw ⊢; exact (hfe z r).mpr hw) (fun j hj => hj)
       fun z r hw => ⟨z, by rw [elEs_nextF] at hw ⊢; exact (hfe z r).mp hw⟩
   obtain ⟨hb, hbo, hre, hdr⟩ := setTag_eq e2
   exact hc2.of_same (s' := ⟨g2, s.soft⟩) ((RGK.ofQM (QM.setTag' o region)) g1 u g2 hc1.rg e2) hb hbo hre
@@ -438,10 +435,7 @@ theorem condFam_forkSure (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Lis
     · exact (((hc.jf el (List.mem_cons_of_mem _ hel) j hj).fr F1).fr F2).fr F3
   rw [hcd'] at h1
   refine (hc.why h.drop k df tag h1 h2 h3).step (s' := ⟨g3, s.soft⟩) hc.lz hc.bo h.lab h.jb hs
-    (fun el hel hr => ?_) (fun o ho hd => ?_) (fun o ho _ hv => ?_) (fun _ ⟨a, b, c⟩ => ?_)
-  · rcases List.mem_cons.mp hel with rfl | hel
-    · exact Or.inl ⟨_, List.mem_cons_self .., hr⟩
-    · exact Or.inl ⟨el, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hel)), hr⟩
+    (fun o ho hd => ?_) (fun o ho _ hv => ?_) (fun _ ⟨a, b, c⟩ => ?_)
   · obtain ⟨i, hi⟩ := hd
     exact ⟨i, defSite_of_get (hold' o ho) hi⟩
   · rcases mem_elsV_cons.mp hv with hw | hv
@@ -548,7 +542,6 @@ theorem condFam_softBondAt {sur : Sure S} {th : Jmp} {region : List Nat} {R : Li
           · rw [entries_ofSure] at hent; exact absurd hent tw_nil
         · exact (tw_treeEs_move (t' := h) hw').imp (fun x => tw_softTop.mpr (Or.inr ⟨l', hl', x⟩))
             fun x => tw_softTop.mpr (Or.inr ⟨l', hl', x⟩))
-      (fun h q hq => Or.inl hq)
       (fun h z r hw => by
         rcases tw_softTop.mp hw with ⟨rfl, hq⟩ | ⟨l', hl', hw'⟩
         · exact Or.inr ⟨_, tw_elEs_next.mpr ⟨_, List.mem_cons_self .., tw_treeEs.mpr (Or.inl ⟨rfl, hq⟩)⟩⟩

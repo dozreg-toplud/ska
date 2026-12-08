@@ -319,9 +319,9 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
               · rcases hp s x s' p e with a | p'
                 · exact Or.inl a
                 · exact Or.inr (k s x s' p' e g gx)
-  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e i :=
-    i.imp (Ka.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0.par hj0 hf0 hb.par hj hf s y s1 n s' e0 e)
-      (Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e)
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf hG s y s1 n s' e0 e i :=
+    i.imp (Ka.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0.par hj0 hf0 hb.par hj hf (fun h => by cases h) s y s1 n s' e0 e)
+      (Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf hG s y s1 n s' e0 e)
   pastFork cod laz nom G R γ Gs := keepI_or (Ka.pastFork cod laz nom G R γ Gs) (Kg.pastFork cod laz nom G R γ Gs)
   rst {g _ γ _} s h := h.elim (fun a => (Kg.ckAny g _ γ).imp fun _ c => ⟨Or.inl a, c⟩)
     (fun i => (Kg.rst s i).imp fun _ h => ⟨Or.inr h.1, h.2⟩)
@@ -436,8 +436,8 @@ theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List
   fork nex rc R γ Gs := keepI_ofLiftS (Kg.fork nex rc R γ Gs)
   forkSure laz th R γ Gs hth hn :=
     keepI_ofSimS (P := fun _ => True) (Kg.forkSure laz th R γ Gs hth hn) (forkSureO_sim laz.sure th.there)
-  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf g y g1 n g' e0 e i :=
-    Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf (GenSf.ofGen g) y (GenSf.ofGen g1) n
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf hG g y g1 n g' e0 e i :=
+    Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf hG (GenSf.ofGen g) y (GenSf.ofGen g1) n
       (GenSf.ofGen g') (by rw [liftS_ofGen, e0]; rfl) (by rw [liftS_ofGen, e]; rfl) i
   pastFork cod laz nom G R γ Gs := keepI_ofLiftS (P := fun _ => True) (Kg.pastFork cod laz nom G R γ Gs)
   rst s h := Kg.rst (GenSf.ofGen s) h
