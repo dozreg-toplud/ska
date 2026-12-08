@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SOFT CONTRACTS' `br` LEAF: `SoftNoTr`; THE `--hint` SOFTRUN (track S3, 2026-12-09, continuation of S2,
+  `reports-2026-12-09/track-S3.md`; 5fdbdb5e .. 96b54ace).  EXECUTED (`softrun.py --hint`, registered corpus): 241 hinted
+  bells finished, 0 differences (202 hinted, soft-call-free, not pessimized; 1 pessimized; 38 with soft calls; 25,106
+  n-ary and 40,246 whole-subject runs; ream cut at 59 of ~620).  New `Glue/SoftContractNoTr.lean`: `SoftNoTr` (M, open:
+  `finishLFCS2` of a hint-free nomm has no trace-hint op; EXECUTED `softrun.py --notr`, 561 hint-free bells, 0 with a
+  trace op), `softBr_of_noTr`, `softOptLeaves_of_noTr`.  Open because `KUStepsG.hop` in `kurs_run` takes every blob:
+  CALCULUS ASK, a nomm class closed under sub-nomms excluding the hint cases.  `softContract`, `softPess` ask `raw`,
+  `facts`, `entry`, `SoftNoTr`; `softHinted` `raw`, `facts`, `entry`, `br`.  `softrun.py`: `--notr`, `--skip`, `--merge`.
+  Axioms [propext, Classical.choice, Quot.sound].
 - `MeanTieAsk`, `SoftEmitAsk` AT THE RUN'S END; `hbond` FALSE AT A REACHED STATE (track W28v, 2026-12-09, continuation
   of W28u, `reports-2026-12-09/track-W28v.md`; c83ab317 .. dc18be05).  New `Ska/MeanRunFin.lean`: the coerce walk's
   invariant `FW` (a root may be pending inside a node: `sure-loop` can ask a `%none` part first; `fw_sureLoop`: every
