@@ -1935,6 +1935,23 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFStepOpen.ent` IS FALSE AT A REACHABLE STATE; `PesOpen` AND SEVEN FIELDS OF `SoftK1Facts` ARE THEOREMS (track DF1,
+  2026-12-09 day, Fable; `reports-2026-12-09/track-DF1.md`; 714366aa .. f7ba24d2).  FINDING: a `%1 k` under `%pick y n`
+  emits nothing and answers `%next` at `y` itself (the test is folded); `[7 p [1 k]]` then runs `p` at a top whose target
+  `y` the sibling branch's result already reaches, so the top's target is no entry of the stack.  Witness under `%done`:
+  `[6 [6 [0 2] [7 [[0 2] [0 3]] [1 0]] [6 [0 6] [1 0] [1 1]]] [1 0] [1 1]]` (the `+split` of the cons).  The 501 compiles
+  and 396 witnesses never have the shape ("616 of 616 executed").  What holds at such a top (100 of 100 at 1500 random
+  nomms): no register, no rider, and `DFOrph`'s claim at its target; false at the pending element of `+fork` /
+  `+fork-sure`, which the family cannot tell apart, hence CU1's mark `Pm` and top predicate `Tp`.  The rework of
+  `DFOrph` (the claim at every unmarked target, not at entries) is track DF2.  PROVED, each a field of an open bundle
+  before: `DFStepOpen.narrow` (`sameStep_neuDF`, `kuStepsGS_DFG` at `Ns := true`), `dfRunEnd_of`'s `hacyc` (`RG` at the
+  run's end), `fork`'s `hrc` (`dfSide_reFresh`, at `Fk := true`), all of `PesOpen` (`pesOpen_finStages`; `DFStages` lost
+  `pes`), `SoftK1Facts.lab`, `jmp`, `ent`, `heads` (`softPre_facts`), `k0`, `ned` (the exact block at `plain`:
+  `SoftEntP.callX`, `jmpX`, `SoftEntG.intoP`, `lastTo`, `SoftPend.pl`, new clauses of the soft run's family), `sese`
+  (`softEmit_sese`, `Ska/DFEndSese.lean`); `orphA_neuK` (an orphan stays one through a neutral step).  OPEN:
+  `DFStepOpen`'s `forl`, `sect`, `hop`, `ent`, `simple`, `kerf`, `lazyShut`, `collapse`, `fork` (`hok`), `join`, `tail`,
+  `tailBond`, `leaf`; `DFStages.softTry` at kind 2 and `SoftK1Facts.gaps`.  Axioms [propext, Classical.choice, Quot.sound].
+
 - `RunCondAt` IS FALSE AS STATED (AT EVERY `snd`); THE CALCULUS CHANGES FOR `DFG` LANDED (track CU1, first part,
   2026-12-09 day, Fable; `reports-2026-12-09/track-CU1.md`; 4df0d6c5 .. d8866182).  FINDING: at a `snd` that calls a
   formula sound whose product no cons makes, `%6` hands a soft cell need to a branch ending in `%3`,
