@@ -349,4 +349,114 @@ def flatDone (nm : Nomm) : Bool :=
 #guard ((inCls.filter fun nm => flatKB cxEnv nm).length, (inCls.filter fun nm => flatKB cxEnv nm && !flatDone nm).length) =
   (1869, 0)
 
+
+/-! ## Track B25: the parked `%6` head (`NextAnn.six`, the named premise `ParkSix`)
+
+B24's plan (lift `NextAnn` to `NextG7` at flat flag-free goals, its first need a pure `%6` at a flat goal
+with an entry) is FALSE at the `%6`: `sixPath` is the first step of `sixNextLC` at a lazy goal (`+leap` 0,
+`+kerf` 1, `+fork` 2, phase S 3), and `+fork` re-points the goal's entry (`insertHop`), which `NextG7`
+forbids.  Witness: `[6 [0 2] [0 2] [0 3]]` (branches of `consShape`, in `NextG7` at every goal) at the flat
+flag-free goal `[bunt ~ [2 [[this 5] ~]]]` (a pair bond) turns block 2 into `[hop 10]` (`bo` 3 -> 15); at
+`[bunt ~ [2 [this 5]]]` it `+kerf`s (ops in front of block 2, no re-point).  The harness's parked `%6`
+heads (behind a hinted tail at the top, `%done`: the split of `this` parks a `this` half) leap or
+`+kerf` (472 and 3,304 of 3,776); at a pair bond 2,360 of them would fork.  So the `%6` head is asked
+of the cons or `%10` that parks it: `NextAnn.six` (a `%6` head over branches of `SixBr`: pure `headF`, or
+a calling chain), `Glue.ParkSix`.  With it 2,064 more of B22's 12,714 harness nomms are in `HalfAnn`
+(8,430 -> 6,366): every parked pure `%6` head (`consK` 0) and 903 of the 1,677 cons with both parts
+hinted.  Left outside the `%6` tests: `[7 p q]` with `p` a `%6` head at `q`'s flat results with an
+entry (`[7 [6 [0 2] [0 2] [0 2]] [CALL CALL]]`, 672), a call chain at a `%10`'s results
+(`[7 CALL [10 [6 [0 2]] CALL]]`, `FlatK` has no `%10`; 28), another `%7` (252), a cons with both parts
+hinted (774): `restK`. -/
+
+def sixPath (laz : Lazy LS) (q r : Nomm) : Nat :=
+  match leap laz q r with
+  | none => 9
+  | some (some _) => 0
+  | some none =>
+    if !(Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond)) then
+      if (whole q && whole r) || thisOnly laz || Lazy.lazyBig (Lazy.softLess Lazy.noSoft laz) ||
+          softFork Lazy.noSoft (fun _ => false) laz then 1 else 2
+    else 3
+
+def bondL (n : Need) : Lazy LS := Lazy.mk Sure.bunt [] [(2, Lazy.ofSure ⟨n, HoonSet.empty⟩)]
+def lThis : Lazy LS := bondL (Need.this 5)
+def lPair : Lazy LS := bondL (Need.pair (Need.this 5) Need.none)
+
+/-- `Glue.SixBr`: pure `headF`, or a calling chain. -/
+def sixBrB (x : Nomm) : Bool := (x.pure && shapeOK x && headF x) || (callChainB x && !x.pure)
+/-- `NextAnn.six`'s head: `[6 c a b]`, `c` pure `shapeOK`, `a`, `b` of `SixBr`, pure or hinted. -/
+def sixHeadB (env : CallEnv) : Nomm → Bool
+  | Nomm.n6 c a b => c.pure && shapeOK c && sixBrB a && sixBrB b &&
+      ((Nomm.n6 c a b).pure || hinted env.cod (Nomm.n6 c a b) == some true)
+  | _ => false
+
+/-- `nextAnnH` with `NextAnn.six` (at the cons and the `%10`). -/
+def nextAnnJ (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
+      (nextAnnJ env p && hinted env.cod p == some true && q.pure && shapeOK q) ||
+      (hinted env.cod q == some true && p.pure && shapeOK p && headF p && nextAnnJ env q) ||
+      (hinted env.cod q == some true && hinted env.cod p == some true && callChainB p && nextAnnJ env q) ||
+      (hinted env.cod q == some true && sixHeadB env p && nextAnnJ env q)
+  | Nomm.n10 a v r => nextAnnB env (Nomm.n10 a v r) ||
+      (a != 0 && hinted env.cod v == some true && r.pure && shapeOK r && headF r && nextAnnJ env v) ||
+      (a != 0 && hinted env.cod v == some true && hinted env.cod r == some true && callChainB r &&
+        nextAnnJ env v) ||
+      (a != 0 && hinted env.cod v == some true && sixHeadB env r && nextAnnJ env v) ||
+      (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnJ env r)
+  | Nomm.n7 p q => nextAnnB env (Nomm.n7 p q) || (pOK p && nextAnnJ env q) ||
+      (nextAnnJ env p && nextAnnJ env q && sevenRes env p q)
+  | Nomm.n6 c a b => c.pure && shapeOK c && nextAnnJ env a && nextAnnJ env b
+  | nm => nextAnnB env nm
+
+/-- `halfAnnH` over `nextAnnJ`. -/
+def halfAnnJ (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => halfAnnB env (Nomm.n7 p q) ||
+      ((pOK p || (p.pure && shapeOK p && tenShapeB p)) && halfAnnJ env q) ||
+      (nextAnnJ env p && halfAnnJ env q && sevenRes env p q)
+  | Nomm.n6 c a b => halfAnnB env (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnJ env a && halfAnnJ env b)
+  | Nomm.cons p q => halfAnnB env (Nomm.cons p q) || nextAnnJ env (Nomm.cons p q)
+  | Nomm.n10 a v r => halfAnnB env (Nomm.n10 a v r) || nextAnnJ env (Nomm.n10 a v r)
+  | nm => halfAnnB env nm
+
+def outJ := inCls.filter fun nm => !halfAnnJ cxEnv nm
+
+-- the real compiles and the members stay in; 2,064 more of B22's 12,714
+#guard ((dirW.filter fun (e, nm) => halfAnnJ e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnJ e nm).length) =
+  (164, 84)
+#guard (outJ.length, BakeRun.tally (outJ.map cat)) = (6366, [4640, 853, 525, 186, 162, 0, 0])
+#guard [1, 2, 3, 4].map (fun c => BakeRun.tally ((outJ.filter (cat · == c)).map consK)) =
+  [[0, 0, 0, 774, 0, 79, 0], [0, 0, 0, 0, 0, 525, 0], [0, 0, 0, 0, 0, 186, 0], [0, 0, 0, 0, 0, 162, 0]]
+
+/-- the parked `%6` heads of the harness: heads of a top cons with a hinted tail -/
+def sixHeads : List Nomm := inCls.filterMap fun nm => match nm with
+  | Nomm.cons (Nomm.n6 c a b) q => if hinted cxEnv.cod q == some true then some (Nomm.n6 c a b) else none
+  | _ => none
+#guard (sixHeads.length,
+  BakeRun.tally (sixHeads.map fun nm => match nm with | Nomm.n6 _ a b => sixPath lThis a b | _ => 8),
+  BakeRun.tally (sixHeads.map fun nm => match nm with | Nomm.n6 _ a b => sixPath lPair a b | _ => 8)) =
+  (3776, [472, 3304, 0, 0, 0, 0, 0], [472, 944, 2360, 0, 0, 0, 0])
+
+/-- the re-pointing witness's state: block 1 `[don 0]` (the jump), block 2 `[hop 1]` (the bond) -/
+def gW : Comp.Gen FM := { ((gen0 : Comp.Gen FM).emitted ⟨[], [], Termin.don 0⟩).emitted ⟨[], [], Termin.hop (jmp0 1)⟩
+  with re := 6, tags := HoonMap.put (HoonMap.put HoonMap.empty 1 []) 2 [] }
+def w6 : Nomm := Nomm.n6 (Nomm.n0 2) (Nomm.n0 2) (Nomm.n0 3)
+/-- block 2 after the run of `w6` at `[bunt ~ [2 L]]`: a hop to a new block (re-pointed) -/
+def repointW (L : Lazy LS) : Bool :=
+  match runLC (S := LS) (Map := FM) cxEnv Option.none w6 (CGoalL.next L (jmp0 1)) [] gW with
+  | some (_, g1) => (match HoonMap.get g1.blocks 2 with
+      | some ⟨[], _, Termin.hop ⟨[], o1⟩⟩ => decide (gW.bo ≤ o1)
+      | _ => false)
+  | none => false
+#guard (sixPath lPair (Nomm.n0 2) (Nomm.n0 3), repointW lPair, sixPath lThis (Nomm.n0 2) (Nomm.n0 3), repointW lThis) =
+  (2, true, 1, false)
+
+/-- what is left outside the `%6` tests, by its top: `[7 p q]` with `p` a `%6` head (0), a call chain
+(1), other `p` (2); a cons with both parts hinted (3); other (4) -/
+def restK (nm : Nomm) : Nat := match nm with
+  | Nomm.n7 p _ => if sixHeadB cxEnv p then 0 else if callChainB p && !p.pure then 1 else 2
+  | Nomm.cons p q => if hinted cxEnv.cod q == some true && hinted cxEnv.cod p == some true then 3 else 4
+  | _ => 4
+-- 1,726 = a `%6` head at a `%7`'s flat results 672, a call chain 28, another `p` 252; both parts hinted 774
+#guard BakeRun.tally ((outJ.filter (cat · != 0)).map restK) = [672, 28, 252, 774, 0, 0, 0]
+
 end Formalization.SkaModel.SccLoop.BakeDirCheck
