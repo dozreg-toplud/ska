@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MeanTieAsk`, `SoftEmitAsk` AT THE RUN'S END; `hbond` FALSE AT A REACHED STATE (track W28v, 2026-12-09, continuation
+  of W28u, `reports-2026-12-09/track-W28v.md`; c83ab317 .. dc18be05).  New `Ska/MeanRunFin.lean`: the coerce walk's
+  invariant `FW` (a root may be pending inside a node: `sure-loop` can ask a `%none` part first; `fw_sureLoop`: every
+  pending root is later asked or `mov`-defined), `fw_node`, `kcsN_coerceLazyLS`, `fw_coerceLazyLS`, `meanTieAsk_of`,
+  `softEmitAsk_of_run`, from `MeanRunEnd` (`DI`, `MI` at the run's end; OPEN) and `FinNodeAsk` (a node clause of the
+  final tree, `MI.tree` without its bunt case; EXECUTED `w28v/FinNodeTest.lean`: 2376 witness and 483 corpus finishes,
+  0 failures); `SrcOut` is W25's `softTop_fin`.  FINDING: `kurs_run` at `kuStepsGS_DMO` cannot give `DMO` at the end:
+  it is at `Nw = false`, where no `DI` bundle exists (only beside `SoftSt` at `Nw = true`), and inside `%mean`'s
+  prologue `mo_softBondK` reads `hbond` right after `+soft-new`, where the entry is unbonded: `hbond` is FALSE at a
+  reached state (the checks ran only at sub-run boundaries).  FIX (calculus, sent to C9s): `MI` / `OS` at `Nw = true` with
+  `tailBond`, a premise `NewSur c sur` in `RawInvCLKURunS.lean`; the `hE` plug-in patch `w28v/downParFinOf.patch`.  Axioms
+  [propext, Classical.choice, Quot.sound].
 - `DirFragLabs` AND `PlaceSteps` PROVED (track B19, 2026-12-09, continuation of B18, `reports-2026-12-09/track-B19.md`;
   77b8536a .. 53f754e7).  The induction `runPL_runLC` (B18's draft, `Ska/CompGenPlaceTop.lean`) and `nodup_done`, no
   premise; `Glue.dirFragLabs` (`Glue/DirFrag.lean`); `Comp.placeSteps` (new `Ska/CompGenPlaceSteps.lean`: `+fork` by
