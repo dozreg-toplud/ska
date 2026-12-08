@@ -2,9 +2,10 @@ import lemmas.Ska.DefFirstRunFlag
 import lemmas.Ska.DefFirstRunPes
 
 /-!
-# The entries of `+soft-done` of kind 1 with tries (track O49j; track O49k: both branches)
+# The entries of `+soft-done` of kinds 1 and 0 with tries (track O49j; track O49k: both branches; track O49l: kind 0)
 
-At an entry `SoftK1` (kind 1: `pes` a `%jsp` / `%jsf`; tries), `+soft-emit` emits `pes` and the fail
+At an entry `SoftK1` (kind 1: `pes` a `%jsp` / `%jsf`; kind 0, `%call`: `pes` a call joined with the
+re-emitted `plain` at a fresh `merge`, `softPes_step`; tries), `+soft-emit` emits `pes` and the fail
 block (`+soft-cons`'s ops, then `pes`), puts the cut ops and the moves after the head's body, and then:
 when `+soft-free` holds, the chain of tries from `first` to `last`'s old successor, with `last` hopping
 to `first`; when it fails, the tries with their flags between the head and the key (`softFlag`), the
@@ -16,7 +17,11 @@ modulo `unproxy` (read at the head by the virtual `%cel`), or (flag branch) the 
 (`softClaim_of`); with `+soft-free` it is no try register (`softRegion_free` at every label of the
 region; at `last` the chain, `tryFold_live`, and the fail block, `softConsM_ops`); with the flag, the
 chain `softFlagLoop_live` defines the try registers and the flags before the key.  The walk after
-`pes` and `fail` is the walk before the entry (`softFreeF_agree`).
+`pes` and `fail` is the walk before the entry (`softFreeF_agree`; at kind 0 it does not reach `plain`,
+which only `last` jumps to).  At kind 0 `plain` is a special label of the claim (its new block reads the
+old one's need registers and passes on, through `merge`, what is live at `out` but `pro`, which the old
+`plain` passes on too), and what the fail block passes on through `merge` is live at `last` in the old
+form (through the old `plain`) and, with `+soft-free`, no try register (`SoftK1Facts.gaps`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -86,12 +91,188 @@ theorem mem_softDfn {tops : List (Nat × Nat × Need)} {y : Nat} :
   · rintro ⟨l, ⟨a, ha, rfl⟩, hy⟩; exact ⟨a, ha, (mem_flatten _ _).mp hy⟩
   · rintro ⟨a, ha, hy⟩; exact ⟨_, ⟨a, ha, rfl⟩, (mem_flatten _ _).mpr hy⟩
 
+/-- A label of the region is not `last`. -/
+theorem SoftReg.ne_las {bl : Map Blob} {o las k : Nat} (h : SoftReg bl o las k) : k ≠ las := by
+  cases h with
+  | key hn => exact hn
+  | step _ _ _ hn => exact hn
+
+/-- **A label jumped to from `las` only** (`plain`, `SoftSese.plain`), and not the key, is not in the
+region. -/
+theorem SoftReg.ne_only {bl : Map Blob} {o las p k : Nat} (h : SoftReg bl o las k)
+    (hp : ∀ k' b (j : Jmp), HoonMap.get bl k' = some b → j ∈ getJmps b.fin → j.there = p → k' = las)
+    (ho : o ≠ p) : k ≠ p := by
+  cases h with
+  | key _ => exact ho
+  | step hr hb hj _ => exact fun e => hr.ne_las (hp _ _ _ hb hj e)
+
+/-- The reads of a call without a key and without `pes`, renamed: its subject registers renamed. -/
+theorem aliasReads_ren_callOpR (u : Nat → Nat) (b : Bell) (rin : Option Noun) (v : List Nat) (pro : Nat) :
+    aliasReads (renPole u (callOpR b rin Option.none Option.none v pro)) = v.map u := by
+  cases rin <;> simp [callOpR, renPole, aliasReads, aliasDst, Opt.poleRegs]
+
+/-- The reads of a call without a key at `pes` `r` (`%csl` / `%csf`): `r` only. -/
+theorem mem_aliasReads_callOpR_pes {b : Bell} {rin : Option Noun} {r pro z : Nat}
+    (h : z ∈ aliasReads (callOpR b rin Option.none (some r) [] pro)) : z = r := by
+  cases rin <;> simp only [callOpR, aliasReads, aliasDst, Opt.poleRegs] at h <;> exact mem_erase_pair h
+
 section K1
 
 variable [HoonMapKeys Map] [MapKeys Map]
 
+/-- **The `pes` part of `+soft-emit` at kinds 1 and 0** (track O49l): at kind 1 one block at `pes`, the
+jump of the soft bell on `rub`; at kind 0 three fresh registers, `merge` at the first new label (its
+parameter `merged` moved into `pro`, then `out`), `plain` re-emitted (the call into `proOpt`, then
+`merge`), and `pes` (the call on `rub` into `proPes`, then `merge`).  The state facts, the labels kept
+(below the start but `plain` at kind 0, and from the end on), the new definitions (`pro` at kind 0, or
+fresh), and, in any map `bl2` with the new blocks renamed by a `u` that keeps the fresh registers: a
+register live at `pes` is `u rub` or (kind 0) live at `out` by a shorter path and not `u pro`; one live
+at `plain` (kind 0) is a need register renamed, or that. -/
+theorem softPes_step {s : SoftCall} {rub pes : Nat} {g4 g5 : Comp.Gen Map} (hk : s.kin ≤ 1)
+    (hd : g4.drop = false) (hpl : s.kin = 0 → s.plain < g4.bo)
+    (e5 : ((if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
+      else if s.kin = 0 then do
+        let proOpt ← re
+        let proPes ← re
+        let merged ← re
+        let merge ← emit ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
+        emir s.plain ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) proOpt],
+          Termin.hop ⟨[some proOpt], merge⟩⟩
+        emit ⟨[], [callOpR s.b s.rin Option.none (some rub) [] proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      else crashM : CM Map Nat)) g4 = some (pes, g5)) :
+    g5.cond = g4.cond ∧ g5.drop = false ∧ g4.re ≤ g5.re ∧ g4.bo ≤ pes ∧ g5.bo = pes + 1 ∧
+    (∀ k, (k < g4.bo ∧ (s.kin = 0 → k ≠ s.plain)) ∨ g5.bo ≤ k →
+      HoonMap.get g5.blocks k = HoonMap.get g4.blocks k) ∧
+    (∀ k b z, (g4.bo ≤ k ∧ k < g5.bo) ∨ (s.kin = 0 ∧ k = s.plain) → HoonMap.get g5.blocks k = some b →
+      z ∈ blockDefs b → (s.kin = 0 ∧ z = s.pro) ∨ g4.re ≤ z) ∧
+    ∀ (u : Nat → Nat) (bl2 : Map Blob), (∀ y, g4.re ≤ y → u y = y) →
+      (∀ k, (g4.bo ≤ k ∧ k < g5.bo) ∨ (s.kin = 0 ∧ k = s.plain) →
+        HoonMap.get bl2 k = (HoonMap.get g5.blocks k).map (renBlob u)) →
+      (∀ d y, LiveD bl2 d pes y → y = u rub ∨ (s.kin = 0 ∧ ∃ d' < d, LiveD bl2 d' s.out y ∧ y ≠ u s.pro)) ∧
+      (s.kin = 0 → ∀ d y, LiveD bl2 d s.plain y →
+        (∃ z ∈ flattenNeed s.ned, y = u z) ∨ ∃ d' < d, LiveD bl2 d' s.out y ∧ y ≠ u s.pro) := by
+  by_cases h1 : s.kin = 1
+  · rw [if_pos h1] at e5
+    obtain ⟨rfl, o5, d5, b5, c5⟩ := emit_put hd e5
+    have r5 := emit_re hd e5
+    refine ⟨c5, by rw [d5]; exact hd, by omega, Nat.le_refl _, o5, fun k hk => ?_, fun k b z hk hb hz => ?_,
+      fun u bl2 hu PB => ⟨fun d y hl => Or.inl ?_, fun h0 => absurd h0 (by omega)⟩⟩
+    · rw [b5, HoonMap.get_put, if_neg (by omega)]
+    · rcases hk with hk | ⟨h0, -⟩
+      · rw [b5, HoonMap.get_put, if_pos (by omega)] at hb; cases hb; simp [blockDefs] at hz
+      · omega
+    · have P := PB g4.bo (Or.inl ⟨Nat.le_refl _, by omega⟩)
+      rw [b5, HoonMap.get_put, if_pos rfl] at P
+      cases hl with
+      | here hb hr =>
+        rw [P] at hb; cases hb
+        obtain ⟨-, hr | ⟨-, hr⟩⟩ := hr
+        · simp [renBlob, OpsRF] at hr
+        · simp only [renBlob] at hr
+          rw [finRegs_renFin] at hr
+          obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hr
+          rw [finRegs_jumpOpR s.b s.rin hz]
+      | next hb hj =>
+        rw [P] at hb; cases hb
+        revert hj; cases s.rin <;> simp [renBlob, renFin, jumpOpR, getJmps]
+  have h0 : s.kin = 0 := by omega
+  rw [if_neg h1, if_pos h0] at e5
+  obtain ⟨proOpt, ga, ea, e5⟩ := bind_some e5
+  obtain ⟨proPes, gb, eb, e5⟩ := bind_some e5
+  obtain ⟨merged, gc, ec, e5⟩ := bind_some e5
+  rw [re_apply] at ea eb ec
+  simp only [Option.some.injEq, Prod.mk.injEq] at ea eb ec
+  obtain ⟨rfl, rfl⟩ := ea
+  obtain ⟨rfl, rfl⟩ := eb
+  obtain ⟨rfl, rfl⟩ := ec
+  obtain ⟨merge, gd, ed, e5⟩ := bind_some e5
+  obtain ⟨rfl, rfl⟩ := emit_eq ed hd
+  obtain ⟨u1, ge, ee, e5⟩ := bind_some e5
+  simp only [emir, hd, Bool.false_eq_true, if_false, Option.some.injEq, Prod.mk.injEq] at ee
+  obtain ⟨-, rfl⟩ := ee
+  obtain ⟨rfl, rfl⟩ := emit_eq e5 rfl
+  have pl := hpl h0
+  dsimp only
+  refine ⟨rfl, rfl, by omega, by omega, rfl, fun k hk => ?_, fun k b z hk hb hz => ?_, fun u bl2 hu PB => ?_⟩
+  · rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by rcases hk with hk | hk; exact hk.2 h0; omega),
+      HoonMap.get_put, if_neg (by omega)]
+  · simp only [HoonMap.get_put] at hb
+    split at hb
+    · cases hb; right; simp [blockDefs, aliasDst_callOpR] at hz; omega
+    split at hb
+    · cases hb; right; simp [blockDefs, aliasDst_callOpR] at hz; omega
+    split at hb
+    · cases hb; simp [blockDefs, aliasDst] at hz
+      rcases hz with hz | hz
+      · right; omega
+      · exact Or.inl ⟨h0, hz⟩
+    · rcases hk with hk | ⟨-, rfl⟩ <;> omega
+  -- the blocks in `bl2`
+  have Pm := PB g4.bo (Or.inl ⟨Nat.le_refl _, by omega⟩)
+  have Pp := PB (g4.bo + 1) (Or.inl ⟨by omega, by omega⟩)
+  have Pl := PB s.plain (Or.inr ⟨h0, rfl⟩)
+  have n1 : ¬ g4.bo = g4.bo + 1 := by omega
+  have n2 : ¬ g4.bo = s.plain := by omega
+  have n3 : ¬ s.plain = g4.bo + 1 := by omega
+  have n4 : ¬ s.plain = g4.bo := by omega
+  simp only [HoonMap.get_put, n1, n2, n3, n4, if_true, if_false, Option.map_some] at Pm Pp Pl
+  have mergeC : ∀ d y, LiveD bl2 d g4.bo y → ∃ d' < d, LiveD bl2 d' s.out y ∧ y ≠ u s.pro := by
+    intro d y hl
+    cases hl with
+    | here hb hr =>
+      rw [Pm] at hb; cases hb
+      obtain ⟨hp, hr | ⟨-, hr⟩⟩ := hr
+      · obtain ⟨x, rfl, hx⟩ := opsRF_ren_back _ hr
+        rcases hx with hx | ⟨-, hx⟩
+        · have := mem_erase_pair (by simpa only [aliasReads, aliasDst, Opt.poleRegs] using hx)
+          subst this; simp [renBlob] at hp
+        · exact hx.elim
+      · simp [renBlob, renFin, finRegs, renJmp, jmp0, jmpRegs] at hr
+    | @next d0 _ b j _ hb hj hl hd =>
+      rw [Pm] at hb; cases hb
+      simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj; subst hj
+      refine ⟨d0, by omega, hl, fun e => hd ?_⟩
+      rw [e, blockDefs_renBlob]; exact List.mem_map_of_mem (by simp [blockDefs, aliasDst])
+  refine ⟨fun d y hl => ?_, fun _ d y hl => ?_⟩
+  · cases hl with
+    | here hb hr =>
+      rw [Pp] at hb; cases hb
+      obtain ⟨-, hr | ⟨hn, hr⟩⟩ := hr
+      · obtain ⟨x, rfl, hx⟩ := opsRF_ren_back _ hr
+        rcases hx with hx | ⟨-, hx⟩
+        · exact Or.inl (by rw [mem_aliasReads_callOpR_pes hx])
+        · exact hx.elim
+      · exfalso; apply hn
+        simp [renBlob, renFin, finRegs, renJmp, jmpRegs] at hr
+        simp only [renBlob]; rw [hr, defsOf_ren]
+        exact List.mem_map_of_mem (by simp [defsOf, aliasDst_callOpR])
+    | @next d0 _ b j _ hb hj hl hd =>
+      rw [Pp] at hb; cases hb
+      simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj; subst hj
+      obtain ⟨d', hd', h1, h2⟩ := mergeC _ y hl
+      exact Or.inr ⟨h0, d', by omega, h1, h2⟩
+  · cases hl with
+    | here hb hr =>
+      rw [Pl] at hb; cases hb
+      obtain ⟨-, hr | ⟨hn, hr⟩⟩ := hr
+      · obtain ⟨x, rfl, hx⟩ := opsRF_ren_back _ hr
+        rcases hx with hx | ⟨-, hx⟩
+        · refine Or.inl ⟨x, ?_, rfl⟩
+          cases hrin : s.rin <;> simp [hrin, callOpR, aliasReads, aliasDst, Opt.poleRegs] at hx <;> exact hx
+        · exact hx.elim
+      · exfalso; apply hn
+        simp [renBlob, renFin, finRegs, renJmp, jmpRegs] at hr
+        simp only [renBlob]; rw [hr, defsOf_ren]
+        exact List.mem_map_of_mem (by simp [defsOf, aliasDst_callOpR])
+    | @next d0 _ b j _ hb hj hl hd =>
+      rw [Pl] at hb; cases hb
+      simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj; subst hj
+      obtain ⟨d', hd', h1, h2⟩ := mergeC _ y hl
+      exact Or.inr ⟨d', by omega, h1, h2⟩
+
 /-- **The step of `+soft-done` at an entry `SoftK1`** (track O49j; track O49k: both branches of
-`+soft-free`): kind 1 with tries, from the facts `SoftK1Facts`.  When `+soft-free` holds the tries go
+`+soft-free`; track O49l: kind 0 too, one proof over the kind): kind 1 or 0 with tries, from the facts
+`SoftK1Facts`.  When `+soft-free` holds the tries go
 after `last` (the chain `tryFold_live`, the region fact `softRegion_free`); when it fails they go before
 the key with a flag (`softFlagLoop_live`) and `last` tests the flag.  Both branches share the head, the
 fail block, the definitions, and the induction on the path (`softClaim_of`, `softInv_of_step`). -/
@@ -122,9 +303,8 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   subst g3
   obtain ⟨⟨kon, rub⟩, g4, e4, h⟩ := bind_some h
   split at h
-  · rename_i h2; rw [hk1] at h2; cases h2
+  · rename_i h2; omega
   obtain ⟨pes, g5, e5, h⟩ := bind_some h
-  try rw [if_pos hk1] at e5
   obtain ⟨fail, g6, e6, h⟩ := bind_some h
   obtain ⟨g7, g7', e7, h⟩ := bind_some h
   obtain ⟨rfl, rfl⟩ : g6 = g7 ∧ g6 = g7' := by cases e7; exact ⟨rfl, rfl⟩
@@ -139,20 +319,29 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   have o4 : g4.bo = g.bo := by rw [K4, o1]
   have d4 : g4.drop = false := by rw [K4, d1]
   have r4 : g.re ≤ g4.re := Nat.le_trans H.le K4re
-  obtain ⟨rfl, o5, d5, b5, c5⟩ := emit_put d4 e5
-  have r5 := emit_re d4 e5
-  obtain ⟨rfl, o6, d6, b6, c6⟩ := emit_put (by rw [d5]; exact d4) e6
-  have r6 := emit_re (by rw [d5]; exact d4) e6
-  have hd6 : g6.drop = false := by rw [d6, d5]; exact d4
-  have hreg6 : g.re ≤ g6.re := by omega
-  have hcg6 : g6.cond = g.cond := by rw [c6, c5, c4]
-  have old6 : ∀ k, k < g.bo → HoonMap.get g6.blocks k = HoonMap.get g.blocks k := fun k hk => by
-    rw [b6, HoonMap.get_put, if_neg (by omega), b5, HoonMap.get_put, if_neg (by omega), b4]
-  have new6 : ∀ k b, g6.bo ≤ k → HoonMap.get g6.blocks k = some b → False := fun k b hk hb => by
-    rw [b6, HoonMap.get_put, if_neg (by omega), b5, HoonMap.get_put, if_neg (by omega), b4] at hb
-    have := F.lab _ _ hb; omega
   have hg1 : HoonMap.get g.blocks s.head = some hed := by rw [← b1]; exact hh
   have lg1 : HoonMap.get g.blocks s.last = some lb := by rw [← b1]; exact lh
+  -- the facts of kind 0: `last` hops to `plain`, the old `plain`, no head there (track O49l)
+  have K0 : s.kin = 0 → lt = jmp0 s.plain ∧ HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none
+      Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain ∧
+      ∀ c ∈ rest, c.2.head ≠ s.plain := fun h0 => by
+    obtain ⟨⟨lb', hlb', lfin⟩, pla, hpl, hds⟩ := F.k0 h0
+    rw [lg1] at hlb'; cases hlb'
+    rw [lf] at lfin
+    exact ⟨Termin.hop.inj lfin, pla, hpl, hds⟩
+  have plt : s.kin = 0 → s.plain < g.bo := fun h0 => F.lab _ _ (K0 h0).2.1
+  -- the `pes` part (`softPes_step`) and the fail block
+  obtain ⟨c5, d5, r5, op5, o5, keep5, defs5, live5⟩ := softPes_step hk1 d4 (fun h0 => by rw [o4]; exact plt h0) e5
+  obtain ⟨rfl, o6, d6, b6, c6⟩ := emit_put d5 e6
+  have r6 := emit_re d5 e6
+  have hd6 : g6.drop = false := by rw [d6]; exact d5
+  have hreg6 : g.re ≤ g6.re := by omega
+  have hcg6 : g6.cond = g.cond := by rw [c6, c5, c4]
+  have old6 : ∀ k, k < g.bo → (s.kin = 0 → k ≠ s.plain) → HoonMap.get g6.blocks k = HoonMap.get g.blocks k :=
+    fun k hk hp => by rw [b6, HoonMap.get_put, if_neg (by omega), keep5 k (Or.inl ⟨by omega, hp⟩), b4]
+  have new6 : ∀ k b, g6.bo ≤ k → HoonMap.get g6.blocks k = some b → False := fun k b hk hb => by
+    rw [b6, HoonMap.get_put, if_neg (by omega), keep5 k (Or.inr (by omega)), b4] at hb
+    have := F.lab _ _ hb; omega
   have hlt := F.lab _ _ hg1
   have llt := F.lab _ _ lg1
   have Ss := I.sese (o, s) List.mem_cons_self
@@ -160,10 +349,29 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     obtain ⟨bh, jh, hbh, efh, ejh⟩ := Ss.head
     rw [hg1] at hbh; cases hbh; rw [hf] at efh; cases efh; exact ejh
   have ho : o < g.bo := by rw [← hto]; exact F.jmp _ _ _ hg1 (by rw [hf]; simp [getJmps])
-  -- `+soft-free` after `pes` and `fail` is the walk before the entry
+  obtain ⟨hne, hnr⟩ := Ss.hd
+  -- kind 0: `plain` is not the key, not `last`, not in the region; `out` is an old label outside
+  -- the region and not `last`
+  have K0R : s.kin = 0 → o ≠ s.plain ∧ s.plain ≠ s.last ∧ ¬ SoftReg g.blocks o s.last s.plain ∧ s.out < g.bo ∧
+      ¬ (SoftReg g.blocks o s.last s.out ∨ s.out = s.last) := fun h0 => by
+    obtain ⟨-, pla, hpl, -⟩ := K0 h0
+    have oP : o ≠ s.plain := fun e => by
+      obtain ⟨bh, jh, hbh, efh, ejh⟩ := Ss.head
+      exact hne (Ss.plain _ _ jh hbh (by rw [efh]; simp [getJmps]) (by rw [ejh, e]))
+    have pL : s.plain ≠ s.last := fun e => by
+      rw [e, lg1] at pla; cases pla; simp at lbody
+    have pR : ¬ SoftReg g.blocks o s.last s.plain := fun r => r.ne_only (fun k b j hb hj e => Ss.plain k b j hb hj e) oP rfl
+    refine ⟨oP, pL, pR, F.jmp _ _ (jmp0 s.out) pla (by simp [getJmps]), fun hin => ?_⟩
+    rcases Ss.into _ _ (jmp0 s.out) pla (by simp [getJmps]) hin with r | ⟨e, -⟩
+    · exact pR r
+    · exact hpl e.symm
+  -- `+soft-free` after `pes` and `fail` is the walk before the entry (at kind 0 it does not reach the
+  -- re-emitted `plain`: only `last` jumps there)
   have hWg : ∀ w, softFreeF g6.blocks s.last (softDfn topsC) (softFuel g6.blocks) [o] [] = some w →
       softFreeF g.blocks s.last (softDfn topsC) (softFuel g.blocks) [o] [] = some w := fun w hw6 => by
-    rw [softFreeF_agree old6 F.jmp _ _ _ _ _ (by simpa using ho)] at hw6
+    rw [softFreeF_agree (P := fun k => k < g.bo ∧ (s.kin = 0 → k ≠ s.plain)) (fun k hk => old6 k hk.1 hk.2) s.last
+      (fun k b j _ kl hb hj => ⟨F.jmp k b j hb hj, fun _ e => kl (Ss.plain k b j hb hj e)⟩) _ _ _ _
+      (fun i hi => by rw [List.mem_singleton] at hi; subst hi; exact ⟨ho, fun h0 => (K0R h0).1⟩)] at hw6
     have A := softFreeF_ext (fun _ _ h => h) _ _ _ (max (softFuel g.blocks) (softFuel g6.blocks)) _ _ _
       (Nat.le_max_right _ _) hw6
     have P := softPot_start g.blocks o
@@ -186,46 +394,77 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   have G1 : ∀ k, HoonMap.get bl1 k =
       (HoonMap.get g.blocks k).map (fun b => post (vOpsL u (s :: rest.map Prod.snd) k) (renBlob u b)) := fun k => by
     rw [hbl1 k, get_unpM, hu]; cases HoonMap.get g.blocks k <;> rfl
-  obtain ⟨hne, hnr⟩ := Ss.hd
   have V1 : ∀ k, s.head ≠ k → vOpsL u (s :: rest.map Prod.snd) k = vOpsL u (rest.map Prod.snd) k := fun k hk => by
     unfold vOpsL; simp [hk]
-  have V0 : ∀ k, (g.bo ≤ k ∨ k = s.last) → vOpsL u (rest.map Prod.snd) k = [] := fun k hk => by
+  have V0 : ∀ k, (g.bo ≤ k ∨ k = s.last ∨ (s.kin = 0 ∧ k = s.plain)) → vOpsL u (rest.map Prod.snd) k = [] :=
+      fun k hk => by
     have : (rest.map Prod.snd).filter (fun c => decide (c.head = k)) = [] := List.filter_eq_nil_iff.mpr fun c hc => by
       obtain ⟨⟨oc, c'⟩, hc', rfl⟩ := List.mem_map.mp hc
-      rcases hk with hk | rfl
+      rcases hk with hk | rfl | ⟨h0, rfl⟩
       · obtain ⟨b, j, hb, -, -⟩ := (I.sese (oc, c') (List.mem_cons_of_mem _ hc')).head
         have := F.lab _ _ hb; simp only [decide_eq_true_eq] at this ⊢; omega
       · simpa using F.heads _ hc'
+      · simpa using (K0 h0).2.2.2 _ hc'
     simp [vOpsL, this, vCels, vImms]
   have L1 : HoonMap.get bl1 s.last = some ⟨[], [], Termin.hop (renJmp u lt)⟩ := by
-    rw [G1, lg1, V1 _ hne, V0 _ (Or.inr rfl)]; simp [post, renBlob, lp, lbody, lf, renFin]
+    rw [G1, lg1, V1 _ hne, V0 _ (Or.inr (Or.inl rfl))]; simp [post, renBlob, lp, lbody, lf, renFin]
   have H1 : HoonMap.get bl1 s.head = some (post (vOpsL u (s :: rest.map Prod.snd) s.head) (renBlob u hed)) := by
     rw [G1, hg1]; rfl
   have tomT : ∀ z, (∃ p ∈ (topsC.map fun x => (x.1, x.2.1)).reverse, z = p.2) → ∃ t ∈ topsC, z = t.2.1 := by
     rintro z ⟨p, hp', rfl⟩
     obtain ⟨t, ht', rfl⟩ := List.mem_map.mp (List.mem_reverse.mp hp')
     exact ⟨t, ht', rfl⟩
-  have nedL : ∀ z, NMem s.ned z → Live bl1 s.last (u z) := Fned bl1 hbl1
+  -- kind 0: the old `plain` in the old virtual form; what is live at `out` but `u pro` is live at `last`
+  have PL1 : s.kin = 0 → HoonMap.get bl1 s.plain = some (renBlob u ⟨[], [callOpR s.b s.rin Option.none Option.none
+      (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) := fun h0 => by
+    rw [G1, (K0 h0).2.1, V1 _ (K0 h0).2.2.1, V0 _ (Or.inr (Or.inr ⟨h0, rfl⟩))]; simp [post, renBlob]
+  -- the call need's registers are live at `last`: at kind 1 asked (`SoftK1Facts.ned`), at kind 0 read
+  -- by the old `plain` (track O49l)
+  have nedL : ∀ z, NMem s.ned z → Live bl1 s.last (u z) := fun z hz => by
+    rcases Nat.lt_or_ge s.kin 1 with h0 | h1
+    · have h0 : s.kin = 0 := by omega
+      refine Live.next L1 (j := renJmp u lt) (by simp [getJmps]) ?_ (by simp [blockDefs])
+      rw [show (renJmp u lt).there = s.plain by rw [(K0 h0).1]; rfl]
+      refine Live.here (PL1 h0) ⟨by simp [renBlob], Or.inl ?_⟩
+      simp only [renBlob, List.map_cons, List.map_nil, OpsRF]
+      left; rw [aliasReads_ren_callOpR]; exact List.mem_map_of_mem ((mem_flatten _ _).mpr hz)
+    · exact Fned (by omega) bl1 hbl1 z hz
+  have proN : ∀ y, y ≠ u s.pro → y ∉ blockDefs (renBlob u ⟨[], [callOpR s.b s.rin Option.none Option.none
+      (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) := fun y hn hy => hn (by
+    rw [blockDefs_renBlob] at hy; simpa [blockDefs, aliasDst_callOpR] using hy)
+  have outPl : s.kin = 0 → ∀ y, Live bl1 s.out y → y ≠ u s.pro → Live bl1 s.plain y := fun h0 y hl hn =>
+    Live.next (PL1 h0) (j := renJmp u (jmp0 s.out)) (by simp [renBlob, renFin, getJmps]) hl (proN y hn)
+  have outLast : s.kin = 0 → ∀ y, Live bl1 s.out y → y ≠ u s.pro → Live bl1 s.last y := fun h0 y hl hn => by
+    refine Live.next L1 (j := renJmp u lt) (by simp [getJmps]) ?_ (by simp [blockDefs])
+    rw [show (renJmp u lt).there = s.plain by rw [(K0 h0).1]; rfl]
+    exact outPl h0 y hl hn
   -- the new virtual forms of both branches: the blocks `bs8` after the tries, the head's new ops
   -- `Z` after the cut and its end `HF`, `last`'s end `LF`
   have BL2 : ∀ (bs8 : Map Blob) (Z : List Pole) (HF LF : Termin) (bl2 : Map Blob),
       (∀ k, k < g6.bo → HoonMap.get bs8 k = HoonMap.get g6.blocks k) →
       (∀ k, HoonMap.get bl2 k = (HoonMap.get (HoonMap.put (HoonMap.put bs8 s.head ⟨[], (hed.body ++ A) ++ Z, HF⟩)
         s.last ⟨[], [], LF⟩) k).map (fun b => post (vOpsL u (rest.map Prod.snd) k) (renBlob u b))) →
-      (∀ k, k < g.bo → k ≠ s.head → k ≠ s.last → HoonMap.get bl2 k = HoonMap.get bl1 k) ∧
-      (∀ k b (j : Jmp), k < g.bo → k ≠ s.head → k ≠ s.last → HoonMap.get bl2 k = some b → j ∈ getJmps b.fin →
+      (∀ k, k < g.bo → ¬ (k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) → k ≠ s.last →
+        HoonMap.get bl2 k = HoonMap.get bl1 k) ∧
+      (∀ k b (j : Jmp), k < g.bo → ¬ (k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) → k ≠ s.last →
+        HoonMap.get bl2 k = some b → j ∈ getJmps b.fin →
         ∃ (b0 : Blob) (j0 : Jmp), HoonMap.get g.blocks k = some b0 ∧ j0 ∈ getJmps b0.fin ∧ j0.there = j.there) ∧
       (∀ k, g6.bo ≤ k → HoonMap.get bl2 k = (HoonMap.get bs8 k).map (renBlob u)) ∧
-      HoonMap.get bl2 g5.bo = some (renBlob u ⟨[], kon, Termin.hop (jmp0 g4.bo)⟩) ∧
-      HoonMap.get bl2 g4.bo = some (renBlob u ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩) ∧
+      HoonMap.get bl2 g5.bo = some (renBlob u ⟨[], kon, Termin.hop (jmp0 pes)⟩) ∧
+      (∀ k, (g4.bo ≤ k ∧ k < g5.bo) ∨ (s.kin = 0 ∧ k = s.plain) →
+        HoonMap.get bl2 k = (HoonMap.get g5.blocks k).map (renBlob u)) ∧
       HoonMap.get bl2 s.head =
         some (post (vOpsL u (rest.map Prod.snd) s.head) (renBlob u ⟨[], (hed.body ++ A) ++ Z, HF⟩)) ∧
       HoonMap.get bl2 s.last = some (renBlob u ⟨[], [], LF⟩) := by
     intro bs8 Z HF LF bl2 B1 G2
-    refine ⟨fun k hk kh kl => ?_, fun k b j hk kh kl hb hj => ?_, fun k hk => ?_, ?_, ?_, ?_, ?_⟩
-    · rw [G2, G1, HoonMap.get_put, if_neg kl, HoonMap.get_put, if_neg kh, B1 k (by omega), old6 k hk,
+    have NS : ∀ k, ¬ (k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) → k ≠ s.head ∧ (s.kin = 0 → k ≠ s.plain) :=
+      fun k h => ⟨fun e => h (Or.inl e), fun h0 e => h (Or.inr ⟨h0, e⟩)⟩
+    refine ⟨fun k hk kS kl => ?_, fun k b j hk kS kl hb hj => ?_, fun k hk => ?_, ?_, fun k hk => ?_, ?_, ?_⟩
+    · obtain ⟨kh, kp⟩ := NS k kS
+      rw [G2, G1, HoonMap.get_put, if_neg kl, HoonMap.get_put, if_neg kh, B1 k (by omega), old6 k hk kp,
         V1 k (Ne.symm kh)]
-    · rw [G2, HoonMap.get_put, if_neg kl, HoonMap.get_put, if_neg kh, B1 k (by omega), old6 k hk] at hb
+    · obtain ⟨kh, kp⟩ := NS k kS
+      rw [G2, HoonMap.get_put, if_neg kl, HoonMap.get_put, if_neg kh, B1 k (by omega), old6 k hk kp] at hb
       obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
       simp only [post, renBlob, getJmps_renFin, List.mem_map] at hj
       obtain ⟨j0, hj0, rfl⟩ := hj
@@ -235,19 +474,33 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     · rw [G2, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), B1 _ (by omega), b6,
         HoonMap.get_put, if_pos rfl, V0 _ (Or.inl (by omega))]
       simp [post, renBlob]
-    · rw [G2, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), B1 _ (by omega), b6,
-        HoonMap.get_put, if_neg (by omega), b5, HoonMap.get_put, if_pos rfl, V0 _ (Or.inl (by omega))]
-      simp [post, renBlob]
+    · have kl : k ≠ s.last := by
+        rcases hk with hk | ⟨h0, rfl⟩
+        · omega
+        · exact (K0R h0).2.1
+      have kh : k ≠ s.head := by
+        rcases hk with hk | ⟨h0, rfl⟩
+        · omega
+        · exact (K0 h0).2.2.1.symm
+      have k6 : k < g5.bo := by
+        rcases hk with hk | ⟨h0, rfl⟩
+        · omega
+        · have := plt h0; omega
+      rw [G2, HoonMap.get_put, if_neg kl, HoonMap.get_put, if_neg kh, B1 k (by omega), b6, HoonMap.get_put,
+        if_neg (by omega), V0 k (by rcases hk with hk | hk; exact Or.inl (by omega); exact Or.inr (Or.inr hk))]
+      cases HoonMap.get g5.blocks k <;> simp [post, renBlob]
     · rw [G2, HoonMap.get_put, if_neg hne, HoonMap.get_put, if_pos rfl]; rfl
-    · rw [G2, HoonMap.get_put, if_pos rfl, V0 _ (Or.inr rfl)]; simp [post, renBlob]
+    · rw [G2, HoonMap.get_put, if_pos rfl, V0 _ (Or.inr (Or.inl rfl))]; simp [post, renBlob]
   -- the fail block: the call need's registers (live at `last` before) or tops sources
-  have failC : ∀ bl2 : Map Blob, HoonMap.get bl2 g5.bo = some (renBlob u ⟨[], kon, Termin.hop (jmp0 g4.bo)⟩) →
-      HoonMap.get bl2 g4.bo = some (renBlob u ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩) →
-      ∀ d1 y, LiveD bl2 d1 g5.bo y → (Live bl1 s.last y ∨ ∃ t ∈ topsC, y = u t.2.1) ∧
-        ∃ z, (OpsRF kon z ∨ z = rub) ∧ y = u z := by
-    intro bl2 FA2 P2 d1 y hl1
+  have failC : ∀ bl2 : Map Blob, HoonMap.get bl2 g5.bo = some (renBlob u ⟨[], kon, Termin.hop (jmp0 pes)⟩) →
+      (∀ k, (g4.bo ≤ k ∧ k < g5.bo) ∨ (s.kin = 0 ∧ k = s.plain) →
+        HoonMap.get bl2 k = (HoonMap.get g5.blocks k).map (renBlob u)) →
+      ∀ d1 y, LiveD bl2 d1 g5.bo y → ((Live bl1 s.last y ∨ ∃ t ∈ topsC, y = u t.2.1) ∧
+        ∃ z, (OpsRF kon z ∨ z = rub) ∧ y = u z) ∨ (s.kin = 0 ∧ ∃ d' < d1, LiveD bl2 d' s.out y ∧ y ≠ u s.pro) := by
+    intro bl2 FA2 PB d1 y hl1
     cases hl1 with
     | here hb hr =>
+      left
       rw [FA2] at hb; cases hb
       obtain ⟨-, hr | ⟨-, hr⟩⟩ := hr
       · obtain ⟨z, rfl, hz⟩ := opsRF_ren_back kon hr
@@ -259,23 +512,14 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     | @next d2 _ b j _ hb hj hl2 hd =>
       rw [FA2] at hb; cases hb
       simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj; subst hj
-      cases hl2 with
-      | here hb hr =>
-        rw [show (renJmp u (jmp0 g4.bo)).there = g4.bo from rfl, P2] at hb; cases hb
-        obtain ⟨-, hr | ⟨-, hr⟩⟩ := hr
-        · simp [renBlob, OpsRF] at hr
-        · simp only [renBlob] at hr
-          rw [finRegs_renFin] at hr
-          obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hr
-          have ez := finRegs_jumpOpR s.b s.rin hz; subst ez
-          refine ⟨?_, z, Or.inr rfl, rfl⟩
-          rcases K4rub with hl' | hn | hdf
-          · obtain ⟨t, ht', e⟩ := tomT _ ⟨_, mem_of_lookup hl', rfl⟩; simp only at e; exact Or.inr ⟨t, ht', by rw [e]⟩
-          · exact Or.inl (nedL _ (nmem_of_nroot hn))
-          · exact absurd (by rw [blockDefs_renBlob]; exact List.mem_map_of_mem (mem_blockDefs.mpr (Or.inr hdf))) hd
-      | next hb hj =>
-        rw [show (renJmp u (jmp0 g4.bo)).there = g4.bo from rfl, P2] at hb; cases hb
-        revert hj; cases s.rin <;> simp [renBlob, renFin, jumpOpR, getJmps]
+      rcases (live5 u bl2 (fun y hy => unpI y (Or.inl (by omega))) PB).1 d2 y hl2 with rfl | ⟨h0, d', hd', h1, h2⟩
+      · left
+        refine ⟨?_, rub, Or.inr rfl, rfl⟩
+        rcases K4rub with hl' | hn | hdf
+        · obtain ⟨t, ht', e⟩ := tomT _ ⟨_, mem_of_lookup hl', rfl⟩; simp only at e; exact Or.inr ⟨t, ht', by rw [e]⟩
+        · exact Or.inl (nedL _ (nmem_of_nroot hn))
+        · exact absurd (by rw [blockDefs_renBlob]; exact List.mem_map_of_mem (mem_blockDefs.mpr (Or.inr hdf))) hd
+      · exact Or.inr ⟨h0, d', by omega, h1, h2⟩
   -- the head: its new block reads what the old virtual one reads; what it passes on is read there
   have rdS : ∀ p ∈ s.req, u p.1 ∉ defsOf (hed.body.map (renPole u)) → Live bl1 s.head (u p.1) := fun p hp' hn =>
     Live.here H1 ⟨by simp [post, renBlob, hp], Or.inl (by
@@ -346,8 +590,15 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
         (∃ p ∈ s.req, z ∈ flattenNeed p.2) ∨ g.re ≤ z) → (∀ z ∈ defsOf Z, g.re ≤ z) →
       ∀ k b z, HoonMap.get (HoonMap.put (HoonMap.put bs8 s.head ⟨[], (hed.body ++ A) ++ Z, HF⟩)
         s.last ⟨[], [], LF⟩) k = some b → z ∈ blockDefs b →
-        (∃ b0, HoonMap.get g.blocks k = some b0 ∧ z ∈ blockDefs b0) ∨ (∃ p ∈ s.req, z ∈ flattenNeed p.2) ∨ g.re ≤ z := by
+        (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ z ∈ blockDefs b0) ∨ (∃ p ∈ s.req, z ∈ flattenNeed p.2) ∨
+          g.re ≤ z := by
     intro bs8 Z HF LF B1 B2 hZ k b z hb hz
+    have pesD : ∀ k b, ((g4.bo ≤ k ∧ k < g5.bo) ∨ (s.kin = 0 ∧ k = s.plain)) → HoonMap.get g5.blocks k = some b →
+        z ∈ blockDefs b → (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ z ∈ blockDefs b0) ∨
+          (∃ p ∈ s.req, z ∈ flattenNeed p.2) ∨ g.re ≤ z := fun k b hk hb hz => by
+      rcases defs5 k b z hk hb hz with ⟨h0, rfl⟩ | hf
+      · exact Or.inl ⟨s.plain, _, (K0 h0).2.1, by simp [blockDefs, aliasDst_callOpR]⟩
+      · exact Or.inr (Or.inr (by omega))
     rw [HoonMap.get_put] at hb
     by_cases kl : k = s.last
     · rw [if_pos kl] at hb; cases hb; simp [blockDefs] at hz
@@ -359,14 +610,19 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
       · simp at hz
       simp only [defsOf_append, List.mem_append] at hz
       rcases hz with (hz | hz) | hz
-      · exact Or.inl ⟨hed, by rw [kh]; exact hg1, mem_blockDefs.mpr (Or.inr hz)⟩
+      · exact Or.inl ⟨k, hed, by rw [kh]; exact hg1, mem_blockDefs.mpr (Or.inr hz)⟩
       · rcases N3 z hz with hn | ⟨h1, -⟩
         · exact Or.inr (Or.inl hn)
         · exact Or.inr (Or.inr h1)
       · exact Or.inr (Or.inr (hZ z hz))
     rw [if_neg kh] at hb
+    by_cases kp : s.kin = 0 ∧ k = s.plain
+    · obtain ⟨h0, rfl⟩ := kp
+      have := plt h0
+      rw [B1 _ (by omega), b6, HoonMap.get_put, if_neg (by omega)] at hb
+      exact pesD _ b (Or.inr ⟨h0, rfl⟩) hb hz
     by_cases ko : k < g.bo
-    · rw [B1 k (by omega), old6 k ko] at hb; exact Or.inl ⟨b, hb, hz⟩
+    · rw [B1 k (by omega), old6 k ko (fun h0 e => kp ⟨h0, e⟩)] at hb; exact Or.inl ⟨k, b, hb, hz⟩
     by_cases kc : k < g6.bo
     · rw [B1 k kc, b6, HoonMap.get_put] at hb
       by_cases kf : k = g5.bo
@@ -375,13 +631,29 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
         rcases hz with hz | hz
         · simp at hz
         · exact Or.inr (Or.inr (Nat.le_trans H.le (K4df z hz).1))
-      · rw [if_neg kf, b5, HoonMap.get_put, if_pos (by omega)] at hb; cases hb
-        simp [blockDefs] at hz
+      · rw [if_neg kf] at hb
+        exact pesD k b (Or.inl ⟨by omega, by omega⟩) hb hz
     · exact Or.inr (B2 k b z (by omega) hb hz)
   have hin_o : SoftReg g.blocks o s.last o ∨ o = s.last := by
     by_cases e : o = s.last
     · exact Or.inr e
     · exact Or.inl (SoftReg.key e)
+  -- kind 0: the re-emitted `plain` (a special label of the claim) reads what the old one reads
+  have plainC : ∀ (X Q : Nat → Prop) (bl2 : Map Blob), (∀ k, (g4.bo ≤ k ∧ k < g5.bo) ∨ (s.kin = 0 ∧ k = s.plain) →
+      HoonMap.get bl2 k = (HoonMap.get g5.blocks k).map (renBlob u)) →
+      ∀ D y, (∀ d < D, ∀ k y, LiveD bl2 d k y → k < g.bo → SoftClaim g.blocks bl1 o s.last X Q k y) →
+      s.kin = 0 → LiveD bl2 D s.plain y → Live bl1 s.plain y := by
+    intro X Q bl2 PB D y ih h0 hl
+    obtain ⟨-, -, -, oL, oN⟩ := K0R h0
+    rcases (live5 u bl2 (fun y hy => unpI y (Or.inl (by omega))) PB).2 h0 D y hl with ⟨z, hz, rfl⟩ | ⟨d', hd', h1, h2⟩
+    · refine Live.here (PL1 h0) ⟨by simp [renBlob], Or.inl ?_⟩
+      simp only [renBlob, List.map_cons, List.map_nil, OpsRF]
+      left; rw [aliasReads_ren_callOpR]; exact List.mem_map_of_mem hz
+    · exact outPl h0 y ((ih d' hd' s.out y h1 oL).1 oN) h2
+  have spR : ∀ k, (k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) → ¬ (SoftReg g.blocks o s.last k ∨ k = s.last) := by
+    rintro k (rfl | ⟨h0, rfl⟩)
+    · exact fun h => h.elim hnr hne
+    · exact fun h => h.elim (K0R h0).2.2.1 (K0R h0).2.1
   -- the branch of `+soft-free`
   generalize hw : softFreeF g6.blocks s.last _ (softFuel g6.blocks) [o] [] = w at h
   rcases w with _ | _ | _
@@ -440,7 +712,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
         (by simp [defsOf, aliasDst]; omega))
       (fun bl2 hbl2 r hl => ?_) F.sese
     rw [hu] at hbl2
-    obtain ⟨EQ, JB, MC, FA2, P2, H2, L2⟩ := BL2 g7c.blocks [Pole.imm (Nock.A 0) g6.re] (Termin.hop (jmp0 first))
+    obtain ⟨EQ, JB, MC, FA2, PB, H2, L2⟩ := BL2 g7c.blocks [Pole.imm (Nock.A 0) g6.re] (Termin.hop (jmp0 first))
       (Termin.brz f lt (jmp0 g5.bo)) bl2 (fun k hk => L1' k (Or.inl hk)) (fun k => by
         rw [hbl2 k, get_unpM]; show Option.map _ (Option.map (renBlob (unproxy g7c.cond)) _) = _
         rw [uG, Option.map_map]; rfl)
@@ -449,9 +721,11 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
       rw [mem_blockDefs]; right
       simp [post, renBlob, renPole, defsOf, aliasDst, uR _ hreg6]
     have claim := softClaim_of (bs := g.blocks) (bl1 := bl1) (bl2 := bl2) (o := o) (las := s.last)
-      (hd := s.head) (bo := g.bo) (X := fun y => (∃ t ∈ topsC, y = u t.2.1) ∨ y = f) (Q := fun _ => True)
-      EQ JB F.jmp Ss.into (fun h => h.elim hnr hne) (fun _ _ _ _ _ _ _ => trivial)
-      (fun D y ih hL => by
+      (hd := s.head) (bo := g.bo) (Sp := fun k => k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) (X := fun y => (∃ t ∈ topsC, y = u t.2.1) ∨ y = f) (Q := fun _ => True)
+      EQ JB F.jmp Ss.into (Or.inl rfl) spR (fun _ _ _ _ _ _ _ => trivial)
+      (fun k hk D y ih hL => by
+        rcases hk.symm with ⟨h0, rfl⟩ | rfl
+        · exact plainC _ _ bl2 PB D y ih h0 hL
         cases hL with
         | here hb hr =>
           rw [H2] at hb; cases hb
@@ -497,14 +771,17 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
               · exact Or.inl (A1 hin)
             exact hlv.imp_left fun hl' => Live.next L1 (j := renJmp u lt) (by simp [getJmps]) hl'
               (by simp [blockDefs])
-          · exact (failC bl2 FA2 P2 d0 y hl).1.imp_right Or.inl)
+          · rcases failC bl2 FA2 PB d0 y hl with ⟨C1, -⟩ | ⟨h0, d', hd', h1, h2⟩
+            · exact C1.imp_right Or.inl
+            · obtain ⟨-, -, -, oL, oN⟩ := K0R h0
+              exact Or.inl (outLast h0 y ((ih d' (by omega) s.out y h1 oL).1 oN) h2))
     obtain ⟨d, hD⟩ := live_depth hl
     obtain ⟨n1, n2, -⟩ := Ss.ent
     exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD F.ent).1 (fun h => h.elim n1 n2)⟩
   · ---- `+soft-free` holds: the tries after `last` (track O49j)
     have hW := hWg true hw
-    obtain ⟨Fgaps, Fsrc, Fkon⟩ := F.gaps opsC topsC g1 e1 hW
-    rw [hu] at Fgaps Fsrc Fkon
+    obtain ⟨Fgaps, Fsrc, Fkon, Fout⟩ := F.gaps opsC topsC g1 e1 hW
+    rw [hu] at Fgaps Fsrc Fkon Fout
     dsimp only at h
     obtain ⟨first, g8, e8, h⟩ := bind_some h
     obtain ⟨u9, g9, e9, h⟩ := bind_some h
@@ -536,23 +813,22 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
         (by simp [defsOf]) k b z (by rw [List.append_nil]; exact hb) hz)
       (fun bl2 hbl2 r hl => ?_) F.sese
     rw [hu] at hbl2
-    obtain ⟨EQ, JB, MC, FA2, P2, H2, L2⟩ := BL2 g8.blocks [] hed.fin (Termin.hop (jmp0 first)) bl2
+    obtain ⟨EQ, JB, MC, FA2, PB, H2, L2⟩ := BL2 g8.blocks [] hed.fin (Termin.hop (jmp0 first)) bl2
       (fun k hk => F1 k (Or.inl hk)) (fun k => by
         rw [List.append_nil, hbl2 k, get_unpM]; show Option.map _ (Option.map (renBlob (unproxy g8.cond)) _) = _
         rw [uG, Option.map_map]; rfl)
     have claim := softClaim_of (bs := g.blocks) (bl1 := bl1) (bl2 := bl2) (o := o) (las := s.last)
-      (hd := s.head) (bo := g.bo) (X := fun y => ∃ t ∈ topsC, y = u t.2.1) (Q := fun y => y ∉ softDfn topsC)
-      EQ JB F.jmp Ss.into (fun h => h.elim hnr hne)
+      (hd := s.head) (bo := g.bo) (Sp := fun k => k = s.head ∨ (s.kin = 0 ∧ k = s.plain)) (X := fun y => ∃ t ∈ topsC, y = u t.2.1) (Q := fun y => y ∉ softDfn topsC)
+      EQ JB F.jmp Ss.into (Or.inl rfl) spR
       (fun k b y hreg hk hb hr hy => by
         have kh : k ≠ s.head := fun e => hnr (e ▸ hreg)
-        have kl : k ≠ s.last := by
-          cases hreg with
-          | key hn => exact hn
-          | step _ _ _ hn => exact hn
+        have kl : k ≠ s.last := hreg.ne_las
         have E0 : HoonMap.get bl0 k = some b := by
-          rw [← hb, EQ k hk kh kl, G1, G0, V1 k (Ne.symm kh)]
+          rw [← hb, EQ k hk (fun h => h.elim kh fun ⟨h0, e⟩ => (K0R h0).2.2.1 (e ▸ hreg)) kl, G1, G0, V1 k (Ne.symm kh)]
         exact R0 k (Or.inr hreg) y hy (LiveK.here E0 hr (fun h => kl h.1)))
-      (fun D y ih hL => by
+      (fun k hk D y ih hL => by
+        rcases hk.symm with ⟨h0, rfl⟩ | rfl
+        · exact plainC _ _ bl2 PB D y ih h0 hL
         cases hL with
         | here hb hr =>
           rw [H2] at hb; cases hb
@@ -578,8 +854,11 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
           · obtain ⟨t, ht', et, -⟩ := softTriesP_mem ha
             refine ⟨Or.inr ⟨t, ht', by rw [e, et]⟩, ?_⟩
             have := Fsrc t ht'; rw [e, ← et]; exact this
-          · obtain ⟨C1, z, hz, rfl⟩ := failC bl2 FA2 P2 d1 y hl1
-            exact ⟨C1, Fkon kon rub g4 e4 z hz⟩
+          · rcases failC bl2 FA2 PB d1 y hl1 with ⟨C1, z, hz, rfl⟩ | ⟨h0, d', hd', h1, h2⟩
+            · exact ⟨C1, Fkon kon rub g4 e4 z hz⟩
+            · obtain ⟨-, -, -, oL, oN⟩ := K0R h0
+              have hlo := (ih d' (by omega) s.out y h1 oL).1 oN
+              exact ⟨Or.inl (outLast h0 y hlo h2), Fout h0 bl1 hbl1 y hlo h2⟩
           · obtain ⟨A1, A2⟩ := ih d1 (by omega) lt.there y hl1 (F.jmp _ _ _ lg1 (by rw [lf]; simp [getJmps]))
             have hlv : Live bl1 lt.there y ∨ ∃ t ∈ topsC, y = u t.2.1 := by
               by_cases hin : SoftReg g.blocks o s.last lt.there ∨ lt.there = s.last
@@ -592,11 +871,45 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     obtain ⟨d, hD⟩ := live_depth hl
     obtain ⟨n1, n2, -⟩ := Ss.ent
     exact ⟨bl1, by rw [hu]; exact hbl1, (claim d e r hD F.ent).1 (fun h => h.elim n1 n2)⟩
+/-- **An entry with tries that `+soft-emit` answers has kind at most 2** (track O49l): `pes` crashes at
+any other kind.  So the entries with tries that are not `SoftK1` are those of kind 2 (`%mean`), the
+first part of `DFStages.softTry`. -/
+theorem softEmit_kin {o : Nat} {s : SoftCall} {g g' : Comp.Gen Map} {x : Unit}
+    (h : (softEmit o s : CM Map Unit) g = some (x, g')) (hT : SoftTries s g) : s.kin ≤ 2 := by
+  obtain ⟨opsC, topsC, g1, e1, hT⟩ := hT
+  refine Nat.le_of_not_lt fun hk => ?_
+  unfold softEmit at h
+  split at h
+  · rename_i hr; rw [hr] at e1
+    simp only [softCutsM, pure_apply, Option.some.injEq, Prod.mk.injEq] at e1
+    obtain ⟨⟨-, rfl⟩, -⟩ := e1; exact hT rfl
+  obtain ⟨⟨opsC', topsC'⟩, g1', e1', h⟩ := bind_some h
+  rw [e1] at e1'
+  simp only [Option.some.injEq, Prod.mk.injEq] at e1'
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e1'
+  obtain ⟨⟨hed, ht⟩, g2, e2, h⟩ := bind_some h
+  dsimp only at h
+  split at h
+  · rename_i hn; exact hT hn
+  obtain ⟨⟨lb, lt⟩, g3, e3, h⟩ := bind_some h
+  obtain ⟨⟨kon, rub⟩, g4, e4, h⟩ := bind_some h
+  split at h
+  · rename_i h2; omega
+  obtain ⟨pes, g5, e5, h⟩ := bind_some h
+  rw [if_neg (by omega), if_neg (by omega)] at e5
+  cases e5
+
+#check @softEmit_kin
 #check @softFreeF_ext
 #check @hopOf_body
 #check @softTriesP_mem
 #check @mem_softDfn
 #check @softInv_k1
+#check @softPes_step
+#check @SoftReg.ne_las
+#check @SoftReg.ne_only
+#check @aliasReads_ren_callOpR
+#check @mem_aliasReads_callOpR_pes
 
 end K1
 

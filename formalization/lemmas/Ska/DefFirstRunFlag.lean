@@ -12,10 +12,11 @@ register live at the first try is a tried source, `f0`, or live at the key and o
 flag (over any `LiveInv` relation and a renaming, as `tryFold_live`).
 
 The rest is shared by both branches of the step (`softInv_k1`, `DefFirstRunK1.lean`):
-`softFreeF_agree` (the walk of `+soft-free` reads only the labels below `bo` when the jumps stay
-below it), `softClaim_of` (the induction on the path over the old labels: outside the region and
-`last` a register live in the new virtual form is live in the old one, in the region or at `last` it
-is that or one of the branch's own reads; the head and `last` are the branch's own cases), and
+`softFreeF_agree` (the walk of `+soft-free` reads only the labels of a predicate closed under the
+jumps: below `bo`, and at kind 0 not `plain`), `softClaim_of` (the induction on the path over the old
+labels: outside the region and `last` a register live in the new virtual form is live in the old one,
+in the region or at `last` it is that or one of the branch's own reads; the special labels, the head
+and at kind 0 `plain`, and `last` are the branch's own cases), and
 `softInv_of_step` (`SoftInv` after the entry from the claim at the entry and the new definitions).
 -/
 
@@ -251,11 +252,12 @@ theorem mem_finNext {t : Termin} {i : Nat} (h : i ∈ finNext t) : ∃ j ∈ get
        · exact ⟨_, Or.inl rfl, h.symm⟩
        · exact ⟨_, Or.inr rfl, h.symm⟩)
 
-/-- **The walk of `+soft-free` reads only labels below `B`** when it starts there and the blocks of
-`bs` jump only there: on blocks that agree below `B` it gives the same answer. -/
-theorem softFreeF_agree {bs bs' : Map Blob} {B : Nat} (hx : ∀ k, k < B → HoonMap.get bs' k = HoonMap.get bs k)
-    (hj : ∀ k b (j : Jmp), HoonMap.get bs k = some b → j ∈ getJmps b.fin → j.there < B) (las : Nat)
-    (dfn : List Nat) : ∀ (F : Nat) (todo seen : List Nat), (∀ i ∈ todo, i < B) →
+/-- **The walk of `+soft-free` reads only the labels of `P`** when it starts there and the blocks of
+`bs` at labels of `P` but `las` jump only there (track O49l: a label predicate; it was `· < B`): on
+blocks that agree on `P` it gives the same answer. -/
+theorem softFreeF_agree {bs bs' : Map Blob} {P : Nat → Prop} (hx : ∀ k, P k → HoonMap.get bs' k = HoonMap.get bs k)
+    (las : Nat) (hj : ∀ k b (j : Jmp), P k → k ≠ las → HoonMap.get bs k = some b → j ∈ getJmps b.fin → P j.there)
+    (dfn : List Nat) : ∀ (F : Nat) (todo seen : List Nat), (∀ i ∈ todo, P i) →
       softFreeF bs' las dfn F todo seen = softFreeF bs las dfn F todo seen
   | 0, _, _, _ => rfl
   | _ + 1, [], _, _ => rfl
@@ -263,7 +265,7 @@ theorem softFreeF_agree {bs bs' : Map Blob} {B : Nat} (hx : ∀ k, k < B → Hoo
     simp only [softFreeF]
     by_cases c : i = las ∨ i ∈ seen
     · rw [if_pos c, if_pos c]
-      exact softFreeF_agree hx hj las dfn n todo seen fun i h => ht i (List.mem_cons_of_mem _ h)
+      exact softFreeF_agree hx las hj dfn n todo seen fun i h => ht i (List.mem_cons_of_mem _ h)
     · rw [if_neg c, if_neg c, hx i (ht i List.mem_cons_self)]
       cases hb : HoonMap.get bs i with
       | none => rfl
@@ -275,10 +277,10 @@ theorem softFreeF_agree {bs bs' : Map Blob} {B : Nat} (hx : ∀ k, k < B → Hoo
           by_cases h2 : finNext b.fin = []
           · rw [if_pos h2, if_pos h2]
           · rw [if_neg h2, if_neg h2]
-            refine softFreeF_agree hx hj las dfn n _ _ fun k hk => ?_
+            refine softFreeF_agree hx las hj dfn n _ _ fun k hk => ?_
             rcases List.mem_append.mp hk with hk | hk
             · obtain ⟨j, hj', rfl⟩ := mem_finNext hk
-              exact hj i b j hb hj'
+              exact hj i b j (ht i List.mem_cons_self) (fun e => c (Or.inl e)) hb hj'
             · exact ht k (List.mem_cons_of_mem _ hk)
 
 /-! ## The induction on the path over the old labels -/
@@ -293,19 +295,20 @@ def SoftClaim (bs bl1 : Map Blob) (o las : Nat) (X Q : Nat → Prop) (k y : Nat)
 /-- **The induction on the path** (track O49k; it was the body of `softInv_k1`): in the new virtual
 form `bl2`, which agrees with the old one `bl1` at the old labels but the head `hd` and `last`, and
 whose old blocks jump as the raw ones `bs`, a register live at an old label by a path of `d` jumps
-meets `SoftClaim`, given the head's case and `last`'s case from the claim on shorter paths, and `Q`
-at the region's direct reads.  Both branches of the try step use it (`softInv_k1`). -/
-theorem softClaim_of {bs bl1 bl2 : Map Blob} {o las hd bo : Nat} {X Q : Nat → Prop}
-    (EQ : ∀ k, k < bo → k ≠ hd → k ≠ las → HoonMap.get bl2 k = HoonMap.get bl1 k)
-    (JB : ∀ k b (j : Jmp), k < bo → k ≠ hd → k ≠ las → HoonMap.get bl2 k = some b → j ∈ getJmps b.fin →
+meets `SoftClaim`, given the case of each special label (`Sp`: the head, and at kind 0 `plain`, track
+O49l) and `last`'s case from the claim on shorter paths, and `Q` at the region's direct reads.  Both
+branches of the try step use it (`softInv_k1`). -/
+theorem softClaim_of {bs bl1 bl2 : Map Blob} {o las hd bo : Nat} {Sp X Q : Nat → Prop}
+    (EQ : ∀ k, k < bo → ¬ Sp k → k ≠ las → HoonMap.get bl2 k = HoonMap.get bl1 k)
+    (JB : ∀ k b (j : Jmp), k < bo → ¬ Sp k → k ≠ las → HoonMap.get bl2 k = some b → j ∈ getJmps b.fin →
       ∃ (b0 : Blob) (j0 : Jmp), HoonMap.get bs k = some b0 ∧ j0 ∈ getJmps b0.fin ∧ j0.there = j.there)
     (jmp : ∀ k b (j : Jmp), HoonMap.get bs k = some b → j ∈ getJmps b.fin → j.there < bo)
     (into : ∀ k b (j : Jmp), HoonMap.get bs k = some b → j ∈ getJmps b.fin →
       (SoftReg bs o las j.there ∨ j.there = las) → SoftReg bs o las k ∨ (k = hd ∧ j.there = o))
-    (hdR : ¬ (SoftReg bs o las hd ∨ hd = las))
+    (hSp : Sp hd) (hdR : ∀ k, Sp k → ¬ (SoftReg bs o las k ∨ k = las))
     (rd : ∀ k b y, SoftReg bs o las k → k < bo → HoonMap.get bl2 k = some b → BlockRF b y → Q y)
-    (HD : ∀ D y, (∀ d < D, ∀ k y, LiveD bl2 d k y → k < bo → SoftClaim bs bl1 o las X Q k y) →
-      LiveD bl2 D hd y → Live bl1 hd y)
+    (HD : ∀ k, Sp k → ∀ D y, (∀ d < D, ∀ k y, LiveD bl2 d k y → k < bo → SoftClaim bs bl1 o las X Q k y) →
+      LiveD bl2 D k y → Live bl1 k y)
     (LS : ∀ D y, (∀ d < D, ∀ k y, LiveD bl2 d k y → k < bo → SoftClaim bs bl1 o las X Q k y) →
       LiveD bl2 D las y → (Live bl1 las y ∨ X y) ∧ Q y) :
     ∀ d k y, LiveD bl2 d k y → k < bo → SoftClaim bs bl1 o las X Q k y := by
@@ -315,8 +318,8 @@ theorem softClaim_of {bs bl1 bl2 : Map Blob} {o las hd bo : Nat} {X Q : Nat → 
   intro k y hL hk
   by_cases kl : k = las
   · subst kl; exact ⟨fun hn => absurd (Or.inr rfl) hn, fun _ => LS d y ih hL⟩
-  by_cases kh : k = hd
-  · subst kh; exact ⟨fun _ => HD d y ih hL, fun h => absurd h hdR⟩
+  by_cases kh : Sp k
+  · exact ⟨fun _ => HD k kh d y ih hL, fun h => absurd h (hdR k kh)⟩
   have E := EQ k hk kh kl
   cases hL with
   | here hb hr =>
@@ -330,7 +333,7 @@ theorem softClaim_of {bs bl1 bl2 : Map Blob} {o las hd bo : Nat} {X Q : Nat → 
     refine ⟨fun hn => ?_, fun hin => ?_⟩
     · have : ¬ (SoftReg bs o las j.there ∨ j.there = las) := fun hin' => by
         rw [← ej] at hin'
-        exact (into k b0 j0 hb0 hj0 hin').elim (fun h => hn (Or.inl h)) (fun h => kh h.1)
+        exact (into k b0 j0 hb0 hj0 hin').elim (fun h => hn (Or.inl h)) (fun h => kh (h.1 ▸ hSp))
       exact Live.next hb1 hj (B1 this) hdf
     · have hreg : SoftReg bs o las k := hin.resolve_right kl
       have hin' : SoftReg bs o las j.there ∨ j.there = las := by
@@ -345,13 +348,13 @@ theorem softClaim_of {bs bl1 bl2 : Map Blob} {o las hd bo : Nat} {X Q : Nat → 
 
 /-- **`SoftInv` after an entry with tries** (track O49k; it was the end of `softInv_k1`): from the
 claim at the entry (a register live in the new virtual form of the entries after it is live in the
-old virtual form of the entry and those after it) and the new definitions (old ones, req registers
-of the entry, or fresh). -/
+old virtual form of the entry and those after it) and the new definitions (old ones at any label,
+track O49l; req registers of the entry, or fresh). -/
 theorem softInv_of_step [MapKeys Map] {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)}
     {g g' : Comp.Gen Map} (I : SoftInv e ((o, s) :: rest) g) (dr : g'.drop = false) (hc : g'.cond = g.cond)
     (hre : g.re ≤ g'.re)
     (DF : ∀ k b z, HoonMap.get g'.blocks k = some b → z ∈ blockDefs b →
-      (∃ b0, HoonMap.get g.blocks k = some b0 ∧ z ∈ blockDefs b0) ∨ (∃ p ∈ s.req, z ∈ flattenNeed p.2) ∨ g.re ≤ z)
+      (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ z ∈ blockDefs b0) ∨ (∃ p ∈ s.req, z ∈ flattenNeed p.2) ∨ g.re ≤ z)
     (LV : ∀ bl2, Post (vOpsL (unproxy g.cond) (rest.map Prod.snd)) (unpM g') bl2 → ∀ r, Live bl2 e r →
       ∃ bl1, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl1 ∧ Live bl1 e r)
     (SE : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2) : SoftInv e rest g' := by
@@ -372,8 +375,8 @@ theorem softInv_of_step [MapKeys Map] {e o : Nat} {s : SoftCall} {rest : List (N
   obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hk
   rw [blockDefs_renBlob] at hb
   obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hb
-  rcases DF k b0 z hb0 hz with ⟨b1, hb1, hz1⟩ | ⟨p, hp, hz'⟩ | hf
-  · exact nd0 (defd_iff.mpr ⟨k, renBlob (unproxy g.cond) b1, by rw [get_unpM, hb1]; rfl, by
+  rcases DF k b0 z hb0 hz with ⟨k1, b1, hb1, hz1⟩ | ⟨p, hp, hz'⟩ | hf
+  · exact nd0 (defd_iff.mpr ⟨k1, renBlob (unproxy g.cond) b1, by rw [get_unpM, hb1]; rfl, by
       rw [blockDefs_renBlob]; exact List.mem_map_of_mem hz1⟩)
   · rw [unpI z (Or.inr ⟨s, List.mem_cons_self, p, hp, hz'⟩)] at nr0
     exact nr0 s List.mem_cons_self p hp hz'

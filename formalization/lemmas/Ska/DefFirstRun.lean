@@ -713,9 +713,10 @@ def softDfn (tops : List (Nat × Nat × Need)) : List Nat :=
   ((softTriesP tops).map fun (_, _, n) => flattenNeed n).flatten
 
 /-- **The case of `+soft-emit` that is a theorem** (track O49j, `softInv_k1`, `DefFirstRunK1.lean`; track
-O49k: both branches of `+soft-free`, the tries after `last` or before the key with a flag): an entry of
-kind 1 (`%jsp` / `%jsf` at `pes`) with tries. -/
-def SoftK1 (s : SoftCall) (g : Comp.Gen Map) : Prop := s.kin = 1 ∧ SoftTries s g
+O49k: both branches of `+soft-free`, the tries after `last` or before the key with a flag; track O49l:
+kind 0 too): an entry of kind 1 (`%jsp` / `%jsf` at `pes`) or kind 0 (`%call`: `+soft-emit` re-emits
+`plain` into a fresh register and joins it with the call at `pes` at a fresh `merge`) with tries. -/
+def SoftK1 (s : SoftCall) (g : Comp.Gen Map) : Prop := s.kin ≤ 1 ∧ SoftTries s g
 
 /-- **What the case `SoftK1` asks** (track O49j; OPEN; EXECUTED, `checks/Ska/DefFirstRunK1Check.lean`
 [30], 0 failures; `sese` is part of [22]), before the entry (`g`, `u` its `unproxy`) and after it (`g'`):
@@ -724,8 +725,12 @@ def SoftK1 (s : SoftCall) (g : Comp.Gen Map) : Prop := s.kin = 1 ∧ SoftTries s
 needs none of it), the three gaps of the region (`SoftGaps`, [29]), the tops' sources modulo
 `u` are no try register, and what `+soft-cons` reads and its answer, modulo `u`, are no try register
 (`u` does not keep every try's source: it moves some in six entries of the fourth set); `ned` every register of the call's need modulo `u` is live at
-`last` in the virtual form of the entry and those after it; `sese` the structural facts of the
-entries after it at `g'`. -/
+`last` in the virtual form of the entry and those after it (track O49l: asked at kind 1 only; at kind
+0 the old `plain`, which `last` hops to, reads them); `sese` the structural facts of the
+entries after it at `g'`.  (track O49l; EXECUTED, `checks/Ska/DefFirstRunK1Check.lean` [33]) At kind 0:
+`k0` `last` hops to `plain`, `plain` is the call `+soft-emit` re-emits (into `pro`, hopping to `out`),
+it is not the head and no later entry has its head there; and in `gaps`, no try register but `u pro`
+is live at `out` in the virtual form (the fail block's call joins `plain`'s at `merge`, then `out`). -/
 structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall)) (g g' : Comp.Gen Map) : Prop where
   lab : LabLt g
   jmp : JmpLt g
@@ -736,19 +741,25 @@ structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall))
     softFreeF g.blocks s.last (softDfn topsC) (softFuel g.blocks) [o] [] = some true →
     SoftGaps g.blocks (unproxy g.cond) (rest.map Prod.snd) o s.last (softDfn topsC) ∧
     (∀ t ∈ topsC, unproxy g.cond t.2.1 ∉ softDfn topsC) ∧
-    ∀ kon rub g2, (softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) s.ned 1 s.b.less :
+    (∀ kon rub g2, (softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) s.ned 1 s.b.less :
       CM Map (List Pole × Nat)) g1 = some ((kon, rub), g2) →
-      ∀ y, (OpsRF kon y ∨ y = rub) → unproxy g.cond y ∉ softDfn topsC
-  ned : ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
+      ∀ y, (OpsRF kon y ∨ y = rub) → unproxy g.cond y ∉ softDfn topsC) ∧
+    (s.kin = 0 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
+      ∀ y, Live bl s.out y → y ≠ unproxy g.cond s.pro → y ∉ softDfn topsC)
+  ned : s.kin = 1 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
     ∀ y, NMem s.ned y → Live bl s.last (unproxy g.cond y)
   sese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2
+  k0 : s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧
+    HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro],
+      Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain ∧ ∀ c ∈ rest, c.2.head ≠ s.plain
 
 /-- **The stage facts of the finish** (OPEN), along the states of `finishLFCS2` (`e` the run's
 entry, `nedF` the input need), on the blocks read modulo `unproxy`:
 * `softTry` (track O49f; it was `softDone`, the whole stage, whose entries without tries are now a
   theorem, `softInv_noTry`, and whose loop is `softInv_softDoneL`, `DefFirstRunSoft.lean`; track O49j:
   narrowed to the entries that are not `SoftK1`, which ask the facts `SoftK1Facts` instead, and keep
-  `SoftInv` by `softInv_k1`, `DefFirstRunK1.lean`): an entry
+  `SoftInv` by `softInv_k1`, `DefFirstRunK1.lean`; track O49l: `SoftK1` now covers kind 0, so the
+  first part is asked at kind 2 only): an entry
   of `+soft-done` WITH tries (`SoftTries`), at a state the loop over `tapS` reaches from the stage's
   start, keeps `SoftInv` (the virtual form of the entries still to do: each soft head reads its req
   sources and defines its req registers after its body).  EXECUTED: `SoftInv` after every entry of
