@@ -307,6 +307,69 @@ theorem poisBlk_addOps {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : 
       · exact Or.inr ⟨r, h1, (pE q t v hg r).mp h2⟩
     exact h.edgeGuard j bo bt q t v x hj hg hne hcon hbt hx'
 
+/-! ## `+insert-hop` -/
+
+/-- **`+insert-hop`** (`a -> o1 ... o2 -> rest`): the body and end of `a` (no parameters) move to `o2`, which
+takes `a`'s facts and guards and is not required; `a` hops to `o1` (no parameters, at most `a`'s facts, at
+least its guards).  The blocks that jump to `o2` (the join of `+fork-need`, emitted before `o2`) are the
+caller's (`hin`); the others are framed (`a` keeps its interface). -/
+theorem poisCtx_insertHop {bl : Nat → Option Blob} {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts}
+    {gd : Nat → Nat → Nat → Bool → Prop} (h : PoisCtx bl Rq ctx gd) {a o1 o2 : Nat} {body : List Pole}
+    {fin : Termin} {b1 : Blob} (ha : bl a = some ⟨[], body, fin⟩) (h2a : o2 ≠ a) (h1a : o1 ≠ a) (h12 : o1 ≠ o2)
+    (hA : ∀ j bo, (j, bo) ∈ edgeOuts fin → j.there ≠ o2)
+    (hb1 : bl o1 = some b1) (hp1 : b1.par = []) (hc1 : FactLe (ctx o1) (ctx a))
+    (hg1 : ∀ q t v, gd a q t v → gd o1 q t v)
+    (hin : ∀ o b', o ≠ a → o ≠ o2 → bl o = some b' → (∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ j.there = o2) →
+      PoisBlk (upd (upd bl o2 (some ⟨[], body, fin⟩)) a (some ⟨[], [], Termin.hop (Comp.jmp0 o1)⟩))
+        (upd ctx o2 (ctx a)) (upd gd o2 (gd a)) (ctx o) (gd o) b') :
+    PoisCtx (upd (upd bl o2 (some ⟨[], body, fin⟩)) a (some ⟨[], [], Termin.hop (Comp.jmp0 o1)⟩))
+      (upd Rq o2 Option.none) (upd ctx o2 (ctx a)) (upd gd o2 (gd a)) := by
+  -- a target other than `o2`: the same parameters, facts and guards
+  have T : ∀ k bt, k ≠ o2 →
+      upd (upd bl o2 (some ⟨[], body, fin⟩)) a (some ⟨[], [], Termin.hop (Comp.jmp0 o1)⟩) k = some bt →
+      (∃ bt0, bl k = some bt0 ∧ bt0.par = bt.par) ∧ FactLe (upd ctx o2 (ctx a) k) (ctx k) ∧
+        ∀ x t v, gd k x t v → upd gd o2 (gd a) k x t v := fun k bt k2 hk => by
+    rw [upd_ne _ _ k2, upd_ne _ _ k2]
+    refine ⟨?_, fun _ _ e => e, fun _ _ _ e => e⟩
+    by_cases ka : k = a
+    · subst ka; rw [upd_same] at hk; cases hk; exact ⟨_, ha, rfl⟩
+    · rw [upd_ne _ _ ka, upd_ne _ _ k2] at hk; exact ⟨bt, hk, rfl⟩
+  refine ⟨fun o F e => ?_, fun o b' hb' => ?_⟩
+  · by_cases o2' : o = o2
+    · subst o2'; rw [upd_same] at e; cases e
+    · rw [upd_ne _ _ o2'] at e; rw [upd_ne _ _ o2']; exact h.start o F e
+  by_cases oa : o = a
+  · subst oa
+    rw [upd_same] at hb'; cases hb'
+    rw [upd_ne _ _ h2a.symm, upd_ne _ _ h2a.symm]
+    refine poisBlk_hop0 (fun bt hbt => ?_) ?_ ?_
+    · rw [upd_ne _ _ h1a, upd_ne _ _ h12, hb1] at hbt; cases hbt; exact hp1
+    · rw [upd_ne _ _ h12]; exact hc1
+    · rw [upd_ne _ _ h12]; exact hg1
+  rw [upd_ne _ _ oa] at hb'
+  by_cases o2' : o = o2
+  · subst o2'
+    rw [upd_same] at hb'; cases hb'
+    rw [upd_same, upd_same]
+    exact (h.blk a _ ha).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => T _ bt (hA j bo hj) hbt
+  rw [upd_ne _ _ o2'] at hb'
+  rw [upd_ne _ _ o2', upd_ne _ _ o2']
+  by_cases hj : ∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ j.there = o2
+  · exact hin o b' oa o2' hb' hj
+  · exact (h.blk o b' hb').mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj' hbt =>
+      T _ bt (fun e => hj ⟨j, bo, hj', e⟩) hbt
+
+/-! ## The view of a put -/
+
+/-- The view of the blocks with one block put: the view updated there. -/
+theorem renView_put {Map : Type → Type} [HoonMap Map] (bs : Map Blob) (f : Nat → Nat) (n : Nat) (b : Blob) :
+    renView (HoonMap.put bs n b) f = upd (renView bs f) n (some (Comp.renBlob f b)) := funext fun k => by
+  unfold renView
+  rw [HoonMap.get_put]
+  by_cases kn : k = n
+  · rw [if_pos kn, kn, upd_same]; rfl
+  · rw [if_neg kn, upd_ne _ _ kn]
+
 end Glue
 end SkaModel
 end Formalization
@@ -347,3 +410,7 @@ open Formalization SkaModel Glue in
 #check @Glue.poisAt_ops
 open Formalization SkaModel Glue in
 #check @Glue.poisBlk_addOps
+open Formalization SkaModel Glue in
+#check @Glue.poisCtx_insertHop
+open Formalization SkaModel Glue in
+#check @Glue.renView_put
