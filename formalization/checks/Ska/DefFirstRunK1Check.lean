@@ -15,9 +15,10 @@ namespace Formalization.SkaModel.Raw.DefFirstRunCheck
 -- `+soft-free` fails (fails: the records with one; none: at kind 1 the flag branch is never taken)
 #guard tallyF [30, 31, 32] == [(257, 257, [0, 11, 0]), (171, 171, [0, 12, 0]), (55, 55, [0, 0, 0]), (18, 18, [0, 6, 0])]
 
--- (track O49k) [33] the facts kind 0 needs (`k0W`: `last` hops to `plain`, `plain` is the call
--- `+soft-emit` re-emits into `pro` hopping to `out`, no later head at `last` or `plain`) at every entry
--- of kind 0 with tries; [34] no such entry (fails: the records [33] covers); [35] no such entry whose
+-- (track O49k; track O49l: all of `Raw.SoftK1Facts` at kind 0, `k1W 0`) [33] the facts kind 0 needs
+-- (those of [30], and `last` hops to `plain`, `plain` is the call `+soft-emit` re-emits into `pro`
+-- hopping to `out`, it is not the head, no later head at `last` or `plain`, and with `+soft-free` no
+-- try register but `pro` live at `out`) at every entry of kind 0 with tries; [34] no such entry (fails: the records [33] covers); [35] no such entry whose
 -- `+soft-free` fails (none: kind 0 never takes the flag either); [36] no entry of kind 2 with tries
 -- (none fails: no `%mean` entry has tries)
 #guard tallyF [33, 34, 35, 36] == [(257, 257, [0, 3, 0, 0]), (171, 171, [0, 30, 0, 0]), (55, 55, [0, 6, 0, 0]), (18, 18, [0, 6, 0, 0])]
