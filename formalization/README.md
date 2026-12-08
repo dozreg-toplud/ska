@@ -12531,3 +12531,16 @@ import only its theorems.  So:
     call by subject at the same fuel, and `interp_fwd` on two levels per fuel (subject calls before n-ary code).  S4's
     `--hint` resumes of ream (`--skip`, two 25-minute runs): 19 more bells finished (13 plain, 6 soft-try), 0 differences;
     a fourth bell, `0x7281.fb35` (389 holes, 19 arguments), uses up a whole run.
+    Track S5 (2026-12-09; `Glue/SoftContractFw.lean`, `Glue/SoftContractFwCheck.lean`; report
+    `reports-2026-12-09/track-S5.md`, whose section 7 is a DECISION MEMO): **the defect is REACHABLE**.  `softrun.py --falls`
+    / `--fall` / `--known`: on the registered corpus 56 pessimized straights, 33 with a fall (all `ream`), but at all 33
+    the bell's sock forces every tried cell (the fall is dead for every subject that fits the bell; 0 falls taken in about
+    1,100 runs); on `pess0` (sccfall's gates) 5 hint-free straights with a LIVE fall, and at u4-8 `0x5a2.ae96` and u5-41
+    `0x4409.0a57` a subject of the bell takes the fall and `+mink` ends (a crash), also when the entry is poked on a
+    KNOWN subject as `%full` does: there `softPess` is false, so `LinkedLeft` is unsatisfiable.  The framework fix, BESIDE
+    the top: `OracleFwdAt` (two fuels), `ContractFwdAt` (calls by subject `k` fuel ahead), `BellContractAt` (slack `1`
+    for n-ary code, `0` by subject), `SoundAt`, all pure weakenings (`Sound.toAt`, `BellContract.toAt`);
+    **`interp_fwd_at`** (two levels per fuel; `interp_fwd_of_at`, `meek_of_soundAt`); **`contractFwdAt_of_selfCall`** /
+    `contractBwd_of_selfCall` (a fall meets the new contract given the rebuild computes as the subject: premises F1, the
+    fall's run, C; F2, need-sufficiency at the rebuild, M); S4's witness meets it (`bellContractAt_fall`,
+    `pesS_contractAt`).  Not adopted: `Ska/Contract.lean`, `Theorems`, `Statements` and the `*17*` chain untouched.

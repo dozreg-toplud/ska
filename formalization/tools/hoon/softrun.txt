@@ -73,3 +73,18 @@ nomm       bells  raw n-ary  with a trace op | raw mono  with a trace op
 hint-free    561        561                0 |      561               0
 hinted       820        820              182 |      820             151
 hint-free bells with a trace op: 0
+
+== track S5 (2026-12-09): THE FALL OF +coerce-soft (Glue/SoftContractPess.lean, Glue/SoftContractFw.lean)
+   --falls (no run): `+coerce-soft` makes tries (a fall: the bell called by subject); `forced`: the bell's sock
+   forces every cell the compile's need asks below a `this` of the pessimized need, so no subject that fits the
+   bell fails a try (LIVE: some can)
+corpus                         pessimized  with a fall (hint-free / hinted)  LIVE  forced
+registered (25 cases, --pre)           56        33 (15 / 18), all in ream       0      33
+X1 --set pess                          17         0                               0       0
+--set pess0 (sccfall's gates)           5         5 (5 / 0)                       5       0
+--set pess0 --known [[1 2] [3 4]]       5         5, the same mugs                5       0   (the entry poked as %full: subject known)
+   --fall FILE (runs; an %xjb of the bell itself with the steps of the whole = the fall taken):
+registered, 30 of the 33 (cut at 0x746.c044): 853 n-ary runs (60 pool subjects) + 150 (8, four need-shaped)
+   + 96 (the four need-shaped only): the fall taken 0 times; every optimized straight keeps 1 self-call end
+pess0, unknown and known (`[[1 2] [3 4]]`) entry: the fall TAKEN on 4 runs, +mink ends (a crash, 49 and 9
+   steps, the self-call's steps the same): u4-8 0x5a2.ae96, u5-41 0x4409.0a57 (hint-free: `softPess`)
