@@ -1935,6 +1935,22 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `RunCondAt` IS FALSE AS STATED (AT EVERY `snd`); THE CALCULUS CHANGES FOR `DFG` LANDED (track CU1, first part,
+  2026-12-09 day, Fable; `reports-2026-12-09/track-CU1.md`; 4df0d6c5 .. d8866182).  FINDING: at a `snd` that calls a
+  formula sound whose product no cons makes, `%6` hands a soft cell need to a branch ending in `%3`,
+  `+collapse-lazy-atom` at the root cell need drops the leaf registers, and proxies an inner `%6` made keep them as
+  definitions: defined in no block, in no tree.  Witness `checks/Ska/SectCondDead.lean` (trap
+  `[[0 2] [6 [0 2] [7 [3 0 1] [6 [0 2] [0 6] [0 7]]] [0 7]]]` of a `%mean`): the clause fails at 216 of 4760 dead-branch
+  variants at the adversarial `snd`, at 0 at the suite's.  COORDINATOR'S DECISION: restate `RunCondV` / `CondWhy` with one
+  more alternative, the definition is an ORPHAN (`DFOrph`'s notion: below `re`, defined nowhere, in no stack tree, in no
+  req need; executed 0 of 4760 at both `snd`), not a law of `snd` (the real `+sound-far` is lawful, but a law would be
+  threaded through every `∀ snd`).  In progress on the same track.  CALC-O51: `+forl` + `re` + the test block are ONE
+  calculus step (`forlTestO`, `forlTest_of_parts`, `keepI_forlTest_tail`); `SixHist` hands the family at both branch
+  starts (`SectB`).  CALC-ENT (for DF1's finding below): `GFam` has a top predicate `Tp`, `KUStepsG` / `KUStepsGS` a
+  pending mark `Pm` (`+fork`'s and `+fork-sure`'s pending element) and `Fk` (`fork` over `re` and `+fork`);
+  `kuStepsGS_of` at any `Pd`, `Op`, `Hg`; every switch defaults to the old statement.  `runCondAt_runKH` stands under
+  `CondStepOpen runKH` (both run kinds have one open bundle, 19 fields).  Axioms [propext, Classical.choice, Quot.sound].
+
 - `MidRelayStop` AND `MidCorePass` PROVED FROM ONE STRUCTURAL PREMISE EACH: `RelayLive`, `MidCoreSeg` (track O50t,
   2026-12-09, continuation of O50s, `reports-2026-12-09/track-O50t.md`; dd5d153d .. 9bf82804).  Aim 0, the property of
   compiler output behind `MidRelayStop`: `RelayLive` (the target `Z` of a relay with arguments has, at every level, a live
