@@ -1,0 +1,423 @@
+import lemmas.Ska.DownParVSoftSt
+
+/-!
+# `SoftSt` halves of `SoftStOpen` (track C9q)
+
+The `SoftSt` halves of the steps of `kuStepsGS_of` at the product `AndI DI SoftSt` that were open
+(`SoftStOpen`, `DownParVSoftProd.lean`), each now a lemma here and plugged into `kuStepsGS_prod`:
+
+* the steps that keep the old blocks (`FreshNJ`) through `softSt_keepLift` and a label fact of the new top tree:
+  `+past` (`pastL_lab`, `RawStEnt.lean`: the `Q` form of `lab_pastL` exists), `+past-if` (`pastIfL_lab`), `+lazy-bound`
+  (`lazyBound_lab`), `+simple-next` and the leaves (`simpleNextL_ent`, `runLC_leafEnt`);
+* the soft steps that change the soft map in `req` only and keep every old block's parameters and end
+  (`SoftSt.as`, `softSt_ask`): `+collapse-lazy-atom`, `+kerf`, `+mede`, `+lazy-shut`;
+* `+fork-sure` with its two fresh labels (`forkSureO_keep`): old blocks and the soft map kept.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-! ## The general forms -/
+
+/-- **`SoftSt` after a step that keeps every old block's parameters and end, does not lower `bo`, and changes
+the soft map in `req` only**, at a stack whose entries are the old stack's: the soft clause by `SoftI.keep` and
+`SoftI.as` (which adds no `plain` / `last`). -/
+theorem SoftSt.as {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s s' : GenSf Map} (h : SoftSt Gs s)
+    (hr : RG s.g) (K : Keep (fun _ => False) s.g s'.g) (hbo : s.g.bo ≤ s'.g.bo)
+    (hA : ∀ k, (HoonMap.get s'.soft k).map softBare = (HoonMap.get s.soft k).map softBare)
+    (hs : ∀ e' ∈ Gs', ∀ p ∈ elEnt e', ∃ e ∈ Gs, p ∈ elEnt e) : SoftSt Gs' s' := by
+  obtain ⟨H, hpl⟩ := (h.1.keep (A := fun _ => False) hr K hbo fun _ _ h => h).as hA
+  have h' := h.sub hs
+  exact ⟨H, fun e' he' p hp => have q := h'.2 e' he' p hp
+    ⟨q.1, Nat.lt_of_lt_of_le q.2.1 hbo, fun hp' => q.2.2 (hpl _ hp')⟩⟩
+
+/-- **`SoftSt` after a soft step that changes `req` only** (one that keeps every `SoftAs`) and has the frame
+triple at `A = False` (`hr_kerfS`, `hr_medeLS`, `hr_lazyShutS`, `hr_collapseLazyAtomLS`). -/
+theorem softSt_ask {Γ Γ' α : Type} {m : CMS Map α} (hm : ∀ M0, KCS (SoftAs M0) m) {T : Nat → Prop}
+    {P : GenSf Map → Prop} {Q : α → GenSf Map → Prop}
+    (hg : GTrip (fun s : GenSf Map => s.g) T (fun _ => False) P m Q) {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')}
+    {s s' : GenSf Map} {x : α} (hr : RG s.g) (p : P s) (e : m s = some (x, s')) (h : SoftSt Gs s)
+    (hs : ∀ e' ∈ Gs', ∀ q ∈ elEnt e', ∃ e ∈ Gs, q ∈ elEnt e) : SoftSt Gs' s' :=
+  let ⟨_, ⟨F, K⟩, _⟩ := hg.run s x s' hr p e
+  h.as hr K F.bo (softAs_step hm e) hs
+
+/-- A new top element whose entries are the old top's: the new stack's entries are the old stack's. -/
+theorem elEnt_top {Γ : Type} {e e' : GEl S Γ} {Gs : List (GEl S Γ)} (ht : ∀ p ∈ elEnt e', p ∈ elEnt e) :
+    ∀ e2 ∈ e' :: Gs, ∀ p ∈ elEnt e2, ∃ e3 ∈ e :: Gs, p ∈ elEnt e3 := fun e2 he2 p hp => by
+  rcases List.mem_cons.mp he2 with rfl | he2
+  · exact ⟨e, List.mem_cons_self .., ht p hp⟩
+  · exact ⟨e2, List.mem_cons_of_mem _ he2, hp⟩
+
+/-- A top whose goal tree has no entry (`ofSure`) and whose riders are the old top's. -/
+theorem elEnt_ofSure {Γ : Type} {su : Sure S} {th : Jmp} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} :
+    ∀ p ∈ elEnt ((CGoalL.next (ofSure su) th, R, γ) : GEl S Γ), p ∈ elEnt ((G, R, γ) : GEl S Γ) := fun p hp => by
+  simp only [elEnt, gEnt, entries_ofSure, List.nil_append] at hp
+  exact List.mem_append_right _ hp
+
+/-- The label fact of a step's new `%next` top from its tree's: the riders are the old top's. -/
+theorem nexEnt_of {Γ : Type} {x : NextL S} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} {lo hi : Nat} (h : SoftSt ((G, R, γ) :: Gs) s)
+    (hx : ∀ q ∈ entries x.laz, EntOK s q.1 ∨ (lo ≤ q.1 ∧ q.1 < hi)) :
+    ∀ p ∈ elEnt ((x.goal, R, γ) : GEl S Γ), EntOK s p.1 ∨ (lo ≤ p.1 ∧ p.1 < hi) := fun p hp => by
+  simp only [elEnt, gEnt, NextL.goal, List.mem_append] at hp
+  rcases hp with hp | hp
+  · exact hx p hp
+  · exact Or.inl (h.ent p (List.mem_append_right _ hp))
+
+/-! ## The steps that keep the old blocks -/
+
+/-- **`+past`**: the tree's entries and the fresh bond label (`pastL_lab` at `EntOK`). -/
+theorem softSt_past {Γ : Type} (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hj : NoA nex.th) :
+    KeepI GenSf.g (AndI DI SoftSt ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (Map := Map) (pastL cod nex nom region)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
+  softSt_keepLift (nc_pastL (Map := Map) cod nex nom region hj).fnj fun s x s' p e h =>
+    softSt_topEnt h (nexEnt_of h (pastL_lab (Q := fun y => EntOK s y ∨ (s.g.bo ≤ y ∧ y < s'.g.bo)) (liftS_run e).1
+      (fun q hq => Or.inl (h.ent q (List.mem_append_left _ hq))) fun hl => Or.inr ⟨Nat.le_refl _, hl⟩))
+
+/-- **`+past-if`**: the tree's entries and the fresh hop (`pastIfL_lab` at `EntOK`). -/
+theorem softSt_pastIf {Γ : Type} (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hj : NoA nex.th) :
+    KeepI GenSf.g (AndI DI SoftSt ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (Map := Map) (pastIfL snd nex nom region)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
+  softSt_keepLift (nc_pastIfL (Map := Map) snd nex nom region hj).fnj fun s x s' p e h =>
+    softSt_topEnt h (nexEnt_of h (pastIfL_lab (Q := fun y => EntOK s y ∨ (s.g.bo ≤ y ∧ y < s'.g.bo))
+      (liftS_run e).1 (fun q hq => Or.inl (h.ent q (List.mem_append_left _ hq))) fun hl => Or.inr ⟨Nat.le_refl _, hl⟩))
+
+/-- **`+lazy-bound`**: the tree's entries and the fresh hop (`lazyBound_lab` at `EntOK`). -/
+theorem softSt_lazyBound {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (hj : NoA nex.th) :
+    KeepI GenSf.g (AndI DI SoftSt ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
+      (liftS (Map := Map) (Comp.lazyBound nex region)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
+  softSt_keepLift (nc_lazyBound (Map := Map) nex region hj).fnj fun s x s' p e h =>
+    softSt_topEnt h (nexEnt_of h (lazyBound_lab (Q := fun y => EntOK s y ∨ (s.g.bo ≤ y ∧ y < s'.g.bo))
+      (liftS_run e).1 (fun q hq => Or.inl (h.ent q (List.mem_append_left _ hq))) fun hl => Or.inr ⟨Nat.le_refl _, hl⟩))
+
+/-- **`+simple-next`'s tree**: the goal's, or a sure one (no entry). -/
+theorem simpleNextL_ent {goal : CGoalL S} {g g' : Comp.Gen Map} {x : NextL S}
+    (e : (simpleNextL goal : CM Map (NextL S)) g = some (x, g')) : ∀ p ∈ entries x.laz, p ∈ gEnt goal := by
+  cases goal with
+  | next laz th =>
+    simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, -⟩ := e
+    exact fun p hp => hp
+  | done =>
+    simp only [simpleNextL] at e
+    obtain ⟨r, g1, -, e⟩ := bind_some e
+    obtain ⟨o, g2, -, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, -⟩ := e
+    intro p hp; simp [entries_ofSure] at hp
+  | pick z o =>
+    simp only [simpleNextL] at e
+    obtain ⟨r, g1, -, e⟩ := bind_some e
+    obtain ⟨o, g2, -, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, -⟩ := e
+    intro p hp; simp [entries_ofSure] at hp
+
+/-- **`+simple-next`**: the goal's tree or no entry. -/
+theorem softSt_simpleNext {Γ : Type} (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hg : GoalJ NoA goal) :
+    KeepI GenSf.g (AndI DI SoftSt ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
+      (liftS (Map := Map) (simpleNextL goal)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) :=
+  softSt_keepLift (nc_simpleNextL (Map := Map) goal hg).fnj fun s x s' p e h =>
+    softSt_topEnt h (nexEnt_of h fun q hq =>
+      Or.inl (h.ent q (List.mem_append_left _ (simpleNextL_ent (liftS_run e).1 q hq))))
+
+/-- **A leaf's tree** (`%0`, or `%1` off `%next`): a part of the goal's (`fromL`), or a sure one. -/
+theorem runLC_leafEnt (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat)
+    (hn : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th)
+    {g g' : Comp.Gen Map} {x : NextL S} (e : (runLC env sup nm goal region : CM Map (NextL S)) g = some (x, g')) :
+    ∀ p ∈ entries x.laz, ∃ q ∈ gEnt goal, q.1 = p.1 := by
+  have bomb : ∀ {miss : Option Nat} {g1 : Comp.Gen Map}, (bombL miss : CM Map (NextL S)) g1 = some (x, g') →
+      ∀ p ∈ entries x.laz, ∃ q ∈ gEnt goal, q.1 = p.1 := fun {miss g1} e => by
+    unfold bombL at e
+    obtain ⟨o, g2, -, e⟩ := bind_some e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, -⟩ := e
+    intro p hp; simp [entries_ofSure] at hp
+  rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
+  · by_cases h0 : ax = 0
+    · subst h0
+      simp only [runLC, ↓reduceIte] at e
+      exact bomb e
+    simp only [runLC, if_neg h0] at e
+    obtain ⟨nex, g1, e1, e2⟩ := bind_some e
+    have h1 := simpleNextL_ent e1
+    by_cases hx1 : ax = 1
+    · rw [if_pos hx1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+      obtain ⟨rfl, -⟩ := e2
+      exact fun p hp => ⟨p, h1 p hp, rfl⟩
+    · rw [if_neg hx1] at e2
+      cases hf : fromL ax nex.laz with
+      | none => simp only [hf] at e2; cases e2
+      | some laz =>
+        simp only [hf, pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
+        obtain ⟨rfl, -⟩ := e2
+        intro p hp
+        obtain ⟨l, _, hm⟩ := (fromL_ent ax nex.laz laz hf).mem_right hp
+        exact ⟨(p.1, l), h1 _ hm, rfl⟩
+  · cases goal with
+    | next laz th => exact absurd rfl (hk laz th)
+    | done =>
+      simp only [runLC] at e
+      obtain ⟨r, g1, -, e⟩ := bind_some e
+      obtain ⟨o, g2, -, e⟩ := bind_some e
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, -⟩ := e
+      intro p hp; simp [entries_ofSure] at hp
+    | pick y n =>
+      simp only [runLC] at e
+      by_cases hk0 : k = A 0
+      · rw [if_pos hk0, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+        obtain ⟨rfl, -⟩ := e
+        intro p hp; simp [entries_ofSure] at hp
+      · rw [if_neg hk0] at e
+        by_cases hk1 : k = A 1
+        · rw [if_pos hk1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+          obtain ⟨rfl, -⟩ := e
+          intro p hp; simp [entries_ofSure] at hp
+        · rw [if_neg hk1] at e
+          exact bomb e
+
+/-- **A leaf** (`%0`, or `%1` off `%next`): a part of the goal's tree or no entry. -/
+theorem softSt_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (hn : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th)
+    (hg : GoalJ NoA goal) :
+    KeepI GenSf.g (AndI DI SoftSt ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
+      (liftS (Map := Map) (runLC env sup nm goal region)) noD (fun _ => [])
+      (fun x => ThenI DI SoftSt ((x.goal, R, γ) :: Gs)) := by
+  have hc : NC (Map := Map) (runLC env sup nm goal region) := by
+    rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
+    · exact nc_runLC_n0 env sup ax goal region hg
+    · exact nc_runLC_n1 env sup k goal region hk
+  exact softSt_keepLift hc.fnj fun s x s' p e h =>
+    softSt_topEnt h (nexEnt_of h fun q hq => by
+      obtain ⟨q', hq', hqe⟩ := runLC_leafEnt env sup nm goal region hn (liftS_run e).1 q hq
+      rw [← hqe]; exact Or.inl (h.ent q' (List.mem_append_left _ hq')))
+
+/-! ## The soft steps that change `req` only -/
+
+/-- **`+collapse-lazy-atom`**: the stack is kept. -/
+theorem softSt_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+    (x : Option (Nat × Nat)) (s' : GenSf Map) (e : collapseLazyAtomLS nex s = some (x, s'))
+    (D : AndI DI SoftSt ((nex.goal, R, γ) :: Gs) s) : SoftSt ((nex.goal, R, γ) :: Gs) s' :=
+  softSt_ask (fun M0 => Compiler.kcs_collapseLazyAtomLS (keptAsk_softAs M0) nex)
+    (hr_collapseLazyAtomLS (T := fun _ => True) (A := fun _ => False) 0 nex) D.1.rg
+    ⟨D.1.fit _ (List.mem_cons_self ..) nex.laz nex.th rfl, Nat.zero_le _⟩ e D.2 fun e' he' q hq => ⟨e', he', hq⟩
+
+/-- **`+kerf`**: the new top's tree is sure (no entry). -/
+theorem softSt_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+    (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s')) (D : AndI DI SoftSt ((nex.goal, R, γ) :: Gs) s) :
+    SoftSt ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' :=
+  softSt_ask (fun M0 => Compiler.kcs_kerfS (keptAsk_softAs M0) nex)
+    (hr_kerfS (T := fun _ => True) (A := fun _ => False) nex) D.1.rg
+    ⟨D.1.fit _ (List.mem_cons_self ..) nex.laz nex.th rfl, trivial⟩ e D.2 (elEnt_top elEnt_ofSure)
+
+/-- **`+mede`**: the new top's tree is the bunt tree. -/
+theorem softSt_mede {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (o : Nat) (s' : GenSf Map) (e : medeLS th som laz s = some (o, s'))
+    (D : AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    SoftSt ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' :=
+  softSt_ask (fun M0 => Compiler.kcs_medeLS (keptAsk_softAs M0) th som laz)
+    (hr_medeLS (T := fun _ => True) (A := fun _ => False) th som laz) D.1.rg
+    ⟨D.1.fit _ (List.mem_cons_self ..) laz th rfl, trivial⟩ e D.2 (elEnt_top elEnt_ofSure)
+
+/-- **`+lazy-shut`'s rider**: the rider, or a sure one (no entry). -/
+theorem lazyShutS_ent {o : Nat} {laz x : Lazy S} {s s' : GenSf Map} (e : lazyShutS o laz s = some (x, s')) :
+    ∀ p ∈ entries x, p ∈ entries laz := by
+  unfold lazyShutS withSoft at e
+  dsimp only at e
+  split at e
+  · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact fun p hp => hp
+  · rw [bindS_apply] at e
+    obtain ⟨⟨r, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
+    simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    intro p hp; simp [entries_ofSure] at hp
+
+/-- **`+lazy-shut`**: the rider's entries are the old rider's. -/
+theorem softSt_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : Lazy S) (s' : GenSf Map) (e : lazyShutS o laz s = some (x, s'))
+    (D : AndI DI SoftSt ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s) :
+    SoftSt ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' :=
+  softSt_ask (fun M0 => Compiler.kcs_lazyShutS (keptAsk_softAs M0) o laz)
+    (hr_lazyShutS (T := fun _ => True) (A := fun _ => False) (P := fun _ => True) (fun _ _ _ h => h) o laz) D.1.rg
+    trivial e D.2 (elEnt_top fun p hp => by
+      simp only [elEnt, List.flatMap_cons, List.mem_append] at hp ⊢
+      rcases hp with hp | hp | hp
+      · exact Or.inl hp
+      · exact Or.inr (Or.inl (lazyShutS_ent e p hp))
+      · exact Or.inr (Or.inr hp))
+
+/-! ## `+fork-sure` -/
+
+/-- **`forkSureO` keeps the soft map and the old blocks** (its two fresh labels and the label `+fork-sure`
+takes are at least `bo`), and does not lower `bo`. -/
+theorem forkSureO_keep {sur : Sure S} {o : Nat} {s s' : GenSf Map} {x : (Nat × Nat) × (Sure S × Sure S)}
+    (e : forkSureO (fun m => liftS m) sur o s = some (x, s')) :
+    s'.soft = s.soft ∧ s.g.bo ≤ s'.g.bo ∧ ∀ y, y < s.g.bo → HoonMap.get s'.g.blocks y = HoonMap.get s.g.blocks y := by
+  unfold forkSureO at e
+  obtain ⟨o0, s1, e1, e⟩ := stateT_bind_some e
+  obtain ⟨o1, s2, e2, e⟩ := stateT_bind_some e
+  obtain ⟨p, s3, e3, e⟩ := stateT_bind_some e
+  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨e1', f1⟩ := liftS_run e1
+  obtain ⟨e2', f2⟩ := liftS_run e2
+  obtain ⟨e3', f3⟩ := liftS_run e3
+  simp only [oo, Option.some.injEq, Prod.mk.injEq] at e1' e2'
+  obtain ⟨rfl, h1⟩ := e1'
+  obtain ⟨rfl, h2⟩ := e2'
+  rw [← h2, ← h1] at e3'
+  obtain ⟨hbo, -, hk⟩ := forkSure_frame e3'
+  dsimp only at hbo hk
+  exact ⟨by rw [f3, f2, f1], by omega, fun y hy => hk y (by omega) (by omega) (by omega)⟩
+
+/-- **`+fork-sure`**: the two branch trees are sure (no entry), the old blocks and the soft map kept. -/
+theorem softSt_forkSure {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : (Nat × Nat) × (Sure S × Sure S)) (s' : GenSf Map)
+    (e : forkSureO (fun m => liftS m) laz.sure th.there s = some (x, s'))
+    (D : AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) :
+    SoftSt ((CGoalL.next (ofSure x.2.1) (jmp0 x.1.1), [], γ) :: (CGoalL.next (ofSure x.2.2) (jmp0 x.1.2), [], γ) ::
+      (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s' := by
+  obtain ⟨hs, hbo, hk⟩ := forkSureO_keep e
+  refine D.2.as D.1.rg (Keep.ofSame fun y hy => ⟨fun b hb => ⟨b, by rw [hk y hy]; exact hb, rfl, rfl⟩,
+    fun hn => by rw [hk y hy]; exact hn⟩) hbo (fun k => by rw [hs]) fun e2 he2 p hp => ?_
+  simp only [List.mem_cons] at he2
+  rcases he2 with rfl | rfl | rfl | he2
+  · simp [elEnt, gEnt, entries_ofSure] at hp
+  · simp [elEnt, gEnt, entries_ofSure] at hp
+  · exact ⟨_, List.mem_cons_self .., elEnt_ofSure p hp⟩
+  · exact ⟨e2, List.mem_cons_of_mem _ he2, hp⟩
+
+/-! ## The steps that emit at fresh labels only: `+forl`, `+fork`, the join of two hops -/
+
+/-- Old labels whose blocks are unchanged: `Keep` at `A = False`. -/
+theorem keep_of_get {g g' : Comp.Gen Map} (h : ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) :
+    Keep (fun _ => False) g g' :=
+  Keep.ofSame fun k hk => ⟨fun b hb => ⟨b, by rw [h k hk]; exact hb, rfl, rfl⟩, fun hn => by rw [h k hk]; exact hn⟩
+
+/-- **`+forl`**: three blocks at fresh labels; the stack is kept. -/
+theorem softSt_forl {Γ : Type} (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : liftS (Comp.forl r o : CM Map (Nat × Nat)) s = some (x, s'))
+    (D : AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) : SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s' := by
+  obtain ⟨e', f⟩ := liftS_run e
+  rw [forl_apply] at e'
+  obtain ⟨-, hg⟩ := Prod.mk.inj (Option.some.inj e')
+  refine D.2.as D.1.rg (keep_of_get fun k hk => ?_) (by rw [← hg]; simp) (fun k => by rw [f])
+    fun e2 he2 p hp => ⟨e2, he2, hp⟩
+  rw [← hg]
+  dsimp only
+  split
+  · rfl
+  · simp [HoonMap.get_put, show k ≠ s.g.bo by omega, show k ≠ s.g.bo + 1 by omega, show k ≠ s.g.bo + 2 by omega]
+
+/-- **`+fork`**: the old blocks off the tree's entries kept (`rg_forkL`; no entry is a `plain` / `last`), the
+branch trees' entries fresh. -/
+theorem softSt_fork {Γ : Type} (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    (s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map) (hL : LL nex.laz s.g)
+    (e : liftS (forkL nex rc) s = some (x, s')) (D : AndI DI SoftSt ((nex.goal, R, γ) :: Gs) s) :
+    SoftSt ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, γ) :: Gs) s' := by
+  obtain ⟨e', f⟩ := liftS_run e
+  have hj := D.1.fit _ (List.mem_cons_self ..) nex.laz nex.th rfl
+  obtain ⟨-, F, -, -, -, -, K, hN⟩ := rg_forkL nex rc D.1.rg hj
+    (fun y hy => by obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy; exact hL.2 p hp) e'
+  have hA : ∀ y, PL s.soft y → ¬ y ∈ Labs (entries nex.laz) := fun y hp hy => by
+    obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hy
+    exact (D.2.ent p (List.mem_append_left _ hp')).2.2 hp
+  have H := D.2.1.keep D.1.rg K F.bo hA
+  have fresh : ∀ y, y ∈ Labs (entries x.1.laz) ∨ y ∈ Labs (entries x.2.laz) → EntOK s' y := fun y hy => by
+    obtain ⟨h1, h2⟩ := hN y hy
+    exact ⟨by have := D.1.rg.rk.1; omega, h2, fun hp => by rw [f] at hp; have := D.2.1.pl hp; omega⟩
+  have old : ∀ y, EntOK s y → EntOK s' y := fun y q => ⟨q.1, Nat.lt_of_lt_of_le q.2.1 F.bo, by rw [f]; exact q.2.2⟩
+  refine ⟨by rw [f]; exact H, fun e2 he2 p hp => ?_⟩
+  simp only [List.mem_cons] at he2
+  rcases he2 with rfl | rfl | rfl | he2
+  · simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil] at hp
+    exact fresh _ (Or.inl (List.mem_map.mpr ⟨p, hp, rfl⟩))
+  · simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil] at hp
+    exact fresh _ (Or.inr (List.mem_map.mpr ⟨p, hp, rfl⟩))
+  · exact old _ (D.2.ent p (elEnt_ofSure p hp))
+  · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ he2) p hp)
+
+/-- **The join of two hops** (`hopJoin`): two blocks at fresh labels; the rider's entries are the two fresh
+labels and the branch trees' entries. -/
+theorem softSt_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hj0 : ∀ j ∈ getJmps b0.fin, NoA j)
+    (hj : ∀ j ∈ getJmps b.fin, NoA j) (s : GenSf Map) (y : Nat) (s1 : GenSf Map) (n : Nat) (s' : GenSf Map)
+    (e0 : liftS (emit b0 : CM Map Nat) s = some (y, s1)) (e : liftS (emit b : CM Map Nat) s1 = some (n, s'))
+    (D : AndI DI SoftSt ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s) :
+    SoftSt ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' := by
+  obtain ⟨e0', f0⟩ := liftS_run e0
+  obtain ⟨e', f⟩ := liftS_run e
+  have F0 := FreshNJ.emit' hj0 s.g y s1.g D.1.rg.lab e0'
+  have F1 := FreshNJ.emit' hj s1.g n s'.g F0.2.1 e'
+  obtain ⟨rfl, hg0⟩ := emit_lab e0'
+  obtain ⟨rfl, hg1⟩ := emit_lab e'
+  have hb0 : s1.g.bo = s.g.bo + 1 := by rw [hg0]; rfl
+  have hb1 : s'.g.bo = s1.g.bo + 1 := by rw [hg1]; rfl
+  have hsf : s'.soft = s.soft := by rw [f, f0]
+  have K : Keep (fun _ => False) s.g s'.g := Keep.ofSame fun k hk =>
+    (F0.2.2.1 k hk).trans (F1.2.2.1 k (Nat.lt_of_lt_of_le hk F0.1))
+  have H := D.2.1.keep (A := fun _ => False) D.1.rg K (by omega) (fun _ _ h => h)
+  have old : ∀ x, EntOK s x → EntOK s' x := fun x q => ⟨q.1, by have := q.2.1; omega, by rw [hsf]; exact q.2.2⟩
+  have fresh : ∀ x, s.g.bo ≤ x → x < s'.g.bo → EntOK s' x := fun x h1 h2 =>
+    ⟨Nat.le_trans D.1.rg.rk.1 h1, h2, fun hp => by rw [hsf] at hp; have := D.2.1.pl hp; omega⟩
+  refine ⟨by rw [hsf]; exact H, fun e2 he2 p hp => ?_⟩
+  rcases List.mem_cons.mp he2 with rfl | he2
+  · simp only [elEnt, gEnt, List.flatMap_cons, entries, bondEntries, forkEntries, List.nil_append, List.append_nil,
+      List.mem_append, List.mem_cons] at hp
+    rcases hp with ((rfl | hp) | (rfl | hp)) | hp
+    · exact fresh _ (Nat.le_refl _) (by omega)
+    · exact old _ (D.2.ent p (by simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil]; exact hp))
+    · exact fresh _ (by omega) (by omega)
+    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) p
+        (by simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil]; exact hp))
+    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) p
+        (List.mem_append_right _ hp))
+  · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
+
+#check @SoftSt.as
+#check @softSt_ask
+#check @elEnt_top
+#check @elEnt_ofSure
+#check @nexEnt_of
+#check @softSt_past
+#check @softSt_pastIf
+#check @softSt_lazyBound
+#check @simpleNextL_ent
+#check @softSt_simpleNext
+#check @runLC_leafEnt
+#check @softSt_leaf
+#check @softSt_collapse
+#check @softSt_kerf
+#check @softSt_mede
+#check @lazyShutS_ent
+#check @softSt_lazyShut
+#check @forkSureO_keep
+#check @softSt_forkSure
+#check @keep_of_get
+#check @softSt_forl
+#check @softSt_fork
+#check @softSt_hopJoin
+
+end Raw
+end SkaModel
+end Formalization

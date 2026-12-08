@@ -17,7 +17,8 @@ track C9k: `DISectCond` from `DISoftAt`, `RunCondAt` and `BodyKeepAt` (run facts
 `MeanRubOk`, alone), `ArgNoKey` (EXECUTED), and
 at a pessimized need (`pes ≠ ~`) that `+coerce-soft` keeps `KeyDefFree` (`PesSt`; at `pes = ~` it is
 `fun _ _ _ _ h => h`).  Track C9p: `RunEndDPV` from the product `DI × SoftSt` (`runEndDPV_prod`): the false
-`DISoftAt` is gone; in its place `PLFresh` (a run fact, EXECUTED) and the open `SoftSt` halves (`SoftStOpen`).
+`DISoftAt` is gone; in its place `PLFresh` (a run fact, EXECUTED) and the open `SoftSt` half of `+sect` (`SoftStOpen`;
+track C9q: the 13 other halves proved).
 -/
 
 set_option linter.unusedSectionVars false
@@ -37,7 +38,7 @@ variable {S : Type} [HoonSet S]
 `runEndDPV_cond`: `DISectF` by `diSectF_of` from `DISoftAt` and `DISectCond` at the cond ghost `CondCk`; track
 C9k: `DISectCond` by `diSectCond_of` from `DISoftAt`, the run facts `RunCondAt`, `BodyKeepAt` (EXECUTED) and the
 count `DISectCount`; track C9p: through the product `DI × SoftSt`, `runEndDPV_prod`, so `DISoftAt` (FALSE,
-`not_diSoftAt`) is replaced by `PLFresh` (EXECUTED) and the open `SoftStOpen`), `SoftEmitAsk` (`MeanRubOk` per entry), `ArgNoKey` at the finish's state, and that
+`not_diSoftAt`) is replaced by `PLFresh` (EXECUTED) and the open `SoftStOpen`; track C9q: `+sect`'s half alone), `SoftEmitAsk` (`MeanRubOk` per entry), `ArgNoKey` at the finish's state, and that
 `+coerce-soft` at a bell keeps `KeyDefFree` at the need `finPes` reads: a theorem since K2
 (`keyDefFree_pesSt_treap`; the premise `hKp` is gone). -/
 theorem downPar_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
