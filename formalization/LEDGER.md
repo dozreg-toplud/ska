@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DFG` THROUGH `+into`; `+mede` UNDER ONE PREMISE, FALSE AT 68 OF 2438 (track O51h, 2026-12-08, continuation of
+  O51g, `reports-2026-12-08/track-O51h.md`; d0bf2420 .. 80113710).  `Ska/DFEndStep.lean`: `WalkR` (`MergeR` with
+  fresh-register writes and reads checked only where first; `MergeR.toWalkR`; O51g's `NodeMR` / `mr_walk*` restated
+  over it), `dfGS_into` (premise `hent` at a `%next` top), `dfGS_halves` (`dfGS_split`, `dfGS_into` its instances),
+  `dfGS_hopWalk` (copy, split, into, mede), `dfGS_mede` under `medeAt`.  `dfGS_merge` takes `WalkR`, its label
+  premise on the output trees.  EXECUTED (`track-o51/h5.lean`): `medeAt` FALSE at 68 of 2438 `+mede` calls (all in
+  the registered compiles, none in the 396 witnesses): a soft node whose need does not fit the constant, so
+  `+crash-need` adds a request to the soft map, which `dfG_neutral` assumes fixed: a frame that lets it grow is
+  next.  Open: `mede`, `kerf`, `lazyShut`, `collapse` (a reachability fact of the walked labels), `hopJoin`, `tail`
+  (fields that accept any body), and O51f's list.  Axioms [propext, Classical.choice, Quot.sound].
 - THE THREE SOFT CONTRACTS MAPPED (track S1, 2026-12-08, `reports-2026-12-08/track-S1.md`; 610285fb, README Gaps 38,
   no Lean).  `softContract`, `softPess`, `softHinted` do NOT come from `hK`'s classes: `RawNaryD` is stated at
   `finishLFC`, `none` at every soft call and every hint; `finishLFCS2_of_finishLFCR` holds only where the ring model
