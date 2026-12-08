@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `NC` KEEPS `cond`'S VALUES; THE JUMP BOUND `JB`; THE CONSUMER'S TEST (track C9z, 2026-12-09, continuation of C9y,
+  `reports-2026-12-09/track-C9z.md`; add36205 .. fee3cb96).  `NC` has a field `cf : CFM m` (`CondFresh`: a neutral step
+  changes `cond` only at registers it allocates; read off every `cond` write, `+proxy` the only neutral writer; `NC.ofQM`,
+  `NCR.ofQM` take one more argument).  New `Ska/RawInvCLKUJump.lean`: the jump bound `JB` (from `RG`: the DI family holds it
+  at every state), kept by every `NC` step (`JBelow.freshNJ`); `NC.rFrom` (a neutral step under `JB` makes no new path from
+  an old label).  `kuStepsGS_of` has an implicit switch `Sm` (C9y 7.2 step 1).  EXECUTED (scratch copy of
+  `SectCountRun.lean`): `JB` at the end of every sub-run (a bound frozen at the sub-run's start `bo` FAILS at 0 + 9 + 5 + 0 +
+  102 n-ary runs); at every `+sect` no register of `stackRegs R Gs ++ sarR nex0.laz ++ sarR nex1.laz` or of a soft call's
+  `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
+  []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
+  `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- `CondStepOpen` FALSE AS QUANTIFIED: THE `collapse` FIELD; `RunCondAt` OPEN AGAIN (track U13, 2026-12-09, continuation of
+  U12, `reports-2026-12-09/track-U13.md`; 6cd78879).  EXECUTED at EVERY step (`checks/Ska/SectCountRun.lean` checks every
+  step of `runS`; new guard `checks/Ska/SectCondFamStep.lean`, 29 s): with `rid` the run's own region head (as `RunCondAt`
+  uses the family) `CondFam`'s clause holds after every step (corpus, unary, `enumC`; the `+fork` pending case at exactly the
+  24 witnesses); at a `rid` no tag holds (and at runs with no region) it FAILS at 18 + 42 + 12 + 6 + 60 n-ary and 1 + 3
+  unary runs, always at `collapse`: `+collapse-lazy-atom` puts proxies of its atom register into `cond` before the next block
+  defines it (`+forl`'s parameter in `%3` / `%5`, the `inc` block in `%4`); witnesses `MeanForkCheck.enumF` record 40,
+  `HintSoftCheck.regs` record 0.  FIX TESTED: the atom register pending until its defining step: the clause then holds
+  after every step at every head.  A CALCULUS ask (report 7.1: `collapse` + the defining step as one field, or a ghost mark
+  like `Pd`), and (7.2) `KUStepsG.same` admits a standalone `+proxy` (a `cond` writer) so `same` at `CondFam` is false over
+  the class: restrict `same` to steps that write no `cond` entry, or name `CondSameOpen`.  No statement changed.
 - THE CALCULUS' CLASSES TOO WIDE FOR A BLOCK-CONTENT FAMILY (track HT2, 2026-12-09, continuation of HT1,
   `reports-2026-12-09/track-HT2.md`; 72974c0f .. 9519292f).  FINDING (proved, `Glue/MonoBr.lean`: `not_neutral_brAll`):
   `kur_runH` asks `KUStepsGS` at `Hh = true`, three of whose fields are FALSE for any family implying the bracket at the
