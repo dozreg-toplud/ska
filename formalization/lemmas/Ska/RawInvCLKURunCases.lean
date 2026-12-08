@@ -758,7 +758,7 @@ theorem kur_n11dG (Dx : DAx (Map := Map) D) (hl : KULift π lf D Xq) {Fr : Optio
     exact (Kg.toKUBinI.copyK hl St nexToke nexFol'.laz ht R γ Gs)
   · refine kur_bind (Kg.simpleNextK Dx hl goal hgj R γ Gs) fun nex => kur_preA fun hn => ?_
     refine kur_bind (Kg.pastIfK Dx hl snd nex q region hn R γ Gs) fun nex' => kur_preA fun hn' => ?_
-    refine kur_bind (kurs_kuF hl (Kg.same _) (boMono_ll nex'.laz) (NCR.ofQM QM.re' TieGrow.re' SimM.re') (Dx.re' _)) fun toke => ?_
+    refine kur_bind (kurs_kuF hl (Kg.same _) (boMono_ll nex'.laz) (NCR.ofQM QM.re' TieGrow.re' SimM.re' (CFM.ofKC KC.re' rb_re)) (Dx.re' _)) fun toke => ?_
     refine kur_bind (kur_emitF Dx hl (boMono_ll nex'.laz) _ _ rfl (Kg.hop _ nex'.laz nex'.th R γ Gs rfl (by nc_jmps) rfl))
       fun epil => ?_
     refine kur_bindE (kur_conseq (kur_frameX (KRT.app (hq [toke] R γ Gs) (hT.le fun g y => by tie_arith) (CGoalL.next nex'.laz (jmp0 epil)) region goalJ_jmp0) [toke]
