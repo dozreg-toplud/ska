@@ -1935,6 +1935,19 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFStepOpen.hop` PROVED; THE FAMILY HOLDS THE HINT REGISTERS (track DF4, 2026-12-09 evening, Fable;
+  `reports-2026-12-09/track-DF4.md`; 982e460c .. f549c54e).  New clause `DFG.hold` (`DFHold`, the ghost field
+  `GMark.held`): a register a ghost of the stack holds (the token of a dynamic hint, the sub-need of `%mean`, from the
+  step that makes it to the epilogue block that reads it) is below `re`, is its own original, is defined by no block
+  modulo `unproxy`, and is in no tree of the stack and in no req need; carried through every construction of `DFG`.
+  `kuStepsGS_DFG` and `dfRunEnd_of` stand at `Oh := some f` (CALC-HOP) with the ghost's laws as hypotheses (`GHeld`
+  meets them); `hop` left the bundle.  `join` narrowed (CALC-JOIN: `JoinKid.bd0`, `bd1`, `gnx` from the calculus, `low`
+  by `joinLow_of_pre`).  CALC-DF (979ed5e7, additive): at a law `Oh`, `KUStepsG.hop` is asked only at a body with no
+  register (`RegFree`).  Merged from the calculus line: CALC-JOIN2 (f92b9796: `hopJoin` is handed the two branch runs,
+  the run relation `Rj`), CALC-TAIL (c96060b3: the site forms `TailSite`, `TailJE` at `tailO`, `incO`).  WIDENED, NOT
+  EXECUTED: `TailRun.held` (the tail's block defines no held register); it rests on "no push between the make and the
+  tail" (track DF5 executes it first).  OPEN in `DFStepOpen` (10): `forl`, `sect`, `kerf`, `lazyShut`, `collapse`, `fork`
+  (`hok`, waits for `RunCondAt`), `join`, `tail`, `tailBond`, `leaf`.  Axioms [propext, Classical.choice, Quot.sound].
 - THREE CALCULUS CHANGES (CALC-COL, CALC-JOIN, CALC-HOP) AND `tail` PROVED (track CU5, 2026-12-09 day, Fable;
   `reports-2026-12-09/track-CU5.md`; 0aaac483 .. 986ced10).  CALC-COL: the switch `Cs` (default the old statements):
   `+collapse-lazy-atom` with `+forl` / `%4`'s block is ONE calculus step (`colForl`, `colInc`), since the family
