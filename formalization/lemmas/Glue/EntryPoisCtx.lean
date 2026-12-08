@@ -1,4 +1,5 @@
 import lemmas.Glue.StraightRen
+import lemmas.Ska.SccLoop
 
 /-!
 # The poison certificate from a static annotation (track H9, 2026-12-09)
@@ -19,7 +20,11 @@ reaches (through `%mov`s) clashes with the block's facts; the facts of the targe
 register that `~` or a guarded register reaches follow from the source's facts (with the guard's fact) and
 the edge's branch fact through the pass (`PassFactS`: `PassFact` where a parameter gets an argument).
 
-* **`poisAnn_of_ctx`**: `PoisCtx bl ctx gd → PoisAnn bl (ctxW ctx gd)`, with `ctxW o F P`: `F` extends
+* **Shape (track H11)**: `PoisCtx bl Rq ctx gd` is a REQUIREMENT `Rq : Nat → Option BrFacts` (`start`: a required
+  block's facts are below its requirement; the entry with no facts is `rqAt o noF`) and the local conditions
+  `PoisBlk` of every block; `PoisBlk.mono` is the frame of one block (more facts, fewer guards at its entry;
+  targets with the same blocks, fewer facts, more guards), `PoisCtx.rq_mono` weakens the requirement.
+* **`poisAnn_of_ctx`**: `PoisCtx bl Rq ctx gd → Rq 0 = some noF → PoisAnn bl (ctxW ctx gd)`, with `ctxW o F P`: `F` extends
   `ctx o`, and each register of `P` has a guard that `F` tells.
 * **`poisCtx_ren`**: an injective renaming of the registers keeps a static annotation (renamed facts
   `renFacts`, guards `renGd`); with `RenF` (facts renamed), `passFactS_ren`, `poisAt_ren`.  The view of
@@ -146,34 +151,85 @@ theorem poisAt_one {body : List Pole} {P : Nat → Prop} :
 
 /-! ## The static annotation -/
 
-/-- **A static poison annotation** of the blocks `bl` (a lookup, as `PoisAnn`'s): facts `ctx o` that hold at
-every entry of `o`, guards `gd o q t v` (when `q` may hold `~` at the entry of `o`, the facts say `v` of `t`
-for one such `(t, v)`).  A read of a register that a guarded `q` reaches clashes with the block's facts;
-along every edge the facts allow, the target's facts and the guards of the registers that `~` or a guarded
-register reaches (`%mov`s, then the pass; a `~` argument is `edgeNone`'s) follow from the source's facts
-(and the guard's fact) through the branch fact and the pass.  The entries `E` have no facts (`start`; the view of
-`PoisEnd` is the instance `E = (· = 0)`, a state of the run the instance at its entries, track H10). -/
-structure PoisCtx (bl : Nat → Option Blob) (E : Nat → Prop) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) :
-    Prop where
-  start : ∀ o t, E o → ctx o t = Option.none
-  body : ∀ o b i p r q t v, bl o = some b → b.body[i]? = some p → r ∈ poleReads (A 1) p →
-    poisAt b.body (· = q) i r → gd o q t v → ctx o t = some (!v)
-  fin : ∀ o b r q t v, bl o = some b → r ∈ finReads b.fin → poisAt b.body (· = q) b.body.length r →
-    gd o q t v → ctx o t = some (!v)
-  edgeCtx : ∀ o b j bo bt t v, bl o = some b → (j, bo) ∈ edgeOuts b.fin →
-    Consistent (factAt b.body b.body.length (ctx o)) bo → bl j.there = some bt → ctx j.there t = some v →
-    PassFactS (addFact (factAt b.body b.body.length (ctx o)) bo) bt.par j.args t v
-  edgeNone : ∀ o b j bo bt x, bl o = some b → (j, bo) ∈ edgeOuts b.fin →
-    Consistent (factAt b.body b.body.length (ctx o)) bo → bl j.there = some bt →
-    (x, Option.none) ∈ bt.par.zip j.args →
-    ∃ t v, gd j.there x t v ∧ PassFactS (addFact (factAt b.body b.body.length (ctx o)) bo) bt.par j.args t v
-  edgeGuard : ∀ o b j bo bt q t v x, bl o = some b → (j, bo) ∈ edgeOuts b.fin → gd o q t v →
-    ctx o t ≠ some (!v) →
-    Consistent (factAt b.body b.body.length (addFact (ctx o) (some (t, v)))) bo → bl j.there = some bt →
+/-- No facts. -/
+def noF : BrFacts := fun _ => Option.none
+
+/-- The requirement `F` at the block `o` alone (`rqAt o noF`: `o` the one entry, with no facts). -/
+def rqAt (o : Nat) (F : BrFacts) (k : Nat) : Option BrFacts := if k = o then some F else Option.none
+
+/-- **The local conditions of one block** `b` whose entry has the facts `F` and the guards `G` (`G q t v`: when `q`
+may hold `~` there, the facts say `v` of `t`), against the facts `ctx` and guards `gd` of its targets in `bl`.  A read
+of a register that a guarded `q` reaches clashes with `F`; along every edge the facts allow, the target's facts and
+the guards of the registers that `~` or a guarded register reaches (`%mov`s, then the pass; a `~` argument is
+`edgeNone`'s) follow from `F` (and the guard's fact) through the branch fact and the pass. -/
+structure PoisBlk (bl : Nat → Option Blob) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop)
+    (F : BrFacts) (G : Nat → Nat → Bool → Prop) (b : Blob) : Prop where
+  body : ∀ i p r q t v, b.body[i]? = some p → r ∈ poleReads (A 1) p → poisAt b.body (· = q) i r → G q t v →
+    F t = some (!v)
+  fin : ∀ r q t v, r ∈ finReads b.fin → poisAt b.body (· = q) b.body.length r → G q t v → F t = some (!v)
+  edgeCtx : ∀ j bo bt t v, (j, bo) ∈ edgeOuts b.fin → Consistent (factAt b.body b.body.length F) bo →
+    bl j.there = some bt → ctx j.there t = some v →
+    PassFactS (addFact (factAt b.body b.body.length F) bo) bt.par j.args t v
+  edgeNone : ∀ j bo bt x, (j, bo) ∈ edgeOuts b.fin → Consistent (factAt b.body b.body.length F) bo →
+    bl j.there = some bt → (x, Option.none) ∈ bt.par.zip j.args →
+    ∃ t v, gd j.there x t v ∧ PassFactS (addFact (factAt b.body b.body.length F) bo) bt.par j.args t v
+  edgeGuard : ∀ j bo bt q t v x, (j, bo) ∈ edgeOuts b.fin → G q t v → F t ≠ some (!v) →
+    Consistent (factAt b.body b.body.length (addFact F (some (t, v)))) bo → bl j.there = some bt →
     ((x ∉ bt.par ∧ poisAt b.body (· = q) b.body.length x) ∨
       ∃ r, (x, some r) ∈ bt.par.zip j.args ∧ poisAt b.body (· = q) b.body.length r) →
     ∃ t' v', gd j.there x t' v' ∧
-      PassFactS (addFact (factAt b.body b.body.length (addFact (ctx o) (some (t, v)))) bo) bt.par j.args t' v'
+      PassFactS (addFact (factAt b.body b.body.length (addFact F (some (t, v)))) bo) bt.par j.args t' v'
+
+/-- **A static poison annotation** of the blocks `bl` (a lookup, as `PoisAnn`'s): facts `ctx o` that hold at
+every entry of `o`, guards `gd o q t v` (when `q` may hold `~` at the entry of `o`, the facts say `v` of `t`
+for one such `(t, v)`); every block meets its local conditions `PoisBlk` with `ctx o`, `gd o`.  The REQUIREMENT
+`Rq` bounds the facts of some blocks (`start`): the view of `PoisEnd` is the instance `rqAt 0 noF` (the entry `0`
+with no facts); a state of the run (track H11) is the instance at its pending entries, each with the facts of the
+enclosing `+fork` branches (the backward form, track H10 7.1). -/
+structure PoisCtx (bl : Nat → Option Blob) (Rq : Nat → Option BrFacts) (ctx : Nat → BrFacts)
+    (gd : Nat → Nat → Nat → Bool → Prop) : Prop where
+  start : ∀ o F, Rq o = some F → FactLe (ctx o) F
+  blk : ∀ o b, bl o = some b → PoisBlk bl ctx gd (ctx o) (gd o) b
+
+theorem PoisCtx.entry {bl : Nat → Option Blob} {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts}
+    {gd : Nat → Nat → Nat → Bool → Prop} (h : PoisCtx bl Rq ctx gd) {o : Nat} (e : Rq o = some noF) (t : Nat) :
+    ctx o t = Option.none := by
+  cases hc : ctx o t with
+  | none => rfl
+  | some v => exact nomatch h.start o noF e t v hc
+
+/-- **A weaker requirement** (each required facts of `Rq'` tell all that some of `Rq` tells). -/
+theorem PoisCtx.rq_mono {bl : Nat → Option Blob} {Rq Rq' : Nat → Option BrFacts} {ctx : Nat → BrFacts}
+    {gd : Nat → Nat → Nat → Bool → Prop} (h : PoisCtx bl Rq ctx gd)
+    (hR : ∀ o F, Rq' o = some F → ∃ F0, Rq o = some F0 ∧ FactLe F0 F) : PoisCtx bl Rq' ctx gd :=
+  ⟨fun o F e => by
+    obtain ⟨F0, e0, hle⟩ := hR o F e
+    exact fun t v hc => hle t v (h.start o F0 e0 t v hc), h.blk⟩
+
+/-- **The frame of one block**: its conditions survive more facts and fewer guards at its entry, and targets
+with the same blocks, fewer facts and more guards. -/
+theorem PoisBlk.mono {bl bl' : Nat → Option Blob} {ctx ctx' : Nat → BrFacts} {gd gd' : Nat → Nat → Nat → Bool → Prop}
+    {F F' : BrFacts} {G G' : Nat → Nat → Bool → Prop} {b : Blob} (h : PoisBlk bl ctx gd F G b) (hF : FactLe F F')
+    (hG : ∀ q t v, G' q t v → G q t v)
+    (hT : ∀ j bo bt, (j, bo) ∈ edgeOuts b.fin → bl' j.there = some bt →
+      bl j.there = some bt ∧ FactLe (ctx' j.there) (ctx j.there) ∧ ∀ x t v, gd j.there x t v → gd' j.there x t v) :
+    PoisBlk bl' ctx' gd' F' G' b where
+  body := fun i p r q t v hp hr hpo hg => hF t _ (h.body i p r q t v hp hr hpo (hG q t v hg))
+  fin := fun r q t v hr hpo hg => hF t _ (h.fin r q t v hr hpo (hG q t v hg))
+  edgeCtx := fun j bo bt t v hj hcon hbt hct => by
+    obtain ⟨hbt0, hc, -⟩ := hT j bo bt hj hbt
+    exact passFactS_mono (addFact_mono (factAt_mono hF _ _) bo)
+      (h.edgeCtx j bo bt t v hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 (hc t v hct))
+  edgeNone := fun j bo bt x hj hcon hbt hx => by
+    obtain ⟨hbt0, -, hg⟩ := hT j bo bt hj hbt
+    obtain ⟨t, v, hgd, hp⟩ := h.edgeNone j bo bt x hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 hx
+    exact ⟨t, v, hg _ _ _ hgd, passFactS_mono (addFact_mono (factAt_mono hF _ _) bo) hp⟩
+  edgeGuard := fun j bo bt q t v x hj hg hne hcon hbt hx => by
+    obtain ⟨hbt0, -, hgt⟩ := hT j bo bt hj hbt
+    have hF' := factAt_mono (addFact_mono hF (some (t, v))) b.body b.body.length
+    obtain ⟨t', v', hgd, hp⟩ := h.edgeGuard j bo bt q t v x hj (hG q t v hg) (fun e => hne (hF t _ e))
+      (consistent_anti hF' hcon) hbt0 hx
+    exact ⟨t', v', hgt _ _ _ hgd, passFactS_mono (addFact_mono hF' bo) hp⟩
 
 /-- The certificate of a static annotation: `F` extends the block's facts, and every register of `P` has a
 guard that `F` tells. -/
@@ -190,15 +246,16 @@ theorem ctxW_clash {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool �
   cases v <;> simp at e
 
 /-- **The poison certificate of a static annotation.** -/
-theorem poisAnn_of_ctx {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
-    (h : PoisCtx bl (· = 0) ctx gd) : PoisAnn bl (ctxW ctx gd) where
-  start := ⟨fun t v e => (by rw [h.start 0 t rfl] at e; cases e), fun q (hq : False) => hq.elim⟩
+theorem poisAnn_of_ctx {bl : Nat → Option Blob} {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts}
+    {gd : Nat → Nat → Nat → Bool → Prop} (h : PoisCtx bl Rq ctx gd) (h0 : Rq 0 = some noF) :
+    PoisAnn bl (ctxW ctx gd) where
+  start := ⟨fun t v e => (by rw [h.entry h0 t] at e; cases e), fun q (hq : False) => hq.elim⟩
   body := fun o F P b i p r hW hb hp hr hpo => by
     obtain ⟨q, hq, hpo⟩ := poisAt_one hpo
-    exact ctxW_clash hW hq fun t v hg => h.body o b i p r q t v hb hp hr hpo hg
+    exact ctxW_clash hW hq fun t v hg => (h.blk o b hb).body i p r q t v hp hr hpo hg
   fin := fun o F P b r hW hb hr hpo => by
     obtain ⟨q, hq, hpo⟩ := poisAt_one hpo
-    exact ctxW_clash hW hq fun t v hg => h.fin o b r q t v hb hr hpo hg
+    exact ctxW_clash hW hq fun t v hg => (h.blk o b hb).fin r q t v hr hpo hg
   edge := fun o F P b j bo bt hW hb hj hcon hbt => by
     obtain ⟨hL, hW2⟩ := hW
     have hG : FactLe (addFact (factAt b.body b.body.length (ctx o)) bo) (addFact (factAt b.body b.body.length F) bo) :=
@@ -213,14 +270,14 @@ theorem poisAnn_of_ctx {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : 
       have hne : ctx o t ≠ some (!v) := fun e => by
         have e' := hL t _ e; rw [hF] at e'; cases v <;> simp at e'
       have hL' := factLe_addFact hL hF
-      obtain ⟨t', v', hg', hp⟩ := h.edgeGuard o b j bo bt q t v x hb hj hg hne
+      obtain ⟨t', v', hg', hp⟩ := (h.blk o b hb).edgeGuard j bo bt q t v x hj hg hne
         (consistent_anti (factAt_mono hL' _ _) hcon) hbt hx
       exact ⟨t', v', hg', passF_some (passFactS_mono (addFact_mono (factAt_mono hL' _ _) bo) hp)⟩
     refine ⟨passF (addFact (factAt b.body b.body.length F) bo) bt.par j.args,
       PassPois (poisAt b.body P b.body.length) bt.par j.args, ⟨?_, ?_⟩, fun r v e => passF_fact e, fun q hq => hq⟩
     · intro t v e
       exact passF_some (passFactS_mono hG
-        (h.edgeCtx o b j bo bt t v hb hj (consistent_anti (factAt_mono hL _ _) hcon) hbt e))
+        ((h.blk o b hb).edgeCtx j bo bt t v hj (consistent_anti (factAt_mono hL _ _) hcon) hbt e))
     · intro x hx
       rcases hx with ⟨hxp, hxq⟩ | ⟨a, ha, e, hn | ⟨r, hr, hrq⟩⟩
       · obtain ⟨q, hq, hq'⟩ := poisAt_one hxq
@@ -228,7 +285,7 @@ theorem poisAnn_of_ctx {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : 
       · obtain ⟨a1, a2⟩ := a
         simp only at e hn
         subst hn; subst e
-        obtain ⟨t, v, hg, hp⟩ := h.edgeNone o b j bo bt _ hb hj (consistent_anti (factAt_mono hL _ _) hcon) hbt ha
+        obtain ⟨t, v, hg, hp⟩ := (h.blk o b hb).edgeNone j bo bt _ hj (consistent_anti (factAt_mono hL _ _) hcon) hbt ha
         exact ⟨t, v, hg, passF_some (passFactS_mono hG hp)⟩
       · obtain ⟨q, hq, hq'⟩ := poisAt_one hrq
         obtain ⟨a1, a2⟩ := a
@@ -434,18 +491,22 @@ def renGd (f : Nat → Nat) (gd : Nat → Nat → Nat → Bool → Prop) : Nat �
 /-- **A static annotation survives an injective renaming of the registers** (the final pass's input
 renaming `renReg sub 1` after the unproxying). -/
 theorem poisCtx_ren {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
-    {E : Nat → Prop} (h : PoisCtx bl E ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) :
-    PoisCtx (fun o => (bl o).map (Comp.renBlob f)) E (fun o => renFacts f (ctx o)) (renGd f gd) := by
+    {Rq : Nat → Option BrFacts} (h : PoisCtx bl Rq ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) :
+    PoisCtx (fun o => (bl o).map (Comp.renBlob f)) (fun o => (Rq o).map (renFacts f)) (fun o => renFacts f (ctx o))
+      (renGd f gd) := by
   have get : ∀ o b', (bl o).map (Comp.renBlob f) = some b' → ∃ b, bl o = some b ∧ b' = Comp.renBlob f b :=
     fun o b' e => by obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp e; exact ⟨b, hb, rfl⟩
   have R : ∀ o, RenF f (ctx o) (renFacts f (ctx o)) := fun o => renF_renFacts hf _
   have len : ∀ b : Blob, (Comp.renBlob f b).body.length = b.body.length := fun b => by simp [Comp.renBlob]
-  refine ⟨fun o t hE => ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · by_cases ht : ∃ s, f s = t
-    · obtain ⟨s, rfl⟩ := ht; rw [(R o).1, h.start o s hE]
-    · exact (R o).2 t (fun s hs => ht ⟨s, hs⟩)
-  · intro o b' i p' r' x t v hb hp hr hpo hg
-    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+  refine ⟨fun o F e => ?_, fun o b' hb => ?_⟩
+  · obtain ⟨F0, e0, rfl⟩ := Option.map_eq_some_iff.mp e
+    intro t v hc
+    obtain ⟨s, rfl, hs⟩ := renF_some (R o) hc
+    rw [(renF_renFacts hf F0).1]; exact h.start o F0 e0 s v hs
+  obtain ⟨b, hb0, rfl⟩ := get o b' hb
+  have H := h.blk o b hb0
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro i p' r' x t v hp hr hpo hg
     obtain ⟨q, s, rfl, rfl, hg⟩ := hg
     simp only [Comp.renBlob, List.getElem?_map] at hp
     obtain ⟨p, hp0, rfl⟩ := Option.map_eq_some_iff.mp hp
@@ -453,29 +514,26 @@ theorem poisCtx_ren {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat
     obtain ⟨r, hr0, rfl⟩ := List.mem_map.mp hr
     obtain ⟨r0, e, hpo0⟩ := poisAt_ren hf hpo
     rw [hf _ _ e] at hr0
-    rw [(R o).1]; exact h.body o b i p r0 q s v hb0 hp0 hr0 hpo0 hg
-  · intro o b' r' x t v hb hr hpo hg
-    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    rw [(R o).1]; exact H.body i p r0 q s v hp0 hr0 hpo0 hg
+  · intro r' x t v hr hpo hg
     obtain ⟨q, s, rfl, rfl, hg⟩ := hg
     simp only [Comp.renBlob, finReads_renFin] at hr
     obtain ⟨r, hr0, rfl⟩ := List.mem_map.mp hr
     simp only [Comp.renBlob, List.length_map] at hpo
     obtain ⟨r0, e, hpo0⟩ := poisAt_ren hf hpo
     rw [hf _ _ e] at hr0
-    rw [(R o).1]; exact h.fin o b r0 q s v hb0 hr0 hpo0 hg
-  · intro o b' j' bo' bt' t v hb hj hc hbt e
-    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    rw [(R o).1]; exact H.fin r0 q s v hr0 hpo0 hg
+  · intro j' bo' bt' t v hj hc hbt e
     obtain ⟨j, bo, hj0, rfl, rfl⟩ := edgeOuts_renFin hj
     obtain ⟨bt, hbt0, rfl⟩ := get _ bt' hbt
     have RF := renF_factAt hf (R o) b.body b.body.length
     obtain ⟨s, rfl, e0⟩ := renF_some (R j.there) e
     have hc' : Consistent (factAt (b.body.map (Comp.renPole f)) b.body.length (renFacts f (ctx o))) (renBO f bo) := by
       simp only [Comp.renBlob, List.length_map] at hc; exact hc
-    have hp := h.edgeCtx o b j bo bt s v hb0 hj0 (renF_consistent RF hc') hbt0 e0
+    have hp := H.edgeCtx j bo bt s v hj0 (renF_consistent RF hc') hbt0 e0
     have := passFactS_ren hf (renF_addFact hf RF bo) hp
     simp only [Comp.renBlob, Comp.renJmp, List.length_map]; exact this
-  · intro o b' j' bo' bt' x' hb hj hc hbt hx
-    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+  · intro j' bo' bt' x' hj hc hbt hx
     obtain ⟨j, bo, hj0, rfl, rfl⟩ := edgeOuts_renFin hj
     obtain ⟨bt, hbt0, rfl⟩ := get _ bt' hbt
     have RF := renF_factAt hf (R o) b.body b.body.length
@@ -486,11 +544,10 @@ theorem poisCtx_ren {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat
     cases a with
     | some _ => cases ha
     | none =>
-      obtain ⟨t, v, hg, hp⟩ := h.edgeNone o b j bo bt x hb0 hj0 (renF_consistent RF hc') hbt0 hm
+      obtain ⟨t, v, hg, hp⟩ := H.edgeNone j bo bt x hj0 (renF_consistent RF hc') hbt0 hm
       have := passFactS_ren hf (renF_addFact hf RF bo) hp
       exact ⟨f t, v, ⟨x, t, rfl, rfl, hg⟩, by simp only [Comp.renBlob, Comp.renJmp, List.length_map]; exact this⟩
-  · intro o b' j' bo' bt' x' t' v x'' hb hj hg hne hc hbt hx
-    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+  · intro j' bo' bt' x' t' v x'' hj hg hne hc hbt hx
     obtain ⟨j, bo, hj0, rfl, rfl⟩ := edgeOuts_renFin hj
     obtain ⟨bt, hbt0, rfl⟩ := get _ bt' hbt
     obtain ⟨q, s, rfl, rfl, hg⟩ := hg
@@ -519,7 +576,7 @@ theorem poisCtx_ren {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat
           rw [hf _ _ e] at hm1
           exact ⟨y, rfl, Or.inr ⟨r0, hm1, hpo⟩⟩
     obtain ⟨y, rfl, hy⟩ := hx'
-    obtain ⟨t2, v2, hg2, hp⟩ := h.edgeGuard o b j bo bt q s v y hb0 hj0 hg hne' hc' hbt0 hy
+    obtain ⟨t2, v2, hg2, hp⟩ := H.edgeGuard j bo bt q s v y hj0 hg hne' hc' hbt0 hy
     have := passFactS_ren hf (renF_addFact hf RA bo) hp
     exact ⟨f t2, v2, ⟨y, t2, rfl, rfl, hg2⟩, by simp only [Comp.renBlob, Comp.renJmp, List.length_map]; exact this⟩
 
@@ -576,50 +633,38 @@ theorem start_tgt {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : Nat �
   · exact hb
 
 /-- The annotation of a view whose entry `o` moved to `0`: `o`'s at `0`, the same elsewhere. -/
-def atStart {α : Type} (c : Nat → α) (o : Nat) : Nat → α := fun k => if k = 0 then c o else c k
+def atStart {α : Type} (c : Nat → α) (o : Nat) : Nat → α := SccLoop.upd c 0 (c o)
 
-theorem atStart_ne {α : Type} (c : Nat → α) (o : Nat) {k : Nat} (hk : k ≠ 0) : atStart c o k = c k := if_neg hk
+theorem atStart_ne {α : Type} (c : Nat → α) (o : Nat) {k : Nat} (hk : k ≠ 0) : atStart c o k = c k :=
+  SccLoop.upd_ne c (c o) hk
+
+theorem atStart_zero {α : Type} (c : Nat → α) (o : Nat) : atStart c o 0 = c o := SccLoop.upd_same c 0 (c o)
 
 /-- **Moving an entry to `0` keeps a static annotation** (the start relabel of `PoisEnd`'s view): the entry
-`o` (of `E`) becomes the only entry `0`; no jump goes to `0`. -/
-theorem poisCtx_start {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : Nat → Nat} {E : Nat → Prop}
-    {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop} {o : Nat} {start : Blob}
-    (h : PoisCtx (renView bs f) E ctx gd) (hE : E o) (hst : HoonMap.get bs o = some start)
+`o` (required `F`) becomes the only required block `0`; no jump goes to `0`. -/
+theorem poisCtx_start {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : Nat → Nat} {Rq : Nat → Option BrFacts}
+    {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop} {o : Nat} {F : BrFacts} {start : Blob}
+    (h : PoisCtx (renView bs f) Rq ctx gd) (hE : Rq o = some F) (hst : HoonMap.get bs o = some start)
     (hJ : ∀ k b, HoonMap.get bs k = some b → ∀ j ∈ getJmps b.fin, j.there ≠ 0) :
-    PoisCtx (renView (HoonMap.put (HoonMap.del bs o) 0 start) f) (· = 0) (atStart ctx o) (atStart gd o) := by
-  -- a source block is an old block `ko` with its facts and guards
-  have src : ∀ k b, renView (HoonMap.put (HoonMap.del bs o) 0 start) f k = some b → ∃ ko,
-      renView bs f ko = some b ∧ atStart ctx o k = ctx ko ∧ atStart gd o k = gd ko ∧
-      ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ 0 := by
-    intro k b hb
-    obtain ⟨hk | hk, hj⟩ := start_src hst hJ hb
-    · exact ⟨o, hk.2, if_pos hk.1, if_pos hk.1, hj⟩
-    · exact ⟨k, hk.2, atStart_ne ctx o hk.1, atStart_ne gd o hk.1, hj⟩
-  refine ⟨fun k t e => ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · subst e; exact h.start o t hE
-  · intro k b i p r q t v hb hp hr hpo hg
-    obtain ⟨ko, hbo, ec, eg, -⟩ := src k b hb
-    rw [ec]; rw [eg] at hg
-    exact h.body ko b i p r q t v hbo hp hr hpo hg
-  · intro k b r q t v hb hr hpo hg
-    obtain ⟨ko, hbo, ec, eg, -⟩ := src k b hb
-    rw [ec]; rw [eg] at hg
-    exact h.fin ko b r q t v hbo hr hpo hg
-  · intro k b j bo bt t v hb hj hcon hbt hct
-    obtain ⟨ko, hbo, ec, -, hj0⟩ := src k b hb
-    have x0 := hj0 j bo hj
-    rw [ec] at hcon ⊢; rw [atStart_ne ctx o x0] at hct
-    exact h.edgeCtx ko b j bo bt t v hbo hj hcon (start_tgt x0 hbt) hct
-  · intro k b j bo bt x hb hj hcon hbt hx
-    obtain ⟨ko, hbo, ec, -, hj0⟩ := src k b hb
-    have x0 := hj0 j bo hj
-    rw [ec] at hcon ⊢; rw [atStart_ne gd o x0]
-    exact h.edgeNone ko b j bo bt x hbo hj hcon (start_tgt x0 hbt) hx
-  · intro k b j bo bt q t v x hb hj hg hne hcon hbt hx
-    obtain ⟨ko, hbo, ec, eg, hj0⟩ := src k b hb
-    have x0 := hj0 j bo hj
-    rw [ec] at hne hcon ⊢; rw [eg] at hg; rw [atStart_ne gd o x0]
-    exact h.edgeGuard ko b j bo bt q t v x hbo hj hg hne hcon (start_tgt x0 hbt) hx
+    PoisCtx (renView (HoonMap.put (HoonMap.del bs o) 0 start) f) (rqAt 0 F) (atStart ctx o) (atStart gd o) := by
+  refine ⟨fun k F' e => ?_, fun k b hb => ?_⟩
+  · by_cases k0 : k = 0
+    · subst k0; simp only [rqAt, if_pos] at e; cases e; rw [atStart_zero]; exact h.start o F hE
+    · simp only [rqAt, if_neg k0] at e; cases e
+  obtain ⟨hk, hj⟩ := start_src hst hJ hb
+  have T : ∀ j bo bt, (j, bo) ∈ edgeOuts b.fin →
+      renView (HoonMap.put (HoonMap.del bs o) 0 start) f j.there = some bt → renView bs f j.there = some bt ∧
+        FactLe (atStart ctx o j.there) (ctx j.there) ∧ ∀ x t v, gd j.there x t v → atStart gd o j.there x t v :=
+    fun j bo bt hj' hbt => by
+      have x0 := hj j bo hj'
+      exact ⟨start_tgt x0 hbt, by rw [atStart_ne ctx o x0]; exact fun _ _ e => e,
+        by rw [atStart_ne gd o x0]; exact fun _ _ _ e => e⟩
+  rcases hk with ⟨k0, hbo⟩ | ⟨k0, hbo⟩
+  · subst k0
+    exact (h.blk o b hbo).mono (by rw [atStart_zero]; exact fun _ _ e => e)
+      (by rw [atStart_zero]; exact fun _ _ _ e => e) T
+  · exact (h.blk k b hbo).mono (by rw [atStart_ne ctx o k0]; exact fun _ _ e => e)
+      (by rw [atStart_ne gd o k0]; exact fun _ _ _ e => e) T
 
 /-! ## At the end of a run -/
 
@@ -638,7 +683,7 @@ def PoisCtxEnd (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : No
     R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
     ∃ ctx gd, PoisCtx (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
-      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1))) (· = 0) ctx gd
+      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1))) (rqAt 0 noF) ctx gd
 
 /-- **The raw static poison annotation** (named run fact, track H9): `PoisCtxEnd` on the view with the proxies
 read as their definitions and NO input renaming (`renReg sub 1` is injective, `poisCtx_ren`), the form a run
@@ -648,7 +693,7 @@ def PoisCtxRaw (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : No
     R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
     ∃ ctx gd, PoisCtx (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
-      (fun r => if hasProxies g2.cond then unproxy g2.cond r else r)) (· = 0) ctx gd
+      (fun r => if hasProxies g2.cond then unproxy g2.cond r else r)) (rqAt 0 noF) ctx gd
 
 
 /-- **The static poison annotation at the state `+kerf` leaves** (named run fact, track H10; kind S, poison;
@@ -663,7 +708,7 @@ def PoisCtxKerf (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : N
     R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) → kerf nex g1 = some ((o, sub), g2) →
     (∀ k b, HoonMap.get g2.blocks k = some b → ∀ j ∈ getJmps b.fin, j.there ≠ 0) ∧
     ∃ ctx gd, PoisCtx (renView g2.blocks (fun r => if hasProxies g2.cond then unproxy g2.cond r else r))
-      (· = o) ctx gd
+      (rqAt o noF) ctx gd
 variable {S Map}
 
 /-- **`PoisCtxEnd` from the raw annotation**: the final pass's map is the input renaming after the
@@ -678,21 +723,27 @@ theorem poisCtxEnd_of_raw {R : Nomm → CGoalL S → List Nat → CM Map (NextL 
         (fun r => if hasProxies g2.cond then unproxy g2.cond r else r) k).map (renBlob (renReg sub 1)) :=
     funext fun k => renView_comp _ (renReg sub 1) (fun r => if hasProxies g2.cond then unproxy g2.cond r else r) k
   rw [e]
-  exact ⟨_, _, poisCtx_ren hc (renReg_inj sub 1)⟩
+  refine ⟨_, _, (poisCtx_ren hc (renReg_inj sub 1)).rq_mono fun k F' e' => ?_⟩
+  by_cases k0 : k = 0
+  · subst k0; simp only [rqAt, if_pos] at e'; cases e'
+    refine ⟨_, rfl, fun t v hc => ?_⟩
+    obtain ⟨s, -, hs⟩ := renF_some (renF_renFacts (renReg_inj sub 1) noF) hc
+    cases hs
+  · simp only [rqAt, if_neg k0] at e'; cases e'
 
 /-- **`PoisEnd` from the static annotation** (`poisAnn_of_ctx`). -/
 theorem poisEnd_of_ctx {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
     (h : PoisCtxEnd S Map R C) : PoisEnd S Map R C := by
   intro nm hn nex g1 g2 o sub start h1 h2 h3
   obtain ⟨ctx, gd, hc⟩ := h nm hn nex g1 g2 o sub start h1 h2 h3
-  exact ⟨_, poisAnn_of_ctx hc⟩
+  exact ⟨_, poisAnn_of_ctx hc (if_pos rfl)⟩
 
 /-- **`PoisCtxRaw` from the annotation at the `+kerf` state** (`poisCtx_start`: the entry moved to `0`). -/
 theorem poisCtxRaw_of_kerf {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
     (h : PoisCtxKerf S Map R C) : PoisCtxRaw S Map R C := by
   intro nm hn nex g1 g2 o sub start h1 h2 h3
   obtain ⟨hJ, ctx, gd, hc⟩ := h nm hn nex g1 g2 o sub h1 h2
-  exact ⟨_, _, poisCtx_start hc rfl h3 hJ⟩
+  exact ⟨_, _, poisCtx_start hc (if_pos rfl) h3 hJ⟩
 
 /-- **`PoisEnd` from the annotation at the `+kerf` state.** -/
 theorem poisEnd_of_kerf {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
@@ -815,3 +866,17 @@ open Formalization SkaModel Glue in
 #print axioms Glue.poisCtx_start
 open Formalization SkaModel Glue in
 #print axioms Glue.poisEnd_of_kerf
+open Formalization SkaModel Glue in
+#check @Glue.noF
+open Formalization SkaModel Glue in
+#check @Glue.rqAt
+open Formalization SkaModel Glue in
+#check @Glue.PoisBlk
+open Formalization SkaModel Glue in
+#check @Glue.PoisCtx.entry
+open Formalization SkaModel Glue in
+#check @Glue.PoisCtx.rq_mono
+open Formalization SkaModel Glue in
+#check @Glue.PoisBlk.mono
+open Formalization SkaModel Glue in
+#check @Glue.atStart_zero
