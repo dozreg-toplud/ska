@@ -119,15 +119,13 @@ on the n-ary side (`diSectF_of`, `diSectCond_of` at `runOKK_runKH`) to the n-ary
 * `soft`: the soft clause where a `%6` arm forks (`DISoftAt`, the SAME premise as the n-ary side's; OPEN);
 * `rc`: the run clause of the branch runs (`RunCondAt` at `runKH`; OPEN, EXECUTED at every sub-run of the 346
   unary runs, track U6);
-* `bk`: the step facts of the body frame (`BodyStepOpen`, OPEN; the body half EXECUTED at every step, track U7);
-  track U9: the body frame of the branch runs (`BodyKeepAt` at `runKH`) is the theorem `bodyKeepAt_runKH` from it;
+* (track U9) no `bk`: the body frame of the branch runs (`BodyKeepAt` at `runKH`) is the theorem `bodyKeepAt_runKH`;
 * `cnt`: the count at `+sect` (`DISectCount` at `runKH`; OPEN, EXECUTED at every `+sect` of those runs with the
   calculus' goal stack, track U6). -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
     Prop where
   soft : DISoftAt (S := S) (Map := Map)
   rc : RunCondAt (S := S) (Map := Map) runKH
-  bk : BodyStepOpen (S := S) (Map := Map)
   cnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)) runKH
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
@@ -137,7 +135,7 @@ theorem downPar_luFin [MapKeys Map] (hO : UnaryDIOpen S Map) {env : CallEnv} (hr
     (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) : Opt.DownPar g.blocks :=
   downPar_of_downParV (di_luFin (kuStepsGS_DI (diSect_of (diSectF_of hO.soft
-    (diSectCond_of hO.soft hO.rc (bodyKeepAt_runKH hO.bk) hO.cnt runOKK_runKH) runOKK_runKH)) diRst_cond ckAny_cond)
+    (diSectCond_of hO.soft hO.rc bodyKeepAt_runKH hO.cnt runOKK_runKH) runOKK_runKH)) diRst_cond ckAny_cond)
     (gen0, CGoalL.done)
     monoKeep_DI hr h1 h2).dpv
 

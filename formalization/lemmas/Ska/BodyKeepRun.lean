@@ -25,11 +25,14 @@ of the neutral class `NC`, `TKS` / `forkL_tie` / `forkSureO_tie` of the others),
   lemmas of the trees at `Q := BFOk g0 E` (`lab_splitL`, `lab_intoL`, `lab_copyL`, `copyAll_lab`, `pastL_lab`,
   `pastIfL_lab`, `lazyBound_lab`, `simpleNextL_ent`, `runLC_leafEnt`, `leap_lab`, `pastFork_lab`); `+forl`
   (`forl_apply`); `+fork-sure` (`forkSureO_keep`, `forkSureO_tie`); `+sect` (`bk_sect`, `TKS.sect'`, `sect_out`);
-  the join of two hops.  The rest (`+fork`'s branch trees' entries fresh, and the soft steps) is ONE premise,
-  `BodyStepOpen`.
-* **`kuStepsGS_bodyFam`**, **`bodyKeep_runLCS2`**: every `runLCS2` run from a state whose labels are below `bo`, at
-  a tree with `LabUniq` and its registers distinct and below `re` (the calculus' pre: `LG`, `GXD`), keeps every old
-  body off the tree's entries, given `BodyStepOpen`.
+  the join of two hops.  The rest was U8's ONE premise `BodyStepOpen`; track U9 proved its fields and removed it:
+  `+fork`'s branch trees' entries fresh (`forkL_fresh`), the bonds' trees (`softBond_ent`, `meanBondS_ent`), the soft
+  steps' frame (`BKOn`, the class over a `Gen` part, with `bks_*` for `+kern`, `+lazy-shut`, `+kerf`, `+mede`,
+  `+collapse-lazy-atom`, `+soft-bond`, `%mean`'s prologue bond), the call blocks of `mono` `&` (`bks_monoBlocks`).
+* **`kuStepsGS_bodyFam`**, **`bodyKeep_runLCS2`**, **`bodyKeep_runKH`**: every `runLCS2` / `runKH` run from a state
+  whose labels are below `bo`, at a tree with `LabUniq` and its registers distinct and below `re` (the calculus' pre:
+  `LG`, `GXD`), keeps every old body off the tree's entries.  Track U9: `bodyKeepAt_runLCS2`, `bodyKeepAt_runKH`
+  (`BodyKeepAt`), from no premise.
 -/
 
 set_option linter.unusedSectionVars false
@@ -288,11 +291,26 @@ theorem get' : BKOn π (get : StateT σ Option σ) :=
 
 end BKOn
 
-/-- **A lifted neutral step** (`NC`): `FreshNJ` keeps the labels below `bo`, `bodyKeep_ofSim` every old body. -/
-theorem bks_liftS {α : Type} {m : CM Map α} (h : NC m) : BKS (liftS (Map := Map) m) := fun s x s' L e => by
-  obtain ⟨e1, -⟩ := liftS_run e
-  obtain ⟨hbo, L', -⟩ := h.fnj s.g x s'.g L e1
-  exact ⟨L', hbo, (bodyKeep_ofSim h.fnj h.sim _ s.g x s'.g L e1).2⟩
+/-- **A step that reads no body** at the `Gen` (`FreshNJ` keeps the labels below `bo`, `bodyKeep_ofSim` every old
+body). -/
+theorem bkon_ofSim {α : Type} {m : CM Map α} (hf : FreshNJ m) (hs : SimM m) : BKOn (fun g : Comp.Gen Map => g) m :=
+  fun g x g' L e => ⟨(hf g x g' L e).2.1, (hf g x g' L e).1, (bodyKeep_ofSim hf hs _ g x g' L e).2⟩
+
+/-- A neutral step (`NC`) at the `Gen`. -/
+theorem bkon_ofNC {α : Type} {m : CM Map α} (h : NC m) : BKOn (fun g : Comp.Gen Map => g) m := bkon_ofSim h.fnj h.sim
+
+/-- **An emit** (any block): the new block at `bo`. -/
+theorem bkon_emit (b : Blob) : BKOn (fun g : Comp.Gen Map => g) (emit (Map := Map) b) := fun g x g' L e => by
+  have k := BK.emit' (E := fun _ => False) b g x g' e
+  obtain ⟨-, rfl⟩ := emit_lab e
+  exact ⟨labLt_emitted b L, k.1, k.2⟩
+
+/-- A lifted step: its frame at the `Gen`. -/
+theorem BKOn.liftS {α : Type} {m : CM Map α} (h : BKOn (fun g : Comp.Gen Map => g) m) : BKS (liftS (Map := Map) m) :=
+  fun s x s' L e => h s.g x s'.g L (liftS_run e).1
+
+/-- **A lifted neutral step** (`NC`). -/
+theorem bks_liftS {α : Type} {m : CM Map α} (h : NC m) : BKS (liftS (Map := Map) m) := BKOn.liftS (bkon_ofNC h)
 
 theorem bks_withSoft {α : Type} {k : (Nat → Bool) → CMS Map α} (h : ∀ f, BKS (k f)) : BKS (withSoft k) :=
   fun s x s' L e => h s.isSoft s x s' L e
@@ -458,17 +476,40 @@ theorem meanBondS_ent {prol : Nat} {b : Bell} {subNed : Need} {t : Nat} {aux : O
   have H := softBond_ent e
   exact H
 
-/-- **The step fact the unary run's body frame asks beyond the proved ones** (OPEN, track U8; ONE premise, a step
-fact of single steps): the call blocks of `mono` `&` (the unary run's `MonoKeep`).  Track U9: every other field of
-U8's is a theorem: `+fork`'s branch trees have only fresh entries (`forkL_fresh`), the trees of `+soft-bond` and
-`%mean`'s prologue bond one fresh entry (`softBond_ent`, `meanBondS_ent`), and the soft steps' body frame (`BKS`,
-over `BKOn`: `bks_collapseLazyAtomLS`, `bks_lazyShutS`, `bks_kerfS`, `bks_medeLS`, `bks_softBond`,
-`bks_meanBondS`; their `CM` parts are neutral, `bks_liftS`).  So the n-ary side's body frame asks nothing
-(`bodyKeep_runLCS2`, `bodyKeepAt_runLCS2`). -/
-structure BodyStepOpen : Prop where
-  /-- The call blocks of `mono` `&` (the unary run's `MonoKeep`), at the `Gen`. -/
-  mono : ∀ (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S), GoalJ NoA goal →
-    BKS (liftS (Map := Map) (monoBlocks b key subNed goal))
+/-- `+mono-try-call`'s loop: emits, registers. -/
+theorem bkon_monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat),
+    BKOn (fun g : Comp.Gen Map => g) (monoTryLoop (Map := Map) fail ned r o)
+  | Need.none, _, o => by rw [monoTryLoop]; exact BKOn.pure' _
+  | Need.this rn, r, o => by rw [monoTryLoop]; exact BKOn.ite' _ BKOn.fail (bkon_emit _)
+  | Need.pair h t, r, o => by
+    rw [monoTryLoop]
+    exact BKOn.bind' (bkon_ofNC NC.re') fun rt => BKOn.bind' (bkon_ofNC NC.re') fun rh =>
+      BKOn.bind' (bkon_monoTryLoop fail t rt o) fun ot => BKOn.bind' (bkon_monoTryLoop fail h rh ot) fun oh =>
+        BKOn.bind' (bkon_emit _) fun os => bkon_emit _
+  | Need.both rn h t, r, o => by
+    rw [monoTryLoop]
+    exact BKOn.bind' (bkon_ofNC NC.re') fun rt => BKOn.bind' (bkon_ofNC NC.re') fun rh =>
+      BKOn.bind' (bkon_monoTryLoop fail t rt o) fun ot => BKOn.bind' (bkon_monoTryLoop fail h rh ot) fun oh =>
+        BKOn.ite' _ BKOn.fail (BKOn.bind' (bkon_emit _) fun os => bkon_emit _)
+
+/-- **The call blocks of `mono` `&`** (the unary run's `MonoKeep`; track U8's open `BodyStepOpen.mono`, track U9): `+kerf` (an
+emit, then `+kern`, which reads no body), registers, emits, `+mono-try-call`. -/
+theorem bks_monoBlocks (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) (hg : GoalJ NoA goal) :
+    BKS (liftS (Map := Map) (monoBlocks b key subNed goal)) := by
+  refine BKOn.liftS ?_
+  unfold monoBlocks
+  split
+  · exact BKOn.bind' (bkon_ofNC NC.re') fun subPes => BKOn.bind' (bkon_emit _) fun opt =>
+      BKOn.bind' (bkon_emit _) fun pes => BKOn.bind' (bkon_monoTryLoop _ _ _ _) fun o => BKOn.pure' _
+  · refine BKOn.bind' (bkon_ofNC (nc_simpleNextL _ hg)) fun nex => BKOn.bind' ?_ fun x => ?_
+    · unfold kerf
+      exact BKOn.bind' (bkon_emit _) fun o =>
+        BKOn.bind' (bkon_ofSim (FreshNJ.ofQM (qm_kern _ _)) (simM_kern _ _)) fun r => BKOn.pure' _
+    · rcases x with ⟨out, pro⟩
+      exact BKOn.bind' (bkon_ofNC NC.re') fun merged => BKOn.bind' (bkon_ofNC NC.re') fun subPes =>
+        BKOn.bind' (bkon_emit _) fun merge => BKOn.bind' (bkon_ofNC NC.re') fun proOpt =>
+        BKOn.bind' (bkon_ofNC NC.re') fun proPes => BKOn.bind' (bkon_emit _) fun opt =>
+        BKOn.bind' (bkon_emit _) fun pes => BKOn.bind' (bkon_monoTryLoop _ _ _ _) fun o => BKOn.pure' _
 
 section Bundle
 variable {g0 : Comp.Gen Map} {E : Nat → Prop} {Γ : Type}
@@ -501,7 +542,7 @@ theorem BodyFam.topR {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GE
 
 /-- **`BodyFam`'s bundle** (track U8): every field from the step facts (the neutral class by
 `bodyKeep_ofSim`, `+fork` by `bk_forkL` off its tree's entries, `+fork-sure`, `+forl`, `+sect` by `bk_sect`, the
-join of two hops), the label lemmas of the trees at `BFOk`, and `BodyStepOpen` for `+fork`'s branch entries and
+join of two hops), the label lemmas of the trees at `BFOk`, and (U8: `BodyStepOpen`) `+fork`'s branch entries and
 the soft steps.  At `Hr = False` (no history), `Nw = false`, the ghost free (`Ck = True`).  Track U9: from no
 premise (the soft steps' `bks_*`, `+fork`'s `forkL_fresh`, the bonds' `softBond_ent`, `meanBondS_ent`). -/
 theorem kuStepsGS_bodyFam :
@@ -705,28 +746,28 @@ theorem bodyKeep_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
       simp only [elEnt, gEnt, List.flatMap_nil, List.append_nil] at hp
       exact Or.inl (List.mem_map_of_mem hp)⟩ (gxd_of_gxl hx)).keep
 
-/-- **`MonoKeep` at `BodyFam`** (the unary run's call blocks of `mono` `&`), from `BodyStepOpen.mono`: the new top's
-tree is a sure one. -/
-theorem monoKeep_bodyFam {g0 : Comp.Gen Map} {E : Nat → Prop} {Γ : Type} (hO : BodyStepOpen (S := S) (Map := Map)) :
+/-- **`MonoKeep` at `BodyFam`** (the unary run's call blocks of `mono` `&`), from `bks_monoBlocks` (track U9; U8:
+`BodyStepOpen.mono`): the new top's tree is a sure one. -/
+theorem monoKeep_bodyFam {g0 : Comp.Gen Map} {E : Nat → Prop} {Γ : Type} :
     MonoKeep (S := S) (Map := Map) (Γ := Γ) (fun Gs g => BodyFam g0 E Gs (GenSf.ofGen g)) :=
   fun b key subNed goal R γ Gs hg g x g' _ e i _ =>
     have e' : liftS (Map := Map) (monoBlocks b key subNed goal) (GenSf.ofGen g) = some (x, GenSf.ofGen g') := by
       simp [liftS, GenSf.ofGen, e]
-    i.bks (hO.mono b key subNed goal hg) e'
+    i.bks (bks_monoBlocks b key subNed goal hg) e'
       (i.topEnt (e' := (CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ)) fun q hq =>
         Or.inl (i.top q (elEnt_ofSure q hq)))
 
 /-- **The body frame of a unary run** (track U8): `bodyKeep_runLCS2`'s statement at `runKH` (the whole-subject run,
-`kur_runH`), given `BodyStepOpen` (with `mono`).  Track U9: at every environment (`runKH` reads it with no ring,
-`noRing`, which is `kur_runH`'s ask). -/
-theorem bodyKeep_runKH (hO : BodyStepOpen (S := S) (Map := Map)) (env : CallEnv)
+`kur_runH`).  Track U9: at every environment (`runKH` reads it with no ring, `noRing`, which is `kur_runH`'s ask),
+from no step premise. -/
+theorem bodyKeep_runKH (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp) (rb : List Nat)
     (s s' : GenSf Map) (nex : NextL S) (e : runKH env snd sup q (CGoalL.next laz th) rb s = some (nex, s'))
     (hth : NoA th) (hL : LabLt s.g) (hl : LL laz s.g) (hx : GXl s.g.re (sarR laz)) :
     BodyKeep (fun x => x ∈ Labs (entries laz)) s.g s'.g := by
   obtain ⟨e1, -⟩ := liftS_run e
   exact ((kur_runH (gFam_bodyFam (Γ := Unit) s.g (fun x => x ∈ Labs (entries laz)))
-    (kuStepsGS_bodyFam (g0 := s.g) (E := fun x => x ∈ Labs (entries laz))).toHr (monoKeep_bodyFam hO)
+    (kuStepsGS_bodyFam (g0 := s.g) (E := fun x => x ∈ Labs (entries laz))).toHr monoKeep_bodyFam
     (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD) (noRing env)
     (fun _ => rfl) snd
     (fun _ => false) q sup [] () [] (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2
@@ -741,10 +782,10 @@ theorem bodyKeepAt_runLCS2 : BodyKeepAt (S := S) (Map := Map) runLCS2 :=
   fun env snd sup q laz th rb s s' nex e hg pre hl hx =>
     bodyKeep_runLCS2 env snd sup q laz th rb s s' nex e (pre.args laz th rfl) hg.lab hl hx
 
-/-- **`BodyKeepAt` on the unary side** (track U9): `bodyKeep_runKH` likewise, given `BodyStepOpen` (`mono`). -/
-theorem bodyKeepAt_runKH (hO : BodyStepOpen (S := S) (Map := Map)) : BodyKeepAt (S := S) (Map := Map) runKH :=
+/-- **`BodyKeepAt` on the unary side** (track U9): `bodyKeep_runKH` likewise, from no premise. -/
+theorem bodyKeepAt_runKH : BodyKeepAt (S := S) (Map := Map) runKH :=
   fun env snd sup q laz th rb s s' nex e hg pre hl hx =>
-    bodyKeep_runKH hO env snd sup q laz th rb s s' nex e (pre.args laz th rfl) hg.lab hl hx
+    bodyKeep_runKH env snd sup q laz th rb s s' nex e (pre.args laz th rfl) hg.lab hl hx
 
 #check @monoKeep_bodyFam
 #check @bodyKeep_runKH
@@ -764,7 +805,11 @@ theorem bodyKeepAt_runKH (hO : BodyStepOpen (S := S) (Map := Map)) : BodyKeepAt 
 #check @sect_out
 #check @forl_bf
 #check @BKS
-#check @BodyStepOpen
+#check @bkon_ofSim
+#check @bkon_emit
+#check @bkon_monoTryLoop
+#check @bks_monoBlocks
+#print axioms bks_monoBlocks
 #check @BKOn
 #check @bks_liftS
 #check @bks_walkLazyS
