@@ -429,6 +429,15 @@ theorem kur_ride {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Op
       (fun x s' => J x s' ∧ C ∧ ∃ s, H s ∧ m s = some (x, s') ∧ P s ∧ GXD D (π s) (X s ++ ri) ∧ I s) :=
   kur_rideRead C H fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => i a.1 gx⟩
 
+/-- **A step's start rides along from any fact** (track CU5, CALC-COL): the count of a step holds whatever the
+invariant, so from a start with `A` the post-invariant records the start, `A` there, the pre, the potential and the
+step's equation (what a composite field of a later step reads: `+collapse-lazy-atom` rides to the block that takes its
+atom). -/
+theorem kur_rideA {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {J : α → σ → Prop} (A : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
+    kurT π A P ri m Q ro D X (fun x s' => ∃ s, A s ∧ P s ∧ GXD D (π s) (X s ++ ri) ∧ m s = some (x, s')) :=
+  fun s x s' p e => let ⟨l, b, c, q, _⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨s, a, p, gx, e⟩⟩
+
 /-- **The start pinned** (track C9j): a triple from each start `s0`, with `I` and the pre at `s0` riding as a
 constant and the start recorded, is a triple (`kur_ride` carries both to a later step). -/
 theorem kur_pinI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
@@ -1843,6 +1852,7 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @DFam.addD
 #check @kur_reset
 #check @kur_ride
+#check @kur_rideA
 #check @kur_pinI
 #check @kur_preIA
 #check @kur_rideRead
