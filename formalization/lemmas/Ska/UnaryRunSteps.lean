@@ -160,12 +160,6 @@ theorem PdOn.map {Γ : Type} {Pd : Option (Γ → Nat → Γ)} {X Y : Prop} (h :
   · trivial
   · exact f h
 
-theorem DlSel.imp {Dl : Option (Comp.Gen Map → Nat → Nat)} {D : Comp.Gen Map → Nat → Nat} {X Y : Prop}
-    (h : DlSel Dl D X) (f : X → Y) : DlSel Dl D Y := by
-  cases Dl
-  · exact f h
-  · exact fun k => f (h k)
-
 /-- **`tailBondS` keeps a soft map that is not empty** (track C16: the `SoftNE` half of `prolBond`, `KUStepsGS.or`). -/
 theorem softNE_tailBondS {b : Blob} {c : Option SoftCall} {sur : Sure S} {region : List Nat} {s s' : GenSf Map}
     {x : NextL S} (e : tailBondS (Map := Map) b c sur region s = some (x, s')) (h : SoftNE s) : SoftNE s' := by
@@ -301,17 +295,18 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
         (fun h => h.elim) e a (gxd_of_gxl (by simp [GXl]))
     -- track CU1: the family at the branch starts is `A` there (then `A` at `+sect`, `hA'`) or `IG`'s
     have hp : ∀ s x s', (Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
-          (some (SectB (fun Gs s => A s ∨ IG Gs s) l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) →
+          (some (SectBD Dl Rq (fun Gs s => A s ∨ IG Gs s) l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) →
         liftS (Comp.sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
         A s' ∨ (Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
-          (some (SectB IG l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) := fun s x s' p e => by
+          (some (SectBD Dl Rq IG l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) := fun s x s' p e => by
       by_cases hr : Hr
-      · obtain ⟨s3, s4, ⟨⟨γa, b3⟩, b4⟩, k⟩ := (p hr).split
+      · obtain ⟨s3, s4, hb, k⟩ := (p hr).split
+        obtain ⟨⟨γa, b3⟩, b4⟩ := hb.sectB
         rcases b3 with a3 | b3
         · exact Or.inl (ha s x s' e (hA' laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (k _ (Or.inl a3))))
         rcases b4 with a4 | b4
         · exact Or.inl (ha s x s' e (hA' laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (k _ (Or.inr a4))))
-        exact Or.inr fun _ => k _ ⟨⟨γa, b3⟩, b4⟩
+        exact Or.inr fun _ => k _ (hb.map ⟨⟨γa, b3⟩, b4⟩)
       · exact Or.inr fun h => (hr h).elim
     cases Sm
     · exact fun s x s' p e i gx => by
@@ -791,7 +786,6 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #check @HgOn.map
 #check @hgOn_of
 #check @PdOn.map
-#check @DlSel.imp
 #check @softNE_tailBondS
 #check @epilHist_orNE
 #check @FlInh

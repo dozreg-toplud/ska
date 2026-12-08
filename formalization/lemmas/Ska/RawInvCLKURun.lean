@@ -117,6 +117,11 @@ theorem gxd_sub {D : Comp.Gen Map → Nat → Nat} {g : Comp.Gen Map} {ri ro : L
     (hc : ∀ y, ro.count y ≤ ri.count y) : GXD D g ro := fun y => by
   have := h y; have := hc y; omega
 
+/-- **The potential at a floor of the measure and fewer registers** (track CU6, CALC-START). -/
+theorem gxd_floor {f D : Comp.Gen Map → Nat → Nat} {g : Comp.Gen Map} {l l' : List Nat} (hle : ∀ g y, f g y ≤ D g y)
+    (h : GXD D g l) (hc : ∀ y, l'.count y ≤ l.count y) : GXD f g l' := fun y =>
+  Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add (hle g y) (hc y)) _) (h y)
+
 /-- **The count keeps the potential at most one.** -/
 theorem gxd_of_count {D : Comp.Gen Map → Nat → Nat} {g g' : Comp.Gen Map} {ri ro : List Nat} (h : GXD D g ri)
     (hr : g.re ≤ g'.re) (hc : ∀ y, D g' y + ro.count y ≤ D g y + ri.count y + fr g.re g'.re y) : GXD D g' ro := by
@@ -1823,6 +1828,7 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
     KURun (runLC (S := S) (Map := Map) env sup nm) :=
   fun nm h sup => kur_toR (kur_run env St nm h sup)
 
+#check @gxd_floor
 #check @KUSteps
 #check @rb_ofKur
 #check @keepI_ofNoD

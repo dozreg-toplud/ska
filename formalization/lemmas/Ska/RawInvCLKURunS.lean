@@ -989,6 +989,50 @@ abbrev SectB {Γ : Type} (I : List (GEl S Γ) → GenSf Map → Prop) (l0 l1 : L
     (∃ γa, I ((CGoalL.next l1 th1, [], γ1) :: (CGoalL.next l0 th0, [], γa) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s3) ∧
     I ((CGoalL.next l0 th0, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s4
 
+/-- **The fact of the branch starts with the potential at the floor of `+sect`'s measure** (track CU6, CALC-START).
+At the default `Dl = none` it is `SectB` (the old statement).  At a floor `Dl = some f` also the potential at most one
+over `f` at both branch starts, of the soft map's potential and of the branch's own tree: what the count has there
+(`kur_ride`), and what a run fact of the branch runs needs of its start beside `GXl` (at `f = keyDK K0`: no key of
+`cond` at or above `re`, the tree's registers and the req registers defined nowhere and no keys). -/
+@[reducible] def SectBD {Γ : Type} (Dl : Option (Comp.Gen Map → Nat → Nat)) (Rq : Map SoftCall → List Nat)
+    (I : List (GEl S Γ) → GenSf Map → Prop) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex1 : NextL S)
+    (γ0 γ1 : Γ) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) : GenSf Map → GenSf Map → Prop :=
+  match Dl with
+  | Option.none => SectB I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs
+  | some f => fun s3 s4 => SectB I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4 ∧
+      GXD f s3.g (softX Rq s3 ++ sarR l1) ∧ GXD f s4.g (softX Rq s4 ++ sarR l0)
+
+theorem sectBD_of {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Rq : Map SoftCall → List Nat}
+    {I : List (GEl S Γ) → GenSf Map → Prop} {l0 l1 : Lazy S} {th0 th1 : Jmp} {nex1 : NextL S} {γ0 γ1 : Γ} {th : Jmp}
+    {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s3 s4 : GenSf Map}
+    (h : SectB I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4)
+    (h3 : ∀ f, Dl = some f → GXD f s3.g (softX Rq s3 ++ sarR l1))
+    (h4 : ∀ f, Dl = some f → GXD f s4.g (softX Rq s4 ++ sarR l0)) :
+    SectBD Dl Rq I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4 := by
+  cases Dl with
+  | none => exact h
+  | some f => exact ⟨h, h3 f rfl, h4 f rfl⟩
+
+theorem SectBD.sectB {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Rq : Map SoftCall → List Nat}
+    {I : List (GEl S Γ) → GenSf Map → Prop} {l0 l1 : Lazy S} {th0 th1 : Jmp} {nex1 : NextL S} {γ0 γ1 : Γ} {th : Jmp}
+    {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s3 s4 : GenSf Map}
+    (h : SectBD Dl Rq I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4) :
+    SectB I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4 := by
+  cases Dl with
+  | none => exact h
+  | some f => exact h.1
+
+/-- The potential part of `SectBD` stays when the family part is replaced. -/
+theorem SectBD.map {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Rq : Map SoftCall → List Nat}
+    {I I' : List (GEl S Γ) → GenSf Map → Prop} {l0 l1 : Lazy S} {th0 th1 : Jmp} {nex1 : NextL S} {γ0 γ1 : Γ} {th : Jmp}
+    {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s3 s4 : GenSf Map}
+    (h : SectBD Dl Rq I l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4)
+    (h' : SectB I' l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4) :
+    SectBD Dl Rq I' l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs s3 s4 := by
+  cases Dl with
+  | none => exact h'
+  | some f => exact ⟨h', h.2⟩
+
 /-- **The branch runs of `%6` are `runLCS2` runs** (track C9j), of one environment.  Track U4: runs of `Rk`
 (default `runLCS2`). -/
 def SixRuns (rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (Rk : SixRunK S Map := runLCS2) : Prop :=
@@ -1190,6 +1234,13 @@ theorem dlSel_of {Dl : Option (Comp.Gen Map → Nat → Nat)} {D : Comp.Gen Map 
   cases Dl
   · exact h
   · exact fun _ => h
+
+/-- `DlSel` is monotone in its field. -/
+theorem DlSel.imp {Dl : Option (Comp.Gen Map → Nat → Nat)} {D : Comp.Gen Map → Nat → Nat} {X Y : Prop}
+    (h : DlSel Dl D X) (f : X → Y) : DlSel Dl D Y := by
+  cases Dl
+  · exact f h
+  · exact fun k => f (h k)
 
 /-- `DlSel`'s field at a measure above the floor (track C15). -/
 theorem DlSel.app {Dl : Option (Comp.Gen Map → Nat → Nat)} {D : Comp.Gen Map → Nat → Nat} {X : Prop} (h : DlSel Dl D X)
@@ -1658,12 +1709,12 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
     Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → PdStart Pd I (CGoalL.next laz th) R γ Gs s0 →
     SmSel Sm
     (KeepI GenSf.g (I ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, pmG Pm γ) :: Gs))
-      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectB I l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) []
+      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq I l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) []
       (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) noD (fun _ => [])
       (fun t => I ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs)))
     (∀ D : Comp.Gen Map → Nat → Nat, TieD true R Gs D → DlSel Dl D (
     KeepI GenSf.g (I ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, pmG Pm γ) :: Gs))
-      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectB I l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) (sarR nex0.laz ++ sarR nex1.laz)
+      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq I l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) (sarR nex0.laz ++ sarR nex1.laz)
       (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) D (softX Rq)
       (fun t => I ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))))
   leap : ∀ (laz rest : Lazy S) (q r : Nomm) (bys : List (Lazy S)) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
@@ -1893,7 +1944,7 @@ theorem KUStepsGS.sectK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop
     (i0 : PdStart Pd IG (CGoalL.next laz th) R γ Gs s0) {D : Comp.Gen Map → Nat → Nat} (hT : TieD Sm R Gs D)
     (hD : ∀ f, Dl = some f → ∀ g y, f g y ≤ D g y) :
     KeepI GenSf.g (IG ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, pmG Pm γ) :: Gs))
-      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectB IG l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) (sarR nex0.laz ++ sarR nex1.laz)
+      (fun s => Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq IG l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) (sarR nex0.laz ++ sarR nex1.laz)
       (liftS (Comp.sect nex0 nex1 th0.there th1.there rb cb cw)) D (softX Rq)
       (fun t => IG ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs)) := by
   cases Sm with
@@ -2788,7 +2839,9 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
           obtain ⟨env, snd, sup, q, r, rfl, rfl⟩ := hrun h
           exact ⟨hth, hll, s2, s3, s4, rid, env, snd, sup, q, r, ⟨Or.inl ⟨rCond, s1, e0, e1⟩, e2, rfl, c3, h3 ▸ e4, c4, h5 ▸ e6, by subst h5; exact ⟨p6.1.2, gxl_sub (gxl_of_gxd gx6) fun y => by simp only [sarG_next, List.count_append]; omega,
             by subst h3; exact p4.1.2, by subst h3; exact gxl_sub (gxl_of_gxd gx4) fun y => by simp only [sarG_next, List.count_append]; omega⟩⟩,
-            ⟨⟨γ, by subst h3; exact i4⟩, by subst h5; exact i6⟩⟩)
+            sectBD_of ⟨⟨γ, by subst h3; exact i4⟩, by subst h5; exact i6⟩
+              (fun f hf => by subst h3; exact gxd_floor (DLo.le f hf K) gx4 fun y => by simp only [sarG_next, List.count_append]; omega)
+              (fun f hf => by subst h5; exact gxd_floor (DLo.le f hf (remK K cw)) gx6 fun y => by simp only [sarG_next, List.count_append]; omega)⟩)
         e i0 gx) [rCond] (fun _ => Nat.le_refl _) (F := fun _ => True)
     (fun _ _ _ _ _ => trivial)) (fun _ h => ⟨⟨h.1, h.2⟩, trivial⟩)
     (fun _ _ h => h.1) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun t => ?_
@@ -2909,7 +2962,9 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
             exact ⟨hth, hll, s2, s3, s4, rid, env, snd, sup, q, r, ⟨Or.inr ⟨o0, o1, (s0, s1), e1, rfl, rfl, rfl, rfl⟩, e2, rfl, c3,
               h3 ▸ e4, c4, h5 ▸ e6, by subst h5; exact ⟨lg_ofSure s0 (jmp0 o0) _, gxl_sub (gxl_of_gxd gx6) fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega,
                 lg_ofSure s1 (jmp0 o1) _, by subst h3; exact gxl_sub (gxl_of_gxd gx4) fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega⟩⟩,
-              ⟨⟨γ, by subst h3; exact i4⟩, by subst h5; exact i6⟩⟩)
+              sectBD_of ⟨⟨γ, by subst h3; exact i4⟩, by subst h5; exact i6⟩
+                (fun f hf => by subst h3; exact gxd_floor (DLo.le f hf K) gx4 fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega)
+                (fun f hf => by subst h5; exact gxd_floor (DLo.le f hf (remK K cw)) gx6 fun y => by rw [sarR_ofSure]; simp only [List.count_append]; omega)⟩)
           e i0 gx)) fun t => ?_
   rcases t with ⟨lazy, yes, nuh⟩
   refine kur_bind (kur_addI ((kuStepsI_true (S := S)).lift kuLift_liftS ((NC.liftO' _)) (kur_pastFork (Ss K) cod lazy p))
@@ -3052,6 +3107,7 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @DlSel
 #check @dlSel_of
 #check @DlSel.app
+#check @DlSel.imp
 #check @DLo
 #check @dLo_none
 #check @dLo_addD
@@ -3183,6 +3239,10 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @SixHist.drop
 #check @SixHist.mapB
 #check @SectB
+#check @SectBD
+#check @sectBD_of
+#check @SectBD.sectB
+#check @SectBD.map
 #check @forlTestO
 #check @forlTestO_bind3
 #check @forlTestO_bind5
