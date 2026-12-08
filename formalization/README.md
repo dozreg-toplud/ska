@@ -12533,7 +12533,10 @@ import only its theorems.  So:
     FALSE as quantified (the riders' roots sit at both targets of the goal, the answer keeps one target, and a tree
     reason at the other target has no label left; nothing says the kept target is a label the run made that no entry
     of the goal tree reaches).  The clause that would close it: both targets of every `%pick` goal of the stack are
-    labels of the run that no entry reaches (true where `+sect`'s hops make them; NOT executed, not added).  FOUR
+    labels of the run, with a block, that no entry of the run's goal tree reaches.  EXECUTED (scratch
+    `track-cu8/T3.lean`, at every step against every enclosing run of a `%next` goal: 0 failures of 1200 / 1200 /
+    800 runs on `randZs 600 4` at `sndD` and `sndS` and `randNs 400 4` at `sndD`; a `%pick` goal whose riders have
+    root registers occurs in 129 / 129 / 79 of the runs); NOT added to `CondFam`, not proved.  FOUR
     fields are asked at the unary run: `leaf` (those pure answers only), `colForl`, `colInc`, `sect`; `UnaryDIOpen`
     stands.
     TRACK CF1 (2026-12-09): the path lemma of `+fork` is PROVED (`Raw.forkL_fkI`, `Ska/CondFamFork.lean`) and with
