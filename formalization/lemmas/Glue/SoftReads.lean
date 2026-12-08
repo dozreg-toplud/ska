@@ -159,7 +159,9 @@ def Diff : NeedOrd → Noun → Noun → Prop
 
 /-- **THE NEED COVERS WHAT `+mink` READS, ON EVERY SUBJECT OF THE SOCK** (kind C, the soundness of the
 compiler's lazy need: NOT proved, NOT executable): `+mink` on `f` gives one result, fuel for fuel, on
-two subjects of `k` that differ only where `np` reads nothing. -/
+two subjects of `k` that differ only where `np` reads nothing.  FALSE in general (track SR3,
+`Glue/NeedCover.lean`, `not_needCover_drop`): where `+run-shape` drops a pure call whose product is not
+used, `+mink` still runs it, and its depth depends on what the need does not read. -/
 def NeedCover (lib : Lib) (k : Sock) (np : NeedOrd) (f : Noun) : Prop :=
   ∀ x y, Fits k x → Fits k y → Diff np x y → ∀ gul n tm, minkF lib gul n tm x f = minkF lib gul n tm y f
 
