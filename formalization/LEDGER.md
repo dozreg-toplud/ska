@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MeanRunEnd` PROVED; `SixHist` CARRIES THE BRANCH START'S LABELS AND REGISTERS (track C9t, 2026-12-09, continuation of
+  C9s, `reports-2026-12-09/track-C9t.md`; .. 2faf7c5f).  New `Ska/MeanRunEndOf.lean`: `meanRunEnd_of` (`kuStepsGS_DMO` over
+  `kuStepsGS_prod`, `fam_runEnd`, `diFam_DMO`, `MI.frame`): `downPar_finishLFCS2_treap` loses `hend`; it asks
+  `hask : DMOAsk (AndI DI SoftSt)` (the three EXECUTED state facts `hintoQ`, `hfromQ`, `hcolT` bundled; `kuStepsGS_DMO`
+  takes `DMOAsk D`) besides `RunCondAt`, `BodyKeepAt`, `DISectCount`, `FinNodeAsk`, `ArgNoKey`, `BakeRegs`, `hpre`, `hC`,
+  `hcov`.  `SixHist` carries `LL l0 s4.g ∧ GXl s4.g.re (sarR l0)` at branch 0's start (U8's ask; `kur_ride` records the
+  ridden run's pre and potential; `sixJoin_of_hist` hands them over; consumers fixed: `soft_sixHistH`, `sectFacts_of_hist`,
+  `diSectCond_at`, `softSt_sect`).  FINDING (S3's ask): `tail` (n11d's `%hdp`, `%mean`'s `hmp` / `hcp` prologues, the call
+  and `%6` blocks) and `tailBond` (the kind-2 entry) also take any blob, so no `KUStepsGS` instance at a no-hint family
+  exists with only `hop` / `meanBond` restricted: a `BlobOk Hh b` premise on `hop`, `tail`, `tailBond` and `kurs_run` over
+  `Cn` (about 38 signatures, 20 call sites) is the design.  Axioms [propext, Classical.choice, Quot.sound].
+- `PoisEnd` FROM A LOCAL STATIC CERTIFICATE `PoisCtxRaw` (track H9, 2026-12-09, continuation of H8,
+  `reports-2026-12-09/track-H9.md`; c245d3d8).  New `Glue/EntryPoisCtx.lean`: `PoisCtx bl ctx gd` (per block the facts at
+  every entry, per possibly-`~` register a set of guard facts; six local conditions, one block and one edge at a time),
+  `poisAnn_of_ctx` (it gives the certificate `PoisAnn`), `poisCtx_ren` (an injective register renaming keeps it),
+  `poisCtxEnd_of_raw` (the unproxied view at the top `+kerf` gives `PoisCtxEnd`), `poisEnd_of_ctx`.  `PoisEnd` follows from
+  the named `PoisCtxRaw` (S, OPEN; EXECUTED at `nm1` and all 792 `famA` / `famD` / `famE` nomms, scratch `h9/Full.lean`;
+  guard `checks/Glue/MonoLeavesPoisCtxCheck.lean`, 41 views, 45 s).  FINDINGS: `ctx` as the facts common to all states is
+  too strong (a fact carried through a join parameter); guards limited to blocks where a least-certificate state is
+  poisoned fail on all 192 `famE` nomms.  `PoisCtxRaw`'s proof needs a run invariant through every branch of `runLCH`
+  (the run emits the `brn` after its branches; an enclosing `+sect` can re-point a threaded key).  `MonoEntry`
+  unchanged: `PoisEnd`, `TrimBr`, `ReadsIn`.  Axioms [propext, Classical.choice, Quot.sound].
 - `DirFragHot` PROVED: THE N-ARY TOP PER LABEL (track B20, 2026-12-09, continuation of B19,
   `reports-2026-12-09/track-B20.md`; aaa9da53 .. 2c485cea).  TESTED first (`checks/Glue/BakeDirHot.lean`, 59 s): each
   label's block gets one piece of ops per entry there (the shell's and the inner tree's), and the pieces compose because
