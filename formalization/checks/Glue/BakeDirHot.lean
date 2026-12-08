@@ -1,0 +1,138 @@
+import checks.Glue.BakeDirCheck
+
+/-!
+# `DirFragLabs` at hinted `%6` tests (track B17, 2026-12-09): the labels repeat
+
+`+past-fork` (`nock-compilation.hoon`, `++  past-fork`; the model's `pastFork`) wraps, at a hinted
+test, each branch `[o laz]` of the fresh fork in the shell `[o [*sure ~ [o laz]~]]`: the label `o` is
+the branch's and the bond's under it.  So a member of `DirFrag` with a hinted `%6` test (a direct call
+in the test) ends under `%done` with its labels repeated, and the old `DirFragLabs` (without
+`sixCold`) was FALSE.  Here, on track B16's harness (`TestNodup.lean`: `[0 a]`, `[1 k]`, the call
+`cxY` and calls in cons halves, by cons / `%6` / `%7` / `%10`) with hinted tests added:
+
+* the witness `[6 CALL [0 2] [0 3]]` (at `cxEnv`, and at `cxEnvT` whose callee need `this` makes
+  `CalleeNec` hold at every `lib`): labels `[3, 3, 4, 4]`;
+* the class split by `sixCold`: the 23,439 cold nomms have their labels apart; of the 21,549 hot ones,
+  21,486 repeat a label, and all have their labels apart once the shells' entries (no fork, bonds at
+  their own label only, sure need `none`) are left out;
+* the ghost-position clause (aim 1 of B17) on the cold class: from 326 `%next` goals (the `%done`
+  results of cold nomms with two entries or more), a goal with a root fork at the `consShape` nomms (the
+  only ones `shapeOK` code runs there) and a goal without a root fork at every nomm: in all 41,376 runs
+  the result's labels are apart and every label of the goal that the result has sits where the goal
+  had it (its ancestor labels and its role: a bond, or the yes / no label of a fork beside the other).
+  At a goal with a root fork, the 44,688 runs of non-`consShape` nomms (unreachable in `shapeOK` code)
+  break it 14,821 times (3,054 repeat, 11,767 move a goal label): B16's `%10` with a hinted `v`.
+* the 84 members are all cold.
+-/
+
+namespace Formalization.SkaModel.SccLoop.BakeDirHot
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop
+open Formalization.SkaModel.SccLoop.BakeDirCheck
+
+/-- `PureBut DirCall` at `cxEnv`: the only call is `[2 p [1 k] cxBell]` -/
+def pbB : Nomm → Bool
+  | .cons p q | .n5 p q | .n7 p q => pbB p && pbB q
+  | .n10 _ p q => pbB p && pbB q
+  | .n0 _ | .n1 _ => true
+  | .n3 p | .n4 p => pbB p
+  | .n6 c a b => pbB c && pbB a && pbB b
+  | .n2 p (.n1 _) (some (b, none)) => pbB p && decide (b = cxBell)
+  | _ => false
+
+def tcb (nm : Nomm) : Bool := tailCallsB cxEnv nm && sixCount nm == 0
+
+/-- `cxEnv` with the callee's need `this` (`split this` never fails: `CalleeNec` at every `lib`). -/
+def cxEnvT : CallEnv := { cxEnv with need := fun b => if b = cxBell then some NeedOrd.this else none }
+
+def nd (ls : List Nat) : Bool := ls.eraseDups.length == ls.length
+
+/-- A `+past-fork` shell: no fork, bonds at its own label only, sure need `none`. -/
+def shellE (e : Nat × Lazy LS) : Bool :=
+  e.2.fork.isEmpty && (e.2.bond.all fun b => b.1 == e.1) && decide (e.2.sure.ned = Need.none)
+
+def runDone (env : CallEnv) (nm : Nomm) : Option (NextL LS × Comp.Gen FM) :=
+  runLC (S := LS) (Map := FM) env Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM)
+
+/-- 0 no run, 1 labels apart, 2 a label repeats but not without the shells, 3 even without them. -/
+def wCode (env : CallEnv) (nm : Nomm) : Nat :=
+  match runDone env nm with
+  | some (nex, _) => if nd ((entries nex.laz).map Prod.fst) then 1
+      else if nd (((entries nex.laz).filter fun e => !shellE e).map Prod.fst) then 2 else 3
+  | none => 0
+
+def wit : Nomm := Nomm.n6 cxY (Nomm.n0 2) (Nomm.n0 3)
+
+-- the witness: in the class, not `TailCalls` without `%6`, hot; its labels repeat at both envs
+#guard (pbB wit, shapeOK wit, tcb wit, Glue.sixCold cxEnv wit, wCode cxEnv wit, wCode cxEnvT wit) =
+  (true, true, false, false, 2, 2)
+#guard ((runDone cxEnvT wit).map fun x => (entries x.1.laz).map Prod.fst) = some [3, 3, 4, 4]
+
+/-! ## The harness -/
+
+def H0 : List Nomm := [Nomm.n0 2, Nomm.n0 3, Nomm.n0 6, Nomm.n1 (A 0), cxY, Nomm.cons (Nomm.n0 2) cxY,
+  Nomm.cons cxY (Nomm.n0 3), Nomm.n7 (Nomm.n0 3) cxY]
+def H1 : List Nomm := H0 ++ (H0.flatMap fun a => H0.flatMap fun b =>
+  [Nomm.cons a b, Nomm.n6 (Nomm.n0 2) a b, Nomm.n6 cxY a b, Nomm.n7 a b, Nomm.n10 2 a b])
+def H2 : List Nomm := ((H1.flatMap fun a => H1.flatMap fun b =>
+  [Nomm.n7 a b, Nomm.cons a b, Nomm.n6 (Nomm.n0 3) a b, Nomm.n6 (Nomm.cons (Nomm.n0 2) cxY) a b,
+    Nomm.n10 6 a b]).zipIdx.filterMap fun (x, i) => if i % 11 == 0 then some x else none).filter
+  fun nm => pbB nm && shapeOK nm && !tcb nm
+def HC : List Nomm := (H1 ++ H2).filter fun nm => pbB nm && shapeOK nm && !tcb nm
+
+-- cold: all apart; hot: 21,486 of 21,549 repeat, all apart without the shells
+#guard let cold := HC.filter (Glue.sixCold cxEnv)
+  let hot := HC.filter fun nm => !Glue.sixCold cxEnv nm
+  (cold.length, counts [0, 1, 2, 3] (cold.map (wCode cxEnv)), hot.length, counts [0, 1, 2, 3] (hot.map (wCode cxEnv))) =
+  (23439, [0, 23439, 0, 0], 21549, [0, 63, 21486, 0])
+
+/-! ## The ghost positions (aim 1): each label's ancestor labels and role -/
+
+mutual
+/-- The entries' labels with their places: the ancestor labels, and `0` (a bond), `1` (a fork's
+yes label, beside its no label) or `2` (a fork's no label, beside its yes label). -/
+def posL (path : List Nat) : Lazy LS → List (Nat × (List Nat × Nat × Nat))
+  | .mk _ f b => posB path b ++ posF path f
+def posB (path : List Nat) : List (Nat × Lazy LS) → List (Nat × (List Nat × Nat × Nat))
+  | [] => []
+  | (o, l) :: r => (o, (path, 0, 0)) :: posL (path ++ [o]) l ++ posB path r
+def posF (path : List Nat) : List ((Nat × Lazy LS) × (Nat × Lazy LS)) → List (Nat × (List Nat × Nat × Nat))
+  | [] => []
+  | ((oy, y), (on, n)) :: r => (oy, (path, 1, on)) :: posL (path ++ [oy]) y ++ (on, (path, 2, oy)) ::
+      posL (path ++ [on]) n ++ posF path r
+end
+
+/-- The labels of `b` that `a` has sit at the same place. -/
+def samePos (a b : Lazy LS) : Bool :=
+  (posL [] b).all fun (x, p) => (posL [] a).all fun (x', p') => x != x' || p == p'
+
+def goalsC : List (NextL LS × Comp.Gen FM) := (((HC.filter (Glue.sixCold cxEnv)).filterMap fun x =>
+  match runDone cxEnv x with
+  | some (nex, g) => if (entries nex.laz).length > 1 then some (nex, g) else none
+  | none => none).zipIdx.filterMap fun (x, i) => if i % 60 == 0 then some x else none)
+def nmsC : List Nomm := H1.filter fun nm => pbB nm && shapeOK nm && Glue.sixCold cxEnv nm
+
+/-- 0 no run, 1 labels apart and the goal's at their places, 2 a label repeats, 3 a goal label moved -/
+def relCode (nm : Nomm) (gx : NextL LS × Comp.Gen FM) : Nat :=
+  match runLC (S := LS) (Map := FM) cxEnv Option.none nm (CGoalL.next gx.1.laz gx.1.th) [] gx.2 with
+  | some (nex, _) => if !nd ((entries nex.laz).map Prod.fst) then 2 else if samePos gx.1.laz nex.laz then 1 else 3
+  | none => 0
+
+-- 326 goals (196 with a root fork, 191 with a root bond), 264 nomms (36 of `consShape`)
+#guard (goalsC.length, (goalsC.filter fun x => !x.1.laz.fork.isEmpty).length,
+  (goalsC.filter fun x => !x.1.laz.bond.isEmpty).length, nmsC.length, (nmsC.filter consShape).length) =
+  (326, 196, 191, 264, 36)
+-- where `shapeOK` code runs: all hold
+#guard (let r := goalsC.flatMap fun gx => if gx.1.laz.fork.isEmpty then nmsC.map (relCode · gx)
+    else (nmsC.filter consShape).map (relCode · gx)
+  (r.length, counts [0, 1, 2, 3] r)) = (41376, [0, 41376, 0, 0])
+-- a root-forked goal at a non-`consShape` nomm (unreachable): it breaks
+#guard (let r := goalsC.flatMap fun gx => if gx.1.laz.fork.isEmpty then []
+    else (nmsC.filter fun nm => !consShape nm).map (relCode · gx)
+  (r.length, counts [0, 1, 2, 3] r)) = (44688, [0, 29867, 3054, 11767])
+
+/-! ## The members are cold -/
+
+#guard ((memberEnvs.filter fun (e, nm) => Glue.sixCold e nm).length, memberEnvs.length) = (84, 84)
+
+end Formalization.SkaModel.SccLoop.BakeDirHot
