@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `N b true` (WHOLEANS) A THEOREM; F1 IN THE RAW LEAF OF `softPess` (track S10, 2026-12-09, continuation of S9,
+  `reports-2026-12-09/track-S10.md`; 144beb43 .. f436b4ae).  New `Glue/SoftContractWhole.lean`: `wholeAns_tab`,
+  `wholeAnsN_tab` (at `true` `refDHR` is `monoRun`, at `envD` for a hint-free nomm, at its no-ring form for a hinted one;
+  totality from `monoRun_isSome`, `straightReturns` of `Glue/Answers17.lean`), `realRun_pre` (`RunPre` on the code entry's
+  nomm at every environment with `envD`'s `need` and `cod`).  New `Glue/SoftContractFallLeaf.lean`: `softPessRaw_tab` (the
+  raw leaf at a pessimized table bell, at the reference's needs, under SOFTANS's six code-table invariants), `fallRun_softR`
+  (F1 from `DFRunEnd`), `passLeaf_of` (the passing subjects from `PassRun`, C, NOT executed: where both needs split the
+  subject the soft run is the plain `~` finish's, and the plain finish's `BellContract`, the raw contract class
+  `softContract` also asks).  The leaf asks `DFRunEnd` (I, O51's), F2 `RebuildMink` (M, executed), `PassRun`, the plain
+  `BellContract`.  `fallRun_finishLFCS2_treap` gains a conjunct (the code need's shape; stronger, no outside caller);
+  `SoftEntry` / `softEntry_of` renamed `FallEntry` / `fallEntry_of` (clashed with `SoftContractOpt`'s).  Axioms [propext,
+  Classical.choice, Quot.sound].
 - `DFG`'s `meanBond`, `forkSure`, `rst` THEOREMS (track O51m, 2026-12-09, continuation of O51l,
   `reports-2026-12-09/track-O51m.md`; e91af182 .. 5820170d).  New `Ska/DFEndBond.lean`: `dfGS_newBond` (`+soft-new` then
   `+soft-bond` with any entry fields, for `tailBondS`'s soft path too) and `dfGS_meanBond` its instance, under ONE premise
