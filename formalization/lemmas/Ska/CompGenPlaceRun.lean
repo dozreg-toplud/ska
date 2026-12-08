@@ -266,6 +266,125 @@ theorem rf_fresh {P : Nat → Place} {b : Nat} {R G : Lazy S} (hG : PlacedL P []
     simp at c2
     exact hr c2.1
 
+/-! ## The steps -/
+
+/-- **`+past` keeps the places below `c`** when, at a hinted `nom`, the root forks' labels lie at `c`
+or above: the identity, or a fresh root bond with the root forks moved under it. -/
+theorem pastL_place {cod : Bell → Option Bool} {nex nex' : NextL S} {nom : Nomm} {region : List Nat}
+    {g g' : Gen Map} {c : Nat} (e : (pastL cod nex nom region : CM Map (NextL S)) g = some (nex', g'))
+    (hnd : (labsOf nex.laz).Nodup) (hlt : LabsLt nex.laz g.bo) (hc : c ≤ g.bo)
+    (hrf : hinted cod nom = some true → ∀ x ∈ rfLabs nex.laz, c ≤ x) :
+    (labsOf nex'.laz).Nodup ∧ (∀ z ∈ placesL [] nex'.laz, z.1 < c → z ∈ placesL [] nex.laz) ∧
+      (∀ x ∈ labsOf nex'.laz, x ∈ labsOf nex.laz ∨ g.bo ≤ x) ∧ (nex'.laz.fork = [] ∨ nex'.laz = nex.laz) := by
+  have hlab : ∀ x ∈ labsOf nex'.laz, x ∈ labsOf nex.laz ∨ g.bo ≤ x := by
+    intro x hx
+    obtain ⟨e', he', rfl⟩ := List.mem_map.mp hx
+    exact Raw.pastL_lab (Q := fun n => n ∈ labsOf nex.laz ∨ g.bo ≤ n) e
+      (fun e he => Or.inl (List.mem_map_of_mem he)) (fun _ => Or.inr (Nat.le_refl _)) e' he'
+  have idt : nex' = nex → (labsOf nex'.laz).Nodup ∧ (∀ z ∈ placesL [] nex'.laz, z.1 < c → z ∈ placesL [] nex.laz) ∧
+      (∀ x ∈ labsOf nex'.laz, x ∈ labsOf nex.laz ∨ g.bo ≤ x) ∧ (nex'.laz.fork = [] ∨ nex'.laz = nex.laz) :=
+    fun h => by subst h; exact ⟨hnd, fun z hz _ => hz, hlab, Or.inr rfl⟩
+  unfold pastL at e
+  split at e
+  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    exact idt e.1.symm
+  · rcases hh : hinted cod nom with _ | _ | _
+    · rw [hh] at e; cases e
+    · rw [hh] at e
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+      exact idt e.1.symm
+    · rw [hh] at e
+      obtain ⟨o, g1, e1, e⟩ := bind_some e
+      obtain ⟨rfl, rfl⟩ := Raw.emit_lab e1
+      obtain ⟨_, g2, e2, e⟩ := bind_some e
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      rcases nex with ⟨⟨s, f, bd⟩, th⟩
+      have hrf' := hrf hh
+      simp only [sure_mk, fork_mk, bond_mk] at hnd hlt hrf' ⊢
+      refine ⟨?_, ?_, hlab, by simp⟩
+      · rw [labsOf_mk] at hnd
+        simp only [labsOf_mk, bondEntries, entries, forkEntries, List.map_append, List.map_cons, List.map_nil,
+          List.append_nil, List.cons_append, List.nil_append, List.nodup_cons]
+        refine ⟨fun hm => ?_, ?_⟩
+        · have : g.bo ∈ labsOf (mk s f bd) := by
+            rw [labsOf_mk]; rcases List.mem_append.mp hm with h | h
+            · exact List.mem_append_right _ h
+            · exact List.mem_append_left _ h
+          obtain ⟨e, he, he'⟩ := List.mem_map.mp this
+          have := hlt e he; omega
+        · exact List.perm_append_comm.nodup_iff.mp hnd
+      · intro z hz hzc
+        simp only [placesL, placesB, placesF, List.mem_append, List.mem_cons, List.append_nil,
+          List.nil_append, List.not_mem_nil, or_false] at hz
+        rw [placesL]
+        rcases hz with (rfl | hz) | hz
+        · simp only at hzc; omega
+        · have := mem_labsOf_of_places (π := [g.bo]) (l := mk s f []) (by rw [placesL]; simpa [placesB] using hz)
+          rw [labsOf_mk] at this
+          simp only [bondEntries, List.map_nil, List.nil_append] at this
+          have := hrf' _ this; omega
+        · exact List.mem_append_left _ hz
+
+theorem copyLazyL_fork_nil {o : Nat} {a b l : Lazy S} {g g' : Gen Map} (h : copyLazyL o a b g = some (l, g'))
+    (ha : a.fork = []) (hb : b.fork = []) : l.fork = [] := by
+  rcases a with ⟨s1, f1, b1⟩
+  have ha' : f1 = [] := ha
+  subst ha'
+  rw [copyLazyL] at h
+  obtain ⟨⟨ned, ops⟩, g1, h1, h⟩ := bind_some h
+  obtain ⟨_, g2, h2, h⟩ := bind_some h
+  obtain ⟨fork, g3, h3, h⟩ := bind_some h
+  obtain ⟨bond, g4, h4, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  rw [hb] at h3
+  simp only [List.isEmpty_nil, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
+  exact h3.1.symm
+
+/-- **`+copy` of two trees one ghost places**: placed by it, labels apart, labels from the two. -/
+theorem copyL_place {P : Nat → Place} {first nex : NextL S} {second : Lazy S} {g g' : Gen Map}
+    (e : (copyL first second : CM Map (NextL S)) g = some (nex, g')) (ha : PlacedL P [] first.laz)
+    (hb : PlacedL P [] second) (na : (labsOf first.laz).Nodup) (nb : (labsOf second).Nodup) :
+    (labsOf nex.laz).Nodup ∧ PlacedL P [] nex.laz ∧
+      (∀ x ∈ labsOf nex.laz, x ∈ labsOf first.laz ∨ x ∈ labsOf second) ∧
+      (first.laz.fork = [] → second.fork = [] → nex.laz.fork = []) := by
+  unfold copyL at e
+  obtain ⟨o, g1, e1, e⟩ := bind_some e
+  obtain ⟨laz, g2, e2, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  refine ⟨nodup_copyLazyL e2 ha hb (labUniq_of_nodup _ na) (labUniq_of_nodup _ nb),
+    placed_copyLazyL P o [] _ _ _ _ laz e2 ha hb, fun x hx => ?_, fun h1 h2 => copyLazyL_fork_nil e2 h1 h2⟩
+  obtain ⟨e', he', rfl⟩ := List.mem_map.mp hx
+  exact copyLazyL_lab (Q := fun n => n ∈ labsOf first.laz ∨ n ∈ labsOf second) o _ _ _ _ laz e2
+    (fun e he => Or.inl (List.mem_map_of_mem he)) (fun e he => Or.inr (List.mem_map_of_mem he)) e' he'
+
+/-- **`+copy` of each `by` in turn**, all placed by one ghost. -/
+theorem copyAll_place {P : Nat → Place} : ∀ (nex : NextL S) (bys : List (Lazy S)) {g g' : Gen Map} {r : NextL S},
+    (copyAll nex bys : CM Map (NextL S)) g = some (r, g') → PlacedL P [] nex.laz → (labsOf nex.laz).Nodup →
+    (∀ b ∈ bys, PlacedL P [] b ∧ (labsOf b).Nodup) →
+    (labsOf r.laz).Nodup ∧ PlacedL P [] r.laz ∧ (∀ x ∈ labsOf r.laz, x ∈ labsOf nex.laz ∨ ∃ b ∈ bys, x ∈ labsOf b)
+  | nex, [], g, g', r, e, hp, hn, _ => by
+    unfold copyAll at e
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨hn, hp, fun x hx => Or.inl hx⟩
+  | nex, b :: rest, g, g', r, e, hp, hn, hb => by
+    unfold copyAll at e
+    obtain ⟨nex1, g1, e1, e⟩ := bind_some e
+    obtain ⟨n1, p1, l1, -⟩ := copyL_place e1 hp (hb b List.mem_cons_self).1 hn (hb b List.mem_cons_self).2
+    obtain ⟨n2, p2, l2⟩ := copyAll_place nex1 rest e p1 n1 (fun c hc => hb c (List.mem_cons_of_mem _ hc))
+    refine ⟨n2, p2, fun x hx => ?_⟩
+    rcases l2 x hx with h | ⟨c, hc, h⟩
+    · rcases l1 x h with h | h
+      · exact Or.inl h
+      · exact Or.inr ⟨b, List.mem_cons_self, h⟩
+    · exact Or.inr ⟨c, List.mem_cons_of_mem _ hc, h⟩
+
+#check @pastL_place
+#check @copyL_place
+#check @copyAll_place
 #check @shapeDeep
 #check @sixCold
 #check @shapeOK_of_deep
