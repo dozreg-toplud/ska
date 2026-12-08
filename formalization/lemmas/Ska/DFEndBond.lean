@@ -121,22 +121,6 @@ theorem vOpsL_putNil [MapKeys Map] {sf sf' : Map SoftCall} {o : Nat} {c : SoftCa
       obtain ⟨k', hk'⟩ := (hc c' (List.ne_nil_of_mem hq)).mpr ⟨k, hk⟩
       exact ⟨k', c', hk', h1, q, hq, h2⟩
 
-/-- **`DFSide` at a state with the same blocks, `cond`, `bo`, drop and soft map, `re` grown** (`+set-tag` changes
-the tags only; `DFG.of_reLe` for `DFSide`; track O51v: over `re`, `+re` grows it). -/
-theorem DFSide.of_same {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} (h : DFSide Gs s)
-    (hs : s'.soft = s.soft) (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hr : s.g.re ≤ s'.g.re)
-    (hbo : s'.g.bo = s.g.bo) (hd : s'.g.drop = s.g.drop) : DFSide Gs s' where
-  drop := hd.trans h.drop
-  lab k b hk := by rw [hbo]; rw [hb] at hk; exact h.lab k b hk
-  jmp k b j hk hj := by rw [hbo]; rw [hb] at hk; exact h.jmp k b j hk hj
-  tgt e he t ht := by rw [hbo]; exact h.tgt e he t ht
-  vlt z q hq := by rw [hs] at hq; exact Nat.lt_of_lt_of_le (h.vlt z q hq) hr
-  vbo z q hz := by rw [hs]; rw [hbo] at hz; exact h.vbo z q hz
-  soft o c hc' := by rw [hbo]; rw [hs] at hc'; exact h.soft o c hc'
-  ment x b z hx hz := by rw [hb] at hx; rw [hs] at hz; exact Nat.lt_of_lt_of_le (h.ment x b z hx hz) hr
-  cond r w l hrl := by rw [hc] at hrl; exact Nat.lt_of_lt_of_le (h.cond r w l hrl) hr
-  head o c hc' := by rw [hb]; rw [hs] at hc'; exact h.head o c hc'
-
 /-! ## A new soft entry with no req -/
 
 /-- **`DFG` and `DFSide` after a new soft entry with no req** (track O51m; `+soft-bond`'s moved entry): the
@@ -335,10 +319,10 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   -- hop 1: `l → t`
   have e1' : liftS (emit ⟨[], [], Termin.hop (jmp0 t)⟩ : CM Map Nat) s = some (l, ⟨g1, s.soft⟩) := by
     unfold liftS; rw [f1]; rfl
-  have D1 := dfG_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl (fun _ h => by cases h)
+  have D1 := dfG_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl (fun _ h => by cases h) (fun _ h => by cases h)
     (rfl : NoA (jmp0 t)) rfl e1' D St (gEntry_of_noJmp hF.1) (fun _ _ => Iff.rfl)
   have St1 := dfSide_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl
-    (fun _ h => by cases h) (rfl : NoA (jmp0 t)) rfl e1' D St (fun _ _ => Iff.rfl)
+    (fun _ h => by cases h) (fun _ h => by cases h) (rfl : NoA (jmp0 t)) rfl e1' D St (fun _ _ => Iff.rfl)
   obtain ⟨hl, hg1⟩ := emit_eq f1 hd0
   subst hl
   have hd1 : g1.drop = false := by rw [hg1]; exact hd0
@@ -353,10 +337,10 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
       rcases get_put_cases hb with ⟨rfl, rfl⟩ | ⟨-, hb0⟩
       · simp only [getJmps, List.mem_singleton] at hj; subst hj; exact Nat.ne_of_lt htL
       · exact Nat.ne_of_lt (St.jmp k bk j hb0 hj)
-  have D2 := dfG_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl (fun _ h => by cases h)
+  have D2 := dfG_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl (fun _ h => by cases h) (fun _ h => by cases h)
     (rfl : NoA (jmp0 s.g.bo)) rfl e2' D1 St1 hent2 (fun _ _ => Iff.rfl)
   have St2 := dfSide_hop (laz := ofSure sr) (laz' := ofSure sr) (R := R) (R' := R) (γ := γ) rfl
-    (fun _ h => by cases h) (rfl : NoA (jmp0 s.g.bo)) rfl e2' D1 St1 (fun _ _ => Iff.rfl)
+    (fun _ h => by cases h) (fun _ h => by cases h) (rfl : NoA (jmp0 s.g.bo)) rfl e2' D1 St1 (fun _ _ => Iff.rfl)
   obtain ⟨ho, hg2⟩ := emit_eq f2 hd1
   subst ho
   have hd2 : g2.drop = false := by rw [hg2]; exact hd1
@@ -389,13 +373,13 @@ theorem dfGS_newBond [MapKeys Map] {Γ : Type} (t kin : Nat) (b : Bell) (rin : O
   have D3 := dfG_emitTop (b := ⟨[], [], Termin.hop (jmp0 g1.bo)⟩)
     (E := ((CGoalL.next (ofSure sr) (jmp0 g1.bo), R, γ) : GEl S Γ))
     (E' := ((CGoalL.next (mk Sure.bunt [] [(g1.bo, ofSure sr)]) (jmp0 g2.bo), R, γ) : GEl S Γ)) (Gs := Gs)
-    (s := ⟨g2, s.soft⟩) (re' := g2.re) rfl (fun _ h => by cases h) hjb3
+    (s := ⟨g2, s.soft⟩) (re' := g2.re) rfl (fun _ h => by cases h) (fun _ h => by cases h) hjb3
     (fun t' ht' => ⟨jmp0 g1.bo, List.mem_singleton_self _, (List.mem_singleton.mp ht').symm⟩) rfl (Nat.le_refl _)
     hrd3 D2 St2 hent3 hss3 V.1 (fun q hq => Or.inl (V.2.1 q hq)) V.2.2
   have St3 := dfSide_emitTop (b := ⟨[], [], Termin.hop (jmp0 g1.bo)⟩)
     (E := ((CGoalL.next (ofSure sr) (jmp0 g1.bo), R, γ) : GEl S Γ))
     (E' := ((CGoalL.next (mk Sure.bunt [] [(g1.bo, ofSure sr)]) (jmp0 g2.bo), R, γ) : GEl S Γ)) (Gs := Gs)
-    (s := ⟨g2, s.soft⟩) (re' := g2.re) rfl (fun _ h => by cases h) hjb3 rfl (Nat.le_refl _)
+    (s := ⟨g2, s.soft⟩) (re' := g2.re) rfl (fun _ h => by cases h) (fun _ h => by cases h) hjb3 rfl (Nat.le_refl _)
     hrd3 St2 hss3 V.1 (fun q hq => Or.inl (V.2.1 q hq))
   -- `+set-tag`
   have hbl4 : g4.blocks = HoonMap.put g2.blocks g2.bo ⟨[], [], Termin.hop (jmp0 g1.bo)⟩ := by

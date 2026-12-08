@@ -555,22 +555,6 @@ example [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) 
 
 /-! ## The ghost reset: `rst` -/
 
-/-- **`DFSide` at a stack with the same trees and targets** (`DFG.congr` for `DFSide`). -/
-theorem DFSide.congr {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DFSide Gs s)
-    (he : StackEq Gs Gs') : DFSide Gs' s where
-  drop := h.drop
-  lab := h.lab
-  jmp := h.jmp
-  tgt e he' t ht := by
-    obtain ⟨e0, he0, ht0⟩ := (he.tg t).mp ⟨e, he', ht⟩
-    exact h.tgt e0 he0 t ht0
-  vlt z q hq := h.vlt z q (hq.imp_right (he.tw z q).mp)
-  vbo z q hz := ⟨(h.vbo z q hz).1, fun hm => (h.vbo z q hz).2 ((he.tw z q).mp hm)⟩
-  soft := h.soft
-  ment := h.ment
-  cond := h.cond
-  head := h.head
-
 /-- **`hrst` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51m): `DFG` and `DFSide` read the stack only
 through its trees and targets, never the ghost, so any ghost that `Ck` admits at the state's `cond` (`hck`, the
 field `ckAny`) will do.  No premise. -/
