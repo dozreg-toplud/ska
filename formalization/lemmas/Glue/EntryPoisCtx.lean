@@ -151,9 +151,11 @@ every entry of `o`, guards `gd o q t v` (when `q` may hold `~` at the entry of `
 for one such `(t, v)`).  A read of a register that a guarded `q` reaches clashes with the block's facts;
 along every edge the facts allow, the target's facts and the guards of the registers that `~` or a guarded
 register reaches (`%mov`s, then the pass; a `~` argument is `edgeNone`'s) follow from the source's facts
-(and the guard's fact) through the branch fact and the pass. -/
-structure PoisCtx (bl : Nat → Option Blob) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) : Prop where
-  start : ∀ t, ctx 0 t = Option.none
+(and the guard's fact) through the branch fact and the pass.  The entries `E` have no facts (`start`; the view of
+`PoisEnd` is the instance `E = (· = 0)`, a state of the run the instance at its entries, track H10). -/
+structure PoisCtx (bl : Nat → Option Blob) (E : Nat → Prop) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) :
+    Prop where
+  start : ∀ o t, E o → ctx o t = Option.none
   body : ∀ o b i p r q t v, bl o = some b → b.body[i]? = some p → r ∈ poleReads (A 1) p →
     poisAt b.body (· = q) i r → gd o q t v → ctx o t = some (!v)
   fin : ∀ o b r q t v, bl o = some b → r ∈ finReads b.fin → poisAt b.body (· = q) b.body.length r →
@@ -189,8 +191,8 @@ theorem ctxW_clash {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool �
 
 /-- **The poison certificate of a static annotation.** -/
 theorem poisAnn_of_ctx {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
-    (h : PoisCtx bl ctx gd) : PoisAnn bl (ctxW ctx gd) where
-  start := ⟨fun t v e => (by rw [h.start t] at e; cases e), fun q (hq : False) => hq.elim⟩
+    (h : PoisCtx bl (· = 0) ctx gd) : PoisAnn bl (ctxW ctx gd) where
+  start := ⟨fun t v e => (by rw [h.start 0 t rfl] at e; cases e), fun q (hq : False) => hq.elim⟩
   body := fun o F P b i p r hW hb hp hr hpo => by
     obtain ⟨q, hq, hpo⟩ := poisAt_one hpo
     exact ctxW_clash hW hq fun t v hg => h.body o b i p r q t v hb hp hr hpo hg
@@ -432,16 +434,16 @@ def renGd (f : Nat → Nat) (gd : Nat → Nat → Nat → Bool → Prop) : Nat �
 /-- **A static annotation survives an injective renaming of the registers** (the final pass's input
 renaming `renReg sub 1` after the unproxying). -/
 theorem poisCtx_ren {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
-    (h : PoisCtx bl ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) :
-    PoisCtx (fun o => (bl o).map (Comp.renBlob f)) (fun o => renFacts f (ctx o)) (renGd f gd) := by
+    {E : Nat → Prop} (h : PoisCtx bl E ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) :
+    PoisCtx (fun o => (bl o).map (Comp.renBlob f)) E (fun o => renFacts f (ctx o)) (renGd f gd) := by
   have get : ∀ o b', (bl o).map (Comp.renBlob f) = some b' → ∃ b, bl o = some b ∧ b' = Comp.renBlob f b :=
     fun o b' e => by obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp e; exact ⟨b, hb, rfl⟩
   have R : ∀ o, RenF f (ctx o) (renFacts f (ctx o)) := fun o => renF_renFacts hf _
   have len : ∀ b : Blob, (Comp.renBlob f b).body.length = b.body.length := fun b => by simp [Comp.renBlob]
-  refine ⟨fun t => ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun o t hE => ?_, ?_, ?_, ?_, ?_, ?_⟩
   · by_cases ht : ∃ s, f s = t
-    · obtain ⟨s, rfl⟩ := ht; rw [(R 0).1, h.start]
-    · exact (R 0).2 t (fun s hs => ht ⟨s, hs⟩)
+    · obtain ⟨s, rfl⟩ := ht; rw [(R o).1, h.start o s hE]
+    · exact (R o).2 t (fun s hs => ht ⟨s, hs⟩)
   · intro o b' i p' r' x t v hb hp hr hpo hg
     obtain ⟨b, hb0, rfl⟩ := get o b' hb
     obtain ⟨q, s, rfl, rfl, hg⟩ := hg
@@ -536,6 +538,89 @@ theorem renView_comp {Map : Type → Type} [HoonMap Map] (bs : Map Blob) (f u : 
   unfold renView
   cases HoonMap.get bs o <;> simp [renBlob_comp]
 
+/-! ## The entry moved to `0` (track H10) -/
+
+open Comp in
+/-- A block of the view with the entry `o` moved to `0` is a block of the view at `o` (at `0`) or at the same
+label (elsewhere), and its jumps do not go to `0`. -/
+theorem start_src {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : Nat → Nat} {o : Nat} {start : Blob}
+    (hst : HoonMap.get bs o = some start)
+    (hJ : ∀ k b, HoonMap.get bs k = some b → ∀ j ∈ getJmps b.fin, j.there ≠ 0) {k : Nat} {b : Blob}
+    (hb : renView (HoonMap.put (HoonMap.del bs o) 0 start) f k = some b) :
+    ((k = 0 ∧ renView bs f o = some b) ∨ (k ≠ 0 ∧ renView bs f k = some b)) ∧
+      ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ 0 := by
+  unfold renView at hb
+  obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+  rw [HoonMap.get_put] at hb0
+  have hJ0 : ∀ k', HoonMap.get bs k' = some b0 → ∀ j bo, (j, bo) ∈ edgeOuts (renBlob f b0).fin → j.there ≠ 0 :=
+    fun k' hk j bo hj => by
+      obtain ⟨j0, bo0, hj0, rfl, -⟩ := edgeOuts_renFin hj
+      exact hJ k' b0 hk j0 (edgeOuts_mem hj0)
+  by_cases k0 : k = 0
+  · rw [if_pos k0] at hb0
+    cases hb0
+    exact ⟨Or.inl ⟨k0, by unfold renView; rw [hst]; rfl⟩, hJ0 o hst⟩
+  · rw [if_neg k0, HoonMap.get_del] at hb0
+    split at hb0
+    · cases hb0
+    · exact ⟨Or.inr ⟨k0, by unfold renView; rw [hb0]; rfl⟩, hJ0 k hb0⟩
+
+/-- A block of the moved view at a label other than `0` is the old view's. -/
+theorem start_tgt {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : Nat → Nat} {o : Nat} {start : Blob}
+    {x : Nat} {b : Blob} (hx : x ≠ 0) (hb : renView (HoonMap.put (HoonMap.del bs o) 0 start) f x = some b) :
+    renView bs f x = some b := by
+  unfold renView at hb ⊢
+  rw [HoonMap.get_put, if_neg hx, HoonMap.get_del] at hb
+  split at hb
+  · cases hb
+  · exact hb
+
+/-- The annotation of a view whose entry `o` moved to `0`: `o`'s at `0`, the same elsewhere. -/
+def atStart {α : Type} (c : Nat → α) (o : Nat) : Nat → α := fun k => if k = 0 then c o else c k
+
+theorem atStart_ne {α : Type} (c : Nat → α) (o : Nat) {k : Nat} (hk : k ≠ 0) : atStart c o k = c k := if_neg hk
+
+/-- **Moving an entry to `0` keeps a static annotation** (the start relabel of `PoisEnd`'s view): the entry
+`o` (of `E`) becomes the only entry `0`; no jump goes to `0`. -/
+theorem poisCtx_start {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : Nat → Nat} {E : Nat → Prop}
+    {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop} {o : Nat} {start : Blob}
+    (h : PoisCtx (renView bs f) E ctx gd) (hE : E o) (hst : HoonMap.get bs o = some start)
+    (hJ : ∀ k b, HoonMap.get bs k = some b → ∀ j ∈ getJmps b.fin, j.there ≠ 0) :
+    PoisCtx (renView (HoonMap.put (HoonMap.del bs o) 0 start) f) (· = 0) (atStart ctx o) (atStart gd o) := by
+  -- a source block is an old block `ko` with its facts and guards
+  have src : ∀ k b, renView (HoonMap.put (HoonMap.del bs o) 0 start) f k = some b → ∃ ko,
+      renView bs f ko = some b ∧ atStart ctx o k = ctx ko ∧ atStart gd o k = gd ko ∧
+      ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ 0 := by
+    intro k b hb
+    obtain ⟨hk | hk, hj⟩ := start_src hst hJ hb
+    · exact ⟨o, hk.2, if_pos hk.1, if_pos hk.1, hj⟩
+    · exact ⟨k, hk.2, atStart_ne ctx o hk.1, atStart_ne gd o hk.1, hj⟩
+  refine ⟨fun k t e => ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · subst e; exact h.start o t hE
+  · intro k b i p r q t v hb hp hr hpo hg
+    obtain ⟨ko, hbo, ec, eg, -⟩ := src k b hb
+    rw [ec]; rw [eg] at hg
+    exact h.body ko b i p r q t v hbo hp hr hpo hg
+  · intro k b r q t v hb hr hpo hg
+    obtain ⟨ko, hbo, ec, eg, -⟩ := src k b hb
+    rw [ec]; rw [eg] at hg
+    exact h.fin ko b r q t v hbo hr hpo hg
+  · intro k b j bo bt t v hb hj hcon hbt hct
+    obtain ⟨ko, hbo, ec, -, hj0⟩ := src k b hb
+    have x0 := hj0 j bo hj
+    rw [ec] at hcon ⊢; rw [atStart_ne ctx o x0] at hct
+    exact h.edgeCtx ko b j bo bt t v hbo hj hcon (start_tgt x0 hbt) hct
+  · intro k b j bo bt x hb hj hcon hbt hx
+    obtain ⟨ko, hbo, ec, -, hj0⟩ := src k b hb
+    have x0 := hj0 j bo hj
+    rw [ec] at hcon ⊢; rw [atStart_ne gd o x0]
+    exact h.edgeNone ko b j bo bt x hbo hj hcon (start_tgt x0 hbt) hx
+  · intro k b j bo bt q t v x hb hj hg hne hcon hbt hx
+    obtain ⟨ko, hbo, ec, eg, hj0⟩ := src k b hb
+    have x0 := hj0 j bo hj
+    rw [ec] at hne hcon ⊢; rw [eg] at hg; rw [atStart_ne gd o x0]
+    exact h.edgeGuard ko b j bo bt q t v x hbo hj hg hne hcon (start_tgt x0 hbt) hx
+
 /-! ## At the end of a run -/
 
 section
@@ -553,7 +638,7 @@ def PoisCtxEnd (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : No
     R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
     ∃ ctx gd, PoisCtx (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
-      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1))) ctx gd
+      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1))) (· = 0) ctx gd
 
 /-- **The raw static poison annotation** (named run fact, track H9): `PoisCtxEnd` on the view with the proxies
 read as their definitions and NO input renaming (`renReg sub 1` is injective, `poisCtx_ren`), the form a run
@@ -563,8 +648,22 @@ def PoisCtxRaw (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : No
     R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
     kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
     ∃ ctx gd, PoisCtx (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
-      (fun r => if hasProxies g2.cond then unproxy g2.cond r else r)) ctx gd
+      (fun r => if hasProxies g2.cond then unproxy g2.cond r else r)) (· = 0) ctx gd
 
+
+/-- **The static poison annotation at the state `+kerf` leaves** (named run fact, track H10; kind S, poison;
+plus the structural clause "no jump goes to `0`", `RawSt`'s `jmpPos_of_rawSt`): on a nomm of `C`, at the
+state the top `+kerf` leaves after the run `R`, the unproxied raw blocks, NOT relabeled, have a static
+annotation whose one entry is `+kerf`'s block `o` (the form of the forward run invariant: at every state the
+blocks no jump reaches have no facts).  EXECUTED (`checks/Glue/MonoLeavesPoisMidCheck.lean`: `tallyK` at
+`nm1` and all 792 nomms of `famA` / `famD` / `famE`; the same invariant at the end of every sub-run of the
+run, `tallyM`). -/
+def PoisCtxKerf (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) → kerf nex g1 = some ((o, sub), g2) →
+    (∀ k b, HoonMap.get g2.blocks k = some b → ∀ j ∈ getJmps b.fin, j.there ≠ 0) ∧
+    ∃ ctx gd, PoisCtx (renView g2.blocks (fun r => if hasProxies g2.cond then unproxy g2.cond r else r))
+      (· = o) ctx gd
 variable {S Map}
 
 /-- **`PoisCtxEnd` from the raw annotation**: the final pass's map is the input renaming after the
@@ -587,6 +686,18 @@ theorem poisEnd_of_ctx {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)}
   intro nm hn nex g1 g2 o sub start h1 h2 h3
   obtain ⟨ctx, gd, hc⟩ := h nm hn nex g1 g2 o sub start h1 h2 h3
   exact ⟨_, poisAnn_of_ctx hc⟩
+
+/-- **`PoisCtxRaw` from the annotation at the `+kerf` state** (`poisCtx_start`: the entry moved to `0`). -/
+theorem poisCtxRaw_of_kerf {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (h : PoisCtxKerf S Map R C) : PoisCtxRaw S Map R C := by
+  intro nm hn nex g1 g2 o sub start h1 h2 h3
+  obtain ⟨hJ, ctx, gd, hc⟩ := h nm hn nex g1 g2 o sub h1 h2
+  exact ⟨_, _, poisCtx_start hc rfl h3 hJ⟩
+
+/-- **`PoisEnd` from the annotation at the `+kerf` state.** -/
+theorem poisEnd_of_kerf {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (h : PoisCtxKerf S Map R C) : PoisEnd S Map R C :=
+  poisEnd_of_ctx (poisCtxEnd_of_raw (poisCtxRaw_of_kerf h))
 
 end
 
@@ -684,3 +795,23 @@ open Formalization SkaModel Glue in
 #print axioms Glue.poisCtxEnd_of_raw
 open Formalization SkaModel Glue in
 #print axioms Glue.poisCtx_ren
+open Formalization SkaModel Glue in
+#check @Glue.start_src
+open Formalization SkaModel Glue in
+#check @Glue.start_tgt
+open Formalization SkaModel Glue in
+#check @Glue.atStart
+open Formalization SkaModel Glue in
+#check @Glue.atStart_ne
+open Formalization SkaModel Glue in
+#check @Glue.poisCtx_start
+open Formalization SkaModel Glue in
+#check @Glue.PoisCtxKerf
+open Formalization SkaModel Glue in
+#check @Glue.poisCtxRaw_of_kerf
+open Formalization SkaModel Glue in
+#check @Glue.poisEnd_of_kerf
+open Formalization SkaModel Glue in
+#print axioms Glue.poisCtx_start
+open Formalization SkaModel Glue in
+#print axioms Glue.poisEnd_of_kerf
