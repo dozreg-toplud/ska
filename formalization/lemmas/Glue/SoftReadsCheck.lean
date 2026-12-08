@@ -1,5 +1,6 @@
 import lemmas.Glue.SoftReadsData
 import lemmas.Glue.SoftRebuildCheck
+import lemmas.Glue.SoftReads
 
 /-!
 # F2's test `readsSelf` EXECUTED at every pessimized bell with a fall of the sets `pess0`, `pess` (track SR2)
@@ -14,7 +15,9 @@ pessimized straight).  Five bells, all with one try, none dropping, none forced 
 `readsSelf` is true at every depth `0 .. 5` on all five.  Cross-check: at `u4-8` and `u5-41` the bell
 and the need are those of S6's dump decoded through the model's pessimized finish `finT`
 (`SccLoop.PessCheck.bellNeed`).  Control: at the need that reads nothing it is false at every depth on
-all five.  About 1 s.
+all five.  S5's static test agrees with the Lean `forcedS` at the plain need `need-new` (`np0`): false on
+all five (no sock forces the plain need), so `f2Test` holds there by `readsSelf`.  `coverLe np np0` (the pessimized need widens the plain one only
+where it reads, the decidable half of `rebuildMink_of_cover`) holds on all five.  About 1 s.
 -/
 
 namespace Formalization
@@ -32,6 +35,22 @@ def recBellNeed (t : Array Noun) (r : ReadsData.ReadsRec) : Option (Bell × Need
   | some b, some np => some (b, np)
   | _, _ => none
 
+/-- The plain need `np0` of a record. -/
+def recNp0 (r : ReadsData.ReadsRec) : Option NeedOrd := ordOf (nounOfStr r.np0)
+
+/-- The Lean `forcedS` at a record agrees with S5's `[%xforced ..]`. -/
+def forcedOk (t : Array Noun) (r : ReadsData.ReadsRec) : Bool :=
+  match recBellNeed t r, recNp0 r with
+  | some (b, np), some np0 => some (forcedS np0 np b.less) == r.forced
+  | _, _ => false
+
+/-- The pessimized need widens the plain one only where it reads (`coverLe np np0`, the decidable half
+of `rebuildMink_of_cover`). -/
+def coverOk (t : Array Noun) (r : ReadsData.ReadsRec) : Bool :=
+  match recBellNeed t r, recNp0 r with
+  | some (_, np), some np0 => coverLe np np0
+  | _, _ => false
+
 /-- `readsSelf` at the depths `0 .. 5` of a record. -/
 def readsAt (t : Array Noun) (r : ReadsData.ReadsRec) : Option (List Bool) :=
   (recBellNeed t r).map fun (b, np) => (List.range 6).map fun d => readsSelf d np b
@@ -39,6 +58,12 @@ def readsAt (t : Array Noun) (r : ReadsData.ReadsRec) : Option (List Bool) :=
 #guard ReadsData.recs.map (·.cs) = ["u4-8", "u4-9", "u4-53", "u5-41", "u5-57"]
 #guard ReadsData.recs.all fun r => r.tries == 1 && !r.drop && r.forced == some false
 #guard ReadsData.recs.all fun r => readsAt tab r == some (List.replicate 6 true)
+
+-- S5's static test is the Lean one, false on all five: F2 comes from `readsSelf`
+#guard ReadsData.recs.all fun r => forcedOk tab r && r.forced == some false
+
+-- the first step of the link to the compiler's need: `coverLe` holds on all five
+#guard ReadsData.recs.all fun r => coverOk tab r
 
 -- the control: the need that reads nothing
 #guard ReadsData.recs.all fun r => match recBellNeed tab r with
@@ -50,6 +75,9 @@ def readsAt (t : Array Noun) (r : ReadsData.ReadsRec) : Option (List Bool) :=
 
 #check @recBellNeed
 #check @readsAt
+#check @recNp0
+#check @forcedOk
+#check @coverOk
 
 end Glue.ReadsCheck
 end SkaModel
