@@ -21,10 +21,12 @@ fact take the run `R` and the class `C` as parameters (`StraightA`, `TopKerfA`, 
   since track H3 and lives in `Glue/SplitDefW.lean` (so that `Glue/MonoLeaves.lean` can use it);
 * `topKerfA_lch_plain`, `nskEndC_lch_plainD` (track H3): at the hinted run, `TopKerfA` on the members with
   no hint and no `%6` and `NskEndC` on `PlainD` are THEOREMS (`runLCH_eq`: there it is `runLCM`);
+* **`nskEndC_lch`** (track H4): `NskEndC` at the hinted run with no ring is a THEOREM on EVERY nomm
+  (`keyUndefC_lch` and `sdwEndC_lch` of `Glue/SplitDefW.lean`);
 * **`guardH_of`**: `NoPoison` and `CelAnn` of every whole-subject straight of a class read at no ring
-  (`NoRingRead`) from `TopKerfA` (asked at the members with a hint or a `%6` since track H3) and `NskEndC`
-  (asked off `PlainD`) at the hinted run (`KeyUndefC` is the theorem);
-  **`monoEntry_of`**: `MonoEntry` from those two and the bracket and reads part (`TrimBr`, `ReadsIn`).
+  (`NoRingRead`) from `TopKerfA` at the hinted run (asked at the members with a hint or a `%6` since track
+  H3; `KeyUndefC` and `NskEndC` are the theorems);
+  **`monoEntry_of`**: `MonoEntry` from it and the bracket and reads part (`TrimBr`, `ReadsIn`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -47,6 +49,12 @@ theorem keyUndefC_lch {env : CallEnv} (hr : ∀ b, env.ring b = Option.none) (sn
     (C : Nomm → Prop) : KeyUndefC S Map (runLCH env snd true Option.none) C :=
   fun nm _ nex g1 g2 o sub h1 h2 x hx => (keyDefFree_of_gxd (cnt_luFin (S := S) hr ⟨nex, g1, h1, h2⟩)).1 x hx
 
+/-- **`NskEndC` at the hinted run with no ring, on EVERY nomm** (track H4): `nskEndC_of` of `keyUndefC_lch`
+and the frame target `sdwEndC_lch` (`Glue/SplitDefW.lean`: `ks_runLCH` at `SDWK`). -/
+theorem nskEndC_lch {env : CallEnv} (hr : ∀ b, env.ring b = Option.none) (snd : Nomm → NeedOrd → Bool)
+    (C : Nomm → Prop) : NskEndC S Map (runLCH env snd true Option.none) C :=
+  nskEndC_of (keyUndefC_lch hr snd C) (sdwEndC_lch env snd C)
+
 end
 
 /-! ## The guard part of `MonoEntry` -/
@@ -68,15 +76,12 @@ theorem nskEndC_lch_plainD (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     nskEndC_plainD env nm hp nex g1 g2 o sub (by rw [← Comp.runLCH_eq env snd true nm (plainD_noHint nm hp)]; exact h1) h2
 
 /-- **`NoPoison` and `CelAnn` of the whole-subject straights of a class** read at no ring (`NoRingRead`)
-from the two leaves of the final pass at the hinted no-ring run, asked only where they are no theorem:
-`TopKerfA` (the top `+kerf` keeps the annotation) at the members with a hint or a `%6`
-(`topKerfA_lch_plain` on the others), `NskEndC` (no split op splits a key) at the members off `PlainD`
-(`nskEndC_lch_plainD` on the others); `KeyUndefC` is `keyUndefC_lch`. -/
+from the leaf `TopKerfA` (the top `+kerf` keeps the annotation) of the final pass at the hinted no-ring run,
+asked only at the members with a hint or a `%6` (`topKerfA_lch_plain` on the others); `KeyUndefC` and
+`NskEndC` are THEOREMS there (`keyUndefC_lch`, and `nskEndC_lch` since track H4). -/
 theorem guardH_of {FM : MonoClassH} (hR : NoRingRead FM)
     (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true))
-    (hN : ∀ snd env, NskEndC CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ Raw.PlainD nm) :
+      fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true)) :
     ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
       Comp.finishLUCH (S := CSet) env snd nm = some c → NoPoison c.blocks ∧ ∃ K, CelAnn c.blocks K := by
   intro snd env N bl nm c hf hs
@@ -85,23 +90,19 @@ theorem guardH_of {FM : MonoClassH} (hR : NoRingRead FM)
       fun nm => ∃ N bl, FM snd env N bl nm := fun nm hn =>
     (Classical.em (NoSixC nm ∧ nm.noHint = true)).elim (topKerfA_lch_plain env.noRing snd nm)
       fun h => hA snd env nm ⟨hn, h⟩
-  have hN' : NskEndC CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => ∃ N bl, FM snd env N bl nm := fun nm hn =>
-    (Classical.em (Raw.PlainD nm)).elim (nskEndC_lch_plainD env.noRing snd nm) fun h => hN snd env nm ⟨hn, h⟩
-  exact guard_finishLUR hA' (straightA_keys (keyUndefC_lch (fun _ => rfl) snd _) hN') ⟨N, bl, hf⟩ hs
+  exact guard_finishLUR hA' (straightA_keys (keyUndefC_lch (fun _ => rfl) snd _) (nskEndC_lch (fun _ => rfl) snd _))
+    ⟨N, bl, hf⟩ hs
 
-/-- **`MonoEntry` from its three parts**: the guard's two leaves at the hinted no-ring run where they are
+/-- **`MonoEntry` from its two open parts**: the guard's leaf `TopKerfA` at the hinted no-ring run where it is
 no theorem (`guardH_of`) and the bracket of the trace hints with `ReadsIn` (`hB`). -/
 theorem monoEntry_of {FM : MonoClassH} (hR : NoRingRead FM)
     (hA : ∀ snd env, TopKerfA CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
       fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ (NoSixC nm ∧ nm.noHint = true))
-    (hN : ∀ snd env, NskEndC CSet (TreapMap mugF) (Comp.runLCH env.noRing snd true Option.none)
-      fun nm => (∃ N bl, FM snd env N bl nm) ∧ ¬ Raw.PlainD nm)
     (hB : ∀ snd env N bl nm (c : Straight (TreapMap mugF)), FM snd env N bl nm →
       Comp.finishLUCH (S := CSet) env snd nm = some c → (∃ K, Opt.TrimBr c.blocks K) ∧
         Compiler.ReadsIn c.nargs c.blocks) : MonoEntry FM := by
   intro snd env N bl nm c hf hs
-  obtain ⟨hP, K, hK⟩ := guardH_of hR hA hN snd env N bl nm c hf hs
+  obtain ⟨hP, K, hK⟩ := guardH_of hR hA snd env N bl nm c hf hs
   obtain ⟨hT, hI⟩ := hB snd env N bl nm c hf hs
   exact ⟨hT, hI, hP, K, hK⟩
 
@@ -122,6 +123,8 @@ open Formalization SkaModel Glue in
 open Formalization SkaModel Glue in
 #check @Glue.nskEndC_lch_plainD
 open Formalization SkaModel Glue in
+#check @Glue.nskEndC_lch
+open Formalization SkaModel Glue in
 #check @Glue.guardH_of
 open Formalization SkaModel Glue in
 #check @Glue.monoEntry_of
@@ -129,3 +132,5 @@ open Formalization SkaModel Glue in
 #print axioms Glue.guardMonoC_plainDM
 open Formalization SkaModel Glue in
 #print axioms Glue.monoEntry_of
+open Formalization SkaModel Glue in
+#print axioms Glue.nskEndC_lch

@@ -52,17 +52,7 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-! ## The classes read no ring -/
 
-/-- **A `PlainD` nomm has no hint.** -/
-theorem plainD_noHint : ∀ (nm : Nomm), Raw.PlainD nm → nm.noHint = true
-  | Nomm.n0 _, _ => rfl
-  | Nomm.n1 _, _ => rfl
-  | Nomm.n3 p, h => by simp only [Nomm.noHint]; exact plainD_noHint p h
-  | Nomm.n4 p, h => by simp only [Nomm.noHint]; exact plainD_noHint p h
-  | Nomm.n5 p q, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
-  | Nomm.cons p q, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
-  | Nomm.n7 p q, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
-  | Nomm.n10 _ v q, h => by simp only [Nomm.noHint, plainD_noHint v h.1, plainD_noHint q h.2, Bool.and_self]
-  | Nomm.n2 p q _, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
+-- `plainD_noHint` (a `PlainD` nomm has no hint) moved to `Glue/SplitDefRun.lean` (track H4).
 
 /-- **A `PlainN` nomm has no direct call.** -/
 theorem plainN_callBells : ∀ (nm : Nomm), Comp.PlainN nm → ∀ b, b ∉ Comp.callBells nm

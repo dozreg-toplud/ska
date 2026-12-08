@@ -32,7 +32,9 @@ invariant of the generalized frame `KS I` (`sdInv_sdwk`; `SplitDefBase.lean`), s
   splits is no key and below `re` (its split block meets `BodyW` by the second disjunct);
 * **`ks_monoBlocks`**: `DirKS` at `SDWK` (the split register `subPes` comes from `+re` after the
   call's `+kerf`, so `CondBelow` makes it no key);
-* **`sdwEndC_plainD`**: `SDWEndC` on `PlainD` at `runLCM env true ~`, any environment (`ks_runLCM`);
+* **`sdwEndC_lch`** (track H4): `SDWEndC` at the hinted run `runLCH env snd true ~` on EVERY nomm, any
+  environment (`ks_runLCH`: `SDWK` is kept by the `%6` arms, `+sect` gives new values only at keys);
+  **`sdwEndC_plainD`**: its instance on `PlainD` at `runLCM env true ~`;
 * **`guardMonoC_plainDM`** (moved here from `Glue/MonoLeavesGuard.lean`, now with no hypothesis):
   `nskEndC_plainD` by `nskEndC_of` of `keyUndefC_plainD` and `sdwEndC_plainD`.
 -/
@@ -180,7 +182,7 @@ instance sdInv_sdwk : SDInv (SDWK (Map := Map)) where
   re g h := ⟨fun o b hb i p s hp hs => (h.1 o b hb i p s hp hs).imp id fun h' => ⟨h'.1, Nat.lt_succ_of_lt h'.2⟩,
     fun k hk => Nat.lt_succ_of_lt (h.2 k hk)⟩
   put g o b h hb := sdwk_put h fun i p s hp hs => Or.inl (hb i p s hp hs)
-  front g o b ops h hg hops := sdwk_put h (bodyW_append hops (h.1 o b hg))
+  front g o o' b b' ops h hg hops hb' := sdwk_put h (by rw [hb']; exact bodyW_append hops (h.1 o' b hg))
   proxy g g' r o p e h := by
     obtain ⟨hp, hre, -, hc⟩ := proxy_fresh e
     refine ⟨sdw_proxy h.1 e, fun k hk => ?_⟩
@@ -188,6 +190,18 @@ instance sdInv_sdwk : SDInv (SDWK (Map := Map)) where
     rcases hc k (by intro e'; rw [e'] at hk; cases hk) with h' | h'
     · exact Nat.lt_succ_of_lt (h.2 k (by cases e' : HoonMap.get g.cond k <;> simp_all))
     · omega
+  recond g k v h hk := by
+    refine ⟨fun o b hb i p s hp hs => (h.1 o b hb i p s hp hs).imp id fun h' => ⟨?_, h'.2⟩, fun j hj => ?_⟩
+    · show HoonMap.get (HoonMap.put g.cond k v) s = Option.none
+      rw [HoonMap.get_put]
+      split
+      · subst s; rw [h'.1] at hk; cases hk
+      · exact h'.1
+    · change (HoonMap.get (HoonMap.put g.cond k v) j).isSome = true at hj
+      rw [HoonMap.get_put] at hj
+      split at hj
+      · subst j; exact h.2 k hk
+      · exact h.2 j hj
 
 theorem sdwk_emit {g : Comp.Gen Map} {b : Blob} (h : SDWK g) (hb : BodyW g b.body) : SDWK (g.emitted b) := by
   have h1 : SDWK { g with bo := g.bo + 1 } := SDInv.frame g _ rfl rfl rfl h
@@ -314,13 +328,20 @@ theorem ks_monoBlocks : DirKS S (SDWK (Map := Map)) := by
     · simp only [Gen.emitted]; exact condBelow_none w2.2 (by omega)
     · simp only [Gen.emitted]; omega
 
-/-- **`SDWEndC` on `PlainD` at `runLCM env true ~`** (any environment): `ks_runLCM` at `SDWK` with the direct
-calls by `ks_monoBlocks`, then `+kerf`. -/
-theorem sdwEndC_plainD (env : CallEnv) : SDWEndC S Map (runLCM env true Option.none) PlainD := by
-  intro nm hp nex g1 g2 o sub h1 h2
-  have s1 := ((ks_runLCM (S := S) (Map := Map) (I := SDWK) env nm hp (Or.inr ks_monoBlocks) Option.none
+/-- **`SDWEndC` at the hinted run `runLCH env snd true ~` on EVERY nomm** (any environment, any `snd`; track
+H4): `ks_runLCH` at `SDWK` with the direct calls by `ks_monoBlocks`, then `+kerf`. -/
+theorem sdwEndC_lch (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (C : Nomm → Prop) :
+    SDWEndC S Map (runLCH env snd true Option.none) C := by
+  intro nm _ nex g1 g2 o sub h1 h2
+  have s1 := ((ks_runLCH (S := S) (Map := Map) env snd nm SDWK (Or.inr ks_monoBlocks) Option.none
     CGoalL.done []).k _ _ _ ⟨sdw_of_sds sds_gen0, condBelow_gen0⟩ h1).1
   exact ((ks_kerf (I := SDWK) nex).k _ _ _ s1 h2).1.1
+
+/-- **`SDWEndC` on `PlainD` at `runLCM env true ~`** (any environment): the instance of `sdwEndC_lch`
+(`runLCH_eq`). -/
+theorem sdwEndC_plainD (env : CallEnv) : SDWEndC S Map (runLCM env true Option.none) PlainD :=
+  fun nm hp nex g1 g2 o sub h1 h2 => sdwEndC_lch env (fun _ _ => true) (fun _ => True) nm trivial nex g1 g2 o sub
+    (by rw [runLCH_eq env _ true nm (plainD_noHint nm hp)]; exact h1) h2
 
 /-! ## The guard of the class with direct calls (moved here from `Glue/MonoLeavesGuard.lean`) -/
 
@@ -359,6 +380,10 @@ open Formalization SkaModel Glue in
 open Formalization SkaModel Glue in
 #check @Glue.ks_runLCM
 open Formalization SkaModel Glue in
+#check @Glue.sdwEndC_lch
+open Formalization SkaModel Glue in
 #check @Glue.sdwEndC_plainD
 open Formalization SkaModel Glue in
 #print axioms Glue.sdwEndC_plainD
+open Formalization SkaModel Glue in
+#print axioms Glue.sdwEndC_lch
