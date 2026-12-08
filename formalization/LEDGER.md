@@ -1890,6 +1890,17 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- `PlainFrame` A THEOREM; THE PLAIN `~` FINISH EXISTS; F2 WIRED (track S12, 2026-12-09, continuation of S11,
+  `reports-2026-12-09/track-S12.md`; 7271cd65 .. 86cae7c7).  New `Glue/SoftContractFallFrame.lean`: `goJ_live` (two programs
+  with the same blocks run alike on registers agreeing on what is live at the entry: a lock-step simulation on
+  `Path.Step`, no rank), `execPole_agrR`, `plainFrame_of : PlainLive g ned o → PlainFrame lib g ned o`; `softAns_tab`
+  generalized over `pes` in place (`softR_of_finish` its converse direction for the old caller); `plainAt_tab` (the `~`
+  finish's existence).  EXECUTED (`softrun.py --state` `ent`, `jlt`, `live`): 0 failures at the registered corpus's 112
+  pessimized finishes and pess0's 10 (the control on proxied blocks fails at 76 and 6).  The raw leaf `softPessRaw_tab`
+  (now at `h = A 0`) asks `DFRunEnd` (I), `∃ d, readsSelf d s.need c` (M, executed at u4-8 / u5-41; F2 =
+  `rebuildMink_of_readsSelf`), `PassFrameT` (C, executed: `PlainLive`, static facts of the final state), and `∀ c0,
+  PlainAt .. c0 → BellContract .. c0` (open).  `PassFrame` asks `PlainLive`; SR1's commit cherry-picked (99e8ec80).
+  Axioms [propext, Classical.choice, Quot.sound].
 - `dfG_emitTop` GENERALIZED: `dfG_emitBlk` (track O51t, 2026-12-09, beside O51o, `reports-2026-12-09/track-O51t.md`;
   38a7df50 .. 81908f43).  `dfG_emitBlk` / `dfSide_emitBlk` (`Ska/DFEndStep.lean`): the new block's body may define registers
   (below `re'`, no key, not the originals of anything live at an entry of the rest, `hdl`) and read registers the new top
