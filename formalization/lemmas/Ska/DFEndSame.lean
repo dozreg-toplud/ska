@@ -208,6 +208,18 @@ theorem neuDF_doneBlocks : NeuDF (doneBlocks : CM Map (Nat × Nat)) := fun g x g
   · intro z hz
     simp [BlockRF, OpsRF, aliasReads, aliasDst, defsOf, finRegs, Opt.poleRegs] at hz
 
+/-- **The run's own steps (`SameStep`) are in `NeuDF`** (tracks C16, DF1): the six `neuDF_*`; `kuStepsGS_of`'s `hC` at
+the switch `Ns = true`. -/
+theorem sameStep_neuDF {α : Type} {m : CM Map α} (h : SameStep m) : NeuDF m := by
+  cases h
+  · exact neuDF_re
+  · exact neuDF_idM
+  · exact neuDF_getCond
+  · exact neuDF_setTag _ _
+  · exact neuDF_needOrdAllocRegs _
+  · exact neuDF_doneBlocks
+
+#check @sameStep_neuDF
 #check @NeuK
 #check @NeuDF
 #check @dfGS_neuK

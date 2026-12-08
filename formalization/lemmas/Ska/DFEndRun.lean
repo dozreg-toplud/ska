@@ -98,7 +98,6 @@ other `+simple-next` sites not), `kerf`, `lazyShut`, `collapse` (`CandC`, EXECUT
 `fork` (`hrc` 158/158, `hok` 158/158, O51n), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
 O51v), `tailBond` (`TailRun` at the tailBond blocks, O51v), `leaf` (`LeafRun`: axis 9686, bomb 180, imm 38, pick 30). -/
 structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop where
-  narrow : ∀ (α : Type) (m : CM Map α), NCR m → NeuDF m
   forl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
     ∀ (s : GenSf Map) x s', ForlAt o th s.g → liftS (Comp.forl r o) s = some (x, s') →
       DFGS ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] → DFGS ((CGoalL.next laz th, R, γ) :: Gs) s'
@@ -160,9 +159,9 @@ open parts from `DFStepOpen`; `softBond`, `meanBond` are `True` at `Nw = true` (
 `sameS` is `dfGS_sameS` at the class `NeuDF`, weakened to `NCR` by `narrow`. -/
 theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hck : ∀ g c, ∃ γ', Ck γ' g c) (H : DFStepOpen (S := S) (Map := Map) Ck) :
-    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false :=
-  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false)
-    (hsame := fun Gs => (dfGS_sameS softPot_nil Gs).weak (fun α m h => H.narrow α m h) id)
+    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true) :=
+  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false) (Ns := true)
+    (hsame := dfGS_sameS softPot_nil) (hC := fun _ _ h => sameStep_neuDF h.2)
     (hforl := H.forl)
     (hcollapse := fun nex R γ Gs s x s' hL e D _ =>
       dfGS_collapse nex R γ Gs s x s' hL e D.1 D.2 (H.collapse nex R γ Gs s x s' hL e D))
