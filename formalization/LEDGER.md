@@ -1935,6 +1935,20 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFStepOpen.simple` PROVED; THE FAMILY IS `DFG ∧ DFSide ∧ DFBare` (track DF3, 2026-12-09 day, Fable;
+  `reports-2026-12-09/track-DF3.md`; 3564f99d .. a07604d8).  New clauses (`Ska/DFEndBare.lean`): `DFBare.bare` (an element
+  of the goal stack whose goal is `%done` has no rider) and `DFBare.soft0` (a goal stack none of whose goals has a target
+  has no soft entry); `gFam_DFBare`.  `simpleRun_of`: `SimpleRun` from the family, the field deleted.  Sub-premises of
+  the fields left proved and removed: `TailRun.soft0`, `JoinKid.done`, `LeafRun.axis`, `LeafRun.imm` (`tailRun_imm`), the
+  bombs' `TailRun` but `drop` at a `%next` goal (`tailRun_bomb`, `tailRun_bombNN`).  `joinLow_of_pre`: `JoinKid.low` from
+  the family before the park (for CALC-JOIN, which the calculus line has since made: a4a1628e).  FINDINGS: `tail` /
+  `tailBond` are not provable from the family as stated (the fields are over an arbitrary block; what the block reads
+  first and defines is known only at the calculus' about 25 call sites: a CALC-TAIL ask); `PickDrop` looks false as
+  stated at `[6 [1 0] a b]` at a goal with no register (not executed); `fork`'s `hok` is `SoftSt`'s entry clause and
+  wants the product with `DI × SoftSt` at the DF switches.  OPEN in `DFStepOpen`: `forl`, `sect`, `hop`, `kerf`,
+  `lazyShut`, `collapse`, `fork`, `join`, `tail`, `tailBond`, `leaf` (track DF4).  Axioms [propext, Classical.choice,
+  Quot.sound].
+
 - THE FAMILY `DFG` REWORKED: `ent` IS GONE FROM `DFStepOpen` (track DF2, 2026-12-09 day, Fable, with four helper
   subagents for the file-by-file repair; `reports-2026-12-09/track-DF2.md`; 307b1f31, 704cbf1f).  `DFOrph` asks its claim
   at every target of an UNMARKED element (ghost class `GMark`; `Pm` marks the pending element of `+fork` / `+fork-sure`
