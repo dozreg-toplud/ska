@@ -142,11 +142,13 @@ kind `runKH`, each field case by case: at `SoftNE` the steps of `kgNE`, at the p
 `+sect` (else the soft map is not empty at `+sect`, `softNE_sixHistH`), the cond fact by `diSectCond_at` from the
 run clause `RunCondAt runKH`, the body frame (`bodyKeepAt_runKH`) and `SectCnt`, the soft clause of the arm's start
 off `SoftSt` (`softAt_of`).  Track C14 (C9y 7.2 step 4): at the switch `Sm = true`, as `kuStepsGS_prod`: `SectCnt` is
-`sectCnt_at` from the run's count and `DISectDefs`; the soft map is empty there, so the req potential `reqPot` the
+`sectCnt_at` from the run's count; the soft map is empty there, so the req potential `reqPot` the
 count asks is `[]` (`mapPot_empty`) and the run's potential `fun _ => []` serves.  Track CU7: at the floor `Dl = some
-(keyDK fun _ => false)`, as `kuStepsGS_prod`. -/
+(keyDK fun _ => false)`, as `kuStepsGS_prod`; the definitions at `+sect` (`DISectDefs`, C14's premise `hdf`) are NO
+LONGER ASKED: the count above the floor gives them (`sectCnt_at`, CALC-TIE), and its source clause is vacuous at the
+empty soft map. -/
 theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (hrc : RunCondAt (S := S) (Map := Map) runKH) (hdf : DISectDefs (S := S) (Map := Map) Ck runKH)
+    (hrc : RunCondAt (S := S) (Map := Map) runKH)
     (hrst : DIRst (S := S) Ck) (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
     KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH (Sm := true)
       (Dl := some (keyDK fun _ => false)) :=
@@ -217,12 +219,14 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
         show GXD Dm s.g (reqPot s.soft ++ _)
         rw [Classical.not_not.mp hne, show reqPot (HoonMap.empty : Map SoftCall) = ([] : List Nat) from mapPot_empty _]
         exact gx
+      have hsrc : ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2 := fun k c hc => by
+        rw [Classical.not_not.mp hne, HoonMap.get_empty] at hc; cases hc
       exact Or.inr ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
             (diSectCond_at hrc bodyKeepAt_runKH runOKK_runKH runCntAt_runKH laz s0 nex0 nex1 l0 l1 th0 th1
               rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 (softAt_of d0.2) hhB e D.1
-              (sectCnt_at hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs hT s x s' c1 c0 d0.1 hh e D.1 gx')
-              (hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 hh e D.1).2.2.2)
+              (sectCnt_at (fun g y => Nat.le_add_right _ _) laz s0 nex0 nex1 th γ0 γ1 R γ Gs hT s d0.1 hsrc gx')
+              hsrc)
             runOKK_runKH) e D.1,
         softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D runOKK_runKH⟩)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf _ _ _ s y s1 n s' e0 e _ D =>
@@ -280,7 +284,7 @@ theorem di_luFin [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat ×
     (h2 : kerf nex g1 = some ((o, sub), g)) :
     DI [(CGoalL.next (ofSure ⟨Need.this sub, HoonSet.empty⟩) (jmp0 o), ([] : List (Lazy S)), γ)] (GenSf.ofGen g) := by
   have K := kur_runHAdd gFam_DISoftU Kd Mk dFam_keyDK (fun K => dAx_keyDK K) (fun K => kuSteps_keyDK K)
-    (fun K => kuStepsS (dAx_keyDK K)) env hr snd (fun _ => false) nm Option.none [] [] γ [] tieD_nil CGoalL.done []
+    (fun K => kuStepsS (dAx_keyDK K)) env hr snd (fun _ => false) nm Option.none [] [] γ [] (tieD_nil fun f e g y => by have := DLo.le (Df := keyDK) f e (fun _ => false) g y; simp only [addD]; omega) CGoalL.done []
     goalJ_done
   obtain ⟨l, -, c, hq, hi⟩ := K gen0 nex g1 trivial h1
   have g0 : GXD (addD (keyDK fun _ => false) []) (gen0 : Comp.Gen Map) ([] ++ []) := fun y => by
@@ -299,13 +303,12 @@ each `%6` arm's start.  What is left:
 * `rc`: the run clause of the branch runs (`RunCondAt` at `runKH`; OPEN, EXECUTED at every sub-run of the 346
   unary runs, track U6);
 * (track U9) no `bk`: the body frame of the branch runs (`BodyKeepAt` at `runKH`) is the theorem `bodyKeepAt_runKH`;
-* `cnt`: the definitions at `+sect` (`DISectDefs` at `runKH`; track C14: was `DISectCount`, whose membership and
-  uniqueness are now theorems of the run at `Sm = true`, `sectCnt_at`, as on the n-ary side; OPEN, EXECUTED at every
-  `+sect` of the 346 unary runs, track C14). -/
+* (track CU7) no `cnt`: the definitions at `+sect` (`DISectDefs` at `runKH`; track C14: was `DISectCount`) are a
+  theorem of the run's count above the floor of the definitions (`sectCnt_at`, CALC-TIE); the soft map is empty at
+  a `+sect` of the unary run, so the source clause is vacuous. -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
     Prop where
   rc : RunCondAt (S := S) (Map := Map) runKH
-  cnt : DISectDefs (S := S) (Map := Map) (CondCk (S := S)) runKH
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
 steps (`UnaryDIOpen`), through the unary product `DISoftU` (track C14). -/
@@ -313,7 +316,7 @@ theorem downPar_luFin [MapKeys Map] (hO : UnaryDIOpen S Map) {env : CallEnv} (hr
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map} {o sub : Nat} {g : Comp.Gen Map}
     (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) : Opt.DownPar g.blocks :=
-  downPar_of_downParV (di_luFin (kuStepsGS_DI hO.rc hO.cnt diRst_cond ckAny_cond) (gen0, CGoalL.done)
+  downPar_of_downParV (di_luFin (kuStepsGS_DI hO.rc diRst_cond ckAny_cond) (gen0, CGoalL.done)
     monoKeep_DISoftU hr h1 h2).dpv
 
 #check @DISoftU

@@ -82,6 +82,16 @@ theorem keepI_and {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GE
     KeepI π (AndI I1 I2 Gs) P ri m D X fun x => AndI I1 I2 (F x) :=
   keepI_both (fun s x s' p e i gx => h1 s x s' p e i.1 gx) h2
 
+/-- **`keepI_and` with the first's pre from the product** (track CU7): the first's field may ask a pre `P'` that
+the product before the step gives from the product's own pre (`+sect`'s `SqSel`: a state fact of the other factor). -/
+theorem keepI_andPre {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs : List (GEl S Γ)}
+    {F : α → List (GEl S Γ)} {P P' : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat}
+    {X : σ → List Nat} (h1 : KeepI π (I1 Gs) P' ri m D X fun x => I1 (F x))
+    (hp : ∀ s, AndI I1 I2 Gs s → P s → P' s)
+    (h2 : KeepI π (AndI I1 I2 Gs) P ri m D X fun x => ThenI I1 I2 (F x)) :
+    KeepI π (AndI I1 I2 Gs) P ri m D X fun x => AndI I1 I2 (F x) :=
+  keepI_both (fun s x s' p e i gx => h1 s x s' (hp s i p) e i.1 gx) h2
+
 /-- **A field of the second that does not read the first.** -/
 theorem keepI_rel {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs : List (GEl S Γ)}
     {F : α → List (GEl S Γ)} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {D : Comp.Gen Map → Nat → Nat}
@@ -118,6 +128,7 @@ theorem KUStepsIS.and {I1 I2 : GenSf Map → Prop} {Rq Rq' : Map SoftCall → Li
 #check @keepI_both
 #print axioms keepI_both
 #check @keepI_and
+#check @keepI_andPre
 #check @keepI_rel
 #check @keepI_then
 #check @KUStepsIS.and

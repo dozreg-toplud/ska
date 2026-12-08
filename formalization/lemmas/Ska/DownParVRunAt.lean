@@ -345,7 +345,7 @@ holds: a register of a rider of an outer `%pick` goal (a `%6` on a `%pick` goal 
 `[[6 [6 x [5 [6 a b c] w] r] b' c'] d]`: 192 of 256 runs); a register may now sit at two labels both below
 the arm's start `s0.g.bo` (EXECUTED, bit `8192`, nothing fails), which `sectCondOK_of_site` reads against sites
 the branches made.  Track C13: the n-ary side no longer asks it: the product runs at `Sm = true` and `reqPot`, where the
-membership and the uniqueness are theorems (`sectCnt_at`) and only `DISectDefs` is asked; the unary side (`runKH`,
+membership and the uniqueness are theorems (`sectCnt_at`; track CU7: with no premise, `DISectDefs` is gone); the unary side (`runKH`,
 `UnaryRunDI.lean`) still asks it. -/
 def DISectCount [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop)
     (Rk : SixRunK S Map := runLCS2) : Prop :=
@@ -374,7 +374,7 @@ their post (`hR`, by default `runOKK_runLCS2`).  Track CU2: with the orphan alte
 count (`hcn`, `RunCntAt`: an orphan branch 1 left stays one through branch 0's run), `DI` at the two branch starts
 (the history's fact `SectB DI`, CU1's CALC-O51: the stack below a branch run and the other branch's tree are below
 its start's `re`, so a register the run made is none of theirs), and no req's source register among its own need's
-registers (`hsrc`, `DISectDefs`' last clause: a req need's register is one of `reqPot`). -/
+registers (`hsrc`, the clause `SrcOut` of `MI`: a req need's register is one of `reqPot`, `softV_reqPot`). -/
 theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
     (hrc : RunCondAt (S := S) (Map := Map) Rk) (hbk : BodyKeepAt (S := S) (Map := Map) Rk) (hR : RunOKK Rk)
     (hcn : RunCntAt (S := S) (Map := Map) Rk)
@@ -497,8 +497,9 @@ soft map's req registers (`reqPot`, the product's potential) and the two branch 
 stack and of the soft map, each once, so a virtual parameter sits at one place of the stack (a SLOT: an entry of a
 tree, the root of a rider at its goal's targets, a req need of a soft call at its head); a slot's labels are one, or
 the two targets of a `%pick` goal below the arm, which `DI` at the arm's start puts below its `bo` (`ElOK`).  What
-the count cannot see is `DISectDefs`: the definitions unique and below `re`, no virtual parameter defined (C9z's test 0
-(a), EXECUTED), and no req's source register among its own need's registers (`reqPot` drops the source). -/
+the count at `noD` cannot see is the definitions unique and below `re` and no virtual parameter defined (C9z's test 0
+(a), EXECUTED; track CU7: the count above the floor `defD` sees them, `gxd_tieF` and `du_of_gxd`), and no req's source
+register among its own need's registers (`reqPot` drops the source; `MI.out` carries it). -/
 
 /-- **The slots of a stack element**: each entry of the goal's tree at its label, each rider's root at the goal's
 targets and its entries at their labels; the registers of each. -/
@@ -606,16 +607,18 @@ theorem elSlots_lab {Γ : Type} {e : GEl S Γ} {B : Nat} (hp : ∀ y n, e.1 = CG
       | done => exact Or.inl fun a ha => absurd ha List.not_mem_nil
     · obtain ⟨q, -, rfl⟩ := List.mem_map.mp hp'; exact Or.inl (one _ _ rfl)
 
-/-- **`SectCnt` from the run's count** (track C13): the definitions (`du`, `dlt`, none at a virtual parameter), no
-req's source among its need's registers, and the potential at most one (`GXl`) of a list `L` that counts every
-slot's registers; a `%pick` goal of the stack has its targets below `B`. -/
+/-- **`SectCnt` from the run's count** (track C13; track CU7: from the potential over the definitions alone): no
+req's source among its need's registers, and the potential at most one over the definitions (`GXD defD`) of a list
+`L` that counts every slot's registers: the definitions are unique and below `re`, and no register of `L` (so no
+virtual parameter) is defined (`du_of_gxd`); a `%pick` goal of the stack has its targets below `B`. -/
 theorem sectCnt_of_slots [MapKeys Map] {Γ : Type} {g : Comp.Gen Map} {sf : Map SoftCall} {St : List (GEl S Γ)}
-    {L : List Nat} {B : Nat} (du : DefUniq g.blocks) (dlt : ∀ y, Defd g.blocks y → y < g.re)
-    (hd : ∀ z r, r ∈ softV sf z ++ elsV St z → ¬ Defd g.blocks r)
-    (hsrc : ∀ k c, HoonMap.get sf k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2) (gx : GXl g.re L)
+    {L : List Nat} {B : Nat}
+    (hsrc : ∀ k c, HoonMap.get sf k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2) (gxd : GXD defD g L)
     (hL : ∀ r, ((softSlots sf ++ St.flatMap elSlots).flatMap Prod.snd).count r ≤ L.count r)
     (hpk : ∀ e ∈ St, ∀ y n, e.1 = CGoalL.pick y n → y.there < B ∧ n.there < B) :
     SectCnt g (fun z => softV sf z ++ elsV St z) B := by
+  obtain ⟨du, dlt, hdL⟩ := du_of_gxd gxd
+  have gx : GXl g.re L := gxl_of_gxd gxd
   have slot : ∀ z r, r ∈ softV sf z ++ elsV St z → ∃ p ∈ softSlots sf ++ St.flatMap elSlots, z ∈ p.1 ∧ r ∈ p.2 ∧
       ((∀ a ∈ p.1, ∀ a' ∈ p.1, a = a') ∨ ∀ a ∈ p.1, a < B) := fun z r h => by
     rcases List.mem_append.mp h with h | h
@@ -634,7 +637,7 @@ theorem sectCnt_of_slots [MapKeys Map] {Γ : Type} {g : Comp.Gen Map} {sf : Map 
     obtain ⟨p, hp, -, hr, -⟩ := slot z r h
     have := List.count_pos_iff.mpr (List.mem_flatMap.mpr ⟨p, hp, hr⟩)
     exact List.count_pos_iff.mp (Nat.lt_of_lt_of_le this (hL r))
-  refine ⟨du, dlt, fun z r h => ⟨gx.2 r (inL z r h), hd z r h⟩, fun z z' r h h' => ?_⟩
+  refine ⟨du, dlt, fun z r h => ⟨gx.2 r (inL z r h), hdL r (inL z r h)⟩, fun z z' r h h' => ?_⟩
   obtain ⟨p, hp, hz, hr, hl⟩ := slot z r h
   obtain ⟨p', hp', hz', hr', -⟩ := slot z' r h'
   have hc : ((softSlots sf ++ St.flatMap elSlots).flatMap Prod.snd).count r ≤ 1 :=
@@ -644,47 +647,24 @@ theorem sectCnt_of_slots [MapKeys Map] {Γ : Type} {g : Comp.Gen Map} {sf : Map 
   · exact Or.inl (hl z hz z' hz')
   · exact Or.inr ⟨hl z hz, hl z' hz'⟩
 
-/-- **The definitions at `+sect`** (OPEN, track C13; what the run's count `gxd_tieD` cannot see of `DISectCount`): at
-every `+sect` as in `DISectCount` (no premise on the branch ends), the definitions of the blocks unique and below
-`re` (`DefUniq`: the count at `defD`, which the product runs without: it runs at `noD`), no virtual parameter of the
-stack or of the soft map defined in a block (EXECUTED: C9z's test 0 (a), at every `+sect` of 346 unary, 512 `enumC`
-and 897 n-ary runs), and no req need of a soft call holding its source register (`reqPot` drops it).  Track C14: ALL
-FOUR clauses EXECUTED at every `+sect` (`scratch-2026-12-07/track-c9/c14/SCD.lean`, a hook before `sect` on
-`checks/Ska/SectCountRun.lean`'s harness: `DefUniq` as `DefSite` reads it, every definition below `re`, the soft
-clause, no virtual parameter defined): nothing fails on the 346 unary runs (28 reach a `+sect`), the 512 `enumC` runs
-(all reach one) and the 897 n-ary runs whole (560 reach one; at 0 + 58 + 12 + 8 + 198 of them the soft map holds a
-req need there, never on the unary side or in `enumC`). -/
-def DISectDefs [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop)
-    (Rk : SixRunK S Map := runLCS2) : Prop :=
-  ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
-    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
-    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
-    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
-    DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
-      DefUniq s.g.blocks ∧ (∀ y, Defd s.g.blocks y → y < s.g.re) ∧
-      (∀ z r, r ∈ softV s.soft z ++
-        elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z →
-        ¬ Defd s.g.blocks r) ∧
-      ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2
-
-/-- **`SectCnt` at a `+sect` of the run at `Sm = true`** (track C13): `DISectDefs` there, the count the field receives
-at a measure `D` that ties the stack below the arm (`gxd_tieD`) with the req potential, and the `%pick` goals below
-the arm fitting at its start (`ElOK` of `DI` at `s0`). -/
-theorem sectCnt_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
-    (hdf : DISectDefs (S := S) (Map := Map) Ck Rk)
-    (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
-    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-    {D : Comp.Gen Map → Nat → Nat} (hT : TieD true R Gs D) (s : GenSf Map) x s'
-    (c1 : Ck γ1 (CGoalL.next l1 th1) cb) (c0 : Ck γ0 (CGoalL.next l0 th0) cw) (d0 : DI ((CGoalL.next laz th, R, γ) :: Gs) s0)
-    (hh : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk)
-    (e : liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s'))
-    (Dst : DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
+/-- **`SectCnt` at a `+sect` of the run at `Sm = true`** (track C13; track CU7: with NO premise on the definitions,
+`DISectDefs` is gone): the count the field receives at a measure `D` that ties the stack below the arm ABOVE a floor
+`f` that counts the definitions (CALC-TIE, `gxd_tieF`: the potential over `f`, so over `defD`, of the stack's
+registers with the req potential and the two branch results), no req's source register among its own need's
+registers (`hsrc`: `reqPot` drops the source, so the count cannot see it; the n-ary product reads it from `MI.out`,
+the unary side from the empty soft map), and the `%pick` goals below the arm fitting at its start (`ElOK` of `DI` at
+`s0`).  What `DISectDefs` asked (track C13: the definitions unique and below `re`, no virtual parameter of the stack
+or of the soft map defined, the source clause; EXECUTED by C9z, C14 and, the source clause after every step, by
+CU7) is now `du_of_gxd` of that potential and `hsrc`. -/
+theorem sectCnt_at [MapKeys Map] {Γ : Type} {f : Comp.Gen Map → Nat → Nat} (hfl : ∀ g y, defD g y ≤ f g y)
+    (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) {D : Comp.Gen Map → Nat → Nat} (hT : TieD (some f) true R Gs D) (s : GenSf Map)
+    (d0 : DI ((CGoalL.next laz th, R, γ) :: Gs) s0)
+    (hsrc : ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2)
     (gx : GXD D s.g (softX reqPot s ++ (sarR nex0.laz ++ sarR nex1.laz))) :
     SectCnt s.g (fun z => softV s.soft z ++
       elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z) s0.g.bo := by
-  obtain ⟨du, dlt, hd, hsrc⟩ := hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e Dst
-  refine sectCnt_of_slots du dlt hd hsrc (gxl_of_gxd (gxd_tieD hT gx)) (fun r => ?_) ?_
+  refine sectCnt_of_slots hsrc (gxd_floor hfl (gxd_tieF hT gx) fun _ => Nat.le_refl _) (fun r => ?_) ?_
   · have hb : sarR (ofSure (Sure.bunt : Sure S)) = [] := by rw [sarR_ofSure]; rfl
     simp only [List.flatMap_append, softSlots_snd, stSlots_snd, elSlots_snd, List.flatMap_cons, NextL.goal, sarG_next, hb,
       List.flatMap_nil, List.append_nil, List.nil_append, List.count_append, stackRegs, softX]
@@ -814,7 +794,6 @@ theorem runEndDPV_cond [MapKeys Map] (γ0 : Comp.Gen Map) (hsect : DISectF (S :=
 #check @softV_slot
 #check @elSlots_lab
 #check @sectCnt_of_slots
-#check @DISectDefs
 #check @sectCnt_at
 #print axioms sectCnt_at
 

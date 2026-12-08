@@ -68,14 +68,6 @@ structure DIFam {Γ : Type} (I : List (GEl S Γ) → GenSf Map → Prop) (γ : �
 theorem diFam_DI {Γ : Type} (γ : Γ) : DIFam (S := S) (Map := Map) DI γ :=
   ⟨gFam_DI, fun _ _ h => h, di_gen0 γ⟩
 
-/-- **The stack tie of the empty stack** (track C13): `stackRegs [] []` is empty, so every measure ties it, at both
-switches (the run's top, `kurs_runCn` at `R = Gs = []`). -/
-theorem tieD_nil {Γ : Type} {Sm : Bool} {D : Comp.Gen Map → Nat → Nat} :
-    TieD (S := S) Sm ([] : List (Lazy S)) ([] : List (GEl S Γ)) D := by
-  cases Sm
-  · trivial
-  · intro g y; simp [stackRegs]
-
 /-- **The family at the end of the run** from `gen0` with the goal `%done` (track C9t; `di_runEnd` is its `DI`,
 `meanRunEnd_of` its `MI`): `kurs_run` at a family `I` with its start (`DIFam`) from a bundle of the steps at `I`;
 the stack is the result's goal at the start's ghost.  Track C13: at every potential `Rq` of the soft map that the
@@ -91,7 +83,7 @@ theorem fam_runEnd [MapKeys Map] {Γ : Type} {I : List (GEl S Γ) → GenSf Map 
     (h : runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1)) :
     I [(nex.goal, ([] : List (Lazy S)), γ)] g1 :=
   (kurs_runCn dFam_keyDK (fun K => dAx_keyDK K) (fun K => kuSteps_keyDK K) (fun K => kuStepsS (dAx_keyDK K))
-    F.fam cnOK_true Kd env snd (fun _ => false) nm Option.none trivial [] [] γ [] tieD_nil CGoalL.done [] goalJ_done _
+    F.fam cnOK_true Kd env snd (fun _ => false) nm Option.none trivial [] [] γ [] (tieD_nil fun f e g y => by have := DLo.le (Df := keyDK) f e (fun _ => false) g y; simp only [addD]; omega) CGoalL.done [] goalJ_done _
     nex g1 trivial h).2.2.2.2 F.start (by
       show GXD _ gen0 (Rq HoonMap.empty ++ [])
       rw [h0]; exact fun y => by have := gxd_keyDK_gen0 (Map := Map) y; simpa [addD] using this)
@@ -161,7 +153,6 @@ theorem runEndDPV_ofEnd {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
 #check @di_gen0
 #check @DIFam
 #check @diFam_DI
-#check @tieD_nil
 #check @fam_runEnd
 #check @di_runEnd
 #check @CoerceSoftV

@@ -116,7 +116,7 @@ report of track G1c (section 7) lists, per field, what C8 (`RunEndDPV`) and O49 
 with.  Track U4: at any run kind `Rk` of the `%6` branches (`SixHist`; `runLCS2` on the n-ary side, the
 whole-subject run on the unary side).  Track C9z: the switch `Sm` (implicit, fixed by the expected type; `false`
 at every caller so far, where `hsect` is the old premise): at `true` `hsect` also receives the measure `D`, the stack
-tie `TieD true R Gs D` and `GXD D` of the run's potential `softX Rq` and the two trees (the field's form at `true`,
+tie `TieD Dl true R Gs D` and `GXD D` of the run's potential `softX Rq` and the two trees (the field's form at `true`,
 `KUStepsGS.sectK`).  Track C16 (O51w 3): `hsame` at any class `C` that the bundle's class gives (`hC`; by default `NCR`,
 `NCRh.ncr`, as before); at the switch `Ns = true` (implicit, fixed by the expected type) the bundle's class is the run's own
 steps (`SameStep`), so `hsame` may be at O51w's `NeuDF` (`dfGS_sameS`), `hC` from `SameStep m → NeuDF m` (the six
@@ -134,7 +134,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     {Ns : Bool} {C : ∀ α : Type, CM Map α → Prop}
     {Pd : Option (Γ → Nat → Γ)} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)}
     {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Oh : Option (Γ → List Nat → Γ)}
-    {Dl : Option (Comp.Gen Map → Nat → Nat)}
+    {Dl : Option (Comp.Gen Map → Nat → Nat)} {Sq : Option (GenSf Map → Prop)}
     (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq C False Nw)
     (hforl : ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S)
       (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th → (∀ q y n, getJmps (tst q y n) = [y, n]) →
@@ -200,15 +200,15 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     (hsect : SmSel Sm (∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
       (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
       Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → PdStart Pd DI (CGoalL.next laz th) R γ Gs s0 →
-      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq DI l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs)) →
+      SqSel Sq s (SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq DI l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) →
       liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
       DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, pmG Pm γ) :: Gs) s →
       DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s')
       (∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
       (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-      (D : Comp.Gen Map → Nat → Nat), TieD true R Gs D → DlSel Dl D (∀ (s : GenSf Map) x s',
+      (D : Comp.Gen Map → Nat → Nat), TieD Dl true R Gs D → DlSel Dl D (∀ (s : GenSf Map) x s',
       Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → PdStart Pd DI (CGoalL.next laz th) R γ Gs s0 →
-      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq DI l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs)) →
+      SqSel Sq s (SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some (SectBD Dl Rq DI l0 l1 th0 th1 nex1 γ0 γ1 th R (pmG Pm γ) Gs))) →
       liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
       DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, pmG Pm γ) :: Gs) s →
       GXD D s.g (softX Rq s ++ (sarR nex0.laz ++ sarR nex1.laz)) →
@@ -320,7 +320,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       DI ((CGoalL.next (ofSure (lazyReg arg)) (jmp0 o'), R, γ) :: Gs) s') := by exact trivial)
     (hohOff : OhOn Oh (∀ (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (l : List Nat) (s : GenSf Map),
       DI ((G, R, ohG Oh γ l) :: Gs) s → DI ((G, R, γ) :: Gs) s) := by exact trivial) :
-    KUStepsGS S Map DI Rq Ck True Rk Nw true Pd Sm Op Hg (Dl := Dl) (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Oh := Oh) where
+    KUStepsGS S Map DI Rq Ck True Rk Nw true Pd Sm Op Hg (Dl := Dl) (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Oh := Oh) (Sq := Sq) where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
   tail b sur rs G R γ Gs ri hb hj _ := by
@@ -364,9 +364,9 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 d0 := by
     cases Sm
     · exact fun s x s' p e i _ =>
-        hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 (p trivial) e i
+        hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 (p.imp fun h => h trivial) e i
     · exact fun D hT => (hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs D hT).imp
-        fun h s x s' p e i gx => h s x s' c1 c0 d0 (p trivial) e i gx
+        fun h s x s' p e i gx => h s x s' c1 c0 d0 (p.imp fun h => h trivial) e i gx
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 _ := hhopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6
   park := hpark
   pastFork cod laz nom G R γ Gs := fun s x s' _ e i _ => hpastFork cod laz nom G R γ Gs s x s' e i
