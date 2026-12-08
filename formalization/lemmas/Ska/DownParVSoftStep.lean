@@ -458,6 +458,7 @@ theorem softSt_sect {Γ : Type} {Rk : SixRunK S Map} (laz : Lazy S) (s0 : GenSf 
 
 #check @fr_bot
 #check @softSt_sect
+#print axioms softSt_sect
 #check @SoftSt.as
 #check @softSt_ask
 #check @elEnt_top

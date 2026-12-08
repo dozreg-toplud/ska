@@ -1336,6 +1336,7 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
 #check @KUStepsGS.softBondK
 #check @getJmps_jumpOpR
 #check @nc_needOrdAllocRegs
+#print axioms nc_needOrdAllocRegs
 #check @nc_runLC_n0
 #check @nc_runLC_n1
 #print axioms kurs_run
