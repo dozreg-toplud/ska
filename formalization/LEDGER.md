@@ -1879,6 +1879,70 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- C9n AND O51i STOPPED AT THE WRAP-UP WITH NO COMMIT (reports `reports-2026-12-08/track-C9n.md`, `track-O51i.md`).
+  C9n's FINDING (argued from the Hoon and the model, not yet in Lean): no pre at `+soft-new` alone keeps `SoftSt`: on
+  the kind-0 call path `+soft-new` sets head = last = plain = `o`, and `SoftEnt.last` asks the block at `o` (the call
+  block, hopping to kerf's `out` < `o`) to hop to `o`, so `SoftI` is false between `+soft-new` and `+soft-bond`
+  whatever the pre; the `softBond` field (pre True) is false at the product too; `meanBond`'s kind-2 entry needs
+  `epil ∉ PL`.  PROPOSED: one combined calculus step (emit, `+soft-new`, `+soft-bond`) behind a trailing `Nw : Bool
+  := false` switch (`NewReq Nw c`, `NewOk Nw`, a `tailBond` field carrying `kin ∈ {0,1}`), non-breaking if one
+  elaboration point holds (to check in a scratch file first).  O51i: the soft-ask frame designed (`SoftGrow`), not
+  started.
+- `hmede` A THEOREM; THE ASK GATES CHECKED (track W28t, 2026-12-08, continuation of W28s,
+  `reports-2026-12-08/track-W28t.md`; 0fe36e33 .. a7d848c5; wrap-up stop).  W28s's worry was unfounded: a kept `%mean`
+  root sits on a pure path of the need (every sibling `none`), so `+mede`'s loop reaches it before any other ask and
+  `MW` holds between any two steps.  `Ska/MeanRunAsk.lean`: `MedeP`, `mw_crashInl`, `mw_medeLoop`, `kcsMW_medeGate`,
+  `mo_mede`, `MW.root` (`kuStepsGS_DMO` loses `hmede`); `mw_ask`, `mw_softAsk` take the root clause at the current
+  state; `mi_drop` loses an unused premise.  EXECUTED (`checks/Ska/RawStRunCheck.lean` ask gates `AskG`,
+  `checks/Ska/MeanRunCheck.lean`, 82 s): `hbond`, `hcolT`, `MI.tie` / `SrcOut` after every step of `+mede`'s loop,
+  nothing fails on the 396 witness runs and the corpus; `hshutT`'s gated site is never reached.  `kuStepsGS_DMO` asks
+  `hintoQ`, `hfromQ`, `hbond`, `hcolT` (EXECUTED), `hshutT` (unreached), `hsoftBond`, `hmeanBond` (open; they need
+  "every stack entry label below `bo`", which `DI` does not give).  Axioms [propext, Classical.choice, Quot.sound].
+- `DirFragLabs`' JUMP CLAUSE PROVED FOR EVERY NOMM; THE PREMISE NARROWED TO THE LABELS' NODUP (track B16, 2026-12-08,
+  continuation of B15, `reports-2026-12-08/track-B16.md`; 468e9e9d .. b5aed0b8).  New `Ska/CompGenJump.lean` (beside
+  `RunOKGen`): `BoT` (`Raw.Trip` with `bo` growing; leaves from the `FB` body frames, `BoT.ofFB`), `JumpOver`,
+  `runJO_runLC` (every nomm of `runLC`, `%6` and every call kind, no class premise: goal labels below its jump give
+  result labels below; key step `boT_copyL`), `jump_not_label_done`; `rawNaryD_dirFrag` uses it.  `DirFragLabs` ends
+  in `((entries nex.laz).map Prod.fst).Nodup` (the jump dropped from the list: a theorem now).  EXECUTED
+  (`b16/TestNodup.lean`): 36,716 class nomms at `cxEnv` all apart; the relative clause "goal's labels apart => result's
+  apart" FAILS 6,144 of 201,696 runs, all at forked goals run by a `%10` whose `v` calls (parking), which `shapeOK` code
+  should never make: a proof must use `shapeOK`.  `rawNaryD_dirFrag` asks `DirFragDone` (no member), `TenShapeG7`
+  (member 12), `DirFragLabs` (nodup, 49), all C.  Axioms [propext, Classical.choice, Quot.sound].
+- THE THREE SOFT CONTRACT FIELDS FROM ONE RECORD OF LEAVES (track S2, 2026-12-08, continuation of S1,
+  `reports-2026-12-08/track-S2.md`; 81f825b2 .. c1793eb0; wrap-up stop).  New `Glue/SoftContractOpt.lean` (BESIDE the
+  top): `softOpt_contract` (the optimizer step), `softEntry_of`, `softField_of`, `softField_noTr`,
+  `softContract_of_leaves`, `softPess_of_leaves`, `softHinted_of_leaves` (each field's text word for word) from
+  `SoftOptLeaves`: `raw` (C: no class of `finishLFCS2`), `facts` (OPTFACTS), `br` (`TrimBr`, from the unproved `NoTr`;
+  false at 12 hinted straights), `entry` (`EntryOK` at every split).  EXECUTED (`tools/hoon/softrunreach.py`,
+  path-sensitive): the bad blocks of all 20 straights where static `ReadsIn` fails are UNREACHABLE (index 332: side 1
+  of `brz r82` with `r82 = r42` already 0); static `NoPoison` fails on 25 raw straights (332, 242 in `softContract`'s
+  scope; 502, 698, 747, 954 with no soft call, hint op or pessimization), each passing `~` on a feasible path only to
+  a parameter nothing reads, which `EntryOK` allows.  Open: PESSCOMP (a renaming simulation of `execEntry`, or a
+  gen-level `RawNaryD`), `NoTr`, the `--hint` softrun mode (written, not run).  Axioms [propext, Classical.choice,
+  Quot.sound].
+- `MidKeeps (RobustKids N)` FALSE WITH COPY DECISIONS TOO; AN EDGE-EXCLUSION CLAUSE EXECUTED (track O50j, 2026-12-08,
+  continuation of O50i, `reports-2026-12-08/track-O50j.md`; 9b9bbcb9; stop rule, no proof work).  Aim 1: the 4 JOINED
+  misses have no consumer; with a test of the lost register added (476 variants) 22 lost facts have one, 14 dead after
+  by the moved COPY kid, 8 NOT (live blocks reached another way): `MidKey` misses 8 times, `MidTestSide`'s decided case
+  false there.  COUNTEREXAMPLE (`checks/Ska/KidJoinedGuardWitness.lean`, `#guard`, 1.3 s): `witJG2` (13 blocks;
+  `TotInv`, `RubLoop`, the robust form raw and after the other two passes) loses the form at the first
+  `+remove-empty-middle` for 3 <= N <= 99: the pass joins both sides of the test at block 32, and the bad block 45
+  ends with two kept predecessors, both guarded sides of one COPY kid, which `Guard` (one dominating side) cannot
+  name; the model's `+alias` drops 45 before and after (the loop's reads unaffected).  `witJoinedGuard` (18 blocks)
+  likewise with two COPY kids.  EXECUTED: the COPY guard as an EDGE exclusion (a third clause of `ExN`) keeps both
+  witnesses, changes no verdict on 2,924 witness and 13,415 random maps (its 336 extra edges all dropped by `+alias`),
+  and `MidKey` then misses 0 of 5,175 edges; the corpus run is NOT done (stopped at 5 of 73 at the wrap-up).
+  COORDINATOR'S DECISION: take the edge-exclusion route (proof route, below the top), corpus run first.
+- THE `+sect` RUN FACTS TESTED ON BOTH SIDES; `RunCond` FALSE, `RunCondV` (track U6, 2026-12-08, continuation of U5,
+  `reports-2026-12-08/track-U6.md`; 28438e59 .. e9ae6d9d).  EXECUTED (new `checks/Ska/SectCountCheck.lean`, 42 s, the
+  calculus' goal stack; 346 unary runs, 897 n-ary runs = registered corpus + 396 `MeanForkCheck` witnesses): unary
+  `RunCondAt`, `BodyKeepAt`, `DISectCount` hold (`DISectCond` vacuously: no unary `+sect` threads a definition);
+  n-ary `BodyKeepAt`, `DISectCount`, `DISectCond` hold; C4's `RunCond` as a run fact of `runLCS2` is FALSE at 24
+  witnesses (index 100: a branch run reads, through a proxy, its own result tree's root, defined by no block yet).
+  `RunCondAt` restated over `RunCondV` (also a register of the result tree at a new label nothing reaches), true at
+  every sub-run; new `Ska/SectRunCond.lean`: `condSite_of_runsV` (C9m's `condSite_of_runs` its special case: to
+  become an instance).  `DISectCount`'s drop half is gone (`DI` carries `RG.drop`); the rest needs the `sect` field
+  at the run's measure (calculus).  Axioms [propext, Classical.choice, Quot.sound].
 - `NskEndC` AT THE HINTED RUN A THEOREM; `TopKerfA` / `NoPoison` FALSE AT A `%6` NOMM (track H4, 2026-12-08,
   continuation of H3, `reports-2026-12-08/track-H4.md`; ed270aa3 .. afc479dd).  `ks_runLCH` (`runLCH env snd true`
   keeps any frame invariant on every nomm, the `%6` and hint branches, `ks_sect`; `ks_runLCM` its instance);
