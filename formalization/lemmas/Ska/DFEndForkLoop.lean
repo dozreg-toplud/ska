@@ -10,6 +10,12 @@ two `+copy-tag`, the nested loop at the entry's sure need (its `+fork-sure` at l
 * `dfGS_proxy`: `+proxy` is a neutral step (`dfG_neutral` with nothing in front, the one new key fresh and
   no key before), at any stack.  The keys' pseudo-definitions (`keysTo`) grow by the fresh key only
   (`keysTo_grow`), so the order of `HoonMapKeys.keys` after `put` does not matter.
+* `dfGS_iso`: blocks put in an ISOLATED zone `U` (no jump into `U` from off `U`, none out of `U` from its new
+  blocks; no target, no soft label in `U`), the stack growing by fresh registers at `U`: no path from a target
+  enters `U`, so liveness, paths, entries and soft regions from the targets are the old ones.  Its instances:
+  `dfGS_forkSureAt` (the nested `+fork-sure` at the reserved `o0`, `o1` and its target `o`, which no block
+  jumps to: the zone `o0, o1, bo, o`) and `dfGS_brz` (the `%brz` at a fresh `i1` into an isolated zone
+  `k0, k1, bj, o2`: the island `PC i1 k0 k1 bj o2` is then isolated, `dfGS_island`'s `hbw`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -188,8 +194,9 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
     (hlab : LabLt s'.g) (hjmp : JmpLt s'.g) (hUb : ∀ x, U x → x < s'.g.bo)
     (hUt : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ¬ U t)
     (hUs : ∀ o c, HoonMap.get s.soft o = some c → ¬ U o ∧ ¬ U c.head ∧ ¬ U c.last ∧ ¬ U c.plain)
-    (hment : ∀ x b z, U x → HoonMap.get s'.g.blocks x = some b → BlockRF b z ∨ z ∈ blockDefs b → z < s'.g.re)
-    (hdef : ∀ x b d, U x → HoonMap.get s'.g.blocks x = some b → d ∈ blockDefs b →
+    (hment : ∀ x b z, U x → HoonMap.get s'.g.blocks x = some b → HoonMap.get s.g.blocks x ≠ some b →
+      BlockRF b z ∨ z ∈ blockDefs b → z < s'.g.re)
+    (hdef : ∀ x b d, U x → HoonMap.get s'.g.blocks x = some b → HoonMap.get s.g.blocks x ≠ some b → d ∈ blockDefs b →
       (∃ y, d ∈ elsV Gs y) ∨ s.g.re ≤ d)
     (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
     (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (U x ∧ s.g.re ≤ q ∧ q < s'.g.re))
@@ -215,13 +222,13 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
     obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb1
     rw [blockDefs_renBlob] at hm
     obtain ⟨d, hd, rfl⟩ := List.mem_map.mp hm
-    by_cases hU : U o
-    · have hdd := hdef o b0 d hU hb0 hd
+    by_cases hold : HoonMap.get s.g.blocks o = some b0
+    · rw [hcd]; exact Or.inl (defd_unpM_of (defd_iff.mpr ⟨o, b0, hold, hd⟩))
+    · have hU : U o := Classical.byContradiction fun hU => hold (by rw [← hsame o hU]; exact hb0)
+      have hdd := hdef o b0 d hU hb0 hold hd
       have hud : unproxy g'.cond d = d := by
         rw [hcd]; exact D.unp d (hdd.elim (fun ⟨x, hx⟩ => Or.inr ⟨x, Or.inl hx⟩) Or.inl)
-      rw [hud]; exact Or.inr ⟨hdd, hment o b0 d hU hb0 (Or.inr hd)⟩
-    · rw [hsame o hU] at hb0
-      rw [hcd]; exact Or.inl (defd_unpM_of (defd_iff.mpr ⟨o, b0, hb0, hd⟩))
+      rw [hud]; exact Or.inr ⟨hdd, hment o b0 d hU hb0 hold (Or.inr hd)⟩
   -- the orphan part
   have orph : DFOrph Gs' ⟨g', s.soft⟩ := by
     intro bl' hp' e he t ht hen z hl
@@ -314,21 +321,299 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
         obtain ⟨a1, a2, a3⟩ := St.soft o c hc
         exact ⟨Nat.lt_of_lt_of_le a1 hbo, Nat.lt_of_lt_of_le a2 hbo, Nat.lt_of_lt_of_le a3 hbo⟩
       ment := fun x b z hb h => by
-        by_cases hU : U x
-        · have hv : vOpsL id ((softCalls s.soft).map Prod.snd) x = [] :=
+        by_cases hold : HoonMap.get s.g.blocks x = some b
+        · exact Nat.lt_of_lt_of_le (St.ment x b z hold h) hre
+        · have hU : U x := Classical.byContradiction fun hU => hold (by rw [← hsame x hU]; exact hb)
+          have hv : vOpsL id ((softCalls s.soft).map Prod.snd) x = [] :=
             vOpsL_nohead fun o c hc e => (hUs o c hc).2.1 (by rw [e]; exact hU)
           rw [hv] at h
           have hpb : post [] b = b := by cases b; simp [post]
           rw [hpb] at h
-          exact hment x b z hU hb h
-        · rw [hsame x hU] at hb
-          exact Nat.lt_of_lt_of_le (St.ment x b z hb h) hre
+          exact hment x b z hU hb hold h
       cond := fun r w l h => by
         dsimp only at h; rw [hcd] at h
         exact Nat.lt_of_lt_of_le (St.cond r w l h) hre
       head := fun o c hc => by
         obtain ⟨b, hb, hf⟩ := St.head o c hc
         exact ⟨b, by rw [hsame _ (hUs o c hc).2.1]; exact hb, hf⟩ }
+
+/-! ## The nested `+fork-sure` and the island's `%brz` -/
+
+/-- The blocks after `+fork-sure` with kids `o0`, `o1`: the join at `bo` (parameters `P`, a hop to `o`), the kids'
+hops to it passing `A0`, `A1`. -/
+def fsBlocks (bl : Map Blob) (bo o o0 o1 : Nat) (P A0 A1 : List Nat) : Map Blob :=
+  HoonMap.put (HoonMap.put (HoonMap.put bl bo ⟨P, [], Termin.hop (jmp0 o)⟩) o0 ⟨[], [], Termin.hop ⟨A0.map some, bo⟩⟩) o1
+    ⟨[], [], Termin.hop ⟨A1.map some, bo⟩⟩
+
+/-- **`+fork-sure`'s whole state** (no drop) at any kids `o0`, `o1`: fresh registers for the two needs, the join at
+`bo` with the sure need's registers as parameters hopping to `o`, the kids hopping to it with their registers. -/
+theorem forkSure_gen {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Sure S × Sure S} (hd : g.drop = false)
+    (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) :
+    (∀ x, x ∈ flattenNeed p.1.ned ∨ x ∈ flattenNeed p.2.ned → g.re ≤ x ∧ x < g'.re) ∧ g.re ≤ g'.re ∧
+      g'.bo = g.bo + 1 ∧ g'.cond = g.cond ∧ g'.drop = g.drop ∧
+      g'.blocks = fsBlocks g.blocks g.bo o o0 o1 (flattenNeed sur.ned) (flattenNeed p.1.ned) (flattenNeed p.2.ned) := by
+  unfold forkSure at e
+  obtain ⟨⟨n0, n1⟩, gK, hK, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  unfold forkNeed at hK
+  obtain ⟨⟨m0, m1⟩, gN, hN, h⟩ := bind_some hK
+  obtain ⟨⟨k, eN⟩, -, -, -, -, -, r01⟩ := forkNeedGo_spec _ _ _ _ _ hN
+  subst eN
+  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply] at h
+  simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, Option.bind_some, pure_apply,
+    Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  refine ⟨fun x hx => r01 x (hx.imp (mem_flatten _ x).mp (mem_flatten _ x).mp), by simp, rfl, rfl, by rw [hd], rfl⟩
+
+/-- **`DFG` and `DFSide` through the nested `+fork-sure sur o o0 o1`** (track O51p) at labels `o`, `o0`, `o1`
+reserved below `bo` with no block, into which no block jumps, none a target or a soft label: the zone
+`o0, o1, bo, o` is isolated (`dfGS_iso`).  The join defines the sure need's registers, trees of the stack
+(`hP`: in `+fork`'s loop, the entry's own tree); the stack may grow by the kids' fresh registers at `o0`,
+`o1` (`W1`).  After it the zone is isolated in the new blocks (`iso`), for the island's `%brz`. -/
+theorem dfGS_forkSureAt [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map} {sur : Sure S}
+    {o o0 o1 : Nat} {p : Sure S × Sure S}
+    (e : liftS (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) s = some (p, s'))
+    (D : DFG Gs s) (St : DFSide Gs s)
+    (hb : ∀ x, x = o0 ∨ x = o1 ∨ x = o → HoonMap.get s.g.blocks x = Option.none ∧ x < s.g.bo)
+    (hnj : ∀ k b (j : Jmp), HoonMap.get s.g.blocks k = some b → j ∈ getJmps b.fin →
+      j.there ≠ o0 ∧ j.there ≠ o1 ∧ j.there ≠ o)
+    (hUt : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, t ≠ o0 ∧ t ≠ o1 ∧ t ≠ o)
+    (hUs : ∀ q c, HoonMap.get s.soft q = some c → ∀ x, x = q ∨ x = c.head ∨ x = c.last ∨ x = c.plain →
+      x ≠ o0 ∧ x ≠ o1 ∧ x ≠ o)
+    (hP : ∀ q ∈ flattenNeed sur.ned, ∃ y, q ∈ elsV Gs y)
+    (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
+    (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (x = o0 ∧ q ∈ flattenNeed p.1.ned) ∨
+      (x = o1 ∧ q ∈ flattenNeed p.2.ned))
+    (W2 : ∀ x q, x ≠ o0 → x ≠ o1 → x ≠ s.g.bo → x ≠ o → q ∈ elsV Gs x → q ∈ elsV Gs' x) :
+    DFG Gs' s' ∧ DFSide Gs' s' ∧
+      (∀ x, x ∈ flattenNeed p.1.ned ∨ x ∈ flattenNeed p.2.ned → s.g.re ≤ x ∧ x < s'.g.re) ∧
+      s.g.re ≤ s'.g.re ∧ s'.g.bo = s.g.bo + 1 ∧ s'.g.cond = s.g.cond ∧ s'.soft = s.soft ∧
+      s'.g.blocks = fsBlocks s.g.blocks s.g.bo o o0 o1 (flattenNeed sur.ned) (flattenNeed p.1.ned) (flattenNeed p.2.ned) ∧
+      ∀ k b (j : Jmp), HoonMap.get s'.g.blocks k = some b → j ∈ getJmps b.fin →
+        ((k = o0 ∨ k = o1 ∨ k = s.g.bo ∨ k = o) ↔ (j.there = o0 ∨ j.there = o1 ∨ j.there = s.g.bo ∨ j.there = o)) := by
+  obtain ⟨e', hsf⟩ := liftS_run e
+  obtain ⟨hfr, hre, hgbo, hgcd, hgdr, hbl0⟩ := forkSure_gen St.drop e'
+  let U : Nat → Prop := fun x => x = o0 ∨ x = o1 ∨ x = s.g.bo ∨ x = o
+  have hbo := (hb o (Or.inr (Or.inr rfl))).2
+  have hb0 := (hb o0 (Or.inl rfl))
+  have hb1 := (hb o1 (Or.inr (Or.inl rfl)))
+  have hbl := hbl0
+  simp only [fsBlocks] at hbl
+  -- the new blocks
+  have hcase : ∀ k b, HoonMap.get s'.g.blocks k = some b →
+      (¬ U k ∧ HoonMap.get s.g.blocks k = some b) ∨
+      (k = o1 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed p.2.ned).map some, s.g.bo⟩⟩) ∨
+      (k = o0 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed p.1.ned).map some, s.g.bo⟩⟩) ∨
+      (k = s.g.bo ∧ b = ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩) := fun k b hk => by
+    rw [hbl] at hk
+    rcases get_put_cases hk with ⟨rfl, rfl⟩ | ⟨h1, hk1⟩
+    · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+    rcases get_put_cases hk1 with ⟨rfl, rfl⟩ | ⟨h0, hk2⟩
+    · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+    rcases get_put_cases hk2 with ⟨rfl, rfl⟩ | ⟨hB, hk3⟩
+    · exact Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))
+    refine Or.inl ⟨fun hU => ?_, hk3⟩
+    rcases hU with e | e | e | e
+    · exact h0 e
+    · exact h1 e
+    · exact hB e
+    · rw [e, (hb o (Or.inr (Or.inr rfl))).1] at hk3; cases hk3
+  have hsame : ∀ k, ¬ U k → HoonMap.get s'.g.blocks k = HoonMap.get s.g.blocks k := fun k hk => by
+    rw [hbl, get_put_ne (fun e => hk (Or.inr (Or.inl e))), get_put_ne (fun e => hk (Or.inl e)),
+      get_put_ne (fun e => hk (Or.inr (Or.inr (Or.inl e))))]
+  have hiso : ∀ k b (j : Jmp), HoonMap.get s'.g.blocks k = some b → j ∈ getJmps b.fin → (U k ↔ U j.there) :=
+    fun k b j hk hj => by
+      rcases hcase k b hk with ⟨hU, hk⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · refine iff_of_false hU fun hj' => ?_
+        obtain ⟨n0, n1, n2⟩ := hnj k b j hk hj
+        have := St.jmp k b j hk hj
+        rcases hj' with h | h | h | h
+        · exact n0 h
+        · exact n1 h
+        · omega
+        · exact n2 h
+      all_goals
+        simp only [getJmps, List.mem_singleton] at hj; subst hj
+        exact iff_of_true (by simp [U]) (by simp [U, jmp0])
+  have hreS : s.g.re ≤ s'.g.re := hre
+  refine (fun h => ⟨h.1, h.2, hfr, hre, hgbo, hgcd, hsf, hbl0, hiso⟩) (dfGS_iso (U := U) D St hsf ?_ ?_ hreS ?_ hsame hiso ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    htg ?_ ?_)
+  · exact hgcd
+  · exact hgdr
+  · rw [hgbo]; exact Nat.le_succ _
+  · intro k b hk
+    rw [hgbo]
+    rcases hcase k b hk with ⟨-, hk⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
+    · exact Nat.lt_succ_of_lt (St.lab k b hk)
+    · exact Nat.lt_succ_of_lt hb1.2
+    · exact Nat.lt_succ_of_lt hb0.2
+    · exact Nat.lt_succ_self _
+  · intro k b j hk hj
+    show j.there < s'.g.bo
+    rw [hgbo]
+    rcases hcase k b hk with ⟨-, hk⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact Nat.lt_succ_of_lt (St.jmp k b j hk hj)
+    all_goals
+      simp only [getJmps, List.mem_singleton] at hj; subst hj
+      first | exact Nat.lt_succ_self _ | exact Nat.lt_succ_of_lt hbo
+  · intro x hx
+    show x < s'.g.bo
+    rw [hgbo]
+    rcases hx with rfl | rfl | rfl | rfl
+    · exact Nat.lt_succ_of_lt hb0.2
+    · exact Nat.lt_succ_of_lt hb1.2
+    · exact Nat.lt_succ_self _
+    · exact Nat.lt_succ_of_lt hbo
+  · intro e he t ht hU
+    obtain ⟨n0, n1, n2⟩ := hUt e he t ht
+    rcases hU with h | h | h | h
+    · exact n0 h
+    · exact n1 h
+    · have := St.tgt e he t ht; omega
+    · exact n2 h
+  · intro q c hc
+    have hlt := St.soft q c hc
+    have hh : c.head < s.g.bo := by
+      obtain ⟨b, hb', -⟩ := St.head q c hc
+      exact St.lab _ b hb'
+    have nU : ∀ x, x = q ∨ x = c.head ∨ x = c.last ∨ x = c.plain → x < s.g.bo → ¬ U x := fun x hx hxl hU => by
+      obtain ⟨n0, n1, n2⟩ := hUs q c hc x hx
+      rcases hU with h | h | h | h
+      · exact n0 h
+      · exact n1 h
+      · omega
+      · exact n2 h
+    exact ⟨nU q (Or.inl rfl) hlt.1, nU _ (Or.inr (Or.inl rfl)) hh, nU _ (Or.inr (Or.inr (Or.inl rfl))) hlt.2.1,
+      nU _ (Or.inr (Or.inr (Or.inr rfl))) hlt.2.2⟩
+  · intro x b z hU hb' hold h
+    rcases hcase x b hb' with ⟨hU', -⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact absurd hU hU'
+    · rcases h with h | h
+      · exact (hfr z (Or.inr (by simpa using blockRF_hopArgs h))).2
+      · simp [blockDefs_quiet] at h
+    · rcases h with h | h
+      · exact (hfr z (Or.inl (by simpa using blockRF_hopArgs h))).2
+      · simp [blockDefs_quiet] at h
+    · rcases h with h | h
+      · exact absurd h (by simp [BlockRF, OpsRF, defsOf, finRegs, jmpRegs, jmp0])
+      · have hz : z ∈ flattenNeed sur.ned := by simpa [blockDefs, defsOf] using h
+        obtain ⟨y, hy⟩ := hP z hz
+        exact Nat.lt_of_lt_of_le (St.vlt y z (Or.inr hy)) hre
+  · intro x b d hU hb' hold h
+    rcases hcase x b hb' with ⟨hU', -⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact absurd hU hU'
+    · simp [blockDefs_quiet] at h
+    · simp [blockDefs_quiet] at h
+    · exact Or.inl (hP d (by simpa [blockDefs, defsOf] using h))
+  · intro x q hq
+    rcases W1 x q hq with h | ⟨rfl, h⟩ | ⟨rfl, h⟩
+    · exact Or.inl h
+    · exact Or.inr ⟨Or.inl rfl, hfr q (Or.inl h)⟩
+    · exact Or.inr ⟨Or.inr (Or.inl rfl), hfr q (Or.inr h)⟩
+  · intro x q hU hq
+    exact W2 x q (fun e => hU (Or.inl e)) (fun e => hU (Or.inr (Or.inl e))) (fun e => hU (Or.inr (Or.inr (Or.inl e))))
+      (fun e => hU (Or.inr (Or.inr (Or.inr e)))) hq
+
+/-- The soft labels of `DFSide` are below `bo` (the head has a block). -/
+theorem DFSide.softLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (St : DFSide Gs s) {q : Nat} {c : SoftCall}
+    (hc : HoonMap.get s.soft q = some c) : ∀ x, x = q ∨ x = c.head ∨ x = c.last ∨ x = c.plain → x < s.g.bo := by
+  obtain ⟨a1, a2, a3⟩ := St.soft q c hc
+  obtain ⟨b, hb, -⟩ := St.head q c hc
+  have a4 := St.lab _ b hb
+  rintro x (rfl | rfl | rfl | rfl) <;> assumption
+
+/-- **`DFG` and `DFSide` through the island's `%brz` emit** (track O51p): the zone `k0, k1, bj, o2` below `bo`
+isolated in the old blocks (`hZ`; after `dfGS_forkSureAt` and the nested islands), none of it a target or a soft
+label, `py` below `re`: the `%brz` at the fresh label `i1` jumps into the zone, so the island `PC i1 k0 k1 bj o2`
+is isolated in the new blocks (`iso`, `dfGS_island`'s `hbw`). -/
+theorem dfGS_brz [MapKeys Map] {Γ : Type} {Gs : List (GEl S Γ)} {s s' : GenSf Map} {py k0 k1 bj o2 i1 : Nat}
+    (e : liftS (emit ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩ : CM Map Nat) s = some (i1, s'))
+    (D : DFG Gs s) (St : DFSide Gs s)
+    (hZ : ∀ k b (j : Jmp), HoonMap.get s.g.blocks k = some b → j ∈ getJmps b.fin →
+      ((k = k0 ∨ k = k1 ∨ k = bj ∨ k = o2) ↔ (j.there = k0 ∨ j.there = k1 ∨ j.there = bj ∨ j.there = o2)))
+    (hZb : ∀ x, x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2 → x < s.g.bo)
+    (hUt : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ¬ (t = k0 ∨ t = k1 ∨ t = bj ∨ t = o2))
+    (hUs : ∀ q c, HoonMap.get s.soft q = some c → ∀ x, x = q ∨ x = c.head ∨ x = c.last ∨ x = c.plain →
+      ¬ (x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2))
+    (hpy : py < s.g.re) :
+    DFG Gs s' ∧ DFSide Gs s' ∧ i1 = s.g.bo ∧ s'.g.bo = s.g.bo + 1 ∧ s'.g.re = s.g.re ∧ s'.g.cond = s.g.cond ∧
+      s'.soft = s.soft ∧ s'.g.blocks = HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩ ∧
+      ∀ k b (j : Jmp), HoonMap.get s'.g.blocks k = some b → j ∈ getJmps b.fin →
+        (PC i1 k0 k1 bj o2 k ↔ PC i1 k0 k1 bj o2 j.there) := by
+  obtain ⟨e', hsf⟩ := liftS_run e
+  rw [emit_apply] at e'
+  simp only [Option.some.injEq, Prod.mk.injEq] at e'
+  obtain ⟨rfl, hg⟩ := e'
+  have hbl : s'.g.blocks = HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩ := by
+    rw [← hg]; simp [Gen.emitted, St.drop]
+  have hgbo : s'.g.bo = s.g.bo + 1 := by rw [← hg]; rfl
+  have hgre : s'.g.re = s.g.re := by rw [← hg]; rfl
+  have hgcd : s'.g.cond = s.g.cond := by rw [← hg]; rfl
+  have hgdr : s'.g.drop = s.g.drop := by rw [← hg]; rfl
+  let U : Nat → Prop := PC s.g.bo k0 k1 bj o2
+  have hcase : ∀ k b, HoonMap.get s'.g.blocks k = some b →
+      (k ≠ s.g.bo ∧ HoonMap.get s.g.blocks k = some b) ∨
+      (k = s.g.bo ∧ b = ⟨[], [], Termin.brz py (jmp0 k0) (jmp0 k1)⟩) := fun k b hk => by
+    rw [hbl] at hk
+    rcases get_put_cases hk with ⟨rfl, rfl⟩ | ⟨h1, hk1⟩
+    · exact Or.inr ⟨rfl, rfl⟩
+    · exact Or.inl ⟨h1, hk1⟩
+  have hsame : ∀ k, ¬ U k → HoonMap.get s'.g.blocks k = HoonMap.get s.g.blocks k := fun k hk => by
+    rw [hbl, get_put_ne (fun e => hk (Or.inr e))]
+  have hiso : ∀ k b (j : Jmp), HoonMap.get s'.g.blocks k = some b → j ∈ getJmps b.fin → (U k ↔ U j.there) :=
+    fun k b j hk hj => by
+      rcases hcase k b hk with ⟨h1, hk1⟩ | ⟨rfl, rfl⟩
+      · have hjl := St.jmp k b j hk1 hj
+        have hkl := St.lab k b hk1
+        refine ⟨fun h => Or.inl ((hZ k b j hk1 hj).mp (h.resolve_right h1)), fun h => Or.inl ((hZ k b j hk1 hj).mpr
+          (h.resolve_right (Nat.ne_of_lt hjl)))⟩
+      · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl <;> exact iff_of_true (Or.inr rfl) (by simp [U, PC, jmp0])
+  refine (fun h => ⟨h.1, h.2, rfl, hgbo, hgre, hgcd, hsf, hbl, hiso⟩)
+    (dfGS_iso (U := U) (Gs' := Gs) D St hsf hgcd hgdr (by rw [hgre]; exact Nat.le_refl _) (by rw [hgbo]; exact Nat.le_succ _) hsame hiso
+      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ _ h => h))
+  · intro k b hk
+    rw [hgbo]
+    rcases hcase k b hk with ⟨-, hk1⟩ | ⟨rfl, -⟩
+    · exact Nat.lt_succ_of_lt (St.lab k b hk1)
+    · exact Nat.lt_succ_self _
+  · intro k b j hk hj
+    show j.there < s'.g.bo
+    rw [hgbo]
+    rcases hcase k b hk with ⟨-, hk1⟩ | ⟨rfl, rfl⟩
+    · exact Nat.lt_succ_of_lt (St.jmp k b j hk1 hj)
+    · simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl
+      · exact Nat.lt_succ_of_lt (hZb _ (Or.inl rfl))
+      · exact Nat.lt_succ_of_lt (hZb _ (Or.inr (Or.inl rfl)))
+  · intro x hx
+    show x < s'.g.bo
+    rw [hgbo]
+    rcases hx with hx | rfl
+    · exact Nat.lt_succ_of_lt (hZb x hx)
+    · exact Nat.lt_succ_self _
+  · intro e he t ht hU
+    rcases hU with hU | hU
+    · exact hUt e he t ht hU
+    · have := St.tgt e he t ht; omega
+  · intro q c hc
+    have nU : ∀ x, x = q ∨ x = c.head ∨ x = c.last ∨ x = c.plain → ¬ U x := fun x hx hU => by
+      rcases hU with hU | hU
+      · exact hUs q c hc x hx hU
+      · have := St.softLt hc x hx; omega
+    exact ⟨nU q (Or.inl rfl), nU _ (Or.inr (Or.inl rfl)), nU _ (Or.inr (Or.inr (Or.inl rfl))),
+      nU _ (Or.inr (Or.inr (Or.inr rfl)))⟩
+  · intro x b z hU hb hold h
+    rcases hcase x b hb with ⟨h1, hk1⟩ | ⟨rfl, rfl⟩
+    · exact absurd hk1 hold
+    · rcases h with h | h
+      · rw [blockRF_brz0 h, hgre]; exact hpy
+      · simp [blockDefs_quiet] at h
+  · intro x b d hU hb hold h
+    rcases hcase x b hb with ⟨h1, hk1⟩ | ⟨rfl, rfl⟩
+    · exact absurd hk1 hold
+    · simp [blockDefs_quiet] at h
 
 #check @proxy_gen
 #check @cond_re_none
@@ -338,3 +623,7 @@ theorem dfGS_iso [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : Ge
 #check @SoftSese.on
 #check @gEntry_on
 #check @dfGS_iso
+#check @forkSure_gen
+#check @dfGS_forkSureAt
+#check @DFSide.softLt
+#check @dfGS_brz
