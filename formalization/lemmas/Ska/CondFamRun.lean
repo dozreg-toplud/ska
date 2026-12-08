@@ -47,7 +47,19 @@ Found on the way (none proved): `hopJoin` drops `G`'s tree too (true only at a g
 site has it); `lazyShut` is FALSE as quantified where `s.g.bo = g0.bo` (`+kern`'s proxies are defined at the
 goal's target, an old label then); `kerf`, `lazyShut`, `mede`, `collapse` at a soft block move tree registers
 into a soft call's `req`, where no reason of `CondWhy` reaches them (a soft reason is missing); the orphan is born
-at a tree drop only under a global count the fields do not carry (they run at `noD`). -/
+at a tree drop only under a global count the fields do not carry (they run at `noD`).
+
+Track CU4: `hopJoin` proved and removed (`condFam_hopJoin`, at the calculus' narrowed field: a goal with no
+register); TEN are left: `tail`, `leaf`, `fork`, `inc`, `collapse`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`.  The
+family no longer reads the ghost marks (`CondWhy` has no pending reason: `hopJoin` and `sect` drop the marks of the two
+branch elements, so no family that reads them passes these steps as quantified).  The fields below still stand at the
+switches `Pd = Ac = some condPd`, whose marks are inert now.  As quantified at the restated family: `collapse` is FALSE
+where the atom register is an old root of the goal's tree at an old target (its proxies' entries read it before
+`+forl` defines it), and `fork` where its test register is not fresh; EXECUTED (track CU4,
+`scratch-2026-12-09/track-cu4/t3.log`): the clause holds after every step when `+collapse-lazy-atom` and the step that
+defines its atom (`+forl`, `%4`'s block) are ONE step and `re` and `+fork` are one (the switch `Fk`).  So the next
+calculus step is that composite (`track-cu4/NEXT.md`, CALC-COL), with `tail` asked at a block that defines the
+dropped goal's registers. -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
   /-- `KUBinI.tail` (track CU3: the bundle no longer extends `KUBinI`, whose `past` and `copy` are proved): FALSE
   as quantified (it drops `G`'s tree, U14 7.3). -/
@@ -68,13 +80,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
       (liftS (forkL nex rc)) noD (fun _ => [])
       (fun x => CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
         (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs))
-  hopJoin : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : List Nat) (R : List (Lazy S))
-    (γ : List Nat) (Gs : List (GEl S (List Nat))), BlobOk true b0 Option.none Option.none →
-    (∀ j ∈ getJmps b0.fin, NoA j) → b0.fin = Termin.hop th0 → BlobOk true b Option.none Option.none →
-    (∀ j ∈ getJmps b.fin, NoA j) → b.fin = Termin.hop th1 → ∀ (s : GenSf Map) y s1 n s',
-    liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
-    CondFam g0 rid laz0 ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γ) :: Gs) s →
-    CondFam g0 rid laz0 ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
   /-- `%4`'s increment block from the collapse mark (C11's `inc`): as `tail`, it drops `G`'s tree (FALSE as
   quantified, U14 7.3). -/
   inc : ∀ (arg pro o : Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
@@ -120,7 +125,7 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
 (`condFam_brn`), `hop` (`condFam_hop`), `simpleNext` (`condFam_simpleNext`), `forl` at the mark (`condFam_forl`),
 `pastFork` (`condFam_pastFork`, track CU2), track CU3's ten (`condFam_split`, `condFam_into`, `condFam_copy`,
 `condFam_copyAll`, `condFam_pastIf`, `condFam_lazyBound`, `condFam_past`, `condFam_forkSure`, `condFam_meanBond`,
-`condFam_softBond`), the stack
+`condFam_softBond`), track CU4's `hopJoin` (`condFam_hopJoin`), the stack
 laws (`condFam_leap`, `condFam_drop`), `rst` / `ckAny` at `Ck = True`.  Track CU2: also at C16's switch `Ns = true`
 (`same` asks the run's own six neutral steps): with the orphan reason of `CondWhy` the class `NCR` and `KC` is not
 enough (a step of it may put a defining op in front of an old block). -/
@@ -148,7 +153,8 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   hop b laz th R γ Gs hb hj hf := condFam_hop b laz th R γ Gs hb hj hf
   fork := h.fork
   forkSure := condFam_forkSure
-  hopJoin := h.hopJoin
+  hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 hG s y s1 n s' e0 e i :=
+    condFam_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 (hG rfl) s y s1 n s' e0 e i
   pastFork cod laz nom G R γ Gs := condFam_pastFork cod laz nom G R γ Gs
   rst {_ _ γ _} _ i := ⟨γ, i, trivial⟩
   ckAny _ _ γ := ⟨γ, trivial⟩
