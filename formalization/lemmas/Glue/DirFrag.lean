@@ -4,6 +4,7 @@ import lemmas.Ska.CompNaryTopDone
 import lemmas.Ska.CompGenPark
 import lemmas.Ska.CompGenJump
 import lemmas.Ska.CompGenPlaceTop
+import lemmas.Ska.CompGenFlatRes
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -166,10 +167,11 @@ inductive TailAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
 
 /-- **A nomm whose direct calls are all at the tail, without annotation** (`TailAnn`'s shape
 without `%6`, track B7): pure, `[7 p q]` with `p` pure, or the direct call `[2 p [1 k] b]` with `p`
-pure and the callee not pure (`DirCall` gives it). -/
+pure and the callee not pure (`DirCall` gives it).  Track B24: `[7 p q]` with both parts of the kind
+(a call in `p` runs at `q`'s results, which have no entry). -/
 inductive TailCalls (env : CallEnv) : Nomm → Prop
   | pure {nm} : nm.pure = true → TailCalls env nm
-  | n7 {p q} : p.pure = true → TailCalls env q → TailCalls env (Nomm.n7 p q)
+  | n7 {p q} : TailCalls env p → TailCalls env q → TailCalls env (Nomm.n7 p q)
   | call {p k bl} : p.pure = true → env.pure bl = false →
       TailCalls env (Nomm.n2 p (Nomm.n1 k) (some (bl, Option.none)))
 
@@ -180,7 +182,7 @@ theorem TailAnn.tailCalls {lib : Lib} {code : Bell → Option Nomm} {env : CallE
   | pure _ hp _ => exact .pure hp
   | n7 _ hp _ _ _ ihq =>
     simp only [sixCount, Nat.add_eq_zero_iff] at h6
-    exact .n7 hp (ihq h6.2)
+    exact .n7 (.pure hp) (ihq h6.2)
   | n6 => simp [sixCount] at h6
   | call _ hp _ _ _ _ _ hd => exact .call hp hd.2.2.1
 
@@ -202,15 +204,23 @@ theorem entries_tailCalls {env : CallEnv} {nm : Nomm} (h : TailCalls env nm) (h6
     intro sup goal region g0 g1 nex hg hr
     obtain ⟨g, rfl⟩ := hg.resolve_left (by simp [hp])
     exact entries_pure_any env hp (noSix_of_sixCount _ h6) hr
-  | @n7 p q hp _ ihq =>
+  | @n7 p q _ _ ihp ihq =>
     intro sup goal region g0 g2 nex hg hr
     simp only [sixCount, Nat.add_eq_zero_iff] at h6
     rw [runLC_n7] at hr
     obtain ⟨nx, g1, h1, h2⟩ := bind_some hr
-    have ex := eq_ofSure_of_entries (ihq h6.2 (hg.imp_left fun e => by simpa [Nomm.pure, hp] using e) h1)
-    have h2' : runLC env sup p (CGoal.toL (CGoal.next nx.laz.sure nx.th)) region g1 = some (nex, g2) := by
-      simp only [CGoal.toL]; rw [← ex]; exact h2
-    exact entries_pure_any env hp (noSix_of_sixCount _ h6.1) h2'
+    -- `q`'s result has no entry (at a sure goal, or at any goal when `q` calls): `p` runs at a sure goal
+    have hsure : entries nx.laz = [] → entries nex.laz = [] := fun e => by
+      have ex := eq_ofSure_of_entries e
+      have h2' : runLC env sup p (CGoal.toL (CGoal.next nx.laz.sure nx.th)) region g1 = some (nex, g2) := by
+        simp only [CGoal.toL]; rw [← ex]; exact h2
+      exact ihp h6.1 (Or.inr ⟨_, rfl⟩) h2'
+    cases hq : q.pure with
+    | false => exact hsure (ihq h6.2 (Or.inl hq) h1)
+    | true =>
+      rcases hg with hg | hg
+      · exact ihp h6.1 (Or.inl (by simpa [Nomm.pure, hq] using hg)) h2
+      · exact hsure (ihq h6.2 (Or.inr hg) h1)
   | call hp hpb =>
     simp only [sixCount, Nat.add_eq_zero_iff] at h6
     exact fun _ hr => entries_dirN_any env hp (noSix_of_sixCount _ h6.1) hpb rfl hr
@@ -510,6 +520,49 @@ theorem nextG7_headF (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
         (fun _ hr => E hr) H7
     | _ => simp at hh
 
+/-- **A nomm whose runs return flat needs at flat goals, by its shape** (track B24; `FlatK.flatAt`): a
+`TailCalls` chain without `%6` that calls (no entry at any goal, `entries_tailCalls`), `[0 a]` (`a ≥ 1`),
+`[1 k]`, and the cons and `[7 p q]` of such parts (`Comp.flatAt_cons`, `Comp.flatAt_n7`).  What a calling
+chain `p` of `[7 p q]` asks of `q`'s results (`nextG7_tailAnn` at flat goals).  TESTED first
+(`BakeDirDone`, section `Track B24`): the result under `%done` is flat at all 1,869 harness nomms of
+the class of `flatKB`. -/
+inductive FlatK (env : CallEnv) : Nomm → Prop
+  | calls {nm} : TailCalls env nm → sixCount nm = 0 → nm.pure = false → FlatK env nm
+  | n0 {a} : 1 ≤ a → FlatK env (Nomm.n0 a)
+  | n1 {k} : FlatK env (Nomm.n1 k)
+  | cons {p q} : FlatK env p → FlatK env q → FlatK env (Nomm.cons p q)
+  | n7 {p q} : FlatK env p → FlatK env q → FlatK env (Nomm.n7 p q)
+
+/-- **`FlatK` runs return flat needs at flat goals** (`Comp.FlatAt`). -/
+theorem FlatK.flatAt {env : CallEnv} {nm : Nomm} (h : FlatK env nm) : Comp.FlatAt S Map env nm := by
+  induction h with
+  | calls hT h6 hp => exact fun _ hr => flat_of_entries (entries_tailCalls hT h6 (Or.inl hp) hr)
+  | n0 ha => exact Comp.flatAt_n0 env ha
+  | n1 => exact Comp.flatAt_n1 env _
+  | cons _ _ ihp ihq => exact Comp.flatAt_cons ihp ihq
+  | n7 _ _ ihp ihq => exact Comp.flatAt_n7 ihp ihq
+
+/-- **What `[7 p q]` asks of its parts' results** (track B24): `q`'s results have no entry (`TailCalls`
+without `%6`; then `p` runs at entry-free goals), or `p` is a calling `TailAnn` chain without `%6`
+calling at an axis (in the class at flat goals, `nextG7_tailAnn`) and `q`'s results are flat
+(`FlatK`). -/
+def SevenRes (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) (P : Noun → Prop) (b : Noun)
+    (p q : Nomm) : Prop :=
+  (TailCalls env q ∧ sixCount q = 0) ∨
+    (TailAnn lib code env P b p ∧ sixCount p = 0 ∧ callsAt0 p = true ∧ p.pure = false ∧ FlatK env q)
+
+/-- **`p` in the class at `q`'s results** (`SevenRes`): what `closed0_n7` and `cm2_done_n7` ask of the
+two parts of a `%7`, from `p` in the class at entry-free goals. -/
+theorem SevenRes.g7 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {env : CallEnv}
+    {N : Needs} (hcn : CalleeNeeds env N) {P : Noun → Prop} {b : Noun} {p q : Nomm}
+    (H : NextGC0 (S := S) (Map := Map) lib N env P b p) (h : SevenRes lib code env P b p q) :
+    ∃ E : Lazy S → Prop, NextG7 (S := S) (Map := Map) E lib N env P b p ∧
+      ∀ {sup : Option Nomm} {goal : CGoal S} {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : Comp.NextL S},
+        runLC env sup q goal.toL region g0 = some (nex, g1) → E nex.laz := by
+  rcases h with ⟨hT, h6⟩ | ⟨hT, h6, h0, hpf, hF⟩
+  · exact ⟨_, NextGC0.to7 H, fun hr => entries_tailCalls hT h6 (Or.inr ⟨_, rfl⟩) hr⟩
+  · exact ⟨_, nextG7_tailAnn hok hcn hT h6 h0, fun hr => Or.inr ⟨hpf, hF.flatAt (Comp.flatGoal_toL _) hr⟩⟩
+
 /-- **What runs in the class at entry-free goals with a parked part** (track B10): `TailAnn` without
 `%6` with its calls at an axis (`nextGC0_tailAnn`), `ConsPark` (`ConsPark.nextGC0`, B9), a parked
 half over a part of the kind (`HalfAt`, `ParkHalf`), and `[10 [a v] q]` with `q` of the kind and
@@ -520,11 +573,17 @@ half whose two parts are hinted, `p` a `TailAnn` chain without `%6` calling at a
 without `%6` calling at an axis (`n7x`): member 7; B23: `half`'s `p` of `headF` (`nextG7_headF`, a `%7`
 over a `%4` first at the parked goal: the one nomm of real code outside `HalfAnn` before); `n6`: a `%6`
 with a pure `shapeOK` test over branches of the kind (`closed0_n6`; TESTED first, `BakeDirDone` section
-`Track B23`: with it 1,428 more of B22's 12,714 calling harness nomms are in `HalfAnn`). -/
+`Track B23`: with it 1,428 more of B22's 12,714 calling harness nomms are in `HalfAnn`); B24: `n7x`
+takes `q` of the kind with `SevenRes`: `TailCalls` and no `%6` (its results have no entry; a `TailAnn` `q`
+before), or flat results (`FlatK`) under a calling chain `p`; and `cpark` takes a hinted head of the kind
+(`ConsPark`'s `TailAnn` chain before; `nextGC0_consPark` asks `NextGC0` of it): TESTED first
+(`BakeDirDone`, section `Track B24`), 2,223 more of B22's 12,714 harness nomms in `HalfAnn`. -/
 inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → sixCount nm = 0 → callsAt0 nm = true →
       NextAnn lib code env P f nm
-  | cpark {P f nm} : ConsPark lib code env P f nm → NextAnn lib code env P f nm
+  | cpark {P a1 a2 b p q} : NextAnn lib code env P (C a1 a2) p → hinted env.cod p = some true →
+      Annot lib code P b q → q.pure = true → Comp.shapeOK q = true →
+      NextAnn lib code env P (C (C a1 a2) b) (Nomm.cons p q)
   | half {spl P f fp fq p q nm} : HalfAt spl p q nm → MinkCC lib P spl.K f fp fq → hinted env.cod q = some true →
       Annot lib code P fp p → p.pure = true → Comp.shapeOK p = true → headF p = true →
       NextAnn lib code env P fq q → NextAnn lib code env P f nm
@@ -536,8 +595,8 @@ inductive NextAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (N
       NextAnn lib code env P fq q → NextAnn lib code env P f nm
   | n7c {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true → Comp.consShape p = true →
       NextAnn lib code env (Img lib P b) c q → NextAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
-  | n7x {P b c p q} : NextAnn lib code env P b p → TailAnn lib code env (Img lib P b) c q → sixCount q = 0 →
-      callsAt0 q = true → NextAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
+  | n7x {P b c p q} : NextAnn lib code env P b p → NextAnn lib code env (Img lib P b) c q →
+      SevenRes lib code env P b p q → NextAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
   | n6 {P b c d p q r} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
       NextAnn lib code env P c q → NextAnn lib code env P d r →
       NextAnn lib code env P (n4 (A 6) b c d) (Nomm.n6 p q r)
@@ -550,7 +609,9 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     (h : NextAnn lib code env P f nm) : NextGC0 (S := S) (Map := Map) lib N env P f nm := by
   induction h with
   | tail hT h6 h0 => exact nextGC0_tailAnn hok hcn hT h6 h0
-  | cpark hk => exact ConsPark.nextGC0 hok hcn hk
+  | cpark _ hh hA hqp hs ihp =>
+    exact nextGC0_consPark lib N env (minkCC_cons lib _ ⟨_, _, rfl⟩ _) hh hqp (minkEq_annot hok hqp hA) ihp
+      (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hqp hs)).1
   | half hH M hh hA hp hs hc _ ihq =>
     exact parkHalf (S := S) (Map := Map) lib env N _ _ _ _ _ _ _ _ hH M hh
       (nextG7_headF lib N env (frag0_of_annot hok hA hp hs) hc) (Or.inl ⟨hp, minkEq_annot hok hp hA⟩) ihq
@@ -564,9 +625,9 @@ theorem nextGC0_nextAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK 
     exact closed0_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
       (NextGCS.to7 (nextGCS_shape (S := S) (Map := Map) lib N env (frag0_of_annot hok hb hp hs) hc)
         (tagCA_shape env hc)) (fun _ => trivial) ihq
-  | n7x _ hT h6 h0 ihp =>
-    exact closed0_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _) (NextGC0.to7 ihp)
-      (fun hr => entries_tailCalls (hT.tailCalls h6) h6 (Or.inr ⟨_, rfl⟩) hr) (nextGC0_tailAnn hok hcn hT h6 h0)
+  | n7x _ _ hR ihp ihq =>
+    obtain ⟨E, Hp, hE⟩ := hR.g7 hok hcn ihp
+    exact closed0_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _) Hp hE ihq
   | @ten P a fv fq v q ha hh hA hvp hs h6 _ ihq =>
     exact nextGC0_tenPark lib N env (minkCC_ten lib P ha fv fq) hh hvp (minkEq_annot hok hvp hA) ihq
       (frag0_all (S := S) (Map := Map) lib N env (frag0_of_annot hok hA hvp hs)).1
@@ -580,15 +641,19 @@ with `p` of `NextAnn` over `q` of `TailAnn` without `%6` (whose results have no 
 `c` pure over the kind.  EXECUTED (`BakeDirCheck`, section `HalfAnn`): 84 of the 84 members (the 72 of
 `TailAnn`, member 11 of `ConsPark`, members 1 to 6, 9 and 10; B14 member 8 through `NextAnn.halfC`; B15
 member 7 through `halfC` over a `q` of `NextAnn` and `NextAnn.n7c`, `n7x`, member 12 through `n7c` at a
-`p` of `tenShape`). -/
+`p` of `tenShape`).  Track B24: `top` at a `%10` too (`doneGS_of_nextGC0`), and `n7x` over a `q` of
+`HalfAnn` with `SevenRes` (`TailCalls` and no `%6`, a `TailAnn` `q` before; or `FlatK` under a calling
+chain `p`); with `NextAnn.cpark` over a hinted head of the kind: TESTED first (`BakeDirDone`, section
+`Track B24`), 2,748 more of B22's 12,714 calling harness nomms (8,430 left). -/
 inductive HalfAnn (lib : Lib) (code : Bell → Option Nomm) (env : CallEnv) : (Noun → Prop) → Noun → Nomm → Prop
   | tail {P f nm} : TailAnn lib code env P f nm → HalfAnn lib code env P f nm
-  | top {P f p q} : NextAnn lib code env P f (Nomm.cons p q) → HalfAnn lib code env P f (Nomm.cons p q)
+  | top {P f nm} : NextAnn lib code env P f nm → ((∃ p q, nm = Nomm.cons p q) ∨ ∃ a v q, nm = Nomm.n10 a v q) →
+      HalfAnn lib code env P f nm
   | n7c {P b c p q} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
       (Comp.consShape p || tenShape p) = true →
       HalfAnn lib code env (Img lib P b) c q → HalfAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
-  | n7x {P b c p q} : NextAnn lib code env P b p → TailAnn lib code env (Img lib P b) c q → sixCount q = 0 →
-      HalfAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
+  | n7x {P b c p q} : NextAnn lib code env P b p → HalfAnn lib code env (Img lib P b) c q →
+      SevenRes lib code env P b p q → HalfAnn lib code env P (n3 (A 7) b c) (Nomm.n7 p q)
   | n6 {P b c d p q r} : Annot lib code P b p → p.pure = true → Comp.shapeOK p = true →
       HalfAnn lib code env P c q → HalfAnn lib code env P d r →
       HalfAnn lib code env P (n4 (A 6) b c d) (Nomm.n6 p q r)
@@ -602,7 +667,8 @@ theorem doneGS_halfAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
     (h : HalfAnn lib code env P f nm) : DoneGS S Map lib N env P f nm false := by
   induction h with
   | tail hT => exact doneGS_tailAnn hok hcn hT
-  | top hA => exact doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩) (nextGC0_nextAnn hok hcn hA)
+  | top hA hs =>
+    exact doneGS_of_nextGC0 (hs.elim Or.inl fun h => Or.inr (Or.inr (Or.inr h))) (nextGC0_nextAnn hok hcn hA)
   | @n7c P b c p q hb hp hs hc _ ihq =>
     intro _ _ _ _ _ goal
     have Hp : NextG7 (S := S) (Map := Map) (fun _ => True) lib N env P b p := by
@@ -611,11 +677,10 @@ theorem doneGS_halfAnn {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
           (tagCA_shape env hc)
       · exact tenShapeG7 env N P b p (frag0_of_annot hok hb hp hs) hc
     exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _) Hp (fun _ => trivial) ihq goal
-  | n7x hA hT h6 =>
+  | n7x hA _ hR ihq =>
     intro _ _ _ _ _ goal
-    exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _)
-      (NextGC0.to7 (nextGC0_nextAnn hok hcn hA)) (fun hr => entries_tailCalls (hT.tailCalls h6) h6 (Or.inr ⟨_, rfl⟩) hr)
-      (doneGS_tailAnn hok hcn hT) goal
+    obtain ⟨E, Hp, hE⟩ := hR.g7 (S := S) (Map := Map) hok hcn (nextGC0_nextAnn hok hcn hA)
+    exact cm2_done_n7 (S := S) (Map := Map) lib N env (minkC7_seven lib _ _ _) Hp hE ihq goal
   | n6 hb hp hs _ _ iha ihb =>
     intro _ _ _ _ _ goal
     exact cm2_done_n6 (S := S) (Map := Map) lib N env (minkC6_six lib _ _ _ _)
@@ -659,7 +724,11 @@ members this premise is asked at none (it stays a premise for the class beyond t
 first at the parked goal, `nextG7_n4` at flat flag-free goals), so on real code this premise is asked
 at NO compile: `checks/Glue/BakeDirDone.lean`, section `Track B22: the parked head`, `halfAnnF` over the
 Lean `headF`: 164 of the 164 `%done` compiles of `DirFrag` and the 84 members; it stays a premise for
-the class beyond real code (the map of that file's last section). -/
+the class beyond real code (the map of that file's last section).  Track B24: `HalfAnn` has a `%10`
+top and `%7`s over a `q` of the class with `SevenRes` (`TailCalls`, or flat results under a calling
+chain), and `NextAnn.cpark` takes a hinted head of the kind, so of B22's 12,714 harness nomms 8,430 are
+outside (`BakeDirDone`, section `Track B24`: 4,640 call in a `%6` test, `+past-fork`; every other one
+asks the class at a flat goal with an entry). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
@@ -772,6 +841,10 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) : DirFragHot S Map li
 #check @NextAnn
 #check @nextGC0_nextAnn
 #check @HalfAnn
+#check @FlatK
+#check @FlatK.flatAt
+#check @SevenRes
+#check @SevenRes.g7
 #check @doneGS_halfAnn
 #check @tenShape
 #check @TenShapeG7
@@ -803,6 +876,8 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) : DirFragHot S Map li
 #print axioms parkHalf
 #print axioms nextG7_tailAnn
 #print axioms nextGC0_nextAnn
+#print axioms FlatK.flatAt
+#print axioms SevenRes.g7
 
 end Glue
 end SkaModel
