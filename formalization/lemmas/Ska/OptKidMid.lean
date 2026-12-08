@@ -120,13 +120,13 @@ theorem mid_key_false (hM : MidBlocks fuel bl bl') :
 theorem mid_dom (hM : MidBlocks fuel bl bl') {K G : Nat} (h : Dom bl K G) (hK : ¬ SskByp bl K) : Dom bl' K G :=
   fun π' hπ' => mid_keptDom hM (fun _ _ h => h) (mid_key_false hM) (dom_kept h) hK id π' hπ' (keptPath_false _)
 
-/-- **A test side after** (track O50f; O50c 7.2): the side `L` of a test before goes to the end `L'` of its chain
-(`rewriteJump`); `L'` is the test's side `s = v` after, unless the other side's chain ends there too (then the test
-has `L'` on both sides: O50c's case for `kid_contra`). -/
-theorem mid_test {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some f') {all : Bool} {s v L : Nat}
+/-- **A test side after is the rewrite of the side's jump** (track O50q; the core of `mid_test`): the jump `j` to the
+side `L` of a test before goes to `j'` (`rewriteJump`); `j'.there` is the test's side `s = v` after, unless the other
+side's chain ends there too (then the test has `j'.there` on both sides). -/
+theorem mid_test_rw {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some f') {all : Bool} {s v L : Nat}
     (hT : TestSide all s v L f) :
-    ∃ L' lL, SskChain bl L lL L' ∧ (TestSide all s v L' f' ∨
-      ∃ jo ∈ getJmps f, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L') := by
+    ∃ j j', j ∈ getJmps f ∧ j.there = L ∧ rewriteJump bl fuel j = some j' ∧ (TestSide all s v j'.there f' ∨
+      ∃ jo ∈ getJmps f, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo j'.there) := by
   cases f with
   | brn s0 z o =>
     simp only [middleFin, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -135,11 +135,11 @@ theorem mid_test {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some 
     obtain ⟨⟨lo, hlo⟩, -⟩ := ssk_rj fuel o o' ho
     obtain ⟨rfl, hT⟩ := hT
     rcases hT with ⟨rfl, rfl, hne⟩ | ⟨rfl, rfl, hne⟩
-    · refine ⟨z'.there, lz, hlz, ?_⟩
+    · refine ⟨z, z', by simp [getJmps], rfl, hz, ?_⟩
       by_cases e : o'.there = z'.there
       · exact Or.inr ⟨o, by simp [getJmps], hne, lo, e ▸ hlo⟩
       · exact Or.inl ⟨rfl, Or.inl ⟨rfl, rfl, e⟩⟩
-    · refine ⟨o'.there, lo, hlo, ?_⟩
+    · refine ⟨o, o', by simp [getJmps], rfl, ho, ?_⟩
       by_cases e : z'.there = o'.there
       · exact Or.inr ⟨z, by simp [getJmps], hne, lz, e ▸ hlz⟩
       · exact Or.inl ⟨rfl, Or.inr ⟨rfl, rfl, e⟩⟩
@@ -150,15 +150,26 @@ theorem mid_test {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some 
     obtain ⟨⟨lo, hlo⟩, -⟩ := ssk_rj fuel o o' ho
     obtain ⟨rfl, hT⟩ := hT
     rcases hT with ⟨rfl, rfl, hne⟩ | ⟨hall, rfl, rfl, hne⟩
-    · refine ⟨z'.there, lz, hlz, ?_⟩
+    · refine ⟨z, z', by simp [getJmps], rfl, hz, ?_⟩
       by_cases e : o'.there = z'.there
       · exact Or.inr ⟨o, by simp [getJmps], hne, lo, e ▸ hlo⟩
       · exact Or.inl ⟨rfl, Or.inl ⟨rfl, rfl, e⟩⟩
-    · refine ⟨o'.there, lo, hlo, ?_⟩
+    · refine ⟨o, o', by simp [getJmps], rfl, ho, ?_⟩
       by_cases e : z'.there = o'.there
       · exact Or.inr ⟨z, by simp [getJmps], hne, lz, e ▸ hlz⟩
       · exact Or.inl ⟨rfl, Or.inr ⟨hall, rfl, rfl, e⟩⟩
   | _ => simp [TestSide] at hT
+
+/-- **A test side after** (track O50f; O50c 7.2): the side `L` of a test before goes to the end `L'` of its chain
+(`rewriteJump`); `L'` is the test's side `s = v` after, unless the other side's chain ends there too (then the test
+has `L'` on both sides: O50c's case for `kid_contra`).  Track O50q: from `mid_test_rw`. -/
+theorem mid_test {f f' : Termin} (h : middleFin bl (readersOf bl) fuel f = some f') {all : Bool} {s v L : Nat}
+    (hT : TestSide all s v L f) :
+    ∃ L' lL, SskChain bl L lL L' ∧ (TestSide all s v L' f' ∨
+      ∃ jo ∈ getJmps f, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L') := by
+  obtain ⟨j, j', -, rfl, hj, h⟩ := mid_test_rw h hT
+  obtain ⟨⟨l, hl⟩, -⟩ := ssk_rj fuel j j' hj
+  exact ⟨j'.there, l, hl, h⟩
 
 /-! ### The level induction of `MidKey` (track O50g): its frame
 
@@ -217,6 +228,7 @@ end mid
 #check @mid_key_false
 #check @mid_dom
 #check @mid_test
+#check @mid_test_rw
 #check @keptPath_of_none
 #check @keptPath_seg_mono
 #check @midKey_zero

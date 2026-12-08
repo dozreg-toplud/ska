@@ -505,8 +505,9 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
 with a RELAY kid, at `mid_guardEdge`'s remainder.**  The guard `P → Y` before at level `k` whose core's kid `K` is a
 relay (an empty `%hop` block): the pass rewrites `q`'s jump along `K`'s chain `lK` to its end `M` (`mid_test`), and
 `mid_guardEdge` makes `P → Y'` a guard edge after with the kid `M` unless (the remainder asked here) `M` is a relay
-(`+remove-empty-middle` stops at a relay whose `%hop` has arguments), or a relay of `lK` is reachable after, or
-another side of `q` chains to `M` too (the pass joins `q`'s test at `M`).  Then the edge after is excluded, or `Y'`
+(`+remove-empty-middle` stops at a relay whose `%hop` has arguments), or a relay of `lK` is reachable after at a map
+without `NoLti` or without the arity (track O50q: else `clean_unreach`), or another side of `q` chains to `M` too (the
+pass joins `q`'s test at `M`).  Then the edge after is excluded, or `Y'`
 has a kid after.  Executed only inside the `MidKeeps` checks (O50j's witness steps, 0 LOST): 387 guard cores in use
 there have a relay kid (`scratch-2026-12-09/track-o50p/P.lean` mode `KS`). -/
 def MidGuardRelay (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
@@ -516,7 +517,8 @@ def MidGuardRelay (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r (1 - d) → Dom bl J P → SskByp bl K →
     ¬ KidAt bl' (ExU bl' true cp ge) true false cp P → HoonMap.get bl' q = some bq' → SskChain bl K lK M →
     (TestSide true s (1 - v) M bq'.fin ∨ ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) →
-    (SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨ ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) →
+    (SskByp bl M ∨ ((∃ y ∈ lK, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)) ∨
+      ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
 /-- **`MidGuardTest` from the COPY core's passage** (track O50n): `mid_guardEdge` at `T = P`, whose `Dom J P` and

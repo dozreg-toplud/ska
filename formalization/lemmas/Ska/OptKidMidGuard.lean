@@ -98,9 +98,10 @@ theorem mid_chainEnd_only (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : A
 chains to `K` (`MidCorePass`'s clause): the chain out of `K` is empty. -/
 theorem guardRem_not {K M : Nat} {lK : List Nat} {f : Termin} (hKb : ¬ SskByp bl K) (hlK : SskChain bl K lK M)
     (hnj : ∀ jo ∈ getJmps f, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K) :
-    ¬ (SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨ ∃ jo ∈ getJmps f, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) := by
+    ¬ (SskByp bl M ∨ ((∃ y ∈ lK, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)) ∨
+      ∃ jo ∈ getJmps f, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) := by
   obtain ⟨rfl, rfl⟩ := sskChain_of_not_byp hlK hKb
-  rintro (h | ⟨y, hy, -⟩ | ⟨jo, hjo, hne, lo, hlo⟩)
+  rintro (h | ⟨⟨y, hy, -⟩, -⟩ | ⟨jo, hjo, hne, lo, hlo⟩)
   · exact hKb h
   · exact absurd hy List.not_mem_nil
   · exact hnj jo hjo hne lo hlo
@@ -112,11 +113,12 @@ that a kept path reaches after, kept-dominated by `K` and dominated by `J` befor
 on its side `d`, when the core's knowledge holds after (`hval`, `hsig`: the value edges into `J` and, if a `~` edge
 into `J` is kept after, the `~` knower); so `T → B` is excluded by the union after (or `T` has a kid there; with no
 kept `~` edge after, the kid after is a COPY kid, track O50n).  The kid after is the end `M` of `K`'s chain `lK`, `q`'s
-side after (`mid_test`; `M = K` at a kid that is no relay): `M` kept-dominates `T` (`sskChain_keptDom`,
-`mid_keptDom`) and `q` is its one kept predecessor after (`mid_chainEnd_only`).  Hypothesis of the pass: `J` is not
-bypassable.  The REMAINDER (returned): `M` is a relay, or a relay of `lK` is reachable after, or another side of `q`
-chains to `M` (the pass joins `q`'s sides at `M`); empty at a kid that is no relay when no other side of `q` chains to
-it (`guardRem_not`). -/
+side after (`mid_test_rw`, `rj_clean`; `M = K` at a kid that is no relay): `M` kept-dominates `T`
+(`sskChain_keptDom`, `mid_keptDom`) and `q` is its one kept predecessor after (`mid_chainEnd_only`); the relays of
+`lK` are clean, so unreachable after under `NoLti` and the arity (`clean_unreach`).  Hypothesis of the pass: `J` is
+not bypassable.  The REMAINDER (returned): `M` is a relay, or a relay of `lK` is reachable after at a map without
+`NoLti` or without the arity, or another side of `q` chains to `M` (the pass joins `q`'s sides at `M`); empty at a kid
+that is no relay when no other side of `q` chains to it (`guardRem_not`). -/
 theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hge : ge = true) {k : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
@@ -132,7 +134,7 @@ theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
       (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r (1 - d)) :
     ExU bl' true cp ge T B ∨ ∃ bq' M lK, HoonMap.get bl' q = some bq' ∧ SskChain bl K lK M ∧
       (TestSide true s (1 - v) M bq'.fin ∨ ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) ∧
-      (SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨
+      (SskByp bl M ∨ ((∃ y ∈ lK, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)) ∨
         ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M) := by
   have hdE : ∀ Y Z, KidAt bl' (ExU bl' true cp ge) true false cp Y → ExU bl' true cp ge Y Z :=
     fun _ _ h => exU_kid h
@@ -144,13 +146,20 @@ theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
     rw [e] at hcut; simp [TestSide] at hcut
   obtain ⟨-, hq⟩ := hM q
   obtain ⟨fq, hfq, hbq'⟩ := hq bq hbq
-  obtain ⟨M, lK, hlK, hTM⟩ := mid_test hfq hcut
-  by_cases hrem : SskByp bl M ∨ (∃ y ∈ lK, Reach bl' y) ∨
+  obtain ⟨j, j', hj, hjK, hrw, hTM⟩ := mid_test_rw hfq hcut
+  obtain ⟨lK, hlK0, hcl⟩ := rj_clean fuel j j' hrw
+  have hlK : SskChain bl K lK j'.there := hjK ▸ hlK0
+  generalize j'.there = M at hlK hTM hlK0
+  by_cases hrem : SskByp bl M ∨ ((∃ y ∈ lK, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)) ∨
       ∃ jo ∈ getJmps bq.fin, jo.there ≠ K ∧ ∃ lo, SskChain bl jo.there lo M
   · exact Or.inr ⟨_, M, lK, hbq', hlK, hTM, hrem⟩
   left
   have hMb : ¬ SskByp bl M := fun h => hrem (Or.inl h)
-  have hun : ∀ y ∈ lK, ¬ Reach bl' y := fun y hy hr => hrem (Or.inr (Or.inl ⟨y, hy, hr⟩))
+  -- the chain's relays are clean (`rj_clean`), so unreachable after under `NoLti` and the arity (`clean_unreach`)
+  have hun : ∀ y ∈ lK, ¬ Reach bl' y := fun y hy hr => by
+    by_cases hNA : NoLti bl ∧ Compiler.ArityOK bl
+    · exact clean_unreach hM hNA.1 hNA.2 (hcl y hy) (chain_mem_ne_zero hA hRq hbq hj hlK0 y hy) hr
+    · exact hrem (Or.inr (Or.inl ⟨⟨y, hy, hr⟩, hNA⟩))
   have hT' : TestSide true s (1 - v) M fq := hTM.resolve_right fun h => hrem (Or.inr (Or.inr h))
   have hRT : Reach bl' T := by
     obtain ⟨π, hπ, -⟩ := hT

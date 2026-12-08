@@ -1,4 +1,5 @@
 import lemmas.Ska.OptKidMidSrc
+import lemmas.Compiler.OptLinkFuel
 
 /-!
 # `mid_src`: the `Src` transport through `+remove-empty-middle` by strong induction on rank (track O50l)
@@ -92,13 +93,14 @@ dominates `M`, every reachable predecessor of `M` is a relay of the chain).  Tra
 sides `mid_relay_side` does not close: `X`'s rewritten side `M` (the end of `L`'s chain `lL`, `mid_test`) is a relay,
 or a relay of `lL` is reachable after (a `%lti` jump or a test jump with arguments into it: the pass rewrites every
 other edge past it).  The JOINED case at `M` (`X`'s other side joined to `M` too) is `mid_behind`'s, its chain passes
-`L` (`sskChain_into`). -/
+`L` (`sskChain_into`).  Track O50q: the relays of `lL` are clean (`rj_clean`), so a reachable one is asked only at a
+map without `NoLti` or without the arity `Compiler.ArityOK` (`clean_unreach`). -/
 def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
   (∀ q s v L X bX bX' M lL, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → Dom bl L q →
     OnlyPred bl (ExN bl true cp ge m) L X → Reach bl X → HoonMap.get bl X = some bX →
     TestSide false s v L bX.fin → SskByp bl L → HoonMap.get bl' X = some bX' → SskChain bl L lL M →
     (TestSide false s v M bX'.fin ∨ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo M) →
-    (SskByp bl M ∨ ∃ y ∈ lL, Reach bl' y) → MidRes bl bl' cp ge m q s v) ∧
+    (SskByp bl M ∨ ((∃ y ∈ lL, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl))) → MidRes bl bl' cp ge m q s v) ∧
   (∀ q s v J E0 bE0 j0, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 →
     Dom bl J q → Reach bl E0 → HoonMap.get bl E0 = some bE0 → j0 ∈ getJmps bE0.fin → j0.there = J →
     Src bl (ExN bl true cp ge m) true false cp E0 s v → OnlyPred bl (ExN bl true cp ge m) J E0 →
@@ -408,8 +410,185 @@ theorem chainEnd_pred {bl : Map Blob} (hA : Acyclic bl) {ex : Nat → Nat → Pr
   · exact absurd (e ▸ hpM) (Nat.lt_irrefl _)
   · exact absurd (kc_path_rank hρ hσ rfl M h) (Nat.lt_asymm hpM)
 
+/-- **A relay that `rewrite-jump` passes** (track O50q): no parameters, an empty body, a `%hop` without arguments. -/
+def CleanRelay (bl : Map Blob) (y : Nat) : Prop :=
+  ∃ b t, HoonMap.get bl y = some b ∧ b.par = [] ∧ b.body = [] ∧ b.fin = Termin.hop t ∧ t.args = []
+
+/-- **`rewrite-jump` passes clean relays only** (track O50q; `ssk_rj` with the relays' form). -/
+theorem rj_clean {bl : Map Blob} : ∀ (n : Nat) (j j' : Jmp), rewriteJump bl n j = some j' →
+    ∃ l, SskChain bl j.there l j'.there ∧ ∀ y ∈ l, CleanRelay bl y
+  | 0, _, _, h => by simp [rewriteJump] at h
+  | n + 1, j, j', h => by
+    simp only [rewriteJump] at h
+    split at h
+    · cases h; exact ⟨[], SskChain.refl _, fun _ h => absurd h List.not_mem_nil⟩
+    · obtain ⟨nex, hn, h⟩ := Option.bind_eq_some_iff.mp h
+      split at h
+      · cases h
+      · rename_i hp
+        split at h
+        · cases h; exact ⟨[], SskChain.refl _, fun _ h => absurd h List.not_mem_nil⟩
+        · rename_i hb
+          split at h
+          · rename_i t ht
+            split at h
+            · cases h; exact ⟨[], SskChain.refl _, fun _ h => absurd h List.not_mem_nil⟩
+            · rename_i hta
+              obtain ⟨l, hl, hcl⟩ := rj_clean n t j' h
+              have hp' : nex.par = [] := by simpa using hp
+              have hb' : nex.body = [] := by simpa using hb
+              have hta' : t.args = [] := by simpa using hta
+              refine ⟨l ++ [j.there], SskChain.step hn hb' ht (fun k hk => by rw [hp'] at hk; cases hk) hl,
+                fun y hy => ?_⟩
+              rcases List.mem_append.mp hy with hy | hy
+              · exact hcl y hy
+              · rw [List.mem_singleton.mp hy]
+                exact ⟨nex, t, hn, hp', hb', ht, hta'⟩
+          · cases h; exact ⟨[], SskChain.refl _, fun _ h => absurd h List.not_mem_nil⟩
+
+/-- **`rewrite-jump` stops at a clean relay only when the jump has arguments** (track O50q): then the jump is
+unchanged. -/
+theorem rj_end_clean {bl : Map Blob} : ∀ (n : Nat) (j j' : Jmp), rewriteJump bl n j = some j' →
+    CleanRelay bl j'.there → j' = j ∧ j.args ≠ []
+  | 0, _, _, h, _ => by simp [rewriteJump] at h
+  | n + 1, j, j', h, hc => by
+    simp only [rewriteJump] at h
+    split at h
+    · rename_i ha
+      cases h
+      exact ⟨rfl, ha⟩
+    · obtain ⟨nex, hn, h⟩ := Option.bind_eq_some_iff.mp h
+      split at h
+      · cases h
+      · split at h
+        · rename_i hbd
+          cases h
+          obtain ⟨b, t0, hb, -, hbd', -, -⟩ := hc
+          rw [hn] at hb
+          cases hb
+          exact absurd hbd' hbd
+        · split at h
+          · rename_i t ht
+            split at h
+            · rename_i hta
+              cases h
+              obtain ⟨b, t0, hb, -, -, hft, hta0⟩ := hc
+              rw [hn] at hb
+              cases hb
+              rw [ht] at hft
+              cases hft
+              exact absurd hta0 hta
+            · rename_i hta
+              obtain ⟨e, ha⟩ := rj_end_clean n t j' h hc
+              subst e
+              exact absurd ha hta
+          · rename_i hnh
+            cases h
+            obtain ⟨b, t0, hb, -, -, hft, -⟩ := hc
+            rw [hn] at hb
+            cases hb
+            exact (hnh t0 hft).elim
+
+/-- **`rewrite-hop` never stops at a clean relay** (track O50q): it passes one (no parameter to check; the
+substitution of no parameters asks no arguments, else the pass fails). -/
+theorem rh_end_clean {bl : Map Blob} {rd : Nat → List Nat} : ∀ (n : Nat) (j j' : Jmp),
+    rewriteHop bl rd n j = some j' → ¬ CleanRelay bl j'.there
+  | 0, _, _, h, _ => by simp [rewriteHop] at h
+  | n + 1, j, j', h, hc => by
+    simp only [rewriteHop] at h
+    obtain ⟨nex, hn, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · rename_i hbd
+      cases h
+      obtain ⟨b, t0, hb, -, hbd', -, -⟩ := hc
+      rw [hn] at hb
+      cases hb
+      exact hbd hbd'
+    · split at h
+      · split at h
+        · rename_i hall
+          cases h
+          obtain ⟨b, t0, hb, hp, -, -, -⟩ := hc
+          rw [hn] at hb
+          cases hb
+          rw [hp] at hall
+          simp at hall
+        · obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+          exact rh_end_clean n _ j' h hc
+      · rename_i hnh
+        cases h
+        obtain ⟨b, t0, hb, -, -, hft, -⟩ := hc
+        rw [hn] at hb
+        cases hb
+        exact hnh t0 hft
+
+/-- The blocks of a chain rank at most its first (track O50q). -/
+theorem sskChain_rank_mem {bl : Map Blob} {ρ : Nat → Nat}
+    (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) {x m : Nat} {l : List Nat}
+    (hc : SskChain bl x l m) : ∀ y ∈ l, ρ y ≤ ρ x := by
+  induction hc with
+  | refl => exact fun _ h => absurd h List.not_mem_nil
+  | @step x bx t l m hx _ ht _ _ ih =>
+    intro y hy
+    have h1 := hρ x bx t hx (by rw [ht]; simp [getJmps])
+    rcases List.mem_append.mp hy with hy | hy
+    · exact Nat.le_of_lt (Nat.lt_of_le_of_lt (ih y hy) h1)
+    · obtain rfl := List.mem_singleton.mp hy
+      exact Nat.le_refl _
+
+/-- A block of a chain out of a jump of a reachable block is not the entry (track O50q; acyclic). -/
+theorem chain_mem_ne_zero {bl : Map Blob} (hA : Acyclic bl) {X : Nat} {bX : Blob} {j : Jmp} (hRX : Reach bl X)
+    (hbX : HoonMap.get bl X = some bX) (hj : j ∈ getJmps bX.fin) {l : List Nat} {m : Nat}
+    (hc : SskChain bl j.there l m) : ∀ y ∈ l, y ≠ 0 := by
+  obtain ⟨ρ, hρ⟩ := hA
+  intro y hy e
+  have h1 := sskChain_rank_mem hρ hc y hy
+  have h2 := hρ X bX j hbX hj
+  have h3 := kc_rank_reach hρ hRX
+  rw [e] at h1
+  omega
+
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
+
+/-- **A clean relay is unreachable after** (track O50q; O50p 7.2), when no block ends in `%lti` and every jump has
+as many arguments as its target has parameters (`Compiler.ArityOK`, `RawInvAT`'s form): an edge after into it is the
+rewrite of a test jump, which stops there only with arguments (`rj_end_clean`, against the arity), or of a `%hop`,
+which never stops there (`rh_end_clean`); a `%lti` keeps its jumps. -/
+theorem clean_unreach (hM : MidBlocks fuel bl bl') (hNL : NoLti bl) (hAr : Compiler.ArityOK bl) {y : Nat}
+    (hc : CleanRelay bl y) (hy0 : y ≠ 0) : ¬ Reach bl' y := by
+  intro hR
+  cases hR with
+  | zero => exact hy0 rfl
+  | @jump Z bZ' j' _ hbZ hj' =>
+    obtain ⟨b, f', hb, hf, rfl⟩ := hM.back hbZ
+    have hcl : ∀ (j : Jmp), j ∈ getJmps b.fin → rewriteJump bl fuel j = some j' → False := fun j hj hrw => by
+      obtain ⟨e, ha⟩ := rj_end_clean fuel j j' hrw hc
+      rw [e] at hc
+      obtain ⟨by', t, hby, hp, -⟩ := hc
+      have hl := hAr Z b j by' hb hj hby
+      rw [hp] at hl
+      exact ha (List.eq_nil_of_length_eq_zero hl)
+    generalize hfe : b.fin = f at hf hcl
+    cases f with
+    | hop t =>
+      simp only [middleFin, Option.map_eq_some_iff] at hf
+      obtain ⟨t', ht', rfl⟩ := hf
+      simp only [getJmps, List.mem_singleton] at hj'
+      subst hj'
+      exact rh_end_clean fuel t _ ht' hc
+    | clq s z o | eqq _ s z o | brn s z o | brz s z o =>
+      simp only [middleFin, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hf
+      obtain ⟨z', hz, o', ho, rfl⟩ := hf
+      simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj'
+      rcases hj' with rfl | rfl
+      · exact hcl z (by simp [getJmps]) hz
+      · exact hcl o (by simp [getJmps]) ho
+    | lti n s z o => exact hNL Z b hb n s z o hfe
+    | _ =>
+      simp only [middleFin, Option.some.injEq] at hf
+      subst hf
+      simp [getJmps] at hj'
 
 /-- **At a side `L` whose chain end `M` the pass keeps, `q` has a kid after, or `X` is `M`'s one kept predecessor
 after**, with a kept path after, kept-dominating `q` after, and `M ≠ 0` dominates `q` after (meet mode `one = true`;
@@ -475,17 +654,21 @@ theorem mid_relay_side (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) :
     MidRes bl bl' cp ge m q s v ∨ (∃ bX' M lL, HoonMap.get bl' X = some bX' ∧ SskChain bl L lL M ∧
       (TestSide false s v M bX'.fin ∨ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo M) ∧
-      (SskByp bl M ∨ ∃ y ∈ lL, Reach bl' y)) ∨
+      (SskByp bl M ∨ ((∃ y ∈ lL, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)))) ∨
     ∃ M lL, SskChain bl L lL M ∧ ¬ SskByp bl M ∧ (∀ y ∈ lL, ¬ Reach bl' y) ∧
       ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L := by
   obtain ⟨f', hf, hbX'⟩ := (hM X).2 bX hbX
-  obtain ⟨M, lL, hlL, hT'⟩ := mid_test hf hT
+  obtain ⟨j, j', hj, hjL, hrw, hT'⟩ := mid_test_rw hf hT
+  obtain ⟨lL, hlL0, hcl⟩ := rj_clean fuel j j' hrw
+  have hlL : SskChain bl L lL j'.there := hjL ▸ hlL0
+  generalize j'.there = M at hlL hT' hlL0
   by_cases hMb : SskByp bl M
   · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inl hMb⟩)
   by_cases hun : ∀ y ∈ lL, ¬ Reach bl' y
   rotate_left
-  · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inr (Classical.byContradiction fun h =>
-      hun fun y hy hr => h ⟨y, hy, hr⟩)⟩)
+  · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inr ⟨Classical.byContradiction fun h =>
+      hun fun y hy hr => h ⟨y, hy, hr⟩, fun hNA => hun fun y hy =>
+        clean_unreach hM hNA.1 hNA.2 (hcl y hy) (chain_mem_ne_zero hA hRX hbX hj hlL0 y hy)⟩⟩)
   rcases hT' with hTM | ⟨jo, hjo, hne, lo, hlo⟩
   · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hlL hMb hun hq with h | ⟨⟨π, hπ, -⟩, -, hdM', hO', -⟩
     · exact Or.inl (Or.inr (Or.inl h))
@@ -697,6 +880,13 @@ end mid
 #check @keptPath_splice
 #check @chainEnd_keptDom
 #check @chainEnd_pred
+#check @CleanRelay
+#check @rj_clean
+#check @rj_end_clean
+#check @rh_end_clean
+#check @sskChain_rank_mem
+#check @chain_mem_ne_zero
+#check @clean_unreach
 
 end Opt
 end SkaModel
