@@ -18,8 +18,8 @@ fronts:
 * **`frontRG_fork`**: `FrontRG` at the re-pointed label from the final state's layout of the fork
   blocks (`ForkLay`), the witness holding the test's register (`d = this rc`), and the kids' fronts
   under every agreeing program (`KidFronts`).
-* `SixForkRest` and **`runG7_sixFork`** (`SixForkPark`'s body from it) are in `Ska/SixForkRunLay.lean`
-  (track BF2), where `ForkLay` is read off the run.
+* `SixForkRest` and **`runG7_sixFork`** (`SixForkPark`'s body from it) are in `Ska/SixForkRunTail.lean`
+  (track BF4; tracks BF2, BF3 had them in `Ska/SixForkRunLay.lean`, where `ForkLay` is read off the run).
 -/
 
 set_option linter.unusedSectionVars false

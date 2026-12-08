@@ -3,7 +3,7 @@ import checks.Glue.BakeDirSix
 /-!
 # The candidate `SixHead` field EXECUTED: the `%6` test in the class at entry-free goals (track BF3, 2026-12-09)
 
-`Comp.SixForkRest` (`Ska/SixForkRunLay.lean`) needs, at the `%6` head forking at the parked goal, the run of
+`Comp.SixForkRest` (`Ska/SixForkRunTail.lean` since track BF4) needs, at the `%6` head forking at the parked goal, the run of
 the test `c` at `%next [this rc]` (`rc` the test's register, the jump the `%brn` block after `+lazy-shut`):
 its frame (`FrameG`, for `TailKeep`) and its semantics (`rc` holds the test's value at the `%brn` block).
 `SixHead` (`Glue/DirFrag.lean`, B29's) asks the test only at `%pick` (`DoneGS … true`), which does not give

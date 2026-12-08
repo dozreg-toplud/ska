@@ -1,11 +1,13 @@
 import lemmas.Ska.SixForkRunLay
 
 /-!
-# The fork's tail from the run: the state after `+fork` and the kids' goals (track BF3)
+# The fork's tail from the run: the state after `+fork` and the kids' goals (tracks BF3, BF4)
 
-`Comp.SixForkRest` (`Ska/SixForkRunLay.lean`) asks, of the `%6` head forking at the parked goal
-`[bunt ~ [o ofSure u]]`, that the tail after `+fork` keeps the fork's four blocks (`TailKeep`).
-`tailKeep_of` gives it from the tail's steps.  Here the steps' premises are read off the run:
+Of the `%6` head forking at the parked goal `[bunt ~ [o ofSure u]]` the tail after `+fork` keeps the
+fork's four blocks (`TailKeep`); `tailKeep_of` (`Ska/SixForkRunLay.lean`) gives it from the tail's steps.
+Here the steps' premises are read off the run, and `TailKeep` is the theorem **`tailKeep_run`** (track BF4)
+under the branches in **`KidG7`** and the test in `NextGC0`; the NAMED PREMISE **`SixForkRest`** (moved here
+by BF4) no longer asks it, and **`runG7_sixFork`** asks `KidG7` and `NextGC0` beside it.
 
 * **`forkL_park_state`**: the state after `+fork` is a state of the class (`drop`, `Clear`, `UpBelow`,
   `CondBelow`), with `bo + 8`.
@@ -263,7 +265,75 @@ theorem tailKeep_run {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
   obtain ⟨Qc, Rc, -, Res, -⟩ := Hc PK (entries_ofSure _) hc
   exact ⟨Qc, Rc.toFrameG, Res.lu⟩
 
+/-! ## The `%6` head at the parked goal where it forks (moved here from `Ska/SixForkRunLay.lean`, track BF4) -/
+
+/-- **The `%6` head forking at the parked goal, but its entry's front** (NAMED PREMISE, kind C, NOT PROVED;
+tracks BF1, BF2, BF3, BF4): `[6 c a b]` at the parked goal `[bunt ~ [o ofSure u]]` whose first step is `+fork`
+(`ForkStep`) meets `RunOKGen`'s frame, `nec`, `sem` and `semB`, grows as `GrowFrom` from a base below `o`,
+meets `ResG` and the tag clauses; and, at the run's own `+fork` (from `g0` with the test's register `g0.re`
+taken, `forkL_park`), at the kids' halves `n0`, `n1` the witness's registers are apart from them and the
+kids' fronts hold (`KidFronts` at the labels `forkL_park` names).  The fork's layout (`ForkLay`) is the
+theorem `forkLay_of_tail`, the front at `o` `frontRG_fork`: `runG7_sixFork` gives `RunG7`.  Track BF2:
+`ForkLay` (BF1's clause, EXECUTED) replaced by `TailKeep`.  Track BF3: `TailKeep` EXECUTED at all 5,160 fork
+runs of B26's sites per env (`checks/Glue/SixForkTest.lean`).  Track BF4: `TailKeep` DROPPED: it is the theorem
+`tailKeep_run` under the branches in `KidG7` and the test in `NextGC0`, which `runG7_sixFork` asks beside this
+premise (the fields the B line adds to `Glue.SixHead`). -/
+def SixForkRest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (c a b : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
+    {u : Sure S} {o : Nat}, PremG (Map := Map) L th g0 → L = mk Sure.bunt [] [(o, ofSure u)] → ForkStep L a b →
+    (∀ e ∈ entries L, TagOK region g0 e.1) →
+    runLC env sup (Nomm.n6 c a b) (CGoalL.next L th) region g0 = some (nex, g1) →
+    ∃ Q : Wit,
+      FrameG (Map := Map) L th Q g0 g1 nex ∧
+      (∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f (CGoal.next L.sure th) s) ∧
+      SemG lib N P f L th Q g0 g1 nex ∧ SemGW lib N P f L th Q g0 g1 nex ∧
+      GrowFrom (fun _ => True) ((entries L).map Prod.fst) g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+      TagCS region g0 g1 ∧ (∀ e ∈ entries nex.laz, TagOK region g1 e.1) ∧
+      ∀ (x0 x1 : NextL S) (gF : Gen Map),
+        forkL ⟨L, th⟩ g0.re { g0 with re := g0.re + 1 } = some ((x0, x1), gF) →
+        ∀ n0 n1 : Need,
+          x0.laz = mk ⟨Need.none, (Sure.bunt : Sure S).lok⟩ [] [(g0.bo + 3, ofSure ⟨n0, u.lok⟩)] →
+          x1.laz = mk ⟨Need.none, (Sure.bunt : Sure S).lok⟩ [] [(g0.bo + 4, ofSure ⟨n1, u.lok⟩)] →
+          (∀ s v d w y, Q s v d w → NMem d y → ¬ NMem n0 y ∧ ¬ NMem n1 y) ∧
+          KidFronts Q Need.none (GoalReg L) g0 g1 nex u g0.re (g0.bo + 3) (g0.bo + 4) (g0.bo + 6) n0 n1
+
+/-- **`Glue.SixForkPark`'s body from `SixForkRest`**: the `%6` head at the parked goal where it forks
+is in `RunG7 (fun _ => True)`; its front at the parked label is `RepointG` (`ForkLay.repoint`) with
+`FrontRG` (`frontRG_fork`), the layout read off the run (`forkLay_of_tail`), the tail keeping the fork's
+blocks by `tailKeep_run` (track BF4: from the branches in `KidG7`, `Ka`, `Kb`, and the test in `NextGC0`,
+`Hc`). -/
+theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fa fb fc : Noun} {c a b : Nomm}
+    (H : SixForkRest (S := S) (Map := Map) lib N env P f c a b)
+    (Ka : KidG7 (S := S) (Map := Map) lib N env P fa a) (Kb : KidG7 (S := S) (Map := Map) lib N env P fb b)
+    (Hc : NextGC0 (S := S) (Map := Map) lib N env P fc c) {sup : Option Nomm} :
+    RunG7 (S := S) (Map := Map) (fun _ => True)
+      (fun L => (∃ (u : Sure S) (o : Nat), L = Lazy.mk Sure.bunt [] [(o, Lazy.ofSure u)]) ∧ ForkStep L a b)
+      lib N P f (runLC env sup (Nomm.n6 c a b)) := by
+  intro _ _ _ _ _ _ G hE hT hr
+  obtain ⟨⟨u, o, hL⟩, hF⟩ := hE
+  subst hL
+  obtain ⟨Q, Fr, nec, sem, semB, Gf, Res, T, Et, K⟩ := H G rfl hF hT hr
+  have hr' := hr
+  rw [runLC_six_fork env sup c a b hF] at hr'
+  obtain ⟨x0, x1, -, -, -, -, -, -, -, -, gF, -, -, -, -, -, e1, -⟩ := sixNextForkC_apart hr'
+  have TK := tailKeep_run (fa := fa) (fb := fb) (fc := fc) Ka Kb Hc G (hT _ (by rw [entries_park]; exact List.mem_singleton_self _)) hF hr e1
+  obtain ⟨n0, n1, p, B, fin, Ly, ex0, ex1⟩ := forkLay_of_tail G e1 TK
+  obtain ⟨hQd, KF⟩ := K x0 x1 gF e1 n0 n1 (by rw [ex0]) (by rw [ex1])
+  refine ⟨Q, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, Gf,
+    fun _ _ _ => trivial, Res, T, Et⟩
+  intro a' ha'
+  rw [entries_park] at ha'
+  simp only [List.map_cons, List.map_nil, List.mem_singleton] at ha'
+  subst ha'
+  right
+  refine ⟨Ly.repoint, ?_⟩
+  rw [suresAt_park]
+  exact frontRG_fork Ly Fr.re (fun s v d w y hq hy => ⟨(Fr.dreg s v d w y hq hy).2, hQd s v d w y hq hy⟩)
+    (fun y hy => by simp [gsE, NMem] at hy) KF
+
 #check @tailKeep_run
+#check @SixForkRest
+#check @runG7_sixFork
 #check @forkL_park_state
 #check @entries_kid
 #check @labUniq_kid

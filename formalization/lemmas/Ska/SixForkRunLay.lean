@@ -22,12 +22,13 @@ that forks at the parked goal `[bunt ~ [o ofSure u]]`.  Here it is read off the 
 * **`TailKeep`**, **`forkLay_of_tail`**: the tail of the run after `+fork` keeps the four fork blocks
   `o`, `o2`, `barg`, `o1`, `cond` below its start, and no entry of its result is at one of them; then
   `ForkLay` holds in the final state.
-* **`sect_frame`** (track BF3): `+sect` with no tag premise (it may thread a branch's proxy).
+* **`sect_frame`** (track BF3): `+sect` with no tag premise (it may thread a branch's proxy); track BF4:
+  **`HopKeep`** (the threading keeps every block's label and hop target, and its parameters off the join).
 * **`tailKeep_of`**: `TailKeep` from the tail's steps: the branches' `FrameG` and `LabUniq` (what
   `KidG7` gives at the kids' goals), `+sect` (`sect_frame`), `+past-fork`, `+lazy-shut`, the test's
-  `FrameG` and `LabUniq` at `%next [this rc]`, `+copy`.
-* The NAMED PREMISE **`SixForkRest`** (moved here from `Ska/SixForkRun.lean`; `TailKeep` in place of BF1's
-  `ForkLay`) and **`runG7_sixFork`**: `Glue.SixForkPark`'s body from it.
+  `FrameG` and `LabUniq` at `%next [this rc]` (track BF4: asked at its `PremG`, which the lemma builds), `+copy`.
+* The NAMED PREMISE `SixForkRest` and `runG7_sixFork` were here (tracks BF2, BF3); track BF4 moved them to
+  `Ska/SixForkRunTail.lean`, where `TailKeep` is the theorem `tailKeep_run`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -858,67 +859,6 @@ theorem runLC_six_fork (env : CallEnv) (sup : Option Nomm) (c a b : Nomm) {L : L
   obtain ⟨hl, hne, hk⟩ := hF
   simp only [runLC, sixNextLC, hl, hne, hk, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
 
-/-- **The `%6` head forking at the parked goal, but its entry's front and the fork's layout** (NAMED
-PREMISE, kind C, NOT PROVED; tracks BF1, BF2): `[6 c a b]` at the parked goal `[bunt ~ [o ofSure u]]`
-whose first step is `+fork` (`ForkStep`) meets `RunOKGen`'s frame, `nec`, `sem` and `semB`, grows as
-`GrowFrom` from a base below `o`, meets `ResG` and the tag clauses; and, at the run's own `+fork` (from
-`g0` with the test's register `g0.re` taken, `forkL_park`), the tail keeps the fork's four blocks
-(`TailKeep` at `ForkLabs`), and at the kids' halves `n0`, `n1` the witness's registers are apart from
-them and the kids' fronts hold (`KidFronts` at the labels `forkL_park` names).  The fork's layout
-(`ForkLay`) is the theorem `forkLay_of_tail`, the front at `o` `frontRG_fork`: `runG7_sixFork` gives
-`RunG7`.  Track BF2: `ForkLay` (BF1's clause, EXECUTED) replaced by `TailKeep`.  Track BF3: `TailKeep` EXECUTED at all
-5,160 fork runs of B26's sites per env (`checks/Glue/SixForkTest.lean`); a proof from the run (`tailKeep_of`) needs
-the branches in `Comp.KidG7` at the kids (SixHead's `Ha` / `Hb` do not apply there: the kids carry the parked
-block's tag) and the test in `NextGC0` at `%next [this rc]`. -/
-def SixForkRest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (c a b : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
-    {u : Sure S} {o : Nat}, PremG (Map := Map) L th g0 → L = mk Sure.bunt [] [(o, ofSure u)] → ForkStep L a b →
-    (∀ e ∈ entries L, TagOK region g0 e.1) →
-    runLC env sup (Nomm.n6 c a b) (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit,
-      FrameG (Map := Map) L th Q g0 g1 nex ∧
-      (∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f (CGoal.next L.sure th) s) ∧
-      SemG lib N P f L th Q g0 g1 nex ∧ SemGW lib N P f L th Q g0 g1 nex ∧
-      GrowFrom (fun _ => True) ((entries L).map Prod.fst) g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
-      TagCS region g0 g1 ∧ (∀ e ∈ entries nex.laz, TagOK region g1 e.1) ∧
-      ∀ (x0 x1 : NextL S) (gF : Gen Map),
-        forkL ⟨L, th⟩ g0.re { g0 with re := g0.re + 1 } = some ((x0, x1), gF) →
-        TailKeep gF g1 nex.laz (ForkLabs o g0.bo) ∧
-        ∀ n0 n1 : Need,
-          x0.laz = mk ⟨Need.none, (Sure.bunt : Sure S).lok⟩ [] [(g0.bo + 3, ofSure ⟨n0, u.lok⟩)] →
-          x1.laz = mk ⟨Need.none, (Sure.bunt : Sure S).lok⟩ [] [(g0.bo + 4, ofSure ⟨n1, u.lok⟩)] →
-          (∀ s v d w y, Q s v d w → NMem d y → ¬ NMem n0 y ∧ ¬ NMem n1 y) ∧
-          KidFronts Q Need.none (GoalReg L) g0 g1 nex u g0.re (g0.bo + 3) (g0.bo + 4) (g0.bo + 6) n0 n1
-
-/-- **`Glue.SixForkPark`'s body from `SixForkRest`**: the `%6` head at the parked goal where it forks
-is in `RunG7 (fun _ => True)`; its front at the parked label is `RepointG` (`ForkLay.repoint`) with
-`FrontRG` (`frontRG_fork`), the layout read off the run (`forkLay_of_tail`). -/
-theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {c a b : Nomm}
-    (H : SixForkRest (S := S) (Map := Map) lib N env P f c a b) {sup : Option Nomm} :
-    RunG7 (S := S) (Map := Map) (fun _ => True)
-      (fun L => (∃ (u : Sure S) (o : Nat), L = Lazy.mk Sure.bunt [] [(o, Lazy.ofSure u)]) ∧ ForkStep L a b)
-      lib N P f (runLC env sup (Nomm.n6 c a b)) := by
-  intro _ _ _ _ _ _ G hE hT hr
-  obtain ⟨⟨u, o, hL⟩, hF⟩ := hE
-  subst hL
-  obtain ⟨Q, Fr, nec, sem, semB, Gf, Res, T, Et, K⟩ := H G rfl hF hT hr
-  rw [runLC_six_fork env sup c a b hF] at hr
-  obtain ⟨x0, x1, -, -, -, -, -, -, -, -, gF, -, -, -, -, -, e1, -⟩ := sixNextForkC_apart hr
-  obtain ⟨TK, KF⟩ := K x0 x1 gF e1
-  obtain ⟨n0, n1, p, B, fin, Ly, ex0, ex1⟩ := forkLay_of_tail G e1 TK
-  obtain ⟨hQd, KF⟩ := KF n0 n1 (by rw [ex0]) (by rw [ex1])
-  refine ⟨Q, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, Gf,
-    fun _ _ _ => trivial, Res, T, Et⟩
-  intro a' ha'
-  rw [entries_park] at ha'
-  simp only [List.map_cons, List.map_nil, List.mem_singleton] at ha'
-  subst ha'
-  right
-  refine ⟨Ly.repoint, ?_⟩
-  rw [suresAt_park]
-  exact frontRG_fork Ly Fr.re (fun s v d w y hq hy => ⟨(Fr.dreg s v d w y hq hy).2, hQd s v d w y hq hy⟩)
-    (fun y hy => by simp [gsE, NMem] at hy) KF
-
 #check @forkL_park
 #check @sixNextForkC_apart
 #check @TailKeep
@@ -930,9 +870,11 @@ theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
 #check @sectThread_frame
 #check @sect_frame
 #check @tailKeep_of
+#check @HopKeep
+#check @HopKeep.up
+#check @HopKeep.clear
+#check @lensHop_keep
 #check @runLC_six_fork
-#check @SixForkRest
-#check @runG7_sixFork
 
 end Comp
 end SkaModel
