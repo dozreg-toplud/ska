@@ -1879,6 +1879,29 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- F1 AT THE FINAL PASS; THE SIX STATE FACTS EXECUTED AND DERIVED (track S9, 2026-12-09, continuation of S8,
+  `reports-2026-12-09/track-S9.md`; 03addd30 .. 27e0350f).  EXECUTED (`softrun.py --falls --state`, tally in
+  `tools/hoon/softrun.txt`): the six facts of `fallRun_of` before and after `+coerce-soft` at every pessimized finish, the
+  registered corpus's 56 bells (33 with a fall) and pess0's 5 (u4-8, u5-41 among them): 0 failures; two controls fail as
+  they should ('every block fixed by unproxying' at 76 finishes, rank = id at 34).  New `Glue/SoftContractFallState.lean`:
+  `coerceSoftM_in` (`+coerce-soft` keeps `cond`, its entry need distinct, its registers and new blocks the code's or
+  fresh), `fallRun_of_start`, `fallRun_finishLFCS2_treap` (F1 at the final pass, at the need of the same finish taken at
+  `~`, from `DFRunEnd` (I, O51's premise) and `BakeRegs` (a theorem at the top); `drop` and `DownRk` from `RG`,
+  `softDoneSt_treap`, `runLFSt_treap`).  WEAKER hypothesis of `fallRun_of`, `softEntry_of`, `toStraightF_entryMap`,
+  `rewriteInputGo_num`: 'no key of `cond`' became '`unproxy` fixes the entry need's registers'.  `N b true` (T): no
+  totality lemma for `refDHR .. b true`; the parts exist (`runLCHR_ret` with `RunPre .. true`, `sixT_of`, `kerf_ret`,
+  `finPes_of` at `~`), the first missing step `RunPre` at `(envD .. b true)` on `realOf`'s nomm.  Axioms [propext,
+  Classical.choice, Quot.sound].
+- `ParkSix` EXECUTED (NO FAILURE); `+kerf` IN THE NEW TOWER (track B26, 2026-12-09, continuation of B25,
+  `reports-2026-12-09/track-B26.md`; 35ed5f11 .. 510473c1).  EXECUTED (`checks/Glue/BakeDirSix.lean`, every 4th nomm, 21 s;
+  the full sweep `tools/sweeps/BakeDirSix.lean`, 75 s, `same`): each of the 2,064 is a top cons `[[6 c a b] q]`;
+  `NextGC0`'s frame at all 24 entry-free goals and two envs (2 x 49,536 runs; the parked head leaps 4,128, `+kerf`s
+  23,736, forks 5,160, phase S 16,512); the code of `[7 S R]` agrees with `+mink` on all 148,608 runs (2,592 valued runs at
+  a forking compile).  New `Ska/CompGenKerf.lean`: `Comp.kerf_runOKGen` (`+kerf` for `RunOKGen`; `RunOKLS.toGen` does not
+  apply to a `%6` result), `Comp.KerfStep`, `Comp.nextG7_sixKerf` (a `%6` with a pure `DoneGS` test and `NextGC0`
+  branches in `NextG7` at flat goals where it `+kerf`s).  TESTED: the `%7` row cannot be restricted to `this`-only results
+  (none of the 672; under `%done` the head forks at 300 of 480 results with an entry).  `ParkSix` stays (C): `+leap`,
+  phase S at a goal with an entry, the fork left.  Axioms [propext, Classical.choice, Quot.sound].
 - `MidGuardRelay` AND `MidSrcByp` NARROWED; CLEAN RELAYS UNREACHABLE (track O50q, 2026-12-09, continuation of O50p,
   `reports-2026-12-09/track-O50q.md`; 82bea6a5 .. ee9b13f6).  `mid_guardEdge` generalized in place to the kid's chain end
   `M` (a guard edge after, or the remainder): `mid_chainEnd_only`, `chainEnd_keptDom`, `chainEnd_pred` (over the kept
