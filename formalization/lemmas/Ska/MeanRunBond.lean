@@ -241,6 +241,97 @@ theorem mo_meanBondK {Γ : Type} (prol : Nat) (b : Bell) (subNed : Need) (t : Na
   subst hc
   exact Or.inl ⟨Or.inr (proot_of_nroot hr), toList_empty⟩
 
+/-- **`+soft-bond` leaves every `%mean` entry bonded** (track C9s) when every key but its target was: the moved
+entry's head is the third hop, not its new key (the second); every other entry is one of the map before, at a
+key other than the target. -/
+theorem bonded_softBond {nex : NextL S} {region : List Nat} {s : GenSf Map} {x : NextL S} {s' : GenSf Map}
+    (e : Comp.softBond nex region s = some (x, s')) (hB : ∀ k, k ≠ nex.th.there → Bonded s.soft k) :
+    ∀ k, Bonded s'.soft k := by
+  unfold Comp.softBond at e
+  obtain ⟨l, s1, e1, e⟩ := sbind_some e
+  obtain ⟨o, s2, e2, e⟩ := sbind_some e
+  obtain ⟨h, s3, e3, e⟩ := sbind_some e
+  obtain ⟨u, s4, e4, e⟩ := sbind_some e
+  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
+  obtain ⟨g1, f1, rfl⟩ := liftS_some e1
+  obtain ⟨g2, f2, rfl⟩ := liftS_some e2
+  obtain ⟨g3, f3, rfl⟩ := liftS_some e3
+  obtain ⟨g4, f4, rfl⟩ := liftS_some e4
+  dsimp only at f2 f3 f4 hc
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have lo := emit_lt f2
+  obtain ⟨rfl, -⟩ := emit_lab f2
+  obtain ⟨rfl, -⟩ := emit_lab f3
+  intro k c0 hc0 hkin
+  dsimp only at hc0 ⊢
+  by_cases hko : k = g1.bo
+  · subst hko
+    rw [HoonMap.get_put, if_pos rfl] at hc0
+    cases hc0
+    show g2.bo ≠ g1.bo
+    omega
+  · rw [HoonMap.get_put, if_neg hko, HoonMap.get_del] at hc0
+    split at hc0
+    · cases hc0
+    · rename_i hne
+      exact hB k (fun h' => hne (by first | exact h' | exact h'.symm)) c0 hc0 hkin
+
+/-- **The combined call step at `MI` and `OS`, and `Bonded`** (track C9s, W28v 7.1): the block (`mo_tail`), the
+entry `+soft-new` puts at it (`mi_new`, `allOneSide_new`: no `req`, its head its key), then `+soft-bond` there
+(`mo_softBond`): a `%mean` entry's root is the root of its need, at a pure path of the bond's sure need
+(`NewSur`); with no entry, an old one at the fresh label is no `%mean` entry (`MI.noMeanAt`).  The entry put is
+bonded in the same step (`bonded_softBond`), so `Bonded` is kept. -/
+theorem mo_tailBond {Γ : Type} (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat) (G : CGoalL S)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hs : NewSur c sur) (s : GenSf Map) (x : NextL S)
+    (s' : GenSf Map) (e : tailBondS (Map := Map) b c sur region s = some (x, s')) (M : MI ((G, R, γ) :: Gs) s)
+    (O : OS ((G, R, γ) :: Gs) s) (hB : ∀ k, Bonded s.soft k) :
+    (MI ((x.goal, R, γ) :: Gs) s' ∧ OS ((x.goal, R, γ) :: Gs) s') ∧ ∀ k, Bonded s'.soft k := by
+  rcases c with _ | e0
+  · -- no entry: the block, then the bond when the block is soft (no `%mean` entry at the fresh label)
+    unfold tailBondS at e
+    obtain ⟨o, s1, e1, e⟩ := sbind_some e
+    obtain ⟨u, s2, e2, e⟩ := sbind_some e
+    have W1 := mo_tail b (fun _ => sur) (fun _ => []) G R γ Gs s o s1 e1 M O
+    simp only [List.map_nil, List.nil_append] at W1
+    obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+    obtain ⟨rfl, -⟩ := emit_lab e1'
+    simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e2
+    obtain ⟨-, rfl⟩ := e2
+    simp only [withSoft] at e
+    by_cases hso : GenSf.isSoft (⟨g1, s.soft⟩ : GenSf Map) s.g.bo = true
+    · rw [if_pos hso] at e
+      exact ⟨mo_softBond (⟨ofSure sur, jmp0 s.g.bo⟩ : NextL S) region R γ Gs _ x s' e W1.1 W1.2
+        fun c0 hc0 hkin => absurd hkin (M.noMeanAt hB (Nat.le_refl _) c0 hc0), bonded_softBond e fun k _ => hB k⟩
+    · rw [if_neg hso] at e
+      simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      exact ⟨W1, hB⟩
+  · -- an entry: the block, `+soft-new` at it, `+soft-bond` there; a `%mean` entry's root is at a pure path of
+    -- the bond's sure need (`NewSur`)
+    rw [tailBondS_some] at e
+    obtain ⟨o, s1, e1, e⟩ := sbind_some e
+    obtain ⟨u, s2, e2, e⟩ := sbind_some e
+    have W1 := mo_tail b (fun _ => sur) (fun _ => []) G R γ Gs s o s1 e1 M O
+    simp only [List.map_nil, List.nil_append] at W1
+    obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+    obtain ⟨rfl, -⟩ := emit_lab e1'
+    simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e2
+    obtain ⟨-, rfl⟩ := e2
+    have M2 := mi_new (o := s.g.bo) (c := ⟨e0.kin, e0.b, e0.rin, e0.ned, e0.sur, s.g.bo, s.g.bo, s.g.bo, e0.pro, e0.out,
+      e0.aux, []⟩) rfl rfl W1.1
+    have O2 := allOneSide_new (o := s.g.bo) (c := ⟨e0.kin, e0.b, e0.rin, e0.ned, e0.sur, s.g.bo, s.g.bo, s.g.bo, e0.pro,
+      e0.out, e0.aux, []⟩) rfl W1.2
+    refine ⟨mo_softBond (⟨ofSure sur, jmp0 s.g.bo⟩ : NextL S) region R γ Gs _ x s' e M2 O2
+      fun c0 hc0 hkin r hr => Or.inl ?_, bonded_softBond e fun k hk c0 hc0 => ?_⟩
+    · simp only [jmp0, HoonMap.get_put, if_pos, Option.some.injEq] at hc0
+      subst hc0
+      rw [hs e0 rfl hkin]
+      exact ⟨Or.inr (proot_of_nroot hr), toList_empty⟩
+    · dsimp only at hc0
+      rw [HoonMap.get_put, if_neg (show ¬ k = s.g.bo from hk)] at hc0
+      exact hB k c0 hc0
+
 #check @elEs_bondTop
 #check @mem_elEs_rider
 #check @get_bondMove
@@ -250,6 +341,9 @@ theorem mo_meanBondK {Γ : Type} (prol : Nat) (b : Bell) (subNed : Need) (t : Na
 #check @mo_softBondK
 #check @proot_of_nroot
 #check @mo_meanBondK
+#check @bonded_softBond
+#check @mo_tailBond
+#print axioms mo_tailBond
 
 end Raw
 end SkaModel

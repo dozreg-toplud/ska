@@ -243,7 +243,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     p.use hsoftBond nex region R γ Gs hj s x s' e i (gxl_of_gxd gx)
   meanBond prol b subNed t aux region R γ Gs := fun s x s' p e i gx =>
     p.use hmeanBond prol b subNed t aux region R γ Gs s x s' e i (gxl_of_gxd gx)
-  tailBond := htailBond.map fun h b c sur region ri G R γ Gs hb hj hc s x s' p e i gx =>
+  tailBond := htailBond.map fun h b c sur region ri G R γ Gs hb hj hc _ s x s' p e i gx =>
     h b c sur region ri G R γ Gs hb hj hc s x s' p.1 p.2.1 (p.2.2 trivial) e i (gxl_of_gxd gx)
   mede th som laz R γ Gs hj := fun s x s' _ e i gx => hmede th som laz R γ Gs hj s x s' e i (gxl_of_gxd gx)
   leap := hleap

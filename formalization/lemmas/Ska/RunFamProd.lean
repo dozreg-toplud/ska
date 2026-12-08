@@ -84,10 +84,10 @@ theorem keepI_then {Γ σ α : Type} {π : σ → Comp.Gen Map} {I1 I2 I3 : List
   fun s x s' p e i gx d => have j := h2 s x s' p e i gx d; ⟨j, h3 s x s' p e i gx ⟨d, j⟩⟩
 
 /-- **The state bundle of the product** (the steps that keep the stack), from each bundle (the second at
-any potential; the product's potential is the first's). -/
+any potential; the product's potential is the first's).  Track C9s: at any switch `Nw`. -/
 theorem KUStepsIS.and {I1 I2 : GenSf Map → Prop} {Rq Rq' : Map SoftCall → List Nat} {C : ∀ α : Type, CM Map α → Prop}
-    {Sk : Prop} (K1 : KUStepsIS S Map I1 Rq C Sk) (K2 : KUStepsIS S Map I2 Rq' C Sk) :
-    KUStepsIS S Map (fun s => I1 s ∧ I2 s) Rq C Sk where
+    {Sk : Prop} {Nw : Bool} (K1 : KUStepsIS S Map I1 Rq C Sk Nw) (K2 : KUStepsIS S Map I2 Rq' C Sk Nw) :
+    KUStepsIS S Map (fun s => I1 s ∧ I2 s) Rq C Sk Nw where
   neutral hc hr s x s' p e i gx := ⟨K1.neutral hc hr s x s' p e i.1 gx, K2.neutral hc hr s x s' p e i.2 gx⟩
   forl sk r o s x s' p e i gx := ⟨K1.forl sk r o s x s' p e i.1 gx, K2.forl sk r o s x s' p e i.2 gx⟩
   ask sk s o src ned c hc i gx := ⟨K1.ask sk s o src ned c hc i.1 gx, K2.ask sk s o src ned c hc i.2 gx⟩

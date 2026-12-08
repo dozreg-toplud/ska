@@ -517,13 +517,14 @@ theorem MI.noMeanAt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (D : MI G
 /-- **`hkerf` at `MI` and `OS`** (track W28s): the kerf's hop (`mi_hop`, `os_hop`), `+kern` over the top's tree
 at the hop's label (`mw_kernS`: each node an entry of the top, its tree clause from `MI.tree`, its registers
 below `re` from `DI`, the hop's label fresh so no `%mean` entry there), and the kerned tree at the hop, whose one
-entry is at a label with no `%mean` entry.  Needs every `%mean` entry bonded (`Bonded`) before the step. -/
+entry is at a label with no `%mean` entry.  Needs every `%mean` entry bonded (`Bonded`) before the step.  Track
+C9s: the soft map grows by asks only (`SoftMono`, so `Bonded` is kept). -/
 theorem mo_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hth : NoA nex.th)
     (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s'))
     (D : DI ((nex.goal, R, γ) :: Gs) s) (M : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s)
     (hB : ∀ k, Bonded s.soft k) :
     MI ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧
-      OS ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' := by
+      OS ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧ SoftMono s.soft s'.soft := by
   unfold kerfS at e
   rw [bindS_apply] at e
   obtain ⟨⟨o, s1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
@@ -553,7 +554,7 @@ theorem mo_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : 
   have hno2 : ∀ c, HoonMap.get s2.soft s.g.bo = some c → c.kin ≠ 2 := fun c hc => by
     obtain ⟨c0, h0, ek, -⟩ := SM _ c hc
     rw [ek]; exact hno c0 h0
-  refine ⟨M2.frame (TieKeep.refl _) M2.lab (Nat.le_refl _) fun e' he' p hp => ?_, ?_⟩
+  refine ⟨M2.frame (TieKeep.refl _) M2.lab (Nat.le_refl _) fun e' he' p hp => ?_, ?_, SM⟩
   · rcases List.mem_cons.mp he' with rfl | he'
     · rw [elEs_next] at hp
       rcases List.mem_append.mp hp with hp | hp
@@ -599,13 +600,14 @@ theorem mo_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) 
     (D : DI ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s) (M : MI ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s)
     (O : OS ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s) (hB : ∀ k, Bonded s.soft k)
     (ho : ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2) :
-    MI ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' ∧ OS ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' := by
+    MI ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' ∧ OS ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) s' ∧
+      SoftMono s.soft s'.soft := by
   unfold lazyShutS withSoft at e
   dsimp only at e
   split at e
   · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact ⟨M, O⟩
+    exact ⟨M, O, .refl _⟩
   rw [bindS_apply] at e
   obtain ⟨⟨r, s2⟩, e2, e4⟩ := Option.bind_eq_some_iff.mp e
   clear e
@@ -622,7 +624,7 @@ theorem mo_lazyShut {Γ : Type} (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) 
   have hno2 : ∀ c, HoonMap.get s2.soft o = some c → c.kin ≠ 2 := fun c hc => by
     obtain ⟨c0, h0, ek, -⟩ := SM _ c hc
     rw [ek]; exact ho c0 h0
-  refine ⟨M2.frame (TieKeep.refl _) M2.lab (Nat.le_refl _) fun e' he' p hp => ?_, ?_⟩
+  refine ⟨M2.frame (TieKeep.refl _) M2.lab (Nat.le_refl _) fun e' he' p hp => ?_, ?_, SM⟩
   · rcases List.mem_cons.mp he' with rfl | he'
     · simp only [elEs_next, List.flatMap_cons, List.mem_append] at hp
       rcases hp with hp | hp | hp
@@ -647,7 +649,7 @@ theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
     (s : GenSf Map) (x : Option (Nat × Nat)) (s' : GenSf Map) (e : collapseLazyAtomLS nex s = some (x, s'))
     (D : DI ((nex.goal, R, γ) :: Gs) s) (M : MI ((nex.goal, R, γ) :: Gs) s) (O : OS ((nex.goal, R, γ) :: Gs) s)
     (hB : ∀ k, Bonded s.soft k) (hT : ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none) :
-    MI ((nex.goal, R, γ) :: Gs) s' ∧ OS ((nex.goal, R, γ) :: Gs) s' := by
+    MI ((nex.goal, R, γ) :: Gs) s' ∧ OS ((nex.goal, R, γ) :: Gs) s' ∧ SoftMono s.soft s'.soft := by
   unfold collapseLazyAtomLS at e
   by_cases ha : nex.th.args ≠ []
   · rw [if_pos ha] at e; simp at e
@@ -656,7 +658,7 @@ theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
   · rw [if_pos hne] at e
     simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact ⟨M, O⟩
+    exact ⟨M, O, .refl _⟩
   rw [if_neg hne, bindS_apply] at e
   have I0 : MW ((nex.goal, R, γ) :: Gs) s.g.re s.g s.soft s := ⟨M, O, .refl _, .refl _, Nat.le_refl _⟩
   obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
@@ -697,7 +699,7 @@ theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
   split at e
   · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact ⟨I2.1, I2.2.1⟩
+    exact ⟨I2.1, I2.2.1, I2.2.2.1⟩
   rw [bindS_apply] at e
   obtain ⟨⟨u, s3⟩, e3, e4⟩ := Option.bind_eq_some_iff.mp e
   clear e
@@ -717,7 +719,7 @@ theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
       have hy' : y ∈ treeEs nex.laz nex.th.there := List.mem_cons_of_mem _ hy
       exact ⟨fun h => by rw [h]; exact hT0, fun hne => ⟨hB y.1, M.tree _ (List.mem_cons_self ..) y (hsub y hy'),
         fun p hp => (NT y hy' p hp).1, fun h => absurd h hne⟩⟩⟩).keep _ _ _ e3 I2
-  exact ⟨W.1, W.2.1⟩
+  exact ⟨W.1, W.2.1, W.2.2.1⟩
 
 #check @mo_lazyShut
 #check @kcsMW_collapseGate
@@ -732,7 +734,7 @@ theorem mo_mede {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (La
     (D : DI ((CGoalL.next laz th, R, γ) :: Gs) s) (M : MI ((CGoalL.next laz th, R, γ) :: Gs) s)
     (O : OS ((CGoalL.next laz th, R, γ) :: Gs) s) (hB : ∀ k, Bonded s.soft k) :
     MI ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' ∧
-      OS ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' := by
+      OS ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' ∧ SoftMono s.soft s'.soft := by
   unfold medeLS at e
   rw [bindS_apply] at e
   obtain ⟨⟨o1, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
@@ -763,7 +765,7 @@ theorem mo_mede {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (La
     (Q := MQ s.g.bo g1.re g1 s.soft)
     (fun oL sur hq => kcsMW_medeGate som s.g.bo oL sur (Nat.le_refl _) hq) s.g.bo laz hn).keep _ _ _ e2
     ⟨⟨M1, O1, .refl _, .refl _, Nat.le_refl _⟩, D1.rg.drop⟩
-  exact ⟨mi_drop laz (jmp0 s.g.bo) R γ Gs _ W.1.1, os_drop laz (jmp0 s.g.bo) R γ Gs _ W.1.2.1⟩
+  exact ⟨mi_drop laz (jmp0 s.g.bo) R γ Gs _ W.1.1, os_drop laz (jmp0 s.g.bo) R γ Gs _ W.1.2.1, W.1.2.2.1⟩
 
 #check @MW.root
 #check @MedeP

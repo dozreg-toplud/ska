@@ -755,6 +755,11 @@ def NewFit (b : Blob) : Option SoftCall → Prop
   | some e => (e.kin = 0 ∧ b.fin = Termin.hop (jmp0 e.out)) ∨ e.kin = 1 ∨
       (e.kin = 2 ∧ ∃ t, b.fin = Termin.hop t ∧ t.there = e.out)
 
+/-- **The bond of a `%mean` entry is its own need** (track C9s, W28v 7.1): an entry of kind 2 (`%mean`'s prologue,
+`kurs_meanS`) is bonded at the sure need `⟨e.ned, ∅⟩`, so the moved entry's root is at a pure path of the bond's
+need (what `MI` reads at the combined step). -/
+def NewSur (c : Option SoftCall) (sur : Sure S) : Prop := ∀ e ∈ c, e.kin = 2 → sur = ⟨e.ned, HoonSet.empty⟩
+
 /-- **The epilogue of `tailBondS`'s entry is an old label** (track C9o; `%mean` emits it before the formula's
 run). -/
 def NewLab (c : Option SoftCall) (g : Comp.Gen Map) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → a < g.bo
@@ -779,6 +784,13 @@ def EpilHist {Γ : Type} (I : List (GEl S Γ) → GenSf Map → Prop) (Rk : SixR
 theorem epilHist_none {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Rk : SixRunK S Map} {c : Option SoftCall}
     (h : ∀ e ∈ c, e.aux = Option.none) (s : GenSf Map) : EpilHist I Rk c s :=
   fun e he a body ha => by rw [h e he] at ha; cases ha
+
+/-- **`EpilHist` at a weaker family** (track C9s): the history reads the family at its start state only. -/
+theorem EpilHist.mono {Γ : Type} {I I' : List (GEl S Γ) → GenSf Map → Prop} {Rk : SixRunK S Map} {c : Option SoftCall}
+    {s : GenSf Map} (h : EpilHist I Rk c s) (hI : ∀ Gs s, I Gs s → I' Gs s) : EpilHist I' Rk c s := by
+  intro e he a body ha
+  obtain ⟨l, t, R0, γ0, Gs0, s0, s1, s2, ops, env, snd, sup, q, region, x1, x2, h0, rest⟩ := h e he a body ha
+  exact ⟨l, t, R0, γ0, Gs0, s0, s1, s2, ops, env, snd, sup, q, region, x1, x2, hI _ _ h0, rest⟩
 
 /-- **The soft run's steps over a goal stack** (track G1; G1c: the whole soft run): `KUStepsG` lifted by
 `liftS`; the soft writes and the potential at every stack (`sameS`); the soft steps that change the top:
@@ -841,9 +853,10 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   not hop to itself: a soft clause holds only after the bond).  The block as in `tail` (no parameter, jumps
   passing nothing, `TailJ`; the goal's registers are counted in, `sarR (ofSure sur)`), the entry fitting the
   block (`NewFit`), its epilogue old (`NewLab`).  Nothing at the default `false`.  Track C9p: where `Hr` holds,
-  the run since the epilogue's emit (`EpilHist`). -/
+  the run since the epilogue's emit (`EpilHist`).  Track C9s: a `%mean` entry bonded at its own need (`NewSur`). -/
   tailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+    NewSur c sur →
     KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s))
       (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))) := by exact trivial
@@ -2017,6 +2030,8 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @SixHist
 #check @SixRuns
 #check @liftS_getCond
+#check @NewSur
+#check @EpilHist.mono
 
 end Raw
 end SkaModel
