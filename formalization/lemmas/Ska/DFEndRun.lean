@@ -426,13 +426,6 @@ structure DFStepOpen {Γ : Type} [GMark Γ] (on : Γ → Γ) (Ck : Γ → CGoalL
     DFGS ((G, [], γ1) :: (G, [], γ) :: (G, R, on γ) :: Gs) sp → sp.g.bo ≤ s.g.bo → sp.g.re ≤ s.g.re →
     DFGS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, on γ) :: Gs) s →
     ∀ k b', k < sp.g.bo → HoonMap.get s.g.blocks k = some b' → HoonMap.get sp.g.blocks k = some b'
-  joinR : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)) (s : GenSf Map) (y : Nat) (s1 : GenSf Map) (n : Nat) (s' : GenSf Map), b0.par = [] →
-    b0.fin = Termin.hop th0 → b.par = [] → b.fin = Termin.hop th1 → (∀ laz th, G ≠ CGoalL.next laz th) →
-    liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
-    DFGR ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, on γ) :: Gs) s →
-    GMark.mark γ = false →
-    DFReach ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → TailJ G b s.g →
     (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
@@ -608,7 +601,12 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
               · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha))) hd,
             fun ht => absurd (ht _ (List.mem_cons_self ..)) (List.cons_ne_nil _ _)⟩
           _ [] (fun a ha => by rw [List.mem_singleton.mp ha]; exact List.cons_ne_nil _ _) s')),
-        H.joinR b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' hp0 hf0 hp1 hf1 hgn e0 e1 D hm⟩)
+        dfR_hopJoin hf0 hf1 hgn e0 e1 D.2 D.1.2.1.rside D.1.1.mk0 hm1 hm (fun hex a ha hu x hx t ht hp =>
+          let ⟨sp, Dp, Dp1, hbo, hre⟩ := hsp
+          ((List.pairwise_cons.mp Dp.2.t).1 a ha).1 Dp.1.1.mk0 hu hex x hx t ht
+            ((hp.under (H.join G γ0 γ1 l0 l1 th0 th1 R γ Gs sp s hgn Dp.1 Dp1.1 hbo hre.1 D.1) Dp.1.2.1.jmp
+              (Dp.1.2.1.tgt a (List.mem_cons_of_mem _ ha) t ht)).mono fun z =>
+                (pendT_cons_unM (not_pendE_of_unM (show UnM ((G, R, γ) : GEl S Γ) from Dp.1.1.mk0)) z).mp))⟩)
     (hpastFork := fun cod laz nom G R γ Gs s x s' e D =>
       ⟨dfgs_mk (dfGS_pastFork cod laz nom G R γ Gs s x s' e ⟨D.1.1, D.1.2.1⟩)
         (D.1.2.2.riders (fun hd => absurd (D.1.2.2.bare (G, laz :: R, γ) (List.mem_cons_self ..) hd) (List.cons_ne_nil _ _))

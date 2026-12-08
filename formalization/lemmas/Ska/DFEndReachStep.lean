@@ -899,6 +899,184 @@ theorem dfR_forkSure {Γ : Type} [GMark Γ] (laz : Lazy S) (th : Jmp) (R : List 
     (fun k hk => by obtain ⟨q, hq, -⟩ := hk; simp [elEnt, gEnt, entries, forkEntries, bondEntries] at hq)
     fun k c hc => ⟨c, hc, rfl⟩
 
+/-! ## The join of a `%6`: the two hops of `hopJoin` -/
+
+/-- Two frames in a row. -/
+theorem RFr.trans {T : Nat → Prop} {g0 g1 g2 : Comp.Gen Map} (a : RFr T g0 g1) (b : RFr T g1 g2) : RFr T g0 g2 := by
+  refine ⟨Nat.le_trans a.bo b.bo, fun k hk => (a.same k hk).trans (b.same k (Nat.lt_of_lt_of_le hk a.bo)),
+    fun k b2 hb2 hk j hj => ?_⟩
+  by_cases h1 : k < g1.bo
+  · cases e1 : HoonMap.get g1.blocks k with
+    | none => rw [(b.same k h1).2 e1] at hb2; cases hb2
+    | some b1 =>
+      obtain ⟨b', hb', -, hf⟩ := (b.same k h1).1 b1 e1
+      rw [hb2] at hb'; cases hb'
+      rw [hf] at hj; exact a.jt k b1 e1 hk j hj
+  · exact (b.jt k b2 hb2 (Nat.le_of_not_lt h1) j hj).imp_left (Nat.le_trans a.bo)
+
+/-- **The clause after the two hops that close a `%6`** (track DF6; `hopJoin`): the kids' goals and the parked goal
+become one `%pick` goal at two fresh hop blocks, with a fork rider whose lazy blocks are the hops and the kids', and
+the parked riders.  A path from a live target of the rest to a lazy block of a kid avoided the kid's target or
+reached it, which (T) forbids for a kid with a lazy block; for the parked riders (T) is not there (the parked
+element is marked): premise `hG`, the (T) of the goal before it was parked.  From a hop block a path goes on from
+the kid's target, a live target before the step. -/
+theorem dfR_hopJoin {Γ : Type} [GMark Γ] {b0 b : Blob} {l0 l1 : Lazy S} {th0 th1 : Jmp} {G : CGoalL S}
+    {γ0 γ1 γ γp : Γ} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {s s1 s' : GenSf Map} {y n : Nat}
+    (hf0 : b0.fin = Termin.hop th0) (hf1 : b.fin = Termin.hop th1) (hgn : ∀ laz th, G ≠ CGoalL.next laz th)
+    (e0 : liftS (emit b0 : CM Map Nat) s = some (y, s1)) (e1 : liftS (emit b : CM Map Nat) s1 = some (n, s'))
+    (Rr : DFReach ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
+    (Sd : RSide ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) s)
+    (h0 : GMark.mark γ0 = false) (h1 : GMark.mark γ1 = false) (hγ : GMark.mark γ = false)
+    (hG : (∃ k, KlE ((G, R, γp) : GEl S Γ) k) → ∀ a ∈ Gs, UnM a → ∀ x ∈ gTgts G, ∀ t ∈ gTgts a.1,
+      ¬ RAv s.g.blocks (PendT Gs) t x) :
+    DFReach ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s' := by
+  obtain ⟨g1, e0', rfl⟩ := liftS_some e0
+  obtain ⟨g2, e1', rfl⟩ := liftS_some e1
+  obtain ⟨rfl, hb1, hl1, F01⟩ := rfr_emit (T := fun u => u = th0.there ∨ u = th1.there) e0' Sd.lab
+    (fun j hj => by rw [hf0] at hj; simp only [getJmps, List.mem_singleton] at hj; exact Or.inl (by rw [hj]))
+  obtain ⟨rfl, hb2, hl2, F12⟩ := rfr_emit (T := fun u => u = th0.there ∨ u = th1.there) e1' hl1
+    (fun j hj => by rw [hf1] at hj; simp only [getJmps, List.mem_singleton] at hj; exact Or.inr (by rw [hj]))
+  have F := F01.trans F12
+  have hb1' : g1.bo = s.g.bo + 1 := hb1
+  have hb2' : g2.bo = g1.bo + 1 := hb2
+  have u0 : UnM ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) := h0
+  have u1 : UnM ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) := h1
+  have un : UnM ((CGoalL.pick (jmp0 s.g.bo) (jmp0 g1.bo), mk Sure.bunt [((s.g.bo, l0), (g1.bo, l1))] [] :: R, γ) : GEl S Γ) :=
+    hγ
+  have hnp : ¬ PendE ((G, R, γp) : GEl S Γ) := fun ⟨_, laz, th, e⟩ => hgn laz th e
+  have m0 : ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) ∈
+      (CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs := List.mem_cons_self ..
+  have m1 : ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) ∈
+      (CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs :=
+    List.mem_cons_of_mem _ (List.mem_cons_self ..)
+  have mp : ((G, R, γp) : GEl S Γ) ∈
+      (CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs :=
+    List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+  have mG : ∀ a ∈ Gs, a ∈ (CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs :=
+    fun a ha => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha))
+  have hPs : ∀ z, PendT ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) z ↔
+      PendT Gs z := fun z =>
+    (pendT_cons_unM (not_pendE_of_unM u0) z).trans ((pendT_cons_unM (not_pendE_of_unM u1) z).trans
+      (pendT_cons_unM hnp z))
+  have hPn : ∀ z, PendT ((CGoalL.pick (jmp0 s.g.bo) (jmp0 g1.bo), mk Sure.bunt [((s.g.bo, l0), (g1.bo, l1))] [] :: R,
+      γ) :: Gs) z ↔ PendT Gs z := fun z => pendT_cons_unM (not_pendE_of_unM un) z
+  have hfr : ∀ x ∈ gTgts (CGoalL.pick (jmp0 s.g.bo) (jmp0 g1.bo) : CGoalL S), s.g.bo ≤ x := fun x hx => by
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact Nat.le_refl _
+    · rw [List.mem_singleton.mp hx]; show s.g.bo ≤ g1.bo; omega
+  have hth0 : th0.there < s.g.bo := Sd.tgt _ m0 _ (List.mem_singleton_self _)
+  have hth1 : th1.there < s.g.bo := Sd.tgt _ m1 _ (List.mem_singleton_self _)
+  obtain ⟨hk0all, hrest⟩ := List.pairwise_cons.mp Rr.t
+  obtain ⟨hk1all, hrest⟩ := List.pairwise_cons.mp hrest
+  obtain ⟨-, hGs⟩ := List.pairwise_cons.mp hrest
+  -- the lazy blocks of the new top
+  have hcls : ∀ k, KlE ((CGoalL.pick (jmp0 s.g.bo) (jmp0 g1.bo), mk Sure.bunt [((s.g.bo, l0), (g1.bo, l1))] [] :: R,
+      γ) : GEl S Γ) k → s.g.bo ≤ k ∧ k < g2.bo ∨ KlE ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) k ∨
+        KlE ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) k ∨ KlE ((G, R, γp) : GEl S Γ) k := fun k hk => by
+    obtain ⟨p, hp, rfl⟩ := hk
+    simp only [elEnt, gEnt, List.flatMap_cons, entries, bondEntries, forkEntries, List.nil_append, List.append_nil,
+      List.mem_append, List.mem_cons] at hp
+    rcases hp with ((rfl | hp) | (rfl | hp)) | hp
+    · exact Or.inl ⟨Nat.le_refl _, by show s.g.bo < g2.bo; omega⟩
+    · exact Or.inr (Or.inl ⟨p, List.mem_append_left _ hp, rfl⟩)
+    · exact Or.inl ⟨by show s.g.bo ≤ g1.bo; omega, by show g1.bo < g2.bo; omega⟩
+    · exact Or.inr (Or.inr (Or.inl ⟨p, List.mem_append_left _ hp, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨p, List.mem_append_right _ hp, rfl⟩))
+  have hclsH : ∀ k, KlH s.soft ((CGoalL.pick (jmp0 s.g.bo) (jmp0 g1.bo),
+      mk Sure.bunt [((s.g.bo, l0), (g1.bo, l1))] [] :: R, γ) : GEl S Γ) k → s.g.bo ≤ k ∨
+        KlH s.soft ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) k ∨
+        KlH s.soft ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) k ∨ KlH s.soft ((G, R, γp) : GEl S Γ) k := fun k hk => by
+    rcases hk with hk | ⟨k', c, hc, hh, hk'⟩
+    · rcases hcls k hk with h | h | h | h
+      · exact Or.inl h.1
+      · exact Or.inr (Or.inl (Or.inl h))
+      · exact Or.inr (Or.inr (Or.inl (Or.inl h)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+    · rcases hcls k' hk' with h | h | h | h
+      · exact absurd (Sd.soft k' c hc).1 (Nat.not_lt.mpr h.1)
+      · exact Or.inr (Or.inl (Or.inr ⟨k', c, hc, hh, h⟩))
+      · exact Or.inr (Or.inr (Or.inl (Or.inr ⟨k', c, hc, hh, h⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨k', c, hc, hh, h⟩)))
+  -- no old path from a live target of the rest to a lazy block of an old element whose targets (T) guards
+  have splitR : ∀ e ∈ (CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs, ∀ k,
+      KlH s.soft e k →
+      ((∃ k, KlE e k) → ∀ a ∈ Gs, UnM a → ∀ x ∈ gTgts e.1, ∀ t ∈ gTgts a.1, ¬ RAv s.g.blocks (PendT Gs) t x) →
+      ∀ a ∈ Gs, UnM a → ∀ t ∈ gTgts a.1, ¬ RAv s.g.blocks (PendT Gs) t k := fun e he k hk hT a ha hu t ht hp => by
+    rcases hp.split (fun z => z ∈ gTgts e.1) with h | ⟨u, hu', h⟩
+    · exact Rr.r e he k hk a (mG a ha) hu t ht (h.mono fun z hz => hz.imp_left (hPs z).mp)
+    · exact hT hk.ex a ha hu u hu' t ht h
+  have hcore : ∀ k, (KlH s.soft ((CGoalL.next l0 th0, [], γ0) : GEl S Γ) k ∨
+      KlH s.soft ((CGoalL.next l1 th1, [], γ1) : GEl S Γ) k ∨ KlH s.soft ((G, R, γp) : GEl S Γ) k) →
+      ∀ a ∈ Gs, UnM a → ∀ t ∈ gTgts a.1, ¬ RAv s.g.blocks (PendT Gs) t k := fun k hk a ha hu t ht => by
+    rcases hk with hk | hk | hk
+    · exact splitR _ m0 k hk (fun hex a ha hu x hx t ht hp =>
+        (hk0all a (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha))).1 u0 hu hex x hx t ht
+          (hp.mono fun z => (hPs z).mp)) a ha hu t ht
+    · exact splitR _ m1 k hk (fun hex a ha hu x hx t ht hp =>
+        (hk1all a (List.mem_cons_of_mem _ ha)).1 u1 hu hex x hx t ht (hp.mono fun z => (hPs z).mp)) a ha hu t ht
+    · exact splitR _ mp k hk hG a ha hu t ht
+  refine ⟨fun e he k hk => ?_, fun e he k hk a ha hu t ht hp => ?_,
+    List.pairwise_cons.mpr ⟨fun a ha => ⟨fun _ hu hex x hx t ht hp => ?_, fun hu _ hexa x hx t ht hp => ?_⟩,
+      hGs.imp_of_mem fun {a c} ha hc h => ⟨fun hu hv hex x hx t ht hp => ?_, fun hu hv hex x hx t ht hp => ?_⟩⟩⟩
+  · show k < g2.bo
+    rcases List.mem_cons.mp he with he | he
+    · rw [he] at hk
+      rcases hcls k hk with h | h | h | h
+      · exact h.2
+      · have := Rr.ent _ m0 k h; omega
+      · have := Rr.ent _ m1 k h; omega
+      · have := Rr.ent _ mp k h; omega
+    · have := Rr.ent e (mG e he) k hk; omega
+  · rcases List.mem_cons.mp he with he | he
+    · rw [he] at hk hp
+      rcases List.mem_cons.mp ha with ha | ha
+      · rw [ha] at ht; exact hp.start (Or.inr ht)
+      · have htb := Sd.tgt a (mG a ha) t ht
+        obtain ⟨hp1, hkb⟩ := F.old Sd.jmp (hp.mono (A' := PendT Gs) fun z hz => Or.inl ((hPn z).mpr hz)) htb
+        rcases hclsH k hk with h | h
+        · exact absurd hkb (Nat.not_lt.mpr h)
+        · exact hcore k h a ha hu t ht hp1
+    · have hkb := Rr.hlt Sd (mG e he) hk
+      rcases List.mem_cons.mp ha with ha | ha
+      · rw [ha] at ht
+        obtain ⟨u, hu', hp'⟩ := F.new hp (hfr t ht) hkb
+        have hub : u < s.g.bo := by rcases hu' with rfl | rfl <;> assumption
+        have hp1 := ((F.old Sd.jmp hp' hub).1).mono (A' := fun z => PendT ((CGoalL.next l0 th0, [], γ0) ::
+          (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs) z ∨ z ∈ gTgts e.1)
+          fun z hz => hz.imp_left fun h => (hPn z).mpr ((hPs z).mp h)
+        rcases hu' with rfl | rfl
+        · exact Rr.r e (mG e he) k hk _ m0 u0 _ (List.mem_singleton_self _) hp1
+        · exact Rr.r e (mG e he) k hk _ m1 u1 _ (List.mem_singleton_self _) hp1
+      · exact Rr.r e (mG e he) k hk a (mG a ha) hu t ht
+          ((F.old Sd.jmp hp (Sd.tgt a (mG a ha) t ht)).1.mono fun z hz =>
+            hz.imp_left fun h => (hPn z).mpr ((hPs z).mp h))
+  · exact absurd (F.old Sd.jmp hp (Sd.tgt a (mG a ha) t ht)).2 (Nat.not_lt.mpr (hfr x hx))
+  · have hxb := Sd.tgt a (mG a ha) x hx
+    obtain ⟨u, hu', hp'⟩ := F.new hp (hfr t ht) hxb
+    have hub : u < s.g.bo := by rcases hu' with rfl | rfl <;> assumption
+    have hp1 := ((F.old Sd.jmp hp' hub).1).mono (A' := PendT ((CGoalL.next l0 th0, [], γ0) ::
+      (CGoalL.next l1 th1, [], γ1) :: (G, R, γp) :: Gs)) fun z h => (hPn z).mpr ((hPs z).mp h)
+    rcases hu' with rfl | rfl
+    · exact (hk0all a (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha))).2 hu u0 hexa x hx _
+        (List.mem_singleton_self _) hp1
+    · exact (hk1all a (List.mem_cons_of_mem _ ha)).2 hu u1 hexa x hx _ (List.mem_singleton_self _) hp1
+  · exact h.1 hu hv hex x hx t ht ((F.old Sd.jmp hp (Sd.tgt c (mG c hc) t ht)).1.mono fun z h =>
+      (hPn z).mpr ((hPs z).mp h))
+  · exact h.2 hu hv hex x hx t ht ((F.old Sd.jmp hp (Sd.tgt a (mG a ha) t ht)).1.mono fun z h =>
+      (hPn z).mpr ((hPs z).mp h))
+
+/-- **A path from a label below an old `bo`, when the blocks below it are those of the old state**: a path of the old
+state (the frame of the two branch runs of a `%6`, the open field `join`). -/
+theorem RAv.under {bl bl0 : Map Blob} {B : Nat} (hsame : ∀ k b', k < B → HoonMap.get bl k = some b' →
+    HoonMap.get bl0 k = some b') (hj : ∀ k b' (j : Jmp), HoonMap.get bl0 k = some b' → j ∈ getJmps b'.fin → j.there < B)
+    {A : Nat → Prop} {x k : Nat} (h : RAv bl A x k) : x < B → RAv bl0 A x k := by
+  induction h with
+  | refl ha => exact fun _ => RAv.refl ha
+  | @step x k b j hb hjj ha _ ih =>
+    intro hx
+    have hb0 := hsame x b hx hb
+    exact RAv.step hb0 hjj ha (ih (hj x b j hb0 hjj))
+
 #check @rfr_emit
 #check @RFr.quiet
 #check @softAs_head
@@ -929,6 +1107,10 @@ theorem dfR_forkSure {Γ : Type} [GMark Γ] (laz : Lazy S) (th : Jmp) (R : List 
 #check @dfR_mede
 #check @rfr_neuK
 #check @dfR_neuK
+#check @RFr.trans
+#check @dfR_hopJoin
+#check @RAv.under
+#print axioms dfR_hopJoin
 #check @dfR_bomb
 #check @dfR_hleaf
 #check @DFReach.forkTop
