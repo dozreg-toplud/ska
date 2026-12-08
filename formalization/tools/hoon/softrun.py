@@ -19,6 +19,8 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
                      `Glue/SoftContractNoTr.lean` executed; `softrun.py --sum-notr out.txt`
       [--skip FILE]  (track S3) with --hint: skip the bells whose mug (`0x..` as printed) is a line of
                      FILE (to resume a run cut by its timeout: the mugs of its `[%xt ..]` lines)
+  softrun.py --merge SUM.txt ..     (track S3) the `--sum -v` outputs of several runs as one table, one row
+                                    per bell mug (a finished row over an unfinished one)
   softrun.py --sum out.txt [-v] [--hint]
                                     the table per kind of bell, and every difference (--hint: a
                                     pessimized bell with soft entries is the kind `pess-soft`)
@@ -880,6 +882,30 @@ def summ_notr(path):
         print('  ', v[0], m, 'n-ary', v[2], 'mono', v[3])
 
 
+def merge(paths):
+    """--merge: the `--sum -v` rows of several runs, one per bell mug (a finished row wins)."""
+    seen = {}
+    pat = (r'(%\S+) (0x\S+) (\S+) holes \S+ nargs \S+ runs (-?\d+) skip (-?\d+) nosplit (-?\d+) \| nary (\d+) '
+           r'pess-path (\d+) differ (-?\d+) \| mono (\d+) pess-path (\d+) differ (-?\d+) \| products (-?\d+)(.*)')
+    for f in paths:
+        for l in open(f):
+            m = re.match(pat, l)
+            if m and (m.group(2) not in seen or (seen[m.group(2)][2] and 'UNFINISHED' not in m.group(14))):
+                seen[m.group(2)] = (m.group(3), [int(m.group(i)) for i in range(4, 14)], 'UNFINISHED' in m.group(14))
+    rows = {}
+    for kind, v, unf in seen.values():
+        k = rows.setdefault(kind, [0] * 12)
+        k[0] += 1
+        for i, x in enumerate(v):
+            k[i + 1] += max(x, 0)
+        k[11] += unf
+    print('kind      bells  runs  skipped nosplit | n-ary runs  %jsp/%csl  differ | mono runs  %jsp/%csl  differ | products | unfinished')
+    for kind in ('plain', 'soft', 'soft-try', 'pess', 'pess-soft'):
+        if kind in rows:
+            print('%-9s %5d %5d %7d %7d | %10d %10d %7d | %9d %10d %7d | %8d | %d' % tuple([kind] + rows[kind]))
+    print('bells:', len(seen))
+
+
 if __name__ == '__main__':
     if sys.argv[1] == '--search':
         # softrun.py --search OUTDIR SEED N: the light driver over N generated cases; then
@@ -905,6 +931,9 @@ if __name__ == '__main__':
             if re.match(r'      :-  (%\S+)', p).group(1) in hit:
                 sys.stdout.write(p)
         sys.stderr.write('%d cases pessimize: %s\n' % (len(hit), ' '.join(hit)))
+        sys.exit(0)
+    if sys.argv[1] == '--merge':
+        merge(sys.argv[2:])
         sys.exit(0)
     if sys.argv[1] == '--sum-notr':
         summ_notr(sys.argv[2])

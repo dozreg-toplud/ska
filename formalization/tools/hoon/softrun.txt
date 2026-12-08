@@ -55,3 +55,21 @@ soft-try     19 11704       0   10268 |       1436               499     136 |  
 pess         17 10472       0    9180 |       1292               447     110 |     10472              1854     440 | 779
 differences: 1695
 exit 0 | %xdone: ['[%xdone 1.695]']
+
+== track S3 (2026-12-09): --hint over the registered corpus (regcorpus.py --softrun-cases reg, the boot as --pre, runhoonreg.sh):
+   the 20 small cases in one run, jam cue mink scot ream one run each (--slice K 5 of the five), 1500 s each, scot and ream
+   resumed with --skip (the tested mugs, and the one bell each run stalled on); ream CUT: 59 of its ~620 hinted bells
+   finished, three bells (holes 27, 195, 195) each took a whole run; rows: one per bell mug over all runs (softrun.py --merge of the runs' --sum -v outputs)
+kind      bells  runs  skipped nosplit | n-ary runs  %jsp/%csl  differ | mono runs  %jsp/%csl  differ | products | unfinished
+plain       204 35108   37612   12238 |      22870          0       0 |     35108       1116       0 |    14742 | 2
+soft-try     38  4418    8902    2302 |       2116        122       0 |      4418        134       0 |      530 | 1
+pess          1   360       0     240 |        120          0       0 |       360          0       0 |      120 | 0
+pess-soft     1   360       0     360 |          0          0       0 |       360          0       0 |        0 | 0
+bells: 244
+   differences: 0 in every run
+
+== track S3: --notr over all 25 cases (one run, 55 s): SoftNoTr executed
+nomm       bells  raw n-ary  with a trace op | raw mono  with a trace op
+hint-free    561        561                0 |      561               0
+hinted       820        820              182 |      820             151
+hint-free bells with a trace op: 0

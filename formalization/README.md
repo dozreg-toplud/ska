@@ -12320,3 +12320,14 @@ import only its theorems.  So:
     the run of the pessimized need vs of the compile's, with bypass chasing that may differ at the old entry `o`: a
     straight-level composition needs a register-renaming simulation of `execEntry` that the library lacks, and
     `RawNaryD` gives no gen-level contract to compose with).
+    Track S3 (2026-12-09; `Glue/SoftContractNoTr.lean`; report `reports-2026-12-09/track-S3.md`): the leaf `br` of the two
+    hint-free fields is ONE named premise, **`SoftNoTr`** (M: `finishLFCS2` of a hint-free nomm has no trace-hint op;
+    `softBr_of_noTr`, `softOptLeaves_of_noTr`), EXECUTED on the registered corpus (`softrun.py --notr`, all 25 cases: 561
+    hint-free bells, none with a trace-hint op in a raw n-ary or whole-subject straight).  Not proved: the emitter field
+    `KUStepsG.hop` of `kurs_run` takes every blob, so no instance of the calculus keeps `NoTr` (the hint cases emit
+    `%hdp`..`%hce`); the road is `kurs_run` at a nomm class closed under sub-nomms (`noHint`) that discharges the hint cases,
+    plus the finish (`coerceLazyLS`, `softDone softEmit` with no kind-2 entry, the bake's `%imm`s, `finPes`).  Track D's
+    `SarSt.tr` carries `NoTr` through `runLC` at `PlainD` (`ksd_run`), not through the soft run.  S2's `--hint` test RAN:
+    241 hinted bells finished (202 hinted soft-call-free not pessimized, 1 pessimized, 38 with soft calls), 0 differences;
+    ream cut (59 of ~620 bells).  PESSCOMP and the path-sensitive `EntryOK` route: not started (the entry leaf is
+    `EntryOK` itself, so H5's `PoisAnn` route feeds it).
