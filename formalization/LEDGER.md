@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `MidGuardRelay` AND `MidSrcByp` NARROWED; CLEAN RELAYS UNREACHABLE (track O50q, 2026-12-09, continuation of O50p,
+  `reports-2026-12-09/track-O50q.md`; 82bea6a5 .. ee9b13f6).  `mid_guardEdge` generalized in place to the kid's chain end
+  `M` (a guard edge after, or the remainder): `mid_chainEnd_only`, `chainEnd_keptDom`, `chainEnd_pred` (over the kept
+  edges, no full `Dom K M`); `MidCoreAfter` asks the joined clause only at a kid that is no relay.  `rj_clean` (the
+  relays a test jump's rewrite passes are clean), `clean_unreach` (a clean relay is unreachable after under `NoLti` and
+  arity); arity is not in `TotInv`, so `¬(NoLti ∧ ArityOK)` sits inside the two premises (`RawInvAT.ar` has it).
+  `MidGuardRelay` asks only: `M` a relay, or a reachable chain relay without `NoLti` / arity, or `q`'s test joined at `M`;
+  `MidSrcByp` clause 1 only a relay `M` with `q ≠ M` (the `q = M` case proved), or the same reachable-relay case.
+  EXECUTED (registered corpus, 73 middle steps): 174 relay sides, `M` a relay at 101 (97 with `M = L`), a chain relay
+  reachable after at 0, a relay `M` dominating another block 0.  FINDING: `Dom bl' M q` without `mid_dom` is false in
+  general (a `%hop` from another reachable block into the chain is rewritten past `M`).  `MidCorePass`'s joined clause:
+  no guard-edge core in the registered corpus (58 of 61 entries ran, 3 timed out at 300 s); its only execution stays
+  O50p's (0 of 9,485).  Axioms [propext, Classical.choice, Quot.sound].
 - F1 `FallRun` A THEOREM OVER THE COMPILE STATE (track S8, 2026-12-09, continuation of S7, `reports-2026-12-09/track-S8.md`;
   2d157b44 .. ebdb83a7).  New `Glue/SoftContractFallRun.lean`: `softConsM_run` (the poles of `+soft-cons` put `rebuild` in
   `rub`), `failBlock_run`, `SoftW` / `coerceSoftW_spec` (the walk of `+coerce-soft`), `tries_go`, `coerceSoftM_fall`; new
