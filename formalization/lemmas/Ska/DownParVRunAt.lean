@@ -6,6 +6,7 @@ import lemmas.Ska.DownParTreeLeaf
 import lemmas.Ska.DownParVRunSect
 import lemmas.Ska.DownParVCond
 import lemmas.Ska.SectRunCond
+import lemmas.Ska.RawInvSoftPot
 
 /-!
 # `RunEndDPV` assembled from the steps at `DI` (track C9h)
@@ -292,22 +293,22 @@ the run clause of both branch runs, branch 0's body frame, branch 1's start abov
 target and the join), the cond fact (`sectCondOK_of_site`).  Track U5: at every run kind `Rk` whose runs meet
 their post (`hR`, by default `runOKK_runLCS2`). -/
 theorem diSectCond_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
-    (hrc : RunCondAt (S := S) (Map := Map) Rk) (hbk : BodyKeepAt (S := S) (Map := Map) Rk)
-    (hn : DISectCount (S := S) (Map := Map) Ck Rk) (hR : RunOKK Rk)
+    (hrc : RunCondAt (S := S) (Map := Map) Rk) (hbk : BodyKeepAt (S := S) (Map := Map) Rk) (hR : RunOKK Rk)
     (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s'
     (c1 : Ck γ1 (CGoalL.next l1 th1) cb) (c0 : Ck γ0 (CGoalL.next l0 th0) cw) (d0 : DI ((CGoalL.next laz th, R, γ) :: Gs) s0)
     (hsa : SoftAt laz s0) (hh : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk)
     (e : liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s'))
     (D : DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
+    (hn : SectCnt s.g (fun z => softV s.soft z ++
+      elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z) s0.g.bo)
     (rid : Nat) (b0 : Blob) (t0 : Jmp) (hr : rb.head? = some rid) (hb : HoonMap.get s.g.blocks th0.there = some b0)
     (hf : b0.fin = Termin.hop t0) :
     SectCondOK s.g (fun z => softV s.soft z ++
       elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z)
       rid t0.there cb cw := by
-  obtain ⟨l, hG, hVl, hVu⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf
   have hd : s.g.drop = false := D.rg.drop
-  refine sectCondOK_of_site (b := s0.g.bo) hG hVl hVu ?_
+  refine sectCondOK_of_site hn ?_
   have pre := runPre_of_softAt d0 hsa hh.1 hh.2.1
   obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, rfl, rfl, e4, e6, h0, h1, J⟩ := sixJoin_of_hist hh e d0.rg pre hR
   have P1 : RunPre (CGoalL.next l1 (jmp0 (s0.g.bo + 1))) s3.g s3.soft := hs3 ▸ J.pre1
@@ -337,9 +338,217 @@ theorem diSectCond_of [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (N
     (hs : DISoftAt (S := S) (Map := Map)) (hrc : RunCondAt (S := S) (Map := Map) Rk)
     (hbk : BodyKeepAt (S := S) (Map := Map) Rk) (hn : DISectCount (S := S) (Map := Map) Ck Rk)
     (hR : RunOKK Rk := by exact runOKK_runLCS2) : DISectCond (S := S) (Map := Map) Ck Rk :=
-  fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
-    diSectCond_at hrc hbk hn hR laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0
+  fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf =>
+    diSectCond_at hrc hbk hR laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0
       (hs laz th R γ Gs s0 d0 hh.2.1) hh e D
+      (by obtain ⟨_, hG, hVl, hVu⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D rid b0 t0 hr hb hf
+          exact sectCnt_of_gxd hG hVl hVu) rid b0 t0 hr hb hf
+
+
+/-! ## `+sect`'s count from the run's measure (track C13, C9y 7.2 step 2)
+
+At `Sm = true` the run hands `+sect`'s field the potential at most one of the stack below the arm (`TieD`), the
+soft map's req registers (`reqPot`, the product's potential) and the two branch trees: `GXD noD` of `stackRegs R Gs
+++ reqPot s.soft ++ sarR nex0.laz ++ sarR nex1.laz` (`gxd_tieD`).  That list holds every virtual parameter of the
+stack and of the soft map, each once, so a virtual parameter sits at one place of the stack (a SLOT: an entry of a
+tree, the root of a rider at its goal's targets, a req need of a soft call at its head); a slot's labels are one, or
+the two targets of a `%pick` goal below the arm, which `DI` at the arm's start puts below its `bo` (`ElOK`).  What
+the count cannot see is `DISectDefs`: the definitions unique and below `re`, no virtual parameter defined (C9z's test 0
+(a), EXECUTED), and no req's source register among its own need's registers (`reqPot` drops the source). -/
+
+/-- **The slots of a stack element**: each entry of the goal's tree at its label, each rider's root at the goal's
+targets and its entries at their labels; the registers of each. -/
+def elSlots {Γ : Type} (e : GEl S Γ) : List (List Nat × List Nat) :=
+  (gTree e.1).map (fun p => ([p.1], flattenNeed p.2.sure.ned)) ++
+    e.2.1.flatMap fun r => (gTgts e.1, flattenNeed r.sure.ned) :: (entries r).map fun p => ([p.1], flattenNeed p.2.sure.ned)
+
+/-- **The slots of the soft map**: each req need of each entry at the entry's head, its registers but the source. -/
+def softSlots [MapKeys Map] (sf : Map SoftCall) : List (List Nat × List Nat) :=
+  (MapKeys.keys sf).flatMap fun k => ((HoonMap.get sf k).map fun c => c.req.map fun p => ([c.head], reqRegs p.1 p.2)).getD []
+
+theorem regsL_map (L : List (Nat × Lazy S)) :
+    (L.map fun p => (([p.1] : List Nat), flattenNeed p.2.sure.ned)).flatMap Prod.snd = regsL L := by
+  induction L with
+  | nil => rfl
+  | cons a L ih => simp only [List.map_cons, List.flatMap_cons, regsL] at ih ⊢; rw [ih]
+
+theorem elSlots_snd {Γ : Type} (e : GEl S Γ) : (elSlots e).flatMap Prod.snd = sarG e.1 ++ e.2.1.flatMap sarR := by
+  have hg : regsL (gTree e.1) = sarG e.1 := by
+    rcases e with ⟨g, R, γ⟩
+    cases g with
+    | next laz th => simp only [gTree, treeEs, sarG, sarR, regsL, List.flatMap_cons]
+    | pick y n => rfl
+    | done => rfl
+  simp only [elSlots, List.flatMap_append, regsL_map, hg]
+  congr 1
+  induction e.2.1 with
+  | nil => rfl
+  | cons r R ih => simp only [List.flatMap_cons, List.flatMap_append, ih, sarR, regsL_map]
+
+theorem stSlots_snd {Γ : Type} (St : List (GEl S Γ)) :
+    (St.flatMap elSlots).flatMap Prod.snd = St.flatMap fun e => sarG e.1 ++ e.2.1.flatMap sarR := by
+  rw [List.flatMap_assoc]; simp only [elSlots_snd]
+
+theorem softSlots_snd [MapKeys Map] (sf : Map SoftCall) : (softSlots sf).flatMap Prod.snd = reqPot sf := by
+  simp only [softSlots, reqPot, mapPot, List.flatMap_assoc]
+  congr 1; funext k
+  cases HoonMap.get sf k with
+  | none => rfl
+  | some c =>
+    simp only [Option.map_some, Option.getD_some, reqRegsC]
+    induction c.req with
+    | nil => rfl
+    | cons p q ih => simp only [List.map_cons, List.flatMap_cons, ih]
+
+/-- **A register once in the slots' registers sits in one slot.** -/
+theorem slot_uniq : ∀ (W : List (List Nat × List Nat)) (r : Nat), (W.flatMap Prod.snd).count r ≤ 1 →
+    ∀ p ∈ W, r ∈ p.2 → ∀ p' ∈ W, r ∈ p'.2 → p = p'
+  | [], _, _, p, hp, _, _, _, _ => absurd hp List.not_mem_nil
+  | a :: W, r, hc, p, hp, hr, p', hp', hr' => by
+    simp only [List.flatMap_cons, List.count_append] at hc
+    have inW : ∀ q ∈ W, r ∈ q.2 → 1 ≤ (W.flatMap Prod.snd).count r := fun q hq h =>
+      List.count_pos_iff.mpr (List.mem_flatMap.mpr ⟨q, hq, h⟩)
+    rcases List.mem_cons.mp hp with e1 | h1 <;> rcases List.mem_cons.mp hp' with e2 | h2
+    · rw [e1, e2]
+    · rw [e1] at hr; have := List.count_pos_iff.mpr hr; have := inW p' h2 hr'; omega
+    · rw [e2] at hr'; have := List.count_pos_iff.mpr hr'; have := inW p h1 hr; omega
+    · exact slot_uniq W r (by omega) p h1 hr p' h2 hr'
+
+/-- **A virtual parameter of the stack sits in a slot** at its label. -/
+theorem elsV_slot {Γ : Type} {St : List (GEl S Γ)} {z r : Nat} (h : r ∈ elsV St z) :
+    ∃ e ∈ St, ∃ p ∈ elSlots e, z ∈ p.1 ∧ r ∈ p.2 := by
+  obtain ⟨e, he, x, hx, rfl, hr⟩ := mem_elsV.mp h
+  refine ⟨e, he, ?_⟩
+  rcases List.mem_append.mp hx with hx | hx
+  · exact ⟨_, List.mem_append_left _ (List.mem_map_of_mem hx), List.mem_singleton_self _, hr⟩
+  · obtain ⟨r', hr', hx⟩ := List.mem_flatMap.mp hx
+    rcases List.mem_append.mp hx with hx | hx
+    · obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hx
+      exact ⟨_, List.mem_append_right _ (List.mem_flatMap.mpr ⟨r', hr', List.mem_cons_self ..⟩), ht, hr⟩
+    · exact ⟨_, List.mem_append_right _ (List.mem_flatMap.mpr ⟨r', hr', List.mem_cons_of_mem _ (List.mem_map_of_mem hx)⟩),
+        List.mem_singleton_self _, hr⟩
+
+/-- **A virtual parameter of the soft map sits in a slot** at its head, when no req's source is among its need's
+registers. -/
+theorem softV_slot [MapKeys Map] {sf : Map SoftCall} {z r : Nat}
+    (hsrc : ∀ k c, HoonMap.get sf k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2) (h : r ∈ softV sf z) :
+    ∃ p ∈ softSlots sf, z ∈ p.1 ∧ r ∈ p.2 := by
+  obtain ⟨k, c, hc, rfl, q, hq, hr⟩ := softV_mem.mp h
+  refine ⟨([c.head], reqRegs q.1 q.2), List.mem_flatMap.mpr ⟨k, (MapKeys.mem_keys sf k).mpr (by rw [hc]; rfl), ?_⟩,
+    List.mem_singleton_self _, ?_⟩
+  · rw [hc]; exact List.mem_map_of_mem hq
+  · refine List.mem_filter.mpr ⟨hr, ?_⟩
+    have : r ≠ q.1 := fun e => hsrc k c hc q hq (e ▸ hr)
+    simpa using this
+
+/-- **The slots' labels**: one, or (a rider of a `%pick` goal) its targets, below `B` where the `%pick` goals' are. -/
+theorem elSlots_lab {Γ : Type} {e : GEl S Γ} {B : Nat} (hp : ∀ y n, e.1 = CGoalL.pick y n → y.there < B ∧ n.there < B) :
+    ∀ p ∈ elSlots e, (∀ a ∈ p.1, ∀ a' ∈ p.1, a = a') ∨ ∀ a ∈ p.1, a < B := by
+  have one : ∀ (x : Nat) (L : List Nat), L = [x] → (∀ a ∈ L, ∀ a' ∈ L, a = a') := by
+    rintro x L rfl a ha a' ha'; simp only [List.mem_singleton] at ha ha'; rw [ha, ha']
+  intro p hp'
+  rcases List.mem_append.mp hp' with hp' | hp'
+  · obtain ⟨q, -, rfl⟩ := List.mem_map.mp hp'; exact Or.inl (one _ _ rfl)
+  · obtain ⟨r, -, hp'⟩ := List.mem_flatMap.mp hp'
+    rcases List.mem_cons.mp hp' with rfl | hp'
+    · rcases e with ⟨g, R, γ⟩
+      cases g with
+      | next laz th => exact Or.inl (one _ _ rfl)
+      | pick y n =>
+        obtain ⟨hy, hn⟩ := hp y n rfl
+        exact Or.inr fun a ha => by
+          simp only [gTgts, List.mem_cons, List.not_mem_nil, or_false] at ha
+          rcases ha with rfl | rfl <;> assumption
+      | done => exact Or.inl fun a ha => absurd ha List.not_mem_nil
+    · obtain ⟨q, -, rfl⟩ := List.mem_map.mp hp'; exact Or.inl (one _ _ rfl)
+
+/-- **`SectCnt` from the run's count** (track C13): the definitions (`du`, `dlt`, none at a virtual parameter), no
+req's source among its need's registers, and the potential at most one (`GXl`) of a list `L` that counts every
+slot's registers; a `%pick` goal of the stack has its targets below `B`. -/
+theorem sectCnt_of_slots [MapKeys Map] {Γ : Type} {g : Comp.Gen Map} {sf : Map SoftCall} {St : List (GEl S Γ)}
+    {L : List Nat} {B : Nat} (du : DefUniq g.blocks) (dlt : ∀ y, Defd g.blocks y → y < g.re)
+    (hd : ∀ z r, r ∈ softV sf z ++ elsV St z → ¬ Defd g.blocks r)
+    (hsrc : ∀ k c, HoonMap.get sf k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2) (gx : GXl g.re L)
+    (hL : ∀ r, ((softSlots sf ++ St.flatMap elSlots).flatMap Prod.snd).count r ≤ L.count r)
+    (hpk : ∀ e ∈ St, ∀ y n, e.1 = CGoalL.pick y n → y.there < B ∧ n.there < B) :
+    SectCnt g (fun z => softV sf z ++ elsV St z) B := by
+  have slot : ∀ z r, r ∈ softV sf z ++ elsV St z → ∃ p ∈ softSlots sf ++ St.flatMap elSlots, z ∈ p.1 ∧ r ∈ p.2 ∧
+      ((∀ a ∈ p.1, ∀ a' ∈ p.1, a = a') ∨ ∀ a ∈ p.1, a < B) := fun z r h => by
+    rcases List.mem_append.mp h with h | h
+    · obtain ⟨p, hp, hz, hr⟩ := softV_slot hsrc h
+      refine ⟨p, List.mem_append_left _ hp, hz, hr, Or.inl ?_⟩
+      obtain ⟨k, -, hp⟩ := List.mem_flatMap.mp hp
+      cases hk : HoonMap.get sf k with
+      | none => rw [hk] at hp; cases hp
+      | some c =>
+        rw [hk] at hp
+        obtain ⟨q, -, rfl⟩ := List.mem_map.mp hp
+        intro a ha a' ha'; simp only [List.mem_singleton] at ha ha'; rw [ha, ha']
+    · obtain ⟨e, he, p, hp, hz, hr⟩ := elsV_slot h
+      exact ⟨p, List.mem_append_right _ (List.mem_flatMap.mpr ⟨e, he, hp⟩), hz, hr, elSlots_lab (hpk e he) p hp⟩
+  have inL : ∀ z r, r ∈ softV sf z ++ elsV St z → r ∈ L := fun z r h => by
+    obtain ⟨p, hp, -, hr, -⟩ := slot z r h
+    have := List.count_pos_iff.mpr (List.mem_flatMap.mpr ⟨p, hp, hr⟩)
+    exact List.count_pos_iff.mp (Nat.lt_of_lt_of_le this (hL r))
+  refine ⟨du, dlt, fun z r h => ⟨gx.2 r (inL z r h), hd z r h⟩, fun z z' r h h' => ?_⟩
+  obtain ⟨p, hp, hz, hr, hl⟩ := slot z r h
+  obtain ⟨p', hp', hz', hr', -⟩ := slot z' r h'
+  have hc : ((softSlots sf ++ St.flatMap elSlots).flatMap Prod.snd).count r ≤ 1 :=
+    Nat.le_trans (hL r) (List.nodup_iff_count.mp gx.1 r)
+  cases slot_uniq _ r hc p hp hr p' hp' hr'
+  rcases hl with hl | hl
+  · exact Or.inl (hl z hz z' hz')
+  · exact Or.inr ⟨hl z hz, hl z' hz'⟩
+
+/-- **The definitions at `+sect`** (OPEN, track C13; what the run's count `gxd_tieD` cannot see of `DISectCount`): at
+every `+sect` as in `DISectCount` (no premise on the branch ends), the definitions of the blocks unique and below
+`re` (`DefUniq`: the count at `defD`, which the product runs without: it runs at `noD`), no virtual parameter of the
+stack or of the soft map defined in a block (EXECUTED: C9z's test 0 (a), at every `+sect` of 346 unary, 512 `enumC`
+and 897 n-ary runs), and no req need of a soft call holding its source register (`reqPot` drops it). -/
+def DISectDefs [MapKeys Map] {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop)
+    (Rk : SixRunK S Map := runLCS2) : Prop :=
+  ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
+    Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → DI ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
+    liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
+    DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
+      DefUniq s.g.blocks ∧ (∀ y, Defd s.g.blocks y → y < s.g.re) ∧
+      (∀ z r, r ∈ softV s.soft z ++
+        elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z →
+        ¬ Defd s.g.blocks r) ∧
+      ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2
+
+/-- **`SectCnt` at a `+sect` of the run at `Sm = true`** (track C13): `DISectDefs` there, the count the field receives
+at a measure `D` that ties the stack below the arm (`gxd_tieD`) with the req potential, and the `%pick` goals below
+the arm fitting at its start (`ElOK` of `DI` at `s0`). -/
+theorem sectCnt_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
+    (hdf : DISectDefs (S := S) (Map := Map) Ck Rk)
+    (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
+    (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+    {D : Comp.Gen Map → Nat → Nat} (hT : TieD true R Gs D) (s : GenSf Map) x s'
+    (c1 : Ck γ1 (CGoalL.next l1 th1) cb) (c0 : Ck γ0 (CGoalL.next l0 th0) cw) (d0 : DI ((CGoalL.next laz th, R, γ) :: Gs) s0)
+    (hh : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk)
+    (e : liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s'))
+    (Dst : DI ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
+    (gx : GXD D s.g (softX reqPot s ++ (sarR nex0.laz ++ sarR nex1.laz))) :
+    SectCnt s.g (fun z => softV s.soft z ++
+      elsV ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) z) s0.g.bo := by
+  obtain ⟨du, dlt, hd, hsrc⟩ := hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e Dst
+  refine sectCnt_of_slots du dlt hd hsrc (gxl_of_gxd (gxd_tieD hT gx)) (fun r => ?_) ?_
+  · have hb : sarR (ofSure (Sure.bunt : Sure S)) = [] := by rw [sarR_ofSure]; rfl
+    simp only [List.flatMap_append, softSlots_snd, stSlots_snd, elSlots_snd, List.flatMap_cons, NextL.goal, sarG_next, hb,
+      List.flatMap_nil, List.append_nil, List.nil_append, List.count_append, stackRegs, softX]
+    omega
+  · intro e he y n hg
+    rcases List.mem_cons.mp he with rfl | he
+    · cases hg
+    rcases List.mem_cons.mp he with rfl | he
+    · cases hg
+    rcases List.mem_cons.mp he with rfl | he
+    · cases hg
+    obtain ⟨h1, h2⟩ := (d0.el e (List.mem_cons_of_mem _ he)).1 y n hg
+    exact ⟨h1.2.1, h2.2.1⟩
 
 /-- **`hsect` at `DI` from the run facts** (track C9i): `di_sect`. -/
 theorem diSect_of {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Rk : SixRunK S Map}
@@ -388,7 +597,7 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck)
+  runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck) (Sm := false)
     di_same
     (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
     (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
@@ -437,6 +646,19 @@ theorem runEndDPV_cond (γ0 : Comp.Gen Map) (hsect : DISectF (S := S) (Map := Ma
 #check @diSectCond_at
 #check @diSectCond_of
 #print axioms diSectCond_of
+#check @elSlots
+#check @softSlots
+#check @elSlots_snd
+#check @stSlots_snd
+#check @softSlots_snd
+#check @slot_uniq
+#check @elsV_slot
+#check @softV_slot
+#check @elSlots_lab
+#check @sectCnt_of_slots
+#check @DISectDefs
+#check @sectCnt_at
+#print axioms sectCnt_at
 
 end Raw
 end SkaModel

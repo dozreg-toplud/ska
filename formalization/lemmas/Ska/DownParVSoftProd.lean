@@ -64,14 +64,17 @@ theorem softSt_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl
 `di_*` paired with its `SoftSt` half; track C9r: `+sect`'s by `softSt_sect`; `+sect`'s `DI` half from the soft clause off the
 product at the arm's start (`softAt_of`) and the cond fact `diSectCond_at` (the run facts `RunCondAt`,
 `BodyKeepAt` and the count `DISectCount`); the combined call step's `NewFree` from the run since the epilogue
-(`EpilHist`, `newFree_of_epilHist`; track C9q: no `PLFresh`). -/
+(`EpilHist`, `newFree_of_epilHist`; track C9q: no `PLFresh`).  Track C13: at the req potential `reqPot`
+(`softPot_req`) and the switch `Sm = true` (C9y 7.2 steps 2 and 3): `+sect`'s field receives the run's count of the
+stack below the arm, of the soft map's req registers and of the two branch trees, and `SectCnt` comes from that count
+and `DISectDefs` (`sectCnt_at`).  The count `DISectCount` is no longer asked. -/
 theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
-    (hcnt : DISectCount (S := S) (Map := Map) Ck) (hrst : DIRst (S := S) (Map := Map) Ck)
+    (hdf : DISectDefs (S := S) (Map := Map) Ck) (hrst : DIRst (S := S) (Map := Map) Ck)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
-    KUStepsGS S Map (AndI DI SoftSt) (fun _ => []) Ck True runLCS2 true :=
-  kuStepsGS_of (DI := AndI DI SoftSt) (Rq := fun _ => []) (Ck := Ck) (Nw := true) (Rk := runLCS2)
-    (hsame := kuStepsIS_prod)
+    KUStepsGS S Map (AndI DI SoftSt) reqPot Ck True runLCS2 true (Sm := true) :=
+  kuStepsGS_of (DI := AndI DI SoftSt) (Rq := reqPot) (Ck := Ck) (Nw := true) (Rk := runLCS2) (Sm := true)
+    (hsame := kuStepsIS_prod softPot_req)
     (hforl := fun r o laz th R γ Gs hn s x s' ho e D gx =>
       ⟨di_forl hn ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
     (hcollapse := fun nex R γ Gs s x s' hll e D gx =>
@@ -107,11 +110,13 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
       ⟨di_fork nex rc R γ Gs s x s' p e D.1 gx, softSt_fork nex rc R γ Gs s x s' p e D⟩)
     (hforkSure := fun laz th R γ Gs hth hn s x s' e D gx =>
       ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
-    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
+    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx =>
       ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
-            (diSectCond_at hrc hbk hcnt runOKK_runLCS2 laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0
-              d0.1 (softAt_of d0.2) hh e D.1) runOKK_runLCS2) e D.1,
+            (diSectCond_at hrc hbk runOKK_runLCS2 laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0
+              d0.1 (softAt_of d0.2) hh e D.1
+              (sectCnt_at hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs hT s x s' c1 c0 d0.1 hh e D.1 gx))
+            runOKK_runLCS2) e D.1,
         softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D⟩)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D =>
       ⟨di_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D.1,
@@ -133,17 +138,18 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (htailBond := fun b c sur region ri G R γ Gs hb hj hc s x s' ht hl hh e D gx =>
       andI_then (di_tailBond b c sur region G R γ Gs hb hj s x s' ht
           (fun q hq => gx.2 q (List.mem_append_right _ (List.mem_append_right _ (by rw [sarR_ofSure]; exact hq)))) e D.1)
-        (softSt_tailBond (Rq := fun _ => []) b c sur region ri G R γ Gs hb hj hc s x s' ⟨hl, newFree_of_epilHist hh⟩ e D (gxd_of_gxl gx)))
+        (softSt_tailBond (Rq := reqPot) b c sur region ri G R γ Gs hb hj hc s x s' ⟨hl, newFree_of_epilHist hh⟩ e D (gxd_of_gxl gx)))
 
 /-- **`RunEndDPV` from the product** (track C9p): `runEndDPV_of` at `diFam_soft` and `kuStepsGS_prod` at the cond
 ghost (`diRst_cond`, `ckAny_cond`).  It asks the run facts of `+sect` (`RunCondAt`, `BodyKeepAt`), the count
-`DISectCount`; NOT `DISoftAt` (false).  Track C9q: no `PLFresh`; track C9r: no `SoftStOpen` (`softSt_sect`). -/
+`DISectCount`; NOT `DISoftAt` (false).  Track C9q: no `PLFresh`; track C9r: no `SoftStOpen` (`softSt_sect`).  Track C13:
+at `reqPot` and `Sm = true`, `DISectDefs` in place of `DISectCount`. -/
 theorem runEndDPV_prod [MapKeys Map] (γ0 : Comp.Gen Map)
     (hrc : RunCondAt (S := S) (Map := Map))
-    (hbk : BodyKeepAt (S := S) (Map := Map)) (hcnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)))
+    (hbk : BodyKeepAt (S := S) (Map := Map)) (hdf : DISectDefs (S := S) (Map := Map) (CondCk (S := S)))
     {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod hrc hbk hcnt diRst_cond ckAny_cond)
+  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod hrc hbk hdf diRst_cond ckAny_cond) (mapPot_empty _)
 
 #check @andI_then
 #check @softSt_copyAll
