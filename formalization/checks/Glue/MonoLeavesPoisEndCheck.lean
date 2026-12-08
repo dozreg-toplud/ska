@@ -23,9 +23,10 @@ the same with the guards avoiding the needs; the gate on a need register, the ga
 arguments, the target's parameters]`.
 
 RESULTS (scratch run `formalization-keep/scratch-2026-12-08/track-h2/h15/Full.lean`): at `nm1` and at ALL 792 nomms
-of `famA`, `famD`, `famE` the first four columns are non-zero at EVERY nomm (the lazy entries include the top
-`brn`'s targets, whose facts come from its edges, and the threaded `~` reaches them: H14's `hE` is false), and every
-other column is `0`.  The guards below take `nm1` and every 16th nomm.
+of `famA` (384), `famD` (216), `famE` (192) every failure column is `0` (the corrected form holds); facts at a lazy
+entry at every nomm, a lazy entry where `~` may be at 786 of them (`famD`: 210 of 216), and H14's form FAILS at those
+786 (the lazy entries include the top `brn`'s targets, whose facts come from its edges, and the threaded `~` reaches
+them: H14's `hE` is false).  The guards below take `nm1` and every 16th nomm.
 -/
 
 namespace Formalization.SkaModel.Glue.MonoLeavesPoisEndCheck
