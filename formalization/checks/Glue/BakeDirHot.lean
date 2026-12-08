@@ -64,7 +64,7 @@ def wCode (env : CallEnv) (nm : Nomm) : Nat :=
 def wit : Nomm := Nomm.n6 cxY (Nomm.n0 2) (Nomm.n0 3)
 
 -- the witness: in the class, not `TailCalls` without `%6`, hot; its labels repeat at both envs
-#guard (pbB wit, shapeOK wit, tcb wit, Glue.sixCold cxEnv wit, wCode cxEnv wit, wCode cxEnvT wit) =
+#guard (pbB wit, shapeOK wit, tcb wit, Comp.sixCold cxEnv wit, wCode cxEnv wit, wCode cxEnvT wit) =
   (true, true, false, false, 2, 2)
 #guard ((runDone cxEnvT wit).map fun x => (entries x.1.laz).map Prod.fst) = some [3, 3, 4, 4]
 
@@ -81,8 +81,8 @@ def H2 : List Nomm := ((H1.flatMap fun a => H1.flatMap fun b =>
 def HC : List Nomm := (H1 ++ H2).filter fun nm => pbB nm && shapeOK nm && !tcb nm
 
 -- cold: all apart; hot: 21,486 of 21,549 repeat, all apart without the shells
-#guard let cold := HC.filter (Glue.sixCold cxEnv)
-  let hot := HC.filter fun nm => !Glue.sixCold cxEnv nm
+#guard let cold := HC.filter (Comp.sixCold cxEnv)
+  let hot := HC.filter fun nm => !Comp.sixCold cxEnv nm
   (cold.length, counts [0, 1, 2, 3] (cold.map (wCode cxEnv)), hot.length, counts [0, 1, 2, 3] (hot.map (wCode cxEnv))) =
   (23439, [0, 23439, 0, 0], 21549, [0, 63, 21486, 0])
 
@@ -106,11 +106,11 @@ end
 def samePos (a b : Lazy LS) : Bool :=
   (posL [] b).all fun (x, p) => (posL [] a).all fun (x', p') => x != x' || p == p'
 
-def goalsC : List (NextL LS × Comp.Gen FM) := (((HC.filter (Glue.sixCold cxEnv)).filterMap fun x =>
+def goalsC : List (NextL LS × Comp.Gen FM) := (((HC.filter (Comp.sixCold cxEnv)).filterMap fun x =>
   match runDone cxEnv x with
   | some (nex, g) => if (entries nex.laz).length > 1 then some (nex, g) else none
   | none => none).zipIdx.filterMap fun (x, i) => if i % 60 == 0 then some x else none)
-def nmsC : List Nomm := H1.filter fun nm => pbB nm && shapeOK nm && Glue.sixCold cxEnv nm
+def nmsC : List Nomm := H1.filter fun nm => pbB nm && shapeOK nm && Comp.sixCold cxEnv nm
 
 /-- 0 no run, 1 labels apart and the goal's at their places, 2 a label repeats, 3 a goal label moved -/
 def relCode (nm : Nomm) (gx : NextL LS × Comp.Gen FM) : Nat :=
@@ -131,8 +131,41 @@ def relCode (nm : Nomm) (gx : NextL LS × Comp.Gen FM) : Nat :=
     else (nmsC.filter fun nm => !consShape nm).map (relCode · gx)
   (r.length, counts [0, 1, 2, 3] r)) = (44688, [0, 29867, 3054, 11767])
 
+/-! ## The shape inside calls (track B18)
+
+`shapeOK` stops at a call (`[2 p q]` is `true`) and its `noSix` does not count a call's `%6`.  So in
+a call's subject, or under a call in `q` of `[7 p q]`, a root fork reaches a hinted `p` that is not of
+`consShape`: `+past` parks the fork under a fresh bond, the half that keeps it in place meets the
+parked one at `+copy`, and the labels repeat.  `Comp.shapeDeep` (`shapeOK` at every depth, counting
+the calls' `%6`) leaves them out; the 84 members have it. -/
+
+def callB (p : Nomm) : Nomm := Nomm.n2 p (Nomm.n1 cxFol) (some (cxBell, none))
+def lvB : List Nomm := [Nomm.n0 1, Nomm.n0 2, Nomm.n0 3, cxY]
+def sixB : List Nomm := lvB.flatMap fun a => lvB.map fun b => Nomm.n6 (Nomm.n0 2) a b
+def zB : List Nomm := (lvB.flatMap fun a => lvB.flatMap fun b => [Nomm.cons a b, Nomm.n10 2 a b, Nomm.n10 6 a b]) ++
+  ((lvB.flatMap fun a => lvB.flatMap fun b => [Nomm.cons a b, Nomm.n10 2 a b]).flatMap fun c =>
+     lvB.flatMap fun d => [Nomm.cons c d, Nomm.cons d c, Nomm.n10 2 c d, Nomm.n10 2 d c])
+/-- `[2 [7 z s] [1 k] bl]` and `[7 z [2 s [1 k] bl]]` for a cold `%6` `s` and a hinted `z`. -/
+def inCall : List Nomm := sixB.flatMap fun s => zB.flatMap fun z => [callB (Nomm.n7 z s), Nomm.n7 z (callB s)]
+def oldCls (nm : Nomm) : Bool := pbB nm && shapeOK nm && Comp.sixCold cxEnvT nm && !tcb nm
+
+def wCall : Nomm := callB (Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n0 1) cxY) (Nomm.n0 1)) (Nomm.n6 (Nomm.n0 2) (Nomm.n0 2) (Nomm.n0 3)))
+def wSeven : Nomm := Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n0 1) cxY) (Nomm.n0 1)) (callB (Nomm.n6 (Nomm.n0 2) (Nomm.n0 2) (Nomm.n0 3)))
+
+-- the witnesses: in the old class (`shapeOK`), not `shapeDeep`, their labels repeat
+#guard ([wCall, wSeven].map fun nm => (oldCls nm, Comp.shapeDeep nm, wCode cxEnvT nm)) = [(true, false, 2), (true, false, 2)]
+#guard ([wCall, wSeven].map fun nm => (runDone cxEnvT nm).map fun x => (entries x.1.laz).map Prod.fst) =
+  [some [12, 5, 6, 10, 5, 6], some [13, 5, 6, 11, 5, 6]]
+-- all 17,920 in the old class: 2,862 repeat (1,764 even without shells); 2,016 have `shapeDeep`, all apart
+#guard let r := inCall.filter oldCls
+  let d := r.filter Comp.shapeDeep
+  (inCall.length, r.length, counts [0, 1, 2, 3] (r.map (wCode cxEnvT)), d.length, counts [0, 1, 2, 3] (d.map (wCode cxEnvT))) =
+  (17920, 17920, [0, 15058, 1098, 1764], 2016, [0, 2016, 0, 0])
+-- the members have `shapeDeep`
+#guard ((memberEnvs.filter fun (_, nm) => Comp.shapeDeep nm).length, memberEnvs.length) = (84, 84)
+
 /-! ## The members are cold -/
 
-#guard ((memberEnvs.filter fun (e, nm) => Glue.sixCold e nm).length, memberEnvs.length) = (84, 84)
+#guard ((memberEnvs.filter fun (e, nm) => Comp.sixCold e nm).length, memberEnvs.length) = (84, 84)
 
 end Formalization.SkaModel.SccLoop.BakeDirHot

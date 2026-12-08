@@ -3,6 +3,7 @@ import lemmas.Ska.CompNaryTopSixR
 import lemmas.Ska.CompNaryTopDone
 import lemmas.Ska.CompGenPark
 import lemmas.Ska.CompGenJump
+import lemmas.Ska.CompGenPlaceRun
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -22,9 +23,9 @@ pure ∧ shapeOK`, `frag0_of_annot`).  `DirFrag` is that class with the direct c
   pure, is in the code table (`cod`), the call is not soft (`sof`), and the callee crashes at once,
   with the trace as it is, on a noun that fits its sock and does not split by its need (`CalleeNec`
   on `Fits bl.less`, the fact the Hoon's `sof` stands for: `+need-soft` against `+callee-sure`).
-* `DirFrag lib`: `PureBut (DirCall lib env) nm`, `Frag0`'s `shapeOK` (one clause: `[7 p q]` has `p`
-  of `consShape` or `q` without `%6`), nothing baked.  `Frag0B`'s nomms are in it
-  (**`dirFrag_of_frag0B`**).
+* `DirFrag lib`: `PureBut (DirCall lib env) nm`, `Frag0`'s `shapeOK` at every depth (`shapeDeep`, one
+  clause: `[7 p q]` has `p` of `consShape` or `q` without `%6`, inside the calls too and counting the
+  calls' `%6`; track B18), nothing baked.  `Frag0B`'s nomms are in it (**`dirFrag_of_frag0B`**).
 
 `SplitsLess` (every noun that fits the callee's sock splits by its need) is not asked: it fails at 35
 of the 84 member keys (the need asks a cell where the sock knows nothing).  But some fact on the
@@ -104,14 +105,17 @@ def DirCall (lib : Lib) (env : CallEnv) (p q : Nomm) (bl : Bell) : Prop :=
       CalleeNec lib (SkaModel.Fits bl.less) bl bNed
 
 /-- **The n-ary class real code reaches**: `Frag0`'s class (`pure`, `shapeOK`) with the direct calls
-of `DirCall`, nothing baked. -/
+of `DirCall`, nothing baked.  Track B18: `shapeOK` at every depth (`Comp.shapeDeep`: inside the
+calls' subjects, and `q` of `[7 p q]` without `%6` inside its calls either), the clause
+`BakeDirCheck`'s `dfc` checks on the 84 members (they have it); with `shapeOK`, which stops at a
+call, the class held nomms whose labels repeat (`DirFragLabs`). -/
 def DirFrag (lib : Lib) : NaryClass := fun env _ _ _ bake nm =>
-  PureBut (DirCall lib env) nm ∧ Comp.shapeOK nm = true ∧ ∀ ned, bake ned = (ned, [])
+  PureBut (DirCall lib env) nm ∧ Comp.shapeDeep nm = true ∧ ∀ ned, bake ned = (ned, [])
 
 /-- **`Frag0B`'s nomms are in `DirFrag`** (nothing baked). -/
 theorem dirFrag_of_frag0B {lib : Lib} {env : CallEnv} {N : Needs} {bl : Bell} {cape : Cape} {bake : BakeFn} {nm : Nomm}
     (h : Frag0B env N bl nm) (hb : ∀ ned, bake ned = (ned, [])) : DirFrag lib env N bl cape bake nm :=
-  ⟨((pureBut_none nm).mpr h.1).mono (fun _ _ _ e => e.elim), h.2, hb⟩
+  ⟨((pureBut_none nm).mpr h.1).mono (fun _ _ _ e => e.elim), shapeDeep_of_pure h.1 h.2, hb⟩
 
 /-! ## The raw contract (C): the new tower (track B5)
 
@@ -566,21 +570,16 @@ def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
     CodeOK lib code → Annot lib code P f nm → PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
     CalleeNeeds env N → ¬ HalfAnn lib code env P f nm → DoneGS S Map lib N env P f nm false
 
-/-- **Every `%6` test of the nomm is cold** (track B17): not hinted at `env.cod`, so `+past-fork` is
-the identity there (`pastFork`: at a hinted test each branch `[o laz]` becomes the shell
-`[o [*sure ~ [o laz]~]]`, which repeats the label `o`). -/
-def sixCold (env : CallEnv) : Nomm → Bool
-  | Nomm.cons p q | Nomm.n5 p q | Nomm.n7 p q | Nomm.n10 _ p q => sixCold env p && sixCold env q
-  | Nomm.n3 p | Nomm.n4 p => sixCold env p
-  | Nomm.n6 c a b => decide (hinted env.cod c = some false) && sixCold env c && sixCold env a && sixCold env b
-  | Nomm.n2 p q _ => sixCold env p && sixCold env q
-  | _ => true
-
 /-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
 `%done` from `gen0` of a member with cold `%6` tests (`sixCold`) has its entries' labels pairwise
 distinct (what `+coerce-lazy`'s spec reads, with the jump at no label; `RunOKGD` asks only `LabDisj`).
-Track B17: asked at `sixCold` nomms only (a pure narrowing: without it the premise was FALSE, at
-`[6 CALL [0 2] [0 3]]`, see `DirFragHot`); TESTED on the cold class (`checks/Glue/BakeDirHot.lean`):
+Track B18: asked at `shapeDeep` nomms (with `shapeOK` it was FALSE: `shapeOK` stops at a call, and
+its `noSix` does not count a call's `%6`, so a root fork reached a hinted `p` that parks it, at
+`[2 [7 [[[0 1] CALL] [0 1]] [6 [0 2] [0 2] [0 3]]] [1 k] bl]` and at `[7 [[[0 1] CALL] [0 1]]
+[2 [6 [0 2] [0 2] [0 3]] [1 k] bl]]`, labels `[12, 5, 6, 10, 5, 6]` and `[13, 5, 6, 11, 5, 6]`; 1,431 of
+8,960 such nomms repeat a label: `checks/Glue/BakeDirHot.lean`, section `The shape inside calls`;
+`DirFrag` asks `shapeDeep` now, which the 84 members have).  Track B17: asked at `sixCold` nomms only
+(a pure narrowing: without it the premise was FALSE, at `[6 CALL [0 2] [0 3]]`, see `DirFragHot`); TESTED on the cold class (`checks/Glue/BakeDirHot.lean`):
 23,439 harness nomms at `%done`, all apart; and the ghost-position clause (every label of a result at
 one place, the goal's labels where the goal had them) at 41,376 runs from 326 `%next` goals (a goal
 with a root fork at `consShape` nomms only, the only ones `shapeOK` code runs there), all hold.  Track B16: the jump part is
@@ -603,7 +602,7 @@ test over its branches, and the goal's jump over sub-trees of its labels at `+fr
 needs the tree-wide clause (`mergeForks`). -/
 def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
-  ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
+  ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeDeep nm = true →
     ¬ (TailCalls env nm ∧ sixCount nm = 0) → sixCold env nm = true →
     ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) []
       (gen0 : Comp.Gen Map) = some (nex, gE) → ((entries nex.laz).map Prod.fst).Nodup
@@ -637,7 +636,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG
   have D : DoneGS S Map lib N env (SkaModel.Fits bl.less) bl.fol nm false := by
     by_cases ht : HalfAnn lib code env (SkaModel.Fits bl.less) bl.fol nm
     · exact doneGS_halfAnn HT hok hc ht
-    · exact H code env N _ _ nm hok hA hf.1 hf.2.1 hc ht
+    · exact H code env N _ _ nm hok hA hf.1 (shapeOK_of_deep hf.2.1) hc ht
   have R := (D CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1
   have hnd : ((entries nex.laz).map Prod.fst).Nodup := by
     by_cases hT : TailCalls env nm ∧ sixCount nm = 0
@@ -669,7 +668,6 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG
 #check @TenShapeG7
 #check @DirFragLabs
 #check @DirFragHot
-#check @sixCold
 #check @rawNaryD_dirFrag
 #check @qDirect_of_annot
 #check @PureBut
