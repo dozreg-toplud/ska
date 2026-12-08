@@ -212,22 +212,26 @@ theorem PoisBlk.mono {bl bl' : Nat → Option Blob} {ctx ctx' : Nat → BrFacts}
     {F F' : BrFacts} {G G' : Nat → Nat → Bool → Prop} {b : Blob} (h : PoisBlk bl ctx gd F G b) (hF : FactLe F F')
     (hG : ∀ q t v, G' q t v → G q t v)
     (hT : ∀ j bo bt, (j, bo) ∈ edgeOuts b.fin → bl' j.there = some bt →
-      bl j.there = some bt ∧ FactLe (ctx' j.there) (ctx j.there) ∧ ∀ x t v, gd j.there x t v → gd' j.there x t v) :
+      (∃ bt0, bl j.there = some bt0 ∧ bt0.par = bt.par) ∧ FactLe (ctx' j.there) (ctx j.there) ∧
+        ∀ x t v, gd j.there x t v → gd' j.there x t v) :
     PoisBlk bl' ctx' gd' F' G' b where
   body := fun i p r q t v hp hr hpo hg => hF t _ (h.body i p r q t v hp hr hpo (hG q t v hg))
   fin := fun r q t v hr hpo hg => hF t _ (h.fin r q t v hr hpo (hG q t v hg))
   edgeCtx := fun j bo bt t v hj hcon hbt hct => by
-    obtain ⟨hbt0, hc, -⟩ := hT j bo bt hj hbt
+    obtain ⟨⟨bt0, hbt0, ep⟩, hc, -⟩ := hT j bo bt hj hbt
+    rw [← ep]
     exact passFactS_mono (addFact_mono (factAt_mono hF _ _) bo)
-      (h.edgeCtx j bo bt t v hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 (hc t v hct))
+      (h.edgeCtx j bo bt0 t v hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 (hc t v hct))
   edgeNone := fun j bo bt x hj hcon hbt hx => by
-    obtain ⟨hbt0, -, hg⟩ := hT j bo bt hj hbt
-    obtain ⟨t, v, hgd, hp⟩ := h.edgeNone j bo bt x hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 hx
+    obtain ⟨⟨bt0, hbt0, ep⟩, -, hg⟩ := hT j bo bt hj hbt
+    rw [← ep] at hx ⊢
+    obtain ⟨t, v, hgd, hp⟩ := h.edgeNone j bo bt0 x hj (consistent_anti (factAt_mono hF _ _) hcon) hbt0 hx
     exact ⟨t, v, hg _ _ _ hgd, passFactS_mono (addFact_mono (factAt_mono hF _ _) bo) hp⟩
   edgeGuard := fun j bo bt q t v x hj hg hne hcon hbt hx => by
-    obtain ⟨hbt0, -, hgt⟩ := hT j bo bt hj hbt
+    obtain ⟨⟨bt0, hbt0, ep⟩, -, hgt⟩ := hT j bo bt hj hbt
+    rw [← ep] at hx ⊢
     have hF' := factAt_mono (addFact_mono hF (some (t, v))) b.body b.body.length
-    obtain ⟨t', v', hgd, hp⟩ := h.edgeGuard j bo bt q t v x hj (hG q t v hg) (fun e => hne (hF t _ e))
+    obtain ⟨t', v', hgd, hp⟩ := h.edgeGuard j bo bt0 q t v x hj (hG q t v hg) (fun e => hne (hF t _ e))
       (consistent_anti hF' hcon) hbt0 hx
     exact ⟨t', v', hgt _ _ _ hgd, passFactS_mono (addFact_mono hF' bo) hp⟩
 
@@ -653,11 +657,11 @@ theorem poisCtx_start {Map : Type → Type} [HoonMap Map] {bs : Map Blob} {f : N
     · simp only [rqAt, if_neg k0] at e; cases e
   obtain ⟨hk, hj⟩ := start_src hst hJ hb
   have T : ∀ j bo bt, (j, bo) ∈ edgeOuts b.fin →
-      renView (HoonMap.put (HoonMap.del bs o) 0 start) f j.there = some bt → renView bs f j.there = some bt ∧
+      renView (HoonMap.put (HoonMap.del bs o) 0 start) f j.there = some bt → (∃ bt0, renView bs f j.there = some bt0 ∧ bt0.par = bt.par) ∧
         FactLe (atStart ctx o j.there) (ctx j.there) ∧ ∀ x t v, gd j.there x t v → atStart gd o j.there x t v :=
     fun j bo bt hj' hbt => by
       have x0 := hj j bo hj'
-      exact ⟨start_tgt x0 hbt, by rw [atStart_ne ctx o x0]; exact fun _ _ e => e,
+      exact ⟨⟨bt, start_tgt x0 hbt, rfl⟩, by rw [atStart_ne ctx o x0]; exact fun _ _ e => e,
         by rw [atStart_ne gd o x0]; exact fun _ _ _ e => e⟩
   rcases hk with ⟨k0, hbo⟩ | ⟨k0, hbo⟩
   · subst k0
