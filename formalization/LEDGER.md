@@ -1935,6 +1935,17 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE UNARY RUN AT EVERY CALCULUS PARAMETER; THE SWITCH `Ns` (track C16, 2026-12-09, continuation of C15,
+  `reports-2026-12-09/track-C16.md`; 42f01076 .. 991b6140).  `kur_runHAdd` (the unary run lemmas) at every `Op`, `Hg`, `Ac`,
+  `Nr`, `Dl`, `Fl` as `kurs_runCn` is, under `[OpBase true Op] [HintOk Op Hg] [DLo Dl Df] [FlInh Fr Fl]` (instances at the
+  defaults; new class `FlInh`: a ghost related by `Fl` to every caller ghost, which `GFam.or` needs to enter a sub-run from
+  the A side); `KUStepsGS.or`, `GFam.or` generalized; new `softNE_tailBondS`, `epilHist_orNE`.  `Nr` / `Ok` cannot express
+  `NeuDF` (`AddOk` sees neither a new block's jumps nor the state after the step): new switch `Ns` (default false) on `NCRh`,
+  `KUStepsG`, `KUStepsGS`; at true `same` / `sameS` are asked only at `SameStep` (`+re`, `+id`, `getCond`, `+set-tag`,
+  `+need-ord-alloc-regs`, `doneBlocks`); `kuStepsGS_of` takes `hsame` at any class with the autoParam `hC` (default `NCR`).
+  `epil`, `prol`, `inc`, `tailBond`, `prolBond` under `OkSel Ok`.  Non-breaking: `kur_runH`, `kurs_run` and every caller
+  unchanged.  `sameStep_neuDF` proved in scratch (`c16/FitNeuDF.lean`), to go beside `NeuDF` in `Ska/DFEndSame.lean`.
+  Axioms [propext, Classical.choice, Quot.sound].
 - KIND 0 (`%call`) PROVED IN `softInv_k1` (track O49l, 2026-12-09, the O49 line resumed after O49k,
   `reports-2026-12-09/track-O49l.md`; 9e30f89b .. d977b5de).  One proof over the kind: `SoftK1` widened to `kin ≤ 1`, new
   `softPes_step` (`merge`, the re-emitted `plain`, `pes`); `softFreeF_agree` over a label predicate, `softClaim_of` over
