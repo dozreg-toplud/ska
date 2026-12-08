@@ -1,6 +1,8 @@
 import lemmas.Glue.SoftRebuild
 import lemmas.Ska.SockFacts
 import lemmas.Ska.ShapeCol
+import lemmas.Ska.ShapeColKept
+import lemmas.Ska.SccLoopRanked
 
 /-! # F2 at every pessimized bell with a fall: the reads analysis, or a sock that forces the plain need (track SR2)
 
@@ -16,6 +18,11 @@ fail a try of `+coerce-soft`.  Two decidable tests give it:
   (`softrun.py --falls`) as a Lean Bool.
 
 **`f2Test d np0 np b`** is their disjunction; **`rebuildMink_of_f2Test`** gives F2 from it.
+
+The link to the compiler's need (second half): `NeedCover lib k np0 f` (kind C, OPEN), the plain need
+covers what `+mink` reads on EVERY subject of the sock; the pessimized need is the kept join of the plain
+one (`finish`, line 3609) and reads at least what it reads (**`coverLe_kept`**, proved), so F2 at the
+pessimized need follows from `NeedCover` at the plain need (**`rebuildMink_of_kept`**).
 -/
 
 namespace Formalization
@@ -198,6 +205,131 @@ theorem rebuildMink_of_cover {lib : Lib} {b : Bell} {np0 np : NeedOrd} (hc : cov
     (hC : NeedCover lib b.less np0 b.fol) : RebuildMink lib b np0 np := fun x hx _ hs gul n tm =>
   hC _ _ (fits_rebuild np b.less x hx hs) hx (diff_rebuild np np0 b.less x hc hx hs) gul n tm
 
+/-! ### The pessimized need is the kept join of the plain one: `coverLe` is a theorem
+
+`finish` gets `need-pessimized = (msg-need-ord-kept need-new need.u.s-previous cape.less.b)` (line
+3609), `need-new` is `+bake-need-ord` of the collapsed lazy need, canonical (`canon_bakeNeedOrd`).  The
+kept join reads at least what the new shape reads (`coverLe_kept`), so F2 at the pessimized need follows
+from `NeedCover` at the plain need (`rebuildMink_of_kept`). -/
+
+theorem coverLe_refl : ∀ (a : NeedOrd), coverLe a a = true
+  | NeedOrd.none => rfl
+  | NeedOrd.this => rfl
+  | NeedOrd.both _ _ => by cases ‹NeedOrd› <;> rfl
+  | NeedOrd.pair p q => by simp [coverLe, coverLe_refl p, coverLe_refl q]
+
+theorem coverLe_none_r (a : NeedOrd) : coverLe a NeedOrd.none = true := by
+  cases a <;> rfl
+
+theorem eq_none_of_coverLe {a : NeedOrd} (h : coverLe NeedOrd.none a = true) : a = NeedOrd.none := by
+  cases a <;> simp_all [coverLe]
+
+/-- A whole need (`%this`, `%both`) reads everything. -/
+theorem coverLe_whole {x : NeedOrd} (hx : Comp.ordWhole x = true) (a : NeedOrd) : coverLe x a = true := by
+  cases x <;> simp [Comp.ordWhole] at hx <;> cases a <;> rfl
+
+/-- The climb order is finer than `coverLe`. -/
+theorem coverLe_of_ordLe : ∀ (a b : NeedOrd), Comp.OrdLe a b → coverLe b a = true
+  | NeedOrd.none, b, _ => coverLe_none_r b
+  | NeedOrd.this, NeedOrd.this, _ => rfl
+  | NeedOrd.pair _ _, NeedOrd.this, _ => rfl
+  | NeedOrd.both _ _, NeedOrd.this, _ => rfl
+  | NeedOrd.pair p q, NeedOrd.pair p' q', h => by
+    simp [coverLe, coverLe_of_ordLe p p' h.1, coverLe_of_ordLe q q' h.2]
+  | NeedOrd.pair _ _, NeedOrd.both _ _, _ => rfl
+  | NeedOrd.both _ _, NeedOrd.both _ _, _ => rfl
+  | NeedOrd.this, NeedOrd.none, h => h.elim
+  | NeedOrd.this, NeedOrd.pair _ _, h => h.elim
+  | NeedOrd.this, NeedOrd.both _ _, h => h.elim
+  | NeedOrd.pair _ _, NeedOrd.none, h => h.elim
+  | NeedOrd.both _ _, NeedOrd.none, h => h.elim
+  | NeedOrd.both _ _, NeedOrd.pair _ _, h => h.elim
+
+theorem msgCap_whole {r : NeedOrd} (h : Comp.ordWhole r = true) : Comp.ordWhole (Comp.msgCap r) = true := by
+  rcases Comp.msgCap_or r with e | e <;> rw [e]
+  · rfl
+  · exact h
+
+/-- `+msg-need-ord` against a `%this`, or of a `%both`, is whole. -/
+theorem msgOne_whole (s d : NeedOrd) (c : Cape) (h : s = NeedOrd.this ∨ (∃ x y, d = NeedOrd.both x y)) :
+    Comp.ordWhole (Comp.msgOne s d c) = true := by
+  cases c with
+  | yes => rfl
+  | no => rfl
+  | cell a b =>
+    simp only [Comp.msgOne]
+    apply msgCap_whole
+    rcases h with rfl | ⟨x, y, rfl⟩ <;> simp [Comp.ordWhole]
+
+/-- **The kept join reads at least what the new shape reads** (a canonical new shape). -/
+theorem coverLe_kept : ∀ (new old : NeedOrd) (less : Cape), Comp.Canon new →
+    coverLe (Comp.msgOrdKept new old less) new = true := by
+  intro new
+  induction new with
+  | none => intro old less _; exact coverLe_none_r _
+  | this =>
+    intro old less _
+    unfold Comp.msgOrdKept
+    split
+    · rfl
+    · rename_i hne
+      cases old with
+      | none => rfl
+      | this => rfl
+      | pair p q =>
+        dsimp only; rw [Comp.msgOrd_this_l _ _ (by simp) (by simp)]
+        exact coverLe_whole (msgOne_whole _ _ _ (Or.inl rfl)) _
+      | both h t =>
+        dsimp only; rw [Comp.msgOrd_this_l _ _ (by simp) (by simp)]
+        exact coverLe_whole (msgOne_whole _ _ _ (Or.inl rfl)) _
+  | pair p q ihp ihq =>
+    intro old less hn
+    unfold Comp.msgOrdKept
+    split
+    · exact coverLe_refl _
+    · rename_i hne
+      cases old with
+      | none =>
+        dsimp only; rw [Comp.msgOrd_none_r _ _ (by simp) (by simp)]
+        exact coverLe_of_ordLe _ _ (Comp.msgOne_le _ _ _ (Or.inr rfl) hn ⟨by simp, by simp⟩)
+      | this => rfl
+      | pair p' q' =>
+        simp only
+        have h1 := ihp p' (Comp.capeHed less) hn.2.1
+        have h2 := ihq q' (Comp.capeTel less) hn.2.2
+        have hne' : ¬ (Comp.msgOrdKept p p' (Comp.capeHed less) = NeedOrd.none ∧
+            Comp.msgOrdKept q q' (Comp.capeTel less) = NeedOrd.none) := by
+          rintro ⟨e1, e2⟩
+          rw [e1] at h1; rw [e2] at h2
+          exact hn.1 ⟨eq_none_of_coverLe h1, eq_none_of_coverLe h2⟩
+        rw [Comp.consOrd_pair hne']
+        simp [coverLe, h1, h2]
+      | both h t => rfl
+  | both h t _ _ =>
+    intro old less _
+    unfold Comp.msgOrdKept
+    split
+    · exact coverLe_refl _
+    · rename_i hne
+      cases old with
+      | none =>
+        dsimp only; rw [Comp.msgOrd_none_r _ _ (by simp) (by simp)]
+        exact coverLe_whole (msgOne_whole _ _ _ (Or.inr ⟨h, t, rfl⟩)) _
+      | this => rfl
+      | pair p q => rfl
+      | both h' t' => rfl
+
+/-- **F2 FROM THE COMPILER'S PLAIN NEED** (the first step of the link, proved): at the pessimized need
+as `finish` computes it, the kept join of the plain need `need-new = Comp.bakeNeedOrd n b.less` with the
+previous entry, F2 follows from `NeedCover` of the plain need (kind C). -/
+theorem rebuildMink_of_kept {lib : Lib} {b : Bell} {n old : NeedOrd} {less : Cape}
+    (hC : NeedCover lib b.less (Comp.bakeNeedOrd n b.less) b.fol) :
+    RebuildMink lib b (Comp.bakeNeedOrd n b.less) (Comp.msgOrdKept (Comp.bakeNeedOrd n b.less) old less) :=
+  rebuildMink_of_cover (coverLe_kept _ _ _ (SccLoop.canon_bakeNeedOrd n b.less)) hC
+
+#check @coverLe_kept
+#check @rebuildMink_of_kept
+#print axioms rebuildMink_of_kept
 #check @Diff
 #check @NeedCover
 #check @coverLe

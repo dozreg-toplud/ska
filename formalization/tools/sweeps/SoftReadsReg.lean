@@ -13,7 +13,7 @@ cells as a tree), the pessimized need `np` (`c.need` of the raw straight) and th
 holds at every depth), S5's Hoon `[%xforced ..]`, and `coverLe np np0` (the decidable half of
 `rebuildMink_of_cover`).  With a second argument `D`, also `readsSelf D np b`: at `D = 0` it is false
 on the first bell (`2146638710`, a few seconds) and does not end in 300 s on the second (the analysis runs
-on the parser the bell knows, and the derived equality of nouns walks shared nodes as a tree); F2 does not
+on the parser the bell knows; cause not measured: the inline analysis, or the derived equality of nouns walking shared nodes as a tree); F2 does not
 need it there, the bells being forced.  Run from `formalization/` (in no library; `lemmas` built; 6 s):
 
     tools/heavy.sh 4G lake env lean --run tools/sweeps/SoftReadsReg.lean [tools/hoon/readsdump-reg.tsv [D]]
