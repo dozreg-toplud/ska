@@ -129,3 +129,5 @@ pessimized (all)                 56 (56)          0    0    0                   
    so "live at the entry => a register of the baked need" is no invariant of every final pass; every failure is
    at a hinted bell (jam cue mink scot ream: 0x16ac.6a5d 0x382a.c929 and 18 more, 3 to 15 live, 1 to 3
    outside), where FINDING 2 of checks/Ska/RawInvRegCheck.lean has registers with no definition read as jump args
+   ream alone (--slice 24 25, 3600 s, also CUT): 1668 ~ finishes (1247 bells: 554 hint-free, 0 failures; 37
+   failures at the SAME 20 hinted bells) and the same 56 pessimized, 0 failures
