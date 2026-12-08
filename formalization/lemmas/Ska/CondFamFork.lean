@@ -723,7 +723,15 @@ theorem condFam_fork (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List N
         (fun _ => reqPot s0.soft) df := fun df h =>
     Orph.keepG (s := ⟨g1, s0.soft⟩) (s' := ⟨g', s0.soft⟩) (ri := sarR nex.laz)
       (ro := sarR x.1.laz ++ sarR x.2.laz) h hre1 rfl (hcnt' df) hri (fun z hm => hro df z hm)
-  refine ⟨R', fun el hel j hj => ?_, ?_, (show g0.re ≤ g'.re by have := hc.re; omega), hc.lz, fun hd' k df tag h1 h2 h3 => ?_⟩
+  have U : ∀ o o', ρ o' = o → (∀ e ∈ Labs (entries laz0), ¬ RFrom s0.g.blocks e o) →
+      ∀ e ∈ Labs (entries laz0), ¬ RFrom g'.blocks e o' := fun o o' ho hn e he hr => by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp he
+    have hlt : p.1 < g1.bo := by have := hc.lz p hp; have := hc.bo; omega
+    have t := I.lift hr
+    rw [I.id _ hlt, ho, b1] at t
+    exact hn _ he t
+  refine ⟨R', fun el hel j hj => ?_, ?_, (show g0.re ≤ g'.re by have := hc.re; omega), hc.lz, fun el hel t ht => ?_,
+    fun hd' k df tag h1 h2 h3 => ?_⟩
   · simp only [List.mem_cons] at hel
     rcases hel with rfl | rfl | rfl | hel
     · have hj' : j = x.1.th := by simpa [NextL.goal, goalJmps] using hj
@@ -739,15 +747,19 @@ theorem condFam_fork (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List N
     · exact (jfs j (hc.jf el (List.mem_cons_of_mem _ hel) j hj)).fr Fr'
   · show g0.bo ≤ g'.bo
     have := hc.bo; have := Fr'.bo; omega
+  · -- track CU9 (the pick clause): a `%pick` goal is one of the rest of the stack; its targets are old labels,
+    -- their own owners, so no new path reaches them (`U`)
+    simp only [List.mem_cons] at hel
+    rcases hel with rfl | rfl | rfl | hel
+    · cases ht
+    · cases ht
+    · cases ht
+    · obtain ⟨w1, ⟨b, hb⟩, w3⟩ := hc.pk el (List.mem_cons_of_mem _ hel) t ht
+      have tl : t < g1.bo := by rw [o1]; exact hc.rg.lab t b hb
+      obtain ⟨b', hb', -⟩ := Fr'.par t b (by rw [b1]; exact hb)
+      exact ⟨w1, ⟨b', hb'⟩, U t t (I.id t tl) w3⟩
   · rcases hcd k (df, tag) h1 with h | h
     · have h1' : HoonMap.get s0.g.cond k = some (df, tag) := by rw [← c1]; exact h
-      have U : ∀ o o', ρ o' = o → (∀ e ∈ Labs (entries laz0), ¬ RFrom s0.g.blocks e o) →
-          ∀ e ∈ Labs (entries laz0), ¬ RFrom g'.blocks e o' := fun o o' ho hn e he hr => by
-        obtain ⟨p, hp, rfl⟩ := List.mem_map.mp he
-        have hlt : p.1 < g1.bo := by have := hc.lz p hp; have := hc.bo; omega
-        have t := I.lift hr
-        rw [I.id _ hlt, ho, b1] at t
-        exact hn _ he t
       rcases hc.why hc.rg.drop k df tag h1' h2 h3 with ⟨o, w1, ⟨b, hb⟩, w3, w4⟩ | ⟨w1, w2⟩
       · have ol : o < g1.bo := by rw [o1]; exact hc.rg.lab o b hb
         rcases w4 with ⟨i, hi⟩ | ⟨hvr, hv⟩

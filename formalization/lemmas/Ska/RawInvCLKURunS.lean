@@ -1455,15 +1455,18 @@ theorem colJ_old {Γ σ : Type} {Cs : Bool} {π : σ → Comp.Gen Map} {X : σ �
 /-- **`+collapse-lazy-atom` answering a register, then `+forl` with the test's block, ONE step** (track CU5, CALC-COL):
 from the family at the collapse's start `s0` (with its pre `LL` and the potential of the goal's registers and the
 registers `ri` the test reads, taken before the collapse), the collapse's equation to `s1`, the label it answered
-(`ForlAt`), the potential at `s1` and `forlTestO`'s equation, the family at the test's goal (as `KUStepsG.forl`). -/
+(`ForlAt`), the potential at `s1` and `forlTestO`'s equation, the family at the test's goal (as `KUStepsG.forl`).
+Track CU9: the guard `Gd` at the goal's riders, the stack below and the collapse's start (the stack tie and the state
+fact of `Ms`, `MsCol`; the default asks nothing). -/
 def ColForlAt {Γ σ : Type} (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α)
     (I : List (GEl S Γ) → σ → Prop) (col : NextL S → StateT σ Option (Option (Nat × Nat))) (Hh : Bool)
-    (Op : Option (Pole → Prop)) (D : Comp.Gen Map → Nat → Nat) (X : σ → List Nat) : Prop :=
+    (Op : Option (Pole → Prop)) (D : Comp.Gen Map → Nat → Nat) (X : σ → List Nat)
+    (Gd : List (Lazy S) → List (GEl S Γ) → σ → Prop := fun _ _ _ => True) : Prop :=
   ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S) (th : Jmp)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat), NoA th →
     (∀ q y n, BlobOk Hh ⟨[], [], tst q y n⟩ Option.none Op ∧ getJmps (tst q y n) = [y, n]) →
     (∀ q ∈ reg.toList ++ rs.flatMap (fun t => flattenNeed t.ned), q ∈ ri) →
-    ∀ (s0 s1 : σ) (x : Nat × Nat) (s' : σ), I ((CGoalL.next laz th, R, γ) :: Gs) s0 → LL laz (π s0) →
+    ∀ (s0 s1 : σ) (x : Nat × Nat) (s' : σ), I ((CGoalL.next laz th, R, γ) :: Gs) s0 → Gd R Gs s0 → LL laz (π s0) →
       GXD D (π s0) (X s0 ++ (sarR laz ++ ri)) → col ⟨laz, th⟩ s0 = some (some (r, o), s1) → ForlAt o th (π s1) →
       GXD D (π s1) (X s1 ++ r :: ri) → forlTestO lf r o reg tst s1 = some (x, s') →
       I ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), rs.map ofSure ++ R, γ) :: Gs) s'
@@ -1479,13 +1482,24 @@ def incO {σ : Type} (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (
 CALC-COL): as `ColForlAt`, to the family at the argument's goal (as `KUStepsG.inc`). -/
 def ColIncAt {Γ σ : Type} (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α)
     (I : List (GEl S Γ) → σ → Prop) (col : NextL S → StateT σ Option (Option (Nat × Nat))) (Hh : Bool)
-    (Op : Option (Pole → Prop)) (D : Comp.Gen Map → Nat → Nat) (X : σ → List Nat) : Prop :=
+    (Op : Option (Pole → Prop)) (D : Comp.Gen Map → Nat → Nat) (X : σ → List Nat)
+    (Gd : List (Lazy S) → List (GEl S Γ) → σ → Prop := fun _ _ _ => True) : Prop :=
   ∀ (pro o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
     (∀ arg, BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op) →
-    ∀ (s0 s1 : σ) (x : Nat × Nat) (s' : σ), I ((CGoalL.next laz th, R, γ) :: Gs) s0 → LL laz (π s0) →
+    ∀ (s0 s1 : σ) (x : Nat × Nat) (s' : σ), I ((CGoalL.next laz th, R, γ) :: Gs) s0 → Gd R Gs s0 → LL laz (π s0) →
       GXD D (π s0) (X s0 ++ sarR laz) → col ⟨laz, th⟩ s0 = some (some (pro, o), s1) → ForlAt o th (π s1) →
       GXD D (π s1) (X s1 ++ [pro]) → incO lf pro o s1 = some (x, s') →
       I ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ) :: Gs) s'
+
+/-- **A composite field asked the way a run at a measure reads it** (track CU9; `MsAt` for the fields `colForl` and
+`colInc`, whose stack is bound inside): at the default `Ms = none` the old field, at `noD` with no guard; at
+`Ms = some q` the field at EVERY measure `D`, guarded at the collapse's start by the stack tie (`TieD Dl Sm R Gs D`) and
+the state fact `q`. -/
+@[reducible] def MsCol {Γ σ : Type} (Ms : Option (σ → Prop)) (Dl : Option (Comp.Gen Map → Nat → Nat)) (Sm : Bool)
+    (K : (Comp.Gen Map → Nat → Nat) → (List (Lazy S) → List (GEl S Γ) → σ → Prop) → Prop) : Prop :=
+  match Ms with
+  | none => K noD fun _ _ _ => True
+  | some q => ∀ D : Comp.Gen Map → Nat → Nat, K D fun R Gs s => TieD Dl Sm R Gs D ∧ q s
 
 /-- **The steps of the run over a goal stack** (track G1; G1b: stack elements with riders, `GEl`;
 G1c: every step of the whole run).  `I` is indexed by the stack (`kurRG`), the running goal on top with
@@ -1816,11 +1830,13 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   test's block (`forlTestO`) as ONE step (`ColForlAt`): the family is not asked between the two (the atom may be an old
   root of the goal's need at an old block, read by the proxies of the crash fills, until `+forl`'s join takes it as its
   parameter).  Nothing at the default `false` (`collapse` then `forl`). -/
-  colForl : SmSel Cs True (ColForlAt GenSf.g (fun m => liftS m) I (collapseLazyAtomLS (Map := Map)) Hh Op noD (softX Rq)) := by
+  colForl : SmSel Cs True (MsCol Ms Dl Sm fun D Gd =>
+      ColForlAt GenSf.g (fun m => liftS m) I (collapseLazyAtomLS (Map := Map)) Hh Op D (softX Rq) Gd) := by
     exact trivial
   /-- Track CU5 (CALC-COL): likewise `+collapse-lazy-atom` answering a register, `%4`'s fresh argument register and its
   increment block as ONE step (`ColIncAt`).  Nothing at the default `false` (`collapse` then `inc` / `tail`). -/
-  colInc : SmSel Cs True (ColIncAt GenSf.g (fun m => liftS m) I (collapseLazyAtomLS (Map := Map)) Hh Op noD (softX Rq)) := by
+  colInc : SmSel Cs True (MsCol Ms Dl Sm fun D Gd =>
+      ColIncAt GenSf.g (fun m => liftS m) I (collapseLazyAtomLS (Map := Map)) Hh Op D (softX Rq) Gd) := by
     exact trivial
   /-- Track C9g: the rider rides on a goal whose target is `+kern`'s label `o` (its root is read at `o`).  Track C9s
   (W28u 7.1): `o` is the label emitted last (`o + 1 = bo`: at both call sites the hop or the branch just emitted). -/
@@ -3277,6 +3293,7 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @colJ_old
 #check @ColForlAt
 #check @ColIncAt
+#check @MsCol
 #check @incO
 #check @sarR_noneEq
 #check @collapseLazyAtomLS_none

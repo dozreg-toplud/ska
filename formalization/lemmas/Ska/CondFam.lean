@@ -78,6 +78,19 @@ def CondWhy (g0 : Comp.Gen Map) (laz0 : Lazy S) (Gs : List (GEl S (List Nat))) (
     ((∃ i, DefSite s.g.blocks df (o, i)) ∨ (g0.re ≤ df ∧ df ∈ elsV Gs o))) ∨
   (g0.re ≤ df ∧ Orph Gs s.g.blocks s.g.re (fun _ => reqPot s.soft) df)
 
+/-- **The targets of a `%pick` goal** (track CU9; none at `%next` and `%done`). -/
+def pickTs : CGoalL S → List Nat
+  | CGoalL.pick y n => [y.there, n.there]
+  | _ => []
+
+/-- **A label the run made that the run's goal tree does not reach** (track CU9; the label part of `CondWhy`'s first
+reason): a label from the start's `bo` on, with a block, that no entry of `laz0` reaches. -/
+def RunLab (g0 : Comp.Gen Map) (laz0 : Lazy S) (bl : Map Blob) (t : Nat) : Prop :=
+  g0.bo ≤ t ∧ (∃ b, HoonMap.get bl t = some b) ∧ ∀ e ∈ Labs (entries laz0), ¬ RFrom bl e t
+
+/-- The pick clause of `CondFam.top` where the new top's goal is the old one or a `%next` goal. -/
+macro "pick_top" : tactic => `(tactic| (intro _ h; first | exact h | cases h))
+
 /-- **The writers' clause of a run from `g0` in the region `rid :: _` for the goal tree `laz0`, over a goal stack**
 (track U12, U11 7.2): where the state does not drop, every `cond` entry changed since `g0` whose tag lacks `rid` has
 a reason (`CondWhy`).  EXECUTED at the start and the end of every sub-run against every enclosing run
@@ -89,7 +102,11 @@ it: `re` grows), so a register `re` hands out is one the run made.  Track U15: t
 the jump bound `JB` by `RG.jb`) and `jf` (every jump of every goal of the stack fits, `DI.fit` and `DI.el`'s first
 half), read before EACH step by the step lemmas (`Ska/CondFamStep.lean`).  The product `AndI (CondFam ..) DI` that
 U14 7.4 proposed cannot be the run's family: `RunCondAt`'s start gives `RG` and `RunPre`, not `DI` (its `DPV`), and
-`DI`'s bundle asks `DISectF`, which is built from `RunCondAt` itself (`diSectF_of`, `diSectCond_of`). -/
+`DI`'s bundle asks `DISectF`, which is built from `RunCondAt` itself (`diSectF_of`, `diSectCond_of`).  Track CU9 (CU8's
+clause, EXECUTED by it, `scratch-2026-12-09/track-cu8/T3.lean`): `pk`, both targets of every `%pick` goal of the stack
+are labels the run made, with a block, that no entry of the run's goal tree reaches (`RunLab`; a `%pick` goal is born
+at `+sect`'s two fresh blocks or at the two hops of `hopJoin`).  A rider of a `%pick` goal has its root at both
+targets; the pure answers of `%1 0` / `%1 1` keep one, and a tree reason at the other moves there. -/
 structure CondFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) (Gs : List (GEl S (List Nat))) (s : GenSf Map) :
     Prop where
   rg : RG s.g
@@ -97,6 +114,7 @@ structure CondFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) (Gs : List (GE
   bo : g0.bo ≤ s.g.bo
   re : g0.re ≤ s.g.re
   lz : LabsLt laz0 g0.bo
+  pk : ∀ e ∈ Gs, ∀ t ∈ pickTs e.1, RunLab g0 laz0 s.g.blocks t
   why : s.g.drop = false → ∀ k df tag, HoonMap.get s.g.cond k = some (df, tag) → HoonMap.get g0.cond k ≠ some (df, tag) →
     tag.any (· == rid) = false → CondWhy g0 laz0 Gs s df
 
@@ -110,9 +128,11 @@ orphan stays in no tree).  Track CU8 (`subO`): a register may leave the stack's 
 theorem CondFam.subO {Gs Gs' : List (GEl S (List Nat))} {s : GenSf Map} (h : CondFam g0 rid laz0 Gs s)
     (hv : ∀ z r, r ∈ elsV Gs z → r ∈ elsV Gs' z ∨ Orph Gs' s.g.blocks s.g.re (fun _ => reqPot s.soft) r)
     (hj : ∀ e' ∈ Gs', ∀ j ∈ goalJmps e'.1, ∃ e ∈ Gs, j ∈ goalJmps e.1)
-    (hv' : ∀ z r, r ∈ elsV Gs' z → ∃ z', r ∈ elsV Gs z') :
+    (hv' : ∀ z r, r ∈ elsV Gs' z → ∃ z', r ∈ elsV Gs z')
+    (hp : ∀ e' ∈ Gs', ∀ t ∈ pickTs e'.1, ∃ e ∈ Gs, t ∈ pickTs e.1) :
     CondFam g0 rid laz0 Gs' s := ⟨h.rg, fun e' he' j hj' => by
-      obtain ⟨e, he, hje⟩ := hj e' he' j hj'; exact h.jf e he j hje, h.bo, h.re, h.lz, fun hd k df tag h1 h2 h3 =>
+      obtain ⟨e, he, hje⟩ := hj e' he' j hj'; exact h.jf e he j hje, h.bo, h.re, h.lz, fun e' he' t ht => by
+      obtain ⟨e, he, hte⟩ := hp e' he' t ht; exact h.pk e he t hte, fun hd k df tag h1 h2 h3 =>
   match h.why hd k df tag h1 h2 h3 with
   | Or.inl ⟨o, a, b, c, Or.inl d⟩ => Or.inl ⟨o, a, b, c, Or.inl d⟩
   | Or.inl ⟨o, a, b, c, Or.inr ⟨r, d⟩⟩ =>
@@ -126,23 +146,28 @@ theorem CondFam.subO {Gs Gs' : List (GEl S (List Nat))} {s : GenSf Map} (h : Con
 theorem CondFam.sub {Gs Gs' : List (GEl S (List Nat))} {s : GenSf Map} (h : CondFam g0 rid laz0 Gs s)
     (hv : ∀ z r, r ∈ elsV Gs z → r ∈ elsV Gs' z)
     (hj : ∀ e' ∈ Gs', ∀ j ∈ goalJmps e'.1, ∃ e ∈ Gs, j ∈ goalJmps e.1)
-    (hv' : ∀ z r, r ∈ elsV Gs' z → ∃ z', r ∈ elsV Gs z') :
-    CondFam g0 rid laz0 Gs' s := h.subO (fun z r hr => Or.inl (hv z r hr)) hj hv'
+    (hv' : ∀ z r, r ∈ elsV Gs' z → ∃ z', r ∈ elsV Gs z')
+    (hp : ∀ e' ∈ Gs', ∀ t ∈ pickTs e'.1, ∃ e ∈ Gs, t ∈ pickTs e.1) :
+    CondFam g0 rid laz0 Gs' s := h.subO (fun z r hr => Or.inl (hv z r hr)) hj hv' hp
 
 /-- `CondFam` when only the top element changes, to one with more trees per label, no new jump and
 no new register (track CU2: `hv'`). -/
 theorem CondFam.top {e e' : GEl S (List Nat)} {Gs : List (GEl S (List Nat))} {s : GenSf Map}
     (h : CondFam g0 rid laz0 (e :: Gs) s) (hv : ∀ z r, TW (elEs e) z r → TW (elEs e') z r)
-    (hj : ∀ j ∈ goalJmps e'.1, j ∈ goalJmps e.1) (hv' : ∀ z r, TW (elEs e') z r → ∃ z', TW (elEs e) z' r) :
+    (hj : ∀ j ∈ goalJmps e'.1, j ∈ goalJmps e.1) (hv' : ∀ z r, TW (elEs e') z r → ∃ z', TW (elEs e) z' r)
+    (hp : ∀ t ∈ pickTs e'.1, t ∈ pickTs e.1 := by pick_top) :
     CondFam g0 rid laz0 (e' :: Gs) s :=
   h.sub (fun z r hr => mem_elsV_cons.mpr ((mem_elsV_cons.mp hr).imp (hv z r) id)) (fun x hx j hjx => by
     rcases List.mem_cons.mp hx with rfl | hx
     · exact ⟨e, List.mem_cons_self .., hj j hjx⟩
-    · exact ⟨x, List.mem_cons_of_mem _ hx, hjx⟩) fun z r hr => by
+    · exact ⟨x, List.mem_cons_of_mem _ hx, hjx⟩) (fun z r hr => by
     rcases mem_elsV_cons.mp hr with hw | hr
     · obtain ⟨z', hw'⟩ := hv' z r hw
       exact ⟨z', mem_elsV_cons.mpr (Or.inl hw')⟩
-    · exact ⟨z, mem_elsV_cons.mpr (Or.inr hr)⟩
+    · exact ⟨z, mem_elsV_cons.mpr (Or.inr hr)⟩) fun x hx t ht => by
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨e, List.mem_cons_self .., hp t ht⟩
+    · exact ⟨x, List.mem_cons_of_mem _ hx, ht⟩
 
 /-- `CondFam` reads the state's `Gen` and, for the orphans, the req registers of its soft map (track CU2: `hq`, no
 req register added). -/
@@ -152,7 +177,7 @@ theorem CondFam.ofG {Gs : List (GEl S (List Nat))} {s s' : GenSf Map} (h : CondF
   rcases s' with ⟨g', sf'⟩
   simp only at hg
   subst hg
-  exact ⟨h.rg, h.jf, h.bo, h.re, h.lz, fun hd k df tag h1 h2 h3 =>
+  exact ⟨h.rg, h.jf, h.bo, h.re, h.lz, h.pk, fun hd k df tag h1 h2 h3 =>
     match h.why hd k df tag h1 h2 h3 with
     | Or.inl x => Or.inl x
     | Or.inr ⟨a, b, c, d⟩ => Or.inr ⟨a, b, c, fun x => ⟨(d x).1, fun hm => (d x).2 (hq df hm)⟩⟩⟩
@@ -204,9 +229,10 @@ theorem elsV_stackRegs {Γ : Type} {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} 
 /-- **At the run's start**: nothing changed since `g0`; the goal tree's entries are old labels (track U14); `RG` and
 the stack's jumps fit (track U15). -/
 theorem condFam_start {Gs : List (GEl S (List Nat))} {s : GenSf Map} (hs : s.g = g0) (hz : LabsLt laz0 g0.bo)
-    (hr : RG s.g) (hj : ∀ e ∈ Gs, ∀ j ∈ goalJmps e.1, JFit s.g j) :
+    (hr : RG s.g) (hj : ∀ e ∈ Gs, ∀ j ∈ goalJmps e.1, JFit s.g j) (hp : ∀ e ∈ Gs, pickTs e.1 = []) :
     CondFam g0 rid laz0 Gs s :=
-  ⟨hr, hj, hs ▸ Nat.le_refl _, hs ▸ Nat.le_refl _, hz, fun _ k df tag h1 h2 => absurd (hs ▸ h1) h2⟩
+  ⟨hr, hj, hs ▸ Nat.le_refl _, hs ▸ Nat.le_refl _, hz,
+    fun e he t ht => absurd ht (by rw [hp e he]; exact List.not_mem_nil), fun _ k df tag h1 h2 => absurd (hs ▸ h1) h2⟩
 
 /-- A `%next` element's trees at its target, as a list of the goal's and the riders' trees. -/
 theorem tw_elEs_next {γ : List Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {z r : Nat} :
@@ -268,7 +294,7 @@ the stack's trees per label (`elsV`); dup0 adds a copy; a sub-run enters with no
 kept in the frame element; it leaves with no mark, the frame's marks back on the top; reset keeps the ghost. -/
 theorem gFam_condFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) :
     GFam (S := S) (CondFam g0 rid laz0) (some condFr) where
-  perm s hp h := h.sub (fun z r hr => by
+  perm s hp h := h.sub (hp := fun e he t ht => ⟨e, hp.symm.subset he, ht⟩) (fun z r hr => by
       obtain ⟨e, he, hw⟩ := mem_elsV.mp hr
       exact mem_elsV.mpr ⟨e, hp.subset he, hw⟩)
       (fun e he j hj => ⟨e, hp.symm.subset he, hj⟩) fun z r hr => by
@@ -296,7 +322,10 @@ theorem gFam_condFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) :
       rcases List.mem_cons.mp hl with rfl | hl
       · exact absurd hw tw_bunt_nil
       · exact ⟨z, tw_elEs_next.mpr ⟨l, hl, hw⟩⟩
-  dup0 {G R γ Gs} s _ h := h.sub (fun z r hr => by
+  dup0 {G R γ Gs} s _ h := h.sub (hp := fun e he t ht => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact ⟨(G, R, γ), List.mem_cons_self .., ht⟩
+      · exact ⟨e, he, ht⟩) (fun z r hr => by
       obtain ⟨e, he, hw⟩ := mem_elsV.mp hr
       exact mem_elsV.mpr ⟨e, List.mem_cons_of_mem _ he, hw⟩)
       (fun e he j hj => by
@@ -308,7 +337,12 @@ theorem gFam_condFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) :
           simp only [elEs, List.flatMap_nil, List.append_nil] at he
           exact List.mem_append_left _ he) hw))⟩
       · exact ⟨z, hr⟩
-  enter {g R γ0 Gs} s h := ⟨[], rfl, h.sub (fun z r hr => by
+  enter {g R γ0 Gs} s h := ⟨[], rfl, h.sub (hp := fun e he t ht => by
+      simp only [List.mem_cons] at he
+      rcases he with rfl | rfl | he
+      · exact ⟨(g, R, γ0), List.mem_cons_self .., ht⟩
+      · exact absurd ht List.not_mem_nil
+      · exact ⟨e, List.mem_cons_of_mem _ he, ht⟩) (fun z r hr => by
       obtain ⟨e, he, hw⟩ := mem_elsV.mp hr
       rcases List.mem_cons.mp he with rfl | he
       · exact mem_elsV.mpr ⟨(g, R, []), List.mem_cons_self .., hw⟩
@@ -328,7 +362,11 @@ theorem gFam_condFam (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) :
     obtain ⟨hγ, h⟩ := h
     change γ = [] at hγ
     subst hγ
-    refine h.sub (fun z r hr => ?_) (fun e he j hj => ?_) fun z r hr => ?_
+    refine h.sub (hp := fun e he t ht => by
+      rcases List.mem_cons.mp he with rfl | he
+      · exact ⟨(x, R, []), List.mem_cons_self .., ht⟩
+      · exact ⟨e, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he), ht⟩)
+      (fun z r hr => ?_) (fun e he j hj => ?_) fun z r hr => ?_
     · obtain ⟨e, he, hw⟩ := mem_elsV.mp hr
       simp only [List.mem_cons] at he
       rcases he with rfl | rfl | he
@@ -363,6 +401,8 @@ theorem CondFam.runCondV {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S} {nex : 
     exact (d z).1 (mem_elsV.mpr ⟨_, List.mem_singleton_self _, hw⟩), (d 0).2⟩
 
 #check @condPd
+#check @pickTs
+#check @RunLab
 #check @tw_elEs_sar
 #check @elsV_stackRegs
 #check @condFr
