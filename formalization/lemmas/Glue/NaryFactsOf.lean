@@ -15,17 +15,21 @@ that asks NAMED RUN FACTS: here they are glued, every premise stated as the rout
 
 * `RunGlobals`: the run facts with no finish in them: `RunCondAt` (U / C11), `DISectCount CondCk`
   (C13), `DMOAsk (AndI DI SoftSt)` (EXECUTED, C9t), `MidKeeps (RobustKids N)` (O50).
-* `FinRunFacts env snd nm ord less bake pes`: the run facts at one soft finish: `RunPre`, `SoftCases`,
-  `CovNode` (the three premises of `softCntSt_of`, which `downPar_finishLFCS2_treap` shares),
-  `DFRunEnd`, `DFStages` (`defFirst_finishLFCS2_treap`), `FinNodeAsk`, `ArgNoKey` at the finish's
-  states (`downPar_finishLFCS2_treap`).
+* `FinCtx env snd nm ord less`: the context of the run at one soft finish, `RunPre`, `SoftCases`,
+  `CovNode` (the three premises of `softCntSt_of`, which `downPar_finishLFCS2_treap` shares); NOT a
+  run fact: at `finT` a theorem (track L3, `naryCtx_finT`, `Glue/FinEnv.lean`).  `NaryCtx F W`: it at
+  every finish `NaryFacts F W` reads.
+* `FinRunFacts env snd nm ord less bake pes`: the run facts at one soft finish: `DFRunEnd`,
+  `DFStages` (`defFirst_finishLFCS2_treap`), `FinNodeAsk`, `ArgNoKey` at the finish's states
+  (`downPar_finishLFCS2_treap`).
 * `StrRunFacts s`: the facts of the straight the finish returns that `readsLoop_of_robust` asks: a
   robust kid at every reachable bad block, `RubLoop`.
 * **`finFacts_of_run`**: the four facts at ONE finish (any environment, `bake`, `pes`); `StInv` is
   `stInv_finishLFCS2_treap`, `TotInv` is `totInv_finishLFCS2_treap` (theorems).
 * `NaryRunFacts F W`: `RunGlobals`, `FinRunFacts` at every pair of `W` and `F` (the sock's bake, the
   bell's `pes`), `StrRunFacts` of every straight there.
-* **`naryFacts_of`**: `NaryFacts F W` from `NaryRunFacts F W` (`BakeRegs` is `bakeRegs_bakeNeed`).
+* **`naryFacts_of`**: `NaryFacts F W` from `NaryCtx F W` and `NaryRunFacts F W` (`BakeRegs` is
+  `bakeRegs_bakeNeed`).
 -/
 
 namespace Formalization
@@ -45,14 +49,12 @@ structure RunGlobals : Prop where
     (Raw.AndI Raw.DI Raw.SoftSt)
   mid : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)
 
-/-- **The run facts at one soft finish** (named premises, each as its route theorem asks it):
-`RunPre`, `SoftCases`, `CovNode` (`softCntSt_of`, `downPar_finishLFCS2_treap`; at the reference's
-environment `envD` the first two are `refRun_pre` and the third `covNode_of_run`), the run's end
-`DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`, `pes`; O49, paused), both of
-`defFirst_finishLFCS2_treap`, the node clause `FinNodeAsk` (EXECUTED) and `ArgNoKey` at the finish's
-states (S; EXECUTED), both of `downPar_finishLFCS2_treap`. -/
-structure FinRunFacts (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd)
-    (less : Cape) (bake : Comp.Need → Comp.Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd)) : Prop where
+/-- **The context of the run at one soft finish** (the three premises of `softCntSt_of`, which
+`downPar_finishLFCS2_treap` shares): `RunPre`, `SoftCases`, and `CovNode` at every node of the
+`%done` run's lazy need.  Not a run fact: at the reference's environment `envD` by `refRun_pre` and
+`covNode_of_run`, at `finT`'s by `finCtx_tab` (track L3, `Glue/FinEnv.lean`). -/
+structure FinCtx (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) :
+    Prop where
   pre : Comp.RunPre env snd true Option.none nm
   cases : Comp.SoftCases env nm
   cov : ∀ nex g1 nedFinal g2,
@@ -60,6 +62,14 @@ structure FinRunFacts (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm
       (Comp.GenSf.ofGen Comp.gen0) = some (nex, g1) →
     (Comp.needOrdAllocRegs ord : Comp.CM (TreapMap mugF) Comp.Need) g1.g = some (nedFinal, g2) →
     Comp.Nodes (fun _ s => Comp.CovNode (TreapMap mugF) nedFinal less s) 0 nex.laz
+
+/-- **The run facts at one soft finish** (named premises, each as its route theorem asks it): the
+run's end `DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`, `pes`; O49, paused), both of
+`defFirst_finishLFCS2_treap`, the node clause `FinNodeAsk` (EXECUTED) and `ArgNoKey` at the finish's
+states (S; EXECUTED), both of `downPar_finishLFCS2_treap`.  (Track L3: the run's context `RunPre`,
+`SoftCases`, `CovNode` left this record for `FinCtx`, a theorem at `finT`.) -/
+structure FinRunFacts (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd)
+    (less : Cape) (bake : Comp.Need → Comp.Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd)) : Prop where
   dfEnd : Raw.DFRunEnd (S := CSet) (Map := TreapMap mugF) env snd nm
   dfStages : Raw.DFStages (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord less bake pes
   finNode : Raw.FinNodeAsk (S := CSet) (Map := TreapMap mugF) env snd nm
@@ -80,16 +90,24 @@ structure StrRunFacts (s : Straight (TreapMap mugF)) : Prop where
 (`stInv_finishLFCS2_treap`) and `TotInv` (`totInv_finishLFCS2_treap`), both theorems. -/
 theorem finFacts_of_run (G : RunGlobals) {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {ord : NeedOrd} {less : Cape} {bake : Comp.Need → Comp.Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
-    {s : Straight (TreapMap mugF)} (hF : FinRunFacts env snd nm ord less bake pes) (hB : Comp.BakeRegs bake)
+    {s : Straight (TreapMap mugF)} (hX : FinCtx env snd nm ord less) (hF : FinRunFacts env snd nm ord less bake pes)
+    (hB : Comp.BakeRegs bake)
     (hS : StrRunFacts s)
     (h : Comp.finishLFCS2 (S := CSet) env snd TreapMap.tap nm ord less bake pes = some s) :
     Raw.SoftCntSt (S := CSet) (Map := TreapMap mugF) env snd nm ord less ∧ Opt.DefFirst s.blocks ∧
       Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks := by
-  have hC := Raw.softCntSt_of hF.pre hF.cases hF.cov
+  have hC := Raw.softCntSt_of hX.pre hX.cases hX.cov
   have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hB h
-  have hW := Raw.downPar_finishLFCS2_treap h hF.pre hF.cases hF.cov G.rc G.cnt G.ask hF.finNode hB hF.argNoKey
+  have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.cnt G.ask hF.finNode hB hF.argNoKey
   obtain ⟨ρ, hI⟩ := Raw.stInv_finishLFCS2_treap h
   exact ⟨hC, hD, hW, readsLoop_of_robust G.mid hI (totInv_finishLFCS2_treap h hC hB hD hW) hS.kids hS.rub⟩
+
+/-- **The run's context at every finish `NaryFacts F W` reads** (a state of `W`, the data `F`, the
+bell's sock): `FinCtx` at the finish's environment, `+sound` of the state's table, `F`'s nomm and
+shape, the sock's cape.  At `F := finT`, `W := Rd17 ArP` a theorem (`naryCtx_finT`). -/
+def NaryCtx (F : FinData) (W : PSt → Bell → Prop) : Prop :=
+  ∀ (st : PSt) b0 b env nm ord (pes : Option NeedOrd) cape data, W st b0 → F st b env nm ord pes →
+    b.less = Sock.mk cape data → FinCtx env (snP st.long) nm ord cape
 
 /-- **The run facts of `NaryFacts F W`** (named premises; one bundle): the global ones, the run facts
 at every finish `NaryFacts` reads (a state of `W`, the data `F`, the bell's sock baked, the bell's
@@ -107,10 +125,13 @@ structure NaryRunFacts (F : FinData) (W : PSt → Bell → Prop) : Prop where
     StrRunFacts s
 
 /-- **`NaryFacts F W` FROM THE RUN FACTS** (track L2 of 2026-12-09; MAP1 section 3 item 3):
-`finFacts_of_run` at every finish, `BakeRegs` by `bakeRegs_bakeNeed`. -/
-theorem naryFacts_of {F : FinData} {W : PSt → Bell → Prop} (H : NaryRunFacts F W) : NaryFacts F W :=
+`finFacts_of_run` at every finish, `BakeRegs` by `bakeRegs_bakeNeed`; the run's context `NaryCtx F W`
+(track L3: at `finT` a theorem, `naryCtx_finT`). -/
+theorem naryFacts_of {F : FinData} {W : PSt → Bell → Prop} (hX : NaryCtx F W) (H : NaryRunFacts F W) :
+    NaryFacts F W :=
   fun st b0 b env nm ord pes cape data s hw hF hl hs =>
-    finFacts_of_run H.glob (H.run st b0 b env nm ord pes cape data hw hF hl) (Comp.bakeRegs_bakeNeed _)
+    finFacts_of_run H.glob (hX st b0 b env nm ord pes cape data hw hF hl)
+      (H.run st b0 b env nm ord pes cape data hw hF hl) (Comp.bakeRegs_bakeNeed _)
       (H.str st b0 b env nm ord pes cape data s hw hF hl hs) hs
 
 end Glue
@@ -119,6 +140,10 @@ end Formalization
 
 open Formalization SkaModel Glue in
 #check @RunGlobals
+open Formalization SkaModel Glue in
+#check @FinCtx
+open Formalization SkaModel Glue in
+#check @NaryCtx
 open Formalization SkaModel Glue in
 #check @FinRunFacts
 open Formalization SkaModel Glue in
