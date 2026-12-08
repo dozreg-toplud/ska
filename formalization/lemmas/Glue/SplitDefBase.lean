@@ -128,16 +128,20 @@ theorem sds_put {bl : Map Blob} {o : Nat} {b : Blob} (h : ∀ k x, HoonMap.get b
 
 /-- **A state invariant of the frame** (track H3: `SDS`, and `SDWK` of `Glue/SplitDefW.lean` for the runs with
 direct calls): kept by the primitive steps.  `frame`: a step that leaves the blocks, `cond` and `re` alone;
-`re`: `+re`; `put`: a block whose body meets `SDBody` put at any label; `front`: `+add-ops` of an `SDBody` list in
-front of a body; `proxy`: `+proxy`. -/
+`re`: `+re`; `put`: a block whose body meets `SDBody` put at any label; `front`: a block whose body is an
+`SDBody` list in front of the body of a block of the state (at any label: `+add-ops` at the same label, and since
+track H4 `+insert-hop`'s move of a body and `+sect`'s `jab`s of a parameter list or an end); `proxy`: `+proxy`;
+`recond` (track H4): a new value at a key of `cond` (`+sect`'s threading). -/
 class SDInv (I : Comp.Gen Map → Prop) : Prop where
   frame : ∀ g g' : Comp.Gen Map, g'.blocks = g.blocks → g'.cond = g.cond → g'.re = g.re → I g → I g'
   re : ∀ g : Comp.Gen Map, I g → I { g with re := g.re + 1 }
   put : ∀ (g : Comp.Gen Map) (o : Nat) (b : Blob), I g → SDBody b.body →
     I { g with blocks := HoonMap.put g.blocks o b }
-  front : ∀ (g : Comp.Gen Map) (o : Nat) (b : Blob) (ops : List Pole), I g → HoonMap.get g.blocks o = some b →
-    SDBody ops → I { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } }
+  front : ∀ (g : Comp.Gen Map) (o o' : Nat) (b b' : Blob) (ops : List Pole), I g → HoonMap.get g.blocks o' = some b →
+    SDBody ops → b'.body = ops ++ b.body → I { g with blocks := HoonMap.put g.blocks o b' }
   proxy : ∀ (g g' : Comp.Gen Map) (r o p : Nat), proxy r o g = some (p, g') → I g → I g'
+  recond : ∀ (g : Comp.Gen Map) (k : Nat) (v : Nat × List Nat), I g → (HoonMap.get g.cond k).isSome = true →
+    I { g with cond := HoonMap.put g.cond k v }
 
 /-- **Every run of `m` keeps the invariant `I` and returns a result in `P`** (track G's frame at `I = SDS`;
 the parameter `I` since track H3). -/
@@ -152,7 +156,7 @@ instance sdInv_sds : SDInv (SDS (Map := Map)) where
   frame g g' hb _ _ h := fun o b hb' => h o b (by rw [← hb]; exact hb')
   re g h := h
   put g o b h hb := sds_put h hb
-  front g o b ops h hg hops := sds_put h (sdBody_append hops (h o b hg))
+  front g o o' b b' ops h hg hops hb' := sds_put h (by rw [hb']; exact sdBody_append hops (h o' b hg))
   proxy g g' r o p e h := by
     unfold proxy at e
     simp only at e
@@ -160,6 +164,50 @@ instance sdInv_sds : SDInv (SDS (Map := Map)) where
     · cases e; exact h
     · obtain ⟨tag, _, e⟩ := Option.map_eq_some_iff.mp e
       cases e; exact h
+  recond g k v h _ := h
+
+/-- **Every key of `c` is a key of `cond`** (track H4): `+sect` gives new values only at keys of `cond`
+(`SDInv.recond`), the keys that the branches made; this invariant carries them across a branch's run. -/
+def KeysSup (c : Map (Nat × List Nat)) (g : Comp.Gen Map) : Prop :=
+  ∀ k, (HoonMap.get c k).isSome = true → (HoonMap.get g.cond k).isSome = true
+
+theorem keysSup_self (g : Comp.Gen Map) : KeysSup g.cond g := fun _ h => h
+
+theorem keysSup_empty (g : Comp.Gen Map) : KeysSup HoonMap.empty g := fun k h => by
+  rw [HoonMap.get_empty] at h; cases h
+
+theorem keysSup_put {c : Map (Nat × List Nat)} {g : Comp.Gen Map} (h : KeysSup c g) (k : Nat) (v : Nat × List Nat) :
+    ∀ j, (HoonMap.get c j).isSome = true → (HoonMap.get (HoonMap.put g.cond k v) j).isSome = true := fun j hj => by
+  rw [HoonMap.get_put]; split
+  · rfl
+  · exact h j hj
+
+/-- **`KeysSup c` is an invariant of the frame** (only `+proxy` and `+sect` write `cond`, and both put). -/
+instance sdInv_keysSup (c : Map (Nat × List Nat)) : SDInv (KeysSup (Map := Map) c) where
+  frame g g' _ hc _ h := fun k hk => by rw [hc]; exact h k hk
+  re g h := h
+  put g o b h _ := h
+  front g o o' b b' ops h _ _ _ := h
+  proxy g g' r o p e h := by
+    unfold proxy at e
+    simp only at e
+    split at e
+    · cases e; exact h
+    · obtain ⟨tag, _, e⟩ := Option.map_eq_some_iff.mp e
+      cases e; exact keysSup_put h _ _
+  recond g k v h _ := keysSup_put h k v
+
+/-- **An invariant with the keys of `c`** (track H4). -/
+def IK (I : Comp.Gen Map → Prop) (c : Map (Nat × List Nat)) (g : Comp.Gen Map) : Prop := I g ∧ KeysSup c g
+
+instance sdInv_ik (I : Comp.Gen Map → Prop) [SDInv I] (c : Map (Nat × List Nat)) : SDInv (IK I c) where
+  frame g g' hb hc hr h := ⟨SDInv.frame g g' hb hc hr h.1, SDInv.frame g g' hb hc hr h.2⟩
+  re g h := ⟨SDInv.re g h.1, SDInv.re g h.2⟩
+  put g o b h hb := ⟨SDInv.put g o b h.1 hb, SDInv.put g o b h.2 hb⟩
+  front g o o' b b' ops h hg hops hb' := ⟨SDInv.front g o o' b b' ops h.1 hg hops hb',
+    SDInv.front g o o' b b' ops h.2 hg hops hb'⟩
+  proxy g g' r o p e h := ⟨SDInv.proxy g g' r o p e h.1, SDInv.proxy g g' r o p e h.2⟩
+  recond g k v h hk := ⟨SDInv.recond g k v h.1 hk, SDInv.recond g k v h.2 hk⟩
 
 namespace KS
 
@@ -261,7 +309,7 @@ theorem addOps' (o : Nat) {ops : List Pole} (h : SDBody ops) : KSB I (addOps o o
   · cases e; exact hb
   · obtain ⟨b, hb0, e⟩ := Option.map_eq_some_iff.mp e
     cases e
-    exact SDInv.front g o b ops hb hb0 h
+    exact SDInv.front g o o b _ ops hb hb0 h rfl
 
 /-- **`+add-ops` of a list with no split.** -/
 theorem addOpsN (o : Nat) {ops : List Pole} (h : NoSplit ops) : KSB I (addOps o ops : CM Map Unit) :=
@@ -289,6 +337,76 @@ theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc
 theorem getThen {α : Type} {P : α → Prop} {f : Comp.Gen Map → CM Map α} (hf : ∀ g, KS I P (f g)) :
     KS I P (get >>= f) :=
   bind' get' fun g _ => hf g
+
+/-- `+emir` of a block whose body meets `SDBody` (track H4). -/
+theorem emir' (o : Nat) {b : Blob} (h : SDBody b.body) : KSB I (emir o b : CM Map Unit) := by
+  constructor
+  intro g x g' hb e
+  cases e
+  refine ⟨?_, trivial⟩
+  split
+  · exact hb
+  · exact SDInv.put g o b hb h
+
+/-- `+insert-hop` (track H4): the body of `a` moves to `o2`, `a` gets an empty body. -/
+theorem insertHop' (a o1 o2 : Nat) : KSB I (insertHop a o1 o2 : CM Map Unit) := by
+  constructor
+  intro g x g' hb e
+  refine ⟨?_, trivial⟩
+  unfold insertHop at e
+  split at e
+  · cases e; exact hb
+  obtain ⟨b, hb0, e⟩ := Option.bind_eq_some_iff.mp e
+  split at e
+  · split at e
+    · cases e
+    · cases e
+      have h1 := SDInv.front g o2 a b ⟨[], b.body, b.fin⟩ [] hb hb0 (sdBody_of_noSplit noSplit_nil) rfl
+      exact SDInv.put _ a _ h1 (sdBody_of_noSplit noSplit_nil)
+  · cases e
+
+/-- `~(jab by blocks)` with a gate that keeps the body (track H4). -/
+theorem jabBlock' (o : Nat) {f : Blob → Option Blob} (hf : ∀ b b', f b = some b' → b'.body = b.body) :
+    KSB I (jabBlock o f : CM Map Unit) := by
+  constructor
+  intro g x g' hb e
+  refine ⟨?_, trivial⟩
+  unfold jabBlock at e
+  obtain ⟨b, hb0, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp e
+  cases e
+  exact SDInv.front g o o b b' [] hb hb0 (sdBody_of_noSplit noSplit_nil) (hf b b' hb')
+
+theorem foldlM' {α β : Type} (f : α → β → CM Map α) (hf : ∀ a b, KSB I (f a b)) :
+    ∀ (l : List β) (a : α), KSB I (l.foldlM f a : CM Map α)
+  | [], a => by rw [List.foldlM_nil]; exact pure' trivial
+  | b :: l, a => by rw [List.foldlM_cons]; exact bind' (hf a b) fun a' _ => foldlM' f hf l a'
+
+end KS
+
+/-! ## Invariants with keys (track H4) -/
+
+namespace KS
+
+variable {I : Comp.Gen Map → Prop}
+
+/-- A step that keeps `I` and the keys of `c` keeps `IK I c`. -/
+theorem ik {α : Type} {P : α → Prop} {m : CM Map α} {c : Map (Nat × List Nat)} (h : KS I P m)
+    (hc : KSB (KeysSup c) m) : KS (IK I c) P m :=
+  ⟨fun g x g' hb e => ⟨⟨(h.k g x g' hb.1 e).1, (hc.k g x g' hb.2 e).1⟩, (h.k g x g' hb.1 e).2⟩⟩
+
+/-- `IK I ~` is `I`. -/
+theorem of_ik {α : Type} {P : α → Prop} {m : CM Map α} (h : KS (IK I HoonMap.empty) P m) : KS I P m :=
+  ⟨fun g x g' hb e => let r := h.k g x g' ⟨hb, keysSup_empty g⟩ e; ⟨r.1.1, r.2⟩⟩
+
+/-- **`getCond` followed by a step that keeps the keys it read**: `+sect`'s `cond-between`. -/
+theorem getCondThen {α : Type} {P : α → Prop} {f : Map (Nat × List Nat) → CM Map α}
+    (hf : ∀ c, KS (IK I c) P (f c)) : KS I P (getCond >>= f) := by
+  constructor
+  intro g x g' hb e
+  obtain ⟨c, g1, e1, e⟩ := bind_some e
+  cases e1
+  exact ((hf g.cond).k g x g' ⟨hb, keysSup_self g⟩ e).imp (fun h => h.1) id
 
 end KS
 

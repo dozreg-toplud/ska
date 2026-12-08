@@ -1,5 +1,6 @@
 import lemmas.Glue.SplitDefBase
 import lemmas.Ska.RawInvCLPlainD
+import lemmas.Ska.CompHintEq
 
 /-!
 # Every split register is defined earlier in its body: the runs (track G)
@@ -419,39 +420,318 @@ theorem ks_callDM (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (Nex
       · exact KS.fail
     · exact KS.fail
 
-/-- **`runLCM env true` on `PlainD` keeps `I`**, for every goal, when the nomm has no direct call or the
-blocks of a direct call keep `I` (`DirKS`). -/
-theorem ks_runLCM (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → (PlainN nm ∨ DirKS S I) →
-    ∀ (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
-      KSB I (runLCM (Map := Map) env true sup nm goal region)
-  | Nomm.cons p q, h, hd, sup, goal, region => by
-    unfold runLCM
-    have ihp := ks_runLCM env p h.1 (hd.imp (fun h => h.1) id)
-    have ihq := ks_runLCM env q h.2 (hd.imp (fun h => h.2) id)
+/-! ## `+fork`, `+sect` and the case `%6` (track H4) -/
+
+theorem ks_forkNeedGo : ∀ (ned : Need), KSB I (forkNeedGo ned : CM Map (Need × Need))
+  | Need.none => by rw [forkNeedGo]; exact KS.pure' trivial
+  | Need.this _ => by rw [forkNeedGo]; exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.pure' trivial
+  | Need.pair p q => by
+    rw [forkNeedGo]
+    refine KS.bind' (ks_forkNeedGo p) fun x _ => ?_
+    obtain ⟨_, _⟩ := x
+    refine KS.bind' (ks_forkNeedGo q) fun y _ => ?_
+    obtain ⟨_, _⟩ := y
+    exact KS.pure' trivial
+  | Need.both _ h t => by
+    rw [forkNeedGo]
+    refine KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (ks_forkNeedGo h) fun x _ => ?_
+    obtain ⟨_, _⟩ := x
+    refine KS.bind' (ks_forkNeedGo t) fun y _ => ?_
+    obtain ⟨_, _⟩ := y
+    exact KS.pure' trivial
+
+theorem ks_forkSure (sur : Sure S) (o o0 o1 : Nat) : KSB I (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
+  unfold forkSure forkNeed
+  refine KS.bind' (P := fun _ => True) (KS.bind' (ks_forkNeedGo _) fun x _ => ?_) fun y _ => ?_
+  · obtain ⟨n0, n1⟩ := x
+    exact KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emir' _ (by ksblk)) fun _ _ =>
+      KS.bind' (KS.emir' _ (by ksblk)) fun _ _ => KS.pure' trivial
+  · obtain ⟨n0, n1⟩ := y
+    exact KS.pure' trivial
+
+mutual
+theorem ks_forkLoop (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat), KSB I (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S))
+  | mk sur fk bd, o, o0, o1 => by
+    rw [forkLoop]
+    refine KS.bind' (ks_forkSure _ _ _ _) fun x _ => ?_
+    obtain ⟨_, _⟩ := x
+    refine KS.bind' (ks_forkForks rc fk) fun y _ => ?_
+    obtain ⟨_, _⟩ := y
+    refine KS.bind' (ks_forkBonds rc bd) fun z _ => ?_
+    obtain ⟨_, _⟩ := z
+    exact KS.pure' trivial
+
+theorem ks_forkForks (rc : Nat) : ∀ (fk : List (ForkE S)),
+    KSB I (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S)))
+  | [] => by rw [forkForks]; exact KS.pure' trivial
+  | ((oy, y), (on, n)) :: rest => by
+    rw [forkForks]
+    refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ =>
+      KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ =>
+      KS.bind' (KS.copyTag' _ _) fun _ _ => KS.bind' (KS.copyTag' _ _) fun _ _ =>
+      KS.bind' (ks_forkLoop rc y _ _ _) fun a _ => ?_
+    obtain ⟨_, _⟩ := a
+    refine KS.bind' (ks_forkLoop rc n _ _ _) fun b _ => ?_
+    obtain ⟨_, _⟩ := b
+    refine KS.bind' (KS.proxy' _ _) fun _ _ => KS.bind' (KS.proxy' _ _) fun _ _ =>
+      KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+      KS.bind' (KS.insertHop' _ _ _) fun _ _ => KS.bind' (KS.insertHop' _ _ _) fun _ _ =>
+      KS.bind' (ks_forkForks rc rest) fun c _ => ?_
+    obtain ⟨_, _⟩ := c
+    exact KS.pure' trivial
+
+theorem ks_forkBonds (rc : Nat) : ∀ (bd : List (Nat × Lazy S)),
+    KSB I (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
+  | [] => by rw [forkBonds]; exact KS.pure' trivial
+  | (ob, lb) :: rest => by
+    rw [forkBonds]
+    refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ =>
+      KS.bind' (KS.copyTag' _ _) fun _ _ => KS.bind' (ks_forkLoop rc lb _ _ _) fun a _ => ?_
+    obtain ⟨_, _⟩ := a
+    refine KS.bind' (KS.proxy' _ _) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+      KS.bind' (KS.insertHop' _ _ _) fun _ _ => KS.bind' (ks_forkBonds rc rest) fun c _ => ?_
+    obtain ⟨_, _⟩ := c
+    exact KS.pure' trivial
+end
+
+theorem ks_forkL (nex : NextL S) (rc : Nat) : KSB I (forkL nex rc : CM Map (NextL S × NextL S)) := by
+  unfold forkL
+  refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.ite' _ KS.fail ?_
+  refine KS.bind' (ks_forkLoop _ _ _ _ _) fun x _ => ?_
+  obtain ⟨_, _⟩ := x
+  exact KS.pure' trivial
+
+/-- **A step of `+sect`'s threading keeps `IK I c0`** when every key of `made` is a key of `c0`: it gives a new
+value at a key of `made` (`SDInv.recond`). -/
+theorem ks_sectStep {c0 : Map (Nat × List Nat)} {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)}
+    (hm : ∀ k v, HoonMap.get made k = some v → (HoonMap.get c0 k).isSome = true) (acc : SectAcc Map) (k : Nat) :
+    KSB (IK I c0) (sectStep rid yes made acc k) := by
+  constructor
+  intro g x g' hb e
+  refine ⟨?_, trivial⟩
+  unfold sectStep at e
+  cases hk : HoonMap.get made k with
+  | none => simp only [hk] at e; cases e; exact hb
+  | some v =>
+    obtain ⟨df, tag⟩ := v
+    have hkey := hb.2 k (hm k _ hk)
+    simp only [hk] at e
+    split at e
+    · cases e; exact hb
+    · split at e
+      · cases e; exact SDInv.recond g k _ hb hkey
+      · cases e; exact SDInv.recond _ k _ (SDInv.re g hb) hkey
+
+/-- **`+sect`'s threading keeps `IK I cw`**: the keys it gives new values are keys `cond` has (those of
+`~(dif by cond) cw`) or keys of `cw` (those of `~(dif by cw) cb`). -/
+theorem ks_sectThread (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
+    KSB (IK I cw) (sectThread rid o0end o1end cb cw : CM Map Unit) := by
+  constructor
+  intro g x g' hb e
+  refine ⟨?_, trivial⟩
+  have dif : ∀ (a b : Map (Nat × List Nat)) k v, HoonMap.get (difM a b) k = some v → HoonMap.get a k = some v := by
+    intro a b k v h
+    unfold difM at h
+    rw [Comp.get_foldl_del] at h
+    split at h
+    · cases h
+    · exact h
+  have K : ∀ m : CM Map Unit, KSB (IK (IK I cw) g.cond) m → m g = some (x, g') → IK I cw g' :=
+    fun m hm e => ((hm.k g x g' ⟨hb, keysSup_self g⟩ e).1).1
+  unfold sectThread at e
+  dsimp only at e
+  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
+  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
+  split at e
+  · split at e
+    · cases e
+    · obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
+      refine K _ ?_ e
+      refine KS.bind' (KS.foldlM' _ (ks_sectStep fun k v h => ?_) _ _) fun _ _ =>
+        KS.bind' (KS.foldlM' _ (ks_sectStep fun k v h => ?_) _ _) fun _ _ =>
+        KS.bind' (KS.jabBlock' _ ?_) fun _ _ => KS.bind' (KS.jabBlock' _ ?_) fun _ _ => KS.jabBlock' _ ?_
+      · rw [dif _ _ k v h]; rfl
+      · exact hb.2 k (by rw [dif _ _ k v h]; rfl)
+      · intro b b' h; cases h; rfl
+      · intro b b' h; unfold lensHop at h; split at h
+        · cases h; rfl
+        · cases h
+      · intro b b' h; unfold lensHop at h; split at h
+        · cases h; rfl
+        · cases h
+  · cases e
+
+/-- **`+sect` keeps `IK I cw`.** -/
+theorem ks_sect (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
+    KSB (IK I cw) (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) := by
+  unfold sect
+  split
+  · exact KS.fail
+  · refine KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+      KS.bind' (KS.setTag' _ _) fun _ _ => KS.bind' (KS.setTag' _ _) fun _ _ => KS.bind' KS.get' fun _ _ => ?_
+    dsimp only
+    exact KS.ite' _ (KS.ite' _ KS.fail (KS.ite' _ KS.fail (KS.pure' trivial)))
+      (KS.bind' (ks_sectThread _ _ _ _ _) fun _ _ => KS.ite' _ KS.fail (KS.ite' _ KS.fail (KS.pure' trivial)))
+
+theorem ks_copyAll : ∀ (nex : NextL S) (l : List (Lazy S)), KSB I (copyAll nex l : CM Map (NextL S))
+  | nex, [] => by rw [copyAll]; exact KS.pure' trivial
+  | nex, b :: rest => by rw [copyAll]; exact KS.bind' (ks_copyL _ _) fun n _ => ks_copyAll n rest
+
+section Six
+variable {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)}
+  (hp : ∀ c g rg, KSB (IK I c) (rp g rg)) (hq : ∀ c g rg, KSB (IK I c) (rq g rg))
+  (hr : ∀ c g rg, KSB (IK I c) (rr g rg))
+include hp hq hr
+
+/-- **The fork branch of `%6`** keeps `I` when the runs of the test and the branches keep `IK I c` for every
+`c` (the branch `q` runs between `+sect`'s `cond-between` and its threading). -/
+theorem ks_sixNextForkC (cod : Bell → Option Bool) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    KSB I (sixNextForkC cod rp rq rr p laz th region) := by
+  unfold sixNextForkC
+  refine KS.bind' KS.re' fun _ _ => KS.bind' (ks_forkL _ _) fun x _ => ?_
+  obtain ⟨_, _⟩ := x
+  refine KS.bind' KS.idM' fun _ _ => KS.bind' KS.getCond' fun _ _ =>
+    KS.bind' (KS.of_ik (hr _ _ _)) fun _ _ => KS.getCondThen fun cw => KS.bind' (hq cw _ _) fun _ _ =>
+      KS.bind' (ks_sect _ _ _ _ _ _ _) fun y _ => ?_
+  obtain ⟨_, _, _⟩ := y
+  exact KS.bind' (KS.liftO' _) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+    KS.bind' (ks_lazyShut _ _) fun _ _ => KS.bind' (hp cw _ _) fun _ _ => ks_copyL _ _
+
+/-- **The simple branch of `%6`.** -/
+theorem ks_sixNextSimpleC (cod : Bell → Option Bool) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    KSB I (sixNextSimpleC cod rp rq rr p laz th region) := by
+  unfold sixNextSimpleC
+  refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' (ks_forkSure _ _ _ _) fun x _ => ?_
+  obtain ⟨_, _⟩ := x
+  refine KS.bind' KS.idM' fun _ _ => KS.bind' KS.getCond' fun _ _ =>
+    KS.bind' (KS.of_ik (hr _ _ _)) fun _ _ => KS.getCondThen fun cw => KS.bind' (hq cw _ _) fun _ _ =>
+      KS.bind' (ks_sect _ _ _ _ _ _ _) fun y _ => ?_
+  obtain ⟨_, _, _⟩ := y
+  exact KS.bind' (KS.liftO' _) fun _ _ => KS.bind' (hp cw _ _) fun _ _ =>
+    KS.ite' _ (ks_copyL _ _) (KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+      KS.bind' (ks_lazyShut _ _) fun _ _ => ks_copyL _ _)
+
+/-- **The case `%6` for a goal `%next`** keeps `I`. -/
+theorem ks_sixNextLC (cod : Bell → Option Bool) (p q r : Nomm) : ∀ (fuel : Nat) (laz : Lazy S) (th : Jmp)
+    (region : List Nat), KSB I (sixNextLC cod rp rq rr p q r fuel laz th region)
+  | 0, _, _, _ => by rw [sixNextLC]; exact KS.fail
+  | fuel + 1, laz, th, region => by
+    rw [sixNextLC]
+    split
+    · exact KS.fail
+    · exact KS.bind' (ks_sixNextLC cod p q r fuel _ _ _) fun _ _ => ks_copyAll _ _
+    · refine KS.ite' _ (KS.ite' _ ?_ (ks_sixNextForkC hp hq hr _ _ _ _ _))
+        (ks_sixNextSimpleC hp hq hr _ _ _ _ _)
+      refine KS.bind' (ks_kerf _) fun x _ => ?_
+      obtain ⟨_, _⟩ := x
+      exact ks_sixNextLC cod p q r fuel _ _ _
+
+end Six
+
+/-! ## The hint arms (track H4) -/
+
+theorem ks_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
+    KSB I (pastIfL snd nex nom region : CM Map (NextL S)) := by
+  unfold pastIfL; ksb
+
+theorem ks_lazyBound (nex : NextL S) (region : List Nat) : KSB I (lazyBound nex region : CM Map (NextL S)) := by
+  unfold lazyBound; ksb
+
+/-! ## The direct calls keep the keys (track H4) -/
+
+theorem ks_emitK (c : Map (Nat × List Nat)) (b : Blob) : KSB (KeysSup (Map := Map) c) (emit b : CM Map Nat) := by
+  constructor
+  intro g x g' h e
+  rw [emit_apply] at e; cases e
+  exact ⟨h, trivial⟩
+
+theorem ks_monoTryLoopK (c : Map (Nat × List Nat)) (fail : Nat) :
+    ∀ (ned : Need) (r o : Nat), KSB (KeysSup (Map := Map) c) (monoTryLoop fail ned r o)
+  | Need.none, _, _ => by rw [monoTryLoop]; exact KS.pure' trivial
+  | Need.this _, _, _ => by rw [monoTryLoop]; exact KS.ite' _ KS.crash (ks_emitK c _)
+  | Need.pair h t, _, _ => by
+    rw [monoTryLoop]
+    exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (ks_monoTryLoopK c fail t _ _) fun _ _ =>
+      KS.bind' (ks_monoTryLoopK c fail h _ _) fun _ _ => KS.bind' (ks_emitK c _) fun _ _ => ks_emitK c _
+  | Need.both _ h t, _, _ => by
+    rw [monoTryLoop]
+    exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (ks_monoTryLoopK c fail t _ _) fun _ _ =>
+      KS.bind' (ks_monoTryLoopK c fail h _ _) fun _ _ => KS.ite' _ KS.crash
+        (KS.bind' (ks_emitK c _) fun _ _ => ks_emitK c _)
+
+/-- **The blocks of a direct call keep the keys of any `c`.** -/
+theorem dirKS_keysSup (c : Map (Nat × List Nat)) : DirKS S (KeysSup (Map := Map) c) := by
+  intro b key subNed goal
+  unfold monoBlocks monoTryCall
+  split
+  · exact KS.bind' KS.re' fun _ _ => KS.bind' (ks_emitK c _) fun _ _ => KS.bind' (ks_emitK c _) fun _ _ =>
+      KS.bind' (ks_monoTryLoopK c _ _ _ _) fun _ _ => KS.pure' trivial
+  · refine KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_kerf _) fun x _ => ?_
+    obtain ⟨_, _⟩ := x
+    exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (ks_emitK c _) fun _ _ =>
+      KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (ks_emitK c _) fun _ _ =>
+      KS.bind' (ks_emitK c _) fun _ _ => KS.bind' (ks_monoTryLoopK c _ _ _ _) fun _ _ => KS.pure' trivial
+
+theorem dirKS_ik (hD : DirKS S I) (c : Map (Nat × List Nat)) : DirKS S (IK I c) :=
+  fun b key subNed goal => KS.ik (hD b key subNed goal) (dirKS_keysSup c b key subNed goal)
+
+/-! ## The hinted run (track H4) -/
+
+theorem noDirect_and {a b : Bool} {P : Prop} (h : (a && b) = true ∨ P) : (a = true ∨ P) ∧ (b = true ∨ P) :=
+  ⟨h.imp (fun h => (Bool.and_eq_true_iff.mp h).1) id, h.imp (fun h => (Bool.and_eq_true_iff.mp h).2) id⟩
+
+/-- **`runLCH env snd true` keeps any frame invariant `J`**, for every nomm and goal (the `%6` arms, the hint arms,
+the calls), when the nomm has no direct call or the blocks of a direct call keep `J` (`DirKS`).  `ks_runLCM` is
+its instance on `PlainD`. -/
+theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
+    ∀ (J : Comp.Gen Map → Prop) [SDInv J], (nm.noDirect = true ∨ DirKS S J) →
+      ∀ (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
+        KSB J (runLCH (Map := Map) env snd true sup nm goal region) := by
+  induction nm with
+  | cons p q ihp ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
     refine KS.bind' (P := fun _ => True) (by cases goal <;> dsimp only <;> ksb) fun goal' _ => ?_
     cases goal' <;> dsimp only
-    · exact KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ihq _ _ _) fun _ _ =>
-        KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihp _ _ _) fun _ _ => ks_copyL _ _
+    · exact KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
+        KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _
     · exact KS.fail
     · refine KS.bind' (ks_splitL _) fun a _ => ?_
       rcases a with ⟨hed, tel, o⟩
-      exact KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihq _ _ _) fun _ _ =>
-        KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihp _ _ _) fun _ _ => ks_copyL _ _
-  | Nomm.n0 ax, _, _, sup, goal, region => by
-    unfold runLCM
+      exact KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
+        KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _
+  | n0 ax =>
+    intro J _ hd sup goal region
+    unfold runLCH
     refine KS.ite' _ (ks_bombL _) (KS.bind' (ks_simpleNextL _) fun nex _ => KS.ite' _ (KS.pure' trivial) ?_)
     cases fromL ax nex.laz
     · exact KS.fail
     · exact KS.pure' trivial
-  | Nomm.n1 k, _, _, sup, goal, region => by
-    unfold runLCM
+  | n1 k =>
+    intro J _ hd sup goal region
+    unfold runLCH
     cases goal <;> dsimp only
     · exact KS.ite' _ (KS.pure' trivial) (KS.ite' _ (KS.pure' trivial) (ks_bombL _))
     · exact KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.pure' trivial
     · exact KS.bind' (ks_medeL _ _ _) fun _ _ => KS.pure' trivial
-  | Nomm.n3 p, h, hd, sup, goal, region => by
-    unfold runLCM
-    have ih := ks_runLCM env p h hd
+  | n2 p q info ihp ihq =>
+    intro J _ hd sup goal region
+    unfold runLCH
+    cases info with
+    | none =>
+      obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+      rw [callLM_none]
+      exact ks_callL env p q sup (fun g r => ihp J hp _ _ _) (fun g r => ihq J hq _ _ _) goal region
+    | some bk =>
+      obtain ⟨b, key⟩ := bk
+      have hD : DirKS S J := hd.elim (fun h => by simp [Nomm.noDirect] at h) id
+      exact ks_callDM env p q (fun g r => ihp J (Or.inr hD) sup g r) (fun g r => ihq J (Or.inr hD) sup g r) hD
+        b key goal region
+  | n3 p ih =>
+    intro J _ hd sup goal region
+    have ih := ih J hd
+    unfold runLCH
     cases goal <;> dsimp only
     · exact KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
     · exact KS.bind' ks_doneBlocks fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
@@ -461,9 +741,10 @@ theorem ks_runLCM (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → (PlainN nm �
       · exact KS.fail
       · exact KS.bind' (ks_forl _ _) fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
           ih _ _ _
-  | Nomm.n4 p, h, hd, sup, goal, region => by
-    unfold runLCM
-    have ih := ks_runLCM env p h hd
+  | n4 p ih =>
+    intro J _ hd sup goal region
+    have ih := ih J hd
+    unfold runLCH
     cases goal <;> dsimp only
     · exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
     · exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
@@ -472,13 +753,13 @@ theorem ks_runLCM (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → (PlainN nm �
         · exact KS.bind' KS.re' fun _ _ => KS.ite' _ (KS.pure' trivial) KS.fail
         · exact KS.pure' trivial
       · exact KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
-  | Nomm.n5 p q, h, hd, sup, goal, region => by
-    unfold runLCM
-    have ihp := ks_runLCM env p h.1 (hd.imp (fun h => h.1) id)
-    have ihq := ks_runLCM env q h.2 (hd.imp (fun h => h.2) id)
+  | n5 p q ihp ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
     refine KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (P := fun _ => True) ?_ fun _ _ =>
-      KS.bind' (ihq _ _ _) fun _ _ => KS.bind' (ks_pastL _ _ _ _) fun _ _ =>
-        KS.bind' (ihp _ _ _) fun _ _ => ks_copyL _ _
+      KS.bind' (ihq J hq _ _ _) fun _ _ => KS.bind' (ks_pastL _ _ _ _) fun _ _ =>
+        KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _
     cases goal <;> dsimp only
     · exact KS.emit' (by ksblk)
     · exact KS.bind' ks_doneBlocks fun _ _ => KS.emit' (by ksblk)
@@ -486,29 +767,111 @@ theorem ks_runLCM (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → (PlainN nm �
       cases a <;> dsimp only
       · exact KS.ite' _ (KS.emit' (by ksblk)) KS.fail
       · exact KS.bind' (ks_forl _ _) fun _ _ => KS.emit' (by ksblk)
-  | Nomm.n7 p q, h, hd, sup, goal, region => by
-    unfold runLCM
-    exact KS.bind' (ks_runLCM env q h.2 (hd.imp (fun h => h.2) id) _ _ _) fun _ _ =>
-      ks_runLCM env p h.1 (hd.imp (fun h => h.1) id) _ _ _
-  | Nomm.n10 a v q, h, hd, sup, goal, region => by
-    unfold runLCM
-    have ihv := ks_runLCM env v h.1 (hd.imp (fun h => h.1) id)
-    have ihq := ks_runLCM env q h.2 (hd.imp (fun h => h.2) id)
+  | n6 p q r ihp ihq ihr =>
+    intro J _ hd sup goal region
+    obtain ⟨hpq, hr⟩ := noDirect_and
+      (show ((p.noDirect && q.noDirect) && r.noDirect) = true ∨ DirKS S J from hd)
+    obtain ⟨hp, hq⟩ := noDirect_and hpq
+    have kp : ∀ c g rg, KSB (IK J c) (runLCH (Map := Map) env snd true sup p g rg) := fun c g rg =>
+      ihp (IK J c) (hp.imp id fun h => dirKS_ik h c) sup g rg
+    have kq : ∀ c g rg, KSB (IK J c) (runLCH (Map := Map) env snd true sup q g rg) := fun c g rg =>
+      ihq (IK J c) (hq.imp id fun h => dirKS_ik h c) sup g rg
+    have kr : ∀ c g rg, KSB (IK J c) (runLCH (Map := Map) env snd true sup r g rg) := fun c g rg =>
+      ihr (IK J c) (hr.imp id fun h => dirKS_ik h c) sup g rg
+    unfold runLCH
+    cases goal with
+    | next laz th => exact ks_sixNextLC kp kq kr env.cod p q r 3 laz th region
+    | pick z o =>
+      dsimp only
+      exact KS.bind' (ihr J hr _ _ _) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
+        KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+        KS.bind' (KS.setTag' _ _) fun _ _ => KS.bind' (KS.setTag' _ _) fun _ _ =>
+        KS.ite' _ KS.fail (KS.ite' _ KS.fail (KS.bind' (KS.liftO' _) fun _ _ =>
+          KS.bind' (ihp J hp _ _ _) fun _ _ =>
+            KS.ite' _ (ks_copyL _ _) (KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+              KS.bind' (ks_lazyShut _ _) fun _ _ => ks_copyL _ _)))
+    | done =>
+      dsimp only
+      exact KS.bind' (ihr J hr _ _ _) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
+        KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+        KS.bind' (KS.setTag' _ _) fun _ _ => KS.bind' (KS.setTag' _ _) fun _ _ =>
+        KS.ite' _ KS.fail (KS.ite' _ KS.fail (KS.bind' (KS.liftO' _) fun _ _ =>
+          KS.bind' (ihp J hp _ _ _) fun _ _ =>
+            KS.ite' _ (ks_copyL _ _) (KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+              KS.bind' (ks_lazyShut _ _) fun _ _ => ks_copyL _ _)))
+  | n7 p q ihp ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
+    exact KS.bind' (ihq J hq _ _ _) fun _ _ => ihp J hp _ _ _
+  | n10 a v q ihv ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hv, hq⟩ := noDirect_and (show (v.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
     refine KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_intoL _ _) fun x _ => ?_
     rcases x with ⟨don, rec, o⟩
-    exact KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihv _ _ _) fun _ _ =>
-      KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihq _ _ _) fun _ _ => ks_copyL _ _
-  | Nomm.n2 p q Option.none, h, hd, sup, goal, region => by
-    unfold runLCM
-    rw [callLM_none]
-    have ihp := ks_runLCM env p h.1 (hd.imp (fun h => h.1) id)
-    have ihq := ks_runLCM env q h.2 (hd.imp (fun h => h.2) id)
-    exact ks_callL env p q sup (fun g r => ihp _ _ _) (fun g r => ihq _ _ _) goal region
-  | Nomm.n2 p q (some (b, key)), h, hd, sup, goal, region => by
-    unfold runLCM
-    have hD : DirKS S I := hd.elim (fun h => h.elim) id
-    exact ks_callDM env p q (fun g r => ks_runLCM env p h.1 (Or.inr hD) sup g r)
-      (fun g r => ks_runLCM env q h.2 (Or.inr hD) sup g r) hD b key goal region
+    exact KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihv J hv _ _ _) fun _ _ =>
+      KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ => ks_copyL _ _
+  | n11s tag q body ihq =>
+    intro J _ hd sup goal region
+    have iq := ihq J hd
+    unfold runLCH
+    exact KS.ite' _ (iq _ _ _) (KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_pastIfL _ _ _ _) fun _ _ =>
+      KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (iq _ _ _) fun _ _ => KS.bind' (ks_lazyBound _ _) fun _ _ =>
+      KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.pure' trivial)
+  | n11d tag h q body ihh ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hh, hq⟩ := noDirect_and (show (h.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
+    exact KS.ite' _ (KS.bind' (ihq J hq _ _ _) fun _ _ => KS.ite' _ (KS.pure' trivial)
+      (KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihh J hh _ _ _) fun _ _ => ks_copyL _ _))
+      (KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_pastIfL _ _ _ _) fun _ _ => KS.bind' KS.re' fun _ _ =>
+        KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
+        KS.bind' (ks_lazyBound _ _) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+        KS.bind' (ihh J hh _ _ _) fun _ _ => ks_copyL _ _)
+  | n12 p q ihp ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
+    refine KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_kerf _) fun x _ => ?_
+    obtain ⟨_, _⟩ := x
+    exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+      KS.bind' (ihq J hq _ _ _) fun _ _ => KS.bind' (ks_pastL _ _ _ _) fun _ _ =>
+      KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _
+  | mean p b q body k ihp ihq =>
+    intro J _ hd sup goal region
+    obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
+    unfold runLCH
+    split
+    · exact KS.ite' _ (KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_pastIfL _ _ _ _) fun _ _ =>
+        KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
+        KS.bind' (ks_lazyBound _ _) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+        KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _) KS.fail
+    · exact KS.bind' (ks_needOrdAllocRegs _) fun _ _ => KS.bind' (ks_simpleNextL _) fun _ _ =>
+        KS.bind' (ks_pastIfL _ _ _ _) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
+        KS.bind' (ihq J hq _ _ _) fun _ _ => KS.bind' (ks_lazyBound _ _) fun _ _ =>
+        KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.ite' _ KS.fail (KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _)
+
+/-- **A `PlainD` nomm has no hint.** -/
+theorem plainD_noHint : ∀ (nm : Nomm), Raw.PlainD nm → nm.noHint = true
+  | Nomm.n0 _, _ => rfl
+  | Nomm.n1 _, _ => rfl
+  | Nomm.n3 p, h => by simp only [Nomm.noHint]; exact plainD_noHint p h
+  | Nomm.n4 p, h => by simp only [Nomm.noHint]; exact plainD_noHint p h
+  | Nomm.n5 p q, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
+  | Nomm.cons p q, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
+  | Nomm.n7 p q, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
+  | Nomm.n10 _ v q, h => by simp only [Nomm.noHint, plainD_noHint v h.1, plainD_noHint q h.2, Bool.and_self]
+  | Nomm.n2 p q _, h => by simp only [Nomm.noHint, plainD_noHint p h.1, plainD_noHint q h.2, Bool.and_self]
+
+/-- **`runLCM env true` on `PlainD` keeps `I`**, for every goal, when the nomm has no direct call or the
+blocks of a direct call keep `I` (`DirKS`): the instance of `ks_runLCH` (there `runLCH` is `runLCM`,
+`runLCH_eq`). -/
+theorem ks_runLCM (env : CallEnv) (nm : Nomm) (h : PlainD nm) (hd : PlainN nm ∨ DirKS S I)
+    (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+      KSB I (runLCM (Map := Map) env true sup nm goal region) := by
+  rw [← runLCH_eq env (fun _ _ => true) true nm (plainD_noHint nm h)]
+  exact ks_runLCH env _ nm I (hd.imp (Raw.plainN_noDirect nm) id) sup goal region
 
 /-- **`runLC` on `PlainN` keeps `I`**, for every goal (`ks_runLCM`: there `runLCM env true` is `runLC`). -/
 theorem ks_runLC (env : CallEnv) (nm : Nomm) (h : PlainN nm) (sup : Option Nomm) (goal : CGoalL S)

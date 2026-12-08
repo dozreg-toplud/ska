@@ -23,10 +23,11 @@ latter as `LabUniq` beside its `GFL`) in place of `GD`.
 * `GXL r l`, `GX r goal` (`gx_of_count`, `RawInvCLKURun.lean`: the count keeps them).
 * `lzS_iff_kimLz` (G's `LzS` and `kimLz` are the same predicate),
   `lzS_dn_of_gxl` (`GX` gives G's `LzS (DN r)`).
-* **`KIMidX C env`**: the clauses `run` (on the class `C`, `GX ∧ LG` in and
-  out), `split`, `into`, `past` (`GX` and `LL` of the parts), `dn`.
-* **`kimidX_plain env : KIMidX PlainN env`**, with no hypothesis, and
-  **`kimidX_noSix env : KIMidX Glue.NoSixC env`**: track G's whole class
+* **`KIMidX C R Jx`**: the clauses `run` (of the run `R` on the class `C`, from goals whose jumps
+  meet `Jx`, `GX ∧ LG` in and out; the parameters `R`, `Jx` since track H4), `split`, `into`,
+  `past` (`GX` and `LL` of the parts), `dn`.
+* **`kimidX_plain env : KIMidX PlainN (runLCM env true) True`**, with no hypothesis, and
+  **`kimidX_noSix env : KIMidX Glue.NoSixC (runLCM env true) True`**: track G's whole class
   (direct and indirect calls; `kuRunM_noSix`, `RawInvCLKURunM.lean`).
 -/
 
@@ -131,11 +132,16 @@ theorem lzS_dn_of_gxl {r : Nat} {l : Lazy S} (h : GXL r l) : Glue.LzS (Glue.DN r
 /-- **Track G's `KIMid` with `GX ∧ LG` in place of `GD`** (on a class `C`
 of nomms): runs, `+split`, `+into` and `+past` keep "the registers of the
 whole tree distinct and below `re`" and "bonds and forks at distinct labels,
-the entries below `bo`"; and that gives `GD`. -/
+the entries below `bo`"; and that gives `GD`.  Since track H4 the run is a
+parameter `R` (`sup`, then the nomm) and the run clause asks the goal's jumps to
+meet `Jx`: track D's form is the instance `R = runLCM env true`, `Jx = True`
+(`kimidX_plain`, `kimidX_noSix`); the hinted run at no ring is `kimidX_lch`
+(`Ska/RawInvCLKIMidH.lean`, `Jx = NoA`). -/
 structure KIMidX (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map]
-    (C : Nomm → Prop) (env : CallEnv) : Prop where
+    (C : Nomm → Prop) (R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)) (Jx : Jmp → Prop) :
+    Prop where
   run : ∀ nm sup, C nm → ∀ (goal : CGoalL S) region (g g' : Comp.Gen Map) (x : NextL S),
-    GX g.re goal → LG goal g → runLCM env true sup nm goal region g = some (x, g') →
+    GoalJ Jx goal → GX g.re goal → LG goal g → R sup nm goal region g = some (x, g') →
     GX g'.re x.goal ∧ LG x.goal g'
   split : ∀ (nex : NextL S) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S × Nat), GXL g.re nex.laz →
     LL nex.laz g → splitL nex g = some (x, g') →
@@ -162,8 +168,8 @@ theorem kim_halves {m : CM Map (Lazy S × Lazy S × Nat)} {l : Lazy S}
   exact ⟨A, B, ⟨u1, fun e he => Nat.lt_of_lt_of_le (q1 e he) bo⟩, ⟨u2, fun e he => Nat.lt_of_lt_of_le (q2 e he) bo⟩⟩
 
 /-- **Track G's mid-run fact, corrected, on `PlainN`**, with no hypothesis. -/
-theorem kimidX_plain (env : CallEnv) : KIMidX S Map PlainN env where
-  run := fun nm sup hp goal region g g' x hx hl h => by
+theorem kimidX_plain (env : CallEnv) : KIMidX S Map PlainN (runLCM env true) (fun _ => True) where
+  run := fun nm sup hp goal region g g' x _ hx hl h => by
     rw [runLCM_true env (plainN_noDirect nm hp) sup goal region] at h
     obtain ⟨lg, le, -, c⟩ := kuRun_plain env nm hp sup goal region g g' x hl h
     have G := gx_sarG hx
@@ -181,8 +187,8 @@ theorem kimidX_plain (env : CallEnv) : KIMidX S Map PlainN env where
 
 /-- **Track G's mid-run fact, corrected, on track G's whole class
 `NoSixC`** (no `%6`; direct and indirect calls), with no hypothesis. -/
-theorem kimidX_noSix (env : CallEnv) : KIMidX S Map Glue.NoSixC env where
-  run := fun nm sup hp goal region g g' x hx hl h => by
+theorem kimidX_noSix (env : CallEnv) : KIMidX S Map Glue.NoSixC (runLCM env true) (fun _ => True) where
+  run := fun nm sup hp goal region g g' x _ hx hl h => by
     obtain ⟨lg, le, -, c⟩ := kuRunM_noSix env kuSteps nm hp sup goal region g g' x hl h
     have G := gx_sarG hx
     exact ⟨gx_of_count G.1 G.2 le c, lg⟩
