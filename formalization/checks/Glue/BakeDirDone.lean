@@ -245,13 +245,13 @@ def outG := inCls.filter fun nm => !halfAnnG cxEnv nm
 Aim 1: `doneGS_of_nextGC0` takes a `%10` (`runLC_n10_simple`: under `%done` a `%10` runs as its run
 under `%next (lazy-from-reg re)` into the block `[don re]`, as a cons does), so `HalfAnn.top` takes a
 `NextAnn` cons OR `%10` (`halfAnnT`): 217 more of B22's 12,714 (the `%10` row 1,358 -> 1,141).
-Aim 2, first step: `TailCalls`' `[7 p q]` takes `p` of the kind (a call in `p` runs at `q`'s results,
-which have no entry), and both `n7x` (`NextAnn`, `HalfAnn`) take `q` of the class itself with
-`TailCalls` and no `%6` in place of a `TailAnn` `q` (`[7 [6 [0 2] [0 2] [0 2]] [7 CALL [0 2]]]`):
-280 more (`halfAnnH`; the `%7` row 794 -> 546).  What the `%7` row still needs (`r7H`, by its top):
-`[7 CALL q]` with `q` a parked cons of `NextAnn` (24, results flat with an entry: the flat-results
-clause), a cons whose parked head is a `%6` (336), `[7 p q]` with `p` of `NextAnn` at `q`'s flat
-results with an entry (186, `p` a cons or `%6` at a goal with an entry). -/
+Aim 2: both `n7x` (`NextAnn`, `HalfAnn`) take `q` of the class itself with `SevenRes` in place of a
+`TailAnn` `q`: either `TailCalls` without `%6` (`TailCalls`' `[7 p q]` takes `p` of the kind: a call in
+`p` runs at `q`'s results, which have no entry; `[7 [6 [0 2] [0 2] [0 2]] [7 CALL [0 2]]]`; 280 more in
+a scratch run), or `p` a calling chain over a `q` with flat results (`flatKB`, the Lean `Glue.FlatK`:
+`[7 CALL [[0 2] CALL]]`; 28 more).  `halfAnnH`: 308 more (the `%7` row 794 -> 522).  What the `%7` row
+still needs (`r7H`, by its top): a cons whose parked head is a `%6` (336), `[7 p q]` with `p` of
+`NextAnn` at `q`'s flat results with an entry (186, `p` a cons or `%6` at a goal with an entry). -/
 
 /-- `TailCalls` (track B24: `[7 p q]` with both parts of the kind). -/
 def tailCallsW (env : CallEnv) : Nomm → Bool
@@ -269,7 +269,22 @@ def halfAnnT (env : CallEnv) : Nomm → Bool
   | Nomm.n10 a v r => halfAnnB env (Nomm.n10 a v r) || nextAnnG env (Nomm.n10 a v r)
   | nm => halfAnnB env nm
 
-/-- `nextAnnG` with B24's `n7x` (`q` of the class with `TailCalls`, no `%6`). -/
+/-- The flat-results clause (`Glue.FlatK`): a `TailCalls` chain without `%6` that calls, `[0 a]`, `[1 k]`,
+and the cons and `%7` of such parts. -/
+def flatKB (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => (tailCallsW env (Nomm.cons p q) && sixCount (Nomm.cons p q) == 0 && !(Nomm.cons p q).pure) ||
+      (flatKB env p && flatKB env q)
+  | Nomm.n7 p q => (tailCallsW env (Nomm.n7 p q) && sixCount (Nomm.n7 p q) == 0 && !(Nomm.n7 p q).pure) ||
+      (flatKB env p && flatKB env q)
+  | Nomm.n0 a => a != 0
+  | Nomm.n1 _ => true
+  | nm => tailCallsW env nm && sixCount nm == 0 && !nm.pure
+
+/-- `Glue.SevenRes`: `q` `TailCalls` without `%6`, or `p` a calling chain over `q` of `flatKB`. -/
+def sevenRes (env : CallEnv) (p q : Nomm) : Bool :=
+  (tailCallsW env q && sixCount q == 0) || (callChainB p && !p.pure && flatKB env q)
+
+/-- `nextAnnG` with B24's `n7x` (`q` of the class with `SevenRes`). -/
 def nextAnnH (env : CallEnv) : Nomm → Bool
   | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
       (tailAnnB p && sixCount p == 0 && Glue.callsAt0 p && hinted env.cod p == some true && q.pure && shapeOK q) ||
@@ -281,15 +296,15 @@ def nextAnnH (env : CallEnv) : Nomm → Bool
         nextAnnH env v) ||
       (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnH env r)
   | Nomm.n7 p q => nextAnnB env (Nomm.n7 p q) || (pOK p && nextAnnH env q) ||
-      (nextAnnH env p && nextAnnH env q && tailCallsW env q && sixCount q == 0)
+      (nextAnnH env p && nextAnnH env q && sevenRes env p q)
   | Nomm.n6 c a b => c.pure && shapeOK c && nextAnnH env a && nextAnnH env b
   | nm => nextAnnB env nm
 
-/-- `HalfAnn` after B24: the `%10` top and `n7x` over a `q` of the class with `TailCalls`. -/
+/-- `HalfAnn` after B24: the `%10` top and `n7x` over a `q` of the class with `SevenRes`. -/
 def halfAnnH (env : CallEnv) : Nomm → Bool
   | Nomm.n7 p q => halfAnnB env (Nomm.n7 p q) ||
       ((pOK p || (p.pure && shapeOK p && tenShapeB p)) && halfAnnH env q) ||
-      (nextAnnH env p && halfAnnH env q && tailCallsW env q && sixCount q == 0)
+      (nextAnnH env p && halfAnnH env q && sevenRes env p q)
   | Nomm.n6 c a b => halfAnnB env (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnH env a && halfAnnH env b)
   | Nomm.cons p q => halfAnnB env (Nomm.cons p q) || nextAnnH env (Nomm.cons p q)
   | Nomm.n10 a v r => halfAnnB env (Nomm.n10 a v r) || nextAnnH env (Nomm.n10 a v r)
@@ -302,12 +317,19 @@ def r7H := outH.filter (cat · == 3)
 -- the real compiles and the members stay in
 #guard ((dirW.filter fun (e, nm) => halfAnnH e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnH e nm).length) =
   (164, 84)
--- aim 1 (the `%10` top): 217 more; with aim 2's first step: 280 more
+-- aim 1 (the `%10` top): 217 more; with aim 2: 308 more
 #guard (outT.length, BakeRun.tally (outT.map cat)) = (10961, [4640, 1848, 1141, 794, 2538, 0, 0])
-#guard (outH.length, BakeRun.tally (outH.map cat)) = (10681, [4640, 1844, 1113, 546, 2538, 0, 0])
--- the `%7` row by its top: `[7 CALL q]`, `q` in `nextAnnH` (24); a cons (336); `[7 p q]`, `p` in `nextAnnH` (186)
+#guard (outH.length, BakeRun.tally (outH.map cat)) = (10653, [4640, 1840, 1113, 522, 2538, 0, 0])
+-- the `%7` row by its top: a cons (336); `[7 p q]`, `p` in `nextAnnH`, not a call chain (186)
 #guard BakeRun.tally (r7H.map fun nm => match nm with
   | Nomm.n7 p q => if callChainB p then (if nextAnnH cxEnv q then 0 else 1) else (if nextAnnH cxEnv p then 5 else 2)
-  | Nomm.cons _ _ => 3 | Nomm.n10 _ _ _ => 4 | _ => 6) = [24, 0, 0, 336, 0, 186, 0]
+  | Nomm.cons _ _ => 3 | Nomm.n10 _ _ _ => 4 | _ => 6) = [0, 0, 0, 336, 0, 186, 0]
+-- the flat-results clause, EXECUTED: the result under `%done` is flat at all 1,869 harness nomms of `flatKB`
+def flatDone (nm : Nomm) : Bool :=
+  match runLC (S := LS) (Map := FM) cxEnv Option.none nm (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
+  | some (nex, _) => nex.laz.fork.isEmpty && nex.laz.bond.all fun e => e.2.fork.isEmpty && e.2.bond.isEmpty
+  | none => false
+#guard ((inCls.filter fun nm => flatKB cxEnv nm).length, (inCls.filter fun nm => flatKB cxEnv nm && !flatDone nm).length) =
+  (1869, 0)
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck
