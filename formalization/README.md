@@ -12470,7 +12470,14 @@ import only its theorems.  So:
     `kuStepsGS_of` is generic in `Dl`.  Next (`scratch-2026-12-09/track-cu6/NEXT.md`): the DI side's run at `keyDK`
     (`fam_runEnd`, `di_luFin`) and its bundles at the floor `keyDK`, `RunCondAt` from that start potential, the open
     fields asked at the run's measure as `sect` is (CALC-MEAS).  NINE fields open, none proved by CU6.  Report
-    `track-CU6.md`.
+    `track-CU6.md`.  State when CU6 stopped: CALC-START is the only one of the three calculus steps committed; no
+    bundle is at a floor yet (`kuStepsGS_prod`, `kuStepsGS_DI`, `kuStepsGS_DMO` are at `Dl = none`, where `SectBD`
+    is `SectB`), `fam_runEnd` and `di_luFin` still run at `noD`, `diSectCond_at` and `RunCondAt` are unchanged.
+    The same potential at the `+sect` state reaches the DI side's open premise `DISectDefs` (`RunGlobals.cnt`,
+    `UnaryDIOpen.cnt`) in three of its four clauses (`DefUniq`, definitions below `re`, no virtual parameter
+    defined); the fourth (a req's source register is not among its own need's registers) is out of the count's
+    reach, because `reqPot` drops the source from the need before counting.  Not proved: stated in NEXT.md as the
+    successor's commit B.  DF4's CALC-DF (`51e6df9c`) is merged into the calculus branch.
     TRACK W28i (2026-12-07): a fork of a soft bond (a `%6` whose branches are sound for the bond's need)
     gives `+fork-need`'s join the bond's need registers as parameters, and after a split the entry keeps
     a `req` (`checks/Ska/MeanForkCheck.lean`): `MeanParFree` over every register of the need is FALSE.
