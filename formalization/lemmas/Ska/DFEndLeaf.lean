@@ -19,13 +19,13 @@ open Nock Opt Comp Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-- **`leaf` at `%0 ax`, `ax ≠ 0`, keeps `DFG` and `DFSide`** (track O51u; O51v: with `DFSide`): `dfG_simpleNext` (its premises: no rider at
-`%done`, the targets entries, the soft entries' structural facts at `%done`), then `dfG_fromL` unless `ax = 1`. -/
-theorem dfGS_leafAxis [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL S)
+`%done`, the soft entries' structural facts at `%done`; track DF2: `hent`, the targets entries, is gone), then
+`dfG_fromL` unless `ax = 1`. -/
+theorem dfGS_leafAxis [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL S)
     (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hax : ax ≠ 0) (hg : GoalJ NoA goal)
     (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : liftS (runLC env sup (Nomm.n0 ax) goal region : CM Map (NextL S)) s = some (x, s'))
     (D : DFG ((goal, R, γ) :: Gs) s) (St : DFSide ((goal, R, γ) :: Gs) s) (hR : goal = CGoalL.done → R = [])
-    (hent : ∀ t ∈ gTgts goal, GEntry s.g.blocks ((goal, R, γ) :: Gs) t)
     (hss : goal = CGoalL.done → ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c) :
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
@@ -33,7 +33,7 @@ theorem dfGS_leafAxis [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option No
   obtain ⟨nex, g1, e1, e2⟩ := bind_some e'
   have e1' : liftS (simpleNextL goal : CM Map (NextL S)) s = some (nex, ⟨g1, s.soft⟩) := by
     unfold liftS; rw [e1]; rfl
-  obtain ⟨D1, St1⟩ := dfGS_simpleNext goal R γ Gs hg s nex ⟨g1, s.soft⟩ e1' D St hR hent hss
+  obtain ⟨D1, St1⟩ := dfGS_simpleNext goal R γ Gs hg s nex ⟨g1, s.soft⟩ e1' D St hR hss
   by_cases h1 : ax = 1
   · simp only [h1, if_true, pure, Option.some.injEq, Prod.mk.injEq] at e2
     obtain ⟨rfl, rfl⟩ := e2
@@ -55,10 +55,9 @@ theorem dfGS_leafAxis [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option No
 /-- **A bomb block keeps `DFG` and `DFSide`** (track O51v; `leaf` at `%0 0`, and `%1 k` at `%pick` when `k` is no
 loobean): `bombL` is `dfGS_tail` at the block `⟨[], [], %bom miss⟩` with the bunt need and no new rider, under its
 ONE premise `TailRun` (KIND: run fact; EXECUTED at all 180 `%0 0` bombs of the registered compiles and the
-witnesses, scratch `track-o51/v/v4.lean`, with `TailRun`'s `hjt` at `NoEnt` (the bomb drops a `+fork` kid's target,
-which hops to the join) and its `drop` with the `OrphA` alternative (2 of 180); no `%1 k` bomb at `%pick` occurs
-there). -/
-theorem dfGS_bomb [MapKeys Map] {Γ : Type} (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+witnesses, scratch `track-o51/v/v4.lean`, in `TailRun`'s old form (track DF2 restated it: no `hent`, no `hjt`), its
+`drop` with the `OrphA` alternative (2 of 180); no `%1 k` bomb at `%pick` occurs there). -/
+theorem dfGS_bomb [MapKeys Map] {Γ : Type} [GMark Γ] (miss : Option Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : liftS (bombL miss : CM Map (NextL S)) s = some (x, s'))
     (D : DFG ((G, R, γ) :: Gs) s) (St : DFSide ((G, R, γ) :: Gs) s)
@@ -72,12 +71,12 @@ theorem dfGS_bomb [MapKeys Map] {Γ : Type} (miss : Option Nat) (G : CGoalL S) (
     unfold liftS; rw [e1]; rfl
   simp only [pure, Option.some.injEq, Prod.mk.injEq] at e2
   obtain ⟨rfl, rfl⟩ := e2
-  obtain ⟨D1, St1, -⟩ := dfGS_tail ⟨[], [], Termin.bom miss⟩ (fun _ => Sure.bunt) (fun _ => []) G R γ Gs rfl
+  obtain ⟨D1, St1⟩ := dfGS_tail ⟨[], [], Termin.bom miss⟩ (fun _ => Sure.bunt) (fun _ => []) G R γ Gs rfl
     (fun j hj => by simp [getJmps] at hj) s o _ e1' D St T
   exact ⟨D1, St1⟩
 
 /-- **`leaf` at `%0 0` keeps `DFG` and `DFSide`** (track O51v): `dfGS_bomb` at the goal's target as the miss. -/
-theorem dfGS_leafBomb [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (goal : CGoalL S)
+theorem dfGS_leafBomb [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (goal : CGoalL S)
     (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
     (T : TailRun ((goal, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
       ⟨[], [], Termin.bom (match goal with | CGoalL.next _ th => some th.there | _ => Option.none)⟩)
@@ -92,7 +91,7 @@ theorem dfGS_leafBomb [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option No
 `⟨[], [imm k r], %don r⟩` (`dfGS_tail` after `+re`: `DFG.of_reLe`, `DFSide.of_same`), the bunt need at it, no new
 rider.  ONE premise `TailRun` after `+re` (KIND: run fact; EXECUTED at all 38 such blocks, scratch
 `track-o51/v/v1.lean`). -/
-theorem dfGS_leafImm [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (k : Noun) (region : List Nat)
+theorem dfGS_leafImm [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (k : Noun) (region : List Nat)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : liftS (runLC env sup (Nomm.n1 k) CGoalL.done region : CM Map (NextL S)) s = some (x, s'))
     (D : DFG ((CGoalL.done, R, γ) :: Gs) s) (St : DFSide ((CGoalL.done, R, γ) :: Gs) s)
@@ -111,7 +110,7 @@ theorem dfGS_leafImm [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nom
   obtain ⟨rfl, rfl⟩ := e4
   have D1 := D.of_reLe (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩) rfl rfl rfl (Nat.le_succ _)
   have St1 := St.of_same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩) rfl rfl rfl (Nat.le_succ _) rfl rfl
-  obtain ⟨D2, St2, -⟩ := dfGS_tail ⟨[], [Pole.imm k s.g.re], Termin.don s.g.re⟩ (fun _ => Sure.bunt) (fun _ => [])
+  obtain ⟨D2, St2⟩ := dfGS_tail ⟨[], [Pole.imm k s.g.re], Termin.don s.g.re⟩ (fun _ => Sure.bunt) (fun _ => [])
     CGoalL.done R γ Gs rfl (fun j hj => by simp [getJmps] at hj) _ o _ e3' D1 St1 T
   exact ⟨D2, St2⟩
 
@@ -127,8 +126,9 @@ def PickDrop {Γ : Type} (y n kp dr : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : L
 /-- **`%1 0` / `%1 1` at `%pick y n` keeps `DFG` and `DFSide`** (track O51v; a law at one state, no block): the
 goal becomes `%next bunt kp` at the kept target and the other target `dr` is dropped; under `PickDrop` the stack
 keeps its trees and targets (`StackEq`: the riders' roots at `dr` are the rest's there, `dr` a target of the rest),
-so `DFG.congr`, `DFSide.congr`. -/
-theorem dfGS_pickKeep {Γ : Type} (y n kp dr : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+so `DFG.congr`, `DFSide.congr`.  Track DF2: the new top keeps the ghost (unmarked), its target is one of the old
+top's and its registers are the old top's (`MarkSub.top1`, `DFApart.top`). -/
+theorem dfGS_pickKeep {Γ : Type} [GMark Γ] (y n kp dr : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) (hk : (kp = y ∧ dr = n) ∨ (kp = n ∧ dr = y)) (hd : PickDrop y n kp dr R γ Gs)
     (D : DFG ((CGoalL.pick y n, R, γ) :: Gs) s) (St : DFSide ((CGoalL.pick y n, R, γ) :: Gs) s) :
     DFG ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) :: Gs) s ∧
@@ -178,12 +178,23 @@ theorem dfGS_pickKeep {Γ : Type} (y n kp dr : Jmp) (R : List (Lazy S)) (γ : Γ
           · exact ⟨_, List.mem_cons_self .., by rw [hd]; exact hkn⟩
           · exact ⟨e1, List.mem_cons_of_mem _ he1, ht1⟩
       · exact ⟨e, List.mem_cons_of_mem _ he, ht⟩
-  exact ⟨D.congr he, St.congr he⟩
+  have htk : ∀ t ∈ gTgts ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) : GEl S Γ).1,
+      t ∈ gTgts ((CGoalL.pick y n, R, γ) : GEl S Γ).1 := fun t ht => by
+    have h' : t = kp.there := List.mem_singleton.mp ht
+    rw [h']; exact hkm
+  have hv1 : ∀ z r, TW (elEs ((CGoalL.next (ofSure Sure.bunt) kp, R, γ) : GEl S Γ)) z r →
+      ∃ z' r', TW (elEs ((CGoalL.pick y n, R, γ) : GEl S Γ)) z' r' := fun z r h => by
+    rcases tw_elEs_iff.mp h with h | ⟨l, hl, ⟨hz, hq⟩ | hq⟩
+    · exact absurd h tw_bunt_nil
+    · exact ⟨_, _, tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inl ⟨hkm, hq⟩⟩)⟩
+    · exact ⟨_, _, tw_elEs_iff.mpr (Or.inr ⟨l, hl, Or.inr hq⟩)⟩
+  exact ⟨D.congr he (MarkSub.top1 (D.top _ rfl) D.mk0 htk) (D.apart.top (fun _ => D.top _ rfl) hv1 htk),
+    St.congr he⟩
 
 /-- **`leaf` at `%1 k` on `%pick y n` keeps `DFG` and `DFSide`** (track O51v): `%1 0` keeps `y` and `%1 1` keeps
 `n` (`dfGS_pickKeep`, premise `PickDrop`, EXECUTED 15 + 15); any other constant is a bomb (`dfGS_bomb`, premise
 `TailRun`, NOT executed: no such step in the registered compiles and the witnesses). -/
-theorem dfGS_leafPick [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option Nomm) (k : Noun) (y n : Jmp)
+theorem dfGS_leafPick [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (k : Noun) (y n : Jmp)
     (region : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : NextL S)
     (s' : GenSf Map) (e : liftS (runLC env sup (Nomm.n1 k) (CGoalL.pick y n) region : CM Map (NextL S)) s = some (x, s'))
     (D : DFG ((CGoalL.pick y n, R, γ) :: Gs) s) (St : DFSide ((CGoalL.pick y n, R, γ) :: Gs) s)
@@ -219,13 +230,13 @@ theorem dfGS_leafPick [MapKeys Map] {Γ : Type} (env : CallEnv) (sup : Option No
 /-! ## The field `hleaf` of `kuStepsGS_of` at `DFG ∧ DFSide` (track O51v) -/
 
 /-- **`leaf`'s facts at a step** (track O51v), each asked only of the operator it serves: at `%0 ax`, `ax ≠ 0`,
-`dfGS_simpleNext`'s premises (no rider at `%done`, the targets entries, the soft entries' structural facts at
-`%done`; O51f's; track O51w: EXECUTED at all 9686 `%0 ax` leaves, 9110 on `%next`, 360 on `%pick`, 216 on `%done`, with
+`dfGS_simpleNext`'s premises (`SimpleRun`: no rider at `%done`, the soft entries' structural facts at
+`%done`; O51f's; track DF2: "the targets entries" is gone from `SimpleRun`, `hent` and `hjt` from `TailRun`; track O51w: EXECUTED at all 9686 `%0 ax` leaves, 9110 on `%next`, 360 on `%pick`, 216 on `%done`, with
 `DFG` before and after each, scratch `track-o51/w/w1.lean`); at `%0 0` the bomb's `TailRun` (EXECUTED 180/180); at `%1 k`
 on `%done` the `imm` block's `TailRun` after `+re` (EXECUTED 38/38); at `%1 k` on `%pick` `PickDrop` (EXECUTED
 15 + 15) or, for another constant, the bomb's `TailRun` (no such step in the corpus).  Scratch `track-o51/v/v4.lean`
 (the registered compiles and the 396 witnesses). -/
-structure LeafRun {Γ : Type} (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
+structure LeafRun {Γ : Type} [GMark Γ] (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) : Prop where
   axis : ∀ ax, nm = Nomm.n0 ax → ax ≠ 0 → SimpleRun goal R γ Gs s
   bomb : nm = Nomm.n0 0 → TailRun ((goal, R, γ) : GEl S Γ) (CGoalL.next (ofSure Sure.bunt) (jmp0 s.g.bo), R, γ) Gs s
@@ -239,7 +250,7 @@ structure LeafRun {Γ : Type} (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) 
 
 /-- **`hleaf` of `kuStepsGS_of` at `DFG ∧ DFSide`** (track O51v): `dfGS_leafAxis`, `dfGS_leafBomb`, `dfGS_leafImm`,
 `dfGS_leafPick` by the operator and the goal; ONE premise `hL`: `LeafRun` at the pre-state of every leaf step. -/
-theorem dfGS_hleaf [MapKeys Map] {Γ : Type}
+theorem dfGS_hleaf [MapKeys Map] {Γ : Type} [GMark Γ]
     (hL : ∀ (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
       GoalJ NoA goal → DFG ((goal, R, γ) :: Gs) s → DFSide ((goal, R, γ) :: Gs) s → LeafRun nm goal R γ Gs s) :
     ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
@@ -254,8 +265,8 @@ theorem dfGS_hleaf [MapKeys Map] {Γ : Type}
   · by_cases hax : ax = 0
     · subst hax
       cases goal <;> exact dfGS_leafBomb env sup _ region R γ Gs s (L.bomb rfl) x s' e D St
-    · obtain ⟨hR, hent, hss⟩ := L.axis ax rfl hax
-      exact dfGS_leafAxis env sup ax goal region R γ Gs hax hg s x s' e D St hR hent hss
+    · obtain ⟨hR, hss⟩ := L.axis ax rfl hax
+      exact dfGS_leafAxis env sup ax goal region R γ Gs hax hg s x s' e D St hR hss
   · cases goal with
     | next laz th => exact absurd rfl (hk laz th)
     | done => exact dfGS_leafImm env sup k region R γ Gs s x s' e D St (L.imm k rfl rfl)

@@ -178,6 +178,52 @@ theorem rFrom_isl_fwd {A A' : Map Blob} {a i1 k0 k1 bj o2 py : Nat}
     · rw [← I.same x hxa (fun e => hC (Or.inl (Or.inr (Or.inr (Or.inr e)))))] at hb
       exact RFrom.step hb hj (ih hjC)
 
+/-- **Paths to a label off the island are old paths** (track DF2): from a label off the island, the old path; from
+an island label, an old path from `a`. -/
+theorem rFrom_isl_back {A A' : Map Blob} {a i1 k0 k1 bj o2 py : Nat}
+    {A0 A1 P : List Nat} {ks : Nat → List Nat} (I : IslAt A A' a i1 k0 k1 bj o2 py A0 A1 P ks) {x y : Nat}
+    (h : RFrom A' x y) (hy : ¬ PC i1 k0 k1 bj o2 y) :
+    (¬ PC i1 k0 k1 bj o2 x → RFrom A x y) ∧ (PC i1 k0 k1 bj o2 x → RFrom A a y) := by
+  induction h with
+  | refl => exact ⟨fun _ => RFrom.refl _, fun hC => absurd hC hy⟩
+  | @step x w b j hb hj _ ih =>
+    have ih := ih hy
+    refine ⟨fun hC => ?_, fun hC => ?_⟩
+    · by_cases hxa : x = a
+      · subst hxa; rw [I.at_a] at hb; cases hb
+        simp only [getJmps, List.mem_singleton] at hj; subst hj
+        exact ih.2 (Or.inr rfl)
+      · rw [I.same x hxa (fun e => hC (Or.inl (Or.inr (Or.inr (Or.inr e)))))] at hb
+        exact RFrom.step hb hj (ih.1 fun e => hC (I.bw x b j hb hj e))
+    · rcases hC with (rfl | rfl | rfl | rfl) | rfl
+      · rw [I.bk0] at hb; cases hb
+        simp only [getJmps, List.mem_singleton] at hj; subst hj
+        exact ih.2 (Or.inl (Or.inr (Or.inr (Or.inl rfl))))
+      · rw [I.bk1] at hb; cases hb
+        simp only [getJmps, List.mem_singleton] at hj; subst hj
+        exact ih.2 (Or.inl (Or.inr (Or.inr (Or.inl rfl))))
+      · rw [I.bbj] at hb; cases hb
+        simp only [getJmps, List.mem_singleton] at hj; subst hj
+        exact ih.2 (Or.inl (Or.inr (Or.inr (Or.inr rfl))))
+      · rw [I.at_o2] at hb
+        exact RFrom.step hb hj (ih.1 fun e => I.na (I.bw _ b j hb hj e))
+      · rw [I.bi1] at hb; cases hb
+        simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl
+        · exact ih.2 (Or.inl (Or.inl rfl))
+        · exact ih.2 (Or.inl (Or.inr (Or.inl rfl)))
+
+/-- **`DFApart` in blocks with fewer paths between the targets of the stack** (track DF2; `DFApart.blocks` asks the
+paths to every label). -/
+theorem DFApart.blocksTg {Γ : Type} [GMark Γ] {bl bl' : Map Blob} {Gs : List (GEl S Γ)} (h : DFApart bl Gs)
+    (hr : ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, ∀ e' ∈ Gs, ∀ x ∈ gTgts e'.1, RFrom bl' t x → RFrom bl t x) :
+    DFApart bl' Gs :=
+  List.Pairwise.imp_of_mem (fun {a b} ha hb hn h1 h2 =>
+    ⟨(hn h1 h2).1.mono (fun x q hq => ⟨x, q, hq⟩) (fun _ hx => hx) (fun _ ht => ht)
+        (fun t ht x hx => hr b hb t ht a ha x hx),
+      (hn h1 h2).2.mono (fun x q hq => ⟨x, q, hq⟩) (fun _ hx => hx) (fun _ ht => ht)
+        (fun t ht x hx => hr a ha t ht b hb x hx)⟩) h
+
 /-- A soft region whose key is off the island stays off it (nothing outside jumps in). -/
 theorem softReg_offIsl {A A' : Map Blob} {a i1 k0 k1 bj o2 py : Nat} {A0 A1 P : List Nat} {ks : Nat → List Nat}
     (I : IslAt A A' a i1 k0 k1 bj o2 py A0 A1 P ks) {o las x : Nat} (ho : ¬ PC i1 k0 k1 bj o2 o)
@@ -355,8 +401,9 @@ entry's registers, `o2` reserved), nothing else jumps into it, its labels from `
 targets and every soft label below `B0`, `a` no soft head and no `last`.  The ghost stack: `Gs'` has the
 targets of `Gs` and its trees off `a`; at `a` those of `Gs` are those of `Gs'` and `P`; the kids' registers
 are trees of `Gs` at `k0`, `k1`; no tree at `i1`, `bj`, `o2`; no proxy key has a kid's register as original;
-`py`'s original an orphan of `Gs'`. -/
-theorem dfGS_island [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map}
+`py`'s original an orphan of `Gs'`.  Track DF2: the marks of `Gs'` are those of `Gs` (`hM`) and `Gs'` is apart in
+the old blocks (`hap`): a path between targets after the hop is one before (`rFrom_isl_back`). -/
+theorem dfGS_island [MapKeys Map] {Γ : Type} [GMark Γ] {Gs Gs' : List (GEl S Γ)} {s s' : GenSf Map}
     {a i1 k0 k1 bj o2 py B0 : Nat} {A0 A1 P : List Nat} {u : Unit}
     (e : liftS (insertHop a i1 o2 : CM Map Unit) s = some (u, s'))
     (D : DFG Gs s) (St : DFSide Gs s)
@@ -378,7 +425,8 @@ theorem dfGS_island [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' :
     (hni : ∀ q, q ∉ elsV Gs i1 ∧ q ∉ elsV Gs bj ∧ q ∉ elsV Gs o2)
     (hko : ∀ r w l, HoonMap.get s.g.cond r = some (w, l) → w ∉ elsV Gs k0 ∧ w ∉ elsV Gs k1)
     (hpy : unproxy s.g.cond py < s.g.re ∧ ¬ Defd (unpM s.g) (unproxy s.g.cond py) ∧
-      ∀ x, unproxy s.g.cond py ∉ elsV Gs' x ∧ unproxy s.g.cond py ∉ softV s.soft x) :
+      ∀ x, unproxy s.g.cond py ∉ elsV Gs' x ∧ unproxy s.g.cond py ∉ softV s.soft x)
+    (hM : MarkSub Gs Gs') (hap : DFApart s.g.blocks Gs') :
     DFG Gs' s' ∧ DFSide Gs' s' := by
   obtain ⟨e', hsf⟩ := liftS_run e
   obtain ⟨⟨bp, bb, bf⟩, t, hb, hf, hpar, hg'⟩ := insertHop_gen St.drop e'
@@ -445,20 +493,14 @@ theorem dfGS_island [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' :
     · rw [gs o hoa hoo] at hb0
       exact defd_iff.mpr ⟨o, _, by simp only [unpM, get_mapVals, hb0]; rfl,
         by rw [blockDefs_renBlob]; exact List.mem_map_of_mem hd⟩
-  -- an entry after is one before
-  have gback : ∀ t0, GEntry g'.blocks Gs' t0 → GEntry s.g.blocks Gs t0 := fun t0 h e1 he1 t1 ht1 b1 j1 hb1 hj1 hr1 => by
-    obtain ⟨e2, he2, ht2⟩ := (htg t1).mpr ⟨e1, he1, ht1⟩
-    have ht1C : ¬ PC i1 k0 k1 bj o2 t1 := nC _ (htB e1 he1 t1 ht1)
-    have hjC : ¬ PC i1 k0 k1 bj o2 j1.there := fun e' => ht1C (hbw _ _ _ hb1 hj1 e')
-    have hr' := rFrom_isl_fwd IR hr1 hjC
-    by_cases h1a : t1 = a
-    · rw [h1a, hb] at hb1; cases hb1
-      refine h e2 he2 t1 ht2 ⟨[], [], Termin.hop ⟨[], i1⟩⟩ ⟨[], i1⟩ (by rw [h1a, ga]) (by simp [getJmps]) ?_
-      exact RFrom.step (j := jmp0 k0) IR.bi1 (by simp [getJmps]) (RFrom.step (j := ⟨A0.map some, bj⟩) IR.bk0
-        (by simp [getJmps]) (RFrom.step (j := jmp0 o2) IR.bbj (by simp [getJmps]) (RFrom.step go2 hj1 hr')))
-    · exact h e2 he2 t1 ht2 b1 j1 (by rw [gs t1 h1a (fun e' => ht1C (e' ▸ po2))]; exact hb1) hj1 hr'
+  -- the targets after are off the island
+  have htC' : ∀ e ∈ Gs', ∀ t ∈ gTgts e.1, ¬ PC i1 k0 k1 bj o2 t := fun e he t ht => by
+    obtain ⟨e0, he0, ht0⟩ := (htg t).mp ⟨e, he, ht⟩
+    exact nC t (htB e0 he0 t ht0)
   refine ⟨⟨⟨fun y hy => ?_, fun y hy => ?_, fun k b j c hb1 hj hc => ?_, fun e he t ht => ?_,
-    fun e he t ht o c hc => ?_⟩, ?_⟩, ?_⟩
+    fun e he t ht o c hc => ?_⟩, ?_,
+    hap.blocksTg fun e he t ht e1 he1 x hx hr => (rFrom_isl_back IR hr (htC' e1 he1 x hx)).1 (htC' e he t ht),
+    hM.top D.top⟩, ?_⟩
   -- `defLt`
   · show y < g'.re
     rw [hre']; exact D.defLt y (ndef y hy)
@@ -504,7 +546,7 @@ theorem dfGS_island [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' :
     rw [hcd'] at hl ⊢
     rw [hre']
     obtain ⟨bl, hp⟩ := post_exists (vOpsL id ((softCalls s.soft).map Prod.snd)) s.g.blocks
-    obtain ⟨e0, he0, ht0⟩ := (htg t).mp ⟨e, he, ht⟩
+    obtain ⟨e0, he0, hen0, ht0⟩ := hM.un e he t ht hen
     have htC : ¬ PC i1 k0 k1 bj o2 t := nC t (htB e0 he0 t ht0)
     have IA : IslAt (mapVals (augBlob (keysTo s.g.cond)) bl) (mapVals (augBlob (keysTo s.g.cond)) bl')
         a i1 k0 k1 bj o2 py A0 A1 P (keysTo s.g.cond) :=
@@ -548,16 +590,16 @@ theorem dfGS_island [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' :
         have hpa : p ∈ elsV Gs a := (hva p).mpr (Or.inr hpP)
         exact h (by rw [keysTo_sound _ p y hyp, D.unp p (Or.inr ⟨a, Or.inl hpa⟩)]; exact hpa)⟩
     rcases (liveK_isl_back IA hK (hkid A0 k0 pk0 hA0) (hkid A1 k1 pk1 hA1) hPb hl).1 htC with hl1 | rfl
-    · rcases D.orph bl hp e0 he0 t ht0 (gback t hen) z hl1 with ⟨h1, h2, h3⟩ | ⟨hu, e2, he2, t2, ht2, hn2, hr2, hl2⟩
+    · rcases D.orph bl hp e0 he0 t ht0 hen0 z hl1 with ⟨h1, h2, h3⟩ | ⟨hu, e2, he2, t2, ht2, hn2, hr2, hl2⟩
       · exact Or.inl ⟨h1, fun hd => h2 (ndef _ hd), fun x => ⟨fun hm => (h3 x).1 (hsubV x _ hm), (h3 x).2⟩⟩
-      · obtain ⟨e3, he3, ht3⟩ := (htg t2).mpr ⟨e2, he2, ht2⟩
+      · obtain ⟨e3, he3, hn3, ht3⟩ := hM.pe e2 he2 hn2 t2 ht2
         have hkey : unproxy s.g.cond z ∉ elsV Gs k0 := by
           cases hc : HoonMap.get s.g.cond z with
           | none => exact absurd (unproxy_none hc) hu
           | some wl =>
             have hw : unproxy s.g.cond z = wl.1 := by simp [unproxy, hc]
             rw [hw]; exact (hko z wl.1 wl.2 hc).1
-        refine Or.inr ⟨hu, e3, he3, t2, ht3, fun hE => hn2 (gback t2 hE), rFrom_isl_fwd IR hr2 htC, ?_⟩
+        refine Or.inr ⟨hu, e3, he3, t2, ht3, hn3, rFrom_isl_fwd IR hr2 htC, ?_⟩
         exact liveK_isl_fwd IA hK hKa hl2
           ⟨fun h => (hni _).1 ((hv i1 _ (nea _ pi1)).mp h), fun h => hkey ((hv k0 _ (nea _ pk0)).mp h),
             fun h => (hni _).2.1 ((hv bj _ (nea _ pbj)).mp h), fun h => (hni _).2.2 ((hv o2 _ (nea _ po2)).mp h)⟩
@@ -622,6 +664,8 @@ theorem dfGS_island [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s s' :
 #check @liveK_isl_chain
 #check @liveK_isl_fwd
 #check @rFrom_isl_fwd
+#check @rFrom_isl_back
+#check @DFApart.blocksTg
 #check @softReg_isl_back
 #check @softReg_isl_fwd
 #check @softSese_isl
