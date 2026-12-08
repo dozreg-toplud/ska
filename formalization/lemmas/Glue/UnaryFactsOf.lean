@@ -73,7 +73,8 @@ theorem unaryFacts_of {UD : PSt → Bell → Comp.CallEnv → (Nomm → NeedOrd 
   intro st b env snd nm s hd h
   obtain ⟨hE, hK⟩ := hU st b env snd nm hd
   obtain ⟨hk, hr⟩ := hK s h
-  exact totFacts_finishLUCH (env := env.noRing) (fun _ => rfl) h hDI hE fun hJ => readsLoop_of_robust hM hJ hk hr
+  obtain ⟨ρ, hI⟩ := Raw.finishLUCH_stInv h (Raw.runLUSt env.noRing snd nm)
+  exact totFacts_finishLUCH (env := env.noRing) (fun _ => rfl) h hDI hE fun hJ => readsLoop_of_robust hM hI hJ hk hr
 
 #check @totFacts_finishLUCH
 #check @UnaryEnd

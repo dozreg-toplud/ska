@@ -167,15 +167,15 @@ and ONE per-pass fact: `+remove-empty-middle` keeps `RobustKids` (`MidKeeps`; `+
 `Opt.kidAtR_hops`, and `+remove-useless-branching` on a `RubSafe` map, `rubKeeps_robust`).  Track O50d: that fact
 was FALSE (`witCopyRelay`, see `MidKeeps`); track O50e: the levels now record COPY decisions (`Opt.Src.copy`,
 `ExN _ _ true`), and the fact for the refined `RobustKids` is OPEN (executed: the witnesses, O50c's searches, the
-corpus at every middle step). -/
+corpus at every middle step).  Track O50r: given `StInv` too (its arity is what `MidKeeps` asks now). -/
 theorem readsLoop_of_robust (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
-    {s : Straight (TreapMap mugF)} (hJ : Opt.TotInv s.blocks)
+    {s : Straight (TreapMap mugF)} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks)
     (hK : ∀ B, Opt.Reach s.blocks B → Opt.BadAt s.nargs s.blocks B →
       Opt.KidAtR s.blocks (Opt.ExN s.blocks true true true 2) true true B)
     (hR : RubLoop s.blocks) : ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks :=
   rawLevelOneReads_of_pass (fun l hl => Ana.pickR_mem l hl)
     (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)
-    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hM s.nargs s.blocks hJ hK hR
+    (fun _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl) hM s.nargs s.blocks hJ ⟨ρ, L, hI⟩ hK hR
 
 #check @readsLoop_of_robust
 #print axioms readsLoop_of_robust
