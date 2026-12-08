@@ -18,9 +18,8 @@ fronts:
 * **`frontRG_fork`**: `FrontRG` at the re-pointed label from the final state's layout of the fork
   blocks (`ForkLay`), the witness holding the test's register (`d = this rc`), and the kids' fronts
   under every agreeing program (`KidFronts`).
-* **`runG7_sixFork`**: `SixForkPark`'s body (the `%6` head at the parked goal where it forks, in
-  `RunG7 (fun _ => True)`) from the NAMED PREMISE `SixForkRest` (the run's frame, `nec`, `sem`, `semB`,
-  growth, `ResG`, tags, the fork's layout and the kids' fronts); the front at `o` is proved.
+* `SixForkRest` and **`runG7_sixFork`** (`SixForkPark`'s body from it) are in `Ska/SixForkRunLay.lean`
+  (track BF2), where `ForkLay` is read off the run.
 -/
 
 set_option linter.unusedSectionVars false
@@ -305,52 +304,6 @@ theorem suresAt_park (u : Sure S) (o : Nat) : suresAt (mk (Sure.bunt : Sure S) [
   simp only [suresAt, entries_park]
   simp [ofSure]
 
-/-- **The `%6` head forking at the parked goal, but its entry's front** (NAMED PREMISE, kind C, NOT
-PROVED; track BF1): `[6 c a b]` at the parked goal `[bunt ~ [o ofSure u]]` whose first step is `+fork`
-(`ForkStep`) meets `RunOKGen`'s frame, `nec`, `sem` and `semB`, grows as `GrowFrom` from a base below
-`o`, meets `ResG` and the tag clauses, with the fork's layout in the final state (`ForkLay`), the
-witness's registers apart from the kids' halves, and the kids' fronts (`KidFronts`).  The front at
-`o` (`RepointG` with `FrontRG`) is the theorem `frontRG_fork`: `runG7_sixFork` gives `RunG7`. -/
-def SixForkRest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (c a b : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S}
-    {u : Sure S} {o : Nat}, PremG (Map := Map) L th g0 → L = mk Sure.bunt [] [(o, ofSure u)] → ForkStep L a b →
-    (∀ e ∈ entries L, TagOK region g0 e.1) →
-    runLC env sup (Nomm.n6 c a b) (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ (Q : Wit) (rc o1 k0 k1 barg o2 p : Nat) (n0 n1 : Need) (B : List Pole) (fin : Termin),
-      FrameG (Map := Map) L th Q g0 g1 nex ∧
-      (∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f (CGoal.next L.sure th) s) ∧
-      SemG lib N P f L th Q g0 g1 nex ∧ SemGW lib N P f L th Q g0 g1 nex ∧
-      GrowFrom (fun _ => True) ((entries L).map Prod.fst) g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
-      TagCS region g0 g1 ∧ (∀ e ∈ entries nex.laz, TagOK region g1 e.1) ∧
-      ForkLay g0 g1 nex.laz o u rc o1 k0 k1 barg o2 p n0 n1 B fin ∧
-      (∀ s v d w y, Q s v d w → NMem d y → ¬ NMem n0 y ∧ ¬ NMem n1 y) ∧
-      KidFronts Q Need.none (GoalReg L) g0 g1 nex u rc k0 k1 barg n0 n1
-
-/-- **`Glue.SixForkPark`'s body from `SixForkRest`**: the `%6` head at the parked goal where it forks
-is in `RunG7 (fun _ => True)`; its front at the parked label is `RepointG` (`ForkLay.repoint`) with
-`FrontRG` (`frontRG_fork`). -/
-theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {c a b : Nomm}
-    (H : SixForkRest (S := S) (Map := Map) lib N env P f c a b) {sup : Option Nomm} :
-    RunG7 (S := S) (Map := Map) (fun _ => True)
-      (fun L => (∃ (u : Sure S) (o : Nat), L = Lazy.mk Sure.bunt [] [(o, Lazy.ofSure u)]) ∧ ForkStep L a b)
-      lib N P f (runLC env sup (Nomm.n6 c a b)) := by
-  intro _ _ _ _ _ _ G hE hT hr
-  obtain ⟨⟨u, o, hL⟩, hF⟩ := hE
-  subst hL
-  obtain ⟨Q, rc, o1, k0, k1, barg, o2, p, n0, n1, B, fin, Fr, nec, sem, semB, Gf, Res, T, Et, Ly, hQd, K⟩ :=
-    H G rfl hF hT hr
-  refine ⟨Q, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, Gf,
-    fun _ _ _ => trivial, Res, T, Et⟩
-  intro a' ha'
-  rw [entries_park] at ha'
-  simp only [List.map_cons, List.map_nil, List.mem_singleton] at ha'
-  subst ha'
-  right
-  refine ⟨Ly.repoint, ?_⟩
-  rw [suresAt_park]
-  exact frontRG_fork Ly Fr.re (fun s v d w y hq hy => ⟨(Fr.dreg s v d w y hq hy).2, hQd s v d w y hq hy⟩)
-    (fun y hy => by simp [gsE, NMem] at hy) K
-
 #check @runs_movsOf
 #check @execBlob_join
 #check @entA_join
@@ -362,8 +315,6 @@ theorem runG7_sixFork {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
 #check @frontRG_fork
 
 #check @suresAt_park
-#check @SixForkRest
-#check @runG7_sixFork
 
 end Comp
 end SkaModel
