@@ -426,10 +426,18 @@ theorem fw_coerceLazyLS {fin : List Nat} {L H : Nat} {g0 : Comp.Gen Map} {sf0 : 
 /-- **`DI` and `MI` at the run's end** (track W28v): the run's end of the product `DMO` (`kuStepsGS_DMO`), at the
 result's goal alone.  Track C9t: a THEOREM, `meanRunEnd_of` (`Ska/MeanRunEndOf.lean`): `kurs_run` at `kuStepsGS_DMO`
 over `kuStepsGS_prod` (at `Nw = true`, `D = AndI DI SoftSt`), asking `kuStepsGS_prod`'s run facts and the state facts
-`DMOAsk` (EXECUTED).  EXECUTED: `MI` by `checks/Ska/MeanRunCheck.lean` at every sub-run. -/
+`DMOAsk` (EXECUTED).  EXECUTED: `MI` by `checks/Ska/MeanRunCheck.lean` at every sub-run.  Track W29: also the
+product's `BondAll` at the end (`HeadNext`: every entry's head is the hop after its key), which `finNodeAsk_of` reads. -/
 def MeanRunEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
-    DI [(nex.goal, ([] : List (Lazy S)), ())] g1 ∧ MI [(nex.goal, ([] : List (Lazy S)), ())] g1
+    DI [(nex.goal, ([] : List (Lazy S)), ())] g1 ∧ MI [(nex.goal, ([] : List (Lazy S)), ())] g1 ∧ HeadNext g1.soft
+
+/-- **The final tree is the tree of the run's end's one element** (its goal's tree). -/
+theorem treeEs_sub_elEs {Γ : Type} (nex : NextL S) (γ : Γ) :
+    ∀ y ∈ treeEs nex.laz nex.th.there, y ∈ elEs ((nex.goal, ([] : List (Lazy S)), γ) : GEl S Γ) :=
+  fun y hy => by
+    rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl]
+    simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hy
 
 /-- **The node clause of the finish at the final tree** (track W28v; a run fact, EXECUTED: scratch
 `w28v/FinNodeTest.lean`, where `+coerce-lazy` starts, 0 failures in 2376 witness finishes (396 runs, 6 final needs)
@@ -441,6 +449,35 @@ def FinNodeAsk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : P
     ∀ y ∈ treeEs nex.laz nex.th.there, ∀ c, HoonMap.get g1.soft y.1 = some c → c.kin = 2 → c.req = [] →
       ∀ r, NRoot c.ned r → OpDefd g1.g.blocks r ∨ (PRoot y.2.sure.ned r ∧ HoonSet.toList y.2.sure.lok = [])
 
+/-- **No quiet node at a live unrequested `%mean` key of the final tree** (track W29; a run fact, the part of
+`FinNodeAsk` that `MI` does not give): at every node of the final tree, a `%mean` entry keyed at its label with no
+`req` and a root no op defines is at a node that is not quiet (`Quiet`: no need and no looks).  EXECUTED, in a
+stronger form (no root condition): bit 4 of W28v's `FinNodeTest.lean` (scratch `track-w28/w28v`, `isBuntS` is
+`Quiet`), never met in the 2376 witness finishes (sndS, sndN) and the 483 registered-corpus finishes, where such an
+entry is at a node in 468 and 9 of them.  Not a consequence of the run's end: `OS` says at most one tree is
+non-quiet at a live key, and `+lazy-leap` leaves a quiet part at a live key inside the run. -/
+def FinQuietAsk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
+  ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    ∀ y ∈ treeEs nex.laz nex.th.there, ∀ c, HoonMap.get g1.soft y.1 = some c → c.kin = 2 → c.req = [] →
+      ∀ r, NRoot c.ned r → ¬ OpDefd g1.g.blocks r → ¬ Quiet y.2.sure
+
+/-- **`FinNodeAsk` from the run's end and `FinQuietAsk`** (track W29): `MI`'s tree clause at the final tree's node
+(`MeanSureAt`; the entry is bonded, `HeadNext`) gives each root defined, in the entry's `req` (empty here), or
+kept by the node (`SureRoot`: no need, or at a pure path; no looks); `FinQuietAsk` rules out the case with no need. -/
+theorem finNodeAsk_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hend : MeanRunEnd (S := S) (Map := Map) env snd nm) (hQ : FinQuietAsk (S := S) (Map := Map) env snd nm) :
+    FinNodeAsk (S := S) (Map := Map) env snd nm := by
+  intro nex g1 h y hy c hc hk hq r hr
+  obtain ⟨-, M, hH⟩ := hend nex g1 h
+  by_cases hd : OpDefd g1.g.blocks r
+  · exact Or.inl hd
+  rcases M.tree _ (List.mem_singleton_self _) y (treeEs_sub_elEs nex () y hy) c hc hk
+      (by rw [hH y.1 c hc]; exact Nat.succ_ne_self _) r hr with ⟨hn | hp, hl⟩ | hm | hd'
+  · exact absurd ⟨hn, hl⟩ (hQ nex g1 h y hy c hc hk hq r hr hd)
+  · exact Or.inr ⟨hp, hl⟩
+  · simp [reqRegsC, hq] at hm
+  · exact absurd hd' hd
+
 /-- **`MeanTieAsk` from the run's end** (track W28v): `SrcOut` is `softTop_fin`; `MeanTie` of every `%mean` entry
 with a `req` is the walk's invariant (`fw_coerceLazyLS`) after `+coerce-lazy`, from `MI` at the run's end
 (`+need-ord-alloc-regs` only moves `re`) and the node clause `FinNodeAsk` (registers below the run's `re` by `DI`). -/
@@ -450,7 +487,7 @@ theorem meanTieAsk_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     MeanTieAsk (S := S) (Map := Map) env snd nm ord less := by
   intro nex g1 nedFinal g2 u g3 h1 h2 h3
   refine ⟨fun k c hc q hq hm => softTop_fin hpre hC h1 h2 h3 k c hc q hq ((mem_flatten _ _).mp hm), fun o s hs hk hq => ?_⟩
-  obtain ⟨D, M⟩ := hend nex g1 h1
+  obtain ⟨D, M, -⟩ := hend nex g1 h1
   obtain ⟨⟨kk, hg2, -⟩, hreg⟩ := needOrdAllocRegs_ge ord g1.g nedFinal g2 h2
   have hb : g2.blocks = g1.g.blocks := by rw [hg2]
   have hcd : g2.cond = g1.g.cond := by rw [hg2]
@@ -472,11 +509,7 @@ theorem meanTieAsk_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
           · exact Or.inl h
           · exact Or.inr (Or.inl (by rw [hb]; exact h)),
         fun e => by cases e⟩ }
-  have hsub : ∀ y ∈ treeEs nex.laz nex.th.there, y ∈ elEs ((nex.goal, ([] : List (Lazy S)), ()) : GEl S Unit) :=
-    fun y hy => by
-      rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl]
-      simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hy
-  have NT := nodes_all (nodes_tree D (List.mem_singleton_self _) hsub)
+  have NT := nodes_all (nodes_tree D (List.mem_singleton_self _) (treeEs_sub_elEs nex ()))
   have hn : Nodes (FinQ g1.g.re g2 g1.soft) nex.th.there nex.laz := nodes_of fun y hy =>
     ⟨fun p hp => (NT y hy p hp).1, fun c hc hk hq0 r hr =>
       (hF nex g1 h1 y hy c hc hk hq0 r hr).imp_left fun h => by rw [hb]; exact h⟩
@@ -514,6 +547,10 @@ theorem softEmitAsk_of_run [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd
 #check @fw_coerceLazyLS
 #check @MeanRunEnd
 #check @FinNodeAsk
+#check @treeEs_sub_elEs
+#check @FinQuietAsk
+#check @finNodeAsk_of
+#print axioms finNodeAsk_of
 #check @meanTieAsk_of
 #print axioms meanTieAsk_of
 #check @softEmitAsk_of_run
