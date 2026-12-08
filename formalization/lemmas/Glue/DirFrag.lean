@@ -590,7 +590,13 @@ which a `%6` is not where it forks it (`SixHead`); a proof reads the head's run 
 (`+leap`, `+kerf`, `+fork` re-pointing the parked block, phase S) inside the cons.  Asked by
 `NextAnn.six`: of B22's 12,714 harness nomms 2,064 more are in `HalfAnn` (8,430 -> 6,366;
 `checks/Glue/BakeDirDone.lean`, section `Track B25`); the real compiles and the 84 members do not
-ask it (they are in `HalfAnn` without `six`). -/
+ask it (they are in `HalfAnn` without `six`).  Track B26: EXECUTED (`checks/Glue/BakeDirSix.lean`, full
+run `tools/sweeps/BakeDirSix.lean`): on the 2,064 (each a top cons `[[6 c a b] q]`), `NextGC0`'s frame
+holds at the 24 entry-free goals of six sure needs at two envs (2 x 49,536 runs), where the parked head
+leaps 4,128, `+kerf`s 23,736, forks 5,160 (a pair half: the parked block re-pointed) and takes phase S
+16,512; the code of `[7 S R]` for 9 readers agrees with `+mink` on all 148,608 runs (28,336 values, 2,592
+of them at a forking compile).  No failure, so `SixHead` is not narrowed.  A proof must take the fork:
+`NextGC0` is asked at every entry-free goal, and a goal whose head half is a pair forks the head. -/
 abbrev ParkSix (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ParkHalf S Map lib (SixHead S Map lib)
