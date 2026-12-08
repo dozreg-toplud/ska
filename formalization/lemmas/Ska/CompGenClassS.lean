@@ -21,7 +21,7 @@ cons, `[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of its nomms, and `[7 p q]`
 with `p` of `consShape` or `q` without `%6`.  The closures of the cons, `%7`
 and `%6` are exact `Prop`s here (`Closed0Cons`, `Closed0N7`, `Closed0N6`);
 the induction is `frag0_all` (`CompGenFour0.lean`), and
-`doneGS_of_nextGC0` (a cons or `[0 a]` under `%done`); the contract is
+`doneGS_of_nextGC0` (a cons, `[0 a]` or a `%10` under `%done`); the contract is
 `contract_frag0_of6` (`CompGenFour0.lean`), and every hint-free, call-free
 nomm of the shape `shapeOK` is in the class with the formula that annotates
 it (`frag0_of_annot`, `CompGenAnnot0.lean`).
@@ -267,14 +267,6 @@ theorem doneGS_of_simple {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → P
   exact ⟨runOKGD_done_of_gen hg hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa,
     TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1, E1⟩
 
-/-- **A cons or `[0 a]` under `%done`** from `NextGC0` at `[don re]`. -/
-theorem doneGS_of_nextGC0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false :=
-  doneGS_of_simple (fun sup region g0 goal hg => by
-    obtain rfl := hg.done
-    exact runLC_done_next env sup hs region g0) H
-
 /-- **`[10 [a v] q]` under `%done` or `%pick` is its run under `%next
 (lazy-from-reg re)`** into the block of `+simple-next`. -/
 theorem runLC_n10_simple (env : CallEnv) (sup : Option Nomm) (a : Nat) (v q : Nomm) (region : List Nat)
@@ -292,6 +284,20 @@ theorem runLC_n10_simple (env : CallEnv) (sup : Option Nomm) (a : Nat) (v q : No
     simp only [CGoal.toL, runLC, bind_apply]
     rw [simpleNextL_pick]
     simp only [Option.bind_some, simpleNextL, pure_apply, simpleFin]
+
+/-- **A cons, the indirect call, `[0 a]` or (track B24) `[10 [a v] q]` under `%done`** from `NextGC0`
+at `[don re]` (`runLC_done_next`, `runLC_n10_simple`: the run under `%done` is the run under `%next
+(lazy-from-reg re)` into the block of `+simple-next`). -/
+theorem doneGS_of_nextGC0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax) ∨
+      ∃ a v q, nm = Nomm.n10 a v q)
+    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false :=
+  doneGS_of_simple (fun sup region g0 goal hg => by
+    rcases hs with hs | hs | hs | ⟨a, v, q, rfl⟩
+    · obtain rfl := hg.done; exact runLC_done_next env sup (Or.inl hs) region g0
+    · obtain rfl := hg.done; exact runLC_done_next env sup (Or.inr (Or.inl hs)) region g0
+    · obtain rfl := hg.done; exact runLC_done_next env sup (Or.inr (Or.inr hs)) region g0
+    · exact runLC_n10_simple env sup a v q region g0 goal hg) H
 
 end Comp
 end SkaModel
