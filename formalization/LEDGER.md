@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `~` ARGUMENTS ALLOWED AT THE ENTRY: THE POISON CERTIFICATE `PoisAnn` (track H5, 2026-12-09, continuation of H4,
+  `reports-2026-12-09/track-H5.md`; c4fea9af .. 2cf41569).  MAP: `NoPoison` fed only `Pure` in `einv_step`, read only at
+  real reads (`%mov` and a jump argument copy `~`; `ArgsOK` asks presence only); `InvA.ok.noNone` carries it to the
+  finish; `OptIn` and the optimizer never use it.  FINDING (EXECUTED, `checks/Glue/MonoLeavesPoisAnnCheck.lean`, 34 s):
+  the path-insensitive clause "a `~` parameter is unread before redefinition on every block path" is FALSE at H4's
+  `nm1` (blocks 31, 32 read the poisoned join parameter 22 under a re-test of the flag `brn 4`) and at all 786 nomms
+  where `+sect` threads (three nested-`%6` families, 792 nomms); the path-sensitive certificate `∃ W, PoisAnn c.blocks
+  W` (abstract states closed under feasible edges, `%brn` / `%brz` facts carried by jump arguments) holds at all of
+  them; the 346 keys, 7,920 `enumDX` nomms and 7 direct calls pass no `~`.  `Glue/Entry.lean`: `PoisAnn`, `EInv` over
+  it (track G's file generalized, old statements instances); `entryOK_ofK` takes `PoisAnn` (`poisAnn_of_noPoison`);
+  `EntryFacts.noPoison` -> `poisAnn`; one-argument fix in `Glue/SoftContractOpt.lean`.  `MonoEntry` asks `TrimBr`,
+  `ReadsIn` (C/M, EXECUTED) and `PoisAnn` at the finish (S, EXECUTED, open where `+sect` threads); `TopKerfA` stays
+  false at threading members until `noNone` leaves `BlocksOKA` / `InvA`.  Axioms [propext, Classical.choice, Quot.sound].
 - THE OLD `DirFragLabs` WAS FALSE AT HINTED `%6` TESTS; LABELS AT THEIR PLACES (track B17, 2026-12-09, continuation
   of B16, `reports-2026-12-09/track-B17.md`; 9be05ae7 .. 8e1e21f1).  At a `%6` whose test holds a direct call,
   `+past-fork` wraps each branch `[o laz]` in `[o [*sure ~ [o laz]~]]` (Hoon line 5753; the model matches), so `o`
