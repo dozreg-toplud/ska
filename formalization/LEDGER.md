@@ -1902,6 +1902,49 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `DFRunEnd` ASSEMBLED FROM `DFStepOpen` (track O51x, 2026-12-09, `reports-2026-12-09/track-O51x.md`; 858bedfb .. 2a904f17, on O51w's
+  commits).  New `Ska/DFEndRun.lean`: `dfRunEnd_of` (`DFRunEnd env snd nm` from ONE bundle `DFStepOpen` and `hacyc`: the blocks at the
+  run's end have a falling rank, `RG.rk`, C8's `DI` family), `kuStepsGS_DFG` (every field of `kuStepsGS_of` from a proved lemma; at `Nw
+  = true`, `Sm = false`, `Rq := fun _ => []`, `Rk := runLCS2`).  `DFStepOpen`: CALCULUS ASKS FALSE AS STATED NOW: `narrow` (every `NCR`
+  step a `NeuDF` step; `NC.addOps'` / `NC.emit'` admit any ops and blocks) and `forl` (60 of 118, O51w); OPEN: `sect`; RUN FACTS,
+  EXECUTED: `ent` (`hent`, a new inductive `EntStep` of 12 steps), `kerf`, `lazyShut`, `collapse` (`CandC`), `fork` (`hrc`, `hok`),
+  `join` (`JoinKid`), `tail`, `tailBond` (`TailRun`), `leaf` (`LeafRun`); `simple` (`SimpleRun`, executed at the 9,686 `%0 ax` leaves);
+  `hop` (argued, not executed).  FINDING: `dfG_hop` asked a hop body reading no register, false at every hop the run makes (the hint
+  epilogues `%hde tag toke`, `%hme b subV` read a fresh register): `dfG_emitTop`, `dfSide_emitTop`, `dfG_hop`, `dfSide_hop` relaxed to
+  bodies reading only orphans.  New `DFSide` parts for `past`, `pastIf`, `lazyBound`, `pastFork`, `leap`, `drop`.  Calculus asks
+  (report 7): a narrowing class on `same` (`neuDF_*` the witnesses), `+forl` + `+re` + the tail as one field in `kur_n3G` / `kur_n5G`,
+  `SixHist` carrying the family at both branch starts.  Axioms [propext, Classical.choice, Quot.sound].
+- SIX OF `CondFam`'S STEP FIELDS PROVED AT C11'S SWITCHES; `CondStepOpen` RESTATED (track U15, 2026-12-09, continuation of
+  U14, `reports-2026-12-09/track-U15.md`; 642c0197 .. 83b86810).  At `Ac = some condPd`, `Nr = true`: `same` / `sameS`
+  (`kuStepsIS_condFam` at `NCRh Hh m Op true`), `brn` at `%pick`, `hop`, `simpleNext` (instances of the new generic
+  `condFam_emit`: a block emitted under the top), `forl` at the collapse mark (`condFam_forl`); new `tw_elEs_noTree`,
+  `tw_treeEs_move`.  DESIGN FINDING: the product with `DI` (U14 7.4) cannot be the run's family (`RunCondAt`'s start gives
+  no `DI`, and `DI`'s bundle asks `DISectF`, built from `RunCondAt`): `CondFam` carries `DI`'s jump part itself (`rg`,
+  `jf`).  `CondStepOpen` extends `KUBinI` and lists the 22 unproved fields (`inc` new); `CondStepOpen.steps` adds the
+  proved ones.  ARGUED FALSE as quantified: `tail`, `inc` (both drop a `%next` goal's tree), `kerf` at a soft lazy block;
+  `hopJoin` probably.  Open: `fork` (`insertHop`), `sect` (`SixHist`), `pastFork`, `kerf` elsewhere, 14 not analysed.
+  `runCondAt_runKH` waits for C16's `kur_runH`.  Axioms [propext, Classical.choice, Quot.sound].
+- `NeedCoverImp` IS FALSE IN GENERAL; F2'S LINK AT THE LIVE FALLS THROUGH `ShapeOK` (track SR5, 2026-12-09, continuation of
+  SR4, `reports-2026-12-09/track-SR5.md`; 28705889 .. 4a5f9eb2).  New `Glue/NeedCoverMean.lean`: `not_needCoverImp_mean`
+  (`+run-shape` gives a `%mean` clue only the arm's need, `+mink` pushes the whole trap: crash traces differ; the compiled
+  code pushes `a(v)`, line 3054, by design) and `not_needCoverImp_fold` (`Annot.fold` drops a computation whose depth
+  depends on the subject; likewise `six0`, `six1`, `inline`, `memo`, `n8l`), both at a faithful nomm and table with no
+  drop.  New `Glue/NeedCoverLaze.lean` (`LzHolds`, the top bridge `lzHolds_of_may`, the laze operations), `Glue/NeedCoverRun.lean`
+  (`GoalRel`, `ShapeOK`, `needCoverImp_of_shapeOK`, `rebuildMink_of_shapeOK`, cases `n1`, `n0` at 0, `n7`).  F2 at the 5 live
+  falls: `f2Test` (M, executed) or `DropFree` + `CapeNorm` (both executable, executed at u4-8 / u5-41) + `∀ n, ShapeOK` (C,
+  OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
+  no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
+  `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- KIND 0 (`%call`) PROVED IN `softInv_k1` (track O49l, 2026-12-09, the O49 line resumed after O49k,
+  `reports-2026-12-09/track-O49l.md`; 9e30f89b .. d977b5de).  One proof over the kind: `SoftK1` widened to `kin ≤ 1`, new
+  `softPes_step` (`merge`, the re-emitted `plain`, `pes`); `softFreeF_agree` over a label predicate, `softClaim_of` over
+  special labels, `softInv_of_step` at an old definition at any label (generalized in place).  `SoftK1Facts`: new field `k0`
+  (`last` hops to `plain`, the old `plain` block, not a head), `gaps` one conjunct at kind 0 (no try register but `pro` live
+  at `out`), `ned` asked at kind 1 only (derived at kind 0); new `softEmit_kin`.  `DFStages` now asks: `softTry` at kind 2
+  only (the `%mean` step with tries; never exercised, [36]), `SoftK1Facts` at kinds 0 and 1 (EXECUTED [30], [33] every
+  field, [29], [22]), `PesOpen` (EXECUTED [26]).  Kind 2 not done (the flag is tested again at the re-emitted `epil`).
+  Guards K1Check 17 s, SoftCheck 55 s, EndCheck 48 s, FormCheck 50 s, BridgeCheck 9 s.  Axioms [propext, Classical.choice,
+  Quot.sound].
 - `ParkSix` GONE: THE LEAP RUNS PROVED UP TO THE COPY STEP; `RunG7` OVER A REGION PREFIX; `SixHead`'S TEST FIELD (track B32,
   2026-12-09, continuation of B31, `reports-2026-12-09/track-B32.md`, written by the coordinator; 57cf1758 .. c935b6e1).  `RunG7` takes a
   trailing `pre : List Nat := []` (`NextG7` the instance at `[]`, `KidG7` restated at `[rid]`); `SixHead` asks `NextGC0 lib N env P fc
