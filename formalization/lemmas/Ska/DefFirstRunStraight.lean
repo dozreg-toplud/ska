@@ -5,6 +5,8 @@ import lemmas.Ska.TotInvDefStraight
 import lemmas.Ska.StInvStraight
 import lemmas.Ska.CompUnproxyEntry
 import lemmas.Glue.StraightRen
+import lemmas.Ska.TotInvFinish
+import lemmas.Ska.RawInvCLKUJump
 
 /-!
 # `DefFirst` through `+to-straight` (track O49b, the stage `straight` of `DFStages`)
@@ -579,16 +581,88 @@ theorem defFirst_finPes [MapKeys Map] {ring : Bell → Option Noun} {pes : Optio
 section Finish
 variable {S : Type} [HoonSet S]
 
+/-- **The state facts of `+soft-done`'s loop** (track DF1; they were the fields `lab`, `jmp`, `ent`, `heads` of
+`SoftK1Facts` and the last clause of its `k0`): at the state `g` the loop reaches before the entry `(o, s)` of
+`tapS`'s list, labels and jumps are below `bo` (`RG` through the run, the quiet steps and the entries before:
+`rg_softDoneL`), the run's entry is below `bo` (`JFit` of the run's post, framed), and no later entry has its head
+at `last` or `plain` of `s` (the map's `SoftApart`, `SoftMapOK.coerce`; the keys of `tapS` are listed once). -/
+theorem softPre_facts {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
+    {nm : Nomm} {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Comp.Gen Map}
+    {u : Unit} {g3 : GenSf Map} {pre rest : List (Nat × SoftCall)} {o : Nat} {s : SoftCall} {g : Comp.Gen Map}
+    (hT : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (h1 : runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1))
+    (h2 : (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2))
+    (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3))
+    (hl : tapS g3.soft = pre ++ (o, s) :: rest)
+    (hp : (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g)) :
+    LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧ ∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain := by
+  have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  obtain ⟨R2, F2, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
+  obtain ⟨R3, F3⟩ := rg_quiet (T := fun _ => True) R2 ((qs_coerceLazyLS nedF less _ _).q _ _ _ h3)
+  have H2 : SoftMapOK (⟨g2, g1.soft⟩ : GenSf Map).g (⟨g2, g1.soft⟩ : GenSf Map).soft :=
+    P.soft.ok.quiet P.rg ((kdl_qm_needOrd ord).q _ _ _ h2)
+  have H3 := SoftMapOK.coerce h3 R2 H2
+  obtain ⟨hE, hP⟩ := softList_of_map hT (hN _) H3
+  rw [hl] at hE hP
+  obtain ⟨Rg, Fg⟩ := rg_softDoneL pre R3 (fun p hp => hE p (List.mem_append_left _ hp)) (List.pairwise_append.mp hP).1 hp
+  refine ⟨Rg.lab, fun k b j hb hj => Rg.rk.2.2 k b hb j (mem_finJumps_of_getJmps hj),
+    (((P.jf.fr F2).fr F3).fr Fg).2.1, fun c hc => ?_⟩
+  have hn := hN g3.soft
+  rw [hl, List.map_append, List.map_cons] at hn
+  have hno : o ∉ rest.map Prod.fst := (List.nodup_cons.mp (List.nodup_append.mp hn).2.1).1
+  have hne : c.1 ≠ o := fun e => hno (e ▸ List.mem_map_of_mem hc)
+  have hc' : c ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hc)
+  have ho' : (o, s) ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ List.mem_cons_self
+  have A := H3.2 c.1 c.2 o s (hT _ c hc') (hT _ _ ho') hne c.2.head (Or.inl rfl)
+  exact ⟨A.2, A.1⟩
+
+/-- **`PesOpen` at the state handed to `finPes` is a theorem** (track DF1; it was the field `pes` of `DFStages`):
+the potential over `keyDK` there (`gxd_finStages`, from the count of `+soft-done`, `SoftDoneCnt`, and `BakeRegs`)
+says that no defined register is a key of `cond` (so a register defined modulo `unproxy` is defined), every
+definition is below `re`, and no register of the residual need is defined; `LabLt` and `JmpLt` are `RG`'s there
+(`SoftDoneSt` and the quiet steps, as `runLFSt_of_softDone`). -/
+theorem pesOpen_finStages [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {nex : NextL S} {g1 : GenSf Map} {nedF : Need}
+    {g2 : Comp.Gen Map} {g3 : GenSf Map} {g3' g4 : Comp.Gen Map}
+    (hS : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less)
+    (hC : SoftDoneCnt (S := S) env snd tapS nm ord less) (hB : BakeRegs bake)
+    (hs : FinStages env snd tapS nm ord less bake nex g1 nedF g2 g3 g3' g4) : PesOpen (bake nedF).1 g4 := by
+  have G := gxd_finStages hC hB hs
+  obtain ⟨K, -⟩ := keyDefFree_of_gxd G
+  obtain ⟨-, dlt, nd⟩ := du_of_gxd (gxd_defD_keyList G)
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hs
+  have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
+    ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
+  obtain ⟨R2, F2, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
+  obtain ⟨R3, F3⟩ := rg_quiet (T := fun _ => True) R2 ((qs_coerceLazyLS nedF less _ _).q _ _ _ h3)
+  obtain ⟨R3', F3'⟩ := hS nex g1 nedF g2 () g3 g3' h1 h2 h3 h4 R3
+  obtain ⟨R4, F4, -, -⟩ := rg_qm (T := fun _ => True) (QM.addOps' _ _) R3' h5
+  have hraw : ∀ y, Defd (unpM g4) y → Defd g4.blocks y := fun y hy => by
+    obtain ⟨d, hd, hD⟩ := defd_unpM_back hy
+    rw [← hd, unproxy_defd K hD]; exact hD
+  exact ⟨fun y hy hd => nd y (List.mem_append_left _ ((mem_flatten _ y).mpr hy)) (hraw y hd), fun y hy => dlt y (hraw y hy),
+    R4.lab, fun k b j hb hj => R4.rk.2.2 k b hb j (mem_finJumps_of_getJmps hj)⟩
+
 /-- **`DefFirst` of the n-ary soft straight from the run's end and the stage facts**: the run,
 `+coerce-lazy`, `+soft-done`, the baked immediates (`noDefLive_unpM_addOps`), `+coerce-soft` at a
-pessimized need, and `+to-straight` (`defFirst_finPes`, with `RawSt` from `RunLFSt`). -/
+pessimized need, and `+to-straight` (`defFirst_finPes`, with `RawSt` from `RunLFSt`).  Track DF1: `tapS` lists
+each key once (`hN`), so `RunLFSt` is `runLFSt_of_softDone` at `softDoneSt_of_end`; `PesOpen` is
+`pesOpen_finStages` from the count `SoftCntSt` (`softDoneCnt_of`), and the state facts of `softInv_k1` are
+`softPre_facts`. -/
 theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
     {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)} {c : Straight Map}
     (hR : DFRunEnd (S := S) (Map := Map) env snd nm) (H : DFStages (S := S) env snd tapS nm ord less bake pes)
-    (hS : RunLFSt (S := S) (Map := Map) env snd tapS nm ord less bake pes)
-    (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v) (hB : BakeRegs bake)
+    (hC : SoftCntSt (S := S) (Map := Map) env snd nm ord less)
+    (hT : ∀ m k v, (k, v) ∈ tapS m ↔ HoonMap.get m k = some v) (hN : ∀ m, ((tapS m).map Prod.fst).Nodup)
+    (hB : BakeRegs bake)
     (h : finishLFCS2 (S := S) env snd tapS nm ord less bake pes = some c) : DefFirst c.blocks := by
+  have hT' : ∀ m x, x ∈ tapS m → HoonMap.get m x.1 = some x.2 := fun m x hx => (hT m x.1 x.2).mp hx
+  have hSt : SoftDoneSt (S := S) (Map := Map) env snd tapS nm ord less := softDoneSt_of_end hT' hN
+  have hS : RunLFSt (S := S) (Map := Map) env snd tapS nm ord less bake pes := runLFSt_of_softDone hSt
+  have hCn : SoftDoneCnt (S := S) env snd tapS nm ord less := softDoneCnt_of hT' hN hC
   unfold finishLFCS2 at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
   dsimp only at h
@@ -603,12 +677,13 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
   obtain ⟨C, eC, lC⟩ := dfStages_coerce h1 h2 h3 (hR nex g1 h1)
   have D := softDone_inv hT h4 C (fun pre o s rest g g' x hl hp he ht I => by
     obtain ⟨T1, T2⟩ := H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht I
+    obtain ⟨Fl, Fj, Fe, Fh⟩ := softPre_facts hT' hN h1 h2 h3 hl hp
     by_cases hk : SoftK1 s g
-    · exact softInv_k1 I he hk (T2 hk)
+    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe Fh
     · exact T1 hk)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
   refine defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
-    (dfPes_of env.ring pes (pesStart_of D h5 (imms_reads _) (H.pes nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
+    (dfPes_of env.ring pes (pesStart_of D h5 (imms_reads _) (pesOpen_finStages hSt hCn hB ⟨h1, h2, h3, h4, h5⟩)
       (bake_need hB dF).1 (fun y hy => ?_) (fun y hy => ?_)) N)
   · -- the need's registers: fresh at `g2`, below `re` from then on
     have := (mF y ((bake_need hB dF).2 y hy)).2
@@ -622,15 +697,17 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     rw [kc_softDone softEmit (fun o s => kc_softEmit o s) tapS g3 g3' h4, eC]
     exact (hR nex g1 h1).unp y (Or.inl (mF y ((bake_need hB dF).2 y hy)).1)
 
-/-- **On treaps** (`+tap:by` as `tapS`): `RunLFSt` is a theorem (`runLFSt_treap`, track O18). -/
+/-- **On treaps** (`+tap:by` as `tapS`: the entries of the map, each key once).  Track DF1: `SoftCntSt` (a theorem
+where the glue uses this, `softCntSt_of`) gives `PesOpen`. -/
 theorem defFirst_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
     {less : Cape} {bake : Need → Need × List (Nat × Noun)} {pes : Option (Bell × NeedOrd)}
     {c : Straight (Compiler.TreapMap Hoon.mugF)}
     (hR : DFRunEnd (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm)
     (H : DFStages (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd Compiler.TreapMap.tap nm ord less bake pes)
+    (hC : SoftCntSt (S := S) (Map := Compiler.TreapMap Hoon.mugF) env snd nm ord less)
     (hB : BakeRegs bake)
     (h : finishLFCS2 (S := S) env snd Compiler.TreapMap.tap nm ord less bake pes = some c) : DefFirst c.blocks :=
-  defFirst_finishLFCS2_of hR H runLFSt_treap (fun m k v => Compiler.TreapMap.mem_tap m k v) hB h
+  defFirst_finishLFCS2_of hR H hC (fun m k v => Compiler.TreapMap.mem_tap m k v) (fun m => tap_keys_nodup m) hB h
 
 end Finish
 
@@ -667,6 +744,9 @@ end Finish
 #check @defFirst_toStraightF
 #check @jmpPos_of_rawSt
 #check @defFirst_finPes
+#check @softPre_facts
+#check @pesOpen_finStages
+#print axioms pesOpen_finStages
 #check @defFirst_finishLFCS2_of
 #check @defFirst_finishLFCS2_treap
 #print axioms defFirst_finishLFCS2_treap

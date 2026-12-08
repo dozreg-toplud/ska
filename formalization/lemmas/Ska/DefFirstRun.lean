@@ -729,13 +729,12 @@ needs none of it), the three gaps of the region (`SoftGaps`, [29]), the tops' so
 0 the old `plain`, which `last` hops to, reads them); `sese` the structural facts of the
 entries after it at `g'`.  (track O49l; EXECUTED, `checks/Ska/DefFirstRunK1Check.lean` [33]) At kind 0:
 `k0` `last` hops to `plain`, `plain` is the call `+soft-emit` re-emits (into `pro`, hopping to `out`),
-it is not the head and no later entry has its head there; and in `gaps`, no try register but `u pro`
-is live at `out` in the virtual form (the fail block's call joins `plain`'s at `merge`, then `out`). -/
+it is not the head; and in `gaps`, no try register but `u pro`
+is live at `out` in the virtual form (the fail block's call joins `plain`'s at `merge`, then `out`).
+Track DF1: `lab`, `jmp`, `ent`, `heads` and "no later entry has its head at `plain`" LEFT this record: they are
+theorems at every state of `+soft-done`'s loop (`softPre_facts`, `DefFirstRunStraight.lean`: `RG` through the loop,
+the run's entry by `JFit`, the heads by the map's `SoftApart`), and `softInv_k1` takes them as hypotheses. -/
 structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall)) (g g' : Comp.Gen Map) : Prop where
-  lab : LabLt g
-  jmp : JmpLt g
-  ent : e < g.bo
-  heads : ∀ c ∈ rest, c.2.head ≠ s.last
   gaps : ∀ opsC topsC g1, (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
     CM Map (List Pole × List (Nat × Nat × Need))) g = some ((opsC, topsC), g1) →
     softFreeF g.blocks s.last (softDfn topsC) (softFuel g.blocks) [o] [] = some true →
@@ -751,7 +750,7 @@ structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall))
   sese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2
   k0 : s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧
     HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro],
-      Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain ∧ ∀ c ∈ rest, c.2.head ≠ s.plain
+      Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain
 
 /-- **The stage facts of the finish** (OPEN), along the states of `finishLFCS2` (`e` the run's
 entry, `nedF` the input need), on the blocks read modulo `unproxy`:
@@ -772,7 +771,10 @@ entry, `nedF` the input need), on the blocks read modulo `unproxy`:
   `dfPes_of` (`DefFirstRunPes.lean`) gives from them that `+coerce-soft` keeps `NoDefLive` (`DFPes`;
   nothing at `~`).
 `+to-straight` is a theorem (`defFirst_finPes`, `DefFirstRunStraight.lean`, track O49b), and so is
-the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c). -/
+the stage `+coerce-lazy` from `DFCoEnd` (`dfStages_coerce`, `DefFirstRunCoerce.lean`, track O49c).
+Track DF1: the field `pes` LEFT this record: `PesOpen` at `g4` is a theorem (`pesOpen_finStages`,
+`DefFirstRunStraight.lean`) from the count of `+soft-done` (`SoftDoneCnt`: `GXD keyDK` at `g4`, `gxd_finStages`, so
+no defined register is a key and none is a register of the residual need) and `RG` there (`SoftDoneSt`). -/
 structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
     (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) : Prop where
@@ -785,16 +787,32 @@ structure DFStages (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tapS : Map
     (softEmit o s : CM Map Unit) g = some (x, g') → SoftTries s g →
     SoftInv nex.th.there ((o, s) :: rest) g →
     (¬ SoftK1 s g → SoftInv nex.th.there rest g') ∧ (SoftK1 s g → SoftK1Facts nex.th.there o s rest g g')
-  pes : ∀ (nex : NextL S) (g1 : GenSf Map) nedF g2 u g3 g3' u' g4,
-    runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0) = some (nex, g1) →
-    (needOrdAllocRegs ord : CM Map Need) g1.g = some (nedF, g2) →
-    coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3) →
-    Comp.softDone softEmit tapS g3 = some g3' →
-    addOps nex.th.there ((bake nedF).2.map fun (r, v) => Pole.imm v r) g3' = some (u', g4) →
-    PesOpen (bake nedF).1 g4
+
+/-- A register defined modulo `unproxy` is the image of one defined in the blocks as they are. -/
+theorem defd_unpM_back {g : Comp.Gen Map} {r : Nat} (h : Defd (unpM g) r) :
+    ∃ y, unproxy g.cond y = r ∧ Defd g.blocks y := by
+  obtain ⟨⟨o, i⟩, hd⟩ := h
+  cases i with
+  | none =>
+    obtain ⟨b, hb, hr⟩ := hd
+    rw [unpM, get_mapVals] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    simp only [renBlob, List.mem_map] at hr
+    obtain ⟨y, hy, rfl⟩ := hr
+    exact ⟨y, rfl, ⟨(o, Option.none), b0, hb0, hy⟩⟩
+  | some i =>
+    obtain ⟨b, op, hb, hop, hr⟩ := hd
+    rw [unpM, get_mapVals] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+    simp only [renBlob, List.getElem?_map, Option.map_eq_some_iff] at hop
+    obtain ⟨op0, hop0, rfl⟩ := hop
+    rw [dst_ren, Option.map_eq_some_iff] at hr
+    obtain ⟨y, hy, rfl⟩ := hr
+    exact ⟨y, rfl, ⟨(o, some i), b0, op0, hb0, hop0, hy⟩⟩
 
 end Fin
 
+#check @defd_unpM_back
 #check @noDefLive_prep_at
 #check @opsRF_reads
 #check @noDefLive_addOps
