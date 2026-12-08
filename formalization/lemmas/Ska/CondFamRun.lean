@@ -64,17 +64,12 @@ dropped goal's registers.
 Track CU5: the bundle is at the calculus' switch `Cs = true` (CALC-COL) and at no collapse mark (`Ac = none`): the
 fields `collapse` and `inc` are gone, the composites `colForl` and `colInc` (the collapse that answered a register with
 the step that defines it, from the family at the collapse's start) stand in their place, OPEN; `forl` no longer reads
-`tail`.  TEN are left: `tail`, `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`. -/
+`tail`.  `tail` is PROVED and gone: the calculus asks it, at `Cs = true`, only at a block that defines every register
+of the dropped goal's tree (`KUBinI`'s switch `Tn`; each site of `%next` proves it: the block's op defines the goal's
+register, or the collapse answered no register and the tree has none), and the family keeps such a step
+(`condFam_tail`: a `cond` entry that the dropped goal's register defined is defined at the new block).  NINE are
+left: `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`. -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
-  /-- `KUBinI.tail` (track CU3: the bundle no longer extends `KUBinI`, whose `past` and `copy` are proved): FALSE
-  as quantified (it drops `G`'s tree, U14 7.3). -/
-  tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S))
-    (γ : List Nat) (Gs : List (GEl S (List Nat))) (ri : List Nat), BlobOk true b Option.none Option.none →
-    (∀ j ∈ getJmps b.fin, NoA j) →
-    KeepI GenSf.g (CondFam g0 rid laz0 ((G, R, γ) :: Gs))
-      (fun s => OkSel Option.none s.g b.body (TailJ G b s.g ∧ TailR sur rs ri s.g)) ri
-      (liftS (emit b : CM Map Nat)) noD (fun _ => [])
-      (fun o => CondFam g0 rid laz0 ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
     (γ : List Nat) (Gs : List (GEl S (List Nat))),
     ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) → GoalJ NoA goal →
@@ -134,7 +129,8 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
       (Nr := true) (Ns := true) (Cs := true) where
-  toKUBinI := ⟨condFam_past, condFam_copy, h.tail⟩
+  toKUBinI := ⟨condFam_past, condFam_copy,
+    fun b sur rs G R γ Gs ri hb hj hd => condFam_tail b sur rs G R γ Gs ri hb hj (hd rfl)⟩
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
   forl _ _ _ _ _ _ _ _ _ _ _ _ _ := trivial
   colForl := h.colForl

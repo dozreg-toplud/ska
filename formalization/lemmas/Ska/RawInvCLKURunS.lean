@@ -382,16 +382,27 @@ theorem collapseLazyAtomLS_forlAt {nex : NextL S} {s s' : GenSf Map} {x : Option
     obtain ⟨rfl, rfl⟩ := e
     cases hp
     exact fin _ ((qs_walkLazyS (fun o s => qs_collapseGateS _ _ _ _) _ _).q _ _ _ e5)
+/-- A tree with no need holds no register (track CU5). -/
+theorem sarR_noneEq {l : Lazy S} (h : noneEquivalentL l = true) : sarR l = [] := by
+  refine List.eq_nil_iff_forall_not_mem.mpr fun y hy => ?_
+  unfold sarR at hy
+  rcases List.mem_append.mp hy with hy | hy
+  · rw [(noneEq_sure h).1] at hy; exact absurd hy (by simp [flattenNeed])
+  · unfold regsL at hy
+    obtain ⟨e, he, hm⟩ := List.mem_flatMap.mp hy
+    rw [(noneEq_sure (noneEq_entries l h e he)).1] at hm; exact absurd hm (by simp [flattenNeed])
+
 /-- **`+collapse-lazy-atom` answering nothing keeps the state** (track CU5, CALC-COL): it answers `~` only at a tree
-with no need, before any write. -/
+with no need (so with no register: the second half, for the narrowed `tail`), before any write. -/
 theorem collapseLazyAtomLS_none {nex : NextL S} {s s' : GenSf Map}
-    (e : collapseLazyAtomLS (Map := Map) nex s = some (Option.none, s')) : s' = s := by
+    (e : collapseLazyAtomLS (Map := Map) nex s = some (Option.none, s')) : s' = s ∧ sarR nex.laz = [] := by
   unfold collapseLazyAtomLS at e
   split at e
   · simp at e
   split at e
-  · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
-    exact e.2.symm
+  · rename_i hn
+    simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+    exact ⟨e.2.symm, sarR_noneEq hn⟩
   obtain ⟨ned, s1, e1, e⟩ := stateT_bind_some e
   obtain ⟨⟨r, o⟩, s2, e2, e⟩ := stateT_bind_some e
   obtain ⟨s3, s4, e3, e⟩ := stateT_bind_some e
@@ -1310,7 +1321,7 @@ structure KUStepsG {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Hoo
     (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none) (Ns : Bool := false)
     (Pm : Option (Γ → Γ) := none) (Tp : Option (Γ → Prop) := none) (Fk : Bool := false) (Cs : Bool := false)
     (Oh : Option (Γ → List Nat → Γ) := none) : Prop
-    extends KUBinI S Map π lf I NoA Hh Sm Op Ok where
+    extends KUBinI S Map π lf I NoA Hh Sm Op Ok Cs where
   same : ∀ Gs : List (GEl S Γ), KUStepsI S Map π lf (I Gs) (fun _ m => NCRh Hh m Op Nr Ok Ns) False
   /-- Track C9c: `+forl` on the top goal, at the label `+collapse-lazy-atom` returned (`ForlAt`: the goal's
   target or a block with no parameter).  Track CU1 (O51x 7.2): ONE step with the test's register and the test's block
@@ -1691,7 +1702,8 @@ theorem KUStepsG.prolI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : 
     {I : List (GEl S Γ) → σ → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hh : Bool} {Pd : Option (Γ → Nat → Γ)}
     {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh))
     (op : Pole) (t : Jmp) (sur : Nat → Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat)
-    (he : HintEpil op) (hn : NoA t) (hb : Hg = none → BlobOk Hh ⟨[], [hintPush op], Termin.hop t⟩ Option.none Op) :
+    (he : HintEpil op) (hn : NoA t) (hb : Hg = none → BlobOk Hh ⟨[], [hintPush op], Termin.hop t⟩ Option.none Op)
+    (hg : Cs = true → sarG G = []) :
     KeepI π (I ((G, R, hgG Hg γ op) :: Gs))
       (fun s => TailJ G ⟨[], [hintPush op], Termin.hop t⟩ (π s) ∧ TailR sur (fun _ => []) ri (π s)) ri
       (lf (emit ⟨[], [hintPush op], Termin.hop t⟩ : CM Map Nat)) noD (fun _ => [])
@@ -1700,7 +1712,7 @@ theorem KUStepsG.prolI {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : 
   | none =>
     have hj : ∀ j ∈ getJmps (Termin.hop t), NoA j := fun j hj => by
       simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hn
-    exact Kg.tail _ sur (fun _ => []) G R γ Gs ri (hb rfl) hj
+    exact Kg.tail _ sur (fun _ => []) G R γ Gs ri (hb rfl) hj (tailDefs_nil hg)
   | some h => exact Kg.prol op t sur G R γ Gs ri he hn
 
 /-- **`%4`'s increment block after `+collapse-lazy-atom`** (track C11): from the ghost `acG Ac γ a` the collapse left
@@ -1711,7 +1723,7 @@ theorem KUStepsG.incK {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : �
     {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)}
     (Kg : KUStepsG S Map π lf I Ck Hh Pd Sm Op Hg Ac Nr (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh)) (a : Option (Nat × Nat)) (arg pro o : Nat) (G : CGoalL S)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (ri : List Nat) (ha : ∀ p, a = some p → p = (pro, o))
-    (hb : BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op) :
+    (hb : BlobOk Hh ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ Option.none Op) (hg : Cs = true → sarG G = []) :
     KeepI π (I ((G, R, acG Ac γ a) :: Gs))
       (fun s => TailJ G ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (π s) ∧ TailR (fun _ => (lazyReg arg : Sure S)) (fun _ => []) ri (π s)) ri
       (lf (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ : CM Map Nat)) noD (fun _ => [])
@@ -1719,11 +1731,11 @@ theorem KUStepsG.incK {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : �
   have hj : ∀ j ∈ getJmps (Termin.hop (jmp0 o)), NoA j := fun j hj => by
     simp only [getJmps, List.mem_singleton] at hj; subst hj; rfl
   cases a with
-  | none => rw [acG_none]; exact Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj
+  | none => rw [acG_none]; exact Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj (tailDefs_nil hg)
   | some p =>
     obtain rfl := ha p rfl
     cases Ac with
-    | none => exact Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj
+    | none => exact Kg.tail _ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb hj (tailDefs_nil hg)
     | some f => exact Kg.inc arg pro o G R γ Gs ri hb
 
 /-- **The fork path's tail** (track C9w): `brn` at a ghost law, `tail` at the default.  Track C11: at the `%pick`
@@ -1731,13 +1743,14 @@ goal `+sect` made at `Nr = true` (`hG`: `brn` asks no other there). -/
 theorem KUStepsGS.brnK {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Hh : Bool} {Pd : Option (Γ → Nat → Γ)} {Sm : Bool} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Cs : Bool} {Oh : Option (Γ → List Nat → Γ)} {Dl : Option (Comp.Gen Map → Nat → Nat)} (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw Hh Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Cs := Cs) (Oh := Oh)) (b : Blob) (rc : Nat)
     (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hb : BlobOk Hh b Option.none Op) (hj : ∀ j ∈ getJmps b.fin, NoA j)
-    (hG : Nr = true → ∃ y n, G = CGoalL.pick y n := by intro h; cases h) :
+    (hG : Nr = true → ∃ y n, G = CGoalL.pick y n := by intro h; cases h)
+    (hg : Cs = true → sarG G = [] := by exact fun _ => rfl) :
     KeepI GenSf.g (IG ((G, R, pdG Pd γ rc) :: Gs))
       (fun s => TailJ G b s.g ∧ TailR (fun _ => (⟨Need.this rc, HoonSet.empty⟩ : Sure S)) (fun _ => []) [rc] s.g) [rc]
       (liftS (emit b : CM Map Nat)) noD (fun _ => [])
       (fun o => IG ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o), R, γ) :: Gs)) := by
   cases Pd with
-  | none => exact Kg.tail b _ (fun _ => []) G R γ Gs [rc] hb hj
+  | none => exact Kg.tail b _ (fun _ => []) G R γ Gs [rc] hb hj (tailDefs_nil hg)
   | some f =>
     cases Nr with
     | false => exact Kg.brn b rc G R γ Gs hb hj
@@ -1808,7 +1821,7 @@ theorem KUStepsI.bin {Γ : Type} (Ki : KUStepsI S Map π lf J) {D : Comp.Gen Map
     KUBinI (Γ := Γ) S Map π lf (fun _ => J) NoA :=
   ⟨fun cod nex nom region _ _ _ hj => Ki.neutral (nc_pastL cod nex nom region hj) (kur_rbP (kur_pastL St cod nex nom region)),
     fun first second _ _ _ hj => Ki.neutral (nc_copyL first second hj) (kur_rbP (kur_copyL St first second)),
-    fun b sur rs G _ _ _ ri hb hj => Ki.neutral (P := fun g => TailJ G b g ∧ TailR sur rs ri g) (NC.emit' hb hj)
+    fun b sur rs G _ _ _ ri hb hj _ => Ki.neutral (P := fun g => TailJ G b g ∧ TailR sur rs ri g) (NC.emit' hb hj)
       fun g x g' _ e => rb_emit b g x g' e⟩
 
 /-- **A lifted step that grows `re` and `bo` and makes no parameter** (over any lift; `RBS` at `liftS`). -/
@@ -2895,6 +2908,7 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @ColForlAt
 #check @ColIncAt
 #check @incO
+#check @sarR_noneEq
 #check @collapseLazyAtomLS_none
 #check @ohG
 #check @OhOn

@@ -264,7 +264,7 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
     KUStepsGS S Map (fun Gs s => A s ∨ IG Gs s) Rq Ck Hr Rk false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Cs := Cs) where
   past cod nex nom region R γ Gs hj := keepI_or (Ka.past cod nex nom region R γ Gs hj) (Kg.past cod nex nom region R γ Gs hj)
   copy first second R γ Gs hj := keepI_or (Ka.copy first second R γ Gs hj) (Kg.copy first second R γ Gs hj)
-  tail b sur rs G R γ Gs ri hb hj := keepI_or (Ka.tail b sur rs G R γ Gs ri hb.par hj) (Kg.tail b sur rs G R γ Gs ri hb hj)
+  tail b sur rs G R γ Gs ri hb hj hd := keepI_or (Ka.tail b sur rs G R γ Gs ri hb.par hj nofun) (Kg.tail b sur rs G R γ Gs ri hb hj hd)
   same Gs := ⟨fun hc hr => keepI_or ((Ka.same Gs).neutral hc.ncr hr) ((Kg.same Gs).neutral hc hr), fun h => h.elim⟩
   forl r o reg tst rs laz th R γ Gs ri hth ht := by
     cases Cs with
@@ -332,11 +332,11 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   epil := HgOn.map Kg.epil fun h op laz th R γ Gs he hth =>
     keepI_or (Ka.hop ⟨[], [op], Termin.hop th⟩ laz th R γ Gs rfl (by nc_jmps) rfl) (h op laz th R γ Gs he hth)
   prol := HgOn.map Kg.prol fun h op t sur G R γ Gs ri he ht =>
-    keepI_or (Ka.tail ⟨[], [hintPush op], Termin.hop t⟩ sur (fun _ => []) G R γ Gs ri rfl (by nc_jmps))
+    keepI_or (Ka.tail ⟨[], [hintPush op], Termin.hop t⟩ sur (fun _ => []) G R γ Gs ri rfl (by nc_jmps) nofun)
       (h op t sur G R γ Gs ri he ht)
   inc := PdOn.map Kg.inc fun h arg pro o G R γ Gs ri hb =>
     keepI_or (Ka.tail ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (fun _ => lazyReg arg) (fun _ => []) G R γ Gs ri hb.par
-      (by nc_jmps)) (h arg pro o G R γ Gs ri hb)
+      (by nc_jmps) nofun) (h arg pro o G R γ Gs ri hb)
   sameS Gs :=
     { toKUStepsI := ⟨fun hc hr => keepI_or ((Ka.sameS Gs).neutral hc.ncr hr) ((Kg.sameS Gs).neutral hc hr), fun h => h.elim⟩,
       ask := fun h => h.elim,
@@ -387,15 +387,18 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   leap laz rest q r bys th R γ Gs s hl i :=
     i.imp (Ka.leap laz rest q r bys th R γ Gs s hl) (Kg.leap laz rest q r bys th R γ Gs s hl)
   drop laz th R γ Gs s hn i := i.imp (Ka.drop laz th R γ Gs s hn) (Kg.drop laz th R γ Gs s hn)
-  brn := pdOn_of (by
-    cases Nr with
-    | false =>
-      exact fun b rc G R γ Gs hb hj =>
-        keepI_or (Ka.tail b _ (fun _ => []) G R γ Gs [rc] hb.par hj) (Kg.brnK b rc G R γ Gs hb hj)
-    | true =>
-      exact fun b rc y n R γ Gs hb hj =>
-        keepI_or (Ka.tail b _ (fun _ => []) (CGoalL.pick y n) R γ Gs [rc] hb.par hj)
-          (Kg.brnK b rc (CGoalL.pick y n) R γ Gs hb hj fun _ => ⟨y, n, rfl⟩))
+  brn := by
+    cases Pd with
+    | none => exact trivial
+    | some f =>
+      cases Nr with
+      | false =>
+        exact fun b rc G R γ Gs hb hj =>
+          keepI_or (Ka.tail b _ (fun _ => []) G R γ Gs [rc] hb.par hj nofun) (Kg.brn b rc G R γ Gs hb hj)
+      | true =>
+        exact fun b rc y n R γ Gs hb hj =>
+          keepI_or (Ka.tail b _ (fun _ => []) (CGoalL.pick y n) R γ Gs [rc] hb.par hj nofun)
+            (Kg.brn b rc y n R γ Gs hb hj)
   prolBond := by
     cases Hg with
     | none => trivial
@@ -455,7 +458,7 @@ theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List
     KUStepsG S Map id (fun m => m) (fun Gs g => IG Gs (GenSf.ofGen g)) Ck Hh Pd Sm Op Hg Ac Nr Ok Ns (Cs := Cs) where
   past cod nex nom region R γ Gs hj := keepI_ofLiftS (Kg.past cod nex nom region R γ Gs hj)
   copy first second R γ Gs hj := keepI_ofLiftS (Kg.copy first second R γ Gs hj)
-  tail b sur rs G R γ Gs ri hb hj := keepI_ofLiftS (Kg.tail b sur rs G R γ Gs ri hb hj)
+  tail b sur rs G R γ Gs ri hb hj hd := keepI_ofLiftS (Kg.tail b sur rs G R γ Gs ri hb hj hd)
   same Gs := ⟨fun hc hr => keepI_ofLiftS ((Kg.same Gs).neutral hc hr), fun h => h.elim⟩
   forl r o reg tst rs laz th R γ Gs ri hth ht := by
     cases Cs with
@@ -531,7 +534,8 @@ theorem kur_collapseForl (Kg : KUStepsGS S Map IG (fun _ => []) Ck Hr Rk false t
     (Dx : DAx (Map := Map) D) (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (E : List Nat) :
     kurT id (fun g => IG ((nex.goal, R, γ) :: Gs) (GenSf.ofGen g)) (fun g => LL nex.laz g) (sarR nex.laz ++ E)
       (collapseLazyAtomL nex : CM Map (Option (Nat × Nat)))
-      (fun x g => ∀ p, x = some p → ForlAt p.2 nex.th g) (fun x => (x.elim [] fun p => [p.1]) ++ E) D (fun _ => [])
+      (fun x g => (∀ p, x = some p → ForlAt p.2 nex.th g) ∧ (x = Option.none → sarR nex.laz = []))
+      (fun x => (x.elim [] fun p => [p.1]) ++ E) D (fun _ => [])
       (ColJ Cs id (fun _ => []) D (fun Gs g => IG Gs (GenSf.ofGen g)) (collapseLazyAtomL (Map := Map)) Ac nex R γ Gs E) := by
   intro g x g' p e
   have es : collapseLazyAtomLS nex (GenSf.ofGen g) = some (x, GenSf.ofGen g') :=

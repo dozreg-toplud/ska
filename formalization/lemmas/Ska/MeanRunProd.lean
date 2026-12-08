@@ -156,7 +156,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
     (keepI_ofGXl fun s x s' p e i gx _ => ⟨⟨mi_copy first second R γ Gs hj s x s' e i.2.1.1
       (os_hCopy first [second] R γ Gs s i.2.1.2) ⟨p.1.1, p.2.1⟩,
       os_copy first second R γ Gs hj ⟨p.1.1, p.2.1⟩ s x s' e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
-  tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj)
+  tail b sur rs G R γ Gs ri hb hj hd := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj hd)
     fun s o s' _ e i _ _ => ⟨mo_tail b sur rs G R γ Gs s o s' e i.2.1.1 i.2.1.2, bondAll_lift e i.2.2⟩
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (KUStepsIS.and (mo_same Gs) (bondAll_same Gs))).toKUStepsI
   forl r o reg tst rs laz th R γ Gs ri hn ht := keepI_and (Kd.forl r o reg tst rs laz th R γ Gs ri hn ht)

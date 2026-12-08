@@ -52,7 +52,7 @@ theorem gFam_nonEmpty {Γ : Type} : GFam (S := S) (Γ := Γ) (NonEmptyG (Map := 
 theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (Map := Map)) where
   past _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   copy _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  tail _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
+  tail _ _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   same _ := ⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩
   sameS _ := ⟨⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩, fun _ _ _ _ _ _ _ i _ => i,
     fun _ _ _ _ _ i => i, fun _ _ _ _ _ _ _ _ i => i, softPot_nil⟩
@@ -301,7 +301,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     KUStepsGS S Map DI Rq Ck True Rk Nw true Pd Sm Op Hg (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Oh := Oh) where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
-  tail b sur rs G R γ Gs ri hb hj := keepI_ofGXl fun s x s' p e i gx =>
+  tail b sur rs G R γ Gs ri hb hj _ := keepI_ofGXl fun s x s' p e i gx =>
     htail b sur rs G R γ Gs hb hj s x s' p.1 (fun o q hq => (p.2 o q hq).elim (gx.2 q) id) e i
   same Gs := ((hsame Gs).weak hC id).toKUStepsI
   sameS Gs := (hsame Gs).weak hC id
