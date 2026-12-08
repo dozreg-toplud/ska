@@ -309,7 +309,183 @@ theorem fw_sureLoop {L : Nat} (o : Nat) :
         exact fw_sureLoop o (some (r, 3)) t tt Pr e2 W1 (fun x hx => hN x (Or.inr (Or.inr hx))) (hr2 3)
           (fun y hy => ht y (Or.inr (Or.inr hy)))
 
+/-- **Open the walk's invariant at a node** `o`: an entry there with no `req` has its roots defined or pending. -/
+theorem FW.openAt {o : Nat} {P : Nat → Prop} {s : GenSf Map} (W : FW fin H g0 sf0 Option.none (fun _ => False) s)
+    (h : ∀ c, HoonMap.get s.soft o = some c → c.kin = 2 → c.req = [] → ∀ r, NRoot c.ned r → OpDefd s.g.blocks r ∨ P r) :
+    FW fin H g0 sf0 (some o) P s :=
+  { W with
+    root := fun k c hc hk r hr => have h0 := W.root k c hc hk r hr
+      ⟨fun hq => (h0.1 hq).imp_right (Or.imp_right fun ⟨e, _⟩ => by cases e),
+        fun e hq => by cases e; exact h c hc hk hq r hr⟩ }
+
+/-- **Close the walk's invariant after a node** with nothing pending. -/
+theorem FW.close {o : Nat} {s : GenSf Map} (W : FW fin H g0 sf0 (some o) (fun _ => False) s) :
+    FW fin H g0 sf0 Option.none (fun _ => False) s :=
+  { W with
+    root := fun k c hc hk r hr => have h0 := W.root k c hc hk r hr
+      ⟨fun hq => (h0.1 hq).imp_right (Or.imp_right fun ⟨_, p⟩ => p.elim), fun e => by cases e⟩ }
+
+/-- **The node clause where `+coerce-lazy` starts** (track W28v; EXECUTED, scratch `w28v/FinNodeTest.lean`): the
+node's registers are below `L` (the run's `re`), and a `%mean` entry keyed at the node's label with no `req` has
+each root defined or at a pure path of the node's sure need, which has no looks.  (It is `MI`'s tree clause at a
+bonded entry with no `req`, less its bunt case: at a bunt node `sure-loop` asks `%none` of a `this` input need.) -/
+def FinQ (L : Nat) (g0 : Comp.Gen Map) (sf0 : Map SoftCall) (o : Nat) (sur : Sure S) : Prop :=
+  (∀ p, NMem sur.ned p → p < L) ∧ ∀ c, HoonMap.get sf0 o = some c → c.kin = 2 → c.req = [] → ∀ r, NRoot c.ned r →
+    OpDefd g0.blocks r ∨ (PRoot sur.ned r ∧ HoonSet.toList sur.lok = [])
+
+/-- **One node of `+coerce-lazy`** (track W28v): the looks (none added to a sure need with none), the target
+(the sure need itself then, so a root at a pure path of it is pending there), and `sure-loop` from the input
+need (registers in `fin` and `[L, H)`) discharging it. -/
+theorem fw_node {L : Nat} {ned : Need} (hN : ∀ x, NMem ned x → x ∈ fin ∧ L ≤ x ∧ x < H) (less : Cape) (o : Nat)
+    (sur : Sure S) (hq : FinQ L g0 sf0 o sur) :
+    KCS (FW fin H g0 sf0 Option.none (fun _ => False)) (coerceLazyS ned o sur less : CMS Map Unit) :=
+  ⟨fun s u s' e W => by
+    unfold coerceLazyS at e
+    obtain ⟨lok, s1, e1, e⟩ := sbind_some e
+    obtain ⟨tgt, s2, e2, e3⟩ := sbind_some e
+    obtain ⟨g1, e1', hs1⟩ := liftS_some e1
+    obtain ⟨l, hl, el⟩ := Option.map_eq_some_iff.mp e1'
+    simp only [Prod.mk.injEq] at el
+    obtain ⟨rfl, rfl⟩ := el
+    have hs1' : s1 = s := by rw [hs1]
+    subst hs1'
+    obtain ⟨g2, e2', hs2⟩ := liftS_some e2
+    have Lk := sureRequireLook_spec e2'
+    obtain ⟨k, hk⟩ := Lk.gen
+    have W2 : FW fin H g0 sf0 Option.none (fun _ => False) s2 :=
+      W.lift (nc_sureRequireLook _) (rb_sureRequireLook _) e2 (by rw [hs2, hk]) fun _ h => h.elim
+    have hsoft : s2.soft = s1.soft := by rw [hs2]
+    have W3 : FW fin H g0 sf0 (some o) (fun r => PRoot tgt r ∨ False) s2 := W2.openAt fun c hc hkin hq0 r hr => by
+      rw [hsoft] at hc
+      obtain ⟨c0, h0, ek, -, en, er⟩ := W.mono o c hc
+      have hq0' : c0.req = [] := List.eq_nil_iff_forall_not_mem.mpr fun q hq => by
+        have := er q hq; rw [hq0] at this; cases this
+      rcases hq.2 c0 h0 (ek.symm.trans hkin) hq0' r (by rw [← en]; exact hr) with h | ⟨hp, hlk⟩
+      · exact Or.inl (W2.keep.ops r h)
+      · refine Or.inr (Or.inl ?_)
+        have hlok : l = HoonSet.empty := by
+          simp only [coerceLok, hlk, List.foldl_nil, Option.some.injEq] at hl
+          exact hl.symm
+        have : tgt = sur.ned := Lk.same fun x hx => by rw [hlok, toList_empty] at hx; cases hx
+        rw [this]; exact hp
+    have ht : ∀ y, NMem tgt y → y < L ∨ H ≤ y := fun y hy => by
+      rcases Lk.mem y hy with h | h
+      · exact Or.inl (hq.1 y h)
+      · exact Or.inr (Nat.le_trans W.hre h.1)
+    exact (fw_sureLoop (L := L) o Option.none ned tgt (fun _ => False) e3 W3 hN (fun r a h => by cases h) ht).close⟩
+
 end FW
+
+/-! ## The walk over the tree -/
+
+section Walk
+variable {I : GenSf Map → Prop} {Q : Nat → Sure S → Prop} {ned : Need} {less : Cape}
+  (hf : ∀ o s, Q o s → KCS I (coerceLazyS ned o s less : CMS Map Unit))
+include hf
+
+mutual
+/-- **`+coerce-lazy` keeps `I`** when its node step does at every node meeting `Q` (track W28v; `kcsN_walkLazyS`
+for `+coerce-lazy`, whose order is the node, the bonds, the forks; `kcsQ_coerceLazyLS` reads no label). -/
+theorem kcsN_coerceLazyLS : ∀ (o : Nat) (l : Lazy S), Nodes Q o l → KCS I (coerceLazyLS ned less o l : CMS Map Unit)
+  | o, mk s fk bd, hn => by
+    unfold coerceLazyLS
+    exact KCS.bind' (hf o s hn.1) fun _ => KCS.ite' _ (KCS.pure' _)
+      (KCS.bind' (kcsN_coerceBondsS bd fun e he => hn.2 e (by simp only [entries, List.mem_append]; exact Or.inl he))
+        fun _ => kcsN_coerceForksS fk fun e he => hn.2 e (by simp only [entries, List.mem_append]; exact Or.inr he))
+
+theorem kcsN_coerceBondsS : ∀ (bd : List (Nat × Lazy S)), (∀ e ∈ bondEntries bd, Q e.1 e.2.sure) →
+    KCS I (coerceBondsS ned less bd : CMS Map Unit)
+  | [], _ => by unfold coerceBondsS; exact KCS.pure' _
+  | (o, l) :: rest, hn => by
+    unfold coerceBondsS
+    exact KCS.bind' (kcsN_coerceLazyLS o l ⟨hn (o, l) (by simp [bondEntries]), fun e he => hn e (by simp [bondEntries, he])⟩)
+      fun _ => kcsN_coerceBondsS rest fun e he => hn e (by simp [bondEntries, he])
+
+theorem kcsN_coerceForksS : ∀ (fk : List (ForkE S)), (∀ e ∈ forkEntries fk, Q e.1 e.2.sure) →
+    KCS I (coerceForksS ned less fk : CMS Map Unit)
+  | [], _ => by unfold coerceForksS; exact KCS.pure' _
+  | ((oy, y), (on, n)) :: rest, hn => by
+    unfold coerceForksS
+    exact KCS.bind' (kcsN_coerceLazyLS oy y ⟨hn (oy, y) (by simp [forkEntries]), fun e he => hn e (by simp [forkEntries, he])⟩)
+      fun _ => KCS.bind' (kcsN_coerceLazyLS on n ⟨hn (on, n) (by simp [forkEntries]),
+        fun e he => hn e (by simp [forkEntries, he])⟩)
+      fun _ => kcsN_coerceForksS rest fun e he => hn e (by simp [forkEntries, he])
+end
+
+end Walk
+
+/-- **The finish's `+coerce-lazy` keeps the walk's invariant** (track W28v) at every node meeting `FinQ`. -/
+theorem fw_coerceLazyLS {fin : List Nat} {L H : Nat} {g0 : Comp.Gen Map} {sf0 : Map SoftCall} {ned : Need}
+    (hN : ∀ x, NMem ned x → x ∈ fin ∧ L ≤ x ∧ x < H) (less : Cape) (o : Nat) (l : Lazy S)
+    (hn : Nodes (FinQ L g0 sf0) o l) :
+    KCS (FW fin H g0 sf0 Option.none (fun _ => False)) (coerceLazyLS ned less o l : CMS Map Unit) :=
+  kcsN_coerceLazyLS (fun oL sur hq => fw_node hN less oL sur hq) o l hn
+
+/-! ## `MeanTieAsk` -/
+
+/-- **`DI` and `MI` at the run's end** (track W28v): the run's end of the product `DMO` (`kuStepsGS_DMO`), at the
+result's goal alone.  OPEN: `kurs_run` at a bundle of `DMO` (report W28v, section 7: the bundle of `DI` beside
+`SoftSt` is at `Nw = true`, `MI`'s at `false`).  EXECUTED: `MI` by `checks/Ska/MeanRunCheck.lean` at every sub-run. -/
+def MeanRunEnd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
+  ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    DI [(nex.goal, ([] : List (Lazy S)), ())] g1 ∧ MI [(nex.goal, ([] : List (Lazy S)), ())] g1
+
+/-- **The node clause of the finish at the final tree** (track W28v; a run fact, EXECUTED: scratch
+`w28v/FinNodeTest.lean`, where `+coerce-lazy` starts, 0 failures in 2376 witness finishes (396 runs, 6 final needs)
+and 483 registered-corpus finishes; reached, a `%mean` entry with no `req` at a node, in 468 and 9 of them): at every
+node of the final tree, a `%mean` entry keyed at its label with no `req` has each root defined or at a pure path of
+the node's sure need, which has no looks.  `MI`'s tree clause gives it at a bonded entry but for a bunt node. -/
+def FinNodeAsk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
+  ∀ nex g1, runLCS2 (S := S) (Map := Map) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, g1) →
+    ∀ y ∈ treeEs nex.laz nex.th.there, ∀ c, HoonMap.get g1.soft y.1 = some c → c.kin = 2 → c.req = [] →
+      ∀ r, NRoot c.ned r → OpDefd g1.g.blocks r ∨ (PRoot y.2.sure.ned r ∧ HoonSet.toList y.2.sure.lok = [])
+
+/-- **`MeanTieAsk` from the run's end** (track W28v): `SrcOut` is `softTop_fin`; `MeanTie` of every `%mean` entry
+with a `req` is the walk's invariant (`fw_coerceLazyLS`) after `+coerce-lazy`, from `MI` at the run's end
+(`+need-ord-alloc-regs` only moves `re`) and the node clause `FinNodeAsk` (registers below the run's `re` by `DI`). -/
+theorem meanTieAsk_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
+    {less : Cape} (hpre : Comp.RunPre env snd true Option.none nm) (hC : Comp.SoftCases env nm)
+    (hend : MeanRunEnd (S := S) (Map := Map) env snd nm) (hF : FinNodeAsk (S := S) (Map := Map) env snd nm) :
+    MeanTieAsk (S := S) (Map := Map) env snd nm ord less := by
+  intro nex g1 nedFinal g2 u g3 h1 h2 h3
+  refine ⟨fun k c hc q hq hm => softTop_fin hpre hC h1 h2 h3 k c hc q hq ((mem_flatten _ _).mp hm), fun o s hs hk hq => ?_⟩
+  obtain ⟨D, M⟩ := hend nex g1 h1
+  obtain ⟨⟨kk, hg2, -⟩, hreg⟩ := needOrdAllocRegs_ge ord g1.g nedFinal g2 h2
+  have hb : g2.blocks = g1.g.blocks := by rw [hg2]
+  have hcd : g2.cond = g1.g.cond := by rw [hg2]
+  have W0 : FW (flattenNeed nedFinal) g2.re g2 g1.soft Option.none (fun _ => False) (⟨g2, g1.soft⟩ : GenSf Map) :=
+    { drop := by rw [hg2]; exact D.rg.drop
+      lab := fun k b h => by rw [hg2] at h ⊢; exact M.lab k b h
+      hre := Nat.le_refl _
+      mono := SoftMono.refl _
+      keep := TieKeep.refl _
+      src := fun k c hc hk p hp => by
+        have hq' : c.req ≠ [] := List.ne_nil_of_mem hp
+        rcases (M.tie k c hc hk hq').2 p hp with h | h | h
+        · exact Or.inl (by rw [hb]; exact h)
+        · exact Or.inr (Or.inl (by rw [hcd]; exact h))
+        · cases h
+      out := M.out
+      root := fun k c hc hk r hr => ⟨fun hq' => by
+          rcases (M.tie k c hc hk hq').1 r hr with h | h
+          · exact Or.inl h
+          · exact Or.inr (Or.inl (by rw [hb]; exact h)),
+        fun e => by cases e⟩ }
+  have hsub : ∀ y ∈ treeEs nex.laz nex.th.there, y ∈ elEs ((nex.goal, ([] : List (Lazy S)), ()) : GEl S Unit) :=
+    fun y hy => by
+      rw [show nex.goal = CGoalL.next nex.laz nex.th from rfl]
+      simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hy
+  have NT := nodes_all (nodes_tree D (List.mem_singleton_self _) hsub)
+  have hn : Nodes (FinQ g1.g.re g2 g1.soft) nex.th.there nex.laz := nodes_of fun y hy =>
+    ⟨fun p hp => (NT y hy p hp).1, fun c hc hk hq0 r hr =>
+      (hF nex g1 h1 y hy c hc hk hq0 r hr).imp_left fun h => by rw [hb]; exact h⟩
+  have hN : ∀ x, NMem nedFinal x → x ∈ flattenNeed nedFinal ∧ g1.g.re ≤ x ∧ x < g2.re := fun x hx =>
+    ⟨(mem_flatten _ _).mpr hx, hreg x hx⟩
+  have W := (fw_coerceLazyLS hN less nex.th.there nex.laz hn).keep _ u g3 h3 W0
+  refine ⟨fun r hr => ((W.root o s hs hk r hr).1 hq).imp_right fun h => h.resolve_right ?_, W.src o s hs hk⟩
+  rintro ⟨e, -⟩
+  cases e
+
 
 #check @FW
 #check @FW.weak
@@ -321,6 +497,16 @@ end FW
 #check @fw_mov
 #check @fw_sureNone
 #check @fw_sureLoop
+#check @FW.openAt
+#check @FW.close
+#check @FinQ
+#check @fw_node
+#check @kcsN_coerceLazyLS
+#check @fw_coerceLazyLS
+#check @MeanRunEnd
+#check @FinNodeAsk
+#check @meanTieAsk_of
+#print axioms meanTieAsk_of
 
 end Raw
 end SkaModel
