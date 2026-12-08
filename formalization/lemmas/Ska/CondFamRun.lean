@@ -93,12 +93,6 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     NoA nex.th →
     KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun _ => NewOk false) (sarR nex.laz)
       (softBond (Map := Map) nex region) noD (softX fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  meanBond : ∀ (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun)) (region : List Nat)
-    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs))
-      (fun _ => NewOk false) (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S)))
-      (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD (softX fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
     NoA th →
     KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next laz th, R, γ) :: Gs)) (fun _ => True) (sarR laz)
@@ -157,7 +151,7 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
   lazyShut := h.lazyShut
   kerf := h.kerf
   softBond := h.softBond
-  meanBond := h.meanBond
+  meanBond := condFam_meanBond
   mede := h.mede
   sect := h.sect
   leap _ _ _ _ _ _ _ _ _ _ hl i := condFam_leap hl i

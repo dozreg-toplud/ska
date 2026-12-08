@@ -482,6 +482,103 @@ theorem condFam_forkSure (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Lis
         · exact (c z).1 (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr ⟨l, List.mem_cons_of_mem _ hl, hw'⟩)))
       · exact (c z).1 (mem_elsV_cons.mpr (Or.inr hm))
 
+/-- **The top element `+soft-bond` leaves** (track CU3): a bunt root at the head hop `h`, the sure need at the
+bond entry `o`, the riders' roots at `h`. -/
+theorem tw_softTop {sur : Sure S} {o h : Nat} {R : List (Lazy S)} {γ : List Nat} {z r : Nat} :
+    TW (elEs ((CGoalL.next (mk Sure.bunt [] [(o, ofSure sur)]) (jmp0 h), R, γ) : GEl S (List Nat))) z r ↔
+      (z = o ∧ r ∈ flattenNeed sur.ned) ∨ ∃ l ∈ R, TW (treeEs l h) z r := by
+  rw [tw_elEs_next]
+  have hen : entries (mk (Sure.bunt : Sure S) [] [(o, ofSure sur)]) = [(o, ofSure sur)] := by
+    simp [entries, bondEntries, forkEntries, entries_ofSure]
+  constructor
+  · rintro ⟨l, hl, hw⟩
+    rcases List.mem_cons.mp hl with rfl | hl
+    · rcases tw_treeEs.mp hw with ⟨-, hq⟩ | hent
+      · simp [Sure.bunt, flattenNeed] at hq
+      · rw [hen] at hent
+        rcases tw_cons.mp hent with ⟨h1, h2⟩ | h3
+        · exact Or.inl ⟨h1.symm, h2⟩
+        · exact absurd h3 tw_nil
+    · exact Or.inr ⟨l, hl, hw⟩
+  · rintro (⟨rfl, hq⟩ | ⟨l, hl, hw⟩)
+    · exact ⟨_, List.mem_cons_self .., tw_treeEs.mpr (Or.inr (by rw [hen]; exact tw_cons.mpr (Or.inl ⟨rfl, hq⟩)))⟩
+    · exact ⟨l, List.mem_cons_of_mem _ hl, hw⟩
+
+/-- **`+soft-bond` of a SURE goal keeps `CondFam`** (track CU3): three hop blocks (`condFam_hop` twice, then
+`condFam_emit` at the bunt-rooted top, `tw_softTop`), `+set-tag` (`CondFam.of_same`), and the entry moved with its
+`req` (`softPot_req.move`: no req register is new).  At a goal with forks or bonds the step DROPS them (only
+`sure.laz` is bonded), so the statement is false there: `+soft-bond`'s call sites pass a sure goal. -/
+theorem condFam_softBondAt {sur : Sure S} {th : Jmp} {region : List Nat} {R : List (Lazy S)} {γ : List Nat}
+    {Gs : List (GEl S (List Nat))} {s : GenSf Map} {x : NextL S} {s' : GenSf Map} (hth : NoA th)
+    (e : Comp.softBond (⟨ofSure sur, th⟩ : NextL S) region s = some (x, s'))
+    (hc : CondFam g0 rid laz0 ((CGoalL.next (ofSure sur) th, R, γ) :: Gs) s) :
+    CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs) s' := by
+  unfold Comp.softBond at e
+  obtain ⟨l, s1, e1, e⟩ := stateT_bind_some e
+  obtain ⟨o, s2, e2, e⟩ := stateT_bind_some e
+  obtain ⟨h, s3, e3, e⟩ := stateT_bind_some e
+  obtain ⟨u, s4, e4, e⟩ := stateT_bind_some e
+  obtain ⟨g4, e4', rfl⟩ := liftS_some e4
+  obtain ⟨c, hcc, e⟩ := Option.map_eq_some_iff.mp e
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  have hn0 : ∀ (t : Nat), ∀ j ∈ getJmps (Termin.hop (jmp0 t)), NoA j := fun t j hj => by
+    simp only [getJmps, List.mem_singleton] at hj; subst hj; rfl
+  have c1 : CondFam g0 rid laz0 ((CGoalL.next (ofSure sur) (jmp0 l), R, γ) :: Gs) s1 :=
+    condFam_hop ⟨[], [], Termin.hop th⟩ (ofSure sur) th R γ Gs rfl
+      (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact hth) rfl s l s1 trivial e1 hc
+      (gxd_of_gxl (gxl_nil _))
+  have c2 : CondFam g0 rid laz0 ((CGoalL.next (ofSure sur) (jmp0 o), R, γ) :: Gs) s2 :=
+    condFam_hop ⟨[], [], Termin.hop (jmp0 l)⟩ (ofSure sur) (jmp0 l) R γ Gs rfl (hn0 l) rfl s1 o s2 trivial e2 c1
+      (gxd_of_gxl (gxl_nil _))
+  have c3 : CondFam g0 rid laz0 ((CGoalL.next (mk Sure.bunt [] [(o, ofSure sur)]) (jmp0 h), R, γ) :: Gs) s3 :=
+    condFam_emit (e := (CGoalL.next (ofSure sur) (jmp0 o), R, γ))
+      (e' := fun h => (CGoalL.next (mk Sure.bunt [] [(o, ofSure sur)]) (jmp0 h), R, γ))
+      (b := ⟨[], [], Termin.hop (jmp0 o)⟩) (P := fun _ => True) (ri := []) (D := noD) (X := fun _ => [])
+      (fun s _ hc j hj => by
+        simp only [getJmps, List.mem_singleton] at hj; subst hj
+        exact hc.jf _ (List.mem_cons_self ..) _ (List.mem_singleton_self _))
+      rfl (hn0 o) (fun h j hj => by simpa [goalJmps] using hj)
+      (fun h z r hw => by
+        obtain ⟨l', hl', hw'⟩ := tw_elEs_next.mp hw
+        clear hw
+        rcases List.mem_cons.mp hl' with rfl | hl'
+        · rcases tw_treeEs.mp hw' with ⟨rfl, hq⟩ | hent
+          · exact Or.inl (tw_softTop.mpr (Or.inl ⟨rfl, hq⟩))
+          · rw [entries_ofSure] at hent; exact absurd hent tw_nil
+        · exact (tw_treeEs_move (t' := h) hw').imp (fun x => tw_softTop.mpr (Or.inr ⟨l', hl', x⟩))
+            fun x => tw_softTop.mpr (Or.inr ⟨l', hl', x⟩))
+      (fun h q hq => Or.inl hq)
+      (fun h z r hw => by
+        rcases tw_softTop.mp hw with ⟨rfl, hq⟩ | ⟨l', hl', hw'⟩
+        · exact Or.inr ⟨_, tw_elEs_next.mpr ⟨_, List.mem_cons_self .., tw_treeEs.mpr (Or.inl ⟨rfl, hq⟩)⟩⟩
+        · rcases tw_treeEs_move (t' := o) hw' with x | x
+          · exact Or.inr ⟨_, tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl', x⟩⟩
+          · exact Or.inr ⟨_, tw_elEs_next.mpr ⟨l', List.mem_cons_of_mem _ hl', x⟩⟩)
+      s2 h s3 trivial e3 c2 (gxd_of_gxl (gxl_nil _))
+  obtain ⟨hb, hbo, hre, hdr⟩ := setTag_eq e4'
+  have c4 : CondFam g0 rid laz0 ((CGoalL.next (mk Sure.bunt [] [(o, ofSure sur)]) (jmp0 h), R, γ) :: Gs)
+      ⟨g4, s3.soft⟩ :=
+    c3.of_same ((RGK.ofQM (QM.setTag' o region)) s3.g u g4 c3.rg e4') hb hbo hre (setTag_cond e4') rfl
+  exact c4.ofG rfl fun y hy => List.count_pos_iff.mp (Nat.lt_of_lt_of_le (List.count_pos_iff.mpr hy)
+    (softPot_req.move _ _ _ _ _ c hcc y))
+
+/-- **`meanBond`: `%mean`'s prologue keeps `CondFam`** (track CU3): the field `KUStepsGS.meanBond`: `+soft-new`
+puts an entry with no `req` (`softPot_req.new`), then `+soft-bond` of the sure argument (`condFam_softBondAt`). -/
+theorem condFam_meanBond (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : Option (Nat × Noun))
+    (region : List Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol), R, γ) :: Gs))
+      (fun _ => NewOk false) (sarR (ofSure (⟨subNed, HoonSet.empty⟩ : Sure S)))
+      (meanBondS (S := S) (Map := Map) prol b subNed t aux region) noD (softX fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs)) := by
+  intro s x s' _ e hc _
+  unfold meanBondS at e
+  obtain ⟨u, s1, e1, e⟩ := stateT_bind_some e
+  simp only [softNew, Option.some.injEq, Prod.mk.injEq] at e1
+  obtain ⟨-, rfl⟩ := e1
+  exact condFam_softBondAt rfl e (hc.ofG rfl fun y hy => List.count_pos_iff.mp (Nat.lt_of_lt_of_le
+    (List.count_pos_iff.mpr hy) (softPot_req.new _ _ _ rfl y)))
+
 end Walk
 
 #check @condFam_walk
@@ -503,6 +600,11 @@ end Walk
 #print axioms condFam_forkSure
 #print axioms condFam_split
 #print axioms condFam_into
+
+#check @tw_softTop
+#check @condFam_softBondAt
+#check @condFam_meanBond
+#print axioms condFam_meanBond
 
 end Raw
 end SkaModel
