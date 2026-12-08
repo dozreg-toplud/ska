@@ -21,6 +21,11 @@ that forks at the parked goal `[bunt ~ [o ofSure u]]`.  Here it is read off the 
 * **`TailKeep`**, **`forkLay_of_tail`**: the tail of the run after `+fork` keeps the four fork blocks
   `o`, `o2`, `barg`, `o1`, `cond` below its start, and no entry of its result is at one of them; then
   `ForkLay` holds in the final state.
+* **`tailKeep_of`**: `TailKeep` from the tail's steps: the branches' `FrameG`, `TagCS` and `LabUniq` (what
+  `NextG7` gives at the kids' goals), `+sect` (`sect_specS`), `+past-fork`, `+lazy-shut`, the test's
+  `FrameG` and `LabUniq` at `%next [this rc]`, `+copy`.
+* The NAMED PREMISE **`SixForkRest`** (moved here from `Ska/SixForkRun.lean`; `TailKeep` in place of BF1's
+  `ForkLay`) and **`runG7_sixFork`**: `Glue.SixForkPark`'s body from it.
 -/
 
 set_option linter.unusedSectionVars false
