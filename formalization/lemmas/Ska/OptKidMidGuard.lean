@@ -58,8 +58,9 @@ theorem keptDom_pred_reach {ex : Nat → Nat → Prop} {K q T : Nat} (hK0 : K �
 level `k` (the kid `K`, its one kept predecessor `q` whose test has `K` on its side `s = 1 - v`, the join `J ≠ 0`
 dominating `q` with `s` its parameter `kp`) gives a `GuardEdge` after at every test `T` that a kept path reaches
 after, kept-dominated by `K` and dominated by `J` before, whose end after tests `r` with `B` on its side `d`, when the
-core's knowledge holds after (`hval`, `hsig`: the value edges into `J` and the `~` knower); so `T → B` is excluded
-by the union after (or `T` has a kid there).  Hypotheses of the pass: `K` and `J` are not bypassable, and no other
+core's knowledge holds after (`hval`, `hsig`: the value edges into `J` and, if a `~` edge into `J` is kept after,
+the `~` knower); so `T → B` is excluded by the union after (or `T` has a kid there; with no kept `~` edge after, `K`
+is a COPY kid after, track O50n).  Hypotheses of the pass: `K` and `J` are not bypassable, and no other
 side of `q` chains to `K` (else the pass joins `q`'s sides at `K`). -/
 theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hge : ge = true) {k : Nat}
@@ -74,7 +75,7 @@ theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
     (hKT : KeptDom bl (ExN bl true cp ge k) K T) (hJT : Dom bl J T)
     (hval : ∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
       Src bl' (ExU bl' true cp ge) true false cp E u v)
-    (hsig : Knows bl' (ExU bl' true cp ge) true false cp
+    (hsig : (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → Knows bl' (ExU bl' true cp ge) true false cp
       (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r (1 - d)) :
     ExU bl' true cp ge T B := by
   have hdE : ∀ Y Z, KidAt bl' (ExU bl' true cp ge) true false cp Y → ExU bl' true cp ge Y Z :=
@@ -109,8 +110,13 @@ theorem mid_guardEdge (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycl
     have hRT : Reach bl' T := by
       obtain ⟨π, hπ, -⟩ := hT
       exact ssk_bpath_reach hπ T List.mem_cons_self
-    exact exU_guard hge ⟨bT', r, d, K, q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hRT, hbT, hTs,
-      hKT', hJ0, hRq', hbq', hO', hT', mid_dom hM hdJ hJb, mid_dom hM hJT hJb, hbJ', hkp, hval, hsig⟩
+    by_cases hs : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J
+    · exact exU_guard hge ⟨bT', r, d, K, q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hRT, hbT, hTs,
+        hKT', hJ0, hRq', hbq', hO', hT', mid_dom hM hdJ hJb, mid_dom hM hJT hJb, hbJ', hkp, hval, hsig hs⟩
+    -- no kept `~` edge into `J` after: `K` is a COPY kid after (`KidCopy`'s first case), and `T` is dead
+    · exact exU_kid ⟨K, hKT', Or.inr (Or.inl ⟨q, { bq with fin := fq }, s, v, J, { bJ with fin := fJ }, kp, hJ0, hRq',
+        hbq', hO', hT', mid_dom hM hdJ hJb, hbJ', hkp, hval,
+        Or.inl fun E hE => Classical.byContradiction fun hx => hs ⟨E, hE, hx⟩⟩)⟩
   · obtain ⟨-, rfl⟩ := sskChain_of_not_byp hlL hKb
     exact absurd hlo (hnj jo hjo hne lo)
 
@@ -134,8 +140,8 @@ theorem midJoined_guard_cons (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha 
         ¬ SskByp bl K → ¬ SskByp bl J → (∀ jo ∈ getJmps bq.fin, jo.there ≠ K → ∀ lo, ¬ SskChain bl jo.there lo K) →
         (∀ E u, EdgeIn bl' J kp E (some u) → ¬ ExU bl' true cp ge E J →
           Src bl' (ExU bl' true cp ge) true false cp E u v) →
-        Knows bl' (ExU bl' true cp ge) true false cp
-          (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) s0 v0 →
+        ((∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → Knows bl' (ExU bl' true cp ge) true false cp
+          (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) s0 v0) →
         ExU bl' true cp ge T B := by
   obtain ⟨bP, r, d, K, q, bq, s, v, J, bJ, kp, -, hbP, hT, hdK, hJ0, hRq, hbq, hOq, hcut, hdJ, -, hbJ, hkp, -, -⟩ := hG
   rw [hbX] at hbP
@@ -152,11 +158,11 @@ theorem midJoined_guard_cons (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha 
   have hXL : KeptDom bl (ExN bl true cp ge k') X L :=
     keptDom_mono (fun _ _ _ h => kc_exN_le hk' h) (keptDom_of_only hO hL0)
   have hOq' : OnlyPred bl (ExN bl true cp ge k') K q := onlyPred_mono (fun _ _ _ h => kc_exN_le le0 h) hOq
-  have hsig' : Knows bl' (ExU bl' true cp ge) true false cp
-      (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) s0 (1 - (1 - v0)) := by
+  have hsig' : (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → Knows bl' (ExU bl' true cp ge) true false cp
+      (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) s0 (1 - (1 - v0)) := fun hE => by
     have hv : v0 ≤ 1 := by omega
     rw [show 1 - (1 - v0) = v0 by omega]
-    exact hsig
+    exact hsig hE
   exact mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hOq' hcut hdJ hbJ hkp hKb hJb hnj hTk hbT hTs
     (keptDom_trans hKX (keptDom_trans hXL hLT)) hJT hval hsig'
 
