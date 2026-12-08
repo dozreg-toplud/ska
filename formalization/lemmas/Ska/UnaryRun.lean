@@ -95,7 +95,7 @@ section Fam
 variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
   {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
   {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool}
-  {Dl : Option (Comp.Gen Map → Nat → Nat)} {Fl : Option (Γ → Γ → Prop)} {Cs : Bool}
+  {Dl : Option (Comp.Gen Map → Nat → Nat)} {Fl : Option (Γ → Γ → Prop)} {Fk : Bool} {Cs : Bool}
 
 /-- **The case `%2` of the whole-subject run at every measure** (`callLM .. true`, no ring): `callL`
 (the indirect call, the drop path) through the soft call's simulation, `callPathDM` past the drop.
@@ -104,7 +104,7 @@ Track U3: over the goal stack of a family `IG` read at the empty soft map (the s
 `KRT`, the tie `hT`; `kur_sixNextLC` and `kur_callPathDM` alike).  Track C16: at every `Op`, `Hg`, `Ac`, `Nr`, `Dl`, `Fl`
 (`kur_sixNextLC` alike). -/
 theorem kur_callLMH [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : GFam IG Fr Fl)
-    (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Cs := Cs))
+    (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs))
     (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g))) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     (hr : ∀ b, env.ring b = Option.none) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
@@ -145,7 +145,7 @@ case `kurs_sixNext` through `sixNextLCS_sim`; track U3: over the goal stack of a
 track U4: at a bundle reading the arm's history (`True`, `runKH`), whose branch runs are whole-subject runs
 (`hrun`). -/
 theorem kur_sixNextLC [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : GFam IG Fr Fl)
-    (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Cs := Cs))
+    (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs))
     {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} [DLo Dl Df] (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)}
@@ -201,10 +201,10 @@ narrowing switch `Nr`, floor `Dl` and frame law `Fl` of the bundle, under `[OpBa
 [FlInh Fr Fl]` (instances at the defaults), as `kurs_runCn`; the soft cases read `KUStepsGS.or` there. -/
 theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
-    {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Cs : Bool}
+    {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Fk : Bool} {Cs : Bool}
     {Dl : Option (Comp.Gen Map → Nat → Nat)} {Fl : Option (Γ → Γ → Prop)} [OpBase true Op] [HintOk Op Hg]
     {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : GFam IG Fr Fl)
-    (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Cs := Cs))
+    (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs))
     (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)))
     {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} [DLo Dl Df] (Fm : DFam Df) (Dx : ∀ K, DAx (Map := Map) (Df K))
     (St : ∀ K, KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (env : CallEnv) (hr : ∀ b, env.ring b = Option.none)

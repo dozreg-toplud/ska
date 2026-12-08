@@ -67,7 +67,9 @@ the step that defines it, from the family at the collapse's start) stand in thei
 `tail`.  `tail` is PROVED and gone: the calculus asks it, at `Cs = true`, only at a block that defines every register
 of the dropped goal's tree (`KUBinI`'s switch `Tn`; each site of `%next` proves it: the block's op defines the goal's
 register, or the collapse answered no register and the tree has none), and the family keeps such a step
-(`condFam_tail`: a `cond` entry that the dropped goal's register defined is defined at the new block).  NINE are
+(`condFam_tail`: a `cond` entry that the dropped goal's register defined is defined at the new block).  The bundle is
+also at the switch `Fk = true` (`re` and `+fork` one step; `kur_runHAdd` and the unary bundles are generic in `Fk`
+now): `fork` is asked from the family before `re`, with the tree's registers distinct and below `re`.  NINE are
 left: `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede`, `sect`, `mono`. -/
 structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz0 : Lazy S) : Prop where
   leaf : ∀ (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (R : List (Lazy S))
@@ -75,11 +77,15 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     ((∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) → GoalJ NoA goal →
     KeepI GenSf.g (CondFam g0 rid laz0 ((goal, R, γ) :: Gs)) (fun s => LG goal s.g) (sarG goal)
       (liftS (runLC env sup nm goal region)) noD (fun _ => []) (fun x => CondFam g0 rid laz0 ((x.goal, R, γ) :: Gs))
-  fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))),
-    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz)
-      (liftS (forkL nex rc)) noD (fun _ => [])
-      (fun x => CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
-        (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs))
+  /-- Track CU5 (the switch `Fk = true`, CALC-ENT): `re` (the test register `rc`, fresh) and `+fork` as ONE step,
+  from the family before `re`, with the goal tree's registers distinct and below `re`.  OPEN (alone, at an old `rc`,
+  it is FALSE): needs the path lemma of `+fork`'s loop (`+insert-hop` moves an old lazy block's body to a new label). -/
+  fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (s0 s : GenSf Map) (x : NextL S × NextL S) (s' : GenSf Map), CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs) s0 →
+    liftS (re : CM Map Nat) s0 = some (rc, s) → LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') →
+    GXl s.g.re (sarR nex.laz) →
+    CondFam g0 rid laz0 ((x.1.goal, [], γ) :: (x.2.goal, [], γ) ::
+      (CGoalL.next (ofSure Sure.bunt) nex.th, R, pdG (some condPd) γ rc) :: Gs) s'
   /-- Track CU5 (CALC-COL, the switch `Cs = true`): `+collapse-lazy-atom` that answered a register and `+forl` with
   the test block (`%3`, `%5`) as ONE step, from the family at the collapse's start (in place of `collapse` and of
   `forl`'s use of `tail`, both FALSE as quantified alone).  OPEN: as quantified its proof needs the dropped tree
@@ -128,7 +134,7 @@ enough (a step of it may put a defining op in front of an old block). -/
 theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
     (h : CondStepOpen Rk g0 rid laz0) :
     KUStepsGS S Map (CondFam g0 rid laz0) (fun _ => []) (fun _ _ _ => True) True Rk false true (some condPd)
-      (Nr := true) (Ns := true) (Cs := true) where
+      (Nr := true) (Ns := true) (Fk := true) (Cs := true) where
   toKUBinI := ⟨condFam_past, condFam_copy,
     fun b sur rs G R γ Gs ri hb hj hd => condFam_tail b sur rs G R γ Gs ri hb hj (hd rfl)⟩
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
