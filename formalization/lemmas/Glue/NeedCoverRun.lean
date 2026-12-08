@@ -13,7 +13,8 @@ import lemmas.Glue.NeedCoverDrop
 * **`needCoverImp_of_shapeOK`**: `ShapeOK` at the top (`P` the sock, the impure environment) and a
   normal cape give `NeedCoverImp` (the top bridge `lzHolds_of_may`, `%done` asks one noun);
   **`rebuildMink_of_shapeOK`**: F2 at the pessimized need of a drop-free run.
-* Cases done: **`shapeOK_n1`** (a literal), **`shapeOK_n0_zero`** (`[0 0]`, a crash).
+* Cases done: **`shapeOK_n1`** (a literal), **`shapeOK_n0_zero`** (`[0 0]`, a crash), **`shapeOK_n7`** (`%7`:
+  the claim at `b` on `P` and at `c` on the products of `b`, one fuel down).
 -/
 
 namespace Formalization
@@ -68,11 +69,12 @@ theorem eq_of_goalRel_done {r1 r2 : Option Tone} (h : GoalRel (GoalS.done : Goal
 
 /-- **Through a bind**: related results, continued by continuations that relate related products. -/
 theorem goalRel_tbind {g1 g : GoalS S} {r1 r2 : Option Tone} {k1 k2 : Noun → Option Tone}
-    (h : GoalRel g1 r1 r2) (hk : ∀ p q, GoalHolds g1 p q → GoalRel g (k1 p) (k2 q)) :
+    (h : GoalRel g1 r1 r2)
+    (hk : ∀ p q, r1 = some (Tone.zero p) → r2 = some (Tone.zero q) → GoalHolds g1 p q → GoalRel g (k1 p) (k2 q)) :
     GoalRel g (tbind r1 k1) (tbind r2 k2) := by
   cases h with
   | none => exact GoalRel.none
-  | zero hp => exact hk _ _ hp
+  | zero hp => exact hk _ _ rfl rfl hp
   | @other u hu =>
     cases u with
     | zero p => exact absurd rfl (hu p)
@@ -125,6 +127,41 @@ theorem shapeOK_n0_zero (lib : Lib) (env : ShapeEnv) (P : Noun → Prop) (n : Na
     show GoalRel goal (some (Tone.two tm)) (some (Tone.two tm))
     exact GoalRel.other (fun _ h => by cases h)
 
+
+/-- A product of `+mink` with any trace is a product with the empty trace. -/
+theorem img_of_minkF {lib : Lib} {P : Noun → Prop} {b x s : Noun} {gul : Noun} {n : Nat} {tm : Trace}
+    (hx : P x) (h : minkF lib gul n tm x b = some (Tone.zero s)) : Img lib P b s := by
+  rw [minkF_trace] at h
+  cases e : minkF lib gul n [] x b with
+  | none => rw [e] at h; cases h
+  | some u =>
+    rw [e] at h
+    cases u with
+    | zero q =>
+      simp only [Option.map_some, Tone.app_zero, Option.some.injEq, Tone.zero.injEq] at h
+      subst h
+      exact ⟨x, gul, hx, n, e⟩
+    | one q => simp [Tone.app] at h
+    | two t => simp [Tone.app] at h
+
+/-- **`%7`**: the claim at `[7 b c]` one fuel up, from the claim at `b` on `P` and at `c` on the products
+of `b` (`Img`): the laze of `c` is the goal of `b`. -/
+theorem shapeOK_n7 {lib : Lib} {env : ShapeEnv} {P : Noun → Prop} {b c : Noun} {p q : Nomm} {n : Nat}
+    (hp : ShapeOK (S := S) lib env P b p n) (hq : ShapeOK (S := S) lib env (Img lib P b) c q n) :
+    ShapeOK (S := S) lib env P (n3 (A 7) b c) (Nomm.n7 p q) (n + 1) := by
+  intro sup goal st l st1 e x y hx hy hl gul tm
+  simp only [runShape, bind, StateT.bind] at e
+  cases e1 : runShape env (some p) q goal st with
+  | none => simp [e1] at e
+  | some r =>
+    obtain ⟨l', s1⟩ := r
+    simp only [e1, Option.bind_some] at e
+    have h1 := hp sup (GoalS.next l') s1 l st1 e x y hx hy hl gul tm
+    show GoalRel goal (tbind (minkF lib gul n tm x b) fun s' => minkF lib gul n tm s' c)
+      (tbind (minkF lib gul n tm y b) fun s' => minkF lib gul n tm s' c)
+    exact goalRel_tbind h1 fun p1 p2 e1' e2' hh =>
+      hq (some p) goal st l' s1 e1 p1 p2 (img_of_minkF hx e1') (img_of_minkF hy e2') hh gul tm
+
 end
 
 /-- **F2 AT THE PESSIMIZED NEED OF A DROP-FREE RUN, FROM THE CLAIM**: `DropFree` (executed), a normal
@@ -147,6 +184,8 @@ theorem rebuildMink_of_shapeOK {lib : Lib} {b : Bell} {env : ShapeEnv} {sup : Op
 #check @rebuildMink_of_shapeOK
 #check @shapeOK_n1
 #check @shapeOK_n0_zero
+#check @shapeOK_n7
+#print axioms shapeOK_n7
 #print axioms needCoverImp_of_shapeOK
 #print axioms rebuildMink_of_shapeOK
 #print axioms shapeOK_n1
