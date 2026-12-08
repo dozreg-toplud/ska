@@ -709,17 +709,40 @@ theorem kur_monoBlocksD {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map
       (fun _ _ => Nat.le_refl _)) fun o => ?_
     exact kur_pure (fun _ _ => trivial) fun y => by simp
 
+/-- **A fact asked at the run's measure above a floor** (track CU7, CALC-MEAS for `MonoKeep`): at the default `none`
+at `noD` (the old statement: the step's own registers distinct and below `re`); at a floor `some f` at every measure
+`D` above `f`, where the family sees the floor's count (at `keyDK`: no key of `cond` and no definition at or above
+`re`; the step's registers defined in no block and no keys). -/
+@[reducible] def MlKeep : Option (Comp.Gen Map → Nat → Nat) → ((Comp.Gen Map → Nat → Nat) → Prop) → Prop
+  | none, K => K noD
+  | some f, K => ∀ D : Comp.Gen Map → Nat → Nat, (∀ g y, f g y ≤ D g y) → K D
+
 /-- **The call blocks of `mono` `&` keep a stack family** (track U3): the one step of the whole-subject
 run with no soft counterpart (the merge block has the parameter `merged`, the hops into it pass
 `pro-opt`, `pro-pes`).  From the goal on top and the callee's need on registers below `re`, the argument's
 tree `lazyReg sub-pes` at the block `+mono-try-call` returns is on top.  At `DI`: OPEN, EXECUTED
-(`checks/Ska/UnaryEndCheck.lean`, `gateM`: the twin of `DI` at the top tree before and after). -/
-def MonoKeep {Γ : Type} (IG : List (GEl S Γ) → Comp.Gen Map → Prop) : Prop :=
+(`checks/Ska/UnaryEndCheck.lean`, `gateM`: the twin of `DI` at the top tree before and after).  Track CU7: at a floor
+`Ml = some f` asked at every measure above `f` (`MlKeep`; the default `none` is the old statement), `MonoKeep.at`. -/
+def MonoKeep {Γ : Type} (IG : List (GEl S Γ) → Comp.Gen Map → Prop)
+    (Ml : Option (Comp.Gen Map → Nat → Nat) := none) : Prop :=
   ∀ (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
     GoalJ NoA goal →
-    KeepI id (IG ((goal, R, γ) :: Gs)) (fun g => LG goal g ∧ ∀ q ∈ flattenNeed subNed, q < g.re)
-      (sarG goal ++ flattenNeed subNed) (monoBlocks b key subNed goal) noD (fun _ => [])
+    MlKeep Ml fun D => KeepI id (IG ((goal, R, γ) :: Gs)) (fun g => LG goal g ∧ ∀ q ∈ flattenNeed subNed, q < g.re)
+      (sarG goal ++ flattenNeed subNed) (monoBlocks b key subNed goal) D (fun _ => [])
       (fun x => IG ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ) :: Gs))
+
+/-- **`MonoKeep` at the measure of the run** (track CU7): the old statement (`noD`) at the default, the field at a
+floor `f` at every measure above it. -/
+theorem MonoKeep.at {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Prop} {Ml : Option (Comp.Gen Map → Nat → Nat)}
+    (Mk : MonoKeep IG Ml) (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (hgj : GoalJ NoA goal) {D : Comp.Gen Map → Nat → Nat}
+    (hMl : ∀ f, Ml = some f → ∀ g y, f g y ≤ D g y) :
+    KeepI id (IG ((goal, R, γ) :: Gs)) (fun g => LG goal g ∧ ∀ q ∈ flattenNeed subNed, q < g.re)
+      (sarG goal ++ flattenNeed subNed) (monoBlocks b key subNed goal) D (fun _ => [])
+      (fun x => IG ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ) :: Gs)) := by
+  cases Ml with
+  | none => exact keepI_ofNoD (Mk b key subNed goal R γ Gs hgj)
+  | some f => exact Mk b key subNed goal R γ Gs hgj D (hMl f rfl)
 
 theorem monoKeep_true {Γ : Type} : MonoKeep (S := S) (Map := Map) (Γ := Γ) (fun _ _ => True) :=
   fun _ _ _ _ _ _ _ _ => keepI_true
@@ -731,13 +754,15 @@ its skip, `+past`, the subject's run toward `sub-pes`, `+copy`; track U3: over t
 theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam IG Fr Fl) {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
     {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool} {Fk : Bool} {Cs : Bool}
-    (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Fk := Fk) (Cs := Cs) (Dl := Dl)) (Mk : MonoKeep IG) {D : Comp.Gen Map → Nat → Nat}
+    (Kg : KUStepsG S Map id (fun m => m) IG Ck true Pd Sm Op Hg Ac Nr (Ns := Ns) (Fk := Fk) (Cs := Cs) (Dl := Dl))
+    {Ml : Option (Comp.Gen Map → Nat → Nat)} (Mk : MonoKeep IG Ml) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
     (hp : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) id IG R γ Gs rp (addD D F) NoA))
     (hq : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) id IG R γ Gs rq (addD D F) NoA))
     (hpa : RunJ NoA rp) (hqa : RunJ NoA rq) (goal : CGoalL S) (hgj : GoalJ NoA goal) (region : List Nat)
-    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Dl Sm R Gs D := by exact trivial) :
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Dl Sm R Gs D := by exact trivial)
+    (hMl : ∀ f, Ml = some f → ∀ g y, f g y ≤ D g y := by exact fun _ e => nomatch e) :
     kurT (Map := Map) id (IG ((goal, R, γ) :: Gs)) (LG goal) (sarG goal) (callPathDM env rp rq p q b key bNed goal region)
       (fun nex g => LG nex.goal g) (fun nex => sarR nex.laz) D (fun _ => []) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold callPathDM
@@ -747,7 +772,7 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
     (F := LG goal) (fun g g' k h => kum_lg_up h k)) (fun _ h => ⟨trivial, h⟩) (fun _ _ h => ⟨h.2, h.1⟩)
     (fun y => by simp) (fun _ _ => Nat.le_refl _)) fun subNed => ?_
   refine kur_bind (kur_conseq (kur_addI (kur_conseq (kur_monoBlocksD Dx b key subNed goal hgj) (fun _ h => h.1)
-    (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) (keepI_ofNoD (Mk b key subNed goal R γ Gs hgj)))
+    (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) (Mk.at b key subNed goal R γ Gs hgj hMl))
     (fun _ h => h) (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun a => ?_
   rcases a with ⟨subPes, callBlock⟩
   exact kur_conseq (kur_preI (kum_bin (R := R) kuLift_id St Fg Kg.toKUBinI noA_jmp0 env.cod p (fun F R' => hp F R' γ Gs) hpa
@@ -798,6 +823,8 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #print axioms softNE_tailBondS
 #print axioms epilHist_orNE
 #check @MonoKeep
+#check @MlKeep
+#check @MonoKeep.at
 #check @monoKeep_true
 #check @forlTestO_sim
 #check @softNE_ofBranch
