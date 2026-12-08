@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hbond` AND `hshutT` GONE: `DMO` AT `Nw = true`; THE `kerf` REACH FACT FALSE AS STATED (track C9s, 2026-12-09,
+  continuation of C9r, `reports-2026-12-09/track-C9s.md`; 51d7d4cb .. 526002a9).  The field `tailBond` asks `NewSur c sur`
+  (a `%mean` entry bonded at its own need); `kuStepsGS_DMO` at `Nw = true` over any family `D` with `hD : D -> DI`,
+  `DMO D = D × ((MI × OS) × BondAll)`, `BondAll` = `HeadNext` (every soft entry's head is the hop after its key, giving
+  `Bonded`): W28v's FALSE `hbond` is gone (`mo_tailBond`, `headNext_softBond`, `bondAll_same`); the `lazyShut` field asks
+  `o + 1 = bo` (`kur_stepPost`, `liftS_emit_last`; `kur_postE` its instance): `hshutT` is gone; new projection premise
+  `hDS` met at `AndI DI SoftSt` by `softSt_headLt`.  `kuStepsGS_DMO` asks `hintoQ`, `hfromQ`, `hcolT` (EXECUTED).  W28v's
+  patch applied: `downPar_finishLFCS2_treap`'s `hE` from `MeanRunEnd` (OPEN) and `FinNodeAsk` (EXECUTED).  EXECUTED (O51e's
+  runner, 1564 walk calls): the reach fact for `kerf` / `lazyShut` / `collapse` FAILS at 47 (11 `+kerf`, 36 `+lazy-shut`),
+  all in branch 1 of a `%6`; allowing paths through a pending fork element's target (candidate C) it holds at all 1564
+  (not stated: the stack does not mark pending elements).  `NewReq` unchanged (W28u's routes not needed).  Axioms
+  [propext, Classical.choice, Quot.sound].
 - `SixNextA false` PROVED: THE HINTED RUN KEEPS `InvA false` ON EVERY NOMM (track H8, 2026-12-09, continuation of H7,
   `reports-2026-12-09/track-H8.md`; f80c1120 .. 16430067).  New `Glue/GuardCallsSix.lean`: `kpa_sixNextLC` (every step of
   the `%6` branch under a `%next` goal: `+fork` with emir, insert-hop and the `brz` re-tests, `+sect`, `+leap`, `+kerf`,
