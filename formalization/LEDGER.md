@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `DISoftAt` OUT: `downPar_finishLFCS2_treap` THROUGH THE PRODUCT `DI × SoftSt` (track C9p, 2026-12-09, continuation
+  of C9o, `reports-2026-12-09/track-C9p.md`; 8d9cf4d8 .. 69dc6aad).  The false premise `DISoftAt` (`not_diSoftAt`) is no
+  longer asked: `runEndDPV_prod` (new `Ska/DownParVSoftProd.lean`, with `kuStepsGS_prod` at `Nw = true`).  In its
+  place: `hF : PLFresh` (every `plain` / `last` after a `runLCS2` run is old or `>=` the old `bo`; run fact, EXECUTED
+  `checks/Ska/PLFreshCheck.lean` at every sub-run of the registered corpus, not vacuous) and `hO : SoftStOpen CondCk`
+  (the `SoftSt` halves of 14 steps: forl, collapse, past, simpleNext, pastIf, lazyBound, leaf, fork, forkSure, sect,
+  hopJoin, lazyShut, kerf, mede; open, not executed).  `EpilHist` in `tailBond`'s pre under `Hr`; `kurs_meanS` pins
+  before the epilogue (`hmr` an autoParam); `newFree_of_epilHist`; halves proved: neutral, hop, tail, split, into,
+  copy, drop, tailBond, `softSt_copyAll`, `softSt_leap`, `softSt_pastFork`; `diSectCond_at` (the body of
+  `diSectCond_of` at `SoftAt` of the branch start).  `di_runEnd`, `runSoftKeyR_of`, `runEndDPV_of` at any `Nw`.  No
+  consumer in another track's file changed.  Axioms [propext, Classical.choice, Quot.sound].
 - `DirFragLabs` FALSE UNDER `shapeOK` TOO: `shapeDeep`; THE PLACES RUN INVARIANT (track B18, 2026-12-09, continuation
   of B17, `reports-2026-12-09/track-B18.md`; b9537a3b .. 282bbd55).  `shapeOK` treats a call as fine and its `noSix`
   does not count a `%6` inside a call, so a root fork reaches a hinted non-`consShape` part, `+past` parks it and
