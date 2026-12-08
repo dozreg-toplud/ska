@@ -127,6 +127,19 @@ theorem softNE_sixHistH (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy
     (H : True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH) (h : SoftNE s0) : SoftNE s := by
   unfold SoftNE; rw [soft_sixHistH (H trivial)]; exact h
 
+/-- `SoftNE` from a branch start to `+sect` (track CU1: `KUStepsGS.or`'s `hA'`, `runKH`): the branch runs are lifted. -/
+theorem softNE_ofBranch (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
+    (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map)
+    (H : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH (some fun s3 s4 => SoftNE s3 ∨ SoftNE s4)) :
+    SoftNE s := by
+  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, ⟨hf, e2, -, -, e4, -, e6, -⟩, hb⟩ := H
+  have h6 : s.soft = s4.soft := (liftS_run (m := runLCH (noRing env) snd true sup q (CGoalL.next l0 th0) rb) e6).2
+  have h4 : s4.soft = s3.soft := (liftS_run (m := runLCH (noRing env) snd true sup r (CGoalL.next l1 th1) rb) e4).2
+  unfold SoftNE at hb ⊢
+  rcases hb with h | h
+  · rw [h6, h4]; exact h
+  · rw [h6]; exact h
+
 /-! ### The calculus' switches read through (track C16)
 
 The fields of `KUStepsGS` asked only at a ghost law (`HgOn`, `PdOn`) or above a floor (`DlSel`) map under an
@@ -241,6 +254,9 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
     (hA : ∀ (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
       (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map),
       (Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk) → A s0 → A s)
+    (hA' : ∀ (laz : Lazy S) (th : Jmp) (s0 : GenSf Map) (l0 l1 : Lazy S) (th0 th1 : Jmp) (nex0 nex1 : NextL S)
+      (rb : List Nat) (cb cw : Map (Nat × List Nat)) (s : GenSf Map),
+      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk (some fun s3 s4 => A s3 ∨ A s4) → A s)
     (hB : HgOn Hg (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region : List Nat) (s s' : GenSf Map) (x : NextL S),
       tailBondS (Map := Map) b c sur region s = some (x, s') → A s → A s') := by exact trivial)
     (hE : HgOn Hg (Hr → ∀ (c : Option SoftCall) (s : GenSf Map), EpilHist (fun Gs s => A s ∨ IG Gs s) Rk c s → ¬ A s →
@@ -250,7 +266,9 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
   copy first second R γ Gs hj := keepI_or (Ka.copy first second R γ Gs hj) (Kg.copy first second R γ Gs hj)
   tail b sur rs G R γ Gs ri hb hj := keepI_or (Ka.tail b sur rs G R γ Gs ri hb.par hj) (Kg.tail b sur rs G R γ Gs ri hb hj)
   same Gs := ⟨fun hc hr => keepI_or ((Ka.same Gs).neutral hc.ncr hr) ((Kg.same Gs).neutral hc hr), fun h => h.elim⟩
-  forl r o laz th R γ Gs hth := keepI_or (Ka.forl r o laz th R γ Gs hth) (Kg.forl r o laz th R γ Gs hth)
+  forl r o reg tst rs laz th R γ Gs ri hth ht :=
+    keepI_or (Ka.forl r o reg tst rs laz th R γ Gs ri hth fun q y n => ⟨(ht q y n).1.par, (ht q y n).2⟩)
+      (Kg.forl r o reg tst rs laz th R γ Gs ri hth ht)
   split nex R γ Gs hj := keepI_or (Ka.split nex R γ Gs hj) (Kg.split nex R γ Gs hj)
   into nex axe R γ Gs hj := keepI_or (Ka.into nex axe R γ Gs hj) (Kg.into nex axe R γ Gs hj)
   simpleNext goal R γ Gs hg := keepI_or (Ka.simpleNext goal R γ Gs hg) (Kg.simpleNext goal R γ Gs hg)
@@ -267,21 +285,40 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
     have ha : ∀ s x s', liftS (Comp.sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') → A s → A s' :=
       fun s x s' e a => Ka.sect laz s nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs trivial trivial a s x s'
         (fun h => h.elim) e a (gxd_of_gxl (by simp [GXl]))
+    -- track CU1: the family at the branch starts is `A` there (then `A` at `+sect`, `hA'`) or `IG`'s
+    have hp : ∀ s x s', (Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
+          (some (SectB (fun Gs s => A s ∨ IG Gs s) l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) →
+        liftS (Comp.sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
+        A s' ∨ (Hr → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
+          (some (SectB IG l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) := fun s x s' p e => by
+      by_cases hr : Hr
+      · obtain ⟨s3, s4, ⟨⟨γa, b3⟩, b4⟩, k⟩ := (p hr).split
+        rcases b3 with a3 | b3
+        · exact Or.inl (ha s x s' e (hA' laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (k _ (Or.inl a3))))
+        rcases b4 with a4 | b4
+        · exact Or.inl (ha s x s' e (hA' laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (k _ (Or.inr a4))))
+        exact Or.inr fun _ => k _ ⟨⟨γa, b3⟩, b4⟩
+      · exact Or.inr fun h => (hr h).elim
     cases Sm
     · exact fun s x s' p e i gx => by
         rcases pdStart_or i0 with a0 | g0
-        · exact Or.inl (ha s x s' e (hA laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s p a0))
+        · exact Or.inl (ha s x s' e (hA laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (fun h => (p h).drop) a0))
         · rcases i with a | g
           · exact Or.inl (ha s x s' e a)
-          · exact Or.inr (Kg.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 g0 s x s' p e g gx)
+          · rcases hp s x s' p e with a | p'
+            · exact Or.inl a
+            · exact Or.inr (Kg.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 g0 s x s' p' e g gx)
     · exact fun D hT => by
         rcases pdStart_or i0 with a0 | g0
-        · exact dlSel_of fun s x s' p e _ _ => Or.inl (ha s x s' e (hA laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s p a0))
+        · exact dlSel_of fun s x s' p e _ _ =>
+            Or.inl (ha s x s' e (hA laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (fun h => (p h).drop) a0))
         · exact DlSel.imp (Kg.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs h1 h0 g0 D hT)
             fun k s x s' p e i gx => by
               rcases i with a | g
               · exact Or.inl (ha s x s' e a)
-              · exact Or.inr (k s x s' p e g gx)
+              · rcases hp s x s' p e with a | p'
+                · exact Or.inl a
+                · exact Or.inr (k s x s' p' e g gx)
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e i :=
     i.imp (Ka.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0.par hj0 hf0 hb.par hj hf s y s1 n s' e0 e)
       (Kg.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e)
@@ -366,6 +403,14 @@ theorem forkSureO_sim (sur : Sure S) (o : Nat) :
   unfold forkSureO
   exact simS_bind (simS_liftS _) fun _ => simS_bind (simS_liftS _) fun _ => simS_bind (simS_liftS _) fun _ => simS_pure _
 
+theorem forlTestO_sim (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) :
+    SimS (forlTestO (fun m => liftS m) r o reg tst) (forlTestO (Map := Map) (fun m => m) r o reg tst) false := by
+  unfold forlTestO
+  refine simS_bind (simS_liftS _) fun _ => simS_bind ?_ fun _ => simS_bind (simS_liftS _) fun _ => simS_pure _
+  cases reg
+  · exact simS_liftS _
+  · exact simS_pure _
+
 /-- **The steps of `KUStepsG` read on `CM`** (the identity lift) at the empty soft map.  Track C16: at every switch, op
 class, ghost law and per-block class of the bundle (`epil`, `prol`, `inc` read through likewise). -/
 theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List Pole → Prop)}
@@ -375,7 +420,9 @@ theorem KUStepsG.ofLiftS {Hh : Bool} {Ok : Option (Comp.Gen Map → Nat → List
   copy first second R γ Gs hj := keepI_ofLiftS (Kg.copy first second R γ Gs hj)
   tail b sur rs G R γ Gs ri hb hj := keepI_ofLiftS (Kg.tail b sur rs G R γ Gs ri hb hj)
   same Gs := ⟨fun hc hr => keepI_ofLiftS ((Kg.same Gs).neutral hc hr), fun h => h.elim⟩
-  forl r o laz th R γ Gs hth := keepI_ofLiftS (Kg.forl r o laz th R γ Gs hth)
+  forl r o reg tst rs laz th R γ Gs ri hth ht :=
+    keepI_ofSimS (le := false) (P := fun g => ForlAt o th g ∧ ∀ q ∈ reg.toList ++ rs.flatMap (fun t => flattenNeed t.ned), q ∈ ri)
+      (Kg.forl r o reg tst rs laz th R γ Gs ri hth ht) (forlTestO_sim r o reg tst)
   split nex R γ Gs hj := keepI_ofLiftS (Kg.split nex R γ Gs hj)
   into nex axe R γ Gs hj := keepI_ofLiftS (Kg.into nex axe R γ Gs hj)
   simpleNext goal R γ Gs hg := keepI_ofLiftS (Kg.simpleNext goal R γ Gs hg)
@@ -648,6 +695,8 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
 #print axioms epilHist_orNE
 #check @MonoKeep
 #check @monoKeep_true
+#check @forlTestO_sim
+#check @softNE_ofBranch
 
 end Raw
 end SkaModel

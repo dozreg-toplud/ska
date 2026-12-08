@@ -238,7 +238,14 @@ witnesses where `RunCond` fails); a calculus change (report `track-U10.md`).  Tr
 C9x's `Fr`) a THEOREM at both run kinds under ONE premise, `runCondAt_runLCS2` / `runCondAt_runKH` from `CondStepOpen`
 (`Ska/CondFamRun.lean`; the family `CondFam`, `Ska/CondFam.lean`; OPEN, EXECUTED).  Track U13: that premise is FALSE as
 quantified (`∀ rid`): its field `collapse` fails after `+collapse-lazy-atom` at a region head no tag holds
-(`checks/Ska/SectCondFamStep.lean`); the cure, executed: the atom register pending until defined (a ghost mark). -/
+(`checks/Ska/SectCondFamStep.lean`); the cure, executed: the atom register pending until defined (a ghost mark).
+Track CU1 (2026-12-09), FINDING: this statement is FALSE as stated, because it is at EVERY `snd` (the model's `+sound`).
+At a `snd` that calls `[7 p q]` sound when `q` is, a `%6` hands a soft cell need to a branch that ends in `%3`;
+`+collapse-lazy-atom` drops the need's leaf registers there, and the proxies an inner `%6` made of them keep
+definitions that are defined in no block and are in no tree (`checks/Ska/SectCondDead.lean`, a kept witness; 216 of
+4760 dead-branch variants of `MeanForkCheck.enumF`; none at the suite's `sndS`).  Two truthful forms, not chosen yet:
+a law of `snd`, or one more alternative in `RunCondV` (the definition is dead: made by the sub-run, defined nowhere,
+in no node of the result's tree, in no `req` need; EXECUTED, 0 of 4760 fail at both `snd`). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
@@ -606,12 +613,15 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck) (Sm := false)
     di_same
-    (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
+    (forlTest_of_parts (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
+      (fun Gs => (di_same Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e) di_tail)
     (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
     di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
     di_hop di_fork
     (fun laz th R γ Gs hth _ s x s' e D gx => di_forkSure laz th R γ Gs hth s x s' e D gx)
-    (diSect_of hsect) di_hopJoin di_pastFork
+    (fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
+      diSect_of hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh.drop e D)
+    di_hopJoin di_pastFork
     (fun o laz l0 R γ Gs s x s' hll e D _ => di_lazyShut o laz l0 R γ Gs s x s' hll e D)
     (fun nex R γ Gs hth s x s' hll e D _ => di_kerf nex R γ Gs hth s x s' hll e D)
     (fun nex region R γ Gs hn s x s' e D _ => di_softBond nex region R γ Gs hn s x s' e D)

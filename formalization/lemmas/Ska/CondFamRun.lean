@@ -134,7 +134,8 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     True → True → PdStart (some condPd) (CondFam g0 rid laz0) (CGoalL.next laz th) R γ Gs s0 →
     KeepI GenSf.g (CondFam g0 rid laz0
         ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
-      (fun s => True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk) []
+      (fun s => True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
+        (some (SectB (CondFam g0 rid laz0) l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) []
       (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) noD (fun _ => [])
       (fun t => CondFam g0 rid laz0 ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))
   mono : MonoKeep (S := S) (fun Gs (g : Comp.Gen Map) => CondFam g0 rid laz0 Gs (GenSf.ofGen g))
@@ -149,7 +150,14 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
       (Ac := some condPd) (Nr := true) where
   toKUBinI := h.toKUBinI
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
-  forl r o laz th R γ Gs hth := condFam_forl r o laz th R γ Gs hth
+  forl r o reg tst rs laz th R γ Gs ri hth ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
+    laz th R _ γ Gs ri (fun q y n => (ht q y n).2) (condFam_forl r o laz th R γ Gs hth)
+    ((kuStepsIS_condFam (Hh := true) (Op := Option.none) (Nw := false) _).neutral (P := fun _ => True) ncrh_re
+      fun g x g' _ e => rb_re g x g' e)
+    (fun x r' ri' => h.tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs ri' (ht _ _ _).1 fun j hj => by
+      rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl <;> rfl)
   split := h.split
   into := h.into
   simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg
@@ -192,21 +200,17 @@ theorem condFam_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map)
       rw [List.mem_singleton] at he; subst he
       simp only [goalJmps, List.mem_singleton] at hj; subst hj; exact hf) (gxd_of_gxl hx))
 
-/-- **`RunCondV` of a unary run** (track U12): `kur_runH` likewise, with the call blocks' `MonoKeep`.  Track U15:
-`kur_runH` is at the defaults (`Ac = none`, `Nr = false`; C16 lifts it), so the premise is the whole bundle there,
-FALSE as quantified (U13: `collapse`; U14: `brn` at `%next`, `same` at `+proxy`). -/
-theorem condFam_runKH
-    (h : ∀ g0 rid laz0, KUStepsGS S Map (CondFam (S := S) (Map := Map) g0 rid laz0) (fun _ => []) (fun _ _ _ => True)
-      True runKH false true (some condPd))
-    (hm : ∀ g0 rid laz0, MonoKeep (S := S) (fun Gs (g : Comp.Gen Map) => CondFam (Map := Map) g0 rid laz0 Gs (GenSf.ofGen g)))
+/-- **`RunCondV` of a unary run** (track U12): `kur_runH` likewise, with the call blocks' `MonoKeep`.  Track CU1: at
+C11's switches (`kur_runHAdd`, C16), from `CondStepOpen runKH` as the n-ary side. -/
+theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S)
     (e : runKH env snd sup q (CGoalL.next laz th) rb s = some (nex, s')) (hth : NoA th) (hl : LL laz s.g)
     (hx : GXl s.g.re (sarR laz)) (hg : RG s.g) (hf : JFit s.g th) : RunCondV s.g s'.g laz rid nex := by
   obtain ⟨e1, -⟩ := liftS_run e
-  exact CondFam.runCondV (s' := GenSf.ofGen s'.g) ((kur_runH (gFam_condFam s.g rid laz) (h s.g rid laz)
-    (hm s.g rid laz) (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
-    (fun _ => kuStepsS dAx_noD) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] []
+  exact CondFam.runCondV (s' := GenSf.ofGen s'.g) ((kur_runHAdd (gFam_condFam s.g rid laz) (h s.g rid laz).steps
+    (h s.g rid laz).mono (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
+    (fun _ => kuStepsS dAx_noD) (noRing env) (fun _ => rfl) snd (fun _ => false) q sup [] [] [] [] trivial
     (CGoalL.next laz th) rb (goalJ_next hth) s.g nex s'.g hl e1).2.2.2.2
     (condFam_start rfl (fun e he => hl.2 e he) hg fun e he j hj => by
       rw [List.mem_singleton] at he; subst he
@@ -219,15 +223,11 @@ theorem runCondAt_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Ma
   fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
     condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
 
-/-- **`RunCondAt` on the unary side** (track U12): a theorem under the whole bundle at the defaults (track U15: FALSE
-as quantified there; C16 lifts `kur_runH` to C11's switches, then `CondStepOpen runKH` takes its place). -/
-theorem runCondAt_runKH
-    (h : ∀ g0 rid laz0, KUStepsGS S Map (CondFam (S := S) (Map := Map) g0 rid laz0) (fun _ => []) (fun _ _ _ => True)
-      True runKH false true (some condPd))
-    (hm : ∀ g0 rid laz0, MonoKeep (S := S) (fun Gs (g : Comp.Gen Map) => CondFam (Map := Map) g0 rid laz0 Gs (GenSf.ofGen g))) :
+/-- **`RunCondAt` on the unary side** (track U12; track CU1: under `CondStepOpen runKH`, as the n-ary side). -/
+theorem runCondAt_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runKH :=
   fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
-    condFam_runKH h hm env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
+    condFam_runKH h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
 
 #check @CondStepOpen
 #check @CondStepOpen.steps
