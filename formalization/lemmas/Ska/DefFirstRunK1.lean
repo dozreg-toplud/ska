@@ -286,7 +286,8 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     (Fk0 : s.kin = 0 → HoonMap.get g.blocks s.plain =
       some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩)
     (Fk1 : s.kin = 1 → HoonMap.get g.blocks s.plain =
-      some ⟨[], [], jumpOpR s.b s.rin Option.none (flattenNeed s.ned)⟩) : SoftInv e rest g' := by
+      some ⟨[], [], jumpOpR s.b s.rin Option.none (flattenNeed s.ned)⟩)
+    (Fsese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2) : SoftInv e rest g' := by
   obtain ⟨hk1, opsC, topsC, g1, e1, hT⟩ := hK
   have H := softCutsM_scut e1
   obtain ⟨N1, N2, N3⟩ := softMoves_cut H
@@ -738,7 +739,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
             · exact Or.inr (by simp only at hy; omega)
           · rw [L1' k (Or.inr (by omega))] at hb; exact (new6 k b hk hb).elim)
         (by simp [defsOf, aliasDst]; omega))
-      (fun bl2 hbl2 r hl => ?_) F.sese
+      (fun bl2 hbl2 r hl => ?_) Fsese
     rw [hu] at hbl2
     obtain ⟨EQ, JB, MC, FA2, PB, H2, L2⟩ := BL2 g7c.blocks [Pole.imm (Nock.A 0) g6.re] (Termin.hop (jmp0 first))
       (Termin.brz f lt (jmp0 g5.bo)) bl2 (fun k hk => L1' k (Or.inl hk)) (fun k => by
@@ -839,7 +840,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
             · exact Or.inr (by omega)
           · rw [F1 k (Or.inr (by omega))] at hb; exact (new6 k b hk hb).elim)
         (by simp [defsOf]) k b z (by rw [List.append_nil]; exact hb) hz)
-      (fun bl2 hbl2 r hl => ?_) F.sese
+      (fun bl2 hbl2 r hl => ?_) Fsese
     rw [hu] at hbl2
     obtain ⟨EQ, JB, MC, FA2, PB, H2, L2⟩ := BL2 g8.blocks [] hed.fin (Termin.hop (jmp0 first)) bl2
       (fun k hk => F1 k (Or.inl hk)) (fun k => by

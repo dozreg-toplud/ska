@@ -8,6 +8,7 @@ import lemmas.Glue.StraightRen
 import lemmas.Ska.TotInvFinish
 import lemmas.Ska.RawInvCLKUJump
 import lemmas.Ska.SoftDonePreOf
+import lemmas.Ska.DFEndSese
 
 /-!
 # `DefFirst` through `+to-straight` (track O49b, the stage `straight` of `DFStages`)
@@ -599,7 +600,9 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, g3))
     (hl : tapS g3.soft = pre ++ (o, s) :: rest)
     (hp : (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g)) :
-    LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧ (∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain) ∧
+    LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧
+      (∀ c ∈ rest, (c.2.head ≠ s.last ∧ c.2.head ≠ s.plain) ∧ c.2.last < g.bo ∧ c.2.plain < g.bo ∧
+        s.head ≠ c.2.head ∧ s.head ≠ c.2.last ∧ s.plain ≠ c.2.last ∧ s.plain ≠ c.2.plain) ∧
       (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧ s.head ≠ s.plain ∧
       (s.kin = 0 → HoonMap.get g.blocks s.plain =
         some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩) ∧
@@ -624,7 +627,20 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     have hc' : c ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ (List.mem_cons_of_mem _ hc)
     have ho' : (o, s) ∈ tapS g3.soft := by rw [hl]; exact List.mem_append_right _ List.mem_cons_self
     have A := H3.2 c.1 c.2 o s (hT _ c hc') (hT _ _ ho') hne c.2.head (Or.inl rfl)
-    exact ⟨A.2, A.1⟩
+    -- the labels of the two entries are apart (`SoftApart` both ways; the heads by `SoftEntG.hd`), and those of
+    -- `c` are below `bo` (`SoftEntP.lt` where `+soft-done` starts)
+    have B := H3.2 o s c.1 c.2 (hT _ _ ho') (hT _ c hc') (Ne.symm hne)
+    cases u
+    have Gs := hG nex g1 nedF g2 () g3 h1 h2 h3 o s (hT _ _ ho')
+    have Gc := hG nex g1 nedF g2 () g3 h1 h2 h3 c.1 c.2 (hT _ c hc')
+    have bo3 : g3.g.bo ≤ g.bo := (softDoneL_keep (fun _ => False) pre (fun _ _ _ h => h.elim) hp).1
+    refine ⟨⟨A.2, A.1⟩, Nat.lt_of_lt_of_le (Gc.lt _ (Or.inr (Or.inl rfl))) bo3,
+      Nat.lt_of_lt_of_le (Gc.lt _ (Or.inr (Or.inr (Or.inl rfl)))) bo3, ?_, (B s.head (Or.inl rfl)).2,
+      (B s.plain (Or.inr (Or.inr (Or.inl rfl)))).2, (B s.plain (Or.inr (Or.inr (Or.inl rfl)))).1⟩
+    have hll : s.last ≠ c.2.last := (B s.last (Or.inr (Or.inl rfl))).2
+    have hs : s.head = s.last + 2 := Gs.hd
+    have hc2 : c.2.head = c.2.last + 2 := Gc.hd
+    omega
   · -- `last` is `+soft-bond`'s hop passing nothing (`SoftEntG.last`) to `plain` (`SoftEntG.lastTo`); `plain` is the
     -- exact call block (kind 0: `SoftEnt.plain0`, `SoftEntP.callX`) or the tail jump (kind 1: `SoftEntP.jmpX`), and
     -- not the head (`SoftEntG.pne`); no entry before re-points `last` or `plain` (`softDoneL_keep`)
@@ -715,7 +731,10 @@ theorem defFirst_finishLFCS2_of [MapKeys Map] {env : CallEnv} {snd : Nomm → Ne
     obtain ⟨T1, T2⟩ := H.softTry nex g1 nedF g2 u g3 pre o s rest g g' x h1 h2 h3 hl hp he ht I
     obtain ⟨Fl, Fj, Fe, Fh, Fla, Fhp, Fk0, Fk1⟩ := softPre_facts hT' hN hG h1 h2 h3 hl hp
     by_cases hk : SoftK1 s g
-    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe Fh Fla Fhp Fk0 Fk1
+    · exact softInv_k1 I he hk (T2 hk) Fl Fj Fe (fun c hc => (Fh c hc).1) Fla Fhp Fk0 Fk1 (fun c hc => by
+        obtain ⟨⟨a1, a2⟩, a3, a4, a5, a6, a7, a8⟩ := Fh c hc
+        exact softEmit_sese he hk I.drop (I.sese _ List.mem_cons_self) (I.sese c (List.mem_cons_of_mem _ hc))
+          Fl Fj Fe Fla Fhp Fk0 Fk1 a3 a4 a5 (Ne.symm a1) (Ne.symm a2) a6 a7 a8)
     · exact T1 hk)
   have N := noDefLive_unpM_addOps h5 (imms_reads _) D.noDefLive_nil
   refine defFirst_finPes h N (hS nex g1 nedF g2 u g3 g3' u' g4 h1 h2 h3 h4 h5)
