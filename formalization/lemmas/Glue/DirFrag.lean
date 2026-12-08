@@ -2,6 +2,7 @@ import lemmas.Glue.BakeClass
 import lemmas.Ska.CompNaryTopSixR
 import lemmas.Ska.CompNaryTopDone
 import lemmas.Ska.CompGenPark
+import lemmas.Ska.CompGenJump
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -566,8 +567,11 @@ def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
     CalleeNeeds env N → ¬ HalfAnn lib code env P f nm → DoneGS S Map lib N env P f nm false
 
 /-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
-`%done` from `gen0` of a member has its jump and its entries' labels pairwise distinct (what
-`+coerce-lazy`'s spec reads; `RunOKGD` asks only `LabDisj`).  EXECUTED at the 84 members
+`%done` from `gen0` of a member has its entries' labels pairwise distinct (what `+coerce-lazy`'s
+spec reads, with the jump at no label; `RunOKGD` asks only `LabDisj`).  Track B16: the jump part is
+PROVED and no longer asked (`Comp.jump_not_label_done`, `Ska/CompGenJump.lean`: at every run of
+`runLC`, a goal whose labels lie below its jump gives a result whose labels lie below its jump, so
+under `%done` the jump is above every label); the premise asks the labels' nodup only.  EXECUTED at the 84 members
 (`BakeDirCheck`, section `DirFrag's labels`): 84 of 84; and (track B6) on 14,096 small nomms of the
 class beyond them (section `DirFragLabs beyond the members`: `%6` forks split by a cons-shaped `p`,
 merged again by `+copy` at their label): all apart.  A proof needs a label clause across the whole tree
@@ -587,12 +591,12 @@ def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
   ∀ (env : CallEnv) (nm : Nomm), PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
     ¬ (TailCalls env nm ∧ sixCount nm = 0) →
     ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) []
-      (gen0 : Comp.Gen Map) = some (nex, gE) → (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup
+      (gen0 : Comp.Gen Map) = some (nex, gE) → ((entries nex.laz).map Prod.fst).Nodup
 
 /-- **The raw n-ary contract on `DirFrag`** (`finishLFC_bellContractGBN` at `d = true`): `DoneGS` of
 the member (`doneGS_halfAnn` on `HalfAnn`, given `TenShapeG7` for its `tenShape` heads (track B15),
 else `DirFragDone`) and the labels apart (`entries_tailCalls` on `TailCalls` without `%6`, else
-`DirFragLabs`). -/
+`DirFragLabs`), the jump at no label by `jump_not_label_done` (track B16). -/
 theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG7 S Map lib)
     (HL : DirFragLabs S Map lib) : RawNaryD S Map lib (DirFrag lib) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
@@ -602,12 +606,11 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG
     · exact doneGS_halfAnn HT hok hc ht
     · exact H code env N _ _ nm hok hA hf.1 hf.2.1 hc ht
   have R := (D CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1
-  have hnd : (nex.th.there :: (entries nex.laz).map Prod.fst).Nodup := by
+  have hnd : ((entries nex.laz).map Prod.fst).Nodup := by
     by_cases hT : TailCalls env nm ∧ sixCount nm = 0
     · rw [entries_tailCalls (S := S) (Map := Map) hT.1 hT.2 (Or.inr ⟨CGoal.done, rfl⟩) hr]; simp
     · exact HL env nm hf.1 hf.2.1 hT hr
-  have hnd := List.nodup_cons.mp hnd
-  exact ⟨⟨R, hnd.2⟩, hnd.1⟩
+  exact ⟨⟨R, hnd⟩, jump_not_label_done hr⟩
 
 #check @TailAnn
 #check @doneGS_tailAnn
