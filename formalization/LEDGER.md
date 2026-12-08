@@ -1890,6 +1890,16 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- THE FORK STEP'S ENTRY FRONT PROVED; `SixForkPark` FROM `SixForkRest` (track BF1, 2026-12-09, beside B29,
+  `reports-2026-12-09/track-BF1.md`; 48733efd .. 5645d3e5).  New `Ska/SixForkRun.lean`: `frontRG_fork` (the entry's
+  `FrontRG` at the re-pointed label from the kids' fronts: a jump into `o` runs the empty fill, `[hop o1]`, `[brz rc k0 k1]`
+  on the witness's test value, the kid's fill, the join's parameters as `mov`s, the old body; `runs_movsOf`,
+  `execBlob_join`, `entA_join`, `execBlob_brz`, `entA_repoint`, `ForkLay.repoint`; stated at any re-pointed label);
+  `runG7_sixFork`: `SixForkPark`'s body from the new premise `Comp.SixForkRest` (C: the run at the parked fork goal except
+  its entry front: frame, `nec`, `sem`, `semB`, growth, `ResG`, tags, the layout `ForkLay`, a witness clause, `KidFronts`).
+  EXECUTED: `ForkLay` at all 1,292 fork runs (`checks/Glue/SixForkLay.lean`, 1.7 s).  NOT swapped in (not a pure narrowing:
+  it drops the front, adds `ForkLay`, `KidFronts`, the witness); the one-line wiring in `parkHalfSix` (report 7.1) is the B
+  line's.  Axioms [propext, Classical.choice, Quot.sound].
 - `DFG`'s `fork`: THE ROOT STEP AND ONE ISLAND (track O51o, 2026-12-09, continuation of O51n,
   `reports-2026-12-09/track-O51o.md`; 5312a6f6 .. 3cdf953d).  `dfGS_forkSure` takes the kids as `mk x.2.i F Bd` under `hE`
   (the kids' entries carry `laz`'s registers at its entry labels; `hn` gone; the field `hforkSure` its instance `F = Bd = []`
