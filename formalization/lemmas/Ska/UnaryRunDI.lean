@@ -125,13 +125,15 @@ theorem kuStepsIS_orNE {I : GenSf Map → Prop} {Rq : Map SoftCall → List Nat}
 kind `runKH`, each field case by case: at `SoftNE` the steps of `kgNE`, at the product the proved `di_*` and
 `softSt_*` (as `kuStepsGS_prod`), `+soft-bond` into `SoftNE`.  `+sect`: at the product at the arm's start and at
 `+sect` (else the soft map is not empty at `+sect`, `softNE_sixHistH`), the cond fact by `diSectCond_at` from the
-run clause `RunCondAt runKH`, the body frame (`bodyKeepAt_runKH`) and the count `DISectCount`, the soft clause of
-the arm's start off `SoftSt` (`softAt_of`). -/
+run clause `RunCondAt runKH`, the body frame (`bodyKeepAt_runKH`) and `SectCnt`, the soft clause of the arm's start
+off `SoftSt` (`softAt_of`).  Track C14 (C9y 7.2 step 4): at the switch `Sm = true`, as `kuStepsGS_prod`: `SectCnt` is
+`sectCnt_at` from the run's count and `DISectDefs`; the soft map is empty there, so the req potential `reqPot` the
+count asks is `[]` (`mapPot_empty`) and the run's potential `fun _ => []` serves. -/
 theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (hrc : RunCondAt (S := S) (Map := Map) runKH) (hn : DISectCount (S := S) (Map := Map) Ck runKH)
+    (hrc : RunCondAt (S := S) (Map := Map) runKH) (hdf : DISectDefs (S := S) (Map := Map) Ck runKH)
     (hrst : DIRst (S := S) Ck) (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
-    KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH :=
-  kuStepsGS_of (DI := DISoftU) (Rq := fun _ => []) (Ck := Ck) (Rk := runKH) (Nw := false) (Sm := false)
+    KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH (Sm := true) :=
+  kuStepsGS_of (DI := DISoftU) (Rq := fun _ => []) (Ck := Ck) (Rk := runKH) (Nw := false) (Sm := true)
     (hsame := fun Gs => kuStepsIS_orNE (kuStepsIS_prod softPot_nil Gs))
     (hforl := fun r o laz th R γ Gs hn' s x s' ho e D gx => D.imp (softNE_liftS e) fun D =>
       ⟨di_forl hn' ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
@@ -173,18 +175,21 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
     (hforkSure := fun laz th R γ Gs hth hn' s x s' e D gx =>
       D.imp (fun h => (kgNE Γ).forkSure laz th R γ Gs hth hn' s x s' trivial e h (gxd_of_gxl gx)) fun D =>
         ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
-    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D => by
-      rcases D with h | D
-      · exact Or.inl (softNE_liftS e h)
-      rcases d0 with h0 | d0
-      · exact Or.inl (softNE_liftS e (softNE_sixHistH laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (fun _ => hh) h0))
+    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx => by
+      by_cases hne : SoftNE s
+      · exact Or.inl (softNE_liftS e hne)
+      have D := D.resolve_left hne
+      have d0 := d0.resolve_left fun h0 =>
+        hne (softNE_sixHistH laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (fun _ => hh) h0)
+      have gx' : GXD Dm s.g (softX reqPot s ++ (sarR nex0.laz ++ sarR nex1.laz)) := by
+        show GXD Dm s.g (reqPot s.soft ++ _)
+        rw [Classical.not_not.mp hne, show reqPot (HoonMap.empty : Map SoftCall) = ([] : List Nat) from mapPot_empty _]
+        exact gx
       exact Or.inr ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
-            (fun rid b0 t0 hr hb hf => diSectCond_at hrc bodyKeepAt_runKH runOKK_runKH laz s0 nex0 nex1 l0 l1 th0 th1
+            (diSectCond_at hrc bodyKeepAt_runKH runOKK_runKH laz s0 nex0 nex1 l0 l1 th0 th1
               rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 (softAt_of d0.2) hh e D.1
-              (by obtain ⟨_, hG, hVl, hVu⟩ := hn laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0
-                    d0.1 hh e D.1 rid b0 t0 hr hb hf
-                  exact sectCnt_of_gxd hG hVl hVu) rid b0 t0 hr hb hf)
+              (sectCnt_at hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs hT s x s' c1 c0 d0.1 hh e D.1 gx'))
             runOKK_runKH) e D.1,
         softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D runOKK_runKH⟩)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D =>
@@ -232,15 +237,15 @@ theorem monoKeep_DISoftU {Γ : Type} : MonoKeep (S := S) (Map := Map) (Γ := Γ)
 /-- **`DI` at the state the whole-subject finish hands to `+to-straight`** (no ring): `kur_runH` at `DISoftU`
 (track C14; was at `DI`) from `di_gen0` and `softSt_gen0`, then `+kerf` (`kur_kerfReg`); the kerned register's tree
 at `+kerf`'s hop is the stack; the soft map of a `CM` state is empty, so the product holds there, and `DI`. -/
-theorem di_luFin {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (Kd : KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH) (γ : Γ)
+theorem di_luFin {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Sm : Bool}
+    (Kd : KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH (Sm := Sm)) (γ : Γ)
     (Mk : MonoKeep (fun (Gs : List (GEl S Γ)) (g : Comp.Gen Map) => DISoftU Gs (GenSf.ofGen g))) {env : CallEnv}
     (hr : ∀ b, env.ring b = Option.none) {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL S} {g1 : Comp.Gen Map}
     {o sub : Nat} {g : Comp.Gen Map} (h1 : runLCH (S := S) env snd true Option.none nm CGoalL.done [] gen0 = some (nex, g1))
     (h2 : kerf nex g1 = some ((o, sub), g)) :
     DI [(CGoalL.next (ofSure ⟨Need.this sub, HoonSet.empty⟩) (jmp0 o), ([] : List (Lazy S)), γ)] (GenSf.ofGen g) := by
-  have K := kur_runH gFam_DISoftU Kd Mk (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
-    (fun _ => kuStepsS dAx_noD) env hr snd (fun _ => false) nm Option.none [] γ [] CGoalL.done [] goalJ_done
+  have K := kur_runHAdd gFam_DISoftU Kd Mk (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps)
+    (fun _ => kuStepsS dAx_noD) env hr snd (fun _ => false) nm Option.none [] [] γ [] tieD_nil CGoalL.done [] goalJ_done
   obtain ⟨l, -, c, hq, hi⟩ := K gen0 nex g1 trivial h1
   have g0 : GXD noD (gen0 : Comp.Gen Map) ([] ++ []) := gxd_of_gxl (gxl_nil _)
   have D1 := hi (Or.inr ⟨di_gen0 γ, softSt_gen0 γ⟩) g0
@@ -257,12 +262,13 @@ each `%6` arm's start.  What is left:
 * `rc`: the run clause of the branch runs (`RunCondAt` at `runKH`; OPEN, EXECUTED at every sub-run of the 346
   unary runs, track U6);
 * (track U9) no `bk`: the body frame of the branch runs (`BodyKeepAt` at `runKH`) is the theorem `bodyKeepAt_runKH`;
-* `cnt`: the count at `+sect` (`DISectCount` at `runKH`; OPEN, EXECUTED at every `+sect` of those runs with the
-  calculus' goal stack, track U6). -/
+* `cnt`: the definitions at `+sect` (`DISectDefs` at `runKH`; track C14: was `DISectCount`, whose membership and
+  uniqueness are now theorems of the run at `Sm = true`, `sectCnt_at`, as on the n-ary side; OPEN, EXECUTED at every
+  `+sect` of the 346 unary runs, track C14). -/
 structure UnaryDIOpen (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] [MapKeys Map] :
     Prop where
   rc : RunCondAt (S := S) (Map := Map) runKH
-  cnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)) runKH
+  cnt : DISectDefs (S := S) (Map := Map) (CondCk (S := S)) runKH
 
 /-- **`DownPar` of the `LUFin` state** (`Ska/TotInvUnary.lean`: the run, then `+kerf`; no ring) from the open
 steps (`UnaryDIOpen`), through the unary product `DISoftU` (track C14). -/
