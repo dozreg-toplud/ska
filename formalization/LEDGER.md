@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE GUARD TRANSPORT OVER THE PASS; `MidJoined`'s CONSUMERS (track O50m, 2026-12-09, continuation of O50l,
+  `reports-2026-12-09/track-O50m.md`; cb9de71c .. 93e4a4d1).  EXECUTED (`scratch-2026-12-09/track-o50m/M.lean`, `jgStep`):
+  at every JOINED residual whose edge `X -> jo.there` is a guard edge before, every test below `L` sending a block to
+  side `1 - v0` is a guard edge after: 0 misses (O50j's 2,458 witness steps: 8 residuals, 4 consumers; 541 consumer
+  variants: 102 residuals, 186 consumers; 11,816 random steps and 1,347 variants: no residual); every lost fact is on
+  `s0`; 18 early misses were a runner artifact (repeated block names), now skipped.  New `Ska/OptKidMidGuard.lean`:
+  `mid_guardEdge` (a guard's COPY core gives a `GuardEdge` after), `midJoined_guard_cons` (the residual's guard excludes
+  its consumers after), `exU_guard`.  `SskByp` asks the `%hop` end (only real relays bypassable); `mid_meet_direct`
+  needs only `¬ SskByp E0`; `MidSrcByp`'s clause 2 `SskByp J ∨ SskByp E0`.  `MidKeeps` asks `MidSrcByp` (relays),
+  `MidSrcCopy`, `mid_guardEdge`'s hypotheses (knowledge after, `Dom J T`, `K` / `J` not relays, `q` not joined;
+  EXECUTED), `MidJoined`'s copy-at-relay case, O50h's relay kid, the worlds.  QUESTION (coordinator's): `GuardEdge` asks
+  full `Dom J P`, the runner checks domination over live edges.  Axioms [propext, Classical.choice, Quot.sound].
 - THE HINT SWITCH `Hh` AND THE NOMM CLASS `Cn` (non-breaking); `HeadHop` EXECUTED (track C9u, 2026-12-09, continuation
   of C9t, `reports-2026-12-09/track-C9u.md`; 17a3efcc .. 21e652e5).  `KUBinI`, `KUStepsG`, `KUStepsGS` take `Hh` (default
   `true`); the blocks of `tail`, `hop`, `hopJoin`, `tailBond` satisfy `BlobOk Hh` (at `true` just `b.par = []`); `same` /
