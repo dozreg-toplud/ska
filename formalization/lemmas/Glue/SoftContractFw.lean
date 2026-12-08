@@ -240,6 +240,40 @@ end
 section
 variable {Map : Type → Type} [HoonMap Map]
 
+/-- **A run that is its bell's call by subject meets the new forward contract at slack `1`**: the
+positive mirror of S4's `not_contractFwd_of_selfCall`.  If the run of `c` on `args` is, under every
+oracle, the oracle's answer to `b` by subject on `[s']`, where `s'` fits `b` and `+mink` computes on
+`[s' b.fol]` what it computes on `[s b.fol]` with the same fuel, and the needs know `b` by subject,
+then `ContractFwdAt` at `1` holds: the oracle answers the call at the fuel of the whole.  At the fall
+of `+coerce-soft`, `s'` is `+soft-cons` of the registers: `s` where the pessimized need reads it,
+the bell's knowledge elsewhere. -/
+theorem contractFwdAt_of_selfCall {lib : Lib} {N : Needs} {c : Straight Map} {s s' : Noun}
+    {args : List Noun} {b : Bell} {nd : NeedOrd}
+    (hrun : ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
+      execEntry lib O st c args t gul = O.call st b true [s'] t gul)
+    (hfit : Fits b.less s') (hN : N b true = some nd)
+    (hmk : ∀ gul n tm r, minkF lib gul n tm s b.fol = some r → minkF lib gul n tm s' b.fol = some r) :
+    ContractFwdAt lib N 1 s b.fol args c := by
+  intro σ Inv ν O n gul ti tm r hNi _ hF hm st hI htr
+  rw [hrun]
+  exact hF.call st b true [s'] ti tm gul s' n r hI (by simp) hfit
+    (by simp [argsFor, hNi st hI b true nd hN]) htr (hmk gul n tm r hm)
+
+/-- **The backward half at such a run**: what the oracle answers, `+mink` returns on `[s' b.fol]`,
+hence on `[s b.fol]` when it returns there what it returns on `[s' b.fol]`. -/
+theorem contractBwd_of_selfCall {lib : Lib} {N : Needs} {c : Straight Map} {s s' : Noun}
+    {args : List Noun} {b : Bell} {nd : NeedOrd}
+    (hrun : ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
+      execEntry lib O st c args t gul = O.call st b true [s'] t gul)
+    (hfit : Fits b.less s') (hN : N b true = some nd)
+    (hmk : ∀ gul tm r, Mink lib gul tm s' b.fol r → Mink lib gul tm s b.fol r) :
+    ContractBwd lib N s b.fol args c := by
+  intro σ Inv ν O gul ti tm hNi _ hB st ton st' hI htr he
+  rw [hrun] at he
+  obtain ⟨r, hr, hrel⟩ := hB.call st b true [s'] ti gul ton st' hI he s' tm hfit
+    (by simp [argsFor, hNi st hI b true nd hN]) htr
+  exact ⟨r, hmk gul tm r hr, hrel⟩
+
 /-- **The run of the cell side** of S4's pessimized finish of `[0 6]` (`pesS`): block `0` finds a
 cell in register `0` and goes to `4`, which takes it apart (`hed 0 6`, `tal 0 5`); `3` and `1` move
 the head to the end.  Entered with `[[p q]]`, the code returns `p`. -/
@@ -345,6 +379,10 @@ end
 #check @interp_fwd_of_at
 #check @meek_of_soundAt
 #check @execEntry_cellSide
+#check @contractFwdAt_of_selfCall
+#check @contractBwd_of_selfCall
+#print axioms contractFwdAt_of_selfCall
+#print axioms contractBwd_of_selfCall
 #check @bellContractAt_fall
 #print axioms interp_fwd_at
 #print axioms interp_fwd_of_at
