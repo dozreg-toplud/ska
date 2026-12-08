@@ -518,6 +518,35 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
     · obtain ⟨b, hb, hf⟩ := St.head o c hc
       exact ⟨b, hsub _ _ hb, hf⟩
 
+/-! ## The ghost reset: `rst` -/
+
+/-- **`DFSide` at a stack with the same trees and targets** (`DFG.congr` for `DFSide`). -/
+theorem DFSide.congr {Γ Γ' : Type} {Gs : List (GEl S Γ)} {Gs' : List (GEl S Γ')} {s : GenSf Map} (h : DFSide Gs s)
+    (he : StackEq Gs Gs') : DFSide Gs' s where
+  drop := h.drop
+  lab := h.lab
+  jmp := h.jmp
+  tgt e he' t ht := by
+    obtain ⟨e0, he0, ht0⟩ := (he.tg t).mp ⟨e, he', ht⟩
+    exact h.tgt e0 he0 t ht0
+  vlt z q hq := h.vlt z q (hq.imp_right (he.tw z q).mp)
+  vbo z q hz := ⟨(h.vbo z q hz).1, fun hm => (h.vbo z q hz).2 ((he.tw z q).mp hm)⟩
+  soft := h.soft
+  ment := h.ment
+  cond := h.cond
+  head := h.head
+
+/-- **`hrst` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51m): `DFG` and `DFSide` read the stack only
+through its trees and targets, never the ghost, so any ghost that `Ck` admits at the state's `cond` (`hck`, the
+field `ckAny`) will do.  No premise. -/
+theorem dfGS_rst {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} (hck : ∀ g c, ∃ γ', Ck γ' g c)
+    (g : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+    (D : DFG ((g, R, γ) :: Gs) s) (St : DFSide ((g, R, γ) :: Gs) s) :
+    ∃ γ', (DFG ((g, R, γ') :: Gs) s ∧ DFSide ((g, R, γ') :: Gs) s) ∧ Ck γ' g s.g.cond := by
+  obtain ⟨γ', hγ⟩ := hck g s.g.cond
+  have he : StackEq ((g, R, γ) :: Gs) ((g, R, γ') :: Gs) := StackEq.top (fun _ _ => Iff.rfl) rfl
+  exact ⟨γ', ⟨D.congr he, St.congr he⟩, hγ⟩
+
 #check @liveK_of_sub
 #check @rFrom_of_sub
 #check @liveK_of_below
@@ -525,6 +554,9 @@ theorem dfGS_forkSure [MapKeys Map] {Γ : Type} (laz : Lazy S) (th : Jmp) (R : L
 #check @SoftSese.reent
 #check @dfGS_forkSure
 #print axioms dfGS_forkSure
+#check @DFSide.congr
+#check @dfGS_rst
+#print axioms dfGS_rst
 
 end Raw
 end SkaModel
