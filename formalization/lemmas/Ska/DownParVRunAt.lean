@@ -233,7 +233,9 @@ Track U10: also from the calculus' start pre (the tree `LL`, its registers `GXl`
 carries it at both branches' starts (tracks C9t, C9v), so the premise asks less.  OPEN: a family over the
 calculus' stack cannot carry its writers' clause, because a `+fork`'s proxies read the test register, which is
 defined nowhere and in no tree of the stack until the `brn` tail (EXECUTED, bit `4096`: exactly the 24
-witnesses where `RunCond` fails); a calculus change (report `track-U10.md`). -/
+witnesses where `RunCond` fails); a calculus change (report `track-U10.md`).  Track U12: after that change (C9w's `Pd`,
+C9x's `Fr`) a THEOREM at both run kinds under ONE premise, `runCondAt_runLCS2` / `runCondAt_runKH` from `CondStepOpen`
+(`Ska/CondFamRun.lean`; the family `CondFam`, `Ska/CondFam.lean`; OPEN, EXECUTED). -/
 def RunCondAt (Rk : SixRunK S Map := runLCS2) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (laz : Lazy S) (th : Jmp)
     (rb : List Nat) (rid : Nat) (s s' : GenSf Map) (nex : NextL S), rb.head? = some rid →
