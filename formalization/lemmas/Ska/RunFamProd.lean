@@ -109,6 +109,7 @@ theorem KUStepsIS.and {I1 I2 : GenSf Map → Prop} {Rq Rq' : Map SoftCall → Li
 #check @GBlind
 #check @gFam_and
 #check @keepI_both
+#print axioms keepI_both
 #check @keepI_and
 #check @keepI_rel
 #check @keepI_then

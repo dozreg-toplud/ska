@@ -1538,7 +1538,9 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
 #check @ncrh_needOrdAllocRegs
 #check @blobOk_one
 #check @kin_ite
+#check @OpBase.ofEq
 #print axioms kurs_runCn
+#print axioms kurs_meanS
 #print axioms cnOK_noHint
 #print axioms KUStepsIS.toG
 

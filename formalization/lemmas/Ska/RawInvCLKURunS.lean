@@ -2451,7 +2451,14 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @forkSure_frame
 #check @forkSureO_tie
 #check @KUStepsS
+#check @NCRh.base
+#check @ncrh_kc_iff
+#check @acG
+#check @acG_none
+#check @acG_some
+#check @KUStepsG.incK
 #print axioms kurs_sixNext
+#print axioms KUStepsG.incK
 #print axioms kurs_finS
 #print axioms kurs_softBond
 #print axioms kus_needOrdAllocRegs
