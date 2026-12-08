@@ -408,7 +408,7 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     {J kp v : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
     (hval : ∀ E u, EdgeIn bl J kp E (some u) → ¬ ExN bl true cp ge k E J →
       Src bl (ExN bl true cp ge k) true false cp E u v)
@@ -421,7 +421,7 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
       obtain ⟨_, _, hRE', _⟩ := h
       exact hn (exU_of_noKept ha hRE' hE)
   rcases mid_edgeIn_kept hM (hkey k (Nat.le_refl k)) hJ hdJ hE h hn with ⟨h0, hk0⟩ | hr
-  · rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA (hval E u h0 hk0) hE with h1 | h1 | h1
+  · rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hRS (hval E u h0 hk0) hE with h1 | h1 | h1
     · exact Or.inl h1
     · exact absurd (exU_kid h1) hn
     · exact Or.inr ⟨hE, Or.inl h1⟩
@@ -439,7 +439,7 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     {J kp r w : Nat} (hJ : ¬ SskByp bl J) (hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J)
     (hsig : Knows bl (ExN bl true cp ge k) true false cp
       (fun E => EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J) r w)
@@ -468,7 +468,7 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
   obtain ⟨E0, h0, hn0⟩ := hs
   obtain ⟨π, hπ, hkπ⟩ := hkE E0 h0 hn0
   have hDk := keptPath_at hπ hkπ D (hDom E0 ⟨h0, hn0⟩ π hπ)
-  rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hD hDk with h1 | h1 | h1
+  rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hRS hD hDk with h1 | h1 | h1
   · exact Or.inl ⟨D, hDom, h1⟩
   · exact (hn0 (exU_kid (kidAt_dom h1 (dom_kept (hDom E0 ⟨h0, hn0⟩))))).elim
   · exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inr h1⟩)
@@ -483,7 +483,7 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     (hP : MidCorePass bl bl' cp ge k) (hR : MidCoreRes bl bl' cp ge k) : MidCoreAfter bl bl' cp ge k := by
   intro K q bq s v J bJ kp r w T hc hu
   have hnj := hP K q bq s v J bJ kp r w T hc hu
@@ -494,11 +494,11 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   have hdJ : ¬ KidAt bl' (ExU bl' true cp ge) true false cp J :=
     fun h => hdT (kidAt_dom h (dom_kept (mid_dom hM hJT hJb)))
   refine ⟨hJb, hnj, fun E u h hn => ?_, fun hs => ?_⟩
-  · rcases mid_core_val hM hA ha hcp hkey hKT hB hC hNA hJb hdJ hval h hn with h1 | ⟨hE, h1 | h1⟩
+  · rcases mid_core_val hM hA ha hcp hkey hKT hB hC hNA hRS hJb hdJ hval h hn with h1 | ⟨hE, h1 | h1⟩
     · exact h1
     · exact absurd h1 (hr1 E u h hn hE).1
     · exact absurd h1 (hr1 E u h hn hE).2
-  · rcases mid_core_sig hM hA ha hcp hkey hKT hB hC hNA hJb hdJ hsig hs with h1 | ⟨E, h, hn, h1⟩ | ⟨D, hDE, hD, h1 | h1⟩
+  · rcases mid_core_sig hM hA ha hcp hkey hKT hB hC hNA hRS hJb hdJ hsig hs with h1 | ⟨E, h, hn, h1⟩ | ⟨D, hDE, hD, h1 | h1⟩
     · exact h1
     · exact absurd h1 (hr2 E h hn)
     · exact absurd h1 (hr3 D hDE hD hs).1
@@ -645,7 +645,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     (hKT : ∀ j < k, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ k, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ k, MidCopyRes bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     (hJ : MidJoinedTest bl bl' cp ge k) (hW : MidTwinTest bl bl' cp ge k) (hR : MidRelayTest bl bl' cp ge k)
     (hG : MidGuardTest bl bl' cp ge k) :
     MidTestSide bl bl' true cp ge k (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) := by
@@ -663,7 +663,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
       (hall jo lo hjo hlo))
   rcases hall j l hj0 hl with ⟨r, d, hT, hs⟩ | ⟨hl0, hx, hK, ⟨c, w, hT⟩, hKc⟩ | ⟨hge, hGE⟩
   · have hT' := hside true r d hT
-    rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hs hπ with h | h | h
+    rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hNA hRS hs hπ with h | h | h
     · exact hn (exU_test hRP' hb hT' h)
     · exact hn (exU_kid h)
     · exact fin (hJ P bP _ r d j.there j'.there hπ hbP hb hT hT' hs h)

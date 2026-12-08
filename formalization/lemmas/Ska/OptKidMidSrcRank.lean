@@ -16,8 +16,9 @@ them into ONE theorem, `mid_src`, in the meet mode `one = true` with COPY decisi
   residual is `joined_side`'s third case (a COPY kid guarded at the relay) or its fourth (`ge = true`: the edge into
   the relay is a COPY guard as an edge, `GuardEdge`; the smallest executed miss, O50i 0.2, is this case at `ge`).
 
-OPEN, as named premises (kind SIMULATION LEMMA each): `MidSrcByp` (the dominators the pass bypasses, O50i 3.2) and
-`MidSrcCopy` (`Src.copy` through the pass, O50i 3.3).  The levels below are given: the key step at every level up to
+OPEN, as named premises (kind SIMULATION LEMMA each): `MidSrcByp` (the dominators the pass bypasses, O50i 3.2; track
+O50r: the meet only) and `MidSrcCopy` (`Src.copy` through the pass, O50i 3.3); and (track O50r) the STRUCTURAL FACT
+`MidRelayStop` (a relay the rewrite of a test side stops at dominates no other block), with `NoLti` and the arity.  The levels below are given: the key step at every level up to
 `m` (`MidKey`) and the kid transport below `m` (`hKT`; it in turn asks `mid_src` one level lower, so a level
 induction ties them, O50h's `midKey_ExU_open`).
 -/
@@ -81,36 +82,35 @@ def MidRes (bl bl' : Map Blob) (cp ge : Bool) (m q s v : Nat) : Prop :=
   Src bl' (ExU bl' true cp ge) true false cp q s v ∨ KidAt bl' (ExU bl' true cp ge) true false cp q ∨
     MidJoined bl true cp ge m q s v
 
-/-- **OPEN (track O50l; O50i 3.2), kind SIMULATION LEMMA: the transport at a dominator the pass bypasses.**  Two
-clauses at level `m` (track O50m: bypassable, `SskByp`, is now a RELAY, an empty block ending in a hop; a block that is
-only a test goes to the proved cases): `Behind` whose side `L` is bypassable (after: a meet at the chain end, or
-`Behind` there); a
-meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that is a relay, given the
-transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73 corpus
-middle steps; the 4 misses on witness variants are all the JOINED residual).  Track O50o: the chain-end lemma is proved
-(`sskChain_dom`: the chain's end `M` dominates what `L` dominates outside the chain; `sskChain_end_pred`: if `L`
-dominates `M`, every reachable predecessor of `M` is a relay of the chain).  Track O50p: clause 1 is narrowed to the
-sides `mid_relay_side` does not close: `X`'s rewritten side `M` (the end of `L`'s chain `lL`, `mid_test`) is a relay,
-or a relay of `lL` is reachable after (a `%lti` jump or a test jump with arguments into it: the pass rewrites every
-other edge past it).  The JOINED case at `M` (`X`'s other side joined to `M` too) is `mid_behind`'s, its chain passes
-`L` (`sskChain_into`).  Track O50q: the relays of `lL` are clean (`rj_clean`), so a reachable one is asked only at a
-map without `NoLti` or without the arity `Compiler.ArityOK` (`clean_unreach`); a relay `M` is asked only at `q ≠ M`
-(at `q = M`, `Dom M q` after is trivial: `mid_kid_pred`).  Track O50r: the users (`mid_behind_res` up to `mid_src`)
-take `NoLti` and the arity (`Compiler.MidKeeps` gives both), so clause 1 asks a relay `M` with `q ≠ M` only.  Tested (`scratch-2026-12-09/track-o50q/Q2.lean` mode `RD`,
-the registered corpus's 73 middle steps): 174 relay sides of reachable tests, `M` a relay at 101 (97 with `M = L`),
-a chain relay reachable after at 0, and a relay `M` dominates no other block reachable after (0 pairs). -/
+/-- **OPEN (track O50r; O50q 7.2), kind STRUCTURAL FACT OF THE INPUT: a relay at which the rewrite of a test side
+stops dominates no other block.**  At a reachable test `X` whose side `j.there` is a relay, when `+remove-empty-middle`
+rewrites `j` to `j'` (`rewrite-jump` stops at a relay only when its `%hop` has arguments, or at once when `j` has
+some) and `j'.there` is a relay, no block `q ≠ j'.there` reachable after is dominated by `j'.there` before.  This
+closes `MidSrcByp`'s former first clause (`mid_relay_side`: there `j'.there` would dominate `q`, `sskChain_dom`).
+Executed: `scratch-2026-12-09/track-o50q/Q2.lean` mode `RD` (`rdStep`, with relays as empty `%hop` blocks, every side
+of a reachable `%brn` / `%brz`), the registered corpus's 73 middle steps (61 entries): 174 relay sides, the rewrite
+stops at a relay at 101 of them, and 0 pairs `(j'.there, q)` with `q` reachable after and dominated before. -/
+def MidRelayStop (fuel : Nat) (bl bl' : Map Blob) : Prop :=
+  ∀ X bX s v j j' q, Reach bl X → HoonMap.get bl X = some bX → j ∈ getJmps bX.fin → TestSide true s v j.there bX.fin →
+    SskByp bl j.there → rewriteJump bl fuel j = some j' → SskByp bl j'.there → q ≠ j'.there → Reach bl' q →
+    ¬ Dom bl j'.there q
+
+/-- **OPEN (track O50l; O50i 3.2), kind SIMULATION LEMMA: the transport at a dominator the pass bypasses**, at level
+`m`: a meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that is a relay, given
+the transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73
+corpus middle steps; the 4 misses on witness variants are all the JOINED residual).  History of the former first
+clause (`Behind` whose side `L` is bypassable): track O50o proved the chain-end lemma (`sskChain_dom`,
+`sskChain_end_pred`); track O50p closed it at a side whose chain end `M` is no relay and whose relays are unreachable
+after (`mid_relay_side`); track O50q showed the chain's relays clean (`rj_clean`), so unreachable after under `NoLti`
+and the arity (`clean_unreach`), and closed `q = M`; track O50r: `mid_src` takes `NoLti`, the arity and the
+STRUCTURAL FACT `MidRelayStop` (a relay `M` the rewrite stops at dominates no other block), so the clause is gone. -/
 def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
-  (∀ q s v L X bX bX' M lL, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → Dom bl L q →
-    OnlyPred bl (ExN bl true cp ge m) L X → Reach bl X → HoonMap.get bl X = some bX →
-    TestSide false s v L bX.fin → SskByp bl L → HoonMap.get bl' X = some bX' → SskChain bl L lL M →
-    (TestSide false s v M bX'.fin ∨ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo M) →
-    SskByp bl M ∧ q ≠ M → MidRes bl bl' cp ge m q s v) ∧
-  (∀ q s v J E0 bE0 j0, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 →
+  ∀ q s v J E0 bE0 j0, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 →
     Dom bl J q → Reach bl E0 → HoonMap.get bl E0 = some bE0 → j0 ∈ getJmps bE0.fin → j0.there = J →
     Src bl (ExN bl true cp ge m) true false cp E0 s v → OnlyPred bl (ExN bl true cp ge m) J E0 →
     (SskByp bl J ∨ SskByp bl E0) →
     ((∃ π, BPath bl' (E0 :: π) ∧ KeptPath (ExU bl' true cp ge) (E0 :: π)) → MidRes bl bl' cp ge m E0 s v) →
-    MidRes bl bl' cp ge m q s v)
+    MidRes bl bl' cp ge m q s v
 
 /-- **OPEN (track O50l; O50i 3.3, O50c 7.3), kind SIMULATION LEMMA: `Src.copy` through the pass**, at level `m`,
 given the transport at the value sources.  Executed only as part of the plain transport (O50i 0.2). -/
@@ -651,44 +651,41 @@ theorem mid_kid_pred (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
   exact Or.inr ⟨⟨π', hπ', hk'⟩, keptDom_trans (keptDom_of_only hO' hM0) (dom_kept hdM'), hdM', hO', hM0⟩
 
 /-- **`Behind` through the pass at a bypassed side** (track O50p; O50o 7.2): at a relay `L` on the side `s = v` of
-`X`'s test, the pass rewrites `X`'s jump to the end `M` of `L`'s chain `lL` (`mid_test`).  When `M` is no relay and
-no relay of `lL` is reachable after: if `M` is `X`'s side after, `q` lies behind it after or has a kid after
-(`mid_kid_pred`); if `X`'s other side is joined to `M` too, its chain passes `L` (`sskChain_into`; it cannot start in
-`L`'s chain, `X` is no relay), the JOINED case of `mid_behind`.  Otherwise the rewritten side is returned. -/
+`X`'s test, the pass rewrites `X`'s jump to the end `M` of `L`'s chain `lL` (`mid_test_rw`).  The relays of `lL` are
+clean (`rj_clean`), so unreachable after under `NoLti` and the arity (`clean_unreach`); so `M` dominates `q`
+(`sskChain_dom`), and by `MidRelayStop` `M` is no relay unless `M = q` (track O50r).  If `M` is `X`'s side after, `q`
+lies behind it after or has a kid after (`mid_kid_pred`); if `X`'s other side is joined to `M` too, its chain passes
+`L` (`sskChain_into`; it cannot start in `L`'s chain, `X` is no relay), the JOINED case of `mid_behind`, returned. -/
 theorem mid_relay_side (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool} {m : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge m) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl')
     {q s v L X : Nat} {bX : Blob} (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π))
     (hdom : Dom bl L q) (hO : OnlyPred bl (ExN bl true cp ge m) L X) (hRX : Reach bl X)
-    (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) :
-    MidRes bl bl' cp ge m q s v ∨ (∃ bX' M lL, HoonMap.get bl' X = some bX' ∧ SskChain bl L lL M ∧
-      (TestSide false s v M bX'.fin ∨ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo M) ∧
-      (SskByp bl M ∧ q ≠ M ∨ ((∃ y ∈ lL, Reach bl' y) ∧ ¬ (NoLti bl ∧ Compiler.ArityOK bl)))) ∨
+    (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) (hLb : SskByp bl L) :
+    MidRes bl bl' cp ge m q s v ∨
     ∃ M lL, SskChain bl L lL M ∧ (¬ SskByp bl M ∨ q = M) ∧ (∀ y ∈ lL, ¬ Reach bl' y) ∧
       ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L := by
   obtain ⟨f', hf, hbX'⟩ := (hM X).2 bX hbX
   obtain ⟨j, j', hj, hjL, hrw, hT'⟩ := mid_test_rw hf hT
   obtain ⟨lL, hlL0, hcl⟩ := rj_clean fuel j j' hrw
+  have hun : ∀ y ∈ lL, ¬ Reach bl' y := fun y hy =>
+    clean_unreach hM hNA.1 hNA.2 (hcl y hy) (chain_mem_ne_zero hA hRX hbX hj hlL0 y hy)
   have hlL : SskChain bl L lL j'.there := hjL ▸ hlL0
-  generalize j'.there = M at hlL hT' hlL0
-  by_cases hMq : SskByp bl M ∧ q ≠ M
-  · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inl hMq⟩)
-  have hMb : ¬ SskByp bl M ∨ q = M := by
-    by_cases h : SskByp bl M
-    · exact Or.inr (Classical.byContradiction fun hq => hMq ⟨h, hq⟩)
-    · exact Or.inl h
-  by_cases hun : ∀ y ∈ lL, ¬ Reach bl' y
-  rotate_left
-  · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inr ⟨Classical.byContradiction fun h =>
-      hun fun y hy hr => h ⟨y, hy, hr⟩, fun hNA => hun fun y hy =>
-        clean_unreach hM hNA.1 hNA.2 (hcl y hy) (chain_mem_ne_zero hA hRX hbX hj hlL0 y hy)⟩⟩)
+  have hRq' : Reach bl' q := by
+    obtain ⟨π, hπ, -⟩ := hq
+    exact ssk_bpath_reach hπ q List.mem_cons_self
+  have hMb : ¬ SskByp bl j'.there ∨ q = j'.there := by
+    by_cases hMq : q = j'.there
+    · exact Or.inr hMq
+    exact Or.inl fun hMr => hRS X bX s v j j' q hRX hbX hj (hjL ▸ kc_side_true hT) (hjL ▸ hLb) hrw hMr hMq hRq'
+      (sskChain_dom hlL (fun h => hun q h hRq') hdom)
+  generalize j'.there = M at hlL hT' hlL0 hMb
   rcases hT' with hTM | ⟨jo, hjo, hne, lo, hlo⟩
   · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hlL hMb hun hq with h | ⟨⟨π, hπ, -⟩, -, hdM', hO', -⟩
     · exact Or.inl (Or.inr (Or.inl h))
     · exact Or.inl (Or.inl (Src.behind ⟨M, X, { bX with fin := f' }, hdM', hO',
         ssk_bpath_reach hπ X List.mem_cons_self, hbX', hTM⟩))
   · have ⟨ρ, hρ⟩ := hA
-    obtain ⟨π, hπ, -⟩ := hq
-    have hRq' : Reach bl' q := ssk_bpath_reach hπ q List.mem_cons_self
     have hdM : Dom bl M q := sskChain_dom hlL (fun h => hun q h hRq') hdom
     have hLM : Dom bl L M := kc_dom_chain hρ (ssk_mid_reach hM hRq') hdom hdM (sskChain_rank hρ hlL).1
     rcases sskChain_into hA hlL hLM hlo List.mem_cons_self (Reach.jump hRX hbX hjo) with hin | ⟨lo1, hlo1⟩
@@ -699,18 +696,19 @@ theorem mid_relay_side (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
       cases hx
       rw [ht] at hT
       simp [TestSide] at hT
-    · exact Or.inr (Or.inr ⟨M, lL, hlL, hMb, hun, jo, hjo, hne, lo1, hlo1⟩)
+    · exact Or.inr ⟨M, lL, hlL, hMb, hun, jo, hjo, hne, lo1, hlo1⟩
 
 /-- **`Behind` through the pass, with its JOINED case resolved** (track O50l): at level `j`, given the transport at
 the blocks above `q` one level lower (`ihX`) and the kid transport one level lower (`hKT`): the side `L` bypassable
-is the open `MidSrcByp`; otherwise `mid_behind`, and its JOINED case by `joined_side` (none at level `0`). -/
+is `mid_relay_side` (track O50r: given `NoLti`, the arity and `MidRelayStop`); otherwise `mid_behind`, and its JOINED
+case by `joined_side` (none at level `0`). -/
 theorem mid_behind_res (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {ρ : Nat → Nat}
     (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) {cp ge : Bool}
     (hcp : cp = true) {j : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     (hKT : ∀ k < j, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge k) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
-    (hB : MidSrcByp bl bl' cp ge j) (hNA : NoLti bl ∧ Compiler.ArityOK bl) {q s v : Nat} (hRq : Reach bl q)
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl') {q s v : Nat} (hRq : Reach bl q)
     (ihX : ∀ k < j, ∀ x, Reach bl x → ρ q < ρ x → Src bl (ExN bl true cp ge k) true false cp x s v →
       (∃ π, BPath bl' (x :: π) ∧ KeptPath (ExU bl' true cp ge) (x :: π)) → MidRes bl bl' cp ge k x s v)
     (h : Behind bl (ExN bl true cp ge j) q s v)
@@ -719,10 +717,7 @@ theorem mid_behind_res (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
   have hside : MidRes bl bl' cp ge j q s v ∨ ∃ M lL, SskChain bl L lL M ∧ (¬ SskByp bl M ∨ q = M) ∧
       (∀ y ∈ lL, ¬ Reach bl' y) ∧ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L := by
     by_cases hLb : SskByp bl L
-    · rcases mid_relay_side hM hA ha hkey hq hdom hO hRX hbX hT with h | ⟨bX', M, lL, hb', hlL, hT', hn⟩ | h
-      · exact Or.inl h
-      · exact Or.inl (hB.1 q s v L X bX bX' M lL hq hdom hO hRX hbX hT hLb hb' hlL hT' (hn.resolve_right (·.2 hNA)))
-      · exact Or.inr h
+    · exact mid_relay_side hM hA ha hkey hNA hRS hq hdom hO hRX hbX hT hLb
     rcases mid_behind hM hA ha hkey hdom hO hRX hbX hT hLb hq with h | h | ⟨jo, hjo, hne, lo, hlo⟩
     · exact Or.inl (Or.inl (Src.behind h))
     · exact Or.inl (Or.inr (Or.inl h))
@@ -774,7 +769,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
     (hKT : ∀ j < m, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ m, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ m, MidSrcCopy bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) :
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl') :
     ∀ n j q s v, j ≤ m → Reach bl q → ρ 0 - ρ q < n → Src bl (ExN bl true cp ge j) true false cp q s v →
       (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → MidRes bl bl' cp ge j q s v
   | 0, _, _, _, _, _, _, h, _, _ => absurd h (Nat.not_lt_zero _)
@@ -783,14 +778,14 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
         (∃ π, BPath bl' (x :: π) ∧ KeptPath (ExU bl' true cp ge) (x :: π)) → MidRes bl bl' cp ge k x s' v' :=
       fun k hk x s' v' hRx hlt hs hkx => by
         have := kc_rank_reach hρ hRx
-        exact mid_src_n hM hA ha hρ hcp hkey hKT hB hC hNA n k x s' v' hk hRx (by omega) hs hkx
+        exact mid_src_n hM hA ha hρ hcp hkey hKT hB hC hNA hRS n k x s' v' hk hRx (by omega) hs hkx
     have key : ∀ {q' s' v'}, Src bl (ExN bl true cp ge j) true false cp q' s' v' → Reach bl q' → ρ q ≤ ρ q' →
         (∃ π, BPath bl' (q' :: π) ∧ KeptPath (ExU bl' true cp ge) (q' :: π)) → MidRes bl bl' cp ge j q' s' v' := by
       intro q' s' v' h'
       induction h' with
       | behind hb =>
         intro hR hle hk
-        exact mid_behind_res hM hA ha hρ hcp (hkey j hj) (fun k hk => hKT k (by omega)) (hB j hj) hNA hR
+        exact mid_behind_res hM hA ha hρ hcp (hkey j hj) (fun k hk => hKT k (by omega)) hNA hRS hR
           (fun k hk x hRx hlt hs hkx => ih k (by omega) x _ _ hRx (by omega) hs hkx) hb hk
       | @mov q1 s1 v1 D u bD hRD hDq hbD hmv _ ihD =>
         intro hR hle hk
@@ -815,7 +810,7 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
           rw [he0] at h2
           omega
         by_cases hbyp : SskByp bl J ∨ SskByp bl E0
-        · exact (hB j hj).2 q1 s1 v1 J E0 bE0 j0 hk hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hO hbyp
+        · exact hB j hj q1 s1 v1 J E0 bE0 j0 hk hJ0 hJq hRE0 hbE0 hj0 he0 hs0 hO hbyp
             (fun hk0 => ih0 hRE0 hle0 hk0)
         have hJb : ¬ SskByp bl J := fun h => hbyp (Or.inl h)
         have hE0h : ¬ SskByp bl E0 := fun h => hbyp (Or.inr h)
@@ -843,7 +838,8 @@ theorem mid_src_n (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic b
 COPY decisions on, any `ge`: a block a kept path reaches after that knows `s = v` before at level `m` knows it after
 (over the union `ExU bl'`), or has a kid after, or lies under the JOINED residual (`MidJoined`).  Given: the key step
 at every level up to `m`, the kid transport below `m`, the two OPEN cases `MidSrcByp`, `MidSrcCopy`, and (track O50r)
-`NoLti` and the arity `Compiler.ArityOK` of the map before (`Compiler.MidKeeps` asks both). -/
+`NoLti` and the arity `Compiler.ArityOK` of the map before (`Compiler.MidKeeps` asks both) and the OPEN STRUCTURAL
+FACT `MidRelayStop`. -/
 theorem mid_src (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool} (hcp : cp = true)
     {m : Nat}
     (hkey : ∀ j ≤ m, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
@@ -851,7 +847,7 @@ theorem mid_src (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl'
     (hKT : ∀ j < m, ∀ G, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) →
       KidAt bl (ExN bl true cp ge j) true false cp G → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hB : ∀ j ≤ m, MidSrcByp bl bl' cp ge j) (hC : ∀ j ≤ m, MidSrcCopy bl bl' cp ge j)
-    (hNA : NoLti bl ∧ Compiler.ArityOK bl) {q s v : Nat}
+    (hNA : NoLti bl ∧ Compiler.ArityOK bl) (hRS : MidRelayStop fuel bl bl') {q s v : Nat}
     (h : Src bl (ExN bl true cp ge m) true false cp q s v)
     (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) : MidRes bl bl' cp ge m q s v := by
   have hA' := hA
@@ -859,7 +855,7 @@ theorem mid_src (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl'
   have hRq : Reach bl q := by
     obtain ⟨π, hπ, -⟩ := hq
     exact ssk_mid_reach hM (ssk_bpath_reach hπ q List.mem_cons_self)
-  exact mid_src_n hM hA ha hρ hcp hkey hKT hB hC hNA _ m q s v (Nat.le_refl m) hRq (Nat.lt_succ_self _) h hq
+  exact mid_src_n hM hA ha hρ hcp hkey hKT hB hC hNA hRS _ m q s v (Nat.le_refl m) hRq (Nat.lt_succ_self _) h hq
 
 end mid
 
@@ -870,6 +866,7 @@ end mid
 #check @midJoined_mov
 #check @MidRes
 #check @MidSrcByp
+#check @MidRelayStop
 #check @sskChain_pred_mem
 #check @relay_seg_pred
 #check @mid_relay_side
