@@ -367,6 +367,9 @@ theorem nextGC0_dirN0 (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop
 #check @CallBlockPick
 #check @tagCS_callBlockPick
 #check @doneGS_tailN
+#print axioms doneGS_tailN
+#print axioms RunOKGD.copyBunt
+#print axioms tagCS_callBlockPick
 #check @entries_dirN_any
 #check @noSix_of_sixCount
 #check @tagCA_dirN

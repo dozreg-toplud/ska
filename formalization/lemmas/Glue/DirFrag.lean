@@ -601,7 +601,7 @@ theorem SevenRes.g7 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib 
   · exact ⟨_, NextGC0.to7 H, fun hr => entries_tailCalls hT h6 (Or.inr ⟨_, rfl⟩) hr⟩
   · exact ⟨_, nextG7_tailAnn hok hcn hT h6 h0, fun hr => Or.inr ⟨hpf, hF.flatAt (Comp.flatGoal_toL _) hr⟩⟩
 
-/-- **A parked head that is a `%6`** (track B25): `[6 c a b]` with the test pure and in the class at
+/-- **A parked head that is a `%6`** (track B25): `[6 c a b]` with the test (pure until track B29) in the class at
 `%pick`, the branches in the class at flat flag-free goals.  Such a head is NOT in `NextG7` at flat
 flag-free goals itself (so `NextAnn` does not lift to `NextG7` there at its `%6`): at a goal whose bond
 is not `this`-only and whose branches pass nothing both, `+fork` re-points the goal's entry, which
@@ -945,7 +945,11 @@ asks the class at a flat goal with an entry).  Track B25: `NextAnn.six` takes a 
 branches of `SixBr` given the named premise `ParkSix` (the lift of `NextAnn` to `NextG7` at flat
 flag-free goals is FALSE at its `%6`: `+fork` re-points the goal's entry; `BakeDirDone`, section `Track
 B25`), so 6,366 of the 12,714 are outside (4,640 in a `%6` test; the rest a `%6` head or a call chain
-at the flat results of a `%7`'s second part, and cons with both parts hinted, `restK`). -/
+at the flat results of a `%7`'s second part, and cons with both parts hinted, `restK`).  Track B29: the
+test of `NextAnn.n6`, `NextAnn.six`, `HalfAnn.n6` is of `SixPart (fun _ => true)` (a calling test too), so
+of the 4,640 that call in a `%6` test 4,128 are in `HalfAnn` (BP1, `checks/Glue/BakeDirPast.lean`): 2,238
+of the 12,714 are outside (the 512 left of that row: a cons with both parts hinted 288, the `%7` row 224;
+and B25's 1,726). -/
 def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (code : Bell → Option Nomm) (env : CallEnv) (N : Needs) (P : Noun → Prop) (f : Noun) (nm : Nomm),
@@ -1111,6 +1115,9 @@ theorem dirFragHot {lib : Lib} (H : DirFragDone S Map lib) (H6 : ParkSix S Map l
 #print axioms SevenRes.g7
 #print axioms SixPart.nextG7
 #print axioms SixPart.doneGS_pick
+#print axioms rawNaryD_dirFrag
+#print axioms doneGS_tailAnn
+#print axioms doneGS_halfAnn
 
 end Glue
 end SkaModel

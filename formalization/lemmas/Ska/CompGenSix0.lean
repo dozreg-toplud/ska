@@ -13,7 +13,8 @@ README Gaps 12.39, item 12 (g).  At a goal with no entry a `%6` is phase S
 `NextGC0` of the branches applies), `+sect` threads nothing (the branches'
 tag clause), the test (call-free, a `%6` of `%6`s: `PickFrag`) runs under
 `%pick yes nuh` and `+copy` puts the plain fork `[[yes x0] [nuh x1]]` in front
-of the test's result (`+past-fork` of a pure test is the identity).
+of the test's result (`+past-fork` of a pure test is the identity; track B29: of a hinted test
+it wraps each side at its own label, `WrapL`, and `closed0_n6_ent` takes both).
 
 * `genFrag_frag`, `genFrag_sixCount`, `genFrag_noSix`, `TagCS.mono`, `premG_ofSure`.
 * `sixBrG_fwd`, `sixBrG_bwd`: a lazy block of the fork, with a branch in
