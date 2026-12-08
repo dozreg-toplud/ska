@@ -336,6 +336,33 @@ epilogue is emitted fresh before the formula's run, which makes only fresh `plai
 `kurs_meanS` does not carry; the field `KUStepsGS.tailBond` does not ask it). -/
 def NewFree (c : Option SoftCall) (sm : Map SoftCall) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → ¬ PL sm a
 
+/-- **`runLCS2` makes only fresh `plain` / `last`** (track C9p; a RUN FACT, OPEN, EXECUTED: every `plain` / `last`
+of the soft map after a run is one before, or at least the `bo` before: `+soft-new` puts its entry at the block
+just emitted, `+soft-bond` keeps `plain` and puts `last` at its fresh first hop, `+soft-ask` keeps both.  Asked
+at every sub-run of the registered corpus (`RawStRunCheck.runG`, 257 / 171 / 55 records): nothing fails, and in
+35 / 76 / 18 records an old `plain` / `last` is there after a sub-run, in as many a new one). -/
+def PLFresh (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
+  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (goal : CGoalL S)
+    (region : List Nat) (s : GenSf Map) (x : NextL S) (s' : GenSf Map),
+    runLCS2 env snd sup q goal region s = some (x, s') → ∀ a, PL s'.soft a → PL s.soft a ∨ s.g.bo ≤ a
+
+/-- **`NewFree` from the run since the epilogue's emit** (track C9p; the product's `tailBond` half reads it):
+at the pinned state the soft clause puts every `plain` / `last` below `bo`, which is the epilogue; the emit
+and `+lazy-bound` keep the soft map; the formula's run makes only fresh ones (`PLFresh`), above the epilogue. -/
+theorem newFree_of_epilHist {Γ : Type} (hF : PLFresh S Map) {c : Option SoftCall} {s : GenSf Map}
+    (H : EpilHist (S := S) (Map := Map) (AndI (S := S) (Γ := Γ) DI SoftSt) runLCS2 c s) : NewFree c s.soft := by
+  intro e he a body ha hpl
+  obtain ⟨Gs0, s0, s1, s2, eb, env, snd, sup, q, goal, region, x1, x2, i0, e0, e1, e2⟩ := H e he a body ha
+  obtain ⟨e0', h01⟩ := liftS_run e0
+  obtain ⟨-, h2⟩ := liftS_run e2
+  obtain ⟨rfl, hg⟩ := emit_lab e0'
+  have hb : s1.g.bo = s0.g.bo + 1 := by rw [hg]; rfl
+  rw [h2] at hpl
+  rcases hF env snd sup q goal region s1 x1 s2 e1 _ hpl with h | h
+  · rw [h01] at h
+    exact Nat.lt_irrefl _ (i0.2.1.pl h)
+  · omega
+
 /-- **`SoftSt` after the combined call step** (track C9o, the product's `tailBond` half; `o_softBond`'s proof): with
 no entry the block is no key (`SoftI.lab`), so no bond, and the tree at the fresh block has no entry (`softSt_tail`);
 with an entry, `+soft-new` at the fresh block then `+soft-bond`: the moved entry meets `SoftEnt` (`plain` the block, by
@@ -509,6 +536,9 @@ theorem kuStepsIS_prod {Γ : Type} (Gs : List (GEl S Γ)) :
 #check @softSt_drop
 #check @NewFree
 #check @softSt_tailBond
+#check @PLFresh
+#check @newFree_of_epilHist
+#print axioms newFree_of_epilHist
 #print axioms softSt_tailBond
 #check @kuStepsIS_prod
 #print axioms kuStepsIS_prod
