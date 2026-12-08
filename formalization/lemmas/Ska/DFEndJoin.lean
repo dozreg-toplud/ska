@@ -85,6 +85,24 @@ structure JoinKid {Γ : Type} [GMark Γ] (b0 b : Blob) (G : CGoalL S) (R : List 
   low : ∀ r ∈ R, ∀ q ∈ flattenNeed r.sure.ned, ∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ∀ x ∈ gTgts G,
     ¬ RFrom s.g.blocks t x
 
+/-- **`JoinKid.low` from the family before the park** (track DF3; the family side of CALC-JOIN): at the state `sp`
+where the goal `(G, R, γ)` was still the unmarked top, `DFG.apart` says that no target of an unmarked element of `Gs`
+is or reaches a target of `G` if a rider's root has a register; the branch runs put no block at a label below
+`sp`'s `bo` (`hfr`), and every walk from a target of `Gs` stays below it (`DFSide.tgt`, `DFSide.jmp` at `sp`), so the
+fact holds in the blocks of the state `s` before the join. -/
+theorem joinLow_of_pre {Γ : Type} [GMark Γ] {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {sp s : GenSf Map} (Dp : DFG ((G, R, γ) :: Gs) sp) (Sp : DFSide ((G, R, γ) :: Gs) sp)
+    (hfr : ∀ k b', k < sp.g.bo → HoonMap.get s.g.blocks k = some b' → HoonMap.get sp.g.blocks k = some b') :
+    ∀ r ∈ R, ∀ q ∈ flattenNeed r.sure.ned, ∀ e ∈ Gs, UnM e → ∀ t ∈ gTgts e.1, ∀ x ∈ gTgts G,
+      ¬ RFrom s.g.blocks t x := by
+  intro r hr q hq e he hu t ht x hx hreach
+  have hA := (List.pairwise_cons.mp Dp.apart).1 e he (Dp.top _ rfl) hu
+  exact hA.1 ⟨x, q, tw_elEs_iff.mpr (Or.inr ⟨r, hr, Or.inl ⟨hx, hq⟩⟩)⟩ x hx t ht
+    (rFrom_of_kept (P := fun k => k < sp.g.bo) (fun k b hk hb => hfr k b hk hb)
+      (fun k b j _ hb hj => Sp.jmp k b j hb hj) hreach (Sp.tgt e (List.mem_cons_of_mem _ he) t ht))
+
+#check @joinLow_of_pre
+
 /-- The stack before the join: the kids over `(G, R)` over `Gs`. -/
 abbrev joinP {Γ : Type} (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (R : List (Lazy S)) (γ0 γ1 γ : Γ)
     (Gs : List (GEl S Γ)) : List (GEl S Γ) :=
