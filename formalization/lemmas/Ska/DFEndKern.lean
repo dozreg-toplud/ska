@@ -759,12 +759,14 @@ or fresh ones; at the bomb block they are a new block's.  `dfG_neutral` over the
 target is killed there or (`r` fresh) an orphan's (`OrphA`), every proxy read is exempt under `CandC`
 (`CandC.mono`); `dfSide_walk` with the bomb block new.  ONE premise `hC`: `CandC` at `KernPx` of the walked labels
 (KIND: run fact; EXECUTED as O51j's `candL`, the 145 walked `+collapse-lazy-atom` calls among 646, in the stronger
-form without the orphan exception). -/
+form without the orphan exception).  Track DF6: `hC` is asked only when `r` is a register of the root need (a fresh
+`r` is an orphan and so is every proxy of it: `CandC` holds with no exempt read asked); the bundle gives it from the
+reach clause (`candC_collapse`, `Ska/DFEndReachStep.lean`). -/
 theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) (x : Option (Nat × Nat)) (s' : GenSf Map) (hL : LL nex.laz s.g)
     (e : collapseLazyAtomLS nex s = some (x, s'))
     (D : DFG ((nex.goal, R, γ) :: Gs) s) (St : DFSide ((nex.goal, R, γ) :: Gs) s)
-    (hC : ∀ r o, x = some (r, o) → CandC ((nex.goal, R, γ) :: Gs) s'.g s'.soft
+    (hC : ∀ r o, x = some (r, o) → NMem nex.laz.sure.ned r → CandC ((nex.goal, R, γ) :: Gs) s'.g s'.soft
       (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond)) :
     DFG ((nex.goal, R, γ) :: Gs) s' ∧ DFSide ((nex.goal, R, γ) :: Gs) s' := by
   unfold collapseLazyAtomLS at e
@@ -990,8 +992,18 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
         have : unproxy s3.g.cond z = r := by simp [unproxy, hz]
         omega
       · exact Or.inl h
-  have hC' : CandC ((nex.goal, R, γ) :: Gs) s3.g s3.soft E :=
-    (hC r o rfl).mono fun k z h => h.elim (fun h => Or.inl h.1) fun h => Or.inr (h.1 ▸ h.2)
+  have hC' : CandC ((nex.goal, R, γ) :: Gs) s3.g s3.soft E := by
+    rcases hrc with hn | ⟨hr0, -⟩
+    · exact (hC r o rfl hn).mono fun k z h => h.elim (fun h => Or.inl h.1) fun h => Or.inr (h.1 ▸ h.2)
+    · -- a fresh `r` is an orphan, and so is every proxy of it: no exempt read is asked
+      have hu : unproxy s3.g.cond r = r := unproxy_none (by rw [hkeep r hr1]; exact hcl0.none hr0)
+      have hO := hOr hr0
+      refine (candC_false _ _ _).mono fun k z h => Or.inr ?_
+      rcases h with ⟨⟨-, -, l, hz⟩, -⟩ | ⟨rfl, h⟩
+      · have hzr : unproxy s3.g.cond z = r := by simp [unproxy, hz]
+        unfold OrphA at hO ⊢
+        rw [hzr]; rw [hu] at hO; exact hO
+      · exact h
   refine ⟨dfG_neutral D St N A' hX (fun _ => Iff.rfl) (fun _ _ h => Or.inl h) (fun _ _ h => Or.inl h) hEp hC'
     (MarkSub.refl _) D.apart, ?_⟩
   refine dfSide_walk St hbody (fun k b hk hb => ?_) (by rw [M.bo]; exact hbo1) (Nat.le_trans hk01 M.le)
