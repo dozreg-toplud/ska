@@ -1879,6 +1879,18 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `PoisCtx` AT EVERY INTERMEDIATE STATE; `PoisCtxRaw` A THEOREM (track H10, 2026-12-09, continuation of H9,
+  `reports-2026-12-09/track-H10.md`; 8307568c .. 4ee72a76).  EXECUTED (new `checks/Glue/MonoLeavesPoisMidCheck.lean`, 60 s;
+  a text copy of `runLCM` logging a snapshot through a logging map type `LM`, a guard that its final blocks and `cond`
+  equal `runLCM`'s): the static annotation exists at the end of every sub-run (the view unproxied by that moment's
+  `cond`), every check column 0: every 4th nomm of `famA` / `famD` / `famE` with no requirements (198 nomms, 2790 states,
+  488 with a `~`), every 8th with the enclosing branches' `(rCond, side)` as requirements (99 nomms, 1395 states, 244
+  with a `~`); not vacuous (without guards exactly the `~` states fail).  FINDINGS: requirements are never needed at a
+  snapshot; the no-requirement form is NOT monotone (the `brn`'s emit adds `(rCond, side)` to old branch blocks): the
+  inductive form carries requirements.  `PoisCtx` takes an entry set `E` (old statement at `E = (· = 0)`);
+  `poisCtx_start` (the start relabel); `poisCtxRaw_of_kerf` (`PoisCtxRaw` a theorem); `poisEnd_of_kerf` (`PoisEnd` from
+  the named run fact `PoisCtxKerf`, S, with the `RawSt` clause "no jump to `0`"; EXECUTED at `nm1` and the 792 family
+  nomms).  Axioms [propext, Classical.choice, Quot.sound].
 - `HeadHop` CARRIED: `DFSide.head` A THEOREM AT THE PRODUCT; BRANCH 1's START PRE IN `SixHist` (track C9v, 2026-12-09,
   continuation of C9u, `reports-2026-12-09/track-C9v.md`; 6ed42aae .. 98f7e1a0).  `SoftSt` is `SoftI ∧ (HeadHop ∧ SoftLay)
   ∧ stack` (not in `SoftI`: it is upstream of `DFEndStep` and the old `RunOK` clause); `SoftLay` (an entry's `plain`,
