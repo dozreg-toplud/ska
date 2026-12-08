@@ -1902,6 +1902,17 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `FinNodeAsk` A THEOREM FROM THE RUN'S END AND `FinQuietAsk`; `DMOAsk.colT` NARROWED; THE MAP OF THE UNOWNED RUN FACTS (track W29,
+  2026-12-09, `reports-2026-12-09/track-W29.md`; 485cfa98 .. abcec8cf).  `finNodeAsk_of (hend : MeanRunEnd) (hQ : FinQuietAsk) :
+  FinNodeAsk` (`MI`'s tree clause at an entry bonded by `HeadNext` gives every case but a quiet node); `FinQuietAsk` (at a `%mean` key
+  with no `req` and a root no op defines, the final tree's node is not quiet; EXECUTED in a stronger form by W28v's FinNodeTest bit 4:
+  never at 2,376 witness and 483 registered finishes); `treeEs_sub_elEs`; `MeanRunEnd` gains `HeadNext` (`meanRunEnd_of`).
+  `DMOAsk.colT` asks only `get soft nex.th.there = none` (`softNone_of_head`: every key below its head, below `bo`; a pure narrowing).
+  The coordinator applied W29's glue patch: `NaryRunFacts`' `FinRunFacts` asks `finQuiet : FinQuietAsk` instead of `FinNodeAsk`.  Map
+  (report 3), cheapest first: `colT`'s target half (`DFSt.ent` as a family beside `BondAll`), `FinQuietAsk` (a run clause: at a live
+  key at least one stack tree is non-quiet), `intoQ` / `fromQ` (false in the abstract; need run clauses), `ArgNoKey` (a family: no
+  `cond` key a register of a need, a tree or a jump argument), the robust kids and `RubLoop` (no route known).  Axioms [propext,
+  Classical.choice, Quot.sound].
 - `+pass` SOUND AT `+mink`; `+leap`'S FILL (track B31, 2026-12-09, continuation of B30, `reports-2026-12-09/track-B31.md`;
   231897c6 .. 9284c091).  New `Ska/CompGenPass.lean`: `passN_nommF` (by induction on fuel; `[10 …]` through `slot_edit_beside`,
   `edit_peg`, `editLoop_sound`), `passN_mink`, `passBoth_mink` (on annotated nomms via `nomm_fwd`).  New `Ska/CompGenLeapFill.lean`:
