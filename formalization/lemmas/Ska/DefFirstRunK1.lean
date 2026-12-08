@@ -282,7 +282,8 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
     (hK : SoftK1 s g) (F : SoftK1Facts e o s rest g g') (Flab : LabLt g) (Fjmp : JmpLt g) (Fent : e < g.bo)
     (Fheads : ∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain)
     (Fk0 : s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧
-      s.head ≠ s.plain) : SoftInv e rest g' := by
+      HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro],
+        Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain) : SoftInv e rest g' := by
   obtain ⟨hk1, opsC, topsC, g1, e1, hT⟩ := hK
   have H := softCutsM_scut e1
   obtain ⟨N1, N2, N3⟩ := softMoves_cut H
@@ -329,8 +330,7 @@ theorem softInv_k1 {e o : Nat} {s : SoftCall} {rest : List (Nat × SoftCall)} {g
   have K0 : s.kin = 0 → lt = jmp0 s.plain ∧ HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none
       Option.none (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain ∧
       ∀ c ∈ rest, c.2.head ≠ s.plain := fun h0 => by
-    obtain ⟨⟨lb', hlb', lfin⟩, hpl⟩ := Fk0 h0
-    have pla := F.k0 h0
+    obtain ⟨⟨lb', hlb', lfin⟩, pla, hpl⟩ := Fk0 h0
     have hds : ∀ c ∈ rest, c.2.head ≠ s.plain := fun c hc => (Fheads c hc).2
     rw [lg1] at hlb'; cases hlb'
     rw [lf] at lfin

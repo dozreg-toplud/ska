@@ -587,7 +587,7 @@ variable {S : Type} [HoonSet S]
 `tapS`'s list, labels and jumps are below `bo` (`RG` through the run, the quiet steps and the entries before:
 `rg_softDoneL`), the run's entry is below `bo` (`JFit` of the run's post, framed), and no later entry has its head
 at `last` or `plain` of `s` (the map's `SoftApart`, `SoftMapOK.coerce`; the keys of `tapS` are listed once); at kind 0, `last` hops to `plain`
-passing nothing and `plain` is not the head (they were clauses of `SoftK1Facts.k0`; `SoftEntEnd` and `SoftCntSt`
+passing nothing, `plain` is the exact call block (`SoftEntP.callX`) and is not the head (they were `SoftK1Facts.k0`; `SoftEntEnd` and `SoftCntSt`
 are theorems where the glue uses this, `softEntEnd_of`, `softCntSt_of`). -/
 theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tapS : Map SoftCall → List (Nat × SoftCall)}
     {nm : Nomm} {ord : NeedOrd} {less : Cape} {nex : NextL S} {g1 : GenSf Map} {nedF : Need} {g2 : Comp.Gen Map}
@@ -602,7 +602,8 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     (hp : (softDoneL softEmit pre : CM Map Unit) g3.g = some ((), g)) :
     LabLt g ∧ JmpLt g ∧ nex.th.there < g.bo ∧ (∀ c ∈ rest, c.2.head ≠ s.last ∧ c.2.head ≠ s.plain) ∧
       (s.kin = 0 → (∃ lb, HoonMap.get g.blocks s.last = some lb ∧ lb.fin = Termin.hop (jmp0 s.plain)) ∧
-        s.head ≠ s.plain) := by
+        HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro],
+          Termin.hop (jmp0 s.out)⟩ ∧ s.head ≠ s.plain) := by
   have P := runOK_runLCS2 env snd nm Option.none _ _ _ _ _ h1 rg_gen0
     ⟨trivial, (fun _ _ e => by cases e), (fun x hx => False.elim hx), softI_empty _, fun x hp => absurd hp (pl_empty x)⟩
   obtain ⟨R2, F2, -, -⟩ := rg_qm (T := fun _ => True) (kdl_qm_needOrd ord) P.rg h2
@@ -628,16 +629,26 @@ theorem softPre_facts [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
     have hs : HoonMap.get g3.soft o = some s :=
       hT _ (o, s) (by rw [hl]; exact List.mem_append_right _ List.mem_cons_self)
     cases u
-    refine ⟨?_, fun e => ((hC nex g1 nedF g2 g3 h1 h2 h3 o s hs).plain hk).1 e.symm⟩
-    obtain ⟨-, b, t, hb, -, hf, ha⟩ := (hG nex g1 nedF g2 () g3 h1 h2 h3 o s hs).last
-    obtain ⟨b', t', hb', hf', ht'⟩ := (H3.1 o s hs).last (Or.inl hk)
-    rw [hb] at hb'; cases hb'
-    rw [hf] at hf'; cases hf'
-    have ht : t = jmp0 s.plain := by cases t; simp only [jmp0] at ha ht' ⊢; rw [ha, ht']
-    have K := (softDoneL_keep (fun y => y = s.last) pre (fun p hp' y hy hL => by
-      subst hy; exact ((List.pairwise_append.mp hP).2.2 p hp' (o, s) List.mem_cons_self _ hL).2 rfl) hp).2
-      s.last rfl (R3.lab _ _ hb)
-    exact ⟨b, by rw [K]; exact hb, by rw [hf, ht]⟩
+    have G := hG nex g1 nedF g2 () g3 h1 h2 h3 o s hs
+    have K := (softDoneL_keep (fun y => y = s.last ∨ y = s.plain) pre (fun p hp' y hy hL => by
+      have A := (List.pairwise_append.mp hP).2.2 p hp' (o, s) List.mem_cons_self y hL
+      rcases hy with rfl | rfl
+      · exact A.2 rfl
+      · exact A.1 rfl) hp).2
+    refine ⟨?_, ?_, fun e => ((hC nex g1 nedF g2 g3 h1 h2 h3 o s hs).plain hk).1 e.symm⟩
+    · obtain ⟨-, b, t, hb, -, hf, ha⟩ := G.last
+      obtain ⟨b', t', hb', hf', ht'⟩ := (H3.1 o s hs).last (Or.inl hk)
+      rw [hb] at hb'; cases hb'
+      rw [hf] at hf'; cases hf'
+      have ht : t = jmp0 s.plain := by cases t; simp only [jmp0] at ha ht' ⊢; rw [ha, ht']
+      exact ⟨b, by rw [K s.last (Or.inl rfl) (R3.lab _ _ hb)]; exact hb, by rw [hf, ht]⟩
+    · -- the exact call block: parameters and end by `SoftEnt.plain0`, the body by `SoftEntP.callX`
+      obtain ⟨bp, hbp, hpar, hfin⟩ := (H3.1 o s hs).plain0 hk
+      have hbody := G.callX hk bp hbp
+      rw [K s.plain (Or.inr rfl) (R3.lab _ _ hbp), hbp]
+      obtain ⟨p, bd, f⟩ := bp
+      dsimp only at hpar hbody hfin
+      rw [hpar, hbody, hfin]
 
 /-- **`PesOpen` at the state handed to `finPes` is a theorem** (track DF1; it was the field `pes` of `DFStages`):
 the potential over `keyDK` there (`gxd_finStages`, from the count of `+soft-done`, `SoftDoneCnt`, and `BakeRegs`)

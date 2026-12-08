@@ -735,8 +735,9 @@ Track DF1: `lab`, `jmp`, `ent`, `heads` and "no later entry has its head at `pla
 theorems at every state of `+soft-done`'s loop (`softPre_facts`, `DefFirstRunStraight.lean`: `RG` through the loop,
 the run's entry by `JFit`, the heads by the map's `SoftApart`), and `softInv_k1` takes them as hypotheses.  So did
 `k0`'s "`last` hops to `plain`" (`SoftEntG.last` and `SoftEnt.last` where `+soft-done` starts, kept by
-`softDoneL_keep`) and "`plain` is not the head" (`SoftCntEnt.plain`): `k0` is now the exact call block at `plain`
-alone, which the soft run's family keeps only up to ops put in front (`SoftEntP.call`, `FrOff.frm`). -/
+`softDoneL_keep`) and "`plain` is not the head" (`SoftCntEnt.plain`), and then the exact call block at `plain`
+(`SoftEntP.callX`, a new clause of the soft run's family kept by its body frame `FrB`, `Ska/RunTotalSoft.lean`):
+the field `k0` LEFT this record. -/
 structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall)) (g g' : Comp.Gen Map) : Prop where
   gaps : ∀ opsC topsC g1, (softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], []) :
     CM Map (List Pole × List (Nat × Nat × Need))) g = some ((opsC, topsC), g1) →
@@ -751,9 +752,6 @@ structure SoftK1Facts (e o : Nat) (s : SoftCall) (rest : List (Nat × SoftCall))
   ned : s.kin = 1 → ∀ bl, Post (vOpsL (unproxy g.cond) (s :: rest.map Prod.snd)) (unpM g) bl →
     ∀ y, NMem s.ned y → Live bl s.last (unproxy g.cond y)
   sese : ∀ c ∈ rest, SoftSese g'.blocks e c.1 c.2
-  k0 : s.kin = 0 →
-    HoonMap.get g.blocks s.plain = some ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) s.pro],
-      Termin.hop (jmp0 s.out)⟩
 
 /-- **The stage facts of the finish** (OPEN), along the states of `finishLFCS2` (`e` the run's
 entry, `nedF` the input need), on the blocks read modulo `unproxy`:
