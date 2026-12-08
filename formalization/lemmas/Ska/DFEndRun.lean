@@ -2,6 +2,7 @@ import lemmas.Ska.DFEndForkInd
 import lemmas.Ska.DFEndLeaf
 import lemmas.Ska.DFEndSame
 import lemmas.Ska.DFEndJoin
+import lemmas.Ska.DFEndReachStep
 
 /-! # `DFRunEnd` from the `DFG` fields (tracks O51x, DF2)
 
@@ -85,6 +86,129 @@ theorem gFam_DFGS {Γ : Type} [GMark Γ] : GFam (S := S) (Γ := Γ) (DFGS (Map :
 /-- **`DFGS` from the pair a field lemma gives and `DFBare`.** -/
 theorem dfgs_mk {Γ : Type} [GMark Γ] {Gs : List (GEl S Γ)} {s : GenSf Map} (h : DFG Gs s ∧ DFSide Gs s)
     (b : DFBare Gs s) : DFGS Gs s := ⟨h.1, h.2, b⟩
+
+/-- **The family the bundle runs** (track DF6): `DFGS` and the reach clause `DFReach` (`Ska/DFEndReach.lean`): "from
+the target of one live goal, a lazy block of another goal is reached only through the join block of a `%6` whose
+branches are still being compiled". -/
+abbrev DFGR {Γ : Type} [GMark Γ] (Gs : List (GEl S Γ)) (s : GenSf Map) : Prop := DFGS Gs s ∧ DFReach Gs s
+
+/-- The clause reads the top's ghost only through its mark. -/
+theorem DFReach.ghost {Γ : Type} [GMark Γ] {G : CGoalL S} {R : List (Lazy S)} {γ γ' : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (Rr : DFReach ((G, R, γ) :: Gs) s) (Sd : RSide ((G, R, γ) :: Gs) s)
+    (h0 : GMark.mark γ = false) (h1 : GMark.mark γ' = false) : DFReach ((G, R, γ') :: Gs) s :=
+  Rr.topSame (e1 := (G, R, γ')) Sd h0 h1 (fun _ h => h) fun _ h => h
+
+/-- **`DFGR` meets the laws** (track DF6) under `DFGS`'s top predicate and frame law: `DFGS` by `gFam_DFGS`; the clause
+reads the stack as a multiset (`DFReach.perm`), the top through its targets, lazy blocks and mark
+(`DFReach.topSame`), and not at all an element with no lazy block and no target (`DFReach.inert`: the frame element
+of `enter` / `leave`).  `dup0` is not asked under a top predicate (the clause is false at two copies of a goal with
+a rider: the copy shares the target). -/
+theorem gFam_DFGR {Γ : Type} [GMark Γ] : GFam (S := S) (Γ := Γ) (DFGR (Map := Map)) none
+    (some fun γ0 _ => GMark.mark γ0 = false) (some fun γ => GMark.mark γ = false) where
+  perm {Gs Gs'} s hp := ⟨fun h => (gFam_DFGS.perm s hp).1 h.1,
+    fun t h => ⟨(gFam_DFGS.perm s hp).2 t h.1, h.2.perm hp⟩⟩
+  swap s h := ⟨gFam_DFGS.swap s h.1, h.2.topSame h.1.2.1.rside h.1.1.mk0 h.1.1.mk0 (fun _ h => h)
+    fun k ⟨p, hp, hk⟩ => ⟨p, by
+      simp only [elEnt, gEnt, List.flatMap_cons, List.mem_append] at hp ⊢
+      rcases hp with h | h | h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inr h), hk⟩⟩
+  shelve s h := ⟨gFam_DFGS.shelve s h.1, h.2.topSame h.1.2.1.rside h.1.1.mk0 h.1.1.mk0 (fun _ h => h)
+    fun k ⟨p, hp, hk⟩ => ⟨p, by
+      simp only [elEnt, gEnt, entries_ofSure, List.flatMap_cons, List.mem_append, List.nil_append] at hp ⊢
+      exact hp, hk⟩⟩
+  dup0 s hG h := trivial
+  enter s h := by
+    obtain ⟨γ, h1⟩ := gFam_DFGS.enter s h.1
+    exact ⟨γ, h1.imp fun h1 => h1.imp fun h1 => ⟨h1, ((DFReach.inert rfl rfl).mpr
+      (h.2.ghost h.1.2.1.rside h.1.1.mk0 h1.1.mk0)).perm (List.Perm.swap _ _ _)⟩⟩
+  leave s h := by
+    have i := h.elim.elim
+    have D1 := gFam_DFGS.leave s (h.imp (FlAnd.imp And.left))
+    exact ⟨D1, ((DFReach.inert rfl rfl).mp (i.2.perm (List.Perm.swap _ _ _))).ghost
+      (D1.2.1.rside.top fun _ h => h) i.1.1.mk0 D1.1.mk0⟩
+  reset s h := by
+    obtain ⟨γ', h1⟩ := gFam_DFGS.reset s h.1
+    exact ⟨γ', h1, h.2.ghost h.1.2.1.rside h.1.1.mk0 h1.1.mk0⟩
+
+/-- **The clause at the start of the top run**: one `%done` goal with no rider. -/
+theorem dfReach_gen0 {Γ : Type} [GMark Γ] (γ : Γ) :
+    DFReach (S := S) [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)] (GenSf.ofGen (gen0 : Comp.Gen Map)) := by
+  have hK : ∀ e ∈ [((CGoalL.done : CGoalL S), ([] : List (Lazy S)), γ)], ∀ k, ¬ KlE e k := fun e he k ⟨p, hp, _⟩ => by
+    rw [List.mem_singleton.mp he] at hp; simp [elEnt, gEnt] at hp
+  exact ⟨fun e he k hk => absurd hk (hK e he k), fun e he k hk => absurd hk.ex.choose_spec (hK e he _),
+    List.pairwise_singleton _ _⟩
+
+/-- **The class `NeuDF` keeps `DFGR`** (track DF6; `dfGS_sameS` with the clause, `dfR_neuK`). -/
+theorem dfGR_sameS [MapKeys Map] {Γ : Type} [GMark Γ] {Rq : Map SoftCall → List Nat} (hR : SoftPot Rq)
+    (Gs : List (GEl S Γ)) :
+    KUStepsIS S Map (fun s => DFGR Gs s) Rq (fun _ m => NeuDF m) False true where
+  neutral := fun hm _ s x s' _ e i _ => by
+    obtain ⟨g', e', rfl⟩ := liftS_some e
+    have K := hm s.g x g' i.1.2.1.drop i.1.2.1.lab e'
+    have h := dfGS_neuK i.1.1 i.1.2.1 K
+    exact ⟨⟨h.1, h.2, i.1.2.2.same i.1.2.2.bare (fun h => h) fun p c hc => ⟨c, hc⟩⟩, dfR_neuK i.2 i.1.2.1.rside K⟩
+  forl := fun h => h.elim
+  ask := fun h => h.elim
+  new := fun _ _ _ h => h.elim
+  move := fun h => h.elim
+  pot := hR
+
+/-- **`pastFork`**: the state is kept and the rider's lazy blocks are at labels of the old rider's (`pastFork_lab`). -/
+theorem dfR_pastFork {Γ : Type} [GMark Γ] (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) (G : CGoalL S)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S) (s' : GenSf Map)
+    (e : liftS (liftO (pastFork cod laz nom) : CM Map (Lazy S)) s = some (x, s'))
+    (Rr : DFReach ((G, laz :: R, γ) :: Gs) s) (Sd : RSide ((G, laz :: R, γ) :: Gs) s) (hγ : GMark.mark γ = false) :
+    DFReach ((G, x :: R, γ) :: Gs) s' := by
+  obtain ⟨e1, e2⟩ := liftS_run e
+  obtain ⟨hx, hg⟩ := liftO_eq e1
+  have hs : s' = s := by cases s; cases s'; simp only at hg e2; rw [hg, e2]
+  subst hs
+  have L := pastFork_lab (Q := fun y => KlE ((G, laz :: R, γ) : GEl S Γ) y) hx fun p hp =>
+    ⟨p, List.mem_append_right _ (List.mem_flatMap.mpr ⟨laz, List.mem_cons_self .., hp⟩), rfl⟩
+  refine Rr.topSame (e1 := (G, x :: R, γ)) Sd hγ hγ (fun _ h => h) fun k hk => ?_
+  obtain ⟨p, hp, rfl⟩ := hk
+  simp only [elEnt, List.flatMap_cons, List.mem_append] at hp
+  rcases hp with hp | hp | hp
+  · exact ⟨p, List.mem_append_left _ hp, rfl⟩
+  · exact L p hp
+  · exact ⟨p, List.mem_append_right _ (by rw [List.flatMap_cons]; exact List.mem_append_right _ hp), rfl⟩
+
+/-- **`leap`**: the rest's and the riders' lazy blocks are at labels of the tree's (`leap_lab`). -/
+theorem dfR_leap {Γ : Type} [GMark Γ] {laz rest : Lazy S} {q r : Nomm} {bys : List (Lazy S)} {th : Jmp}
+    {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} (hl : leap laz q r = some (some (rest, bys)))
+    (Rr : DFReach ((CGoalL.next laz th, R, γ) :: Gs) s) (Sd : RSide ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (hγ : GMark.mark γ = false) : DFReach ((CGoalL.next rest th, bys ++ R, γ) :: Gs) s := by
+  have L := leap_lab (Q := fun y => KlE ((CGoalL.next laz th, R, γ) : GEl S Γ) y) hl fun p hp =>
+    ⟨p, List.mem_append_left _ hp, rfl⟩
+  refine Rr.topSame (e1 := (CGoalL.next rest th, bys ++ R, γ)) Sd hγ hγ (fun _ h => h) fun k hk => ?_
+  obtain ⟨p, hp, rfl⟩ := hk
+  simp only [elEnt, gEnt, List.flatMap_append, List.mem_append] at hp
+  rcases hp with hp | hp | hp
+  · exact L.1 p hp
+  · obtain ⟨b, hb, hp⟩ := List.mem_flatMap.mp hp
+    exact L.2 b hb p hp
+  · exact ⟨p, List.mem_append_right _ hp, rfl⟩
+
+/-- **`drop`**: the goal's tree is dropped; the riders stay. -/
+theorem dfR_drop {Γ : Type} [GMark Γ] {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
+    {s : GenSf Map} (Rr : DFReach ((CGoalL.next laz th, R, γ) :: Gs) s)
+    (Sd : RSide ((CGoalL.next laz th, R, γ) :: Gs) s) (hγ : GMark.mark γ = false) :
+    DFReach ((CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s := by
+  refine Rr.topSame (e1 := (CGoalL.next (ofSure Sure.bunt) th, R, γ)) Sd hγ hγ (fun _ h => h) fun k hk => ?_
+  obtain ⟨p, hp, hk⟩ := hk
+  simp only [elEnt, gEnt, entries_ofSure, List.nil_append] at hp
+  exact ⟨p, List.mem_append_right _ hp, hk⟩
+
+/-- A jump of a tail block is to a target of the old top, or to a label below `bo` with the clause's two claims. -/
+theorem tailRun_rlike {Γ : Type} [GMark Γ] {E E' : GEl S Γ} {Gs : List (GEl S Γ)} {s : GenSf Map} {b : Blob}
+    (T : TailRun E E' Gs s b)
+    (hr : ∀ j ∈ getJmps b.fin, j.there ∉ gTgts E.1 → RLike Gs s (PendT Gs) j.there) :
+    ∀ j ∈ getJmps b.fin, j.there ∈ gTgts E.1 ∨ (j.there < s.g.bo ∧ RLike Gs s (PendT Gs) j.there) := fun j hj => by
+  by_cases h : j.there ∈ gTgts E.1
+  · exact Or.inl h
+  · exact Or.inr ⟨((T.jmp j hj).1.resolve_left h).1, hr j hj h⟩
 
 /-- An element with a mark is apart from every element (`NoSide` is asked of unmarked elements). -/
 theorem noSide_marked {Γ : Type} [GMark Γ] {bl : Map Blob} {e e' : GEl S Γ} (h : GMark.mark e.2.2 = true) :
@@ -279,48 +403,48 @@ structure DFStepOpen {Γ : Type} [GMark Γ] (on : Γ → Γ) (Ck : Γ → CGoalL
     ∀ (s : GenSf Map) x s', ForlAt o th s.g →
       (∀ q ∈ reg.toList ++ rs.flatMap (fun t => flattenNeed t.ned), q < s.g.re) →
       forlTestO (fun m => liftS m) r o reg tst s = some (x, s') →
-      DFGS ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] →
-      DFGS ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), rs.map ofSure ++ R, γ) :: Gs) s'
+      DFGR ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] →
+      DFGR ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), rs.map ofSure ++ R, γ) :: Gs) s'
   sect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) x s', Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw →
-    DFGS ((CGoalL.next laz th, R, γ) :: Gs) s0 →
-    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runLCS2 (some (SectB DFGS l0 l1 th0 th1 nex1 γ0 γ1 th R (on γ) Gs)) →
+    DFGR ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runLCS2 (some (SectB DFGR l0 l1 th0 th1 nex1 γ0 γ1 th R (on γ) Gs)) →
     liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
-    DFGS ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, on γ) :: Gs) s →
-    DFGS ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
-  kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th → ∀ (s : GenSf Map) x s',
-    kerfS nex s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
-    CandC ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s'.g s'.soft
-      (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond)
+    DFGR ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, on γ) :: Gs) s →
+    DFGR ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
   lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-    lazyShutS o laz s = some (x, s') → DFGS ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s →
-    (∀ r, kernS o laz s = some (r, s') →
-      CandC ((CGoalL.next l0 (jmp0 o), ofSure ⟨Need.this r, HoonSet.empty⟩ :: R, γ) :: Gs) s'.g s'.soft
-        (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s'.g.cond)) ∧
-    ((¬ ∃ x q, TW (elEs ((CGoalL.next l0 (jmp0 o), laz :: R, γ) : GEl S Γ)) x q) →
-      ∀ a ∈ Gs, UnM a → ∀ t ∈ gTgts a.1, ¬ RFrom s.g.blocks t o)
-  collapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-    LL nex.laz s.g → collapseLazyAtomLS nex s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
-    ∀ r o, x = some (r, o) → CandC ((nex.goal, R, γ) :: Gs) s'.g s'.soft
-      (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond)
+    lazyShutS o laz s = some (x, s') → DFGR ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s →
+    (¬ ∃ x q, TW (elEs ((CGoalL.next l0 (jmp0 o), laz :: R, γ) : GEl S Γ)) x q) →
+      ∀ a ∈ Gs, UnM a → ∀ t ∈ gTgts a.1, ¬ RFrom s.g.blocks t o
   fork : ∀ (nex : NextL S) (rc : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-    LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') → DFGS ((nex.goal, R, γ) :: Gs) s →
-    ∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
+    LL nex.laz s.g → liftS (forkL nex rc) s = some (x, s') → DFGR ((nex.goal, R, γ) :: Gs) s →
+    (∀ e ∈ entries nex.laz, ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1) ∧
+    DFReach ((x.1.goal, [], γ) :: (x.2.goal, [], γ) :: (CGoalL.next (ofSure Sure.bunt) nex.th, R, on γ) :: Gs) s'
   join : ∀ (G : CGoalL S) (γ0 γ1 : Γ) (l0 l1 : Lazy S) (th0 th1 : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (sp s : GenSf Map), (∀ laz th, G ≠ CGoalL.next laz th) → DFGS ((G, R, γ) :: Gs) sp →
     DFGS ((G, [], γ1) :: (G, [], γ) :: (G, R, on γ) :: Gs) sp → sp.g.bo ≤ s.g.bo → sp.g.re ≤ s.g.re →
     DFGS ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, on γ) :: Gs) s →
     ∀ k b', k < sp.g.bo → HoonMap.get s.g.blocks k = some b' → HoonMap.get sp.g.blocks k = some b'
+  joinR : ∀ (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp) (G : CGoalL S) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (s : GenSf Map) (y : Nat) (s1 : GenSf Map) (n : Nat) (s' : GenSf Map), b0.par = [] →
+    b0.fin = Termin.hop th0 → b.par = [] → b.fin = Termin.hop th1 → (∀ laz th, G ≠ CGoalL.next laz th) →
+    liftS (emit b0 : CM Map Nat) s = some (y, s1) → liftS (emit b : CM Map Nat) s1 = some (n, s') →
+    DFGR ((CGoalL.next l0 th0, [], γ0) :: (CGoalL.next l1 th1, [], γ1) :: (G, R, on γ) :: Gs) s →
+    GMark.mark γ = false →
+    DFReach ((CGoalL.pick (jmp0 y) (jmp0 n), mk Sure.bunt [((y, l0), (n, l1))] [] :: R, γ) :: Gs) s'
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → TailJ G b s.g →
     (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
     TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo), (rs s.g.bo).map ofSure ++ R, γ)
-      Gs s b
+      Gs s b ∧
+    (DFReach ((G, R, γ) :: Gs) s → ∀ j ∈ getJmps b.fin, j.there ∉ gTgts G → RLike Gs s (PendT Gs) j.there)
   tailBond : ∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
     TailJ G b s.g → NewLab c s.g → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
-    TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure sur) (jmp0 s.g.bo), R, γ) Gs s b
+    TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure sur) (jmp0 s.g.bo), R, γ) Gs s b ∧
+    (DFReach ((G, R, γ) :: Gs) s → ∀ (region : List Nat) x s', tailBondS (Map := Map) b c sur region s = some (x, s') →
+      DFReach ((x.goal, R, γ) :: Gs) s')
   leaf : ∀ (nm : Nomm) (goal : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
     GoalJ NoA goal → DFG ((goal, R, γ) :: Gs) s → DFSide ((goal, R, γ) :: Gs) s → LeafRun nm goal R γ Gs s
 
@@ -334,153 +458,195 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
     {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hck : ∀ g c, ∃ γ', GMark.mark γ' = false ∧ GMark.held γ' = [] ∧ Ck γ' g c)
     (H : DFStepOpen (S := S) (Map := Map) on Ck) :
-    KUStepsGS S Map (DFGS (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true)
+    KUStepsGS S Map (DFGR (Map := Map)) (fun _ => []) Ck True runLCS2 true true none false (Ns := true)
       (Pm := some on) (Tp := some fun γ => GMark.mark γ = false) (Fk := true) (Oh := some f) :=
-  kuStepsGS_of (DI := DFGS) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false) (Ns := true) (Fk := true)
+  have HT := fun (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+      (Gs : List (GEl S Γ)) (s : GenSf Map) (hp : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) (htj : TailJ G b s.g)
+      (hre : ∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) (D : DFG ((G, R, γ) :: Gs) s)
+      (St : DFSide ((G, R, γ) :: Gs) s) => (H.tail b sur rs G R γ Gs s hp hj htj hre D St).1
+  kuStepsGS_of (DI := DFGR) (Rq := fun _ => []) (Rk := runLCS2) (Nw := true) (Sm := false) (Ns := true) (Fk := true)
     (Pm := some on) (Tp := some fun γ => GMark.mark γ = false) (Oh := some f)
-    (hsame := dfGS_sameS softPot_nil) (hC := fun _ _ h => sameStep_neuDF h.2)
+    (hsame := dfGR_sameS softPot_nil) (hC := fun _ _ h => sameStep_neuDF h.2)
     (hforl := H.forl)
     (hcollapse := fun nex R γ Gs s x s' hL e D _ =>
-      dfgs_mk (dfGS_collapse nex R γ Gs s x s' hL e D.1 D.2.1 (H.collapse nex R γ Gs s x s' hL e D))
-        (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      have C := candC_collapse nex R γ Gs s x s' e D.2 D.1.2.1.rside D.1.2.1.drop D.1.1.mk0
+      ⟨dfgs_mk (dfGS_collapse nex R γ Gs s x s' hL e D.1.1 D.1.2.1 C.1)
+        (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'), C.2⟩)
     (hpast := fun cod nex nom region R γ Gs hn s x s' _ e D _ =>
-      dfgs_mk (dfGS_past cod nex nom region R γ Gs hn s x s' e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_past cod nex nom region R γ Gs hn s x s' e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_past cod nex nom region R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hcopy := fun first second R γ Gs hn s x s' hL e D _ =>
-      dfgs_mk (dfGS_copy first second R γ Gs hn s x s' hL e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_copy first second R γ Gs hn s x s' hL e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_copy first second R γ Gs s x s' hL e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (htail := trivial)
     (htailO := OhOn.intro fun b sur rs G R γ Gs ls hp hj _ s o s' htj _ hre e D =>
       have K := ohGs_keep hfm hfh ls γ
-      have D0 : DFGS ((G, R, γ) :: Gs) s := dfGS_unhold D K.1.symm K.2
-      dfgs_mk (dfGS_htail H.tail b sur rs G R γ Gs hp hj s o s' htj hre e D0)
-        (D0.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      have D0 : DFGS ((G, R, γ) :: Gs) s := dfGS_unhold D.1 K.1.symm K.2
+      have R0 : DFReach ((G, R, γ) :: Gs) s := D.2.ghost D.1.2.1.rside D.1.1.mk0 D0.1.mk0
+      have T := H.tail b sur rs G R γ Gs s hp hj htj hre D0.1 D0.2.1
+      ⟨dfgs_mk (dfGS_htail HT b sur rs G R γ Gs hp hj s o s' htj hre e D0)
+        (D0.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_tail (tailRun_rlike T.1 (T.2 R0)) e R0 D0.2.1.rside D0.1.mk0 D0.1.mk0⟩)
     (hincO := OhOn.intro fun arg pro o G R γ Gs hp s o' s' htj ha e D =>
-      have D0 : DFGS ((G, R, γ) :: Gs) s := dfGS_unhold D (hfm γ [arg]).symm fun z hz => by
+      have D0 : DFGS ((G, R, γ) :: Gs) s := dfGS_unhold D.1 (hfm γ [arg]).symm fun z hz => by
         show z ∈ GMark.held (f γ [arg])
         rw [hfh]; exact List.mem_append_right _ hz
-      dfgs_mk (dfGS_htail H.tail ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (fun _ => lazyReg arg) (fun _ => [])
+      have R0 : DFReach ((G, R, γ) :: Gs) s := D.2.ghost D.1.2.1.rside D.1.1.mk0 D0.1.mk0
+      have T := H.tail ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (fun _ => lazyReg arg) (fun _ => [])
+          G R γ Gs s hp (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; rfl) htj
+          (fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; subst hq; exact ha) D0.1 D0.2.1
+      ⟨dfgs_mk (dfGS_htail HT ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ (fun _ => lazyReg arg) (fun _ => [])
           G R γ Gs hp (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; rfl) s o' s' htj
           (fun _ q hq => by simp [tailRegs, lazyReg, flattenNeed] at hq; subst hq; exact ha) e D0)
-        (D0.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
-    (hohOff := OhOn.intro fun G R γ Gs l s D => dfGS_unhold D (hfm γ l).symm fun z hz => by
-      show z ∈ GMark.held (f γ l)
-      rw [hfh]; exact List.mem_append_right _ hz)
+        (D0.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_tail (sur := lazyReg arg) (rs := []) (tailRun_rlike T.1 (T.2 R0)) e R0 D0.2.1.rside D0.1.mk0 D0.1.mk0⟩)
+    (hohOff := OhOn.intro fun G R γ Gs l s D =>
+      have D0 : DFGS ((G, R, γ) :: Gs) s := dfGS_unhold D.1 (hfm γ l).symm fun z hz => by
+        show z ∈ GMark.held (f γ l)
+        rw [hfh]; exact List.mem_append_right _ hz
+      ⟨D0, D.2.ghost D.1.2.1.rside D.1.1.mk0 D0.1.mk0⟩)
     (hsplit := fun nex R γ Gs hn s x s' hL e D _ =>
-      dfgs_mk (dfGS_split nex R γ Gs hn s x s' hL e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_split nex R γ Gs hn s x s' hL e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_split nex R γ Gs s x s' hL e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hinto := fun nex axe R γ Gs hn s x s' hL e D _ =>
-      dfgs_mk (dfGS_into nex axe R γ Gs hn s x s' hL e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_into nex axe R γ Gs hn s x s' hL e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_into nex axe R γ Gs s x s' hL e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hsimpleNext := fun goal R γ Gs hg s x s' _ e D _ =>
-      have P := simpleRun_of D.1 D.2.2
-      dfgs_mk (dfGS_simpleNext goal R γ Gs hg s x s' e D.1 D.2.1 P.1 P.2) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      have P := simpleRun_of D.1.1 D.1.2.2
+      ⟨dfgs_mk (dfGS_simpleNext goal R γ Gs hg s x s' e D.1.1 D.1.2.1 P.1 P.2) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_simpleNext goal R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hpastIf := fun snd nex nom region R γ Gs hn s x s' _ e D _ =>
-      dfgs_mk (dfGS_pastIf snd nex nom region R γ Gs hn s x s' e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_pastIf snd nex nom region R γ Gs hn s x s' e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_pastIf snd nex nom region R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hlazyBound := fun nex region R γ Gs hn s x s' _ e D _ =>
-      dfgs_mk (dfGS_lazyBound nex region R γ Gs hn s x s' e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_lazyBound nex region R γ Gs hn s x s' e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_lazyBound nex region R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hcopyAll := fun nex bys R γ Gs hn s x s' hL e D _ =>
-      dfgs_mk (dfGS_copyAll R γ Gs bys nex s x s' hn hL.1 hL.2 e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_copyAll R γ Gs bys nex s x s' hn hL.1 hL.2 e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_copyAll R γ Gs bys nex s x s' hn hL.1 hL.2 e D.1.1 D.1.2.1 D.2⟩)
     (hleaf := fun env sup nm goal region R γ Gs hn hg s x s' hL e D gx =>
-      dfgs_mk (dfGS_hleaf H.leaf env sup nm goal region R γ Gs hn hg s x s' hL e D gx)
-        (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      have D' := dfGS_hleaf H.leaf env sup nm goal region R γ Gs hn hg s x s' hL e D.1 gx
+      ⟨dfgs_mk D' (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_hleaf env sup nm goal region R γ Gs hn s x s' e D.2 D.1.2.1.rside D'.2.rside D.1.1.mk0⟩)
     (hhop := trivial)
     (hhopO := OhOn.intro fun b laz th R γ Gs hp hj hf hrf s o s' e D =>
       have hth : NoA th := hj th (by rw [hf]; simp [getJmps])
       have hno := not_opsRF_of_reads b.body (fun op h => (hrf op h).2)
-      ⟨dfG_hop hp (fun op h => (hrf op h).1) (fun z hz => absurd hz (hno z)) hth hf e D.1 D.2.1 (fun _ _ => Iff.rfl),
-        dfSide_hop hp (fun op h => (hrf op h).1) (fun z hz => absurd hz (hno z)) hth hf e D.1 D.2.1
+      ⟨⟨dfG_hop hp (fun op h => (hrf op h).1) (fun z hz => absurd hz (hno z)) hth hf e D.1.1 D.1.2.1 (fun _ _ => Iff.rfl),
+        dfSide_hop hp (fun op h => (hrf op h).1) (fun z hz => absurd hz (hno z)) hth hf e D.1.1 D.1.2.1
           (fun _ _ => Iff.rfl),
-        D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'⟩)
+        D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'⟩,
+        dfR_hop hp hf e D.2 D.1.2.1.rside D.1.1.mk0 D.1.1.mk0⟩)
     (hohRe := OhOn.intro fun G R γ Gs s toke s' e D => by
       obtain ⟨g', e', rfl⟩ := liftS_some e
-      have K := neuDF_re s.g toke g' D.2.1.drop D.2.1.lab e'
+      have K := neuDF_re s.g toke g' D.1.2.1.drop D.1.2.1.lab e'
+      have Rk := dfR_neuK D.2 D.1.2.1.rside K
       simp only [re, Option.some.injEq, Prod.mk.injEq] at e'
       obtain ⟨rfl, rfl⟩ := e'
-      exact dfGS_hold D K rfl rfl (hfm γ _) fun z (hz : z ∈ GMark.held (f γ [s.g.re])) => by
+      have D1 := dfGS_hold D.1 K rfl rfl (hfm γ _) fun z (hz : z ∈ GMark.held (f γ [s.g.re])) => by
         rw [hfh] at hz
         rcases List.mem_append.mp hz with hz | hz
         · rw [List.mem_singleton.mp hz]; exact Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
-        · exact Or.inl hz)
+        · exact Or.inl hz
+      exact ⟨D1, Rk.ghost (D1.2.1.rside.top fun _ h => h) D.1.1.mk0 D1.1.mk0⟩)
     (hohNeed := OhOn.intro fun bNed G R γ Gs s subNed s' e D => by
       obtain ⟨g', e', rfl⟩ := liftS_some e
-      have K := neuDF_needOrdAllocRegs bNed s.g subNed g' D.2.1.drop D.2.1.lab e'
+      have K := neuDF_needOrdAllocRegs bNed s.g subNed g' D.1.2.1.drop D.1.2.1.lab e'
+      have Rk := dfR_neuK D.2 D.1.2.1.rside K
       obtain ⟨⟨k, rfl⟩, -, -, hn⟩ := needOrdAllocRegs_spec bNed s.g _ subNed e'
-      exact dfGS_hold D K rfl rfl (hfm γ _) fun z (hz : z ∈ GMark.held (f γ (flattenNeed subNed))) => by
+      have D1 := dfGS_hold D.1 K rfl rfl (hfm γ _) fun z (hz : z ∈ GMark.held (f γ (flattenNeed subNed))) => by
         rw [hfh] at hz
         rcases List.mem_append.mp hz with hz | hz
         · exact Or.inr (hn z ((mem_flatten _ _).mp hz))
-        · exact Or.inl hz)
+        · exact Or.inl hz
+      exact ⟨D1, Rk.ghost (D1.2.1.rside.top fun _ h => h) D.1.1.mk0 D1.1.mk0⟩)
     (hepilO := OhOn.intro fun op l laz th R γ Gs he hth ha hrd s o s' e D => by
       have hbd : ∀ op' ∈ ([op] : List Pole), aliasDst op' = Option.none := fun op' h => by
         rw [List.mem_singleton.mp h]; exact ha
       have hin : ∀ z, OpsRF [op] z → z ∈ GMark.held (f γ l) := fun z hz => by
         rw [hfh]; exact List.mem_append_left _ (hrd z hz)
       have D1 := dfG_hop (b := ⟨[], [op], Termin.hop th⟩) (laz' := laz) (R' := R) rfl hbd
-        (fun z hz => Or.inr ⟨_, List.mem_cons_self .., hin z hz⟩) hth rfl e D.1 D.2.1 (fun _ _ => Iff.rfl)
+        (fun z hz => Or.inr ⟨_, List.mem_cons_self .., hin z hz⟩) hth rfl e D.1.1 D.1.2.1 (fun _ _ => Iff.rfl)
       have St1 := dfSide_hop (b := ⟨[], [op], Termin.hop th⟩) (laz' := laz) (R' := R) rfl hbd
-        (fun z hz => (D.1.hold _ (List.mem_cons_self ..) z (hin z hz)).1) hth rfl e D.1 D.2.1 (fun _ _ => Iff.rfl)
-      exact ⟨D1.topEq (e' := (CGoalL.next laz (jmp0 o), R, γ)) (fun _ _ => Iff.rfl) rfl
-          (show GMark.mark γ = false by rw [← hfm γ l]; exact D.1.mk0)
+        (fun z hz => (D.1.1.hold _ (List.mem_cons_self ..) z (hin z hz)).1) hth rfl e D.1.1 D.1.2.1 (fun _ _ => Iff.rfl)
+      have hγ : GMark.mark γ = false := by rw [← hfm γ l]; exact D.1.1.mk0
+      exact ⟨⟨D1.topEq (e' := (CGoalL.next laz (jmp0 o), R, γ)) (fun _ _ => Iff.rfl) rfl hγ
           (fun z hz => Or.inl ⟨_, List.mem_cons_self ..,
             show z ∈ GMark.held (f γ l) by rw [hfh]; exact List.mem_append_right _ hz⟩),
-        St1.congr (StackEq.top (fun _ _ => Iff.rfl) rfl), D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'⟩)
+        St1.congr (StackEq.top (fun _ _ => Iff.rfl) rfl), D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'⟩,
+        dfR_hop (b := ⟨[], [op], Termin.hop th⟩) rfl rfl e D.2 D.1.2.1.rside D.1.1.mk0 hγ⟩)
     (hfork := fun nex rc R γ Gs s0 s x s' D0 er hL e _ =>
-      have D : DFGS ((nex.goal, R, γ) :: Gs) s := by
+      have D : DFGR ((nex.goal, R, γ) :: Gs) s := by
         obtain ⟨g', e', rfl⟩ := liftS_some er
-        exact dfgs_mk (dfGS_neuK D0.1 D0.2.1 (neuDF_re s0.g rc g' D0.2.1.drop D0.2.1.lab e'))
-          (D0.2.2.same D0.2.2.bare (fun h => h) fun p c hc => ⟨c, hc⟩)
-      dfgs_mk (dfGS_fork nex rc R γ (on γ) (hon γ) (fun z hz => by rw [honh] at hz; exact hz) Gs s x s' hL e D.1 D.2.1
-        (dfSide_reFresh D0.2.1 er) (H.fork nex rc R γ Gs s x s' hL e D))
-        (D.2.2.tops _ [_, _] (fun a ha => by
+        have K := neuDF_re s0.g rc g' D0.1.2.1.drop D0.1.2.1.lab e'
+        exact ⟨dfgs_mk (dfGS_neuK D0.1.1 D0.1.2.1 K) (D0.1.2.2.same D0.1.2.2.bare (fun h => h) fun p c hc => ⟨c, hc⟩),
+          dfR_neuK D0.2 D0.1.2.1.rside K⟩
+      have P := H.fork nex rc R γ Gs s x s' hL e D
+      ⟨dfgs_mk (dfGS_fork nex rc R γ (on γ) (hon γ) (fun z hz => by rw [honh] at hz; exact hz) Gs s x s' hL e D.1.1 D.1.2.1
+        (dfSide_reFresh D0.1.2.1 er) P.1)
+        (D.1.2.2.tops _ [_, _] (fun a ha => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-          rcases ha with rfl | rfl | rfl <;> exact List.cons_ne_nil _ _) s'))
+          rcases ha with rfl | rfl | rfl <;> exact List.cons_ne_nil _ _) s'), P.2⟩)
     (hforkSure := fun laz th R γ Gs _ hn s x s' e D _ =>
-      dfgs_mk (dfGS_forkSure laz th R γ (on γ) (hon γ) (fun z hz => by rw [honh] at hz; exact hz) Gs [] [] (tw_entries_none hn)
-        s x s' e D.1 D.2.1)
-        (D.2.2.tops _ [_, _] (fun a ha => by
+      ⟨dfgs_mk (dfGS_forkSure laz th R γ (on γ) (hon γ) (fun z hz => by rw [honh] at hz; exact hz) Gs [] [] (tw_entries_none hn)
+        s x s' e D.1.1 D.1.2.1)
+        (D.1.2.2.tops _ [_, _] (fun a ha => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-          rcases ha with rfl | rfl | rfl <;> exact List.cons_ne_nil _ _) s'))
+          rcases ha with rfl | rfl | rfl <;> exact List.cons_ne_nil _ _) s'),
+        dfR_forkSure laz th R γ (on γ) (hon γ) Gs s x s' e D.2 D.1.2.1.rside D.1.2.1.drop D.1.1.mk0⟩)
     (hsect := H.sect)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hp0 hj0 hf0 hp1 hj1 hf1 hgn hbd0 hbd1 s y s1 n s' e0 e1 hsp D hm1 hm =>
-      dfgs_mk (dfGS_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ (on γ) Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D.1
-        D.2.1 hm1 hm (fun z hz => by rw [honh]; exact hz) D.2.2
+      ⟨dfgs_mk (dfGS_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ (on γ) Gs hp0 hj0 hf0 hp1 hj1 hf1 s y s1 n s' e0 e1 D.1.1
+        D.1.2.1 hm1 hm (fun z hz => by rw [honh]; exact hz) D.1.2.2
           ⟨fun op hop => (by rw [hbd0] at hop; cases hop), fun op hop => (by rw [hbd1] at hop; cases hop), hgn,
             (let ⟨sp, Dp, Dp1, hbo, hre⟩ := hsp
-             joinLow_of_pre Dp.1 Dp.2.1 (H.join G γ0 γ1 l0 l1 th0 th1 R γ Gs sp s hgn Dp Dp1 hbo hre.1 D))⟩)
+             joinLow_of_pre Dp.1.1 Dp.1.2.1 (H.join G γ0 γ1 l0 l1 th0 th1 R γ Gs sp s hgn Dp.1 Dp1.1 hbo hre.1 D.1))⟩)
         ((DFBare.tops (E := (CGoalL.next l0 th0, [], γ0)) (Gs := Gs) (s := s)
-          ⟨fun a ha hd => D.2.2.bare a (by
+          ⟨fun a ha hd => D.1.2.2.bare a (by
               rcases List.mem_cons.mp ha with rfl | ha
               · exact List.mem_cons_self ..
               · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha))) hd,
             fun ht => absurd (ht _ (List.mem_cons_self ..)) (List.cons_ne_nil _ _)⟩
-          _ [] (fun a ha => by rw [List.mem_singleton.mp ha]; exact List.cons_ne_nil _ _) s')))
+          _ [] (fun a ha => by rw [List.mem_singleton.mp ha]; exact List.cons_ne_nil _ _) s')),
+        H.joinR b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' hp0 hf0 hp1 hf1 hgn e0 e1 D hm⟩)
     (hpastFork := fun cod laz nom G R γ Gs s x s' e D =>
-      dfgs_mk (dfGS_pastFork cod laz nom G R γ Gs s x s' e ⟨D.1, D.2.1⟩)
-        (D.2.2.riders (fun hd => absurd (D.2.2.bare (G, laz :: R, γ) (List.mem_cons_self ..) hd) (List.cons_ne_nil _ _))
+      ⟨dfgs_mk (dfGS_pastFork cod laz nom G R γ Gs s x s' e ⟨D.1.1, D.1.2.1⟩)
+        (D.1.2.2.riders (fun hd => absurd (D.1.2.2.bare (G, laz :: R, γ) (List.mem_cons_self ..) hd) (List.cons_ne_nil _ _))
           (by
             obtain ⟨g', e', rfl⟩ := liftS_some e
-            exact fun p c hc => ⟨c, hc⟩)))
+            exact fun p c hc => ⟨c, hc⟩)),
+        dfR_pastFork cod laz nom G R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hlazyShut := fun o laz l0 R γ Gs s x s' _ e D _ =>
-      have P := H.lazyShut o laz l0 R γ Gs s x s' e D
-      dfgs_mk (dfGS_lazyShut o laz l0 R γ Gs s x s' e D.1 D.2.1 P.1 P.2) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      have C := candC_lazyShut o laz l0 R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0
+      ⟨dfgs_mk (dfGS_lazyShut o laz l0 R γ Gs s x s' e D.1.1 D.1.2.1 C.1 (H.lazyShut o laz l0 R γ Gs s x s' e D))
+        (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'), C.2⟩)
     (hkerf := fun nex R γ Gs hn s x s' _ e D _ =>
-      dfgs_mk (dfGS_kerf nex R γ Gs hn s x s' e D.1 D.2.1 (H.kerf nex R γ Gs hn s x s' e D))
-        (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      have C := candC_kerf nex R γ Gs s x s' e D.2 D.1.2.1.rside D.1.1.mk0
+      ⟨dfgs_mk (dfGS_kerf nex R γ Gs hn s x s' e D.1.1 D.1.2.1 C.1)
+        (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'), C.2⟩)
     (hsoftBond := trivial)
     (hmeanBond := trivial)
     (hmede := fun th som laz R γ Gs hn s o s' e D _ =>
-      dfgs_mk (dfGS_mede th som laz R γ Gs hn s o s' e D.1 D.2.1) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
+      ⟨dfgs_mk (dfGS_mede th som laz R γ Gs hn s o s' e D.1.1 D.1.2.1) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'),
+        dfR_mede th som laz R γ Gs s o s' e D.2 D.1.2.1.rside D.1.2.1.drop D.1.1.mk0⟩)
     (hleap := fun laz rest q r bys th R γ Gs s h D =>
-      dfgs_mk (dfGS_leap laz rest q r bys th R γ Gs s h ⟨D.1, D.2.1⟩) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s))
+      ⟨dfgs_mk (dfGS_leap laz rest q r bys th R γ Gs s h ⟨D.1.1, D.1.2.1⟩) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s),
+        dfR_leap h D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hdrop := fun laz th R γ Gs s hn D =>
-      dfgs_mk (dfGS_drop laz th R γ Gs s hn ⟨D.1, D.2.1⟩) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s))
+      ⟨dfgs_mk (dfGS_drop laz th R γ Gs s hn ⟨D.1.1, D.1.2.1⟩) (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s),
+        dfR_drop D.2 D.1.2.1.rside D.1.1.mk0⟩)
     (hrst := fun g R γ Gs s D =>
       (dfGS_rst (Ck := Ck) (fun g c _ _ =>
           let ⟨γ', h1, h2, h3⟩ := hck g c
           ⟨γ', h1, fun z hz => (by rw [h2] at hz; cases hz), h3⟩)
-        g R γ Gs s D.1 D.2.1).imp fun γ' h => ⟨dfgs_mk h.1 (gBlind_DFBare s D.2.2), h.2⟩)
+        g R γ Gs s D.1.1 D.1.2.1).imp fun γ' h => ⟨⟨dfgs_mk h.1 (gBlind_DFBare s D.1.2.2),
+          D.2.ghost D.1.2.1.rside D.1.1.mk0 h.1.1.mk0⟩, h.2⟩)
     (hck := fun g c _ => (hck g c).imp fun _ h => h.2.2)
     (htailBond := fun b c sur region ri G R γ Gs hp hj hc s x s' htj hl hh e D gx =>
-      dfgs_mk (dfGS_htailBond (Rq := fun _ => []) (Rk := runLCS2) H.tailBond b c sur region ri G R γ Gs hp hj hc s x s'
-        htj hl hh e D gx) (D.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'))
-    (hpark := fun {G R γ Gs} s hG D => ⟨dfG_park hG (hon γ) (fun z hz => by rw [honh] at hz; exact hz) D.1, D.2.1.congr
+      have T := H.tailBond b c sur G R γ Gs s hp hj hc htj hl D.1.1 D.1.2.1
+      ⟨dfgs_mk (dfGS_tailBond b c sur region G R γ Gs hp hj s x s' e D.1.1 D.1.2.1 D.1.2.2 T.1)
+        (D.1.2.2.top1 _ (by exact List.cons_ne_nil _ _) s'), T.2 D.2 region x s' e⟩)
+    (hpark := fun {G R γ Gs} s hG D => ⟨⟨dfG_park hG (hon γ) (fun z hz => by rw [honh] at hz; exact hz) D.1.1, D.1.2.1.congr
       (((StackEq.top (e := (G, R, γ)) (e' := (G, R, on γ)) (fun _ _ => Iff.rfl) rfl).trans
         (StackEq.cons (e := (G, [], γ)) (by
           cases G with
@@ -492,19 +658,19 @@ theorem kuStepsGS_DFG [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon
           | next laz th => exact absurd rfl (hG laz th)
           | pick y n => rfl
           | done => rfl) fun t ht => ⟨(G, [], γ), List.mem_cons_self .., ht⟩)),
-      D.2.2.same (fun a ha hd => by
+      D.1.2.2.same (fun a ha hd => by
           rcases List.mem_cons.mp ha with rfl | ha
           · rfl
           · rcases List.mem_cons.mp ha with rfl | ha
             · rfl
             · rcases List.mem_cons.mp ha with rfl | ha
-              · exact D.2.2.bare (G, R, γ) (List.mem_cons_self ..) hd
-              · exact D.2.2.bare a (List.mem_cons_of_mem _ ha) hd)
+              · exact D.1.2.2.bare (G, R, γ) (List.mem_cons_self ..) hd
+              · exact D.1.2.2.bare a (List.mem_cons_of_mem _ ha) hd)
         (fun ht a ha => by
           rcases List.mem_cons.mp ha with rfl | ha
           · exact ht (G, [], γ) (List.mem_cons_self ..)
           · exact ht a (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ha))))
-        fun p c hc => ⟨c, hc⟩⟩)
+        fun p c hc => ⟨c, hc⟩⟩, DFReach.park hG D.1.1.mk0 (hon γ) D.2⟩)
 
 /-- **`DFRunEnd` from the open parts** (track O51x): `kurs_runCn` at `kuStepsGS_DFG` from `gen0` (`dfG_gen0`,
 `dfSide_gen0`), from an unmarked ghost `γ`, then `dfCoEnd_of_DFG` at the answer (track DF2: the answer's one element is
@@ -520,11 +686,11 @@ theorem dfRunEnd_of [MapKeys Map] {Γ : Type} [GMark Γ] {on : Γ → Γ} (hon :
     DFRunEnd (S := S) (Map := Map) env snd nm := by
   intro nex g1 h
   have E := (kurs_runCn (dFam_blind fun _ _ => rfl) (fun _ => dAx_noD) (fun _ => kuSteps) (fun _ => kuStepsS dAx_noD)
-    gFam_DFGS cnOK_true (kuStepsGS_DFG hon honh hfm hfh hck H) env snd (fun _ => false) nm Option.none trivial [] [] γ [] tieD_nil
-    CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2 ⟨dfG_gen0 γ hγ hγh, dfSide_gen0 γ, dfBare_gen0 γ⟩ (by
+    gFam_DFGR cnOK_true (kuStepsGS_DFG hon honh hfm hfh hck H) env snd (fun _ => false) nm Option.none trivial [] [] γ [] tieD_nil
+    CGoalL.done [] goalJ_done _ nex g1 trivial h).2.2.2.2 ⟨⟨dfG_gen0 γ hγ hγh, dfSide_gen0 γ, dfBare_gen0 γ⟩, dfReach_gen0 γ⟩ (by
       show GXD _ gen0 (((fun _ => []) : Map SoftCall → List Nat) HoonMap.empty ++ [])
       exact gxd_of_gxl (gxl_nil _))
-  exact dfCoEnd_of_DFG E.1
+  exact dfCoEnd_of_DFG E.1.1
 
 /-- **A ghost type that meets the ghost laws of `dfRunEnd_of`** (track DF4): a mark, the held registers and any
 payload; `on` sets the mark, the law of made registers puts them in front. -/
@@ -544,6 +710,16 @@ example {Γ : Type} : (∀ γ : GHeld Γ, GMark.mark ({ γ with mark := true } :
 #check @DFGS
 #check @GHeld
 #check @gFam_DFGS
+#check @DFGR
+#check @DFReach.ghost
+#check @gFam_DFGR
+#check @dfReach_gen0
+#check @dfGR_sameS
+#check @dfR_pastFork
+#check @dfR_leap
+#check @dfR_drop
+#check @tailRun_rlike
+#print axioms gFam_DFGR
 #check @dfgs_mk
 #check @dfSide_gen0
 #check @dfSide_reFresh
