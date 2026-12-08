@@ -1879,6 +1879,19 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE COPY GUARD AS AN EDGE EXCLUSION OF `ExN` (track O50k, 2026-12-09, continuation of O50j,
+  `reports-2026-12-09/track-O50k.md`; 5c1866f6).  CORPUS RUN (`G C`, once, 7000 s): 8 of 73 middle steps checked, 0 LOST
+  (2 kept, 6 with no bad block; the 14 excluded edges all gone in `+alias`, none from the new clause alone); timed out
+  in the ninth step (over 100 minutes interpreted).  `Opt.GuardEdge`, `ExN`'s third clause under a flag `ge` (`ge =
+  false` the old levels, `KidGate` there); `exN_gone` at every `ge` from `kidCopy_turn`, `meet_cut`,
+  `kg_keptDom_dropped` (the old `kidCopy_dropped` and the edge case both from them); `KSim.levels` carries the clause
+  over `+remove-hops` and `+remove-useless-branching` (and returns each level's dead hops, `KSim.deadHop`);
+  `RobustKids`, `RawLevelOneReads`, `readsLoop_of_robust`, `UnaryEnd` at `ge = true` (weaker raw hypotheses,
+  `exN_mono`); `joined_side`, `SideBad` gain a guard-edge case.  Checker: `guardEdge`, `copyCore` in
+  `checks/Ska/KidKeptCheck.lean`, a `ge` flag through `nextCtxK` .. `midCls`; `witJG2`, `witJoinedGuard` kept.
+  `MidKeeps` asks ONE premise: `+remove-empty-middle` keeps a robust kid at every bad block at the `ge = true` levels
+  (per-pass invariant; EXECUTED on the hand witnesses, 2,924 witness and 13,415 random maps, 8 corpus steps).  `mid_src`
+  not attempted.  Axioms [propext, Classical.choice, Quot.sound].
 - 13 OF 14 `SoftSt` HALVES PROVED; `PLFresh` GONE (track C9q, 2026-12-09, continuation of C9p,
   `reports-2026-12-09/track-C9q.md`; 245983e9 .. 3d1e2236).  EXECUTED (new `checks/Ska/SoftStStepCheck.lean`, 37 s): a
   copy of `runLCS2` checking `SoftSt` after each of the 14 steps on the registered corpus (257 / 171 / 55 records):
