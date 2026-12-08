@@ -258,7 +258,7 @@ theorem sixJoin_of_hist {Rk : SixRunK S Map} {laz : Lazy S} {th : Jmp} {s0 s s' 
         Rk env snd sup r (CGoalL.next l1 th1) rb s3 = some (nex1, s4) ∧
         Rk env snd sup q (CGoalL.next l0 th0) rb s4 = some (nex0, s) ∧
         SixJoin s0.g s3.g s4.g s.g l0 l1 nex0 nex1 s0.soft s4.soft s.soft := by
-  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, c3, e4, c4, e6⟩ := H
+  obtain ⟨-, -, s2, s3, s4, rid, env, snd, sup, q, r, hf, e2, -, c3, e4, c4, e6, -⟩ := H
   have H0 := (hR env snd sup q).at e6 rfl
   rcases hf with ⟨rc, s1, e0, e1⟩ | ⟨o0, o1, sp, ef, rfl, rfl, rfl, rfl⟩
   · have hs3 : s3.soft = s0.soft := by rw [(liftS_run e2).2, (liftS_run e1).2, (liftS_run e0).2]
