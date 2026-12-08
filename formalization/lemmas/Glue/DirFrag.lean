@@ -3,7 +3,7 @@ import lemmas.Ska.CompNaryTopSixR
 import lemmas.Ska.CompNaryTopDone
 import lemmas.Ska.CompGenPark
 import lemmas.Ska.CompGenJump
-import lemmas.Ska.CompGenPlaceRun
+import lemmas.Ska.CompGenPlaceTop
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -570,7 +570,8 @@ def DirFragDone (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
     CodeOK lib code → Annot lib code P f nm → PureBut (DirCall lib env) nm → Comp.shapeOK nm = true →
     CalleeNeeds env N → ¬ HalfAnn lib code env P f nm → DoneGS S Map lib N env P f nm false
 
-/-- **The labels of `DirFrag`'s runs are apart** (NAMED PREMISE, kind C, NOT PROVED): the run under
+/-- **The labels of `DirFrag`'s runs are apart** (PROVED, track B19: `dirFragLabs`, by `Comp.nodup_done`;
+no longer a premise of `rawNaryD_dirFrag`): the run under
 `%done` from `gen0` of a member with cold `%6` tests (`sixCold`) has its entries' labels pairwise
 distinct (what `+coerce-lazy`'s spec reads, with the jump at no label; `RunOKGD` asks only `LabDisj`).
 Track B18: asked at `shapeDeep` nomms (with `shapeOK` it was FALSE: `shapeOK` stops at a call, and
@@ -607,6 +608,11 @@ def DirFragLabs (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] 
     ∀ {nex : Comp.NextL S} {gE : Comp.Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) []
       (gen0 : Comp.Gen Map) = some (nex, gE) → ((entries nex.laz).map Prod.fst).Nodup
 
+/-- **`DirFragLabs` holds** (track B19): the places' run invariant `Comp.runPL_runLC`
+under `%done` (`Comp.nodup_done`), at `shapeDeep` nomms with cold tests. -/
+theorem dirFragLabs {lib : Lib} : DirFragLabs S Map lib :=
+  fun _ _ _ hs _ hc _ _ hr => Comp.nodup_done hs hc hr
+
 /-- **The members with a hinted `%6` test** (NAMED PREMISE, kind C, NOT PROVED; track B17): the raw
 contract on the members of `DirFrag` that are not `sixCold`.  The route of `rawNaryD_dirFrag` (the
 d = true top, `finishLFC_bellContractGBN`) asks the result's labels apart, and at a hinted `%6` test
@@ -625,10 +631,11 @@ def DirFragHot (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [
 /-- **The raw n-ary contract on `DirFrag`** (`finishLFC_bellContractGBN` at `d = true`): `DoneGS` of
 the member (`doneGS_halfAnn` on `HalfAnn`, given `TenShapeG7` for its `tenShape` heads (track B15),
 else `DirFragDone`) and the labels apart (`entries_tailCalls` on `TailCalls` without `%6`, else
-`DirFragLabs`), the jump at no label by `jump_not_label_done` (track B16); the members with a hinted
-`%6` test by `DirFragHot` (track B17: their labels repeat). -/
+`dirFragLabs`, track B19), the jump at no label by
+`jump_not_label_done` (track B16); the members with a hinted `%6` test by `DirFragHot` (track B17:
+their labels repeat). -/
 theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG7 S Map lib)
-    (HL : DirFragLabs S Map lib) (HH : DirFragHot S Map lib) : RawNaryD S Map lib (DirFrag lib) := by
+    (HH : DirFragHot S Map lib) : RawNaryD S Map lib (DirFrag lib) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
   cases hcold : sixCold env nm
   · exact HH code bl nm env ord cape data bake s N hok hA hbl hn ⟨hf, hcold⟩ hc h
@@ -641,7 +648,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG
   have hnd : ((entries nex.laz).map Prod.fst).Nodup := by
     by_cases hT : TailCalls env nm ∧ sixCount nm = 0
     · rw [entries_tailCalls (S := S) (Map := Map) hT.1 hT.2 (Or.inr ⟨CGoal.done, rfl⟩) hr]; simp
-    · exact HL env nm hf.1 hf.2.1 hT hcold hr
+    · exact dirFragLabs env nm hf.1 hf.2.1 hT hcold hr
   exact ⟨⟨R, hnd⟩, jump_not_label_done hr⟩
 
 #check @TailAnn
@@ -667,6 +674,7 @@ theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (HT : TenShapeG
 #check @tenShape
 #check @TenShapeG7
 #check @DirFragLabs
+#check @dirFragLabs
 #check @DirFragHot
 #check @rawNaryD_dirFrag
 #check @qDirect_of_annot
