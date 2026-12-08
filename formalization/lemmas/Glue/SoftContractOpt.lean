@@ -16,8 +16,9 @@ Here that step, as theorems whose conclusion is the fields' text, from named lea
   (`∃ K, TrimBr`) and `EntryOK` at every split of a fitting subject.  `OptTotal` (`optTotal_finishLFCS2_treap`),
   `TotInv` (`totInv_finishLFCS2_treap`), `Keeps` (`optimize_keeps_optIn` at `optimizeP_ref`) and the
   transfer (`bellContract_of_keeps`) are theorems.
-* **`softEntry_of`**: `EntryOK` at every split from the static leaves of `entryOK_ofK` (`ReadsIn`,
-  `NoPoison`, `CelAnn`; `DefFirst` is OPTFACTS'), with the argument count a theorem (`finishLFCS2_nargs`).
+* **`softEntry_of`**: `EntryOK` at every split (`SoftEntry`) from the static leaves of `entryOK_ofK`
+  (`ReadsIn`, `NoPoison`, `CelAnn`; `DefFirst` is OPTFACTS'), the argument count a theorem
+  (`finishLFCS2_nargs`).
 * **`softField_of`**: the two together, and **`softField_noTr`**: at blocks with no trace-hint op
   (`NoTr`) the bracket is `trimBr_of_noTr`.  The three fields' texts follow (`softContract_of_leaves`,
   `softPess_of_leaves`, `softHinted_of_leaves`), each from the record `SoftOptLeaves` at its scope.
@@ -27,7 +28,12 @@ registered straights (`RawInvRegCheck` FINDING 2), one of them (index 332) in `s
 on every one of the 20 the blocks with the bad read are UNREACHABLE at run time (a path-sensitive
 search over the loobean facts of the branches, `tools/hoon/softrunreach.py`): each is the other side
 of a re-test of a flag whose first test crashed (`%bom`) on that side.  So `EntryOK` plausibly holds
-there; its static route `ReadsIn` does not.
+there; its static route `ReadsIn` does not.  Static `NoPoison` (no reachable jump passes `~`) is false
+on 25 registered straights (`332` and `242` in `softContract`'s scope, 19 hinted, 4 with no soft call,
+hint or pessimization), each reaching such a jump on a path the facts allow: the `~` goes to a
+parameter nothing reads on that path, which `EntryOK` allows (`ArgsOK` asks the `some` arguments
+only).  Hence `SoftOptLeaves` asks `EntryOK` itself (`SoftEntry`), and `softEntry_of` is the static route
+where it holds.
 -/
 
 set_option linter.unusedSectionVars false
@@ -117,24 +123,22 @@ theorem softEntry_of {long : LongB FinMap} {jets hot : Noun} {b : Bell} {s : Str
 straight (CONTRACT: a class of `finishLFCS2` with soft calls, `+coerce-soft` and hints; none exists),
 OPTFACTS (`RefOptFacts`, the optimizer's link class, the same leaves as `callee`'s OPTTOT), the
 bracket of the trace hints (`TrimBr`; a theorem at blocks with no trace-hint op, `softField_noTr`; FALSE
-on 12 hinted registered straights, `RawInvRegCheck` FINDING 1), and the static entry leaves (`ReadsIn`:
-FALSE on 20 registered straights, FINDING 2, whose bad blocks are unreachable at run time; `NoPoison`,
-`CelAnn`). -/
+on 12 hinted registered straights, `RawInvRegCheck` FINDING 1), and `EntryOK` at the entries (a RUN
+property; `softEntry_of` gives it from static leaves, but on the registered corpus static `ReadsIn`
+fails at 20 straights and static `NoPoison` at 25, at blocks the runs never reach (`ReadsIn`) or
+reach passing `~` to parameters nothing reads on that path (`NoPoison`): `tools/hoon/softrunreach.py`). -/
 structure SoftOptLeaves (long : LongB FinMap) (jets hot : Noun) (b : Bell) (s : Straight (TreapMap mugF)) : Prop where
   raw : BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false s
   facts : RefOptFacts long jets hot b s
   br : ∃ K, Opt.TrimBr s.blocks K
-  reads : Compiler.ReadsIn s.nargs s.blocks
-  poison : NoPoison s.blocks
-  cel : ∃ K, CelAnn s.blocks K
+  entry : SoftEntry b s
 
 /-- **A soft form's contract after `+optimize` from its leaves** (the common conclusion of the three
 fields). -/
 theorem softField_of {long : LongB FinMap} {jets hot : Noun} {b : Bell} {s : Straight (TreapMap mugF)}
     (hs : softR (DOf tabOf) long jets hot b false = some s) (hL : SoftOptLeaves long jets hot b s) :
-    BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s) := by
-  obtain ⟨K, hK⟩ := hL.cel
-  exact softOpt_contract hs hL.raw hL.facts hL.br (softEntry_of hs hL.facts hL.reads hL.poison hK)
+    BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s) :=
+  softOpt_contract hs hL.raw hL.facts hL.br hL.entry
 
 /-- **At blocks with no trace-hint op** the bracket is a theorem (`trimBr_of_noTr`). -/
 theorem softField_noTr {long : LongB FinMap} {jets hot : Noun} {b : Bell} {s : Straight (TreapMap mugF)}
@@ -143,7 +147,7 @@ theorem softField_noTr {long : LongB FinMap} {jets hot : Noun} {b : Bell} {s : S
     (hF : RefOptFacts long jets hot b s) (hT : Raw.NoTr s.blocks) (hR : Compiler.ReadsIn s.nargs s.blocks)
     (hP : NoPoison s.blocks) {K : Nat → Nat → Prop} (hK : CelAnn s.blocks K) :
     BellContract libP (refN ArP (refS (DOf tabOf)) long jets hot) b false (ArP.optimize s) :=
-  softField_of hs ⟨hraw, hF, ⟨_, Raw.trimBr_of_noTr hT⟩, hR, hP, ⟨K, hK⟩⟩
+  softField_of hs ⟨hraw, hF, ⟨_, Raw.trimBr_of_noTr hT⟩, softEntry_of hs hF hR hP hK⟩
 
 /-- **The field `softContract` (its text) from the leaves at its scope.** -/
 theorem softContract_of_leaves

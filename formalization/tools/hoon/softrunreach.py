@@ -11,6 +11,8 @@
 # jmf, jsp, jsf.  The facts only cut paths that NO run takes, so a bad block not reached here is
 # unreachable at run time.  Usage: softrunreach.py checks/Ska/RawInvRegData.lean IDX..   (or `fails`: the 20 of
 # RawInvRegCheck FINDING 2, or `all`: every straight, the control: `ends` the returning ends reached)
+# --poison: the bad blocks also those with a jump that passes `~` (static `NoPoison`); `poisons`: 21 of
+# the 25 straights where a statically reachable jump does (all 25: `all --poison`; each reaches one)
 # Only the registers that the tests read (closed back through %mov and phi arguments) carry facts, and
 # a (block, facts of the live ones) pair is searched once.  An equal mug is taken for an equal noun at
 # an %eqq whose two sides are %imm constants (the dump writes mugs, not payloads).
@@ -169,6 +171,7 @@ def run(idx, cap=2000000):
         for j, _ in edges(fin):
             for a in lst(j[0]):
                 if a != 0 and a[1] not in defs and a[1] >= nargs: bad.add(lab)
+                if POISON and a == 0: bad.add(lab)
     seen, hit, paths, memo = set(), set(), [0], set()
     def canon(st, lv):
         ren, out = {}, []
@@ -220,8 +223,12 @@ def run(idx, cap=2000000):
     return dict(idx=idx, soft=int(soft), pes=int(pes), blocks=len(B), bad=sorted(bad & allreach), ends=ends,
                 feasible_bad=sorted(hit), tracked=len(T), states=paths[0], dead=len(allreach - seen))
 
+POISON = '--poison' in sys.argv   # the bad blocks: those whose jump passes `~` (static NoPoison)
+if POISON: sys.argv.remove('--poison')
+POISONS = [96, 100, 116, 141, 154, 165, 242, 268, 328, 332, 397, 470, 477, 502, 549, 550, 557, 591, 698, 747,
+           954]
 FAILS = [107, 129, 220, 332, 340, 362, 381, 387, 531, 591, 608, 647, 707, 890, 902, 914, 955, 992, 1017, 1043]
-ids = FAILS if sys.argv[2] == 'fails' else list(range(len(rows))) if sys.argv[2] == 'all' else [int(x) for x in sys.argv[2:]]
+ids = FAILS if sys.argv[2] == 'fails' else POISONS if sys.argv[2] == 'poisons' else list(range(len(rows))) if sys.argv[2] == 'all' else [int(x) for x in sys.argv[2:]]
 for i in ids:
     try:
         print(run(i))
