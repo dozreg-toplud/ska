@@ -1865,6 +1865,10 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/LeftModelKidsCheck.lean` | (under `checks/`; track L1, 2026-12-07, under a second over `TabModelData`) Check, run before `kidsL_kidsOf`: at the 241 keys of the 73 one-poke cases the dump's `kids` of a key are exactly the members of its SCC among its `calls`, once each. |
 | `Glue/LeftModelSofCheck.lean` | (under `checks/`; track L3, 2026-12-07, 4 s, imports `checks.Ska.TabModelCheck`) WITNESS of `fix_gate_sof` on the corpus: on the 73 tables, at 106 of the 113 loop members (67 of 72 cases) with a no-key direct call `c`, the gate's test (`sofTest` on the whole table) and the table's (`sofMask` on what the member reaches) differ at `(made p ~) p [1 0] c nd`, `p := [%2 [0 1] [1 0] [~ w ~]]` of a key `w` the member does not reach, `nd := [this this]` or `[both this this]` (376 in all); case `dec`: member `2`, `w = 0`, `&` against `|` (`+hinted` of `p` reads the purity of `w`). |
 | `Glue/LeftModelShapeCheck.lean` | (under `checks/`; track L7, 2026-12-07, 2 s) L1 beyond the old fragment, EXECUTED before it was proved: `runLCS2` (hints, soft calls) against `runShape` on the 631 nomms of `Ska/RunShapeAgree.lean` at `rsEnv` with the soft test `SofAgreeAt` asks and `+sound` as `MeanOK` asks: every nomm answers on both sides with the same collapse at `|` and `[| |]` (525 plain, 48 with a memo-keyed call, 25 with a kept static hint, 33 with a kept dynamic hint); every nomm is in `simFrag false`. |
+| `Glue/NaryFactsOf.lean` | Track L2 of 2026-12-09 (glue; BESIDE the top, nothing uses it but `Glue/CalleeOf.lean`): `NaryFacts F W` ASSEMBLED from its four routes.  `RunGlobals` (`RunCondAt`, `DISectCount CondCk`, `DMOAsk (AndI DI SoftSt)`, `MidKeeps (RobustKids N)`), `FinCtx` (the run's context at one soft finish: `RunPre`, `SoftCases`, `CovNode`; track L3) and `NaryCtx F W` (it at every finish of `F` at a `W` state), `FinRunFacts` (the run facts at one soft finish: `DFRunEnd`, `DFStages`, `FinNodeAsk`, `ArgNoKey`), `StrRunFacts` (robust kids, `RubLoop`), **`finFacts_of_run`** (the four facts of `NaryFacts` at one finish, any environment, `bake`, `pes`), `NaryRunFacts F W`, **`naryFacts_of`** : `NaryCtx F W → NaryRunFacts F W → NaryFacts F W`. |
+| `Glue/FinEnv.lean` | Track L3 of 2026-12-09 (glue; not wired): the run's context at `finT`'s own environment.  `good6_of_rd17`, `codeInv_of_rd17` (moved from `Glue/CalleeOf.lean`: the six invariants of the code table at a `Rd17 ArP` state), **`finCtx_tab`** (`FinCtx` at `envFinT L c` with any rings, the nomm of `+inlined`, the shape `ordT`: `runPre_of_env` with the needs and code entries of `envFinT_at` under L1, `CovNode` by `covNode_of_run` at `refCol_ordT` through `runLCS2_noRing_nex` and `runAgree_tab`), **`naryCtx_finT`** : `NaryCtx finT (Rd17 ArP)`, `naryFacts_finT` : `NaryRunFacts finT (Rd17 ArP) → NaryFacts finT (Rd17 ArP)`. |
+| `Glue/CalleeOf.lean` | Track L2 of 2026-12-09 (glue; not wired): **`calleeLeft_of`** : `NaryRunFacts finT (Rd17 ArP) →` the field `LinkedLeft.callee`, word for word (`callee_tab` at `refOptFacts_rd17`).  `refOptFacts_rd17` (`RefOptFacts` at every key, `refOptFacts_of` at `W := Rd17 ArP`, `naryFacts_finT`; `good6_of_rd17` and `codeInv_of_rd17` moved to `Glue/FinEnv.lean` by track L3). |
+| `Glue/SoftMovesOf.lean` | Track L2 of 2026-12-09 (glue; not wired): `hO`'s one use from the run facts.  `softR_noLti`, **`sameO_softR`** (the `SameO` that `softR_moves` takes from `OptRing`, from `OptTotal` of the first form, statement (R)), `refS_of_softAt`, **`sameO_softR_tab`** (at `DOf tabOf`, a `Rd17 ArP` source where the form is soft, from `NaryRunFacts finT (Rd17 ArP)`), `rd17_of_i17`. |
 | `Glue/NeedsAllocOf.lean` | Track T7b (2026-12-07; WIRED 2026-12-07: `full17_linked` lost `hA`): **`calleeNeedsAlloc_of`**: the top's hypothesis `hA : CalleeNeedsAlloc (UnaryRun ArP)` from `hD`, `hL.rest` and `spRestReach17` (no premise of its own).  **`recNeed_eq`**: two records `GateRestAt` at one pair give the same need at every callee the mono run reads (the same `NM`, `CA` by `csi`; a member is read, `needRead_unique`; outside with an entry, `agree`; outside with no entry, the record's `table` gives the compile of the miss, `calleeCompiled_heights0DS`, and `cccMiss_unique`); the record of the leaves (`gateRestAt_of_leaves`) is at `envTab`, whose needs are `OrdAlloc` (`envTab_need_alloc`).  Pieces: `gateRestAt_reads` (`RK`, `table`, `callees` at either flag), `recNeed_pin`. |
 | `Ska/TotInvUnary.lean` | (track U1, 2026-12-07) The four run-level clauses of `TotInv` at the WHOLE-SUBJECT finish (`finishLUCH`: `runLCH .. true`, `+kerf`, `+to-straight`; no soft map, no `+soft-done`) as INSTANCES of the soft finish's end lemmas at `finPes ~`: `LUFin` (the state `+to-straight` is handed), `luFin_of`, `rawSt_luFin` (`runLUSt`), **`cnt_luFin`** (track U2: the count `GXD (keyDK _) g []` there, THEOREM at no ring, from `keyDK_runLCH` and `kur_kerfD`), **`LUEnd`** (the named premise: `ArgNoKey`, `NoDefLive (unpM g) o`; its field `cnt` removed by U2, `downPar` by U4), `parNodup_of_gxd` (the count gives `ParNodup`), `parNodup_toStraightF_gxd`, `defOnceR_toStraightF_gxd`, `downPar_toStraightF_gxd`, `defFirst_toStraightF_raw`, **`parNodup_defOnceR_finishLUCH`** (U2: both clauses as theorems at no ring), **`totParts_finishLUCH`** (no ring; U4: `DownPar` by `downPar_luFin` from `UnaryDIOpen`). |
 | `Glue/UnaryFactsOf.lean` | (track U1, 2026-12-07; BESIDE the top, nothing uses it) **`totFacts_finishLUCH`** (`Glue.TotFacts` of a whole-subject straight from `LUEnd` at its state and `ReadsLoop` given `TotInv`), **`UnaryEnd UD`** (per data: `LUEnd` at the no-ring finish's state, OPEN; the raw robust kids and `RubLoop` of its straight), **`unaryFacts_of`** (`UnaryFacts UD` from `UnaryEnd UD`, the global `MidKeeps` of `readsLoop_of_robust` and, track U4, the global `Raw.UnaryDIOpen`). |
@@ -12715,6 +12719,37 @@ import only its theorems.  So:
     (`Glue/Linked17Rest.lean`).  `#check @Glue.full17_linked` is unchanged; `#print Glue.LinkedLeft`
     differs by these two fields only.  Left in `hL`: `inFrag`, `callee`, `softContract`, `softPess`,
     `softHinted`.
+    TRACK L2 OF 2026-12-09 (glue; `Glue/NaryFactsOf.lean`, `Glue/CalleeOf.lean`, `Glue/SoftMovesOf.lean`;
+    not wired): `NaryFacts F W` AND THE FIELD `callee` ARE ASSEMBLED FROM NAMED RUN FACTS.
+    `naryFacts_of : NaryRunFacts F W → NaryFacts F W` glues the four routes (`softCntSt_of`,
+    `defFirst_finishLFCS2_treap`, `downPar_finishLFCS2_treap`, `readsLoop_of_robust`; `StInv`, `TotInv`,
+    `BakeRegs` are theorems) at one finish (`finFacts_of_run`).  Its premises: the globals `RunGlobals`
+    (`RunCondAt`, I, U / C11; `DISectCount CondCk`, I, C13; `DMOAsk (AndI DI SoftSt)`, STATE, executed;
+    `MidKeeps (RobustKids N)`, SIM, O50); at every finish of `F` at a `W` state `FinRunFacts` (`RunPre`,
+    `SoftCases`, `CovNode`: theorems at the reference's `envD` by `refRun_pre`, `covNode_of_run`, not
+    written at `finT`'s environment; `DFRunEnd`, I, O51; `DFStages`, O49 paused; `FinNodeAsk`,
+    `ArgNoKey`, executed, no owner); of every straight there `StrRunFacts` (robust kids, `RubLoop`, S,
+    executed, no owner).  `calleeLeft_of : NaryRunFacts finT (Rd17 ArP) →` the field `callee` word for
+    word (`refOptFacts_rd17`: `refOptFacts_of` at `W := Rd17 ArP`, the table's invariants at a `Rd17`
+    state by `good6_of_rd17`).  `hO`: its one use, the `SameO` that `softR_moves` takes from `OptRing`,
+    is `sameO_softR_tab` from the same `NaryRunFacts finT (Rd17 ArP)` at a `Rd17` source where the form
+    is soft (statement (R) on the source's `OptTotal`, `optTotal_refS`); both uses in
+    `finTabOK_of_left` have such a source (`I17`, `pes ≠ ~`, `rd17_of_i17`).  So the top could ask
+    `NaryRunFacts finT (Rd17 ArP)` in place of both `LinkedLeft.callee` and `hO`, once `softR_moves`
+    takes the pair's `SameO` in place of `OptRing` (an edit of `Glue/Instance17.lean` and the top).
+    TRACK L3 OF 2026-12-09 (glue; `Glue/FinEnv.lean`, L2's three files adapted; not wired): THE RUN'S
+    CONTEXT AT `finT` IS A THEOREM.  `RunPre`, `SoftCases`, `CovNode` left `FinRunFacts` for the record
+    `FinCtx`, and `naryFacts_of` takes `NaryCtx F W` (`FinCtx` at every finish of `F` at a `W` state)
+    beside `NaryRunFacts F W`.  `naryCtx_finT : NaryCtx finT (Rd17 ArP)` (`finCtx_tab` at the table's
+    invariants: `runPre_of_env` with the needs and code entries of `envFinT_at` under L1; `CovNode` by
+    `covNode_of_run` at `refCol_ordT`, the run's `NextL` being the reference's by `runLCS2_noRing_nex` and
+    `runAgree_tab`), so `naryFacts_finT : NaryRunFacts finT (Rd17 ArP) → NaryFacts finT (Rd17 ArP)`, and
+    `calleeLeft_of`, `sameO_softR_tab` ask `NaryRunFacts finT (Rd17 ArP)` alone.  What it asks now, each
+    with its owning line: `RunCondAt` (I; U / C11); `DISectCount CondCk` (I; C13, which replaced it by
+    `DISectDefs` in `downPar_finishLFCS2_treap` on its own branch, not here); `MidKeeps (RobustKids N)`
+    (SIM; O50); `DMOAsk (AndI DI SoftSt)` (STATE, executed; no owner); at every finish `DFRunEnd` (I; O51),
+    `DFStages` (O49, paused), `FinNodeAsk` and `ArgNoKey` (executed; no owner); at every straight there
+    the robust kids and `RubLoop` (S, executed; no owner).
 
 36. **Test infrastructure: the heavy guard files trimmed, the big sweeps in `tools/sweeps/`** (track T5,
     2026-12-07, the user's "Yes do the trimming").  The guards of `checks/` are executed evidence behind
