@@ -198,6 +198,32 @@ theorem frAnd_inh {Γ : Type} {Fr : Option (FrP Γ)} (γ0 : Γ) {X : Γ → Prop
   | none => exact ⟨γ0, x γ0⟩
   | some F => exact ⟨F.w, F.hw, x F.w⟩
 
+/-- **The frame law** (track C15, C10 aim 3, HT2 7.1 (iii)): a relation `r γ0 γ` between the caller's ghost `γ0` and a
+sub-run's ghost `γ`, which `GFam.enter` establishes and `GFam.leave` asks; the run keeps a sub-run's ghost from its
+start to its end, so `kurRG_frame` carries it.  `X` alone at the default `none` (the laws stated with it are the old
+ones).  At the level family of the trace bracket (HT2: `leave` must not lose the caller's level) it is equality.  The
+frame predicate `Fr` is its instance `fun _ γ => F.F γ` (kept beside it for its witness, `frAnd_inh`, `GFam.or`). -/
+@[reducible] def FlAnd {Γ : Type} : Option (Γ → Γ → Prop) → Γ → Γ → Prop → Prop
+  | none, _, _, X => X
+  | some r, γ0, γ, X => r γ0 γ ∧ X
+
+theorem FlAnd.elim {Γ : Type} {Fl : Option (Γ → Γ → Prop)} {γ0 γ : Γ} {X : Prop} (h : FlAnd Fl γ0 γ X) : X := by
+  cases Fl with
+  | none => exact h
+  | some _ => exact h.2
+
+theorem FlAnd.imp {Γ : Type} {Fl : Option (Γ → Γ → Prop)} {γ0 γ : Γ} {X Y : Prop} (f : X → Y) (h : FlAnd Fl γ0 γ X) :
+    FlAnd Fl γ0 γ Y := by
+  cases Fl with
+  | none => exact f h
+  | some _ => exact ⟨h.1, f h.2⟩
+
+/-- `FlAnd` from the relation at every `some` (track C15). -/
+theorem flAnd_of {Γ : Type} {Fl : Option (Γ → Γ → Prop)} {γ0 γ : Γ} {X : Prop} (hr : ∀ r, Fl = some r → r γ0 γ) (h : X) :
+    FlAnd Fl γ0 γ X := by
+  cases Fl with
+  | none => exact h
+  | some r => exact ⟨hr r rfl, h⟩
 section Gen
 variable {σ : Type} {π : σ → Comp.Gen Map} {I : σ → Prop} {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat}
 
@@ -417,14 +443,20 @@ theorem kur_exI {Γ α : Type} {Ig : Γ → σ → Prop} {P : σ → Prop} {ri :
   fun s x s' p e => let ⟨l, b, c, q, _⟩ := h γ₀ s x s' p e
     ⟨l, b, c, q, fun ⟨γ, i⟩ gx => ⟨γ, (h γ s x s' p e).2.2.2.2 i gx⟩⟩
 
+/-- **A wrapper of the invariant that does not read the state rides along a triple** (track C15): `W` gives the
+invariant back (`hE`) and wraps a later fact given a wrapped one (`hW`): the frame predicate's `FrAnd` (`kur_frAnd`)
+and the frame law's `FlAnd` (`kurRG_frame`). -/
+theorem kur_wrap {α : Type} {W : Prop → Prop} (hE : ∀ {A : Prop}, W A → A) (hW : ∀ {A B : Prop}, W A → B → W B)
+    {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop} {ro : α → List Nat} {J : α → σ → Prop}
+    (h : kurT π I P ri m Q ro D X J) : kurT π (fun s => W (I s)) P ri m Q ro D X (fun x s => W (J x s)) :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => hW a (i (hE a) gx)⟩
+
 /-- **A frame predicate's fact rides along a triple** (track C9x; `kurRG_frame` threads `Fr γ` of the sub-run's
 ghost from `GFam.enter` to `GFam.leave`). -/
 theorem kur_frAnd {Γ α : Type} {Fr : Option (FrP Γ)} (γ : Γ) {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α}
     {Q : α → σ → Prop} {ro : α → List Nat} {J : α → σ → Prop} (h : kurT π I P ri m Q ro D X J) :
-    kurT π (fun s => FrAnd Fr γ (I s)) P ri m Q ro D X (fun x s => FrAnd Fr γ (J x s)) := by
-  cases Fr with
-  | none => exact h
-  | some _ => exact fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨a.1, i a.2 gx⟩⟩
+    kurT π (fun s => FrAnd Fr γ (I s)) P ri m Q ro D X (fun x s => FrAnd Fr γ (J x s)) :=
+  kur_wrap (W := FrAnd Fr γ) FrAnd.elim (fun a y => FrAnd.imp (fun _ => y) a) h
 
 /-- **A fact that does not read the state, as a precondition** (track O42). -/
 theorem kur_preA {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
@@ -650,8 +682,11 @@ from; `kur_reset`).  A constant family meets them (`gFam_const`).  Track C9x: th
 (`none` by default, where both fields are the old ones): `enter` picks a ghost with `Fr`, and `leave` drops
 the frame only under a top ghost with `Fr`.  A family whose top ghost carries marks for a while (`+fork`'s on
 the `%pick` element until `brn`) asks `leave` only at the unmarked ghosts its `enter` picks; the run keeps
-its ghost, so `kurRG_frame` meets it. -/
-structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr : Option (FrP Γ) := none) : Prop where
+its ghost, so `kurRG_frame` meets it.  Track C15 (C10 aim 3, HT2 7.1 (iii)): the frame law `Fl` (default `none`, the
+old fields): `enter` relates the sub-run's ghost to the caller's (`FlAnd Fl γ0 γ`), `leave` asks it; at the level
+family it is equality. -/
+structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr : Option (FrP Γ) := none)
+    (Fl : Option (Γ → Γ → Prop) := none) : Prop where
   perm : ∀ {Gs Gs' : List (GEl S Γ)} (s : σ), Gs.Perm Gs' → I Gs s → I Gs' s
   swap : ∀ {a b : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ),
     I ((CGoalL.next a th, b :: R, γ) :: Gs) s → I ((CGoalL.next b th, a :: R, γ) :: Gs) s
@@ -660,9 +695,9 @@ structure GFam {Γ : Type} {σ : Type} (I : List (GEl S Γ) → σ → Prop) (Fr
   dup0 : ∀ {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ), (∀ laz th, G ≠ CGoalL.next laz th) →
     I ((G, R, γ) :: Gs) s → I ((G, [], γ) :: (G, R, γ) :: Gs) s
   enter : ∀ {g : CGoalL S} {R : List (Lazy S)} {γ0 : Γ} {Gs : List (GEl S Γ)} (s : σ),
-    I ((g, R, γ0) :: Gs) s → ∃ γ, FrAnd Fr γ (I ((g, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s)
+    I ((g, R, γ0) :: Gs) s → ∃ γ, FrAnd Fr γ (FlAnd Fl γ0 γ (I ((g, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s))
   leave : ∀ {x : CGoalL S} {R : List (Lazy S)} {γ γ0 : Γ} {Gs : List (GEl S Γ)} (s : σ),
-    FrAnd Fr γ (I ((x, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s) → I ((x, R, γ0) :: Gs) s
+    FrAnd Fr γ (FlAnd Fl γ0 γ (I ((x, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s)) → I ((x, R, γ0) :: Gs) s
   reset : ∀ {g : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : σ),
     I ((g, R, γ) :: Gs) s → ∃ γ', I ((g, R, γ') :: Gs) s
 
@@ -677,21 +712,21 @@ at every stack; what it adds is the proof: every sub-run of `kurs_run` is taken 
 consumer's `enter` picks each sub-run's ghost at the state where that run starts.  Track C9y: from the run at the
 framed stack only (`h` at `R` and `(%done, [], γ0) :: Gs`, every ghost), so a run under the stack tie (`kurRG_sub`) passes
 through it. -/
-theorem kurRG_frame {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} (Fg : GFam I Fr)
+theorem kurRG_frame {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam I Fr Fl)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop}
     {X : σ → List Nat} (R : List (Lazy S)) (γ0 : Γ) (Gs : List (GEl S Γ))
     (h : ∀ γ, kurRG π I R γ ((CGoalL.done, [], γ0) :: Gs) rp D Jx X) :
     kurRG π I R γ0 Gs rp D Jx X :=
   fun goal region hj => kur_preI (kur_postI (kur_exI
-    (Ig := fun γ s => FrAnd Fr γ (I ((goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s))
-    (Jg := fun γ x s => FrAnd Fr γ (I ((x.goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s)) γ0
-      fun γ => kur_frAnd γ (h γ goal region hj))
+    (Ig := fun γ s => FrAnd Fr γ (FlAnd Fl γ0 γ (I ((goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s)))
+    (Jg := fun γ x s => FrAnd Fr γ (FlAnd Fl γ0 γ (I ((x.goal, R, γ) :: (CGoalL.done, [], γ0) :: Gs) s))) γ0
+      fun γ => kur_frAnd γ (kur_wrap (W := FlAnd Fl γ0 γ) FlAnd.elim (fun a y => FlAnd.imp (fun _ => y) a) (h γ goal region hj)))
     fun _ s _ ⟨_, i⟩ => Fg.leave s i) fun s _ i => Fg.enter s i
 
 /-- **A sub-run under the stack tie, in a frame** (track C9y): a run at every `addD D F` whose stack the measure
 counts (`TieD`) gives, inside a caller holding `F`, the sub-run hypothesis at every further `F'` (`KRT`), each sub-run
 taken in a frame (`kurRG_frame`; the frame element `(%done, [], γ0)` holds no register). -/
-theorem kurRG_sub {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} (Fg : GFam I Fr)
+theorem kurRG_sub {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam I Fr Fl)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop}
     {X : σ → List Nat} {Sm : Bool}
     (h : ∀ F R γ Gs, TieD Sm R Gs (addD D F) → kurRG π I R γ Gs rp (addD D F) Jx X) (F : List Nat) :
@@ -1400,7 +1435,7 @@ first rider of its result; `+past` on the top; `swap` makes `lp` the goal at the
 result's tree its rider; `p` runs; `+copy` merges the rider. -/
 theorem kum_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (St : KUSteps S Map D) {I : List (GEl S Γ) → σ → Prop}
-    {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Fr : Option (FrP Γ)} (Fg : GFam I Fr) (Kb : KUBinI S Map π lf I Jx Hh Sm Op) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
+    {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam I Fr Fl) (Kb : KUBinI S Map π lf I Jx Hh Sm Op) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
     (p : Nomm) (hp : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx Xq)) (hpa : RunJ Jx rp)
     {I0 : σ → Prop} {P : σ → Prop}
@@ -1432,7 +1467,7 @@ theorem kum_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → 
 `lp`, `+copy`; over a lift `lf`.  Track G1b: the instance of `kum_bin` at the run of `q`. -/
 theorem kur_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} (hl : KULift π lf D X) (St : KUSteps S Map D)
-    {I : List (GEl S Γ) → σ → Prop} {Jx : Jmp → Prop} {Fr : Option (FrP Γ)} (Fg : GFam I Fr)
+    {I : List (GEl S Γ) → σ → Prop} {Jx : Jmp → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} (Fg : GFam I Fr Fl)
     {Hh Sm : Bool} {Op : Option (Pole → Prop)} (Kb : KUBinI S Map π lf I Jx Hh Sm Op) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} {γ : Γ} {Gs : List (GEl S Γ)}
     (p : Nomm) (hp : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx X))
@@ -1750,6 +1785,15 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @opsK
 #check @okSel_opsK
 #print axioms okSel_opsK
+#check @FlAnd
+#check @FlAnd.elim
+#check @FlAnd.imp
+#check @flAnd_of
+#check @kur_wrap
+#check @GFam
+#check @kurRG_frame
+#print axioms kur_wrap
+#print axioms kurRG_frame
 #check @kurRG_frame
 #check @kurRG_addD
 #check @kurRG_addApp
