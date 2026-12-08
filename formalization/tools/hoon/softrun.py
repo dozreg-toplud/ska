@@ -37,6 +37,9 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
                      `[[0 0] 0]` at each `this`, so they split and a try on an unknown part fails);
                      prints `[%xself mug n]` (the ends of the optimized n-ary straight that call
                      the bell itself by subject) and `[%xs idx split ends]` per such subject
+      [--state]      (track S9, with --falls) at every pessimized `finish`, `+coerce-soft`'s state facts
+                     of `fallRun_of` (Glue/SoftContractFallEntry.lean): `[%xst ..]` (see STATE);
+                     `softrun.py --sum-state out.txt`
       [--known NOUN] (track S5) poke the entry on the KNOWN subject NOUN (`[& NOUN]`, as `%full` does,
                      `+poke`: `(ska-poke [&+sub.ovo fol.ovo] ..)`) in place of the unknown `[| ~]`
   softrun.py --merge SUM.txt ..     (track S3) the `--sum -v` outputs of several runs as one table, one row
@@ -792,8 +795,85 @@ FORCED = r'''      ~?  ?=(^ pessimized)
         [%xforced `@ux`(mug b) (frc u.pessimized need-new cape.less.b data.less.b)]
 '''
 
+# --state (track S9): the six facts of the compile state at `+coerce-soft` that `fallRun_of`
+# (Glue/SoftContractFallEntry.lean) asks, at every pessimized `finish`: `g` the state before
+# (`xg0`), `g'` after.  `[%xst mug fall drop dn hl dnd hcn lab acyc hu nbl ncond]`: `fall` the
+# entry is a try (not `o`); `drop` mode %drop of g (asked %.n); `dn` the registers of `ned.bak`
+# distinct; `hl` below `re-gen` of g; `dnd` those of the entry need distinct and `hcn` none a key of
+# `cond` of g'; `lab` every block of g' at a label >= 1 jumping to labels >= 1 and `acyc` its jump
+# graph acyclic (both: `DownRk rho` for some rank rho); `hu` the blocks at `[bo-gen g, bo-gen g')`
+# fixed by unproxying with `cond` of g' (`+map-regs` of `+to-straight`'s unproxy); two controls:
+# `huall` every block of g' so fixed, `downid` every jump to a lower label (`Down`, rho = id)
+STATE_PRE = '      =/  xg0  gen'
+STATE = r'''      =/  xst
+        =/  xregs
+          |=  n=need
+          ^-  (list @)
+          ?^  -.n  (weld $(n p.n) $(n q.n))
+          ?-  -.n
+            %none  ~
+            %this  ~[r.n]
+            %both  [r.n (weld $(n h.n) $(n t.n))]
+          ==
+        =/  xdist  |=(l=(list @) =((lent l) ~(wyt in (silt l))))
+        =/  l0=(list @)  (xregs ned.bak)
+        =/  l1=(list @)  (xregs ned.coerced)
+        =/  bl=(map @uwoo blob)  blocks.gen
+        =/  unp  |=(r=@uvre ?~(e=(~(get by cond.gen) r) r def.u.e))
+        =/  hu=?
+          %-  ~(rep by bl)
+          |=  [[k=@uwoo bb=blob] acc=_&]
+          ?.  acc  |
+          ?.  &((gte k bo-gen.xg0) (lth k bo-gen.gen))  &
+          =(bb ((map-regs unp) bb))
+        =/  lab=?
+          %-  ~(rep by bl)
+          |=  [[k=@uwoo bb=blob] acc=_&]
+          ?&  acc
+              !=(0 k)
+              (levy (get-jmps fin.bb) |=(j=jmp !=(0 there.j)))
+          ==
+        =/  vis
+          |=  [ks=(list @uwoo) pat=(set @uwoo) dun=(set @uwoo)]
+          ^-  (unit (set @uwoo))
+          ?~  ks  `dun
+          ?:  (~(has in dun) i.ks)  $(ks t.ks)
+          ?:  (~(has in pat) i.ks)  ~
+          =/  ub=(unit blob)  (~(get by bl) i.ks)
+          ?~  ub  $(ks t.ks)
+          =/  sub
+            $(ks (turn (get-jmps fin.u.ub) |=(j=jmp there.j)), pat (~(put in pat) i.ks))
+          ?~  sub  ~
+          $(ks t.ks, dun (~(put in u.sub) i.ks))
+        =/  acyc=?  ?=(^ (vis ~(tap in ~(key by bl)) ~ ~))
+        =/  huall=?
+          %-  ~(rep by bl)
+          |=  [[k=@uwoo bb=blob] acc=_&]
+          &(acc =(bb ((map-regs unp) bb)))
+        =/  downid=?
+          %-  ~(rep by bl)
+          |=  [[k=@uwoo bb=blob] acc=_&]
+          &(acc (levy (get-jmps fin.bb) |=(j=jmp (lth there.j k))))
+        :*  %xst  `@ux`(mug b)
+            !=(o then.coerced)
+            ?=(%drop mode.xg0)
+            (xdist l0)
+            (levy l0 |=(r=@ (lth r re-gen.xg0)))
+            (xdist l1)
+            (levy l1 |=(r=@ !(~(has by cond.gen) r)))
+            lab
+            acyc
+            hu
+            huall
+            downid
+            ~(wyt by bl)
+            ~(wyt by cond.gen)
+        ==
+      ~&  xst
+'''
 
-def lib(brk, fall=None, forced=False):
+
+def lib(brk, fall=None, forced=False, state=False):
     src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
 
     def ins(anchor, lines, after=False, sub=None):
@@ -817,6 +897,9 @@ def lib(brk, fall=None, forced=False):
         ['    ~?  ?=(^ req)  [%xfall `@ux`(mug b) (lent req) dropping ?=(^ (~(get by call.cole.jets.long-ska) b))]'])
     if forced:
         ins('      =/  res=next-resolved  [%next [[ned.bak ~] ~ ~] ~ o]', FORCED.rstrip('\n').split('\n'))
+    if state:
+        ins('      =^  coerced=next-resolved  gen', [STATE_PRE])
+        ins('        (~(coerce-soft comp gen) u.pessimized res)', STATE.rstrip('\n').split('\n'), after=True)
     if fall is not None:
         ins('    =^  p=prod  cor  (poke %dire a.fin.b &)',
             ['    ~?  (~(has in xset) (mug a.fin.b))  [%xjb `@ux`(mug a.fin.b) (xsteps (load s.fin.b) fol.a.fin.b)]'])
@@ -837,9 +920,9 @@ def lib(brk, fall=None, forced=False):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None):
+def gen(out, which, brk, sl, cases_text=None, pre='', hint=False, notr=False, skip=(), falls=False, fall=None, fall_k=None, known=None, state=False):
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls))
+    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk, fall, falls, state))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
     # the cases, one per `:-  %name`
     parts = re.split(r'(?m)^(?=      :-  %)', body)
@@ -1018,6 +1101,30 @@ def first_eval(path):
     return out
 
 
+def summ_state(path):
+    """--state (track S9): the `[%xst ..]` lines, per fact the rows where it fails (`drop` is asked
+    `%.n`, every other fact `%.y`), over all pessimized finishes and over those with a fall."""
+    names = ['fall', 'drop', 'dn', 'hl', 'dnd', 'hcn', 'lab', 'acyc', 'hu', 'huall', 'downid']
+    rows = []
+    for l in open(path):
+        if not l.startswith('[%xst '):
+            continue
+        t = l.strip().strip('[]').split()
+        mug, fl = t[1], t[2:2 + len(names)]
+        v = dict(zip(names, [x == '%.y' for x in fl]))
+        v['nbl'], v['ncond'] = (int(x.replace('.', '')) for x in t[2 + len(names):4 + len(names)])
+        rows.append((mug, v))
+    falls = [r for r in rows if r[1]['fall']]
+    print('pessimized finishes %d (%d bells), with a fall %d (%d bells)' % (
+        len(rows), len({m for m, _ in rows}), len(falls), len({m for m, _ in falls})))
+    print('blocks max %d, cond keys max %d' % (max((v['nbl'] for _, v in rows), default=0),
+                                              max((v['ncond'] for _, v in rows), default=0)))
+    for n in names[1:]:
+        bad = [m for m, v in rows if v[n] == (n == 'drop')]
+        badf = [m for m, v in falls if v[n] == (n == 'drop')]
+        print('%-5s fails at %d (with a fall: %d) %s' % (n, len(bad), len(badf), ' '.join(sorted(set(bad)))[:300]))
+
+
 def summ_falls(path):
     """--falls: the pessimized straights (`[%xpess ..]`) and those with a fall (`[%xfall ..]` with
     `drop` false), one row per bell mug, with the hint flag of the key (`[%xfk ..]`)."""
@@ -1164,6 +1271,9 @@ if __name__ == '__main__':
     if sys.argv[1] == '--sum-falls':
         summ_falls(sys.argv[2])
         sys.exit(0)
+    if sys.argv[1] == '--sum-state':
+        summ_state(sys.argv[2])
+        sys.exit(0)
     if sys.argv[1] == '--sum-fall':
         summ_fall(sys.argv[2])
         sys.exit(0)
@@ -1195,4 +1305,5 @@ if __name__ == '__main__':
         fall = [l.split()[0] for l in open(sys.argv[sys.argv.index('--fall') + 1]) if l.strip()]
     fall_k = int(sys.argv[sys.argv.index('--fall-k') + 1]) if '--fall-k' in sys.argv else None
     gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre, '--hint' in sys.argv, '--notr' in sys.argv, skip,
-        '--falls' in sys.argv, fall, fall_k, sys.argv[sys.argv.index('--known') + 1] if '--known' in sys.argv else None)
+        '--falls' in sys.argv, fall, fall_k, sys.argv[sys.argv.index('--known') + 1] if '--known' in sys.argv else None,
+        '--state' in sys.argv)
