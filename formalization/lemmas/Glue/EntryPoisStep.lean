@@ -50,7 +50,7 @@ theorem PoisBlk.upd_away {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd 
     have jn := hn j bo hj
     rw [upd_ne _ _ jn] at hbt
     exact ⟨⟨bt, hbt, rfl⟩, by rw [upd_ne _ _ jn]; exact fun _ _ e => e,
-      by rw [upd_ne _ _ jn]; exact fun _ _ _ e => e⟩
+      by rw [upd_ne _ _ jn]; exact fun _ _ _ e _ => e⟩
 
 /-- **One block updated.**  The block `b` at `n` with facts `Fn` and guards `Gn` meets its conditions in the
 new lookup; every other block that jumps to `n` meets its own (`hin`); the others are framed. -/
@@ -94,9 +94,9 @@ theorem poisCtx_upd_same {bl : Nat → Option Blob} {Rq : Nat → Option BrFacts
   · refine (h.blk o b' hb').mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => ?_
     by_cases jn : j.there = n
     · rw [jn, upd_same] at hbt ⊢; cases hbt; rw [upd_same]
-      exact ⟨⟨b0, h0, hp⟩, hF, hG⟩
+      exact ⟨⟨b0, h0, hp⟩, hF, fun x t v e _ => hG x t v e⟩
     · rw [upd_ne _ _ jn] at hbt ⊢; rw [upd_ne _ _ jn]
-      exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e => e⟩
+      exact ⟨⟨bt, hbt, rfl⟩, fun _ _ e => e, fun _ _ _ e _ => e⟩
   · by_cases on : o = n
     · subst on; rw [upd_same]; exact hF.trans (h.start o F e)
     · rw [upd_ne _ _ on]; exact h.start o F e
@@ -351,13 +351,14 @@ theorem poisCtx_insertHop {bl : Nat → Option Blob} {Rq : Nat → Option BrFact
   · subst o2'
     rw [upd_same] at hb'; cases hb'
     rw [upd_same, upd_same]
-    exact (h.blk a _ ha).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt => T _ bt (hA j bo hj) hbt
+    exact (h.blk a _ ha).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj hbt =>
+      (T _ bt (hA j bo hj) hbt).imp id (And.imp id fun c x t v e _ => c x t v e)
   rw [upd_ne _ _ o2'] at hb'
   rw [upd_ne _ _ o2', upd_ne _ _ o2']
   by_cases hj : ∃ j bo, (j, bo) ∈ edgeOuts b'.fin ∧ j.there = o2
   · exact hin o b' oa o2' hb' hj
   · exact (h.blk o b' hb').mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt hj' hbt =>
-      T _ bt (fun e => hj ⟨j, bo, hj', e⟩) hbt
+      (T _ bt (fun e => hj ⟨j, bo, hj', e⟩) hbt).imp id (And.imp id fun c x t v e _ => c x t v e)
 
 /-! ## The view of a put -/
 

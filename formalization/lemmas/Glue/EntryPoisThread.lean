@@ -19,6 +19,9 @@ import lemmas.Ska.CompUnproxyBelow
 * **`sectView`**: the view of the state after is `poisCtx_sect`'s `bl'` with `f = swapL ths`, from the state
   facts: no threaded proxy read outside `D` (`hO`), a register of `D` whose view is a threaded definition
   is a threaded proxy (`hDin`), the join's parameters plain (`hjp`), keys and view registers below `re`.
+* **`poisBlk_sectOut`**: `poisCtx_sect`'s `hB` (a block outside `D` that jumps into it) by the finer frame
+  (`PoisBlk.mono` and `PoisBlk.ren_fixed` generalized in `Glue/EntryPoisCtx.lean`: only the guards of the
+  registers the block may poison at the target, `PoisEdge`).
 * **`poisCtx_sectThread`**: the state step of `+sect` on the static annotation.
 -/
 
@@ -709,11 +712,44 @@ theorem SectDesc.swap (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths
     · cases e; exact swapL_df d.ok ht
     · cases e
 
+/-- **A block outside `D` that is no end of the branches, after `+sect`'s threading** (`poisCtx_sect`'s `hB`), by
+the finer frame (`PoisBlk.ren_fixed` with `PoisEdge`): it jumps not to the join, and at each target in `D` the
+swap fixes the parameters, the registers of the facts, and the guards of the registers the block may poison. -/
+theorem poisBlk_sectOut {bl bl' : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+    {F : BrFacts} {G : Nat → Nat → Bool → Prop} {b : Blob} (H : PoisBlk bl ctx gd F G b) {f : Nat → Nat}
+    (hf : Comp.Inj f) {D : Nat → Prop} [DecidablePred D] {XG : Nat → Nat → Nat → Bool → Prop}
+    {jn o0e o1e : Nat} {b0 b1 : Blob} {y0 y1 : Termin} (hb0 : bl o0e = some b0) (hb1 : bl o1e = some b1)
+    (hbl0 : bl' o0e = some { b0 with fin := y0 }) (hbl1 : bl' o1e = some { b1 with fin := y1 })
+    (hblD : ∀ o, D o → o ≠ jn → bl' o = (bl o).map (Comp.renBlob f))
+    (hblO : ∀ o, ¬ D o → o ≠ o0e → o ≠ o1e → bl' o = bl o)
+    (hnj : ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ jn)
+    (hB : ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there → ∀ bt, bl j.there = some bt →
+      (∀ r ∈ bt.par, f r = r) ∧ (∀ r v, ctx j.there r = some v → f r = r) ∧
+        ∀ x t v, gd j.there x t v → PoisEdge G b bt.par j.args x → f x = x ∧ f t = t) :
+    PoisBlk bl' (renOn D ctx fun o => renFacts f (ctx o)) (renOn D gd fun o x t v => renGd f gd o x t v ∨ XG o x t v)
+      F G b := by
+  refine (H.ren_fixed hf hB).mono (fun _ _ e => e) (fun _ _ _ e => e) fun j bo bt' hj hbt' => ⟨?_, fun _ _ e => e,
+    fun x t v e _ => ?_⟩
+  · unfold renOn
+    by_cases hDj : D j.there
+    · rw [if_pos hDj]; exact ⟨bt', (hblD j.there hDj (hnj j bo hj)).symm.trans hbt', rfl⟩
+    · rw [if_neg hDj]
+      by_cases h0 : j.there = o0e
+      · rw [h0, hbl0] at hbt'; cases hbt'; rw [h0]; exact ⟨b0, hb0, rfl⟩
+      by_cases h1 : j.there = o1e
+      · rw [h1, hbl1] at hbt'; cases hbt'; rw [h1]; exact ⟨b1, hb1, rfl⟩
+      rw [← hblO j.there hDj h0 h1]; exact ⟨bt', hbt', rfl⟩
+  · unfold renOn at e ⊢
+    split
+    · rename_i hDj; rw [if_pos hDj] at e; exact Or.inl e
+    · rename_i hDj; rw [if_neg hDj] at e; exact e
+
 /-- **The state step of `+sect`'s threading on the static annotation**: `poisCtx_sect` on the views of the state
 before and after `sectThread` (`sectView`, `SectDesc.swap`), the swap `swapL ths`, the new parameters
 `thTns ths`, the new arguments `thX true ths`, `thX false ths`.  The state facts are `sectView`'s; `D`, closed
 under the jumps of the view, holds the join and not the ends, and no block of `D` jumps to the join; the
-region facts (`rC`, `hA*`, `hAg*`, `hP*`, `hU`, `hB`) are `poisCtx_sect`'s, on the view. -/
+region facts (`rC`, `hA*`, `hAg*`, `hP*`, `hU`) are `poisCtx_sect`'s, on the view; its `hB` (the blocks outside
+`D` that jump into it) is the finer frame `poisBlk_sectOut` (`hBj`, `hBf`, on the old annotation). -/
 theorem poisCtx_sectThread {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
     (hP : PoisCtx (renView g.blocks (vmap g.cond)) Rq ctx gd)
     (d : SectDesc g g' rid o0e o1e cB cW b0 b1 bt a0 a1 jn ths)
@@ -748,11 +784,12 @@ theorem poisCtx_sectThread {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts}
     (hU : ∀ o b' x v, D o → renView g'.blocks (vmap g'.cond) o = some b' →
       sectG (swapL ths) rC (thTns ths) (thX true ths) (thX false ths) v0 v1 x rC v → ctx o rC ≠ some (!v) →
       Untouched b' x)
-    (hB : ∀ o b, ¬ D o → o ≠ o0e → o ≠ o1e → renView g.blocks (vmap g.cond) o = some b →
-      (∃ j bo, (j, bo) ∈ edgeOuts b.fin ∧ D j.there) →
-      PoisBlk (renView g'.blocks (vmap g'.cond)) (renOn D ctx fun o => renFacts (swapL ths) (ctx o))
-        (renOn D gd fun o x t v => renGd (swapL ths) gd o x t v ∨
-          sectG (swapL ths) rC (thTns ths) (thX true ths) (thX false ths) v0 v1 x t v) (ctx o) (gd o) b) :
+    (hBj : ∀ o b, ¬ D o → o ≠ o0e → o ≠ o1e → renView g.blocks (vmap g.cond) o = some b →
+      ∀ j bo, (j, bo) ∈ edgeOuts b.fin → j.there ≠ jn)
+    (hBf : ∀ o b, ¬ D o → o ≠ o0e → o ≠ o1e → renView g.blocks (vmap g.cond) o = some b →
+      ∀ j bo, (j, bo) ∈ edgeOuts b.fin → D j.there → ∀ bt, renView g.blocks (vmap g.cond) j.there = some bt →
+        (∀ r ∈ bt.par, swapL ths r = r) ∧ (∀ r v, ctx j.there r = some v → swapL ths r = r) ∧
+          ∀ x t v, gd j.there x t v → PoisEdge (gd o) b bt.par j.args x → swapL ths x = x ∧ swapL ths t = t) :
     PoisCtx (renView g'.blocks (vmap g'.cond)) (renOn D Rq fun o => (Rq o).map (renFacts (swapL ths)))
       (renOn D ctx fun o => renFacts (swapL ths) (ctx o))
       (renOn D gd fun o x t v => renGd (swapL ths) gd o x t v ∨
@@ -766,7 +803,9 @@ theorem poisCtx_sectThread {Rq : Nat → Option BrFacts} {ctx : Nat → BrFacts}
     fun b a e => by simp only [renBlob, e, renFin, renJmp]
   exact poisCtx_sect hP hf hDc hjD h0D h1D hnj (hb jn bt d.hbt) (hb o0e b0 d.hb0) (hb o1e b1 d.hb1)
     (hfn b0 a0 d.hf0) (hfn b1 a1 d.hf1) (length_thX true ths) (length_thX false ths) hnd hfix htp htf
-    (hx true) (hx false) V0 V1 Vj VD VO hfr hrD hrt hrj hr0 hw0 hr1 hw1 hA0 hA1 hAg0 hAg1 hP0 hP1 hU hB
+    (hx true) (hx false) V0 V1 Vj VD VO hfr hrD hrt hrj hr0 hw0 hr1 hw1 hA0 hA1 hAg0 hAg1 hP0 hP1 hU
+    fun o b hDo h0 h1 hbo _ => poisBlk_sectOut (hP.blk o b hbo) hf (hb o0e b0 d.hb0) (hb o1e b1 d.hb1) V0 V1 VD VO
+      (hBj o b hDo h0 h1 hbo) (hBf o b hDo h0 h1 hbo)
 
 end View
 
@@ -862,3 +901,8 @@ open Formalization SkaModel Glue in
 #check @Glue.SectDesc.swap
 open Formalization SkaModel Glue in
 #check @Glue.poisCtx_sectThread
+
+open Formalization SkaModel Glue in
+#check @Glue.poisBlk_sectOut
+open Formalization SkaModel Glue in
+#check @Glue.PoisEdge
