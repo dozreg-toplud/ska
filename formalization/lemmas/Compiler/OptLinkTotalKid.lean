@@ -296,7 +296,11 @@ it `MidKeeps` is OPEN, executed: `witJG2`, `witJoinedGuard` and O50d's witnesses
 O50l, one process per step, `scratch-2026-12-09/track-o50l/J.lean`) the corpus's 73 of 73 middle steps: 0 LOST (13
 kept, 55 without a bad block, 5 outside the premise: clause `trimBr` fails raw).  Track O50l: the `Src` transport
 `Opt.mid_src` is proved from two named simulation premises (`Opt.MidSrcByp`, `Opt.MidSrcCopy`), with the JOINED
-residual `Opt.MidJoined` as an alternative of its conclusion. -/
+residual `Opt.MidJoined` as an alternative of its conclusion.  Track O50n: `Opt.MidTestSide` is proved
+(`Opt.midTestSide_of`, `lemmas/Ska/OptKidMidSide.lean`) from `mid_src`'s premises and named open cases (the residual
+at the decided block, the joined test, the COPY kid guarded at a relay, the guard core's `Opt.MidCorePass` and
+`Opt.MidCoreRes`); the guard core's knowledge after goes over by `mid_src` (`Opt.midCoreAfter_of`); `Opt.MidSrcCopy`
+follows from the narrower `Opt.MidCopyRes` (`Opt.midSrcCopy_of`). -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 

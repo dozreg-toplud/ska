@@ -366,6 +366,61 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
   · exact (hn0 (exU_kid (kidAt_dom h1 (dom_kept (hDom E0 ⟨h0, hn0⟩))))).elim
   · exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inr h1⟩)
 
+/-- **OPEN (track O50n; aim 3), kind SIMULATION LEMMA: the residuals of `Src.copy` through the pass.**  At a COPY
+decision at level `m` (its join `J ≠ 0` dominating a block `q` a kept path reaches after, every `~` edge into `J`
+excluded before): `J` is no relay, a source of an edge into `J` kept after does not reach `J` through a relay, and a
+value source kept after has no JOINED residual.  The alternatives `midSrcCopy_of` leaves; narrower than
+`MidSrcCopy`.  Not executed apart (inside O50i's plain transport). -/
+def MidCopyRes (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
+  ∀ q s J k bJ, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 → Dom bl J q →
+    HoonMap.get bl J = some bJ → bJ.par[k]? = some s → (∀ E, EdgeIn bl J k E none → ExN bl true cp ge m E J) →
+    ¬ SskByp bl J ∧
+    (∀ E a, EdgeIn bl' J k E a → ¬ ExU bl' true cp ge E J →
+      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ¬ RelayInto bl E J) ∧
+    (∀ E u, EdgeIn bl' J k E (some u) → ¬ ExU bl' true cp ge E J →
+      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ¬ MidJoined bl true cp ge m E)
+
+/-- **`MidSrcCopy` from its residuals** (track O50n, aim 3): `Src.copy` goes over at a join that is no relay.  `J`
+dominates `q` after (`mid_dom`; if `J` is dead after, so is `q`); every edge into `J` kept after lifts to one kept
+before (`mid_edgeIn_kept`), so the `~` ones are excluded after and the value ones know `= v` after (the transport at
+the value sources, `MidSrcCopy`'s own hypothesis); and the kept path to `q` after enters `J` by a kept edge
+(`keptPath_into`), a value edge, whose source is the decision's `E0` after. -/
+theorem midSrcCopy_of (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {cp ge : Bool} (hcp : cp = true) {m : Nat}
+    (hkey : MidKey bl bl' (ExN bl true cp ge m) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    (hR : MidCopyRes bl bl' cp ge m) : MidSrcCopy bl bl' cp ge m := by
+  intro q s v J k _ _ bJ hq hJ0 hJq hbJ hpar hnone _ _ _ _ ihall
+  obtain ⟨hJb, hrel, hjn⟩ := hR q s J k bJ hq hJ0 hJq hbJ hpar hnone
+  have hJq' : Dom bl' J q := mid_dom hM hJq hJb
+  by_cases hdJ : KidAt bl' (ExU bl' true cp ge) true false cp J
+  · exact Or.inr (Or.inl (kidAt_dom hdJ (dom_kept hJq')))
+  have hkE : ∀ E a, EdgeIn bl' J k E a → ¬ ExU bl' true cp ge E J →
+      ∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π) := fun E a h hn =>
+    Classical.byContradiction fun hE => by
+      obtain ⟨_, _, hRE', _⟩ := h
+      exact hn (exU_of_noKept ha hRE' hE)
+  have hlift : ∀ E a, EdgeIn bl' J k E a → ¬ ExU bl' true cp ge E J →
+      EdgeIn bl J k E a ∧ ¬ ExN bl true cp ge m E J := fun E a h hn =>
+    (mid_edgeIn_kept hM hkey hJb hdJ (hkE E a h hn) h hn).resolve_right (hrel E a h hn (hkE E a h hn))
+  have hnone' : ∀ E, EdgeIn bl' J k E none → ExU bl' true cp ge E J := fun E h =>
+    Classical.byContradiction fun hn => (hlift E none h hn).2 (hnone E (hlift E none h hn).1)
+  have hval' : ∀ E u, EdgeIn bl' J k E (some u) → ¬ ExU bl' true cp ge E J →
+      Src bl' (ExU bl' true cp ge) true false cp E u v := fun E u h hn => by
+    obtain ⟨h0, hk0⟩ := hlift E (some u) h hn
+    rcases ihall E u h0 hk0 (hkE E _ h hn) with h1 | h1 | h1
+    · exact h1
+    · exact absurd (exU_kid h1) hn
+    · exact absurd h1 (hjn E u h hn (hkE E _ h hn))
+  obtain ⟨-, hJ⟩ := hM J
+  obtain ⟨fJ, -, hbJ'⟩ := hJ bJ hbJ
+  obtain ⟨π, hπ, hkπ⟩ := hq
+  obtain ⟨p, bp, jp, ⟨πp, hπp, -⟩, hbp, hjp, hjpJ, hnp⟩ := keptPath_into hπ hkπ J (hJq' π hπ) hJ0
+  have hRp : Reach bl' p := ssk_bpath_reach hπp p List.mem_cons_self
+  cases ha' : (jp.args[k]?).join with
+  | none => exact absurd (hnone' p ⟨bp, jp, hRp, hbp, hjp, hjpJ, ha'⟩) hnp
+  | some u =>
+    have hEp : EdgeIn bl' J k p (some u) := ⟨bp, jp, hRp, hbp, hjp, hjpJ, ha'⟩
+    exact Or.inl (Src.copy (bJ := { bJ with fin := fJ }) hcp hJ0 hJq' hbJ' hpar hnone' hEp (hval' p u hEp hnp) hval')
+
 /-- **`MidCoreAfter` from the pass conditions and the sources' residuals** (track O50n, aim 2): the knowledge after by
 `mid_core_val` and `mid_core_sig` (`J` is not dead after: it dominates `T` after, `mid_dom`), their residual
 alternatives excluded by `MidCoreRes`. -/
@@ -491,6 +546,8 @@ end mid
 #check @mid_core_val
 #check @mid_core_sig
 #check @midCoreAfter_of
+#check @MidCopyRes
+#check @midSrcCopy_of
 #check @testSide_val
 #check @midGuardTest_of
 #check @midTestSide_of
