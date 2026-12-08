@@ -171,7 +171,7 @@ corpus at every middle step). -/
 theorem readsLoop_of_robust (hM : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N))
     {s : Straight (TreapMap mugF)} (hJ : Opt.TotInv s.blocks)
     (hK : ∀ B, Opt.Reach s.blocks B → Opt.BadAt s.nargs s.blocks B →
-      Opt.KidAtR s.blocks (Opt.ExN s.blocks true true 2) true true B)
+      Opt.KidAtR s.blocks (Opt.ExN s.blocks true true true 2) true true B)
     (hR : RubLoop s.blocks) : ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks :=
   rawLevelOneReads_of_pass (fun l hl => Ana.pickR_mem l hl)
     (P := ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains 0⟩)

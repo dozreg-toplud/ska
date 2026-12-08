@@ -134,18 +134,20 @@ has a kid of level `ko`; then a kid of some level dominates `X`, or `O` is a COP
 `X → O` makes `X` a kid or decides it against `O` (`kid_contra`). -/
 theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {bX : Blob}
     (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX) (hTo : TestSide true s v O bX.fin)
-    (hsX : Src bl (ExN bl true false k) true false false X s v) (hK : KidAt bl (ExN bl true false ko) true false false O) :
-    (∃ k', KidAt bl (ExN bl true false k') true false false X) ∨
-      ∃ K, KeptDom bl (ExN bl true false ko) K O ∧ KidCopy bl (ExN bl true false ko) true false false K O := by
+    (hsX : Src bl (ExN bl true false false k) true false false X s v) (hK : KidAt bl (ExN bl true false false ko) true false false O) :
+    (∃ k', KidAt bl (ExN bl true false false k') true false false X) ∨
+      ∃ K, KeptDom bl (ExN bl true false false ko) K O ∧ KidCopy bl (ExN bl true false false ko) true false false K O := by
   obtain ⟨⟨j, hj, hjO⟩, -⟩ := kg_side_jmp hTo
   have hv := kr_src_le hsX
-  have hexc : ExN bl true false ko X O → ∃ k', KidAt bl (ExN bl true false k') true false false X := by
+  have hexc : ExN bl true false false ko X O → ∃ k', KidAt bl (ExN bl true false false k') true false false X := by
     intro hx
     cases ko with
     | zero => exact hx.elim
     | succ k0 =>
-      rcases hx with h | ⟨bP, r, d, -, hb, hT, hs⟩
+      rcases hx with h | ⟨bP, r, d, -, hb, hT, hs⟩ | ⟨hge, -⟩
       · exact ⟨k0, h⟩
+      rotate_left
+      · exact absurd hge Bool.false_ne_true
       · rw [hbX] at hb; cases hb
         have e1 := kr_side_reg hT hTo
         have e2 := kc_side_eq hT hTo
@@ -156,7 +158,7 @@ theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {
   · subst hKe
     rcases hk with hD | hC | ⟨-, -, hall⟩
     · obtain ⟨q, bq, c, w, hRq, hbq, hOq, hTq, hsq⟩ := hD
-      by_cases hx : ExN bl true false ko X K
+      by_cases hx : ExN bl true false false ko X K
       · exact Or.inl (hexc hx)
       · have e := hOq X bX j hRX hbX hj hjO hx
         subst e
@@ -168,12 +170,12 @@ theorem kr_twin_kid (hS : AliasSSAB bl) (hA : Acyclic bl) {k ko X O s v : Nat} {
         have e3 : w = 1 - v := by omega
         subst e3
         exact Or.inl (kid_contra hS hA (fun h => absurd h Bool.false_ne_true) hRX (by omega) hsX hsq)
-    · by_cases hx : ExN bl true false ko X K
+    · by_cases hx : ExN bl true false false ko X K
       · exact Or.inl (hexc hx)
       · exact Or.inr ⟨K, keptDom_refl, hC⟩
     · exact Or.inl (hexc (hall X bX j hRX hbX hj hjO))
   · -- `K` dominates `X`; a COPY kid's guard side moves up unless it is `O` itself (OPEN)
-    by_cases hx : ExN bl true false ko X O
+    by_cases hx : ExN bl true false false ko X O
     · exact Or.inl (hexc hx)
     have hKX := keptDom_pred hKO hKe hbX hj hjO hx
     rcases hk with hD | hC | hOr

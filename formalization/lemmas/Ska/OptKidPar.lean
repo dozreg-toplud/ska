@@ -63,14 +63,14 @@ theorem kidAtR_mono {bl : Map Blob} {ex ex' : Nat → Nat → Prop} {one one' cp
 
 /-- **A kid of level `k + 1` is a robust kid at every level from `k` on** (so `RawLevelOneReads`'s new
 hypothesis is weaker than its old one, `DeadN bl true 1`). -/
-theorem kidAtR_of_deadN {bl : Map Blob} {one : Bool} {k G : Nat} (h : DeadN bl one cp (k + 1) G) {k' : Nat}
-    (hk : k ≤ k') : KidAtR bl (ExN bl one cp k') one cp G :=
+theorem kidAtR_of_deadN {bl : Map Blob} {one : Bool} {k G : Nat} (h : DeadN bl one cp ge (k + 1) G) {k' : Nat}
+    (hk : k ≤ k') : KidAtR bl (ExN bl one cp ge k') one cp G :=
   kidAtR_mono (fun _ _ _ hx => kc_exN_le hk hx) (fun h => h) id (kidAtR_of_kidAt h)
 
 /-- **Over the union of the levels, one level** (`kidAt_sup`'s robust form). -/
 theorem kidAtR_sup {bl : Map Blob} {one : Bool} {G : Nat}
-    (h : KidAtR bl (fun P Y => ∃ k, ExN bl one cp k P Y) one cp G) : ∃ k, KidAtR bl (ExN bl one cp k) one cp G := by
-  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp)
+    (h : KidAtR bl (fun P Y => ∃ k, ExN bl one cp ge k P Y) one cp G) : ∃ k, KidAtR bl (ExN bl one cp ge k) one cp G := by
+  obtain ⟨K, hK⟩ := exN_sup (bl := bl) (one := one) (cp := cp) (ge := ge)
   exact ⟨K, kidAtR_mono (fun P Y hE hx => let ⟨k, hk⟩ := hx; hK P Y hE k hk) (fun h => h) id h⟩
 
 /-- **The walk of `+alias` drops a block with a robust kid** (track O48b): the world of the walk is `S` =

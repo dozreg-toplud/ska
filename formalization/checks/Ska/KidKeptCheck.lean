@@ -46,15 +46,48 @@ def twinAt (a : Blk) (P : Nat) : Bool := match getB a P with
     | _ => false
   | none => false
 
+/-- The COPY core of a kid `K` (track O50k; `Opt.GuardEdge`'s first clauses): `K` has one kept predecessor `q`,
+whose test of `s` has `K` on its side `1 - v`, `q` has a dominator `J ≠ 0` with the parameter `s`, and every kept
+edge into `J` passing a register there leaves a block that knows it `= v`: `(J, the kept ~ sources)`, if some
+kept `~` edge is left (else `K` is a COPY kid, `kidG`). -/
+def copyCore (kn : Nat → Nat → Nat → Bool) (c : Ctx) (K : Nat) : Option (Nat × List Nat) :=
+  match c.pr.getD K [] with
+  | [q] => match getB c.a q with
+    | some bq => match (sides bq.fin).filter (·.2.1 == K) with
+      | [(s, _, dv, _)] =>
+        let v := 1 - dv
+        (c.dl.getD q []).findSome? fun J => if J == 0 then none else
+          match splitIns c.a c.pr J s with
+          | some (vals, sig) => if vals.all (fun (E, u) => kn E u v) && !sig.isEmpty then some (J, sig) else none
+          | none => none
+      | _ => none
+    | none => none
+  | _ => none
+
+/-- **The COPY guard as an edge** (track O50k, `Opt.GuardEdge`; O50j's repair, executed in
+`scratch-2026-12-08/track-o50j/J.lean`): the side `d` of a test of `r` at `P` into `Y`, when a COPY core `K`
+dominates `P` over the kept edges (`dk`), its join `J` dominates `P`, and ONE block dominating every kept `~`
+source knows `r = 1 - d` (`guardG`'s mode `2`). -/
+def guardEdge (kn : Nat → Nat → Nat → Bool) (c : Ctx) (dk : Array (List Nat)) (P Y : Nat) : Bool :=
+  match getB c.a P with
+  | some bP => match (sides bP.fin).filter (·.2.1 == Y) with
+    | [(r, _, d, _)] => (dk.getD P []).any fun K => match copyCore kn c K with
+      | some (J, sig) => (c.dl.getD P []).contains J &&
+          (c.dl.getD (sig.headD 0) []).any fun D => sig.all (fun E => (c.dl.getD E []).contains D) && kn D r (1 - d)
+      | none => false
+    | _ => false
+  | none => false
+
 /-- `nextCtx` with the dead blocks of the level dominated over its kept edges.  With `tw` (track O44) a
 decided test whose two sides are equal blobs (`twinAt`) excludes no edge.  With `cp` (track O50e) the next
-level's knowledge has the COPY decision (`Opt.Src.copy`). -/
+level's knowledge has the COPY decision (`Opt.Src.copy`).  With `ge` (track O50k) the COPY guard as an edge
+excludes its edge too (`guardEdge`, `Opt.ExN`'s third clause). -/
 def nextCtxK (tw : Bool) (mk : Ctx → Nat → Bool) (gm : Nat) (c ck : Ctx) (kn : Nat → Nat → Nat → Bool)
-    (cp : Bool := false) : Ctx × (Nat → Nat → Nat → Bool) :=
+    (cp : Bool := false) (ge : Bool := false) : Ctx × (Nat → Nat → Nat → Bool) :=
   let dk := (keptDl ck).1
   let dead : Array Bool := (List.range c.a.size).toArray.map fun G =>
     (dk.getD G []).any fun K => kidG kn ck gm K G != 0
-  let ex := fun P Y => dead.getD P false || (!(tw && twinAt c.a P) && match getB c.a P with
+  let ex := fun P Y => dead.getD P false || (ge && guardEdge kn ck dk P Y) || (!(tw && twinAt c.a P) && match getB c.a P with
     | some bP => match (sides bP.fin).filter (·.2.1 == Y) with
       | [(r, _, d, _)] => kn P r (1 - d)
       | _ => false
@@ -114,12 +147,12 @@ def kidsOf (gm : Nat) (ck : Ctx) (kn : Nat → Nat → Nat → Bool) (B : Nat) :
   ((keptDl ck).1.getD B []).filterMap fun K => let v := kidG kn ck gm K B; if v == 0 then none else some (K, v)
 
 /-- The contexts and knowledge of levels `0 .. kmax - 1` (`nextCtxK` iterated). -/
-def ctxsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax : Nat) (l : List (Nat × Blob)) (cp : Bool := false) :
-    List (Ctx × (Nat → Nat → Nat → Bool)) :=
+def ctxsK (tw : Bool) (mk : Ctx → Nat → Bool) (gm kmax : Nat) (l : List (Nat × Blob)) (cp : Bool := false)
+    (ge : Bool := false) : List (Ctx × (Nat → Nat → Nat → Bool)) :=
   let c := mkCtx l
   ((List.range kmax).foldl (fun (acc : List _ × Ctx × _) _ =>
     let (out, ck, kn) := acc
-    let (ck', kn') := nextCtxK tw mk gm c ck kn cp
+    let (ck', kn') := nextCtxK tw mk gm c ck kn cp ge
     (out ++ [(ck, kn)], ck', kn')) ([], c, knT (mkTab mk c false cp) mk c false cp)).1
 
 -- `witCopyTwin` (track O38): the kids of `13` per level, raw, after `+remove-hops`, after

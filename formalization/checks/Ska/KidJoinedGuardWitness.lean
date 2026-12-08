@@ -22,7 +22,9 @@ the guard is a CUT of sides, not one side.  `witJoinedGuard` (18 blocks) has the
 COPY kids.  Control: without the relay the pass changes nothing.
 
 The executed proposal (`scratch-2026-12-08/track-o50j/J.lean`, `midClsG`, `goneG`): the COPY guard as an EDGE
-exclusion of the levels keeps both witnesses; see the report `track-O50j.md`. -/
+exclusion of the levels keeps both witnesses; see the report `track-O50j.md`.  Track O50k: it is `Opt.ExN`'s third
+clause (`Opt.GuardEdge`, the levels' flag `ge`; `+alias` drops such an edge, `Opt.exN_gone`), executed here as
+`midCls`'s `ge` (`KidKeptCheck.guardEdge`): both witnesses are KEPT, the earlier witnesses keep their verdicts. -/
 
 namespace Formalization
 namespace SkaModel
@@ -73,6 +75,14 @@ def witJoinedGuard : List (Nat × Blob) :=
   [("raw", true), ("hops", true), ("rub", true), ("mid", false), ("hops", false)]
 -- after the pass: `32` jumps to `33` on both sides (JOINED), so `33 → 45` and `34 → 45` are both kept
 #guard (midOut witJG2).map (fun l => (l.lookup 32).map (·.fin)) == some (some (brn 0 33 33))
+-- track O50k: with the COPY guard as an edge (`ge`) both are KEPT for every `N` from `3` to `99`; O50d's witnesses
+-- and the controls keep their verdicts
+#guard [2, 3, 4, 99, 100].map (fun n => midCls n witJG2 (cp := true) (ge := true)) == [0, 3, 3, 3, 5]
+#guard (midCls 3 witJoinedGuard (cp := true) (ge := true), midCls 3 witJG2NoRelay (cp := true) (ge := true)) == (3, 2)
+#guard [witCopyRelay, witCopyRelayLoop, witCopyNoRelay, witSrcRelay, witRelayPar, witReadUp].map
+  (midCls 2 · true true) == [3, 3, 2, 3, 3, 3]
+-- the robust form at every map of `witJG2`'s trace
+#guard (trace witJG2).all fun (p : String × List (Nat × Blob)) => (levelsR 3 4 3 p.2 false true true).all (·.2.2)
 
 end KidJoinedGuardWitness
 end SkaModel

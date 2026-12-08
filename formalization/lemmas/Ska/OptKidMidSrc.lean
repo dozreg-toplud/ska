@@ -77,14 +77,14 @@ variable {fuel : Nat} {bl bl' : Map Blob}
 after: `q` lies behind the same side after, or it is dead after (`L` dead), or the test `X` has its other side
 joined to `L` after (JOINED: executed, the case does lose the fact, see the file header). -/
 theorem mid_behind (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {ex : Nat → Nat → Prop}
-    {one cp : Bool} (hkey : MidKey bl bl' ex (ExU bl' one cp) (KidAt bl' (ExU bl' one cp) one false cp))
+    {one cp : Bool} (hkey : MidKey bl bl' ex (ExU bl' one cp ge) (KidAt bl' (ExU bl' one cp ge) one false cp))
     {q s v L X : Nat} {bX : Blob} (hdom : Dom bl L q) (hO : OnlyPred bl ex L X) (hRX : Reach bl X)
     (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) (hLb : ¬ SskByp bl L)
-    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' one cp) (q :: π)) :
-    Behind bl' (ExU bl' one cp) q s v ∨ KidAt bl' (ExU bl' one cp) one false cp q ∨
+    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' one cp ge) (q :: π)) :
+    Behind bl' (ExU bl' one cp ge) q s v ∨ KidAt bl' (ExU bl' one cp ge) one false cp q ∨
       ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L := by
   have hd' : Dom bl' L q := mid_dom hM hdom hLb
-  by_cases hdL : KidAt bl' (ExU bl' one cp) one false cp L
+  by_cases hdL : KidAt bl' (ExU bl' one cp ge) one false cp L
   · exact Or.inr (Or.inl (kidAt_dom hdL (dom_kept hd')))
   have hXh : ∀ bX' t, HoonMap.get bl X = some bX' → bX'.fin ≠ Termin.hop t := by
     intro bX' t hb' e
@@ -116,14 +116,14 @@ at a side `L` that is not bypassable, if `X` knows `s = v` after, `L` is a meet 
 after (`mid_onlyPred`), so `q` knows `s = v` after or is dead after.  This closes `joined_side`'s second case (`X`
 decided before) once `X`'s fact goes over; `mid_behind`'s JOINED case needs no test side after here. -/
 theorem mid_behind_meet (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {ex : Nat → Nat → Prop}
-    {cp : Bool} (hkey : MidKey bl bl' ex (ExU bl' true cp) (KidAt bl' (ExU bl' true cp) true false cp))
+    {cp : Bool} (hkey : MidKey bl bl' ex (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     {q s v L X : Nat} {bX : Blob} (hdom : Dom bl L q) (hO : OnlyPred bl ex L X) (hRX : Reach bl X)
     (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) (hLb : ¬ SskByp bl L)
-    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp) (q :: π))
-    (hX : Src bl' (ExU bl' true cp) true false cp X s v) :
-    Src bl' (ExU bl' true cp) true false cp q s v ∨ KidAt bl' (ExU bl' true cp) true false cp q := by
+    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π))
+    (hX : Src bl' (ExU bl' true cp ge) true false cp X s v) :
+    Src bl' (ExU bl' true cp ge) true false cp q s v ∨ KidAt bl' (ExU bl' true cp ge) true false cp q := by
   have hd' : Dom bl' L q := mid_dom hM hdom hLb
-  by_cases hdL : KidAt bl' (ExU bl' true cp) true false cp L
+  by_cases hdL : KidAt bl' (ExU bl' true cp ge) true false cp L
   · exact Or.inr (kidAt_dom hdL (dom_kept hd'))
   have hXh : ∀ bX' t, HoonMap.get bl X = some bX' → bX'.fin ≠ Termin.hop t := by
     intro bX' t hb' e
@@ -170,23 +170,23 @@ O50i; meet mode `one = true`): every kept after-edge into `J` has its kept last 
 (`mid_lastEdge`, `h1`), and `E0` ends in no hop, so `E0` is the one kept predecessor after; its fact goes over
 (`ih0`: a dead `E0` would have its edge excluded after). -/
 theorem mid_meet_direct (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {ex : Nat → Nat → Prop} {cp : Bool}
-    (hkey : MidKey bl bl' ex (ExU bl' true cp) (KidAt bl' (ExU bl' true cp) true false cp))
+    (hkey : MidKey bl bl' ex (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     {q s v J E0 : Nat} {bE0 : Blob} (hJ0 : J ≠ 0) (hJq : Dom bl J q) (hJb : ¬ SskByp bl J)
     (hbE0 : HoonMap.get bl E0 = some bE0) (hE0h : ∀ t, bE0.fin ≠ Termin.hop t)
     (h1 : ∀ E bE j, Reach bl E → HoonMap.get bl E = some bE → j ∈ getJmps bE.fin → j.there = J → ¬ ex E J →
       E = E0)
-    (ih0 : (∃ π, BPath bl' (E0 :: π) ∧ KeptPath (ExU bl' true cp) (E0 :: π)) →
-      Src bl' (ExU bl' true cp) true false cp E0 s v ∨ KidAt bl' (ExU bl' true cp) true false cp E0)
-    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp) (q :: π)) :
-    Src bl' (ExU bl' true cp) true false cp q s v ∨ KidAt bl' (ExU bl' true cp) true false cp q := by
+    (ih0 : (∃ π, BPath bl' (E0 :: π) ∧ KeptPath (ExU bl' true cp ge) (E0 :: π)) →
+      Src bl' (ExU bl' true cp ge) true false cp E0 s v ∨ KidAt bl' (ExU bl' true cp ge) true false cp E0)
+    (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) :
+    Src bl' (ExU bl' true cp ge) true false cp q s v ∨ KidAt bl' (ExU bl' true cp ge) true false cp q := by
   have hd' : Dom bl' J q := mid_dom hM hJq hJb
-  by_cases hdJ : KidAt bl' (ExU bl' true cp) true false cp J
+  by_cases hdJ : KidAt bl' (ExU bl' true cp ge) true false cp J
   · exact Or.inr (kidAt_dom hdJ (dom_kept hd'))
-  have hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp) (P :: π)) →
-      ExU bl' true cp P Y := fun P Y hR hn => exU_of_noKept ha hR hn
+  have hnk : ∀ P Y, Reach bl' P → (¬ ∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
+      ExU bl' true cp ge P Y := fun P Y hR hn => exU_of_noKept ha hR hn
   -- every kept after-edge into `J` leaves `E0`
   have hall : ∀ E b j, Reach bl' E → HoonMap.get bl' E = some b → j ∈ getJmps b.fin → j.there = J →
-      ¬ ExU bl' true cp E J → E = E0 := by
+      ¬ ExU bl' true cp ge E J → E = E0 := by
     intro E b j hR hb hj he hn
     subst he
     obtain ⟨Z, bZ, jZ, hRZ, hbZ, hjZ, heZ, hnZ, hZ⟩ := mid_lastEdge hM hkey hnk hR hb hj hn hdJ
@@ -213,17 +213,21 @@ theorem mid_meet_direct (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {ex : Na
 is the only kept way into `L` at level `k + 1`) has a relay chain to `L`, that chain holds an excluded edge, and
 the reason is one of three: a kid at `X`, `X` knows `s = v` (its other side is decided), or the chain's first block
 has a kid at level `k` that is a COPY kid GUARDED there, on a test side of `X` (O50d's `witCopyRelay`; the executed
-misses of the plain `Src` transport are this case, see the file header). -/
+misses of the plain `Src` transport are this case, see the file header); with `ge` (track O50k), or the edge
+`X → jo` is a COPY guard as an edge (`GuardEdge`). -/
 theorem joined_side {one cp : Bool} (hcp : cp = true) {k L X s v : Nat} {bX : Blob} {jo : Jmp} {lo : List Nat}
-    (hO : OnlyPred bl (ExN bl one cp (k + 1)) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
+    (hO : OnlyPred bl (ExN bl one cp ge (k + 1)) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
     (hT : TestSide false s v L bX.fin) (hjo : jo ∈ getJmps bX.fin) (hne : jo.there ≠ L)
     (hlo : SskChain bl jo.there lo L) :
-    KidAt bl (ExN bl one cp k) one false cp X ∨ Src bl (ExN bl one cp k) one false cp X s v ∨
-      (KidAt bl (ExN bl one cp k) one false cp jo.there ∧ (∃ c w, TestSide true c w jo.there bX.fin) ∧
-        ∃ K, KidCopy bl (ExN bl one cp k) one false cp K jo.there) := by
-  by_cases hx : ExN bl one cp (k + 1) X jo.there
-  · rcases hx with h | ⟨bP, r, d, -, hb, hT2, hs⟩
+    KidAt bl (ExN bl one cp ge k) one false cp X ∨ Src bl (ExN bl one cp ge k) one false cp X s v ∨
+      (KidAt bl (ExN bl one cp ge k) one false cp jo.there ∧ (∃ c w, TestSide true c w jo.there bX.fin) ∧
+        ∃ K, KidCopy bl (ExN bl one cp ge k) one false cp K jo.there) ∨
+      (ge = true ∧ GuardEdge bl (ExN bl one cp ge k) one cp X jo.there) := by
+  by_cases hx : ExN bl one cp ge (k + 1) X jo.there
+  · rcases hx with h | ⟨bP, r, d, -, hb, hT2, hs⟩ | hG
     · exact Or.inl h
+    rotate_left
+    · exact Or.inr (Or.inr (Or.inr hG))
     · rw [hbX] at hb
       cases hb
       have e1 := kr_side_reg hT hT2
@@ -233,7 +237,7 @@ theorem joined_side {one cp : Bool} (hcp : cp = true) {k L X s v : Nat} {bX : Bl
       rw [e3] at hs
       exact Or.inr (Or.inl hs)
   · have hRj : Reach bl jo.there := Reach.jump hRX hbX hjo
-    by_cases hK : KidAt bl (ExN bl one cp k) one false cp jo.there
+    by_cases hK : KidAt bl (ExN bl one cp ge k) one false cp jo.there
     · rcases kidAt_edge_back hcp hRX hbX hjo rfl (fun h => hx (exN_succ k _ _ h)) hK with
         h | ⟨s', v', hT2, hs⟩ | ⟨hT2, hc⟩
       · exact Or.inl h
@@ -244,7 +248,7 @@ theorem joined_side {one cp : Bool} (hcp : cp = true) {k L X s v : Nat} {bX : Bl
         have e3 : v' = v := by omega
         rw [e3] at hs
         exact Or.inr (Or.inl hs)
-      · exact Or.inr (Or.inr ⟨hK, hT2, hc⟩)
+      · exact Or.inr (Or.inr (Or.inl ⟨hK, hT2, hc⟩))
     · exfalso
       cases lo with
       | nil => exact hne (sskChain_nil hlo rfl)
