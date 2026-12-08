@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `PassRun` EXECUTED (0 DIFFERENCES) AND A THEOREM UP TO `PlainFrame` (track S11, 2026-12-09, continuation of S10,
+  `reports-2026-12-09/track-S11.md`; 2c2e8acf .. 0fff7c0d).  EXECUTED (`softrun.py --pass`, `--pass-k`, `--pass-break`,
+  `--sum-pass`: the library copy keeps the plain `~` finish beside every pessimized final straight, its interpreter logs
+  every oracle query; at subjects both needs split the two raw straights' results and logs compared): registered corpus 56
+  bells, 673 runs (393 at the 33 with tries), pess0 2 runs (318 subjects out of fuel), X1's pess 17 bells, 1,088 runs: 0
+  differences; the control differs (199 results, 55 logs).  `SoftW` gains `disj`, `fit`, `pass`; `tries_go` strengthened;
+  `coerceSoftM_fall` generalized to `coerceSoftM_go` (the fall, the pass, blocks below `bo` kept); `FallEntry` names its
+  program; new `PlainFrame` (C, open, executed through `PassRun`), `passRun_of`, `PassFrame`; `PassRun` conjuncts in
+  `fallRun_finishLFCS2_treap`, `fallRun_softR`.  The raw leaf `softPessRaw_tab` asks `DFRunEnd` (I), F2 `RebuildMink` (M),
+  `PassFrameT` (C), the plain `~` finish `c0` (`PlainAt`, existence not derived) and `c0`'s `BellContract` (no longer
+  `hP`).  Axioms [propext, Classical.choice, Quot.sound].
+- `RunG7` OVER THE LABELS IT MAY RE-POINT; THE FORK RUNS OF `ParkSix` FROM `SixForkPark` (track B28, 2026-12-09,
+  continuation of B27, `reports-2026-12-09/track-B28.md`; c313bf8b .. 0d03887d).  `RunG7` takes `R` (the goal labels it may
+  re-point; growth `GrowFrom R`, re-pointing `RepointG g0 g1 a → R a`; `NextG7` its instance at no label; `GrowR.toFrom`,
+  `GrowFrom.toR`, `RunG7.monoR`); `runOKGen_consG0` takes the parked head at `R = fun _ => True` (`frameG_consG`,
+  `cd_front_part`, `consFill_park` generalized with a branch for a re-pointed parked block through `FrontRG`; new
+  `cd_lab_part`; `ConsSemPreOf` drops two unread hypotheses); `parkHalfSix` takes the fork runs from the NEW premise
+  `SixForkPark` (C: a `%6` of `SixHead` at the parked goal whose first step is `+fork` is in `RunG7 (fun _ => True)`; its
+  frame EXECUTED at the head's own run, every 4th of the 2,064 sites at 24 goals, 1,292 fork runs, each re-pointing the
+  parked block; its semantics only through the whole cons, B26's 5,160 per env).  `ParkSix` only the leap runs (4,128 per
+  env).  `rawNaryD_dirFrag` asks `DirFragDone`, `ParkSix`, `SixForkPark`.  Axioms [propext, Classical.choice, Quot.sound].
 - `PoisSt` ON THE STATE: THE `+sect` AND TOP `+kerf` STEPS LIFTED (track H14, 2026-12-09, continuation of H13,
   `reports-2026-12-09/track-H14.md`; 04bbb0e2 .. da601b7b).  New `Glue/EntryPoisRun.lean`: `PoisSt` = `CondSt` (`cond`'s keys,
   its definitions and every block register below `re`, no definition a key; `condSt_of_IL`: part of track D's `Raw.IL`) +
