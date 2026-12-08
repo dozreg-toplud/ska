@@ -120,7 +120,7 @@ theorem kur_callLMH [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : 
       (callL env rp rq p q info' sup goal region) (fun x g => LG x.goal g) (fun x => sarR x.laz) D (fun _ => [])
       (fun x g => IG ((x.goal, R, γ) :: Gs) (GenSf.ofGen g)) := fun info' => by
     rw [← callLR_eq env rp rq p q (fun b _ _ => hr b) sup goal region]
-    exact kur_ofOr (kur_ofSimS (kurs_callLS Dx St (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH (hgOn_of fun _ _ _ _ _ _ _ e h => softNE_tailBondS e h)
+    exact kur_ofOr (kur_ofSimS (kurs_callLS Dx St (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH softNE_sixHistB (hgOn_of fun _ _ _ _ _ _ _ e h => softNE_tailBondS e h)
       (hgOn_of fun _ _ _ h hn => epilHist_orNE h hn)) env (fun F R γ Gs => kurRG_liftS (hp F R γ Gs))
       (fun F R γ Gs => kurRG_liftS (hq F R γ Gs)) (runJ_liftS hpa) (runJ_liftS hqa) p q info' sup goal region hgj R γ Gs hT)
       (callLS_sim (le := true) env (fun _ _ => simS_liftS _) (fun _ _ => simS_liftS _) p q info' sup goal region
@@ -159,7 +159,7 @@ theorem kur_sixNextLC [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg 
     kurT (Map := Map) id (fun g => IG ((CGoalL.next laz th, R, γ) :: Gs) (GenSf.ofGen g)) (fun g => LL laz g) (sarR laz)
       (sixNextLC cod rp rq rr p q r fuel laz th region) (fun x g => LG x.goal g) (fun x => sarR x.laz) (Df K) (fun _ => [])
       (fun x g => IG ((x.goal, R, γ) :: Gs) (GenSf.ofGen g)) :=
-  kur_ofOr (kur_ofSimS (kurs_sixNext Fm Dx St Ss (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH (hgOn_of fun _ _ _ _ _ _ _ e h => softNE_tailBondS e h)
+  kur_ofOr (kur_ofSimS (kurs_sixNext Fm Dx St Ss (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH softNE_sixHistB (hgOn_of fun _ _ _ _ _ _ _ e h => softNE_tailBondS e h)
       (hgOn_of fun _ _ _ h hn => epilHist_orNE h hn)) cod (fun _ _ => false)
       (fun F R γ Gs => kurRG_liftS (hp F R γ Gs)) (fun K F R γ Gs => kurRG_liftS (hq K F R γ Gs))
       (fun F R γ Gs => kurRG_liftS (hr F R γ Gs)) (runJ_liftS hpa) p q r fuel laz th region hth R γ Gs (fun _ => hrun) hT)
@@ -303,7 +303,7 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
       exact kur_n11dG ((Dx K).addD F) kuLift_id Fg.ofGen Kg.toKUStepsG.ofLiftS ((St K).addD F) env.cod snd (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F)
         (runJ_runLCH env hr snd true p sup) (runJ_runLCH env hr snd true q sup) Tag.mean p q body goal region hgj R γ Gs hT
     | some n =>
-      exact kur_ofOr (kur_ofSimS (kurs_meanS ((Dx K).addD F) ((St K).addD F) (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH (hgOn_of fun _ _ _ _ _ _ _ e h => softNE_tailBondS e h)
+      exact kur_ofOr (kur_ofSimS (kurs_meanS ((Dx K).addD F) ((St K).addD F) (Fg.or _) ((kgNE Γ).or Kg softNE_sixHistH softNE_sixHistB (hgOn_of fun _ _ _ _ _ _ _ e h => softNE_tailBondS e h)
       (hgOn_of fun _ _ _ h hn => epilHist_orNE h hn)) env snd region
         (fun F' R' γ' Gs' => kurRG_liftS (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F F' R' γ' Gs')) (fun F' R' γ' Gs' => kurRG_liftS (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F F' R' γ' Gs'))
         (runJ_liftS (runJ_runLCH env hr snd true p sup)) (runJ_liftS (runJ_runLCH env hr snd true q sup)) p b q body k goal

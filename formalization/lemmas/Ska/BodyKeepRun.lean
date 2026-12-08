@@ -540,6 +540,20 @@ theorem BodyFam.topR {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GE
     (h : BodyFam g0 E ((G, R, γ) :: Gs) s) : ∀ b ∈ R, ∀ p ∈ entries b, BFOk g0 E p.1 := fun b hb p hp =>
   h.top p (List.mem_append_right _ (List.mem_flatMap.mpr ⟨b, hb, hp⟩))
 
+/-- **A block on top of the goal keeps `BodyFam`** (the field `tail`; the test's block of `forlTestO` too, track CU1):
+the new goal's tree is sure, so it has no entry. -/
+theorem bodyFam_tail (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+    (Gs : List (GEl S Γ)) (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) {P : GenSf Map → Prop} {ri : List Nat}
+    {D : Comp.Gen Map → Nat → Nat} {X : GenSf Map → List Nat} :
+    KeepI GenSf.g (BodyFam g0 E ((G, R, γ) :: Gs)) P ri (liftS (emit b : CM Map Nat)) D X
+      (fun o => BodyFam g0 E ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)) :=
+  bodyFam_keepNC (NC.emit' hb hj) fun s o s' _ _ h =>
+    h.topEnt (e' := (CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ)) fun p hp => by
+      simp only [elEnt, gEnt, entries_ofSure, List.nil_append, List.flatMap_append, List.mem_append] at hp
+      rcases hp with hp | hp
+      · simp [List.flatMap_map, entries_ofSure] at hp
+      · exact Or.inl (h.top p (List.mem_append_right _ hp))
+
 /-- **`BodyFam`'s bundle** (track U8): every field from the step facts (the neutral class by
 `bodyKeep_ofSim`, `+fork` by `bk_forkL` off its tree's entries, `+fork-sure`, `+forl`, `+sect` by `bk_sect`, the
 join of two hops), the label lemmas of the trees at `BFOk`, and (U8: `BodyStepOpen`) `+fork`'s branch entries and
@@ -559,18 +573,20 @@ theorem kuStepsGS_bodyFam :
     rcases hq with hq | hq
     · exact Or.inl (L.2 q hq)
     · exact Or.inl (h.top q (List.mem_append_right _ (List.mem_append_right _ hq)))
-  tail b sur rs G R γ Gs ri hb hj := bodyFam_keepNC (NC.emit' hb hj) fun s o s' _ _ h =>
-    h.topEnt (e' := (CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ)) fun p hp => by
-      simp only [elEnt, gEnt, entries_ofSure, List.nil_append, List.flatMap_append, List.mem_append] at hp
-      rcases hp with hp | hp
-      · simp [List.flatMap_map, entries_ofSure] at hp
-      · exact Or.inl (h.top p (List.mem_append_right _ hp))
+  tail b sur rs G R γ Gs ri hb hj := bodyFam_tail b sur rs G R γ Gs hb hj
   same Gs := (kuStepsIS_bodyFam Gs).toKUStepsI
   sameS := kuStepsIS_bodyFam
-  forl r o laz th R γ Gs hn := fun s x s' _ e i _ => by
-    obtain ⟨e1, -⟩ := liftS_run e
-    obtain ⟨l, b, k⟩ := forl_bf (E := fun _ => False) i.lab e1
-    exact i.step l b k (fun _ c => c.elim) i.same
+  forl r o reg tst rs laz th R γ Gs ri hn ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
+    laz th R γ γ Gs ri (fun q y n => (ht q y n).2)
+    (fun s x s' _ e i _ => by
+      obtain ⟨e1, -⟩ := liftS_run e
+      obtain ⟨l, b, k⟩ := forl_bf (E := fun _ => False) i.lab e1
+      exact i.step l b k (fun _ c => c.elim) i.same)
+    ((kuStepsIS_bodyFam _).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e)
+    (fun x r' ri' => bodyFam_tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs rfl fun j hj => by
+      rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl <;> rfl)
   collapse nex R γ Gs := fun s x s' _ e i _ => i.bks (bks_collapseLazyAtomLS nex) e i.same
   split nex R γ Gs hj := bodyFam_keepNC (nc_splitL nex hj) fun s x s' p e h => by
     obtain ⟨hed, tel, o⟩ := x
@@ -831,6 +847,7 @@ theorem bodyKeepAt_runKH : BodyKeepAt (S := S) (Map := Map) runKH :=
 #check @kuStepsIS_bodyFam
 #check @kuStepsGS_bodyFam
 #check @bodyKeep_runLCS2
+#check @bodyFam_tail
 #print axioms kuStepsGS_bodyFam
 #print axioms bodyKeep_runLCS2
 

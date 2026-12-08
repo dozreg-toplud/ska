@@ -413,12 +413,13 @@ theorem kur_postI {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ O
 `C` and `H` of the state hold, the post-invariant also has `C` and the run of `m` from a state with `H` (so a
 composite hands a later step the facts of its start and the runs between, as `+sect` reads them).  Track C9t:
 the run's start also records its pre and its potential (`GXD` of `ri`: at `noD`, the registers `ri` distinct and
-below `re`), so that `+sect` reads the count at branch 0's start (U8's ask). -/
+below `re`), so that `+sect` reads the count at branch 0's start (U8's ask).  Track CU1: and the invariant `I` at the
+run's start (so that `+sect` reads the family at each branch start, `SectB`). -/
 theorem kur_ride {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
     {ro : α → List Nat} {J : α → σ → Prop} (C : Prop) (H : σ → Prop) (h : kurT π I P ri m Q ro D X J) :
     kurT π (fun s => I s ∧ C ∧ H s) P ri m Q ro D X
-      (fun x s' => J x s' ∧ C ∧ ∃ s, H s ∧ m s = some (x, s') ∧ P s ∧ GXD D (π s) (X s ++ ri)) :=
-  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨i a.1 gx, a.2.1, s, a.2.2, e, p, gx⟩⟩
+      (fun x s' => J x s' ∧ C ∧ ∃ s, H s ∧ m s = some (x, s') ∧ P s ∧ GXD D (π s) (X s ++ ri) ∧ I s) :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, q, fun a gx => ⟨i a.1 gx, a.2.1, s, a.2.2, e, p, gx, a.1⟩⟩
 
 /-- **The start pinned** (track C9j): a triple from each start `s0`, with `I` and the pre at `s0` riding as a
 constant and the start recorded, is a triple (`kur_ride` carries both to a later step). -/

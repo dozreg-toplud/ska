@@ -135,8 +135,13 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
     KUStepsGS S Map (DISoftU (Γ := Γ) (Map := Map)) (fun _ => []) Ck True runKH (Sm := true) :=
   kuStepsGS_of (DI := DISoftU) (Rq := fun _ => []) (Ck := Ck) (Rk := runKH) (Nw := false) (Sm := true)
     (hsame := fun Gs => kuStepsIS_orNE (kuStepsIS_prod softPot_nil Gs))
-    (hforl := fun r o laz th R γ Gs hn' s x s' ho e D gx => D.imp (softNE_liftS e) fun D =>
-      ⟨di_forl hn' ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
+    (hforl := forlTest_of_parts (fun r o laz th R γ Gs hn' s x s' ho e D gx => D.imp (softNE_liftS e) fun D =>
+        ⟨di_forl hn' ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
+      (fun Gs => (kuStepsIS_orNE (Nw := false) (kuStepsIS_prod softPot_nil Gs)).neutral (P := fun _ => True) ncr_re
+        fun g x g' _ e => rb_re g x g' e)
+      (fun b sur rs G R γ Gs hb hj s o s' ht hr e D => D.imp (softNE_liftS e) fun D =>
+        andI_then (di_tail b sur rs G R γ Gs hb hj s o s' ht hr e D.1)
+          (softSt_tail b sur rs G R γ Gs [] (P := fun _ => True) hj s o s' trivial e D gxd_nil)))
     (hcollapse := fun nex R γ Gs s x s' hll e D gx =>
       D.imp (fun h => (kgNE Γ).collapse nex R γ Gs s x s' hll e h (gxd_of_gxl gx)) fun D =>
         ⟨di_collapse nex R γ Gs s x s' hll e D.1, softSt_collapse nex R γ Gs s x s' e D⟩)
@@ -176,6 +181,7 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
       D.imp (fun h => (kgNE Γ).forkSure laz th R γ Gs hth hn' s x s' trivial e h (gxd_of_gxl gx)) fun D =>
         ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
     (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx => by
+      have hh := hh.drop
       by_cases hne : SoftNE s
       · exact Or.inl (softNE_liftS e hne)
       have D := D.resolve_left hne
