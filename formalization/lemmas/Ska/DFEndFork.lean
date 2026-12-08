@@ -54,15 +54,25 @@ theorem liveK_of_below {bl bl' : Map Blob} {K : Nat → Nat → Prop} {P : Nat �
   | next hb hj' _ hd hk ih =>
     intro hkL; rw [h _ hkL] at hb; exact LiveK.next hb hj' (ih (hj _ _ _ hkL hb hj')) hd hk
 
-/-- Reachability from a label of `P`, likewise. -/
-theorem rFrom_of_below {bl bl' : Map Blob} {P : Nat → Prop}
-    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+/-- **Reachability from a label of `P`** in blocks `bl'` whose blocks at `P` are blocks of `bl` (track DF3: one
+direction is enough; a label of `P` with no block in `bl` has none in `bl'`), where `bl`'s blocks at `P` jump into
+`P`: the walk never leaves `P` and is a walk of `bl`. -/
+theorem rFrom_of_kept {bl bl' : Map Blob} {P : Nat → Prop}
+    (h : ∀ k b, P k → HoonMap.get bl' k = some b → HoonMap.get bl k = some b)
     (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {a z : Nat}
     (hr : RFrom bl' a z) : P a → RFrom bl a z := by
   induction hr with
   | refl x => exact fun _ => RFrom.refl x
   | step hb hj' _ ih =>
-    intro haL; rw [h _ haL] at hb; exact RFrom.step hb hj' (ih (hj _ _ _ haL hb hj'))
+    intro haL; exact RFrom.step (h _ _ haL hb) hj' (ih (hj _ _ _ haL (h _ _ haL hb) hj'))
+
+/-- **Reachability from a label of `P`** in blocks that agree with `bl` on `P` (the instance of `rFrom_of_kept` at
+equal blocks). -/
+theorem rFrom_of_below {bl bl' : Map Blob} {P : Nat → Prop}
+    (h : ∀ k, P k → HoonMap.get bl' k = HoonMap.get bl k)
+    (hj : ∀ k b (j : Jmp), P k → HoonMap.get bl k = some b → j ∈ getJmps b.fin → P j.there) {a z : Nat}
+    (hr : RFrom bl' a z) : P a → RFrom bl a z :=
+  rFrom_of_kept (fun k b hk hb => by rw [← h k hk]; exact hb) hj hr
 
 /-- A predicate closed under the jumps of `bl` holds along every path (track O51p). -/
 theorem rFrom_closed {bl : Map Blob} {P : Nat → Prop}
@@ -614,6 +624,7 @@ theorem dfGS_rst {Γ : Type} [GMark Γ] {Ck : Γ → CGoalL S → Map (Nat × Li
 #check @liveK_of_sub
 #check @rFrom_of_sub
 #check @liveK_of_below
+#check @rFrom_of_kept
 #check @rFrom_of_below
 #check @SoftSese.reent
 #check @dfGS_forkSure
