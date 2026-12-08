@@ -253,8 +253,8 @@ def BKS {α : Type} (m : CMS Map α) : Prop :=
 /-- **The step facts `BodyFam`'s bundle asks beyond the proved ones** (OPEN, track U8; ONE premise, step facts
 of single steps): `+fork`'s branch trees have only fresh entries (`rg_forkL` gives it from `RG` and `JFit`, which
 `BodyFam` does not carry), and the soft steps' body frame (`BKS`; their `CM` parts are quiet or emits, but their
-walks read the soft map, so U7's `BK` combinators do not reach them), with the trees `+lazy-shut`, `+soft-bond` and
-`%mean`'s prologue bond return.  The body half is EXECUTED at every step of every run (track U7's step frame,
+walks read the soft map, so U7's `BK` combinators do not reach them), with the trees `+soft-bond` and `%mean`'s prologue
+bond return (fresh entries); the call blocks of `mono` `&` (the unary run).  The body half is EXECUTED at every step of every run (track U7's step frame,
 `scratch-2026-12-07/track-u2/u7-frame*.lean`: `kerfS`, `lazyShutS`, `collapseLazyAtomLS`, `medeLS`,
 `softBond`, the fork off its tree's entries). -/
 structure BodyStepOpen : Prop where
@@ -263,8 +263,6 @@ structure BodyStepOpen : Prop where
     ∀ y, y ∈ Labs (entries p.1.laz) ∨ y ∈ Labs (entries p.2.laz) → g.bo ≤ y
   collapse : ∀ nex : NextL S, BKS (collapseLazyAtomLS (Map := Map) nex)
   lazyShut : ∀ (o : Nat) (laz : Lazy S), BKS (lazyShutS (Map := Map) o laz)
-  lazyShutEnt : ∀ (o : Nat) (laz l : Lazy S) (s s' : GenSf Map), lazyShutS (Map := Map) o laz s = some (l, s') →
-    ∀ p ∈ entries l, p ∈ entries laz
   kerf : ∀ nex : NextL S, NoA nex.th → BKS (kerfS (Map := Map) nex)
   mede : ∀ (th : Jmp) (som : Noun) (laz : Lazy S), NoA th → BKS (medeLS (Map := Map) th som laz)
   bond : ∀ (nex : NextL S) (region : List Nat), NoA nex.th → BKS (softBond (Map := Map) nex region)
@@ -465,7 +463,7 @@ theorem kuStepsGS_bodyFam (hO : BodyStepOpen (S := S) (Map := Map)) :
         simp only [elEnt, gEnt, List.flatMap_cons, List.mem_append]; exact h
       rcases hq with hq | hq | hq
       · exact Or.inl (i.top q (hm q (Or.inl hq)))
-      · exact Or.inl (i.top q (hm q (Or.inr (Or.inl (hO.lazyShutEnt o laz x s s' e q hq)))))
+      · exact Or.inl (i.top q (hm q (Or.inr (Or.inl (lazyShutS_ent e q hq)))))
       · exact Or.inl (i.top q (hm q (Or.inr (Or.inr hq)))))
   kerf nex R γ Gs hj := fun s x s' _ e i _ => i.bks (hO.kerf nex hj) e
     (i.topEnt (e' := (CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ)) fun q hq =>
