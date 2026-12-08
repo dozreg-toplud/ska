@@ -187,6 +187,53 @@ theorem dfGS_tailBond [MapKeys Map] {Γ : Type} (b : Blob) (c : Option SoftCall)
 #check @dfGS_tailBond
 #print axioms dfGS_tailBond
 
+/-! ## The fields `htail` and `htailBond` of `kuStepsGS_of` at `DFG ∧ DFSide` (track O51v)
+
+`kuStepsGS_of` lives in `Ska/RawInvCLKUStack.lean` (C13's); these are the lemmas its fields take at the family
+`DI := fun Gs s => DFG Gs s ∧ DFSide Gs s`, each under its run record asked at every step of the field (the record
+at the pre-state, after the field's own premises). -/
+
+/-- **`htail` of `kuStepsGS_of` at `DFG ∧ DFSide`** (track O51v): `dfGS_tail` at every `tail` step; ONE premise
+`hT`: `TailRun` at the pre-state with the new top at `bo` (KIND: run fact, EXECUTED, see `TailRun`). -/
+theorem dfGS_htail [MapKeys Map] {Γ : Type}
+    (hT : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+      (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → TailJ G b s.g →
+      (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
+      TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure (sur s.g.bo)) (jmp0 s.g.bo), (rs s.g.bo).map ofSure ++ R, γ)
+        Gs s b) :
+    ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+      (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) →
+      ∀ (s : GenSf Map) o s', TailJ G b s.g → (∀ o, ∀ q ∈ tailRegs (sur o) (rs o), q < s.g.re) →
+      liftS (emit b : CM Map Nat) s = some (o, s') → DFG ((G, R, γ) :: Gs) s ∧ DFSide ((G, R, γ) :: Gs) s →
+      DFG ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' ∧
+        DFSide ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs) s' :=
+  fun b sur rs G R γ Gs hp hj s o s' htj hre e i =>
+    (dfGS_tail b sur rs G R γ Gs hp hj s o s' e i.1 i.2 (hT b sur rs G R γ Gs s hp hj htj hre i.1 i.2)).imp_right
+      And.left
+
+/-- **`htailBond` of `kuStepsGS_of` at `DFG ∧ DFSide`, `Nw = true`** (track O51v): `dfGS_tailBond` at every
+`tailBond` step; ONE premise `hT`: `TailRun` at the pre-state with the new top at `bo` (KIND: run fact, EXECUTED,
+see `TailRun`).  At `Nw = false` the field is `trivial`. -/
+theorem dfGS_htailBond [MapKeys Map] {Γ : Type} {Rq : Map SoftCall → List Nat} {Rk : SixRunK S Map}
+    (hT : ∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
+      (Gs : List (GEl S Γ)) (s : GenSf Map), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+      TailJ G b s.g → NewLab c s.g → DFG ((G, R, γ) :: Gs) s → DFSide ((G, R, γ) :: Gs) s →
+      TailRun ((G, R, γ) : GEl S Γ) (CGoalL.next (ofSure sur) (jmp0 s.g.bo), R, γ) Gs s b) :
+    NewOn true (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
+      (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+      ∀ (s : GenSf Map) x s', TailJ G b s.g → NewLab c s.g →
+      EpilHist (fun (Gs : List (GEl S Γ)) (s : GenSf Map) => DFG Gs s ∧ DFSide Gs s) Rk c s →
+      tailBondS (Map := Map) b c sur region s = some (x, s') →
+      DFG ((G, R, γ) :: Gs) s ∧ DFSide ((G, R, γ) :: Gs) s → GXl s.g.re (Rq s.soft ++ (ri ++ sarR (ofSure sur))) →
+      DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s') :=
+  fun b c sur region _ G R γ Gs hp hj hc s x s' htj hl _ e i _ =>
+    dfGS_tailBond b c sur region G R γ Gs hp hj s x s' e i.1 i.2 (hT b c sur G R γ Gs s hp hj hc htj hl i.1 i.2)
+
+#check @dfGS_htail
+#print axioms dfGS_htail
+#check @dfGS_htailBond
+#print axioms dfGS_htailBond
+
 end Raw
 end SkaModel
 end Formalization
