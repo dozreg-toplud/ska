@@ -487,6 +487,14 @@ theorem meanTieAsk_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
   cases e
 
 
+/-- **`SoftEmitAsk` from the run's end** (track W28v): `softEmitAsk_of_tie` at `meanTieAsk_of`.  The finish's `hE`
+(`downPar_finishLFCS2_treap`) is this at the treaps. -/
+theorem softEmitAsk_of_run [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd}
+    {less : Cape} (hpre : Comp.RunPre env snd true Option.none nm) (hC : Comp.SoftCases env nm)
+    (hend : MeanRunEnd (S := S) (Map := Map) env snd nm) (hF : FinNodeAsk (S := S) (Map := Map) env snd nm) :
+    SoftEmitAsk (S := S) (Map := Map) env snd nm ord less :=
+  softEmitAsk_of_tie (meanTieAsk_of hpre hC hend hF)
+
 #check @FW
 #check @FW.weak
 #check @FW.lift
@@ -507,6 +515,8 @@ theorem meanTieAsk_of [MapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → 
 #check @FinNodeAsk
 #check @meanTieAsk_of
 #print axioms meanTieAsk_of
+#check @softEmitAsk_of_run
+#print axioms softEmitAsk_of_run
 
 end Raw
 end SkaModel
