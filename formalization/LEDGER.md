@@ -1902,6 +1902,57 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- `NaryFacts`, `callee` AND `hO`'S USE FROM ONE BUNDLE `NaryRunFacts` (track L2, 2026-12-09, glue from MAP1, report in the
+  coordinator's notes; 3a786ba7 .. 8b551510).  New `Glue/NaryFactsOf.lean`: `NaryRunFacts F W` (`RunGlobals`: `RunCondAt`,
+  `DISectCount CondCk`, `DMOAsk (AndI DI SoftSt)`, `MidKeeps (RobustKids N)`; `FinRunFacts` at every finish of `F` at a `W` state:
+  `RunPre`, `SoftCases`, `CovNode` (theorems at `envD`, not yet at `finT`'s env), `DFRunEnd`, `DFStages`, `FinNodeAsk`, `ArgNoKey`;
+  `StrRunFacts`: robust kids, `RubLoop`), `naryFacts_of`, `finFacts_of_run` (`StInv`, `TotInv`, `BakeRegs` theorems).  New
+  `Glue/CalleeOf.lean`: `codeInv_of_rd17`, `good6_of_rd17`, `refOptFacts_rd17`, `calleeLeft_of : NaryRunFacts finT (Rd17 ArP) →`
+  the `callee` field word for word.  New `Glue/SoftMovesOf.lean`: `sameO_softR`, `sameO_softR_tab` (`hO`'s one use in `softR_moves`
+  from `OptTotal` of the source form), `rd17_of_i17`.  FINDING: `hO` and `LinkedLeft.callee` could both be replaced by
+  `NaryRunFacts finT (Rd17 ArP)` (after `softR_moves` takes the pair's `SameO`): a SWAP of top hypotheses, put to the user.
+  Axioms [propext, Classical.choice, Quot.sound].
+- `NaryRunFacts finT (Rd17 ArP)` ASKS ONLY THE LINES' RUN FACTS (track L3, 2026-12-09, continuation of L2; 0f0e5688).  New
+  `Glue/FinEnv.lean`: `finCtx_tab` (`FinCtx`: `RunPre`, `SoftCases`, `CovNode` at `{ e with ring := R }` for `envFinT L c = some e` and
+  any rings, on `+inlined` with no hot bell, at `ordT L c`: `runPre_of_env`, `envFinT_at` under L1 (`finalStillT_tab`), `covNode_of_run`
+  at `refCol_ordT`; `runLCS2_noRing_nex`, `envFinT_noRing`, `runAgree_tab`), `naryCtx_finT`, `naryFacts_finT`; `good6_of_rd17`,
+  `codeInv_of_rd17` moved there.  `FinRunFacts` lost `pre` / `cases` / `cov` to `FinCtx`; `NaryCtx F W` new; `finFacts_of_run` takes
+  `FinCtx`, `naryFacts_of` takes `NaryCtx`.  `NaryRunFacts finT (Rd17 ArP)` asks: `RunCondAt` (U / C), `DISectCount` (C13: `DISectDefs`),
+  `MidKeeps` (O50), `DMOAsk (AndI DI SoftSt)` (no owner), at every finish `DFRunEnd` (O51), `DFStages` (O49), `FinNodeAsk`, `ArgNoKey`
+  (no owner), at every straight the robust kids and `RubLoop` (no owner).  Axioms [propext, Classical.choice, Quot.sound].
+- WHAT THE FALL'S CONTRACT USES OF F2; `NeedCover` AT DROP-FREE RUNS (track SR4, 2026-12-09, continuation of SR3,
+  `reports-2026-12-09/track-SR4.md`; 97f29180 .. 60c952e8).  The forward half needs a ONE-WAY FUEL BOUND (when `+mink` ends on the
+  subject at `n`, it ends on the rebuilt subject at `n` with the same result: the fall calls the bell by subject at `n` with no
+  Nock step and `OracleFwdAt n 1` answers below `n + 1`), the backward half a fuel-free one-way agreement; a fuel-free F2 does NOT
+  suffice (`rebuild_ends_of_contractFwdAt` on `not_contractFwdAt_of_selfCall`).  New `Glue/SoftReadsFuel.lean`: `RebuildBound` (the
+  minimal form), `rebuildBound_of_mink`, `fallLeaf_of_bound`, `bellContractAt_of_bound`, `oracleFwdAt_dropCall`.  New
+  `Glue/NeedCoverDrop.lean`: `impureEnv`, `DropFree` (decidable), `NeedCoverImp` (C: `NeedCover` at the may need of the run with
+  every callee impure), `needCover_of_dropFree`, `rebuildMink_of_dropFree`, `dropFree_of_noPure`, `not_dropFree_drop`,
+  `needCover_this`; `rebuildMink_of_forced` (the 33 forced registered falls ask nothing).  EXECUTED: `DropFree` true at all 5 live
+  `pess0` falls (u4-8, u5-41 against the dumps; u4-9, u4-53, u5-57 by the source); on the registered sweeps 556 of 2,487 compiles are
+  not drop-free, all with a pure callee (`tools/sweeps/NeedCoverDropReg.lean`; `DropFree` exact on the corpus).  Axioms [propext,
+  Classical.choice, Quot.sound].
+- THE CALCULUS' FLOOR `Dl`, PER-BLOCK CLASS `Ok`, FRAME LAW `Fl` (track C15, 2026-12-09, continuation of C11,
+  `reports-2026-12-09/track-C15.md`; babdc546 .. af81c7b5).  Each a new `Option` parameter defaulting to `none` (every field the
+  old one; no file outside the calculus edited): `Dl` on `KUStepsGS` (at `Sm = true` `sect` asked only at measures above the floor;
+  a family at `Dl = some defD` sees `GXD defD`; `dLo_keyDK`; `kurs_sixNext*`, `kurs_runCn`, `kurs_run` at every `Dl`); `Ok` on
+  `KUBinI`, `KUStepsG`, `KUStepsGS` (at `some K` the blocks `hop`, `tail`, `hopJoin`, `brn` emit meet `K` at the emitting state and
+  label, `same` / `sameS`'s added ops too via `NCRh`'s `AddOk`; the per-op class an instance `opsK P`: `okSel_opsK`, `addOk_opsIn`,
+  `ncrh_opsK`); `Fl` on `GFam` (`enter` relates the sub-run's ghost to the caller's, `leave` asks it; `kur_frAnd` an instance of
+  `kur_wrap`; `kurRG_frame`, `kurRG_sub`, every run lemma, `gFam_and` at every `Fl`).  Open: the run at `Ok = some K` (a per-site
+  run fact; not executed), `epil` / `prol` / `prolBond` / `inc` / `tailBond` not under `Ok`; `kur_runH` (C14's files) at the
+  defaults.  Axioms [propext, Classical.choice, Quot.sound].
+- `DISoftAt` OUT OF `UnaryDIOpen`; `DISectDefs` EXECUTED; THE UNARY RUN AT `Sm` (track C14, 2026-12-09, continuation of C13,
+  `reports-2026-12-09/track-C14.md`; 43cb3cf3 .. b56c755d).  MAP1 found `UnaryDIOpen.soft : DISoftAt` FALSE (`not_diSoftAt`), so
+  the `hD` / `hK` mono routes through `UnaryDIOpen` were vacuous: `UnaryDIOpen` now asks `rc : RunCondAt runKH` and `cnt :
+  DISectDefs CondCk runKH` only (the whole-subject run uses the family `DISoftU = SoftNE ∨ AndI DI SoftSt`, `softAt_of` at each
+  `%6` arm's start; `kuStepsGS_DI` restated, `softNE_softBond`, `softNE_meanBond`, `kuStepsIS_orNE`, `monoKeep_DISoftU`,
+  `gFam_DISoftU`).  The unary run carries `Sm`: `kur_runHAdd` takes `TieD Sm R Gs (addD (Df K) F)`, sub-runs by `kurRG_sub` under
+  `KRT`; `kurRG_liftS`, `kur_callLMH`, `kur_sixNextLC`, `kur_callPathDM`, `KUStepsGS.or`, `KUStepsG.ofLiftS` and the kerf /
+  collapse / finM lemmas generic in `Sm`; `kur_runH` unchanged; `kuStepsGS_DI` at `Sm = true` with `sectCnt_at`.  EXECUTED: all
+  four clauses of `DISectDefs` at every `+sect` (346 unary, 28 reach one; 512 `enumC`; 897 n-ary, 560 reach one): nothing fails.
+  Open: clause (iii) (freshness at `kernS`'s `softAsk`); clauses (i) / (ii) from the run's count once `sect` has the floor
+  (C15's `Dl`).  Axioms [propext, Classical.choice, Quot.sound].
 - `NeedCover` FALSE FUEL FOR FUEL; F2 FROM THE MAY NEED (track SR3, 2026-12-09, continuation of SR2, `reports-2026-12-09/track-SR3.md`;
   2f1b9826 .. dcc49c96).  FINDING (`not_needCover_drop`, `Glue/NeedCover.lean`): `+run-shape` drops the subject need of a pure
   call whose product is unused (Hoon ~4474) but `+mink` runs the call, and how deep depends on parts the need does not read: at
