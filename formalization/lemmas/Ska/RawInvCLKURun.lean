@@ -581,6 +581,42 @@ theorem kurRG_addApp {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {I : Lis
     ∀ R γ Gs, kurRG π I R γ Gs rp (addD (addD D F) F') Jx X := by
   rw [addD_append]; exact h
 
+/-- **The registers of a goal stack below the running goal's tree** (track C9y, C9x 7.2 b): the top's riders `R`,
+then each lower element's goal tree and riders (`%pick` / `%done` goals hold none, `sarG`). -/
+def stackRegs {Γ : Type} (R : List (Lazy S)) (Gs : List (GEl S Γ)) : List Nat :=
+  R.flatMap sarR ++ Gs.flatMap fun e => sarG e.1 ++ e.2.1.flatMap sarR
+
+theorem count_stackRegs {Γ : Type} (R : List (Lazy S)) (e : GEl S Γ) (Gs : List (GEl S Γ)) (y : Nat) :
+    (stackRegs R (e :: Gs)).count y = (stackRegs R Gs).count y + (sarG e.1).count y + (e.2.1.flatMap sarR).count y := by
+  simp only [stackRegs, List.flatMap_cons, List.count_append]; omega
+
+theorem count_stackRegsR {Γ : Type} (R R' : List (Lazy S)) (Gs : List (GEl S Γ)) (y : Nat) :
+    (stackRegs (R' ++ R) Gs).count y = (stackRegs R Gs).count y + (R'.flatMap sarR).count y := by
+  simp only [stackRegs, List.flatMap_append, List.count_append]; omega
+
+/-- **The stack tie** (track C9y, C9x 7.2 b): at the switch `true` the measure `D` counts, at every state, every
+register of the stack below the running goal's tree (`stackRegs`); `True` at the default `false`, so a run at the
+default asks nothing.  The run (`kurs_runCn`, `kur_runHAdd`) carries it from its start to every sub-run, and `+sect`
+reads it at a family that asks it (`KUStepsGS`'s switch `Sm`, `KUStepsGS.sectK`). -/
+@[reducible] def TieD {Γ : Type} : Bool → List (Lazy S) → List (GEl S Γ) → (Comp.Gen Map → Nat → Nat) → Prop
+  | false, _, _, _ => True
+  | true, R, Gs, D => ∀ g y, (stackRegs R Gs).count y ≤ D g y
+
+/-- **The tie at another stack and measure** (track C9y): the new stack's registers are the old one's plus what the
+new measure adds (a push framed by `kur_frameX` at its `extra`, a frame element with no tree, `Fm.mono`). -/
+theorem TieD.le {Γ : Type} {Sm : Bool} {R R' : List (Lazy S)} {Gs Gs' : List (GEl S Γ)}
+    {D D' : Comp.Gen Map → Nat → Nat} (h : TieD Sm R Gs D)
+    (hc : ∀ g y, (stackRegs R' Gs').count y + D g y ≤ (stackRegs R Gs).count y + D' g y) : TieD Sm R' Gs' D' := by
+  cases Sm
+  · trivial
+  · intro g y; have := h g y; have := hc g y; omega
+
+/-- **The tie at `true` puts the stack in the potential** (track C9y): a `GXD` at a measure that counts the stack
+is the potential at most one of the stack's registers with `l`. -/
+theorem gxd_tieD {Γ : Type} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat}
+    {g : Comp.Gen Map} {l : List Nat} (h : TieD true R Gs D) (hx : GXD D g l) : GXD noD g (stackRegs R Gs ++ l) :=
+  fun y => by have := h g y; have := hx y; simp only [noD_apply, List.count_append] at *; omega
+
 /-- **The laws of a goal-indexed invariant** (track G1; G1b: the riders).  `perm`: the order of the
 stack is not read, so a case of the run may put the goal it runs next on top (`%6`: branch 1 runs over
 branch 0's goal, then branch 0 over branch 1's result).  `swap` and `shelve`: the trees at the top
@@ -1575,6 +1611,12 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @DAx.addD
 #check @KUSteps.addD
 #check @DFam.addD
+#check @stackRegs
+#check @count_stackRegs
+#check @count_stackRegsR
+#check @TieD
+#check @TieD.le
+#check @gxd_tieD
 
 end Raw
 end SkaModel

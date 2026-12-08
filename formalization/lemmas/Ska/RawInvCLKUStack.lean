@@ -96,7 +96,7 @@ theorem kurs_sixNextFork_nonEmpty {Γ : Type} {Df : (Nat → Bool) → Comp.Gen 
       (softX fun _ => []) (fun x => NonEmptyG ((x.goal, R, γ) :: Gs)) :=
   kurs_sixNextFork Fm Dx St Ss gFam_nonEmpty kuStepsGS_nonEmpty cod (fun F R γ Gs => kurRG_addD (hp R γ Gs) F)
     (fun K F R γ Gs => kurRG_addD (hq K R γ Gs) F) (fun F R γ Gs => kurRG_addD (hr R γ Gs) F) hpa False.elim p laz th region
-    hth R γ Gs
+    hth R γ Gs trivial
 
 /-! ## The fields at C8's signature `DI Gs s` -/
 
