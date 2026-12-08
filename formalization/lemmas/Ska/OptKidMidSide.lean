@@ -450,25 +450,9 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
     · exact absurd h1 (hr3 D hDE hD hs).1
     · exact absurd h1 (hr3 D hDE hD hs).2
 
-/-- Two sides of one test with the same register and the same target have the same value. -/
-theorem testSide_val {all all' : Bool} {s s' a b L : Nat} {f : Termin} (h1 : TestSide all s a L f)
-    (h2 : TestSide all' s' b L f) : a = b := by
-  cases f with
-  | brn _ z o =>
-    obtain ⟨-, h1⟩ := h1
-    obtain ⟨-, h2⟩ := h2
-    rcases h1 with ⟨rfl, h1, h1'⟩ | ⟨rfl, h1, h1'⟩ <;> rcases h2 with ⟨rfl, h2, h2'⟩ | ⟨rfl, h2, h2'⟩
-    all_goals first | rfl | exact absurd h2 h1'
-  | brz _ z o =>
-    obtain ⟨-, h1⟩ := h1
-    obtain ⟨-, h2⟩ := h2
-    rcases h1 with ⟨rfl, h1, h1'⟩ | ⟨-, rfl, h1, h1'⟩ <;> rcases h2 with ⟨rfl, h2, h2'⟩ | ⟨-, rfl, h2, h2'⟩
-    all_goals first | rfl | exact absurd h2 h1'
-  | _ => simp [TestSide] at h1
-
 /-- **`MidGuardTest` from the COPY core's passage** (track O50n): `mid_guardEdge` at `T = P`, whose `Dom J P` and
 kept domination by `K` are the guard's own clauses; the guarded register and side are the test's after
-(`kr_side_reg`, `testSide_val`). -/
+(`kr_side_reg`, `kc_side_eq`). -/
 theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hge : ge = true) {k : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
@@ -481,7 +465,7 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   rw [hbP] at hbP0
   cases hbP0
   have e1 : r0 = r := kr_side_reg hT0 hT
-  have e2 : d0 = d := testSide_val hT0 hT
+  have e2 : d0 = d := kc_side_eq hT0 hT
   subst e1 e2
   obtain ⟨hKb, hJb, hnj, hval', hsig'⟩ :=
     hC K q bq s v J bJ kp _ _ P ⟨hJ0, hRq, hbq, hO, hcut, hdJ, hbJ, hkp, hval, hsig⟩ ⟨hP, hKP, hJP, hdP⟩
@@ -548,7 +532,6 @@ end mid
 #check @midCoreAfter_of
 #check @MidCopyRes
 #check @midSrcCopy_of
-#check @testSide_val
 #check @midGuardTest_of
 #check @midTestSide_of
 
