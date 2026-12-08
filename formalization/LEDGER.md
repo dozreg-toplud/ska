@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE THREE SOFT CONTRACTS MAPPED (track S1, 2026-12-08, `reports-2026-12-08/track-S1.md`; 610285fb, README Gaps 38,
+  no Lean).  `softContract`, `softPess`, `softHinted` do NOT come from `hK`'s classes: `RawNaryD` is stated at
+  `finishLFC`, `none` at every soft call and every hint; `finishLFCS2_of_finishLFCR` holds only where the ring model
+  answers.  Each needs a raw contract of `finishLFCS2` (soft regions, `+soft-emit`, `+coerce-soft`, the n-ary hint
+  cases) plus a class-free optimizer step (`bellContract_of_keeps`: `OptTotal` at OPTFACTS, `OptIn` by `TrimBr`,
+  `EntryOK` by `entryOK_ofK`).  EXECUTED by classifying `RawInvRegCheck`'s data: `TrimBr` FAILS at 12 straights
+  (soft `%mean`, all `softHinted`), static `ReadsIn` at 20 (19 `softHinted`, index 332 in `softContract`'s scope):
+  those two routes are false there.  COORDINATOR'S DECISION: the three fields STAY (no new class on the top); the
+  soft raw contract is built beside the top, a field dropped only when proved (a narrowing).
+- `MI` / `OS` UNDER ASKS; `MeanTieAsk` AT ONE ASK (track W28s, 2026-12-08, continuation of W28r,
+  `reports-2026-12-08/track-W28s.md`; e7f65044 .. a5cbffe6).  `Ska/MeanRun.lean`: `SoftMono` (the soft map grown by
+  asks), `MeanSureAt.mono`, `MI.ask` (`MeanTieAsk`'s content at a single ask).  New `Ska/MeanRunAsk.lean`: the walk
+  invariant `MW`, the node clause `MQ` (read at the start state as `DI`'s `AskV`), `mw_kernS`, `mo_kerf`,
+  `mo_lazyShut`, `mo_collapse`: `kuStepsGS_DMO` loses `hkerf`, `hlazyShut`, `hcollapse` and asks the state facts
+  `hbond` (every `%mean` entry bonded; EXECUTED `w28s/BondTest.lean`, 396 witness runs per `snd` and the corpus,
+  0 fail), `hshutT`, `hcolT` (no `%mean` / soft entry at the label `+lazy-shut` / `+collapse-lazy-atom` reads; not
+  executed), with `hmede`, `hsoftBond`, `hmeanBond` open.  `copyOneSide_grow`, `oneSideIn_grow`, `allOneSide_grow`,
+  `NotLive.mono` take `SoftMono` (weaker).  FINDINGS: inside one node's loop `+mede` asks one part and defines the
+  others by `imm` after, so `MI.tie` fails between for a `%mean` root in a later part (a pending-part clause is
+  needed); `hbond` is an `MI` field if `KUStepsIS.new` gets `c.kin ≠ 2`.  Axioms [propext, Classical.choice,
+  Quot.sound].
 - MEMBER 7 PROVED; `DirFragDone` AT NO MEMBER; MEMBER 12 BY `TenShapeG7` (track B15, 2026-12-08, continuation of
   B14, `reports-2026-12-08/track-B15.md`; 836f3452 .. df6abd7b).  `runOKGen_park` parks any result, entries and
   forks included (`entries_parkL`: the parked result's entries are the run's, up to order), so `nextGC0_pastL`,
