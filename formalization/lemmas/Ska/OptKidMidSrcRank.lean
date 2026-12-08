@@ -88,12 +88,17 @@ meet (mode `one = true`) at a bypassable join `J`, or from its one kept predeces
 transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73 corpus
 middle steps; the 4 misses on witness variants are all the JOINED residual).  Track O50o: the chain-end lemma is proved
 (`sskChain_dom`: the chain's end `M` dominates what `L` dominates outside the chain; `sskChain_end_pred`: if `L`
-dominates `M`, every reachable predecessor of `M` is a relay of the chain); the transport at `M` after (`X` its one
-kept predecessor after, `Dom M q` after) is not done. -/
+dominates `M`, every reachable predecessor of `M` is a relay of the chain).  Track O50p: clause 1 is narrowed to the
+sides `mid_relay_side` does not close: `X`'s rewritten side `M` (the end of `L`'s chain `lL`, `mid_test`) is a relay,
+or a relay of `lL` is reachable after (a `%lti` jump or a test jump with arguments into it: the pass rewrites every
+other edge past it).  The JOINED case at `M` (`X`'s other side joined to `M` too) is `mid_behind`'s, its chain passes
+`L` (`sskChain_into`). -/
 def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
-  (∀ q s v L X bX, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → Dom bl L q →
+  (∀ q s v L X bX bX' M lL, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → Dom bl L q →
     OnlyPred bl (ExN bl true cp ge m) L X → Reach bl X → HoonMap.get bl X = some bX →
-    TestSide false s v L bX.fin → SskByp bl L → MidRes bl bl' cp ge m q s v) ∧
+    TestSide false s v L bX.fin → SskByp bl L → HoonMap.get bl' X = some bX' → SskChain bl L lL M →
+    (TestSide false s v M bX'.fin ∨ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo M) →
+    (SskByp bl M ∨ ∃ y ∈ lL, Reach bl' y) → MidRes bl bl' cp ge m q s v) ∧
   (∀ q s v J E0 bE0 j0, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 →
     Dom bl J q → Reach bl E0 → HoonMap.get bl E0 = some bE0 → j0 ∈ getJmps bE0.fin → j0.there = J →
     Src bl (ExN bl true cp ge m) true false cp E0 s v → OnlyPred bl (ExN bl true cp ge m) J E0 →
@@ -216,39 +221,174 @@ theorem sskChain_end_pred {bl : Map Blob} (hA : Acyclic bl) {x m : Nat} {l : Lis
   rw [he] at h2
   omega
 
+/-- **Every reachable predecessor of a block of the chain after its first is a bypassed block of the chain**
+(track O50p; `sskChain_end_pred` along the chain), when the first block `L` dominates the end, acyclic: `L` then
+dominates every block of the chain (a relay's one successor), so `sskChain_end_pred` applies to each prefix. -/
+theorem sskChain_pred_mem {bl : Map Blob} (hA : Acyclic bl) {L : Nat} : ∀ {lL : List Nat} {M : Nat},
+    SskChain bl L lL M → Dom bl L M → ∀ y ∈ M :: lL, y ≠ L → ∀ z bz jz, Reach bl z → HoonMap.get bl z = some bz →
+      jz ∈ getJmps bz.fin → jz.there = y → z ∈ lL
+  | [], M, hc, _, y, hy, hyL, _, _, _, _, _, _, _ => by
+    have e := sskChain_nil hc rfl
+    rw [List.mem_singleton] at hy
+    exact absurd (hy.trans e.symm) hyL
+  | y0 :: l0, M, hc, hd, y, hy, hyL, z, bz, jz, hRz, hbz, hjz, hez => by
+    obtain ⟨by0, t, hby0, hft, hty, hc0⟩ := sskChain_last hc
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact sskChain_end_pred hA hc (List.cons_ne_nil _ _) hd hRz hbz hjz hez
+    · have hLM : L ≠ M := fun e => by
+        obtain ⟨ρ, hρ⟩ := hA
+        have := (sskChain_rank hρ hc).2 (List.cons_ne_nil _ _)
+        rw [e] at this
+        omega
+      have hd0 : Dom bl L y0 := fun π hπ => by
+        have hp : BPath bl (M :: y0 :: π) := hty ▸ BPath.step hπ hby0 (by rw [hft]; simp [getJmps])
+        rcases List.mem_cons.mp (hd _ hp) with e | h
+        · exact absurd e hLM
+        · exact h
+      exact List.mem_cons_of_mem _ (sskChain_pred_mem hA hc0 hd0 y hy hyL z bz jz hRz hbz hjz hez)
+
+/-- **A kept segment into the chain comes from `L`'s one kept predecessor or from the chain** (track O50p): a kept
+segment of relays from `p` (its jump to `w`, then the chain `w … y`) that ends in a block `y` of the chain of `L`
+(or its end `M`), with `L` dominating `M`: walking back from `y`, every block stays in the chain until `L`, whose
+kept predecessor is `X` (no relay, `OnlyPred`); so `p` is `X` or a block of the chain (`sskChain_pred_mem`). -/
+theorem relay_seg_pred {bl : Map Blob} (hA : Acyclic bl) {ex : Nat → Nat → Prop} {L X M : Nat} {lL : List Nat}
+    (hc : SskChain bl L lL M) (hd : Dom bl L M) (hO : OnlyPred bl ex L X)
+    (hX : ∀ bX t, HoonMap.get bl X = some bX → bX.fin ≠ Termin.hop t) {p w : Nat} {bp : Blob} {jp : Jmp}
+    (hRp : Reach bl p) (hbp : HoonMap.get bl p = some bp) (hjp : jp ∈ getJmps bp.fin) (hw : jp.there = w) :
+    ∀ {l : List Nat} {y : Nat}, SskChain bl w l y → KeptPath ex (y :: (l ++ [p])) → y ∈ M :: lL → p = X ∨ p ∈ lL
+  | [], y, hcw, hk, hy => by
+    have e := sskChain_nil hcw rfl
+    subst e hw
+    by_cases hyL : jp.there = L
+    · exact Or.inl (hO p bp jp hRp hbp hjp hyL (hyL ▸ (keptPath_cons.mp hk).1))
+    · exact Or.inr (sskChain_pred_mem hA hc hd _ hy hyL p bp jp hRp hbp hjp rfl)
+  | z :: l0, y, hcw, hk, hy => by
+    obtain ⟨bz, t, hbz, hft, hty, hc0⟩ := sskChain_last hcw
+    rw [List.cons_append] at hk
+    obtain ⟨hn, hk0⟩ := keptPath_cons.mp hk
+    have hRz : Reach bl z := ssk_chain_reach hc0 (hw ▸ Reach.jump hRp hbp hjp)
+    have htz : t ∈ getJmps bz.fin := by rw [hft]; simp [getJmps]
+    by_cases hyL : y = L
+    · subst hyL
+      have e := hO z bz t hRz hbz htz hty hn
+      subst e
+      exact absurd hft (hX bz t hbz)
+    · exact relay_seg_pred hA hc hd hO hX hRp hbp hjp hw hc0 hk0
+        (List.mem_cons_of_mem _ (sskChain_pred_mem hA hc hd y hy hyL z bz t hRz hbz htz hty))
+
+/-- **A chain into `L`'s chain enters it at `L`** (track O50p): a chain of relays from a reachable `a` to a block of
+`L`'s chain (or its end `M`), with `L` dominating `M`, starts in the chain, or passes `L` (`sskChain_pred_mem`). -/
+theorem sskChain_into {bl : Map Blob} (hA : Acyclic bl) {L M : Nat} {lL : List Nat} (hc : SskChain bl L lL M)
+    (hd : Dom bl L M) {a : Nat} {lo : List Nat} {m : Nat} (ho : SskChain bl a lo m) :
+    m ∈ M :: lL → Reach bl a → a ∈ M :: lL ∨ ∃ lo1, SskChain bl a lo1 L := by
+  induction ho with
+  | refl => exact fun hm _ => Or.inl hm
+  | @step x bx t l m hx hbd ht hp hc' ih =>
+    intro hm hRx
+    have htx : t ∈ getJmps bx.fin := by rw [ht]; simp [getJmps]
+    rcases ih hm (Reach.jump hRx hx htx) with h | ⟨lo1, h⟩
+    · by_cases hL : t.there = L
+      · exact Or.inr ⟨[] ++ [x], SskChain.step hx hbd ht hp (hL ▸ SskChain.refl _)⟩
+      · exact Or.inl (List.mem_cons_of_mem _ (sskChain_pred_mem hA hc hd _ h hL x bx t hRx hx htx rfl))
+    · exact Or.inr ⟨lo1 ++ [x], SskChain.step hx hbd ht hp h⟩
+
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
 
-/-- **At a side `L` the pass does not bypass, `q` has a kid after, or `X` is still `L`'s one kept predecessor after**,
-with a kept path after, and kept-dominates `q` after (meet mode `one = true`). -/
+/-- **At a side `L` whose chain end `M` the pass keeps, `q` has a kid after, or `X` is `M`'s one kept predecessor
+after**, with a kept path after, kept-dominating `q` after, and `M ≠ 0` dominates `q` after (meet mode `one = true`;
+track O50p: generalized from `M = L`, a side the pass does not bypass).  `M` is no relay and no relay of `L`'s chain
+`lL` is reachable after: `M` dominates `q` (`sskChain_dom`), so after too (`mid_dom`), `L` dominates `M`
+(`kc_dom_chain`), and every kept after-edge into `M` lifts (`MidKey`) to a kept segment from `X` or from the chain
+(`relay_seg_pred`). -/
 theorem mid_kid_pred (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {ex : Nat → Nat → Prop}
     {cp ge : Bool} (hkey : MidKey bl bl' ex (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
-    {q s v L X : Nat} {bX : Blob} (hdom : Dom bl L q) (hO : OnlyPred bl ex L X) (hRX : Reach bl X)
-    (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) (hLb : ¬ SskByp bl L)
+    {q s v L X M : Nat} {lL : List Nat} {bX : Blob} (hdom : Dom bl L q) (hO : OnlyPred bl ex L X)
+    (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin)
+    (hlL : SskChain bl L lL M) (hMb : ¬ SskByp bl M) (hun : ∀ y ∈ lL, ¬ Reach bl' y)
     (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) :
     KidAt bl' (ExU bl' true cp ge) true false cp q ∨
-      ((∃ π, BPath bl' (X :: π) ∧ KeptPath (ExU bl' true cp ge) (X :: π)) ∧ KeptDom bl' (ExU bl' true cp ge) X q) := by
-  have hd' : Dom bl' L q := mid_dom hM hdom hLb
-  by_cases hdL : KidAt bl' (ExU bl' true cp ge) true false cp L
-  · exact Or.inl (kidAt_dom hdL (dom_kept hd'))
-  have hXh : ∀ bX' t, HoonMap.get bl X = some bX' → bX'.fin ≠ Termin.hop t := by
-    intro bX' t hb' e
-    rw [hbX] at hb'
-    cases hb'
+      ((∃ π, BPath bl' (X :: π) ∧ KeptPath (ExU bl' true cp ge) (X :: π)) ∧ KeptDom bl' (ExU bl' true cp ge) X q ∧
+        Dom bl' M q ∧ OnlyPred bl' (ExU bl' true cp ge) M X ∧ M ≠ 0) := by
+  have ⟨ρ, hρ⟩ := hA
+  obtain ⟨π, hπ, hk⟩ := hq
+  have hRq' : Reach bl' q := ssk_bpath_reach hπ q List.mem_cons_self
+  have hRq : Reach bl q := ssk_mid_reach hM hRq'
+  have hdM : Dom bl M q := sskChain_dom hlL (fun h => hun q h hRq') hdom
+  have hdM' : Dom bl' M q := mid_dom hM hdM hMb
+  have hLM : Dom bl L M := kc_dom_chain hρ hRq hdom hdM (sskChain_rank hρ hlL).1
+  by_cases hdK : KidAt bl' (ExU bl' true cp ge) true false cp M
+  · exact Or.inl (kidAt_dom hdK (dom_kept hdM'))
+  have hXh : ∀ bX0 t, HoonMap.get bl X = some bX0 → bX0.fin ≠ Termin.hop t := by
+    intro bX0 t hb0 e
+    rw [hbX] at hb0
+    cases hb0
     rw [e] at hT
     simp [TestSide] at hT
-  have hO' := mid_onlyPred hM hkey (fun P Y hR hn => exU_of_noKept ha hR hn) hO hXh hdL
-  have hL0 : L ≠ 0 := by
-    obtain ⟨ρ, hρ⟩ := hA
+  have hO' : OnlyPred bl' (ExU bl' true cp ge) M X := by
+    intro p b' j' hRp hb hj he hn
+    have hk' : ∃ π, BPath bl' (p :: π) ∧ KeptPath (ExU bl' true cp ge) (p :: π) :=
+      Classical.byContradiction fun h' => hn (exU_of_noKept ha hRp h')
+    obtain ⟨bP, j, l, hbP, hj0, hl, hkl⟩ := hkey p b' j' hk' hb hj (he ▸ hn) (he ▸ hdK)
+    rw [he] at hl hkl
+    rcases relay_seg_pred hA hlL hLM hO hXh (ssk_mid_reach hM hRp) hbP hj0 rfl hl hkl List.mem_cons_self with
+      e | hpL
+    · exact e
+    · exact absurd hRp (hun p hpL)
+  have hM0 : M ≠ 0 := by
     obtain ⟨⟨jL, hjL, heL⟩, -⟩ := kg_side_jmp hT
-    exact kc_ne_zero hρ hRX hbX hjL heL
-  obtain ⟨π, hπ, hk⟩ := hq
-  obtain ⟨p, b', j', hkp, hb', hj', he', hn'⟩ := keptPath_into hπ hk L (hd' π hπ) hL0
-  obtain ⟨π', hπ', hk'⟩ := hkp
+    have hL0 : L ≠ 0 := kc_ne_zero hρ hRX hbX hjL heL
+    intro e
+    subst e
+    exact hL0 (List.mem_singleton.mp (hLM [] BPath.start))
+  obtain ⟨p, b', j', ⟨π', hπ', hk'⟩, hb', hj', he', hn'⟩ := keptPath_into hπ hk M (hdM' π hπ) hM0
   have hRp : Reach bl' p := ssk_bpath_reach hπ' p List.mem_cons_self
   have e := hO' p b' j' hRp hb' hj' he' hn'
   subst e
-  exact Or.inr ⟨⟨π', hπ', hk'⟩, keptDom_trans (keptDom_of_only hO' hL0) (dom_kept hd')⟩
+  exact Or.inr ⟨⟨π', hπ', hk'⟩, keptDom_trans (keptDom_of_only hO' hM0) (dom_kept hdM'), hdM', hO', hM0⟩
+
+/-- **`Behind` through the pass at a bypassed side** (track O50p; O50o 7.2): at a relay `L` on the side `s = v` of
+`X`'s test, the pass rewrites `X`'s jump to the end `M` of `L`'s chain `lL` (`mid_test`).  When `M` is no relay and
+no relay of `lL` is reachable after: if `M` is `X`'s side after, `q` lies behind it after or has a kid after
+(`mid_kid_pred`); if `X`'s other side is joined to `M` too, its chain passes `L` (`sskChain_into`; it cannot start in
+`L`'s chain, `X` is no relay), the JOINED case of `mid_behind`.  Otherwise the rewritten side is returned. -/
+theorem mid_relay_side (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool} {m : Nat}
+    (hkey : MidKey bl bl' (ExN bl true cp ge m) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
+    {q s v L X : Nat} {bX : Blob} (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π))
+    (hdom : Dom bl L q) (hO : OnlyPred bl (ExN bl true cp ge m) L X) (hRX : Reach bl X)
+    (hbX : HoonMap.get bl X = some bX) (hT : TestSide false s v L bX.fin) :
+    MidRes bl bl' cp ge m q s v ∨ (∃ bX' M lL, HoonMap.get bl' X = some bX' ∧ SskChain bl L lL M ∧
+      (TestSide false s v M bX'.fin ∨ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo M) ∧
+      (SskByp bl M ∨ ∃ y ∈ lL, Reach bl' y)) ∨
+    ∃ M lL, SskChain bl L lL M ∧ ¬ SskByp bl M ∧ (∀ y ∈ lL, ¬ Reach bl' y) ∧
+      ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L := by
+  obtain ⟨f', hf, hbX'⟩ := (hM X).2 bX hbX
+  obtain ⟨M, lL, hlL, hT'⟩ := mid_test hf hT
+  by_cases hMb : SskByp bl M
+  · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inl hMb⟩)
+  by_cases hun : ∀ y ∈ lL, ¬ Reach bl' y
+  rotate_left
+  · exact Or.inr (Or.inl ⟨_, M, lL, hbX', hlL, hT', Or.inr (Classical.byContradiction fun h =>
+      hun fun y hy hr => h ⟨y, hy, hr⟩)⟩)
+  rcases hT' with hTM | ⟨jo, hjo, hne, lo, hlo⟩
+  · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hlL hMb hun hq with h | ⟨⟨π, hπ, -⟩, -, hdM', hO', -⟩
+    · exact Or.inl (Or.inr (Or.inl h))
+    · exact Or.inl (Or.inl (Src.behind ⟨M, X, { bX with fin := f' }, hdM', hO',
+        ssk_bpath_reach hπ X List.mem_cons_self, hbX', hTM⟩))
+  · have ⟨ρ, hρ⟩ := hA
+    obtain ⟨π, hπ, -⟩ := hq
+    have hRq' : Reach bl' q := ssk_bpath_reach hπ q List.mem_cons_self
+    have hdM : Dom bl M q := sskChain_dom hlL (fun h => hun q h hRq') hdom
+    have hLM : Dom bl L M := kc_dom_chain hρ (ssk_mid_reach hM hRq') hdom hdM (sskChain_rank hρ hlL).1
+    rcases sskChain_into hA hlL hLM hlo List.mem_cons_self (Reach.jump hRX hbX hjo) with hin | ⟨lo1, hlo1⟩
+    · exfalso
+      obtain ⟨bx, t, hx, -, ht, -⟩ :=
+        ssk_chain_byp hlL X (sskChain_pred_mem hA hlL hLM _ hin hne X bX jo hRX hbX hjo rfl)
+      rw [hbX] at hx
+      cases hx
+      rw [ht] at hT
+      simp [TestSide] at hT
+    · exact Or.inr (Or.inr ⟨M, lL, hlL, hMb, hun, jo, hjo, hne, lo1, hlo1⟩)
 
 /-- **`Behind` through the pass, with its JOINED case resolved** (track O50l): at level `j`, given the transport at
 the blocks above `q` one level lower (`ihX`) and the kid transport one level lower (`hKT`): the side `L` bypassable
@@ -265,11 +405,19 @@ theorem mid_behind_res (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     (h : Behind bl (ExN bl true cp ge j) q s v)
     (hq : ∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) : MidRes bl bl' cp ge j q s v := by
   obtain ⟨L, X, bX, hdom, hO, hRX, hbX, hT⟩ := h
-  by_cases hLb : SskByp bl L
-  · exact hB.1 q s v L X bX hq hdom hO hRX hbX hT hLb
-  rcases mid_behind hM hA ha hkey hdom hO hRX hbX hT hLb hq with h | h | ⟨jo, hjo, hne, lo, hlo⟩
-  · exact Or.inl (Src.behind h)
-  · exact Or.inr (Or.inl h)
+  have hside : MidRes bl bl' cp ge j q s v ∨ ∃ M lL, SskChain bl L lL M ∧ ¬ SskByp bl M ∧
+      (∀ y ∈ lL, ¬ Reach bl' y) ∧ ∃ jo ∈ getJmps bX.fin, jo.there ≠ L ∧ ∃ lo, SskChain bl jo.there lo L := by
+    by_cases hLb : SskByp bl L
+    · rcases mid_relay_side hM hA ha hkey hq hdom hO hRX hbX hT with h | ⟨bX', M, lL, hb', hlL, hT', hn⟩ | h
+      · exact Or.inl h
+      · exact Or.inl (hB.1 q s v L X bX bX' M lL hq hdom hO hRX hbX hT hLb hb' hlL hT' hn)
+      · exact Or.inr h
+    rcases mid_behind hM hA ha hkey hdom hO hRX hbX hT hLb hq with h | h | ⟨jo, hjo, hne, lo, hlo⟩
+    · exact Or.inl (Or.inl (Src.behind h))
+    · exact Or.inl (Or.inr (Or.inl h))
+    · exact Or.inr ⟨L, [], SskChain.refl L, hLb, fun _ h => absurd h List.not_mem_nil, jo, hjo, hne, lo, hlo⟩
+  rcases hside with h | ⟨M, lL, hlL, hMb, hun, jo, hjo, hne, lo, hlo⟩
+  · exact h
   cases j with
   | zero => exact (joined_zero hO hRX hbX hT hjo hne hlo).elim
   | succ k =>
@@ -282,15 +430,13 @@ theorem mid_behind_res (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
       rw [heL] at h2
       omega
     rcases joined_side hcp hO hRX hbX hT hjo hne hlo with hk | hs | h3 | h4
-    · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hLb hq with hq' | ⟨hkX, hXq⟩
+    · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hlL hMb hun hq with hq' | ⟨hkX, hXq, -, -, -⟩
       · exact Or.inr (Or.inl hq')
       · exact Or.inr (Or.inl (kidAt_dom (hKT k (Nat.lt_succ_self k) X hkX hk) hXq))
-    · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hLb hq with hq' | ⟨hkX, hXq⟩
+    · rcases mid_kid_pred hM hA ha hkey hdom hO hRX hbX hT hlL hMb hun hq with hq' | ⟨hkX, hXq, hdM', hO', hM0⟩
       · exact Or.inr (Or.inl hq')
       rcases ihX k (Nat.lt_succ_self k) X hRX hlt hs hkX with hX | hX | hX
-      · rcases mid_behind_meet hM hA ha hkey hdom hO hRX hbX hT hLb hq hX with h | h
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
+      · exact Or.inl (meet_of_only hM0 hdM' hO' hq hX)
       · exact Or.inr (Or.inl (kidAt_dom hX hXq))
       · exact Or.inr (Or.inr (midJoined_up (Nat.le_succ k) hX hKD))
     · exact Or.inr (Or.inr ⟨k, L, X, bX, s, jo, lo, Nat.le_refl _, MovReg.refl s, dom_kept hdom, hO, hRX, hbX, hT, hjo,
@@ -410,6 +556,11 @@ end mid
 #check @midJoined_mov
 #check @MidRes
 #check @MidSrcByp
+#check @sskChain_pred_mem
+#check @relay_seg_pred
+#check @mid_relay_side
+#check @sskChain_into
+#check @mid_kid_pred
 #check @MidSrcCopy
 #check @midJoined_up
 #check @joined_zero
