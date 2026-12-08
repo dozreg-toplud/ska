@@ -1890,6 +1890,16 @@ Hoon), each by an executed count.**
   `req` has a defining block (346 unary, 512 `enumC`, 897 n-ary runs); `softV ⊆ softX Rq s` FAILS at the `Rq := fun _ =>
   []` every DI product uses (0 + 58 + 12 + 8 + 198 n-ary runs): the DI product must run at an `Rq` holding the soft calls'
   `req` registers.  Non-breaking.  Axioms [propext, Classical.choice, Quot.sound].
+- `DFG`'s `fork`: THE ROOT STEP AND ONE ISLAND (track O51o, 2026-12-09, continuation of O51n,
+  `reports-2026-12-09/track-O51o.md`; 5312a6f6 .. 3cdf953d).  `dfGS_forkSure` takes the kids as `mk x.2.i F Bd` under `hE`
+  (the kids' entries carry `laz`'s registers at its entry labels; `hn` gone; the field `hforkSure` its instance `F = Bd = []`
+  through `tw_entries_none hn`; at `F, Bd = laz.fork, laz.bond` it is `+fork`'s root step).  New `Ska/DFEndIsland.lean`:
+  `dfGS_island` keeps `DFG` and `DFSide` through one island's `+insert-hop` over a ghost stack `Gs -> Gs'` (the island's
+  shape `IslAt`; `liveK_isl_back` / `fwd` / `chain`, `rFrom_isl_fwd`, `softReg_*`, `softSese_isl`); its one premise beyond the
+  loop's state: the entry label no soft head nor soft `last` (run fact; O51n's 158/158).  Open for `fork`: the ghost form of
+  `+proxy` (`keysTo` filters keys: liveness over augmented blocks must depend on keys only by membership), the nested
+  `+fork-sure` at reserved labels (`SoftSese.grow` below `bo`), the `%brz` emit, the `forkLoop` / `forkForks` /
+  `forkBonds` induction (report 7: the ghost-stack design).  Axioms [propext, Classical.choice, Quot.sound].
 - `CondStepOpen` FALSE AS QUANTIFIED: THE `collapse` FIELD; `RunCondAt` OPEN AGAIN (track U13, 2026-12-09, continuation of
   U12, `reports-2026-12-09/track-U13.md`; 6cd78879).  EXECUTED at EVERY step (`checks/Ska/SectCountRun.lean` checks every
   step of `runS`; new guard `checks/Ska/SectCondFamStep.lean`, 29 s): with `rid` the run's own region head (as `RunCondAt`
