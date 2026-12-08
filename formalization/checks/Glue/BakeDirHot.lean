@@ -224,4 +224,80 @@ def hotS : List Nomm :=
 #guard (hotS.filter fun nm => !(dsCode nm).2.1).all fun nm => ((runDone cxEnv nm).map fun x =>
   (entries x.1.laz).any fun e => shellE e && !(HoonSet.toList e.2.sure.lok).isEmpty) == some true
 
+/-! ## Track B20: the top per label (the route of `DirFragHot`)
+
+The clause the proof takes (`Comp.coerceLazyL_spec`, `Comp.finishTopF_genB`): `+coerce-lazy` puts in
+front of each label's block one piece of ops per entry at that label (the last coerced first), each
+filling its own entry's sure need (a shell's piece checks the shell's looks), and the pieces' fills
+compose when the registers of the entries at one label are apart (`LabDisj`, which `RunOKGD` has).
+TESTED here: `LabDisj` at every hot nomm of the harness, and at every fourth (`hotS`, at `this` and
+at a pair) the jump at no label, the entries' registers distinct and below `re`, and the pieces: the
+coercion one entry at a time keeps each block's parameters and end, puts ops in front of its body,
+and leaves the blocks `coerceLazyL` leaves. -/
+
+/-- `LabDisj`: the entries at one label have pairwise apart registers. -/
+def labDisjB : List (Nat × Lazy LS) → Bool
+  | [] => true
+  | e :: rest => (rest.all fun e' => e.1 != e'.1 ||
+      (flattenNeed e.2.sure.ned).all fun r => !(flattenNeed e'.2.sure.ned).contains r) && labDisjB rest
+
+/-- The coercion one entry at a time: each step keeps the block's parameters and end and puts ops in
+front of its body; the pieces, with their labels. -/
+def stepAll (nedF : Need) : List (Nat × Lazy LS) → Comp.Gen FM → List (Nat × List Pole) →
+    Option (Comp.Gen FM × List (Nat × List Pole))
+  | [], g, acc => some (g, acc)
+  | (o, l) :: rest, g, acc =>
+    match coerceLazy (Map := FM) nedF o l.sure Cape.no g with
+    | none => none
+    | some ((), g') =>
+      match g.blocks.f o, g'.blocks.f o with
+      | some b, some b' =>
+        if b'.par == b.par && b'.fin == b.fin && b.body.isSuffixOf b'.body then
+          stepAll nedF rest g' (acc ++ [(o, b'.body.take (b'.body.length - b.body.length))])
+        else none
+      | _, _ => none
+
+/-- At a nomm: a label repeats; `LabDisj`; the jump at no label; every entry's registers distinct
+and below `re`; the pieces (the block at each label is its pieces, the last first, in front of the
+run's body, and the steps leave the blocks `coerceLazyL` leaves). -/
+def perCode (env : CallEnv) (ord : NeedOrd) (nm : Nomm) : Option (Bool × Bool × Bool × Bool × Bool) :=
+  match runDone env nm with
+  | none => none
+  | some (nex, g1) =>
+    let es := entries nex.laz
+    let ls := es.map Prod.fst
+    let regsOK := es.all fun e => (flattenNeed e.2.sure.ned).all (· < g1.re) && nd (flattenNeed e.2.sure.ned)
+    match needOrdAllocRegs ord g1 with
+    | none => none
+    | some (nedF, g2) =>
+      let all := (nex.th.there, nex.laz) :: es
+      let pc := match stepAll nedF all g2 [], coerceLazyL (Map := FM) nedF Cape.no nex.th.there nex.laz g2 with
+        | some (gS, ps), some ((), gL) =>
+          gS.blocks.ks.eraseDups.length == gL.blocks.ks.eraseDups.length &&
+          (gL.blocks.ks.all fun k => gS.blocks.f k == gL.blocks.f k) &&
+          (all.map Prod.fst).eraseDups.all fun o =>
+            match g2.blocks.f o, gL.blocks.f o with
+            | some b, some b' => b'.body == ((ps.filter (·.1 == o)).reverse.map Prod.snd).flatten ++ b.body
+            | _, _ => false
+        | _, _ => false
+      some (!nd ls, labDisjB es, !ls.contains nex.th.there, regsOK, pc)
+
+def hotAll : List Nomm := HC.filter fun nm => !Comp.sixCold cxEnv nm
+
+def cnt5 (r : List (Option (Bool × Bool × Bool × Bool × Bool))) : List Nat :=
+  [(r.filter (·.isSome)).length, (r.filter fun x => x.map (·.1) == some true).length,
+   (r.filter fun x => x.map (·.2.1) == some true).length, (r.filter fun x => x.map (·.2.2.1) == some true).length,
+   (r.filter fun x => x.map (·.2.2.2.1) == some true).length, (r.filter fun x => x.map (·.2.2.2.2) == some true).length]
+
+-- the witness: labels `[3, 3, 4, 4]`, all clauses hold
+#guard perCode cxEnvT NeedOrd.this wit = some (true, true, true, true, true)
+-- `hotS` at `this` and at a pair: run, repeat (5,371), `LabDisj`, jump, registers, pieces: all 5,388
+#guard (cnt5 (hotS.map (perCode cxEnv NeedOrd.this)), cnt5 (hotS.map (perCode cxEnv (NeedOrd.pair NeedOrd.this NeedOrd.this)))) =
+  ([5388, 5371, 5388, 5388, 5388, 5388], [5388, 5371, 5388, 5388, 5388, 5388])
+-- every hot nomm: 21,486 of 21,549 repeat a label, `LabDisj` at all
+#guard let r := hotAll.map fun nm => (runDone cxEnv nm).map fun x =>
+    (!nd ((entries x.1.laz).map Prod.fst), labDisjB (entries x.1.laz))
+  (hotAll.length, (r.filter fun x => x.map (·.1) == some true).length, (r.filter fun x => x.map (·.2) == some true).length) =
+  (21549, 21486, 21549)
+
 end Formalization.SkaModel.SccLoop.BakeDirHot
