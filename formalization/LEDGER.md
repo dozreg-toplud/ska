@@ -1879,6 +1879,16 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE HINT SWITCH `Hh` AND THE NOMM CLASS `Cn` (non-breaking); `HeadHop` EXECUTED (track C9u, 2026-12-09, continuation
+  of C9t, `reports-2026-12-09/track-C9u.md`; 17a3efcc .. 21e652e5).  `KUBinI`, `KUStepsG`, `KUStepsGS` take `Hh` (default
+  `true`); the blocks of `tail`, `hop`, `hopJoin`, `tailBond` satisfy `BlobOk Hh` (at `true` just `b.par = []`); `same` /
+  `sameS` use `NCRh Hh` (at `true` `NCR`); `kurs_runCn` runs over a nomm class with `CnOK Cn Hh` (`kurs_run` its one-line
+  instance, kept for its 17 callers); `cnOK_noHint` (S3's class: `SoftNoTr` at `Hh := false`, `Nw := true`, `I := NoTr ∧
+  kin ≠ 2`, report 7.1); `ncrh_doneBlocks`.  FINDING: C9t's design missed `hopJoin` (any body) and `NCR`'s `+add-ops` of any
+  ops: both restricted.  Every instance and `kurs_run` caller unchanged.  EXECUTED: O51j's `HeadHop` with `HeadNext` after
+  every hooked step of `SoftStStepCheck` (new guard `allH 300`): 0 failures over 483 records; carrying it in Lean waits
+  for a base with O51j (design report 7.3).  U9's branch-1 export not taken (it touches U9's `diSectCond_at` line;
+  recipe report 7.4).  Axioms [propext, Classical.choice, Quot.sound].
 - ONE WALK FOR `+split` AND `+into`; `DirFragDone` MAPPED (track B21, 2026-12-09, continuation of B20,
   `reports-2026-12-09/track-B21.md`; ec2cb4d6 .. 2aa538fa).  New `Ska/CompGenWalk.lean`: `walkLoop` (`splitLoop`, `intoLoopL`
   equal to it), `walkLoop_okD` (the per-label spec once for any step; `splitLoop_okD`, `splitL_okD` its instances); `SplitP`
