@@ -533,7 +533,7 @@ theorem condFam_softBondAt {sur : Sure S} {th : Jmp} {region : List Nat} {R : Li
         simp only [getJmps, List.mem_singleton] at hj; subst hj
         exact hc.jf _ (List.mem_cons_self ..) _ (List.mem_singleton_self _))
       rfl (hn0 o) (fun h j hj => by simpa [goalJmps] using hj)
-      (fun h z r hw => by
+      (fun h z r hw => Or.imp_right Or.inl <| by
         obtain ⟨l', hl', hw'⟩ := tw_elEs_next.mp hw
         clear hw
         rcases List.mem_cons.mp hl' with rfl | hl'

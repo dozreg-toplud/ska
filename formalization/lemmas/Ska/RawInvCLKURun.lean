@@ -572,6 +572,10 @@ label (the blocks `+forl` and `doneBlocks` return). -/
 def TailJ (G : CGoalL S) (b : Blob) (g : Comp.Gen Map) : Prop :=
   ∀ j ∈ getJmps b.fin, j ∈ goalJmps G ∨ LabNil j.there g
 
+/-- **`tail`'s premise at a goal with no register** (track CU5): nothing to define. -/
+theorem tailDefs_nil {G : CGoalL S} {b : Blob} {c : Bool} (hg : c = true → sarG G = []) :
+    c = true → ∀ q ∈ sarG G, q ∈ blockDefs b := fun h q hq => by rw [hg h] at hq; cases hq
+
 /-- **The registers of the trees `tail` puts on the stack** (track C9e): the new goal's and the new
 riders'. -/
 def tailRegs (sur : Sure S) (rs : List (Sure S)) : List Nat := flattenNeed sur.ned ++ rs.flatMap fun t => flattenNeed t.ned
@@ -1433,11 +1437,15 @@ is `BlobOk Hh` (at `false` also no trace-hint op).  Track C9y: the stack-tie swi
 the bundle serves: no field reads it; it fixes the form of the sub-run hypotheses of the lemmas that take the bundle
 (`kum_bin`, `kur_bin`, the case lemmas: `KRT Sm`, the old form at `false`), so a caller at the default (the constant
 families, the whole-subject run) passes its sub-runs as before.  Track C15: the per-block class `Ok` (default `none`): `tail`'s pre also asks
-it of the block's body (`OkSel`). -/
+it of the block's body (`OkSel`).  Track CU5: the switch `Tn` (default `false`: the old statement; `KUStepsG` passes
+its `Cs`): at `true`, `tail` is asked only at a block that DEFINES every register of the old top goal's tree (the step
+drops that tree: with no such premise the field is false at a family that reads every tree of the stack; every call
+site at a `%next` goal has it, the others are at `%pick` / `%done`). -/
 structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] {σ : Type}
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
     (Jx : Jmp → Prop := fun _ => True) (Hh : Bool := true) (Sm : Bool := false)
-    (Op : Option (Pole → Prop) := Option.none) (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none) : Prop where
+    (Op : Option (Pole → Prop) := Option.none) (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none)
+    (Tn : Bool := false) : Prop where
   past : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), Jx nex.th →
     KeepI π (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastL cod nex nom region)) noD
@@ -1447,13 +1455,14 @@ structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonM
       (sarR first.laz ++ sarR second) (lf (copyL first second)) noD (fun _ => []) (fun x => I ((x.goal, R, γ) :: Gs))
   tail : ∀ (b : Blob) (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (ri : List Nat), BlobOk Hh b Option.none Op → (∀ j ∈ getJmps b.fin, Jx j) →
+    (Tn = true → ∀ q ∈ sarG G, q ∈ blockDefs b) →
     KeepI π (I ((G, R, γ) :: Gs)) (fun s => OkSel Ok (π s) b.body (TailJ G b (π s) ∧ TailR sur rs ri (π s))) ri (lf (emit b : CM Map Nat)) noD
       (fun _ => [])
       (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs))
 
 theorem kuBinI_true {Γ σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
-    {Jx : Jmp → Prop} : KUBinI (Γ := Γ) S Map π lf (fun _ _ => True) Jx :=
-  ⟨fun _ _ _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ _ _ _ _ => keepI_true⟩
+    {Jx : Jmp → Prop} (Tn : Bool := false) : KUBinI (Γ := Γ) S Map π lf (fun _ _ => True) Jx (Tn := Tn) :=
+  ⟨fun _ _ _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ => keepI_true, fun _ _ _ _ _ _ _ _ _ _ _ => keepI_true⟩
 
 /-- **The jump of `+past`'s result** is its input's or a fresh `jmp0` (track O42). -/
 theorem pastL_jx {Jx : Jmp → Prop} (hj0 : ∀ o, Jx (jmp0 o)) {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm}
@@ -1475,7 +1484,7 @@ variable {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type
 
 /-- `+past` on the top goal, with its count (track G1b: over the stack; `R Gs` default to none, for a
 constant family). -/
-theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} (Kb : KUBinI S Map π lf I Jx Hh Sm Op)
+theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn))
     (hl : KULift π lf D X) (St : KUSteps S Map D) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool) (nex : NextL S)
     (nom : Nomm) (region : List Nat) (hj : Jx nex.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastL cod nex nom region))
@@ -1484,7 +1493,7 @@ theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {J
     (keepI_ofNoD (Kb.past cod nex nom region R γ Gs hj))
 
 /-- `+copy` of the first rider into the result on top, with its count (track G1b: over the stack). -/
-theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} (Kb : KUBinI S Map π lf I Jx Hh Sm Op)
+theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn))
     (hl : KULift π lf D X) (St : KUSteps S Map D) (first : NextL S) (second : Lazy S) (hj : Jx first.th)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (I ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz (π s) ∧ LL second (π s))
@@ -1494,15 +1503,16 @@ theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {J
 
 /-- A block then a goal at it on top (`tail`), with the count of the block (track G1c; C9e: the new trees'
 registers counted in `ri`, the block's jumps `TailJ` from `P`). -/
-theorem KUBinI.tailK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} (Kb : KUBinI S Map π lf I Jx Hh Sm Op)
+theorem KUBinI.tailK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn))
     (hl : KULift π lf D X) {P : σ → Prop} {ri ro : List Nat} {b : Blob}
     (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
     (sur : Nat → Sure S) (rs : Nat → List (Sure S)) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-    (hb : BlobOk Hh b Option.none Op) (hj : ∀ j ∈ getJmps b.fin, Jx j) (hP : ∀ s, P s → TailJ G b (π s) ∧ TailR sur rs ri (π s)) :
+    (hb : BlobOk Hh b Option.none Op) (hj : ∀ j ∈ getJmps b.fin, Jx j) (hP : ∀ s, P s → TailJ G b (π s) ∧ TailR sur rs ri (π s))
+    (hd : Tn = true → ∀ q ∈ sarG G, q ∈ blockDefs b := by exact fun _ _ hq => nomatch hq) :
     kurT π (I ((G, R, γ) :: Gs)) P ri (lf (emit b : CM Map Nat)) (fun _ _ => True) (fun _ => ro) D X
       (fun o => I ((CGoalL.next (ofSure (sur o)) (jmp0 o), (rs o).map ofSure ++ R, γ) :: Gs)) :=
   kur_conseq (kur_addI (kur_conseq (hl hE) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
-    (fun _ _ => Nat.le_refl _)) (keepI_ofNoD (Kb.tail b sur rs G R γ Gs ri hb hj))) hP
+    (fun _ _ => Nat.le_refl _)) (keepI_ofNoD (Kb.tail b sur rs G R γ Gs ri hb hj hd))) hP
     (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
 
 end Bin
@@ -1548,7 +1558,7 @@ first rider of its result; `+past` on the top; `swap` makes `lp` the goal at the
 result's tree its rider; `p` runs; `+copy` merges the rider. -/
 theorem kum_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (St : KUSteps S Map D) {I : List (GEl S Γ) → σ → Prop}
-    {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} (Fg : GFam I Fr Fl Tp) (Kb : KUBinI S Map π lf I Jx Hh Sm Op) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
+    {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} {Tn : Bool} (Fg : GFam I Fr Fl Tp) (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn)) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
     (p : Nomm) (hp : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx Xq)) (hpa : RunJ Jx rp)
     {I0 : σ → Prop} {P : σ → Prop}
@@ -1581,7 +1591,7 @@ theorem kum_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → 
 theorem kur_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} (hl : KULift π lf D X) (St : KUSteps S Map D)
     {I : List (GEl S Γ) → σ → Prop} {Jx : Jmp → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} (Fg : GFam I Fr Fl Tp)
-    {Hh Sm : Bool} {Op : Option (Pole → Prop)} (Kb : KUBinI S Map π lf I Jx Hh Sm Op) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
+    {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn)) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} {γ : Γ} {Gs : List (GEl S Γ)}
     (p : Nomm) (hp : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx X))
     (hq : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rq (addD D F) Jx X))
@@ -1877,6 +1887,7 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @kur_ride
 #check @kur_rideA
 #check @kur_past
+#check @tailDefs_nil
 #check @TpOn.of
 #check @TpOn.imp
 #check @kur_pinI

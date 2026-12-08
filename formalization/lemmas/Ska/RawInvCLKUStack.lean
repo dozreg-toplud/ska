@@ -52,7 +52,7 @@ theorem gFam_nonEmpty {Γ : Type} : GFam (S := S) (Γ := Γ) (NonEmptyG (Map := 
 theorem kuStepsGS_nonEmpty {Γ : Type} : KUStepsGS (Γ := Γ) S Map (NonEmptyG (Map := Map)) where
   past _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   copy _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
-  tail _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
+  tail _ _ _ _ _ _ _ _ _ _ _ := fun _ _ _ _ _ _ _ => List.cons_ne_nil _ _
   same _ := ⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩
   sameS _ := ⟨⟨fun _ _ => fun _ _ _ _ _ i _ => i, fun _ _ _ => fun _ _ _ _ _ i _ => i⟩, fun _ _ _ _ _ _ _ i _ => i,
     fun _ _ _ _ _ i => i, fun _ _ _ _ _ _ _ _ i => i, softPot_nil⟩
@@ -133,7 +133,7 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
     {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Ns : Bool} {C : ∀ α : Type, CM Map α → Prop}
     {Pd : Option (Γ → Nat → Γ)} {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)}
-    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool}
+    {Pm : Option (Γ → Γ)} {Tp : Option (Γ → Prop)} {Fk : Bool} {Oh : Option (Γ → List Nat → Γ)}
     (hsame : ∀ Gs, KUStepsIS S Map (DI Gs) Rq C False Nw)
     (hforl : ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S)
       (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th → (∀ q y n, getJmps (tst q y n) = [y, n]) →
@@ -286,11 +286,22 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
       (fun o => DI ((CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 o), R, γ) :: Gs)))) := by exact trivial)
     (hpark : ∀ {G : CGoalL S} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} (s : GenSf Map),
       (∀ laz th, G ≠ CGoalL.next laz th) → DI ((G, R, γ) :: Gs) s →
-      TpOn Tp (DI ((G, [], γ) :: (G, [], γ) :: (G, R, pmG Pm γ) :: Gs) s) := by exact fun _ _ _ => trivial) :
-    KUStepsGS S Map DI Rq Ck True Rk Nw true Pd Sm Op Hg (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) where
+      TpOn Tp (DI ((G, [], γ) :: (G, [], γ) :: (G, R, pmG Pm γ) :: Gs) s) := by exact fun _ _ _ => trivial)
+    (hohRe : OhOn Oh (∀ (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (toke : Nat)
+      (s' : GenSf Map), liftS (re : CM Map Nat) s = some (toke, s') → DI ((G, R, γ) :: Gs) s →
+      DI ((G, R, ohG Oh γ [toke]) :: Gs) s') := by exact trivial)
+    (hohNeed : OhOn Oh (∀ (bNed : NeedOrd) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map)
+      (subNed : Need) (s' : GenSf Map), liftS (needOrdAllocRegs bNed : CM Map Need) s = some (subNed, s') →
+      DI ((G, R, γ) :: Gs) s → DI ((G, R, ohG Oh γ (flattenNeed subNed)) :: Gs) s') := by exact trivial)
+    (hepilO : OhOn Oh (∀ (op : Pole) (l : List Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ)
+      (Gs : List (GEl S Γ)), HintEpil op → NoA th → aliasDst op = none → (∀ z, OpsRF [op] z → z ∈ l) →
+      ∀ (s : GenSf Map) (o : Nat) (s' : GenSf Map), liftS (emit ⟨[], [op], Termin.hop th⟩ : CM Map Nat) s = some (o, s') →
+      DI ((CGoalL.next laz th, R, ohG Oh γ l) :: Gs) s →
+      DI ((CGoalL.next laz (jmp0 o), R, hgG Hg γ op) :: Gs) s') := by exact trivial) :
+    KUStepsGS S Map DI Rq Ck True Rk Nw true Pd Sm Op Hg (Ns := Ns) (Pm := Pm) (Tp := Tp) (Fk := Fk) (Oh := Oh) where
   past cod nex nom region R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hpast cod nex nom region R γ Gs hj s x s' p e i gx
   copy first second R γ Gs hj := keepI_ofGXl fun s x s' p e i gx => hcopy first second R γ Gs hj s x s' p e i gx
-  tail b sur rs G R γ Gs ri hb hj := keepI_ofGXl fun s x s' p e i gx =>
+  tail b sur rs G R γ Gs ri hb hj _ := keepI_ofGXl fun s x s' p e i gx =>
     htail b sur rs G R γ Gs hb hj s x s' p.1 (fun o q hq => (p.2 o q hq).elim (gx.2 q) id) e i
   same Gs := ((hsame Gs).weak hC id).toKUStepsI
   sameS Gs := (hsame Gs).weak hC id
@@ -338,6 +349,9 @@ theorem kuStepsGS_of {Γ : Type} {DI : List (GEl S Γ) → GenSf Map → Prop} {
   rst {g R γ Gs} s i := hrst g R γ Gs s i
   ckAny := hck
   epil := hepil
+  ohRe := hohRe
+  ohNeed := hohNeed
+  epilO := hepilO.imp fun h op l laz th R γ Gs he hn ha hrd s x s' _ e i _ => h op l laz th R γ Gs he hn ha hrd s x s' e i
   prol := hprol
   prolBond := hprolBond
   brn := hbrn

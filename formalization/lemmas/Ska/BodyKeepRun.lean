@@ -573,7 +573,7 @@ theorem kuStepsGS_bodyFam :
     rcases hq with hq | hq
     · exact Or.inl (L.2 q hq)
     · exact Or.inl (h.top q (List.mem_append_right _ (List.mem_append_right _ hq)))
-  tail b sur rs G R γ Gs ri hb hj := bodyFam_tail b sur rs G R γ Gs hb hj
+  tail b sur rs G R γ Gs ri hb hj _ := bodyFam_tail b sur rs G R γ Gs hb hj
   same Gs := (kuStepsIS_bodyFam Gs).toKUStepsI
   sameS := kuStepsIS_bodyFam
   forl r o reg tst rs laz th R γ Gs ri hn ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
