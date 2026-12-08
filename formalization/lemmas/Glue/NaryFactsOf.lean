@@ -13,8 +13,9 @@ It is a premise of `direParts_of` (`hD`'s `leaves.naryCls`) and, through `refOpt
 `hO` (report `track-MAP1.md`, section 1.6).  No theorem gave it.  Each of the four has a route theorem
 that asks NAMED RUN FACTS: here they are glued, every premise stated as the route theorem asks it.
 
-* `RunGlobals`: the run facts with no finish in them: `RunCondAt` (U / C11), `DISectCount CondCk`
-  (C13), `DMOAsk (AndI DI SoftSt)` (EXECUTED, C9t), `MidKeeps (RobustKids N)` (O50).
+* `RunGlobals`: the run facts with no finish in them: `RunCondAt` (U / C11),
+  `DMOAsk (AndI DI SoftSt)` (EXECUTED, C9t), `MidKeeps (RobustKids N)` (O50); track CU7: no count
+  at `+sect` (`DISectCount`, then `DISectDefs`: a theorem).
 * `FinCtx env snd nm ord less`: the context of the run at one soft finish, `RunPre`, `SoftCases`,
   `CovNode` (the three premises of `softCntSt_of`, which `downPar_finishLFCS2_treap` shares); NOT a
   run fact: at `finT` a theorem (track L3, `naryCtx_finT`, `Glue/FinEnv.lean`).  `NaryCtx F W`: it at
@@ -39,13 +40,13 @@ namespace Glue
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The run facts with no finish in them** (named premises; global): the cond fact of the run at
-every sub-run (`RunCondAt`, I; under `CondStepOpen`, lines U and C11), the count at `+sect`
-(`DISectDefs CondCk`, I, executed by C14 at every `+sect`; C13 replaced `DISectCount` by it in
-`downPar_finishLFCS2_treap`), the state facts of the mean run's product (`DMOAsk`, STATE; EXECUTED,
-C9t), and the one per-pass fact of the optimizer's loop (`MidKeeps`, SIM; O50). -/
+every sub-run (`RunCondAt`, I; under `CondStepOpen`, lines U and C11), the state facts of the mean
+run's product (`DMOAsk`, STATE; EXECUTED, C9t), and the one per-pass fact of the optimizer's loop
+(`MidKeeps`, SIM; O50).  Track CU7: the field `cnt` (the definitions at `+sect`, `DISectDefs CondCk`,
+which C13 put in place of the count `DISectCount`) is GONE: a theorem of the run's count above the
+floor of the definitions (`Raw.sectCnt_at`) and of `MI`'s source clause in the product `DMO`. -/
 structure RunGlobals : Prop where
   rc : Raw.RunCondAt (S := CSet) (Map := TreapMap mugF)
-  cnt : Raw.DISectDefs (S := CSet) (Map := TreapMap mugF) (Raw.CondCk (S := CSet))
   ask : Raw.DMOAsk (S := CSet) (Map := TreapMap mugF) (Γ := Comp.Gen (TreapMap mugF) × Comp.CGoalL CSet)
     (Raw.AndI Raw.DI Raw.SoftSt)
   mid : ∀ fuel N, MidKeeps (TreapMap mugF) fuel (RobustKids N)
@@ -99,8 +100,8 @@ theorem finFacts_of_run (G : RunGlobals) {env : Comp.CallEnv} {snd : Nomm → Ne
       Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks := by
   have hC := Raw.softCntSt_of hX.pre hX.cases hX.cov
   have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hC (Raw.softEntEnd_of hX.pre hX.cases hX.cov) hB h
-  have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.cnt G.ask
-    (Raw.finNodeAsk_of (Raw.meanRunEnd_of G.rc (Raw.bodyKeepAt_runLCS2 (S := CSet) (Map := TreapMap mugF)) G.cnt G.ask)
+  have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.ask
+    (Raw.finNodeAsk_of (Raw.meanRunEnd_of G.rc (Raw.bodyKeepAt_runLCS2 (S := CSet) (Map := TreapMap mugF)) G.ask)
       hF.finQuiet) hB hF.argNoKey
   obtain ⟨ρ, hI⟩ := Raw.stInv_finishLFCS2_treap h
   exact ⟨hC, hD, hW, readsLoop_of_robust G.mid hI (totInv_finishLFCS2_treap h hC hB hD hW) hS.kids hS.rub⟩

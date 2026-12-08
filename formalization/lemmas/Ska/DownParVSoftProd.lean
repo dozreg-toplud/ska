@@ -13,7 +13,7 @@ from the run, `newFree_of_epilHist` (track C9q: by `runOK_runLCS2`, no `PLFresh`
 separate `+soft-bond` steps are not asked at `Nw = true`, `hrst` / `hck` at the cond ghost, and `+sect`'s `DI` half
 reads the soft clause off the product at the arm's start (`softAt_of`, `diSectCond_at`).  Track C9r: every
 `SoftSt` half is a lemma; C9p's premise `SoftStOpen` is gone.
-`runEndDPV_prod` is `RunEndDPV` from it, with no `DISoftAt`.
+`runEndDPV_prod` (track CU7: in `MeanRunEndOf.lean`, over the product `DMO`) is `RunEndDPV` from it, with no `DISoftAt`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -67,13 +67,24 @@ product at the arm's start (`softAt_of`) and the cond fact `diSectCond_at` (the 
 (`EpilHist`, `newFree_of_epilHist`; track C9q: no `PLFresh`).  Track C13: at the req potential `reqPot`
 (`softPot_req`) and the switch `Sm = true` (C9y 7.2 steps 2 and 3): `+sect`'s field receives the run's count of the
 stack below the arm, of the soft map's req registers and of the two branch trees, and `SectCnt` comes from that count
-and `DISectDefs` (`sectCnt_at`).  The count `DISectCount` is no longer asked. -/
+(`sectCnt_at`).  The count `DISectCount` is no longer asked.  Track CU7: at the floor `Dl = some (keyDK
+fun _ => false)` (the run of `fam_runEnd` counts at `keyDK`): `+sect`'s field receives a measure above the definitions
+and the keys of `cond` (`hfl`), and its history the potential over them at both branch starts (`SectBD`).  Track CU7:
+the definitions at `+sect` (`DISectDefs`, C13's premise `hdf`) are NO LONGER ASKED: the stack tie is above the floor
+(CALC-TIE), so the field's count is the potential over the definitions of the stack below the arm, the req registers
+and the two branch results, and the definitions unique, below `re` and at no virtual parameter are `du_of_gxd` of it
+(`sectCnt_at`); the clause the count cannot see (no req's source register among its own need's registers, `reqPot`
+drops the source) is asked in `+sect`'s pre (`Sq`), where the product `DMO` gives it from `MI.out`
+(`kuStepsGS_DMO`). -/
 theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
-    (hdf : DISectDefs (S := S) (Map := Map) Ck) (hrst : DIRst (S := S) (Map := Map) Ck)
+    (hrst : DIRst (S := S) (Map := Map) Ck)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
-    KUStepsGS S Map (AndI DI SoftSt) reqPot Ck True runLCS2 true (Sm := true) :=
+    KUStepsGS S Map (AndI DI SoftSt) reqPot Ck True runLCS2 true (Sm := true) (Dl := some (keyDK fun _ => false))
+      (Sq := some fun s => ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2) :=
   kuStepsGS_of (DI := AndI DI SoftSt) (Rq := reqPot) (Ck := Ck) (Nw := true) (Rk := runLCS2) (Sm := true)
+    (Dl := some (keyDK fun _ => false))
+    (Sq := some fun s => ∀ k c, HoonMap.get s.soft k = some c → ∀ p ∈ c.req, p.1 ∉ flattenNeed p.2)
     (hsame := kuStepsIS_prod softPot_req)
     (hforl := forlTest_of_parts (fun r o laz th R γ Gs hn s x s' ho e D gx =>
         ⟨di_forl hn ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
@@ -114,16 +125,19 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
       ⟨di_fork nex rc R γ Gs s x s' p e D.1 gx, softSt_fork nex rc R γ Gs s x s' p e D⟩)
     (hforkSure := fun laz th R γ Gs hth hn s x s' e D gx =>
       ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
-    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx =>
-      have hhB := hh.mapB (b' := SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs) fun s3 s4 h =>
-        ⟨let ⟨γa, h3⟩ := h.1; ⟨γa, h3.1⟩, h.2.1⟩
+    (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT hfl s x s' c1 c0 d0 hq e D gx =>
+      have hsrc := hq.1
+      have hh := hq.2
+      have hhB := hh.mapB
+        (b' := SectBD (some (keyDK fun _ => false)) reqPot DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs) fun s3 s4 h =>
+        ⟨⟨let ⟨γa, h3⟩ := h.1.1; ⟨γa, h3.1⟩, h.1.2.1⟩, h.2⟩
       have hh := hh.drop
       ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
             (diSectCond_at hrc hbk runOKK_runLCS2 runCntAt_runLCS2 laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs
               s x s' c1 c0 d0.1 (softAt_of d0.2) hhB e D.1
-              (sectCnt_at hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs hT s x s' c1 c0 d0.1 hh e D.1 gx)
-              (hdf laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0.1 hh e D.1).2.2.2)
+              (sectCnt_at (fun g y => Nat.le_add_right _ _) laz s0 nex0 nex1 th γ0 γ1 R γ Gs hT s d0.1 hsrc gx)
+              hsrc)
             runOKK_runLCS2) e D.1,
         softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D⟩)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf _ _ _ s y s1 n s' e0 e _ D =>
@@ -148,23 +162,10 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
           (fun q hq => gx.2 q (List.mem_append_right _ (List.mem_append_right _ (by rw [sarR_ofSure]; exact hq)))) e D.1)
         (softSt_tailBond (Rq := reqPot) b c sur region ri G R γ Gs hb hj hc s x s' ⟨hl, newFree_of_epilHist hh⟩ e D (gxd_of_gxl gx)))
 
-/-- **`RunEndDPV` from the product** (track C9p): `runEndDPV_of` at `diFam_soft` and `kuStepsGS_prod` at the cond
-ghost (`diRst_cond`, `ckAny_cond`).  It asks the run facts of `+sect` (`RunCondAt`, `BodyKeepAt`), the count
-`DISectCount`; NOT `DISoftAt` (false).  Track C9q: no `PLFresh`; track C9r: no `SoftStOpen` (`softSt_sect`).  Track C13:
-at `reqPot` and `Sm = true`, `DISectDefs` in place of `DISectCount`. -/
-theorem runEndDPV_prod [MapKeys Map] (γ0 : Comp.Gen Map)
-    (hrc : RunCondAt (S := S) (Map := Map))
-    (hbk : BodyKeepAt (S := S) (Map := Map)) (hdf : DISectDefs (S := S) (Map := Map) (CondCk (S := S)))
-    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
-    RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod hrc hbk hdf diRst_cond ckAny_cond) (mapPot_empty _)
-
 #check @andI_then
 #check @softSt_copyAll
 #check @kuStepsGS_prod
 #print axioms kuStepsGS_prod
-#check @runEndDPV_prod
-#print axioms runEndDPV_prod
 
 end Raw
 end SkaModel

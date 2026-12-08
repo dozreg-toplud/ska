@@ -1,0 +1,388 @@
+import lemmas.Ska.CondFamWalk
+import lemmas.Ska.DFEndKern
+import lemmas.Ska.UnaryRunMono
+import lemmas.Ska.RawInvSoftEmit
+import lemmas.Ska.CompHintSixRegS2
+import lemmas.Ska.CompGenTop
+
+/-!
+# `MonoKeep` at `CondFam`: the call blocks of `mono` `&` keep the cond family (track CU7, 2026-12-09)
+
+`MonoKeep` (`UnaryRunSteps.lean`) is the one step of the whole-subject run with no soft counterpart: the call blocks
+`monoBlocks` of a direct call with `mono` `&`.  At the family `CondFam` it was the open field `CondStepOpen.mono`
+(`Ska/CondFamRun.lean`); here it is a theorem, at the floor `keyDK` (`MonoKeep`'s parameter `Ml`: the run's measure
+counts the keys of `cond`, so every key is below `re`, which `+kern` needs).
+
+* `condLt_of_gxd`: the potential at `keyDK` puts every key of `cond` below `re`.
+* `monoTryLoop_blk`, `monoTail_run`: the frame of the two call blocks and `+mono-try-call`: `RG`, the answer's `jmp0`
+  fits at a new label that has a block, `cond` and every old block are kept.
+* **`condFam_freshTop`**: `CondFam` across new blocks that keep `cond` and every old block, at a top whose tree is
+  one register at a new label `o`: a rider's root moves to `o` (a reason at a new label), a register of the old
+  goal's tree is defined at a new label (`hG`), an orphan stays one or is defined at a new label.
+* **`condFam_kerfU`**: `+kerf` at the empty soft map (the unary run): `condFam_hop`, then `+kern`'s walk
+  (`kern_walkR`, which asks nothing of an empty soft map) through `condFam_walk`; an entry of `cond` the walk writes
+  is a proxy of the fresh register `r` (`kern_specL`), the new top's tree at the new label.
+* `condFam_monoDone`, `condFam_monoMerge`, **`monoKeep_condFam`**.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Raw
+
+open Nock Opt Comp Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
+
+/-- **The potential at `keyDK` puts every key of `cond` below `re`.** -/
+theorem condLt_of_gxd {K : Nat → Bool} {g : Comp.Gen Map} {l : List Nat} (h : GXD (keyDK K) g l) : CondLt g :=
+  fun k v hv => Nat.lt_of_not_le fun hk => by
+    have := h k
+    have hi : keyI K g k = 1 := by unfold keyI; rw [hv]; simp
+    unfold keyDK at this
+    rw [hi, if_pos hk] at this
+    omega
+
+/-- The block `+emit` puts. -/
+theorem emit_blk {b : Blob} {g g' : Comp.Gen Map} {n : Nat} (hd : g.drop = false)
+    (e : (emit b : CM Map Nat) g = some (n, g')) : HoonMap.get g'.blocks n = some b := by
+  obtain ⟨rfl, rfl⟩ := emit_eq e hd
+  show HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo = some b
+  rw [HoonMap.get_put, if_pos rfl]
+
+/-- **The label `+mono-try-call`'s loop answers has a block**: the label it was handed, or the last block it
+emitted. -/
+theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen Map} {x : Nat} (hd : g.drop = false)
+    (hb : ∃ b, HoonMap.get g.blocks o = some b) (e : (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g')) :
+    ∃ b, HoonMap.get g'.blocks x = some b := by
+  cases ned with
+  | none =>
+    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact hb
+  | this rn =>
+    simp only [monoTryLoop] at e
+    split at e
+    · cases e
+    · exact ⟨_, emit_blk hd e⟩
+  | pair h t =>
+    unfold monoTryLoop at e
+    obtain ⟨rt, g1, e1, e⟩ := bind_some e
+    obtain ⟨rh, g2, e2, e⟩ := bind_some e
+    obtain ⟨ot, g3, e3, e⟩ := bind_some e
+    obtain ⟨oh, g4, e4, e⟩ := bind_some e
+    obtain ⟨os, g5, e5, e⟩ := bind_some e
+    have d5 : g5.drop = false := by
+      rw [(KD.emit' _).keep _ _ _ e5, (kd_monoTryLoopH _ _ _ _).keep _ _ _ e4,
+        (kd_monoTryLoopH _ _ _ _).keep _ _ _ e3, KD.re'.keep _ _ _ e2, KD.re'.keep _ _ _ e1]
+      exact hd
+    exact ⟨_, emit_blk d5 e⟩
+  | both rn h t =>
+    unfold monoTryLoop at e
+    obtain ⟨rt, g1, e1, e⟩ := bind_some e
+    obtain ⟨rh, g2, e2, e⟩ := bind_some e
+    obtain ⟨ot, g3, e3, e⟩ := bind_some e
+    obtain ⟨oh, g4, e4, e⟩ := bind_some e
+    split at e
+    · cases e
+    · obtain ⟨os, g5, e5, e⟩ := bind_some e
+      have d5 : g5.drop = false := by
+        rw [(KD.emit' _).keep _ _ _ e5, (kd_monoTryLoopH _ _ _ _).keep _ _ _ e4,
+          (kd_monoTryLoopH _ _ _ _).keep _ _ _ e3, KD.re'.keep _ _ _ e2, KD.re'.keep _ _ _ e1]
+        exact hd
+      exact ⟨_, emit_blk d5 e⟩
+
+/-- **The two call blocks and `+mono-try-call`** (the common end of `monoBlocks`' two cases): two blocks with no
+parameter whose jumps fit, then the loop: `RG`, the answer's `jmp0` fits, the answer is a new label that has a block,
+`cond` and every old block are kept. -/
+theorem monoTail_run {bO bP : Blob} {ned : Need} {sp : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (Rg : RG g)
+    (hpO : bO.par = []) (hpP : bP.par = []) (hjO : ∀ j ∈ finJumps bO.fin, JFit g j)
+    (hjP : ∀ j ∈ finJumps bP.fin, JFit g j) (hnO : Compiler.twoWay bO.fin = false)
+    (hnP : Compiler.twoWay bP.fin = false)
+    (e : (do
+      let opt ← emit bO
+      let pes ← emit bP
+      let o ← monoTryCall ned opt sp pes
+      pure (sp, o) : CM Map (Nat × Nat)) g = some (x, g')) :
+    RG g' ∧ JFit g' (jmp0 x.2) ∧ g.bo ≤ x.2 ∧ (∃ b, HoonMap.get g'.blocks x.2 = some b) ∧ g'.cond = g.cond ∧
+      g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
+  obtain ⟨opt, g1, e1, e⟩ := bind_some e
+  obtain ⟨pes, g2, e2, e⟩ := bind_some e
+  obtain ⟨o, g3, e3, e⟩ := bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((emit_apply bO g).symm.trans e1))
+  obtain ⟨R1, F1, bl1, bo1, d1⟩ := rg_emitS (T := fun _ => True) (b := bO) Rg hjO (fun _ _ => trivial)
+    (fun h => by rw [hnO] at h; cases h)
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((emit_apply bP (g.emitted bO)).symm.trans e2))
+  obtain ⟨R2, F2, bl2, bo2, d2⟩ := rg_emitS (T := fun _ => True) (b := bP) R1 (fun j hj => (hjP j hj).fr F1)
+    (fun _ _ => trivial) (fun h => by rw [hnP] at h; cases h)
+  have hbo2 : g.bo + 1 + 1 = ((g.emitted bO).emitted bP).bo := by rw [bo2, bo1]
+  have hgetO : ∀ k, k < g.bo + 1 → HoonMap.get ((g.emitted bO).emitted bP).blocks k =
+      HoonMap.get (HoonMap.put g.blocks g.bo bO) k := fun k hk => by
+    rw [bl2, bl1, HoonMap.get_put, if_neg (by rw [bo1]; omega)]
+  have pre : MJ g.bo (g.emitted bO).bo g.bo ((g.emitted bO).emitted bP) :=
+    ⟨(jfit_emitted Rg hpO).fr F2, jfit_emitted R1 hpP, by omega⟩
+  unfold monoTryCall at e3
+  obtain ⟨R3, ⟨F3, K3⟩, ⟨hfit, -, -⟩, ho⟩ :=
+    (hr_monoTryLoop (A := fun _ => False) _ ned _ _ g.bo).run _ o g3 R2 pre e3
+  have hre : ((g.emitted bO).emitted bP).re ≤ g3.re := (kum_monoTryLoop _ _ _ _ _ o g3 e3).1
+  have hcd : g3.cond = ((g.emitted bO).emitted bP).cond := (kc_monoTryLoopH _ _ _ _).keep _ _ _ e3
+  have hwo := ((wo_monoTryLoop (W := fun _ => False) _ _ _ _).wo _ _ _ e3).2
+  have hb3 : g.bo ≤ g3.bo := Nat.le_trans (show g.bo ≤ ((g.emitted bO).emitted bP).bo by omega) F3.bo
+  refine ⟨R3, hfit, ?_, ?_, hcd, hre, hb3, fun k hk => ?_⟩
+  · rcases ho with h | h
+    · rw [h]; exact Nat.le_refl _
+    · exact h
+  · exact monoTryLoop_blk _ ned _ _ R2.drop
+      ⟨bO, by rw [hgetO g.bo (Nat.lt_succ_self _), HoonMap.get_put, if_pos rfl]⟩ e3
+  · rw [hwo k (by omega) id, hgetO k (by omega), HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+
+section Fam
+variable {g0 : Comp.Gen Map} {rid : Nat} {laz0 : Lazy S}
+
+/-- **`CondFam` across fresh blocks** (track CU7; `di_freshTop`'s shape): from `CondFam` at a top `(G, R, γ)` and
+the state `g`, a state `g'` with `RG` that keeps `cond` and every old block has `CondFam` at the top
+`(next (ofSure (lazyReg sp)) (jmp0 o), R, γ)`, `o` a new label with a block whose `jmp0` fits.  A register of the old
+goal's tree is defined at a new label (`hG`); a rider's root is at `o` now, its entries stay; an orphan that a new
+block defines, or that is the new top's at `o`, has a reason at a new label, else it stays an orphan. -/
+theorem condFam_freshTop {G : CGoalL S} {R : List (Lazy S)} {γ : List Nat} {Gs : List (GEl S (List Nat))}
+    {g g' : Comp.Gen Map} {sp o : Nat} (hc : CondFam g0 rid laz0 ((G, R, γ) :: Gs) (GenSf.ofGen g)) (hrg : RG g')
+    (hre : g.re ≤ g'.re) (hcd : g'.cond = g.cond) (hbo : g.bo ≤ g'.bo)
+    (hget : ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) (hfit : JFit g' (jmp0 o))
+    (ho : g.bo ≤ o) (hob : ∃ b, HoonMap.get g'.blocks o = some b)
+    (hG : ∀ z q, TW (gTree G) z q → ∃ o', g.bo ≤ o' ∧ ∃ i, DefSite g'.blocks q (o', i)) :
+    CondFam g0 rid laz0 ((CGoalL.next (ofSure (lazyReg sp)) (jmp0 o), R, γ) :: Gs) (GenSf.ofGen g') := by
+  have hs : ∀ k, k < g.bo → SameAt k g.blocks g'.blocks := fun k hk =>
+    ⟨fun b hb => ⟨b, (hget k hk).trans hb, rfl, rfl⟩, fun hn => (hget k hk).trans hn⟩
+  refine ⟨hrg, fun x hx j hjx => ?_, Nat.le_trans hc.bo hbo, hc.lz, fun _ k df tag h1 h2 h3 => ?_⟩
+  · rcases List.mem_cons.mp hx with rfl | hx
+    · have hj : j = jmp0 o := by simpa [goalJmps] using hjx
+      rw [hj]; exact hfit
+    · exact jfit_sameAt (hc.jf x (List.mem_cons_of_mem _ hx) j hjx) hbo hs
+  have h1' : HoonMap.get g.cond k = some (df, tag) := by rw [← hcd]; exact h1
+  refine (hc.why hc.rg.drop k df tag h1' h2 h3).step (s' := GenSf.ofGen g') hc.lz hc.bo hc.rg.lab hc.rg.jb hs
+    (fun o' ho' h => ?_) (fun o' ho' _ h => ?_) (fun _ ⟨a, b', c⟩ => ?_)
+  · obtain ⟨i, hi⟩ := h
+    exact ⟨i, defSite_of_get (hget o' ho') hi⟩
+  · rcases mem_elsV_cons.mp h with hw | h
+    · obtain ⟨p, hp, hpo, hq⟩ := hw
+      rcases List.mem_append.mp hp with hp | hp
+      · obtain ⟨o2, h2', i, hi⟩ := hG o' df ⟨p, hp, hpo, hq⟩
+        obtain ⟨bk, hbk, -⟩ := defSite_mem hi
+        exact Or.inr (Or.inr ⟨o2, h2', ⟨bk, hbk⟩, Or.inl ⟨i, hi⟩⟩)
+      · obtain ⟨l', hl, hp⟩ := List.mem_flatMap.mp hp
+        rcases List.mem_append.mp hp with hp | hp
+        · obtain ⟨t, -, rfl⟩ := List.mem_map.mp hp
+          exact Or.inr (Or.inr ⟨o, ho, hob, Or.inr (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr
+            ⟨l', List.mem_cons_of_mem _ hl, ⟨_, List.mem_cons_self .., rfl, hq⟩⟩)))⟩)
+        · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inl (tw_elEs_next.mpr
+            ⟨l', List.mem_cons_of_mem _ hl, ⟨p, List.mem_cons_of_mem _ hp, hpo, hq⟩⟩))))
+    · exact Or.inr (Or.inl (mem_elsV_cons.mpr (Or.inr h)))
+  · by_cases hD : Defd g'.blocks df
+    · obtain ⟨⟨o2, i⟩, hsite⟩ := hD
+      obtain ⟨bk, hbk, -⟩ := defSite_mem hsite
+      by_cases hk : o2 < g.bo
+      · exact absurd ⟨(o2, i), defSite_of_get (hget o2 hk).symm hsite⟩ b'
+      · exact Or.inr ⟨o2, Nat.le_of_not_lt hk, ⟨bk, hbk⟩, Or.inl ⟨i, hsite⟩⟩
+    by_cases hnw : df ∈ elsV ((CGoalL.next (ofSure (lazyReg sp)) (jmp0 o), R, γ) :: Gs) o
+    · exact Or.inr ⟨o, ho, hob, Or.inr hnw⟩
+    refine Or.inl ⟨Nat.lt_of_lt_of_le a hre, hD, fun x => ⟨fun hm => ?_, (c x).2⟩⟩
+    rcases mem_elsV_cons.mp hm with hw | hm'
+    · rcases tw_freshTop G R γ sp o x df hw with ⟨hxo, -⟩ | hw'
+      · exact hnw (hxo ▸ hm)
+      · exact (c x).1 (mem_elsV_cons.mpr (Or.inl hw'))
+    · exact (c x).1 (mem_elsV_cons.mpr (Or.inr hm'))
+
+/-- **`+kerf` at the empty soft map keeps `CondFam`** (track CU7; the unary run's `+kerf`, `dfGS_kerf`'s shape):
+`condFam_hop` to the fresh `o`, then `+kern` at `o` (`kern_walkR`; the soft map is empty, so the walk asks nothing:
+`ReqGrow.key`) through `condFam_walk`.  An entry of `cond` the walk writes is a proxy of the fresh register `r`
+(`kern_specL`), which is the new top's tree at the new label `o`: a reason there.  Needs the keys of `cond` and the
+registers of the goal's tree below `re` (the potential at `keyDK`). -/
+theorem condFam_kerfU (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat)))
+    (hn : NoA nex.th) {g g' : Comp.Gen Map} {x : Nat × Nat} (e : (kerf nex : CM Map (Nat × Nat)) g = some (x, g'))
+    (hc : CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs) (GenSf.ofGen g)) (hcl : CondLt g)
+    (hlt : ∀ y ∈ sarR nex.laz, y < g.re) :
+    CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs)
+      (GenSf.ofGen g') := by
+  unfold kerf at e
+  obtain ⟨o1, g1, e1, e⟩ := bind_some e
+  obtain ⟨r1, g2, e2, e⟩ := bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  have hd : g.drop = false := hc.rg.drop
+  have C1 := condFam_hop (g0 := g0) (rid := rid) (laz0 := laz0) ⟨[], [], Termin.hop nex.th⟩ nex.laz nex.th R γ Gs rfl
+    (fun j hj => by simp [getJmps] at hj; subst hj; exact hn) rfl (GenSf.ofGen g) o1 (GenSf.ofGen g1) trivial
+    (by rw [liftS_ofGen, e1]; rfl) hc (gxd_of_gxl (gxl_nil _))
+  obtain ⟨ho1, hg1⟩ := emit_eq e1 hd
+  have R1 : RG g1 := C1.rg
+  have hcl1 : CondLt g1 := by rw [hg1]; exact hcl
+  have e2' : kernS o1 nex.laz (GenSf.ofGen g1) = some (r1, GenSf.ofGen g2) := by
+    have h := kernS_sim (Map := Map) o1 nex.laz g1
+    rw [h, e2]; rfl
+  obtain ⟨-, P, X, M, A, -⟩ := kern_walkR e2' R1.drop hcl1
+    (fun e he y hy => by
+      have hm : y ∈ sarR nex.laz := (tw_sarR (t := o1)).mp ⟨e.1, e, he, rfl, (mem_flatten _ _).mpr hy⟩
+      have := hlt y hm
+      show y < g1.re
+      rw [hg1]; exact this)
+    (by simp [GenSf.ofGen, HoonMap.get_empty])
+  have hX : X = noAsk := funext fun k => List.eq_nil_iff_forall_not_mem.mpr fun p hp => by
+    have := A.key k p hp
+    simp [GenSf.ofGen, HoonMap.get_empty] at this
+  subst hX
+  have R2 : RG g2 := (rg_qm (T := fun _ => True) (qm_kern o1 nex.laz) R1 e2).1
+  have hI : CondBelow g1 := fun k hk => by
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hk
+    exact hcl1 k v hv
+  have hpx := (kern_specL e2 R1.drop hI).2.cnd.2
+  have hb1 : HoonMap.get g1.blocks o1 = some ⟨[], [], Termin.hop nex.th⟩ := emit_blk hd e1
+  have hp2 : ∀ k, HoonMap.get g2.blocks k = (HoonMap.get g1.blocks k).map (pre (P k)) := M.prep
+  have hb2 : ∃ b, HoonMap.get g2.blocks o1 = some b := ⟨_, by rw [hp2, hb1]; rfl⟩
+  have hs : ∀ k, k < g.bo → SameAt k g.blocks g2.blocks := fun k hk => by
+    have h1 : HoonMap.get g1.blocks k = HoonMap.get g.blocks k := by
+      rw [hg1]
+      show HoonMap.get (HoonMap.put g.blocks g.bo _) k = _
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+    exact ⟨fun b hb => ⟨pre (P k) b, by rw [hp2, h1, hb]; rfl, rfl, rfl⟩, fun hn => by rw [hp2, h1, hn]; rfl⟩
+  have t1 : ∀ z q, TW (elEs ((CGoalL.next nex.laz (jmp0 o1), R, γ) : GEl S (List Nat))) z q ↔
+      TW ((o1, nex.laz) :: entries nex.laz) z q ∨ TW (fEs R o1) z q := fun z q => by
+    rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+    simp only [treeEs]
+    exact Iff.rfl
+  have t' : ∀ z q, TW (elEs ((CGoalL.next (ofSure ⟨Need.this r1, HoonSet.empty⟩) (jmp0 o1), R, γ) :
+      GEl S (List Nat))) z q ↔ TW [(o1, (ofSure ⟨Need.this r1, HoonSet.empty⟩ : Lazy S))] z q ∨ TW (fEs R o1) z q :=
+    fun z q => by
+      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+      simp only [treeEs, entries_ofSure]
+      exact Iff.rfl
+  exact condFam_walk (E1 := (CGoalL.next nex.laz (jmp0 o1), R, γ))
+    (E' := (CGoalL.next (ofSure ⟨Need.this r1, HoonSet.empty⟩) (jmp0 o1), R, γ)) (s := GenSf.ofGen g1) (g' := g2)
+    (Rest := fEs R o1) C1 M R2 t1 t' (fun j hj => hj) fun y df tag h1 h2 h3 => by
+      have hne : HoonMap.get g2.cond y ≠ HoonMap.get ({ g1 with re := g1.re + 1 } : Comp.Gen Map).cond y :=
+        fun heq => h2 (heq.symm.trans h1)
+      obtain ⟨tag', ht⟩ := hpx y hne
+      rw [h1] at ht
+      obtain ⟨hdf, -⟩ := Prod.mk.inj (Option.some.inj ht)
+      exact NewWhy.why (g := g) (s' := ⟨g2, (GenSf.ofGen g1 : GenSf Map).soft⟩) ⟨o1, Nat.le_of_eq ho1.symm, hb2,
+        Or.inr (mem_elsV_cons.mpr (Or.inl ((t' o1 df).mpr (Or.inl ⟨_, List.mem_singleton_self _, rfl, by
+          rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ hc.lz hc.bo hc.rg.jb hs
+
+/-- **`%done` with no memo key** (track CU7; `di_monoDone`'s case): the register `sub-pes`, two blocks that end in a
+call, and `+mono-try-call`: `condFam_freshTop` (the goal `%done` has no tree). -/
+theorem condFam_monoDone {b : Bell} {subNed : Need} {R : List (Lazy S)} {γ : List Nat} {Gs : List (GEl S (List Nat))}
+    {g g' : Comp.Gen Map} {x : Nat × Nat} (hc : CondFam g0 rid laz0 ((CGoalL.done, R, γ) :: Gs) (GenSf.ofGen g))
+    (e : (monoBlocks b Option.none subNed (CGoalL.done : CGoalL S) : CM Map (Nat × Nat)) g = some (x, g')) :
+    CondFam g0 rid laz0 ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ) :: Gs) (GenSf.ofGen g') := by
+  unfold monoBlocks at e
+  dsimp only at e
+  obtain ⟨sp, g1, e1, e⟩ := bind_some e
+  obtain ⟨R1, -, -, -⟩ := rg_qm (T := fun _ => True) QM.re' hc.rg e1
+  obtain ⟨R8, hfit, ho, hob, hcd, hre, hbo, hget⟩ := monoTail_run R1 rfl rfl
+    (fun j hj => by simp [finJumps] at hj) (fun j hj => by simp [finJumps] at hj) rfl rfl e
+  obtain ⟨rfl, rfl⟩ := re_eq e1
+  exact condFam_freshTop hc R8 (Nat.le_trans (Nat.le_succ _) hre) hcd hbo hget hfit ho hob
+    fun z q hw => absurd hw tw_nil
+
+/-- **After `+simple-next` and `+kerf`** (track CU7; `di_monoMerge`'s case): the merge block
+`[merged] [mov merged pro] hop out`, the two call blocks hopping into it, and `+mono-try-call`: `condFam_freshTop`;
+the old top's tree is `pro` at `out`, which the merge block defines. -/
+theorem condFam_monoMerge {b : Bell} {key : Option Noun} {subNed : Need} {out pro : Nat} {R : List (Lazy S)}
+    {γ : List Nat} {Gs : List (GEl S (List Nat))} {g g' : Comp.Gen Map} {x : Nat × Nat}
+    (hc : CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out), R, γ) :: Gs)
+      (GenSf.ofGen g))
+    (e : (do
+      let merged ← re
+      let subPes ← re
+      let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
+      let proOpt ← re
+      let proPes ← re
+      let opt ← emit ⟨[], [callOp b key Option.none (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+      let pes ← emit ⟨[], [callOp b key (some subPes) (flattenNeed subNed) proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      let o ← monoTryCall subNed opt subPes pes
+      pure (subPes, o) : CM Map (Nat × Nat)) g = some (x, g')) :
+    CondFam g0 rid laz0 ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), R, γ) :: Gs) (GenSf.ofGen g') := by
+  have Rg : RG g := hc.rg
+  obtain ⟨merged, g1, e1, e⟩ := bind_some e
+  obtain ⟨sp, g2, e2, e⟩ := bind_some e
+  obtain ⟨merge, g3, e3, e⟩ := bind_some e
+  obtain ⟨pO, g4, e4, e⟩ := bind_some e
+  obtain ⟨pP, g5, e5, e⟩ := bind_some e
+  obtain ⟨R1, F1, b1, s1⟩ := rg_qm (T := fun _ => True) QM.re' Rg e1
+  obtain ⟨R2, F2, b2, s2⟩ := rg_qm (T := fun _ => True) QM.re' R1 e2
+  obtain ⟨R3, F3, s3, m3, -, hm, b3, r3⟩ :=
+    emitHop_run rfl R2 (((hc.jf _ (List.mem_cons_self ..) _ (List.mem_singleton_self _)).fr F1).fr F2) e3
+  obtain ⟨R4, F4, b4, s4⟩ := rg_qm (T := fun _ => True) QM.re' R3 e4
+  obtain ⟨R5, F5, b5, s5⟩ := rg_qm (T := fun _ => True) QM.re' R4 e5
+  have hM5 : HasPar merge [merged] g5 := hasPar_stab _ _ _ _ F5 (hasPar_stab _ _ _ _ F4 ⟨_, m3, rfl⟩)
+  obtain ⟨R8, hfit, ho, hob, hcd, hre, hbo, hget⟩ := monoTail_run R5 rfl rfl
+    (fun j hj => by simp only [finJumps, List.mem_singleton] at hj; subst hj; exact jfit_hasPar R5 hM5 rfl)
+    (fun j hj => by simp only [finJumps, List.mem_singleton] at hj; subst hj; exact jfit_hasPar R5 hM5 rfl) rfl rfl e
+  have E1 := re_eq e1
+  have E2 := re_eq e2
+  have E3 := emit_eq e3 R2.drop
+  have E4 := re_eq e4
+  have E5 := re_eq e5
+  have hr1 : g1.re = g.re + 1 := by rw [E1.2]
+  have hr2 : g2.re = g1.re + 1 := by rw [E2.2]
+  have hr4 : g4.re = g3.re + 1 := by rw [E4.2]
+  have hr5 : g5.re = g4.re + 1 := by rw [E5.2]
+  have hbo5 : g5.bo = g.bo + 1 := by rw [b5, b4, b3, b2, b1]
+  have hc5 : g5.cond = g.cond := by rw [E5.2, E4.2, E3.2, E2.2, E1.2]
+  have hbl2 : g2.blocks = g.blocks := by rw [E2.2, E1.2]
+  have hbl5 : g5.blocks = HoonMap.put g.blocks g.bo ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩ := by
+    rw [E5.2, E4.2, E3.2]
+    show HoonMap.put g2.blocks g2.bo _ = _
+    rw [hbl2, b2, b1]
+  have hg5 : ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := fun k hk => by
+    rw [hget k (by omega), hbl5, HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+  have hmb : HoonMap.get g'.blocks g.bo = some ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩ := by
+    rw [hget g.bo (by omega), hbl5, HoonMap.get_put, if_pos rfl]
+  exact condFam_freshTop hc R8 (by omega) (hcd.trans hc5) (by omega) hg5 hfit (by omega) hob fun z q hw => by
+    rw [gTree_next] at hw
+    obtain ⟨-, rfl⟩ := tw_lazyReg (r := pro) hw
+    exact ⟨g.bo, Nat.le_refl _, some 0, _, _, hmb, rfl, rfl⟩
+
+/-- **`MonoKeep` at `CondFam`** (track CU7; was the open field `CondStepOpen.mono`), at the floor `keyDK`: the
+`%done` goal with no memo key (`condFam_monoDone`), else `+simple-next` (`condFam_simpleNext`), `+kerf`
+(`condFam_kerfU`; the keys of `cond` and the goal tree's registers below `re` from the potential above the floor,
+carried over `+simple-next` by its count at `keyDK`) and the merge (`condFam_monoMerge`). -/
+theorem monoKeep_condFam : MonoKeep (S := S)
+    (fun Gs (g : Comp.Gen Map) => CondFam g0 rid laz0 Gs (GenSf.ofGen g)) (some (keyDK fun _ => false)) := by
+  intro b key subNed goal R γ Gs hgj D hfl g x g' hP e hc gx
+  rcases key with _ | k <;> cases goal
+  rotate_left
+  · exact condFam_monoDone hc e
+  all_goals
+    unfold monoBlocks at e
+    dsimp only at e
+    obtain ⟨nex, g1, e1, e⟩ := bind_some e
+    obtain ⟨⟨out, pro⟩, g2, e2, e⟩ := bind_some e
+    have T1 := kur_simpleNextL (dAx_keyDK (Map := Map) fun _ => false) _ g nex g1 hP.1 e1
+    have gk1 : GXD (keyDK fun _ => false) g1 ([] ++ sarR nex.laz) :=
+      gxd_of_countX (Xs := []) (Xs' := [])
+        (gxd_floor hfl gx fun y => by simp only [List.nil_append, List.count_append]; omega) T1.1 T1.2.2.1
+    have hth : NoA nex.th := simpleNextL_ends (goalJ_noA_iff.mp hgj) _ _ _ e1
+    have C1 := condFam_simpleNext (g0 := g0) (rid := rid) (laz0 := laz0) _ R γ Gs hgj (GenSf.ofGen g) nex
+      (GenSf.ofGen g1) hP.1 (by rw [liftS_ofGen, e1]; rfl) hc
+      (gxd_floor (f := noD) (fun _ _ => Nat.zero_le _) gx fun y => by
+        simp only [List.nil_append, List.count_append]; omega)
+    exact condFam_monoMerge (condFam_kerfU nex R γ Gs hth e2 C1 (condLt_of_gxd gk1)
+      fun y hy => (gxl_of_gxd (gxd_right gk1)).2 y hy) e
+
+end Fam
+
+#check @condLt_of_gxd
+#check @emit_blk
+#check @monoTryLoop_blk
+#check @monoTail_run
+#check @condFam_freshTop
+#check @condFam_kerfU
+#check @condFam_monoDone
+#check @condFam_monoMerge
+#check @monoKeep_condFam
+#print axioms monoKeep_condFam
+
+end Raw
+end SkaModel
+end Formalization

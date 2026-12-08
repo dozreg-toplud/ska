@@ -150,9 +150,10 @@ theorem coerceSoftV_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
 
 /-- **`RunSoftKeyR` is a theorem** from the steps at `DI` (track C9d): `DI`'s key clause at the run's end.
 Track C9m: at a family that projects to `DI` (`DIFam`). -/
-theorem runSoftKeyR_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {γ : Γ} (F : DIFam I γ)
-    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm)) (h0 : Rq HoonMap.empty = []) (env : CallEnv)
+theorem runSoftKeyR_of [MapKeys Map] {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {Dl : Option (Comp.Gen Map → Nat → Nat)}
+    [DLo Dl keyDK] {γ : Γ} (F : DIFam I γ)
+    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm) (Dl := Dl)) (h0 : Rq HoonMap.empty = []) (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : RunSoftKeyR (S := S) (Map := Map) env snd nm :=
   fun _ _ h k c hc => (di_runEnd F Kd h0 env snd nm h).key k c hc
 
@@ -160,9 +161,10 @@ theorem runSoftKeyR_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} 
 lists; track C9d: the run fact `RunSoftKeyR` is `DI`'s key clause, `runSoftKeyR_of`).  Track C9m: at a
 family that projects to `DI` (`DIFam`; `diFam_DI` for `DI` itself).  Track C13: at every potential `Rq` the empty map
 does not hold (`h0`, by default the empty potential) and both switches `Sm` (`fam_runEnd`). -/
-theorem runEndDPV_of {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {γ : Γ} (F : DIFam I γ)
-    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm)) (h0 : Rq HoonMap.empty = [] := by exact rfl) {env : CallEnv}
+theorem runEndDPV_of [MapKeys Map] {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {Nw : Bool} {Rq : Map SoftCall → List Nat} {Sm : Bool} {Dl : Option (Comp.Gen Map → Nat → Nat)}
+    [DLo Dl keyDK] {γ : Γ} (F : DIFam I γ)
+    (Kd : KUStepsGS S Map I Rq Ck Hr runLCS2 Nw (Sm := Sm) (Dl := Dl)) (h0 : Rq HoonMap.empty = [] := by exact rfl) {env : CallEnv}
     {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_ofEnd (fun _ _ h => di_runEnd F Kd h0 env snd nm h)

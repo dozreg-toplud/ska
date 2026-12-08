@@ -48,8 +48,8 @@ non-empty map stays (`liftS` does not touch it).  At the constant family it is t
 the stack tie of the switch `Sm` (`KRT`; the old form at `false`). -/
 theorem kurRG_liftS {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {rp : CGoalL S → List Nat → CM Map (NextL S)}
     {D : Comp.Gen Map → Nat → Nat} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)} {Sm : Bool}
-    (h : KRT Sm R Gs D (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rp D NoA)) :
-    KRT Sm R Gs D (kurRG (Map := Map) GenSf.g (fun Gs s => SoftNE s ∨ IG Gs s) R γ Gs
+    (h : KRT Dl Sm R Gs D (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rp D NoA)) :
+    KRT Dl Sm R Gs D (kurRG (Map := Map) GenSf.g (fun Gs s => SoftNE s ∨ IG Gs s) R γ Gs
       (fun goal region => liftS (rp goal region)) D NoA (softX (Map := Map) fun _ => [])) :=
   KRT.mk fun hT goal region hj s x s' p e => by
     obtain ⟨e', hs⟩ := liftS_run e
@@ -96,6 +96,7 @@ variable {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → 
   {Pd : Option (Γ → Nat → Γ)} {Sm : Bool}
   {Op : Option (Pole → Prop)} {Hg : Option (Γ → Pole → Γ)} {Ac : Option (Γ → Nat → Γ)} {Nr : Bool} {Ns : Bool}
   {Dl : Option (Comp.Gen Map → Nat → Nat)} {Fl : Option (Γ → Γ → Prop)} {Fk : Bool} {Cs : Bool}
+  {Ml : Option (Comp.Gen Map → Nat → Nat)}
 
 /-- **The case `%2` of the whole-subject run at every measure** (`callLM .. true`, no ring): `callL`
 (the indirect call, the drop path) through the soft call's simulation, `callPathDM` past the drop.
@@ -105,14 +106,15 @@ Track U3: over the goal stack of a family `IG` read at the empty soft map (the s
 (`kur_sixNextLC` alike). -/
 theorem kur_callLMH [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : GFam IG Fr Fl)
     (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs))
-    (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g))) {D : Comp.Gen Map → Nat → Nat}
+    (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)) Ml) {D : Comp.Gen Map → Nat → Nat}
     (Dx : DAx (Map := Map) D) (St : KUSteps S Map D) (env : CallEnv)
     (hr : ∀ b, env.ring b = Option.none) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rp (addD D F) NoA))
-    (hq : ∀ F R γ Gs, KRT Sm R Gs (addD D F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rq (addD D F) NoA))
+    (hp : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rp (addD D F) NoA))
+    (hq : ∀ F R γ Gs, KRT Dl Sm R Gs (addD D F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rq (addD D F) NoA))
     (hpa : RunJ NoA rp) (hqa : RunJ NoA rq) (p q : Nomm) (info : Option (Bell × Option Noun)) (sup : Option Nomm)
     (goal : CGoalL S) (region : List Nat) (hgj : GoalJ NoA goal) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
-    (hT : TieD Sm R Gs D := by exact trivial) :
+    (hT : TieD Dl Sm R Gs D := by exact trivial)
+    (hMl : ∀ f, Ml = some f → ∀ g y, f g y ≤ D g y := by exact fun _ e => nomatch e) :
     kurT (Map := Map) id (fun g => IG ((goal, R, γ) :: Gs) (GenSf.ofGen g)) (LG goal) (sarG goal)
       (callLM env true rp rq p q info sup goal region) (fun x g => LG x.goal g) (fun x => sarR x.laz) D (fun _ => [])
       (fun x g => IG ((x.goal, R, γ) :: Gs) (GenSf.ofGen g)) := by
@@ -138,7 +140,7 @@ theorem kur_callLMH [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : 
     · intro g x g' pg e
       obtain ⟨bNed, -, e'⟩ := callDM_direct (fun laz th hg => Bool.eq_false_iff.mpr fun h => hd ⟨laz, th, hg, h⟩) e
       exact kur_callPathDM (Fg.ofGen) (Kg.toKUStepsG.ofLiftS) Mk Dx St env p q b key bNed hp hq hpa hqa goal hgj region
-        R γ Gs hT g x g' pg e'
+        R γ Gs hT hMl g x g' pg e'
 
 /-- **The case `%6` under `%next` of the whole-subject run at every measure** (`sixNextLC`): the soft
 case `kurs_sixNext` through `sixNextLCS_sim`; track U3: over the goal stack of a family (at `SoftNE ∨ IG`);
@@ -149,13 +151,13 @@ theorem kur_sixNextLC [OpBase true Op] {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg 
     {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} [DLo Dl Df] (Fm : DFam Df) {K : Nat → Bool}
     (Dx : DAx (Map := Map) (Df K)) (St : KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (cod : Bell → Option Bool)
     {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : ∀ F R γ Gs, KRT Sm R Gs (addD (Df K) F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rp (addD (Df K) F) NoA))
-    (hq : ∀ K F R γ Gs, KRT Sm R Gs (addD (Df K) F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rq (addD (Df K) F) NoA))
-    (hr : ∀ F R γ Gs, KRT Sm R Gs (addD (Df K) F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rr (addD (Df K) F) NoA))
+    (hp : ∀ F R γ Gs, KRT Dl Sm R Gs (addD (Df K) F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rp (addD (Df K) F) NoA))
+    (hq : ∀ K F R γ Gs, KRT Dl Sm R Gs (addD (Df K) F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rq (addD (Df K) F) NoA))
+    (hr : ∀ F R γ Gs, KRT Dl Sm R Gs (addD (Df K) F) (kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs rr (addD (Df K) F) NoA))
     (hpa : RunJ NoA rp)
     (hrun : SixRuns (fun goal region => liftS (rq goal region)) (fun goal region => liftS (rr goal region)) runKH)
     (p q r : Nomm) (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (hth : NoA th)
-    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Sm R Gs (Df K) := by exact trivial) :
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (hT : TieD Dl Sm R Gs (Df K) := by exact trivial) :
     kurT (Map := Map) id (fun g => IG ((CGoalL.next laz th, R, γ) :: Gs) (GenSf.ofGen g)) (fun g => LL laz g) (sarR laz)
       (sixNextLC cod rp rq rr p q r fuel laz th region) (fun x g => LG x.goal g) (fun x => sarR x.laz) (Df K) (fun _ => [])
       (fun x g => IG ((x.goal, R, γ) :: Gs) (GenSf.ofGen g)) :=
@@ -195,7 +197,7 @@ empty soft map, with `MonoKeep` for the call blocks of `mono` `&`; at the consta
 alone (`keyDK_runLCH`).  Track C9x: at every measure `addD (Df K) F` of registers `F` held outside (as
 `kurs_runCn`): every sub-run is framed by `kur_frameX`, so it reads the registers its callers hold; `kur_runH`
 is the instance at `F = []`.  Track C14 (C9y 7.2 step 4): at the bundle's switch `Sm`, from the stack tie
-`TieD Sm R Gs` (C9y), each sub-run by `kurRG_sub` (framed, under `KRT` at every further `F'`), as `kurs_runCn`;
+`TieD Dl Sm R Gs` (C9y), each sub-run by `kurRG_sub` (framed, under `KRT` at every further `F'`), as `kurs_runCn`;
 `kur_runH` is the instance at `F = []`, `Sm = false`.  Track C16 (C11 3, C15 3): at every op class `Op`, ghost laws `Hg`, `Ac`,
 narrowing switch `Nr`, floor `Dl` and frame law `Fl` of the bundle, under `[OpBase true Op] [HintOk Op Hg] [DLo Dl Df]
 [FlInh Fr Fl]` (instances at the defaults), as `kurs_runCn`; the soft cases read `KUStepsGS.or` there. -/
@@ -205,12 +207,12 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
     {Dl : Option (Comp.Gen Map → Nat → Nat)} {Fl : Option (Γ → Γ → Prop)} [OpBase true Op] [HintOk Op Hg]
     {Fr : Option (FrP Γ)} [FlInh Fr Fl] (Fg : GFam IG Fr Fl)
     (Kg : KUStepsGS S Map IG (fun _ => []) Ck True runKH false true Pd Sm Op Hg Ac Nr Dl (Ns := Ns) (Fk := Fk) (Cs := Cs))
-    (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)))
-    {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} [DLo Dl Df] (Fm : DFam Df) (Dx : ∀ K, DAx (Map := Map) (Df K))
+    {Ml : Option (Comp.Gen Map → Nat → Nat)} (Mk : MonoKeep (fun Gs (g : Comp.Gen Map) => IG Gs (GenSf.ofGen g)) Ml)
+    {Df : (Nat → Bool) → Comp.Gen Map → Nat → Nat} [DLo Dl Df] [DLo Ml Df] (Fm : DFam Df) (Dx : ∀ K, DAx (Map := Map) (Df K))
     (St : ∀ K, KUSteps S Map (Df K)) (Ss : ∀ K, KUStepsS S Map (Df K)) (env : CallEnv) (hr : ∀ b, env.ring b = Option.none)
     (snd : Nomm → NeedOrd → Bool) :
     ∀ (K : Nat → Bool) (nm : Nomm) (sup : Option Nomm) (F : List Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-      TieD Sm R Gs (addD (Df K) F) →
+      TieD Dl Sm R Gs (addD (Df K) F) →
       kurRG (Map := Map) id (fun Gs g => IG Gs (GenSf.ofGen g)) R γ Gs (runLCH (S := S) env snd true sup nm) (addD (Df K) F) NoA
   | K, Nomm.cons p q, sup, F, R, γ, Gs, hT, goal, region, hgj => by
     rw [runLCH_eq_consG]
@@ -241,6 +243,7 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
   | K, Nomm.n2 p q info, sup, F, R, γ, Gs, hT, goal, region, hgj =>
     kur_callLMH Fg Kg Mk ((Dx K).addD F) ((St K).addD F) env hr (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F)
       (runJ_runLCH env hr snd true p sup) (runJ_runLCH env hr snd true q sup) p q info sup goal region hgj R γ Gs hT
+      (DLo.at (Dl := Ml) K F)
   | K, Nomm.n3 p, sup, F, R, γ, Gs, hT, goal, region, hgj => by
     rw [runLCH_eq_n3G]
     exact kur_n3G ((Dx K).addD F) kuLift_id Kg.toKUStepsG.ofLiftS ((St K).addD F) (fun nex R' γ' Gs' E => kur_collapseForl Kg ((Dx K).addD F) nex R' γ' Gs' E) (kur_colForlU Kg _)

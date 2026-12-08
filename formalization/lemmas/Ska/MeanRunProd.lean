@@ -143,12 +143,18 @@ entry bonded at every state; FALSE at a reached state at `Nw = false`, right aft
 `mo_tailBond` bonds the entry it puts).  `hshutT` is GONE too: the field `lazyShut` now says its label `o` was emitted
 last (`o + 1 = bo`), every entry's head is the hop after its key (`HeadNext`, the family `BondAll`) and below `bo`
 (`hDS`, the soft clause of `D`), so no entry is keyed at `o`.  Track C13: at every potential `Rq` and switch `Sm` of `Kd`
-(`+sect`'s field by `cases Sm`; the product runs at `reqPot` and `Sm = true`). -/
+(`+sect`'s field by `cases Sm`; the product runs at `reqPot` and `Sm = true`).  Track CU7: at every floor `Dl` of `Kd`
+(`SectBD.map`, `DlSel.imp`; the product runs at the floor `keyDK`); at every `Sq` of `Kd` that the product gives at
+every state (`hSq`; none at the default): the result is at the default `Sq = none`, the bundle a run reads (the
+product `kuStepsGS_prod` asks `SrcOut` of the soft map in `+sect`'s pre, and `MI.out` gives it). -/
 theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    {Hr : Prop} {Rk : SixRunK S Map} {Rq : Map SoftCall → List Nat} {Sm : Bool} (hD : ∀ Gs s, D Gs s → DI Gs s)
+    {Hr : Prop} {Rk : SixRunK S Map} {Rq : Map SoftCall → List Nat} {Sm : Bool} {Dl : Option (Comp.Gen Map → Nat → Nat)}
+    (hD : ∀ Gs s, D Gs s → DI Gs s)
     (hDS : ∀ Gs s, D Gs s → ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo)
-    (Kd : KUStepsGS S Map D Rq Ck Hr Rk true (Sm := Sm)) (hA : DMOAsk (Map := Map) D) :
-    KUStepsGS S Map (DMO (Map := Map) D) Rq Ck Hr Rk true (Sm := Sm) where
+    {Sq : Option (GenSf Map → Prop)}
+    (Kd : KUStepsGS S Map D Rq Ck Hr Rk true (Sm := Sm) (Dl := Dl) (Sq := Sq)) (hA : DMOAsk (Map := Map) D)
+    (hSq : ∀ q, Sq = some q → ∀ Gs s, DMO (Map := Map) D Gs s → q s := by exact fun _ e => nomatch e) :
+    KUStepsGS S Map (DMO (Map := Map) D) Rq Ck Hr Rk true (Sm := Sm) (Dl := Dl) where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1.1 gx
       ⟨⟨W.1, os_wrapKeep i.2.1.1 i.2.1.2 W.2⟩, bondAll_lift e i.2.2⟩)
@@ -229,14 +235,17 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
       ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 := by
     cases Sm
-    · exact keepI_and (keepI_pre (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
-          fun s p h => (p h).mapB fun _ _ b => ⟨b.1.imp fun _ h => h.1, b.2.1⟩)
+    · exact keepI_andPre (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
+          (fun s i p => SqSel.mk (fun q e => hSq q e _ s i)
+            fun h => (p h).mapB fun _ _ b => b.map ⟨b.sectB.1.imp fun _ h => h.1, b.sectB.2.1⟩)
         fun s t s' _ e i _ d => ⟨mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1.1 i.2.1.2
           (sect_tie i.2.1.1.lab e) ⟨(hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
             (hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩,
           bondAll_lift e i.2.2⟩
-    · exact fun Dm hT => keepI_and (keepI_pre (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1 Dm hT)
-          fun s p h => (p h).mapB fun _ _ b => ⟨b.1.imp fun _ h => h.1, b.2.1⟩)
+    · exact fun Dm hT => (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1 Dm hT).imp fun K =>
+        keepI_andPre K
+          (fun s i p => SqSel.mk (fun q e => hSq q e _ s i)
+            fun h => (p h).mapB fun _ _ b => b.map ⟨b.sectB.1.imp fun _ h => h.1, b.sectB.2.1⟩)
         fun s t s' _ e i _ d => ⟨mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1.1 i.2.1.2
           (sect_tie i.2.1.1.lab e) ⟨(hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
             (hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩,

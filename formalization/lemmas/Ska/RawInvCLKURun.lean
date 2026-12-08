@@ -686,46 +686,78 @@ theorem count_stackRegsR {Γ : Type} (R R' : List (Lazy S)) (Gs : List (GEl S Γ
     (stackRegs (R' ++ R) Gs).count y = (stackRegs R Gs).count y + (R'.flatMap sarR).count y := by
   simp only [stackRegs, List.flatMap_append, List.count_append]; omega
 
+/-- **The floor of a stack tie** (track CU7, CALC-TIE): `0` at the default `none`, the floor's measure at `some f`. -/
+@[reducible] def flo : Option (Comp.Gen Map → Nat → Nat) → Comp.Gen Map → Nat → Nat
+  | none => fun _ _ => 0
+  | some f => f
+
 /-- **The stack tie** (track C9y, C9x 7.2 b): at the switch `true` the measure `D` counts, at every state, every
 register of the stack below the running goal's tree (`stackRegs`); `True` at the default `false`, so a run at the
 default asks nothing.  The run (`kurs_runCn`, `kur_runHAdd`) carries it from its start to every sub-run, and `+sect`
-reads it at a family that asks it (`KUStepsGS`'s switch `Sm`, `KUStepsGS.sectK`). -/
-@[reducible] def TieD {Γ : Type} : Bool → List (Lazy S) → List (GEl S Γ) → (Comp.Gen Map → Nat → Nat) → Prop
+reads it at a family that asks it (`KUStepsGS`'s switch `Sm`, `KUStepsGS.sectK`).  Track CU7 (CALC-TIE): ABOVE a floor
+`Dl`: at `some f` the measure counts the stack's registers on top of `f` (`f g y + count ≤ D g y`), so that at
+`+sect` the potential at most one over `D` is one over `f` of the stack's registers too (`gxd_tieF`: at `f = keyDK
+K0` no register of the stack below the arm is defined in a block or a key of `cond`); at the default `none` the old
+tie.  The floor is fixed along the run, and every push adds its registers to the measure (`TieD.le`). -/
+@[reducible] def TieD {Γ : Type} (Dl : Option (Comp.Gen Map → Nat → Nat)) :
+    Bool → List (Lazy S) → List (GEl S Γ) → (Comp.Gen Map → Nat → Nat) → Prop
   | false, _, _, _ => True
-  | true, R, Gs, D => ∀ g y, (stackRegs R Gs).count y ≤ D g y
+  | true, R, Gs, D => ∀ g y, flo Dl g y + (stackRegs R Gs).count y ≤ D g y
 
 /-- **The tie at another stack and measure** (track C9y): the new stack's registers are the old one's plus what the
 new measure adds (a push framed by `kur_frameX` at its `extra`, a frame element with no tree, `Fm.mono`). -/
-theorem TieD.le {Γ : Type} {Sm : Bool} {R R' : List (Lazy S)} {Gs Gs' : List (GEl S Γ)}
-    {D D' : Comp.Gen Map → Nat → Nat} (h : TieD Sm R Gs D)
-    (hc : ∀ g y, (stackRegs R' Gs').count y + D g y ≤ (stackRegs R Gs).count y + D' g y) : TieD Sm R' Gs' D' := by
+theorem TieD.le {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Sm : Bool} {R R' : List (Lazy S)} {Gs Gs' : List (GEl S Γ)}
+    {D D' : Comp.Gen Map → Nat → Nat} (h : TieD Dl Sm R Gs D)
+    (hc : ∀ g y, (stackRegs R' Gs').count y + D g y ≤ (stackRegs R Gs).count y + D' g y) : TieD Dl Sm R' Gs' D' := by
   cases Sm
   · trivial
   · intro g y; have := h g y; have := hc g y; omega
 
-/-- **A sub-run hypothesis under the stack tie** (track C9y): `X` from the tie `TieD Sm R Gs D`, which at the default
+/-- **A sub-run hypothesis under the stack tie** (track C9y): `X` from the tie `TieD Dl Sm R Gs D`, which at the default
 `false` is `X` itself (so a caller at the default passes its sub-runs as before; `KUBinI`'s switch fixes `Sm`). -/
-@[reducible] def KRT {Γ : Type} : Bool → List (Lazy S) → List (GEl S Γ) → (Comp.Gen Map → Nat → Nat) → Prop → Prop
+@[reducible] def KRT {Γ : Type} (Dl : Option (Comp.Gen Map → Nat → Nat)) :
+    Bool → List (Lazy S) → List (GEl S Γ) → (Comp.Gen Map → Nat → Nat) → Prop → Prop
   | false, _, _, _, X => X
-  | true, R, Gs, D, X => TieD true R Gs D → X
+  | true, R, Gs, D, X => TieD Dl true R Gs D → X
 
-theorem KRT.mk {Γ : Type} {Sm : Bool} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat} {X : Prop}
-    (h : TieD Sm R Gs D → X) : KRT Sm R Gs D X := by
+theorem KRT.mk {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Sm : Bool} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat} {X : Prop}
+    (h : TieD Dl Sm R Gs D → X) : KRT Dl Sm R Gs D X := by
   cases Sm
   · exact h trivial
   · exact h
 
-theorem KRT.app {Γ : Type} {Sm : Bool} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat} {X : Prop}
-    (h : KRT Sm R Gs D X) (t : TieD Sm R Gs D) : X := by
+theorem KRT.app {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Sm : Bool} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat} {X : Prop}
+    (h : KRT Dl Sm R Gs D X) (t : TieD Dl Sm R Gs D) : X := by
   cases Sm
   · exact h
   · exact h t
 
 /-- **The tie at `true` puts the stack in the potential** (track C9y): a `GXD` at a measure that counts the stack
 is the potential at most one of the stack's registers with `l`. -/
-theorem gxd_tieD {Γ : Type} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat}
-    {g : Comp.Gen Map} {l : List Nat} (h : TieD true R Gs D) (hx : GXD D g l) : GXD noD g (stackRegs R Gs ++ l) :=
+theorem gxd_tieD {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {R : List (Lazy S)} {Gs : List (GEl S Γ)} {D : Comp.Gen Map → Nat → Nat}
+    {g : Comp.Gen Map} {l : List Nat} (h : TieD Dl true R Gs D) (hx : GXD D g l) : GXD noD g (stackRegs R Gs ++ l) :=
   fun y => by have := h g y; have := hx y; simp only [noD_apply, List.count_append] at *; omega
+
+/-- **The tie above a floor puts the stack in the potential over the floor** (track CU7, CALC-TIE): a `GXD` at a
+measure that counts the stack on top of `f` is the potential at most one over `f` of the stack's registers with `l`. -/
+theorem gxd_tieF {Γ : Type} {f : Comp.Gen Map → Nat → Nat} {R : List (Lazy S)} {Gs : List (GEl S Γ)}
+    {D : Comp.Gen Map → Nat → Nat} {g : Comp.Gen Map} {l : List Nat} (h : TieD (some f) true R Gs D) (hx : GXD D g l) :
+    GXD f g (stackRegs R Gs ++ l) :=
+  fun y => by
+    have h1 : f g y + (stackRegs R Gs).count y ≤ D g y := h g y
+    have := hx y; simp only [List.count_append] at *; omega
+
+/-- **The tie of the empty stack** (track C13; track CU7: above a floor below the measure): `stackRegs [] []` is
+empty, so every measure above the floor ties it, at both switches (the run's top, `kurs_runCn` at `R = Gs = []`). -/
+theorem tieD_nil {Γ : Type} {Dl : Option (Comp.Gen Map → Nat → Nat)} {Sm : Bool} {D : Comp.Gen Map → Nat → Nat}
+    (h : ∀ f, Dl = some f → ∀ g y, f g y ≤ D g y := by exact fun _ e => nomatch e) :
+    TieD (S := S) Dl Sm ([] : List (Lazy S)) ([] : List (GEl S Γ)) D := by
+  cases Sm
+  · trivial
+  · intro g y
+    cases Dl with
+    | none => simp [stackRegs]
+    | some f => have := h f rfl g y; simpa [stackRegs] using this
 
 /-- **The top predicate** (track CU1, CALC-ENT): a predicate of the ghost of the element the run's steps are at
 (`GFam.top`); `True` at the default `none`. -/
@@ -871,8 +903,8 @@ taken in a frame (`kurRG_frame`; the frame element `(%done, [], γ0)` holds no r
 theorem kurRG_sub {Γ σ : Type} {π : σ → Comp.Gen Map} {I : List (GEl S Γ) → σ → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} (Fg : GFam I Fr Fl Tp)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {D : Comp.Gen Map → Nat → Nat} {Jx : Jmp → Prop}
     {X : σ → List Nat} {Sm : Bool}
-    (h : ∀ F R γ Gs, TieD Sm R Gs (addD D F) → kurRG π I R γ Gs rp (addD D F) Jx X) (F : List Nat) :
-    ∀ F' R γ Gs, KRT Sm R Gs (addD (addD D F) F') (kurRG π I R γ Gs rp (addD (addD D F) F') Jx X) := by
+    (h : ∀ F R γ Gs, TieD Dl Sm R Gs (addD D F) → kurRG π I R γ Gs rp (addD D F) Jx X) (F : List Nat) :
+    ∀ F' R γ Gs, KRT Dl Sm R Gs (addD (addD D F) F') (kurRG π I R γ Gs rp (addD (addD D F) F') Jx X) := by
   intro F' R γ0 Gs
   rw [addD_append]
   exact KRT.mk fun hT => kurRG_frame Fg R γ0 Gs fun γ => h (F ++ F') R γ _ (hT.le fun g y => by
@@ -1467,7 +1499,7 @@ Track C9e: `tail` is read where the new trees' registers are among the counted o
 `re`) and the block jumps where `TailJ` says.  Track C9u: the hint switch `Hh` (default `true`): `tail`'s block
 is `BlobOk Hh` (at `false` also no trace-hint op).  Track C9y: the stack-tie switch `Sm` (default `false`) of the run
 the bundle serves: no field reads it; it fixes the form of the sub-run hypotheses of the lemmas that take the bundle
-(`kum_bin`, `kur_bin`, the case lemmas: `KRT Sm`, the old form at `false`), so a caller at the default (the constant
+(`kum_bin`, `kur_bin`, the case lemmas: `KRT Dl Sm`, the old form at `false`), so a caller at the default (the constant
 families, the whole-subject run) passes its sub-runs as before.  Track C15: the per-block class `Ok` (default `none`): `tail`'s pre also asks
 it of the block's body (`OkSel`).  Track CU5: the switch `Tn` (default `false`: the old statement; `KUStepsG` passes
 its `Cs`): at `true`, `tail` is asked only at a block that DEFINES every register of the old top goal's tree (the step
@@ -1479,7 +1511,7 @@ structure KUBinI {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [HoonM
     (π : σ → Comp.Gen Map) (lf : ∀ {α : Type}, CM Map α → StateT σ Option α) (I : List (GEl S Γ) → σ → Prop)
     (Jx : Jmp → Prop := fun _ => True) (Hh : Bool := true) (Sm : Bool := false)
     (Op : Option (Pole → Prop) := Option.none) (Ok : Option (Comp.Gen Map → Nat → List Pole → Prop) := none)
-    (Tn : Bool := false) (To : Bool := false) : Prop where
+    (Tn : Bool := false) (To : Bool := false) (Dl : Option (Comp.Gen Map → Nat → Nat) := none) : Prop where
   past : ∀ (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)), Jx nex.th →
     KeepI π (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastL cod nex nom region)) noD
@@ -1522,7 +1554,7 @@ variable {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type
 
 /-- `+past` on the top goal, with its count (track G1b: over the stack; `R Gs` default to none, for a
 constant family). -/
-theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} {To : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To))
+theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} {To : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To) (Dl := Dl))
     (hl : KULift π lf D X) (St : KUSteps S Map D) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool) (nex : NextL S)
     (nom : Nomm) (region : List Nat) (hj : Jx nex.th) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz (π s)) (sarR nex.laz) (lf (pastL cod nex nom region))
@@ -1531,7 +1563,7 @@ theorem KUBinI.pastK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {J
     (keepI_ofNoD (Kb.past cod nex nom region R γ Gs hj))
 
 /-- `+copy` of the first rider into the result on top, with its count (track G1b: over the stack). -/
-theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} {To : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To))
+theorem KUBinI.copyK {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} {To : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To) (Dl := Dl))
     (hl : KULift π lf D X) (St : KUSteps S Map D) (first : NextL S) (second : Lazy S) (hj : Jx first.th)
     (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :
     kurT π (I ((first.goal, second :: R, γ) :: Gs)) (fun s => LL first.laz (π s) ∧ LL second (π s))
@@ -1582,14 +1614,14 @@ first rider of its result; `+past` on the top; `swap` makes `lp` the goal at the
 result's tree its rider; `p` runs; `+copy` merges the rider. -/
 theorem kum_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} (hl : KULift π lf D Xq) (St : KUSteps S Map D) {I : List (GEl S Γ) → σ → Prop}
-    {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} {Tn : Bool} {To : Bool} (Fg : GFam I Fr Fl Tp) (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To)) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
+    {Jx : Jmp → Prop} {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} {Tn : Bool} {To : Bool} (Fg : GFam I Fr Fl Tp) (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To) (Dl := Dl)) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp : CGoalL S → List Nat → StateT σ Option (NextL S)} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}
-    (p : Nomm) (hp : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx Xq)) (hpa : RunJ Jx rp)
+    (p : Nomm) (hp : ∀ F R', KRT Dl Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx Xq)) (hpa : RunJ Jx rp)
     {I0 : σ → Prop} {P : σ → Prop}
     {ri : List Nat} {m : StateT σ Option (NextL S)} (lp : Lazy S)
     (hm : kurT (Map := Map) π I0 P ri m (fun x g => LG x.goal (π g) ∧ Jx x.th) (fun x => sarR x.laz) (addD D (sarR lp)) Xq
       (fun x => I ((x.goal, lp :: R, γ) :: Gs)))
-    (region : List Nat) (hT : TieD Sm R Gs D := by exact trivial) :
+    (region : List Nat) (hT : TieD Dl Sm R Gs D := by exact trivial) :
     kurT (Map := Map) π I0 (fun g => P g ∧ LL lp (π g)) (ri ++ sarR lp) (do
       let nex2 ← m
       let nex2 ← lf (pastL cod nex2 p region)
@@ -1615,12 +1647,12 @@ theorem kum_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → 
 theorem kur_bin {Γ : Type} {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {D : Comp.Gen Map → Nat → Nat} {X : σ → List Nat} (hl : KULift π lf D X) (St : KUSteps S Map D)
     {I : List (GEl S Γ) → σ → Prop} {Jx : Jmp → Prop} {Fr : Option (FrP Γ)} {Fl : Option (Γ → Γ → Prop)} {Tp : Option (Γ → Prop)} (Fg : GFam I Fr Fl Tp)
-    {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} {To : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To)) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
+    {Hh Sm : Bool} {Op : Option (Pole → Prop)} {Tn : Bool} {To : Bool} (Kb : KUBinI S Map π lf I Jx Hh Sm Op (Tn := Tn) (To := To) (Dl := Dl)) (hj0 : ∀ o, Jx (jmp0 o)) (cod : Bell → Option Bool)
     {rp rq : CGoalL S → List Nat → StateT σ Option (NextL S)} {γ : Γ} {Gs : List (GEl S Γ)}
-    (p : Nomm) (hp : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx X))
-    (hq : ∀ F R', KRT Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rq (addD D F) Jx X))
+    (p : Nomm) (hp : ∀ F R', KRT Dl Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rp (addD D F) Jx X))
+    (hq : ∀ F R', KRT Dl Sm R' Gs (addD D F) (kurRG (Map := Map) π I R' γ Gs rq (addD D F) Jx X))
     (hpa : RunJ Jx rp) (hqa : RunJ Jx rq) (lq lp : Lazy S) (th : Jmp) (hth : Jx th) (region : List Nat)
-    (R : List (Lazy S) := []) (hT : TieD Sm R Gs D := by exact trivial) :
+    (R : List (Lazy S) := []) (hT : TieD Dl Sm R Gs D := by exact trivial) :
     kurT (Map := Map) π (I ((CGoalL.next lq th, lp :: R, γ) :: Gs)) (fun g => LL lq (π g) ∧ LL lp (π g)) (sarR lq ++ sarR lp) (do
       let nex2 ← rq (CGoalL.next lq th) region
       let nex2 ← lf (pastL cod nex2 p region)
@@ -1970,7 +2002,10 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @stackRegs
 #check @count_stackRegs
 #check @count_stackRegsR
+#check @flo
 #check @TieD
+#check @gxd_tieF
+#check @tieD_nil
 #check @TieD.le
 #check @gxd_tieD
 #check @KRT
