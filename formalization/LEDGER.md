@@ -1879,6 +1879,15 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SixNextA false` PROVED: THE HINTED RUN KEEPS `InvA false` ON EVERY NOMM (track H8, 2026-12-09, continuation of H7,
+  `reports-2026-12-09/track-H8.md`; f80c1120 .. 16430067).  New `Glue/GuardCallsSix.lean`: `kpa_sixNextLC` (every step of
+  the `%6` branch under a `%next` goal: `+fork` with emir, insert-hop and the `brz` re-tests, `+sect`, `+leap`, `+kerf`,
+  the fork and simple branches), `runGX_lch_false`, `topKerfA_lch_false`, `kpa_sectThread`.  `+sect` closed without a
+  frame through the branch runs: `InvA` gains `kre` (every annotated register below `re`), so `+sect`'s fresh join
+  parameters are never annotated; the two fork-end `lens-hop`s keep the edge clause.  `emitA`, `mtl_tail` take the new
+  registers below `re`; `guardH_of`, `monoEntry_of` ask `SixNextA` only at `nn = true`.  `MonoEntry` (at `nn = false`)
+  asks `PoisEnd` at `%6` members (S, EXECUTED), `TrimBr`, `ReadsIn` (C/M, EXECUTED).  NOTE: `MonoLeavesGuardCheck`'s
+  `invAB` does not check `kre`.  Axioms [propext, Classical.choice, Quot.sound].
 - EVERY RUN KEEPS OLD BODIES OFF ITS TREE'S ENTRIES (under `BodyStepOpen`) (track U8, 2026-12-09, continuation of U7,
   `reports-2026-12-09/track-U8.md`; db39ec15 .. 3c6405ee).  New `Ska/BodyKeepRun.lean`: the family `BodyFam g0 E`
   (self-contained: a product beside `DI` would be circular, `DI`'s `+sect` half asks `BodyKeepAt`), its bundle
