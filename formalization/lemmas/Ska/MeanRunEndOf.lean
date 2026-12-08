@@ -4,7 +4,7 @@ import lemmas.Ska.DownParVSoftProd
 /-!
 # `MeanRunEnd` from the run (track C9t)
 
-W28v's `MeanRunEnd` (`DI` and `MI` at the run's end, `Ska/MeanRunFin.lean`) is `kurs_run` at the triple product
+W28v's `MeanRunEnd` (`DI` and `MI` at the run's end, and (track W29) the product's `HeadNext`, `Ska/MeanRunFin.lean`) is `kurs_run` at the triple product
 `DMO (AndI DI SoftSt)` (`kuStepsGS_DMO` over the product's bundle `kuStepsGS_prod`, at the cond ghost): the family's
 start is `diFam_soft`'s, `mi_gen0`, `os_gen0` and `HeadNext` of the empty map (`diFam_DMO`), its end `fam_runEnd`,
 and `MI` moves to the ghost `()` by `MI.frame`.  **`meanRunEnd_of`** asks what `kuStepsGS_prod` asks (the run
@@ -45,7 +45,7 @@ theorem meanRunEnd_of [MapKeys Map] (hrc : RunCondAt (S := S) (Map := Map)) (hbk
   have Kd := kuStepsGS_DMO (fun _ _ d => d.1) (fun _ _ d => softSt_headLt d.2)
     (kuStepsGS_prod hrc hbk hdf diRst_cond ckAny_cond) hA
   have E := fam_runEnd F Kd (mapPot_empty _) env snd nm h
-  refine ⟨di_runEnd F Kd (mapPot_empty _) env snd nm h, ?_⟩
+  refine ⟨di_runEnd F Kd (mapPot_empty _) env snd nm h, ?_, E.2.2⟩
   have M := E.2.1.1.frame (Gs' := [(nex.goal, ([] : List (Lazy S)), ())]) (TieKeep.refl _) E.2.1.1.lab (Nat.le_refl _)
     fun e' he' p hp => by
       simp only [List.mem_singleton] at he'; subst he'
