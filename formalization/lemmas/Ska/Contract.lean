@@ -27,12 +27,15 @@ of code the compiler returns is all that the interpreter needs.
   interpreter's `[%meaf a vals]` stands for `[%mean trap]` when `vals` is the
   split of `trap` and `trap` fits `a`; `[%meac n]` stands for `[%mean trap]`
   when the trap computes `n`.  `ToneRel` lifts it to tones.
-* `OracleFwd`, `OracleBwd`, `OracleSteps`: an oracle answers calls as
-  `+mink` runs them, in the two directions, and its answers keep an invariant.
-* `ContractFwd`, `ContractBwd`: the contract of a piece of code on a subject.
-* `OracleFwdAt`, `ContractFwdAt`, `BellContractAt`: the forward contract whose
-  oracle answers the calls by subject one fuel ahead, asked of n-ary code (its
-  fall calls its own bell by subject at the fuel of the whole run).
+* `OracleFwdAt`, `OracleBwd`, `OracleSteps`: an oracle answers calls as
+  `+mink` runs them, in the two directions, and its answers keep an invariant;
+  the forward one answers the calls by subject `k` fuel ahead (`OracleFwd` at
+  `k = 0`).
+* `ContractFwdAt`, `ContractBwd`, `SlackContract`: the contract of a piece of
+  code on a subject and of a bell's code, at the slack `k` (one definition
+  since track S7): `ContractFwd`, `BellContract` (what the classes prove) are
+  the instances at `0`, `BellContractAt` (what `Sound` asks) at `1` for n-ary
+  code (its fall calls its own bell by subject at the fuel of the whole run).
 * `Sound`: every answer of the compiler satisfies the contract.
 -/
 
@@ -212,52 +215,35 @@ structure OracleSteps (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) : 
   nok : ∀ st u f gul ton st', Inv st → O.nok st u f gul = some (ton, st') →
     Inv st' ∧ ν st ≤ ν st'
 
-/-- `O` answers, as `+mink` does, every call and every indirect call that
-`+mink` runs with less than `n` fuel, from states where `Inv` holds.  A call of
-`b` stands for a run of `b`'s formula on a subject that fits `b` and whose
-split the argument values are; the trace passed stands for the trace of
-`+mink`. -/
-structure OracleFwd (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) :
+/-- **`O` answers, as `+mink` does, the calls by subject `k` fuel ahead** (tracks S5, S6; one
+structure since track S7): every call of n-ary code (`m = false`) that `+mink` runs with less than
+`n` fuel, and every call by subject (`m = true`) and every indirect call that it runs with less than
+`n + k`, from states where `Inv` holds.  A call of `b` stands for a run of `b`'s formula on a subject
+that fits `b` and whose split the argument values are; the trace passed stands for the trace of
+`+mink`.  The bound of a call is `n + m.toNat * k`: at `k = 0` it is `n` by `rfl` (`OracleFwd`). -/
+structure OracleFwdAt (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n k : Nat) :
     Prop where
-  call : ∀ st b m vals ti tm gul s j r, Inv st → j < n → Fits b.less s →
+  call : ∀ st b m vals ti tm gul s j r, Inv st → j < n + m.toNat * k → Fits b.less s →
     argsFor (ν st) b m s = some vals → Forall2 (FrameRel lib (ν st)) ti tm →
     minkF lib gul j tm s b.fol = some r →
     ∃ ton st', O.call st b m vals ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
-  nok : ∀ st u f gul j r, Inv st → j < n → minkF lib gul j [] u f = some r →
+  nok : ∀ st u f gul j r, Inv st → j < n + k → minkF lib gul j [] u f = some r →
     ∃ ton st', O.nok st u f gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
 
-/-- **`OracleFwd` with two fuels** (track S5): `O` answers, as `+mink` does, every call of n-ary
-code (`m = false`) that `+mink` runs with less than `nN` fuel, and every call by subject and every
-indirect call that it runs with less than `nS` fuel, from states where `Inv` holds.  `OracleFwd` at
-`n` is the instance `n n` (`oracleFwdAt_iff`). -/
-structure OracleFwdAt (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (nN nS : Nat) :
-    Prop where
-  call : ∀ st b m vals ti tm gul s j r, Inv st → j < (if m then nS else nN) → Fits b.less s →
-    argsFor (ν st) b m s = some vals → Forall2 (FrameRel lib (ν st)) ti tm →
-    minkF lib gul j tm s b.fol = some r →
-    ∃ ton st', O.call st b m vals ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
-  nok : ∀ st u f gul j r, Inv st → j < nS → minkF lib gul j [] u f = some r →
-    ∃ ton st', O.nok st u f gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
+/-- `O` answers, as `+mink` does, every call and every indirect call that `+mink` runs with less
+than `n` fuel, from states where `Inv` holds: `OracleFwdAt` at slack `0`. -/
+abbrev OracleFwd (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) : Prop :=
+  OracleFwdAt lib Inv ν O n 0
 
+/-- **Weakening an oracle's bounds**: fewer states, a smaller `n`, a smaller `n + k`. -/
 theorem OracleFwdAt.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs} {O : Oracle σ}
-    {nN nS nN' nS' : Nat} (h : OracleFwdAt lib Inv ν O nN nS) (hI : ∀ x, Inv' x → Inv x)
-    (hN : nN' ≤ nN) (hS : nS' ≤ nS) : OracleFwdAt lib Inv' ν O nN' nS' where
+    {n k n' k' : Nat} (h : OracleFwdAt lib Inv ν O n k) (hI : ∀ x, Inv' x → Inv x)
+    (hn : n' ≤ n) (hk : n' + k' ≤ n + k) : OracleFwdAt lib Inv' ν O n' k' where
   call := fun st b m vals ti tm gul s j r hst hj =>
-    h.call st b m vals ti tm gul s j r (hI _ hst) (by cases m <;> simp at hj ⊢ <;> omega)
+    h.call st b m vals ti tm gul s j r (hI _ hst) (by
+      cases m <;> simp only [Bool.toNat_false, Bool.toNat_true, Nat.zero_mul, Nat.one_mul,
+        Nat.add_zero] at hj ⊢ <;> omega)
   nok := fun st u f gul j r hst hj => h.nok st u f gul j r (hI _ hst) (by omega)
-
-/-- **`OracleFwd` at `n` is `OracleFwdAt` at `n` and `n`.** -/
-theorem oracleFwdAt_iff {lib : Lib} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {n : Nat} :
-    OracleFwdAt lib Inv ν O n n ↔ OracleFwd lib Inv ν O n :=
-  ⟨fun h => ⟨fun st b m vals ti tm gul s j r hst hj => h.call st b m vals ti tm gul s j r hst
-      (by cases m <;> simpa using hj), h.nok⟩,
-   fun h => ⟨fun st b m vals ti tm gul s j r hst hj => h.call st b m vals ti tm gul s j r hst
-      (by cases m <;> simpa using hj), h.nok⟩⟩
-
-/-- `OracleFwdAt` at `nN` and `nS ≥ nN` gives `OracleFwd` at `nN`. -/
-theorem OracleFwdAt.toFwd {lib : Lib} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {nN nS : Nat}
-    (h : OracleFwdAt lib Inv ν O nN nS) (hle : nN ≤ nS) : OracleFwd lib Inv ν O nN :=
-  oracleFwdAt_iff.1 (h.weaken (fun _ hx => hx) (Nat.le_refl _) hle)
 
 /-- What `O` answers, `+mink` returns, from states where `Inv` holds. -/
 structure OracleBwd (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) : Prop where
@@ -275,23 +261,31 @@ end
 section
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- The forward half of the contract of the code `c` on the subject `s` and
-the formula `f`, entered with the argument values `args`.  `N` is what the
+/-- **The forward half of the contract** of the code `c` on the subject `s` and the formula `f`,
+entered with the argument values `args`, **the calls by subject `k` fuel ahead**.  `N` is what the
 code was compiled against: the needs of its callees.
 
-For every oracle that answers the calls below `n` as `+mink` does, and from
-every state where its invariant holds and the needs include `N`: if `+mink`
-returns `r` on `[s f]` with `n` fuel from the trace `tm`, then the code,
-entered with a trace `ti` that stands for `tm`, returns a tone that stands
-for `r`. -/
-def ContractFwd (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Straight Map) :
+For every oracle that answers the n-ary calls below `n` and the calls by subject and the indirect
+calls below `n + k` as `+mink` does (`OracleFwdAt`), and from every state where its invariant holds
+and the needs include `N`: if `+mink` returns `r` on `[s f]` with `n` fuel from the trace `tm`, then
+the code, entered with a trace `ti` that stands for `tm`, returns a tone that stands for `r`.  The
+slack is `0` for code by subject and every class (`ContractFwd`); it is `1` for n-ary code, whose
+fall (`+coerce-soft`, a pessimized straight on a subject that fails a try) conses the subject back
+and calls THE BELL ITSELF by subject with no Nock step in between (tracks S4, S5). -/
+def ContractFwdAt (lib : Lib) (N : Needs) (k : Nat) (s f : Noun) (args : List Noun) (c : Straight Map) :
     Prop :=
   ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) (gul : Noun)
     (ti tm : Trace) (r : Tone),
-    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
+    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwdAt lib Inv ν O n k →
     minkF lib gul n tm s f = some r →
     ∀ st, Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
     ∃ ton st', execEntry lib O st c args ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
+
+/-- The forward half of the contract: `ContractFwdAt` at slack `0` (the oracle answers the calls
+below `n`, `OracleFwd`). -/
+abbrev ContractFwd (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Straight Map) :
+    Prop :=
+  ContractFwdAt lib N 0 s f args c
 
 /-- The backward half: for every oracle whose answers `+mink` returns, what
 the code returns, `+mink` returns. -/
@@ -303,67 +297,49 @@ def ContractBwd (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Str
     execEntry lib O st c args ti gul = some (ton, st') →
     ∃ r, Mink lib gul tm s f r ∧ ToneRel lib (ν st') ton r
 
-/-- The contract of the code `c` that the compiler returns for the bell `b`:
-both halves, on every subject that fits the bell, with the subject whole as
-the argument of a function by subject, else split by the code's need. -/
-def BellContract (lib : Lib) (N : Needs) (b : Bell) (mono : Bool) (c : Straight Map) : Prop :=
-  ∀ s, Fits b.less s → ∀ args, (if mono then some [s] else split c.need s) = some args →
-    ContractFwd lib N s b.fol args c ∧ ContractBwd lib N s b.fol args c
-
-/-! ### The calls by subject one fuel ahead (track S5; adopted by track S6, option A2)
-
-The fall of `+coerce-soft` (a pessimized n-ary straight, on a subject that fails a try) conses the
-subject back and calls THE BELL ITSELF by subject, with no Nock step in between.  `ContractFwd` at
-`n` grants only calls below `n`, so such code cannot meet it (track S4).  `ContractFwdAt k` lets
-the oracle answer the calls by subject below `n + k`; `BellContractAt` asks it at `k = 1` of n-ary
-code and at `k = 0` (the old contract, `bellContractAt_true_iff`) of code by subject; `Sound` asks
-`BellContractAt`.  Every `BellContract` is one (`BellContract.toAt`): what the classes prove still
-suffices. -/
-
-/-- **The forward contract, the calls by subject `k` fuel ahead**: as `ContractFwd`, under every
-oracle that answers the n-ary calls below `n` and the calls by subject and indirect calls below
-`n + k`. -/
-def ContractFwdAt (lib : Lib) (N : Needs) (k : Nat) (s f : Noun) (args : List Noun) (c : Straight Map) :
+/-- **The contract of the code `c` that the compiler returns for the bell `b`, at slack `k`** (one
+definition since track S7): both halves, on every subject that fits the bell, with the subject whole
+as the argument of a function by subject, else split by the code's need; the forward half with the
+calls by subject `k` fuel ahead.  `BellContract` (what the classes prove) is the instance at `0`,
+`BellContractAt` (what `Sound` asks) the instance at `slackOf mono`. -/
+def SlackContract (lib : Lib) (N : Needs) (k : Nat) (b : Bell) (mono : Bool) (c : Straight Map) :
     Prop :=
-  ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) (gul : Noun)
-    (ti tm : Trace) (r : Tone),
-    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwdAt lib Inv ν O n (n + k) →
-    minkF lib gul n tm s f = some r →
-    ∀ st, Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
-    ∃ ton st', execEntry lib O st c args ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
+  ∀ s, Fits b.less s → ∀ args, (if mono then some [s] else split c.need s) = some args →
+    ContractFwdAt lib N k s b.fol args c ∧ ContractBwd lib N s b.fol args c
 
-/-- **Every `ContractFwd` is a `ContractFwdAt`, at every `k`**: an oracle that answers more is
-still one that answers the calls below `n`. -/
-theorem ContractFwd.toAt {lib : Lib} {N : Needs} {s f : Noun} {args : List Noun} {c : Straight Map}
-    (h : ContractFwd lib N s f args c) (k : Nat) : ContractFwdAt lib N k s f args c :=
-  fun σ Inv ν O n gul ti tm r hN hS hF => h σ Inv ν O n gul ti tm r hN hS (hF.toFwd (Nat.le_add_right _ _))
-
-/-- **`ContractFwd` is `ContractFwdAt` at `0`.** -/
-theorem contractFwdAt_zero_iff {lib : Lib} {N : Needs} {s f : Noun} {args : List Noun} {c : Straight Map} :
-    ContractFwdAt lib N 0 s f args c ↔ ContractFwd lib N s f args c :=
-  ⟨fun h σ Inv ν O n gul ti tm r hN hS hF => h σ Inv ν O n gul ti tm r hN hS (oracleFwdAt_iff.2 hF),
-   fun h => ContractFwd.toAt h 0⟩
+/-- The contract of the code `c` that the compiler returns for the bell `b`: `SlackContract` at
+`0`. -/
+abbrev BellContract (lib : Lib) (N : Needs) (b : Bell) (mono : Bool) (c : Straight Map) : Prop :=
+  SlackContract lib N 0 b mono c
 
 /-- The slack of a bell's code: one fuel for n-ary code (its fall calls the bell by subject), none
 for code by subject. -/
 def slackOf (mono : Bool) : Nat := if mono then 0 else 1
 
-/-- **The bell contract with the fall**: `BellContract` with `ContractFwdAt` at `slackOf mono`.
-What `Sound` asks of the code the compiler answers `%dire` with. -/
-def BellContractAt (lib : Lib) (N : Needs) (b : Bell) (mono : Bool) (c : Straight Map) : Prop :=
-  ∀ s, Fits b.less s → ∀ args, (if mono then some [s] else split c.need s) = some args →
-    ContractFwdAt lib N (slackOf mono) s b.fol args c ∧ ContractBwd lib N s b.fol args c
+/-- **The bell contract with the fall** (track S6): `SlackContract` at `slackOf mono`.  What `Sound`
+asks of the code the compiler answers `%dire` with. -/
+abbrev BellContractAt (lib : Lib) (N : Needs) (b : Bell) (mono : Bool) (c : Straight Map) : Prop :=
+  SlackContract lib N (slackOf mono) b mono c
 
-/-- **Every `BellContract` is a `BellContractAt`.** -/
-theorem BellContract.toAt {lib : Lib} {N : Needs} {b : Bell} {mono : Bool} {c : Straight Map}
-    (h : BellContract lib N b mono c) : BellContractAt lib N b mono c :=
-  fun s hs args ha => ⟨ContractFwd.toAt (h s hs args ha).1 _, (h s hs args ha).2⟩
+/-- **A larger slack is a weaker forward contract**: an oracle that answers more still answers the
+calls below `n` and `n + k`. -/
+theorem ContractFwdAt.mono {lib : Lib} {N : Needs} {k k' : Nat} {s f : Noun} {args : List Noun}
+    {c : Straight Map} (h : ContractFwdAt lib N k s f args c) (hk : k ≤ k') :
+    ContractFwdAt lib N k' s f args c :=
+  fun σ Inv ν O n gul ti tm r hN hS hF =>
+    h σ Inv ν O n gul ti tm r hN hS (hF.weaken (fun _ hx => hx) (Nat.le_refl _) (by omega))
 
-/-- **Code by subject: `BellContractAt` is `BellContract`.** -/
+/-- **A larger slack is a weaker bell contract** (`BellContract` to `BellContractAt` at
+`Nat.zero_le _`). -/
+theorem SlackContract.mono {lib : Lib} {N : Needs} {k k' : Nat} {b : Bell} {mono : Bool}
+    {c : Straight Map} (h : SlackContract lib N k b mono c) (hk : k ≤ k') :
+    SlackContract lib N k' b mono c :=
+  fun s hs args ha => ⟨(h s hs args ha).1.mono hk, (h s hs args ha).2⟩
+
+/-- **Code by subject: `BellContractAt` is `BellContract`** (`slackOf true = 0`). -/
 theorem bellContractAt_true_iff {lib : Lib} {N : Needs} {b : Bell} {c : Straight Map} :
     BellContractAt lib N b true c ↔ BellContract lib N b true c :=
-  ⟨fun h s hs args ha => ⟨contractFwdAt_zero_iff.1 (h s hs args ha).1, (h s hs args ha).2⟩,
-   BellContract.toAt⟩
+  Iff.rfl
 
 variable {σ : Type}
 

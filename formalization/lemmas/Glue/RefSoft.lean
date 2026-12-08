@@ -312,7 +312,7 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
           | some np => exact hSo.pess st.long st.jets st.hot b np nm s hI hT hpe hnm hh es
           | none =>
             rcases e0 with e0 | e0
-            · exact (hSo.contract st.long st.jets st.hot b nm s hI hT e0 hpe hnm hh es).toAt
+            · exact (hSo.contract st.long st.jets st.hot b nm s hI hT e0 hpe hnm hh es).mono (Nat.zero_le _)
             · exact absurd hpe e0 }
 
 end Glue

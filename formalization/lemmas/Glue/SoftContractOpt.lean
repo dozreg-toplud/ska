@@ -24,8 +24,8 @@ Here that step, as theorems whose conclusion is the fields' text, from named lea
   `softPess_of_leaves`, `softHinted_of_leaves`), each from the record `SoftOptLeaves` at its scope.
 * Track S6 (option A2): the fields `softPess`, `softHinted` ask `BellContractAt`.  The record, the step
   and `softField_of` / `softField_noTr` are over the contract kind `w` (`SoftK w`: `BellContractAt` at
-  `true`, `BellContract` at `false`), with the optimizer step for `BellContractAt`
-  (`bellContractAt_of_keeps`); `softContract_of_leaves` is at `w = false`, `softPess_of_leaves` and
+  `true`, `BellContract` at `false`; since track S7 both are `SlackContract`, and the optimizer step is
+  the one `bellContract_of_keeps` over the slack); `softContract_of_leaves` is at `w = false`, `softPess_of_leaves` and
   `softHinted_of_leaves` at `w = true` (their RAW leaf is now `BellContractAt`, true at a live fall as
   far as executed, where `BellContract` is false).
 
@@ -92,37 +92,12 @@ def SoftEntry (b : Bell) (s : Straight (TreapMap mugF)) : Prop :=
   ∀ x, SkaModel.Fits b.less x → ∀ args, SkaModel.split s.need x = some args →
     ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace), Opt.EntryOK libP O s gul st args t
 
-section
-variable {Map : Type → Type} [HoonMap Map] [Comp.HoonMapKeys Map]
-
-/-- **The optimizer step for `BellContractAt`** (track S6): `CompHypOf.bellContract_of_keeps` for the
-contract with the fall.  The two are statements about two definitions that A2 keeps apart
-(`BellContract`, what the classes prove; `BellContractAt`, what `Sound` asks); the step is the same: the
-optimized code runs as the raw code at the entries (`Opt.Keeps`, `EntryOK`). -/
-theorem bellContractAt_of_keeps {lib : Lib} {N : Needs} {b : Bell} {m : Bool} {s s' : Straight Map}
-    (hc : BellContractAt lib N b m s) (hk : Opt.Keeps s s')
-    (he : ∀ x, SkaModel.Fits b.less x → ∀ args, (if m then some [x] else SkaModel.split s.need x) = some args →
-      ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace), Opt.EntryOK lib O s gul st args t) :
-    BellContractAt lib N b m s' := by
-  obtain ⟨hneed, -, -, hrun⟩ := hk
-  intro x hx args hargs
-  have hargs' : (if m then some [x] else SkaModel.split s.need x) = some args := by rw [← hneed]; exact hargs
-  obtain ⟨F, B⟩ := hc x hx args hargs'
-  have eq : ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun),
-      execEntry lib O st s' args t gul = execEntry lib O st s args t gul :=
-    fun σ O st t gul => (hrun lib σ O gul st args t (he x hx args hargs' σ O gul st t)).1
-  refine ⟨fun σ Inv ν O n gul ti tm r h1 h2 h3 hm st hI htr => ?_,
-    fun σ Inv ν O gul ti tm h1 h2 h3 st ton st' hI htr hr => ?_⟩
-  · rw [eq]; exact F σ Inv ν O n gul ti tm r h1 h2 h3 hm st hI htr
-  · rw [eq] at hr; exact B σ Inv ν O gul ti tm h1 h2 h3 st ton st' hI htr hr
-
-end
-
-/-- **The contract a soft field asks** (track S6): `BellContractAt` at `w = true` (`softPess`,
-`softHinted`: the fall of `+coerce-soft` calls the bell by subject at the fuel of the whole run) and
-`BellContract` at `w = false` (`softContract`). -/
+/-- **The contract a soft field asks** (track S6; one definition since track S7): `SlackContract` at
+the slack of n-ary code at `w = true` (`BellContractAt`: `softPess`, `softHinted`, the fall of
+`+coerce-soft` calls the bell by subject at the fuel of the whole run) and at `0` at `w = false`
+(`BellContract`: `softContract`). -/
 def SoftK (w : Bool) (N : Needs) (b : Bell) (c : Straight (TreapMap mugF)) : Prop :=
-  if w then BellContractAt libP N b false c else BellContract libP N b false c
+  SlackContract libP N (if w then slackOf false else 0) b false c
 
 /-- **THE OPTIMIZER STEP OF A SOFT FORM** (class-free): the contract of the raw soft straight `s` of
 `softR` moves to `ArP.optimize s`, given OPTFACTS at `s`, the bracket of its trace hints and
@@ -146,9 +121,7 @@ theorem softOpt_contract {w : Bool} {long : LongB FinMap} {jets hot : Noun} {b :
     fun x hx args hargs => by
       simp only [Bool.false_eq_true, if_false] at hargs
       exact hE x hx args hargs
-  cases w with
-  | false => exact bellContract_of_keeps (show BellContract libP N b false s from hraw) hk he
-  | true => exact bellContractAt_of_keeps (show BellContractAt libP N b false s from hraw) hk he
+  exact bellContract_of_keeps hraw hk he
 
 /-- **`EntryOK` from the static leaves** of `entryOK_ofK` at a soft straight: `DefFirst` (OPTFACTS'),
 `ReadsIn`, `NoPoison`, `CelAnn`; the argument count is `finishLFCS2_nargs` and `split_length`. -/
@@ -231,7 +204,7 @@ theorem softHinted_of_leaves
 
 #check @finishLFCS2_nargs
 #check @softR_finish
-#check @bellContractAt_of_keeps
+#check @bellContract_of_keeps
 #check @SoftK
 #check @SoftOptLeaves
 #check @softOpt_contract
@@ -241,7 +214,7 @@ theorem softHinted_of_leaves
 #check @softContract_of_leaves
 #check @softPess_of_leaves
 #check @softHinted_of_leaves
-#print axioms bellContractAt_of_keeps
+#print axioms bellContract_of_keeps
 #print axioms softOpt_contract
 #print axioms softField_noTr
 #print axioms softContract_of_leaves
