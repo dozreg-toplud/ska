@@ -3,6 +3,7 @@ import lemmas.Ska.MeanRunStep
 import lemmas.Ska.TieKeepFork
 import lemmas.Ska.MeanRunAsk
 import lemmas.Ska.MeanRunBond
+import lemmas.Ska.DownParVSoftStep
 
 /-!
 # `MI` with `DI` as one family (track W28n)
@@ -43,13 +44,44 @@ theorem mi_blind {Γ : Type} : GBlind (S := S) (Γ := Γ) (MI (Map := Map)) := b
 theorem gFam_DIMI {Γ : Type} : GFam (S := S) (Γ := Γ) (AndI (DI (Map := Map)) (MI (Map := Map))) :=
   gFam_and gFam_DI gFam_MI mi_blind
 
-/-- **The triple product** (track W28o): `DI`, then `MI` with `OS` as one second family (`MI`'s merges read
-`OS`, `OS`'s steps read `MI`'s `LabLt` and `klt`: neither can come first). -/
-abbrev DMO {Γ : Type} : List (GEl S Γ) → GenSf Map → Prop := AndI (DI (Map := Map)) (AndI (MI (Map := Map)) OS)
+/-- **Every soft entry bonded at the hop after its key** (track C9s; `HeadNext`, which gives W28s's state fact
+`hbond`, `Bonded` at every key), a family that reads no stack.  At `Nw = true` it is an invariant of the run:
+`+soft-new` puts an entry only inside the combined call step, which bonds it (`mo_tailBond`). -/
+abbrev BondAll {Γ : Type} : List (GEl S Γ) → GenSf Map → Prop := fun _ s => HeadNext s.soft
+
+/-- **The triple product** (track W28o): `D`, then `MI` with `OS` as one second family (`MI`'s merges read
+`OS`, `OS`'s steps read `MI`'s `LabLt` and `klt`: neither can come first).  Track C9s: over any family `D` that
+gives `DI` (at `Nw = true`, `AndI DI SoftSt`, `kuStepsGS_prod`), with `BondAll` beside `MI` and `OS`. -/
+abbrev DMO {Γ : Type} (D : List (GEl S Γ) → GenSf Map → Prop) : List (GEl S Γ) → GenSf Map → Prop :=
+  AndI D (AndI (AndI (MI (Map := Map)) OS) BondAll)
 
 /-- **The laws of the triple product.** -/
-theorem gFam_DMO {Γ : Type} : GFam (S := S) (Γ := Γ) (DMO (Map := Map)) :=
-  gFam_and gFam_DI (gFam_and gFam_MI gFam_OS os_blind) fun s h => ⟨mi_blind s h.1, os_blind s h.2⟩
+theorem gFam_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} (hF : GFam D) : GFam (DMO (Map := Map) D) :=
+  gFam_and hF (gFam_and (gFam_and gFam_MI gFam_OS os_blind) (gFam_const _) fun _ h => h)
+    fun s h => ⟨⟨mi_blind s h.1.1, os_blind s h.1.2⟩, h.2⟩
+
+/-- **A lifted step keeps `BondAll`** (the soft map is kept). -/
+theorem bondAll_lift {α : Type} {m : CM Map α} {s s' : GenSf Map} {x : α} (e : liftS m s = some (x, s'))
+    (h : HeadNext s.soft) : HeadNext s'.soft := by
+  obtain ⟨g', -, rfl⟩ := liftS_some e
+  exact h
+
+/-- **The state bundle of `BondAll` at `Nw = true`**: a neutral step keeps the soft map; no `+soft-new` is asked
+there (`NewReq true`), and the asks and the move are asked at the stack-level fields. -/
+theorem bondAll_same {Γ : Type} (Gs : List (GEl S Γ)) :
+    KUStepsIS S Map (BondAll (Map := Map) Gs) (fun _ => []) (fun _ m => NCR m) False true where
+  neutral := fun _ _ s x s' _ e D _ => bondAll_lift e D
+  forl := False.elim
+  ask := False.elim
+  new := fun _ _ _ hc _ _ => False.elim hc
+  move := False.elim
+  pot := softPot_nil
+
+/-- **Every soft entry's head is below `bo`** at the soft clause (`SoftI.lab`; track C9s: `hDS` of `kuStepsGS_DMO` at
+`D = AndI DI SoftSt`). -/
+theorem softSt_headLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (h : SoftSt Gs s) :
+    ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo :=
+  fun k c hc => (h.1.lab k c hc).2 _ (Or.inl rfl)
 
 /-- **The target of a `%next` element at `DI`** (`DI.tgtLt`; track W28u: `MI.elt` at a fresh target reads `DI`
 after the step). -/
@@ -68,110 +100,136 @@ alone, no tree read (`+fork` keeps what `MI` reads, `TieKeep`; `forkSure` is C9k
 no premise (`mo_hopJoin`); `sect` is reduced to the same state fact (`mo_sect`).  Track C9l: the two
 state facts are theorems (`forkL_tie`, `sect_tie`, `TieKeepFork.lean`), so `fork` and `sect` have no premise.  Track W28q:
 `split` and `leap` were reduced to the within-tree clause `OneSideIn` of the goal's tree (`hsplitW`, `hleapW`);
-track W28r: `OS` carries it (`AllOneSide`), so `split` and `leap` have no premise (`os_split`, `os_leap`).  Open, in the relative
-form (the triple before the step, `DI` after it): JOINT (`MI` and `OS` after) `softBond`, `meanBond`.
+track W28r: `OS` carries it (`AllOneSide`), so `split` and `leap` have no premise (`os_split`, `os_leap`).
 Track W28s: `kerf`, `lazyShut` and `collapse` have no step premise (`mo_kerf`, `mo_lazyShut`, `mo_collapse`:
-`+kern`'s asks keep `MI` and `OS` through the node clause `MQ`); they read the state fact `hbond` (every
-`%mean` entry is past its `+soft-bond`, `Bonded`; EXECUTED by scratch `w28s/BondTest.lean` before and after
-every sub-run), and `lazyShut` also `hshutT` (no `%mean` entry at the kern's label: at both call sites it is
-the label emitted just before, where `MI.noMeanAt` gives it; the field does not say so), and `collapse`
-`hcolT` (no soft entry at the collapse's label, the goal's target or the fresh `bo`: its source there is the
-collapsed register, a register of the asked need, so an ask there would break `SrcOut`).  Track W28t: `mede`
-has no step premise (`mo_mede`: the loop of `+mede` keeps `MW` between its steps, because a kept `%mean` root is
-at a PURE path of the looked-at need, `MedeP`); it reads `hbond`.  Track W28u: `softBond` and `meanBond` have no
-step premise (`mo_softBondK` from `hbond`, `mo_meanBondK`; `MeanRunBond.lean`): `MI.elt` (every entry label of
-the stack below `bo`) puts no old entry at the moved entry's new key. -/
-theorem kuStepsGS_DMO {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop} {Hr : Prop}
-    (Kd : KUStepsGS S Map (DI (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr)
+`+kern`'s asks keep `MI` and `OS` through the node clause `MQ`); they read `Bonded` at every key, and `lazyShut`
+also `hshutT` (no `%mean` entry at the kern's label: at both call sites it is the label emitted just before,
+where `MI.noMeanAt` gives it; the field does not say so), and `collapse` `hcolT` (no soft entry at the
+collapse's label, the goal's target or the fresh `bo`: its source there is the collapsed register, a register
+of the asked need, so an ask there would break `SrcOut`).  Track W28t: `mede` has no step premise (`mo_mede`).
+Track C9s (W28v 7.1): at `Nw = true`, over a family `D` that gives `DI` (`hD`; `D = AndI DI SoftSt`,
+`kuStepsGS_prod`).  The separate `+soft-bond` steps are not asked there; the combined call step is `mo_tailBond`
+(the bond's sure need of a `%mean` entry is its own need, `NewSur`).  W28s's premise `hbond` (every `%mean`
+entry bonded at every state; FALSE at a reached state at `Nw = false`, right after `%mean`'s `+soft-new`) is GONE:
+`BondAll` is a family of the product (`bondAll_same`, `bondAll_lift`; the asks grow the soft map, `SoftMono`;
+`mo_tailBond` bonds the entry it puts).  `hshutT` is GONE too: the field `lazyShut` now says its label `o` was emitted
+last (`o + 1 = bo`), every entry's head is the hop after its key (`HeadNext`, the family `BondAll`) and below `bo`
+(`hDS`, the soft clause of `D`), so no entry is keyed at `o`. -/
+theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
+    {Hr : Prop} {Rk : SixRunK S Map} (hD : ∀ Gs s, D Gs s → DI Gs s)
+    (hDS : ∀ Gs s, D Gs s → ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo)
+    (Kd : KUStepsGS S Map D (fun _ => []) Ck Hr Rk true)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
-      LL nex.laz s.g → DMO ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
+      LL nex.laz s.g → DMO D ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
     (hfromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      2 ≤ ax → DMO ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there))
+      2 ≤ ax → DMO D ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there))
     (hcolT : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      DMO ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none)
-    (hshutT : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      DMO ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s → ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2)
-    (hbond : ∀ (Gs : List (GEl S Γ)) (s : GenSf Map), DMO Gs s → ∀ k, Bonded s.soft k) :
-    KUStepsGS S Map (DMO (Γ := Γ) (Map := Map)) (fun _ => []) Ck Hr where
+      DMO D ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none) :
+    KUStepsGS S Map (DMO (Map := Map) D) (fun _ => []) Ck Hr Rk true where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1 gx
-      ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1.1 gx
+      ⟨⟨W.1, os_wrapKeep i.2.1.1 i.2.1.2 W.2⟩, bondAll_lift e i.2.2⟩)
   copy first second R γ Gs hj := keepI_and (Kd.copy first second R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_copy first second R γ Gs hj s x s' e i.2.1
-      (os_hCopy first [second] R γ Gs s i.2.2) ⟨p.1.1, p.2.1⟩,
-      os_copy first second R γ Gs hj ⟨p.1.1, p.2.1⟩ s x s' e i.2.1 i.2.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => ⟨⟨mi_copy first second R γ Gs hj s x s' e i.2.1.1
+      (os_hCopy first [second] R γ Gs s i.2.1.2) ⟨p.1.1, p.2.1⟩,
+      os_copy first second R γ Gs hj ⟨p.1.1, p.2.1⟩ s x s' e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
   tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj)
-    fun s o s' _ e i _ _ => mo_tail b sur rs G R γ Gs s o s' e i.2.1 i.2.2
-  same Gs := (KUStepsIS.and (Kd.sameS Gs) (mo_same Gs)).toKUStepsI
+    fun s o s' _ e i _ _ => ⟨mo_tail b sur rs G R γ Gs s o s' e i.2.1.1 i.2.1.2, bondAll_lift e i.2.2⟩
+  same Gs := (KUStepsIS.and (Kd.sameS Gs) (KUStepsIS.and (mo_same Gs) (bondAll_same Gs))).toKUStepsI
   forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)
-    (keepI_ofGXl fun s x s' p e i gx _ => ⟨mi_forl hn p e i.2.1 gx, os_forl e i.2.1 i.2.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => ⟨⟨mi_forl hn p e i.2.1.1 gx, os_forl e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
   split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx d => ⟨mi_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1 d.nextLt,
-      os_split nex R γ Gs hj s x s' i.1.rg.drop e i.2.1 i.2.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx d => ⟨⟨mi_split nex R γ Gs hj s x s' (hD _ _ i.1).rg.drop e i.2.1.1
+      (hD _ _ d).nextLt, os_split nex R γ Gs hj s x s' (hD _ _ i.1).rg.drop e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
   into nex axe R γ Gs hj := keepI_and (Kd.into nex axe R γ Gs hj)
-    fun s x s' p e i _ d => mo_into nex axe R γ Gs hj s x s' e i.2.1 i.2.2 (hintoQ nex axe R γ Gs s hj p i) d.nextLt
+    fun s x s' p e i _ d => ⟨mo_into nex axe R γ Gs hj s x s' e i.2.1.1 i.2.1.2 (hintoQ nex axe R γ Gs s hj p i)
+      (hD _ _ d).nextLt, bondAll_lift e i.2.2⟩
   simpleNext goal R γ Gs hg := keepI_and (Kd.simpleNext goal R γ Gs hg)
-    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_simpleNext goal R γ Gs hg s x s' p e i.2.1 gx
-      ⟨W.1, os_simpleNext i.2.2 W.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_simpleNext goal R γ Gs hg s x s' p e i.2.1.1 gx
+      ⟨⟨W.1, os_simpleNext i.2.1.2 W.2⟩, bondAll_lift e i.2.2⟩)
   pastIf snd nex nom region R γ Gs hj := keepI_and (Kd.pastIf snd nex nom region R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_pastIf snd nex nom region R γ Gs hj s x s' p e i.2.1 gx
-      ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_pastIf snd nex nom region R γ Gs hj s x s' p e i.2.1.1 gx
+      ⟨⟨W.1, os_wrapKeep i.2.1.1 i.2.1.2 W.2⟩, bondAll_lift e i.2.2⟩)
   lazyBound nex region R γ Gs hj := keepI_and (Kd.lazyBound nex region R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_lazyBound nex region R γ Gs hj s x s' p e i.2.1 gx
-      ⟨W.1, os_wrapKeep i.2.1 i.2.2 W.2⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_lazyBound nex region R γ Gs hj s x s' p e i.2.1.1 gx
+      ⟨⟨W.1, os_wrapKeep i.2.1.1 i.2.1.2 W.2⟩, bondAll_lift e i.2.2⟩)
   copyAll nex bys R γ Gs hj := keepI_and (Kd.copyAll nex bys R γ Gs hj)
-    (keepI_ofGXl fun s x s' p e i gx _ => mo_copyAll R γ Gs bys nex s x s' hj e i.2.1 i.2.2
-      ⟨p.1.1, fun b hb => (p.2 b hb).1⟩)
+    (keepI_ofGXl fun s x s' p e i gx _ => ⟨mo_copyAll R γ Gs bys nex s x s' hj e i.2.1.1 i.2.1.2
+      ⟨p.1.1, fun b hb => (p.2 b hb).1⟩, bondAll_lift e i.2.2⟩)
   leaf env sup nm goal region R γ Gs hn hg := keepI_and (Kd.leaf env sup nm goal region R γ Gs hn hg)
-    (keepI_ofGXl fun s x s' p e i gx d => mo_leaf env sup nm goal region R γ Gs hn hg s x s' p e i.2.1 i.2.2 gx
-      (fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i)) d.nextLt)
+    (keepI_ofGXl fun s x s' p e i gx d => ⟨mo_leaf env sup nm goal region R γ Gs hn hg s x s' p e i.2.1.1 i.2.1.2 gx
+      (fun ax laz th _ h2 hgl => hfromQ ax laz th R γ Gs s h2 (by subst hgl; exact i)) (hD _ _ d).nextLt,
+      bondAll_lift e i.2.2⟩)
   hop b laz th R γ Gs hb hj hf := keepI_and (Kd.hop b laz th R γ Gs hb hj hf)
-    fun s o s' _ e i _ _ => ⟨mi_hop b laz th R γ Gs hb hj hf s o s' e i.2.1, os_hop b laz th R γ Gs s o s' e i.2.1 i.2.2⟩
+    fun s o s' _ e i _ _ => ⟨⟨mi_hop b laz th R γ Gs hb hj hf s o s' e i.2.1.1,
+      os_hop b laz th R γ Gs s o s' e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩
   fork nex rc R γ Gs := keepI_and (Kd.fork nex rc R γ Gs)
-    fun s x s' p e i _ d => mo_fork nex rc R γ Gs s x s' p e i.1 i.2.1 i.2.2 (forkL_tie i.2.1.lab p e).1
-      d.nextLt (d.tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _))
+    fun s x s' p e i _ d => ⟨mo_fork nex rc R γ Gs s x s' p e (hD _ _ i.1) i.2.1.1 i.2.1.2
+      (forkL_tie i.2.1.1.lab p e).1 (hD _ _ d).nextLt
+      ((hD _ _ d).tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _)),
+      bondAll_lift e i.2.2⟩
   forkSure laz th R γ Gs hth hn := keepI_and (Kd.forkSure laz th R γ Gs hth hn)
-    fun s x s' _ e i _ d => mo_forkSure laz th R γ Gs s x s' e i.2.1 i.2.2 (forkSureO_tie i.2.1.lab e)
-      d.nextLt (d.tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _))
+    fun s x s' _ e i _ d => ⟨mo_forkSure laz th R γ Gs s x s' e i.2.1.1 i.2.1.2 (forkSureO_tie i.2.1.1.lab e)
+      (hD _ _ d).nextLt ((hD _ _ d).tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _)),
+      by show HeadNext _; rw [(forkSureO_keep e).1]; exact i.2.2⟩
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i :=
     ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i.1,
-      mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1 i.2.2⟩
+      mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1.1 i.2.1.2,
+      bondAll_lift e1 (bondAll_lift e0 i.2.2)⟩
   pastFork cod laz nom G R γ Gs := keepI_and (Kd.pastFork cod laz nom G R γ Gs)
-    fun s x s' _ e i _ _ => ⟨mi_pastFork cod laz nom G R γ Gs s x s' e i.2.1, os_pastFork cod laz nom G R γ Gs s x s' e i.2.2⟩
+    fun s x s' _ e i _ _ => ⟨⟨mi_pastFork cod laz nom G R γ Gs s x s' e i.2.1.1,
+      os_pastFork cod laz nom G R γ Gs s x s' e i.2.1.2⟩, bondAll_lift e i.2.2⟩
   rst {g R γ Gs} s i := by
     obtain ⟨γ', d, c⟩ := Kd.rst s i.1
-    exact ⟨γ', ⟨d, mi_blind s i.2.1, os_blind s i.2.2⟩, c⟩
+    exact ⟨γ', ⟨d, ⟨mi_blind s i.2.1.1, os_blind s i.2.1.2⟩, i.2.2⟩, c⟩
   ckAny := Kd.ckAny
-  sameS Gs := KUStepsIS.and (Kd.sameS Gs) (mo_same Gs)
+  sameS Gs := KUStepsIS.and (Kd.sameS Gs) (KUStepsIS.and (mo_same Gs) (bondAll_same Gs))
   collapse nex R γ Gs := keepI_and (Kd.collapse nex R γ Gs)
-    (keepI_ofGXl fun s x s' _ e i _ _ => mo_collapse nex R γ Gs s x s' e i.1 i.2.1 i.2.2 (hbond _ s i)
-      (hcolT nex R γ Gs s i))
+    (keepI_ofGXl fun s x s' _ e i _ _ =>
+      have W := mo_collapse nex R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+        (hcolT nex R γ Gs s i)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs)
-    (keepI_ofGXl fun s x s' _ e i _ _ => mo_lazyShut o laz l0 R γ Gs s x s' e i.1 i.2.1 i.2.2 (hbond _ s i)
-      (hshutT o laz l0 R γ Gs s i))
+    (keepI_ofGXl fun s x s' p e i _ _ =>
+      have W := mo_lazyShut o laz l0 R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+        fun c hc _ => absurd (hDS _ _ i.1 o c hc) (by rw [i.2.2 o c hc, p.2]; exact Nat.lt_irrefl _)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   kerf nex R γ Gs hj := keepI_and (Kd.kerf nex R γ Gs hj)
-    (keepI_ofGXl fun s x s' _ e i _ _ => mo_kerf nex R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
+    (keepI_ofGXl fun s x s' _ e i _ _ =>
+      have W := mo_kerf nex R γ Gs hj s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 :=
     keepI_and (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
-    fun s t s' _ e i _ d => mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1 i.2.2
-      (sect_tie i.2.1.lab e) ⟨d.tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
-        d.tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩
-  softBond nex region R γ Gs hj := keepI_and (Kd.softBond nex region R γ Gs hj) (mo_softBondK hbond nex region R γ Gs)
-  meanBond prol b subNed t aux region R γ Gs := keepI_and (Kd.meanBond prol b subNed t aux region R γ Gs)
-    (mo_meanBondK prol b subNed t aux region R γ Gs)
+    fun s t s' _ e i _ d => ⟨mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1.1 i.2.1.2
+      (sect_tie i.2.1.1.lab e) ⟨(hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
+        (hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩,
+      bondAll_lift e i.2.2⟩
+  softBond _ _ _ _ _ _ := fun _ _ _ p => False.elim p
+  meanBond _ _ _ _ _ _ _ _ _ := fun _ _ _ p => False.elim p
   mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj)
-    (keepI_ofGXl fun s x s' _ e i _ _ => mo_mede th som laz R γ Gs hj s x s' e i.1 i.2.1 i.2.2 (hbond _ s i))
+    (keepI_ofGXl fun s x s' _ e i _ _ =>
+      have W := mo_mede th som laz R γ Gs hj s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   leap laz rest q r bys th R γ Gs s h i := ⟨Kd.leap laz rest q r bys th R γ Gs s h i.1,
-    mi_leap laz rest q r bys th R γ Gs s h i.2.1,
-    os_leap laz rest q r bys th R γ Gs s h i.2.1 i.2.2⟩
-  drop laz th R γ Gs s hn i := ⟨Kd.drop laz th R γ Gs s hn i.1, mi_drop laz th R γ Gs s i.2.1, os_drop laz th R γ Gs s i.2.2⟩
+    ⟨mi_leap laz rest q r bys th R γ Gs s h i.2.1.1, os_leap laz rest q r bys th R γ Gs s h i.2.1.1 i.2.1.2⟩, i.2.2⟩
+  drop laz th R γ Gs s hn i := ⟨Kd.drop laz th R γ Gs s hn i.1,
+    ⟨mi_drop laz th R γ Gs s i.2.1.1, os_drop laz th R γ Gs s i.2.1.2⟩, i.2.2⟩
+  tailBond b c sur region ri G R γ Gs hb hj hc hs := fun s x s' p e i gx =>
+    ⟨Kd.tailBond b c sur region ri G R γ Gs hb hj hc hs s x s'
+        ⟨p.1, p.2.1, fun h => (p.2.2 h).mono fun _ _ q => q.1⟩ e i.1 gx,
+      mo_tailBond b c sur region G R γ Gs hs s x s' e i.2.1.1 i.2.1.2 i.2.2⟩
 
 #check @mi_blind
 #check @gFam_DIMI
 #check @DMO
 #check @gFam_DMO
 #check @DI.nextLt
+#check @BondAll
+#check @bondAll_lift
+#check @bondAll_same
+#check @softSt_headLt
 #check @kuStepsGS_DMO
+#print axioms kuStepsGS_DMO
 
 end Raw
 end SkaModel

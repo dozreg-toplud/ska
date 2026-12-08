@@ -755,6 +755,11 @@ def NewFit (b : Blob) : Option SoftCall → Prop
   | some e => (e.kin = 0 ∧ b.fin = Termin.hop (jmp0 e.out)) ∨ e.kin = 1 ∨
       (e.kin = 2 ∧ ∃ t, b.fin = Termin.hop t ∧ t.there = e.out)
 
+/-- **The bond of a `%mean` entry is its own need** (track C9s, W28v 7.1): an entry of kind 2 (`%mean`'s prologue,
+`kurs_meanS`) is bonded at the sure need `⟨e.ned, ∅⟩`, so the moved entry's root is at a pure path of the bond's
+need (what `MI` reads at the combined step). -/
+def NewSur (c : Option SoftCall) (sur : Sure S) : Prop := ∀ e ∈ c, e.kin = 2 → sur = ⟨e.ned, HoonSet.empty⟩
+
 /-- **The epilogue of `tailBondS`'s entry is an old label** (track C9o; `%mean` emits it before the formula's
 run). -/
 def NewLab (c : Option SoftCall) (g : Comp.Gen Map) : Prop := ∀ e ∈ c, ∀ a body, e.aux = some (a, body) → a < g.bo
@@ -780,6 +785,13 @@ theorem epilHist_none {Γ : Type} {I : List (GEl S Γ) → GenSf Map → Prop} {
     (h : ∀ e ∈ c, e.aux = Option.none) (s : GenSf Map) : EpilHist I Rk c s :=
   fun e he a body ha => by rw [h e he] at ha; cases ha
 
+/-- **`EpilHist` at a weaker family** (track C9s): the history reads the family at its start state only. -/
+theorem EpilHist.mono {Γ : Type} {I I' : List (GEl S Γ) → GenSf Map → Prop} {Rk : SixRunK S Map} {c : Option SoftCall}
+    {s : GenSf Map} (h : EpilHist I Rk c s) (hI : ∀ Gs s, I Gs s → I' Gs s) : EpilHist I' Rk c s := by
+  intro e he a body ha
+  obtain ⟨l, t, R0, γ0, Gs0, s0, s1, s2, ops, env, snd, sup, q, region, x1, x2, h0, rest⟩ := h e he a body ha
+  exact ⟨l, t, R0, γ0, Gs0, s0, s1, s2, ops, env, snd, sup, q, region, x1, x2, hI _ _ h0, rest⟩
+
 /-- **The soft run's steps over a goal stack** (track G1; G1c: the whole soft run): `KUStepsG` lifted by
 `liftS`; the soft writes and the potential at every stack (`sameS`); the soft steps that change the top:
 `+kerf` (the kerned register's tree at the kerf's hop), `+soft-bond`, `+mede` (a bunt tree at its
@@ -797,9 +809,10 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   collapse : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (collapseLazyAtomLS (Map := Map) nex) noD
       (softX Rq) (fun _ => I ((nex.goal, R, γ) :: Gs))
-  /-- Track C9g: the rider rides on a goal whose target is `+kern`'s label `o` (its root is read at `o`). -/
+  /-- Track C9g: the rider rides on a goal whose target is `+kern`'s label `o` (its root is read at `o`).  Track C9s
+  (W28u 7.1): `o` is the label emitted last (`o + 1 = bo`: at both call sites the hop or the branch just emitted). -/
   lazyShut : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)),
-    KeepI GenSf.g (I ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs)) (fun s => LL laz s.g) (sarR laz)
+    KeepI GenSf.g (I ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs)) (fun s => LL laz s.g ∧ o + 1 = s.g.bo) (sarR laz)
       (lazyShutS (Map := Map) o laz) noD (softX Rq) (fun l => I ((CGoalL.next l0 (jmp0 o), l :: R, γ) :: Gs))
   kerf : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA nex.th →
     KeepI GenSf.g (I ((nex.goal, R, γ) :: Gs)) (fun s => LL nex.laz s.g) (sarR nex.laz) (kerfS (Map := Map) nex) noD (softX Rq)
@@ -841,9 +854,10 @@ structure KUStepsGS {Γ : Type} (S : Type) [HoonSet S] (Map : Type → Type) [Ho
   not hop to itself: a soft clause holds only after the bond).  The block as in `tail` (no parameter, jumps
   passing nothing, `TailJ`; the goal's registers are counted in, `sarR (ofSure sur)`), the entry fitting the
   block (`NewFit`), its epilogue old (`NewLab`).  Nothing at the default `false`.  Track C9p: where `Hr` holds,
-  the run since the epilogue's emit (`EpilHist`). -/
+  the run since the epilogue's emit (`EpilHist`).  Track C9s: a `%mean` entry bonded at its own need (`NewSur`). -/
   tailBond : NewOn Nw (∀ (b : Blob) (c : Option SoftCall) (sur : Sure S) (region ri : List Nat) (G : CGoalL S)
       (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), b.par = [] → (∀ j ∈ getJmps b.fin, NoA j) → NewFit b c →
+    NewSur c sur →
     KeepI GenSf.g (I ((G, R, γ) :: Gs)) (fun s => TailJ G b s.g ∧ NewLab c s.g ∧ (Hr → EpilHist I Rk c s))
       (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region) noD (softX Rq)
       (fun x => I ((x.goal, R, γ) :: Gs))) := by exact trivial
@@ -1397,6 +1411,16 @@ theorem kurs_kerfS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat
     fun _ _ => Nat.le_refl _) fun o => ?_
   exact kur_bind (kurs_kernS Ki Dx o nex.laz) fun r => kur_pure (fun _ _ => trivial) fun y => by simp
 
+/-- **The label of a block just emitted is the last one** (track C9s; the pre `o + 1 = bo` of the field
+`lazyShut`). -/
+theorem liftS_emit_last {b : Blob} {s s' : GenSf Map} {o : Nat} (e : liftS (emit b : CM Map Nat) s = some (o, s')) :
+    o + 1 = s'.g.bo := by
+  unfold liftS at e
+  obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
+  cases h'
+  obtain ⟨rfl, rfl⟩ := emit_lab e'
+  rfl
+
 /-- **`+lazy-shut` of the soft run**: the lazy itself, or a fresh register. -/
 theorem kurs_lazyShutS (Ki : KUStepsIS S Map I Rq) {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (o : Nat) (laz : Lazy S) :
     kurT GenSf.g I (fun s => LL laz s.g) (sarR laz) (lazyShutS (Map := Map) o laz) (fun x s => LL x s.g)
@@ -1624,12 +1648,15 @@ theorem kurs_finS {Γ : Type} {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map 
       (fun x s => LG x.goal s.g) (fun x => sarR x.laz) D (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold finS
   refine kurs_withSoft fun sf => kur_ite _ (Kg.toKUBinI.copyK kuLift_liftS St nexCond lazy hj R γ Gs) ?_
-  refine kur_bind (kurs_rbF (fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
+  refine kur_bind (kur_stepPost (E := fun o s => o + 1 = s.g.bo)
+    (kurs_rbF (fun s s' k h => ⟨boMono_ll _ s s' k h.1, boMono_ll _ s s' k h.2⟩)
     (kur_addI (rbs_liftS kuLift_liftS (kuStepsI_true (S := S)) ((NC.emit' rfl (by nc_jmps))) (Dx.emit0 _ rfl []))
-      (keepI_ofNoD (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs rfl (by nc_jmps) rfl))) _) fun o => ?_
-  refine kur_bind (kur_conseq (kur_frame (kur_addI (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy)
+      (keepI_ofNoD (Kg.hop _ nexCond.laz nexCond.th (lazy :: R) γ Gs rfl (by nc_jmps) rfl))) _)
+    fun _ _ _ _ e => liftS_emit_last e) fun o => ?_
+  refine kur_bind (kur_conseq (kur_frame (kur_addI (kur_conseq (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy)
+      (fun _ h => h.1) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
     (keepI_ofNoD (Kg.lazyShut o lazy nexCond.laz R γ Gs))) (sarR nexCond.laz)
-    (F := fun s => LL nexCond.laz s.g) (boMono_ll _)) (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
+    (F := fun s => LL nexCond.laz s.g) (boMono_ll _)) (fun _ h => ⟨⟨h.1.2, h.2⟩, h.1.1⟩) (fun _ _ h => h)
     (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)) fun lazy' => ?_
   exact kur_conseq (Kg.toKUBinI.copyK kuLift_liftS St (⟨nexCond.laz, jmp0 o⟩ : NextL S) lazy' rfl R γ Gs)
     (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h) (fun y => by dsimp only; simp only [List.count_append]; omega)
@@ -1712,14 +1739,15 @@ theorem kurs_sixNextFork {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → N
     (keepI_ofNoD (keepI_nil (Kg.pastFork cod lazy p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) R γ Gs)))) [rCond]
     (F := fun _ => True) (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1)
     (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)) fun lazy1 => ?_
-  refine kur_bind (kur_conseq (ro' := fun _ => sarR lazy1 ++ [rCond]) (kur_frame (kur_addI (kur_conseq (K0.lift kuLift_liftS (NC.emit' rfl (by nc_jmps))
+  refine kur_bind (kur_stepPost (E := fun o s => o + 1 = s.g.bo) (kur_conseq (ro' := fun _ => sarR lazy1 ++ [rCond]) (kur_frame (kur_addI (kur_conseq (K0.lift kuLift_liftS (NC.emit' rfl (by nc_jmps))
     (Dx.emit0 _ rfl [rCond])) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
     (keepI_ofNoD (Kg.tail _ (fun _ => ⟨Need.this rCond, HoonSet.empty⟩) (fun _ => [])
       (CGoalL.pick (jmp0 yes) (jmp0 nuh)) (lazy1 :: R) γ Gs [rCond] rfl (by nc_jmps)))) (sarR lazy1)
       (F := fun s => LL lazy1 s.g) (boMono_ll lazy1))
     (fun _ h => ⟨⟨fun j hj => Or.inl hj, tailR_ri fun _ q hq => by simpa [tailRegs, flattenNeed] using hq⟩, h⟩) (fun _ _ h => h.2) (fun y => by simp only [List.count_append]; omega)
-    (fun _ y => by simp only [List.count_append]; omega)) fun o => ?_
-  refine kur_bind (kur_conseq (kur_frame (kur_addI (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy1)
+    (fun _ y => by simp only [List.count_append]; omega)) fun _ _ _ _ e => liftS_emit_last e) fun o => ?_
+  refine kur_bind (kur_conseq (kur_frame (kur_addI (kur_conseq (kurs_lazyShutS (kuStepsIS_true (Kg.sameS []).pot) Dx o lazy1)
+      (fun _ h => h.1) (fun _ _ h => h) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _))
     (keepI_ofNoD (Kg.lazyShut o lazy1 (ofSure ⟨Need.this rCond, HoonSet.empty⟩) R γ Gs)))
     [rCond] (F := fun _ => True)
     (fun _ _ _ _ => trivial)) (fun _ h => ⟨h, trivial⟩) (fun _ _ h => h.1) (fun _ => Nat.le_refl _)
@@ -1912,6 +1940,7 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @kurs_kernS
 #check @kurs_kerfS
 #check @kurs_lazyShutS
+#check @liftS_emit_last
 #check @kurs_softBond
 #check @kus_needOrdAllocRegs
 #check @kurs_rbF
@@ -2017,6 +2046,8 @@ theorem kurs_sixNext {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat �
 #check @SixHist
 #check @SixRuns
 #check @liftS_getCond
+#check @NewSur
+#check @EpilHist.mono
 
 end Raw
 end SkaModel

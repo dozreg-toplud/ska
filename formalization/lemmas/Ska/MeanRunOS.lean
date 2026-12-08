@@ -344,9 +344,10 @@ theorem os_gen0 {Γ : Type} (Gs : List (GEl S Γ)) : OS (Map := Map) Gs (GenSf.o
 /-! ## The steps that keep the stack (with `MI`) -/
 
 /-- **The state bundle of `MI` with `OS`**: a neutral step keeps every op definition (`TieGrow` from `MI`'s
-`LabLt`) and the soft map; `+soft-new`'s entry is keyed at its head. -/
-theorem mo_same {Γ : Type} (Gs : List (GEl S Γ)) :
-    KUStepsIS S Map (AndI (MI (Map := Map)) OS Gs) (fun _ => []) (fun _ m => NCR m) False where
+`LabLt`) and the soft map; `+soft-new`'s entry is keyed at its head.  Track C9s: at any switch `Nw` (at `true`
+no `+soft-new` is asked here). -/
+theorem mo_same {Γ : Type} (Gs : List (GEl S Γ)) {Nw : Bool} :
+    KUStepsIS S Map (AndI (MI (Map := Map)) OS Gs) (fun _ => []) (fun _ m => NCR m) False Nw where
   neutral := fun hm hr s x s' p e D _ => by
     unfold liftS at e
     obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
@@ -354,7 +355,10 @@ theorem mo_same {Γ : Type} (Gs : List (GEl S Γ)) :
     exact ⟨mi_neutral hm.1.fnj hm.1.tg e' D.1, allOneSide_grow D.2 (.refl _) (hm.1.tg s.g a g' D.1.lab e').ops⟩
   forl := False.elim
   ask := False.elim
-  new := fun _ _ _ hc hh D => ⟨mi_new hc hh D.1, allOneSide_new hh D.2⟩
+  new := fun _ _ _ hc hh D => by
+    cases Nw
+    · exact ⟨mi_new hc hh D.1, allOneSide_new hh D.2⟩
+    · exact False.elim hc
   move := False.elim
   pot := softPot_nil
 

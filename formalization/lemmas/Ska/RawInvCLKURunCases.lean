@@ -816,7 +816,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
         (gxd_of_gxl (by simp [GXl]))) (gxd_of_gxl (by simp [GXl]))
   pastFork cod laz nom _ _ _ _ := Ki.neutral (P := fun _ => True) (ri := []) (NC.liftO' (pastFork cod laz nom))
     fun g x g' _ e => rb_liftO _ g x g' e
-  lazyShut o laz _ _ _ _ := kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)
+  lazyShut o laz _ _ _ _ := keepI_pre (kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)) fun _ h => h.1
   kerf nex _ _ _ hj := kur_keepI (kurs_kerfS Ki dAx_noD nex hj)
   softBond nex region _ _ _ hj := kur_keepI (kurs_softBond Ki dAx_noD nex region hj)
   meanBond prol b subNed t aux region _ _ _ := kur_keepI (kurs_meanBondS Ki dAx_noD prol b subNed t aux region)
@@ -900,6 +900,13 @@ theorem newFit_ite {b : Blob} {e : SoftCall} (sof : Bool) (h : NewFit b (some e)
   · exact trivial
   · exact h
 
+/-- `NewSur` of the direct call's entry (kind 0 or 1: not `%mean`'s). -/
+theorem newSur_ite {e : SoftCall} (sof : Bool) (h : e.kin ≠ 2) (sur : Sure S) :
+    NewSur (if sof then some e else Option.none) sur := by
+  intro e' he hk
+  cases sof <;> simp only [Bool.false_eq_true, if_false, if_true, Option.mem_def, reduceCtorEq] at he
+  cases he; exact absurd hk h
+
 theorem newLab_ite {e : SoftCall} (sof : Bool) (h : e.aux = Option.none) (g : Comp.Gen Map) :
     NewLab (if sof then some e else Option.none) g := by
   intro e' he a body ha
@@ -915,7 +922,8 @@ theorem KUStepsGS.tailBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) {D : Comp.G
     (Dx : DAx (Map := Map) D) {ri ro : List Nat} {b : Blob}
     (hE : kurT id (fun _ => True) (fun _ => True) ri (emit b : CM Map Nat) (fun _ _ => True) (fun _ => ro) D)
     (c : Option SoftCall) (sur : Sure S) (region : List Nat) (G : CGoalL S) (R : List (Lazy S)) (γ : Γ)
-    (Gs : List (GEl S Γ)) (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) (hc : NewFit b c) {P A : GenSf Map → Prop}
+    (Gs : List (GEl S Γ)) (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) (hc : NewFit b c) (hs : NewSur c sur)
+    {P A : GenSf Map → Prop}
     (hP : ∀ s, P s → TailJ G b s.g ∧ NewLab c s.g) (hH : ∀ s, P s → A s → Hr → EpilHist IG Rk c s) :
     kurT GenSf.g (fun s => IG ((G, R, γ) :: Gs) s ∧ A s) P (ri ++ sarR (ofSure sur)) (tailBondS (Map := Map) b c sur region)
       (fun x s => LG x.goal s.g) (fun x => ro ++ sarR x.laz) D (softX Rq) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
@@ -946,7 +954,7 @@ theorem KUStepsGS.tailBondK (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) {D : Comp.G
   cases Nw
   · exact kur_preI (off Kg) fun _ _ i => i.1
   · exact kur_addI (kur_dropI (off (KUStepsIS.toG (Γ := Γ) (kuStepsIS_true (Kg.sameS []).pot) kuForkI_true)))
-      (keepI_ofNoD fun s x s' p e i gx => Kg.tailBond b c sur region ri G R γ Gs hb hj hc s x s'
+      (keepI_ofNoD fun s x s' p e i gx => Kg.tailBond b c sur region ri G R γ Gs hb hj hc hs s x s'
         ⟨(hP s p).1, (hP s p).2, hH s p i.2⟩ e i.1 gx)
 
 /-- **The argument of a soft call and the rest of the call**: the callee's need on fresh registers
@@ -1025,7 +1033,8 @@ theorem kurs_keyBlockS (Kg : KUStepsGS S Map IG Rq Ck Hr Rk Nw) {D : Comp.Gen Ma
   refine kur_congr (m' := tailBondS (Map := Map) ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop (jmp0 out)⟩
     Option.none sur region) ?_ fun _ _ => rfl
   exact kur_conseq (kur_preI (Kg.tailBondK Dx (Dx.emit _ [pro] [] fun y => by simp [blockDefs, aliasDst_callOp]) Option.none sur
-      region _ R γ Gs rfl (by nc_jmps) trivial (A := fun _ => True) (fun _ _ => ⟨tailJ_goal rfl, fun _ he => by cases he⟩)
+      region _ R γ Gs rfl (by nc_jmps) trivial (fun _ he => by cases he) (A := fun _ => True)
+      (fun _ _ => ⟨tailJ_goal rfl, fun _ he => by cases he⟩)
       fun s _ _ _ => epilHist_none (fun _ he => by cases he) s) fun _ _ i => ⟨i, trivial⟩)
     (fun _ _ => trivial) (fun _ _ h => h) (fun y => by rw [sarR_ofSure]; exact Nat.le_refl _) (fun _ y => by simp)
 
@@ -1087,7 +1096,8 @@ theorem kurs_callLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
         split
         · refine kur_congr ?_ fun s _ => tailBondS_ite _ _ _ _ _ _ _ _ _ _ _ s
           exact kur_conseq (kur_preI (Kg.tailBondK Dx (Dx.emit0 _ rfl []) _ _ region _ R γ Gs rfl
-              (by intro j hj; simp [getJmps_jumpOpR] at hj) (newFit_ite _ (Or.inr (Or.inl rfl))) (A := fun _ => True)
+              (by intro j hj; simp [getJmps_jumpOpR] at hj) (newFit_ite _ (Or.inr (Or.inl rfl)))
+              (newSur_ite _ (by simp) _) (A := fun _ => True)
               (fun _ _ => ⟨tailJ_nil (getJmps_jumpOpR _ _ _ _), newLab_ite _ rfl _⟩)
               fun s _ _ _ => epilHist_none (fun _ he => by split at he <;> cases he <;> rfl) s) fun _ _ i => ⟨i, trivial⟩)
             (fun _ _ => trivial) (fun _ _ h => h) (fun y => by rw [sarR_ofSure]; simp) (fun _ y => by simp)
@@ -1098,7 +1108,7 @@ theorem kurs_callLS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
           rcases x with ⟨out, pro⟩
           refine kur_congr ?_ fun s _ => tailBondS_ite _ _ _ _ _ _ _ _ _ _ _ s
           exact kur_conseq (kur_preI (Kg.tailBondK Dx (Dx.emit _ [pro] [] fun y => by simp [blockDefs, aliasDst_callOpR]) _ _ region
-              _ R γ Gs rfl (by nc_jmps) (newFit_ite _ (Or.inl ⟨rfl, rfl⟩)) (A := fun _ => True)
+              _ R γ Gs rfl (by nc_jmps) (newFit_ite _ (Or.inl ⟨rfl, rfl⟩)) (newSur_ite _ (by simp) _) (A := fun _ => True)
               (fun _ _ => ⟨tailJ_goal rfl, newLab_ite _ rfl _⟩)
               fun s _ _ _ => epilHist_none (fun _ he => by split at he <;> cases he <;> rfl) s) fun _ _ i => ⟨i, trivial⟩)
             (fun _ _ => trivial) (fun _ _ h => h) (fun y => by rw [sarR_ofSure]; exact Nat.le_refl _) (fun _ y => by simp)
@@ -1161,7 +1171,8 @@ theorem kurs_meanS {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) 
       · refine kur_congr ?_ fun s _ => (tailBondS_some _ ⟨2, b, Option.none, subNed, NeedOrd.none, 0, 0, 0, 0,
           nexFol2.th.there, some (epil, body), []⟩ _ region s).symm
         refine kur_conseq (kur_frame (Kg.tailBondK Dx (Dx.emit0 _ (by cases meanKonst env b k <;> rfl) (sarR nexFol2.laz)) _ _
-            region _ _ γ Gs rfl (by nc_jmps) ?_ (P := fun s => epil < s.g.bo) ?_ ?_) [] (boMono_ll nexFol2.laz))
+            region _ _ γ Gs rfl (by nc_jmps) ?_ (fun e he _ => by cases he; rfl) (P := fun s => epil < s.g.bo) ?_ ?_) []
+            (boMono_ll nexFol2.laz))
           (fun _ h => ⟨h.2, h.1⟩) (fun _ _ h => h)
           (fun y => by rw [sarR_ofSure]; simp only [List.count_append, List.count_nil]; omega)
           (fun _ y => by simp only [List.count_append, List.count_nil]; omega)
