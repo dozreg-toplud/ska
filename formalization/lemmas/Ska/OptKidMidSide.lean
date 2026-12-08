@@ -188,16 +188,35 @@ theorem not_sskByp_tested {all : Bool} {J kp q s v K : Nat} {bJ bq : Blob} (hbJ 
   cases hx
   exact testSide_not_byp hbq hT (hpar s (List.mem_of_getElem? hkp))
 
-/-- **OPEN (track O50n), kind SIMULATION LEMMA: the JOINED residual at the decided block itself.**  `P` knows
-`r = 1 - d` before at level `k`, its end after tests `r` with `Y'` on the side `d`, and `mid_src` lost the fact under
-the residual `MidJoined` at `P`: the edge is excluded after, or `Y'` has a kid after.  Its guard case with the
-residual's register `s0 = r` is `midJoined_guard_cons` at `T = P` (EXECUTED as O50m's `jgStep` consumers, FULL
-domination: 190 of 190 guard edges after); the residual's register is not recorded by `MidJoined` (O50m's FACT mode:
-every lost fact is on `s0`, 110 of 110), and `Dom J P` is not implied by `L` kept-dominating `P`. -/
+/-- **The JOINED residual at the decided block itself** (track O50n; track O50o: proved from `MidGuardTest` and the
+narrower `MidJoinedRest`, `midJoinedTest_of`).  `P` knows `r = 1 - d` before at level `k`, its end tests `r` with `Y`
+on the side `d` before and `Y'` after, and `mid_src` lost the fact under the residual `MidJoined` at `P`: the edge is
+excluded after, or `Y'` has a kid after. -/
 def MidJoinedTest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
-  ∀ P b' r d Y', (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) → HoonMap.get bl' P = some b' →
+  ∀ P bP b' r d Y Y', (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
+    HoonMap.get bl P = some bP → HoonMap.get bl' P = some b' → TestSide true r d Y bP.fin →
     TestSide true r d Y' b'.fin → Src bl (ExN bl true cp ge k) true false cp P r (1 - d) →
     MidJoined bl true cp ge k P r (1 - d) →
+    ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
+
+/-- **OPEN (track O50o), kind SIMULATION LEMMA: the JOINED residual at the decided block that no guard edge at `P`
+covers.**  `MidJoined`'s fields at `P` for the lost fact `r = 1 - d` (lost on `s0`, which `r` copies through `%mov`s):
+the COPY kid guarded at the relay (`MidJoined`'s first case: O50h's relay kid), or the guard case (`ge`) where the lost
+register is not `r` itself, or where `P → Y` is no COPY guard as an edge at level `k` before.  By
+`midJoined_guardEdge_at`, the last happens only when the guard's join `J` (which dominates `X`) does not dominate `P`
+(the residual gives `L` over the KEPT edges only).  Status: O50m's FACT mode, every lost fact on `s0` itself (110 of
+110); the guard's join dominating the consumer before: `scratch-2026-12-09/track-o50o/O.lean` mode `J` (report). -/
+def MidJoinedRest (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
+  ∀ P bP b' r d Y Y' k0 L X bX s0 jo lo, (∃ π, BPath bl' (P :: π) ∧ KeptPath (ExU bl' true cp ge) (P :: π)) →
+    HoonMap.get bl P = some bP → HoonMap.get bl' P = some b' → TestSide true r d Y bP.fin →
+    TestSide true r d Y' b'.fin → Src bl (ExN bl true cp ge k) true false cp P r (1 - d) → k0 + 1 ≤ k →
+    MovReg bl r s0 → KeptDom bl (ExN bl true cp ge k) L P → OnlyPred bl (ExN bl true cp ge (k0 + 1)) L X →
+    Reach bl X → HoonMap.get bl X = some bX → TestSide false s0 (1 - d) L bX.fin → jo ∈ getJmps bX.fin →
+    jo.there ≠ L → SskChain bl jo.there lo L →
+    ((KidAt bl (ExN bl true cp ge k0) true false cp jo.there ∧ (∃ c w, TestSide true c w jo.there bX.fin) ∧
+        ∃ K, KidCopy bl (ExN bl true cp ge k0) true false cp K jo.there) ∨
+      (ge = true ∧ GuardEdge bl (ExN bl true cp ge k0) true cp X jo.there ∧
+        (s0 = r → ¬ GuardEdge bl (ExN bl true cp ge k) true cp P Y))) →
     ExU bl' true cp ge P Y' ∨ KidAt bl' (ExU bl' true cp ge) true false cp Y'
 
 /-- **OPEN (track O50n; O50m 3.4), kind SIMULATION LEMMA: the test at `P` joined by the pass.**  Two jumps of `P`
@@ -505,6 +524,48 @@ theorem midGuardTest_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   exact Or.inl (mid_guardEdge hM hA ha hge hkey hJ0 hRq hbq hO hcut hdJ hbJ hkp hKb hJb hnj hP hb hT' hKP hJP
     hval' hsig')
 
+/-- **The residual's guard is a guard edge at the decided block** (track O50o): at `MidJoined`'s guard case for a
+fact lost on `r` itself, the guard `X → jo.there` (level `k0`) has a join `J` dominating `X` such that, if `J` also
+dominates `P`, `P`'s test of `r` with `Y` on its side `d` is a COPY guard as an edge at level `k ≥ k0 + 1` (the same
+core, lifted: `K` kept-dominates `X`, `X` is `L`'s one kept predecessor, `L` kept-dominates `P`; the guarded register
+and side are `r` and `d`, `kr_side_reg`, `testSide_other`). -/
+theorem midJoined_guardEdge_at (hA : Acyclic bl) {cp ge : Bool} {k k0 L X P Y r d : Nat} {bX bP : Blob} {jo : Jmp}
+    (hk0 : k0 + 1 ≤ k) (hLP : KeptDom bl (ExN bl true cp ge k) L P)
+    (hO : OnlyPred bl (ExN bl true cp ge (k0 + 1)) L X) (hRX : Reach bl X) (hbX : HoonMap.get bl X = some bX)
+    (hTX : TestSide false r (1 - d) L bX.fin) (hne : jo.there ≠ L) (hRP : Reach bl P)
+    (hbP : HoonMap.get bl P = some bP) (hT : TestSide true r d Y bP.fin)
+    (hG : GuardEdge bl (ExN bl true cp ge k0) true cp X jo.there) :
+    ∃ J, Dom bl J X ∧ (Dom bl J P → GuardEdge bl (ExN bl true cp ge k) true cp P Y) := by
+  obtain ⟨bX0, rg, dg, K, q, bq, s, v, J, bJ, kp, -, hbX0, hTg, hKX, hJ0, hRq, hbq, hOq, hcut, hdJq, hdJX, hbJ, hkp,
+    hval, hkn⟩ := guardEdge_mono (ex' := ExN bl true cp ge k) (fun _ _ _ h => kc_exN_le (by omega) h) id id hG
+  rw [hbX] at hbX0
+  cases hbX0
+  have e1 : r = rg := kr_side_reg hTX hTg
+  have e2 := testSide_other hTX hTg hne
+  have hd : d ≤ 1 := kg_side_le hT
+  have e3 : dg = d := by omega
+  subst e1 e3
+  have hL0 : L ≠ 0 := by
+    obtain ⟨ρ, hρ⟩ := hA
+    obtain ⟨⟨jL, hjL, heL⟩, -⟩ := kg_side_jmp hTX
+    exact kc_ne_zero hρ hRX hbX hjL heL
+  have hXL : KeptDom bl (ExN bl true cp ge k) X L :=
+    keptDom_mono (fun _ _ _ h => kc_exN_le hk0 h) (keptDom_of_only hO hL0)
+  exact ⟨J, hdJX, fun hJP => ⟨bP, r, dg, K, q, bq, s, v, J, bJ, kp, hRP, hbP, hT,
+    keptDom_trans hKX (keptDom_trans hXL hLP), hJ0, hRq, hbq, hOq, hcut, hdJq, hJP, hbJ, hkp, hval, hkn⟩⟩
+
+/-- **`MidJoinedTest` from the guard at `P` and the rest** (track O50o, aim 1): if the residual's lost register is
+`r` and `P → Y` is a COPY guard as an edge at level `k` (by `midJoined_guardEdge_at`, when the guard's join dominates
+`P`), `MidGuardTest` (proved from the guard core's passage, `midGuardTest_of`); otherwise `MidJoinedRest`. -/
+theorem midJoinedTest_of {cp ge : Bool} {k : Nat} (hG : MidGuardTest bl bl' cp ge k)
+    (hR : MidJoinedRest bl bl' cp ge k) : MidJoinedTest bl bl' cp ge k := by
+  intro P bP b' r d Y Y' hπ hbP hb hT hT' hs hMJ
+  obtain ⟨k0, L, X, bX, s0, jo, lo, hk0, hmv, hLP, hO, hRX, hbX, hTX, hjo, hne, hlo, hcase⟩ := hMJ
+  by_cases hGE : s0 = r ∧ GuardEdge bl (ExN bl true cp ge k) true cp P Y
+  · exact hG P bP b' Y Y' r d hπ hbP hb hT hT' hGE.2
+  · exact hR P bP b' r d Y Y' k0 L X bX s0 jo lo hπ hbP hb hT hT' hs hk0 hmv hLP hO hRX hbX hTX hjo hne hlo
+      (hcase.imp id fun ⟨hge, hg⟩ => ⟨hge, hg, fun e h => hGE ⟨e, h⟩⟩)
+
 /-- **`MidTestSide` from `mid_src` and the open cases** (track O50n; meet mode `one = true`, COPY decisions on): the
 jump `j` of `P` that the pass rewrites to `Y'` (`mid_jmp_side`) has `SideBad`; if another side of `P` chains to `Y'`
 too, `MidTwinTest`; else the test side is the same after, and `SideBad`'s cases: a decided side goes over by
@@ -537,7 +598,7 @@ theorem midTestSide_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyc
     rcases mid_src hM hA ha hcp hkey hKT hB (midSrcCopy_all hM ha hcp hkey hC) hs hπ with h | h | h
     · exact hn (exU_test hRP' hb hT' h)
     · exact hn (exU_kid h)
-    · exact fin (hJ P _ r d j'.there hπ hb hT' hs h)
+    · exact fin (hJ P bP _ r d j.there j'.there hπ hbP hb hT hT' hs h)
   · exact fin (hR P bP _ j l j'.there c w hπ hbP hb hj0 hl hl0 hx hK hKc hT (hside true c w hT) hKP)
   · obtain ⟨bP0, r, d, _, _, _, _, _, _, _, _, _, hb0, hT, _⟩ := id hGE
     rw [hbP] at hb0
@@ -551,6 +612,9 @@ end mid
 #check @not_sskByp_tested
 #check @midSrcCopy_all
 #check @MidJoinedTest
+#check @MidJoinedRest
+#check @midJoined_guardEdge_at
+#check @midJoinedTest_of
 #check @MidTwinTest
 #check @MidRelayTest
 #check @MidGuardTest
