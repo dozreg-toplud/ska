@@ -829,6 +829,12 @@ theorem defd_unpM_of {g : Comp.Gen Map} {y : Nat} (h : Defd g.blocks y) : Defd (
   exact defd_iff.mpr ⟨o, renBlob (unproxy g.cond) b, by rw [unpM, get_mapVals, hb]; rfl,
     by rw [blockDefs_renBlob]; exact List.mem_map_of_mem hm⟩
 
+/-- **A register whose original is an orphan** (track O51l): `DFOrph`'s first alternative at `z`: the original
+below `re`, undefined modulo `unproxy`, of no tree of the stack and of no req need. -/
+def OrphA {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) (sf : Map SoftCall) (z : Nat) : Prop :=
+  unproxy g.cond z < g.re ∧ ¬ Defd (unpM g) (unproxy g.cond z) ∧
+    ∀ x, unproxy g.cond z ∉ elsV Gs x ∧ unproxy g.cond z ∉ softV sf x
+
 /-- **An exempt read at a label or at the head of a soft key with one** (track O51k): a req pair asked at the
 key `k` is read at the head of `k`'s entry. -/
 def HeadC (sf : Map SoftCall) (E : Nat → Nat → Prop) (k z : Nat) : Prop :=
@@ -843,15 +849,25 @@ element, reached from the sibling kid's target) and the labels where the stack's
 hop).  C9s's reach fact (no lower target reaches a walked label) is FALSE at 47 of those calls, all in branch 1
 of a `%6`; there every path passes the pending element's join first.  Track O51k: `E` names the exempt reads
 at the walked labels; the soft map `sf` adds the head of every soft one (`HeadC`, where `+soft-ask`'s pair is
-read), as `candL` tested. -/
+read), as `candL` tested.  Track O51l: only at a read whose original is no orphan (`OrphA`, `DFOrph`'s first
+alternative; `+collapse-lazy-atom`'s fresh register, undefined, has every exempt read an orphan's): weaker
+than O51k's form, which `candL` tested. -/
 def CandC {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) (sf : Map SoftCall) (E : Nat → Nat → Prop) : Prop :=
-  ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry g.blocks Gs t → ∀ k z, HeadC sf E k z →
+  ∀ e ∈ Gs, ∀ t ∈ gTgts e.1, GEntry g.blocks Gs t → ∀ k z, HeadC sf E k z → ¬ OrphA Gs g sf z →
     ¬ RAv g.blocks (fun y => ((∃ e' ∈ Gs, y ∈ gTgts e'.1) ∧ ¬ GEntry g.blocks Gs y) ∨ unproxy g.cond z ∈ elsV Gs y) t k
 
 /-- `CandC` holds with no exempt read. -/
 theorem candC_false {Γ : Type} (Gs : List (GEl S Γ)) (g : Comp.Gen Map) (sf : Map SoftCall) :
     CandC (Map := Map) Gs g sf (fun _ _ => False) :=
   fun _ _ _ _ _ _ _ h => by rcases h with h | ⟨_, _, _, _, h⟩ <;> exact h.elim
+
+/-- `CandC` at a smaller exempt set, or one larger by orphans' reads only. -/
+theorem CandC.mono {Γ : Type} {Gs : List (GEl S Γ)} {g : Comp.Gen Map} {sf : Map SoftCall} {E E' : Nat → Nat → Prop}
+    (h : CandC Gs g sf E) (hE : ∀ k z, E' k z → E k z ∨ OrphA Gs g sf z) : CandC Gs g sf E' :=
+  fun e he t ht hen k z hk ho => h e he t ht hen k z (by
+    rcases hk with hk | ⟨k', c, hc, hh, hk⟩
+    · exact (hE k z hk).elim Or.inl fun h => absurd h ho
+    · exact (hE k' z hk).elim (fun h => Or.inr ⟨k', c, hc, hh, h⟩) fun h => absurd h ho) ho
 
 /-- **`DFG` after a neutral step** (track O51d): from (N1)-(N5) (`DFNeu` at the stack's tree registers
 and targets) and the state facts `DFSide`.  The state part: old definitions keep their originals (none
@@ -878,9 +894,9 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
     (htg : ∀ t, (∃ e ∈ Gs', t ∈ gTgts e.1) ↔ (∃ e ∈ Gs, t ∈ gTgts e.1))
     (W1 : ∀ x q, q ∈ elsV Gs' x → q ∈ elsV Gs x ∨ (s.g.re ≤ q ∧ unproxy g'.cond q = q))
     (W2 : ∀ x q, q ∈ elsV Gs x → q ∈ elsV Gs' x ∨ q ∈ defsOf (F x) ∨ ∃ p ∈ X x, NMem p.2 q)
-    (hEp : ∀ k z, E k z → unproxy g'.cond z ≠ z) (hC : CandC Gs' g' sf' E) :
+    (hEp : ∀ k z, E k z → OrphA Gs' g' sf' z ∨ unproxy g'.cond z ≠ z) (hC : CandC Gs' g' sf' E) :
     DFG Gs' ⟨g', sf'⟩ := by
-  have hEp' : ∀ k z, HeadC sf' E k z → unproxy g'.cond z ≠ z := fun k z h =>
+  have hEp' : ∀ k z, HeadC sf' E k z → OrphA Gs' g' sf' z ∨ unproxy g'.cond z ≠ z := fun k z h =>
     h.elim (hEp k z) fun ⟨k', _, _, _, h⟩ => hEp k' z h
   have hsame : ∀ k, k < s.g.bo → SameAt k s.g.blocks g'.blocks := fun k hk =>
     ⟨fun b hb => ⟨pre (F k) b, by rw [N.body k hk, hb]; rfl, rfl, rfl⟩, fun hn => by rw [N.body k hk, hn]; rfl⟩
@@ -1069,9 +1085,13 @@ theorem dfG_neutral [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
     · obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hks
       rw [D.ent e he t ht] at hc; cases hc
     · -- an exempt read reached through a target that is no entry: the pending-key alternative
-      exact Or.inr ⟨hEp' k z hek, e2, he2, t2, ht2, hn2, RFrom.of_post hp' hr2, hl2⟩
+      rcases hEp' k z hek with ho | hk
+      · exact Or.inl ho
+      · exact Or.inr ⟨hk, e2, he2, t2, ht2, hn2, RFrom.of_post hp' hr2, hl2⟩
     · -- an exempt read reached avoiding them: excluded by `CandC`
-      exact absurd (RAv.of_post hp' hav) (hC e0 he0 t ht0 hen k z hek)
+      by_cases ho : OrphA Gs' g' sf' z
+      · exact Or.inl ho
+      · exact absurd (RAv.of_post hp' hav) (hC e0 he0 t ht0 hen k z hek ho)
     obtain ⟨hl0, hz⟩ := hF
     rcases D.orph bl hp e he t ht (hent t hen) z hl0 with ⟨h1, h2, h3⟩ | ⟨hne, e2, he2, t2, ht2, hn2, hr2, hl2⟩
     · refine Or.inl ⟨?_, fun hd => ?_, fun x => ?_⟩
@@ -1237,16 +1257,24 @@ theorem augOps_quiet {ks : Nat → List Nat} {z : Nat} : ∀ {A : List Pole},
       · exact i1 hr
     · rw [defsOf_cons, h1]; simpa using i2
 
-/-- **No virtual op at the fresh label** (track O51f): every soft entry's head has a block (`SoftSese.head`,
-at some label), so it is below `bo`. -/
-theorem vOpsL_bo [MapKeys Map] {s : GenSf Map} (hl : LabLt s.g)
+/-- Every soft entry's head has a block, from its structural facts. -/
+theorem headBlk_of_sese {s : GenSf Map}
     (hss : ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c) :
-    vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo = [] := by
-  have hfl : ((softCalls s.soft).map Prod.snd).filter (fun c => decide (c.head = s.g.bo)) = [] :=
+    ∀ p c, HoonMap.get s.soft p = some c → ∃ b, HoonMap.get s.g.blocks c.head = some b := fun p c h => by
+  obtain ⟨t0, h0⟩ := hss p c h
+  obtain ⟨b0, j0, hb0, -, -⟩ := h0.head
+  exact ⟨b0, hb0⟩
+
+/-- **No virtual op at the fresh label** (track O51f): every soft entry's head has a block (`SoftSese.head`,
+at some label), so it is below `bo`.  Track O51l: at every label from `bo` on (`hx`), from heads with blocks (`hh`;
+`headBlk_of_sese`); the old statement is `x := bo`. -/
+theorem vOpsL_bo [MapKeys Map] {s : GenSf Map} (hl : LabLt s.g)
+    (hh : ∀ p c, HoonMap.get s.soft p = some c → ∃ b, HoonMap.get s.g.blocks c.head = some b) {x : Nat}
+    (hx : s.g.bo ≤ x) : vOpsL id ((softCalls s.soft).map Prod.snd) x = [] := by
+  have hfl : ((softCalls s.soft).map Prod.snd).filter (fun c => decide (c.head = x)) = [] :=
     List.filter_eq_nil_iff.mpr fun c hc => by
       obtain ⟨⟨k, c'⟩, hm, rfl⟩ := List.mem_map.mp hc
-      obtain ⟨t0, h0⟩ := hss k c' (mem_softCalls.mp hm)
-      obtain ⟨b0, j0, hb0, -, -⟩ := h0.head
+      obtain ⟨b0, hb0⟩ := hh k c' (mem_softCalls.mp hm)
       have := hl _ _ hb0
       simp only [decide_eq_true_eq]; omega
   simp only [vOpsL, hfl, vCels, vImms, List.flatMap_nil, List.append_nil]
@@ -1388,7 +1416,7 @@ theorem dfG_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {Gs :
     change Post (vOpsL id ((softCalls s.soft).map Prod.snd)) (HoonMap.put s.g.blocks s.g.bo b) bl' at hp'
     change LiveK (mapVals (augBlob (keysTo s.g.cond)) bl')
       (fun x y => unproxy s.g.cond y ∈ elsV (E' :: Gs) x) t z at hl
-    have hT : vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo = [] := vOpsL_bo St.lab hss
+    have hT : vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo = [] := vOpsL_bo St.lab (headBlk_of_sese hss) (Nat.le_refl _)
     have hBo : HoonMap.get (mapVals (augBlob (keysTo s.g.cond)) bl') s.g.bo =
         some (augBlob (keysTo s.g.cond) (post [] b)) := by
       rw [get_mapVals, hp' s.g.bo, get_put_self, hT]; rfl
@@ -1527,7 +1555,7 @@ theorem dfSide_emitTop [MapKeys Map] {Γ : Type} {b : Blob} {E E' : GEl S Γ} {G
     · rw [hbb] at h
       change BlockRF (post (vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo) b) z ∨
         z ∈ blockDefs (post (vOpsL id ((softCalls s.soft).map Prod.snd) s.g.bo) b) at h
-      rw [vOpsL_bo St.lab hss] at h
+      rw [vOpsL_bo St.lab (headBlk_of_sese hss) (Nat.le_refl _)] at h
       have hq : ∀ op ∈ (post [] b).body, aliasDst op = Option.none ∧ aliasReads op = [] := by
         simp only [post, List.append_nil]; exact hbd
       rcases h with ⟨-, h | ⟨-, h⟩⟩ | h
@@ -2478,10 +2506,14 @@ targets (`htg`), its trees are old tree registers or fresh below the new `re` (`
 from the new `bo` on (`hvbo`); every register the ops in front read first or define is below the new `re`
 (`hrd`).  The second stage of `+copy`.  Track O51k: `cond` may gain keys whose originals are below the new
 `re` (`hc`), and the asks may have exempt sources below it (`hE`); the old statement is `hc` from equality and
-`E := False`. -/
+`E := False`.  Track O51l (`+collapse-lazy-atom`'s bomb block): the ops in front only below the old `bo` (`hP`), and
+new blocks from it on, each below the new `bo`, jumping below it, reading and defining registers below the new
+`re` (`hnew`); the old statement is `Prep` (no new block). -/
 theorem dfSide_walk [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : GenSf Map} {g' : Comp.Gen Map}
     {F : Nat → List Pole} {X : Nat → List (Nat × Need)} {sf' : Map SoftCall} {E : Nat → Nat → Prop} (St : DFSide Gs s)
-    (hP : Prep F s.g.blocks g'.blocks) (hbo : s.g.bo ≤ g'.bo)
+    (hP : ∀ k, k < s.g.bo → HoonMap.get g'.blocks k = (HoonMap.get s.g.blocks k).map (pre (F k)))
+    (hnew : ∀ k b, s.g.bo ≤ k → HoonMap.get g'.blocks k = some b → k < g'.bo ∧ (∀ j ∈ getJmps b.fin, j.there < g'.bo) ∧
+      ∀ z, BlockRF b z ∨ z ∈ blockDefs b → z < g'.re) (hbo : s.g.bo ≤ g'.bo)
     (hre : s.g.re ≤ g'.re) (hd : g'.drop = false)
     (hc : ∀ r w l, HoonMap.get g'.cond r = some (w, l) → HoonMap.get s.g.cond r = some (w, l) ∨ w < g'.re)
     (A : ReqGrow X F s.soft sf' E) (hE : ∀ k z, E k z → z < g'.re)
@@ -2497,13 +2529,17 @@ theorem dfSide_walk [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
     fun z q hz => ⟨fun h => ?_, hvbo z q hz⟩, fun o c' h => ?_, fun x b z hb h => ?_,
     fun r w l h => ?_, fun o c' h => ?_⟩
   · change HoonMap.get g'.blocks k = some b at hb
-    rw [hP k] at hb
-    obtain ⟨b0, hb0, -⟩ := Option.map_eq_some_iff.mp hb
-    exact Nat.lt_of_lt_of_le (St.lab k b0 hb0) hbo
+    by_cases hk : k < s.g.bo
+    · rw [hP k hk] at hb
+      obtain ⟨b0, hb0, -⟩ := Option.map_eq_some_iff.mp hb
+      exact Nat.lt_of_lt_of_le (St.lab k b0 hb0) hbo
+    · exact (hnew k b (Nat.not_lt.mp hk) hb).1
   · change HoonMap.get g'.blocks k = some b at hb
-    rw [hP k] at hb
-    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
-    exact Nat.lt_of_lt_of_le (St.jmp k b0 j hb0 hj) hbo
+    by_cases hk : k < s.g.bo
+    · rw [hP k hk] at hb
+      obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
+      exact Nat.lt_of_lt_of_le (St.jmp k b0 j hb0 hj) hbo
+    · exact (hnew k b (Nat.not_lt.mp hk) hb).2.1 j hj
   · obtain ⟨e', he', ht'⟩ := (htg t).mp ⟨e, he, ht⟩
     exact Nat.lt_of_lt_of_le (St.tgt e' he' t ht') hbo
   · rcases h with h | h
@@ -2523,7 +2559,21 @@ theorem dfSide_walk [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
     obtain ⟨h1, h2, h3⟩ := St.soft o c hc
     exact ⟨Nat.lt_of_lt_of_le h1 hbo, Nat.lt_of_lt_of_le h2 hbo, Nat.lt_of_lt_of_le h3 hbo⟩
   · change HoonMap.get g'.blocks x = some b at hb
-    rw [hP x] at hb
+    by_cases hx' : s.g.bo ≤ x
+    · have hv : vOpsL id ((softCalls sf').map Prod.snd) x = [] :=
+        vOpsL_bo (s := ⟨s.g, sf'⟩) St.lab (fun p c h => by
+          change HoonMap.get sf' p = some c at h
+          rw [A.grow] at h
+          obtain ⟨c0, hc0, rfl⟩ := Option.map_eq_some_iff.mp h
+          obtain ⟨b0, hb0, -⟩ := St.head p c0 hc0
+          exact ⟨b0, hb0⟩) hx'
+      change BlockRF (post (vOpsL id ((softCalls sf').map Prod.snd) x) b) z ∨
+        z ∈ blockDefs (post (vOpsL id ((softCalls sf').map Prod.snd) x) b) at h
+      rw [hv] at h
+      simp only [post, List.append_nil] at h
+      exact (hnew x b hx' hb).2.2 z h
+    have hx := Nat.lt_of_not_le hx'
+    rw [hP x hx] at hb
     obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
     change BlockRF (post (vOpsL id ((softCalls sf').map Prod.snd) x) (pre (F x) b0)) z ∨
       z ∈ blockDefs (post (vOpsL id ((softCalls sf').map Prod.snd) x) (pre (F x) b0)) at h
@@ -2550,7 +2600,7 @@ theorem dfSide_walk [MapKeys Map] {Γ : Type} {Gs Gs' : List (GEl S Γ)} {s : Ge
     rw [A.grow] at h
     obtain ⟨c, hc, rfl⟩ := Option.map_eq_some_iff.mp h
     obtain ⟨b0, hb0, hf⟩ := St.head o c hc
-    exact ⟨pre (F c.head) b0, by change HoonMap.get g'.blocks c.head = _; rw [hP, hb0]; rfl, hf⟩
+    exact ⟨pre (F c.head) b0, by change HoonMap.get g'.blocks c.head = _; rw [hP _ (St.lab _ b0 hb0), hb0]; rfl, hf⟩
 /-- **The keys of `c` stay in `c'`** (track O51k): a walk only adds keys. -/
 def CExt (c c' : Map (Nat × List Nat)) : Prop := ∀ y v, HoonMap.get c y = some v → HoonMap.get c' y = some v
 
@@ -2811,7 +2861,7 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
         · exact Or.inr (Or.inl (h1 ▸ h3))
         · exact Or.inl ((hV' x q).mpr (Or.inl (h1 ▸ hLK _ _ h3)))
         · exact Or.inr (Or.inr (h1 ▸ h3))
-      · exact Or.inl ((hV' x q).mpr (Or.inr h))) (fun k z h => (hEp k z h).1) hC
+      · exact Or.inl ((hV' x q).mpr (Or.inr h))) (fun k z h => Or.inr (hEp k z h).1) hC
   have hvbo : ∀ z q, g'.bo ≤ z → q ∉ elsV (E' :: Gs) z := fun z q hz hq => by
     rw [M.bo] at hz
     rcases (hV' z q).mp hq with h | h
@@ -2834,7 +2884,10 @@ theorem dfGS_merge [MapKeys Map] {Γ : Type} {E1 E' : GEl S Γ} {Gs : List (GEl 
       by_cases e : HoonMap.get g'.cond r = HoonMap.get s.g.cond r
       · exact Or.inl (e ▸ h)
       · exact Or.inr ((M.cond r e).2.2.2.1 w l h)
-  exact ⟨hgD, dfSide_walk St M.prep (Nat.le_of_eq M.bo.symm) M.le (M.drop.trans St.drop) hc A
+  exact ⟨hgD, dfSide_walk St (fun k _ => M.prep k) (fun k b hk hb => by
+      rw [M.prep k] at hb
+      obtain ⟨b0, hb0, -⟩ := Option.map_eq_some_iff.mp hb
+      exact absurd (St.lab k b0 hb0) (Nat.not_lt.mpr hk)) (Nat.le_of_eq M.bo.symm) M.le (M.drop.trans St.drop) hc A
     (fun k z h => (hEp k z h).2) hX htg (fun x q h => (hW1 x q h).imp_right fun h => ⟨h.1, h.2.1⟩) hvbo hrd2⟩
 
 /-- **The fresh hop is an entry after the walk** (track O51g): the blocks are `+emit` of a hop to `th` (a
@@ -3766,12 +3819,15 @@ theorem WalkR.condLt {Src : Nat × Lazy S → Prop} {La Lc : List (Nat × Lazy S
 from the node's entry `(o, l)` to no entry, with ops in front and the soft map grown (`ReqGrow`).  Track
 O51k (`+kern`): the source predicate `Src` and the exempt reads `EF` are parameters, `EF` read at the node's
 final `cond` (`wk_walkLazy` moves it to the walk's final one by `CExt`); at the node `re` is at least `lo` and
-no key is at or above it. -/
+no key is at or above it.  Track O51l (`+collapse-lazy-atom`, whose walk keeps the stack's trees): the flag
+`cv` says whether the node's tree is covered (`WalkR.cov` at `[(o, l)]`); at `cv = false` the walk claims no
+cover (input `[]`).  The old statement is `cv = true` (the default). -/
 def NodeW1 (f : Nat → Sure S → CMS Map Unit) (Src : Nat × Lazy S → Prop)
-    (EF : Map (Nat × List Nat) → Nat → Nat → Prop) (lo : Nat) : Prop :=
+    (EF : Map (Nat × List Nat) → Nat → Nat → Prop) (lo : Nat) (cv : Bool := true) : Prop :=
   ∀ (o : Nat) (l : Lazy S) (s s' : GenSf Map),
     f o l.sure s = some ((), s') → s.g.drop = false → Src (o, l) → lo ≤ s.g.re → CondLt s.g →
-    ∃ P X, WalkR Src [(o, l)] [] P X s.g s'.g (EF s'.g.cond) ∧ ReqGrow X P s.soft s'.soft (EF s'.g.cond)
+    ∃ P X, WalkR Src (if cv then [(o, l)] else []) [] P X s.g s'.g (EF s'.g.cond) ∧
+      ReqGrow X P s.soft s'.soft (EF s'.g.cond)
 
 /-- **`+mede`'s gate is a one-output node** (track O51h; track O51i: with the soft asks): `+sure-require-look`
 keeps the registers and adds fresh ones (`SureOK`), then `medeW_loop`. -/
@@ -3795,7 +3851,7 @@ theorem nodeW1_mede (som : Noun) (Src : Nat × Lazy S → Prop) (lo : Nat) :
       · exact Or.inl ⟨(o, l), hS, e1.symm, h⟩
       · exact Or.inr ⟨h.1, Nat.lt_of_lt_of_le h.2 r2'⟩
     · exact Or.inr ⟨Nat.le_trans le1 h.1, h.2⟩
-  · rw [List.mem_singleton] at he; subst he
+  · rw [if_pos rfl, List.mem_singleton] at he; subst he
     exact (kA y (L.old y hy)).imp_right Or.inr
   · obtain ⟨e1, h⟩ := xA k' p y hp hy
     rcases L.mem y h with h | h
@@ -3813,16 +3869,26 @@ theorem walkR_lift {Src : Nat × Lazy S → Prop} {La Lc : List (Nat × Lazy S)}
 
 section WalkW1
 variable {f : Nat → Sure S → CMS Map Unit} {Src : Nat × Lazy S → Prop}
-  {EF : Map (Nat × List Nat) → Nat → Nat → Prop} {lo : Nat}
+  {EF : Map (Nat × List Nat) → Nat → Nat → Prop} {lo : Nat} {cv : Bool}
+
+/-- The covered entries of two walks at the flag `cv` (track O51l). -/
+theorem cv_app {α : Type} (cv : Bool) (A B : List α) :
+    (if cv then A else []) ++ (if cv then B else []) = if cv then A ++ B else [] := by cases cv <;> rfl
+
+theorem cv_sub {α : Type} {cv : Bool} {L L' : List α} (h : ∀ e ∈ L', e ∈ L) :
+    ∀ e ∈ (if cv then L' else []), e ∈ (if cv then L else []) := by
+  cases cv
+  · intro e he; simp at he
+  · exact h
 
 mutual
 /-- **A one-output walk of a lazy tree** (track O51h over `walkList`; track O51i: `walkLazyS` itself, by
 `WalkR.seq` along the walk and `ReqGrow.seq`; track O51k: over `NodeW1`'s parameters, each node's exempt
-reads moved to the walk's final `cond` by `walkR_lift`). -/
-theorem wk_walkLazy (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → ∀ k y, EF c k y → EF c' k y) :
+reads moved to the walk's final `cond` by `walkR_lift`; track O51l: at the cover flag `cv`). -/
+theorem wk_walkLazy (hN : NodeW1 f Src EF lo cv) (hEF : ∀ c c', CExt c c' → ∀ k y, EF c k y → EF c' k y) :
     ∀ (o : Nat) (l : Lazy S) (s s' : GenSf Map), walkLazyS f o l s = some ((), s') → s.g.drop = false →
       (∀ e ∈ (o, l) :: entries l, Src e) → lo ≤ s.g.re → CondLt s.g →
-      ∃ P X, WalkR Src ((o, l) :: entries l) [] P X s.g s'.g (EF s'.g.cond) ∧
+      ∃ P X, WalkR Src (if cv then (o, l) :: entries l else []) [] P X s.g s'.g (EF s'.g.cond) ∧
         ReqGrow X P s.soft s'.soft (EF s'.g.cond)
   | o, mk sr fk bd, s, s', h, hd, hS, hlo, hcl => by
     unfold walkLazyS at h
@@ -3834,7 +3900,8 @@ theorem wk_walkLazy (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → ∀
       obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj h)
       simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
       obtain ⟨rfl, rfl⟩ := hfb
-      exact ⟨P1, X1, M1.congr (fun e he => by simpa [entries, bondEntries, forkEntries] using he) fun _ => Iff.rfl, A1⟩
+      exact ⟨P1, X1, M1.congr (cv_sub fun e he => by simpa [entries, bondEntries, forkEntries] using he)
+        fun _ => Iff.rfl, A1⟩
     · rw [if_neg hfb] at h
       obtain ⟨u2, s2, h2, h3⟩ := cms_bind_some h
       have hS' : ∀ e, e ∈ bondEntries bd ∨ e ∈ forkEntries fk → Src e := fun e he =>
@@ -3845,21 +3912,25 @@ theorem wk_walkLazy (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → ∀
         (Nat.le_trans (Nat.le_trans hlo M1.le) M2.le) (M2.condLt (M1.condLt hcl))
       obtain ⟨M1', A1'⟩ := walkR_lift hEF (M2.ext.trans M3.ext) M1 A1
       obtain ⟨M2', A2'⟩ := walkR_lift hEF M3.ext M2 A2
-      refine ⟨_, _, ((M1'.seq M2').seq M3).congr (fun e he => ?_) (fun e => by simp), (A1'.seq A2').seq A3⟩
+      have hs := (M1'.seq M2').seq M3
+      rw [cv_app, cv_app] at hs
+      refine ⟨_, _, hs.congr (cv_sub fun e he => ?_) (fun e => by simp), (A1'.seq A2').seq A3⟩
       simp only [entries, List.mem_cons, List.mem_append, List.mem_singleton, List.not_mem_nil, or_false] at he ⊢
       rcases he with he | he | he
       · exact Or.inl (Or.inl he)
       · exact Or.inr he
       · exact Or.inl (Or.inr he)
 
-theorem wk_walkForks (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → ∀ k y, EF c k y → EF c' k y) :
+theorem wk_walkForks (hN : NodeW1 f Src EF lo cv) (hEF : ∀ c c', CExt c c' → ∀ k y, EF c k y → EF c' k y) :
     ∀ (fk : List (ForkE S)) (s s' : GenSf Map), walkForksS f fk s = some ((), s') → s.g.drop = false →
       (∀ e ∈ forkEntries fk, Src e) → lo ≤ s.g.re → CondLt s.g →
-      ∃ P X, WalkR Src (forkEntries fk) [] P X s.g s'.g (EF s'.g.cond) ∧ ReqGrow X P s.soft s'.soft (EF s'.g.cond)
+      ∃ P X, WalkR Src (if cv then forkEntries fk else []) [] P X s.g s'.g (EF s'.g.cond) ∧
+        ReqGrow X P s.soft s'.soft (EF s'.g.cond)
   | [], s, s', h, _, _, _, _ => by
     unfold walkForksS at h
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    exact ⟨_, _, (MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) s.g).toWalkR, ReqGrow.refl _ s.soft⟩
+    exact ⟨_, _, (MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) s.g).toWalkR.congr
+      (fun e he => by cases cv <;> simp [forkEntries] at he) (fun _ => Iff.rfl), ReqGrow.refl _ s.soft⟩
   | ((oy, y), (on, n)) :: rest, s, s', h, hd, hS, hlo, hcl => by
     unfold walkForksS at h
     obtain ⟨u1, s1, h1, h⟩ := cms_bind_some h
@@ -3872,17 +3943,21 @@ theorem wk_walkForks (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → �
       (fun e he => hS e (Or.inr he)) (Nat.le_trans (Nat.le_trans hlo M1.le) M2.le) (M2.condLt (M1.condLt hcl))
     obtain ⟨M1', A1'⟩ := walkR_lift hEF (M2.ext.trans M3.ext) M1 A1
     obtain ⟨M2', A2'⟩ := walkR_lift hEF M3.ext M2 A2
-    refine ⟨_, _, ((M1'.seq M2').seq M3).congr (fun e he => ?_) (fun e => by simp), (A1'.seq A2').seq A3⟩
+    have hs := (M1'.seq M2').seq M3
+    rw [cv_app, cv_app] at hs
+    refine ⟨_, _, hs.congr (cv_sub fun e he => ?_) (fun e => by simp), (A1'.seq A2').seq A3⟩
     simpa only [forkEntries, List.mem_append] using he
 
-theorem wk_walkBonds (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → ∀ k y, EF c k y → EF c' k y) :
+theorem wk_walkBonds (hN : NodeW1 f Src EF lo cv) (hEF : ∀ c c', CExt c c' → ∀ k y, EF c k y → EF c' k y) :
     ∀ (bd : List (Nat × Lazy S)) (s s' : GenSf Map), walkBondsS f bd s = some ((), s') → s.g.drop = false →
       (∀ e ∈ bondEntries bd, Src e) → lo ≤ s.g.re → CondLt s.g →
-      ∃ P X, WalkR Src (bondEntries bd) [] P X s.g s'.g (EF s'.g.cond) ∧ ReqGrow X P s.soft s'.soft (EF s'.g.cond)
+      ∃ P X, WalkR Src (if cv then bondEntries bd else []) [] P X s.g s'.g (EF s'.g.cond) ∧
+        ReqGrow X P s.soft s'.soft (EF s'.g.cond)
   | [], s, s', h, _, _, _, _ => by
     unfold walkBondsS at h
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-    exact ⟨_, _, (MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) s.g).toWalkR, ReqGrow.refl _ s.soft⟩
+    exact ⟨_, _, (MergeR.keep (L := []) (fun e he => absurd he List.not_mem_nil) s.g).toWalkR.congr
+      (fun e he => by cases cv <;> simp [bondEntries] at he) (fun _ => Iff.rfl), ReqGrow.refl _ s.soft⟩
   | (o, l) :: rest, s, s', h, hd, hS, hlo, hcl => by
     unfold walkBondsS at h
     obtain ⟨u1, s1, h1, h2⟩ := cms_bind_some h
@@ -3891,7 +3966,9 @@ theorem wk_walkBonds (hN : NodeW1 f Src EF lo) (hEF : ∀ c c', CExt c c' → �
     obtain ⟨P2, X2, M2, A2⟩ := wk_walkBonds hN hEF rest s1 s' h2 (M1.drop.trans hd) (fun e he => hS e (Or.inr he))
       (Nat.le_trans hlo M1.le) (M1.condLt hcl)
     obtain ⟨M1', A1'⟩ := walkR_lift hEF M2.ext M1 A1
-    refine ⟨_, _, (M1'.seq M2).congr (fun e he => ?_) (fun e => by simp), A1'.seq A2⟩
+    have hs := M1'.seq M2
+    rw [cv_app] at hs
+    refine ⟨_, _, hs.congr (cv_sub fun e he => ?_) (fun e => by simp), A1'.seq A2⟩
     simpa only [bondEntries, List.mem_append] using he
 end
 end WalkW1
@@ -3944,6 +4021,13 @@ theorem dfGS_mede [MapKeys Map] {Γ : Type} (th : Jmp) (som : Noun) (laz : Lazy 
 #check @dfGS_hopWalk
 #check @dfGS_mede
 #print axioms dfGS_mede
+#check @OrphA
+#check @CandC.mono
+#check @headBlk_of_sese
+#check @cv_app
+#check @cv_sub
+#check @dfSide_walk
+#check @vOpsL_bo
 
 end Raw
 end SkaModel
