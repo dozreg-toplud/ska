@@ -12668,3 +12668,25 @@ import only its theorems.  So:
     `∃ d, readsSelf d s.need c = true` for `rebuildMink_of_readsSelf`.  The raw leaf `softPessRaw_tab` (at
     `jets-hot = ~`) asks: `DFRunEnd` (I), the test `readsSelf` (M, executed on u4-8 / u5-41), `PassFrameT` (C,
     executed) and the plain straight's `BellContract` (the raw contract class of the soft finish at `~`, open).
+    *SR2 (2026-12-09).*  **F2's test holds at EVERY pessimized bell with a fall, and F2 is reduced to the plain
+    need's cover** (`Glue/SoftReads.lean`).  Two decidable tests give F2: SR1's `readsSelf`, and `forcedS np0 np
+    b.less` (S5's static test as a Lean Bool: every noun of the sock that the pessimized need splits splits at the
+    plain need, so no subject fails a try and F2 is vacuous, `rebuildMink_of_forced`); `f2Test` is their
+    disjunction, `rebuildMink_of_f2Test`.  `callT` now gives the same result on the same subject when neither the
+    table nor the inline analysis answers a call (`callT_sound` re-proved).  EXECUTED on the bells and needs the
+    compiler prints in `+coerce-soft` (`sccreal.py --reads-lib` on `softrun.py --falls`): `pess0` 5 of 5 bells
+    with a fall (`pess`: none), `readsSelf` true at every depth `0 .. 5`, none forced (`Glue/SoftReadsCheck.lean`);
+    the registered corpus 33 of 33 (all `ream`), all forced, the Lean `forcedS` agreeing with S5's Hoon test
+    (`tools/sweeps/SoftReadsReg.lean`, 6 s; `readsSelf` itself does not end in 300 s on the second `ream` bell,
+    false at depth 0 on the first: not needed there).  So `∃ d, f2Test d np0 c.need b` holds wherever it was
+    run.  The link to the compiler (where the model states what a need covers: `split` and `Fits` in
+    `Ska/Contract.lean`, the code's contract `SlackContract` at the subjects that split, `fits_of_split` /
+    `split_of_holds` / `holds_of_split` for registers, `RunPre` only the run's totality, `runShape` /
+    `lazeCollapse` / `bakeNeedOrd` the lazy need, `msgOrdKept` the pessimization; nothing about `+mink` at
+    subjects the need does not split): `NeedCover lib k np0 f` (kind C, OPEN, not executable: two subjects of
+    the sock that differ only where the plain need reads nothing give one `+mink` result, on EVERY subject),
+    `coverLe_kept` (proved: the kept join that `finish` takes as the pessimized need reads at least what the
+    canonical plain need reads), **`rebuildMink_of_kept`**: F2 at the pessimized need from `NeedCover` of the
+    plain need `bakeNeedOrd n b.less` alone.  Left: wiring `f2Test` (or `NeedCover`) into the raw leaf (S11),
+    and `NeedCover` from `runShape` (an induction over the nomm and the callee needs, with `+mink` on
+    subjects that crash).
