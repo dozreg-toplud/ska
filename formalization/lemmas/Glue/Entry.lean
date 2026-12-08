@@ -20,11 +20,19 @@ from four facts of the blocks, none of them about executions:
 
 `entryOK_of`: with these and at least `n` entry values, `EntryOK` holds.
 The proof is one invariant of the configurations of a path from the entry
-(`EInv`): the path's blocks are a `BPath`, the registers hold no poison,
-every register below `n` or defined by an earlier block of the path, by a
-parameter or by an op already run of the current block is in the file, and
-a register that a `%cel` already run checked, with no write since, holds a
-cell.  `einv_step` keeps it along every `Step`.
+(`EInv`): the path's blocks are a `BPath`, the registers hold no poison
+but where a certificate allows it (`PoisInv`, below), every register below
+`n` or defined by an earlier block of the path, by a parameter or by an op
+already run of the current block is in the file, and a register that a
+`%cel` already run checked, with no write since, holds a cell.  `einv_step`
+keeps it along every `Step`.
+
+Since track H5 the invariant takes a POISON CERTIFICATE `PoisAnn bl W` in
+place of `NoPoison`: `+sect` passes `~` to join parameters that the code
+after reads only under a re-test of a branch's flag, so `W` carries the
+facts of the `%brn` / `%brz` edges of a path and the registers that may
+hold `~`, and no real read is of such a register.  `NoPoison` gives one
+(`poisAnn_of_noPoison`), so `entryOK_of` keeps its statement.
 
 `NoPoison` and `CelGuard` are checked on the raw output of `FragX`
 (`Glue/EntryCheck.lean`); they are the two new leaves of `rawEntry` on that
