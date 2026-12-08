@@ -268,6 +268,116 @@ theorem condFam_kerfU (nex : NextL S) (R : List (Lazy S)) (γ : List Nat) (Gs : 
         Or.inr (mem_elsV_cons.mpr (Or.inl ((t' o1 df).mpr (Or.inl ⟨_, List.mem_singleton_self _, rfl, by
           rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ hc.lz hc.bo hc.rg.jb hs
 
+/-- **`+lazy-shut` at the empty soft map keeps `CondFam`** (track CU8; `dfGS_lazyShut`'s shape): a small rider
+stays; a big one is `+kern` at the goal's target `o` (`kern_walkR`; the soft map is empty) through `condFam_walk`.
+An entry of `cond` the walk writes is a proxy of the fresh register `r`, the new rider's tree at `o`; that `o` is a
+label of the run that no entry of `laz0` reaches is the HISTORY (`h1`, `e1`): the family held at the state whose
+`+emit` made `o` (as quantified without it the step is FALSE where `bo` is the run's start, CU3's finding). -/
+theorem condFam_lazyShutU (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : List Nat)
+    (Gs : List (GEl S (List Nat))) {g g' : Comp.Gen Map} {x : Lazy S}
+    (e : (lazyShut o laz : CM Map (Lazy S)) g = some (x, g'))
+    (hc : CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) (GenSf.ofGen g)) (hcl : CondLt g)
+    (hlt : ∀ y ∈ sarR laz, y < g.re) {g1 : Comp.Gen Map} {G1 : CGoalL S} {γ1 : List Nat} {b : Blob}
+    (h1 : CondFam g0 rid laz0 ((G1, laz :: R, γ1) :: Gs) (GenSf.ofGen g1))
+    (e1 : (emit b : CM Map Nat) g1 = some (o, g)) :
+    CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), x :: R, γ) :: Gs) (GenSf.ofGen g') := by
+  unfold lazyShut at e
+  split at e
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+    exact hc
+  obtain ⟨r1, g2, e2, e⟩ := bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  have hd1 : g1.drop = false := h1.rg.drop
+  obtain ⟨ho, hg⟩ := emit_eq e1 hd1
+  have Rg : RG g := hc.rg
+  have e2' : kernS o laz (GenSf.ofGen g) = some (r1, GenSf.ofGen g2) := by
+    have h := kernS_sim (Map := Map) o laz g
+    rw [h, e2]; rfl
+  obtain ⟨-, P, X, M, A, -⟩ := kern_walkR e2' Rg.drop hcl
+    (fun e he y hy => hlt y ((tw_sarR (t := o)).mp ⟨e.1, e, he, rfl, (mem_flatten _ _).mpr hy⟩))
+    (by simp [GenSf.ofGen, HoonMap.get_empty])
+  have hX : X = noAsk := funext fun k => List.eq_nil_iff_forall_not_mem.mpr fun p hp => by
+    have := A.key k p hp
+    simp [GenSf.ofGen, HoonMap.get_empty] at this
+  subst hX
+  have R2 : RG g2 := (rg_qm (T := fun _ => True) (qm_kern o laz) Rg e2).1
+  have hI : CondBelow g := fun k hk => by
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hk
+    exact hcl k v hv
+  have hpx := (kern_specL e2 Rg.drop hI).2.cnd.2
+  have hb : HoonMap.get g.blocks o = some b := emit_blk hd1 e1
+  have hp2 : ∀ k, HoonMap.get g2.blocks k = (HoonMap.get g.blocks k).map (pre (P k)) := M.prep
+  have hb2 : ∃ b, HoonMap.get g2.blocks o = some b := ⟨_, by rw [hp2, hb]; rfl⟩
+  have hs : ∀ k, k < g1.bo → SameAt k g1.blocks g2.blocks := fun k hk => by
+    have h1' : HoonMap.get g.blocks k = HoonMap.get g1.blocks k := by
+      rw [hg]
+      show HoonMap.get (HoonMap.put g1.blocks g1.bo _) k = _
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+    exact ⟨fun b hb => ⟨pre (P k) b, by rw [hp2, h1', hb]; rfl, rfl, rfl⟩, fun hn => by rw [hp2, h1', hn]; rfl⟩
+  have t1 : ∀ z q, TW (elEs ((CGoalL.next l0 (jmp0 o), laz :: R, γ) : GEl S (List Nat))) z q ↔
+      TW ((o, laz) :: entries laz) z q ∨ TW (treeEs l0 o ++ fEs R o) z q := fun z q => by
+    simp only [elEs_nextF, fEs, List.flatMap_cons, tw_append, treeEs]
+    exact or_left_comm
+  have t' : ∀ z q, TW (elEs ((CGoalL.next l0 (jmp0 o), ofSure ⟨Need.this r1, HoonSet.empty⟩ :: R, γ) :
+      GEl S (List Nat))) z q ↔ TW [(o, (ofSure ⟨Need.this r1, HoonSet.empty⟩ : Lazy S))] z q ∨
+        TW (treeEs l0 o ++ fEs R o) z q :=
+    fun z q => by
+      simp only [elEs_nextF, fEs, List.flatMap_cons, tw_append, treeEs, entries_ofSure]
+      exact or_left_comm
+  exact condFam_walk (E1 := (CGoalL.next l0 (jmp0 o), laz :: R, γ))
+    (E' := (CGoalL.next l0 (jmp0 o), ofSure ⟨Need.this r1, HoonSet.empty⟩ :: R, γ)) (s := GenSf.ofGen g) (g' := g2)
+    (Rest := treeEs l0 o ++ fEs R o) hc M R2 t1 t' (fun j hj => hj) fun y df tag h1' h2 h3 => by
+      have hne : HoonMap.get g2.cond y ≠ HoonMap.get ({ g with re := g.re + 1 } : Comp.Gen Map).cond y :=
+        fun heq => h2 (heq.symm.trans h1')
+      obtain ⟨tag', ht⟩ := hpx y hne
+      rw [h1'] at ht
+      obtain ⟨hdf, -⟩ := Prod.mk.inj (Option.some.inj ht)
+      exact NewWhy.why (g := g1) (s' := ⟨g2, (GenSf.ofGen g : GenSf Map).soft⟩) ⟨o, Nat.le_of_eq ho.symm, hb2,
+        Or.inr (mem_elsV_cons.mpr (Or.inl ((t' o df).mpr (Or.inl ⟨_, List.mem_singleton_self _, rfl, by
+          rw [hdf]; simp [ofSure, flattenNeed]⟩))))⟩ h1.lz h1.bo h1.rg.jb hs
+
+/-- **The field `kerf` of the family's bundle where the soft map is empty** (track CU8): `condFam_kerfU` read on the
+soft run (`kerfS_sim`), at every measure above the floor `keyDK` (the keys of `cond` and the tree's registers are
+below `re`). -/
+theorem condFam_kerfE {D : Comp.Gen Map → Nat → Nat} (hD : ∀ g y, keyDK (fun _ => false) g y ≤ D g y) (nex : NextL S)
+    (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))) (hn : NoA nex.th) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((nex.goal, R, γ) :: Gs)) (fun s => ¬ SoftNE s) (sarR nex.laz)
+      (kerfS (Map := Map) nex) D (softX fun _ => [])
+      (fun x => CondFam g0 rid laz0 ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs)) := by
+  intro s x s' hs e i gx
+  obtain ⟨g, sf⟩ := s
+  have hsf : sf = HoonMap.empty := Classical.not_not.mp hs
+  subst hsf
+  have e' := (kerfS_sim (Map := Map) (le := false) nex g).symm.trans e
+  obtain ⟨⟨x', g'⟩, ek, hx⟩ := Option.map_eq_some_iff.mp e'
+  cases hx
+  exact condFam_kerfU nex R γ Gs hn ek i (condLt_of_gxd (gxd_floor hD gx fun _ => Nat.le_refl _))
+    fun y hy => (gxl_of_gxd gx).2 y (List.mem_append_right _ hy)
+
+/-- **The field `lazyShut` of the family's bundle where the soft map is empty** (track CU8): `condFam_lazyShutU`
+likewise, with the history of the label (the calculus' `MsHist`). -/
+theorem condFam_lazyShutE {D : Comp.Gen Map → Nat → Nat} (hD : ∀ g y, keyDK (fun _ => false) g y ≤ D g y) (o : Nat)
+    (laz l0 : Lazy S) (R : List (Lazy S)) (γ : List Nat) (Gs : List (GEl S (List Nat))) :
+    KeepI GenSf.g (CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs))
+      (fun s => ¬ SoftNE s ∧ ∃ (s1 : GenSf Map) (G1 : CGoalL S) (γ1 : List Nat) (b : Blob),
+        CondFam g0 rid laz0 ((G1, laz :: R, γ1) :: Gs) s1 ∧ liftS (emit b : CM Map Nat) s1 = some (o, s)) (sarR laz)
+      (lazyShutS (Map := Map) o laz) D (softX fun _ => [])
+      (fun l => CondFam g0 rid laz0 ((CGoalL.next l0 (jmp0 o), l :: R, γ) :: Gs)) := by
+  intro s x s' hp e i gx
+  obtain ⟨hs, s1, G1, γ1, b, i1, e1⟩ := hp
+  obtain ⟨g, sf⟩ := s
+  have hsf : sf = HoonMap.empty := Classical.not_not.mp hs
+  subst hsf
+  obtain ⟨e1', hsf1⟩ := liftS_run e1
+  obtain ⟨g1, sf1⟩ := s1
+  have hsf1' : sf1 = HoonMap.empty := hsf1.symm
+  subst hsf1'
+  have e' := (lazyShutS_sim (Map := Map) (le := false) o laz g).symm.trans e
+  obtain ⟨⟨x', g'⟩, ek, hx⟩ := Option.map_eq_some_iff.mp e'
+  cases hx
+  exact condFam_lazyShutU o laz l0 R γ Gs ek i (condLt_of_gxd (gxd_floor hD gx fun _ => Nat.le_refl _))
+    (fun y hy => (gxl_of_gxd gx).2 y (List.mem_append_right _ hy)) i1 e1'
+
 /-- **`%done` with no memo key** (track CU7; `di_monoDone`'s case): the register `sub-pes`, two blocks that end in a
 call, and `+mono-try-call`: `condFam_freshTop` (the goal `%done` has no tree). -/
 theorem condFam_monoDone {b : Bell} {subNed : Need} {R : List (Lazy S)} {γ : List Nat} {Gs : List (GEl S (List Nat))}
@@ -378,6 +488,9 @@ end Fam
 #check @monoTail_run
 #check @condFam_freshTop
 #check @condFam_kerfU
+#check @condFam_lazyShutU
+#check @condFam_kerfE
+#check @condFam_lazyShutE
 #check @condFam_monoDone
 #check @condFam_monoMerge
 #check @monoKeep_condFam
