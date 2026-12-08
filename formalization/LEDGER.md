@@ -1935,6 +1935,38 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- AT THE UNARY RUN `CondStepOpen` ASKS ONE FIELD, `sect` (track CU9, 2026-12-09 night, Fable, stopped early by the
+  account's limit; no report file, the hand-over is `scratch-2026-12-09/track-cu9/NEXT.md`; 56a1f193, 0ac30ac6).  NO
+  premise deleted: `UnaryDIOpen` stands because `runCondAt_runKH` still asks `sect`.  `leaf` asks nothing by the new
+  clause `CondFam.pk` (both targets of every `%pick` goal of the stack are labels the run made, with a block, that no
+  entry of the run's goal tree reaches; `CondFam.pickAns`, `condFam_leaf` with no exclusion); `colForl` and `colInc`
+  ask nothing (`condFam_colForlE`, `condFam_colIncE` in the new `Ska/CondFamCol.lean`, `CondFam.dropSub`).  Calculus:
+  a guard parameter `Gd` on `ColForlAt` / `ColIncAt` (default none), `MsCol`, `colForlK` / `colIncK`,
+  `KUStepsG.forlK` with a new last binder, `KUStepsGS.or`, `kur_colForlU` / `kur_colIncU`.  `runCondAt_runLCS2` (the
+  n-ary run) still asks `leaf`, `fork`, `colForl`, `colInc`, `lazyShut`, `kerf`, `mede` where the soft map is not
+  empty, and `sect`.  THE BLOCKER OF `sect`: an entry rewritten by `+sect` gets a parameter of the join block `barg`
+  as its definition, so the family must know that no entry of `laz0` reaches `barg` before `+sect`, and `CondFam` has
+  no clause that names `barg` through the two branch runs; CF1's owner map (`ρ barg = th.there`) gives no-reach of
+  `barg` only when the `%6` goal's target is unreached.  Nothing found false.  This line is superseded by
+  `PLAN-DESLOP-2026-12-09.md`: no CU10.
+- THE REACH CLAUSE `DFReach` IS THE FOURTH CONJUNCT OF THE DEF-FIRST FAMILY; `kerf` AND `collapse` LEAVE `DFStepOpen`
+  (track DF6, 2026-12-09 night, Fable, stopped early by the account's limit; no report file, the hand-over is
+  `scratch-2026-12-09/track-df6/NEXT.md`; 4b7c50c3 .. 738a3ab6).  NO premise deleted: `dfRunEnd_of` still takes
+  `DFStepOpen`, EIGHT fields open (`forl`, `sect`, `lazyShut`, `fork`, `join`, `tail`, `tailBond`, `leaf`).  The family
+  is `DFGR = DFGS ∧ DFReach` (laws `gFam_DFGR`, start `dfReach_gen0`); the clause is the author's: from the target of
+  one live goal a lazy block of another goal is reached only through the join block of a `%6` whose branches are still
+  being compiled.  `kerf`, `collapse` and the first part of `lazyShut` are theorems (`candC_kerf`, `candC_collapse`,
+  `candC_lazyShut` from `candC_of_reach`).  THE PRICE: five open fields are WIDER than before: `forl` and `sect` are
+  stated at `DFGR`, `fork` has a second conjunct (the clause after `+fork`), `tail` and `tailBond` have a second
+  conjunct (`RLike` at a jump of the tail block that is no target of the old top).  `DFReach` is PROVED through
+  sameS, collapse, past, copy, copyAll, split, into, simpleNext, pastIf, lazyBound, hop, epil, ohOff / ohRe / ohNeed,
+  mede, kerf, lazyShut, leaf (`dfR_hleaf`), forkSure, pastFork, hopJoin (`dfR_hopJoin`), leap, drop, park; under a
+  rider through tail (`dfR_tail`) and tailBond (`dfR_tailBond`); ASKED after `+fork`, `+sect`, `+forl`'s test blocks
+  and at a tail block's jump to a `LabNil` label.  First blockers: CF1's `FkI.edge` gives plain reach where the clause
+  needs reach avoiding a set (`track-df6/FKI-EDGE-ask.md`); the calculus says only "no parameter" of a `LabNil` label
+  and of `ForlAt`'s `o`.  `dfGS_collapse`'s premise is NARROWED to a register of the root need.  EXECUTED: the clause
+  0 failures at 285,380 checks; the plain form of (T) 0 failures on two of three corpora (the third run was cut).
+  Nothing found false.  This line is superseded by `PLAN-DESLOP-2026-12-09.md`: no DF7.
 - AT THE UNARY RUN FOUR FIELDS OF `CondStepOpen` ASK NOTHING, `leaf` IS PROVED BUT AT THE FOLDED `%pick` TEST (track CU8,
   2026-12-09 night, Fable; `reports-2026-12-09/track-CU8.md`; 28f391ce .. 38379b7e).  NO premise deleted yet
   (`UnaryDIOpen`, `RunGlobals.rc` stand).  `CondStepOpen` has a parameter `E` (the run's state fact); `runCondAt_runKH`
