@@ -19,7 +19,8 @@ edge by edge (a data-flow certificate):
   `ClqYes _ s o'` or `CellOut`; and every split of `s` in a reachable block
   has a `%cel s` before it in the body or `K o s` with no write before.
 
-**`entryOK_ofK`**: `EntryOK` from `DefFirst`, `ReadsIn`, `NoPoison` and
+**`entryOK_ofK`**: `EntryOK` from `DefFirst`, `ReadsIn`, a poison
+certificate `PoisAnn` (since track H5; `NoPoison` gives one) and
 `CelAnn bl K` for some `K`.  `celAnn_of_P`: `CelGuardP` gives a `K`
 (`EntryCell` and no parameter), so `entryOK_ofP` is the special case.
 -/
