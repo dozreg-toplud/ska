@@ -205,12 +205,19 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
       · exact Or.inl (softNE_liftS e hne)
       -- `DI` at the two branch starts (the soft map is empty there too, else it is not at `+sect`)
       have hhB : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runKH
-          (some (SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs)) := by
+          (some (SectBD (some (keyDK fun _ => false)) reqPot DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs)) := by
         obtain ⟨s3, s4, hb, k⟩ := hh.split
         by_cases h34 : SoftNE s3 ∨ SoftNE s4
         · exact absurd (softNE_ofBranch laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s (k _ h34)) hne
-        · obtain ⟨⟨⟨γa, h3⟩, h4⟩, -⟩ := hb
-          exact k _ ⟨⟨γa, (h3.resolve_left fun h => h34 (Or.inl h)).1⟩, (h4.resolve_left fun h => h34 (Or.inr h)).1⟩
+        · obtain ⟨⟨⟨γa, h3⟩, h4⟩, G3, G4⟩ := hb
+          -- the soft map is empty at both branch starts, so the req potential there is `[]`
+          have e3 : reqPot s3.soft = ([] : List Nat) := by
+            rw [Classical.not_not.mp fun h => h34 (Or.inl h)]; exact mapPot_empty _
+          have e4 : reqPot s4.soft = ([] : List Nat) := by
+            rw [Classical.not_not.mp fun h => h34 (Or.inr h)]; exact mapPot_empty _
+          exact k _ ⟨⟨⟨γa, (h3.resolve_left fun h => h34 (Or.inl h)).1⟩, (h4.resolve_left fun h => h34 (Or.inr h)).1⟩,
+            by show GXD _ s3.g (reqPot s3.soft ++ _); rw [e3]; exact G3,
+            by show GXD _ s4.g (reqPot s4.soft ++ _); rw [e4]; exact G4⟩
       have hh := hh.drop
       have D := D.resolve_left hne
       have d0 := d0.resolve_left fun h0 =>

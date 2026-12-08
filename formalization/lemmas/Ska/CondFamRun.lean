@@ -207,14 +207,16 @@ theorem condFam_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) r
 start's `RG` and `RunPre`'s jump fit are `RunCondAt`'s own premises). -/
 theorem runCondAt_runLCS2 (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runLCS2 g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runLCS2 :=
-  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx _ =>
-    condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1
+  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
+    condFam_runLCS2 h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl (gxl_of_gxd (gxd_right hx)) hg
+      pre.fit.1
 
 /-- **`RunCondAt` on the unary side** (track U12; track CU1: under `CondStepOpen runKH`, as the n-ary side). -/
 theorem runCondAt_runKH (h : ∀ g0 rid laz0, CondStepOpen (S := S) (Map := Map) runKH g0 rid laz0) :
     RunCondAt (S := S) (Map := Map) runKH :=
-  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx hq =>
-    condFam_runKH h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl hx hg pre.fit.1 hq
+  fun env snd sup q laz th rb rid s s' nex _ e hg pre hl hx =>
+    condFam_runKH h env snd sup q laz th rb rid s s' nex e (pre.args laz th rfl) hl (gxl_of_gxd (gxd_right hx)) hg
+      pre.fit.1 fun y hy => (gxl_of_gxd hx).2 y (List.mem_append_left _ hy)
 
 #check @CondStepOpen
 #check @CondStepOpen.steps

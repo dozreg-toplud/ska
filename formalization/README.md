@@ -12492,6 +12492,13 @@ import only its theorems.  So:
     side the soft map is empty at `+sect`.  EXECUTED first (the kept guard's runner, 794 variants, after every step: 0
     failures).  No new premise.  NINE fields of `CondStepOpen` open (`leaf`, `fork`, `colForl`, `colInc`, `lazyShut`,
     `kerf`, `mede`, `sect`, `mono`); state and next steps in `scratch-2026-12-09/track-cu7/NEXT.md`.
+    COMMIT C (track CU7): **`RunCondAt`'s start is the calculus' potential**, `GXD (keyDK fun _ => false) s.g (reqPot
+    s.soft ++ sarR laz)`, in place of `GXl s.g.re (sarR laz)` and the req bound (both follow from it): no key of `cond`
+    and no definition at or above `re`; the req registers and the goal's tree distinct, defined nowhere, no keys.  Both
+    consumers give it by theorem: `diSectCond_at` reads the history's `SectBD` at the floor `keyDK` (the run's count at
+    both branch starts), from `kuStepsGS_prod` and from `kuStepsGS_DI` (the soft map is empty at the unary side's
+    branch starts, so its potential at `Rq = fun _ => []` is the one at `reqPot`).  The premise `RunGlobals.rc` /
+    `UnaryDIOpen.rc` asks less; `runCondAt_runLCS2` / `runCondAt_runKH` start from it (under `CondStepOpen` still).
     TRACK W28i (2026-12-07): a fork of a soft bond (a `%6` whose branches are sound for the bond's need)
     gives `+fork-need`'s join the bond's need registers as parameters, and after a split the entry keeps
     a `req` (`checks/Ska/MeanForkCheck.lean`): `MeanParFree` over every register of the need is FALSE.

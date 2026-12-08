@@ -128,8 +128,9 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT hfl s x s' c1 c0 d0 hq e D gx =>
       have hsrc := hq.1
       have hh := hq.2
-      have hhB := hh.mapB (b' := SectB DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs) fun s3 s4 h =>
-        ⟨let ⟨γa, h3⟩ := h.1.1; ⟨γa, h3.1⟩, h.1.2.1⟩
+      have hhB := hh.mapB
+        (b' := SectBD (some (keyDK fun _ => false)) reqPot DI l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs) fun s3 s4 h =>
+        ⟨⟨let ⟨γa, h3⟩ := h.1.1; ⟨γa, h3.1⟩, h.1.2.1⟩, h.2⟩
       have hh := hh.drop
       ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
