@@ -20,7 +20,7 @@ that asks NAMED RUN FACTS: here they are glued, every premise stated as the rout
   run fact: at `finT` a theorem (track L3, `naryCtx_finT`, `Glue/FinEnv.lean`).  `NaryCtx F W`: it at
   every finish `NaryFacts F W` reads.
 * `FinRunFacts env snd nm ord less bake pes`: the run facts at one soft finish: `DFRunEnd`,
-  `DFStages` (`defFirst_finishLFCS2_treap`), `FinNodeAsk`, `ArgNoKey` at the finish's states
+  `DFStages` (`defFirst_finishLFCS2_treap`), `FinQuietAsk` (W29), `ArgNoKey` at the finish's states
   (`downPar_finishLFCS2_treap`).
 * `StrRunFacts s`: the facts of the straight the finish returns that `readsLoop_of_robust` asks: a
   robust kid at every reachable bad block, `RubLoop`.
@@ -66,14 +66,14 @@ structure FinCtx (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : No
 
 /-- **The run facts at one soft finish** (named premises, each as its route theorem asks it): the
 run's end `DFRunEnd` (I; line O51) and the stages `DFStages` (`softTry`, `pes`; O49, paused), both of
-`defFirst_finishLFCS2_treap`, the node clause `FinNodeAsk` (EXECUTED) and `ArgNoKey` at the finish's
+`defFirst_finishLFCS2_treap`, the quiet clause `FinQuietAsk` (EXECUTED; `FinNodeAsk` follows by W29's `finNodeAsk_of`) and `ArgNoKey` at the finish's
 states (S; EXECUTED), both of `downPar_finishLFCS2_treap`.  (Track L3: the run's context `RunPre`,
 `SoftCases`, `CovNode` left this record for `FinCtx`, a theorem at `finT`.) -/
 structure FinRunFacts (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd)
     (less : Cape) (bake : Comp.Need → Comp.Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd)) : Prop where
   dfEnd : Raw.DFRunEnd (S := CSet) (Map := TreapMap mugF) env snd nm
   dfStages : Raw.DFStages (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord less bake pes
-  finNode : Raw.FinNodeAsk (S := CSet) (Map := TreapMap mugF) env snd nm
+  finQuiet : Raw.FinQuietAsk (S := CSet) (Map := TreapMap mugF) env snd nm
   argNoKey : ∀ g4 : Comp.Gen (TreapMap mugF),
     Raw.FinState (S := CSet) env snd TreapMap.tap nm ord less bake g4 → Raw.ArgNoKey g4.cond g4.blocks
 
@@ -99,7 +99,9 @@ theorem finFacts_of_run (G : RunGlobals) {env : Comp.CallEnv} {snd : Nomm → Ne
       Opt.DownPar s.blocks ∧ ReadsLoop (Ana.pickR FinMap) s.nargs s.blocks := by
   have hC := Raw.softCntSt_of hX.pre hX.cases hX.cov
   have hD := Raw.defFirst_finishLFCS2_treap hF.dfEnd hF.dfStages hB h
-  have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.cnt G.ask hF.finNode hB hF.argNoKey
+  have hW := Raw.downPar_finishLFCS2_treap h hX.pre hX.cases hX.cov G.rc G.cnt G.ask
+    (Raw.finNodeAsk_of (Raw.meanRunEnd_of G.rc (Raw.bodyKeepAt_runLCS2 (S := CSet) (Map := TreapMap mugF)) G.cnt G.ask)
+      hF.finQuiet) hB hF.argNoKey
   obtain ⟨ρ, hI⟩ := Raw.stInv_finishLFCS2_treap h
   exact ⟨hC, hD, hW, readsLoop_of_robust G.mid hI (totInv_finishLFCS2_treap h hC hB hD hW) hS.kids hS.rub⟩
 
