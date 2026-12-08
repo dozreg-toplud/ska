@@ -32,8 +32,11 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 product before (and the step's pre), `SoftSt` after given `DI` after (the relative form of `keepI_and`), as
 `kuStepsGS_of`'s premise at the product with the `DI` conclusion moved in front.  `+sect` emits the two branch
 hops at fresh labels (the rider's new entries) but `sectThread` re-points three old blocks (`jabBlock`): the
-arm goal's target (its parameters) and the two branch ends (their jumps' arguments); `SoftI` after needs them
-off every kind-0 `plain` (step `14` of the check: off every `plain` / `last`, nothing fails). -/
+join (its parameters) and the two branch ends (their jumps' arguments).  All three are labels the fork made
+(`sixJoin_of_hist`: the ends `s0.bo`, `s0.bo + 1`, the join from `s0.bo + 2` on and below the branch runs'
+start `bo`, `SixJoin.hop` / `.join`), so they are off every `plain` / `last` at `+sect` by `RunPost.grow` of the
+two branch runs; the half is then `SoftI.keep` at those three with `sectThread`'s frame (`rg_sectThread`), and
+the rider's entries are the two fresh hops and the branch trees' (as `softSt_hopJoin`): not done (budget). -/
 structure SoftStOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) (Rk : SixRunK S Map := runLCS2) :
     Prop where
   sect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)

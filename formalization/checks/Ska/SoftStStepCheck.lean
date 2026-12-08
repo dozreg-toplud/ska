@@ -7,8 +7,9 @@ import checks.Ska.PLFreshCheck
 `sixNextLCS`, `sixNextForkCS`, `sixNextSimpleCS`, `callLS` and `keyBlockS` inlined) with a hook after each of
 the 14 steps, numbered as `SoftStOpen`'s fields: `0` forl, `1` collapse, `2` past, `3` simpleNext, `4` pastIf,
 `5` lazyBound, `6` leaf, `7` fork, `8` forkSure, `9` sect, `10` hopJoin, `11` lazyShut, `12` kerf, `13` mede; and
-`14` (track C9q, `+sect`'s open half) before every `+sect`: the three labels `sectThread` re-points (the arm goal's
-target, the two branch ends) are `EntOK` (in `[1, bo)`, no `plain` / `last`).
+`14` (track C9q, `+sect`'s open half) before every `+sect`: the arm goal's target and the two branch ends are
+`EntOK` (in `[1, bo)`, no `plain` / `last`; `sectThread` re-points the ends and the join, which hops to that target
+and is a label the fork made).
 The hook asks what the half concludes, given `SoftSt` before: the soft clause `SoftI` after (`softIB`), every
 entry of the step's new trees `EntOK` after (`entsB`), and every `plain` / `last` after one before or at least
 `bo` before (`plMonoB`: the old stack's entries, `EntOK` before, stay `EntOK`).  Modes: `0` no check (the copy
