@@ -2,6 +2,7 @@ import lemmas.Ska.BodyKeepStep
 import lemmas.Ska.DownParVSoftStep
 import lemmas.Ska.TieKeepFork
 import lemmas.Ska.UnaryRun
+import lemmas.Ska.CompGenJump
 
 /-!
 # The body frame over a whole run (track U8)
@@ -251,16 +252,13 @@ def BKS {α : Type} (m : CMS Map α) : Prop :=
   ∀ s x s', LabLt s.g → m s = some (x, s') → LabLt s'.g ∧ s.g.bo ≤ s'.g.bo ∧ BodyKeep (fun _ => False) s.g s'.g
 
 /-- **The step facts `BodyFam`'s bundle asks beyond the proved ones** (OPEN, track U8; ONE premise, step facts
-of single steps): `+fork`'s branch trees have only fresh entries (`rg_forkL` gives it from `RG` and `JFit`, which
-`BodyFam` does not carry), and the soft steps' body frame (`BKS`; their `CM` parts are quiet or emits, but their
+of single steps): the soft steps' body frame (`BKS`; their `CM` parts are quiet or emits, but their
 walks read the soft map, so U7's `BK` combinators do not reach them), with the trees `+soft-bond` and `%mean`'s prologue
 bond return (fresh entries); the call blocks of `mono` `&` (the unary run).  The body half is EXECUTED at every step of every run (track U7's step frame,
 `scratch-2026-12-07/track-u2/u7-frame*.lean`: `kerfS`, `lazyShutS`, `collapseLazyAtomLS`, `medeLS`,
-`softBond`, the fork off its tree's entries). -/
+`softBond`, the fork off its tree's entries).  Track U9: no `fork` field (`+fork`'s branch trees have only
+fresh entries: `forkL_fresh`, at every state). -/
 structure BodyStepOpen : Prop where
-  fork : ∀ (nex : NextL S) (rc : Nat) (g g' : Comp.Gen Map) (p : NextL S × NextL S), LabLt g → LL nex.laz g →
-    (forkL nex rc : CM Map (NextL S × NextL S)) g = some (p, g') →
-    ∀ y, y ∈ Labs (entries p.1.laz) ∨ y ∈ Labs (entries p.2.laz) → g.bo ≤ y
   collapse : ∀ nex : NextL S, BKS (collapseLazyAtomLS (Map := Map) nex)
   lazyShut : ∀ (o : Nat) (laz : Lazy S), BKS (lazyShutS (Map := Map) o laz)
   kerf : ∀ nex : NextL S, NoA nex.th → BKS (kerfS (Map := Map) nex)
@@ -386,7 +384,8 @@ theorem kuStepsGS_bodyFam (hO : BodyStepOpen (S := S) (Map := Map)) :
   fork nex rc R γ Gs := fun s x s' p e i _ => by
     obtain ⟨e1, -⟩ := liftS_run e
     obtain ⟨hbo, hk⟩ := bk_forkL (E := BFOk g0 E) (fun q hq => i.top q (List.mem_append_left _ hq)) s.g x s'.g e1
-    have hN := hO.fork nex rc s.g s'.g x i.lab p e1
+    have hN : ∀ y, y ∈ Labs (entries x.1.laz) ∨ y ∈ Labs (entries x.2.laz) → s.g.bo ≤ y := fun y hy =>
+      (forkL_fresh e1).2.1 y (hy.elim (List.mem_append_left _) (List.mem_append_right _))
     refine i.step (forkL_tie i.lab p e).2.1 hbo hk (fun _ c => c) fun e2 he2 q hq => ?_
     simp only [List.mem_cons] at he2
     rcases he2 with rfl | rfl | rfl | he2
