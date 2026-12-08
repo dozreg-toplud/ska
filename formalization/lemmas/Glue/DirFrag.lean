@@ -670,7 +670,17 @@ alone: the leap runs are the theorem `parkHalfSix` through `Comp.runG7_sixLeap` 
 `SixForkPark`, `closed0_n6_ent`), and what is left is `Comp.LeapCopyG`: from the rest's run in the class,
 `copyAll` of the `by`s gives the class's clauses at the parked goal (frame, the front at `o` joined from
 the rest's and the copies', `sem`, `semB`, `ResG`, tags).  EXECUTED through the whole only (B26's sweep:
-the 4,128 leap runs per env through the cons's frame and contract, no failure). -/
+the 4,128 leap runs per env through the cons's frame and contract, no failure).
+Track RN1 (NOT PROVED; the first block of B32's route): the `by`s' registers are `u`'s OWN (`needCut`,
+`fromPath`), so they lie below the rest's `re` and outside its result's needs at `o`, and the whole's fill at
+`o` (it fills the `by`s) is NOT a legal fill for the rest's `FrontLG` (`FillSemL`'s keep clause is over every
+register below `lo` outside `Ls'`).  Where the rest's front is `FrontBlk` there is a way round (not written):
+`FillSemL` is per subject, so the rest's `FrontLG` can be read at immediates that write the subject's parts
+into `Ls'`, from the state after the whole's fill, where they change nothing; that gives the rest's front as a
+step from any state in which `Ls'` hold.  Where the rest FORKS (`RepointG`, `FrontRG`) it does not: `EntA`'s
+fill may read what the `by`s' registers held before, so that case needs the fork's own front
+(`Comp.frontRG_fork` with the result's fill at the `by`s), that is `SixForkPark`'s proof.  The premise is not
+asked at the heads of `sixCalm` (`rawNaryD_halfCalm`). -/
 def SixLeapCopy (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (fp : Noun) (c a b : Nomm),
@@ -688,7 +698,19 @@ and grows as `GrowFrom` from a base below `o`.  A statement about the `%6` alone
 whole.  EXECUTED through the whole only: B26's sweep (`checks/Glue/BakeDirSix.lean`,
 `tools/sweeps/BakeDirSix.lean`) runs the 5,160 fork runs per env of the parked heads through the cons's
 frame and contract with no failure; the head's own clauses (its `FrameG` with `RepointG`, `FrontRG`) are
-checked on other families only (`CompGenClassP`'s `chkX`, `CompGenFCheck.lean`). -/
+checked on other families only (`CompGenClassP`'s `chkX`, `CompGenFCheck.lean`).
+Track RN1 (NOT PROVED; what BF4's route meets first): (a) the branches' class at the kids, `Comp.KidG7` (the
+instance of `RunG7` at the tag-region prefix `[rid]`), is proved for no nomm: `SixHead` gives `NextG7` only (the
+prefix `[]`), and the prefix has to go through `TagCA` and the class lemmas of the branches' kinds; (b) `+sect`
+THREADS at 1,032 of the 5,160 fork runs per branch (BF3, `checks/Glue/SixForkTest.lean`: a branch that is a call
+or a `%7` over a `%4` proxies the kid's block with the parked block's tag): it rewrites `cond` at keys BELOW the
+branch's `re` (to a new parameter of the join), while the branch's `RunOKGen` (`SemG`, `FrontsG`) speaks of the
+programs unproxied by a `cond` that agrees with the BRANCH's final one below its `re`; the final program is
+unproxied by the final `cond`.  So the branch's class says nothing of the final program there: a proof needs a
+clause the class does not have (a key tagged outside the run's region occurs in none of the run's fresh
+blocks), the join with optional arguments (`Comp.goalSemCM_forkN` has `map some` only), and the kid's front
+under the re-pointed proxy.  A fork threads only if a branch is `+whole` (a call, a `%4`); with both `+whole`
+the head `+kerf`s.  The premise is not asked at the heads of `sixCalm` (`rawNaryD_halfCalm`). -/
 def SixForkPark (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (fp : Noun) (c a b : Nomm),
@@ -1168,7 +1190,9 @@ reads the labels per label (`LabDisj`, in `RunOKGD`), so neither the labels apar
 track B19) nor `DirFragHot` (the members with a hinted `%6` test, whose labels repeat, track B17) is
 asked any more.  Track B25: also the named premise `ParkSix` (the parked `%6` head, `NextAnn.six`; at no
 real compile and none of the 84 members); track B28: and `SixForkPark` (that head where it forks, alone);
-track B32: `ParkSix` replaced by `SixLeapCopy` (the copy step of that head where it leaps, alone). -/
+track B32: `ParkSix` replaced by `SixLeapCopy` (the copy step of that head where it leaps, alone).  Track RN1: an
+instance of `rawNaryD_done`, the statement unchanged; on the members of `HalfAnn` with calm `%6` heads the
+contract has NO premise (`rawNaryD_halfCalm`). -/
 theorem rawNaryD_dirFrag {lib : Lib} (H : DirFragDone S Map lib) (H6 : SixLeapCopy S Map lib)
     (HF : SixForkPark S Map lib) :
     RawNaryD S Map lib (DirFrag lib) :=
