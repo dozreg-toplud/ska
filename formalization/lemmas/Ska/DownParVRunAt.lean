@@ -606,12 +606,15 @@ theorem runEndDPV_at {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat)
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
   runEndDPV_of (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck) (Sm := false)
     di_same
-    (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
+    (forlTest_of_parts (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
+      (fun Gs => (di_same Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e) di_tail)
     (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
     di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
     di_hop di_fork
     (fun laz th R γ Gs hth _ s x s' e D gx => di_forkSure laz th R γ Gs hth s x s' e D gx)
-    (diSect_of hsect) di_hopJoin di_pastFork
+    (fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
+      diSect_of hsect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh.drop e D)
+    di_hopJoin di_pastFork
     (fun o laz l0 R γ Gs s x s' hll e D _ => di_lazyShut o laz l0 R γ Gs s x s' hll e D)
     (fun nex R γ Gs hth s x s' hll e D _ => di_kerf nex R γ Gs hth s x s' hll e D)
     (fun nex region R γ Gs hn s x s' e D _ => di_softBond nex region R γ Gs hn s x s' e D)

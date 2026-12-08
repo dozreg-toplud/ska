@@ -134,7 +134,8 @@ structure CondStepOpen (Rk : SixRunK S Map) (g0 : Comp.Gen Map) (rid : Nat) (laz
     True → True → PdStart (some condPd) (CondFam g0 rid laz0) (CGoalL.next laz th) R γ Gs s0 →
     KeepI GenSf.g (CondFam g0 rid laz0
         ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs))
-      (fun s => True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk) []
+      (fun s => True → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk
+        (some (SectB (CondFam g0 rid laz0) l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs))) []
       (liftS (sect nex0 nex1 th0.there th1.there rb cb cw)) noD (fun _ => [])
       (fun t => CondFam g0 rid laz0 ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs))
   mono : MonoKeep (S := S) (fun Gs (g : Comp.Gen Map) => CondFam g0 rid laz0 Gs (GenSf.ofGen g))
@@ -149,7 +150,14 @@ theorem CondStepOpen.steps {Rk : SixRunK S Map} {g0 : Comp.Gen Map} {rid : Nat} 
       (Ac := some condPd) (Nr := true) where
   toKUBinI := h.toKUBinI
   same Gs := (kuStepsIS_condFam (Nw := false) Gs).toKUStepsI
-  forl r o laz th R γ Gs hth := condFam_forl r o laz th R γ Gs hth
+  forl r o reg tst rs laz th R γ Gs ri hth ht := keepI_forlTest_tail (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs
+    laz th R _ γ Gs ri (fun q y n => (ht q y n).2) (condFam_forl r o laz th R γ Gs hth)
+    ((kuStepsIS_condFam (Hh := true) (Op := Option.none) (Nw := false) _).neutral (P := fun _ => True) ncrh_re
+      fun g x g' _ e => rb_re g x g' e)
+    (fun x r' ri' => h.tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs ri' (ht _ _ _).1 fun j hj => by
+      rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl <;> rfl)
   split := h.split
   into := h.into
   simpleNext goal R γ Gs hg := condFam_simpleNext goal R γ Gs hg

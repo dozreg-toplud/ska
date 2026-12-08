@@ -159,8 +159,14 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
   tail b sur rs G R γ Gs ri hb hj := keepI_and (Kd.tail b sur rs G R γ Gs ri hb hj)
     fun s o s' _ e i _ _ => ⟨mo_tail b sur rs G R γ Gs s o s' e i.2.1.1 i.2.1.2, bondAll_lift e i.2.2⟩
   same Gs := (KUStepsIS.and (Kd.sameS Gs) (KUStepsIS.and (mo_same Gs) (bondAll_same Gs))).toKUStepsI
-  forl r o laz th R γ Gs hn := keepI_and (Kd.forl r o laz th R γ Gs hn)
-    (keepI_ofGXl fun s x s' p e i gx _ => ⟨⟨mi_forl hn p e i.2.1.1 gx, os_forl e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
+  forl r o reg tst rs laz th R γ Gs ri hn ht := keepI_and (Kd.forl r o reg tst rs laz th R γ Gs ri hn ht)
+    fun s x s' p e i gx _ => keepI_forlTest_tail (I := AndI (AndI (MI (Map := Map)) OS) BondAll)
+      (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs laz th R γ γ Gs ri (fun q y n => (ht q y n).2)
+      (keepI_ofGXl fun s x s' p e i gx => ⟨⟨mi_forl hn p e i.1.1 gx, os_forl e i.1.1 i.1.2⟩, bondAll_lift e i.2⟩)
+      ((KUStepsIS.and (mo_same _) (bondAll_same _)).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e)
+      (fun x r' ri' s o s' _ e i _ => ⟨mo_tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs s o s' e i.1.1 i.1.2,
+        bondAll_lift e i.2⟩)
+      s x s' p e i.2 gx
   split nex R γ Gs hj := keepI_and (Kd.split nex R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx d => ⟨⟨mi_split nex R γ Gs hj s x s' (hD _ _ i.1).rg.drop e i.2.1.1
       (hD _ _ d).nextLt, os_split nex R γ Gs hj s x s' (hD _ _ i.1).rg.drop e i.2.1.1 i.2.1.2⟩, bondAll_lift e i.2.2⟩)
@@ -223,12 +229,14 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
       ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 := by
     cases Sm
-    · exact keepI_and (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
+    · exact keepI_and (keepI_pre (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
+          fun s p h => (p h).mapB fun _ _ b => ⟨b.1.imp fun _ h => h.1, b.2.1⟩)
         fun s t s' _ e i _ d => ⟨mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1.1 i.2.1.2
           (sect_tie i.2.1.1.lab e) ⟨(hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
             (hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩,
           bondAll_lift e i.2.2⟩
-    · exact fun Dm hT => keepI_and (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1 Dm hT)
+    · exact fun Dm hT => keepI_and (keepI_pre (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1 Dm hT)
+          fun s p h => (p h).mapB fun _ _ b => ⟨b.1.imp fun _ h => h.1, b.2.1⟩)
         fun s t s' _ e i _ d => ⟨mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1.1 i.2.1.2
           (sect_tie i.2.1.1.lab e) ⟨(hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_self ..),
             (hD _ _ d).tgtLt (List.mem_cons_self ..) (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩,

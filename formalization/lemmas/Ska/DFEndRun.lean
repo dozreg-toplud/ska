@@ -112,13 +112,18 @@ other `+simple-next` sites not), `kerf`, `lazyShut`, `collapse` (`CandC`, EXECUT
 `fork` (`hrc` 158/158, `hok` 158/158, O51n), `join` (`JoinKid`, 263/263, O51n), `tail` (`TailRun`, 2682/2682, O51u,
 O51v), `tailBond` (`TailRun` at the tailBond blocks, O51v), `leaf` (`LeafRun`: axis 9686, bomb 180, imm 38, pick 30). -/
 structure DFStepOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) : Prop where
-  forl : ∀ (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th →
-    ∀ (s : GenSf Map) x s', ForlAt o th s.g → liftS (Comp.forl r o) s = some (x, s') →
-      DFGS ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] → DFGS ((CGoalL.next laz th, R, γ) :: Gs) s'
+  forl : ∀ (r o : Nat) (reg : Option Nat) (tst : Nat → Jmp → Jmp → Termin) (rs : List (Sure S)) (laz : Lazy S) (th : Jmp)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)), NoA th → (∀ q y n, getJmps (tst q y n) = [y, n]) →
+    ∀ (s : GenSf Map) x s', ForlAt o th s.g →
+      (∀ q ∈ reg.toList ++ rs.flatMap (fun t => flattenNeed t.ned), q < s.g.re) →
+      forlTestO (fun m => liftS m) r o reg tst s = some (x, s') →
+      DFGS ((CGoalL.next laz th, R, γ) :: Gs) s → GXl s.g.re [r] →
+      DFGS ((CGoalL.next (ofSure (lazyReg x.1)) (jmp0 x.2), rs.map ofSure ++ R, γ) :: Gs) s'
   sect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
     (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) x s', Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw →
-    DFGS ((CGoalL.next laz th, R, γ) :: Gs) s0 → SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runLCS2 →
+    DFGS ((CGoalL.next laz th, R, γ) :: Gs) s0 →
+    SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s runLCS2 (some (SectB DFGS l0 l1 th0 th1 nex1 γ0 γ1 th R γ Gs)) →
     liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
     DFGS ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
     DFGS ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'

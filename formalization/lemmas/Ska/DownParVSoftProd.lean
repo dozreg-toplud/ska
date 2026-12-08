@@ -75,8 +75,12 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     KUStepsGS S Map (AndI DI SoftSt) reqPot Ck True runLCS2 true (Sm := true) :=
   kuStepsGS_of (DI := AndI DI SoftSt) (Rq := reqPot) (Ck := Ck) (Nw := true) (Rk := runLCS2) (Sm := true)
     (hsame := kuStepsIS_prod softPot_req)
-    (hforl := fun r o laz th R γ Gs hn s x s' ho e D gx =>
-      ⟨di_forl hn ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
+    (hforl := forlTest_of_parts (fun r o laz th R γ Gs hn s x s' ho e D gx =>
+        ⟨di_forl hn ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
+      (fun Gs => (kuStepsIS_prod softPot_req Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e)
+      (fun b sur rs G R γ Gs hb hj s o s' ht hr e D =>
+        andI_then (di_tail b sur rs G R γ Gs hb hj s o s' ht hr e D.1)
+          (softSt_tail b sur rs G R γ Gs [] (P := fun _ => True) hj s o s' trivial e D gxd_nil)))
     (hcollapse := fun nex R γ Gs s x s' hll e D gx =>
       ⟨di_collapse nex R γ Gs s x s' hll e D.1, softSt_collapse nex R γ Gs s x s' e D⟩)
     (hpast := fun cod nex nom region R γ Gs hj s x s' p e D gx =>
@@ -111,6 +115,7 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (hforkSure := fun laz th R γ Gs hth hn s x s' e D gx =>
       ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
     (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs Dm hT s x s' c1 c0 d0 hh e D gx =>
+      have hh := hh.drop
       ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
             (diSectCond_at hrc hbk runOKK_runLCS2 laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0
