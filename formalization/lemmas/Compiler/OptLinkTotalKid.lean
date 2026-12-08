@@ -309,7 +309,11 @@ join dominates the block), so `Opt.MidJoinedRest` asks the relay kid only; `Opt.
 relay side whose chain end is no relay and whose relays are unreachable after (`Opt.mid_relay_side`, with the JOINED
 case at the chain end, `Opt.sskChain_into`), and asks the rest only.  `Opt.MidCorePass`'s clause `¬ SskByp K` was
 false on O50j's witness steps (a guard core in use with an empty `%hop` kid): it is a hypothesis now, and the relay
-kid is the open `Opt.MidGuardRelay`. -/
+kid is the open `Opt.MidGuardRelay`.  Track O50q: `Opt.mid_guardEdge` goes to the kid's chain end (`q` its one kept
+predecessor after, `Opt.mid_chainEnd_only`), so `Opt.MidGuardRelay` asks only its remainder (the end a relay, a
+relay of the chain reachable after at a map without `NoLti` or the arity, or `q`'s test joined at the end); the
+relays a test jump's rewrite passes are unreachable after under `NoLti` and the arity (`Opt.clean_unreach`), which
+narrows `Opt.MidSrcByp`'s first clause the same way. -/
 def MidKeeps (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) (Q : Map Blob → Prop) : Prop :=
   ∀ (bl bl' : Map Blob) (ch : Bool), TotInv bl → Q bl → removeEmptyMiddle fuel bl = some (ch, bl') → Q bl'
 
