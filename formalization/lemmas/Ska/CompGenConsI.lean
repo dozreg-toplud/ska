@@ -55,7 +55,7 @@ theorem ci_emitted_ne (g : Gen Map) (b : Blob) {k : Nat} (hk : k ≠ g.bo) :
 /-! ## The split's halves -/
 
 /-- **The split's halves at a label are clean** when the goal's needs there are. -/
-theorem SplitOKD.cleanAt {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD g g' es hs ts) (k : Nat)
+theorem SplitOKD.cleanAt {K : Noun → Noun → Option Noun} {mid : Bool} {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD K mid g g' es hs ts) (k : Nat)
     (hc : ∀ L ∈ atL es k, Clean L.ned) : (∀ H ∈ atL hs k, Clean H.ned) ∧ (∀ T ∈ atL ts k, Clean T.ned) := by
   obtain ⟨P, PP, O, A⟩ := W
   obtain ⟨ps, eP, pE, dH, dT, sP, aP⟩ := A k
@@ -68,7 +68,7 @@ theorem SplitOKD.cleanAt {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W :
 
 /-- The halves at a label are distinct, with registers of the goal's needs
 there or fresh. -/
-theorem ci_splitHalves {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD g g' es hs ts)
+theorem ci_splitHalves {K : Noun → Noun → Option Noun} {mid : Bool} {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : SplitOKD K mid g g' es hs ts)
     (hreg : ∀ e ∈ es, Distinct e.2.sure.ned ∧ ∀ y, NMem e.2.sure.ned y → y < g.re) (k : Nat) :
     ∀ H ∈ atL hs k ++ atL ts k, Distinct H.ned ∧
       ∀ y, NMem H.ned y → (∃ L ∈ atL es k, NMem L.ned y) ∨ (g.re ≤ y ∧ y < g'.re) := by

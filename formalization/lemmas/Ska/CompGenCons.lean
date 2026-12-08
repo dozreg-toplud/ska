@@ -1,5 +1,6 @@
 import lemmas.Ska.CompGenLeaf
 import lemmas.Ska.CompConsCall
+import lemmas.Ska.CompMinkC
 
 /-!
 # The cons in `RunOKGen`: `+split` per label
@@ -18,7 +19,10 @@ halves' needs there are the pieces' halves, some trivial ones dropped.
   `DropA` (the same at every label), with `refl`, `append`, `trans`, `perm`.
 * `prune_dropA`: `+lazy-prune` drops only trivial entries.
 * `SplitP` (one piece: the need, its halves, the ops, `splitSure_ok`'s
-  conclusions), `SplitP.mono`.
+  conclusions), `SplitP.mono`.  Track B21: `SplitP K mid` over the product `K`
+  of the halves' values (`consK` here) and `mid` (the ops may change middle
+  registers, `MidR`, as `+into` does); `SplitP.midR`, `splitP_sure`,
+  `PieceFoot`.  `SplitOKL` stays at `consK`, `false`.
 * `SplitOKL` (the split per label) with `nil`, `trans`, `perm`, `dropH`,
   `dropT`, `drop`, `blk`, `base`; **`splitLoop_okL`** (mutual with
   `splitForks_okL`, `splitBonds_okL`), **`splitL_okL`**.
@@ -193,24 +197,36 @@ theorem prune_dropA (l : Lazy S) : DropA (entries l) (entries (lazyPrune l)) := 
 /-- A piece: the need, its head and tail halves, and the ops in front. -/
 abbrev SplitE (S : Type) := Sure S × Sure S × Sure S × List Pole
 
-/-- **What `+split-sure` did for one need** (`splitSure_ok`), its fresh
-registers in `[lo, hi)`. -/
-structure SplitP (lo hi : Nat) (p : SplitE S) : Prop where
+/-- **A middle register of a piece** (track B21): one its ops name that is
+neither in its need nor in its halves.  `+split-sure` leaves none changed;
+the walk of `+into-need` writes the fresh registers of its path, which are
+such. -/
+def MidR (p : SplitE S) (y : Nat) : Prop :=
+  (∃ q ∈ p.2.2.2, y ∈ poleRegs q) ∧ ¬ NMem p.1.ned y ∧ ¬ NMem p.2.1.ned y ∧ ¬ NMem p.2.2.1.ned y
+
+/-- **What `+split-sure` (or `+into-sure`) did for one need** (`splitSure_ok`),
+its fresh registers in `[lo, hi)`.  Track B21: over the product `K` of the
+halves' values (`consK` for `+split`; for `+into` in its walk's order, donor
+first, `intoK a`), and `mid`: when `true` the ops may also change the
+piece's middle registers (`MidR`). -/
+structure SplitP (K : Noun → Noun → Option Noun) (mid : Bool) (lo hi : Nat) (p : SplitE S) : Prop where
   mh : ∀ y, NMem p.2.1.ned y → NMem p.1.ned y ∨ (lo ≤ y ∧ y < hi)
   mt : ∀ y, NMem p.2.2.1.ned y → NMem p.1.ned y ∨ (lo ≤ y ∧ y < hi)
   ra : ∀ (Pr : Nat → Prop), NA Pr p.1.ned → Ple Pr lo → RegsIn Pr p.2.2.2
   rb : NB lo p.1.ned → RegsIn (· < hi) p.2.2.2
   sem : Distinct p.1.ned → (∀ y, NMem p.1.ned y → y < lo) →
     Distinct p.2.1.ned ∧ Distinct p.2.2.1.ned ∧ (∀ y, NMem p.2.1.ned y → ¬ NMem p.2.2.1.ned y) ∧
-    (∀ a b, FitsS p.1 (C a b) ↔ FitsS p.2.1 a ∧ FitsS p.2.2.1 b) ∧
+    (∀ a b z, K a b = some z → (FitsS p.1 z ↔ FitsS p.2.1 a ∧ FitsS p.2.2.1 b)) ∧
+    (∀ a b, FitsS p.2.1 a → FitsS p.2.2.1 b → (K a b).isSome) ∧
     ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st' : σ) (t : Trace)
-      (R : Map (Option Noun)) (a b : Noun), HoldsN p.2.1.ned R a → HoldsN p.2.2.1.ned R b →
-      ∃ R', Runs lib O c gul st' t p.2.2.2 R R' ∧ HoldsN p.1.ned R' (C a b) ∧
-        ∀ y, ¬ NMem p.1.ned y → SkaModel.read y R' = SkaModel.read y R
+      (R : Map (Option Noun)) (a b z : Noun), K a b = some z → HoldsN p.2.1.ned R a → HoldsN p.2.2.1.ned R b →
+      ∃ R', Runs lib O c gul st' t p.2.2.2 R R' ∧ HoldsN p.1.ned R' z ∧
+        ∀ y, ¬ NMem p.1.ned y → (mid = true → ¬ MidR p y) → SkaModel.read y R' = SkaModel.read y R
   cl : Clean p.1.ned → Clean p.2.1.ned ∧ Clean p.2.2.1.ned
 
-theorem SplitP.mono {lo hi lo' hi' : Nat} {p : SplitE S} (h : SplitP (Map := Map) lo hi p) (e1 : lo' ≤ lo)
-    (e2 : hi ≤ hi') : SplitP (Map := Map) lo' hi' p := by
+theorem SplitP.mono {K : Noun → Noun → Option Noun} {mid : Bool} {lo hi lo' hi' : Nat} {p : SplitE S}
+    (h : SplitP (Map := Map) K mid lo hi p) (e1 : lo' ≤ lo)
+    (e2 : hi ≤ hi') : SplitP (Map := Map) K mid lo' hi' p := by
   refine ⟨fun y hy => ?_, fun y hy => ?_, fun Pr hn hm => h.ra Pr hn (ple_trans hm e1),
     fun hb q hq x hx => Nat.lt_of_lt_of_le (h.rb (fun r hr => Nat.lt_of_lt_of_le (hb r hr) e1) q hq x hx) e2,
     fun d l => h.sem d (fun y hy => Nat.lt_of_lt_of_le (l y hy) e1), h.cl⟩
@@ -220,6 +236,30 @@ theorem SplitP.mono {lo hi lo' hi' : Nat} {p : SplitE S} (h : SplitP (Map := Map
   · rcases h.mt y hy with a | a
     · exact Or.inl a
     · exact Or.inr ⟨by omega, by omega⟩
+
+/-- **A middle register is fresh**: one of the piece's range. -/
+theorem SplitP.midR {K : Noun → Noun → Option Noun} {mid : Bool} {lo hi : Nat} {p : SplitE S}
+    (h : SplitP (Map := Map) K mid lo hi p) (hb : ∀ y, NMem p.1.ned y → y < lo) {y : Nat} (hm : MidR p y) :
+    lo ≤ y ∧ y < hi := by
+  obtain ⟨⟨q, hq, hy⟩, hn, -, -⟩ := hm
+  have a := h.ra (fun x => NMem p.1.ned x ∨ lo ≤ x) (fun r hr => Or.inl hr) (fun r hr => Or.inr hr) q hq y hy
+  have b := h.rb hb q hq y hy
+  rcases a with a | a
+  · exact absurd a hn
+  · exact ⟨a, b⟩
+
+/-- **`+split-sure` is a piece** of `consK` without middle registers. -/
+theorem splitP_sure {s sh st : Sure S} {o : Nat} {g g1 : Gen Map} (h : splitSure s o g = some ((sh, st), g1))
+    (hd : g.drop = false) {B0 : List Pole} {fin0 : Termin} (hb : HoonMap.get g.blocks o = some ⟨[], B0, fin0⟩) :
+    ∃ A, Pref g g1 (fun k => if k = o then A else []) ∧ SplitP (Map := Map) consK false g.re g1.re (s, sh, st, A) := by
+  obtain ⟨A, PA, M1, M2, CL, RA, RB, SD⟩ := splitSure_ok h hd hb
+  refine ⟨A, PA, M1, M2, RA, RB, fun d l => ?_, CL⟩
+  obtain ⟨D1, D2, D3, F, R⟩ := SD d l
+  refine ⟨D1, D2, D3, fun a b z hz => ?_, fun _ _ _ _ => rfl, fun lib σ O c gul st' t R0 a b z hz ha hb' => ?_⟩
+  · simp only [consK, Option.some.injEq] at hz; subst hz; exact F a b
+  · simp only [consK, Option.some.injEq] at hz; subst hz
+    obtain ⟨R', r, hh, k⟩ := R lib σ O c gul st' t R0 a b ha hb'
+    exact ⟨R', r, hh, fun y hy _ => k y hy⟩
 
 /-! ## `+split` per label -/
 
@@ -231,7 +271,7 @@ def SplitOKL (g g' : Gen Map) (es hs ts : List (Nat × Lazy S)) : Prop :=
   ∃ P : Nat → List Pole, Pref g g' P ∧ (∀ k, k ∉ es.map Prod.fst → P k = []) ∧
     ∀ k, ∃ ps : List (SplitE S), P k = (ps.map fun p => p.2.2.2).flatten ∧
       (ps.map fun p => p.1).Perm (atL es k) ∧ DropT (ps.map fun p => p.2.1) (atL hs k) ∧
-      DropT (ps.map fun p => p.2.2.1) (atL ts k) ∧ ∀ p ∈ ps, SplitP (Map := Map) g.re g'.re p
+      DropT (ps.map fun p => p.2.2.1) (atL ts k) ∧ ∀ p ∈ ps, SplitP (Map := Map) consK false g.re g'.re p
 
 theorem SplitOKL.nil (g : Gen Map) : SplitOKL (S := S) g g [] [] [] :=
   ⟨fun _ => [], Pref.refl g, fun _ _ => rfl, fun k => ⟨[], rfl, by simp [atL], by simp [atL, DropT.refl],
@@ -293,7 +333,7 @@ theorem SplitOKL.base {s sh st : Sure S} {o : Nat} {g g1 : Gen Map} (h : splitSu
     (hd : g.drop = false) {B0 : List Pole} {fin0 : Termin} (hb : HoonMap.get g.blocks o = some ⟨[], B0, fin0⟩)
     (l hl tl : Lazy S) (es : l.sure = s) (eh : hl.sure = sh) (et : tl.sure = st) :
     SplitOKL g g1 [(o, l)] [(o, hl)] [(o, tl)] := by
-  obtain ⟨A, PA, M1, M2, CL, RA, RB, SD⟩ := splitSure_ok h hd hb
+  obtain ⟨A, PA, SPA⟩ := splitP_sure h hd hb
   refine ⟨fun k => if k = o then A else [], PA, fun k hk => ?_, fun k => ?_⟩
   · have : k ≠ o := fun e => hk (by simp [e])
     simp [this]
@@ -302,7 +342,7 @@ theorem SplitOKL.base {s sh st : Sure S} {o : Nat} {g g1 : Gen Map} (h : splitSu
       refine ⟨[(s, sh, st, A)], by simp, by simp [atL_single, es], by simp [atL_single, eh, DropT.refl],
         by simp [atL_single, et, DropT.refl], fun p hp => ?_⟩
       rw [List.mem_singleton.mp hp]
-      exact ⟨M1, M2, RA, RB, SD, CL⟩
+      exact SPA
     · have e' : o ≠ k := fun x => e x.symm
       refine ⟨[], by simp [e], by simp [atL_single, e'], by simp [atL_single, e', DropT.refl],
         by simp [atL_single, e', DropT.refl], fun _ h => by simp at h⟩
@@ -456,48 +496,65 @@ theorem splitL_okL {L : Lazy S} {th : Jmp} {g g' : Gen Map} {hed tel : Lazy S} {
 
 /-! ## The ops at one label -/
 
+/-- **The footprint of a piece outside its need**: its halves' registers and
+its middle registers (track B21). -/
+def PieceFoot (p : SplitE S) (y : Nat) : Prop := NMem (Need.pair p.2.1.ned p.2.2.1.ned) y ∨ MidR p y
+
 /-- **The pieces at one label run in sequence**: from the halves' needs held
-by `a` and `b`, each need is built for `[a b]`; no register outside them
-changes.  The needs are apart and below `lo`, the halves' registers theirs or
-from `lo`, so no piece clobbers another's. -/
-theorem splitPieces_run {lo hi : Nat} : ∀ (ps : List (SplitE S)), (∀ p ∈ ps, SplitP (Map := Map) lo hi p) →
+by `a` and `b`, each need is built for `K a b`; no register outside them
+changes (nor, with `mid`, a middle register).  The needs are apart and below
+`lo`, the halves' registers theirs or from `lo`, so no piece clobbers
+another's; with `mid`, the pieces' footprints are apart too. -/
+theorem splitPieces_run {K : Noun → Noun → Option Noun} {mid : Bool} {lo hi : Nat} :
+    ∀ (ps : List (SplitE S)), (∀ p ∈ ps, SplitP (Map := Map) K mid lo hi p) →
     (∀ p ∈ ps, Distinct p.1.ned ∧ ∀ y, NMem p.1.ned y → y < lo) →
     (ps.map fun p => p.1).Pairwise (fun L L' => ∀ r, NMem L.ned r → ¬ NMem L'.ned r) →
+    (mid = true → ps.Pairwise fun p q => ∀ r, PieceFoot p r → ¬ PieceFoot q r) →
     ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st' : σ) (t : Trace)
-      (R : Map (Option Noun)) (a b : Noun), (∀ p ∈ ps, HoldsN p.2.1.ned R a) → (∀ p ∈ ps, HoldsN p.2.2.1.ned R b) →
-      ∃ R', Runs lib O c gul st' t (ps.map fun p => p.2.2.2).flatten R R' ∧ (∀ p ∈ ps, HoldsN p.1.ned R' (C a b)) ∧
-        ∀ y, (∀ p ∈ ps, ¬ NMem p.1.ned y) → SkaModel.read y R' = SkaModel.read y R
-  | [], _, _, _, lib, σ, O, c, gul, st', t, R, a, b, _, _ =>
-    ⟨R, Runs.nil R, fun _ h => by simp at h, fun _ _ => rfl⟩
-  | p :: ps, hP, hD, hA, lib, σ, O, c, gul, st', t, R, a, b, ha, hb => by
+      (R : Map (Option Noun)) (a b z : Noun), K a b = some z → (∀ p ∈ ps, HoldsN p.2.1.ned R a) →
+      (∀ p ∈ ps, HoldsN p.2.2.1.ned R b) →
+      ∃ R', Runs lib O c gul st' t (ps.map fun p => p.2.2.2).flatten R R' ∧ (∀ p ∈ ps, HoldsN p.1.ned R' z) ∧
+        ∀ y, (∀ p ∈ ps, ¬ NMem p.1.ned y) → (mid = true → ∀ p ∈ ps, ¬ MidR p y) →
+          SkaModel.read y R' = SkaModel.read y R
+  | [], _, _, _, _, lib, σ, O, c, gul, st', t, R, a, b, z, _, _, _ =>
+    ⟨R, Runs.nil R, fun _ h => by simp at h, fun _ _ _ => rfl⟩
+  | p :: ps, hP, hD, hA, hF, lib, σ, O, c, gul, st', t, R, a, b, z, hz, ha, hb => by
     rw [List.map_cons, List.pairwise_cons] at hA
     have Pp := hP p List.mem_cons_self
     obtain ⟨dp, lp⟩ := hD p List.mem_cons_self
-    obtain ⟨-, -, -, -, Sm⟩ := Pp.sem dp lp
-    obtain ⟨R1, r1, h1, k1⟩ := Sm lib σ O c gul st' t R a b (ha p List.mem_cons_self) (hb p List.mem_cons_self)
+    obtain ⟨-, -, -, -, -, Sm⟩ := Pp.sem dp lp
+    obtain ⟨R1, r1, h1, k1⟩ := Sm lib σ O c gul st' t R a b z hz (ha p List.mem_cons_self) (hb p List.mem_cons_self)
     have apart : ∀ q ∈ ps, ∀ y, NMem q.1.ned y → ¬ NMem p.1.ned y := fun q hq y hy hp =>
       hA.1 q.1 (List.mem_map_of_mem hq) y hp hy
     have low : ∀ y, lo ≤ y → ¬ NMem p.1.ned y := fun y hy hp => by have := lp y hp; omega
-    have keep1 : ∀ q ∈ ps, ∀ y, (NMem q.1.ned y ∨ (lo ≤ y ∧ y < hi)) → SkaModel.read y R1 = SkaModel.read y R :=
-      fun q hq y hy => k1 y (hy.elim (apart q hq y) (fun h => low y h.1))
-    obtain ⟨R2, r2, h2, k2⟩ := splitPieces_run ps (fun q hq => hP q (List.mem_cons_of_mem _ hq))
-      (fun q hq => hD q (List.mem_cons_of_mem _ hq)) hA.2 lib σ O c gul st' t R1 a b
-      (fun q hq => HoldsN.agree _ (fun y hy => keep1 q hq y ((hP q (List.mem_cons_of_mem _ hq)).mh y hy))
+    have keep1 : ∀ q ∈ ps, ∀ y, NMem (Need.pair q.2.1.ned q.2.2.1.ned) y → (NMem q.1.ned y ∨ (lo ≤ y ∧ y < hi)) →
+        SkaModel.read y R1 = SkaModel.read y R :=
+      fun q hq y hh hy => k1 y (hy.elim (apart q hq y) (fun h => low y h.1))
+        (fun hm hmid => (List.pairwise_cons.mp (hF hm)).1 q hq y (Or.inr hmid) (Or.inl hh))
+    have hP' : ∀ q ∈ ps, SplitP (Map := Map) K mid lo hi q := fun q hq => hP q (List.mem_cons_of_mem _ hq)
+    obtain ⟨R2, r2, h2, k2⟩ := splitPieces_run ps hP' (fun q hq => hD q (List.mem_cons_of_mem _ hq)) hA.2
+      (fun hm => (List.pairwise_cons.mp (hF hm)).2) lib σ O c gul st' t R1 a b z hz
+      (fun q hq => HoldsN.agree _ (fun y hy => keep1 q hq y (Or.inl hy) ((hP' q hq).mh y hy))
         (ha q (List.mem_cons_of_mem _ hq)))
-      (fun q hq => HoldsN.agree _ (fun y hy => keep1 q hq y ((hP q (List.mem_cons_of_mem _ hq)).mt y hy))
+      (fun q hq => HoldsN.agree _ (fun y hy => keep1 q hq y (Or.inr hy) ((hP' q hq).mt y hy))
         (hb q (List.mem_cons_of_mem _ hq)))
-    refine ⟨R2, by simpa using r1.append r2, fun q hq => ?_, fun y hy => ?_⟩
+    refine ⟨R2, by simpa using r1.append r2, fun q hq => ?_, fun y hy hmy => ?_⟩
     · rcases List.mem_cons.mp hq with rfl | hq
-      · exact HoldsN.agree _ (fun y hy => k2 y (fun q' hq' hq'' => apart q' hq' y hq'' hy)) h1
+      · exact HoldsN.agree _ (fun y hy => k2 y (fun q' hq' hq'' => apart q' hq' y hq'' hy)
+          (fun _ q' hq' hmid => by
+            have := ((hP' q' hq').midR (hD q' (List.mem_cons_of_mem _ hq')).2 hmid).1
+            have := lp y hy; omega)) h1
       · exact h2 q hq
-    · rw [k2 y (fun q hq => hy q (List.mem_cons_of_mem _ hq)), k1 y (hy p List.mem_cons_self)]
+    · rw [k2 y (fun q hq => hy q (List.mem_cons_of_mem _ hq)) (fun hm q hq => hmy hm q (List.mem_cons_of_mem _ hq)),
+        k1 y (hy p List.mem_cons_self) (fun hm => hmy hm p List.mem_cons_self)]
 
 /-- **The fits of the pieces at one label.** -/
-theorem splitPieces_fits {lo hi : Nat} (ps : List (SplitE S)) (hP : ∀ p ∈ ps, SplitP (Map := Map) lo hi p)
-    (hD : ∀ p ∈ ps, Distinct p.1.ned ∧ ∀ y, NMem p.1.ned y → y < lo) (a b : Noun) :
-    (∀ p ∈ ps, FitsS p.1 (C a b)) ↔ (∀ p ∈ ps, FitsS p.2.1 a) ∧ (∀ p ∈ ps, FitsS p.2.2.1 b) := by
-  have F : ∀ p ∈ ps, (FitsS p.1 (C a b) ↔ FitsS p.2.1 a ∧ FitsS p.2.2.1 b) := fun p hp =>
-    ((hP p hp).sem (hD p hp).1 (hD p hp).2).2.2.2.1 a b
+theorem splitPieces_fits {K : Noun → Noun → Option Noun} {mid : Bool} {lo hi : Nat} (ps : List (SplitE S))
+    (hP : ∀ p ∈ ps, SplitP (Map := Map) K mid lo hi p)
+    (hD : ∀ p ∈ ps, Distinct p.1.ned ∧ ∀ y, NMem p.1.ned y → y < lo) (a b z : Noun) (hz : K a b = some z) :
+    (∀ p ∈ ps, FitsS p.1 z) ↔ (∀ p ∈ ps, FitsS p.2.1 a) ∧ (∀ p ∈ ps, FitsS p.2.2.1 b) := by
+  have F : ∀ p ∈ ps, (FitsS p.1 z ↔ FitsS p.2.1 a ∧ FitsS p.2.2.1 b) := fun p hp =>
+    ((hP p hp).sem (hD p hp).1 (hD p hp).2).2.2.2.1 a b z hz
   exact ⟨fun h => ⟨fun p hp => ((F p hp).mp (h p hp)).1, fun p hp => ((F p hp).mp (h p hp)).2⟩,
     fun ⟨h1, h2⟩ p hp => (F p hp).mpr ⟨h1 p hp, h2 p hp⟩⟩
 
@@ -568,7 +625,7 @@ theorem SplitOKL.runAt {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : S
     have e2 : ∀ (l : List (Sure S)) (l' : List (Sure S)), DropT l l' → ∀ v : Noun,
         ((∀ H ∈ l', FitsS H v) ↔ ∀ H ∈ l, FitsS H v) := fun l l' d v =>
       ⟨fun h => d.all (fun s ts => fitsS_trivial ts.1 ts.2 v) h, fun h H hH => h H (d.sub H hH)⟩
-    rw [e1, fitP a b, e2 _ _ dH a, e2 _ _ dT b]
+    rw [e1, fitP a b (C a b) rfl, e2 _ _ dH a, e2 _ _ dT b]
     simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
   · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (dH.sub H hH)
     rcases (sP p hp).mh y hy with h | h
@@ -582,10 +639,16 @@ theorem SplitOKL.runAt {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (W : S
       dH.all (Q := fun s => HoldsN s.ned R a) (fun s ts => by rw [ts.1]; trivial) ha _ (List.mem_map_of_mem hp)
     have hb' : ∀ p ∈ ps, HoldsN p.2.2.1.ned R b := fun p hp =>
       dT.all (Q := fun s => HoldsN s.ned R b) (fun s ts => by rw [ts.1]; trivial) hb _ (List.mem_map_of_mem hp)
-    obtain ⟨R', r, h1, k1⟩ := splitPieces_run ps sP hD pw lib σ O' c gul st' t R a b ha' hb'
-    refine ⟨R', by rw [eP]; exact r, fun L hL => ?_, fun y hy => k1 y (fun p hp => hy p.1 ((memE _).mpr ⟨p, hp, rfl⟩))⟩
+    obtain ⟨R', r, h1, k1⟩ := splitPieces_run ps sP hD pw (fun h => nomatch h) lib σ O' c gul st' t R a b (C a b) rfl ha' hb'
+    refine ⟨R', by rw [eP]; exact r, fun L hL => ?_, fun y hy => k1 y (fun p hp => hy p.1 ((memE _).mpr ⟨p, hp, rfl⟩)) (fun h => nomatch h)⟩
     obtain ⟨p, hp, rfl⟩ := (memE L).mp hL
     exact h1 p hp
+
+#check @MidR
+#check @SplitP.midR
+#check @splitP_sure
+#check @PieceFoot
+#check @splitPieces_run
 
 end Comp
 end SkaModel
