@@ -1902,6 +1902,35 @@ Hoon), each by an executed count.**
   `collapse` with its defining step or a ghost mark, `same` at `NCRh Hh m` / `KC m`, `brn` at `%pick`, the product as `AndI
   (CondFam ..) DI` with a combinator letting the first family's field read the second before the step.  Axioms [propext,
   Quot.sound].
+- A MAP OF `MidKeeps`; `MidGuardRelay` AND THE LEVEL INDUCTION PROVED; `MidRelayStop` NOT IMPLIED BY THE INVARIANTS (track
+  O50s, 2026-12-09, continuation of O50r, `reports-2026-12-09/track-O50s.md`; dcf48322 .. ac786e2c).  The map (report 3): 13
+  open rows of `MidKeeps (RobustKids N)` at `ge = true` with kinds, executions, routes.  Proved: `Opt.midGuardRelay_of`
+  (`MidGuardRelay` from `MidRelayStop`; `Opt.mid_test_at`), `Opt.midKey_ExU_of` (`MidKey` over the unions from the kid
+  transport `hopen` and the named premises: the level induction tying `midKey_ExU_open` to `mid_src`; `midKey_le`,
+  `keptPath_sub`); `midGuardTest_of` takes `MidRelayStop`.  `MidRelayStop` now over KEPT domination (`¬ KeptDom (ExN k) M q`,
+  the old form its level 0; a STRONGER premise).  EXECUTED: the 387 relay-kid guard cores have no relay end; the registered
+  corpus's 101 stopping relays in 16 entries (51,286 triples): 0 kept-dominated.  FINDING (`R5.lean` mode `KS`, every map
+  passing `TotInv` and the arity): on O50j's loop middle steps the kept form FAILS at 1,425 triples and O50r's full form at 8
+  (all at tests the pass joins): both forms hold for real code, NOT as consequences of the invariants.  Axioms [propext,
+  Classical.choice, Quot.sound].
+- EVERY STEP OF `+fork`'S LOOP AT `DFG` (track O51p, 2026-12-09, continuation of O51o, `reports-2026-12-09/track-O51p.md`,
+  written by the coordinator; 462736ac .. a2051e2e).  New `Ska/DFEndForkLoop.lean`: `dfGS_proxy` (`+proxy r o`, `r < re`, a
+  neutral step through `dfG_neutral`: it compares keys by membership, `keysTo_grow`), `dfGS_iso` (blocks into an isolated
+  zone; `softReg_on`, `SoftSese.on`, `gEntry_on`) with instances `dfGS_forkSureAt` (the nested `+fork-sure` at reserved
+  labels; `forkSure_gen`, `fsBlocks`) and `dfGS_brz`; `dfGS_close` (proxy, `%brz`, island for one entry), `dfGS_bo`,
+  `iso_keep`.  `liveK_of_below` / `rFrom_of_below` over a predicate (the old statement its instance).  `fork` needs only the
+  mutual induction over `forkLoop` / `forkForks` / `forkBonds` (`forkForks` interleaves two entries' steps: the invariant
+  after each step with a list of open zones) and two `StackEq` steps: NO new premise.  Axioms [propext, Classical.choice,
+  Quot.sound].
+- `ForkLay` A THEOREM; `SixForkRest` ASKS `TailKeep` (track BF2, 2026-12-09, continuation of BF1, `reports-2026-12-09/track-BF2.md`;
+  703c081b .. 4414e502).  New `Ska/SixForkRunLay.lean`: `forkL_park` (`+fork` at the parked goal exactly: nine blocks, the proxy
+  `p`, `cond`, tags, the kids' halves), `sixNextForkC_apart` (the forking branch of `%6` in its steps), `forkLay_of_tail`
+  (`ForkLay` from the run's `+fork` and `TailKeep`), `tailKeep_of` (`TailKeep` from the tail's steps; no purity, no `hcp`:
+  hinted `+past-fork` by `pastFork_lab`, `labUniq_pastSix`), `runLC_six_fork`; `runG7_sixFork` moved there.  `SixForkRest` asks
+  `TailKeep` at the run's own `+fork` instead of `ForkLay` (the labels fixed by `forkL_park`).  FINDING: the test at `%next [this
+  rc]` cannot come from `DoneGS … true` (a `%pick` goal, another code path): it must be added to `SixHead` (`NextGC0 lib N env P fc
+  c` or narrower).  Open: `TailKeep` from the run (report 7.1), `KidFronts`, the witness.  `rawNaryD_dirFrag` asks the same three.
+  Axioms [propext, Classical.choice, Quot.sound].
 - THE CALCULUS' OP CLASS `Op` AND THE HINT GHOST LAW `Hg` (track C10, 2026-12-09, `reports-2026-12-09/track-C10.md`;
   e19483f3 .. f98611f7).  `Op : Option (Pole → Prop)` on `NCRh`, `BlobOk`, `KUBinI`, `KUStepsG`, `KUStepsGS` (default `none`
   reduces to the old forms: no consumer edited): at `some P` `NCRh` keeps every block's ops in `P` (`KeepSt (OpsIn P)`) and
