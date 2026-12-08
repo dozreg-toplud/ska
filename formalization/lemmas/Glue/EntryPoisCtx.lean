@@ -1,0 +1,686 @@
+import lemmas.Glue.StraightRen
+
+/-!
+# The poison certificate from a static annotation (track H9, 2026-12-09)
+
+`PoisAnn bl W` (`Glue/Entry.lean`) is a path-sensitive certificate: a set `W` of states at block entries
+(the facts `F` the branches of a path told, the registers `P` that may hold `~`), closed under every edge
+the facts allow.  Where `+sect` threads, the least one tells the two sides of a `%6` apart: the join's
+parameter that the other end passes `~` is read only in the lazy blocks behind a re-test of the fork's flag
+(`brz` of a proxy of it, read in the renamed view as the flag itself, or as a join parameter that carries
+it).  Here that certificate follows from a STATIC annotation of the blocks, `PoisCtx bl ctx gd`:
+
+* `ctx o`: facts that hold at EVERY entry of block `o` (the fork kids of a re-test learn its flag);
+* `gd o q t v`: when `q` may hold `~` at the entry of `o`, the facts say `v` of `t` for one such `(t, v)`
+  (the join parameter that the no end passes `~` has the guard "the flag is not `0`").
+
+Its conditions are local, one block and one edge at a time: a read of a register that a guarded `q`
+reaches (through `%mov`s) clashes with the block's facts; the facts of the target and the guards of every
+register that `~` or a guarded register reaches follow from the source's facts (with the guard's fact) and
+the edge's branch fact through the pass (`PassFactS`: `PassFact` where a parameter gets an argument).
+
+* **`poisAnn_of_ctx`**: `PoisCtx bl ctx gd → PoisAnn bl (ctxW ctx gd)`, with `ctxW o F P`: `F` extends
+  `ctx o`, and each register of `P` has a guard that `F` tells.
+* **`poisCtx_ren`**: an injective renaming of the registers keeps a static annotation (renamed facts
+  `renFacts`, guards `renGd`); with `RenF` (facts renamed), `passFactS_ren`, `poisAt_ren`.  The view of
+  `PoisEnd` is the unproxied raw blocks renamed by `renReg sub 1` (injective), so a run invariant may be
+  stated on the unproxied raw state.
+* **`PoisCtxRaw`** (the view unproxied, no input renaming) gives **`PoisCtxEnd`** (`poisCtxEnd_of_raw`),
+  the static annotation of `PoisEnd`'s view (the state the top `+kerf` leaves, start block
+  at `0`, renamed by the final pass's map with no chase); **`poisEnd_of_ctx`**: it gives `PoisEnd`.
+  EXECUTED at `nm1` and the 792 nomms of `famA` / `famD` / `famE`
+  (`checks/Glue/MonoLeavesPoisCtxCheck.lean`: candidates from the least certificate, conditions decided at
+  every block of the view).
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Glue
+
+open Nock Opt Path
+
+/-! ## Facts, ordered -/
+
+/-- `F'` tells all that `F` tells. -/
+def FactLe (F F' : BrFacts) : Prop := ∀ t v, F t = some v → F' t = some v
+
+theorem factAt_mono {F F' : BrFacts} (h : FactLe F F') (body : List Pole) (i : Nat) :
+    FactLe (factAt body i F) (factAt body i F') := fun t v e => by
+  obtain ⟨hw, hf⟩ := factAt_some e
+  unfold factAt; rw [if_pos hw]; exact h t v hf
+
+theorem addFact_mono {F F' : BrFacts} (h : FactLe F F') (bo : Option (Nat × Bool)) :
+    FactLe (addFact F bo) (addFact F' bo) := fun t v e => by
+  cases bo with
+  | none => exact h t v e
+  | some sb =>
+    obtain ⟨s, b⟩ := sb
+    simp only [addFact] at e ⊢
+    by_cases hts : t = s
+    · rw [if_pos hts] at e ⊢; exact e
+    · rw [if_neg hts] at e ⊢; exact h t v e
+
+theorem consistent_anti {F F' : BrFacts} (h : FactLe F F') {bo : Option (Nat × Bool)} (hc : Consistent F' bo) :
+    Consistent F bo := by
+  cases bo with
+  | none => trivial
+  | some sb =>
+    obtain ⟨s, b⟩ := sb
+    exact fun e => hc (h s _ e)
+
+/-- `F` with the fact `v` of `t` added: below every `F'` that extends `F` and tells `v` of `t`. -/
+theorem factLe_addFact {F F' : BrFacts} (h : FactLe F F') {t : Nat} {v : Bool} (ht : F' t = some v) :
+    FactLe (addFact F (some (t, v))) F' := fun r w e => by
+  simp only [addFact] at e
+  by_cases hr : r = t
+  · rw [if_pos hr] at e; cases e; rw [hr]; exact ht
+  · rw [if_neg hr] at e; exact h r w e
+
+/-! ## The pass, with the argument present -/
+
+/-- `PassFact` where a parameter gets an argument: then the fact after the pass is determined. -/
+def PassFactS (G : BrFacts) (par : List Nat) (args : List (Option Nat)) (t : Nat) (v : Bool) : Prop :=
+  PassFact G par args t v ∧ (t ∈ par → ∃ a ∈ par.zip args, a.1 = t)
+
+theorem passFactS_mono {G G' : BrFacts} (hG : FactLe G G') {par : List Nat} {args : List (Option Nat)} {t : Nat}
+    {v : Bool} (h : PassFactS G par args t v) : PassFactS G' par args t v :=
+  ⟨passFact_mono hG h.1, h.2⟩
+
+theorem passFactS_unique {G : BrFacts} {par : List Nat} {args : List (Option Nat)} {t : Nat} {v w : Bool}
+    (h1 : PassFactS G par args t v) (h2 : PassFactS G par args t w) : v = w := by
+  rcases h1.1 with ⟨hn, hg⟩ | ⟨hp, hall⟩
+  · rcases h2.1 with ⟨-, hg'⟩ | ⟨hp', -⟩
+    · rw [hg] at hg'; cases hg'; rfl
+    · exact absurd hp' hn
+  · obtain ⟨a, ha, e⟩ := h1.2 hp
+    obtain ⟨s, hs, hgs⟩ := hall a ha e
+    rcases h2.1 with ⟨hn', -⟩ | ⟨-, hall'⟩
+    · exact absurd hp hn'
+    · obtain ⟨s', hs', hgs'⟩ := hall' a ha e
+      rw [hs] at hs'; cases hs'
+      rw [hgs] at hgs'; cases hgs'; rfl
+
+open Classical in
+/-- The facts after the pass: those `PassFactS` determines. -/
+noncomputable def passF (G : BrFacts) (par : List Nat) (args : List (Option Nat)) : BrFacts := fun t =>
+  if h : ∃ v, PassFactS G par args t v then some (Classical.choose h) else Option.none
+
+theorem passF_some {G : BrFacts} {par : List Nat} {args : List (Option Nat)} {t : Nat} {v : Bool}
+    (h : PassFactS G par args t v) : passF G par args t = some v := by
+  have e : ∃ v, PassFactS G par args t v := ⟨v, h⟩
+  unfold passF; rw [dif_pos e]
+  exact congrArg some (passFactS_unique (Classical.choose_spec e) h)
+
+theorem passF_fact {G : BrFacts} {par : List Nat} {args : List (Option Nat)} {t : Nat} {v : Bool}
+    (h : passF G par args t = some v) : PassFact G par args t v := by
+  unfold passF at h
+  split at h
+  · cases h; exact (Classical.choose_spec ‹∃ v, PassFactS G par args t v›).1
+  · cases h
+
+/-! ## `~` traced to one register -/
+
+/-- A register that may hold `~` after `i` ops got it from one register of `P` at the entry. -/
+theorem poisAt_one {body : List Pole} {P : Nat → Prop} :
+    ∀ {i r}, poisAt body P i r → ∃ q, P q ∧ poisAt body (· = q) i r
+  | 0, r, h => ⟨r, h, rfl⟩
+  | i + 1, r, h => by
+    cases hb : body[i]? with
+    | none =>
+      simp only [poisAt, hb] at h
+      obtain ⟨q, hq, h⟩ := poisAt_one h
+      exact ⟨q, hq, by simp only [poisAt, hb]; exact h⟩
+    | some p =>
+      simp only [poisAt, hb] at h
+      by_cases ha : aliasDst p = some r
+      · rw [if_pos ha] at h
+        obtain ⟨s, hs, h⟩ := h
+        obtain ⟨q, hq, h⟩ := poisAt_one h
+        exact ⟨q, hq, by simp only [poisAt, hb]; rw [if_pos ha]; exact ⟨s, hs, h⟩⟩
+      · rw [if_neg ha] at h
+        obtain ⟨q, hq, h⟩ := poisAt_one h
+        exact ⟨q, hq, by simp only [poisAt, hb]; rw [if_neg ha]; exact h⟩
+
+/-! ## The static annotation -/
+
+/-- **A static poison annotation** of the blocks `bl` (a lookup, as `PoisAnn`'s): facts `ctx o` that hold at
+every entry of `o`, guards `gd o q t v` (when `q` may hold `~` at the entry of `o`, the facts say `v` of `t`
+for one such `(t, v)`).  A read of a register that a guarded `q` reaches clashes with the block's facts;
+along every edge the facts allow, the target's facts and the guards of the registers that `~` or a guarded
+register reaches (`%mov`s, then the pass; a `~` argument is `edgeNone`'s) follow from the source's facts
+(and the guard's fact) through the branch fact and the pass. -/
+structure PoisCtx (bl : Nat → Option Blob) (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) : Prop where
+  start : ∀ t, ctx 0 t = Option.none
+  body : ∀ o b i p r q t v, bl o = some b → b.body[i]? = some p → r ∈ poleReads (A 1) p →
+    poisAt b.body (· = q) i r → gd o q t v → ctx o t = some (!v)
+  fin : ∀ o b r q t v, bl o = some b → r ∈ finReads b.fin → poisAt b.body (· = q) b.body.length r →
+    gd o q t v → ctx o t = some (!v)
+  edgeCtx : ∀ o b j bo bt t v, bl o = some b → (j, bo) ∈ edgeOuts b.fin →
+    Consistent (factAt b.body b.body.length (ctx o)) bo → bl j.there = some bt → ctx j.there t = some v →
+    PassFactS (addFact (factAt b.body b.body.length (ctx o)) bo) bt.par j.args t v
+  edgeNone : ∀ o b j bo bt x, bl o = some b → (j, bo) ∈ edgeOuts b.fin →
+    Consistent (factAt b.body b.body.length (ctx o)) bo → bl j.there = some bt →
+    (x, Option.none) ∈ bt.par.zip j.args →
+    ∃ t v, gd j.there x t v ∧ PassFactS (addFact (factAt b.body b.body.length (ctx o)) bo) bt.par j.args t v
+  edgeGuard : ∀ o b j bo bt q t v x, bl o = some b → (j, bo) ∈ edgeOuts b.fin → gd o q t v →
+    ctx o t ≠ some (!v) →
+    Consistent (factAt b.body b.body.length (addFact (ctx o) (some (t, v)))) bo → bl j.there = some bt →
+    ((x ∉ bt.par ∧ poisAt b.body (· = q) b.body.length x) ∨
+      ∃ r, (x, some r) ∈ bt.par.zip j.args ∧ poisAt b.body (· = q) b.body.length r) →
+    ∃ t' v', gd j.there x t' v' ∧
+      PassFactS (addFact (factAt b.body b.body.length (addFact (ctx o) (some (t, v)))) bo) bt.par j.args t' v'
+
+/-- The certificate of a static annotation: `F` extends the block's facts, and every register of `P` has a
+guard that `F` tells. -/
+def ctxW (ctx : Nat → BrFacts) (gd : Nat → Nat → Nat → Bool → Prop) : Nat → BrFacts → (Nat → Prop) → Prop :=
+  fun o F P => FactLe (ctx o) F ∧ ∀ q, P q → ∃ t v, gd o q t v ∧ F t = some v
+
+theorem ctxW_clash {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop} {o : Nat} {F : BrFacts}
+    {P : Nat → Prop} (hW : ctxW ctx gd o F P) {q : Nat} (hq : P q)
+    (h : ∀ t v, gd o q t v → ctx o t = some (!v)) : False := by
+  obtain ⟨hL, hG⟩ := hW
+  obtain ⟨t, v, hg, hF⟩ := hG q hq
+  have e := hL t _ (h t v hg)
+  rw [hF] at e
+  cases v <;> simp at e
+
+/-- **The poison certificate of a static annotation.** -/
+theorem poisAnn_of_ctx {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+    (h : PoisCtx bl ctx gd) : PoisAnn bl (ctxW ctx gd) where
+  start := ⟨fun t v e => (by rw [h.start t] at e; cases e), fun q (hq : False) => hq.elim⟩
+  body := fun o F P b i p r hW hb hp hr hpo => by
+    obtain ⟨q, hq, hpo⟩ := poisAt_one hpo
+    exact ctxW_clash hW hq fun t v hg => h.body o b i p r q t v hb hp hr hpo hg
+  fin := fun o F P b r hW hb hr hpo => by
+    obtain ⟨q, hq, hpo⟩ := poisAt_one hpo
+    exact ctxW_clash hW hq fun t v hg => h.fin o b r q t v hb hr hpo hg
+  edge := fun o F P b j bo bt hW hb hj hcon hbt => by
+    obtain ⟨hL, hW2⟩ := hW
+    have hG : FactLe (addFact (factAt b.body b.body.length (ctx o)) bo) (addFact (factAt b.body b.body.length F) bo) :=
+      addFact_mono (factAt_mono hL _ _) bo
+    -- a register that a guarded `q` of `P` reaches through the pass has a guard after it
+    have key : ∀ q x, P q → ((x ∉ bt.par ∧ poisAt b.body (· = q) b.body.length x) ∨
+        ∃ r, (x, some r) ∈ bt.par.zip j.args ∧ poisAt b.body (· = q) b.body.length r) →
+        ∃ t' v', gd j.there x t' v' ∧
+          passF (addFact (factAt b.body b.body.length F) bo) bt.par j.args t' = some v' := by
+      intro q x hq hx
+      obtain ⟨t, v, hg, hF⟩ := hW2 q hq
+      have hne : ctx o t ≠ some (!v) := fun e => by
+        have e' := hL t _ e; rw [hF] at e'; cases v <;> simp at e'
+      have hL' := factLe_addFact hL hF
+      obtain ⟨t', v', hg', hp⟩ := h.edgeGuard o b j bo bt q t v x hb hj hg hne
+        (consistent_anti (factAt_mono hL' _ _) hcon) hbt hx
+      exact ⟨t', v', hg', passF_some (passFactS_mono (addFact_mono (factAt_mono hL' _ _) bo) hp)⟩
+    refine ⟨passF (addFact (factAt b.body b.body.length F) bo) bt.par j.args,
+      PassPois (poisAt b.body P b.body.length) bt.par j.args, ⟨?_, ?_⟩, fun r v e => passF_fact e, fun q hq => hq⟩
+    · intro t v e
+      exact passF_some (passFactS_mono hG
+        (h.edgeCtx o b j bo bt t v hb hj (consistent_anti (factAt_mono hL _ _) hcon) hbt e))
+    · intro x hx
+      rcases hx with ⟨hxp, hxq⟩ | ⟨a, ha, e, hn | ⟨r, hr, hrq⟩⟩
+      · obtain ⟨q, hq, hq'⟩ := poisAt_one hxq
+        exact key q x hq (Or.inl ⟨hxp, hq'⟩)
+      · obtain ⟨a1, a2⟩ := a
+        simp only at e hn
+        subst hn; subst e
+        obtain ⟨t, v, hg, hp⟩ := h.edgeNone o b j bo bt _ hb hj (consistent_anti (factAt_mono hL _ _) hcon) hbt ha
+        exact ⟨t, v, hg, passF_some (passFactS_mono hG hp)⟩
+      · obtain ⟨q, hq, hq'⟩ := poisAt_one hrq
+        obtain ⟨a1, a2⟩ := a
+        simp only at e hr
+        subst hr; subst e
+        exact key q _ hq (Or.inr ⟨r, ha, hq'⟩)
+
+/-! ## Renaming the registers -/
+
+open Comp in
+theorem poleReads_renPole (g : Noun) (f : Nat → Nat) (p : Pole) :
+    poleReads g (renPole f p) = (poleReads g p).map f := by
+  cases p <;> simp only [renPole, poleReads, List.map_cons, List.map_nil]
+  · split <;> rfl
+  · split <;> rfl
+
+open Comp in
+theorem finReads_renFin (f : Nat → Nat) (fin : Termin) : finReads (renFin f fin) = (finReads fin).map f := by
+  cases fin <;> rfl
+
+open Comp in
+theorem movSrc_ren (f : Nat → Nat) (p : Pole) : movSrc (renPole f p) = (movSrc p).map f := by
+  cases p <;> rfl
+
+/-- A fact of a renamed register. -/
+def renBO (f : Nat → Nat) (bo : Option (Nat × Bool)) : Option (Nat × Bool) := bo.map fun sb => (f sb.1, sb.2)
+
+open Comp in
+theorem edgeOuts_renFin {f : Nat → Nat} {fin : Termin} {j' : Jmp} {bo' : Option (Nat × Bool)}
+    (h : (j', bo') ∈ edgeOuts (renFin f fin)) :
+    ∃ j bo, (j, bo) ∈ edgeOuts fin ∧ j' = renJmp f j ∧ bo' = renBO f bo := by
+  cases fin with
+  | brn s z o =>
+    simp only [renFin, edgeOuts, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, some (s, true), by simp [edgeOuts], rfl, rfl⟩
+    · exact ⟨o, some (s, false), by simp [edgeOuts], rfl, rfl⟩
+  | brz s z o =>
+    simp only [renFin, edgeOuts, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, some (s, true), by simp [edgeOuts], rfl, rfl⟩
+    · exact ⟨o, some (s, false), by simp [edgeOuts], rfl, rfl⟩
+  | clq s z o =>
+    simp only [renFin, edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq,
+      List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+    · exact ⟨o, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+  | eqq l r z o =>
+    simp only [renFin, edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq,
+      List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+    · exact ⟨o, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+  | lti n s z o =>
+    simp only [renFin, edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq,
+      List.not_mem_nil, or_false] at h
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨z, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+    · exact ⟨o, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+  | hop t =>
+    simp only [renFin, edgeOuts, getJmps, List.map_cons, List.map_nil, List.mem_cons, Prod.mk.injEq,
+      List.not_mem_nil, or_false] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨t, Option.none, by simp [edgeOuts, getJmps], rfl, rfl⟩
+  | _ => simp [renFin, edgeOuts, getJmps] at h
+
+/-- `G'` is `G` with the registers renamed by `f`: the renamed register has the fact, another none. -/
+def RenF (f : Nat → Nat) (G G' : BrFacts) : Prop := (∀ s, G' (f s) = G s) ∧ ∀ t, (∀ s, f s ≠ t) → G' t = Option.none
+
+open Classical in
+/-- The facts `G` renamed by `f`. -/
+noncomputable def renFacts (f : Nat → Nat) (G : BrFacts) : BrFacts := fun t =>
+  if h : ∃ s, f s = t then G (Classical.choose h) else Option.none
+
+theorem renF_renFacts {f : Nat → Nat} (hf : Comp.Inj f) (G : BrFacts) : RenF f G (renFacts f G) := by
+  refine ⟨fun s => ?_, fun t ht => ?_⟩
+  · have e : ∃ s', f s' = f s := ⟨s, rfl⟩
+    unfold renFacts; rw [dif_pos e, hf _ _ (Classical.choose_spec e)]
+  · unfold renFacts; rw [dif_neg (fun ⟨s, hs⟩ => ht s hs)]
+
+theorem renF_some {f : Nat → Nat} {G G' : BrFacts} (h : RenF f G G') {t : Nat} {v : Bool} (e : G' t = some v) :
+    ∃ s, f s = t ∧ G s = some v := by
+  by_cases ht : ∃ s, f s = t
+  · obtain ⟨s, rfl⟩ := ht; exact ⟨s, rfl, by rw [← h.1 s]; exact e⟩
+  · rw [h.2 t (fun s hs => ht ⟨s, hs⟩)] at e; cases e
+
+theorem nwb_ren_iff {f : Nat → Nat} (hf : Comp.Inj f) (body : List Pole) (i s : Nat) :
+    NoWriteBefore (body.map (Comp.renPole f)) i (f s) ↔ NoWriteBefore body i s := by
+  constructor
+  · intro h l hl q hq e
+    exact h l hl _ (by rw [List.getElem?_map, hq]; rfl) (by rw [aliasDst_ren, e]; rfl)
+  · intro h l hl q' hq e
+    rw [List.getElem?_map] at hq
+    obtain ⟨q, hq0, rfl⟩ := Option.map_eq_some_iff.mp hq
+    rw [aliasDst_ren] at e
+    obtain ⟨d, hd, e⟩ := Option.map_eq_some_iff.mp e
+    exact h l hl q hq0 (by rw [hd, hf _ _ e])
+
+theorem renF_factAt {f : Nat → Nat} (hf : Comp.Inj f) {G G' : BrFacts} (h : RenF f G G') (body : List Pole)
+    (i : Nat) : RenF f (factAt body i G) (factAt (body.map (Comp.renPole f)) i G') := by
+  refine ⟨fun s => ?_, fun t ht => ?_⟩
+  · unfold factAt
+    by_cases hw : NoWriteBefore body i s
+    · rw [if_pos ((nwb_ren_iff hf body i s).2 hw), if_pos hw, h.1]
+    · rw [if_neg (fun h' => hw ((nwb_ren_iff hf body i s).1 h')), if_neg hw]
+  · unfold factAt
+    split
+    · exact h.2 t ht
+    · rfl
+
+theorem renF_addFact {f : Nat → Nat} (hf : Comp.Inj f) {G G' : BrFacts} (h : RenF f G G')
+    (bo : Option (Nat × Bool)) : RenF f (addFact G bo) (addFact G' (renBO f bo)) := by
+  cases bo with
+  | none => exact h
+  | some sb =>
+    obtain ⟨s, b⟩ := sb
+    refine ⟨fun r => ?_, fun t ht => ?_⟩
+    · show (if f r = f s then some b else G' (f r)) = (if r = s then some b else G r)
+      by_cases e : r = s
+      · subst e; simp
+      · rw [if_neg (fun e' => e (hf _ _ e')), if_neg e, h.1]
+    · show (if t = f s then some b else G' t) = Option.none
+      rw [if_neg (fun e => ht s e.symm), h.2 t ht]
+
+theorem renF_consistent {f : Nat → Nat} {G G' : BrFacts} (h : RenF f G G') {bo : Option (Nat × Bool)}
+    (hc : Consistent G' (renBO f bo)) : Consistent G bo := by
+  cases bo with
+  | none => trivial
+  | some sb =>
+    obtain ⟨s, b⟩ := sb
+    exact fun e => hc (by show G' (f s) = _; rw [h.1]; exact e)
+
+theorem zip_ren_mem {f : Nat → Nat} {par : List Nat} {args : List (Option Nat)} {x' : Nat} {a' : Option Nat}
+    (h : (x', a') ∈ (par.map f).zip (args.map (Option.map f))) :
+    ∃ x a, (x, a) ∈ par.zip args ∧ x' = f x ∧ a' = a.map f := by
+  rw [List.zip_map] at h
+  obtain ⟨⟨x, a⟩, hm, e⟩ := List.mem_map.mp h
+  simp only [Prod.map, Prod.mk.injEq] at e
+  exact ⟨x, a, hm, e.1.symm, e.2.symm⟩
+
+theorem zip_ren_of {f : Nat → Nat} {par : List Nat} {args : List (Option Nat)} {x : Nat} {a : Option Nat}
+    (h : (x, a) ∈ par.zip args) : (f x, a.map f) ∈ (par.map f).zip (args.map (Option.map f)) := by
+  rw [List.zip_map]; exact List.mem_map.mpr ⟨(x, a), h, rfl⟩
+
+theorem passFactS_ren {f : Nat → Nat} (hf : Comp.Inj f) {G G' : BrFacts} (h : RenF f G G') {par : List Nat}
+    {args : List (Option Nat)} {t : Nat} {v : Bool} (hp : PassFactS G par args t v) :
+    PassFactS G' (par.map f) (args.map (Option.map f)) (f t) v := by
+  have mem : ∀ {y}, f y ∈ par.map f ↔ y ∈ par := fun {y} =>
+    ⟨fun e => by obtain ⟨z, hz, e⟩ := List.mem_map.mp e; rw [← hf _ _ e]; exact hz, fun e => List.mem_map_of_mem e⟩
+  refine ⟨?_, fun ht => ?_⟩
+  · rcases hp.1 with ⟨hn, hg⟩ | ⟨hin, hall⟩
+    · exact Or.inl ⟨fun e => hn (mem.1 e), by rw [h.1]; exact hg⟩
+    · refine Or.inr ⟨mem.2 hin, fun a' ha' e => ?_⟩
+      obtain ⟨y', b'⟩ := a'
+      obtain ⟨x, a, hm, rfl, rfl⟩ := zip_ren_mem ha'
+      obtain ⟨s, hs, hg⟩ := hall (x, a) hm (hf _ _ e)
+      have hs' : a = some s := hs
+      subst hs'
+      exact ⟨f s, rfl, by rw [h.1]; exact hg⟩
+  · obtain ⟨⟨x, b⟩, ha, e⟩ := hp.2 (mem.1 ht)
+    have e' : x = t := e
+    subst e'
+    exact ⟨(f x, b.map f), zip_ren_of ha, rfl⟩
+
+/-- A register of the renamed body that may hold `~` from `f q` is the renaming of one that may hold it
+from `q`. -/
+theorem poisAt_ren {f : Nat → Nat} (hf : Comp.Inj f) {body : List Pole} {q : Nat} :
+    ∀ {i x}, poisAt (body.map (Comp.renPole f)) (· = f q) i x → ∃ r, x = f r ∧ poisAt body (· = q) i r
+  | 0, x, h => ⟨q, h, rfl⟩
+  | i + 1, x, h => by
+    cases hb : body[i]? with
+    | none =>
+      have hb' : (body.map (Comp.renPole f))[i]? = Option.none := by rw [List.getElem?_map, hb]; rfl
+      simp only [poisAt, hb'] at h
+      obtain ⟨r, rfl, h1⟩ := poisAt_ren hf h
+      exact ⟨r, rfl, by simp only [poisAt, hb]; exact h1⟩
+    | some p =>
+      have hb' : (body.map (Comp.renPole f))[i]? = some (Comp.renPole f p) := by rw [List.getElem?_map, hb]; rfl
+      simp only [poisAt, hb'] at h
+      by_cases ha : aliasDst (Comp.renPole f p) = some x
+      · rw [if_pos ha] at h
+        obtain ⟨s', hs', h⟩ := h
+        obtain ⟨r, rfl, h1⟩ := poisAt_ren hf h
+        rw [aliasDst_ren] at ha
+        obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp ha
+        rw [movSrc_ren] at hs'
+        obtain ⟨s, hs, e⟩ := Option.map_eq_some_iff.mp hs'
+        refine ⟨d, rfl, ?_⟩
+        simp only [poisAt, hb]; rw [if_pos hd]
+        exact ⟨s, hs, by rw [hf _ _ e]; exact h1⟩
+      · rw [if_neg ha] at h
+        obtain ⟨r, rfl, h1⟩ := poisAt_ren hf h
+        refine ⟨r, rfl, ?_⟩
+        simp only [poisAt, hb]
+        rw [if_neg (fun e => ha (by rw [aliasDst_ren, e]; rfl))]
+        exact h1
+
+/-- The guards renamed by `f`. -/
+def renGd (f : Nat → Nat) (gd : Nat → Nat → Nat → Bool → Prop) : Nat → Nat → Nat → Bool → Prop :=
+  fun o x t v => ∃ q s, f q = x ∧ f s = t ∧ gd o q s v
+
+/-- **A static annotation survives an injective renaming of the registers** (the final pass's input
+renaming `renReg sub 1` after the unproxying). -/
+theorem poisCtx_ren {bl : Nat → Option Blob} {ctx : Nat → BrFacts} {gd : Nat → Nat → Nat → Bool → Prop}
+    (h : PoisCtx bl ctx gd) {f : Nat → Nat} (hf : Comp.Inj f) :
+    PoisCtx (fun o => (bl o).map (Comp.renBlob f)) (fun o => renFacts f (ctx o)) (renGd f gd) := by
+  have get : ∀ o b', (bl o).map (Comp.renBlob f) = some b' → ∃ b, bl o = some b ∧ b' = Comp.renBlob f b :=
+    fun o b' e => by obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp e; exact ⟨b, hb, rfl⟩
+  have R : ∀ o, RenF f (ctx o) (renFacts f (ctx o)) := fun o => renF_renFacts hf _
+  have len : ∀ b : Blob, (Comp.renBlob f b).body.length = b.body.length := fun b => by simp [Comp.renBlob]
+  refine ⟨fun t => ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · by_cases ht : ∃ s, f s = t
+    · obtain ⟨s, rfl⟩ := ht; rw [(R 0).1, h.start]
+    · exact (R 0).2 t (fun s hs => ht ⟨s, hs⟩)
+  · intro o b' i p' r' x t v hb hp hr hpo hg
+    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    obtain ⟨q, s, rfl, rfl, hg⟩ := hg
+    simp only [Comp.renBlob, List.getElem?_map] at hp
+    obtain ⟨p, hp0, rfl⟩ := Option.map_eq_some_iff.mp hp
+    rw [poleReads_renPole] at hr
+    obtain ⟨r, hr0, rfl⟩ := List.mem_map.mp hr
+    obtain ⟨r0, e, hpo0⟩ := poisAt_ren hf hpo
+    rw [hf _ _ e] at hr0
+    rw [(R o).1]; exact h.body o b i p r0 q s v hb0 hp0 hr0 hpo0 hg
+  · intro o b' r' x t v hb hr hpo hg
+    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    obtain ⟨q, s, rfl, rfl, hg⟩ := hg
+    simp only [Comp.renBlob, finReads_renFin] at hr
+    obtain ⟨r, hr0, rfl⟩ := List.mem_map.mp hr
+    simp only [Comp.renBlob, List.length_map] at hpo
+    obtain ⟨r0, e, hpo0⟩ := poisAt_ren hf hpo
+    rw [hf _ _ e] at hr0
+    rw [(R o).1]; exact h.fin o b r0 q s v hb0 hr0 hpo0 hg
+  · intro o b' j' bo' bt' t v hb hj hc hbt e
+    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    obtain ⟨j, bo, hj0, rfl, rfl⟩ := edgeOuts_renFin hj
+    obtain ⟨bt, hbt0, rfl⟩ := get _ bt' hbt
+    have RF := renF_factAt hf (R o) b.body b.body.length
+    obtain ⟨s, rfl, e0⟩ := renF_some (R j.there) e
+    have hc' : Consistent (factAt (b.body.map (Comp.renPole f)) b.body.length (renFacts f (ctx o))) (renBO f bo) := by
+      simp only [Comp.renBlob, List.length_map] at hc; exact hc
+    have hp := h.edgeCtx o b j bo bt s v hb0 hj0 (renF_consistent RF hc') hbt0 e0
+    have := passFactS_ren hf (renF_addFact hf RF bo) hp
+    simp only [Comp.renBlob, Comp.renJmp, List.length_map]; exact this
+  · intro o b' j' bo' bt' x' hb hj hc hbt hx
+    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    obtain ⟨j, bo, hj0, rfl, rfl⟩ := edgeOuts_renFin hj
+    obtain ⟨bt, hbt0, rfl⟩ := get _ bt' hbt
+    have RF := renF_factAt hf (R o) b.body b.body.length
+    have hx' : (x', Option.none) ∈ (bt.par.map f).zip (j.args.map (Option.map f)) := hx
+    have hc' : Consistent (factAt (b.body.map (Comp.renPole f)) b.body.length (renFacts f (ctx o))) (renBO f bo) := by
+      simp only [Comp.renBlob, List.length_map] at hc; exact hc
+    obtain ⟨x, a, hm, rfl, ha⟩ := zip_ren_mem hx'
+    cases a with
+    | some _ => cases ha
+    | none =>
+      obtain ⟨t, v, hg, hp⟩ := h.edgeNone o b j bo bt x hb0 hj0 (renF_consistent RF hc') hbt0 hm
+      have := passFactS_ren hf (renF_addFact hf RF bo) hp
+      exact ⟨f t, v, ⟨x, t, rfl, rfl, hg⟩, by simp only [Comp.renBlob, Comp.renJmp, List.length_map]; exact this⟩
+  · intro o b' j' bo' bt' x' t' v x'' hb hj hg hne hc hbt hx
+    obtain ⟨b, hb0, rfl⟩ := get o b' hb
+    obtain ⟨j, bo, hj0, rfl, rfl⟩ := edgeOuts_renFin hj
+    obtain ⟨bt, hbt0, rfl⟩ := get _ bt' hbt
+    obtain ⟨q, s, rfl, rfl, hg⟩ := hg
+    have hne' : ctx o s ≠ some (!v) := fun e => hne (by rw [(R o).1]; exact e)
+    have RA := renF_factAt hf (renF_addFact hf (R o) (some (s, v))) b.body b.body.length
+    have hc0 : Consistent (factAt (b.body.map (Comp.renPole f)) b.body.length
+        (addFact (renFacts f (ctx o)) (renBO f (some (s, v))))) (renBO f bo) := by
+      simp only [Comp.renBlob, List.length_map] at hc; exact hc
+    have hc' : Consistent (factAt b.body b.body.length (addFact (ctx o) (some (s, v)))) bo := renF_consistent RA hc0
+    have hx' : (∃ y, x'' = f y ∧ ((y ∉ bt.par ∧ poisAt b.body (· = q) b.body.length y) ∨
+        ∃ r, (y, some r) ∈ bt.par.zip j.args ∧ poisAt b.body (· = q) b.body.length r)) := by
+      have hx1 : (x'' ∉ bt.par.map f ∧ poisAt (b.body.map (Comp.renPole f)) (· = f q) b.body.length x'') ∨
+          ∃ r, (x'', some r) ∈ (bt.par.map f).zip (j.args.map (Option.map f)) ∧
+            poisAt (b.body.map (Comp.renPole f)) (· = f q) b.body.length r := by
+        simp only [Comp.renBlob, Comp.renJmp, List.length_map] at hx; exact hx
+      rcases hx1 with ⟨hn, hpo⟩ | ⟨r', hm, hpo⟩
+      · obtain ⟨y, rfl, hpo1⟩ := poisAt_ren hf hpo
+        exact ⟨y, rfl, Or.inl ⟨fun e => hn (List.mem_map_of_mem e), hpo1⟩⟩
+      · obtain ⟨y, a, hm1, rfl, ha⟩ := zip_ren_mem hm
+        cases a with
+        | none => cases ha
+        | some r =>
+          simp only [Option.map_some, Option.some.injEq] at ha
+          subst ha
+          obtain ⟨r0, e, hpo⟩ := poisAt_ren hf hpo
+          rw [hf _ _ e] at hm1
+          exact ⟨y, rfl, Or.inr ⟨r0, hm1, hpo⟩⟩
+    obtain ⟨y, rfl, hy⟩ := hx'
+    obtain ⟨t2, v2, hg2, hp⟩ := h.edgeGuard o b j bo bt q s v y hb0 hj0 hg hne' hc' hbt0 hy
+    have := passFactS_ren hf (renF_addFact hf RA bo) hp
+    exact ⟨f t2, v2, ⟨y, t2, rfl, rfl, hg2⟩, by simp only [Comp.renBlob, Comp.renJmp, List.length_map]; exact this⟩
+
+open Comp in
+theorem renFin_comp (f u : Nat → Nat) (fin : Termin) : renFin f (renFin u fin) = renFin (f ∘ u) fin := by
+  cases fin <;> simp [renFin, renJmp_comp, List.map_map]
+
+open Comp in
+theorem renBlob_comp (f u : Nat → Nat) (b : Blob) : renBlob f (renBlob u b) = renBlob (f ∘ u) b := by
+  have e : renPole f ∘ renPole u = renPole (f ∘ u) := funext (renPole_comp f u)
+  simp only [renBlob, List.map_map, renFin_comp, e]
+
+/-- The view renamed by a composite is the view renamed twice. -/
+theorem renView_comp {Map : Type → Type} [HoonMap Map] (bs : Map Blob) (f u : Nat → Nat) (o : Nat) :
+    renView bs (f ∘ u) o = (renView bs u o).map (Comp.renBlob f) := by
+  unfold renView
+  cases HoonMap.get bs o <;> simp [renBlob_comp]
+
+/-! ## At the end of a run -/
+
+section
+open Comp Lazy
+
+variable (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map]
+
+/-- **The static poison annotation at the end of a run** (named run fact, track H9): on a nomm of `C`, at the
+state the top `+kerf` leaves after the run `R` (from `gen0` under `%done`), `PoisEnd`'s view (the start block
+moved to `0`, the blocks renamed by the final pass's register map with no chase, `renView`) has a static
+annotation `PoisCtx`.  EXECUTED at `nm1` and the 792 nomms of `famA` / `famD` / `famE`
+(`checks/Glue/MonoLeavesPoisCtxCheck.lean`). -/
+def PoisCtxEnd (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat) (start : Blob),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
+    ∃ ctx gd, PoisCtx (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
+      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1))) ctx gd
+
+/-- **The raw static poison annotation** (named run fact, track H9): `PoisCtxEnd` on the view with the proxies
+read as their definitions and NO input renaming (`renReg sub 1` is injective, `poisCtx_ren`), the form a run
+invariant on the raw state can conclude.  EXECUTED (`checks/Glue/MonoLeavesPoisCtxCheck.lean`, `viewRaw`). -/
+def PoisCtxRaw (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (C : Nomm → Prop) : Prop :=
+  ∀ nm, C nm → ∀ (nex : NextL S) (g1 g2 : Comp.Gen Map) (o sub : Nat) (start : Blob),
+    R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) →
+    kerf nex g1 = some ((o, sub), g2) → HoonMap.get g2.blocks o = some start →
+    ∃ ctx gd, PoisCtx (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
+      (fun r => if hasProxies g2.cond then unproxy g2.cond r else r)) ctx gd
+
+variable {S Map}
+
+/-- **`PoisCtxEnd` from the raw annotation**: the final pass's map is the input renaming after the
+unproxying (`renView_comp`), and the input renaming is injective (`poisCtx_ren`). -/
+theorem poisCtxEnd_of_raw {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (h : PoisCtxRaw S Map R C) : PoisCtxEnd S Map R C := by
+  intro nm hn nex g1 g2 o sub start h1 h2 h3
+  obtain ⟨ctx, gd, hc⟩ := h nm hn nex g1 g2 o sub start h1 h2 h3
+  have e : renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
+      (proxRen g2.cond (hasProxies g2.cond) (renReg sub 1)) = fun k =>
+      (renView (HoonMap.put (HoonMap.del g2.blocks o) 0 start)
+        (fun r => if hasProxies g2.cond then unproxy g2.cond r else r) k).map (renBlob (renReg sub 1)) :=
+    funext fun k => renView_comp _ (renReg sub 1) (fun r => if hasProxies g2.cond then unproxy g2.cond r else r) k
+  rw [e]
+  exact ⟨_, _, poisCtx_ren hc (renReg_inj sub 1)⟩
+
+/-- **`PoisEnd` from the static annotation** (`poisAnn_of_ctx`). -/
+theorem poisEnd_of_ctx {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {C : Nomm → Prop}
+    (h : PoisCtxEnd S Map R C) : PoisEnd S Map R C := by
+  intro nm hn nex g1 g2 o sub start h1 h2 h3
+  obtain ⟨ctx, gd, hc⟩ := h nm hn nex g1 g2 o sub start h1 h2 h3
+  exact ⟨_, poisAnn_of_ctx hc⟩
+
+end
+
+end Glue
+end SkaModel
+end Formalization
+
+open Formalization SkaModel Glue in
+#check @Glue.FactLe
+open Formalization SkaModel Glue in
+#check @Glue.factAt_mono
+open Formalization SkaModel Glue in
+#check @Glue.addFact_mono
+open Formalization SkaModel Glue in
+#check @Glue.consistent_anti
+open Formalization SkaModel Glue in
+#check @Glue.factLe_addFact
+open Formalization SkaModel Glue in
+#check @Glue.PassFactS
+open Formalization SkaModel Glue in
+#check @Glue.passFactS_mono
+open Formalization SkaModel Glue in
+#check @Glue.passFactS_unique
+open Formalization SkaModel Glue in
+#check @Glue.passF
+open Formalization SkaModel Glue in
+#check @Glue.passF_some
+open Formalization SkaModel Glue in
+#check @Glue.passF_fact
+open Formalization SkaModel Glue in
+#check @Glue.poisAt_one
+open Formalization SkaModel Glue in
+#check @Glue.PoisCtx
+open Formalization SkaModel Glue in
+#check @Glue.ctxW
+open Formalization SkaModel Glue in
+#check @Glue.ctxW_clash
+open Formalization SkaModel Glue in
+#check @Glue.poisAnn_of_ctx
+open Formalization SkaModel Glue in
+#check @Glue.PoisCtxEnd
+open Formalization SkaModel Glue in
+#check @Glue.poisEnd_of_ctx
+open Formalization SkaModel Glue in
+#check @Glue.poleReads_renPole
+open Formalization SkaModel Glue in
+#check @Glue.finReads_renFin
+open Formalization SkaModel Glue in
+#check @Glue.movSrc_ren
+open Formalization SkaModel Glue in
+#check @Glue.renBO
+open Formalization SkaModel Glue in
+#check @Glue.edgeOuts_renFin
+open Formalization SkaModel Glue in
+#check @Glue.RenF
+open Formalization SkaModel Glue in
+#check @Glue.renFacts
+open Formalization SkaModel Glue in
+#check @Glue.renF_renFacts
+open Formalization SkaModel Glue in
+#check @Glue.renF_some
+open Formalization SkaModel Glue in
+#check @Glue.nwb_ren_iff
+open Formalization SkaModel Glue in
+#check @Glue.renF_factAt
+open Formalization SkaModel Glue in
+#check @Glue.renF_addFact
+open Formalization SkaModel Glue in
+#check @Glue.renF_consistent
+open Formalization SkaModel Glue in
+#check @Glue.zip_ren_mem
+open Formalization SkaModel Glue in
+#check @Glue.zip_ren_of
+open Formalization SkaModel Glue in
+#check @Glue.passFactS_ren
+open Formalization SkaModel Glue in
+#check @Glue.poisAt_ren
+open Formalization SkaModel Glue in
+#check @Glue.renGd
+open Formalization SkaModel Glue in
+#check @Glue.poisCtx_ren
+open Formalization SkaModel Glue in
+#check @Glue.renFin_comp
+open Formalization SkaModel Glue in
+#check @Glue.renBlob_comp
+open Formalization SkaModel Glue in
+#check @Glue.renView_comp
+open Formalization SkaModel Glue in
+#check @Glue.PoisCtxRaw
+open Formalization SkaModel Glue in
+#check @Glue.poisCtxEnd_of_raw
+open Formalization SkaModel Glue in
+#print axioms Glue.poisEnd_of_ctx
+open Formalization SkaModel Glue in
+#print axioms Glue.poisCtxEnd_of_raw
+open Formalization SkaModel Glue in
+#print axioms Glue.poisCtx_ren
