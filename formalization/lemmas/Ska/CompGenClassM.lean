@@ -313,21 +313,27 @@ allows: `NextG7` of a nomm is `RunG7` of its `runLC` at every `sup`; the first p
 a cons whose half is parked behind the second part runs in `RunG7` at flat goals
 (`runOKGen_consG0`'s `Hps`).  Track B28: over the goal labels `R` the run may re-point
 (`RepointG`, `+fork`'s `insertHop`), growing as `GrowFrom R`; `NextG7` is the instance at
-no label, where `GrowFrom` is `GrowR` and the re-point clause is the old `¬ RepointG`. -/
+no label, where `GrowFrom` is `GrowR` and the re-point clause is the old `¬ RepointG`.
+Track B32 (BF3's notes 8.2): the TAG-REGION parameter `pre`: the run's region is `pre ++ region`, the
+goal's entries are asked `TagOK region` (its tail), and the tags and `cond` change, and the result's
+entries are tagged, within that tail.  `pre = []` (the default) is the old statement (`[] ++ region` is
+`region`): `NextG7` and every caller; `pre = [rid]` is the class at the kids of a `+fork` (`KidG7`), whose
+entries carry the parked block's tag (`TagOK region`, `kid_tag`) while the branch runs in `rid :: region`. -/
 abbrev RunG7 (R : Nat → Prop) (E : Lazy S → Prop) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun)
-    (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+    (run : CGoalL S → List Nat → CM Map (NextL S)) (pre : List Nat := []) : Prop :=
   ∀ {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
     PremG (Map := Map) L th g0 → E L → (∀ e ∈ entries L, TagOK region g0 e.1) →
-    run (CGoalL.next L th) region g0 = some (nex, g1) →
+    run (CGoalL.next L th) (pre ++ region) g0 = some (nex, g1) →
     ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowFrom R ((entries L).map Prod.fst) g0 g1 ∧
       (∀ a ∈ (entries L).map Prod.fst, RepointG g0 g1 a → R a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
       TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
 
 /-- **`RunG7` at more re-pointable labels** (track B28). -/
 theorem RunG7.monoR {R R' : Nat → Prop} {E : Lazy S → Prop} {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun}
-    {run : CGoalL S → List Nat → CM Map (NextL S)} (h : RunG7 (S := S) (Map := Map) R E lib N P f run)
+    {run : CGoalL S → List Nat → CM Map (NextL S)} {pre : List Nat}
+    (h : RunG7 (S := S) (Map := Map) R E lib N P f run pre)
     (hR : ∀ L, E L → ∀ a ∈ (entries L).map Prod.fst, R a → R' a) :
-    RunG7 (S := S) (Map := Map) R' E lib N P f run :=
+    RunG7 (S := S) (Map := Map) R' E lib N P f run pre :=
   fun G hE hT hr =>
     let ⟨Q, Ru, g, n, r, T, Et⟩ := h G hE hT hr
     ⟨Q, Ru, fun gb hb hl => g gb hb fun a ha hr => hl a ha (hR _ hE a ha hr),

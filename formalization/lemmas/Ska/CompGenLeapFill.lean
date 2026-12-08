@@ -304,7 +304,7 @@ theorem leap_parkFill {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK li
     (oo : Option (Map (Option Noun))) :
     ParkAt o rest ∧ (∀ z ∈ bys, ∃ d : Sure S, z = mk Sure.bunt [] [(o, ofSure d)]) ∧
       (SureOn oo u y ↔ SureOn oo (parkSure rest) y ∧ ∀ z ∈ bys, SureOn oo (parkSure z) x) := by
-  obtain ⟨Pr, Pb, Fi⟩ := leap_parkAt h (SureOn oo) x y
+  obtain ⟨Pr, Pb, -, Fi⟩ := leap_parkAt h (SureOn oo) x y
   refine ⟨Pr, Pb, ?_⟩
   have h0 : Bake.NoAx0 (Nomm.n6 c a b) := annot_noAx0 hA
   obtain ⟨pas, hp, hpos⟩ := passN_posL _ h0
