@@ -101,3 +101,15 @@ registered (25 cases, --pre)   112 (56, each 2x)  66 (33)      0 failures of the
                                                                u5-41 0x4409.0a57 included)
    blocks of g' up to 1,022, cond keys up to 21 (registered); the controls fail, so hu (restricted to the new
    blocks) and acyc (a rank other than id) test what they say
+
+== track S11 (2026-12-09): PASSRUN (Glue/SoftContractFallLeaf.lean) EXECUTED: --pass (the plain `(finish ~)` and the
+   pessimized straight of the same final state, RAW, run from block 0 at subjects both needs split, under a recording
+   oracle: tones and the ordered mugs of the queries compared); softrun.py --sum-pass out.txt
+corpus                          K   bells (with runs)  runs  skipped  differ tone / log  products  queries
+registered (25 cases, --pre)   16   56 (54)             673    223     0 / 0               147      2132
+  of them with tries (a fall)       33 (31)             393    135     0 / 0                88      1459
+--set pess0 (never return)     64    5 (1)                2    318     0 / 0                 0         0
+--set pess (X1, no tries)      64   17 (17)            1088      0     0 / 0               910      3223
+control --set pess --pass-break 16  17 (17)             272      0   199 / 55              227       710
+   (skipped: the fuel-bounded Nock does not end in 6,000 steps; every subject is built along the plain need, so
+   no subject failed a split of either need)
