@@ -86,7 +86,10 @@ only a test goes to the proved cases): `Behind` whose side `L` is bypassable (af
 `Behind` there); a
 meet (mode `one = true`) at a bypassable join `J`, or from its one kept predecessor `E0` that is a relay, given the
 transport at `E0`.  Executed only as part of the plain transport (O50i 0.2: 0 misses on 11,816 random and 73 corpus
-middle steps; the 4 misses on witness variants are all the JOINED residual). -/
+middle steps; the 4 misses on witness variants are all the JOINED residual).  Track O50o: the chain-end lemma is proved
+(`sskChain_dom`: the chain's end `M` dominates what `L` dominates outside the chain; `sskChain_end_pred`: if `L`
+dominates `M`, every reachable predecessor of `M` is a relay of the chain); the transport at `M` after (`X` its one
+kept predecessor after, `Dom M q` after) is not done. -/
 def MidSrcByp (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
   (∀ q s v L X bX, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → Dom bl L q →
     OnlyPred bl (ExN bl true cp ge m) L X → Reach bl X → HoonMap.get bl X = some bX →
@@ -143,6 +146,75 @@ theorem joined_zero {bl : Map Blob} {one cp ge : Bool} {L X s v : Nat} {bX : Blo
     cases hby
     rw [hft] at hT
     simp [TestSide] at hT
+
+/-- On a path of blocks, a block before the last has a successor on the path. -/
+theorem bpath_succ {bl : Map Blob} : ∀ {l : List Nat}, BPath bl l → ∀ {q : Nat} {p : List Nat}, l = q :: p →
+    ∀ x ∈ p, ∃ b j, HoonMap.get bl x = some b ∧ j ∈ getJmps b.fin ∧ j.there ∈ l
+  | _, BPath.start, _, _, e, x, hx => by
+    simp only [List.cons.injEq] at e
+    rw [← e.2] at hx
+    cases hx
+  | _, @BPath.step _ _ _ p0 o b j hp hb hj, _, _, e, x, hx => by
+    simp only [List.cons.injEq] at e
+    rw [← e.2] at hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨b, j, hb, hj, List.mem_cons_self⟩
+    · obtain ⟨b', j', hb', hj', hm⟩ := bpath_succ hp rfl x hx
+      exact ⟨b', j', hb', hj', List.mem_cons_of_mem _ hm⟩
+
+/-- The rank drops along a chain of bypassed blocks, strictly when it is not empty. -/
+theorem sskChain_rank {bl : Map Blob} {ρ : Nat → Nat}
+    (hρ : ∀ o b j, HoonMap.get bl o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) {x m : Nat} {l : List Nat}
+    (hc : SskChain bl x l m) : ρ m ≤ ρ x ∧ (l ≠ [] → ρ m < ρ x) := by
+  induction hc with
+  | refl => exact ⟨Nat.le_refl _, fun h => absurd rfl h⟩
+  | @step x bx t l m hx _ ht _ _ ih =>
+    have h1 := hρ x bx t hx (by rw [ht]; simp [getJmps])
+    have h2 := ih.1
+    exact ⟨by omega, fun _ => by omega⟩
+
+/-- **The chain end dominates what the chain's first block dominates** (track O50o; O50n 7.4, the chain-end lemma's
+first half): a bypassed block ends in a `%hop`, so a path through it goes on to its one successor; a block `q`
+dominated by `x` that is no bypassed block of the chain is dominated by the chain's end `m`. -/
+theorem sskChain_dom {bl : Map Blob} {x m : Nat} {l : List Nat} (hc : SskChain bl x l m) {q : Nat} :
+    q ∉ l → Dom bl x q → Dom bl m q := by
+  induction hc with
+  | refl => exact fun _ hd => hd
+  | @step x bx t l m hx _ ht _ _ ih =>
+    intro hq hd
+    have hqx : q ≠ x := fun e => hq (by rw [e]; exact List.mem_append_right _ (List.mem_singleton.mpr rfl))
+    refine ih (fun h => hq (List.mem_append_left _ h)) fun p hp => ?_
+    rcases List.mem_cons.mp (hd p hp) with e | hxp
+    · exact absurd e.symm hqx
+    · obtain ⟨b, j, hb, hj, hm⟩ := bpath_succ hp rfl x hxp
+      rw [hx] at hb
+      cases hb
+      rw [ht] at hj
+      simp [getJmps] at hj
+      subst hj
+      exact hm
+
+/-- **Every reachable predecessor of the chain end is a bypassed block of the chain** (track O50o; O50n 7.4, the
+chain-end lemma's second half), when the chain's first block dominates its end, acyclic: a predecessor `p` outside
+the chain is dominated by `x` (a path to `p` with the edge `p → m` passes `x`, and `x ≠ m`), hence by `m`
+(`sskChain_dom`), and the edge `p → m` then climbs the rank (`kc_dom_rank`). -/
+theorem sskChain_end_pred {bl : Map Blob} (hA : Acyclic bl) {x m : Nat} {l : List Nat} (hc : SskChain bl x l m)
+    (hl : l ≠ []) (hd : Dom bl x m) {p : Nat} {bp : Blob} {j : Jmp} (hRp : Reach bl p)
+    (hbp : HoonMap.get bl p = some bp) (hj : j ∈ getJmps bp.fin) (he : j.there = m) : p ∈ l := by
+  obtain ⟨ρ, hρ⟩ := hA
+  have hxm : x ≠ m := fun e => by
+    have := (sskChain_rank hρ hc).2 hl
+    rw [e] at this
+    omega
+  refine Classical.byContradiction fun hp => ?_
+  have hdp : Dom bl x p := fun π hπ => by
+    rcases List.mem_cons.mp (hd (p :: π) (he ▸ BPath.step hπ hbp hj)) with e | h
+    · exact absurd e hxm
+    · exact h
+  have h1 := kc_dom_rank hρ (sskChain_dom hc hp hdp) hRp
+  have h2 := hρ p bp j hbp hj
+  rw [he] at h2
+  omega
 
 section mid
 variable {fuel : Nat} {bl bl' : Map Blob}
@@ -341,6 +413,10 @@ end mid
 #check @MidSrcCopy
 #check @midJoined_up
 #check @joined_zero
+#check @bpath_succ
+#check @sskChain_rank
+#check @sskChain_dom
+#check @sskChain_end_pred
 #check @mid_kid_pred
 #check @mid_behind_res
 #check @midRes_of
