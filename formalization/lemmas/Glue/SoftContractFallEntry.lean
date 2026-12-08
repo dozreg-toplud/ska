@@ -1,5 +1,6 @@
 import lemmas.Glue.SoftContractFallRun
 import lemmas.Ska.DefFirstRunStraight
+import lemmas.Ska.CompUnproxyTop
 
 /-! # F1, step (d): entering what `+to-straight` makes on the map path (track S8)
 
@@ -322,6 +323,63 @@ end
 
 #check @toStraightF_entryMap
 #print axioms toStraightF_entryMap
+
+section
+variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+/-- **`SoftEntry` from the state the final pass leaves** (both paths of `+to-straight`): the entry
+need's registers distinct and not proxies, the blocks going down in a rank, and the blocks
+`+coerce-soft` emitted unchanged by the unproxying.  The program is the unproxied blocks. -/
+theorem softEntry_of {lib : Lib} {ρ : Nat → Nat} {g g' : Comp.Gen Map} {nd : Need} {first : Nat}
+    {c' : Straight Map} (h : toStraightF g'.cond g'.blocks nd first = some c') (dn : NDist nd)
+    (hcn : ∀ y, NMem nd y → HoonMap.get g'.cond y = none) (hD : DownRk ρ g'.blocks)
+    (hU : ∀ k, g.bo ≤ k → k < g'.bo →
+      (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k) :
+    SoftEntry lib g g' nd first c' := by
+  intro σ O st x args t gul hsp
+  let c : Straight Map := ⟨NeedOrd.none, 0, mapVals (unproxyBlob g'.cond) g'.blocks⟩
+  have hag' : ∀ k, HoonMap.get c.blocks k = (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) :=
+    fun k => get_mapVals _ _ _
+  have Dc : DownRk ρ c.blocks := by
+    intro k b hk
+    rw [hag'] at hk
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hk
+    exact downRk_unproxy _ (hD k b0 hb0)
+  have E : ∃ start, HoonMap.get g'.blocks first = some start ∧ ∃ R : Map (Option Noun), HoldsN nd R x ∧
+      execEntry lib O st c' args t gul = execBlob lib O c gul st R t (unproxyBlob g'.cond start) [] := by
+    cases hr : isRun (flattenNeed nd) ((flattenNeed nd).headD 0) 0
+    · obtain ⟨_, start, hst, he⟩ := toStraightF_entryMap h hr dn hcn hD Dc (fun k _ => hag' k)
+      exact ⟨start, hst, he lib O st x args t gul hsp⟩
+    · obtain ⟨_, start, hst, he⟩ := toStraightF_entryU h hr hD Dc (fun k _ => hag' k)
+      exact ⟨start, hst, he lib O st x args t gul hsp⟩
+  obtain ⟨start, hst, R, hR, he⟩ := E
+  refine ⟨c, R, hR, fun k h1 h2 => by rw [hag', hU k h1 h2], ?_⟩
+  rw [he, goJ_jmp0 R t first _ (by rw [hag', hst]; rfl)]
+
+/-- **F1 `FallRun` AS A THEOREM** over the state the final pass leaves: the straight `c'` that
+`+to-straight` makes of what `+coerce-soft` returns runs, at every subject the plain need `needToOrd ned`
+does not split, as the oracle's call of the bell by subject on `rebuild c'.need b.less x`.  The
+premises are facts of the compile state: the code's need distinct and below the registers
+(`dn`, `hl`), not dropping (`hd`), the entry need distinct and free of proxies (`dnd`, `hcn`), the
+blocks going down in a rank (`hD`), and the blocks `+coerce-soft` emitted unchanged by unproxying
+(`hU`). -/
+theorem fallRun_of {lib : Lib} {ρ : Nat → Nat} {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned nd : Need}
+    {o first : Nat} {g g' : Comp.Gen Map} {c' : Straight Map}
+    (h : coerceSoftM b rin np ned o g = some ((nd, first), g'))
+    (hs : toStraightF g'.cond g'.blocks nd first = some c')
+    (hd : g.drop = false) (dn : NDist ned) (hl : ∀ y, NMem ned y → y < g.re)
+    (dnd : NDist nd) (hcn : ∀ y, NMem nd y → HoonMap.get g'.cond y = none) (hD : DownRk ρ g'.blocks)
+    (hU : ∀ k, g.bo ≤ k → k < g'.bo →
+      (HoonMap.get g'.blocks k).map (unproxyBlob g'.cond) = HoonMap.get g'.blocks k) :
+    FallRun lib b (needToOrd ned) c' :=
+  fallRun_of_entry h hd dn hl (toStraightF_need _ _ _ _ _ hs) (softEntry_of hs dnd hcn hD hU)
+
+end
+
+#check @softEntry_of
+#check @fallRun_of
+#print axioms softEntry_of
+#print axioms fallRun_of
 
 end Glue
 end SkaModel
