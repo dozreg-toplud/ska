@@ -394,6 +394,70 @@ theorem softSt_hopJoin {Γ : Type} (b0 b : Blob) (l0 l1 : Lazy S) (th0 th1 : Jmp
         (List.mem_append_right _ hp))
   · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
 
+/-- A state with no block and `bo = 0` frames every state of the same `drop` (at any `T`): `rg_sect`'s frame
+from an earlier state, when only its last clause is read. -/
+theorem fr_bot (T : Nat → Prop) (g : Comp.Gen Map) :
+    Fr T { g with bo := 0, blocks := (HoonMap.empty : Map Blob) } g :=
+  ⟨Nat.zero_le _, rfl, fun k b h => by simp [HoonMap.get_empty] at h, fun _ _ _ _ h => absurd h (Nat.not_lt_zero _),
+    fun _ _ _ j _ h => absurd h (Nat.not_lt_zero _)⟩
+
+/-- **`+sect`'s `SoftSt` half** (track C9r; was the last field of `SoftStOpen`): `sectThread` re-points the two
+branch ends `s0.bo`, `s0.bo + 1` and the join (the end's hop target), all labels the fork made (`sixJoin_of_hist`:
+the join from `s0.bo + 2` on and below branch 1's start `s3.bo`), so no `plain` / `last` is one of them: the soft
+map's labels are old at the arm's start (`< s0.bo`) or new since `s3` (`RunPost.grow` of both branch runs);
+`rg_sect`'s frame keeps every other block.  The rider's entries: the two fresh hops and the branch trees'. -/
+theorem softSt_sect {Γ : Type} {Rk : SixRunK S Map} (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S)
+    (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat) (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ)
+    (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) (x : Lazy S × Nat × Nat) (s' : GenSf Map)
+    (d0 : AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s0)
+    (hh : SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk)
+    (e : liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s'))
+    (D : AndI DI SoftSt ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s)
+    (hR : RunOKK Rk := by exact runOKK_runLCS2) :
+    SoftSt ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' := by
+  have pre := runPre_of_softAt d0.1 (softAt_of d0.2) hh.1 hh.2.1
+  obtain ⟨rfl, rfl, s3, s4, env, snd, sup, q, r, hs3, -, -, -, -, J⟩ := sixJoin_of_hist hh e d0.1.rg pre hR
+  obtain ⟨g', e', rfl⟩ := liftS_some e
+  have hlt := J.lt
+  obtain ⟨b0, t0, hb0, hf0, ht0⟩ := J.hop
+  have hjn := (J.join b0 t0 hb0 hf0).1
+  obtain ⟨-, -, bo7, hx, -, -, -, -, -, S7'⟩ := rg_sect (X := fun _ => True) J.post0.rg (fr_bot _ s.g)
+    (by show s0.g.bo ≠ s0.g.bo + 1; omega) J.post0.jf (J.post1.jf.fr J.post0.fr) trivial trivial (Nat.zero_le _)
+    (Nat.zero_le _) (by show s0.g.bo < s.g.bo; omega) (by show s0.g.bo + 1 < s.g.bo; omega)
+    (fun k b h => by simp [HoonMap.get_empty] at h)
+    (fun b0 t0 hb hf => ⟨Nat.zero_le _, (J.join b0 t0 hb hf).2⟩) e'
+  subst hx
+  have b34 := J.post1.fr.bo
+  -- every `plain` / `last` is old at the arm's start or new since branch 1's start
+  have gr : ∀ y, PL s.soft y → y < s0.g.bo ∨ s3.g.bo ≤ y := fun y hp =>
+    (J.post0.grow y hp).elim (fun c => (J.post1.grow y c).elim (fun c => Or.inl (d0.2.1.pl c)) Or.inr)
+      fun c => Or.inr (Nat.le_trans b34 c)
+  have K : Keep (fun y => y = s0.g.bo ∨ y = s0.g.bo + 1 ∨ y = t0.there) s.g g' := fun y hy hA =>
+    S7' y hy (fun c => hA (Or.inl c)) (fun c => hA (Or.inr (Or.inl c))) fun b0' t0' hb' hf' => by
+      rw [hb0] at hb'; cases hb'
+      rw [hf0] at hf'; cases hf'
+      exact fun c => hA (Or.inr (Or.inr c))
+  have H := D.2.1.keep D.1.rg K (by omega) fun y hp hA => by
+    rcases gr y hp with c | c <;> rcases hA with rfl | rfl | rfl <;> omega
+  have old : ∀ y, EntOK s y → EntOK ⟨g', s.soft⟩ y := fun y q => ⟨q.1, by have := q.2.1; dsimp only; omega, q.2.2⟩
+  have fresh : ∀ y, s.g.bo ≤ y → y < g'.bo → EntOK ⟨g', s.soft⟩ y := fun y h1 h2 =>
+    ⟨Nat.le_trans D.1.rg.rk.1 h1, h2, fun hp => by have := D.2.1.pl hp; dsimp only at hp; omega⟩
+  refine ⟨H, fun e2 he2 p hp => ?_⟩
+  rcases List.mem_cons.mp he2 with rfl | he2
+  · simp only [elEnt, gEnt, List.flatMap_cons, entries, bondEntries, forkEntries, List.nil_append, List.append_nil,
+      List.mem_append, List.mem_cons] at hp
+    rcases hp with ((rfl | hp) | (rfl | hp)) | hp
+    · exact fresh _ (Nat.le_refl _) (by omega)
+    · exact old _ (D.2.ent p (by simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil]; exact hp))
+    · exact fresh _ (by omega) (by omega)
+    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) p
+        (by simp only [elEnt, gEnt, NextL.goal, List.flatMap_nil, List.append_nil]; exact hp))
+    · exact old _ (D.2.2 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) p
+        (List.mem_append_right _ hp))
+  · exact old _ (D.2.2 e2 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ he2))) p hp)
+
+#check @fr_bot
+#check @softSt_sect
 #check @SoftSt.as
 #check @softSt_ask
 #check @elEnt_top
