@@ -2,6 +2,8 @@ import checks.Ska.PLFreshCheck
 
 /-! # The `SoftSt` halves of `SoftStOpen` EXECUTED step by step (track C9q, TEST ONLY)
 
+(Track C9r: all 14 halves are now lemmas, `Ska/DownParVSoftStep.lean`, `+sect`'s `softSt_sect`; `SoftStOpen` is gone.)
+
 `lemmas/Ska/DownParVSoftProd.lean`: `SoftStOpen`, the `SoftSt` halves of 14 steps of `kuStepsGS_of` at the product
 `AndI DI SoftSt`.  Here `runH` is the text of `runLCS2` (as `RawStRunCheck.runGates`, with the text of
 `sixNextLCS`, `sixNextForkCS`, `sixNextSimpleCS`, `callLS` and `keyBlockS` inlined) with a hook after each of

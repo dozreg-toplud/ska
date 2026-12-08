@@ -420,7 +420,7 @@ theorem kur_callPathDM {Γ : Type} {IG : List (GEl S Γ) → Comp.Gen Map → Pr
       (fun nex g => LG nex.goal g) (fun nex => sarR nex.laz) D (fun _ => []) (fun x => IG ((x.goal, R, γ) :: Gs)) := by
   unfold callPathDM
   refine kur_bind (kur_conseq (Q' := fun x g => LG goal g ∧ ∀ q ∈ flattenNeed x, q < g.re)
-    (kur_frame ((Kg.same _).lift kuLift_id (NCR.ofQM (qm_needOrdAllocRegs bNed) (tieGrow_needOrdAllocRegs bNed))
+    (kur_frame ((Kg.same _).lift kuLift_id ⟨nc_needOrdAllocRegs bNed, RGK.ofQM (qm_needOrdAllocRegs bNed)⟩
     (kur_post (P := fun _ => True) (kus_needOrdAllocRegs Dx bNed) fun _ _ _ _ e _ => needOrdAllocRegs_lt bNed e)) (sarG goal)
     (F := LG goal) (fun g g' k h => kum_lg_up h k)) (fun _ h => ⟨trivial, h⟩) (fun _ _ h => ⟨h.2, h.1⟩)
     (fun y => by simp) (fun _ _ => Nat.le_refl _)) fun subNed => ?_

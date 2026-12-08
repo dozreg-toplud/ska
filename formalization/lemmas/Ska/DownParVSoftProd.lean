@@ -9,10 +9,10 @@ has to be carried by a family beside `DI`.  Here the product `AndI DI SoftSt` ge
 `softSt_copy`, `tail`, `split`, `into`, `hop`, `drop`, the combined call step `softSt_tailBond` with its `NewFree`
 from the run, `newFree_of_epilHist` (track C9q: by `runOK_runLCS2`, no `PLFresh`), `softSt_leap`, `softSt_pastFork`, `softSt_copyAll`; track C9q,
 `DownParVSoftStep.lean`: `forl`, `collapse`, `past`, `simpleNext`, `pastIf`, `lazyBound`, `leaf`, `fork`,
-`forkSure`, `hopJoin`, `lazyShut`, `kerf`, `mede`) are plugged in, the separate `+soft-bond` steps are not asked
-at `Nw = true`, `hrst` / `hck` at the cond ghost, and `+sect`'s `DI` half reads the soft clause off the product at
-the arm's start (`softAt_of`, `diSectCond_at`).  The `SoftSt` half left (`+sect`'s) is ONE named premise,
-`SoftStOpen`.
+`forkSure`, `hopJoin`, `lazyShut`, `kerf`, `mede`; track C9r: `+sect`'s, `softSt_sect`) are plugged in, the
+separate `+soft-bond` steps are not asked at `Nw = true`, `hrst` / `hck` at the cond ghost, and `+sect`'s `DI` half
+reads the soft clause off the product at the arm's start (`softAt_of`, `diSectCond_at`).  Track C9r: every
+`SoftSt` half is a lemma; C9p's premise `SoftStOpen` is gone.
 `runEndDPV_prod` is `RunEndDPV` from it, with no `DISoftAt`.
 -/
 
@@ -26,27 +26,6 @@ namespace Raw
 open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- **The `SoftSt` half not proved yet** (track C9p; track C9q: `+sect`'s only, the 13 others are the lemmas of
-`DownParVSoftStep.lean`; OPEN, a calculus half, EXECUTED: `checks/Ska/SoftStStepCheck.lean`, step `9`): from the
-product before (and the step's pre), `SoftSt` after given `DI` after (the relative form of `keepI_and`), as
-`kuStepsGS_of`'s premise at the product with the `DI` conclusion moved in front.  `+sect` emits the two branch
-hops at fresh labels (the rider's new entries) but `sectThread` re-points three old blocks (`jabBlock`): the
-join (its parameters) and the two branch ends (their jumps' arguments).  All three are labels the fork made
-(`sixJoin_of_hist`: the ends `s0.bo`, `s0.bo + 1`, the join from `s0.bo + 2` on and below the branch runs'
-start `bo`, `SixJoin.hop` / `.join`), so they are off every `plain` / `last` at `+sect` by `RunPost.grow` of the
-two branch runs; the half is then `SoftI.keep` at those three with `sectThread`'s frame (`rg_sectThread`), and
-the rider's entries are the two fresh hops and the branch trees' (as `softSt_hopJoin`): not done (budget). -/
-structure SoftStOpen {Γ : Type} (Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop) (Rk : SixRunK S Map := runLCS2) :
-    Prop where
-  sect : ∀ (laz : Lazy S) (s0 : GenSf Map) (nex0 nex1 : NextL S) (l0 l1 : Lazy S) (th0 th1 : Jmp) (rb : List Nat)
-      (cb cw : Map (Nat × List Nat)) (th : Jmp) (γ0 γ1 : Γ) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map) x s',
-      Ck γ1 (CGoalL.next l1 th1) cb → Ck γ0 (CGoalL.next l0 th0) cw → AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s0 →
-      SixHist laz th s0 l0 l1 th0 th1 nex0 nex1 rb cb cw s Rk →
-      liftS (sect nex0 nex1 th0.there th1.there rb cb cw) s = some (x, s') →
-      AndI DI SoftSt ((nex0.goal, [], γ0) :: (nex1.goal, [], γ1) :: (CGoalL.next (ofSure Sure.bunt) th, R, γ) :: Gs) s →
-      DI ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s' →
-      SoftSt ((CGoalL.pick (jmp0 x.2.1) (jmp0 x.2.2), x.1 :: R, γ) :: Gs) s'
 
 /-- A field of the product from `DI`'s and the relative half. -/
 theorem andI_then {Γ σ : Type} {I1 I2 : List (GEl S Γ) → σ → Prop} {Gs : List (GEl S Γ)} {s : σ} (d : I1 Gs s)
@@ -82,12 +61,11 @@ theorem softSt_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl
       (by simp [liftS, e2]) ⟨D1, S1⟩
 
 /-- **The product's bundle at `Nw = true`** (track C9p): `kuStepsGS_of` at `AndI DI SoftSt`, each field `DI`'s
-`di_*` paired with its `SoftSt` half; the open halves from `O`; `+sect`'s `DI` half from the soft clause off the
+`di_*` paired with its `SoftSt` half; track C9r: `+sect`'s by `softSt_sect`; `+sect`'s `DI` half from the soft clause off the
 product at the arm's start (`softAt_of`) and the cond fact `diSectCond_at` (the run facts `RunCondAt`,
 `BodyKeepAt` and the count `DISectCount`); the combined call step's `NewFree` from the run since the epilogue
 (`EpilHist`, `newFree_of_epilHist`; track C9q: no `PLFresh`). -/
 theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
-    (O : SoftStOpen (S := S) (Map := Map) Ck)
     (hrc : RunCondAt (S := S) (Map := Map)) (hbk : BodyKeepAt (S := S) (Map := Map))
     (hcnt : DISectCount (S := S) (Map := Map) Ck) (hrst : DIRst (S := S) (Map := Map) Ck)
     (hck : ∀ (g : CGoalL S) (c : Map (Nat × List Nat)) (γ : Γ), ∃ γ', Ck γ' g c) :
@@ -130,11 +108,11 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (hforkSure := fun laz th R γ Gs hth hn s x s' e D gx =>
       ⟨di_forkSure laz th R γ Gs hth s x s' e D.1 gx, softSt_forkSure laz th R γ Gs s x s' e D⟩)
     (hsect := fun laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D =>
-      andI_then (di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
+      ⟨di_sect nex0 nex1 _ _ rb cb cw th γ0 γ1 R γ Gs s x s'
           (sectFacts_of_hist d0.1 (softAt_of d0.2) hh e
             (diSectCond_at hrc hbk hcnt runOKK_runLCS2 laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0
-              d0.1 (softAt_of d0.2) hh e D.1) runOKK_runLCS2) e D.1)
-        (O.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' c1 c0 d0 hh e D))
+              d0.1 (softAt_of d0.2) hh e D.1) runOKK_runLCS2) e D.1,
+        softSt_sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs s x s' d0 hh e D⟩)
     (hhopJoin := fun b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D =>
       ⟨di_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hb0 hj0 hf0 hb hj hf s y s1 n s' e0 e D.1,
         softSt_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs hj0 hj s y s1 n s' e0 e D⟩)
@@ -159,15 +137,14 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
 
 /-- **`RunEndDPV` from the product** (track C9p): `runEndDPV_of` at `diFam_soft` and `kuStepsGS_prod` at the cond
 ghost (`diRst_cond`, `ckAny_cond`).  It asks the run facts of `+sect` (`RunCondAt`, `BodyKeepAt`), the count
-`DISectCount` and the open half `SoftStOpen` (track C9q: `+sect`'s; no `PLFresh`); NOT `DISoftAt` (false). -/
+`DISectCount`; NOT `DISoftAt` (false).  Track C9q: no `PLFresh`; track C9r: no `SoftStOpen` (`softSt_sect`). -/
 theorem runEndDPV_prod [MapKeys Map] (γ0 : Comp.Gen Map)
-    (O : SoftStOpen (S := S) (Map := Map) (CondCk (S := S))) (hrc : RunCondAt (S := S) (Map := Map))
+    (hrc : RunCondAt (S := S) (Map := Map))
     (hbk : BodyKeepAt (S := S) (Map := Map)) (hcnt : DISectCount (S := S) (Map := Map) (CondCk (S := S)))
     {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {ord : NeedOrd} {less : Cape} :
     RunEndDPV (S := S) (Map := Map) env snd nm ord less :=
-  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod O hrc hbk hcnt diRst_cond ckAny_cond)
+  runEndDPV_of (diFam_soft (γ0, CGoalL.done)) (kuStepsGS_prod hrc hbk hcnt diRst_cond ckAny_cond)
 
-#check @SoftStOpen
 #check @andI_then
 #check @softSt_copyAll
 #check @kuStepsGS_prod
