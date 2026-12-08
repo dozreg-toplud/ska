@@ -5,7 +5,7 @@ import lemmas.Ska.CompGenPark
 import lemmas.Ska.CompGenJump
 import lemmas.Ska.CompGenPlaceTop
 import lemmas.Ska.CompGenFlatRes
-import lemmas.Ska.CompGenKerf
+import lemmas.Ska.CompGenSixNone
 
 /-!
 # The n-ary class real code reaches: `DirFrag` (track B3, 2026-12-07, LEDGER 9 M5)
@@ -622,11 +622,11 @@ leaps 4,128, `+kerf`s 23,736, forks 5,160 (a pair half: the parked block re-poin
 16,512; the code of `[7 S R]` for 9 readers agrees with `+mink` on all 148,608 runs (28,336 values, 2,592
 of them at a forking compile).  No failure, so `SixHead` is not narrowed.  A proof must take the fork:
 `NextGC0` is asked at every entry-free goal, and a goal whose head half is a pair forks the head.
-Track B27: NARROWED to the runs whose parked head does not `+kerf` (`¬ KerfStep` at the parked goal
-`hed` of `ConsGAt true`): `ParkHalf` at `SixHead` is now the theorem `parkHalfSix` over this premise,
-the `+kerf` runs by `Comp.nextG7_sixKerf` (`parkHalf_at`).  Of B26's runs (per env) the premise is
-asked at the leap 4,128, the fork 5,160 and phase S 16,512 (25,800 of 49,536); B26's execution
-covers them. -/
+Track B27: NARROWED to the runs whose parked head's first step is neither `+kerf` nor phase S
+(`¬ KerfStep`, `¬ SimpleStep` at the parked goal `hed` of `ConsGAt true`), so to its leaps and forks:
+`ParkHalf` at `SixHead` is now the theorem `parkHalfSix` over this premise, the `+kerf` runs by
+`Comp.nextG7_sixKerf`, phase S by `Comp.nextG7_sixNone` (`parkHalf_at`).  Of B26's runs (per env) the
+premise is asked at the leap 4,128 and the fork 5,160 (9,288 of 49,536); B26's execution covers them. -/
 abbrev ParkSix (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [Comp.HoonMapKeys Map]
     (lib : Lib) : Prop :=
   ∀ (env : CallEnv) (N : Needs) (P : Noun → Prop) (spl : ConsWay) (f fp fq : Noun) (q nm c a b : Nomm),
@@ -638,14 +638,14 @@ abbrev ParkSix (S : Type) [Comp.HoonSet S] (Map : Type → Type) [HoonMap Map] [
       {hed tel : Lazy S} {gS g2 g3 : Comp.Gen Map} {nq np : NextL S}, PremG (Map := Map) L th g0 → entries L = [] →
       ConsGAt true spl L th (runLC env sup (Nomm.n6 c a b)) (runPast env sup (Nomm.n6 c a b) q) region g0 g1 nex
         hed tel gS g2 g3 nq np →
-      ¬ KerfStep hed a b →
+      ¬ KerfStep hed a b → ¬ SimpleStep hed a b →
       ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
         TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
 
 /-- **The parked `%6` head in the class** (track B27; was the premise `ParkSix` until B26): `ParkHalf`
 at `SixHead`, through `parkHalf_at`: the head kept (`closed0_n6_ent`), parked where it `+kerf`s
-(`Comp.nextG7_sixKerf` at the parked goal, flat by `flatFree_park`), and elsewhere the premise
-`ParkSix`. -/
+(`Comp.nextG7_sixKerf` at the parked goal, flat by `flatFree_park`), at phase S (`Comp.nextG7_sixNone`),
+and elsewhere (a leap or a fork) the premise `ParkSix`. -/
 theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) : ParkHalf S Map lib (SixHead S Map lib) := by
   intro env N P spl f fp fq p q nm hH M hh Hd hk Hq sup0 region0 g00 g10 L0 th0 nex0 G0 hL0 h0
   obtain ⟨c, a, b, fc, fa, fb, rfl, M6, hcp, Hc, Ha, Hb⟩ := id Hd
@@ -660,7 +660,9 @@ theorem parkHalfSix (lib : Lib) (H6 : ParkSix S Map lib) : ParkHalf S Map lib (S
         obtain ⟨-, -, hs, rfl, -⟩ := CA.parkS G
         exact fun G' hE hT hr => nextG7_sixKerf lib N env M6 hcp Hc Ha0 Hb0 G'
           (by subst hE; exact ⟨(flatFree_park hs _).1, hK⟩) hT hr
-      · exact Or.inr (H6 env N P spl f fp fq q nm c a b hH M hh Hd hk Hq G hL CA hK)) G0 hL0 h0
+      by_cases hS : SimpleStep hed a b
+      · exact Or.inl fun G' hE hT hr => nextG7_sixNone lib N env M6 hcp Hc Ha0 Hb0 G' (by subst hE; exact hS) hT hr
+      · exact Or.inr (H6 env N P spl f fp fq q nm c a b hH M hh Hd hk Hq G hL CA hK hS)) G0 hL0 h0
 
 /-- **A branch of a parked `%6` head** (track B25): pure of `shapeOK` and `headF`
 (`nextG7_headF`), or a calling `TailAnn` chain without `%6` calling at an axis (`nextG7_tailAnn`). -/
