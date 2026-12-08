@@ -44,10 +44,10 @@ theorem mi_blind {Γ : Type} : GBlind (S := S) (Γ := Γ) (MI (Map := Map)) := b
 theorem gFam_DIMI {Γ : Type} : GFam (S := S) (Γ := Γ) (AndI (DI (Map := Map)) (MI (Map := Map))) :=
   gFam_and gFam_DI gFam_MI mi_blind
 
-/-- **Every `%mean` entry bonded** (track C9s; W28s's state fact `hbond`, `Bonded` at every key), a family that
-reads no stack.  At `Nw = true` it is an invariant of the run: `+soft-new` puts an entry only inside the combined
-call step, which bonds it (`mo_tailBond`). -/
-abbrev BondAll {Γ : Type} : List (GEl S Γ) → GenSf Map → Prop := fun _ s => ∀ k, Bonded s.soft k
+/-- **Every soft entry bonded at the hop after its key** (track C9s; `HeadNext`, which gives W28s's state fact
+`hbond`, `Bonded` at every key), a family that reads no stack.  At `Nw = true` it is an invariant of the run:
+`+soft-new` puts an entry only inside the combined call step, which bonds it (`mo_tailBond`). -/
+abbrev BondAll {Γ : Type} : List (GEl S Γ) → GenSf Map → Prop := fun _ s => HeadNext s.soft
 
 /-- **The triple product** (track W28o): `D`, then `MI` with `OS` as one second family (`MI`'s merges read
 `OS`, `OS`'s steps read `MI`'s `LabLt` and `klt`: neither can come first).  Track C9s: over any family `D` that
@@ -62,7 +62,7 @@ theorem gFam_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} (hF : 
 
 /-- **A lifted step keeps `BondAll`** (the soft map is kept). -/
 theorem bondAll_lift {α : Type} {m : CM Map α} {s s' : GenSf Map} {x : α} (e : liftS m s = some (x, s'))
-    (h : ∀ k, Bonded s.soft k) : ∀ k, Bonded s'.soft k := by
+    (h : HeadNext s.soft) : HeadNext s'.soft := by
   obtain ⟨g', -, rfl⟩ := liftS_some e
   exact h
 
@@ -76,6 +76,12 @@ theorem bondAll_same {Γ : Type} (Gs : List (GEl S Γ)) :
   new := fun _ _ _ hc _ _ => False.elim hc
   move := False.elim
   pot := softPot_nil
+
+/-- **Every soft entry's head is below `bo`** at the soft clause (`SoftI.lab`; track C9s: `hDS` of `kuStepsGS_DMO` at
+`D = AndI DI SoftSt`). -/
+theorem softSt_headLt {Γ : Type} {Gs : List (GEl S Γ)} {s : GenSf Map} (h : SoftSt Gs s) :
+    ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo :=
+  fun k c hc => (h.1.lab k c hc).2 _ (Or.inl rfl)
 
 /-- **The target of a `%next` element at `DI`** (`DI.tgtLt`; track W28u: `MI.elt` at a fresh target reads `DI`
 after the step). -/
@@ -106,18 +112,19 @@ Track C9s (W28v 7.1): at `Nw = true`, over a family `D` that gives `DI` (`hD`; `
 (the bond's sure need of a `%mean` entry is its own need, `NewSur`).  W28s's premise `hbond` (every `%mean`
 entry bonded at every state; FALSE at a reached state at `Nw = false`, right after `%mean`'s `+soft-new`) is GONE:
 `BondAll` is a family of the product (`bondAll_same`, `bondAll_lift`; the asks grow the soft map, `SoftMono`;
-`mo_tailBond` bonds the entry it puts). -/
+`mo_tailBond` bonds the entry it puts).  `hshutT` is GONE too: the field `lazyShut` now says its label `o` was emitted
+last (`o + 1 = bo`), every entry's head is the hop after its key (`HeadNext`, the family `BondAll`) and below `bo`
+(`hDS`, the soft clause of `D`), so no entry is keyed at `o`. -/
 theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {Ck : Γ → CGoalL S → Map (Nat × List Nat) → Prop}
     {Hr : Prop} {Rk : SixRunK S Map} (hD : ∀ Gs s, D Gs s → DI Gs s)
+    (hDS : ∀ Gs s, D Gs s → ∀ k c, HoonMap.get s.soft k = some c → c.head < s.g.bo)
     (Kd : KUStepsGS S Map D (fun _ => []) Ck Hr Rk true)
     (hintoQ : ∀ (nex : NextL S) (axe : Nat) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map), NoA nex.th →
       LL nex.laz s.g → DMO D ((nex.goal, R, γ) :: Gs) s → LiveOnly (fun _ => False) s (entries nex.laz))
     (hfromQ : ∀ (ax : Nat) (laz : Lazy S) (th : Jmp) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
       2 ≤ ax → DMO D ((CGoalL.next laz th, R, γ) :: Gs) s → LiveOnly (fun x => ¬ Quiet x) s (treeEs laz th.there))
     (hcolT : ∀ (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      DMO D ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none)
-    (hshutT : ∀ (o : Nat) (laz l0 : Lazy S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) (s : GenSf Map),
-      DMO D ((CGoalL.next l0 (jmp0 o), laz :: R, γ) :: Gs) s → ∀ c, HoonMap.get s.soft o = some c → c.kin ≠ 2) :
+      DMO D ((nex.goal, R, γ) :: Gs) s → ∀ k, k = nex.th.there ∨ s.g.bo ≤ k → HoonMap.get s.soft k = Option.none) :
     KUStepsGS S Map (DMO (Map := Map) D) (fun _ => []) Ck Hr Rk true where
   past cod nex nom region R γ Gs hj := keepI_and (Kd.past cod nex nom region R γ Gs hj)
     (keepI_ofGXl fun s x s' p e i gx _ => have W := mi_past cod nex nom region R γ Gs hj s x s' p e i.2.1.1 gx
@@ -164,7 +171,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
   forkSure laz th R γ Gs hth hn := keepI_and (Kd.forkSure laz th R γ Gs hth hn)
     fun s x s' _ e i _ d => ⟨mo_forkSure laz th R γ Gs s x s' e i.2.1.1 i.2.1.2 (forkSureO_tie i.2.1.1.lab e)
       (hD _ _ d).nextLt ((hD _ _ d).tgtLt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (List.mem_singleton_self _)),
-      by intro k; rw [(forkSureO_keep e).1]; exact i.2.2 k⟩
+      by show HeadNext _; rw [(forkSureO_keep e).1]; exact i.2.2⟩
   hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i :=
     ⟨Kd.hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs h1 h2 h3 h4 h5 h6 s y s1 n s' e0 e1 i.1,
       mo_hopJoin b0 b l0 l1 th0 th1 G γ0 γ1 R γ Gs s y s1 n s' e0 e1 i.2.1.1 i.2.1.2,
@@ -179,16 +186,18 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
   sameS Gs := KUStepsIS.and (Kd.sameS Gs) (KUStepsIS.and (mo_same Gs) (bondAll_same Gs))
   collapse nex R γ Gs := keepI_and (Kd.collapse nex R γ Gs)
     (keepI_ofGXl fun s x s' _ e i _ _ =>
-      have W := mo_collapse nex R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 i.2.2 (hcolT nex R γ Gs s i)
-      ⟨⟨W.1, W.2.1⟩, fun k => (i.2.2 k).mono W.2.2⟩)
+      have W := mo_collapse nex R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+        (hcolT nex R γ Gs s i)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   lazyShut o laz l0 R γ Gs := keepI_and (Kd.lazyShut o laz l0 R γ Gs)
-    (keepI_ofGXl fun s x s' _ e i _ _ =>
-      have W := mo_lazyShut o laz l0 R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 i.2.2 (hshutT o laz l0 R γ Gs s i)
-      ⟨⟨W.1, W.2.1⟩, fun k => (i.2.2 k).mono W.2.2⟩)
+    (keepI_ofGXl fun s x s' p e i _ _ =>
+      have W := mo_lazyShut o laz l0 R γ Gs s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+        fun c hc _ => absurd (hDS _ _ i.1 o c hc) (by rw [i.2.2 o c hc, p.2]; exact Nat.lt_irrefl _)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   kerf nex R γ Gs hj := keepI_and (Kd.kerf nex R γ Gs hj)
     (keepI_ofGXl fun s x s' _ e i _ _ =>
-      have W := mo_kerf nex R γ Gs hj s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 i.2.2
-      ⟨⟨W.1, W.2.1⟩, fun k => (i.2.2 k).mono W.2.2⟩)
+      have W := mo_kerf nex R γ Gs hj s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0 :=
     keepI_and (Kd.sect laz s0 nex0 nex1 l0 l1 th0 th1 rb cb cw th γ0 γ1 R γ Gs c1 c0 i0.1)
     fun s t s' _ e i _ d => ⟨mo_sect nex0 nex1 th0.there th1.there rb cb cw th γ0 γ1 R γ Gs s t s' e i.2.1.1 i.2.1.2
@@ -199,8 +208,8 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
   meanBond _ _ _ _ _ _ _ _ _ := fun _ _ _ p => False.elim p
   mede th som laz R γ Gs hj := keepI_and (Kd.mede th som laz R γ Gs hj)
     (keepI_ofGXl fun s x s' _ e i _ _ =>
-      have W := mo_mede th som laz R γ Gs hj s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 i.2.2
-      ⟨⟨W.1, W.2.1⟩, fun k => (i.2.2 k).mono W.2.2⟩)
+      have W := mo_mede th som laz R γ Gs hj s x s' e (hD _ _ i.1) i.2.1.1 i.2.1.2 (HeadNext.bonded i.2.2)
+      ⟨⟨W.1, W.2.1⟩, HeadNext.mono i.2.2 W.2.2⟩)
   leap laz rest q r bys th R γ Gs s h i := ⟨Kd.leap laz rest q r bys th R γ Gs s h i.1,
     ⟨mi_leap laz rest q r bys th R γ Gs s h i.2.1.1, os_leap laz rest q r bys th R γ Gs s h i.2.1.1 i.2.1.2⟩, i.2.2⟩
   drop laz th R γ Gs s hn i := ⟨Kd.drop laz th R γ Gs s hn i.1,
@@ -218,6 +227,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
 #check @BondAll
 #check @bondAll_lift
 #check @bondAll_same
+#check @softSt_headLt
 #check @kuStepsGS_DMO
 #print axioms kuStepsGS_DMO
 

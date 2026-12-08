@@ -289,11 +289,18 @@ theorem kur_ite {α : Type} {P : σ → Prop} {ri : List Nat} {Q : α → σ →
   split
   · exact ha
   · exact hb
+/-- **A post fact of the step's result and end state, read off the step** (track C9s; `kur_postE` is its instance
+at a fact of the result alone). -/
+theorem kur_stepPost {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
+    {ro : α → List Nat} {E : α → σ → Prop} {J : α → σ → Prop} (h : kurT π I P ri m Q ro D X J)
+    (he : ∀ s x s', P s → m s = some (x, s') → E x s') : kurT π I P ri m (fun x s => Q x s ∧ E x s) ro D X J :=
+  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, ⟨q, he s x s' p e⟩, i⟩
+
 /-- **A fact of the product alone rides into the post-condition** (track O42). -/
 theorem kur_postE {α : Type} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
     {ro : α → List Nat} {E : α → Prop} {J : α → σ → Prop} (h : kurT π I P ri m Q ro D X J)
     (he : ∀ s x s', P s → m s = some (x, s') → E x) : kurT π I P ri m (fun x s => Q x s ∧ E x) ro D X J :=
-  fun s x s' p e => let ⟨l, b, c, q, i⟩ := h s x s' p e; ⟨l, b, c, ⟨q, he s x s' p e⟩, i⟩
+  kur_stepPost (E := fun x _ => E x) h he
 
 /-- **A stronger invariant at the start** (track G1: a goal-indexed `I` switched by `GFam.perm`). -/
 theorem kur_preI {α : Type} {I' : σ → Prop} {P : σ → Prop} {ri : List Nat} {m : StateT σ Option α} {Q : α → σ → Prop}
@@ -1333,6 +1340,7 @@ theorem kuRun_plainOf (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), Pl
 #check @runJ_true
 #check @kurR
 #check @kur_postE
+#check @kur_stepPost
 #check @kur_preA
 #check @KUBinI
 #check @kuBinI_true

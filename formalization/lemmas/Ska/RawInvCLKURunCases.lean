@@ -816,7 +816,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
         (gxd_of_gxl (by simp [GXl]))) (gxd_of_gxl (by simp [GXl]))
   pastFork cod laz nom _ _ _ _ := Ki.neutral (P := fun _ => True) (ri := []) (NC.liftO' (pastFork cod laz nom))
     fun g x g' _ e => rb_liftO _ g x g' e
-  lazyShut o laz _ _ _ _ := kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)
+  lazyShut o laz _ _ _ _ := keepI_pre (kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)) fun _ h => h.1
   kerf nex _ _ _ hj := kur_keepI (kurs_kerfS Ki dAx_noD nex hj)
   softBond nex region _ _ _ hj := kur_keepI (kurs_softBond Ki dAx_noD nex region hj)
   meanBond prol b subNed t aux region _ _ _ := kur_keepI (kurs_meanBondS Ki dAx_noD prol b subNed t aux region)
