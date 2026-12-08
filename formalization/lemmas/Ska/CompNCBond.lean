@@ -173,7 +173,7 @@ theorem four_runBond (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} 
   rw [e4] at h
   obtain ⟨a, gA, hc2, h⟩ := bind_some h
   obtain ⟨⟨r, th'⟩, g2, hm, h⟩ := bind_some h
-  have CP := collapsePre_spec hc2 hm d0 hcb (fun x hx => absurd hx (nR x)) (fun x hx => absurd hx (nR x)) hnd hlab
+  have CP := collapsePre_spec hc2 hm d0 hcb (fun x hx => absurd hx (nR x)) (fun x hx => absurd hx (nR x)) (List.nodup_cons.mp hnd).2 hlab
     (fun e he x hx => (hec e he x hx).1)
   refine ⟨r, ?_⟩
   have rge : g0.re ≤ r := CP.rreg.resolve_left (nR r)

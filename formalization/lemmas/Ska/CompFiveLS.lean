@@ -978,7 +978,7 @@ theorem lokS_five_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : 
     rcases a with _ | ⟨r, o0⟩
     · exact absurd (collapseL_isSome hc2 en') (by simp)
     have CP0 := collapsePre_spec (r := r) (there := o0) hc2 rfl d0' cb0' (fun x hx => by have := (hsl x hx).1; omega)
-      (fun x hx => by rw [c0']; exact (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
+      (fun x hx => by rw [c0']; exact (hsl x hx).2) hnd
       (fun e he => ⟨by rw [b0']; exact (hlab e he).1, by
         obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, by rw [bl0']; exact hb⟩⟩)
       (fun e he x hx => by have := ((hed e he).2 x hx).1; omega)

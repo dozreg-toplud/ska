@@ -108,20 +108,15 @@ every goal.  The one nomm outside `HalfAnn` parks `[7 [[0 29] [0 1]] [7 [10 [6 [
 that run's results, which have no entry (`%4` runs its part at a fresh register).  So the widening
 it needs is narrower than `Frag0` at every goal: a head of `consShape` or `tenShape`, or a `%7` over
 a run with entry-free results that starts with a `%4` at the parked goal (`entFree4`); its proof
-needs `%4` at a flat goal (the open `ClosedSN4`, at flat goals only) and nothing else. -/
+needs `%4` at a flat goal (the open `ClosedSN4`, at flat goals only) and nothing else.  Track B23:
+PROVED (`Comp.nextG7_n4` at flat flag-free goals, `Glue.nextG7_headF`, `NextAnn.half` over
+`Glue.headF`); the guards below run the Lean `headF`, so `DirFragDone` is asked at no real compile. -/
 
-/-- A run at a flat goal whose results have no entry: a `%4` of a pure `shapeOK` nomm, or a `%7` over
-one whose first part is pure, `shapeOK`, without `%6`. -/
-def entFree4 : Nomm → Bool
-  | Nomm.n4 x => x.pure && shapeOK x
-  | Nomm.n7 p q => p.pure && shapeOK p && noSix p && entFree4 q
-  | _ => false
-
-/-- The parked head: `consShape`, `tenShape` (both proved at every goal), or a `%7` over `entFree4`. -/
-def headF (nm : Nomm) : Bool :=
-  consShape nm || Glue.tenShape nm || (match nm with
-    | Nomm.n7 p q => p.pure && shapeOK p && entFree4 q
-    | _ => false)
+/-- The parked head: the Lean `Glue.headF` (track B23: PROVED in the class at flat flag-free goals,
+`Glue.nextG7_headF`, and taken by `NextAnn.half`; its `entFree4` asks the `%4`'s operand and the
+`%7`s' first parts without `%6`, and nothing of pure / `shapeOK`, which `NextAnn.half` asks of the
+whole head; B22's test asked those per part instead). -/
+def headF (nm : Nomm) : Bool := Glue.headF nm
 
 def nextAnnF (env : CallEnv) : Nomm → Bool
   | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
@@ -183,5 +178,66 @@ def cat (nm : Nomm) : Nat :=
 -- the map
 #guard (cl2.length, inCls.length, outF.length, BakeRun.tally (outF.map cat)) =
   (27028, 15365, 12714, [4640, 1932, 1358, 1508, 3276, 0, 0])
+
+
+/-! ## Track B23: the class beyond, the `%6` step (TEST of aim 2's first step)
+
+`NextAnn` (B23: `half` over `headF`) has no `%6`: a `%6` with a calling branch is in `NextAnn` only
+through `TailAnn` without `%6`, i.e. never.  `closed0_n6` is proved (a `%6` at an entry-free goal, its
+test pure and its branches in `NextGC0`), so `NextAnn` takes the step `[6 c a b]`, `c` pure `shapeOK`, `a`
+and `b` of the kind, at no new proof.  `nextAnnG` / `halfAnnG` are `nextAnnB` / `halfAnnF` with that step
+and with B23's `headF` heads (in `half` at the cons and the `%10`), recursively, and `ConsPark` over a
+tail with `%6` (B23: `nextGC0_consPark` never read its no-`%6` premise).  The map below counts
+what it covers of B22's 12,714: 1,536 (11,178 left: a `%6` test 4,640, both halves 1,848, a `%10` part
+1,358, a `%7`'s first part 794, elsewhere 2,538).  What the rest needs, by its first samples (`nstr`):
+`[10 [6 [0 2]] CALL]` and `[10 [6 CALL] [0 2]]` are in `NextAnn` (`ten`, `half`) but `HalfAnn` has no
+`%10` top (`doneGS_of_nextGC0` takes a cons or `[0 a]`); `[7 CALL [[0 2] CALL]]` runs a call chain at the
+result of a `NextAnn` cons, which keeps its parked bond (flat, with an entry), where `n7x` asks an
+entry-free one (a flat-results clause of `NextAnn` runs is missing); `[[6 [0 2] [0 2] [0 2]] [CALL CALL]]`
+parks a head with `%6` (a `%6` at a flat goal with an entry: re-pointing); a call in a `%6` test
+needs `+past-fork` (a hinted test).  The 2,538 left elsewhere were not sampled again. -/
+
+def nextAnnG (env : CallEnv) : Nomm → Bool
+  | Nomm.cons p q => nextAnnB env (Nomm.cons p q) ||
+      (tailAnnB p && sixCount p == 0 && Glue.callsAt0 p && hinted env.cod p == some true && q.pure && shapeOK q) ||
+      (hinted env.cod q == some true && p.pure && shapeOK p && headF p && nextAnnG env q) ||
+      (hinted env.cod q == some true && hinted env.cod p == some true && callChainB p && nextAnnG env q)
+  | Nomm.n10 a v r => nextAnnB env (Nomm.n10 a v r) ||
+      (a != 0 && hinted env.cod v == some true && r.pure && shapeOK r && headF r && nextAnnG env v) ||
+      (a != 0 && hinted env.cod v == some true && hinted env.cod r == some true && callChainB r &&
+        nextAnnG env v) ||
+      (a != 0 && hinted env.cod r == some true && v.pure && shapeOK v && sixCount v == 0 && nextAnnG env r)
+  | Nomm.n7 p q => nextAnnB env (Nomm.n7 p q) || (pOK p && nextAnnG env q) || (nextAnnG env p && callChainB q)
+  | Nomm.n6 c a b => c.pure && shapeOK c && nextAnnG env a && nextAnnG env b
+  | nm => nextAnnB env nm
+
+def halfAnnG (env : CallEnv) : Nomm → Bool
+  | Nomm.n7 p q => halfAnnB env (Nomm.n7 p q) ||
+      ((pOK p || (p.pure && shapeOK p && tenShapeB p)) && halfAnnG env q) ||
+      (nextAnnG env p && tailAnnB q && sixCount q == 0)
+  | Nomm.n6 c a b => halfAnnB env (Nomm.n6 c a b) || (c.pure && shapeOK c && halfAnnG env a && halfAnnG env b)
+  | Nomm.cons p q => halfAnnB env (Nomm.cons p q) || nextAnnG env (Nomm.cons p q)
+  | nm => halfAnnB env nm
+
+/-- A nomm as text, the direct call `cxY` as `CALL` (for the samples below). -/
+def nstr : Nomm → String
+  | Nomm.n0 a => s!"[0 {a}]"
+  | Nomm.n1 _ => "[1 k]"
+  | Nomm.cons p q => s!"[{nstr p} {nstr q}]"
+  | Nomm.n2 p q i => if i.isSome then "CALL" else s!"[2 {nstr p} {nstr q}]"
+  | Nomm.n3 p => s!"[3 {nstr p}]"
+  | Nomm.n4 p => s!"[4 {nstr p}]"
+  | Nomm.n5 p q => s!"[5 {nstr p} {nstr q}]"
+  | Nomm.n6 c a b => s!"[6 {nstr c} {nstr a} {nstr b}]"
+  | Nomm.n7 p q => s!"[7 {nstr p} {nstr q}]"
+  | Nomm.n10 a v q => s!"[10 [{a} {nstr v}] {nstr q}]"
+  | _ => "?"
+
+def outG := inCls.filter fun nm => !halfAnnG cxEnv nm
+
+-- the real compiles and the members stay in; of B22's 12,714 outside `halfAnnF`, how many the `%6` step takes
+#guard ((dirW.filter fun (e, nm) => halfAnnG e nm).length, (memberEnvs.filter fun (e, nm) => halfAnnG e nm).length) =
+  (164, 84)
+#guard (outG.length, BakeRun.tally (outG.map cat)) = (11178, [4640, 1848, 1358, 794, 2538, 0, 0])
 
 end Formalization.SkaModel.SccLoop.BakeDirCheck

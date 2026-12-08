@@ -28,7 +28,7 @@ theorem apartS_four (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Noun
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) : ApartS (S := S) (Map := Map) env (Nomm.n4 p) := by
   intro sup L th region g0 g1 nex hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
   obtain ⟨-, -, d, th', g2, gE, -, -, -, CP, -, -, hreE, hboE, hcnE, hdE, E2E, G2E, hbE, h⟩ := four_pre d0 hcb
-    (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
+    (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) hnd
     (fun e he => ⟨(hlab e he).1, by obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, hb⟩⟩)
     (fun e he x hx => ((hed e he).2 x hx).1) b0 h1 h2 hr
   have c1 := CP.le
@@ -297,7 +297,7 @@ theorem apartS_five (env : CallEnv) {p q : Nomm} {lib : Lib} {N : Needs} {P : No
     rcases a with _ | ⟨r, o0⟩
     · exact absurd (collapseL_isSome hc2 en') (by simp)
     have CP0 := collapsePre_spec (r := r) (there := o0) hc2 rfl d0' cb0' (fun x hx => by have := (hsl x hx).1; omega)
-      (fun x hx => by rw [c0']; exact (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
+      (fun x hx => by rw [c0']; exact (hsl x hx).2) hnd
       (fun e he => ⟨by rw [b0']; exact (hlab e he).1, by
         obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, by rw [bl0']; exact hb⟩⟩)
       (fun e he x hx => by have := ((hed e he).2 x hx).1; omega)

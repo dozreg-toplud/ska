@@ -294,7 +294,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
   rcases a with _ | ⟨d, th'⟩
   · cases h
   have hm : collPick th (some (d, th')) gA = some ((d, th'), gA) := rfl
-  have P := collapsePre_spec hc2 hm d0 hcb hnr hnc hnd hlab hen
+  have P := collapsePre_spec hc2 hm d0 hcb hnr hnc (List.nodup_cons.mp hnd).2 hlab hen
   refine ⟨d, ?_⟩
   simp only at h
   obtain ⟨⟨z, o'⟩, g3, h3, h⟩ := bind_some h

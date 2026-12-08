@@ -168,7 +168,7 @@ every entry. -/
 theorem walkThis {s : Sure S} {fk : List (ForkE S)} {bd : List (Nat × Lazy S)} {d o : Nat} {g gW : Gen Map}
     (hW : walkLazy (collapseGate d o) o (mk ⟨Need.this d, s.lok⟩ fk bd) g = some ((), gW))
     (hl : ∀ x ∈ HoonSet.toList s.lok, x = 1) (d0 : g.drop = false)
-    (hn : (o :: (entries (mk s fk bd)).map Prod.fst).Nodup) :
+    (hn : ((entries (mk s fk bd)).map Prod.fst).Nodup) :
     WalkOKD (ProxyFor d) (CollP (S := S) (Map := Map) d) g gW (entries (mk s fk bd)) := by
   unfold walkLazy at hW
   obtain ⟨u1, gA, hA, hr⟩ := bind_some hW
@@ -179,7 +179,7 @@ theorem walkThis {s : Sure S} {fk : List (ForkE S)} {bd : List (Nat × Lazy S)} 
   have ct : ∀ a b c : Gen Map, ProxyFor d a b → ProxyFor d b c → ProxyFor d a c := fun _ _ _ x y => ProxyFor.trans x y
   have cb : ∀ a b : Gen Map, ProxyFor d a b → ∀ k, k < a.re → HoonMap.get b.cond k = HoonMap.get a.cond k :=
     fun _ _ x _ hk => ProxyFor.get_lt x hk
-  have hn' := (List.nodup_cons.mp hn).2
+  have hn' := hn
   simp only [entries, List.map_append] at hn' ⊢
   split at hr
   · rename_i hfb
@@ -365,7 +365,7 @@ theorem collPre_fit {laz : Lazy S} {th : Jmp} {g0 gW : Gen Map} {r k : Nat}
     (hrk : HoonMap.get g0.cond r = Option.none) (hrr : NMem laz.sure.ned r ∨ g0.re ≤ r)
     (hl : ∀ x ∈ HoonSet.toList laz.sure.lok, x = 1) (hfits : ∀ v, Fits laz.sure.ned (A v))
     (hfit : ∀ (R : Map (Option Noun)) v, SkaModel.read r R = some (A v) → HoldsN laz.sure.ned R (A v))
-    (hn : (th.there :: (entries laz).map Prod.fst).Nodup)
+    (hn : ((entries laz).map Prod.fst).Nodup)
     (hlab : ∀ e ∈ entries laz, ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
     (hen : ∀ e ∈ entries laz, NB g0.re e.2.sure.ned)
     (hW : walkLazy (collapseGate r th.there) th.there (mk ⟨Need.this r, laz.sure.lok⟩ laz.fork laz.bond)
@@ -461,7 +461,7 @@ theorem collapsePre_spec {laz : Lazy S} {th : Jmp} {g0 gA g2 : Gen Map} {a : Opt
     (d0 : g0.drop = false) (hcb : CondBelow g0)
     (hnr : ∀ x, NMem laz.sure.ned x → x < g0.re)
     (hnc : ∀ x, NMem laz.sure.ned x → HoonMap.get g0.cond x = Option.none)
-    (hn : (th.there :: (entries laz).map Prod.fst).Nodup)
+    (hn : ((entries laz).map Prod.fst).Nodup)
     (hlab : ∀ e ∈ entries laz, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
     (hen : ∀ e ∈ entries laz, NB g0.re e.2.sure.ned) :
     CollPre laz th g0 g2 r there := by
@@ -507,7 +507,7 @@ theorem collapsePre_spec {laz : Lazy S} {th : Jmp} {g0 gA g2 : Gen Map} {a : Opt
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hm
     cases u
     exact collPre_bom (k := k1 + 1) ea' d0 (by omega) (Nat.lt_succ_self _) (fresh _ L1) (Or.inr L1)
-      (sureOK_noFit L fun v f => f) (List.nodup_cons.mp hn).2 hlab hen (by simpa only [d0] using hW)
+      (sureOK_noFit L fun v f => f) hn hlab hen (by simpa only [d0] using hW)
   · -- `both x`: `x` and a new block `[%bom ~]`
     simp only [bind_apply, pure_apply, Option.bind_some, re_apply, emit_apply, get_apply, d0,
       Bool.false_eq_true, if_false] at hc
@@ -522,7 +522,7 @@ theorem collapsePre_spec {laz : Lazy S} {th : Jmp} {g0 gA g2 : Gen Map} {a : Opt
       (hx.elim (fun hx => by have := hnr x hx; omega) (fun hx => hx.2))
       (hx.elim (fun hx => hnc x hx) (fun hx => fresh x hx.1))
       (hx.elim (fun hx => Or.inl hx) (fun hx => Or.inr hx.1))
-      (sureOK_noFit L fun v f => f) (List.nodup_cons.mp hn).2 hlab hen (by simpa only [d0] using hW)
+      (sureOK_noFit L fun v f => f) hn hlab hen (by simpa only [d0] using hW)
   · -- `this r'`: the need was `this r'` with looks at axis `1` only
     have hl := sureOK_small L trivial
     have hs : Need.this r' = laz.sure.ned := L.same hl
