@@ -11,6 +11,8 @@ the parked goal `[bunt ~ [o ofSure u]]`, `o` `[hop o1]`, `o1` `[brz p k0 k1]`, b
 join `barg` (parameters `u`'s registers, `hop o2`), `o2` the old body of `o` (the same blocks), `o1`,
 `barg`, `o2` new and no result entry, nor `o`, `p` a proxy (`cond`) of `rc = g.re` (the test's register),
 `u`'s registers old and no proxy, the kids' arguments registers (`NCopy` by count) made by the run.
+Track BF2: `ForkLay` is now PROVED from the run (`Comp.forkLay_of_tail`, `Ska/SixForkRunLay.lean`), and
+`SixForkRest` asks `Comp.TailKeep` in its place; this file stays as the execution of the layout.
 -/
 
 namespace Formalization.SkaModel.SccLoop.BakeDirCheck
