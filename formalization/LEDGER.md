@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `TenShapeG7` PROVED: `rawNaryD_dirFrag` ASKS ONLY `DirFragDone` (track B22, 2026-12-09, continuation of B21,
+  `reports-2026-12-09/track-B22.md`; 44e4ef95 .. d565d956).  `ConsSplitAt` over the way (`WayRun`: `+split`, or `+into` with
+  the halves swapped, `SplitOKD.swap`; field `kn` from `intoL_isSome`): `ConsHow false (edit a)` at any goal;
+  `consGAt_of_way` the core of `consGAt_of_run` and `consGAt_of_ten` (now at any goal); `cb_intoRec`, `cbLoop` over
+  `walkLoop`; `ConsSemPreOf` / `FrontsSGConsOf` over the way, `frontSG_consG` at any product; `nextGCS_consGAt` the core
+  of `closedS_cons_of`, `closedS_ten_of`, `tagCA_ten`; `Glue.tenShapeG7`.  `rawNaryD_dirFrag` asks ONE premise,
+  `DirFragDone` (C; at no member; on real code at the 4 `%done` records of one nomm).  TESTED (`checks/Glue/BakeDirDone.lean`,
+  27 s): the outside nomm parks a `%7` chain running `[4 [0 6]]` first; a head `consShape`, `tenShape` or such a `%7`
+  covers all 164 compiles and the 84 members (`halfAnnF`), needing only `%4` at a flat goal (`ClosedSN4`); on a calling
+  harness 12,714 of 15,365 class nomms are outside `halfAnnF` (the first call: a `%6` test 4,640, both cons halves 1,932,
+  a `%10` part 1,358, a `%7`'s first part 1,508, elsewhere 3,276).  Axioms [propext, Classical.choice, Quot.sound].
 - `PoisCtx` AT EVERY INTERMEDIATE STATE; `PoisCtxRaw` A THEOREM (track H10, 2026-12-09, continuation of H9,
   `reports-2026-12-09/track-H10.md`; 8307568c .. 4ee72a76).  EXECUTED (new `checks/Glue/MonoLeavesPoisMidCheck.lean`, 60 s;
   a text copy of `runLCM` logging a snapshot through a logging map type `LM`, a guard that its final blocks and `cond`
