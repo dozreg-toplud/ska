@@ -187,13 +187,18 @@ gen('CompRunRCons.lean',
     {'linkR': 1, 'partL': 2, 'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_cons': 1, 'runenv': 1, 'runsimp': 1})
 
 # --- %5 and the indirect %2 ----------------------------------------------------
+# `%5` is ONE instance of `linkT_five` (`CompRunFiveL.lean`, the generic `linkM_five` in
+# `CompRunStFiveL.lean`); the copy swaps the bridge and the parts for the `CompRunAtX` ones
+FIVEX = [('crR_of_linkM <| linkT_five', 'crx_of_linkM <| linkT_five'),
+         ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
 gen('CompRunRFive.lean',
     head(['lemmas.Compiler.CompRunRCons'],
          '# `%5` and the indirect `%2` of `+run` against `runLCM env true` (copies of `CompRunFiveL.lean`)'),
-    [('CompRunFiveL.lean', ['cr5_tailL', 'cr5_modelL', 'comp_run_n5L', 'cr2_tailL', 'cr2KfML', 'cr2_kfL',
-                            'comp_run_n2L'],
-      [('rw [cr2_model]; unfold cr2KfM cr2KfML; simp only [pastL_cod hpc]', 'rfl')])],
-    {'app': 4, 'auto': 3, 'comppast': 2, 'hpn': 2, 'intro': 2, 'linkR': 6, 'ndone': 1, 'ndpair': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 9, 'pastcod': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1, 'runenv': 20, 'runsimp': 2})
+    [('CompRunFiveL.lean', ['comp_run_n5L', 'cr2_tailL', 'cr2KfML', 'cr2_kfL', 'comp_run_n2L'],
+      [('rw [cr2_model]; unfold cr2KfM cr2KfML; simp only [pastL_cod hpc]', 'rfl')] + FIVEX)],
+    {'app': 2, 'auto': 2, 'comppast': 1, 'hpn': 1, 'intro': 1, 'linkR': 4, 'ndone': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 5,
+     'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_five': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1,
+     'runenv': 11, 'runsimp': 2})
 
 # --- %10 --------------------------------------------------------------------
 # Track M15: `comp_run_n10L` is an instance of `linkT_ten` (`CompRunStTen.lean`, the case stated once);

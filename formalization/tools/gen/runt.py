@@ -240,11 +240,13 @@ gen('CompRunTCons.lean',
     [('CompRunRCons.lean', ['comp_run_consLR'], CONST)],
     {'hyk': 1, 'link': 1, 'part': 2, 'pre:.ofX ': 2, 'pre:crx_of_linkM <| linkT_cons yOk': 1, 'term': 1})
 
+FIVET = [('crx_of_linkM <| linkT_five yOkM_eq', 'linkT_five (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTFive.lean',
     head(['lemmas.Compiler.CompRunTCons', 'lemmas.Compiler.CompRunRFive'],
          '# `%5` and the indirect `%2` of `+run` with the rest threaded (copies of `CompRunRFive.lean`)'),
-    [('CompRunRFive.lean', ['cr5_tailLR', 'comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'], [])],
-    {'exconcl': 3, 'hyk': 5, 'intro': 2, 'link': 6, 'obtain': 7, 'part': 6, 'refine': 14})
+    [('CompRunRFive.lean', ['comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'], FIVET)],
+    {'exconcl': 2, 'hyk': 4, 'intro': 1, 'link': 4, 'obtain': 4, 'part': 6, 'pre:.ofX ': 2,
+     'pre:crx_of_linkM <| linkT_five yOk': 1, 'refine': 8, 'term': 1})
 
 # Track M15: `comp_run_n10LR` is an instance of `linkT_ten` (`CompRunStTen.lean`); threaded, the same
 # instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts by `PartM.ofT`.

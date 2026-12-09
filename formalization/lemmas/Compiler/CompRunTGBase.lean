@@ -404,17 +404,6 @@ theorem res_n10RG {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {r
     · exact Or.inl (by omega)
   · exact Or.inl (by omega)
 
-/-- The model of `%5` against `runLCMR` on a lazy goal. -/
-theorem cr5_modelLRG (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
-    (g : Gen (TreapMap mugF)) :
-    (runLCMR env true msup (Nomm.n5 p q) goal region : CM (TreapMap mugF) (NextL CSet)) g = (do
-      let o ← cr5BrML g.re (g.re + 1) goal
-      let nexF ← runLCMR env true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) (g.re + 1)) (jmp0 o))) region
-      let nexF ← pastL env.cod nexF p region
-      let nexS ← runLCMR env true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) g.re) nexF.th)) region
-      copyL nexS nexF.laz : CM (TreapMap mugF) (NextL CSet)) { g with re := g.re + 1 + 1 } := by
-  cases goal <;> simp [runLCMR, CGoal.toL, cr5BrML, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
-
 /-- The model of the indirect call from `+kerf` on, with `+past` on the
 empty code table. -/
 noncomputable def cr2KfMLRG (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (region : List Nat) (nex : NextL CSet) :

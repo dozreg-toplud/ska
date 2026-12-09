@@ -18,147 +18,15 @@ set_option linter.unusedVariables false
 
 variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}
 
-/-- **The tail of `%5`** with lazy results: `q` into the comparison block
-`o`, `+past` over `p`, `p` with the `then` of `q`'s `+past`, `+copy`. -/
-theorem cr5_tailLRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (hpn : PastAt ctx env.cod p)
-    (region : List Nat) (x : GenRest) (hx : x.NoSoft) (mono goalN sup : Noun) (rp rq o : Nat)
-    (g1 : Gen (TreapMap mugF))
-    (hq : CompRunAtXT (runLCM env true msup) ctx X Y q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rq) (jmp0 o))) region g1)
-    (hp : ∀ nexF g2 nexF' g3, runLCM env true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rq) (jmp0 o))) region g1 = some (nexF, g2) →
-      pastL env.cod nexF p region g2 = some (nexF', g3) →
-      CompRunAtXT (runLCM env true msup) ctx X Y p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rp) nexF'.th)) region g3)
-    (hcp : ∀ nexF g2 nexF' g3 nexS g4, runLCM env true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rq) (jmp0 o))) region g1 = some (nexF, g2) →
-      pastL env.cod nexF p region g2 = some (nexF', g3) →
-      runLCM env true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rp) nexF'.th)) region g3 = some (nexS, g4) →
-      CopyH g4.re nexS.laz nexF'.laz) (hX : X x mono sup := by assumption) :
-    ∃ x', Y x x' ∧ nock (C (A o) (C (A rq) (C (A rp)
-      (crSubj mono (Nomm.n5 p q).toNoun goalN (listNoun A region) sup (compCore g1 x ctx))))) cr5Tail
-      = ((do
-          let nexF ← runLCM env true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rq) (jmp0 o))) region
-          let nexF ← pastL env.cod nexF p region
-          let nexS ← runLCM env true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rp) nexF.th)) region
-          copyL nexS nexF.laz : CM (TreapMap mugF) (NextL CSet)) g1).map
-          fun p => C p.1.goal.toNoun (genNoun p.2 x') := by
-  have hY0 : Y x x := hYk.refl x
-  have h15 := cr_ctx15 h7
-  obtain ⟨x, hy1, hq1⟩ := hq x mono sup hx hX
-  replace hY0 := hYk.trans hY0 hy1
-  replace hx := hYk.soft hx hy1
-  replace hX := hYk.pres hX hy1
-  rw [cr_goal_reg] at hq1
-  simp only [crSubj, compCore] at hq1
-  have hD1 := cr_past_at
-  have hD2 := comp_cp_at
-  simp only [compCore]
-  cases eq : runLCM (S := CSet) (Map := TreapMap mugF) env true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rq) (jmp0 o)))
-      region g1 with
-  | none =>
-    rw [eq] at hq1
-    generalize comp.door = Dr at hq1 hD1 hD2 ⊢
-    refine ⟨x, hY0, ?_⟩
-    nock_open cr5Tail
-    simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, bind,
-      StateT.bind, eq]
-  | some r =>
-    obtain ⟨nexF, g2⟩ := r
-    rw [eq] at hq1
-    simp only [Option.map_some, cr_next_nounL] at hq1
-    have hpa := hpn x g2 nexF region
-    simp only [cr_next_nounL, compCore] at hpa
-    cases e3 : pastL (S := CSet) (Map := TreapMap mugF) env.cod nexF p region g2 with
-    | none =>
-      rw [e3] at hpa
-      generalize comp.door = Dr at hq1 hD1 hD2 hpa ⊢
-      unfold cr5Tail cr5T2 cr5T3
-      refine ⟨x, hY0, ?_⟩
-      simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, bind,
-        StateT.bind, h7, hcode, hD1, cr_past_arm, hpa, eq, e3]
-    | some r3 =>
-      obtain ⟨nexF', g3⟩ := r3
-      rw [e3] at hpa
-      simp only [Option.map_some, cr_next_nounL] at hpa
-      obtain ⟨x, hy2, hp1⟩ := hp nexF g2 nexF' g3 eq e3 x mono sup hx hX
-      replace hY0 := hYk.trans hY0 hy2
-      replace hx := hYk.soft hx hy2
-      replace hX := hYk.pres hX hy2
-      rw [cr_goal_reg'] at hp1
-      simp only [crSubj, compCore] at hp1
-      cases eq2 : runLCM (S := CSet) (Map := TreapMap mugF) env true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rp) nexF'.th))
-          region g3 with
-      | none =>
-        rw [eq2] at hp1
-        generalize comp.door = Dr at hq1 hD1 hD2 hpa hp1 ⊢
-        unfold cr5Tail cr5T2 cr5T3
-        refine ⟨x, hY0, ?_⟩
-        simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, bind,
-          StateT.bind, h7, hcode, hD1, cr_past_arm, hpa, hp1, eq2, eq, e3]
-      | some r' =>
-        obtain ⟨nexS, g4⟩ := r'
-        rw [eq2] at hp1
-        simp only [Option.map_some, cr_next_nounL] at hp1
-        have hcpy := comp_copy_all h7 x g4 nexS nexF'.laz (hcp nexF g2 nexF' g3 nexS g4 eq e3 eq2)
-        simp only [compCore, cr_next_nounL] at hcpy
-        generalize comp.door = Dr at hq1 hD1 hD2 hpa hp1 hcpy ⊢
-        unfold cr5Tail cr5T2 cr5T3
-        refine ⟨x, hY0, ?_⟩
-        simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, bind,
-          StateT.bind, h7, hcode, hD1, cr_past_arm, hpa, hp1, eq2, hD2, cr_cp_arm, hcpy, eq, e3, cr_next_nounL]
-
 /-- **The case `%5` of `+run` on every goal with the invariant**, `p` and
-`q` of the plain class (`PartL`). -/
+`q` of the plain class (`PartL`): the instance of `linkT_five` at `runLCM`. -/
 theorem comp_run_n5LRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (P : PartRT env msup ctx X Y p region) (Q : PartRT env msup ctx X Y q region)
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
-    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n5 p q) goal region g := by
-  have hpn := P.past
-  have hd := ginv_drop hinv
-  intro x mono sup hx hX
-  have hY0 : Y x x := hYk.refl x
-  have hre0 := comp_re' ctx x g
-  have hre1 := comp_re' ctx x { g with re := g.re + 1 }
-  have hbr := cr5_brL h7 x hx goal g hinv mono (Nomm.n5 p q).toNoun (listNoun A region) sup g.re (g.re + 1)
-    { g with re := g.re + 1 + 1 }
-  have hD1 := comp_re_at
-  have hnn : (Nomm.n5 p q).toNoun = C (A 5) (C p.toNoun q.toNoun) := rfl
-  rw [cr5_modelLR, hnn, cr_disp_n5, cr5_eq]
-  rw [hnn] at hbr
-  cases eb : cr5BrML g.re (g.re + 1) goal { g with re := g.re + 1 + 1 } with
-  | none =>
-    rw [eb] at hbr
-    simp only [crSubj, compCore, Option.map_none] at hbr hre0 hre1 ⊢
-    generalize goal.toNoun = GN at hbr ⊢
-    generalize C (A 5) (C p.toNoun q.toNoun) = NN at hbr ⊢
-    generalize comp.door = Dr at hD1 hre0 hre1 hbr ⊢
-    refine ⟨x, hY0, ?_⟩
-    nock_open cr5Head
-    simp [nock_exec, hre0, hre1, hD1, hbr, bind, StateT.bind, eb]
-  | some r =>
-    obtain ⟨o, g1⟩ := r
-    rw [eb] at hbr
-    obtain ⟨l1, b1, d1⟩ := km_drop (km_cr5BrML _ _ _) eb hd
-    simp only at l1
-    have iq : GInv g1 (CGoal.toL (CGoal.next (lazyReg (S := CSet) (g.re + 1)) (jmp0 o))) := ginv_reg o (by omega) d1
-    have lp : LInv g1.re g1.bo (Lazy.ofSure (lazyReg (S := CSet) g.re)) := linv_reg (by omega)
-    have ap : (lregs (Lazy.ofSure (lazyReg (S := CSet) g.re)) ++ lregs (Lazy.ofSure (lazyReg (S := CSet) (g.re + 1)))).Nodup := by
-      simp [lregs_reg]
-    obtain ⟨x, hy1, ht⟩ := cr5_tailLRT hYk h7 hcode env msup p q hpn region x hx mono goal.toNoun sup g.re (g.re + 1) o g1
-      (Q.link _ _ iq)
-      (fun nexF g2 nexF' g3 e e3 => P.link _ _ (tail_pgoal iq lp (Q.res _ _ _ _ iq e) e3).1)
-      (fun nexF g2 nexF' g3 nexS g4 e e3 e4 => by
-        have R2 := Q.res _ _ _ _ iq e
-        exact (tail_copyH iq lp ap R2 e3 (P.res _ _ _ _ (tail_pgoal iq lp R2 e3).1 e4)).1)
-    replace hY0 := hYk.trans hY0 hy1
-    replace hx := hYk.soft hx hy1
-    replace hX := hYk.pres hX hy1
-    rw [hnn] at ht
-    simp only [crSubj, compCore, Option.map_some] at hbr hre0 hre1 ht ⊢
-    generalize goal.toNoun = GN at hbr ht ⊢
-    generalize C (A 5) (C p.toNoun q.toNoun) = NN at hbr ht ⊢
-    generalize comp.door = Dr at hD1 hre0 hre1 hbr ht ⊢
-    refine ⟨x, hY0, ?_⟩
-    nock_open cr5Head
-    simp [nock_exec, hre0, hre1, hD1, hbr, ht, bind, StateT.bind, eb]
+    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n5 p q) goal region g :=
+  linkT_five (yOkM_T hYk) h7 hcode env.cod (runLCM env true msup) p q region
+    (fun goal => by cases goal <;> simp only [runLCM, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
+    (.ofT P.link P.res P.past) (.ofT Q.link Q.res Q.past) goal g hinv
 
 /-- **The tail of the indirect call** with lazy results: `q` into the call
 block `o`, `+past` over `p`, `p` with the `then` of `q`'s `+past`, `+copy`. -/
