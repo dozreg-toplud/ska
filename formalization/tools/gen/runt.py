@@ -285,7 +285,7 @@ SIXPS = [('(X : GenRest → Noun → Noun → Prop) (n : Nomm)', '(X : GenRest �
 # are.  The copies of the phases (`cr6s_pRT` ... `comp_run_n6_nextRT`) are gone; the run-free
 # threaded steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` stay (`AuditRunDirect.lean` prints them).
 # Track M28: `cr6s_s01T` and `cr6f_s03T` keep the copied statements of `cr6s_s01`, `cr6f_s03`; their
-# proofs are the instances of the steps of Nock stated once (`cr6_s01_step`, `CompRunStSixNext.lean`;
+# proofs are the instances of the steps of Nock stated once (`cr6_s01_step`, `CompRunSixNext.lean` since M31;
 # `cr6_f03_step`, `CompRunStSixFork.lean`) at the continuation the pill's code gives (`S01T`, `S03T`),
 # no longer the copied proofs.
 # the proofs of the two copies: the step of Nock at the code of the continuation (`fun _ _ _ _ => rfl`),

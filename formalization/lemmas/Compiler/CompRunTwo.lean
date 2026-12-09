@@ -89,10 +89,10 @@ that run first are pure (`indOk`).
   result's shape for the goals of the parts (`Cr2Parts`).
 
 Track M28: `comp_run_n2`, the case on every fork-free goal from `cr2_kf`, is
-gone from here with `cr2_model`: `comp_run_n2` is now stated in the form of
-`linkT_ind` (`CompRunFiveL.lean`, on every goal with `GInv`, the parts as
-`PartL`), and its one user, `comp_run_all_c`, is an instance of
-`comp_run_all_l` (`CompRunAllL.lean`).
+gone from here with `cr2_model`; the case is `comp_run_n2L` (`CompRunFiveL.lean`,
+on every goal with `GInv`, the parts as `PartL`; track M31 dropped the alias
+`comp_run_n2`), and the one user of the old theorem, `comp_run_all_c`, is an
+instance of `comp_run_all_l` (`CompRunAllL.lean`).
 -/
 
 namespace Formalization

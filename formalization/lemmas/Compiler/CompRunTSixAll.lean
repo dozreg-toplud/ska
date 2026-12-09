@@ -33,7 +33,8 @@ structure SixPartsRT (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenR
 /-- **The goals of the branches under `%next`** (`cr6S0` and `cr6S1`, their
 `%next` branches): `+oo` twice, `+fork-sure` of the goal's sure need at
 `there.then.goal`, the goals `[%next [sur-i ~ ~] ~ o-i]`, `+id` and the
-region `[region-id region]`, then a continuation `K` from `cr6S2` on. -/
+region `[region-id region]`, then a continuation `K` from `cr6S2` on: an instance of `cr6_s01_step`
+(track M31). -/
 theorem cr6s_s01T (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (s : Sure CSet) (th : Jmp) (region : List Nat)
     (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
     (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))

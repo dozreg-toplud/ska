@@ -15,7 +15,9 @@ phase S (`sixNextLC_fork_free`, the model's `sixNextSimpleC`):
   (`cr6s_head_nf`);
 * `cr6S0` and `cr6S1` under `%next`: `+oo` twice, `+fork-sure` of the sure
   need, the goals `[%next [sur-i ~ ~] ~ o-i]`, `+id` and the branches'
-  region (`cr6s_s01`);
+  region (`cr6s_s01`; since track M31 the instance of `cr6_s01_step`, the
+  step on any lazy need to any continuation, which moved here from
+  `CompRunStSixNext.lean` with `next_mkg_noun` from `CompRunSixAll.lean`);
 * `cr6s_mid`: the two runs;
 * the `%next` branch of `cr6S6`: the two asserts that the goals are `%next`
   and the call of `+sect` (`comp_sect`), then `cr6s_p` from `+past-fork` on
@@ -281,10 +283,67 @@ theorem comp_id' (x : GenRest) (g : Gen (TreapMap mugF)) :
     nock (C comp.door (C (genNoun g x) ctx)) comp.id.arm = some (C (A g.id) (genNoun (idG g) x)) :=
   comp_id ctx x g
 
+/-- The noun of a `%next` goal, its lazy need spelled out. -/
+theorem next_mkg_noun (s : Sure CSet) (fk : List (Lazy.ForkE CSet)) (bd : List (Nat × Lazy CSet))
+    (args : List (Option Nat)) (there : Nat) :
+    (CGoalL.next (Lazy.mk s fk bd) ⟨args, there⟩ : CGoalL CSet).toNoun
+      = C (A 0x7478656e) (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE))))
+          (C (listNoun (unitNoun A) args) (A there))) := by
+  rw [cgl_next_noun, lazy_toNoun_mk]; rfl
+
+/-- **The goals of the branches under `%next`, as a step of Nock** (`cr6S0` and `cr6S1`, their
+`%next` branches): `+oo` twice, `+fork-sure` of the goal's sure need at `there.then.goal`, the goals
+`[%next [sur-i ~ ~] ~ o-i]`, `+id` and the region `[region-id region]`, then whatever `cr6S2` gives
+on that subject. -/
+theorem cr6_s01_step (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
+    (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
+    (Kn : Sure CSet → Sure CSet → Gen (TreapMap mugF) → Option Noun)
+    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
+      nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
+          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
+          (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+            (compCore (idG g3) x ctx))))) cr6S2 = Kn s0 s1 g3) :
+    nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
+        (listNoun A region) sup (compCore g x ctx))) cr6S0
+      = (forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g))).bind fun v => Kn v.1.1 v.1.2 v.2 := by
+  obtain ⟨s, fk, bd⟩ := laz
+  obtain ⟨args, there⟩ := th
+  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
+  have hD1 := comp_oo_at
+  have hD2 := fks_at
+  have hD3 := comp_id_at
+  have ho1 := comp_oo' (ctx := ctx) x g
+  have ho2 := comp_oo' (ctx := ctx) x (ooG g)
+  rw [ooG_bo] at ho2
+  rw [next_mkg_noun] at hK ⊢
+  simp only [Lazy.sure] at hK ⊢
+  generalize listN (fk.map forkE) = FK at hK ⊢
+  generalize listN (bd.map bondE) = BD at hK ⊢
+  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
+  | none =>
+    rw [ef] at hfs
+    simp only [Option.bind_none, Option.map_none]
+    simp only [crSubj, compCore] at hfs ⊢
+    generalize comp.door = Dr at hD1 hD2 hD3 hfs ho1 ho2 ⊢
+    unfold cr6S0 cr6SA0
+    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs]
+  | some v =>
+    obtain ⟨⟨s0, s1⟩, g3⟩ := v
+    rw [ef] at hfs
+    have hk := hK s0 s1 g3 ef
+    have hi := comp_id' (ctx := ctx) x g3
+    simp only [Option.bind_some, Option.map_some] at hfs ⊢
+    rw [next_jmp0_noun, next_jmp0_noun, Lazy.toNoun_ofSure, Lazy.toNoun_ofSure] at hk
+    simp only [listNoun, lazyNoun, crSubj, compCore] at hk hfs ⊢
+    generalize comp.door = Dr at hD1 hD2 hD3 hfs hk ho1 ho2 hi ⊢
+    unfold cr6S0 cr6SA0 cr6S1 cr6SA1
+    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs, hD3, hi, hk]
+
 /-- **The goals of the branches under `%next`** (`cr6S0` and `cr6S1`, their
 `%next` branches): `+oo` twice, `+fork-sure` of the goal's sure need at
 `there.then.goal`, the goals `[%next [sur-i ~ ~] ~ o-i]`, `+id` and the
-region `[region-id region]`, then a continuation `K` from `cr6S2` on. -/
+region `[region-id region]`, then a continuation `K` from `cr6S2` on: an instance of `cr6_s01_step`
+(track M31). -/
 theorem cr6s_s01 (hc : CompIn ctx) (p q r : Nomm) (s : Sure CSet) (th : Jmp) (region : List Nat)
     (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
     (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
@@ -303,36 +362,11 @@ theorem cr6s_s01 (hc : CompIn ctx) (p q r : Nomm) (s : Sure CSet) (th : Jmp) (re
           let rid ← idM
           K s0 s1 o0 o1 rid : CM (TreapMap mugF) (NextL CSet)) g).map
           fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
-  obtain ⟨args, there⟩ := th
-  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
-  have hD1 := comp_oo_at
-  have hD2 := fks_at
-  have hD3 := comp_id_at
-  have ho1 := comp_oo' (ctx := ctx) x g
-  have ho2 := comp_oo' (ctx := ctx) x (ooG g)
-  rw [ooG_bo] at ho2
-  simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo]
-  rw [next_mk_noun] at hK ⊢
-  simp only at hK ⊢
-  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
-  | none =>
-    rw [ef] at hfs
-    simp only [Option.bind_none, Option.map_none]
-    simp only [crSubj, compCore] at hfs ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfs ho1 ho2 ⊢
-    unfold cr6S0 cr6SA0
-    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs]
-  | some v =>
-    obtain ⟨⟨s0, s1⟩, g3⟩ := v
-    rw [ef] at hfs
-    have hk := hK s0 s1 g3 ef
-    have hi := comp_id' (ctx := ctx) x g3
-    simp only [Option.bind_some, Option.map_some, idM_ap] at hfs ⊢
-    rw [next_jmp0_noun, next_jmp0_noun, Lazy.toNoun_ofSure, Lazy.toNoun_ofSure] at hk
-    simp only [listNoun, lazyNoun, crSubj, compCore] at hk hfs ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfs hk ho1 ho2 hi ⊢
-    unfold cr6S0 cr6SA0 cr6S1 cr6SA1
-    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs, hD3, hi, hk]
+  rw [cr6_s01_step hc p q r (Lazy.mk s [] []) th region x g mono sup _ hK]
+  simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo, Lazy.sure]
+  cases forkSure s th.there g.bo (g.bo + 1) (ooG (ooG g)) with
+  | none => rfl
+  | some v => simp only [Option.bind_some, idM_ap]
 
 /-! ## The case under a fork-free `%next` goal -/
 
