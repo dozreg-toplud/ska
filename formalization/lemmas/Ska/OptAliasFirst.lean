@@ -5,14 +5,17 @@ import lemmas.Ska.OptAliasAvail
 
 **`tav_walk`**: `TInvA` (`OptAliasAvail.lean`) holds along the whole walk,
 at every `Av` with the laws of `tav_step`.
-**`alias_defFirst`**: a read of a block after is a read before renamed by
+**`alias_readAv`**: a read of a block after is a read before renamed by
 `old` at its op (`abody_at`, `aop_rename`, `areads_rename`); the register read
 before is done at that place (`awa_read_done`, from `DefFirst` before), so its
-`old` is available along every path of the result to the block (`tav_pre`): no
-definition, a definition after in an earlier block of the path, a parameter,
-or the destination of an op kept before the read.  The reads of an end after
-are `old` of the reads of the end before at the end of the body
-(`afin_regs`); an end that is `%bom` reads nothing.
+`old` is available along every path of the result to the block (`tav_pre`, at
+any `Av` with the laws of `tav_step`), a parameter, or the destination of an
+op kept before the read.  The reads of an end after are `old` of the reads of
+the end before at the end of the body (`afin_regs`); an end that is `%bom`
+reads nothing.
+**`alias_defFirst`**: `alias_readAv` at `AvP` (no definition before, or a
+definition after in an earlier block of the path), the read being defined
+before.
 -/
 
 namespace Formalization
@@ -62,13 +65,28 @@ theorem tav_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS
   have := tav_walk hpick hD hT hmono hund hdef hsrc h pre [] (o :: l) _ g (by simpa using hto) rfl tav_init h1
   simpa using this
 
-/-- **`DefFirst` of the result.** -/
-theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
-    (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) : DefFirst gF.new := by
+/-- **A read of a block after, at any `Av`**: under the laws of `tav_at`, a
+register that block `o` of the result reads at place `i` is available at the
+end of the path `p` to it (`Av p r`), a parameter of the block, or the
+destination of an op kept before the read.  The read is `old` at its op of a
+read before (`abody_at`, `aop_rename`, `areads_rename`; the reads of an end
+after are `old` of the reads of the end before, `afin_regs`, and an end that
+is `%bom` reads nothing); the register read before is done at that place
+(`awa_read_done`) and in `E` (`hsrc`), so `tav_pre` gives it.  The case split
+on the three answers is the reader's: `alias_defFirst` (at `AvP`, `E` true)
+and `alias_readsIn` (`OptLinkTotalAvail.lean`, at `AvP ∧ UN`, `E := UN`). -/
+theorem alias_readAv (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
+    {Av : List Nat → Nat → Prop} {E : Nat → Prop} (hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → Av p y → Av p' y)
+    (hund : ∀ p y, y ∉ allDefs bl → E y → Av p y)
+    (hdef : ∀ q p b y, HoonMap.get gF.new q = some b → y ∈ blockDefs b → Av (q :: p) y)
+    (hsrc : ∀ o b k x, Reach bl o → (∃ pre l g, topo = pre ++ o :: l ∧ aliasWalk pick nargs bl pre (aliasInit rev) =
+      some g ∧ ¬ (g.rev o = [] ∧ o ≠ 0)) → HoonMap.get bl o = some b → ReadAt b k x → E x)
+    (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {o : Nat} {p : List Nat} {b' : Blob}
+    (hπG : BPath gF.new (o :: p)) (hb' : HoonMap.get gF.new o = some b') {i r : Nat} (hread : ReadAt b' i r) :
+    Av p r ∨ r ∈ b'.par ∨ r ∈ (b'.body.take i).filterMap aliasDst := by
   have hS : AliasSSAB bl := hD.2.1
   have ht := hT.1.1
   have hGs := alias_targetsSub hT h
-  intro o p b' hπG hb' i r hread hr
   obtain ⟨pre, l, g1, g2, b, st0, rb, rf, hto, h1, h2, h3, hne, hb, hA0, hrb, hrf, -, hbe⟩ :=
     aw_new ht hT.2 h hb'
   obtain ⟨info, imms, b1, edges, loc0, rb1, rf1, e1, e2, e3, e4, e5, e6, e7, -⟩ := awa_block_parts h2 hne
@@ -77,10 +95,7 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
   rw [hA0] at e0; cases e0
   subst hbe
   have hI := sst_pre hpick hD hT hto h1
-  have hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → AvP bl gF.new p y → AvP bl gF.new p' y := fun _ _ _ h => AvP.mono h
-  have hund : ∀ p y, y ∉ allDefs bl → True → AvP bl gF.new p y := fun _ _ hy _ => Or.inl hy
-  have hA := tav_at hpick hD hT hmono hund (fun q _ _ _ hb hy => Or.inr ⟨q, List.mem_cons_self, _, hb, hy⟩)
-    (fun _ _ _ _ _ _ _ _ => trivial) h hto h1
+  have hA := tav_at hpick hD hT hmono hund hdef hsrc h hto h1
   have ht' : TopoOK bl (pre ++ o :: l) := hto ▸ ht
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht'.1).2.2 o h' o List.mem_cons_self rfl
   have hGq : ∀ q ∈ pre, HoonMap.get gF.new q = HoonMap.get g1.new q := by
@@ -89,17 +104,10 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
     have hqo : q ≠ o := fun e => hopre (e ▸ hq)
     rw [((awk_walk l g2 gF h3).2 q hql).2.2, ((awk_block h2).2 q hqo).2.2]
   have hπ : BPath bl (o :: p) := bpath_sub hGs hπG
-  have hr0 : r ∈ allDefs bl := alias_allDefs hT h hr
-  have fin : ∀ outa : List Pole, rb.1.take i = outa →
-      (AvP bl gF.new p r ∨ r ∈ b.par ∨ r ∈ outa.filterMap aliasDst) →
-      r ∈ b.par ∨ r ∈ (rb.1.take i).filterMap aliasDst ∨
-        ∃ o' ∈ p, ∃ b'', HoonMap.get gF.new o' = some b'' ∧ r ∈ blockDefs b'' := by
-    intro outa he hav
-    rcases hav with (hav | hav) | hav | hav
-    · exact absurd hr0 hav
-    · exact Or.inr (Or.inr hav)
-    · exact Or.inl hav
-    · rw [he]; exact Or.inr (Or.inl hav)
+  have hRo : Reach bl o := ssk_bpath_reach hπ o List.mem_cons_self
+  have hsrcb : ∀ k x, ReadAt b k x → E x := fun k x => hsrc o b k x hRo ⟨pre, l, g1, hto, h1, hne⟩ hb
+  have fin : ∀ outa : List Pole, rb.1.take i = outa → (Av p r ∨ r ∈ b.par ∨ r ∈ outa.filterMap aliasDst) →
+      Av p r ∨ r ∈ b.par ∨ r ∈ (rb.1.take i).filterMap aliasDst := fun _ he hav => by subst he; exact hav
   rcases hread with hread | ⟨hi, hrf'⟩
   · -- a read of an op after
     obtain ⟨op', hop', hrd⟩ : ∃ op', rb.1[i]? = some op' ∧ r ∈ aliasReads op' := by
@@ -120,10 +128,10 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
         rw [List.getElem?_drop, show k' + (k - k') = k by omega]; exact hk
       obtain ⟨n, d, rfl⟩ := himm op (List.mem_of_getElem? hmem)
       simp [aliasReads, aliasDst, poleRegs] at hy
-    have hT0 := tav_pre hpick hD hGs hmono hund ht' hI hA hGq hb hπG e1 e2 e4 e5 hm (fun _ _ _ => trivial) hba
-    have hdone := bodyDone_restrict (U := fun _ => True) _ _ (fun d => DoneS bl pre p b d ∧ True) y
-      (awa_read_done hS hπ hb hopre (k := k) (x := y) (Or.inl (by rw [List.head?_drop, hk]; exact hy)))
-      (fun _ h _ => ⟨h, trivial⟩) trivial
+    have hT0 := tav_pre hpick hD hGs hmono hund ht' hI hA hGq hb hπG e1 e2 e4 e5 hm hsrcb hba
+    have hyr : ReadAt b k y := Or.inl (by rw [List.head?_drop, hk]; exact hy)
+    have hdone := bodyDone_restrict _ _ (fun d => DoneS bl pre p b d ∧ E d) y
+      (awa_read_done hS hπ hb hopre hyr) (fun x hx hu => ⟨hx, hu⟩) (hsrcb k y hyr)
     have hsplit := hrb
     rw [← List.take_append_drop k b.body, aliasBody_append, hba, Option.bind_some] at hsplit
     obtain ⟨⟨outb, st'⟩, -, es⟩ := Option.map_eq_some_iff.mp hsplit
@@ -140,12 +148,26 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
     · have hm : ∀ k r', k < b.body.length → ¬ DeadFill bl r' o k := fun k r' _ hdf => by
         obtain ⟨b5, hb5, hu, -⟩ := hdf
         rw [hb] at hb5; cases hb5; exact hbom hu
-      have hT0 := tav_pre hpick hD hGs hmono hund ht' hI hA hGq hb hπG e1 e2 e4 e5 hm (fun _ _ _ => trivial)
+      have hT0 := tav_pre hpick hD hGs hmono hund ht' hI hA hGq hb hπG e1 e2 e4 e5 hm hsrcb
         (by rw [List.take_length]; exact hrb)
       obtain ⟨y, hy, rfl⟩ := afin_regs hrf (hD.2.2 o b hb) r hrf'
-      have hdone := bodyDone_restrict (U := fun _ => True) _ _ (fun d => DoneS bl pre p b d ∧ True) y
-        (awa_read_done hS hπ hb hopre (k := b.body.length) (x := y) (Or.inr ⟨rfl, hy⟩)) (fun _ h _ => ⟨h, trivial⟩) trivial
+      have hyr : ReadAt b b.body.length y := Or.inr ⟨rfl, hy⟩
+      have hdone := bodyDone_restrict _ _ (fun d => DoneS bl pre p b d ∧ E d) y
+        (awa_read_done hS hπ hb hopre hyr) (fun x hx hu => ⟨hx, hu⟩) (hsrcb _ y hyr)
       exact fin rb.1 (by rw [hi]; exact List.take_length) (hT0.old y hdone)
+
+/-- **`DefFirst` of the result**: `alias_readAv` at `AvP` with `E` true; the
+read register is defined before (`alias_allDefs`), so not undefined. -/
+theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
+    (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) : DefFirst gF.new := by
+  intro o p b' hπG hb' i r hread hr
+  rcases alias_readAv hpick hD hT (Av := AvP bl gF.new) (E := fun _ => True) (fun _ _ _ h => AvP.mono h)
+    (fun _ _ hy _ => Or.inl hy) (fun q _ _ _ hb hy => Or.inr ⟨q, List.mem_cons_self, _, hb, hy⟩)
+    (fun _ _ _ _ _ _ _ _ => trivial) h hπG hb' hread with (hav | hav) | hav | hav
+  · exact absurd (alias_allDefs hT h hr) hav
+  · exact Or.inr (Or.inr hav)
+  · exact Or.inl hav
+  · exact Or.inr (Or.inl hav)
 
 end
 
