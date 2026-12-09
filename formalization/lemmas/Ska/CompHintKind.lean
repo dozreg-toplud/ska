@@ -14,7 +14,8 @@ or crashes with the trace as it is.  So:
 * `pastL_unhinted`: `+past` returns its need when `+hinted` is `|`.
 * `KindU`: `(hinted = some false ∧ TotalC) ∨ hinted = some true`; it follows
   from the old kind (`KindU.of_kind`) and from `MinkEq` against any nomm, the
-  one with the hints erased included (`KindU.of_minkEq`).
+  one with the hints erased included (`KindU.of_minkEq`), and gives the weak
+  kind of the constructors over any model (`kindWU`).
 * `TotalC` of `[11 tag f]` (`totalC_minkAs`), of `[11 [tag h] f]` with a safe
   clue (`totalC_minkAsP`), of a cons, `[7 p q]`, `[4 p]`, `[3 p]`, `[5 p q]`
   from their parts.
@@ -51,6 +52,14 @@ gives the first branch. -/
 theorem KindU.of_minkEq {lib : Lib} {cod : Bell → Option Bool} {P : Noun → Prop} {f : Noun} {nm e : Nomm}
     (hh : hinted cod nm = some false) (M : MinkEq lib P f e) : KindU lib cod P f nm :=
   Or.inl ⟨hh, totalC_of_minkEq M⟩
+
+/-- **`KindU` gives the weak kind** that the constructors over any model take
+of a part (`pastL_unhinted`). -/
+theorem kindWU {cod : Bell → Option Bool} {lib : Lib} {P : Noun → Prop} {f : Noun} {p : Nomm}
+    (h : KindU lib cod P f p) :
+    ((∀ (nex : NextL S) (region : List Nat), (pastL cod nex p region : CM Map (NextL S)) = pure nex) ∧
+      TotalC lib P f) ∨ hinted cod p = some true :=
+  h.imp_left fun ⟨hu, T⟩ => ⟨fun nex region => pastL_unhinted _ _ hu region, T⟩
 
 /-! ## `+lazy-bound` -/
 
