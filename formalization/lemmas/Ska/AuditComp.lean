@@ -1120,6 +1120,7 @@ open Formalization.SkaModel.Comp
 #print axioms pairLS_fronts
 #print axioms RunOKLS.past
 #print axioms lokS_cons_runMd
+#print axioms lokS_cons_cleanMd
 #print axioms lokS_cons
 #print axioms lokS_n00
 #print axioms JNewL.toS
@@ -1168,7 +1169,6 @@ open Formalization.SkaModel.Comp
 #print axioms lokS_four
 #print axioms jNewLS_four
 #print axioms split_none
-#print axioms lokS_cons_runFMd
 #print axioms lokS_consF
 #print axioms jNewLSF_cons
 #print axioms lokS_indirect_runFMd
@@ -1220,7 +1220,6 @@ open Formalization.SkaModel.Comp
 #print axioms oneCons_contract
 #print axioms finishLUC_contractCallTreeA
 #print axioms finishLUC_bellContractCallTreeA
-#print axioms lokS_cons_runHMd
 #print axioms lokS_consH
 #print axioms jNewLS_consH
 #print axioms lokS_callTreeA

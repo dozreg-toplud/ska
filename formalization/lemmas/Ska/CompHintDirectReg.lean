@@ -10,10 +10,9 @@ import lemmas.Ska.CompHintTenCheck
   callee not pure, `q` skipped and returning the callee's formula, the
   products of `p` fitting the bell) is in `RegFT` (`lokSH_directF`,
   `LOKSH.toF`, `RegFT.of_loksf`).
-* `RegLike`: a sure need that asks one register and has an empty lock (the
-  need the direct call hands the `p` of its `%7`: `lazy-from-reg` of the
-  subject register, its lock `uni ~ ~` after the copy); `runLCH_n0_one`;
-  **`directZ_shape`**: the direct call with `p = [0 1]` under `%next
+* `runLCH_n0_one`; **`directZ_shape`** (`RegLike`, CompHintSurKeep.lean, is
+  the need the direct call hands the `p` of its `%7`: `lazy-from-reg` of the
+  subject register, its lock `uni ~ ~` after the copy): the direct call with `p = [0 1]` under `%next
   (lazy-from-reg r)` has a result without entries whose sure need is
   `RegLike` (the premise `hq` of `regGBT_sevenS`).  Checked first on the
   model on `d22`'s call (`#guard`).
@@ -67,9 +66,6 @@ theorem regFT_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     (hc : sixCount (Nomm.n2 p q (some (b, Option.none))) ≤ 255) :
     RegFT (S := S) (Map := Map) snd lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) :=
   RegFT.of_loksf (lokSH_directF lib env hring hned hNf hNt hpure Sp hq hAp hq1 hq2).toF hc
-
-/-- A sure need asking one register, with an empty lock. -/
-def RegLike (sur : Sure S) : Prop := ∃ k, sur.ned = Need.this k ∧ HoonSet.toList sur.lok = []
 
 /-- `[0 1]` under `%next L th` is the goal itself, the state unchanged. -/
 theorem runLCH_n0_one {env : CallEnv} {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat}
