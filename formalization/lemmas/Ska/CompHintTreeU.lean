@@ -220,8 +220,9 @@ theorem lokSHU_callTreeHU (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → 
     obtain ⟨L, J⟩ := ih.2 hx
     exact ⟨L.n11d hs hsafe hc body h6, fun hc' => JNewLSH.n11d hs hsafe body (J hc') h6⟩
 
-/-- **Every member of `CallTreeHU` under `%done` meets `DoneOK`**: the text
-of `callTreeH_done` with the copies for `KindU`. -/
+/-- **Every member of `CallTreeHU` under `%done` meets `DoneOK`**, by the
+model lemmas at `lcModMH` (`done_of_lokSFMd`, `four_doneBMd`, `three_doneBMd`,
+`five_doneBMd`). -/
 theorem callTreeHU_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
     (h : CallTreeHU lib env N P x f nm) :
     ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
