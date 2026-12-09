@@ -156,7 +156,7 @@ RULES = [
 ]
 EXPECT = {
     'Res': {'modelS': 0, 'model': 39, 'modelM': 0, 'bare': 9, 'callnone': 2, 'monorfl': 0, 'n2none': 1, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
-    'Leaf': {'modelS': 1, 'model': 11, 'modelM': 0, 'bare': 6, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 3},
+    'Leaf': {'modelS': 0, 'model': 13, 'modelM': 0, 'bare': 5, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 3},
     'Cons': {'modelS': 0, 'model': 3, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
     'Five': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 4, 'callnone': 1, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 4, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 2},
     'Ten': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},

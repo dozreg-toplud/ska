@@ -211,19 +211,33 @@ gen('CompRunRRes.lean',
     {'resfor': 3, 'runsimp': 1}, RESR)
 
 # --- %3, %4, %7 -------------------------------------------------------------
-N7 = [('(hq : CompRunAtR (runLC env (some p)) ctx q goal region g)',
-       '{Xq : GenRest → Noun → Noun → Prop}\n    (hq : CompRunAtX (runLCM env true (some p)) ctx Xq q goal region g)\n'
-       '    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))'),
-      ('hq x mono (C (A 0) p.toNoun) hx', 'hq x mono (C (A 0) p.toNoun) hx (hXq x mono sup hX)')]
 # `%3`, `%4` are ONE instance each of `linkT_three`, `linkT_four` (`CompRunStLeaf.lean`); the copy swaps
 # the bridges for the `CompRunAtX` ones (`crx_of_linkM`, `linkM_of_crx`)
 LEAFX = [('crR_of_linkM <| linkT_', 'crx_of_linkM <| linkT_'), ('linkM_of_crR (hp goal g hi)', 'linkM_of_crx (hp goal g hi)')]
+# Track M19: `%7` is ONE instance of `linkT_seven` (`CompRunStSeven.lean`, the case stated once against any
+# two models in `CM`), as are its copies (`CompRunRNLeaf`, `CompRunHintLeaf` through `comp_run_n7T`,
+# `CompRunTClass`, `CompRunTNClass`, `CompRunTGClass`, `CompRunTNGClass`); the copy of `comp_run_n7C` is gone.
+SEVENR = """
+/-- **The case `%7` of `+run` against `runLCM`**: `q` with the goal and `sup`
+set to `p` (the Hoon's `$(nomm q.nomm, sup `p.nomm)`), then `p` with the
+goal that `q` returns: the instance of `linkT_seven` (`CompRunStSeven.lean`, track M19). -/
+theorem comp_run_n7CR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF))
+    {Xq : GenRest → Noun → Noun → Prop}
+    (hq : CompRunAtX (runLCM env true (some p)) ctx Xq q goal region g)
+    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
+    (hp : ∀ nex g1, runLCM env true (some p) q goal region g = some (nex, g1) →
+      CompRunAtX (runLCM env true msup) ctx X p nex.goal region g1) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n7 p q) goal region g :=
+  crx_of_linkM <| linkT_seven yOkM_eq (runLCM env true msup) (runLCM env true (some p)) p q goal region g
+    (by simp only [runLCM]) (linkM_of_crx hq) hXq fun nex g1 e => linkM_of_crx (hp nex g1 e)
+"""
 gen('CompRunRLeaf.lean',
-    head(['lemmas.Compiler.CompRunRRes'],
-         '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunCall.lean`, `CompRunLeafL.lean`)'),
-    [('CompRunCall.lean', ['comp_run_n7C'], N7),
-     ('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
-    {'app': 1, 'intro': 1, 'linkR': 6, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:crR_of_linkM <| linkT_': 2, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 4, 'runsimp': 7})
+    head(['lemmas.Compiler.CompRunRRes', 'lemmas.Compiler.CompRunStSeven'],
+         '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunLeafL.lean`; `%7` the instance of\n'
+         '`linkT_seven`, `CompRunStSeven.lean`, track M19)'),
+    [('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
+    {'linkR': 4, 'pre:crR_of_linkM <| linkT_': 2, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 2, 'runsimp': 4}, SEVENR)
 
 # --- cons -------------------------------------------------------------------
 # the cons is ONE instance of `linkT_cons` (`CompRunStTen.lean`); the copy swaps the
