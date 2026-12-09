@@ -17,9 +17,8 @@ README Gaps 14 (b), track D.  The fields `split`, `into`, `mede`, `forl`,
 * `kus_loop` (the loop of `+into-need`, the potential: the need and the
   registers on the tack), `kus_intoNeed`, `kus_intoSure`.
 * **`kus_loopL`** (mutual with `kus_forks`, `kus_bonds`), **`kus_into`**.
-* `RB`: `kus_crashNeed`, `kus_medeLoop`, `kus_sureRequireLook`,
-  `kus_walkLazy` (by `walkLazy_inv`), **`kus_mede`**, **`kus_forl`**,
-  **`kus_doneBlocks`**.
+* `RB`: `kus_sureRequireLook`, **`kus_mede`**, **`kus_forl`**,
+  **`kus_doneBlocks`**: projections of the order (`rb_ofUp`, track M41).
 -/
 
 set_option linter.unusedSectionVars false
@@ -374,58 +373,24 @@ theorem kus_into : ∀ (nex : NextL S) (axe : Nat),
   obtain ⟨d, r⟩ := p
   exact ku_pure fun z => Nat.le_refl _
 
-/-! ## Steps that grow `re` and `bo` -/
+/-! ## Steps that grow `re` and `bo`
 
-theorem kus_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : RB (Map := Map) (crashNeed o atom ned) := by
-  cases atom with
-  | inr p => simp only [crashNeed]; exact rb_addOps _ _
-  | inl n => simp only [crashNeed]; exact rb_bind rb_re fun r => rb_addOps _ _
+Clauses `re` and `bo` of the order (`UpM`, `GenUp.lean`, track M41): the projections `rb_ofUp` of the helpers' walks
+at `UpM` and of `+forl`'s spec (`up_forl`), where each had its own walk at `RB` (`kus_crashNeed`, `kus_medeLoop`,
+`kus_walkLazy`, deleted with them). -/
 
-theorem kus_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), RB (Map := Map) (medeLoop o som ned)
-  | _, Need.none => by simp only [medeLoop]; exact rb_pure ()
-  | som, Need.this r => by simp only [medeLoop]; exact rb_addOps _ _
-  | Noun.atom n, Need.pair p q => by simp only [medeLoop]; exact kus_crashNeed _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    simp only [medeLoop]; exact rb_bind (kus_medeLoop o a p) fun _ => kus_medeLoop o b q
-  | Noun.atom n, Need.both r h t => by simp only [medeLoop]; exact kus_crashNeed _ _ _
-  | Noun.cell a b, Need.both r h t => by
-    simp only [medeLoop]
-    exact rb_bind (rb_addOps _ _) fun _ => rb_bind (kus_medeLoop o a h) fun _ => kus_medeLoop o b t
-
-theorem kus_sureRequireLook (sur : Sure S) : RB (Map := Map) (sureRequireLook sur : CM Map Need) := by
-  intro g x g' h
-  obtain ⟨k, e⟩ := (sureRequireLook_spec h).gen
-  have hl := (sureRequireLook_spec h).le
-  subst e
-  exact ⟨hl, Nat.le_refl _⟩
-
-/-- **A walk whose gate grows `re` and `bo`.** -/
-theorem kus_walkLazy {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, RB (Map := Map) (f o s)) (o : Nat) (l : Lazy S) :
-    RB (Map := Map) (walkLazy f o l) := by
-  intro g x g' h
-  cases x
-  exact walkLazy_inv (W := fun a => g.re ≤ a.re ∧ g.bo ≤ a.bo)
-    (fun e _ a b ha hb => ⟨Nat.le_trans ha.1 (hf _ _ a () b hb).1, Nat.le_trans ha.2 (hf _ _ a () b hb).2⟩)
-    ⟨Nat.le_refl _, Nat.le_refl _⟩ h
+theorem kus_sureRequireLook (sur : Sure S) : RB (Map := Map) (sureRequireLook sur : CM Map Need) :=
+  rb_ofUp (up_sureRequireLook sur)
 
 /-- **`+mede` grows `re` and `bo`**: the field `mede` of `KUSteps`. -/
-theorem kus_mede (th : Jmp) (k : Noun) (laz : Lazy S) : RB (Map := Map) (medeL th k laz) := by
-  unfold medeL
-  refine rb_bind (rb_emit _) fun o => rb_bind rb_get fun g => ?_
-  refine rb_ite _ (rb_pure _) ?_
-  exact rb_bind (kus_walkLazy (fun o s => rb_bind (kus_sureRequireLook s) fun ned => kus_medeLoop o k ned) o laz)
-    fun _ => rb_pure _
+theorem kus_mede (th : Jmp) (k : Noun) (laz : Lazy S) : RB (Map := Map) (medeL th k laz) := rb_ofUp (up_medeL th k laz)
 
 /-- **`+forl` grows `re` and `bo`**: the field `forl` of `KUSteps`. -/
-theorem kus_forl (r o : Nat) : RB (Map := Map) (forl r o) := fun g _ _ e => by
-  obtain ⟨-, rfl⟩ := forl_eq e; exact ⟨Nat.le_add_right _ _, Nat.le_add_right _ _⟩
+theorem kus_forl (r o : Nat) : RB (Map := Map) (forl r o) := rb_ofUp (up_forl r o)
 
 /-- **The two `%done` blocks grow `re` and `bo`**: the field `doneBlocks` of
 `KUSteps`. -/
-theorem kus_doneBlocks : RB (Map := Map) (doneBlocks : CM Map (Nat × Nat)) := by
-  unfold doneBlocks
-  exact rb_bind rb_re fun _ => rb_bind rb_re fun _ => rb_bind (rb_emit _) fun _ =>
-    rb_bind (rb_emit _) fun _ => rb_pure _
+theorem kus_doneBlocks : RB (Map := Map) (doneBlocks : CM Map (Nat × Nat)) := rb_ofUp up_doneBlocks
 
 end Raw
 end SkaModel

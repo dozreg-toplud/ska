@@ -10,7 +10,7 @@ but the model succeeds at a proxy only when the block has a tag.  `LTag g
 laz`: every label of `laz` (forks and bonds to any depth) has a tag in `g`.
 
 Who writes `tags`: only `+set-tag` (and `+copy-tag` of `%6`), and both put,
-so no step loses a tag (`TagsUp`, carried by `KM`).  Who makes labels: only
+so no step loses a tag (the clause `tags` of the order `GUp`).  Who makes labels: only
 `+past` (in the plain class), which tags the block it emits right away
 (`past_tags`); `+split`, `+into`, `+from`, `+lazy-prune` and `+copy-lazy`
 take their labels from their inputs (`splitL_labs`, `intoL_labs`,
@@ -38,7 +38,7 @@ def GTag (g : Gen (TreapMap mugF)) : CGoalL CSet → Prop
   | CGoalL.next laz _ => LTag g laz
   | _ => True
 
-theorem ltag_up {g g' : Gen (TreapMap mugF)} {laz : Lazy CSet} (h : LTag g laz) (t : TagsUp g g') : LTag g' laz :=
+theorem ltag_up {g g' : Gen (TreapMap mugF)} {laz : Lazy CSet} (h : LTag g laz) (t : KeysUp g.tags g'.tags) : LTag g' laz :=
   fun o ho => t o (h o ho)
 
 theorem ltag_sub {g : Gen (TreapMap mugF)} {laz laz' : Lazy CSet} (h : LTag g laz)
@@ -46,9 +46,6 @@ theorem ltag_sub {g : Gen (TreapMap mugF)} {laz laz' : Lazy CSet} (h : LTag g la
 
 theorem ltag_ofSure (g : Gen (TreapMap mugF)) (s : Sure CSet) : LTag g (Lazy.ofSure s) := by
   intro o ho; simp [llabs_ofSure] at ho
-
-theorem km_tags {α : Type} {m : CM (TreapMap mugF) α} (hm : KM m) {g g' : Gen (TreapMap mugF)} {x : α}
-    (h : m g = some (x, g')) : TagsUp g g' := hm.tags g x g' h
 
 /-! ## The helpers -/
 
@@ -142,105 +139,105 @@ theorem copyL_labs {first : NextL CSet} {second : Lazy CSet} {g g' : Gen (TreapM
 
 /-! ## A run keeps every tag -/
 
-/-- One step of `km` with the helpers on lazy needs. -/
-macro "kmx_step" : tactic => `(tactic| first
-  | exact KM.pure' _ | exact KM.re' | exact KM.oo' | exact KM.get'
-  | exact KM.emit' _ | exact KM.addOps' _ _ | exact KM.setTag' _ _
-  | exact KM.fail | exact KM.liftO' _ | exact KM.proxy' _ _
-  | exact km_splitL _ | exact km_intoL _ _ | exact km_pastL _ _ _ _ | exact km_copyL _ _
-  | exact km_simpleNextL _ | exact km_kerf _ | exact km_medeL _ _ _ | exact km_collapseLazyAtomL _
-  | exact km_forl _ _ | exact km_doneBlocks | exact km_bombL _
-  | apply KM.bind' | apply KM.ite' | split | intro _)
+/-- One step of `gen_upx`: `gen_up` with the helpers on lazy needs. -/
+macro "gen_upx_step" : tactic => `(tactic| first
+  | exact UpM.pure' _ | exact UpM.re' | exact UpM.oo' | exact UpM.get'
+  | exact UpM.emit' _ | exact UpM.addOps' _ _ | exact UpM.setTag' _ _
+  | exact UpM.fail | exact UpM.liftO' _ | exact UpM.proxy' _ _
+  | exact up_splitL _ | exact up_intoL _ _ | exact up_pastL _ _ _ _ | exact up_copyL _ _
+  | exact up_simpleNextL _ | exact up_kerf _ | exact up_medeL _ _ _ | exact up_collapseLazyAtomL _
+  | exact up_forl _ _ | exact up_doneBlocks | exact up_bombL _
+  | apply UpM.bind' | apply UpM.ite' | split | intro _)
 
-macro "kmx" : tactic => `(tactic| repeat kmx_step)
+macro "gen_upx" : tactic => `(tactic| repeat gen_upx_step)
 
 /-- **Every run of the plain class keeps the counters growing, the mode and
 the tags.** -/
-theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (goal : CGoalL CSet)
-    (region : List Nat), KM (runLC env msup n goal region : CM (TreapMap mugF) (NextL CSet))
+theorem up_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (goal : CGoalL CSet)
+    (region : List Nat), UpM (runLC env msup n goal region : CM (TreapMap mugF) (NextL CSet))
   | Nomm.cons p q, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
-    have ihp := km_runLC env p h.1
-    have ihq := km_runLC env q h.2
+    have ihp := up_runLC env p h.1
+    have ihq := up_runLC env q h.2
     simp only [runLC, runLCG]
-    refine KM.bind' (by cases goal <;> kmx) fun goal' => ?_
+    refine UpM.bind' (by cases goal <;> gen_upx) fun goal' => ?_
     cases goal' with
     | pick z o =>
-      exact KM.bind' (KM.emit' _) fun _ => KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
-        KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
-    | done => exact KM.fail
+      exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
+        UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
+    | done => exact UpM.fail
     | next laz th =>
-      refine KM.bind' (km_splitL _) fun x => ?_
+      refine UpM.bind' (up_splitL _) fun x => ?_
       obtain ⟨hed, tel, o⟩ := x
-      exact KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
-        KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
+      exact UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
+        UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
   | Nomm.n0 ax, _, msup, goal, region => by
     simp only [runLC, runLCG]
-    refine KM.ite' _ (km_bombL _) (KM.bind' (km_simpleNextL _) fun nex => KM.ite' _ (KM.pure' _) ?_)
-    split <;> kmx
+    refine UpM.ite' _ (up_bombL _) (UpM.bind' (up_simpleNextL _) fun nex => UpM.ite' _ (UpM.pure' _) ?_)
+    split <;> gen_upx
   | Nomm.n1 k, _, msup, goal, region => by
     simp only [runLC, runLCG]
-    cases goal <;> kmx
+    cases goal <;> gen_upx
   | Nomm.n2 p q Option.none, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
-    have ihp := km_runLC env p h.1
-    have ihq := km_runLC env q h.2
+    have ihp := up_runLC env p h.1
+    have ihq := up_runLC env q h.2
     simp only [runLC, runLCG, callL, callPathL, callBlockL, callOp]
-    refine KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf _) fun x => ?_
+    refine UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf _) fun x => ?_
     obtain ⟨out, pro⟩ := x
-    exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-      KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
+    exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+      UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
   | Nomm.n3 p, h, msup, goal, region => by
     simp only [PlainOk] at h
-    have ih := km_runLC env p h
+    have ih := up_runLC env p h
     simp only [runLC, runLCG]
     cases goal with
     | next laz th =>
-      refine KM.ite' _ (ih _ _ _) (KM.bind' (km_collapseLazyAtomL _) fun a => ?_)
+      refine UpM.ite' _ (ih _ _ _) (UpM.bind' (up_collapseLazyAtomL _) fun a => ?_)
       rcases a with _ | ⟨r, o⟩
-      · exact KM.fail
-      · exact KM.bind' (km_forl _ _) fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => ih _ _ _
-    | pick z o => exact KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => ih _ _ _
+      · exact UpM.fail
+      · exact UpM.bind' (up_forl _ _) fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
+    | pick z o => exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
     | done =>
-      exact KM.bind' km_doneBlocks fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => ih _ _ _
+      exact UpM.bind' up_doneBlocks fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
   | Nomm.n4 p, h, msup, goal, region => by
     simp only [PlainOk] at h
-    have ih := km_runLC env p h
+    have ih := up_runLC env p h
     simp only [runLC, runLCG]
     cases goal with
     | next laz th =>
-      refine KM.bind' (km_collapseLazyAtomL _) fun a => KM.bind' (by cases a <;> kmx) fun _ => ?_
-      exact KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => ih _ _ _
-    | pick z o => exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => ih _ _ _
-    | done => exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => ih _ _ _
+      refine UpM.bind' (up_collapseLazyAtomL _) fun a => UpM.bind' (by cases a <;> gen_upx) fun _ => ?_
+      exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
+    | pick z o => exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
+    | done => exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
   | Nomm.n5 p q, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
-    have ihp := km_runLC env p h.1
-    have ihq := km_runLC env q h.2
+    have ihp := up_runLC env p h.1
+    have ihq := up_runLC env q h.2
     simp only [runLC, runLCG]
-    refine KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' ?_ fun _ =>
-      KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
+    refine UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' ?_ fun _ =>
+      UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
     cases goal with
-    | pick z o => exact KM.emit' _
-    | done => exact KM.bind' km_doneBlocks fun _ => KM.emit' _
+    | pick z o => exact UpM.emit' _
+    | done => exact UpM.bind' up_doneBlocks fun _ => UpM.emit' _
     | next laz th =>
-      refine KM.bind' (km_collapseLazyAtomL _) fun a => ?_
+      refine UpM.bind' (up_collapseLazyAtomL _) fun a => ?_
       rcases a with _ | ⟨r, o⟩
-      · exact KM.ite' _ (KM.emit' _) KM.fail
-      · exact KM.bind' (km_forl _ _) fun _ => KM.emit' _
+      · exact UpM.ite' _ (UpM.emit' _) UpM.fail
+      · exact UpM.bind' (up_forl _ _) fun _ => UpM.emit' _
   | Nomm.n7 p q, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
     simp only [runLC, runLCG]
-    exact KM.bind' (km_runLC env q h.2 _ _ _) fun _ => km_runLC env p h.1 _ _ _
+    exact UpM.bind' (up_runLC env q h.2 _ _ _) fun _ => up_runLC env p h.1 _ _ _
   | Nomm.n10 a v q, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
-    have ihv := km_runLC env v h.1.2
-    have ihq := km_runLC env q h.2
+    have ihv := up_runLC env v h.1.2
+    have ihq := up_runLC env q h.2
     simp only [runLC, runLCG]
-    refine KM.bind' (km_simpleNextL _) fun nx => KM.bind' (km_intoL _ _) fun x => ?_
+    refine UpM.bind' (up_simpleNextL _) fun nx => UpM.bind' (up_intoL _ _) fun x => ?_
     obtain ⟨don, rec, o⟩ := x
-    exact KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihv _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
-      KM.bind' (ihq _ _ _) fun _ => km_copyL _ _
+    exact UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihv _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
+      UpM.bind' (ihq _ _ _) fun _ => up_copyL _ _
   | Nomm.n2 _ _ (some _), h, _, _, _ => by simp [PlainOk] at h
   | Nomm.n6 _ _ _, h, _, _, _ => by simp [PlainOk] at h
   | Nomm.n11s _ _ _, h, _, _, _ => by simp [PlainOk] at h
@@ -271,13 +268,13 @@ theorem tail_tags {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : Li
   have R2 := rq _ _ _ _ hq e1
   have T2 := tq _ _ _ _ hq tgq e1
   have P := tail_pgoal hq hp R2 e2
-  have u1 := km_tags (km_runLC env q hql _ _ _) e1
-  have u2 := km_tags (km_pastL _ _ _ _) e2
+  have u1 := ((up_runLC env q hql _ _ _).up _ _ _ e1).tags
+  have u2 := ((up_pastL _ _ _ _).up _ _ _ e2).tags
   have T2' := past_tags R2.2.2.1.2.1 T2 e2
   have R1 := rp _ _ _ _ P.1 e3
   have T1 := tp _ _ _ _ P.1 (ltag_up tgp (u1.trans u2)) e3
-  have u3 := km_tags (km_runLC env p hpl _ _ _) e3
-  have u4 := km_tags (km_copyL _ _) e4
+  have u3 := ((up_runLC env p hpl _ _ _).up _ _ _ e3).tags
+  have u4 := ((up_copyL _ _).up _ _ _ e4).tags
   obtain ⟨-, nd⟩ := tail_copyH hq hp ap R2 e2 R1
   obtain ⟨l4, b4, ⟨i4, d4, -⟩, -⟩ := R1
   have L := copyL_labs i4 (linv_mono P.2.2.2.2.1 l4 b4) nd e4
@@ -330,7 +327,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
         obtain ⟨o, g6, h6, e1⟩ := bind_some e1
         simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e1
         obtain ⟨rfl, rfl⟩ := e1
-        obtain ⟨l6, b6, d6⟩ := km_drop (KM.emit' _) h6 hd
+        obtain ⟨l6, b6, d6⟩ := UpM.off (UpM.emit' _) h6 hd
         simp only at l6
         exact ⟨ginv_reg _ (by omega) d6, ltag_ofSure _ _⟩
       | pick z o =>
@@ -343,7 +340,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     cases goal' with
     | pick z o =>
       obtain ⟨o', g2, e2, e⟩ := bind_some e
-      obtain ⟨l2, b2, d2⟩ := km_drop (KM.emit' _) e2 gi.1
+      obtain ⟨l2, b2, d2⟩ := UpM.off (UpM.emit' _) e2 gi.1
       obtain ⟨n2, g3, e3, e⟩ := bind_some e
       obtain ⟨n2', g4, e4, e⟩ := bind_some e
       obtain ⟨n1, g5, e5, e6⟩ := bind_some e
@@ -358,9 +355,9 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       obtain ⟨n1, g6, e6, e7⟩ := bind_some e
       obtain ⟨l2, b2, d2, ih, it, nd, -⟩ := splitL_inv gi e2
       obtain ⟨sh, st⟩ := splitL_labs gi e2
-      have u2 := km_tags (km_splitL _) e2
+      have u2 := ((up_splitL _).up _ _ _ e2).tags
       obtain ⟨r3, b3, d3, i3, j3, rg3⟩ := pastL_inv ih (jmpIn_jmp0 _ _) e3
-      have u3 := km_tags (km_pastL _ _ _ _) e3
+      have u3 := ((up_pastL _ _ _ _).up _ _ _ e3).tags
       have hq : GInv g3 (CGoalL.next tel nexh.th) := ⟨linv_mono it (by omega) b3, d3.trans d2, j3⟩
       exact tail_tags h'.1 h'.2 tq tp hq i3 (by rw [rg3]; exact nd)
         (ltag_up (ltag_sub (ltag_up gt u2) st) u3)
@@ -420,9 +417,9 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have hd := ginv_drop hi
     obtain ⟨nex0, g1, out, pro, g2, o, g3, nexF, g4, nexF', g5, nexS, g6, h1, h2, h3, h4, h5, h6, h7⟩ :=
       runLC_n2_none e
-    obtain ⟨l1, b1, d1⟩ := km_drop (km_simpleNextL _) h1 hd
-    obtain ⟨l2, b2, d2⟩ := km_drop (km_kerf _) h2 d1
-    obtain ⟨l3, b3, d3⟩ := km_drop (KM.emit' _) h3 d2
+    obtain ⟨l1, b1, d1⟩ := UpM.off (up_simpleNextL _) h1 hd
+    obtain ⟨l2, b2, d2⟩ := UpM.off (up_kerf _) h2 d1
+    obtain ⟨l3, b3, d3⟩ := UpM.off (UpM.emit' _) h3 d2
     simp only at l3 b3
     exact tail_tags h'.1 h'.2 tq tp (ginv_reg_j (show g2.re + 1 < g3.re by omega) d3 (jmpIn_jmp0 _ _))
       (linv_reg (show g2.re < g3.re by omega)) (by simp [lregs_reg]) (ltag_ofSure _ _) (ltag_ofSure _ _) h4 h5 h6 h7
@@ -437,32 +434,32 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       split at e
       · exact ih _ _ _ _ hi ht e
       · obtain ⟨a, g1, e1, e⟩ := bind_some e
-        obtain ⟨l1, b1, d1⟩ := km_drop (km_collapseLazyAtomL _) e1 hd
+        obtain ⟨l1, b1, d1⟩ := UpM.off (up_collapseLazyAtomL _) e1 hd
         rcases a with _ | ⟨r, o⟩
         · cases e
         · obtain ⟨⟨z, o'⟩, g2, e2, e⟩ := bind_some e
-          obtain ⟨l2, b2, d2⟩ := km_drop (km_forl _ _) e2 d1
+          obtain ⟨l2, b2, d2⟩ := UpM.off (up_forl _ _) e2 d1
           obtain ⟨r', g3, e3, e⟩ := bind_some e
           obtain ⟨rfl, rfl⟩ := re_step e3
           obtain ⟨oc, g4, e4, e⟩ := bind_some e
-          obtain ⟨-, -, d4⟩ := km_drop (KM.emit' _) e4 d2
-          exact ih _ _ _ _ (ginv_reg oc (by have := (KM.emit' _).keep _ _ _ e4; simp at this; omega) d4)
+          obtain ⟨-, -, d4⟩ := UpM.off (UpM.emit' _) e4 d2
+          exact ih _ _ _ _ (ginv_reg oc (by have := ((UpM.emit' _).up _ _ _ e4).re; simp at this; omega) d4)
             (ltag_ofSure _ _) e
     | pick z o =>
       simp only [runLC, runLCG] at e
       obtain ⟨r, g1, e1, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e1
       obtain ⟨oc, g2, e2, e⟩ := bind_some e
-      obtain ⟨l2, -, d2⟩ := km_drop (KM.emit' _) e2 hd
+      obtain ⟨l2, -, d2⟩ := UpM.off (UpM.emit' _) e2 hd
       exact ih _ _ _ _ (ginv_reg oc (by simp at l2; omega) d2) (ltag_ofSure _ _) e
     | done =>
       simp only [runLC, runLCG] at e
       obtain ⟨⟨o0, o1⟩, g1, e1, e⟩ := bind_some e
-      obtain ⟨l1, b1, d1⟩ := km_drop km_doneBlocks e1 hd
+      obtain ⟨l1, b1, d1⟩ := UpM.off up_doneBlocks e1 hd
       obtain ⟨r, g2, e2, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e2
       obtain ⟨oc, g3, e3, e⟩ := bind_some e
-      obtain ⟨l3, -, d3⟩ := km_drop (KM.emit' _) e3 d1
+      obtain ⟨l3, -, d3⟩ := UpM.off (UpM.emit' _) e3 d1
       exact ih _ _ _ _ (ginv_reg oc (by simp at l3; omega) d3) (ltag_ofSure _ _) e
   | Nomm.n4 p, h, msup, region => by
     simp only [PlainOk] at h
@@ -477,7 +474,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       obtain ⟨arg, g2, e2, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e2
       obtain ⟨o, g3, e3, e⟩ := bind_some e
-      obtain ⟨l3, -, d3⟩ := km_drop (KM.emit' _) e3 hd
+      obtain ⟨l3, -, d3⟩ := UpM.off (UpM.emit' _) e3 hd
       exact ih _ _ _ _ (ginv_reg o (by simp at l3 ⊢; omega) d3) (ltag_ofSure _ _) e
     | pick z o =>
       simp only [runLC, runLCG] at e
@@ -486,12 +483,12 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       obtain ⟨arg, g2, e2, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e2
       obtain ⟨o', g3, e3, e⟩ := bind_some e
-      obtain ⟨l3, -, d3⟩ := km_drop (KM.emit' _) e3 hd
+      obtain ⟨l3, -, d3⟩ := UpM.off (UpM.emit' _) e3 hd
       exact ih _ _ _ _ (ginv_reg o' (by simp at l3 ⊢; omega) d3) (ltag_ofSure _ _) e
     | next laz th =>
       simp only [runLC, runLCG] at e
       obtain ⟨a, g1, e1, e⟩ := bind_some e
-      obtain ⟨l1, b1, d1⟩ := km_drop (km_collapseLazyAtomL _) e1 hd
+      obtain ⟨l1, b1, d1⟩ := UpM.off (up_collapseLazyAtomL _) e1 hd
       obtain ⟨⟨pro, th'⟩, g2, e2, e⟩ := bind_some e
       have k2 : g2.drop = false := by
         rcases a with _ | x
@@ -507,7 +504,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       obtain ⟨arg, g3, e3, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e3
       obtain ⟨o, g4, e4, e⟩ := bind_some e
-      obtain ⟨l4, -, d4⟩ := km_drop (KM.emit' _) e4 k2
+      obtain ⟨l4, -, d4⟩ := UpM.off (UpM.emit' _) e4 k2
       exact ih _ _ _ _ (ginv_reg o (by simp at l4; omega) d4) (ltag_ofSure _ _) e
   | Nomm.n5 p q, h, msup, region => by
     have h' := h
@@ -518,7 +515,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have hd := ginv_drop hi
     rw [cr5_modelL] at e
     obtain ⟨o, g1, e1, e⟩ := bind_some e
-    obtain ⟨l1, b1, d1⟩ := km_drop (km_cr5BrML _ _ _) e1 hd
+    obtain ⟨l1, b1, d1⟩ := UpM.off (up_cr5BrML _ _ _) e1 hd
     simp only at l1
     obtain ⟨n2, g2, e2, e⟩ := bind_some e
     obtain ⟨n2', g3, e3, e⟩ := bind_some e
@@ -552,9 +549,9 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     obtain ⟨sl, sb, si, ss⟩ := S
     obtain ⟨l2, b2, d2, id, ir, nd, -⟩ := intoL_inv h'.1.1 si e2
     obtain ⟨sd, sr⟩ := intoL_labs si e2
-    have u2 := km_tags (km_intoL _ _) e2
+    have u2 := ((up_intoL _ _).up _ _ _ e2).tags
     obtain ⟨r3, b3, d3, i3, j3, rg3⟩ := pastL_inv ir (jmpIn_jmp0 _ _) e3
-    have u3 := km_tags (km_pastL _ _ _ _) e3
+    have u3 := ((up_pastL _ _ _ _).up _ _ _ e3).tags
     have hq : GInv g3 (CGoalL.next don nexR.th) := ⟨linv_mono id (by omega) b3, d3.trans d2, j3⟩
     have nd' : (lregs nexR.laz ++ lregs don).Nodup := by
       rw [rg3, List.nodup_append]

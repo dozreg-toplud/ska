@@ -7,7 +7,7 @@ README Gaps 19.  The call `crDCall` under `mono` `|` (`comp_run_n2_call`)
 took the runs of `p` and `q` as hypotheses (`hpq`).  Here they come from
 `PartL` of `p` and `q`, as for the dropped call (`comp_run_n2_drop`):
 
-* `km_crdBlockM`: the blocks of step `7` keep the counters' order, `drop`
+* `up_crdBlockM`: the blocks of step `7` keep the counters' order, `drop`
   and the tags (`emit`, `+simple-next`, `+kerf`).
 * `linv_need`: the goal `[%next (lazy-from-need sub-ned) _]` of `p` meets
   `LInv` when the registers of `sub-ned` are distinct and below the counter
@@ -29,16 +29,16 @@ set_option linter.unusedSimpArgs false
 variable {ctx : Noun}
 
 /-- **The blocks of step `7`** keep the counters' order, `drop` and the tags. -/
-theorem km_crdBlockM (b : Bell) (subV : List Nat) (goal : CGoalL CSet) :
-    KM (crdBlockM b subV goal : CM (TreapMap mugF) Nat) := by
+theorem up_crdBlockM (b : Bell) (subV : List Nat) (goal : CGoalL CSet) :
+    UpM (crdBlockM b subV goal : CM (TreapMap mugF) Nat) := by
   cases goal with
-  | done => exact KM.emit' _
+  | done => exact UpM.emit' _
   | next laz th =>
-    exact KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf nex) fun r => by
-      obtain ⟨out, pro⟩ := r; exact KM.emit' _
+    exact UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf nex) fun r => by
+      obtain ⟨out, pro⟩ := r; exact UpM.emit' _
   | pick z o =>
-    exact KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf nex) fun r => by
-      obtain ⟨out, pro⟩ := r; exact KM.emit' _
+    exact UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf nex) fun r => by
+      obtain ⟨out, pro⟩ := r; exact UpM.emit' _
 
 /-- **The goal of a need with fresh registers**: `[[ned ~] ~ ~]` meets `LInv`
 when the registers of `ned` are distinct and below the counter. -/
@@ -59,7 +59,7 @@ theorem crd_goals {nb : NeedOrd} {b : Bell} {goal : CGoalL CSet} {g g1 g2 : Gen 
   obtain ⟨⟨k, hk⟩, hre, hdist, hmem⟩ := needOrdAllocRegs_spec nb g g1 subNed e
   have hd0 : g.drop = false := ginv_drop hinv
   subst hk
-  obtain ⟨l2, b2, d2⟩ := km_drop (km_crdBlockM _ _ _) eb hd0
+  obtain ⟨l2, b2, d2⟩ := UpM.off (up_crdBlockM _ _ _) eb hd0
   refine ⟨ginv_bunt_j d2 (jmpIn_jmp0 _ _), linv_need (fun r hr => ?_) hdist, by simp at l2 hre ⊢; omega,
     by simpa using b2, fun r hr => (hmem r hr).1⟩
   have := (hmem r hr).2

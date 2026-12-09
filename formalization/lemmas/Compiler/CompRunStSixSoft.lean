@@ -38,9 +38,9 @@ variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → 
 
 theorem boUpS_kernGS (r o oLaz : Nat) (sur : Sure CSet) : BoUpS (kernGS r o oLaz sur) := by
   unfold kernGS
-  have h1 := boUp_sureRequireLook sur
+  have h1 := up_sureRequireLook (Map := TreapMap mugF) sur
   bo_up
-  all_goals first | exact boUp_kernLoop _ _ _ | skip
+  all_goals first | exact up_kernLoop _ _ _ | skip
 
 /-- `kernS` takes the counter as its register and moves the counter past it (`kern_reg` at a soft
 map). -/

@@ -48,24 +48,6 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **The state of `+run` with `soft.gen`.** -/
-structure GenSf (Map : Type → Type) where
-  g : Gen Map
-  soft : Map SoftCall
-
-/-- The arms of `+comp` that read or write `soft.gen` thread `GenSf`. -/
-abbrev CMS (Map : Type → Type) := StateT (GenSf Map) Option
-
-/-- A step of `CM` on the `Gen` part, `soft.gen` kept. -/
-def liftS {α : Type} (m : CM Map α) : CMS Map α := fun s =>
-  (m s.g).map fun p => (p.1, ⟨p.2, s.soft⟩)
-
-/-- `(~(has by soft.gen) o)`. -/
-def GenSf.isSoft (s : GenSf Map) (o : Nat) : Bool := (HoonMap.get s.soft o).isSome
-
-/-- A step that reads the test `~(has by soft.gen)` of the current state. -/
-def withSoft {α : Type} (k : (Nat → Bool) → CMS Map α) : CMS Map α := fun s => k s.isSoft s
-
 /-- `+soft-new` (line 5203): the entry `[kin b rin ned sur o o o pro out aux ~]` at `o` (`aux` is
 `~` for a call, `[epil body]` for a deferred `%mean`). -/
 def softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
@@ -83,39 +65,6 @@ def softBond (nex : NextL S) (region : List Nat) : CMS Map (NextL S) := do
   fun s => (HoonMap.get s.soft call).map fun c =>
     (⟨mk Sure.bunt [] [(o, ofSure nex.laz.sure)], jmp0 h⟩,
      ⟨s.g, HoonMap.put (HoonMap.del s.soft call) o { c with head := h, last := l }⟩)
-
-/-- `head:(~(got by soft.gen) o)` (`+crash-need`, line 5989): the head block of the entry at `o`
-(`+got:by` crashes on a missing entry). -/
-def softHead (o : Nat) : CMS Map Nat := fun s => (HoonMap.get s.soft o).map fun c => (c.head, s)
-
-/-- `+soft-ask` (line 5227): `[src ned]` in front of `req` of the entry at `o`, unless dropping
-(`+jab:by` crashes on a missing entry). -/
-def softAsk (o src : Nat) (ned : Need) : CMS Map Unit := fun s =>
-  if s.g.drop then some ((), s) else
-  (HoonMap.get s.soft o).map fun c => ((), ⟨s.g, HoonMap.put s.soft o { c with req := (src, ned) :: c.req }⟩)
-
-mutual
-/-- `+walk-lazy` in `CMS`. -/
-def walkLazyS (f : Nat → Sure S → CMS Map Unit) : Nat → Lazy S → CMS Map Unit
-  | o, mk s fk bd => do
-    f o s
-    if fk.isEmpty && bd.isEmpty then pure () else do
-    walkForksS f fk
-    walkBondsS f bd
-
-def walkForksS (f : Nat → Sure S → CMS Map Unit) : List ((Nat × Lazy S) × (Nat × Lazy S)) → CMS Map Unit
-  | [] => pure ()
-  | ((oy, y), (on, n)) :: rest => do
-    walkLazyS f oy y
-    walkLazyS f on n
-    walkForksS f rest
-
-def walkBondsS (f : Nat → Sure S → CMS Map Unit) : List (Nat × Lazy S) → CMS Map Unit
-  | [] => pure ()
-  | (o, l) :: rest => do
-    walkLazyS f o l
-    walkBondsS f rest
-end
 
 /-- **`+kern`** (line 5070), with `+soft-ask` in a soft block. -/
 def kernS (o : Nat) (laz : Lazy S) : CMS Map Nat := do

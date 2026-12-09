@@ -326,7 +326,7 @@ theorem collapseSpecL : CollapseSpecL S Map := by
     | next _ _ _ _ hk => exact hk (Or.inr (lazK_ofSure.mpr ⟨rfl, rfl⟩))
   have hl2 := liveK_walkR (R0 := r) (P := fun k => colOpsAt r k (v0 :: vs)) W.blocks (fun x hx => W.cond_lt hx)
     Preg (fun k x hx => by
-      obtain ⟨v, hv, hp, rfl⟩ := colOpsAt_reads hx
+      obtain ⟨v, hv, -, hp, rfl⟩ := colOpsAt_reads hx
       rcases W.src hv hp with e | ⟨-, -, e⟩
       · rw [e]; exact unproxy_none W1.rkey
       · exact e) hyr hl

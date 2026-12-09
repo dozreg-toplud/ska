@@ -5,12 +5,9 @@ import lemmas.Ska.ForkSpec
 /-!
 # What `+fork` keeps
 
-`KM` of `+fork` (`km_forkL`; with `km_forkSure` and the loops, instances
-`km_forkSteps` of the one walk of `+fork`'s loops, `Ska/ForkWalk.lean`, track
-M12): the counters grow, the mode stays, every tag stays.  `+copy-tag` puts a tag under each new kid label; `TagsUp` only asks
-that a block with a tag keep one, and `put` never removes a key, so no
-freshness fact about the tags is needed (`km_copyTag`).  `+insert-hop`
-writes only `blocks` (`km_insertHop`).
+The order `UpM` (`Ska/GenUp.lean`) of `+fork` and of `+fork-sure` is the one walk of `+fork`'s
+loops (`up_forkL`, `up_forkSure`, `up_forkSteps` there); its loops are instances here
+(`up_forkLoop`, `up_forkForks`, `up_forkBonds`).  Track M46: these were the calculus `KM`.
 
 What the loop returns (`fkl_spec`, from the one spec of the loop
 `Comp.forkLoop_spec`, `Ska/ForkSpec.lean`, track M18): the registers of the
@@ -28,84 +25,23 @@ open Nock Pill Hoon SkaModel SkaModel.Comp Lazy
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 
-/-! ## `KM` -/
+/-! ## The loops of `+fork` go up the order -/
 
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-theorem tagsUp_foldl_put (region : List Nat) : ∀ (tos : List Nat) (m : Map (List Nat)) (o : Nat),
-    (HoonMap.get m o).isSome = true →
-      (HoonMap.get (tos.foldl (fun m o => HoonMap.put m o region) m) o).isSome = true
-  | [], _, _, h => h
-  | t :: ts, m, o, h => tagsUp_foldl_put region ts _ o (by
-      simp only [HoonMap.get_put]
-      split
-      · rfl
-      · exact h)
-
-/-- **`+copy-tag` keeps every tag**: it only puts. -/
-theorem km_copyTag (frm : Nat) (tos : List Nat) : KM (copyTag frm tos : CM Map Unit) := by
-  constructor
-  · intro g x g' h
-    unfold copyTag at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-  · intro g x g' h
-    unfold copyTag at h
-    split at h
-    · cases h; exact TagsUp.refl _
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e
-      exact fun o ho => tagsUp_foldl_put _ tos _ o ho
-
-/-- **`+insert-hop` writes only `blocks`.** -/
-theorem km_insertHop (a o1 o2 : Nat) : KM (insertHop a o1 o2 : CM Map Unit) :=
-  KM.of_gen fun g x g' h => by
-    unfold insertHop at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-    · obtain ⟨b, _, h⟩ := Option.bind_eq_some_iff.mp h
-      split at h
-      · split at h
-        · cases h
-        · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-      · cases h
-
-/-- **`KM` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`, track M12). -/
-theorem km_forkSteps : ForkSteps (S := S) (Map := Map) (fun _ _ m => KM m) (fun _ => True) (fun _ => True) where
-  mono := fun h _ => h
-  pure := fun a => KM.pure' a
-  bind := fun hm hf => KM.bind' hm hf
-  ooF := fun hf => KM.bind' KM.oo' hf
-  fail := KM.fail
-  re := KM.re'
-  copyTag := fun _ _ => km_copyTag _ _
-  proxy := fun r o => KM.proxy' r o
-  join := fun _ _ => KM.emit' _
-  kid := fun _ _ _ => KM.emir' _ _
-  brz := fun _ _ _ => KM.emit' _
-  insertHop := fun _ _ _ => km_insertHop _ _ _
-  tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
-
-theorem km_forkSure (sur : Sure S) (o o0 o1 : Nat) : KM (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
-  fw_forkSure (E := fun _ => True) (km_forkSteps (S := S)).toNeedSteps sur trivial trivial trivial
-
 /-- **The loop of `+fork` keeps the counters growing, the mode and the tags.** -/
-theorem km_forkLoop (rc : Nat) : ∀ (laz : Lazy S) (o o0 o1 : Nat),
-    KM (forkLoop rc laz o o0 o1 : CM Map (Lazy S × Lazy S)) :=
-  fun laz o o0 o1 => fw_forkLoop km_forkSteps rc laz (fun _ => True) o o0 o1 trivial trivial (fun _ _ => trivial) trivial
+theorem up_forkLoop (rc : Nat) : ∀ (laz : Lazy S) (o o0 o1 : Nat),
+    UpM (forkLoop rc laz o o0 o1 : CM Map (Lazy S × Lazy S)) :=
+  fun laz o o0 o1 => fw_forkLoop up_forkSteps rc laz (fun _ => True) o o0 o1 trivial trivial (fun _ _ => trivial) trivial
 
-theorem km_forkForks (rc : Nat) : ∀ fk : List ((Nat × Lazy S) × (Nat × Lazy S)),
-    KM (forkForks rc fk : CM Map (List ((Nat × Lazy S) × (Nat × Lazy S)) × List ((Nat × Lazy S) × (Nat × Lazy S)))) :=
-  fun fk => fw_forkForks km_forkSteps rc fk (fun _ => True) (fun _ _ => trivial) fun _ _ => ⟨trivial, trivial⟩
+theorem up_forkForks (rc : Nat) : ∀ fk : List ((Nat × Lazy S) × (Nat × Lazy S)),
+    UpM (forkForks rc fk : CM Map (List ((Nat × Lazy S) × (Nat × Lazy S)) × List ((Nat × Lazy S) × (Nat × Lazy S)))) :=
+  fun fk => fw_forkForks up_forkSteps rc fk (fun _ => True) (fun _ _ => trivial) fun _ _ => ⟨trivial, trivial⟩
 
-theorem km_forkBonds (rc : Nat) : ∀ bd : List (Nat × Lazy S),
-    KM (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) :=
-  fun bd => fw_forkBonds km_forkSteps rc bd (fun _ => True) (fun _ _ => trivial) fun _ _ => trivial
-
-/-- **`+fork` keeps the counters growing, the mode and the tags.** -/
-theorem km_forkL (nex : NextL S) (rc : Nat) : KM (forkL nex rc : CM Map (NextL S × NextL S)) :=
-  fw_forkL (E := fun _ => True) km_forkSteps (fun _ _ => trivial) trivial
+theorem up_forkBonds (rc : Nat) : ∀ bd : List (Nat × Lazy S),
+    UpM (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) :=
+  fun bd => fw_forkBonds up_forkSteps rc bd (fun _ => True) (fun _ _ => trivial) fun _ _ => trivial
 
 end
 
@@ -231,8 +167,7 @@ theorem ginv_forkL {laz : Lazy CSet} {th : Jmp} {rc : Nat} {g g' : Gen (TreapMap
     GInv g' n0.goal ∧ GInv g' n1.goal := by
   have hl : LAll CrLok laz := lall_mono (fun _ h => h.1) hi.1.1
   obtain ⟨t0, t1, R, L, W0, W1⟩ := forkL_spec hl h
-  obtain ⟨-, -, kd⟩ := (km_forkL (Map := TreapMap mugF) (S := CSet) _ _).keep _ _ _ h
-  have hd : g'.drop = false := kd.trans (ginv_drop hi)
+  have hd : g'.drop = false := ((up_forkL (Map := TreapMap mugF) (S := CSet) _ _).up _ _ _ h).drop.trans (ginv_drop hi)
   refine ⟨⟨⟨lall_lnb W0 fun r hr => (R.2 r (List.mem_append_left _ hr)).2, R.left.1,
       lkeys_of_nodup _ L.left.1, fun o ho => (L.2 o (List.mem_append_left _ ho)).2⟩, hd, ?_⟩,
     ⟨⟨lall_lnb W1 fun r hr => (R.2 r (List.mem_append_right _ hr)).2, R.right.1,

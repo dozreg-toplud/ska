@@ -37,14 +37,6 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## `+sect` without new proxies -/
 
-theorem kc_jabBlock (o : Nat) (f : Blob → Option Blob) : KC (jabBlock o f : CM Map Unit) := by
-  constructor
-  intro g x g' h
-  unfold jabBlock at h
-  obtain ⟨b, _, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨b', _, e⟩ := Option.map_eq_some_iff.mp h
-  cases e; rfl
-
 /-- **The threading of `+sect` keeps `cond`** when the branches made no
 proxy: both `made` maps are empty. -/
 theorem sectThread_self {rid o0 o1 : Nat} {c : Map (Nat × List Nat)} {g g' : Gen Map} {u : Unit}

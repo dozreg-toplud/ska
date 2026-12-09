@@ -41,7 +41,7 @@ for `kerf_inv` and `CompRunDirectMonoP.lean` for `ResForR` only).  Moved here un
 
 **Track M23**: the file sits BELOW `CompRunFiveL.lean` (it imports only `CompRunStFiveL.lean`), so
 that the original `comp_run_n2L` is an instance of `linkT_ind` too.  Moved here unchanged from
-`CompRunSixS.lean`: `km_kernG`, `get_apply'`, `kern_reg` (what `kerfT_at` needs); `kerfT_res` proves
+`CompRunSixS.lean`: `up_kernG`, `get_apply'`, `kern_reg` (what `kerfT_at` needs); `kerfT_res` proves
 `KerfRes` with the proof of `kerf_inv` (`CompSixKerf.lean`, which sits above).  Track M28: `kerf_inv` is
 `kerfT_res` at its arguments, so the proof is here only. -/
 
@@ -111,11 +111,11 @@ theorem cr_blob_spy_hop (e p d t : Nat) : Blob.toNoun ⟨[], [Pole.spy e p d], T
 at `MT` (from `CompRunStSixT.lean`) -/
 
 /-- What `+kern` keeps (moved here from `CompRunSixS.lean` by track M23, with `get_apply'` and `kern_reg`). -/
-theorem km_kernG (r o oLaz : Nat) (sur : Sure CSet) : KM (kernG r o oLaz sur) := by
+theorem up_kernG (r o oLaz : Nat) (sur : Sure CSet) : UpM (kernG r o oLaz sur) := by
   unfold kernG
-  refine KM.bind' (km_sureRequireLook _) fun ned => KM.ite' _ (KM.pure' _) ?_
-  refine KM.bind' (KM.ite' _ (KM.pure' _) (KM.proxy' _ _)) fun src => KM.ite' _ KM.fail ?_
-  exact KM.bind' (km_kernLoop _ _ _) fun _ => KM.addOps' _ _
+  refine UpM.bind' (up_sureRequireLook _) fun ned => UpM.ite' _ (UpM.pure' _) ?_
+  refine UpM.bind' (UpM.ite' _ (UpM.pure' _) (UpM.proxy' _ _)) fun src => UpM.ite' _ UpM.fail ?_
+  exact UpM.bind' (up_kernLoop _ _ _) fun _ => UpM.addOps' _ _
 
 theorem get_apply' (g : Gen (TreapMap mugF)) : (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) g = some (g, g) := rfl
 
@@ -133,7 +133,7 @@ theorem kern_reg {o : Nat} {laz : Lazy CSet} {g g' : Gen (TreapMap mugF)} {r : N
     rw [pure_apply] at h2
     simp only [Option.some.injEq, Prod.mk.injEq] at h2
     obtain ⟨rfl, rfl⟩ := h2
-    have := ((km_walkLazy (fun o' s => km_kernG g.re o o' s) o laz).keep _ u _ h1).1
+    have := ((up_walkLazy (fun o' s => up_kernG g.re o o' s) o laz).up _ u _ h1).re
     exact ⟨rfl, by simp at this; omega⟩
 
 /-- **The link of `+kerf`** for a model `kf` on `M` (`comp_kerf_all` at `MT`, `comp_kerfS` at `MS`). -/
@@ -168,7 +168,7 @@ theorem kerfT_res : KerfRes MT kerf := by
   simp only [Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
   obtain ⟨er, lr⟩ := kern_reg h2
-  obtain ⟨-, kb, kd⟩ := (km_kern (Map := TreapMap mugF) (S := CSet) _ _).keep _ _ _ h2
+  obtain ⟨-, kb, -, kd⟩ := (up_kern (Map := TreapMap mugF) (S := CSet) _ _).up _ _ _ h2
   simp only [emitted_bo, emitted_re, emitted_drop] at er lr kb kd
   exact ⟨rfl, er ▸ Nat.le_refl _, er ▸ lr, by omega, kd⟩
 
@@ -483,7 +483,7 @@ theorem res_indM {M : RunSt} {spy : Bool} {kf : NextL CSet → M.M (Nat × Nat)}
   unfold indM at h
   obtain ⟨nex0, s1, e1, h⟩ := RunSt.bind_some h
   replace e1 := RunSt.lift_some e1
-  obtain ⟨l1, b1, d1⟩ := km_drop (km_simpleNextL _) e1 hd
+  obtain ⟨l1, b1, d1⟩ := UpM.off (up_simpleNextL _) e1 hd
   unfold indKfM at h
   obtain ⟨⟨out, pro⟩, s2, e2, h⟩ := RunSt.bind_some h
   obtain ⟨-, l2, l2', b2, d2'⟩ := hK _ _ _ _ _ e2

@@ -1,3 +1,4 @@
+import lemmas.Ska.Trip
 import lemmas.Ska.CompSixNextCond
 import lemmas.Ska.ForkWalk
 import lemmas.Ska.ArmWalk
@@ -24,68 +25,57 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- `m` keeps `tags`.  A structure, so that `intro` does not open it. -/
-structure KT {α : Type} (m : CM Map α) : Prop where
-  keep : ∀ g x g', m g = some (x, g') → g'.tags = g.tags
+omit [HoonMapKeys Map] in
+/-- `m` keeps `tags`: a relation instance of `Raw.Trip` (track M41; a structure before, so that `intro` does not
+open it, which `Trip` is), so its combinator laws are `Trip`'s. -/
+abbrev KT {α : Type} (m : CM Map α) : Prop :=
+  Raw.Trip id (fun _ => True) (fun g g' : Gen Map => g'.tags = g.tags) (fun _ => True) m (fun _ _ => True)
 
 namespace KT
 
-theorem pure' {α : Type} (a : α) : KT (pure a : CM Map α) := by
-  constructor; intro g x g' h; cases h; rfl
+omit [HoonMapKeys Map] in
+theorem keep {α : Type} {m : CM Map α} (h : KT m) : ∀ g x g', m g = some (x, g') → g'.tags = g.tags :=
+  Raw.Trip.rel h
+
+theorem pure' {α : Type} (a : α) : KT (pure a : CM Map α) := Raw.Trip.pure' (fun _ => rfl) fun _ _ => trivial
 
 theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KT m) (hf : ∀ a, KT (f a)) :
-    KT (m >>= f) := by
-  constructor
-  intro g x g' h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ((hf a).keep g1 x g' h2).trans (hm.keep g a g1 h1)
+    KT (m >>= f) := Raw.Trip.bind' (fun _ _ _ a b => b.trans a) hm hf
 
-theorem fail {α : Type} : KT (fun _ => Option.none : CM Map α) := by
-  constructor; intro g x g' h; cases h
+theorem fail {α : Type} : KT (fun _ => Option.none : CM Map α) := Raw.Trip.fail
 
 theorem crash {α : Type} : KT (crashM : CM Map α) := fail
 
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KT a) (hb : KT b) :
-    KT (if c then a else b) := by
-  split
-  · exact ha
-  · exact hb
+    KT (if c then a else b) := Raw.Trip.ite' c ha hb
 
-theorem re' : KT (re : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
-theorem oo' : KT (oo : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
-theorem freshId' : KT (freshId : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
-theorem get' : KT (get : CM Map (Gen Map)) := by constructor; intro g x g' h; cases h; rfl
+theorem re' : KT (re : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; rfl
+theorem oo' : KT (oo : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; rfl
+theorem freshId' : KT (freshId : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; rfl
+theorem get' : KT (get : CM Map (Gen Map)) := Raw.Trip.ofSame (fun _ => rfl) fun g x g' h => by cases h; rfl
 
-theorem emir' (o : Nat) (b : Blob) : KT (emir o b : CM Map Unit) := by
-  constructor; intro g x g' h; cases h; split <;> rfl
+theorem emir' (o : Nat) (b : Blob) : KT (emir o b : CM Map Unit) :=
+  Raw.Trip.ofRel fun g x g' h => by cases h; split <;> rfl
 
-theorem emit' (b : Blob) : KT (emit b : CM Map Nat) := by
-  constructor; intro g x g' h; rw [emit_apply] at h; cases h; rfl
+theorem emit' (b : Blob) : KT (emit b : CM Map Nat) :=
+  Raw.Trip.ofRel fun g x g' h => by rw [emit_apply] at h; cases h; rfl
 
-theorem addOps' (o : Nat) (ops : List Pole) : KT (addOps o ops : CM Map Unit) := by
-  constructor
-  intro g x g' h
-  unfold addOps at h
-  split at h
-  · cases h; rfl
-  · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
+theorem addOps' (o : Nat) (ops : List Pole) : KT (addOps o ops : CM Map Unit) :=
+  Raw.Trip.ofRel fun g x g' h => by
+    unfold addOps at h
+    split at h
+    · cases h; rfl
+    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
 
-theorem liftO' {α : Type} (x : Option α) : KT (liftO x : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
+theorem liftO' {α : Type} (x : Option α) : KT (liftO x : CM Map α) :=
+  Raw.Trip.ofSame (fun _ => rfl) fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
 
-theorem lift' {α : Type} (x : Option α) : KT ((fun g => x.map fun a => (a, g)) : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
+theorem lift' {α : Type} (x : Option α) : KT ((fun g => x.map fun a => (a, g)) : CM Map α) :=
+  Raw.Trip.ofSame (fun _ => rfl) fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
 
-/-- A fold of steps that keep `cond`. -/
+/-- A fold of steps that keep `tags`. -/
 theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KT acc → KT (f acc b)) :
-    ∀ (l : List β) (acc : CM Map α), KT acc → KT (l.foldl f acc)
-  | [], _, h => h
-  | b :: l, acc, h => foldl' f hf l (f acc b) (hf acc b h)
+    ∀ (l : List β) (acc : CM Map α), KT acc → KT (l.foldl f acc) := Raw.Trip.foldl' f hf
 
 end KT
 

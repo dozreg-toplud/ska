@@ -1935,6 +1935,54 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THREE CALCULI DELETED ONTO THE ORDER `GUp` (track M46, 2026-12-09 evening, Opus, M41 recs 1, 3, 4;
+  `reports-2026-12-09b/track-M46.md`; c10ae276).  `KM` (with `KMP`, `kmp_*`, `TagsUp`, the tactic `km`), `BoUp` and
+  `BoM` are DELETED: their 87 users read `UpM` / `GUp` (`km_`/`boUp_`/`bom_X` became `up_X`, conclusion the stronger
+  `UpM`; `up_monoTryLoop` generic in the map).  Changed statements: `ltag_up` takes `KeysUp g.tags g'.tags` (the
+  deleted `TagsUp` unfolded), `BoUpS.liftS` and `boUpS_softSteps` take `UpM m` (stronger, every caller had it); 746
+  same.  `KD` and `RB` stay as projections of the order (users in other tracks' files: `KD` 42, `RB` 117), their
+  atomic laws now `KD.ofUp` / `rb_ofUp`.  `KC.iff_trip`, `KC`'s laws from `Trip`'s.  The other keeps and carried
+  premises not converted (blocked by other tracks' files, no laws, or not shorter: `bind'` still proves transitivity).
+  At the merge with M45 `km_sectThread` / `km_sect` went (their users read `up_sect`).  `lemmas/` -297.
+- `+sect`'S SPEC GIVES THE SPLIT'S THREE BLOCKS EXACTLY AND A TOTALITY COMPANION (track M45, 2026-12-09 evening,
+  Opus, continues M26; `reports-2026-12-09b/track-M45.md`; 3784e23f).  Changed statements: only the spec's
+  (`SectThr.chain` gives the join's put with `thTns ths ++ bt.par` and each end's new hop); new `sectThread_total` (the
+  threading returns when both ends hop to one join that has a block).  Read off it: `k6s_sect` (445 -> 167; it needed
+  only the pointwise `blocks` clause, the exact puts matter only for sums over the map, `HoonMap` has no
+  extensionality), `sectThread_ret` (453 -> 124, one `Up.step`), `kurD_sectThread`, `sectThread_keys` (78 -> 11),
+  `km_sectThread`, `rg_sect`.  Census: 44 openers left, none a projection (the spec, M41's combinators, linking,
+  `CMSim`, `sect_ret` a totality).  At the merge `km_sectThread` took M41's form (`KM.ofUp (up_sectThread ..)`).
+  `lemmas/` -730; the helper's net from `22be7dfa` -1,216 (M26 -486).
+- THE MODEL VOCABULARY BY HAND; THREE MORE COPIES STATED ONCE (track M44, 2026-12-09 evening, Opus, M40 recs 1, 3;
+  `reports-2026-12-09b/track-M44.md`; 4ab0767b).  No kept statement changed.  The vocabulary of `runLCM env true` and
+  `runLCH env snd true` is one-line instances over the generic lemmas (`LOKSM.toF := LOKSR.toF (Md := lcModM env
+  true) H`) in `CompDirectMTailP` and `CompHintLOKS`; `CompDirectMLS`, `CompHintLS`, `CompHintLSDirect`, `lokh.py`,
+  `runinst.py` gone, `loksm.py` and `lokclosure.py` shrink; the direct-call instances need no text at the model.
+  Names that must stay per model: `rw` with a generic equation fails on the head `LCMod.run`, dot notation looks up the
+  head constant.  `alias_readAv`: the body of `alias_defFirst` and `alias_readsIn` once over `Av` and a cut `E`.
+  `finishLUX_prep` (the shared 150-line prefix of `optIn_`/`stIn_finishLUX`), `frameRun_n2` from `kdl_frame_callL`,
+  `n11dKept_done` the `.run` of `n11dKept_doneOK`.  Stopped: `RunOKN`/`RunOKNV`, M36's hypothesis swaps, the run
+  definitions that differ in `%2` (one run over the call law is a rewrite).  `lemmas/` -745, generators -415.
+- ONE FORM AND ONE ORDER FOR THE RELATION CALCULI, PILOTED (track M41, 2026-12-09 evening, Opus, M38 recs 1, 2;
+  `reports-2026-12-09b/track-M41.md`; f14871e7).  Changed statements: only the definitions `KD`, `KT`, `QM`
+  (`structure` -> `abbrev` of `Raw.Trip`'s relation instance); 547 theorem statements `same`.  `Ska/Trip.lean` (the
+  section `Trip` moved from `RawInvCAT`, names kept, plus `Trip.rel`, `ofRel`, `ofSame`, `foldl'`); `RB`, `KM` get one-line
+  equivalences (`rb_iff`, `KM.iff_trip`).  THE ORDER `GUp` (`Ska/GenUp.lean`): `re`, `bo`, `id` up, `drop` kept, the keys of
+  `blocks`, `tags`, `cond` kept (a census of the state writers finds no primitive that lowers them), with `UpM` its
+  calculus, 21 atomic laws and the four walk bundles; `up_forl`, `up_softBond` from the specs alone, `up_sect`,
+  `up_forkL` from the walks (the specs' conditions are real).  Of 48 relation calculi 6 are clauses of the order
+  (`BoUp`, `KM`, `KMP`, `KD`, `BoM`, `RB`), 10 are keeps, 32 neither.  `RB` 188 -> 31, `KM` 144 -> 30 (projections
+  `rb_ofUp`, `KM.ofUp`), `KD`, `BoUp` little.  Verdict: the form is uniformity (-19), the order breaks even at four
+  projections (+15) and pays where helpers were walked by hand.  `lemmas/` +88 (file headers).
+- `+collapse-lazy-atom`'S SPEC IN THE COND FAMILY; THE SOFT SPEC MEASURED (track M43, 2026-12-09 evening, Opus,
+  continues M39; `reports-2026-12-09b/track-M43.md`; 2fe047b3).  No statement changed (`collapseL_open` `same`).
+  `collapseL_open` (`CondFamCol`) read off `collapse_spec` (68 -> 53); its helpers `colSrc_spec`, `colOps_spec`,
+  `colGate_spec`, `colWalk_spec` and their last users' helpers `walkList_prepD`, `walkLazy_prepD` deleted (252 -> 53,
+  ratio 0.21, under the deslop bar of a third); no `CondFam*` opener of the helper is left.  The soft spec of
+  `collapseLazyAtomLS` (`ColWalkS`: the plain records plus the growth of `req`, `colReq`) is proved with no premise in
+  scratch (330 lines) but NOT landed: beside the plain spec it does not pay (def-first ratio 0.42 to 0.46); the
+  `DFNeu` tail of `dfGS_collapse` and the `kcs` run facts do not move.  `raw_collapse` cannot read blocks pointwise
+  (`XOK` has no extensionality law).  Helper net from `3ac3a931`: -254 (M33 +91, M39 -135, M43 -210).
 - THE HINT AND DIRECT TREES AT THE MODEL; `TInvA` OVER THE AVAILABILITY PREDICATE (track M40, 2026-12-09 evening, Opus,
   M36's leftovers; `reports-2026-12-09b/track-M40.md`; 581a0419).  The H copies were not needed: track C's
   constructors over any model (`XMd`) carry the hint inductions at `lcModMH env`, glued by the five-line `kindWU`;

@@ -13,7 +13,7 @@ it is: `Comp.ArgC` (`Ska/RunTotal.lean`: every jump argument and every source of
 is a field of every growth (`Comp.UpP.arg`): `+emit` of a block with `BlkN` (whose jumps pass
 registers below `re`, `blkN_hopP`), `+emir` (the kids of `+fork-need` pass its fresh registers),
 `+insert-hop`, `+proxy` of a register below `re` (`+fork`'s test register, the register of
-`+collapse-lazy-atom`), the thread of `+sect` (`sectFold_lt`: the accumulator holds old arguments,
+`+collapse-lazy-atom`), the thread of `+sect` (`SectThr.src`: the new arguments are old arguments,
 sources of `cond`, fresh registers; `branchesT` reads the sources at the snapshot `condBetween`).
 
 * `ArgC.argLt`, `argC_gen0`, `argLt_quiet`;

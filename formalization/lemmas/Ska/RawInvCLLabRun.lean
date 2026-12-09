@@ -177,9 +177,9 @@ def kdlFol (q : Nomm) (rq : CGoalL S → List Nat → CM Map (NextL S)) : CGoalL
   | goal, region => rq goal region
 
 theorem kdl_qm_needOrd (bNed : NeedOrd) : QM (Map := Map) (needOrdAllocRegs bNed) :=
-  ⟨fun g x g' h => by
+  Raw.Trip.ofRel fun g x g' h => by
     obtain ⟨⟨k, e⟩, -⟩ := needOrdAllocRegs_spec bNed g g' x h
-    subst e; exact quiet_reg g k⟩
+    subst e; exact quiet_reg g k
 
 /-- `kdlFol` keeps `HRL`. -/
 theorem kdl_hrl_fol (q : Nomm) {rq : CGoalL S → List Nat → CM Map (NextL S)} (hq : HRL (Map := Map) rq) :

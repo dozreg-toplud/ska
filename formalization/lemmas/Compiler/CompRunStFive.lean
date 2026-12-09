@@ -207,7 +207,7 @@ theorem linkM_fiveHead (M : RunSt) (hout : ∀ s x, M.pre s x → M.out s x = x)
     simp only [RunSt.lift_apply, Option.map_map]
     cases cr5BrML r_p r_q CGoalL.done (M.g s) <;> simp [M.g_up, M.out_up, hout s x hx]
 
-/-- **What the head keeps, at every goal** (track K41; it was `fiveHead_lift_res`): `km_cr5BrML` off
+/-- **What the head keeps, at every goal** (track K41; it was `fiveHead_lift_res`): `up_cr5BrML` off
 `%next`, under `%next` what `+collapse-lazy-atom` keeps (`ClaRes`), `+forl`, `+emit`. -/
 theorem res_fiveHeadM (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (goal : CGoalL CSet)
     (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaRes M cla laz th) :
@@ -232,8 +232,8 @@ theorem res_fiveHeadM (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)
         cases h
         rw [M.g_up, cf_emitG_re, cf_emitG_bo, cf_emitG_drop, forlG_re, forlG_bo, forlG_drop]
         exact ⟨by omega, by omega, d1⟩
-  | pick z o' => exact km_drop (km_cr5BrML _ _ _) (RunSt.lift_some h) hd
-  | done => exact km_drop (km_cr5BrML _ _ _) (RunSt.lift_some h) hd
+  | pick z o' => exact UpM.off (up_cr5BrML _ _ _) (RunSt.lift_some h) hd
+  | done => exact UpM.off (up_cr5BrML _ _ _) (RunSt.lift_some h) hd
 
 /-! ## The case of `runLCS2` -/
 

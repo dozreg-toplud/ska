@@ -113,10 +113,9 @@ theorem softBlock_keep {bl : Blob} {sof : Bool} {mk : Nat → CMS (TreapMap mugF
       rw [hs]
       exact hmk _ _ _ _ a2
     · exact congrArg GenSf.g (Prod.mk.inj (st_pure h)).2
-  obtain ⟨r, d⟩ := (boUp_emit _).keep _ _ _ f1
-  have bb := (boUp_emit _).le _ _ _ f1
+  have u := UpM.up (UpM.emit' _) _ _ _ f1
   rw [hg]
-  exact ⟨r, bb, d⟩
+  exact ⟨u.re, u.bo, u.drop⟩
 
 /-- **The block of a direct call with `+soft-new`** (the `callBlock` of `callLS`), on every goal:
 the counters do not go down and `drop` is kept. -/
@@ -147,13 +146,12 @@ theorem softCallBlock_keep {b : Bell} {rin : Option Noun} {subNed : Need} {sur :
     obtain ⟨nex0, sa, a1, h⟩ := st_bind h
     obtain ⟨ga, f1, rfl⟩ := liftS_some a1
     obtain ⟨⟨out, pro⟩, sb, a2, h⟩ := st_bind h
-    have k1 := (boUp_simpleNextL _).keep _ _ _ f1
-    have k1b := (boUp_simpleNextL _).le _ _ _ f1
+    have k1 := UpM.up (up_simpleNextL _) _ _ _ f1
     have k2 := (boUpS_kerfS _).keep _ _ _ a2
     have k2b := ((boUpS_kerfS _).le _ _ _ a2).bo
     have k3 := softBlock_keep (fun _ _ _ _ h => softNew_g h) h
-    exact ⟨Nat.le_trans k1.1 (Nat.le_trans k2.1 k3.1), Nat.le_trans k1b (Nat.le_trans k2b k3.2.1),
-      k3.2.2.trans (k2.2.trans k1.2)⟩
+    exact ⟨Nat.le_trans k1.re (Nat.le_trans k2.1 k3.1), Nat.le_trans k1.bo (Nat.le_trans k2b k3.2.1),
+      k3.2.2.trans (k2.2.trans k1.drop)⟩
   cases goal with
   | done => exact softBlock_keep (fun _ _ _ _ h => softNew_g h) h
   | pick z o => exact next _ h
@@ -170,13 +168,12 @@ theorem keyBlockS_keep {b : Bell} {k : Noun} {subV : List Nat} {goal : CGoalL CS
   obtain ⟨⟨out, pro⟩, sb, a2, h⟩ := st_bind h
   have h' : liftS (emit ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop (jmp0 out)⟩) sb = some (cb, s') := h
   obtain ⟨g3, f3, rfl⟩ := liftS_some h'
-  have k1 := (boUp_simpleNextL _).keep _ _ _ f1
-  have k1b := (boUp_simpleNextL _).le _ _ _ f1
+  have k1 := UpM.up (up_simpleNextL _) _ _ _ f1
   have k2 := (boUpS_kerfS _).keep _ _ _ a2
   have k2b := ((boUpS_kerfS _).le _ _ _ a2).bo
-  obtain ⟨r3, d3⟩ := (boUp_emit _).keep _ _ _ f3
-  have b3 := (boUp_emit _).le _ _ _ f3
-  exact ⟨Nat.le_trans k1.1 (Nat.le_trans k2.1 r3), Nat.le_trans k1b (Nat.le_trans k2b b3), d3.trans (k2.2.trans k1.2)⟩
+  have k3 := UpM.up (UpM.emit' _) _ _ _ f3
+  exact ⟨Nat.le_trans k1.re (Nat.le_trans k2.1 k3.re), Nat.le_trans k1.bo (Nat.le_trans k2b k3.bo),
+    k3.drop.trans (k2.2.trans k1.drop)⟩
 
 /-- **The need of the callee after the block** (`nex-arg`: `+soft-bond` when the block is soft,
 the need of the registers as it is otherwise), from a state where those registers are below the

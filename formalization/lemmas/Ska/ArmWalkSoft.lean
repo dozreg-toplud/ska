@@ -14,7 +14,7 @@ steps of `CMS` with those laws, whose lifted steps have a predicate `Q` with the
 `Q` have none (`BindSteps fun _ => P`).  Instances: `QuietOn (·.g)` over `QM` (`Ska/RawStSoft.lean`,
 `Ska/RawStFin.lean`), `KCS` over any step or `KC` (`Compiler/CompSccLoopSoftOk.lean`,
 `Compiler/CompSccLoopSoftFinGate.lean`, and the tree walks of `Ska/SoftWalkNodes.lean`, `Ska/MeanRunFin.lean`,
-`Ska/RunTotalSrc.lean`), `BKS` over `NC` (`Ska/BodyKeepRun.lean`), `BoUpS` over `BoUp` (`Ska/CollapseRun.lean`).
+`Ska/RunTotalSrc.lean`), `BKS` over `NC` (`Ska/BodyKeepRun.lean`), `BoUpS` over `UpM` (`Ska/CollapseRun.lean`).
 
 * `SoftSteps Q P`, `true_quietSteps`; `BindSteps.pure0`, `bind0`, `fail0`, `ite0` (the laws at no label).
 * `SoftStepsG A Q P`, `SoftSteps.toG` (`A := True`); at it `as_crashNeedS`, `as_medeLoopSG`, `as_sureNoneS`,

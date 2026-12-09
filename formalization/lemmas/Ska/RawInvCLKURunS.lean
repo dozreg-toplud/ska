@@ -396,20 +396,9 @@ theorem sarR_noneEq {l : Lazy S} (h : noneEquivalentL l = true) : sarR l = [] :=
 with no need (so with no register: the second half, for the narrowed `tail`), before any write. -/
 theorem collapseLazyAtomLS_none {nex : NextL S} {s s' : GenSf Map}
     (e : collapseLazyAtomLS (Map := Map) nex s = some (Option.none, s')) : s' = s ∧ sarR nex.laz = [] := by
-  unfold collapseLazyAtomLS at e
-  split at e
-  · simp at e
-  split at e
-  · rename_i hn
-    simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
-    exact ⟨e.2.symm, sarR_noneEq hn⟩
-  obtain ⟨ned, s1, e1, e⟩ := stateT_bind_some e
-  obtain ⟨⟨r, o⟩, s2, e2, e⟩ := stateT_bind_some e
-  obtain ⟨s3, s4, e3, e⟩ := stateT_bind_some e
-  split at e
-  · simp [pure, StateT.pure] at e
-  · obtain ⟨u, s5, e5, e⟩ := stateT_bind_some e
-    simp [pure, StateT.pure] at e
+  obtain ⟨-, ⟨hn, -, rfl⟩ | ⟨-, nedS, k, r, there, gH, h, -⟩⟩ := collapseLS_spec e
+  · exact ⟨rfl, sarR_noneEq hn⟩
+  · cases h
 
 theorem nc_sureRequireLook (s : Sure S) : NC (sureRequireLook s : CM Map Need) :=
   NC.ofQM (qm_sureRequireLook s) (tieGrow_sureRequireLook s) (simM_sureRequireLook s)

@@ -1,3 +1,5 @@
+import lemmas.Ska.Trip
+import lemmas.Ska.GenUp
 import lemmas.Ska.CompSixNextCond
 import lemmas.Ska.ForkWalk
 import lemmas.Ska.ArmWalk
@@ -8,7 +10,10 @@ import lemmas.Ska.ArmWalk
 `KD m`: the computation `m` of `+comp` leaves the flag `drop` as it found
 it: `run` on every nomm and goal (`kd_run`), `+fork-sure` and `+copy` over
 full lazy needs (`kd_forkSure`, `kd_copyL`).  Generated from `CompCond.lean`
-and `CompSixNextCond.lean` (`KC` with `drop` in place of `cond`).
+and `CompSixNextCond.lean` (`KC` with `drop` in place of `cond`).  `KD` is the
+clause `drop` of the order `GUp` (`GenUp.lean`); its laws are the order's.  It
+stays because files of other tracks use it (`CompHintSixRegS2`, `CompHintWShape`,
+`CompNaryTopDone`, `CondFamMono`, track M46).
 -/
 
 set_option linter.unusedSectionVars false
@@ -21,71 +26,49 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- `m` keeps `drop`.  A structure, so that `intro` does not open it. -/
-structure KD {α : Type} (m : CM Map α) : Prop where
-  keep : ∀ g x g', m g = some (x, g') → g'.drop = g.drop
+omit [HoonMapKeys Map] in
+/-- `m` keeps `drop`: a relation instance of `Raw.Trip` (track M41; a structure before, so that `intro` does not
+open it, which `Trip` is), so its combinator laws are `Trip`'s. -/
+abbrev KD {α : Type} (m : CM Map α) : Prop :=
+  Raw.Trip id (fun _ => True) (fun g g' : Gen Map => g'.drop = g.drop) (fun _ => True) m (fun _ _ => True)
 
 namespace KD
 
-theorem pure' {α : Type} (a : α) : KD (pure a : CM Map α) := by
-  constructor; intro g x g' h; cases h; rfl
+omit [HoonMapKeys Map] in
+theorem keep {α : Type} {m : CM Map α} (h : KD m) : ∀ g x g', m g = some (x, g') → g'.drop = g.drop :=
+  Raw.Trip.rel h
+
+theorem pure' {α : Type} (a : α) : KD (pure a : CM Map α) := Raw.Trip.pure' (fun _ => rfl) fun _ _ => trivial
 
 theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KD m) (hf : ∀ a, KD (f a)) :
-    KD (m >>= f) := by
-  constructor
-  intro g x g' h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ((hf a).keep g1 x g' h2).trans (hm.keep g a g1 h1)
+    KD (m >>= f) := Raw.Trip.bind' (fun _ _ _ a b => b.trans a) hm hf
 
-theorem fail {α : Type} : KD (fun _ => Option.none : CM Map α) := by
-  constructor; intro g x g' h; cases h
+theorem fail {α : Type} : KD (fun _ => Option.none : CM Map α) := Raw.Trip.fail
 
 theorem crash {α : Type} : KD (crashM : CM Map α) := fail
 
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KD a) (hb : KD b) :
-    KD (if c then a else b) := by
-  split
-  · exact ha
-  · exact hb
+    KD (if c then a else b) := Raw.Trip.ite' c ha hb
 
-theorem re' : KD (re : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
-theorem oo' : KD (oo : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
-theorem freshId' : KD (freshId : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
-theorem get' : KD (get : CM Map (Gen Map)) := by constructor; intro g x g' h; cases h; rfl
+omit [HoonMapKeys Map] in
+/-- **`KD` is the clause `drop` of the order** (`GUp`, `GenUp.lean`, track M41): its atomic laws are the order's
+(track M46), and so are its per-helper lemmas below. -/
+theorem ofUp {α : Type} {m : CM Map α} (h : UpM m) : KD m := Raw.Trip.monoK h fun _ _ u => u.drop
 
-theorem setTag' (o : Nat) (region : List Nat) : KD (setTag o region : CM Map Unit) := by
-  constructor; intro g x g' h; cases h; split <;> rfl
+theorem re' : KD (re : CM Map Nat) := ofUp UpM.re'
+theorem oo' : KD (oo : CM Map Nat) := ofUp UpM.oo'
+theorem freshId' : KD (freshId : CM Map Nat) := ofUp UpM.freshId'
+theorem get' : KD (get : CM Map (Gen Map)) := ofUp UpM.get'
+theorem setTag' (o : Nat) (region : List Nat) : KD (setTag o region : CM Map Unit) := ofUp (UpM.setTag' o region)
+theorem emir' (o : Nat) (b : Blob) : KD (emir o b : CM Map Unit) := ofUp (UpM.emir' o b)
+theorem emit' (b : Blob) : KD (emit b : CM Map Nat) := ofUp (UpM.emit' b)
+theorem addOps' (o : Nat) (ops : List Pole) : KD (addOps o ops : CM Map Unit) := ofUp (UpM.addOps' o ops)
+theorem liftO' {α : Type} (x : Option α) : KD (liftO x : CM Map α) := ofUp (UpM.liftO' x)
+theorem lift' {α : Type} (x : Option α) : KD ((fun g => x.map fun a => (a, g)) : CM Map α) := ofUp (UpM.liftO' x)
 
-theorem emir' (o : Nat) (b : Blob) : KD (emir o b : CM Map Unit) := by
-  constructor; intro g x g' h; cases h; split <;> rfl
-
-theorem emit' (b : Blob) : KD (emit b : CM Map Nat) := by
-  constructor; intro g x g' h; rw [emit_apply] at h; cases h; rfl
-
-theorem addOps' (o : Nat) (ops : List Pole) : KD (addOps o ops : CM Map Unit) := by
-  constructor
-  intro g x g' h
-  unfold addOps at h
-  split at h
-  · cases h; rfl
-  · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
-
-theorem liftO' {α : Type} (x : Option α) : KD (liftO x : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
-
-theorem lift' {α : Type} (x : Option α) : KD ((fun g => x.map fun a => (a, g)) : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
-
-/-- A fold of steps that keep `cond`. -/
+/-- A fold of steps that keep `drop`. -/
 theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KD acc → KD (f acc b)) :
-    ∀ (l : List β) (acc : CM Map α), KD acc → KD (l.foldl f acc)
-  | [], _, h => h
-  | b :: l, acc, h => foldl' f hf l (f acc b) (hf acc b h)
+    ∀ (l : List β) (acc : CM Map α), KD acc → KD (l.foldl f acc) := Raw.Trip.foldl' f hf
 
 end KD
 
@@ -115,23 +98,21 @@ theorem kd_quietSteps : QuietSteps (Map := Map) (fun _ _ m => KD m) where
   re := KD.re'
   addOps := fun ops _ => KD.addOps' _ ops
 
-theorem kd_splitSure (sur : Sure S) (o : Nat) : KD (splitSure sur o : CM Map (Sure S × Sure S)) :=
-  qs_splitSure (E := fun _ => True) kd_quietSteps sur trivial
+theorem kd_splitSure (sur : Sure S) (o : Nat) : KD (splitSure sur o : CM Map (Sure S × Sure S)) := KD.ofUp (up_splitSure sur o)
 
 theorem kd_intoSure (axe : Nat) (sur : Sure S) (o : Nat) : KD (intoSure axe sur o : CM Map (Sure S × Sure S)) :=
-  qs_intoSure (E := fun _ => True) kd_quietSteps axe sur trivial
+  KD.ofUp (up_intoSure axe sur o)
 
 theorem kd_copyNeed : ∀ (a b : Need) (ops : List Pole), KD (copyNeed a b ops : CM Map (Need × List Pole)) :=
-  qs_copyNeed (E := fun _ => True) kd_quietSteps
+  fun a b ops => KD.ofUp (up_copyNeed a b ops)
 
-theorem kd_sureRequireLook (sur : Sure S) : KD (sureRequireLook sur : CM Map Need) :=
-  qs_sureRequireLook (E := fun _ => True) kd_quietSteps sur
+theorem kd_sureRequireLook (sur : Sure S) : KD (sureRequireLook sur : CM Map Need) := KD.ofUp (up_sureRequireLook sur)
 
 theorem kd_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : KD (crashNeed o atom ned : CM Map Unit) :=
-  qs_crashNeed (E := fun _ => True) kd_quietSteps atom ned trivial
+  KD.ofUp (up_crashNeed o atom ned)
 
 theorem kd_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), KD (medeLoop o som ned : CM Map Unit) :=
-  qs_medeLoop (E := fun _ => True) kd_quietSteps trivial
+  fun som ned => KD.ofUp (up_medeLoop o som ned)
 
 theorem kd_split (nex : Next S) : KD (split nex : CM Map (Sure S × Sure S × Nat)) := by
   unfold split
@@ -161,9 +142,9 @@ theorem kd_collapseLazyAtom (nex : Next S) : KD (collapseLazyAtom nex : CM Map (
   · kd
   all_goals exact KD.bind' (kd_crashNeed _ _ _) fun _ => KD.pure' _
 
-theorem kd_forl (r o : Nat) : KD (forl r o : CM Map (Nat × Nat)) := by unfold forl; kd
+theorem kd_forl (r o : Nat) : KD (forl r o : CM Map (Nat × Nat)) := KD.ofUp (up_forl r o)
 
-theorem kd_doneBlocks : KD (doneBlocks : CM Map (Nat × Nat)) := by unfold doneBlocks; kd
+theorem kd_doneBlocks : KD (doneBlocks : CM Map (Nat × Nat)) := KD.ofUp up_doneBlocks
 
 theorem kd_past (cod : Bell → Option Bool) (nex : Next S) (nom : Nomm) : KD (past cod nex nom : CM Map (Next S)) := by
   unfold past; kd
@@ -240,23 +221,15 @@ theorem kd_run : ∀ (nm : Nomm) (goal : CGoal S), KD (run nm goal : CM Map (Nex
 
 /-! ## `+fork-sure` and `+copy` -/
 
-/-- `KD` is closed under the steps of `+fork-need` (`Ska/ForkWalk.lean`). -/
-theorem kd_needSteps : NeedSteps (Map := Map) (fun _ _ m => KD m) (fun _ => True) where
-  pure := fun a => KD.pure' a
-  bind := fun hm hf => KD.bind' hm hf
-  re := KD.re'
-  join := fun _ _ => KD.emit' _
-  kid := fun _ _ _ => KD.emir' _ _
-
 theorem kd_forkSure (sur : Sure S) (o o0 o1 : Nat) : KD (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
-  fw_forkSure (E := fun _ => True) kd_needSteps sur trivial trivial trivial
+  KD.ofUp (up_forkSure sur o o0 o1)
 
 /-- **`+copy-lazy` keeps the field** (the walk `aw_copyLazyL`, `Ska/ArmWalk.lean`). -/
 theorem kd_copyLazyL (o : Nat) : ∀ (a b : Lazy S), KD (copyLazyL o a b : CM Map (Lazy S)) :=
-  fun a b => aw_copyLazyL (E := fun _ => True) kd_quietSteps o a b trivial fun _ _ => trivial
+  fun a b => KD.ofUp (up_copyLazyL o a b)
 
 theorem kd_copyL (first : NextL S) (second : Lazy S) : KD (copyL first second : CM Map (NextL S)) :=
-  aw_copyL (E := fun _ => True) kd_quietSteps (fun hf => KD.bind' (KD.emit' _) hf) fun _ _ => trivial
+  KD.ofUp (up_copyL first second)
 
 end Comp
 end SkaModel

@@ -588,7 +588,7 @@ theorem ds_softEmit {V : Nat → List Nat} {g g' : Comp.Gen Map} {o : Nat} {s : 
         · exact Or.inr (Or.inr hz)
     have D9 : DS V g9 := ds_softFlagR D8 e9 (fun z hz => hVn z (by omega)) hhg8 hhf hlg8 hlf hla hne
       (rfrom_liftTo (a := s.plain) h.jl ag8 _ _ hl (hjl _ (Or.inl rfl)) PRg.nPl) htr hjl (by omega) R8
-    have b9 := (bom_softFlag _ _ _ _ _ _).le _ _ _ e9
+    have b9 := ((up_softFlag _ _ _ _ _ _).up _ _ _ e9).bo
     have ep0 : epi.par = [] := by
       by_cases hc : epi.par = []
       · exact hc

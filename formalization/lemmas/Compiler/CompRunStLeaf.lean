@@ -24,7 +24,7 @@ Moved here unchanged (track M15) from `CompRunStFive.lean` (`ClaAt`, `ClaRes`, `
 New (track M15), for the models in `CM`:
 
 * `claT_at`, `claT_res`: `ClaAt` and `ClaRes` at `MT` with `collapseLazyAtomL`
-  (`comp_collapse_lazy_atom_all`, `km_collapseLazyAtomL`);
+  (`comp_collapse_lazy_atom_all`, `up_collapseLazyAtomL`);
 * `linkM_of_crR`: `CompRunAtR` is the link at `MT` with the rest predicate `True`;
 * **`linkT_four`**, **`linkT_three`**: the case against any `R` in `CM` whose case is `fourM MT
   collapseLazyAtomL` / `threeM MT collapseLazyAtomL` of its run of `p` (the model equation is the
@@ -527,9 +527,9 @@ theorem claT_at (h7 : slot? 7 ctx = some compK) (laz : Lazy CSet) (th : Jmp) :
   obtain ⟨hF, hB⟩ := walk_mdP_parts hx hlok
   exact comp_collapse_lazy_atom_all h7 x s sur fk bd th hlok.1 hF hB (hx _) (fun _ g' _ => hx g'.bo)
 
-/-- What `+collapse-lazy-atom` keeps at `MT` (`km_collapseLazyAtomL`). -/
+/-- What `+collapse-lazy-atom` keeps at `MT` (`up_collapseLazyAtomL`). -/
 theorem claT_res (laz : Lazy CSet) (th : Jmp) : ClaRes MT collapseLazyAtomL laz th :=
-  fun _ _ _ hd h => km_drop (km_collapseLazyAtomL _) h hd
+  fun _ _ _ hd h => UpM.off (up_collapseLazyAtomL _) h hd
 
 /-- **The case `%4` of `+run` on every goal with the invariant, against a model in `CM`**: any `R`
 whose case `%4` is `fourM MT collapseLazyAtomL` of its run of `p` (`hR`, the model equation), from

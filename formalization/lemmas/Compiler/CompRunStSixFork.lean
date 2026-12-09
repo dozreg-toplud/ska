@@ -319,7 +319,7 @@ theorem linkM_sixForkSect (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = som
     rw [e] at hs
     simp only [Option.map_some, Option.bind_some] at hs ⊢
     have hl := sect_lazy e
-    obtain ⟨kr, kb, kd⟩ := (km_sect nex0 nex1 o0 o1 rb cb cbw).keep _ _ _ e
+    obtain ⟨kr, kb, -, kd⟩ := (up_sect nex0 nex1 o0 o1 rb cb cbw).up _ _ _ e
     obtain ⟨hy, hn⟩ := sect_labels e
     subst hl
     have lvF := lyn_linv (linv_mono h0 kr kb) (linv_mono h1 kr kb) ap01 hy hn
