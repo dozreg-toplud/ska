@@ -1935,6 +1935,16 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE NEED WALKS WITH A POST ON THE RETURNED LIST, PROVED ONCE; NO OUTPUT BUNDLE FOR `+fork` (track M27, 2026-12-09
+  midday, Opus, continues M12 and M21; `reports-2026-12-09b/track-M27.md`; 8c3874a6).  No statement changed
+  (`stmt_cmp.py`: 20 kept statements `same`).  A new bundle `GoodSteps P G` (`Ska/ArmWalkPost.lean`): the laws of
+  `NeedSteps` plus `addOps : G ops -> E o -> ...`, `G []` and `G` kept by the conses `+add-ops` receives; 15 need loops
+  with a post on their result (`gs_intoLoop` carries `G` of the growing accumulator, `gs_copyNeed` gives `G` of the
+  returned list).  The KB, KSB and KPA need walks are its instances at `G = NoSplit` (360 -> 66); `kpa_forkNeedGo` from
+  `forkNeedGo_spec` by `KPA.same`.  `+kern-need`'s `SDBody` is not a law (it holds after `+kern-both`'s `mov`), so it
+  stays a run fact.  NOT done, does not pay: a `+fork` output bundle (KPA's walk would be no shorter; `forkForks_ret`
+  needs label roles and exact tags `FkX` lacks; `rg_` the islands' order; `fs_` the register-to-label map).
+  `lemmas/` -98.
 - `+fork`'S SPEC WITH EXACT PUTS; `sr_` DERIVED; THE PILOT ON `+fork` WITH THE DEF-FIRST FAMILY IS NO-GO (track M22,
   2026-12-09 morning, Opus, continues M18; `reports-2026-12-09b/track-M22.md`; 6e7dd53f).  No statement changed.
   `forkLoop_specX` (`forkLoop_spec` its projection) adds `FkY`: past a frontier every new label has an owner among the
