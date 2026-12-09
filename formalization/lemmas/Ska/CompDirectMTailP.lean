@@ -1,6 +1,7 @@
 import lemmas.Ska.CompDirectMTail
 import lemmas.Ska.CompSevenLS
 import lemmas.Ska.CompFourTop
+import lemmas.Ska.CompLCModM
 
 /-!
 # The direct tail call `[2 p q b]` at the top, `p` in the class
@@ -26,7 +27,10 @@ the copy meets `RunOKLB` under the tree's result (`LOKS.run` and
 * `monoTryLoop_root`: the tree's root block has no parameters.
 * `minkC7_direct`: `+mink` on `[2 fb fq]` is that of `[7 fb [2 [0 1] [1
   k]]]` when `fq` returns `k` and never crashes.
-* `treeX_run`, `runLCM_tailP`, `tailP_done`: `DoneOK` of the run.
+* `treeX_run`, `runR_tailP`, `tailR_doneF`: `DoneOK` of the run over any run `R` whose `%2` is
+  `callLM env true` of its parts (`runLCH env snd true` too), `p` meeting `LOKSFR`;
+  `runLCM_tailP`, `tailP_done` their instances at `runLCM env true` (through `LOKSM`,
+  `LOKS.toM`: `LOKS` of a nomm with no direct call is `LOKSM`).
 * `finishLUCM_contractTailP`, `finishLUCM_bellContractTailP`: both halves
   of the contract on the real whole-subject code.
 * `consTail_contract`: the instance `[2 [[0 a] [0 b']] [1 k] b]`.
@@ -395,18 +399,24 @@ theorem pastL_bunt (cod : Bell → Option Bool) (th : Jmp) (nom : Nomm) (region 
 /-- **The run of the direct call under `%done` with `mono` `&`, `q`
 skipped**: the callee's registers, the two call blocks, the tree, `p` under
 `%next (lazy-from-reg sub-pes) (jmp0 tree)`, `+copy` into the need that asks
-nothing. -/
-theorem runLCM_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd}
+nothing.  Stated over any run `R` whose `%2` is `callLM env true` of the runs
+of its parts (`hR`, by `rfl` for `runLCM env true` and `runLCH env snd true`). -/
+theorem runR_tailP {env : CallEnv}
+    {R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)}
+    (hR : ∀ sup p q info goal region,
+      R sup (Nomm.n2 p q info) goal region = callLM env true (R sup p) (R sup q) p q info sup goal region)
+    {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hq : safeFolFol q = true)
-    (h : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
+    (h : R sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
     ∃ sub gA o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
       monoTryLoop (gA.bo + 1) sub gA.re gA.bo
         (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
-      runLCM env true sup p (CGoalL.next (ofSure (lazyReg gA.re)) (jmp0 o')) region gT = some (nexS, g5) ∧
+      R sup p (CGoalL.next (ofSure (lazyReg gA.re)) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
-  simp only [runLCM, callLM, callDM, hring, hned, hq, if_true, callPathDM] at h
+  rw [hR] at h
+  simp only [callLM, callDM, hring, hned, hq, if_true, callPathDM] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
   simp only [monoBlocks, monoTryCall, bind_apply, re_apply, emit_apply, Option.bind_some, callOp] at hm
@@ -419,17 +429,52 @@ theorem runLCM_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell}
   obtain ⟨⟨nexS, g5⟩, hp, hc⟩ := Option.bind_eq_some_iff.mp h
   exact ⟨sub, gA, _, _, _, _, ha, ht, hp, hc⟩
 
+/-- `runR_tailP` at `runLCM env true`. -/
+theorem runLCM_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hq : safeFolFol q = true)
+    (h : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
+    ∃ sub gA o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
+      monoTryLoop (gA.bo + 1) sub gA.re gA.bo
+        (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+          ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
+      runLCM env true sup p (CGoalL.next (ofSure (lazyReg gA.re)) (jmp0 o')) region gT = some (nexS, g5) ∧
+      copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) :=
+  runR_tailP (fun _ _ _ _ _ _ => rfl) hring hned hq h
+
 /-! ## The run meets `DoneOK` -/
 
+/-- **`LOKS` of the whole-subject code**: the fields of `LOKS` for the run
+with `mono` `&` (`runLCM env true`, what `+compile-unary` runs), in place of
+`runLC env`: `LOKSR` (CompConsLS.lean) at that run.  On a nomm with no direct call the two runs are the same
+(`LOKS.toM`); a direct call meets it (`lokSM_direct`), not `LOKS`, whose run
+`runLC` is the n-ary version's. -/
+abbrev LOKSM (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
+    Prop :=
+  LOKSR (S := S) (Map := Map) x lib N (runLCM env true) P f nm
+
+/-- **`LOKS` of a nomm with no direct call is `LOKSM`** (`runLCM_true`). -/
+theorem LOKS.toM {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKS (S := S) (Map := Map) x lib N env P f nm) (hd : nm.noDirect = true) :
+    LOKSM (S := S) (Map := Map) x lib N env P f nm :=
+  ⟨fun hc hr => H.clean hc (by rwa [runLCM_true env hd] at hr),
+   fun hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
+    H.run hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce (by rwa [runLCM_true env hd] at hr)⟩
+
 /-- **The direct call `[2 p q b]` under `%done` meets `DoneOK`** (so
-`RunOKGB`), from any state of a compile: `p` meets `LOKS false` and has no
-direct call, `q` is skipped and returns the callee's formula (and nothing
+`RunOKGB`), from any state of a compile: `p` meets `LOKSFR` at `R`, `q` is skipped and returns the callee's formula (and nothing
 else) on every subject, the products of `p` fit the bell (`Annot.direct`),
-and the needs are those of `tail_done`. -/
-theorem tailP_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+and the needs are those of `tail_done`.  Stated over any run `R` whose `%2` is
+`callLM env true` of its parts (`hR`), for a `p` that meets `LOKSFR` at `R`
+(so may itself hold a direct call). -/
+theorem tailR_doneF (lib : Lib) {N : Needs} {env : CallEnv}
+    {R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)}
+    (hR : ∀ sup p q info goal region,
+      R sup (Nomm.n2 p q info) goal region = callLM env true (R sup p) (R sup q) p q info sup goal region)
+    {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
     (hNf : N b false = some bNed) (hNt : N b true = some ndT)
-    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hpd : p.noDirect = true) (hcount : sixCount p ≤ 255)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N R P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
     (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
@@ -437,16 +482,15 @@ theorem tailP_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {
     (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
-    (hr : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
+    (hr : R sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
     DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex := by
-  obtain ⟨sub, gA, o', gT, nexS, g5, ha, ht, hp, hc⟩ := runLCM_tailP hring hned hq hr
-  rw [runLCM_true env hpd] at hp
+  obtain ⟨sub, gA, o', gT, nexS, g5, ha, ht, hp, hc⟩ := runR_tailP hR hring hned hq hr
   have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
   obtain ⟨Rq, l1, l2⟩ := treeX_run (S := S) lib (P := Img lib P fb) hNf hNt hfit b0 d0 hu hcb ha ht
   have e3 : entries (ofSure (lazyReg gA.re : Sure S)) = [] := entries_ofSure _
   have dT : gT.drop = false := Rq.ext.2.2.1.trans d0
   obtain ⟨⟨Qh, Rp⟩, hne, -, hfl, hec⟩ := Sp.run (sup := sup) (region := region)
-    (L := ofSure (lazyReg gA.re)) (th := jmp0 o') hcount (by have := Rq.ext.2.1; omega) dT (Rq.grow.up hu)
+    (L := ofSure (lazyReg gA.re)) (th := jmp0 o') (Or.inr e3) hcount (by have := Rq.ext.2.1; omega) dT (Rq.grow.up hu)
     (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb) Rq.lo Rq.hi rfl (by rw [e3]; simp) trivial
     (fun x hx => by
       simp only [ofSure, sure_mk, lazyReg, NMem] at hx; subst hx
@@ -466,6 +510,27 @@ theorem tailP_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {
   exact ⟨R, fun hm => by
     obtain ⟨e, he, ee⟩ := List.mem_map.mp hm
     have := labS e he; simp only [jmp0] at ee; omega, ⟨hfl.1, hfl.2⟩, cS, hec⟩
+
+/-- **The direct call `[2 p q b]` under `%done` meets `DoneOK`** (so
+`RunOKGB`), from any state of a compile: `p` meets `LOKS false` and has no
+direct call, `q` is skipped and returns the callee's formula (and nothing
+else) on every subject, the products of `p` fit the bell (`Annot.direct`),
+and the needs are those of `tail_done`: `tailR_doneF` at `runLCM env true`. -/
+theorem tailP_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hpd : p.noDirect = true) (hcount : sixCount p ≤ 255)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
+    (hr : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex :=
+  tailR_doneF lib (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt (LOKSR.toF (Md := lcModM env true) (Sp.toM hpd)) hcount
+    hq hAp hq1 hq2 b0 d0 hu hcl hcb hr
 
 /-! ## The top -/
 
