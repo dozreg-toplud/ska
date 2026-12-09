@@ -1935,6 +1935,16 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- FOUR CASES OF `+run`'s PILL LINK PROVED ONCE OVER THE RUN MODEL: -7,413 LINES (track M15, 2026-12-09 night, Opus,
+  whack-a-mole session; `reports-2026-12-09b/track-M15.md`; 0ffbccf8, 119c32f3, 2c66924f, 80b152f8).  NO premise deleted,
+  no statement used outside a family changed.  The generic statements already existed on the run state but sat BELOW
+  the copies; moved unchanged into `Compiler/CompRunStTen.lean`, `CompRunStLeaf.lean`, `CompRunStFiveL.lean`, above the
+  first copy of each case; a 12-line `linkT_*` wrapper per case takes the model's equation as its only hypothesis; every
+  copy is a 9 to 11 line instance.  `%10` 1,352 -> 88 lines, cons 2,195 -> 94, `%3`/`%4` 3,334 -> 160, `%5` 1,120 -> 72
+  (8 files each); with the generic lemmas 9,119 -> 1,651.  The generators write the instances (`runr.py`, `runt.py`;
+  counts of `runn.py`, `runhintr.py`); `CompRunTNGRCons.lean` deleted with its manifest entry.  Build time of the changed
+  files 303 s -> 69 s.  Left: `%6` (251 declarations, 8,208 lines; its generic runs through the fork and kerf lemmas),
+  the indirect `%2` (1,660), the results `res_*` (1,826), `%7` (97, no generic).
 - ONE FAMILY-FREE SPEC OF `+kerf`; THE PILOT'S MEASUREMENT ON ONE HELPER IS NO-GO (track M11, 2026-12-09 night, Opus,
   whack-a-mole session; `reports-2026-12-09b/track-M11.md`; fbab4e8b).  NO premise deleted, no statement changed.
   `KerfSpec` / `kerf_spec` (`Ska/DFEndKern.lean`): every run of `kerfS`, no hypothesis: the hop at the fresh label, the
