@@ -190,7 +190,7 @@ section Keys
 variable [HoonMapKeys Map]
 
 /-- The fit shapes: the walk starts at `th.there`, where the root puts nothing. -/
-theorem collPre_fit {laz : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {r K : Nat} {vs : List (ColV S)}
+theorem collPre_fitW {laz : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {r K : Nat} {vs : List (ColV S)}
     (ea : th.args = []) (hK : g0.re ≤ K) (hr : r < K)
     (hrk : HoonMap.get g0.cond r = Option.none) (hrr : NMem laz.sure.ned r ∨ g0.re ≤ r)
     (hl : ∀ x ∈ HoonSet.toList laz.sure.lok, x = 1) (hfits : ∀ v, Fits laz.sure.ned (A v))
@@ -216,7 +216,7 @@ theorem collPre_fit {laz : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {r K : Nat} {vs 
     Or.inl ⟨rfl, W.bo, fun v => ⟨hfits v, looks_one hl _⟩, fun R v hR => ⟨hfit R v hR, looks_one hl _⟩⟩⟩
 
 /-- The crash shapes: the walk starts at a new block `[%bom ~]`. -/
-theorem collPre_bom {laz : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {r K : Nat} {vs : List (ColV S)}
+theorem collPre_bomW {laz : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {r K : Nat} {vs : List (ColV S)}
     (ea : th.args = []) (d0 : g0.drop = false) (hK : g0.re ≤ K) (hr : r < K)
     (hrk : HoonMap.get g0.cond r = Option.none) (hrr : NMem laz.sure.ned r ∨ g0.re ≤ r)
     (hnf : ∀ v, ¬ FitsS laz.sure (A v)) (hn : ((entries laz).map Prod.fst).Nodup)
@@ -294,7 +294,7 @@ theorem collapsePre_spec {laz : Lazy S} {th : Jmp} {g0 gA g2 : Gen Map} {a : Opt
     have hs : Need.this r = laz.sure.ned := L.same hl
     have hm' : NMem laz.sure.ned r := by rw [← hs]; rfl
     obtain ⟨vs, hvs, W⟩ := hW d0
-    exact collPre_fit ea L1 (by have := hnr r hm'; omega) (hnc r hm') (Or.inl hm') hl
+    exact collPre_fitW ea L1 (by have := hnr r hm'; omega) (hnc r hm') (Or.inl hm') hl
       (fun v => by rw [← hs]; trivial) (fun R v hR => by rw [← hs]; exact hR) hn hen hvs W
   | none =>
     -- the need was `none` with looks at axis `1` only: a fresh register
@@ -302,13 +302,13 @@ theorem collapsePre_spec {laz : Lazy S} {th : Jmp} {g0 gA g2 : Gen Map} {a : Opt
     have hl := sureOK_small L trivial
     have hs : Need.none = laz.sure.ned := L.same hl
     obtain ⟨vs, hvs, W⟩ := hW d0
-    exact collPre_fit ea (Nat.le_succ_of_le L1) (Nat.lt_succ_self _) (fresh _ L1) (Or.inr L1) hl
+    exact collPre_fitW ea (Nat.le_succ_of_le L1) (Nat.lt_succ_self _) (fresh _ L1) (Or.inr L1) hl
       (fun v => by rw [← hs]; trivial) (fun R v _ => by rw [← hs]; trivial) hn hen hvs W
   | pair p q =>
     -- a fresh register and a new block `[%bom ~]`
     obtain ⟨rfl, rfl, rfl⟩ := HH
     obtain ⟨vs, hvs, W⟩ := hW d0
-    exact collPre_bom ea d0 (Nat.le_succ_of_le L1) (Nat.lt_succ_self _) (fresh _ L1) (Or.inr L1)
+    exact collPre_bomW ea d0 (Nat.le_succ_of_le L1) (Nat.lt_succ_self _) (fresh _ L1) (Or.inr L1)
       (sureOK_noFit L fun v f => f) hn hlab' hen hvs W
   | both x p q =>
     -- `x` and a new block `[%bom ~]`
@@ -316,7 +316,7 @@ theorem collapsePre_spec {laz : Lazy S} {th : Jmp} {g0 gA g2 : Gen Map} {a : Opt
     subst x
     have hx := L.mem r (Or.inl rfl)
     obtain ⟨vs, hvs, W⟩ := hW d0
-    exact collPre_bom ea d0 L1
+    exact collPre_bomW ea d0 L1
       (hx.elim (fun hx => by have := hnr r hx; omega) (fun hx => hx.2))
       (hx.elim (fun hx => hnc r hx) (fun hx => fresh r hx.1))
       (hx.elim (fun hx => Or.inl hx) (fun hx => Or.inr hx.1))

@@ -259,14 +259,6 @@ theorem ColChain.rng : ∀ {a b : Nat} {vs : List (ColV S)}, ColChain a b vs →
     · omega
     · have := h2 w hw; omega
 
-/-- The ranges of the calls are apart, in the walk's order. -/
-theorem ColChain.apart : ∀ {a b : Nat} {vs : List (ColV S)}, ColChain a b vs → (∀ v ∈ vs, v.lo ≤ v.hi) →
-    vs.Pairwise fun v w => v.hi ≤ w.lo
-  | _, _, [], _, _ => List.Pairwise.nil
-  | _, _, v :: vs, h, hl => by
-    refine List.Pairwise.cons (fun w hw => ((ColChain.rng h.2 fun u hu => hl u (List.mem_cons_of_mem _ hu)).2 w hw).1)
-      (ColChain.apart h.2 fun u hu => hl u (List.mem_cons_of_mem _ hu))
-
 section
 variable {r there : Nat} {g g' : Gen Map} {v : ColV S}
 
