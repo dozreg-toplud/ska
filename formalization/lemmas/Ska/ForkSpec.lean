@@ -39,56 +39,13 @@ The derived lemmas: `forkL_fkI` (`Ska/CondFamFork.lean`), `forkL_tie` (`Ska/TieK
 `forkL_fresh`, `boT_forkL` (`Ska/CompGenJump.lean`), `fkl_spec`, `Compiler.forkL_spec`
 (`Compiler/CompForkKeep.lean`); from the exact layer `sr_forkL` (`Ska/RunTotalReach.lean`), `kpa_forkL`
 (`Glue/GuardCallsSix.lean`, track M30) and `fs_forkL` (`Ska/DownParVFork.lean`, track M34), `fs_forkSure` from `fkSureX` (track M49).
+Track M53: the fresh ranges `FR` moved to `Ska/CompForkNeed.lean`, and the leaf `needGo` is read off `forkNeedGo_run`.
 -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 namespace Formalization
-
-/-! ## Fresh ranges (moved here from `Compiler/CompForkKeep.lean`) -/
-
-namespace Compiler
-
-/-- No duplicate, every member in `[lo, hi)`. -/
-def FR (lo hi : Nat) (L : List Nat) : Prop := L.Nodup ∧ ∀ y ∈ L, lo ≤ y ∧ y < hi
-
-theorem FR.nil (lo hi : Nat) : FR lo hi [] := ⟨List.nodup_nil, fun _ h => absurd h List.not_mem_nil⟩
-
-theorem FR.app {a b c : Nat} {L M : List Nat} (h1 : FR a b L) (h2 : FR b c M) (hab : a ≤ b) (hbc : b ≤ c) :
-    FR a c (L ++ M) := by
-  refine ⟨List.nodup_append.2 ⟨h1.1, h2.1, fun x hx y hy e => ?_⟩, fun y hy => ?_⟩
-  · have := (h1.2 x hx).2; have := (h2.2 y hy).1; omega
-  · rcases List.mem_append.1 hy with hy | hy
-    · have := h1.2 y hy; constructor <;> omega
-    · have := h2.2 y hy; constructor <;> omega
-
-theorem FR.mono {lo hi lo' hi' : Nat} {L : List Nat} (h : FR lo hi L) (h1 : lo' ≤ lo) (h2 : hi ≤ hi') :
-    FR lo' hi' L :=
-  ⟨h.1, fun y hy => by have := h.2 y hy; constructor <;> omega⟩
-
-theorem FR.perm {lo hi : Nat} {L M : List Nat} (h : FR lo hi L) (p : L.Perm M) : FR lo hi M :=
-  ⟨p.nodup_iff.1 h.1, fun y hy => h.2 y (p.mem_iff.2 hy)⟩
-
-theorem FR.left {lo hi : Nat} {L M : List Nat} (h : FR lo hi (L ++ M)) : FR lo hi L :=
-  ⟨(List.nodup_append.1 h.1).1, fun y hy => h.2 y (List.mem_append_left _ hy)⟩
-
-theorem FR.right {lo hi : Nat} {L M : List Nat} (h : FR lo hi (L ++ M)) : FR lo hi M :=
-  ⟨(List.nodup_append.1 h.1).2.1, fun y hy => h.2 y (List.mem_append_right _ hy)⟩
-
-theorem perm4 (a b c d : List Nat) : ((a ++ b) ++ (c ++ d)).Perm ((a ++ c) ++ (b ++ d)) :=
-  List.perm_iff_count.2 fun x => by simp only [List.count_append]; omega
-
-theorem perm6 (a b c d e f : List Nat) :
-    ((a ++ (b ++ c)) ++ (d ++ (e ++ f))).Perm ((a ++ d) ++ ((b ++ e) ++ (c ++ f))) :=
-  List.perm_iff_count.2 fun x => by simp only [List.count_append]; omega
-
-theorem perm10 (a b c d e f g h i j : List Nat) :
-    ((a ++ (b ++ (c ++ (d ++ e)))) ++ (f ++ (g ++ (h ++ (i ++ j))))).Perm
-      ((a ++ (f ++ (b ++ g))) ++ ((c ++ h) ++ ((d ++ i) ++ (e ++ j)))) :=
-  List.perm_iff_count.2 fun x => by simp only [List.count_append]; omega
-
-end Compiler
 
 namespace SkaModel
 namespace Comp
@@ -266,45 +223,15 @@ theorem insertHop_hop {a o1 o2 : Nat} {g g' : Gen Map} {u : Unit} {c : Blob}
   · rename_i jt hf; exact ⟨jt, hf⟩
   · cases h
 
-/-- **The loop of `+fork-need` takes `2 |ned|` registers** (track M49: the count `forkNeedGo_spec` leaves open). -/
-theorem needGo_re : ∀ (ned : Need) (g g' : Gen Map) (n : Need × Need),
-    (forkNeedGo ned : CM Map (Need × Need)) g = some (n, g') → g'.re = g.re + 2 * (flattenNeed ned).length
-  | Need.none, g, g', n, h => by
-    simp only [forkNeedGo, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨-, rfl⟩ := h; simp [flattenNeed]
-  | Need.this _, g, g', n, h => by
-    simp only [forkNeedGo, bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq,
-      Prod.mk.injEq] at h
-    obtain ⟨-, rfl⟩ := h; simp only [flattenNeed, List.length_singleton]
-  | Need.pair p q, g, g', n, h => by
-    rw [forkNeedGo] at h
-    obtain ⟨⟨h0, h1⟩, g1, hp, h⟩ := bind_some h
-    obtain ⟨⟨t0, t1⟩, g2, hq, h⟩ := bind_some h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨-, rfl⟩ := h
-    rw [needGo_re q g1 _ _ hq, needGo_re p g g1 _ hp]; simp only [flattenNeed, List.length_append]; omega
-  | Need.both _ p q, g, g', n, h => by
-    rw [forkNeedGo] at h
-    obtain ⟨r0, ga, ha, h⟩ := bind_some h
-    obtain ⟨r1, gb, hb, h⟩ := bind_some h
-    obtain ⟨⟨h0, h1⟩, g1, hp, h⟩ := bind_some h
-    obtain ⟨⟨t0, t1⟩, g2, hq, h⟩ := bind_some h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨-, rfl⟩ := h
-    rw [needGo_re q g1 _ _ hq, needGo_re p gb g1 _ hp, (re_eq hb).2.1.re, (re_eq ha).2.1.re]
-    simp only [flattenNeed, List.length_cons, List.length_append]; omega
-
-/-- **The loop of `+fork-need`**: two needs of the shape of `ned` from `2 |ned|` fresh registers (track M49: from
-`forkNeedGo_spec` and the count). -/
+/-- **The loop of `+fork-need`**: two needs of the shape of `ned` from `2 |ned|` fresh registers (track M53: read off
+`forkNeedGo_run`). -/
 theorem needGo : ∀ (ned : Need) (g g' : Gen Map) (n0 n1 : Need),
     (forkNeedGo ned : CM Map (Need × Need)) g = some ((n0, n1), g') →
     FkCnt (2 * (flattenNeed ned).length) 0 g g' ∧ Same g g' ∧ NCopy ned n0 ∧ NCopy ned n1 ∧
       FR g.re g'.re (flattenNeed n0 ++ flattenNeed n1) := fun ned g g' n0 n1 h => by
-  have k := needGo_re ned g g' _ h
-  obtain ⟨⟨_, rfl⟩, c0, c1, d0, d1, j, r⟩ := forkNeedGo_spec ned g g' n0 n1 h
-  refine ⟨⟨k, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, c0, c1, List.nodup_append.2 ⟨(Compiler.distinct_iff_nodup _).1 d0,
-    (Compiler.distinct_iff_nodup _).1 d1, fun x hx y hy e => j x ((mem_flatten _ _).1 hx) ((mem_flatten _ _).1 (e ▸ hy))⟩,
-    fun y hy => r y ((List.mem_append.1 hy).imp (mem_flatten _ _).1 (mem_flatten _ _).1)⟩
+  obtain ⟨m0, m1, e, c0, c1, f⟩ := forkNeedGo_run ned g
+  rw [e] at h; cases h
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, c0, c1, f⟩
 
 end FkSp
 

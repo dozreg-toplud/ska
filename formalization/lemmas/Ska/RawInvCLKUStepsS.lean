@@ -30,31 +30,17 @@ open Nock Opt Comp Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-! ## `+fork-sure` -/
-/-- **The loop of `+fork-need`**: every register of both halves is fresh. -/
+/-- **The loop of `+fork-need`**: every register of both halves is fresh (track M53: read off `forkNeedGo_run`). -/
 theorem kus_forkNeedGo : ∀ (ned : Need),
-    KUC (Map := Map) [] (forkNeedGo ned) (fun x => flattenNeed x.1 ++ flattenNeed x.2)
-  | Need.none => by unfold forkNeedGo; exact ku_pure fun y => by simp [flattenNeed]
-  | Need.this _ => by
-    unfold forkNeedGo
-    exact ku_bind (ku_re []) fun r0 => ku_bind (ku_re _) fun r1 => ku_pure fun y => by
-      simp [flattenNeed]
-  | Need.pair p q => by
-    unfold forkNeedGo
-    refine ku_bind (kus_forkNeedGo p) fun x => ?_
-    rcases x with ⟨h0, h1⟩
-    refine ku_bind (ku_mono (kus_frame (flattenNeed h0 ++ flattenNeed h1) (kus_forkNeedGo q)) (fun y => by simp)
-      (fun _ _ => Nat.le_refl _)) fun x => ?_
-    rcases x with ⟨t0, t1⟩
-    exact ku_pure fun y => by simp only [flattenNeed, List.count_append]; omega
-  | Need.both _ h t => by
-    unfold forkNeedGo
-    refine ku_bind (ku_re []) fun r0 => ku_bind (ku_re _) fun r1 => ?_
-    refine ku_bind (kus_frame ([] ++ [r0] ++ [r1]) (kus_forkNeedGo h)) fun x => ?_
-    rcases x with ⟨h0, h1⟩
-    refine ku_bind (ku_mono (kus_frame (flattenNeed h0 ++ flattenNeed h1 ++ ([] ++ [r0] ++ [r1]))
-      (kus_forkNeedGo t)) (fun y => by simp) (fun _ _ => Nat.le_refl _)) fun x => ?_
-    rcases x with ⟨t0, t1⟩
-    exact ku_pure fun y => by simp only [flattenNeed, List.count_append, List.count_cons]; omega
+    KUC (Map := Map) [] (forkNeedGo ned) (fun x => flattenNeed x.1 ++ flattenNeed x.2) := by
+  intro ned g x g' e
+  obtain ⟨n0, n1, e', -, -, f⟩ := forkNeedGo_run ned g
+  rw [e'] at e; cases e
+  refine ⟨Nat.le_add_right _ _, Nat.le_refl _, fun y => ?_⟩
+  simp only [List.count_nil, Nat.zero_add]
+  unfold fr; split
+  · exact count_le_one_of_nodup f.1 y
+  · rename_i h; exact Nat.le_of_eq (List.count_eq_zero.2 fun hy => h (f.2 y hy))
 
 /-- **`+fork-sure`**: both halves from fresh registers (the field `forkSure` of `KUStepsS` is it
 from the sure need's registers). -/

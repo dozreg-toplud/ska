@@ -580,22 +580,10 @@ theorem fi_island [MapKeys Map] {g g' : Comp.Gen Map} {a i1 k0 k1 bj o2 py : Nat
 
 end Steps
 
-/-! ## The loop: one induction over `forkLoop`, `forkForks`, `forkBonds` -/
+/-! ## The loop: one induction over `forkLoop`, `forkForks`, `forkBonds`
 
-theorem oo_full {g g' : Comp.Gen Map} {a : Nat} (e : (oo : CM Map Nat) g = some (a, g')) :
-    a = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.blocks = g.blocks ∧ g'.cond = g.cond ∧ g'.re = g.re ∧ g'.drop = g.drop := by
-  simp only [oo, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-theorem copyTag_full {frm : Nat} {tos : List Nat} {g g' : Comp.Gen Map} {u : Unit}
-    (e : (copyTag frm tos : CM Map Unit) g = some (u, g')) :
-    g'.bo = g.bo ∧ g'.blocks = g.blocks ∧ g'.cond = g.cond ∧ g'.re = g.re ∧ g'.drop = g.drop := by
-  unfold copyTag at e
-  split at e
-  · cases e; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-  · obtain ⟨_, -, e⟩ := Option.map_eq_some_iff.mp e
-    cases e; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+`+oo` and `+copy-tag` are read off the spec's steps (`FkSp.oo_eq`, `FkSp.copyTag_eq`), and the fresh labels of the
+entries a run of the forks or the bonds returns off its spec (`FkOut.labs`, track M54). -/
 
 /-- Every label at which the nodes `es` carry a register satisfies `P`. -/
 def TWL (P : Nat → Prop) (es : List (Nat × Lazy S)) : Prop := ∀ x q, TW es x q → P x
@@ -634,15 +622,6 @@ theorem FFr.nj {B0 L : Nat} {X : Nat → Prop} {g g1 : Comp.Gen Map} (h : FFr B0
     · exact hX (he ▸ h1)
     · exact hold k' b' j hb' hj' he
 
-theorem mem_bondCons {e : Nat × Lazy S} {o : Nat} {l : Lazy S} {rest : List (Nat × Lazy S)} :
-    e ∈ bondEntries ((o, l) :: rest) ↔ e = (o, l) ∨ e ∈ entries l ∨ e ∈ bondEntries rest := by
-  simp [bondEntries, or_assoc]
-
-theorem mem_forkCons {e : Nat × Lazy S} {oy on : Nat} {y n : Lazy S} {rest : List (ForkE S)} :
-    e ∈ forkEntries (((oy, y), (on, n)) :: rest) ↔
-      e = (oy, y) ∨ e ∈ entries y ∨ e = (on, n) ∨ e ∈ entries n ∨ e ∈ forkEntries rest := by
-  simp [forkEntries, or_assoc]
-
 /-- The entries of a forked tree: below `B0`, no soft head and no soft `last` (O51o's run fact). -/
 def EOk (sf : Map SoftCall) (B0 : Nat) (es : List (Nat × Lazy S)) : Prop :=
   ∀ e ∈ es, e.1 < B0 ∧ ∀ o c, HoonMap.get sf o = some c → c.head ≠ e.1 ∧ c.last ≠ e.1
@@ -679,8 +658,7 @@ def ForksP (sf : Map SoftCall) (Base : List (GEl S Γ)) (γ : Γ) (rc B0 re0 : N
     (p : List (ForkE S) × List (ForkE S)), FI sf Base γ rc B0 re0 (forkEntries fk ++ R) g →
     EOk sf B0 (forkEntries fk) →
     (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S))) g = some (p, g') →
-    FI sf Base γ rc B0 re0 (forkEntries p.1 ++ forkEntries p.2 ++ R) g' ∧ FFr B0 g.bo (fun _ => False) g g' ∧
-      (∀ e ∈ forkEntries p.1 ++ forkEntries p.2, g.bo ≤ e.1 ∧ e.1 < g'.bo)
+    FI sf Base γ rc B0 re0 (forkEntries p.1 ++ forkEntries p.2 ++ R) g' ∧ FFr B0 g.bo (fun _ => False) g g'
 
 /-- The statement of `fi_forkBonds` at the bonds `bd`. -/
 def BondsP (sf : Map SoftCall) (Base : List (GEl S Γ)) (γ : Γ) (rc B0 re0 : Nat) (bd : List (Nat × Lazy S)) : Prop :=
@@ -688,8 +666,7 @@ def BondsP (sf : Map SoftCall) (Base : List (GEl S Γ)) (γ : Γ) (rc B0 re0 : N
     (p : List (Nat × Lazy S) × List (Nat × Lazy S)), FI sf Base γ rc B0 re0 (bondEntries bd ++ R) g →
     EOk sf B0 (bondEntries bd) →
     (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) g = some (p, g') →
-    FI sf Base γ rc B0 re0 (bondEntries p.1 ++ bondEntries p.2 ++ R) g' ∧ FFr B0 g.bo (fun _ => False) g g' ∧
-      (∀ e ∈ bondEntries p.1 ++ bondEntries p.2, g.bo ≤ e.1 ∧ e.1 < g'.bo)
+    FI sf Base γ rc B0 re0 (bondEntries p.1 ++ bondEntries p.2 ++ R) g' ∧ FFr B0 g.bo (fun _ => False) g g'
 
 variable (C : FC sf Base rc B0 re0)
 include C
@@ -714,12 +691,14 @@ theorem fi_loopStep (sur : Sure S) (fk : List (ForkE S)) (bd : List (Nat × Lazy
     dsimp only at F1 hbl1
     have hOkF : EOk sf B0 (forkEntries fk) := fun e he => hOk e (by simp [entries, he])
     have hOkB : EOk sf B0 (bondEntries bd) := fun e he => hOk e (by simp [entries, he])
-    obtain ⟨F2, Fr2, E2⟩ := IF ((o0, ofSure s0) :: (o1, ofSure s1) :: (bondEntries bd ++ R)) gs g2 _
+    obtain ⟨F2, Fr2⟩ := IF ((o0, ofSure s0) :: (o1, ofSure s1) :: (bondEntries bd ++ R)) gs g2 _
       (F1.congr (by twq)) hOkF e2
-    obtain ⟨F3, Fr3, E3⟩ := IB
+    obtain ⟨F3, Fr3⟩ := IB
       (forkEntries f0 ++ forkEntries f1 ++ ((o0, ofSure s0) :: (o1, ofSure s1) :: R)) g2 g3 _
       (F2.congr (by twq)) hOkB e3
-    dsimp only at F2 Fr2 E2 F3 Fr3 E3
+    dsimp only at F2 Fr2 F3 Fr3
+    have E2 := (forkForks_specX rc (fun _ => True) 0 g fk gs g2 f0 f1 e2).1.labs.2
+    have E3 := (forkBonds_specX rc (fun _ => True) 0 g bd g2 g3 b0 b1 e3).1.labs.2
     have b2 := Fr2.bo
     have b3 := Fr3.bo
     have hgo := (hb o (Or.inr (Or.inr rfl)))
@@ -742,10 +721,10 @@ theorem fi_loopStep (sur : Sure S) (fk : List (ForkE S)) (bd : List (Nat × Lazy
     · simp only [entries, List.forall_mem_append]
       refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
       all_goals intro e he
-      · have := E3 e (List.mem_append_left _ he); omega
-      · have := E2 e (List.mem_append_left _ he); omega
-      · have := E3 e (List.mem_append_right _ he); omega
-      · have := E2 e (List.mem_append_right _ he); omega
+      · have := E3 e.1 (List.mem_append_left _ ((blabs_perm _).mem_iff.2 (List.mem_map_of_mem he))); omega
+      · have := E2 e.1 (List.mem_append_left _ ((flabs_perm _).mem_iff.2 (List.mem_map_of_mem he))); omega
+      · have := E3 e.1 (List.mem_append_right _ ((blabs_perm _).mem_iff.2 (List.mem_map_of_mem he))); omega
+      · have := E2 e.1 (List.mem_append_right _ ((flabs_perm _).mem_iff.2 (List.mem_map_of_mem he))); omega
 
 
 theorem fi_forksNil : ForksP sf Base γ rc B0 re0 [] := by
@@ -753,32 +732,32 @@ theorem fi_forksNil : ForksP sf Base γ rc B0 re0 [] := by
     rw [forkForks] at e
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact ⟨F.congr (by twq), FFr.same rfl (Nat.le_refl _) (Nat.le_refl _), fun e he => by simp [forkEntries] at he⟩
+    exact ⟨F.congr (by twq), FFr.same rfl (Nat.le_refl _) (Nat.le_refl _)⟩
 
 set_option maxHeartbeats 1000000 in
 /-- **`+fork`'s loop over forks at `FI`** (track O51q): from the ghost `forkEntries fk ++ R` to the kids' trees in
-place of `forkEntries fk`, the frame from `bo` on, the kids' entries at fresh labels. -/
+place of `forkEntries fk`, the frame from `bo` on. -/
 theorem fi_forksCons (oy on : Nat) (y n : Lazy S) (rest : List (ForkE S)) (IY : LoopP sf Base γ rc B0 re0 y)
     (IN : LoopP sf Base γ rc B0 re0 n) (IR : ForksP sf Base γ rc B0 re0 rest) : ForksP sf Base γ rc B0 re0 (((oy, y), (on, n)) :: rest) := by
     intro R g g' p F hOk e
     rw [forkForks] at e
     -- six `+oo`, two `+copy-tag`
     obtain ⟨a1, g1, e1, e⟩ := bind_some e
-    obtain ⟨rfl, bo1, bl1, c1, q1, d1⟩ := oo_full e1
+    obtain ⟨rfl, ⟨q1, bo1, -, d1⟩, bl1, -, c1⟩ := FkSp.oo_eq e1
     obtain ⟨a2, g2, e2, e⟩ := bind_some e
-    obtain ⟨rfl, bo2, bl2, c2, q2, d2⟩ := oo_full e2
+    obtain ⟨rfl, ⟨q2, bo2, -, d2⟩, bl2, -, c2⟩ := FkSp.oo_eq e2
     obtain ⟨a3, g3, e3, e⟩ := bind_some e
-    obtain ⟨rfl, bo3, bl3, c3, q3, d3⟩ := oo_full e3
+    obtain ⟨rfl, ⟨q3, bo3, -, d3⟩, bl3, -, c3⟩ := FkSp.oo_eq e3
     obtain ⟨a4, g4, e4, e⟩ := bind_some e
-    obtain ⟨rfl, bo4, bl4, c4, q4, d4⟩ := oo_full e4
+    obtain ⟨rfl, ⟨q4, bo4, -, d4⟩, bl4, -, c4⟩ := FkSp.oo_eq e4
     obtain ⟨a5, g5, e5, e⟩ := bind_some e
-    obtain ⟨rfl, bo5, bl5, c5, q5, d5⟩ := oo_full e5
+    obtain ⟨rfl, ⟨q5, bo5, -, d5⟩, bl5, -, c5⟩ := FkSp.oo_eq e5
     obtain ⟨a6, g6, e6, e⟩ := bind_some e
-    obtain ⟨rfl, bo6, bl6, c6, q6, d6⟩ := oo_full e6
+    obtain ⟨rfl, ⟨q6, bo6, -, d6⟩, bl6, -, c6⟩ := FkSp.oo_eq e6
     obtain ⟨u7, g7, e7, e⟩ := bind_some e
-    obtain ⟨bo7, bl7, c7, q7, d7⟩ := copyTag_full e7
+    obtain ⟨⟨q7, bo7, -, d7⟩, bl7, c7, -⟩ := FkSp.copyTag_eq e7
     obtain ⟨u8, g8, e8, e⟩ := bind_some e
-    obtain ⟨bo8, bl8, c8, q8, d8⟩ := copyTag_full e8
+    obtain ⟨⟨q8, bo8, -, d8⟩, bl8, c8, -⟩ := FkSp.copyTag_eq e8
     obtain ⟨⟨ly0, ly1⟩, g9, e9, e⟩ := bind_some e
     dsimp only at e
     obtain ⟨⟨ln0, ln1⟩, g10, e10, e⟩ := bind_some e
@@ -797,7 +776,7 @@ theorem fi_forksCons (oy on : Nat) (y n : Lazy S) (rest : List (ForkE S)) (IY : 
     have hOkN := hOk (on, n) (by simp [forkEntries])
     have hB0 := F.B0bo
     have B8 : g8.blocks = g.blocks := by rw [bl8, bl7, bl6, bl5, bl4, bl3, bl2, bl1]
-    have F8 := fi_same F B8 (by rw [c8, c7, c6, c5, c4, c3, c2, c1]) (by rw [q8, q7, q6, q5, q4, q3, q2, q1])
+    have F8 := fi_same F B8 (by rw [c8, c7, c6, c5, c4, c3, c2, c1]) (by omega)
       (by rw [d8, d7, d6, d5, d4, d3, d2, d1]) (by omega)
     have j8 : ∀ k b (j : Jmp), HoonMap.get g8.blocks k = some b → j ∈ getJmps b.fin → j.there < g.bo :=
       fun k b j hb hj => by rw [B8] at hb; exact F.St.jmp k b j hb hj
@@ -906,19 +885,18 @@ theorem fi_forksCons (oy on : Nat) (y n : Lazy S) (rest : List (ForkE S)) (IY : 
         fun h => by have := P16 _ q h; omega⟩)
       (by rw [cd15, cd14, cd13]; exact hpy12) e16
     -- the rest
-    obtain ⟨F17, Fr17, E17⟩ := IR
+    obtain ⟨F17, Fr17⟩ := IR
       ((g2.bo, ln0) :: (g3.bo, ln1) :: (entries ln0 ++ entries ln1 ++ ((g.bo, ly0) :: (g1.bo, ly1) ::
         (entries ly0 ++ entries ly1 ++ R)))) g16 g17 _ (F16.congr (by twq))
       (fun e he => hOk e (by simp [forkEntries, he])) e17
-    dsimp only at F17 Fr17 E17
+    dsimp only at F17 Fr17
     have b9 := Fr9.bo
     have b10 := Fr10.bo
     have b15 := Fr15.bo
     have b16 := Fr16.bo
     have b17 := Fr17.bo
-    refine ⟨F17.congr (by twq), ?_, ?_⟩
-    · have T8 : FFr B0 g.bo (fun _ => False) g g8 := FFr.same B8 (by omega)
-        (by rw [q8, q7, q6, q5, q4, q3, q2, q1]; exact Nat.le_refl _)
+    refine ⟨F17.congr (by twq), ?_⟩
+    · have T8 : FFr B0 g.bo (fun _ => False) g g8 := FFr.same B8 (by omega) (by omega)
       have T9 := Fr9.mono (L' := g.bo) (X' := fun _ => False) (by omega)
         (fun x hx => Or.inl (by rcases hx with rfl | rfl | rfl <;> omega))
       have T10 := Fr10.mono (L' := g.bo) (X' := fun _ => False) (by omega)
@@ -934,16 +912,6 @@ theorem fi_forksCons (oy on : Nat) (y n : Lazy S) (rest : List (ForkE S)) (IY : 
         (fun x hx => Or.inl (by rcases hx with rfl | rfl <;> omega))
       have T17 := Fr17.mono (L' := g.bo) (X' := fun _ => False) (by omega) (fun _ h => h.elim)
       exact T8.trans (T9.trans (T10.trans (T12.trans (T13.trans (T14.trans (T15.trans (T16.trans T17)))))))
-    · intro e he
-      rcases List.mem_append.mp he with he | he <;> rcases mem_forkCons.mp he with rfl | he | rfl | he | he
-      all_goals first
-        | (dsimp only; exact ⟨by omega, by omega⟩)
-        | (have := E9 e (List.mem_append_left _ he); exact ⟨by omega, by omega⟩)
-        | (have := E9 e (List.mem_append_right _ he); exact ⟨by omega, by omega⟩)
-        | (have := E10 e (List.mem_append_left _ he); exact ⟨by omega, by omega⟩)
-        | (have := E10 e (List.mem_append_right _ he); exact ⟨by omega, by omega⟩)
-        | (have := E17 e (List.mem_append_left _ he); exact ⟨by omega, by omega⟩)
-        | (have := E17 e (List.mem_append_right _ he); exact ⟨by omega, by omega⟩)
 
 
 theorem fi_bondsNil : BondsP sf Base γ rc B0 re0 [] := by
@@ -951,7 +919,7 @@ theorem fi_bondsNil : BondsP sf Base γ rc B0 re0 [] := by
     rw [forkBonds] at e
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact ⟨F.congr (by twq), FFr.same rfl (Nat.le_refl _) (Nat.le_refl _), fun e he => by simp [bondEntries] at he⟩
+    exact ⟨F.congr (by twq), FFr.same rfl (Nat.le_refl _) (Nat.le_refl _)⟩
 
 /-- **`+fork`'s loop over bonds at `FI`** (track O51q), as `fi_forkForks`. -/
 theorem fi_bondsCons (ob : Nat) (lb : Lazy S) (rest : List (Nat × Lazy S)) (IL : LoopP sf Base γ rc B0 re0 lb)
@@ -959,13 +927,13 @@ theorem fi_bondsCons (ob : Nat) (lb : Lazy S) (rest : List (Nat × Lazy S)) (IL 
     intro R g g' p F hOk e
     rw [forkBonds] at e
     obtain ⟨a1, g1, e1, e⟩ := bind_some e
-    obtain ⟨rfl, bo1, bl1, c1, q1, d1⟩ := oo_full e1
+    obtain ⟨rfl, ⟨q1, bo1, -, d1⟩, bl1, -, c1⟩ := FkSp.oo_eq e1
     obtain ⟨a2, g2, e2, e⟩ := bind_some e
-    obtain ⟨rfl, bo2, bl2, c2, q2, d2⟩ := oo_full e2
+    obtain ⟨rfl, ⟨q2, bo2, -, d2⟩, bl2, -, c2⟩ := FkSp.oo_eq e2
     obtain ⟨a3, g3, e3, e⟩ := bind_some e
-    obtain ⟨rfl, bo3, bl3, c3, q3, d3⟩ := oo_full e3
+    obtain ⟨rfl, ⟨q3, bo3, -, d3⟩, bl3, -, c3⟩ := FkSp.oo_eq e3
     obtain ⟨u4, g4, e4, e⟩ := bind_some e
-    obtain ⟨bo4, bl4, c4, q4, d4⟩ := copyTag_full e4
+    obtain ⟨⟨q4, bo4, -, d4⟩, bl4, c4, -⟩ := FkSp.copyTag_eq e4
     obtain ⟨⟨l0, l1⟩, g5, e5, e⟩ := bind_some e
     dsimp only at e
     obtain ⟨py, g6, e6, e⟩ := bind_some e
@@ -979,7 +947,7 @@ theorem fi_bondsCons (ob : Nat) (lb : Lazy S) (rest : List (Nat × Lazy S)) (IL 
     have hB0 := F.B0bo
     have B4 : g4.blocks = g.blocks := by rw [bl4, bl3, bl2, bl1]
     have F4 : FI sf Base γ rc B0 re0 (entries lb ++ ((ob, lb) :: (bondEntries rest ++ R))) g4 :=
-      (fi_same F B4 (by rw [c4, c3, c2, c1]) (by rw [q4, q3, q2, q1]) (by rw [d4, d3, d2, d1]) (by omega)).congr
+      (fi_same F B4 (by rw [c4, c3, c2, c1]) (by omega) (by rw [d4, d3, d2, d1]) (by omega)).congr
         (by twq)
     -- the nested loop at `lb`, at the kids `g.bo`, `g.bo + 1` and the reserved `o2 = g.bo + 2`
     obtain ⟨F5, Fr5, hk0, hk1, hbj, ho2, iso5, E5⟩ := IL g2.bo g.bo g1.bo _ g4 g5 (l0, l1) F4
@@ -1017,14 +985,14 @@ theorem fi_bondsCons (ob : Nat) (lb : Lazy S) (rest : List (Nat × Lazy S)) (IL 
         fun h => by have := P8 _ q h; omega⟩)
       (by rw [cd7]; exact hpy6) e8
     -- the rest
-    obtain ⟨F9, Fr9, E9⟩ := IR ((g.bo, l0) :: (g1.bo, l1) :: (entries l0 ++ entries l1 ++ R)) g8 g9 _
+    obtain ⟨F9, Fr9⟩ := IR ((g.bo, l0) :: (g1.bo, l1) :: (entries l0 ++ entries l1 ++ R)) g8 g9 _
       (F8.congr (by twq)) (fun e he => hOk e (by simp [bondEntries, he])) e9
-    dsimp only at F9 Fr9 E9
+    dsimp only at F9 Fr9
     have b5 := Fr5.bo
     have b8 := Fr8.bo
     have b9 := Fr9.bo
-    refine ⟨F9.congr (by twq), ?_, ?_⟩
-    · have T4 : FFr B0 g.bo (fun _ => False) g g4 := FFr.same B4 (by omega) (by rw [q4, q3, q2, q1]; exact Nat.le_refl _)
+    refine ⟨F9.congr (by twq), ?_⟩
+    · have T4 : FFr B0 g.bo (fun _ => False) g g4 := FFr.same B4 (by omega) (by omega)
       have T5 := Fr5.mono (L' := g.bo) (X' := fun _ => False) (by omega)
         (fun x hx => Or.inl (by rcases hx with rfl | rfl | rfl <;> omega))
       have T6 : FFr B0 g.bo (fun _ => False) g5 g6 := FFr.same bl6 (by omega) (by omega)
@@ -1034,14 +1002,6 @@ theorem fi_bondsCons (ob : Nat) (lb : Lazy S) (rest : List (Nat × Lazy S)) (IL 
         (fun x hx => Or.inl (by rcases hx with rfl | rfl <;> omega))
       have T9 := Fr9.mono (L' := g.bo) (X' := fun _ => False) (by omega) (fun _ h => h.elim)
       exact T4.trans (T5.trans (T6.trans (T7.trans (T8.trans T9))))
-    · intro e he
-      rcases List.mem_append.mp he with he | he <;> rcases mem_bondCons.mp he with rfl | he | he
-      all_goals first
-        | (dsimp only; exact ⟨by omega, by omega⟩)
-        | (have := E5 e (List.mem_append_left _ he); exact ⟨by omega, by omega⟩)
-        | (have := E5 e (List.mem_append_right _ he); exact ⟨by omega, by omega⟩)
-        | (have := E9 e (List.mem_append_left _ he); exact ⟨by omega, by omega⟩)
-        | (have := E9 e (List.mem_append_right _ he); exact ⟨by omega, by omega⟩)
 
 mutual
 /-- **`+fork`'s loop at `FI`** (track O51q): the induction over `forkLoop` / `forkForks` / `forkBonds`, each step
@@ -1120,8 +1080,8 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
   obtain ⟨⟨b0, b1⟩, g5, e5, e3⟩ := bind_some e3
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e3
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e3
-  obtain ⟨rfl, bo1, bl1, c1, q1, d1⟩ := oo_full e1
-  obtain ⟨rfl, bo2, bl2, c2, q2, d2⟩ := oo_full e2
+  obtain ⟨rfl, ⟨q1, bo1, -, d1⟩, bl1, -, c1⟩ := FkSp.oo_eq e1
+  obtain ⟨rfl, ⟨q2, bo2, -, d2⟩, bl2, -, c2⟩ := FkSp.oo_eq e2
   -- the root's `+fork-sure`
   have hO : forkSureO (fun m => liftS m) sur th.there (⟨g, sf⟩ : GenSf Map) =
       some (((g.bo, g1.bo), (s0, s1)), ⟨gs, sf⟩) := by
@@ -1151,7 +1111,7 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
   have hsub : ∀ z q, q ∈ elsV (GS Base γ (entries (mk sur fk bd))) z →
       q ∈ elsV ((CGoalL.next (mk sur fk bd) th, R, γ) :: Gs) z ∨ g.re ≤ q := fun z q h => by
     have hfr' : ∀ q, q ∈ flattenNeed s0.ned ∨ q ∈ flattenNeed s1.ned → g.re ≤ q := fun q hq => by
-      have := (hfr q hq).1; rw [q2, q1] at this; exact this
+      have := (hfr q hq).1; omega
     rcases mem_elsV_GS.mp h with h | h
     · exact Or.inl (mem_elsV_cons.mpr (Or.inl (by rw [elEs_next]; exact tw_append.mpr (Or.inl (tw_cons.mpr (Or.inr h))))))
     rcases mem_elsV_next0.mp h with ⟨-, h⟩ | h | h
@@ -1172,7 +1132,7 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
     rcases hsub z rc h with h | h
     · exact (hrc.2.2 z).1 h
     · have := hrc.1; omega
-  have hreg : g.re ≤ gs.re := by rw [← q1, ← q2]; exact hre
+  have hreg : g.re ≤ gs.re := by omega
   have hgsb : gs.bo = g.bo + 3 := by rw [hbo, bo2, bo1]
   have C : FC sf Base rc gs.bo gs.re := {
     rcre := Nat.lt_of_lt_of_le hrc.1 hreg
@@ -1235,9 +1195,9 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
   have hOk : EOk sf gs.bo (entries (mk sur fk bd)) := fun e he =>
     ⟨by have := hE e he; omega, hok e he⟩
   -- the loop
-  obtain ⟨F4, Fr4, -⟩ := fi_forkForks C fk (bondEntries bd) gs g4 _ (F3.congr (by twq))
+  obtain ⟨F4, Fr4⟩ := fi_forkForks C fk (bondEntries bd) gs g4 _ (F3.congr (by twq))
     (fun e he => hOk e (by simp [entries, he])) e4
-  obtain ⟨F5, Fr5, -⟩ := fi_forkBonds C bd (forkEntries f0 ++ forkEntries f1) g4 g5 _ (F4.congr (by twq))
+  obtain ⟨F5, Fr5⟩ := fi_forkBonds C bd (forkEntries f0 ++ forkEntries f1) g4 g5 _ (F4.congr (by twq))
     (fun e he => hOk e (by simp [entries, he])) e5
   dsimp only at F5
   -- the ghost read back
@@ -1331,13 +1291,9 @@ theorem dfGS_fork [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (rc : Nat
 #check @fi_forkSure
 #check @fi_brz
 #check @fi_island
-#check @oo_full
-#check @copyTag_full
 #check @TWL
 #check @FI.twl
 #check @FFr.nj
-#check @mem_bondCons
-#check @mem_forkCons
 #check @EOk
 #check @LoopP
 #check @ForksP
