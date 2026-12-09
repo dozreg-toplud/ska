@@ -23,6 +23,8 @@ two lazy needs.
   at each bond block), the call block, and the tail.  Since track M23
   `comp_run_n2L` is the instance of `linkT_ind` (`CompRunStInd.lean`, which
   now sits under this file) and `cr2_tailL`, `cr2KfML`, `cr2_kfL` are gone.
+  Track M28: `comp_run_n2` is `comp_run_n2L` (its statement on fork-free
+  goals in `CompRunTwo.lean` is gone).
 -/
 
 namespace Formalization
@@ -184,6 +186,16 @@ theorem comp_run_n2L (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
   crR_of_linkM <| linkT_ind false yOkM_eq h7 hcode env.cod (runLC env msup) p q region
     (fun goal => by simp only [indNomm, runLC, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
     (P.partM h7 hcode) (Q.partM h7 hcode) goal g hinv
+
+/-- **The case `%2` of `+run` for an indirect call** (`info` `~`) on every goal with the invariant, `p`
+and `q` of the plain class: `comp_run_n2L`.  Track M28: the statement in the form of `linkT_ind` (it
+was stated in `CompRunTwo.lean` on the fork-free goals with `CrInv`, `p` pure with no `%6`, the parts as
+`Cr2Parts`; its one user, `comp_run_all_c`, is now an instance of `comp_run_all_l`). -/
+theorem comp_run_n2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (P : PartL env msup ctx p region) (Q : PartL env msup ctx q region)
+    (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
+    CompRunAtR (runLC env msup) ctx (Nomm.n2 p q Option.none) goal region g :=
+  comp_run_n2L h7 hcode env msup p q P Q goal g hinv
 
 end Compiler
 end Formalization

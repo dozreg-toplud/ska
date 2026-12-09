@@ -420,23 +420,12 @@ theorem cr6tk_eq (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet
 /-! ## Phase K: `+kerf`, then the case again on a fork-free goal -/
 
 /-- What `+kerf` returns: the new block is the label counter, the register
-is fresh and below the counter after it, the mode is kept. -/
+is fresh and below the counter after it, the mode is kept (`kerfT_res` of
+`CompRunStInd.lean`, track M28). -/
 theorem kerf_inv {laz : Lazy CSet} {th : Jmp} {g g' : Gen (TreapMap mugF)} {out pro : Nat}
     (h : kerf ⟨laz, th⟩ g = some ((out, pro), g')) :
-    out = g.bo ∧ g.re ≤ pro ∧ pro < g'.re ∧ g.bo < g'.bo ∧ g'.drop = g.drop := by
-  unfold kerf at h
-  obtain ⟨o, g1, h1, h⟩ := bind_some h
-  rw [emit_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨r, g2, h2, h⟩ := bind_some h
-  rw [pure_apply] at h
-  simp only [Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  obtain ⟨er, lr⟩ := kern_reg h2
-  obtain ⟨-, kb, kd⟩ := (km_kern (Map := TreapMap mugF) (S := CSet) _ _).keep _ _ _ h2
-  simp only [emitted_bo, emitted_re, emitted_drop] at er lr kb kd
-  exact ⟨rfl, er ▸ Nat.le_refl _, er ▸ lr, by omega, kd⟩
+    out = g.bo ∧ g.re ≤ pro ∧ pro < g'.re ∧ g.bo < g'.bo ∧ g'.drop = g.drop :=
+  kerfT_res g g' ⟨laz, th⟩ out pro h
 
 /-- The goal of phase K after `+kerf` meets `GInv`. -/
 theorem ginv_kerf {laz : Lazy CSet} {th : Jmp} {g g' : Gen (TreapMap mugF)} {out pro : Nat}

@@ -40,42 +40,6 @@ theorem comp_run_n6_nextR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : 
       fun rid goal g hi => linkM_of_crx ((R rid).link goal g hi),
       fun rid goal s nex s' hi h => (R rid).res goal s s' nex hi h⟩ 0 laz th g hinv).1 x mono sup hx hX
 
-/-- **The case `%6` of `+run` in phase S on a goal whose forks and bonds ask
-nothing** (`comp_run_n6_nextR`). -/
-theorem comp_run_n6_neR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
-    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region))
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = true) :
-    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
-/-- **The case `%6` under a `%next` goal whose `+leap` is `~`** (`comp_run_n6_nextR`). -/
-theorem comp_run_n6_nlR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
-    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (hlp : leap laz q r = some Option.none) :
-    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
-/-- **The case `%6` of `+run` in phase F**: under a `%next` goal with
-`GInv` whose `+leap` is `~`, whose need with the bunt sure is not
-`+none-equivalent` and whose `+kerf` test fails (`comp_run_n6_nextR`). -/
-theorem comp_run_n6_fR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
-    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region))
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false)
-    (hkt : kerfTest q r laz = false) :
-    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
 /-- **What `%6` returns under every `%next` goal with `GInv`**: `res_sixNextM` at `MT`. -/
 theorem res_n6_nextR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
     (ihp : ResForR (runLCM env true msup) p region) (ihq : ∀ rid, ResForR (runLCM env true msup) q (rid :: region))
@@ -112,6 +76,42 @@ theorem res_n6_nlR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region :
     (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)).fork
     (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)).bond) = true from noneEquivalentL_bunt] at hne
   cases hne
+
+/-- **The case `%6` of `+run` in phase S on a goal whose forks and bonds ask
+nothing** (`comp_run_n6_nextR`). -/
+theorem comp_run_n6_neR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region))
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = true) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
+
+/-- **The case `%6` under a `%next` goal whose `+leap` is `~`** (`comp_run_n6_nextR`). -/
+theorem comp_run_n6_nlR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
+
+/-- **The case `%6` of `+run` in phase F**: under a `%next` goal with
+`GInv` whose `+leap` is `~`, whose need with the bunt sure is not
+`+none-equivalent` and whose `+kerf` test fails (`comp_run_n6_nextR`). -/
+theorem comp_run_n6_fR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region))
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false)
+    (hkt : kerfTest q r laz = false) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
 
 /-- **What `%6` returns in phase F** (`res_n6_nlR`). -/
 theorem res_n6_fR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}

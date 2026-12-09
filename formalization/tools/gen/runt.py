@@ -199,11 +199,15 @@ def transform(block, pre, cnt):
     return hdr + concl + proof
 
 def gen(out, header, parts, expect):
+    """parts: list of (source file, names, pre-replacements[, proof]); with `proof`, the copy of the one
+    name keeps the statement (the rules apply to it) and gets `proof` for its tactic proof."""
     total = {}
     body = []
-    for path, names, pre in parts:
+    for path, names, pre, *proof in parts:
         RENAMED.extend(names)
         for blk in extract(D + path, names):
+            if proof:
+                blk = blk[:blk.index(':= by\n') + len(':= by\n')] + proof[0]
             body.append(transform(blk, pre, total))
     body = [rename(b) for b in body]
     if COUNTS:
@@ -280,18 +284,43 @@ SIXPS = [('(X : GenRest → Noun → Noun → Prop) (n : Nomm)', '(X : GenRest �
 # instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts' links as they
 # are.  The copies of the phases (`cr6s_pRT` ... `comp_run_n6_nextRT`) are gone; the run-free
 # threaded steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` stay (`AuditRunDirect.lean` prints them).
+# Track M28: `cr6s_s01T` and `cr6f_s03T` keep the copied statements of `cr6s_s01`, `cr6f_s03`; their
+# proofs are the instances of the steps of Nock stated once (`cr6_s01_step`, `CompRunStSixNext.lean`;
+# `cr6_f03_step`, `CompRunStSixFork.lean`) at the continuation the pill's code gives (`S01T`, `S03T`),
+# no longer the copied proofs.
+# the proofs of the two copies: the step of Nock at the code of the continuation (`fun _ _ _ _ => rfl`),
+# then the continuation's `∃ x'` at the one result of `+fork-sure` / `+fork`
+S01T = """  rw [cr6_s01_step hc p q r (Lazy.mk s [] []) th region x g mono sup _ fun _ _ _ _ => rfl]
+  simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo, Lazy.sure]
+  cases ef : forkSure s th.there g.bo (g.bo + 1) (ooG (ooG g)) with
+  | none => exact ⟨x, hY0, rfl⟩
+  | some v =>
+    obtain ⟨⟨s0, s1⟩, g3⟩ := v
+    obtain ⟨xK, hy, hk⟩ := hK s0 s1 g3 ef
+    exact ⟨xK, hy, by simpa only [Option.bind_some, idM_ap] using hk⟩
+"""
+S03T = """  rw [cr6_f03_step h7 p q r laz th region x g mono sup _ fun _ _ _ _ => rfl]
+  simp only [bind_apply, re_ap, Option.bind_some]
+  cases ef : forkL ⟨laz, th⟩ g.re (reG g) with
+  | none => exact ⟨x, hY0, rfl⟩
+  | some v =>
+    obtain ⟨⟨n0, n1⟩, g3⟩ := v
+    obtain ⟨xK, hy, hk⟩ := hK n0 n1 g3 ef
+    exact ⟨xK, hy, by simpa only [Option.bind_some, idM_ap] using hk⟩
+"""
 SIXT = [('crx_of_linkM <| linkT_six yOkM_eq', 'linkT_six (yOkM_T hYk)'), ('linkM_of_crx ', '')]
 gen('CompRunTSixAll.lean',
     head(['lemmas.Compiler.CompRunTTen', 'lemmas.Compiler.CompRunRSixAll'],
          '# `%6` with the rest threaded: `SixPartsRT`, the instance `comp_run_n6_allRT` of `linkT_six`\n'
          '(track M19), and the threaded run-free steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` (copies of\n'
-         '`cr6s_s01`, `cr6f_s03`, `cr6l_eq`)'),
+         '`cr6s_s01`, `cr6f_s03`, `cr6l_eq`; since track M28 the first two with the proofs of the instances of\n'
+         '`cr6_s01_step`, `cr6_f03_step`)'),
     [('CompRunRSixS.lean', ['SixPartsR'], SIXPS),
-     ('CompRunSixNext.lean', ['cr6s_s01'], [KFORK, KEXT]),
-     ('CompRunSixF.lean', ['cr6f_s03'], [KEXT, ('      nock (C (listNoun A (g3.id :: region)) (C (A g3.id)', "      ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (A g3.id)")]),
+     ('CompRunSixNext.lean', ['cr6s_s01'], [KFORK, KEXT], S01T),
+     ('CompRunSixInst.lean', ['cr6f_s03'], [KEXT, ('      nock (C (listNoun A (g3.id :: region)) (C (A g3.id)', "      ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (A g3.id)")], S03T),
      ('CompRunSixL.lean', ['cr6l_eq'], LRE + [KEXT]),
      ('CompRunRSixAll.lean', ['comp_run_n6_allR'], SIXT)],
-    {'cont': 2, 'exconcl': 3, 'hyk': 4, 'link': 2, 'pre:      nock (C (listNoun A (g3.': 2, 'pre:  rw [bind_apply]\n  cases eR :': 1,
+    {'exconcl': 3, 'hyk': 4, 'link': 2, 'pre:      nock (C (listNoun A (g3.': 2, 'pre:  rw [bind_apply]\n  cases eR :': 1,
      'pre:(X : GenRest → Noun → Noun → P': 1, 'pre:(genNoun p.2 x)) :\n': 2, 'pre:(hRe : nock (crSubj': 1,
-     'pre:= (R g).map fun p => C p.1.goa': 1, 'pre:crx_of_linkM <| linkT_six yOkM': 1, 'pre:linkM_of_crx ': 5, 'refine': 6,
+     'pre:= (R g).map fun p => C p.1.goa': 1, 'pre:crx_of_linkM <| linkT_six yOkM': 1, 'pre:linkM_of_crx ': 5, 'refine': 2,
      'six': 5, 'term': 1})

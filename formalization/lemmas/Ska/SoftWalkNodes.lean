@@ -12,7 +12,8 @@ walk lemma takes both as parameters:
 * **`kcsN_walkLazyS`**: `walkLazyS f` keeps any invariant `I` (which may name the start state) when its
   gate `f oL sur` keeps `I` at every node meeting the consumer's clause `Q oL sur` (`Nodes Q`: the root
   and every fork and bond entry, to any depth).  `kcs_walkLazyS` (`Q := True`, `CompSccLoopSoftOk.lean`)
-  and `kcsW_walkLazyS` (`WalkP`, at `CSet`, `CompRunAllReqOA.lean`) are cases of it.
+  is a case of it, and the walks of `CompRunAllReqOA.lean` call it (track M28: their own walk over
+  `WalkP`, `kcsW_walkLazyS`, is gone; `walkP_entries` gives the nodes).
 
 Instances: `DI`'s four asks (`Ska/DownParVRunAsk.lean`); `MI`'s are one more (its invariant and clause).
 -/

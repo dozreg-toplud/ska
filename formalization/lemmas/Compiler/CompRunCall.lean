@@ -8,8 +8,9 @@ The cases of `+run` against `runLC env msup` (`CompRunAtR`, `CompRunAtC` of
 proofs of `comp_run_n3` and `comp_run_n4` with `runLC` for `runL`: the
 bodies of the two models are the same), `%7` (`comp_run_n7C`: the model
 compiles `q` with `sup` set to `p`, as the Hoon does), `%5` with a `q` that
-may call (`comp_run_n5C`, through `cr5_tailC` of `CompRunTwo.lean`), and
-`%2` for an indirect call (`comp_run_n2`).
+may call (`comp_run_n5C`, through `cr5_tailC` of `CompRunTwo.lean`).  The
+indirect call `%2` is `comp_run_n2` of `CompRunFiveL.lean` (track M28: on every
+goal with `GInv`, the form of `linkT_ind`).
 
 ## The fragment
 
@@ -33,9 +34,10 @@ first calls is not (it makes a bond).
   distinct, no look at `0`.
 * `comp_run_all_c`: **`CompRunAtC` on every nomm of the fragment**, on every
   goal and state with `CrInv`, every region, given only `slot? 7 ctx = some
-  compK` and `slot? 52 ctx = some cod`, for every `env`.  `comp_run_all'`
-  stays as it was; on a pure nomm `runLC env msup` is `runL`.
-* `comp_run_entry_c`: from the bunt state with `[%done ~]`.
+  compK` and `slot? 52 ctx = some cod`, for every `env`, and
+  `comp_run_entry_c`, from the bunt state with `[%done ~]`: since track M28
+  in `CompRunAllL.lean`, instances of `comp_run_all_l` (the fragment is in the
+  plain class, `plainOk_of_indOk`, and `CrInv` gives `GInv`, `crInv_gInv`).
 -/
 
 namespace Formalization
@@ -665,96 +667,6 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
   | Nomm.n11d _ _ _ _, hok, _, _, _, _, _, _, hi, h => crf_pure hok hi h
   | Nomm.n12 _ _, hok, _, _, _, _, _, _, hi, h => crf_pure hok hi h
   | Nomm.mean _ _ _ _ _, hok, _, _, _, _, _, _, hi, h => crf_pure hok hi h
-
-/-! ## The summary -/
-
-/-- **`+run` on every nomm of the fragment with indirect calls**: for every
-nomm of `indOk` (pure with no `%6` and `tenOk`, closed under `[2 p q ~]`
-with `p` pure, under `%3`, `%4` and `%7`), every goal and state with
-`CrInv`, every region and every `env`, the `$` arm of `+run` is `runLC env
-msup` for every `msup` (and every `mono`, Hoon `sup` and rest of the state
-with an empty `soft`), given only `slot? 7 ctx = some compK` and `slot? 52
-ctx = some cod`. -/
-theorem comp_run_all_c (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (gl : CGoal CSet) (region : List Nat)
-      (g : Gen (TreapMap mugF)), CrInv g gl → CompRunAtC env ctx n (CGoal.toL gl) region g
-  | Nomm.n2 p q Option.none, hok, gl, region, g, hinv => by
-    have hok' := hok
-    simp only [indOk, Bool.and_eq_true] at hok'
-    obtain ⟨⟨⟨hpp, hp6⟩, htp⟩, hq⟩ := hok'
-    have ihq := comp_run_all_c h7 hcode env q hq
-    intro msup
-    exact comp_run_n2 h7 hcode env msup p q hpp hp6 gl region g hinv
-      ⟨fun s th g1 hi => ihq (CGoal.next s th) region g1 hi msup,
-       fun s th g1 nex g2 hi e => crf_run env q hq msup region (CGoal.next s th) g1 g2 nex hi e,
-       fun s th g1 hi => comp_run_all' h7 hcode p hpp hp6 htp (CGoal.next s th) region g1 hi⟩
-  | Nomm.n3 p, hok, gl, region, g, hinv => by
-    simp only [indOk] at hok
-    have ih := comp_run_all_c h7 hcode env p hok
-    intro msup
-    exact comp_run_n3C h7 env msup p gl region g hinv (ih gl region g hinv msup)
-      (fun s th g1 hi => ih (CGoal.next s th) region g1 hi msup)
-  | Nomm.n4 p, hok, gl, region, g, hinv => by
-    simp only [indOk] at hok
-    have ih := comp_run_all_c h7 hcode env p hok
-    intro msup
-    exact comp_run_n4C h7 env msup p gl region g hinv (fun s th g1 hi => ih (CGoal.next s th) region g1 hi msup)
-  | Nomm.n7 p q, hok, gl, region, g, hinv => by
-    simp only [indOk, Bool.and_eq_true] at hok
-    have ihp := comp_run_all_c h7 hcode env p hok.1
-    have ihq := comp_run_all_c h7 hcode env q hok.2
-    intro msup
-    refine comp_run_n7C env msup p q (CGoal.toL gl) region g (ihq gl region g hinv (some p)) (fun nex g1 e => ?_)
-    obtain ⟨n1, rfl, O1⟩ := crf_run env q hok.2 (some p) region gl g g1 nex hinv e
-    rw [Next.goal_toL]
-    exact ihp n1.goal region g1 (cro_goal O1) msup
-  | Nomm.n2 _ _ (some _), hok, _, _, _, _ => by simp [indOk, Nomm.pure] at hok
-  | Nomm.cons p q, hok, gl, region, g, hinv => by
-    simp only [indOk, Bool.and_eq_true] at hok
-    exact crc_of_pure env hok.1.1 (comp_run_all' h7 hcode _ hok.1.1 hok.1.2 hok.2 gl region g hinv)
-  | Nomm.n0 _, hok, gl, region, g, hinv => by
-    simp only [indOk, Bool.and_eq_true] at hok
-    exact crc_of_pure env hok.1.1 (comp_run_all' h7 hcode _ hok.1.1 hok.1.2 hok.2 gl region g hinv)
-  | Nomm.n1 _, hok, gl, region, g, hinv => by
-    simp only [indOk, Bool.and_eq_true] at hok
-    exact crc_of_pure env hok.1.1 (comp_run_all' h7 hcode _ hok.1.1 hok.1.2 hok.2 gl region g hinv)
-  | Nomm.n5 p q, hok, gl, region, g, hinv => by
-    have hok' := hok
-    simp only [indOk, Bool.and_eq_true] at hok'
-    obtain ⟨⟨⟨hpp, hp6⟩, htp⟩, hq⟩ := hok'
-    have ihq := comp_run_all_c h7 hcode env q hq
-    intro msup
-    exact comp_run_n5C h7 hcode env msup p q hpp hp6 gl region g hinv
-      ⟨fun s th g1 hi => ihq (CGoal.next s th) region g1 hi msup,
-       fun s th g1 nex g2 hi e => crf_run env q hq msup region (CGoal.next s th) g1 g2 nex hi e,
-       fun s th g1 hi => comp_run_all' h7 hcode p hpp hp6 htp (CGoal.next s th) region g1 hi⟩
-  | Nomm.n6 _ _ _, hok, _, _, _, _ => by simp [indOk, noSix] at hok
-  | Nomm.n10 _ _ _, hok, gl, region, g, hinv => by
-    simp only [indOk, Bool.and_eq_true] at hok
-    exact crc_of_pure env hok.1.1 (comp_run_all' h7 hcode _ hok.1.1 hok.1.2 hok.2 gl region g hinv)
-  | Nomm.n11s _ _ _, hok, _, _, _, _ => by simp [indOk, Nomm.pure] at hok
-  | Nomm.n11d _ _ _ _, hok, _, _, _, _ => by simp [indOk, Nomm.pure] at hok
-  | Nomm.n12 _ _, hok, _, _, _, _ => by simp [indOk, Nomm.pure] at hok
-  | Nomm.mean _ _ _ _ _, hok, _, _, _, _ => by simp [indOk, Nomm.pure] at hok
-
-/-- **`+run` with indirect calls at the entry of `+comp`**: on every nomm of
-the fragment, from the bunt state with the goal `[%done ~]` and the region
-`~`, the `$` arm of `+run` is `runLC env msup` (`comp_run_entry` for the
-fragment with calls). -/
-theorem comp_run_entry_c (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (n : Nomm) (hn : indOk n = true) :
-    CompRunAtC env ctx n (CGoal.toL CGoal.done) [] genEntry :=
-  comp_run_all_c h7 hcode env n hn CGoal.done [] genEntry cri_entry
-
-/-- **An example**: the Nock `9` of arm `2` of the subject's head, then a
-call whose formula is the product of a call, `[7 [0 2] [2 [0 1] [2 [0 3] [0
-2] ~] ~]]`, under `%done`, from every state that does not drop: the link
-with no hypothesis but the context. -/
-example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
-    (region : List Nat) (g : Gen (TreapMap mugF)) (hd : g.drop = false) :
-    CompRunAtC env ctx (Nomm.n7 (Nomm.n2 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) Option.none)
-      (Nomm.n0 2)) (CGoal.toL CGoal.done) region g :=
-  comp_run_all_c h7 hcode env _ rfl CGoal.done region g ⟨trivial, hd, trivial, trivial⟩
 
 end Compiler
 end Formalization

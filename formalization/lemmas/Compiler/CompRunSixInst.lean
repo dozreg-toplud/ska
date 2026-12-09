@@ -16,11 +16,12 @@ reads are the generic ones at `MT` and `runLC`, with their names and statements 
 * the fork branch: `cr6f_p` (`linkM_sixForkCond`), `cr6f_lyn` (`linkM_sixForkSect`), `cr6f_mid`
   (`linkM_sixForkMid`);
 * the heads: `cr6s_s01_g` (`cr6_s01_step` at a continuation in `CM`), `cr6f_head` (`cr6_head_kf` at
-  the test's value `|`);
+  the test's value `|`), and since track M28 `cr6f_s03` (`cr6_f03_step` at a continuation in `CM`,
+  moved here from `CompRunSixF.lean`);
 * under `%next`: `comp_run_n6_next` (`linkM_sixNext`), `res_n6_next` (`res_sixNextM`), `res_n6_nl`
-  (`resNext_nl`); the phases `comp_run_n6_ne`, `comp_run_n6_nl`, `comp_run_n6_l_f`,
-  `comp_run_n6_l_ne`, `comp_run_n6_f` are `comp_run_n6_next` (their extra hypotheses unused), and
-  `res_n6_ne`, `res_n6_f` are `res_n6_nl`;
+  (`resNext_nl`).  Track M28: the phases `comp_run_n6_ne`, `comp_run_n6_nl`, `comp_run_n6_l_f`,
+  `comp_run_n6_l_ne`, `comp_run_n6_f` (`comp_run_n6_next` at the same arguments, their extra
+  hypotheses unused) and `res_n6_ne`, `res_n6_f` (`res_n6_nl`) are gone with their rows of `Audit.lean`;
 * on every goal: `comp_run_n6_all` (`linkT_six`), `res_n6_all` (`resT_six`).
 
 The copies against `runLCM env true` (`CompRunRSix{S,F,All}.lean`, `tools/gen/runr.py`) are made
@@ -249,6 +250,34 @@ theorem cr6f_head (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSe
   rw [hkt] at htk
   exact cr6_head_kf h7 p q r laz th region x g mono sup hLp hne false htk
 
+/-- **The head of phase F** (`cr6F0` ... `cr6F3`): `+re` (the register of
+the test), `+fork` of the goal on it (`comp_fork_all`), `+id` and the region
+`[region-id region]` of the branches, then a continuation `K` from `cr6F4`
+on, given its link on every result of `+fork`: `cr6_f03_step` at the
+continuation `K` (track M28). -/
+theorem cr6f_s03 (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
+    (K : NextL CSet → NextL CSet → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
+    (hK : ∀ n0 n1 g3, forkL ⟨laz, th⟩ g.re (reG g) = some ((n0, n1), g3) →
+      nock (C (listNoun A (g3.id :: region)) (C (A g3.id) (C (C n0.goal.toNoun n1.goal.toNoun)
+          (C (A g.re) (C (A 0)
+            (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+              (compCore (idG g3) x ctx))))))) cr6F4
+        = (K n0 n1 g.re g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x)) :
+    nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
+        (listNoun A region) sup (compCore g x ctx))) cr6F0
+      = ((do
+          let rc ← re
+          let (n0, n1) ← forkL ⟨laz, th⟩ rc
+          let rid ← idM
+          K n0 n1 rc rid : CM (TreapMap mugF) (NextL CSet)) g).map
+          fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+  rw [cr6_f03_step h7 p q r laz th region x g mono sup _ hK]
+  simp only [bind_apply, re_ap, Option.bind_some]
+  cases forkL ⟨laz, th⟩ g.re (reG g) with
+  | none => rfl
+  | some v => simp only [Option.bind_some, idM_ap]
+
 /-- **The case `%6` of `+run` under every `%next` goal with `GInv`**, given
 the parts (`SixParts`) and `Bake.NoAx0` of the branches: `linkM_sixNext` at
 `MT` (`+leap` crashes, gives `~`: phases S, K, F, or gives a rest: phase L
@@ -268,66 +297,6 @@ theorem comp_run_n6_next (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
       fun rid goal s nex s' hi h => (Q rid).res goal s s' nex hi h,
       fun rid goal g hi => linkM_of_crR ((R rid).link goal g hi),
       fun rid goal s nex s' hi h => (R rid).res goal s s' nex hi h⟩ 0 laz th g hinv).1 x mono sup hx hX
-
-/-- **The case `%6` of `+run` in phase S on a goal whose forks and bonds ask
-nothing** (`comp_run_n6_next`). -/
-theorem comp_run_n6_ne (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
-    (R : ∀ rid, SixParts env msup ctx r (rid :: region))
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = true) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_next h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
-/-- **The case `%6` under a `%next` goal whose `+leap` is `~`** (`comp_run_n6_next`). -/
-theorem comp_run_n6_nl (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
-    (R : ∀ rid, SixParts env msup ctx r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (hlp : leap laz q r = some Option.none) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_next h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
-/-- **Phase L, then phase F** on the rest (`comp_run_n6_next`). -/
-theorem comp_run_n6_l_f (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
-    (R : ∀ rid, SixParts env msup ctx r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = false)
-    (hkt : kerfTest q r rest = false) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_next h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
-/-- **Phase L, then phase S** on a rest whose forks and bonds ask nothing
-(`comp_run_n6_next`). -/
-theorem comp_run_n6_l_ne (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
-    (R : ∀ rid, SixParts env msup ctx r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = true) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_next h7 hcode env msup p q r region P Q R hq hr laz th g hinv
-
-/-- **The case `%6` of `+run` in phase F**: under a `%next` goal with
-`GInv` whose `+leap` is `~`, whose need with the bunt sure is not
-`+none-equivalent` and whose `+kerf` test fails (`comp_run_n6_next`). -/
-theorem comp_run_n6_f (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
-    (R : ∀ rid, SixParts env msup ctx r (rid :: region))
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false)
-    (hkt : kerfTest q r laz = false) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
-  comp_run_n6_next h7 hcode env msup p q r region P Q R hq hr laz th g hinv
 
 /-- **What `%6` returns under every `%next` goal with `GInv`**: `res_sixNextM` at `MT`. -/
 theorem res_n6_next {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
@@ -365,29 +334,6 @@ theorem res_n6_nl {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : 
     (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)).fork
     (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)).bond) = true from noneEquivalentL_bunt] at hne
   cases hne
-
-/-- **What `%6` returns in phase S on a goal whose forks and bonds ask nothing** (`res_n6_nl`). -/
-theorem res_n6_ne {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
-    (ihp : ResFor env msup p region) (ihq : ∀ rid, ResFor env msup q (rid :: region))
-    (ihr : ∀ rid, ResFor env msup r (rid :: region))
-    (laz : Lazy CSet) (th : Jmp) (g g' : Gen (TreapMap mugF)) (nex : NextL CSet)
-    (hi : GInv g (CGoalL.next laz th)) (hlp : leap laz q r = some Option.none)
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = true)
-    (h : runLC env msup (Nomm.n6 p q r) (CGoalL.next laz th) region g = some (nex, g')) :
-    GRes g (CGoalL.next laz th) g' nex :=
-  res_n6_nl ihp ihq ihr laz th g g' nex hi hlp h
-
-/-- **What `%6` returns in phase F** (`res_n6_nl`). -/
-theorem res_n6_f {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
-    (ihp : ResFor env msup p region) (ihq : ∀ rid, ResFor env msup q (rid :: region))
-    (ihr : ∀ rid, ResFor env msup r (rid :: region))
-    (laz : Lazy CSet) (th : Jmp) (g g' : Gen (TreapMap mugF)) (nex : NextL CSet)
-    (hi : GInv g (CGoalL.next laz th)) (hlp : leap laz q r = some Option.none)
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false)
-    (hkt : kerfTest q r laz = false)
-    (h : runLC env msup (Nomm.n6 p q r) (CGoalL.next laz th) region g = some (nex, g')) :
-    GRes g (CGoalL.next laz th) g' nex :=
-  res_n6_nl ihp ihq ihr laz th g g' nex hi hlp h
 
 /-! ## On every goal -/
 

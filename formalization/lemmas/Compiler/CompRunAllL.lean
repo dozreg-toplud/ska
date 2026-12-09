@@ -22,6 +22,10 @@ nested anywhere is covered: `[8 [9 2 [0 1]] c]` for every `c` of the class
 from `+past`), a call in the tail (the head runs for a goal with a bond),
 calls under `%3`, `%4`, `%5`, `%7`, `%10`, and calls whose subject or
 formula calls.
+
+Track M28: the link of the fragment with indirect calls on fork-free goals
+(`comp_run_all_c`, `comp_run_entry_c`, moved here from `CompRunCall.lean`)
+is the instance of `comp_run_all_l` (`plainOk_of_indOk`, `crInv_gInv`).
 -/
 
 namespace Formalization
@@ -135,6 +139,42 @@ theorem plainOk_of_indOk : ∀ (n : Nomm), indOk n = true → PlainOk n = true :
   | n11d _ _ _ _ _ _ => intro h; simp [indOk, Nomm.pure] at h
   | n12 _ _ _ _ => intro h; simp [indOk, Nomm.pure] at h
   | mean _ _ _ _ _ _ _ => intro h; simp [indOk, Nomm.pure] at h
+
+/-! ## The fragment with indirect calls (track M28: moved here from `CompRunCall.lean`) -/
+
+/-- **`+run` on every nomm of the fragment with indirect calls**: for every
+nomm of `indOk` (pure with no `%6` and `tenOk`, closed under `[2 p q ~]`
+with `p` pure, under `%3`, `%4` and `%7`), every goal and state with
+`CrInv`, every region and every `env`, the `$` arm of `+run` is `runLC env
+msup` for every `msup` (and every `mono`, Hoon `sup` and rest of the state
+with an empty `soft`), given only `slot? 7 ctx = some compK` and `slot? 52
+ctx = some cod`.  Track M28: the instance of `comp_run_all_l` (moved here from
+`CompRunCall.lean`): the fragment is in the plain class (`plainOk_of_indOk`), and `CrInv`
+gives `GInv` (`crInv_gInv`). -/
+theorem comp_run_all_c (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (gl : CGoal CSet) (region : List Nat)
+      (g : Gen (TreapMap mugF)), CrInv g gl → CompRunAtC env ctx n (CGoal.toL gl) region g :=
+  fun n hn gl region g hi msup =>
+    comp_run_all_l h7 hcode env n (plainOk_of_indOk n hn) msup region (CGoal.toL gl) g (crInv_gInv hi)
+
+/-- **`+run` with indirect calls at the entry of `+comp`**: on every nomm of
+the fragment, from the bunt state with the goal `[%done ~]` and the region
+`~`, the `$` arm of `+run` is `runLC env msup` (`comp_run_entry` for the
+fragment with calls). -/
+theorem comp_run_entry_c (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (n : Nomm) (hn : indOk n = true) :
+    CompRunAtC env ctx n (CGoal.toL CGoal.done) [] genEntry :=
+  comp_run_all_c h7 hcode env n hn CGoal.done [] genEntry cri_entry
+
+/-- **An example**: the Nock `9` of arm `2` of the subject's head, then a
+call whose formula is the product of a call, `[7 [0 2] [2 [0 1] [2 [0 3] [0
+2] ~] ~]]`, under `%done`, from every state that does not drop: the link
+with no hypothesis but the context. -/
+example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
+    (region : List Nat) (g : Gen (TreapMap mugF)) (hd : g.drop = false) :
+    CompRunAtC env ctx (Nomm.n7 (Nomm.n2 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) Option.none)
+      (Nomm.n0 2)) (CGoal.toL CGoal.done) region g :=
+  comp_run_all_c h7 hcode env _ rfl CGoal.done region g ⟨trivial, hd, trivial, trivial⟩
 
 /-- **An example**: the Nock `[8 [9 2 [0 1]] c]` (push the product of arm
 `2` of the subject, then `c`), as the nomm `[7 [[7 [0 1] [2 [0 1] [0 2]]] [0

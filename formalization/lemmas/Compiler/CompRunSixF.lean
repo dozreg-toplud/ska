@@ -31,7 +31,6 @@ the run of `p` on `[%next [[%this r-cond] ~] ~ ~] ~ o]`, `copyL`).  Compared
 push by push: no departure.  Unlike phase S, the Hoon has no assert before
 `+sect` here (the goals of `+fork` are `next`s by their type).
 
-`cr6f_s03` (F0-F3: `+re`, `+fork` by `comp_fork_all`, `+id`, the region),
 `lazyShut_inv`, `ginv_rc`,
 `six_f_runs_res` (what the two runs return: the branch needs apart, every
 register above `r-cond`), and the model texts `sixPF`, `sixLynF`.  What `+fork`
@@ -41,7 +40,9 @@ Since track M23 the rest of the phase is the case stated once on the run state
 (`CompRunStSixFork.lean`, `CompRunStSixAll.lean`), and the original lemmas are
 its instances at `MT` in `CompRunSixInst.lean`: `cr6f_head` (the head on the way to
 phase F, `cr6_head_kf`), `cr6f_mid` (F4-F7),
-`cr6f_lyn` (F8), `cr6f_p` (F9-F14), **`comp_run_n6_f`**, **`res_n6_f`**.
+`cr6f_lyn` (F8), `cr6f_p` (F9-F14).  Track M28: `cr6f_s03` (F0-F3: `+re`, `+fork` by
+`comp_fork_all`, `+id`, the region) is there too, the instance of `cr6_f03_step`;
+`comp_run_n6_f` and `res_n6_f` (restatements of `comp_run_n6_next`, `res_n6_nl`) are gone.
 -/
 
 namespace Formalization
@@ -58,52 +59,6 @@ variable {ctx : Noun}
 def reG (g : Gen (TreapMap mugF)) : Gen (TreapMap mugF) := { g with re := g.re + 1 }
 
 theorem re_ap (g : Gen (TreapMap mugF)) : (re : CM (TreapMap mugF) Nat) g = some (g.re, reG g) := rfl
-
-/-- **The head of phase F** (`cr6F0` ... `cr6F3`): `+re` (the register of
-the test), `+fork` of the goal on it (`comp_fork_all`), `+id` and the region
-`[region-id region]` of the branches, then a continuation `K` from `cr6F4`
-on, given its link on every result of `+fork`. -/
-theorem cr6f_s03 (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
-    (region : List Nat) (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
-    (K : NextL CSet → NextL CSet → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
-    (hK : ∀ n0 n1 g3, forkL ⟨laz, th⟩ g.re (reG g) = some ((n0, n1), g3) →
-      nock (C (listNoun A (g3.id :: region)) (C (A g3.id) (C (C n0.goal.toNoun n1.goal.toNoun)
-          (C (A g.re) (C (A 0)
-            (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
-              (compCore (idG g3) x ctx))))))) cr6F4
-        = (K n0 n1 g.re g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x)) :
-    nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
-        (listNoun A region) sup (compCore g x ctx))) cr6F0
-      = ((do
-          let rc ← re
-          let (n0, n1) ← forkL ⟨laz, th⟩ rc
-          let rid ← idM
-          K n0 n1 rc rid : CM (TreapMap mugF) (NextL CSet)) g).map
-          fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
-  have hfk := comp_fork_all h7 x (reG g) laz th g.re
-  have hD1 := comp_re_at
-  have hD2 := fk_at
-  have hD3 := comp_id_at
-  have hr := comp_re' ctx x g
-  simp only [bind_apply, re_ap, Option.bind_some]
-  cases ef : forkL ⟨laz, th⟩ g.re (reG g) with
-  | none =>
-    rw [ef] at hfk
-    simp only [Option.bind_none, Option.map_none]
-    simp only [crSubj, compCore, reG] at hfk hr ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfk hr ⊢
-    unfold cr6F0 cr6F1
-    simp [nock_exec, hD1, hr, hD2, fk_arm, hfk]
-  | some v =>
-    obtain ⟨⟨n0, n1⟩, g3⟩ := v
-    rw [ef] at hfk
-    have hk := hK n0 n1 g3 ef
-    have hi := comp_id' (ctx := ctx) x g3
-    simp only [Option.bind_some, Option.map_some, idM_ap] at hfk ⊢
-    simp only [listNoun, crSubj, compCore, reG] at hk hfk hr ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfk hk hr hi ⊢
-    unfold cr6F0 cr6F1 cr6F2 cr6F3
-    simp [nock_exec, hD1, hr, hD2, fk_arm, hfk, hD3, hi, hk]
 
 /-! ## From `+past-fork` on: `cr6F9` ... `cr6F14` -/
 
